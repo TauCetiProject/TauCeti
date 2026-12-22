@@ -79,14 +79,21 @@ variable {k : Type*} (K : Type*) {G V : Type*} [CommSemiring k] [CommSemiring K]
 induces a `K[G]`-comodule structure on `K ⊗[k] V`: the base-changed comodule over `K ⊗[k] k[G]`,
 read over `K[G]` through `K ⊗[k] k[G] ≃ K[G]`. When `G` is a commutative group, it is the scalar
 extension of a representation of the diagonalizable group `D(G)`. -/
--- Exposed: the carrier of `TauCeti.FGComoduleCat.monoidAlgebraBaseChange` has this structure by
--- definition.
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def monoidAlgebraBaseChange (c : Comodule k (MonoidAlgebra k G) V) :
     Comodule K (MonoidAlgebra K G) (K ⊗[k] V) :=
   letI := c
   letI := baseChange (R := k) (H := MonoidAlgebra k G) (M := V) K
   Corestrict (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toCoalgEquiv.toCoalgHom
+
+/-- The scalar extension of a `k[G]`-comodule is the corestriction of the base-changed comodule
+along `K ⊗[k] k[G] ≃ K[G]`. -/
+theorem monoidAlgebraBaseChange_def (c : Comodule k (MonoidAlgebra k G) V) :
+    monoidAlgebraBaseChange K c =
+      (letI := c
+       letI := baseChange (R := k) (H := MonoidAlgebra k G) (M := V) K
+       Corestrict (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toCoalgEquiv.toCoalgHom) :=
+  (rfl)
 
 variable {K}
 

@@ -18,7 +18,8 @@ import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 # Retracts of finite sums of tensor powers
 
 For an object `X` of a monoidal category with finite biproducts, `TauCeti.tensorPowRetractHull X`
-is the class of retracts of finite biproducts of tensor powers `X^{⊗ n}` with `n ≥ 0`. The zeroth
+is the class of retracts of finite biproducts of tensor powers `X^{⊗ n}` with `n ≥ 0`: the retract
+closure (Mathlib's `CategoryTheory.ObjectProperty.retractClosure`) of these biproducts. The zeroth
 tensor power is the unit, so the hull contains the unit.
 
 If the tensor product is additive in both variables, the hull is the smallest class of objects
@@ -57,24 +58,25 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasZeroMorphisms C]
   [HasFiniteBiproducts C]
 
 /-- The class of retracts of finite biproducts of tensor powers `X^{⊗ n}`, `n ≥ 0`. -/
-def tensorPowRetractHull (X : C) : ObjectProperty C := fun Y ↦
-  ∃ (ι : Type) (_ : Finite ι) (a : ι → ℕ), Nonempty (Retract Y (⨁ fun j ↦ tensorPow X (a j)))
+abbrev tensorPowRetractHull (X : C) : ObjectProperty C :=
+  (ObjectProperty.ofObj fun s : Σ n : ℕ, Fin n → ℕ ↦ ⨁ fun j ↦ tensorPow X (s.2 j)).retractClosure
 
-/-- Unfolding `tensorPowRetractHull`. -/
+/-- An object is in the hull of `X` exactly when it is a retract of a biproduct of tensor powers of
+`X`, indexed by some finite type. -/
 theorem tensorPowRetractHull_iff (X Y : C) :
     tensorPowRetractHull X Y ↔ ∃ (ι : Type) (_ : Finite ι) (a : ι → ℕ),
-      Nonempty (Retract Y (⨁ fun j ↦ tensorPow X (a j))) :=
-  Iff.rfl
+      Nonempty (Retract Y (⨁ fun j ↦ tensorPow X (a j))) := by
+  refine ⟨fun ⟨_, ⟨n, a⟩, r⟩ ↦ ⟨Fin n, inferInstance, a, r⟩, fun ⟨ι, _, a, ⟨r⟩⟩ ↦ ?_⟩
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  exact ObjectProperty.prop_retractClosure (ObjectProperty.ofObj_apply _ ⟨n, a ∘ e.symm⟩)
+    (r.trans (.ofIso (biproduct.whiskerEquiv e.symm fun _ ↦ .refl _).symm))
 
 variable (X : C)
 
 /-- The hull contains the tensor powers of `X`. -/
 theorem tensorPowRetractHull_tensorPow (n : ℕ) : tensorPowRetractHull X (tensorPow X n) :=
-  ⟨Unit, inferInstance, fun _ ↦ n,
+  (tensorPowRetractHull_iff X _).mpr ⟨Unit, inferInstance, fun _ ↦ n,
     ⟨.ofIso (biproductUniqueIso fun _ ↦ tensorPow X n).symm⟩⟩
-
-instance : (tensorPowRetractHull X).IsStableUnderRetracts where
-  of_retract r := fun ⟨ι, _, a, ⟨s⟩⟩ ↦ ⟨ι, inferInstance, a, ⟨r.trans s⟩⟩
 
 /-- The hull contains `X`. -/
 theorem tensorPowRetractHull_self : tensorPowRetractHull X X :=
@@ -88,9 +90,10 @@ variable {X}
 /-- The hull is closed under finite biproducts. -/
 theorem tensorPowRetractHull_biproduct {J : Type} [Finite J] {Y : J → C}
     (hY : ∀ j, tensorPowRetractHull X (Y j)) : tensorPowRetractHull X (⨁ Y) := by
-  choose ι _ a r using hY
-  refine ⟨Σ j, ι j, inferInstance, fun p ↦ a p.1 p.2, ⟨Retract.trans ?_ (.ofIso
-    (biproductBiproductIso (fun j ↦ ι j) fun j i ↦ tensorPow X (a j i)))⟩⟩
+  choose ι _ a r using fun j ↦ (tensorPowRetractHull_iff X _).mp (hY j)
+  refine (tensorPowRetractHull_iff X _).mpr
+    ⟨Σ j, ι j, inferInstance, fun p ↦ a p.1 p.2, ⟨Retract.trans ?_ (.ofIso
+      (biproductBiproductIso (fun j ↦ ι j) fun j i ↦ tensorPow X (a j i)))⟩⟩
   exact { i := biproduct.map fun j ↦ (r j).some.i, r := biproduct.map fun j ↦ (r j).some.r }
 
 instance : (tensorPowRetractHull X).IsClosedUnderFiniteProducts :=
@@ -101,8 +104,8 @@ instance : (tensorPowRetractHull X).IsClosedUnderFiniteProducts :=
 closed under finite products and retracts. -/
 theorem tensorPowRetractHull_le_of_tensorPow {P : ObjectProperty C} [P.IsStableUnderRetracts]
     [P.IsClosedUnderFiniteProducts] (h : ∀ n, P (tensorPow X n)) : tensorPowRetractHull X ≤ P := by
-  rintro Y ⟨ι, _, a, ⟨r⟩⟩
-  exact P.prop_of_retract r (P.prop_of_isLimit_fan (biproduct.isLimit _) fun j ↦ h (a j))
+  rw [ObjectProperty.retractClosure_le_iff, ObjectProperty.ofObj_le_iff]
+  exact fun s ↦ P.prop_of_isLimit_fan (biproduct.isLimit _) fun j ↦ h (s.2 j)
 
 /-- **Universal property of the hull.** The hull of `X` is contained in a monoidal class closed
 under finite products and retracts exactly when `X` is in the class. -/
@@ -125,7 +128,9 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [Mon
 /-- The hull is closed under tensor products and contains the unit. -/
 instance : (tensorPowRetractHull X).IsMonoidal where
   prop_tensor := by
-    rintro Y Z ⟨ι, _, a, ⟨r⟩⟩ ⟨κ, _, b, ⟨s⟩⟩
+    intro Y Z hY hZ
+    obtain ⟨ι, _, a, ⟨r⟩⟩ := (tensorPowRetractHull_iff X Y).mp hY
+    obtain ⟨κ, _, b, ⟨s⟩⟩ := (tensorPowRetractHull_iff X Z).mp hZ
     refine (tensorPowRetractHull X).prop_of_retract
       (Y := (⨁ fun i ↦ tensorPow X (a i)) ⊗ ⨁ fun k ↦ tensorPow X (b k))
       ⟨r.i ⊗ₘ s.i, r.r ⊗ₘ s.r, by simp⟩ ?_
@@ -154,9 +159,9 @@ of `X`. -/
 theorem tensorPowRetractHull_obj (F : C ⥤ D) [F.Monoidal] [F.PreservesZeroMorphisms]
     [PreservesFiniteBiproducts F] {X Y : C} (h : tensorPowRetractHull X Y) :
     tensorPowRetractHull (F.obj X) (F.obj Y) := by
-  obtain ⟨ι, _, a, ⟨r⟩⟩ := h
-  exact ⟨ι, inferInstance, a, ⟨(r.map F).trans (.ofIso (F.mapBiproduct _ ≪≫
-    biproduct.mapIso fun j ↦ F.mapTensorPowIso X (a j)))⟩⟩
+  obtain ⟨ι, _, a, ⟨r⟩⟩ := (tensorPowRetractHull_iff X Y).mp h
+  exact (tensorPowRetractHull_iff _ _).mpr ⟨ι, inferInstance, a, ⟨(r.map F).trans
+    (.ofIso (F.mapBiproduct _ ≪≫ biproduct.mapIso fun j ↦ F.mapTensorPowIso X (a j)))⟩⟩
 
 end Functor
 

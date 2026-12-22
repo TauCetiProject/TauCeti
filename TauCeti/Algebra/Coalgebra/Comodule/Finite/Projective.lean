@@ -99,6 +99,14 @@ instance isStableUnderRetracts_isProjective :
 
 end Coalgebra
 
+/-- Over a commutative ring, projectivity of the underlying module can be checked on the image under
+the forgetful functor to `ModuleCat R`, which has the same carrier by definition. -/
+theorem isProjective_iff_projective_forget₂_obj {R : Type u} [CommRing R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] (M : FGComoduleCat.{u, v, w} R C) :
+    isProjective R C M ↔
+      Module.Projective R ((forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).obj M) :=
+  Iff.rfl
+
 /-- Finite projective comodules over a commutative ring are closed under finite products. -/
 instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C : Type v}
     [AddCommMonoid C] [Module R C] [Coalgebra R C] :
@@ -106,8 +114,9 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
   ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ M hM ↦ by
     -- The underlying module of the biproduct is the direct sum of the underlying modules.
     let F := forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)
-    have (j : J) : Module.Projective R (F.obj (M j)) := (isProjective_iff (M j)).mp (hM j)
-    exact (isProjective_iff _).mpr <| .of_equiv
+    have (j : J) : Module.Projective R (F.obj (M j)) :=
+      (isProjective_iff_projective_forget₂_obj (M j)).mp (hM j)
+    exact (isProjective_iff_projective_forget₂_obj _).mpr <| .of_equiv
       ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely

@@ -26,6 +26,8 @@ representations of the diagonalizable group `D(G)`.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.monoidAlgebraBaseChange_obj`: the scalar extension of `M` is `A ⊗[R] M`
+  with the comodule structure `TauCeti.Comodule.monoidAlgebraBaseChange`.
 * `TauCeti.FGComoduleCat.projective_monoidAlgebraBaseChange_obj`: scalar extension preserves
   projectivity of the underlying module.
 * `TauCeti.Comodule.HasSplitWeight.monoidAlgebraBaseChange_obj` and
@@ -52,16 +54,31 @@ noncomputable abbrev monoidAlgebraBaseChange (R : Type u) [CommSemiring R] (G : 
   baseChange R (MonoidAlgebra R G) A ⋙
     corestrict (MonoidAlgebra.scalarTensorBialgEquiv R A (G := G)).toCoalgEquiv.toCoalgHom
 
-/-! The carrier of `(monoidAlgebraBaseChange R G A).obj M` is `A ⊗[R] M` by definition, and its
-coaction is `TauCeti.Comodule.monoidAlgebraBaseChange`. The proofs below use this to apply the
-results on `A ⊗[R] M`. -/
+/-- The scalar extension of `M` is the module `A ⊗[R] M` with the comodule structure
+`TauCeti.Comodule.monoidAlgebraBaseChange`. -/
+theorem monoidAlgebraBaseChange_obj {R : Type u} [CommSemiring R] {G : Type v} [CommMonoid G]
+    (A : Type x) [CommSemiring A] [Algebra R A]
+    (M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)) :
+    (monoidAlgebraBaseChange R G A).obj M =
+      (letI := Comodule.monoidAlgebraBaseChange A (inferInstance : Comodule R (MonoidAlgebra R G) M)
+       of (A ⊗[R] M)) := by
+  rw [Comodule.monoidAlgebraBaseChange_def]
+  rfl
+
+/-- The underlying type of the scalar extension of `M` is `A ⊗[R] M`. -/
+theorem monoidAlgebraBaseChange_obj_coe {R : Type u} [CommSemiring R] {G : Type v} [CommMonoid G]
+    (A : Type x) [CommSemiring A] [Algebra R A]
+    (M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)) :
+    ((monoidAlgebraBaseChange R G A).obj M : Type (max x w)) = (A ⊗[R] M) :=
+  rfl
 
 /-- Scalar extension preserves projectivity of the underlying module. -/
 instance projective_monoidAlgebraBaseChange_obj {R : Type u} [CommSemiring R] {G : Type v}
     [CommMonoid G] (A : Type x) [CommSemiring A] [Algebra R A]
     (M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)) [Module.Projective R M] :
-    Module.Projective A ((monoidAlgebraBaseChange R G A).obj M) :=
-  inferInstanceAs (Module.Projective A (A ⊗[R] M))
+    Module.Projective A ((monoidAlgebraBaseChange R G A).obj M) := by
+  rw [monoidAlgebraBaseChange_obj]
+  infer_instance
 
 end TauCeti.FGComoduleCat
 
@@ -71,14 +88,16 @@ namespace TauCeti.Comodule
 theorem HasSplitWeight.monoidAlgebraBaseChange_obj {R : Type u} [CommSemiring R] {G : Type v}
     [CommMonoid G] {M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)} {g : G}
     (h : HasSplitWeight R G M g) (A : Type x) [CommSemiring A] [Algebra R A] :
-    HasSplitWeight A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) g :=
-  h.monoidAlgebraBaseChange A
+    HasSplitWeight A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) g := by
+  rw [FGComoduleCat.monoidAlgebraBaseChange_obj]
+  exact h.monoidAlgebraBaseChange A
 
 /-- Scalar extension of finite comodules over a monoid algebra does not introduce new weights. -/
 theorem HasWeightsIn.monoidAlgebraBaseChange_obj {R : Type u} [CommRing R] {G : Type v}
     [CommMonoid G] {M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)} {S : Set G}
     (h : HasWeightsIn R G M S) (A : Type x) [CommRing A] [Algebra R A] :
-    HasWeightsIn A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) S :=
-  h.monoidAlgebraBaseChange A
+    HasWeightsIn A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) S := by
+  rw [FGComoduleCat.monoidAlgebraBaseChange_obj]
+  exact h.monoidAlgebraBaseChange A
 
 end TauCeti.Comodule

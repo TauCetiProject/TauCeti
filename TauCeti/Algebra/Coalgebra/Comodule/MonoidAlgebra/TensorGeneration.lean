@@ -117,9 +117,14 @@ instance isClosedUnderFiniteProducts_hasWeightsIn {R : Type u} [CommRing R] (S :
     (hasWeightsIn_iff _).mpr <|
     HasWeightsIn.of_forall_eq_zero (fun j ↦ (biproduct.π M j).hom) (fun m hm ↦ by
       let := Fintype.ofFinite J
-      rw [← (forget₂ (FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G))
-        (ModuleCat.{w} R)).sum_map_ι_map_π_apply M m]
-      exact Finset.sum_eq_zero fun j _ ↦ (congrArg _ (hm j)).trans (map_zero _))
+      -- `m` is the sum of the images of its components. This holds in the image of `⨁ M` under
+      -- `forget₂`, whose carrier is that of `⨁ M` by definition.
+      have h := (forget₂ (FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G))
+        (ModuleCat.{w} R)).sum_map_ι_map_π_apply M m
+      simp only [forget₂_moduleCat_map_apply] at h
+      have hπ (j : J) : biproduct.π M j m = 0 := hm j
+      exact h.symm.trans (Finset.sum_eq_zero fun j _ ↦
+        (congrArg _ (hπ j)).trans (map_zero _)))
       fun j ↦ (hasWeightsIn_iff _).mp (hM j)
 
 /-! The unit of the monoidal category of finitely generated comodules is by definition the module
