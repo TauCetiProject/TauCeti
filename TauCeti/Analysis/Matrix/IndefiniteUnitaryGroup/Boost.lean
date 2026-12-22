@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Artanh
-import Mathlib.Analysis.SpecialFunctions.Arsinh
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.Exponential.Tripotent
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Boosts and the Cartan decomposition of `U(1, q)`
@@ -69,13 +71,12 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 /-! ### The matrix of a boost -/
 
 omit [DecidableEq q] in
-/-- The product of a row `uᴴ` and a column `w` is the inner product. -/
-private theorem conjTranspose_replicateCol_mul (u w : EuclideanSpace 𝕜 q) :
-    (replicateCol (Fin 1) u.ofLp)ᴴ * replicateCol (Fin 1) w.ofLp =
-      (inner 𝕜 u w : 𝕜) • (1 : Matrix (Fin 1) (Fin 1) 𝕜) := by
-  ext i j
-  rw [Subsingleton.elim i j]
-  simp [Matrix.mul_apply, PiLp.inner_apply, mul_comm]
+/-- The product of the row `uᴴ` and the column `u` is `‖u‖²`. -/
+private theorem conjTranspose_replicateCol_mul_self (u : EuclideanSpace 𝕜 q) :
+    (replicateCol (Fin 1) u.ofLp)ᴴ * replicateCol (Fin 1) u.ofLp =
+      ((‖u‖ ^ 2 : ℝ) : 𝕜) • (1 : Matrix (Fin 1) (Fin 1) 𝕜) := by
+  rw [conjTranspose_replicateCol_mul_replicateCol, dotProduct_comm,
+    ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
 
 /-- The matrix `[[c, uᴴ], [u, 1 + (1 + c)⁻¹ u uᴴ]]`, where `c = √(1 + ‖u‖²)`. -/
 private noncomputable def boostMatrix (u : EuclideanSpace 𝕜 q) :
@@ -97,7 +98,7 @@ private theorem boostMatrix_mul_boostMatrix_neg (u : EuclideanSpace 𝕜 q) :
   set U : Matrix q (Fin 1) 𝕜 := replicateCol (Fin 1) u.ofLp with hU
   have hneg : replicateCol (Fin 1) (-u).ofLp = -U := by ext; simp [hU]
   have hUU : Uᴴ * U = ((c ^ 2 - 1 : ℝ) : 𝕜) • 1 := by
-    rw [hU, conjTranspose_replicateCol_mul, inner_self_eq_norm_sq_to_K, hc2]
+    rw [hU, conjTranspose_replicateCol_mul_self, hc2]
     simp
   have hUUU : U * Uᴴ * U = ((c ^ 2 - 1 : ℝ) : 𝕜) • U := by
     rw [Matrix.mul_assoc, hUU, Matrix.mul_smul, Matrix.mul_one]
@@ -159,12 +160,17 @@ theorem val_boost (u : EuclideanSpace 𝕜 q) :
           (replicateCol (Fin 1) u.ofLp * (replicateCol (Fin 1) u.ofLp)ᴴ)) :=
   (rfl)
 
+private theorem val_boost_eq_boostMatrix (u : EuclideanSpace 𝕜 q) :
+    ((boost u : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) = boostMatrix u :=
+  (rfl)
+
 /-- The boost of parameter `-u` is the inverse of the boost of parameter `u`. -/
 @[simp]
 theorem boost_neg (u : EuclideanSpace 𝕜 q) : boost (-u) = (boost u)⁻¹ := by
-  refine unitaryGroupOf.ext ?_
-  rw [Subgroup.coe_inv]
-  rfl
+  refine eq_inv_of_mul_eq_one_left (unitaryGroupOf.ext ?_)
+  rw [Subgroup.coe_mul, Units.val_mul, OneMemClass.coe_one, Units.val_one, val_boost_eq_boostMatrix,
+    val_boost_eq_boostMatrix]
+  simpa using boostMatrix_mul_boostMatrix_neg (-u)
 
 /-- The boost of parameter `0` is the identity. -/
 @[simp]
@@ -220,24 +226,6 @@ theorem ballMap_boost_smul_zero {w : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) :
     mul_inv_cancel₀ h2, one_smul]
 
 /-! ### Conjugation by the stabilizer of the origin -/
-
-/-- The stabilizer of the origin acts by norm-preserving maps. -/
-private theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
-    (w : EuclideanSpace 𝕜 q) :
-    ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
-  have hd : ‖ballMapDenom (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = 1 := by
-    have h : star ((x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) *
-        (x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 := by
-      simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self x.1) 0) 0
-    have h' : ‖(x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 := by
-      have h2 := congrArg norm h
-      rw [norm_mul, norm_star, norm_one, ← sq] at h2
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
-    simpa [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type] using h'
-  have h := one_sub_norm_ballMap_sq (fromBlocksHom (Fin 1) q 𝕜 x).property
-    (norm_ne_zero_iff.1 (hd.trans_ne one_ne_zero))
-  rw [hd, one_pow, div_one, sub_right_inj] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 /-- **Conjugation by `diag(a, A)`** carries the boost of parameter `u` to the boost of parameter
 `a⁻¹ A u`. -/
@@ -314,29 +302,38 @@ theorem val_boost_sinh_smul_eq_fromBlocks {v : EuclideanSpace 𝕜 q} (hv : ‖v
     norm_cast
     linarith
   have hUt : replicateCol (Fin 1) ((Real.sinh t : 𝕜) • v).ofLp =
-      (Real.sinh t : 𝕜) • replicateCol (Fin 1) v.ofLp := rfl
-  rw [val_boost, sqrt_one_add_norm_sinh_smul_sq hv, hUt, conjTranspose_smul, Matrix.smul_mul,
-    Matrix.mul_smul, smul_smul, smul_smul, RCLike.star_def, RCLike.conj_ofReal, RCLike.ofReal_add,
-    RCLike.ofReal_one, mul_assoc, hs]
+      (Real.sinh t : 𝕜) • replicateCol (Fin 1) v.ofLp := by
+    rw [WithLp.ofLp_smul, replicateCol_smul]
+  rw [val_boost, sqrt_one_add_norm_sinh_smul_sq hv, hUt]
+  congr 2
+  · simp
+  · rw [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, RCLike.star_def, RCLike.conj_ofReal,
+      ← hs]
+    push_cast
+    module
 
 /-- **The boosts along a unit vector are a one-parameter group**: for `‖v‖ = 1`, the boost of
 parameter `sinh t • v` is `exp (t Y_v)`, where `Y_v = [[0, vᴴ], [v, 0]]`. -/
 theorem val_boost_sinh_smul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (t : ℝ) :
     ((boost ((Real.sinh t : 𝕜) • v) : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) =
       NormedSpace.exp ((t : 𝕜) • boostGenerator v) := by
-  open scoped Matrix.Norms.Operator in
-  let _ : NormedAlgebra ℝ (Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) := .restrictScalars ℝ 𝕜 _
   have hVV : (replicateCol (Fin 1) v.ofLp)ᴴ * replicateCol (Fin 1) v.ofLp = 1 := by
-    rw [conjTranspose_replicateCol_mul, inner_self_eq_norm_sq_to_K, hv]
+    rw [conjTranspose_replicateCol_mul_self, hv]
     simp
   have hY : boostGenerator v * boostGenerator v * boostGenerator v = boostGenerator v := by
     rw [boostGenerator, fromBlocks_multiply, fromBlocks_multiply]
     simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.mul_assoc, hVV,
       Matrix.mul_one, Matrix.one_mul]
+  open scoped Matrix.Norms.Operator in
   have hexp : NormedSpace.exp ((t : 𝕜) • boostGenerator v) =
       1 + (Real.sinh t : 𝕜) • boostGenerator v +
-        ((Real.cosh t - 1 : ℝ) : 𝕜) • (boostGenerator v * boostGenerator v) :=
-    NormedSpace.exp_smul_of_mul_mul_self_eq_self hY t
+        ((Real.cosh t - 1 : ℝ) : 𝕜) • (boostGenerator v * boostGenerator v) := by
+    refine (NormedSpace.exp_smul_of_mul_mul_self_eq_self hY (t : 𝕜)).trans ?_
+    rw [← RCLike.ofReal_neg, RCLike.exp_ofReal, RCLike.exp_ofReal, Real.sinh_eq, Real.cosh_eq]
+    push_cast
+    -- The sides differ only in the instance path of the scalar action: the general formula
+    -- uses the `NormedAlgebra` structure of the operator norm, the goal the entrywise action.
+    rfl
   rw [hexp, val_boost_sinh_smul_eq_fromBlocks hv, boostGenerator, fromBlocks_multiply, hVV,
     ← fromBlocks_one, fromBlocks_smul, fromBlocks_smul, fromBlocks_add, fromBlocks_add]
   congr 1
@@ -361,6 +358,12 @@ theorem ballMap_boost_sinh_smul_zero {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ =
     RCLike.ofReal_div, div_eq_inv_mul]
 
 /-! ### The Cartan decomposition -/
+
+/-- `|tanh t| = tanh |t|`. -/
+private theorem abs_tanh (t : ℝ) : |Real.tanh t| = Real.tanh |t| := by
+  rcases abs_cases t with ⟨ht, h0⟩ | ⟨ht, h0⟩
+  · rw [ht, abs_of_nonneg (Real.tanh_nonneg_iff.2 h0)]
+  · rw [ht, ← abs_neg, ← Real.tanh_neg, abs_of_nonneg (Real.tanh_nonneg_iff.2 (by linarith))]
 
 /-- **The Cartan decomposition of `U(1, q)` on the ball.** Let `v` be a unit vector. Every
 `g ∈ U(1, q)` is a product `k₁ * exp (t Y_v) * k₂` with `k₁, k₂ ∈ U(1) × U(q)` and `t ≥ 0`, where
@@ -402,10 +405,6 @@ theorem norm_ballMap_zero_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ 
     hk₂, Subgroup.coe_mul, ballMap_mul_of_mem (boost _).property (by simp),
     norm_ballMap_fromBlocksHom, ballMap_boost_sinh_smul_zero hv, norm_smul, hv, mul_one,
     RCLike.norm_ofReal]
-  rcases abs_cases t with ⟨h, h0⟩ | ⟨h, h0⟩
-  · rw [h, abs_of_nonneg (Real.tanh_eq_sinh_div_cosh t ▸
-      div_nonneg (Real.sinh_nonneg_iff.2 h0) (Real.cosh_pos t).le)]
-  · rw [h, Real.tanh_neg, abs_of_nonpos (Real.tanh_eq_sinh_div_cosh t ▸
-      div_nonpos_of_nonpos_of_nonneg (Real.sinh_nonpos_iff.2 h0.le) (Real.cosh_pos t).le)]
+  exact abs_tanh t
 
 end TauCeti.Matrix.indefiniteUnitaryGroup

@@ -55,7 +55,8 @@ The main results:
   the same way on the open ball exactly when they have the same image in `PU(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_zero_eq_zero_iff`: the stabilizer of the origin
   is the block-diagonal subgroup `U(1) × U(q)`, which acts by the unitary linear maps
-  `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`).
+  `w ↦ a⁻¹ D w` (`TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_fromBlocksHom`), which preserve
+  the norm (`TauCeti.Matrix.indefiniteUnitaryGroup.norm_ballMap_fromBlocksHom`).
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_eq_linearIsometryEquiv`: conversely, every
   unitary linear map of `EuclideanSpace 𝕜 q` is the map of such a block-diagonal element.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_ballMap_zero_eq`: `U(1, q)` acts transitively on
@@ -193,7 +194,7 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
 
 omit [Fintype q] [DecidableEq q] in
 /-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-private theorem continuous_sumElim_one_ofLp :
+theorem continuous_sumElim_one_ofLp :
     Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
   continuous_pi fun j => by
     rcases j with j | j
@@ -602,6 +603,25 @@ theorem ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q �
         ((x.2 : Matrix q q 𝕜) *ᵥ w.ofLp)) := by
   ext i
   simp [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type, div_eq_inv_mul]
+
+/-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by norm-preserving
+maps. -/
+theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
+    (w : EuclideanSpace 𝕜 q) :
+    ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
+  have hd : ‖ballMapDenom (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = 1 := by
+    have h : star ((x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0) *
+        (x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0 = 1 := by
+      simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self x.1) 0) 0
+    have h' : ‖(x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 := by
+      have h2 := congrArg norm h
+      rw [norm_mul, norm_star, norm_one, ← sq] at h2
+      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h2
+    simpa [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type] using h'
+  have h := one_sub_norm_ballMap_sq (fromBlocksHom (Fin 1) q 𝕜 x).property
+    (norm_ne_zero_iff.1 (hd.trans_ne one_ne_zero))
+  rw [hd, one_pow, div_one, sub_right_inj] at h
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
 /-- **Unitary maps are fractional linear maps.** A unitary linear map `L` of `EuclideanSpace 𝕜 q`
 is the fractional linear map of the block-diagonal element `diag(1, A)` of `U(1, q)`, where `A` is
