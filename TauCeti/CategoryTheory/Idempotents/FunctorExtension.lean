@@ -71,6 +71,7 @@ theorem toKaroubiCompFunctorExtensionIso_eq [IsIdempotentComplete D] (F : C ⥤ 
         ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) :=
   (rfl)
 
+@[simp]
 theorem toKaroubiCompFunctorExtensionIso_hom_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
     F.toKaroubiCompFunctorExtensionIso.hom.app X =
       (toKaroubiEquivalence D).inverse.map
@@ -80,6 +81,7 @@ theorem toKaroubiCompFunctorExtensionIso_hom_app [IsIdempotentComplete D] (F : C
   -- The components of the associator are identities.
   exact (Category.id_comp _).trans (Iso.compInverseIso_hom_app ..)
 
+@[simp]
 theorem toKaroubiCompFunctorExtensionIso_inv_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
     F.toKaroubiCompFunctorExtensionIso.inv.app X =
       (toKaroubiEquivalence D).unitIso.hom.app (F.obj X) ≫

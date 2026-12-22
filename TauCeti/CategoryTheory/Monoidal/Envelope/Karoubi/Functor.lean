@@ -175,9 +175,9 @@ instance isMonoidal_functorExtension₂_map {F G : C ⥤ D} [F.LaxMonoidal] [G.L
     have h : μ F P.X Q.X ≫ F.map (P.p ⊗ₘ Q.p) ≫ τ.app (P.X ⊗ Q.X) =
         (F.map P.p ≫ τ.app P.X ⊗ₘ F.map Q.p ≫ τ.app Q.X) ≫ μ G P.X Q.X ≫
           G.map (P.p ⊗ₘ Q.p) := by
-      rw [← tensorHom_comp_tensorHom, Category.assoc, ← NatTrans.IsMonoidal.tensor_assoc,
-        ← τ.naturality, μ_natural_assoc, ← F.map_comp_assoc, tensorHom_comp_tensorHom, P.idem,
-        Q.idem]
+      rw [← tensorHom_comp_tensorHom, Category.assoc, ← NatTrans.IsMonoidal.tensor_assoc]
+      simp only [← τ.naturality, μ_natural_assoc, ← F.map_comp_assoc, tensorHom_comp_tensorHom,
+        Karoubi.idem]
     ext
     simpa [← Functor.map_comp] using h
 
