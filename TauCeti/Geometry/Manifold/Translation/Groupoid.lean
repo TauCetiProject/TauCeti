@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.SMulGroupoid
 public import TauCeti.Topology.Algebra.ConstMulAction.TypeTags
+import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Algebra.TypeTags
 
@@ -21,9 +22,10 @@ is the groupoid `TauCeti.smulGroupoid (Multiplicative E) E` of the action of `E`
 translations. For `E = ℂ` it is the groupoid of the charts of a translation surface, such as the
 charts obtained by integrating an Abelian differential away from its zeros.
 
-A member need not be a translation, only a translation on each connected component of its source.
-For a real or complex normed space `E`, equivalently, its derivative is the identity at every point
-of the source; for `E = ℂ` this says that its complex derivative is `1`.
+A member need not be a translation, only a translation on each connected component of its source,
+if `E` is locally connected. For a real or complex normed space `E`, equivalently, its derivative is
+the identity at every point of the source; for `E = ℂ` this says that its complex derivative
+is `1`.
 
 ## Main definitions
 
@@ -46,7 +48,7 @@ of the source; for `E = ℂ` this says that its complex derivative is `1`.
 * `TauCeti.tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid`: the coordinate changes
   of its tangent bundle are the identity, so a vector of `E` defines a direction at every point.
 * `TauCeti.hasGroupoid_translationGroupoid_quotient`: the quotient of `E` by a discrete group of
-  translations has a translation atlas.
+  translations has a translation atlas. This is an instance for subgroups and lattices of `E`.
 
 ## References
 
@@ -83,6 +85,45 @@ theorem mem_translationGroupoid_iff {e : OpenPartialHomeomorph E E} :
 theorem vadd_mem_translationGroupoid (c : E) :
     (Homeomorph.vadd c : E ≃ₜ E).toOpenPartialHomeomorph ∈ translationGroupoid E :=
   mem_translationGroupoid_iff.2 fun _ _ ↦ ⟨c, .rfl⟩
+
+/-- On a preconnected subset of its source, a member of the translation groupoid is a
+translation. -/
+theorem exists_eqOn_add_of_mem_translationGroupoid {e : OpenPartialHomeomorph E E}
+    (he : e ∈ translationGroupoid E) {s : Set E} (hs : IsPreconnected s) (hse : s ⊆ e.source) :
+    ∃ c : E, EqOn e (c + ·) s := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact ⟨0, eqOn_empty _ _⟩
+  have : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.1 hs
+  -- The difference of `e` and the identity is locally constant on `s`.
+  have hf : IsLocallyConstant fun y : s ↦ e y - y :=
+    (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦ by
+      obtain ⟨c, hc⟩ := mem_translationGroupoid_iff.1 he y (hse y.property)
+      filter_upwards [continuousAt_subtypeVal.eventually hc] with z hz
+      simp only [hz, hc.self_of_nhds, add_sub_cancel_right]
+  exact ⟨e x - x, fun y hy ↦
+    sub_eq_iff_eq_add.1 (hf.apply_eq_of_preconnectedSpace ⟨y, hy⟩ ⟨x, hx⟩)⟩
+
+/-- An open partial homeomorphism lies in the translation groupoid iff it is a translation on each
+connected component of its source. -/
+theorem mem_translationGroupoid_iff_connectedComponentIn [LocallyConnectedSpace E]
+    {e : OpenPartialHomeomorph E E} :
+    e ∈ translationGroupoid E ↔
+      ∀ x ∈ e.source, ∃ c : E, EqOn e (c + ·) (connectedComponentIn e.source x) := by
+  refine ⟨fun he x _ ↦ exists_eqOn_add_of_mem_translationGroupoid he
+    isPreconnected_connectedComponentIn (connectedComponentIn_subset _ _),
+    fun h ↦ mem_translationGroupoid_iff.2 fun x hx ↦ ?_⟩
+  obtain ⟨c, hc⟩ := h x hx
+  exact ⟨c, hc.eventuallyEq_of_mem
+    (e.open_source.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx))⟩
+
+/-- An open partial homeomorphism with preconnected source lies in the translation groupoid iff it
+is a translation on its source. -/
+theorem mem_translationGroupoid_iff_of_isPreconnected {e : OpenPartialHomeomorph E E}
+    (hs : IsPreconnected e.source) :
+    e ∈ translationGroupoid E ↔ ∃ c : E, EqOn e (c + ·) e.source :=
+  ⟨fun he ↦ exists_eqOn_add_of_mem_translationGroupoid he hs Subset.rfl,
+    fun ⟨c, hc⟩ ↦ mem_translationGroupoid_iff.2 fun _ hx ↦
+      ⟨c, hc.eventuallyEq_of_mem (e.open_source.mem_nhds hx)⟩⟩
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [HasGroupoid M (translationGroupoid E)]
 
@@ -160,42 +201,6 @@ theorem mem_translationGroupoid_iff_hasDerivAt [IsRCLikeNormedField 𝕜]
 
 end Derivative
 
-/-! ### Connected components -/
-
-section Connected
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {e : OpenPartialHomeomorph E E}
-
-/-- On a preconnected open subset of its source, a member of the translation groupoid is a
-translation. -/
-theorem exists_eqOn_add_of_mem_translationGroupoid (he : e ∈ translationGroupoid E) {s : Set E}
-    (hs : IsOpen s) (hs' : IsPreconnected s) (hse : s ⊆ e.source) :
-    ∃ c : E, EqOn e (c + ·) s :=
-  exists_eqOn_add_of_hasFDerivAt_id (𝕜 := ℝ) hs hs' fun _ hx ↦
-    hasFDerivAt_of_mem_translationGroupoid he (hse hx)
-
-/-- An open partial homeomorphism lies in the translation groupoid iff it is a translation on each
-connected component of its source. -/
-theorem mem_translationGroupoid_iff_connectedComponentIn :
-    e ∈ translationGroupoid E ↔
-      ∀ x ∈ e.source, ∃ c : E, EqOn e (c + ·) (connectedComponentIn e.source x) := by
-  refine ⟨fun he x _ ↦ exists_eqOn_add_of_mem_translationGroupoid he
-    e.open_source.connectedComponentIn isPreconnected_connectedComponentIn
-    (connectedComponentIn_subset _ _), fun h ↦ mem_translationGroupoid_iff.2 fun x hx ↦ ?_⟩
-  obtain ⟨c, hc⟩ := h x hx
-  exact ⟨c, hc.eventuallyEq_of_mem
-    (e.open_source.connectedComponentIn.mem_nhds (mem_connectedComponentIn hx))⟩
-
-/-- An open partial homeomorphism with preconnected source lies in the translation groupoid iff it
-is a translation on its source. -/
-theorem mem_translationGroupoid_iff_of_isPreconnected (hs : IsPreconnected e.source) :
-    e ∈ translationGroupoid E ↔ ∃ c : E, EqOn e (c + ·) e.source :=
-  ⟨fun he ↦ exists_eqOn_add_of_mem_translationGroupoid he e.open_source hs Subset.rfl,
-    fun ⟨c, hc⟩ ↦ mem_translationGroupoid_iff.2 fun _ hx ↦
-      ⟨c, hc.eventuallyEq_of_mem (e.open_source.mem_nhds hx)⟩⟩
-
-end Connected
-
 /-! ### Manifolds with a translation atlas -/
 
 section Manifold
@@ -260,5 +265,25 @@ theorem hasGroupoid_translationGroupoid_quotient (h : ∀ γ : Γ, ∃ c : E, �
       · simpa only [ofAdd_smul, vadd_eq_add] using hc y
 
 end Quotient
+
+section Subgroup
+
+variable {E : Type*} [TopologicalSpace E] [T2Space E] [LocallyCompactSpace E]
+
+/-- The orbit space `E / Γ` of a subgroup `Γ` of `E` that acts properly discontinuously by
+translations has a translation atlas. -/
+instance hasGroupoid_translationGroupoid_quotient_addSubgroup [AddGroup E]
+    [ContinuousAdd E] (Γ : AddSubgroup E) [ProperlyDiscontinuousVAdd Γ E] :
+    HasGroupoid (AddAction.orbitRel.Quotient Γ E) (translationGroupoid E) :=
+  hasGroupoid_translationGroupoid_quotient Γ fun γ ↦ ⟨γ, fun _ ↦ rfl⟩
+
+/-- The orbit space `E / L` of a properly discontinuous `ℤ`-submodule `L` of `E` acting by
+translations, such as a lattice, has a translation atlas. -/
+instance hasGroupoid_translationGroupoid_quotient_submodule [AddCommGroup E]
+    [ContinuousAdd E] (L : Submodule ℤ E) [ProperlyDiscontinuousVAdd L E] :
+    HasGroupoid (AddAction.orbitRel.Quotient L E) (translationGroupoid E) :=
+  hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun _ ↦ rfl⟩
+
+end Subgroup
 
 end TauCeti

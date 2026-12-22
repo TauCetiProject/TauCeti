@@ -20,14 +20,7 @@ public section
 
 namespace TauCeti.Examples.TranslationSurface
 
-variable (L : Submodule ℤ ℂ) [DiscreteTopology L]
-
-/-- The charts of `ℂ / L` form a translation atlas. -/
-instance hasGroupoid_torus :
-    HasGroupoid (AddAction.orbitRel.Quotient L ℂ) (translationGroupoid ℂ) :=
-  hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun _ ↦ rfl⟩
-
-variable [IsZLattice ℝ L]
+variable (L : Submodule ℤ ℂ) [DiscreteTopology L] [IsZLattice ℝ L]
 
 /-- The flat torus `ℂ / L`, as a translation surface without cone points. -/
 noncomputable def torus : TranslationSurface (AddAction.orbitRel.Quotient L ℂ) :=

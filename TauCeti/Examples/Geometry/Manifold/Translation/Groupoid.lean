@@ -59,35 +59,71 @@ theorem neg_notMem : (Homeomorph.neg ℂ).toOpenPartialHomeomorph ∉ translatio
   have := apply_eq_of_mem h 1
   norm_num at this
 
+/-- The translation `z ↦ z + 1`, restricted to `{Re z > 0}`. -/
+private noncomputable def shiftRightHalf : OpenPartialHomeomorph ℂ ℂ :=
+  (Homeomorph.addRight (1 : ℂ)).toOpenPartialHomeomorph.restrOpen {z | 0 < z.re}
+    (isOpen_lt continuous_const Complex.continuous_re)
+
+private theorem mem_source_shiftRightHalf {z : ℂ} : z ∈ shiftRightHalf.source ↔ 0 < z.re := by
+  simp [shiftRightHalf]
+
+private theorem mem_target_shiftRightHalf {z : ℂ} : z ∈ shiftRightHalf.target ↔ 1 < z.re := by
+  simp [shiftRightHalf, Homeomorph.addRight_symm, ← sub_eq_add_neg]
+
+private theorem shiftRightHalf_apply (z : ℂ) : shiftRightHalf z = z + 1 := by
+  simp [shiftRightHalf]
+
+/-- The identity of `{Re z < 0}`. -/
+private noncomputable def idLeftHalf : OpenPartialHomeomorph ℂ ℂ :=
+  .ofSet {z : ℂ | z.re < 0} (isOpen_lt Complex.continuous_re continuous_const)
+
+private theorem mem_source_idLeftHalf {z : ℂ} : z ∈ idLeftHalf.source ↔ z.re < 0 := by
+  simp [idLeftHalf]
+
+private theorem disjoint_source : Disjoint idLeftHalf.source shiftRightHalf.source :=
+  disjoint_left.2 fun _ hz hz' ↦
+    lt_asymm (mem_source_idLeftHalf.1 hz) (mem_source_shiftRightHalf.1 hz')
+
+private theorem disjoint_target : Disjoint idLeftHalf.target shiftRightHalf.target :=
+  disjoint_left.2 fun z hz hz' ↦ by
+    have : z.re < 0 := by simpa [idLeftHalf] using hz
+    linarith [mem_target_shiftRightHalf.1 hz']
+
 open Classical in
 /-- The map equal to `z` on `{Re z < 0}` and to `z + 1` on `{Re z > 0}`. -/
 noncomputable def shiftRight : OpenPartialHomeomorph ℂ ℂ :=
-  (OpenPartialHomeomorph.ofSet {z : ℂ | z.re < 0}
-    (isOpen_lt Complex.continuous_re continuous_const)).disjointUnion
-  ((Homeomorph.addRight (1 : ℂ)).toOpenPartialHomeomorph.restrOpen {z | 0 < z.re}
-    (isOpen_lt continuous_const Complex.continuous_re))
-  (disjoint_left.2 fun z hz hz' ↦ by
-    have h₁ : z.re < 0 := hz
-    have h₂ : 0 < z.re := hz'.2
-    linarith)
-  (disjoint_left.2 fun z hz hz' ↦ by
-    have h₁ : z.re < 0 := hz
-    have h₂ : 0 < (z + -1).re := hz'.2
-    rw [Complex.add_re, Complex.neg_re, Complex.one_re] at h₂
-    linarith)
+  idLeftHalf.disjointUnion shiftRightHalf disjoint_source disjoint_target
+
+open Classical in
+-- `OpenPartialHomeomorph.disjointUnion` has `PartialEquiv.disjointUnion` as its `toPartialEquiv`
+-- field, so this holds by definition.
+private theorem toPartialEquiv_shiftRight :
+    shiftRight.toPartialEquiv = idLeftHalf.toPartialEquiv.disjointUnion
+      shiftRightHalf.toPartialEquiv disjoint_source disjoint_target :=
+  rfl
+
+open Classical in
+private theorem coe_shiftRight :
+    (shiftRight : ℂ → ℂ) = idLeftHalf.source.piecewise idLeftHalf shiftRightHalf :=
+  (congrArg (fun e : PartialEquiv ℂ ℂ ↦ (e : ℂ → ℂ)) toPartialEquiv_shiftRight).trans
+    (PartialEquiv.disjointUnion_apply ..)
 
 /-- The source of `shiftRight` is the complement of the imaginary axis. -/
 theorem mem_source_shiftRight {z : ℂ} : z ∈ shiftRight.source ↔ z.re ≠ 0 := by
-  have h : z ∈ shiftRight.source ↔ z.re < 0 ∨ z ∈ univ ∧ 0 < z.re := .rfl
-  simp [h, lt_or_lt_iff_ne]
+  rw [toPartialEquiv_shiftRight, PartialEquiv.disjointUnion_source, mem_union,
+    mem_source_idLeftHalf, mem_source_shiftRightHalf, lt_or_lt_iff_ne]
 
 /-- On `{Re z < 0}` the map `shiftRight` is the identity. -/
-theorem shiftRight_of_re_neg {z : ℂ} (hz : z.re < 0) : shiftRight z = z :=
-  piecewise_eq_of_mem {z : ℂ | z.re < 0} _ _ hz
+theorem shiftRight_of_re_neg {z : ℂ} (hz : z.re < 0) : shiftRight z = z := by
+  classical
+  rw [coe_shiftRight, piecewise_eq_of_mem _ _ _ (mem_source_idLeftHalf.2 hz)]
+  simp [idLeftHalf]
 
 /-- On `{Re z > 0}` the map `shiftRight` is `z ↦ z + 1`. -/
-theorem shiftRight_of_re_pos {z : ℂ} (hz : 0 < z.re) : shiftRight z = z + 1 :=
-  piecewise_eq_of_notMem {z : ℂ | z.re < 0} _ _ hz.not_gt
+theorem shiftRight_of_re_pos {z : ℂ} (hz : 0 < z.re) : shiftRight z = z + 1 := by
+  classical
+  rw [coe_shiftRight, piecewise_eq_of_notMem _ _ _ fun h ↦ hz.not_gt (mem_source_idLeftHalf.1 h),
+    shiftRightHalf_apply]
 
 /-- The map `shiftRight` lies in the translation groupoid. -/
 theorem shiftRight_mem : shiftRight ∈ translationGroupoid ℂ := by
