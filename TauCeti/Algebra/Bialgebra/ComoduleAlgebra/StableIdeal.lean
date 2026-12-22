@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynolds
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 import TauCeti.RingTheory.Spectrum.Prime.Basic
 
@@ -54,6 +56,8 @@ Geometrically:
   subsets.
 * `TauCeti.ComoduleAlgebra.surjective_comp_val_coinvariants`: surjectivity of the quotient on
   algebraically closed points.
+* `TauCeti.ComoduleAlgebra.coact_mem_map_includeLeft_ker`: over any commutative ring, the kernel
+  of an equivariant algebra map is a stable ideal if `H` is flat.
 
 ## References
 
@@ -232,5 +236,35 @@ theorem surjective_comp_val_coinvariants [Algebra.FiniteType k A] {K : Type*} [F
 end ComoduleAlgebra
 
 end Semiring
+
+section Kernel
+
+namespace ComoduleAlgebra
+
+variable {R H A B : Type*} [CommRing R] [Ring H] [Bialgebra R H] [Module.Flat R H]
+  [CommRing A] [Algebra R A] [ComoduleAlgebra R H A] [Ring B] [Algebra R B] [Comodule R H B]
+
+/-- **The kernel of an equivariant algebra map is a stable ideal**, for a flat bialgebra `H` over a
+commutative ring. -/
+theorem coact_mem_map_includeLeft_ker (f : A →ₐ[R] B)
+    (hf : ∀ a : A, Comodule.coact (R := R) (C := H) (f a) =
+      Algebra.TensorProduct.map f (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
+    Comodule.coact (R := R) (C := H) a ∈
+      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
+  let g : Comodule.Hom R H A B :=
+    { f.toLinearMap with map_coact := LinearMap.ext fun a ↦ (hf a).symm }
+  have hg : (Comodule.Hom.ker g).toSubmodule = (RingHom.ker (f : A →+* B)).restrictScalars R := by
+    rw [Comodule.Hom.ker_toSubmodule]
+    ext b
+    simp [g]
+  have h := (Comodule.Hom.ker g).coact_mem' (m := a) (Comodule.Hom.mem_ker.2 ha)
+  have h' := Ideal.map_includeLeft_eq (R := R) (B := H) (RingHom.ker (f : A →+* B))
+  rw [← hg] at h'
+  exact h'.ge h
+
+end ComoduleAlgebra
+
+end Kernel
 
 end TauCeti
