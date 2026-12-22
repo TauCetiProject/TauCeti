@@ -276,7 +276,7 @@ theorem weight_induce (S : Set V) [Fintype S] (x : S) :
     (N.induce S).weight x = ∑ y ∈ S.toFinset, N.cond x.val y := by
   rw [weight_def]
   simp only [induce_cond]
-  exact (Finset.sum_subtype S.toFinset (fun _ => Set.mem_toFinset) (N.cond x.val)).symm
+  exact Finset.sum_set_coe (f := N.cond x.val) S
 
 /-- The weight of a vertex in an induced network is at most its weight in the ambient network. -/
 theorem weight_induce_le (S : Set V) [Fintype S] (x : S) :
@@ -299,7 +299,7 @@ theorem totalWeight_induce_le (S : Set V) [Fintype S] :
     (N.induce S).totalWeight ≤ N.totalWeight := by
   rw [totalWeight_def, totalWeight_def]
   refine (Finset.sum_le_sum fun x _ => N.weight_induce_le S x).trans ?_
-  rw [← Finset.sum_subtype S.toFinset (fun _ => Set.mem_toFinset)]
+  rw [Finset.sum_set_coe (f := fun y => N.weight y) S]
   exact Finset.sum_le_univ_sum_of_nonneg N.weight_nonneg
 
 end ElectricalNetwork
