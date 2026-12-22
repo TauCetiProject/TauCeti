@@ -80,6 +80,7 @@ theorem measure_le_of_levyProkhorovEDist_map_lt {T : X → Z} {S : Y → Z}
         rw [edist_comm, ENNReal.ofReal_toReal hδ] at hxy
         exact ⟨x, hx, hxy⟩
 
+omit [OpensMeasurableSpace Z] in
 /-- One of the two symmetric inequalities behind `TauCeti.levyProkhorovEDist_map_le_of_forall`. -/
 private theorem map_le_map_thickening_add {T : X → Z} {S : Y → Z}
     (hT : AEMeasurable T μ) (hS : AEMeasurable S ν)
@@ -87,15 +88,15 @@ private theorem map_le_map_thickening_add {T : X → Z} {S : Y → Z}
     {ε : ℝ≥0∞} (hδε : δ < ε) (hε : ε < ∞) {B : Set Z} (hB : MeasurableSet B) :
     μ.map T B ≤ ν.map S (thickening ε.toReal B) + ε := by
   obtain ⟨A, hAB, hA, hAe⟩ := (hT.nullMeasurableSet_preimage hB).exists_measurable_subset_ae_eq
-  rw [Measure.map_apply_of_aemeasurable hT hB, ← measure_congr hAe,
-    Measure.map_apply_of_aemeasurable hS isOpen_thickening.measurableSet]
-  refine (h A hA).trans (add_le_add (measure_mono ?_) hδε.le)
+  rw [Measure.map_apply_of_aemeasurable hT hB, ← measure_congr hAe]
+  refine (h A hA).trans (add_le_add ((measure_mono ?_).trans (Measure.le_map_apply hS _)) hδε.le)
   rintro y ⟨x, hx, hxy⟩
   rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
   refine ⟨T x, hAB hx, ?_⟩
   rw [edist_comm, ENNReal.ofReal_toReal hε.ne]
   exact hxy.trans hδε
 
+omit [OpensMeasurableSpace Z] in
 /-- Converse of `TauCeti.measure_le_of_levyProkhorovEDist_map_lt`: if every measurable set `A ⊆ X`
 has mass at most `δ` more than the set of points of `Y` whose image is closer than `δ` to the image
 of `A`, and symmetrically, then the images of `μ` and `ν` in the common space `Z` are within
@@ -119,11 +120,9 @@ theorem tendsto_iff_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpac
     [TopologicalSpace.SeparableSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
     {l : Filter ι} {μ : ι → ProbabilityMeasure Ω} {ν : ProbabilityMeasure Ω} :
     Tendsto μ l (𝓝 ν) ↔
-      Tendsto (fun i ↦ levyProkhorovEDist (μ i : Measure Ω) ν) l (𝓝 0) := by
-  simp only [← LevyProkhorov.edist_probabilityMeasure_def (.ofMeasure (μ _)) (.ofMeasure ν),
-    ← tendsto_iff_edist_tendsto_0]
-  exact ⟨(LevyProkhorov.continuous_ofMeasure_probabilityMeasure.tendsto ν).comp,
-    (LevyProkhorov.continuous_toMeasure_probabilityMeasure.tendsto (.ofMeasure ν)).comp⟩
+      Tendsto (fun i ↦ levyProkhorovEDist (μ i : Measure Ω) ν) l (𝓝 0) :=
+  (LevyProkhorov.probabilityMeasureHomeomorph (Ω := Ω)).isInducing.tendsto_nhds_iff.trans
+    tendsto_iff_edist_tendsto_0
 
 end MeasureTheory.ProbabilityMeasure
 

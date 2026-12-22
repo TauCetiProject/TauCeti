@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
+import TauCeti.MeasureTheory.Measure.Subtype
 import TauCeti.Probability.Distributions.Uniform.Affine
 
 /-!
@@ -35,11 +36,11 @@ noncomputable def uniformIcc (n : ℕ) : Measure (Icc (0 : ℝ) (1 + 1 / (n + 1)
   (uniformMeasure 0 (1 + 1 / (n + 1))).comap (↑)
 
 /-- The image of `uniformIcc n` in `ℝ` is the uniform measure on `[0, 1 + 1 / (n + 1)]`. -/
+@[simp]
 theorem map_uniformIcc (n : ℕ) :
-    (uniformIcc n).map Subtype.val = uniformMeasure 0 (1 + 1 / (n + 1)) := by
-  rw [uniformIcc, (MeasurableEmbedding.subtypeVal measurableSet_Icc).map_comap, Subtype.range_coe]
-  exact Measure.restrict_eq_self_of_ae_mem
-    (ae_mem_Ioc_uniformMeasure.mono fun _ hx ↦ Ioc_subset_Icc_self hx)
+    (uniformIcc n).map Subtype.val = uniformMeasure 0 (1 + 1 / (n + 1)) :=
+  Measure.map_comap_subtype_coe_eq_self _ measurableSet_Icc
+    (ae_iff.mp (ae_mem_Ioc_uniformMeasure.mono fun _ hx ↦ Ioc_subset_Icc_self hx))
 
 /-- The uniform measure on `[0, 1 + 1 / (n + 1)]` is a probability measure. -/
 instance isProbabilityMeasure_uniformIcc (n : ℕ) : IsProbabilityMeasure (uniformIcc n) := by
@@ -83,22 +84,19 @@ private theorem levyProkhorovEDist_map_le (n : ℕ) :
     abs_of_nonneg (mul_nonneg hn.le x.property.1)]
   exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right hn.le x.property.2)
 
-private theorem tendsto_ofReal_one_div :
-    Tendsto (fun n : ℕ ↦ ENNReal.ofReal (1 / (n + 1))) atTop (𝓝 0) := by
-  simpa [Function.comp_def] using (ENNReal.continuous_ofReal.tendsto 0).comp
-    (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-
 /-- The uniform measures on `[0, 1 + 1 / (n + 1)]` converge to Lebesgue measure on `[0, 1]` for the
 Gromov–Hausdorff–Prokhorov distance. -/
 example : Tendsto (fun n ↦ ghpEDist (uniformIcc n) (volume : Measure unitInterval)) atTop
     (𝓝 0) := by
+  have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (1 / (n + 1))) atTop (𝓝 0) := by
+    simpa using ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
   refine tendsto_ghpEDist_zero_of_isometry (W := ℝ) (μ := fun n ↦ ⟨uniformIcc n, inferInstance⟩)
     (ν := ⟨volume, inferInstance⟩) (φ := fun _ ↦ (↑)) (ψ := (↑)) (fun _ ↦ isometry_subtypeVal)
     isometry_subtypeVal ?_ ?_
-  · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_ofReal_one_div
+  · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) hausdorffEDist_range_le
   · rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds tendsto_ofReal_one_div
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun n ↦ ?_
     simpa only [ProbabilityMeasure.toMeasure_map] using! levyProkhorovEDist_map_le n
 

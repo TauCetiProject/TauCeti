@@ -227,10 +227,8 @@ theorem exists_compactSpace_isometry (hf : ∀ i, IsMetricCoupling (f i))
     refine ⟨?_⟩
     have hL : IsCompact (range (.inr : Y → (Σ i, X i) ⊕ Y)) := isCompact_range hψ.continuous
     convert hL.union_iUnion_of_eventually_subset (fun i ↦ isCompact_range (hφ i).continuous) ?_
-    · refine (eq_univ_of_forall ?_).symm
-      rintro (⟨i, x⟩ | y)
-      · exact .inr (mem_iUnion.2 ⟨i, x, rfl⟩)
-      · exact .inl ⟨y, rfl⟩
+    · rw [← range_sigma_eq_iUnion_range (Sum.inl : (Σ i, X i) → (Σ i, X i) ⊕ Y),
+        range_inr_union_range_inl]
     · intro U hU hLU
       obtain ⟨δ, hδ, hδU⟩ := hL.exists_thickening_subset_open hU hLU
       filter_upwards [hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with i hi

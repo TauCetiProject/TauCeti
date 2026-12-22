@@ -128,21 +128,8 @@ theorem levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (hf : IsMetricCoup
     letI := hf.pseudoEMetricSpace
     levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) ≤ δ := by
   let := hf.pseudoEMetricSpace
-  refine levyProkhorovEDist_le_of_forall _ _ δ fun ε B hδε hε hB ↦ ⟨?_, ?_⟩
-  · rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply]
-    refine (h₁ _ (measurable_inl hB)).trans (add_le_add (measure_mono ?_) hδε.le)
-    rintro y ⟨x, hx, hxy⟩
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    refine ⟨.inl x, hx, ?_⟩
-    rw [hf.pseudoEMetricSpace_edist_inr_inl, ENNReal.ofReal_toReal hε.ne]
-    exact hxy.trans hδε
-  · rw [MeasurableEmbedding.inl.map_apply, MeasurableEmbedding.inr.map_apply]
-    refine (h₂ _ (measurable_inr hB)).trans (add_le_add (measure_mono ?_) hδε.le)
-    rintro x ⟨y, hy, hxy⟩
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    refine ⟨.inr y, hy, ?_⟩
-    rw [hf.pseudoEMetricSpace_edist_inl_inr, ENNReal.ofReal_toReal hε.ne]
-    exact hxy.trans hδε
+  exact levyProkhorovEDist_map_le_of_forall measurable_inl.aemeasurable
+    measurable_inr.aemeasurable (by simpa using h₁) (by simpa using h₂)
 
 /-- **Upper bounds.** If some metric coupling `f` moves every measurable set `A ⊆ X` into the set
 of points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically, then
