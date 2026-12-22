@@ -80,16 +80,11 @@ restriction along `x`. -/
 @[reassoc (attr := simp)]
 theorem toPresheafFiber_ofEqTopPresheafFiberIso_inv_app (P : Cᵒᵖ ⥤ A) {X : C} (x : Z ⟶ X) :
     (ofEqTop J Z hZ).toPresheafFiber X x P ≫ (ofEqTopPresheafFiberIso J Z hZ A).inv.app P =
-      P.map x.op := by
-  -- The arrow from `𝟙 Z` to `x` in the category of elements of `Hom(Z, -)` is `x` itself, by
-  -- uniqueness of arrows out of the initial element.
-  have h : ((Functor.Elements.isInitialCoyonedaObj Z).to
-      ((ofEqTop J Z hZ).fiber.elementsMk X x)).hom = x :=
-    congrArg Functor.Elements.Hom.hom ((Functor.Elements.isInitialCoyonedaObj Z).hom_ext _
-      (Functor.Elements.homMk (y := (ofEqTop J Z hZ).fiber.elementsMk X x) x
-        (Category.id_comp x)))
-  exact ((ofEqTop J Z hZ).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A (𝟙 Z) _ P x).trans
-    (congrArg (fun f ↦ P.map f.op) h)
+      P.map x.op :=
+  -- The arrow from `𝟙 Z` to `x` in the category of elements of `Hom(Z, -)` is `x` itself.
+  ((ofEqTop J Z hZ).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A (𝟙 Z) _ P x).trans
+    (congrArg (fun f ↦ P.map f.op)
+      (Functor.Elements.isInitialCoyonedaObj_to_hom Z ((ofEqTop J Z hZ).fiber.elementsMk X x)))
 
 /-! ### Inverse images evaluated at `Z` -/
 

@@ -129,8 +129,9 @@ theorem toPresheafFiber_pointSmallEtalePresheafFiberIso_hom (P : S.Etaleᵒᵖ �
     (x : (pointSmallEtale s).fiber.obj X) :
     (pointSmallEtale s).toPresheafFiber X x P ≫ (pointSmallEtalePresheafFiberIso s P).hom =
       P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op :=
-  -- The arrow from the universal element to `x` is the morphism corresponding to `x`.
-  (pointSmallEtale s).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A _ _ P x
+  ((pointSmallEtale s).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A _ _ P x).trans
+    (congrArg (fun f ↦ P.map f.op) (Functor.Elements.isInitialOfCorepresentableBy_to_hom
+      (pointSmallEtaleFiberCorepresentableBy s) ((pointSmallEtale s).fiber.elementsMk X x)))
 
 @[simp]
 lemma pointSmallEtalePresheafFiberNatIso_hom_app (P : S.Etaleᵒᵖ ⥤ A) :
