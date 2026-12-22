@@ -46,8 +46,6 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 * `OrderIso.mu_map_subtype` — an order isomorphism onto an order-connected subset preserves `μ`.
 * `IncidenceAlgebra.mu_subtype` — on an order-connected subset `s`, `μ_s(a, b) = μ(a, b)`.
 * `OrderIso.mu_eq_mu_of_Icc` — if `[a, b] ≃o [c, d]`, then `μ(a, b) = μ(c, d)`.
-* `TauCeti.incidenceAlgebra_sum_apply`: a finite sum in the incidence algebra is evaluated term
-  by term.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -166,20 +164,6 @@ theorem mu_eq_mu_of_Icc {a b : α} {c d : β} (e : Set.Icc a b ≃o Set.Icc c d)
     rw [apply_eq_zero_of_not_le hab, apply_eq_zero_of_not_le hcd]
 
 end OrderIso
-
-namespace TauCeti
-
-variable {𝕜 α ι : Type*} [AddCommMonoid 𝕜] [LE α]
-
-/-- A finite sum in the incidence algebra is evaluated at `(a, b)` term by term. -/
-@[simp]
-theorem incidenceAlgebra_sum_apply (s : Finset ι) (f : ι → IncidenceAlgebra 𝕜 α) (a b : α) :
-    (∑ i ∈ s, f i) a b = ∑ i ∈ s, f i a b := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih => rw [sum_cons, sum_cons, IncidenceAlgebra.add_apply, ih]
-
-end TauCeti
 
 namespace IncidenceAlgebra
 

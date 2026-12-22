@@ -141,7 +141,7 @@ private lemma binomialPow_zeta_apply {a b : P} (hab : a ≤ b) (r : ℚ) :
   have hN : ((zeta ℚ : IncidenceAlgebra ℚ {x // x ∈ Icc a b}) - 1) ^ #(Icc a b) = 0 := by
     have h := zeta_sub_one_pow_card_eq_zero (𝕜 := ℚ) (P := {x // x ∈ Icc a b})
     rwa [Fintype.card_coe] at h
-  rw [binomialPow_eq_sum hN, incidenceAlgebra_sum_apply, zetaPoly, eval_finsetSum]
+  rw [binomialPow_eq_sum hN, sum_apply, Finset.sum_apply, zetaPoly, eval_finsetSum]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [constSMul_apply, ← restrictIcc_zeta a b, ← restrictIcc_one a b, ← restrictIcc_sub,
     ← restrictIcc_pow, restrictIcc_apply, zeta_sub_one_pow_apply]
