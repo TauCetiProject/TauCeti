@@ -60,9 +60,7 @@ theorem isBalanced_balancedCategoryOfFullyFaithful :
   exact ⟨fun X => F.map_preimage _⟩
 
 /-- A fully faithful braided functor `F` is balanced for a balanced structure `B` on its source if
-and only if `B` is the restricted balanced structure. The simp priority is low so that
-`CategoryTheory.Functor.isBalanced_id_iff_eq` applies first to the identity functor. -/
-@[simp low]
+and only if `B` is the restricted balanced structure. -/
 theorem isBalanced_iff_eq_balancedCategoryOfFullyFaithful (B : BalancedCategory C) :
     F.IsBalanced ↔ B = F.balancedCategoryOfFullyFaithful := by
   refine ⟨fun h => BalancedCategory.ext ?_, ?_⟩

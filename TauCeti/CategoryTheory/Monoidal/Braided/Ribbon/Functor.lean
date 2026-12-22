@@ -5,24 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.Functor
 public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
-public import TauCeti.CategoryTheory.Monoidal.Rigid.ClosedUnderDuals
 import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
 /-!
 # Faithful balanced functors reflect the ribbon property
 
 Let `F : C ⥤ D` be a faithful balanced functor between rigid balanced categories. If `D` is ribbon,
-then so is `C`. In particular, a full monoidal subcategory of a ribbon category is ribbon if it is
-closed under duals.
+then so is `C`.
 
 ## Main results
 
 * `CategoryTheory.Functor.ribbonCategory_of_faithful`: a faithful balanced functor reflects the
   ribbon property.
-* `CategoryTheory.ObjectProperty.ribbonFullSubcategory`: a full monoidal subcategory of a ribbon
-  category is ribbon, if it is closed under duals.
 -/
 
 public section
@@ -51,11 +47,5 @@ theorem Functor.ribbonCategory_of_faithful {D : Type*} [Category* D] [MonoidalCa
     refine F.map_injective ((cancel_mono (F.mapRightDualIso X).hom).mp (Eq.trans ?_ h₂.symm))
     rw [Functor.IsBalanced.map_twist_hom_app]
     exact h₁.symm.trans (congrArg ((F.mapRightDualIso X).hom ≫ ·) h₃.symm)
-
-/-- **A full monoidal subcategory of a ribbon category closed under duals is ribbon.** -/
-instance ObjectProperty.ribbonFullSubcategory [RibbonCategory C] (P : ObjectProperty C)
-    [P.IsMonoidal] [P.IsClosedUnderRightDuals] [P.IsClosedUnderLeftDuals] :
-    RibbonCategory P.FullSubcategory :=
-  P.ι.ribbonCategory_of_faithful
 
 end CategoryTheory
