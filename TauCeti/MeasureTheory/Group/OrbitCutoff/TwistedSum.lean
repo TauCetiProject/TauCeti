@@ -7,10 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
-import TauCeti.MeasureTheory.Integral.Bochner.Fiberwise
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Sums over orbits that vanish by a twist, and sums over cosets
+# Sums over orbits that vanish by a twist
 
 Let a discrete subgroup `Γ` of a second countable locally compact group `G` act on a countable set
 `Y`, and let `k_y` (`y ∈ Y`) be continuous functions on `G` with `k_{γ • y} (γ x) = k_y (x)`. Say
@@ -23,10 +23,6 @@ twisted points of a `Γ`-stable set can be dropped when the sum of the `k_y` is 
 term. This is how a unipotent period of a theta kernel is reduced to the terms on which the
 character of the period is the character of the kernel.
 
-The same unfolding for the action of `Γ` on the cosets of a subgroup `S` says that the integral over
-`Γ \ G` of `∑_{q ∈ Γ / S} F (q⁻¹ x)` is the integral of `F` over `S \ G`, for `F` left
-`S`-invariant.
-
 ## Main results
 
 * `Subgroup.integral_tsum_orbit_eq_zero_of_twist`: the sum over the orbit of a twisted point has
@@ -34,13 +30,12 @@ The same unfolding for the action of `Γ` on the cosets of a subgroup `S` says t
 * `Subgroup.integral_tsum_eq_zero_of_twist`: so has the sum over a `Γ`-stable set of twisted points.
 * `Subgroup.hasSum_integral_of_twist`: if `B \ A` is a `Γ`-stable set of twisted points, the
   integrals of the `k_y` with `y ∈ A` add up to the integral of the sum over `B`.
-* `Subgroup.integral_tsum_quotient_eq_integral`: unfolding a sum over the cosets of a subgroup.
 
 ## References
 
 Adapted from `New.Grading.tsum_integral_classTerm_orbit_eq_zero`,
-`New.Grading.integral_tsum_classTerm_eq_zero`, `New.Grading.tsum_integral_eq_of_not_survives` and
-`New.Grading.integral_tsum_ratBessel_quot` in `src/Lib/Weil/Periods/Unfolding.lean` of
+`New.Grading.integral_tsum_classTerm_eq_zero` and `New.Grading.tsum_integral_eq_of_not_survives`
+in `src/Lib/Weil/Periods/Unfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There `Γ` is the group of rational points of a
 Bessel subgroup and `k_y` is a constant term of a theta kernel; here `Γ`, `Y` and `k` are arbitrary.
@@ -56,9 +51,7 @@ namespace Subgroup
 
 variable {G Y : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-  [BorelSpace G] {Γ S : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
-
-section Twist
+  [BorelSpace G] {Γ : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
 
 variable [MulAction Γ Y] [Countable Y] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [CompleteSpace V] [SecondCountableTopology V] {k : Y → G → V}
@@ -113,10 +106,10 @@ theorem integral_tsum_eq_zero_of_twist {A : Set Y} (hA : ∀ γ : Γ, ∀ y ∈ 
     have h_orbit : ∫⁻ x, ∑' z : orbit Γ y, ‖k z x‖ₑ ∂Γ.cutoffMeasure μ < ∞ :=
       (lintegral_mono fun x ↦ tsum_mono_subtype (fun z ↦ ‖k z x‖ₑ) h_sub).trans_lt h_fin
     obtain ⟨u, c, hc, hc_ne, hu⟩ := h_twist y hy
-    rw [← integral_tsum_orbit_eq_zero_of_twist hk hk_inv h_orbit hc hc_ne hu,
-      ← (hasSum_integral_of_lintegral_tsum_enorm_ne_top
-        (fun z : orbit Γ y ↦ (hk z).aestronglyMeasurable) h_orbit.ne).tsum_eq]
-    exact tsum_congr fun z ↦ indicator_of_mem (h_sub z.property) p
+    exact (tsum_congr fun z ↦ indicator_of_mem (h_sub z.property) p).trans
+      ((hasSum_integral_of_lintegral_tsum_enorm_ne_top
+        (fun z : orbit Γ y ↦ (hk z).aestronglyMeasurable) h_orbit.ne).tsum_eq.trans
+        (integral_tsum_orbit_eq_zero_of_twist hk hk_inv h_orbit hc hc_ne hu))
   · refine (tsum_congr fun z ↦ indicator_of_notMem (fun hz ↦ hy ?_) p).trans tsum_zero
     obtain ⟨γ, hγ⟩ := mem_orbit_iff.1 z.property
     simpa [← hγ] using hA γ⁻¹ z hz
@@ -139,61 +132,12 @@ theorem hasSum_integral_of_twist {A B : Set Y} (hAB : A ⊆ B)
       HasSum (p ∘ ((↑) : C → Y)) (∫ x, ∑' y : C, k y x ∂Γ.cutoffMeasure μ) :=
     hasSum_integral_of_lintegral_tsum_enorm_ne_top (fun y ↦ (hk y).aestronglyMeasurable)
       (h_sub hC).ne
-  have h_diff : HasSum (p ∘ ((↑) : ↥(B \ A) → Y)) 0 := by
-    rw [← integral_tsum_eq_zero_of_twist hk hk_inv h_stable (h_sub sdiff_subset) h_twist]
-    exact h_int sdiff_subset
+  have h_diff : HasSum (p ∘ ((↑) : ↥(B \ A) → Y)) 0 :=
+    integral_tsum_eq_zero_of_twist hk hk_inv h_stable (h_sub sdiff_subset) h_twist ▸
+      h_int sdiff_subset
   have h_B := (h_int hAB).add_disjoint disjoint_sdiff_right h_diff
   rw [union_sdiff_cancel hAB, add_zero] at h_B
   rw [← h_B.unique (h_int Subset.rfl)]
   exact h_int hAB
-
-end Twist
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E]
-
-/-- **Unfolding over cosets.** Let `S ⊂ Γ` and let `F` be measurable and left `S`-invariant. If
-`∑_{q ∈ Γ/S} ‖F (q⁻¹ x)‖` has finite integral over `Γ \ G`, or `F` is integrable over `S \ G`, then
-both hold, `∑_{q ∈ Γ/S} F (q⁻¹ x)` is integrable over `Γ \ G`, and
-`∫_{Γ\G} ∑_{q ∈ Γ/S} F (q⁻¹ x) = ∫_{S\G} F`. -/
-theorem integral_tsum_quotient_eq_integral (hS : S ≤ Γ) {F : G → E} (hF : Measurable F)
-    (hF_inv : ∀ s ∈ S, ∀ x, F (s * x) = F x)
-    (h_fin : ∫⁻ x, ∑' q : Γ ⧸ S.subgroupOf Γ, ‖F ((q.out : G)⁻¹ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∨
-      Integrable F (S.cutoffMeasure μ)) :
-    ∫⁻ x, ∑' q : Γ ⧸ S.subgroupOf Γ, ‖F ((q.out : G)⁻¹ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∧
-      Integrable (fun x ↦ ∑' q : Γ ⧸ S.subgroupOf Γ, F ((q.out : G)⁻¹ * x)) (Γ.cutoffMeasure μ) ∧
-      Integrable F (S.cutoffMeasure μ) ∧
-      ∫ x, ∑' q : Γ ⧸ S.subgroupOf Γ, F ((q.out : G)⁻¹ * x) ∂Γ.cutoffMeasure μ =
-        ∫ x, F x ∂S.cutoffMeasure μ := by
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have : Countable (Γ ⧸ S.subgroupOf Γ) := Quotient.countable
-  let k (q : Γ ⧸ S.subgroupOf Γ) (x : G) : E := F ((q.out : G)⁻¹ * x)
-  -- The term of a coset may be read at any representative.
-  have hk (γ : Γ) (x : G) : k γ x = F ((γ : G)⁻¹ * x) := by
-    have h : (γ : Γ ⧸ S.subgroupOf Γ).out⁻¹ * γ ∈ S.subgroupOf Γ :=
-      QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
-    simpa [k, mul_assoc] using hF_inv _ (mem_subgroupOf.1 h) ((γ : G)⁻¹ * x)
-  have hk_one : k (1 : Γ) = F := funext fun x ↦ by simp [hk]
-  have hk_inv (γ : Γ) (q : Γ ⧸ S.subgroupOf Γ) (x : G) : k (γ • q) (γ * x) = k q x := by
-    induction q using QuotientGroup.induction_on with | _ δ
-    rw [MulAction.Quotient.smul_coe, smul_eq_mul, hk, hk]
-    simp [mul_assoc]
-  -- The coset `S` is a block with group `S`, and its translates are all the cosets.
-  have hC (γ : Γ) : ∀ q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)),
-      γ • q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)) ↔ (γ : G) ∈ S := by
-    rintro _ rfl
-    rw [mem_singleton_iff, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one, eq_comm,
-      QuotientGroup.eq, inv_one, one_mul, mem_subgroupOf]
-  have hD (q : Γ ⧸ S.subgroupOf Γ) : q ∈ univ ↔
-      ∃ γ : Γ, γ • q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)) :=
-    ⟨fun _ ↦ exists_smul_eq Γ q _, fun _ ↦ mem_univ q⟩
-  have h_univ (x : G) := tsum_univ fun q ↦ k q x
-  have h_univ' (x : G) := tsum_univ fun q ↦ ‖k q x‖ₑ
-  have h := integral_tsum_block (μ := μ) hS hC hD (k := k)
-    (fun q ↦ hF.comp (measurable_const_mul _)) hk_inv
-  simp only [h_univ, h_univ', tsum_fintype, Finset.univ_unique, default_coe_singleton,
-    Finset.sum_singleton, hk_one] at h
-  obtain ⟨h₁, -, h₂, h₃, h₄⟩ := h (h_fin.imp_right fun h ↦ h.hasFiniteIntegral)
-  exact ⟨h₁, h₂, h₃, h₄⟩
 
 end Subgroup

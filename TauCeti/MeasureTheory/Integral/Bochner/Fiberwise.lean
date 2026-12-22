@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
@@ -29,9 +28,6 @@ group by their characteristic polynomial).
   sum is a.e. strongly measurable, and the finite partial sums over `F : Finset α` are uniformly
   dominated a.e. by an integrable function `g : X → ℝ`, then
   `HasSum (fun a ↦ ∫ x, ∑' i : χ ⁻¹' {a}, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ)`.
-* `MeasureTheory.hasSum_integral_of_lintegral_tsum_enorm_ne_top`: for a countable family, the
-  integrals `∫ x, K i x ∂μ` sum to `∫ x, ∑' i, K i x ∂μ` as soon as the sum of the norms has
-  finite integral.
 
 ## Provenance
 
@@ -47,8 +43,6 @@ normed / Banach space `E`.
 public section
 
 open Filter Topology
-
-open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -85,17 +79,6 @@ theorem hasSum_integral_tsum_fiberwise [CompleteSpace E] [Countable α] {χ : ι
   TauCeti.hasSum_integral_of_dominated_partialSums hmeas hg hbound <| by
     filter_upwards [hs] with x hx
     exact hx.hasSum.tsum_fiberwise χ
-
-/-- **Term by term integration.** If the sum of the norms of countably many a.e. strongly measurable
-functions `K i` has finite integral, the integrals of the `K i` sum to the integral of
-`∑' i, K i`. -/
-theorem hasSum_integral_of_lintegral_tsum_enorm_ne_top [Countable ι] {K : ι → X → E}
-    (hK : ∀ i, AEStronglyMeasurable (K i) μ) (h_fin : ∫⁻ x, ∑' i, ‖K i x‖ₑ ∂μ ≠ ∞) :
-    HasSum (fun i ↦ ∫ x, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) := by
-  rw [lintegral_tsum fun i ↦ (hK i).eNorm] at h_fin
-  refine hasSum_integral_of_summable_integral_norm
-    (fun i ↦ ⟨hK i, (ne_top_of_tsum_ne_top h_fin i).lt_top⟩) ?_
-  simpa only [integral_norm_eq_lintegral_eNorm (hK _)] using ENNReal.summable_toReal h_fin
 
 end Bochner
 
