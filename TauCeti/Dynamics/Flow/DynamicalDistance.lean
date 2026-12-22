@@ -41,7 +41,8 @@ ball* `Flow.twoSidedBowenBall g x ε`. It is closed.
 ## References
 
 * V. Climenhaga and D. J. Thompson, *Unique equilibrium states for flows and homeomorphisms with
-  non-uniform structure*, Adv. Math. 303 (2016), §2.5, (2.12), for the two-sided Bowen balls.
+  non-uniform structure*, Adv. Math. 303 (2016), §2.1, (2.1)–(2.2), for the dynamical distance and
+  its Bowen balls, and §2.5, (2.12), for the two-sided Bowen balls.
 -/
 
 public section
