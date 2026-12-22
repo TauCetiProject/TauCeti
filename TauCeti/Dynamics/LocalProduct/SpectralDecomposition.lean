@@ -42,7 +42,7 @@ the pieces, and shadowing the chains gives mixing.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isSpectralDecomposition`: existence of the
   spectral decomposition.
 * `Homeomorph.IsSpectralDecomposition.isCDenseOn_pow`: for a homeomorphism with hyperbolic local
-  product structure, a power `f ^ r` that maps a piece `P i` to itself is C-dense on `P i`
+  product structure, a power `f ^ r`, `r > 0`, that maps a piece `P i` to itself is C-dense on `P i`
   (`Homeomorph.IsCDenseOn`).
 
 ## References
@@ -141,23 +141,6 @@ private theorem exists_pos_forall_chain (hf : f.HasHyperbolicLocalProductStructu
   exact h₁.trans (((h N hN q hq p hp hqp).epsilonChain hε).trans
     ((ha.epsilonChain hε).step (by rw [haq, dist_comm]; exact hqy.2)))
 
-/-- If close points are joined by chains of `f^[N]`, and the periodic points of `f` are dense, the
-relation of being joined by chains is symmetric. -/
-private theorem chainReachable_symm (hper : Dense (periodicPts f)) {N : ℕ} {e : ℝ} (he : 0 < e)
-    (h : ∀ x y : X, dist x y < e → ChainReachable f^[N] x y) {x y : X}
-    (hxy : ChainReachable f^[N] x y) :
-    ChainReachable f^[N] y x := by
-  -- go back from `f^[N] a` to `a` along the cycle of a nearby periodic point
-  have hback (a : X) : ChainReachable f^[N] (f^[N] a) a := by
-    obtain ⟨p, hp, hpa, hpe⟩ := exists_periodicPts_dist_lt hper N a he
-    exact (h _ _ hpe).trans ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).trans
-      (h _ _ (by rwa [dist_comm])))
-  have hxy' := hxy.epsilonChain he
-  clear hxy
-  induction hxy' using EpsilonChain.induction_on with
-  | refl => exact .refl _ _
-  | step b c _ hbc ih => exact ((h _ _ (by rwa [dist_comm])).trans (hback b)).trans ih
-
 /-! ### The classes of the chain relation -/
 
 variable [CompactSpace X]
@@ -171,7 +154,9 @@ private theorem exists_discreteQuotient_chain (hf : f.HasHyperbolicLocalProductS
       ∀ k > 0, ∀ x y, S.toSetoid x y → ChainReachable f^[N * k] x y := by
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain hf hper
   let S (N : ℕ) (hN : 0 < N) : Setoid X :=
-    ⟨ChainReachable f^[N], .refl _, chainReachable_symm hper he (h N hN), .trans⟩
+    ⟨ChainReachable f^[N], .refl _,
+      ChainReachable.symm_of_dense_periodicPts (f.continuous.iterate N)
+        (hper.mono fun _ hx ↦ mem_periodicPts_iterate hx N) he (h N hN), .trans⟩
   -- the relation of `S N hN` is `ChainReachable f^[N]`; all conversions below go through `hS`
   have hS (N : ℕ) (hN : 0 < N) (x y : X) : S N hN x y ↔ ChainReachable f^[N] x y := Iff.rfl
   -- the number of classes is bounded by the size of an `e`-net

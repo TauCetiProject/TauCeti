@@ -27,8 +27,10 @@ reflexive and transitive. A shadowing lemma turns chains into orbits.
 * `TauCeti.epsilonChain_iff_exists_seq`: chains as sequences.
 * `TauCeti.chainReachable_iterate`, `TauCeti.chainReachable_iterate_self`: the points of the orbit
   of `x` are chain reachable from `x`, and a periodic point is chain reachable from its iterates.
-* `TauCeti.ChainReachable.map`: a uniformly continuous map commuting with `g` preserves chain
-  reachability.
+* `TauCeti.ChainReachable.map`: a uniformly continuous semiconjugacy from `g` to `g'` carries chain
+  reachability under `g` to chain reachability under `g'`.
+* `TauCeti.ChainReachable.symm_of_dense_periodicPts`: if the periodic points of a continuous map are
+  dense and close points are chain reachable from each other, chain reachability is symmetric.
 * `TauCeti.ChainReachable.of_iterate`: chain reachability for `g^[k]`, `k > 0`, implies it for `g`.
 -/
 
@@ -38,7 +40,8 @@ open Function Relation
 
 namespace TauCeti
 
-variable {X : Type*} [PseudoMetricSpace X] {g : X → X} {ε : ℝ} {x y z : X}
+variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {g : X → X} {g' : Y → Y} {ε : ℝ}
+  {x y z : X}
 
 /-! ### Chains of a given precision -/
 
@@ -69,11 +72,11 @@ theorem EpsilonChain.induction_on {motive : ∀ y, EpsilonChain g ε x y → Pro
       motive b (ha.step hab)) : motive y h :=
   ReflTransGen.rec (motive := motive) refl (fun ha hab ih ↦ step _ _ ha hab ih) h
 
-/-- A map `h` commuting with `g` that sends `ε`-close points to `ε'`-close points carries `ε`-chains
-to `ε'`-chains. -/
-theorem EpsilonChain.map {h : X → X} {ε' : ℝ} (hh : ∀ a b, dist a b < ε → dist (h a) (h b) < ε')
-    (hgh : Function.Commute h g) (hxy : EpsilonChain g ε x y) :
-    EpsilonChain g ε' (h x) (h y) :=
+/-- A semiconjugacy `h` from `g` to `g'` that sends `ε`-close points to `ε'`-close points carries
+`ε`-chains of `g` to `ε'`-chains of `g'`. -/
+theorem EpsilonChain.map {h : X → Y} {ε' : ℝ} (hh : ∀ a b, dist a b < ε → dist (h a) (h b) < ε')
+    (hgh : Semiconj h g g') (hxy : EpsilonChain g ε x y) :
+    EpsilonChain g' ε' (h x) (h y) :=
   ReflTransGen.lift h (fun a b hab ↦ by simpa only [hgh.eq] using hh _ _ hab) _ _ hxy
 
 theorem EpsilonChain.mono {ε' : ℝ} (hε : ε ≤ ε') (h : EpsilonChain g ε x y) :
@@ -156,12 +159,33 @@ theorem exists_chainReachable_apply_eq (hx : x ∈ periodicPts g) :
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hP.ne'
   exact ⟨g^[m] x, chainReachable_iterate g x m, (iterate_succ_apply' g m x).symm.trans hx⟩
 
-/-- A uniformly continuous map commuting with `g` preserves chain reachability under `g`. -/
-theorem ChainReachable.map {h : X → X} (hh : UniformContinuous h) (hgh : Function.Commute h g)
-    (hxy : ChainReachable g x y) : ChainReachable g (h x) (h y) := by
+/-- A uniformly continuous semiconjugacy `h` from `g` to `g'` carries chain reachability under `g`
+to chain reachability under `g'`. -/
+theorem ChainReachable.map {h : X → Y} (hh : UniformContinuous h) (hgh : Semiconj h g g')
+    (hxy : ChainReachable g x y) : ChainReachable g' (h x) (h y) := by
   intro ε hε
   obtain ⟨η, hη, hηε⟩ := Metric.uniformContinuous_iff.1 hh ε hε
   exact (hxy η hη).map (fun _ _ hab ↦ hηε hab) hgh
+
+/-- If the periodic points of a continuous map `g` are dense and any two points at distance less
+than `e` are chain reachable from each other, then chain reachability under `g` is symmetric. -/
+theorem ChainReachable.symm_of_dense_periodicPts (hg : Continuous g) (hper : Dense (periodicPts g))
+    {e : ℝ} (he : 0 < e) (h : ∀ x y : X, dist x y < e → ChainReachable g x y)
+    (hxy : ChainReachable g x y) : ChainReachable g y x := by
+  -- go back from `g a` to `a` along the cycle of a periodic point `p` close to `a`, with `g p`
+  -- close to `g a`
+  have hback (a : X) : ChainReachable g (g a) a := by
+    obtain ⟨p, ⟨hpa, hpg⟩, hp⟩ := hper.inter_open_nonempty
+      (Metric.ball a e ∩ g ⁻¹' Metric.ball (g a) e)
+      (Metric.isOpen_ball.inter (Metric.isOpen_ball.preimage hg))
+      ⟨a, Metric.mem_ball_self he, Metric.mem_ball_self he⟩
+    exact (h _ _ (Metric.mem_ball'.1 hpg)).trans ((chainReachable_iterate_self hp 1).trans
+      (h _ _ (Metric.mem_ball.1 hpa)))
+  have hxy' := hxy.epsilonChain he
+  clear hxy
+  induction hxy' using EpsilonChain.induction_on with
+  | refl => exact .refl _ _
+  | step b c _ hbc ih => exact ((h _ _ (by rwa [dist_comm])).trans (hback b)).trans ih
 
 /-- Chain reachability under `g^[k]`, `k > 0`, implies chain reachability under `g`. -/
 theorem ChainReachable.of_iterate {k : ℕ} (hk : 0 < k) (h : ChainReachable g^[k] x y) :

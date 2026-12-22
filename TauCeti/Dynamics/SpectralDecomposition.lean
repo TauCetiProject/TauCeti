@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Dynamics.TopologicalMixing
+import TauCeti.Dynamics.TopologicalMixing.Iterate
 
 /-!
 # Spectral decompositions of homeomorphisms
@@ -208,7 +209,7 @@ theorem isSpectralDecomposition_univ [Nonempty X] (hf : IsTopologicallyMixing f)
   image_eq _ := image_univ_of_surjective f.surjective
   eventually_nonempty _ r hr _ U V hU hU₀ hV hV₀ := by
     rw [inter_univ] at hU₀ hV₀ ⊢
-    exact (tendsto_atTop_mono (fun n ↦ Nat.le_mul_of_pos_left n hr) tendsto_id).eventually
-      (TauCeti.isTopologicallyMixing_iff.1 hf hU hU₀ hV hV₀)
+    simpa only [← iterate_mul] using
+      TauCeti.isTopologicallyMixing_iff.1 (hf.iterate hr) hU hU₀ hV hV₀
 
 end Homeomorph
