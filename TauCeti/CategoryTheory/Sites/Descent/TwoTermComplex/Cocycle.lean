@@ -54,7 +54,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}} {U V : C}
 
 /-- Restricting twice is restricting along the composite, in degree one. -/
-@[simp]
 lemma map_right_map_right {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (x : (K.obj X).right) :
     (K.map g).right.hom ((K.map f).right.hom x) = (K.map (f ≫ g)).right.hom x := by
   simp
