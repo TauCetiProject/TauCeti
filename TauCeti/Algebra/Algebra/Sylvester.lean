@@ -62,6 +62,16 @@ public section
 
 open Polynomial
 
+/-- If a polynomial annihilates one of two commuting endomorphisms and is surjective
+at the other, their difference is surjective. -/
+theorem Commute.surjective_sub_of_aeval {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {L S : Module.End R M} {p : R[X]} (hc : Commute L S) (hS : aeval S p = 0)
+    (hL : Function.Surjective (aeval L p)) : Function.Surjective (L - S) := by
+  obtain ⟨G, hG⟩ := hc.sub_dvd_aeval_sub_aeval p
+  rw [hS, sub_zero] at hG
+  rw [hG] at hL
+  exact Function.Surjective.of_comp hL
+
 namespace LinearMap
 
 section Ring
@@ -87,12 +97,10 @@ theorem mulLeft_sub_mulRight_injective (hx : aeval x p = 0) (hy : IsLeftRegular 
 /-- If `p(x) = 0` and `p(y)` is a unit, then `a ↦ y * a - a * x` is surjective. -/
 theorem mulLeft_sub_mulRight_surjective (hx : aeval x p = 0) (hy : IsUnit (aeval y p)) :
     Function.Surjective (mulLeft R y - mulRight R x) := by
-  -- `p(L) - p(R')` is divisible by `L - R'`, and `p(R') = 0`.
-  obtain ⟨G, hG⟩ := (commute_mulLeft_right (R := R) y x).sub_dvd_aeval_sub_aeval p
-  rw [aeval_mulLeft, aeval_mulRight, hx, mulRight_zero_eq_zero, sub_zero] at hG
-  intro z
-  refine ⟨G (↑hy.unit⁻¹ * z), ?_⟩
-  rw [← mul_apply_eq_comp, ← hG, mulLeft_apply, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
+  apply (commute_mulLeft_right (R := R) y x).surjective_sub_of_aeval (p := p)
+  · simp [hx]
+  · rw [aeval_mulLeft]
+    exact fun z ↦ ⟨↑hy.unit⁻¹ * z, by simp [← mul_assoc, hy.mul_val_inv]⟩
 
 /-- **Sylvester's theorem.** If `p(x) = 0` and `p(y)` is a unit, then the Sylvester operator
 `a ↦ y * a - a * x` is invertible. -/

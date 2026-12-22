@@ -39,6 +39,7 @@ existence needs the division by `k + 1`, so a `ℚ`-algebra structure.
 
 ## Main results
 
+* `Matrix.formalDeriv` and `Matrix.formalDeriv_mul`: entrywise differentiation and its product rule.
 * `PowerSeries.map_coeff_map_derivative`: the coefficients of the entrywise derivative.
 * `PowerSeries.eq_of_map_derivative_eq_mul_sub_mul`: two solutions of `Y' = Y A - B Y` with the
   same constant term are equal, if `R` has unique division by positive integers.
@@ -179,3 +180,87 @@ theorem matrixGauge_constantCoeff_bijective [DecidableEq n] (A B : Matrix n n R�
 end CommRing
 
 end PowerSeries
+
+open PowerSeries
+
+namespace Matrix
+
+section CommSemiring
+
+variable {l m n R : Type*} [CommSemiring R]
+
+/-- The entrywise formal derivative of a matrix of power series. -/
+noncomputable def formalDeriv (T : Matrix m n R⟦X⟧) : Matrix m n R⟦X⟧ :=
+  T.map fun f ↦ d⁄dX f
+
+/-- The derivative is taken entry by entry. -/
+theorem formalDeriv_def (T : Matrix m n R⟦X⟧) : T.formalDeriv = T.map fun f ↦ d⁄dX f :=
+  (rfl)
+
+/-- The entries of the derivative are the derivatives of the entries. -/
+@[simp]
+theorem formalDeriv_apply (T : Matrix m n R⟦X⟧) (i : m) (j : n) :
+    T.formalDeriv i j = d⁄dX (T i j) :=
+  (rfl)
+
+/-- The derivative of the zero matrix vanishes. -/
+@[simp]
+theorem formalDeriv_zero : (0 : Matrix m n R⟦X⟧).formalDeriv = 0 := by
+  ext
+  simp
+
+/-- The derivative is additive. -/
+@[simp]
+theorem formalDeriv_add (T U : Matrix m n R⟦X⟧) :
+    (T + U).formalDeriv = T.formalDeriv + U.formalDeriv := by
+  ext
+  simp
+
+/-- The derivative of the identity matrix vanishes. -/
+@[simp]
+theorem formalDeriv_one [DecidableEq n] : (1 : Matrix n n R⟦X⟧).formalDeriv = 0 :=
+  Derivation.map_matrix_one d⁄dX
+
+/-- The derivative of a matrix of constants vanishes. -/
+@[simp]
+theorem formalDeriv_map_C (M : Matrix m n R) : (M.map C).formalDeriv = 0 := by
+  ext
+  simp
+
+/-- The Leibniz rule for a scalar multiple. -/
+@[simp]
+theorem formalDeriv_smul (f : R⟦X⟧) (T : Matrix m n R⟦X⟧) :
+    (f • T).formalDeriv = d⁄dX f • T + f • T.formalDeriv := by
+  ext i j : 1
+  simp only [formalDeriv_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul,
+    Derivation.leibniz]
+  ring
+
+/-- The Leibniz rule for the entrywise derivative of a matrix product. -/
+@[simp]
+theorem formalDeriv_mul [Fintype m] (T : Matrix l m R⟦X⟧) (U : Matrix m n R⟦X⟧) :
+    (T * U).formalDeriv = T.formalDeriv * U + T * U.formalDeriv :=
+  Derivation.map_matrix_mul d⁄dX T U
+
+/-- The coefficient matrices of the derivative: `(T′)ₖ = (k + 1) Tₖ₊₁`. -/
+theorem map_coeff_formalDeriv (T : Matrix m n R⟦X⟧) (k : ℕ) :
+    T.formalDeriv.map (coeff k) = (k + 1) • T.map (coeff (k + 1)) :=
+  map_coeff_map_derivative T k
+
+end CommSemiring
+
+/-- The derivative commutes with subtraction. -/
+@[simp]
+theorem formalDeriv_sub {m n R : Type*} [CommRing R] (T U : Matrix m n R⟦X⟧) :
+    (T - U).formalDeriv = T.formalDeriv - U.formalDeriv := by
+  ext
+  simp
+
+/-- The derivative commutes with negation. -/
+@[simp]
+theorem formalDeriv_neg {m n R : Type*} [CommRing R] (T : Matrix m n R⟦X⟧) :
+    (-T).formalDeriv = -T.formalDeriv := by
+  ext
+  simp
+
+end Matrix
