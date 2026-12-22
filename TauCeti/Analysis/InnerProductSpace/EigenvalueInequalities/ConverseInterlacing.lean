@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Order.Fin.Interlacing
 import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Sequences
-import TauCeti.Analysis.Matrix.OrthogonalRows
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Topology.Grassmannian.Orthonormal
 
 /-!
 # The converse of Cauchy interlacing
@@ -31,14 +32,16 @@ orthonormal vectors `c₀, …, c_{n-1}` in `ℝⁿ⁺¹` with `⟪cᵢ, diag(α
 
 * When the interlacing is strict, `α_{i+1} < βᵢ < αᵢ`, the Lagrange interpolation of
   `q = ∏ᵢ (X - βᵢ)` at the nodes `αⱼ` gives weights `wⱼ = q(αⱼ) / ∏_{k ≠ j} (αⱼ - αₖ)`, positive
-  by the interlacing, with `∑ⱼ wⱼ / (αⱼ - βᵢ) = 0` for every `i`. The vectors
+  by the interlacing, with `∑ⱼ wⱼ / (αⱼ - βᵢ) = 0` for every `i` by the residue identity
+  `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`. The vectors
   `yᵢ = (√wⱼ / (αⱼ - βᵢ))ⱼ` are then pairwise orthogonal and satisfy
   `⟪yᵢ, diag(α) yₗ⟫ = βᵢ ⟪yᵢ, yₗ⟫`; normalizing them gives `c`. These are the vectors
   `(diag(α) - βᵢ)⁻¹ z` for the normal `z = (√wⱼ)ⱼ` of the hyperplane.
 * In general, perturb `α` and `β` to strictly interlacing sequences converging to them. The
-  matrices `c` with `c cᵀ = 1` form a compact set
-  (`Matrix.isCompact_setOf_mul_conjTranspose_eq_one`), so a subsequence of the matrices obtained
-  for the perturbations converges, and its limit works for `α` and `β` by continuity.
+  matrices `c` with `c cᵀ = 1`, whose rows are orthonormal frames, form a compact set
+  (`TauCeti.finiteOrthonormalFrame.isCompact_setOf_orthonormal`), so a subsequence of the
+  matrices obtained for the perturbations converges, and its limit works for `α` and `β` by
+  continuity.
 
 ## Main results
 
@@ -58,11 +61,26 @@ orthonormal vectors `c₀, …, c_{n-1}` in `ℝⁿ⁺¹` with `⟪cᵢ, diag(α
 
 public section
 
-open Finset Polynomial
+open Finset Polynomial Lagrange
 
 namespace TauCeti
 
 variable {n : ℕ} {α : Fin (n + 1) → ℝ} {β : Fin n → ℝ}
+
+/-- If `β` strictly interlaces `α`, then `α` is strictly decreasing. -/
+private lemma strictAnti_of_strictInterlaces
+    (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) : StrictAnti α :=
+  Fin.strictAnti_iff_succ_lt.2 fun i ↦ (hβ i).1.trans (hβ i).2
+
+/-- If `β` strictly interlaces `α`, then no `βᵢ` is one of the `αⱼ`. -/
+private lemma sub_ne_zero_of_strictInterlaces
+    (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) (i : Fin n) (j : Fin (n + 1)) :
+    α j - β i ≠ 0 := by
+  have hα := strictAnti_of_strictInterlaces hβ
+  intro h
+  rcases le_or_gt j i.castSucc with hj | hj
+  · linarith [hα.antitone hj, hβ i]
+  · linarith [hα.antitone (Fin.castSucc_lt_iff_succ_le.1 hj), hβ i]
 
 /-- For strictly interlacing `α` and `β`, the `βᵢ` are zeros of `t ↦ ∑ⱼ wⱼ / (αⱼ - t)` for some
 positive weights `wⱼ`: the Lagrange weights `q(αⱼ) / ∏_{k ≠ j} (αⱼ - αₖ)` of
@@ -70,17 +88,14 @@ positive weights `wⱼ`: the Lagrange weights `q(αⱼ) / ∏_{k ≠ j} (αⱼ -
 private lemma exists_pos_forall_sum_div_sub_eq_zero
     (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) :
     ∃ w : Fin (n + 1) → ℝ, (∀ j, 0 < w j) ∧ ∀ i, ∑ j, w j / (α j - β i) = 0 := by
-  have hα : StrictAnti α := Fin.strictAnti_iff_succ_lt.2 fun i ↦ (hβ i).1.trans (hβ i).2
-  set q : ℝ[X] := ∏ i, (X - C (β i)) with hq_def
-  refine ⟨fun j ↦ Lagrange.nodalWeight univ α j * q.eval (α j), fun j ↦ ?_, fun i ↦ ?_⟩
+  have hα := strictAnti_of_strictInterlaces hβ
+  refine ⟨fun j ↦ nodalWeight univ α j * (nodal univ β).eval (α j), fun j ↦ ?_, fun i ↦ ?_⟩
   · -- Pair the factor `αⱼ - βᵢ` of `q(αⱼ)` with the factor `αⱼ - α_{j.succAbove i}`: both are
     -- negative when `i < j` and positive otherwise.
-    have key : Lagrange.nodalWeight univ α j * q.eval (α j) =
+    have key : nodalWeight univ α j * (nodal univ β).eval (α j) =
         ∏ i, (α j - β i) * (α j - α (j.succAbove i))⁻¹ := by
-      rw [Lagrange.nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
-        prod_image Fin.succAbove_right_injective.injOn, hq_def, eval_prod, prod_mul_distrib,
-        mul_comm]
-      simp
+      rw [nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
+        prod_image Fin.succAbove_right_injective.injOn, eval_nodal, prod_mul_distrib, mul_comm]
     dsimp only
     rw [key]
     refine prod_pos fun i _ ↦ ?_
@@ -91,26 +106,16 @@ private lemma exists_pos_forall_sum_div_sub_eq_zero
     · rw [Fin.succAbove_of_le_castSucc _ _ h]
       have h₁ : α i.castSucc ≤ α j := hα.antitone h
       exact mul_pos (by linarith [hβ i]) (inv_pos.2 (by linarith [hβ i]))
-  · -- The first barycentric form of `q = interpolate q` at the zero `βᵢ` of `q`.
-    have hnode : ∀ j ∈ (univ : Finset (Fin (n + 1))), β i ≠ α j := by
-      intro j _ h
-      rcases le_or_gt j i.castSucc with hj | hj
-      · linarith [hα.antitone hj, hβ i]
-      · linarith [hα.antitone (Fin.castSucc_lt_iff_succ_le.1 hj), hβ i]
-    have hdeg : q.degree < #(univ : Finset (Fin (n + 1))) := by
-      rw [hq_def, degree_prod]
-      simp only [degree_X_sub_C, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-      exact_mod_cast n.lt_succ_self
-    have h := Lagrange.eval_interpolate_not_at_node (fun j ↦ q.eval (α j)) hnode
-    rw [← Lagrange.eq_interpolate hα.injective.injOn hdeg] at h
-    have h0 : q.eval (β i) = 0 := by
-      rw [hq_def, eval_prod]
-      exact prod_eq_zero (mem_univ i) (by simp)
-    rw [h0, eq_comm, mul_eq_zero, or_iff_right (Lagrange.eval_nodal_not_at_node hnode)] at h
-    rw [← neg_eq_zero, ← h, ← sum_neg_distrib]
+  · -- The residue identity for `nodal univ β` at its zero `βᵢ`.
+    have h := sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) (F := nodal univ β)
+      hα.injective.injOn (fun j _ h ↦ sub_ne_zero_of_strictInterlaces hβ i j (sub_eq_zero.2 h.symm))
+      (by simp only [degree_nodal, card_univ, Fintype.card_fin]; exact_mod_cast n.lt_succ_self)
+    rw [eval_nodal_at_node (mem_univ i), zero_div, neg_zero] at h
+    rw [← h]
     refine sum_congr rfl fun j _ ↦ ?_
-    rw [← neg_sub (β i), div_neg, neg_neg, div_eq_mul_inv]
-    ring
+    dsimp only
+    rw [nodalWeight_eq_eval_derivative_nodal (mem_univ j), mul_comm (α j - β i), ← div_div,
+      inv_mul_eq_div]
 
 /-- Normalizing nonzero rows `yᵢ` that are pairwise orthogonal and satisfy
 `⟪yᵢ, diag(d) yₗ⟫ = βᵢ ⟪yᵢ, yₗ⟫` gives a matrix `c` with `c cᵀ = 1` and
@@ -152,14 +157,10 @@ private lemma exists_mul_diagonal_mul_transpose_eq_diagonal_of_strict
     ∃ c : Matrix (Fin n) (Fin (n + 1)) ℝ,
       c * c.transpose = 1 ∧ c * Matrix.diagonal α * c.transpose = Matrix.diagonal β := by
   obtain ⟨w, hw, hsum⟩ := exists_pos_forall_sum_div_sub_eq_zero hβ
-  have hα : StrictAnti α := Fin.strictAnti_iff_succ_lt.2 fun i ↦ (hβ i).1.trans (hβ i).2
+  have hα := strictAnti_of_strictInterlaces hβ
+  have hne := sub_ne_zero_of_strictInterlaces hβ
   have hβa : StrictAnti β := fun i l hil ↦
     ((hβ l).2.trans_le (hα.antitone (Fin.succ_le_castSucc_iff.2 hil))).trans (hβ i).1
-  have hne : ∀ i j, α j - β i ≠ 0 := by
-    intro i j h
-    rcases le_or_gt j i.castSucc with hj | hj
-    · linarith [hα.antitone hj, hβ i]
-    · linarith [hα.antitone (Fin.castSucc_lt_iff_succ_le.1 hj), hβ i]
   have hyy : ∀ i l j, √(w j) / (α j - β i) * (√(w j) / (α j - β l)) =
       w j / ((α j - β i) * (α j - β l)) := fun i l j ↦ by
     rw [div_mul_div_comm, Real.mul_self_sqrt (hw j).le]
@@ -210,11 +211,18 @@ theorem Interlaces.exists_mul_diagonal_mul_transpose_eq_diagonal (hβ : Interlac
   -- Matrices carry the product topology, which is first countable.
   have : FirstCountableTopology (Matrix (Fin n) (Fin (n + 1)) ℝ) :=
     inferInstanceAs (FirstCountableTopology (Fin n → Fin (n + 1) → ℝ))
-  have hK := Matrix.isCompact_setOf_mul_conjTranspose_eq_one (𝕜 := ℝ) (m := Fin n)
-    (n := Fin (n + 1))
-  simp only [Matrix.conjTranspose_eq_transpose_of_trivial] at hK
-  obtain ⟨c₀, hc₀, φ, hφ, hlim⟩ := hK.tendsto_subseq fun k ↦ (hc k).1
-  refine ⟨c₀, hc₀, ?_⟩
+  -- The rows of a matrix `c` with `c cᵀ = 1` are an orthonormal frame, and these are compact.
+  have key : ∀ c : Matrix (Fin n) (Fin (n + 1)) ℝ, c * c.transpose = 1 ↔
+      Orthonormal ℝ fun i ↦ (WithLp.toLp 2 (c i) : EuclideanSpace ℝ (Fin (n + 1))) := fun c ↦ by
+    rw [← Matrix.gram_eq_one_iff_orthonormal]
+    congr! 1
+    ext i l
+    simp [Matrix.gram_apply, EuclideanSpace.inner_toLp_toLp, Matrix.mul_apply, dotProduct, mul_comm]
+  have hK : IsCompact {c : Matrix (Fin n) (Fin (n + 1)) ℝ |
+      Orthonormal ℝ fun i ↦ (WithLp.toLp 2 (c i) : EuclideanSpace ℝ (Fin (n + 1)))} :=
+    finiteOrthonormalFrame.isCompact_setOf_orthonormal
+  obtain ⟨c₀, hc₀, φ, hφ, hlim⟩ := hK.tendsto_subseq fun k ↦ (key (c k)).1 (hc k).1
+  refine ⟨c₀, (key c₀).2 hc₀, ?_⟩
   have hεφ : Tendsto (fun k ↦ ε (φ k)) atTop (𝓝 0) :=
     tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop
   have hαε : Continuous fun p : ℝ × Matrix (Fin n) (Fin (n + 1)) ℝ ↦
@@ -274,18 +282,17 @@ theorem exists_hyperplane_eigenvalues_compression_eq (hT : T.IsSymmetric) {n : �
     split_ifs <;> simp
   set V := Submodule.span 𝕜 (Set.range x)
   let b : Module.Basis (Fin n) 𝕜 V := Module.Basis.span hx.linearIndependent
+  have hb : ∀ i, (b i : E) = x i := fun i ↦
+    congrArg Subtype.val (Module.Basis.span_apply hx.linearIndependent i)
   have hV : finrank 𝕜 V = n :=
     (finrank_span_eq_card hx.linearIndependent).trans (Fintype.card_fin n)
   refine ⟨V, hV, hT.adjoint_conj V.subtype, ?_⟩
   -- The vectors `x i` are eigenvectors of the compression, with eigenvalues `β i`.
   refine eigenvalues_eq_of_eigenbasis _ hV b hβ.antitone fun l ↦
     InnerProductSpace.ext_inner_left_basis b fun i ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, adjoint_inner_right, Submodule.subtype_apply,
-    Submodule.subtype_apply, Module.Basis.span_apply, inner_smul_right, Submodule.coe_inner,
-    Module.Basis.span_apply, hinnerT, hc₂, hinner, hc₁, Matrix.diagonal_apply, Matrix.one_apply]
-  split_ifs with h
-  · subst h
-    simp
-  · simp
+  simp only [LinearMap.comp_apply, adjoint_inner_right, Submodule.subtype_apply,
+    inner_smul_right, Submodule.coe_inner, hb]
+  rw [hinnerT, hc₂, hinner, hc₁]
+  by_cases h : i = l <;> simp [h, Matrix.one_apply]
 
 end LinearMap.IsSymmetric
