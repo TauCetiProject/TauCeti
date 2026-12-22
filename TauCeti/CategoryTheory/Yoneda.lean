@@ -71,6 +71,8 @@ corepresented by its algebra.
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
   representing objects classifies the universal element of the first.
+* `CategoryTheory.Functor.RepresentableBy.ofIsoObj_uniqueUpToIso`: transport along that
+  isomorphism recovers the original representation.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv`: postcomposition
   with the inverse comparison identifies the two representations on every point.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
@@ -83,6 +85,9 @@ corepresented by its algebra.
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
+* `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_apply` and
+  `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_symm_apply`: transporting a
+  corepresentation along an isomorphism of functors, on points.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types, and
   `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
@@ -220,6 +225,16 @@ theorem homEquiv_uniqueUpToIso_hom {Y' : C} (R' : F.RepresentableBy Y') :
   -- the preimage under Yoneda is the image of `𝟙 Y` under `R'.homEquiv.symm ∘ R.homEquiv`
   exact R'.homEquiv.apply_symm_apply _
 
+/-- Transport of a representation along the canonical comparison recovers the original
+representation. -/
+@[simp]
+theorem ofIsoObj_uniqueUpToIso {Y' : C} (R' : F.RepresentableBy Y') :
+    R'.ofIsoObj (R.uniqueUpToIso R') = R := by
+  apply Functor.RepresentableBy.ext
+  -- The identity at the original representing object transports to the comparison map.
+  change R'.homEquiv (𝟙 Y ≫ (R.uniqueUpToIso R').hom) = R.homEquiv (𝟙 Y)
+  rw [Category.id_comp, homEquiv_uniqueUpToIso_hom]
+
 /-- The comparison `uniqueUpToIso` of two representing objects carries the representation `e'` to
 the representation `e`. -/
 lemma homEquiv_comp_uniqueUpToIso_inv
@@ -280,6 +295,20 @@ end CategoryTheory.Functor.RepresentableBy
 namespace CategoryTheory.Functor.CorepresentableBy
 
 variable {C : Type u} [Category.{v} C] {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
+
+/-- Transporting a corepresentation along an isomorphism of functors applies that isomorphism to
+its classifying element. -/
+@[simp]
+theorem ofIso_homEquiv_apply {G : C ⥤ Type w} (i : Y ≅ G) {X : C} (f : A ⟶ X) :
+    (e.ofIso i).homEquiv f = i.hom.app X (e.homEquiv f) :=
+  rfl
+
+/-- The morphism that classifies `x` for the transported corepresentation is the one that classifies
+the image of `x` under the inverse isomorphism. -/
+@[simp]
+theorem ofIso_homEquiv_symm_apply {G : C ⥤ Type w} (i : Y ≅ G) {X : C} (x : G.obj X) :
+    (e.ofIso i).homEquiv.symm x = e.homEquiv.symm (i.inv.app X x) :=
+  rfl
 
 /-- **Yoneda lemma** for a functor `Y : C ⥤ Type w` corepresented by `A`: natural transformations
 from `Y` to a functor `G` are the elements of `G(A)`, by evaluation at the universal element. -/
