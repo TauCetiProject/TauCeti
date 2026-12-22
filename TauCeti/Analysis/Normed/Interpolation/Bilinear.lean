@@ -472,7 +472,7 @@ theorem kMethodENorm_apply_apply_le [T1Space V] [T1Space W]
             filter_upwards [ae_pos_multHaar] with r hr using
               (lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_left hθ₀ hθ₁ hr).le
           exact lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm (p := p) (q := p')
-            hκ.aemeasurable hf.aemeasurable hg.aemeasurable hrow hcol
+            hκ.aemeasurable hrow hcol
   -- divide by `(log 2)²` and identify the two `L^p(dt / t)` norms as `K`-method norms
   calc C.kMethodENorm θ 1 (T a b) = L⁻¹ * (L⁻¹ * (L * (L * C.kMethodENorm θ 1 (T a b)))) := by
         rw [← mul_assoc L⁻¹ L, ENNReal.inv_mul_cancel hL ENNReal.ofReal_ne_top, one_mul,

@@ -334,10 +334,6 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
-      hf.aestronglyMeasurable).aemeasurable
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
-      hg.aestronglyMeasurable).aemeasurable
     hk hk'
 
 /-- The constant of a kernel whose section `x ↦ K(x, 1)` is measurable and positive on `(0, ∞)` is

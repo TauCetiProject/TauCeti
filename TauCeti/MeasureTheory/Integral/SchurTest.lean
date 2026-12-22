@@ -302,46 +302,75 @@ theorem memLp_lintegral_mul [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0
       (ENNReal.mul_lt_top (rpow_one_sub_toReal_inv_mul_rpow_toReal_inv_lt_top hp A B)
         hg.eLpNorm_lt_top)
 
-/-- **Schur's test** for the bilinear form of a kernel: if `k` has row integrals
+/-- **Schur's test** for the bilinear form of an a.e. measurable kernel: if `k` has row integrals
 `∫⁻ y, k x y ∂ν` at most `A` for almost every `x` and column integrals `∫⁻ x, k x y ∂μ` at most
 `B` for almost every `y`, then for Hölder conjugate `p` and `q`,
 `∫∫ f(x) k(x, y) g(y) ≤ A ^ (1 - 1/q) * B ^ (1/q) * ‖f‖_p * ‖g‖_q`. -/
 theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0∞}
     (hk : AEMeasurable (Function.uncurry k) (μ.prod ν)) {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
-    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
+    {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
     {A B : ℝ≥0∞} (hA : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ A) (hB : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ B) :
     ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤
       A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ * eLpNorm g q ν := by
-  have hkg : AEMeasurable (Function.uncurry fun x y ↦ k x y * g y) (μ.prod ν) :=
-    hk.mul hg.comp_snd
-  set H := fun x ↦ ∫⁻ y, k x y * g y ∂ν
-  have hH : AEMeasurable H μ := hkg.lintegral_prod_right'
-  calc ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ = eLpNorm (f * H) 1 μ := by
-        rw [eLpNorm_one_eq_lintegral_eNorm (hf.mul hH).aestronglyMeasurable]
-        refine lintegral_congr_ae ?_
-        filter_upwards [hkg.prodMk_left] with x hx
-        rw [eNorm_eq_self, Pi.mul_apply]
-        exact lintegral_const_mul'' _ hx
-    _ ≤ eLpNorm f p μ * eLpNorm H q μ := eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos one_pos
-    _ ≤ eLpNorm f p μ * (A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm g q ν) := by
-        gcongr
-        exact eLpNorm_lintegral_mul_le hk hg (ENNReal.HolderConjugate.one_le (p := q) (q := p))
-          hA hB
-    _ = _ := by ring
+  by_cases hg : AEStronglyMeasurable g ν
+  · -- Measurable `g`: apply Hölder's inequality and `eLpNorm_lintegral_mul_le`.
+    have hkg : AEMeasurable (Function.uncurry fun x y ↦ k x y * g y) (μ.prod ν) :=
+      hk.mul hg.aemeasurable.comp_snd
+    set H := fun x ↦ ∫⁻ y, k x y * g y ∂ν
+    calc ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ = ∫⁻ x, ‖(f * H) x‖ₑ ∂μ := by
+          refine lintegral_congr_ae ?_
+          filter_upwards [hkg.prodMk_left] with x hx
+          simpa [H, Pi.mul_apply] using lintegral_const_mul'' (f x) hx
+      _ ≤ eLpNorm (f * H) 1 μ := lintegral_eNorm_le_eLpNorm_one
+      _ ≤ eLpNorm f p μ * eLpNorm H q μ := eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos one_pos
+      _ ≤ eLpNorm f p μ * (A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm g q ν) := by
+          gcongr
+          exact eLpNorm_lintegral_mul_le hk hg.aemeasurable
+            (ENNReal.HolderConjugate.one_le (p := q) (q := p)) hA hB
+      _ = _ := by ring
+  · -- Non-measurable `g`: `eLpNorm g q ν = ∞`, so either the RHS is `∞` or a factor vanishes.
+    rw [eLpNorm_of_not_aestronglyMeasurable hg]
+    by_cases h0 : A ^ (1 - q.toReal⁻¹) * B ^ q.toReal⁻¹ * eLpNorm f p μ = 0
+    · suffices ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ = 0 by simp [this]
+      rcases mul_eq_zero.1 h0 with hAB | hf0
+      · have hzero : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν = 0 := by
+          rcases mul_eq_zero.1 hAB with hA0 | hB0
+          · have h₁ : 0 ≤ 1 - q.toReal⁻¹ := by
+              simpa only [one_div] using ENNReal.one_sub_one_div_toReal_nonneg
+                (ENNReal.HolderConjugate.one_le (p := q) (q := p))
+            have hA' : A = 0 :=
+              ((ENNReal.rpow_eq_zero_iff.1 hA0).resolve_right fun ⟨_, h⟩ ↦ not_lt.2 h₁ h).1
+            exact hA.mono fun x hx ↦ nonpos_iff_eq_zero.1 (hx.trans_eq hA')
+          · have hB' : B = 0 := ((ENNReal.rpow_eq_zero_iff.1 hB0).resolve_right
+              fun ⟨_, h⟩ ↦ not_lt.2 (by positivity) h).1
+            refine (lintegral_eq_zero_iff' hk.lintegral_prod_right').1 ?_
+            simp only [Function.uncurry]
+            rw [lintegral_lintegral_swap hk]
+            exact nonpos_iff_eq_zero.1
+              ((lintegral_mono_ae (hB.mono fun y hy ↦ hy.trans_eq hB')).trans_eq lintegral_zero)
+        refine (lintegral_congr_ae ?_).trans lintegral_zero
+        filter_upwards [hzero, hk.prodMk_left] with x hx hkx
+        refine (lintegral_congr_ae ?_).trans lintegral_zero
+        filter_upwards [(lintegral_eq_zero_iff' hkx).1 hx] with y hy
+        simp [Function.uncurry] at hy
+        simp [hy]
+      · have hf_ae : f =ᵐ[μ] 0 :=
+          (eLpNorm_eq_zero_iff (ENNReal.HolderConjugate.ne_zero (p := p) (q := q))).1 hf0
+        exact (lintegral_congr_ae (hf_ae.mono fun x hx ↦ by simp [hx])).trans lintegral_zero
+    · rw [ENNReal.mul_top h0]; exact le_top
 
 /-- **Schur's test** for the bilinear form of an a.e. measurable kernel with a common bound `C`
-on both row and column integrals: for Hölder conjugate `p` and `q` and a.e. measurable `f, g`,
+on both row and column integrals: for Hölder conjugate `p` and `q`,
 `∫∫ f(x) k(x, y) g(y) ≤ C * ‖f‖_p * ‖g‖_q`. -/
 theorem lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm [SFinite μ] [SFinite ν]
     {k : α → β → ℝ≥0∞} (hk : AEMeasurable (Function.uncurry k) (μ.prod ν))
-    {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
-    (hf : AEMeasurable f μ) (hg : AEMeasurable g ν) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
+    {f : α → ℝ≥0∞} {g : β → ℝ≥0∞} {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q]
     {C : ℝ≥0∞} (hrow : ∀ᵐ x ∂μ, ∫⁻ y, k x y ∂ν ≤ C) (hcol : ∀ᵐ y ∂ν, ∫⁻ x, k x y ∂μ ≤ C) :
     ∫⁻ x, ∫⁻ y, f x * (k x y * g y) ∂ν ∂μ ≤ C * eLpNorm f p μ * eLpNorm g q ν := by
   have h₀ : 0 ≤ 1 - q.toReal⁻¹ := by
     simpa only [one_div] using
       ENNReal.one_sub_one_div_toReal_nonneg (ENNReal.HolderConjugate.one_le (p := q) (q := p))
-  have h := lintegral_lintegral_mul_mul_le hk hf hg (p := p) (q := q) hrow hcol
+  have h := lintegral_lintegral_mul_mul_le hk (f := f) (g := g) (p := p) (q := q) hrow hcol
   rwa [← ENNReal.rpow_add_of_nonneg _ _ h₀ (by positivity), sub_add_cancel, ENNReal.rpow_one] at h
 
 /-- **Schur's test for a symmetric translation-invariant kernel** on `L²`: on an additive group
@@ -362,7 +391,7 @@ theorem lintegral_lintegral_mul_sub_mul_le {G : Type*} [AddGroup G] [MeasurableS
   calc ∫⁻ x, ∫⁻ y, g x * (k (x - y) * g y) ∂μ ∂μ
       ≤ (∫⁻ z, k z ∂μ) * eLpNorm g 2 μ * eLpNorm g 2 μ :=
         lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm (k := fun x y ↦ k (x - y))
-          (hk.comp measurable_sub).aemeasurable hg hg (p := 2) (q := 2)
+          (hk.comp measurable_sub).aemeasurable (p := 2) (q := 2)
           (Filter.Eventually.of_forall fun x ↦ (hrow x).le)
           (Filter.Eventually.of_forall fun y ↦ (hcol y).le)
     _ = (∫⁻ z, k z ∂μ) * ∫⁻ x, g x ^ 2 ∂μ := by
@@ -401,16 +430,15 @@ theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G �
   have h := lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
     (μ := Measure.count) (ν := Measure.count)
     (k := fun k l : G ↦ w (k - l)) (measurable_of_countable _).aemeasurable
-    (measurable_of_countable y).aemeasurable (measurable_of_countable z).aemeasurable
-    (p := 2) (q := 2) (ae_of_all _ hrow) (ae_of_all _ hcol)
+    (f := y) (g := z) (p := 2) (q := 2) (ae_of_all _ hrow) (ae_of_all _ hcol)
   simp only [lintegral_count, hnorm] at h
   exact h.trans_eq' (tsum_congr fun k ↦ tsum_congr fun l ↦ by ring)
 
 /-- **Schur's test** for the kernel `1_{|x - y| < R}` on the real line: its rows and columns have
 length `2R`, so for Hölder conjugate `p` and `q`,
 `∫∫_{|x - y| < R} f(x) g(y) dx dy ≤ 2R ‖f‖_p ‖g‖_q`. -/
-theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞} (hf : AEMeasurable f)
-    (hg : AEMeasurable g) {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] (R : ℝ) :
+theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞} {p q : ℝ≥0∞}
+    [ENNReal.HolderConjugate p q] (R : ℝ) :
     ∫⁻ x, ∫⁻ y, f x * ((Metric.ball x R).indicator (1 : ℝ → ℝ≥0∞) y * g y) ≤
       ENNReal.ofReal (2 * R) * eLpNorm f p * eLpNorm g q := by
   have hrow (x : ℝ) :
@@ -424,7 +452,7 @@ theorem lintegral_lintegral_mul_indicator_ball_mul_le {f g : ℝ → ℝ≥0∞}
       simp only [Set.indicator, Pi.one_apply, Metric.mem_ball, dist_comm]
     rw [this, hrow]
   exact lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-    (measurable_uncurry_indicator_ball R).aemeasurable hf hg (p := p) (q := q)
+    (measurable_uncurry_indicator_ball R).aemeasurable (p := p) (q := q)
     (ae_of_all _ fun x ↦ (hrow x).le) (ae_of_all _ fun y ↦ (hcol y).le)
 
 end TauCeti
