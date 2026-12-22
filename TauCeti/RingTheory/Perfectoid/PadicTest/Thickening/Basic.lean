@@ -7,10 +7,10 @@ module
 
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.SquareZero
+public import TauCeti.RingTheory.Perfectoid.Integral.Map
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Basic
 
-import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
 /-!
@@ -121,6 +121,8 @@ theorem thickeningMap_def (f : c ⟶ d) : thickeningMap f = fontaineThickeningMa
   (rfl)
 
 variable {c} in
+/-- The map of thickenings sends the class of `x ∈ W(S♭)[1/p]` to the class of its image in
+`W(S'♭)[1/p]`. -/
 @[simp]
 theorem thickeningMap_mk (f : c ⟶ d) (x : Localization.Away (p : WittVector p c.TiltRing)) :
     thickeningMap f (Ideal.Quotient.mk _ x) =
@@ -129,6 +131,8 @@ theorem thickeningMap_mk (f : c ⟶ d) (x : Localization.Away (p : WittVector p 
   fontaineThickeningMap_mk p 2 _ x
 
 variable {c} in
+/-- The map of thickenings sends the class of `w ∈ W(S♭)` to the class of its image in
+`W(S'♭)`. -/
 @[simp]
 theorem thickeningMap_algebraMap (f : c ⟶ d) (w : WittVector p c.TiltRing) :
     thickeningMap f (algebraMap _ _ w) =
@@ -150,6 +154,7 @@ theorem thickeningMap_comp (f : c ⟶ d) (g : d ⟶ e) :
   exact fontaineThickeningMap_comp p 2 _ _
 
 variable {c} in
+/-- The map of thickenings of a composite, on elements. -/
 @[simp]
 theorem thickeningMap_comp_apply (f : c ⟶ d) (g : d ⟶ e) (x : c.Thickening) :
     thickeningMap (c := c) (d := e) (AlgHom.comp g f) x = thickeningMap g (thickeningMap f x) := by
@@ -166,6 +171,8 @@ theorem thickeningStructureMap_def :
     c.thickeningStructureMap = fontaineThickeningMap p 2 c.structureMap :=
   (rfl)
 
+/-- The structure map `B_R → B_S` sends the class of `x ∈ W(R♭)[1/p]` to the class of its image
+in `W(S♭)[1/p]`. -/
 @[simp]
 theorem thickeningStructureMap_mk (x : Localization.Away (p : WittVector p (PreTilt R p))) :
     c.thickeningStructureMap (Ideal.Quotient.mk _ x) =
@@ -173,6 +180,8 @@ theorem thickeningStructureMap_mk (x : Localization.Away (p : WittVector p (PreT
         (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p c.structureMap)) x) :=
   fontaineThickeningMap_mk p 2 _ x
 
+/-- The structure map `B_R → B_S` sends the class of `w ∈ W(R♭)` to the class of its image in
+`W(S♭)`. -/
 @[simp]
 theorem thickeningStructureMap_algebraMap (w : WittVector p (PreTilt R p)) :
     c.thickeningStructureMap (algebraMap _ _ w) =
@@ -199,12 +208,14 @@ theorem thickeningProj_def :
   (rfl)
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The projection `B_S → T` sends the class of `x ∈ W(S♭)[1/p]` to `θ[1/p](x)`. -/
 @[simp]
 theorem thickeningProj_mk (x : Localization.Away (p : WittVector p c.TiltRing)) :
     c.thickeningProj (Ideal.Quotient.mk _ x) = fontaineThetaInvertP c.ProdRing p x :=
   fontaineThickeningProj_mk _ p 2 two_ne_zero x
 
 omit [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] in
+/-- The projection `B_S → T` sends the class of `w ∈ W(S♭)` to `θ_S(w)`. -/
 @[simp]
 theorem thickeningProj_algebraMap (w : WittVector p c.TiltRing) :
     c.thickeningProj (algebraMap _ _ w) = algebraMap c.ProdRing _ (fontaineTheta c.ProdRing p w) :=
@@ -357,13 +368,6 @@ theorem eq_thickeningStructureMap_comp {A : Type*} [CommRing A] [Algebra A k]
 
 variable [Perfectoid.IsIntegralPerfectoid p R] {ξ τ : WittVector p (PreTilt R p)}
 
-/-- The image in `W(S♭)` of a generator of `ker θ_R` is a non-zero-divisor of `W(S♭)`. -/
-theorem isRegular_map_structureMap (hker : RingHom.ker (fontaineTheta R p) = span {ξ}) :
-    IsRegular (WittVector.map (PreTilt.map p c.structureMap) ξ) :=
-  isRegular_iff_mem_nonZeroDivisors.mpr
-    (Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span
-      (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker))
-
 /-- The thickening `B_S` as a square-zero extension `0 → T →ι B_S → T → 0`, where `ι` sends
 `θ[1/p](x)` to the class of `ξτx`, for `ξ` a generator of `ker θ_R` and `τ` with `θ_R(τ)` a unit
 of `R[1/p]` (both mapped to `W(S♭)`). -/
@@ -374,7 +378,7 @@ def thickeningSquareZero (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
   fontaineThickeningSquareZero c.ProdRing p
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
     (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker)
-    (c.isRegular_map_structureMap hker)
+    (WittVector.isRegular_map_of_ker_fontaineTheta_eq_span c.structureMap hker)
     (isUnit_algebraMap_fontaineTheta_map p c.structureMap hτ)
 
 /-- The projection of `thickeningSquareZero` is `thickeningProj`. -/
@@ -485,7 +489,8 @@ theorem thickeningMap_thickeningι (hker : RingHom.ker (fontaineTheta R p) = spa
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta
     (WittVector.ker_fontaineTheta_eq_span_map c.structureMap hker)
     (WittVector.ker_fontaineTheta_eq_span_map d.structureMap hker)
-    (c.isRegular_map_structureMap hker) (d.isRegular_map_structureMap hker)
+    (WittVector.isRegular_map_of_ker_fontaineTheta_eq_span c.structureMap hker)
+    (WittVector.isRegular_map_of_ker_fontaineTheta_eq_span d.structureMap hker)
     (isUnit_algebraMap_fontaineTheta_map p c.structureMap hτ)
     (isUnit_algebraMap_fontaineTheta_map p d.structureMap hτ) hμ t
   rw [← genericRingMap_toRingHom_eq_awayNatCastMap] at h

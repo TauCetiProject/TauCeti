@@ -589,10 +589,12 @@ noncomputable def genericAddCommGrp : PadicTest p R ⥤ AddCommGrpCat.{u} :=
   genericFunctor ⋙ forget₂ (CommAlgCat.{u} R) CommRingCat.{u} ⋙
     forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
 
+/-- The object of `genericAddCommGrp` at a test is its generic ring `S[1/p]`. -/
 @[simp]
 theorem genericAddCommGrp_obj : (genericAddCommGrp p R).obj c = AddCommGrpCat.of c.GenericRing :=
   (rfl)
 
+/-- On elements, `genericAddCommGrp` sends a map of tests to the map of generic rings. -/
 @[simp]
 theorem genericAddCommGrp_map_apply (f : c ⟶ d) (x : c.GenericRing) :
     (genericAddCommGrp p R).map f x = genericRingMap (c := c) f x :=
