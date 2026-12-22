@@ -299,9 +299,9 @@ theorem coe_ambientStabilization_of_coe_eq_span {p : ENNReal} [Fact (1 ≤ p)]
     (ambientStabilization V).val = Submodule.span 𝕜
       {WithLp.ofLp (LinearIsometry.piLpExtendByZero p 𝕜 𝕜 (Fin.castLEEmb N.le_succ) x)} := by
   rw [coe_ambientStabilization, hV, Submodule.map_span, Set.image_singleton]
-  -- On coordinates, `piLpExtendByZero` along `Fin.castLEEmb N.le_succ` is extension along
-  -- `Fin.castSucc`, by definition.
-  rfl
+  have : Fin.castLE (Nat.le_succ N) = Fin.castSucc := funext fun i ↦ Fin.ext (by simp)
+  refine congrArg (fun v ↦ Submodule.span 𝕜 {v}) (funext fun i ↦ ?_)
+  simp [this]
 
 end finiteGrassmannian
 
