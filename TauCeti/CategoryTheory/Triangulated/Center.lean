@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Center.Nilpotent
+public import TauCeti.CategoryTheory.Center.Shift
 
 /-!
 # Central elements acting nilpotently in a pretriangulated category

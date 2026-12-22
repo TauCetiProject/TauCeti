@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
-public import Mathlib.CategoryTheory.Shift.CommShift
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import TauCeti.CategoryTheory.Center.Linear
 
@@ -19,17 +18,12 @@ the identity functor. It acts *nilpotently* on an object `X` if `(z ^ n).app X =
 under retracts. Since the centre is commutative, the elements acting nilpotently on a fixed object
 are closed under addition and under multiplication by arbitrary elements.
 
-If `z` commutes with the shift, its components on shifted objects are the shifted components:
-`z.app (X⟦a⟧) = (z.app X)⟦a⟧'`, and likewise for the powers of `z`.
-
 ## Main results
 
 * `CategoryTheory.CatCenter.isNilpotentOn_iff_isNilpotent`: `z` acts nilpotently on `X` exactly
   when its component at `X` is a nilpotent endomorphism.
 * `CategoryTheory.CatCenter.isNilpotentOn.add`: the elements acting nilpotently on an object are
   closed under addition.
-* `CategoryTheory.CatCenter.pow_app_shift`: the powers of a central element commuting with the
-  shifts commute with the shifts.
 
 ## References
 
@@ -103,30 +97,13 @@ lemma isNilpotentOn.add {z w : CatCenter C} {X : C} (hz : z.isNilpotentOn X)
   exact ((Commute.all z w).map (appAlgHom ℤ X)).isNilpotent_add hz hw
 
 /-- A positive power of `z` acts nilpotently on `X` exactly when `z` does. -/
+@[simp]
 lemma isNilpotentOn_pow_iff {z : CatCenter C} {X : C} {n : ℕ} (hn : n ≠ 0) :
     (z ^ n).isNilpotentOn X ↔ z.isNilpotentOn X := by
   rw [isNilpotentOn_iff_isNilpotent_appAlgHom, isNilpotentOn_iff_isNilpotent_appAlgHom, map_pow]
   exact IsNilpotent.pow_iff_pos hn
 
 end Preadditive
-
-section Shift
-
-variable {C : Type*} [Category* C] [HasShift C ℤ]
-
-/-- A central element commuting with the shifts has the shifted component on a shifted object. -/
-lemma app_shift (z : CatCenter C) [NatTrans.CommShift z.asHom ℤ] (X : C) (a : ℤ) :
-    z.app (X⟦a⟧) = (z.app X)⟦a⟧' := by
-  simpa using (NatTrans.shift_app_comm z.asHom a X).symm
-
-/-- A central element commuting with the shifts has powers commuting with the shifts. -/
-lemma pow_app_shift (z : CatCenter C) [NatTrans.CommShift z.asHom ℤ] (X : C) (a : ℤ) (n : ℕ) :
-    (z ^ n).app (X⟦a⟧) = ((z ^ n).app X)⟦a⟧' := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_app, mul_app, ih, app_shift, Functor.map_comp]
-
-end Shift
 
 end CatCenter
 
