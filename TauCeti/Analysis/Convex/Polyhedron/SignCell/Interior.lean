@@ -49,7 +49,7 @@ theorem intrinsicInterior_weakSignCell_subset_signCell
   rcases hxw j with ⟨hz, hn, hpos⟩
   cases hs : σ j with
   | zero => simp [hz hs]
-  | neg =>
+  | neg_one =>
     have hle := hn hs
     have hne : g j x ≠ 0 := by
       intro he
@@ -60,7 +60,7 @@ theorem intrinsicInterior_weakSignCell_subset_signCell
           (by simpa using he) (signCell_subset_weakSignCell g σ hp))
       simp [hs, hp0] at hpj
     simpa [hs] using sign_eq_neg_one_iff.mpr (lt_of_le_of_ne hle hne)
-  | pos =>
+  | one =>
     have hle := hpos hs
     have hne : g j x ≠ 0 := by
       intro he
@@ -95,13 +95,13 @@ theorem signCell_subset_intrinsicInterior_weakSignCell
       exact Filter.Eventually.of_forall fun y => by
         have hy := AffineMap.eqOn_affineSpan he y.property
         simpa [hs] using hy
-    | neg =>
+    | neg_one =>
       have hlt : g j x < 0 := sign_eq_neg_one_iff.mp (by simpa [hs] using hxj)
       have he : ContinuousAt (fun y : A => g j y) xA :=
         ((g j).continuous.comp continuous_subtypeVal).continuousAt
       filter_upwards [he.eventually (gt_mem_nhds hlt)] with y hy
       simp [hy.le]
-    | pos =>
+    | one =>
       have hlt : 0 < g j x := sign_eq_one_iff.mp (by simpa [hs] using hxj)
       have he : ContinuousAt (fun y : A => g j y) xA :=
         ((g j).continuous.comp continuous_subtypeVal).continuousAt

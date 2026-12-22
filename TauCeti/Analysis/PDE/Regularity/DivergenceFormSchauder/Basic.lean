@@ -243,7 +243,7 @@ private theorem exists_setIntegral_norm_gradient_sq_le_rpow {α : ℝ≥0} (hα 
       (Lp.memLp (W1p.gradient u)).monotoneOn_setIntegral_ball_inter_norm_sq (H := univ) hball
   exact hit (Φ := fun t => ∫ x in ball z t, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (hmono.mono Ioc_subset_Iic_self)
     (fun t _ => setIntegral_nonneg measurableSet_ball fun _ _ => by positivity) hΦR
@@ -306,7 +306,7 @@ private theorem exists_setIntegral_norm_gradient_sub_setAverage_sq_le_rpow {α :
       ∫ x in ball z t, ‖W1p.gradient u x - ⨍ y in ball z t, W1p.gradient u y‖ ^ 2)
     (Φ := fun t => ∫ x in ball z t, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (W1p.monotoneOn_setIntegral_norm_gradient_sub_setAverage_sq u
       ((ball_subset_ball hθR).trans hball))
@@ -556,7 +556,7 @@ theorem
         4 * r ^ 2 * ∫ x in ball z r, f x ^ 2 ≤
           c₀ * X ^ 2 * (r / R) ^ ((n : ℝ) + 1 + 2 * β) := fun z hz r hr hrR => by
     rw [hc₀def, hωdef]
-    exact rpow_mul_add_mul_setIntegral_sq_le hq hf (by exact_mod_cast hβα) hβq KG.property hGQ
+    exact rpow_mul_add_mul_setIntegral_sq_le hq hf (by exact_mod_cast hβα) hβq KG.val_nonneg hGQ
       (hKf ▸ hfQ) hr hrR ((ball_subset_ball hrR).trans (ball_subset_thickening hz R))
   -- The mean oscillation of `∇u` on `closedBall z t` is at most `√(C₀ c₀ / ω) Q t^β`.
   have hosc : ∀ z ∈ S, ∀ t, 0 < t → t ≤ θ * R →

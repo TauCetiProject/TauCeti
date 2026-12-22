@@ -149,6 +149,14 @@ def IsPointCovered (H : BorderedHeegaardRegionSystem g n Arc AlphaCircle Point R
   ∀ r, ∃ p, H.alphaLeft (.inl p) = r ∨ H.alphaRight (.inl p) = r ∨ H.betaLeft p = r ∨
     H.betaRight p = r
 
+/-- Every region of `H` lies beside an `α`- or a `β`-segment starting at an intersection point
+exactly when, for each region, some intersection point has it to the left or to the right of its
+`α`- or `β`-segment. -/
+theorem isPointCovered_iff {H : BorderedHeegaardRegionSystem g n Arc AlphaCircle Point Region} :
+    H.IsPointCovered ↔ ∀ r, ∃ p, H.alphaLeft (.inl p) = r ∨ H.alphaRight (.inl p) = r ∨
+      H.betaLeft p = r ∨ H.betaRight p = r :=
+  Iff.rfl
+
 variable {g₁ g₂ : ℕ} {AlphaCircle₁ AlphaCircle₂ Point₁ Point₂ Region₁ Region₂ : Type*}
   (H₁ : BorderedHeegaardRegionSystem g₁ n Arc AlphaCircle₁ Point₁ Region₁)
   (H₂ : BorderedHeegaardRegionSystem g₂ n Arc AlphaCircle₂ Point₂ Region₂)
@@ -158,6 +166,13 @@ arc of `H₂` is the point of `H₁` at the other end of the arc, counted from t
 boundary. So the arc of `H₂` starts where the arc of `H₁` ends, and ends where it starts. -/
 def IsOppositeBoundary : Prop :=
   ∀ c : Arc ⊕ Arc, H₂.arcEnd c = (H₁.arcEnd c.swap).rev
+
+variable {H₁ H₂} in
+/-- `H₂` has the boundary opposite to that of `H₁` exactly when each end of an arc of `H₂` is the
+reversed point at the other end of the arc of `H₁`. -/
+theorem isOppositeBoundary_iff :
+    IsOppositeBoundary H₁ H₂ ↔ ∀ c : Arc ⊕ Arc, H₂.arcEnd c = (H₁.arcEnd c.swap).rev :=
+  Iff.rfl
 
 /-! ### The glued regions -/
 
@@ -723,13 +738,13 @@ theorem isCycleOn_sumCongr_betaNext (j : Fin (g₁ + g₂)) :
   refine Fin.addCases (fun j => ?_) (fun j => ?_) j
   · convert (H₁.betaNext_isCycleOn j).sumCongr_inl H₂.betaNext using 1
     ext q
-    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_eq_castAdd_iff,
-      Set.mem_image]
+    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_apply,
+      BorderedHeegaardIntersectionSystem.glueBeta_eq_castAdd_iff, Set.mem_image]
     exact ⟨fun ⟨p, hq, hp⟩ => ⟨p, hp, hq.symm⟩, fun ⟨p, hp, hq⟩ => ⟨p, hq.symm, hp⟩⟩
   · convert (H₂.betaNext_isCycleOn j).sumCongr_inr H₁.betaNext using 1
     ext q
-    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_eq_natAdd_iff,
-      Set.mem_image]
+    simp only [Set.mem_ofPred_eq, BorderedHeegaardIntersectionSystem.glue_beta_apply,
+      BorderedHeegaardIntersectionSystem.glueBeta_eq_natAdd_iff, Set.mem_image]
     exact ⟨fun ⟨p, hq, hp⟩ => ⟨p, hp, hq.symm⟩, fun ⟨p, hp, hq⟩ => ⟨p, hq.symm, hp⟩⟩
 
 omit [Fintype Point₁] [Fintype Point₂] in

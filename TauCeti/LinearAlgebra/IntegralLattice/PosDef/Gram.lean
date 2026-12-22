@@ -37,6 +37,8 @@ rational congruence (`TauCeti.Matrix.posDef_map_ratCast_iff`) and clearing denom
   when the integral Gram matrix of a carrier basis is.
 * `TauCeti.IntegralLattice.isPosDef_iff_posDef_integralNorm`: a lattice is positive definite
   exactly when its integral norm form is.
+* `TauCeti.IntegralLattice.isPosDef_of_le_norm`: a lattice whose nonzero vectors all have norm
+  at least some positive rational `m` is positive definite.
 * `TauCeti.IntegralLattice.IsPosDef.isPosDef_ofIntegralForm_restrict`: the restriction of a positive
   definite lattice to a submodule of its carrier is positive definite.
 * `TauCeti.IntegralLattice.isPosDef_iff_posDef_map_gramMatrix`: a lattice is positive definite
@@ -74,6 +76,14 @@ theorem isPosDef_iff_posDef_integralNorm : L.IsPosDef ↔ L.integralNorm.PosDef 
   rw [L.isPosDef_iff_posDef_gramMatrix b, h,
     LinearMap.BilinForm.posDef_toQuadraticMap_iff_matrix b _ L.isSymm_integralForm,
     L.gramMatrix_eq_toMatrix]
+
+/-- If every nonzero vector of `L` has norm at least `m > 0`, then `L` is positive definite. -/
+theorem isPosDef_of_le_norm {m : ℚ} (hm : 0 < m)
+    (hmin : ∀ v : L, v ≠ 0 → m ≤ L.norm v) : L.IsPosDef := by
+  refine L.isPosDef_iff_posDef_integralNorm.mpr fun v hv ↦ ?_
+  have hlt : (0 : ℚ) < L.norm v := hm.trans_le (hmin v hv)
+  rw [← L.integralNorm_cast v] at hlt
+  exact_mod_cast hlt
 
 /-- **A sublattice of a positive definite lattice is positive definite**, in the form of the
 rationalized restriction of the integral form to a submodule of the carrier. -/

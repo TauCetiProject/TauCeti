@@ -58,6 +58,9 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   a local maximum at `x` then `D⁺φ(x) ⊆ D⁺u(x)`;
 * `HasFDerivAt.mem_frechetSuperdifferential_add_iff` — adding a function differentiable at `x`
   translates the superdifferential by its derivative;
+* `ConvexOn.add_le_of_mem_frechetSubdifferential` and
+  `ConcaveOn.le_add_of_mem_frechetSuperdifferential` — for `u` convex (concave) on `s`, a Fréchet
+  subgradient (supergradient) at a point `x ∈ s`, possibly on the boundary, supports `u` on `s`;
 * `ConvexOn.mem_frechetSubdifferential_iff` — for `u` convex on a neighbourhood `s` of `x`, the
   Fréchet subdifferential is the set of subgradients of `u` on `s` at `x`;
   `ConvexOn.mem_frechetSubdifferential_iff_mem_subdifferential` — for `u` convex on all of `V`,
@@ -72,8 +75,9 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
   space, `D⁺` is empty.
 
-The characterization by test functions that are `C¹`, or `C^∞` away from `x`, needs a smoothing
-construction and is not in this file.
+The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
+strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+`TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References
 
@@ -113,6 +117,23 @@ theorem mem_frechetSuperdifferential_iff :
       ∀ ε > 0, ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖y - x‖ :=
   Iff.rfl
 
+/-- A Fréchet supergradient gives a one-sided first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSuperdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖e (y - x)‖ := by
+  let C := ‖(e.symm : W →L[ℝ] V)‖ + 1
+  have hC : 0 < C := by positivity
+  filter_upwards [mem_frechetSuperdifferential_iff.1 hp (ε / C) (by positivity)] with y hy
+  have hn : ‖y - x‖ ≤ C * ‖e (y - x)‖ :=
+    calc ‖y - x‖ = ‖e.symm (e (y - x))‖ := by rw [e.symm_apply_apply]
+      _ ≤ ‖(e.symm : W →L[ℝ] V)‖ * ‖e (y - x)‖ := (e.symm : W →L[ℝ] V).le_opNorm _
+      _ ≤ C * ‖e (y - x)‖ := by gcongr; exact le_add_of_nonneg_right zero_le_one
+  refine hy.trans (add_le_add_right ?_ _)
+  calc ε / C * ‖y - x‖ ≤ ε / C * (C * ‖e (y - x)‖) := by gcongr
+    _ = ε * ‖e (y - x)‖ := by rw [← mul_assoc, div_mul_cancel₀ _ hC.ne']
+
 /-- Membership in the subdifferential, unfolded. -/
 theorem mem_frechetSubdifferential_iff :
     p ∈ frechetSubdifferential u x ↔
@@ -136,6 +157,18 @@ theorem frechetSuperdifferential_neg (u : V → ℝ) (x : V) :
 theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
     frechetSubdifferential (fun y ↦ -u y) x = -frechetSuperdifferential u x := by
   simpa using (congr_arg Neg.neg (frechetSuperdifferential_neg (fun y ↦ -u y) x)).symm
+
+/-- A Fréchet subgradient gives a lower first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_add_mul_norm_map_le_of_mem_frechetSubdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSubdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u x + p (y - x) - ε * ‖e (y - x)‖ ≤ u y := by
+  have hp' : -p ∈ frechetSuperdifferential (fun y ↦ -u y) x := by simpa using hp
+  filter_upwards [eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential e hp' hε]
+    with y hy
+  simp only [neg_apply] at hy
+  linarith
 
 /-- The superdifferential is convex. -/
 theorem convex_frechetSuperdifferential (u : V → ℝ) (x : V) :
@@ -194,36 +227,56 @@ theorem add_mem_frechetSubdifferential (hp : p ∈ frechetSubdifferential u x)
 
 /-! ### Convex and concave functions -/
 
+/-- **Supporting inequality of a Fréchet subgradient.** For `u` convex on `s` and `x, y ∈ s`, a
+Fréchet subgradient `p` of `u` at `x` satisfies `u x + p (y - x) ≤ u y`. No neighbourhood of `x` is
+needed: `x` may lie on the boundary of `s`. -/
+theorem _root_.ConvexOn.add_le_of_mem_frechetSubdifferential {s : Set V} (hu : ConvexOn ℝ s u)
+    (hx : x ∈ s) (hp : p ∈ frechetSubdifferential u x) {y : V} (hy : y ∈ s) :
+    u x + p (y - x) ≤ u y := by
+  -- Compare `u` with its supporting estimate at a point `x + t • (y - x)` of the segment
+  -- close to `x`, then let the error `ε` go to zero.
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  have hε : 0 < δ / (‖y - x‖ + 1) := by positivity
+  have hline : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[>] 0) (𝓝 x) := by
+    have hcont : Continuous fun t : ℝ ↦ x + t • (y - x) := by fun_prop
+    simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨t, ht, ht0, ht1⟩ := ((hline.eventually (hp _ hε)).and
+    (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
+  simp only [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_eq_abs,
+    abs_of_pos ht0] at ht
+  have hconv : u (x + t • (y - x)) ≤ (1 - t) * u x + t * u y := by
+    have hpt : x + t • (y - x) = (1 - t) • x + t • y := by module
+    simpa [hpt, smul_eq_mul] using
+      hu.2 hx hy (sub_nonneg.2 ht1.le) ht0.le (sub_add_cancel 1 t)
+  have hmul : t * (u x + p (y - x) - u y) ≤ t * (δ / (‖y - x‖ + 1) * ‖y - x‖) := by
+    linear_combination ht + hconv
+  have hle := le_of_mul_le_mul_left hmul ht0
+  have hδ' : δ / (‖y - x‖ + 1) * ‖y - x‖ ≤ δ := by
+    rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith [norm_nonneg (y - x)]
+  linarith
+
+/-- **Supporting inequality of a Fréchet supergradient.** For `u` concave on `s` and `x, y ∈ s`, a
+Fréchet supergradient `p` of `u` at `x` satisfies `u y ≤ u x + p (y - x)`. No neighbourhood of `x`
+is needed: `x` may lie on the boundary of `s`. -/
+theorem _root_.ConcaveOn.le_add_of_mem_frechetSuperdifferential {s : Set V} (hu : ConcaveOn ℝ s u)
+    (hx : x ∈ s) (hp : p ∈ frechetSuperdifferential u x) {y : V} (hy : y ∈ s) :
+    u y ≤ u x + p (y - x) := by
+  have hu' : ConvexOn ℝ s fun y ↦ -u y := hu.neg
+  have h := hu'.add_le_of_mem_frechetSubdifferential (p := -p) hx
+    (by rwa [frechetSubdifferential_neg, Set.neg_mem_neg]) hy
+  rw [neg_apply] at h
+  linarith
+
 /-- For `u` convex on a neighbourhood `s` of `x`, the Fréchet subdifferential at `x` consists of
 the subgradients of `u` on `s` at `x`. -/
 theorem _root_.ConvexOn.mem_frechetSubdifferential_iff {s : Set V} (hu : ConvexOn ℝ s u)
     (hs : s ∈ 𝓝 x) :
     p ∈ frechetSubdifferential u x ↔ ∀ y ∈ s, u x + p (y - x) ≤ u y := by
-  refine ⟨fun hp y hy ↦ ?_, fun h ε hε ↦ ?_⟩
-  · -- Compare `u` with its supporting estimate at a point `x + t • (y - x)` of the segment
-    -- close to `x`, then let the error `ε` go to zero.
-    refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-    have hε : 0 < δ / (‖y - x‖ + 1) := by positivity
-    have hline : Tendsto (fun t : ℝ ↦ x + t • (y - x)) (𝓝[>] 0) (𝓝 x) := by
-      have hcont : Continuous fun t : ℝ ↦ x + t • (y - x) := by fun_prop
-      simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, ht, ht0, ht1⟩ := ((hline.eventually (hp _ hε)).and
-      (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
-    simp only [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_eq_abs,
-      abs_of_pos ht0] at ht
-    have hconv : u (x + t • (y - x)) ≤ (1 - t) * u x + t * u y := by
-      have hpt : x + t • (y - x) = (1 - t) • x + t • y := by module
-      simpa [hpt, smul_eq_mul] using
-        hu.2 (mem_of_mem_nhds hs) hy (sub_nonneg.2 ht1.le) ht0.le (sub_add_cancel 1 t)
-    have hmul : t * (u x + p (y - x) - u y) ≤ t * (δ / (‖y - x‖ + 1) * ‖y - x‖) := by
-      linear_combination ht + hconv
-    have hle := le_of_mul_le_mul_left hmul ht0
-    have hδ' : δ / (‖y - x‖ + 1) * ‖y - x‖ ≤ δ := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-      nlinarith [norm_nonneg (y - x)]
-    linarith
-  · filter_upwards [hs] with y hy
-    linarith [h y hy, mul_nonneg hε.le (norm_nonneg (y - x))]
+  refine ⟨fun hp y hy ↦ hu.add_le_of_mem_frechetSubdifferential (mem_of_mem_nhds hs) hp hy,
+    fun h ε hε ↦ ?_⟩
+  filter_upwards [hs] with y hy
+  linarith [h y hy, mul_nonneg hε.le (norm_nonneg (y - x))]
 
 /-- For `u` concave on a neighbourhood `s` of `x`, the Fréchet superdifferential at `x` consists of
 the `p` with `u y ≤ u x + p (y - x)` for every `y ∈ s`. -/

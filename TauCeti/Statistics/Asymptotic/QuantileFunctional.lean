@@ -184,7 +184,7 @@ private theorem quantileFunctional_bracket {θ h : BoundedFn ℝ} {ξ t : ℝ} (
         h (Q + s * t ^ 2)) := by
     have heq := sub_smul_dslope (⇑θ) ξ (Q + s * t ^ 2)
     rw [smul_eq_mul, hξ] at heq
-    simp only [lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     field_simp [ht.ne']
     nlinarith [heq]
   constructor

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Domain
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.VectorField.Transverse
 import TauCeti.Geometry.Symplectic.ExistsCompatible
-import TauCeti.Geometry.Symplectic.Liouville.Scaling
+import TauCeti.Geometry.Symplectic.Liouville.Volume
 
 /-!
 # A Liouville field transverse to a connected hypersurface points outwards
@@ -42,7 +42,8 @@ The Liouville measure is built on Lindelöf manifolds, hence the Lindelöf hypot
 ## Main results
 
 * `TauCeti.IsLiouvilleVectorField.liouvilleMeasure_image_globalFlow`: the time-`t` map of a
-  complete Liouville flow multiplies the Liouville measure by `e^{n t}`.
+  complete Liouville flow multiplies the Liouville measure by `e^{n t}` (the global-flow form of
+  `TauCeti.IsLiouvilleVectorField.liouvilleMeasure_image_flowOf`).
 * `TauCeti.IsLiouvilleVectorField.not_mapsTo_globalFlow`: no compact set with nonempty interior is
   carried into itself by a Liouville flow in positive time.
 * `TauCeti.isLiouvilleDomain_setOf_le_of_isPreconnected`: a compact sublevel set whose level is
@@ -84,18 +85,8 @@ theorem IsLiouvilleVectorField.liouvilleMeasure_image_globalFlow [MeasurableSpac
     (hZ : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, Z y⟩ : TangentBundle I M))) (t : ℝ) (s : Set M) :
     ω.liouvilleMeasure n (globalFlow Z hZ hc t '' s) =
       ENNReal.ofReal (Real.exp (n * t)) * ω.liouvilleMeasure n s := by
-  set Φ := (globalFlow Z hZ hc).toHomeomorph t
-  have hΦ : MDifferentiable I I Φ :=
-    (contMDiff_globalFlow_apply hc le_rfl hZ t).mdifferentiable one_ne_zero
-  have hpull : mpullback I I Φ ω.val = (Real.exp t • ω).val := by
-    rw [Submodule.coe_smul]
-    exact hZω.mpullback_globalFlow_eq_exp_smul hc hZ ω.mdifferentiable t
-  have hmp : MeasurePreserving Φ.toMeasurableEquiv
-      (ENNReal.ofReal (|Real.exp t| ^ n) • ω.liouvilleMeasure n) (ω.liouvilleMeasure n) := by
-    simpa using Φ.measurePreserving_liouvilleMeasure (n := n) hΦ hpull
-  have hpre : Φ.toMeasurableEquiv ⁻¹' (globalFlow Z hZ hc t '' s) = s := Φ.preimage_image s
-  rw [← hmp.measure_preimage_equiv, hpre, smul_apply, smul_eq_mul,
-    abs_of_pos (Real.exp_pos t), ← Real.exp_natCast_mul]
+  rw [← flowOf_eq_globalFlow hZ hc]
+  exact hZω.liouvilleMeasure_image_flowOf hc hZ t s
 
 /-- **No compact set is carried into itself by a Liouville flow.** Let `ω` be a nondegenerate
 smooth two-form on a Lindelöf manifold of positive dimension, and `Z` a complete `C¹` Liouville

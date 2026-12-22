@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Intertwining maps: images, and the action of the monoid algebra
@@ -40,6 +41,9 @@ taking invariants under it.
   intertwining maps into the factors.
 * `Representation.IntertwiningMap.lcomp`: precomposition with an intertwining map, as an
   intertwining map of the conjugation representations `Representation.linHom`.
+* `Representation.IntertwiningMap.compRight`: postcomposition with an intertwining map, as an
+  intertwining map of the conjugation representations, with its laws
+  `IntertwiningMap.compRight_id` and `IntertwiningMap.compRight_comp`.
 * `Representation.intertwiningDefectAt`: the intertwining defect `σ g ∘ₗ f - f ∘ₗ ρ g` at `g`,
   a linear map on `V →ₗ[K] W` that vanishes exactly on the maps intertwining the action of `g`.
 * `Representation.IntertwiningMap.res` and `Representation.Equiv.res`: restriction of an
@@ -100,6 +104,21 @@ taking invariants under it.
 public section
 
 namespace Representation.Equiv
+
+section Generator
+
+variable {R G V W : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W]
+
+/-- An equivalence carries the image of the difference from the identity onto its counterpart. -/
+theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
+    {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G) :
+    (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
+  apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
+  intro v
+  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, toLinearEquiv_apply,
+    IntertwiningMap.isIntertwining]
+
+end Generator
 
 section Trivial
 
@@ -269,6 +288,45 @@ theorem lcomp_comp_toLinearMap {V₀ : Type*} [AddCommMonoid V₀] [Module A V�
   (rfl)
 
 end lcomp
+
+section compRight
+
+variable {A G V W W' W'' : Type*} [CommSemiring A] [Group G]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] [AddCommMonoid W'] [Module A W']
+  [AddCommMonoid W''] [Module A W''] {σ : Representation A G W} {σ' : Representation A G W'}
+  {σ'' : Representation A G W''}
+
+/-- **Postcomposition with an intertwining map.** An intertwining map `u : σ → σ'` induces the
+intertwining map `φ ↦ u ∘ φ` from the conjugation representation `linHom ρ σ` to
+`linHom ρ σ'`. -/
+def compRight (u : IntertwiningMap σ σ') (ρ : Representation A G V) :
+    IntertwiningMap (linHom ρ σ) (linHom ρ σ') where
+  toLinearMap := LinearMap.compRight A u.toLinearMap
+  isIntertwining' g := by
+    ext φ v
+    simp [linHom_apply, IntertwiningMap.isIntertwining]
+
+@[simp]
+theorem compRight_apply (u : IntertwiningMap σ σ') (ρ : Representation A G V) (φ : V →ₗ[A] W) :
+    u.compRight ρ φ = u.toLinearMap ∘ₗ φ :=
+  (rfl)
+
+/-- Postcomposition with the identity is the identity. -/
+@[simp]
+theorem compRight_id (ρ : Representation A G V) :
+    (id σ).compRight ρ = id (linHom ρ σ) := by
+  ext φ v
+  simp
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+@[simp]
+theorem compRight_comp (u' : IntertwiningMap σ' σ'') (u : IntertwiningMap σ σ')
+    (ρ : Representation A G V) :
+    (u'.comp u).compRight ρ = (u'.compRight ρ).comp (u.compRight ρ) := by
+  ext φ v
+  simp
+
+end compRight
 
 section Restriction
 

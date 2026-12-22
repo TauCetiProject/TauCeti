@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+import Mathlib.Algebra.MvPolynomial.Monad
 
 /-!
 # Evaluating a polynomial in a multivariate polynomial
@@ -14,9 +16,18 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 A one-variable polynomial `r : K[X]` can be applied to a multivariate polynomial `p` with
 `Polynomial.aeval p r`. Evaluating the result at `f` is `r` evaluated at the value of `p` at `f`.
 
+Conversely, a polynomial `Q(y; T)` with coefficients in `R[y₁, …, y_e]` can be evaluated at
+`y = L` for multivariate polynomials `Lᵢ` and `T = xⱼ`. Evaluating the result at a point `a` is
+`Q` evaluated at `y = L(a)` and `T = aⱼ`.
+
 ## Main results
 
 * `MvPolynomial.eval_polynomial_aeval`: `eval f (Polynomial.aeval p r) = r.eval (eval f p)`.
+* `MvPolynomial.aeval_polynomial_eval₂_X`: `Q(L; xⱼ)` evaluated at `a` is `Q(L(a); aⱼ)`.
+* `MvPolynomial.map_polynomial_eval₂_C_X`: mapping coefficients commutes with evaluation at a
+  variable.
+* `Polynomial.map_aeval_ne_zero`: a polynomial whose leading coefficient is a constant `c` stays
+  nonzero after evaluating its coefficients at a point where `c` is nonzero.
 -/
 
 public section
@@ -31,4 +42,35 @@ evaluated at the value of `p`. -/
     (r : Polynomial K) : eval f (Polynomial.aeval p r) = r.eval (eval f p) := by
   rw [← aeval_eq_eval, ← Polynomial.aeval_algHom_apply, Polynomial.coe_aeval_eq_eval]
 
+/-- Evaluating `Q(L; xⱼ)` at a point `a` evaluates the polynomial `Q(y; T)` at `y = L(a)` and
+`T = aⱼ`. -/
+theorem aeval_polynomial_eval₂_X {R σ τ S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] (L : σ → MvPolynomial τ R) (Q : Polynomial (MvPolynomial σ R)) (j : τ)
+    (a : τ → S) :
+    aeval a (Q.eval₂ (aeval L).toRingHom (X j)) =
+      (Q.map (aeval fun i ↦ aeval a (L i)).toRingHom).eval (a j) := by
+  simpa [Polynomial.eval_map, ← comp_aeval, AlgHom.comp_toRingHom] using
+    Polynomial.hom_eval₂ Q (aeval L).toRingHom (aeval a).toRingHom (X j)
+
+/-- Mapping coefficients commutes with evaluating a polynomial at a multivariate variable. -/
+@[simp]
+theorem map_polynomial_eval₂_C_X {A B σ : Type*} [CommSemiring A] [CommSemiring B]
+    (φ : A →+* B) (i : σ) (p : Polynomial A) :
+    map φ (p.eval₂ C (X i)) = (p.map φ).eval₂ C (X i) := by
+  rw [Polynomial.hom_eval₂, Polynomial.eval₂_map, map_X, map_comp_C]
+
 end MvPolynomial
+
+namespace Polynomial
+
+/-- A polynomial over `R[σ]` whose leading coefficient is a constant `c` stays nonzero after
+evaluating its coefficients at a point `b` of an `R`-algebra in which `c` is nonzero. -/
+theorem map_aeval_ne_zero {R σ S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    {Q : Polynomial (MvPolynomial σ R)} {c : R} (hQ : Q.leadingCoeff = MvPolynomial.C c)
+    (b : σ → S) (hc : algebraMap R S c ≠ 0) : Q.map (MvPolynomial.aeval b).toRingHom ≠ 0 := by
+  intro h0
+  have h := congrArg (fun q ↦ q.coeff Q.natDegree) h0
+  rw [coeff_map, coeff_natDegree, hQ, coeff_zero] at h
+  exact hc (by simpa using h)
+
+end Polynomial

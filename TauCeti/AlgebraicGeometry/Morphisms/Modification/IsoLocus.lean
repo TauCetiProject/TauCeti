@@ -23,6 +23,7 @@ import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
+
 /-!
 # Where a modification is an isomorphism
 
@@ -64,6 +65,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   `AlgebraicGeometry.Scheme.Hom.finite_centre`: over a normal, locally Noetherian, integral scheme
   of dimension at most two, its centre consists of closed points; when the target is Noetherian,
   it is finite.
+* `AlgebraicGeometry.Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre`: the local ring at
+  each centre point of a normal surface has dimension two.
 
 ## References
 
@@ -196,16 +199,8 @@ theorem two_le_coheight_of_mem_centre [IsLocallyNoetherian Y] {y : Y} (hy : y �
     2 ≤ coheight y := by
   have hnot : y ∉ f.isoLocus := by
     simpa only [f.centre_def, Set.mem_compl_iff, SetLike.mem_coe] using hy
-  -- The generic point and the codimension-one points lie in the iso locus.
-  have hcodim0 : coheight y ≠ 0 := by
-    intro h
-    have he := Scheme.eq_genericPoint_of_isMax (coheight_eq_zero.mp h)
-    obtain ⟨z, hz⟩ := (IsModification.dense_isoLocus f).nonempty
-    exact hnot (he ▸ (genericPoint_specializes z).mem_open f.isoLocus.isOpen hz)
-  have hcodim1 : coheight y ≠ 1 := fun h ↦ hnot (f.mem_isoLocus_of_coheight_eq_one h)
-  contrapose! hcodim1
-  have h1 : coheight y ≤ 1 := Order.le_of_lt_add_one hcodim1
-  exact le_antisymm h1 (Order.one_le_iff_ne_zero.mpr hcodim0)
+  exact Scheme.two_le_coheight_of_notMem (IsModification.dense_isoLocus f).nonempty
+    (fun _ hz ↦ f.mem_isoLocus_of_coheight_eq_one hz) hnot
 
 /-- **The centre of a modification of a normal surface consists of closed points.** On a normal,
 locally Noetherian, integral scheme of dimension at most two, the points over which a modification
@@ -213,10 +208,8 @@ with reduced source is not an isomorphism are closed. -/
 theorem centre_subset_closedPoints [IsLocallyNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) :
     f.centre ⊆ closedPoints Y := by
   intro y hy
-  have hdim (z : Y) : coheight z ≤ (2 : ℕ) :=
-    WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim z).trans hY)
-  exact isClosed_singleton_of_forall_coheight_le_of_coheight_eq hdim
-    (le_antisymm (hdim y) (f.two_le_coheight_of_mem_centre hy))
+  exact isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight hY
+    (f.two_le_coheight_of_mem_centre hy)
 
 /-- **The centre of a modification of a normal surface is finite.** On a normal Noetherian integral
 scheme of dimension at most two, a modification with reduced source is an isomorphism away from
@@ -227,3 +220,20 @@ theorem finite_centre [IsNoetherian Y] (hY : topologicalKrullDim Y ≤ 2) : f.ce
 end Normal
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry
+
+attribute [local instance] specializationOrder
+
+/-- The local ring at a centre point of a modification of a normal surface has dimension two. -/
+lemma Scheme.Hom.ringKrullDim_stalk_eq_two_of_mem_centre {X Y : Scheme.{u}} [IsReduced X]
+    [IsIntegral Y] [IsLocallyNoetherian Y] [IsNormalScheme Y]
+    (hY : topologicalKrullDim Y ≤ 2) (f : X ⟶ Y) [IsModification f] {y : Y} (hy : y ∈ f.centre) :
+    ringKrullDim (Y.presheaf.stalk y) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight]
+  have h2 : coheight y = 2 := le_antisymm
+    (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim y).trans hY))
+    (f.two_le_coheight_of_mem_centre hy)
+  rw [h2, WithBot.coe_ofNat]
+
+end AlgebraicGeometry

@@ -31,6 +31,8 @@ already satisfies the closure property `IsPrimaryEisenstein.neg_mul`. Its conten
 
 * `IsPrimitiveRoot.isPrimaryEisenstein_add_mul_iff`: `a + b ω` is primary if and only if
   `a ≡ 2` and `b ≡ 0` modulo `3`;
+* `IsPrimitiveRoot.isCoprime_of_isPrimaryEisenstein_of_prime`: a primary prime with nonzero
+  second coordinate has coprime coordinates;
 * `TauCeti.isPrimaryEisenstein_intCast_iff`: a rational integer is primary exactly when it is
   `2` modulo `3`, with versions `TauCeti.isPrimaryEisenstein_natCast_iff` and
   `TauCeti.isPrimaryEisenstein_ofNat_iff` for natural numbers and numerals;
@@ -52,11 +54,16 @@ negative is primary (`TauCeti.isPrimaryEisenstein_neg_iff`), and its content for
   `IsPrimitiveRoot.exists_isOneModThree_unit_mul_iff`: an element has a unit multiple
   `≡ 1 (mod 3)` exactly when it is not divisible by `ω - 1`, and then exactly one;
 * `TauCeti.isOneModThree_unit_iff`: `1` is the only unit `≡ 1 (mod 3)`;
+* `TauCeti.IsOneModThree.induction_on_prime`: every element `≡ 1 (mod 3)` is a product of primes
+  `≡ 1 (mod 3)`, stated as an induction principle;
 * `Ideal.existsUnique_isOneModThree_span_singleton_eq`: every ideal prime to `3` has exactly one
   generator `≡ 1 (mod 3)`;
 * `TauCeti.IsOneModThree.absNorm_span_singleton_modEq_one`: an element `≡ 1 (mod 3)` generates an
   ideal of norm `1` modulo `3`, a case of `TauCeti.IsOneModThree.norm`, which says that in any
-  algebra the norm of an element `≡ 1 (mod 3)` is `≡ 1 (mod 3)`.
+  algebra the norm of an element `≡ 1 (mod 3)` is `≡ 1 (mod 3)`;
+* `TauCeti.IsOneModThree.exists_intCast_eq_add_apply`: for a map `σ` squaring the cube roots of
+  unity, such as complex conjugation, the trace `x + σ x` of an element `≡ 1 (mod 3)` is a
+  rational integer prime to `3`.
 
 The uniqueness of the primary associate uses Mathlib's special case of Kummer's lemma,
 `IsCyclotomicExtension.Rat.Three.eq_one_or_neg_one_of_unit_of_congruent`.
@@ -197,7 +204,7 @@ congruent to `2` modulo `3`. -/
 theorem isPrimaryEisenstein_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsPrimaryEisenstein (a : 𝓞 K) ↔ a ≡ 2 [ZMOD 3] := by
   rw [isPrimaryEisenstein_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 2)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 2)
 
 /-- In the ring of integers of a number field, a natural number is primary exactly when it is
 congruent to `2` modulo `3`. -/
@@ -220,7 +227,7 @@ is so in `ℤ`. -/
 theorem isOneModThree_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsOneModThree (a : 𝓞 K) ↔ a ≡ 1 [ZMOD 3] := by
   rw [isOneModThree_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 1)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 1)
 
 /-- In the ring of integers of a number field, a natural number is `≡ 1 (mod 3)` exactly when it is
 so in `ℕ`. -/
@@ -276,6 +283,43 @@ theorem isOneModThree_add_mul_iff [CharZero K] {a b : ℤ} :
   omega
 
 variable [NumberField K] [IsCyclotomicExtension {3} ℚ K]
+
+/-- A nonrational primary Eisenstein prime has coprime coordinates. -/
+theorem isCoprime_of_isPrimaryEisenstein_of_prime {a b : ℤ}
+    (hπ : IsPrimaryEisenstein ((a : 𝓞 K) + b * hζ.toInteger))
+    (hp : Prime ((a : 𝓞 K) + b * hζ.toInteger)) (hb0 : b ≠ 0) : IsCoprime a b := by
+  obtain ⟨ha, hb⟩ := hζ.isPrimaryEisenstein_add_mul_iff.mp hπ
+  -- Dividing by a nontrivial common factor would leave a unit.
+  by_contra hc
+  let d : ℤ := Int.gcd a b
+  have hd : ¬ IsUnit (d : 𝓞 K) := by
+    rw [RingOfIntegers.isUnit_intCast, Int.isUnit_iff_natAbs_eq]
+    exact fun h ↦ hc (Int.isCoprime_iff_gcd_eq_one.mpr (by simpa [d] using h))
+  obtain ⟨x, hx⟩ := Int.gcd_dvd_left a b
+  obtain ⟨y, hy⟩ := Int.gcd_dvd_right a b
+  have hfac : (a : 𝓞 K) + b * hζ.toInteger =
+      d * ((x : 𝓞 K) + y * hζ.toInteger) := by
+    calc
+      _ = ((d * x : ℤ) : 𝓞 K) + ((d * y : ℤ) : 𝓞 K) * hζ.toInteger := by
+        rw [← hx, ← hy]
+      _ = _ := by push_cast; ring
+  have hu := (hp.irreducible.isUnit_or_isUnit hfac).resolve_left hd
+  have hn := Int.isUnit_iff_abs_eq.mp (hu.map (Algebra.norm ℤ))
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three] at hn
+  -- Its second coordinate is a nonzero multiple of three, impossible for norm one.
+  have hy0 : y ≠ 0 := fun h ↦ hb0 (by rw [hy, h, mul_zero])
+  have hy3 : (3 : ℤ) ∣ y := by
+    have h := Int.modEq_zero_iff_dvd.mp hb
+    rw [hy] at h
+    exact (Int.prime_three.dvd_mul.mp h).resolve_left (fun hd3 ↦ by
+      have hda := hd3.trans (Int.gcd_dvd_left a b)
+      unfold Int.ModEq at ha
+      omega)
+  have hy2 : 9 ≤ y ^ 2 := by
+    obtain ⟨k, rfl⟩ := hy3
+    have hk : k ≠ 0 := by omega
+    nlinarith [sq_pos_of_ne_zero hk]
+  nlinarith [le_abs_self (x ^ 2 - x * y + y ^ 2), sq_nonneg (2 * x - y)]
 
 /-- Every element of `𝓞 K` not divisible by `ζ - 1` has a primary multiple by a unit. See Xu,
 *Reciprocity Laws*, Proposition 4.5. -/
@@ -434,6 +478,46 @@ theorem isOneModThree_unit_iff {u : (𝓞 K)ˣ} : IsOneModThree (u : 𝓞 K) ↔
     hζ.not_toInteger_sub_one_dvd_of_isOneModThree isOneModThree_one
   exact (hζ.existsUnique_isOneModThree_unit_mul h1).unique (by simpa using hu) (by simp)
 
+/-- **Prime-factorisation induction for elements `≡ 1 (mod 3)`.** Every element `≡ 1 (mod 3)` of
+`𝓞 K = ℤ[ω]` is a product of primes `≡ 1 (mod 3)`. So, to prove a property of the elements
+`≡ 1 (mod 3)`, it suffices to prove it for `1` and for `p * y` where `p` is a prime `≡ 1 (mod 3)`
+and `y` is an element `≡ 1 (mod 3)` satisfying the property. -/
+@[elab_as_elim]
+theorem IsOneModThree.induction_on_prime
+    {motive : (x : 𝓞 K) → IsOneModThree x → Prop} {x : 𝓞 K} (hx : IsOneModThree x)
+    (one : motive 1 isOneModThree_one)
+    (mul : ∀ p y, Prime p → (hp : IsOneModThree p) → (hy : IsOneModThree y) →
+      motive y hy → motive (p * y) (hp.mul hy)) :
+    motive x hx := by
+  have := IsCyclotomicExtension.Rat.three_pid K
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  -- Induct on a factorisation into primes of an associate `β` of `x`.
+  suffices ∀ β x : 𝓞 K, Associated β x → ∀ hx : IsOneModThree x, motive x hx from
+    this x x .rfl hx
+  intro β
+  induction β using UniqueFactorizationMonoid.induction_on_prime with
+  | h₁ => exact fun x hβx hx ↦ absurd (hβx.eq_zero_iff.mp rfl) hx.ne_zero
+  | h₂ β hβ =>
+    -- The only unit `≡ 1 (mod 3)` is `1`.
+    intro x hβx hx
+    have h1 := (isOneModThree_unit_iff (u := (hβx.isUnit hβ).unit)).mp (by simpa using hx)
+    obtain rfl : x = 1 := by rw [← (hβx.isUnit hβ).unit_spec, h1, Units.val_one]
+    exact one
+  | h₃ β ρ _ hρ ih =>
+    -- Write `x = ρ β u` as `(v ρ) δ` with `v ρ ≡ 1 (mod 3)`, so that `δ ≡ 1 (mod 3)`.
+    rintro _ ⟨u, rfl⟩ hx
+    have hρ3 : ¬ hζ.toInteger - 1 ∣ ρ := fun h ↦ hζ.not_toInteger_sub_one_dvd_of_isOneModThree hx
+      (h.trans (dvd_mul_of_dvd_left (dvd_mul_right ρ β) _))
+    obtain ⟨v, hv, -⟩ := hζ.existsUnique_isOneModThree_unit_mul hρ3
+    have hx' : ρ * β * u = (v * ρ) * (β * (v⁻¹ * u : (𝓞 K)ˣ)) := by
+      rw [Units.val_mul]
+      linear_combination -(ρ * β * u) * Units.mul_inv v
+    revert hx
+    rw [hx']
+    intro hx
+    have hδ := hv.mul_left_iff.mp hx
+    exact mul _ _ (Associated.prime ⟨v, mul_comm _ _⟩ hρ) hv hδ (ih _ ⟨_, rfl⟩ hδ)
+
 /-- The absolute norm of the ideal generated by an element `≡ 1 (mod 3)` of `𝓞 K = ℤ[ω]` is
 congruent to `1` modulo `3`. -/
 theorem IsOneModThree.absNorm_span_singleton_modEq_one {x : 𝓞 K} (hx : IsOneModThree x) :
@@ -443,6 +527,22 @@ theorem IsOneModThree.absNorm_span_singleton_modEq_one {x : 𝓞 K} (hx : IsOneM
     abs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex x), Int.modEq_comm,
     Int.modEq_iff_dvd]
   exact hx.norm (R := ℤ)
+
+/-- If `σ` squares the cube roots of unity of `𝓞 K = ℤ[ω]` and `x ≡ 1 (mod 3)`, then the trace
+`x + σ x` is a rational integer prime to `3`. -/
+theorem IsOneModThree.exists_intCast_eq_add_apply {F : Type*} [FunLike F (𝓞 K) (𝓞 K)]
+    [RingHomClass F (𝓞 K) (𝓞 K)] {σ : F} (hσ : ∀ y : 𝓞 K, y ^ 3 = 1 → σ y = y ^ 2) {x : 𝓞 K}
+    (hx : IsOneModThree x) : ∃ t : ℤ, ¬ (3 : ℤ) ∣ t ∧ (t : 𝓞 K) = x + σ x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  obtain ⟨ha, hb⟩ := hζ.isOneModThree_add_mul_iff.mp hx
+  refine ⟨2 * a - b, fun h ↦ ?_, ?_⟩
+  · simp only [Int.ModEq] at ha hb
+    omega
+  · have hω : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+    simp only [map_add, map_mul, map_intCast, hσ _ hζ.toInteger_cube_eq_one]
+    push_cast
+    linear_combination (-(b : 𝓞 K)) * hω
 
 end TauCeti
 

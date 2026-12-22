@@ -521,13 +521,7 @@ theorem norm_le_mul_rpow_interp_of_isBigO_exp_rpow {f : ℂ → E} {a b C₁ C�
   refine norm_le_mul_rpow_interp_of_isBigO_exp_exp hd_pos hd ?_ ha hb hz
   rcases lt_or_ge a b with hab | hba
   · obtain ⟨A, B, hg⟩ := hg
-    have hl : comap (fun w : ℂ ↦ |w.im|) atTop ≤ cobounded ℂ :=
-      tendsto_id'.mp (tendsto_norm_atTop_iff_cobounded.mp
-        (tendsto_atTop_mono abs_im_le_norm tendsto_comap))
-    have hπ : 0 < Real.pi / (b - a) := div_pos Real.pi_pos (sub_pos.mpr hab)
-    refine ⟨Real.pi / (b - a) / 2, half_lt_self hπ, 1, ?_⟩
-    simpa only [one_mul] using (hg.mono (inf_le_inf_right _ hl)).trans
-      (isBigO_exp_rpow_exp_exp_vertical_strip a b A B (half_pos hπ))
+    exact exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg
   · have hab_eq : a = b := le_antisymm (hz.1.trans hz.2) hba
     exact ⟨-1, by simp [hab_eq], 0, IsBigO.of_bound 0 (by simp [hab_eq])⟩
 
@@ -622,10 +616,8 @@ theorem norm_le_mul_rpow_interp_of_isFiniteOrder {f : ℂ → ℂ} {a b C₁ C�
     (hz : z.re ∈ Icc a b) :
     ‖f z‖ ≤ ((b - a) / d + 2) ^ (2 * max |p| |q|) *
       C₁ ^ (1 - (z.re - a) / (b - a)) * C₂ ^ ((z.re - a) / (b - a)) *
-      (d + |z.im|) ^ ((1 - (z.re - a) / (b - a)) * p + (z.re - a) / (b - a) * q) := by
-  obtain ⟨A, hA⟩ := isFiniteOrder_def.mp hg
-  refine norm_le_mul_rpow_interp_of_isBigO_exp_rpow hd_pos hd ⟨A + 1, 1, ?_⟩ ha hb hz
-  simpa only [one_mul] using (hA.isBigO (by linarith : A < A + 1)).mono inf_le_left
+      (d + |z.im|) ^ ((1 - (z.re - a) / (b - a)) * p + (z.re - a) / (b - a) * q) :=
+  norm_le_mul_rpow_interp_of_isBigO_exp_rpow hd_pos hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
 
 /-- Asymptotic `O(|t| ^ p)` and `O(|t| ^ q)` vertical-line bounds along `cocompact ℝ` upgrade, for
 a complex function of global finite order, to a uniform interpolated bound on `a ≤ Re z ≤ b`. -/

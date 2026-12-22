@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.OfArray3
 public import TauCeti.Logic.Equiv.Fin.ProdFin
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Rectangular matrix multiplication tensors
@@ -28,6 +30,15 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
 `⟨a a', b b', c c'⟩`, since a matrix of size `a a' × b b'` is an `a × b` matrix of blocks of size
 `a' × b'`.
 
+Over any commutative semiring, approximate decompositions are preserved by all six permutations
+of the sizes and combine under Kronecker products. A degree-`h` approximation with `r` terms
+therefore gives one of degree `h * s` with `r ^ s` terms for the sizes `a ^ s`, `b ^ s`, `c ^ s`.
+
+The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring.
+Over a nontrivial commutative semiring, identity submatrices in the output and first input
+flattenings give lower bounds on border rank. For outer and scalar products these bounds
+match the usual algorithm.
+
 ## Main definitions
 
 * `TauCeti.CoordTensor.mmRectArray`: the array of coordinates of `⟨a, b, c⟩`.
@@ -42,11 +53,30 @@ Kronecker product `⟨a, b, c⟩ ⊗ ⟨a', b', c'⟩` is equivalent, for restri
   exchanged and the components of each index exchanged.
 * `TauCeti.CoordTensor.tensorRank_mmRect_rotate`, `TauCeti.CoordTensor.tensorRank_mmRect_reverse`:
   `⟨b, c, a⟩` and `⟨c, b, a⟩` have the tensor rank of `⟨a, b, c⟩`.
+* `TauCeti.CoordTensor.tensorRank_mmRect_le`: the usual algorithm uses `a * b * c` products.
+* `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_rotate`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_reverse`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_mul`,
+  `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_pow`: approximate decompositions for
+  permuted sizes, products and powers.
+* `TauCeti.CoordTensor.mul_le_borderRank_mmRect_of_pos_middle` and
+  `TauCeti.CoordTensor.mul_le_borderRank_mmRect_of_pos_right`: over a nontrivial commutative
+  semiring, the border rank is at least `a * c` if `0 < b` and at least `a * b` if `0 < c`.
+* `TauCeti.CoordTensor.borderRank_mmRect_one_middle`,
+  `TauCeti.CoordTensor.borderRank_mmRect_one_left_one_right`: over a nontrivial commutative
+  semiring, the border ranks of a `k × n` outer product and a scalar product of length `m`
+  are `k * n` and `m`, respectively.
 
 ## References
 
 * M. Bläser, *Fast matrix multiplication*, Theory of Computing Library, Graduate Surveys 5 (2013),
   Lemma 5.5 and p. 24.
+  For products of approximate decompositions and their use in Bini's theorem, see
+  Theorems 6.3 and 6.6.
+  See also Lemma 7.1 for the outer and scalar products in Schönhage's example.
+* D. Bini, *Relations between exact and approximate bilinear algorithms. Applications*,
+  Calcolo 17 (1980), 87–97.
+* A. Schönhage, *Partial and total matrix multiplication*, SIAM J. Comput. 10 (1981).
 * A. Wigderson and J. Zuiddam, *Asymptotic spectra: theory, applications and extensions*, 2022,
   Example 2.21.
 -/
@@ -154,6 +184,101 @@ theorem antisymmRel_restrictLE_mmRect_mul (a' b' c' : ℕ) :
   simp only [mmRectArray, Fin.divNat_finMulMulMulCommEquiv, Fin.modNat_finMulMulMulCommEquiv,
     EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, ite_zero_mul_ite_zero, mul_one]
   exact if_congr (by tauto) rfl rfl
+
+/-- The tensor rank of rectangular matrix multiplication is at most the number of
+scalar multiplications in the usual algorithm. -/
+theorem tensorRank_mmRect_le : (mmRect F a b c).tensorRank ≤ a * b * c := by
+  -- A term is indexed by an entry of the first matrix and a column of the second.
+  let A (x : Fin (a * b)) (t : Fin (a * b) × Fin c) : F := if x = t.1 then 1 else 0
+  let B (y : Fin (b * c)) (t : Fin (a * b) × Fin c) : F :=
+    if y.modNat = t.2 ∧ t.1.modNat = y.divNat then 1 else 0
+  let D (z : Fin (c * a)) (t : Fin (a * b) × Fin c) : F :=
+    if t.2 = z.divNat ∧ z.modNat = t.1.divNat then 1 else 0
+  have h := hasDecomposition_ofArray3_equiv_iff (Fin (a * b) × Fin c)
+    (Equiv.refl _) (Equiv.refl _) (Equiv.refl _) (mmRectArray F a b c)
+  simp only [Equiv.refl_symm, Equiv.refl_apply, Fintype.card_prod, Fintype.card_fin] at h
+  rw [tensorRank_le_iff, mmRect_eq_ofArray3, h]
+  refine ⟨A, B, D, fun x y z => ?_⟩
+  simp only [Fintype.sum_prod_type, A, B, D, ite_and, ite_mul, one_mul, zero_mul]
+  simp [Finset.sum_ite_irrel, mmRectArray_apply, ite_and]
+
+namespace HasBorderDecomposition
+
+variable {F a b c} {h r : ℕ}
+
+/-- Rotating the three sizes preserves the degree and term count of an approximate
+decomposition of rectangular matrix multiplication. -/
+theorem mmRect_rotate (ht : (mmRect F a b c).HasBorderDecomposition h r) :
+    (mmRect F b c a).HasBorderDecomposition h r := by
+  rwa [mmRect_rotate_eq, hasBorderDecomposition_ofArray3_rotate_iff, ← mmRect_eq_ofArray3]
+
+/-- Reversing the three sizes preserves the degree and term count of an approximate
+decomposition of rectangular matrix multiplication. -/
+theorem mmRect_reverse (ht : (mmRect F a b c).HasBorderDecomposition h r) :
+    (mmRect F c b a).HasBorderDecomposition h r := by
+  rw [mmRect_reverse_eq, hasBorderDecomposition_ofArray3_swap_iff]
+  rw [mmRect_eq_ofArray3] at ht
+  exact ht.of_restrictLE (antisymmRel_restrictLE_ofArray3 finMulCommEquiv finMulCommEquiv
+    finMulCommEquiv fun _ _ _ => rfl).1
+
+/-- For componentwise products of the three sizes, approximate decompositions combine
+by adding the degrees and multiplying the term counts. -/
+theorem mmRect_mul {a' b' c' h' r' : ℕ} (ht : (mmRect F a b c).HasBorderDecomposition h r)
+    (hu : (mmRect F a' b' c').HasBorderDecomposition h' r') :
+    (mmRect F (a * a') (b * b') (c * c')).HasBorderDecomposition (h + h') (r * r') :=
+  (ht.mul hu).of_restrictLE (antisymmRel_restrictLE_mmRect_mul F a b c a' b' c').2
+
+/-- Raising the three sizes to the power `s` gives an approximate decomposition of degree
+`h * s` with `r ^ s` terms from one of degree `h` with `r` terms. -/
+theorem mmRect_pow (ht : (mmRect F a b c).HasBorderDecomposition h r) (s : ℕ) :
+    (mmRect F (a ^ s) (b ^ s) (c ^ s)).HasBorderDecomposition (h * s) (r ^ s) := by
+  induction s with
+  | zero =>
+    simp only [pow_zero, mul_zero, hasBorderDecomposition_zero_iff, ← tensorRank_le_iff]
+    simpa only [one_mul] using tensorRank_mmRect_le F 1 1 1
+  | succ s ih =>
+    simpa only [pow_succ, Nat.mul_succ] using ih.mmRect_mul ht
+
+end HasBorderDecomposition
+
+variable [Nontrivial F]
+
+/-- Over a nontrivial commutative semiring, if the middle dimension is positive, the
+output flattening bounds the border rank below by the number of output entries. -/
+theorem mul_le_borderRank_mmRect_of_pos_middle (hb : 0 < b) :
+    a * c ≤ (mmRect F a b c).borderRank := by
+  rw [mmRect_eq_ofArray3]
+  have hcard : Fintype.card (Fin a × Fin c) = a * c := by simp
+  refine hcard.symm.trans_le (card_le_borderRank_ofArray3_of_eq_ite _ 2
+    (fun p => finProdFinEquiv (p.1, ⟨0, hb⟩)) (fun p => finProdFinEquiv (⟨0, hb⟩, p.2))
+    (fun p => finProdFinEquiv (p.2, p.1)) fun i j => ?_)
+  simp [mmRectArray_apply, Prod.ext_iff, and_comm, eq_comm]
+
+/-- Over a nontrivial commutative semiring, if the right dimension is positive, the first
+input flattening bounds the border rank below by the number of entries of the first matrix. -/
+theorem mul_le_borderRank_mmRect_of_pos_right (hc : 0 < c) :
+    a * b ≤ (mmRect F a b c).borderRank := by
+  rw [mmRect_eq_ofArray3]
+  have hcard : Fintype.card (Fin a × Fin b) = a * b := by simp
+  refine hcard.symm.trans_le (card_le_borderRank_ofArray3_of_eq_ite _ 0
+    (fun p => finProdFinEquiv p) (fun p => finProdFinEquiv (p.2, ⟨0, hc⟩))
+    (fun p => finProdFinEquiv (⟨0, hc⟩, p.1)) fun ⟨i, j⟩ p => ?_)
+  simp [mmRectArray_apply, Prod.ext_iff, and_comm, eq_comm]
+
+/-- Over a nontrivial commutative semiring, an `a × c` outer product has border rank
+`a * c`. -/
+@[simp]
+theorem borderRank_mmRect_one_middle : (mmRect F a 1 c).borderRank = a * c := by
+  refine le_antisymm ((borderRank_le_tensorRank _).trans ?_)
+    (mul_le_borderRank_mmRect_of_pos_middle F a 1 c Nat.one_pos)
+  simpa using tensorRank_mmRect_le F a 1 c
+
+/-- Over a nontrivial commutative semiring, a scalar product of length `b` has border rank `b`. -/
+@[simp]
+theorem borderRank_mmRect_one_left_one_right : (mmRect F 1 b 1).borderRank = b := by
+  refine le_antisymm ((borderRank_le_tensorRank _).trans ?_) ?_
+  · simpa using tensorRank_mmRect_le F 1 b 1
+  · simpa using mul_le_borderRank_mmRect_of_pos_right F 1 b 1 Nat.one_pos
 
 end CoordTensor
 

@@ -61,6 +61,9 @@ Iwahori–Hecke algebra is defined.
   `n` letters, of order `n`.
 * `TauCeti.permCoxeterSystem_wordProd_finRange`: the Coxeter element in the natural order is
   `finRotate n`.
+* `TauCeti.prod_map_transposition_take_reverse_apply_zero` and
+  `TauCeti.prod_map_transposition_take_reverse_apply_of_lt`: the descending product
+  `s (t - 1) * ⋯ * s 0` sends `0` to `t` and fixes the letters beyond `t`.
 * `TauCeti.BraidGroup.permHom_eq_toCoxeterGroup`: the strand permutation of a braid is the
   canonical map from the Artin group of type `A` onto its Coxeter group.
 
@@ -239,6 +242,16 @@ corresponding adjacent transpositions. -/
 theorem permCoxeterSystem_wordProd (ω : List (Fin (n - 1))) :
     (permCoxeterSystem n).wordProd ω = (ω.map transposition).prod := by
   rw [CoxeterSystem.wordProd, funext permCoxeterSystem_simple]
+
+/-- The target colours of a word with a prepended crossing are obtained by
+swapping the two adjacent target colours of its suffix. -/
+theorem comp_inv_permCoxeterSystem_wordProd_cons {I : Type*}
+    (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (c : Fin n → I) :
+    c ∘ ⇑((permCoxeterSystem n).wordProd (r :: ω))⁻¹ =
+      (c ∘ ⇑((permCoxeterSystem n).wordProd ω)⁻¹) ∘
+        Equiv.swap (strand r) (strandSucc r) := by
+  simp only [CoxeterSystem.wordProd_cons, mul_inv_rev, permCoxeterSystem_simple,
+    Equiv.Perm.coe_mul, transposition_eq_swap, Equiv.swap_inv, Function.comp_assoc]
 
 /-- Right multiplication by `s i` shortens a permutation that reverses the order of the letters
 `i` and `i + 1`. -/
@@ -531,6 +544,23 @@ theorem permCoxeterSystem_isReduced_finRange :
     (permCoxeterSystem n).IsReduced (List.finRange (n - 1)) := by
   rw [CoxeterSystem.IsReduced, permCoxeterSystem_wordProd_finRange,
     permCoxeterSystem_length_finRotate, List.length_finRange]
+
+/-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions sends
+the first letter to `t`. -/
+theorem prod_map_transposition_take_reverse_apply_zero (t : ℕ) (ht : t < n + 1) :
+    ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod 0 = ⟨t, ht⟩ := by
+  rw [← permCoxeterSystem_wordProd, CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd,
+    Equiv.Perm.inv_eq_iff_eq, Fin.ext_iff, val_prod_map_transposition_take_finRange (by omega)]
+  simp
+
+/-- The descending product `s (t - 1) * ⋯ * s 0` of the first `t` adjacent transpositions fixes
+the letters beyond `t`. -/
+theorem prod_map_transposition_take_reverse_apply_of_lt (t : ℕ) {s : Fin (n + 1)}
+    (hs : t < (s : ℕ)) :
+    ((((List.finRange (n + 1 - 1)).take t).reverse).map transposition).prod s = s := by
+  rw [← permCoxeterSystem_wordProd, CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd,
+    Equiv.Perm.inv_eq_iff_eq, Fin.ext_iff, val_prod_map_transposition_take_finRange (by omega)]
+  split_ifs <;> omega
 
 end TauCeti
 

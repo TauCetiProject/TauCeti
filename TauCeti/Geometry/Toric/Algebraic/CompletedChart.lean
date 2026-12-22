@@ -195,7 +195,9 @@ noncomputable def completedChartCoeff :
     AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q)) →ₗ[R]
       ((ι →₀ ℕ) × Q → R) :=
   LinearMap.pi fun p ↦
-    Finsupp.lapply ⟨p, Classical.arbitrary ι, Nat.lt_succ_self _⟩ ∘ₗ
+    FunLike.evalLinearMap R
+        ({q : (ι →₀ ℕ) × Q // ∃ i, q.1 i < p.1 (Classical.arbitrary ι) + 1} →₀ R)
+        ⟨p, Classical.arbitrary ι, Nat.lt_succ_self _⟩ ∘ₗ
       (boundaryPowQuotientBasis (p.1 (Classical.arbitrary ι) + 1)).repr.toLinearMap ∘ₗ
         (evalₐ _ _).toLinearMap.restrictScalars R
 
@@ -317,7 +319,7 @@ theorem completedChartCoeff_mul (x y : AdicCompletion (Ideal.span {boundaryMonom
   have hlt {q : ((ι →₀ ℕ) × Q) × ((ι →₀ ℕ) × Q)} (hq : q.1 + q.2 = p) :
       q.1.1 i₀ < h ∧ q.2.1 i₀ < h := by
     have := congrArg (fun r : (ι →₀ ℕ) × Q ↦ r.1 i₀) hq
-    simp only [Prod.fst_add, Finsupp.add_apply] at this
+    simp only [Prod.fst_add, add_apply] at this
     omega
   have hxy : evalₐ _ h (x * y) = Ideal.Quotient.mk _ (f * g) := by rw [map_mul, ← hf, ← hg, map_mul]
   have hfg : (f * g).coeff p = ∑ q ∈ f.coeff.support ×ˢ g.coeff.support with q.1 + q.2 = p,
@@ -368,7 +370,7 @@ theorem completedChartCoeff_completedBoundaryMonomial_pow_mul_eq_zero_of_lt {k :
     rw [map_mul, map_pow, evalₐ_completedBoundaryMonomial, ← map_pow,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) k),
       zero_mul, _root_.map_zero]
-  rw [completedChartCoeff_eq_coeff hx hp, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [completedChartCoeff_eq_coeff hx hp, coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 omit [Nonempty ι] in
 /-- The boundary monomial stays a nonzerodivisor in the completion of the regular chart. -/

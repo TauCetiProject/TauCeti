@@ -84,7 +84,7 @@ private lemma frobeniusIterate_comp_toQuotSMulTop_comp_d (r : ℕ) (n : ℤ) :
   simp only [frobeniusIterate, AddCommGrpCat.hom_comp, AddCommGrpCat.hom_ofHom,
     AddMonoidHom.comp_apply, AddMonoidHom.mk'_apply, quotSMulTop_d_toQuotSMulTop_f_apply,
     M.d_F_iterate_apply, map_nsmul, smul_toQuotSMulTop_f_apply, AddCommGrpCat.hom_zero,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- The map `x ↦ Fʳ x` from `Mⁿ` to the cocycles of `M / pʳ M`. -/
 noncomputable def frobeniusIterateCycles (r : ℕ) (n : ℤ) :

@@ -351,7 +351,7 @@ private theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame {Y : T
       (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
     have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
       ext ⟨a, b⟩
-      simp [eq_comm]
+      simp
     rw [h0F]
     exact SymplecticForm.isLagrangian_prod_bot_top
   have hdimW : finrank ℝ W = finrank ℝ (F × F) := by
@@ -889,7 +889,7 @@ section CylinderGrading
 omit [FiniteDimensional ℝ E] in
 /-- At equal points `p = q` of `T*M`, the vertical tangent spaces agree. Their ambient spaces are
 the same model space only definitionally, so the subspaces are compared as subspaces of it. -/
-private theorem ker_mfderiv_proj_congr {p q : CotangentBundle I M} (h : p = q) :
+theorem ker_mfderiv_proj_congr {p q : CotangentBundle I M} (h : p = q) :
     (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) p).ker =
       (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) q).ker := by
   subst h

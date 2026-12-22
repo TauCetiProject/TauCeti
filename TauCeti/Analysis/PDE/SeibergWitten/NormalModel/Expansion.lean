@@ -141,7 +141,7 @@ theorem flatDeformationDirac_eq_flatDirac_add_flatDirac (b b' : V → V [⋀^Fin
   rw [flatDeformationDirac_def, flatDirac_eq_sum ρ e, flatDirac_eq_sum ρ e,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [covariantDeriv_apply, fderiv_fun_const, Pi.zero_apply, zero_apply, zero_add,
+  simp only [covariantDeriv_apply, fderiv_fun_const, zero_apply, zero_add,
     ← map_add, mul_comm I, mul_smul, Complex.coe_smul]
 
 /-- The Dirac row of the normal model is linear in the variation `(b', ζ)`: scaling both by

@@ -52,13 +52,13 @@ through the weight torus of the generated group. -/
 def generatedCorootCocharacter (i : Fin 6) :
     generatedCoordinateHopfAlgebra R →ₐc[R] LaurentPolynomial R :=
   (generatedWeightTorusCoordinateMap R).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative
 
 /-- The defining coordinate evaluation of the coroot cocharacter. -/
 theorem generatedCorootCocharacter_def (i : Fin 6) :
     generatedCorootCocharacter R i =
       (generatedWeightTorusCoordinateMap R).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative :=
   (rfl)
 
 /-- The cocharacter is the numbered simple coroot of the simply connected E₆ root datum. -/
@@ -71,7 +71,7 @@ theorem generatedCorootCocharacter_eq_cocharacter_coroot_simpleIndex (i : Fin 6)
   rw [generatedCorootCocharacter_def]
   congr 1
   apply SplitTorus.cocharEquiv.eq_symm_apply.mpr
-  have heval : SplitTorus.cocharEquiv (Finsupp.applyAddHom i).toMultiplicative =
+  have heval : SplitTorus.cocharEquiv (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative =
       (Pi.single i 1 : Fin 6 → ℤ) := by
     ext j
     simp [SplitTorus.cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
@@ -134,7 +134,7 @@ numbered Cartan vector. -/
 theorem derivationCompLieHom_generatedWeightTorusCoordinateMap_cocharacter (i : Fin 6) :
     derivationCompLieHom
         ((generatedWeightTorusCoordinateMap R).hom.cocharacter
-          (Finsupp.applyAddHom i).toMultiplicative)
+          (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative)
         (MultiplicativeGroup.tangentLinearEquiv.symm (1 : R)) = generatedCartanVector R i := by
   rw [generatedCartanVector_eq_derivationComp_generatedCorootCocharacter,
     generatedCorootCocharacter_def, derivationCompLieHom_apply]

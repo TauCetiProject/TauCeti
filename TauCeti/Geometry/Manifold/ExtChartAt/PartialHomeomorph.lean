@@ -17,6 +17,10 @@ may reach the boundary of the model range. This is the form in which the general
 homeomorphisms (embeddings, transport of measures and function classes) applies to charts of
 manifolds with or without boundary. Its underlying map, inverse, source and target are those of
 the extended chart, by the lemmas below.
+
+Even for a restriction to an arbitrary set, the inverse agrees on the smaller target
+(`PartialEquiv.symm_eq_extChartAt_symm`). A bound on the source gives a bound on that target
+(`PartialEquiv.target_subset_inter_preimage_baseSet`).
 -/
 
 public section
@@ -62,5 +66,24 @@ theorem extChartAtPartialHomeomorph_source (x : M) :
 theorem extChartAtPartialHomeomorph_target (x : M) :
     (extChartAtPartialHomeomorph I x).target = (extChartAt I x).target :=
   (rfl)
+
+variable {I} {α : M} (c : PartialEquiv M E)
+
+/-- A restriction of the extended chart at `α` has the same inverse on its target. -/
+theorem _root_.PartialEquiv.symm_eq_extChartAt_symm (hs : c.source ⊆ (extChartAt I α).source)
+    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x) {y : E} (hy : y ∈ c.target) :
+    c.symm y = (extChartAt I α).symm y := by
+  have hx := c.map_target hy
+  rw [← c.right_inv hy, c.left_inv hx, hcα _ hx, (extChartAt I α).left_inv (hs hx)]
+
+/-- If the source of a restricted chart lies in a set `baseSet`, its target lies in the
+extended chart target over that set. In particular, `baseSet` may be a trivialization domain. -/
+theorem _root_.PartialEquiv.target_subset_inter_preimage_baseSet {baseSet : Set M}
+    (hs : c.source ⊆ (chartAt H α).source ∩ baseSet)
+    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x) :
+    c.target ⊆ (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' baseSet := by
+  rw [← c.image_source_eq_target, Set.image_congr hcα,
+    ← (extChartAt I α).image_source_inter_eq', extChartAt_source]
+  exact Set.image_mono hs
 
 end TauCeti

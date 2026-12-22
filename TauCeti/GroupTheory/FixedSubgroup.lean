@@ -47,6 +47,9 @@ isomorphism statements are
 * `MonoidHom.map_fixedSubgroup_eq_of_injective` and `MonoidHom.fixedSubgroupCongrOfInjective`: an
   injective intertwiner whose range contains the target fixed points restricts to an isomorphism
   of fixed subgroups.
+* `MonoidHom.fixedSubgroupMap`: the restriction of an intertwining homomorphism to fixed subgroups,
+  with its kernel `MonoidHom.ker_fixedSubgroupMap` and, for an injective homomorphism, its range
+  `MonoidHom.range_fixedSubgroupMap_of_injective`.
 * `TauCeti.map_subtype_fixedSubgroup_of_coe_eq`: the fixed points of an endomorphism of a subgroup,
   read in the ambient group.
 * `TauCeti.map_fixedSubgroup_eq`: an isomorphism intertwining them carries the one *onto* the other.
@@ -184,6 +187,59 @@ theorem map_fixedSubgroupCongrOfInjective_symm_apply (ψ : G →* G') {F : G →
     (hle : fixedSubgroup F' ≤ ψ.range) (y : ↥(fixedSubgroup F')) :
     ψ ((ψ.fixedSubgroupCongrOfInjective hψ hinj hle).symm y : G) = (y : G') :=
   congrArg Subtype.val ((ψ.fixedSubgroupCongrOfInjective hψ hinj hle).apply_symm_apply y)
+
+/-! ### Restriction of an intertwining homomorphism to fixed points -/
+
+variable {G'' : Type*} [Group G'']
+
+/-- The restriction of a homomorphism intertwining two endomorphisms to their fixed subgroups. -/
+def fixedSubgroupMap (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) : ↥(fixedSubgroup F) →* ↥(fixedSubgroup F') :=
+  (ψ.domRestrict (fixedSubgroup F)).codRestrict (fixedSubgroup F') fun x ↦
+    map_fixedSubgroup_le ψ hψ (Subgroup.mem_map_of_mem ψ x.property)
+
+@[simp]
+theorem coe_fixedSubgroupMap_apply (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (x : ↥(fixedSubgroup F)) :
+    (ψ.fixedSubgroupMap hψ x : G') = ψ (x : G) :=
+  (rfl)
+
+@[simp]
+theorem fixedSubgroupMap_id {F : G →* G} (h : (MonoidHom.id G).comp F = F.comp (MonoidHom.id G)) :
+    (MonoidHom.id G).fixedSubgroupMap h = MonoidHom.id ↥(fixedSubgroup F) :=
+  MonoidHom.ext fun _ ↦ Subtype.ext (rfl)
+
+/-- Restriction to fixed subgroups is compatible with composition. -/
+theorem fixedSubgroupMap_comp (χ : G' →* G'') (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    {F'' : G'' →* G''} (hχ : χ.comp F' = F''.comp χ) (hψ : ψ.comp F = F'.comp ψ)
+    (hχψ : (χ.comp ψ).comp F = F''.comp (χ.comp ψ)) :
+    (χ.fixedSubgroupMap hχ).comp (ψ.fixedSubgroupMap hψ) = (χ.comp ψ).fixedSubgroupMap hχψ :=
+  MonoidHom.ext fun _ ↦ Subtype.ext (rfl)
+
+/-- An injective intertwining homomorphism restricts to an injective map of fixed subgroups. -/
+theorem fixedSubgroupMap_injective (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ) :
+    Function.Injective (ψ.fixedSubgroupMap hψ) :=
+  fun _ _ h ↦ Subtype.ext (hinj (congrArg Subtype.val h))
+
+/-- The kernel of the restriction to fixed subgroups consists of the fixed points of the
+kernel. -/
+theorem ker_fixedSubgroupMap (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) :
+    (ψ.fixedSubgroupMap hψ).ker = ψ.ker.subgroupOf (fixedSubgroup F) := by
+  rw [fixedSubgroupMap, ker_codRestrict, ker_domRestrict]
+
+/-- The image of the restriction of an injective intertwining homomorphism to fixed subgroups
+consists of the fixed points in its range. -/
+theorem range_fixedSubgroupMap_of_injective (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) (hinj : Function.Injective ψ) :
+    (ψ.fixedSubgroupMap hψ).range = ψ.range.subgroupOf (fixedSubgroup F') := by
+  ext y
+  have h : (y : G') ∈ (fixedSubgroup F).map ψ ↔ (y : G') ∈ ψ.range := by
+    rw [ψ.map_fixedSubgroup_of_injective hψ hinj, Subgroup.mem_inf, and_iff_left y.property]
+  rw [Subgroup.mem_subgroupOf, ← h]
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, x.property, congrArg Subtype.val hx⟩,
+    fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩
 
 end MonoidHom
 

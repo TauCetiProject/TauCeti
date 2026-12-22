@@ -1,13 +1,17 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.PointwiseConvergence
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Uniform convergence of derivatives of bilinear expressions on compact patches
@@ -17,12 +21,22 @@ bilinear expression are controlled by the Leibniz estimate. Applying it to the
 difference of two bilinear expressions gives uniform derivative convergence on
 compact subsets of the domain. The application to `dv ∘ J` keeps the derivatives
 on the original domain, including at a flat boundary.
+
+Bilinear pullback identities also pass to the limit when the coefficients, maps, and first
+derivatives converge and the limiting target coefficients are continuous. The target coefficients
+are evaluated at moving points.
+
+## References
+
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Theorem 5.11.
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
 
 open Filter Function Set
-open scoped ContDiff
+open scoped ContDiff Topology
 
 variable {𝕜 E X Y Z : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -114,5 +128,70 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_fderivWithin_clm_comp_of_isCompa
       LinearIsometryEquiv.apply_symm_apply]
   exact (himage.congr (.of_forall fun i x hx => he (v i) x hx)).congr_right
     fun x hx => he v₀ x hx
+
+section Pullback
+
+variable {𝕜 E F G ι : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] {l : Filter ι} [l.NeBot]
+  {U : Set E} {V : Set F}
+
+/-- A bilinear pullback identity passes to the limit when the coefficients, maps, and first
+derivatives converge, and the limiting target coefficients are continuous. -/
+theorem pullback_bilin_eq_of_tendsto
+    {A : ι → E → E →L[𝕜] E →L[𝕜] G} {A₀ : E → E →L[𝕜] E →L[𝕜] G}
+    {B : ι → F → F →L[𝕜] F →L[𝕜] G} {B₀ : F → F →L[𝕜] F →L[𝕜] G}
+    {f : ι → E → F} {f₀ : E → F}
+    (hA : ∀ x ∈ U, ∀ v w, Tendsto (fun i ↦ A i x v w) l (𝓝 (A₀ x v w)))
+    (hB : TendstoLocallyUniformlyOn B B₀ l V) (hBc : ContinuousOn B₀ V)
+    (hfV : MapsTo f₀ U V) (hf : ∀ x ∈ U, Tendsto (fun i ↦ f i x) l (𝓝[V] f₀ x))
+    (hD : ∀ x ∈ U, ∀ v, Tendsto (fun i ↦ fderiv 𝕜 (f i) x v) l (𝓝 (fderiv 𝕜 f₀ x v)))
+    (hmetric : ∀ x ∈ U, ∀ᶠ i in l, ∀ v w,
+      B i (f i x) (fderiv 𝕜 (f i) x v) (fderiv 𝕜 (f i) x w) = A i x v w) :
+    ∀ x ∈ U, ∀ v w, B₀ (f₀ x) (fderiv 𝕜 f₀ x v) (fderiv 𝕜 f₀ x w) = A₀ x v w := by
+  intro x hx v w
+  have hcoeff := hB.tendsto_comp (hBc _ (hfV hx)) (hfV hx) (hf x hx)
+  have hfirst := isBoundedBilinearMap_apply.continuous.tendsto
+    (B₀ (f₀ x), fderiv 𝕜 f₀ x v) |>.comp (hcoeff.prodMk_nhds (hD x hx v))
+  have hvalue := isBoundedBilinearMap_apply.continuous.tendsto
+    (B₀ (f₀ x) (fderiv 𝕜 f₀ x v), fderiv 𝕜 f₀ x w) |>.comp
+      (hfirst.prodMk_nhds (hD x hx w))
+  exact tendsto_nhds_unique hvalue
+    ((hA x hx v w).congr' ((hmetric x hx).mono fun _ hi ↦ (hi v w).symm))
+
+/-- Uniform convergence on compact sets of the coefficients, maps, and first derivatives
+preserves the pullback identity when the limiting target coefficients are continuous. -/
+theorem _root_.IsOpen.pullback_bilin_eq_of_tendstoUniformlyOn_iteratedFDeriv
+    [LocallyCompactSpace F] (hV : IsOpen V)
+    {A : ι → E → E →L[𝕜] E →L[𝕜] G} {A₀ : E → E →L[𝕜] E →L[𝕜] G}
+    {B : ι → F → F →L[𝕜] F →L[𝕜] G} {B₀ : F → F →L[𝕜] F →L[𝕜] G}
+    {f : ι → E → F} {f₀ : E → F}
+    (hA : ∀ K, IsCompact K → K ⊆ U → TendstoUniformlyOn
+      (fun i ↦ iteratedFDeriv 𝕜 0 (A i)) (iteratedFDeriv 𝕜 0 A₀) l K)
+    (hB : ∀ K, IsCompact K → K ⊆ V → TendstoUniformlyOn
+      (fun i ↦ iteratedFDeriv 𝕜 0 (B i)) (iteratedFDeriv 𝕜 0 B₀) l K)
+    (hf : ∀ m : ℕ, m ≤ 1 → ∀ K, IsCompact K → K ⊆ U → TendstoUniformlyOn
+      (fun i ↦ iteratedFDeriv 𝕜 m (f i)) (iteratedFDeriv 𝕜 m f₀) l K)
+    (hBc : ContinuousOn B₀ V) (hfV : MapsTo f₀ U V)
+    (hmetric : ∀ x ∈ U, ∀ᶠ i in l, ∀ v w,
+      B i (f i x) (fderiv 𝕜 (f i) x v) (fderiv 𝕜 (f i) x w) = A i x v w) :
+    ∀ x ∈ U, ∀ v w, B₀ (f₀ x) (fderiv 𝕜 f₀ x v) (fderiv 𝕜 f₀ x w) = A₀ x v w := by
+  have hBlim : TendstoLocallyUniformlyOn B B₀ l V :=
+    hV.tendstoLocallyUniformlyOn_of_forall_isCompact_iteratedFDeriv_zero hB
+  refine pullback_bilin_eq_of_tendsto ?_ hBlim hBc hfV ?_ ?_ hmetric
+  · intro x hx v w
+    have h := (hA {x} isCompact_singleton (singleton_subset_iff.mpr hx)).tendsto_at
+      (mem_singleton x)
+    exact (h.of_iteratedFDeriv_zero.eval_const v).eval_const w
+  · intro x hx
+    rw [hV.nhdsWithin_eq (hfV hx)]
+    exact ((hf 0 zero_le_one {x} isCompact_singleton (singleton_subset_iff.mpr hx)).tendsto_at
+      (mem_singleton x)).of_iteratedFDeriv_zero
+  · intro x hx v
+    have h := (hf 1 le_rfl {x} isCompact_singleton (singleton_subset_iff.mpr hx)).tendsto_at
+      (mem_singleton x)
+    simpa only [iteratedFDeriv_one_apply] using h.eval_const (fun _ : Fin 1 ↦ v)
+
+end Pullback
 
 end TauCeti

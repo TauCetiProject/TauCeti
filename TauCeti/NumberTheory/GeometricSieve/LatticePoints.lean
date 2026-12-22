@@ -137,13 +137,8 @@ theorem exists_ncard_intCast_mem_smul_zeroLocus_le [Finite ι]
     {a : ι → ℤ | (fun j ↦ (a j : ℚ)) ∈ zeroLocus ℚ I ∧ M *ᵥ a = b}
   have hsub : T ⊆ ⋃ b ∈ hS.toFinset, F b := by
     rintro a ⟨haB, haI⟩
-    obtain ⟨x, hx, hxa⟩ := Set.mem_smul_set.mp haB
-    have hL : (fun i ↦ ((M *ᵥ a) i : ℝ)) = L (fun j ↦ (a j : ℝ)) := by
-      funext i
-      exact (Int.castRingHom ℝ).map_mulVec M a i
-    refine Set.mem_iUnion₂.mpr ⟨M *ᵥ a, hS.mem_toFinset.mpr ?_, ⟨haI, rfl⟩⟩
-    rw [Set.mem_ofPred_eq, hL, ← hxa, map_smul]
-    exact Set.smul_mem_smul_set (Set.mem_image_of_mem L hx)
+    exact Set.mem_iUnion₂.mpr
+      ⟨M *ᵥ a, hS.mem_toFinset.mpr (M.mulVec_mem_smul_image haB), ⟨haI, rfl⟩⟩
   have hcard := (Set.finite_and_ncard_le_sum_of_subset_biUnion hsub
     (fun b _ ↦ hN b)).2
   rw [Finset.sum_const, nsmul_eq_mul, ← Set.ncard_eq_toFinset_card S hS] at hcard

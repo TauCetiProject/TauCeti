@@ -29,6 +29,8 @@ first factor are read in `Fin.append` coordinates.
 * `TauCeti.OMinimalStructure R`: an o-minimal structure on `R`.
 * `TauCeti.OMinimalStructure.DefinableMapOn`: a map `Rᵐ → Rᵏ` is definable on `A` when its graph
   over `A`, read in `Fin.append` coordinates, is definable.
+* `TauCeti.OMinimalStructure.DefinableFunOn`: the same for an `R`-valued function, read as a map
+  into `R¹`.
 
 ## Main results
 
@@ -49,6 +51,12 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableMapOn.comp`: for a map `f` definable on `A`, the image
   `f '' A` and, for definable `B`, the preimage `A ∩ f ⁻¹' B` taken within `A` are definable, and
   definable maps compose.
+* `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
+  into `Rᵏ` is definable exactly when each of its coordinates is.
+* `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
+  preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
+  `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
+  definable once the graphs of addition and multiplication are.
 
 ## Implementation notes
 
@@ -534,6 +542,165 @@ theorem DefinableMapOn.comp {l : ℕ} {S : OMinimalStructure R} {g : (Fin k → 
     refine Fin.addCases (fun j => ?_) (fun j => ?_) j
     · simp [ι₁₃, hx']
     · simp [ι₁₃, hgy, hxy]
+
+/-! ### Definable functions -/
+
+section Functions
+
+variable {S} {A : Set (Fin m → R)}
+
+variable (S) in
+/-- An `R`-valued function `f` on `Rᵐ` is **definable on** `A` when its graph
+`{Fin.append x (fun _ => f x) | x ∈ A}` is a definable subset of `Rᵐ⁺¹`, that is, when the map
+`Rᵐ → R¹` it defines is definable on `A`. -/
+def DefinableFunOn (f : (Fin m → R) → R) (A : Set (Fin m → R)) : Prop :=
+  S.DefinableMapOn (fun x (_ : Fin 1) => f x) A
+
+/-- A function is definable on `A` exactly when the map into `R¹` it defines is. -/
+theorem definableFunOn_def {f : (Fin m → R) → R} :
+    S.DefinableFunOn f A ↔ S.DefinableMapOn (fun x (_ : Fin 1) => f x) A :=
+  Iff.rfl
+
+/-- A function is definable on `A` exactly when its graph, read with the value as the last
+coordinate, is definable. -/
+theorem definableFunOn_iff {f : (Fin m → R) → R} :
+    S.DefinableFunOn f A ↔
+      S.Definable (m + 1) {z | Fin.init z ∈ A ∧ z (Fin.last m) = f (Fin.init z)} := by
+  rw [definableFunOn_def, definableMapOn_def]
+  convert Iff.rfl using 2
+  ext z
+  simp only [Fin.append_right_eq_snoc, mem_image, mem_ofPred_eq]
+  constructor
+  · rintro ⟨hz, hzf⟩
+    exact ⟨Fin.init z, hz, by rw [← hzf, Fin.snoc_init_self]⟩
+  · rintro ⟨x, hx, rfl⟩
+    simpa using hx
+
+/-- Every function is definable on the empty set. -/
+@[simp]
+theorem definableFunOn_empty (f : (Fin m → R) → R) : S.DefinableFunOn f ∅ :=
+  definableFunOn_def.mpr <| definableMapOn_empty _
+
+namespace DefinableFunOn
+
+variable {f g : (Fin m → R) → R} {B : Set (Fin m → R)}
+
+/-- The domain of a definable function is definable. -/
+theorem definable (hf : S.DefinableFunOn f A) : S.Definable m A :=
+  (definableFunOn_def.mp hf).definable
+
+/-- Functions that agree on `A` are definable on `A` together. -/
+theorem congr (hf : S.DefinableFunOn f A) (hfg : EqOn f g A) : S.DefinableFunOn g A :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hf).congr fun _ hx => funext fun _ => hfg hx
+
+/-- A function definable on `A` is definable on every definable subset of `A`. -/
+theorem mono (hf : S.DefinableFunOn f A) (hB : S.Definable m B) (hBA : B ⊆ A) :
+    S.DefinableFunOn f B :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hf).mono hB hBA
+
+/-- The image of the domain of a definable function, read as a subset of `R¹`, is definable. -/
+theorem definable_image (hf : S.DefinableFunOn f A) : S.Definable 1 {y | y 0 ∈ f '' A} := by
+  convert (definableFunOn_def.mp hf).definable_image using 1
+  ext y
+  constructor
+  · rintro ⟨x, hx, hxy⟩
+    exact ⟨x, hx, funext fun i => by rw [Subsingleton.elim i 0]; exact hxy⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, hx, rfl⟩
+
+/-- The preimage of a definable subset of `R` under a function definable on `A`, taken within
+`A`, is definable. -/
+theorem definable_inter_preimage (hf : S.DefinableFunOn f A) {B : Set R}
+    (hB : S.Definable 1 {y | y 0 ∈ B}) : S.Definable m (A ∩ f ⁻¹' B) :=
+  (definableFunOn_def.mp hf).definable_inter_preimage hB
+
+/-- The composite of a definable function with a definable map is definable. -/
+theorem comp {g : (Fin k → R) → R} {f : (Fin m → R) → Fin k → R} {B : Set (Fin k → R)}
+    (hg : S.DefinableFunOn g B) (hf : S.DefinableMapOn f A) (hfA : MapsTo f A B) :
+    S.DefinableFunOn (g ∘ f) A :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hg).comp hf hfA
+
+end DefinableFunOn
+
+/-- A coordinate function `x ↦ x i` is definable on every definable set. -/
+theorem definableFunOn_apply (hA : S.Definable m A) (i : Fin m) :
+    S.DefinableFunOn (fun x => x i) A :=
+  definableFunOn_def.mpr <| (definableMapOn_precomp hA fun _ => i).congr fun _ _ => rfl
+
+/-- A constant function is definable on every definable set. -/
+theorem definableFunOn_const (hA : S.Definable m A) (c : R) :
+    S.DefinableFunOn (fun _ => c) A :=
+  definableFunOn_def.mpr <| definableMapOn_const hA fun _ => c
+
+/-- Each coordinate of a map definable on `A` is definable on `A`. -/
+theorem DefinableMapOn.definableFunOn_apply {f : (Fin m → R) → Fin k → R}
+    (hf : S.DefinableMapOn f A) (i : Fin k) : S.DefinableFunOn (fun x => f x i) A :=
+  definableFunOn_def.mpr <|
+    ((definableMapOn_precomp (S.definable_univ k) fun _ => i).comp hf (mapsTo_univ _ _)).congr
+      fun _ _ => rfl
+
+/-- On a definable set, a map into `Rᵏ` is definable exactly when each of its coordinates is.
+The definability of `A` is needed only for `k = 0`, where the coordinate condition is empty. -/
+theorem definableMapOn_iff_forall_definableFunOn {f : (Fin m → R) → Fin k → R}
+    (hA : S.Definable m A) :
+    S.DefinableMapOn f A ↔ ∀ i, S.DefinableFunOn (fun x => f x i) A := by
+  refine ⟨fun hf i => hf.definableFunOn_apply i, fun hf => ?_⟩
+  -- The graph of `f` lies over `A`, and its part over the coordinates of `A` and the `i`-th
+  -- value coordinate is the graph of the `i`-th coordinate function.
+  let ι (i : Fin k) : Fin (m + 1) → Fin (m + k) :=
+    Fin.append (Fin.castAdd k) fun _ => Fin.natAdd m i
+  rw [definableMapOn_def]
+  convert (hA.preimage_comp (Fin.castAdd k)).inter
+    (Definable.iInter fun i => (definableFunOn_def.mp (hf i)).preimage_comp (ι i)) using 1
+  ext z
+  simp only [mem_image, mem_inter_iff, mem_preimage, mem_iInter]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    refine ⟨by simpa [Function.comp_def] using hx, fun i => ⟨x, hx, funext fun j => ?_⟩⟩
+    refine Fin.addCases (fun j => ?_) (fun j => ?_) j <;> simp [ι]
+  · rintro ⟨hz, hzf⟩
+    refine ⟨z ∘ Fin.castAdd k, hz, funext fun j => ?_⟩
+    refine Fin.addCases (fun j => by simp) (fun i => ?_) j
+    obtain ⟨x, -, hx⟩ := hzf i
+    have hxz : x = z ∘ Fin.castAdd k := funext fun j => by
+      simpa [ι] using congrFun hx (Fin.castAdd 1 j)
+    simpa [ι, hxz] using congrFun hx (Fin.natAdd m 0)
+
+/-- A binary operation on `R` is definable on `R²` exactly when its graph
+`{x ∈ R³ | x 2 = g (x 0) (x 1)}`, with the value in coordinate `2`, is definable. -/
+theorem definableFunOn_univ_iff_definable_graph {g : R → R → R} :
+    S.DefinableFunOn (fun y : Fin 2 → R => g (y 0) (y 1)) univ ↔
+      S.Definable 3 {x | x 2 = g (x 0) (x 1)} := by
+  rw [definableFunOn_iff]
+  convert Iff.rfl using 2
+  simp [Fin.init]
+
+/-- A binary operation whose graph is definable, applied to two functions definable on `A`,
+gives a function definable on `A`. -/
+theorem DefinableFunOn.comp₂ {g : R → R → R} {f₁ f₂ : (Fin m → R) → R}
+    (hg : S.DefinableFunOn (fun y : Fin 2 → R => g (y 0) (y 1)) univ)
+    (hf₁ : S.DefinableFunOn f₁ A) (hf₂ : S.DefinableFunOn f₂ A) :
+    S.DefinableFunOn (fun x => g (f₁ x) (f₂ x)) A := by
+  have hf : S.DefinableMapOn (fun x => ![f₁ x, f₂ x]) A :=
+    (definableMapOn_iff_forall_definableFunOn hf₁.definable).mpr
+      fun i => by fin_cases i <;> simpa
+  exact (hg.comp hf (mapsTo_univ _ _)).congr fun _ _ => by simp
+
+/-- The sum of two functions definable on `A` is definable on `A`, provided the graph of addition
+is definable. -/
+theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
+    S.DefinableFunOn (fun x => f x + g x) A :=
+  (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
+
+/-- The product of two functions definable on `A` is definable on `A`, provided the graph of
+multiplication is definable. -/
+theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
+    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
+    S.DefinableFunOn (fun x => f x * g x) A :=
+  (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
+
+end Functions
 
 end OMinimalStructure
 

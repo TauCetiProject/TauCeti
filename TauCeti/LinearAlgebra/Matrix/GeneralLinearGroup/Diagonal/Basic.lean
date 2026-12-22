@@ -96,6 +96,8 @@ element (`TauCeti.diagGL_const`).
 * `TauCeti.diagGL_const` and `TauCeti.notMem_range_scalar_diagGL`: the diagonal embedding sends a
   constant family to the corresponding scalar element, and it is scalar *only* there.
 * `TauCeti.diagGL_const_mul`: scaling all diagonal entries by `a` multiplies by the scalar `a`.
+* `Matrix.GeneralLinearGroup.conj_diagonal_mul_diagGL`: scaling the columns of `V` by
+  coordinatewise units leaves `V * Matrix.diagonal a * V⁻¹` unchanged.
 
 ## References
 
@@ -306,6 +308,25 @@ end Subsingleton
 
 end Semiring
 
+/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
+matrix of the same powers of `ϖ`. -/
+theorem coe_diagGL_zpow_natCast {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (α : ι → ℕ) :
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL ι K) : Matrix ι ι
+        K) =
+      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij, ← hπ]
+
+/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
+theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → ℤ) (m : ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
+  rw [← diagGL_const_mul]
+  congr 1
+  funext i
+  rw [add_comm, _root_.zpow_add]
+
 section CommSemiring
 
 variable [CommSemiring k]
@@ -491,6 +512,12 @@ theorem det_diagGL (t : ι → kˣ) :
   apply Units.ext
   simp [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_diagonal]
 
+/-- The determinant of the diagonal matrix with `t` in position `i` and `1` elsewhere is `t`.
+Simp proves it from `det_diagGL`, so it carries no `@[simp]`. -/
+theorem det_diagGL_mulSingle (i : ι) (t : kˣ) :
+    Matrix.GeneralLinearGroup.det (GeneralLinearGroup.diagonal (Pi.mulSingle i t)) = t := by
+  rw [det_diagGL, Fintype.prod_pi_mulSingle']
+
 /-- The determinant of `diag(1, d)` is `d`. -/
 theorem det_diagGL_one_left (d : kˣ) : Matrix.GeneralLinearGroup.det
     (GeneralLinearGroup.diagonal ![1, d]) = d := by
@@ -512,7 +539,7 @@ theorem exists_det_mul_diagGL_eq_one (P : GL ι k) :
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · exact ⟨1, Units.ext <| by simp [Matrix.GeneralLinearGroup.val_det_apply]⟩
   refine ⟨Pi.mulSingle i (Matrix.GeneralLinearGroup.det P)⁻¹, ?_⟩
-  rw [map_mul, det_diagGL, Fintype.prod_pi_mulSingle' i, mul_inv_cancel]
+  rw [map_mul, det_diagGL_mulSingle, mul_inv_cancel]
 
 /-- Rescale the first column of an invertible matrix by the inverse of its determinant. The
 result has determinant one (`TauCeti.det_detOneRescale`), and the operation is the identity on
@@ -593,3 +620,26 @@ theorem map_det_diagonalTorus [NeZero n] :
   · simp [det_diagGL, Finset.prod_update_of_mem]
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+/-- Scaling the columns of `V` by coordinatewise units leaves `V * Matrix.diagonal a * V⁻¹`
+unchanged. -/
+theorem conj_diagonal_mul_diagGL {R ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+    (V : GL ι R) (a : ι → R) (c : ι → Rˣ) :
+    (V * GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+        (V * GeneralLinearGroup.diagonal c)⁻¹.val =
+      V.val * Matrix.diagonal a * V⁻¹.val := by
+  have hdiag : (GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+      (GeneralLinearGroup.diagonal c)⁻¹.val = Matrix.diagonal a := by
+    rw [coe_diagonal_apply, (commute_diagonal _ a).eq, ← coe_diagonal_apply,
+      Units.mul_inv_cancel_right]
+  calc
+    (V * GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+        (V * GeneralLinearGroup.diagonal c)⁻¹.val
+        = V.val * ((GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+            (GeneralLinearGroup.diagonal c)⁻¹.val) * V⁻¹.val := by
+          simp [mul_assoc]
+    _ = V.val * Matrix.diagonal a * V⁻¹.val := by rw [hdiag]
+
+end Matrix.GeneralLinearGroup

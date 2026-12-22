@@ -83,6 +83,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `AddMonoidHom.ext_of_addEquiv_prod_int`: homomorphisms on a group isomorphic to `ℤ × ℤ` agree
   once they agree on a basis, since their values are given by
   `AddMonoidHom.apply_addEquiv_prod_int`.
+* `AddSubgroup.le_of_addEquiv_prod_int`: a subgroup isomorphic to `ℤ × ℤ` lies in another
+  subgroup once a basis of it does.
 -/
 
 public section
@@ -286,7 +288,7 @@ def prodIntAddMonoidHomEquiv (A : Type*) [AddCommGroup A] : A × A ≃+ (ℤ × 
   map_add' q q' := by
     ext p
     simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply, Prod.fst_add, Prod.snd_add,
-      smul_add, AddMonoidHom.add_apply]
+      smul_add, add_apply]
     abel
 
 @[simp]
@@ -382,6 +384,18 @@ theorem AddMonoidHom.apply_addEquiv_prod_int {G A : Type*} [AddGroup G] [AddGrou
   have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
   rw [hmn]
   simp only [map_add, map_zsmul]
+
+/-- A subgroup `H` of `G` identified with `ℤ × ℤ` by `e` lies in a subgroup `K` once its basis
+`e (1, 0)`, `e (0, 1)` does. -/
+theorem AddSubgroup.le_of_addEquiv_prod_int {G : Type*} [AddGroup G] {H K : AddSubgroup G}
+    (e : ℤ × ℤ ≃+ H) (h₁ : (e (1, 0) : G) ∈ K) (h₂ : (e (0, 1) : G) ∈ K) : H ≤ K := by
+  intro x hx
+  obtain ⟨⟨m, n⟩, he⟩ := e.surjective ⟨x, hx⟩
+  have h := H.subtype.apply_addEquiv_prod_int e m n
+  rw [he, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply] at h
+  change ((⟨x, hx⟩ : H) : G) ∈ K
+  rw [h]
+  exact add_mem (zsmul_mem h₁ _) (zsmul_mem h₂ _)
 
 /-- On a group `G` identified with `ℤ × ℤ` by `f`, two homomorphisms agree once they agree on the
 basis `f (1, 0)`, `f (0, 1)`. -/

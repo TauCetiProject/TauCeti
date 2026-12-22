@@ -32,8 +32,10 @@ the monic polynomial `TauCeti.Polynomial.monicOfCoeff a` as a function of its co
 
 ## Main results
 
+* `Polynomial.tendsto_eval`: evaluation along a filter under a common degree bound.
 * `Polynomial.continuousAt_eval`: evaluation along a continuous point for a family of locally
   bounded degree.
+* `Polynomial.tendsto_coeff_mul`: coefficients of a product of two families along a filter.
 * `Polynomial.continuousAt_coeff_mul`: coefficients of a product of two families.
 * `Polynomial.continuousAt_coeff_prod`: coefficients of a finite product of families.
 * `Polynomial.continuousOn_coeff_of_monic`: for a monic family of fixed degree, continuity of
@@ -78,21 +80,38 @@ end Polynomial
 
 namespace Polynomial
 
+/-- A common degree bound lets one pass to the limit in polynomial evaluation
+using only the coefficients up to that bound. -/
+theorem tendsto_eval {ι R : Type*} [Semiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+    {l : Filter ι} {p : ι → R[X]} {q : R[X]} {f : ι → R} {t : R} {d : ℕ}
+    (hcoeff : ∀ i ≤ d, Tendsto (fun y ↦ (p y).coeff i) l (𝓝 (q.coeff i)))
+    (hdeg : ∀ᶠ y in l, (p y).natDegree ≤ d) (hdeg₀ : q.natDegree ≤ d)
+    (ht : Tendsto f l (𝓝 t)) : Tendsto (fun y ↦ (p y).eval (f y)) l (𝓝 (q.eval t)) := by
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hdeg₀)]
+  refine (tendsto_finsetSum (Finset.range (d + 1)) fun i hi ↦
+    (hcoeff i (Finset.mem_range_succ_iff.mp hi)).mul (ht.pow i)).congr' ?_
+  exact hdeg.mono fun y hy ↦ (eval_eq_sum_range' (Nat.lt_succ_of_le hy) (f y)).symm
+
 /-- Evaluation along a point continuous at `x₀` is continuous at `x₀` if the coefficients of
 index at most `d` are continuous there and the family has degree bounded by `d` nearby. -/
 theorem continuousAt_eval {X R : Type*} [TopologicalSpace X] [TopologicalSpace R]
     [Semiring R] [IsTopologicalSemiring R] {f : X → R[X]} {r : X → R} {x₀ : X} {d : ℕ}
     (hf : ∀ i ≤ d, ContinuousAt (fun x ↦ (f x).coeff i) x₀)
     (hd : ∀ᶠ x in 𝓝 x₀, (f x).natDegree ≤ d) (hr : ContinuousAt r x₀) :
-    ContinuousAt (fun x ↦ (f x).eval (r x)) x₀ := by
-  have heq : (fun x ↦ (f x).eval (r x)) =ᶠ[𝓝 x₀]
-      fun x ↦ ∑ i ∈ Finset.range (d + 1), (f x).coeff i * r x ^ i := by
-    filter_upwards [hd] with x hx
-    exact eval_eq_sum_range' (Nat.lt_succ_of_le hx) _
-  have hc : ContinuousAt (fun x ↦ ∑ i ∈ Finset.range (d + 1),
-      (f x).coeff i * r x ^ i) x₀ :=
-    tendsto_finsetSum _ fun i hi ↦ (hf i (Finset.mem_range_succ_iff.1 hi)).mul (hr.pow i)
-  exact hc.congr_of_eventuallyEq heq
+    ContinuousAt (fun x ↦ (f x).eval (r x)) x₀ :=
+  tendsto_eval (q := f x₀) (p := f) (f := r) hf hd (mem_of_mem_nhds hd) hr
+
+/-- If, along a filter `l`, the coefficients of index at most `i` of `f` and `g` converge to those
+of `p` and `q`, then the `i`-th coefficient of `f * g` converges to that of `p * q`. -/
+theorem tendsto_coeff_mul {α R : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] {l : Filter α} {f g : α → R[X]} {p q : R[X]} {i : ℕ}
+    (hf : ∀ j ≤ i, Tendsto (fun x ↦ (f x).coeff j) l (𝓝 (p.coeff j)))
+    (hg : ∀ j ≤ i, Tendsto (fun x ↦ (g x).coeff j) l (𝓝 (q.coeff j))) :
+    Tendsto (fun x ↦ (f x * g x).coeff i) l (𝓝 ((p * q).coeff i)) := by
+  simp only [coeff_mul]
+  refine tendsto_finsetSum _ fun kl hkl ↦ ?_
+  have hkl := Finset.mem_antidiagonal.mp hkl
+  exact (hf kl.fst (by omega)).mul (hg kl.snd (by omega))
 
 variable {X R ι : Type*} [TopologicalSpace X] [TopologicalSpace R] {x₀ : X}
 
@@ -101,11 +120,8 @@ if the coefficients of indices at most `i` in both factors are continuous there.
 theorem continuousAt_coeff_mul [Semiring R] [IsTopologicalSemiring R] {f g : X → R[X]} {i : ℕ}
     (hf : ∀ j ≤ i, ContinuousAt (fun x ↦ (f x).coeff j) x₀)
     (hg : ∀ j ≤ i, ContinuousAt (fun x ↦ (g x).coeff j) x₀) :
-    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ := by
-  simp only [coeff_mul]
-  refine tendsto_finsetSum _ fun p hp ↦ ?_
-  have hp := Finset.mem_antidiagonal.mp hp
-  exact (hf p.1 (by omega)).mul (hg p.2 (by omega))
+    ContinuousAt (fun x ↦ (f x * g x).coeff i) x₀ :=
+  tendsto_coeff_mul hf hg
 
 /-- The coefficient of index `i` in a finite product of polynomial families is continuous at `x₀`
 if the coefficients of indices at most `i` in every factor are continuous there. -/

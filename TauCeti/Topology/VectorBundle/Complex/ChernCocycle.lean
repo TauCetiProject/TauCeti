@@ -8,12 +8,15 @@ module
 public import TauCeti.Algebra.Homology.Kronecker
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Square
 public import TauCeti.Topology.VectorBundle.Complex.Clutching
+public import TauCeti.Topology.VectorBundle.Complex.FreeLoop
+import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Comparison
+import TauCeti.AlgebraicTopology.Singular.Cubical.Triangulation.Square
 import TauCeti.Geometry.Convex.ConvexSpace.ContractibleSpaceStdSimplex
 import TauCeti.Geometry.Convex.ConvexSpace.LocallyPathConnectedSpaceStdSimplex
 import TauCeti.Topology.Circle.Degree.StdSimplex
 
 /-!
-# Clutching numbers factor through the Hurewicz map
+# Clutching numbers factor through singular homology
 
 Let `E` be a complex vector bundle over a space `X`, with finite-dimensional model fibre `F`. Its
 clutching numbers `TauCeti.clutchingNumberHom F E x : π₂(X, x) → ℤ`, the first Chern numbers of `E`
@@ -52,20 +55,54 @@ square, where the angle is the clutching function of `p`. So `P₀` takes the va
 `clutchingNumber F E p` on the class `GenLoop.squareClass p`, which is a universal multiple `k` of
 the Hurewicz class of `p` (`GenLoop.exists_forall_squareClass_eq_zsmul_hurewicz`), and `P = k • P₀`.
 
-Only the values of `P` on Hurewicz classes are determined here: its values on other classes are
-computed from the chosen frames, and no comparison with a cohomological first Chern class is
-made.
+The same cocycle computes first Chern numbers on tori. A loop `Λ` of free loops of `X` at a free
+loop `γ` sweeps out a torus, a map `u` of the square agreeing on opposite edges, whose class in
+`H₂(X; ℤ)` is its torus class (`TauCeti.freeLoopTorusClassHom`), and its Chern transgression
+`TauCeti.freeLoopClutchingNumberHom F E γ Λ` is the torus clutching number of `u`. Read through the
+cubical–simplicial comparison, the torus class is the class of the ordered triangulation of `u`
+(`TauCeti.homologyMap_orderedTriangulationNatTrans_app`): `u` on the lower staircase triangle
+`(0, 0), (1, 0), (1, 1)` minus `u` on the left staircase triangle `(0, 0), (0, 1), (1, 1)`. Computed
+with one frame over the square, the diagonal edges of the two triangles cancel. Relative to a torus
+frame (`TauCeti.IsTorusFrame`), which agrees on opposite edges, the right and left edges carry the
+same angle, as do the bottom and top edges, and what remains is the winding around the boundary of
+the square of the transition from the frame over the square to the torus frame: the torus clutching
+number. So `P₀`, the clutching class `TauCeti.clutchingHomologyHom F E`, itself satisfies
+
+`P₀ (freeLoopTorusClassHom X γ Λ) = freeLoopClutchingNumberHom F E γ Λ`
+
+for every free loop `γ` and every loop `Λ` of free loops at `γ`
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`), with no universal factor: the Chern
+transgression only depends on the torus class
+(`TauCeti.freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq`), even across free loops in
+different components of the free loop space. In the Floer theory of a symplectomorphism, the
+Chern transgression of loops of seamed paths is read in this way on the classes of the tori they
+sweep out in the mapping torus.
+
+Only the values of `P` and `P₀` on Hurewicz and torus classes are determined here: their values on
+other classes are computed from the chosen frames, and no comparison with a cohomological first
+Chern class is made.
+
+## Main definitions
+
+* `TauCeti.clutchingHomologyHom F E`: the clutching class `P₀ : H₂(X; ℤ) → ℤ` of `E`.
 
 ## Main results
 
 * `TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom`: the clutching numbers of a
   complex vector bundle factor through the integral Hurewicz map, uniformly in the base point.
+* `TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`: the Chern transgression of loops of free
+  loops factors through their torus classes, by the clutching class, uniformly in the free loop.
+* `TauCeti.freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq`: loops of free loops with the
+  same torus class have the same Chern transgression.
 
 ## References
 
 * J. W. Milnor and J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
   Princeton (1974), §12 (obstruction classes) and §14 (Chern classes).
 * N. Steenrod, *The Topology of Fibre Bundles*, Princeton (1951), Part III (obstruction theory).
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §3.2 (the first Chern class on tori swept
+  out by loops of free loops).
 -/
 
 public section
@@ -316,8 +353,16 @@ private theorem d_next_comp_clutchingCochain :
   exact clutchingCochain_d c
 
 variable (F E) in
-/-- The evaluation of the class of the clutching cochain on integral singular homology. -/
-private def clutchingHomologyHom : ((singularChains ℤ).obj (TopCat.of X)).homology 2 →+ ℤ :=
+/-- **The clutching class on integral singular homology**: the additive map `H₂(X; ℤ) → ℤ`
+evaluating the class of the clutching (obstruction) cocycle of `E`, built from the frames of the
+trivializations of `E` at the vertices and frames along the simplices. On the torus class of a loop
+of free loops it is the Chern transgression of `E` on that loop
+(`TauCeti.clutchingHomologyHom_freeLoopTorusClassHom`). The clutching number of a sphere is a
+universal multiple `k` of its value on the Hurewicz class of that sphere, so that
+`k • clutchingHomologyHom F E` is the factorization of clutching numbers through the Hurewicz map
+(`TauCeti.exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom`). -/
+def _root_.TauCeti.clutchingHomologyHom :
+    ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X) →+ ℤ :=
   (ChainComplex.kronecker ℤ ((singularChains ℤ).obj (TopCat.of X)) (ModuleCat.of ℤ ℤ) 2
     (ChainComplex.homologyClassOfComp ℤ (ModuleCat.of ℤ ℤ) (ModuleCat.ofHom (clutchingCochain F E))
       (d_next_comp_clutchingCochain F E) (𝟙 _))).hom.toAddMonoidHom
@@ -385,18 +430,11 @@ private theorem clutchingNumber_mul_two_pi_eq {x : X} (p : Ω^ (Fin 2) X x)
   set Γ := clutchingFunction p φ (trivializationAt F E x)
   have hΓ : ContinuousOn Γ (Cube.boundary (Fin 2)) :=
     continuousOn_clutchingFunction_boundary p hφ _ hx
-  obtain ⟨θB, hθB, hB, hsB⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![t, 0])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨1, Or.inl rfl⟩)
-  obtain ⟨θR, hθR, hR, hsR⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![1, t])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨0, Or.inr rfl⟩)
   have hcT : Continuous fun t ↦ Γ ![t, 1] :=
     hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨1, Or.inr rfl⟩
-  obtain ⟨θT, hθT, hT, hsT⟩ := exists_sweptAngle_eq_sub hcT
-  obtain ⟨θL, hθL, hL, hsL⟩ := exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
-    (hΓ.comp_continuous (by fun_prop) fun t ↦ ⟨0, Or.inl rfl⟩)
   rw [clutchingNumber_eq_squareBoundaryDegree p _ hx hφ,
-    squareBoundaryDegree_mul_two_pi_eq hΓ hθB hθR hθT hθL hB hR hT hL,
-    sweptAngle_comp_symm (w := fun t ↦ Γ ![t, 1]) hcT, hsB, hsR, hsT, hsL]
+    squareBoundaryDegree_mul_two_pi_eq_sweptAngle hΓ,
+    sweptAngle_comp_symm (w := fun t ↦ Γ ![t, 1]) hcT]
   ring
 
 /-- **Boundary edges of the square.** Let `c` be an edge of the square lying in its boundary,
@@ -502,6 +540,164 @@ private theorem clutchingCochain_squareChain {x : X} (p : Ω^ (Fin 2) X x) :
     linarith
   exact_mod_cast mul_right_cancel₀ (by positivity) key
 
+/-! ### The value on the triangulated cycle of a torus -/
+
+/-- Two edges whose frames agree as maps to the total space have the same angle. -/
+private theorem edgeAngle_congr {s s' : C(StdSimplex ℝ (Fin 2), X)} {Φ : ∀ z, F ≃L[ℂ] E (s z)}
+    {Φ' : ∀ z, F ≃L[ℂ] E (s' z)}
+    (h : ∀ z v, TotalSpace.mk' F (s z) (Φ z v) = TotalSpace.mk' F (s' z) (Φ' z v)) :
+    edgeAngle s Φ = edgeAngle s' Φ' := by
+  obtain rfl : s = s' := ContinuousMap.ext fun z ↦ congrArg TotalSpace.proj (h z 0)
+  obtain rfl : Φ = Φ' :=
+    funext fun z ↦ ContinuousLinearEquiv.ext (funext fun v ↦ TotalSpace.mk_inj.1 (h z v))
+  rfl
+
+/-- **Boundary edges of a torus.** Let `e` be an edge of the square lying in its boundary,
+parametrized by `g`, and let `τ` be a torus frame along `u`. The angle of the edge `u ∘ e` with the
+restriction of a frame `φ` over the square is its angle with the restriction of `τ`, plus the angle
+swept along `g` by the transition from `φ` to `τ`. -/
+private theorem edgeAngle_comp_eq_add_sweptAngle {u : C(Fin 2 → I, X)}
+    {τ φ : ∀ y, F ≃L[ℂ] E (u y)} (hτ : IsTorusFrame u τ)
+    (hφ : Continuous fun q : (Fin 2 → I) × F ↦ TotalSpace.mk' F (u q.1) (φ q.1 q.2))
+    (e : C(StdSimplex ℝ (Fin 2), Fin 2 → I)) {g : I → Fin 2 → I}
+    (heg : ∀ t, e (StdSimplex.homeomorphI.symm t) = g t) (hg : ∀ t, g t ∈ Cube.boundary (Fin 2)) :
+    edgeAngle (u.comp e) (fun z ↦ φ (e z)) =
+      edgeAngle (u.comp e) (fun z ↦ τ (e z)) +
+        sweptAngle (fun t ↦ ((τ (g t)).trans (φ (g t)).symm).normalizedDet) := by
+  have he (z : StdSimplex ℝ (Fin 2)) : e z ∈ Cube.boundary (Fin 2) := by
+    have h := hg (StdSimplex.homeomorphI z)
+    rwa [← heg, Homeomorph.symm_apply_apply] at h
+  have hτe : Continuous fun q : StdSimplex ℝ (Fin 2) × F ↦
+      TotalSpace.mk' F (u (e q.1)) (τ (e q.1) q.2) :=
+    hτ.continuousOn.comp_continuous (e.continuous.prodMap continuous_id)
+      fun q ↦ ⟨he q.1, mem_univ _⟩
+  rw [edgeAngle_eq_add (u.comp e) (Φ := fun z ↦ τ (e z)) (Φ' := fun z ↦ φ (e z)) hτe
+    (continuous_frame_comp hφ e.continuous)]
+  -- The transition only depends on the point of the square.
+  have key (y y' : Fin 2 → I) (h : y = y') :
+      ((τ y).trans (φ y).symm).normalizedDet = ((τ y').trans (φ y').symm).normalizedDet := by
+    rw [h]
+  exact congrArg _ (congrArg _ (funext fun t ↦ key _ _ (heg t)))
+
+/-- **Opposite edges of a torus.** Let `e` and `e'` be edges of the square, parametrized by `g` and
+`g'`. If the frame `τ` along `u` agrees at the points `g t` and `g' t` as maps to the total space,
+as a torus frame does on the right and left edges and on the top and bottom edges, the edges
+`u ∘ e` and `u ∘ e'` have the same angle relative to `τ`. -/
+private theorem edgeAngle_eq_of_frame_eq {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
+    {e e' : C(StdSimplex ℝ (Fin 2), Fin 2 → I)} {g g' : I → Fin 2 → I}
+    (heg : ∀ t, e (StdSimplex.homeomorphI.symm t) = g t)
+    (he'g' : ∀ t, e' (StdSimplex.homeomorphI.symm t) = g' t)
+    (h : ∀ t v,
+      TotalSpace.mk' F (u (g t)) (τ (g t) v) = TotalSpace.mk' F (u (g' t)) (τ (g' t) v)) :
+    edgeAngle (u.comp e) (fun z ↦ τ (e z)) = edgeAngle (u.comp e') (fun z ↦ τ (e' z)) := by
+  refine edgeAngle_congr fun z v ↦ ?_
+  -- Both edges pass through the points of parameter `homeomorphI z` of `g` and `g'`.
+  have key (a b : Fin 2 → I) (ha : a = g (StdSimplex.homeomorphI z))
+      (hb : b = g' (StdSimplex.homeomorphI z)) :
+      TotalSpace.mk' F (u a) (τ a v) = TotalSpace.mk' F (u b) (τ b v) := by
+    subst ha hb
+    exact h _ v
+  exact key _ _ (by rw [← heg, Homeomorph.symm_apply_apply])
+    (by rw [← he'g', Homeomorph.symm_apply_apply])
+
+/-- **The triangulated cycle of a torus.** For a map `u` of the square agreeing on opposite edges,
+the integers of its lower and left staircase triangles differ by its torus clutching number.
+Computed with one frame over the square, the two triangles share their diagonal edge, opposite
+edges of the square carry the same angle relative to a torus frame, and what remains is the winding
+around the boundary of the square of the transition to the torus frame. -/
+private theorem triangleNumber_sub_triangleNumber {u : C(Fin 2 → I, X)}
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    triangleNumber F E (u.comp (Equiv.Perm.staircaseSimplex 1)) -
+        triangleNumber F E (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1))) =
+      torusClutchingNumber F E u := by
+  obtain ⟨τ, hτ⟩ := exists_isTorusFrame (F := F) (E := E) u hR hT
+  obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
+  rw [hτ.torusClutchingNumber_eq, relativeClutchingNumber_eq_squareBoundaryDegree u τ hφ]
+  have hΓ : ContinuousOn (fun y ↦ ((τ y).trans (φ y).symm).normalizedDet)
+      (Cube.boundary (Fin 2)) :=
+    continuousOn_normalizedDet_trans_symm hφ.continuousOn hτ.continuousOn
+  have hdeg := squareBoundaryDegree_mul_two_pi_eq_sweptAngle hΓ
+  beta_reduce at hdeg
+  -- The two triangles, computed with the frame `φ`: their diagonal edges agree.
+  -- The lower staircase triangle is the lower triangle of the Hurewicz square.
+  rw [Equiv.Perm.staircaseSimplex_one_eq_squareLowerTriangle]
+  have hm₁ := triangleNumber_mul (F := F) (E := E) (u.comp squareLowerTriangle)
+  have hm₂ := triangleNumber_mul (F := F) (E := E)
+    (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap (0 : Fin 2) 1)))
+  rw [triangleAngle_comp _ hφ] at hm₁ hm₂
+  rw [Equiv.Perm.staircaseSimplex_swap_comp_faceInclusion_one,
+    Equiv.Perm.staircaseSimplex_one_eq_squareLowerTriangle] at hm₂
+  -- The four boundary edges, read against the torus frame `τ`.
+  rw [edgeAngle_comp_eq_add_sweptAngle hτ hφ (squareLowerTriangle.comp (faceInclusion 0))
+      (g := fun t ↦ ![1, t]) squareLowerTriangle_faceInclusion_zero fun t ↦ ⟨0, Or.inr rfl⟩,
+    edgeAngle_comp_eq_add_sweptAngle hτ hφ (squareLowerTriangle.comp (faceInclusion 2))
+      (g := fun t ↦ ![t, 0]) squareLowerTriangle_faceInclusion_two fun t ↦ ⟨1, Or.inl rfl⟩] at hm₁
+  rw [edgeAngle_comp_eq_add_sweptAngle hτ hφ
+      ((Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 0))
+      (g := fun t ↦ ![t, 1]) Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero
+      fun t ↦ ⟨1, Or.inr rfl⟩,
+    edgeAngle_comp_eq_add_sweptAngle hτ hφ
+      ((Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 2))
+      (g := fun t ↦ ![0, t]) Equiv.Perm.staircaseSimplex_swap_faceInclusion_two
+      fun t ↦ ⟨0, Or.inl rfl⟩] at hm₂
+  -- Opposite edges have the same angle relative to the torus frame.
+  have hRL := edgeAngle_eq_of_frame_eq (τ := τ)
+    (e := squareLowerTriangle.comp (faceInclusion 0))
+    (e' := (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 2))
+    squareLowerTriangle_faceInclusion_zero Equiv.Perm.staircaseSimplex_swap_faceInclusion_two
+    hτ.right_eq_left
+  have hTB := edgeAngle_eq_of_frame_eq (τ := τ)
+    (e := (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1)).comp (faceInclusion 0))
+    (e' := squareLowerTriangle.comp (faceInclusion 2))
+    Equiv.Perm.staircaseSimplex_swap_faceInclusion_zero squareLowerTriangle_faceInclusion_two
+    hτ.top_eq_bottom
+  have key : ((triangleNumber F E (u.comp squareLowerTriangle) -
+      triangleNumber F E (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1))) : ℤ) : ℝ) *
+        (2 * π) = (squareBoundaryDegree fun y ↦ ((τ y).trans (φ y).symm).normalizedDet : ℝ) *
+          (2 * π) := by
+    push_cast
+    linarith
+  exact_mod_cast mul_right_cancel₀ (by positivity) key
+
+/-- **The clutching cochain on the triangulated cycle of a torus.** On the ordered triangulation of
+a map `u` of the square agreeing on opposite edges, the difference of its lower and left staircase
+triangles, the clutching cochain is the torus clutching number of `u`. -/
+private theorem clutchingCochain_orderedChain {u : C(Fin 2 → I, X)}
+    (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    clutchingCochain F E
+        ((SingularCube.orderedChain (X := TopCat.of X) u (ModuleCat.of ℤ ℤ)).hom 1) =
+      torusClutchingNumber F E u := by
+  -- The ordered triangulation is the lower triangle minus the left triangle.
+  have h : (simplexMapChain ℤ (u.comp (Equiv.Perm.staircaseSimplex 1)) -
+        simplexMapChain ℤ (u.comp (Equiv.Perm.staircaseSimplex (Equiv.swap 0 1))) :
+          ((singularChains ℤ).obj (TopCat.of X)).X 2) =
+      (SingularCube.orderedChain (X := TopCat.of X) u (ModuleCat.of ℤ ℤ)).hom 1 := by
+    rw [SingularCube.orderedChain_two, ModuleCat.hom_sub, LinearMap.sub_apply]
+    -- Both sides are the same difference of simplices, `simplexMapChain` being an abbreviation.
+    rfl
+  rw [← h, map_sub, clutchingCochain_simplexMapChain, clutchingCochain_simplexMapChain]
+  exact triangleNumber_sub_triangleNumber hR hT
+
+/-- **The clutching class on the torus class.** The class of the clutching cochain takes the value
+of the torus clutching number on the torus class of a loop of free loops: the triangulation of the
+torus it sweeps out represents its torus class in singular homology. -/
+private theorem clutchingHomologyHom_freeLoopTorusClassHom_mk {γ : C(Circle, X)}
+    (Λ : Ω^ (Fin 1) C(Circle, X) γ) :
+    clutchingHomologyHom F E (freeLoopTorusClassHom X γ (Additive.ofMul ⟦Λ⟧)) =
+      torusClutchingNumber F E (freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)) := by
+  set c := freeLoopTorusCube (Λ : SingularCube C(Circle, X) 1)
+  -- In degree two the triangulation carries no sign.
+  have htri : ((SingularCube.orderedChain c (ModuleCat.of ℤ ℤ)).hom 1 :
+      ((TopCat.toSSet.obj (TopCat.of X)).chainComplex (ModuleCat.of ℤ ℤ)).X 2) =
+        (((orderedTriangulationNatTrans ℤ).app (TopCat.of X)).f 2).hom
+          (rawCubicalChainOfCube c) := by
+    rw [orderedTriangulationNatTrans_app_f_rawCubicalChainOfCube]
+    module
+  rw [freeLoopTorusClassHom_ofMul_mk, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
+    clutchingHomologyHom_homologyπ, HomologicalComplex.iCycles_moduleCatCyclesMk, ← htri]
+  exact clutchingCochain_orderedChain (freeLoopTorusCube_right_eq_left Λ)
+    fun s ↦ (freeLoopTorusCube_top Λ s).trans (freeLoopTorusCube_bottom Λ s).symm
+
 end ChernCocycle
 
 open ChernCocycle
@@ -536,6 +732,31 @@ theorem exists_addMonoidHom_hurewiczIntHom_eq_clutchingNumberHom :
   rw [HomotopyGroup.hurewiczIntHom_mk, clutchingNumberHom_apply_mk, ← h₁, h₂]
   -- The domain of `P`, the value of `singularHomologyFunctor`, is by definition the homology of
   -- the singular chains on which `clutchingHomologyHom` is defined.
-  exact AddMonoidHom.zsmul_apply _ _ _
+  exact smul_apply _ _ _
+
+/-- **The Chern transgression factors through the torus class.** For a complex vector bundle `E`
+with finite-dimensional model fibre `F` over a space `X`, the clutching class
+`TauCeti.clutchingHomologyHom F E : H₂(X; ℤ) → ℤ` takes, on the torus class of every loop of free
+loops of `X`, at every free loop `γ`, the value of the Chern transgression of `E` on that loop: the
+first Chern number of `E` on the torus it sweeps out. -/
+@[simp]
+theorem clutchingHomologyHom_freeLoopTorusClassHom (γ : C(Circle, X))
+    (a : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ)) :
+    clutchingHomologyHom F E (freeLoopTorusClassHom X γ a) =
+      freeLoopClutchingNumberHom F E γ a := by
+  obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
+  obtain ⟨Λ, rfl⟩ := Quotient.exists_rep a
+  rw [freeLoopClutchingNumberHom_ofMul_mk]
+  exact clutchingHomologyHom_freeLoopTorusClassHom_mk Λ
+
+/-- **The Chern transgression only depends on the torus class.** Two loops of free loops of `X`,
+at possibly different free loops, that sweep out tori with the same class in `H₂(X; ℤ)` have the
+same Chern transgression. -/
+theorem freeLoopClutchingNumberHom_eq_of_freeLoopTorusClassHom_eq {γ γ' : C(Circle, X)}
+    {a : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ)}
+    {a' : Additive (HomotopyGroup (Fin 1) C(Circle, X) γ')}
+    (h : freeLoopTorusClassHom X γ a = freeLoopTorusClassHom X γ' a') :
+    freeLoopClutchingNumberHom F E γ a = freeLoopClutchingNumberHom F E γ' a' := by
+  rw [← clutchingHomologyHom_freeLoopTorusClassHom, ← clutchingHomologyHom_freeLoopTorusClassHom, h]
 
 end TauCeti

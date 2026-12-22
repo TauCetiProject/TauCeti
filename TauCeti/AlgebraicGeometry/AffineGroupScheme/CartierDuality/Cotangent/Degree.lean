@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Degree
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.BaseChange
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Constant
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.Etale
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.Exact
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.FinitePresentation
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.Torsion
 
@@ -37,6 +39,17 @@ with `ω_G ≅ O_C ⧸ p^{1/2}` has degree `1/2`, although `ω_G` has no finite 
 * `AddValuation.groupSchemeDegree_eq_zero_iff`: for `v` vanishing only at units, `deg G = 0`
   exactly when `ω_G = 0`.
 * `AddValuation.groupSchemeDegree_eq_zero_of_formallyUnramified`: étale groups have degree zero.
+* `AddValuation.groupSchemeDegree_eq_zero_iff_etale`: for `v` nonnegative and vanishing only at
+  units, `deg G = 0` exactly when `G` is étale.
+* `AddValuation.groupSchemeDegree_le_of_surjective`: over a Bézout ring, a closed subgroup has
+  degree at most that of the group.
+* `AddValuation.groupSchemeDegree_le_add_of_isShortExact`: over a valuation ring,
+  `deg H ≤ deg H' + deg H''` for a short exact sequence `1 → H' → H → H'' → 1`. Fargues proves
+  equality, the additivity of the degree, over the ring of integers of a valued extension of
+  `ℚ_p`, using the co-Lie complex; it is not proved here, because the right exact conormal
+  sequence `ω_{H''} → ω_H → ω_{H'} → 0` alone gives only this inequality.
+* `AddValuation.groupSchemeDegree_eq_of_isShortExact_of_etale`: an étale quotient does not change
+  the degree.
 * `AddValuation.groupSchemeDegree_ne_top`: over a valuation ring, for `v` infinite only at zero,
   the degree of a group whose order is nonzero in `R` is finite: the order kills `ω_G`
   (`FiniteLocallyFreeCommAffineGroupSchemeCat.isTorsion_cotangentSpaceFunctor_obj`). In particular,
@@ -133,6 +146,12 @@ theorem groupSchemeDegree_eq_sum_of_linearEquiv (hv : ∀ x, 0 ≤ v x)
     v.groupSchemeDegree G = ∑ i, v (x i) :=
   (v.fittingDegree_congr e).trans (v.fittingDegree_pi_quotient_span_singleton hv x)
 
+/-- For `v` nonnegative on `R`, Fargues's degree is nonnegative. -/
+theorem groupSchemeDegree_nonneg (hv : ∀ x, 0 ≤ v x)
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    0 ≤ v.groupSchemeDegree G :=
+  v.fittingDegree_nonneg hv
+
 /-- A group scheme whose coordinate Hopf algebra is formally unramified, such as an étale group,
 has degree zero. -/
 theorem groupSchemeDegree_eq_zero_of_formallyUnramified (hv : ∀ x, 0 ≤ v x)
@@ -148,9 +167,53 @@ theorem groupSchemeDegree_eq_zero_iff (hv : ∀ x, 0 ≤ v x) (hunit : ∀ x, v 
     v.groupSchemeDegree G = 0 ↔ Subsingleton ((cotangentSpaceFunctor R).obj (op G)) :=
   v.fittingDegree_eq_zero_iff hv hunit
 
+/-- **The étale extreme of the degree.** For `v` nonnegative on `R` and vanishing only at units,
+such as the valuation of the ring of integers of a rank-one valued field, a finite locally free
+commutative group scheme has degree zero exactly when it is étale over `Spec R`. -/
+theorem groupSchemeDegree_eq_zero_iff_etale (hv : ∀ x, 0 ≤ v x)
+    (hunit : ∀ x, v x = 0 → IsUnit x)
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    v.groupSchemeDegree G = 0 ↔ AlgebraicGeometry.Etale G.obj.obj.X.hom := by
+  rw [v.groupSchemeDegree_eq_zero_iff hv hunit, etale_iff_isZero_cotangentSpaceFunctor_obj,
+    ModuleCat.isZero_iff_subsingleton]
+
+/-- **An étale quotient does not change the degree.** For a short exact sequence
+`1 → H' → H → H'' → 1` of finite locally free commutative group schemes over `Spec R` with `H''`
+étale, `deg H = deg H'`: the restriction `ω_H → ω_{H'}` of conormal modules is then an
+isomorphism. This holds over every ring and for every additive valuation. -/
+theorem groupSchemeDegree_eq_of_isShortExact_of_etale
+    {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
+    {π : H ⟶ H''}
+    (h : CommHopfAlgCat.IsShortExact
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map π.op).hom
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom)
+    (hH'' : AlgebraicGeometry.Etale H''.obj.obj.X.hom) :
+    v.groupSchemeDegree H = v.groupSchemeDegree H' := by
+  have : Subsingleton ((cotangentSpaceFunctor R).obj (op H'')) :=
+    (ModuleCat.isZero_iff_subsingleton).1 ((etale_iff_isZero_cotangentSpaceFunctor_obj H'').1 hH'')
+  -- With `ω_{H''} = 0`, exactness of `ω_{H''} → ω_H → ω_{H'}` makes the second map injective.
+  have hinj : Function.Injective ((cotangentSpaceFunctor R).map i.op).hom :=
+    (LinearMap.injective_iff_eq_zero_of_exact (exact_cotangentSpaceFunctor_map h)).2
+      (Subsingleton.elim _ _)
+  exact v.fittingDegree_congr (LinearEquiv.ofBijective _
+    ⟨hinj, cotangentSpaceFunctor_map_surjective h.surjective⟩)
+
 section IsBezout
 
 variable [IsBezout R]
+
+/-- **A closed subgroup has smaller degree.** Over a Bézout ring, such as a valuation ring, for `v`
+nonnegative on `R`, a closed immersion `i : H' ⟶ H` of finite locally free commutative group
+schemes, one whose coordinate map is surjective, gives `deg H' ≤ deg H`. -/
+theorem groupSchemeDegree_le_of_surjective (hv : ∀ x, 0 ≤ v x)
+    {H' H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
+    (hi : Function.Surjective
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom.hom) :
+    v.groupSchemeDegree H' ≤ v.groupSchemeDegree H :=
+  v.fittingDegree_le_of_surjective hv (cotangentSpaceFunctor_map_surjective hi)
 
 /-- **The degree is invariant under extension of valued rings.** For a Bézout ring `R` and an
 `R`-algebra `S` with an additive valuation `w` nonnegative on `S` and extending `v`, the base
@@ -193,6 +256,23 @@ theorem groupSchemeDegree_ne_top_of_charZero [CharZero R] (hsupp : ∀ x, v x = 
   have : Module.Free R (coordinateHopfAlgebra R G) := Module.free_of_flat_of_isLocalRing
   have : Nontrivial (coordinateHopfAlgebra R G) := _root_.Bialgebra.nontrivial R
   exact v.groupSchemeDegree_ne_top hsupp G (Nat.cast_ne_zero.2 Module.finrank_pos.ne')
+
+/-- **Fargues's degree is subadditive in short exact sequences.** Over a valuation ring, for `v`
+nonnegative on `R`, a short exact sequence `1 → H' → H → H'' → 1` of finite locally free
+commutative group schemes over `Spec R` gives `deg H ≤ deg H' + deg H''`. Over the ring of
+integers of a valued extension of `ℚ_p`, Fargues shows that equality holds; only the inequality is
+proved here. -/
+theorem groupSchemeDegree_le_add_of_isShortExact (hv : ∀ x, 0 ≤ v x)
+    {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
+    {π : H ⟶ H''}
+    (h : CommHopfAlgCat.IsShortExact
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map π.op).hom
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom) :
+    v.groupSchemeDegree H ≤ v.groupSchemeDegree H' + v.groupSchemeDegree H'' :=
+  (v.fittingDegree_le_add_of_exact hv (cotangentSpaceFunctor_map_surjective h.surjective)
+    (exact_cotangentSpaceFunctor_map h)).trans_eq (add_comm _ _)
 
 end ValuationRing
 

@@ -17,6 +17,7 @@ import TauCeti.Algebra.Squarefree
 import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
+import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 
 /-!
 # The ring of integers of a quadratic field
@@ -411,28 +412,13 @@ theorem discr_eq_of_squarefree_of_mod_four_eq_one (hmin : minpoly ℤ θ = X ^ 2
   have hspan := span_eq_top_of_int_repr hbs' hb (exists_int_repr_one hmin hgen hsf hd4)
   exact_mod_cast discr_eq_of_basis_isIntegral_of_span_eq_top_of_discr_eq_int bs hb hspan hdd
 
-/-- The norm of the generator is `-d`: the constant coefficient of `minpoly ℚ θ = X² - d`, up to
-the sign `(-1)^2`. -/
-private theorem norm_gen_eq_neg_radicand (hmin : minpoly ℤ θ = X ^ 2 - C d)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Algebra.norm ℚ (θ : K) = -((d : ℤ) : ℚ) := by
-  have hint : IsIntegral ℚ (θ : K) := θ.isIntegral_coe.tower_top
-  set pb : PowerBasis ℚ K := PowerBasis.ofAdjoinEqTop' hint hgen
-  have hpbgen : pb.gen = (θ : K) := PowerBasis.ofAdjoinEqTop'_gen hint hgen
-  have hpbdim : pb.dim = 2 := by rw [← pb.finrank, finrank_rat_eq_two hmin hgen]
-  have hnorm := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb
-  rw [hpbgen, hpbdim, minpoly_rat_quadratic hmin] at hnorm
-  simpa using hnorm
-
 /-- The norm of `z = a + c·θ` in the `{1, θ}`-coordinates is `a² - d·c²`. -/
 private theorem norm_eq_of_coords (hmin : minpoly ℤ θ = X ^ 2 - C d)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) {z : 𝓞 K} {a c : ℚ}
     (hz : (z : K) = algebraMap ℚ K a + algebraMap ℚ K c * (θ : K)) :
     Algebra.norm ℚ (z : K) = a ^ 2 - ((d : ℤ) : ℚ) * c ^ 2 := by
-  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_rat_eq_two hmin hgen⟩
-  rw [hz, Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul ℚ K c a (θ : K),
-    trace_gen_eq_zero hmin, norm_gen_eq_neg_radicand hmin hgen]
-  ring
+  rw [hz, eq_ratCast (algebraMap ℚ K) a, eq_ratCast (algebraMap ℚ K) c]
+  exact norm_add_mul_gen hmin hgen c a
 
 /-- **The norm form of a quadratic field.** For squarefree `d`, every algebraic integer `z` of
 `K = ℚ(√d)` has `4·N(z) = A² - d·B²` for integers `A` (its trace) and `B`: the `{1, θ}`-coordinates

@@ -85,17 +85,6 @@ variable {𝕜 E F G : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
   [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
 
-private theorem norm_toRangeClosure_apply (A : E →L[𝕜] G) (x : E) :
-    ‖(A : E →ₗ[𝕜] G).toRangeClosure x‖ = ‖A x‖ :=
-  LinearMap.norm_toRangeClosure _ x
-
-private theorem orthogonalProjectionOnto_apply_apply (A : E →L[𝕜] G)
-    [A.range.topologicalClosure.HasOrthogonalProjection] (x : E) :
-    A.range.topologicalClosure.orthogonalProjectionOnto (A x) =
-      (A : E →ₗ[𝕜] G).toRangeClosure x := by
-  simpa using Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-    ((A : E →ₗ[𝕜] G).toRangeClosure x)
-
 /-- The canonical factor of `T` through `A`. On the closure of the range of `A` it is the
 continuous extension of the rule `A x ↦ T x`, and it vanishes on the orthogonal complement of
 that range. It satisfies `T.factorThru A ∘L A = T` whenever `‖T x‖ ≤ C * ‖A x‖` for some `C`
@@ -117,9 +106,14 @@ private theorem factorThru_apply_eq (y : G) :
 @[simp]
 theorem factorThru_apply_apply (h : ∃ C, ∀ x, ‖T x‖ ≤ C * ‖A x‖) (x : E) :
     T.factorThru A (A x) = T x := by
-  rw [factorThru_apply_eq, orthogonalProjectionOnto_apply_apply]
+  -- `A.range` is by definition the range `LinearMap.range (A : E →ₗ[𝕜] G)` of the underlying
+  -- linear map, so the closure of the range of `A` is `(A : E →ₗ[𝕜] G).rangeClosure`.
+  have hP : A.range.topologicalClosure.orthogonalProjectionOnto (A x) =
+      (A : E →ₗ[𝕜] G).toRangeClosure x :=
+    (A : E →ₗ[𝕜] G).orthogonalProjectionOnto_rangeClosure_apply x
+  rw [factorThru_apply_eq, hP]
   exact LinearMap.extendOfNorm_eq ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure)
-    (by simpa only [norm_toRangeClosure_apply, coe_coe] using h) x
+    (by simpa only [LinearMap.norm_toRangeClosure, coe_coe] using h) x
 
 /-- Under a norm bound `‖T x‖ ≤ C * ‖A x‖`, the operator `T` factors through `A`. -/
 theorem factorThru_comp (h : ∃ C, ∀ x, ‖T x‖ ≤ C * ‖A x‖) : T.factorThru A ∘L A = T := by
@@ -154,7 +148,7 @@ theorem norm_factorThru_le {C : ℝ} (hC : 0 ≤ C) (h : ∀ x, ‖T x‖ ≤ C 
     _ ≤ C * 1 := by
       gcongr
       · exact LinearMap.opNorm_extendOfNorm_le ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure) hC
-          (by simpa only [norm_toRangeClosure_apply, coe_coe] using h)
+          (by simpa only [LinearMap.norm_toRangeClosure, coe_coe] using h)
       · exact Submodule.orthogonalProjectionOnto_norm_le _
     _ = C := mul_one C
 
@@ -227,7 +221,7 @@ the range of the factor of `T` through `A` is the closure of the range of `T`. -
 theorem range_factorThru (h : ∀ x, ‖T x‖ = ‖A x‖) :
     (T.factorThru A).range = T.range.topologicalClosure := by
   replace h (x : E) : ‖(T : E →ₗ[𝕜] F) x‖ = ‖(A : E →ₗ[𝕜] G).toRangeClosure x‖ :=
-    (h x).trans (norm_toRangeClosure_apply A x).symm
+    (h x).trans (LinearMap.norm_toRangeClosure _ x).symm
   let V := (T : E →ₗ[𝕜] F).extendOfIsometry ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure) h
   have hfactor : (T.factorThru A).toLinearMap = V.toLinearMap.comp
       A.range.topologicalClosure.orthogonalProjectionOnto.toLinearMap := by
@@ -271,7 +265,7 @@ back to `A`. -/
 theorem adjoint_factorThru_comp (h : ∀ x, ‖T x‖ = ‖A x‖) : (T.factorThru A)† ∘L T = A := by
   -- The extension of `A x ↦ T x` from the range of `A` to its closure is a linear isometry.
   replace h (x : E) : ‖(T : E →ₗ[𝕜] F) x‖ = ‖(A : E →ₗ[𝕜] G).toRangeClosure x‖ :=
-    (h x).trans (norm_toRangeClosure_apply A x).symm
+    (h x).trans (LinearMap.norm_toRangeClosure _ x).symm
   let V := (T : E →ₗ[𝕜] F).extendOfIsometry ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure) h
   have hV (k) : (T : E →ₗ[𝕜] F).extendOfNorm ((A : E →ₗ[𝕜] G).toRangeClosure) k = V k :=
     (LinearMap.extendOfIsometry_apply (T : E →ₗ[𝕜] F)
