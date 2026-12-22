@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Abelian
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.Cyclotomic.Adjoin
 public import TauCeti.RingTheory.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.RootsOfUnity.TateModule.Complex
+import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Compatible cyclotomic towers
@@ -35,6 +40,16 @@ levels are those of the algebras `T.fieldAlgebra K h` given by these inclusions;
 them, restricting an automorphism of `K(ζ_n)` to `K(ζ_m)` reduces its exponent on the roots modulo
 `m`.
 
+The real fields of the tower are the intermediate fields `T.realField K m = K(ζ_m + ζ_m⁻¹)`; over a
+totally real base such as `ℚ` they are the maximal real subfields `ℚ(μ_m)^+`, the fields on which
+the real cyclotomic numbers live. They increase along divisibility, `K(ζ_m)` is Galois over
+`K(ζ_m + ζ_m⁻¹)`, and every automorphism of `K(ζ_m)` over it sends `ζ_m` to `ζ_m` or `ζ_m⁻¹`. If
+some automorphism `σ` of `K(ζ_m) / K` inverts `ζ_m` (for instance when `Φ_m` is irreducible over
+`K`), then for `m > 2` the field `K(ζ_m)` is quadratic over `K(ζ_m + ζ_m⁻¹)` and the relative norm
+is `x ↦ x * σ x`; in `ℂ`, over a field whose image is real, this is `x ↦ x * conj x`. For `m ≤ 2`
+the two fields coincide and the relative norm is the identity. The relative norms to the real
+fields commute with the norms between levels.
+
 ## Main definitions
 
 * `TauCeti.CompatibleCyclotomicTower Ω`: a compatible family of primitive roots of unity of every
@@ -46,6 +61,10 @@ them, restricting an automorphism of `K(ζ_n)` to `K(ζ_m)` reduces its exponent
 * `TauCeti.CompatibleCyclotomicTower.zeta`: the generator `ζ_m` as an element of `K(ζ_m)`.
 * `TauCeti.CompatibleCyclotomicTower.fieldAlgebra`: `K(ζ_n)` as a `K(ζ_m)`-algebra through the
   inclusion, for `m ∣ n`.
+* `TauCeti.CompatibleCyclotomicTower.realField`: the real field `K(ζ_m + ζ_m⁻¹)` as an intermediate
+  field of `Ω / K`, over which `K(ζ_m)` is an algebra by an instance.
+* `TauCeti.CompatibleCyclotomicTower.realFieldAlgebra`: `K(ζ_n + ζ_n⁻¹)` as a
+  `K(ζ_m + ζ_m⁻¹)`-algebra through the inclusion, for `m ∣ n`.
 
 ## Main results
 
@@ -67,6 +86,23 @@ them, restricting an automorphism of `K(ζ_n)` to `K(ζ_m)` reduces its exponent
   to `ζ_n ^ a`, its restriction to `K(ζ_m)` sends `ζ_m` to `ζ_m ^ (a mod m)`.
 * `TauCeti.CompatibleCyclotomicTower.monotone_adjoin_add_inv_two_pow`: the fields
   `K(ζ + ζ⁻¹)` for `ζ = ζ_{2 ^ (n + 2)}` increase with `n`.
+* `TauCeti.CompatibleCyclotomicTower.realField_eq_adjoin_add_inv`: `K(ζ_m + ζ_m⁻¹) = K(ξ + ξ⁻¹)`
+  for every primitive `m`-th root of unity `ξ`.
+* `TauCeti.CompatibleCyclotomicTower.realField_le`: `K(ζ_m + ζ_m⁻¹) ≤ K(ζ_n + ζ_n⁻¹)` for `m ∣ n`.
+* `TauCeti.CompatibleCyclotomicTower.realField_eq_field_of_le_two`: the real field is `K(ζ_m)` for
+  `m ≤ 2`.
+* `TauCeti.CompatibleCyclotomicTower.apply_zeta_eq_or_eq_inv`: automorphisms over the real field
+  send `ζ_m` to `ζ_m` or `ζ_m⁻¹`.
+* `TauCeti.CompatibleCyclotomicTower.finrank_realField_of_two_lt` and
+  `TauCeti.CompatibleCyclotomicTower.finrank_realField_of_le_two`: the degree of `K(ζ_m)` over the
+  real field is `2` for `m > 2` (given an automorphism inverting `ζ_m`) and `1` for `m ≤ 2`.
+* `TauCeti.CompatibleCyclotomicTower.algebraMap_norm_realField_of_two_lt` and
+  `TauCeti.CompatibleCyclotomicTower.algebraMap_norm_realField_of_le_two`: the relative norm to the
+  real field is `x ↦ x * σ x` for `m > 2` and the identity for `m ≤ 2`.
+* `TauCeti.CompatibleCyclotomicTower.coe_norm_realField_eq_mul_conj`: in `ℂ`, the relative norm to
+  the real field is `x ↦ x * conj x` for `m > 2`.
+* `TauCeti.CompatibleCyclotomicTower.norm_norm_realField_eq_norm_norm_field`: the norms around the
+  square of real and full fields at levels `m ∣ n` agree.
 
 ## References
 
@@ -326,6 +362,272 @@ theorem monotone_adjoin_add_inv_two_pow :
   exact TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv K z 2
 
 end Field
+
+section RealField
+
+/-! ### The real fields of a tower
+
+The `m`-th real field `K(ζ_m + ζ_m⁻¹)` sits inside `K(ζ_m)`. Every automorphism of `K(ζ_m)` over
+it sends `ζ_m` to `ζ_m` or `ζ_m⁻¹`, so `K(ζ_m)` has degree at most `2` over it. When `K(ζ_m) / K`
+has an automorphism `σ` inverting `ζ_m` (for instance when `Φ_m` is irreducible over `K`, or for
+complex conjugation when `K ⊆ ℂ` is real), the degree is `2` for `m > 2` and the relative norm is
+`x ↦ x * σ x`; for `m ≤ 2` the two fields coincide and the relative norm is the identity. -/
+
+variable {Ω : Type*} [Field Ω] (T : CompatibleCyclotomicTower Ω)
+variable (K : Type*) [Field K] [Algebra K Ω] (m : ℕ) [NeZero m]
+
+/-- The `m`-th **real field** `K(ζ_m + ζ_m⁻¹)` of a compatible cyclotomic tower, an intermediate
+field of `Ω / K` contained in `K(ζ_m)`. It does not depend on the tower
+(`TauCeti.CompatibleCyclotomicTower.realField_eq_adjoin_add_inv`). Over a totally real base such
+as `ℚ` it is the maximal real subfield of the CM field `K(ζ_m)`
+(`IsPrimitiveRoot.toSubfield_adjoin_add_inv_eq_maximalRealSubfield`). -/
+def realField : IntermediateField K Ω :=
+  K⟮T.root m + (T.root m)⁻¹⟯
+
+theorem realField_def : T.realField K m = K⟮T.root m + (T.root m)⁻¹⟯ :=
+  (rfl)
+
+theorem root_add_inv_mem_realField : T.root m + (T.root m)⁻¹ ∈ T.realField K m :=
+  mem_adjoin_simple_self K _
+
+/-- The `m`-th real field is `K(ξ + ξ⁻¹)` for every primitive `m`-th root of unity `ξ`, so it does
+not depend on the tower. -/
+theorem realField_eq_adjoin_add_inv {ξ : Ω} (hξ : IsPrimitiveRoot ξ m) :
+    T.realField K m = K⟮ξ + ξ⁻¹⟯ :=
+  hξ.adjoin_add_inv_eq (T.isPrimitiveRoot_root m)
+
+theorem realField_le_field : T.realField K m ≤ T.field K m :=
+  adjoin_simple_le_iff.2 (add_mem (T.root_mem_field K m) (inv_mem (T.root_mem_field K m)))
+
+/-- The real fields of a tower increase along divisibility: `K(ζ_m + ζ_m⁻¹) ≤ K(ζ_n + ζ_n⁻¹)`
+when `m ∣ n`. -/
+theorem realField_le {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
+    T.realField K m ≤ T.realField K n := by
+  rw [T.realField_def K m, adjoin_simple_le_iff, ← T.root_pow_div h]
+  exact TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv K _ _
+
+/-- For `m ≤ 2` the real field `K(ζ_m + ζ_m⁻¹)` is all of `K(ζ_m) = K`. -/
+theorem realField_eq_field_of_le_two (hm : m ≤ 2) : T.realField K m = T.field K m := by
+  refine le_antisymm (T.realField_le_field K m) ?_
+  have := NeZero.pos m
+  interval_cases m <;> simp
+
+@[simp]
+theorem realField_one : T.realField K 1 = ⊥ := by
+  rw [T.realField_eq_field_of_le_two K 1 (by norm_num), field_one]
+
+@[simp]
+theorem realField_two : T.realField K 2 = ⊥ := by
+  rw [T.realField_eq_field_of_le_two K 2 le_rfl, field_two]
+
+/-- `K(ζ_m)` as an algebra over its real field `K(ζ_m + ζ_m⁻¹)`, through the inclusion. -/
+instance : Algebra (T.realField K m) (T.field K m) :=
+  (inclusion (T.realField_le_field K m)).toAlgebra
+
+@[simp]
+theorem coe_algebraMap_realField (x : T.realField K m) :
+    ((algebraMap (T.realField K m) (T.field K m) x : T.field K m) : Ω) = x :=
+  (rfl)
+
+instance : IsScalarTower K (T.realField K m) (T.field K m) :=
+  IsScalarTower.of_algebraMap_eq' rfl
+
+instance : FiniteDimensional (T.realField K m) (T.field K m) :=
+  Module.Finite.of_restrictScalars_finite K _ _
+
+instance : FiniteDimensional K (T.realField K m) :=
+  FiniteDimensional.left K (T.realField K m) (T.field K m)
+
+instance : IsGalois (T.realField K m) (T.field K m) :=
+  IsGalois.tower_top_of_isGalois K _ _
+
+/-- The real field is abelian over `K`, as a subfield of the cyclotomic field `K(ζ_m)`. -/
+instance : IsAbelianGalois K (T.realField K m) :=
+  have := IsCyclotomicExtension.isAbelianGalois {m} K (T.field K m)
+  IsAbelianGalois.tower_bot K (T.realField K m) (T.field K m)
+
+/-- The image of the generator `ζ_m + ζ_m⁻¹` of the real field in `K(ζ_m)`. -/
+theorem algebraMap_realField_root_add_inv :
+    algebraMap (T.realField K m) (T.field K m) ⟨_, T.root_add_inv_mem_realField K m⟩ =
+      T.zeta K m + (T.zeta K m)⁻¹ :=
+  Subtype.ext (by simp)
+
+/-- An automorphism of `K(ζ_m)` over `K(ζ_m + ζ_m⁻¹)` is determined by its value at `ζ_m`. -/
+private theorem algEquiv_ext_zeta {g g' : T.field K m ≃ₐ[T.realField K m] T.field K m}
+    (h : g (T.zeta K m) = g' (T.zeta K m)) : g = g' := by
+  have htop : IntermediateField.adjoin K {T.zeta K m} = ⊤ :=
+    adjoin_eq_top_of_algebra K _
+      (IsCyclotomicExtension.adjoin_primitive_root_eq_top (T.isPrimitiveRoot_zeta K m))
+  exact TauCeti.IntermediateField.algEquiv_ext_of_adjoin_eq_top
+    (adjoin_eq_top_of_adjoin_eq_top K htop) (by rintro _ rfl; exact h)
+
+/-- Every automorphism of `K(ζ_m)` over the real field `K(ζ_m + ζ_m⁻¹)` sends `ζ_m` to `ζ_m` or
+to `ζ_m⁻¹`. -/
+theorem apply_zeta_eq_or_eq_inv (g : T.field K m ≃ₐ[T.realField K m] T.field K m) :
+    g (T.zeta K m) = T.zeta K m ∨ g (T.zeta K m) = (T.zeta K m)⁻¹ := by
+  have hz : T.zeta K m ≠ 0 := (T.isPrimitiveRoot_zeta K m).ne_zero (NeZero.ne m)
+  refine (TauCeti.add_inv_eq_add_inv_iff hz ((map_ne_zero g).2 hz)).1 ?_
+  rw [← map_inv₀, ← map_add, ← algebraMap_realField_root_add_inv, AlgEquiv.commutes]
+
+variable {T K m}
+
+/-- An automorphism of `K(ζ_m) / K` inverting `ζ_m` fixes the real field `K(ζ_m + ζ_m⁻¹)`. -/
+theorem apply_algebraMap_realField {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) (x : T.realField K m) :
+    σ (algebraMap (T.realField K m) (T.field K m) x) = algebraMap _ _ x := by
+  have : σ.toAlgHom.comp (IsScalarTower.toAlgHom K (T.realField K m) (T.field K m)) =
+      IsScalarTower.toAlgHom K _ _ :=
+    algHom_ext_of_eq_adjoin K (T.realField_def K m) fun y hy ↦ by
+      obtain rfl : y = T.root m + (T.root m)⁻¹ := hy
+      rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
+        algebraMap_realField_root_add_inv, map_add, map_inv₀, hσ, inv_inv, add_comm]
+  exact DFunLike.congr_fun this x
+
+/-- An automorphism of `K(ζ_m) / K` inverting `ζ_m`, viewed as an automorphism of `K(ζ_m)` over
+the real field. -/
+private noncomputable def realFieldAlgEquiv {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) :
+    T.field K m ≃ₐ[T.realField K m] T.field K m :=
+  AlgEquiv.ofCommutes σ.toRingEquiv (apply_algebraMap_realField hσ)
+
+private theorem realFieldAlgEquiv_apply {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) (x : T.field K m) :
+    realFieldAlgEquiv hσ x = σ x :=
+  (rfl)
+
+/-- The automorphisms of `K(ζ_m)` over the real field are the identity and the automorphism `σ`
+inverting `ζ_m`. -/
+private theorem eq_one_or_eq_realFieldAlgEquiv {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) (g : T.field K m ≃ₐ[T.realField K m] T.field K m) :
+    g = 1 ∨ g = realFieldAlgEquiv hσ :=
+  (T.apply_zeta_eq_or_eq_inv K m g).imp (algEquiv_ext_zeta T K m)
+    fun h ↦ algEquiv_ext_zeta T K m (h.trans hσ.symm)
+
+/-- For `m > 2`, the automorphism inverting `ζ_m` is nontrivial over the real field. -/
+private theorem realFieldAlgEquiv_ne_one (hm : 2 < m) {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) : realFieldAlgEquiv hσ ≠ 1 := by
+  intro h1
+  have hz := T.isPrimitiveRoot_zeta K m
+  have hinv : (T.zeta K m)⁻¹ = T.zeta K m := by
+    rw [← hσ, ← realFieldAlgEquiv_apply hσ, h1, AlgEquiv.one_apply]
+  have h2 : T.zeta K m ^ 2 = 1 := by
+    rw [sq]
+    nth_rw 1 [← hinv]
+    exact inv_mul_cancel₀ (hz.ne_zero (NeZero.ne m))
+  have := Nat.le_of_dvd two_pos (hz.pow_eq_one_iff_dvd 2 |>.1 h2)
+  omega
+
+/-- For `m > 2`, the automorphisms of `K(ζ_m)` over the real field are exactly the identity and
+the automorphism `σ` inverting `ζ_m`. -/
+private theorem univ_eq_pair_realFieldAlgEquiv
+    [DecidableEq (T.field K m ≃ₐ[T.realField K m] T.field K m)]
+    {σ : T.field K m ≃ₐ[K] T.field K m} (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) :
+    (Finset.univ : Finset (T.field K m ≃ₐ[T.realField K m] T.field K m)) =
+      {1, realFieldAlgEquiv hσ} :=
+  (Finset.eq_univ_iff_forall.2 fun g ↦ by simpa using eq_one_or_eq_realFieldAlgEquiv hσ g).symm
+
+/-- **The degree of `K(ζ_m)` over its real field is `2` for `m > 2`**, when some automorphism of
+`K(ζ_m) / K` inverts `ζ_m`. -/
+theorem finrank_realField_of_two_lt (hm : 2 < m) {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) :
+    Module.finrank (T.realField K m) (T.field K m) = 2 := by
+  classical
+  rw [← IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    univ_eq_pair_realFieldAlgEquiv hσ, Finset.card_pair (realFieldAlgEquiv_ne_one hm hσ).symm]
+
+/-- **The relative norm to the real field for `m > 2`**: if `σ` is an automorphism of
+`K(ζ_m) / K` inverting `ζ_m`, then the norm from `K(ζ_m)` to `K(ζ_m + ζ_m⁻¹)` sends `x` to
+`x * σ x`. -/
+theorem algebraMap_norm_realField_of_two_lt (hm : 2 < m) {σ : T.field K m ≃ₐ[K] T.field K m}
+    (hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹) (x : T.field K m) :
+    algebraMap (T.realField K m) (T.field K m) (Algebra.norm (T.realField K m) x) = x * σ x := by
+  classical
+  rw [Algebra.norm_eq_prod_automorphisms, univ_eq_pair_realFieldAlgEquiv hσ,
+    Finset.prod_pair (realFieldAlgEquiv_ne_one hm hσ).symm, AlgEquiv.one_apply,
+    realFieldAlgEquiv_apply]
+
+/-- For `m ≤ 2`, the only automorphism of `K(ζ_m)` over its real field is the identity. -/
+private theorem subsingleton_realField_algEquiv (hm : m ≤ 2) :
+    Subsingleton (T.field K m ≃ₐ[T.realField K m] T.field K m) := by
+  have hz := T.isPrimitiveRoot_zeta K m
+  have hinv : (T.zeta K m)⁻¹ = T.zeta K m := by
+    refine inv_eq_of_mul_eq_one_left ?_
+    rw [← sq, hz.pow_eq_one_iff_dvd]
+    have := NeZero.pos m
+    interval_cases m <;> norm_num
+  refine ⟨fun g g' ↦ algEquiv_ext_zeta T K m ?_⟩
+  rcases T.apply_zeta_eq_or_eq_inv K m g with h | h <;>
+    rcases T.apply_zeta_eq_or_eq_inv K m g' with h' | h' <;>
+    rw [h, h'] <;> simp [hinv]
+
+variable (T K) in
+/-- The degree of `K(ζ_m)` over its real field is `1` for `m ≤ 2`. -/
+theorem finrank_realField_of_le_two (hm : m ≤ 2) :
+    Module.finrank (T.realField K m) (T.field K m) = 1 := by
+  have := subsingleton_realField_algEquiv (T := T) (K := K) hm
+  rw [← IsGalois.card_aut_eq_finrank, Nat.card_unique]
+
+/-- **The relative norm to the real field for `m ≤ 2`** is the identity: then `K(ζ_m)` is its own
+real field. -/
+theorem algebraMap_norm_realField_of_le_two (hm : m ≤ 2) (x : T.field K m) :
+    algebraMap (T.realField K m) (T.field K m) (Algebra.norm (T.realField K m) x) = x := by
+  have := subsingleton_realField_algEquiv (T := T) (K := K) hm
+  rw [Algebra.norm_eq_prod_automorphisms, Fintype.prod_subsingleton _ 1, AlgEquiv.one_apply]
+
+variable (T K) in
+/-- For `m ∣ n`, `K(ζ_n + ζ_n⁻¹)` as a `K(ζ_m + ζ_m⁻¹)`-algebra through the inclusion of real
+fields of the tower. It is not an instance, since the divisibility `m ∣ n` cannot be inferred. -/
+abbrev realFieldAlgebra {n : ℕ} [NeZero n] (h : m ∣ n) :
+    Algebra (T.realField K m) (T.realField K n) :=
+  (inclusion (T.realField_le K h)).toAlgebra
+
+variable (T K) in
+/-- **The norms around the square of real and full fields agree.** For `m ∣ n` and
+`x ∈ K(ζ_n)`, the norm down to `K(ζ_m + ζ_m⁻¹)` through `K(ζ_n + ζ_n⁻¹)` equals the norm through
+`K(ζ_m)`: both are the norm from `K(ζ_n)` to `K(ζ_m + ζ_m⁻¹)`. -/
+theorem norm_norm_realField_eq_norm_norm_field {n : ℕ} [NeZero n] (h : m ∣ n)
+    (x : T.field K n) :
+    letI := T.realFieldAlgebra K h
+    letI := T.fieldAlgebra K h
+    Algebra.norm (T.realField K m) (Algebra.norm (T.realField K n) x) =
+      Algebra.norm (T.realField K m) (Algebra.norm (T.field K m) x) := by
+  let _ := T.realFieldAlgebra K h
+  let _ := T.fieldAlgebra K h
+  let _ : Algebra (T.realField K m) (T.field K n) :=
+    (inclusion ((T.realField_le_field K m).trans (T.field_le K h))).toAlgebra
+  have : IsScalarTower (T.realField K m) (T.realField K n) (T.field K n) :=
+    IsScalarTower.of_algebraMap_eq fun y ↦ (inclusion_inclusion _ _ y).symm
+  have : IsScalarTower (T.realField K m) (T.field K m) (T.field K n) :=
+    IsScalarTower.of_algebraMap_eq fun y ↦ (inclusion_inclusion _ _ y).symm
+  rw [Algebra.norm_norm, Algebra.norm_norm]
+
+end RealField
+
+section Complex
+
+open ComplexConjugate
+
+variable (T : CompatibleCyclotomicTower ℂ) {K : Type*} [Field K] [Algebra K ℂ] {m : ℕ} [NeZero m]
+
+/-- **The relative norm to the real field is a squared absolute value.** For a compatible
+cyclotomic tower in `ℂ` over a field `K` whose image in `ℂ` is real (for instance `K = ℚ`) and
+`m > 2`, the relative norm from `K(ζ_m)` to `K(ζ_m + ζ_m⁻¹)` sends `x` to `x * conj x`: complex
+conjugation restricts to the automorphism of `K(ζ_m) / K` inverting `ζ_m`. -/
+theorem coe_norm_realField_eq_mul_conj (hK : ∀ a : K, conj (algebraMap K ℂ a) = algebraMap K ℂ a)
+    (hm : 2 < m) (x : T.field K m) :
+    ((Algebra.norm (T.realField K m) x : T.realField K m) : ℂ) = x * conj (x : ℂ) := by
+  -- Complex conjugation is a `K`-automorphism of `ℂ`; it restricts to the normal field `K(ζ_m)`.
+  let c : ℂ ≃ₐ[K] ℂ := AlgEquiv.ofCommutes (starRingAut : ℂ ≃+* ℂ) hK
+  let σ := c.restrictNormal (T.field K m)
+  have hσ' (y : T.field K m) : ((σ y : T.field K m) : ℂ) = conj (y : ℂ) :=
+    c.restrictNormal_commutes (T.field K m) y
+  have hσ : σ (T.zeta K m) = (T.zeta K m)⁻¹ := Subtype.ext <| by
+    rw [hσ', IntermediateField.coe_inv, coe_zeta, Complex.inv_eq_conj
+      (Complex.norm_eq_one_of_pow_eq_one (T.isPrimitiveRoot_root m).pow_eq_one (NeZero.ne m))]
+  rw [← coe_algebraMap_realField, algebraMap_norm_realField_of_two_lt hm hσ,
+    IntermediateField.coe_mul, hσ']
+
+end Complex
 
 end CompatibleCyclotomicTower
 
