@@ -28,8 +28,8 @@ the following are equivalent.
 4. For one, equivalently for every, `t ≠ 0`, the time-`t` map is weakly mixing: its square
    `Prod.map (t +ᵥ ·) (t +ᵥ ·)` is ergodic for `μ × μ`.
 
-The equivalence of 2 and 3, and the implication from 2 to 1, are in the sibling files
-`WeakMixing.Koopman` and `WeakMixing.Product`. The equivalent condition that functions of integral
+The implications from 3 to 2 and from 2 to 1 are in the sibling files `WeakMixing.Koopman` and
+`WeakMixing.Product`. The equivalent condition that functions of integral
 `0` have spectral measures vanishing on singletons is in `WeakMixing.Spectral`.
 
 * From 1 to 3: if `f (t +ᵥ x) = χ t * f x` with `|χ t| = 1`, then `f x * conj (f y)` is invariant
@@ -48,6 +48,9 @@ the unit speed flow on `ℝ / ℤ` is the identity.
 
 ## Main results
 
+* `MeasureTheory.Measure.IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction` and
+  `MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`: eigenfunctions of a weakly mixing
+  flow are almost everywhere constant, and this characterizes weak mixing.
 * `MeasureTheory.Measure.IsWeaklyMixing.prod`: products of weakly mixing flows are weakly mixing.
 * `TauCeti.weakMixingVAdd_real_iff_isWeaklyMixing` and
   `TauCeti.weakMixingVAdd_real_iff_tendsto_average`: the equivalence of 1 and 2.
@@ -68,10 +71,49 @@ public section
 
 open Filter MeasureTheory Set Topology
 
+/-- The character `t ↦ exp (2πiat)` has values of norm `1`. -/
+private theorem norm_exp_two_pi_mul_mul_mul_I (a t : ℝ) :
+    ‖Complex.exp (2 * Real.pi * a * t * Complex.I)‖ = 1 := by
+  exact_mod_cast Complex.norm_exp_ofReal_mul_I (2 * Real.pi * a * t)
+
 namespace MeasureTheory.Measure
 
 variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X}
   [IsProbabilityMeasure μ] [VAddInvariantMeasure ℝ X μ]
+
+/-! ### Eigenfunctions of a weakly mixing flow -/
+
+/-- **Eigenfunctions of a weakly mixing action are constant.** For a weakly mixing jointly
+measurable action of `ℝ` preserving a finite measure `μ`, every a.e. strongly measurable
+`f : X → ℂ` with, for some `a` and every `t`, `f(t +ᵥ x) = exp(2πiat) f(x)` for almost every `x`,
+is almost everywhere constant. This is one half of the eigenfunction criterion for weak mixing. -/
+theorem IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction {X : Type*} [MeasurableSpace X]
+    [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X} [IsFiniteMeasure μ]
+    [VAddInvariantMeasure ℝ X μ] (h : IsWeaklyMixing μ) {f : X → ℂ}
+    (hf : AEStronglyMeasurable f μ) {a : ℝ}
+    (heig : ∀ t : ℝ, (fun x => f (t +ᵥ x)) =ᵐ[μ]
+      fun x => Complex.exp (2 * Real.pi * a * t * Complex.I) * f x) :
+    ∃ c : ℂ, f =ᵐ[μ] Function.const X c := by
+  -- The total mass is `0` or `1`, so `μ` is zero or a probability measure.
+  rcases h.measureReal_univ_eq_zero_or_one with h0 | h1
+  · rw [measureReal_eq_zero_iff, measure_univ_eq_zero] at h0
+    exact ⟨0, by simp [h0, Filter.EventuallyEq]⟩
+  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 h1⟩
+  have := h.ergodicVAdd
+  refine (TauCeti.weakMixingVAdd_iff.2 h.ergodicVAdd_prod).exists_ae_eq_const_of_ae_eq_mul hf
+    (norm_exp_two_pi_mul_mul_mul_I a) heig
+
+/-- **The eigenfunction criterion for weak mixing.** A jointly measurable action of `ℝ` preserving
+a probability measure `μ` is weakly mixing exactly when every a.e. strongly measurable
+`f : X → ℂ` with, for some `a` and every `t`, `f(t +ᵥ x) = exp(2πiat) f(x)` for almost every
+`x`, is almost everywhere constant. -/
+theorem isWeaklyMixing_iff_forall_eigenfunction :
+    IsWeaklyMixing μ ↔ ∀ f : X → ℂ, AEStronglyMeasurable f μ → ∀ a : ℝ,
+      (∀ t : ℝ, (fun x => f (t +ᵥ x)) =ᵐ[μ]
+        fun x => Complex.exp (2 * Real.pi * a * t * Complex.I) * f x) →
+      ∃ c : ℂ, f =ᵐ[μ] Function.const X c :=
+  ⟨fun h _ hf _ heig => h.exists_ae_eq_const_of_eigenfunction hf heig,
+    isWeaklyMixing_of_forall_eigenfunction⟩
 
 /-! ### Time maps of a weakly mixing flow -/
 
@@ -116,12 +158,9 @@ when the deviations `|μ((t +ᵥ ·)⁻¹' A ∩ B) - μ(A) μ(B)|` of the corre
 to `0` in Cesàro mean. -/
 theorem weakMixingVAdd_real_iff_isWeaklyMixing : WeakMixingVAdd ℝ X μ ↔ IsWeaklyMixing μ := by
   refine ⟨fun h ↦ isWeaklyMixing_of_forall_eigenfunction fun f hf a heig ↦
-    h.exists_ae_eq_const_of_ae_eq_mul hf (fun t ↦ ?_) heig, fun h ↦ ?_⟩
-  · rw [show (2 * Real.pi * a * t * Complex.I : ℂ) = ((2 * Real.pi * a * t : ℝ) : ℂ) * Complex.I by
-      push_cast; ring]
-    exact Complex.norm_exp_ofReal_mul_I _
-  · have := h.ergodicVAdd
-    exact weakMixingVAdd_iff.2 h.ergodicVAdd_prod
+    h.exists_ae_eq_const_of_ae_eq_mul hf (norm_exp_two_pi_mul_mul_mul_I a) heig, fun h ↦ ?_⟩
+  have := h.ergodicVAdd
+  exact weakMixingVAdd_iff.2 h.ergodicVAdd_prod
 
 /-- **Weak mixing of real flows as Cesàro decay of correlations.** For a jointly measurable action
 of `ℝ` preserving a probability measure, the diagonal action on `X × X` is ergodic exactly when, for

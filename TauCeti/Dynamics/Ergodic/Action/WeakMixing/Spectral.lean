@@ -9,10 +9,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Atoms
 public import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
-import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Basic
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Weak mixing of real flows and spectral measures
@@ -43,42 +41,6 @@ open Filter MeasureTheory Topology TauCeti.Semigroups
 open scoped InnerProductSpace
 
 namespace TauCeti
-
-/-- In the normalization `⟪v, U_{-t} v⟫ = ∫ exp (2πitξ) dσ(ξ)`, the vector `v` has a spectral
-measure vanishing on singletons exactly when it is orthogonal to every eigenspace of the unitary
-group. This rescales `IsUnitary.nullSingletonClass_iff_forall_mem_orthogonal`. -/
-private theorem exists_nullSingletonClass_iff_forall_mem_orthogonal {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {U : StronglyContinuousGroup H}
-    (hU : U.IsUnitary) (v : H) :
-    (∃ σ : Measure ℝ, IsFiniteMeasure σ ∧
-      (∀ t : ℝ, ∫ ξ, Complex.exp (2 * Real.pi * Complex.I * t * ξ) ∂σ = ⟪v, U (-t) v⟫_ℂ) ∧
-        NullSingletonClass σ) ↔
-      ∀ ω : ℝ, v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ := by
-  have hπ : -(2 * Real.pi) ≠ 0 := neg_ne_zero.2 (by positivity)
-  -- Rescaling the frequencies by a nonzero factor preserves vanishing on singletons.
-  have hmap (σ : Measure ℝ) [NullSingletonClass σ] {c : ℝ} (hc : c ≠ 0) :
-      NullSingletonClass (σ.map (c * ·)) :=
-    Measure.nullSingletonClass_map_of_injective (by fun_prop) (mul_right_injective₀ hc)
-  -- The integral in the statement is a characteristic function.
-  have hchar (σ : Measure ℝ) (t : ℝ) :
-      ∫ ξ, Complex.exp (2 * Real.pi * Complex.I * t * ξ) ∂σ = charFun σ (2 * Real.pi * t) := by
-    rw [charFun_apply_real]
-    congr! 3 with ξ
-    push_cast
-    ring
-  constructor
-  · rintro ⟨σ, _, hσ, _⟩
-    have := hmap σ hπ
-    refine (hU.nullSingletonClass_iff_forall_mem_orthogonal v
-      (σ := σ.map (-(2 * Real.pi) * ·)) fun t ↦ ?_).1 this
-    rw [charFun_map_mul, neg_mul_comm, ← hchar, hσ, neg_neg]
-  · intro hv
-    obtain ⟨σ, ⟨_, hσ⟩, -⟩ := hU.existsUnique_spectralMeasure v
-    have := (hU.nullSingletonClass_iff_forall_mem_orthogonal v hσ).2 hv
-    refine ⟨σ.map ((-(2 * Real.pi))⁻¹ * ·), inferInstance, fun t ↦ ?_, hmap σ (inv_ne_zero hπ)⟩
-    rw [hchar, charFun_map_mul, hσ]
-    congr 3
-    field_simp
 
 variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X}
   [IsProbabilityMeasure μ] [VAddInvariantMeasure ℝ X μ]
@@ -113,8 +75,8 @@ theorem weakMixingVAdd_real_iff_exists_spectralMeasure_nullSingletonClass :
             (measurePreserving_vadd (-t) μ) f⟫_ℂ) ∧
         NullSingletonClass σ := by
   refine weakMixingVAdd_real_iff_forall_mem_orthogonal.trans (forall₂_congr fun f _ ↦ ?_)
-  refine (exists_nullSingletonClass_iff_forall_mem_orthogonal
-    (koopmanGroup_isUnitary μ ℂ) f).symm.trans ?_
+  refine ((koopmanGroup_isUnitary μ ℂ).exists_nullSingletonClass_iff_forall_mem_orthogonal
+    f).symm.trans ?_
   have happly (t : ℝ) : koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top (-t) f =
       Lp.compMeasurePreservingₗᵢ ℂ (fun x : X ↦ (-t) +ᵥ x) (measurePreserving_vadd (-t) μ) f :=
     koopmanGroup_apply μ ℂ 2 ENNReal.ofNat_ne_top (-t) f

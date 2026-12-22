@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Analysis.Semigroups.Group.MeanErgodic
+import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Spectral atomic-mass identity for unitary C₀-groups
@@ -24,6 +26,9 @@ norm of the eigenprojection onto `U.eigenspace hU.isComplexLinear ω` as the spe
 * `IsUnitary.norm_starProjection_eigenspace_sq_eq_measureReal_singleton`:
   `‖(U.eigenspace hU.isComplexLinear ω).starProjection v‖ ^ 2 = σ.real {ω}`.
 * `IsUnitary.nullSingletonClass_iff_forall_mem_orthogonal`: `σ` vanishes on singletons exactly when
+  `v` is orthogonal to every common eigenspace.
+* `IsUnitary.exists_nullSingletonClass_iff_forall_mem_orthogonal`: `v` has a spectral measure
+  vanishing on singletons, in the normalization `⟪v, U (-t) v⟫ = ∫ exp (2πitξ) dσ(ξ)`, exactly when
   `v` is orthogonal to every common eigenspace.
 * `IsUnitary.exists_eq_smul_of_mem_eigenspace`: if every vector orthogonal to a fixed vector `e` is
   orthogonal to every common eigenspace, then every common eigenvector is a multiple of `e`.
@@ -94,6 +99,42 @@ theorem nullSingletonClass_iff_forall_mem_orthogonal [CompleteSpace H] (hU : U.I
       hU.norm_starProjection_eigenspace_sq_eq_measureReal_singleton ω v hσ, measureReal_eq_zero_iff]
   simp_rw [h]
   exact ⟨fun h ↦ h.measure_singleton, fun h ↦ ⟨h⟩⟩
+
+/-- **Existence of a spectral measure without atoms.** In the normalization
+`⟪v, U_{-t} v⟫ = ∫ exp (2πitξ) dσ(ξ)`, the vector `v` has a spectral measure vanishing on singletons
+exactly when it is orthogonal to every common eigenspace of the unitary group `U`. This rescales
+`IsUnitary.nullSingletonClass_iff_forall_mem_orthogonal`. -/
+theorem exists_nullSingletonClass_iff_forall_mem_orthogonal [CompleteSpace H]
+    (hU : U.IsUnitary) (v : H) :
+    (∃ σ : Measure ℝ, IsFiniteMeasure σ ∧
+      (∀ t : ℝ, ∫ ξ, Complex.exp (2 * Real.pi * Complex.I * t * ξ) ∂σ = ⟪v, U (-t) v⟫_ℂ) ∧
+        NullSingletonClass σ) ↔
+      ∀ ω : ℝ, v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ := by
+  have hπ : -(2 * Real.pi) ≠ 0 := neg_ne_zero.2 (by positivity)
+  -- Rescaling the frequencies by a nonzero factor preserves vanishing on singletons.
+  have hmap (σ : Measure ℝ) [NullSingletonClass σ] {c : ℝ} (hc : c ≠ 0) :
+      NullSingletonClass (σ.map (c * ·)) :=
+    Measure.nullSingletonClass_map_of_injective (by fun_prop) (mul_right_injective₀ hc)
+  -- The integral in the statement is a characteristic function.
+  have hchar (σ : Measure ℝ) (t : ℝ) :
+      ∫ ξ, Complex.exp (2 * Real.pi * Complex.I * t * ξ) ∂σ = charFun σ (2 * Real.pi * t) := by
+    rw [charFun_apply_real]
+    congr! 3 with ξ
+    push_cast
+    ring
+  constructor
+  · rintro ⟨σ, _, hσ, _⟩
+    have := hmap σ hπ
+    refine (hU.nullSingletonClass_iff_forall_mem_orthogonal v
+      (σ := σ.map (-(2 * Real.pi) * ·)) fun t ↦ ?_).1 this
+    rw [charFun_map_mul, neg_mul_comm, ← hchar, hσ, neg_neg]
+  · intro hv
+    obtain ⟨σ, ⟨_, hσ⟩, -⟩ := hU.existsUnique_spectralMeasure v
+    have := (hU.nullSingletonClass_iff_forall_mem_orthogonal v hσ).2 hv
+    refine ⟨σ.map ((-(2 * Real.pi))⁻¹ * ·), inferInstance, fun t ↦ ?_, hmap σ (inv_ne_zero hπ)⟩
+    rw [hchar, charFun_map_mul, hσ]
+    congr 3
+    field_simp
 
 /-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to every
 common eigenspace of `U`, then every common eigenvector of `U` is a multiple of `e`. -/

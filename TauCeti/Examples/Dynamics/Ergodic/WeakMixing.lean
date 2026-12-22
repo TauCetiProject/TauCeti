@@ -97,7 +97,8 @@ theorem TwoPoint.preimage_vadd (t : ℝ) (s : Set TwoPoint) : (fun x => t +ᵥ x
   simp only [TwoPoint.vadd_eq, preimage_id']
 
 /-- The trivial action of `ℝ` on the two-point space is jointly measurable. -/
-instance instMeasurableVAdd₂TwoPoint : MeasurableVAdd₂ ℝ TwoPoint := ⟨measurable_snd⟩
+instance instMeasurableVAdd₂TwoPoint : MeasurableVAdd₂ ℝ TwoPoint :=
+  ⟨by simpa only [TwoPoint.vadd_eq, Function.uncurry_def] using measurable_snd⟩
 
 /-- The trivial action of `ℝ` on the two-point space preserves every measure. -/
 instance instVAddInvariantMeasureTwoPoint (μ : Measure TwoPoint) :
