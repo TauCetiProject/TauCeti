@@ -22,6 +22,9 @@ composite of its character with `f` (`Representation.character_comp`).
 
 The trace of a monoid-algebra action after `ρ x` is the sum of the translated character values
 weighted by the algebra element's coefficients (`Representation.trace_mul_asAlgebraHom_eq_sum`).
+The trace function of `k[G]` on a representation is determined by its character, and is additive
+in characters (`Representation.trace_asAlgebraHom_eq_sum_of_character_eq_sum`,
+`Representation.trace_asAlgebraHom_eq_of_character_eq`).
 
 As the character vanishes in infinite dimension, a representation whose character is nonzero at
 some element is finite-dimensional
@@ -79,6 +82,30 @@ theorem trace_mul_asAlgebraHom_eq_sum {k G V : Type*} [Field k] [Monoid G] [Fint
   rw [asAlgebraHom_eq_sum, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [mul_smul_comm, ← map_mul ρ, map_smul, character]
+
+/-- **Traces on the monoid algebra are additive in characters.** If the character of a
+representation is a finite sum of characters of other representations, then every element of
+`k[G]` acts on it with the corresponding sum of traces. -/
+theorem trace_asAlgebraHom_eq_sum_of_character_eq_sum {k G V ι : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] {V' : ι → Type*} [∀ i, AddCommGroup (V' i)]
+    [∀ i, Module k (V' i)] {ρ : Representation k G V} {σ : ∀ i, Representation k G (V' i)}
+    (s : Finset ι) (h : ρ.character = ∑ i ∈ s, (σ i).character) (a : MonoidAlgebra k G) :
+    LinearMap.trace k V (ρ.asAlgebraHom a) =
+      ∑ i ∈ s, LinearMap.trace k (V' i) ((σ i).asAlgebraHom a) := by
+  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
+      ∑ i ∈ s, (LinearMap.trace k (V' i)).comp (σ i).asAlgebraHom.toLinearMap :=
+    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
+      simpa [character, Finset.sum_apply] using congrFun h g
+  simpa using LinearMap.congr_fun hlin a
+
+/-- **The character determines the trace on the monoid algebra.** If two representations have the
+same character, then every element of `k[G]` acts on them with the same trace. -/
+theorem trace_asAlgebraHom_eq_of_character_eq {k G V W : Type*} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
+    {σ : Representation k G W} (h : ρ.character = σ.character) (a : MonoidAlgebra k G) :
+    LinearMap.trace k V (ρ.asAlgebraHom a) = LinearMap.trace k W (σ.asAlgebraHom a) := by
+  simpa using trace_asAlgebraHom_eq_sum_of_character_eq_sum (σ := fun _ : Unit => σ) {()}
+    (by simpa using h) a
 
 /-- The character vanishes on a representation space that is not finite-dimensional. -/
 theorem character_eq_zero_of_not_finite {k G V : Type*} [Field k] [Monoid G]

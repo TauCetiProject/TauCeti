@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Products and powers of submodules of an algebra
@@ -278,5 +279,13 @@ theorem mul_map_mulLeft (M N : Submodule R A) (c : A) :
   rw [map_mulLeft_eq_span_singleton_mul, map_mulLeft_eq_span_singleton_mul, mul_left_comm]
 
 end CommSemiring
+
+variable {O E : Type*} [CommRing O] [Field E] [Algebra O E]
+
+/-- The inverse of a nonzero nonunit lies outside the coefficient ring. -/
+theorem inv_algebraMap_notMem_one [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a) :
+    (algebraMap O E a)⁻¹ ∉ (1 : Submodule O E) := by
+  have h := (strictAnti_span_singleton_zpow (E := E) ha hu (show (-1 : ℤ) < 0 by decide)).not_ge
+  simpa only [zpow_zero, zpow_neg_one, ← one_eq_span, span_singleton_le_iff_mem] using h
 
 end Submodule
