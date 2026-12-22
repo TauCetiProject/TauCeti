@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # Functions homogeneous at infinity for a Liouville field
@@ -234,45 +235,50 @@ theorem IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul [Fini
 
 end SmoothTwoForm
 
-/-- **Liouville fields and Hamiltonians homogeneous at infinity.** Let `Z` be a differentiable
-Liouville vector field of a nondegenerate two-form `σ` on a Hausdorff manifold, `L_Z σ = σ`, and
-`F` a `C²` function homogeneous of degree `α` at infinity for `Z`. Then
-`[Z, X_F] = (α - 1) X_F` outside a compact set. -/
+/-- **Liouville fields and Hamiltonians homogeneous at infinity.** Let `Z` be a Liouville vector
+field of a nondegenerate two-form `σ` on a Hausdorff manifold, `L_Z σ = σ`, and `F` a function
+homogeneous of degree `α` at infinity for `Z`, with `Z` differentiable and `F` of class `C²`
+outside a compact set. Then `[Z, X_F] = (α - 1) X_F` outside a compact set. -/
 theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq [IsManifold I ∞ M]
     [FiniteDimensional ℝ E] [T2Space M] {σ : SmoothTwoForm I M}
     (hσ : σ.IsNondegenerate) (hZσ : IsLiouvilleVectorField σ.val Z)
-    (hZ : MDifferentiable I I.tangent (fun y ↦ (Z y : TangentBundle I M)))
-    (hF : ContMDiff I 𝓘(ℝ) 2 F) (hFZ : IsHomogeneousAtInfinity Z α F) :
+    (hZ : ∀ᶠ x in cocompact M, MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x)
+    (hF : ∀ᶠ x in cocompact M, ContMDiffAt I 𝓘(ℝ) 2 F x) (hFZ : IsHomogeneousAtInfinity Z α F) :
     ∀ᶠ x in cocompact M, mlieBracket I Z (σ.hamiltonianVectorField F) x =
       (α - 1) • σ.hamiltonianVectorField F x := by
   obtain ⟨K, hK, hKF⟩ := isHomogeneousAtInfinity_iff_exists_isCompact.1 hFZ
-  have hX : MDifferentiable I I.tangent
-      (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) :=
-    (hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp)
-      (by rw [one_add_one_eq_two]; exact hF)).mdifferentiable one_ne_zero
-  filter_upwards [hK.compl_mem_cocompact] with x hx
+  filter_upwards [hK.compl_mem_cocompact, hZ, hF] with x hx hZx hFx
+  -- The Hamiltonian vector field of a function `C²` at `x` is `C¹` at `x`.
+  have hX : MDifferentiableAt I I.tangent
+      (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) x := by
+    have hF' : ContMDiffAt I 𝓘(ℝ) (1 + 1) F x := by norm_num [hFx]
+    simp only [SmoothTwoForm.hamiltonianVectorField_def]
+    exact (((SmoothTwoForm.contMDiffAt_inverse_flat (hσ.isInvertible_flat x)).of_le
+      (by simp : (1 : WithTop ℕ∞) ≤ ∞)).clm_bundle_apply
+        hF'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
   exact hσ.mlieBracket_hamiltonianVectorField_eq_sub_one_smul
     (congrFun (isLiouvilleVectorField_iff.1 hZσ) x)
-    (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hKF) (hF x) (hZ x) (hX x)
+    (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hKF) hFx hZx hX
 
 /-! ### Homogeneity along the flow -/
 
-/-- **Homogeneity along the flow.** If `F` is differentiable and homogeneous of degree `α` at
-infinity for a complete `C¹` vector field `Z` on a Hausdorff boundaryless manifold, then outside a
-compact set `K` it scales along the flow `φ_t` of `Z`: `F (φ_t x) = e^(α t) F x` whenever the
-trajectory from `x` to `φ_t x` avoids `K`. -/
+/-- **Homogeneity along the flow.** If `F` is homogeneous of degree `α` at infinity for a complete
+`C¹` vector field `Z` on a Hausdorff boundaryless manifold, and differentiable outside a compact
+set, then outside a compact set `K` it scales along the flow `φ_t` of `Z`:
+`F (φ_t x) = e^(α t) F x` whenever the trajectory from `x` to `φ_t x` avoids `K`. -/
 theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
     [BoundarylessManifold I M] [IsManifold I 1 M] (hFZ : IsHomogeneousAtInfinity Z α F)
     (hcomplete : IsCompleteVectorField Z)
     (hZ : ContMDiff I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)))
-    (hF : MDifferentiable I 𝓘(ℝ) F) :
+    (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∃ K : Set M, IsCompact K ∧ ∀ (x : M) (t : ℝ), (∀ s ∈ uIcc 0 t, flowOf Z s x ∉ K) →
       F (flowOf Z t x) = Real.exp (α * t) * F x := by
-  obtain ⟨K, hK, hKF⟩ := isHomogeneousAtInfinity_iff_exists_isCompact.1 hFZ
+  obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (hFZ.and hF)
   refine ⟨K, hK, fun x t hxt ↦ ?_⟩
   have h := ((hcomplete.isMIntegralCurve_flowOf hZ x).isMIntegralCurveOn (uIcc 0 t))
-    |>.apply_eq_exp_mul_of_mvfderiv_apply_eq_mul isPreconnected_uIcc (fun s _ ↦ hF _)
-      (fun s hs ↦ hKF _ (hxt s hs)) left_mem_uIcc right_mem_uIcc
-  rwa [sub_zero, flowOf_zero] at h
+    |>.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_uIcc
+      (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
+      right_mem_uIcc
+  rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
 
 end TauCeti
