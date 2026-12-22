@@ -82,24 +82,19 @@ theorem IsIdempotentElem.bijective_prod_of_ker_le {S S₁ S₂ : Type*} [CommRin
     (hqs : Function.Surjective q) (hpk : RingHom.ker p ≤ Ideal.span {e})
     (hqk : RingHom.ker q ≤ Ideal.span {1 - e}) :
     Function.Bijective fun x ↦ (p x, q x) := by
-  have hq1 : q e = 1 := by
-    rw [map_sub, map_one, sub_eq_zero] at hq
-    exact hq.symm
-  refine ⟨fun x x' hxx ↦ ?_, fun ⟨y₁, y₂⟩ ↦ ?_⟩
-  · have h₁ : x - x' ∈ RingHom.ker p := by
-      rw [RingHom.mem_ker, map_sub, sub_eq_zero]
-      exact congrArg (·.1) hxx
-    have h₂ : x - x' ∈ RingHom.ker q := by
-      rw [RingHom.mem_ker, map_sub, sub_eq_zero]
-      exact congrArg (·.2) hxx
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.1 (hpk h₁)
-    obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.1 (hqk h₂)
-    -- `x - x' = e * (x - x') + (1 - e) * (x - x')`, and `e * (1 - e) = 0`
-    linear_combination (-(a + b)) * he.eq - e * hb - (1 - e) * ha
-  · obtain ⟨x, rfl⟩ := hps y₁
-    obtain ⟨y, rfl⟩ := hqs y₂
-    refine ⟨x + e * (y - x), ?_⟩
-    simp [hp, hq1]
+  -- up to isomorphism, `p` and `q` are the quotient maps by `(e)` and `(1 - e)`
+  have hpk' : RingHom.ker p = Ideal.span {e} :=
+    le_antisymm hpk ((Ideal.span_singleton_le_iff_mem _).2 hp)
+  have hqk' : RingHom.ker q = Ideal.span {1 - e} :=
+    le_antisymm hqk ((Ideal.span_singleton_le_iff_mem _).2 hq)
+  let φ := (Ideal.quotEquivOfEq hpk'.symm).trans (RingHom.quotientKerEquivOfSurjective hps)
+  let ψ := (Ideal.quotEquivOfEq hqk'.symm).trans (RingHom.quotientKerEquivOfSurjective hqs)
+  have hφψ : (fun x ↦ (p x, q x)) = Prod.map φ ψ ∘
+      (Ideal.Quotient.mk (Ideal.span {e})).prod (Ideal.Quotient.mk (Ideal.span {1 - e})) :=
+    funext fun x ↦ by simp [φ, ψ]
+  rw [hφψ]
+  exact (φ.bijective.prodMap ψ.bijective).comp (RingHom.prod_bijective_of_isIdempotentElem he
+    he.one_sub (add_sub_cancel e 1) (by rw [mul_sub, mul_one, he.eq, sub_self]))
 
 /-- In a product of semirings over any index type, the elements that are `1` in one factor and `0`
 in the others are orthogonal idempotents. For finitely many factors they are also complete:

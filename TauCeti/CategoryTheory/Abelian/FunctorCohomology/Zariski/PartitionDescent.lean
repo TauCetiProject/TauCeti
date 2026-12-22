@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.CoeffSupport
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
 public import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.Idempotents.Comparable
@@ -19,7 +20,8 @@ Let `ι : C ⥤ CommRingCat` attach a commutative ring to each object of `C`, an
 `F : C ⥤ AddCommGrpCat` be a coefficient functor with partitions (`CategoryTheory.HasPartitions`):
 objects can be cut along the idempotents of their rings, and `F` turns such cuts into products.
 For a functor `R` corepresented by `A` (via `h : R.CorepresentableBy A`) and `a : ι A`, the
-points of `R` whose map out of `A` kills `a` form a subfunctor `h.killingPoints ι a`.
+points of `R` whose map out of `A` kills `a` form a subfunctor `h.killingPoints ι a`
+(`CategoryTheory.Functor.CorepresentableBy.killingPoints`).
 
 * `CategoryTheory.HasPartitions.isDenseFor_killingPoints_sup`: for an idempotent `e` of `ι A`, the
   points whose map out of `A` kills `e` or kills `1 - e` form a subfunctor of `R` dense for `F`.
@@ -53,121 +55,9 @@ universe t t' w w' v u
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] (ι : C ⥤ CommRingCat.{w'})
-
-namespace Functor.CorepresentableBy
-
-variable {R : C ⥤ Type w} {A : C} (h : R.CorepresentableBy A)
-
-/-- For `R` corepresented by `A` and `a : ι A`, the subfunctor of `R` of the points whose map
-`A ⟶ B` sends `a` to `0`. -/
-def killingPoints (a : ι.obj A) : Subfunctor R where
-  obj B := {r | ι.map (h.homEquiv.symm r) a = 0}
-  map {B B'} g r hr := by
-    change ι.map (h.homEquiv.symm (R.map g r)) a = 0
-    rw [← h.homEquiv_symm_comp, Functor.map_comp, CommRingCat.comp_apply, hr, _root_.map_zero]
-
-variable {ι h}
-
-/-- A point lies in `h.killingPoints ι a` exactly when its map out of `A` kills `a`. -/
-@[simp]
-lemma mem_killingPoints_iff (a : ι.obj A) {B : C} (r : R.obj B) :
-    r ∈ (h.killingPoints ι a).obj B ↔ ι.map (h.homEquiv.symm r) a = 0 :=
-  Iff.rfl
-
-variable (ι h)
-
-/-- Every point kills `0`. -/
-@[simp]
-lemma killingPoints_zero : h.killingPoints ι 0 = ⊤ := by
-  ext B r
-  simp
-
-/-- The points killing `a` and `b` kill `a + b`. -/
-lemma killingPoints_inf_le_add (a b : ι.obj A) :
-    h.killingPoints ι a ⊓ h.killingPoints ι b ≤ h.killingPoints ι (a + b) := fun B r ⟨ha, hb⟩ ↦ by
-  rw [mem_killingPoints_iff] at ha hb ⊢
-  rw [_root_.map_add, ha, hb, add_zero]
-
-/-- The points killing `a` kill every multiple of `a`. -/
-lemma killingPoints_le_mul (c a : ι.obj A) :
-    h.killingPoints ι a ≤ h.killingPoints ι (c * a) := fun B r ha ↦ by
-  rw [mem_killingPoints_iff] at ha ⊢
-  rw [_root_.map_mul, ha, mul_zero]
-
-/-- The preimage of `h.killingPoints ι a` under `y : R' ⟶ R` consists of the points killing the
-image of `a` under the map `k : A ⟶ A'` classifying the image of the universal point of `R'`. -/
-lemma preimage_killingPoints {R' : C ⥤ Type w} {A' : C} (h' : R'.CorepresentableBy A') (y : R' ⟶ R)
-    (a : ι.obj A) :
-    (h.killingPoints ι a).preimage y =
-      h'.killingPoints ι (ι.map (h.homEquiv.symm (y.app A' (h'.homEquiv (𝟙 A')))) a) := by
-  ext B r
-  have hk : h.homEquiv.symm (y.app B r) =
-      h.homEquiv.symm (y.app A' (h'.homEquiv (𝟙 A'))) ≫ h'.homEquiv.symm r := by
-    rw [h.homEquiv_symm_comp, ← NatTrans.naturality_apply, ← h'.homEquiv_comp, Category.id_comp,
-      Equiv.apply_symm_apply]
-  simp only [Subfunctor.preimage_obj, Set.mem_preimage, mem_killingPoints_iff]
-  rw [hk, Functor.map_comp, CommRingCat.comp_apply]
-
-/-- A map `π : A ⟶ B` killing `a`, through which every map killing `a` factors uniquely,
-corepresents the subfunctor of points killing `a`. -/
-noncomputable def killingPointsCorepresentableBy {a : ι.obj A} {B : C} {π : A ⟶ B}
-    (hπ : ι.map π a = 0)
-    (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f) :
-    (h.killingPoints ι a).toFunctor.CorepresentableBy B where
-  homEquiv {D} := Equiv.ofBijective
-    (fun g ↦ ⟨h.homEquiv (π ≫ g), by
-      rw [mem_killingPoints_iff, Equiv.symm_apply_apply, Functor.map_comp, CommRingCat.comp_apply,
-        hπ, _root_.map_zero]⟩)
-    ⟨fun g₁ g₂ hg ↦ by
-      have h₁₂ : π ≫ g₁ = π ≫ g₂ := h.homEquiv.injective (congrArg Subtype.val hg)
-      have h₀ : ι.map (π ≫ g₁) a = 0 := by
-        rw [Functor.map_comp, CommRingCat.comp_apply, hπ, _root_.map_zero]
-      exact (huniv _ h₀).unique rfl h₁₂.symm,
-    fun r ↦ by
-      obtain ⟨g, hg, -⟩ := huniv _ r.property
-      exact ⟨g, Subtype.ext (by simp [hg])⟩⟩
-  homEquiv_comp {D D'} g f := Subtype.ext (by
-    -- both sides are values of points of `R`, and `homEquiv` sends `f` to `h.homEquiv (π ≫ f)`
-    change h.homEquiv (π ≫ f ≫ g) = R.map g (h.homEquiv (π ≫ f))
-    rw [← Category.assoc, h.homEquiv_comp])
-
-/-- The point of `h.killingPoints ι a` corresponding to `g : B ⟶ D` is the point of `R` classified
-by `π ≫ g`. -/
-@[simp]
-lemma killingPointsCorepresentableBy_homEquiv_val {a : ι.obj A} {B : C} {π : A ⟶ B}
-    (hπ : ι.map π a = 0)
-    (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f) {D : C}
-    (g : B ⟶ D) :
-    ((h.killingPointsCorepresentableBy ι hπ huniv).homEquiv g).val = h.homEquiv (π ≫ g) :=
-  (rfl)
-
-/-- Under the additive Yoneda bijections, restricting `ℤ[R] ⟶ F` to the points killing `a` is
-`F(π) : F(A) → F(B)`, for `π : A ⟶ B` corepresenting them. -/
-lemma freeHomAddEquiv_killingPointsCorepresentableBy_whiskerRight_comp {a : ι.obj A} {B : C}
-    {π : A ⟶ B} (hπ : ι.map π a = 0)
-    (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f)
-    (F : C ⥤ AddCommGrpCat.{w}) (x : F.obj A) :
-    (h.killingPointsCorepresentableBy ι hπ huniv).freeHomAddEquiv F
-      (Functor.whiskerRight (h.killingPoints ι a).ι AddCommGrpCat.free ≫
-        (h.freeHomAddEquiv F).symm x) = F.map π x := by
-  rw [freeHomAddEquiv_apply, NatTrans.comp_app, Functor.whiskerRight_app]
-  -- the composite of the components is their composite as functions
-  change ((h.freeHomAddEquiv F).symm x).app B
-    (AddCommGrpCat.free.map ((h.killingPoints ι a).ι.app B) (FreeAddCommGroup.of
-      ((h.killingPointsCorepresentableBy ι hπ huniv).homEquiv (𝟙 B)))) = F.map π x
-  rw [← AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of,
-    freeHomAddEquiv_symm_apply_app_of]
-  -- the inclusion takes a point to its value, which is `h.homEquiv (π ≫ 𝟙 B)` by
-  -- `killingPointsCorepresentableBy_homEquiv_val`
-  change F.map (h.homEquiv.symm (h.homEquiv (π ≫ 𝟙 B))) x = F.map π x
-  rw [Equiv.symm_apply_apply, Category.comp_id]
-
-end Functor.CorepresentableBy
+variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{w'}}
 
 open Functor.CorepresentableBy
-
-variable {ι}
 
 section Partition
 
@@ -225,11 +115,18 @@ private lemma isExtEquivFor_biprod_desc_killingPoints (h : R.CorepresentableBy A
       (eU.freeHomAddEquiv F).bijective.prodMap (eV.freeHomAddEquiv F).bijective
     rw [← hQ.of_comp_iff', ← (h.freeHomAddEquiv F).symm.bijective.of_comp_iff]
     have hfun : (Q ∘ P ∘ fun g ↦ α ≫ g) ∘ (h.freeHomAddEquiv F).symm =
-        fun x ↦ (F.map π x, F.map ρ x) := funext fun x ↦ Prod.ext
-      (by simpa [P, Q, α] using
-        h.freeHomAddEquiv_killingPointsCorepresentableBy_whiskerRight_comp ι hπ hπu F x)
-      (by simpa [P, Q, α] using
-        h.freeHomAddEquiv_killingPointsCorepresentableBy_whiskerRight_comp ι hρ hρu F x)
+        fun x ↦ (F.map π x, F.map ρ x) := by
+      funext x
+      have hU := h.freeHomAddEquiv_whiskerRight_comp eU U.ι F ((h.freeHomAddEquiv F).symm x)
+      have hV := h.freeHomAddEquiv_whiskerRight_comp eV V.ι F ((h.freeHomAddEquiv F).symm x)
+      -- the inclusions take the universal points of `U` and `V` to the points `π` and `ρ` of `R`
+      have hvU : U.ι.app B (eU.homEquiv (𝟙 B)) = h.homEquiv (π ≫ 𝟙 B) :=
+        h.killingPointsCorepresentableBy_homEquiv_val ι hπ hπu (𝟙 B)
+      have hvV : V.ι.app E (eV.homEquiv (𝟙 E)) = h.homEquiv (ρ ≫ 𝟙 E) :=
+        h.killingPointsCorepresentableBy_homEquiv_val ι hρ hρu (𝟙 E)
+      rw [AddEquiv.apply_symm_apply, hvU, Equiv.symm_apply_apply, Category.comp_id] at hU
+      rw [AddEquiv.apply_symm_apply, hvV, Equiv.symm_apply_apply, Category.comp_id] at hV
+      exact Prod.ext (by simpa [P, Q, α, eU] using hU) (by simpa [P, Q, α, eV] using hV)
     rwa [hfun]
 
 /-- Let `F` have partitions for `ι`, and let `R` be corepresented by `A`. For an idempotent `e` of
