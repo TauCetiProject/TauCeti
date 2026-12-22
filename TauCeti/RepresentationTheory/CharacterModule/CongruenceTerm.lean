@@ -43,7 +43,8 @@ length of the `Δ`-torsion of `W_a` (`TauCeti.length_characterModule`), at most 
 
 ## Main definitions
 
-* `TauCeti.conjDualRepresentation ρ χ c a`: its conjugate dual twisted by `χ`.
+* `TauCeti.conjDualRepresentation ρ χ c a`: the character module `Hom_ℤ(W_a, ℚ/ℤ)` of
+  `W_a = (O ⧸ a)ⁿ`, on which `g` acts by `y ↦ χ(g^c) · y ∘ ρ((g^c)⁻¹)`.
 * `TauCeti.congruenceTerm ρ χ c`: the supremum of the lengths of the intertwining maps.
 
 ## Main results
@@ -59,11 +60,10 @@ Adapted from leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; 
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
 `src/New/Congruences/Selmer/SelmerData.lean`: `New.Selmer.conjDualHom`,
 `New.Selmer.congruenceTerm`, `New.Selmer.smul_apply_eq_zero_of_mem_conjDualHom` and
-`New.Selmer.congruenceTerm_le`. There `G`
-is the absolute Galois group of a CM field, `c` is complex conjugation, `χ` the cyclotomic
-character and `O` a ring of `ℓ`-adic integers; here they are any group, endomorphism, character
-and discrete valuation ring with finite residue field, the equivariant maps are Mathlib's
-intertwining maps, and `n` may be empty.
+`New.Selmer.congruenceTerm_le`. There `G` is the absolute Galois group of a CM field, `c` is
+complex conjugation, `χ` the cyclotomic character and `O` a ring of `ℓ`-adic integers; here they
+are any group, endomorphism, character and discrete valuation ring with finite residue field, the
+equivariant maps are Mathlib's intertwining maps, and `n` may be empty.
 -/
 
 public section
@@ -164,11 +164,11 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
     have hη' : η (Pi.single i 1) = 0 := by simpa [ev] using congrArg Subtype.val hη
     -- An intertwining map vanishing at `e_i` vanishes at its translates, which span `W`.
     have h : η.toLinearMap = 0 := LinearMap.ext_on_range
-      (span_range_smul_single_eq_top hρ a i) fun h ↦ by
-        have := Representation.IntertwiningMap.isIntertwining _ _ η h (Pi.single i 1)
+      (span_range_smul_single_eq_top hρ a i) fun g' ↦ by
+        have := Representation.IntertwiningMap.isIntertwining _ _ η g' (Pi.single i 1)
         rw [hη', map_zero, reductionRepresentation_apply] at this
         simpa using this
-    exact Representation.IntertwiningMap.ext h
+    exact Representation.IntertwiningMap.ext (by simpa using h)
   have : Finite (W ⧸ (Ideal.span {Δ} • ⊤ : Submodule O W)) :=
     Finite.of_surjective _ (Submodule.mkQ_surjective _)
   calc _ ≤ Module.length O (torsionBy O (CharacterModule W) Δ) :=

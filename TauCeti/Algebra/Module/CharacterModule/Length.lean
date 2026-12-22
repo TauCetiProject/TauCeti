@@ -43,10 +43,10 @@ namespace TauCeti
 
 variable (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
 
-/-- **A module is no longer than its character module.** The characters vanishing on a
-submodule reverse strict inclusions of submodules. -/
+/-- **A module is no longer than its character module.** -/
 theorem length_le_length_characterModule :
     Module.length A M ≤ Module.length A (CharacterModule M) := by
+  -- The characters vanishing on a submodule reverse strict inclusions of submodules.
   have hmem (N : Submodule A M) (y : CharacterModule M) :
       y ∈ LinearMap.ker (CharacterModule.dual N.subtype) ↔ ∀ x ∈ N, y x = 0 := by
     rw [LinearMap.mem_ker]
