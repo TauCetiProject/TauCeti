@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 public import TauCeti.RingTheory.TensorProduct.Free
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Closed subgroup schemes of `GL(C)` inside the units of an algebra `C`
@@ -80,27 +81,8 @@ variable {A : Type w} [CommRing A] [Algebra R A]
 private theorem valueAtOne_unitsLeftMulMatrix (x : (A ⊗[R] C)ˣ) :
     valueAtOne b
       (unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x : Matrix (Fin N) (Fin N) A) = x := by
-  rw [valueAtOne, toLin_unitsLeftMulMatrix, mul_one]
-
-/-- An invertible matrix is left multiplication by a unit exactly when it is left multiplication by
-its value at `1`. -/
-private theorem exists_unitsLeftMulMatrix_eq_iff (g : GL (Fin N) A) :
-    (∃ x, unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x = g) ↔
-      ∀ j, Matrix.toLin (Algebra.TensorProduct.basis A b) (Algebra.TensorProduct.basis A b)
-          (g : Matrix (Fin N) (Fin N) A) (Algebra.TensorProduct.basis A b j) =
-        valueAtOne b (g : Matrix (Fin N) (Fin N) A) * Algebra.TensorProduct.basis A b j := by
-  constructor
-  · rintro ⟨x, rfl⟩ j
-    rw [toLin_unitsLeftMulMatrix, valueAtOne_unitsLeftMulMatrix]
-  · intro h
-    set e := Algebra.TensorProduct.basis A b
-    set x := valueAtOne b (g : Matrix (Fin N) (Fin N) A)
-    -- the endomorphism with matrix `g` is left multiplication by `x`
-    have hg : Matrix.toLin e e (g : Matrix (Fin N) (Fin N) A) = LinearMap.mulLeft A x :=
-      e.ext fun j ↦ h j
-    refine (mem_range_unitsLeftMulMatrix_iff e g).mpr ⟨x, ?_⟩
-    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      ← LinearMap.toMatrix_toLin e e (g : Matrix (Fin N) (Fin N) A), hg, Algebra.toMatrix_lmul_eq]
+  rw [valueAtOne, coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply,
+    mul_one]
 
 end LeftRegular
 
@@ -177,14 +159,15 @@ theorem unitsIdeal_le_ker_iff (T : Set (HGL R N ⊗[R] C)) (p : HGL R N →ₐ[R
       (∃ x, unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x =
           GeneralLinear.pointsMulEquiv N (toConv p)) ∧
         ∀ t ∈ T, Algebra.TensorProduct.map p (AlgHom.id R C) t = 0 := by
-  rw [unitsIdeal, coordinateIdeal_le_ker_iff, exists_unitsLeftMulMatrix_eq_iff, ← map_genericGL]
+  rw [unitsIdeal, coordinateIdeal_le_ker_iff, ← MonoidHom.mem_range,
+    mem_range_unitsLeftMulMatrix_iff_forall_toLin, ← map_genericGL]
   simp only [Set.union_def, Set.mem_ofPred_eq, or_imp, forall_and, Set.forall_mem_range]
   refine and_congr (forall_congr' fun j ↦ ?_) Iff.rfl
   rw [regularRelation, map_sub, sub_eq_zero, Algebra.TensorProduct.map_toLin_basis, map_mul,
     genericElement, map_valueAtOne, coe_map_GL]
   have hbasis : Algebra.TensorProduct.map p (AlgHom.id R C) (Algebra.TensorProduct.basis _ b j) =
       Algebra.TensorProduct.basis A b j := by simp
-  rw [hbasis]
+  rw [hbasis, valueAtOne]
 
 variable {T : Set (HGL R N ⊗[R] C)}
 

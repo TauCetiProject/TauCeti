@@ -82,6 +82,7 @@ theorem basis_repr_rTensor {R A A' M ι : Type*} [CommSemiring R] [Semiring A] [
 
 /-- The coordinates of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] C` are `φ` applied to the
 coordinates of `x`: `Algebra.TensorProduct.basis_repr_rTensor` for the algebra map `φ ⊗ id`. -/
+@[simp]
 theorem basis_repr_map {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [CommSemiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (b : Module.Basis ι R C)
     (φ : A →ₐ[R] A') (x : A ⊗[R] C) (i : ι) :

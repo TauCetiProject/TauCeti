@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
-import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
+import TauCeti.LinearAlgebra.CliffordAlgebra.VectorCoprojection
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -25,8 +25,8 @@ vanishing loci of equations in the coordinates of the unit and of its inverse, t
 for every `A`:
 
 * `α(g) ι(eₖ) g⁻¹` and `α(g⁻¹) ι(eₖ) g` lie in `ι(A^n)`, for the coordinate vectors `eₖ`. As
-  `ι(R^n)` is a direct summand of `C(q)`, the projection onto a complement turns this into the
-  vanishing of coordinates;
+  `ι(R^n)` is a direct summand of `C(q)`, the projection onto a complement
+  (`CliffordAlgebra.vectorCoprojection`) turns this into the vanishing of coordinates;
 * for `GSpin`, the odd part of `g` vanishes;
 * for `GPin`, the products of the coordinates of the even part of `g` with those of its odd part
   vanish: by `CliffordAlgebra.isLocallyHomogeneous_units_iff` this is local homogeneity of the unit
@@ -160,33 +160,12 @@ end Subgroups
 
 section Conditions
 
-/-- A projection of `C(q)` with kernel `ι(R^n)`, onto a complement of the vectors. -/
-private noncomputable def coprojection : CliffordAlgebra q →ₗ[R] CliffordAlgebra q :=
-  LinearMap.id - ι q ∘ₗ (exists_leftInverse_ι_of_free q).choose
-
-private theorem coprojection_comp_ι : coprojection q ∘ₗ ι q = 0 := by
-  ext1 k
-  refine LinearMap.ext fun r ↦ ?_
-  simp [coprojection, (exists_leftInverse_ι_of_free q).choose_spec _]
-
 variable {q} {A : Type w} [CommRing A] [Algebra R A]
-
-private theorem mem_range_baseChange_ι_iff (z : A ⊗[R] CliffordAlgebra q) :
-    z ∈ LinearMap.range ((ι q).baseChange A) ↔ (coprojection q).baseChange A z = 0 := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, coprojection_comp_ι,
-      LinearMap.baseChange_zero, LinearMap.zero_apply]
-  · intro hz
-    refine ⟨((exists_leftInverse_ι_of_free q).choose).baseChange A z, ?_⟩
-    rw [coprojection, LinearMap.baseChange_sub, LinearMap.sub_apply, LinearMap.baseChange_id,
-      LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp, LinearMap.comp_apply] at hz
-    exact hz.symm
 
 /-- The element `α(x) ι(eₖ) y` of `A ⊗[R] C(q)`, projected to a complement of the vectors. -/
 private noncomputable def normalizerEquation (x y : A ⊗[R] CliffordAlgebra q) (k : Fin n) :
     A ⊗[R] CliffordAlgebra q :=
-  (coprojection q).baseChange A
+  (vectorCoprojection q).baseChange A
     ((involute (Q := q)).toLinearMap.baseChange A x * (1 ⊗ₜ[R] ι q (Pi.single k 1)) * y)
 
 private theorem forall_normalizerEquation_eq_zero_iff (x y : A ⊗[R] CliffordAlgebra q) :
@@ -196,7 +175,8 @@ private theorem forall_normalizerEquation_eq_zero_iff (x y : A ⊗[R] CliffordAl
   have hk (k : Fin n) : normalizerEquation x y k = 0 ↔
       involute (baseChangeFormEquiv q A x) * baseChangeHom q A (ι q (Pi.single k 1)) *
         baseChangeFormEquiv q A y ∈ LinearMap.range (ι (baseChangeForm q A)) := by
-    rw [normalizerEquation, ← mem_range_baseChange_ι_iff, ← baseChangeFormEquiv_mem_range_ι_iff,
+    rw [normalizerEquation, baseChange_vectorCoprojection_eq_zero_iff,
+      ← baseChangeFormEquiv_mem_range_ι_iff,
       map_mul, map_mul, baseChangeFormEquiv_baseChange_involute, baseChangeFormEquiv_tmul, one_smul]
   constructor
   · intro h m

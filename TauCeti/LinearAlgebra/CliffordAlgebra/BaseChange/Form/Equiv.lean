@@ -26,6 +26,7 @@ image of the scalar extension of `ι`.
 ## Main declarations
 
 * `CliffordAlgebra.baseChangeFormEquiv`: the isomorphism `A ⊗[R] C(q) ≃ₐ[A] C(q_A)`.
+* `CliffordAlgebra.baseChangeFormEquiv_symm_ι`: the inverse on vectors.
 * `CliffordAlgebra.baseChangeFormEquiv_baseChange_involute`,
   `CliffordAlgebra.baseChangeFormEquiv_baseChange_reverse`: compatibility with the involutions.
 * `CliffordAlgebra.proj_evenOdd_baseChangeFormEquiv`: compatibility with the `ℤ/2`-grading.
@@ -84,24 +85,31 @@ private theorem tensorVector_mul_self (m : n → A) :
     · rw [hdiag, add_zero]
     · rw [add_comm]
       exact hlt h
-  have hzero : ∑ p : n × n, (m p.1 * m p.2) • ((1 : A) ⊗ₜ[R] c p.1 p.2) = 0 := by
-    rw [Fintype.sum_prod_type]
+  have hc (i j : n) : ι q (Pi.single i 1) * ι q (Pi.single j 1) - algebraMap R _ (M i j) = c i j :=
+    rfl
+  -- replacing `ι(eᵢ) ι(eⱼ)` by the coefficient `M i j` does not change the double sum
+  have hsum : ∑ p : n × n, (m p.1 * m p.2) •
+        ((1 : A) ⊗ₜ[R] (ι q (Pi.single p.1 1) * ι q (Pi.single p.2 1))) =
+      ∑ p : n × n, (m p.1 * m p.2) •
+        ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M p.1 p.2)) := by
+    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Fintype.sum_prod_type]
+    simp only [← smul_sub, ← TensorProduct.tmul_sub, hc]
     refine Finset.sum_sum_eq_zero_of_diag _ (fun i _ ↦ ?_) fun i _ j _ _ ↦ ?_
     · rw [hdiag, TensorProduct.tmul_zero, smul_zero]
     · rw [mul_comm (m j), ← smul_add, ← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero,
         smul_zero]
-  rw [tensorVector_apply, Finset.sum_mul_sum, ← Finset.sum_product', Finset.univ_product_univ,
-    ← sub_eq_zero, ← hzero, baseChangeForm_apply, dotProduct, map_sum]
-  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum]
-  rw [← Finset.sum_product', Finset.univ_product_univ, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun p _ ↦ ?_
-  have halg : algebraMap A (A ⊗[R] CliffordAlgebra q) (m p.1 * (M.map (algebraMap R A) p.1 p.2 *
-      m p.2)) = (m p.1 * m p.2) • ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M p.1 p.2)) := by
+  have halg (i j : n) : algebraMap A (A ⊗[R] CliffordAlgebra q)
+        (m i * (M.map (algebraMap R A) i j * m j)) =
+      (m i * m j) • ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M i j)) := by
     rw [Matrix.map_apply, ← Algebra.TensorProduct.algebraMap_apply',
       IsScalarTower.algebraMap_apply R A (A ⊗[R] CliffordAlgebra q), Algebra.smul_def, ← map_mul]
-    ring_nf
-  rw [halg, smul_mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← smul_sub,
-    ← TensorProduct.tmul_sub]
+    congr 1
+    ring
+  rw [tensorVector_apply, Finset.sum_mul_sum, ← Fintype.sum_prod_type']
+  simp only [smul_mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  rw [hsum, baseChangeForm_apply, dotProduct, map_sum, Fintype.sum_prod_type]
+  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ (halg i j).symm
 
 /-- **The Clifford algebra of `q_A` is the scalar extension of that of `q`**: the isomorphism of
 `A`-algebras `A ⊗[R] C(q) ≃ C(q_A)` extending `CliffordAlgebra.baseChangeHom`, with no assumption
@@ -136,6 +144,14 @@ theorem baseChangeFormEquiv_tmul (a : A) (x : CliffordAlgebra q) :
 theorem baseChangeFormEquiv_symm_baseChangeHom (x : CliffordAlgebra q) :
     (baseChangeFormEquiv q A).symm (baseChangeHom q A x) = 1 ⊗ₜ[R] x := by
   rw [AlgEquiv.symm_apply_eq, baseChangeFormEquiv_tmul, one_smul]
+
+/-- The inverse isomorphism sends a vector `ι(m)` with `m ∈ A^n` to `∑ᵢ mᵢ ⊗ ι(eᵢ)`. -/
+@[simp]
+theorem baseChangeFormEquiv_symm_ι (m : n → A) :
+    (baseChangeFormEquiv q A).symm (ι (baseChangeForm q A) m) =
+      ∑ i, m i ⊗ₜ[R] ι q (Pi.single i 1) := by
+  rw [AlgEquiv.symm_apply_eq, ι_eq_sum_smul_baseChangeHom, map_sum]
+  simp only [baseChangeFormEquiv_tmul]
 
 /-- `baseChangeFormEquiv` carries the scalar extension of the grade involution of `C(q)` to the
 grade involution of `C(q_A)`. -/

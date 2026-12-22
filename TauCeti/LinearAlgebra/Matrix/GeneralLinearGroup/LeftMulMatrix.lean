@@ -59,8 +59,6 @@ automorphisms of `R'`.
 ## Main results
 
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
-* `TauCeti.toLin_unitsLeftMulMatrix`: the endomorphism with matrix `unitsLeftMulMatrix b x` is left
-  multiplication by `x`.
 * `TauCeti.toMatrix_algHom_mul_leftMulMatrix`: the matrix of an algebra homomorphism
   `S →ₐ[R] T` intertwines left multiplication on `S` and on `T`.
 * `TauCeti.unitsLeftMulMatrix_algEquiv`: an algebra isomorphism `S ≃ₐ[R] T` conjugates the
@@ -70,6 +68,8 @@ automorphisms of `R'`.
 * `TauCeti.mem_range_unitsLeftMulMatrix_iff`: an invertible matrix lies in
   `(unitsLeftMulMatrix b).range` iff its underlying matrix lies in
   `(Algebra.leftMulMatrix b).range`.
+* `TauCeti.mem_range_unitsLeftMulMatrix_iff_forall_toLin`: this holds iff the endomorphism `f` of
+  `S` with matrix `g` satisfies `f (b j) = f 1 * b j` for every `j`.
 * `TauCeti.unitsLeftMulMatrix_map`: for `φ : A →ₐ[R] B`, the embedding of `(A ⊗[R] S)ˣ` in
   `GL ι A` is carried by `φ` to the embedding of `(B ⊗[R] S)ˣ` in `GL ι B`.
 * `TauCeti.unitsLeftMulMatrix_baseChange_glMapMulAut`: entrywise action of `τ : R' ≃ₐ[R] R'`
@@ -115,12 +115,6 @@ theorem coe_unitsLeftMulMatrix (x : Sˣ) :
 theorem unitsLeftMulMatrix_apply (x : Sˣ) (i j : ι) :
     (unitsLeftMulMatrix b x : Matrix ι ι R) i j = b.repr ((x : S) * b j) i :=
   Algebra.leftMulMatrix_eq_repr_mul b (x : S) i j
-
-/-- The endomorphism of `S` with matrix `unitsLeftMulMatrix b x` is left multiplication by `x`. -/
-theorem toLin_unitsLeftMulMatrix (x : Sˣ) (y : S) :
-    Matrix.toLin b b (unitsLeftMulMatrix b x : Matrix ι ι R) y = x * y := by
-  refine b.ext_elem fun i ↦ ?_
-  rw [Matrix.repr_toLin, coe_unitsLeftMulMatrix, Algebra.leftMulMatrix_mulVec_repr]
 
 /-- Left multiplication by a unit determines the unit. -/
 theorem unitsLeftMulMatrix_injective : Function.Injective (unitsLeftMulMatrix b) := fun _ _ h =>
@@ -196,8 +190,30 @@ theorem mem_range_unitsLeftMulMatrix_iff [Ring S] [Algebra R S] (b : Module.Basi
     obtain ⟨u, rfl⟩ := ha_unit
     exact ⟨u, Units.ext (by simpa [coe_unitsLeftMulMatrix] using ha)⟩
 
+/-- An invertible matrix is left multiplication by a unit if and only if it is left multiplication
+by its value at `1`: writing `f` for the endomorphism of `S` with matrix `g`, the condition is
+`f (b j) = f 1 * b j` for every `j`. -/
+theorem mem_range_unitsLeftMulMatrix_iff_forall_toLin [Ring S] [Algebra R S]
+    (b : Module.Basis ι R S) (g : GL ι R) :
+    g ∈ (unitsLeftMulMatrix b).range ↔
+      ∀ j, Matrix.toLin b b (g : Matrix ι ι R) (b j) =
+        Matrix.toLin b b (g : Matrix ι ι R) 1 * b j := by
+  constructor
+  · rintro ⟨x, rfl⟩ j
+    simp only [coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply,
+      mul_one]
+  · intro h
+    -- the endomorphism with matrix `g` is left multiplication by its value at `1`
+    have hg : Matrix.toLin b b (g : Matrix ι ι R) =
+        LinearMap.mulLeft R (Matrix.toLin b b (g : Matrix ι ι R) 1) := b.ext h
+    refine (mem_range_unitsLeftMulMatrix_iff b g).mpr
+      ⟨Matrix.toLin b b (g : Matrix ι ι R) 1, ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← Algebra.toMatrix_lmul_eq, ← hg,
+      LinearMap.toMatrix_toLin]
+
 /-- **The regular representation is natural in the scalars.** For `φ : A →ₐ[R] B`, applying
 `φ ⊗ S` to a unit of `A ⊗[R] S` applies `φ` to the entries of its matrix in the basis `1 ⊗ bᵢ`. -/
+@[simp, grind =]
 theorem unitsLeftMulMatrix_map {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [Ring S] [Algebra R S] (b : Module.Basis ι R S) (φ : A →ₐ[R] B) (x : (A ⊗[R] S)ˣ) :
     unitsLeftMulMatrix (Algebra.TensorProduct.basis B b) (Units.map

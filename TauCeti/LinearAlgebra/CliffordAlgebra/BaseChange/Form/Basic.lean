@@ -92,10 +92,12 @@ theorem baseChangeHom_mem_evenOdd {i : ZMod 2} {x : CliffordAlgebra q} (hx : x �
   induction x, hx using evenOdd_induction with
   | range_ι_pow v hv =>
     obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) i
-    · obtain ⟨r, rfl⟩ := Submodule.mem_one.mp (pow_zero (LinearMap.range (ι q)) ▸ hv)
+    · rw [ZMod.val_zero, pow_zero, Submodule.mem_one] at hv
+      obtain ⟨r, rfl⟩ := hv
       rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R A]
       exact SetLike.algebraMap_mem_graded _ _
-    · obtain ⟨m, rfl⟩ := pow_one (LinearMap.range (ι q)) ▸ hv
+    · rw [ZMod.val_one, pow_one] at hv
+      obtain ⟨m, rfl⟩ := hv
       rw [baseChangeHom_ι]
       exact ι_mem_evenOdd_one _ _
   | add x y _ _ hx hy =>
