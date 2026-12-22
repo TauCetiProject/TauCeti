@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Geometry.Convex.ConvexSpace.Module
-public import Mathlib.Geometry.Convex.Set
 import TauCeti.Geometry.Convex.ConvexSpace.AffineMap
 
 /-!
@@ -20,12 +19,12 @@ the classical ones of a module.
 
 * A set `s : Set E` is convex in the convex-space sense, `Convexity.IsConvexSet 𝕜 s`, exactly when
   it is convex in the classical sense, `Convex 𝕜 s` (`Convexity.isConvexSet_iff_convex`); the
-  forward implication holds over every ordered semiring (`Convexity.IsConvexSet.convex`).
+  forward implication holds over every strictly ordered semiring (`Convexity.IsConvexSet.convex`).
 * On a convex `s`, with the convex-space structure `Convexity.ConvexSpace.subtype` of the subtype,
   a map `f : s → F` into a second such module is affine, `Convexity.IsAffineMap 𝕜 f`, exactly when
   `f (a • x + b • y) = a • f x + b • f y` for all `x, y ∈ s` and `a, b ≥ 0` with `a + b = 1`
-  (`Convexity.isAffineMap_subtype_iff`). The same holds for maps `f : s → t` into a convex
-  `t ⊆ F`, the identity being read in `F` (`Convexity.isAffineMap_subtype_subtype_iff`).
+  (`Convex.isAffineMap_subtype_iff`). The same holds for maps `f : s → t` into a convex
+  `t ⊆ F`, the identity being read in `F` (`Convex.isAffineMap_subtype_subtype_iff`).
 
 The second item says that a self-map `T : K → K` of a convex set `K` that preserves two-point
 convex combinations in `E`, without being assumed to extend to an affine map of `E`, is the same
@@ -54,8 +53,8 @@ theorem Convexity.IsConvexSet.convex (hs : IsConvexSet 𝕜 s) : Convex 𝕜 s :
 /-- In a convex subset of a module, with the convex-space structure of the subtype, a binary
 convex combination is the corresponding combination of the points of the module. -/
 @[simp]
-theorem Convexity.convexCombPair_subtype (hs : IsConvexSet 𝕜 s) (a b : 𝕜) (ha : 0 ≤ a)
-    (hb : 0 ≤ b) (hab : a + b = 1) (x y : s) :
+theorem Convexity.IsConvexSet.convexCombPair_subtype (hs : IsConvexSet 𝕜 s) (a b : 𝕜)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) (x y : s) :
     letI : ConvexSpace 𝕜 s := .subtype s hs
     convexCombPair a b ha hb hab x y =
       ⟨a • (x : E) + b • (y : E), hs.convex x.property y.property ha hb hab⟩ :=
@@ -83,12 +82,13 @@ theorem Convexity.isConvexSet_iff_convex : IsConvexSet 𝕜 s ↔ Convex 𝕜 s 
 /-- A map from a convex set `s` of a module to a module is affine for the convex-space structure
 of the subtype `s` if and only if it preserves convex combinations of two points:
 `f (a • x + b • y) = a • f x + b • f y` for `x, y ∈ s` and `a, b ≥ 0` with `a + b = 1`. -/
-theorem Convexity.isAffineMap_subtype_iff (hs : Convex 𝕜 s) {f : s → F} :
+theorem Convex.isAffineMap_subtype_iff (hs : Convex 𝕜 s) {f : s → F} :
     letI : ConvexSpace 𝕜 s := .subtype s hs.isConvexSet
     IsAffineMap 𝕜 f ↔ ∀ (x y : s) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
       f ⟨a • (x : E) + b • (y : E), hs x.property y.property ha hb hab⟩ = a • f x + b • f y := by
   let : ConvexSpace 𝕜 s := .subtype s hs.isConvexSet
-  simp only [isAffineMap_iff_map_convexCombPair, convexCombPair_subtype, convexCombPair_eq_sum]
+  simp only [isAffineMap_iff_map_convexCombPair, IsConvexSet.convexCombPair_subtype,
+    convexCombPair_eq_sum]
   exact ⟨fun h x y a b ha hb hab ↦ h a b ha hb hab x y,
     fun h a b ha hb hab x y ↦ h x y a b ha hb hab⟩
 
@@ -96,7 +96,7 @@ theorem Convexity.isAffineMap_subtype_iff (hs : Convex 𝕜 s) {f : s → F} :
 structures of the subtypes if and only if it preserves convex combinations of two points, the
 identity `f (a • x + b • y) = a • f x + b • f y` being read in `F`. It is not assumed that `f`
 extends to an affine map of `E`. -/
-theorem Convexity.isAffineMap_subtype_subtype_iff {t : Set F} (hs : Convex 𝕜 s)
+theorem Convex.isAffineMap_subtype_subtype_iff {t : Set F} (hs : Convex 𝕜 s)
     (ht : Convex 𝕜 t) {f : s → t} :
     letI : ConvexSpace 𝕜 s := .subtype s hs.isConvexSet
     letI : ConvexSpace 𝕜 t := .subtype t ht.isConvexSet
@@ -105,7 +105,8 @@ theorem Convexity.isAffineMap_subtype_subtype_iff {t : Set F} (hs : Convex 𝕜 
         a • (f x : F) + b • (f y : F) := by
   let : ConvexSpace 𝕜 s := .subtype s hs.isConvexSet
   let : ConvexSpace 𝕜 t := .subtype t ht.isConvexSet
-  simp only [isAffineMap_iff_map_convexCombPair, convexCombPair_subtype, Subtype.ext_iff]
+  simp only [isAffineMap_iff_map_convexCombPair, IsConvexSet.convexCombPair_subtype,
+    Subtype.ext_iff]
   exact ⟨fun h x y a b ha hb hab ↦ h a b ha hb hab x y,
     fun h a b ha hb hab x y ↦ h x y a b ha hb hab⟩
 

@@ -42,7 +42,9 @@ lemma IsAffineMap.of_map_convexCombPair
     IsAffineMap K f where
   map_sConvexComb w := by
     -- The graph of `f` is convex in `X × Y`, so it contains the combination of the points
-    -- `(x, f x)`, whose coordinates are the combinations of the `x` and of the `f x`.
+    -- `(x, f x)`, whose coordinates are the combinations of the `x` and of the `f x`. This
+    -- generalizes the graph argument of `TauCeti.apply_eq_sum_smul_of_affine` from modules to
+    -- convex spaces.
     have hgraph : IsConvexSet K (Set.range fun x ↦ (x, f x)) :=
       .of_convexCombPair_mem fun a b ha hb hab _ ⟨x, hx⟩ _ ⟨y, hy⟩ ↦
         ⟨convexCombPair a b ha hb hab x y, by subst hx hy; ext <;> simp [hf]⟩
