@@ -116,27 +116,6 @@ theorem isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom :
 instance isPivotal_id : (𝟭 C).IsPivotal where
   map_pivotalIsoApp_hom X := by simp
 
-/-- The identity functor `𝟭 C` is pivotal from a pivotal structure `P` to a pivotal structure `Q`
-if and only if `P = Q`. -/
-@[simp]
-theorem isPivotal_id_iff_eq {C : Type*} [Category* C] [MonoidalCategory C] [RigidCategory C]
-    (P Q : PivotalCategory C) :
-    @IsPivotal C _ _ C _ _ _ P _ Q (𝟭 C) _ ↔ P = Q := by
-  constructor
-  · intro h
-    have hEq := (@isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom
-      C _ _ C _ _ _ P _ Q (𝟭 C) _).mp h
-    apply PivotalCategory.ext
-    ext X
-    have hX := hEq X
-    simp only [Functor.id_obj, Functor.id_map, mapDoubleRightDualIso_id, Iso.refl_hom,
-      Category.comp_id] at hX
-    exact (@pivotalIso_hom_app C _ _ _ P X).trans
-      (hX.trans (@pivotalIso_hom_app C _ _ _ Q X).symm)
-  · rintro rfl
-    let := P
-    infer_instance
-
 omit [PivotalCategory C] in
 /-- A faithful strong monoidal functor is pivotal for at most one pivotal structure on its
 source. -/
@@ -151,6 +130,18 @@ theorem eq_of_isPivotal [F.Faithful] (P Q : PivotalCategory C)
   exact (congrArg F.map (@pivotalIso_hom_app C _ _ _ P X)).trans
     (((cancel_mono (F.mapDoubleRightDualIso X).hom).mp ((hP X).trans (hQ X).symm)).trans
       (congrArg F.map (@pivotalIso_hom_app C _ _ _ Q X)).symm)
+
+/-- The identity functor `𝟭 C` is pivotal from a pivotal structure `P` to a pivotal structure `Q`
+if and only if `P = Q`. -/
+@[simp]
+theorem isPivotal_id_iff_eq {C : Type*} [Category* C] [MonoidalCategory C] [RigidCategory C]
+    (P Q : PivotalCategory C) :
+    @IsPivotal C _ _ C _ _ _ P _ Q (𝟭 C) _ ↔ P = Q := by
+  constructor
+  · exact fun h => @eq_of_isPivotal C _ _ C _ _ _ _ Q (𝟭 C) _ _ P Q h (@isPivotal_id C _ _ _ Q)
+  · rintro rfl
+    let := P
+    infer_instance
 
 /-- A composite of pivotal functors is pivotal. -/
 instance isPivotal_comp {E : Type*} [Category* E] [MonoidalCategory E] [RigidCategory E]
