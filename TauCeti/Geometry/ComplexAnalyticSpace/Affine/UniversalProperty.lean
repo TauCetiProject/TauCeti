@@ -302,7 +302,7 @@ theorem toComplexAnalyticSpaceHomEquiv_symm_hom_comp_toSpecQuotient {A : Complex
 /-- The morphism into the affine analytic model attached to the composite of `l` with the comparison
 is `l`. -/
 @[simp]
-theorem toComplexAnalyticSpaceHomEquiv_symm_hom_comp {A : ComplexAnalyticSpace.{u}}
+theorem toComplexAnalyticSpaceHomEquiv_symm_comp_toSpecQuotient {A : ComplexAnalyticSpace.{u}}
     (l : A ⟶ toComplexAnalyticSpace.{u} I) :
     (toComplexAnalyticSpaceHomEquiv I A).symm (l.hom ≫ toSpecQuotient I) = l :=
   (toComplexAnalyticSpaceHomEquiv I A).symm_apply_apply l
