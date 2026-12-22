@@ -95,7 +95,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.cfc_eq_sum_smul_mul_single_mul_star` — the expansion
   `cfc f A = ∑ i, f (λ i) • (U * single i i 1 * star U)` over the rank-one eigenprojections, which
   are positive semidefinite by `Matrix.posSemidef_mul_single_one_mul_conjTranspose`;
-* `Matrix.IsHermitian.sum_smul_cfc_indicator`: the spectral decomposition
+* `Matrix.IsHermitian.sum_smul_cfc_indicator_eq_cfc`, `Matrix.IsHermitian.sum_smul_cfc_indicator`:
+  the spectral decompositions `cfc f A = ∑ c, f c • cfc ({c}.indicator 1) A` and
   `A = ∑ c, c • cfc ({c}.indicator 1) A` over the eigenvalues `c` of `A`;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_indicator` — the Euclidean operator of
   `cfc (Ω.indicator 1) A` is the orthogonal projection onto the point-spectral subspace
@@ -531,22 +532,29 @@ theorem IsHermitian.re_trace_cfc_mul_cfc {B : Matrix n n 𝕜} (hA : A.IsHermiti
   simp only [hA.trace_cfc_mul_cfc hB, map_sum, RCLike.ofReal_re]
 
 
+/-- **Spectral decomposition of the functional calculus.** The spectral projections
+`cfc ({c}.indicator 1) A` of a Hermitian matrix `A`, weighted by the values `f c` at the
+eigenvalues `c`, sum to `cfc f A`. -/
+theorem IsHermitian.sum_smul_cfc_indicator_eq_cfc (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    ∑ c ∈ Finset.univ.image hA.eigenvalues, f c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A =
+      cfc f A := by
+  have hspec := hA.spectrum_real_eq_range_eigenvalues
+  have hc (g : ℝ → ℝ) : ContinuousOn g (spectrum ℝ A) :=
+    (hspec ▸ Set.finite_range hA.eigenvalues).continuousOn g
+  calc ∑ c ∈ Finset.univ.image hA.eigenvalues, f c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A
+      = cfc (∑ c ∈ Finset.univ.image hA.eigenvalues,
+          fun x ↦ f c * Set.indicator {c} (1 : ℝ → ℝ) x) A := by
+        rw [cfc_sum _ _ _ fun c _ ↦ hc _]
+        exact Finset.sum_congr rfl fun c _ ↦ (cfc_const_mul (f c) _ A (hc _)).symm
+    _ = cfc f A := cfc_congr fun x hx ↦ by
+        obtain ⟨i, rfl⟩ := hspec ▸ hx
+        simp [Set.indicator_apply]
+
 /-- **Spectral decomposition.** The spectral projections `cfc ({c}.indicator 1) A` of a Hermitian
 matrix `A`, weighted by the eigenvalues `c`, sum to `A`. -/
 theorem IsHermitian.sum_smul_cfc_indicator (hA : A.IsHermitian) :
-    ∑ c ∈ Finset.univ.image hA.eigenvalues, c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A = A := by
-  have hspec := hA.spectrum_real_eq_range_eigenvalues
-  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ A) :=
-    (hspec ▸ Set.finite_range hA.eigenvalues).continuousOn f
-  calc ∑ c ∈ Finset.univ.image hA.eigenvalues, c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A
-      = cfc (∑ c ∈ Finset.univ.image hA.eigenvalues,
-          fun x ↦ c * Set.indicator {c} (1 : ℝ → ℝ) x) A := by
-        rw [cfc_sum _ _ _ fun c _ ↦ hc _]
-        exact Finset.sum_congr rfl fun c _ ↦ (cfc_const_mul c _ A (hc _)).symm
-    _ = cfc (fun x : ℝ ↦ x) A := cfc_congr fun x hx ↦ by
-        obtain ⟨i, rfl⟩ := hspec ▸ hx
-        simp [Set.indicator_apply]
-    _ = A := cfc_id' ℝ A hA.isSelfAdjoint
+    ∑ c ∈ Finset.univ.image hA.eigenvalues, c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A = A :=
+  (hA.sum_smul_cfc_indicator_eq_cfc fun x ↦ x).trans (cfc_id' ℝ A hA.isSelfAdjoint)
 
 end Matrix
 

@@ -84,6 +84,11 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.Equiv.stabilizer_apply`
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
   invariants.
+* `Representation.stabilizer_ofDistribMulAction`,
+  `Representation.mem_invariants_ofDistribMulAction_iff`,
+  `Representation.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction`: for the representation
+  of a distributive action, stabilizers are those of the action, and the invariants are the
+  vectors fixed by every element, equivalently with full stabilizer.
 * `Representation.stabilizer_prod`, `Representation.stabilizer_pi`, and
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`
 * `Representation.stabilizer_directSum`, `Representation.stabilizer_directSum_eq_iInf_support`:
@@ -208,6 +213,13 @@ theorem Equiv.stabilizer_apply (e : Equiv ρ σ) (v : V) : σ.stabilizer (e v) =
 /-- A vector fixed by every element of `G` has stabilizer `⊤`. -/
 theorem stabilizer_eq_top_of_forall {v : V} (hv : ∀ g, ρ g v = v) : ρ.stabilizer v = ⊤ :=
   eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)
+
+/-- The stabilizer of a vector under `Representation.ofDistribMulAction A G V` is its stabilizer
+for the action of `G` on `V`. -/
+@[simp]
+theorem stabilizer_ofDistribMulAction [DistribMulAction G V] [SMulCommClass G A V] (v : V) :
+    (ofDistribMulAction A G V).stabilizer v = MulAction.stabilizer G v :=
+  rfl
 
 /-- Adding a vector fixed by every element of `G` does not change the stabilizer. -/
 theorem stabilizer_add_of_forall [IsRightCancelAdd V] {ν : V} (hν : ∀ g, ρ g ν = ν) (v : V) :
@@ -390,6 +402,20 @@ theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
     ρ.stabilizer v = ⊤ ↔ v ∈ ρ.invariants := by
   rw [eq_top_iff, mem_invariants]
   exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
+
+/-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when every
+element of `G` fixes it. -/
+theorem mem_invariants_ofDistribMulAction_iff [DistribMulAction G V] [SMulCommClass G A V]
+    {v : V} : v ∈ (ofDistribMulAction A G V).invariants ↔ ∀ g : G, g • v = v :=
+  Iff.rfl
+
+/-- A vector is invariant under `Representation.ofDistribMulAction A G V` exactly when its
+stabilizer for the action of `G` on `V` is all of `G`. -/
+theorem stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction [DistribMulAction G V]
+    [SMulCommClass G A V] {v : V} :
+    MulAction.stabilizer G v = ⊤ ↔ v ∈ (ofDistribMulAction A G V).invariants := by
+  rw [← stabilizer_ofDistribMulAction (A := A)]
+  exact stabilizer_eq_top_iff_mem_invariants
 
 /-- The invariants of the restriction to a subgroup shrink as the subgroup grows. -/
 theorem invariants_comp_subtype_antitone :

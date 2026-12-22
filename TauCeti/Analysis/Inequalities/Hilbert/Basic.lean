@@ -31,6 +31,8 @@ summability hypothesis is needed.
   `∫₀^∞ x^(-1/p) / (1 + x) dx = π / sin (π / p)` for `p > 1`;
 * `TauCeti.hilbert_lintegral_le`: Hilbert's inequality for integrals
   (Hardy–Littlewood–Pólya, Theorem 316);
+* `TauCeti.hilbert_lintegral_lt`: the integral form is strict when `‖f‖_p` and `‖g‖_q` are finite
+  and nonzero (Hardy–Littlewood–Pólya, Theorem 316);
 * `TauCeti.hilbert_lintegral_sharp`: for every `c < π / sin (π / p)` there are measurable `f`, `g`
   with finite norms for which the bilinear form exceeds `c ‖f‖_p ‖g‖_q`
   (Hardy–Littlewood–Pólya, Theorem 317);
@@ -51,11 +53,13 @@ summability hypothesis is needed.
 
 The constant is Euler's second beta integral `TauCeti.integral_rpow_div_add` together with the
 reflection formula, and the inequality is the bilinear form `TauCeti.lintegral_lintegral_kernel_le`
-for kernels homogeneous of degree `-1`. For sharpness the test functions are `x^(-1/p)` and
-`y^(-1/q)` on `[1, N]`: both norms raised to their exponents equal `log N`, while the bilinear form
-is at least `π / sin (π / p) log N - p² - q²`, since the weighted column integral of the kernel is
-`x^(-1/q) π / sin (π / p)` (`TauCeti.lintegral_kernel_mul_rpow_neg_inv_eq`) and the parts of it
-over `(0, 1)` and `(N, ∞)` are bounded explicitly.
+for kernels homogeneous of degree `-1`; it is strict by `TauCeti.lintegral_lintegral_kernel_lt`,
+since the Hilbert kernel is positive and its constant is finite. For sharpness the test functions
+are `x^(-1/p)` and `y^(-1/q)` on `[1, N]`: both norms raised to their exponents equal `log N`,
+while the bilinear form is at least `π / sin (π / p) log N - p² - q²`, since the weighted column
+integral of the kernel is `x^(-1/q) π / sin (π / p)`
+(`TauCeti.lintegral_kernel_mul_rpow_neg_inv_eq`) and the parts of it over `(0, 1)` and `(N, ∞)`
+are bounded explicitly.
 
 The sharpness proof follows the truncated test functions of `CKMA.hilbert_integral_lower` and
 `CKMA.hilbertConstant_le_of_hilbert_integral_le` in the file
@@ -126,6 +130,25 @@ theorem hilbert_lintegral_le {p q : ℝ} (hpq : p.HolderConjugate q) {f g : ℝ 
   rw [← kernelConstant_hilbert hpq.lt]
   refine le_of_eq_of_le ?_ (lintegral_lintegral_kernel_le measurable_hilbertKernel
     (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y) hpq hf hg)
+  refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
+  rw [div_eq_mul_inv]
+  ring
+
+/-- **Hilbert's inequality for integrals is strict** (Hardy–Littlewood–Pólya, Theorem 316): for
+conjugate exponents `p` and `q` and `f`, `g` with `‖f‖_p` and `‖g‖_q` finite and nonzero,
+`∫₀^∞ ∫₀^∞ f(x) g(y) / (x + y) dy dx < π / sin (π / p) ‖f‖_p ‖g‖_q`. -/
+theorem hilbert_lintegral_lt {p q : ℝ} (hpq : p.HolderConjugate q) {f g : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (volume.restrict (Ioi 0))) (hg : AEMeasurable g (volume.restrict (Ioi 0)))
+    (hf0 : ∫⁻ x in Ioi 0, f x ^ p ≠ 0) (hf1 : ∫⁻ x in Ioi 0, f x ^ p ≠ ⊤)
+    (hg0 : ∫⁻ y in Ioi 0, g y ^ q ≠ 0) (hg1 : ∫⁻ y in Ioi 0, g y ^ q ≠ ⊤) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, f x * g y / ENNReal.ofReal (x + y) <
+      ENNReal.ofReal (π / Real.sin (π / p)) * (∫⁻ x in Ioi 0, f x ^ p) ^ p⁻¹ *
+        (∫⁻ y in Ioi 0, g y ^ q) ^ q⁻¹ := by
+  rw [← kernelConstant_hilbert hpq.lt]
+  refine lt_of_eq_of_lt ?_ (lintegral_lintegral_kernel_lt measurable_hilbertKernel
+    (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y)
+    (fun _ _ _ _ ↦ ENNReal.inv_pos.2 ENNReal.ofReal_ne_top) hpq
+    (kernelConstant_hilbert hpq.lt ▸ ENNReal.ofReal_ne_top) hf hg hf0 hf1 hg0 hg1)
   refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
   rw [div_eq_mul_inv]
   ring
