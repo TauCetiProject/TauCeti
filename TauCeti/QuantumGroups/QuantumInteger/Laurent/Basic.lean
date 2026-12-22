@@ -229,6 +229,7 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
+  -- `RingHom.toIntAlgHom` does not change the underlying map.
   have h := DFunLike.congr_fun
     (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (genericUnit ℤ ^ d)) p
   refine h.trans (congrArg (fun u => laurentEval (R := ℤ) u p) (Units.ext ?_))

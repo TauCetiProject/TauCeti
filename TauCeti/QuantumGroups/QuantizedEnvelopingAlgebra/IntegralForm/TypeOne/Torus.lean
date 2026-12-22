@@ -83,9 +83,11 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
     refine ⟨r, ?_, fun hU => ?_⟩
     · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
         Algebra.algebraMap_self_apply]
-    · have : (⟨_, hU⟩ : integralForm D K₀) = r • 1 := Subtype.ext <|
-        (((torusAlgHom D v₀).restrictScalars ℤ[T;T⁻¹]).commutes r).trans
-          (Algebra.algebraMap_eq_smul_one r)
+    · have hr : torusAlgHom D v₀ (algebraMap ℤ[T;T⁻¹] (AddMonoidAlgebra K₀ Y) r) = r • 1 := by
+        rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
+          ← IsScalarTower.algebraMap_apply, Algebra.algebraMap_eq_smul_one]
+      have : (⟨_, hU⟩ : integralForm D K₀) = r • 1 :=
+        Subtype.ext (hr.trans (by rw [Subalgebra.coe_smul, Subalgebra.coe_one]))
       rw [this, TensorProduct.tmul_smul, ← algebraMap_smul k, ← Algebra.TensorProduct.one_def,
         smul_assoc, one_smul]
   | add x y hx hy ihx ihy =>

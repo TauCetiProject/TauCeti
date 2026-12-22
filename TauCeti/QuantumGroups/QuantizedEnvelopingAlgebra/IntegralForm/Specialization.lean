@@ -162,16 +162,18 @@ binomial at `qᵢ`, by `algebraMap_laurentEval_genericUnit_pow`. -/
 theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
     specializedDividedE D R i a * specializedDividedE D R i b =
       algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a)) • specializedDividedE D R i (a + b) :=
-  one_tmul_quantumDividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
+        (laurentQuantumBinomial (a + b) a)) • specializedDividedE D R i (a + b) := by
+  simpa only [specializedDividedE_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
 
 /-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
 binomial at `qᵢ`, by `algebraMap_laurentEval_genericUnit_pow`. -/
 theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
     specializedDividedF D R i a * specializedDividedF D R i b =
       algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a)) • specializedDividedF D R i (a + b) :=
-  one_tmul_quantumDividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
+        (laurentQuantumBinomial (a + b) a)) • specializedDividedF D R i (a + b) := by
+  simpa only [specializedDividedF_def] using
+    one_tmul_quantumDividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
 
 end QuantizedEnvelopingAlgebra
 
