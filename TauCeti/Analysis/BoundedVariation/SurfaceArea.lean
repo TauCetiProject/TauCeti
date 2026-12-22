@@ -52,11 +52,11 @@ nor density one at a point of its frontier, so `∂ᵉK = frontier K`
 (`Convex.essentialBoundary_eq_frontier`).
 
 The same identification turns De Giorgi's Gauss–Green formula into the divergence theorem of a
-convex set with nonempty interior, for `n ≥ 2`, `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for `C¹` fields
-`φ` with compact support in `Ω`, an integral over the topological frontier against Hausdorff
-measure (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`). Applied to a simplex,
-whose outer normal is constant on each facet, this is the divergence theorem behind integration by
-parts on the cells of a finite element mesh.
+convex set with nonempty interior, for `n ≥ 2`, `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for
+`C¹` fields `φ` with compact support in `Ω`, an integral over the topological frontier against
+Hausdorff measure (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`). Applied to a
+simplex, whose outer normal is constant on each facet, this is the divergence theorem behind
+integration by parts on the cells of a finite element mesh.
 
 ## Main results
 

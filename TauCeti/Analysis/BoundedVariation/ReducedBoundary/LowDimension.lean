@@ -94,9 +94,9 @@ theorem perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one (hn : 
   rw [e.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap,
     Real.perimeter_eq_encard_essentialBoundary_inter_of_le
       (e.nullMeasurableSet_preimage_restrict_comap hs) (Opens.comap_mono _ hU),
-    Opens.coe_comap, essentialBoundary_preimage_linearIsometryEquiv (μ := μ)]
-  congr 2
-  exact encard_preimage_of_bijective e.bijective _
+    Opens.coe_comap, ContinuousMap.coe_ofClass,
+    essentialBoundary_preimage_linearIsometryEquiv (μ := μ), ← preimage_inter,
+    encard_preimage_of_bijective e.bijective]
 
 /-- **The perimeter measure in dimension one counts essential boundary points.** Let `E` have
 dimension one and let `μ = c • volume`. For `s` null-measurable and of locally finite perimeter in
@@ -338,12 +338,13 @@ theorem variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one
   simp only [← perimeter_def] at hfin
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
+  have hBe : ((↑) : Ω → E) ⁻¹' essentialBoundary volume s =
+      ((↑) : Ω → E) ⁻¹' reducedBoundary volume Ω s := by
+    rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn hs hfin, preimage_inter,
+      Subtype.coe_preimage_self, inter_univ]
   set B : Set Ω := ((↑) : Ω → E) ⁻¹' reducedBoundary volume Ω s
   have hB : B.Countable :=
     (countable_reducedBoundary_of_finrank_le_one hn).preimage Subtype.val_injective
-  have hBe : ((↑) : Ω → E) ⁻¹' essentialBoundary volume s = B := by
-    rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn hs hfin, preimage_inter,
-      Subtype.coe_preimage_self, inter_univ]
   ext A hA
   -- `|Dχ_s|` counts the reduced boundary points in `A`
   have hcount : variationMeasure volume Ω (s.indicator 1) A = (A ∩ B).encard := by
