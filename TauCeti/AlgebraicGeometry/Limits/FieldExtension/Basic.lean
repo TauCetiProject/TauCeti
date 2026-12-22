@@ -65,12 +65,8 @@ theorem finiteSubextensionDiagram_op_comp_Spec_map {E F : FiniteSubextension K L
       eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)) ≫
         Spec.map (CommRingCat.ofHom
           (_root_.IntermediateField.inclusion (leOfHom g.unop)).toRingHom) := by
-  have hSpec {R R' : CommRingCat.{u}} (h : R = R') :
-      Spec.map (eqToHom h) = eqToHom (congrArg Spec h.symm) := by
-    subst h
-    simp
   have h := congrArg Spec.map (finiteSubextensionDiagram_map K L g.unop)
-  rw [Spec.map_comp, Spec.map_comp, hSpec, hSpec, Category.assoc] at h
+  rw [Spec.map_comp, Spec.map_comp, Spec.map_eqToHom, Spec.map_eqToHom, Category.assoc] at h
   rw [← h]
   simp
 

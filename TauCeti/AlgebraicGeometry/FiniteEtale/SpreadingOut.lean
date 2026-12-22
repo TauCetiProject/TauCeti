@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Gluing
 public import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.FiniteEtale.PuncturedSpectrum
-import TauCeti.AlgebraicGeometry.FiniteEtale.Limit
+import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
 import TauCeti.Topology.Sober
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Etale.Localization

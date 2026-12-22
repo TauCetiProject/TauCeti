@@ -12,7 +12,7 @@ public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.IterateFrobenius
-import TauCeti.AlgebraicGeometry.FiniteEtale.Limit
+import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
 
 /-!
 # Finite étale covers descend from algebraic to finite separable field extensions

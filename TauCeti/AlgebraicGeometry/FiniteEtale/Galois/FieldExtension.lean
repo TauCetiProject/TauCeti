@@ -21,9 +21,9 @@ sequence of étale fundamental groups
 `1 → π₁(X_K, x) → π₁(X, x) → π₁(Spec k, x)`
 
 is exact at `π₁(X_K, x)`, and that every element of `π₁(X, x)` that is trivial in `π₁(Spec k, x)`
-comes from `π₁(X_K, x)`. For `K` separably closed the composite of the two homomorphisms is
-trivial, so this is the exactness of the arithmetic fundamental group sequence on the left and in
-the middle.
+comes from `π₁(X_K, x)`. Exactness at `π₁(X, x)` also needs the reverse inclusion, that the
+composite of the two homomorphisms is trivial. This requires more of `K`, for instance that it is
+separably closed, and is not proved here.
 
 Both proofs descend finite étale covers of `X_K` to `W ×_k X`, where `W` is a finite étale
 `k`-scheme with a `K`-point, constructed as the spectrum of a finite separable extension of `k` in
@@ -93,9 +93,9 @@ theorem mapAutFiber_fst_injective (hx : x ≫ Limits.pullback.fst p (Spec.algebr
     simpa using congrArg (· ≫ Limits.pullback.fst _ _) h
   · exact (Over.w s.hom).trans (Over.w t.hom).symm
 
-/-- **Exactness in the middle.** Let `X` be a quasi-compact quasi-separated scheme over a field `k`
-and `K` an algebraic extension of `k` such that `X_K = X ×_k K` is connected. An element of
-`π₁(X, x)` that is trivial in `π₁(Spec k, x)` lies in the image of `π₁(X_K, x)`. -/
+/-- **The kernel is contained in the image.** Let `X` be a quasi-compact quasi-separated scheme over
+a field `k` and `K` an algebraic extension of `k` such that `X_K = X ×_k K` is connected. An element
+of `π₁(X, x)` that is trivial in `π₁(Spec k, x)` lies in the image of `π₁(X_K, x)`. -/
 theorem mem_range_mapAutFiber_fst_of_mapAutFiber_eq_one {y : Spec (.of Ω) ⟶ Spec (.of k)}
     (hx : x ≫ Limits.pullback.fst p (Spec.algebraMap k K) = x') (hy : x' ≫ p = y)
     {τ : Aut (fiber x')} (hτ : mapAutFiber p hy τ = 1) :
