@@ -196,6 +196,11 @@ theorem mem_modifiedWeightLattice_iff (L : ℕ) (x : X) :
   exact forall_congr' fun i ↦ by
     rw [weightResidue_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
 
+/-- Membership in the modified weight lattice in terms of the coweights `⟨λ, hᵢ⟩`. -/
+theorem mem_modifiedWeightLattice_iff_coweight (L : ℕ) (x : X) :
+    x ∈ D.modifiedWeightLattice L ↔ ∀ i, (D.frobeniusOrder L i : ℤ) ∣ D.coweight x i := by
+  simp only [mem_modifiedWeightLattice_iff, coweight_def]
+
 @[simp]
 theorem modifiedWeightLattice_one : D.modifiedWeightLattice 1 = ⊤ := by
   ext x
@@ -216,6 +221,19 @@ theorem Nondivisible.mem_modifiedWeightLattice_iff {D : CartanDatum ι X Y} {L :
     x ∈ D.modifiedWeightLattice L ↔ ∀ i, (L : ℤ) ∣ D.pairing x (D.coroot i) := by
   rw [CartanDatum.mem_modifiedWeightLattice_iff]
   exact forall_congr' fun i ↦ by rw [h.frobeniusOrder_eq i]
+
+/-- If `L` is coprime to the symmetrizers and every family of integers is `(⟨λ, hᵢ⟩)ᵢ` for exactly
+one weight `λ`, as for a simply connected semisimple root datum, then `X* = L X`. -/
+theorem Nondivisible.mem_modifiedWeightLattice_iff_exists_nsmul {D : CartanDatum ι X Y} {L : ℕ}
+    (h : D.Nondivisible L) (hD : Function.Bijective D.coweight) {x : X} :
+    x ∈ D.modifiedWeightLattice L ↔ ∃ y, L • y = x := by
+  refine ⟨fun hx => ?_, ?_⟩
+  · choose c hc using (D.mem_modifiedWeightLattice_iff_coweight L x).1 hx
+    obtain ⟨y, hy⟩ := hD.2 c
+    refine ⟨y, hD.1 (funext fun i => ?_)⟩
+    rw [coweight_nsmul, hy, hc, h.frobeniusOrder_eq, nsmul_eq_mul]
+  · rintro ⟨y, rfl⟩
+    exact D.nsmul_mem_modifiedWeightLattice L y
 
 /-- On a finite index type and for `L > 0`, the modified weight lattice `X*` has finite index in
 `X`. -/
