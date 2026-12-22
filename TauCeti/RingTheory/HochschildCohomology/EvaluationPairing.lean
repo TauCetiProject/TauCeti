@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Homology.Kronecker
 public import TauCeti.RingTheory.HochschildCohomology.Commutative
 public import TauCeti.RingTheory.HochschildHomology.Commutative
@@ -36,10 +37,12 @@ Hochschild–Kostant–Rosenberg theorem passes from homology to cohomology.
 * `TauCeti.hochschildCochainsEquivLinearMap`: the `R`-linear equivalence between the Hochschild
   `n`-cochains of `R` with values in `M` and the `R`-linear maps from the Hochschild `n`-chains
   `R ⊗[k] R^{⊗n}` to `M`.
-* `TauCeti.hochschildCommBimoduleCochainComplexIso`: the isomorphism of cochain complexes of
-  `R`-modules `C^•(R, M) ≅ Hom_R(C_•(R, R), M)`.
+* `TauCeti.hochschildCommBimoduleCochainComplexIsoLinearYonedaObj`: the isomorphism of cochain
+  complexes of `R`-modules `C^•(R, M) ≅ Hom_R(C_•(R, R), M)`.
 * `TauCeti.hochschildEvaluationPairing`: the evaluation pairing
   `HHⁿ(R, M) →ₗ[R] Hom_R(HHₙ(R, R), M)`.
+* `Derivation.hochschildCommCocycle`: the Hochschild `1`-cocycle of a derivation `R → M`.
+* `TauCeti.hochschildCommTmulCycle`: the Hochschild `1`-cycle `r₀ ⊗ r`.
 
 ## Main results
 
@@ -53,6 +56,8 @@ Hochschild–Kostant–Rosenberg theorem passes from homology to cohomology.
   every degree when all the homology is projective.
 * `TauCeti.hochschildEvaluationPairing_zero_bijective`: in degree zero the evaluation pairing is
   bijective.
+* `TauCeti.hochschildEvaluationPairing_hochschildCommCocycle_hochschildCommTmulCycle`: the class
+  of a derivation `D` evaluates to `r₀ D(r)` on the class of `r₀ ⊗ r`.
 
 ## References
 
@@ -131,8 +136,9 @@ variable (k R M : Type u) [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup 
   [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M]
   [SMulCommClass R Rᵐᵒᵖ M]
 
-/-- The degree-`n` component of `TauCeti.hochschildCommBimoduleCochainComplexIso`, through the
-identification of the terms of the cochain complex with the modules of cochains. -/
+/-- The degree-`n` component of
+`TauCeti.hochschildCommBimoduleCochainComplexIsoLinearYonedaObj`, through the identification of
+the terms of the cochain complex with the modules of cochains. -/
 private noncomputable def cochainComplexXIso (n : ℕ) :
     (hochschildCommBimoduleCochainComplex k R M).X n ≅
       ((hochschildCommChainComplex k R R).linearYonedaObj R (ModuleCat.of R M)).X n :=
@@ -156,9 +162,9 @@ cochain complex `C^•(R, M)` is isomorphic, as a cochain complex of `R`-modules
 `Hom_R(C_•(R, R), M)` of `R`-linear maps out of the Hochschild chain complex, whose differential is
 precomposition with the Hochschild boundary. In degree `n` the isomorphism is
 `TauCeti.hochschildCochainsEquivLinearMap`
-(`TauCeti.hochschildCommBimoduleCochainComplexIso_hom_f_apply`,
-`TauCeti.hochschildCommBimoduleCochainComplexIso_inv_f_apply`). -/
-noncomputable def hochschildCommBimoduleCochainComplexIso :
+(`TauCeti.hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply`,
+`TauCeti.hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_inv_f_apply`). -/
+noncomputable def hochschildCommBimoduleCochainComplexIsoLinearYonedaObj :
     hochschildCommBimoduleCochainComplex k R M ≅
       (hochschildCommChainComplex k R R).linearYonedaObj R (ModuleCat.of R M) :=
   HomologicalComplex.Hom.isoOfComponents (cochainComplexXIso k R M) <| by
@@ -176,28 +182,29 @@ variable {k R M} in
 -- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- In degree `n`, the isomorphism `C^•(R, M) ≅ Hom_R(C_•(R, R), M)` sends a cochain `ψ` to the
 `R`-linear map `r₀ ⊗ r₁ ⊗ ⋯ ⊗ rₙ ↦ r₀ ψ(r₁, …, rₙ)`. -/
-theorem hochschildCommBimoduleCochainComplexIso_hom_f_apply (n : ℕ)
+theorem hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply (n : ℕ)
     (ψ : (hochschildCommBimoduleCochainComplex k R M).X n) :
-    (hochschildCommBimoduleCochainComplexIso k R M).hom.f n ψ =
+    (hochschildCommBimoduleCochainComplexIsoLinearYonedaObj k R M).hom.f n ψ =
       ModuleCat.ofHom (hochschildCochainsEquivLinearMap k R M n
         ((hochschildCommBimoduleCochainComplexXIso k R M n).hom ψ)) :=
   (rfl)
 
 variable {k R M} in
--- Not `@[simp]`, for the same reason as `hochschildCommBimoduleCochainComplexIso_hom_f_apply`.
+-- Not `@[simp]`, for the same reason as
+-- `hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply`.
 /-- In degree `n`, the inverse of the isomorphism `C^•(R, M) ≅ Hom_R(C_•(R, R), M)` sends an
 `R`-linear map `f` out of the chains to the cochain `(r₁, …, rₙ) ↦ f(1 ⊗ r₁ ⊗ ⋯ ⊗ rₙ)`
 (`TauCeti.hochschildCochainsEquivLinearMap_symm_apply`). -/
-theorem hochschildCommBimoduleCochainComplexIso_inv_f_apply (n : ℕ)
+theorem hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_inv_f_apply (n : ℕ)
     (f : ((hochschildCommChainComplex k R R).linearYonedaObj R (ModuleCat.of R M)).X n) :
     (hochschildCommBimoduleCochainComplexXIso k R M n).hom
-        ((hochschildCommBimoduleCochainComplexIso k R M).inv.f n f) =
+        ((hochschildCommBimoduleCochainComplexIsoLinearYonedaObj k R M).inv.f n f) =
       (hochschildCochainsEquivLinearMap k R M n).symm
         (f : ModuleCat.of R (hochschildChains k R R n) ⟶ ModuleCat.of R M).hom := by
-  have h := ConcreteCategory.congr_hom
-    (HomologicalComplex.congr_hom (hochschildCommBimoduleCochainComplexIso k R M).inv_hom_id n) f
+  have h := ConcreteCategory.congr_hom (HomologicalComplex.congr_hom
+    (hochschildCommBimoduleCochainComplexIsoLinearYonedaObj k R M).inv_hom_id n) f
   rw [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
-    hochschildCommBimoduleCochainComplexIso_hom_f_apply] at h
+    hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply] at h
   exact (LinearEquiv.eq_symm_apply _).2 (congrArg ModuleCat.Hom.hom h)
 
 end Complex
@@ -212,14 +219,14 @@ variable (k R M : Type u) [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup 
 `R` and an `R`-module `M`, viewed as a symmetric bimodule: the class of a cocycle `ψ` is sent to
 the map evaluating `ψ` on cycles, `[∑ r₀ ⊗ r₁ ⊗ ⋯ ⊗ rₙ] ↦ ∑ r₀ ψ(r₁, …, rₙ)`
 (`TauCeti.hochschildEvaluationPairing_homologyπ_homologyπ`). It is the isomorphism on cohomology
-induced by `TauCeti.hochschildCommBimoduleCochainComplexIso`, followed by the Kronecker map of the
-Hochschild chain complex `C_•(R, R)` of `R`-modules. -/
+induced by `TauCeti.hochschildCommBimoduleCochainComplexIsoLinearYonedaObj`, followed by the
+Kronecker map of the Hochschild chain complex `C_•(R, R)` of `R`-modules. -/
 noncomputable def hochschildEvaluationPairing (n : ℕ) :
     hochschildCommBimoduleCohomology k R M n →ₗ[R]
       (hochschildCommHomology k R R n ⟶ ModuleCat.of R M) :=
   ChainComplex.kronecker R (hochschildCommChainComplex k R R) (ModuleCat.of R M) n ∘ₗ
-    (HomologicalComplex.homologyMapIso (hochschildCommBimoduleCochainComplexIso k R M)
-      n).toLinearEquiv.toLinearMap
+    (HomologicalComplex.homologyMapIso
+      (hochschildCommBimoduleCochainComplexIsoLinearYonedaObj k R M) n).toLinearEquiv.toLinearMap
 
 variable {k R M}
 
@@ -237,14 +244,14 @@ theorem hochschildEvaluationPairing_homologyπ_homologyπ (n : ℕ)
         ((hochschildCommBimoduleCochainComplexXIso k R M n).hom
           ((hochschildCommBimoduleCochainComplex k R M).iCycles n z))
         ((hochschildCommChainComplex k R R).iCycles n x) := by
-  let φ := (hochschildCommBimoduleCochainComplexIso k R M).hom
+  let φ := (hochschildCommBimoduleCochainComplexIsoLinearYonedaObj k R M).hom
   have hπ := ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality φ n) z
   have hi := ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φ n) z
   simp only [ConcreteCategory.comp_apply] at hπ hi
   rw [hochschildEvaluationPairing, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Iso.toLinearEquiv_apply,
     HomologicalComplex.homologyMapIso_hom, hπ, ChainComplex.kronecker_homologyπ_homologyπ, hi,
-    hochschildCommBimoduleCochainComplexIso_hom_f_apply]
+    hochschildCommBimoduleCochainComplexIsoLinearYonedaObj_hom_f_apply]
   -- `rw` cannot see the source of `ModuleCat.ofHom` as the term of `C_•(R, R)` it is applied to.
   exact ModuleCat.ofHom_apply _ _
 
@@ -279,5 +286,51 @@ theorem hochschildEvaluationPairing_bijective_of_projective_homology
   hochschildEvaluationPairing_bijective_of_projective_homology_lt n fun _ _ ↦ inferInstance
 
 end Pairing
+
+section Derivation
+
+variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup M] [Module k M]
+  [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M] [IsScalarTower k R M]
+  [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
+
+/-- The Hochschild `1`-cocycle of a `k`-linear derivation `D : R → M` into an `R`-module, viewed
+as a symmetric bimodule, as a cycle of the Hochschild cochain complex of `R`-modules. -/
+noncomputable def _root_.Derivation.hochschildCommCocycle (D : Derivation k R M) :
+    (hochschildCommBimoduleCochainComplex k R M).cycles 1 :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCatCyclesMk
+    ((hochschildCommBimoduleCochainComplexXIso k R M 1).inv
+      (MultilinearMap.ofSubsingleton (RingHom.id k) R M 0 D.toLinearMap)) 2 (by simp) <| by
+    refine (hochschildCommBimoduleCochainComplex_X_ext_iff).2 ?_
+    rw [hochschildCommBimoduleCochainComplex_d_apply, Iso.inv_hom_id_apply, map_zero,
+      hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff]
+    intro x y
+    simp [D.leibniz, op_smul_eq_smul]
+
+variable (k) in
+/-- The Hochschild chain `r₀ ⊗ r` of degree one of a commutative algebra, as a cycle of the
+Hochschild chain complex of `R`-modules: its boundary `r₀ r - r r₀` vanishes. -/
+noncomputable def hochschildCommTmulCycle (r₀ r : R) :
+    (hochschildCommChainComplex k R R).cycles 1 :=
+  (hochschildCommChainComplex k R R).moduleCatCyclesMk (r₀ ⊗ₜ tprod k ![r]) 0 (by simp) <| by
+    rw [hochschildCommChainComplex_d]
+    exact (hochschildCommBoundary_apply 0 _).trans
+      (LinearMap.congr_fun (hochschildBoundary_zero_eq_zero k R R) _)
+
+/-- **The evaluation pairing on derivations**: the class of a derivation `D` evaluates to
+`r₀ D(r)` on the class of the cycle `r₀ ⊗ r`. -/
+theorem hochschildEvaluationPairing_hochschildCommCocycle_hochschildCommTmulCycle
+    (D : Derivation k R M) (r₀ r : R) :
+    hochschildEvaluationPairing k R M 1
+        ((hochschildCommBimoduleCochainComplex k R M).homologyπ 1 D.hochschildCommCocycle)
+        ((hochschildCommChainComplex k R R).homologyπ 1 (hochschildCommTmulCycle k r₀ r)) =
+      r₀ • D r := by
+  have hx : (hochschildCommChainComplex k R R).iCycles 1 (hochschildCommTmulCycle k r₀ r) =
+      r₀ ⊗ₜ tprod k ![r] :=
+    HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+  rw [hochschildEvaluationPairing_homologyπ_homologyπ, Derivation.hochschildCommCocycle,
+    HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply, hx]
+  exact (hochschildCochainsEquivLinearMap_tmul_tprod _ _ _).trans (by simp)
+
+end Derivation
 
 end TauCeti
