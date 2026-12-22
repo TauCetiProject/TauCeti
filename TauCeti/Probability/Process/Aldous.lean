@@ -40,12 +40,12 @@ times are stopping times for the raw filtrations.
   sequence of processes, the uniform form is equivalent to the convergence to `0` in probability of
   the increments over `[τ n, τ n + δ n]`, for all sequences of stopping times `τ n` with a common
   bound and all constants `δ n → 0`.
-* `TauCeti.measure_two_mul_le_dist_le_four_mul`,
-  `TauCeti.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime`: if the increments after two
-  random times over short deterministic durations are small in probability, the increment between
-  these two times is small in probability on the event that they are close.
-* `TauCeti.measure_oscillationExitAfter_le_add_le`: a stopping time is rarely followed quickly by an
-  oscillation exit.
+* `MeasureTheory.StronglyMeasurable.measure_two_mul_le_dist_le_four_mul`,
+  `MeasureTheory.StronglyAdapted.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime`: if the
+  increments after two random times over short deterministic durations are small in probability, the
+  increment between these two times is small in probability on the event that they are close.
+* `MeasureTheory.StronglyAdapted.measure_oscillationExitAfter_le_add_le`: a stopping time is rarely
+  followed quickly by an oscillation exit.
 * `TauCeti.measure_le_two_mul_of_forall_measure_le_add_le`: a nondecreasing sequence of random times
   whose gaps are rarely short has few terms in `[0, T]`, except with small measure.
 
@@ -116,11 +116,19 @@ private theorem lintegral_nnvolume_le_dist_add_le [SFinite μ] (hX : StronglyMea
 /-- **Two close random times.** Let `S` and `R` be random times such that, for every `u ≤ 2 δ`, the
 increments of `X` over `[S, S + u]` and over `[R, R + u]` are at least `ε` with measure at most `η`.
 Then `S ≤ R ≤ S + δ` and `dist (X R) (X S) ≥ 2 ε` hold together with measure at most `4 η`. -/
-theorem measure_two_mul_le_dist_le_four_mul [SFinite μ] (hX : StronglyMeasurable (uncurry X))
-    {S R : Ω → ℝ≥0} (hS : Measurable S) (hR : Measurable R) {δ : ℝ≥0} (hδ : 0 < δ) {ε : ℝ}
-    {η : ℝ≥0∞} (hSη : ∀ u ≤ 2 * δ, μ {ω | ε ≤ dist (X (S ω + u) ω) (X (S ω) ω)} ≤ η)
+theorem _root_.MeasureTheory.StronglyMeasurable.measure_two_mul_le_dist_le_four_mul [SFinite μ]
+    (hX : StronglyMeasurable (uncurry X)) {S R : Ω → ℝ≥0} (hS : Measurable S) (hR : Measurable R)
+    {δ : ℝ≥0} {ε : ℝ} {η : ℝ≥0∞}
+    (hSη : ∀ u ≤ 2 * δ, μ {ω | ε ≤ dist (X (S ω + u) ω) (X (S ω) ω)} ≤ η)
     (hRη : ∀ u ≤ 2 * δ, μ {ω | ε ≤ dist (X (R ω + u) ω) (X (R ω) ω)} ≤ η) :
     μ {ω | S ω ≤ R ω ∧ R ω ≤ S ω + δ ∧ 2 * ε ≤ dist (X (R ω) ω) (X (S ω) ω)} ≤ 4 * η := by
+  obtain rfl | hδ := eq_zero_or_pos δ
+  -- If `δ = 0`, then `R = S` on the event, which is empty unless `ε ≤ 0`.
+  · refine (measure_mono ?_).trans ((hSη 0 zero_le).trans (le_mul_of_one_le_left' (by norm_num)))
+    rintro ω ⟨hSR, hRS, hdist⟩
+    rw [add_zero] at hRS
+    rw [hRS.antisymm hSR, dist_self] at hdist
+    simpa using (by linarith : ε ≤ 0)
   -- `B Q ω` is the set of delays `u ≤ 2 δ` after `Q ω` at which `X` has moved by at least `ε`.
   let B (Q : Ω → ℝ≥0) (ω : Ω) : Set ℝ≥0 :=
     {u | u ≤ 2 * δ ∧ ε ≤ dist (X (Q ω + u) ω) (X (Q ω) ω)}
@@ -167,16 +175,24 @@ theorem measure_two_mul_le_dist_le_four_mul [SFinite μ] (hX : StronglyMeasurabl
 the increment of `X` over `[τ, τ + u]` is at least `ε` with measure at most `η`. If `S ≤ N` is a
 stopping time and `R ≤ N - δ` is a stopping time for the right-continuation of the filtration, then
 `S ≤ R ≤ S + δ` and `dist (X R) (X S) > 2 ε` hold together with measure at most `4 η`. -/
-theorem measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime [SFinite μ] (hX : StronglyAdapted F X)
-    (hc : ∀ ω, IsRightContinuous (X · ω)) {S R : Ω → ℝ≥0}
+theorem _root_.MeasureTheory.StronglyAdapted.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime
+    [SFinite μ] (hX : StronglyAdapted F X) (hc : ∀ ω, IsRightContinuous (X · ω)) {S R : Ω → ℝ≥0}
     (hS : IsStoppingTime F (fun ω ↦ (S ω : WithTop ℝ≥0)))
-    (hR : IsStoppingTime F.rightCont (fun ω ↦ (R ω : WithTop ℝ≥0))) {δ N : ℝ≥0} (hδ : 0 < δ)
+    (hR : IsStoppingTime F.rightCont (fun ω ↦ (R ω : WithTop ℝ≥0))) {δ N : ℝ≥0}
     (hSN : ∀ ω, S ω ≤ N) (hRN : ∀ ω, R ω + δ ≤ N) {ε : ℝ} {η : ℝ≥0∞}
     (h : ∀ τ : Ω → ℝ≥0, IsStoppingTime F (fun ω ↦ (τ ω : WithTop ℝ≥0)) → (∀ ω, τ ω ≤ N) →
       ∀ u ≤ 4 * δ, μ {ω | ε ≤ dist (X (τ ω + u) ω) (X (τ ω) ω)} ≤ η) :
     μ {ω | S ω ≤ R ω ∧ R ω ≤ S ω + δ ∧ 2 * ε < dist (X (R ω) ω) (X (S ω) ω)} ≤ 4 * η := by
   have hXm : StronglyMeasurable (uncurry X) :=
     (hX.isStronglyProgressive_of_isRightContinuous hc).stronglyMeasurable_uncurry
+  obtain rfl | hδ := eq_zero_or_pos δ
+  -- If `δ = 0`, then `R = S` on the event, which is empty unless `ε < 0`.
+  · refine (measure_mono ?_).trans
+      ((h S hS hSN 0 zero_le).trans (le_mul_of_one_le_left' (by norm_num)))
+    rintro ω ⟨hSR, hRS, hdist⟩
+    rw [add_zero] at hRS
+    rw [hRS.antisymm hSR, dist_self] at hdist
+    simpa using (by linarith : ε ≤ 0)
   -- `R` is only a stopping time for the right-continuation, so it is delayed by `a k → 0`.
   obtain ⟨a, -, haδ', ha⟩ := exists_seq_strictAnti_tendsto' hδ
   have ha0 (k : ℕ) : 0 < a k := (haδ' k).1
@@ -186,8 +202,8 @@ theorem measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime [SFinite μ] (hX :
   let A (k : ℕ) : Set Ω := {ω | S ω ≤ R ω + a k ∧ R ω + a k ≤ S ω + 2 * δ ∧
     2 * ε ≤ dist (X (R ω + a k) ω) (X (S ω) ω)}
   have hA (k : ℕ) : μ (A k) ≤ 4 * η :=
-    measure_two_mul_le_dist_le_four_mul hXm hS.measurable_of_coe (hRstop k).measurable_of_coe
-      (by positivity) (fun u hu ↦ h S hS hSN u (hu.trans_eq (by ring)))
+    hXm.measure_two_mul_le_dist_le_four_mul hS.measurable_of_coe (hRstop k).measurable_of_coe
+      (fun u hu ↦ h S hS hSN u (hu.trans_eq (by ring)))
       (fun u hu ↦ h _ (hRstop k) (fun ω ↦ (add_le_add le_rfl (haδ k)).trans (hRN ω)) u
         (hu.trans_eq (by ring)))
   -- By right-continuity every point of the event is in `A k` for all large `k`.
@@ -216,24 +232,28 @@ stopping time `τ ≤ N` and every `u ≤ 4 δ`, the increment of `X` over `[τ,
 with measure at most `η`. If `2 ε < r` and `T + 2 δ ≤ N`, then for every stopping time `σ`, the
 event that `σ ≤ T` and that the first `r`-oscillation exit after `σ` happens by time `σ + δ` has
 measure at most `4 η`. -/
-theorem measure_oscillationExitAfter_le_add_le [SFinite μ] (hX : StronglyAdapted F X)
-    (hc : ∀ ω, IsCadlag (X · ω)) {δ N T : ℝ≥0} (hδ : 0 < δ) (hN : T + 2 * δ ≤ N) {ε r : ℝ}
-    (hr : 0 < r) (hεr : 2 * ε < r) {η : ℝ≥0∞}
+theorem _root_.MeasureTheory.StronglyAdapted.measure_oscillationExitAfter_le_add_le [SFinite μ]
+    (hX : StronglyAdapted F X) (hc : ∀ ω, IsCadlag (X · ω)) {δ N T : ℝ≥0} (hN : T + 2 * δ ≤ N)
+    {ε r : ℝ} (hεr : 2 * ε < r) {η : ℝ≥0∞}
     (h : ∀ τ : Ω → ℝ≥0, IsStoppingTime F (fun ω ↦ (τ ω : WithTop ℝ≥0)) → (∀ ω, τ ω ≤ N) →
       ∀ u ≤ 4 * δ, μ {ω | ε ≤ dist (X (τ ω + u) ω) (X (τ ω) ω)} ≤ η)
     {σ : Ω → WithTop ℝ≥0} (hσ : IsStoppingTime F σ) :
     μ {ω | σ ω ≤ T ∧ oscillationExitAfter (X · ω) r (σ ω) ≤ σ ω + δ} ≤ 4 * η := by
+  obtain hr | hr := le_or_gt r 0
+  -- If `r ≤ 0`, then `ε < 0`, and the hypothesis at the time `0` bounds the measure of the space.
+  · refine (measure_mono fun ω _ ↦ ?_).trans ((h (fun _ ↦ 0) (isStoppingTime_const F 0)
+      (fun _ ↦ zero_le) 0 zero_le).trans (le_mul_of_one_le_left' (by norm_num)))
+    simpa using (by linarith : ε ≤ 0)
   have hrc (ω : Ω) := (hc ω).isRightContinuous
   obtain ⟨c, hεc, hcr⟩ := exists_between (max_lt hεr hr)
-  obtain ⟨ρ, hρ, hρspec⟩ :=
-    hX.exists_isStoppingTime_rightCont_le_dist hrc hσ ((le_max_right _ _).trans_lt hεc)
+  obtain ⟨ρ, hρ, hρspec⟩ := hX.exists_isStoppingTime_rightCont_le_dist hrc hσ c
   -- `S` and `R` are the stopping times `σ` and `ρ` cut off at finite horizons.
   choose S hS hST using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (σ ω) (T : WithTop ℝ≥0))
   choose R hR hRT using fun ω ↦
     WithTop.le_coe_iff.1 (min_le_right (ρ ω) ((T + δ : ℝ≥0) : WithTop ℝ≥0))
-  refine (measure_mono ?_).trans <| measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime
-    (S := S) (R := R) hX hrc (by simpa only [← hS] using hσ.min_const T)
-    (by simpa only [← hR] using hρ.min_const (T + δ)) hδ
+  refine (measure_mono ?_).trans <| hX.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime
+    (S := S) (R := R) hrc (by simpa only [← hS] using hσ.min_const T)
+    (by simpa only [← hR] using hρ.min_const (T + δ))
     (fun ω ↦ (hST ω).trans (le_self_add.trans hN)) (fun ω ↦ ?_) h
   · rintro ω ⟨hσT, hexit⟩
     obtain ⟨s, hs, -⟩ := WithTop.le_coe_iff.1 hσT
@@ -340,9 +360,9 @@ private theorem exists_eventually_forall_measure_oscillationExit_le [∀ i, SFin
     grw [min_le_left]
     rw [mul_div_cancel₀ _ (by norm_num)]
   refine ⟨min (δ₀ / 4) 1, by positivity, hev.mono fun i hi n ↦ ?_⟩
-  have hle := measure_oscillationExitAfter_le_add_le (μ := μ i) (hX i) (hc i)
+  have hle := (hX i).measure_oscillationExitAfter_le_add_le (μ := μ i) (hc i)
     (δ := min (δ₀ / 4) 1) (N := T + 2) (T := T) (ε := r / 3) (r := r) (η := η / 4)
-    (by positivity) (by grw [min_le_right]; simp) hr (by linarith)
+    (by grw [min_le_right]; simp) (by linarith)
     (fun τ hτ hτN u hu ↦ hi τ hτ hτN u (hu.trans h4))
     ((hX i).isStoppingTime_oscillationExit (hc i) hr n)
   simpa only [oscillationExit_succ, ENNReal.mul_div_cancel (by norm_num : (4 : ℝ≥0∞) ≠ 0)

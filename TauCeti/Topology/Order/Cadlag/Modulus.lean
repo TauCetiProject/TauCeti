@@ -284,13 +284,9 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     (hr : 0 < r) (hgap : ∀ n, oscillationExit f r n ≤ (T : WithTop ℝ≥0) →
       oscillationExit f r n + (δ : WithTop ℝ≥0) < oscillationExit f r (n + 1)) :
     cadlagModulus f δ T ≤ ENNReal.ofReal (2 * r) := by
-  classical
+  obtain ⟨v, hTv, hmin⟩ := hf.exists_le_oscillationExit_and_forall_lt hr T
   set τ := oscillationExit f r
   have hτ0 : τ 0 = ((0 : ℝ≥0) : WithTop ℝ≥0) := oscillationExit_zero f r
-  obtain ⟨v, hTv, hmin⟩ : ∃ v, (T : WithTop ℝ≥0) ≤ τ v ∧ ∀ n < v, τ n < T := by
-    have hex : ∃ n, (T : WithTop ℝ≥0) ≤ τ n :=
-      (hf.eventually_lt_oscillationExit hr T).exists.imp fun _ h ↦ h.le
-    exact ⟨Nat.find hex, Nat.find_spec hex, fun n hn ↦ not_le.1 (Nat.find_min hex hn)⟩
   have hv : 0 < v := Nat.pos_of_ne_zero fun hv ↦ by
     rw [hv, hτ0, WithTop.coe_le_coe] at hTv
     exact hT.not_ge hTv
@@ -306,12 +302,11 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     · exact (hq h).le
   have hq_lt {n : ℕ} (hn : n < v) : q n < T :=
     WithTop.coe_lt_coe.1 ((hq_le n).trans_lt (hmin n hn))
-  -- On each interval of the partition `f` stays within `r` of its value at the left endpoint.
-  have hdist {i : ℕ} (hi : i < v) {s : ℝ≥0} (hs : s ∈ Ico (q i) (q (i + 1))) :
-      dist (f s) (f (τ i).untopA) < r := by
-    refine dist_lt_of_lt_oscillationExitAfter hr ?_ ?_
-    · exact (hq (hmin i hi).ne_top).ge.trans (WithTop.coe_le_coe.2 hs.1)
-    · exact ((WithTop.coe_lt_coe.2 hs.2).trans_le (hq_le _)).trans_eq (oscillationExit_succ f r i)
+  -- Each interval of the partition lies between two consecutive exit times.
+  have hmem {i : ℕ} (hi : i < v) {s : ℝ≥0} (hs : s ∈ Ico (q i) (q (i + 1))) :
+      (s : WithTop ℝ≥0) ∈ Ico (τ i) (oscillationExitAfter f r (τ i)) :=
+    ⟨(hq (hmin i hi).ne_top).ge.trans (WithTop.coe_le_coe.2 hs.1),
+      ((WithTop.coe_lt_coe.2 hs.2).trans_le (hq_le _)).trans_eq (oscillationExit_succ f r i)⟩
   refine (cadlagModulus_le (n := v) (p := q) (by simp [q, hτ0]) (fun i hi ↦ ?_)
     (hq_lt (by omega)) ?_).trans
       (iSup₂_le fun i hi ↦ ediam_image_le_iff.2 fun s hs t ht ↦ ?_)
@@ -325,8 +320,8 @@ theorem _root_.IsCadlag.cadlagModulus_le_of_oscillationExit (hf : IsCadlag f) (h
     · simp [q, h, add_assoc]
     · rwa [← hq h, WithTop.coe_le_coe] at hTv
   · rw [edist_dist]
-    refine ENNReal.ofReal_le_ofReal ?_
-    linarith [dist_triangle_right (f s) (f t) (f (τ i).untopA), hdist hi hs, hdist hi ht]
+    exact ENNReal.ofReal_le_ofReal
+      (dist_lt_two_mul_of_mem_Ico_oscillationExitAfter hr (hmem hi hs) (hmem hi ht)).le
 
 /-- **The modulus of a càdlàg function tends to `0`.** For every horizon `T > 0`,
 `w'(f, δ, T) → 0` as `δ → 0`. -/

@@ -31,11 +31,11 @@ and specializing immediately to adapted càdlàg processes
 (`MeasureTheory.Adapted.isStoppingTime_oscillationExitAfter`,
 `MeasureTheory.Adapted.isStoppingTime_oscillationExit`).
 
-If the paths are only right-continuous and the time axis is densely ordered, the first time at which
-the process is more than `c > 0` away from its value at a stopping time is a stopping time for the
-right-continuation of `ℱ`, and the distance at that time, when finite, is at least `c`. It is given
-with these properties by
-`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`.
+If the paths are only right-continuous and the time axis is densely ordered, then for every stopping
+time `σ` and every `c` there is a stopping time for the right-continuation of `ℱ` that, on each path
+which is more than `c` away from its value at `σ` at some time after `σ`, comes no earlier than `σ`
+and no later than any such time, and at which the distance is at least `c`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`).
 
 Specializing `MeasureTheory.Filtration.measurable_rayMeasurableSpace_of_eq_on_Ico` to the
 deterministic step approximation `TauCeti.oscillationApprox` (defined in
@@ -121,17 +121,21 @@ theorem Adapted.isStoppingTime_oscillationExit
     IsStoppingTime ℱ (fun ω ↦ TauCeti.oscillationExit (X · ω) ε n) :=
   hX.stronglyAdapted.isStoppingTime_oscillationExit hc hε n
 
-/-- For a strongly adapted process with right-continuous paths, a stopping time `σ` and `c > 0`,
-there is a stopping time `ρ` for the right-continuation of the filtration, the first time after `σ`
-at which the process is more than `c` away from its value at `σ`, with the following property. If
-some `t ≥ σ` satisfies `c < dist (X t) (X σ)`, then `ρ` is a finite time in `[σ, t]`, and the
-distance between `X ρ` and `X σ` is at least `c`. -/
+/-- For a strongly adapted process with right-continuous paths, a stopping time `σ` and a real `c`,
+there is a stopping time `ρ` for the right-continuation of the filtration with the following
+property. Whenever some `t ≥ σ` satisfies `c < dist (X t) (X σ)`, `ρ` is a finite time in `[σ, t]`,
+and the distance between `X ρ` and `X σ` is at least `c`. Nothing is claimed about `ρ` on the paths
+without such a time `t`. -/
 theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist [DenselyOrdered ι]
     (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) {σ : Ω → WithTop ι}
-    (hσ : IsStoppingTime ℱ σ) {c : ℝ} (hc0 : 0 < c) :
+    (hσ : IsStoppingTime ℱ σ) (c : ℝ) :
     ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ.rightCont ρ ∧
       ∀ ω (s t : ι), σ ω = s → s ≤ t → c < dist (X t ω) (X s ω) →
         ∃ p ∈ Icc s t, ρ ω = p ∧ c ≤ dist (X p ω) (X s ω) := by
+  -- If `c ≤ 0`, take `ρ = σ`. Otherwise `ρ` is the first time of deviation above `c` after `σ`.
+  obtain hc0 | hc0 := le_or_gt c 0
+  · exact ⟨σ, fun i ↦ ℱ.le_rightCont i _ (hσ i),
+      fun ω s t hs hst _ ↦ ⟨s, left_mem_Icc.2 hst, hs, by rwa [dist_self]⟩⟩
   borelize ι
   -- `Y t` is the distance between `X t` and `X (min t σ)`.
   let Y : ι → Ω → ℝ := fun t ω ↦ dist (X t ω) (MeasureTheory.stoppedProcess X σ t ω)

@@ -18,8 +18,9 @@ functions, for example when forming time-product almost-everywhere equivalence c
 
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
-time. A strongly progressive process in nonnegative real time is therefore jointly strongly
-measurable (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
+time. Similarly, a strongly progressive process is jointly strongly measurable when time is
+directed, `atTop` is countably generated and the closed initial intervals are measurable
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
 Restriction to a finite horizon is characterized by testing only earlier endpoints.
 No measure, completion, or right continuity of the filtration is required.
 
@@ -164,19 +165,30 @@ protected theorem measurable (h : IsProgressive F X) : Measurable (Function.uncu
 
 end MeasureTheory.IsProgressive
 
-/-- A strongly progressive process in nonnegative real time is jointly strongly measurable for the
-ambient product σ-algebra. No separability of the state space is needed. -/
-theorem MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry {Ω E : Type*}
-    {m : MeasurableSpace Ω} [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
-    {F : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → E} (h : IsStronglyProgressive F X) :
-    StronglyMeasurable (Function.uncurry X) := by
-  -- `X` is the pointwise, eventually constant, limit of the processes frozen after time `n`.
-  refine stronglyMeasurable_of_tendsto Filter.atTop (f := fun (n : ℕ) p ↦ X (min p.1 n) p.2)
-    (fun n ↦ ?_) (tendsto_pi_nhds.2 fun p ↦ ?_)
-  · exact ((h n).mono (MeasurableSpace.prod_mono le_rfl (F.le n))).comp_measurable
-      (((measurable_fst.min measurable_const).subtype_mk
-        (h := fun p ↦ min_le_right p.1 (n : ℝ≥0))).prodMk measurable_snd)
-  · obtain ⟨N, hN⟩ := exists_nat_ge p.1
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [Filter.eventually_ge_atTop N] with n hn
-    rw [min_eq_left (hN.trans (Nat.cast_le.2 hn)), Function.uncurry]
+/-- A strongly progressive process is jointly strongly measurable for the ambient product σ-algebra,
+if the time axis is directed with countably generated `atTop` and has measurable closed initial
+intervals. This covers the time axes `ℕ`, `ℝ≥0` and `ℝ`. No separability or metrizability of the
+state space is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry {ι Ω E : Type*}
+    [Preorder ι] [IsDirectedOrder ι] [(Filter.atTop : Filter ι).IsCountablyGenerated]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {m : MeasurableSpace Ω} [TopologicalSpace E] {F : Filtration ι m} {X : ι → Ω → E}
+    (h : IsStronglyProgressive F X) : StronglyMeasurable (Function.uncurry X) := by
+  classical
+  cases isEmpty_or_nonempty ι
+  · exact .of_subsingleton_dom
+  obtain ⟨a, -, ha⟩ := Filter.exists_seq_monotone_tendsto_atTop_atTop ι
+  have hcover (p : ι × Ω) : ∃ n, p.1 ≤ a n := (ha.eventually_ge_atTop p.1).exists
+  -- `f n` is a strongly measurable function on `ι × Ω` that agrees with `X` up to time `a n`.
+  have hext (n : ℕ) : ∃ f : ι × Ω → E, StronglyMeasurable f ∧
+      f ∘ Prod.map (Subtype.val : Iic (a n) → ι) id = fun p ↦ X p.1 p.2 :=
+    MeasurableEmbedding.exists_stronglyMeasurable_extend
+      ((MeasurableEmbedding.subtypeVal measurableSet_Iic).prodMap .id)
+      ((h (a n)).mono (MeasurableSpace.prod_mono le_rfl (F.le (a n)))) fun p ↦ ⟨X p.1 p.2⟩
+  choose f hf hfX using hext
+  -- At the point `p`, use `f n` for the first `n` with `p.1 ≤ a n`.
+  convert (stronglyMeasurable_uncurry_of_countable hf).comp_measurable
+    ((measurable_find hcover fun n ↦ measurable_fst measurableSet_Iic).prodMk measurable_id)
+    using 1
+  ext p
+  exact (congrFun (hfX _) (⟨p.1, Nat.find_spec (hcover p)⟩, p.2)).symm
