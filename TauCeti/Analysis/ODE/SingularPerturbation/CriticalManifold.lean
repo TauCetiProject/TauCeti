@@ -132,7 +132,7 @@ private theorem comp_inr_eq_fastJacobian {G' : E × F →L[ℝ] F}
     (hG : HasFDerivAt (fun p : E × F ↦ g (p.1, p.2, 0)) G' (x₀, h x₀)) :
     G' ∘L .inr ℝ E F = fastJacobian g h x₀ ∧
       G' ∘L .inl ℝ E F = fderiv ℝ (fun x ↦ g (x, h x₀, 0)) x₀ :=
-  ⟨((hG.comp (h x₀) (hasFDerivAt_prodMk_right x₀ (h x₀))).fderiv).symm,
+  ⟨(hG.comp (h x₀) (hasFDerivAt_prodMk_right x₀ (h x₀))).fastJacobian_eq.symm,
     ((hG.comp x₀ (hasFDerivAt_prodMk_left x₀ (h x₀))).fderiv).symm⟩
 
 variable [CompleteSpace E] [CompleteSpace F]
