@@ -20,8 +20,8 @@ every `K_z`. The action factors through `Y / 2Y`, multiplies a homogeneous eleme
 
 On a module graded by the weight lattice, conjugation by the operator acting by `(-1)^⟨λ, y⟩` on the
 weight `λ` induces this automorphism. These operators have square `1` and commute with one another,
-so the skew group algebra of the action of `Y / 2Y` acts on every such module. The comparison of the
-quantized enveloping algebras at `q` and `-q` takes values in this skew group algebra.
+so the skew group algebra of the action of `Y / 2Y` acts on every such module. This is meant for a
+comparison of the parameters `q` and `-q` through an algebra map into that skew group algebra.
 
 ## Main definitions
 
@@ -186,6 +186,13 @@ section Action
 variable {D K}
 
 attribute [local instance] integralSignAction
+
+/-- The sign action on the integral form is linear over `ℤ[v, v⁻¹]`. -/
+theorem smulCommClass_signGroup : SMulCommClass (SignGroup Y) ℤ[T;T⁻¹] (integralForm D K) where
+  smul_comm g a x := Subtype.ext (by
+    change signGroupAut D (laurentParameter K) g (a • (x : QuantizedEnvelopingAlgebra D _)) =
+      a • signGroupAut D (laurentParameter K) g (x : QuantizedEnvelopingAlgebra D _)
+    rw [← algebraMap_smul K a, ← algebraMap_smul K a, map_smul])
 
 theorem coe_signGroup_smul (g : SignGroup Y) (x : integralForm D K) :
     ((g • x : integralForm D K) : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
