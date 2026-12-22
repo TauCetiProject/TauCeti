@@ -41,7 +41,7 @@ equation) are shown to have real simple eigenvalues.
   Jacobi matrix is bounded by the values of `φ` at the three entries of that row.
 * `Matrix.IsHermitian.eigenvalues₀_strictAnti_of_jacobiMatrix`: a Hermitian such Jacobi matrix has
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
-* `Matrix.IsHermitian.strictMono_eigenvalues₀_rev_of_jacobiMatrix`: the same eigenvalues, read in
+* `Matrix.IsHermitian.eigenvalues₀_rev_strictMono_of_jacobiMatrix`: the same eigenvalues, read in
   increasing order, are strictly increasing.
 * `Polynomial.monicThreeTerm_eq_prod_eigenvalues₀_rev`: `monicThreeTerm α β n` is the product of
   the `X - e_i` over these increasingly ordered eigenvalues `e_i`.
@@ -164,7 +164,7 @@ theorem eigenvalues₀_strictAnti_of_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {
 
 /-- The sorted eigenvalues `hJ.eigenvalues₀` of a Hermitian Jacobi matrix `J_n` whose entries
 `a₀, …, a_{n-2}` above the diagonal do not vanish, read backwards, are strictly increasing. -/
-theorem strictMono_eigenvalues₀_rev_of_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {a b c : ℕ → 𝕜}
+theorem eigenvalues₀_rev_strictMono_of_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {a b c : ℕ → 𝕜}
     {n : ℕ} (hJ : (jacobiMatrix a b c n).IsHermitian) (ha : ∀ i, i + 1 < n → a i ≠ 0) :
     StrictMono fun i : Fin n ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin n).symm i.rev) := by
   cases n with
@@ -201,7 +201,7 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
     (hβ : ∀ k, 0 < k → k < n → 0 < β k) :
     ∃ e : Fin n → ℝ, StrictMono e ∧ monicThreeTerm α β n = ∏ i, (X - C (e i)) := by
   have hJ := isHermitian_jacobiMatrix_sqrt α β n
-  exact ⟨_, hJ.strictMono_eigenvalues₀_rev_of_jacobiMatrix fun k hk ↦
+  exact ⟨_, hJ.eigenvalues₀_rev_strictMono_of_jacobiMatrix fun k hk ↦
       (Real.sqrt_pos.2 (hβ (k + 1) k.succ_pos hk)).ne',
     monicThreeTerm_eq_prod_eigenvalues₀_rev α β (fun k hk hkn ↦ (hβ k hk hkn).le) hJ⟩
 

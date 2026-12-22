@@ -193,17 +193,13 @@ theorem zeros_eq_eigenvalues₀_rev (hμ : IsOrthogonalityMeasure μ) (n : ℕ) 
   set hJ := isHermitian_orthonormalJacobiMatrix μ n
   set e : Fin n → ℝ := fun j ↦ hJ.eigenvalues₀ (Fin.cast (Fintype.card_fin _).symm j.rev)
   -- the eigenvalues are simple, since the entries `√β_{k+1}` above the diagonal do not vanish
-  have he_mono : StrictMono e := hJ.strictMono_eigenvalues₀_rev_of_jacobiMatrix fun k _ ↦
+  have he_mono : StrictMono e := hJ.eigenvalues₀_rev_strictMono_of_jacobiMatrix fun k _ ↦
     (Real.sqrt_pos.2 (beta_pos hμ k)).ne'
   -- each eigenvalue is a zero of `monic μ n = ∏ k, (X - λ_k)`
   have hroot (j : Fin n) : e j ∈ (monic μ n).roots := by
-    rw [mem_roots (monic_ne_zero μ _), IsRoot.def, monic_eq_monicThreeTerm hμ,
-      monicThreeTerm_eq_prod_eigenvalues₀_rev _ _ (fun k hk _ ↦ ?_) hJ, eval_prod]
-    · refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-      rw [eval_sub, eval_X, eval_C]
-      exact sub_self _
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-      exact (beta_pos hμ m).le
+    rw [← charpoly_orthonormalJacobiMatrix hμ, hJ.roots_charpoly_eq_eigenvalues₀,
+      RCLike.ofReal_real_eq_id, Function.id_comp]
+    exact Multiset.mem_map_of_mem _ (Finset.mem_univ_val _)
   have hrange : Set.range e = Set.range (zeros μ n) := by
     refine Set.eq_of_subset_of_ncard_le (fun x ⟨j, hj⟩ ↦ ?_) ?_ (Set.finite_range _)
     · exact hμ.mem_roots_monic_iff.1 (hj ▸ hroot j)
