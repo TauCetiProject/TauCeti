@@ -155,7 +155,7 @@ private theorem modeExp_zero_right {ell : ℕ} (hell : 0 < ell) (β : ℂ) (c y 
 private theorem kernel_zero_right {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ) (t : ℝ) :
     kernel k β (0 : Block ι) ell t = scalarKernel k β t • (1 : Block ι) := by
   rw [kernel_def, modeExp_zero_right hell, scalarKernel, smul_assoc]
-  congr 2
+  congr 3
   push_cast
   ring
 
@@ -168,7 +168,7 @@ theorem KAtOne_zero_eq_smul_one {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ
     simp only [JAtOne_apply, kernel_zero_right hell, Matrix.smul_apply, smul_eq_mul,
       intervalIntegral.integral_mul_const, scalarJAtOne]
   rw [KAtOne_def, E_def, modeExp_zero_right hell, hJ, smul_mul_smul, mul_one, scalarKAtOne]
-  congr 2
+  congr 3
   push_cast
   ring
 
@@ -181,7 +181,7 @@ theorem KAtTop_zero_eq_smul_one {ell : ℕ} (hell : 0 < ell) (k : ℝ) (β : ℂ
     simp only [JAtTop_apply, kernel_zero_right hell, Matrix.smul_apply, smul_eq_mul,
       integral_mul_const, scalarJAtTop, neg_mul]
   rw [KAtTop_def, E_def, modeExp_zero_right hell, hJ, smul_mul_smul, mul_one, scalarKAtTop]
-  congr 2
+  congr 3
   push_cast
   ring
 
