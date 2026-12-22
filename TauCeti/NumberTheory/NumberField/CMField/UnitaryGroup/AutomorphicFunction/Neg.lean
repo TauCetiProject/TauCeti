@@ -43,7 +43,7 @@ measures carried over along `g ↦ g⁻`.
   `Γ_V \ G(s)` and over `Γ_W \ G(-s)` agree.
 * `TauCeti.FramedHermitianSpace.petersson_cutoffMeasure_negEquiv`: `⟨F⁻, F'⁻⟩ = ⟨F, F'⟩` over
   these quotients.
-* `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation`:
+* `FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv_boundedAutomorphicRepresentation`:
   `F ↦ F⁻` commutes with right translation by `G_f`.
 * `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.negEquiv_mem_formsOfType_iff`: `F⁻` is a
   form of type `e⁻` exactly when `F` is a form of type `e`.
@@ -204,10 +204,7 @@ theorem identDistrib_cutoffMeasure_comp_negEquiv
     (adelicUnitaryGroup.negEquiv E s).toHomeomorph.toMeasurableEquiv
   -- `T` and `σm` are `g ↦ g⁻`, and the rational points act by left multiplication.
   have hT (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) : T (γ • g) = σm γ • T g := by
-    simp only [T, σm, σ, Homeomorph.toMeasurableEquiv_coe,
-      ContinuousMulEquiv.toHomeomorph_eq_ofClass, Homeomorph.coe_ofClass, MeasurableEquiv.coe_mk,
-      Subgroup.smul_def, Equiv.subtypeEquiv_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
-      MulEquiv.coe_toMulEquiv, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, smul_eq_mul, map_mul]
+    simp [T, σm, σ, Subgroup.smul_def]
   have : HasOrbitCutoff (Measure.count : Measure W.rationalPoints) (adelicUnitaryGroup E (-s)) :=
     hσ.map_eq ▸ ((Measure.isOrbitCutoff_orbitCutoff _).map σm.measurable T hT).hasOrbitCutoff
   exact identDistrib_cutoffMeasure_comp hσ (T.measurable.measurePreserving μ) hT hF
