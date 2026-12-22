@@ -29,8 +29,11 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 * `TauCeti.KashiwaraCrystal.list_e_cons`, `TauCeti.KashiwaraCrystal.list_f_cons`: the root operators
   on `x :: l`.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.list_ε_singleton` and the lemmas after it: a list with one
-  entry `x` behaves as `x` in a seminormal crystal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.list_ε_singleton`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.list_φ_singleton`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.list_e_singleton`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.list_f_singleton`: a list with one entry `x` behaves as `x`
+  in a seminormal crystal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.list`: lists in a seminormal crystal form a seminormal
   crystal.
 
@@ -83,11 +86,6 @@ theorem isSeminormal_trivial : (trivial D).IsSeminormal :=
   isSeminormal_iff.2 (by simp)
 
 end Trivial
-
-/-- The transport of a seminormal crystal along a bijection is seminormal. -/
-theorem IsSeminormal.transport {B B' : Type*} {c : KashiwaraCrystal D B} (hc : c.IsSeminormal)
-    (σ : B ≃ B') : (c.transport σ).IsSeminormal :=
-  isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
 
 /-! ### Lists -/
 

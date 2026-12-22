@@ -43,6 +43,8 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
   the vanishing of the root operators on a tensor product of seminormal crystals.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
+  bijection is seminormal.
 * `TauCeti.KashiwaraCrystal.Hom.isStrict_of_isSeminormal`: a morphism of seminormal crystals
   sending no element to `0` is strict.
 
@@ -102,6 +104,11 @@ theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 := (isSeminormal_iff.1 h
 theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 hc i x).2.2.2
 
 end IsSeminormal
+
+/-- The transport of a seminormal crystal along a bijection is seminormal. -/
+theorem IsSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B} (hc : c.IsSeminormal)
+    (σ : B ≃ B') : (c.transport σ).IsSeminormal :=
+  isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
 
 /-- The crystal `T_λ` is not seminormal (over a nonempty index set): its string functions are
 `−∞`. -/
