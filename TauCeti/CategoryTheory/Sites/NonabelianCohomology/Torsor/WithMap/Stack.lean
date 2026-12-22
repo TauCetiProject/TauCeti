@@ -83,18 +83,6 @@ private lemma toDescentData_obj_hom_hom (A : TorsorWithMap X S) ⦃Z : C⦄ (q :
     (torsorWithMapPseudofunctor_mapComp'_hom_app_hom X (f i₂).op.toLoc f₂.op.toLoc q.op.toLoc
       (by rw [← hf₂]; rfl) A)
 
-/-- The gluing morphisms of the descent datum of the sheaf `X.over S` are identities. -/
-private lemma toDescentData_over_hom {Z : C} (q : Z ⟶ S) {i₁ i₂ : ι} (f₁ : Z ⟶ Y i₁)
-    (f₂ : Z ⟶ Y i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) :
-    (((J.pseudofunctorOver (Type w)).toDescentData f).obj (X.over S).sheaf).hom q f₁ f₂ hf₁ hf₂ =
-      𝟙 (X.over Z).sheaf := by
-  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨W⟩ ↦ ?_))
-  obtain ⟨W, g, rfl⟩ := Over.mk_surjective W
-  ext x
-  exact (ConcreteCategory.congr_hom (pseudofunctorOver_toDescentData_obj_hom_hom_app f
-    (X.over S).sheaf q f₁ f₂ hf₁ hf₂ (Over.mk g)) x).trans
-      (Sheaf.over_obj_map_apply_of_left_eq_id (U := S) X.sheaf _ rfl x)
-
 /-- Forgetting the maps commutes with taking descent data through identities. -/
 private lemma toDescentDataCompMapDescentDataIso_hom_app_hom (A : TorsorWithMap X S) (i : ι) :
     (((torsorWithMapForget X).toDescentDataCompMapDescentDataIso f).hom.app A).hom i =
@@ -177,7 +165,8 @@ private def toOverDescentData (D : (torsorWithMapPseudofunctor X).DescentData f)
       ((J.pseudofunctorOver (Type (max t u v w))).toDescentData f).obj (X.over S).sheaf where
   hom i := (D.obj i).hom
   comm Z q i₁ i₂ f₁ f₂ hf₁ hf₂ := by
-    refine (congrArg (_ ≫ ·) (toDescentData_over_hom (X := X) q f₁ f₂ hf₁ hf₂)).trans
+    refine (congrArg (_ ≫ ·) (pseudofunctorOver_toDescentData_obj_over_hom f X.sheaf q f₁ f₂
+      hf₁ hf₂)).trans
       ((Category.comp_id _).trans (Eq.trans ?_ (congrArg (· ≫ _)
         ((torsorPseudofunctor.toSheafDescentData_obj_hom _ q f₁ f₂ hf₁ hf₂).trans
           (congrArg Torsor.Hom.hom (toTorsorDescentData_obj_hom D q f₁ f₂ hf₁ hf₂)))).symm))

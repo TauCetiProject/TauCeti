@@ -72,7 +72,10 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 /-- The functor from the groupoid of sections over `a` of the action groupoid of `X` to the torsors
 with a map to `X`: a section `x` of `X` goes to the trivial torsor with the orbit map of `x`, and an
-arrow `(g, x)` to the right multiplication by `g⁻¹`. -/
+arrow `(g, x)` to the right multiplication by `g⁻¹`.
+
+The body is exposed because the image of `x` is `trivial X x.as` by definition, and the statements
+of `toTorsorWithMapFunctor_map` and `toTorsorWithMapNatIso_hom_app` type-check only through it. -/
 @[expose] def toTorsorWithMapFunctor (a : LocallyDiscrete Cᵒᵖ) :
     (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a ⥤
       (torsorWithMapPseudofunctor X).obj a where
@@ -102,35 +105,72 @@ lemma toTorsorWithMapFunctor_map {a : LocallyDiscrete Cᵒᵖ}
 
 /-- The naturality isomorphisms of `toTorsorWithMap`: the restriction of the trivial torsor with
 the orbit map of `x` is the trivial torsor with the orbit map of the restriction of `x`. -/
-@[expose] def toTorsorWithMapNatIso {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) :
+def toTorsorWithMapNatIso {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) :
     ((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map f).toFunctor ⋙
         toTorsorWithMapFunctor X b ≅
       toTorsorWithMapFunctor X a ⋙ ((torsorWithMapPseudofunctor X).map f).toFunctor :=
   NatIso.ofComponents (fun x ↦ trivialOverMapPullbackIso f.as.unop x.as _
-    (toPseudofunctor_map_obj_as f x).symm) (fun {x y} φ ↦ TorsorWithMap.hom_ext (by
-    ext ⟨T⟩ (p : G.obj.obj (op T.left))
-    -- The sections of a trivial torsor are those of `G`, and `trivialHom g` multiplies by `g⁻¹`.
-    change p * G.obj.map T.hom.op (actionGroupoid.homEquiv (U := b.as) _ _
+    (toPseudofunctor_map_obj_as f x).symm) (fun {x y} φ ↦ by
+      have h := homEquiv_toPseudofunctor_map f φ
+      exact (congrArg (· ≫ _) (trivialHom_congr _ (h ▸ (actionGroupoid.homEquiv (U := b.as) _ _
         (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map f).toFunctor.map
-          φ)).val⁻¹ =
-      p * G.obj.map (T.hom ≫ f.as.unop).op (actionGroupoid.homEquiv (U := a.as) x y φ).val⁻¹
-    rw [homEquiv_toPseudofunctor_map, ← map_inv, op_comp, Functor.map_comp, GrpCat.comp_apply]
-    rfl))
+          φ)).property) h)).trans
+            (trivialHom_comp_trivialOverMapPullbackIso_hom f.as.unop _ _ _ _ _))
 
-/-- The unit comparisons of the pseudofunctor of the action groupoid are given by the unit of the
-group. -/
-private lemma homEquiv_mapId_hom_app (a : LocallyDiscrete Cᵒᵖ)
+/-- The naturality isomorphisms of `toTorsorWithMap` are the isomorphisms
+`trivialOverMapPullbackIso`. -/
+@[simp]
+lemma toTorsorWithMapNatIso_hom_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
     (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) :
-    (actionGroupoid.homEquiv (U := a.as) _ _
+    (toTorsorWithMapNatIso X f).hom.app x =
+      (trivialOverMapPullbackIso f.as.unop x.as _ (toPseudofunctor_map_obj_as f x).symm).hom :=
+  (rfl)
+
+/-- The inverses of the naturality isomorphisms of `toTorsorWithMap` are the inverses of the
+isomorphisms `trivialOverMapPullbackIso`. -/
+@[simp]
+lemma toTorsorWithMapNatIso_inv_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) :
+    (toTorsorWithMapNatIso X f).inv.app x =
+      (trivialOverMapPullbackIso f.as.unop x.as _ (toPseudofunctor_map_obj_as f x).symm).inv :=
+  (rfl)
+
+/-- An arrow of the action groupoid given by the unit of the group goes to `trivialHom 1`. -/
+private lemma toTorsorWithMapFunctor_map_of_eq_one {a : LocallyDiscrete Cᵒᵖ}
+    {x y : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a} (φ : x ⟶ y)
+    (h : (actionGroupoid.homEquiv (U := a.as) x y φ : G.obj.obj a.as) = 1)
+    (h' : (1 : G.obj.obj a.as) • x.as = y.as) :
+    (toTorsorWithMapFunctor X a).map φ = trivialHom 1 h' :=
+  (toTorsorWithMapFunctor_map X φ).trans (trivialHom_congr _ _ h)
+
+/-- The unit comparisons of the pseudofunctor of the action groupoid go to `trivialHom 1`. -/
+private lemma toTorsorWithMapFunctor_map_mapId_hom_app (a : LocallyDiscrete Cᵒᵖ)
+    (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) (h') :
+    (toTorsorWithMapFunctor X a).map
       (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapId a).hom.toNatTrans.app
-        x) : G.obj.obj a.as) = 1 := by
+        x) = trivialHom 1 h' := by
+  refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
   rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapId_hom_app_arr]
+  rfl
+
+/-- The composition comparisons of the pseudofunctor of the action groupoid go to
+`trivialHom 1`. -/
+private lemma toTorsorWithMapFunctor_map_mapComp_hom_app {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (g : b ⟶ c) (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) (h') :
+    (toTorsorWithMapFunctor X c).map
+      (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapComp f
+        g).hom.toNatTrans.app x) = trivialHom 1 h' := by
+  refine toTorsorWithMapFunctor_map_of_eq_one X _ ?_ _
+  rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapComp_hom_app_arr]
   rfl
 
 /-- **The comparison of the action groupoid with torsors**: the strong transformation from the
 prestack of the action groupoid of `X` to the torsors with a map to `X` that sends a section `x` of
 `X` to the trivial torsor with the orbit map of `x`, and an arrow `(g, x)` to the right
-multiplication by `g⁻¹`. -/
+multiplication by `g⁻¹`.
+
+The body is exposed because the components are `toTorsorWithMapFunctor X` by definition, and the
+statement of `toTorsorWithMap_naturality_hom_toNatTrans_app` type-checks only through it. -/
 @[expose] def toTorsorWithMap :
     toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid ⟶ torsorWithMapPseudofunctor X :=
   StrongTrans.ofComponents (F := toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid)
@@ -138,66 +178,55 @@ multiplication by `g⁻¹`. -/
     (by intro _ _ f; exact toTorsorWithMapNatIso X f)
     (by
       intro a x
-      have h₁ := trivialOverMapPullbackIso_hom_comp_overMapPullbackId_hom_app (X := X)
-        (U := a.as.unop) x.as _ (toPseudofunctor_map_obj_as (𝟙 a) x).symm (by
-          rw [one_smul, toPseudofunctor_map_obj_as]
-          exact Functor.map_id_apply _ _ _)
-      have t1 : ((toTorsorWithMapNatIso X (𝟙 a)).hom.app x).hom =
-          (trivialOverMapPullbackIso (𝟙 _) x.as _
-            (toPseudofunctor_map_obj_as (𝟙 a) x).symm).hom.hom := rfl
-      have t2 : (((torsorWithMapPseudofunctor X).mapId a).hom.toNatTrans.app
-          ((toTorsorWithMapFunctor X a).obj x)).hom =
-          ((overMapPullbackId X a.as.unop).hom.app (trivial X x.as)).hom := rfl
-      refine TorsorWithMap.hom_ext ?_
-      refine (torsorWithMapPseudofunctor_comp_hom X _ _).trans ?_
-      refine (congrArg₂ (· ≫ ·) t1 t2).trans ?_
-      refine (TorsorWithMap.comp_hom _ _).symm.trans
-        ((congrArg TorsorWithMap.Hom.hom h₁).trans (Torsor.hom_ext ?_))
-      ext ⟨T⟩ (p : G.obj.obj (op T.left))
-      -- The unit comparisons of the trivial torsor multiply by `1⁻¹`, as `trivialHom` does.
-      change p * G.obj.map T.hom.op 1⁻¹ = p * G.obj.map T.hom.op (actionGroupoid.homEquiv
-        (U := a.as) _ _ (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapId
-          a).hom.toNatTrans.app x)).val⁻¹
-      rw [homEquiv_mapId_hom_app])
+      have h' : (1 : G.obj.obj a.as) •
+          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map (𝟙 a)).toFunctor.obj
+            x).as = x.as := by
+        rw [one_smul, toPseudofunctor_map_obj_as]
+        exact Functor.map_id_apply _ _ _
+      rw [toTorsorWithMapFunctor_map_mapId_hom_app X a x h']
+      exact trivialOverMapPullbackIso_hom_comp_overMapPullbackId_hom_app (X := X)
+        (U := a.as.unop) x.as _ (toPseudofunctor_map_obj_as (𝟙 a) x).symm h')
     (by
       intro a b c f g x
-      have h₁ := trivialOverMapPullbackIso_hom_comp_overMapPullbackCompSymm_hom_app (X := X)
+      have h' : (1 : G.obj.obj c.as) •
+          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map (f ≫ g)).toFunctor.obj
+            x).as =
+          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map g).toFunctor.obj
+            (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map f).toFunctor.obj
+              x)).as := by
+        rw [one_smul, toPseudofunctor_map_obj_as, toPseudofunctor_map_obj_as,
+          toPseudofunctor_map_obj_as]
+        exact Functor.map_comp_apply X.actionGroupoid.X f.as g.as x.as
+      rw [toTorsorWithMapFunctor_map_mapComp_hom_app X f g x h']
+      exact trivialOverMapPullbackIso_hom_comp_overMapPullbackCompSymm_hom_app (X := X)
         f.as.unop g.as.unop x.as _ _ _ (toPseudofunctor_map_obj_as f x).symm
         (toPseudofunctor_map_obj_as (f ≫ g) x).symm
-        (toPseudofunctor_map_obj_as g (((toPseudofunctor.{max (max u v w + 1) u v}
-          X.actionGroupoid).map f).toFunctor.obj x)).symm
-        ((one_smul _ _).trans ((toPseudofunctor_map_obj_as (f ≫ g) x).trans
-          ((Functor.map_comp_apply X.actionGroupoid.X f.as g.as x.as).trans
-            ((congrArg _ (toPseudofunctor_map_obj_as f x).symm).trans
-              (toPseudofunctor_map_obj_as g (((toPseudofunctor.{max (max u v w + 1) u v}
-                X.actionGroupoid).map f).toFunctor.obj x)).symm))))
-      have t1 : ((toTorsorWithMapNatIso X (f ≫ g)).hom.app x).hom =
-          (trivialOverMapPullbackIso (g.as.unop ≫ f.as.unop) x.as _
-            (toPseudofunctor_map_obj_as (f ≫ g) x).symm).hom.hom :=
-        rfl
-      have t2 : (((torsorWithMapPseudofunctor X).mapComp f g).hom.toNatTrans.app
-          ((toTorsorWithMapFunctor X a).obj x)).hom =
-          ((overMapPullbackCompSymm X f.as.unop g.as.unop (g.as.unop ≫ f.as.unop) rfl).hom.app
-            (trivial X x.as)).hom := rfl
-      refine TorsorWithMap.hom_ext ?_
-      simp only [torsorWithMapPseudofunctor_comp_hom]
-      refine (congrArg₂ (· ≫ ·) t1 t2).trans ?_
-      refine (TorsorWithMap.comp_hom _ _).symm.trans ((congrArg TorsorWithMap.Hom.hom h₁).trans ?_)
-      refine (TorsorWithMap.comp_hom _ _).trans
-        (congrArg₂ (· ≫ ·) (Torsor.hom_ext ?_) ((TorsorWithMap.comp_hom _ _).trans ?_))
-      · ext ⟨T⟩ (p : G.obj.obj (op T.left))
-        -- The composition comparisons of the trivial torsor multiply by `1⁻¹`.
-        change p * G.obj.map T.hom.op 1⁻¹ = p * G.obj.map T.hom.op (actionGroupoid.homEquiv
-          (U := c.as) _ _ (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).mapComp
-            f g).hom.toNatTrans.app x)).val⁻¹
-        rw [homEquiv_toPseudofunctor_apply_coe, toPseudofunctor_mapComp_hom_app_arr]
-        rfl
-      · exact congrArg₂ (· ≫ ·) rfl rfl)
+        (toPseudofunctor_map_obj_as g
+          (((toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).map f).toFunctor.obj
+            x)).symm h')
 
 /-- The components of `toTorsorWithMap` are the functors `toTorsorWithMapFunctor`. -/
 @[simp]
 lemma toTorsorWithMap_app_toFunctor (a : LocallyDiscrete Cᵒᵖ) :
     ((toTorsorWithMap X).app a).toFunctor = toTorsorWithMapFunctor X a :=
+  (rfl)
+
+/-- The naturality isomorphisms of `toTorsorWithMap` are the isomorphisms
+`trivialOverMapPullbackIso`. -/
+@[simp]
+lemma toTorsorWithMap_naturality_hom_toNatTrans_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) :
+    ((toTorsorWithMap X).naturality f).hom.toNatTrans.app x =
+      (trivialOverMapPullbackIso f.as.unop x.as _ (toPseudofunctor_map_obj_as f x).symm).hom :=
+  (rfl)
+
+/-- The inverse naturality isomorphisms of `toTorsorWithMap` are the inverses of the isomorphisms
+`trivialOverMapPullbackIso`. -/
+@[simp]
+lemma toTorsorWithMap_naturality_inv_toNatTrans_app {a b : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b)
+    (x : (toPseudofunctor.{max (max u v w + 1) u v} X.actionGroupoid).obj a) :
+    ((toTorsorWithMap X).naturality f).inv.toNatTrans.app x =
+      (trivialOverMapPullbackIso f.as.unop x.as _ (toPseudofunctor_map_obj_as f x).symm).inv :=
   (rfl)
 
 /-- The functor `toTorsorWithMapFunctor X a` is fully faithful: the arrows from `x` to `y` in the

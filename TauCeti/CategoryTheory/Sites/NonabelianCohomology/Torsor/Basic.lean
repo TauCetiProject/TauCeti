@@ -388,6 +388,17 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
 
+/-- A morphism `f` from the trivial torsor sends a section `g` over `V` to `g • p`, where `p` is the
+restriction along `V ⟶ U` of the image under `f` of the unit section over `U`. If `U` is terminal,
+this describes `f` by a single section. -/
+lemma trivial_hom_app_eq_smul_map {P : Torsor G} (f : trivial G ⟶ P) {U V : Cᵒᵖ} (a : U ⟶ V)
+    (g : G.obj.obj V) :
+    f.hom.hom.app V g = g • P.sheaf.obj.map a (f.hom.hom.app U (1 : G.obj.obj U)) := by
+  have hs := (trivialHomEquiv P f).property a
+  rw [trivialHomEquiv_apply_coe, trivialHomEquiv_apply_coe] at hs
+  exact ((congrArg (f.hom.hom.app V) (mul_one g).symm).trans
+    (f.map_smul V g (1 : G.obj.obj V))).trans (congrArg (g • ·) hs.symm)
+
 /-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
 lemma nonempty_trivial_iso_iff (P : Torsor G) :
     Nonempty (trivial G ≅ P) ↔ P.sheaf.obj.sections.Nonempty :=

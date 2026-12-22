@@ -67,7 +67,9 @@ presheaves on the category of all schemes.
 * `CategoryTheory.GrothendieckTopology.over_mono`: for `J ≤ K`, `J.over X ≤ K.over X`.
 * `CategoryTheory.Sheaf.over_obj_map_apply`: the restriction maps of `F.over U` are those of `F`
   along the underlying morphisms of `C`; by `CategoryTheory.Sheaf.over_obj_map_apply_of_left_eq_id`
-  they are identities along morphisms whose underlying morphism is an identity.
+  they are identities along morphisms whose underlying morphism is an identity, and by
+  `CategoryTheory.Sheaf.over_hom_app_map_apply_of_left_eq_id` morphisms of sheaves to `F.over U` do
+  not change under restriction along such morphisms.
 * `CategoryTheory.Sheaf.overIsoRestrict`: an isomorphism between the restrictions of two
   sheaves to `Over Y` restricts along `V ⟶ Y` to an isomorphism between their restrictions to
   `Over V`.
@@ -576,6 +578,16 @@ lemma over_obj_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type
   (over_obj_map_apply F φ.op s).trans (by
     rw [Quiver.Hom.unop_op, hφ]
     exact Functor.map_id_apply F.obj _ s)
+
+/-- A morphism of sheaves to `F.over U` does not change when its argument is restricted along a
+morphism of `Over U` whose underlying morphism of `C` is an identity. -/
+lemma over_hom_app_map_apply_of_left_eq_id {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (F : Sheaf J A) {U Z : C}
+    {P : Sheaf (J.over U) A} (φ : P ⟶ F.over U) {x y : Z ⟶ U} (c : Over.mk x ⟶ Over.mk y)
+    (hc : c.left = 𝟙 Z) (p : ToType (P.obj.obj (op (Over.mk y)))) :
+    φ.hom.app (op (Over.mk x)) (P.obj.map c.op p) = φ.hom.app (op (Over.mk y)) p := by
+  rw [NatTrans.naturality_apply]
+  exact over_obj_map_apply_of_left_eq_id F c hc _
 
 /-- An isomorphism between the restrictions of two sheaves to `Over Y` restricts, along
 `f : V ⟶ Y`, to an isomorphism between their restrictions to `Over V`. -/

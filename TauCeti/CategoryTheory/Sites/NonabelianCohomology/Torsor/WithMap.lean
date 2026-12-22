@@ -236,15 +236,6 @@ lemma overMapPullback_map_hom (a : V ⟶ U) {A B : TorsorWithMap X U} (f : A ⟶
     ((overMapPullback a).map f).hom = (Torsor.overMapPullback a).map f.hom :=
   (rfl)
 
-/-- A morphism of sheaves to `X.over U` commutes with the restriction of `X.over U` along a
-morphism of `Over U` whose underlying morphism of `C` is an identity. -/
-private lemma hom_app_map_of_left_eq_id {P : Sheaf (J.over U) (Type w)}
-    (φ : P ⟶ (X.over U).sheaf) {Z : C} {x y : Z ⟶ U} (c : Over.mk x ⟶ Over.mk y)
-    (hc : c.left = 𝟙 Z) (p : P.obj.obj (op (Over.mk y))) :
-    φ.hom.app (op (Over.mk x)) (P.obj.map c.op p) = φ.hom.app (op (Over.mk y)) p := by
-  rw [NatTrans.naturality_apply]
-  exact Sheaf.over_obj_map_apply_of_left_eq_id X.sheaf c hc _
-
 variable (X) in
 /-- The restriction along an identity is the identity, through `Torsor.overMapPullbackId`. -/
 def overMapPullbackId (U : C) : overMapPullback (X := X) (𝟙 U) ≅ 𝟭 _ :=
@@ -252,7 +243,8 @@ def overMapPullbackId (U : C) : overMapPullback (X := X) (𝟙 U) ≅ 𝟭 _ :=
       ext ⟨T⟩ p
       obtain ⟨Z, g, rfl⟩ := Over.mk_surjective T
       simp only [Iso.app_hom, Torsor.overMapPullbackId_hom_app_hom, Functor.id_obj]
-      exact hom_app_map_of_left_eq_id A.hom ((Over.mapId U).inv.app (Over.mk g)) rfl p))
+      exact Sheaf.over_hom_app_map_apply_of_left_eq_id X.sheaf A.hom
+        ((Over.mapId U).inv.app (Over.mk g)) rfl p))
     (fun f ↦ hom_ext ((Torsor.overMapPullbackId G U).hom.naturality f.hom))
 
 variable (X) in
@@ -268,8 +260,9 @@ def overMapPullbackCompSymm (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b �
         refine (congrArg (A.hom.hom.app _) (ConcreteCategory.congr_hom
           (GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h A.torsor.sheaf
             (Over.mk g)) p)).trans ?_
-        exact hom_app_map_of_left_eq_id A.hom (Over.homMk (𝟙 Z) (by simp [← h]) :
-          (Over.map a).obj ((Over.map b).obj (Over.mk g)) ⟶ (Over.map ab).obj (Over.mk g)) rfl p))
+        exact Sheaf.over_hom_app_map_apply_of_left_eq_id X.sheaf A.hom
+          (Over.homMk (𝟙 Z) (by simp [← h]) :
+            (Over.map a).obj ((Over.map b).obj (Over.mk g)) ⟶ (Over.map ab).obj (Over.mk g)) rfl p))
     (fun f ↦ hom_ext ((Torsor.overMapPullbackCompSymm G a b ab h).hom.naturality f.hom))
 
 @[simp]
@@ -282,6 +275,18 @@ lemma overMapPullbackCompSymm_hom_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W �
     (A : TorsorWithMap X U) :
     ((overMapPullbackCompSymm X a b ab h).hom.app A).hom =
       (Torsor.overMapPullbackCompSymm G a b ab h).hom.app A.torsor :=
+  (rfl)
+
+@[simp]
+lemma overMapPullbackId_inv_app_hom (A : TorsorWithMap X U) :
+    ((overMapPullbackId X U).inv.app A).hom = (Torsor.overMapPullbackId G U).inv.app A.torsor :=
+  (rfl)
+
+@[simp]
+lemma overMapPullbackCompSymm_inv_app_hom (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab)
+    (A : TorsorWithMap X U) :
+    ((overMapPullbackCompSymm X a b ab h).inv.app A).hom =
+      (Torsor.overMapPullbackCompSymm G a b ab h).inv.app A.torsor :=
   (rfl)
 
 /-- Restricting and then forgetting the map is forgetting the map and then restricting, through
@@ -360,17 +365,16 @@ lemma trivial_torsor (x : X.sheaf.obj.obj (op U)) :
   (rfl)
 
 /-- The map of `trivial X x` sends a section `g` over `T` to `g • x|_T`. -/
+@[simp]
 lemma trivial_hom_hom_app (x : X.sheaf.obj.obj (op U)) (T : (Over U)ᵒᵖ)
     (g : G.obj.obj (op T.unop.left)) :
     (trivial X x).hom.hom.app T g = g • X.sheaf.obj.map T.unop.hom.op x :=
   (rfl)
 
 /-- The morphism `trivial X x ⟶ trivial X y` given by a section `g` of `G` over `U` with
-`g • x = y`: the right multiplication by the restrictions of `g⁻¹`.
-
-The body is exposed so that its components are right multiplications by definition, which the
-comparison of the quotient stack with torsors computes with. -/
-@[expose] def trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U)) (h : g • x = y) :
+`g • x = y`: the right multiplication by the restrictions of `g⁻¹`
+(`trivialHom_hom_hom_hom_app`). -/
+def trivialHom {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U)) (h : g • x = y) :
     trivial X x ⟶ trivial X y where
   hom :=
     { hom := ObjectProperty.homMk
@@ -389,6 +393,7 @@ comparison of the quotient stack with torsors computes with. -/
     rw [mul_smul, ← X.map_smul, ← h, inv_smul_smul]
 
 /-- The morphism `trivialHom g h` is the right multiplication by the restrictions of `g⁻¹`. -/
+@[simp]
 lemma trivialHom_hom_hom_hom_app {x y : X.sheaf.obj.obj (op U)} (g : G.obj.obj (op U))
     (h : g • x = y) (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
     (trivialHom g h).hom.hom.hom.app T p = p * G.obj.map T.unop.hom.op g⁻¹ :=
@@ -409,20 +414,6 @@ lemma trivialHom_comp {x y z : X.sheaf.obj.obj (op U)} (g g' : G.obj.obj (op U))
   ext ⟨T⟩ (p : G.obj.obj (op T.left))
   refine (mul_assoc p _ _).trans (congrArg (p * ·) ?_)
   rw [← map_mul, mul_inv_rev]
-
-/-- A morphism of torsors from the trivial torsor under `G.over U` is the right multiplication by
-the restrictions of the image of the unit section over the terminal object `Over.mk (𝟙 U)`. -/
-private lemma trivial_hom_app {P : Torsor (G.over U)} (f : Torsor.trivial (G.over U) ⟶ P)
-    (T : (Over U)ᵒᵖ) (p : G.obj.obj (op T.unop.left)) :
-    f.hom.hom.app T p = (show (G.over U).obj.obj T from p) •
-      P.sheaf.obj.map (Over.homMk T.unop.hom : T.unop ⟶ Over.mk (𝟙 U)).op
-        (f.hom.hom.app (op (Over.mk (𝟙 U))) (1 : G.obj.obj (op U))) := by
-  have hs := (Torsor.trivialHomEquiv P f).property
-    (Over.homMk T.unop.hom : T.unop ⟶ Over.mk (𝟙 U)).op
-  rw [Torsor.trivialHomEquiv_apply_coe, Torsor.trivialHomEquiv_apply_coe] at hs
-  exact ((congrArg (f.hom.hom.app T) (mul_one p).symm).trans
-    (f.map_smul T p (1 : G.obj.obj (op T.unop.left)))).trans
-      (congrArg (fun q : P.sheaf.obj.obj T ↦ (show (G.over U).obj.obj T from p) • q) hs.symm)
 
 /-- The image of the unit section over the terminal object `Over.mk (𝟙 U)` under a morphism
 `trivial X x ⟶ trivial X y`, a section of `G` over `U`. -/
@@ -452,7 +443,8 @@ def trivialHomEquiv (x y : X.sheaf.obj.obj (op U)) :
   invFun g := trivialHom g.val g.property
   left_inv f := by
     ext ⟨T⟩ (p : G.obj.obj (op T.left))
-    refine Eq.trans ?_ (trivial_hom_app f.hom (op T) p).symm
+    refine Eq.trans ?_ (Torsor.trivial_hom_app_eq_smul_map f.hom
+      (Over.homMk T.hom : T ⟶ Over.mk (𝟙 U)).op p).symm
     -- The sections of the trivial torsor are those of `G`; `trivialHom g` multiplies by `g⁻¹`.
     change p * G.obj.map T.hom.op (trivialHomValue f)⁻¹⁻¹ =
       p * G.obj.map T.hom.op (trivialHomValue f)
@@ -482,10 +474,9 @@ lemma trivialHom_congr {x y : X.sheaf.obj.obj (op U)} {g g' : G.obj.obj (op U)} 
   rfl
 
 /-- The restriction of `trivial X x` along `a : V ⟶ U` is `trivial X y` for `y = x|_V`, through
-the identity of the trivial torsor under `G.over V`.
-
-The body is exposed so that it is the identity on sections by definition. -/
-@[expose] def trivialOverMapPullbackIso (a : V ⟶ U) (x : X.sheaf.obj.obj (op U))
+the identity of the trivial torsor under `G.over V`
+(`trivialOverMapPullbackIso_hom_hom_hom_hom_app`). -/
+def trivialOverMapPullbackIso (a : V ⟶ U) (x : X.sheaf.obj.obj (op U))
     (y : X.sheaf.obj.obj (op V)) (h : X.sheaf.obj.map a.op x = y) :
     trivial X y ≅ (overMapPullback a).obj (trivial X x) :=
   isoMk (show Torsor.trivial (G.over V) ≅ (Torsor.overMapPullback a).obj (Torsor.trivial (G.over U))
@@ -501,11 +492,34 @@ The body is exposed so that it is the identity on sections by definition. -/
     rw [op_comp, Functor.map_comp_apply])
 
 /-- The isomorphism `trivialOverMapPullbackIso` is the identity on sections. -/
+@[simp]
 lemma trivialOverMapPullbackIso_hom_hom_hom_hom_app (a : V ⟶ U) (x : X.sheaf.obj.obj (op U))
     (y : X.sheaf.obj.obj (op V)) (h : X.sheaf.obj.map a.op x = y) (T : (Over V)ᵒᵖ)
     (g : G.obj.obj (op T.unop.left)) :
     (trivialOverMapPullbackIso a x y h).hom.hom.hom.hom.app T g = g :=
   (rfl)
+
+/-- The inverse of the isomorphism `trivialOverMapPullbackIso` is the identity on sections. -/
+@[simp]
+lemma trivialOverMapPullbackIso_inv_hom_hom_hom_app (a : V ⟶ U) (x : X.sheaf.obj.obj (op U))
+    (y : X.sheaf.obj.obj (op V)) (h : X.sheaf.obj.map a.op x = y) (T : (Over V)ᵒᵖ)
+    (g : G.obj.obj (op T.unop.left)) :
+    (trivialOverMapPullbackIso a x y h).inv.hom.hom.hom.app T g = g :=
+  (rfl)
+
+/-- The isomorphisms `trivialOverMapPullbackIso` are natural: they carry the restriction of
+`trivialHom g` along `a : V ⟶ U` to `trivialHom` of the restriction of `g`. -/
+@[reassoc]
+lemma trivialHom_comp_trivialOverMapPullbackIso_hom (a : V ⟶ U) {x y : X.sheaf.obj.obj (op U)}
+    {x' y' : X.sheaf.obj.obj (op V)} (hx : X.sheaf.obj.map a.op x = x')
+    (hy : X.sheaf.obj.map a.op y = y') (g : G.obj.obj (op U)) (h : g • x = y)
+    (h' : G.obj.map a.op g • x' = y') :
+    trivialHom (G.obj.map a.op g) h' ≫ (trivialOverMapPullbackIso a y y' hy).hom =
+      (trivialOverMapPullbackIso a x x' hx).hom ≫ (overMapPullback a).map (trivialHom g h) := by
+  ext ⟨T⟩ (p : G.obj.obj (op T.left))
+  -- The isomorphisms are identities on sections, and `trivialHom g` multiplies by `g⁻¹`.
+  change p * G.obj.map T.hom.op (G.obj.map a.op g)⁻¹ = p * G.obj.map (T.hom ≫ a).op g⁻¹
+  rw [← map_inv, op_comp, Functor.map_comp_apply]
 
 /-- The unit coherence of `trivialOverMapPullbackIso`: restricting `trivial X x` along the
 identity and then applying `overMapPullbackId` is `trivialHom 1`. -/
@@ -639,6 +653,14 @@ lemma torsorWithMapPseudofunctor_mapId_hom_app_hom (U : LocallyDiscrete Cᵒᵖ)
       ((torsorPseudofunctor G).mapId U).hom.toNatTrans.app A.torsor :=
   (rfl)
 
+/-- The inverses of the unit isomorphisms lie over those of the pseudofunctor of torsors. -/
+@[simp]
+lemma torsorWithMapPseudofunctor_mapId_inv_app_hom (U : LocallyDiscrete Cᵒᵖ)
+    (A : TorsorWithMap X U.as.unop) :
+    (((torsorWithMapPseudofunctor X).mapId U).inv.toNatTrans.app A).hom =
+      ((torsorPseudofunctor G).mapId U).inv.toNatTrans.app A.torsor :=
+  (rfl)
+
 /-- The composition isomorphisms lie over those of the pseudofunctor of torsors. -/
 @[simp]
 lemma torsorWithMapPseudofunctor_mapComp'_hom_app_hom {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
@@ -668,6 +690,16 @@ lemma torsorWithMapPseudofunctor_mapComp_hom_app_hom {U V W : LocallyDiscrete C�
       ((torsorPseudofunctor G).mapComp f g).hom.toNatTrans.app A.torsor := by
   simpa only [Pseudofunctor.mapComp'_eq_mapComp] using
     torsorWithMapPseudofunctor_mapComp'_hom_app_hom X f g (f ≫ g) rfl A
+
+/-- The inverses of the ordinary composition isomorphisms lie over those of the pseudofunctor of
+torsors. -/
+@[simp]
+lemma torsorWithMapPseudofunctor_mapComp_inv_app_hom {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
+    (g : V ⟶ W) (A : TorsorWithMap X U.as.unop) :
+    (((torsorWithMapPseudofunctor X).mapComp f g).inv.toNatTrans.app A).hom =
+      ((torsorPseudofunctor G).mapComp f g).inv.toNatTrans.app A.torsor := by
+  simpa only [Pseudofunctor.mapComp'_eq_mapComp] using
+    torsorWithMapPseudofunctor_mapComp'_inv_app_hom X f g (f ≫ g) rfl A
 
 /-- **Forgetting the map to `X`**: the strong transformation from the pseudofunctor of torsors
 with a map to `X` to the pseudofunctor of torsors, with identity naturality isomorphisms. -/
