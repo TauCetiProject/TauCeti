@@ -1063,11 +1063,12 @@ theorem poincareEigenSeries_isVectorValuedModularForm {d : ℕ}
   isBoundedAtImInfty := hbounded
 
 /-- Every holomorphic vector-valued modular form with semisimple unit-circle translation has a
-genuine finite-principal-part expansion in translation eigen-coordinates. -/
+genuine finite-principal-part expansion in the coordinates of any supplied translation
+eigenbasis `E`. -/
 theorem IsVectorValuedModularForm.exists_semisimpleCuspExpansion {d : ℕ}
     {ρ : FullModularGroupRepresentation d} {k : ℤ} {F : ℍ → Fin d → ℂ}
     (hF : IsVectorValuedModularForm ρ k F) (E : TranslationEigenbasis ρ) :
-    Nonempty (SemisimpleCuspExpansion ρ F) :=
+    Nonempty (SemisimpleCuspExpansion E F) :=
   exists_semisimpleCuspExpansion_of_exponential_cusp_bound hF.component_mdifferentiable
     (fun τ ↦ by simpa [denom_apply] using hF.map_smul T τ) hF.exists_exponential_cusp_bound E
 
@@ -1076,7 +1077,8 @@ theorem IsVectorValuedModularForm.exists_semisimpleCuspExpansion {d : ℕ}
 It retains the translation eigenbasis and the polynomial representation-growth witness, the
 inequality `2 < weight - growthDegree`, normal convergence, and the identification of the form
 with the canonical Poincare series built from these data.  The form is holomorphic at the cusp,
-has linearly independent components, and has a finite-principal-part expansion. -/
+has linearly independent components, and has a finite-principal-part expansion in the
+coordinates of that eigenbasis. -/
 structure HighWeightPoincareForm {d : ℕ} (ρ : FullModularGroupRepresentation d)
     (w : ℤ) where
   /-- The sufficiently large weight produced by the construction. -/
@@ -1099,8 +1101,8 @@ structure HighWeightPoincareForm {d : ℕ} (ρ : FullModularGroupRepresentation 
     (poincareEigenSeed eigenbasis eigenbasis.canonicalOffset)
   isVectorValuedModularForm : IsVectorValuedModularForm ρ weight toFun
   independent_components : HasIndependentComponents toFun
-  /-- Its finite-principal-part expansion in translation eigen-coordinates. -/
-  cuspExpansion : SemisimpleCuspExpansion ρ toFun
+  /-- Its finite-principal-part expansion in the coordinates of `eigenbasis`. -/
+  cuspExpansion : SemisimpleCuspExpansion eigenbasis toFun
 
 /-- A semisimple unit-circle translation representation of the prescribed central parity
 admits a high-weight Poincare form, holomorphic at the cusp, with independent components and a

@@ -188,50 +188,39 @@ theorem TranslationEigenbasis.exists_twistedCoordinate_isBoundedAtImInfty {d : �
               (mul_nonpos_of_nonpos_of_nonneg hrate τ.im_pos.le))
             (mul_nonneg (norm_nonneg _) hC)
         _ = _ := mul_one _
-/-- A finite-principal-part expansion in an eigenbasis of the translation operator.
+/-- A finite-principal-part expansion of `F` in the coordinates of the translation eigenbasis
+`E`.
 
-Each eigenvalue is written as `exp (2πi shift j)` with the normalized exponent
-`0 ≤ shift j < 1`.  The coefficient at coordinate `j` vanishes below the integer `lower j`;
-hence only finitely many negative modes occur.  Repeated eigenvalues are allowed because no
-injectivity condition is put on `eigenvalue` or `shift`.
+The coordinate `j` is expanded in the modes `exp (2πi (E.shift j + n) τ)`, where `E.shift j` is
+the normalized exponent `0 ≤ E.shift j < 1` of the eigenvalue `E.eigenvalue j`.  The coefficient
+at coordinate `j` vanishes below the integer `lower j`; hence only finitely many negative modes
+occur.  Repeated eigenvalues are allowed because `E` puts no injectivity condition on its
+eigenvalues or shifts.
 -/
-structure SemisimpleCuspExpansion {d : ℕ} (ρ : FullModularGroupRepresentation d)
-    (F : ℍ → Fin d → ℂ) where
-  /-- The basis in which the translation operator is diagonal. -/
-  eigenbasis : Module.Basis (Fin d) ℂ (Fin d → ℂ)
-  /-- The translation eigenvalue of each basis vector. -/
-  eigenvalue : Fin d → ℂ
-  /-- The normalized real exponent of each unit-circle eigenvalue, in `[0, 1)`. -/
-  shift : Fin d → ℝ
+structure SemisimpleCuspExpansion {d : ℕ} {ρ : FullModularGroupRepresentation d}
+    (E : TranslationEigenbasis ρ) (F : ℍ → Fin d → ℂ) where
   /-- The Fourier coefficient at each integral mode in every eigen-coordinate. -/
   coeff : Fin d → ℤ → ℂ
   /-- The lowest mode retained in each eigen-coordinate. -/
   lower : Fin d → ℤ
-  shift_nonneg : ∀ j, 0 ≤ shift j
-  shift_lt_one : ∀ j, shift j < 1
   coeff_eq_zero_of_lt_lower : ∀ j r, r < lower j → coeff j r = 0
-  eigenvector_translation : ∀ j,
-    ρ T (eigenbasis j) = eigenvalue j • eigenbasis j
-  eigenvalue_norm : ∀ j, ‖eigenvalue j‖ = 1
-  eigenvalue_eq_exp : ∀ j,
-    eigenvalue j = Complex.exp (2 * Real.pi * shift j * Complex.I)
   hasSum_coordinate : ∀ (j : Fin d) (τ : ℍ),
     HasSum (fun n : ℕ ↦
       coeff j (lower j + n) *
         Complex.exp (2 * Real.pi *
-          ((shift j : ℂ) + (lower j + n : ℤ)) * (τ : ℂ) * Complex.I))
-      ((eigenbasis.repr (F τ)) j)
+          ((E.shift j : ℂ) + (lower j + n : ℤ)) * (τ : ℂ) * Complex.I))
+      ((E.basis.repr (F τ)) j)
 
 /-- A function with holomorphic components, translation covariance, and at most exponential
-growth at the cusp has a genuine finite-principal-part expansion in the coordinates of any
-translation eigenbasis.  This applies to weakly holomorphic forms as well. -/
+growth at the cusp has a genuine finite-principal-part expansion in the coordinates of the
+supplied translation eigenbasis `E`.  This applies to weakly holomorphic forms as well. -/
 theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
     {ρ : FullModularGroupRepresentation d} {F : ℍ → Fin d → ℂ}
     (hmd : ∀ j, MDiff fun τ ↦ F τ j) (hFT : ∀ τ, F (T • τ) = ρ T (F τ))
     (hbound : ∃ A C Y : ℝ, 0 ≤ A ∧ 0 ≤ C ∧
       ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im))
     (E : TranslationEigenbasis ρ) :
-    Nonempty (SemisimpleCuspExpansion ρ F) := by
+    Nonempty (SemisimpleCuspExpansion E F) := by
   choose lower hlower using fun j ↦
     E.exists_twistedCoordinate_isBoundedAtImInfty F hbound j
   let coeff : Fin d → ℤ → ℂ := fun j r ↦
@@ -239,17 +228,9 @@ theorem exists_semisimpleCuspExpansion_of_exponential_cusp_bound {d : ℕ}
       (UpperHalfPlane.qExpansion 1 (E.twistedCoordinate F j (lower j))).coeff
         (r - lower j).toNat
   refine ⟨{
-    eigenbasis := E.basis
-    eigenvalue := E.eigenvalue
-    shift := E.shift
     coeff := coeff
     lower := lower
-    shift_nonneg := E.shift_nonneg
-    shift_lt_one := E.shift_lt_one
     coeff_eq_zero_of_lt_lower := fun j r hr ↦ ite_eq_left hr
-    eigenvector_translation := E.map_basis
-    eigenvalue_norm := E.eigenvalue_norm
-    eigenvalue_eq_exp := E.eigenvalue_eq_exp
     hasSum_coordinate := ?_ }⟩
   intro j τ
   let U : ℂ := Complex.exp
