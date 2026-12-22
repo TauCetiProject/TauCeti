@@ -32,8 +32,8 @@ its diagonal entries (`Matrix.det_eq_prod_diag_of_forall_ne_zero_le`).
 ## Main results
 
 * `TauCeti.det_bSpline_collocation_nonneg`: the collocation minors are nonnegative.
-* `TauCeti.isTotallyNonneg_bSpline_collocation`: the collocation matrix at nondecreasing sites is
-  totally nonnegative.
+* `TauCeti.isTotallyNonneg_bSpline_collocation`: the collocation matrix at nondecreasing sites with
+  nondecreasing indices is totally nonnegative.
 
 ## References
 

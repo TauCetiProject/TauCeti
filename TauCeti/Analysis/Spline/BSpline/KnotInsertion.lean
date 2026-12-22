@@ -43,7 +43,8 @@ B-splines are defined by the Cox–de Boor recurrence with the convention `x / 0
   insertion.
 * `TauCeti.insertKnot_induction`: a property of knot sequences that passes from `insertKnot t l u`
   to `t` holds for every nondecreasing knot sequence once it holds for those with `k + 1` knots
-  between any two given sites.
+  between any two of the given strictly increasing sites `τ r < τ s` of which the later lies inside
+  the knots (`t 0 ≤ τ s < t m` for some `m`).
 
 ## References
 
