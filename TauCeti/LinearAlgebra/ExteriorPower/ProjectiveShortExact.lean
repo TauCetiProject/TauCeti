@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.Top
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Multilinear.Quotient
 
 /-!
 # Determinants of exact sequences of finite projective modules
@@ -118,22 +119,15 @@ theorem ιMulti_append_eq_of_sub_mem_range {z z' : Fin r → N}
     (h : ∀ j, z' j - z j ∈ LinearMap.range f) :
     _root_.exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z') =
       _root_.exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z) := by
-  classical
   refine Subtype.ext ?_
   simp only [_root_.exteriorPower.ιMulti_apply_coe, ← ExteriorAlgebra.ιMulti_mul_ιMulti]
   let g := (LinearMap.mulLeft R (ExteriorAlgebra.ιMulti R n (f ∘ v))).compAlternatingMap
     (ExteriorAlgebra.ιMulti R r)
-  -- Expand `g (z + (z' - z))` multilinearly; only the term `g z` survives.
-  have hexp := g.toMultilinearMap.map_add_univ z (z' - z)
-  rw [add_sub_cancel, Finset.sum_eq_single Finset.univ] at hexp
-  · simpa [g] using hexp
-  · intro s _ hs
-    obtain ⟨j, hj⟩ : ∃ j, j ∉ s := by
-      by_contra! hall
-      exact hs (Finset.eq_univ_iff_forall.mpr hall)
-    exact ιMulti_comp_mul_ιMulti_eq_zero f v (j := j)
-      (by simpa [Finset.piecewise_eq_of_notMem _ _ _ hj] using h j)
-  · simp
+  -- `g` vanishes when some argument lies in the image of `f`, so it only depends on its arguments
+  -- modulo that image.
+  simpa [g] using g.toMultilinearMap.apply_eq_of_mkQ_eq (fun _ ↦ LinearMap.range f)
+    (fun m i x hx ↦ ιMulti_comp_mul_ιMulti_eq_zero f v (j := i) (by simpa using hx))
+    fun j ↦ (Submodule.Quotient.eq _).2 (h j)
 
 end Lifts
 
