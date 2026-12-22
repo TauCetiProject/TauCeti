@@ -48,7 +48,9 @@ the semisimple representation `ρ.residual` up to isomorphism.
   characteristic polynomials and determinants.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_iff`: the semisimple representations isomorphic to
   `ρ.residual` are those with the reduced characteristic polynomials.
-* `TauCeti.ContinuousRep.finite_range_residual`: the image is finite.
+* `TauCeti.ContinuousRep.finite_range_residual`,
+  `TauCeti.ContinuousRep.exists_finite_ofFramed_framedMap_eq_residual`: the image is finite, and
+  `ρ.residual` is defined over a finite subfield of `κ`.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_prod`,
   `TauCeti.ContinuousRep.nonempty_iso_residual_dual`,
   `TauCeti.ContinuousRep.nonempty_iso_residual_twist`,
@@ -136,6 +138,25 @@ theorem finite_range_residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
   rintro _ ⟨g, rfl⟩
   exact ⟨_, ⟨g, rfl⟩, (congrArg (Matrix.toLin b b) (coe_frame_apply b ρ.residual g)).trans
     (Matrix.toLin_toMatrix b b _)⟩
+
+/-- **The residual representation is defined over a finite field**: there are a finite subfield
+`k` of the residue field `κ` of `PadicAlgCl ℓ` and a continuous `u : Γ → GL_d(k)` whose extension of
+scalars to `κ` is `ρ.residual`. -/
+theorem exists_finite_ofFramed_framedMap_eq_residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
+    ∃ (k : IntermediateField (ZMod ℓ) 𝓀[PadicAlgCl ℓ])
+      (u : Γ →ₜ* GL (Fin (finrank (PadicAlgCl ℓ) V)) k), Finite k ∧
+        ofFramed (framedMap (algebraMap k 𝓀[PadicAlgCl ℓ])
+          continuous_of_discreteTopology u) = ρ.residual := by
+  let b := Pi.basisFun 𝓀[PadicAlgCl ℓ] (Fin (finrank (PadicAlgCl ℓ) V))
+  obtain ⟨k, u, hk, hu, h⟩ :=
+    ResidualDescent.exists_finite_descend (ZMod ℓ) (map_continuous (frame b ρ.residual))
+  refine ⟨k, ⟨u, hu⟩, hk, ?_⟩
+  rw [← ofFramed_frame_pi_basisFun ρ.residual]
+  refine congrArg ofFramed (ContinuousMonoidHom.ext fun g ↦
+    Matrix.GeneralLinearGroup.ext fun i j ↦ ?_)
+  rw [coe_framedMap_apply, Matrix.map_apply]
+  exact (Matrix.GeneralLinearGroup.map_apply _ _ _ _).symm.trans
+    (congrArg (fun P : GL _ 𝓀[PadicAlgCl ℓ] ↦ P i j) (h g))
 
 end Definition
 

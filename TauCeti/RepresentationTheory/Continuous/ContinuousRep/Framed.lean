@@ -164,6 +164,15 @@ theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun
     rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin',
       Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
+/-- **A continuous representation on `n → A` is the framed representation of its frame** in the
+standard basis. -/
+@[simp]
+theorem ofFramed_frame_pi_basisFun (ρ : ContinuousRep Γ A (n → A)) :
+    ofFramed (frame (Pi.basisFun A n) ρ) = ρ :=
+  ContinuousRep.ext fun g v => by
+    rw [ofFramed_apply, coe_frame_apply, LinearMap.toMatrix_eq_toMatrix',
+      LinearMap.toMatrix'_mulVec]
+
 /-- **Change of basis for frames**: `frame b' ρ = (b'.toMatrix b) (frame b ρ) (b.toMatrix b')`,
 where `b'.toMatrix b` and `b.toMatrix b'` are inverse matrices. -/
 theorem frame_eq_mul_mul {n' : Type*} [Fintype n'] [DecidableEq n'] (b : Module.Basis n A M)
