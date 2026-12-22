@@ -31,7 +31,10 @@ representations of `Q` with underlying spaces `V`, and the nilpotent representat
   (`TauCeti.RepresentationSpace.smul_apply`).
 * `TauCeti.RepresentationSpace.congr`: an isomorphism `V ≃ W` of vertex families induces
   `E_V ≃ E_W`, equivariantly for the induced isomorphism `G_V ≃* G_W`.
-* `TauCeti.RepresentationSpace.toQuiverRep`: the representation `TauCeti.QuiverRep k Q` of a point.
+* `TauCeti.RepresentationSpace.toQuiverRep`: the representation `TauCeti.QuiverRep k Q` of a point,
+  and conversely `TauCeti.QuiverRep.toRepresentationSpace`: the point of a representation on its
+  own vertex spaces, with `TauCeti.QuiverRep.toRepresentationSpaceIso` recovering the
+  representation.
 * `TauCeti.RepresentationSpace.pathMap`: the action of a path, and
   `TauCeti.RepresentationSpace.nilpotentLocus`: the points on which all long enough paths act by
   zero.
@@ -41,7 +44,9 @@ representations of `Q` with underlying spaces `V`, and the nilpotent representat
 * `TauCeti.RepresentationSpace.eulerForm_eq_finrank_end_sub_finrank`: for a finite quiver and
   finite-dimensional `V` of dimension vector `ν`, `dim G_V − dim E_V = ⟨ν, ν⟩`, the Euler form.
 * `TauCeti.RepresentationSpace.mem_orbit_iff_nonempty_iso`: two points lie in the same
-  `G_V`-orbit exactly when the representations they define are isomorphic.
+  `G_V`-orbit exactly when the representations they define are isomorphic; by
+  `TauCeti.RepresentationSpace.exists_nonempty_toQuiverRep_iso`, every representation on vertex
+  spaces isomorphic to the `V i` arises from a point.
 * `TauCeti.RepresentationSpace.smul_mem_nilpotentLocus_iff`: the nilpotent locus is `G_V`-stable;
   `TauCeti.RepresentationSpace.smul_mem_nilpotentLocus`: it is a cone, since the path action is
   homogeneous (`TauCeti.RepresentationSpace.pathMap_smul'`).
@@ -415,6 +420,52 @@ theorem mem_orbit_iff_nonempty_iso {x y : RepresentationSpace k V} :
     exact ⟨g, smul_eq_iff.2 fun a b e ↦ by
       rw [hg, hg]
       exact toQuiverRep_naturality ψ.hom e⟩
+
+/-- The point of the representation space on the vertex spaces of a representation `M` that
+records its structure maps: the map `M e : M a → M b` along each arrow `e : a ⟶ b`. -/
+noncomputable def _root_.TauCeti.QuiverRep.toRepresentationSpace (M : QuiverRep k Q) :
+    RepresentationSpace k (QuiverRep.vertexSpace k Q M) :=
+  fun _ _ e ↦ QuiverRep.mapₗ k Q M e.toPath
+
+@[simp]
+theorem _root_.TauCeti.QuiverRep.toRepresentationSpace_apply (M : QuiverRep k Q) {a b : Q}
+    (e : a ⟶ b) : M.toRepresentationSpace a b e = QuiverRep.mapₗ k Q M e.toPath := (rfl)
+
+/-- Along a path, the point of a representation acts by the structure map of the representation. -/
+@[simp]
+theorem _root_.TauCeti.QuiverRep.pathMap_toRepresentationSpace (M : QuiverRep k Q) {a b : Q}
+    (p : Quiver.Path a b) : M.toRepresentationSpace.pathMap p = QuiverRep.mapₗ k Q M p := by
+  induction p with
+  | nil => exact (QuiverRep.mapₗ_nil k Q M _).symm
+  | cons p e ih =>
+    -- `p.cons e` is `p.comp e.toPath` by definition.
+    rw [pathMap_cons, ih, QuiverRep.toRepresentationSpace_apply, ← QuiverRep.mapₗ_comp]
+    rfl
+
+/-- A representation is isomorphic to the representation of the point it defines, by the identity
+of each vertex space. -/
+noncomputable def _root_.TauCeti.QuiverRep.toRepresentationSpaceIso (M : QuiverRep k Q) :
+    M ≅ M.toRepresentationSpace.toQuiverRep :=
+  Paths.liftNatIso (fun i ↦ Iso.refl (M.obj i)) fun e ↦ by
+    rw [toQuiverRep_map, QuiverRep.pathMap_toRepresentationSpace]
+    rfl
+
+@[simp]
+theorem _root_.TauCeti.QuiverRep.toRepresentationSpaceIso_hom_app (M : QuiverRep k Q) (i : Q) :
+    M.toRepresentationSpaceIso.hom.app i = 𝟙 (M.obj i) := (rfl)
+
+@[simp]
+theorem _root_.TauCeti.QuiverRep.toRepresentationSpaceIso_inv_app (M : QuiverRep k Q) (i : Q) :
+    M.toRepresentationSpaceIso.inv.app i = 𝟙 (M.obj i) := (rfl)
+
+/-- **Every representation on vertex spaces isomorphic to `V` comes from a point of `E_V`.**
+Together with `TauCeti.RepresentationSpace.mem_orbit_iff_nonempty_iso`, this identifies the
+`G_V`-orbits on `E_V` with the isomorphism classes of representations whose vertex spaces are
+isomorphic to the `V i`. -/
+theorem exists_nonempty_toQuiverRep_iso (M : QuiverRep k Q) (φ : ∀ i : Q, M.obj i ≃ₗ[k] V i) :
+    ∃ x : RepresentationSpace k V, Nonempty (x.toQuiverRep ≅ M) :=
+  ⟨congr φ M.toRepresentationSpace,
+    ⟨(toQuiverRepCongrIso φ M.toRepresentationSpace).symm ≪≫ M.toRepresentationSpaceIso.symm⟩⟩
 
 end QuiverRep
 
