@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.Data.Set.Countable
 import Mathlib.RingTheory.EuclideanDomain
 
 /-!
@@ -21,7 +22,8 @@ scalar tower `R → S → k`.
 `RingEquiv.subfieldCongr` identifies two equal subfields. This file also records that it, like
 `Subfield.inclusion`, keeps the underlying element of the ambient field, the subfield analogues of
 Mathlib's `RingEquiv.coe_subringCongr_apply` and `Subring.coe_inclusion`. Finally, the prime
-subfield is itself a prime field, and each of its elements is a quotient of coprime integers.
+subfield is itself a prime field, and each of its elements is a quotient of coprime integers; in
+particular it is countable.
 
 ## Main definitions
 
@@ -43,6 +45,7 @@ subfield is itself a prime field, and each of its elements is a quotient of copr
   being itself.
 * `Subfield.exists_isCoprime_of_mem_bot`: an element of the prime subfield of a field is a
   quotient of coprime integers.
+* `Subfield.countable_bot`: the prime subfield of a field is countable.
 -/
 
 public section
@@ -153,3 +156,14 @@ theorem Subfield.exists_isCoprime_of_mem_bot {K : Type*} [Field K] {x : K}
   have hbg : ((b / g : ℤ) : K) ≠ 0 := left_ne_zero_of_mul (hb' ▸ hb)
   refine ⟨a / g, b / g, isCoprime_div_gcd_div_gcd (p := a) hb0, hbg, ?_⟩
   rw [← ha, ← hb', mul_div_mul_right _ _ hg, div_mul_cancel₀ _ hbg]
+
+/-- The prime subfield of a field is countable: each of its elements is a quotient of two
+integers. -/
+instance Subfield.countable_bot {K : Type*} [Field K] : Countable (⊥ : Subfield K) := by
+  refine Set.Countable.to_subtype <| (Set.countable_range fun p : ℤ × ℤ ↦ (p.1 / p.2 : K)).mono ?_
+  intro x hx
+  rw [SetLike.mem_coe, ← closure_empty, mem_closure_iff, Subring.closure_empty] at hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := hx
+  obtain ⟨a, rfl⟩ := Subring.mem_bot.1 hy
+  obtain ⟨b, rfl⟩ := Subring.mem_bot.1 hz
+  exact ⟨(a, b), rfl⟩
