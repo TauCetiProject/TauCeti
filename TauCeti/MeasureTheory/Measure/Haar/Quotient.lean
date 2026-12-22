@@ -76,7 +76,8 @@ and so on).
   of the induced function; `Subgroup.quotientMean_comp_mk` is the case of a function `F ∘ mk`.
 * `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
   coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
-  `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
+  `Subgroup.quotientMean_add_of_continuous` and `Subgroup.quotientMean_sub_of_continuous` for
+  continuous invariant functions.
 * `Subgroup.norm_quotientMean_le`: a mean of a function bounded in norm by `C` is bounded by `C`.
 * `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
   the mean of `F`.
@@ -443,6 +444,20 @@ theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G �
   simp only [quotientMean_eq_integral_out H (haarMeasure ⊤)]
   exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
     (f := fun x (q : G ⧸ H) ↦ F x q.out) (QuotientGroup.continuous_uncurry_apply_out hF hc)
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with addition of continuous functions invariant under
+right multiplication by `H`. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with addition of continuous functions
+invariant under addition of elements of `H`. -/]
+theorem quotientMean_add_of_continuous {F₁ F₂ : G → E} (hF₁ : ∀ x, ∀ h ∈ H, F₁ (x * h) = F₁ x)
+    (hF₂ : ∀ x, ∀ h ∈ H, F₂ (x * h) = F₂ x) (hc₁ : Continuous F₁) (hc₂ : Continuous F₂) :
+    H.quotientMean (F₁ + F₂) = H.quotientMean F₁ + H.quotientMean F₂ := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  exact quotientMean_add H (haarMeasure ⊤)
+    (QuotientGroup.continuous_apply_out hc₁ hF₁).integrable_of_compactSpace
+    (QuotientGroup.continuous_apply_out hc₂ hF₂).integrable_of_compactSpace
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
