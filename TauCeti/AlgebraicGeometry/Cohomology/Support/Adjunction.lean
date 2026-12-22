@@ -8,10 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Support.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+public import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
-public import TauCeti.Algebra.Homology.HomotopyCategory.KInjective
 public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
 # The left adjoint of the functor of sections with supports
@@ -33,7 +34,9 @@ restriction to `U` vanishes: a morphism `M ⟶ N` kills `j_! (M|_U)` exactly whe
 factorization `Scheme.Modules.restrictToClosedDesc` through `M ⟶ M_Z`, and it lands in
 `H_Z(N) = ker(N ⟶ j_* (N|_U))` under the same condition
 (`Scheme.Modules.comp_restrictAdjunction_unit_app_eq_zero_iff`), which gives the factorization
-`Scheme.Modules.supportedKernelLift` through `H_Z(N) ⟶ N`.
+`Scheme.Modules.supportedSubsheafLift` through `H_Z(N) ⟶ N`. The cokernel sequence
+`0 ⟶ j_! (M|_U) ⟶ M ⟶ M_Z ⟶ 0` is `Scheme.Modules.restrictToClosedShortComplex`, short exact by
+`Scheme.Modules.restrictToClosedShortComplex_shortExact`.
 
 The functor `M ↦ M_Z` is exact (`Scheme.Modules.preservesFiniteLimits_restrictToClosedFunctor`).
 It is right exact as a left adjoint, and it preserves monomorphisms, which is checked on stalks:
@@ -41,10 +44,10 @@ at a point of `U` the stalk of `M_Z` vanishes, as `j_! (M|_U) ⟶ M` is an isomo
 while at a point of `Z` the stalk of `j_! (M|_U)` vanishes, so that `M ⟶ M_Z` is an isomorphism
 there. Consequently `H_Z`, a right adjoint of an exact functor, preserves injective objects
 (`Scheme.Modules.supportedSubsheafFunctor_preservesInjectiveObjects`) and K-injective complexes
-(`Scheme.Modules.isKInjective_supportedSubsheafFunctor_mapHomologicalComplex_obj`), and on the
-derived category `D(𝒪_X)` the functor induced by `M ↦ M_Z` is left adjoint to the total right
-derived functor `RH_Z` (`Scheme.Modules.restrictToClosedDerivedAdjunction`; Stacks, Section 20.34
-(0G6Y)).
+(`CochainComplex.isKInjective_map_of_adjunction` applied to
+`Scheme.Modules.restrictToClosedAdjunction`), and on the derived category `D(𝒪_X)` the functor
+induced by `M ↦ M_Z` is left adjoint to the total right derived functor `RH_Z`
+(`Scheme.Modules.restrictToClosedDerivedAdjunction`; Stacks, Tag 0A39).
 
 On a module supported in `Z`, that is with zero restriction to `U`, the projection `M ⟶ M_Z` is an
 isomorphism (`Scheme.Modules.isIso_restrictToClosedπ_app`), so `H_Z` is right adjoint to the
@@ -54,26 +57,30 @@ composition with `H_Z(N) ⟶ N` (`Scheme.Modules.supportedSubsheafHomEquiv`). Th
 isomorphism (`Scheme.Modules.isIso_restrictToClosedDerivedπ_app`), because `j_! (K|_U)` is then
 zero for a complex `K` representing `E`, so that `K ⟶ K_Z` is a quasi-isomorphism
 (`Scheme.Modules.quasiIso_restrictToClosedπ_mapHomologicalComplex_app`). Hence
-`Hom(E, RH_Z(N)) ≃ Hom(E, N)` (`Scheme.Modules.supportedDerivedHomEquiv`): `RH_Z` is right adjoint
-to the inclusion of the objects of `D(𝒪_X)` supported in `Z`.
+`Hom(E, RH_Z(N)) ≃ Hom(E, N)` (`Scheme.Modules.supportedDerivedHomEquiv`), by composition with the
+natural map `RH_Z(N) ⟶ N` (`Scheme.Modules.supportedDerivedι`): `RH_Z` is right adjoint to the
+inclusion of the objects of `D(𝒪_X)` whose restriction to `U` is zero.
 
 ## Main declarations
 
 * `Scheme.Modules.restrictToClosedFunctor Z`: the functor `M ↦ M_Z`, with the natural projection
   `Scheme.Modules.restrictToClosedπ Z : M ⟶ M_Z`.
+* `Scheme.Modules.restrictToClosedShortComplex Z M`: the short exact sequence
+  `0 ⟶ j_! (M|_U) ⟶ M ⟶ M_Z ⟶ 0`.
 * `Scheme.Modules.restrictToClosedAdjunction Z`: the adjunction `(-)_Z ⊣ H_Z`.
 * `Scheme.Modules.preservesFiniteLimits_restrictToClosedFunctor`: `(-)_Z` is exact.
-* `Scheme.Modules.supportedSubsheafFunctor_preservesInjectiveObjects` and
-  `Scheme.Modules.isKInjective_supportedSubsheafFunctor_mapHomologicalComplex_obj`: `H_Z`
-  preserves injective objects and K-injective complexes.
+* `Scheme.Modules.supportedSubsheafFunctor_preservesInjectiveObjects`: `H_Z` preserves injective
+  objects.
 * `Scheme.Modules.restrictToClosedDerivedAdjunction Z`: the derived adjunction `(-)_Z ⊣ RH_Z` on
   `D(𝒪_X)`.
 * `Scheme.Modules.supportedSubsheafHomEquiv` and `Scheme.Modules.supportedDerivedHomEquiv`:
-  `Hom(M, H_Z(N)) ≃ Hom(M, N)` and `Hom(E, RH_Z(N)) ≃ Hom(E, N)` for `M` and `E` supported in `Z`.
+  `Hom(M, H_Z(N)) ≃ Hom(M, N)` and `Hom(E, RH_Z(N)) ≃ Hom(E, N)` for `M` and `E` supported in `Z`,
+  by composition with `Scheme.Modules.supportedSubsheafι Z` and
+  `Scheme.Modules.supportedDerivedι Z`.
 
 ## References
 
-* [Stacks Project, Section 20.34](https://stacks.math.columbia.edu/tag/0G6Y)
+* [Stacks Project, Tag 0A39](https://stacks.math.columbia.edu/tag/0A39)
 * M. Kashiwara and P. Schapira, *Sheaves on Manifolds*, §2.3.
 -/
 
@@ -88,37 +95,6 @@ universe w w' u
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
-
-section Open
-
-variable {U : X.Opens} {M N : X.Modules}
-
-/-- A morphism `M ⟶ N` kills the extension by zero `j_! (M|_U) ⟶ M` exactly when its restriction
-to `U` vanishes. -/
-theorem extendByZeroAdjunction_counit_app_comp_eq_zero_iff (f : M ⟶ N) :
-    (extendByZeroAdjunction U).counit.app M ≫ f = 0 ↔ (restrictFunctor U.ι).map f = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (le_refl U) M
-    rw [← cancel_epi ((restrictFunctor U.ι).map ((extendByZeroAdjunction U).counit.app M)),
-      ← Functor.map_comp, h, Functor.map_zero, comp_zero]
-  · have hn := (extendByZeroAdjunction U).counit.naturality f
-    rw [Functor.id_map] at hn
-    rw [← hn, Functor.comp_map, h, Functor.map_zero, zero_comp]
-
-/-- A morphism `M ⟶ N` is killed by the unit `N ⟶ j_* (N|_V)` of an open immersion
-`j : V ⟶ X` exactly when its restriction to `V` vanishes. -/
-theorem comp_restrictAdjunction_unit_app_eq_zero_iff {V : Scheme.{u}} (j : V ⟶ X)
-    [IsOpenImmersion j] (f : M ⟶ N) :
-    f ≫ (restrictAdjunction j).unit.app N = 0 ↔ (restrictFunctor j).map f = 0 := by
-  have h : (restrictFunctor j).map f =
-      ((restrictAdjunction j).homEquiv _ _).symm (f ≫ (restrictAdjunction j).unit.app N) := by
-    simp [Adjunction.homEquiv_counit]
-  refine ⟨fun h' ↦ ?_, fun h' ↦ ?_⟩
-  · rw [h, h', Adjunction.homEquiv_counit, Functor.map_zero, zero_comp]
-  · rw [h, Equiv.symm_apply_eq, Adjunction.homEquiv_unit, Functor.map_zero, comp_zero] at h'
-    exact h'
-
-end Open
 
 variable (Z : Closeds X)
 
@@ -153,6 +129,19 @@ lemma extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app (M : X.Modul
     (extendByZeroAdjunction Z.compl).counit.app M ≫ (restrictToClosedπ Z).app M = 0 :=
   cokernel.condition _
 
+/-- The short complex `j_! (M|_U) ⟶ M ⟶ M_Z` defining `M_Z`. -/
+-- Exposed so that its maps are, by `dsimp`, the counit and the projection.
+@[expose, simps!]
+def restrictToClosedShortComplex (M : X.Modules) : ShortComplex X.Modules :=
+  ShortComplex.mk _ _ (extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app Z M)
+
+/-- The sequence `0 ⟶ j_! (M|_U) ⟶ M ⟶ M_Z ⟶ 0` is short exact. -/
+lemma restrictToClosedShortComplex_shortExact (M : X.Modules) :
+    (restrictToClosedShortComplex Z M).ShortExact where
+  exact := ShortComplex.exact_cokernel _
+  mono_f := mono_extendByZeroAdjunction_counit_app Z.compl M
+  epi_g := inferInstanceAs (Epi ((restrictToClosedπ Z).app M))
+
 /-- The restriction of `M ⟶ M_Z` to the complement of `Z` vanishes. -/
 lemma restrictFunctor_map_restrictToClosedπ_app (M : X.Modules) :
     (restrictFunctor (Scheme.Opens.ι Z.compl)).map ((restrictToClosedπ Z).app M) = 0 :=
@@ -175,30 +164,6 @@ lemma restrictToClosedπ_app_comp_restrictToClosedDesc {M N : X.Modules} (f : M 
     (restrictToClosedπ Z).app M ≫ restrictToClosedDesc f hf = f :=
   cokernel.π_desc _ _ _
 
-/-- The restriction of the inclusion `H_Z(N) ⟶ N` to the complement of `Z` vanishes. -/
-lemma restrictFunctor_map_supportedSubsheafι_app (N : X.Modules) :
-    (restrictFunctor (Scheme.Opens.ι Z.compl)).map ((supportedSubsheafι Z).app N) = 0 :=
-  (comp_restrictAdjunction_unit_app_eq_zero_iff (Scheme.Opens.ι Z.compl) _).1
-    (N.supportedKernelι_comp_unit _)
-
-variable {Z} in
-/-- A morphism `M ⟶ N` whose restriction to the complement of `Z` vanishes factors through the
-inclusion `H_Z(N) ⟶ N`: the supported kernel lift, with its hypothesis read through
-`comp_restrictAdjunction_unit_app_eq_zero_iff`. -/
-private def supportedSubsheafLift {M N : X.Modules} (f : M ⟶ N)
-    (hf : (restrictFunctor (Scheme.Opens.ι Z.compl)).map f = 0) :
-    M ⟶ (supportedSubsheafFunctor Z).obj N :=
-  N.supportedKernelLift _ f
-    ((comp_restrictAdjunction_unit_app_eq_zero_iff (Scheme.Opens.ι Z.compl) _).2 hf)
-
-variable {Z} in
--- Not `simp`: `(supportedSubsheafι Z).app N` is not in `simp`-normal form.
-@[reassoc]
-private lemma supportedSubsheafLift_comp_supportedSubsheafι_app {M N : X.Modules} (f : M ⟶ N)
-    (hf : (restrictFunctor (Scheme.Opens.ι Z.compl)).map f = 0) :
-    supportedSubsheafLift f hf ≫ (supportedSubsheafι Z).app N = f :=
-  N.supportedKernelLift_ι _ _ _
-
 /-- On a module whose restriction to the complement of `Z` vanishes, that is a module supported
 in `Z`, the projection `M ⟶ M_Z` is an isomorphism. -/
 theorem isIso_restrictToClosedπ_app {M : X.Modules}
@@ -214,37 +179,23 @@ variable {Z}
 
 /-- At a point outside `Z`, the stalk of `M_Z` vanishes. -/
 lemma subsingleton_stalk_restrictToClosedFunctor_obj (M : X.Modules) {x : X} (hx : x ∉ Z) :
-    Subsingleton (((restrictToClosedFunctor Z).obj M).presheaf.stalk x) := by
-  let ε := (extendByZeroAdjunction Z.compl).counit.app M
-  let π := (restrictToClosedπ Z).app M
-  have hε : Function.Surjective (Hom.stalkₗ ε x) := by
-    have := isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app (U := Z.compl) M hx
-    dsimp only [stalkFunctor_obj, stalkFunctor_map] at this
-    rw [Hom.coe_stalkₗ]
-    exact ((ConcreteCategory.isIso_iff_bijective _).1 this).2
-  have hπ := Hom.stalkₗ_surjective_of_epi π x
-  have hzero (m) : Hom.stalkₗ π x (Hom.stalkₗ ε x m) = 0 := by
-    have := congrArg (fun φ ↦ Hom.stalkₗ φ x m)
-      (extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app Z M)
-    rwa [Hom.stalkₗ_comp, Hom.stalkₗ_zero] at this
-  refine subsingleton_of_forall_eq 0 fun y ↦ ?_
-  obtain ⟨m, rfl⟩ := hπ y
-  obtain ⟨n, rfl⟩ := hε m
-  exact hzero n
+    Subsingleton (((restrictToClosedFunctor Z).obj M).presheaf.stalk x) :=
+  have := isIso_restrictFunctor_map_extendByZeroAdjunction_counit_app (le_refl Z.compl) M
+  Hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ _
+    (Hom.stalkₗ_bijective_of_isIso_restrictFunctor_map (Scheme.Opens.ι Z.compl) _
+      (by rwa [Scheme.Opens.opensRange_ι])).2
 
 /-- At a point of `Z`, the projection `M ⟶ M_Z` is bijective on stalks. -/
 lemma restrictToClosedπ_app_stalkₗ_bijective (M : X.Modules) {x : X} (hx : x ∈ Z) :
     Function.Bijective (Hom.stalkₗ ((restrictToClosedπ Z).app M) x) := by
-  have hS : (ShortComplex.mk _ _
-      (extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app Z M)).Exact :=
-    ShortComplex.exact_cokernel _
-  have hex := exact_stalkₗ_of_exact hS x
-  have h₀ := subsingleton_stalk_extendByZero Z.compl
-    ((restrictFunctor (Scheme.Opens.ι Z.compl)).obj M) (fun h ↦ h hx)
+  have hex := exact_stalkₗ_of_exact (restrictToClosedShortComplex_shortExact Z M).exact x
+  have h₀ : Subsingleton ((restrictToClosedShortComplex Z M).X₁.presheaf.stalk x) :=
+    subsingleton_stalk_extendByZero Z.compl _ (fun h ↦ h hx)
   refine ⟨fun a b hab ↦ ?_, Hom.stalkₗ_surjective_of_epi _ x⟩
   rw [← sub_eq_zero, ← map_sub] at hab
   obtain ⟨c, hc⟩ := (hex _).1 hab
-  rw [← sub_eq_zero, ← hc, @Subsingleton.elim _ h₀ c 0, map_zero]
+  rw [← sub_eq_zero, ← hc, Subsingleton.elim c 0, map_zero]
+  rfl
 
 end Stalk
 
@@ -280,6 +231,7 @@ def restrictToClosedAdjunction : restrictToClosedFunctor Z ⊣ supportedSubsheaf
 /-- The unit `M ⟶ H_Z(M_Z)` of `restrictToClosedAdjunction`, followed by the inclusion
 `H_Z(M_Z) ⟶ M_Z` (in its `simp`-normal form, the supported kernel inclusion), is the projection
 `M ⟶ M_Z`. -/
+-- Only the base form is `simp`: the `simpNF` linter reports that `simp` proves the `_assoc` form.
 @[simp, reassoc]
 lemma restrictToClosedAdjunction_unit_app_comp_supportedKernelι (M : X.Modules) :
     (restrictToClosedAdjunction Z).unit.app M ≫
@@ -354,10 +306,8 @@ instance : PreservesFiniteColimits (restrictToClosedFunctor Z) :=
 
 /-- The functor `M ↦ M_Z` is exact: it preserves finite limits. -/
 instance preservesFiniteLimits_restrictToClosedFunctor :
-    PreservesFiniteLimits (restrictToClosedFunctor Z) := by
-  refine (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).2 fun S hS ↦
-    ⟨((Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi _).1 inferInstance S hS).1,
-      have := hS.mono_f; inferInstance⟩
+    PreservesFiniteLimits (restrictToClosedFunctor Z) :=
+  Functor.preservesFiniteLimits_of_preservesMonomorphisms _
 
 /-- `H_Z` preserves injective objects, as a right adjoint of the exact functor `M ↦ M_Z`. -/
 instance supportedSubsheafFunctor_preservesInjectiveObjects :
@@ -365,21 +315,14 @@ instance supportedSubsheafFunctor_preservesInjectiveObjects :
   Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
     (restrictToClosedAdjunction Z)
 
-/-- `H_Z` sends K-injective complexes of `𝒪_X`-modules to K-injective complexes, as a right
-adjoint of the exact functor `M ↦ M_Z`. -/
-theorem isKInjective_supportedSubsheafFunctor_mapHomologicalComplex_obj
-    (I : CochainComplex X.Modules ℤ) [I.IsKInjective] :
-    CochainComplex.IsKInjective
-      (((supportedSubsheafFunctor Z).mapHomologicalComplex (.up ℤ)).obj I) :=
-  CochainComplex.isKInjective_map_of_adjunction (restrictToClosedAdjunction Z) I
-
 variable [HasDerivedCategory.{w} X.Modules]
 
 /-- **The derived adjunction for sections with supports.** On the derived category `D(𝒪_X)`, the
 functor induced by the exact functor `M ↦ M_Z` is left adjoint to the total right derived functor
-`RH_Z` of the functor of sections supported in `Z`. For a complex `K` supported in `Z` the
-projection `K ⟶ K_Z` is an isomorphism, so `RH_Z` is right adjoint to the inclusion of the
-complexes supported in `Z` (Stacks, Section 20.34 (0G6Y)). -/
+`RH_Z` of the functor of sections supported in `Z`. For an object `E` of `D(𝒪_X)` whose
+restriction to the complement of `Z` is zero, the projection `E ⟶ E_Z` is an isomorphism in
+`D(𝒪_X)` (`isIso_restrictToClosedDerivedπ_app`), so `RH_Z` is right adjoint to the inclusion of
+these objects (`supportedDerivedHomEquiv`; Stacks, Tag 0A39). -/
 def restrictToClosedDerivedAdjunction :
     (restrictToClosedFunctor Z).mapDerivedCategory ⊣
       (supportedSubsheafFunctor Z).rightDerivedFunctor :=
@@ -391,6 +334,17 @@ def restrictToClosedDerivedπ :
     𝟭 (DerivedCategory X.Modules) ⟶ (restrictToClosedFunctor Z).mapDerivedCategory :=
   (Functor.mapDerivedCategoryIdIso X.Modules).inv ≫
     NatTrans.mapDerivedCategory (restrictToClosedπ Z)
+
+/-- The projection `E ⟶ E_Z` on a complex `K`, viewed in `D(𝒪_X)`, is induced by the degreewise
+projection `K ⟶ K_Z`. -/
+lemma restrictToClosedDerivedπ_app_Q_obj (K : CochainComplex X.Modules ℤ) :
+    (restrictToClosedDerivedπ Z).app (DerivedCategory.Q.obj K) =
+      (Functor.mapDerivedCategoryIdIso X.Modules).inv.app _ ≫
+        (𝟭 X.Modules).mapDerivedCategoryFactors.hom.app K ≫
+          DerivedCategory.Q.map
+            ((NatTrans.mapHomologicalComplex (restrictToClosedπ Z) (.up ℤ)).app K) ≫
+            (restrictToClosedFunctor Z).mapDerivedCategoryFactors.inv.app K := by
+  rw [restrictToClosedDerivedπ, NatTrans.comp_app, NatTrans.mapDerivedCategory_app_Q_obj]
 
 /-- On a complex `K` whose restriction to the complement of `Z` is zero in the derived category,
 the projection `K ⟶ K_Z` is a quasi-isomorphism: it is the cokernel of the degreewise
@@ -409,16 +363,12 @@ theorem quasiIso_restrictToClosedπ_mapHomologicalComplex_app
           NatTrans.mapHomologicalComplex_app_f, HomologicalComplex.zero_f]
         exact extendByZeroAdjunction_counit_app_comp_restrictToClosedπ_app Z (K.X n))
   have hS : S.ShortExact := HomologicalComplex.shortExact_of_degreewise_shortExact S fun n ↦
-    { exact := ShortComplex.exact_cokernel ((extendByZeroAdjunction Z.compl).counit.app (K.X n))
-      mono_f := mono_extendByZeroAdjunction_counit_app Z.compl (K.X n)
-      epi_g := inferInstanceAs (Epi ((restrictToClosedπ Z).app (K.X n))) }
-  -- `j_! (K|_U)` is zero in `D(𝒪_X)`, as the extension by zero of `K|_U`.
+    restrictToClosedShortComplex_shortExact Z (K.X n)
+  -- `j_! (K|_U)` is zero in `D(𝒪_X)`, as the derived extension by zero of `K|_U`.
   have hzero : IsZero (DerivedCategory.Q.obj S.X₁) :=
-    ((extendByZero Z.compl).mapDerivedCategory.map_isZero
-      (hK.of_iso
-        ((restrictFunctor (Scheme.Opens.ι Z.compl)).mapDerivedCategoryFactors.app K).symm)).of_iso
-      ((extendByZero Z.compl).mapDerivedCategoryFactors.app
-        (((restrictFunctor (Scheme.Opens.ι Z.compl)).mapHomologicalComplex (.up ℤ)).obj K)).symm
+    (((derivedExtendByZero Z.compl).map_isZero hK).of_iso
+      ((derivedRestrictCompDerivedExtendByZeroIso Z.compl).app _).symm).of_iso
+      ((restrictExtendByZero Z.compl).mapDerivedCategoryFactors.app K).symm
   rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
   exact (Pretriangulated.Triangle.isZero₁_iff_isIso₂ _
     (DerivedCategory.triangleOfSES_distinguished hS)).1 hzero
@@ -435,14 +385,26 @@ theorem isIso_restrictToClosedDerivedπ_app
   rw [← NatTrans.isIso_app_iff_of_iso _ e]
   have := quasiIso_restrictToClosedπ_mapHomologicalComplex_app Z K
     (hE.of_iso ((Scheme.Opens.ι Z.compl).derivedRestrict.mapIso e))
-  rw [restrictToClosedDerivedπ, NatTrans.comp_app, NatTrans.mapDerivedCategory_app_Q_obj]
+  rw [restrictToClosedDerivedπ_app_Q_obj]
   have := (DerivedCategory.isIso_Q_map_iff_quasiIso
     (φ := (NatTrans.mapHomologicalComplex (restrictToClosedπ Z) (.up ℤ)).app K)).2 this
   infer_instance
 
-/-- **`RH_Z` is right adjoint to the inclusion of the complexes supported in `Z`.** For an object
-`E` of `D(𝒪_X)` with zero restriction to the complement of `Z`, morphisms `E ⟶ RH_Z(N)` are
-morphisms `E ⟶ N`. -/
+/-- The natural map `RH_Z(N) ⟶ N` on `D(𝒪_X)`: the projection `RH_Z(N) ⟶ RH_Z(N)_Z` followed by
+the counit of `restrictToClosedDerivedAdjunction`. -/
+def supportedDerivedι : (supportedSubsheafFunctor Z).rightDerivedFunctor ⟶ 𝟭 _ :=
+  Functor.whiskerLeft _ (restrictToClosedDerivedπ Z) ≫ (restrictToClosedDerivedAdjunction Z).counit
+
+/-- The component of `supportedDerivedι` at `N`. -/
+lemma supportedDerivedι_app (N : DerivedCategory X.Modules) :
+    (supportedDerivedι Z).app N = (restrictToClosedDerivedπ Z).app _ ≫
+      (restrictToClosedDerivedAdjunction Z).counit.app N := by
+  simp [supportedDerivedι]
+
+/-- **`RH_Z` is right adjoint to the inclusion of the objects supported in `Z`.** For an object
+`E` of `D(𝒪_X)` whose restriction to the complement of `Z` is zero, morphisms `E ⟶ RH_Z(N)` are
+morphisms `E ⟶ N`, by composition with the natural map `RH_Z(N) ⟶ N`
+(`supportedDerivedHomEquiv_apply`). -/
 def supportedDerivedHomEquiv [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
     {E : DerivedCategory X.Modules}
     (hE : IsZero ((Scheme.Opens.ι Z.compl).derivedRestrict.obj E))
@@ -451,5 +413,17 @@ def supportedDerivedHomEquiv [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.c
   have := isIso_restrictToClosedDerivedπ_app Z hE
   ((restrictToClosedDerivedAdjunction Z).homEquiv E N).symm.trans
     (asIso ((restrictToClosedDerivedπ Z).app E)).symm.homFromEquiv
+
+/-- `supportedDerivedHomEquiv` is composition with the natural map `RH_Z(N) ⟶ N`. -/
+@[simp]
+lemma supportedDerivedHomEquiv_apply
+    [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
+    {E : DerivedCategory X.Modules}
+    (hE : IsZero ((Scheme.Opens.ι Z.compl).derivedRestrict.obj E))
+    {N : DerivedCategory X.Modules}
+    (f : E ⟶ (supportedSubsheafFunctor Z).rightDerivedFunctor.obj N) :
+    supportedDerivedHomEquiv Z hE N f = f ≫ (supportedDerivedι Z).app N := by
+  simp [supportedDerivedHomEquiv, Adjunction.homEquiv_counit, supportedDerivedι_app,
+    ← (restrictToClosedDerivedπ Z).naturality_assoc]
 
 end AlgebraicGeometry.Scheme.Modules
