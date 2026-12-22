@@ -27,7 +27,8 @@ adele `w` whose finite part is integral at every place outside `T` the extension
 
 * With the scaling at infinity, the self-dual measure on the adeles integral outside `T` is
   carried to `vol(Ô) / N(r)` times the measure `TauCeti.GlobalNumberFields.placesVolume T` on
-  `K_∞ × K_T` (`TauCeti.GlobalNumberFields.measurePreserving_mul_restrictAt_adeleSelfDualHaar`),
+  `K_∞ × K_T`
+  (`TauCeti.GlobalNumberFields.measurePreserving_mul_restrictAt_adeleSelfDualHaar_restrict`),
   where `vol(Ô) = volIntegralAdeles K` and `N(r)` is the mixed norm of `r`.
 * Let `δ ∈ Kˣ` generate the inverse different. The extension is invariant under the integral
   finite adeles that vanish at `T`, so its self-dual transform at `y δ` vanishes unless `y` is
@@ -177,7 +178,7 @@ theorem integrable_extendToAdeles (hF : Integrable F (placesVolume T)) :
     Integrable (extendToAdeles T r F) (adeleSelfDualHaar K) :=
   (integrable_indicator_iff
       ((isOpen_univ.prod (isOpen_sIntegralAdeles (𝓞 K) K _)).measurableSet)).2
-    ((measurePreserving_mul_restrictAt_adeleSelfDualHaar T r).integrable_comp_of_integrable
+    ((measurePreserving_mul_restrictAt_adeleSelfDualHaar_restrict T r).integrable_comp_of_integrable
       (hF.smul_measure ENNReal.ofReal_ne_top))
 
 /-- If `F` is lower semicontinuous at `(r w_∞, w_T)` for an adele `w`, the extension of `F` is
@@ -211,17 +212,6 @@ section Fourier
 
 variable {T} {δ : Kˣ}
 
-omit [NumberField K] in
-/-- A generator `δ` of the inverse different, as a finite idele: `toFractionalIdeal` of its
-image is the inverse different. -/
-private theorem toFractionalIdeal_unitEmbedding_eq_dual [NumberField K]
-    (hδ : (toPrincipalIdeal (𝓞 K) K δ : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ 1) :
-    (toFractionalIdeal (unitEmbedding (𝓞 K) K δ) : FractionalIdeal (𝓞 K)⁰ K) =
-      FractionalIdeal.dual ℤ ℚ 1 := by
-  rw [toFractionalIdeal_unitEmbedding]
-  exact hδ
-
 /-- The character `ψ_f` is trivial at `y δ a` when `δ` generates the inverse different, `y ∈ K`
 is integral outside `T`, and `a` is integral outside `T` and vanishes at `T`. -/
 private theorem finiteAdeleAddChar_algebraMap_mul_eq_one
@@ -231,7 +221,7 @@ private theorem finiteAdeleAddChar_algebraMap_mul_eq_one
     (ha : a ∈ sIntegralAdeles (𝓞 K) K T) (ha₀ : restrictAt K (T : Set _) a = 0) :
     finiteAdeleAddChar K (ιf (y * δ) * a) = 1 := by
   have h := finiteAdeleAddChar_mul_mul_eq_one T.finite_toSet _
-    (toFractionalIdeal_unitEmbedding_eq_dual hδ) hy ha ha₀
+    (by rwa [toFractionalIdeal_unitEmbedding]) hy ha ha₀
   rwa [unitEmbedding_apply, ← mul_assoc, ← map_mul, mul_comm (δ : K)] at h
 
 /-- Let `δ ∈ Kˣ` generate the inverse different, and let `G` be a function on the adeles that is
@@ -248,7 +238,7 @@ theorem mem_sIntegralAdeles_of_adeleSelfDualFourier_ne_zero
   have hS : (T : Set (HeightOneSpectrum (𝓞 K))).Finite := T.finite_toSet
   rw [← restrictAway_mem_integers_iff]
   refine (forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff hS _
-    (toFractionalIdeal_unitEmbedding_eq_dual hδ) _).1 fun x hx ↦ ?_
+    (by rwa [toFractionalIdeal_unitEmbedding]) _).1 fun x hx ↦ ?_
   set a : FiniteAdeleRing (𝓞 K) K := (awayEquiv (𝓞 K) K hS).symm (0, x) with ha_def
   have ha₀ : restrictAt K (T : Set _) a = 0 := restrictAt_awayEquiv_symm hS (0, x)
   have hax : resA a = x := by
@@ -341,7 +331,7 @@ theorem adeleSelfDualFourier_extendToAdeles_algebraMap_mul_eq_mul_integral
       v.val.adicCompletion K)) : ℂ := placesPhase T r (y * δ) x
   set c : ℝ := volIntegralAdeles K / mixedEmbedding.norm (r : mixedSpace K)
   have hc : 0 ≤ c := div_nonneg (NNReal.coe_nonneg _) (mixedEmbedding.norm_nonneg _)
-  have hm := measurePreserving_mul_restrictAt_adeleSelfDualHaar T r
+  have hm := measurePreserving_mul_restrictAt_adeleSelfDualHaar_restrict T r
   have hχ : Continuous χ := by fun_prop
   have hH : AEStronglyMeasurable (fun x ↦ χ x * (F x : ℂ)) (placesVolume T) :=
     hχ.aestronglyMeasurable.mul

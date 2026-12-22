@@ -93,7 +93,9 @@ theorem shiftedFiniteAdeleAddCharAway_restrictAway_mul (hS : S.Finite)
     shiftedFiniteAdeleAddCharAway hS t (IsDedekindDomain.FiniteAdeleRing.restrictAway K S y *
       IsDedekindDomain.FiniteAdeleRing.restrictAway K S a) =
       finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) * (y * a)) := by
-  rw [shiftedFiniteAdeleAddCharAway_apply, awayEquiv_symm_zero_restrictAway_mul hS y ha]
+  rw [shiftedFiniteAdeleAddCharAway_apply, ← map_mul, awayEquiv_symm_zero_restrictAway hS,
+    ← one_sub_indicatorOne, sub_mul, one_mul, mul_left_comm, ← extendByZeroAt_restrictAt hS a, ha,
+    map_zero, mul_zero, sub_zero]
 
 /-- Let the finite idele `t` generate the inverse different, and let `y` and `a` be finite adeles
 integral at every place outside a finite set `S`, with the components of `a` at `S` zero. Then

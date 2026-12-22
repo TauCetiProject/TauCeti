@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Integral
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.StandardFiniteAdeleHaar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 
 /-!
 # The adelic Haar measures read at the infinite places and finitely many finite places
@@ -24,13 +24,13 @@ which give `∏_{v ∈ T} 𝒪_v` mass one. It is σ-finite and an additive Haar
 On the adeles integral at every place outside `T`, reading the coordinates at `T` carries the
 Haar measures of the finite adeles to measures on `K_T`:
 
-* `TauCeti.GlobalNumberFields.measurePreserving_restrictAt_finiteAdeleHaar`: the normalized
-  measure `finiteAdeleHaar` goes to the product of the local Haar measures;
-* `TauCeti.GlobalNumberFields.measurePreserving_restrictAt_finiteAdeleSelfDualHaar`: the
-  self-dual measure goes to `|d_K|^{-1/2}` times it;
-* `TauCeti.GlobalNumberFields.measurePreserving_mul_restrictAt_adeleSelfDualHaar`: with the
-  scaling of the infinite coordinates by a unit `r` of the mixed space, the self-dual measure on
-  the adeles goes to `vol(Ô) / N(r)` times `placesVolume T`, where
+* `TauCeti.GlobalNumberFields.measurePreserving_restrictAt_finiteAdeleHaar_restrict`: the
+  normalized measure `finiteAdeleHaar` goes to the product of the local Haar measures;
+* `TauCeti.GlobalNumberFields.measurePreserving_restrictAt_finiteAdeleSelfDualHaar_restrict`:
+  the self-dual measure goes to `|d_K|^{-1/2}` times it;
+* `TauCeti.GlobalNumberFields.measurePreserving_mul_restrictAt_adeleSelfDualHaar_restrict`:
+  with the scaling of the infinite coordinates by a unit `r` of the mixed space, the self-dual
+  measure on the adeles goes to `vol(Ô) / N(r)` times `placesVolume T`, where
   `vol(Ô) = volIntegralAdeles K = 2^{r₂} / √|d_K|` and `N(r)` is the mixed norm of `r`.
 
 ## References
@@ -82,37 +82,42 @@ instance : (placesVolume T).IsAddHaarMeasure := by
 /-- Reading a finite adele at the places of a finite set `T` carries the normalized Haar measure
 `finiteAdeleHaar`, restricted to the finite adeles integral at every place outside `T`, to the
 product of the normalized local Haar measures at the places of `T`. -/
-theorem measurePreserving_restrictAt_finiteAdeleHaar :
+theorem measurePreserving_restrictAt_finiteAdeleHaar_restrict :
     MeasurePreserving (restrictAt K (T : Set (HeightOneSpectrum (𝓞 K))))
       ((finiteAdeleHaar K).restrict (sIntegralAdeles (𝓞 K) K T))
       (Measure.pi fun v : (T : Set (HeightOneSpectrum (𝓞 K))) ↦
         localAddHaar (v.val.adicCompletion K)) := by
-  have hf : ⇑(restrictAt K (T : Set (HeightOneSpectrum (𝓞 K)))) = fun x ↦
-      (addRestrictedProductSplit (fun v ↦ v.adicCompletionIntegers K) T x).1 :=
-    funext fun x ↦ funext fun v ↦ by
-      rw [restrictAt_apply]
-      exact (addRestrictedProductSplit_apply_fst (fun v ↦ v.adicCompletionIntegers K) T x v).symm
-  have hs : (sIntegralAdeles (𝓞 K) K T : Set (FiniteAdeleRing (𝓞 K) K)) =
-      {x | ∀ v ∉ T, x v ∈ v.adicCompletionIntegers K} :=
-    Set.ext fun x ↦ mem_sIntegralAdeles
-  have h := measurePreserving_addRestrictedProductSplit_fst_restrict
-    (fun v ↦ v.adicCompletionIntegers K) (fun v ↦ localAddHaar (v.adicCompletion K))
-    (.of_forall fun v ↦ v.localAddHaar_adicCompletionIntegers) T
-  rw [finprod_eq_one_of_forall_eq_one fun v ↦ v.val.localAddHaar_adicCompletionIntegers,
-    one_smul] at h
-  rw [finiteAdeleHaar_eq_restrictedAddHaar, hf, hs]
-  exact h
+  set S : Set (HeightOneSpectrum (𝓞 K)) := ↑T
+  set μ := Measure.pi fun v : S ↦ localAddHaar (v.val.adicCompletion K)
+  have hμ : μ (piIntegers K S) = 1 := by
+    have hO : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
+        univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) :=
+      Set.ext fun y ↦ by simp [mem_piIntegers]
+    rw [hO, Measure.pi_pi]
+    exact Finset.prod_eq_one fun v _ ↦ v.val.localAddHaar_adicCompletionIntegers
+  -- Read a finite adele as a vector indexed by `Unit`, and apply the vector form.
+  have h₁ := (measurePreserving_funUnique (finiteAdeleHaar K) Unit).symm.restrict_preimage_emb
+    (MeasurableEquiv.funUnique Unit _).symm.measurableEmbedding
+    (integralBox (K := K) (ι := Unit) Sᶜ : Set (Unit → FiniteAdeleRing (𝓞 K) K))
+  have hpre : (MeasurableEquiv.funUnique Unit (FiniteAdeleRing (𝓞 K) K)).symm ⁻¹'
+      (integralBox (K := K) (ι := Unit) Sᶜ : Set (Unit → FiniteAdeleRing (𝓞 K) K)) =
+        sIntegralAdeles (𝓞 K) K T :=
+    Set.ext fun x ↦ by simp [mem_integralBox_iff_forall_mem, mem_sIntegralAdeles, S]
+  have h₂ := (readsAt_restrictAt (K := K) T.finite_toSet).measurePreserving_comp (p := Unit) μ hμ
+  rw [finiteVectorMeasure_def, ← finiteAdeleHaar_def] at h₂
+  rw [hpre] at h₁
+  exact (measurePreserving_funUnique μ Unit).comp (h₂.comp h₁)
 
 /-- Reading a finite adele at the places of a finite set `T` carries the self-dual Haar measure,
 restricted to the finite adeles integral at every place outside `T`, to `|d_K|^{-1/2}` times the
 product of the normalized local Haar measures at the places of `T`. -/
-theorem measurePreserving_restrictAt_finiteAdeleSelfDualHaar :
+theorem measurePreserving_restrictAt_finiteAdeleSelfDualHaar_restrict :
     MeasurePreserving (restrictAt K (T : Set (HeightOneSpectrum (𝓞 K))))
       ((finiteAdeleSelfDualHaar K).restrict (sIntegralAdeles (𝓞 K) K T))
       ((((NNReal.sqrt ‖discr K‖₊)⁻¹ : ℝ≥0) : ℝ≥0∞) •
         Measure.pi fun v : (T : Set (HeightOneSpectrum (𝓞 K))) ↦
           localAddHaar (v.val.adicCompletion K)) := by
-  have h := measurePreserving_restrictAt_finiteAdeleHaar T
+  have h := measurePreserving_restrictAt_finiteAdeleHaar_restrict T
   refine ⟨h.measurable, ?_⟩
   rw [finiteAdeleSelfDualHaar_eq_smul, ENNReal.smul_def, Measure.restrict_smul,
     Measure.map_smul, h.map_eq]
@@ -135,7 +140,7 @@ coordinates at the places of a finite set `T` carries the self-dual measure, res
 adeles whose finite part is integral at every place outside `T`, to `vol(Ô) / N(r)` times
 `placesVolume T`. Here `vol(Ô) = volIntegralAdeles K = 2^{r₂} / √|d_K|` and `N(r)` is the mixed
 norm of `r`. -/
-theorem measurePreserving_mul_restrictAt_adeleSelfDualHaar (r : (mixedSpace K)ˣ) :
+theorem measurePreserving_mul_restrictAt_adeleSelfDualHaar_restrict (r : (mixedSpace K)ˣ) :
     MeasurePreserving
       (fun w : 𝔸[K] ↦ ((r : mixedSpace K) * eK w.1,
         restrictAt K (T : Set (HeightOneSpectrum (𝓞 K))) w.2))
@@ -158,7 +163,7 @@ theorem measurePreserving_mul_restrictAt_adeleSelfDualHaar (r : (mixedSpace K)ˣ
       Measure.map_map hme (map_continuous (eK).symm).measurable, hcomp,
       mixedSpace.map_volume_mul_left _ hA, smul_smul]
     exact hme.aemeasurable
-  have h := hinf.prod (measurePreserving_restrictAt_finiteAdeleSelfDualHaar T)
+  have h := hinf.prod (measurePreserving_restrictAt_finiteAdeleSelfDualHaar_restrict T)
   rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul,
     ← ofReal_volIntegralAdeles_div] at h
   rw [adeleSelfDualHaar_def, ← Measure.prod_restrict, Measure.restrict_univ, placesVolume_def]

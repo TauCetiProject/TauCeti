@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
 /-!
@@ -31,6 +32,12 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   multiple of the string in the parameter `q⁻¹`.
 * `TauCeti.neg_one_pow_mul_zpow_neg_mul_neg_pow`: the scalar identity `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1`
   that cancels such a multiple.
+* `TauCeti.exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero`: for `A` acting on `M`, if
+  `qCommString q a z w N = 0` and `[N]_q! ≠ 0`, then `w` maps vectors killed by a power of `z` to
+  vectors killed by a power of `z`. In a quantized enveloping algebra, the quantum Serre relation
+  for `i ≠ j` gives such a string: with parameter `qᵢ = q^dᵢ`, `a = aᵢⱼ`, `z = Fᵢ`, `w = Fⱼ` and
+  `N = 1 - aᵢⱼ`, it vanishes when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` (`qCommString_serreLength`,
+  `serreF_eq_zero`).
 -/
 
 public section
@@ -208,5 +215,45 @@ theorem neg_one_pow_mul_zpow_neg_mul_neg_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
   norm_num
 
 end QCommString
+
+section LocallyNilpotent
+
+variable {K A M : Type*} [Field K] [Ring A] [Algebra K A] [AddCommGroup M] [Module A M]
+
+/-- If the `q`-commutator string `qCommString q a z w N` vanishes and `[N]_q! ≠ 0`, then `w`
+maps a vector killed by a power of `z` to a vector killed by a power of `z`. -/
+theorem exists_pow_smul_smul_eq_zero_of_qCommString_eq_zero {q : K} {a : ℤ} {z w : A} {N : ℕ}
+    (hN : qCommString q a z w N = 0) (hfac : quantumFactorial q N ≠ 0) {m : M}
+    (hm : ∃ n : ℕ, z ^ n • m = 0) : ∃ n : ℕ, z ^ n • w • m = 0 := by
+  let V : Set M := {x | ∃ n : ℕ, z ^ n • x = 0}
+  have hz {x : M} (hx : z • x ∈ V) : x ∈ V := by
+    obtain ⟨n, hn⟩ := hx
+    exact ⟨n + 1, by rw [pow_succ, mul_smul, hn]⟩
+  -- Descending induction on the length `r = N - d` of the string `sᵣ`: `sᵣ` preserves `V`. For
+  -- the step, induct on the power of `z` killing the vector, using the raising identity
+  -- `z sᵣ = q^(a + 2r) sᵣ z + [r + 1]_q sᵣ₊₁`.
+  have hstr (d : ℕ) (hd : d ≤ N) {x : M} (hx : x ∈ V) : qCommString q a z w (N - d) • x ∈ V := by
+    induction d generalizing x with
+    | zero => exact ⟨0, by simp [hN]⟩
+    | succ d ih =>
+      have hr : N - (d + 1) + 1 = N - d := by omega
+      have hfr : quantumFactorial q (N - (d + 1) + 1) ≠ 0 :=
+        quantumFactorial_ne_zero_of_le (by omega) hfac
+      have hcomm := eq_add_of_sub_eq' (mul_qCommString_sub (a := a) z w hfr)
+      rw [hr] at hcomm
+      obtain ⟨n, hn⟩ := hx
+      induction n generalizing x with
+      | zero => rw [pow_zero, one_smul] at hn; subst hn; exact ⟨0, by simp⟩
+      | succ n ihn =>
+        refine hz ?_
+        rw [← mul_smul, hcomm]
+        simp only [add_smul, Algebra.smul_def, mul_smul]
+        refine exists_pow_smul_add_eq_zero (exists_pow_smul_algebraMap_smul_eq_zero _ (ihn ?_))
+          (exists_pow_smul_algebraMap_smul_eq_zero _ (ih (by omega) ⟨n + 1, hn⟩))
+        rw [← mul_smul, ← pow_succ, hn]
+  have h := hstr N le_rfl hm
+  rwa [Nat.sub_self, qCommString_zero] at h
+
+end LocallyNilpotent
 
 end TauCeti

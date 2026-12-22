@@ -25,10 +25,7 @@ product of the finite product `Π i : T, G i` with the restricted product over t
 `T`. It carries `restrictedHaar B μ hμB` to the product of `Measure.pi fun i : T ↦ μ i` with the
 restricted Haar product over the complement (`measurePreserving_restrictedProductSplit`), so an
 integral over the restricted product is an iterated integral over the two factors
-(`integral_restrictedHaar_eq_integral_integral`). No condition on `T` is needed. Reading off
-the coordinates in `T` carries `restrictedHaar B μ hμB`, restricted to the elements lying in `B i`
-for every `i ∉ T`, to `∏ᶠ i ∉ T, μ i (B i)` times `Measure.pi fun i : T ↦ μ i`
-(`measurePreserving_restrictedProductSplit_fst_restrict`).
+(`integral_restrictedHaar_eq_integral_integral`). No condition on `T` is needed.
 
 When `f i` is the indicator of `B i` for all but finitely many `i`, the product
 `∏ᶠ i, f i (x i)` has only finitely many factors different from `1` at every point `x`
@@ -165,35 +162,6 @@ private theorem measurePreserving_restrictedProductSplitMeasurableEquiv_symm :
   have h := measurePreserving_restrictedProductSplit B μ hμB T
   rw [← coe_restrictedProductSplitMeasurableEquiv] at h
   exact h.symm
-
-/-- **The coordinates in a finite set on the elements integral outside it.** Reading off the
-coordinates in a finite set `T` carries `restrictedHaar B μ hμB`, restricted to the elements with
-`x i ∈ B i` for every `i ∉ T`, to `∏ᶠ i ∉ T, μ i (B i)` times the product measure
-`Measure.pi fun i : T ↦ μ i`. -/
-@[to_additive measurePreserving_addRestrictedProductSplit_fst_restrict
-/-- **The coordinates in a finite set on the elements integral outside it.** Reading off the
-coordinates in a finite set `T` carries `restrictedAddHaar B μ hμB`, restricted to the elements
-with `x i ∈ B i` for every `i ∉ T`, to `∏ᶠ i ∉ T, μ i (B i)` times the product measure
-`Measure.pi fun i : T ↦ μ i`. -/]
-theorem measurePreserving_restrictedProductSplit_fst_restrict :
-    MeasurePreserving (fun x ↦ (restrictedProductSplit B T x).1)
-      ((restrictedHaar B μ hμB).restrict {x | ∀ i ∉ T, x i ∈ B i})
-      ((∏ᶠ i : {i // i ∉ T}, μ i.val (B i.val)) • Measure.pi fun i : T ↦ μ i.val) := by
-  let C : Set (Πʳ i : {i // i ∉ T}, [G i.val, B i.val]) := box fun i ↦ (B i.val : Set (G i.val))
-  have hC : MeasurableSet C := measurableSet_box fun i ↦ (hBopen.out i.val).measurableSet
-  have hpre : {x : Πʳ i, [G i, B i] | ∀ i ∉ T, x i ∈ B i} =
-      restrictedProductSplit B T ⁻¹' (univ ×ˢ C) := by
-    ext x
-    simp [C, mem_box, restrictedProductSplit_apply_snd]
-  have hsplit := (measurePreserving_restrictedProductSplit B μ hμB T).restrict_preimage
-    (MeasurableSet.univ.prod hC)
-  rw [← hpre, ← Measure.prod_restrict, Measure.restrict_univ] at hsplit
-  -- Reading off the coordinates in `T` is the first projection after the splitting.
-  have hfst : (fun x ↦ (restrictedProductSplit B T x).1) =
-      Prod.fst ∘ restrictedProductSplit B T := rfl
-  refine ⟨measurable_fst.comp (measurable_restrictedProductSplit B T), ?_⟩
-  rw [hfst, ← Measure.map_map measurable_fst (measurable_restrictedProductSplit B T), hsplit.map_eq,
-    Measure.map_fst_prod, Measure.restrict_apply_univ, restrictedHaar_box_self]
 
 /-- **Fubini's theorem for `restrictedHaar`.** For every finite set `T` of indices, the integral
 of an integrable function over `Πʳ i, [G i, B i]` is the iterated integral over the finite product
