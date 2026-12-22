@@ -35,6 +35,8 @@ discrete valuation ring.
   is integral.
 * `Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton`: the generic
   point of the reduced closure of `η` maps to `η`.
+* `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_closure_singleton_iff`: the reduced
+  closure of `ξ` consists of the specializations of `ξ`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff`: the reduced closed
   complement of an open `V` consists of the points outside `V`.
 * `Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_opensRange_compl_iff`: the reduced
@@ -161,6 +163,11 @@ theorem subschemeι_genericPoint_vanishingIdeal_closure_singleton (η : X) :
   rw [Set.image_univ, range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk,
     closure_closure] at h
   exact h.eq isGenericPoint_closure
+
+/-- A point `x` of `X` lies in the reduced closure of a point `ξ` if and only if `ξ ⤳ x`. -/
+theorem mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (ξ x : X) :
+    x ∈ Set.range (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ↔ ξ ⤳ x := by
+  rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk, specializes_iff_mem_closure]
 
 /-- A point of `X` lies in the reduced closed complement of an open `V` if and only if it lies
 outside `V`. -/

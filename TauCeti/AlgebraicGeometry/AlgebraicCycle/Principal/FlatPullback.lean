@@ -244,10 +244,9 @@ vanishes. -/
 private lemma map_subschemeι_apply_eq_zero {ξ x : X} (h : ¬ ξ ⤳ x)
     (c : AlgebraicCycle (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme ℤ) :
     AlgebraicCycle.map (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι height height
-      c x = 0 := by
-  refine AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ fun hx ↦ h ?_
-  rw [range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk] at hx
-  exact specializes_iff_mem_closure.mpr hx
+      c x = 0 :=
+  AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _
+    ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff ξ x).not.mpr h)
 
 /-- In an integral scheme, a nonzero rational function is the image of a unit of the local ring at
 the generic point. -/
@@ -291,32 +290,6 @@ section OverField
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [W.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (W ↘ Spec (.of k))]
 
-include k in
-/-- On the reduced closure `V` of a point `ξ` of a scheme locally of finite type over a field, the
-codimension of a point `x'` and the dimension of its closure add up to the dimension of the closure
-of `ξ`. -/
-private lemma coheight_add_height_subschemeι (ξ : X)
-    (x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme) :
-    (coheight x' : WithBot ℕ∞) +
-      height ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x') = height ξ := by
-  let _ : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme.Over (Spec (.of k)) :=
-    ⟨(vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ X ↘ Spec (.of k)⟩
-  have : LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ X ↘ Spec (.of k)))
-  rw [Scheme.Hom.height_apply_eq_height, coheight_add_height_eq_topologicalKrullDim k x',
-    ← (genericPoint_spec _).height_eq_topologicalKrullDim, ← Scheme.Hom.height_apply_eq_height
-    (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι,
-    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
-
-/-- A point `x` specialized from `ξ` is the image of a point of the reduced closure of `ξ`. -/
-private lemma exists_subschemeι_eq_of_specializes {ξ x : X} (h : ξ ⤳ x) :
-    ∃ x' : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subscheme,
-      (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι x' = x := by
-  rw [← Set.mem_range, range_subschemeι, coe_support_vanishingIdeal, Closeds.coe_mk]
-  exact specializes_iff_mem_closure.mp h
-
 variable [IsIntegral W]
 
 include k in
@@ -347,7 +320,7 @@ private lemma exists_coheight_subschemeι (f : X ⟶ W) [Flat f] [f.IsOver (Spec
   have hgξ : f.IsFiberGenericPoint ξ :=
     (isFiberGenericPoint_iff_forall_specializes f _).mpr fun z _ hz ↦
       TauCeti.mem_genericPoints_iff.mp hξ z hz
-  have h := coheight_add_height_subschemeι k ξ x'
+  have h := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton k ξ x'
   rw [ha, height_eq_height_add_of_isFiberGenericPoint k f n hgξ,
     (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ, hN] at h
   have h2 : coheight x' + a = ((N + n : ℕ) : ℕ∞) := by exact_mod_cast h
@@ -472,7 +445,7 @@ theorem pullback_div_apply (f : X ⟶ W) [Flat f] [f.IsOver (Spec (.of k))] (n :
     rw [ord_mul_pullbackMultiplicity_eq_finsum f r hmain.1 hmain.2 hp0 hq0 hpq]
     refine finsum_congr fun ξ ↦ ?_
     by_cases h : ξ.val ⤳ x
-    · obtain ⟨x', rfl⟩ := exists_subschemeι_eq_of_specializes h
+    · obtain ⟨x', rfl⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ x).mpr h
       have := f.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp
         (Flat.generalizingMap f) ξ.property
       rw [map_subschemeι_div_apply f _ x'
@@ -492,7 +465,7 @@ theorem pullback_div_apply (f : X ⟶ W) [Flat f] [f.IsOver (Spec (.of k))] (n :
   rw [hlhs]
   refine (finsum_eq_zero_of_forall_eq_zero fun ξ ↦ ?_).symm
   by_cases h : ξ.val ⤳ x
-  · obtain ⟨x', rfl⟩ := exists_subschemeι_eq_of_specializes h
+  · obtain ⟨x', rfl⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ x).mpr h
     have := f.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp
       (Flat.generalizingMap f) ξ.property
     have : IsLocallyNoetherian (vanishingIdeal ⟨closure {ξ.val}, isClosed_closure⟩).subscheme :=
