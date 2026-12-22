@@ -16,7 +16,7 @@ For a Bowen–Walters expansive flow `g`, the points whose orbit stays close to 
 real times lie on a short orbit segment through `x`
 (`TauCeti.IsExpansiveFlow.exists_twoSidedBowenBall_subset`). On a compact space every time-`t` map
 therefore has topological entropy `0` on the two-sided Bowen balls of small radius
-(`Flow.coverEntropy_twoSidedBowenBall_eq_zero`).
+(`TauCeti.IsExpansiveFlow.exists_coverEntropy_twoSidedBowenBall_eq_zero`).
 
 For a flow by isometries the two-sided Bowen balls are the closed balls, so such a flow is not
 expansive when points off an orbit accumulate at one of its points.
