@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 
+import TauCeti.Topology.Algebra.GroupAction.Quotient
+
 /-!
 # The quotient topology on conjugacy classes
 
@@ -32,8 +34,9 @@ instance instTopologicalSpace : TopologicalSpace (ConjClasses M) :=
   inferInstanceAs (TopologicalSpace (Quotient (IsConj.setoid M)))
 
 /-- The canonical projection onto conjugacy classes is a quotient map. -/
-theorem isQuotientMap_mk : IsQuotientMap (ConjClasses.mk : M → ConjClasses M) :=
-  isQuotientMap_quotient_mk' (s := IsConj.setoid M)
+theorem isQuotientMap_mk : IsQuotientMap (ConjClasses.mk : M → ConjClasses M) := by
+  rw [← funext (quot_mk_eq_mk (α := M))]
+  exact isQuotientMap_quot_mk
 
 @[fun_prop]
 theorem continuous_mk : Continuous (ConjClasses.mk : M → ConjClasses M) :=
@@ -52,21 +55,35 @@ end Monoid
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
+variable (G) in
+/-- Conjugacy classes identify with the orbit space of the conjugation action on `G`. -/
+noncomputable def orbitRelQuotientHomeomorph :
+    ConjClasses G ≃ₜ MulAction.orbitRel.Quotient (ConjAct G) G :=
+  (isQuotientMap_mk.orbitRelQuotientHomeomorph (G := ConjAct G) fun _ _ ↦
+    mk_eq_mk_iff_isConj.trans ConjAct.mem_orbit_conjAct.symm).symm
+
+@[simp]
+theorem orbitRelQuotientHomeomorph_mk (g : G) :
+    orbitRelQuotientHomeomorph G (ConjClasses.mk g) = Quotient.mk _ g := by
+  rw [orbitRelQuotientHomeomorph, IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply]
+
+@[simp]
+theorem orbitRelQuotientHomeomorph_symm_mk (g : G) :
+    (orbitRelQuotientHomeomorph G).symm (Quotient.mk _ g) = ConjClasses.mk g := by
+  rw [orbitRelQuotientHomeomorph, Homeomorph.symm_symm, IsQuotientMap.orbitRelQuotientHomeomorph_mk]
+
 /-- The projection onto conjugacy classes is open: it is the quotient by conjugation. -/
 theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] :
     IsOpenQuotientMap (ConjClasses.mk : G → ConjClasses G) := by
-  have h : MulAction.orbitRel (ConjAct G) G = IsConj.setoid G :=
-    Setoid.ext fun x y ↦ by rw [ConjAct.orbitRel_conjAct]; rfl
-  have ho := MulAction.isOpenQuotientMap_quotientMk (Γ := ConjAct G) (T := G)
-  rw [h] at ho
-  exact ho
+  rw [← (orbitRelQuotientHomeomorph G).comp_isOpenQuotientMap_iff, Function.comp_def]
+  simp only [orbitRelQuotientHomeomorph_mk]
+  exact MulAction.isOpenQuotientMap_quotientMk
 
 instance [SeparatelyContinuousMul G] [SecondCountableTopology G] :
     SecondCountableTopology (ConjClasses G) :=
   isOpenQuotientMap_mk.secondCountableTopology
 
-instance [IsTopologicalGroup G] [CompactSpace G] [T2Space G] : T2Space (ConjClasses G) := by
-  rw [t2Space_iff_of_isOpenQuotientMap isOpenQuotientMap_mk]
-  simpa only [mk_eq_mk_iff_isConj] using TauCeti.isClosed_isConj_prod (G := G)
+instance [IsTopologicalGroup G] [CompactSpace G] [T2Space G] : T2Space (ConjClasses G) :=
+  (orbitRelQuotientHomeomorph G).isEmbedding.t2Space
 
 end ConjClasses

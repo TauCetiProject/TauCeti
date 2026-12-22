@@ -164,8 +164,8 @@ theorem map_map_conjLaw_coeffVecOnConjClasses (hG : G.toSubgroup ≤ H) :
   simp only [Function.comp_apply, ConjClasses.map_mk, coeffVecOnConjClasses_mk,
     Subgroup.coe_inclusion]
 
-/-- For closed subgroups of `USp(d)`, equality of coefficient laws is equivalent to equality
-of the induced laws on **ambient** conjugacy classes. -/
+/-- For closed subgroups of `USp(d)` with `d` even, equality of coefficient laws is equivalent
+to equality of the induced laws on **ambient** conjugacy classes. -/
 theorem coeffLaw_eq_iff_map_conjLaw_eq {K : ClosedSubgroup (U d)} (hd : Even d)
     (hG : G.toSubgroup ≤ USp d) (hK : K.toSubgroup ≤ USp d) :
     coeffLaw G = coeffLaw K ↔
