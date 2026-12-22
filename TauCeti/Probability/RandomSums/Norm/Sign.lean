@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
 # Sign changes and deletions in the finite product-law norm
@@ -20,7 +21,10 @@ vectors of a finite tuple does not change its random norm `MeasureTheory.Measure
 change shows that replacing some of its vectors by zero cannot increase the random norm when
 `1 ≤ p ≤ ∞` (`MeasureTheory.Measure.lawNorm_indicator_le`). Neither result assumes a scalar
 moment, and the law need only be σ-finite. They let finite tests of operator families split a
-tuple into blocks.
+tuple into blocks. For a probability law, it follows that a subtuple along an injection
+(`MeasureTheory.Measure.lawNorm_comp_embedding_le`), and each block of a doubly indexed tuple
+(`MeasureTheory.Measure.lawNorm_le_lawNorm_uncurry`), has at most the random norm of the whole
+tuple.
 
 For a sign-symmetric probability law with nonzero scalar moment over a normed field in which
 `2 ≠ 0`, only the zero tuple has zero random norm
@@ -134,6 +138,28 @@ theorem lawNorm_indicator_le [SigmaFinite ν] (hp : 1 ≤ p) (s : Set ι) (x : �
       rw [lawNorm_units_smul, ← two_mul, ← mul_assoc, eNorm_inv two_ne_zero]
       have h2 : ‖(2 : 𝕜)‖ₑ = 2 := by simp [← ofReal_norm]
       rw [h2, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+
+/-- A subtuple along an injection has at most the random norm of the whole tuple, for a
+probability coefficient law invariant under negation and `1 ≤ p ≤ ∞`. No finite moment is
+needed. -/
+theorem lawNorm_comp_embedding_le [IsProbabilityMeasure ν] (hp : 1 ≤ p) {κ : Type*} [Fintype κ]
+    (e : κ ↪ ι) (x : ι → E) : lawNorm ν p (x ∘ e) ≤ lawNorm ν p x := by
+  classical
+  have h : Function.extend e (x ∘ e) 0 = (Set.range e).indicator x := by
+    funext j
+    by_cases hj : ∃ i, e i = j
+    · obtain ⟨i, rfl⟩ := hj
+      simp [e.injective.extend_apply]
+    · simp [Function.extend_apply' _ _ _ hj, Set.indicator_of_notMem (show j ∉ Set.range e from hj)]
+  rw [← lawNorm_extend_zero e, h]
+  exact lawNorm_indicator_le hp _ x
+
+/-- Each block of a doubly indexed tuple has at most the random norm of the concatenation, for a
+probability coefficient law invariant under negation and `1 ≤ p ≤ ∞`. No finite moment is
+needed. -/
+theorem lawNorm_le_lawNorm_uncurry [IsProbabilityMeasure ν] (hp : 1 ≤ p) {κ : Type*} [Fintype κ]
+    (x : κ → ι → E) (k : κ) : lawNorm ν p (x k) ≤ lawNorm ν p (Function.uncurry x) :=
+  lawNorm_comp_embedding_le hp (Function.Embedding.sectR k ι) (Function.uncurry x)
 
 end RCLike
 

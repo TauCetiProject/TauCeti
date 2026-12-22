@@ -8,8 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm.Index
 
 import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.Probability.RandomSums.Deletion
-import TauCeti.Probability.RandomSums.Realization
+import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
 # The block minimum constant
@@ -17,15 +16,17 @@ import TauCeti.Probability.RandomSums.Realization
 For a coefficient law `ν`, a moment `p` and a number of blocks `n`,
 `TypeCotype.blockMinimum E ν p n` is the block minimum constant `γ(n)`: the supremum, over
 families of `n` finite tuples (blocks) of vectors of `E` of a common length, of the ratio of the
-smallest random norm of a block to the random norm of their concatenation. Zero padding makes
-a common length no restriction, and the finite test `TypeCotype.div_le_blockMinimum` accepts
-blocks indexed by any finite type. With no blocks `γ(0) = ∞`, and `γ(1) ≤ 1` for every law,
-with equality on a nonzero space when the law has finite nonzero `p`-th moment.
+smallest random norm of a block to the random norm of their concatenation. For a probability
+law, zero padding (`MeasureTheory.Measure.lawNorm_extend_zero`) makes a common length no
+restriction, and the finite test `TypeCotype.div_le_blockMinimum` accepts blocks indexed by any
+finite type. With no blocks `γ(0) = ∞`, and `γ(1) ≤ 1` for every law, with equality on a nonzero
+space when the law has finite nonzero `p`-th moment.
 
-For a sign-symmetric probability law over `ℝ` or `ℂ` with finite `p`-th moment and `1 ≤ p`,
-`γ(n)` is the least admissible multiplier in the block test for every `n ≥ 1`
-(`TypeCotype.blockMinimum_le_iff`), and `γ(n) ≤ 1`. In this setting `γ` is antitone and
-submultiplicative, `γ(m * n) ≤ γ(m) γ(n)`. Applied to singleton blocks, `γ(n)` bounds the
+For a sign-symmetric probability law over `ℝ` or `ℂ` and `1 ≤ p`, `γ(n) ≤ 1` for every `n ≥ 1`,
+`γ` is antitone and submultiplicative, `γ(m * n) ≤ γ(m) γ(n)`, and `γ(n)` is an admissible
+multiplier for every family of blocks whose concatenation has finite random norm. With a finite
+`p`-th moment, `γ(n)` is the least admissible multiplier in the block test for every `n ≥ 1`
+(`TypeCotype.blockMinimum_le_iff`). Applied to singleton blocks, `γ(n)` bounds the
 `n`-th largest norm of a coordinate of a tuple: the smallest norm among `n` distinct coordinates,
 times the scalar moment, is at most `γ(n)` times the random norm of the tuple.
 
@@ -51,9 +52,11 @@ section Basic
 variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
   (E : Type*) [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The block minimum constant `γ(n)`: the best constant bounding the smallest random norm among
-`n` blocks of a common length by the random norm of their concatenation, with coefficient law
-`ν` and moment `p`. -/
+/-- The block minimum constant `γ(n)`: the supremum, over families of `n` blocks of a common
+length, of the ratio of the smallest random norm of a block to the random norm of their
+concatenation, with coefficient law `ν` and moment `p`. Under the hypotheses of
+`TauCeti.TypeCotype.blockMinimum_le_iff` it is the least admissible multiplier in the block
+test. -/
 def blockMinimum (ν : Measure 𝕜) (p : ℝ≥0∞) (n : ℕ) : ℝ≥0∞ :=
   ⨆ (L : ℕ) (x : Fin n → Fin L → E),
     (⨅ k, lawNorm ν p (x k)) / lawNorm ν p (Function.uncurry x)
@@ -72,6 +75,14 @@ theorem blockMinimum_le_of_forall
       ⨅ k, lawNorm ν p (x k) ≤ C * lawNorm ν p (Function.uncurry x)) :
     blockMinimum E ν p n ≤ C :=
   iSup₂_le fun L x ↦ ENNReal.div_le_of_le_mul (h L x)
+
+/-- There is no admissible multiplier for zero blocks: the minimum over no blocks is infinite,
+while the empty concatenation has random norm zero. -/
+@[simp]
+theorem blockMinimum_zero : blockMinimum E ν p 0 = ∞ := by
+  refine eq_top_iff.2 (le_trans ?_ (le_iSup₂ (f := fun (L : ℕ) (y : Fin 0 → Fin L → E) ↦
+    (⨅ k, lawNorm ν p (y k)) / lawNorm ν p (Function.uncurry y)) 0 Fin.elim0))
+  simp
 
 variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
@@ -92,13 +103,6 @@ theorem div_le_blockMinimum {ι : Type*} [Fintype ι] (x : Fin n → ι → E) :
       le_iSup₂ (f := fun (L : ℕ) (y : Fin n → Fin L → E) ↦
         (⨅ k, lawNorm ν p (y k)) / lawNorm ν p (Function.uncurry y)) _ _
 
-/-- There is no admissible multiplier for zero blocks: the minimum over no blocks is infinite,
-while the empty concatenation has random norm zero. -/
-@[simp]
-theorem blockMinimum_zero : blockMinimum E ν p 0 = ∞ := by
-  refine eq_top_iff.2 (le_trans ?_ (div_le_blockMinimum (Fin.elim0 : Fin 0 → Fin 0 → E)))
-  simp
-
 /-- With a single block, the block minimum constant is at most one, for every law. -/
 theorem blockMinimum_one_le : blockMinimum E ν p 1 ≤ 1 := by
   refine blockMinimum_le_of_forall fun L x ↦ ?_
@@ -110,6 +114,7 @@ theorem blockMinimum_one_le : blockMinimum E ν p 1 ≤ 1 := by
 
 /-- On a nonzero space, a law with finite nonzero `p`-th moment has block minimum constant one
 for a single block. -/
+@[simp]
 theorem blockMinimum_one [Nontrivial E] (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p ν ≠ ∞) :
     blockMinimum E ν p 1 = 1 := by
   refine le_antisymm blockMinimum_one_le ?_
@@ -131,50 +136,6 @@ section Symmetric
 variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] [ν.IsNegInvariant] {p : ℝ≥0∞} {m n : ℕ}
 
-/-- A subtuple along an injection has at most the random norm of the whole tuple. This is the
-deletion estimate `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_le_of_subset` for the
-independent terms `z j • x j` of the product model. -/
-private theorem lawNorm_comp_embedding_le (hp : 1 ≤ p) {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (e : ι ↪ κ) (x : κ → E) : lawNorm ν p (x ∘ e) ≤ lawNorm ν p x := by
-  classical
-  let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
-  set μ := Measure.pi fun _ : κ ↦ ν
-  have hcoord : iIndepFun (fun j (z : κ → 𝕜) ↦ z j) μ :=
-    iIndepFun_pi (X := fun _ : κ ↦ id) fun _ ↦ aemeasurable_id
-  have hlaw (j : κ) : HasLaw (fun z : κ → 𝕜 ↦ z j) ν μ :=
-    (measurePreserving_eval (fun _ : κ ↦ ν) j).hasLaw
-  -- Both random norms are moments of independent sums on the product model.
-  have hsub : lawNorm ν p (x ∘ e) =
-      eLpNorm (fun z ↦ ∑ j ∈ Finset.univ.map e, z j • x j) p μ := by
-    rw [← (hcoord.precomp e.injective).eLpNorm_sum_smul_eq_lawNorm (fun i ↦ hlaw (e i))]
-    simp
-  have hall : lawNorm ν p x = eLpNorm (fun z ↦ ∑ j ∈ Finset.univ, z j • x j) p μ :=
-    (hcoord.eLpNorm_sum_smul_eq_lawNorm hlaw p x).symm
-  rw [hsub, hall]
-  -- Each term has the law of `c • x j` for `c` of law `ν`, which is invariant under negation.
-  have hneg (j : κ) : (μ.map fun z ↦ z j • x j).IsNegInvariant := by
-    have hmap : μ.map (fun z ↦ z j • x j) = ν.map (· • x j) := by
-      rw [← (hlaw j).map_eq, Measure.map_map (by fun_prop) (by fun_prop), Function.comp_def]
-    refine ⟨?_⟩
-    rw [hmap, Measure.neg_def, Measure.map_map (by fun_prop) (by fun_prop)]
-    conv_rhs => rw [← Measure.map_neg_eq_self ν]
-    rw [Measure.map_map (by fun_prop) (by fun_prop)]
-    congr 1
-    funext c
-    simp
-  exact (hcoord.comp (fun j c ↦ c • x j) fun j ↦ by fun_prop).precomp Subtype.val_injective
-    |>.eLpNorm_finsetSum_le_of_subset
-      (fun j _ ↦ ((measurable_pi_apply j).stronglyMeasurable.smul_const (x j)).aestronglyMeasurable)
-      (fun j _ _ ↦ hneg j)
-      (Finset.subset_univ _) hp
-
-/-- Each block of a doubly indexed tuple has at most the random norm of the concatenation. -/
-private theorem lawNorm_le_lawNorm_uncurry (hp : 1 ≤ p) {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (x : κ → ι → E) (k : κ) : lawNorm ν p (x k) ≤ lawNorm ν p (Function.uncurry x) :=
-  lawNorm_comp_embedding_le hp (Function.Embedding.sectR k ι) (Function.uncurry x)
-
 /-- For a sign-symmetric law and `1 ≤ p`, the block minimum constant of a positive number of
 blocks is at most one. -/
 theorem blockMinimum_le_one (hp : 1 ≤ p) (hn : n ≠ 0) : blockMinimum E ν p n ≤ 1 := by
@@ -182,24 +143,24 @@ theorem blockMinimum_le_one (hp : 1 ≤ p) (hn : n ≠ 0) : blockMinimum E ν p 
   rw [one_mul]
   exact (iInf_le _ ⟨0, Nat.pos_of_ne_zero hn⟩).trans (lawNorm_le_lawNorm_uncurry hp x _)
 
-/-- For a sign-symmetric law with finite `p`-th moment and `1 ≤ p`, the block minimum constant
-is an admissible multiplier for every positive number of blocks of any common finite index
-type. -/
-theorem iInf_lawNorm_le_blockMinimum_mul (hp : 1 ≤ p) (hν : MemLp id p ν) (hn : n ≠ 0)
-    {ι : Type*} [Fintype ι] (x : Fin n → ι → E) :
-    ⨅ k, lawNorm ν p (x k) ≤ blockMinimum E ν p n * lawNorm ν p (Function.uncurry x) := by
-  by_cases h0 : lawNorm ν p (Function.uncurry x) = 0
-  · exact (iInf_le _ ⟨0, Nat.pos_of_ne_zero hn⟩).trans
-      ((lawNorm_le_lawNorm_uncurry hp x _).trans (by simp [h0]))
-  · exact (ENNReal.div_le_iff_le_mul (Or.inl h0) (Or.inl (hν.lawNorm_ne_top _))).1
-      (div_le_blockMinimum x)
+/-- For a sign-symmetric law and `1 ≤ p`, the block minimum constant is an admissible multiplier
+for every positive number of blocks of any common finite index type whose concatenation has
+finite random norm. A finite `p`-th moment makes every random norm finite
+(`MeasureTheory.MemLp.lawNorm_ne_top`). -/
+theorem iInf_lawNorm_le_blockMinimum_mul (hp : 1 ≤ p) (hn : n ≠ 0)
+    {ι : Type*} [Fintype ι] (x : Fin n → ι → E) (hx : lawNorm ν p (Function.uncurry x) ≠ ∞) :
+    ⨅ k, lawNorm ν p (x k) ≤ blockMinimum E ν p n * lawNorm ν p (Function.uncurry x) :=
+  (ENNReal.div_le_iff_le_mul
+    (Or.inr (ne_top_of_le_ne_top ENNReal.one_ne_top (blockMinimum_le_one hp hn))) (Or.inl hx)).1
+    (div_le_blockMinimum x)
 
 /-- For a sign-symmetric law with finite `p`-th moment and `1 ≤ p`, the block minimum constant
 of a positive number of blocks is exactly the least multiplier in the block test. -/
 theorem blockMinimum_le_iff (hp : 1 ≤ p) (hν : MemLp id p ν) (hn : n ≠ 0) {C : ℝ≥0∞} :
     blockMinimum E ν p n ≤ C ↔ ∀ (L : ℕ) (x : Fin n → Fin L → E),
       ⨅ k, lawNorm ν p (x k) ≤ C * lawNorm ν p (Function.uncurry x) :=
-  ⟨fun h _ x ↦ (iInf_lawNorm_le_blockMinimum_mul hp hν hn x).trans (by gcongr),
+  ⟨fun h _ x ↦ (iInf_lawNorm_le_blockMinimum_mul hp hn x (hν.lawNorm_ne_top _)).trans
+      (by gcongr),
     blockMinimum_le_of_forall⟩
 
 /-- For a sign-symmetric law and `1 ≤ p`, the block minimum constant is antitone in the number
@@ -218,11 +179,15 @@ theorem blockMinimum_antitone (hp : 1 ≤ p) : Antitone (blockMinimum E ν p) :=
       exact he ▸ lawNorm_comp_embedding_le hp e (Function.uncurry x)
     _ ≤ blockMinimum E ν p n := div_le_blockMinimum _
 
-/-- For a sign-symmetric law with finite `p`-th moment and `1 ≤ p`, the block minimum constant
-is submultiplicative in the positive number of blocks. -/
-theorem blockMinimum_mul_le (hp : 1 ≤ p) (hν : MemLp id p ν) (hm : m ≠ 0) (hn : n ≠ 0) :
+/-- For a sign-symmetric law and `1 ≤ p`, the block minimum constant is submultiplicative in the
+positive number of blocks. No finite moment is needed. -/
+theorem blockMinimum_mul_le (hp : 1 ≤ p) (hm : m ≠ 0) (hn : n ≠ 0) :
     blockMinimum E ν p (m * n) ≤ blockMinimum E ν p m * blockMinimum E ν p n := by
-  refine blockMinimum_le_of_forall fun L x ↦ ?_
+  refine iSup₂_le fun L x ↦ ?_
+  -- A concatenation of infinite random norm gives the ratio zero.
+  obtain htop | htop := eq_or_ne (lawNorm ν p (Function.uncurry x)) ∞
+  · simp [htop]
+  refine ENNReal.div_le_of_le_mul ?_
   have : Nonempty (Fin m) := ⟨⟨0, Nat.pos_of_ne_zero hm⟩⟩
   set y : Fin m → Fin n → Fin L → E := fun i j ↦ x (finProdFinEquiv (i, j))
   have hmin : ⨅ k, lawNorm ν p (x k) = ⨅ i, ⨅ j, lawNorm ν p (y i j) :=
@@ -235,17 +200,20 @@ theorem blockMinimum_mul_le (hp : 1 ≤ p) (hν : MemLp id p ν) (hm : m ≠ 0) 
       funext ⟨i, j, l⟩
       simp [e, y]
     rw [← h, lawNorm_comp_equiv]
+  have hy (i : Fin m) : lawNorm ν p (Function.uncurry (y i)) ≠ ∞ :=
+    ne_top_of_le_ne_top (hcat ▸ htop)
+      (lawNorm_le_lawNorm_uncurry hp (fun i ↦ Function.uncurry (y i)) i)
   have hγ : blockMinimum E ν p n ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top
     (blockMinimum_le_one hp hn)
   calc
     _ = ⨅ i, ⨅ j, lawNorm ν p (y i j) := hmin
     _ ≤ ⨅ i, blockMinimum E ν p n * lawNorm ν p (Function.uncurry (y i)) :=
-      iInf_mono fun i ↦ iInf_lawNorm_le_blockMinimum_mul hp hν hn (y i)
+      iInf_mono fun i ↦ iInf_lawNorm_le_blockMinimum_mul hp hn (y i) (hy i)
     _ = blockMinimum E ν p n * ⨅ i, lawNorm ν p (Function.uncurry (y i)) :=
       (ENNReal.mul_iInf fun h ↦ (hγ h).elim).symm
     _ ≤ blockMinimum E ν p n *
         (blockMinimum E ν p m * lawNorm ν p (Function.uncurry fun i ↦ Function.uncurry (y i))) :=
-      by gcongr; exact iInf_lawNorm_le_blockMinimum_mul hp hν hm _
+      by gcongr; exact iInf_lawNorm_le_blockMinimum_mul hp hm _ (hcat ▸ htop)
     _ = _ := by rw [hcat, mul_left_comm, mul_assoc]
 
 /-- For a sign-symmetric law with finite `p`-th moment and `1 ≤ p`, the smallest norm among
@@ -268,7 +236,7 @@ theorem iInf_enorm_mul_le_blockMinimum_mul (hp : 1 ≤ p) (hν : MemLp id p ν) 
       simp only [hz]
       exact ENNReal.iInf_mul fun h ↦ (hν.eLpNorm_ne_top h).elim
     _ ≤ blockMinimum E ν p n * lawNorm ν p (Function.uncurry z) :=
-      iInf_lawNorm_le_blockMinimum_mul hp hν hn z
+      iInf_lawNorm_le_blockMinimum_mul hp hn z (hν.lawNorm_ne_top _)
     _ ≤ blockMinimum E ν p n * lawNorm ν p x := by
       gcongr
       exact hf ▸ lawNorm_comp_embedding_le hp f x
