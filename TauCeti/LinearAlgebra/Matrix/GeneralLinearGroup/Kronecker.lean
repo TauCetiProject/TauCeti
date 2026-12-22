@@ -25,6 +25,8 @@ expresses the action on a tensor product in product-basis coordinates: under
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
 Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
 `(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
+Exchanging the two factors of the index set exchanges the two arguments of `kroneckerHom`
+(`Matrix.GeneralLinearGroup.kroneckerHom_smul_comp_swap`).
 -/
 
 public section
@@ -119,6 +121,14 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
   rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
   simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
     Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
+
+/-- Exchanging the factors of the index set carries `(g, h)` to `(h, g)`. -/
+theorem kroneckerHom_smul_comp_swap (g : GL m R) (h : GL n R) (x : n × m → R) :
+    (kroneckerHom (h, g) • x) ∘ Prod.swap = kroneckerHom (g, h) • (x ∘ Prod.swap) := by
+  ext ⟨i, j⟩
+  simp only [Function.comp_apply, Units.smul_def, Matrix.smul_eq_mulVec, coe_kroneckerHom,
+    mulVec, dotProduct, Prod.swap_prod_mk]
+  exact Fintype.sum_equiv (Equiv.prodComm n m) _ _ fun p ↦ by simp [mul_comm]
 
 end CommRing
 
