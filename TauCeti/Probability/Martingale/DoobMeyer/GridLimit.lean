@@ -59,25 +59,6 @@ section Preorder
 
 variable [Preorder ι] {ℱ : Filtration ι mΩ} {X : ι → Ω → ℝ} {T : ι}
 
-/-- At the time `g j` of a grid ending at `g N = T`, the discrete compensator is the sampled process
-minus the martingale closed by `X T` minus the terminal compensator. -/
-private theorem predictablePart_comp_ae_eq (hX : Submartingale X ℱ P) {g : ℕ → ι} (hg : Monotone g)
-    {N j : ℕ} (hgN : g N = T) (hj : j ≤ N) :
-    predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) P j =ᵐ[P]
-      X (g j) - (P[X T | ℱ (g j)] -
-        P[predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) P N | ℱ (g j)]) := by
-  have hXg : Submartingale (fun k ↦ X (g k)) (ℱ.comp hg) P := hX.comp hg
-  have hM := (martingale_martingalePart hXg.stronglyAdapted hXg.integrable).condExp_ae_eq hj
-  have hsub := condExp_sub (hXg.integrable N)
-    (integrable_predictablePart (ℱ := ℱ.comp hg) hXg.integrable N) (ℱ.comp hg j)
-  have hdec : X (g N) - predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) P N =
-      martingalePart (fun k ↦ X (g k)) (ℱ.comp hg) P N := by
-    rw [predictablePart_eq_sub N, sub_sub_cancel]
-  rw [hdec] at hsub
-  simp only [hgN, Filtration.comp_apply] at hM hsub
-  rw [predictablePart_eq_sub j]
-  exact .sub .rfl (hM.symm.trans hsub)
-
 /-- **Limit of discrete compensators.** Sample a submartingale `X` of class DL along grids `g m`
 ending at `g m (N m) = T`. There are forward convex weights `η`, `η n` vanishing below `n`, and a
 nonnegative integrable `a`, known at time `T`, such that the convex combinations
@@ -132,7 +113,10 @@ theorem exists_stdSimplex_ae_tendsto_predictablePart [Nonempty ι] (hD : IsClass
     have hAt (m : ℕ) (hm : j m ≤ N m ∧ g m (j m) = t) :
         A m (j m) =ᵐ[P] X t - (P[X T | ℱ t] - P[A m (N m) | ℱ t]) := by
       obtain ⟨hjm, rfl⟩ := hm
-      exact predictablePart_comp_ae_eq hX (hg m) (hgN m) hjm
+      have h := predictablePart_ae_eq_sub_condExp (hXm m).integrable
+        ((hXm m).stronglyAdapted (j m)) hjm
+      simp only [hgN, Filtration.comp_apply] at h
+      exact h.trans (.sub .rfl (condExp_sub (hX.integrable T) (hAi m (N m)) _))
     filter_upwards [hbae (ℱ t), ae_all_iff.2 fun m ↦ eventually_imp_distrib_left.2 (hAt m),
       condExp_sub (hX.integrable T) (integrable_condExp (m := ℱ T) (f := b)) (ℱ t),
       condExp_congr_ae (m := ℱ t) hab] with ω hω hAω hsub htower
@@ -152,18 +136,18 @@ section LinearOrder
 
 variable [LinearOrder ι]
 
-/-- **Doob–Meyer decomposition along a countable set of times.** Let `X` be a submartingale of class
-DL, `r ≤ T`, and let `D` be a countable set of times in `[r, T]`. There is a nonnegative integrable
-`a`, known at time `T`, such that `X` is the sum of the closed martingale `t ↦ P[X T - a | ℱ t]`
-and of a process which vanishes at time `r` and whose paths are almost surely nondecreasing on
-`D`. -/
+/-- **Closed martingale plus nondecreasing process on a countable set of times.** Let `X` be a
+submartingale of class DL, `r ≤ T`, and let `D` be a countable set of times in `[r, T]`. There is a
+nonnegative integrable `a`, known at time `T`, such that `X` is the sum of the closed martingale
+`t ↦ P[X T - a | ℱ t]` and of a process which vanishes at time `r` and whose paths are almost surely
+nondecreasing on `D`. The statement does not say that the nondecreasing process is predictable. -/
 theorem exists_ae_monotoneOn_sub_condExp [Nonempty ι] {ℱ : Filtration ι mΩ} {X : ι → Ω → ℝ}
     (hD : IsClassDL X ℱ P) (hX : Submartingale X ℱ P) {r T : ι} (hrT : r ≤ T) {D : Set ι}
     (hDc : D.Countable) (hDT : D ⊆ Icc r T) :
     ∃ a : Ω → ℝ, StronglyMeasurable[ℱ T] a ∧ Integrable a P ∧ 0 ≤ᵐ[P] a ∧
       X r =ᵐ[P] P[X T - a | ℱ r] ∧
       ∀ᵐ ω ∂P, MonotoneOn (fun t ↦ X t ω - (P[X T - a | ℱ t]) ω) D := by
-  obtain ⟨g, N, hg, hg0, hgN, hgD⟩ := hDc.exists_monotone_nat_of_subset_Icc hrT hDT
+  obtain ⟨g, N, hg, hg0, hgN, hgD⟩ := hDc.exists_monotone_grid_exhaustion_of_subset_Icc hrT hDT
   obtain ⟨η, hη, a, ha, hai, ha0, -, hlim⟩ :=
     hD.exists_stdSimplex_ae_tendsto_predictablePart hX hg hgN
   -- `j t m` is an index of the time `t` in the `m`-th grid, if there is one

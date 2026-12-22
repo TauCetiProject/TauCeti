@@ -21,7 +21,8 @@ countable set (`Set.Countable.exists_monotone_finset_exhaustion`) and any counta
 (`Countable.exists_monotone_finset_exhaustion`).
 
 In a linear order, a countable subset of an interval `[a, b]` is also exhausted by finite grids
-`a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b` (`Set.Countable.exists_monotone_nat_of_subset_Icc`).
+`a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b`
+(`Set.Countable.exists_monotone_grid_exhaustion_of_subset_Icc`).
 -/
 
 public section
@@ -43,7 +44,7 @@ theorem exists_monotone_finset_exhaustion {α : Type*} {s : Set α} (hs : s.Coun
 /-- **Exhaustion by finite grids.** For a countable subset `s` of an interval `[a, b]` of a linear
 order there are finite grids `a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b` such that every point of `s`
 belongs to all but finitely many of them. -/
-theorem exists_monotone_nat_of_subset_Icc {α : Type*} [LinearOrder α] {s : Set α}
+theorem exists_monotone_grid_exhaustion_of_subset_Icc {α : Type*} [LinearOrder α] {s : Set α}
     (hs : s.Countable) {a b : α} (hab : a ≤ b) (hsab : s ⊆ Icc a b) :
     ∃ (g : ℕ → ℕ → α) (N : ℕ → ℕ), (∀ m, Monotone (g m)) ∧ (∀ m, g m 0 = a) ∧
       (∀ m, g m (N m) = b) ∧ ∀ x ∈ s, ∃ m₀, ∀ m ≥ m₀, ∃ k ≤ N m, g m k = x := by
