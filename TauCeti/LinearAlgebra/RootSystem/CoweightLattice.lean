@@ -528,14 +528,13 @@ theorem root_add_root_mem_or_eq_zero [Fintype ι] {c d : M} (hc : c ∈ Set.rang
 
 /-- **`|2 (t, x)| ≤ (t, t)` for `t` in the coroot lattice**, in the coroot form, if every root is at
 most `1` in absolute value at `x`. If `x` is itself in the coroot lattice, then `t = x` gives
-`x = 0`, as in `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`.
-
-Write `t` as a sum of as few coroots as possible. Two of these coroots never make an obtuse angle,
-because their sum would be a coroot or zero. So `(t, t)` is at least the sum of the `(γ, γ)` over
-the coroots `γ` in the sum, and `(γ, γ) ≥ |2 (γ, x)|`. -/
+`x = 0`, as in `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`. -/
 theorem abs_two_mul_corootForm_le [Fintype ι] {x t : N} (hx : ∀ i, |P.root' i x| ≤ 1)
     (ht : t ∈ P.corootSpan ℤ) : |2 * P.CorootForm t x| ≤ P.CorootForm t t := by
   classical
+  -- Write `t` as a sum of as few coroots as possible. Two of these coroots never make an obtuse
+  -- angle, because their sum would be a coroot or zero. So `(t, t)` is at least the sum of the
+  -- `(γ, γ)` over the coroots `γ` in the sum, and `(γ, γ) ≥ |2 (γ, x)|`.
   have hex : ∃ n, ∃ s : Multiset N, s.card = n ∧ (∀ c ∈ s, c ∈ Set.range P.coroot) ∧ s.sum = t := by
     rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure,
       ← AddSubgroup.mem_toAddSubmonoid, AddSubgroup.closure_toAddSubmonoid] at ht
