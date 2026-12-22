@@ -174,23 +174,33 @@ theorem exists_mem_unitGroup_of_zpowers_residue_eq_top {u : 𝒪[v.adicCompletio
       ∀ z, z ∈ Subgroup.zpowers ((Valued.v : Valuation (v.adicCompletion K)
         ℤᵐ⁰).valuationSubring.unitGroupToResidueFieldUnits ⟨w, hw⟩) := by
   set A := (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰).valuationSubring
-  -- transport `u` along the equality of subrings, generalised so that it can be eliminated
-  suffices h : ∀ (S : Subring (v.adicCompletion K)) [IsLocalRing S],
-      𝒪[v.adicCompletion K] = S → ∃ u' : Sˣ, ((u' : S) : v.adicCompletion K) =
-        algebraMap 𝒪[v.adicCompletion K] (v.adicCompletion K) u ∧
-        Subgroup.zpowers (Units.map (IsLocalRing.residue S : S →* IsLocalRing.ResidueField S) u')
-          = ⊤ by
-    have : IsLocalRing A.toSubring := inferInstanceAs (IsLocalRing A)
-    obtain ⟨u', hu'1, hu'2⟩ := h A.toSubring (integer_eq_adicCompletionIntegers v)
-    refine ⟨A.unitGroupMulEquiv.symm u', (A.unitGroupMulEquiv.symm u').property, Units.ext hu'1,
-      fun z ↦ ?_⟩
-    have hz := hu'2 ▸ Subgroup.mem_top z
-    convert hz using 2
-    -- both sides reduce `u'` to the residue field of the same local ring `A`
+  -- the canonical ring of integers is the valuation subring `A` of `Valued.v`
+  have hA : v.adicCompletionIntegers K = A := by
+    ext x
+    rw [mem_adicCompletionIntegers, Valuation.mem_valuationSubring_iff]
+  let f : 𝒪[v.adicCompletion K] ≃+* A := (v.integerEquivAdicCompletionIntegers (K := K)).trans
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring hA))
+  have hf (x : 𝒪[v.adicCompletion K]) : ((f x : A) : v.adicCompletion K) = x := by
+    simp only [f, RingEquiv.trans_apply]
+    exact (RingEquiv.coe_subringCongr_apply _ _).trans (v.coe_integerEquivAdicCompletionIntegers x)
+  let w := A.unitGroupMulEquiv.symm (Units.map (f : 𝒪[v.adicCompletion K] →* A) u)
+  -- the residue of `w` is the image of the residue of `u` under the isomorphism of residue fields
+  have hres : A.unitGroupToResidueFieldUnits w = Units.map
+      (IsLocalRing.ResidueField.mapEquiv f : 𝓀[v.adicCompletion K] →* IsLocalRing.ResidueField A)
+      (Units.map (IsLocalRing.residue 𝒪[v.adicCompletion K] :
+        𝒪[v.adicCompletion K] →* 𝓀[v.adicCompletion K]) u) := by
     ext
-    rfl
-  rintro S _ rfl
-  exact ⟨u, rfl, hu⟩
+    simp only [w, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
+      MulEquiv.apply_symm_apply, Units.coe_map, MonoidHom.coe_ofClass,
+      IsLocalRing.ResidueField.mapEquiv_apply]
+    -- `IsLocalRing.residue` is the quotient map by the maximal ideal
+    exact (IsLocalRing.ResidueField.map_residue (f : 𝒪[v.adicCompletion K] →+* A)
+      (u : 𝒪[v.adicCompletion K])).symm
+  refine ⟨w, w.property,
+    Units.ext (by simp [w, hf, Algebra.algebraMap_ofSubsemiring_apply]), fun z ↦ ?_⟩
+  rw [Subtype.coe_eta, hres, ← MonoidHom.map_zpowers, hu, Subgroup.map_top_of_surjective]
+  · exact Subgroup.mem_top z
+  · exact (Units.mapEquiv (IsLocalRing.ResidueField.mapEquiv f).toMulEquiv).surjective
 
 /-- An element of the ring of integers of the valuative relation on `K_v` lies in the `n`-th power
 of its maximal ideal exactly when its valuation is at most `exp (-n)`. This is

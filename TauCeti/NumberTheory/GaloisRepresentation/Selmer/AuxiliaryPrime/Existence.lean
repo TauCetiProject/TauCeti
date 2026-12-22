@@ -33,8 +33,8 @@ Let `E` be a CM field, `G_E = Gal(Eᵃˡᵍ/E)` and `q ≠ 0`. This file constru
 Frobenius element in a prescribed open set: for finite sets `S`, `R` of finite places and `z` in
 the normal closure of the inertia above the places of `R` outside `S ∪ conj S` and prime to `q`,
 every neighbourhood `W` of `z` contains a Frobenius element `φ` of auxiliary prime data
-`(Q, φ, γ, χ)` at a split prime `P ∉ R ∪ conj R` of prime norm, with `χ(φ) = 1`, relative to every
-set of places inside `S ∪ {w ∣ q}` (`TauCeti.GaloisRep.exists_isAuxPrimeData`).
+`(Q, φ, γ, χ)` at a split prime `P ∉ R ∪ conj R` of prime norm, with `χ(φ) = 0 ∈ ℤ/q`, relative
+to every set of places inside `S ∪ {w ∣ q}` (`TauCeti.GaloisRep.exists_isAuxPrimeData`).
 
 The statement adapts Gras and Munnier's Théorème 1.1 (a prime of degree one with a Frobenius
 element near a given element, carrying a cyclic character ramified only there) to the
@@ -56,9 +56,9 @@ conjugate. The construction is the following.
    generates (`TauCeti.GaloisRep.exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt`). The
    discrete logarithm at `P` sending `u` to `1` kills the `T`-units, since `σ` fixes their roots, so
    it extends to an idele class character `θ`; the existence theorem of class field theory turns
-   `x ↦ θ(x / conj x)` into a character `χ` of `G_E` coming from `U(1)`, with `χ(γ) = 1`
+   `x ↦ θ(x / conj x)` into a character `χ` of `G_E` coming from `U(1)`, with `χ(γ) = 1 ∈ ℤ/q`
    (`TauCeti.GaloisRep.exists_isFromU1_apply_eq_ofAdd_one`).
-5. `φ = σ γ^j` is again a Frobenius element at `Q`, with `χ(φ) = 1` for a suitable `j`.
+5. `φ = σ γ^j` is again a Frobenius element at `Q`, with `χ(φ) = 0 ∈ ℤ/q` for a suitable `j`.
 
 ## Main results
 
@@ -108,7 +108,7 @@ open FiniteAdeleRing in
 finite places such that the finite ideles that are units off `T` and `Eˣ` generate the finite
 ideles. Let `P ∉ T` be split, of norm `1 + q * k`, and `Q` a prime of `O` above `P` with an
 arithmetic Frobenius element `σ` fixing a `q`-th root of every `T`-unit, and a tame generator `γ`.
-Then some character `χ : G_E → ℤ/q` has `χ(γ) = 1` and comes from `U(1)` for `T'` and `{P}`
+Then some character `χ : G_E → ℤ/q` has `χ(γ) = 1 ∈ ℤ/q` and comes from `U(1)` for `T'` and `{P}`
 whenever `T' ∪ conj T' ⊆ T`. -/
 theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
     {T : Set (HeightOneSpectrum (𝓞 E))}
@@ -176,14 +176,14 @@ theorem exists_isFromU1_apply_eq_ofAdd_one [IsCMField E] {q k : ℕ}
     rw [hg, hμArt]
 
 open FiniteAdeleRing in
-/-- **Auxiliary prime data at a Frobenius prime.** Let `E` be a CM field, `q ≠ 0` and `T` a set of
-finite places such that the finite ideles that are units off `T` and `Eˣ` generate the finite
-ideles. Let `P ∉ T` be split, of norm `1 + q * k`, and `Q` a prime of `O` above `P` with an
+/-- **Auxiliary prime data at a Frobenius prime.** Let `E` be a CM field and `T` a set of finite
+places such that the finite ideles that are units off `T` and `Eˣ` generate the finite ideles. Let
+`P ∉ T` be split, of norm `1 + q * k` (so `q ≠ 0`), and `Q` a prime of `O` above `P` with an
 arithmetic Frobenius element `σ` fixing a `q`-th root of every `T`-unit, such that every
-arithmetic Frobenius element at `Q` lies in `W`. Then for a tame generator `γ` at `Q`
-(`exists_isTameGeneratorAt`) there are `φ ∈ W` and `χ` with `χ(φ) = 1` forming auxiliary prime
-data `(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with `T' ∪ conj T' ⊆ T`: `χ` comes
-from `exists_isFromU1_apply_eq_ofAdd_one` and `φ = σ γ ^ j` for a suitable `j`. -/
+arithmetic Frobenius element at `Q` lies in `W`. Then there are a tame generator `γ` at `Q`
+(`exists_isTameGeneratorAt`), `φ ∈ W` and `χ` with `χ(φ) = 0 ∈ ℤ/q` forming auxiliary prime data
+`(Q, φ, γ, χ)` at `P` for `q`, relative to every `T'` with `T' ∪ conj T' ⊆ T`: `χ` comes from
+`exists_isFromU1_apply_eq_ofAdd_one` and `φ = σ γ ^ j` for a suitable `j`. -/
 theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k : ℕ}
     {T : Set (HeightOneSpectrum (𝓞 E))}
     (hT : sIntegralUnits (𝓞 E) E T ⊔ (unitEmbedding (𝓞 E) E).range = ⊤)
@@ -210,9 +210,11 @@ theorem exists_isAuxPrimeData_of_isArithFrobAtIntegralPrime [IsCMField E] {q k :
   have hγI : γ ∈ inertiaGroup E Q := (inertiaGroup_eq_map_inertiaSubgroup Q).symm ▸ hγ.mem_inertia
   set φ := σ * γ ^ (Multiplicative.toAdd (χ σ⁻¹)).val with hφ_def
   have hφ : IsArithFrobAtIntegralPrime φ Q := hσ.mul_of_mem_inertia (pow_mem hγI _)
+  -- `χ (γ ^ j) = χ σ⁻¹`, as `χ γ` is the generator `ofAdd 1` of `ℤ/q`
+  have hγj : χ (γ ^ (Multiplicative.toAdd (χ σ⁻¹)).val) = χ σ⁻¹ := by
+    simp [hχγ, ← ofAdd_nsmul]
   have hχφ : χ φ = 1 := by
-    rw [hφ_def, map_mul, map_pow, hχγ, ← ofAdd_nsmul, nsmul_one, ZMod.natCast_zmod_val,
-      ofAdd_toAdd, ← map_mul, mul_inv_cancel, map_one]
+    rw [hφ_def, map_mul, hγj, ← map_mul, mul_inv_cancel, map_one]
   refine ⟨φ, γ, χ, hW φ hφ, hχφ, fun T' hT' ↦ ?_⟩
   exact
     { toIsFromU1 := hχ T' hT'
@@ -231,7 +233,7 @@ open FiniteAdeleRing in
 and `R` finite sets of finite places, and `z ∈ G_E` in the normal closure of the inertia above the
 places of `R` outside `S ∪ conj S` and prime to `q`. For every neighbourhood `W` of `z` there are a
 split prime `P ∉ R ∪ conj R` of prime norm and auxiliary prime data `(Q, φ, γ, χ)` at `P` for `q`,
-relative to every set of places inside `S ∪ {w ∣ q}`, with `φ ∈ W` and `χ(φ) = 1`. -/
+relative to every set of places inside `S ∪ {w ∣ q}`, with `φ ∈ W` and `χ(φ) = 0 ∈ ℤ/q`. -/
 theorem exists_isAuxPrimeData [IsCMField E] {q : ℕ} (hq : q ≠ 0)
     {S R : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite) (hR : R.Finite)
     {z : Field.absoluteGaloisGroup E} {W : Set (Field.absoluteGaloisGroup E)}

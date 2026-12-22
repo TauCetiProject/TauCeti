@@ -27,7 +27,7 @@ prime `ℓ` outside a prime `Q`, the `ℓ`-adic cyclotomic character takes the v
 * `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.apply_eq_pow_absNorm_of_pow_eq_one`: `σ ζ = ζ ^ q`
   for an arithmetic Frobenius `σ` at `Q` and an `n`-th root of unity `ζ` with `n ∉ Q`.
 * `TauCeti.GaloisRep.exists_natCard_eq_one_add_mul_of_apply_eq_self`: `N w ≡ 1 (mod q)` when a
-  Frobenius element above `w` fixes a primitive `q`-th root of unity.
+  Frobenius element above `w` fixes a primitive `q`-th root of unity, with `q ∉ w`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`: `χ_N(σ) = N(Q ∩ 𝓞 F) mod N`
   for an arithmetic Frobenius `σ` at `Q` with `N ∉ Q`.
 * `TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm_of_under_eq`: over `ℚ`,
