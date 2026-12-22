@@ -71,6 +71,8 @@ its kernel is `Tor'₁(Hₚ(K), H_q(L))` (`CategoryTheory.ShortComplex.ShortExac
   `⨁_{p + q = m} Tor'₁(Hₚ(K), H_q(L)) ⟶ Hₘ₊₁((K / Z(K)) ⊗ L)` characterizing `homologyToTorLeft`
   (`HomologicalComplex.homologyToTorLeft_comp_homologyTorLeftToHomologyQuotient` and
   `HomologicalComplex.homologyToTorLeft_unique`).
+* `HomologicalComplex.homologyTorLeftToHomologyQuotient_naturality` and
+  `HomologicalComplex.homologyToTorLeft_naturality`: naturality in both complexes.
 * `HomologicalComplex.homologyKunnethShortComplexLeft` and
   `HomologicalComplex.homologyKunnethShortComplexLeft_shortExact`: **the Künneth short exact
   sequence** with a projective first factor.
@@ -160,6 +162,26 @@ private def torGradedιLeft : ((GradedObject.mapBifunctor (Tor' (ModuleCat.{u} R
     ((GradedObject.mapBifunctor (curriedTensor (ModuleCat.{u} R)) I I).obj
       (fun p ↦ (K.homologyPresentation (p + 1) p (by simp)).X₁)).obj (fun q ↦ L.homology q) :=
   fun x ↦ torιLeft K L x
+
+/-- The inclusion `torιLeft` is natural. -/
+private lemma torιLeft_naturality {K L K' L' : ChainComplex (ModuleCat.{u} R) I}
+    [∀ p, Projective (cokernel (K.iCycles p))] [∀ p, Projective (K.cycles p)]
+    [∀ p, Projective (cokernel (K'.iCycles p))] [∀ p, Projective (K'.cycles p)]
+    (φ : K ⟶ K') (ψ : L ⟶ L') (x : I × I) :
+    ((Tor' (ModuleCat.{u} R) 1).map (homologyMap φ x.1)).app (L.homology x.2) ≫
+        ((Tor' (ModuleCat.{u} R) 1).obj (K'.homology x.1)).map (homologyMap ψ x.2) ≫
+          torιLeft K' L' x =
+      torιLeft K L x ≫
+        (homologyMap (cyclesComplexShortComplexMap φ).τ₃ (x.1 + 1) ⊗ₘ homologyMap ψ x.2) := by
+  have h := (K'.homologyPresentation_shortExact (x.1 + 1) x.1
+    rfl).Tor'_obj_map_comp_tor'OneIsoKernel_hom_assoc (homologyMap ψ x.2) (kernel.ι _)
+  rw [← homologyPresentationMap_τ₃ φ (x.1 + 1) x.1 (by simp)]
+  refine (congrArg (_ ≫ ·) h).trans ?_
+  refine ((K'.homologyPresentation_shortExact (x.1 + 1) x.1
+    rfl).Tor'_map_app_comp_tor'OneIsoKernel_hom_assoc
+      (hS := K.homologyPresentation_shortExact (x.1 + 1) x.1 rfl) (L.homology x.2)
+      (homologyPresentationMap φ (x.1 + 1) x.1 rfl) _).trans ?_
+  simp [torιLeft, tensorHom_def]
 
 /-- The graded short complex
 `Tor'₁(Hₚ(K), H_q(L)) ⟶ H_{p+1}(K / Z(K)) ⊗ H_q(L) ⟶ Hₚ(Z(K)) ⊗ H_q(L)` indexed by `(p, q)`. -/
@@ -269,6 +291,34 @@ private def torIsKernelLeft (m : I) :
     IsLimit (KernelFork.ofι (torToTensorLeft K L m) (torToTensorLeft_comp_tensorδLeft K L m)) :=
   (torToTensorLeft_exact K L m).fIsKernel
 
+/-- On the summand `Tor'₁(Hₚ(K), H_q(L))`, `torToTensorLeft` is the inclusion `torιLeft`. -/
+@[reassoc]
+private lemma ι_torToTensorLeft (p q m : I) (h : p + q = m) :
+    GradedObject.ιMapBifunctorMapObj (Tor' (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
+        (fun p ↦ K.homology p) (fun q ↦ L.homology q) p q m h ≫ torToTensorLeft K L m =
+      torιLeft K L (p, q) ≫ GradedObject.Monoidal.ιTensorObj
+        (fun p ↦ K.cyclesComplexShortComplex.X₃.homology (p + 1)) (fun q ↦ L.homology q)
+          p q m h := by
+  -- `erw`: the components of `mapMap` are morphisms of the graded category, whose hom types are
+  -- those of `ModuleCat R` only up to unfolding
+  erw [GradedObject.ι_mapMap]
+  rfl
+
+/-- The inclusion `torToTensorLeft` is natural. -/
+@[reassoc]
+private lemma torToTensorLeft_naturality {K L K' L' : ChainComplex (ModuleCat.{u} R) I}
+    [∀ p, Projective (cokernel (K.iCycles p))] [∀ p, Projective (K.cycles p)]
+    [∀ p, Projective (cokernel (K'.iCycles p))] [∀ p, Projective (K'.cycles p)]
+    (φ : K ⟶ K') (ψ : L ⟶ L') (m : I) :
+    GradedObject.mapBifunctorMapMap (Tor' (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
+        (fun p ↦ homologyMap φ p) (fun q ↦ homologyMap ψ q) m ≫ torToTensorLeft K' L' m =
+      torToTensorLeft K L m ≫ GradedObject.Monoidal.tensorHom
+        (fun p ↦ homologyMap (cyclesComplexShortComplexMap φ).τ₃ (p + 1))
+        (fun q ↦ homologyMap ψ q) m := by
+  refine GradedObject.mapBifunctorMapObj_ext _ _ fun p q h ↦ ?_
+  rw [GradedObject.ι_mapBifunctorMapMap_assoc, ι_torToTensorLeft, ι_torToTensorLeft_assoc,
+    GradedObject.Monoidal.ι_tensorHom, reassoc_of% torιLeft_naturality φ ψ (p, q)]
+
 end Summed
 
 end GradedPresentationLeft
@@ -289,6 +339,20 @@ private abbrev succIsoLeft (m : I) :=
 private abbrev middleIsoLeft (n : I) :
     (tensorObj K.cyclesComplexShortComplex.X₂ L).homology n ≅ (tensorObj K L).homology n :=
   eqToIso (congrArg (fun M ↦ (tensorObj M L).homology n) K.cyclesComplexShortComplex_X₂)
+
+/-- Transport of the homology of a tensor product along equalities in its first factor; compare
+`HomologicalComplex.eqToHom_comp_homologyMap_tensorHom` for the second factor. -/
+@[reassoc]
+private lemma eqToHom_comp_homologyMap_tensorHom_left
+    {K K' L L' M M' : ChainComplex (ModuleCat.{u} R) I} (φ : K ⟶ K') (ψ : L ⟶ L')
+    (hM : M = K) (hM' : M' = K') (τ : M ⟶ M') (hτ : τ = eqToHom hM ≫ φ ≫ eqToHom hM'.symm)
+    (n : I) :
+    eqToHom (congrArg (fun N ↦ (tensorObj N L).homology n) hM.symm) ≫
+        homologyMap (tensorHom τ ψ) n =
+      homologyMap (tensorHom φ ψ) n ≫
+        eqToHom (congrArg (fun N ↦ (tensorObj N L').homology n) hM'.symm) := by
+  subst hM hM' hτ
+  simp
 
 /-- The inclusion of the cycles of `K`, read through the Künneth maps. -/
 private lemma tensorπLeft_comp_homologyKunneth (n : I) :
@@ -366,6 +430,30 @@ private def quotientIsoLeft (n : I) :
         (fun p ↦ K.cyclesComplexShortComplex.X₃.homology (p + 1)) (fun q ↦ L.homology q) n :=
   (asIso (homologyKunneth K.cyclesComplexShortComplex.X₃ L (n + 1))).symm ≪≫
     (succIsoLeft K L n).symm
+
+/-- The identification `quotientIsoLeft` is natural. -/
+@[reassoc]
+private lemma quotientIsoLeft_hom_naturality {K L K' L' : ChainComplex (ModuleCat.{u} R) I}
+    [∀ p, Module.Flat R (cokernel (K.iCycles p) : ModuleCat.{u} R)]
+    [∀ p, Module.Flat R (cokernel (K'.iCycles p) : ModuleCat.{u} R)]
+    (φ : K ⟶ K') (ψ : L ⟶ L') (n : I) :
+    (quotientIsoLeft K L n).hom ≫ GradedObject.Monoidal.tensorHom
+        (fun p ↦ homologyMap (cyclesComplexShortComplexMap φ).τ₃ (p + 1))
+        (fun q ↦ homologyMap ψ q) n =
+      homologyMap (tensorHom (cyclesComplexShortComplexMap φ).τ₃ ψ) (n + 1) ≫
+        (quotientIsoLeft K' L' n).hom := by
+  rw [← cancel_epi (homologyKunneth K.cyclesComplexShortComplex.X₃ L (n + 1)),
+    ← homologyKunneth_naturality_assoc]
+  simp only [quotientIsoLeft, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc,
+    IsIso.hom_inv_id_assoc]
+  refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+  by_cases hp : ∃ p', p' + 1 = p
+  · obtain ⟨p, rfl⟩ := hp
+    simp
+  · -- the summand `Hₚ(K / Z(K)) ⊗ H_q(L)` vanishes
+    exact ((tensorRight (L.homology q)).map_isZero
+      (K.isZero_homology_cyclesComplexShortComplex_X₃_of_forall_add_one_ne
+        (not_exists.1 hp))).eq_of_src _ _
 
 end FlatQuotient
 
@@ -594,6 +682,52 @@ theorem homologyKunnethShortComplexLeft_shortExact (m : I) :
     (homologyKunneth_exact_toTensorQuotientLeft K L m)
   mono_f := mono_homologyKunneth_left K L (m + 1)
   epi_g := epi_homologyToTorLeft K L m
+
+section Naturality
+
+variable {K L} {K' L' : ChainComplex (ModuleCat.{u} R) I}
+  [∀ p, Projective (cokernel (K'.iCycles p))] [∀ p, Projective (K'.cycles p)]
+  (φ : K ⟶ K') (ψ : L ⟶ L')
+
+/-- **Naturality of the inclusion characterizing `HomologicalComplex.homologyToTorLeft`**: for
+chain maps `φ : K ⟶ K'` and `ψ : L ⟶ L'`, the inclusion
+`⨁ Tor'₁(Hₚ(K), H_q(L)) ⟶ Hₘ₊₁((K / Z(K)) ⊗ L)` commutes with the maps induced by `φ` and `ψ`. -/
+@[reassoc]
+lemma homologyTorLeftToHomologyQuotient_naturality (m : I) :
+    GradedObject.mapBifunctorMapMap (Tor' (ModuleCat.{u} R) 1) (fun x ↦ x.1 + x.2)
+        (fun p ↦ homologyMap φ p) (fun q ↦ homologyMap ψ q) m ≫
+      homologyTorLeftToHomologyQuotient K' L' m =
+    homologyTorLeftToHomologyQuotient K L m ≫
+      homologyMap (tensorHom (cyclesComplexShortComplexMap φ).τ₃ ψ) (m + 1) := by
+  rw [homologyTorLeftToHomologyQuotient, homologyTorLeftToHomologyQuotient,
+    torToTensorLeft_naturality_assoc, Category.assoc]
+  congr 1
+  rw [Iso.eq_inv_comp, quotientIsoLeft_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- **Naturality of the Künneth short exact sequence**: the map
+`HomologicalComplex.homologyToTorLeft` to `⨁_{p + q = m} Tor'₁(Hₚ(K), H_q(L))` is natural in both
+complexes. The naturality of the Künneth map is `HomologicalComplex.homologyKunneth_naturality`. -/
+@[reassoc]
+theorem homologyToTorLeft_naturality (m : I) :
+    homologyMap (tensorHom φ ψ) (m + 1) ≫ homologyToTorLeft K' L' m =
+      homologyToTorLeft K L m ≫ GradedObject.mapBifunctorMapMap (Tor' (ModuleCat.{u} R) 1)
+        (fun x ↦ x.1 + x.2) (fun p ↦ homologyMap φ p) (fun q ↦ homologyMap ψ q) m := by
+  apply (cancel_mono (homologyTorLeftToHomologyQuotient K' L' m)).1
+  have hcomm : tensorHom K.cyclesComplexShortComplex.g (𝟙 L) ≫
+      tensorHom (cyclesComplexShortComplexMap φ).τ₃ ψ =
+    tensorHom (cyclesComplexShortComplexMap φ).τ₂ ψ ≫
+      tensorHom K'.cyclesComplexShortComplex.g (𝟙 L') := by
+    rw [← mapBifunctorMap_comp, ← mapBifunctorMap_comp, Category.id_comp, Category.comp_id,
+      (cyclesComplexShortComplexMap φ).comm₂₃]
+  simp only [Category.assoc, homologyToTorLeft_comp_homologyTorLeftToHomologyQuotient,
+    homologyTorLeftToHomologyQuotient_naturality,
+    homologyToTorLeft_comp_homologyTorLeftToHomologyQuotient_assoc]
+  -- move `φ ⊗ ψ` past the identification of the middle terms, then past the projections
+  simp only [← eqToHom_comp_homologyMap_tensorHom_left_assoc φ ψ K.cyclesComplexShortComplex_X₂
+      K'.cyclesComplexShortComplex_X₂ _ (cyclesComplexShortComplexMap_τ₂ φ) (m + 1),
+    ← homologyMap_comp, hcomm]
+
+end Naturality
 
 section Splitting
 
