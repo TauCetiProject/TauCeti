@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Homological.ContCohomology.Sha
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
-public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateShafarevich
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 
 /-!
@@ -29,10 +28,6 @@ by `n`.
 
 ## Main definitions
 
-* `AbelianVariety.pointRep`: the module `A(Kˢ)` as a representation of `G_K`.
-* `AbelianVariety.pointRepMap`: the map of representations of a homomorphism `A ⟶ B`.
-* `AbelianVariety.pointRepH1Equiv`: the comparison with cocycle classes for the action of
-  `Gal(Kˢ/K)` on `A(Kˢ)`.
 * `AbelianVariety.sha`: the Tate–Shafarevich group `Ш(A/K)`.
 * `AbelianVariety.shaMap`: the map `Ш(A/K) → Ш(B/K)` of a homomorphism `A ⟶ B`.
 
@@ -61,76 +56,7 @@ open TauCeti.ContCohomology TauCeti.GlobalNumberFields
 
 universe u
 
-variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
-
-/-! ### The representation on geometric points -/
-
-/-- **The discrete Galois module `A(Kˢ)`**, as a topological representation over `ℤ` of the
-absolute Galois group of `K`, acting through the restriction of automorphisms to `Kˢ`. -/
-def pointRep : TopRep.{u} ℤ (Field.absoluteGaloisGroup K) :=
-  galRepOfModule ℤ K (A.PointCoeff K)
-
-/-- The underlying group of `A.pointRep` is `A(Kˢ)`. -/
-def pointRepEquiv : A.PointCoeff K ≃+ A.pointRep.V :=
-  galRepOfModuleEquiv ℤ K (A.PointCoeff K)
-
-/-- The Galois action on `A.pointRep` is the action on `A(Kˢ)` of the restriction to `Kˢ`. -/
-@[simp]
-theorem pointRepEquiv_smul (g : Field.absoluteGaloisGroup K) (P : A.PointCoeff K) :
-    A.pointRepEquiv (absoluteGaloisGroupRestrictEquiv K g • P) =
-      A.pointRep.ρ g (A.pointRepEquiv P) :=
-  galRepOfModuleEquiv_smul ℤ K _ g P
-
-/-- `H¹(K, A)` as classes of continuous cocycles on `Gal(Kˢ/K)` with values in `A(Kˢ)`. -/
-def pointRepH1Equiv :
-    H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
-  galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
-
-variable {A}
-
-/-- **The map of representations `A(Kˢ) → B(Kˢ)`** of a homomorphism `φ : A ⟶ B`. -/
-def pointRepMap (φ : A ⟶ B) : A.pointRep ⟶ B.pointRep :=
-  galRepOfModuleMap (pointCoeffMap K φ).toAddMonoidHom.toIntLinearMap
-    fun g P ↦ map_smul (pointCoeffMap K φ) g P
-
-/-- `pointRepMap φ` is the map induced by `φ` on `A(Kˢ)`. -/
-@[simp]
-theorem pointRepMap_hom_pointRepEquiv (φ : A ⟶ B) (P : A.PointCoeff K) :
-    (pointRepMap φ).hom (A.pointRepEquiv P) = B.pointRepEquiv (pointCoeffMap K φ P) :=
-  galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ P
-
-/-- Morphisms out of `A.pointRep` are determined by their values on `A(Kˢ)`. -/
-theorem pointRep_hom_ext {X : TopRep.{u} ℤ (Field.absoluteGaloisGroup K)} {f g : A.pointRep ⟶ X}
-    (h : ∀ P, f.hom (A.pointRepEquiv P) = g.hom (A.pointRepEquiv P)) : f = g :=
-  galRepOfModule_hom_ext h
-
-@[simp]
-theorem pointRepMap_id : pointRepMap (𝟙 A) = 𝟙 A.pointRep :=
-  pointRep_hom_ext fun P ↦ by
-    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_id]
-    rfl
-
-/-- The map of representations is functorial in the abelian variety. -/
-theorem pointRepMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
-    pointRepMap (φ ≫ ψ) = pointRepMap φ ≫ pointRepMap ψ :=
-  pointRep_hom_ext fun P ↦ by
-    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_comp]
-    exact ((congrArg _ (pointRepMap_hom_pointRepEquiv φ P)).trans
-      (pointRepMap_hom_pointRepEquiv ψ _)).symm
-
-/-- The endomorphism `[n]` acts on `A(Kˢ)` as multiplication by `n`. -/
-@[simp]
-theorem pointRepMap_mulBy (n : ℤ) : pointRepMap (mulBy A n) = n • 𝟙 A.pointRep :=
-  pointRep_hom_ext fun P ↦ by
-    -- Evaluation at a point is additive on morphisms, so it commutes with multiples.
-    let ev : (A.pointRep ⟶ A.pointRep) →+ A.pointRep.V :=
-      AddMonoidHom.mk' (fun f ↦ f.hom (A.pointRepEquiv P)) fun _ _ ↦ rfl
-    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_mulBy, map_zsmul]
-    exact (map_zsmul ev n (𝟙 _)).symm
-
-/-! ### The Tate–Shafarevich group -/
-
-section NumberField
+variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 
 variable [NumberField K]
 
@@ -154,35 +80,17 @@ theorem mem_sha_iff {x : continuousCohomology 1 A.pointRep} :
   ContinuousCohomology.mem_tateShafarevich _ _ _ _
 
 variable (A) in
-/-- **`Ш(A/K)` is the kernel of the localization map** `H¹(K, A) → ∏ᵥ H¹(K_v, A)`. -/
+/-- **`Ш(A/K)` is the kernel of the localization map**
+`H¹(K, A(Kˢ)) → ∏ᵥ H¹(K_v, A(Kˢ))`. -/
 theorem sha_eq_ker_pi :
     A.sha = (AddMonoidHom.pi fun v : Place K ↦ (ContinuousCohomology.resMap
       (Field.absoluteGaloisGroup.map (algebraMap K v.Completion))
         (𝟙 (A.pointRep.res _)) 1).hom.toAddMonoidHom).ker :=
   ContinuousCohomology.tateShafarevich_eq_ker_pi _ _ _
 
-/-- In a commutative square of topological modules, an element killed by one side is killed by the
-other composite. -/
-private theorem hom_hom_eq_zero_of_comp_eq {X Y Z W : TopModuleCat.{u} ℤ} {a : X ⟶ Y} {b : Y ⟶ Z}
-    {c : X ⟶ W} {d : W ⟶ Z} (h : a ≫ b = c ≫ d) {x : X} (hx : c.hom x = 0) :
-    b.hom (a.hom x) = 0 :=
-  (congr($(h).hom x)).trans ((congrArg d.hom hx).trans (map_zero d.hom))
-
-/-- The map on `H¹(K, -)` of a homomorphism preserves the everywhere locally trivial classes. -/
-theorem map_mem_sha (φ : A ⟶ B) {x : continuousCohomology 1 A.pointRep} (hx : x ∈ A.sha) :
-    ((continuousCohomologyFunctor _ _ 1).map (pointRepMap φ)).hom x ∈ B.sha := by
-  rw [mem_sha_iff] at hx ⊢
-  intro v
-  have h := (ContinuousCohomology.resNatTrans ℤ
-    (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) 1).naturality (pointRepMap φ)
-  rw [ContinuousCohomology.resNatTrans_app_eq_resMap,
-    ContinuousCohomology.resNatTrans_app_eq_resMap] at h
-  exact hom_hom_eq_zero_of_comp_eq h (hx v)
-
 /-- **The map `Ш(A/K) → Ш(B/K)`** of a homomorphism `φ : A ⟶ B`. -/
 def shaMap (φ : A ⟶ B) : A.sha →+ B.sha :=
-  (((continuousCohomologyFunctor _ _ 1).map (pointRepMap φ)).hom.toAddMonoidHom.comp
-    A.sha.subtype).codRestrict _ fun x ↦ map_mem_sha φ x.property
+  ContinuousCohomology.tateShafarevichMap (fun v : Place K ↦ v.Completion) 1 (pointRepMap φ)
 
 /-- `shaMap φ` is the restriction of the map induced by `φ` on `H¹(K, -)`. -/
 @[simp]
@@ -190,31 +98,27 @@ theorem coe_shaMap (φ : A ⟶ B) (x : A.sha) :
     (shaMap φ x : continuousCohomology 1 B.pointRep) =
       ((continuousCohomologyFunctor _ _ 1).map (pointRepMap φ)).hom
         (x : continuousCohomology 1 A.pointRep) :=
-  (rfl)
+  ContinuousCohomology.coe_tateShafarevichMap _ _ _ x
 
 @[simp]
-theorem shaMap_id : shaMap (𝟙 A) = .id A.sha :=
-  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
-    rw [coe_shaMap, pointRepMap_id, CategoryTheory.Functor.map_id]
-    rfl
+theorem shaMap_id : shaMap (𝟙 A) = .id A.sha := by
+  rw [shaMap, pointRepMap_id]
+  exact ContinuousCohomology.tateShafarevichMap_id _ _ _
 
 /-- `Ш` is functorial in the abelian variety. -/
 theorem shaMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
-    shaMap (φ ≫ ψ) = (shaMap ψ).comp (shaMap φ) :=
-  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
-    rw [coe_shaMap, pointRepMap_comp, CategoryTheory.Functor.map_comp]
-    rfl
+    shaMap (φ ≫ ψ) = (shaMap ψ).comp (shaMap φ) := by
+  rw [shaMap, pointRepMap_comp]
+  exact ContinuousCohomology.tateShafarevichMap_comp _ _ _ _
 
 /-- **The endomorphism `[n]` acts on `Ш(A/K)` as multiplication by `n`.** -/
 @[simp]
-theorem shaMap_mulBy (n : ℤ) (x : A.sha) : shaMap (mulBy A n) x = n • x := by
-  -- Evaluation at a class is additive on morphisms, so it commutes with multiples.
-  let ev : (continuousCohomology 1 A.pointRep ⟶ continuousCohomology 1 A.pointRep) →+
-      continuousCohomology 1 A.pointRep :=
-    AddMonoidHom.mk' (fun f ↦ f.hom (x : continuousCohomology 1 A.pointRep)) fun _ _ ↦ rfl
-  refine Subtype.ext ?_
-  rw [coe_shaMap, pointRepMap_mulBy, Functor.map_zsmul, CategoryTheory.Functor.map_id]
-  exact map_zsmul ev n (𝟙 _)
+theorem shaMap_mulBy (n : ℤ) (x : A.sha) : shaMap (mulBy A n) x = n • x :=
+  Subtype.ext <| by
+    rw [coe_shaMap, pointRepMap_mulBy, Functor.map_zsmul, CategoryTheory.Functor.map_id,
+      TopModuleCat.hom_zsmul, AddSubgroup.coe_zsmul]
+    exact congrArg (fun y : continuousCohomology 1 A.pointRep ↦ n • y)
+      (ConcreteCategory.id_apply (x : continuousCohomology 1 A.pointRep))
 
 /-- **The trivial abelian variety has trivial Tate–Shafarevich group.** -/
 instance uniqueShaTrivial : Unique (trivial K).sha where
@@ -223,7 +127,5 @@ instance uniqueShaTrivial : Unique (trivial K).sha where
     obtain ⟨y, hy⟩ := (trivial K).pointRepH1Equiv.surjective (x : continuousCohomology 1 _)
     rw [← hy, Subsingleton.elim y 0, map_zero]
     rfl
-
-end NumberField
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

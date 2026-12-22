@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
+public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
-import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
 /-!
 # The Galois modules of points of an abelian variety
@@ -18,8 +20,9 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 Let `A` be an abelian variety over a field `K` and `L` an extension field of `K`, with separable
 closure `Lˢ` and absolute Galois group `G_L`. The points of `A` over `Lˢ` form a discrete
 `G_L`-module `A.PointCoeff L = A(Lˢ)`, the coefficient module of the Galois cohomology
-`H¹(L, A)`. For `L = K` this is the module of the global cohomology of `A`, and for the
-completions `L = K_v` of a number field these are the modules of its local cohomology. Taking
+`H¹(L, A)`. For `L = K` this is the module of the global cohomology of `A`. For the completions
+`L = K_v` of a number field these are the modules of its classical local cohomology, while
+`AbelianVariety.sha` uses `A(Kˢ)` with the action of the Galois group of `K_v`. Taking
 points of the fixed variety `A` over all of these fields avoids a base change of `A`; by
 `AbelianVariety.PointCoeff.baseChangeEquiv` the points of the base change of `A` to `L` give the
 same `G_L`-module.
@@ -37,13 +40,17 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 * `AbelianVariety.pointCoeffBaseChange`: the map `A(Lˢ) → A(Mˢ)` along an embedding `Lˢ → Mˢ`.
 * `AbelianVariety.basePointCoeff`, `AbelianVariety.basePointEquivInvariants`: the inclusion
   `A(L) → A(Lˢ)` and the isomorphism `A(L) ≅ H⁰(G_L, A(Lˢ))`.
+* `AbelianVariety.pointRep`, `AbelianVariety.pointRepMap`: the module `A(Kˢ)` as a topological
+  representation of `Field.absoluteGaloisGroup K`, and the map of a homomorphism `A ⟶ B`.
+* `AbelianVariety.pointRepH1Equiv`: the comparison of its degree-one continuous cohomology with
+  cocycle classes for the action of `Gal(Kˢ/K)` on `A(Kˢ)`.
 * `AbelianVariety.Hom.KerCoeff`: the discrete `G_L`-module `A(Lˢ)[φ]`.
 
 ## Main results
 
 * `AbelianVariety.PointCoeff.instContinuousSMul`: `A(Lˢ)` is a discrete `G_L`-module.
 * `AbelianVariety.pointCoeffBaseChange_smul`: `A(Lˢ) → A(Mˢ)` is equivariant along `G_M → G_L`.
-* `AbelianVariety.mem_kerCoeff_mulBy_iff`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
+* `AbelianVariety.ker_pointCoeffMap_mulBy`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
 
 ## References
 
@@ -55,7 +62,7 @@ public section
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry
-open scoped CategoryTheory.MonObj
+open scoped CategoryTheory.MonObj CategoryTheory.Over
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -67,6 +74,14 @@ universe u
 variable {K : Type u} [Field K] (A : AbelianVariety K) {B C : AbelianVariety K}
   (L : Type u) [Field L] [Algebra K L] {M N : Type u} [Field M] [Algebra K M]
   [Field N] [Algebra K N]
+
+/-- Extension of scalars along an automorphism `σ` of `L` over `K` is the action of `σ` on the
+`L`-valued points of the scheme `A` over `K`. -/
+theorem Points.toMul_map_algEquiv {A : AbelianVariety K} {L : Type u} [CommRing L] [Algebra K L]
+    (σ : L ≃ₐ[K] L) (P : A.Points L) : (Points.map σ.toAlgHom P).toMul = σ • P.toMul :=
+  Over.OverMorphism.ext <| by
+    rw [Points.toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
+      AlgEquiv.toAlgHom_toRingHom]
 
 /-! ### The points over the separable closure -/
 
@@ -91,6 +106,7 @@ def pointCoeffEquiv : A.Points (SeparableClosure L) ≃+ A.PointCoeff L :=
 variable {A L}
 
 /-- Two elements of `A(Lˢ)` are equal when the underlying morphisms `Spec Lˢ ⟶ A` are. -/
+@[ext]
 theorem PointCoeff.ext {P Q : A.PointCoeff L}
     (h : ((A.pointCoeffEquiv L).symm P).toMul.left = ((A.pointCoeffEquiv L).symm Q).toMul.left) :
     P = Q :=
@@ -116,16 +132,25 @@ theorem smul_pointCoeffEquiv (σ : AbsoluteGaloisGroup L) (P : A.Points (Separab
     σ • A.pointCoeffEquiv L P = A.pointCoeffEquiv L (Points.map (σ.toAlgHom.restrictScalars K) P) :=
   (rfl)
 
+/-- For `L = K`, the action on `A(Kˢ)` is the Galois action `CategoryTheory.Over.pointGaloisAction`
+on the points of the scheme `A` over `K`. -/
+theorem toMul_pointCoeffEquiv_symm_smul (σ : AbsoluteGaloisGroup K) (P : A.PointCoeff K) :
+    ((A.pointCoeffEquiv K).symm (σ • P)).toMul =
+      σ • ((A.pointCoeffEquiv K).symm P).toMul := by
+  rw [pointCoeffEquiv_symm_smul, ← Points.toMul_map_algEquiv]
+  exact congrArg _ (Points.map_congr (fun _ ↦ rfl) _)
+
 instance PointCoeff.instDistribMulAction :
     DistribMulAction (AbsoluteGaloisGroup L) (A.PointCoeff L) where
   one_smul P := by
     obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
-    rw [smul_pointCoeffEquiv]
-    exact congrArg _ (DFunLike.congr_fun Points.map_id P)
+    have h : Points.map (AlgHom.restrictScalars K (1 : AbsoluteGaloisGroup L).toAlgHom) P =
+        Points.map (AlgHom.id K _) P := Points.map_congr (fun _ ↦ rfl) P
+    rw [smul_pointCoeffEquiv, h, Points.map_id, AddMonoidHom.id_apply]
   mul_smul σ τ P := by
     obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
     rw [smul_pointCoeffEquiv, smul_pointCoeffEquiv, smul_pointCoeffEquiv, Points.map_map]
-    rfl
+    exact congrArg _ (Points.map_congr (fun _ ↦ rfl) P)
   smul_zero σ := by
     rw [← map_zero (A.pointCoeffEquiv L), smul_pointCoeffEquiv, map_zero]
   smul_add σ P Q := by
@@ -245,17 +270,11 @@ section Tower
 
 variable [Algebra L M] [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
 
-/-- `Mˢ` lies in the tower `K → L → Mˢ`. -/
-private theorem isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M) :=
-  .of_algebraMap_eq fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply K M (SeparableClosure M),
-      IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M]
-
 variable (A) in
 /-- **The map `A(Lˢ) → A(Mˢ)`** along an embedding `τ : Lˢ →ₐ[L] Mˢ` of separable closures, for a
 tower `K → L → M`. -/
 def pointCoeffBaseChange : A.PointCoeff L →+ A.PointCoeff M :=
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure
+  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   (A.pointCoeffEquiv M).toAddMonoidHom.comp
     ((Points.map (τ.restrictScalars K)).comp (A.pointCoeffEquiv L).symm.toAddMonoidHom)
 
@@ -264,7 +283,7 @@ def pointCoeffBaseChange : A.PointCoeff L →+ A.PointCoeff M :=
 theorem pointCoeffBaseChange_pointCoeffEquiv (f : SeparableClosure L →ₐ[K] SeparableClosure M)
     (hf : ∀ x, f x = τ x) (P : A.Points (SeparableClosure L)) :
     A.pointCoeffBaseChange τ (A.pointCoeffEquiv L P) = A.pointCoeffEquiv M (Points.map f P) := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure
+  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   obtain rfl : f = τ.restrictScalars K := AlgHom.ext hf
   rfl
 
@@ -274,7 +293,7 @@ theorem pointCoeffBaseChange_pointCoeffEquiv (f : SeparableClosure L →ₐ[K] S
 theorem pointCoeffEquiv_symm_pointCoeffBaseChange_left (P : A.PointCoeff L) :
     ((A.pointCoeffEquiv M).symm (A.pointCoeffBaseChange τ P)).toMul.left =
       Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure
+  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   exact Points.toMul_map_left (τ.restrictScalars K) _
 
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
@@ -284,7 +303,7 @@ theorem pointCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : A.PointCoeff 
   have h : τ.toRingHom.comp ((absoluteGaloisGroupMap τ g).toAlgHom.restrictScalars K).toRingHom =
       (g.toAlgHom.restrictScalars K).toRingHom.comp τ.toRingHom :=
     RingHom.ext (absoluteGaloisGroupMap_commutes τ g)
-  refine PointCoeff.ext ?_
+  ext1
   simp only [pointCoeffEquiv_symm_pointCoeffBaseChange_left, pointCoeffEquiv_symm_smul,
     Points.toMul_map_left, ← Category.assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, h]
@@ -293,11 +312,12 @@ theorem pointCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : A.PointCoeff 
 action. -/
 theorem pointCoeffBaseChange_comp (σ : AbsoluteGaloisGroup L) (P : A.PointCoeff L) :
     A.pointCoeffBaseChange (τ.comp σ.toAlgHom) P = A.pointCoeffBaseChange τ (σ • P) := by
-  refine PointCoeff.ext ?_
+  have h : (τ.comp σ.toAlgHom).toRingHom =
+      τ.toRingHom.comp (σ.toAlgHom.restrictScalars K).toRingHom := RingHom.ext fun _ ↦ rfl
+  ext1
   simp only [pointCoeffEquiv_symm_pointCoeffBaseChange_left, pointCoeffEquiv_symm_smul,
     Points.toMul_map_left, ← Category.assoc, ← Spec.map_comp,
-    ← CommRingCat.ofHom_comp]
-  rfl
+    ← CommRingCat.ofHom_comp, h]
 
 /-- The maps on points compose in a tower `K → L → M → N`. -/
 theorem pointCoeffBaseChange_pointCoeffBaseChange [Algebra M N] [IsScalarTower K M N]
@@ -306,7 +326,7 @@ theorem pointCoeffBaseChange_pointCoeffBaseChange [Algebra M N] [IsScalarTower K
     (P : A.PointCoeff L) :
     A.pointCoeffBaseChange τ' (A.pointCoeffBaseChange τ P) = A.pointCoeffBaseChange τ'' P := by
   have h : τ'.toRingHom.comp τ.toRingHom = τ''.toRingHom := RingHom.ext fun x ↦ (hτ x).symm
-  refine PointCoeff.ext ?_
+  ext1
   simp only [pointCoeffEquiv_symm_pointCoeffBaseChange_left, ← Category.assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, h]
 
@@ -314,7 +334,7 @@ theorem pointCoeffBaseChange_pointCoeffBaseChange [Algebra M N] [IsScalarTower K
 theorem pointCoeffBaseChange_pointCoeffMap (φ : A ⟶ B) (P : A.PointCoeff L) :
     B.pointCoeffBaseChange τ (pointCoeffMap L φ P) =
       pointCoeffMap M φ (A.pointCoeffBaseChange τ P) := by
-  refine PointCoeff.ext ?_
+  ext1
   simp only [pointCoeffEquiv_symm_pointCoeffBaseChange_left, pointCoeffEquiv_symm_pointCoeffMap,
     Points.toMul_mapHom, Over.comp_left, Category.assoc]
 
@@ -323,11 +343,11 @@ theorem pointCoeffBaseChange_pointCoeffMap (φ : A ⟶ B) (P : A.PointCoeff L) :
 theorem pointCoeffBaseChange_basePointCoeff (P : A.Points L) :
     A.pointCoeffBaseChange τ (A.basePointCoeff L P) =
       A.basePointCoeff M (Points.map (IsScalarTower.toAlgHom K L M) P) := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure
+  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   rw [basePointCoeff_apply, basePointCoeff_apply,
     pointCoeffBaseChange_pointCoeffEquiv τ (τ.restrictScalars K) fun _ ↦ rfl, Points.map_map,
     Points.map_map]
-  refine congrArg _ (DFunLike.congr_fun (congrArg Points.map (AlgHom.ext fun x ↦ ?_)) P)
+  refine congrArg _ (Points.map_congr (fun x ↦ ?_) P)
   exact (τ.commutes x).trans (IsScalarTower.algebraMap_apply L M (SeparableClosure M) x)
 
 end Tower
@@ -357,7 +377,7 @@ theorem PointCoeff.baseChangeEquiv_smul (σ : AbsoluteGaloisGroup L)
   obtain ⟨P, rfl⟩ := ((A.baseChange L).pointCoeffEquiv L).surjective P
   rw [smul_pointCoeffEquiv, baseChangeEquiv_pointCoeffEquiv, baseChangeEquiv_pointCoeffEquiv,
     smul_pointCoeffEquiv, Points.baseChangeEquiv_map]
-  rfl
+  exact congrArg _ (Points.map_congr (fun _ ↦ rfl) _)
 
 /-! ### The kernel of a homomorphism -/
 
@@ -372,10 +392,13 @@ section Kernel
 
 variable {φ : A ⟶ B}
 
-/-- The kernel of `[n]` on `A(Lˢ)` consists of the `n`-torsion points. -/
-theorem mem_kerCoeff_mulBy_iff {n : ℤ} {P : A.PointCoeff L} :
-    P ∈ (pointCoeffMap L (mulBy A n) : A.PointCoeff L →+ A.PointCoeff L).ker ↔ n • P = 0 := by
+/-- The kernel of `[n]` on `A(Lˢ)` is the `n`-torsion subgroup. -/
+theorem ker_pointCoeffMap_mulBy (n : ℤ) :
+    (pointCoeffMap L (mulBy A n) : A.PointCoeff L →+ A.PointCoeff L).ker =
+      AddSubgroup.torsionBy (A.PointCoeff L) n := by
+  ext P
   rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy]
+  exact (Submodule.mem_torsionBy_iff n P).symm
 
 /-- The Galois action commutes with `φ`, so it preserves `A(Lˢ)[φ]`. -/
 theorem smul_mem_kerCoeff (σ : AbsoluteGaloisGroup L) {P : A.PointCoeff L}
@@ -435,5 +458,67 @@ theorem kerCoeffBaseChange_smul (g : AbsoluteGaloisGroup M) (P : Hom.KerCoeff L 
       pointCoeffBaseChange_smul]
 
 end Kernel
+
+/-! ### The points as a topological representation -/
+
+/-- **The discrete Galois module `A(Kˢ)`**, as a topological representation over `ℤ` of the
+absolute Galois group of `K`, acting through the restriction of automorphisms to `Kˢ`. -/
+def pointRep (A : AbelianVariety K) : TopRep.{u} ℤ (Field.absoluteGaloisGroup K) :=
+  galRepOfModule ℤ K (A.PointCoeff K)
+
+variable (A) in
+/-- The underlying group of `A.pointRep` is `A(Kˢ)`. -/
+def pointRepEquiv : A.PointCoeff K ≃+ A.pointRep.V :=
+  galRepOfModuleEquiv ℤ K (A.PointCoeff K)
+
+/-- The Galois action on `A.pointRep` is the action on `A(Kˢ)` of the restriction to `Kˢ`. -/
+@[simp]
+theorem pointRepEquiv_smul (g : Field.absoluteGaloisGroup K) (P : A.PointCoeff K) :
+    A.pointRepEquiv (absoluteGaloisGroupRestrictEquiv K g • P) =
+      A.pointRep.ρ g (A.pointRepEquiv P) :=
+  galRepOfModuleEquiv_smul ℤ K _ g P
+
+variable (A) in
+/-- `H¹(K, A)` as classes of continuous cocycles on `Gal(Kˢ/K)` with values in `A(Kˢ)`. -/
+def pointRepH1Equiv :
+    H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
+  galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
+
+/-- **The map of representations `A(Kˢ) → B(Kˢ)`** of a homomorphism `φ : A ⟶ B`. -/
+def pointRepMap (φ : A ⟶ B) : A.pointRep ⟶ B.pointRep :=
+  galRepOfModuleMap (pointCoeffMap K φ).toAddMonoidHom.toIntLinearMap
+    fun g P ↦ map_smul (pointCoeffMap K φ) g P
+
+/-- `pointRepMap φ` is the map induced by `φ` on `A(Kˢ)`. -/
+@[simp]
+theorem pointRepMap_hom_pointRepEquiv (φ : A ⟶ B) (P : A.PointCoeff K) :
+    (pointRepMap φ).hom (A.pointRepEquiv P) = B.pointRepEquiv (pointCoeffMap K φ P) :=
+  galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ P
+
+/-- Morphisms out of `A.pointRep` are determined by their values on `A(Kˢ)`. -/
+theorem pointRep_hom_ext {X : TopRep.{u} ℤ (Field.absoluteGaloisGroup K)} {f g : A.pointRep ⟶ X}
+    (h : ∀ P, f.hom (A.pointRepEquiv P) = g.hom (A.pointRepEquiv P)) : f = g :=
+  galRepOfModule_hom_ext h
+
+@[simp]
+theorem pointRepMap_id : pointRepMap (𝟙 A) = 𝟙 A.pointRep :=
+  pointRep_hom_ext fun P ↦ by
+    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_id]
+    exact (TopRep.id_apply _ _).symm
+
+/-- The map of representations is functorial in the abelian variety. -/
+theorem pointRepMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
+    pointRepMap (φ ≫ ψ) = pointRepMap φ ≫ pointRepMap ψ :=
+  pointRep_hom_ext fun P ↦ by
+    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_comp]
+    exact ((congrArg _ (pointRepMap_hom_pointRepEquiv φ P)).trans
+      (pointRepMap_hom_pointRepEquiv ψ _)).symm
+
+/-- The endomorphism `[n]` acts on `A(Kˢ)` as multiplication by `n`. -/
+@[simp]
+theorem pointRepMap_mulBy (n : ℤ) : pointRepMap (mulBy A n) = n • 𝟙 A.pointRep :=
+  pointRep_hom_ext fun P ↦ by
+    rw [pointRepMap_hom_pointRepEquiv, pointCoeffMap_mulBy, map_zsmul, TopRep.hom_zsmul_apply]
+    exact congrArg (n • ·) (TopRep.id_apply _ _).symm
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
