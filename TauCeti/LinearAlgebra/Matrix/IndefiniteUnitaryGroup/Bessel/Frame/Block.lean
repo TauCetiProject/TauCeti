@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 
 /-!
 # The frame block of an element of the unipotent Bessel group
@@ -43,16 +44,12 @@ local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIn
 theorem mul_frameColumns_of_mem_besselU {u : unitaryGroupOf (splitGram ϱ T)}
     (hu : u ∈ besselU ϱ T) :
     mat(u) * E = E * mat(u).submatrix besselFrame besselFrame := by
-  have h := (mem_besselU_iff_forall_le ϱ T).1 hu
-  ext i b
-  by_cases hi : ∃ a, besselFrame a = i
-  · obtain ⟨a, rfl⟩ := hi
-    simp [Matrix.mul_apply, Matrix.one_apply, besselFrame_injective.eq_iff]
-  · have hi' (a : Fin (ϱ + 1)) : i ≠ besselFrame a := fun h ↦ hi ⟨a, h.symm⟩
-    have hle : splitLevel (besselFrame b : BesselIndex ϱ κ) ≤ splitLevel i :=
-      (splitLevel_le_of_mem_range_besselFrame ⟨b, rfl⟩).trans
-        (le_splitLevel_of_notMem_range_besselFrame fun ⟨a, ha⟩ ↦ hi ⟨a, ha⟩)
-    simp [Matrix.mul_apply, Matrix.one_apply, h i _ hle, hi']
+  have h := submatrix_mul_of_apply_eq_one_apply (1 : Matrix (BesselIndex ϱ κ) _ R) mat(u) id
+    besselFrame_injective fun k b hk ↦
+      apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall
+        (besselU_le_partialUnitriangularSubgroup (ϱ + 2) hu) (by have := b.isLt; omega) hk
+  rw [Matrix.one_mul] at h
+  rwa [Matrix.mul_submatrix_one]
 
 /-- For `u` in the unipotent Bessel group with frame block `B`, the frame Gram matrices of `g` and
 `u g` satisfy `Bᴴ Z(u g) = Z(g)`. -/
