@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.GoodReduction.Subscheme
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Closure
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Smooth
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
-import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Good reduction of hypersurfaces
@@ -22,8 +20,8 @@ effective Cartier divisor. The base is taken here to be any integral locally Noe
 whose stalks are valuation rings.
 
 The closure of `H` in `X` is always an effective Cartier divisor of `X` relative to `S`, because
-the local rings of `X` are factorial
-(`AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.isRelativeEffectiveCartier_map`).
+the local rings of `X` are factorial (`IsEffectiveCartier.isRelativeEffectiveCartier_map_of_smooth`
+in `TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Closure`).
 If `H` has good reduction over `S`, its closure is moreover smooth over `S` of relative dimension
 `n`, and it is proper over `S` when `p` is, being a closed subscheme of `X`. So good reduction of a
 hypersurface is its extension to a smooth relative divisor of `X` over `S`. At a single point `s`,
@@ -34,10 +32,8 @@ dimension `n` over `κ(s)`.
 
 In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
 
-* `IsEffectiveCartier.isRelativeEffectiveCartier_map_of_smooth`: the closure of a hypersurface is a
-  relative effective Cartier divisor.
-* `HasGoodReduction.smoothOfRelativeDimension`: the closure of a hypersurface with good reduction is
-  smooth of relative dimension one less.
+* `HasGoodReduction.smoothOfRelativeDimension_map_subschemeι_comp`: the closure of a hypersurface
+  with good reduction is smooth of relative dimension one less.
 * `IsEffectiveCartier.hasGoodReduction_iff_exists`: good reduction of a hypersurface is its
   extension to a smooth relative effective Cartier divisor.
 * `IsEffectiveCartier.hasGoodReductionAt_iff_smoothOfRelativeDimension_comap_fiberι`: good
@@ -60,32 +56,13 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X S Xη : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X} [IsIntegral S] [IsLocallyNoetherian S]
   {q : Xη ⟶ Spec S.functionField} {J : Xη.IdealSheafData}
 
-/-- **The closure of a hypersurface of the generic fibre of a smooth scheme.** Let `ι : X_η ⟶ X` be
-the generic fibre of a smooth `p : X ⟶ S` over an integral locally Noetherian scheme whose stalks
-are valuation rings, for instance a Dedekind scheme. The closure in `X` of an effective Cartier
-divisor of `X_η` is an effective Cartier divisor of `X` relative to `S`. No good reduction is
-assumed. -/
-theorem IsEffectiveCartier.isRelativeEffectiveCartier_map_of_smooth (hJ : J.IsEffectiveCartier)
-    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s))
-    (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S))) [Smooth p] :
-    (J.map ι).IsRelativeEffectiveCartier p := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
-  -- A Noetherian valuation ring is a principal ideal domain, hence regular.
-  have (s : S) : IsRegularLocalRing (S.presheaf.stalk s) := by
-    have := hS s
-    have hiff : IsNoetherianRing (S.presheaf.stalk s) ↔ IsPrincipalIdealRing (S.presheaf.stalk s) :=
-      IsBezout.tfae.out 1 2
-    have := hiff.mp inferInstance
-    infer_instance
-  have hX (x : X) := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth p x
-  exact hJ.isRelativeEffectiveCartier_map hS h
-
 /-- **Smooth closures of hypersurfaces have relative dimension one less.** Let `p : X ⟶ S` be
 smooth of relative dimension `n + 1`, for instance an abelian scheme, over an integral locally
 Noetherian scheme whose stalks are valuation rings. If an effective Cartier divisor of the generic
 fibre has good reduction over `S`, then its closure is smooth over `S` of relative dimension `n`. -/
-theorem HasGoodReduction.smoothOfRelativeDimension (hgood : J.HasGoodReduction p ι)
-    (hJ : J.IsEffectiveCartier) (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s))
+theorem HasGoodReduction.smoothOfRelativeDimension_map_subschemeι_comp
+    (hgood : J.HasGoodReduction p ι) (hJ : J.IsEffectiveCartier)
+    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s))
     (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S))) {n : ℕ}
     [SmoothOfRelativeDimension (n + 1) p] :
     SmoothOfRelativeDimension n ((J.map ι).subschemeι ≫ p) := by
@@ -111,7 +88,7 @@ theorem IsEffectiveCartier.hasGoodReduction_iff_exists (hJ : J.IsEffectiveCartie
   constructor
   · intro hgood
     have := hD.flat
-    exact ⟨J.map ι, hD, hgood.smoothOfRelativeDimension hJ hS h,
+    exact ⟨J.map ι, hD, hgood.smoothOfRelativeDimension_map_subschemeι_comp hJ hS h,
       (eq_map_iff_comap_eq_of_isPullback h).mp rfl⟩
   · rintro ⟨D, -, hD, hDJ⟩
     exact (hasGoodReduction_iff_exists_smooth h).mpr ⟨D, hD.smooth, hDJ⟩

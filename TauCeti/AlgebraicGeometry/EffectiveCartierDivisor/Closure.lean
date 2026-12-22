@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GenericFiber
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.SaturatedIdeal
 
 /-!
@@ -29,9 +32,12 @@ by a uniformizer `π` of `S`, reducing `f` modulo `π` would wrongly give the wh
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.isRelativeEffectiveCartier_map`: the
-  closure of an effective Cartier divisor of the generic fibre is a relative effective Cartier
-  divisor.
+In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
+
+* `IsEffectiveCartier.isRelativeEffectiveCartier_map`: the closure of an effective Cartier divisor
+  of the generic fibre is a relative effective Cartier divisor.
+* `IsEffectiveCartier.isRelativeEffectiveCartier_map_of_smooth`: the same when `p` is smooth and `S`
+  is locally Noetherian, since the local rings of `X` are then regular, hence factorial.
 
 ## References
 
@@ -62,13 +68,13 @@ private theorem exists_map_algebraMap_stalkIdeal_eq_span (I : X.IdealSheafData) 
   -- Read the stalk ideal on `Spec 𝒪_{X,x}`, where it is the localization of `I_x`.
   have key := I.stalkIdeal_comap (X.fromSpecStalk x) y
   rw [haI, Ideal.map_span, Set.image_singleton, stalkIdeal_comap_fromSpecStalk] at key
-  let e := (Spec.stalkIso (X.presheaf.stalk x) ⟨P, hP⟩).commRingCatIsoToRingEquiv
-  refine ⟨e (((X.fromSpecStalk x).stalkMap y).hom a), ?_, ?_⟩
-  · exact (map_ne_zero_iff e e.injective).mpr ((map_ne_zero_iff _ hinj).mpr ha)
-  · have := congrArg (Ideal.map (e : _ →+* Localization.AtPrime P)) key
-    rw [Ideal.map_span, Set.image_singleton] at this
-    refine Eq.trans ?_ this
-    exact (Ideal.map_of_equiv e.symm).symm
+  let e := Spec.stalkIso (X.presheaf.stalk x) ⟨P, hP⟩
+  refine ⟨e.hom.hom (((X.fromSpecStalk x).stalkMap y).hom a), ?_, ?_⟩
+  · exact (map_ne_zero_iff _ (ConcreteCategory.bijective_of_isIso e.hom).1).mpr
+      ((map_ne_zero_iff _ hinj).mpr ha)
+  · have := congrArg (Ideal.map e.hom.hom) key
+    rwa [Ideal.map_span, Set.image_singleton, Ideal.map_map, ← CommRingCat.hom_comp,
+      Iso.inv_hom_id, CommRingCat.hom_id, Ideal.map_id] at this
 
 /-- **The closure of a hypersurface of the generic fibre is a hypersurface.** Let `ι : X_η ⟶ X` be
 the generic fibre of `p : X ⟶ S`, where `S` is an integral scheme whose stalks are valuation rings,
@@ -129,5 +135,25 @@ theorem IsEffectiveCartier.isRelativeEffectiveCartier_map [IsIntegral S]
     rw [hbot, Ideal.map_bot, eq_comm, Ideal.span_singleton_eq_bot] at hb
     exact hb0 hb
   exact IsSMulRegular.of_ne_zero ha0
+
+/-- **The closure of a hypersurface of the generic fibre of a smooth scheme.** Let `ι : X_η ⟶ X` be
+the generic fibre of a smooth `p : X ⟶ S` over an integral locally Noetherian scheme whose stalks
+are valuation rings, for instance a Dedekind scheme. The closure in `X` of an effective Cartier
+divisor of `X_η` is an effective Cartier divisor of `X` relative to `S`. -/
+theorem IsEffectiveCartier.isRelativeEffectiveCartier_map_of_smooth [IsIntegral S]
+    [IsLocallyNoetherian S] {q : Xη ⟶ Spec S.functionField} {J : Xη.IdealSheafData}
+    (hJ : J.IsEffectiveCartier) (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s))
+    (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S))) [Smooth p] :
+    (J.map ι).IsRelativeEffectiveCartier p := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
+  -- A Noetherian valuation ring is a principal ideal domain, hence regular.
+  have (s : S) : IsRegularLocalRing (S.presheaf.stalk s) := by
+    have := hS s
+    have hiff : IsNoetherianRing (S.presheaf.stalk s) ↔ IsPrincipalIdealRing (S.presheaf.stalk s) :=
+      IsBezout.tfae.out 1 2
+    have := hiff.mp inferInstance
+    infer_instance
+  have hX (x : X) := TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth p x
+  exact hJ.isRelativeEffectiveCartier_map hS h
 
 end AlgebraicGeometry.Scheme.IdealSheafData
