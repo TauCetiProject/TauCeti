@@ -43,6 +43,8 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 * `TauCeti.WeilData.norm_pairCharacter`: the character of the pair has modulus one.
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
+* `TauCeti.WeilData.pairWeilRep_of_isEmpty`: when one of the two spaces is zero, `ω_{a,b}(p) f` is
+  the character of the pair times `f`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
 * `TauCeti.WeilData.pairWeilRep_dataHeisenbergRep`,
   `TauCeti.WeilData.pairWeilRep_dataHeisenbergRep_adelicUncurry`: `ω_{a,b}(g, h)` moves the
@@ -59,7 +61,9 @@ Ported from `New.pairChar` and `New.pairWeil` in `src/Lib/Weil/DualPair/Defs.lea
 in `src/Lib/Weil/DualPair/WeilAction.lean`, and from `New.Seesaw.pairWeil_homHeisenbergOp` in
 `src/Lib/Weil/Periods/ConstantTerm.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean). `pairWeilRep_twist` is adapted from
+descends from https://github.com/lsernau/grh-lean). `pairWeilRep_of_isEmpty` is adapted from
+`New.Exchange.pairTheta_of_isEmpty` in `src/New/Determinant/Exchange/VanishingDescends.lean` of the
+same repository and commit. `pairWeilRep_twist` is adapted from
 `New.pairWeil_twist` in
 `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
@@ -145,6 +149,15 @@ theorem pairWeilRep_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
   -- `ContRepresentation.ofMonoidHom ω`.
   simp [pairWeilRep, ContinuousRep.ofContRepresentation_apply,
     ← ContRepresentation.toMonoidHom_apply]
+
+/-- When one of the two spaces is zero, the Weil representation of the pair acts through the
+character of the pair: `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ f`. -/
+@[simp]
+theorem pairWeilRep_of_isEmpty [IsEmpty (n' × n)]
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ p f = (pairCharacter s s' a b p : ℂ) • f := by
+  rw [pairWeilRep_apply, Subsingleton.elim (adelicUnitaryGroup.onHom E s s' p) 1, map_one,
+    one_apply_eq_self]
 
 /-- **Twisting the characters of the pair**: `ω_{a μ, b μ′}` is `ω_{a,b}` twisted by the character
 `(g, h) ↦ μ(det h) μ′(det g)⁻¹` of the pair, for automorphic characters `μ`, `μ′` of `U(1)`. -/
