@@ -11,9 +11,8 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.Category.Orbibundle
 public import TauCeti.Topology.CategoryTheory.Cutoff
 import Mathlib.Analysis.Convex.Combination
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.Groupoid.Cutoff
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.FiberSum
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
