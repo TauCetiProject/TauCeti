@@ -13,11 +13,14 @@ import Mathlib.Analysis.Normed.Module.Ball.RadialEquiv
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 import TauCeti.Analysis.Complex.PlaneSeparation.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Sides
+import TauCeti.Analysis.Convex.Contractible
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Topology.Order.OrderEmbedding
 
 /-!
 # The two sides of a rotational invariant curve
@@ -53,6 +56,9 @@ the boundary is the hypothesis that no point of `C` has minimal or maximal heigh
 * `TauCeti.IsRotationalInvariantCurve.image_lowerSide_eq`,
   `TauCeti.IsRotationalInvariantCurve.image_upperSide_eq`: a homeomorphism that preserves `C` and
   the lower end preserves both sides.
+* `TauCeti.isRotationalInvariantCurve_horizontal`, `TauCeti.lowerSide_horizontal`,
+  `TauCeti.upperSide_horizontal`: a horizontal circle `{y = c}` that a map sends onto itself is a
+  rotational invariant curve, with lower side `{y < c}` and upper side `{c < y}`.
 
 ## Implementation notes
 
@@ -91,6 +97,14 @@ theorem mem_lowerSide_iff :
 theorem mem_upperSide_iff :
     z ∈ upperSide C ↔ ∃ w ∈ connectedComponentIn Cᶜ z, ∀ c ∈ C, c.2 < w.2 :=
   Iff.rfl
+
+/-- The lower side of `C` lies in the complement of `C`. -/
+theorem lowerSide_subset_compl : lowerSide C ⊆ Cᶜ := fun _ ⟨_, hw, _⟩ ↦
+  connectedComponentIn_nonempty_iff.1 ⟨_, hw⟩
+
+/-- The upper side of `C` lies in the complement of `C`. -/
+theorem upperSide_subset_compl : upperSide C ⊆ Cᶜ := fun _ ⟨_, hw, _⟩ ↦
+  connectedComponentIn_nonempty_iff.1 ⟨_, hw⟩
 
 /-- A point lying below the whole of `C` is in the lower side of `C`. -/
 theorem mem_lowerSide_of_forall_lt (h : ∀ c ∈ C, z.2 < c.2) : z ∈ lowerSide C :=
@@ -185,16 +199,6 @@ private theorem range_polarMap_mem_nhds [TopologicalSpace Y] [OrderTopology Y] (
     rw [hr2 z hz, min_eq_left ((Real.log_lt_iff_lt_exp (norm_pos_iff.2 hz)).2 h2).le,
       max_eq_right ((Real.lt_log_iff_exp_lt (norm_pos_iff.2 hz)).2 h1).le]
 
-/-- Order-connected sets of heights are preconnected. -/
-private theorem isPreconnected_of_ordConnected [TopologicalSpace Y] [OrderTopology Y]
-    (hj : (range j).OrdConnected) {M : Set Y} (hM : M.OrdConnected) : IsPreconnected M := by
-  have hemb : IsEmbedding j := j.isEmbedding_of_ordConnected hj
-  rw [← hemb.isInducing.isPreconnected_image]
-  refine OrdConnected.isPreconnected ⟨?_⟩
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ t ht
-  obtain ⟨w, rfl⟩ := hj.out (mem_range_self x) (mem_range_self y) ht
-  exact ⟨w, hM.out hx hy ⟨j.le_iff_le.1 ht.1, j.le_iff_le.1 ht.2⟩, rfl⟩
-
 /-- The preimage under the polar map of a connected set `P` of the punctured plane is preconnected,
 if it is the union of the part between the heights `a` and `b` and of a horizontal band `M` that
 contains whichever of the heights `a`, `b` the set `P` crosses. -/
@@ -232,15 +236,8 @@ private theorem isPreconnected_preimage_polarMap [TopologicalSpace Y] [OrderTopo
       · exact hMP p hp
   rw [heq]
   refine IsPreconnected.union (0, m) ?_ ⟨mem_univ _, hmM⟩ (hP.image r (hrc.mono hP0))
-    (isPreconnected_univ.prod (isPreconnected_of_ordConnected hj hM))
+    (isPreconnected_univ.prod (j.isPreconnected_of_ordConnected hj hM))
   exact ⟨_, hMP (0, m) hmM, hfix (0, m) hm⟩
-
-/-- An interval is contractible. -/
-private theorem contractibleSpace_of_ordConnected [TopologicalSpace Y] [OrderTopology Y]
-    (hj : (range j).OrdConnected) (y : Y) : ContractibleSpace Y := by
-  have hemb : IsEmbedding j := j.isEmbedding_of_ordConnected hj
-  have : ContractibleSpace (range j) := hj.convex.contractibleSpace ⟨j y, mem_range_self y⟩
-  exact hemb.toHomeomorph.contractibleSpace
 
 /-- The imaginary part of a logarithm of `exp t · u` is an angle of `u`. -/
 private theorem eq_circleExp_im_of_exp_eq {w : ℂ} {p : AddCircle ℓ × Y}
@@ -279,20 +276,21 @@ private theorem zero_mem_filledHull (hC : IsRotationalInvariantCurve f C) (hℓ 
       (continuous_const.mul (Complex.continuous_im.comp (hh.comp_continuous
         (hemb.continuous.comp (continuous_jordanParam e)) hmem))).prodMk
         (continuous_snd.comp (continuous_jordanParam e))⟩
-  let q : C(ℝ × Y, AddCircle ℓ × Y) :=
-    ⟨fun p ↦ ((p.1 : AddCircle ℓ), p.2),
-      ((AddCircle.continuous_mk' ℓ).comp continuous_fst).prodMk continuous_snd⟩
-  have hY : ContractibleSpace Y := contractibleSpace_of_ordConnected hj (hC.nonempty.some).2
+  have hq : Continuous fun p : ℝ × Y ↦ ((p.1 : AddCircle ℓ), p.2) :=
+    ((AddCircle.continuous_mk' ℓ).comp continuous_fst).prodMk continuous_snd
+  let q : C(ℝ × Y, AddCircle ℓ × Y) := ⟨fun p ↦ ((p.1 : AddCircle ℓ), p.2), hq⟩
+  have : Nonempty Y := ⟨(hC.nonempty.some).2⟩
+  have hY : ContractibleSpace Y := j.contractibleSpace_of_ordConnected hj
   have hθ : θ.Nullhomotopic := by
     simpa using (id_nullhomotopic (ℝ × Y)).comp_left θ
   refine he ?_
   convert hθ.comp_right q using 1
   ext1 u
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, θ, q]
   refine Prod.ext (AddCircle.injective_toCircle hℓ ?_) rfl
   have h2 : 2 * Real.pi / ℓ * (ℓ / (2 * Real.pi) * (h (polarMap ℓ j (jordanParam e u))).im) =
       (h (polarMap ℓ j (jordanParam e u))).im := by
     field_simp
-  change AddCircle.toCircle (jordanParam e u).1 = AddCircle.toCircle ((_ : ℝ) : AddCircle ℓ)
   rw [AddCircle.toCircle_apply_mk]
   exact (eq_circleExp_im_of_exp_eq ((hexp _ (hmem u)).trans (sub_zero _))).trans
     (congrArg Circle.exp h2.symm)
@@ -422,20 +420,20 @@ private theorem sides_aux (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 
   have hb : ∀ c ∈ C, c.2 < b := fun c hc ↦ (hqC c hc).trans_lt hqb
   have haL : ((0 : AddCircle ℓ), a) ∈ L := hLlow _ ha
   have hbU : ((0 : AddCircle ℓ), b) ∈ U := hUup _ hb
-  have hCc : ∀ {z w : AddCircle ℓ × Y}, w ∈ connectedComponentIn Cᶜ z → z ∈ Cᶜ := fun hw ↦
-    connectedComponentIn_nonempty_iff.1 ⟨_, hw⟩
   have h1 : lowerSide C = L := by
     ext z
-    refine ⟨fun ⟨w, hw, hwC⟩ ↦ ?_, fun hz ↦
-      ⟨_, (h.connectedComponentIn_eq_left hL hz).symm ▸ haL, ha⟩⟩
+    refine ⟨fun hz ↦ ?_, fun hz ↦ ⟨_, (h.connectedComponentIn_eq_left hL hz).symm ▸ haL, ha⟩⟩
+    have hzC := lowerSide_subset_compl hz
+    obtain ⟨w, hw, hwC⟩ := hz
     rw [← h.connectedComponentIn_eq_left hL (hLlow w hwC), ← connectedComponentIn_eq hw]
-    exact mem_connectedComponentIn (hCc hw)
+    exact mem_connectedComponentIn hzC
   have h2 : upperSide C = U := by
     ext z
-    refine ⟨fun ⟨w, hw, hwC⟩ ↦ ?_, fun hz ↦
-      ⟨_, (h.connectedComponentIn_eq_right hU hz).symm ▸ hbU, hb⟩⟩
+    refine ⟨fun hz ↦ ?_, fun hz ↦ ⟨_, (h.connectedComponentIn_eq_right hU hz).symm ▸ hbU, hb⟩⟩
+    have hzC := upperSide_subset_compl hz
+    obtain ⟨w, hw, hwC⟩ := hz
     rw [← h.connectedComponentIn_eq_right hU (hUup w hwC), ← connectedComponentIn_eq hw]
-    exact mem_connectedComponentIn (hCc hw)
+    exact mem_connectedComponentIn hzC
   rw [h1, h2]
   exact ⟨h, ⟨⟨_, haL⟩, hL⟩, ⟨⟨_, hbU⟩, hU⟩⟩
 
@@ -448,21 +446,23 @@ theorem isSidePair_lowerSide_upperSide (hC : IsRotationalInvariantCurve f C) (h�
     IsSidePair C (lowerSide C) (upperSide C) :=
   (hC.sides_aux hℓ hj hlow hup).1
 
-/-- The lower side of a rotational invariant curve is connected. -/
+/-- The lower side of a rotational invariant curve that does not meet the boundary of the annulus
+is connected. -/
 theorem isConnected_lowerSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsConnected (lowerSide C) :=
   (hC.sides_aux hℓ hj hlow hup).2.1
 
-/-- The upper side of a rotational invariant curve is connected. -/
+/-- The upper side of a rotational invariant curve that does not meet the boundary of the annulus
+is connected. -/
 theorem isConnected_upperSide (hC : IsRotationalInvariantCurve f C) (hℓ : ℓ ≠ 0)
     (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2) :
     IsConnected (upperSide C) :=
   (hC.sides_aux hℓ hj hlow hup).2.2
 
-/-- The complement of a rotational invariant curve in the annulus has exactly two connected
-components, by `TauCeti.IsRotationalInvariantCurve.isSidePair_lowerSide_upperSide` its lower and its
-upper side. -/
+/-- The complement of a rotational invariant curve that does not meet the boundary of the annulus
+has exactly two connected components, by
+`TauCeti.IsRotationalInvariantCurve.isSidePair_lowerSide_upperSide` its lower and its upper side. -/
 theorem natCard_connectedComponents_compl_eq_two (hC : IsRotationalInvariantCurve f C)
     (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hlow : ∀ z ∈ C, ¬ IsMin z.2)
     (hup : ∀ z ∈ C, ¬ IsMax z.2) : Nat.card (ConnectedComponents ↥Cᶜ) = 2 :=
@@ -470,7 +470,8 @@ theorem natCard_connectedComponents_compl_eq_two (hC : IsRotationalInvariantCurv
     (hC.isConnected_lowerSide hℓ hj hlow hup) (hC.isConnected_upperSide hℓ hj hlow hup)
 
 /-- **Invariance of the lower side.** A homeomorphism `H` of the annulus that maps a rotational
-invariant curve `C` onto itself and preserves the lower end maps the lower side of `C` onto itself.
+invariant curve `C` onto itself and preserves the lower end maps the lower side of `C` onto itself,
+if `C` does not meet the boundary of the annulus.
 Preserving the lower end means that the height of `H z` tends to the lower end as the height of `z`
 does. If `Y` has a least element this says that `H` maps the lower boundary circle into itself; if
 not, that `H z` is as low as desired once `z` is low enough, uniformly in the angle. -/
@@ -507,7 +508,7 @@ theorem image_lowerSide_eq {H : AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y}
 
 /-- **Invariance of the upper side.** A homeomorphism of the annulus that maps a rotational
 invariant curve `C` onto itself and preserves the lower end maps the upper side of `C` onto
-itself. -/
+itself, if `C` does not meet the boundary of the annulus. -/
 theorem image_upperSide_eq {H : AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y}
     (hC : IsRotationalInvariantCurve H C) (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected)
     (hlow : ∀ z ∈ C, ¬ IsMin z.2) (hup : ∀ z ∈ C, ¬ IsMax z.2)
@@ -519,5 +520,56 @@ theorem image_upperSide_eq {H : AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y}
     hC.image_lowerSide_eq hℓ hj hlow hup hH]
 
 end IsRotationalInvariantCurve
+
+section Horizontal
+
+variable {c : Y}
+
+/-- A horizontal circle that is mapped onto itself is a rotational invariant curve. -/
+theorem isRotationalInvariantCurve_horizontal (hℓ : ℓ ≠ 0)
+    (hf : f '' {z | z.2 = c} = {z | z.2 = c}) :
+    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = c} := by
+  let e := (AddCircle.homeomorphCircle hℓ).symm
+  refine .of_injective hf ⟨fun u ↦ (e u, c), by fun_prop⟩
+    (fun u v h ↦ e.injective (congrArg Prod.fst h)) ?_ fun h ↦ ?_
+  · ext z
+    exact ⟨by rintro ⟨u, rfl⟩; rfl, fun hz ↦ ⟨e.symm z.1, Prod.ext (e.apply_symm_apply _) hz.symm⟩⟩
+  · -- composing with the projection to the circle factor would make the circle contractible
+    refine Circle.not_contractibleSpace ((contractible_iff_id_nullhomotopic _).2 ?_)
+    convert h.comp_right (⟨fun z ↦ e.symm z.1, by fun_prop⟩ : C(AddCircle ℓ × Y, Circle)) using 1
+    ext1 u
+    exact (e.symm_apply_apply u).symm
+
+/-- The lower side of the horizontal circle at height `c` is `{y < c}`. -/
+theorem lowerSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
+    (hc' : ¬ IsMax c) : lowerSide {z : AddCircle ℓ × Y | z.2 = c} = {z | z.2 < c} := by
+  have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = c} :=
+    isRotationalInvariantCurve_horizontal hℓ (image_id _)
+  have h := hC.isSidePair_lowerSide_upperSide hℓ hj (by rintro z rfl; exact hc)
+    (by rintro z rfl; exact hc')
+  ext z
+  refine ⟨fun hz ↦ ?_, fun hz ↦ mem_lowerSide_of_forall_lt fun w hw ↦ hw.symm ▸ hz⟩
+  rcases lt_trichotomy z.2 c with h1 | h1 | h1
+  · exact h1
+  · exact absurd h1 (Set.disjoint_left.1 h.disjoint_left hz)
+  · exact absurd (mem_upperSide_of_forall_lt fun w hw ↦ hw.symm ▸ h1)
+      (Set.disjoint_left.1 h.disjoint hz)
+
+/-- The upper side of the horizontal circle at height `c` is `{c < y}`. -/
+theorem upperSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
+    (hc' : ¬ IsMax c) : upperSide {z : AddCircle ℓ × Y | z.2 = c} = {z | c < z.2} := by
+  have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = c} :=
+    isRotationalInvariantCurve_horizontal hℓ (image_id _)
+  have h := hC.isSidePair_lowerSide_upperSide hℓ hj (by rintro z rfl; exact hc)
+    (by rintro z rfl; exact hc')
+  have h1 := h.compl_left
+  rw [lowerSide_horizontal hℓ hj hc hc'] at h1
+  ext z
+  refine ⟨fun hz ↦ lt_of_le_of_ne ?_ ?_,
+    fun hz ↦ mem_upperSide_of_forall_lt fun w hw ↦ hw.symm ▸ hz⟩
+  · exact not_lt.1 (h1.symm.subset (Or.inl hz))
+  · exact fun hzc ↦ Set.disjoint_left.1 h.disjoint_right hz hzc.symm
+
+end Horizontal
 
 end TauCeti

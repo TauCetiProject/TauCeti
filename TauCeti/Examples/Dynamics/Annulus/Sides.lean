@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Annulus.Sides
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Order.Interval.Set.OrdConnected
-import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 
 /-!
 # Examples for the sides of a rotational invariant curve
 
 Checks for `TauCeti.IsRotationalInvariantCurve`, `TauCeti.lowerSide` and `TauCeti.upperSide`.
 
-* A horizontal circle `{y = c}` that a self-map of an annulus maps onto itself is a rotational
-  invariant curve, with lower side `{y < c}` and upper side `{c < y}`.
+* The hypotheses of `TauCeti.lowerSide_horizontal` are met by the annulus `AddCircle 1 × ℝ`: there
+  the lower side of the horizontal circle `{y = c}` is `{y < c}`.
 * A small circle around a point of the annulus is not a rotational invariant curve of any map.
 * The union of two horizontal circles is not a Jordan curve, so it is not a rotational invariant
   curve.
@@ -32,58 +32,6 @@ noncomputable section
 open Set Filter Topology
 
 namespace TauCeti.Examples.AnnulusSides
-
-section Horizontal
-
-variable {ℓ : ℝ} {Y : Type*} [LinearOrder Y] [TopologicalSpace Y] [OrderTopology Y] {j : Y ↪o ℝ}
-  {f : AddCircle ℓ × Y → AddCircle ℓ × Y} {c : Y}
-
-/-- A horizontal circle that is mapped onto itself is a rotational invariant curve. -/
-theorem isRotationalInvariantCurve_horizontal (hℓ : ℓ ≠ 0)
-    (hf : f '' {z | z.2 = c} = {z | z.2 = c}) :
-    IsRotationalInvariantCurve f {z : AddCircle ℓ × Y | z.2 = c} := by
-  let e := (AddCircle.homeomorphCircle hℓ).symm
-  refine .of_injective hf ⟨fun u ↦ (e u, c), by fun_prop⟩
-    (fun u v h ↦ e.injective (congrArg Prod.fst h)) ?_ fun h ↦ ?_
-  · ext z
-    exact ⟨by rintro ⟨u, rfl⟩; rfl, fun hz ↦ ⟨e.symm z.1, Prod.ext (e.apply_symm_apply _) hz.symm⟩⟩
-  · -- composing with the projection to the circle factor would make the circle contractible
-    refine Circle.not_contractibleSpace ((contractible_iff_id_nullhomotopic _).2 ?_)
-    convert h.comp_right (⟨fun z ↦ e.symm z.1, by fun_prop⟩ : C(AddCircle ℓ × Y, Circle)) using 1
-    ext1 u
-    exact (e.symm_apply_apply u).symm
-
-/-- The lower side of the horizontal circle at height `c` is `{y < c}`. -/
-theorem lowerSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
-    (hc' : ¬ IsMax c) : lowerSide {z : AddCircle ℓ × Y | z.2 = c} = {z | z.2 < c} := by
-  have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = c} :=
-    isRotationalInvariantCurve_horizontal hℓ (image_id _)
-  have h := hC.isSidePair_lowerSide_upperSide hℓ hj (by rintro z rfl; exact hc)
-    (by rintro z rfl; exact hc')
-  ext z
-  refine ⟨fun hz ↦ ?_, fun hz ↦ mem_lowerSide_of_forall_lt fun w hw ↦ hw.symm ▸ hz⟩
-  rcases lt_trichotomy z.2 c with h1 | h1 | h1
-  · exact h1
-  · exact absurd h1 (Set.disjoint_left.1 h.disjoint_left hz)
-  · exact absurd (mem_upperSide_of_forall_lt fun w hw ↦ hw.symm ▸ h1)
-      (Set.disjoint_left.1 h.disjoint hz)
-
-/-- The upper side of the horizontal circle at height `c` is `{c < y}`. -/
-theorem upperSide_horizontal (hℓ : ℓ ≠ 0) (hj : (range j).OrdConnected) (hc : ¬ IsMin c)
-    (hc' : ¬ IsMax c) : upperSide {z : AddCircle ℓ × Y | z.2 = c} = {z | c < z.2} := by
-  have hC : IsRotationalInvariantCurve id {z : AddCircle ℓ × Y | z.2 = c} :=
-    isRotationalInvariantCurve_horizontal hℓ (image_id _)
-  have h := hC.isSidePair_lowerSide_upperSide hℓ hj (by rintro z rfl; exact hc)
-    (by rintro z rfl; exact hc')
-  have h1 := h.compl_left
-  rw [lowerSide_horizontal hℓ hj hc hc'] at h1
-  ext z
-  refine ⟨fun hz ↦ lt_of_le_of_ne ?_ ?_,
-    fun hz ↦ mem_upperSide_of_forall_lt fun w hw ↦ hw.symm ▸ hz⟩
-  · exact not_lt.1 (h1.symm.subset (Or.inl hz))
-  · exact fun hzc ↦ Set.disjoint_left.1 h.disjoint_right hz hzc.symm
-
-end Horizontal
 
 /-- The hypotheses are met by the open annulus over `ℝ` itself. -/
 example (c : ℝ) : lowerSide {z : AddCircle (1 : ℝ) × ℝ | z.2 = c} = {z | z.2 < c} :=
@@ -101,8 +49,12 @@ example : ¬ IsJordanCurve {z : AddCircle (1 : ℝ) × ℝ | z.2 = 0 ∨ z.2 = 1
 
 /-- The circle of radius `1/4` around `(0, 0)` in the annulus `AddCircle 1 × ℝ`. -/
 def smallCircle : C(Circle, AddCircle (1 : ℝ) × ℝ) :=
-  ⟨fun u ↦ (((u : ℂ).re / 4 : ℝ), (u : ℂ).im / 4),
-    ((AddCircle.continuous_mk' 1).comp (by fun_prop)).prodMk (by fun_prop)⟩
+  ⟨fun u ↦ (((u : ℂ).re / 4 : ℝ), (u : ℂ).im / 4), by
+    -- stated so that the continuity proof has the type of the field, for `ContinuousMap.coe_mk`
+    have h : Continuous fun u : Circle ↦ ((((u : ℂ).re / 4 : ℝ) : AddCircle (1 : ℝ)),
+        (u : ℂ).im / 4) :=
+      ((AddCircle.continuous_mk' 1).comp (by fun_prop)).prodMk (by fun_prop)
+    exact h⟩
 
 theorem injective_smallCircle : Function.Injective smallCircle := by
   intro u v h
@@ -117,11 +69,14 @@ theorem injective_smallCircle : Function.Injective smallCircle := by
 
 /-- A small circle around a point of the annulus lifts to the strip `ℝ × ℝ`, so it is
 null-homotopic. -/
-theorem nullhomotopic_smallCircle : smallCircle.Nullhomotopic :=
-  ((id_nullhomotopic (ℝ × ℝ)).comp_left (⟨fun u : Circle ↦ ((u : ℂ).re / 4, (u : ℂ).im / 4),
-    by fun_prop⟩ : C(Circle, ℝ × ℝ))).comp_right (⟨fun p ↦ ((p.1 : AddCircle (1 : ℝ)), p.2),
-      ((AddCircle.continuous_mk' 1).comp continuous_fst).prodMk continuous_snd⟩ :
-      C(ℝ × ℝ, AddCircle (1 : ℝ) × ℝ))
+theorem nullhomotopic_smallCircle : smallCircle.Nullhomotopic := by
+  have hq : Continuous fun p : ℝ × ℝ ↦ ((p.1 : AddCircle (1 : ℝ)), p.2) :=
+    ((AddCircle.continuous_mk' 1).comp continuous_fst).prodMk continuous_snd
+  convert ((id_nullhomotopic (ℝ × ℝ)).comp_left (⟨fun u : Circle ↦ ((u : ℂ).re / 4, (u : ℂ).im / 4),
+    by fun_prop⟩ : C(Circle, ℝ × ℝ))).comp_right (⟨_, hq⟩ : C(ℝ × ℝ, AddCircle (1 : ℝ) × ℝ))
+    using 1
+  ext1 u
+  simp [smallCircle]
 
 /-- A small circle around a point of the annulus is not a rotational invariant curve. -/
 theorem not_isRotationalInvariantCurve_smallCircle
@@ -161,7 +116,7 @@ theorem tendsto_fold_atBot : Tendsto (fun z ↦ (fold z).2) (comap Prod.snd atBo
   refine tendsto_atBot.2 fun b ↦ ?_
   filter_upwards [tendsto_comap.eventually (Iic_mem_atBot (⟨((b : ℝ) - 2) / 3,
     by linarith [b.property.1], by linarith [b.property.2]⟩ : Ioo (-1 : ℝ) 1))] with z hz
-  have hz' : (z.2 : ℝ) ≤ ((b : ℝ) - 2) / 3 := hz
+  have hz' : (z.2 : ℝ) ≤ ((b : ℝ) - 2) / 3 := Subtype.coe_le_coe.2 (mem_Iic.1 hz)
   exact Subtype.coe_le_coe.1 ((min_le_left _ _).trans (by linarith))
 
 /-- The folding map preserves the upper end. -/
@@ -169,8 +124,8 @@ theorem tendsto_fold_atTop : Tendsto (fun z ↦ (fold z).2) (comap Prod.snd atTo
   refine tendsto_atTop.2 fun b ↦ ?_
   filter_upwards [tendsto_comap.eventually (Ici_mem_atTop b),
     tendsto_comap.eventually (Ici_mem_atTop zeroHeight)] with z hz hz0
-  have hz' : (b : ℝ) ≤ z.2 := hz
-  have hz0' : (0 : ℝ) ≤ z.2 := hz0
+  have hz' : (b : ℝ) ≤ z.2 := Subtype.coe_le_coe.2 (mem_Ici.1 hz)
+  have hz0' : (0 : ℝ) ≤ z.2 := by simpa [zeroHeight] using Subtype.coe_le_coe.2 (mem_Ici.1 hz0)
   exact Subtype.coe_le_coe.1 (le_min (by linarith) (hz'.trans (le_abs_self _)))
 
 /-- The circle `{y = 0}` is a rotational invariant curve of the folding map. -/

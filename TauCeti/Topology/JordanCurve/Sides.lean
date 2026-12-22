@@ -209,12 +209,8 @@ theorem preimage {J : Set W} {e : W → X} (he : IsOpenEmbedding e) (h : IsSideP
 
 /-- A connected side is the component in `Jᶜ` of each of its points. -/
 theorem connectedComponentIn_eq_left (h : IsSidePair J A B) (hA : IsPreconnected A) (hp : p ∈ A) :
-    connectedComponentIn Jᶜ p = A := by
-  have hAJ : A ⊆ Jᶜ := h.union_eq ▸ subset_union_left
-  refine Subset.antisymm ?_ (hA.subset_connectedComponentIn hp hAJ)
-  exact h.subset_left isPreconnected_connectedComponentIn
-    (disjoint_compl_left.mono_left (connectedComponentIn_subset _ _))
-    ⟨p, mem_connectedComponentIn (hAJ hp), hp⟩
+    connectedComponentIn Jᶜ p = A :=
+  h.union_eq ▸ hA.connectedComponentIn_union_eq_left h.isOpen_left h.isOpen_right h.disjoint hp
 
 /-- A connected side is the component in `Jᶜ` of each of its points. -/
 theorem connectedComponentIn_eq_right (h : IsSidePair J A B) (hB : IsPreconnected B)
@@ -224,24 +220,11 @@ theorem connectedComponentIn_eq_right (h : IsSidePair J A B) (hB : IsPreconnecte
 /-- If both sides of `J` are connected, the complement of `J` has exactly two connected
 components. -/
 theorem natCard_connectedComponents_compl_eq_two (h : IsSidePair J A B) (hA : IsConnected A)
-    (hB : IsConnected B) : Nat.card (ConnectedComponents ↥Jᶜ) = 2 := by
-  obtain ⟨x, hx⟩ := hA.nonempty
-  obtain ⟨y, hy⟩ := hB.nonempty
-  have hxJ : x ∈ Jᶜ := h.union_eq ▸ Or.inl hx
-  have hyJ : y ∈ Jᶜ := h.union_eq ▸ Or.inr hy
-  have hxA := h.connectedComponentIn_eq_left hA.isPreconnected hx
-  have hyB := h.connectedComponentIn_eq_right hB.isPreconnected hy
-  rw [Nat.card_eq_two_iff]
-  refine ⟨ConnectedComponents.mk ⟨x, hxJ⟩, ConnectedComponents.mk ⟨y, hyJ⟩, fun hxy ↦ ?_,
-    eq_univ_of_forall fun c ↦ ?_⟩
-  · rw [ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hxJ hyJ, hxA, hyB] at hxy
-    exact Set.disjoint_left.mp h.disjoint hx (hxy ▸ hx)
-  · obtain ⟨⟨z, hz⟩, rfl⟩ := ConnectedComponents.surjective_coe c
-    rw [mem_insert_iff, mem_singleton_iff,
-      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hxJ,
-      ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq hz hyJ, hxA, hyB]
-    exact (h.union_eq ▸ hz : z ∈ A ∪ B).imp (h.connectedComponentIn_eq_left hA.isPreconnected)
-      (h.connectedComponentIn_eq_right hB.isPreconnected)
+    (hB : IsConnected B) : Nat.card (ConnectedComponents ↥Jᶜ) = 2 :=
+  (Nat.card_congr (ConnectedComponents.equivOfIsOpenOfIsConnected (U := fun b : Bool ↦ cond b A B)
+    (Bool.forall_bool.2 ⟨h.isOpen_right, h.isOpen_left⟩) (pairwise_disjoint_on_bool.2 h.disjoint)
+    (by rw [← union_eq_iUnion, h.union_eq]) (Bool.forall_bool.2 ⟨hB, hA⟩))).trans
+    (Nat.card_eq_fintype_card.trans Fintype.card_bool)
 
 end IsSidePair
 
