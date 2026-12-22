@@ -54,8 +54,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} [LocallySmal
   [(J.W (A := ModuleCat.{w} Λ)).IsMonoidal]
 
 /-- The stalks of the free covers `Λ[F]` are flat. -/
-instance preservesFiniteLimits_tensorLeft_sheafFiber_freeCover_obj
-    [J.HasSheafCompose (forget (ModuleCat.{w} Λ))] (F : Sheaf J (ModuleCat.{w} Λ)) :
+instance preservesFiniteLimits_tensorLeft_sheafFiber_freeCover_obj (F : Sheaf J (ModuleCat.{w} Λ)) :
     PreservesFiniteLimits (tensorLeft (Φ.sheafFiber.obj ((Sheaf.freeCover J Λ).obj F))) :=
   (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp (Φ.flat_sheafFiber_obj _)
 

@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.AB
+public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
@@ -72,8 +73,6 @@ instance hasCountableCoproducts_moduleCat : HasCountableCoproducts (Sheaf J (Mod
 instance hasColimitsOfShape_discrete_moduleCat {β : Type} [Countable β] :
     HasColimitsOfShape (Discrete β) (Sheaf J (ModuleCat.{u} Λ)) :=
   Sheaf.instHasColimitsOfShape
-
-variable [J.HasSheafCompose (forget (ModuleCat.{u} Λ))]
 
 /-- The functor sending a sheaf `F` of `Λ`-modules to the sheafification of the presheaf
 `U ↦ Λ[F(U)]` of free modules on its sets of sections. -/
