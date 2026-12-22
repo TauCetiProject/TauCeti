@@ -35,7 +35,10 @@ of the Choi matrix. In that case `LinearIndependent.krausStinespringEquiv` is th
 canonical Stinespring space onto `ℂ^(ι × n)` given by uniqueness of minimal dilations.
 Consequently the minimal Stinespring space of a completely positive map
 `φ : M_n(ℂ) → M_m(ℂ)` has dimension
-`rank(Choi φ) * n` (`CompletelyPositiveMap.finrank_stinespring_compToEuclideanCLM`).
+`rank(Choi φ) * n` (`CompletelyPositiveMap.finrank_stinespring_compToEuclideanCLM`). For the Kraus
+map of an arbitrary family `V` the rank of the Choi matrix is the dimension of the span of the
+`V k` (`TauCeti.rank_choiMatrix_krausMap`), so this dimension is `dim (span V) * n`
+(`Matrix.finrank_stinespring_compToEuclideanCLM_krausMap`).
 
 `LinearIndependent.krausStinespringEquiv` and its simp lemmas are modelled on
 `PositiveLinearMap.gnsStinespringEquiv`, the analogous unitary for the GNS dilation.
@@ -61,21 +64,21 @@ variable {ι n m : Type*} [Fintype ι] [DecidableEq ι] [Fintype n] [DecidableEq
 namespace CStarMatrix
 
 variable (ι n) in
-/-- The representation `a ↦ 1_ι ⊗ a` of `M_n(ℂ)` on `ℂ^(ι × n)`: the direct sum of
+/-- The unital representation `a ↦ 1_ι ⊗ a` of `M_n(ℂ)` on `ℂ^(ι × n)`: the direct sum of
 `Fintype.card ι` copies of the identity representation of `M_n(ℂ)` on `ℂ^n`. It is the
 representation of the Stinespring dilation of a Kraus map with Kraus operators indexed by `ι`. -/
-noncomputable def krausDilationRep : CStarMatrix n n ℂ →⋆ₙₐ[ℂ]
+noncomputable def krausDilationRep : CStarMatrix n n ℂ →⋆ₐ[ℂ]
     (EuclideanSpace ℂ (ι × n) →L[ℂ] EuclideanSpace ℂ (ι × n)) :=
-  ((Matrix.toEuclideanCLM (n := ι × n) (𝕜 := ℂ)).toStarAlgHom.comp <|
+  (Matrix.toEuclideanCLM (n := ι × n) (𝕜 := ℂ)).toStarAlgHom.comp <|
     (Matrix.oneKroneckerStarAlgHom ℂ (m := ι) n).comp
-      (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).symm.toStarAlgHom).toNonUnitalStarAlgHom
+      (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).symm.toStarAlgHom
 
 /-- `krausDilationRep ι n a` is the operator of the matrix `1_ι ⊗ a`. -/
 theorem krausDilationRep_apply (a : CStarMatrix n n ℂ) :
     krausDilationRep ι n a =
       Matrix.toEuclideanCLM (n := ι × n) (𝕜 := ℂ) ((1 : Matrix ι ι ℂ) ⊗ₖ ofMatrix.symm a) := by
-  rw [krausDilationRep, StarAlgHom.coe_toNonUnitalStarAlgHom, StarAlgHom.comp_apply,
-    StarAlgHom.comp_apply, Matrix.oneKroneckerStarAlgHom_apply]
+  rw [krausDilationRep, StarAlgHom.comp_apply, StarAlgHom.comp_apply,
+    Matrix.oneKroneckerStarAlgHom_apply]
   -- `ofMatrixStarAlgEquiv` is `ofMatrix` bundled, by definition.
   rfl
 
@@ -87,12 +90,6 @@ theorem krausDilationRep_apply_apply (a : CStarMatrix n n ℂ) (y : EuclideanSpa
     WithLp.ofLp_toLp, Matrix.one_kronecker_mulVec_apply]
   -- `ofMatrix.symm a` is the matrix `a`, by definition.
   rfl
-
-variable (ι n) in
-/-- `krausDilationRep ι n` is unital. -/
-@[simp]
-theorem krausDilationRep_one : krausDilationRep ι n 1 = 1 := by
-  simp [krausDilationRep]
 
 end CStarMatrix
 
@@ -250,7 +247,7 @@ operator to `krausDilationOp V` and intertwines the Stinespring representation w
 `krausDilationRep ι n`. -/
 noncomputable def krausStinespringEquiv {V : ι → Matrix n m ℂ} (hV : LinearIndependent ℂ V) :
     (krausMap V).compToEuclideanCLM.Stinespring ≃ₗᵢ[ℂ] EuclideanSpace ℂ (ι × n) :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv (krausDilationRep ι n)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv (krausDilationRep ι n).toNonUnitalStarAlgHom
     (krausDilationOp V) (krausMap_dilation_eq V) hV.krausMap_dilation_minimal
 
 /-- `krausStinespringEquiv` sends the Stinespring operator to `krausDilationOp V`. -/
@@ -259,7 +256,8 @@ theorem krausStinespringEquiv_stinespringOp {V : ι → Matrix n m ℂ} (hV : Li
     (ξ : EuclideanSpace ℂ m) :
     krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.stinespringOp ξ) =
       krausDilationOp V ξ :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_stinespringOp _ _ (krausMap_dilation_eq V)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_stinespringOp
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal ξ
 
 /-- `krausStinespringEquiv` intertwines the Stinespring representation with `krausDilationRep ι n`.
@@ -269,7 +267,8 @@ theorem krausStinespringEquiv_intertwines {V : ι → Matrix n m ℂ} (hV : Line
     (a : CStarMatrix n n ℂ) (x : (krausMap V).compToEuclideanCLM.Stinespring) :
     krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.stinespringHom a x) =
       krausDilationRep ι n a (krausStinespringEquiv hV x) :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_intertwines _ _ (krausMap_dilation_eq V)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_intertwines
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal a x
 
 /-- `krausStinespringEquiv` on a canonical generator of the Stinespring space. -/
@@ -278,8 +277,9 @@ theorem krausStinespringEquiv_apply_coe {V : ι → Matrix n m ℂ} (hV : Linear
     (t : CStarMatrix n n ℂ ⊗[ℂ] EuclideanSpace ℂ m) :
     krausStinespringEquiv hV ((krausMap V).compToEuclideanCLM.toPreStinespring t :
         (krausMap V).compToEuclideanCLM.Stinespring) =
-      (krausDilationRep ι n).stinespringLiftLinear (krausDilationOp V) t :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_apply_coe _ _ (krausMap_dilation_eq V)
+      (krausDilationRep ι n).toNonUnitalStarAlgHom.stinespringLiftLinear (krausDilationOp V) t :=
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_apply_coe
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal t
 
 /-- The inverse of `krausStinespringEquiv` sends `krausDilationOp V` to the Stinespring operator.
@@ -289,7 +289,8 @@ theorem krausStinespringEquiv_symm_krausDilationOp {V : ι → Matrix n m ℂ}
     (hV : LinearIndependent ℂ V) (ξ : EuclideanSpace ℂ m) :
     (krausStinespringEquiv hV).symm (krausDilationOp V ξ) =
       (krausMap V).compToEuclideanCLM.stinespringOp ξ :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_apply_op _ _ (krausMap_dilation_eq V)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_apply_op
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal ξ
 
 /-- The inverse of `krausStinespringEquiv` intertwines `krausDilationRep ι n` with the Stinespring
@@ -299,7 +300,8 @@ theorem krausStinespringEquiv_symm_intertwines {V : ι → Matrix n m ℂ}
     (hV : LinearIndependent ℂ V) (a : CStarMatrix n n ℂ) (y : EuclideanSpace ℂ (ι × n)) :
     (krausStinespringEquiv hV).symm (krausDilationRep ι n a y) =
       (krausMap V).compToEuclideanCLM.stinespringHom a ((krausStinespringEquiv hV).symm y) :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_intertwines _ _ (krausMap_dilation_eq V)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_symm_intertwines
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal a y
 
 /-- Any unitary that sends the Stinespring operator to `krausDilationOp V` and intertwines the
@@ -310,19 +312,9 @@ theorem krausStinespringEquiv_unique {V : ι → Matrix n m ℂ} (hV : LinearInd
     (hrep : ∀ a x, U ((krausMap V).compToEuclideanCLM.stinespringHom a x) =
       krausDilationRep ι n a (U x)) :
     U = krausStinespringEquiv hV :=
-  (krausMap V).compToEuclideanCLM.stinespringEquiv_unique _ _ (krausMap_dilation_eq V)
+  (krausMap V).compToEuclideanCLM.stinespringEquiv_unique
+    (krausDilationRep ι n).toNonUnitalStarAlgHom (krausDilationOp V) (krausMap_dilation_eq V)
     hV.krausMap_dilation_minimal U hop hrep
-
-omit [DecidableEq ι] [DecidableEq n] in
-/-- The minimal Stinespring space of the Kraus map of a linearly independent family
-`V : ι → Matrix n m ℂ` has dimension `Fintype.card ι * Fintype.card n`. -/
-theorem finrank_stinespring_compToEuclideanCLM_krausMap {V : ι → Matrix n m ℂ}
-    (hV : LinearIndependent ℂ V) :
-    Module.finrank ℂ (krausMap V).compToEuclideanCLM.Stinespring =
-      Fintype.card ι * Fintype.card n := by
-  classical
-  rw [(krausStinespringEquiv hV).toLinearEquiv.finrank_eq, finrank_euclideanSpace,
-    Fintype.card_prod]
 
 end LinearIndependent
 
@@ -337,7 +329,35 @@ theorem finrank_stinespring_compToEuclideanCLM (φ : CStarMatrix n n ℂ →CP C
   obtain ⟨V, hV⟩ := φ.exists_krausMap_eq
   have hli : LinearIndependent ℂ V := by
     rw [← TauCeti.rank_choiMatrix_krausMap_eq_card_iff, hV, Fintype.card_fin]
-  have h := hli.finrank_stinespring_compToEuclideanCLM_krausMap
-  rwa [hV, Fintype.card_fin] at h
+  have h := hli.krausStinespringEquiv.toLinearEquiv.finrank_eq
+  rwa [hV, finrank_euclideanSpace, Fintype.card_prod, Fintype.card_fin] at h
 
 end CompletelyPositiveMap
+
+namespace Matrix
+
+omit [DecidableEq ι] [DecidableEq n] in
+/-- The minimal Stinespring space of the Kraus map of a family `V : ι → Matrix n m ℂ` has
+dimension `d * Fintype.card n`, where `d` is the dimension of the span of the Kraus operators
+`V k`. -/
+theorem finrank_stinespring_compToEuclideanCLM_krausMap (V : ι → Matrix n m ℂ) :
+    Module.finrank ℂ (krausMap V).compToEuclideanCLM.Stinespring =
+      Module.finrank ℂ (Submodule.span ℂ (Set.range V)) * Fintype.card n := by
+  classical
+  rw [CompletelyPositiveMap.finrank_stinespring_compToEuclideanCLM,
+    TauCeti.rank_choiMatrix_krausMap]
+
+end Matrix
+
+namespace LinearIndependent
+
+omit [DecidableEq ι] [DecidableEq n] in
+/-- The minimal Stinespring space of the Kraus map of a linearly independent family
+`V : ι → Matrix n m ℂ` has dimension `Fintype.card ι * Fintype.card n`. -/
+theorem finrank_stinespring_compToEuclideanCLM_krausMap {V : ι → Matrix n m ℂ}
+    (hV : LinearIndependent ℂ V) :
+    Module.finrank ℂ (Matrix.krausMap V).compToEuclideanCLM.Stinespring =
+      Fintype.card ι * Fintype.card n := by
+  rw [Matrix.finrank_stinespring_compToEuclideanCLM_krausMap, finrank_span_eq_card hV]
+
+end LinearIndependent
