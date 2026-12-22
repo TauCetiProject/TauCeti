@@ -179,12 +179,13 @@ theorem complex_multiplication_theta {d : ℕ} [NeZero d] (hp : Nat.Prime d) (hd
 torsion points `x Ω₀`, `x ∈ ℚ(√-d)`, have bounded conjugates under the automorphisms of `ℂ` that
 fix `ω = (1 + √-d) / 2`: by complex multiplication each conjugate is such a value for a
 conjugate lattice, and these values are bounded uniformly in the lattice. -/
-theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le {d : ℕ} [NeZero d]
+theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le {d : ℕ}
     (hp : Nat.Prime d) (hd : d % 8 = 7) {L : PeriodPair} {t a₁ : ℂ}
     (hC : L.IsCMLattice d t a₁) {Ω₀ : ℂ} (h₀ : Ω₀ ∈ L.lattice) :
     ∃ M : ℝ, ∀ σ : ℂ ≃+* ℂ, σ (cmOmega d) = cmOmega d → ∀ x : Kcm(d),
       ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
         (L.translatedTheta t) 0)‖ ≤ M := by
+  have : NeZero d := ⟨hp.ne_zero⟩
   obtain ⟨M, hM⟩ := exists_norm_twistedTranslate_translatedTheta_le hp.squarefree
     (N := 2) two_ne_zero
   refine ⟨M, fun σ hσ x ↦ ?_⟩
