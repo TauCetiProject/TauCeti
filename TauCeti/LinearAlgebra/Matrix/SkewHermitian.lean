@@ -30,7 +30,8 @@ equivalence between the skew-Hermitian matrices indexed by `n` and by `m`
   with the real matrices.
 * `Matrix.skewAdjointCoords_apply`, `Matrix.coe_skewAdjointCoords_symm_apply`: its entries and
   those of its inverse.
-* `Matrix.reindexSkewAdjoint`: reindexing skew-Hermitian matrices along an equivalence.
+* `Matrix.reindexSkewAdjoint`: reindexing skew-Hermitian matrices along an equivalence, with
+  `Matrix.reindexSkewAdjoint_refl` and `Matrix.reindexSkewAdjoint_trans`.
 
 ## Provenance
 
@@ -119,6 +120,19 @@ theorem coe_reindexSkewAdjoint_apply (e : n ≃ m) (S : skewAdjoint.submodule R 
 @[simp]
 theorem symm_reindexSkewAdjoint (e : n ≃ m) :
     (reindexSkewAdjoint R (α := α) e).symm = reindexSkewAdjoint R e.symm :=
+  (rfl)
+
+/-- Reindexing along the identity equivalence is the identity. -/
+@[simp]
+theorem reindexSkewAdjoint_refl :
+    reindexSkewAdjoint R (α := α) (Equiv.refl n) = LinearEquiv.refl R _ :=
+  (rfl)
+
+/-- Reindexing along `e` and then along `e'` is reindexing along `e.trans e'`. -/
+@[simp]
+theorem reindexSkewAdjoint_trans {p : Type*} (e : n ≃ m) (e' : m ≃ p) :
+    (reindexSkewAdjoint R (α := α) e).trans (reindexSkewAdjoint R e') =
+      reindexSkewAdjoint R (e.trans e') :=
   (rfl)
 
 end Reindex
