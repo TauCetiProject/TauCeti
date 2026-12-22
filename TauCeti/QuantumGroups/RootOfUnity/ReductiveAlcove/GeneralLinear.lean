@@ -41,18 +41,6 @@ universe u
 
 variable {n ℓ : ℕ}
 
-/-- The coroot of `e_a - e_b` takes `x + ρ` to `x_a - x_b + (b - a)`. -/
-private theorem coroot'_integralWeight_add_weylVector (p : DiagonalRootIndex.{u} (n + 1))
-    (x : Fin (n + 1) → ℤ) :
-    (rationalRootPairing.{u} n).coroot' p
-        (integralWeight x + weylVector (rationalRootPairing n) (rationalRootBase n)) =
-      ((x p.val.1.down - x p.val.2.down +
-        (((p.val.2.down : ℕ) : ℤ) - ((p.val.1.down : ℕ) : ℤ)) : ℤ) : ℚ) := by
-  rw [weylVector_rationalRootBase, map_add, map_smul, coroot'_integralWeight,
-    coroot'_integralWeight, smul_eq_mul]
-  push_cast
-  ring
-
 /-- **The integral weights in the level-`ℓ` alcove of `GL_(n+1)`** are the decreasing vectors `x`
 with `x₀ - x_n ≤ ℓ - (n + 1)`. For `GL₁` there are no roots, and the alcove contains every weight;
 the formula says so because `ℓ ≥ 1`. -/

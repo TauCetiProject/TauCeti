@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
+public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.RootSystem.CorootKer
-import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominant
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 
 /-!
@@ -29,21 +28,26 @@ about `C_ℓ ∩ X` below are for an arbitrary subgroup `X` of `M`.
 
 In the quantum group at a root of unity `q`, `ℓ` is the order of `q²` and `d` is a symmetrizer. The
 results before the comparison with an irreducible root pairing hold for any `d`, except that
-stability under `-w₀` assumes that `d` is invariant under the reflections. So they include `d = 1`,
-where `ℓ_β = ℓ` for every root.
+stability under `-w₀` assumes that `-w₀` preserves the levels `ℓ_β`. So they include `d = 1`, where
+`ℓ_β = ℓ` for every root.
 
 Neither irreducibility nor semisimplicity is assumed, so this applies to the root datum of a
 reductive group such as `GL_n`. The conditions at the positive roots of one simple factor only
-involve that factor, so this is the alcove cut out one simple factor at a time. The definitions
-`RootPairing.fundamentalAlcove` and `RootPairing.Base.levelAlcove` instead bound the coroot of a
-single highest root, which describes the alcove only for an irreducible root pairing. For an
-irreducible root pairing and a symmetrizer `d`, a vector `λ` with natural values on the simple
-coroots lies in `C_ℓ` exactly when `λ + ρ` lies in the fundamental alcove of the level-`ℓ` pairing
-(`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`). It follows that
-`C_ℓ` is `RootPairing.Base.levelAlcove` when every `d_β` is prime to `ℓ` and the lacing number does
-not divide `ℓ`, and when every `d_β` divides `ℓ` and `d_θ` is the lacing number for the highest
-root `θ` (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_coprime`,
-`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_dvd`).
+involve that factor, so this is the alcove cut out one simple factor at a time. By contrast,
+`RootPairing.fundamentalAlcove` bounds the highest root of a pairing, and
+`RootPairing.Base.levelAlcove` bounds the coroot of the highest root or of the highest short root.
+With several simple factors a single such bound does not suffice in general: for `A₁ × A₁` it leaves
+one of the two coordinates unbounded.
+
+For an irreducible root pairing and a symmetrizer `d`, a vector `λ` with natural values on the
+simple coroots lies in `C_ℓ` exactly when `λ + ρ` lies in the fundamental alcove of the level-`ℓ`
+pairing (`RootPairing.Base.mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove`). For an
+irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` in two cases:
+* `d_β` is prime to `ℓ` for every positive root `β`, and the lacing number does not divide `ℓ`
+  (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_coprime`). Here `d` need not be a
+  symmetrizer.
+* `d` is a symmetrizer, every `d_β` divides `ℓ`, and `d_θ` is the lacing number for the highest
+  root `θ` (`RootPairing.Base.rootLevelAlcove_eq_levelAlcove_of_dvd`).
 
 Write `M^W` for the vectors killed by every coroot (`RootPairing.corootKer`), which vanish exactly
 when `P` is semisimple. The alcove is a union of cosets of `M^W`, finitely many of them, and it can
@@ -64,7 +68,10 @@ exactly when `X` contains no nonzero weight killed by every coroot.
   when `X ∩ M^W = 0`.**
 * `RootPairing.Base.zero_mem_rootLevelAlcove_iff`, `RootPairing.Base.nonempty_rootLevelAlcove_iff`:
   when `0` lies in `C_ℓ`, and that `C_ℓ` is empty otherwise.
-* `RootPairing.Base.neg_longestElement_smul_mem_rootLevelAlcove`: `C_ℓ` is stable under `-w₀`.
+* `RootPairing.Base.neg_longestElement_smul_mem_rootLevelAlcove_of_opposition`: `C_ℓ` is stable
+  under `-w₀` when `-w₀` preserves the levels of the positive roots, and
+  `RootPairing.Base.neg_longestElement_smul_mem_rootLevelAlcove`: this holds when the levels are
+  invariant under the reflections.
 
 ## References
 
@@ -129,7 +136,8 @@ end Preorder
 
 section Ordered
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced]
+variable [PartialOrder R] [IsStrictOrderedRing R] [IsDomain R] [P.IsCrystallographic]
+  [P.IsReduced]
 
 /-- Every simple coroot takes a value below `ℓ_α` on the alcove. -/
 theorem coroot'_lt_of_mem_rootLevelAlcove (hx : x ∈ b.rootLevelAlcove d ℓ) {i : ι}
@@ -170,13 +178,11 @@ theorem finite_rootLevelAlcove_inter_iff (X : AddSubgroup M)
   -- `x + n z` lies in `C_ℓ ∩ X` for every natural number `n`.
   obtain ⟨x, hx, hxX⟩ := hne
   by_contra hz0
-  refine Set.infinite_range_of_injective (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
-    (hfin.subset ?_)
-  · have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-    have h : (m : R) • z = (n : R) • z := by simpa [Nat.cast_smul_eq_nsmul] using hmn
-    exact Nat.cast_injective (smul_left_injective R hz0 h)
-  · rintro _ ⟨n, rfl⟩
-    exact ⟨(add_mem_rootLevelAlcove_iff (nsmul_mem hz n)).mpr hx, add_mem hxX (nsmul_mem hzX n)⟩
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have := HasUniqueDiv.of_isTorsionFree R M
+  refine (infinite_range_add_nsmul_iff x z).mpr hz0 (hfin.subset ?_)
+  rintro _ ⟨n, rfl⟩
+  exact ⟨(add_mem_rootLevelAlcove_iff (nsmul_mem hz n)).mpr hx, add_mem hxX (nsmul_mem hzX n)⟩
 
 /-- **`0` lies in the alcove exactly when the height of `β^∨` is less than `ℓ_β`** for every
 positive root `β`. -/
@@ -196,18 +202,21 @@ theorem nonempty_rootLevelAlcove_iff :
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨fun _ _ ↦ ⟨0, by simp⟩, fun j hj ↦ lt_of_le_of_lt ?_ (hx.2 j hj)⟩,
     fun h ↦ ⟨0, h⟩⟩
   rw [zero_add, map_add, le_add_iff_nonneg_left]
-  refine coroot'_nonneg_of_mem_posRoots P b ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)
+  exact coroot'_nonneg_of_mem_posRoots P b (mem_dominantChamber_of_forall_exists_natCast hx.1)
     ((mem_posRoots P b j).mpr hj)
-  obtain ⟨n, hn⟩ := hx.1 i hi
-  exact hn ▸ n.cast_nonneg
 
-/-- **The alcove is stable under `-w₀`**, for the longest element `w₀` of the Weyl group: `-w₀`
-permutes the simple coroots and the positive coroots, and preserves `ℓ_β` when `d` is invariant
-under the reflections. This holds for a symmetrizer
-(`RootPairing.IsSymmetrizer.apply_reflectionPerm`) and for a constant `d`. -/
-theorem neg_longestElement_smul_mem_rootLevelAlcove (hd : ∀ i j, d (P.reflectionPerm i j) = d j)
-    (hx : x ∈ b.rootLevelAlcove d ℓ) :
-    -(longestElement P b • x) ∈ b.rootLevelAlcove d ℓ := by
+end Ordered
+
+section Opposition
+
+variable [Preorder R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
+
+/-- **The alcove is stable under `-w₀`**, for the longest element `w₀` of the Weyl group, when `-w₀`
+preserves the levels of the positive roots: `-w₀` permutes the simple coroots and the positive
+coroots. -/
+theorem neg_longestElement_smul_mem_rootLevelAlcove_of_opposition
+    (hl : ∀ j, b.IsPos j → rootLevel d ℓ (opposition P b j) = rootLevel d ℓ j)
+    (hx : x ∈ b.rootLevelAlcove d ℓ) : -(longestElement P b • x) ∈ b.rootLevelAlcove d ℓ := by
   have key (j : ι) : P.coroot' j (-(longestElement P b • x)) = P.coroot' (opposition P b j) x := by
     rw [coroot'_opposition, map_neg]
   refine ⟨fun i hi ↦ ?_, fun j hj ↦ ?_⟩
@@ -215,15 +224,46 @@ theorem neg_longestElement_smul_mem_rootLevelAlcove (hd : ∀ i j, d (P.reflecti
     exact ⟨n, by rw [key, hn]⟩
   · have hρ : P.coroot' j (weylVector P b) = P.coroot' (opposition P b j) (weylVector P b) := by
       rw [coroot'_opposition, longestElement_smul_weylVector, map_neg, neg_neg]
-    have hl : rootLevel d ℓ (opposition P b j) = rootLevel d ℓ j := by
-      have h : opposition P b j = P.reflectionPerm (P.weylGroupToPerm (longestElement P b) j)
-          (P.weylGroupToPerm (longestElement P b) j) := P.root.injective <| by
-        rw [root_opposition, root_reflectionPerm, reflection_apply_self, weylGroup_apply_root]
-      rw [h, rootLevel_def, hd, ← rootLevel_def, rootLevel_weylGroupToPerm hd]
-    rw [map_add, key, hρ, ← map_add, ← hl]
+    rw [map_add, key, hρ, ← map_add, ← hl j hj]
     exact hx.2 _ (isPos_opposition hj)
 
-end Ordered
+/-- **The alcove is stable under `-w₀`** when the levels `ℓ_β` are invariant under the reflections.
+They are for a symmetrizer `d` (`RootPairing.IsSymmetrizer.rootLevel_reflectionPerm`), for a
+constant `d`, and when every `d_β` is prime to `ℓ`. -/
+theorem neg_longestElement_smul_mem_rootLevelAlcove
+    (hl : ∀ i j, rootLevel d ℓ (P.reflectionPerm i j) = rootLevel d ℓ j)
+    (hx : x ∈ b.rootLevelAlcove d ℓ) : -(longestElement P b • x) ∈ b.rootLevelAlcove d ℓ := by
+  refine neg_longestElement_smul_mem_rootLevelAlcove_of_opposition (fun j _ ↦ ?_) hx
+  have h : opposition P b j = P.reflectionPerm (P.weylGroupToPerm (longestElement P b) j)
+      (P.weylGroupToPerm (longestElement P b) j) := P.root.injective <| by
+    rw [root_opposition, root_reflectionPerm, reflection_apply_self, weylGroup_apply_root]
+  rw [h, hl, rootLevel_weylGroupToPerm hl]
+
+end Opposition
+
+section Coprime
+
+variable {ι R M N : Type*} [Fintype ι] [Nonempty ι] [CommRing R] [PartialOrder R]
+  [IsStrictOrderedRing R] [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+  [Invertible (2 : R)] {d : ι → ℕ} {ℓ : ℕ} {b : P.Base}
+
+/-- For an irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` when the lacing number
+does not divide `ℓ` and `d_β` is prime to `ℓ` for every positive root `β`. Then `ℓ_β = ℓ`, and the
+largest of the pairings `⟨λ + ρ, β^∨⟩` is the one at the highest short root. -/
+theorem rootLevelAlcove_eq_levelAlcove_of_coprime (hm : ¬b.lacingNumber ∣ (ℓ : ℤ))
+    (h : ∀ j, b.IsPos j → ℓ.Coprime (d j)) : b.rootLevelAlcove d ℓ = b.levelAlcove ℓ := by
+  ext x
+  rw [mem_rootLevelAlcove_iff, mem_levelAlcove_iff_of_not_dvd hm]
+  refine and_congr_right fun hx ↦ ⟨fun H ↦ ?_, fun H j hj ↦ ?_⟩
+  · have hs := H _ b.isPos_highestShortRoot
+    rwa [rootLevel_of_coprime (h _ b.isPos_highestShortRoot)] at hs
+  · rw [rootLevel_of_coprime (h j hj)]
+    refine (coroot'_le_coroot'_highestShortRoot (fun i hi ↦ ?_) j).trans_lt H
+    exact (coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hx)
+      (b.isPos_of_mem_support hi)).le
+
+end Coprime
 
 section Irreducible
 
@@ -242,15 +282,6 @@ theorem mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove [Finite ι]
   exact coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hx) hj
 
 variable [Fintype ι]
-
-include hd in
-/-- For an irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` when the lacing number
-does not divide `ℓ` and every `d_β` is prime to `ℓ`. -/
-theorem rootLevelAlcove_eq_levelAlcove_of_coprime (hm : ¬b.lacingNumber ∣ (ℓ : ℤ))
-    (h : ∀ i, ℓ.Coprime (d i)) : b.rootLevelAlcove d ℓ = b.levelAlcove ℓ := by
-  ext x
-  rw [mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd,
-    mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime hd hm h]
 
 include hd in
 /-- For an irreducible root pairing, `C_ℓ` is `RootPairing.Base.levelAlcove` when every `d_β`

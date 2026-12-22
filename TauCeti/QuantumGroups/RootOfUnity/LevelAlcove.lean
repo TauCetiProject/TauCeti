@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.QuantumGroups.RootOfUnity.Alcove
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominant
+import TauCeti.LinearAlgebra.RootSystem.Chamber
 
 /-!
 # The level-`ℓ` alcove as the fundamental alcove of the level-`ℓ` pairing

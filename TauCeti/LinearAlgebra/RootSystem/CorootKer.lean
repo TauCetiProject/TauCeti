@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Sets of weights and the weights killed by every coroot
@@ -59,9 +58,8 @@ theorem Base.finite_image_mkQ_corootKer (b : P.Base) {S : Set M} (c : ι → ℕ
   -- `L` records the values of the simple coroots; its kernel is `P.corootKer`.
   let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
   have hL : P.corootKer = LinearMap.ker L := by
-    rw [← b.iInf_ker_coroot'_support_eq_corootKer]
-    ext x
-    simp [L, funext_iff]
+    simpa only [L, LinearMap.ker_pi, iInf_subtype] using
+      b.iInf_ker_coroot'_support_eq_corootKer.symm
   refine Set.Finite.of_finite_image (f := P.corootKer.liftQ L hL.le) ?_
     (LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hL.ge)).injOn
   refine (Set.Finite.pi' fun i : b.support ↦
