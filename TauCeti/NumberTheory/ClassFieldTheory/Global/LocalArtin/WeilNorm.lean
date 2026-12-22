@@ -29,7 +29,8 @@ The archimedean ones are the inverses of the Weil norms under the geometric iden
 `W_ℝ^ab ≅ ℝˣ` and `W_ℂ = ℂˣ`, which are `‖x‖_w`
 (`coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal`,
 `coe_absNorm_embedding_of_isComplex`); the latter multiply to `|N_{K/ℚ}(x)|` over the infinite
-places (`prod_mul_prod_weilNorm_geometric_infinitePlace`).
+places (`prod_mul_prod_weilNorm_geometric_infinitePlace`), so the arithmetic ones multiply to
+`|N_{K/ℚ}(x)|⁻¹` (`prod_mul_prod_weilNorm_localWeilArtin_infinitePlace`).
 
 By the product formula the finite-place factors multiply to `|N_{K/ℚ}(x)|`
 (`finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion`) and all the factors
@@ -121,6 +122,17 @@ theorem finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion (x : K
     Rat.cast_abs]
 
 open scoped Classical in
+/-- The normalized absolute values of `x ∈ Kˣ` at the real and at the complex places multiply to
+`|N_{K/ℚ}(x)|`. -/
+private theorem prod_mul_prod_normalizedAbsValue_inr (x : Kˣ) :
+    (∏ w : {w : InfinitePlace K // w.IsReal}, normalizedAbsValue (.inr w.val) (x : K)) *
+      (∏ w : {w : InfinitePlace K // w.IsComplex}, normalizedAbsValue (.inr w.val) (x : K)) =
+      |Algebra.norm ℚ (x : K)| := by
+  rw [← InfinitePlace.prod_eq_prod_mul_prod (fun w ↦ normalizedAbsValue (.inr w) (x : K))]
+  simp only [normalizedAbsValue_inr]
+  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
+
+open scoped Classical in
 /-- At the infinite places, the Weil norms of the images of `x ∈ Kˣ` under the geometric
 identifications `W_ℝ^ab ≅ ℝˣ` (`WeilGroupReal.topologicalAbelianizationEquiv`) and `W_ℂ = ℂˣ`
 multiply to `|N_{K/ℚ}(x)|`. -/
@@ -135,9 +147,26 @@ theorem prod_mul_prod_weilNorm_geometric_infinitePlace (x : Kˣ) :
       coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal
         w.property x,
     Fintype.prod_congr _ _ fun w ↦ coe_absNorm_embedding_of_isComplex w.property x,
-    ← InfinitePlace.prod_eq_prod_mul_prod (fun w ↦ normalizedAbsValue (.inr w) (x : K))]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
+    prod_mul_prod_normalizedAbsValue_inr]
+
+open scoped Classical in
+/-- At the infinite places, the Weil norms of the arithmetic Artin symbols of `x ∈ Kˣ`, through
+`WeilGroupReal.localWeilArtinEquiv` and `WeilGroupComplex.localWeilArtinEquiv`, multiply to
+`|N_{K/ℚ}(x)|⁻¹`. -/
+theorem prod_mul_prod_weilNorm_localWeilArtin_infinitePlace (x : Kˣ) :
+    (∏ w : {w : InfinitePlace K // w.IsReal},
+        ((WeilGroupReal.absNormAbelianization (WeilGroupReal.localWeilArtinEquiv
+          (Units.map (w.val.embedding_of_isReal w.property : K →* ℝ) x)) : ℝˣ) : ℝ)) *
+      (∏ w : {w : InfinitePlace K // w.IsComplex},
+        ((WeilGroupComplex.absNorm (WeilGroupComplex.localWeilArtinEquiv
+          (Units.map (w.val.embedding : K →* ℂ) x)) : ℝˣ) : ℝ)) =
+      (|Algebra.norm ℚ (x : K)| : ℝ)⁻¹ := by
+  rw [Fintype.prod_congr _ _ fun w ↦
+      coe_absNormAbelianization_localWeilArtinEquiv_embedding_of_isReal w.property x,
+    Fintype.prod_congr _ _ fun w ↦
+      coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex w.property x,
+    Finset.prod_inv_distrib, Finset.prod_inv_distrib, ← mul_inv,
+    prod_mul_prod_normalizedAbsValue_inr, Rat.cast_abs]
 
 open scoped Classical in
 /-- **The Weil norms of the arithmetic local Artin symbols of a global element multiply to `1`.**
@@ -155,17 +184,8 @@ theorem finprod_mul_prod_mul_prod_weilNorm_localWeilArtin_eq_one (x : Kˣ) :
       (∏ w : {w : InfinitePlace K // w.IsComplex},
         ((WeilGroupComplex.absNorm (WeilGroupComplex.localWeilArtinEquiv
           (Units.map (w.val.embedding : K →* ℂ) x)) : ℝˣ) : ℝ)) = 1 := by
-  rw [finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion,
-    Fintype.prod_congr _ _ fun w ↦
-      (coe_absNormAbelianization_localWeilArtinEquiv_embedding_of_isReal w.property x).trans
-        (congrArg Inv.inv
-          (coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal
-            w.property x).symm),
-    Fintype.prod_congr _ _ fun w ↦
-      (coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex w.property x).trans
-        (congrArg Inv.inv (coe_absNorm_embedding_of_isComplex w.property x).symm),
-    Finset.prod_inv_distrib, Finset.prod_inv_distrib, mul_assoc, ← mul_inv,
-    prod_mul_prod_weilNorm_geometric_infinitePlace,
+  rw [finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion, mul_assoc,
+    prod_mul_prod_weilNorm_localWeilArtin_infinitePlace, Rat.cast_abs,
     mul_inv_cancel₀ (by simp [Algebra.norm_eq_zero_iff])]
 
 open scoped Classical in
