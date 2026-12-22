@@ -17,9 +17,10 @@ import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 Let `R` be a commutative ring. A Weierstrass equation
 `y² + a₁xy + a₃y = x³ + a₂x² + a₄x + a₆` over `R[t]` has *weight at most `d`* when
 `deg aᵢ ≤ i·d` for `i = 1, 2, 3, 4, 6` (`WeierstrassCurve.HasWeightAtMost`). These are the
-Weierstrass data of an elliptic surface over `ℙ¹` with fundamental line bundle `𝒪(d)`, read in the
-affine chart with coordinate `t`: the coefficient `aᵢ` is a section of `𝒪(i·d)`. In the chart with
-coordinate `s = 1/t` the same data are the coefficients `aᵢ'(s) = s^(i·d) aᵢ(1/s)`, the
+Weierstrass data on `ℙ¹` with line bundle `𝒪(d)`, read in the affine chart with coordinate `t`:
+the coefficient `aᵢ` is a section of `𝒪(i·d)`. When `Δ ≠ 0` (and the data are minimal) they are
+the Weierstrass data of an elliptic surface over `ℙ¹` with fundamental line bundle `𝒪(d)`. In the
+chart with coordinate `s = 1/t` the same data are the coefficients `aᵢ'(s) = s^(i·d) aᵢ(1/s)`, the
 reflections of the `aᵢ` at the bounds `i·d` (`WeierstrassCurve.reflect`).
 
 The derived quantities have the weights of their names: `deg b₂ ≤ 2d`, `deg b₄ ≤ 4d`,
@@ -223,72 +224,61 @@ namespace HasWeightAtMost
 
 variable {W : WeierstrassCurve R[X]} {d : ℕ}
 
-/-- The unit `u = T^(-d)` of the Laurent polynomials. In the Laurent polynomials, the chart at
-infinity is the substitution `T ↦ T⁻¹` followed by the change of variables with this `u`. -/
-private noncomputable def chartUnit (d : ℕ) : (R[T;T⁻¹])ˣ where
-  val := T (-d)
-  inv := T d
-  val_inv := by rw [← T_add, neg_add_cancel, T_zero]
-  inv_val := by rw [← T_add, add_neg_cancel, T_zero]
-
-private theorem coe_chartUnit_inv (d : ℕ) :
-    (((chartUnit (R := R) d)⁻¹ : (R[T;T⁻¹])ˣ) : R[T;T⁻¹]) = T d :=
-  (rfl)
-
 /-- In the Laurent polynomials, the chart at infinity is the image of the substitution
-`T ↦ T⁻¹` under the change of variables with `u = T^(-d)` and `r = s = t = 0`. -/
+`T ↦ T⁻¹` under the change of variables with `u = T^(-d)` and `r = s = t = 0`; the unit `u` is
+the one given by Mathlib's `LaurentPolynomial.invertibleT`. -/
 private theorem map_toLaurent_reflect (hW : W.HasWeightAtMost d) :
     (W.reflect d).map toLaurent =
-      (⟨chartUnit d, 0, 0, 0⟩ : VariableChange R[T;T⁻¹]) •
+      (⟨unitOfInvertible (T (-d)), 0, 0, 0⟩ : VariableChange R[T;T⁻¹]) •
         W.map ((invert (R := R)).toRingEquiv.toRingHom.comp toLaurent) := by
   ext
-  · simp [variableChange_a₁, toLaurent_reflect hW.natDegree_a₁_le, coe_chartUnit_inv]
-  · simp [variableChange_a₂, toLaurent_reflect hW.natDegree_a₂_le, coe_chartUnit_inv, T_pow]
-  · simp [variableChange_a₃, toLaurent_reflect hW.natDegree_a₃_le, coe_chartUnit_inv, T_pow]
-  · simp [variableChange_a₄, toLaurent_reflect hW.natDegree_a₄_le, coe_chartUnit_inv, T_pow]
-  · simp [variableChange_a₆, toLaurent_reflect hW.natDegree_a₆_le, coe_chartUnit_inv, T_pow]
+  · simp [variableChange_a₁, toLaurent_reflect hW.natDegree_a₁_le]
+  · simp [variableChange_a₂, toLaurent_reflect hW.natDegree_a₂_le, T_pow]
+  · simp [variableChange_a₃, toLaurent_reflect hW.natDegree_a₃_le, T_pow]
+  · simp [variableChange_a₄, toLaurent_reflect hW.natDegree_a₄_le, T_pow]
+  · simp [variableChange_a₆, toLaurent_reflect hW.natDegree_a₆_le, T_pow]
 
 /-- On the chart at infinity, `b₂` is the reflection of `b₂` at the bound `2d`. -/
 theorem reflect_b₂ (hW : W.HasWeightAtMost d) : (W.reflect d).b₂ = W.b₂.reflect (2 * d) := by
   apply toLaurent_injective
   rw [← map_b₂, map_toLaurent_reflect hW, variableChange_b₂, map_b₂,
     toLaurent_reflect hW.natDegree_b₂_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity, `b₄` is the reflection of `b₄` at the bound `4d`. -/
 theorem reflect_b₄ (hW : W.HasWeightAtMost d) : (W.reflect d).b₄ = W.b₄.reflect (4 * d) := by
   apply toLaurent_injective
   rw [← map_b₄, map_toLaurent_reflect hW, variableChange_b₄, map_b₄,
     toLaurent_reflect hW.natDegree_b₄_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity, `b₆` is the reflection of `b₆` at the bound `6d`. -/
 theorem reflect_b₆ (hW : W.HasWeightAtMost d) : (W.reflect d).b₆ = W.b₆.reflect (6 * d) := by
   apply toLaurent_injective
   rw [← map_b₆, map_toLaurent_reflect hW, variableChange_b₆, map_b₆,
     toLaurent_reflect hW.natDegree_b₆_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity, `b₈` is the reflection of `b₈` at the bound `8d`. -/
 theorem reflect_b₈ (hW : W.HasWeightAtMost d) : (W.reflect d).b₈ = W.b₈.reflect (8 * d) := by
   apply toLaurent_injective
   rw [← map_b₈, map_toLaurent_reflect hW, variableChange_b₈, map_b₈,
     toLaurent_reflect hW.natDegree_b₈_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity, `c₄` is the reflection of `c₄` at the bound `4d`. -/
 theorem reflect_c₄ (hW : W.HasWeightAtMost d) : (W.reflect d).c₄ = W.c₄.reflect (4 * d) := by
   apply toLaurent_injective
   rw [← map_c₄, map_toLaurent_reflect hW, variableChange_c₄, map_c₄,
     toLaurent_reflect hW.natDegree_c₄_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity, `c₆` is the reflection of `c₆` at the bound `6d`. -/
 theorem reflect_c₆ (hW : W.HasWeightAtMost d) : (W.reflect d).c₆ = W.c₆.reflect (6 * d) := by
   apply toLaurent_injective
   rw [← map_c₆, map_toLaurent_reflect hW, variableChange_c₆, map_c₆,
     toLaurent_reflect hW.natDegree_c₆_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 /-- On the chart at infinity `s = 1/t`, the discriminant is `s^(12d) Δ(1/s)`, the reflection of
 the discriminant at the bound `12d`. -/
@@ -296,7 +286,7 @@ theorem reflect_Δ (hW : W.HasWeightAtMost d) : (W.reflect d).Δ = W.Δ.reflect 
   apply toLaurent_injective
   rw [← map_Δ, map_toLaurent_reflect hW, variableChange_Δ, map_Δ,
     toLaurent_reflect hW.natDegree_Δ_le]
-  simp [coe_chartUnit_inv, T_pow]
+  simp [T_pow]
 
 end HasWeightAtMost
 
@@ -323,7 +313,7 @@ theorem mapDegree_j_le (hW : W.HasWeightAtMost d) [(W.baseChange (RatFunc K)).Is
     (W.baseChange (RatFunc K)).j.mapDegree ≤ 12 * d := by
   have hj : (W.baseChange (RatFunc K)).j =
       algebraMap K[X] (RatFunc K) W.c₄ ^ 3 / algebraMap K[X] (RatFunc K) W.Δ := by
-    rw [j, Units.val_inv_eq_inv_val, coe_Δ', baseChange, map_c₄, map_Δ, div_eq_inv_mul]
+    rw [j_eq, baseChange, map_c₄, map_Δ, div_eq_inv_mul]
   rw [hj]
   exact hW.mapDegree_c₄_pow_div_Δ_le
 
