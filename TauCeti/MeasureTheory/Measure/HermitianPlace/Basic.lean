@@ -222,61 +222,34 @@ theorem exists_seq_units_tendsto_zero [FirstCountableTopology A] [OpensMeasurabl
   obtain ⟨u, hu⟩ := exists_seq_tendsto (comap ((↑) : Aˣ → A) (𝓝 0))
   exact ⟨u, tendsto_comap_iff.mp hu⟩
 
-private theorem mul_add_star_mem_skewAdjoint (x : A) : P.δ * (x + star x) ∈ skewAdjoint A :=
-  (IsSelfAdjoint.add_star_self x).smul_mem_skewAdjoint (skewAdjoint.mem_iff.mpr P.star_δ)
-
-private theorem sub_mul_add_star_mem_skewAdjoint (x : A) :
-    x - P.τ * (x + star x) ∈ skewAdjoint A := by
-  rw [skewAdjoint.mem_iff, star_sub, star_mul', star_add, star_star, P.star_τ]; ring
-
 /-- The topological additive equivalence `(a, b) ↦ P.τ * P.δ⁻¹ * a + b` from
 `skewAdjoint A × skewAdjoint A` to `A`. -/
-noncomputable def skewSplitEquiv [ContinuousStar A] : skewAdjoint A × skewAdjoint A ≃ₜ+ A where
-  toFun p := P.τ * ↑P.δ⁻¹ * (p.1 : A) + (p.2 : A)
-  invFun x :=
-    (⟨P.δ * (x + star x), P.mul_add_star_mem_skewAdjoint x⟩,
-     ⟨x - P.τ * (x + star x), P.sub_mul_add_star_mem_skewAdjoint x⟩)
-  left_inv := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
-    rw [skewAdjoint.mem_iff] at ha hb
-    have hsum : (P.τ * ↑P.δ⁻¹ * a + b) + star (P.τ * ↑P.δ⁻¹ * a + b) = ↑P.δ⁻¹ * a := by
-      rw [star_add, star_mul', star_mul', ha, hb, P.star_δ_inv, P.star_τ]; ring
-    exact Prod.ext (Subtype.ext <| by dsimp only; rw [hsum, ← mul_assoc, Units.mul_inv, one_mul])
-      (Subtype.ext <| by dsimp only; rw [hsum]; ring)
-  right_inv x := by
-    dsimp only; rw [mul_assoc P.τ, ← mul_assoc (↑P.δ⁻¹ : A), Units.inv_mul, one_mul]; ring
-  map_add' p q := by simp only [Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add]; ring
-  continuous_toFun :=
-    (continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).add
-      (continuous_subtypeVal.comp continuous_snd)
-  continuous_invFun := Continuous.prodMk
-    (Continuous.subtype_mk (continuous_const.mul (continuous_id.add continuous_star))
-      P.mul_add_star_mem_skewAdjoint)
-    (Continuous.subtype_mk
-      (continuous_id.sub (continuous_const.mul (continuous_id.add continuous_star)))
-      P.sub_mul_add_star_mem_skewAdjoint)
+noncomputable def skewSplitEquiv [ContinuousStar A] : skewAdjoint A × skewAdjoint A ≃ₜ+ A :=
+  skewAdjoint.prodEquiv P.τ_add_star P.star_δ
 
 /-- Applying `TauCeti.HermitianPlace.skewSplitEquiv` to `(a, b)` gives `P.τ * P.δ⁻¹ * a + b`. -/
 @[simp]
 theorem skewSplitEquiv_apply [ContinuousStar A] (p : skewAdjoint A × skewAdjoint A) :
     P.skewSplitEquiv p = P.τ * ↑P.δ⁻¹ * (p.1 : A) + (p.2 : A) :=
-  (rfl)
+  skewAdjoint.prodEquiv_apply _ _ p
 
 /-- The first component of `P.skewSplitEquiv.symm x` is `P.δ * (x + star x)`. -/
 @[simp]
 theorem coe_skewSplitEquiv_symm_fst [ContinuousStar A] (x : A) :
     ((P.skewSplitEquiv.symm x).1 : A) = P.δ * (x + star x) :=
-  (rfl)
+  skewAdjoint.coe_prodEquiv_symm_fst _ _ x
 
 /-- The second component of `P.skewSplitEquiv.symm x` is `x - P.τ * (x + star x)`. -/
 @[simp]
 theorem coe_skewSplitEquiv_symm_snd [ContinuousStar A] (x : A) :
     ((P.skewSplitEquiv.symm x).2 : A) = x - P.τ * (x + star x) :=
-  (rfl)
+  skewAdjoint.coe_prodEquiv_symm_snd _ _ x
 
 /-- `TauCeti.HermitianPlace.skewSplitEquiv` carries `P.ν.prod P.ν` to `volume`. -/
 theorem measurePreserving_skewSplitEquiv [ContinuousStar A] [MeasurableAdd₂ A] [MeasurableMul A] :
-    MeasurePreserving P.skewSplitEquiv (P.ν.prod P.ν) volume :=
-  ⟨((measurable_subtypeVal.comp measurable_fst).const_mul _).add
+    MeasurePreserving P.skewSplitEquiv (P.ν.prod P.ν) volume := by
+  rw [funext P.skewSplitEquiv_apply]
+  exact ⟨((measurable_subtypeVal.comp measurable_fst).const_mul _).add
     (measurable_subtypeVal.comp measurable_snd), P.map_prod_ν⟩
 
 include P in
@@ -284,7 +257,7 @@ include P in
 Haar measure, since `P.map_prod_ν` transports `P.ν.prod P.ν` along `P.skewSplitEquiv`. -/
 theorem isAddHaarMeasure_volume [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
     [BorelSpace A] : (volume : Measure A).IsAddHaarMeasure := by
-  rw [← P.map_prod_ν]
+  rw [← P.measurePreserving_skewSplitEquiv.map_eq]
   exact P.skewSplitEquiv.isAddHaarMeasure_map (P.ν.prod P.ν)
 
 include P in

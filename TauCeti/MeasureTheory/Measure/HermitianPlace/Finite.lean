@@ -57,6 +57,9 @@ makes a place from the remaining data.
 * `TauCeti.HermitianPlace.IsFinitePlace.integral_indicator_mul_ψ`: the indicator function of `O` is
   its own transform.
 * `TauCeti.HermitianPlace.isFinitePlace_ofIntegers`: `ofIntegers` is a finite place.
+* `TauCeti.HermitianPlace.exists_isAddHaarMeasure_map_prod_eq_volume`: the measure on the skew
+  elements exists, so that `TauCeti.HermitianPlace.exists_isFinitePlace` makes a finite place from
+  the integers, `τ`, `δ` and the character alone.
 
 ## References
 
@@ -241,6 +244,53 @@ theorem isFinitePlace_ofIntegers
   plancherelConst_eq_one := ofIntegers_plancherelConst ..
 
 end OfIntegers
+
+section Exists
+
+variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
+  [(volume : Measure A).IsAddHaarMeasure]
+
+/-- Let `τ + star τ = 1`, and let `δ` be a skew unit. There is a Haar measure `ν` on the skew
+elements such that `(a, b) ↦ τδ⁻¹a + b` carries `ν × ν` to the volume. -/
+theorem exists_isAddHaarMeasure_map_prod_eq_volume {τ : A} (hτ : τ + star τ = 1) {δ : Aˣ}
+    (hδ : star (δ : A) = -δ) : ∃ ν : Measure (skewAdjoint A), ν.IsAddHaarMeasure ∧
+      (ν.prod ν).map (fun p ↦ τ * ↑δ⁻¹ * ↑p.1 + ↑p.2) = volume := by
+  let e := skewAdjoint.prodEquiv hτ hδ
+  let ν₀ : Measure (skewAdjoint A) := Measure.addHaar
+  have h_haar : ((ν₀.prod ν₀).map e).IsAddHaarMeasure := e.isAddHaarMeasure_map _
+  -- the image of `ν₀ × ν₀` is a multiple `c` of the volume; divide `ν₀` by `√c`
+  let c : ℝ≥0 := Measure.addHaarScalarFactor (volume : Measure A) ((ν₀.prod ν₀).map e)
+  have hc : (volume : Measure A) = c • (ν₀.prod ν₀).map e :=
+    Measure.isAddLeftInvariant_eq_smul _ _
+  have hc₀ : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
+  refine ⟨NNReal.sqrt c • ν₀, .nnreal_smul _ (by simpa using hc₀), ?_⟩
+  have h_prod : (NNReal.sqrt c • ν₀).prod (NNReal.sqrt c • ν₀) = c • ν₀.prod ν₀ := by
+    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, NNReal.mul_self_sqrt]
+  rw [h_prod, Measure.map_smul _ (by fun_prop), ← funext (skewAdjoint.prodEquiv_apply hτ hδ)]
+  exact hc.symm
+
+/-- **A finite place from its integers.** Let `O` be a compact open subring of volume one that is
+stable under the involution, is a valuation pair in `A` and is self-dual for the character `ψ`.
+Suppose that `O` contains an element `τ` of trace one, a skew unit `δ` and its inverse, a
+topologically nilpotent unit of `A`, an element of norm `-1` and a skew square root of `-1`, and
+that `A` satisfies the two conditions of a place on its units. Then some place with this character,
+this `τ` and this `δ` is a finite place with integers `O`. -/
+theorem exists_isFinitePlace {O : Subring A} (hO : IsOpen (O : Set A))
+    (hOc : IsCompact (O : Set A)) (hvol : volume (O : Set A) = 1) (hstar : ∀ a ∈ O, star a ∈ O)
+    (hOv : O.IsValuationPair) {τ : A} (hτ : τ + star τ = 1) (hτO : τ ∈ O) {δ : Aˣ}
+    (hδ : star (δ : A) = -δ) (hδO : (δ : A) ∈ O) (hδO' : (↑δ⁻¹ : A) ∈ O)
+    {ψ : AddChar A Circle} (hψ : ∀ a, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (hunit : ∀ᵐ x ∂(volume : Measure A), IsUnit x)
+    (hint : ∃ g : A → ℝ, LocallyIntegrable g ∧ ∀ u : Aˣ, (distribHaarChar A u)⁻¹ ≤ ‖g u‖₊ ^ 2)
+    (hϖ : ∃ ϖ : Aˣ, (ϖ : A) ∈ O ∧ IsTopologicallyNilpotent (ϖ : A))
+    (hc : ∃ c ∈ O, star c * c = -1) (hi : ∃ i ∈ O, star i = -i ∧ i * i = -1) :
+    ∃ P : HermitianPlace A, P.IsFinitePlace O ∧ P.ψ = ψ ∧ P.τ = τ ∧ P.δ = δ := by
+  obtain ⟨ν, _, hν⟩ := exists_isAddHaarMeasure_map_prod_eq_volume hτ hδ
+  exact ⟨ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint,
+    isFinitePlace_ofIntegers O hO hOc hvol hstar hOv τ hτ δ hδ ν hν ψ hψ hunit hint hϖ hc hi hτO
+      hδO hδO', ofIntegers_ψ .., ofIntegers_τ .., ofIntegers_δ ..⟩
+
+end Exists
 
 end HermitianPlace
 

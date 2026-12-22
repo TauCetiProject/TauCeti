@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Data.Set.Image
+import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The completions of a CM field at finitely many conjugation-stable places
@@ -58,6 +60,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.conjClosure S`: the set `S ∪ conj S`.
 * `NumberField.IsCMField.CompletionsAt E S`: the ring `∏_{w ∈ S ∪ conj S} E_w`, with complex
   conjugation as star structure.
+* `NumberField.IsCMField.CompletionsAt.continuousAddEquivPi S`: the identification of `E_T` with the
+  product of the completions, as topological additive groups.
 * `NumberField.IsCMField.CompletionsAt.restrict S`: the restriction `𝔸_f → E_T`.
 * `NumberField.IsCMField.CompletionsAt.extendByZero S`: its section `E_T → 𝔸_f`, extending by
   zero.
@@ -223,6 +227,34 @@ variable (S) in
 /-- The inverse identification of the product of the completions with `E_T` is continuous. -/
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
+
+variable (S)
+
+/-- `E_T` is the product of the completions at the places of `T`, as a topological additive
+group. -/
+def continuousAddEquivPi :
+    CompletionsAt E S ≃ₜ+ ∀ w : ↥(conjClosure S), w.val.adicCompletion E where
+  __ := (equivPi S).toAddEquiv
+  continuous_toFun := continuous_equivPi S
+  continuous_invFun := continuous_equivPi_symm S
+
+theorem coe_continuousAddEquivPi : ⇑(continuousAddEquivPi (E := E) S) = equivPi S :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
+    continuousAddEquivPi S y w = y w :=
+  equivPi_apply y w
+
+instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
+  have := (finite_conjClosure S).to_subtype
+  (continuousAddEquivPi S).toHomeomorph.isClosedEmbedding.locallyCompactSpace
+
+instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
+  have := (finite_conjClosure S).to_subtype
+  (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+variable {S}
 
 /-! ### Restriction and extension by zero -/
 
