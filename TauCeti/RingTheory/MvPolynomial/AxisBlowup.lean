@@ -38,7 +38,7 @@ In the chart of `t`, the `β` point blowups pull a polynomial `p` back along the
 `TauCeti.coordinateBlowupSubst` of the pivot `t` (`TauCeti.coordinateBlowupSubst_axisBlowupSubst`).
 It sends a monomial `Xᵞ` to `t ^ (β |γ|) Xᵞ`, so `t ^ n` divides the pullback of `p` exactly when
 `n ≤ β ord₀(p)` (`TauCeti.X_pow_dvd_axisBlowupSubst_iff`), and the pullback has order
-`(β + 1) ord₀(p)` at the origin (`TauCeti.orderAt_axisBlowupSubst`). Consequently
+`(β + 1) ord₀(p)` at the origin (`TauCeti.orderAt_zero_axisBlowupSubst`). Consequently
 (`TauCeti.mem_axisTestSet_iff`)
 
   `(β, α) ∈ S ↔ 0 < β ∧ ∀ i, (β + α + 1) d i ≤ β ord_a (f i)`,
@@ -158,7 +158,7 @@ theorem X_pow_dvd_axisBlowupSubst_iff {β : ℕ} (hβ : β ≠ 0) {p : MvPolynom
 
 /-- After `β` point blowups, the pullback of `p` has order `(β + 1) ord₀(p)` at the origin. -/
 @[simp]
-theorem orderAt_axisBlowupSubst (β : ℕ) (p : MvPolynomial σ R) :
+theorem orderAt_zero_axisBlowupSubst (β : ℕ) (p : MvPolynomial σ R) :
     (axisBlowupSubst β p).orderAt 0 = (β + 1 : ℕ) * p.orderAt 0 := by
   refine ENat.eq_of_forall_natCast_le_iff fun n ↦ ?_
   rw [natCast_le_mul_orderAt_zero_iff (Nat.succ_ne_zero β), le_orderAt_iff, taylor_zero]
@@ -250,7 +250,7 @@ private theorem natCast_le_orderAt_divMonomial {p : MvPolynomial σ R} {e k : �
   intro δ hδ
   rw [coeff_divMonomial]
   have hord : (((k + 1) * e : ℕ) : ℕ∞) ≤ (axisBlowupSubst k p).orderAt 0 := by
-    rw [orderAt_axisBlowupSubst, Nat.cast_mul]
+    rw [orderAt_zero_axisBlowupSubst, Nat.cast_mul]
     exact mul_le_mul_right he _
   have := le_orderAt_iff.mp hord (Finsupp.single none (k * e) + δ)
   rw [taylor_zero] at this
