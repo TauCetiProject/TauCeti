@@ -102,9 +102,9 @@ theorem isQuotientMap_of_hasZeroSequenceOfUnits (f : E →L[R] F) (hf : Surjecti
 
 end ContinuousLinearMap
 
-/-- **Bounded inverse theorem for F-spaces.** The inverse of a continuous linear equivalence
-between complete uniform additive groups with countably generated neighbourhoods of zero, with a
-`T₀` target, is continuous, when the scalar semiring has a sequence of units tending to zero.
+/-- **Bounded inverse theorem for F-spaces.** If a linear equivalence between complete uniform
+additive groups with countably generated neighbourhoods of zero, with a `T₀` target, is continuous,
+then its inverse is continuous, when the scalar semiring has a sequence of units tending to zero.
 See Rudin, *Functional Analysis*, Corollary 2.12. -/
 theorem LinearEquiv.continuous_symm_of_hasZeroSequenceOfUnits (e : E ≃ₗ[R] F)
     (he : Continuous e) : Continuous e.symm := by
@@ -164,26 +164,20 @@ continuous, when the scalar ring has a sequence of units tending to zero.
 See Rudin, *Functional Analysis*, Theorem 2.15. -/
 theorem LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (f : E →ₗ[R] F)
     (hg : IsClosed (f.graph : Set (E × F))) : Continuous f := by
-  -- The graph is a closed subspace of `E × F`, hence again complete and first countable, and its
-  -- first projection is a continuous linear bijection onto `E`. The bounded inverse theorem makes
-  -- its inverse `x ↦ (x, f x)` continuous, and `f` is that inverse followed by `Prod.snd`.
+  -- The graph is a closed subspace of `E × F`, hence again complete and first countable, and
+  -- `x ↦ (x, f x)` is a linear equivalence `φ` from `E` onto it whose inverse is the continuous
+  -- first projection. The bounded inverse theorem makes `φ` continuous, and `f` is `φ` followed
+  -- by `Prod.snd`.
   have : CompleteSpace f.graph := hg.completeSpace_coe
   have : IsUniformAddGroup f.graph :=
     isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup f.graph.subtype
   have : (𝓝 (0 : f.graph)).IsCountablyGenerated := by
     rw [nhds_induced, ZeroMemClass.coe_zero, Prod.zero_eq_mk, nhds_prod_eq]
     infer_instance
-  let π : f.graph →L[R] E := (ContinuousLinearMap.fst R E F).comp f.graph.subtypeL
-  have hπ : Bijective π := by
-    refine ⟨fun p q hpq ↦ Subtype.ext (Prod.ext hpq ?_), fun x ↦ ⟨⟨(x, f x), rfl⟩, rfl⟩⟩
-    rw [(f.mem_graph_iff _).1 p.property, (f.mem_graph_iff _).1 q.property]
-    exact congrArg f hpq
-  let e := ContinuousLinearEquiv.ofBijectiveOfHasZeroSequenceOfUnits π hπ
-  have hfe : (f : E → F) = fun x ↦ ((e.symm x : f.graph) : E × F).2 := by
-    funext x
-    rw [(f.mem_graph_iff _).1 (e.symm x).property]
-    exact congrArg f (e.apply_symm_apply x).symm
-  rw [hfe]
-  exact (continuous_subtypeVal.comp e.symm.continuous).snd
+  let φ : E ≃ₗ[R] f.graph :=
+    (LinearEquiv.ofLeftInverse (fun _ ↦ rfl : LeftInverse Prod.fst (LinearMap.id.prod f))).trans
+      (LinearEquiv.ofEq _ _ f.graph_eq_range_prod.symm)
+  exact (continuous_subtypeVal.comp
+    (φ.symm.continuous_symm_of_hasZeroSequenceOfUnits continuous_subtypeVal.fst)).snd
 
 end ClosedGraph
