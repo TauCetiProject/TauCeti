@@ -46,6 +46,7 @@ theorem eventually_inr_nonneg_and_le_one (hl : I.IsQuasicentralApproximateUnit l
   have h0 : 0 ≤ (e : A⁺¹) := (Unitization.inr_nonneg_iff ℂ).mpr he0
   exact ⟨h0, (CStarAlgebra.norm_le_one_iff_of_nonneg _ h0).mp <| by rwa [Unitization.norm_inr]⟩
 
+omit [StarOrderedRing A] in
 private theorem tendsto_inr_commutator (hl : I.IsQuasicentralApproximateUnit l) (x : A) :
     Tendsto (fun e : A => (e : A⁺¹) * (x : A⁺¹) - x * (e : A⁺¹)) l (𝓝 0) := by
   simpa [Function.comp_def, Unitization.inr_sub] using
