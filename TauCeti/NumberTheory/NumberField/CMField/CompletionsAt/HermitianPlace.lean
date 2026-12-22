@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -34,9 +35,11 @@ Let `E` be a CM field, `S` a finite set of finite places of `E` and `T = S ∪ c
 
 The involution can exchange two factors of `E_T`, so `E_T` is treated as one ring with zero
 divisors. Almost every element is a unit, as each component is almost everywhere nonzero, and the
-modulus of a unit is the product of the norms of its components. A character `ψ` of the finite
-adeles for which the integral finite adeles are self-dual gives a character of `E_T` for which `O_T`
-is self-dual: extend an element of `E_T` by zero and apply `ψ`. If `ϖ` generates the different of
+modulus of a unit is the product of the norms of its components. The restriction of finite adeles to
+`T` reads the places of `T` (`TauCeti.ReadsAt`), with extension by zero as section. Hence `O_T` is
+open and compact, and a character `ψ` of the finite adeles for which the integral finite adeles are
+self-dual gives a character of `E_T` for which `O_T` is self-dual: extend an element of `E_T` by
+zero and apply `ψ`. If `ϖ` generates the different of
 `E`, then `x ↦ ψ_f(-x/ϖ)` is such a character, where `ψ_f` is the standard character of the finite
 adeles. If moreover `ϖ` is purely imaginary, the character is trivial on the traces `x + conj x`.
 
@@ -53,6 +56,8 @@ skew unit of the place.
 
 ## Main results
 
+* `NumberField.IsCMField.CompletionsAt.readsAt_restrict`: the restriction `𝔸_f → E_T` reads the
+  places of `T`, with integers `O_T`.
 * `NumberField.IsCMField.CompletionsAt.isOpen_integers`,
   `NumberField.IsCMField.CompletionsAt.isCompact_integers`,
   `NumberField.IsCMField.CompletionsAt.star_mem_integers`,
@@ -116,10 +121,21 @@ theorem extendByZero_mem_integralAdeles_iff {y : CompletionsAt E S} :
   · simpa [hw] using h ⟨w, hw⟩
   · simp [hw]
 
+variable (S) in
+/-- The restriction `𝔸_f → E_T` reads the places of `T`, with the integers `O_T` and extension by
+zero as section: the restriction of `a` is integral exactly when `a` is integral at `T`. -/
+theorem readsAt_restrict : ReadsAt (integers S) (conjClosure S) (restrict S) where
+  mem_iff a := by
+    rw [mem_integers, FiniteAdeleRing.indicatorOne_mul_mem_integralAdeles_iff]
+    simp
+  continuous := continuous_restrict S
+  exists_section := ⟨(extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E]), continuous_extendByZero S,
+    restrict_extendByZero, extendByZero_restrict⟩
+
 /-- The restriction of an integral finite adele is integral. -/
 theorem restrict_mem_integers {a : 𝔸ᶠ[E]} (ha : a ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
     restrict S a ∈ integers S :=
-  mem_integers.2 fun w ↦ by simpa using FiniteAdeleRing.mem_integralAdeles.1 ha w.val
+  (readsAt_restrict S).map_mem_of_mem ha
 
 /-- Conjugation preserves the integers of `E_T`. -/
 theorem star_mem_integers {y : CompletionsAt E S} (hy : y ∈ integers S) : star y ∈ integers S := by
@@ -129,26 +145,15 @@ theorem star_mem_integers {y : CompletionsAt E S} (hy : y ∈ integers S) : star
 
 variable (S)
 
-/-- The integers of `E_T` are the preimage of the integers of the product of the completions. -/
-theorem coe_integers : (integers S : Set (CompletionsAt E S)) = continuousAddEquivPi S ⁻¹'
-    (FiniteAdeleRing.piIntegers E (conjClosure S) :
-      Set (∀ w : ↥(conjClosure S), w.val.adicCompletion E)) := by
-  ext y
-  simp
-
 /-- The integers of `E_T` are open. -/
-theorem isOpen_integers : IsOpen (integers S : Set (CompletionsAt E S)) := by
-  rw [coe_integers]
-  exact (FiniteAdeleRing.isOpen_piIntegers E (finite_conjClosure S)).preimage
-    (continuousAddEquivPi S).continuous
+theorem isOpen_integers : IsOpen (integers S : Set (CompletionsAt E S)) :=
+  (readsAt_restrict S).isOpen
 
 /-- The integers of `E_T` are compact. -/
 theorem isCompact_integers : IsCompact (integers S : Set (CompletionsAt E S)) := by
-  have (w : ↥(conjClosure S)) : CompactSpace (w.val.adicCompletionIntegers E) :=
-    w.val.compactSpace_adicCompletionIntegers
-  rw [coe_integers]
-  exact (continuousAddEquivPi S).toHomeomorph.isCompact_preimage.2
-    (FiniteAdeleRing.isCompact_piIntegers E (conjClosure S))
+  have (w : HeightOneSpectrum (𝓞 E)) : CompactSpace (w.adicCompletionIntegers E) :=
+    w.compactSpace_adicCompletionIntegers
+  exact (readsAt_restrict S).isCompact
 
 /-- The integers of `E_T` are a valuation pair. -/
 theorem isValuationPair_integers : (integers S).IsValuationPair :=
@@ -167,7 +172,9 @@ theorem exists_unit_mem_integers_isTopologicallyNilpotent :
   refine ⟨u, mem_integers.2 fun w ↦ ?_, ?_⟩
   · rw [hu, mem_adicCompletionIntegers]
     exact (hx₁ w).le
-  · have h : IsTopologicallyNilpotent (equivPi S u) := tendsto_pi_nhds.2 fun w ↦ by
+  · have h : IsTopologicallyNilpotent (equivPi S u) := by
+      rw [IsTopologicallyNilpotent, tendsto_pi_nhds]
+      intro w
       simpa [hu] using Valued.tendsto_zero_pow_of_v_lt_one (hx₁ w)
     simpa using h.map (φ := (equivPi S).symm) (continuous_equivPi_symm S)
 
@@ -200,8 +207,7 @@ theorem exists_locallyIntegrable_inv_distribHaarChar_le [MeasurableSpace (Comple
     Units.map (equivPi S).toMonoidHom u
   have hv : e u = v := by simp [v, he]
   have h_char := e.distribHaarChar_eq u v fun x ↦ by
-    rw [he, he]
-    exact map_mul (equivPi S) _ _
+    rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, ← hv, he, he, he, map_mul]
   rw [h_char, Function.comp_apply, hv]
   exact hgu v
 
@@ -215,14 +221,13 @@ theorem forall_extendByZero_mul_eq_one_iff {ψ : AddChar 𝔸ᶠ[E] Circle}
     (hψ : ∀ z, (∀ u ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E, ψ (z * u) = 1) ↔
       z ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (a : CompletionsAt E S) :
     (∀ r ∈ integers S, ψ (extendByZero S (r * a)) = 1) ↔ a ∈ integers S := by
-  rw [← extendByZero_mem_integralAdeles_iff, ← hψ]
-  refine ⟨fun h u hu ↦ ?_, fun h r hr ↦ ?_⟩
-  · rw [← h _ (restrict_mem_integers hu)]
-    congr 1
-    ext w
-    by_cases hw : w ∈ conjClosure S <;> simp [hw, mul_comm]
-  · rw [map_mul, mul_comm]
-    exact h _ (extendByZero_mem_integralAdeles_iff.2 hr)
+  have h (y : CompletionsAt E S) :
+      ψ (extendByZero S y) = (readsAt_restrict S).addChar ψ y := by
+    rw [← (readsAt_restrict S).compAddMonoidHom_eq_addChar ψ
+      (extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E]) extendByZero_restrict]
+    simp
+  simp only [h, mul_comm _ a]
+  exact (readsAt_restrict S).forall_addChar_mul_eq_one_iff ψ hψ a
 
 /-! ### The finite place -/
 
@@ -273,9 +278,10 @@ theorem exists_isFinitePlace_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
     exact inv_eq_of_mul_eq_one_right (by rw [mul_neg, ← sq, h₄.sq_eq_neg_one, neg_neg])
   have hi : star i = -i := by rw [← algebraMap_star_comm, hζ, map_neg]
   have hi' : i * i = -1 := by rw [← map_mul, ← sq, h₄.sq_eq_neg_one, map_neg, map_one]
-  have hiO : i ∈ integers S := restrict_mem_integers <|
-    (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
-      ⟨⟨ζ₄, h₄.isIntegral four_pos⟩, rfl⟩
+  have hiO : algebraMap E (CompletionsAt E S) ζ₄ ∈ integers S := by
+    rw [algebraMap_def]
+    exact restrict_mem_integers <| (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
+      ⟨⟨ζ₄, h₄.isIntegral four_pos⟩, RingOfIntegers.map_mk _ _⟩
   -- `-1` is the norm of an integral finite adele
   obtain ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   let c : CompletionsAt E S := restrict S (ν : FiniteAdeleRing.integralAdeles (𝓞 E) E)
@@ -288,7 +294,7 @@ theorem exists_isFinitePlace_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
   obtain ⟨P, hP, hPψ, hPτ, hPδ⟩ := exists_isFinitePlace hvol hτ hτO (δ := δ)
     (ψ := ψ.compAddMonoidHom (extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E]))
     hi hiO (neg_mem hiO) (forall_extendByZero_mul_eq_one_iff hψ) ⟨c, hcO, hc⟩ ⟨i, hiO, hi, hi'⟩
-  exact ⟨P, hP, fun y ↦ by simp [hPψ], hPτ, by rw [hPδ]⟩
+  exact ⟨P, hP, fun y ↦ by simp [hPψ], hPτ, by rw [hPδ, Units.val_mk]⟩
 
 /-- **The completions at `T` as a finite place with character `x ↦ ψ_f(-x/ϖ)`.** Let `W` be Weil
 data for the CM field `E`, let `E` contain a primitive fourth root of unity `ζ₄` and a primitive
@@ -321,8 +327,8 @@ theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ�
   refine ⟨P, hP, fun x ↦ by rw [hPψ, hψ], fun x ↦ ?_, hPτ, hPδ⟩
   -- a trace divided by the purely imaginary `ϖ` is skew, and `ψ_f` is trivial on skew elements
   have hϖ' : star (ϖ : E) = -ϖ := by
-    rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, hϖ]
-    exact map_neg (algebraMap (𝓞 E) E) ϖ
+    rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, hϖ, RingOfIntegers.coe_eq_algebraMap,
+      map_neg]
   rw [hPψ, hψ, map_add, extendByZero_star]
   refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
   rw [star_mul', ← algebraMap_star_comm, star_inv₀, hϖ', inv_neg, map_neg, star_neg, star_add,

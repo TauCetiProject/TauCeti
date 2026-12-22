@@ -335,6 +335,12 @@ theorem extendByZero_apply_of_notMem (y : CompletionsAt E S) {w : HeightOneSpect
 theorem restrict_extendByZero (y : CompletionsAt E S) : restrict S (extendByZero S y) = y :=
   (equivPi S).symm_apply_eq.mpr (FiniteAdeleRing.restrictAt_extendByZeroAt _ _)
 
+/-- Restricting a finite adele to `T` and extending by zero multiplies by the indicator of `T`. -/
+theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
+    extendByZero S (restrict S a) = FiniteAdeleRing.indicatorOne (conjClosure S) * a := by
+  ext w
+  by_cases hw : w ∈ conjClosure S <;> simp [hw]
+
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/
 @[fun_prop]

@@ -21,20 +21,22 @@ import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 
 Let `K` be a locally compact normed field whose norm is its modulus, the factor by which
 multiplication scales Haar measure, as for the normalised absolute value of a nonarchimedean local
-field. Then a ball of radius `ρ` has measure at most a constant times `ρ`, and `‖x‖^(-1/2)` is
-integrable near `0`.
+field. Then `√(‖x‖⁻¹ - 1)`, which is of order `‖x‖^(-1/2)` near `0`, is integrable. If `K` is not
+discrete, a ball of radius `ρ` has measure at most a constant times `ρ`.
 
 For a finite product `A` of such fields, the modulus of a unit is the product of the norms of its
-components, almost every element of `A` is a unit, and the inverse modulus of a unit `u` is at most
-`g(u)²` for a locally integrable function `g` on `A`. The last two are the conditions on units in
-the definition of a place (`TauCeti.HermitianPlace`).
+components, and the inverse modulus of a unit `u` is at most `g(u)²` for a locally integrable
+function `g` on `A`. If the factors are not discrete, almost every element of `A` is a unit. The
+last two are the conditions on units in the definition of a place (`TauCeti.HermitianPlace`).
 
 ## Main results
 
-* `TauCeti.measure_closedBall_le_of_distribHaarChar_eq`: the measure of a ball of radius `ρ`.
+* `TauCeti.measure_closedBall_le_of_distribHaarChar_eq`: if `1 < ‖a‖` for some `a`, a ball of
+  radius `ρ` has measure at most `ρ ‖a‖` times that of the unit ball.
 * `TauCeti.integrable_sqrt_inv_norm_sub_one`: `√(‖x‖⁻¹ - 1)` is integrable.
 * `TauCeti.distribHaarChar_pi_eq_prod_nnnorm`: the modulus of a unit of a finite product of fields.
-* `TauCeti.ae_isUnit_pi`: almost every element of a finite product of fields is a unit.
+* `TauCeti.ae_isUnit_pi`: almost every element of a finite product of non-discrete locally compact
+  fields is a unit.
 * `TauCeti.exists_locallyIntegrable_inv_distribHaarChar_le_pi`: the bound for the inverse modulus.
 
 ## References
@@ -134,14 +136,19 @@ of a unit is the product of the norms of its components. -/
 theorem distribHaarChar_pi_eq_prod_nnnorm [Fintype ι]
     (h : ∀ i, ∀ u : (K i)ˣ, distribHaarChar (K i) u = ‖(u : K i)‖₊)
     (u : (∀ i, K i)ˣ) : distribHaarChar (∀ i, K i) u = ∏ i, ‖(u : ∀ i, K i) i‖₊ := by
-  let coord (i : ι) : (∀ i, K i)ˣ →* (K i)ˣ := Units.map (Pi.evalRingHom K i).toMonoidHom
-  let (i : ι) : DistribMulAction (∀ i, K i)ˣ (K i) := DistribMulAction.compHom _ (coord i)
-  let (i : ι) : ContinuousConstSMul (∀ i, K i)ˣ (K i) := ⟨fun a ↦ continuous_const_smul (coord i a)⟩
-  have h₁ : distribHaarChar (∀ i, K i) u = ∏ i, distribHaarChar (K i) u := distribHaarChar_pi u
-  rw [h₁]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [distribHaarChar_compHom (coord i), h]
-  simp [coord]
+  -- the group `∏ i, (K i)ˣ` acts on `K i` through its `i`-th component
+  let (i : ι) : DistribMulAction (∀ i, (K i)ˣ) (K i) :=
+    DistribMulAction.compHom _ (Pi.evalMonoidHom _ i)
+  let (i : ι) : ContinuousConstSMul (∀ i, (K i)ˣ) (K i) := ⟨fun v ↦ continuous_const_smul (v i)⟩
+  let v : ∀ i, (K i)ˣ := MulEquiv.piUnits u
+  calc distribHaarChar (∀ i, K i) u
+      = ∏ i, distribHaarChar (K i) v := by
+        -- multiplication by `u` is the action of its components on the coordinates
+        rw [← distribHaarChar_pi]
+        refine (ContinuousAddEquiv.refl _).distribHaarChar_eq u v fun x ↦ funext fun i ↦ ?_
+        simp [v, MulAction.compHom_smul_def, Units.smul_def]
+    _ = ∏ i, ‖(u : ∀ i, K i) i‖₊ := Finset.prod_congr rfl fun i _ ↦
+        (distribHaarChar_compHom (Pi.evalMonoidHom (fun i ↦ (K i)ˣ) i) v).trans (by simp [h, v])
 
 variable [∀ i, MeasurableSpace (K i)] [∀ i, BorelSpace (K i)]
 
