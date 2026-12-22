@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.ThetaIdentity
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.MultiplicativeNorm
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.Order.Filter.AtTopBot.ModEq
-import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.Algebraic.IntegerDivisors
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # The multiplicative theta norm from expanding multiplications
@@ -30,8 +32,8 @@ and expand arbitrarily.
   averaged pull-back along `c` acts as a scalar `μ` with `μ ^ 8 = det F (star c) ^ 8`, so
   `v μ = 1`, and `TauCeti.IsHermitianAction.hasShiftBound_one_of_averagedPullback_eq_smul` applies.
 * **Expanding multiplications**
-  (`TauCeti.IsHermitianAction.hasMultiplicativeThetaNorm_of_expanding`). Let `R` be a domain of
-  characteristic zero, free and finite over `ℤ`, and let `n`, prime to `p`, map `L^⊥` into `L`.
+  (`TauCeti.IsHermitianAction.hasMultiplicativeThetaNorm_of_expanding`). Let `R` be a domain,
+  free and finite over `ℤ`, and let `n`, prime to `p`, map `L^⊥` into `L`.
   If arbitrarily close to `0` there are right inverses of multiplications `F c` by non-units `c`
   that are coprime to `star c`, divide a power of `p` and have `v (det F (star c)) = 1`, then `L`
   has a multiplicative theta norm at `v`. For a degree `A`, choose `i ≡ n` modulo `p` with
@@ -100,36 +102,6 @@ theorem hasShiftBound_one_of_valuation_det_eq_one {c : R} {e : V ≃L[ℂ] V}
     exact (pow_eq_one_iff_of_nonneg zero_le (by norm_num)).mp h8
   exact h.hasShiftBound_one_of_averagedPullback_eq_smul he hμ hvμ hcop hp hvp h_pos hcw hpw
 
-omit [StarRing R] h [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
-/-- In a domain integral over `ℤ`, a nonzero `a` divides a nonzero integer `m`, so `F a` is
-injective, as `F m` is multiplication by `m`. -/
-private theorem injective_map_of_ne_zero [IsDomain R] [Algebra.IsIntegral ℤ R] {a : R}
-    (ha : a ≠ 0) : Injective (F a) := by
-  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Ideal.under_ne_bot_of_integral_mem ha (Ideal.mem_span_singleton_self a)
-      (Algebra.IsIntegral.isIntegral (R := ℤ) a))
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (Ideal.mem_comap.mp hm)
-  refine (injective_iff_map_eq_zero (F a)).mpr fun x hx ↦ ?_
-  have hmx : (m : ℂ) • x = 0 := by
-    have := congrArg (F r) hx
-    rwa [← mul_apply_eq_comp, ← map_mul, hr, algebraMap_int_eq, eq_intCast, map_intCast,
-      intCast_apply_eq_smul, map_zero, ← Int.cast_smul_eq_zsmul ℂ] at this
-  exact (smul_eq_zero.mp hmx).resolve_left (by exact_mod_cast hm0)
-
-omit [StarRing R] h [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
-/-- In a domain free and finite over `ℤ`, an element `c` coprime to a nonzero `a` has a positive
-power `c ^ m ≡ 1` modulo `a`, as `c` is a unit of the finite ring `R ⧸ (a)`. -/
-private theorem exists_pow_dvd_sub_one [IsDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
-    {a c : R} (ha : a ≠ 0) (hca : IsCoprime c a) : ∃ m, 0 < m ∧ a ∣ c ^ m - 1 := by
-  have : Finite (R ⧸ Ideal.span {a}) := Ideal.finiteQuotientOfFreeOfNeBot _ (by simpa using ha)
-  have h_unit : IsUnit (Ideal.Quotient.mk (Ideal.span {a}) c) :=
-    (hca.map _).isUnit_of_dvd (by
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)]
-      exact dvd_zero _)
-  obtain ⟨m, hm_pos, h_pow⟩ := (isOfFinOrder_of_finite h_unit.unit).exists_pow_eq_one
-  refine ⟨m, hm_pos, Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp ?_)⟩
-  simpa [map_pow, Units.ext_iff] using h_pow
-
 omit [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] in
 /-- If `n` maps the dual lattice of `B` into `L` and `n i` divides `u - 1`, then `F u` is trivial
 on the dual lattice of `i • B` modulo `L`. -/
@@ -149,15 +121,64 @@ private theorem map_sub_mem_of_dvd_sub_one {n i : ℕ} (hi : i ≠ 0)
   rw [h_eq]
   exact h.map_mem t (h_dual _ hia)
 
-/-- **The multiplicative theta norm from expanding multiplications.** Let `R` be a domain of
-characteristic zero, free and finite over `ℤ`, acting on the complex torus `V ⧸ L` by a Hermitian
+/-- **One multiplication of `hasMultiplicativeThetaNorm_of_expanding`.** Let `R` be a domain
+algebraic over `ℤ`, let `c ∈ R` be a non-unit coprime to `star c`, dividing `p ^ k`, with
+`v (det F (star c)) = 1`, and let `n i ∣ c ^ (j + 1) - 1`, where `n` maps the dual lattice of `B`
+into `L`. If `i • B - A` has a positive Riemann form, then every torsion point `y` with `F c y ∈ L`
+has the constant `1` in degree `A`. -/
+private theorem hasShiftBound_one_of_dvd_pow_sub_one [IsDomain R] [Algebra.IsAlgebraic ℤ R]
+    {n i p k j : ℕ} (hi0 : i ≠ 0)
+    (h_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, n • a ∈ L)
+    (hp : p.Prime) (hvp : v p < 1) {c : R} (hnu : ¬IsUnit c) (hcop : IsCoprime c (star c))
+    (hdvd : c ∣ p ^ k) (hdet : v (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) = 1)
+    (h_pow : ((n * i : ℕ) : R) ∣ c ^ (j + 1) - 1) {A : V →L[ℝ] V →L[ℂ] ℂ}
+    (h_pos : (i • B - A).HasPositiveRiemannForm) {y : L.torsionPoints} (hy : F c y ∈ L) :
+    HasShiftBound L v A y 1 := by
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact not_isCoprime_zero_zero (by simpa using hcop)
+  -- nonzero elements of `R` act injectively, as they divide nonzero integers
+  have hF {a : R} (ha : a ≠ 0) : Injective (F a) := by
+    have : HasUniqueDiv V := .of_isTorsionFree ℂ V
+    simpa using (ContinuousLinearMap.toLinearMapRingHom.comp F).injective_apply_of_ne_zero ha
+  have hcop' : IsCoprime (c ^ (j + 1)) (star (c ^ (j + 1))) := by rw [star_pow]; exact hcop.pow
+  -- a non-unit prime to its conjugate differs from it
+  have hne : c ^ (j + 1) ≠ star (c ^ (j + 1)) := fun h_eq ↦
+    hnu ((isUnit_pow_iff (Nat.succ_ne_zero j)).mp (hcop'.isUnit_of_dvd (by rw [← h_eq])))
+  have hinj : Injective (F (star (c ^ (j + 1)))) :=
+    hF (star_ne_zero.mpr (pow_ne_zero _ hc0))
+  let e' : V ≃L[ℂ] V :=
+    (LinearEquiv.ofInjectiveEndo (F (star (c ^ (j + 1))) : V →ₗ[ℂ] V) hinj).toContinuousLinearEquiv
+  have h_dvd_star : ((n * i : ℕ) : R) ∣ star (c ^ (j + 1)) - 1 := by
+    simpa [starRingEnd_apply, star_pow] using map_dvd (starRingEnd R) h_pow
+  have hcw : F (c ^ (j + 1)) y ∈ L := by
+    rw [pow_succ, map_mul, mul_apply_eq_comp]
+    exact h.map_mem _ hy
+  have hpw : p ^ k • (y : V) ∈ L := by
+    obtain ⟨r, hr⟩ := hdvd
+    -- `p ^ k • y = F (c r) y = F r (F c y)`
+    have hr' : ((p ^ k : ℕ) : R) = r * c := by rw [Nat.cast_pow, hr, mul_comm]
+    have hpk : F r (F c y) = p ^ k • (y : V) := by
+      rw [← mul_apply_eq_comp, ← map_mul, ← hr', map_natCast, natCast_apply_eq_smul]
+    exact hpk ▸ h.map_mem r hy
+  exact (h.nsmul hi0).hasShiftBound_one_of_valuation_det_eq_one (e := e')
+    (fun x ↦ by
+      simp only [e', LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_ofInjectiveEndo,
+        ContinuousLinearMap.coe_coe])
+    (fun a ha ↦ h.map_sub_mem_of_dvd_sub_one hi0 h_dual h_pow ha)
+    (fun a ha ↦ h.map_sub_mem_of_dvd_sub_one hi0 h_dual h_dvd_star ha)
+    (hF (sub_ne_zero.mpr hne)) hcop' (by simp [star_pow, hdet]) hp hvp
+    h_pos hcw hpw
+
+/-- **The multiplicative theta norm from expanding multiplications.** Let `R` be a domain,
+free and finite over `ℤ`, acting on the complex torus `V ⧸ L` by a Hermitian
 action, and let `v` be a valuation of `ℂ`. Let `p` be a prime with `v p < 1` and `n` an integer
 prime to `p` that maps the dual lattice `L^⊥` into `L`. Suppose that arbitrarily close to `0`
 there are right inverses `e` of multiplications `F c` by elements `c ∈ R` that are not units, are
 coprime to `star c`, divide a power of `p` and have `v (det F (star c)) = 1`. Then `L` has a
 multiplicative theta norm at `v`: for sizes `φ`, `ψ` of any degrees,
 `sup (φ ψ) = sup φ · sup ψ`. -/
-theorem hasMultiplicativeThetaNorm_of_expanding [IsDomain R] [CharZero R] [Module.Free ℤ R]
+theorem hasMultiplicativeThetaNorm_of_expanding [IsDomain R] [Module.Free ℤ R]
     [Module.Finite ℤ R] {n p : ℕ} (hn : ¬p ∣ n)
     (h_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, n • a ∈ L)
     (hp : p.Prime) (hvp : v p < 1)
@@ -177,38 +198,17 @@ theorem hasMultiplicativeThetaNorm_of_expanding [IsDomain R] [CharZero R] [Modul
     have := (Nat.Coprime.pow_left k ((hp.coprime_iff_not_dvd).mpr hpi)).cast (R := R)
     rw [Nat.cast_pow] at this
     exact this.of_isCoprime_of_dvd_left hdvd
+  have : CharZero R := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective ℤ R)
   have hni0 : ((n * i : ℕ) : R) ≠ 0 := by
     have : n ≠ 0 := by rintro rfl; exact hn (dvd_zero p)
     exact_mod_cast mul_ne_zero this hi0
-  obtain ⟨m, hm_pos, h_pow⟩ := exists_pow_dvd_sub_one hni0 hcop_ni
+  have : Finite (R ⧸ Ideal.span {((n * i : ℕ) : R)}) :=
+    Ideal.finiteQuotientOfFreeOfNeBot _ (by simpa using hni0)
+  obtain ⟨m, hm_pos, h_pow⟩ :=
+    (Ideal.exists_pow_sub_one_mem_iff_sup_eq_top isMulTorsion_of_finite).2
+      (Ideal.isCoprime_iff_sup_eq.1 ((Ideal.isCoprime_span_singleton_iff _ _).2 hcop_ni))
+  rw [Ideal.mem_span_singleton] at h_pow
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.mpr hm_pos
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact not_isUnit_zero (isCoprime_self.mp (by simpa using hcop : IsCoprime (0 : R) 0))
-  have hcop' : IsCoprime (c ^ (j + 1)) (star (c ^ (j + 1))) := by rw [star_pow]; exact hcop.pow
-  -- a non-unit prime to its conjugate differs from it
-  have hne : c ^ (j + 1) ≠ star (c ^ (j + 1)) := fun h_eq ↦
-    hnu ((isUnit_pow_iff (Nat.succ_ne_zero j)).mp (hcop'.isUnit_of_dvd (by rw [← h_eq])))
-  have hinj : Injective (F (star (c ^ (j + 1)))) :=
-    injective_map_of_ne_zero (star_ne_zero.mpr (pow_ne_zero _ hc0))
-  let e' : V ≃L[ℂ] V := (LinearEquiv.ofBijective (F (star (c ^ (j + 1))) : V →ₗ[ℂ] V)
-    ⟨hinj, (LinearMap.injective_iff_surjective (f := (F (star (c ^ (j + 1))) : V →ₗ[ℂ] V))).mp
-      hinj⟩).toContinuousLinearEquiv
-  have h_dvd_star : ((n * i : ℕ) : R) ∣ star (c ^ (j + 1)) - 1 := by
-    simpa [starRingEnd_apply, star_pow] using map_dvd (starRingEnd R) h_pow
-  have hcw : F (c ^ (j + 1)) y ∈ L := by
-    rw [pow_succ, map_mul, mul_apply_eq_comp]
-    exact h.map_mem _ hy
-  have hpw : p ^ k • (y : V) ∈ L := by
-    obtain ⟨r, hr⟩ := hdvd
-    have hr' := h.map_mem r hy
-    rwa [← mul_apply_eq_comp, ← map_mul, mul_comm, ← hr, ← Nat.cast_pow, map_natCast,
-      natCast_apply_eq_smul] at hr'
-  -- `e'` is `F (star (c ^ (j + 1)))` as a map by construction, so `e' x = F _ x` holds by `rfl`.
-  exact (h.nsmul hi0).hasShiftBound_one_of_valuation_det_eq_one (e := e') (fun x ↦ rfl)
-    (fun a ha ↦ h.map_sub_mem_of_dvd_sub_one hi0 h_dual h_pow ha)
-    (fun a ha ↦ h.map_sub_mem_of_dvd_sub_one hi0 h_dual h_dvd_star ha)
-    (injective_map_of_ne_zero (sub_ne_zero.mpr hne)) hcop' (by simp [star_pow, hdet]) hp hvp
-    h_pos hcw hpw
+  exact h.hasShiftBound_one_of_dvd_pow_sub_one hi0 h_dual hp hvp hnu hcop hdvd hdet h_pow h_pos hy
 
 end TauCeti.IsHermitianAction
