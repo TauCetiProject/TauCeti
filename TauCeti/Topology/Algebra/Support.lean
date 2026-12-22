@@ -22,6 +22,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 
 ## Main results
 
+* `TauCeti.tsupport_one_sub_mul_subset_diff_singleton`: multiplying by `1 - ρ` with `ρ = 1`
+  near `p` removes `p` from the topological support.
+
 * `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
   `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
   `TauCeti.tsupport_comp_add_right`.
@@ -368,6 +371,20 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+open Filter Set in
+open scoped Topology in
+/-- Cutting a function off by `1 - ρ`, where `ρ = 1` near `p`, removes `p` from its
+closed support without enlarging that support elsewhere. -/
+theorem TauCeti.tsupport_one_sub_mul_subset_diff_singleton {X : Type*} [TopologicalSpace X]
+    {φ ρ : X → ℝ} {s : Set X} {p : X} (hφ : tsupport φ ⊆ s)
+    (hρ : ρ =ᶠ[𝓝 p] fun _ ↦ 1) :
+    tsupport (fun x ↦ (1 - ρ x) * φ x) ⊆ s \ {p} := by
+  intro x hx
+  refine ⟨hφ (tsupport_mul_subset_right hx), ?_⟩
+  rintro rfl
+  exact notMem_tsupport_iff_eventuallyEq.2
+    (hρ.mono fun y hy ↦ by simp [hy]) hx
 
 /-- The topological support of `f` lies in that of `g` when `g` is equal to `1` on the topological
 support of `f`. -/

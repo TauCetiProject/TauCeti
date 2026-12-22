@@ -21,7 +21,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 Let `Ω` be an open set of a real normed space `E` and `V` a real inner product space. A test
 function `φ ∈ 𝓓(Ω, V)` pairs with a field `w : E → V` through the inner product, and the integrals
 `∫ ⟪φ, w⟫` are the natural way to test a vector-valued equation. This file records that these
-pairings, and those with the coordinate derivatives of `φ`, are integrable for locally integrable
+pairings, and those with the derivatives of `φ`, are integrable for locally integrable
 `w`, and proves the fundamental lemma of the calculus of variations in this form: a locally
 integrable field is determined almost everywhere on `Ω` by its pairings with `𝓓(Ω, V)`.
 
@@ -36,6 +36,8 @@ completeness of the coefficient space.
 
 * `TestFunction.integrable_inner`: `x ↦ ⟪φ x, w x⟫` is integrable for `w` locally integrable
   on `Ω`.
+* `TestFunction.integrable_fderiv_apply`: the derivative of a test function applied to a locally
+  integrable vector field is integrable.
 * `TestFunction.integrable_inner_fderiv`: `x ↦ ⟪∂_v φ x, w x⟫` is integrable for `w` locally
   integrable on `Ω`.
 * `TauCeti.ae_eq_of_forall_integral_inner_eq`: two locally integrable fields with the same
@@ -53,6 +55,20 @@ public section
 
 open MeasureTheory TopologicalSpace
 open scoped InnerProductSpace ContDiff Distributions
+
+namespace TestFunction
+
+/-- The derivative of a test function applied to a locally integrable vector field is integrable. -/
+theorem integrable_fderiv_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} {Ω : Opens E} (φ : 𝓓(Ω, F)) {w : E → E}
+    (hw : LocallyIntegrableOn w Ω μ) :
+    Integrable (fun x ↦ fderiv ℝ (φ : E → F) x (w x)) μ := by
+  simpa only [fderivCLM_apply_of_le (𝕜 := ℝ) (k := ⊤) φ (by simp), ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.apply_apply] using
+    (fderivCLM ℝ ⊤ ⊤ φ).integrable_bilin (ContinuousLinearMap.apply ℝ F).flip hw
+
+end TestFunction
 
 section RealPairings
 
