@@ -20,9 +20,9 @@ Consequently, for a radius `ρ ≥ 0` at which the coefficient majorants `Aρ = 
 finite as well, with the explicit bound `Cρ ≤ Aρ / (1 - Bρ)`. No condition on the constant
 coefficient of `B` is needed. At every point `x` of the closed ball `‖x‖ ≤ ρ` of a complete normed
 algebra with a bounded scalar action, the three series converge absolutely
-(`PowerSeries.summable_norm_smul_pow_of_norm_le`), `C(x) (1 - B(x)) = A(x)`, and truncating `C(x)`
-before degree `N` costs at most `Aρ / (1 - Bρ) * (‖x‖ / ρ) ^ N`; when the algebra is a division
-ring, `C(x) = A(x) / (1 - B(x))`.
+(`PowerSeries.summable_norm_smul_pow_of_norm_le`) and `C(x) (1 - B(x)) = A(x)`. When moreover
+`‖1‖ = 1`, truncating `C(x)` before degree `N` costs at most `Aρ / (1 - Bρ) * (‖x‖ / ρ) ^ N`; when
+the algebra is a division ring, `C(x) = A(x) / (1 - B(x))`.
 
 These are the whole-series bounds that turn the formal identity `C * (1 - B) = A` into an identity
 of convergent sums with a certified radius. When `A` and `B` are real with nonnegative
