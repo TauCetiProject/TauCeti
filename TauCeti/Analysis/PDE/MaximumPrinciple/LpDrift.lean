@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
-import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.Sobolev.W1p.LevelSet
@@ -291,7 +291,7 @@ private theorem UniformlyEllipticOn.value_le_const_of_memLp_drift_of_forall_posP
     rwa [ENNReal.zero_rpow_of_pos hexp, mul_zero] at h
   have hdrift : Tendsto (fun j ↦ eLpNorm ((Γ j).indicator fun x ↦ ‖d x‖) p μ) atTop (𝓝 0) := by
     simp_rw [eLpNorm_indicator_eq_eLpNorm_restrict (hΓ _).nullMeasurableSet]
-    exact hd.norm.tendsto_eLpNorm_restrict_of_tendsto_measure hp1 hp htend
+    exact hd.norm.tendsto_eLpNorm_restrict_of_tendsto_measure hp htend
   have hsum : Tendsto (fun j ↦ eLpNorm ((Γ j).indicator fun x ↦ C + ‖d x‖) p μ) atTop (𝓝 0) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using hconst.add hdrift) (fun _ ↦ zero_le) fun j ↦ ?_

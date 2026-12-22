@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.Data.Fintype.Fin
-public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Chvatal
+public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Sorted
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Toughness
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Chvátal's extremal non-Hamiltonian graphs
@@ -19,7 +19,8 @@ graph on the `m` vertices `n - m, …, n - 1` with the disjoint union of the `m`
 `m` on the first block, `n - m - 1` on the middle block and `n - 1` on the last block.
 
 Deleting the last block leaves `m + 1` components, so `C(m, n)` is not Hamiltonian by the
-toughness bound. Conversely, these graphs are the only obstructions to Chvátal's degree condition
+toughness bound. Its degrees violate Chvátal's condition at `m` and at no other admissible index,
+so none of the tests can be omitted. Conversely, these graphs are the only obstructions
 up to degree majorisation: a degree function on `n` vertices with values below `n` fails
 Chvátal's condition exactly when it is bounded, vertex by vertex under some bijection with
 `Fin n`, by the degrees of some `C(m, n)` with `1 ≤ m` and `2 * m < n`. With Chvátal's theorem
@@ -36,6 +37,10 @@ some `C(m, n)`.
 * `TauCeti.chvatalGraph_degree`: the degrees of `C(m, n)`.
 * `TauCeti.not_isHamiltonian_chvatalGraph`: `C(m, n)` is not Hamiltonian for `1 ≤ m` and
   `2 * m < n`.
+* `TauCeti.chvatalCondition_failure_degree_chvatalGraph_iff`: an admissible index fails exactly
+  when it equals `m`.
+* `TauCeti.forall_isHamiltonian_of_chvatalCondition_on_iff`: on `n ≥ 3` vertices, a set of indices
+  suffices to force Hamiltonicity exactly when it contains every admissible index.
 * `TauCeti.not_chvatalCondition_iff_exists_chvatalGraph`: a degree function with values below
   `n` fails Chvátal's condition if and only if it is majorised by the degrees of some `C(m, n)`.
 * `SimpleGraph.exists_chvatalGraph_degree_majorizes`: every non-Hamiltonian graph on `n ≥ 3`
@@ -161,21 +166,52 @@ theorem not_isHamiltonian_chvatalGraph (hm : 1 ≤ m) (hmn : 2 * m < n) :
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin] at this
   omega
 
-/-- For `1 ≤ m` and `2 * m < n`, the degrees of `C(m, n)` fail Chvátal's condition at the index
-`m`: the `m` vertices below `m` have degree `m`, and only the `m` vertices `i` with `n ≤ i + m`
-have degree at least `n - m`. -/
+/-- The natural labelling of `C(m, n)` already lists the degrees in nondecreasing order. -/
+theorem monotone_degree_chvatalGraph (m n : ℕ) :
+    Monotone fun v => (chvatalGraph m n).degree v := by
+  intro v w hvw
+  simp only [chvatalGraph_degree]
+  split_ifs <;> omega
+
+/-- **The unique obstruction in `C(m, n)`.** Among the indices tested by Chvátal's condition,
+`i` witnesses failure for the degrees of `C(m, n)` exactly when `i = m`. -/
+theorem chvatalCondition_failure_degree_chvatalGraph_iff {i : ℕ} (hi : 1 ≤ i) (hin : 2 * i < n) :
+    (i ≤ #{v | (chvatalGraph m n).degree v ≤ i} ∧
+      #{v | n ≤ (chvatalGraph m n).degree v + i} ≤ i) ↔ i = m := by
+  rw [chvatalCondition_failure_iff_of_monotone (e := Equiv.refl _)
+    (monotone_degree_chvatalGraph m n) hi (by omega)]
+  rw [chvatalGraph_degree, chvatalGraph_degree]
+  simp only [Equiv.refl_symm, Equiv.refl_apply, Fin.val_rev]
+  grind
+
+/-- For `1 ≤ m` and `2 * m < n`, the degrees of `C(m, n)` fail Chvátal's condition. -/
 theorem not_chvatalCondition_degree_chvatalGraph (hm : 1 ≤ m) (hmn : 2 * m < n) :
     ¬ChvatalCondition fun i => (chvatalGraph m n).degree i := by
-  rw [not_chvatalCondition_iff]
-  refine ⟨m, hm, by simpa using hmn, ?_, ?_⟩
-  · calc m = #{i : Fin n | (i : ℕ) < m} := by rw [Fin.card_filter_val_lt]; omega
-      _ ≤ _ := card_le_card fun i hi => by
-        simp only [mem_filter, mem_univ, true_and] at hi ⊢
-        rw [chvatalGraph_degree_of_lt hi (by omega)]
-  · calc _ ≤ #{i : Fin n | n ≤ (i : ℕ) + m} := card_le_card fun i hi => by
-          simp only [mem_filter, mem_univ, true_and, Fintype.card_fin, chvatalGraph_degree] at hi ⊢
-          split_ifs at hi <;> omega
-      _ = m := by rw [Fin.card_filter_le_val_add]; omega
+  rw [not_chvatalCondition_iff, Fintype.card_fin]
+  exact ⟨m, hm, hmn, (chvatalCondition_failure_degree_chvatalGraph_iff hm hmn).mpr rfl⟩
+
+/-- **Irredundancy of Chvátal's condition.** Testing only the admissible indices in `s` forces
+Hamiltonicity for all graphs on `n ≥ 3` vertices if and only if `s` contains every admissible
+index. In particular, even one missing index allows a non-Hamiltonian graph. -/
+theorem forall_isHamiltonian_of_chvatalCondition_on_iff (hn : 3 ≤ n) (s : Set ℕ) :
+    (∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
+      (∀ i ∈ s, 1 ≤ i → 2 * i < n → i ≤ #{v | G.degree v ≤ i} →
+        i + 1 ≤ #{v | n ≤ G.degree v + i}) → G.IsHamiltonian) ↔
+      ∀ i, 1 ≤ i → 2 * i < n → i ∈ s := by
+  constructor
+  · intro h m hm hmn
+    by_contra hms
+    apply not_isHamiltonian_chvatalGraph hm hmn
+    apply h
+    intro i his hi hin hlo
+    by_contra! hhi
+    have him := (chvatalCondition_failure_degree_chvatalGraph_iff hi hin).mp
+      ⟨hlo, Nat.le_of_lt_succ hhi⟩
+    exact hms (him ▸ his)
+  · intro hs G _ h
+    apply SimpleGraph.isHamiltonian_of_chvatalCondition (by simpa using hn)
+    rw [chvatalCondition_iff, Fintype.card_fin]
+    exact fun i hi hin => h i (hs i hi hin) hi hin
 
 variable {V : Type*} [Fintype V]
 
@@ -186,33 +222,21 @@ theorem exists_chvatalGraph_of_not_chvatalCondition {d : V → ℕ}
     (hdn : ∀ v, d v < Fintype.card V) (hd : ¬ChvatalCondition d) :
     ∃ m, 1 ≤ m ∧ 2 * m < Fintype.card V ∧ ∃ e : V ≃ Fin (Fintype.card V),
       ∀ v, d v ≤ (chvatalGraph m (Fintype.card V)).degree (e v) := by
-  obtain ⟨m, hm, hmn, hlo, hhi⟩ := not_chvatalCondition_iff.mp hd
-  -- Relabel the vertices by `Fin n` so that `d` becomes the nondecreasing function `g`.
-  let e₀ := Fintype.equivFin V
-  let σ := Tuple.sort fun i => d (e₀.symm i)
-  let e := e₀.trans σ.symm
-  let g : Fin (Fintype.card V) → ℕ := (fun i => d (e₀.symm i)) ∘ σ
-  have hg : Monotone g := Tuple.monotone_sort fun i => d (e₀.symm i)
-  have hde (v : V) : d v = g (e v) := by simp [g, e]
-  have hlo' : m ≤ #{i | g i ≤ m} := hlo.trans_eq (card_equiv e (by simp [hde]))
-  have hhi' : #{i | Fintype.card V ≤ g i + m} ≤ m :=
-    (card_equiv e (by simp [hde])).symm.trans_le hhi
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_monotone_comp_symm d
+  rw [chvatalCondition_iff_of_monotone he] at hd
+  push Not at hd
+  obtain ⟨m, hm, hmn, hl, hh⟩ := hd
   refine ⟨m, hm, hmn, e, fun v => ?_⟩
-  rw [hde v, chvatalGraph_degree]
-  split_ifs with h₁ h₂
-  · have := hdn v
-    rw [hde v] at this
+  rw [chvatalGraph_degree]
+  split_ifs
+  · exact Nat.le_sub_one_of_lt (hdn v)
+  · have h := he (a := e v) (b := Fin.rev ⟨m, by omega⟩) (by
+      simp only [Fin.le_def, Fin.val_rev]
+      omega)
+    simp only [Function.comp_apply, Equiv.symm_apply_apply] at h
     omega
-  · -- At least `n - m` values of `g` are below `n - m`, and `g` is nondecreasing.
-    have hsum := card_filter_add_card_filter_not (s := univ)
-      (fun i : Fin (Fintype.card V) => g i < Fintype.card V - m)
-    have hcompl : (univ.filter fun i => ¬g i < Fintype.card V - m) =
-        univ.filter fun i => Fintype.card V ≤ g i + m := filter_congr fun i _ => by omega
-    rw [hcompl, card_univ, Fintype.card_fin] at hsum
-    have := (Tuple.lt_card_lt_iff_apply_lt_of_monotone hg (j := e v)
-      (a := Fintype.card V - m)).mp (by omega)
-    omega
-  · exact (Tuple.lt_card_le_iff_apply_le_of_monotone hg).mp (by omega)
+  · have h := he (a := e v) (b := ⟨m - 1, by omega⟩) (by simp only [Fin.le_def]; omega)
+    simpa using h.trans hl
 
 /-- **The graphs `C(m, n)` are the obstructions to Chvátal's condition.** A degree function with
 values below `n = Fintype.card V` fails Chvátal's condition if and only if, under some bijection

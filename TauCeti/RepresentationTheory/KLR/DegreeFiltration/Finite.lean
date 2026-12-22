@@ -22,7 +22,7 @@ associated graded algebras, and descend to cyclotomic quotients. No Noetherian, 
 nonzero-ring hypothesis is required.
 
 The counting and lower-bound arguments adapt the homogeneous formalization in
-`TauCeti.RepresentationTheory.KLR.GradedFinite` from exact degrees to sublevel sets.
+`TauCeti.RepresentationTheory.KLR.Graded.Finite` from exact degrees to sublevel sets.
 Both modules now use the shared normal-form finiteness and lower-bound lemmas there.
 
 ## References

@@ -21,11 +21,15 @@ the diagonal `X i = X j`, that is, those killed by renaming the variable `i` to 
 (`MvPolynomial.X_sub_X_dvd_iff`). Over a domain that renaming lands in a domain, so for `i ≠ j`
 the difference `X i - X j` is prime (`MvPolynomial.prime_X_sub_X`). These differences are the
 prime factors of the Vandermonde product, and so of the discriminant of the generic polynomial
-written in its roots. Over any commutative ring, differences of distinct variables are regular.
+written in its roots. Over any commutative ring, differences of distinct variables are regular,
+and over any nontrivial one the class of `X i` modulo `X i - X j` is neither zero nor a unit.
 
 ## Main results
 
+* `MvPolynomial.mk_rename_update_id`: modulo `X i - X j`, renaming `i` to `j` changes nothing.
 * `MvPolynomial.X_sub_X_dvd_iff`: `X i - X j ∣ p` iff `rename (Function.update id i j) p = 0`.
+* `MvPolynomial.mk_X_ne_zero`, `MvPolynomial.not_isUnit_mk_X`: modulo `X i - X j`, the class of
+  `X i` is neither zero nor a unit.
 * `MvPolynomial.X_sub_X_dvd_of_rename_swap`: if `2` is regular in `R`, `X i - X j` divides every
   polynomial that changes sign when `i` and `j` are exchanged.
 * `TauCeti.isRegular_X_sub_X`: the difference of distinct variables is regular.
@@ -40,6 +44,20 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [CommRing R] [DecidableEq σ]
 
+/-- Modulo `X i - X j`, substituting `X j` for `X i` does not change the class of a polynomial. -/
+theorem mk_rename_update_id (i j : σ) (p : MvPolynomial σ R) :
+    Ideal.Quotient.mk (Ideal.span {X i - X j}) (rename (Function.update id i j) p) =
+      Ideal.Quotient.mk _ p := by
+  have hcomp : (Ideal.Quotient.mkₐ R (Ideal.span {X i - X j})).comp
+      (rename (Function.update id i j)) = Ideal.Quotient.mkₐ R (Ideal.span {X i - X j}) := by
+    ext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp only [AlgHom.comp_apply, rename_X, Function.update_self, Ideal.Quotient.mkₐ_eq_mk]
+      rw [Ideal.Quotient.eq, ← neg_sub (X k)]
+      exact neg_mem (Ideal.mem_span_singleton_self _)
+    · simp [Function.update_of_ne hk]
+  exact congr($hcomp p)
+
 /-- The polynomial `p` is divisible by `X i - X j` exactly when substituting `X j` for `X i` in
 `p` gives zero. -/
 theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
@@ -48,17 +66,28 @@ theorem X_sub_X_dvd_iff {i j : σ} {p : MvPolynomial σ R} :
   · rintro ⟨q, rfl⟩
     simp [Function.update_apply]
   · intro h
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
-    -- Modulo `X i - X j`, renaming `i` to `j` changes nothing.
-    have hcomp : (Ideal.Quotient.mkₐ R (Ideal.span {X i - X j})).comp
-        (rename (Function.update id i j)) = Ideal.Quotient.mkₐ R (Ideal.span {X i - X j}) := by
-      ext k
-      rcases eq_or_ne k i with rfl | hk
-      · simp only [AlgHom.comp_apply, rename_X, Function.update_self, Ideal.Quotient.mkₐ_eq_mk]
-        rw [Ideal.Quotient.eq, ← neg_sub (X k)]
-        exact neg_mem (Ideal.mem_span_singleton_self _)
-      · simp [Function.update_of_ne hk]
-    simpa [h] using (congr($hcomp p)).symm
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← mk_rename_update_id, h,
+      map_zero]
+
+omit [DecidableEq σ] in
+/-- The class of the variable `X i` modulo `X i - X j` is not zero. -/
+theorem mk_X_ne_zero [Nontrivial R] (i j : σ) :
+    Ideal.Quotient.mk (Ideal.span {X i - X j}) (X i : MvPolynomial σ R) ≠ 0 := fun h => by
+  -- Evaluating every variable at `1` kills `X i - X j` but not `X i`.
+  have := congr(Ideal.Quotient.lift _ (eval fun _ => (1 : R)) (fun a ha => by
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+    simp) $h)
+  simp at this
+
+omit [DecidableEq σ] in
+/-- The class of the variable `X i` modulo `X i - X j` is not a unit. -/
+theorem not_isUnit_mk_X [Nontrivial R] (i j : σ) :
+    ¬IsUnit (Ideal.Quotient.mk (Ideal.span {X i - X j}) (X i : MvPolynomial σ R)) := fun h => by
+  -- Evaluating every variable at `0` kills both `X i - X j` and `X i`.
+  have := h.map (Ideal.Quotient.lift _ (eval fun _ => (0 : R)) fun a ha => by
+    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
+    simp)
+  simp at this
 
 /-- If `2` is regular in `R`, a polynomial that changes sign when the variables `i` and `j` are
 exchanged is divisible by `X i - X j`. -/

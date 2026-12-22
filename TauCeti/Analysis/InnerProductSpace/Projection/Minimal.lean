@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Bounded
 
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
@@ -45,18 +44,20 @@ finite tail convex combinations `w n ∈ convexHull ℝ (f '' Set.Ici n)` that c
 A point `p ∈ K` of a convex set is a nearest point of `K` to `x` exactly when it satisfies the
 variational inequality `⟪x - p, w - p⟫ ≤ 0` for every `w ∈ K` (Mathlib's
 `norm_eq_iInf_iff_real_inner_le_zero`). Two solutions of such variational inequalities are no
-farther apart than the points they solve for, so the nearest point is unique and a nonempty
-complete convex set has a `1`-Lipschitz nearest-point map. Lipschitz maps do not increase
-Hausdorff measures, so this map compares the boundary areas of nested convex sets.
+farther apart than the points they solve for, so the nearest point is unique and the metric
+projection onto a nonempty complete convex set is `1`-Lipschitz
+(`IsComplete.lipschitzWith_one_metricProj` in
+`TauCeti.Analysis.InnerProductSpace.Projection.MetricProj`).
 
 ## Main results
 
-* `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
-  nonexpansive.
+* `TauCeti.norm_sub_sq_le_inner_of_inner_sub_le_zero`,
+  `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
+  firmly nonexpansive, hence nonexpansive.
+* `TauCeti.norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero`: a solution `p` of the
+  variational inequality at `x` satisfies `‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`.
 * `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
   point of `K` to `x` if and only if it satisfies the variational inequality.
-* `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
-  `1`-Lipschitz nearest-point map.
 * `TauCeti.cauchySeq_of_antitone_convex_norm_sub_le`: metric projections onto a decreasing sequence
   of convex sets with bounded distances form a Cauchy sequence.
 * `TauCeti.exists_tendsto_of_antitone_isClosed_convex_norm_sub_le`: in a complete real inner product
@@ -85,17 +86,33 @@ section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- **Solutions of variational inequalities are firmly nonexpansive.** If `p` and `p'` satisfy
+the variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
+`p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫`. -/
+theorem norm_sub_sq_le_inner_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
+    (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
+  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
+  rw [← neg_sub p p', inner_neg_right] at h
+  rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
+  linarith
+
 /-- **Solutions of variational inequalities are nonexpansive.** If `p` and `p'` satisfy the
 variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
 `p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ≤ ‖x - x'‖`. -/
 theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
     (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ≤ ‖x - x'‖ := by
-  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
-  rw [← neg_sub p p', inner_neg_right] at h
-  have hsq : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
-    rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
-    linarith
-  nlinarith [real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+  nlinarith [norm_sub_sq_le_inner_of_inner_sub_le_zero h h',
+    real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+
+/-- **The projection inequality of a variational inequality.** If `⟪x - p, u - p⟫ ≤ 0`, as for a
+nearest point `p` of a convex set to `x` and a point `u` of the set, then
+`‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`. No set is involved. -/
+theorem norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero {x p u : E}
+    (h : ⟪x - p, u - p⟫ ≤ 0) : ‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2 := by
+  have hneg : ⟪x - p, p - u⟫ = -⟪x - p, u - p⟫ := by rw [← inner_neg_right, neg_sub]
+  have hsplit : x - u = (x - p) + (p - u) := by abel
+  rw [hsplit, norm_add_sq_real, hneg]
+  linarith
 
 /-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
 real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
@@ -109,20 +126,6 @@ theorem _root_.Convex.isMinOn_norm_sub_iff_real_inner_le_zero {K : Set E} (hK : 
   rw [← norm_eq_iInf_iff_real_inner_le_zero hK hv, isMinOn_iff]
   exact ⟨fun h ↦ le_antisymm (le_ciInf fun w ↦ h w w.property) (ciInf_le hbdd ⟨v, hv⟩),
     fun h w hw ↦ h ▸ ciInf_le hbdd ⟨w, hw⟩⟩
-
-/-- **The nearest-point map of a convex set is `1`-Lipschitz.** A nonempty complete convex set
-`K` in a real inner product space admits a `1`-Lipschitz map `P` sending each point `x` to a point
-`P x ∈ K` satisfying the variational inequality `⟪x - P x, w - P x⟫ ≤ 0` for every `w ∈ K`, so
-that `P x` is the nearest point of `K` to `x`. -/
-theorem _root_.Convex.exists_lipschitzWith_one_forall_inner_le_zero {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsComplete K) (hne : K.Nonempty) :
-    ∃ P : E → E, LipschitzWith 1 P ∧ ∀ x, P x ∈ K ∧ ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 := by
-  choose P hPK hP using exists_norm_eq_iInf_of_complete_convex hne hKc hK
-  have hvar (x : E) : ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 :=
-    (norm_eq_iInf_iff_real_inner_le_zero hK (hPK x)).1 (hP x)
-  refine ⟨P, LipschitzWith.of_dist_le_mul fun x y => ?_, fun x => ⟨hPK x, hvar x⟩⟩
-  simpa [dist_eq_norm] using
-    norm_sub_le_norm_sub_of_inner_sub_le_zero (hvar x _ (hPK y)) (hvar y _ (hPK x))
 
 /-- Let `K : ℕ → Set E` be a decreasing sequence of convex sets in a real inner product space, and
 suppose `p n ∈ K n` minimizes `‖u - w‖` over `w ∈ K n`. If the minimal distances `‖u - p n‖` are

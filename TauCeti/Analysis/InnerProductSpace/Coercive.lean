@@ -76,6 +76,11 @@ of perturbed barrier functions, for instance in the Monge–Ampère viscosity ar
 Conjugating a coercive operator `A₀` by a map `M` with a right inverse `N` keeps it coercive, with
 constant `c / (‖N‖ + 1)²` (`ContinuousLinearMap.mul_norm_sq_le_inner_comp_comp_adjoint`); this is
 how the ellipticity of a non-divergence-form operator survives a change of variables.
+If a continuous linear equivalence `P` of a real inner product space satisfies
+`p ‖v‖² ≤ ⟪P v, v⟫`, then its inverse satisfies `p ‖P⁻¹ g‖² ≤ ⟪g, P⁻¹ g⟫`
+(`ContinuousLinearEquiv.mul_norm_symm_apply_sq_le_inner`), so `‖P⁻¹ g‖² ≤ ⟪g, P⁻¹ g⟫ / p` for
+`0 < p` (`ContinuousLinearEquiv.norm_symm_apply_sq_le_inner_div`); this bounds the step of
+preconditioned gradient descent.
 
 ## Provenance
 
@@ -587,6 +592,24 @@ theorem lt_on_sphere_of_abs_increment_le {A : E →ₗ[ℝ] E} {g : E → ℝ} {
 end Real
 
 end LinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- If `p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫` for every `v`, then `p * ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫`. -/
+theorem mul_norm_symm_apply_sq_le_inner (P : E ≃L[ℝ] E) {p : ℝ}
+    (hP : ∀ v, p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫_ℝ) (g : E) : p * ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫_ℝ := by
+  simpa using hP (P.symm g)
+
+/-- If `p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫` for every `v`, with `0 < p`, then
+`‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫ / p`. -/
+theorem norm_symm_apply_sq_le_inner_div (P : E ≃L[ℝ] E) {p : ℝ} (hp : 0 < p)
+    (hP : ∀ v, p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫_ℝ) (g : E) : ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫_ℝ / p := by
+  rw [le_div_iff₀' hp]
+  exact P.mul_norm_symm_apply_sq_le_inner hP g
+
+end ContinuousLinearEquiv
 
 namespace TauCeti
 
