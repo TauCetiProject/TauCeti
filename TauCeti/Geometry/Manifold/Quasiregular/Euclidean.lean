@@ -19,8 +19,8 @@ Let `E` be a real inner product space of finite dimension `n ≥ 1` with an orie
 `Ω ⊆ E` be open. Give `Ω` and `E` the flat metric and the constant orientation `o`. The restriction
 of `f : E → E` to the open submanifold `Ω` is a `K`-quasiregular map of oriented Riemannian
 manifolds (`TauCeti.IsKQuasiregularMap`) exactly when `f` satisfies the Euclidean condition
-`TauCeti.IsQuasiregularOn K Ω f`: it is continuous on `Ω` and has a weak derivative `Du` there with
-`‖Du‖ⁿ` locally integrable and `‖Du‖ⁿ ≤ K det Du` almost everywhere
+`TauCeti.IsQuasiregularOn K Ω f`: `1 ≤ K`, and `f` is continuous on `Ω` and has a weak derivative
+`Du` there with `‖Du‖ⁿ` locally integrable and `‖Du‖ⁿ ≤ K det Du` almost everywhere
 (`TauCeti.isKQuasiregularMap_opens_iff`). The Euclidean condition does not mention `o`, so the
 manifold condition does not depend on the orientation used on both sides
 (`TauCeti.isKQuasiregularMap_opens_congr_orientation`).
@@ -60,11 +60,8 @@ theorem isKQuasiregularMap_opens_iff (o : Orientation ℝ E (Fin n))
     have hm : AEStronglyMeasurable Du (volume.restrict (Ω : Set E)) :=
       hDu.locallyIntegrableOn_deriv.aestronglyMeasurable
     have hLp : MemLpLoc n Ω Du ↔ LocallyIntegrableOn (fun x ↦ ‖Du x‖ ^ finrank ℝ E) Ω volume := by
-      rw [memLpLoc_iff, locallyIntegrableOn_iff Ω.isOpen.isLocallyClosed]
-      refine forall₃_congr fun C hC _ ↦ ?_
-      rw [← integrable_norm_rpow_iff (hm.mono_measure (Measure.restrict_mono hC le_rfl))
-        (Nat.cast_ne_zero.2 (NeZero.ne n)) (ENNReal.natCast_ne_top n), IntegrableOn, hfin]
-      simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+      rw [hfin]
+      exact memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow Ω.isOpen.isLocallyClosed hm n
     have hS : IsSobolevMap 𝓘(ℝ, E) 𝓘(ℝ, E) n (f ∘ ((↑) : Ω → E)) ↔
         ContinuousOn f Ω ∧ LocallyIntegrableOn (fun x ↦ ‖Du x‖ ^ finrank ℝ E) Ω volume := by
       rw [isSobolevMap_opens_iff_memW1pLoc, ← hLp]
@@ -76,8 +73,8 @@ theorem isKQuasiregularMap_opens_iff (o : Orientation ℝ E (Fin n))
       Filter.eventually_congr (.of_forall fun x ↦ ?_)
     rw [hfin]
     exact iff_of_eq (congrArg₂ (fun a b : ℝ ↦ a ^ n ≤ K * b)
-      (norm_clm_tangentSpace_opens x (f x) (Du x))
-      (orientedJacobian_opens o hn x (f x) (Du x : E →ₗ[ℝ] E)))
+      (Manifold.norm_clm_tangentSpace_open_vectorSpace x (f x) (Du x))
+      (orientedJacobian_opens_eq_det o hn x (f x) (Du x : E →ₗ[ℝ] E)))
   constructor
   · intro h
     obtain ⟨-, Du, hDu, -⟩ := isSobolevMap_opens_iff.1 h.isSobolevMap

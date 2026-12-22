@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Measure.EuclideanOpens
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
 # Sobolev maps of Euclidean domains
@@ -32,7 +33,7 @@ role.
   weak differentials of the restriction are the weak derivatives of `f` on `Ω`.
 * `TauCeti.HasWeakMFDerivMap.ae_norm_eq_of_hasWeakFDerivOn`: `‖Df‖ = ‖Du‖` almost everywhere, for
   the norms of `E` and `F` on the tangent spaces. For inner product spaces these are the norms of
-  the flat Riemannian metrics (`TauCeti.norm_clm_tangentSpace_opens`).
+  the flat Riemannian metrics (`TauCeti.Manifold.norm_clm_tangentSpace_open_vectorSpace`).
 * `TauCeti.HasWeakMFDerivMap.ae_orientedJacobian_eq_det`: if `E` is an inner product space with an
   orientation `o`, used on `Ω` and on the target `E`, then `J_f = det Du` almost everywhere. With
   `o` on `Ω` and `-o` on the target, `J_f = -det Du`
@@ -65,24 +66,7 @@ private theorem eqOn_comp_extChartAt_symm (x : Ω) :
 
 private theorem opens_interior_extChartAt_target (x : Ω) :
     (⟨interior (extChartAt 𝓘(ℝ, E) x).target, isOpen_interior⟩ : Opens E) = Ω :=
-  Opens.ext (by rw [Opens.coe_mk, Opens.extChartAt_opens_target, Ω.isOpen.interior_eq])
-
-/-- The inverse of an inherited chart of `Ω` has the identity as differential. -/
-private theorem mfderiv_extChartAt_symm_opens (x : Ω) {y : E} (hy : y ∈ Ω) (v : E) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm y v = v := by
-  have hyt : y ∈ (extChartAt 𝓘(ℝ, E) x).target := by rwa [Opens.extChartAt_opens_target]
-  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm y :=
-    (((contMDiffOn_extChartAt_symm (n := 1) x) y hyt).contMDiffAt
-      ((isOpen_extChartAt_target x).mem_nhds hyt)).mdifferentiableAt one_ne_zero
-  have hv : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ((↑) : Ω → E) ((extChartAt 𝓘(ℝ, E) x).symm y) :=
-    contMDiff_subtypeVal.mdifferentiableAt (n := 1) one_ne_zero
-  have hcomp := mfderiv_comp y hv hd
-  have hid : ((↑) : Ω → E) ∘ (extChartAt 𝓘(ℝ, E) x).symm =ᶠ[𝓝 y] id :=
-    Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hy) fun z hz ↦ by
-      simp only [Function.comp_apply, Opens.extChartAt_opens_model_space_symm_apply x hz, id]
-  rw [hid.mfderiv_eq, mfderiv_id, Manifold.mfderiv_subtype_val] at hcomp
-  exact ((Manifold.tangentSpaceOpenEquiv_apply _ _).symm.trans
-    (DFunLike.congr_fun hcomp v).symm :)
+  Opens.ext (Ω.interior_extChartAt_opens_target x)
 
 variable [MeasureSpace E]
 
@@ -126,7 +110,7 @@ theorem hasWeakMFDerivFun_opens_iff [CompleteSpace F]
         ext v
         rw [chartWeakMFDeriv_apply]
         refine (congrArg (Df ((extChartAt 𝓘(ℝ, E) x).symm y))
-          (mfderiv_extChartAt_symm_opens x hy v)).trans ?_
+          (Ω.mfderiv_extChartAt_opens_model_space_symm_apply x hy v)).trans ?_
         exact (DFunLike.congr_fun (h _) v).trans
           (congrArg (fun z : Ω ↦ Du z v) hxy)
     exact ⟨fun h ↦ (h.congr_ae hf).congr_ae_deriv hD, fun h ↦
@@ -155,7 +139,9 @@ open submanifold `Ω` is in `W^{1,p}_loc(Ω, F)` as a map of manifolds exactly w
 on `Ω` and in the Euclidean class on `Ω`. -/
 theorem isSobolevMap_opens_iff_memW1pLoc :
     IsSobolevMap 𝓘(ℝ, E) 𝓘(ℝ, F) p (f ∘ ((↑) : Ω → E)) ↔ ContinuousOn f Ω ∧ MemW1pLoc p Ω f := by
-  rw [isSobolevMap_iff_memW1pLocM, memW1pLocM_opens_iff, continuousOn_iff_continuous_domRestrict]
+  rw [isSobolevMap_iff_memW1pLocM, memW1pLocM_opens_iff, continuousOn_iff_continuous_domRestrict,
+    Set.domRestrict_eq]
+  -- The two sides differ in the subtype: `Ω` as an open set, and its carrier.
   exact Iff.rfl
 
 variable [(volume : Measure E).IsAddHaarMeasure]
@@ -209,28 +195,13 @@ end Charts
 
 section Inner
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F] {Ω : Opens E}
-
-/-- For the flat Riemannian metrics of an open subset `Ω` of `E` and of `F`, the operator norm of a
-map between tangent spaces is its operator norm as a map `E →L[ℝ] F`. -/
-theorem norm_clm_tangentSpace_opens (x : Ω) (y : F) (A : E →L[ℝ] F) :
-    norm (E := TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, F) y) A = ‖A‖ := by
-  have hE (v : E) : norm (E := TangentSpace 𝓘(ℝ, E) x) v = ‖v‖ :=
-    Manifold.norm_tangentSpace_open_vectorSpace Ω x v
-  have hF (w : F) : norm (E := TangentSpace 𝓘(ℝ, F) y) w = ‖w‖ := norm_tangentSpace_vectorSpace
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun v ↦ ?_)
-    (ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_)
-  · exact ((hF (A v)).trans_le (A.le_opNorm v)).trans_eq (congrArg (‖A‖ * ·) (hE v).symm)
-  · exact ((hF (A v)).symm.trans_le (ContinuousLinearMap.le_opNorm
-      (E := TangentSpace 𝓘(ℝ, E) x) (F := TangentSpace 𝓘(ℝ, F) y) A v)).trans_eq
-        (congrArg (_ * ·) (hE v))
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {Ω : Opens E}
 
 variable [FiniteDimensional ℝ E] {n : ℕ}
 
 /-- For the flat metric and one constant orientation of `E`, restricted to `Ω` on the source, the
 oriented Jacobian of a map between tangent spaces is the determinant of the endomorphism of `E`. -/
-theorem orientedJacobian_opens (o : Orientation ℝ E (Fin n))
+theorem orientedJacobian_opens_eq_det (o : Orientation ℝ E (Fin n))
     (hn : Fintype.card (Fin n) = Module.finrank ℝ E) (x : Ω) (y : E) (A : E →ₗ[ℝ] E) :
     letI := ((Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn).restrict
       Ω).fact_finrank_tangentSpace x
@@ -260,12 +231,13 @@ theorem orientedJacobian_opens (o : Orientation ℝ E (Fin n))
   refine (Orientation.orientedJacobian_eq_det_comp_mul_div _ _ o eV.toLinearEquiv eW.toLinearEquiv
     _).trans ((congrArg₂ (fun a b ↦ _ * (a / b)) h1 h2).trans ?_)
   rw [div_one, mul_one]
+  -- The equivalences `eV` and `eW` are the identity of `E`, as `TangentSpace` is a synonym of `E`.
   rfl
 
 /-- For the constant orientation `o` on `Ω` and the opposite one `-o` on the target `E`, the
 oriented Jacobian of a map between tangent spaces is minus the determinant of the endomorphism of
 `E`. -/
-theorem orientedJacobian_opens_neg (o : Orientation ℝ E (Fin n))
+theorem orientedJacobian_opens_eq_neg_det (o : Orientation ℝ E (Fin n))
     (hn : Fintype.card (Fin n) = Module.finrank ℝ E) (x : Ω) (y : E) (A : E →ₗ[ℝ] E) :
     letI := ((Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn).restrict
       Ω).fact_finrank_tangentSpace x
@@ -279,10 +251,11 @@ theorem orientedJacobian_opens_neg (o : Orientation ℝ E (Fin n))
   have h : (Manifold.Orientation.model (I := 𝓘(ℝ, E)) (-o) hn).orientationAt y =
       -(Manifold.Orientation.model (I := 𝓘(ℝ, E)) o hn).orientationAt y := by
     rw [Manifold.Orientation.orientationAt_model, Manifold.Orientation.orientationAt_model]
+    -- The two negations are that of `E` and that of its synonym `TangentSpace 𝓘(ℝ, E) y`.
     rfl
   rw [h]
   exact (Orientation.orientedJacobian_neg_right _ _ _).trans
-    (congrArg Neg.neg (orientedJacobian_opens o hn x y A))
+    (congrArg Neg.neg (orientedJacobian_opens_eq_det o hn x y A))
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -305,7 +278,7 @@ theorem HasWeakMFDerivMap.ae_orientedJacobian_eq_det (o : Orientation ℝ E (Fin
           (Df x).toLinearMap = LinearMap.det (Du x : E →ₗ[ℝ] E) := by
   filter_upwards [hDf.ae_eq_of_hasWeakFDerivOn hDu] with x hx
   rw [hx]
-  exact orientedJacobian_opens o hn x (f x) (Du x : E →ₗ[ℝ] E)
+  exact orientedJacobian_opens_eq_det o hn x (f x) (Du x : E →ₗ[ℝ] E)
 
 /-- With the constant orientation `o` on `Ω` and the opposite one `-o` on the target `E`, the
 oriented Jacobian of a weak differential is minus the determinant of a weak derivative, almost
@@ -326,7 +299,7 @@ theorem HasWeakMFDerivMap.ae_orientedJacobian_eq_neg_det (o : Orientation ℝ E 
           (Df x).toLinearMap = -LinearMap.det (Du x : E →ₗ[ℝ] E) := by
   filter_upwards [hDf.ae_eq_of_hasWeakFDerivOn hDu] with x hx
   rw [hx]
-  exact orientedJacobian_opens_neg o hn x (f x) (Du x : E →ₗ[ℝ] E)
+  exact orientedJacobian_opens_eq_neg_det o hn x (f x) (Du x : E →ₗ[ℝ] E)
 
 end Inner
 

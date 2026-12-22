@@ -528,4 +528,20 @@ theorem norm_tangentSpace_open_vectorSpace (Ω : Opens E) (x : Ω)
   -- The model-space tangent is definitionally E; both sides now use its ambient norm.
   rfl
 
+/-- For the flat Riemannian metrics of an open subset `Ω` of `E` and of `F`, the operator norm of a
+map between tangent spaces is its operator norm as a map `E →L[ℝ] F`. -/
+theorem norm_clm_tangentSpace_open_vectorSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {Ω : Opens E} (x : Ω) (y : F) (A : E →L[ℝ] F) :
+    letI := instRiemannianBundleOpen (I := 𝓘(ℝ, E)) Ω
+    norm (E := TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, F) y) A = ‖A‖ := by
+  have hE (v : E) : norm (E := TangentSpace 𝓘(ℝ, E) x) v = ‖v‖ :=
+    norm_tangentSpace_open_vectorSpace Ω x v
+  have hF (w : F) : norm (E := TangentSpace 𝓘(ℝ, F) y) w = ‖w‖ := norm_tangentSpace_vectorSpace
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun v ↦ ?_)
+    (ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_)
+  · exact ((hF (A v)).trans_le (A.le_opNorm v)).trans_eq (congrArg (‖A‖ * ·) (hE v).symm)
+  · exact ((hF (A v)).symm.trans_le (ContinuousLinearMap.le_opNorm
+      (E := TangentSpace 𝓘(ℝ, E) x) (F := TangentSpace 𝓘(ℝ, F) y) A v)).trans_eq
+        (congrArg (_ * ·) (hE v))
+
 end TauCeti.Manifold

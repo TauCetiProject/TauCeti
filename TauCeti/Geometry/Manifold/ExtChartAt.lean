@@ -1407,6 +1407,12 @@ theorem extChartAt_opens_target (U : Opens E) (x : U) :
     (extChartAt 𝓘(𝕜, E) x).target = (U : Set E) := by
   simp [extChartAt, Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
 
+/-- The interior of the target of an inherited chart of an open subset of a normed space is that
+open subset. -/
+theorem interior_extChartAt_opens_target (U : Opens E) (x : U) :
+    interior (extChartAt 𝓘(𝕜, E) x).target = (U : Set E) := by
+  rw [extChartAt_opens_target, U.isOpen.interior_eq]
+
 /-- All charts of an open subset of a normed space are the same restriction of the identity. -/
 theorem chartAt_opens_model_space_eq {U : Opens E} (x y : U) : chartAt E x = chartAt E y := by
   simp only [Opens.chartAt_eq, chartAt_self_eq]

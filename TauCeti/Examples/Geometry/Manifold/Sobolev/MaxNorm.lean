@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Map.Euclidean
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-public import Mathlib.MeasureTheory.Group.Prod
 
 /-!
 # The norm of a weak differential for the maximum norm of the plane
