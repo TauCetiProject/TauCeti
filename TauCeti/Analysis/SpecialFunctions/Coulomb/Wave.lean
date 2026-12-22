@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Coulomb.PhaseShift
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
@@ -126,9 +127,6 @@ theorem coulombFComplex_eq_whittakerM_neg (ℓ : ℕ) (η : ℝ) (z : ℂ) :
       whittakerM (-((η : ℂ) * I)) (ℓ + 1 / 2) (-2 * z * I) := by
   have hμ : (ℓ : ℂ) + 1 / 2 = ℓ + 1 - 1 / 2 := by ring
   have hb : 2 * ((ℓ : ℂ) + 1) = 2 * ℓ + 2 := by ring
-  have hΓ : Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
-    have h : 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 := by push_cast; ring
-    rw [h, Gamma_nat_eq_factorial]
   have hp : I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) = (2 * z) ^ (ℓ + 1) := by
     rw [← mul_pow, mul_left_comm, I_mul_I]
     ring
@@ -137,7 +135,8 @@ theorem coulombFComplex_eq_whittakerM_neg (ℓ : ℕ) (η : ℝ) (z : ℂ) :
       (2 : ℂ) ^ (-((ℓ : ℤ) + 1)) * I ^ (ℓ + 1) * (-2 * z * I) ^ (ℓ + 1) := by
     rw [mul_assoc, hp, mul_pow, zpow_neg, ← Int.natCast_add_one, zpow_natCast,
       inv_mul_cancel_left₀ (by positivity)]
-  rw [coulombFComplex_def, hμ, whittakerM_sub_half, hb, hΓ, he, sub_neg_eq_add, hs]
+  rw [coulombFComplex_def, hμ, whittakerM_sub_half, hb, Gamma_two_mul_natCast_add_two,
+    he, sub_neg_eq_add, hs]
   simp only [← Nat.cast_add_one, cpow_natCast]
   ring
 

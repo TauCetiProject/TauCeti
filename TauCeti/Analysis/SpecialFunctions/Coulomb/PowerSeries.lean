@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.Wave
+public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
@@ -48,7 +50,7 @@ gives each coefficient as a terminating Gauss sum (DLMF 33.6.4),
   value `1` at `0` is `∑ A^ℓ_{ℓ+1+j} z^j`.
 * `TauCeti.hasSum_coulombFComplex`, `TauCeti.hasSum_coulombF`: the power series of the regular
   wave (DLMF 33.6.1), at complex and at real radius.
-* `TauCeti.coulombSeriesCoeff_eq_sum`: the coefficients as terminating Gauss sums (DLMF 33.6.4).
+* `TauCeti.coulombSeriesCoeff_eq_ordinaryHypergeometric`: terminating Gauss sums (DLMF 33.6.4).
 * `TauCeti.isEquivalent_coulombF_nhds_zero`, `TauCeti.isEquivalent_deriv_coulombF_nhds_zero`:
   the behaviour of `F_ℓ` and `F'_ℓ` at the origin (DLMF 33.5.1).
 
@@ -165,11 +167,6 @@ theorem differentiable_coulombFReduced (ℓ : ℕ) (η : ℝ) :
   rw [funext (coulombFReduced_def ℓ η)]
   fun_prop
 
-/-- The normalizing factor `Γ(2ℓ + 2) = (2ℓ + 1)!` of the reduced wave. -/
-private theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
-    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
-  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
-
 /-- `φ(0) = 1`. -/
 @[simp]
 theorem coulombFReduced_zero (ℓ : ℕ) (η : ℝ) : coulombFReduced ℓ η 0 = 1 := by
@@ -238,12 +235,10 @@ private theorem factorial_mul_sum_antidiagonal (ℓ : ℕ) (η : ℝ) (n : ℕ) 
 
 open scoped ComplexConjugate in
 /-- **The coefficients as terminating Gauss sums** (DLMF 33.6.4):
-`A^ℓ_{ℓ+1+j}(η) = (−i)^j/j! · F(−j, ℓ + 1 − iη; 2ℓ + 2; 2)`, the hypergeometric polynomial
-written as its finite sum. -/
-theorem coulombSeriesCoeff_eq_sum (ℓ : ℕ) (η : ℝ) (j : ℕ) :
-    (coulombSeriesCoeff ℓ η j : ℂ) = (-I) ^ j / j ! * ∑ m ∈ Finset.range (j + 1),
-      (ascPochhammer ℂ m).eval (-(j : ℂ)) * (ascPochhammer ℂ m).eval (ℓ + 1 - η * I) /
-        ((ascPochhammer ℂ m).eval (2 * (ℓ : ℂ) + 2) * m !) * 2 ^ m := by
+`A^ℓ_{ℓ+1+j}(η) = (−i)^j/j! · F(−j, ℓ + 1 − iη; 2ℓ + 2; 2)`. -/
+theorem coulombSeriesCoeff_eq_ordinaryHypergeometric (ℓ : ℕ) (η : ℝ) (j : ℕ) :
+    (coulombSeriesCoeff ℓ η j : ℂ) = (-I) ^ j / j ! *
+      ₂F₁ (-(j : ℂ)) (ℓ + 1 - η * I) (2 * ℓ + 2) (2 : ℂ) := by
   have hΓ := Gamma_two_mul_natCast_add_two ℓ
   have hf : ((2 * ℓ + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
   have hb (m : ℕ) : 2 * (ℓ : ℂ) + 2 ≠ -m := by
@@ -254,10 +249,10 @@ theorem coulombSeriesCoeff_eq_sum (ℓ : ℕ) (η : ℝ) (j : ℕ) :
       conj ((ascPochhammer ℂ m).eval x) = (ascPochhammer ℂ m).eval (conj x) := by
     rw [← Polynomial.eval₂_at_apply, ← ascPochhammer_eval₂ (starRingEnd ℂ)]
   -- The conjugate sum, with `i` in place of `−i`, is the sum of the product of the two series.
-  have key : (coulombSeriesCoeff ℓ η j : ℂ) = I ^ j / j ! * ∑ m ∈ Finset.range (j + 1),
-      (ascPochhammer ℂ m).eval (-(j : ℂ)) * (ascPochhammer ℂ m).eval (ℓ + 1 + η * I) /
-        ((ascPochhammer ℂ m).eval (2 * (ℓ : ℂ) + 2) * m !) * 2 ^ m := by
-    rw [← factorial_mul_sum_antidiagonal, Finset.mul_sum, Finset.mul_sum,
+  have key : (coulombSeriesCoeff ℓ η j : ℂ) = I ^ j / j ! *
+      ₂F₁ (-(j : ℂ)) (ℓ + 1 + η * I) (2 * ℓ + 2) (2 : ℂ) := by
+    rw [ordinaryHypergeometric_neg_nat_eq_sum, ← factorial_mul_sum_antidiagonal,
+      Finset.mul_sum, Finset.mul_sum,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     refine Finset.sum_congr rfl fun m hm ↦ ?_
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hm))
@@ -269,11 +264,12 @@ theorem coulombSeriesCoeff_eq_sum (ℓ : ℕ) (η : ℝ) (j : ℕ) :
     have hm0 : (m ! : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
     have hk0 : (k ! : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
     have hmk : ((m + k)! : ℂ) ≠ 0 := by exact_mod_cast (m + k).factorial_ne_zero
-    rw [regularizedHGFunCoeff_singleton, hΓm, hΓ, Nat.add_sub_cancel_left,
+    rw [smul_eq_mul, regularizedHGFunCoeff_singleton, hΓm, hΓ, Nat.add_sub_cancel_left,
       ascPochhammer_eval_neg_natCast, mul_pow, neg_pow (2 : ℂ), pow_add]
     field_simp
     rw [← hch]
     ring
+  rw [ordinaryHypergeometric_neg_nat_eq_sum] at key ⊢
   have h := congrArg conj key
   simpa [hconj, map_ofNat, sub_eq_add_neg] using h
 

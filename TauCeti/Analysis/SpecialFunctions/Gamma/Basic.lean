@@ -964,6 +964,12 @@ end Complex
 
 namespace Complex
 
+open scoped Nat in
+/-- The normalizing factor `Γ(2ℓ + 2) = (2ℓ + 1)!` of the reduced wave. -/
+theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
+    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
+
 /-- Gamma is analytic away from the nonpositive integers. -/
 @[fun_prop]
 theorem analyticAt_Gamma {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n : ℂ)) : AnalyticAt ℂ Gamma s := by
