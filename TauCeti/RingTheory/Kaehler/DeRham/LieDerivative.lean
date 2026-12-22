@@ -424,8 +424,8 @@ theorem deRhamLieDeriv_pPow (p : ℕ) [ExpChar S p] (δ : Derivation k S S)
     · have : CharP S p := (expChar_prime_iff S hp).mp ‹ExpChar S p›
       have : Fact p.Prime := ⟨hp⟩
       exact TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero
-        ⟨_, δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ⟩ fun x ↦ by
-          rw [← Nat.cast_smul_eq_nsmul S, CharP.cast_eq_zero, zero_smul]
+        ⟨_, δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ⟩
+        (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero S p))
     · rw [pow_one]
       exact δ.deRhamLieDeriv_mem_derivationLieAlgebra hδ
   · rw [pow_apply_eq_iterate, pPow_apply]

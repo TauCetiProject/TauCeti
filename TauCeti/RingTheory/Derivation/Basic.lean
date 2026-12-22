@@ -60,6 +60,8 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
+* `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
+  rule in the form used for linear endomorphisms.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -170,13 +172,20 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
+/-- The linear map underlying a derivation satisfies the Leibniz rule
+`D (x * y) = D x * y + x * D y`, in the form taken by the Leibniz lemmas for linear endomorphisms
+such as `Module.End.pow_apply_mul_of_leibniz`. -/
+theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
+    (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
+  simp [D.leibniz, add_comm, mul_comm]
+
 /-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
 `Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
 theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
     D^[n] (a * b) =
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
   simpa [_root_.pow_apply_eq_iterate] using Module.End.pow_apply_mul_of_leibniz
-    (f := (D : Module.End R A)) (fun x y ↦ by simp [D.leibniz, add_comm, mul_comm]) n a b
+    D.leibniz_toLinearMap n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/

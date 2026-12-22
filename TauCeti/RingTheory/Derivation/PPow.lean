@@ -153,9 +153,8 @@ the zero ring. This is `Module.End.pow_leibniz_of_nsmul_eq_zero` for the linear 
 theorem iterate_leibniz_of_natCast_eq_zero (p : ℕ) [Fact p.Prime] (hA : (p : A) = 0)
     (D : Derivation R A A) (a b : A) : D^[p] (a * b) = a * D^[p] b + b * D^[p] a := by
   simpa [_root_.pow_apply_eq_iterate, mul_comm, add_comm] using
-    Module.End.pow_leibniz_of_nsmul_eq_zero (f := (D : Module.End R A))
-      (fun x y ↦ by simp [D.leibniz, add_comm, mul_comm])
-      (fun x ↦ by rw [nsmul_eq_mul, hA, zero_mul]) a b
+    Module.End.pow_leibniz_of_nsmul_eq_zero D.leibniz_toLinearMap
+      (Module.nsmul_eq_zero_of_natCast_eq_zero hA) a b
 
 /-- **The Leibniz rule for the `p`-th iterate.** In exponential characteristic `p`, the `p`-th
 iterate of a derivation `D` satisfies `D^[p] (a * b) = a * D^[p] b + b * D^[p] a`. -/
