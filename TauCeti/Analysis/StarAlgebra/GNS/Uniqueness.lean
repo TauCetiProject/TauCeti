@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.InnerProductSpace.StarHom
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of cyclic realizations of a positive functional
@@ -49,16 +49,19 @@ section NonUnital
 
 variable {A H F : Type*} [NonUnitalRing A] [Module ℂ A] [StarRing A] [StarModule ℂ A]
   [IsScalarTower ℂ A A] [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  [FunLike F A (H →L[ℂ] H)] [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
-  [StarHomClass F A (H →L[ℂ] H)]
+  [FunLike F A (H →L[ℂ] H)] [StarHomClass F A (H →L[ℂ] H)]
   (φ : StarPositiveFunctional A) (π : F) (ξ : H)
+
+section MulHom
+
+variable [MulHomClass F A (H →L[ℂ] H)]
 
 omit [StarModule ℂ A] [IsScalarTower ℂ A A] in
 /-- If `π` realizes `φ` at `ξ`, then the inner products of orbit vectors are the GNS inner
 products. -/
 theorem inner_apply_apply_of_inner_apply_eq (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a) (a b : A) :
     ⟪π a ξ, π b ξ⟫_ℂ = φ (star a * b) := by
-  rw [← StarHomClass.inner_star_mul_right, hf]
+  rw [← inner_star_mul_right, hf]
 
 /-- If `π` realizes `φ` at `ξ`, then each orbit vector `π a ξ` has the norm of the class of `a`
 in the completed GNS space. -/
@@ -68,13 +71,17 @@ theorem norm_apply_eq_norm_hilbertClassMap (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = 
   rw [φ.norm_hilbertClassMap_sq, ← φ.inner_apply_apply_of_inner_apply_eq π ξ hf a a,
     ← RCLike.re_to_complex, ← norm_sq_eq_re_inner]
 
-/-- If some `⋆`-representation by bounded operators realizes `φ` at a vector, then left
-multiplication by every element of `A` is continuous on the GNS space. -/
+/-- If some multiplicative star-preserving map into bounded operators realizes `φ` at a vector,
+then left multiplication by every element of `A` is continuous on the GNS space. -/
 theorem continuous_leftMul_of_inner_apply_eq (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a) (a : A) :
     Continuous (φ.leftMul a) :=
   (φ.continuous_leftMul_iff a).mpr ⟨‖π a‖, norm_nonneg _,
     φ.apply_star_mul_self_le_of_cstar (ContinuousLinearMap.innerPositiveLinearMap ℂ ξ) π
       (fun x => by simp [hf]) le_rfl⟩
+
+end MulHom
+
+variable [NonUnitalAlgHomClass F ℂ A (H →L[ℂ] H)]
 
 variable (hcyc : DenseRange (fun a : A => π a ξ)) (hf : ∀ a, ⟪ξ, π a ξ⟫_ℂ = φ a)
 

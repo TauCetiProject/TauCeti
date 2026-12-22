@@ -78,7 +78,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
   the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
   second kind `S(m, j)`.
-* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with
+* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
+  `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
   `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eq_prod_range`: `ascPochhammer R n` is the product of the linear factors
@@ -104,6 +105,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `(a − n + k + 1)_{n−k−1} = (a − (n − 1 − k))_{n−1−k}`.
 * `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer`: the Chu–Vandermonde identity
   `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`, from Mathlib's `Ring.descPochhammer_smeval_add`.
+* `TauCeti.ascPochhammer_eval_neg_div`: over a field of characteristic zero, the expansion
+  `(−x)ₖ / (−N)ₖ = ∑ⱼ (−1)ʲ C(k, j) (x − N)ⱼ / (−N)ⱼ` for natural numbers `k ≤ N`.
 * `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
   vanish when `c` is not a nonpositive integer, and
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
@@ -115,6 +118,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
   `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
   `u` and `v`.
+* `TauCeti.sum_choose_mul_ascPochhammer_eval`: the finite form `∑ⱼ C(n, j) (u)ⱼ (v)ₙ₋ⱼ = (u + v)ₙ`
+  for commuting elements `u`, `v` of a ring.
 * `Nat.choose_succ_mul_descPochhammer_succ_eval`: the recurrence
   `C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)` of `C(n, k) x^{(k)}` in `k`,
   for the falling factorials `x^{(k)}`.
@@ -372,6 +377,19 @@ theorem fwdDiff_descPochhammer_succ_eval {R : Type*} [Ring R] (n : ℕ) :
     (hx.sub_right (Nat.cast_commute n _).symm).eq, ← sub_mul, add_sub_sub_cancel,
     Nat.cast_add_one, add_comm (1 : R)]
 
+/-- Shifting a falling factorial by one adds its forward difference. -/
+theorem descPochhammer_succ_comp_X_add_one {R : Type*} [Ring R] (n : ℕ) :
+    (descPochhammer R (n + 1)).comp (X + 1) =
+      descPochhammer R (n + 1) + (n + 1) • descPochhammer R n := by
+  -- As for Mathlib's `descPochhammer_succ_comp_X_sub_one`: prove it over `ℤ`, then map.
+  suffices (descPochhammer ℤ (n + 1)).comp (X + 1) =
+      descPochhammer ℤ (n + 1) + (n + 1) * descPochhammer ℤ n by
+    simpa [map_comp, nsmul_eq_mul] using congr(Polynomial.map (Int.castRingHom R) $this)
+  conv_lhs => rw [descPochhammer_succ_left]
+  rw [mul_comp, X_comp, comp_assoc, sub_comp, X_comp, one_comp, add_sub_cancel_right, comp_X,
+    descPochhammer_succ_right]
+  ring
+
 /-- **Forward differences of falling factorials.** The `k`-th forward difference of the falling
 factorial `x (x - 1) ⋯ (x - j + 1)` of degree `j` is `j (j - 1) ⋯ (j - k + 1)` times the falling
 factorial of degree `j - k`. In particular it vanishes for `k > j`. -/
@@ -492,6 +510,22 @@ theorem sum_choose_mul_descPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hbridge, hbridge, mul_assoc]
 
+/-- **The Chu–Vandermonde identity** for rising factorials of commuting elements of a ring. -/
+theorem sum_choose_mul_ascPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v : R}
+    (h : Commute u v) :
+    ∑ j ∈ Finset.range (n + 1), (n.choose j : R) * (ascPochhammer R j).eval u *
+      (ascPochhammer R (n - j)).eval v = (ascPochhammer R n).eval (u + v) := by
+  rw [← neg_neg u, ← neg_neg v, ← neg_add, ascPochhammer_eval_neg_eq_descPochhammer,
+    ← sum_choose_mul_descPochhammer_eval n h.neg_left.neg_right, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hjn : j + (n - j) = n := Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+  have hs : (-1 : R) ^ n = (-1) ^ j * (-1) ^ (n - j) := by rw [← pow_add, hjn]
+  rw [ascPochhammer_eval_neg_eq_descPochhammer, ascPochhammer_eval_neg_eq_descPochhammer, hs]
+  have hsign (x : R) : Commute x ((-1 : R) ^ (n - j)) :=
+    (Commute.one_right x).neg_right.pow_right _
+  rw [(Nat.cast_commute (n.choose j) ((-1 : R) ^ j)).left_comm, mul_assoc,
+    (hsign _).left_comm, mul_assoc ((-1 : R) ^ j) ((-1 : R) ^ (n - j))]
+
 /-- **The recurrence of `C(n, k) x^{(k)}` in `k`**: for natural numbers `n` and `k` and `x : R`,
 `C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)`, where `x^{(k)}` is the
 falling factorial `(descPochhammer R k).eval x`. -/
@@ -523,6 +557,13 @@ theorem ascPochhammer_add_eval [Semiring R] (x : R) (k m : ℕ) :
   | succ m ih =>
     rw [← add_assoc, ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, mul_assoc,
       Nat.cast_add, add_assoc]
+
+/-- `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`: `TauCeti.ascPochhammer_add_eval` with the degree split
+at `k`. -/
+theorem ascPochhammer_eval_eq_mul_of_le [Semiring R] (x : R) {k n : ℕ} (hkn : k ≤ n) :
+    (ascPochhammer R n).eval x =
+      (ascPochhammer R k).eval x * (ascPochhammer R (n - k)).eval (x + k) := by
+  rw [← ascPochhammer_add_eval, Nat.add_sub_cancel' hkn]
 
 /-- If `(x)ₙ ≠ 0`, then `(x)ₖ ≠ 0` for every `k ≤ n`, since `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ`. -/
 theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn : k ≤ n)
@@ -651,7 +692,7 @@ theorem ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub [Ring R] (x : R) {
   have harg : -(x + j) - ((m - j : ℕ) : R) + 1 = 1 - m - x := by rw [Nat.cast_sub hj]; abel
   rw [harg] at h
   rw [h, ← mul_assoc, ← ((Commute.neg_one_left ((ascPochhammer R j).eval x)).pow_left _).eq,
-    mul_assoc, ← ascPochhammer_add_eval, Nat.add_sub_cancel' hj]
+    mul_assoc, ← ascPochhammer_eval_eq_mul_of_le x hj]
 
 /-- **The Chu–Vandermonde identity** in Pochhammer form:
 `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`. It is Mathlib's `Ring.descPochhammer_smeval_add`
@@ -673,6 +714,24 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer [CommRing R] (n : ℕ) (b c : R
   have hck : c + (n : R) - 1 - ((n : R) - k) + 1 = c + k := by ring
   rw [ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hk', hck]
   ring
+
+/-- The expansion of `(−x)ₖ / (−N)ₖ` in the basis `(x − N)ⱼ / (−N)ⱼ`, for natural numbers
+`k ≤ N` in a field of characteristic zero:
+`(−x)ₖ / (−N)ₖ = ∑ⱼ (−1)ʲ C(k, j) (x − N)ⱼ / (−N)ⱼ`. It is the Chu–Vandermonde identity
+`TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer` at `b = x − N`, `c = −N`. -/
+theorem ascPochhammer_eval_neg_div {K : Type*} [Field K] [CharZero K] {N k : ℕ} (hk : k ≤ N)
+    (x : K) :
+    (ascPochhammer K k).eval (-x) / (ascPochhammer K k).eval (-(N : K)) =
+      ∑ j ∈ Finset.range (k + 1), (-1) ^ j * k.choose j *
+        ((ascPochhammer K j).eval (x - N) / (ascPochhammer K j).eval (-(N : K))) := by
+  have hx : -x = -(N : K) - (x - N) := by ring
+  rw [div_eq_iff (ascPochhammer_eval_neg_natCast_ne_zero hk), hx,
+    ← sum_neg_one_pow_mul_choose_ascPochhammer, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hjk : j ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  have hj0 := ascPochhammer_eval_neg_natCast_ne_zero (R := K) (hjk.trans hk)
+  rw [ascPochhammer_eval_eq_mul_of_le (-(N : K)) hjk]
+  field_simp
 
 /-- The sums `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`. -/
 theorem sum_range_succ_ascPochhammer_mul_pow [Semiring R] (a z : R) (n : ℕ) :

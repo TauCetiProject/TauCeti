@@ -27,7 +27,10 @@ model applies, so
 `E²_{n,q} ≅ ⨁_c Hₙ(S_c; H_q(F)|_{S_c})`
 
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology`), with coefficients in
-the local system of fibre homology `b ↦ H_q(p⁻¹(b); R)` and its path transport. A singular simplex
+the local system of fibre homology `b ↦ H_q(p⁻¹(b); R)` and its path transport. This
+identification is natural in maps over `B`, summand by summand
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality`), since
+restriction to a subcomplex commutes with maps over `B`. A singular simplex
 lies in a single path component, so the homology of `B` with local coefficients is the direct sum
 of the homologies of its path components
 (`TauCeti.TopCat.complexBasePairTwistedHomologyIsoSigma`), and therefore
@@ -47,6 +50,8 @@ not (`TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomolo
 * `TauCeti.TopCat.ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv`: on the summand of
   a path component, the inverse is the identification over that path component followed by the
   morphism of Serre spectral sequences from the path component to the base.
+* `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality`: the
+  identification is natural in maps over `B`, acting on each summand by a change of coefficients.
 * `TauCeti.TopCat.nonempty_serreSpectralSequenceSecondPageX_iso_twistedHomology`: over a CW base,
   path connected or not, `E²_{n,q} ≅ Hₙ(B; H_q(F))` in every column and every row.
 
@@ -130,6 +135,52 @@ theorem ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv
     Sigma.ι_mapIso_inv_assoc]
   exact congrArg (_ ≫ ·)
     (IsColimit.comp_coconePointUniqueUpToIso_inv _ (coproductIsCoproduct _) ⟨c⟩)
+
+/-- **The second page of the Serre spectral sequence over a CW base, path component by path
+component, is natural in maps over the base.** Let `h : E → E''` be a map over `B` between Serre
+fibrations `p` and `p''`. The identifications `E²_{n,q} ≅ ⨁_c Hₙ(S_c; H_q(F)|_{S_c})` of
+`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology` carry the morphism of
+Serre spectral sequences induced by `h` to the sum over the path components `c` of the changes of
+coefficients along the morphisms `TauCeti.TopCat.serreFiberLocalSystemOnMap` of the local systems
+of fibre homology on the subcomplexes `S_c`, which act on the fibre over each point `b` of `S_c` by
+the map `H_q(p⁻¹(b); R) ⟶ H_q(p''⁻¹(b); R)` induced by `h`. -/
+@[reassoc]
+theorem serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_hom_naturality {E'' : Type}
+    [TopologicalSpace E''] {p'' : C(E'', B)} (hp : serreFibrations (_root_.TopCat.ofHom p))
+    (hp'' : serreFibrations (_root_.TopCat.ofHom p'')) (h : C(E, E'')) (hh : p''.comp h = p)
+    (n q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = n - 1) (ha : pq.1 + pq.2 = -(q + n)) :
+    ((serreSpectralSequenceMapOver (univ : Set B) R (p := _root_.TopCat.ofHom p)
+        (p' := _root_.TopCat.ofHom p'') (f := _root_.TopCat.ofHom h)
+        (_root_.TopCat.hom_ext hh)).hom 3).f pq ≫
+        (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp'' n q pq hb ha).hom =
+      (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp n q pq hb ha).hom ≫
+        Limits.Sigma.map fun c : ZerothHomotopy B ↦
+          TopPair.twistedHomologyCoefficientMap
+            (complexBasePair (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B))
+            (serreFiberLocalSystemOnMap (B := _root_.TopCat.of B)
+              (CWComplex.pathComponentInSubcomplex univ (β.point c) : Set B) R hp hp''
+              (_root_.TopCat.hom_ext hh) q) n := by
+  rw [← cancel_epi
+      (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp n q pq hb ha).inv,
+    Iso.inv_hom_id_assoc, ← cancel_mono
+      (serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology R β hp'' n q pq hb ha).inv,
+    Category.assoc, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  refine Sigma.hom_ext _ _ fun c ↦ ?_
+  rw [ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv_assoc, Sigma.ι_map_assoc,
+    ι_serreSpectralSequenceSecondPageXIsoSigmaTwistedHomology_inv]
+  -- Move `h` from `B` to the subcomplex of the path component `c`, where the identification of
+  -- the second page through Brown's model is natural in `h`.
+  have hSS := congrArg (fun φ ↦ (φ.hom 3).f pq)
+    (serreSpectralSequenceSubcomplexMap_comp_serreSpectralSequenceMapOver
+      (C := univ) (p := _root_.TopCat.ofHom p) (p' := _root_.TopCat.ofHom p'')
+      (f := _root_.TopCat.ofHom h) R (_root_.TopCat.hom_ext hh)
+      (CWComplex.pathComponentInSubcomplex univ (β.point c)))
+  simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at hSS
+  rw [hSS, ← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  exact serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality R _ _ hp hp'' h hh n q pq
+    hb ha
 
 /-- **The second page of the Serre spectral sequence over a CW base that need not be path
 connected.** For a Serre fibration `p : E → B` over a CW complex that is all of `B`, the object

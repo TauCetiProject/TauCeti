@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Retract
@@ -17,7 +18,14 @@ public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 Precomposition with an additive functor induces a functor on additive functor categories.
 When the precomposing functor is full and every target object is a retract of an image object,
 restriction reflects additivity. This lets an equivalence on ordinary functor categories
-restrict to the additive functors.
+restrict to the additive functors. Restriction along a functor `J` is an equivalence as soon as
+`G ⋙ K ≅ J ⋙ L` with restriction along `G`, `K` and `L` equivalences
+(`CategoryTheory.Functor.isEquivalence_additiveWhiskeringLeft_of_iso`).
+
+Restriction along an `R`-linear functor `J` preserves the scalar identities `r • 𝟙 X`
+(`CategoryTheory.AdditiveFunctor.additiveWhiskeringLeft_obj_map_smul_id`). Hence it is itself
+`R`-linear for the actions of `R` through the sources, `CategoryTheory.AdditiveFunctor.sourceLinear`
+(`CategoryTheory.AdditiveFunctor.additiveWhiskeringLeft_linear`).
 -/
 
 public section
@@ -79,6 +87,21 @@ theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_inv_app_hom
     {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
     ((NatIso.additiveWhiskeringLeft (E := E) e).inv.app F).hom = whiskerRight e.inv F.obj :=
   (rfl)
+
+variable (E) in
+/-- Restriction along `J` is an equivalence when `G ⋙ K ≅ J ⋙ L` and restriction along `G`, `K`
+and `L` are equivalences. -/
+theorem isEquivalence_additiveWhiskeringLeft_of_iso {C' : Type*} [Category* C'] [Preadditive C']
+    {B : Type*} [Category* B] [Preadditive B] {J : C ⥤ D} {G : C ⥤ C'} {K : C' ⥤ B} {L : D ⥤ B}
+    [J.Additive] [G.Additive] [K.Additive] [L.Additive] (e : G ⋙ K ≅ J ⋙ L)
+    [(G.additiveWhiskeringLeft E).IsEquivalence] [(K.additiveWhiskeringLeft E).IsEquivalence]
+    [(L.additiveWhiskeringLeft E).IsEquivalence] : (J.additiveWhiskeringLeft E).IsEquivalence := by
+  have h₁ : ((G ⋙ K).additiveWhiskeringLeft E).IsEquivalence := by
+    rw [additiveWhiskeringLeft_comp]
+    infer_instance
+  have h₂ := (isEquivalence_iff_of_iso (NatIso.additiveWhiskeringLeft (E := E) e)).1 h₁
+  rw [additiveWhiskeringLeft_comp] at h₂
+  exact isEquivalence_of_comp_left (L.additiveWhiskeringLeft E) _
 
 /-- Fully faithful precomposition remains fully faithful on additive functors. -/
 def fullyFaithfulAdditiveWhiskeringLeft (J : C ⥤ D) [J.Additive]
@@ -143,3 +166,35 @@ instance (J : C ⥤ D) [J.Additive] [J.IsEquivalence] :
   exact (J.asEquivalence.additiveCongrLeft (E := E)).isEquivalence_inverse
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.AdditiveFunctor
+
+variable {D' : Type*} [Category* D'] [Preadditive D'] {D : Type*} [Category* D] [Preadditive D]
+  {E : Type*} [Category* E] [Preadditive E]
+
+/-- Restricting an additive functor along an `R`-linear functor `J` preserves the scalar
+identities: `r • 𝟙 X` acts on the restriction as `r • 𝟙 (J.obj X)` acts on the original functor. -/
+theorem additiveWhiskeringLeft_obj_map_smul_id (R : Type*) [Semiring R] [Linear R D']
+    [Linear R D] (F : D ⥤+ E) (J : D' ⥤ D) [J.Additive] [J.Linear R] (X : D') (r : R) :
+    ((J.additiveWhiskeringLeft E).obj F).obj.map (r • 𝟙 X) = F.obj.map (r • 𝟙 (J.obj X)) :=
+  -- The restriction acts on morphisms through `J.map` (`Functor.additiveWhiskeringLeft_obj_obj`).
+  congrArg F.obj.map (by rw [Functor.map_smul, Functor.map_id])
+
+section SourceLinear
+
+attribute [local instance] sourceLinear
+
+/-- Restriction of additive functors along an `R`-linear functor `J` is `R`-linear for the linear
+structures `sourceLinear R` induced by the sources. -/
+instance additiveWhiskeringLeft_linear (R : Type*) [Ring R] [Linear R D'] [Linear R D]
+    (J : D' ⥤ D) [J.Additive] [J.Linear R] : (J.additiveWhiskeringLeft E).Linear R where
+  map_smul {F G} φ r := by
+    ext X : 3
+    simp only [Functor.additiveWhiskeringLeft_map_hom, sourceLinear_smul_hom_app,
+      Functor.whiskerLeft_app]
+    exact congrArg (φ.hom.app (J.obj X) ≫ ·)
+      (additiveWhiskeringLeft_obj_map_smul_id R G J X r).symm
+
+end SourceLinear
+
+end CategoryTheory.AdditiveFunctor

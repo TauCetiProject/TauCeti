@@ -75,7 +75,6 @@ private theorem isBigO_besselK_sub_sum_of_neg_half_lt {ν : ℂ} (hν : -(1 / 2)
       =O[cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π - δ}]
       fun z ↦ ‖cexp (-z)‖ * ‖z‖ ^ (-(N : ℝ) - 1 / 2) := by
   have hre : 0 < (ν + 1 / 2).re := by simp; linarith
-  have hΓ : Gamma (ν + 1 / 2) ≠ 0 := Gamma_ne_zero_of_re_pos hre
   have hint := (isBigO_integral_exp_neg_mul_cpow_mul_one_add_mul_cpow_sub_sum hre (ν - 1 / 2) N
     hδ).comp_tendsto (tendsto_inv_ofReal_mul_cobounded_sector two_pos (π - δ))
   rw [ofReal_ofNat] at hint
@@ -89,18 +88,10 @@ private theorem isBigO_besselK_sub_sum_of_neg_half_lt {ν : ℂ} (hν : -(1 / 2)
     (Gamma (ν + 1 / 2))⁻¹)).congr' ?_ ?_
   · filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
       mem_inf_of_right (mem_principal_self _)] with z hz0 (hz : |arg z| ≤ π - δ)
-    have hsum : ∑ k ∈ Finset.range N, hankelCoeff ν k / z ^ k = (Gamma (ν + 1 / 2))⁻¹ *
-        ∑ k ∈ Finset.range N, Ring.choose (ν - 1 / 2) k * Gamma (ν + 1 / 2 + k) *
-          (2 * z)⁻¹ ^ k := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [ringChoose_sub_half_mul_Gamma_add_half_add (ne_neg_natCast_of_re_pos hre), mul_inv,
-        mul_pow, inv_pow, inv_pow]
-      generalize Gamma (ν + 1 / 2) = G at hΓ
-      field_simp
     have hexp : ν + 1 / 2 - 1 = ν - 1 / 2 := by ring
     have hw (t : ℝ) : (2 * z)⁻¹ * t = t / (2 * z) := by ring
-    rw [besselK_eq_integral_one_add_div hν (mem_slitPlane_of_abs_arg_le hδ hz hz0), hsum]
+    rw [besselK_eq_integral_one_add_div hν (mem_slitPlane_of_abs_arg_le hδ hz hz0),
+      sum_hankelCoeff_div_pow_eq (ne_neg_natCast_of_re_pos hre)]
     simp only [Function.comp_apply, hexp, hw]
     ring
   · filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ))] with z hz0

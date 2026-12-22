@@ -45,6 +45,7 @@ over a commutative base ring.
   cocharacter are the conjugate subgroups, with `BialgHom.mem_parabolic_conjCocharacter_iff`,
   `BialgHom.mem_levi_conjCocharacter_iff` and `BialgHom.mem_unipotent_conjCocharacter_iff`
   testing membership by conjugating back.
+* `BialgHom.limit_conjCocharacter`: the limit along a conjugate cocharacter.
 * `BialgHom.parabolicDefiningHopfIdeal_conjCocharacter`,
   `BialgHom.leviDefiningHopfIdeal_conjCocharacter` and
   `BialgHom.unipotentDefiningHopfIdeal_conjCocharacter`: the same for the closed subgroup
@@ -55,6 +56,8 @@ over a commutative base ring.
 * `BialgHom.conjugate_leviDefiningHopfIdeal_eq_self_iff` and
   `BialgHom.stabilizer_leviDefiningHopfIdeal_inf_parabolic`: the normalizer of `Z(λ)` in
   `P(λ)` is `Z(λ)`, on rational points.
+* `BialgHom.exists_subset_levi_conjCocharacter_iff`: a set of rational points of `P(λ)` lies in some
+  `Z(pλp⁻¹)` exactly when the limit map agrees on it with conjugation by a point of `P(λ)`.
 * `BialgHom.injOn_conjugate_leviDefiningHopfIdeal`: rational points of `U(λ)` act freely by
   conjugation on the Levi factors of `P(λ)` conjugate to `Z(λ)`.
 
@@ -164,6 +167,22 @@ theorem mem_parabolic_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
   rw [← conj_mem_parabolic_conjCocharacter_iff l g, mul_assoc, mul_inv_cancel_right,
     mul_inv_cancel_left]
 
+/-- **The limit along a conjugate cocharacter** is the conjugate of the limit along the cocharacter
+at the point conjugated back: `lim_{gλg⁻¹}(x) = g * lim_λ(g⁻¹ * x * g) * g⁻¹`. -/
+theorem limit_conjCocharacter (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R))
+    {x : WithConv (H →ₐ[R] A)} (hx : x ∈ parabolic A (l.conjCocharacter g)) :
+    limit A (l.conjCocharacter g) ⟨x, hx⟩ =
+      AlgHom.mapValue (H := H) (Algebra.ofId R A) g *
+        limit A l ⟨(AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ * x *
+          AlgHom.mapValue (H := H) (Algebra.ofId R A) g,
+          (mem_parabolic_conjCocharacter_iff l g x).mp hx⟩ *
+        (AlgHom.mapValue (H := H) (Algebra.ofId R A) g)⁻¹ := by
+  rw [← HopfAlgebra.mapDomain_pointConjugationBialgEquiv, mapDomain_limit]
+  -- `conjCocharacter` is this composite by definition.
+  refine congrArg (limit A (l.comp _)) (Subtype.ext ?_)
+  simp only [HopfAlgebra.mapDomain_pointConjugationBialgEquiv]
+  group
+
 /-- A point lies in `Z(gλg⁻¹)` exactly when its conjugate by `g⁻¹` lies in `Z(λ)`. -/
 theorem mem_levi_conjCocharacter_iff (l : H →ₐc[R] LaurentPolynomial R)
     (g : WithConv (H →ₐ[R] R)) (x : WithConv (H →ₐ[R] A)) :
@@ -209,6 +228,42 @@ theorem unipotent_conjCocharacter_of_mem_parabolic (l : H →ₐc[R] LaurentPoly
   refine ⟨fun h => (conj_mem_unipotent_conjCocharacter_iff l p x).mp (conj_mem_unipotent hq' h),
     fun h => (mem_unipotent_conjCocharacter_iff l p x).mpr ?_⟩
   simpa only [inv_inv] using conj_mem_unipotent (inv_mem hq) h
+
+/-- The rational points of `P(gλg⁻¹)`, for a rational point `g`, are the `x` with `g⁻¹ x g` in
+`P(λ)`. -/
+theorem mem_parabolic_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPolynomial R}
+    {g x : WithConv (H →ₐ[R] R)} :
+    x ∈ parabolic R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ parabolic R l := by
+  rw [mem_parabolic_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- The rational points of `Z(gλg⁻¹)`, for a rational point `g`, are the `x` with `g⁻¹ x g` in
+`Z(λ)`. -/
+theorem mem_levi_conjCocharacter_iff_inv_mul_mul_mem {l : H →ₐc[R] LaurentPolynomial R}
+    {g x : WithConv (H →ₐ[R] R)} :
+    x ∈ levi R (l.conjCocharacter g) ↔ g⁻¹ * x * g ∈ levi R l := by
+  rw [mem_levi_conjCocharacter_iff, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
+
+/-- A set of rational points of `P(λ)` lies in a Levi subgroup `Z(pλp⁻¹)`, for a rational point `p`
+of `P(λ)`, exactly when the limit map of `P(λ)` agrees on it with conjugation by a rational point of
+`P(λ)`. -/
+theorem exists_subset_levi_conjCocharacter_iff {l : H →ₐc[R] LaurentPolynomial R}
+    {S : Set (WithConv (H →ₐ[R] R))} (hS : S ⊆ parabolic R l) :
+    (∃ p ∈ parabolic R l, S ⊆ levi R (l.conjCocharacter p)) ↔
+      ∃ q ∈ parabolic R l, ∀ x (hx : x ∈ S), limit R l ⟨x, hS hx⟩ = q * x * q⁻¹ := by
+  constructor
+  · rintro ⟨p, hp, hle⟩
+    refine ⟨limit R l ⟨p, hp⟩ * p⁻¹,
+      mul_mem (levi_le_parabolic (limit_mem_levi _)) (inv_mem hp), fun x hx ↦ ?_⟩
+    have hy := mem_levi_conjCocharacter_iff_inv_mul_mul_mem.mp (hle hx)
+    have hxy : (⟨x, hS hx⟩ : parabolic R l) =
+        ⟨p, hp⟩ * ⟨p⁻¹ * x * p, levi_le_parabolic hy⟩ * ⟨p, hp⟩⁻¹ :=
+      Subtype.ext (by simp [mul_assoc])
+    rw [hxy, map_mul, map_mul, map_inv, limit_of_mem_levi hy]
+    group
+  · rintro ⟨q, hq, h⟩
+    refine ⟨q⁻¹, inv_mem hq, fun x hx ↦ ?_⟩
+    rw [SetLike.mem_coe, mem_levi_conjCocharacter_iff_inv_mul_mul_mem, inv_inv, ← h x hx]
+    exact limit_mem_levi _
 
 end Points
 
