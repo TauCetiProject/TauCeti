@@ -9,12 +9,9 @@ public import TauCeti.CategoryTheory.Abelian.StabilityFunction.FiniteDimensional
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 public import TauCeti.RepresentationTheory.Quiver.Representation.StabilityFunction
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
-import TauCeti.Order.TwoStepFiltration
 
 /-!
 # Checks: stability functions
@@ -39,9 +36,9 @@ import TauCeti.Order.TwoStepFiltration
   (`TauCeti.Quiver.Kronecker.dimVector_src_le_tgt_of_mono_projSrc`).
 * With the values exchanged (`exchangedCharge`), `S₂ ⊂ P₁` has phase `3/4 > 1/2 = φ(P₁)`, so `P₁`
   is not semistable (`not_isSemistable_exchangedCharge_projSrc`). Its Harder–Narasimhan filtration
-  is `0 ⊂ S₂ ⊂ P₁` (`hnFiltrationProjSrc`, with steps `hnFiltrationProjSrc_chain_one` and
-  `hnFiltrationProjSrc_chain_add_two`): every Harder–Narasimhan filtration of `P₁` has two
-  factors, its first step is the image of the inclusion `S₂ → P₁`
+  is `0 ⊂ S₂ ⊂ P₁` (`hnFiltrationProjSrc`, from
+  `CategoryTheory.Abelian.HNFiltration.ofShortExact`): every Harder–Narasimhan filtration of `P₁`
+  has two factors, its first step is the image of the inclusion `S₂ → P₁`
   (`TauCeti.Quiver.Kronecker.simpleTgtToProjSrc`), and its factors are isomorphic to `S₂` and `S₁`
   (`hnFiltration_projSrc_n_chain_factors`).
 -/
@@ -187,85 +184,19 @@ theorem not_isSemistable_exchangedCharge_projSrc :
   norm_num at this
 
 variable (k) in
-/-- The steps `0 ⊂ S₂ ⊂ P₁ = P₁ = ⋯` of the filtration of `P₁`: the two-step filtration of the
-subobject `S₂`, with its degree `0` at the step `1`. -/
-private def chainProjSrc (i : ℕ) : Subobject (projSrc k Unit) :=
-  twoStepFiltration (Subobject.mk (simpleTgtToProjSrc k Unit)) ((i : ℤ) - 1)
-
-private theorem chainProjSrc_zero : chainProjSrc k 0 = ⊥ :=
-  twoStepFiltration_of_neg _ (by simp)
-
-private theorem chainProjSrc_one :
-    chainProjSrc k 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := by
-  simp [chainProjSrc]
-
-private theorem chainProjSrc_of_two_le {i : ℕ} (hi : 2 ≤ i) : chainProjSrc k i = ⊤ :=
-  twoStepFiltration_of_pos _ (by omega)
-
-private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun _ _ h ↦
-  monotone_twoStepFiltration _ (by omega)
-
-/-- The subobject `S₂` of `P₁` is the kernel of the projection `P₁ → S₁`. -/
-private theorem mk_simpleTgtToProjSrc_eq_kernelSubobject :
-    Subobject.mk (simpleTgtToProjSrc k Unit) = kernelSubobject (projSrcToSimpleSrc k Unit) :=
-  (shortExact_simpleTgtToProjSrc_projSrcToSimpleSrc k Unit).exact.mk_f_eq_kernelSubobject
-
-/-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is the kernel `S₂` of `P₁ → S₁`. -/
-private def factorZeroIso :
-    cokernel (Subobject.ofLE (chainProjSrc k 0) (chainProjSrc k 1)
-      (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k Unit :=
-  cokernelOfLEKernelSubobjectIso (𝟙 _) (projSrcToSimpleSrc k Unit)
-      (by rw [chainProjSrc_zero, eq_comm, Subobject.mk_eq_bot_iff_zero, kernel.ι_of_mono])
-      (by rw [Category.id_comp, chainProjSrc_one, mk_simpleTgtToProjSrc_eq_kernelSubobject]) _ ≪≫
-    (kernelSubobjectIso _).symm ≪≫
-    Subobject.isoOfEqMk _ _ mk_simpleTgtToProjSrc_eq_kernelSubobject.symm
-
-/-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`, as `S₂` is the kernel of `P₁ → S₁`. -/
-private def factorOneIso :
-    cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
-      (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k Unit :=
-  cokernelOfLEKernelSubobjectIso (projSrcToSimpleSrc k Unit) (0 : _ ⟶ simpleSrc k Unit)
-      (chainProjSrc_one.trans mk_simpleTgtToProjSrc_eq_kernelSubobject)
-      (by simp [chainProjSrc_of_two_le]) _ ≪≫
-    kernelZeroIsoSource
-
-variable (k) in
-/-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`.** -/
-def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k Unit) where
-  n := 2
-  chain := chainProjSrc k
-  chain_zero := chainProjSrc_zero
-  monotone_chain := monotone_chainProjSrc
-  chain_eq_top _ := chainProjSrc_of_two_le
-  isSemistable_factor i hi := by
-    interval_cases i
-    · exact ((exchangedCharge k).isSemistable_iff_of_iso factorZeroIso).2
-        ((exchangedCharge k).isSemistable_of_simple _)
-    · exact ((exchangedCharge k).isSemistable_iff_of_iso factorOneIso).2
-        ((exchangedCharge k).isSemistable_of_simple _)
-  phase_factor_lt i j hij hj := by
-    obtain rfl : j = 1 := by omega
-    obtain rfl : i = 0 := by omega
-    rw [(exchangedCharge k).phase_eq_of_iso factorOneIso,
-      (exchangedCharge k).phase_eq_of_iso factorZeroIso, phase_exchangedCharge.1,
-      phase_exchangedCharge.2.2]
-    norm_num
-
-/-- The filtration `0 ⊂ S₂ ⊂ P₁` has two factors. -/
-@[simp]
-theorem hnFiltrationProjSrc_n : (hnFiltrationProjSrc k).n = 2 := (rfl)
-
-/-- The first step of the filtration `0 ⊂ S₂ ⊂ P₁` is the image of the inclusion `S₂ → P₁`. -/
-@[simp]
-theorem hnFiltrationProjSrc_chain_one :
-    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := by
-  -- the chain of `hnFiltrationProjSrc k` is `chainProjSrc k`, by definition
-  exact chainProjSrc_one
-
-/-- The filtration `0 ⊂ S₂ ⊂ P₁` is `P₁` from step `2` on. -/
-@[simp]
-theorem hnFiltrationProjSrc_chain_add_two (i : ℕ) : (hnFiltrationProjSrc k).chain (i + 2) = ⊤ :=
-  (hnFiltrationProjSrc k).chain_eq_top _ (by simp)
+/-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`**, made of
+the simple representations `S₂` and `S₁` along the short exact sequence `0 → S₂ → P₁ → S₁ → 0`. -/
+def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k Unit) :=
+  .ofShortExact (shortExact_simpleTgtToProjSrc_projSrcToSimpleSrc k Unit)
+    (.single ((exchangedCharge k).isSemistable_of_simple _))
+    (.single ((exchangedCharge k).isSemistable_of_simple _))
+    (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) fun _ hi _ hj ↦ by
+      rw [Abelian.HNFiltration.phase_factor_single _
+          (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) hi,
+        Abelian.HNFiltration.phase_factor_single _
+          (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) hj,
+        phase_exchangedCharge.1, phase_exchangedCharge.2.2]
+      norm_num
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
@@ -276,9 +207,13 @@ theorem hnFiltration_projSrc_n_chain_factors
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) ∧
       Nonempty (F.factor 0 ≅ simpleTgt k Unit) ∧ Nonempty (F.factor 1 ≅ simpleSrc k Unit) := by
   obtain rfl := Subsingleton.elim F (hnFiltrationProjSrc k)
-  -- the factors of `hnFiltrationProjSrc k` are the sources of `factorZeroIso` and `factorOneIso`:
-  -- its chain is `chainProjSrc k`, and `HNFiltration.factor` is an `abbrev`
-  exact ⟨hnFiltrationProjSrc_n, hnFiltrationProjSrc_chain_one, ⟨factorZeroIso⟩, ⟨factorOneIso⟩⟩
+  refine ⟨by simp [hnFiltrationProjSrc], ?_, ⟨?_⟩, ⟨?_⟩⟩
+  · rw [hnFiltrationProjSrc, Abelian.HNFiltration.ofShortExact_chain_of_le _ _ _ _ _ (by simp),
+      Abelian.HNFiltration.single_chain_succ, Subobject.map_top]
+  · exact Abelian.HNFiltration.ofShortExactFactorIsoOfLT _ _ _ _ _ (by simp) ≪≫
+      Abelian.HNFiltration.factorZeroIso _ (by simp)
+  · exact Abelian.HNFiltration.ofShortExactFactorIsoAdd _ _ _ _ _ (by simp) ≪≫
+      Abelian.HNFiltration.factorZeroIso _ (by simp)
 
 end A2
 

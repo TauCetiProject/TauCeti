@@ -36,9 +36,6 @@ of a subquotient back to the ambient object.
 * `CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top` says that for an
   epimorphism `p`, the composite `f ≫ p` is epic exactly when
   `kernelSubobject p ⊔ imageSubobject f = ⊤`.
-* `CategoryTheory.ShortComplex.Exact.mk_f_eq_kernelSubobject`: for an exact short complex whose
-  first map is a monomorphism, the subobject represented by that map is the kernel of the second.
-  This holds in every preadditive balanced category.
 * `CategoryTheory.ShortComplex.Exact.imageSubobject_comp_inv_eq_kernelSubobject_hom_comp`: the
   exactness of a short complex, as an equality of subobjects, transported along an isomorphism
   `A ≅ S.X₂`.
@@ -49,14 +46,6 @@ public section
 open CategoryTheory Limits
 
 universe v u
-
-/-- For an exact short complex `S` whose first map is a monomorphism, in a preadditive balanced
-category, the subobject of `S.X₂` represented by `S.f` is the kernel of `S.g`. -/
-lemma CategoryTheory.ShortComplex.Exact.mk_f_eq_kernelSubobject {C : Type u} [Category.{v} C]
-    [Preadditive C] [Balanced C] {S : ShortComplex C} (hS : S.Exact) [Mono S.f] [HasKernel S.g] :
-    Subobject.mk S.f = kernelSubobject S.g :=
-  le_antisymm (Subobject.mk_le_mk_of_comm (kernel.lift S.g S.f S.zero) (by simp))
-    (Subobject.mk_le_mk_of_comm (hS.lift (kernel.ι S.g) (by simp)) (by simp))
 
 variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
 
