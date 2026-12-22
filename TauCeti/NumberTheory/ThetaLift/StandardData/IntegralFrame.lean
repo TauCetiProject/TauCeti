@@ -20,7 +20,7 @@ matrix `y`, at a matrix `Q_X T Q_A^∨` for any `T`: it is a constant `χ⁻¹(u
 read in coordinates `b ⊕ m ≃ n`. It then specialises to frames along a line (`p = Unit`) and `T`
 block upper triangular in the blocks of lines and cores: the datum is `χ⁻¹(u)` times `χ⁻¹` of the
 two corner entries of `T` times the standard row datum of `y` at the core block of `T`, provided
-the other entries of `T` are integral, and `0` otherwise.
+the other entries of `T` are integral, and `0` otherwise, where `χ⁻¹` is extended by zero off `O`.
 
 ## Main definitions
 

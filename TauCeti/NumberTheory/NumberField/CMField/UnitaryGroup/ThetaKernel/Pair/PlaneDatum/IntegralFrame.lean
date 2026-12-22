@@ -21,7 +21,8 @@ This file evaluates the plane row datum of `y` at the matrices
 `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨`, the points at which the terms along a
 line read it: it is a constant `χ⁻¹(u)`, independent of `α, c₂, c₃, r, Y, v`, times
 `χ⁻¹(α) χ⁻¹(c₃)`, times the standard row datum of `y` at `Y`, when `r`, `c₂` and `v` are
-integral, and `0` otherwise.
+integral, and `0` otherwise. Here `χ⁻¹` is extended by zero off `O`, so the value also vanishes
+unless `α` and `c₃` are units of `O`.
 
 ## Main results
 
@@ -65,7 +66,8 @@ adapted frame `Q_A = (K_A | I_A | L_A)` and dual frame `(K_A^∨; I_A^∨; L_A^�
 `σ_X : b ⊕ m ≃ n` of `S` there is a unit `u` of `O` such that the plane row datum of `y` at the
 matrix `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨` is
 `χ⁻¹(u) χ⁻¹(α) χ⁻¹(c₃)` times the standard row datum of `y` at `Y` (both read in the coordinates
-`σ_X`) if `r`, `c₂` and `v` are integral, and `0` otherwise. -/
+`σ_X`) if `r`, `c₂` and `v` are integral, and `0` otherwise. Here `χ⁻¹` is extended by zero off
+`O`, so the value also vanishes unless `α` and `c₃` are units of `O`. -/
 theorem exists_planeRowDatum_apply_integralFrame_eq (QX : IntegralFrame O m' m Unit)
     (σX : b ⊕ m ≃ n) :
     ∃ u : Oˣ, ∀ (α c₂ c₃ : F) (r : n → F) (Y : Matrix m n F) (v : m → F),
