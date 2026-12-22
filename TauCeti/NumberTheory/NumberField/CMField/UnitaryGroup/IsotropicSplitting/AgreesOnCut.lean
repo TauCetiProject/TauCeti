@@ -148,7 +148,7 @@ theorem finitePart_mul_k {X g : adelicUnitaryGroup E s} (hX : AgreesOnCut D hS X
   calc _ = e • (((adelicUnitaryGroup.finitePart E s X : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
           D.finiteSplitting.k) + (1 - e) • (((adelicUnitaryGroup.finitePart E s X :
             GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k) := by
-        rw [← add_smul, add_sub_cancel, one_smul]
+        exact smul_add_one_sub_smul.symm
     _ = e • (D.finiteSplitting.k * γ) + (1 - e) • D.finiteSplitting.k := by
         rw [← Matrix.smul_mul, h_cut, Matrix.smul_mul, hg]
         congr 1
