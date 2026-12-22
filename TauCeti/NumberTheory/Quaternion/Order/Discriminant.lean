@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Quaternion.Order.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # The trace discriminant of a lattice in a quaternion algebra
@@ -172,10 +173,7 @@ private theorem exists_latticeDiscr_le_span_singleton (S : Submonoid R) [IsLocal
     (hI : I.FG) :
     ∃ g : K, latticeDiscr I ≤ span R {g} := by
   set e := basisOneIJK c₁ c₂ c₃
-  have hle : (I : Set ℍ[K,c₁,c₂,c₃]) ⊆ span K (span R (Set.range e) : Set ℍ[K,c₁,c₂,c₃]) := by
-    rw [span_span_of_tower, e.span_eq]
-    exact fun _ _ => mem_top
-  obtain ⟨r, hr, hrI⟩ := hI.exists_smul_mem_of_le_span S hle
+  obtain ⟨r, hr, hrI⟩ := hI.exists_smul_mem_span_range_basis S e
   have hu : algebraMap R K r ≠ 0 := (IsLocalization.map_units K ⟨r, hr⟩).ne_zero
   refine ⟨(algebraMap R K r ^ 8)⁻¹ * discr ⇑e, latticeDiscr_le_iff.2 fun x hx => ?_⟩
   obtain ⟨t, ht⟩ := mem_span_singleton.1
@@ -228,19 +226,15 @@ theorem latticeDiscr_eq_relIndex_sq_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I
     (bJ : Basis (Fin 4) ℤ J) :
     latticeDiscr I = ((I.toAddSubgroup.relIndex J.toAddSubgroup : ℤ) ^ 2) • latticeDiscr J := by
   set P := bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)
+  -- Mathlib's index formula, with `bJ.det` unfolded to the determinant of `P`
   have hidx : I.toAddSubgroup.relIndex J.toAddSubgroup = P.det.natAbs := by
     rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
     exact congrArg Int.natAbs (bJ.det_apply _)
-  have hcoe : (fun j => (bI j : ℍ[K,c₁,c₂,c₃])) = fun j => ∑ i, P i j • (bJ i : ℍ[K,c₁,c₂,c₃]) :=
-    funext fun j => by
-      have hj := congrArg Subtype.val
-        (bJ.sum_toMatrix_smul_self (fun i => (⟨bI i, h (bI i).property⟩ : J)) j)
-      simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
-      exact hj.symm
   have hsq : (((P.det.natAbs : ℤ) ^ 2 : ℤ) : K) = algebraMap ℤ K P.det ^ 2 := by
     simp
-  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ, hcoe, discr_sum_smul,
-    smul_span, Set.smul_set_singleton, hidx, zsmul_eq_mul, hsq]
+  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ,
+    funext (coe_basis_eq_sum_toMatrix_smul h bI bJ), discr_sum_smul, smul_span,
+    Set.smul_set_singleton, hidx, zsmul_eq_mul, hsq]
 
 /-- **A sublattice with the same trace discriminant is the whole lattice.** If `I ≤ J` are
 `ℤ`-lattices with bases in `ℍ[K,c₁,c₂,c₃]`, `K` of characteristic zero, and `disc I = disc J ≠ 0`,
