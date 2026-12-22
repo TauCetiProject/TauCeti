@@ -296,17 +296,14 @@ theorem ordinaryProjection_prodMap [Finite N] (U₁ : Module.End R M) (U₂ : Mo
 /-- An intertwining map sends ordinary parts into ordinary parts. -/
 theorem map_range_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) :
-    (range U₁.ordinaryProjection).map f ≤ range U₂.ordinaryProjection := by
-  rw [← range_comp, ← ordinaryProjection_comp_eq_comp_ordinaryProjection h]
-  exact range_comp_le_range _ _
+    (range U₁.ordinaryProjection).map f ≤ range U₂.ordinaryProjection :=
+  map_range_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 /-- An intertwining map sends non-ordinary parts into non-ordinary parts. -/
 theorem map_ker_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) :
-    (ker U₁.ordinaryProjection).map f ≤ ker U₂.ordinaryProjection := by
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, mem_ker] at hx
-  rw [mem_ker, ordinaryProjection_apply_comm h, hx, map_zero]
+    (ker U₁.ordinaryProjection).map f ≤ ker U₂.ordinaryProjection :=
+  map_ker_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 variable {U' : Module.End R N} {U'' : Module.End R P}
 

@@ -30,7 +30,8 @@ Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out
 ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
 meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
 idempotent on `N`. This is how a natural projector, such as Hida's ordinary projector, is shown to
-be an exact functor. A surjection intertwining two endomorphisms maps range onto range, so the
+be an exact functor. Any linear map intertwining two endomorphisms maps range into range and
+kernel into kernel. A surjection intertwining two endomorphisms maps range onto range, so the
 range of the endomorphism of a cokernel is the cokernel of the map of ranges; for an idempotent,
 reducing its range modulo an ideal `J` gives the range of the induced endomorphism modulo `J`.
 
@@ -66,6 +67,8 @@ applied to endomorphism rings.
   ranges of `P` and `Q` meet only in `0`.
 * `IsIdempotentElem.range_add_of_mul_eq_zero`: if `P` and `Q` are idempotent with `Q * P = 0` and
   `P * Q = 0`, the range of `P + Q` is the sum of their ranges.
+* `LinearMap.map_range_le_of_comp`, `LinearMap.map_ker_le_of_comp`: a linear map intertwining two
+  endomorphisms maps range into range and kernel into kernel.
 * `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
   `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
   idempotents intertwined along an exact sequence.
@@ -150,6 +153,27 @@ theorem rangeRestrict_apply_self (hp : IsIdempotentElem p) (y : M) :
 
 end LinearMap.IsIdempotentElem
 
+/-! ### Endomorphisms intertwined by a linear map -/
+
+namespace LinearMap
+
+variable {R M P : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
+  [Module R P] {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
+
+/-- A linear map `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
+of `P` maps the range of `e` into the range of `e''`. -/
+theorem map_range_le_of_comp (h : e'' ∘ₗ g = g ∘ₗ e) : (range e).map g ≤ range e'' := by
+  rw [← range_comp, ← h]
+  exact range_comp_le_range _ _
+
+/-- A linear map `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
+of `P` maps the kernel of `e` into the kernel of `e''`. -/
+theorem map_ker_le_of_comp (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g ≤ ker e'' := by
+  rw [Submodule.map_le_iff_le_comap, ← ker_comp, h]
+  exact ker_le_ker_comp _ _
+
+end LinearMap
+
 /-! ### Idempotents intertwined along an exact sequence -/
 
 namespace LinearMap.IsIdempotentElem
@@ -168,8 +192,7 @@ theorem map_range_of_exact (he : IsIdempotentElem e) (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · rw [← range_comp, ← hf]
-    exact range_comp_le_range _ _
+  · exact map_range_le_of_comp hf
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     exact ⟨e' y, mem_range_self e' y,
       (LinearMap.congr_fun hf y).symm.trans ((mem_range_iff he).mp hxe)⟩
@@ -190,8 +213,7 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, hf]
-    exact ker_le_ker_comp _ _
+  · exact map_ker_le_of_comp hf
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     have hy : e (f y) = f (e' y) := LinearMap.congr_fun hf y
     refine ⟨y - e' y, ?_, ?_⟩
@@ -202,14 +224,12 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
 `P` maps the kernel of `e` onto the kernel of `e''`. -/
 theorem map_ker_of_surjective (he : IsIdempotentElem e) (hg : Function.Surjective g)
     (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g = ker e'' := by
-  refine le_antisymm ?_ fun z hz ↦ ?_
-  · rw [Submodule.map_le_iff_le_comap, ← ker_comp, h]
-    exact ker_le_ker_comp _ _
-  · obtain ⟨y, rfl⟩ := hg z
-    have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
-    refine ⟨y - e y, ?_, ?_⟩
-    · simpa [sub_eq_zero] using (LinearMap.congr_fun he.eq y).symm
-    · simp [← hy, mem_ker.mp hz]
+  refine le_antisymm (map_ker_le_of_comp h) fun z hz ↦ ?_
+  obtain ⟨y, rfl⟩ := hg z
+  have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
+  refine ⟨y - e y, ?_, ?_⟩
+  · simpa [sub_eq_zero] using (LinearMap.congr_fun he.eq y).symm
+  · simp [← hy, mem_ker.mp hz]
 
 end AddCommGroup
 

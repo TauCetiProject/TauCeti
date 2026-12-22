@@ -445,18 +445,15 @@ variable {P : Type*} [AddCommGroup P] [Module R P]
 ordinary part. -/
 theorem map_range_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
     (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
-    (LinearMap.range hT.ordinaryProjection).map f ≤ LinearMap.range hT'.ordinaryProjection := by
-  rw [← LinearMap.range_comp, ← ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf]
-  exact LinearMap.range_comp_le_range _ _
+    (LinearMap.range hT.ordinaryProjection).map f ≤ LinearMap.range hT'.ordinaryProjection :=
+  LinearMap.map_range_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf)
 
 /-- A linear map intertwining two locally finite endomorphisms sends the non-ordinary part into
 the non-ordinary part. -/
 theorem map_ker_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
     (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
-    (LinearMap.ker hT.ordinaryProjection).map f ≤ LinearMap.ker hT'.ordinaryProjection := by
-  rw [Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp,
-    ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf]
-  exact LinearMap.ker_le_ker_comp _ _
+    (LinearMap.ker hT.ordinaryProjection).map f ≤ LinearMap.ker hT'.ordinaryProjection :=
+  LinearMap.map_ker_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf)
 
 /-- **Exactness of locally finite ordinary parts.** Let `N → M → P` be exact, with `f : N → M`
 intertwining locally finite endomorphisms `T'` of `N` and `T` of `M`. The ordinary vectors of `M`

@@ -332,18 +332,15 @@ theorem ordinaryProjection_apply_comm {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f 
 /-- An equivariant continuous linear map sends the ordinary part into the ordinary part. -/
 theorem map_range_ordinaryProjection_le {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f ∘ₗ U)
     (hf : ∀ k, ∃ i, h.submodule i ≤ (h'.submodule k).comap f) :
-    (range h.ordinaryProjection).map f ≤ range h'.ordinaryProjection := by
-  rw [← range_comp, ← h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf]
-  exact range_comp_le_range _ _
+    (range h.ordinaryProjection).map f ≤ range h'.ordinaryProjection :=
+  map_range_le_of_comp (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf)
 
 /-- An equivariant continuous linear map sends the non-ordinary part into the non-ordinary
 part. -/
 theorem map_ker_ordinaryProjection_le {f : M →ₗ[R] N} (hfU : V ∘ₗ f = f ∘ₗ U)
     (hf : ∀ k, ∃ i, h.submodule i ≤ (h'.submodule k).comap f) :
-    (ker h.ordinaryProjection).map f ≤ ker h'.ordinaryProjection := by
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker] at hx
-  rw [LinearMap.mem_ker, h.ordinaryProjection_apply_comm h' hfU hf, hx, map_zero]
+    (ker h.ordinaryProjection).map f ≤ ker h'.ordinaryProjection :=
+  map_ker_le_of_comp (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h' hfU hf)
 
 end Naturality
 
