@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.RiskMeasure.MinimalPenalty
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.Moments.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.Statistics.ExponentialFamily.Basic
 
@@ -19,7 +20,8 @@ For a probability measure `P` on a set `Ω` of scenarios and a parameter `β > 0
 `entropicRisk P β X = β⁻¹ log E_P[exp (-β X)]`,
 
 the capital requirement of an agent with exponential utility `x ↦ -exp (-β x)` and risk aversion
-`β`. On a finite set of scenarios with the discrete σ-algebra it is a convex risk measure, and its
+`β`, that is, `β⁻¹` times the cumulant generating function `ProbabilityTheory.cgf X P` at `-β`.
+On a finite set of scenarios with the discrete σ-algebra it is a convex risk measure, and its
 minimal penalty is the relative entropy divided by `β`:
 `β · minimalPenalty (entropicRisk P β) Q = klDiv Q P` for every probability measure `Q`.
 Together with the dual representation of convex risk measures
@@ -69,33 +71,34 @@ namespace TauCeti.Finance
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {β : ℝ} {X : Ω → ℝ}
 
 /-- The **entropic risk measure** with parameter `β` of a position `X` under a measure `P`:
-`β⁻¹ log E_P[exp (-β X)]`. On a finite set with the discrete σ-algebra it is a convex risk
-measure for every nonzero finite measure `P` and `β > 0`. -/
+`β⁻¹ log E_P[exp (-β X)]`, that is, `β⁻¹` times the cumulant generating function of `X` at `-β`.
+On a finite set with the discrete σ-algebra it is a convex risk measure for every nonzero finite
+measure `P` and `β > 0`. -/
 noncomputable def entropicRisk (P : Measure Ω) (β : ℝ) (X : Ω → ℝ) : ℝ :=
-  β⁻¹ * log (∫ ω, exp (-(β * X ω)) ∂P)
+  β⁻¹ * ProbabilityTheory.cgf X P (-β)
 
 /-- The defining formula of the entropic risk measure. -/
 theorem entropicRisk_def (P : Measure Ω) (β : ℝ) (X : Ω → ℝ) :
-    entropicRisk P β X = β⁻¹ * log (∫ ω, exp (-(β * X ω)) ∂P) :=
-  (rfl)
+    entropicRisk P β X = β⁻¹ * log (∫ ω, exp (-(β * X ω)) ∂P) := by
+  simp only [entropicRisk, ProbabilityTheory.cgf, ProbabilityTheory.mgf, neg_mul]
 
 /-- The entropic risk measure of a constant position `m` under a probability measure is `-m`. -/
 @[simp]
 theorem entropicRisk_const [IsProbabilityMeasure P] (hβ : β ≠ 0) (m : ℝ) :
     entropicRisk P β (Function.const Ω m) = -m := by
-  simp [entropicRisk_def, hβ]
+  rw [entropicRisk, ← Function.const_def, ProbabilityTheory.cgf_const]
+  field_simp
 
 /-- **Cash invariance** of the entropic risk measure: for a nonzero measure `P`, `β ≠ 0` and a
 position with `exp (-β X)` integrable, `entropicRisk P β (X + m) = entropicRisk P β X - m`. -/
 theorem entropicRisk_add_const [NeZero P] (hβ : β ≠ 0)
     (hX : Integrable (fun ω ↦ exp (-(β * X ω))) P) (m : ℝ) :
     entropicRisk P β (X + Function.const Ω m) = entropicRisk P β X - m := by
-  have h : ∫ ω, exp (-(β * (X + Function.const Ω m) ω)) ∂P =
-      exp (-(β * m)) * ∫ ω, exp (-(β * X ω)) ∂P := by
-    simpa [ProbabilityTheory.mgf, mul_comm] using
-      ProbabilityTheory.mgf_add_const (X := X) (μ := P) (t := -β) m
-  rw [entropicRisk_def, entropicRisk_def, h, log_mul (exp_pos _).ne' (integral_exp_pos hX).ne',
-    log_exp]
+  have hpos : 0 < ProbabilityTheory.mgf X P (-β) :=
+    ProbabilityTheory.mgf_pos_iff.2 (by simpa only [neg_mul] using hX)
+  rw [entropicRisk, entropicRisk, ProbabilityTheory.cgf, ProbabilityTheory.cgf,
+    show X + Function.const Ω m = fun ω ↦ X ω + m from rfl, ProbabilityTheory.mgf_add_const,
+    log_mul hpos.ne' (exp_pos _).ne', log_exp]
   field_simp
   ring
 
