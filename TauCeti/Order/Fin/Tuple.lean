@@ -20,6 +20,8 @@ factorizations of monotone tuples through intermediate tuples.
 * `Fin.pi_lex_lt_snoc_snoc`: the `Fin.snoc` analogue of `Fin.pi_lex_lt_cons_cons`: comparing two
   appended dependent tuples lexicographically compares their prefixes first, and compares their
   last entries when the prefixes are equal.
+* `Monotone.cons_le_snoc` and `Antitone.snoc_le_cons` compare consecutive entries of a
+  tuple extended by bounds at both ends.
 * `OrderEmbedding.snoc`: an increasing tuple `s : Fin n ↪o α` extended by a point above all of its
   entries, the increasing-tuple form of `Fin.snoc`.
 * `TauCeti.IntermediateSteps e` records a monotone tuple and a monotone choice of positions in it
@@ -78,6 +80,31 @@ theorem snoc_last (s : Fin n ↪o α) (a : α) (h : ∀ k, s k < a) : s.snoc a h
 end OrderEmbedding
 
 variable {α : Type*} {m : ℕ}
+
+/-- For a weakly increasing tuple, prepending a lower bound `a` gives a tuple bounded
+above by the one obtained by appending an upper bound `b`. For the empty tuple
+this comparison is exactly `a ≤ b`. -/
+theorem Monotone.cons_le_snoc [Preorder α] {f : Fin m → α} {a b : α}
+    (hf : Monotone f) (ha : ∀ i, a ≤ f i) (hb : ∀ i, f i ≤ b) (hab : a ≤ b) :
+    (Fin.cons a f : Fin (m + 1) → α) ≤ Fin.snoc f b := by
+  intro t
+  cases t using Fin.lastCases with
+  | last =>
+    rw [Fin.snoc_last]
+    have h : (Fin.cons a f : Fin (m + 1) → α) ≤ fun _ ↦ b := Fin.cons_le.mpr ⟨hab, hb⟩
+    exact h (Fin.last m)
+  | cast j =>
+    have h := (Fin.liftFun_cons (a := a) (f := f) (· ≤ ·)).mpr
+      ⟨ha, monotone_iff_forall_lt.mp hf⟩
+    simpa only [Fin.cons_succ, Fin.snoc_castSucc] using h j.castSucc_lt_succ
+
+/-- For a weakly decreasing tuple, appending a lower bound `b` gives a tuple bounded
+above by the one obtained by prepending an upper bound `a`. For the empty tuple
+this comparison is exactly `b ≤ a`. -/
+theorem Antitone.snoc_le_cons [Preorder α] {f : Fin m → α} {a b : α}
+    (hf : Antitone f) (ha : ∀ i, f i ≤ a) (hb : ∀ i, b ≤ f i) (hba : b ≤ a) :
+    (Fin.snoc f b : Fin (m + 1) → α) ≤ Fin.cons a f :=
+  Monotone.cons_le_snoc (α := αᵒᵈ) hf ha hb hba
 
 /-- A list of intermediate steps through which the list `e` factors. The maps are monotone
 so that a position can be repeated, for instance when forgetting steps of a flag. -/

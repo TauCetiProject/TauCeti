@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The monomial basis of a truncated polynomial algebra
@@ -66,23 +66,6 @@ private theorem prod_X_pow_eq_monomial_truncatedExponent (e : σ → Fin q) :
   rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
   rfl
 
-omit [Fintype σ] in
-/-- The ideal `(X_i ^ q)` is spanned by the monomials `X_i ^ q`. -/
-private theorem span_X_pow_eq_span_monomial :
-    Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)) =
-      Ideal.span ((fun s ↦ monomial s (1 : R)) '' Set.range fun i : σ ↦ Finsupp.single i q) := by
-  rw [← Set.range_comp]
-  simp_rw [comp_def, X_pow_eq_monomial]
-
-omit [Fintype σ] in
-/-- A monomial with some exponent at least `q` lies in the ideal `(X_i ^ q)`. -/
-private theorem monomial_mem_span_X_pow {d : σ →₀ ℕ} {i : σ} (hi : q ≤ d i) :
-    monomial d (1 : R) ∈ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)) := by
-  rw [span_X_pow_eq_span_monomial, mem_ideal_span_monomial_image]
-  intro d' hd'
-  obtain rfl := Finset.mem_singleton.mp (support_monomial_subset hd')
-  exact ⟨_, ⟨i, rfl⟩, Finsupp.single_le_iff.mpr hi⟩
-
 /-- The classes of the monomials whose exponents are all below `q` are linearly independent
 modulo `(X_i ^ q)`. -/
 private theorem linearIndependent_mk_prod_X_pow :
@@ -92,7 +75,7 @@ private theorem linearIndependent_mk_prod_X_pow :
   rw [linearIndependent_iff']
   intro s g hg e he
   -- The combination is the class of a polynomial `f` whose coefficient at the exponent of `e`
-  -- is `g e`; a nonzero coefficient there contradicts membership of `f` in the monomial ideal.
+  -- is `g e`; it is zero because `f` is in the ideal `(X_i ^ q)`.
   set f : MvPolynomial σ R := ∑ e ∈ s, monomial (truncatedExponent σ q e) (g e)
   have hf : f ∈ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R)) := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← hg, map_sum]
@@ -104,13 +87,8 @@ private theorem linearIndependent_mk_prod_X_pow :
     simp only [f, coeff_sum, coeff_monomial]
     rw [Finset.sum_eq_single_of_mem e he fun e' _ he' ↦
       ite_eq_right ((truncatedExponent_injective q).ne he'.symm), ite_eq_left rfl]
-  by_contra hne
-  rw [span_X_pow_eq_span_monomial, mem_ideal_span_monomial_image] at hf
-  obtain ⟨_, ⟨i, rfl⟩, hle⟩ :=
-    hf _ (mem_support_iff.mpr (hcoeff ▸ hne))
-  have := Finsupp.single_le_iff.mp hle
-  rw [truncatedExponent_apply] at this
-  exact (e i).isLt.not_ge this
+  exact hcoeff.symm.trans (mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp hf _ fun i ↦
+    (truncatedExponent_apply q e i).trans_lt (e i).isLt)
 
 /-- The classes of the monomials whose exponents are all below `q` span the truncated
 polynomial algebra. -/
@@ -128,7 +106,8 @@ private theorem top_le_span_mk_prod_X_pow :
   · push Not at h
     obtain ⟨i, hi⟩ := h
     beta_reduce
-    rw [SetLike.mem_coe, Ideal.Quotient.eq_zero_iff_mem.mpr (monomial_mem_span_X_pow q hi)]
+    rw [SetLike.mem_coe, Ideal.Quotient.eq_zero_iff_mem.mpr (
+      monomial_mem_ideal_span_range_X_pow (n := fun _ ↦ q) hi 1)]
     exact zero_mem _
 
 variable (σ R)

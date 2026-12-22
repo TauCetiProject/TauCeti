@@ -189,6 +189,11 @@ theorem mk_zero {b : B} (p : P b) : mk G p (0 : F) = 0 := by
   -- `instAddCommGroup` uses the model zero as the fibre zero.
   rfl
 
+/-- A class in a fixed principal frame vanishes exactly when its vector coordinate does. -/
+@[simp]
+theorem mk_eq_zero_iff {b : B} (p : P b) (v : F) : mk G p v = 0 ↔ v = 0 :=
+  (mk_bijective p).injective.eq_iff' (mk_zero p)
+
 /-- Classes in a fixed principal frame respect negation. -/
 @[simp]
 theorem mk_neg {b : B} (p : P b) (v : F) : mk G p (-v) = -mk G p v :=
