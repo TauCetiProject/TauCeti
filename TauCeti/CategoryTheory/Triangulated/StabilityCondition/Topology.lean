@@ -23,10 +23,9 @@ generalised metric, `TauCeti.Slicing.instEMetricSpace`. Statements about `σ ↦
 
 Two stability conditions with the same central charge whose slicings are at distance less than `1`
 are equal (Bridgeland, Lemma 6.4), so the central charge is a locally injective function of the
-stability condition. The extreme phases `φ⁺(E)`
-and `φ⁻(E)` of every object `E` are continuous functions of it, and the stability conditions with
-a slice that contains `E` form a closed set. For nonzero `E` these are the stability conditions in
-which `E` is semistable.
+stability condition. The extreme phases `φ⁺(E)` and `φ⁻(E)` of every object `E` are continuous
+functions of it, and the stability conditions with a slice that contains `E` form a closed set. For
+nonzero `E` these are the stability conditions in which `E` is semistable.
 
 ## Main definitions
 
@@ -197,6 +196,7 @@ has an open neighbourhood on which `σ ↦ Z` is injective. -/
 theorem isLocallyInjective_Z : IsLocallyInjective fun σ : StabilityCondition v ↦ σ.Z := by
   refine fun σ ↦ ⟨(fun τ ↦ τ.slicing) ⁻¹' Metric.eball σ.slicing 2⁻¹,
     Metric.isOpen_eball.preimage continuous_slicing, by simp, fun τ hτ τ' hτ' hZ ↦ ?_⟩
+  rw [Set.mem_preimage, Metric.mem_eball] at hτ hτ'
   exact eq_of_Z_eq_of_edist_lt_one hZ <| calc
     edist τ.slicing τ'.slicing ≤ edist τ.slicing σ.slicing + edist τ'.slicing σ.slicing :=
       edist_triangle_right _ _ _
