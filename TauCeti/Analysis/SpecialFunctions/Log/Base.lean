@@ -34,7 +34,10 @@ convergence estimates.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_pow_natCeil_logb`: `x ≤ b ^ ⌈logb b x⌉₊` for `1 < b`.
 * `Real.natFloor_logb_add_one_mul_log_le`: `(⌊logb b x⌋₊ + 1) * log b ≤ log x + log b` for `1 ≤ x`.
-* `Real.natCeil_logb_mul_log_lt`: `⌈logb b x⌉₊ * log b < log x + log b` for `1 < b` and `1 ≤ x`.
+* `Real.neg_log_div_log_eq_logb_inv`: `-log x / log b = logb b x⁻¹`.
+* `Real.one_div_pow_floor_add_one_lt`: `(1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x` for `1 < b` and
+  `0 < x`.
+* `Real.one_div_pow_ceil_le`: `(1 / b) ^ ⌈logb b x⁻¹⌉₊ ≤ x` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
   between `⌊logb b x⌋₊` and `n ≠ 0` for `1 < b` and `0 ≤ x`.
 * `Real.natFloor_logb_eq_iff_mem_Ico`, `Real.natFloor_logb_eq_of_mem_Ico`,
@@ -120,11 +123,21 @@ theorem natFloor_logb_add_one_mul_log_le (b : ℝ) (hx : 1 ≤ x) :
   · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hb).trans (log_nonneg hx)
   · exact (le_div_iff₀ hb).1 (Nat.floor_le (div_nonneg (log_nonneg hx) hb.le))
 
-/-- For `b > 1` and `x ≥ 1`, `⌈logb b x⌉₊ * log b` is less than `log x + log b`. -/
-theorem natCeil_logb_mul_log_lt (hb : 1 < b) (hx : 1 ≤ x) :
-    ⌈logb b x⌉₊ * log b < log x + log b := by
-  have h := mul_lt_mul_of_pos_right (Nat.ceil_lt_add_one (logb_nonneg hb hx)) (log_pos hb)
-  rwa [add_one_mul, logb, div_mul_cancel₀ _ (log_pos hb).ne'] at h
+/-- The ratio `-log x / log b` is the logarithm of `x⁻¹` to the base `b`. -/
+theorem neg_log_div_log_eq_logb_inv (x b : ℝ) : -log x / log b = logb b x⁻¹ := by
+  rw [← log_inv, log_div_log]
+
+/-- For `b > 1` and `0 < x`, `(1 / b) ^ (⌊-log x / log b⌋₊ + 1)` is less than `x`. -/
+theorem one_div_pow_floor_add_one_lt (hx : 0 < x) (hb : 1 < b) :
+    (1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x := by
+  rw [neg_log_div_log_eq_logb_inv, one_div, inv_pow,
+    inv_lt_comm₀ (pow_pos (zero_lt_one.trans hb) _) hx]
+  exact lt_pow_natFloor_logb_add_one hb (inv_pos.2 hx)
+
+/-- For `b > 1` and `0 < x`, `(1 / b) ^ ⌈logb b x⁻¹⌉₊` is at most `x`. -/
+theorem one_div_pow_ceil_le (hx : 0 < x) (hb : 1 < b) : (1 / b) ^ ⌈logb b x⁻¹⌉₊ ≤ x := by
+  rw [one_div, inv_pow, inv_le_comm₀ (pow_pos (zero_lt_one.trans hb) _) hx]
+  exact le_pow_natCeil_logb hb _
 
 /-- For `b > 1`, `x ≥ 0`, and `n ≠ 0`, `n ≤ ⌊logb b x⌋₊` if and only if `b ^ n ≤ x`. -/
 theorem le_natFloor_logb_iff_pow_le (hb : 1 < b) (hx : 0 ≤ x) (hn : n ≠ 0) :

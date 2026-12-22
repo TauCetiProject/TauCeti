@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.InformationTheory.Coding.PrefixCode
 public import TauCeti.InformationTheory.LabelEntropy
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
@@ -195,24 +196,6 @@ theorem IsPrefixCode.minExpectedLength_le_expectedLength {c : ι → List α} (h
     (μ : Measure Ω) (X : Ω → ι) : μ.minExpectedLength X α ≤ μ.expectedLength X c :=
   csInf_le ⟨0, by rintro _ ⟨c', -, rfl⟩; exact μ.expectedLength_nonneg X c'⟩ ⟨c, hc, rfl⟩
 
-/-- The ratio `-log p / log D` is the logarithm of `p⁻¹` to the base `D`. -/
-private theorem neg_log_div_log_eq_logb_inv (p D : ℝ) :
-    -Real.log p / Real.log D = Real.logb D p⁻¹ := by
-  rw [← Real.log_inv, Real.log_div_log]
-
-/-- The length `⌊-log p / log D⌋₊ + 1` has Kraft weight `(1 / D) ^ (⌊-log p / log D⌋₊ + 1) < p`. -/
-private theorem one_div_pow_floor_add_one_lt {p D : ℝ} (hp : 0 < p) (hD : 1 < D) :
-    (1 / D) ^ (⌊-Real.log p / Real.log D⌋₊ + 1) < p := by
-  rw [neg_log_div_log_eq_logb_inv, one_div, inv_pow,
-    inv_lt_comm₀ (pow_pos (zero_lt_one.trans hD) _) hp]
-  exact lt_pow_natFloor_logb_add_one hD (inv_pos.2 hp)
-
-/-- The Shannon length `⌈logb D p⁻¹⌉₊` has Kraft weight `(1 / D) ^ ⌈logb D p⁻¹⌉₊ ≤ p`. -/
-private theorem one_div_pow_ceil_le {p D : ℝ} (hp : 0 < p) (hD : 1 < D) :
-    (1 / D) ^ ⌈Real.logb D p⁻¹⌉₊ ≤ p := by
-  rw [one_div, inv_pow, inv_le_comm₀ (pow_pos (zero_lt_one.trans hD) _) hp]
-  exact le_pow_natCeil_logb hD _
-
 /-- **Shannon-type prefix codes.** Let `D ≥ 2` be the number of letters of `α` and let
 `p : ι → ℝ` be nonnegative weights with sum at most `1`. Some prefix code `c` has
 `|c a| = ⌊-log (p a) / log D⌋₊ + 1` for each `a` with `p a ≠ 0`. -/
@@ -234,9 +217,9 @@ theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ
     · by_cases ha : p a = 0
       · simp [q, ha]
       · simp only [q, ha, ite_false]
-        exact (one_div_pow_floor_add_one_lt ((hp0 a).lt_of_ne' ha) hD).le
+        exact (Real.one_div_pow_floor_add_one_lt ((hp0 a).lt_of_ne' ha) hD).le
     · simp only [q, hb, ite_false]
-      exact one_div_pow_floor_add_one_lt ((hp0 b).lt_of_ne' hb) hD
+      exact Real.one_div_pow_floor_add_one_lt ((hp0 b).lt_of_ne' hb) hD
   -- The values with `p a = 0` get words of a length `M` that fit in the remaining room.
   obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one
     (div_pos (sub_pos.2 hq1) (by positivity : (0 : ℝ) < Fintype.card ι + 1))
@@ -283,10 +266,10 @@ theorem IsPrefixCode.labelEntropy_le_log_mul_expectedLength [Fintype α] {c : ι
     (fun _ _ ↦ measureReal_nonneg) fun _ _ ↦ pow_pos hD _
   have h0 : 0 ≤ ∑ a, μ.real (X ⁻¹' {a}) *
       Real.log (μ.real (X ⁻¹' {a}) / (1 / (Fintype.card α : ℝ)) ^ (c a).length) := by
-    refine le_trans (mul_nonneg (zero_le_one.trans hp1) ?_) h
-    rcases (sum_nonneg fun a (_ : a ∈ univ) ↦ (pow_pos hD (c a).length).le).eq_or_lt with hq | hq
-    · rw [← hq, div_zero, Real.log_zero]
-    · exact Real.log_nonneg ((one_le_div hq).2 (hq1.trans hp1))
+    have : Nonempty ι := Nonempty.map X (nonempty_of_isProbabilityMeasure μ)
+    have hq := sum_pos (fun a (_ : a ∈ univ) ↦ pow_pos hD (c a).length) univ_nonempty
+    exact le_trans (mul_nonneg (zero_le_one.trans hp1)
+      (Real.log_nonneg ((one_le_div hq).2 (hq1.trans hp1)))) h
   rw [← sub_nonneg]
   refine h0.trans_eq ?_
   rw [labelEntropy_def, Measure.expectedLength_def, mul_sum, ← sum_sub_distrib]
@@ -353,18 +336,16 @@ theorem exists_isPrefixCode_log_mul_expectedLength_lt (hX : Measurable X)
   have hD : (1 : ℝ) < Fintype.card α := Nat.one_lt_cast.2 (by omega)
   have hp1 : ∑ a, μ.real (X ⁻¹' {a}) = 1 :=
     sum_measureReal_preimage_singleton_eq_one fun a ↦ hX (measurableSet_singleton a)
-  have : Nonempty ι := by
-    rcases isEmpty_or_nonempty ι with hι | hι
-    · simp at hp1
-    · exact hι
+  have : Nonempty ι := Nonempty.map X (nonempty_of_isProbabilityMeasure μ)
   obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq (α := α)
     (fun a ↦ ⌈Real.logb (Fintype.card α) (μ.real (X ⁻¹' {a}))⁻¹⌉₊)
-    ((sum_le_sum fun a _ ↦ one_div_pow_ceil_le (hpos a) hD).trans hp1.le)
+    ((sum_le_sum fun a _ ↦ Real.one_div_pow_ceil_le (hpos a) hD).trans hp1.le)
   refine ⟨c, hc, sub_pos.1 ?_⟩
   rw [labelEntropy_add_log_sub_log_mul_expectedLength hX]
   refine sum_pos (fun a _ ↦ ?_) univ_nonempty
-  have h := natCeil_logb_mul_log_lt hD ((one_le_inv₀ (hpos a)).2 measureReal_le_one)
-  rw [Real.log_inv] at h
+  have h := TauCeti.ceil_div_mul_lt_add
+    (Real.log_nonneg ((one_le_inv₀ (hpos a)).2 measureReal_le_one)) (Real.log_pos hD)
+  rw [Real.log_div_log, Real.log_inv] at h
   rw [hlen a]
   exact mul_pos (hpos a) (sub_pos.2 h)
 
@@ -388,7 +369,7 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
   have h := natFloor_logb_add_one_mul_log_le (Fintype.card α)
     ((one_le_inv₀ (measureReal_nonneg.lt_of_ne' ha)).2 (measureReal_le_one (μ := μ)))
   rw [Real.log_inv] at h
-  rw [hlen a ha, neg_log_div_log_eq_logb_inv, Nat.cast_add_one]
+  rw [hlen a ha, Real.neg_log_div_log_eq_logb_inv, Nat.cast_add_one]
   exact mul_nonneg measureReal_nonneg (sub_nonneg.2 h)
 
 end Measurable
@@ -408,8 +389,8 @@ theorem log_card_mul_minExpectedLength_le (μ : Measure Ω) [IsProbabilityMeasur
     rw [hlog, zero_mul, add_zero]
     exact labelEntropy_nonneg X
   obtain ⟨c, hc, hle⟩ := hX.exists_isPrefixCode_log_mul_expectedLength_le (μ := μ) hα
-  have hlogD : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg (by exact_mod_cast (by omega))
-  exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X) hlogD).trans hle
+  exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X)
+    (Real.log_natCast_nonneg (Fintype.card α))).trans hle
 
 /-- **The source coding bounds.** Let `D ≥ 2` be the number of letters of `α`. For a measurable
 label `X`, `H(X) ≤ log D * L*` and `log D * L* ≤ H(X) + log D`. -/
@@ -430,8 +411,8 @@ theorem log_mul_minExpectedLength_lt {ι α : Type*} [Fintype ι] [MeasurableSpa
     Real.log (Fintype.card α) * μ.minExpectedLength X α <
       labelEntropy μ X + Real.log (Fintype.card α) := by
   obtain ⟨c, hc, hlt⟩ := hX.exists_isPrefixCode_log_mul_expectedLength_lt hα hpos
-  have hlogD : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg (by exact_mod_cast (by omega))
-  exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X) hlogD).trans_lt hlt
+  exact (mul_le_mul_of_nonneg_left (hc.minExpectedLength_le_expectedLength μ X)
+    (Real.log_natCast_nonneg (Fintype.card α))).trans_lt hlt
 
 /-- The strict bound for a source with one value: `log 2 * L* < H(X) + log 2`. -/
 example :
