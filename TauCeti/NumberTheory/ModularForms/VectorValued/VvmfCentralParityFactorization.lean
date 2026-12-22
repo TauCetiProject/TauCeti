@@ -44,99 +44,42 @@ def weightSign (k : ℤ) : ℂ := (-1 : ℂ) ^ k
 
 @[simp]
 theorem weightSign_mul_self (k : ℤ) : weightSign k * weightSign k = 1 := by
-  rw [weightSign, ← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), show k + k = 2 * k by omega,
-    zpow_mul]
-  norm_num
+  rw [weightSign, ← mul_zpow, neg_one_mul, neg_neg, one_zpow]
 
 @[simp]
 theorem weightSign_add_two_mul (k j : ℤ) : weightSign (k + 2 * j) = weightSign k := by
-  change (-1 : ℂ) ^ (k + 2 * j) = (-1 : ℂ) ^ k
-  rw [zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), zpow_mul]
-  norm_num
-
-/-- Odd integral weights have central sign `-1`. -/
-theorem weightSign_eq_neg_one_of_odd {k : ℤ} (hk : Odd k) : weightSign k = -1 := by
-  obtain ⟨j, rfl⟩ := hk
   simp [weightSign, zpow_add₀, zpow_mul]
 
-/-- The endomorphism supplied by the distinguished central group element. -/
-@[expose] def centralEnd (ρ : Representation ℂ G V) (z : G) : Module.End ℂ V := ρ z
-
 /-- A representation sends an element of order two to an involution. -/
-theorem centralEnd_involutive (ρ : Representation ℂ G V) {z : G} (hz : z * z = 1) :
-    Function.Involutive (centralEnd ρ z) := by
-  intro v
-  change ((ρ z) * (ρ z)) v = v
-  rw [← ρ.map_mul, hz, ρ.map_one]
-  simp
-
-/-- The central endomorphism commutes with every operator in the representation. -/
-theorem centralEnd_commute (ρ : Representation ℂ G V) {z : G}
-    (hz : ∀ g, z * g = g * z) (g : G) :
-    centralEnd ρ z * ρ g = ρ g * centralEnd ρ z := by
-  rw [centralEnd, ← ρ.map_mul, ← ρ.map_mul, hz]
+theorem involutive_of_mul_self_eq_one (ρ : Representation ℂ G V) {z : G} (hz : z * z = 1) :
+    Function.Involutive (ρ z) := fun v ↦ by
+  rw [← mul_apply_eq_comp, ← map_mul, hz, map_one, one_apply_eq_self]
 
 /-- The central eigenspace of sign `ε`. -/
 @[expose] def centralEigenspace (ρ : Representation ℂ G V) (z : G) (ε : ℂ) : Submodule ℂ V :=
-  (centralEnd ρ z).eigenspace ε
+  Module.End.eigenspace (ρ z) ε
 
-/-- The native projection `½ (I + ε C)` onto the central `ε`-eigenspace. -/
-def centralProjection (ρ : Representation ℂ G V) {z : G} (hz : z * z = 1)
-    {ε : ℂ} (hε : ε * ε = 1) : V →ₗ[ℂ] centralEigenspace ρ z ε :=
-  Module.End.eigenProjOfInvolutive (centralEnd_involutive ρ hz) hε
-
-/-- The central projection regarded as an endomorphism of the ambient representation. -/
+/-- The native projection `½ (I + ε ρ z)` onto the central `ε`-eigenspace, regarded as an
+endomorphism of the ambient representation. -/
 @[expose] def centralProjectionEnd (ρ : Representation ℂ G V) {z : G} (hz : z * z = 1)
     {ε : ℂ} (hε : ε * ε = 1) : Module.End ℂ V :=
-  (centralEigenspace ρ z ε).subtype.comp (centralProjection ρ hz hε)
-
-@[simp]
-theorem centralProjection_coe_apply (ρ : Representation ℂ G V) {z : G}
-    (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1) (v : V) :
-    (centralProjection ρ hz hε v : V) = (2 : ℂ)⁻¹ • (v + ε • centralEnd ρ z v) := by
-  rw [← invOf_eq_inv]
-  exact
-    Module.End.coe_eigenProjOfInvolutive_apply (centralEnd_involutive ρ hz) hε v
-
-/-- The central projection fixes every vector in its central eigenspace. -/
-@[simp]
-theorem centralProjection_apply_of_mem (ρ : Representation ℂ G V) {z : G}
-    (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1)
-    (v : centralEigenspace ρ z ε) : centralProjection ρ hz hε v = v :=
-  Module.End.eigenProjOfInvolutive_apply_of_mem (centralEnd_involutive ρ hz) hε v
+  (Module.End.eigenspace (ρ z) ε).subtype.comp
+    (Module.End.eigenProjOfInvolutive (involutive_of_mul_self_eq_one ρ hz) hε)
 
 /-- The ambient range of the central projection is exactly the matching central eigenspace. -/
 theorem range_centralProjectionEnd (ρ : Representation ℂ G V) {z : G}
     (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1) :
     LinearMap.range (centralProjectionEnd ρ hz hε) = centralEigenspace ρ z ε := by
-  apply le_antisymm
-  · rintro _ ⟨v, rfl⟩
-    exact (centralProjection ρ hz hε v).property
-  · intro v hv
-    refine ⟨v, ?_⟩
-    change (centralProjection ρ hz hε v : V) = v
-    simpa using congrArg Subtype.val
-      (centralProjection_apply_of_mem ρ hz hε ⟨v, hv⟩)
-
-/-- The two central projections add to the identity. -/
-theorem centralProjection_add_neg (ρ : Representation ℂ G V) {z : G}
-    (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1) (v : V) :
-    (centralProjection ρ hz hε v : V) +
-        centralProjection ρ hz (show -ε * -ε = 1 by simpa using hε) v = v :=
-  Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg
-    (centralEnd_involutive ρ hz) hε (by simpa using hε) v
+  rw [centralProjectionEnd, centralEigenspace]
+  exact (LinearMap.range_comp_of_range_eq_top (Module.End.eigenspace (ρ z) ε).subtype
+    (LinearMap.range_eq_top.2 fun v ↦ ⟨(v : V), Module.End.eigenProjOfInvolutive_apply_of_mem
+      (involutive_of_mul_self_eq_one ρ hz) hε v⟩)).trans (Submodule.range_subtype _)
 
 /-- The central eigenspaces are invariant under the whole representation. -/
 theorem centralEigenspace_stable (ρ : Representation ℂ G V) {z : G}
     (hz : ∀ g, z * g = g * z) (ε : ℂ) (g : G) :
-    centralEigenspace ρ z ε ≤ Submodule.comap (ρ g) (centralEigenspace ρ z ε) := by
-  intro v hv
-  rw [centralEigenspace, Module.End.mem_eigenspace_iff] at hv
-  change ρ g v ∈ centralEigenspace ρ z ε
-  rw [centralEigenspace, Module.End.mem_eigenspace_iff]
-  change centralEnd ρ z (ρ g v) = _
-  rw [← mul_apply_eq_comp, centralEnd_commute ρ hz g, mul_apply_eq_comp, hv,
-    LinearMap.map_smul]
+    centralEigenspace ρ z ε ≤ Submodule.comap (ρ g) (centralEigenspace ρ z ε) :=
+  fun _ hv ↦ Module.End.mapsTo_genEigenspace_of_comm (Commute.map (hz g : Commute z g) ρ) ε 1 hv
 
 /-- The representation restricted to a central eigenspace. -/
 @[expose] def restrictedRepresentation (ρ : Representation ℂ G V) {z : G}
@@ -175,20 +118,6 @@ theorem coe_restrictToCentralEigenspace {ρ : Representation ℂ G V} {z : G}
     {ε : ℂ} (F : X → V) (hF : ∀ x, F x ∈ centralEigenspace ρ z ε) (x : X) :
     (restrictToCentralEigenspace F hF x : V) = F x := rfl
 
-/-- Inclusion of an eigenspace-valued function into the ambient representation. -/
-@[expose] def includeFromCentralEigenspace {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
-    (F : X → centralEigenspace ρ z ε) : X → V := fun x ↦ F x
-
-/-- Restriction and inclusion give inverse equivalences between compatible ambient functions and
-functions valued in the central eigenspace. -/
-def centralFunctionEquiv (ρ : Representation ℂ G V) (z : G) (ε : ℂ) :
-    {F : X → V // ∀ x, F x ∈ centralEigenspace ρ z ε} ≃
-      (X → centralEigenspace ρ z ε) where
-  toFun F := restrictToCentralEigenspace F F.property
-  invFun F := ⟨includeFromCentralEigenspace F, fun x ↦ (F x).property⟩
-  left_inv _F := Subtype.ext (funext fun _ ↦ rfl)
-  right_inv _F := funext fun _ ↦ Subtype.ext rfl
-
 /-- Covariance restricts to the invariant central eigenspace. -/
 theorem restrict_isCovariant {ρ : Representation ℂ G V} {z : G}
     (hz : ∀ g, z * g = g * z) {ε : ℂ} {factor : G → X → ℂ} {F : X → V}
@@ -204,25 +133,20 @@ theorem include_isCovariant {ρ : Representation ℂ G V} {z : G}
     (hz : ∀ g, z * g = g * z) {ε : ℂ} {factor : G → X → ℂ}
     {F : X → centralEigenspace ρ z ε}
     (hF : IsCovariant (restrictedRepresentation ρ hz ε) factor F) :
-    IsCovariant ρ factor (includeFromCentralEigenspace F) := fun g x ↦
+    IsCovariant ρ factor (fun x ↦ (F x : V)) := fun g x ↦
   congrArg Subtype.val (hF g x)
 
 /-! ## The concrete `SL(2, ℤ)` central element -/
 
-/-- The standard integral-weight automorphy factor appearing in Mathlib's native slash law. -/
+/-- The integral-weight automorphy factor `denom γ τ ^ k` of Mathlib's native slash law
+(`ModularForm.SL_slash_apply`). -/
 def sl2AutomorphyFactor (k : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) : ℂ :=
-  ((γ 1 0 : ℂ) * (τ : ℂ) + (γ 1 1 : ℂ)) ^ k
-
-/-- The adapter factor is exactly the factor in Mathlib's native scalar slash equation. -/
-theorem scalar_slash_invariant_iff_covariance (k : ℤ) (f : ℍ → ℂ)
-    (γ : SL(2, ℤ)) (τ : ℍ) :
-    (f ∣[k] γ) τ = f τ ↔ f (γ • τ) = sl2AutomorphyFactor k γ τ * f τ := by
-  simpa [sl2AutomorphyFactor] using ModularForm.slash_action_eq'_iff k f γ τ
+  UpperHalfPlane.denom γ τ ^ k
 
 @[simp]
 theorem sl2AutomorphyFactor_neg_one (k : ℤ) (τ : ℍ) :
     sl2AutomorphyFactor k (-1 : SL(2, ℤ)) τ = weightSign k := by
-  simp [sl2AutomorphyFactor, weightSign]
+  simp [sl2AutomorphyFactor, weightSign, UpperHalfPlane.denom]
 
 /-- The concrete `-I` specialization: a weight-`k` vector slash law forces the actual values
 into the `(-1)^k` central eigenspace. -/
@@ -233,10 +157,6 @@ theorem value_mem_sl2_centralEigenspace (k : ℤ)
   exact value_mem_centralEigenspace (weightSign_mul_self k) hF
     (fun x ↦ by simp only [ModularGroup.SL_neg_smul, one_smul])
     (sl2AutomorphyFactor_neg_one k) τ
-
-/-- `-I` is central in `SL(2, ℤ)`. -/
-theorem sl2_neg_one_mul_comm (g : SL(2, ℤ)) : (-1 : SL(2, ℤ)) * g = g * -1 := by
-  rw [neg_one_mul, mul_neg_one]
 
 /-! ## Holomorphy and the all-cusp conditions
 
@@ -258,8 +178,7 @@ corresponding coordinate. -/
 theorem coord_cuspSlash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
     ℓ (cuspSlash k γ F τ) = ((fun τ ↦ ℓ (F τ)) ∣[k] γ) τ := by
   rw [ModularForm.SL_slash_apply, cuspSlash, LinearMap.map_smul, smul_eq_mul, mul_comm,
-    zpow_neg]
-  simp [sl2AutomorphyFactor, UpperHalfPlane.denom]
+    zpow_neg, sl2AutomorphyFactor]
 
 /-- Slash transforms of a function valued in a central eigenspace stay in that eigenspace. -/
 theorem cuspSlash_mem_centralEigenspace {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
@@ -345,13 +264,12 @@ theorem mdifferentiable_restrict_iff [FiniteDimensional ℂ E] {ρ : Representat
     exact (ContMDiff.mdifferentiable ((centralEigenspace ρ z ε).subtypeL.contMDiff (n := 1))
       one_ne_zero).comp h
   · intro h
-    have hproj : restrictToCentralEigenspace F hF =
-        LinearMap.toContinuousLinearMap (centralProjection ρ hz hε) ∘ F :=
-      funext fun τ ↦ (centralProjection_apply_of_mem ρ hz hε ⟨F τ, hF τ⟩).symm
+    let P := LinearMap.toContinuousLinearMap
+      (Module.End.eigenProjOfInvolutive (involutive_of_mul_self_eq_one ρ hz) hε)
+    have hproj : restrictToCentralEigenspace F hF = P ∘ F :=
+      funext fun τ ↦ (Module.End.eigenProjOfInvolutive_apply_of_mem _ hε ⟨F τ, hF τ⟩).symm
     rw [hproj]
-    exact (ContMDiff.mdifferentiable
-      ((LinearMap.toContinuousLinearMap (centralProjection ρ hz hε)).contMDiff (n := 1))
-      one_ne_zero).comp h
+    exact (ContMDiff.mdifferentiable (P.contMDiff (n := 1)) one_ne_zero).comp h
 
 /-- The concrete weight-`k` consumer: an actually covariant function factors through the
 `(-1)^k` central eigenspace as a covariant function for the restricted representation, and its
@@ -360,7 +278,7 @@ conditions for the eigenspace-valued factor. -/
 theorem sl2_restrict_holomorphic_cusp_iff [FiniteDimensional ℂ E] (k : ℤ)
     {ρ : Representation ℂ SL(2, ℤ) E} {F : ℍ → E}
     (hF : IsCovariant ρ (sl2AutomorphyFactor k) F) :
-    IsCovariant (restrictedRepresentation ρ sl2_neg_one_mul_comm (weightSign k))
+    IsCovariant (restrictedRepresentation ρ (fun g ↦ (Commute.neg_one_left g).eq) (weightSign k))
         (sl2AutomorphyFactor k)
         (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ∧
       (MDifferentiable 𝓘(ℂ) 𝓘(ℂ, centralEigenspace ρ (-1 : SL(2, ℤ)) (weightSign k))
@@ -372,74 +290,42 @@ theorem sl2_restrict_holomorphic_cusp_iff [FiniteDimensional ℂ E] (k : ℤ)
       (IsZeroAtAllCusps k
           (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ↔
         IsZeroAtAllCusps k F) :=
-  ⟨restrict_isCovariant sl2_neg_one_mul_comm hF _,
+  ⟨restrict_isCovariant (fun g ↦ (Commute.neg_one_left g).eq) hF _,
     mdifferentiable_restrict_iff (by rw [neg_one_mul, neg_neg]) (weightSign_mul_self k) F _,
     isBoundedAtAllCusps_restrict_iff k F _, isZeroAtAllCusps_restrict_iff k F _⟩
 
 end Normed
 
 omit [MulAction G X] in
-/-- The complementary, wrong-parity projection of a compatible function vanishes pointwise. -/
-theorem wrongParityProjection_eq_zero {ρ : Representation ℂ G V} {z : G}
-    (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1)
-    (F : X → V) (hF : ∀ x, F x ∈ centralEigenspace ρ z ε) (x : X) :
-    centralProjection ρ hz (show -ε * -ε = 1 by simpa using hε) (F x) = 0 := by
-  change Module.End.eigenProjOfInvolutive (centralEnd_involutive ρ hz)
-    (show -ε * -ε = 1 by simpa using hε) (F x) = 0
-  simpa using Module.End.eigenProjOfInvolutive_apply_of_mem_neg
-    (centralEnd_involutive ρ hz) (show -ε * -ε = 1 by simpa using hε)
-    (show -ε * ε = -1 by rw [neg_mul, hε]) ⟨F x, hF x⟩
-
-omit [MulAction G X] in
 /-- If the central element acts by the opposite scalar, every compatible function is zero. -/
 theorem eq_zero_of_wrong_scalar_action {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
     (hε : ε * ε = 1) (F : X → V)
     (hF : ∀ x, F x ∈ centralEigenspace ρ z ε)
-    (hwrong : centralEnd ρ z = -ε • LinearMap.id) : F = 0 := by
+    (hwrong : ρ z = -ε • 1) : F = 0 := by
+  have hinv : Function.Involutive (ρ z) := fun v ↦ by simp [hwrong, smul_smul, hε]
+  have hbot : centralEigenspace ρ z ε = ⊥ :=
+    (Module.End.eigenspace_eq_bot_iff_eq_neg_smul_one hinv hε
+      (IsSMulRegular.of_ne_zero two_ne_zero)).2 hwrong
   funext x
-  have hx := Module.End.mem_eigenspace_iff.mp (hF x)
-  rw [hwrong] at hx
-  change (-ε) • F x = ε • F x at hx
-  rw [neg_smul] at hx
-  have htwo : (2 : ℂ) • (ε • F x) = 0 := by
-    rw [two_smul]
-    have h := congrArg (fun y ↦ y + ε • F x) hx
-    simpa using h.symm
-  have heps : ε • F x = 0 :=
-    (smul_eq_zero.mp htwo).resolve_left (by norm_num)
-  exact (smul_eq_zero.mp heps).resolve_left fun hεzero ↦ by simp [hεzero] at hε
-
-omit [MulAction G X] in
-/-- The span of the actual values is contained in the compatible central eigenspace. -/
-theorem valueSpan_le_centralEigenspace {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
-    (F : X → V) (hF : ∀ x, F x ∈ centralEigenspace ρ z ε) :
-    Submodule.span ℂ (Set.range F) ≤ centralEigenspace ρ z ε := by
-  rw [Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
-  exact hF x
+  simpa [hbot] using hF x
 
 /-- The value span of a covariant function is invariant under the representation. -/
 theorem valueSpan_stable {ρ : Representation ℂ G V} {factor : G → X → ℂ}
     {F : X → V} (hF : IsCovariant ρ factor F) (g : G) : Submodule.span ℂ (Set.range F) ≤
       Submodule.comap (ρ g) (Submodule.span ℂ (Set.range F)) := by
-  intro v hv
-  refine Submodule.span_induction ?_ (by simp) ?_ ?_ hv
-  · rintro _ ⟨x, rfl⟩
-    have ht := hF g⁻¹ (g • x)
-    have heq : ρ g (F x) = factor g⁻¹ (g • x) • F (g • x) := by
-      have ht' := congrArg (ρ g) ht
-      have hcancel : ρ g (ρ g⁻¹ (F (g • x))) = F (g • x) := by
-        change ((ρ g) * (ρ g⁻¹)) (F (g • x)) = F (g • x)
-        rw [← ρ.map_mul, mul_inv_cancel, ρ.map_one]
-        simp
-      simpa only [inv_smul_smul, LinearMap.map_smul, hcancel] using ht'
-    change ρ g (F x) ∈ Submodule.span ℂ (Set.range F)
-    rw [heq]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g • x, rfl⟩)
-  · intro x y _ _ hx hy
-    simpa only [map_add] using Submodule.add_mem _ hx hy
-  · intro c x _ hx
-    simpa only [LinearMap.map_smul] using Submodule.smul_mem _ c hx
+  rw [Submodule.span_le, Set.range_subset_iff]
+  intro x
+  have h := congrArg (ρ g) (hF g⁻¹ (g • x))
+  rw [inv_smul_smul, LinearMap.map_smul, ρ.self_inv_apply] at h
+  rw [SetLike.mem_coe, Submodule.mem_comap, h]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g • x, rfl⟩)
+
+/-- Roadmap §1.2 central compatibility on the value span: for an actually covariant weight-`k`
+function the span of its values lies in the `(-1)^k` eigenspace of `ρ(-I)`. -/
+theorem valueSpan_le_sl2_centralEigenspace (k : ℤ) {ρ : Representation ℂ SL(2, ℤ) V}
+    {F : ℍ → V} (hF : IsCovariant ρ (sl2AutomorphyFactor k) F) :
+    Submodule.span ℂ (Set.range F) ≤ centralEigenspace ρ (-1 : SL(2, ℤ)) (weightSign k) :=
+  Submodule.span_le.2 (Set.range_subset_iff.2 (value_mem_sl2_centralEigenspace k hF))
 
 /-- Changed-weight sign lemma: covariance whose factor at the central element is the weight
 `k + 2j` sign places the values in the same central eigenspace as weight `k`.  No derivative
