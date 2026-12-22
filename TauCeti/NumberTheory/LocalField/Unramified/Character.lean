@@ -165,20 +165,21 @@ theorem isSmoothCharacter_unramifiedCharacter {A : Type*} [Monoid A] [Topologica
 
 section Torus
 
-variable {ι : Type*} [Fintype ι] {G : Type*} [CommGroup G] [TopologicalSpace G]
+variable {ι : Type*} [Fintype ι] {G : Type*} [CommGroup G]
 
 variable (K) in
 /-- The **unramified character of a diagonal torus** attached to a finite family `a` of elements of
-a commutative group: the character `t ↦ ∏ j, a j ^ v_K(t j)` of `ι → Kˣ`. -/
+a commutative group: the character `t ↦ ∏ j, a j ^ v_K(t j)` of `ι → Kˣ`. No topology on the group
+is needed. -/
 def unramifiedTorusCharacter (a : ι → G) : (ι → Kˣ) →* G :=
-  ∏ j, (unramifiedCharacter K (a j)).toMonoidHom.comp (Pi.evalMonoidHom _ j)
+  ∏ j, ((zpowersHom G (a j)).comp (normalizedValuation K)).comp (Pi.evalMonoidHom _ j)
 
-/-- The unramified character of a diagonal torus is the product of the unramified characters
-`μ_{a j}` of the entries. -/
+/-- The unramified character of a diagonal torus sends `t` to the product of the
+`a j ^ v_K(t j)`. -/
 @[simp]
 theorem unramifiedTorusCharacter_apply (a : ι → G) (t : ι → Kˣ) :
-    unramifiedTorusCharacter K a t = ∏ j, unramifiedCharacter K (a j) (t j) := by
-  simp [unramifiedTorusCharacter, -unramifiedCharacter_apply]
+    unramifiedTorusCharacter K a t = ∏ j, a j ^ (normalizedValuation K (t j)).toAdd := by
+  simp [unramifiedTorusCharacter, zpowersHom_apply]
 
 end Torus
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.Index.Basic
 
@@ -69,12 +70,9 @@ theorem ncard_setOf_exists_inv_mul_out_mem (hJK : J ≤ K) :
 /-- **The index in a factor.** If `J ≤ K` and `K ⊆ J L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/
 @[to_additive /-- If `J ≤ K` and `K ⊆ J + L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/]
 theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ (J : Set G) * L) :
-    L.relIndex K = L.relIndex J := by
-  have hmul : (J.subgroupOf K : Set K) * (L.subgroupOf K : Set K) = Set.univ := by
-    refine Set.eq_univ_of_forall fun k ↦ ?_
-    obtain ⟨b, hb, c, hc, hbc⟩ := h k.property
-    exact ⟨⟨b, hJK hb⟩, mem_subgroupOf.2 hb, ⟨b, hJK hb⟩⁻¹ * k,
-      mem_subgroupOf.2 (by simpa [← hbc] using hc), mul_inv_cancel_left _ _⟩
-  rw [← relIndex_subgroupOf hJK, relIndex_eq_index_of_mul_eq_univ hmul, relIndex]
+    L.relIndex K = L.relIndex J :=
+  (Nat.card_eq_of_bijective (quotientSubgroupOfEmbeddingOfLE L hJK)
+    ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
+      quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
 
 end Subgroup

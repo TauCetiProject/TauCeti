@@ -22,7 +22,8 @@ Let `R` be a commutative ring that embeds into a field `K`, let `ϖ : R` have no
 `ℤ_p → 𝔽_p` with `ϖ = p` and `K = ℚ_p`. Let `B` be the Borel subgroup of `GSp(l ⊕ l, K)`, let `Π`
 be the image in `GSp(l ⊕ l, K)` of the Klingen level at `i : l`, the similitudes over `R` whose
 reduction along `f` stabilises the line of `e_i`, and let `t = μ_{inl i}(π)` for the Klingen
-cocharacter `μ_{inl i}`. For `GSp₄(ℚ_p)` this is `t = diag(p², p, p, 1)`.
+cocharacter `μ_{inl i}`. For `GSp₄(ℚ_p)`, `i = 0` and `π = p` this is `t = diag(p², p, p, 1)`, with
+the basis in flag order `e_0, e_1, f_1, f_0`.
 
 Every element of `Π` is a product `n · t g t⁻¹` with `n, g ∈ Π`, where `n` lies in the Klingen
 parabolic subgroup of `GSp(l ⊕ l, K)`
@@ -84,6 +85,8 @@ theorem borelDiag_klingenCocharacter (a : l ⊕ l) (c : Rˣ) :
       ofTorus l R ⟨_, pow_klingenWeight_mem_torus a c⟩ :=
     Subtype.ext <| (klingenCocharacter_eq_diagonalHom a c).trans (coe_ofTorus_eq_diagonalHom _).symm
   rw [h, borelDiag_ofTorus]
+
+section Factorization
 
 variable {K F : Type*} [Field K] [Algebra R K] [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
 
@@ -154,11 +157,14 @@ theorem coe_map_klingenLevel_subset_mul [IsLocalHom f] (hi : IsBot i)
   rw [ConjAct.toConjAct_smul, eq_mul_inv_of_mul_eq h]
   group
 
+end Factorization
+
 /-! ### The double cosets that meet `x Π t` -/
 
 section DoubleCoset
 
-variable {j m : l ⊕ l} {x y : GSp l R} {k : GSp l K}
+variable {K F : Type*} [CommRing K] [Algebra R K] [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
+  {j m : l ⊕ l} {x y : GSp l R} {k : GSp l K}
 
 /-- **The double cosets that meet `x Π t`, off the diagonal.** Let `x e_i = e_j` and `y e_i = e_m`
 for similitudes `x` and `y` over `R`. If the double coset `B y Π` meets `x Π t`, for
@@ -223,7 +229,12 @@ theorem flagRank_le_of_mk_eq_mk_mul_klingenCocharacter
     mul_one, map_mul, hyk, map_zero] at h₄
   exact mul_ne_zero (hu hk') (hu (inv_mem hk)) h₄
 
-variable [IsLocalHom f]
+end DoubleCoset
+
+section Diagonal
+
+variable {K F : Type*} [Field K] [Algebra R K] [Field F] {f : R →+* F} [IsLocalHom f] {ϖ : R}
+  {π : Kˣ} {i : l} {j : l ⊕ l} {x : GSp l R} {k : GSp l K}
 
 /-- Let `x e_i = e_j`. If `x k t ∈ B x Π` for some `k ∈ Π`, then `x n t = b (x k')` with
 `k ∈ n · t Π t⁻¹`, `b ∈ B` and `k' ∈ Π`, where `n ∈ Π` stabilises the line of `e_i` over `K`. In the
@@ -339,7 +350,7 @@ theorem exists_mem_map_klingenLevel_of_mk_eq_mk_mul_klingenCocharacter
           rw [hq', map_mul, map_inv]; group
       _ = _ := by rw [← hng, map_mul]; group
 
-end DoubleCoset
+end Diagonal
 
 end GSp
 

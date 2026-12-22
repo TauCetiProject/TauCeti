@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.Order.Extension.Linear
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.Order.Extension.Linear
 import TauCeti.RepresentationTheory.HeckeOperator.EquivariantMap
 import TauCeti.RepresentationTheory.Intertwining.Subgroup
 
@@ -84,8 +84,8 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
       (H ⊓ ConjAct.toConjAct (x j) • K) : A) * χ (s j))) := by
   classical
   -- A linear extension of the partial order has the same properties.
-  let r' : ι → LinearExtension α := toLinearExtension ∘ r
-  have hr' : Function.Injective r' := fun _ _ h ↦ hr h
+  let r' : ι → LinearExtension α := TauCeti.linearExtensionEquiv ∘ r
+  have hr' : Function.Injective r' := TauCeti.linearExtensionEquiv.injective.comp hr
   let L : invariants (ρ.comp K.subtype) →ₗ[A] (ι → A) :=
     LinearMap.pi fun j ↦ l.toLinearMap ∘ₗ ρ (x j) ∘ₗ Submodule.subtype _
   have hL (v j) : L v j = l (ρ (x j) v) := by simp [L]
@@ -121,7 +121,7 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
           simpa [mul_assoc] using K.inv_mem (Subgroup.mem_conjAct_smul_iff.1 hh)
       rw [ofLinearCharacter_apply] at h₁
       rw [ofLinearCharacter_apply, ofLinearCharacter_apply, mul_left_comm, ← h₁]
-    · obtain rfl := hr' (hjm.antisymm (toLinearExtension.monotone (hle j m k hk hmk)))
+    · obtain rfl := hr' (hjm.antisymm (TauCeti.monotone_linearExtensionEquiv (hle j m k hk hmk)))
       obtain ⟨b, hb, hbH, hbk⟩ := heq _ k hk hmk
       exact hkt b hb hbH hbk
   have hT : M.BlockTriangular (OrderDual.toDual ∘ r') := fun j m hjm ↦ by

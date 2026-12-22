@@ -679,8 +679,8 @@ theorem Equiv.bijOn_invariants_of_isOpen {W : Type*} [AddCommGroup W] [Module A 
     (hU : IsOpen (U : Set G)) :
     Set.BijOn (τ.smoothVectors.subtype.comp e.toIntertwiningMap) (invariants (ρ.comp U.subtype))
       (invariants (τ.comp U.subtype)) :=
-  IntertwiningMap.bijOn_invariants
-    (fun v w h ↦ EquivLike.injective e (Subtype.ext (by simpa using h))) fun w hw ↦
+  IntertwiningMap.bijOn_invariants (Φ := τ.smoothVectors.subtype.comp e.toIntertwiningMap)
+    (τ.smoothVectors.subtype_injective.comp (EquivLike.injective e)) fun w hw ↦
       ⟨e.symm ⟨w, invariants_le_toSubmodule_smoothVectors hU hw⟩, by simp⟩
 
 variable (ρ) in

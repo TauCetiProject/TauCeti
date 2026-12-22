@@ -15,6 +15,17 @@ The Haar factor gives the measures of images and preimages under each iterate.
 The set can be arbitrary because the measure is regular.
 `MeasureTheory.quasiMeasurePreserving_mulEquiv_of_regular` shows that the preimage
 of a null set is null. This also applies when the automorphism changes Haar measure.
+An automorphism of finite order does not change it
+(`MeasureTheory.mulEquivHaarChar_eq_one_of_iterate_eq_id`,
+`MeasureTheory.measurePreserving_mulEquiv_of_iterate_eq_id`).
+
+## References
+
+The results on automorphisms of finite order are adapted from
+`New.measurePreserving_of_involutive_mulEquiv` in
+`src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean). There the automorphism is an involution.
 -/
 
 public section
@@ -56,5 +67,24 @@ theorem measure_image_iterate_mulEquiv (m : Measure G) [m.IsHaarMeasure]
     m (D^[n] '' X) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m X := by
   simpa only [Set.preimage_image_eq _ (D.injective.iterate n)] using
     (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' X) n).symm
+
+/-- A continuous group automorphism of finite order has Haar factor `1`. -/
+theorem mulEquivHaarChar_eq_one_of_iterate_eq_id (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0)
+    (hD : D^[n] = id) : mulEquivHaarChar D = 1 := by
+  let K : TopologicalSpace.PositiveCompacts G := Classical.arbitrary _
+  have h := mulEquivHaarChar_pow_mul_preimage_iterate Measure.haar D (K : Set G) n
+  rw [hD, Set.preimage_id] at h
+  have h_one : (mulEquivHaarChar D : ℝ≥0∞) ^ n = 1 :=
+    (ENNReal.mul_eq_right (Measure.measure_pos_of_nonempty_interior _ K.interior_nonempty).ne'
+      K.isCompact.measure_lt_top.ne).1 h
+  exact (pow_eq_one_iff_of_nonneg zero_le hn).1 (by exact_mod_cast h_one)
+
+/-- A continuous group automorphism of finite order preserves every regular Haar measure. -/
+theorem measurePreserving_mulEquiv_of_iterate_eq_id
+    (m : Measure G) [m.IsHaarMeasure] [m.Regular] (D : G ≃ₜ* G) {n : ℕ} (hn : n ≠ 0)
+    (hD : D^[n] = id) : MeasurePreserving D m m := by
+  refine ⟨D.continuous.measurable, ?_⟩
+  simpa only [mulEquivHaarChar_eq_one_of_iterate_eq_id D hn hD, one_smul] using
+    mulEquivHaarChar_smul_map m D
 
 end MeasureTheory

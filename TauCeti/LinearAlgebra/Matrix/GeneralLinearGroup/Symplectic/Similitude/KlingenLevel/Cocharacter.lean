@@ -9,9 +9,10 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Cocharacter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
--- Non-public, used only in the proofs: membership in a conjugate subgroup, and the finiteness of
--- the quotients by the powers of an ideal.
+-- Non-public, used only in the proofs: membership in a conjugate subgroup and its images, and the
+-- finiteness of the quotients by the powers of an ideal.
 import Mathlib.RingTheory.Ideal.Quotient.Index
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -109,19 +110,22 @@ theorem map_mem_conjAct_smul_map_klingenLevel_iff (hinj : Function.Injective (al
           (klingenLevel l f i).map (map l (algebraMap R K)) ↔
       ∀ d, ϖ ^ klingenWeight j d ∣
         ((h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) d j.swap := by
-  rw [← exists_klingenCocharacter_mul_map_eq_iff hinj hπ, Subgroup.mem_conjAct_smul_iff,
-    map_mul_klingenCocharacter_eq (algebraMap R K) (a := Sum.inl i) hx hx' π]
+  -- `ConjAct` acts on subgroups by the images under conjugation.
+  have hmap : ConjAct.toConjAct (map l (algebraMap R K) x) •
+      (klingenLevel l f i).map (map l (algebraMap R K)) =
+        (ConjAct.toConjAct x • klingenLevel l f i).map (map l (algebraMap R K)) :=
+    ((klingenLevel l f i).map_map_conj (map l (algebraMap R K)) x).symm
+  rw [← exists_klingenCocharacter_mul_map_eq_iff hinj hπ,
+    map_mul_klingenCocharacter_eq (algebraMap R K) (a := Sum.inl i) hx hx' π, map_mul, mul_smul,
+    hmap, Subgroup.mem_conjAct_smul_iff]
   constructor
-  · rintro ⟨p, -, hp⟩
-    refine ⟨x * p * x⁻¹, ?_⟩
-    rw [map_mul, map_mul, hp, map_inv]
-    group
+  · rintro ⟨g, -, hg⟩
+    exact ⟨g, by rw [hg]; group⟩
   · rintro ⟨g, hg⟩
     rw [Subgroup.mem_conjAct_smul_iff, inv_mul_mul_mem_klingenLevel_iff hx] at hh
-    refine ⟨x⁻¹ * g * x, (inv_mul_mul_mem_klingenLevel_iff hx).2 fun d hd ↦ by
-      rw [apply_eq_mul_pow_klingenWeight hinj hπ hg, map_mul, hh d hd, zero_mul], ?_⟩
-    rw [map_mul, map_mul, map_inv, eq_inv_mul_of_mul_eq hg]
-    group
+    refine ⟨g, Subgroup.mem_conjAct_smul_iff.2 <| (inv_mul_mul_mem_klingenLevel_iff hx).2 fun d hd ↦
+      by rw [apply_eq_mul_pow_klingenWeight hinj hπ hg, map_mul, hh d hd, zero_mul], ?_⟩
+    rw [eq_inv_mul_of_mul_eq hg, mul_assoc]
 
 variable (i) in
 /-- For the Klingen level `Π` and `t = μ_{inl i}(π)`, the subgroup `Π ∩ t Π t⁻¹` has finite index in

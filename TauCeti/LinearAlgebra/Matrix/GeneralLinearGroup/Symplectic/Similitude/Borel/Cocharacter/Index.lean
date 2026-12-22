@@ -10,8 +10,9 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Cocharacter
 -- Non-public, used only in the proofs: counting cosets through a function, membership in a
--- conjugate subgroup, the elements of the conjugates of the Klingen level, and the index of a line
--- congruence subgroup in the Borel subgroup.
+-- conjugate subgroup and its images, the elements of the conjugates of the Klingen level, and the
+-- index of a line congruence subgroup in the Borel subgroup.
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Index.NatCard
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.LineCongruence
@@ -228,17 +229,10 @@ theorem relIndex_conjAct_klingenCocharacter (hinj : Function.Injective (algebraM
   have hJ : borel l K ⊓ ConjAct.toConjAct (map l (algebraMap R K) x) •
       (klingenLevel l f i).map (map l (algebraMap R K)) =
         (borel l R ⊓ ConjAct.toConjAct x • klingenLevel l f i).map (map l (algebraMap R K)) := by
-    ext p
-    simp only [Subgroup.mem_inf, Subgroup.mem_conjAct_smul_iff, Subgroup.mem_map]
-    constructor
-    · rintro ⟨hpB, k, hk, hkp⟩
-      have hp : map l (algebraMap R K) (x * k * x⁻¹) = p := by
-        rw [map_mul, map_mul, hkp, map_inv]
-        group
-      refine ⟨x * k * x⁻¹, ⟨?_, by simpa [mul_assoc] using hk⟩, hp⟩
-      rwa [← comap_borel hinj, Subgroup.mem_comap, hp]
-    · rintro ⟨b, ⟨hb, hb'⟩, rfl⟩
-      exact ⟨map_mem_borel _ hb, _, hb', by simp⟩
+    rw [← comap_borel hinj, inf_comm, inf_comm (Subgroup.comap _ _), Subgroup.map_inf_comap]
+    -- `ConjAct` acts on subgroups by the images under conjugation.
+    exact congrArg (· ⊓ borel l K)
+      ((klingenLevel l f i).map_map_conj (map l (algebraMap R K)) x).symm
   rw [hJ, ← Subgroup.relIndex_comap]
   refine relIndex_eq_pow_sum_klingenWeight (mem_nonZeroDivisors_iff_right.2 fun y hy ↦ hinj ?_)
     inf_le_left (fun b ⟨hb, hb'⟩ ↦ Subgroup.mem_inf.2 ⟨hb, ?_⟩) fun b hb ↦ ?_

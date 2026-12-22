@@ -22,7 +22,6 @@ import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 import TauCeti.RepresentationTheory.HeckeOperator.Charpoly
 import TauCeti.RepresentationTheory.HeckeOperator.EquivariantMap
-import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -32,8 +31,8 @@ Let `𝒪` be a valuation ring with field of fractions `K`, let `ϖ : 𝒪` have
 and suppose that `𝒪 ⧸ (ϖ)` is finite, with `N` elements; for instance `𝒪 = ℤ_p` and `ϖ = p`. Let `B`
 be the Borel subgroup of `GSp(l ⊕ l, K)`, let `Π` be the Klingen level at an index `i : l` for a
 local homomorphism from `𝒪` to a field (`TauCeti.GSp.klingenLevel`), and let `t = μ_{inl i}(π)` for
-the Klingen cocharacter `μ_{inl i}` (`TauCeti.GSp.klingenCocharacter`). For `GSp₄(ℚ_p)` this is
-`t = diag(p², p, p, 1)`.
+the Klingen cocharacter `μ_{inl i}` (`TauCeti.GSp.klingenCocharacter`). For `GSp₄(ℚ_p)`, `i = 0`
+and `π = p` this is `t = diag(p², p, p, 1)`, with the basis in flag order `e_0, e_1, f_1, f_0`.
 
 Let `χ` be a character of `B`, with values in the units of a commutative ring, that is trivial on
 the intersection of `B` with the image of `GSp(l ⊕ l, 𝒪)`. The `Π`-invariants of the representation
@@ -43,12 +42,13 @@ triangular, and its characteristic polynomial is
 ```
 ∏ j, (X - N ^ s_j * χ(μ_j(π))),
 ```
-where `s_j` is the sum of the weights of `μ_j` at the indices before `j.swap` in flag order:
-`2g - a` for the `a`-th `e_j` among the first half of the basis and `a` for the `a`-th one among the
-second half, counting from `0` (`TauCeti.GSp.sum_klingenWeight_inl`,
-`TauCeti.GSp.sum_klingenWeight_inr`). The roots may coincide, and `[Π t Π]` need not be
-diagonalizable. For the unramified principal series of `GSp₄(ℚ_p)` with Hecke parameters `α`, `β`,
-`γ`, `δ`, where `α δ = β γ`, the roots are `p⁻¹ α β`, `p⁻¹ α γ`, `p⁻¹ β δ` and `p⁻¹ γ δ`
+where `s_j` is the sum of the weights of `μ_j` at the indices before `j.swap` in flag order. If
+`n(a)` is the number of elements of `l` that are less than `a`, then `s_{inl a} = 2g - n(a)` and
+`s_{inr a} = n(a)` (`TauCeti.GSp.sum_klingenWeight_inl`, `TauCeti.GSp.sum_klingenWeight_inr`). So
+for `GSp₄` and the basis vectors `e_0, e_1, f_1, f_0` the exponents are `4, 3, 1, 0`. The roots may
+coincide, and `[Π t Π]` need not be diagonalizable. For the unramified principal series of
+`GSp₄(ℚ_p)` with Hecke parameters `α`, `β`, `γ`, `δ`, where `α δ = β γ`, the roots are `p⁻¹ α β`,
+`p⁻¹ α γ`, `p⁻¹ β δ` and `p⁻¹ γ δ`
 (`TauCeti.GSp.charpoly_doubleCosetOperator_klingenLevel_heckeParameterCharacter`).
 
 If `i` is the least index, evaluation at `1` is an eigenmap of `[Π t Π]`, whose eigenvalue is the
@@ -296,9 +296,8 @@ theorem bijOn_isolatedRootProjection_klingenLevel_toZMod {k V : Type*} [Field k]
     (Φ := ((ofLinearCharacter (χ.comp (borelDiag l ℚ_[p]))).coind
       (borel l ℚ_[p]).subtype).smoothVectors.subtype.comp e.toIntertwiningMap)
     (fun b hb ↦ map_borelDiag_eq_one_of_mem_range (IsFractionRing.injective _ _) hχ hb)
-    (fun v w h ↦ EquivLike.injective e (Subtype.ext (by simpa using h)))
-    (fun w hw ↦ ⟨e.symm ⟨w,
-      invariants_le_toSubmodule_smoothVectors (isOpen_map_klingenLevel_toZMod i) hw⟩, by simp⟩)
+    ((Subrepresentation.subtype_injective _).comp (EquivLike.injective e))
+    (e.bijOn_invariants_of_isOpen (isOpen_map_klingenLevel_toZMod i)).surjOn.subset_range
     hi (ϖ := (p : ℤ_[p])) (by simp) hU (fun j ↦ ?_) hne
   simp [ha, PadicInt.natCard_quotient_span (p := p) (x := p) (NeZero.ne _), PadicInt.valuation_p]
 

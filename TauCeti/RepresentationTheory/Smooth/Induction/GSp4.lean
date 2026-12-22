@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 
 /-!
 # Unramified principal series of `GSp₄(ℚ_p)` with given Hecke parameters
 
-Let `α`, `β`, `γ` and `δ` be nonzero complex numbers with `α δ = β γ`. The unramified principal
-series of `GSp₄(ℚ_p)` with these Hecke parameters is the normalized induction of the unramified
-character
+Let `k` be a field in which `p` is invertible, for instance a field of characteristic zero, and let
+`α`, `β`, `γ` and `δ` be nonzero elements of `k` with `α δ = β γ`. If `k` contains a square root of
+`p`, the unramified principal series of `GSp₄(ℚ_p)` with these Hecke parameters is the normalized
+induction of the unramified character
 ```
 diag(t₀, t₁, s / t₁, s / t₀) ↦ (β / δ) ^ v(t₀) * (γ / δ) ^ v(t₁) * (p ^ (-3/2) * δ) ^ v(s)
 ```
@@ -22,7 +22,8 @@ the modulus character is
 ```
 diag(t₀, t₁, s / t₁, s / t₀) ↦ (p⁻² β) ^ v(t₀) * (p⁻¹ γ / δ) ^ v(t₁) * δ ^ v(s / t₀),
 ```
-so the principal series is the unnormalized smooth induction of the latter character.
+so the principal series is the unnormalized smooth induction of the latter character, which needs no
+square root of `p`.
 
 This file defines the latter character, as a character of the diagonal torus.
 
@@ -47,27 +48,30 @@ namespace TauCeti
 
 namespace GSp
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [NeZero (p : k)]
 
 /-- The unramified character of the diagonal torus of `GSp₄(ℚ_p)` whose unnormalized smooth
 induction is the principal series with Hecke parameters `β γ / δ`, `β`, `γ` and `δ`. -/
-noncomputable def heckeParameterCharacter (β γ δ : ℂˣ) : (Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) →* ℂˣ :=
-  letI q : ℂˣ := Units.mk0 (p : ℂ) (NeZero.ne _)
+noncomputable def heckeParameterCharacter (β γ δ : kˣ) : (Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) →* kˣ :=
+  letI q : kˣ := Units.mk0 (p : k) (NeZero.ne _)
   unramifiedTorusCharacter ℚ_[p] (Sum.elim ![q⁻¹ ^ 2 * β, q⁻¹ * γ * δ⁻¹] ![δ, 1])
 
 /-- **The character with Hecke parameters `β γ / δ`, `β`, `γ` and `δ`** at a diagonal matrix with
-entries `t`, as a product of values of unramified characters. -/
+entries `t`, as a product of powers with the valuations of the entries as exponents. -/
 @[simp]
-theorem heckeParameterCharacter_apply (β γ δ : ℂˣ) (t : Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) :
+theorem heckeParameterCharacter_apply (β γ δ : kˣ) (t : Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) :
     heckeParameterCharacter β γ δ t =
-      unramifiedCharacter ℚ_[p] ((Units.mk0 (p : ℂ) (NeZero.ne _))⁻¹ ^ 2 * β) (t (Sum.inl 0)) *
-        unramifiedCharacter ℚ_[p] ((Units.mk0 (p : ℂ) (NeZero.ne _))⁻¹ * γ * δ⁻¹) (t (Sum.inl 1)) *
-        unramifiedCharacter ℚ_[p] δ (t (Sum.inr 0)) := by
-  simp [heckeParameterCharacter, Fintype.prod_sum_type, -unramifiedCharacter_apply,
-    -unramifiedCharacter_mul, -unramifiedCharacter_inv]
+      ((Units.mk0 (p : k) (NeZero.ne _))⁻¹ ^ 2 * β) ^
+          (normalizedValuation ℚ_[p] (t (Sum.inl 0))).toAdd *
+        ((Units.mk0 (p : k) (NeZero.ne _))⁻¹ * γ * δ⁻¹) ^
+          (normalizedValuation ℚ_[p] (t (Sum.inl 1))).toAdd *
+        δ ^ (normalizedValuation ℚ_[p] (t (Sum.inr 0))).toAdd := by
+  simp only [heckeParameterCharacter, unramifiedTorusCharacter_apply, Fintype.prod_sum_type,
+    Fin.prod_univ_two, Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one,
+    one_zpow, mul_one]
 
 /-- The character is trivial on the diagonal matrices with entries in `ℤ_pˣ`. -/
-theorem heckeParameterCharacter_unitsMap (β γ δ : ℂˣ) (u : Fin 2 ⊕ Fin 2 → ℤ_[p]ˣ) :
+theorem heckeParameterCharacter_unitsMap (β γ δ : kˣ) (u : Fin 2 ⊕ Fin 2 → ℤ_[p]ˣ) :
     heckeParameterCharacter (p := p) β γ δ
       (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 :=
   unramifiedTorusCharacter_unitsMap _ u
