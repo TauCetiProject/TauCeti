@@ -59,6 +59,9 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
+
+Under a multiplicative norm, the product of two elements of norm at least `B > 1` has norm greater
+than `B` (`TauCeti.lt_norm_mul_of_le_norm`).
 -/
 
 public section
@@ -357,6 +360,15 @@ if `x ^ n = 1` with `n ≠ 0`, then `‖x‖ = 1`. -/
 theorem norm_eq_one_of_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = 1) (hn : n ≠ 0) : ‖x‖ = 1 :=
   (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_one])
+
+/-- Under a multiplicative norm, if `1 < B` and two elements have norm at least `B`, then their
+product has norm greater than `B`. -/
+theorem lt_norm_mul_of_le_norm {M : Type*} [Norm M] [Mul M] [NormMulClass M] {a b : M} {B : ℝ}
+    (hB : 1 < B) (ha : B ≤ ‖a‖) (hb : B ≤ ‖b‖) : B < ‖a * b‖ := by
+  have hB0 : 0 ≤ B := zero_le_one.trans hB.le
+  rw [norm_mul]
+  calc B < B * B := lt_mul_self hB
+    _ ≤ ‖a‖ * ‖b‖ := mul_le_mul ha hb hB0 (hB0.trans ha)
 
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/
