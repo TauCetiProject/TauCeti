@@ -148,8 +148,7 @@ theorem IsTrajectory.boost (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
     (hcont.tendsto (t, W)).comp ((tendsto_id'.2 hl).prodMk_nhds h)
   exact
     { mem_hardCoreSet := fun t ht ↦ (translatePositions_mem_hardCoreSet_iff _ _).2
-        ((mem_hardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]).2
-          (hZ.mem_hardCoreSet t ht))
+        ((boostVelocities_mem_hardCoreSet_iff c _).2 (hZ.mem_hardCoreSet t ht))
       fst_eq_add_cover_integral := fun s hs t ht hst i ↦ by
         simp only [translatePositions_apply, boostVelocities_apply]
         rw [intervalIntegral.integral_add (hZ.intervalIntegrable_snd hJ hs ht i)

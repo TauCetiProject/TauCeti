@@ -28,6 +28,11 @@ velocities of both paths are constant on every order-connected set of times with
 (`TauCeti.HardSphere.IsTrajectory.snd_eq_of_contactPairs_eq_empty`,
 `TauCeti.HardSphere.IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty`).
 
+Without `σ_M`, `t ↦ (X(−t), −V(−t))` exchanges the two conventions as well: it turns a trajectory on
+`J` into a left-continuous one on `−J` (`TauCeti.HardSphere.IsTrajectory.negVelocities_comp_neg`)
+and a left-continuous one into a trajectory
+(`TauCeti.HardSphere.IsLeftContinuousTrajectory.negVelocities_comp_neg`).
+
 At a time `t` with earlier times in `J`, the state `σ_M Z(t)` is the left limit of `Z` within `J`,
 by the definition of a trajectory. At a least time of `J` it is the incoming state that `σ_M`
 assigns to `Z(t)`; values of `Z` outside `J` do not enter.
@@ -88,9 +93,9 @@ variable {ε : ℝ} {J : Set ℝ} {Y Z : ℝ → Fin N → X × EuclideanSpace �
 /-! ### Reversing the time and the velocities -/
 
 /-- **Reversing the time and the velocities** of a trajectory gives a left-continuous one. -/
-private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z) :
+theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z) :
     IsLeftContinuousTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ negVelocities (Z (-t)) where
-  mem_hardCoreSet t ht := (preimage_negVelocities_hardCoreSet ε).ge (hZ.mem_hardCoreSet (-t) ht)
+  mem_hardCoreSet t ht := (negVelocities_mem_hardCoreSet_iff _).2 (hZ.mem_hardCoreSet (-t) ht)
   fst_eq_add_cover_integral := negVelocities_comp_neg_fst_eq hZ.fst_eq_add_cover_integral
   exists_snd_eq := exists_negVelocities_comp_neg_snd_eq hZ.exists_snd_eq
   isContactMatching t ht := (isContactMatching_negVelocities _).2 (hZ.isContactMatching (-t) ht)
@@ -106,10 +111,10 @@ private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z)
       (continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
 
 /-- **Reversing the time and the velocities** of a left-continuous trajectory gives a trajectory. -/
-private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
+theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
     (hY : IsLeftContinuousTrajectory d ε J Y) :
     IsTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ negVelocities (Y (-t)) where
-  mem_hardCoreSet t ht := (preimage_negVelocities_hardCoreSet ε).ge (hY.mem_hardCoreSet (-t) ht)
+  mem_hardCoreSet t ht := (negVelocities_mem_hardCoreSet_iff _).2 (hY.mem_hardCoreSet (-t) ht)
   fst_eq_add_cover_integral := negVelocities_comp_neg_fst_eq hY.fst_eq_add_cover_integral
   exists_snd_eq := exists_negVelocities_comp_neg_snd_eq hY.exists_snd_eq
   isContactMatching t ht := (isContactMatching_negVelocities _).2 (hY.isContactMatching (-t) ht)

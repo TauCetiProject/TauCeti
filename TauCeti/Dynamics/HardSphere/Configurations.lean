@@ -21,10 +21,11 @@ The closed set is the phase space of Deng, Hani and Ma, *Long time derivation of
 Boltzmann equation from hard sphere dynamics*, (1.1). The strict version is used in
 Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, Chapter 4.
 
-The velocity negation `(X, V) ↦ (X, −V)` (`TauCeti.HardSphere.negVelocities`) is an involution
-that keeps both hard-core sets. In a normed group, a common translation of the positions
-(`TauCeti.HardSphere.translatePositions`) also keeps both hard-core sets, while a common boost of
-the velocities (`TauCeti.HardSphere.boostVelocities`) keeps the positions.
+Membership in the two sets depends only on the positions (`HardSphere.mem_hardCoreSet_congr`,
+`HardSphere.mem_openHardCoreSet_congr`). So the velocity negation `(X, V) ↦ (X, −V)`
+(`TauCeti.HardSphere.negVelocities`), an involution, and a common boost of the velocities
+(`TauCeti.HardSphere.boostVelocities`) keep both sets. In a normed group, so does a common
+translation of the positions (`TauCeti.HardSphere.translatePositions`).
 -/
 
 public section
@@ -49,11 +50,21 @@ theorem mem_hardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ hardCoreSet ε N ↔ Pairwise fun i j ↦ ε ≤ dist (Z i).1 (Z j).1 := by
   rw [hardCoreSet, mem_ofPred_eq]
 
+/-- Membership in the closed hard-core set depends only on the positions. -/
+theorem mem_hardCoreSet_congr {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    Z ∈ hardCoreSet ε N ↔ Z' ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, h]
+
 /-- Membership in the open hard-core set is strict pairwise separation. -/
 @[simp]
 theorem mem_openHardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < dist (Z i).1 (Z j).1 := by
   rw [openHardCoreSet, mem_ofPred_eq]
+
+/-- Membership in the open hard-core set depends only on the positions. -/
+theorem mem_openHardCoreSet_congr {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
+    Z ∈ openHardCoreSet ε N ↔ Z' ∈ openHardCoreSet ε N := by
+  simp only [mem_openHardCoreSet_iff, h]
 
 /-- Strictly separated configurations are weakly separated. -/
 theorem openHardCoreSet_subset_hardCoreSet :
@@ -198,22 +209,27 @@ theorem continuous_negVelocities [TopologicalSpace Y] [TopologicalSpace V] [Neg 
     [ContinuousNeg V] : Continuous (negVelocities : (Fin N → Y × V) → Fin N → Y × V) :=
   continuous_pi fun i ↦ (continuous_apply i).fst.prodMk (continuous_apply i).snd.neg
 
-/-- Membership in the closed hard-core set depends only on the positions. -/
-theorem mem_hardCoreSet_congr [PseudoMetricSpace Y] {ε : ℝ} {Z Z' : Fin N → Y × V}
-    (h : ∀ i, (Z i).1 = (Z' i).1) : Z ∈ hardCoreSet ε N ↔ Z' ∈ hardCoreSet ε N := by
-  simp only [mem_hardCoreSet_iff, h]
+/-- Negating the velocities preserves and reflects weak separation. -/
+@[simp]
+theorem negVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
+    (Z : Fin N → Y × V) : negVelocities Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
+  mem_hardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
+
+/-- Negating the velocities preserves and reflects strict separation. -/
+@[simp]
+theorem negVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
+    (Z : Fin N → Y × V) : negVelocities Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
+  mem_openHardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
 
 /-- Negating velocities keeps the closed hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_hardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
-    negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) := by
-  ext Z
-  simp only [Set.mem_preimage, mem_hardCoreSet_iff, negVelocities_apply]
+    negVelocities ⁻¹' hardCoreSet ε N = (hardCoreSet ε N : Set (Fin N → Y × V)) :=
+  Set.ext negVelocities_mem_hardCoreSet_iff
 
 /-- Negating velocities keeps the open hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_openHardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :
-    negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) := by
-  ext Z
-  simp only [Set.mem_preimage, mem_openHardCoreSet_iff, negVelocities_apply]
+    negVelocities ⁻¹' openHardCoreSet ε N = (openHardCoreSet ε N : Set (Fin N → Y × V)) :=
+  Set.ext negVelocities_mem_openHardCoreSet_iff
 
 /-- Translate the positions of all particles by the same displacement. -/
 def translatePositions [Add Y] (a : Y) (Z : Fin N → Y × V) : Fin N → Y × V :=
@@ -251,13 +267,27 @@ theorem continuous_boostVelocities [TopologicalSpace Y] [TopologicalSpace V] [Ad
   continuous_pi fun i ↦ (continuous_apply i).fst.prodMk
     ((continuous_apply i).snd.add continuous_const)
 
+/-- A common boost of the velocities preserves and reflects weak separation. -/
+@[simp]
+theorem boostVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
+    (Z : Fin N → Y × V) : boostVelocities c Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
+  mem_hardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
+
+/-- A common boost of the velocities preserves and reflects strict separation. -/
+@[simp]
+theorem boostVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
+    (Z : Fin N → Y × V) : boostVelocities c Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
+  mem_openHardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
+
 /-- A common translation of the positions preserves and reflects weak separation. -/
+@[simp]
 theorem translatePositions_mem_hardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
     (Z : Fin N → Y × V) : translatePositions a Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
   simp only [mem_hardCoreSet_iff, translatePositions_apply, dist_eq_norm,
     add_sub_add_right_eq_sub]
 
 /-- A common translation of the positions preserves and reflects strict separation. -/
+@[simp]
 theorem translatePositions_mem_openHardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
     (Z : Fin N → Y × V) :
     translatePositions a Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by

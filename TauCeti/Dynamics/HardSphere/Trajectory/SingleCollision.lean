@@ -84,6 +84,28 @@ private theorem eventually_freeFlow_ite_nhdsLT (U V : Fin N → X × EuclideanSp
   · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds ht)] with r (hr : 0 < r)
     simp only [hr.le.not_gt, ht.not_ge, ↓reduceIte]
 
+/-- Along the free motion of `U` before time `0` and of `V` from time `0` on, the velocities are
+constant on every order-connected set of times that avoids `0`. -/
+private theorem freeFlow_ite_snd_eq (U V : Fin N → X × EuclideanSpace ℝ (Fin d)) {I : Set ℝ}
+    (hI : I.OrdConnected) (h0 : (0 : ℝ) ∉ I) {s t : ℝ} (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) :
+    (freeFlow d X N s (if s < 0 then U else V) i).2 =
+      (freeFlow d X N t (if t < 0 then U else V) i).2 := by
+  have hst : s < 0 ↔ t < 0 :=
+    ⟨fun h ↦ not_le.1 fun h' ↦ h0 (hI.out hs ht ⟨h.le, h'⟩),
+      fun h ↦ not_le.1 fun h' ↦ h0 (hI.out ht hs ⟨h.le, h'⟩)⟩
+  simp only [freeFlow_snd, hst]
+
+/-- If the free motion of `U` is strictly separated at the negative times of `J`, and that of `V` at
+the positive ones, then the motion along `U` before time `0` and along `V` from time `0` on is
+strictly separated at the nonzero times of `J`. -/
+private theorem freeFlow_ite_mem_openHardCoreSet {U V : Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (hneg : ∀ t ∈ J, t < 0 → freeFlow d X N t U ∈ openHardCoreSet ε N)
+    (hpos : ∀ t ∈ J, 0 < t → freeFlow d X N t V ∈ openHardCoreSet ε N) {t : ℝ} (ht : t ∈ J)
+    (h0 : t ≠ 0) : freeFlow d X N t (if t < 0 then U else V) ∈ openHardCoreSet ε N := by
+  rcases h0.lt_or_gt with h | h
+  · simpa only [h, ↓reduceIte] using hneg t ht h
+  · simpa only [h.le.not_gt, ↓reduceIte] using hpos t ht h
+
 /-- **A single collision is a trajectory.** Let `W` be a weakly separated state whose contact pairs
 form a matching and are outgoing. If the free motion of `W` is strictly separated at the positive
 times of `J`, and that of its contact scattering `σ_M W` at the negative times of `J`, then the path
@@ -97,10 +119,8 @@ theorem isTrajectory_freeFlow_ite (hW : W ∈ hardCoreSet ε N) (hM : IsContactM
   have hzero : freeFlow d X N 0 (if (0 : ℝ) < 0 then contactScatter d ε W else W) = W := by simp
   -- Away from time `0` there are no contacts.
   have hopen (t : ℝ) (ht : t ∈ J) (h0 : t ≠ 0) :
-      freeFlow d X N t (if t < 0 then contactScatter d ε W else W) ∈ openHardCoreSet ε N := by
-    rcases h0.lt_or_gt with h | h
-    · simpa only [h, ↓reduceIte] using hneg t ht h
-    · simpa only [h.le.not_gt, ↓reduceIte] using hpos t ht h
+      freeFlow d X N t (if t < 0 then contactScatter d ε W else W) ∈ openHardCoreSet ε N :=
+    freeFlow_ite_mem_openHardCoreSet hneg hpos ht h0
   have hpairs (t : ℝ) (ht : t ∈ J) (h0 : t ≠ 0) :
       contactPairs ε (freeFlow d X N t (if t < 0 then contactScatter d ε W else W)) = ∅ :=
     (contactPairs_eq_empty_iff_mem_openHardCoreSet
@@ -111,7 +131,8 @@ theorem isTrajectory_freeFlow_ite (hW : W ∈ hardCoreSet ε N) (hM : IsContactM
     { mem_hardCoreSet := fun t ht ↦ ?_
       fst_eq_add_cover_integral := fun s _ t _ _ ↦ freeFlow_ite_fst_eq (contactScatter_fst ε W) s t
       exists_snd_eq := ⟨J ∩ {0}, inter_subset_left, fun _ _ ↦ (finite_singleton 0).subset
-        (inter_subset_left.trans inter_subset_right), fun I hI hIc hIT s hs t ht i ↦ ?_⟩
+        (inter_subset_left.trans inter_subset_right), fun I hI hIc hIT s hs t ht i ↦
+        freeFlow_ite_snd_eq _ _ hIc (fun h ↦ disjoint_left.1 hIT h ⟨hI h, rfl⟩) hs ht i⟩
       isContactMatching := fun t ht ↦ ?_
       normalVelocity_pos := fun t ht ↦ ?_
       continuousWithinAt_Ioi := fun t _ ↦ (hcont _).continuousWithinAt.congr_of_eventuallyEq
@@ -120,12 +141,6 @@ theorem isTrajectory_freeFlow_ite (hW : W ∈ hardCoreSet ε N) (hM : IsContactM
       tendsto_contactScatter := fun t ht ↦ ?_ }
   · rcases eq_or_ne t 0 with rfl | h0
     exacts [by rw [hzero]; exact hW, openHardCoreSet_subset_hardCoreSet (hopen t ht h0)]
-  · -- `I` avoids `0`, so it lies on one side of `0`.
-    have h0 : (0 : ℝ) ∉ I := fun h ↦ disjoint_left.1 hIT h ⟨hI h, rfl⟩
-    have hst : s < 0 ↔ t < 0 :=
-      ⟨fun h ↦ not_le.1 fun h' ↦ h0 (hIc.out hs ht ⟨h.le, h'⟩),
-        fun h ↦ not_le.1 fun h' ↦ h0 (hIc.out ht hs ⟨h.le, h'⟩)⟩
-    simp only [freeFlow_snd, hst]
   · rcases eq_or_ne t 0 with rfl | h0
     exacts [by rw [hzero]; exact hM,
       isContactMatching_of_subsingleton (hpairs t ht h0 ▸ subsingleton_empty)]

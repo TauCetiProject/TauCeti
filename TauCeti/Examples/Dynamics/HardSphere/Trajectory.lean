@@ -30,8 +30,9 @@ velocities `−e` and `0`, collide at time `1` and exchange their velocities
 * **Boost.** Boosted by `e` it is the collision, still at time `1`, of a sphere at rest at `2e` with
   a sphere of velocity `e` (`TauCeti.Examples.HardSphere.boost_headOn`).
 * **Non-example.** Changing the sign of the velocities without the contact scattering does not
-  reverse a trajectory: `t ↦ (X(−t), −V(−t))` has an incoming contact at time `−1`
-  (`TauCeti.Examples.HardSphere.not_isTrajectory_negVelocities_headOn`).
+  reverse a trajectory: `t ↦ (X(−t), −V(−t))` has an incoming contact at time `−1`, so it is not a
+  trajectory but a left-continuous one
+  (`TauCeti.Examples.HardSphere.negVelocities_headOn`).
 * **The left-continuous convention.** The incoming path of the collision has the velocities `−e`,
   `0` up to and including time `1`, and `0`, `−e` after it
   (`TauCeti.Examples.HardSphere.contactScatter_headOn`).
@@ -225,10 +226,11 @@ theorem boost_headOn (he : ‖e‖ = 1) :
         Matrix.cons_val_zero, Matrix.cons_val_one] <;> module
 
 /-- **Non-example: the naive time reversal** `t ↦ (X(−t), −V(−t))` of the head-on collision is not a
-trajectory: its contact at time `−1` is incoming. -/
-theorem not_isTrajectory_negVelocities_headOn (he : ‖e‖ = 1) :
-    ¬ IsTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) := by
-  intro h
+trajectory, since its contact at time `−1` is incoming. It is a left-continuous trajectory. -/
+theorem negVelocities_headOn (he : ‖e‖ = 1) :
+    ¬ IsTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) ∧
+      IsLeftContinuousTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) := by
+  refine ⟨fun h ↦ ?_, (isTrajectory_headOn he).negVelocities_comp_neg⟩
   have hpos := h.normalVelocity_pos (-1) (mem_univ _) 0 1 (by
     rw [neg_neg, contactPairs_congr (Z' := headOn e 1) fun i ↦ by rw [negVelocities_apply],
       contactPairs_headOn_one he]
