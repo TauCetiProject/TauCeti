@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
+import TauCeti.NumberTheory.MulChar.Duality
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Teichmuller
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
@@ -37,11 +38,19 @@ theorem (`TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow`) gives the order
 the characters to `ℚ/ℤ` and `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋` (`AddCircle.floorDiff`). Away from `p`
 every `J_c(χ, ψ)` is a unit, as is `p`.
 
+The field `K` contains the `(p - 1)`-th and the `p`-th roots of unity, so along any embedding
+`σ : K → Ω` the characters of `𝔽_p` with values in `Ω`, multiplicative and additive, come from
+characters with values in `K`. This is how statements over `K` pass to larger fields.
+
 ## Main results
 
 * `TauCeti.exists_addCircle_hom_valuation_jacobiTypeQuotient`: at a prime `v` of `ℚ(ζ_{p k})`,
   some injective homomorphism `S` from the characters to `ℚ/ℤ` gives the valuation of every
   `J_c(χ, ψ)` at `v` as that of `p` to the power `m_c(S χ)`.
+* `TauCeti.bijective_ringHomCompHom_of_isCyclotomicExtension`: an embedding `K → Ω` identifies the
+  multiplicative characters of `𝔽_p` with values in `K` with those with values in `Ω`.
+* `TauCeti.exists_ne_one_compAddChar_eq_of_isCyclotomicExtension`: every nontrivial additive
+  character of `𝔽_p` with values in `Ω` comes from a nontrivial one with values in `K`.
 
 ## References
 
@@ -123,5 +132,37 @@ theorem exists_addCircle_hom_valuation_jacobiTypeQuotient (hk : p - 1 ∣ k) (hp
   refine ⟨S, hS, fun c χ ↦ ?_⟩
   rw [(v.valuation K).map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) _ _
     (AddChar.IsPrimitive.of_ne_one hψ), h1, one_zpow]
+
+section Descent
+
+variable [NeZero k] {Ω : Type*} [CommRing Ω] [IsDomain Ω] (σ : K →+* Ω)
+
+/-- Let `K = ℚ(ζ_{p k})` with `p - 1 ∣ k`. A ring homomorphism from `K` to a domain `Ω` identifies
+the multiplicative characters of `𝔽_p` with values in `K` with those with values in `Ω`. -/
+theorem bijective_ringHomCompHom_of_isCyclotomicExtension (hk : p - 1 ∣ k) :
+    Function.Bijective (MulChar.ringHomCompHom (R := ZMod p) σ) := by
+  have : NeZero (p - 1) := ⟨by have := (Fact.out : p.Prime).two_le; omega⟩
+  obtain ⟨m, hm⟩ := hk.mul_left p
+  have hexp : Monoid.exponent (ZMod p)ˣ = p - 1 := by
+    rw [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, ZMod.card_units]
+  have : HasEnoughRootsOfUnity K (Monoid.exponent (ZMod p)ˣ) := hexp ▸
+    { prim := ⟨_, (IsCyclotomicExtension.zeta_spec (p * k) ℚ K).pow (NeZero.pos _)
+        (hm.trans (mul_comm _ _))⟩
+      cyc := rootsOfUnity.isCyclic K (p - 1) }
+  exact MulChar.bijective_ringHomCompHom σ.injective
+
+variable (k) in
+include k in
+/-- Let `K = ℚ(ζ_{p k})`. Along a ring homomorphism `σ` from `K` to a domain `Ω`, every nontrivial
+additive character of `𝔽_p` with values in `Ω` comes from a nontrivial one with values in `K`. -/
+theorem exists_ne_one_compAddChar_eq_of_isCyclotomicExtension {ψ : AddChar (ZMod p) Ω}
+    (hψ : ψ ≠ 1) :
+    ∃ ψ₀ : AddChar (ZMod p) K, ψ₀ ≠ 1 ∧ σ.toMonoidHom.compAddChar ψ₀ = ψ := by
+  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq σ.injective
+    (((IsCyclotomicExtension.zeta_spec (p * k) ℚ K).pow (NeZero.pos _)
+      (mul_comm p k)).map_of_injective σ.injective) ψ
+  exact ⟨_, fun h ↦ hψ (by rw [h]; ext; simp), rfl⟩
+
+end Descent
 
 end TauCeti

@@ -10,18 +10,17 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AddCircle.FloorDiff
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
+import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.AddCircle
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Cyclotomic
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Distribution
 import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Valuation
-import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
-import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The Jacobi family of Gauss sums on `ℚ/ℤ`
@@ -52,10 +51,11 @@ Gauss sums. It has the following properties, for `x` killed by `p - 1` where thi
   sides are `1`.
 
 The first five are transported from the corresponding statements about `J_c`. The last one is
-Stickelberger's theorem: in `F = ℚ(ζ_{p (p - 1)})`, which embeds into `Ω`, the restriction of `v`
-is bounded by `1` on the integers of `F` and so is equivalent to the adic valuation of a prime `w`
-above `p` (`Valuation.exists_heightOneSpectrum_isEquiv_of_le_one`), where
-`TauCeti.exists_addCircle_hom_valuation_jacobiTypeQuotient` computes the orders.
+Stickelberger's theorem when `v p < 1`: the field `F = ℚ(ζ_{p (p - 1)})` embeds into `Ω`, and the
+restriction of `v` to `F` is equivalent to the adic valuation of a prime `w` above `p`
+(`ValuationSubring.LiesOver.isEquiv`), where
+`TauCeti.exists_addCircle_hom_valuation_jacobiTypeQuotient` computes the orders. When `v p = 1`,
+both sides are `1` by `Valuation.map_jacobiTypeQuotient_eq_one`.
 
 ## Main definitions
 
@@ -63,7 +63,10 @@ above `p` (`Valuation.exists_heightOneSpectrum_isEquiv_of_le_one`), where
 
 ## Main results
 
-* `TauCeti.jacobiFamily_apply`: `J(S χ) = J_c(χ, ψ)`.
+* `TauCeti.jacobiFamily_apply`: `J(S χ) = J_c(χ, ψ)`; `TauCeti.jacobiFamily_coe` and
+  `TauCeti.jacobiFamily_of_nsmul_eq_zero` evaluate `J` at a point given as a member of the
+  `(p - 1)`-torsion, or as a point of `ℚ/ℤ` killed by `p - 1`.
+* `TauCeti.jacobiFamily_zero`, `TauCeti.jacobiFamily_neg`: `J 0 = 1` and `J (-x) = (J x)⁻¹`.
 * `TauCeti.map_jacobiFamily`: the Galois equivariance.
 * `Valuation.map_jacobiFamily_eq_one`: `J x` is a unit away from `p`.
 * `TauCeti.norm_jacobiFamily`: `J x` has absolute value `1` under every embedding into `ℂ`.
@@ -110,11 +113,26 @@ noncomputable def jacobiFamily (c : ℕ) (ψ : AddChar (ZMod p) L)
 variable {S : Additive (MulChar (ZMod p) L) ≃+
   AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ)}
 
-/-- The Jacobi family at the point `S χ` is the Jacobi-type quotient `J_c(χ, ψ)`. -/
+/-- The Jacobi family at a point `x` of `ℚ/ℤ` killed by `p - 1` is the Jacobi-type quotient of the
+character `S⁻¹ x`. -/
+theorem jacobiFamily_of_nsmul_eq_zero (c : ℕ) (ψ : AddChar (ZMod p) L) {x : AddCircle (1 : ℚ)}
+    (hx : (p - 1) • x = 0) :
+    jacobiFamily c ψ S x =
+      jacobiTypeQuotient c (S.symm ⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr hx⟩).toMul ψ :=
+  dite_eq_left _
+
+/-- The Jacobi family at a point `y` of the `(p - 1)`-torsion of `ℚ/ℤ` is the Jacobi-type quotient
+of the character `S⁻¹ y`. -/
 @[simp]
+theorem jacobiFamily_coe (c : ℕ) (ψ : AddChar (ZMod p) L)
+    (y : AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ)) :
+    jacobiFamily c ψ S y = jacobiTypeQuotient c (S.symm y).toMul ψ :=
+  jacobiFamily_of_nsmul_eq_zero c ψ (AddSubgroup.torsionBy.nsmul_iff.mp y.property)
+
+/-- The Jacobi family at the point `S χ` is the Jacobi-type quotient `J_c(χ, ψ)`. -/
 theorem jacobiFamily_apply (c : ℕ) (ψ : AddChar (ZMod p) L) (χ : MulChar (ZMod p) L) :
     jacobiFamily c ψ S (S (Additive.ofMul χ)) = jacobiTypeQuotient c χ ψ := by
-  simp [jacobiFamily]
+  simp
 
 /-- Off the `(p - 1)`-torsion of `ℚ/ℤ` the Jacobi family is `1`. -/
 theorem jacobiFamily_of_nsmul_ne_zero (c : ℕ) (ψ : AddChar (ZMod p) L) {x : AddCircle (1 : ℚ)}
@@ -134,6 +152,41 @@ private theorem exists_coe_apply_eq_of_nsmul_eq_zero {M : ℕ} (hM : M ∣ p - 1
   apply Additive.ofMul.injective
   rw [ofMul_pow, ofMul_toMul, ofMul_one, ← S.map_eq_zero_iff, map_nsmul, S.apply_symm_apply]
   exact Subtype.ext hx
+
+/-- The Jacobi family is `1` at `0`, the point of the trivial character. This includes `ψ = 1`: then
+the Gauss sum of the trivial character is `p - 1`, which is nonzero in `L` as `L` contains the
+`(p - 1)`-th roots of unity. -/
+@[simp]
+theorem jacobiFamily_zero (c : ℕ) (ψ : AddChar (ZMod p) L) : jacobiFamily c ψ S 0 = 1 := by
+  rw [← AddSubgroup.coe_zero, jacobiFamily_coe, map_zero, toMul_zero]
+  rcases ne_or_eq ψ 1 with hψ | rfl
+  · exact jacobiTypeQuotient_one c (AddChar.IsPrimitive.of_ne_one hψ)
+  -- A character of order `p - 1`, which exists by `S`, takes a primitive `(p - 1)`-th root of unity
+  -- as its value at a generator of `𝔽_pˣ`.
+  have : NeZero (p - 1) := ⟨by have := (Fact.out : p.Prime).two_le; omega⟩
+  have hcard : Nat.card (MulChar (ZMod p) L) = p - 1 :=
+    (Nat.card_congr (Additive.ofMul.trans S.toEquiv)).trans (AddCircle.natCard_torsionBy (1 : ℚ))
+  obtain ⟨ω, hω⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := MulChar (ZMod p) L)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := (ZMod p)ˣ)
+  have hζ : IsPrimitiveRoot (ω g) (p - 1) := IsPrimitiveRoot.iff_orderOf.mpr <| by
+    rw [ω.orderOf_apply_eq_orderOf hg, hω, hcard]
+  have hp : ((p - 1 : ℕ) : L) ≠ 0 := hζ.neZero'.ne
+  have hg1 : gaussSum (1 : MulChar (ZMod p) L) 1 = ((p - 1 : ℕ) : L) := by
+    rw [gaussSum_one_one, Nat.card_eq_fintype_card, ZMod.card_units]
+  rw [jacobiTypeQuotient_def, inv_one, div_self]
+  rw [gaussSumPowDiv_def, one_pow, hg1]
+  exact div_ne_zero (pow_ne_zero c hp) hp
+
+/-- The Jacobi family sends `-x` to the inverse of its value at `x`, as `S χ⁻¹ = -S χ`. -/
+@[simp]
+theorem jacobiFamily_neg (c : ℕ) (ψ : AddChar (ZMod p) L) (x : AddCircle (1 : ℚ)) :
+    jacobiFamily c ψ S (-x) = (jacobiFamily c ψ S x)⁻¹ := by
+  by_cases hx : (p - 1) • x = 0
+  · obtain ⟨χ, rfl, -⟩ := exists_coe_apply_eq_of_nsmul_eq_zero (S := S) dvd_rfl hx
+    rw [← AddSubgroup.coe_neg, ← map_neg, ← ofMul_inv, jacobiFamily_apply, jacobiFamily_apply,
+      jacobiTypeQuotient_inv]
+  · rw [jacobiFamily_of_nsmul_ne_zero c ψ hx, inv_one,
+      jacobiFamily_of_nsmul_ne_zero c ψ (by rwa [smul_neg, neg_ne_zero])]
 
 /-- Each value of the Jacobi family is nonzero. -/
 theorem jacobiFamily_ne_zero (c : ℕ) {ψ : AddChar (ZMod p) L} (hψ : ψ ≠ 1)
@@ -205,9 +258,8 @@ theorem isOfFinOrder_prod_jacobiFamily_div [CharZero L] {c : ℕ} {ψ : AddChar 
         AddCircle.coe_period])
   have hηr : orderOf η = r := by
     rw [← addOrderOf_ofMul_eq_orderOf, ← addOrderOf_injective
-      ((AddSubgroup.subtype _).comp S.toAddMonoidHom) (Subtype.val_injective.comp S.injective)]
-    change addOrderOf (S (Additive.ofMul η) : AddCircle (1 : ℚ)) = r
-    rw [hη]
+      ((AddSubgroup.subtype _).comp S.toAddMonoidHom) (Subtype.val_injective.comp S.injective),
+      AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, hη]
     exact AddCircle.addOrderOf_period_div hr0
   have hb (b : ℕ) : (S (Additive.ofMul χ) : AddCircle (1 : ℚ)) + ((b / r : ℚ) : AddCircle (1 : ℚ)) =
       S (Additive.ofMul (χ * η ^ b)) := by
@@ -215,50 +267,6 @@ theorem isOfFinOrder_prod_jacobiFamily_div [CharZero L] {c : ℕ} {ψ : AddChar 
       ← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div]
   simp only [hb, ← AddSubgroup.coe_nsmul, ← map_nsmul, ← ofMul_pow, jacobiFamily_apply]
   exact isOfFinOrder_prod_jacobiTypeQuotient_div hψ hcr χ hηr
-
-/-- An injective homomorphism `f` from a group with `n` elements to `ℚ/ℤ` is an isomorphism onto
-the `n`-torsion. -/
-private theorem exists_addEquiv_torsionBy_coe_eq {A : Type*} [AddCommGroup A] {n : ℕ} [NeZero n]
-    (hA : Nat.card A = n) {f : A →+ AddCircle (1 : ℚ)} (hf : Function.Injective f) :
-    ∃ S : A ≃+ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ),
-      ∀ a, (S a : AddCircle (1 : ℚ)) = f a := by
-  have hrange : f.range = AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) :=
-    AddCircle.eq_torsionBy_of_natCard_eq 1 (Nat.cast_ne_zero.mpr (NeZero.ne n))
-      ((Nat.card_congr (AddMonoidHom.ofInjective hf).toEquiv).symm.trans hA)
-  exact ⟨(AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hrange), fun _ ↦ rfl⟩
-
-/-- The restriction of a valuation `v` of a field `Ω` to a number field `K` along `σ : K →+* Ω` is
-bounded by `1` on `𝓞 K`. If `v n < 1` for a positive integer `n`, it is therefore equivalent to the
-adic valuation of a prime of `𝓞 K`. -/
-private theorem exists_heightOneSpectrum_isEquiv_comap {K Ω : Type*} [Field K] [NumberField K]
-    [Field Ω] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (σ : K →+* Ω)
-    (v : Valuation Ω Γ₀) {n : ℕ} (hn : n ≠ 0) (hvn : v (n : Ω) < 1) :
-    ∃ w : HeightOneSpectrum (𝓞 K), (w.valuation K).IsEquiv (v.comap σ) := by
-  have hR (r : 𝓞 K) : v.comap σ (algebraMap (𝓞 K) K r) ≤ 1 :=
-    (v.mem_valuationSubring_iff _).mp (v.valuationSubring.mem_of_isIntegral_int
-      ((RingOfIntegers.isIntegral_coe r).map σ.toIntAlgHom))
-  have : (v.comap σ).IsNontrivial :=
-    ⟨⟨n, ((v.comap σ).ne_zero_iff).mpr (Nat.cast_ne_zero.mpr hn), by
-      simpa only [Valuation.comap_apply, map_natCast] using hvn.ne⟩⟩
-  obtain ⟨w, hw, -⟩ := Valuation.exists_heightOneSpectrum_isEquiv_of_le_one (𝓞 K) _ hR
-  exact ⟨w, hw⟩
-
-/-- If a field `F` contains a primitive `(p - 1)`-th root of unity, there are `p - 1` characters of
-`𝔽_p` with values in `F`, and a ring homomorphism `σ : F →+* Ω` to a field identifies them with the
-characters with values in `Ω`. -/
-private theorem natCard_mulChar_eq_and_bijective_ringHomCompHom {F Ω : Type*} [Field F] [Field Ω]
-    (σ : F →+* Ω) {ζ : F} (hζ : IsPrimitiveRoot ζ (p - 1)) :
-    Nat.card (MulChar (ZMod p) F) = p - 1 ∧
-      Function.Bijective (MulChar.ringHomCompHom (R := ZMod p) σ) := by
-  have hcard : Nat.card (ZMod p)ˣ = p - 1 := by
-    rw [Nat.card_eq_fintype_card, ZMod.card_units]
-  obtain ⟨ω, hω⟩ := MulChar.exists_mulChar_orderOf (ZMod p) (by rw [ZMod.card]) hζ
-  have hωσ : orderOf (ω.ringHomComp σ) = Nat.card (ZMod p)ˣ := by
-    rw [MulChar.orderOf_ringHomComp σ.injective, hω, hcard]
-  exact ⟨(orderOf_eq_card_of_zpowers_eq_top
-    (ω.zpowers_eq_top_of_orderOf_eq_card (hω.trans hcard.symm))).symm.trans hω,
-    MulChar.injective_ringHomComp σ.injective,
-    MulChar.surjective_ringHomComp_of_orderOf_eq_card σ hωσ⟩
 
 /-- **The order of `J_c` at a place of `Ω` above `p`.** Let `Ω` be an algebraically closed field of
 characteristic zero, `ψ` a nontrivial additive character of `𝔽_p` with values in `Ω`, and `v` a
@@ -274,52 +282,48 @@ theorem exists_addEquiv_valuation_jacobiTypeQuotient {Ω : Type*} [Field Ω] [Is
       ∀ (c : ℕ) (χ : MulChar (ZMod p) Ω),
         v (jacobiTypeQuotient c χ ψ) =
           v (p : Ω) ^ AddCircle.floorDiff c (S (Additive.ofMul χ) : AddCircle (1 : ℚ)) := by
-  classical
   have hp := (Fact.out : p.Prime)
   have hp2 := hp.two_le
   have : NeZero (p - 1) := ⟨by omega⟩
-  have : NeZero (p * (p - 1)) := ⟨Nat.mul_ne_zero hp.ne_zero (by omega)⟩
-  have : NeZero ((p * (p - 1) : ℕ) : ℚ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne _)⟩
-  -- Work in `F = ℚ(ζ_{p (p - 1)})`, embedded into `Ω` by `σ`.
+  -- Work in `F = ℚ(ζ_{p (p - 1)})`, embedded into `Ω` by `σ`. The characters with values in `Ω`
+  -- come from characters with values in `F`.
   let F := CyclotomicField (p * (p - 1)) ℚ
   have : IsCyclotomicExtension {p * (p - 1)} ℚ F := CyclotomicField.isCyclotomicExtension _ _
-  have : NumberField F := inferInstanceAs (NumberField (CyclotomicField (p * (p - 1)) ℚ))
-  let σ : F →+* Ω := (IsAlgClosed.lift (R := ℚ) (S := F) (M := Ω)).toRingHom
-  have hζ := IsCyclotomicExtension.zeta_spec (p * (p - 1)) ℚ F
-  -- `σ` identifies the characters with values in `F` with those with values in `Ω`.
-  obtain ⟨hcardF, he⟩ := natCard_mulChar_eq_and_bijective_ringHomCompHom σ
-    (hζ.pow (NeZero.pos _) rfl)
-  let e : MulChar (ZMod p) F ≃* MulChar (ZMod p) Ω := MulEquiv.ofBijective _ he
-  -- `ψ` comes from an additive character `ψ₀` with values in `F`.
-  obtain ⟨ζ₀, hζ₀, -, rfl⟩ := exists_compAddChar_zmodChar_eq σ.injective
-    ((hζ.pow (NeZero.pos _) (mul_comm p (p - 1))).map_of_injective σ.injective) ψ
-  have hψ₀ : AddChar.zmodChar p hζ₀ ≠ 1 := fun h ↦ hψ (by rw [h]; ext; simp)
+  let σ : F →+* Ω := (IsAlgClosed.lift (R := ℚ)).toRingHom
+  let e : MulChar (ZMod p) F ≃* MulChar (ZMod p) Ω :=
+    MulEquiv.ofBijective _ (bijective_ringHomCompHom_of_isCyclotomicExtension σ dvd_rfl)
+  obtain ⟨ψ₀, hψ₀, rfl⟩ := exists_ne_one_compAddChar_eq_of_isCyclotomicExtension (p - 1) σ hψ
   -- If `v p < 1`, the restriction of `v` to `F` is equivalent to the adic valuation of a prime `w`
   -- of `𝓞 F`, where Stickelberger's theorem computes the orders; otherwise any `w` will do.
   obtain ⟨w, hw⟩ : ∃ w : HeightOneSpectrum (𝓞 F),
-      v (p : Ω) < 1 → (w.valuation F).IsEquiv (v.comap σ) := by
+      v (p : Ω) < 1 → (v.comap σ).IsEquiv (w.valuation F) := by
     by_cases hv : v (p : Ω) < 1
-    · obtain ⟨w, hw⟩ := exists_heightOneSpectrum_isEquiv_comap σ v hp.ne_zero hv
-      exact ⟨w, fun _ ↦ hw⟩
+    · let := σ.toAlgebra
+      have hvA := v.isEquiv_valuation_valuationSubring
+      obtain ⟨w, hw⟩ := v.valuationSubring.exists_liesOver (K := F)
+        ⟨p, Nat.cast_ne_zero.mpr hp.ne_zero, by rwa [map_natCast, ← hvA.lt_one_iff_lt_one]⟩
+      exact ⟨w, fun _ ↦ (hvA.comap σ).trans hw.isEquiv⟩
     obtain ⟨P, hP, hP0, -⟩ := NumberField.exists_prime_ne_zero_liesOver (K := F) p hp
     exact ⟨⟨P, hP, hP0⟩, fun h ↦ absurd h hv⟩
   have hpk : ¬ p ∣ p - 1 := fun h ↦ absurd (Nat.le_of_dvd (by omega) h) (by omega)
   obtain ⟨S₀, hS₀, hval⟩ :=
     exists_addCircle_hom_valuation_jacobiTypeQuotient (k := p - 1) dvd_rfl hpk w hψ₀
-  obtain ⟨S₁, hS₁⟩ :=
-    exists_addEquiv_torsionBy_coe_eq ((Nat.card_congr Additive.toMul).trans hcardF) hS₀
-  refine ⟨(MulEquiv.toAdditive e.symm).trans S₁, fun c χ ↦ ?_⟩
+  -- There are `p - 1` characters with values in `Ω`, so `S₀` identifies them with the torsion.
+  have hcard : Nat.card (Additive (MulChar (ZMod p) Ω)) = p - 1 := by
+    rw [Nat.card_congr Additive.toMul, MulChar.card_eq_card_units_of_hasEnoughRootsOfUnity,
+      Nat.card_eq_fintype_card, ZMod.card_units]
+  obtain ⟨S, hS⟩ := AddCircle.exists_addEquiv_torsionBy_coe_eq (1 : ℚ)
+    (Nat.cast_ne_zero.mpr (NeZero.ne (p - 1))) hcard
+    (f := S₀.comp (MulEquiv.toAdditive e.symm).toAddMonoidHom)
+    (hS₀.comp (MulEquiv.toAdditive e.symm).injective)
+  refine ⟨S, fun c χ ↦ ?_⟩
   obtain ⟨χ₀, rfl⟩ := e.surjective χ
-  have hS : (((MulEquiv.toAdditive e.symm).trans S₁ (Additive.ofMul (e χ₀)) :
-      AddSubgroup.torsionBy (AddCircle (1 : ℚ)) ((p - 1 : ℕ) : ℤ)) : AddCircle (1 : ℚ)) =
-      S₀ (Additive.ofMul χ₀) := by
-    change (S₁ (Additive.ofMul (e.symm (e χ₀))) : AddCircle (1 : ℚ)) = _
-    rw [e.symm_apply_apply, hS₁]
+  rw [hS, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, MulEquiv.toAdditive_apply_apply,
+    toMul_ofMul, e.symm_apply_apply]
   rcases (v.map_natCast_le_one p).lt_or_eq with hv | hv
-  · rw [hS, show e χ₀ = χ₀.ringHomComp σ from rfl, ← map_jacobiTypeQuotient, ← map_natCast σ p,
-      ← map_zpow₀, ← map_zpow₀ σ]
-    change v.comap σ _ = v.comap σ _
-    rw [← Valuation.IsEquiv.eq_iff (hw hv), hval, map_zpow₀]
+  · rw [MulEquiv.ofBijective_apply, MulChar.ringHomCompHom_apply, ← map_jacobiTypeQuotient,
+      ← map_natCast σ p, ← Valuation.comap_apply, ← Valuation.comap_apply, ← map_zpow₀,
+      (hw hv).eq_iff, hval, map_zpow₀]
   -- If `v p = 1`, both sides are `1`.
   rw [v.map_jacobiTypeQuotient_eq_one (by rwa [ZMod.ringChar_zmod_n]) _ _
     (AddChar.IsPrimitive.of_ne_one hψ), hv, one_zpow]
