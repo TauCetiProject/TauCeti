@@ -10,6 +10,7 @@ public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
+import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 
@@ -121,16 +122,24 @@ theorem halfGradedPiece_eq_wordSpan (ν : I →₀ ℕ) :
   rw [GradedAlgebra.grade_eq_wordSpan (halfGradedPiece χ hχ) (halfGenerator χ hχ) deg
     (adjoin_range_halfGenerator χ hχ) (halfGenerator_mem_halfGradedPiece χ hχ)]
 
+/-- The descended diagonal scaling preserves the multidegree. -/
+theorem halfScale_mem_halfGradedPiece (c : I → R) {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
+  rw [halfGradedPiece_eq_wordSpan] at hx ⊢
+  exact GradedAlgebra.map_mem_of_mem_wordSpan (halfScale χ hχ c) (AddMonoidHom.id _)
+    (fun i => by
+      rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
+      exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+
 /-- The descended diagonal scaling multiplies the component of multidegree `ν` by `∏ᵢ cᵢ^(νᵢ)`. -/
 theorem halfScale_eq_smul_of_mem_halfGradedPiece (c : I → R) {ν : I →₀ ℕ}
     {x : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ ν) :
     halfScale χ hχ c x = (ν.prod fun i n => c i ^ n) • x := by
   let ψ : AddChar (I →₀ ℕ) R :=
-    { toFun := fun ν => ν.prod fun i n => c i ^ n
-      map_zero_eq_one' := Finsupp.prod_zero_index
-      map_add_eq_mul' := fun _ _ => Finsupp.prod_add_index' (by simp) (by simp [pow_add]) }
+    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm c)
   rw [halfGradedPiece_eq_wordSpan] at hx
-  exact AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ (fun i => by simp [ψ]) hx
+  simpa [ψ] using AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ
+    (fun i => by simp [ψ]) hx
 
 /-- Degree zero in the half algebra is the scalar line. -/
 @[simp]
