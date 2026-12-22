@@ -45,10 +45,7 @@ theorem vervaatIndex_zero_one : ([0, 1] : List ℕ).vervaatIndex = 1 :=
 
 /-- The Vervaat index of `[1, 0]` is its length `2`. -/
 theorem vervaatIndex_one_zero : ([1, 0] : List ℕ).vervaatIndex = 2 :=
-  (List.vervaatIndex_eq_iff (by simp)).2 ⟨by simp, by simp, fun j h₁ h₂ ↦ by
-    interval_cases j; simp, fun j h₁ h₂ ↦ by
-    replace h₂ : j ≤ 2 := by simpa using h₂
-    interval_cases j; simp⟩
+  (List.isForestCode_one_iff_vervaatIndex_eq_length (w := [1, 0]) (by simp)).1 (by simp)
 
 /-- The interpolated path `0, 0, -1` of `[1, 0]`, plus `t ↦ t`, is a tent. -/
 theorem interpolate_one_zero_add (t : I) :

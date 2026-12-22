@@ -108,11 +108,9 @@ private theorem lukasiewiczPath_add_div_vervaatIndex_mod_length (hsum : w.sum + 
     rcases hk.eq_or_lt with rfl | hk
     · simp [hend, hn.ne']
     · have hk' : 0 ≤ w.lukasiewiczPath k := by
-        rcases k.eq_zero_or_pos with rfl | hk₀
-        · simp
-        · have := hlt k hk₀ (hM ▸ hk)
-          rw [hM, hend] at this
-          omega
+        have := (List.isForestCode_iff.1
+          ((List.isForestCode_one_iff_vervaatIndex_eq_length hsum).2 hM)).1 k hk
+        omega
       exact add_nonneg (by exact_mod_cast hk') (hdiv k)
   · rw [Nat.mod_eq_of_lt hM]
     refine ⟨fun k hk ↦ ?_, fun k hkM hk ↦ ?_⟩
