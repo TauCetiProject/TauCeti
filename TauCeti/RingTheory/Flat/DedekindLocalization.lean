@@ -19,7 +19,7 @@ which is a Dedekind domain is flat, because it is still torsion-free.
 
 ## Main results
 
-* `Module.Flat.tensorProduct_of_isDedekindDomain`: the statement above.
+* `Module.Flat.baseChange_of_isDedekindDomain`: the statement above.
 -/
 
 public section
@@ -28,7 +28,7 @@ open scoped TensorProduct
 
 /-- The base change of a torsion-free module over a domain to a localization of the domain which is
 a Dedekind domain is flat. -/
-theorem Module.Flat.tensorProduct_of_isDedekindDomain {R : Type*} (S M : Type*) [CommRing R]
+theorem Module.Flat.baseChange_of_isDedekindDomain {R : Type*} (S M : Type*) [CommRing R]
     [IsDomain R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
     [Module.IsTorsionFree R M] (N : Submonoid R) [IsLocalization N S] [IsDedekindDomain S] :
     Module.Flat S (S ⊗[R] M) := by

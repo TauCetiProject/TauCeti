@@ -111,7 +111,7 @@ theorem IsIntegralFormTensorSeparated.of_isDedekindDomain (N : Submonoid ℤ[T;T
       (QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) :=
     .trans_faithfulSMul _ (FractionRing ℤ[T;T⁻¹]) _
   have : Module.Flat R (IntegralFormBaseChange D R) :=
-    Module.Flat.tensorProduct_of_isDedekindDomain R _ N
+    Module.Flat.baseChange_of_isDedekindDomain R _ N
   exact .of_flat D R (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
     (IsLocalization.injective R hN))
 
