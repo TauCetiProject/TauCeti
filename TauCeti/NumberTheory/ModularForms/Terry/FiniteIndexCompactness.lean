@@ -805,8 +805,8 @@ theorem allCuspObstruction_eq_of_cuspRepresentatives
   subst width'; subst a'; subst b'; rfl
 end FiniteJet
 open RiemannSurface
-/-- The preferred chart coefficient at an actual quotient point is analytic when it is the germ
-obtained by cyclic descent of the paired scalar. -/
+/-- The preferred quotient-chart coefficient is analytic when it agrees with the analytic
+cyclic-descent germ. Analyticity fixes the value omitted by the punctured pullback. -/
 theorem actualPairedScalarChartCoefficient_analyticAt_ofQuotient
     (H : Subgroup SL(2, ℤ))
     {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -823,7 +823,7 @@ theorem actualPairedScalarChartCoefficient_analyticAt_ofQuotient
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ F τ i))
     (hG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ G τ i))
     (q : MulAction.orbitRel.Quotient (H.map sl2zToPSL2R) ℍ)
-    (hcoeff : ∀ h : ℂ → ℂ,
+    (hcoeff : ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 →
       (∀ᶠ u in 𝓝[≠] 0,
         h (u ^ Nat.card (stabilizer (H.map sl2zToPSL2R) q.out)) *
             (Nat.card (stabilizer (H.map sl2zToPSL2R) q.out) : ℂ) *
@@ -856,7 +856,7 @@ theorem actualPairedScalarChartCoefficient_analyticAt_ofQuotient
     rw [Quotient.out_eq] at hq
     rw [hq, UpperHalfPlane.discCoordinate_self, zero_pow Nat.card_pos.ne']
   rw [hcenter]
-  exact AnalyticAt.congr hhanalytic (hcoeff h hpull).symm
+  exact AnalyticAt.congr hhanalytic (hcoeff h hhanalytic hpull).symm
 /-- The pointwise differential glued from compatible chart coefficients is holomorphic at an
 actual quotient point once its preferred-chart germ is identified with the cyclic descent of the
 paired scalar.  The descended analytic germ is produced here from the original vector-valued
@@ -887,7 +887,7 @@ theorem actualPairedScalarPointwiseOneForm_holomorphicAt_ofQuotient
     (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ F τ i))
     (hG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ G τ i))
     (q : MulAction.orbitRel.Quotient (H.map sl2zToPSL2R) ℍ)
-    (hcoeff : ∀ h : ℂ → ℂ,
+    (hcoeff : ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 →
       (∀ᶠ u in 𝓝[≠] 0,
         h (u ^ Nat.card (stabilizer (H.map sl2zToPSL2R) q.out)) *
             (Nat.card (stabilizer (H.map sl2zToPSL2R) q.out) : ℂ) *
@@ -1182,7 +1182,7 @@ theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
     (hglobalF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalF τ i))
     (hglobalG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun τ ↦ globalG τ i))
     (hquotient : ∀ q : MulAction.orbitRel.Quotient (H.map sl2zToPSL2R) ℍ,
-      ∀ h : ℂ → ℂ,
+      ∀ h : ℂ → ℂ, AnalyticAt ℂ h 0 →
         (∀ᶠ u in 𝓝[≠] 0,
           h (u ^ Nat.card (stabilizer (H.map sl2zToPSL2R) q.out)) *
               (Nat.card (stabilizer (H.map sl2zToPSL2R) q.out) : ℂ) *

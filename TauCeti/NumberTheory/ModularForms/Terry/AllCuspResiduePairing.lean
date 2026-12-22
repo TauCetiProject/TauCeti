@@ -788,9 +788,9 @@ noncomputable instance fintypeCuspOrbitOfCompact
   exact Fintype.ofFinite Γ.CuspOrbit
 variable {X C : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   [IsManifold 𝓘(ℂ) 1 X] [Fintype C]
-/-- Local cusp calculation: if in a chart sending `x` to zero the coefficient of a differential
-is `scale * H(q) / q`, with `H` analytic, its residue is `scale * H(0)`.  Taking
-`scale = width / (2πi)` and `H(0) = coeff₀` gives the effective-width cusp formula. -/
+/-- In a chart sending x to zero, a coefficient scale * H(q) / q with H analytic has at most
+a simple pole and residue scale * H(0). With scale = width / (2πi) and H(0) = coeff₀, this gives
+the effective-width cusp formula. -/
 theorem OneForm.residue_eq_scale_mul_of_coeff_eventuallyEq_div
     {ω : OneForm X} {x : X} {e : OpenPartialHomeomorph X ℂ}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
@@ -803,7 +803,7 @@ theorem OneForm.residue_eq_scale_mul_of_coeff_eventuallyEq_div
   filter_upwards [hcoeff] with q hq
   simpa using hq
 /-- A coefficient of the form `scale * H(q) / q`, with `H` analytic, is meromorphic at the
-corresponding point.  This is the local meromorphy input supplied by a finite principal part. -/
+corresponding point, with at most a simple pole; this does not treat arbitrary principal parts. -/
 theorem OneForm.meromorphicAt_of_coeff_eventuallyEq_div
     {ω : OneForm X} {x : X} {e : OpenPartialHomeomorph X ℂ}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
@@ -860,8 +860,8 @@ theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero
     (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))
     (fun _ _ h ↦ Subgroup.CompactifiedQuotient.ofCusp.inj h)
     (fun c ↦ (D c).val.width) constantCoeff hmeromorphic hsupport hresidue
-/-- All-cusp residue obstruction directly from the local analytic factors in normalized cusp
-charts.  This version derives, rather than assumes, every formula
+/-- All-cusp residue obstruction from local holomorphic factors H in normalized coefficients
+H(q)/q, allowing at most a simple pole. This version derives every residue formula
 `Res_c = width_c / (2πi) * coeff₀,c`. -/
 theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
@@ -892,10 +892,10 @@ theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff
       Subgroup.CompactifiedQuotient.cuspChart_ofCusp (D c).val le_rfl
   rw [OneForm.residue_eq_scale_mul_of_coeff_eventuallyEq_div he hx hzero _ _ (hH c)
     (hcoeff c), hconstantCoeff c]
-/-- The all-cusp relation from the hypotheses naturally produced by a descended differential:
-holomorphy away from cusps and a finite-principal-part coefficient in every normalized cusp
-chart.  In particular, meromorphy at cusps and vanishing of the residue away from cusps are
-derived here rather than supplied as separate assumptions. -/
+/-- The all-cusp relation for a differential holomorphic away from cusps, with coefficient
+H(q)/q and H holomorphic at every cusp, allowing at most a simple pole. Meromorphy at cusps
+and vanishing of the residue away from cusps are derived rather than supplied as separate
+assumptions. -/
 theorem sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff_of_holomorphic
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     [CompactSpace Γ.CompactifiedQuotient]
@@ -1017,9 +1017,9 @@ theorem allCuspObstruction_add_right
         allCuspObstruction width lowerF lowerG a b' := by
   simp only [allCuspObstruction, finiteCoefficientPairing, dotProduct_add,
     Finset.sum_add_distrib, mul_add]
-/-- The complete obstruction endpoint: local normalized cusp expansions identify the analytic
-constant term with the finite contragredient coefficient pairing, and the native compact residue
-theorem forces their effective-width weighted sum to vanish. -/
+/-- For cusp coefficients H(q)/q with H holomorphic, hence at most simple poles, local normalized
+expansions identify the analytic constant term with the finite contragredient coefficient pairing.
+The native compact residue theorem forces their effective-width weighted sum to vanish. -/
 theorem allCuspObstruction_eq_zero_of_cusp_coeff
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     [CompactSpace Γ.CompactifiedQuotient]
@@ -1047,7 +1047,8 @@ theorem allCuspObstruction_eq_zero_of_cusp_coeff
     hmeromorphic hsupport
 /-- The complete obstruction endpoint with the regularity assumptions in their geometric form:
 the descended differential is holomorphic off the cusps, while its normalized cusp-chart
-coefficients have finite principal parts.  Meromorphy and residue support are consequences. -/
+coefficients are H(q)/q with H holomorphic at each cusp, so at most a simple pole is allowed.
+Meromorphy and residue support are consequences. -/
 theorem allCuspObstruction_eq_zero_of_cusp_coeff_of_holomorphic
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     [CompactSpace Γ.CompactifiedQuotient]
@@ -1073,8 +1074,8 @@ theorem allCuspObstruction_eq_zero_of_cusp_coeff_of_holomorphic
   exact sum_cuspDatum_width_mul_constantCoeff_eq_zero_of_coeff_of_holomorphic
     ω D _ H hH hconstant hcoeff hholomorphic
 /-- Construct the descended differential from compatible chart coefficients and apply the
-all-cusp obstruction theorem.  Unlike the lower-level endpoints, this theorem does not take a
-pre-existing `OneForm`: `OneForm.ofChartCoefficients` performs the gluing. -/
+all-cusp obstruction theorem. Gluing uses `OneForm.ofChartCoefficients`, not a pre-existing form.
+Every cusp coefficient is H(q)/q with H holomorphic, allowing at most a simple pole. -/
 theorem allCuspObstruction_eq_zero_of_chartCoefficients
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     [CompactSpace Γ.CompactifiedQuotient]
@@ -1119,10 +1120,10 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients
     rw [OneForm.coeff_ofChartCoefficients f htrans he hqtarget, hq]
   · intro x hx
     exact OneForm.holomorphicAt_ofChartCoefficients f htrans (hoff x hx)
-/-- The chart-coefficient endpoint with the constant term obtained from an actual finite
-convolution carrier.  The two lower cutoffs force all terms outside `Icc lowerF (-lowerG)` to
-vanish, so no hypothesis identifies the analytic constant term directly with the desired finite
-pairing. -/
+/-- The chart-coefficient endpoint with its constant term derived from a finite convolution
+carrier: the lower cutoffs force terms outside `Icc lowerF (-lowerG)` to vanish. The scalar H
+must be holomorphic at every cusp, so H(q)/q has at most a simple pole; the analytic constant
+term is not assumed to equal the finite pairing. -/
 theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ]
     [CompactSpace Γ.CompactifiedQuotient]
@@ -1157,9 +1158,9 @@ theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs
       (lowerF c) (lowerG c) (a c) (b c) (ha c) (hb c) (carrier c) (hcarrier c)
   · exact hcusp
   · exact hoff
-/-- The all-cusp endpoint for actual scaled vector functions with opposite matrix-exponential
-gauges.  The analytic cusp function and its constant term are the ungauged scalar pairing; this is
-derived here rather than supplied as an unrelated local function. -/
+/-- The all-cusp endpoint for scaled vector functions with opposite matrix-exponential gauges.
+The cusp function and its constant term are derived from the ungauged scalar pairing, which
+must be holomorphic at every cusp; the differential coefficient has at most a simple pole. -/
 theorem allCuspObstruction_eq_zero_of_gaugedCuspFunctions
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] [CompactSpace Γ.CompactifiedQuotient]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1202,10 +1203,10 @@ theorem allCuspObstruction_eq_zero_of_gaugedCuspFunctions
       (D c).val.width_pos (F c) (G c) (localF c) (localG c)
       ((D c).val.width / (2 * π * I)) (hF c) (hG c) (hcusp c)
   · exact hoff
-/-- The chart-coefficient obstruction theorem with compactness supplied in the native geometric
-form.  Thus callers proving compactness from a finite-index fundamental domain need only provide
-compact representatives for the complements of arbitrary families of cusp horodiscs; no separate
-`CompactSpace` instance is an input. -/
+/-- The chart-coefficient theorem with compactness supplied by compact representatives for the
+complements of arbitrary cusp horodiscs, rather than a separate `CompactSpace` instance.
+As in the other chart-coefficient endpoints, every cusp factor H is holomorphic: H(q)/q allows
+at most a simple pole. -/
 theorem allCuspObstruction_eq_zero_of_chartCoefficients_of_cutoffs_of_compactTruncations
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] [Finite Γ.CuspOrbit]
     {ι : Type*} [Fintype ι]
