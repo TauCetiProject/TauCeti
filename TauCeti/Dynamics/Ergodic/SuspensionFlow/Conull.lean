@@ -8,7 +8,9 @@ module
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Factor
 import Mathlib.Dynamics.Ergodic.Conservative
 import Mathlib.Topology.Algebra.InfiniteSum.Real
-import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Dynamics.Ergodic.IsomorphicModNull
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The suspension flow of a probability-preserving automorphism under an integrable roof
@@ -43,6 +45,8 @@ roof on a null set.
 * `TauCeti.isProbabilityMeasure_conullSuspensionMeasure`,
   `TauCeti.vaddInvariantMeasure_conullSuspensionMeasure`: the flow preserves a probability measure.
 * `TauCeti.ergodicVAdd_conullSuspensionMeasure_iff`: the flow is ergodic if and only if `T` is.
+* `TauCeti.ergodicVAdd_conullSuspensionMeasure_iff_of_ae_mem`: the same for an s-finite measure and
+  a roof whose carrier is conull.
 * `TauCeti.isIsomorphicModNullVAdd_conullSuspension_of_ae_eq`: independence of the roof up to null
   sets.
 * `TauCeti.isIsomorphicModNullVAdd_conullSuspension`: a roof satisfying the hypotheses at every
@@ -85,36 +89,26 @@ theorem measurableSet_suspensionCarrier (T : X ≃ᵐ X) (hr : Measurable r) :
     ((measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)).inter
       (measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)))
   rw [ofPred_forall]
-  exact .iInter fun n ↦ measurableSet_lt measurable_const (hr.comp (measurable_toEquiv_zpow T n))
+  exact .iInter fun n ↦ measurableSet_lt measurable_const (hr.comp (T.measurable_toEquiv_zpow n))
 
 /-- The carrier of a suspension is invariant. -/
 theorem apply_mem_suspensionCarrier_iff {x : X} :
     T x ∈ suspensionCarrier T r ↔ x ∈ suspensionCarrier T r := by
   have hz (n : ℤ) : (T.toEquiv ^ n) (T x) = (T.toEquiv ^ (n + 1)) x := by
-    rw [zpow_add_one]
-    rfl
+    rw [zpow_add_one, Equiv.Perm.mul_apply, MeasurableEquiv.coe_toEquiv]
   have hS : (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n (T x)) =
       OrderIso.addRight (-r x) ∘ (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) ∘
         (OrderIso.addRight (1 : ℤ)) := by
     ext n
     have := birkhoffSumInt_add T.toEquiv r 1 n x
-    rw [birkhoffSumInt_one, zpow_one, add_comm 1 n] at this
+    rw [birkhoffSumInt_one, zpow_one, MeasurableEquiv.coe_toEquiv, add_comm 1 n] at this
     simp only [comp_apply, OrderIso.addRight_apply, this]
-    change _ = r x + birkhoffSumInt T.toEquiv r n (T x) + -r x
     ring
   rw [mem_suspensionCarrier_iff, mem_suspensionCarrier_iff, hS]
   refine and_congr ⟨fun h n ↦ by simpa [hz] using h (n - 1), fun h n ↦ hz n ▸ h (n + 1)⟩
     (and_congr ?_ ?_)
   · rw [comp_def, OrderIso.tendsto_atTop_iff, ← tendsto_map'_iff, OrderIso.map_atTop]
   · rw [comp_def, OrderIso.tendsto_atBot_iff, ← tendsto_map'_iff, OrderIso.map_atBot]
-
-/-- If a nonnegative sequence is at least a fixed positive constant infinitely often, then its
-partial sums diverge. -/
-private theorem tendsto_sum_atTop_of_frequently {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n) {c : ℝ}
-    (hc : 0 < c) (h : ∃ᶠ n in atTop, c ≤ f n) :
-    Tendsto (fun n ↦ ∑ k ∈ Finset.range n, f k) atTop atTop := by
-  rw [← not_summable_iff_tendsto_nat_atTop_of_nonneg hf]
-  exact fun hs ↦ h ((hs.tendsto_atTop_zero.eventually_lt_const hc).mono fun n ↦ not_le.2)
 
 /-- The Birkhoff sums of an almost everywhere positive function under a map preserving a finite
 measure diverge almost everywhere. -/
@@ -126,7 +120,10 @@ private theorem ae_tendsto_birkhoffSum_atTop [IsFiniteMeasure μ] {S : X → X}
   filter_upwards [ae_all_iff.2 hrec, hpos,
     ae_all_iff.2 fun n ↦ (hS.iterate n).quasiMeasurePreserving.ae hpos] with x hx hx0 hxn
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hx0
-  exact tendsto_sum_atTop_of_frequently (fun n ↦ (hxn n).le) Nat.one_div_pos_of_nat (hx k hk.le)
+  -- the terms do not tend to zero, so the partial sums diverge
+  refine (not_summable_iff_tendsto_nat_atTop_of_nonneg fun n ↦ (hxn n).le).1 fun hs ↦ ?_
+  exact hx k hk.le ((hs.tendsto_atTop_zero.eventually_lt_const Nat.one_div_pos_of_nat).mono
+    fun n ↦ not_le.2)
 
 /-- **The carrier of a suspension is conull**: if `T` preserves a finite measure and the roof is
 positive almost everywhere, then at almost every point the roof is positive along the orbit and its
@@ -135,7 +132,7 @@ theorem ae_mem_suspensionCarrier [IsFiniteMeasure μ] (hT : MeasurePreserving T 
     (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r := by
   have hT' : MeasurePreserving T.symm μ μ := hT.symm T
   filter_upwards [ae_all_iff.2 fun n : ℤ ↦
-      (measurePreserving_toEquiv_zpow hT n).quasiMeasurePreserving.ae hpos,
+      (hT.toEquiv_zpow n).quasiMeasurePreserving.ae hpos,
     ae_tendsto_birkhoffSum_atTop hT hr hpos,
     hT'.quasiMeasurePreserving.ae (ae_tendsto_birkhoffSum_atTop hT' hr hpos)] with x h₁ h₂ h₃
   refine ⟨h₁, ?_, ?_⟩
@@ -183,41 +180,34 @@ theorem measurePreserving_suspensionCarrierEquiv (hT : MeasurePreserving T μ μ
     Set.ext fun _ ↦ apply_mem_suspensionCarrier_iff
   simpa only [h] using hT.restrict_preimage hC
 
-/-- The inclusion of the carrier is a factor map onto the original system. -/
-theorem isFactorMap_subtypeVal_suspensionCarrier [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) :
+/-- If the carrier is conull, its inclusion is a factor map onto the original system. -/
+theorem isFactorMap_subtypeVal_suspensionCarrier (hr : Measurable r)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) :
     IsFactorMap (Subtype.val : suspensionCarrier T r → X) (suspensionCarrierEquiv T r) T
       (μ.comap Subtype.val) μ := by
   refine .of_semiconj ⟨measurable_subtypeVal, ?_⟩ fun _ ↦ rfl
   rw [(MeasurableEmbedding.subtypeVal (measurableSet_suspensionCarrier T hr)).map_comap,
     Subtype.range_coe]
-  exact Measure.restrict_eq_self_of_ae_mem (ae_mem_suspensionCarrier hT hr hpos)
+  exact Measure.restrict_eq_self_of_ae_mem hae
 
-/-- The restriction of `T` to the carrier is ergodic if and only if `T` is. -/
-theorem ergodic_suspensionCarrierEquiv_iff [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) :
+/-- If the carrier is conull, the restriction of `T` to it is ergodic if and only if `T` is. -/
+theorem ergodic_suspensionCarrierEquiv_iff (hr : Measurable r)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) :
     Ergodic (suspensionCarrierEquiv T r) (μ.comap Subtype.val) ↔ Ergodic T μ := by
-  have hf := isFactorMap_subtypeVal_suspensionCarrier hT hr hpos
-  refine ⟨fun h ↦ hf.ergodic h T.measurable, fun h ↦ ?_⟩
-  refine .of_preimage_eq (measurePreserving_suspensionCarrierEquiv hT hr) fun A hA hTA ↦ ?_
-  have hval := MeasurableEmbedding.subtypeVal (measurableSet_suspensionCarrier T hr)
-  have hinv : T ⁻¹' (Subtype.val '' A) = Subtype.val '' A := by
-    ext x
-    constructor
-    · rintro ⟨y, hy, hyx⟩
-      have hx : x ∈ suspensionCarrier T r := apply_mem_suspensionCarrier_iff.1 (hyx ▸ y.property)
-      refine ⟨⟨x, hx⟩, ?_, rfl⟩
-      rw [← hTA, mem_preimage]
-      rwa [show suspensionCarrierEquiv T r ⟨x, hx⟩ = y from Subtype.ext hyx.symm]
-    · rintro ⟨y, hy, rfl⟩
-      rw [← hTA] at hy
-      exact ⟨_, hy, rfl⟩
-  have := h.toPreErgodic.aeconst_set (hval.measurableSet_image.2 hA).nullMeasurableSet
-    (by rw [hinv])
-  rw [eventuallyEmptyOrUniv_iff] at this ⊢
-  refine this.imp (fun h ↦ ?_) fun h ↦ ?_ <;>
-    simpa [Subtype.val_injective.mem_set_image] using
-      hf.measurePreserving.quasiMeasurePreserving.ae h
+  have hC := measurableSet_suspensionCarrier T hr
+  rcases eq_zero_or_neZero μ with rfl | _
+  · rw [Measure.comap_zero]
+    exact iff_of_true ⟨⟨(suspensionCarrierEquiv T r).measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
+      ⟨⟨T.measurable, Measure.map_zero _⟩, ⟨by simp⟩⟩
+  have : Nonempty (suspensionCarrier T r) := Set.Nonempty.to_subtype hae.exists
+  have hMaps : MapsTo T (suspensionCarrier T r) (suspensionCarrier T r) :=
+    fun _ ↦ apply_mem_suspensionCarrier_iff.2
+  have hE : ⇑(suspensionCarrierEquiv T r) = hMaps.restrict T _ _ :=
+    funext fun x ↦ Subtype.ext ((coe_suspensionCarrierEquiv x).trans
+      (hMaps.val_restrict_apply x).symm)
+  rw [hE]
+  exact ((isIsomorphicModNull_restrict_of_ae_mem hC hae hMaps).ergodic_iff T.measurable
+    (hE ▸ (suspensionCarrierEquiv T r).measurable)).symm
 
 /-! ### The suspension flow -/
 
@@ -236,83 +226,101 @@ def conullSuspensionMeasure (T : X ≃ᵐ X) (hr : Measurable r) (μ : Measure X
 theorem conullSuspensionMeasure_def (hr : Measurable r) :
     conullSuspensionMeasure T hr μ = suspensionProbability _ (μ.comap Subtype.val) := (rfl)
 
-private theorem isFiniteMeasure_comap [IsFiniteMeasure μ] :
-    IsFiniteMeasure (μ.comap (Subtype.val : suspensionCarrier T r → X)) :=
-  Measure.isFiniteMeasure_comap_subtype_coe μ (measure_ne_top _ _)
-
-/-- The normalised suspension measure is `(∫ r dμ)⁻¹` times the restriction of `μ × Lebesgue` to
-the space under the roof. -/
-theorem conullSuspensionMeasure_eq [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
-    (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x) (hint : Integrable r μ) :
+/-- For an integrable roof with conull carrier, the normalised suspension measure is `(∫ r dμ)⁻¹`
+times the restriction of `μ × Lebesgue` to the space under the roof. -/
+theorem conullSuspensionMeasure_eq (hr : Measurable r)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) (hint : Integrable r μ) :
     conullSuspensionMeasure T hr μ =
       (ENNReal.ofReal (∫ x, r x ∂μ))⁻¹ • suspensionMeasure _ (μ.comap Subtype.val) := by
-  have := isFiniteMeasure_comap (T := T) (r := r) (μ := μ)
-  have hf := (isFactorMap_subtypeVal_suspensionCarrier hT hr hpos).measurePreserving
+  have hf := (isFactorMap_subtypeVal_suspensionCarrier hr hae).measurePreserving
   rw [conullSuspensionMeasure_def, suspensionProbability_eq (hf.integrable_comp_of_integrable hint)]
   congr 3
   exact hf.integral_comp
     (.subtypeVal (measurableSet_suspensionCarrier T hr)) r
 
-/-- The normalised suspension measure is a probability measure when the roof is integrable. -/
-theorem isProbabilityMeasure_conullSuspensionMeasure [IsFiniteMeasure μ] [NeZero μ]
-    (hT : MeasurePreserving T μ μ) (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x)
-    (hint : Integrable r μ) : IsProbabilityMeasure (conullSuspensionMeasure T hr μ) := by
-  have := isFiniteMeasure_comap (T := T) (r := r) (μ := μ)
-  have hf := (isFactorMap_subtypeVal_suspensionCarrier hT hr hpos).measurePreserving
+/-- For a nonzero measure and an integrable roof with conull carrier, the normalised suspension
+measure is a probability measure. By `TauCeti.ae_mem_suspensionCarrier` the carrier is conull if the
+measure is finite and invariant and the roof is positive almost everywhere. -/
+theorem isProbabilityMeasure_conullSuspensionMeasure [NeZero μ] (hr : Measurable r)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) (hint : Integrable r μ) :
+    IsProbabilityMeasure (conullSuspensionMeasure T hr μ) := by
+  have hf := (isFactorMap_subtypeVal_suspensionCarrier hr hae).measurePreserving
   have : NeZero (μ.comap (Subtype.val : suspensionCarrier T r → X)) :=
     ⟨fun h0 ↦ NeZero.ne μ (by rw [← hf.map_eq, h0, Measure.map_zero])⟩
   exact isProbabilityMeasure_suspensionProbability (hf.integrable_comp_of_integrable hint)
 
-/-- The suspension flow preserves the normalised suspension measure. -/
-theorem vaddInvariantMeasure_conullSuspensionMeasure [IsFiniteMeasure μ]
+/-- If `T` preserves the s-finite measure `μ`, the suspension flow preserves the normalised
+suspension measure. -/
+theorem vaddInvariantMeasure_conullSuspensionMeasure [SFinite μ]
     (hT : MeasurePreserving T μ μ) (hr : Measurable r) :
     VAddInvariantMeasure ℝ (ConullSuspensionSpace T hr) (conullSuspensionMeasure T hr μ) :=
-  have := isFiniteMeasure_comap (T := T) (r := r) (μ := μ)
   vaddInvariantMeasure_suspensionProbability _ (measurePreserving_suspensionCarrierEquiv hT hr)
 
-/-- **The suspension flow of `T` under an integrable almost everywhere positive roof is ergodic if
-and only if `T` is.** -/
-theorem ergodicVAdd_conullSuspensionMeasure_iff [IsFiniteMeasure μ]
-    (hT : MeasurePreserving T μ μ) (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x)
-    (hint : Integrable r μ) :
+/-- For an s-finite invariant measure and an integrable roof with conull carrier, the suspension
+flow of `T` is ergodic if and only if `T` is. -/
+theorem ergodicVAdd_conullSuspensionMeasure_iff_of_ae_mem [SFinite μ]
+    (hT : MeasurePreserving T μ μ) (hr : Measurable r)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) (hint : Integrable r μ) :
     ErgodicVAdd ℝ (ConullSuspensionSpace T hr) (conullSuspensionMeasure T hr μ) ↔ Ergodic T μ := by
-  have := isFiniteMeasure_comap (T := T) (r := r) (μ := μ)
-  have hf := (isFactorMap_subtypeVal_suspensionCarrier hT hr hpos).measurePreserving
-  rw [← ergodic_suspensionCarrierEquiv_iff hT hr hpos]
+  have hf := (isFactorMap_subtypeVal_suspensionCarrier hr hae).measurePreserving
+  rw [← ergodic_suspensionCarrierEquiv_iff hr hae]
   exact ergodicVAdd_suspensionProbability_iff _ (measurePreserving_suspensionCarrierEquiv hT hr)
     (hf.integrable_comp_of_integrable hint)
 
+/-- **The suspension flow of `T` under an integrable almost everywhere positive roof is ergodic if
+and only if `T` is**, for a finite `T`-invariant measure. -/
+theorem ergodicVAdd_conullSuspensionMeasure_iff [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hr : Measurable r) (hpos : ∀ᵐ x ∂μ, 0 < r x)
+    (hint : Integrable r μ) :
+    ErgodicVAdd ℝ (ConullSuspensionSpace T hr) (conullSuspensionMeasure T hr μ) ↔ Ergodic T μ :=
+  ergodicVAdd_conullSuspensionMeasure_iff_of_ae_mem hT hr (ae_mem_suspensionCarrier hT hr hpos) hint
+
 /-! ### Independence of the realization -/
 
-/-- **Independence of the roof up to null sets**: roofs that agree almost everywhere give suspension
-flows that are isomorphic mod 0. -/
-theorem isIsomorphicModNullVAdd_conullSuspension_of_ae_eq [IsFiniteMeasure μ] [NeZero μ]
+/-- If the carrier of `r` is conull and `r' = r` almost everywhere, then the carrier of `r'` is
+conull. -/
+theorem ae_mem_suspensionCarrier_of_ae_eq (hT : MeasurePreserving T μ μ)
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) (hrr' : r =ᵐ[μ] r') :
+    ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r' := by
+  filter_upwards [hae, ae_all_iff.2 fun n : ℤ ↦
+    (hT.toEquiv_zpow n).quasiMeasurePreserving.ae hrr'] with x hx hn
+  have hS : (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r' n x) =
+      fun n ↦ birkhoffSumInt T.toEquiv r n x :=
+    funext (birkhoffSumInt_congr _ _ fun n ↦ (hn n).symm)
+  rw [mem_suspensionCarrier_iff] at hx ⊢
+  rw [hS]
+  exact ⟨fun n ↦ hn n ▸ hx.1 n, hx.2⟩
+
+/-- **Independence of the roof up to null sets**: over a nonzero s-finite invariant measure, a roof
+with conull carrier and a roof that agrees with it almost everywhere give suspension flows that are
+isomorphic mod 0. -/
+theorem isIsomorphicModNullVAdd_conullSuspension_of_ae_eq [SFinite μ] [NeZero μ]
     (hT : MeasurePreserving T μ μ) (hr : Measurable r) (hr' : Measurable r')
-    (hpos : ∀ᵐ x ∂μ, 0 < r x) (hrr' : r =ᵐ[μ] r') :
+    (hae : ∀ᵐ x ∂μ, x ∈ suspensionCarrier T r) (hrr' : r =ᵐ[μ] r') :
     IsIsomorphicModNullVAdd ℝ (conullSuspensionMeasure T hr μ)
       (conullSuspensionMeasure T hr' μ) := by
-  have hpos' : ∀ᵐ x ∂μ, 0 < r' x := by
-    filter_upwards [hpos, hrr'] with x hx hx' using hx' ▸ hx
-  have hf := isFactorMap_subtypeVal_suspensionCarrier hT hr hpos
+  have hf := isFactorMap_subtypeVal_suspensionCarrier hr hae
   exact isIsomorphicModNullVAdd_suspensionProbability <|
     isIsomorphicModNullVAdd_suspension_of_measurableEmbedding (f := r') _ _
       (.subtypeVal (measurableSet_suspensionCarrier T hr))
       (.subtypeVal (measurableSet_suspensionCarrier T hr')) hf
-      (isFactorMap_subtypeVal_suspensionCarrier hT hr' hpos')
+      (isFactorMap_subtypeVal_suspensionCarrier hr'
+        (ae_mem_suspensionCarrier_of_ae_eq hT hae hrr'))
       (measurePreserving_suspensionCarrierEquiv hT hr)
       (hf.measurePreserving.quasiMeasurePreserving.ae hrr') .rfl
 
-/-- **Comparison with the construction over the whole base**: if the roof satisfies the hypotheses
-of the construction at every point, for instance if it is bounded below by a positive constant
-(`TauCeti.isSuspensionRoof_of_le`), then the suspension flow over the whole base is isomorphic mod 0
-to the one over the carrier. -/
-theorem isIsomorphicModNullVAdd_conullSuspension [IsFiniteMeasure μ] [NeZero μ]
+/-- **Comparison with the construction over the whole base**, for a nonzero s-finite invariant
+measure: if the roof satisfies the hypotheses of the construction at every point, for instance if it
+is bounded below by a positive constant (`TauCeti.isSuspensionRoof_of_le`), then the suspension flow
+over the whole base is isomorphic mod 0 to the one over the carrier. -/
+theorem isIsomorphicModNullVAdd_conullSuspension [SFinite μ] [NeZero μ]
     (hT : MeasurePreserving T μ μ) (h : IsSuspensionRoof T r) :
     IsIsomorphicModNullVAdd ℝ (suspensionProbability h μ)
       (conullSuspensionMeasure T h.measurable μ) :=
   isIsomorphicModNullVAdd_suspensionProbability <|
     isIsomorphicModNullVAdd_suspension_of_measurableEmbedding (f := r) _ _ .id
       (.subtypeVal (measurableSet_suspensionCarrier T h.measurable)) (.id T μ)
-      (isFactorMap_subtypeVal_suspensionCarrier hT h.measurable (.of_forall h.pos)) hT .rfl .rfl
+      (isFactorMap_subtypeVal_suspensionCarrier h.measurable (.of_forall fun x ↦
+        ⟨fun _ ↦ h.pos _, h.tendsto_atTop x, h.tendsto_atBot x⟩)) hT .rfl .rfl
 
 end TauCeti

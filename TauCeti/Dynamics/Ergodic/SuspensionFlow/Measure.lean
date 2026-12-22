@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.MeasureTheory.Group.FundamentalDomain
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # The invariant measure of a suspension flow
@@ -107,18 +109,6 @@ theorem isFiniteMeasure_suspensionMeasure (hr : Integrable r μ) :
 
 /-! ### Invariance -/
 
-/-- Integer powers of a measure-preserving automorphism preserve the measure. -/
-theorem measurePreserving_toEquiv_zpow (hT : MeasurePreserving T μ μ) (n : ℤ) :
-    MeasurePreserving ⇑(T.toEquiv ^ n) μ μ := by
-  induction n using Int.induction_on with
-  | zero => exact .id μ
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.coe_mul]
-    exact ih.comp hT
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.coe_mul]
-    exact ih.comp (hT.symm T)
-
 /-- The deck transformation `(x, s) ↦ (T x, s - r x)` of `X × ℝ`. -/
 private def deck (T : X ≃ᵐ X) (r : X → ℝ) : Equiv.Perm (X × ℝ) where
   toFun p := (T p.1, p.2 - r p.1)
@@ -133,23 +123,23 @@ private theorem deck_zpow (n : ℤ) (p : X × ℝ) :
   | zero => simp
   | succ n ih =>
     rw [add_comm, zpow_add, Equiv.Perm.mul_apply, ih, zpow_one, h1, add_comm,
-      birkhoffSumInt_add_one, sub_sub, add_comm (n : ℤ), zpow_add, Equiv.Perm.mul_apply, zpow_one]
-    rfl
+      birkhoffSumInt_add_one, sub_sub, add_comm (n : ℤ), zpow_add, Equiv.Perm.mul_apply, zpow_one,
+      MeasurableEquiv.coe_toEquiv]
   | pred n ih =>
     rw [← (deck T r).injective.eq_iff, ← Equiv.Perm.mul_apply, ← zpow_one_add, h1,
       show 1 + (-(n : ℤ) - 1) = -n by ring, ih]
     have hS := birkhoffSumInt_add_one T.toEquiv r (-n - 1) p.1
     rw [sub_add_cancel] at hS
     refine Prod.ext ?_ ?_
-    · change _ = T.toEquiv _
-      rw [← Equiv.Perm.mul_apply, ← zpow_one_add, show 1 + (-(n : ℤ) - 1) = -n by ring]
+    · rw [← MeasurableEquiv.coe_toEquiv T, ← Equiv.Perm.mul_apply, ← zpow_one_add,
+        show 1 + (-(n : ℤ) - 1) = -n by ring]
     · rw [hS, sub_sub]
 
 private theorem measurePreserving_deck_zpow [SFinite μ] (hr : Measurable r)
     (hT : MeasurePreserving T μ μ) (n : ℤ) :
     MeasurePreserving ⇑(deck T r ^ n) (μ.prod volume) (μ.prod volume) := by
   rw [funext (deck_zpow (T := T) (r := r) n)]
-  refine (measurePreserving_toEquiv_zpow hT n).skew_product
+  refine (hT.toEquiv_zpow n).skew_product
     (g := fun x s ↦ s - birkhoffSumInt T.toEquiv r n x)
     (measurable_snd.sub ((measurable_birkhoffSumInt T hr n).comp measurable_fst))
     (.of_forall fun x ↦ (measurePreserving_sub_right volume _).map_eq)
@@ -248,15 +238,11 @@ theorem ae_suspensionMeasure_iff [SFinite μ] (hT : MeasurePreserving T μ μ)
   ⟨(quasiMeasurePreserving_proj h hT).ae, fun hP ↦ by
     simpa only [proj_toProd] using (quasiMeasurePreserving_toProd (h := h)).ae hP⟩
 
-/-- A property invariant under `T` is invariant under its integer powers. -/
+/-- A property invariant under `T` is constant along the orbits of `T`. -/
 private theorem apply_zpow_iff_of_invariant {P : X → Prop} (hP : ∀ x, P (T x) ↔ P x) (n : ℤ)
-    (x : X) : P ((T.toEquiv ^ n) x) ↔ P x := by
-  induction n using Int.induction_on generalizing x with
-  | zero => rfl
-  | succ n ih => rw [zpow_add_one, Equiv.Perm.mul_apply, ih]; exact hP x
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.mul_apply, ih, ← hP]
-    exact iff_of_eq (congrArg P (T.apply_symm_apply x))
+    (x : X) : P ((T.toEquiv ^ n) x) ↔ P x :=
+  iff_of_eq (Equiv.Perm.SameCycle.apply_eq_of_apply_eq (σ := T.toEquiv) ⟨n, rfl⟩
+    fun z ↦ propext (hP z)).symm
 
 /-- A property of the base coordinate that is invariant under `T` holds almost everywhere on the
 suspension space exactly when it holds almost everywhere on the base. -/
@@ -299,13 +285,12 @@ private theorem aeconst_of_ergodic [SFinite μ] (hT : Ergodic T μ) {B : Set (Su
     measurable_measure_prodMk_left (ν := (volume : Measure ℝ)) hW.compl (measurableSet_singleton 0)
   have hTA : T ⁻¹' A = A := by
     ext x
-    change (∀ᵐ s : ℝ, proj h (T x, s) ∈ B) ↔ ∀ᵐ s : ℝ, proj h (x, s) ∈ B
-    rw [← eventually_sub_right_iff volume (r x) (p := fun s ↦ proj h (T x, s) ∈ B)]
+    rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,
+      ← eventually_sub_right_iff volume (r x) (p := fun s ↦ proj h (T x, s) ∈ B)]
     refine eventually_congr (.of_forall fun s ↦ ?_)
     have := proj_zpow (h := h) 1 x s
-    simp only [zpow_one, birkhoffSumInt_one] at this
+    simp only [zpow_one, birkhoffSumInt_one, MeasurableEquiv.coe_toEquiv] at this
     rw [← this]
-    rfl
   rw [eventuallyEmptyOrUniv_iff, ae_suspensionMeasure_iff hTm, ae_suspensionMeasure_iff hTm]
   refine (hT.toPreErgodic.ae_mem_or_ae_notMem hA.nullMeasurableSet (by rw [hTA])).imp
     (fun hmem ↦ (Measure.ae_prod_mem_iff_ae_ae_mem hW).2 hmem) fun hmem ↦ ?_
@@ -369,9 +354,8 @@ theorem vaddInvariantMeasure_suspensionProbability [SFinite μ] (h : IsSuspensio
     (hT : MeasurePreserving T μ μ) :
     VAddInvariantMeasure ℝ (SuspensionSpace h) (suspensionProbability h μ) := by
   have := vaddInvariantMeasure_suspensionMeasure h hT
-  exact ⟨fun t A hA ↦ by
-    simp only [suspensionProbability_def, smul_apply,
-      measure_preimage_vadd_of_nullMeasurableSet hA.nullMeasurableSet]⟩
+  rw [suspensionProbability_def]
+  infer_instance
 
 /-- For an integrable roof over a nonzero measure, the null sets of the normalised suspension
 measure are those of the suspension measure. -/

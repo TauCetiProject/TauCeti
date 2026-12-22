@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Trim
 public import Mathlib.MeasureTheory.Measure.OpenPos
@@ -32,6 +33,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
 * `MeasureTheory.MeasurePreserving.comp_ae_eq_comp_iff` — a measure-preserving measurable
   equivalence identifies almost-everywhere equality of functions with that of their compositions
   with it.
+* `MeasureTheory.MeasurePreserving.toEquiv_zpow` — integer powers of a measure-preserving
+  automorphism preserve the measure.
 * `MeasureTheory.MeasurePreserving.piecewise` — gluing two measure-preserving maps `f` and `g`
   along a set `s` preserves the measure when both pull a measurable set back to `s`; for
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
@@ -94,6 +97,18 @@ theorem comp_ae_eq_comp_iff {γ : Type*} {e : α ≃ᵐ β} (he : MeasurePreserv
     {g₁ g₂ : β → γ} : g₁ ∘ e =ᵐ[μ] g₂ ∘ e ↔ g₁ =ᵐ[ν] g₂ := by
   refine ⟨fun h ↦ ?_, he.quasiMeasurePreserving.ae_eq_comp⟩
   simpa [Function.comp_def] using (he.symm e).quasiMeasurePreserving.ae_eq_comp h
+
+/-- Integer powers of a measure-preserving automorphism preserve the measure. -/
+theorem toEquiv_zpow {e : α ≃ᵐ α} (he : MeasurePreserving e μ μ) (n : ℤ) :
+    MeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
+  induction n using Int.induction_on with
+  | zero => exact .id μ
+  | succ n ih =>
+    rw [zpow_add_one, Equiv.Perm.coe_mul]
+    exact ih.comp he
+  | pred n ih =>
+    rw [zpow_sub_one, Equiv.Perm.coe_mul]
+    exact ih.comp (he.symm e)
 
 /-- Gluing two measure-preserving maps along a set preserves the measure when both maps pull the
 same measurable set `t` back to the gluing set `s`: on `s` the map `f` sends `μ` to `ν` restricted

@@ -62,6 +62,8 @@ isomorphic mod 0 in the sense of `IsIsomorphicModNull`.
   `X₁` where `g ∘ f = id` and `f ∘ T = S ∘ f`, an invariant conull `Y₀` where `f ∘ g = id` and
   `g` lands in `X₁`, and `X₁ ∩ f ⁻¹' Y₀`
   (`MeasureTheory.QuasiMeasurePreserving.exists_measurableSet_invOn`).
+* `TauCeti.IsFactorMap.isFactorMap_invFun_of_measurableEmbedding`: the left inverse of a factor map
+  that is a measurable embedding is a factor map.
 * `TauCeti.isIsomorphicModNull_restrict_of_ae_mem`: a system is isomorphic mod 0 to its
   restriction to an invariant nonempty measurable set of full measure, with the pulled-back
   measure. The left inverse of the inclusion is the factor map
@@ -509,6 +511,21 @@ theorem ergodic_iff (h : IsIsomorphicModNull T μ S ν) (hT : Measurable T) (hS 
     ⟨fun h ↦ e.isFactorMap.ergodic h hS, fun h ↦ e.isFactorMap_invFun.ergodic h hT⟩
 
 end IsIsomorphicModNull
+
+/-- A factor map `i` that is a measurable embedding has its left inverse as a factor map in the
+opposite direction, and this is also a right inverse of `i` almost everywhere. -/
+theorem IsFactorMap.isFactorMap_invFun_of_measurableEmbedding [Nonempty X] {i : X → Y}
+    (h : IsFactorMap i T S μ ν) (hi : MeasurableEmbedding i) :
+    IsFactorMap hi.invFun S T ν μ ∧ i ∘ hi.invFun =ᵐ[ν] id := by
+  have hmp : MeasurePreserving hi.invFun ν μ := by
+    simpa using (hi.mod0MeasureIso h.measurePreserving.map_eq).measurePreserving_invFun
+  have hr : i ∘ hi.invFun =ᵐ[ν] id := by
+    simpa [comp_def] using (hi.mod0MeasureIso h.measurePreserving.map_eq).right_inv_ae
+  refine ⟨⟨hmp, ?_⟩, hr⟩
+  filter_upwards [hr, hmp.quasiMeasurePreserving.ae h.comp_ae_eq] with y hy hy'
+  rw [comp_apply, id] at hy
+  rw [comp_apply, comp_apply, hy] at hy'
+  rw [comp_apply, comp_apply, ← hy', hi.leftInverse_invFun]
 
 section Restrict
 

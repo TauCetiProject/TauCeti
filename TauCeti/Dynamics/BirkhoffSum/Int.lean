@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
+public import Mathlib.MeasureTheory.Group.Arithmetic
+public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Birkhoff sums of a bijection at integer times
@@ -36,7 +39,10 @@ is the unique one satisfying the cocycle identity
   the inverse of `T`.
 * `TauCeti.birkhoffSumInt_add_one`, `TauCeti.birkhoffSumInt_add`, `TauCeti.birkhoffSumInt_neg`:
   the cocycle identity.
+* `TauCeti.birkhoffSumInt_congr`: the sums depend only on the observable along the orbit.
 * `TauCeti.birkhoffSumInt_comp`: naturality under maps intertwining two bijections.
+* `TauCeti.birkhoffSumInt_const`: the sums of a constant.
+* `TauCeti.measurable_birkhoffSumInt`: measurability along a measurable automorphism.
 -/
 
 public section
@@ -131,21 +137,54 @@ theorem birkhoffSumInt_neg_natCast_eq_inv (n : ℕ) (x : α) :
       inv_pow, ← zpow_natCast, ← zpow_neg]
     abel
 
+/-- The Birkhoff sums of `g` at `x` and of `f` at `y` agree when `g` along the orbit of `x` agrees
+with `f` along the orbit of `y`. -/
+theorem birkhoffSumInt_congr {β : Type*} {S : Equiv.Perm β} {f : β → M} {x : α} {y : β}
+    (h : ∀ n : ℤ, g ((T ^ n) x) = f ((S ^ n) y)) (n : ℤ) :
+    birkhoffSumInt T g n x = birkhoffSumInt S f n y := by
+  induction n using Int.induction_on with
+  | zero => rw [birkhoffSumInt_zero, birkhoffSumInt_zero]
+  | succ n ih => rw [birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, h]
+  | pred n ih =>
+    have h₁ := birkhoffSumInt_add_one T g (-n - 1) x
+    have h₂ := birkhoffSumInt_add_one S f (-n - 1) y
+    rw [sub_add_cancel] at h₁ h₂
+    rw [ih, h₂, h] at h₁
+    exact (add_right_cancel h₁).symm
+
 /-- Birkhoff sums at integer times are natural in the system: a map intertwining `T` and `S` carries
 the sums of an observable of the target to those of its pullback. -/
 theorem birkhoffSumInt_comp {β : Type*} {S : Equiv.Perm β} {π : α → β}
     (hπ : ∀ x, π (T x) = S (π x)) (f : β → M) (n : ℤ) (x : α) :
-    birkhoffSumInt T (f ∘ π) n x = birkhoffSumInt S f n (π x) := by
-  have hz (n : ℤ) (x : α) : π ((T ^ n) x) = (S ^ n) (π x) :=
-    Function.Semiconj.perm_zpow_right (g := π) (σ := T) (τ := S) hπ n x
+    birkhoffSumInt T (f ∘ π) n x = birkhoffSumInt S f n (π x) :=
+  birkhoffSumInt_congr T (f ∘ π) (fun n ↦ congrArg f
+    (Function.Semiconj.perm_zpow_right (g := π) (σ := T) (τ := S) hπ n x)) n
+
+/-- The Birkhoff sums of a constant are its multiples. -/
+theorem birkhoffSumInt_const (a : M) (n : ℤ) (x : α) :
+    birkhoffSumInt T (fun _ ↦ a) n x = n • a := by
   induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih => rw [birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, Function.comp_apply, hz]
+  | zero => rw [birkhoffSumInt_zero, zero_zsmul]
+  | succ n ih => rw [birkhoffSumInt_add_one, ih, add_one_zsmul]
   | pred n ih =>
-    have h₁ := birkhoffSumInt_add_one T (f ∘ π) (-n - 1) x
-    have h₂ := birkhoffSumInt_add_one S f (-n - 1) (π x)
-    rw [sub_add_cancel] at h₁ h₂
-    rw [ih, h₂, Function.comp_apply, hz] at h₁
-    exact (add_right_cancel h₁).symm
+    have h := birkhoffSumInt_add_one T (fun _ ↦ a) (-n - 1) x
+    rw [sub_add_cancel, ih] at h
+    rw [sub_one_zsmul, h, add_neg_cancel_right]
+
+/-- The Birkhoff sums at integer times of a measurable observable are measurable. -/
+theorem measurable_birkhoffSumInt [MeasurableSpace α] [MeasurableSpace M] [MeasurableAdd₂ M]
+    [MeasurableSub₂ M] (T : α ≃ᵐ α) {g : α → M} (hg : Measurable g) (n : ℤ) :
+    Measurable (birkhoffSumInt T.toEquiv g n) := by
+  induction n using Int.induction_on with
+  | zero => simpa only [funext (birkhoffSumInt_zero T.toEquiv g)] using measurable_const
+  | succ n ih =>
+    rw [funext (birkhoffSumInt_add_one T.toEquiv g n)]
+    exact ih.add (hg.comp (T.measurable_toEquiv_zpow n))
+  | pred n ih =>
+    have h (x : α) : birkhoffSumInt T.toEquiv g (-n - 1) x =
+        birkhoffSumInt T.toEquiv g (-n) x - g ((T.toEquiv ^ (-n - 1 : ℤ)) x) := by
+      rw [eq_sub_iff_add_eq, ← birkhoffSumInt_add_one, sub_add_cancel]
+    rw [funext h]
+    exact ih.sub (hg.comp (T.measurable_toEquiv_zpow _))
 
 end TauCeti

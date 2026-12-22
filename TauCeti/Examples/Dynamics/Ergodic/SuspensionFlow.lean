@@ -48,27 +48,13 @@ variable {X : Type*} [MeasurableSpace X] {c : ℝ}
 theorem isSuspensionRoof_const (T : X ≃ᵐ X) (hc : 0 < c) : IsSuspensionRoof T fun _ ↦ c :=
   isSuspensionRoof_of_le T measurable_const hc fun _ ↦ le_rfl
 
-omit [MeasurableSpace X] in
-/-- The Birkhoff sums of a constant are its multiples. -/
-theorem birkhoffSumInt_const (T : Equiv.Perm X) (n : ℤ) (x : X) :
-    birkhoffSumInt T (fun _ ↦ c) n x = n * c := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih => rw [birkhoffSumInt_add_one, ih]; push_cast; ring
-  | pred n ih =>
-    have h := birkhoffSumInt_add_one T (fun _ ↦ c) (-n - 1) x
-    rw [sub_add_cancel, ih, ← sub_eq_iff_eq_add] at h
-    rw [← h]
-    push_cast
-    ring
-
 variable {T : X ≃ᵐ X} {μ : Measure X}
 
 /-- Under a constant roof the height changes by the elapsed time, up to a multiple of the roof. -/
 theorem exists_snd_vadd_eq (hc : 0 < c) (t : ℝ)
     (q : SuspensionSpace (isSuspensionRoof_const T hc)) :
     ∃ n : ℤ, (t +ᵥ q).toProd.2 = q.toProd.2 + t - n * c :=
-  ⟨_, by rw [vadd_def, toProd_proj, birkhoffSumInt_const]⟩
+  ⟨_, by rw [vadd_def, toProd_proj, birkhoffSumInt_const, zsmul_eq_mul]⟩
 
 /-! ### The eigenfunction of a constant roof -/
 
@@ -231,7 +217,7 @@ theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
       push_cast
       rw [sub_mul, Complex.exp_sub, one_mul, Complex.exp_pi_mul_I]
       ring
-  rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const]
+  rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const, zsmul_eq_mul]
   dsimp only
   rw [mul_right_comm, ← Complex.exp_add, mul_left_comm (Complex.exp _),
     ← Complex.exp_add, mul_comm]

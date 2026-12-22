@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.BirkhoffSum.Int
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The suspension flow under a roof function
@@ -138,32 +138,6 @@ theorem crossings_eq_iff (h : IsSuspensionRoof T r) {p : X × ℝ} {n : ℤ} :
     fun hn ↦ ((h.existsUnique_int p).choose_spec.2 n hn).symm⟩
 
 end IsSuspensionRoof
-
-/-- Integer powers of a measurable automorphism are measurable. -/
-theorem measurable_toEquiv_zpow (T : X ≃ᵐ X) (n : ℤ) : Measurable ⇑(T.toEquiv ^ n) := by
-  induction n using Int.induction_on with
-  | zero => exact measurable_id
-  | succ n ih =>
-    rw [zpow_add_one, Equiv.Perm.coe_mul]
-    exact ih.comp T.measurable
-  | pred n ih =>
-    rw [zpow_sub_one, Equiv.Perm.coe_mul]
-    exact ih.comp T.symm.measurable
-
-/-- The Birkhoff sums at integer times of a measurable observable are measurable. -/
-theorem measurable_birkhoffSumInt (T : X ≃ᵐ X) (hr : Measurable r) (n : ℤ) :
-    Measurable (birkhoffSumInt T.toEquiv r n) := by
-  induction n using Int.induction_on with
-  | zero => simpa only [funext (birkhoffSumInt_zero T.toEquiv r)] using measurable_const
-  | succ n ih =>
-    rw [funext (birkhoffSumInt_add_one T.toEquiv r n)]
-    exact ih.add (hr.comp (measurable_toEquiv_zpow T n))
-  | pred n ih =>
-    have h (x : X) : birkhoffSumInt T.toEquiv r (-n - 1) x =
-        birkhoffSumInt T.toEquiv r (-n) x - r ((T.toEquiv ^ (-n - 1 : ℤ)) x) := by
-      rw [eq_sub_iff_add_eq, ← birkhoffSumInt_add_one, sub_add_cancel]
-    rw [funext h]
-    exact ih.sub (hr.comp (measurable_toEquiv_zpow T _))
 
 /-- The suspension space of `T` under the roof `r`: the pairs `(x, s)` with `0 ≤ s < r x`. It
 carries the suspension flow as its action of `ℝ`. -/
@@ -347,7 +321,7 @@ theorem measurable_proj : Measurable (proj h) := by
   refine Measurable.prodMk (f := fun p : X × ℝ ↦ (T.toEquiv ^ h.crossings p) p.1)
     (g := fun p : X × ℝ ↦ p.2 - birkhoffSumInt T.toEquiv r (h.crossings p) p.1) ?_ ?_
   · exact (measurable_from_prod_countable_right (f := fun a : ℤ × X ↦ (T.toEquiv ^ a.1) a.2)
-      (measurable_toEquiv_zpow T)).comp ((measurable_crossings h).prodMk measurable_fst)
+      T.measurable_toEquiv_zpow).comp ((measurable_crossings h).prodMk measurable_fst)
   · exact measurable_snd.sub ((measurable_from_prod_countable_right
       (f := fun a : ℤ × X ↦ birkhoffSumInt T.toEquiv r a.1 a.2)
       (measurable_birkhoffSumInt T h.measurable)).comp
@@ -356,7 +330,7 @@ theorem measurable_proj : Measurable (proj h) := by
 /-- The suspension flow is jointly measurable. -/
 instance instMeasurableVAdd₂ : MeasurableVAdd₂ ℝ (SuspensionSpace h) where
   measurable_vadd := by
-    change Measurable fun a : ℝ × SuspensionSpace h ↦ proj h (a.2.toProd.1, a.2.toProd.2 + a.1)
+    simp only [vadd_def]
     fun_prop
 
 /-! ### The base is a cross-section -/

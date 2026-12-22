@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.IsomorphicModNull
 public import TauCeti.Dynamics.Ergodic.Factor
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Measure
+import TauCeti.Dynamics.Ergodic.IsomorphicModNull
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 
 /-!
 # Suspension flows and factor maps of the base
@@ -69,7 +71,7 @@ theorem toProd_suspensionMap {q : SuspensionSpace h} (hq : r q.toProd.1 = r' (π
 
 @[fun_prop]
 theorem measurable_suspensionMap (hπ : Measurable π) : Measurable (suspensionMap h h' π) := by
-  change Measurable fun q : SuspensionSpace h ↦ proj h' (π q.toProd.1, q.toProd.2)
+  rw [funext (suspensionMap_def (h := h) (h' := h') (π := π))]
   fun_prop
 
 /-- If `π` intertwines `T` with `S` and `r = r' ∘ π` along the orbit of `x`, then the induced map of
@@ -78,17 +80,8 @@ theorem suspensionMap_proj {x : X}
     (hx : ∀ n : ℤ, π ((T.toEquiv ^ n) x) = (S.toEquiv ^ n) (π x) ∧
       r ((T.toEquiv ^ n) x) = r' (π ((T.toEquiv ^ n) x))) (s : ℝ) :
     suspensionMap h h' π (proj h (x, s)) = proj h' (π x, s) := by
-  have hS (n : ℤ) : birkhoffSumInt T.toEquiv r n x = birkhoffSumInt S.toEquiv r' n (π x) := by
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ n ih =>
-      rw [birkhoffSumInt_add_one, birkhoffSumInt_add_one, ih, (hx n).2, (hx n).1]
-    | pred n ih =>
-      have h₁ := birkhoffSumInt_add_one T.toEquiv r (-n - 1) x
-      have h₂ := birkhoffSumInt_add_one S.toEquiv r' (-n - 1) (π x)
-      rw [sub_add_cancel] at h₁ h₂
-      rw [ih, h₂, (hx _).2, (hx _).1] at h₁
-      exact (add_right_cancel h₁).symm
+  have hS (n : ℤ) : birkhoffSumInt T.toEquiv r n x = birkhoffSumInt S.toEquiv r' n (π x) :=
+    birkhoffSumInt_congr _ _ (fun n ↦ (hx n).2.trans (congrArg r' (hx n).1)) n
   rw [suspensionMap_def, toProd_proj, (hx _).1, hS]
   exact proj_zpow _ _ _
 
@@ -98,7 +91,7 @@ private theorem ae_forall_int (hT : MeasurePreserving T μ μ) (hπ : IsFactorMa
     (hr : r =ᵐ[μ] r' ∘ π) :
     ∀ᵐ x ∂μ, ∀ n : ℤ, π ((T.toEquiv ^ n) x) = (S.toEquiv ^ n) (π x) ∧
       r ((T.toEquiv ^ n) x) = r' (π ((T.toEquiv ^ n) x)) := by
-  have hq (n : ℤ) := (measurePreserving_toEquiv_zpow hT n).quasiMeasurePreserving
+  have hq (n : ℤ) := (hT.toEquiv_zpow n).quasiMeasurePreserving
   filter_upwards [ae_all_iff.2 fun n ↦ (hq n).ae hπ.comp_ae_eq, ae_all_iff.2 fun n ↦ (hq n).ae hr]
     with x hx hrx n
   refine ⟨?_, hrx n⟩
@@ -107,17 +100,18 @@ private theorem ae_forall_int (hT : MeasurePreserving T μ μ) (hπ : IsFactorMa
     exact hx n
   induction n using Int.induction_on with
   | zero => rfl
-  | succ n ih => rw [hx', ih, add_comm, zpow_add, Equiv.Perm.mul_apply, zpow_one]; rfl
+  | succ n ih => rw [hx', ih, add_comm, zpow_add, Equiv.Perm.mul_apply, zpow_one,
+      MeasurableEquiv.coe_toEquiv]
   | pred n ih =>
     have := hx' (-n - 1)
     rw [sub_add_cancel, ih] at this
-    rw [← S.injective.eq_iff, ← this]
-    change _ = (S.toEquiv * _) _
-    rw [← zpow_one_add]
+    rw [← S.injective.eq_iff, ← this, ← MeasurableEquiv.coe_toEquiv S, ← Equiv.Perm.mul_apply,
+      ← zpow_one_add]
     congr 2
     ring
 
-/-- The induced map preserves the suspension measures. -/
+/-- If `T` preserves the s-finite measure `μ` and `π` intertwines `T` with `S` and matches the roofs
+almost everywhere, then the induced map preserves the suspension measures. -/
 theorem measurePreserving_suspensionMap [SFinite μ] (hπ : MeasurePreserving π μ ν)
     (hT : MeasurePreserving T μ μ) (hπT : π ∘ T =ᵐ[μ] S ∘ π) (hr : r =ᵐ[μ] r' ∘ π) :
     MeasurePreserving (suspensionMap h h' π) (suspensionMeasure h μ) (suspensionMeasure h' ν) := by
@@ -135,8 +129,7 @@ theorem measurePreserving_suspensionMap [SFinite μ] (hπ : MeasurePreserving π
     with p hp
   have h0 : r p.1 = r' (π p.1) := by simpa using (hp 0).2
   simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, Prod.map_fst, Prod.map_snd, id_eq, h0]
-  rw [← Prod.mk.eta (p := p), suspensionMap_proj hp]
-  rfl
+  rw [← Prod.mk.eta (p := p), suspensionMap_proj hp, Prod.map_apply, id]
 
 /-- **Suspension is functorial for factor maps.** A factor map `π` of the bases with `r = r' ∘ π`
 almost everywhere induces a factor map of the suspension flows. -/
@@ -190,21 +183,6 @@ theorem isIsomorphicModNullVAdd_suspensionProbability
   rw [suspensionProbability_def, suspensionProbability_def, hu]
   exact e.smul_measure _
 
-/-- The left inverse of a factor map that is a measurable embedding is a factor map, and is also a
-right inverse almost everywhere. -/
-private theorem isFactorMap_invFun {Z : Type*} [MeasurableSpace Z] [Nonempty X] {m : Measure Z}
-    {R : Z → Z} {i : X → Z} (hiE : MeasurableEmbedding i) (hi : IsFactorMap i T R μ m) :
-    IsFactorMap hiE.invFun R T m μ ∧ i ∘ hiE.invFun =ᵐ[m] id := by
-  have hmp : MeasurePreserving hiE.invFun m μ := by
-    simpa using (hiE.mod0MeasureIso hi.measurePreserving.map_eq).measurePreserving_invFun
-  have hr : i ∘ hiE.invFun =ᵐ[m] id := by
-    simpa [comp_def] using (hiE.mod0MeasureIso hi.measurePreserving.map_eq).right_inv_ae
-  refine ⟨⟨hmp, ?_⟩, hr⟩
-  filter_upwards [hr, hmp.quasiMeasurePreserving.ae hi.comp_ae_eq] with z hz hz'
-  have hz : i (hiE.invFun z) = z := hz
-  rw [comp_apply, comp_apply, hz] at hz'
-  rw [comp_apply, comp_apply, ← hz', hiE.leftInverse_invFun]
-
 /-- **Independence of the realization.** Let `X` and `Y` be two realizations, through measurable
 embeddings with conull image, of the same system `(Z, R, m)`, and let `r` and `r'` be suspension
 roofs over them that both represent the function `f` on `Z` almost everywhere. Then the suspension
@@ -227,8 +205,8 @@ theorem isIsomorphicModNullVAdd_suspension_of_measurableEmbedding {Z : Type*} [M
     rw [not_nonempty_iff] at hY
     exact NeZero.ne m (by rw [← hj.measurePreserving.map_eq, Measure.eq_zero_of_isEmpty ν,
       Measure.map_zero])
-  obtain ⟨hi', hii⟩ := isFactorMap_invFun hiE hi
-  obtain ⟨hj', hjj⟩ := isFactorMap_invFun hjE hj
+  obtain ⟨hi', hii⟩ := hi.isFactorMap_invFun_of_measurableEmbedding hiE
+  obtain ⟨hj', hjj⟩ := hj.isFactorMap_invFun_of_measurableEmbedding hjE
   have _hμ : SFinite μ := hi'.measurePreserving.map_eq ▸ inferInstance
   have hjj' := hi.measurePreserving.quasiMeasurePreserving.ae hjj
   refine (isIsomorphismModNullVAdd_suspensionMap h h' hT (hj'.comp hi) (hi'.comp hj) ?_ ?_

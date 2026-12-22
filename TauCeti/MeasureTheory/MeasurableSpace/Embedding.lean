@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -31,6 +32,7 @@ coordinate `i`, and the coordinate relabelling
 `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with precomposition by `σ`.
 `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
+Integer powers of a measurable automorphism are measurable.
 
 ## Main declarations
 
@@ -45,6 +47,7 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 * `MeasurableEquiv.boolArrowEquivProd`
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
+* `MeasurableEquiv.measurable_toEquiv_zpow`
 -/
 
 public section
@@ -217,3 +220,15 @@ theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace �
   (rfl)
 
 end MeasurableEquiv
+
+/-- Integer powers of a measurable automorphism, as a permutation, are measurable. -/
+theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    (n : ℤ) : Measurable ⇑(e.toEquiv ^ n) := by
+  induction n using Int.induction_on with
+  | zero => exact measurable_id
+  | succ n ih =>
+    rw [zpow_add_one, Equiv.Perm.coe_mul]
+    exact ih.comp e.measurable
+  | pred n ih =>
+    rw [zpow_sub_one, Equiv.Perm.coe_mul]
+    exact ih.comp e.symm.measurable
