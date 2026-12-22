@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.MulPairing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Cocycle
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Binomial
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ContractionPow
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Grading
 import Mathlib.LinearAlgebra.ExteriorPower.Basis
@@ -15,14 +14,16 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
-# Binomial rule for the contraction powers on Hodge–Tate pairs
+# The wedge product and the Leibniz rule for contraction on Hodge–Tate pairs
 
-On Hodge–Tate pairs `P = (S, M)` (with `T = S[1/p]` and `M = Tⁿ`), the contraction class
-`κ ∈ Ext¹(⋀ M, ⋀ M)` is a graded derivation of the wedge product. This file records the
-resulting graded Leibniz rule on external products and deduces the binomial rule for the
-contraction powers `κ_l = κ ^ l ≫ (⋀ M → T)`:
-`κ_l(x ∧ y) = ∑ h ≤ l, C(l, h) (-1) ^ ((a + h) (l - h)) κ_h(x) · κ_{l-h}(y)`
-for `x` of degree `a` and any total class `y`.
+On Hodge–Tate pairs `P = (S, M)` (with `T = S[1/p]` and `M = Tⁿ`), this file defines the wedge
+product `⋀ M ⊗ ⋀ M ⟶ ⋀ M`, the multiplication `T ⊗ T ⟶ T` and the grade involution of `⋀ M`,
+and proves that the contraction cocycle is a graded derivation of the wedge product: the wedge
+product carries the tensor square of the cocycle to the cocycle. It also shows that the degree-zero
+projection `⋀ M ⟶ T` is multiplicative and fixed by the grade involution, that the grade
+involution anticommutes with the contraction class `κ`, and that `⋀ M` and `T` have flat values.
+These are the ingredients of the binomial rule for the contraction powers
+`κ_l(x ∧ y) = ∑ h ≤ l, C(l, h) (-1) ^ ((a + h) (l - h)) κ_h(x) · κ_{l-h}(y)`.
 
 ## Main definitions and results
 
@@ -32,10 +33,10 @@ for `x` of degree `a` and any total class `y`.
   `m ↦ -m`.
 * `TauCeti.PadicTest.HodgeTatePair.contractionCocycle_tensor_naturality`: the Leibniz rule for
   the contraction cocycle, as a naturality square from its tensor square to itself.
-* `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_totalExtClass`: the
-  graded Leibniz rule for the contraction class on external products.
-* `TauCeti.PadicTest.HodgeTatePair.externalProduct_comp_wedgePairing_comp_contractionPow`: the
-  binomial rule for the contraction powers.
+* `TauCeti.PadicTest.HodgeTatePair.wedgePairing_comp_exteriorProj`: the degree-zero projection
+  is multiplicative.
+* `TauCeti.PadicTest.HodgeTatePair.mk₀_gradeInvolution_comp_totalExtClass`: the grade involution
+  anticommutes with the contraction class.
 * `TauCeti.IsCell.charZero`, `TauCeti.PadicTest.flat_int_genericRing` and
   `ExteriorAlgebra.flat`: cells have characteristic zero, generic rings are flat over `ℤ`, and
   exterior algebras of free modules are flat; hence `exteriorAlg p R` and
@@ -46,8 +47,7 @@ for `x` of degree `a` and any total class `y`.
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `bc0e48a9c669ade0e5ddea93cbacb03a83c353d5`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `src/Lib/PadicComparison/HodgeTate/Map.lean` (`New.Variety.HodgeTatePair.wedgePairing`,
-`New.Variety.HodgeTatePair.tensorContractionCocycle_comp_wedgePairing`,
-`New.Variety.HodgeTatePair.contractionPow_cup`).
+`New.Variety.HodgeTatePair.tensorContractionCocycle_comp_wedgePairing`).
 -/
 
 public section
@@ -216,62 +216,5 @@ theorem mk₀_gradeInvolution_comp_totalExtClass :
   have hm : TotalExt.mk₀.{w} (-𝟙 (exteriorAlg p R)) = -TotalExt.mk₀ (𝟙 (exteriorAlg p R)) :=
     (congrArg (DirectSum.of _ 0) (Ext.mk₀_neg _)).trans (map_neg _ _)
   rw [gradeInvolution, scaleModule_comp_totalExtClass, hneg, hm, map_neg, TotalExt.comp_mk₀_id]
-
-variable [EnoughInjectives (HodgeTatePair p R ⥤ AddCommGrpCat.{u})]
-
-/-- **Graded Leibniz rule for the contraction class.** For `x` of degree `a` on a flat-valued
-functor and any total class `y`, applying the contraction class `κ` after the wedge product
-`x ∧ y` gives `(-1) ^ a • (involute x) ∧ κ(y) + κ(x) ∧ y`. -/
-theorem externalProduct_comp_wedgePairing_comp_totalExtClass
-    {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{u}} [M.HasFlatValues] {a : ℕ}
-    (x : Ext.{w} M (exteriorAlg p R) a) (y : TotalExt.{w} L (exteriorAlg p R)) :
-    TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
-        (TotalExt.mk₀ (wedgePairing p R))) (contractionCocycle p R).totalExtClass =
-      (-1 : ℤ) ^ a •
-        TotalExt.comp (TotalExt.externalProduct
-          (TotalExt.comp (DirectSum.of _ a x) (TotalExt.mk₀ (gradeInvolution p R)))
-          (TotalExt.comp y (contractionCocycle p R).totalExtClass))
-          (TotalExt.mk₀ (wedgePairing p R)) +
-      TotalExt.comp (TotalExt.externalProduct
-          (TotalExt.comp (DirectSum.of _ a x) (contractionCocycle p R).totalExtClass) y)
-        (TotalExt.mk₀ (wedgePairing p R)) := by
-  set D := contractionCocycle p R
-  have hβ : TotalExt.mk₀.{w} (biprod.fst ≫ wedgePairing p R + biprod.snd ≫
-      ((T).map (gradeInvolution p R)).app (exteriorAlg p R) ≫ wedgePairing p R) =
-      TotalExt.comp (TotalExt.mk₀ biprod.fst) (TotalExt.mk₀ (wedgePairing p R)) +
-        TotalExt.comp (TotalExt.mk₀ biprod.snd)
-          (TotalExt.comp (TotalExt.mk₀ (((T).map (gradeInvolution p R)).app (exteriorAlg p R)))
-            (TotalExt.mk₀ (wedgePairing p R))) := by
-    rw [TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀,
-      Ext.mk₀_add, map_add]
-  rw [TotalExt.comp_assoc, ← (D.tensor D).totalExtClass_naturality D _ _
-    contractionCocycle_tensor_naturality, hβ, map_add, map_add, ← TotalExt.comp_assoc,
-    ← TotalExt.comp_assoc, ← TotalExt.comp_assoc, FunctorCocycle.externalProduct_comp_tensor_fst,
-    ← TotalExt.comp_assoc, FunctorCocycle.externalProduct_comp_tensor_snd, map_zsmul,
-    AddMonoidHom.smul_apply, ← TotalExt.comp_assoc, ← TotalExt.externalProduct_comp_mk₀_left,
-    add_comm]
-
-/-- **Binomial rule for the contraction powers.** For `x` of degree `a` on a flat-valued functor
-and any total class `y`, the `l`-th contraction power of the wedge product `x ∧ y` is
-`∑ h ≤ l, C(l, h) (-1) ^ ((a + h) (l - h)) κ_h(x) · κ_{l-h}(y)`, where `·` is the external
-product followed by the multiplication of `T`. -/
-theorem externalProduct_comp_wedgePairing_comp_contractionPow
-    {M L : HodgeTatePair p R ⥤ AddCommGrpCat.{u}} [M.HasFlatValues] {a : ℕ} (l : ℕ)
-    (x : Ext.{w} M (exteriorAlg p R) a) (y : TotalExt.{w} L (exteriorAlg p R)) :
-    TotalExt.comp (TotalExt.comp (TotalExt.externalProduct (DirectSum.of _ a x) y)
-        (TotalExt.mk₀ (wedgePairing p R))) (contractionPow.{w} p R l) =
-      ∑ h ∈ Finset.range (l + 1),
-        l.choose h • (-1 : ℤ) ^ ((a + h) * (l - h)) •
-          TotalExt.comp (TotalExt.externalProduct
-            (TotalExt.comp (DirectSum.of _ a x) (contractionPow.{w} p R h))
-            (TotalExt.comp y (contractionPow.{w} p R (l - h))))
-            (TotalExt.mk₀ (genericPairing p R)) := by
-  simp only [contractionPow_def, FunctorCocycle.totalExtClass_def]
-  refine TotalExt.externalProduct_comp_mk₀_comp_pow_comp_mk₀ wedgePairing_comp_exteriorProj
-    ?_ gradeInvolution_comp_exteriorProj (fun x y ↦ ?_) l x y
-  · simpa only [FunctorCocycle.totalExtClass_def] using
-      mk₀_gradeInvolution_comp_totalExtClass (p := p) (R := R)
-  · simpa only [FunctorCocycle.totalExtClass_def] using
-      externalProduct_comp_wedgePairing_comp_totalExtClass x y
 
 end TauCeti.PadicTest.HodgeTatePair
