@@ -54,6 +54,8 @@ of a fibration along a map `g : B' ⟶ B` is again a fibration
   (`TauCeti.TopCat.hasHomotopyLiftingProperty_unitInterval_of_mem_serreFibrations`).
 * `IsCoveringMap.mem_serreFibrations` and `TauCeti.TopCat.mem_serreFibrations_fst`: covering
   maps and product projections are Serre fibrations.
+* `TauCeti.TopCat.mem_serreFibrations_of_isEmpty`: every map from an empty space is a Serre
+  fibration.
 * `TauCeti.TopCat.mem_serreFibrations_pullbackFst`: the base change of a Serre fibration is a
   Serre fibration.
 * `TauCeti.TopCat.mem_serreFibrations_restrictPreimage`: the restriction of a Serre fibration over
@@ -231,3 +233,10 @@ theorem IsCoveringMap.mem_serreFibrations {E B : TopCat.{u}} {p : E ⟶ B} (hp :
     TauCeti.TopCat.serreFibrations p :=
   TauCeti.TopCat.mem_serreFibrations_of_hasHomotopyLiftingProperty fun A _ ↦
     hp.hasHomotopyLiftingProperty A
+
+/-- **Every map from an empty space is a Serre fibration**, over any base. In particular the
+predicate `TauCeti.TopCat.serreFibrations` builds in no surjectivity, and the fibres of a Serre
+fibration may be empty. -/
+theorem TauCeti.TopCat.mem_serreFibrations_of_isEmpty {E B : TopCat.{u}} [IsEmpty E]
+    (p : E ⟶ B) : TauCeti.TopCat.serreFibrations p :=
+  (IsCoveringMap.of_isEmpty p).mem_serreFibrations
