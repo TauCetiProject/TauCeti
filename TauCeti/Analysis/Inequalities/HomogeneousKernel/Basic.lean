@@ -317,18 +317,14 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     ae_pos_multHaar.mono fun y hy ↦ (lintegral_schurKernel_row hK p hy).le
   have := hpq.ennrealOfReal
   rw [hlhs, hnorm hpq.pos hf, hnorm hpq.symm.pos hg]
-  refine (lintegral_lintegral_mul_mul_le (k := fun x y ↦ schurKernel K p y x)
+  exact lintegral_lintegral_mul_mul_le_of_le (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
       hf.aestronglyMeasurable).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
       hg.aestronglyMeasurable).aemeasurable
-    hk hk').trans_eq ?_
-  -- The exponents `1 - q⁻¹ = p⁻¹` and `q⁻¹` add up to `1`.
-  rw [ENNReal.toReal_ofReal hpq.symm.nonneg, hpq.symm.one_sub_inv,
-    ← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg, hpq.inv_add_inv_eq_one,
-    ENNReal.rpow_one]
+    hk hk'
 
 /-- The Hardy kernel `K(x, y) = y⁻¹ 1_{x ≤ y}` has constant `p / (p - 1)`, the constant of Hardy's
 inequality. -/

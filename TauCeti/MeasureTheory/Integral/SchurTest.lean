@@ -328,8 +328,8 @@ theorem lintegral_lintegral_mul_mul_le [SFinite μ] [SFinite ν] {k : α → β 
           hA hB
     _ = _ := by ring
 
-/-- **Schur's test** for the bilinear form of a kernel with a common bound `C` on both row and
-column integrals: for Hölder conjugate `p` and `q`,
+/-- **Schur's test** for the bilinear form of an a.e. measurable kernel with a common bound `C`
+on both row and column integrals: for Hölder conjugate `p` and `q` and a.e. measurable `f, g`,
 `∫∫ f(x) k(x, y) g(y) ≤ C * ‖f‖_p * ‖g‖_q`. -/
 theorem lintegral_lintegral_mul_mul_le_of_le [SFinite μ] [SFinite ν] {k : α → β → ℝ≥0∞}
     (hk : AEMeasurable (Function.uncurry k) (μ.prod ν)) {f : α → ℝ≥0∞} {g : β → ℝ≥0∞}
@@ -358,18 +358,13 @@ theorem lintegral_lintegral_mul_sub_mul_le {G : Type*} [AddGroup G] [MeasurableS
   have hg2 : eLpNorm g 2 μ ^ 2 = ∫⁻ x, g x ^ 2 ∂μ := by
     simpa using eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero hg.aestronglyMeasurable
   calc ∫⁻ x, ∫⁻ y, g x * (k (x - y) * g y) ∂μ ∂μ
-      ≤ (∫⁻ z, k z ∂μ) ^ (1 - (2 : ℝ≥0∞).toReal⁻¹) * (∫⁻ z, k z ∂μ) ^ (2 : ℝ≥0∞).toReal⁻¹ *
-          eLpNorm g 2 μ * eLpNorm g 2 μ :=
-        lintegral_lintegral_mul_mul_le (k := fun x y ↦ k (x - y))
-          (hk.comp measurable_sub).aemeasurable hg hg
+      ≤ (∫⁻ z, k z ∂μ) * eLpNorm g 2 μ * eLpNorm g 2 μ :=
+        lintegral_lintegral_mul_mul_le_of_le (k := fun x y ↦ k (x - y))
+          (hk.comp measurable_sub).aemeasurable hg hg (p := 2) (q := 2)
           (Filter.Eventually.of_forall fun x ↦ (hrow x).le)
           (Filter.Eventually.of_forall fun y ↦ (hcol y).le)
     _ = (∫⁻ z, k z ∂μ) * ∫⁻ x, g x ^ 2 ∂μ := by
-        have h2 : (2 : ℝ≥0∞).toReal⁻¹ = 2⁻¹ := by norm_num
-        have h2' : (1 : ℝ) - 2⁻¹ = 2⁻¹ := by norm_num
-        rw [mul_assoc _ (eLpNorm g 2 μ), ← sq, hg2, h2, h2',
-          ← ENNReal.rpow_add_of_nonneg 2⁻¹ 2⁻¹ (by norm_num) (by norm_num)]
-        norm_num
+        rw [mul_assoc, ← sq, hg2]
 
 /-- The kernel `1_{dist x y < R}` is measurable. -/
 theorem measurable_uncurry_indicator_ball {γ : Type*} [PseudoMetricSpace γ] [MeasurableSpace γ]
@@ -385,7 +380,8 @@ theorem measurable_uncurry_indicator_ball {γ : Type*} [PseudoMetricSpace γ] [M
 
 /-- **Schur's test for a convolution kernel on a countable group**: for `w, y, z : G → ℝ≥0∞`,
 `∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) (∑ₖ yₖ²)^{1/2} (∑ₗ zₗ²)^{1/2}`. This is
-`TauCeti.lintegral_lintegral_mul_mul_le` for the counting measure, whose rows and columns all have
+`TauCeti.lintegral_lintegral_mul_mul_le_of_le` for the counting measure, whose rows and columns
+all have
 sum `∑ₘ w(m)`. -/
 theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G → ℝ≥0∞) :
     ∑' k, ∑' l, w (k - l) * (y k * z l) ≤
@@ -401,14 +397,12 @@ theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G �
       ← eLpNorm_two_sq_eq_lintegral_sq (measurable_of_countable y).aemeasurable,
       ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
     norm_num
-  have h := lintegral_lintegral_mul_mul_le (μ := Measure.count) (ν := Measure.count)
+  have h := lintegral_lintegral_mul_mul_le_of_le (μ := Measure.count) (ν := Measure.count)
     (k := fun k l : G ↦ w (k - l)) (measurable_of_countable _).aemeasurable
     (measurable_of_countable y).aemeasurable (measurable_of_countable z).aemeasurable
     (p := 2) (q := 2) (ae_of_all _ hrow) (ae_of_all _ hcol)
-  simp only [lintegral_count] at h
-  refine (h.trans_eq ?_).trans_eq' (tsum_congr fun k ↦ tsum_congr fun l ↦ by ring)
-  rw [hnorm y, hnorm z, ← ENNReal.rpow_add_of_nonneg _ _ (by norm_num) (by norm_num)]
-  norm_num
+  simp only [lintegral_count, hnorm] at h
+  exact h.trans_eq' (tsum_congr fun k ↦ tsum_congr fun l ↦ by ring)
 
 /-- **Schur's test** for the kernel `1_{|x - y| < R}` on the real line: its rows and columns have
 length `2R`, so for Hölder conjugate `p` and `q`,
