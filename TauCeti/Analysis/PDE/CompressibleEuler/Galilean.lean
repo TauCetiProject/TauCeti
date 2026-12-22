@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Galilean
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Trace.EuclideanSpace
+import TauCeti.Topology.Algebra.ContinuousAffineEquiv
 
 /-!
 # Galilean invariance of the compressible Euler equations
@@ -96,7 +97,8 @@ theorem IsSolution.galilean (h : e.IsSolution D U)
     have hA := LinearMap.trace_conj' ((ContinuousLinearMap.fst ℝ _ _).comp
       ((ContinuousLinearMap.snd ℝ _ _).comp ((fderivWithin ℝ U D q).comp
         (ContinuousLinearMap.inr ℝ ℝ _)))).toLinearMap R.toLinearEquiv
-    rw [EuclideanSpace.trace_eq_sum_apply_single, EuclideanSpace.trace_eq_sum_apply_single] at hA
+    rw [LinearMap.trace_eq_sum_apply_euclideanSpace_single,
+      LinearMap.trace_eq_sum_apply_euclideanSpace_single] at hA
     exact hA.symm
   · rintro _ ⟨q, hq, rfl⟩ y
     simp only [hU q hq, hP q hq, φ.symm_apply_apply, hG, hG₀, ← h.momentum q hq]
@@ -123,12 +125,7 @@ classical solution on `a +ᵥ D`. Spatial translates by the elements of a period
 case `a = (0, λ)`. This is the Galilean transformation without rotation and boost. -/
 theorem IsSolution.comp_sub (h : e.IsSolution D U) (a : ℝ × EuclideanSpace ℝ (Fin n)) :
     e.IsSolution (a +ᵥ D) (fun q ↦ U (q - a)) := by
-  have hD : galileanEquiv (.refl ℝ _) 0 a '' D = a +ᵥ D := by
-    rw [← image_vadd]
-    exact image_congr fun q _ ↦ Prod.ext (by simp [add_comm]) (by simp [add_comm])
-  have hr (x : EuclideanSpace ℝ (Fin n)) : (LinearIsometryEquiv.refl ℝ _).symm x = x := rfl
-  rw [← hD]
-  exact (h.galilean (.refl ℝ _) 0 a).congr fun q _ ↦ by simp [hr, Prod.sub_def]
+  simpa [neg_add_eq_sub] using h.galilean (.refl ℝ _) 0 a
 
 end EquationOfState
 

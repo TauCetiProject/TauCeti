@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.Affine
+import TauCeti.Topology.Algebra.ContinuousAffineEquiv
 
 /-!
 # Galilean transformations of spacetime
@@ -26,6 +26,7 @@ field.
 * `TauCeti.galileanEquiv`: the Galilean transformation `φ`.
 * `TauCeti.galileanEquiv_symm`: its inverse is the Galilean transformation with rotation `R⁻¹`
   and boost velocity `-R⁻¹ w`.
+* `TauCeti.galileanEquiv_refl_zero`: without rotation and boost it is the translation by `a`.
 * `TauCeti.fderivWithin_comp_galileanEquiv_symm`: the derivative of `f ∘ φ⁻¹` within `φ(D)` is
   the derivative of `f` within `D` composed with the inverse of the linear part of `φ`.
 -/
@@ -33,7 +34,6 @@ field.
 public section
 
 open Set
-open scoped Pointwise
 
 namespace TauCeti
 
@@ -73,9 +73,18 @@ def galileanEquiv (R : E ≃ₗᵢ[ℝ] E) (w : E) (a : ℝ × E) : (ℝ × E) �
 @[simp]
 theorem galileanEquiv_apply (R : E ≃ₗᵢ[ℝ] E) (w : E) (a q : ℝ × E) :
     galileanEquiv R w a q = (q.1 + a.1, R q.2 + q.1 • w + a.2) := by
-  rw [galileanEquiv, ContinuousAffineEquiv.trans_apply, ← ContinuousAffineEquiv.coe_coe,
-    ContinuousAffineEquiv.constVAdd_coe, AffineEquiv.constVAdd_apply, vadd_eq_add, add_comm]
-  ext <;> simp
+  ext <;> simp [galileanEquiv, add_comm]
+
+/-- A Galilean transformation is its linear part followed by the translation by `a`. -/
+theorem coe_galileanEquiv (R : E ≃ₗᵢ[ℝ] E) (w : E) (a : ℝ × E) :
+    ⇑(galileanEquiv R w a) = fun q ↦ galileanLinearEquiv R w q + a := by
+  ext q <;> simp
+
+/-- The Galilean transformation without rotation and boost is the translation by `a`. -/
+@[simp]
+theorem galileanEquiv_refl_zero (a : ℝ × E) :
+    galileanEquiv (.refl ℝ E) 0 a = .constVAdd ℝ (ℝ × E) a := by
+  ext q <;> simp [add_comm]
 
 /-- The inverse of a Galilean transformation subtracts the translation and applies the inverse of
 the linear part. -/
@@ -97,22 +106,10 @@ theorem galileanEquiv_symm (R : E ≃ₗᵢ[ℝ] E) (w : E) (a : ℝ × E) :
       Prod.snd_sub, map_sub, map_smul]
     module
 
-/-- The inverse image of `D` under the inverse of the linear part of a Galilean transformation is
-the image of `D` under the transformation, translated back. -/
-private theorem neg_vadd_galileanEquiv_image (R : E ≃ₗᵢ[ℝ] E) (w : E) (a : ℝ × E)
-    (D : Set (ℝ × E)) :
-    -a +ᵥ (galileanEquiv R w a '' D) = (galileanLinearEquiv R w).symm ⁻¹' D := by
-  have h : galileanEquiv R w a '' D = a +ᵥ galileanLinearEquiv R w '' D := by
-    rw [← image_vadd, image_image]
-    exact image_congr fun q _ ↦ Prod.ext (by simp [add_comm]) (by simp [add_comm])
-  rw [h, neg_vadd_vadd, ContinuousLinearEquiv.image_eq_preimage_symm]
-
 /-- A Galilean transformation preserves sets of unique differentiability. -/
 theorem uniqueDiffOn_galileanEquiv_image {R : E ≃ₗᵢ[ℝ] E} {w : E} {a : ℝ × E} {D : Set (ℝ × E)}
     (hD : UniqueDiffOn ℝ D) : UniqueDiffOn ℝ (galileanEquiv R w a '' D) :=
-  hD.image (f' := fun _ ↦ (galileanLinearEquiv R w : (ℝ × E) →L[ℝ] ℝ × E))
-    (fun q _ ↦ (((galileanLinearEquiv R w).hasFDerivAt (x := q)).const_add a).hasFDerivWithinAt)
-    fun _ _ ↦ (galileanLinearEquiv R w).surjective.denseRange
+  coe_galileanEquiv R w a ▸ (galileanLinearEquiv R w).uniqueDiffOn_image_add a hD
 
 /-- The derivative of `f ∘ φ⁻¹` within `φ(D)` at `φ q`, for a Galilean transformation `φ`, is the
 derivative of `f` within `D` at `q` composed with the inverse of the linear part of `φ`. -/
@@ -122,19 +119,8 @@ theorem fderivWithin_comp_galileanEquiv_symm {F : Type*} [NormedAddCommGroup F] 
     fderivWithin ℝ (fun r ↦ f ((galileanEquiv R w a).symm r)) (galileanEquiv R w a '' D)
         (galileanEquiv R w a q) y =
       fderivWithin ℝ f D q ((galileanLinearEquiv R w).symm y) := by
-  have hqa : (galileanLinearEquiv R w).symm (galileanEquiv R w a q - a) = q := by
-    rw [← galileanEquiv_symm_apply, ContinuousAffineEquiv.symm_apply_apply]
-  have hu : UniqueDiffWithinAt ℝ ((galileanLinearEquiv R w).symm ⁻¹' D)
-      (galileanEquiv R w a q - a) := by
-    rw [← ContinuousLinearEquiv.image_eq_preimage_symm,
-      (galileanLinearEquiv R w).symm_apply_eq.1 hqa]
-    exact (galileanLinearEquiv R w).hasFDerivWithinAt.uniqueDiffWithinAt_of_continuousLinearEquiv
-      _ hD
-  simp only [galileanEquiv_symm_apply]
-  rw [fderivWithin_comp_sub (f := fun r ↦ f ((galileanLinearEquiv R w).symm r)),
-    neg_vadd_galileanEquiv_image]
-  have h := (galileanLinearEquiv R w).symm.comp_right_fderivWithin (f := f) hu
-  rw [hqa] at h
-  exact congr($h y)
+  simpa only [galileanEquiv_symm_apply, coe_galileanEquiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe] using
+      congr($((galileanLinearEquiv R w).fderivWithin_comp_symm_sub a f hD) y)
 
 end TauCeti

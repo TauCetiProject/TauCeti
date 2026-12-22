@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Basic
 
 /-!
 # Checks for the barotropic Euler equations
@@ -49,8 +50,7 @@ theorem isSolution_boost_expandingFlow (w : EuclideanSpace ℝ (Fin n)) (hD : Un
     {ρ₀ : ℝ} (hmem : ∀ q ∈ D, ρ₀ / (1 + q.1) ^ n ∈ e.domain) :
     e.IsSolution (galileanEquiv (.refl ℝ _) w 0 '' D)
       (fun q ↦ (ρ₀ / (1 + q.1) ^ n, (1 + q.1)⁻¹ • (q.2 - q.1 • w) + w)) := by
-  have hr (x : EuclideanSpace ℝ (Fin n)) : (LinearIsometryEquiv.refl ℝ _).symm x = x := rfl
-  simpa [hr] using
+  simpa using
     (BarotropicEquationOfState.isSolution_galilean_iff (.refl ℝ _) w 0).2
       (BarotropicEquationOfState.isSolution_expandingFlow hD hmem)
 
