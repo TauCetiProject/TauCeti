@@ -190,6 +190,7 @@ theorem HasImproperLaplace.congr_ae (hf : HasImproperLaplace f s F)
   rw [ht]
 
 /-- Additivity of the improper Laplace transform. -/
+@[to_fun]
 theorem HasImproperLaplace.add (hf : HasImproperLaplace f s F) (hg : HasImproperLaplace g s G) :
     HasImproperLaplace (f + g) s (F + G) := by
   refine ⟨hf.locallyIntegrableOn.add hg.locallyIntegrableOn, (hf.tendsto.add hg.tendsto).congr' ?_⟩
@@ -201,6 +202,7 @@ theorem HasImproperLaplace.add (hf : HasImproperLaplace f s F) (hg : HasImproper
 
 /-- Homogeneity of the improper Laplace transform, for scalars in any normed ring `R` acting
 boundedly on `E` and commuting with the action of `ℂ`. -/
+@[to_fun]
 theorem HasImproperLaplace.const_smul {R : Type*} [NormedRing R] [Module R E] [IsBoundedSMul R E]
     [SMulCommClass ℂ R E] (hf : HasImproperLaplace f s F) (c : R) :
     HasImproperLaplace (c • f) s (c • F) := by
@@ -213,11 +215,13 @@ theorem HasImproperLaplace.const_smul {R : Type*} [NormedRing R] [Module R E] [I
   exact (hint.integral_smul c).symm
 
 /-- The improper Laplace transform of `-f`. -/
+@[to_fun]
 theorem HasImproperLaplace.neg (hf : HasImproperLaplace f s F) :
     HasImproperLaplace (-f) s (-F) := by
   simpa only [neg_one_smul] using hf.const_smul (-1 : ℂ)
 
 /-- The improper Laplace transform of a difference. -/
+@[to_fun]
 theorem HasImproperLaplace.sub (hf : HasImproperLaplace f s F) (hg : HasImproperLaplace g s G) :
     HasImproperLaplace (f - g) s (F - G) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
