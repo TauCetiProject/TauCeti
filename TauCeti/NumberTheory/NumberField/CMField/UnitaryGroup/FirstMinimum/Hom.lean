@@ -26,10 +26,11 @@ product of the first minima of `S` and `T`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.firstMinimum_mul_firstMinimum_le_hom`: if the positive integer `N`
-  lies in the different of `E`, then `λ(S) λ(T) ≤ ([E : ℚ] · n · N / 2) λ(Hom(S, T))`.
-* `TauCeti.FramedHermitianSpace.height_onHom_le`: the same bound for the heights,
-  `ht(x ↦ h x g⁻¹) ≤ ([E : ℚ] · n · N / 2) ht_S(g) ht_T(h)`.
+* `TauCeti.FramedHermitianSpace.firstMinimum_mul_firstMinimum_le_hom`: if `S` has positive rank
+  `n` and the positive integer `N` lies in the different of `E`, then
+  `λ(S) λ(T) ≤ ([E : ℚ] · n · N / 2) λ(Hom(S, T))`.
+* `TauCeti.FramedHermitianSpace.height_onHom_le`: under the same hypotheses, the same bound for the
+  heights, `ht(x ↦ h x g⁻¹) ≤ ([E : ℚ] · n · N / 2) ht_S(g) ht_T(h)`.
 
 ## References
 
