@@ -53,6 +53,14 @@ the choice of a compatible structure. On a torus inside a fibre `x ↦ [t, x]` i
 Chern number of `(TM, σ)`, the torus clutching number of `TM` for any almost complex structure
 tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
 
+The sign of the vertical Chern number depends on the convention for tameness. A complex structure
+`J` on `V_Y` with `σ_v(J v, v) > 0`, the tameness convention in which a compatible `J` makes
+`σ_v(J ·, ·)` a metric, is the opposite `-I` of a structure `I` tamed by `σ_v`, and its torus
+clutching number is minus the vertical Chern number
+(`TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_neg_verticalTorusChernNumber`):
+`c₁(V_Y, J) = -c₁(V_Y, I)`. Equivalently, the vertical Chern number of `-σ` is minus that of `σ`
+(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_neg`).
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber`: the first Chern number of `(V_Y, σ_v)` on
@@ -85,6 +93,11 @@ tamed by `σ` (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
   complex model fibre.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_squareSwap`: it changes sign when the
   two coordinates of the torus are exchanged.
+* `TauCeti.SmoothMappingTorus.torusClutchingNumber_eq_neg_verticalTorusChernNumber`: a complex
+  structure `J` on `V_Y` with `σ_v(J v, v) > 0` has torus clutching number minus the vertical Chern
+  number.
+* `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_neg`: the vertical Chern number of `-σ` is
+  minus that of `σ`.
 * `TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`: on a torus in a fibre it is the
   first Chern number of `(TM, σ)`.
 
@@ -358,6 +371,48 @@ theorem verticalTorusChernNumber_comp_squareSwap (hσ : SmoothForm.mpullback φ 
       -verticalTorusChernNumber hσ h G u :=
   SmoothTwoForm.restrictTorusChernNumber_comp_squareSwap (fiberForm φ σ hσ) _
     (nondegenerate_restrict_bilinFormAt_fiberForm h) G u
+
+/-- **The vertical Chern number for a complex structure with `σ_v(J v, v) > 0`.** On a map `u` of
+the torus into the mapping torus, the torus clutching number of `J.Fiber` is minus the
+vertical Chern number for every continuous complex structure `J` on `V_Y = ker dp` with
+`σ_v(J v, v) > 0` for every nonzero vertical vector `v`, with any complex model fibre `G'`. Such a
+`J` is the opposite `-I` of a complex structure `I` tamed by `σ_v`, so `c₁(V_Y, J) = -c₁(V_Y, I)`:
+the first Chern class of the vertical bundle depends on which of the two conventions for tameness
+its complex structure follows. -/
+theorem torusClutchingNumber_eq_neg_verticalTorusChernNumber
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate) (G G' : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G']
+    [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G')]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) (hR : ∀ t, u ![1, t] = u ![0, t])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
+    haveI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
+    ∀ J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+        (fun y : SmoothMappingTorus φ ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker),
+      (∀ y (v : (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker), v ≠ 0 →
+        0 < (fiberForm φ σ hσ).eval₂ y (J y v : TangentSpace (𝓘(ℝ).prod I) y)
+          (v : TangentSpace (𝓘(ℝ).prod I) y)) →
+        torusClutchingNumber G' J.Fiber u = -verticalTorusChernNumber hσ h G u :=
+  SmoothTwoForm.torusClutchingNumber_eq_neg_restrictTorusChernNumber (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G G' u hR hT
+
+/-- **The vertical Chern number of the reversed form.** On a map `u` of the torus into the mapping
+torus, the vertical Chern number of `-σ` is minus that of `σ`, since the fiber form of `-σ` is
+`-σ_v` (`TauCeti.SmoothMappingTorus.fiberForm_neg`). -/
+theorem verticalTorusChernNumber_neg (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ)
+    (hσ' : SmoothForm.mpullback φ φ.contMDiff (-σ) = -σ) (h : σ.IsNondegenerate) (G : Type*)
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+    (u : C(Fin 2 → unitInterval, SmoothMappingTorus φ)) (hR : ∀ t, u ![1, t] = u ![0, t])
+    (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
+    verticalTorusChernNumber hσ' h.neg G u = -verticalTorusChernNumber hσ h G u := by
+  rw [verticalTorusChernNumber_def, verticalTorusChernNumber_def]
+  convert SmoothTwoForm.restrictTorusChernNumber_neg (fiberForm φ σ hσ) _
+    (nondegenerate_restrict_bilinFormAt_fiberForm h) G
+    (fiberForm_neg hσ' ▸ nondegenerate_restrict_bilinFormAt_fiberForm h.neg) u hR hT using 2
+  exact fiberForm_neg hσ'
 
 /-- **On a fibre, the vertical Chern number is the first Chern number of `M`.** For a map `u` of
 the torus into `M` and a time `t`, the vertical Chern number of the torus `[t, u]` in the fibre of

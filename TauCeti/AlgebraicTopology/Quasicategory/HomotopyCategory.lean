@@ -38,7 +38,11 @@ For arbitrary simplicial sets, two edges with the same underlying `1`-simplex ha
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), and the induced functors of
 homotopy categories preserve identities and composition
-(`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`).
+(`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
+has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
+edge `(a, b)` of a product has invertible class as soon as the images of `(a, σ₀ y₀)` and
+`(σ₀ x₁, b)` do, as it is their composite
+(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`).
 
 For an arbitrary simplicial-set map, `SSet.HomotopyCategory.edgeClass` represents the image of
 an edge with endpoints transported by equalities; its congruence and composition lemmas do not
@@ -177,6 +181,45 @@ lemma isIso_homotopyCategoryHomMk_iff_of_edge_eq {X : SSet.{u}} {x₀ x₁ y₀ 
   obtain rfl : x₁ = y₁ := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := Edge.ext h
   rfl
+
+/-- The image of a degenerate edge under a map of simplicial sets has invertible class in the
+homotopy category: it is the class of the identity of the image vertex. -/
+lemma isIso_homotopyCategoryHomMk_map_mk'_σ_zero {X Z : SSet.{u}} (φ : X ⟶ Z) (x : X _⦋0⦌) :
+    IsIso (HomotopyCategory.homMk ((Edge.mk' (X.σ 0 x)).map φ)) := by
+  rw [isIso_homotopyCategoryHomMk_iff_of_edge_eq (e' := Edge.id (φ.app _ x))
+    (by rw [Edge.map_edge, Edge.mk'_edge, Edge.id_edge, σ_naturality_apply]),
+    HomotopyCategory.homMk_id]
+  infer_instance
+
+open MonoidalCategory in
+/-- In the homotopy category, the image under a map `φ : X ⊗ Y ⟶ Z` of an edge `(a, b)` of a
+product is invertible as soon as the images of `(a, σ₀ y₀)` and `(σ₀ x₁, b)` are, where `y₀` is the
+source of `b` and `x₁` the target of `a`: the `2`-simplex `(σ₁ a, σ₀ b)` exhibits `(a, b)` as the
+composite of these two edges.
+
+The decomposition follows Mathlib's
+`SSet.Truncated.HomotopyCategory.BinaryProduct.inverse_map_mkHom_homMk_homMk` for `2`-truncated
+simplicial sets, which composes the same two edges through `SSet.Truncated.Edge.CompStruct.tensor`
+of `CompStruct.compId` and `CompStruct.idComp`. -/
+lemma isIso_homotopyCategoryHomMk_map_mk'_tensor {X Y Z : SSet.{u}} (φ : X ⊗ Y ⟶ Z)
+    (a : X _⦋1⦌) (b : Y _⦋1⦌)
+    (h₁ : IsIso (HomotopyCategory.homMk
+      ((Edge.mk' ((a, Y.σ 0 (Y.δ 1 b)) : (X ⊗ Y) _⦋1⦌)).map φ)))
+    (h₂ : IsIso (HomotopyCategory.homMk
+      ((Edge.mk' ((X.σ 0 (X.δ 0 a), b) : (X ⊗ Y) _⦋1⦌)).map φ))) :
+    IsIso (HomotopyCategory.homMk ((Edge.mk' ((a, b) : (X ⊗ Y) _⦋1⦌)).map φ)) := by
+  have h := (CompStruct.compId (Edge.mk' a)).tensor (CompStruct.idComp (Edge.mk' b))
+  have : IsIso (HomotopyCategory.homMk (((Edge.mk' a).tensor (.id (Y.δ 1 b))).map φ)) :=
+    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by simp only [Edge.map_edge, Edge.tensor_edge,
+      Edge.mk'_edge, Edge.id_edge])).1 h₁
+  have : IsIso (HomotopyCategory.homMk (((Edge.id (X.δ 0 a)).tensor (Edge.mk' b)).map φ)) :=
+    (isIso_homotopyCategoryHomMk_iff_of_edge_eq (by simp only [Edge.map_edge, Edge.tensor_edge,
+      Edge.mk'_edge, Edge.id_edge])).1 h₂
+  refine (isIso_homotopyCategoryHomMk_iff_of_edge_eq
+    (e' := ((Edge.mk' a).tensor (Edge.mk' b)).map φ)
+    (by simp only [Edge.map_edge, Edge.tensor_edge, Edge.mk'_edge])).2 ?_
+  rw [← HomotopyCategory.homMk_comp_homMk (h.map φ)]
+  infer_instance
 
 variable {X : SSet.{u}} [Quasicategory X] {x y : X _⦋0⦌}
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RecursiveIn
+import Mathlib.Order.Part
+import TauCeti.Computability.Partrec.Search
 
 /-!
 # Closure properties of oracle-relative computability
@@ -19,7 +21,10 @@ derives further closure properties from those constructors:
 * `Nat.RecursiveIn.rfind'`: unbounded search starting at a given value, the oracle-relative form of
   `Nat.Partrec.rfind'`;
 * `Nat.RecursiveIn.cond`: a conditional with a guard computable in `O`, which evaluates only the
-  selected branch.
+  selected branch;
+* `Nat.RecursiveIn.exists_recursiveIn_ge`: **oracle extension**: if every oracle in `O` is extended
+  pointwise by an oracle in `O'`, in the order of `Part`, every function recursive in `O` is
+  extended pointwise by a function recursive in `O'`.
 
 The search `rfind'` is the closure property needed to evaluate the search instruction of a code,
 whose search starts at the second component of its input rather than at zero. The conditional is
@@ -116,6 +121,47 @@ protected theorem cond {c : ℕ → Bool} (hc : ComputableIn O c) (hf : Nat.Recu
   have hs := Nat.RecursiveIn.pair (Nat.Primrec.id.recursiveIn (O := O)) hg₀
   refine ((cond_unpair hc₁ hf).comp hs).of_eq fun n => ?_
   cases h : c n <;> simp [h, Seq.seq]
+
+/-- **Oracle extension.** If every oracle in `O` is extended pointwise by an oracle in `O'`, every
+function recursive in `O` is extended pointwise by a function recursive in `O'`: the same program,
+run against the oracles of `O'`, agrees with its run against `O` wherever the latter converges. -/
+theorem exists_recursiveIn_ge {O O' : Set (ℕ →. ℕ)} (hO : ∀ f ∈ O, ∃ h ∈ O', ∀ n, f n ≤ h n)
+    {g : ℕ →. ℕ} (hg : Nat.RecursiveIn O g) : ∃ g', Nat.RecursiveIn O' g' ∧ ∀ n, g n ≤ g' n := by
+  induction hg with
+  | zero => exact ⟨_, .zero, fun _ => le_rfl⟩
+  | succ => exact ⟨_, .succ, fun _ => le_rfl⟩
+  | left => exact ⟨_, .left, fun _ => le_rfl⟩
+  | right => exact ⟨_, .right, fun _ => le_rfl⟩
+  | oracle f hf =>
+    obtain ⟨h, hh, hfh⟩ := hO f hf
+    exact ⟨h, .oracle h hh, hfh⟩
+  | pair _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    exact ⟨_, .pair hf' hh', fun n => (monotone_fst.partMap.partSeq monotone_snd :
+      Monotone fun p : Part ℕ × Part ℕ => Nat.pair <$> p.1 <*> p.2)
+        (Prod.mk_le_mk.2 ⟨ef n, eh n⟩)⟩
+  | comp _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    exact ⟨_, .comp hf' hh', fun n => (monotone_snd.partBind monotone_fst :
+      Monotone fun p : (ℕ → Part ℕ) × Part ℕ => p.2.bind p.1)
+        (Prod.mk_le_mk.2 ⟨ef, eh n⟩)⟩
+  | prec _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    refine ⟨_, .prec hf' hh', fun p => ?_⟩
+    dsimp only
+    -- the recursion on the second component of `p` preserves extension at every step
+    induction (Nat.unpair p).2 with
+    | zero => exact ef _
+    | succ y ih =>
+      exact (monotone_fst.partBind monotone_snd :
+        Monotone fun q : Part ℕ × (ℕ → Part ℕ) => q.1.bind q.2)
+        (Prod.mk_le_mk.2 ⟨ih, fun _ => eh _⟩ : (_, _) ≤ (_, fun _ => h' _))
+  | rfind _ ihf =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    exact ⟨_, .rfind hf', fun a => Nat.rfind_mono fun _ => monotone_id.partMap (ef _)⟩
 
 end Nat.RecursiveIn
 
