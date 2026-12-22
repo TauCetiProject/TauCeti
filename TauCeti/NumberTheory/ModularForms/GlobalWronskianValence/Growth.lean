@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
-public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.Liouville
 
 /-!
 # Exponential growth of changing-weight Serre jets
