@@ -623,6 +623,12 @@ theorem upperBlockGLHom_apply (X : Multiplicative (Matrix m k A)) :
     upperBlockGLHom X = upperBlockGL X.toAdd :=
   (rfl)
 
+/-- The upper block unipotent matrix `fromBlocks 1 X 0 1` determines `X`. -/
+theorem upperBlockGLHom_injective :
+    Function.Injective (upperBlockGLHom : Multiplicative (Matrix m k A) →* GL (m ⊕ k) A) :=
+  fun X Y h ↦ by
+    simpa using congrArg (fun g : GL (m ⊕ k) A ↦ (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂) h
+
 /-- Lower block unipotent matrices multiply by adding their blocks. -/
 @[simp]
 theorem lowerBlockGL_add (X Y : Matrix k m A) :

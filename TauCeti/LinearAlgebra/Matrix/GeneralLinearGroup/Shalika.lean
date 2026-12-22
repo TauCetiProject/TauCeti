@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.Ring.Action.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -22,7 +23,7 @@ multiplication gives
   `u(X) diag(g, g) · u(Y) diag(h, h) = u(X + g Y g⁻¹) diag(g h, g h)`,
 
 so `S` is the semidirect product `Mₙ(R) ⋊ GLₙ(R)` of the additive group of matrices by the
-conjugation action of `GLₙ(R)` (`TauCeti.matrixConjMulAut`). This file constructs the
+conjugation action of `GLₙ(R) = Mₙ(R)ˣ` (`Units.conjMulAut`). This file constructs the
 homomorphism `(X, g) ↦ u(X) diag(g, g)` from that semidirect product (`TauCeti.shalikaHom`), proves
 that it is injective, defines `S` as its range (`TauCeti.shalikaSubgroup`), and characterizes `S`
 inside `GL₂ₙ(R)` as the invertible matrices of block form `!![A, B; 0, A]`
@@ -47,8 +48,6 @@ character. Two of its values constrain the representations admitting such functi
 
 ## Main definitions
 
-* `TauCeti.matrixConjMulAut`: the conjugation action `X ↦ g X g⁻¹` of `GLₙ(R)` on the additive
-  group of `n × n` matrices.
 * `TauCeti.shalikaHom`: the injective homomorphism `(X, g) ↦ u(X) diag(g, g)` from
   `Mₙ(R) ⋊ GLₙ(R)` to `GL₂ₙ(R)`.
 * `TauCeti.shalikaSubgroup`: the Shalika subgroup `S`, the range of `TauCeti.shalikaHom`.
@@ -86,25 +85,10 @@ section Ring
 
 variable [Ring R]
 
-/-- The conjugation action `X ↦ g X g⁻¹` of `GLₙ(R)` on the additive group of `n × n` matrices,
-as multiplicative automorphisms of `Multiplicative (Matrix n n R)`. This is Mathlib's conjugation
-action of the units `(Matrix n n R)ˣ` on the ring `Matrix n n R`. -/
-def matrixConjMulAut : GL n R →* MulAut (Multiplicative (Matrix n n R)) :=
-  (MulAutMultiplicative (Matrix n n R)).symm.toMonoidHom.comp
-    ((DistribMulAction.toAddAut (ConjAct (GL n R)) (Matrix n n R)).comp
-      ConjAct.toConjAct.toMonoidHom)
-
-/-- `GLₙ(R)` acts on matrices by conjugation. -/
-@[simp]
-theorem toAdd_matrixConjMulAut_apply (g : GL n R) (X : Multiplicative (Matrix n n R)) :
-    toAdd (matrixConjMulAut n R g X) =
-      (g : Matrix n n R) * toAdd X * ((g⁻¹ : GL n R) : Matrix n n R) :=
-  ConjAct.units_smul_def _ _
-
 /-- The **Shalika homomorphism** `(X, g) ↦ u(X) diag(g, g)` from the semidirect product
 `Mₙ(R) ⋊ GLₙ(R)` to `GL₂ₙ(R)`, where `u(X) = !![1, X; 0, 1]`. -/
 def shalikaHom :
-    Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R →* GL (n ⊕ n) R :=
+    Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R →* GL (n ⊕ n) R :=
   SemidirectProduct.lift upperBlockGLHom
     (fromBlocksGL.comp ((MonoidHom.id (GL n R)).prod (MonoidHom.id (GL n R))))
     fun g ↦ MonoidHom.ext fun X ↦ Units.ext <| by
@@ -113,7 +97,7 @@ def shalikaHom :
 variable {n R}
 
 /-- The Shalika homomorphism sends `(X, g)` to the product `u(X) diag(g, g)`. -/
-theorem shalikaHom_apply (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+theorem shalikaHom_apply (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     shalikaHom n R x = upperBlockGL (toAdd x.left) * fromBlocksGL (x.right, x.right) := by
   conv_lhs => rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul]
   simp only [shalikaHom, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr,
@@ -122,7 +106,7 @@ theorem shalikaHom_apply (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut
 
 /-- The Shalika homomorphism sends `(X, g)` to the block matrix `!![g, X g; 0, g]`. -/
 @[simp]
-theorem coe_shalikaHom (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+theorem coe_shalikaHom (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     (shalikaHom n R x : Matrix (n ⊕ n) (n ⊕ n) R) =
       fromBlocks (x.right : Matrix n n R) (toAdd x.left * (x.right : Matrix n n R)) 0 x.right := by
   rw [shalikaHom_apply, Units.val_mul, coe_upperBlockGL, coe_fromBlocksGL, fromBlocks_multiply]
@@ -154,7 +138,7 @@ theorem range_shalikaHom : (shalikaHom n R).range = shalikaSubgroup n R :=
 
 /-- `u(X) diag(g, g)` lies in the Shalika subgroup. -/
 theorem shalikaHom_mem_shalikaSubgroup
-    (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+    (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     shalikaHom n R x ∈ shalikaSubgroup n R :=
   ⟨x, rfl⟩
 
@@ -210,13 +194,13 @@ theorem scalar_mem_shalikaSubgroup (z : Rˣ) :
 variable (n R) in
 /-- The isomorphism `Mₙ(R) ⋊ GLₙ(R) ≃* S`, `(X, g) ↦ u(X) diag(g, g)`. -/
 noncomputable def shalikaEquiv :
-    Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R ≃* shalikaSubgroup n R :=
+    Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R ≃* shalikaSubgroup n R :=
   MonoidHom.ofInjective (shalikaHom_injective n R)
 
 /-- The isomorphism onto the Shalika subgroup is the Shalika homomorphism. -/
 @[simp]
 theorem coe_shalikaEquiv_apply
-    (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+    (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     (shalikaEquiv n R x : GL (n ⊕ n) R) = shalikaHom n R x :=
   (rfl)
 
@@ -235,7 +219,7 @@ noncomputable def shalikaLevi : shalikaSubgroup n R →* GL n R :=
 /-- The projection of `u(X) diag(g, g)` to `GLₙ(R)` is `g`. -/
 @[simp]
 theorem shalikaLevi_shalikaEquiv
-    (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+    (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     shalikaLevi n R (shalikaEquiv n R x) = x.right := by
   simp [shalikaLevi]
 
@@ -287,7 +271,7 @@ variable {n R} [CommRing R]
 
 /-- The determinant of `u(X) diag(g, g)` is `(det g) ^ 2`. -/
 @[simp]
-theorem det_shalikaHom (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+theorem det_shalikaHom (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     GeneralLinearGroup.det (shalikaHom n R x) = GeneralLinearGroup.det x.right ^ 2 :=
   Units.ext (by simp [det_fromBlocks_zero₂₁, sq])
 
@@ -314,7 +298,7 @@ noncomputable def shalikaCharacter : shalikaSubgroup n R →* M :=
 /-- The Shalika character takes the value `η(det g) ψ(tr X)` at `u(X) diag(g, g)`. -/
 @[simp]
 theorem shalikaCharacter_shalikaEquiv
-    (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
+    (x : Multiplicative (Matrix n n R) ⋊[Units.conjMulAut] GL n R) :
     shalikaCharacter n η ψ (shalikaEquiv n R x) =
       η (GeneralLinearGroup.det x.right) * ψ (trace (toAdd x.left)) := by
   simp only [shalikaCharacter, MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,

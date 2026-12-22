@@ -96,17 +96,20 @@ theorem apply_apply (ℓ : ShalikaFunctional ρ η ψ) (s : shalikaSubgroup n R)
   (IntertwiningMap.isIntertwining _ _ ℓ s v).trans (ofLinearCharacter_apply _ _ _)
 
 /-- A Shalika functional transforms under `u(X) = !![1, X; 0, 1]` by `ψ(tr X)`. -/
+@[simp]
 theorem apply_upperBlockGL (ℓ : ShalikaFunctional ρ η ψ) (X : Matrix n n R) (v : V) :
     ℓ (ρ (upperBlockGL X) v) = (ψ (trace X) : k) * ℓ v := by
   simpa using ℓ.apply_apply ⟨upperBlockGL X, upperBlockGL_mem_shalikaSubgroup X⟩ v
 
 /-- A Shalika functional transforms under `diag(g, g)` by `η(det g)`. -/
+@[simp]
 theorem apply_fromBlocksGL (ℓ : ShalikaFunctional ρ η ψ) (g : GL n R) (v : V) :
     ℓ (ρ (fromBlocksGL (g, g)) v) = (η (GeneralLinearGroup.det g) : k) * ℓ v := by
   simpa using ℓ.apply_apply ⟨fromBlocksGL (g, g), fromBlocksGL_mem_shalikaSubgroup g⟩ v
 
 /-- A Shalika functional transforms under the scalar matrix `z` by `η(z) ^ n`, where `n` is the
 cardinality of the index type. -/
+@[simp]
 theorem apply_scalar (ℓ : ShalikaFunctional ρ η ψ) (z : Rˣ) (v : V) :
     ℓ (ρ (GeneralLinearGroup.scalar (n ⊕ n) z) v) = (η z : k) ^ Fintype.card n * ℓ v := by
   simpa using
