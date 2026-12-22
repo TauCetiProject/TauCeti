@@ -136,8 +136,8 @@ variable (hq : q ≠ 0) (μ : X)
 theorem weightFunctional_negativeHalf_mul_k_mul_positiveHalf (x : H) (w : Y) (z : H) :
     weightFunctional D hq μ (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
       ε x * (q ^ D.pairing μ w * ε z) := by
-  rw [weightFunctional, LinearMap.comp_apply, highestProj_mon, map_smul, smul_eq_mul, mul_comm]
-  rfl
+  rw [weightFunctional, LinearMap.comp_apply, highestProj_mon, map_smul,
+    AlgHom.toLinearMap_apply, smul_eq_mul, mul_comm]
 
 /-- The functional is `1` at `1`. -/
 @[simp]

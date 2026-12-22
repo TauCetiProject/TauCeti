@@ -47,4 +47,18 @@ theorem specializedToral_mem_specializedNegativeBorel (a : ToralIndex ι Y) :
     specializedToral D k a ∈ specializedNegativeBorel D k :=
   Algebra.subset_adjoin (Or.inr ⟨a, rfl⟩)
 
+theorem specializedK_mem_specializedNegativeBorel (y : Y) :
+    specializedK D k y ∈ specializedNegativeBorel D k :=
+  specializedToral_inl D k y ▸ specializedToral_mem_specializedNegativeBorel D k (.inl y)
+
+theorem specializedToralBinomial_mem_specializedNegativeBorel (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToralBinomial D k y c n ∈ specializedNegativeBorel D k :=
+  specializedToral_inr_inl D k y c n ▸
+    specializedToral_mem_specializedNegativeBorel D k (.inr (.inl (y, c, n)))
+
+theorem specializedSimpleToralBinomial_mem_specializedNegativeBorel (i : ι) (n : ℕ) :
+    specializedSimpleToralBinomial D k i n ∈ specializedNegativeBorel D k :=
+  specializedToral_inr_inr D k i n ▸
+    specializedToral_mem_specializedNegativeBorel D k (.inr (.inr (i, n)))
+
 end TauCeti.QuantizedEnvelopingAlgebra

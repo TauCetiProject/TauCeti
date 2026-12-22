@@ -28,14 +28,14 @@ before they are specialized.
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
 * `specializedToral`: the family of all toral generators of `U_R`, indexed by `ToralIndex`.
-* `integralToralCharacter`, `specializedToralCharacter`: the values at the toral generators attached
+* `integralToralValue`, `specializedToralValue`: the values at the toral generators attached
   to a weight, in `A` and in `R`.
 
 ## Main results
 
 * `specializedToralBinomial_mul_specializedDividedF`: the commutation of `[K_y; c choose m]` with
   `Fᵢ^(n)`.
-* `specializedToralCharacter_eq`: over a field, `specializedToralCharacter` in terms of the image
+* `specializedToralValue_eq`: over a field, `specializedToralValue` in terms of the image
   `q` of `v`.
 
 ## References
@@ -173,73 +173,74 @@ noncomputable def specializedToral : ToralIndex ι Y → IntegralFormBaseChange 
     specializedToral D R (.inr (.inr (i, n))) = specializedSimpleToralBinomial D R i n :=
   (rfl)
 
-section ToralCharacter
+section ToralValue
 
 omit [DecidableEq ι]
 
 /-- The values in `ℤ[v, v⁻¹]` at the toral generators attached to the weight `μ`: `v^⟨μ, y⟩` at
 `K_y`, `[⟨μ, y⟩ + c choose n]` at `[K_y; c choose n]`, and `[⟨μ, hᵢ⟩ choose n]` in the parameter
 `v^dᵢ` at `[Kᵢ; 0 choose n]`. -/
-noncomputable def integralToralCharacter (μ : X) : ToralIndex ι Y → ℤ[T;T⁻¹] :=
+noncomputable def integralToralValue (μ : X) : ToralIndex ι Y → ℤ[T;T⁻¹] :=
   Sum.elim (fun y => T (D.pairing μ y))
     (Sum.elim (fun p => signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)
       fun p => laurentEval (genericUnit ℤ ^ D.symmetrizer p.1)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2))
 
-@[simp] theorem integralToralCharacter_inl (μ : X) (y : Y) :
-    integralToralCharacter D μ (.inl y) = T (D.pairing μ y) :=
+@[simp] theorem integralToralValue_inl (μ : X) (y : Y) :
+    integralToralValue D μ (.inl y) = T (D.pairing μ y) :=
   (rfl)
 
-@[simp] theorem integralToralCharacter_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
-    integralToralCharacter D μ (.inr (.inl (y, c, n))) =
+@[simp] theorem integralToralValue_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
+    integralToralValue D μ (.inr (.inl (y, c, n))) =
       signedLaurentQuantumBinomial (D.pairing μ y + c) n :=
   (rfl)
 
-@[simp] theorem integralToralCharacter_inr_inr (μ : X) (i : ι) (n : ℕ) :
-    integralToralCharacter D μ (.inr (.inr (i, n))) =
+@[simp] theorem integralToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
+    integralToralValue D μ (.inr (.inr (i, n))) =
       laurentEval (genericUnit ℤ ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n) :=
   (rfl)
 
 /-- The values in `R` at the toral generators attached to the weight `μ`: the images of the values
-`integralToralCharacter D μ` in `ℤ[v, v⁻¹]`. -/
-noncomputable def specializedToralCharacter (μ : X) (a : ToralIndex ι Y) : R :=
-  algebraMap ℤ[T;T⁻¹] R (integralToralCharacter D μ a)
+`integralToralValue D μ` in `ℤ[v, v⁻¹]`. -/
+noncomputable def specializedToralValue (μ : X) (a : ToralIndex ι Y) : R :=
+  algebraMap ℤ[T;T⁻¹] R (integralToralValue D μ a)
 
-theorem specializedToralCharacter_def (μ : X) (a : ToralIndex ι Y) :
-    specializedToralCharacter D R μ a = algebraMap ℤ[T;T⁻¹] R (integralToralCharacter D μ a) :=
+theorem specializedToralValue_def (μ : X) (a : ToralIndex ι Y) :
+    specializedToralValue D R μ a = algebraMap ℤ[T;T⁻¹] R (integralToralValue D μ a) :=
   (rfl)
 
-@[simp] theorem specializedToralCharacter_inl (μ : X) (y : Y) :
-    specializedToralCharacter D R μ (.inl y) = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) :=
+@[simp] theorem specializedToralValue_inl (μ : X) (y : Y) :
+    specializedToralValue D R μ (.inl y) = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) :=
   (rfl)
 
-@[simp] theorem specializedToralCharacter_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
-    specializedToralCharacter D R μ (.inr (.inl (y, c, n))) =
+@[simp] theorem specializedToralValue_inr_inl (μ : X) (y : Y) (c : ℤ) (n : ℕ) :
+    specializedToralValue D R μ (.inr (.inl (y, c, n))) =
       algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) :=
   (rfl)
 
-@[simp] theorem specializedToralCharacter_inr_inr (μ : X) (i : ι) (n : ℕ) :
-    specializedToralCharacter D R μ (.inr (.inr (i, n))) =
+@[simp] theorem specializedToralValue_inr_inr (μ : X) (i : ι) (n : ℕ) :
+    specializedToralValue D R μ (.inr (.inr (i, n))) =
       algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) :=
   (rfl)
 
 /-- The values at the toral generators attached to the weight `μ` over a field, in terms of the
-image `q` of `v`. -/
-theorem specializedToralCharacter_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (μ : X) :
-    specializedToralCharacter D K μ = Sum.elim (fun y => laurentParameter K ^ D.pairing μ y)
-      (Sum.elim (fun p => algebraMap ℤ[T;T⁻¹] K
+image `q` of `v`: `q^⟨μ, y⟩` at `K_y`, the value at `q` of `[⟨μ, y⟩ + c choose n]` at
+`[K_y; c choose n]`, and the value at `q^dᵢ` of `[⟨μ, hᵢ⟩ choose n]` at `[Kᵢ; 0 choose n]`. -/
+theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (μ : X) :
+    specializedToralValue D K μ = Sum.elim (fun y => laurentParameter K ^ D.pairing μ y)
+      (Sum.elim (fun p => laurentEval (laurentParameterUnit K)
           (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2))
         fun p => laurentEval (R := ℤ) (laurentParameterUnit K ^ D.symmetrizer p.1)
           (signedLaurentQuantumBinomial (D.pairing μ (D.coroot p.1)) p.2)) := by
   funext a
   rcases a with y | ⟨y, c, n⟩ | ⟨i, n⟩
   · exact algebraMap_T_eq_laurentParameter_zpow K _
-  · rfl
+  · exact algebraMap_eq_laurentEval_laurentParameter _
   · exact algebraMap_laurentEval_genericUnit_pow _ _
 
-end ToralCharacter
+end ToralValue
 
 end QuantizedEnvelopingAlgebra
 
