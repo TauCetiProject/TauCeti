@@ -116,8 +116,9 @@ theorem val_apply_mem_Ioo (x : PlanarMatching k) {a b : Fin k} (hab : a < b)
     (hb : b < x.val.val a) : x.val.val b ∈ Set.Ioo a (x.val.val a) :=
   x.property.apply_mem_Ioo x.val.property.involutive hab hb
 
-/-- The number of points strictly inside an arc is even. -/
-theorem even_val_apply_sub_sub_one (x : PlanarMatching k) {i : Fin k} (_ : i < x.val.val i) :
+/-- The number of points strictly inside an arc is even. If `i` is the larger end of its arc, then
+the truncated subtraction gives `0`. -/
+theorem even_val_apply_sub_sub_one (x : PlanarMatching k) (i : Fin k) :
     Even ((x.val.val i : ℕ) - i - 1) := by
   rw [← Fin.card_Ioo]
   refine x.val.prop.even_card_of_mapsTo fun j hj => ?_
@@ -129,11 +130,11 @@ are matched among themselves, so their number is even. -/
 theorem odd_val_add_val_apply (x : PlanarMatching k) (i : Fin k) :
     Odd ((i : ℕ) + x.val.val i) := by
   rcases lt_or_gt_of_ne (x.val.apply_ne i) with h | h
-  · have h' := x.even_val_apply_sub_sub_one (i := x.val.val i) (by rwa [x.val.apply_apply])
+  · have h' := x.even_val_apply_sub_sub_one (x.val.val i)
     rw [x.val.apply_apply] at h'
     have := Fin.lt_def.mp h
     grind
-  · have h' := x.even_val_apply_sub_sub_one h
+  · have h' := x.even_val_apply_sub_sub_one i
     have := Fin.lt_def.mp h
     grind
 

@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Generator
-public import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.PlanarMatching.DyckWord
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Order.Fin.SkipPair
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Ring
 
 /-!
 # The sign of a Temperley–Lieb diagram

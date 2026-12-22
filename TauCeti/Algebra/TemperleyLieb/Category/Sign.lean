@@ -10,7 +10,6 @@ public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Sign
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.Combinatorics.PlanarMatching.Sign
-import Mathlib.Tactic.Module
 
 /-!
 # The Temperley–Lieb categories at opposite loop values
