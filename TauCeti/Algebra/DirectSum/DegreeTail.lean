@@ -48,6 +48,12 @@ theorem degreeTail_def (n : ℕ) :
 theorem le_degreeTail {n : ℕ} {i : ι} (hi : (n : ℤ) ≤ d i) : ℳ i ≤ degreeTail ℳ d n :=
   le_iSup_of_le i (le_iSup_of_le hi le_rfl)
 
+/-- Increasing the degree of every component enlarges the tail at each fixed cutoff. -/
+theorem degreeTail_mono_degree {d d' : ι → ℤ} {n : ℕ} (h : ∀ i, d i ≤ d' i) :
+    degreeTail ℳ d n ≤ degreeTail ℳ d' n := by
+  rw [degreeTail_def]
+  exact iSup_le fun i ↦ iSup_le fun hi ↦ le_degreeTail ℳ d' (hi.trans (h i))
+
 /-- Higher degree tails are smaller. -/
 theorem degreeTail_antitone : Antitone (degreeTail ℳ d) := by
   intro m n hmn

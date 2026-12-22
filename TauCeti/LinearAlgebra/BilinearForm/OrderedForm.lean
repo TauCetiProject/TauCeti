@@ -7,10 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.Logic.Equiv.Fin.Rotate
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 
 /-!
 # Ordered bilinear forms for finite sequences of vectors
@@ -438,14 +437,11 @@ example {R N : Type*} [CommRing R] [AddCommGroup N] [Module R N]
 -- On the triangle of `ℙ²`, `![1, 1, 1]` has `orderedForm` value `2` in clockwise order and `4`
 -- in counterclockwise order.
 example :
-    let ω : LinearMap.BilinForm ℤ (Fin 2 → ℤ) :=
-      (Matrix.detRowAlternating (R := ℤ) (n := Fin 2)).toMultilinearMap.toBilinMap
-    ω.orderedForm ![![-1, -1], ![0, 1], ![1, 0]] ![1, 1, 1] ![1, 1, 1] = 2 ∧
-      ω.orderedForm ![![1, 0], ![0, 1], ![-1, -1]] ![1, 1, 1] ![1, 1, 1] = 4 := by
-  intro ω
-  have hω (a b : Fin 2 → ℤ) : ω a b = a 0 * b 1 - a 1 * b 0 := by
-    simpa [ω, Matrix.det] using Matrix.det_fin_two ![a, b]
-  constructor <;> simp [orderedForm_apply, hω, Finset.sum_filter, Fin.sum_univ_three]
+    (TauCeti.planeDetForm (R := ℤ)).orderedForm ![![-1, -1], ![0, 1], ![1, 0]]
+      ![1, 1, 1] ![1, 1, 1] = 2 ∧
+      (TauCeti.planeDetForm (R := ℤ)).orderedForm ![![1, 0], ![0, 1], ![-1, -1]]
+        ![1, 1, 1] ![1, 1, 1] = 4 := by
+  constructor <;> simp [orderedForm_apply, Finset.sum_filter, Fin.sum_univ_three]
 
 end Checks
 

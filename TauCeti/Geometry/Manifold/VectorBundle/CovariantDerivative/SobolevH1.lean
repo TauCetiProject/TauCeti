@@ -394,6 +394,12 @@ theorem energyForm_ofSmooth (u v : Cₛ^∞⟮I; F, V⟯) :
 theorem energyForm_comm (w v : cov.SobolevH1) : energyForm w v = energyForm v w := by
   rw [energyForm_apply, energyForm_apply, real_inner_comm, real_inner_comm (toLp cov w)]
 
+/-- A weak eigensection identity can also be evaluated with the eigensection in the test slot. -/
+theorem energyForm_apply_eq_mul_inner_toLp_of_eigen {w : cov.SobolevH1} {μ : ℝ}
+    (hw : ∀ v, energyForm w v = μ * ⟪toLp cov w, toLp cov v⟫_ℝ) (v : cov.SobolevH1) :
+    energyForm v w = μ * ⟪toLp cov v, toLp cov w⟫_ℝ := by
+  rw [energyForm_comm, hw, real_inner_comm]
+
 /-- The energy form is nonnegative on the diagonal. -/
 theorem energyForm_self_nonneg (w : cov.SobolevH1) : 0 ≤ energyForm w w := by
   induction w using induction_on with

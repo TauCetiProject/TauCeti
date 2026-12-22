@@ -10,13 +10,13 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.B
 public import TauCeti.Topology.Algebra.Module.Determinant
 public import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.SignType.Basic
 import TauCeti.Dynamics.PeriodicPts.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
-import TauCeti.Logic.Function.Iterate
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Dynamics.PeriodicPts.FixedPointIndex.Orbit
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -83,6 +83,14 @@ have least period `m`. The indices of `φ_τ` and of `φ_τ^[2]` then give
 `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq_of_iterate`); for `m = 2` the second
 comes instead from the sign of `det (1 - P²)` that the index of the `m`-th iterates gives.
 
+**Near the resonance.** The signs of `det (1 + ·)` are also known close to a resonance of a smooth
+family, with no index of the `2 m`-th iterates. Let `φ s` be a family of maps of the plane, jointly
+`C¹` near `(t, x₀)`, with `φ t x₀ = x₀` and `P = D(φ t)_{x₀}` of determinant one with
+`det (1 - Pᵐ) = 0`. Then `det (1 + D((φ s)^[m])_x) > 0` for `(s, x)` near `(t, x₀)`
+(`TauCeti.eventually_det_one_add_fderiv_iterate_pos`), since `Pᵐ` has determinant one and the
+eigenvalue `1`, so `det (1 + Pᵐ) = 4`; and `det (1 + D(φ s)_x) > 0` there when `P` does not have
+the eigenvalue `-1` (`TauCeti.eventually_det_one_add_fderiv_pos`), since `|trace P| ≤ 2`.
+
 For a periodic orbit or a fixed point of an area-preserving surface map these signs are the
 labels of its orbit torus in a transcritical resonance, which
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Transcritical` reads off.
@@ -96,8 +104,6 @@ labels of its orbit torus in a transcritical resonance, which
 
 ## Main results
 
-* `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul`: the fixed-point index of `φ^[N]`,
-  for a multiple `N` of `m`, near a fixed point and one nondegenerate orbit of period `m`.
 * `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_add_mul_eq`: the index identity.
 * `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq`: the orbit keeps its sign.
 * `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_eq`: the fixed point keeps the sign
@@ -109,6 +115,10 @@ labels of its orbit torus in a transcritical resonance, which
 * `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq_of_iterate`,
   `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_add_eq_of_iterate`: for the iterates of a
   homotopy of maps, the fixed point keeps the signs of `det (1 - P)` and `det (1 + P)`.
+* `TauCeti.eventually_det_one_add_fderiv_iterate_pos`,
+  `TauCeti.eventually_det_one_add_fderiv_pos`: near a resonant fixed point of a smooth family of
+  plane maps, the `m`-th iterates have `det (1 + D) > 0`, and so do the maps when the return map
+  does not have the eigenvalue `-1`.
 
 ## References
 
@@ -122,77 +132,6 @@ labels of its orbit torus in a transcritical resonance, which
 public section
 
 open Function Set TopologicalSpace
-open scoped Manifold
-
-namespace ContinuousMap
-
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **The fixed-point index of an iterate near a fixed point and a periodic orbit.** Let `φ` have a
-fixed point `p` and a point `q` of least period `m ≥ 2`, let `m` divide `N`, and suppose that the
-points of `U` fixed by `φ^[N]` are `p` and the orbit `φ^[i] q`, `i < m`. If `φ` has derivative `P`
-at `p`, is differentiable along the orbit, and `φ^[N]` has derivative `Q` at `q`, with `1 - Pᴺ` and
-`1 - Q` invertible, then the fixed-point index of `φ^[N]` on `U` is
-`sign det (1 - Pᴺ) + m sign det (1 - Q)`. -/
-theorem fixedPointIndex_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m N : ℕ} (hm : 1 < m)
-    (hN : m ∣ N) {U : Opens E} {p q : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
-    (hU : {z | z ∈ U ∧ φ^[N] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
-    {P Q : E →L[ℝ] E} (hP : HasFDerivAt φ P p) (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q))
-    (hQ : HasFDerivAt φ^[N] Q q) (hP' : (1 - P ^ N).det ≠ 0) (hQ' : (1 - Q).det ≠ 0) :
-    ((⟨φ^[N], φ.continuous.iterate N⟩ : C(E, E)).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - P ^ N).det + m * SignType.sign (1 - Q).det := by
-  classical
-  set f : C(U, E) := (⟨φ^[N], φ.continuous.iterate N⟩ : C(E, E)).comp U.subtypeVal
-  have hmem (z : E) (hz : z ∈ insert p (range fun i : Fin m ↦ φ^[i] q)) : z ∈ U ∧ φ^[N] z = z :=
-    (Set.ext_iff.1 hU z).2 hz
-  have hpU := (hmem p (mem_insert _ _)).1
-  -- The points of the orbit, as points of `U`.
-  let o : Fin m → U := fun i ↦ ⟨φ^[i] q, (hmem _ (mem_insert_of_mem _ ⟨i, rfl⟩)).1⟩
-  have hq_mem : q ∈ periodicPts φ := minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)
-  have ho : Injective o := fun i j hij ↦ Fin.ext <|
-    iterate_injOn_Iio_minimalPeriod (f := φ) (by simp [hq]) (by simp [hq])
-      (congrArg Subtype.val hij)
-  -- The fixed point `p`, of least period `1`, is not on the orbit, of least period `m > 1`.
-  have hpo : (⟨p, hpU⟩ : U) ∉ Finset.univ.image o := by
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    intro i hi
-    have h₁ : minimalPeriod φ (φ^[i] q) = m := by rw [minimalPeriod_apply_iterate hq_mem, hq]
-    have h₂ : minimalPeriod φ p = 1 := minimalPeriod_eq_one_iff_isFixedPt.2 hp
-    rw [show φ^[i] q = p from congrArg Subtype.val hi, h₂] at h₁
-    omega
-  have hfix : {z | f z = z} = ↑(insert ⟨p, hpU⟩ (Finset.univ.image o)) := by
-    ext z
-    have h := Set.ext_iff.1 hU z
-    simp only [mem_ofPred_eq, mem_insert_iff, mem_range, SetLike.coe_mem, true_and] at h
-    simp only [mem_ofPred_eq, Finset.coe_insert, Finset.coe_image, Finset.coe_univ, image_univ,
-      mem_insert_iff, mem_range, Subtype.ext_iff, o]
-    exact h
-  -- `φ^[N]` is differentiable along the orbit, and `det (1 - d(φ^[N]))` is constant there.
-  have hdiff (i : ℕ) : DifferentiableAt ℝ φ^[N] (φ^[i] q) :=
-    mdifferentiableAt_iff_differentiableAt.1 <| TauCeti.mdifferentiableAt_iterate fun j _ ↦ by
-      rw [← iterate_add_apply]
-      exact (hφ (j + i)).mdifferentiableAt
-  have hdet (i : ℕ) : (1 - fderiv ℝ φ^[N] (φ^[i] q)).det = (1 - Q).det := by
-    have h := TauCeti.det_id_sub_fixedPointDerivative_apply_iterate (I := 𝓘(ℝ, E))
-      (isPeriodicPt_iff_minimalPeriod_dvd.2 (hq ▸ hN) : IsPeriodicPt φ N q)
-      (fun j ↦ (hφ j).mdifferentiableAt) i
-    rw [TauCeti.det_id_sub_fixedPointDerivative_modelSpace,
-      TauCeti.det_id_sub_fixedPointDerivative_modelSpace, hQ.fderiv] at h
-    simpa [ContinuousLinearMap.det, Module.End.one_eq_id] using h
-  -- Every fixed point of `φ^[N]` in `U`, `p` or a point of the orbit, is nondegenerate.
-  have hfp (x : U) (hx : f x = x) :
-      HasFDerivAt φ^[N] (fderiv ℝ φ^[N] x) x ∧ (1 - fderiv ℝ φ^[N] x).det ≠ 0 := by
-    obtain hx | ⟨i, hi⟩ : (x : E) = p ∨ ∃ i : Fin m, φ^[i] q = x := by
-      simpa [eq_comm] using (Set.ext_iff.1 hU x).1 ⟨x.property, hx⟩
-    · exact hx ▸ ⟨(hP.iterate hp N).differentiableAt.hasFDerivAt, (hP.iterate hp N).fderiv ▸ hP'⟩
-    · exact hi ▸ ⟨(hdiff i).hasFDerivAt, (hdet i).symm ▸ hQ'⟩
-  rw [f.fixedPointIndex_eq_sum_sign_det (hfix ▸ Finset.finite_toSet _) (φ := φ^[N])
-    (f' := fderiv ℝ φ^[N]) (fun _ ↦ rfl) (fun x hx ↦ (hfp x hx).1) fun x hx ↦ (hfp x hx).2]
-  simp only [hfix, Finset.finite_toSet_toFinset]
-  rw [Finset.sum_insert hpo, Finset.sum_image fun i _ j _ hij ↦ ho hij, (hP.iterate hp N).fderiv]
-  simp [o, hdet]
-
-end ContinuousMap
 
 namespace ContinuousMap.Homotopy
 
@@ -314,28 +253,6 @@ theorem sign_det_one_sub_pow_eq (hH : H.IsTranscritical U p₀ p₁ q₀ q₁)
   (SignType.eq_and_eq_of_coe_add_mul_eq hH.one_lt (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
     (hH.sign_det_one_sub_pow_add_mul_eq hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')).2.symm
 
-/-- The fixed-point index of `φ^[m] ∘ φ^[m]` on `U` at either end of a transcritical resonance,
-when every point of `U` fixed by `φ^[2 m]` is fixed by `φ^[m]`: the fixed point counts with the
-sign of `det (1 - Pᵐ Pᵐ)` and each point of the orbit with that of `det (1 - Q Q)`. -/
-private theorem fixedPointIndex_iterate_comp_iterate (φ : C(E, E)) (hm : 1 < m) {p q : E}
-    (hp : φ p = p) (hq : minimalPeriod φ q = m)
-    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
-    (h : ∀ z ∈ U, φ^[2 * m] z = z → φ^[m] z = z) {P Q : E →L[ℝ] E} (hP : HasFDerivAt φ P p)
-    (hφ : ∀ i, DifferentiableAt ℝ φ (φ^[i] q)) (hQ : HasFDerivAt φ^[m] Q q)
-    (hP' : (1 - (P ^ m) ∘L (P ^ m)).det ≠ 0) (hQ' : (1 - Q ∘L Q).det ≠ 0) :
-    (((⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp
-        ⟨φ^[m], φ.continuous.iterate m⟩).comp U.subtypeVal).fixedPointIndex =
-      SignType.sign (1 - (P ^ m) ∘L (P ^ m)).det + m * SignType.sign (1 - Q ∘L Q).det := by
-  -- `φ^[m] ∘ φ^[m]` is `φ^[2 m]`, with derivatives `Pᵐ Pᵐ = P²ᵐ` at `p` and `Q Q` at `q`.
-  have hcomp : (⟨φ^[m], φ.continuous.iterate m⟩ : C(E, E)).comp ⟨φ^[m], φ.continuous.iterate m⟩ =
-      ⟨φ^[2 * m], φ.continuous.iterate _⟩ :=
-    ContinuousMap.ext fun z ↦ by simp [two_mul, iterate_add_apply]
-  rw [← P.pow_two_mul_eq_comp] at hP' ⊢
-  rw [hcomp]
-  exact fixedPointIndex_iterate_eq_sign_det_add_mul φ hm (dvd_mul_left m 2) hp hq
-    ((setOf_mem_and_iterate_mul_eq h).trans hU) hP hφ
-    (hQ.iterate_two_mul_of_iterate (hq ▸ iterate_minimalPeriod)) hP' hQ'
-
 /-- **The index identity at a transcritical resonance, for the iterates `φ_τ^[2 m]`.** Suppose
 moreover that the points `(τ, z)` of `[0, 1] × U` fixed by the square `z ↦ H (τ, H (τ, z))` of the
 homotopy form a compact set and that, at `τ = 0` and `τ = 1`, every point of `U` fixed by
@@ -355,10 +272,10 @@ theorem sign_det_one_sub_pow_comp_pow_add_mul_eq (hH : H.IsTranscritical U p₀ 
     (hQ₀' : (1 - Q₀ ∘L Q₀).det ≠ 0) (hQ₁' : (1 - Q₁ ∘L Q₁).det ≠ 0) :
     (SignType.sign (1 - (P₀ ^ m) ∘L (P₀ ^ m)).det : ℤ) + m * SignType.sign (1 - Q₀ ∘L Q₀).det =
       SignType.sign (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det + m * SignType.sign (1 - Q₁ ∘L Q₁).det := by
-  rw [← fixedPointIndex_iterate_comp_iterate φ₀ hH.one_lt hH.apply_left hH.minimalPeriod_left
-      hH.setOf_left h₀ hP₀ hφ₀ hQ₀ hP₀' hQ₀',
-    ← fixedPointIndex_iterate_comp_iterate φ₁ hH.one_lt hH.apply_right hH.minimalPeriod_right
-      hH.setOf_right h₁ hP₁ hφ₁ hQ₁ hP₁' hQ₁']
+  rw [← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul φ₀ hH.one_lt hH.apply_left
+      hH.minimalPeriod_left hH.setOf_left h₀ hP₀ hφ₀ hQ₀ hP₀' hQ₀',
+    ← fixedPointIndex_iterate_comp_iterate_eq_sign_det_add_mul φ₁ hH.one_lt hH.apply_right
+      hH.minimalPeriod_right hH.setOf_right h₁ hP₁ hφ₁ hQ₁ hP₁' hQ₁']
   exact fixedPointIndex_eq_of_homotopy ((H.comp H).compContinuousMap U.subtypeVal) (by
     simpa only [compContinuousMap_apply, comp_apply, Opens.subtypeVal_apply] using hK)
 
@@ -483,3 +400,62 @@ theorem sign_det_one_add_eq_of_iterate (hH : (Ψ.iterate m).IsTranscritical U p�
 end IsTranscritical
 
 end ContinuousMap.Homotopy
+
+namespace TauCeti
+
+open Topology
+
+/-- **The orbits near a resonant fixed point have `det (1 + Q) > 0`.** Let `φ s` be a family of
+maps of the plane, jointly `C¹` near `(t, x₀)`, with a fixed point `φ t x₀ = x₀` whose return map
+`P = D(φ t)_{x₀}` has determinant one and a power `Pᵐ` with the eigenvalue `1`,
+`det (1 - Pᵐ) = 0`. Then `det (1 + D((φ s)^[m])_x) > 0` for `(s, x)` near `(t, x₀)`: there
+`D((φ s)^[m])_x` is close to `Pᵐ`, which has determinant one and the eigenvalue `1`, so that
+`det (1 + Pᵐ) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`). At a resonance of an
+area-preserving map this is the sign of `det (1 + Q)` for the return maps `Q` of the orbits of
+period `m` close to the fixed point, which the fixed-point index of the `m`-th iterates does not
+see. -/
+theorem eventually_det_one_add_fderiv_iterate_pos {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ} {t : ℝ}
+    {x₀ : Fin 2 → ℝ} {m : ℕ} (hφ : ContDiffAt ℝ 1 (uncurry φ) (t, x₀)) (hx₀ : φ t x₀ = x₀)
+    (hdet : (fderiv ℝ (φ t) x₀).det = 1) (hres : (1 - fderiv ℝ (φ t) x₀ ^ m).det = 0) :
+    ∀ᶠ y in 𝓝 (t, x₀), 0 < (1 + fderiv ℝ (φ y.1)^[m] y.2).det := by
+  -- The derivative of the `m`-th iterate depends continuously on the map and the point.
+  have hG : ContDiffAt ℝ 1 (uncurry fun s ↦ (φ s)^[m]) (t, x₀) :=
+    contDiffAt_uncurry_iterate fun j _ ↦ by rwa [iterate_fixed hx₀]
+  have hc : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦ (1 + fderiv ℝ (φ y.1)^[m] y.2).det) (t, x₀) :=
+    ContinuousLinearMap.continuous_det.continuousAt.comp
+      (continuousAt_const.add (hG.fderiv_slice (m := 0) (by norm_num)).continuousAt)
+  refine hc.eventually (lt_mem_nhds ?_)
+  -- At the fixed point the derivative of the `m`-th iterate is `Pᵐ`.
+  have hP : HasFDerivAt (φ t) (fderiv ℝ (φ t) x₀) x₀ :=
+    (hφ.comp (x := x₀) (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+      one_ne_zero |>.hasFDerivAt
+  simp only [(hP.iterate hx₀ m).fderiv]
+  -- Read `det (1 + Pᵐ) = 4` through the matrix of `P`.
+  set M := LinearMap.toMatrix' (fderiv ℝ (φ t) x₀ : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)
+  have hM : LinearMap.toMatrix' ((fderiv ℝ (φ t) x₀ ^ m : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) :
+      (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) = M ^ m := by
+    rw [ContinuousLinearMap.toLinearMap_pow, LinearMap.toMatrix'_pow]
+  have hMdet : M.det = 1 := by rwa [LinearMap.det_toMatrix']
+  rw [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix', hM] at hres
+  rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', hM,
+    Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero (by rw [Matrix.det_pow, hMdet, one_pow])
+      hres]
+  norm_num
+
+/-- **Maps near a resonant fixed point have `det (1 + D) > 0` there.** Let `φ s` be a family of maps
+of the plane, jointly `C¹` near `(t, x₀)`, such that `P = D(φ t)_{x₀}` has determinant one, a
+nonzero power `Pᵐ` with the eigenvalue `1`, and not the eigenvalue `-1`. Then
+`det (1 + D(φ s)_x) > 0` for `(s, x)` near `(t, x₀)`, since `|trace P| ≤ 2` and so
+`det (1 + P) = 2 + trace P > 0`
+(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`). At a resonance of
+order `m ≥ 3` of an area-preserving map this is the sign of `det (1 + P)` for the return maps of
+the fixed points close to the resonant one. -/
+theorem eventually_det_one_add_fderiv_pos {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ} {t : ℝ}
+    {x₀ : Fin 2 → ℝ} {m : ℕ} (hφ : ContDiffAt ℝ 1 (uncurry φ) (t, x₀))
+    (hdet : (fderiv ℝ (φ t) x₀).det = 1) (hm : m ≠ 0)
+    (hres : (1 - fderiv ℝ (φ t) x₀ ^ m).det = 0) (hP : (1 + fderiv ℝ (φ t) x₀).det ≠ 0) :
+    ∀ᶠ y in 𝓝 (t, x₀), 0 < (1 + fderiv ℝ (φ y.1) y.2).det :=
+  (hφ.fderiv_slice (m := 0) (by norm_num)).continuousAt.eventually
+    (ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hdet hm hres hP)
+
+end TauCeti

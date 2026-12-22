@@ -46,6 +46,12 @@ Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swap
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
+
+The lemmas `Equiv.sumSumSumComm_apply_inl`, `Equiv.sumSumSumComm_apply_inr`,
+`Equiv.sumSumSumComm_apply_sumMap_inl`, and `Equiv.sumSumSumComm_apply_sumMap_inr` compute
+Mathlib's `Equiv.sumSumSumComm` on the two summands `α ⊕ β` and `γ ⊕ δ` and on their `Sum.map`
+images. They are not simp lemmas: Mathlib's simp lemma `Equiv.sumSumSumComm_apply` rewrites their
+left-hand sides first.
 -/
 
 public section
@@ -258,5 +264,33 @@ variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
       .inr (.inr (.inr (.inr d))) := (rfl)
 
 end SumInterleave
+
+section SumSumSumComm
+
+variable (α β γ δ : Type*)
+
+/-- `Equiv.sumSumSumComm` sends the first summand `α ⊕ β` into `(α ⊕ γ) ⊕ (β ⊕ δ)` via
+`Sum.map Sum.inl Sum.inl`. -/
+theorem sumSumSumComm_apply_inl (x : α ⊕ β) :
+    sumSumSumComm α β γ δ (Sum.inl x) = Sum.map Sum.inl Sum.inl x := by
+  cases x <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends the second summand `γ ⊕ δ` into `(α ⊕ γ) ⊕ (β ⊕ δ)` via
+`Sum.map Sum.inr Sum.inr`. -/
+theorem sumSumSumComm_apply_inr (y : γ ⊕ δ) :
+    sumSumSumComm α β γ δ (Sum.inr y) = Sum.map Sum.inr Sum.inr y := by
+  cases y <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends `Sum.map Sum.inl Sum.inl x` to the first summand `Sum.inl x`. -/
+theorem sumSumSumComm_apply_sumMap_inl (x : α ⊕ γ) :
+    sumSumSumComm α β γ δ (Sum.map Sum.inl Sum.inl x) = Sum.inl x := by
+  cases x <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends `Sum.map Sum.inr Sum.inr y` to the second summand `Sum.inr y`. -/
+theorem sumSumSumComm_apply_sumMap_inr (y : β ⊕ δ) :
+    sumSumSumComm α β γ δ (Sum.map Sum.inr Sum.inr y) = Sum.inr y := by
+  cases y <;> rfl
+
+end SumSumSumComm
 
 end Equiv
