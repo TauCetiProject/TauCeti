@@ -144,7 +144,7 @@ theorem IsAdapted.mixedModel_slice_zero_eq_integral_smul {τ : (InfinitePlace E 
         ContinuousAddEquiv.symm_apply_apply, (hg.mixedModel W h₄ h₇ hT hT0).slice_vacuum,
         map_smul, _root_.smul_apply, ← projReal_apply,
         hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0, map_smul]
-  rw [Fock.integral_exp_neg_star_dotProduct, one_smul,
+  rw [Fock.integral_cexp_neg_dotProduct_star_self, one_smul,
     (W.realIntegrated s₀ v).integral_comp_comm (hT.integrable_apply W h₄ h₇ ν _)] at h_vac
   rw [hc, hc, h_Λ, map_smul, map_smul, _root_.smul_apply, h_vac, smul_comm r, smul_comm c]
 
