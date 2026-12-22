@@ -32,18 +32,20 @@ connects the push to the identity without ever moving a point onto `f(N)`. Hence
 the complement `M \ f(N)` into `M` is a homotopy equivalence
 (`TauCeti.IsCollar.complHomotopyEquiv`), whose homotopy inverse is the push at time `1` and fixes
 every point of depth at least `1 / 2`. The push is extended by the identity outside the collar. It
-is continuous there because the part `c(N × [0, 1/2])` of the collar that moves is compact, hence
-closed in `M`. That is where compactness of `N` and the Hausdorff property of `M` are used.
+is continuous there because the compact band `c(N × [0, 1/2])` contains every point that can
+move and is closed in `M`. That is where compactness of `N` and the Hausdorff property of `M`
+are used.
 
 For a closed boundary image in a normal space, the complement inclusion is also a homotopy
 equivalence without compactness of `N` (`TauCeti.IsCollar.complHomotopyEquivOfClosedRange`).
 Both cases run through one construction: the push with a continuous, spatially varying amount
-`ρ`, which is continuous whenever the set it can move is closed and inside the collar, by
+`ρ`, which is continuous whenever all points it can move lie in a closed set inside the collar, by
 extending the push of collar coordinates along the open embedding
 (`Topology.IsOpenEmbedding.exists_continuousMap_extend_id`), and which gives the equivalence
 through `ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction`. The compact case is the
-constant amount `1`, whose moving set is the compact band `c (N × [0, 1/2])`; the normal case is
-a Urysohn cutoff, whose moving set is its support.
+constant amount `1`, with the compact band `c (N × [0, 1/2])` as a closed bound on the moved
+points; the normal case is a Urysohn cutoff, with its topological support as such a closed bound.
+Neither bound need equal the set of points actually moved.
 
 ## Main definitions
 
@@ -70,7 +72,9 @@ a Urysohn cutoff, whose moving set is its support.
   (`TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange_symm_apply_of_notMem_range`) and the
   points of the collar of depth at least `1 / 2`
   (`TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange_symm_apply_of_le`), whatever cutoff the
-  construction chose.
+  construction chose. On the boundary the inverse sends `f x` to depth `1 / 2`
+  (`TauCeti.IsCollar.coe_complHomotopyEquivOfClosedRange_symm_apply`), also independently of the
+  cutoff.
 -/
 
 public section
@@ -276,8 +280,9 @@ private theorem weightedPush_one_notMem_range (ρ : C(M, I)) (hρ₁ : EqOn ρ 1
     exact hc.push_one_notMem_range x
   · exact hc.push_notMem_range _ hx
 
-/-- **The weighted push is continuous as soon as the set it can move is closed and inside the
-collar.** The push of collar coordinates extends by the identity along the open embedding
+/-- **The weighted push is continuous when all moved points lie in a closed set inside the
+collar.** The closed set `K` bounds the moved points and may also contain fixed points.
+The push of collar coordinates extends by the identity along the open embedding
 (`Topology.IsOpenEmbedding.exists_continuousMap_extend_id`), and that extension is the weighted
 push: on the collar by `push_apply`, and off `K` because the push fixes those points. -/
 private theorem continuous_weightedPush (ρ : C(M, I)) {K : Set M} (hK : IsClosed K)
@@ -353,8 +358,8 @@ variable [CompactSpace N] [T2Space M]
 is a collar of `f : N → M` with `N` compact and `M` Hausdorff, the inclusion `M \ f(N) → M` is a
 homotopy equivalence. Its homotopy inverse pushes every point of the collar inward along its collar
 line, by an amount vanishing from depth `1 / 2` on.  This is the constant cutoff `1` of
-`TauCeti.IsCollar.complHomotopyEquivOfPush`, for which the moving set is the compact band
-`c (N × [0, 1/2])`. -/
+`TauCeti.IsCollar.complHomotopyEquivOfPush`, for which the compact band
+`c (N × [0, 1/2])` is a closed set containing all moved points. -/
 noncomputable def complHomotopyEquiv : ContinuousMap.HomotopyEquiv ((range f)ᶜ : Set M) M :=
   hc.complHomotopyEquivOfPush (ContinuousMap.const M 1)
     (hc.isCompact_image_le (by norm_num : (1 : ℝ) / 2 < 1)).isClosed (image_subset_range _ _)
@@ -458,6 +463,20 @@ noncomputable def complHomotopyEquivOfClosedRange (hf : IsClosed (range f)) :
 theorem coe_complHomotopyEquivOfClosedRange (hf : IsClosed (range f)) :
     ⇑(hc.complHomotopyEquivOfClosedRange hf) = Subtype.val := by
   exact hc.coe_complHomotopyEquivOfPush _ _ _ _ _
+
+/-- The homotopy inverse of the closed-range collar complement equivalence sends a boundary
+point to depth `1 / 2`, independently of the cutoff used to build it. -/
+@[simp]
+theorem coe_complHomotopyEquivOfClosedRange_symm_apply (hf : IsClosed (range f)) (x : N) :
+    ((hc.complHomotopyEquivOfClosedRange hf).symm (f x) : M) =
+      c (x, ⟨1 / 2, by norm_num⟩) := by
+  rw [complHomotopyEquivOfClosedRange]
+  rw [hc.coe_complHomotopyEquivOfPush_symm_apply (K := tsupport
+    fun y ↦ ((hc.exists_cutoff hf).choose y : ℝ))]
+  have hρ : (hc.exists_cutoff hf).choose (f x) = 1 :=
+    (hc.exists_cutoff hf).choose_spec.2 (mem_range_self x)
+  rw [weightedPush, hρ, one_mul, ← hc.apply_zero x, hc.push_apply]
+  exact congrArg c (Prod.ext rfl (Subtype.ext (by norm_num [coe_pushCoord_snd])))
 
 /-- The homotopy inverse of the closed-range collar complement equivalence fixes the points
 outside the collar.  This is independent of the cutoff used to build it. -/
