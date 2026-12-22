@@ -63,8 +63,6 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
 * `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_sub`: for a complete suspension, the flow of
   the field run backwards from `θ`, `u ↦ -X (θ - u)`, from `s` to `t` is the flow of `X` from
   `θ - s` to `θ - t`.
-* `TauCeti.isMIntegralCurveOn_timeDependentFlowOf`: for a complete suspension, on the times where
-  `X` is an autonomous field `v`, the curves of the flow are integral curves of `v`.
 * `TauCeti.contMDiff_timeDependentFlowOf`: for a complete suspension, the flow is jointly `C^n`
   everywhere.
 * `TauCeti.hasMFDerivAt_timeDependentFlowOf_comp`: a map moved by the flow at a varying time,
@@ -294,18 +292,6 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I
       exact (smul_neg (1 : ℝ) _).symm.trans (congrArg ((1 : ℝ) • ·) (hX'X _ _).symm))
   simpa only [timeDependentFlowOf_self] using
     timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX' hγ s t
-
-/-- If the suspension is complete, then on the times where the time-dependent field `X` is an
-autonomous field `v`, the curves of its time-dependent flow are integral curves of `v`. -/
-theorem isMIntegralCurveOn_timeDependentFlowOf [T2Space M] [IsManifold I 1 M]
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    {v : (x : M) → TangentSpace I x} {T : Set ℝ} (hT : ∀ u ∈ T, X u = v) :
-    IsMIntegralCurveOn (fun u ↦ timeDependentFlowOf X s u x) v T := fun u hu ↦ by
-  have h := hasMFDerivAt_timeDependentFlowOf hX (s := s) (t := u) (x := x)
-    (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _))
-  rw [hT u hu] at h
-  exact h.hasMFDerivWithinAt
 
 variable [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
   {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]

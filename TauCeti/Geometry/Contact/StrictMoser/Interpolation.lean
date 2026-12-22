@@ -117,8 +117,6 @@ theorem exists_partialDiffeomorph_mpullback_eq_of_forall_isContactFormAt [SigmaC
     {K : Set M} (hKι : K ⊆ range ι) (hval : ∀ x ∈ K, α₁.val x = α₀.val x) :
     ∃ φ : PartialDiffeomorph I I M M ∞, K ⊆ φ.source ∧ K ⊆ φ.target ∧ (∀ x ∈ K, φ x = x) ∧
       ∀ x ∈ φ.source, TauCeti.mpullback I I φ α₁.val x = α₀.val x := by
-  have := Manifold.metrizableSpace I M
-  have := hind.pseudoMetrizableSpace
   -- The segment, reparametrized by the smooth step function, is a smooth family `α_t` of contact
   -- forms whose Reeb fields are transverse to the hypersurface.
   set α := lineMapFamily α₀ α₁ (Real.smoothTransition.contDiff (n := ⊤))
@@ -201,8 +199,8 @@ private theorem exists_isOpen_iff_notMem_range_mfderiv (hι : ContMDiff J I ∞ 
   refine ⟨_, isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq
     (Z := verticalField 𝓘(ℝ, ℝ) fun t ↦
       (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) β).reebVectorField)
-    (contMDiff_verticalField (contMDiff_reebVectorField_mpullback_prodMk β hcβ))
-    (contMDiff_id.prodMap hι₀) (fun q ↦ ?_)
+    ((contMDiff_verticalField (contMDiff_reebVectorField_mpullback_prodMk β hcβ)).of_le (by simp))
+    ((contMDiff_id.prodMap hι₀).of_le (by simp)) (fun q ↦ ?_)
     (by rw [Module.finrank_prod, Module.finrank_prod, ← hdim]; ring), fun t s ↦ ?_⟩
   · rw [mfderiv_prodMap mdifferentiableAt_id (hι₀.mdifferentiableAt (by simp)), mfderiv_id]
     exact Function.Injective.prodMap (fun _ _ h ↦ h)
@@ -277,7 +275,6 @@ private theorem exists_partialDiffeomorph_mpullback_eq_of_isOpen [SigmaCompactSp
       ∀ x ∈ φ.source, TauCeti.mpullback I I φ α₁.val x = α₀.val x := by
   set W : TopologicalSpace.Opens M := ⟨U, hU⟩
   have := Manifold.sigmaCompactSpace_opens I W
-  have := Manifold.metrizableSpace I W
   set res : SmoothForm I M ℝ 1 →ₗ[ℝ] SmoothForm I W ℝ 1 :=
     mpullback (Subtype.val : W → M) contMDiff_subtypeVal
   have hres (u : ℝ) : res α₀ + u • (res α₁ - res α₀) = res (α₀ + u • (α₁ - α₀)) := by

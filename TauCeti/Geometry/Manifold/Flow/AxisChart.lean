@@ -38,8 +38,9 @@ off through `φ` as long as the trajectories stay in the target of `φ`
   derivative of its time map, read on the manifold.
 * `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
   straight lines.
-* `PartialDiffeomorph.exists_isOpen_forall_flowOf_ne_symm`: an open neighbourhood of the axis
-  segment away from the rest of a trajectory without early returns.
+* `PartialDiffeomorph.exists_isOpen_forall_flowOf_ne_symm`: an open neighbourhood of the open
+  segment `(0, σ) • u` whose image under `φ⁻¹` avoids the trajectory at times in `[σ, T₀]` when
+  there is no early return.
 * `TauCeti.exists_partialDiffeomorph_axis`: a centred straightening chart along the trajectory of a
   non-rest point.
 

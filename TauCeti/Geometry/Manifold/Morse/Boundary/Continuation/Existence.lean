@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Window
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
@@ -332,14 +333,16 @@ private theorem exists_timeDependentFlowOf_windowField_eq_flow_left
     continuous_const.sub
       ((contDiff_windowStep _ 0).continuous.comp (continuous_intervalBaseOrbit C))
   -- Below the level `3` the field is the rescaling `(1 - h_0) • X₀`.
-  exact ⟨_, timeDependentFlowOf_eq_of_eq_smul (contMDiff_continuationSpaceField_windowField hVs)
-    (φ := fun t x ↦ hX₀.flow t x) hX₀.isMIntegralCurve_flow (fun x ↦ Flow.map_zero_apply _ x)
-    (A := fun u ↦ ∫ w in (0 : ℝ)..u, 1 - windowStep (2 * k + 6) 0 (intervalBaseOrbit C w))
+  let A := fun u ↦ ∫ w in (0 : ℝ)..u, 1 - windowStep (2 * k + 6) 0 (intervalBaseOrbit C w)
+  refine ⟨A s - A a, fun x ↦ ?_⟩
+  simpa only [Flow.map_zero_apply] using (timeDependentFlowOf_eq_of_eq_smul
+    (contMDiff_continuationSpaceField_windowField hVs) (G := X₀) (γ := fun t ↦ hX₀.flow t x)
+    (A := A) (s := a) (t := s) (fun _ _ ↦ hX₀.isMIntegralCurve_flow x _)
     (a := a - 1) (b := b₀) (fun u _ ↦ (hcont.integral_hasStrictDerivAt 0 u).hasDerivAt)
-    (fun u hu ↦ funext fun x ↦ by
-      rw [continuationSpaceField_apply, Pi.smul_apply, windowField_fst_of_lt _
+    (fun u hu ↦ by
+      rw [continuationSpaceField_apply, windowField_fst_of_lt _
         (by have := (mul_intervalBaseOrbit_mem_Ioo hC hL hu).2; linarith)])
-    ⟨by linarith, has.trans_lt hs⟩ ⟨by linarith, hs⟩⟩
+    ⟨by linarith, has.trans_lt hs⟩ ⟨by linarith, hs⟩).2
 
 /-- **Across the window of `X₁`**, above the level `2 k + 2` of the slab cut at the scale
 `L = 2 k + 6`, the time-dependent flow of the windowed field is a time map of the flow of `X₁`. -/
@@ -354,15 +357,18 @@ private theorem exists_timeDependentFlowOf_windowField_eq_flow_right
   have hcont : Continuous fun w ↦ windowStep (2 * k + 6) (k + 1) (intervalBaseOrbit C w) :=
     (contDiff_windowStep _ _).continuous.comp (continuous_intervalBaseOrbit C)
   -- Above the level `2 k + 2` the field is the rescaling `h_(k+1) • X₁`.
-  exact ⟨_, timeDependentFlowOf_eq_of_eq_smul (contMDiff_continuationSpaceField_windowField hVs)
-    (φ := fun t x ↦ hX₁.flow t x) hX₁.isMIntegralCurve_flow (fun x ↦ Flow.map_zero_apply _ x)
-    (A := fun u ↦ ∫ w in (0 : ℝ)..u, windowStep (2 * k + 6) (k + 1) (intervalBaseOrbit C w))
+  let A := fun u ↦ ∫ w in (0 : ℝ)..u, windowStep (2 * k + 6) (k + 1) (intervalBaseOrbit C w)
+  refine ⟨A b - A s, fun x ↦ ?_⟩
+  simpa only [Flow.map_zero_apply] using (timeDependentFlowOf_eq_of_eq_smul
+    (contMDiff_continuationSpaceField_windowField hVs) (G := X₁) (γ := fun t ↦ hX₁.flow t x)
+    (A := A) (s := s) (t := b) (fun _ _ ↦ hX₁.isMIntegralCurve_flow x _)
     (a := a₁) (b := b + 1) (fun u _ ↦ (hcont.integral_hasStrictDerivAt 0 u).hasDerivAt)
-    (fun u hu ↦ funext fun x ↦ by
-      rw [continuationSpaceField_apply, Pi.smul_apply, windowField_fst_of_gt _
+    (fun u hu ↦ by
+      rw [continuationSpaceField_apply, windowField_fst_of_gt _
         (by have := (mul_intervalBaseOrbit_mem_Ioo hC hL hu).1; linarith)])
-    ⟨hs, hsb.trans_lt (by linarith)⟩ ⟨hs.trans_le hsb, by linarith⟩⟩
+    ⟨hs, hsb.trans_lt (by linarith)⟩ ⟨hs.trans_le hsb, by linarith⟩).2
 
+omit [FiniteDimensional ℝ E] [CompactSpace M] in
 /-- **Across the windows of the fields `G i`**, from the gap `0` to the gap `k`, the
 time-dependent flow of the windowed field is the ordered flow of the `G i` for the times `τ i`.
 Here `σ g` is a time at which the slab, cut at the scale `L = 2 k + 6`, is at the level
@@ -384,15 +390,15 @@ private theorem timeDependentFlowOf_windowField_eq_orderedFlowOf
   choose bw hbw using fun i : Fin k ↦ exists_mul_intervalBaseOrbit_eq hC hL
     (c := 2 * (k - i : ℕ) + 11 / 4) (by positivity) (by linarith [(one_le_sub_cast i).2])
   have hmid := timeDependentFlowOf_eq_orderedFlowOf hY
-    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hY)
-    (fun i ↦ (hG i).of_le (by simp)) hGc (u := fun j ↦ σ (Fin.rev j))
+    (fun i ↦ (hG i).of_le (by simp)) (u := fun j ↦ σ (Fin.rev j))
     (A := fun i w ↦ τ i * windowStep (2 * k + 6) (k - i) (intervalBaseOrbit C w))
     (ρ := fun i w ↦ τ i * windowRate C (2 * k + 6) (k - i) (intervalBaseOrbit C w)) fun i ↦ by
       obtain ⟨h₁, h₀⟩ := cast_rev_succ_add_one_and_cast_rev_castSucc i
       refine ⟨aw i, bw i, ⟨lt_of_mul_intervalBaseOrbit_lt hC hL ?_,
         lt_of_mul_intervalBaseOrbit_lt hC hL ?_⟩, ⟨lt_of_mul_intervalBaseOrbit_lt hC hL ?_,
         lt_of_mul_intervalBaseOrbit_lt hC hL ?_⟩, fun w hw ↦
-          ⟨(hasDerivAt_windowStep_intervalBaseOrbit C _ _ w).const_mul _, funext fun x ↦ ?_⟩⟩
+          ⟨(hasDerivAt_windowStep_intervalBaseOrbit C _ _ w).const_mul _, funext fun x ↦ ?_,
+            fun x ↦ (hGc i).mem_flowDomain _ x⟩⟩
       · rw [haw, hσ]
         linarith
       · rw [hσ, hbw]

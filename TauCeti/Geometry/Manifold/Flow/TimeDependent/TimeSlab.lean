@@ -312,13 +312,9 @@ theorem hasMFDerivAt_timeDependentFlowOn (h : (t, s, x) ∈ timeDependentFlowDom
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u : J ↦ timeDependentFlowOn X u s x) t
       ((1 : ℝ →L[ℝ] ℝ).smulRight (X t (timeDependentFlowOn X t s x))) := by
   have hW := contMDiff_timeDependentSuspensionFieldOn hX
-  have hdom : {τ | (τ, (s, x)) ∈ flowDomain (timeDependentSuspensionFieldOn X)} =
-      maximalIntegralCurveInterval (timeDependentSuspensionFieldOn X) (s, x) :=
-    Set.ext fun _ ↦ mem_flowDomain
   have hc : IsMIntegralCurveAt (fun τ ↦ flowOf (timeDependentSuspensionFieldOn X) τ (s, x))
       (timeDependentSuspensionFieldOn X) ((t : ℝ) - s) :=
-    (isMIntegralCurveOn_flowOf hW (s, x)).isMIntegralCurveAt
-      (hdom ▸ isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.1 h))
+    isMIntegralCurveAt_flowOf hW h
   have hshift := (isMIntegralCurveAt_comp_sub (dt := (s : ℝ))).2 hc
   rw [sub_add_cancel] at hshift
   have hsnd := hshift.hasMFDerivAt.snd_curve
@@ -615,12 +611,6 @@ theorem timeDependentFlowOn_top_const_eq_flowOf {v : (x : M) → TangentSpace I 
       flowOf v ((t : ℝ) - (s : ℝ)) x := by
   have hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, v p.2⟩ : TangentBundle I M)) := hv.comp contMDiff_snd
-  by_cases h : ((t : ℝ) - (s : ℝ), x) ∈ flowDomain v
-  · rw [timeDependentFlowOn_top (X := fun _ ↦ v) hX]
-    exact (timeDependentFlowOf_const_eq_flowOf_of_mem hv h).2
-  have hnOn : (t, s, x) ∉ timeDependentFlowDomainOn (fun _ : (⊤ : Opens ℝ) ↦ v) :=
-    fun ht ↦ h (mem_flowDomain_of_mem_timeDependentFlowDomain_const
-      (mem_timeDependentFlowDomainOn_top_iff.mp ht))
-  rw [timeDependentFlowOn_of_notMem hnOn, flowOf_of_notMem h]
+  rw [timeDependentFlowOn_top (X := fun _ ↦ v) hX, timeDependentFlowOf_const_eq_flowOf hv]
 
 end TauCeti

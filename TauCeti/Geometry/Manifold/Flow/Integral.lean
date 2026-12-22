@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Integrals along trajectories and the transport equation
@@ -50,7 +51,8 @@ solved near a hypersurface transverse to the Reeb field.
 
 ## Main results
 
-* `IsMIntegralCurveOn.integralField`: lift a solution by integrating along it.
+* `TauCeti.isMIntegralCurveOn_integralField_iff`: the two component equations on any parameter set.
+* `IsMIntegralCurveOn.integralField`: lift a solution on any interval by integrating along it.
 * `TauCeti.mem_flowDomain_integralField_iff`: for continuous `f` the time domains agree.
 * For `C¹` fields on Hausdorff manifolds and continuous `f`, `TauCeti.hasDerivAt_flowIntegral`
   gives the time derivative, `TauCeti.flowIntegral_add` gives additivity along trajectories and
@@ -165,19 +167,38 @@ theorem contMDiff_integralField {n : ℕ∞ω}
     integralField_apply]
   simp only [Function.comp_apply]
 
-variable {v : (x : M) → TangentSpace I x} {f : M → F} [CompleteSpace F]
+variable {v : (x : M) → TangentSpace I x} {f : M → F}
 
-/-- Lift a trajectory on an open interval through time zero to the augmented field by
-integrating the first component. Only continuity along the trajectory is needed. -/
+/-- A curve solves the augmented equation on any parameter set precisely when its spatial
+component solves the base equation and the derivative of its first component within the set is
+`f` evaluated at the spatial component. No regularity or uniqueness assumptions are needed. -/
+theorem isMIntegralCurveOn_integralField_iff {γ : ℝ → F × M} {s : Set ℝ} :
+    IsMIntegralCurveOn γ (integralField v f) s ↔
+      IsMIntegralCurveOn (Prod.snd ∘ γ) v s ∧
+        ∀ t ∈ s, HasDerivWithinAt (Prod.fst ∘ γ) (f (γ t).2) s t := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hγ, hd⟩ t ht ↦ ?_⟩
+  · exact h.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_snd) fun _ _ ↦ by rw [mfderiv_snd]; rfl
+  · intro t ht
+    have hd := Manifold.hasDerivWithinAt_comp_curve mdifferentiableAt_fst (h t ht)
+    rw [mvfderiv, mfderiv_fst] at hd
+    exact hd
+  · exact HasMFDerivWithinAt.prodMk_curve (v := integralField v f (γ t))
+      (hasMFDerivWithinAt_iff_hasFDerivWithinAt.2 (hd t ht).hasFDerivWithinAt) (hγ t ht)
+
+variable [CompleteSpace F]
+
+/-- Lift a trajectory on an interval through time zero to the augmented field by integrating
+the first component. Only continuity along the trajectory is needed. This includes closed
+intervals, with derivatives taken within the interval at its endpoints. -/
 theorem _root_.IsMIntegralCurveOn.integralField {γ : ℝ → M} {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (hs : IsOpen s) (hc : OrdConnected s) (h0 : (0 : ℝ) ∈ s)
+    (hγ : IsMIntegralCurveOn γ v s) (hc : OrdConnected s) (h0 : (0 : ℝ) ∈ s)
     (hf : ContinuousOn (f ∘ γ) s) (r : F) :
     IsMIntegralCurveOn (fun t ↦ (r + ∫ u in (0 : ℝ)..t, f (γ u), γ t))
       (TauCeti.integralField v f) s := by
-  intro t ht
-  refine HasMFDerivWithinAt.prodMk_curve (v := TauCeti.integralField v f _) ?_ (hγ t ht)
-  have hd := intervalIntegral.hasDerivAt_primitive hf (hs.mem_nhds ht) (hc.uIcc_subset h0 ht)
-  exact (hasMFDerivAt_iff_hasFDerivAt.2 (hd.const_add r).hasFDerivAt).hasMFDerivWithinAt
+  refine isMIntegralCurveOn_integralField_iff.mpr ⟨hγ, fun t ht ↦ ?_⟩
+  obtain ⟨a, b, hab, h0', ht', hnhds⟩ := hc.exists_Icc_mem_nhdsWithin h0 ht
+  exact ((intervalIntegral.hasDerivWithinAt_integral (hf.mono hab) h0' ht'
+    ).mono_of_mem_nhdsWithin hnhds).const_add r
 
 /-- For continuous `f`, adjoining the equation `r' = f(x)` preserves the time domain of
 every initial point, without any uniqueness or regularity assumption on `v`. -/
@@ -189,7 +210,7 @@ theorem mem_flowDomain_integralField_iff (hf : Continuous f) {r : F} {x : M} {t 
       (X := integralField v f) (Y := v) (fun _ ↦ by rw [mfderiv_snd]; rfl) (r, x) ht
   intro ht
   obtain ⟨γ, a, b, hγ, hγ0, h0, ht', -⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-  exact (hγ.integralField isOpen_Ioo ordConnected_Ioo h0 (hf.comp_continuousOn hγ.continuousOn) r
+  exact (hγ.integralField ordConnected_Ioo h0 (hf.comp_continuousOn hγ.continuousOn) r
     ).subset_maximalIntegralCurveInterval h0 (by simp [hγ0]) ht'
 
 variable [T2Space M] [IsManifold I 1 M]
@@ -203,8 +224,7 @@ theorem isMIntegralCurveOn_integralField
       {s | (s, x) ∈ flowDomain v} := by
   intro t ht
   have h := isMIntegralCurveOn_flowOf hv x
-  exact h.integralField (isOpen_setOf_mem_flowDomain_left v x)
-    (ordConnected_setOf_mem_flowDomain v x) (mem_flowDomain_zero_of_mem ht)
+  exact h.integralField (ordConnected_setOf_mem_flowDomain v x) (mem_flowDomain_zero_of_mem ht)
     (hf.comp_continuousOn h.continuousOn) r t ht
 
 /-- **The flow of the field `(f, v)`.** For a `C¹` field `v` on a Hausdorff manifold and continuous
@@ -217,8 +237,7 @@ theorem flowOf_integralField
   obtain ⟨γ, a, b, hγ, hγ0, h0, ht', heq⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp hdom)
   -- Base uniqueness identifies the second coordinate even when the augmented field is only C⁰.
-  have hbase : IsMIntegralCurveOn (Prod.snd ∘ γ) v (Ioo a b) :=
-    hγ.map_of_mfderiv_eq (fun _ _ ↦ mdifferentiableAt_snd) fun _ _ ↦ by rw [mfderiv_snd]; rfl
+  obtain ⟨hbase, hfst⟩ := isMIntegralCurveOn_integralField_iff.mp hγ
   have hproj := hbase.eqOn_maximalIntegralCurve hv h0 (congrArg Prod.snd hγ0)
   rw [flowOf_apply, heq, flowOf_apply]
   refine Prod.ext ?_ (hproj ht').symm
@@ -226,10 +245,7 @@ theorem flowOf_integralField
       HasDerivAt (Prod.fst ∘ γ) (f (flowOf v s x)) s := by
     have hs' := ordConnected_Ioo.uIcc_subset h0 ht' hs
     rw [flowOf_apply, hproj hs']
-    have hd := Manifold.hasDerivAt_comp_curve mdifferentiableAt_fst
-      (hγ.isMIntegralCurveAt (isOpen_Ioo.mem_nhds hs')).hasMFDerivAt
-    rw [mvfderiv, mfderiv_fst] at hd
-    exact hd
+    exact (hfst s hs').hasDerivAt (isOpen_Ioo.mem_nhds hs')
   have hc := (hf.comp_continuousOn (isMIntegralCurveOn_flowOf hv x).continuousOn).mono
     (uIcc_subset_setOf_mem_flowDomain ht)
   rw [flowIntegral_def, intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hc.intervalIntegrable,

@@ -64,9 +64,10 @@ arbitrary initial time is recovered by translating the parameter with
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point.
-* `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt` needs C¹ regularity only along
-  the prescribed solution. It compares the two curves on the overlap of the given preconnected
-  parameter set with the maximal interval.
+* On a Hausdorff C¹ manifold, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt`
+  compares a prescribed solution on a preconnected parameter set through zero with the maximal
+  curve on their common domain. The field must be C¹ on the ambient manifold at each point of
+  that solution.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
   `IsMIntegralCurveOn.subset_maximalIntegralCurveInterval`: every integral curve through `x` on an
   open interval around `0` is a restriction of the maximal one. Their `Ioi` forms apply on
@@ -328,9 +329,10 @@ theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
 
 variable [T2Space M] [IsManifold I 1 M]
 
-/-- A solution on a preconnected set through zero agrees with the maximal curve wherever
-both are defined, provided the field is C¹ along that solution. In particular, endpoints in
-the given set need not belong to the maximal interval. -/
+/-- On a Hausdorff C¹ manifold, a solution on a preconnected set through zero agrees with
+the maximal curve wherever both are defined, provided the vector field is C¹ in the ambient
+manifold at each point of the solution. The given set may include endpoints outside the
+maximal interval. -/
 theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
     (hv : ∀ t ∈ s, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))

@@ -902,10 +902,10 @@ end Relative
 
 section Transport
 
-variable [TopologicalSpace.PseudoMetrizableSpace M] [SigmaCompactSpace M]
+variable [SigmaCompactSpace M]
   {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
-  [BoundarylessManifold J S] [TopologicalSpace.PseudoMetrizableSpace S] {ι : S → M}
+  [BoundarylessManifold J S] {ι : S → M}
 
 /-- **Solving the Reeb-direction equation from a transverse slice.** Let `α_t` be a smooth family
 of contact forms on a boundaryless σ-compact manifold `M`, and let `ι : S → M` be a smooth
@@ -951,7 +951,7 @@ theorem exists_contMDiff_mvfderiv_reebVectorField_eq_of_isTransverseAlong
       ⟨w.2, ?_⟩
     rw [mfderiv_prodMap mdifferentiableAt_id (hι.mdifferentiableAt (by simp))] at hw
     exact (congrArg Prod.snd hw).trans (verticalField_snd _ _)
-  obtain ⟨U, hU, hιU, h, hh, h0, hZh⟩ := exists_contMDiff_mvfderiv_eq_of_isTransverseAlong
+  obtain ⟨U, hU, hιU, h, hh, h0, hZh⟩ := exists_contMDiff_mvfderiv_eq_of_isTransverseAlong le_top
     (contMDiff_verticalField (contMDiff_reebVectorField_mpullback_prodMk α hc))
     (contMDiff_apply_reebVectorField_mpullback_prodMk α α.timeDeriv hc).neg
     (contMDiff_id.prodMap hι) himm' (Topology.IsInducing.id.prodMap hind)

@@ -609,10 +609,8 @@ theorem periodicSolutionsEquivFixedPoints_symm_apply (hT : Periodic X T) (hT0 : 
 time agree everywhere. Their periods may differ, and the field need not be periodic. -/
 theorem eq_of_mem_periodicSolutions_of_apply_eq {γ₁ γ₂ : ℝ → M} {T' : ℝ}
     (hγ₁ : γ₁ ∈ periodicSolutions X T) (hγ₂ : γ₂ ∈ periodicSolutions X T') (hs : γ₁ s = γ₂ s) :
-    γ₁ = γ₂ := by
-  funext t
-  rw [← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₁.1 s t,
-    ← timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ₂.1 s t, hs]
+    γ₁ = γ₂ :=
+  eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq hX hγ₁.1 hγ₂.1 hs
 
 /-- **Periodic solutions through isolated fixed points are isolated.** Let `γ` be a `T`-periodic
 solution of `X` whose value `γ s` is isolated among the fixed points of the return map

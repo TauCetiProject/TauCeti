@@ -170,10 +170,8 @@ theorem seamedSolutions_id_eq_periodicSolutions (hT : Periodic X 1) :
   have hshift (u : ℝ) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ γ (u + 1)) u
       ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (γ (u + 1)))) := by
     simpa only [hT u] using HasMFDerivAt.comp_add_right (hγ.1 (u + 1))
-  have h₁ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ.1 0 t
-  have h₂ := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hshift 0 t
-  simp only [zero_add, hγ.2, id] at h₂
-  exact h₂.symm.trans h₁
+  exact congrFun (eq_of_forall_hasMFDerivAt_timeDependent_of_apply_eq hX hshift hγ.1
+    (s := 0) (by simpa using hγ.2)) t
 
 variable (hc : IsCompleteVectorField (timeDependentSuspensionField X))
 include hc
