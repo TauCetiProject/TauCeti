@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
+public import TauCeti.GroupTheory.GroupAction.SubMulAction
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -59,6 +60,8 @@ connected component of the fixed set onto the component through the image point.
   continuously on the fixed points when each group element acts continuously.
 * `TauCeti.continuous_fixedPoints_addSubgroup_subtype`: the inclusion of the fixed-point additive
   subgroup into the ambient coefficient group is continuous.
+* `TauCeti.continuousSMulSubMulActionFixedPoints`: a monoid acts continuously on its own fixed
+  points `SubMulAction.fixedPoints`, since it acts trivially on them.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
   connected component of the fixed set onto the connected component through the image point.
 -/
@@ -241,6 +244,12 @@ theorem continuousSMul_quotient_fixedPoints_of_discreteTopology (G : Type*) [Gro
       exact (continuous_const_smul g).comp continuous_subtypeVal
 
 end ArbitraryNormalSubgroup
+
+/-- For any topologies, a monoid acts continuously on its fixed points, since it acts trivially on
+them (`SubMulAction.fixedPoints.smul_eq_self`). -/
+instance continuousSMulSubMulActionFixedPoints (G α : Type*) [Monoid G] [MulAction G α]
+    [TopologicalSpace G] [TopologicalSpace α] : ContinuousSMul G (SubMulAction.fixedPoints G α) :=
+  ⟨continuous_snd.congr fun p ↦ (SubMulAction.fixedPoints.smul_eq_self p.1 p.2).symm⟩
 
 end TauCeti
 

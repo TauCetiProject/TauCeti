@@ -52,6 +52,8 @@ space contains such a family, which gives coordinates on the space.
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
   nonnegative on the half-space `{v | 0 ≤ f v}` is the multiple `g x • f` of `f`.
+* `Module.Dual.exists_nonpos_smul_eq_of_max_nonneg`: over a linearly ordered field, if `φ ≠ 0` and
+  `0 ≤ max (φ y) (ψ y)` for every `y`, then `ψ = c • φ` for some `c ≤ 0`.
 * `Module.Dual.finrank_ker_inf_add_one`: if `f` does not vanish on a finite-dimensional subspace
   `U`, then `ker f ⊓ U` has codimension one in `U`. This is the relative form of Mathlib's
   `Module.Dual.finrank_ker_add_one_of_ne_zero`.
@@ -385,7 +387,46 @@ theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
   simp only [LinearMap.smul_apply, smul_eq_mul]
   ring
 
+/-- Two forms with nested kernels that are both positive on one vector have the same
+positive half-space. -/
+theorem pos_iff_of_ker_le_ker [LinearOrder K] [IsStrictOrderedRing K]
+    {f g : Dual K V} {r : V} (v : V) (hf : 0 < f r) (hg : 0 < g r)
+    (h : f.ker ≤ g.ker) : 0 < f v ↔ 0 < g v := by
+  rw [← mul_pos_iff_of_pos_left hg,
+    ← mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
+
 end Field
+
+/-- Over a linearly ordered field, if `φ ≠ 0` and `0 ≤ max (φ y) (ψ y)` for every vector `y`,
+then `ψ = c • φ` for some scalar `c ≤ 0`. -/
+theorem exists_nonpos_smul_eq_of_max_nonneg {K V : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {φ ψ : Dual K V}
+    (hφ : φ ≠ 0) (h : ∀ y, 0 ≤ max (φ y) (ψ y)) : ∃ c ≤ (0 : K), ψ = c • φ := by
+  obtain ⟨u, hu⟩ : ∃ u : V, φ u ≠ 0 := by
+    by_contra! h0
+    exact hφ (LinearMap.ext h0)
+  obtain ⟨u₀, hu₀⟩ : ∃ u₀ : V, φ u₀ < 0 :=
+    (lt_or_gt_of_ne hu).elim (⟨u, ·⟩) fun hpos ↦ ⟨-u, by simpa using hpos⟩
+  -- Every vector in `ker φ` lies in `ker ψ`, otherwise `u₀ + t • y` makes both functionals
+  -- negative.
+  have hker : LinearMap.ker φ ≤ LinearMap.ker ψ := by
+    intro y huy
+    rw [LinearMap.mem_ker] at huy ⊢
+    by_contra hvy
+    let t : K := -(ψ u₀ + 1) / ψ y
+    have h1 : φ (u₀ + t • y) < 0 := by simp [huy, hu₀]
+    have h2 : ψ (u₀ + t • y) < 0 := by
+      simp only [map_add, map_smul, smul_eq_mul, t, div_mul_cancel₀ _ hvy]
+      have : ψ u₀ + -(ψ u₀ + 1) = -1 := by ring
+      rw [this]
+      exact neg_lt_zero.mpr zero_lt_one
+    exact not_lt_of_ge (h (u₀ + t • y)) (max_lt h1 h2)
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp (mem_span_singleton_of_ker_le_ker hker)
+  refine ⟨c, ?_, hc.symm⟩
+  have hψu₀ : 0 ≤ c * φ u₀ := by
+    have h0 := (le_max_iff.mp (h u₀)).resolve_left (not_le.mpr hu₀)
+    simpa [← hc] using h0
+  exact nonpos_of_mul_nonneg_left hψu₀ hu₀
 
 /-- The coordinate forms span the dual of `R^ι`. -/
 theorem span_range_proj {R ι : Type*} [CommSemiring R] [Finite ι] :

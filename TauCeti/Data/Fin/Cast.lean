@@ -23,6 +23,8 @@ A family of indices whose successive values differ by one is a run of consecutiv
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
+* `Fin.apply_eq_apply_zero_add_of_succ_eq`: a family of natural numbers whose successive values
+  differ by one lists the consecutive numbers `x 0, x 0 + 1, …`.
 * `Fin.exists_eq_castLE_natAdd_of_succ_eq`: a family whose successive values differ by one lists
   consecutive indices `i₀, i₀ + 1, …`.
 -/
@@ -46,15 +48,21 @@ theorem castLE_eq_castAdd {m q n : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.va
     Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
   Fin.ext (by simp)
 
+/-- A family of natural numbers whose successive values differ by one lists the consecutive
+numbers `x 0, x 0 + 1, …, x 0 + m`. -/
+theorem apply_eq_apply_zero_add_of_succ_eq {m : ℕ} {x : Fin (m + 1) → ℕ}
+    (h : ∀ i : Fin m, x i.succ = x i.castSucc + 1) (r : Fin (m + 1)) : x r = x 0 + r := by
+  induction r using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [h i, ih, val_succ, val_castSucc, Nat.add_assoc]
+
 /-- A family of indices whose successive values differ by one lists the consecutive indices
 `i₀, i₀ + 1, …, i₀ + m`. -/
 theorem exists_eq_castLE_natAdd_of_succ_eq {n m : ℕ} {f : Fin (m + 1) → Fin n}
     (h : ∀ i : Fin m, (f i.succ : ℕ) = f i.castSucc + 1) :
     ∃ (i₀ : ℕ) (hi : i₀ + (m + 1) ≤ n), f = fun r ↦ castLE hi (natAdd i₀ r) := by
-  have key (r : Fin (m + 1)) : (f r : ℕ) = f 0 + r := by
-    induction r using Fin.induction with
-    | zero => simp
-    | succ i ih => rw [h i, ih, val_succ, val_castSucc, Nat.add_assoc]
+  have key (r : Fin (m + 1)) : (f r : ℕ) = f 0 + r :=
+    apply_eq_apply_zero_add_of_succ_eq (x := fun r ↦ (f r : ℕ)) h r
   refine ⟨f 0, ?_, funext fun r ↦ Fin.ext ?_⟩
   · have := (f (last m)).isLt
     rw [key, val_last] at this

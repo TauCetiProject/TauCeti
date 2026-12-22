@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -19,7 +20,8 @@ bounded left-open, right-closed intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
-almost surely for a random measure.
+almost surely for a random measure. A continuous, strictly positive integrable real function
+also forces the measure to be locally finite.
 
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
 natural multiples and to smaller measures, a sum of two measures is finite on compact sets
@@ -91,6 +93,20 @@ theorem Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top {α : Type*} [Linea
     [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] (μ : Measure α)
     (hfin : ∀ t : α, μ (Ici t) < ∞) : IsLocallyFiniteMeasure μ :=
   μ.isLocallyFiniteMeasure_of_measure_Iic_lt_top (α := αᵒᵈ) hfin
+
+/-- A measure admitting a continuous, strictly positive integrable real function is locally
+finite. No compatibility between the topology and the measurable structure is required. -/
+theorem Measure.isLocallyFiniteMeasure_of_integrable_of_continuous {X : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X} {f : X → ℝ}
+    (hf : Continuous f) (hpos : ∀ x, 0 < f x) (hμ : Integrable f μ) :
+    IsLocallyFiniteMeasure μ := by
+  constructor
+  intro x
+  refine ⟨{y | f x / 2 < f y}, ?_, ?_⟩
+  · exact (isOpen_lt continuous_const hf).mem_nhds (by
+      simp only [mem_ofPred_eq]
+      exact half_lt_self (hpos x))
+  · exact hμ.measure_gt_lt_top (half_pos (hpos x))
 
 /-- Scaling a locally finite measure by a finite extended nonnegative scalar preserves
 local finiteness. -/

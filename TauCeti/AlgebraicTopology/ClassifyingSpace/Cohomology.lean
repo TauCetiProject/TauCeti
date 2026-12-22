@@ -93,6 +93,17 @@ def classifyingSpaceSingularCohomologyIsoGroupCohomology (n : ℕ) :
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k M n
 
+/-- `classifyingSpaceSingularCohomologyIsoGroupCohomology` specializes
+`IsQuotientCoveringMap.singularCohomologyIsoGroupCohomology` to the orbit map of Milnor's
+countable join. -/
+theorem classifyingSpaceSingularCohomologyIsoGroupCohomology_def (n : ℕ) :
+    classifyingSpaceSingularCohomologyIsoGroupCohomology k G M n =
+      IsQuotientCoveringMap.singularCohomologyIsoGroupCohomology
+        (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k M n :=
+  (rfl)
+
 variable {M} {N : Type u} [AddCommGroup N] [Module k N]
 
 /-- **The comparison `Hⁿ(BG; M) ≅ Hⁿ(G, M)` is natural in the coefficients**: for a `k`-linear

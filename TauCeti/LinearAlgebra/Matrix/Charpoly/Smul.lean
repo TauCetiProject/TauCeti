@@ -37,17 +37,22 @@ namespace Matrix
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
+/-- Substituting `c X` in the characteristic matrix of `c • M` scales the characteristic
+matrix of `M` by `C c`. -/
+theorem charmatrix_smul_map_comp_C_mul_X (M : Matrix n n R) (c : R) :
+    (compRingHom (C c * X)).mapMatrix (c • M).charmatrix = C c • M.charmatrix := by
+  ext i j
+  by_cases hij : i = j
+  · subst hij
+    simp [charmatrix_apply_eq, mul_sub]
+  · simp [charmatrix_apply_ne _ _ _ hij]
+
 /-- **Characteristic polynomial of a scalar multiple**, integrally: substituting `c X` for `X` in
 `χ(c • M)` gives `c ^ n * χ(M)`. -/
 theorem charpoly_smul_comp_C_mul_X (M : Matrix n n R) (c : R) :
     (c • M).charpoly.comp (C c * X) = C (c ^ Fintype.card n) * M.charpoly := by
-  have h : (compRingHom (C c * X)).mapMatrix (c • M).charmatrix = C c • M.charmatrix := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [charmatrix_apply_eq, mul_sub]
-    · simp [charmatrix_apply_ne _ _ _ hij]
-  rw [charpoly, charpoly, ← coe_compRingHom_apply, RingHom.map_det, h, det_smul, ← C_pow]
+  rw [charpoly, charpoly, ← coe_compRingHom_apply, RingHom.map_det,
+    charmatrix_smul_map_comp_C_mul_X, det_smul, ← C_pow]
 
 /-- **Characteristic polynomial of a scalar multiple** in terms of `Polynomial.scaleRoots`:
 `(c • M).charpoly = M.charpoly.scaleRoots c` for every scalar `c : R`. -/
@@ -59,6 +64,18 @@ theorem charpoly_smul_eq_scaleRoots (M : Matrix n n R) (c : R) :
     (TauCeti.Determinant.algHomDet (AlgHom.id R (Matrix n n R))) c M j
   simp only [TauCeti.Determinant.charpoly_algHomDet, AlgHom.id_apply] at h
   rw [h, coeff_scaleRoots, charpoly_natDegree_eq_dim, mul_comm]
+
+/-- Scaling matrices with the same characteristic polynomial by a common scalar preserves
+the equality of their characteristic polynomials. -/
+theorem charpoly_smul_congr {A B : Matrix n n R} (h : A.charpoly = B.charpoly) (c : R) :
+    (c • A).charpoly = (c • B).charpoly := by
+  rw [charpoly_smul_eq_scaleRoots, charpoly_smul_eq_scaleRoots, h]
+
+/-- Scaling by a unit preserves and reflects equality of characteristic polynomials. -/
+@[simp] theorem _root_.Units.charpoly_smul_inj (q : Rˣ) (A B : Matrix n n R) :
+    ((q : R) • A).charpoly = ((q : R) • B).charpoly ↔ A.charpoly = B.charpoly := by
+  refine ⟨fun h ↦ ?_, fun h ↦ charpoly_smul_congr h q⟩
+  simpa only [smul_smul, Units.inv_mul, one_smul] using charpoly_smul_congr h ((q⁻¹ : Rˣ) : R)
 
 end Matrix
 
