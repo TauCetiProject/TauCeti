@@ -36,6 +36,8 @@ on `Matrix n n A` inducing the entrywise topology, by
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.isOpenEmbedding_val`: `GL n A` is open in `Matrix n n A` and carries
+  the subspace topology.
 * `Matrix.GeneralLinearGroup.instLocallyPathConnectedSpace`: `GL n A` is locally path connected.
 * `Matrix.GeneralLinearGroup.closure_setOf_norm_sub_one_lt_eq_connectedComponentOfOne`: the
   ball about `1` for the `L∞` operator norm generates the identity component of `GL n A`, and
@@ -57,6 +59,15 @@ open NormedSpace
 namespace Matrix.GeneralLinearGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
+
+/-- Over a complete normed ring the invertible matrices are open in the space of all matrices, and
+`GL n A` has the topology of a subspace, for the entrywise topology. -/
+theorem isOpenEmbedding_val [NormedRing A] [CompleteSpace A] :
+    Topology.IsOpenEmbedding (Units.val : GL n A → Matrix n n A) := by
+  -- The operator-norm topology is the entrywise one by `rfl`
+  -- (`Matrix.linftyOpTopologicalSpace_eq`), so the statement for the units of a complete normed
+  -- ring applies as is.
+  open scoped Matrix.Norms.Operator in exact Units.isOpenEmbedding_val
 
 /-- The general linear group over a complete normed ring which is a real normed space, for
 instance over a real or complex Banach algebra, is locally path connected for the entrywise

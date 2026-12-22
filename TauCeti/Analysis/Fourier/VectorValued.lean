@@ -23,13 +23,6 @@ by a power of `z`. In this form, density says that the loops `f` for which some 
 polynomial `∑ zᵏ • aₖ` with coefficients in `E` are dense
 (`AddCircle.dense_setOf_fourier_smul_eq_sum`).
 
-The invertible loop `zⁿ` with values in the scalars of a complex normed algebra `A` is the unit
-`AddCircle.fourierUnit A n` of `C(AddCircle T, A)`.
-
-## Main definitions
-
-* `AddCircle.fourierUnit`: the invertible loop `zⁿ`, with values in the scalars of `A`.
-
 ## Main statements
 
 * `AddCircle.span_fourier_smul_const_closure_eq_top`: trigonometric polynomials with coefficients
@@ -130,57 +123,5 @@ theorem dense_setOf_fourier_smul_eq_sum :
     obtain ⟨a, ha⟩ := hN M hM
     exact ⟨fun k ↦ c • a k, fun x ↦ by
       simp only [smul_apply, smul_comm _ c, ha, Finset.smul_sum]⟩
-
-section FourierUnit
-
-variable {T : ℝ} {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
-
-open ContinuousMap
-
-variable (A) in
-/-- The invertible loop `zⁿ = fourier n`, as a loop in the scalars of the algebra `A`. -/
-noncomputable def fourierUnit (n : ℤ) : C(AddCircle T, A)ˣ where
-  val := fourier n • 1
-  inv := fourier (-n) • 1
-  val_inv := ContinuousMap.ext fun x ↦ by
-    rw [mul_apply, ContinuousMap.smul_apply', ContinuousMap.smul_apply', one_apply,
-      smul_mul_smul_comm, ← fourier_add]
-    simp
-  inv_val := ContinuousMap.ext fun x ↦ by
-    rw [mul_apply, ContinuousMap.smul_apply', ContinuousMap.smul_apply', one_apply,
-      smul_mul_smul_comm, ← fourier_add]
-    simp
-
-@[simp]
-theorem fourierUnit_apply (n : ℤ) (x : AddCircle T) :
-    (fourierUnit A n : C(AddCircle T, A)ˣ).val x = fourier n x • 1 :=
-  (rfl)
-
-@[simp]
-theorem fourierUnit_zero : fourierUnit A (T := T) 0 = 1 :=
-  Units.ext <| ContinuousMap.ext fun x ↦ by simp
-
-theorem fourierUnit_add (m n : ℤ) :
-    fourierUnit A (T := T) (m + n) = fourierUnit A m * fourierUnit A n :=
-  Units.ext <| ContinuousMap.ext fun x ↦ by
-    rw [Units.val_mul, mul_apply, fourierUnit_apply, fourierUnit_apply,
-      fourierUnit_apply, fourier_add, smul_mul_smul_comm, one_mul]
-
-@[simp]
-theorem fourierUnit_one_pow (k : ℕ) : fourierUnit A (T := T) 1 ^ k = fourierUnit A k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, ih, Nat.cast_succ, fourierUnit_add]
-
-/-- The inverse of the loop `zⁿ` is `z⁻ⁿ`. -/
-@[simp]
-theorem fourierUnit_neg (n : ℤ) : fourierUnit A (T := T) (-n) = (fourierUnit A n)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← fourierUnit_add, neg_add_cancel, fourierUnit_zero]
-
-@[simp]
-theorem fourierUnit_one_zpow (n : ℤ) : fourierUnit A (T := T) 1 ^ n = fourierUnit A n := by
-  obtain ⟨k, rfl | rfl⟩ := n.eq_nat_or_neg <;> simp
-
-end FourierUnit
 
 end AddCircle

@@ -26,6 +26,10 @@ For continuous maps `i : C(S, X)` and `j : C(S, Y)`, a pair `(f, g)` of function
 topological algebra lies in the fibre product `AlgHom.pullback` of the restrictions
 `ContinuousMap.compRightAlgHom R A i` and `ContinuousMap.compRightAlgHom R A j` exactly when
 `f ∘ i = g ∘ j` (`ContinuousMap.mem_pullback_compRightAlgHom_iff`).
+
+For a topological semiring `R`, not necessarily commutative, `ContinuousMap.constRingHom X R` is
+the ring homomorphism `R →+* C(X, R)` taking an element to the constant function with that value.
+Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 -/
 
 public section
@@ -82,5 +86,26 @@ theorem mem_pullback_compRightAlgHom_iff {R A X Y S : Type*} [CommSemiring R] [S
     p ∈ AlgHom.pullback (compRightAlgHom R A i) (compRightAlgHom R A j) ↔
       ∀ s, p.1 (i s) = p.2 (j s) := by
   simp [ContinuousMap.ext_iff]
+
+section ConstRingHom
+
+variable (X R : Type*) [TopologicalSpace X] [Semiring R] [TopologicalSpace R]
+  [IsTopologicalSemiring R]
+
+/-- The constant functions, as a ring homomorphism `R →+* C(X, R)`. -/
+def constRingHom : R →+* C(X, R) where
+  toFun := const X
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+variable {X R}
+
+@[simp]
+theorem constRingHom_apply (r : R) (x : X) : constRingHom X R r x = r :=
+  (rfl)
+
+end ConstRingHom
 
 end ContinuousMap

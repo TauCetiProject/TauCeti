@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.VectorValued
+public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
+import TauCeti.Analysis.Fourier.VectorValued
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.CompanionPencil
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Flatten
-import TauCeti.Topology.ContinuousMap.ConstRingHom
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Flatten
+import TauCeti.Topology.ContinuousMap.Algebra
 
 /-!
 # Linearization of invertible loops
@@ -95,9 +97,8 @@ theorem exists_joined_scalar_fourierUnit_mul_eq_sum {n : Type*} [Fintype n] [Dec
   have hΦ : Continuous Φ := continuous_matrix fun i j ↦
     ContinuousMap.continuous_postcomp (⟨fun M ↦ M i j, by fun_prop⟩ : C(n → n → A, A))
   -- The matrices joined to `u` form an open set.
-  have hO : IsOpen ((↑) '' pathComponent u : Set (Matrix n n C(AddCircle T, A))) := by
-    open scoped Matrix.Norms.Operator in
-    exact Units.isOpenEmbedding_val.isOpenMap _ (IsOpen.pathComponent u)
+  have hO : IsOpen ((↑) '' pathComponent u : Set (Matrix n n C(AddCircle T, A))) :=
+    GeneralLinearGroup.isOpenEmbedding_val.isOpenMap _ (IsOpen.pathComponent u)
   obtain ⟨F, ⟨v, hv, hvF⟩, N, a, ha⟩ :=
     AddCircle.dense_setOf_fourier_smul_eq_sum.inter_open_nonempty _ (hO.preimage hΦ)
       ⟨⟨fun x i j ↦ (u : Matrix n n C(AddCircle T, A)) i j x, by fun_prop⟩,
@@ -140,26 +141,22 @@ theorem StableComponentGroup.exists_mk_scalar_fourierUnit_mul_eq_mk_linear
       Matrix.sum_apply, sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [hz, c]
+  -- The matrix algebra is a Banach algebra for the operator norm, whose topology is the
+  -- entrywise one by `rfl` (`Matrix.linftyOpTopologicalSpace_eq`), so the path is one for the
+  -- entrywise topology.
   obtain ⟨P, hP, hpP⟩ := by
     open scoped Matrix.Norms.Operator in exact exists_joined_diagonal_companionPencil hq hpq
   -- The pencil is linear in `z`, so its flattening is linear in `z` as well.
-  let e := ((Equiv.refl (Fin (2 * N + 1))).prodCongr (Fintype.equivFin (Fin m))).trans
-    finProdFinEquiv
+  let e := (Fintype.equivFin (Fin m)).symm
   refine ⟨m, N, _,
-    of fun i j ↦ companionPencil (2 * N) q 0 (e.symm i).1 (e.symm j).1 (e.symm i).2 (e.symm j).2,
+    of fun i j ↦ companionPencil (2 * N) q 0 i.divNat j.divNat (e i.modNat) (e j.modNat),
     of fun i j ↦ (-superdiagonalShift (2 * N + 1) : Matrix _ _ (Matrix (Fin m) (Fin m) A))
-      (e.symm i).1 (e.symm j).1 (e.symm i).2 (e.symm j).2,
+      i.divNat j.divNat (e i.modNat) (e j.modNat),
     flattenGL (Fin m) _ _ P, fun i j t ↦ ?_, ?_⟩
-  · obtain ⟨⟨i, s⟩, rfl⟩ := e.surjective i
-    obtain ⟨⟨j, s'⟩, rfl⟩ := e.surjective j
-    have hflat := flattenGL_apply_finProdFinEquiv P i j s s'
-    have he (q : Fin (2 * N + 1) × Fin m) :
-        e q = finProdFinEquiv (q.1, Fintype.equivFin (Fin m) q.2) := by
-      simp only [e, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply', Equiv.refl_apply]
-    rw [of_apply, of_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply, he, he, hflat, hP]
+  · rw [of_apply, of_apply, flattenGL_apply, hP]
     simpa [z, c] using
       companionPencil_constRingHom_apply q (AddCircle.fourierUnit A 1 : C(AddCircle T, A)ˣ).val
-        i j s s' t
+        i.divNat j.divNat (e i.modNat) (e j.modNat) t
   · rw [← map_mul, mk_eq_mk_of_joined hup, ← mk_eq_mk_of_joined (hpP.map (continuous_flattenGL _))]
     exact (mk_flattenGL_diagonal_snoc_one p).symm
 

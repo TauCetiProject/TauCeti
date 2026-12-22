@@ -9,9 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.LinearAlgebra.Matrix.CompanionPencil
-import Mathlib.Analysis.Matrix.Normed
-import Mathlib.Analysis.Normed.Ring.Units
-import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 
 /-!
 # The path from a polynomial to its companion pencil
@@ -48,15 +46,11 @@ theorem exists_joined_diagonal_companionPencil {d : ℕ} {p : R[X]} (hp : p.natD
     {q : Rˣ} (hq : (q : R) = p.eval z) :
     ∃ P : GL (Fin (d + 1)) R, (P : Matrix (Fin (d + 1)) (Fin (d + 1)) R) = companionPencil d p z ∧
       Joined (GeneralLinearGroup.diagonal (Fin.snoc (α := fun _ ↦ Rˣ) 1 q)) P := by
-  -- Every stage of the homotopy is a unit, and the units of a Banach algebra carry the
-  -- topology of the algebra.
-  have hemb : Topology.IsEmbedding
-      (Units.val : GL (Fin (d + 1)) R → Matrix (Fin (d + 1)) (Fin (d + 1)) R) := by
-    open scoped Matrix.Norms.Operator in exact Units.isOpenEmbedding_val.isEmbedding
+  -- Every stage of the homotopy is a unit, and the invertible matrices carry the subspace topology.
   have hu (t : ℝ) : IsUnit (companionHomotopy d p z t) :=
     (isUnit_companionHomotopy_iff p z t).2 ⟨q, hq⟩
   have hγ : Continuous fun t : unitInterval ↦ (hu t).unit := by
-    refine hemb.continuous_iff.2 ?_
+    refine GeneralLinearGroup.isOpenEmbedding_val.isEmbedding.continuous_iff.2 ?_
     simpa only [Function.comp_def, IsUnit.unit_spec] using
       (continuous_companionHomotopy p).comp (continuous_subtypeVal.prodMk continuous_const)
   refine ⟨(hu 1).unit, by rw [IsUnit.unit_spec, companionHomotopy_one hp],
