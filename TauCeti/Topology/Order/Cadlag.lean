@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Order.SuccPred.LinearLocallyFinite
 import Mathlib.Topology.Instances.Nat
 import TauCeti.Topology.Order.LeftRightLim
 
@@ -27,7 +28,8 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. On a locally finite linear order with its
+order topology, such as `ℕ`, every function is càdlàg (`TauCeti.isCadlag_of_locallyFiniteOrder`).
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -107,6 +109,15 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+
+/-- On a locally finite linear order with its order topology, such as `ℕ`, every function is
+càdlàg. -/
+theorem isCadlag_of_locallyFiniteOrder {ι E : Type*} [LinearOrder ι] [LocallyFiniteOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [TopologicalSpace E] (f : ι → E) : IsCadlag f := by
+  let := LinearLocallyFiniteOrder.succOrder ι
+  let := LinearLocallyFiniteOrder.predOrder ι
+  have : DiscreteTopology ι := .of_predOrder_succOrder
+  exact continuous_of_discreteTopology.isCadlag
 
 end TauCeti
 

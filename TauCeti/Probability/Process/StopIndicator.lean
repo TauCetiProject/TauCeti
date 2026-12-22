@@ -23,7 +23,8 @@ Killing the process where `τ = ⊥` lets an unbounded value at the initial time
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
 path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
 agreement with `X^τ` when `τ` is everywhere positive
-(`MeasureTheory.stopIndicator_eq_stoppedProcess`),
+(`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
+(`MeasureTheory.stopIndicator_path_cases`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
@@ -41,8 +42,9 @@ The definition of `stopIndicator` and the statement of `stopIndicator_stopIndica
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: files
 `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
-`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
-are written from the mathematics.
+`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied for these; the
+proofs are written from the mathematics. `stopIndicator_path_cases` is adapted, statement and proof,
+from `BrownianMotion/FiniteVariation/Process.lean` by Rémy Degenne, at the same commit.
 -/
 
 public section
@@ -109,6 +111,20 @@ theorem stopIndicator_apply_of_lt (h : (t : WithTop ι) < τ ω) :
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
+
+/-- A path of `stopIndicator τ X` is the zero path (where `τ = ⊥`), the path of `X` (where
+`τ = ⊤`), or the path of `X` stopped at the time `τ ω`. -/
+theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) (ω : Ω) :
+    (τ ω = ⊥ ∧ (stopIndicator τ X · ω) = 0) ∨ (τ ω = ⊤ ∧ (stopIndicator τ X · ω) = (X · ω)) ∨
+      ∃ a : ι, τ ω = a ∧ (stopIndicator τ X · ω) = fun t ↦ X (min t a) ω := by
+  rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
+  · exact .inl ⟨hbot, funext fun t ↦ stopIndicator_apply_of_eq_bot hbot⟩
+  cases h : τ ω with
+  | top => exact .inr <| .inl ⟨rfl, funext fun t ↦ stopIndicator_apply_of_lt (by simp [h])⟩
+  | coe a =>
+    refine .inr <| .inr ⟨a, rfl, funext fun t ↦ ?_⟩
+    rw [stopIndicator_apply, ite_eq_left hbot, h, ← WithTop.coe_min,
+      WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
 
 /-- When `τ` is everywhere strictly positive, `stopIndicator τ X` is the stopped process `X^τ`. -/
 theorem stopIndicator_eq_stoppedProcess (hτ : ∀ ω, ⊥ < τ ω) :
