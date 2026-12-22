@@ -19,6 +19,10 @@ case of the isomorphism classes of lifts of the orthonormal frame bundle
 ## Main definitions
 
 * `TauCeti.SpinCStructure.IsoClass`: the isomorphism classes of `Spinᶜ` structures.
+
+## Main results
+
+* `TauCeti.SpinCStructure.IsoClass.exists_mk_eq`: every class is the class of a `Spinᶜ` structure.
 -/
 
 public section
@@ -39,5 +43,13 @@ abbrev SpinCStructure.IsoClass : Type _ :=
       (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
     ((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
       (spinCGroup.toSpecialOrthogonal (realCliffordForm n 0) _))
+
+variable {F E n} in
+/-- Every class is the class of a `Spinᶜ` structure. This is
+`TauCeti.OrthonormalFrameLift.IsoClass.mk_surjective` with the lift typed as a `Spinᶜ` structure, so
+that the dot notation for `Spinᶜ` structures applies to it. -/
+theorem SpinCStructure.IsoClass.exists_mk_eq (c : SpinCStructure.IsoClass F E n) :
+    ∃ s : SpinCStructure F E n, OrthonormalFrameLift.IsoClass.mk s = c :=
+  OrthonormalFrameLift.IsoClass.mk_surjective c
 
 end TauCeti

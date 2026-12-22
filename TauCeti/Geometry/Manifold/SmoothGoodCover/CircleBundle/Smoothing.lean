@@ -52,8 +52,6 @@ The argument gives `C^n` cocycles and cochains for every `n ≤ ∞`.
   `H¹` of a smooth good cover with coefficients in `Circle` agree.
 * `TauCeti.exists_contMDiffFiberBundle_equiv`: every topological principal circle bundle is
   equivalent to a smooth one.
-* `TauCeti.exists_circleBundleTransitionClass_eq`: every class of `H²(M; ℤ)` is the transition class
-  of a smooth principal circle bundle.
 * `TauCeti.circleBundleTransitionClass_eq_iff_nonempty_equiv`: smooth principal circle bundles have
   the same transition class exactly when they are equivalent as topological principal bundles.
 * `TauCeti.circleBundleTransitionClass_eq_zero_iff_nonempty_globalTrivialization`: a smooth
@@ -262,21 +260,6 @@ section TransitionClass
 variable {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   (IM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M]
   [IM.Boundaryless]
-
-/-- Every class of `H²(M; ℤ)` is the transition class of a smooth principal circle bundle. -/
-theorem exists_circleBundleTransitionClass_eq
-    (a : (CategoryTheory.forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
-      (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of M) 2)) :
-    ∃ (Q : M → Type) (_ : TopologicalSpace (TotalSpace Circle Q)) (_ : ∀ x, TopologicalSpace (Q x))
-      (_ : FiberBundle Circle Q) (_ : ∀ x, MulAction Circleᵐᵒᵖ (Q x)) (_ : PrincipalBundle Circle Q)
-      (_ : ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)), circleBundleTransitionClass Q IM = a := by
-  obtain ⟨C, -⟩ := exists_smoothGoodCover_refining (I := IM) (fun _ : Unit ↦ (⊤ : Opens M))
-    fun _ ↦ ⟨(), trivial⟩
-  choose indexAt hindex using C.covers
-  obtain ⟨c, hc, h⟩ :=
-    exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq C indexAt hindex a
-  exact ⟨_, _, _, _, _, _, contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle ∞ IM (𝓡 1) Circle _ c
-    hc.mul_eq (fun i ↦ (C.openSet i).isOpen) indexAt hindex hc.continuousOn hc.contMDiffOn, h⟩
 
 variable (P : M → Type*) [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]

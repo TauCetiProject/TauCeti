@@ -81,13 +81,6 @@ local macro "H²(" M:term "; " "ℤ" ")" : term =>
   `((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
     (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of $M) 2))
 
-/-- Every class is the class of a `Spinᶜ` structure. This is
-`TauCeti.OrthonormalFrameLift.IsoClass.mk_surjective` with the lift typed as a `Spinᶜ` structure, so
-that the notation `s.twist L` applies to it. -/
-private theorem exists_mk_eq (c : IsoClass F V n) :
-    ∃ s : SpinCStructure F V n, OrthonormalFrameLift.IsoClass.mk s = c :=
-  OrthonormalFrameLift.IsoClass.mk_surjective c
-
 /-! ### Twists by circle bundles with given transition classes -/
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V]
@@ -100,12 +93,6 @@ variable (L : M → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, Topol
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
   (L' : M → Type) [TopologicalSpace (TotalSpace Circle L')] [∀ x, TopologicalSpace (L' x)]
   [FiberBundle Circle L'] [∀ x, MulAction Circleᵐᵒᵖ (L' x)] [PrincipalBundle Circle L']
-
-omit [ChartedSpace HM M] [T2Space M] [SecondCountableTopology M] in
-/-- Twists of isomorphic `Spinᶜ` structures by equivalent circle bundles are isomorphic. -/
-private theorem nonempty_twist_equiv_twist {s t : SpinCStructure F V n} (φ : s.Equiv t)
-    (ψ : PrincipalBundle.Equiv Circle L L') : Nonempty ((s.twist L).Equiv (t.twist L')) :=
-  ⟨OrthonormalFrameLift.twistEquiv _ _ _ _ _ φ ψ⟩
 
 variable [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)] [ContMDiffFiberBundle ∞ Circle L' IM (𝓡 1)]
 
@@ -120,7 +107,7 @@ theorem nonempty_twist_equiv_twist_iff (s : SpinCStructure F V n) :
     have h₀ : circleBundleTransitionClass (Tensor Circle L' (Inverse Circle L')) IM = 0 := by simp
     obtain ⟨φ₁⟩ := (s.nonempty_twist_equiv_self_iff (Tensor Circle L' (Inverse Circle L'))).2
       ((circleBundleTransitionClass_eq_zero_iff_nonempty_globalTrivialization IM _).1 h₀)
-    obtain ⟨φ₂⟩ := nonempty_twist_equiv_twist (Inverse Circle L') (Inverse Circle L') φ (.refl _ _)
+    let φ₂ := twistEquiv φ (.refl Circle (Inverse Circle L'))
     have h₁ := (circleBundleTransitionClass_eq_zero_iff_nonempty_globalTrivialization IM _).2
       ((s.nonempty_twist_equiv_self_iff (Tensor Circle L (Inverse Circle L'))).1
         ⟨(s.twistTwistTensorEquiv L (Inverse Circle L')).symm.trans
@@ -128,7 +115,7 @@ theorem nonempty_twist_equiv_twist_iff (s : SpinCStructure F V n) :
     rwa [circleBundleTransitionClass_tensor, circleBundleTransitionClass_inverse, ← sub_eq_add_neg,
       sub_eq_zero] at h₁
   · obtain ⟨ψ⟩ := (circleBundleTransitionClass_eq_iff_nonempty_equiv IM L L').1 h
-    exact nonempty_twist_equiv_twist L L' (.refl s) ψ
+    exact ⟨twistEquiv (.refl s) ψ⟩
 
 /-- The twist of `s` by a smooth principal circle bundle is isomorphic to `s` exactly when the
 transition class of the bundle vanishes. -/
@@ -150,12 +137,12 @@ private theorem existsUnique_twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) :
       [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
       (s : SpinCStructure F V n), circleBundleTransitionClass L IM = a → c = .mk s →
         d = .mk (s.twist L) := by
-  obtain ⟨t, rfl⟩ := exists_mk_eq c
+  obtain ⟨t, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   refine ⟨.mk (t.twist Q), fun L _ _ _ _ _ _ s hL hs ↦ ?_, fun d hd ↦ hd Q t rfl rfl⟩
   obtain ⟨φ⟩ := mk_eq_mk_iff.1 hs.symm
   obtain ⟨ψ⟩ := (circleBundleTransitionClass_eq_iff_nonempty_equiv IM L Q).1 hL
-  exact (mk_eq_mk_iff.2 (nonempty_twist_equiv_twist L Q φ ψ)).symm
+  exact (mk_eq_mk_iff.2 ⟨twistEquiv φ ψ⟩).symm
 
 /-- The class of the twists of the structures in `c` by circle bundles of transition class `a`. -/
 private def twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) : IsoClass F V n :=
@@ -172,7 +159,7 @@ private theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Cir
 
 /-- Twisting by the zero class changes no class of `Spinᶜ` structures. -/
 private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c = c := by
-  obtain ⟨s, rfl⟩ := exists_mk_eq c
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, hQ⟩ := exists_circleBundleTransitionClass_eq IM (0 : H²(M; ℤ))
   rw [← hQ, twistClass_mk]
   exact mk_eq_mk_iff.2
@@ -181,7 +168,7 @@ private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M;
 /-- Twisting by a sum of classes is twisting by one and then by the other. -/
 private theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
     twistClass IM (a + b) c = twistClass IM a (twistClass IM b c) := by
-  obtain ⟨s, rfl⟩ := exists_mk_eq c
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   rw [add_comm, ← circleBundleTransitionClass_tensor, twistClass_mk, twistClass_mk, twistClass_mk]
@@ -215,7 +202,7 @@ theorem fiberOrientation_vadd (a : H²(M; ℤ)) (c : IsoClass F V n)
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     (a +ᵥ c).fiberOrientation det_toSpecialOrthogonal_pos o =
       c.fiberOrientation det_toSpecialOrthogonal_pos o := by
-  obtain ⟨s, rfl⟩ := exists_mk_eq c
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   ext1 x
   rw [circleBundleTransitionClass_vadd_mk, fiberOrientation_mk, fiberOrientation_mk,
@@ -227,7 +214,7 @@ theorem vadd_left_injective (c : IsoClass F V n) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     Function.Injective fun a : H²(M; ℤ) ↦ a +ᵥ c := by
   intro a b hab
-  obtain ⟨s, rfl⟩ := exists_mk_eq c
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
   obtain ⟨Q, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM b
   simp only [circleBundleTransitionClass_vadd_mk] at hab
@@ -246,17 +233,16 @@ theorem existsUnique_vadd_eq {c d : IsoClass F V n}
       d.fiberOrientation det_toSpecialOrthogonal_pos o) :
     letI := isoClassAddAction IM (F := F) (V := V) (n := n)
     ∃! a : H²(M; ℤ), a +ᵥ c = d := by
-  obtain ⟨s, rfl⟩ := exists_mk_eq c
-  obtain ⟨t, rfl⟩ := exists_mk_eq d
+  obtain ⟨s, rfl⟩ := IsoClass.exists_mk_eq c
+  obtain ⟨t, rfl⟩ := IsoClass.exists_mk_eq d
   rw [fiberOrientation_mk, fiberOrientation_mk] at h
   obtain ⟨L, _, _, _, _, _, ⟨φ⟩⟩ :=
     (exists_twist_equiv_iff_fiberOrientation_eq s t o).2 (congrFun h)
   obtain ⟨Q, _, _, _, _, _, _, ⟨ψ⟩⟩ := exists_contMDiffFiberBundle_equiv IM L
-  obtain ⟨φ'⟩ := nonempty_twist_equiv_twist Q L (.refl s) ψ.symm
   refine existsUnique_of_exists_of_unique ⟨circleBundleTransitionClass Q IM, ?_⟩
     fun a b ha hb ↦ vadd_left_injective IM (.mk s) (ha.trans hb.symm)
   rw [circleBundleTransitionClass_vadd_mk]
-  exact mk_eq_mk_iff.2 ⟨φ'.trans φ⟩
+  exact mk_eq_mk_iff.2 ⟨(twistEquiv (.refl s) ψ.symm).trans φ⟩
 
 /-- **The `H²(M; ℤ)` torsor of `Spinᶜ` structures.** Over a Hausdorff, second countable,
 finite-dimensional manifold without boundary, the isomorphism classes of `Spinᶜ` structures on `V`

@@ -355,6 +355,13 @@ theorem refine_refine (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (σ : ν 
     refine σ hσ (refine τ hτ x) = refine (τ ∘ σ) (fun m ↦ (hσ m).trans (hτ (σ m))) x :=
   ind (fun _ _ ↦ rfl) x
 
+/-- Forgetting regularity commutes with cover refinement. -/
+@[simp]
+theorem ofLE_refine {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) (τ : κ → ι)
+    (hτ : ∀ k, V k ⊆ U (τ k)) (x : NonabelianCechH1 IB IG n G U) :
+    ofLE hmn (refine τ hτ x) = refine τ hτ (ofLE hmn x) :=
+  ind (fun _ _ ↦ rfl) x
+
 /-- The refinement map does not depend on the chosen refinement map of index sets. -/
 theorem refine_eq_refine (τ τ' : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k))
     (hτ' : ∀ k, V k ⊆ U (τ' k)) :
@@ -415,6 +422,11 @@ def map [LieGroup IH n H] (ρ : G →* H) (hρ : ContMDiff IG IH n ρ) :
 @[simp] theorem map_map [LieGroup IH n H] [LieGroup IK n K] (ρ : G →* H) (hρ : ContMDiff IG IH n ρ)
     (σ : H →* K) (hσ : ContMDiff IH IK n σ) (x : NonabelianCechH1 IB IG n G U) :
     map σ hσ (map ρ hρ x) = map (σ.comp ρ) (hσ.comp hρ) x := ind (fun _ _ ↦ rfl) x
+
+/-- Forgetting regularity commutes with pushforward along a `C^n` group homomorphism. -/
+@[simp] theorem ofLE_map {m : ℕ∞ω} [LieGroup IG m G] [LieGroup IH n H] [LieGroup IH m H]
+    (hmn : m ≤ n) (ρ : G →* H) (hρ : ContMDiff IG IH n ρ) (x : NonabelianCechH1 IB IG n G U) :
+    ofLE hmn (map ρ hρ x) = map ρ (hρ.of_le hmn) (ofLE hmn x) := ind (fun _ _ ↦ rfl) x
 
 /-- Pushforward along a group homomorphism commutes with cover refinement. -/
 theorem refine_map [LieGroup IH n H] (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (ρ : G →* H)
@@ -652,6 +664,11 @@ def comap (hf : ContMDiff IB' IB n f) :
 @[simp] theorem comap_comap (hf : ContMDiff IB' IB n f) {g : B'' → B'}
     (hg : ContMDiff IB'' IB' n g) (x : NonabelianCechH1 IB IG n G U) :
     comap hg (comap hf x) = comap (hf.comp hg) x := ind (fun _ _ ↦ rfl) x
+
+/-- Forgetting regularity commutes with pullback along a `C^n` map. -/
+@[simp] theorem ofLE_comap {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) (hf : ContMDiff IB' IB n f)
+    (x : NonabelianCechH1 IB IG n G U) :
+    ofLE hmn (comap hf x) = comap (hf.of_le hmn) (ofLE hmn x) := ind (fun _ _ ↦ rfl) x
 
 /-- Pullback commutes with cover refinement. -/
 theorem comap_refine {V : κ → Set B} (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k))
