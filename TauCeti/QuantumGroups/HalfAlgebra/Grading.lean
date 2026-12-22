@@ -10,7 +10,6 @@ public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
-import Mathlib.Data.Finsupp.Order
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 

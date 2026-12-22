@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.PerfectPairing.Casimir
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -33,6 +32,8 @@ The quantum Casimir is also built from the `Θ_ν`.
 
 ## Main results
 
+* `TauCeti.halfCanonicalElement_def`: `Θ_ν` is the image in `f ⊗ f` of the Casimir of the form on
+  `f_ν`.
 * `TauCeti.halfCanonicalElement_mem_range`: `Θ_ν` lies in `f_ν ⊗ f_ν`.
 * `TauCeti.halfCanonicalElement_eq_sum`: `Θ_ν` is computed by every basis of `f_ν`.
 * `TauCeti.lid_rTensor_halfCanonicalElement`: contracting the first factor with `x` gives the
@@ -74,6 +75,13 @@ multidegree component `ν`: the Casimir of the form on `f_ν`, in `f ⊗ f`. -/
 def halfCanonicalElement (ν : I →₀ ℕ) : Half χ hχ ⊗[K] Half χ hχ :=
   haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
   TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir
+
+/-- The canonical element `Θ_ν` is the image in `f ⊗ f` of the Casimir of the form on `f_ν`. -/
+theorem halfCanonicalElement_def (ν : I →₀ ℕ) :
+    halfCanonicalElement χ hχ c hc ν =
+      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+      TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir :=
+  (rfl)
 
 variable {χ hχ c}
 
