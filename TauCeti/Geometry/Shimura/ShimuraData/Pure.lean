@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -82,6 +83,26 @@ theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
   have ht : p • t = t := CommHopfAlgCat.smul_hom_unit_comp_counit p
   simpa only [ht] using ((MulAction.injective p).ne_iff :
     p • (CommHopfAlgCat.baseChangeMap f ≫ h) ≠ p • t ↔ _)
+
+/-- The rational nontriviality condition is invariant under isomorphisms of the rational group. -/
+@[simp]
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_iso_hom_comp_iff {B : CommHopfAlgCat ℚ}
+    (e : B ≅ A) {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀} :
+    IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap e.hom ≫ h) ↔
+      IsNontrivialOnRationalQuotients h := by
+  have key {A B : CommHopfAlgCat ℚ} (e : B ≅ A) {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+      (hh : IsNontrivialOnRationalQuotients h) :
+      IsNontrivialOnRationalQuotients (CommHopfAlgCat.baseChangeMap e.hom ≫ h) := by
+    refine ⟨fun Q f hf hQ ↦ ?_⟩
+    have hcomp := (CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp f e.hom
+    rw [← Category.assoc, ← hcomp]
+    exact hh.comp_ne (f ≫ e.hom) ((f ≫ e.hom).faithfullyFlat_of_injective
+      ((ConcreteCategory.bijective_of_isIso e.hom).injective.comp hf.injective)) hQ
+  refine ⟨fun hh ↦ ?_, key e⟩
+  have h' := key e.symm hh
+  have hcomp := (CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)).map_comp e.inv e.hom
+  rw [e.inv_hom_id, CategoryTheory.Functor.map_id] at hcomp
+  rwa [← Category.assoc, Iso.symm_hom, ← hcomp, Category.id_comp] at h'
 
 /-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
 theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot

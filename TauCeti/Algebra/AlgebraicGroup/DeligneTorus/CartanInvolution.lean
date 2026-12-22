@@ -21,13 +21,16 @@ isomorphic target groups using naturality of inner conjugation and
 `TauCeti.isCartanInvolution_conj_iff`. Applied to the adjoint-group homomorphism,
 this is the conjugacy invariance of the Shimura axiom SV2.
 
+For a homomorphism to a product of two groups the condition holds exactly when it holds for both
+components (`TauCeti.DeligneTorus.isCartanInvolutionAtI_tensorProduct_iff`).
+
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 -/
 
 public section
 
 open CategoryTheory
-open scoped TauCeti.PointTopology
+open scoped TauCeti.PointTopology TensorProduct
 
 namespace TauCeti.DeligneTorus
 
@@ -87,5 +90,22 @@ theorem IsCartanInvolutionAtI.of_augmentation_eq_bot
     CommHopfAlgCat.innerConjugationIso_one, isCartanInvolution_iff_isCompact]
   exact ⟨by simp, Set.Subsingleton.isCompact
     (fun _ _ _ _ ↦ AlgHom.ext_of_augmentation_eq_bot _ _ hH)⟩
+
+/-- A homomorphism from the Deligne torus to a product of two real groups satisfies the Cartan
+condition at `i` exactly when both of its components do. -/
+theorem isCartanInvolutionAtI_tensorProduct_iff
+    {h : CommHopfAlgCat.of ℝ (H ⊗[ℝ] K) ⟶ CommHopfAlgCat.of ℝ S} :
+    IsCartanInvolutionAtI h ↔
+      IsCartanInvolutionAtI (CommHopfAlgCat.includeLeft H K ≫ h) ∧
+        IsCartanInvolutionAtI (CommHopfAlgCat.includeRight H K ≫ h) := by
+  rw [IsCartanInvolutionAtI.iff_innerConjugationIso, IsCartanInvolutionAtI.iff_innerConjugationIso,
+    IsCartanInvolutionAtI.iff_innerConjugationIso,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
+  let x : HopfAlgebra.points (R := ℝ) (H := CommHopfAlgCat.of ℝ (H ⊗[ℝ] K)) (CommAlgCat.of ℝ ℝ) :=
+    h.mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint
+  exact (congrArg IsCartanInvolution
+    (CommHopfAlgCat.innerConjugationIso_tensorProduct H K x)).to_iff.trans
+      isCartanInvolution_tensorProductCongr_iff
 
 end TauCeti.DeligneTorus

@@ -14,7 +14,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 A homomorphism from the Deligne torus to a real affine algebraic group acts on the group's
 Lie algebra through the adjoint representation. We form the Hodge components of this action.
 Conjugating the homomorphism transports each component by the adjoint action of the
-conjugating point.
+conjugating point. If two homomorphisms out of the group have jointly injective differentials,
+for instance the two projections of a product, then a vector has type `(p,q)` exactly when both
+of its images do (`TauCeti.DeligneTorus.mem_adjointHodgeComponent_iff_of_injective_prod`).
 -/
 
 public section
@@ -162,5 +164,73 @@ theorem adjointHodgeComponent_zero_zero_eq_top_of_isCocomm
     exact MonoidAlgebra.one_def.symm
   simpa only [hχ, one_smul] using
     (Derivation.tangentScalarExtensionEquiv (R := ℝ) (A := H)).injective ha
+
+section Prod
+
+variable {K₁ K₂ : CommHopfAlgCat ℝ} [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₁)]
+  [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K₂)]
+
+/-- The image of `v` under a differential has type `(p,q)` exactly when the differential,
+extended to the coordinate algebra of the complex split torus, equalizes the two sides of the
+eigenvector equation for `v`. -/
+private theorem baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff (f : K₁ ⟶ H)
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤} :
+    (Derivation.dualCotangentMap f.hom).baseChange ℂ v ∈ adjointHodgeComponent (f ≫ h) p q ↔
+      (Derivation.dualCotangentMap f.hom).lTensor (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+        ((Derivation.adjointActionHom _ (h.mapPointsFunctor.app
+          (CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))) splittingPoint)).val
+          (LinearMap.rTensor 𝔤
+            (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap
+            v)) =
+      (Derivation.dualCotangentMap f.hom).lTensor (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+        (MonoidAlgebra.single (Multiplicative.ofAdd (-p, -q)) (1 : ℂ) •
+          LinearMap.rTensor 𝔤
+            (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap
+            v) := by
+  let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+  let φ := (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap
+  have hcomm : LinearMap.rTensor _ φ ((Derivation.dualCotangentMap f.hom).baseChange ℂ v) =
+      (Derivation.dualCotangentMap f.hom).lTensor A (LinearMap.rTensor _ φ v) :=
+    (LinearMap.congr_fun (LinearMap.rTensor_comp_lTensor _ φ (Derivation.dualCotangentMap f.hom))
+      v).trans (LinearMap.congr_fun
+        (LinearMap.lTensor_comp_rTensor _ φ (Derivation.dualCotangentMap f.hom)) v).symm
+  have hequiv := f.hom.lTensor_dualCotangentMap_adjointAction A
+    (h.mapPointsFunctor.app A splittingPoint) (LinearMap.rTensor _ φ v)
+  simp only [Derivation.hom_adjointAction] at hequiv
+  have hpoint := (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply f A
+    (h.mapPointsFunctor.app A splittingPoint)).trans (BialgHom.mapDomain_apply f.hom _).symm
+  rw [mem_adjointHodgeComponent_iff, hcomm, CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
+  have hsmul := ((Derivation.dualCotangentMap f.hom).baseChange A).map_smul
+    (MonoidAlgebra.single (Multiplicative.ofAdd (-p, -q)) (1 : ℂ)) (LinearMap.rTensor _ φ v)
+  simp only [LinearMap.baseChange_eq_lTensor] at hsmul
+  have hl := hequiv.trans (congrArg (fun y ↦ (Derivation.adjointActionHom A y).val _) hpoint.symm)
+  exact Eq.congr hl.symm hsmul.symm
+
+/-- Let `f₁` and `f₂` be homomorphisms out of a real group whose differentials are jointly
+injective. A vector of the complexified Lie algebra has type `(p,q)` for `h` exactly when its two
+images have type `(p,q)` for the composites of `h` with `f₁` and `f₂`. -/
+theorem mem_adjointHodgeComponent_iff_of_injective_prod (f₁ : K₁ ⟶ H) (f₂ : K₂ ⟶ H)
+    (hf : Function.Injective
+      ((Derivation.dualCotangentMap f₁.hom).prod (Derivation.dualCotangentMap f₂.hom)))
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤} :
+    v ∈ adjointHodgeComponent h p q ↔
+      (Derivation.dualCotangentMap f₁.hom).baseChange ℂ v ∈ adjointHodgeComponent (f₁ ≫ h) p q ∧
+      (Derivation.dualCotangentMap f₂.hom).baseChange ℂ v ∈
+        adjointHodgeComponent (f₂ ≫ h) p q := by
+  rw [baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff,
+    baseChange_dualCotangentMap_mem_adjointHodgeComponent_iff, mem_adjointHodgeComponent_iff]
+  refine ⟨fun hv ↦ ⟨congrArg _ hv, congrArg _ hv⟩, fun ⟨hv₁, hv₂⟩ ↦ ?_⟩
+  apply Module.Flat.lTensor_preserves_injective_linearMap
+    (M := MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) _ hf
+  apply (TensorProduct.prodRight ℝ ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) _ _).injective
+  have hprod := (TensorProduct.ext' fun a x ↦ by simp :
+    (TensorProduct.prodRight ℝ ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) _ _).toLinearMap ∘ₗ
+      ((Derivation.dualCotangentMap f₁.hom).prod (Derivation.dualCotangentMap f₂.hom)).lTensor _ =
+    ((Derivation.dualCotangentMap f₁.hom).lTensor _).prod
+      ((Derivation.dualCotangentMap f₂.hom).lTensor _))
+  exact (LinearMap.congr_fun hprod _).trans
+    ((Prod.ext hv₁ hv₂).trans (LinearMap.congr_fun hprod _).symm)
+
+end Prod
 
 end TauCeti.DeligneTorus
