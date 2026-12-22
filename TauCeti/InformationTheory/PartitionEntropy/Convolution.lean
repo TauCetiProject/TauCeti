@@ -14,20 +14,21 @@ import TauCeti.Probability.MarkovChain.RandomWalk
 # Entropy of convolution powers
 
 On a countable discrete monoid, write `H(μ) = TauCeti.countablePartitionEntropy μ id`
-for the Shannon entropy of a probability measure in natural units. Both bounds also
-allow the zero measure, with `H(0) = 0`.
+for the Shannon entropy of a probability measure in natural units, with `H(0) = 0`.
 
 * `MeasureTheory.Measure.countablePartitionEntropy_mconv_le_add` gives
-  `H(μ ∗ₘ ν) ≤ H(μ) + H(ν)` for two such measures.
+  `H(μ ∗ₘ ν) ≤ H(μ) + H(ν)` for two such measures, each a probability measure or zero.
 * `MeasureTheory.Measure.countablePartitionEntropy_mconvolutionPower_add_le` gives
-  subadditivity along convolution powers. For a probability measure this says that
-  the entropy of the position of a random walk started at the identity is subadditive
-  in time, even when the step entropy is infinite.
+  subadditivity along convolution powers of a probability measure or the zero measure.
+  For a probability measure this says that the entropy of the position of a random walk
+  started at the identity is subadditive in time, even when the step entropy is infinite.
 * `MeasureTheory.Measure.countablePartitionEntropy_le_countablePartitionEntropy_mconv_left`
-  gives `H(ν) ≤ H(μ ∗ₘ ν)` on a left-cancellative monoid: `μ ∗ₘ ν` is the mixture over `g ∼ μ`
-  of the left translates of `ν`, each of entropy `H(ν)`, and entropy is concave.
+  gives `H(ν) ≤ H(μ ∗ₘ ν)` on a left-cancellative monoid, for a probability measure `μ` and
+  a probability measure or zero `ν`: `μ ∗ₘ ν` is the mixture over `g ∼ μ` of the left
+  translates of `ν`, each of entropy `H(ν)`, and entropy is concave.
 * `MeasureTheory.Measure.monotone_countablePartitionEntropy_mconvolutionPower` deduces that
-  the entropies of the convolution powers of a probability measure are nondecreasing.
+  the entropies of the convolution powers of a probability measure or the zero measure are
+  nondecreasing.
 
 These bounds also hold for additive convolution on countable discrete additive monoids.
 For walks on groups, subadditivity and monotonicity underlie the limit formula for Avez

@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Subadditive
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Fekete's lemma without a lower bound, with an error term, and greedy covering
+# Fekete's lemma without a lower bound, with an error term, in `ℝ≥0∞`, and greedy covering
 
-This file provides two extensions of Mathlib's Fekete lemma (`Subadditive.tendsto_lim`) together
+This file provides three extensions of Mathlib's Fekete lemma (`Subadditive.tendsto_lim`) together
 with a deterministic greedy covering bound for two-index subadditive arrays:
 
 1. **Unbounded Fekete in `EReal`**: for any subadditive sequence `u : ℕ → ℝ` (without a lower bound
@@ -25,9 +25,9 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 3. **Greedy covering bound**: a deterministic inequality for two-index subadditive arrays
    `F : ℕ → ℕ → ℝ`, used for orbit-covering estimates such as in Steele's proof of Kingman's
    subadditive ergodic theorem.
-4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞` has `u n / n`
-   converging to `⨅ n, u (n + 1) / (n + 1)`, for instance the entropies of the convolution powers
-   of a step law of finite entropy, divided by the time.
+4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞`, or with
+   `u 1 ≤ u n` for every `n > 0`, has `u n / n` converging to `⨅ n, u (n + 1) / (n + 1)`, for
+   instance the entropies of the convolution powers of a step law, divided by the time.
 
 ## Main results
 
@@ -43,6 +43,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
   supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
+* `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
+  for every `n > 0`, allowing `u 1 = ∞`.
 
 ## Implementation notes
 
@@ -481,5 +483,22 @@ theorem tendsto_div_ennreal_of_subadditive {u : ℕ → ℝ≥0∞}
     simpa only [Nat.cast_succ] using iInf_le (fun k : ℕ ↦ u (k + 1) / (k + 1)) k
   · rw [huv]
     exact ENNReal.ofReal_le_ofReal (hv.lim_le_div hbdd n.succ_ne_zero)
+
+/-- **Fekete's lemma in `ℝ≥0∞`, allowing `u 1 = ∞`.** If `u : ℕ → ℝ≥0∞` is subadditive and
+`u 1 ≤ u n` for every `n > 0`, then `u n / n` converges to its infimum
+`⨅ n, u (n + 1) / (n + 1)` over the positive indices. When `u 1 = ∞`, every term of positive
+index and the infimum are `∞`; otherwise this is `TauCeti.tendsto_div_ennreal_of_subadditive`. -/
+theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u (m + n) ≤ u m + u n) (hle : ∀ n, 0 < n → u 1 ≤ u n) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨅ n : ℕ, u (n + 1) / (n + 1))) := by
+  rcases ne_or_eq (u 1) ∞ with h1 | h1
+  · exact tendsto_div_ennreal_of_subadditive hu h1
+  have h (n : ℕ) (hn : 0 < n) : u n / n = ∞ := by
+    rw [top_le_iff.1 (h1.symm.trans_le (hle n hn)),
+      ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)]
+  have hinf : ⨅ n : ℕ, u (n + 1) / (n + 1) = ∞ := by
+    simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
+  rw [hinf]
+  exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
 
 end TauCeti

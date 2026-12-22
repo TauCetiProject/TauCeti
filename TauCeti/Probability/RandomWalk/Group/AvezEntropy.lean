@@ -71,8 +71,8 @@ theorem avezEntropy_le_div (μ : Measure M) {n : ℕ} (hn : 0 < n) :
   rw [zero_add, Nat.cast_succ]
   exact iInf_le _ m
 
-/-- A lower bound for the Avez entropy is a lower bound for the entropy of every convolution power
-of positive order divided by that order. -/
+/-- A value `c` is a lower bound for the Avez entropy exactly when `c ≤ H(μ^{*n}) / n` for every
+`n ≥ 1`. -/
 theorem le_avezEntropy_iff {μ : Measure M} {c : ℝ≥0∞} :
     c ≤ μ.avezEntropy ↔
       ∀ n, 0 < n → c ≤ countablePartitionEntropy (μ.mconvolutionPower n) id / n := by
@@ -124,15 +124,11 @@ infimum over `n ≥ 1`. -/
 theorem tendsto_avezEntropy [IsLeftCancelMul M] (μ : Measure M) [IsZeroOrProbabilityMeasure μ] :
     Tendsto (fun n : ℕ ↦ countablePartitionEntropy (μ.mconvolutionPower n) id / n) atTop
       (𝓝 μ.avezEntropy) := by
-  rcases eq_or_ne (countablePartitionEntropy μ id) ∞ with htop | hfin
-  · -- Both the Avez entropy and every term of positive index are infinite.
-    have h : μ.avezEntropy = ∞ := avezEntropy_eq_top_iff.2 htop
-    rw [h]
-    exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦
-      (top_le_iff.1 (h ▸ μ.avezEntropy_le_div hn)).symm⟩)
-  · -- Fekete's lemma for the subadditive entropies, which are finite from `H(μ) < ∞` on.
-    exact tendsto_div_ennreal_of_subadditive (countablePartitionEntropy_mconvolutionPower_add_le μ)
-      (by rwa [mconvolutionPower_one])
+  -- Fekete's lemma for the subadditive entropies; monotonicity covers `H(μ) = ∞`.
+  rw [avezEntropy_def]
+  exact tendsto_div_ennreal_of_subadditive_of_le
+    (countablePartitionEntropy_mconvolutionPower_add_le μ) fun _ hn ↦
+      monotone_countablePartitionEntropy_mconvolutionPower μ hn
 
 end Countable
 
