@@ -28,7 +28,8 @@ adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translate
 
 ## Main results
 
-* `TauCeti.WeilData.finZeroTerm_apply_eq`: `Z_f f = T_0(ω(g) pr_∞ ω(g_f⁻¹) f)`.
+* `TauCeti.WeilData.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal`:
+  `Z_f f = T_0(ω(g) pr_∞ ω(g_f⁻¹) f)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq`:
   for `g` adapted to `t`, `T_0(ϱ(y)(v ⊗ f)) = v₀ ⊗ Z_f(ϱ(0, y_f) f)`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector`: `Z_f`
@@ -99,7 +100,7 @@ theorem finZeroTerm_apply (f : W.spaceOfData s) :
 
 /-- `Z_f f = T_0(ω(g) pr_∞ ω(g_f⁻¹) f)`: the finite zero term undoes the finite part of `g`, takes
 the real projection and applies `ω(g)`. -/
-theorem finZeroTerm_apply_eq (f : W.spaceOfData s) :
+theorem finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal (f : W.spaceOfData s) :
     W.finZeroTerm T g f = T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s
       (W.dataWeilRep s h₄ h₇
         (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) f))) := by
@@ -141,9 +142,9 @@ theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
         ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v :=
     DFunLike.congr_fun (show Fock.weilRep _ x * Fock.weilRep _ x⁻¹ = 1 by
       rw [← map_mul, mul_inv_cancel, map_one]) _
-  rw [W.finZeroTerm_apply_eq h₄ h₇, ← hL, dataWeilRep_realIntegrated, hu,
-    map_inv (adelicUnitaryGroup.ofFinite E s), dataWeilRep_dataWeilRep_inv,
-    dataHeisenbergRep_realIntegrated]
+  rw [W.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal h₄ h₇, ← hL,
+    dataWeilRep_realIntegrated, hu, map_inv (adelicUnitaryGroup.ofFinite E s),
+    dataWeilRep_dataWeilRep_inv, dataHeisenbergRep_realIntegrated]
 
 include h₄ h₇ in
 /-- **Translation along the frame.** For `T` with the mixed law of `D`, the finite zero term
@@ -265,9 +266,10 @@ theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero {t : GL p (InfiniteAdeleRing E)
     (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g))⁻¹ (W.dataVacuum s)
   rw [inv_inv, ← map_inv (adelicUnitaryGroup.ofFinite E s)] at hcancel
   have h_zero := h_le hmem
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W.finZeroTerm_apply_eq h₄ h₇, hcancel,
-    projReal_dataVacuum, hc 0, map_zero, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero,
-    norm_one, Complex.ofReal_one, one_pow, mul_one] at h_zero
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+    W.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal h₄ h₇, hcancel, projReal_dataVacuum,
+    hc 0, map_zero, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero, norm_one,
+    Complex.ofReal_one, one_pow, mul_one] at h_zero
   exact smul_ne_zero hc0 (W.dataVacuum_ne_zero s₀) h_zero
 
 section Levi
