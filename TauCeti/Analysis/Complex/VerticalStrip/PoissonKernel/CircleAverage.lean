@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.VerticalStrip.Disk
 public import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Circle averages as strip Poisson integrals
@@ -64,16 +65,13 @@ point of the strip at height `t`, on the line `re z = 0` for `σ = 1` and on `re
 private noncomputable def boundaryCoord (θ σ t : ℝ) : ℝ :=
   (σ * Real.exp (-(π * t)) - Real.cos (π * θ)) / Real.sin (π * θ)
 
-private theorem sin_pi_mul_pos (hθ : θ ∈ Ioo 0 1) : 0 < Real.sin (π * θ) :=
-  Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos hθ.1) (mul_lt_of_lt_one_right Real.pi_pos hθ.2)
-
 /-- For real `r`, `(r - exp (π i θ)) / (r - exp (-π i θ))` is the Cayley boundary point
 `(x - i) / (x + i)` of `x = (r - cos (π θ)) / sin (π θ)`. -/
 private theorem ofReal_sub_div_ofReal_sub_conj (hθ : θ ∈ Ioo 0 1) (r : ℝ) :
     ((r : ℂ) - exp (π * I * θ)) / ((r : ℂ) - conj (exp (π * I * θ))) =
       (((r - Real.cos (π * θ)) / Real.sin (π * θ) : ℝ) - I) /
         (((r - Real.cos (π * θ)) / Real.sin (π * θ) : ℝ) + I) := by
-  have hs := (sin_pi_mul_pos hθ).ne'
+  have hs := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
   rw [show (π : ℂ) * I * θ = ((π * θ : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I,
     ← ofReal_cos, ← ofReal_sin]
   generalize Real.cos (π * θ) = c
@@ -122,37 +120,49 @@ private theorem hasDerivAt_boundaryCoord (θ σ t : ℝ) :
 
 private theorem injective_boundaryCoord (hθ : θ ∈ Ioo 0 1) {σ : ℝ} (hσ : σ ≠ 0) :
     Function.Injective (boundaryCoord θ σ) := fun t₁ t₂ h ↦ by
-  rw [boundaryCoord, boundaryCoord, div_left_inj₀ (sin_pi_mul_pos hθ).ne', sub_left_inj,
-    mul_right_inj' hσ, Real.exp_eq_exp, neg_inj] at h
-  exact mul_left_cancel₀ Real.pi_pos.ne' h
+  have hs := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
+  simp only [boundaryCoord] at h
+  field_simp at h
+  have he : Real.exp (-(π * t₁)) = Real.exp (-(π * t₂)) := mul_left_cancel₀ hσ (by linarith)
+  exact mul_left_cancel₀ Real.pi_pos.ne' (neg_injective (Real.exp_injective he))
 
 /-- For `σ = ±1`, `x` is a value of `boundaryCoord θ σ` exactly when
 `σ (sin (π θ) x + cos (π θ))`, the value of `exp (-π t)` it requires, is positive. -/
 private theorem mem_range_boundaryCoord (hθ : θ ∈ Ioo 0 1) {σ : ℝ} (hσ : |σ| = 1) (x : ℝ) :
     x ∈ range (boundaryCoord θ σ) ↔ 0 < σ * (Real.sin (π * θ) * x + Real.cos (π * θ)) := by
-  have hs := (sin_pi_mul_pos hθ).ne'
+  have hs := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
   have hσ₂ : σ * σ = 1 := by rw [← abs_mul_abs_self, hσ, one_mul]
   constructor
   · rintro ⟨t, rfl⟩
-    rw [boundaryCoord, mul_div_cancel₀ _ hs, sub_add_cancel, ← mul_assoc, hσ₂, one_mul]
-    exact Real.exp_pos _
+    have h : σ * (Real.sin (π * θ) * boundaryCoord θ σ t + Real.cos (π * θ)) =
+        Real.exp (-(π * t)) := by
+      simp only [boundaryCoord]
+      field_simp
+      linear_combination Real.exp (-(π * t)) * hσ₂
+    exact h ▸ Real.exp_pos _
   · intro hx
     refine ⟨-Real.log (σ * (Real.sin (π * θ) * x + Real.cos (π * θ))) / π, ?_⟩
-    rw [boundaryCoord, mul_div_cancel₀ _ Real.pi_pos.ne', neg_neg, Real.exp_log hx, ← mul_assoc,
-      hσ₂, one_mul, add_sub_cancel_right, mul_div_cancel_left₀ _ hs]
+    have hlog : -(π * (-Real.log (σ * (Real.sin (π * θ) * x + Real.cos (π * θ))) / π)) =
+        Real.log (σ * (Real.sin (π * θ) * x + Real.cos (π * θ))) := by
+      field_simp [Real.pi_pos.ne']
+    simp only [boundaryCoord, hlog, Real.exp_log hx]
+    field_simp
+    linear_combination (Real.sin (π * θ) * x + Real.cos (π * θ)) * hσ₂
 
 /-- The line `re z = 0` is sent onto the half-line `x > -cos (π θ) / sin (π θ)`. -/
 private theorem range_boundaryCoord_one (hθ : θ ∈ Ioo 0 1) :
     range (boundaryCoord θ 1) = Ioi (-Real.cos (π * θ) / Real.sin (π * θ)) := by
   ext x
-  rw [mem_range_boundaryCoord hθ abs_one, one_mul, mem_Ioi, div_lt_iff₀ (sin_pi_mul_pos hθ)]
+  rw [mem_range_boundaryCoord hθ abs_one, one_mul, mem_Ioi,
+    div_lt_iff₀ (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2)]
   constructor <;> intro h <;> linarith
 
 /-- The line `re z = 1` is sent onto the half-line `x < -cos (π θ) / sin (π θ)`. -/
 private theorem range_boundaryCoord_neg_one (hθ : θ ∈ Ioo 0 1) :
     range (boundaryCoord θ (-1)) = Iio (-Real.cos (π * θ) / Real.sin (π * θ)) := by
   ext x
-  rw [mem_range_boundaryCoord hθ (by simp), neg_one_mul, mem_Iio, lt_div_iff₀ (sin_pi_mul_pos hθ)]
+  rw [mem_range_boundaryCoord hθ (by simp), neg_one_mul, mem_Iio,
+    lt_div_iff₀ (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2)]
   constructor <;> intro h <;> linarith
 
 /-- The algebra behind `abs_deriv_mul_upperHalfPlanePoissonKernel`, with `e = exp (-π t)`,
@@ -176,11 +186,10 @@ private theorem abs_deriv_mul_upperHalfPlanePoissonKernel (hθ : θ ∈ Ioo 0 1)
     |-(σ * π * Real.exp (-(π * t))) / Real.sin (π * θ)| *
         upperHalfPlanePoissonKernel I (boundaryCoord θ σ t) =
       Real.sin (π * θ) / (2 * (Real.cosh (π * t) - σ * Real.cos (π * θ))) := by
-  have hs := sin_pi_mul_pos hθ
-  rw [abs_div, abs_neg, abs_mul, abs_mul, hσ, abs_of_pos Real.pi_pos,
-    abs_of_pos (Real.exp_pos _), abs_of_pos hs, one_mul, upperHalfPlanePoissonKernel_I,
-    boundaryCoord, Real.cosh_eq,
-    show Real.exp (π * t) = (Real.exp (-(π * t)))⁻¹ by rw [Real.exp_neg, inv_inv]]
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2
+  simp only [abs_div, abs_neg, abs_mul, hσ, abs_of_pos Real.pi_pos, abs_of_pos (Real.exp_pos _),
+    abs_of_pos hs, one_mul, upperHalfPlanePoissonKernel_I, boundaryCoord, Real.cosh_eq]
+  rw [show Real.exp (π * t) = (Real.exp (-(π * t)))⁻¹ by rw [Real.exp_neg, inv_inv]]
   exact mul_div_mul_one_add_sq_inv (Real.exp_pos _) hs Real.pi_pos
     (by rw [← sq_abs, hσ, one_pow]) (Real.sin_sq_add_cos_sq _)
 

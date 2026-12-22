@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -87,18 +88,6 @@ private theorem stripPoissonKernel_two_sub (u t : ℝ) :
   rw [stripPoissonKernel_def, stripPoissonKernel_def, mul_sub, mul_comm π 2, sin_two_pi_sub,
     cos_two_pi_sub, neg_div]
 
-/-- Where the numerator `sin a` does not vanish, `cos a < 1 ≤ cosh x`, so the denominator of the
-kernel is positive. -/
-private theorem cos_lt_cosh_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) (x : ℝ) : cos a < cosh x :=
-  ((cos_le_one a).lt_of_ne fun h ↦ ha (sin_eq_zero_iff_cos_eq.2 (.inl h))).trans_le
-    (one_le_cosh x)
-
-/-- Where the numerator `sin a` does not vanish, `|cos a| < 1`. -/
-private theorem abs_cos_lt_one_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) : |cos a| < 1 :=
-  (abs_cos_le_one a).lt_of_ne fun h ↦ ha <| sin_eq_zero_iff_cos_eq.2 <| by
-    rcases abs_eq (zero_le_one' ℝ) |>.1 h with h | h
-    exacts [.inl h, .inr h]
-
 /-- The kernel vanishes identically when `sin (π u) = 0`. -/
 private theorem stripPoissonKernel_of_sin_eq_zero (hs : sin (π * u) = 0) (t : ℝ) :
     stripPoissonKernel u t = 0 := by
@@ -106,8 +95,7 @@ private theorem stripPoissonKernel_of_sin_eq_zero (hs : sin (π * u) = 0) (t : �
 
 /-- For `0 < u < 1` the strip Poisson kernel is positive. -/
 theorem stripPoissonKernel_pos (hu : u ∈ Ioo 0 1) (t : ℝ) : 0 < stripPoissonKernel u t := by
-  have hs : 0 < sin (π * u) :=
-    sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hu.1) (mul_lt_of_lt_one_right pi_pos hu.2)
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one hu.1 hu.2
   rw [stripPoissonKernel_def]
   exact div_pos hs (mul_pos two_pos (sub_pos.2 (cos_lt_cosh_of_sin_ne_zero hs.ne' _)))
 
@@ -181,8 +169,7 @@ private theorem integral_stripPoissonKernel_of_lt_one (hu : u ∈ Ioo 0 1) :
     ∫ t, stripPoissonKernel u t = 1 - u := by
   have hπu : π * u - π / 2 ∈ Ioo (-(π / 2)) (π / 2) := by
     constructor <;> nlinarith [pi_pos, hu.1, hu.2]
-  have hs : 0 < sin (π * u) :=
-    sin_pos_of_pos_of_lt_pi (mul_pos pi_pos hu.1) (mul_lt_of_lt_one_right pi_pos hu.2)
+  have hs := sin_pi_mul_pos_of_pos_of_lt_one hu.1 hu.2
   have hexp : Tendsto (fun t ↦ exp (π * t)) atBot (𝓝 0) :=
     tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot pi_pos)
   have hbot : Tendsto (fun t ↦ arctan ((exp (π * t) - cos (π * u)) / sin (π * u)) / π) atBot

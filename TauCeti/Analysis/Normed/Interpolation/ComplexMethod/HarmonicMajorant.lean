@@ -31,6 +31,8 @@ average over the circle is the harmonic measure of the strip seen from `θ`, the
 majorant `φ` of the logarithmic boundary norms is averaged against that harmonic measure. Written
 on the strip, `⨍ φ` is the sum of the integrals of `φ ∘ stripToDisk θ` along the two boundary
 lines against the strip Poisson kernels `P(θ, ·)` and `P(1 - θ, ·)`
+(`TauCeti.Complex.HadamardThreeLines.circleAverage_eq_stripPoisson_integrals`), so the bound reads
+`‖u‖_θ ≤ exp (∫ P(θ, ·) φ∘stripToDisk + ∫ P(1 - θ, ·) φ∘stripToDisk)`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_exp_stripPoisson_integrals`).
 
 Taking the infimum over such majorants bounds `log ‖u‖_θ` by the integrals of the logarithms of
