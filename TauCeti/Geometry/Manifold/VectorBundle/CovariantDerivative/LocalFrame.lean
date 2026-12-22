@@ -66,9 +66,10 @@ they give the classical coordinate formula for `∇ σ` along a frame direction.
   agree on the frame sections at a point agree at that point on every section differentiable
   there.
 * `TauCeti.Manifold.christoffelForm`: the Christoffel form of a covariant derivative in a local
-  frame, with `TauCeti.Manifold.christoffelForm_apply` computing it and
+  frame, with `TauCeti.Manifold.christoffelForm_apply` computing it,
   `TauCeti.Manifold.covariantDerivative_eq_add_christoffelForm` expressing the covariant
-  derivative as the flat one plus it.
+  derivative as the flat one plus it, and `TauCeti.Manifold.christoffelForm_sub_christoffelForm`
+  comparing the forms of two connections through their difference tensor.
 * `TauCeti.Manifold.bundleChristoffelMap` and `TauCeti.Manifold.christoffelMap`: the Christoffel
   form transported to a continuous bilinear map on the model spaces (for a general vector bundle
   and for the tangent bundle), with `TauCeti.Manifold.bundleChristoffelMap_apply`,
@@ -430,6 +431,23 @@ theorem christoffelForm_apply (hcov : IsCovariantDerivativeOn F cov e.baseSet)
   have h := covariantDerivative_eq_frameCovariantDerivative_add_sum b hcov hx hext
   rw [covariantDerivative_eq_add_christoffelForm b hcov hx hext, hv] at h
   exact add_right_injective _ h
+
+/-- **Christoffel forms of two connections differ by their difference tensor.** In the same local
+frame, the Christoffel forms of two covariant derivatives differ by
+`CovariantDerivative.difference`. -/
+theorem christoffelForm_sub_christoffelForm (cov cov' : CovariantDerivative I F V)
+    (hx : x ∈ e.baseSet) (v : V x) :
+    christoffelForm b (cov.isCovariantDerivativeOn (s := e.baseSet)) x v -
+        christoffelForm b (cov'.isCovariantDerivativeOn (s := e.baseSet)) x v =
+      cov.difference cov' x v := by
+  have hσ := mdifferentiableAt_extend I F v
+  have h := covariantDerivative_eq_add_christoffelForm b
+    (cov.isCovariantDerivativeOn (s := e.baseSet)) hx hσ
+  have h' := covariantDerivative_eq_add_christoffelForm b
+    (cov'.isCovariantDerivativeOn (s := e.baseSet)) hx hσ
+  have hΔ := cov.difference_apply cov' hσ
+  rw [h, h', extend_apply_self, add_sub_add_left_eq_sub] at hΔ
+  exact hΔ.symm
 
 /-- A covariant derivative differentiates the section with constant coordinates `v` in the
 trivialization `e` by its Christoffel form: the flat derivative of such a section vanishes. -/
@@ -814,14 +832,8 @@ theorem symmL_christoffelMap_sub_christoffelMap [Fintype ι]
     e.symmL 𝕜 x (christoffelMap b (cov.isCovariantDerivativeOn (s := e.baseSet)) x v w -
         christoffelMap b (cov'.isCovariantDerivativeOn (s := e.baseSet)) x v w) =
       cov.difference cov' x (e.symmL 𝕜 x v) (e.symmL 𝕜 x w) := by
-  have hσ : MDiffAt (T% (fun y ↦ e.symm y v)) x :=
-    ((contMDiffOn_symm_baseSet v).mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_baseSet.mem_nhds hx)
-  have hΔ := cov.difference_apply cov' hσ
-  rw [map_sub]
-  simp only [e.symmL_apply hx]
-  rw [← covariantDerivative_symm_apply_symm b _ hx, ← covariantDerivative_symm_apply_symm b _ hx,
-    hΔ, sub_apply]
+  rw [christoffelMap_apply, christoffelMap_apply, ← map_sub, e.symmL_continuousLinearMapAt hx,
+    ← sub_apply, christoffelForm_sub_christoffelForm b cov cov' hx]
 
 /-- **The coordinate formula for a covariant derivative on the tangent bundle.**  The covariant
 derivative of the vector field with coordinates `g` in the trivialization `e`, in the direction
