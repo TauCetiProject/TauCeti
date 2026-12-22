@@ -54,7 +54,7 @@ convex `L`:
 * `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`:
   Lipschitz continuity in time and jointly in space and time on `t > 0`.
 * `LipschitzWith.exists_isMinOn_hopfLax`: attainment of the infimum.
-* `LipschitzWith.exists_dist_le_of_isMinOn_hopfLax`: a uniform bound on minimizing velocities.
+* `LipschitzWith.dist_le_of_isMinOn_hopfLax`: a uniform bound on minimizing velocities.
 
 ## References
 
@@ -257,20 +257,16 @@ theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : Lipsch
     (hopfLax_le ⟨_, forall_mem_range.2 hy⟩ y)
     (le_hopfLax hy)⟩
 
-/-- For a lower semicontinuous superlinear Lagrangian, every Hopf–Lax minimizer lies
-within distance `t * R` of its endpoint, with `R` independent of the endpoint and time. -/
-theorem _root_.LipschitzWith.exists_dist_le_of_isMinOn_hopfLax [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L)
-    (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) :
-    ∃ R : ℝ, ∀ t > 0, ∀ x y, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y →
-      dist y x ≤ t * R := by
-  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
-  refine ⟨M + L 0, fun t ht x y hy ↦ ?_⟩
-  have hlo := add_mul_sub_mul_le_penalty_of_lipschitzWith hg hM ht x y
-  rw [add_sub_cancel_left, one_mul] at hlo
+/-- If `L w ≥ K' * ‖w‖ - M` with `K'` greater than the Lipschitz constant `K` of the datum,
+every Hopf–Lax minimizer lies within distance `t * ((M + L 0) / (K' - K))` of its endpoint. -/
+theorem _root_.LipschitzWith.dist_le_of_isMinOn_hopfLax {K' : ℝ} {x y : E}
+    (hg : LipschitzWith K g) (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w)
+    (ht : 0 < t) (hy : IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y) :
+    dist y x ≤ t * ((M + L 0) / (K' - K)) := by
+  have hlo := add_mul_sub_mul_le_penalty_of_lipschitzWith hg hL ht x y
   have hhi := isMinOn_univ_iff.1 hy x
   rw [sub_self, smul_zero] at hhi
-  rw [dist_comm, dist_eq_norm]
+  rw [dist_comm, dist_eq_norm, ← mul_div_assoc, le_div_iff₀ (sub_pos.mpr hK)]
   linarith
 
 end TauCeti

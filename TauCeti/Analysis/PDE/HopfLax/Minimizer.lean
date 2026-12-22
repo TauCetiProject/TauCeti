@@ -85,19 +85,20 @@ section Seminormed
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   {g L : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
 
-/-- Any local selection of Hopf–Lax minimizers is continuous at each endpoint where the
-minimizer is unique. Uniqueness at nearby points is unnecessary. -/
+/-- If the continuous Lagrangian grows at least linearly with slope greater than the
+Lipschitz constant of the datum, any local selection of Hopf–Lax minimizers is continuous
+at each endpoint where the minimizer is unique. -/
 theorem _root_.LipschitzWith.continuousAt_of_isMinOn_hopfLax [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : Continuous L)
-    (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) (ht : 0 < t) {Y : E → E}
+    (hg : LipschitzWith K g) (hLc : Continuous L) {K' M : ℝ}
+    (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t) {Y : E → E}
     (hY : ∀ᶠ z in 𝓝 x, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (z - a))) univ (Y z))
     (hu : ∃! a, IsMinOn (fun b ↦ g b + t * L (t⁻¹ • (x - b))) univ a) :
     ContinuousAt Y x := by
-  obtain ⟨R, hR⟩ := hg.exists_dist_le_of_isMinOn_hopfLax hLc.lowerSemicontinuous hLs
+  let R := (M + L 0) / (K' - K)
   refine (isCompact_closedBall x (t * R + 1)).tendsto_nhds_of_unique_mapClusterPt ?_ ?_
   · filter_upwards [Metric.closedBall_mem_nhds x zero_lt_one, hY] with z hz hmin
     exact Metric.mem_closedBall.2 ((dist_triangle _ z _).trans
-      (add_le_add (hR t ht z _ hmin) (Metric.mem_closedBall.1 hz)))
+      (add_le_add (hg.dist_le_of_isMinOn_hopfLax hK hL ht hmin) (Metric.mem_closedBall.1 hz)))
   intro a _ ha
   obtain ⟨z, hYz, hz⟩ := ha.exists_seq_tendsto
   have hc : Continuous fun w : E × E ↦ g w.2 + t * L (t⁻¹ • (w.1 - w.2)) := by
@@ -158,8 +159,10 @@ theorem _root_.LipschitzWith.hasStrictFDerivAt_hopfLax_of_unique [ProperSpace E]
     {p : E →L[ℝ] ℝ} (hd : HasStrictFDerivAt L p (t⁻¹ • (x - y))) :
     HasStrictFDerivAt (hopfLax L g t) p x := by
   choose Y hY using fun z ↦ (hg.exists_isMinOn_hopfLax hLc hLs ht z).imp fun _ h ↦ h.1
-  have hc := hg.continuousAt_of_isMinOn_hopfLax hLc hLs ht (Eventually.of_forall hY)
-    ⟨y, hy, hu⟩
+  obtain ⟨M, hM⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hLs
+    ((K : ℝ) + 1)
+  have hc := hg.continuousAt_of_isMinOn_hopfLax hLc (lt_add_one _) hM ht
+    (Eventually.of_forall hY) ⟨y, hy, hu⟩
   exact hasStrictFDerivAt_hopfLax_of_continuousAt ht (Eventually.of_forall hY) hc
     (by rwa [hu _ (hY x)])
 
