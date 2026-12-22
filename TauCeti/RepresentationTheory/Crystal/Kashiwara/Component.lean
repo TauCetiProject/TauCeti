@@ -275,7 +275,7 @@ theorem unattach_component_fWord (w : List ι) (x : C) :
 theorem connected_component_graph (C : c.graph.ConnectedComponent) :
     (c.component C).graph.Connected := by
   rw [component_eq_restrict, restrict_graph]
-  exact C.connected_toSimpleGraph
+  exact C.maximal_connected_induce_supp.prop
 
 variable (c) in
 /-- The inclusion of a connected component, as a morphism of crystals. It is a strict embedding. -/
