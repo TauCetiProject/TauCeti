@@ -31,8 +31,9 @@ This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by
 * `n! Eᵢ^(n) = Eᵢⁿ` and `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, and the same for `Fᵢ`.
 
 When the quotient has no additive torsion, for instance when `R` contains `ℚ`, it follows that
-`Hᵢ = H_(hᵢ)`. For a datum of finite type these are then the Chevalley--Serre relations of the split
-reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
+`Hᵢ = H_(hᵢ)`. The torsion hypothesis comes from this proof, which cancels `dᵢ`; the equality itself
+does not depend on it. For a datum of finite type these are then the Chevalley--Serre relations of
+the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
 
 ## Main definitions
 
@@ -163,13 +164,8 @@ private theorem map_toralBinomial_add (hφ : ∀ y, φ ⟨k D v y, k_mem_integra
         φ ⟨_, toralBinomial_mem_integralForm z 0 1⟩ := by
   have key : (⟨_, toralBinomial_mem_integralForm (y + z) 0 1⟩ : integralForm D K) =
       ⟨_, k_mem_integralForm z⟩ * ⟨_, toralBinomial_mem_integralForm y 0 1⟩ +
-        ⟨_, k_mem_integralForm (-y)⟩ * ⟨_, toralBinomial_mem_integralForm z 0 1⟩ := by
-    refine Subtype.ext ?_
-    simp only [Subalgebra.coe_add, Subalgebra.coe_mul, toralBinomial_one, zpow_zero, neg_zero,
-      one_smul, mul_smul_comm, mul_sub, k_mul_k]
-    rw [← smul_add, add_comm z y, neg_add, add_comm z (-y)]
-    congr 1
-    abel
+        ⟨_, k_mem_integralForm (-y)⟩ * ⟨_, toralBinomial_mem_integralForm z 0 1⟩ :=
+    Subtype.ext (toralBinomial_add_zero_one _ _ _ y z)
   rw [key, map_add, map_mul, map_mul, hφ, hφ, one_mul, one_mul]
 
 private theorem dividedPower_e_one (i : ι) :
@@ -435,7 +431,8 @@ theorem symmetrizer_smul_simpleH (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i 
     (simpleToralBinomial_def D v i 1) rfl
 
 /-- `Hᵢ = H_(hᵢ)`, for the simple coroot `hᵢ`, when `v = 1` in `R` and the quotient has no additive
-torsion, for instance when `R` contains `ℚ`. -/
+torsion, for instance when `R` contains `ℚ`. The torsion hypothesis is used here to cancel `dᵢ`; the
+equality itself does not depend on it. -/
 theorem simpleH_eq_toralH_coroot [HasUniqueDiv (IntegralFormAtOne D R)]
     (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
     simpleH D R i = toralH D R (D.coroot i) :=

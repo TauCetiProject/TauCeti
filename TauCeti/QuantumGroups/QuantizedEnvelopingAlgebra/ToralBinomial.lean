@@ -34,6 +34,8 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
 * `toralBinomial_succ`: the product formula, one factor at a time.
 * `simpleToralBinomial_one`, `e_mul_f_sub_f_mul_e_self_eq_simpleToralBinomial`:
   `[Kᵢ; 0 choose 1] = (Kᵢ - Kᵢ⁻¹)/(qᵢ - qᵢ⁻¹) = EᵢFᵢ - FᵢEᵢ`.
+* `toralBinomial_add_zero_one`: `[K_(y+z); 0 choose 1] = K_z [K_y; 0 choose 1] +
+  K_y⁻¹ [K_z; 0 choose 1]`.
 * `toralBinomial_add_one`: the shift `[K; c+1 choose t+1] = u^(t+1) [K; c choose t+1] +
   u^(t-c) K⁻¹ [K; c choose t]`.
 * `toralBinomial_neg`: `[K⁻¹; c choose m] = (-1)^m [K; m-1-c choose m]`.
@@ -110,6 +112,15 @@ theorem toralBinomial_succ (u : K) (y : Y) (c : ℤ) (m : ℕ) :
 theorem toralBinomial_one (u : K) (y : Y) (c : ℤ) :
     toralBinomial D q u y c 1 = (u - u⁻¹)⁻¹ • (u ^ c • k D q y - u ^ (-c) • k D q (-y)) := by
   simp [toralBinomial_succ]
+
+/-- `[K_(y+z); 0 choose 1]_u = K_z [K_y; 0 choose 1]_u + K_y⁻¹ [K_z; 0 choose 1]_u`. -/
+theorem toralBinomial_add_zero_one (u : K) (y z : Y) :
+    toralBinomial D q u (y + z) 0 1 =
+      k D q z * toralBinomial D q u y 0 1 + k D q (-y) * toralBinomial D q u z 0 1 := by
+  simp only [toralBinomial_one, zpow_zero, neg_zero, one_smul, mul_smul_comm, mul_sub, k_mul_k]
+  rw [← smul_add, add_comm z y, neg_add, add_comm z (-y)]
+  congr 1
+  abel
 
 /-- `[Kᵢ; 0 choose 1] = (Kᵢ - Kᵢ⁻¹)/(qᵢ - qᵢ⁻¹)`. -/
 theorem simpleToralBinomial_one (i : ι) :
