@@ -64,17 +64,6 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 
 /-! ### `Λ`-maps to torsion-free rings -/
 
-/-- Commutation with the Adams operations at the primes implies commutation with all of them. -/
-private theorem map_adams_of_prime {Λ : ArithmeticLambdaStructure A}
-    {Λ' : ArithmeticLambdaStructure B} {f : A →+* B}
-    (hf : ∀ p : ℕ+, p.Prime → ∀ a, f (Λ.adams p a) = Λ'.adams p (f a)) (n : ℕ+) (a : A) :
-    f (Λ.adams n a) = Λ'.adams n (f a) := by
-  have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
-  induction hn using Submonoid.closure_induction generalizing a with
-  | mem p hp => exact hf p hp a
-  | one => simp
-  | mul m n _ _ hm hn => rw [← Λ.adams_adams, ← Λ'.adams_adams, hm, hn]
-
 /-- A ring homomorphism to a torsion-free ring that commutes with the Adams operations at the
 primes is a `Λ`-map. -/
 def ArithmeticLambdaHom.ofMapAdams [HasUniqueDiv B] {Λ : ArithmeticLambdaStructure A}
@@ -83,7 +72,7 @@ def ArithmeticLambdaHom.ofMapAdams [HasUniqueDiv B] {Λ : ArithmeticLambdaStruct
     ArithmeticLambdaHom Λ Λ' where
   __ := f
   map_coaction' a := eq_of_ghostComponent_eq fun n ↦ by
-    simpa using map_adams_of_prime hf n a
+    simpa using ArithmeticLambdaStructure.map_adams_of_map_adams_prime hf n a
 
 @[simp]
 theorem ArithmeticLambdaHom.coe_ofMapAdams [HasUniqueDiv B] {Λ : ArithmeticLambdaStructure A}

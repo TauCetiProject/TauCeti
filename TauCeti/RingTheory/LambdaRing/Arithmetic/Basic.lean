@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Comonad
 
+import TauCeti.Data.PNat.PrimesLift
+
 /-!
 # Arithmetic `Λ`-rings
 
@@ -41,6 +43,8 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure.charZero`: a nonzero ring with a `Λ`-structure has
   characteristic zero.
 * `TauCeti.ArithmeticLambdaStructure.coaction_adams`: `s ∘ ψ_n = F_n ∘ s`.
+* `TauCeti.ArithmeticLambdaStructure.map_adams_of_map_adams_prime`: a map commuting with the Adams
+  operations at the primes commutes with all of them.
 * `TauCeti.ArithmeticLambdaHom.map_adams`: `Λ`-maps commute with the Adams operations.
 
 ## References
@@ -129,6 +133,19 @@ def adamsMonoidHom : ℕ+ →* (A →+* A) where
 @[simp]
 theorem adamsMonoidHom_apply (n : ℕ+) : Λ.adamsMonoidHom n = Λ.adams n :=
   (rfl)
+
+/-- A map between rings with `Λ`-structures that commutes with the Adams operations at the primes
+commutes with all of them. The map need not be a ring homomorphism, and the rings may have
+torsion. -/
+theorem map_adams_of_map_adams_prime {Λ : ArithmeticLambdaStructure A}
+    {Λ' : ArithmeticLambdaStructure B} {f : A → B}
+    (hf : ∀ p : ℕ+, p.Prime → ∀ a, f (Λ.adams p a) = Λ'.adams p (f a)) (n : ℕ+) (a : A) :
+    f (Λ.adams n a) = Λ'.adams n (f a) := by
+  have hn : n ∈ Submonoid.closure {p : ℕ+ | p.Prime} := by simp [PNat.closure_setOf_prime]
+  induction hn using Submonoid.closure_induction generalizing a with
+  | mem p hp => exact hf p hp a
+  | one => simp
+  | mul m n _ _ hm hn => rw [← Λ.adams_adams, ← Λ'.adams_adams, hm, hn]
 
 /-- For a prime `p`, the Adams operation `ψ_p` differs from the `p`-th power map by `p` times the
 `p`-th Witt coordinate of the coaction. -/
