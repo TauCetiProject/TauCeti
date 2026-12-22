@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
 import TauCeti.NumberTheory.Chebotarev.SplitsCompletely
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.NumberField.SplittingField

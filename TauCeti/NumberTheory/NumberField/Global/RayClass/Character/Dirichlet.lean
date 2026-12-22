@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Conduct
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!

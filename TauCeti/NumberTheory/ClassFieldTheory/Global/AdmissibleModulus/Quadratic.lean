@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.NumberField.Discriminant.Relative
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.Quadratic.RingOfIntegers
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Ramification
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Invariants

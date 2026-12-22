@@ -15,6 +15,8 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.NumberTheory.NumberField.Frobenius
 import TauCeti.NumberTheory.NumberField.Quadratic.Basic
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Quadratic characters of `G_ℚ` at Frobenius elements

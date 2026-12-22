@@ -13,7 +13,7 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 import TauCeti.FieldTheory.SquareClassGroup.Height.Map
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Heights of rational square classes and of their images in a number field

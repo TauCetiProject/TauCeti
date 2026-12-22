@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.HigherPrimePowers
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Chebyshev's `ψ` for a set of prime ideals, and the removal of the higher prime powers

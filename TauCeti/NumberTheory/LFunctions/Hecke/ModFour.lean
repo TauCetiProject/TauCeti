@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.LFunctions.Hecke.Nonvanishing
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Dirichlet
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The quadratic ray class character modulo `(4)·∞` over `ℚ`

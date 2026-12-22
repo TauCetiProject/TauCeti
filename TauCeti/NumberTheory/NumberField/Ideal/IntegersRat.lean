@@ -12,10 +12,12 @@ public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
-public import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
-import TauCeti.RingTheory.RamificationInertia.Bijective
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
 # Local invariants over `ℤ` and over `𝓞 ℚ`
@@ -56,9 +58,9 @@ over `ℤ` and a ramification criterion for primes over a ring of integers `R` o
   `ℤ`, the primes above `Q ∩ 𝓞 ℚ` are the primes above `p`.
 * `Rat.RingOfIntegers.isPrincipalIdealRing`: `𝓞 ℚ` is a principal ideal ring, transported from
   `ℤ` along `Rat.ringOfIntegersEquiv`.
-* `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime of a
-  number field above a height-one prime of `R` whose rational prime is unramified has ramification
-  index `1` over `R`.
+* `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime with
+  Noetherian localization above a height-one prime of `R` whose rational prime is unramified has
+  ramification index `1` over `R`.
 -/
 
 public section
@@ -186,17 +188,22 @@ open IsDedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
 
-/-- A prime ideal of a number field `L` lying over a height-one prime `v` of `R` whose rational
-prime does not ramify in `L` has ramification index `1` over `R`. -/
+/-- Let `P` be a prime of `𝓞 L` over a height-one prime `v` of `R`. If the rational prime below `v`
+is unramified in `L`, then `P` has ramification index `1` over `R`. Only the localization at `P`
+needs to be Noetherian, as is automatic when `L` is a number field. -/
 theorem ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes {L : Type*} [Field L]
-    [NumberField L] [Algebra R (𝓞 L)] (v : HeightOneSpectrum R)
+    [Algebra R (𝓞 L)] (v : HeightOneSpectrum R)
     (hv : Ideal.absNorm v.asIdeal ∉ NumberField.ramifiedPrimes L) (P : Ideal (𝓞 L)) [P.IsPrime]
-    [P.LiesOver v.asIdeal] : P.ramificationIdx R = 1 := by
+    [P.LiesOver v.asIdeal] [IsNoetherianRing (Localization.AtPrime P)] :
+    P.ramificationIdx R = 1 := by
   rw [NumberField.mem_ramifiedPrimes_iff, not_and, not_not] at hv
   have := hv (prime_absNorm_asIdeal v) P inferInstance (liesOver_span_absNorm v P)
   have := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
   rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R),
-    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt]
+    Ideal.ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one,
+    Module.length_eq_one_iff, isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def,
+    IsLocalRing.isMaximal_iff]
+  exact Ideal.map_eq_maximalIdeal_of_isUnramifiedAt _ _
 
 end Rat.HeightOneSpectrum
 

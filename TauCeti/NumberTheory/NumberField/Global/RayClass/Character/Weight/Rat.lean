@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LSeries.Convolution
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Dirichlet
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Weight.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Rational ideal weights, norm coefficients, and L-series

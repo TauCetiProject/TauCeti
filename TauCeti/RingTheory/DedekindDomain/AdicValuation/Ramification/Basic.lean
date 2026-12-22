@@ -8,12 +8,16 @@ module
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import TauCeti.RingTheory.Unramified.LocalRing
+
 /-!
 # Valuations of rational primes in Dedekind domains
 
 The valuation of a nonzero rational prime at a prime above it is determined by the
-ramification index. At an unramified prime in an essentially finite type algebra,
-nonvanishing follows from the local description of unramified morphisms.
+ramification index. At an unramified prime, the closed fiber of the local map is a field
+because the base residue field is perfect. Thus the rational prime generates the maximal
+ideal in the localization, without a finite-type hypothesis.
 -/
 
 public section
@@ -33,21 +37,16 @@ theorem intValuation_natCast_eq_exp_neg_ramificationIdx (w : HeightOneSpectrum R
     Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity (Ideal.span {(p : ℤ)}) _
       (by rwa [hmap, Ne, Ideal.span_singleton_eq_bot]), hmap]
 
-/-- At an unramified height-one prime `w` of a Dedekind domain essentially of finite type over `ℤ`
-lying above `(p)`, the valuation of `p` is `exp (-1)`. -/
-theorem intValuation_natCast_of_isUnramifiedAt [Algebra.EssFiniteType ℤ R]
+/-- At an unramified height-one prime `w` of a Dedekind domain lying above `(p)`, the valuation
+of `p` is `exp (-1)`. -/
+theorem intValuation_natCast_of_isUnramifiedAt
     (w : HeightOneSpectrum R) {p : ℕ}
     [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] [Algebra.IsUnramifiedAt ℤ w.asIdeal] :
     w.intValuation (p : R) = WithZero.exp (-1) := by
-  let p0 : Ideal ℤ := w.asIdeal.under ℤ
-  let Rp := Localization.AtPrime p0
   let Sq := Localization.AtPrime w.asIdeal
-  let : Algebra Rp Sq := Localization.AtPrime.algebraOfLiesOver p0 w.asIdeal
-  have : Algebra.EssFiniteType Rp Sq := Algebra.EssFiniteType.of_comp ℤ Rp Sq
   have hmax : (Ideal.span {(p : ℤ)}).map (algebraMap ℤ Sq) = IsLocalRing.maximalIdeal Sq := by
-    rw [w.asIdeal.over_def (Ideal.span {(p : ℤ)}), IsScalarTower.algebraMap_eq ℤ Rp Sq,
-      ← Ideal.map_map, Localization.AtPrime.map_eq_maximalIdeal]
-    exact Algebra.FormallyUnramified.map_maximalIdeal
+    rw [w.asIdeal.over_def (Ideal.span {(p : ℤ)})]
+    exact Ideal.map_eq_maximalIdeal_of_isUnramifiedAt _ _
   have hpR : (p : R) ≠ 0 := by
     intro h0
     apply w.ne_bot
@@ -56,7 +55,9 @@ theorem intValuation_natCast_of_isUnramifiedAt [Algebra.EssFiniteType ℤ R]
       Localization.AtPrime.map_eq_maximalIdeal, ← hmax, Ideal.map_span, Set.image_singleton,
       IsScalarTower.algebraMap_apply ℤ R Sq]
     simp [h0]
+  have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R w.ne_bot Sq
   rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx hpR,
-    w.asIdeal.ramificationIdx_eq_one ℤ, Nat.cast_one]
+    Ideal.IsDedekindDomain.ramificationIdx_eq_of_map_eq_pow (Ideal.span {(p : ℤ)})
+      w.asIdeal 1 (by rwa [pow_one]), Nat.cast_one]
 
 end IsDedekindDomain.HeightOneSpectrum
