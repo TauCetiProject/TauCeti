@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
+public import TauCeti.Algebra.Lie.F4.ShortRoot.Quotient.Pinning.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
@@ -63,11 +64,22 @@ sends each signed simple root subgroup into the image, hence preserves the image
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_simpleIndex` and
   `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex`: the pinned equations
   `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)` on the simple root subgroups.
+* `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex` and
+  `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex`:
+  the same equations with `σ i` written as the reversed node `i.rev` and `e_i` as
+  `TauCeti.F4ShortRoot.isogenyExponent`, with no hypothesis on a node permutation.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_torusPoints`: `τ` acts on the torus through the
   weight map of `TauCeti.DynkinType.f4SpecialIsogeny`.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
 * `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect
   field.
+
+## Implementation notes
+
+The statements follow the type `B₂` API of `TauCeti.DynkinType.b2ChevalleySpecialIsogeny`. The
+proof that `τ ∘ τ` is the Frobenius adapts that of
+`TauCeti.DynkinType.b2ChevalleySpecialIsogeny_apply_apply`, and bijectivity is deduced in both
+types from `TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`.
 
 ## References
 
@@ -247,35 +259,34 @@ private theorem f4ShortRootPoints_f4SpecialIsogenyAux
       F4ShortRoot.PrimeField.specialIsogeny K (f4ShortRootPoints ht K g) :=
   MonoidHom.apply_ofInjective_symm f4ShortRootPoints_injective _
 
-private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : Multiplicative K) :
+private theorem f4SpecialIsogenyAux_simpleIndex (i : Fin 4) (u : K) :
     f4SpecialIsogenyAux ht K
-        ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K u,
-          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ =
+        ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K (ofAdd u),
+          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i.rev) K
-          (ofAdd (u.toAdd ^ F4ShortRoot.isogenyExponent (.inl i))),
+          (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   apply f4ShortRootPoints_injective
   rw [f4ShortRootPoints_f4SpecialIsogenyAux, f4ShortRootPoints_simpleIndex,
     f4ShortRootPoints_simpleIndex, F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints,
-    F4ShortRoot.isogenyReverse_inl]
+    F4ShortRoot.isogenyReverse_inl, toAdd_ofAdd]
 
-private theorem f4SpecialIsogenyAux_reflectionPerm_simpleIndex (i : Fin 4)
-    (u : Multiplicative K) :
+private theorem f4SpecialIsogenyAux_reflectionPerm_simpleIndex (i : Fin 4) (u : K) :
     f4SpecialIsogenyAux ht K
         ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
             ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i)
-              (F4.simpleIndex ht i)) K u,
-          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ u⟩ =
+              (F4.simpleIndex ht i)) K (ofAdd u),
+          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
       ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
             ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i.rev)
               (F4.simpleIndex ht i.rev)) K
-          (ofAdd (u.toAdd ^ F4ShortRoot.isogenyExponent (.inl i))),
+          (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   apply f4ShortRootPoints_injective
   rw [f4ShortRootPoints_f4SpecialIsogenyAux, f4ShortRootPoints_reflectionPerm_simpleIndex,
     f4ShortRootPoints_reflectionPerm_simpleIndex,
     F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, F4ShortRoot.isogenyReverse_inr,
-    F4ShortRoot.isogenyExponent_inr]
+    F4ShortRoot.isogenyExponent_inr, toAdd_ofAdd]
 
 private theorem f4SpecialIsogenyAux_torusPoints (s : Fin F4.rank → Kˣ) :
     f4SpecialIsogenyAux ht K
@@ -297,12 +308,6 @@ section Isogeny
 -- The carrier's root-subgroup and torus equations are supplied for coefficients in `Type`.
 variable (ht : F4.Valid) (K : Type) [Field K] [CharP K 2]
 
-/-- The exponent of the carrier's exceptional endomorphism at a simple root is `1` on the long
-and `2` on the short simple roots. -/
-private theorem isogenyExponent_inl_eq_ite (i : Fin F4.rank) :
-    F4ShortRoot.isogenyExponent (.inl i) = if F4.IsLongSimpleRoot i then 1 else 2 := by
-  fin_cases i <;> rfl
-
 /-- **The exceptional isogeny of type `F₄` in characteristic two.** For a field `K` of
 characteristic two, this is the endomorphism `τ` of the elementary subgroup `E(K)` of the simply
 connected Chevalley group `G_sc(F₄)` with `τ (x_{±α_i}(u)) = x_{±α_{σ i}}(u ^ e_i)`, where `σ`
@@ -316,6 +321,48 @@ noncomputable def f4ChevalleySpecialIsogeny :
   letI := ZMod.algebra K 2
   f4SpecialIsogenyAux ht K
 
+/-- **The exceptional isogeny on a positive simple root element**, with the reversed node and the
+exponent written out: `τ (x_{α_i}(u)) = x_{α_{i.rev}}(u ^ e_i)`, where `e_i` is
+`TauCeti.F4ShortRoot.isogenyExponent`. See
+`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_simpleIndex` for the statement with the special
+node permutation. -/
+@[simp]
+theorem f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin F4.rank) (u : K) :
+    f4ChevalleySpecialIsogeny ht K
+        ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i) K (ofAdd u),
+          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
+      ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht i.rev) K
+          (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
+        (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
+  let := ZMod.algebra K 2
+  rw [f4ChevalleySpecialIsogeny]
+  -- The node type `Fin F4.rank` is `Fin 4` by definition.
+  exact f4SpecialIsogenyAux_simpleIndex i u
+
+-- Not a simp lemma: simp rewrites `F4.simplyConnectedRootDatum ht` on the left-hand side, by
+-- `simplyConnectedRootDatum_F4`, and the simp normal form linter rejects it.
+/-- **The exceptional isogeny on a negative simple root element**, with the reversed node and the
+exponent written out: `τ (x_{-α_i}(u)) = x_{-α_{i.rev}}(u ^ e_i)`, where `e_i` is
+`TauCeti.F4ShortRoot.isogenyExponent`. See
+`TauCeti.DynkinType.f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex` for the statement with
+the special node permutation. -/
+theorem f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex
+    (i : Fin F4.rank) (u : K) :
+    f4ChevalleySpecialIsogeny ht K
+        ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
+            ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i)
+              (F4.simpleIndex ht i)) K (ofAdd u),
+          (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ =
+      ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints
+            ((F4.simplyConnectedRootDatum ht).reflectionPerm (F4.simpleIndex ht i.rev)
+              (F4.simpleIndex ht i.rev)) K
+          (ofAdd (u ^ F4ShortRoot.isogenyExponent (.inl i))),
+        (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
+  let := ZMod.algebra K 2
+  rw [f4ChevalleySpecialIsogeny]
+  -- The node type `Fin F4.rank` is `Fin 4` by definition.
+  exact f4SpecialIsogenyAux_reflectionPerm_simpleIndex i u
+
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `F₄` and
 `e_i` is `1` at the long and `2` at the short simple roots. -/
@@ -327,12 +374,11 @@ theorem f4ChevalleySpecialIsogeny_simpleIndex {σ : Equiv.Perm (Fin F4.rank)}
       ⟨(F4.scChevalleyDatum ht).rootSubgroupPoints (F4.simpleIndex ht (σ i)) K
           (ofAdd (u ^ if F4.IsLongSimpleRoot i then 1 else 2)),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  let := ZMod.algebra K 2
   have hσi : σ i = i.rev := by
     rw [IsSpecialNodePerm.unique ht hσ isSpecialNodePerm_F4]
     exact lengthPermF4_apply i
-  rw [← isogenyExponent_inl_eq_ite, hσi]
-  exact f4SpecialIsogenyAux_simpleIndex i (ofAdd u)
+  rw [f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex,
+    F4ShortRoot.isogenyExponent_inl_eq_ite, hσi]
 
 /-- **The exceptional isogeny on the negative simple root subgroups**:
 `τ (x_{-α_i}(u)) = x_{-α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `F₄` and
@@ -349,13 +395,14 @@ theorem f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (F
               (F4.simpleIndex ht (σ i))) K
           (ofAdd (u ^ if F4.IsLongSimpleRoot i then 1 else 2)),
         (F4.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  let := ZMod.algebra K 2
   have hσi : σ i = i.rev := by
     rw [IsSpecialNodePerm.unique ht hσ isSpecialNodePerm_F4]
     exact lengthPermF4_apply i
-  rw [← isogenyExponent_inl_eq_ite, hσi]
-  exact f4SpecialIsogenyAux_reflectionPerm_simpleIndex i (ofAdd u)
+  rw [f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex,
+    F4ShortRoot.isogenyExponent_inl_eq_ite, hσi]
 
+-- Not a simp lemma: simp rewrites the index type `Fin F4.rank` of the torus coordinates on the
+-- left-hand side, by `rank_F4`, and the simp normal form linter rejects it.
 /-- **The exceptional isogeny on the torus**: `τ` maps the torus point with fundamental-weight
 coordinates `s` to the torus point at `torusPointMap φ s`, where `φ` is the weight map of the
 special isogeny `TauCeti.DynkinType.f4SpecialIsogeny` of the root datum. Explicitly the new
@@ -365,12 +412,13 @@ theorem f4ChevalleySpecialIsogeny_torusPoints (s : Fin F4.rank → Kˣ) :
         ⟨(F4.scChevalleyDatum ht).torusPoints K s,
           scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K s⟩ =
       ⟨(F4.scChevalleyDatum ht).torusPoints K (torusPointMap f4SpecialIsogeny.weightMap s),
-        scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K _⟩ :=
+        scChevalleyDatum_torusPoints_mem_elementarySubgroup F4 ht K _⟩ := by
   let := ZMod.algebra K 2
-  f4SpecialIsogenyAux_torusPoints s
+  rw [f4ChevalleySpecialIsogeny, f4SpecialIsogenyAux_torusPoints]
 
 /-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
 the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+@[simp]
 theorem f4ChevalleySpecialIsogeny_apply_apply
     (g : (F4.scChevalleyDatum ht).elementarySubgroup K) :
     (f4ChevalleySpecialIsogeny ht K (f4ChevalleySpecialIsogeny ht K g) :
@@ -381,34 +429,23 @@ theorem f4ChevalleySpecialIsogeny_apply_apply
       ((F4.scChevalleyDatum ht).frobenius 2 1 K).comp
         ((F4.scChevalleyDatum ht).elementarySubgroup K).subtype := by
     refine (F4.scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun (i : Fin 4) u => ?_) (fun (i : Fin 4) u => ?_) <;>
-    · let := ZMod.algebra K 2
-      -- The exponents met at `i` and at the reversed node `i.rev` multiply to `2`.
-      have h2 := F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl i)
-      rw [F4ShortRoot.isogenyReverse_inl] at h2
+      (fun (i : Fin F4.rank) u => ?_) (fun (i : Fin F4.rank) u => ?_) <;>
+    · -- The exponents met at `i` and at the reversed node `i.rev` multiply to `2`.
+      have h2 : F4ShortRoot.isogenyExponent (.inl i) *
+          F4ShortRoot.isogenyExponent (.inl i.rev) = 2 :=
+        F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl i)
       rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, f4ChevalleySpecialIsogeny, f4SpecialIsogenyAux_simpleIndex,
-        f4SpecialIsogenyAux_reflectionPerm_simpleIndex, Subgroup.coe_subtype, toAdd_ofAdd,
-        ChevalleyDatum.frobenius_rootSubgroupPoints, Fin.rev_rev, ← pow_mul, h2, pow_one]
+      simp only [MonoidHom.comp_apply, f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex,
+        f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex,
+        Subgroup.coe_subtype, ChevalleyDatum.frobenius_rootSubgroupPoints, Fin.rev_rev,
+        ← pow_mul, h2, pow_one]
   exact DFunLike.congr_fun h g
 
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
 theorem f4ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (f4ChevalleySpecialIsogeny ht K) := by
-  have hF := (F4.scChevalleyDatum ht).frobenius_bijective 2 1 K
-  refine ⟨fun g h hgh => Subtype.ext (hF.1 ?_), fun g => ?_⟩
-  · rw [← f4ChevalleySpecialIsogeny_apply_apply, ← f4ChevalleySpecialIsogeny_apply_apply, hgh]
-  · -- Frobenius maps `E(K)` onto itself, so `g` is the Frobenius of some `h`, and `g = τ (τ h)`.
-    have hg : (g : (F4.scChevalleyDatum ht).points K) ∈
-        ((F4.scChevalleyDatum ht).elementarySubgroup K).map
-          ((F4.scChevalleyDatum ht).frobenius 2 1 K) := by
-      rw [ChevalleyDatum.frobenius_def, ChevalleyDatum.map_elementarySubgroup_eq_of_surjective
-        _ (bijective_iterateFrobenius K 2 1).2]
-      exact g.property
-    obtain ⟨h, hh, hgh⟩ := hg
-    exact ⟨f4ChevalleySpecialIsogeny ht K ⟨h, hh⟩,
-      Subtype.ext ((f4ChevalleySpecialIsogeny_apply_apply ht K ⟨h, hh⟩).trans hgh)⟩
+    Function.Bijective (f4ChevalleySpecialIsogeny ht K) :=
+  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (f4ChevalleySpecialIsogeny_apply_apply ht K)
 
 end Isogeny
 
