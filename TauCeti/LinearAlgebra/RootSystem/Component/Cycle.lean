@@ -39,6 +39,7 @@ root form, by `c` on the component space of `C`.
   cycle of a component.
 * `RootPairing.Equiv.componentCycleMap`: the cycle sum as a linear map from the fixed space of the
   return map to the fixed space of `σ`.
+* `RootPairing.Equiv.componentCycleProj`: projection in the opposite direction, a left inverse.
 
 ## Main results
 
@@ -344,10 +345,35 @@ theorem componentProj_componentCycleMap
     P.componentProj C (σ.componentCycleMap C u) = u :=
   componentProj_componentCycleSum (u : P.componentSpace C).prop
 
+/-- Projection from the fixed space of `σ` to the fixed space of the return map of `C`. -/
+noncomputable def componentCycleProj :
+    LinearMap.fixedSubmodule σ.weightMap →ₗ[K]
+      LinearMap.fixedSubmodule (σ.componentReturn C).weightMap :=
+  ((P.componentProj C).comp (LinearMap.fixedSubmodule σ.weightMap).subtype).codRestrict _
+    fun x ↦ σ.componentProj_mem_fixedSubmodule_componentReturn C x.prop
+
+@[simp]
+theorem coe_componentCycleProj_apply (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (σ.componentCycleProj C x : P.componentSpace C) = P.componentProj C x :=
+  (rfl)
+
+/-- The cycle sum is split by projection, with no division by the cycle length. -/
+@[simp]
+theorem componentCycleProj_componentCycleMap
+    (u : LinearMap.fixedSubmodule (σ.componentReturn C).weightMap) :
+    σ.componentCycleProj C (σ.componentCycleMap C u) = u :=
+  Subtype.ext (σ.componentProj_componentCycleMap C u)
+
 /-- The cycle sum on fixed vectors is injective. -/
 theorem componentCycleMap_injective : Injective (σ.componentCycleMap C) :=
-  fun u v h ↦ Subtype.ext <| by
-    rw [← componentProj_componentCycleMap σ C u, h, componentProj_componentCycleMap]
+  LeftInverse.injective (σ.componentCycleProj_componentCycleMap C)
+
+/-- An orbit sum with nonzero projection to `C` has a representative in `C`. -/
+theorem exists_mem_orbitIndices_of_componentProj_ne_zero {i : ι}
+    (h : P.componentProj C (P.orbitSum σ i) ≠ 0) : ∃ j : C.supp, (j : ι) ∈ P.orbitIndices σ i := by
+  rw [orbitSum_def, map_sum] at h
+  obtain ⟨j, hj, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨⟨j, of_not_not fun hne ↦ hj' (componentProj_root_of_ne hne)⟩, hj⟩
 
 end Equiv
 
