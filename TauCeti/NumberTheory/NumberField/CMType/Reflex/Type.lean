@@ -109,8 +109,11 @@ theorem reflexType_comp (Φ : CMType E) (σ : RingAut ℂ) (τ : E →+* ℂ) :
   obtain ⟨ρ, hρ⟩ := Φ.reflexField.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
   have h (x : Φ.reflexField) : (ρ.trans σ.symm : RingAut ℂ) x = (σ.symm : ℂ →+* ℂ).comp ψ x := by
     simp [hρ]
-  rw [mem_smul, mem_reflexType_iff hρ, mem_reflexType_iff h]
-  congr! 1
+  have hc : ((ρ.trans σ.symm).symm : ℂ →+* ℂ).comp τ =
+      (ρ.symm : ℂ →+* ℂ).comp ((σ : ℂ →+* ℂ).comp τ) := by
+    ext x
+    simp
+  rw [mem_smul, mem_reflexType_iff hρ, mem_reflexType_iff h, hc]
 
 /-- The reflex type of the complementary type is the complement of the reflex type, once both are
 read on the common reflex field of `Φ` and `star Φ`. -/
@@ -133,13 +136,17 @@ theorem reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E] [FiniteD
     obtain ⟨x, rfl⟩ := this
     exact x.property
   refine (TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed z).mpr fun σ ↦ ?_
-  have hτ : ((σ : ℂ ≃+* ℂ) : ℂ →+* ℂ).comp τ = τ :=
-    RingHom.ext fun x ↦ σ.commutes ⟨τ x, x, rfl⟩
+  have hτ : ((σ : ℂ ≃+* ℂ) : ℂ →+* ℂ).comp τ = τ := by
+    ext x
+    simpa using σ.commutes ⟨τ x, x, rfl⟩
   have hσ := Φ.reflexType_comp (σ : ℂ ≃+* ℂ) τ
   rw [hτ] at hσ
   refine (IntermediateField.mem_fixingSubgroup_iff _ (σ.restrictScalars ℚ)).mp
     (((Φ.reflexType τ).mem_fixingSubgroup_reflexField_iff _).mpr fun ψ ↦ ?_) z hz
-  conv_lhs => rw [hσ]
+  have hr : ((σ.restrictScalars ℚ : ℂ ≃ₐ[ℚ] ℂ) : ℂ →+* ℂ) = ((σ : ℂ ≃+* ℂ) : ℂ →+* ℂ) := by
+    ext x
+    simp
+  conv_lhs => rw [hσ, hr]
   exact comp_mem_smul_iff
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,

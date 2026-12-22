@@ -40,7 +40,9 @@ cannot be identified with the original field by comparing degrees.
 * **The embeddings.** Every embedding `E → ℂ` sends the generator to one of `±a`, `±b`
   (`apply_gen_mem`) and is determined by that value (`ringHom_ext`); the inclusion `E.val` and
   `ιb` are the `ℚ`-algebra embeddings with values `a` and `b`. The embeddings with value `a` or
-  `b` form a CM type `Φ = {E.val, ιb}` (`Φ`, `coe_Φ`).
+  `b` form a CM type `Φ = {E.val, ιb}` (`Φ`, `coe_Φ`). Complex conjugation negates the value at
+  the generator (`star_apply_gen`), so automorphisms of `ℂ` commute with complex conjugation on
+  the embeddings (`instStarCompCommuteE`).
 * **The reflex field.** The type trace of the generator is `a + b` (`typeTrace_Φ_gen`), and the
   reflex field of `Φ` is `E* = ℚ(a + b)` (`reflexField_Φ`), with `[E* : ℚ] = 4`
   (`finrank_reflexField_Φ`), minimal polynomial `X⁴ + 12 X² + 8` of `a + b`
@@ -403,6 +405,21 @@ theorem conj_a : (starRingEnd ℂ) a = -a := by simp [a]
 /-- Complex conjugation negates the purely imaginary root `b`. -/
 @[simp]
 theorem conj_b : (starRingEnd ℂ) b = -b := by simp [b]
+
+/-- Every embedding of `E` sends the generator to a purely imaginary number, so complex conjugation
+negates it. -/
+theorem star_apply_gen (ψ : E →+* ℂ) : star ψ gen = -ψ gen := by
+  have h := apply_gen_mem ψ
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+  rw [RingHom.star_apply]
+  rcases h with h | h | h | h <;> rw [h] <;> apply Complex.ext <;> simp
+
+/-- Automorphisms of `ℂ` commute with complex conjugation on the embeddings of `E`, since every
+embedding of `E` turns complex conjugation into the negation of the generator. -/
+instance instStarCompCommuteE : CMType.StarCompCommute E where
+  star_comp σ ψ := by
+    refine ringHom_ext ?_
+    rw [star_apply_gen, RingHom.comp_apply, RingHom.comp_apply, star_apply_gen, map_neg]
 
 /-- **The CM type `Φ` of `E`**: the embeddings sending the generator to `a` or to `b`, the two
 roots of `X⁴ + 6 X² + 7` in the upper half plane. -/

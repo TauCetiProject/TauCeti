@@ -171,21 +171,6 @@ theorem comp_mem_Φstar_iff (σ : ℂ ≃+* ℂ) :
   simpa only [mul_eq_zero, sub_eq_zero, OfNat.ofNat_ne_zero, false_or] using
     (congrArg (· = 0) h).to_iff
 
-/-- Every embedding of `E` sends the generator to a purely imaginary number, so complex conjugation
-negates it. -/
-theorem star_apply_gen (ψ : E →+* ℂ) : star ψ gen = -ψ gen := by
-  have h := apply_gen_mem ψ
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-  rw [RingHom.star_apply]
-  rcases h with h | h | h | h <;> rw [h] <;> apply Complex.ext <;> simp
-
-/-- Automorphisms of `ℂ` commute with complex conjugation on the embeddings of `E`, since every
-embedding of `E` turns complex conjugation into the negation of the generator. -/
-instance instStarCompCommuteE : CMType.StarCompCommute E where
-  star_comp σ ψ := by
-    refine ringHom_ext ?_
-    rw [star_apply_gen, RingHom.comp_apply, RingHom.comp_apply, star_apply_gen, map_neg]
-
 /-- The type `Φstar` is the reflex type `TauCeti.CMType.reflexType` of `Φ` for the inclusion
 `E ⊆ ℂ`, read on `Estar`, which is the reflex field of `Φ`. -/
 theorem comp_inclusion_mem_reflexType_iff {ψ : Estar →+* ℂ} :
