@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
 /-!
 # Linearization of finite isocrystals
 
 Over a field with an automorphism, linearizing the semilinear Frobenius embeds the category
 of finite isocrystals fully faithfully into the category of linearized Frobenius modules.
-Its essential image consists exactly of the objects with finite-dimensional carrier.
+Its essential image consists exactly of the objects with finite-dimensional carrier, so finite
+isocrystals are equivalent to finite linearized Frobenius modules (`linearizationEquivalence`).
 -/
 
 public section
@@ -131,5 +133,31 @@ field with an automorphism to come from a finite isocrystal. -/
     -- The local constructor D has Frobenius M.frobenius definitionally, and the identity
     -- carrier isomorphism acts as the identity on both sides of the intertwining equation.
     exact DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x
+
+/-- The linearization of a finite isocrystal is a finite linearized Frobenius module. -/
+theorem isFG_linearizationFunctor_obj (D : FiniteIsocrystal.{u} σ) :
+    FrobeniusModuleCat.isFG (σ : K →+* K) ((linearizationFunctor σ).obj D) :=
+  FrobeniusModuleCat.isFG_iff.mpr
+    ((linearizationFunctor_essImage_iff σ _).mp ((linearizationFunctor σ).obj_mem_essImage D))
+
+/-- Linearization is an equivalence of finite isocrystals with finite linearized Frobenius
+modules. -/
+-- The functor is exposed: the type of the lemma on morphisms depends on its object map.
+@[expose] def linearizationEquivalence :
+    FiniteIsocrystal.{u} σ ≌ (FrobeniusModuleCat.isFG (σ : K →+* K)).FullSubcategory :=
+  let F := (FrobeniusModuleCat.isFG (σ : K →+* K)).lift (linearizationFunctor σ)
+    (isFG_linearizationFunctor_obj σ)
+  have : F.IsEquivalence := (ObjectProperty.isEquivalence_lift_iff _ _ _).mpr <| by
+    rw [ObjectProperty.isoClosure_eq_self]
+    ext M
+    rw [linearizationFunctor_essImage_iff, FrobeniusModuleCat.isFG_iff]
+  F.asEquivalence
+
+@[simp] theorem linearizationEquivalence_functor_obj_obj (D : FiniteIsocrystal.{u} σ) :
+    ((linearizationEquivalence σ).functor.obj D).obj = D.toFrobeniusModuleCat := (rfl)
+
+@[simp] theorem linearizationEquivalence_functor_map_hom {D D' : FiniteIsocrystal.{u} σ}
+    (f : D ⟶ D') : ((linearizationEquivalence σ).functor.map f).hom =
+      (linearizationFunctor σ).map f := (rfl)
 
 end TauCeti.FiniteIsocrystal
