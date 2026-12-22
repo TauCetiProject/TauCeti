@@ -13,11 +13,12 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 /-!
 # Maximal inequalities for expanding windows
 
-A compact symmetric identity neighborhood has a fixed doubling ratio under
-automorphisms. If the windows increase and the inverse automorphisms contract,
-the Følner condition bounds the cost of transference by two. The resulting
-inequality applies to every nonnegative measurable function, including the
-absolute value of an integrable observable.
+For increasing images of a compact symmetric identity neighborhood under
+expanding automorphisms, the maximal constant is the doubling ratio.
+Theorem `maximal_ineq_of_expanding` applies to measurable `ℝ≥0∞`-valued functions.
+Theorem `maximal_ineq_integral_of_expanding` bounds the norm of each window integral
+`‖∫ u in e j '' B, f (u • x) ∂m‖ₑ` for `f : X → E`. It requires only that the norm
+of `f` is measurable almost everywhere. It does not require integrability.
 
 ## References
 
@@ -60,7 +61,7 @@ theorem doublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     Set.image_mul]
 
 /-- Maximal inequality for expanding windows, including conjugates by powers
-of an expanding element. The constant is twice the doubling ratio for these
+of an expanding element. The constant is the doubling ratio for these
 nested symmetric windows. All indices, including zero, enter the supremum. -/
 theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     [m.IsMulRightInvariant] (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
@@ -69,14 +70,14 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
-      2 * (m (B * B) / m B) * ∫⁻ x, f x ∂μ := by
+      (m (B * B) / m B) * ∫⁻ x, f x ∂μ := by
   have hd := doublingFamily_image m hb h1 hs hmono
   exact hd.maximal_ineq_of_tendsto_measure_mul_symmDiff
     (fun n ↦ m.measure_pos_of_mem_nhds (hd.nhds n))
     (fun _ hk h ↦ tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk h)
     μ hf r
 
-/-- The weak maximal inequality for the norm of window averages has constant twice
+/-- The weak maximal inequality for the norm of window averages has constant
 the doubling ratio whenever the norm is measurable almost everywhere.
 The inequality does not require integrability. -/
 theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
@@ -87,7 +88,7 @@ theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : X → E} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ‖∫ u in e j '' B, f (u • x) ∂m‖ₑ} ≤
-      2 * (m (B * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
+      (m (B * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
   rw [lintegral_congr_ae hf.ae_eq_mk]
   refine le_trans ?_ (maximal_ineq_of_expanding m he hb h1 hs hmono μ hf.measurable_mk r)
   gcongr r * ?_

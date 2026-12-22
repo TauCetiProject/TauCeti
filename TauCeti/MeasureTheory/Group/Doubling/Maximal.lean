@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 
 We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
 a measure-preserving action. The bound is uniform in the index.
-The transfer cost depends on the choice of the test window.
+For Følner windows, the transfer cost tends to one.
 The proof uses the Calderón transference principle.
 
 ## References
@@ -93,34 +93,26 @@ theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasu
     obtain ⟨n, hle, hh⟩ := Set.mem_accumulate.mp hx
     exact ⟨n, hle, hh.le⟩
 
-/-- For a doubling family, a compact test window of positive volume whose
-thickening at most doubles its volume gives maximal constant `2 * D`.
-The test window may depend on the compact thickening set. -/
-theorem maximal_ineq_of_foelner
-    (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
-      ∃ L : Set H, IsCompact L ∧ 0 < m L ∧ m (K * L) ≤ 2 * m L)
-    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
-    r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
-      2 * D * ∫⁻ x, f x ∂μ := by
-  rw [mul_comm 2 D]
-  exact h.maximal_ineq_lintegral μ hf r fun j ↦
-    hF _ (h.compact j) (mem_of_mem_nhds (h.nhds j))
-
 /-- If the windows have positive volume and satisfy the Følner condition for
-compact sets that contain one, the maximal inequality has constant `2 * D`. -/
+compact sets that contain one, the maximal inequality has constant `D`. -/
 theorem maximal_ineq_of_tendsto_measure_mul_symmDiff (hp : ∀ j, 0 < m (F j))
     (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
       Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
-      2 * D * ∫⁻ x, f x ∂μ := by
-  refine h.maximal_ineq_of_foelner ?_ μ hf r
-  intro K hk h1
-  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_two_of_tendsto h1
+      D * ∫⁻ x, f x ∂μ := by
+  have ht : Tendsto (· * (D * ∫⁻ x, f x ∂μ)) (𝓝[>] (1 : ℝ≥0∞)) (𝓝 (1 * (D * ∫⁻ x, f x ∂μ))) :=
+    (ENNReal.continuousAt_mul_const (Or.inr one_ne_zero)).mono_left inf_le_left
+  rw [one_mul] at ht
+  apply ge_of_tendsto ht
+  filter_upwards [self_mem_nhdsWithin] with c hc
+  rw [← mul_assoc c D, mul_comm c D]
+  refine h.maximal_ineq_lintegral μ hf r fun n ↦ ?_
+  have h1 := mem_of_mem_nhds (h.nhds n)
+  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_of_tendsto h1
     (fun j ↦ (h.compact j).measurableSet) hp (fun j ↦ (h.compact j).measure_lt_top)
-    (hF K hk h1)
+    (hF _ (h.compact n) h1) c hc
   exact ⟨_, h.compact j, hp j, hj⟩
 
 end MeasureTheory.DoublingFamily

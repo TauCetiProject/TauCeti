@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 public import TauCeti.Topology.PathSpace.CollaredTrans
+import TauCeti.Topology.Path.Map
 
 /-!
 # The seamed pair of pants of a map of the thrice-punctured sphere
@@ -392,6 +393,56 @@ theorem pairOfPantsOutputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePu
     pairOfPantsOutputHomotopy hu hγ (r, t) =
       u (pairOfPantsOutputSweep (Real.log (r / (1 - r)), t)) :=
   asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t
+
+/-! ### Images of maps of the pair of pants
+
+If a map `u` of the pair of pants is pointwise the image under `v` of a map `u'`, so are its input
+loops and the free homotopies of loops traced by its ends, provided their asymptotic loops are. -/
+
+section Image
+
+variable {Z : Type*} [TopologicalSpace Z] (v : Z → X) {u' : ℝ × ℝ → Z}
+
+/-- The input loop at height `0` of a map of the pair of pants which is pointwise the image under
+`v` of another is pointwise the image of the input loop of the other. -/
+theorem pairOfPantsInputLoop_apply_of_apply (h : ∀ z, u z = v (u' z))
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hu' : ContinuousOn u' thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf) (t : I) :
+    pairOfPantsInputLoop hu hq t = v (pairOfPantsInputLoop hu' hq t) := by
+  rw [pairOfPantsInputLoop_apply, pairOfPantsInputLoop_apply, h]
+
+/-- The free homotopy of loops traced by an input end of a map of the pair of pants which is
+pointwise the image under `v` of another, with asymptotic loops related in the same way, is
+pointwise the image of the one traced by the input end of the other. -/
+theorem pairOfPantsInputHomotopy_apply_of_apply (h : ∀ z, u z = v (u' z))
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hu' : ContinuousOn u' thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf)
+    {y : X} {y' : Z} {γ : Path y y} {γ' : Path y' y'}
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hγ' : ∀ t : I, Tendsto (u' ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ' t)))
+    (hγγ' : ∀ t, γ t = v (γ' t)) (p : I × I) :
+    pairOfPantsInputHomotopy hu hq hγ p = v (pairOfPantsInputHomotopy hu' hq hγ' p) :=
+  -- The half-cylinder `inputEndMap u q` of the end is `u` composed with a map of the plane.
+  asymptoticLoopHomotopy_apply_of_apply v _ _ _ _ _ _ _ _ (fun _ ↦ h _) hγγ'
+    (pairOfPantsInputLoop_apply_of_apply v h hu hu' hq) p
+
+/-- The free homotopy of loops traced by the core and output end of a map of the pair of pants
+which is pointwise the image under `v` of another, with asymptotic loops related in the same way,
+is pointwise the image of the one traced by the core and output end of the other. -/
+theorem pairOfPantsOutputHomotopy_apply_of_apply (h : ∀ z, u z = v (u' z))
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hu' : ContinuousOn u' thricePuncturedSphereReal) {y : X} {y' : Z} {γ : Path y y}
+    {γ' : Path y' y'} (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hγ' : ∀ t : I, Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ' t)))
+    (hγγ' : ∀ t, γ t = v (γ' t)) (p : I × I) :
+    pairOfPantsOutputHomotopy hu hγ p = v (pairOfPantsOutputHomotopy hu' hγ' p) :=
+  asymptoticLoopHomotopy_apply_of_apply v _ _ _ _ _ _ _ _ (fun _ ↦ h _)
+    (fun t ↦ by
+      rw [Path.collaredTrans_def, Path.collaredTrans_def, Path.coe_reparam, Path.coe_reparam]
+      exact Path.trans_apply_of_apply v (pairOfPantsInputLoop_apply_of_apply v h hu hu' _)
+        (pairOfPantsInputLoop_apply_of_apply v h hu hu' _) _) hγγ' p
+
+end Image
 
 /-! ### The seamed pair of pants -/
 

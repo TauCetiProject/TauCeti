@@ -18,6 +18,7 @@ import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Artinian.Subalgebra
+import TauCeti.Logic.Small.Opposite
 
 /-!
 # Generator-cogenerators of `mod A` for an Artin algebra
@@ -180,7 +181,6 @@ theorem _root_.FGModuleCat.exists_injective_isCoseparator (R : Type u) [CommRing
   obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{v, w} C
   -- Dualize the shrunk right regular module, a projective separator.
   let Φ := hf.fgModuleCatMatlisDuality (A := A)
-  have : Small.{w} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   let G := FGModuleCat.of Aᵐᵒᵖ (Shrink.{w} Aᵐᵒᵖ)
   have : Module.Free Aᵐᵒᵖ (Shrink.{w} Aᵐᵒᵖ) := .of_equiv (Shrink.linearEquiv Aᵐᵒᵖ Aᵐᵒᵖ).symm
   have : Projective G := FGModuleCat.projective_of_free _ _

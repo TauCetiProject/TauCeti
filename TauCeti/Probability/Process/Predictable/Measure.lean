@@ -170,7 +170,7 @@ theorem predictableMeasure_singleton_zero_prod (ℱ : Filtration ℝ≥0 m) (P :
     [SFinite P] (T : ℝ≥0) {A : Set Ω} (hA : MeasurableSet[ℱ 0] A) :
     ℱ.predictableMeasure P T ({0} ×ˢ A) = 0 := by
   have hzero : MeasurableSet[ℱ.predictable] ({0} ×ˢ A) := by
-    simpa only [NNReal.bot_eq_zero] using measurableSet_predictable_singleton_bot_prod hA
+    simpa only [bot_eq_zero] using measurableSet_predictable_singleton_bot_prod hA
   rw [predictableMeasure_apply _ _ _ hzero, Measure.prod_prod,
     timeMeasure_singleton_zero, zero_mul]
 

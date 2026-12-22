@@ -18,7 +18,7 @@ gives convergence to zero of the relative measure of the symmetric difference
 with a compact thickening. If a compact set `L` bounds the earlier inverse windows
 in the current coordinates, `isTemperedFoelner_image_of_subset` gives the
 tempering constant `m (L * B) / m B`. For iterates of an expanding automorphism,
-`isTemperedFoelner_image_of_expanding` gives a tempered Følner sequence.
+`exists_isTemperedFoelner_image_of_expanding` gives a tempered Følner sequence.
 
 ## References
 
@@ -95,7 +95,7 @@ theorem isTemperedFoelner_image_of_subset
 /-- The images of any compact set of positive Haar measure under the powers of
 an expanding automorphism form a tempered Følner sequence. In particular, the
 automorphisms can be conjugations by the powers of an expanding element. -/
-theorem isTemperedFoelner_image_of_expanding
+theorem exists_isTemperedFoelner_image_of_expanding
     (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
     (hadd : ∀ k n x, e (k + n) x = e k (e n x))
     {B : Set H} (hb : IsCompact B) (hp : 0 < m B) :

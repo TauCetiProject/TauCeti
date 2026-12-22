@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Neat
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Naturality
 
 /-!
@@ -31,6 +33,18 @@ introduced. For a group all of whose rational points are
 unipotent, such as `𝔾ₐ`, every level is neat
 (`TauCeti.AdelicPoints.isNeatLevel_of_forall_isUnipotentPoint`).
 
+Neatness of a level follows from the stronger adelic neatness of all its elements
+(`TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.isNeatLevel`), measured on a faithful
+representation. Through it, congruences at two places of distinct residue characteristics force
+neatness: if the components of `U` at finite places `v` and `v'` act, in suitable bases, through
+subgroups of `GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})` whose reductions are a `q`-group and a `q'`-group
+for the residue characteristics `q ≠ q'` of `v` and `v'`, as for pro-`q` and pro-`q'` groups,
+then `U` is neat (`TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`). For `GLₙ` in its standard
+representation this applies to levels whose components at `v` and `v'` lie in the pro-`v` and
+pro-`v'` Iwahori subgroups
+(`TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`). One such place
+does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo `3` and has order `3`.
+
 ## Main declarations
 
 * `TauCeti.AdelicPoints.IsNeatLevel`: every `Γ_{x,U}` consists of neat points.
@@ -42,9 +56,19 @@ unipotent, such as `𝔾ₐ`, every level is neat
   torsion free.
 * `TauCeti.AdelicPoints.isNeatLevel_of_forall_isUnipotentPoint`: every level of a group with only
   unipotent rational points is neat.
+* `TauCeti.AdelicPoints.IsAdelicallyNeatSubgroup.isNeatLevel`: a level all of whose elements are
+  adelically neat on a faithful representation is neat.
+* `TauCeti.AdelicPoints.isNeatLevel_of_isPGroup`: a level acting at two places through a
+  `q`-group and a `q'`-group modulo congruences, for primes `q ≠ q'`, is neat.
+* `TauCeti.AdelicPoints.isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup`: a level of
+  `GLₙ` with components in pro-`v` Iwahori subgroups at two places of distinct residue
+  characteristics is neat.
 
 ## References
 
+* P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze,
+  R. Taylor and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §6.5.1, Lemma 6.5.2 and its proof.
 * A. Borel, *Introduction aux groupes arithmétiques*, §17.1.
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §3, p. 34 and
   §5, p. 58.
@@ -133,5 +157,106 @@ theorem IsNeatLevel.isMulTorsionFree {U : Subgroup (FiniteAdelicPoints R K H)}
     ((levelArithmetic x U).subtype.isOfFinOrder hfin)))
 
 end Torsion
+
+section AdelicallyNeat
+
+universe u
+
+open IsDedekindDomain
+open scoped TensorProduct
+
+variable {R : Type*} {K H : Type u} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing H] [HopfAlgebra K H] {L : Type*} [Field L] [Algebra K L]
+  {M : FGComoduleCat.{u, u, u} K H}
+  {ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K)}
+  {T : Set (HeightOneSpectrum R)} {U : Subgroup (FiniteAdelicPoints R K H)}
+
+/-- **Adelically neat levels are neat.** If every element of `U` is adelically neat on a faithful
+representation `M`, then `U` is a neat level over `L`: a rational point `γ` with `x⁻¹ γ x ∈ U` is
+adelically neat, as adelic neatness is invariant under conjugation, and so is a neat point. -/
+theorem IsAdelicallyNeatSubgroup.isNeatLevel (hM : Comodule.IsFaithful (k := K) (H := H) (V := M))
+    (hU : IsAdelicallyNeatSubgroup M ι T U) : IsNeatLevel L U := fun x γ hγ ↦
+  IsAdelicallyNeat.isNeatPoint_of_finiteDiagonal hM <| (isAdelicallyNeat_conj_iff x⁻¹).mp <| by
+    rw [inv_inv]
+    exact isAdelicallyNeatSubgroup_def.mp hU _ (mem_levelArithmetic_iff.mp hγ)
+
+/-- **Two pro-`p` factors of distinct residue characteristics force neatness.** Let `M` be a
+faithful representation, `v, v'` finite places and `q ≠ q'` primes. Suppose that, in a basis `b`
+of `K_v ⊗ M`, every element of `U` acts at `v` by the image of a matrix of a subgroup
+`Γ ≤ GLₙ(𝒪_v)` whose reduction under `f`, into a ring of characteristic `q`, is a `q`-group, and
+likewise at `v'` with `b'`, `Γ'`, `f'` and `q'`. Then `U` is a neat level over every field `L` with
+embeddings `ι_v : L → Ω_v` over `K` into the algebraic closures of the completions, for instance
+an algebraic closure of `K`. With `f` the reduction modulo the maximal ideal, this applies to a
+level `U = ∏_v U_v` whose factors at `v` and `v'` act through pro-`q` and pro-`q'` subgroups of
+`GLₙ(𝒪_v)` and `GL_{n'}(𝒪_{v'})`, where `q` and `q'` are the residue characteristics of `v` and
+`v'` (the hypotheses force this, since `q` maps to `0` under `f`), such as pro-`v` Iwahori
+subgroups. -/
+theorem isNeatLevel_of_isPGroup (hM : Comodule.IsFaithful (k := K) (H := H) (V := M))
+    (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
+    {v v' : HeightOneSpectrum R} {q q' : ℕ} [Fact q.Prime] [Fact q'.Prime] (hqq' : q ≠ q')
+    {B B' : Type*} [CommRing B] [CommRing B'] [CharP B q] [CharP B' q']
+    {f : v.adicCompletionIntegers K →+* B} {f' : v'.adicCompletionIntegers K →+* B'}
+    {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+    (b : Module.Basis n (v.adicCompletion K) (v.adicCompletion K ⊗[K] M))
+    (b' : Module.Basis n' (v'.adicCompletion K) (v'.adicCompletion K ⊗[K] M))
+    {Γ : Subgroup (GL n (v.adicCompletionIntegers K))}
+    {Γ' : Subgroup (GL n' (v'.adicCompletionIntegers K))}
+    (hΓ : IsPGroup q (Γ.map (Matrix.GeneralLinearGroup.map f)))
+    (hΓ' : IsPGroup q' (Γ'.map (Matrix.GeneralLinearGroup.map f')))
+    (hU : ∀ g ∈ U, ∃ h ∈ Γ, LinearMap.toMatrix b b
+      (Comodule.endOfPoint M (finiteLocalProjection R K H v g).ofConv) =
+        (h : Matrix n n (v.adicCompletionIntegers K)).map
+          (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)))
+    (hU' : ∀ g ∈ U, ∃ h' ∈ Γ', LinearMap.toMatrix b' b'
+      (Comodule.endOfPoint M (finiteLocalProjection R K H v' g).ofConv) =
+        (h' : Matrix n' n' (v'.adicCompletionIntegers K)).map
+          (algebraMap (v'.adicCompletionIntegers K) (v'.adicCompletion K))) :
+    IsNeatLevel L U :=
+  (isAdelicallyNeatSubgroup_of_isPGroup (ι := ι) (Set.mem_insert v {v'})
+    (Set.mem_insert_of_mem v rfl) hqq' b b' hΓ hΓ' hU hU').isNeatLevel hM
+
+/-- **Two pro-`v` Iwahori factors force neatness of a level of `GLₙ`.** Let `v, v'` be finite places
+and `I ≤ 𝒪_v`, `I' ≤ 𝒪_{v'}` ideals whose quotients have distinct prime characteristics `q ≠ q'`.
+A level `U ≤ GLₙ(𝔸_{K,f})` whose components at `v` and at `v'` are integral matrices that are
+upper unitriangular modulo `I` and modulo `I'` is neat over every field `L` with embeddings
+`ι_v : L → Ω_v` over `K`. With `I` and `I'` the maximal ideals, the components lie in the pro-`v`
+and pro-`v'` Iwahori subgroups. -/
+theorem isNeatLevel_of_mem_upperUnitriangularCongruenceSubgroup {n : ℕ}
+    (ι : ∀ v : HeightOneSpectrum R, L →ₐ[K] AlgebraicClosure (v.adicCompletion K))
+    {v v' : HeightOneSpectrum R} {q q' : ℕ} [Fact q.Prime] [Fact q'.Prime] (hqq' : q ≠ q')
+    {I : Ideal (v.adicCompletionIntegers K)} {I' : Ideal (v'.adicCompletionIntegers K)}
+    [CharP (v.adicCompletionIntegers K ⧸ I) q] [CharP (v'.adicCompletionIntegers K ⧸ I') q']
+    {U : Subgroup (FiniteAdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n))}
+    (hU : ∀ g ∈ U, ∃ h ∈ upperUnitriangularCongruenceSubgroup (Fin n) I,
+      GeneralLinear.pointToGeneralLinear n (finiteLocalProjection R K _ v g) =
+        Matrix.GeneralLinearGroup.map (algebraMap _ (v.adicCompletion K)) h)
+    (hU' : ∀ g ∈ U, ∃ h' ∈ upperUnitriangularCongruenceSubgroup (Fin n) I',
+      GeneralLinear.pointToGeneralLinear n (finiteLocalProjection R K _ v' g) =
+        Matrix.GeneralLinearGroup.map (algebraMap _ (v'.adicCompletion K)) h') :
+    IsNeatLevel L U := by
+  let _ := GeneralLinear.standardComodule K n
+  -- The matrix of a point in the base change of the standard basis is the matrix it names.
+  have hmat (w : HeightOneSpectrum R) (g : FiniteAdelicPoints R K _)
+      (h : GL (Fin n) (w.adicCompletionIntegers K))
+      (hgh : GeneralLinear.pointToGeneralLinear n (finiteLocalProjection R K _ w g) =
+        Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion K)) h) :
+      LinearMap.toMatrix ((Pi.basisFun K (Fin n)).baseChange (w.adicCompletion K))
+        ((Pi.basisFun K (Fin n)).baseChange (w.adicCompletion K))
+        (Comodule.endOfPoint (Fin n → K) (finiteLocalProjection R K _ w g).ofConv) =
+        (h : Matrix (Fin n) (Fin n) (w.adicCompletionIntegers K)).map
+          (algebraMap _ (w.adicCompletion K)) := by
+    rw [GeneralLinear.toMatrix_baseChange_basisFun_endOfPoint_standardComodule, hgh,
+      Matrix.GeneralLinearGroup.val_map_apply]
+  refine isNeatLevel_of_isPGroup (M := FGComoduleCat.of (Fin n → K))
+    (GeneralLinear.isFaithful_standardComodule K n) ι hqq'
+    ((Pi.basisFun K (Fin n)).baseChange (v.adicCompletion K))
+    ((Pi.basisFun K (Fin n)).baseChange (v'.adicCompletion K))
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup (I := I))
+    (isPGroup_map_upperUnitriangularCongruenceSubgroup (I := I'))
+    (fun g hg ↦ ?_) (fun g hg ↦ ?_)
+  · exact (hU g hg).imp fun h ⟨hΓh, hgh⟩ ↦ ⟨hΓh, hmat v g h hgh⟩
+  · exact (hU' g hg).imp fun h' ⟨hΓh', hgh'⟩ ↦ ⟨hΓh', hmat v' g h' hgh'⟩
+
+end AdelicallyNeat
 
 end TauCeti.AdelicPoints

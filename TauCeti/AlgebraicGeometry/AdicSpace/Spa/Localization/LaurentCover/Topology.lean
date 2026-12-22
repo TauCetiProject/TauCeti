@@ -209,7 +209,7 @@ theorem isOpenQuotientMap_laurentCover
     r₂.toRingHom.toAddMonoidHom.comp
       (AddMonoidHom.snd (Completion S₁) (Completion S₂))) = d := by
     funext x
-    simp only [d, AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
+    simp only [d, sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
       AddMonoidHom.coe_snd, RingHom.toAddMonoidHom_eq_coe,
       AddMonoidHom.coe_ofClass, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
       LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.fst_apply, LinearMap.snd_apply,

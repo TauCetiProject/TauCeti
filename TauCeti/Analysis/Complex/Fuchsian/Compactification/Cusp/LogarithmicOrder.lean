@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.Analysis.Meromorphic.LogarithmicOrder
 
 /-!

@@ -66,6 +66,8 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.of_iso`: transport the family along pointwise isomorphisms,
+  with arbitrary label type and no additional categorical equivalence;
 * `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
   transports the family to its image `fun i ↦ H.obj (S i)`;
 * `TauCeti.IsSplitSimpleFamily.exists_sum_comp_eq_id`: the identity of every object is a finite
@@ -237,6 +239,27 @@ variable {R : Type w} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
 variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
 include hS
+
+/-- A pointwise isomorphism of families preserves scalar endomorphisms, hom orthogonality,
+and the finite biproduct decompositions of every object. -/
+theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T where
+  bijective_algebraMap i := by
+    let l := (End.linearEquiv (R := R) (X := S i)).trans
+      ((Linear.homCongr R (e i) (e i)).trans
+        (End.linearEquiv (R := R) (X := T i)).symm)
+    have hl (r : R) : l (algebraMap R (End (S i)) r) = algebraMap R (End (T i)) r := by
+      apply End.ext
+      simp [l, Linear.homCongr_apply, End.algebraMap_asHom]
+    simpa only [Function.comp_def, hl] using
+      l.bijective.comp (hS.bijective_algebraMap i)
+  homOrthogonal := by
+    intro i j hij
+    refine ⟨fun f g ↦ ?_⟩
+    apply (Linear.homCongr R (e i) (e j)).symm.injective
+    exact (hS.homOrthogonal hij).elim _ _
+  exists_iso_biproduct X := by
+    obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨κ, inferInstance, f, ⟨d ≪≫ biproduct.mapIso (fun k ↦ e (f k))⟩⟩
 
 variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
 

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.HomotopyEquiv
+public import TauCeti.Algebra.Module.GradedModule.Basis
+public import TauCeti.Algebra.Module.GradedModule.TensorPower
 public import TauCeti.LinearAlgebra.TensorPower.Basic
+public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Grading
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint.Iterate
+public import TauCeti.LowDimTopology.Heegaard.Stabilization.Flavor
 
 /-!
 # Stable equivalences of complexes with a point count
@@ -36,18 +40,37 @@ padded by further factors `W` (`TauCeti.StableHomotopyEquiv.pad`) until their mi
 The generating move `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b` points is
 `TauCeti.StableHomotopyEquiv.rTensorProd`, and more generally an isomorphism of complexes
 `(M, d) ≅ (N ⊗ W^{⊗ k}, e ⊗ 1)` is a stable equivalence from `M` with `b' + k` points to `N` with
-`b'` points (`TauCeti.StableHomotopyEquiv.ofLinearEquiv`).
+`b'` points (`TauCeti.StableHomotopyEquiv.ofLinearEquiv`); for one factor, an isomorphism
+`(M, d) ≅ (N ⊗ W, e ⊗ 1)` goes from `b + 1` points to `b` points
+(`TauCeti.StableHomotopyEquiv.ofLinearEquivProd`).
 
 On homology a stable equivalence of square-zero endomorphisms induces an isomorphism
 `H(d) ⊗ W^{⊗ k} ≅ H(e) ⊗ W^{⊗ k'}` (`TauCeti.StableHomotopyEquiv.homologyEquiv`), since `W^{⊗ k}`
 is free; over a field, stably equivalent pairs therefore have the same stable class
 (`TauCeti.StableHomotopyEquiv.stableClass_eq`).
 
+**Gradings.** Grade `W` by putting its basis vectors `(1, 0)` and `(0, 1)` in degrees `0` and
+`-1`, as the two new intersection points of an added basepoint are
+(`TauCeti.stableFactorBaseGrading`), and `W^{⊗ k}` by total degree
+(`TauCeti.stableFactorGrading`). For gradings `G` of `M` and `G'` of `N`, a stable equivalence is
+*graded* with homotopies of degree `c` (`TauCeti.StableHomotopyEquiv.IsGraded`) when its chain maps
+have degree zero and its homotopies degree `c` for the total gradings of `M ⊗ W^{⊗ k}` and
+`N ⊗ W^{⊗ k'}`. Graded stable equivalences are closed under identity, inverses and composites
+(`TauCeti.StableHomotopyEquiv.IsGraded.trans`), the generating move is graded
+(`TauCeti.StableHomotopyEquiv.isGraded_rTensorProd`), and shifting both gradings by the same amount
+does not change gradedness (`TauCeti.StableHomotopyEquiv.isGraded_shift_iff`).
+
 **Stable objects.** A complex with a point count (`TauCeti.StableComplex`) bundles a module with a
 square-zero endomorphism and a natural number. Stable equivalence is an equivalence relation on
 them (`TauCeti.StableComplex.setoid`), whose classes are the *stable objects*
 (`TauCeti.StableObject`). Over a field the stable class of the homology is a function on stable
 objects (`TauCeti.StableObject.stableClass`).
+
+Relative gradings give *graded stable objects* (`TauCeti.GradedStableObject`): a graded complex
+with a point count (`TauCeti.GradedStableComplex`) carries a grading for which its differential has
+degree `-1`, and two are identified when a graded stable equivalence relates them after an overall
+shift of the grading. Forgetting the grading gives the stable object
+(`TauCeti.GradedStableObject.toStableObject`).
 
 **Hat complexes.** For a Heegaard diagram whose hat differential squares to zero, the hat complex
 with the number of basepoints is `TauCeti.HeegaardRegionSystem.hatStableComplex`, and its stable
@@ -69,6 +92,13 @@ homology has rank two, while the stable objects of `S³` and of `S¹ × S²` dif
 (`TauCeti.HeegaardRegionSystem.hatStableObject_lensSpace_one_ne_circleTimesSphere`). Invariance
 under nice isotopies and nice handle slides is not proved here.
 
+The stable equivalences of a single stabilization of either type are graded for Maslov gradings
+(`TauCeti.HeegaardRegionSystem.isGraded_hatStableHomotopyEquivStabilize`,
+`TauCeti.HeegaardRegionSystem.isGraded_hatStableHomotopyEquivAddBasepoint`), the grading of the
+diagram with an added basepoint being `(x, k) ↦ gr(x) - k`. So the relatively graded stable object
+of a diagram with a Maslov grading (`TauCeti.HeegaardRegionSystem.hatGradedStableObject`), which
+does not see a shift of the grading, is unchanged by both stabilizations.
+
 ## Main definitions
 
 * `TauCeti.StableHomotopyEquiv d b e b'`: the stable chain homotopy equivalences from `(M, d)` with
@@ -76,12 +106,21 @@ under nice isotopies and nice handle slides is not proved here.
 * `TauCeti.StableHomotopyEquiv.refl`, `TauCeti.StableHomotopyEquiv.symm`,
   `TauCeti.StableHomotopyEquiv.trans`: the identity, the inverse and the composite.
 * `TauCeti.StableHomotopyEquiv.rTensorProd`: the generating move `(M ⊗ W, b + 1) ~ (M, b)`.
+* `TauCeti.StableHomotopyEquiv.ofLinearEquivProd`: an isomorphism `(M, d) ≅ (N ⊗ W, e ⊗ 1)` as a
+  stable equivalence from `b + 1` points to `b` points.
 * `TauCeti.StableHomotopyEquiv.homologyEquiv`: the induced isomorphism
   `H(d) ⊗ W^{⊗ k} ≅ H(e) ⊗ W^{⊗ k'}`.
 * `TauCeti.StableComplex`, `TauCeti.StableObject`: complexes with a point count, and their classes
   under stable equivalence.
 * `TauCeti.HeegaardRegionSystem.hatStableComplex`, `TauCeti.HeegaardRegionSystem.hatStableObject`:
   the hat complex of a diagram with its number of basepoints, and its stable object.
+* `TauCeti.stableFactorBaseGrading`, `TauCeti.stableFactorGrading`: the gradings of `W` and of
+  `W^{⊗ k}`.
+* `TauCeti.StableHomotopyEquiv.IsGraded`: graded stable equivalences.
+* `TauCeti.GradedStableComplex`, `TauCeti.GradedStableObject`: graded complexes with a point count,
+  and their classes under graded stable equivalence up to a shift of the grading.
+* `TauCeti.HeegaardRegionSystem.hatGradedStableObject`: the relatively graded stable object of a
+  diagram with a Maslov grading.
 
 ## Main results
 
@@ -91,6 +130,13 @@ under nice isotopies and nice handle slides is not proved here.
   `TauCeti.HeegaardRegionSystem.hatStableObject_addBasepoint` and
   `TauCeti.HeegaardRegionSystem.hatStableObject_iterateAddBasepoint`: the stable object of a diagram
   is unchanged by stabilizations of types `g` and `b`.
+* `TauCeti.StableHomotopyEquiv.IsGraded.trans` and
+  `TauCeti.StableHomotopyEquiv.isGraded_rTensorProd`: composites of graded stable equivalences and
+  the generating move are graded.
+* `TauCeti.HeegaardRegionSystem.hatGradedStableObject_stabilize` and
+  `TauCeti.HeegaardRegionSystem.hatGradedStableObject_addBasepoint`: the graded stable object of a
+  diagram is unchanged by stabilizations of types `g` and `b`, and
+  `TauCeti.HeegaardRegionSystem.hatGradedStableObject_add_const` by a shift of the Maslov grading.
 
 ## References
 
@@ -130,23 +176,6 @@ structure StableHomotopyEquiv (d : Module.End R M) (b : ℕ) (e : Module.End R N
   /-- The chain homotopy equivalence `(M ⊗ W^{⊗ k}, d ⊗ 1) ≃ (N ⊗ W^{⊗ k'}, e ⊗ 1)`. -/
   toLinearHomotopyEquiv : LinearHomotopyEquiv (d.rTensor (⨂[R]^sourceFactors (R × R)))
     (e.rTensor (⨂[R]^targetFactors (R × R)))
-
-/-- The isomorphism `(M ⊗ W^{⊗ k}) ⊗ W^{⊗ m} ≅ M ⊗ W^{⊗ (k + m)}` carries `(d ⊗ 1) ⊗ 1` to
-`d ⊗ 1`. -/
-private theorem assoc_trans_lTensor_mulEquiv_comp (d : Module.End R M) (k m : ℕ) :
-    ((TensorProduct.assoc R M _ _).trans (TensorPower.mulEquiv.lTensor M)).toLinearMap ∘ₗ
-        (d.rTensor (⨂[R]^k (R × R))).rTensor (⨂[R]^m (R × R)) =
-      d.rTensor (⨂[R]^(k + m) (R × R)) ∘ₗ
-        ((TensorProduct.assoc R M _ _).trans (TensorPower.mulEquiv.lTensor M)).toLinearMap :=
-  TensorProduct.ext_threefold fun _ _ _ => by simp
-
-/-- The isomorphism `M ⊗ W^{⊗ 0} ≅ M` carries `d ⊗ 1` to `d`. -/
-private theorem lTensor_isEmptyEquiv_trans_rid_comp (d : Module.End R M) :
-    ((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M |>.trans (TensorProduct.rid R M)).toLinearMap
-        ∘ₗ d.rTensor (⨂[R]^0 (R × R)) =
-      d ∘ₗ ((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M |>.trans
-        (TensorProduct.rid R M)).toLinearMap :=
-  TensorProduct.ext' fun _ _ => by simp
 
 namespace StableHomotopyEquiv
 
@@ -227,15 +256,17 @@ theorem ofLinearHomotopyEquiv_toLinearHomotopyEquiv (E : LinearHomotopyEquiv d e
 /-- **Padding.** Tensoring both sides of a stable equivalence with `m` further factors `W` gives a
 stable equivalence with `k + m` and `k' + m` factors, through
 `(M ⊗ W^{⊗ k}) ⊗ W^{⊗ m} ≅ M ⊗ W^{⊗ (k + m)}`. -/
-noncomputable def pad (E : StableHomotopyEquiv R d b e b') (m : ℕ) :
+@[expose] noncomputable def pad (E : StableHomotopyEquiv R d b e b') (m : ℕ) :
     StableHomotopyEquiv R d b e b' where
   sourceFactors := E.sourceFactors + m
   targetFactors := E.targetFactors + m
   add_sourceFactors := by rw [← add_assoc, E.add_sourceFactors, add_assoc]
   toLinearHomotopyEquiv :=
-    ((LinearHomotopyEquiv.ofLinearEquiv _ (assoc_trans_lTensor_mulEquiv_comp d _ m)).symm.trans
+    ((LinearHomotopyEquiv.ofLinearEquiv _
+      (TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor (M := R × R) _ m d)).symm.trans
       (E.toLinearHomotopyEquiv.rTensor _)).trans
-      (LinearHomotopyEquiv.ofLinearEquiv _ (assoc_trans_lTensor_mulEquiv_comp e _ m))
+      (LinearHomotopyEquiv.ofLinearEquiv _
+        (TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor (M := R × R) _ m e))
 
 @[simp]
 theorem pad_sourceFactors (E : StableHomotopyEquiv R d b e b') (m : ℕ) :
@@ -247,10 +278,22 @@ theorem pad_targetFactors (E : StableHomotopyEquiv R d b e b') (m : ℕ) :
     (E.pad m).targetFactors = E.targetFactors + m :=
   (rfl)
 
+/-- The chain homotopy equivalence of a padded stable equivalence is the tensor product of the
+original one with `W^{⊗ m}`, transported along `(M ⊗ W^{⊗ k}) ⊗ W^{⊗ m} ≅ M ⊗ W^{⊗ (k + m)}` on
+both sides. -/
+theorem pad_toLinearHomotopyEquiv (E : StableHomotopyEquiv R d b e b') (m : ℕ) :
+    (E.pad m).toLinearHomotopyEquiv =
+      ((LinearHomotopyEquiv.ofLinearEquiv _
+        (TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor (M := R × R) _ m d)).symm.trans
+        (E.toLinearHomotopyEquiv.rTensor _)).trans
+        (LinearHomotopyEquiv.ofLinearEquiv _
+          (TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor (M := R × R) _ m e)) :=
+  (rfl)
+
 /-- The composite of two stable equivalences. With `k₁, k₁'` and `k₂, k₂'` factors, the first is
 padded by `k₂` and the second by `k₁'` factors, so that both pass through `N ⊗ W^{⊗ (k₁' + k₂)}`,
 up to reordering the factors; the composite has `k₁ + k₂` and `k₂' + k₁'` factors. -/
-noncomputable def trans (E : StableHomotopyEquiv R d b e b')
+@[expose] noncomputable def trans (E : StableHomotopyEquiv R d b e b')
     (F : StableHomotopyEquiv R e b' q b'') : StableHomotopyEquiv R d b q b'' where
   sourceFactors := E.sourceFactors + F.sourceFactors
   targetFactors := F.targetFactors + E.targetFactors
@@ -277,6 +320,19 @@ theorem trans_targetFactors (E : StableHomotopyEquiv R d b e b')
     (E.trans F).targetFactors = F.targetFactors + E.targetFactors :=
   (rfl)
 
+/-- The chain homotopy equivalence of a composite of stable equivalences composes those of the
+padded equivalences through the reordering `N ⊗ W^{⊗ (k₁' + k₂)} ≅ N ⊗ W^{⊗ (k₂ + k₁')}`. -/
+theorem trans_toLinearHomotopyEquiv (E : StableHomotopyEquiv R d b e b')
+    (F : StableHomotopyEquiv R e b' q b'') :
+    (E.trans F).toLinearHomotopyEquiv =
+      ((E.pad F.sourceFactors).toLinearHomotopyEquiv.trans
+        (LinearHomotopyEquiv.ofLinearEquiv
+          ((TensorPower.cast R (R × R) (add_comm E.targetFactors F.sourceFactors)).lTensor N)
+          ((LinearMap.lTensor_comp_rTensor _ e _).trans
+            (LinearMap.rTensor_comp_lTensor _ e _).symm))).trans
+        (F.pad E.targetFactors).toLinearHomotopyEquiv :=
+  (rfl)
+
 /-- An isomorphism of complexes `f : (M, d) ≅ (N ⊗ W^{⊗ k}, e ⊗ 1)` is a stable equivalence from
 `M` with `b' + k` points to `N` with `b'` points, with no factor on the source and `k` factors on
 the target. -/
@@ -289,7 +345,8 @@ the target. -/
   toLinearHomotopyEquiv := LinearHomotopyEquiv.ofLinearEquiv
     (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M) |>.trans f)
     (by
-      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, lTensor_isEmptyEquiv_trans_rid_comp,
+      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
+        TensorPower.lTensor_isEmptyEquiv_trans_rid_comp_rTensor,
         ← LinearMap.comp_assoc, hf, LinearMap.comp_assoc])
 
 @[simp]
@@ -316,13 +373,55 @@ theorem ofLinearEquiv_toLinearHomotopyEquiv {k : ℕ} (f : M ≃ₗ[R] N ⊗[R] 
         (ofLinearEquiv f hf h).toLinearHomotopyEquiv.hom_comm :=
   (rfl)
 
+/-- An isomorphism of complexes `f : (M, d) ≅ (N ⊗ W, e ⊗ 1)`, for `W = R × R`, is a stable
+equivalence from `M` with `b + 1` points to `N` with `b` points: `ofLinearEquiv` for one factor
+`W ≅ W^{⊗ 1}`. -/
+@[expose] noncomputable def ofLinearEquivProd (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    StableHomotopyEquiv R d (b + 1) e b :=
+  ofLinearEquiv (f.trans ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor N))
+    (by
+      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, hf, ← LinearMap.comp_assoc,
+        LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
+        LinearMap.comp_assoc])
+    rfl
+
+@[simp]
+theorem ofLinearEquivProd_sourceFactors (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).sourceFactors = 0 :=
+  (rfl)
+
+@[simp]
+theorem ofLinearEquivProd_targetFactors (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).targetFactors = 1 :=
+  (rfl)
+
+/-- The chain homotopy equivalence of `ofLinearEquivProd f` is the isomorphism `M ⊗ W^{⊗ 0} ≅ M`
+followed by `f` and the isomorphism `N ⊗ W ≅ N ⊗ W^{⊗ 1}`, with zero homotopies. -/
+@[simp]
+theorem ofLinearEquivProd_toLinearHomotopyEquiv (f : M ≃ₗ[R] N ⊗[R] (R × R))
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) :
+    (ofLinearEquivProd (b := b) f hf).toLinearHomotopyEquiv =
+      LinearHomotopyEquiv.ofLinearEquiv
+        (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M) |>.trans
+          (f.trans ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor N)))
+        (ofLinearEquivProd (b := b) f hf).toLinearHomotopyEquiv.hom_comm :=
+  (rfl)
+
 variable (d b) in
 /-- **The generating move** `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b` points, for
 `W = R × R`. -/
 noncomputable def rTensorProd : StableHomotopyEquiv R (d.rTensor (R × R)) (b + 1) d b :=
-  ofLinearEquiv
-    ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor M)
-    ((LinearMap.lTensor_comp_rTensor _ d _).trans (LinearMap.rTensor_comp_lTensor _ d _).symm) rfl
+  ofLinearEquivProd (LinearEquiv.refl R _) rfl
+
+/-- The generating move is the stable equivalence of the isomorphism `M ⊗ W ≅ M ⊗ W^{⊗ 1}`. -/
+theorem rTensorProd_def :
+    rTensorProd d b = ofLinearEquiv ((TauCeti.TensorPower.oneEquiv R (R × R)).symm.lTensor M)
+      ((LinearMap.lTensor_comp_rTensor _ d _).trans (LinearMap.rTensor_comp_lTensor _ d _).symm)
+      rfl :=
+  (rfl)
 
 @[simp]
 theorem rTensorProd_sourceFactors : (rTensorProd d b).sourceFactors = 0 :=
@@ -379,6 +478,173 @@ theorem StableHomotopyEquiv.stableClass_eq (E : StableHomotopyEquiv K d b e b') 
     stableClass_tensorProduct_piTensorProduct]
 
 end Field
+
+/-! ### Graded stable equivalences -/
+
+section Graded
+
+variable {R : Type*} [CommRing R] {M N P : Type*} [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
+  {ι : Type*} [DecidableEq ι] [AddCommGroupWithOne ι]
+
+variable (R ι) in
+/-- The grading of the factor `W = R × R` in which its basis vectors `(1, 0)` and `(0, 1)` have
+degrees `0` and `-1`. -/
+noncomputable def stableFactorBaseGrading : InternalGrading R (R × R) ι :=
+  InternalGrading.ofBasis (Module.Basis.finTwoProd R) fun j : Fin 2 => -(j : ι)
+
+theorem stableFactorBaseGrading_def :
+    stableFactorBaseGrading R ι =
+      InternalGrading.ofBasis (Module.Basis.finTwoProd R) fun j : Fin 2 => -(j : ι) :=
+  (rfl)
+
+/-- An element `x` of `W = R × R` has degree `p` exactly when its first coordinate vanishes unless
+`p = 0`, and its second coordinate vanishes unless `p = -1`. -/
+@[simp]
+theorem mem_stableFactorBaseGrading_piece_iff {p : ι} {x : R × R} :
+    x ∈ (stableFactorBaseGrading R ι).piece p ↔ (x.1 ≠ 0 → p = 0) ∧ (x.2 ≠ 0 → p = -1) := by
+  simp [stableFactorBaseGrading_def, Fin.forall_fin_two, eq_comm]
+
+variable (R ι) in
+/-- The basis vector `(1, 0)` of `W` has degree `0`. -/
+theorem one_zero_mem_stableFactorBaseGrading_piece :
+    ((1 : R), (0 : R)) ∈ (stableFactorBaseGrading R ι).piece 0 := by
+  simp
+
+variable (R ι) in
+/-- The basis vector `(0, 1)` of `W` has degree `-1`. -/
+theorem zero_one_mem_stableFactorBaseGrading_piece :
+    ((0 : R), (1 : R)) ∈ (stableFactorBaseGrading R ι).piece (-1) := by
+  simp
+
+variable (R ι) in
+/-- The grading of `W^{⊗ k} = ⨂[R]^k (R × R)` by total degree, with the basis vectors `(1, 0)` and
+`(0, 1)` of each factor `W` in degrees `0` and `-1` (`TauCeti.stableFactorBaseGrading`): a pure
+tensor of these basis vectors has degree minus the number of its factors `(0, 1)`. -/
+noncomputable def stableFactorGrading (k : ℕ) : InternalGrading R (⨂[R]^k (R × R)) ι :=
+  (stableFactorBaseGrading R ι).tensorPower k
+
+theorem stableFactorGrading_def (k : ℕ) :
+    stableFactorGrading R ι k = (stableFactorBaseGrading R ι).tensorPower k :=
+  (rfl)
+
+/-- The pieces of the grading of `W^{⊗ k}` are the total-degree pieces for the grading of `W`. -/
+@[simp]
+theorem stableFactorGrading_piece (k : ℕ) :
+    (stableFactorGrading R ι k).piece =
+      PiTensorProduct.totalDegreePiece (Fin k) fun _ ↦ (stableFactorBaseGrading R ι).piece :=
+  InternalGrading.tensorPower_piece _ k
+
+namespace StableHomotopyEquiv
+
+variable {d : Module.End R M} {e : Module.End R N} {q : Module.End R P} {b b' b'' : ℕ}
+  {G : InternalGrading R M ι} {G' : InternalGrading R N ι} {G'' : InternalGrading R P ι} {c : ι}
+
+/-- A stable equivalence `(M ⊗ W^{⊗ k}, d ⊗ 1) ≃ (N ⊗ W^{⊗ k'}, e ⊗ 1)` is **graded**, for
+gradings `G` of `M` and `G'` of `N` and a degree `c`, when its chain homotopy equivalence is graded
+with homotopies of degree `c` (`TauCeti.LinearHomotopyEquiv.IsGraded`), for the total gradings of
+`M ⊗ W^{⊗ k}` and `N ⊗ W^{⊗ k'}` in which `W` has its two basis vectors in degrees `0` and `-1`
+(`TauCeti.stableFactorGrading`). For differentials `d` and `e` of degree `-c` these are the stable
+equivalences of graded complexes. -/
+def IsGraded (E : StableHomotopyEquiv R d b e b') (G : InternalGrading R M ι)
+    (G' : InternalGrading R N ι) (c : ι) : Prop :=
+  E.toLinearHomotopyEquiv.IsGraded (G.tensorProduct (stableFactorGrading R ι E.sourceFactors)).piece
+    (G'.tensorProduct (stableFactorGrading R ι E.targetFactors)).piece c
+
+theorem isGraded_iff (E : StableHomotopyEquiv R d b e b') :
+    E.IsGraded G G' c ↔ E.toLinearHomotopyEquiv.IsGraded
+      (G.tensorProduct (stableFactorGrading R ι E.sourceFactors)).piece
+      (G'.tensorProduct (stableFactorGrading R ι E.targetFactors)).piece c :=
+  Iff.rfl
+
+variable (d b G c) in
+/-- The identity stable equivalence is graded. -/
+theorem isGraded_refl : (refl d b).IsGraded G G c :=
+  LinearHomotopyEquiv.isGraded_refl _ _ _
+
+/-- The inverse of a stable equivalence is graded exactly when the equivalence is. -/
+@[simp]
+theorem isGraded_symm (E : StableHomotopyEquiv R d b e b') :
+    E.symm.IsGraded G' G c ↔ E.IsGraded G G' c :=
+  E.toLinearHomotopyEquiv.isGraded_symm
+
+/-- The inverse of a graded stable equivalence is graded. -/
+theorem IsGraded.symm {E : StableHomotopyEquiv R d b e b'} (h : E.IsGraded G G' c) :
+    E.symm.IsGraded G' G c :=
+  E.isGraded_symm.2 h
+
+/-- A graded chain homotopy equivalence of complexes with the same point count is a graded stable
+equivalence. -/
+theorem isGraded_ofLinearHomotopyEquiv {E : LinearHomotopyEquiv d e}
+    (h : E.IsGraded G.piece G'.piece c) : (ofLinearHomotopyEquiv E b).IsGraded G G' c :=
+  h.rTensor (stableFactorGrading R ι 0)
+
+/-- Padding a graded stable equivalence by further factors `W` gives a graded stable
+equivalence. -/
+theorem IsGraded.pad {E : StableHomotopyEquiv R d b e b'} (h : E.IsGraded G G' c) (m : ℕ) :
+    (E.pad m).IsGraded G G' c := by
+  rw [isGraded_iff, pad_toLinearHomotopyEquiv]
+  have hd := InternalGrading.isHomogeneous_assoc_trans_lTensor_mulEquiv
+    (stableFactorBaseGrading R ι) G E.sourceFactors m
+  have he := InternalGrading.isHomogeneous_assoc_trans_lTensor_mulEquiv
+    (stableFactorBaseGrading R ι) G' E.targetFactors m
+  exact ((LinearHomotopyEquiv.isGraded_ofLinearEquiv _ hd hd.linearEquiv_symm).symm.trans
+    (h' := (E.isGraded_iff.1 h).rTensor (stableFactorGrading R ι m))).trans
+    (h' := LinearHomotopyEquiv.isGraded_ofLinearEquiv _ he he.linearEquiv_symm)
+
+/-- The composite of graded stable equivalences, with homotopies of the same degree `c`, is
+graded. -/
+theorem IsGraded.trans {E : StableHomotopyEquiv R d b e b'} {F : StableHomotopyEquiv R e b' q b''}
+    (hE : E.IsGraded G G' c) (hF : F.IsGraded G' G'' c) : (E.trans F).IsGraded G G'' c := by
+  have hcast := ((stableFactorBaseGrading R ι).isHomogeneous_cast
+    (add_comm E.targetFactors F.sourceFactors)).lTensor G'
+  rw [← LinearEquiv.coe_lTensor] at hcast
+  rw [isGraded_iff, trans_toLinearHomotopyEquiv]
+  exact (((isGraded_iff _).1 (hE.pad F.sourceFactors)).trans
+    (h' := LinearHomotopyEquiv.isGraded_ofLinearEquiv _ hcast hcast.linearEquiv_symm)).trans
+    (h' := (isGraded_iff _).1 (hF.pad E.targetFactors))
+
+/-- An isomorphism of complexes `f : (M, d) ≅ (N ⊗ W^{⊗ k}, e ⊗ 1)` of degree zero is a graded
+stable equivalence. -/
+theorem isGraded_ofLinearEquiv {k : ℕ} {f : M ≃ₗ[R] N ⊗[R] ⨂[R]^k (R × R)}
+    (hf : f.toLinearMap ∘ₗ d = e.rTensor _ ∘ₗ f.toLinearMap) (h : b = b' + k)
+    (hG : LinearMap.IsHomogeneous f.toLinearMap G.piece
+      (G'.tensorProduct (stableFactorGrading R ι k)).piece 0) :
+    (ofLinearEquiv f hf h).IsGraded G G' c := by
+  have hu := InternalGrading.isHomogeneous_lTensor_isEmptyEquiv_trans_rid
+    (stableFactorBaseGrading R ι) G
+  have hcomp : LinearMap.IsHomogeneous
+      ((((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor M).trans (TensorProduct.rid R M)).trans
+        f).toLinearMap (G.tensorProduct (stableFactorGrading R ι 0)).piece
+      (G'.tensorProduct (stableFactorGrading R ι k)).piece 0 := by
+    have h := hG.comp hu
+    rw [add_zero, ← LinearEquiv.coe_trans] at h
+    exact h
+  exact LinearHomotopyEquiv.isGraded_ofLinearEquiv _ hcomp hcomp.linearEquiv_symm
+
+variable (d b G c) in
+/-- **The generating move is graded**: `(M ⊗ W, d ⊗ 1)` with `b + 1` points `~ (M, d)` with `b`
+points, for `W` with its basis vectors `(1, 0)` and `(0, 1)` in degrees `0` and `-1`. -/
+theorem isGraded_rTensorProd :
+    (rTensorProd d b).IsGraded (G.tensorProduct (stableFactorBaseGrading R ι)) G c := by
+  have h := (stableFactorBaseGrading R ι).isHomogeneous_oneEquiv.linearEquiv_symm.lTensor G
+  rw [← LinearEquiv.coe_lTensor, ← stableFactorGrading_def] at h
+  rw [rTensorProd_def]
+  exact isGraded_ofLinearEquiv _ _ h
+
+/-- **Gradings are relative**: shifting the gradings of both complexes by the same amount `s` does
+not change whether a stable equivalence is graded. -/
+@[simp]
+theorem isGraded_shift_iff (E : StableHomotopyEquiv R d b e b') {s : ι} :
+    E.IsGraded (G.shift s) (G'.shift s) c ↔ E.IsGraded G G' c := by
+  rw [isGraded_iff, isGraded_iff, InternalGrading.shift_tensorProduct_piece,
+    InternalGrading.shift_tensorProduct_piece]
+  rw [InternalGrading.shift_piece_eq, InternalGrading.shift_piece_eq,
+    LinearHomotopyEquiv.isGraded_shift_iff]
+
+end StableHomotopyEquiv
+
+end Graded
 
 /-! ### Stable objects -/
 
@@ -478,6 +744,114 @@ theorem stableClass_mk {K : Type u} [Field K] (X : StableComplex.{u, v} K) :
 
 end StableObject
 
+/-! ### Relatively graded stable objects -/
+
+/-- A **graded complex with a point count** `(C, ∂, gr, b)`: a complex with a point count together
+with a grading of `C` for which `∂` has degree `-1`, such as the hat complex of a Heegaard diagram
+with a Maslov grading. Its class under graded stable equivalence, up to an overall shift of the
+grading, is a `TauCeti.GradedStableObject`. -/
+structure GradedStableComplex (ι : Type*) [DecidableEq ι] [AddCommGroupWithOne ι] extends
+    StableComplex.{u, v} R where
+  /-- The grading of `C`. -/
+  grading : InternalGrading R carrier ι
+  /-- The differential `∂` has degree `-1`. -/
+  isHomogeneous_differential :
+    LinearMap.IsHomogeneous differential grading.piece grading.piece (-1)
+
+namespace GradedStableComplex
+
+variable {R} {ι : Type*} [DecidableEq ι] [AddCommGroupWithOne ι]
+
+/-- **Graded stable equivalence** of graded complexes with a point count: `X ≈ Y` when, after
+shifting the grading of `Y` by some `s`, there is a stable chain homotopy equivalence from `X` to
+`Y` that is graded, with homotopies of degree `1`. The shift makes the gradings relative, as
+Maslov gradings are. -/
+instance setoid : Setoid (GradedStableComplex.{u, v} R ι) where
+  r X Y := ∃ s : ι, ∃ E : StableHomotopyEquiv R X.differential X.pointCount Y.differential
+    Y.pointCount, E.IsGraded X.grading (Y.grading.shift s) 1
+  iseqv := {
+    refl := fun X => ⟨0, .refl _ _, by
+      rw [InternalGrading.shift_zero]
+      exact StableHomotopyEquiv.isGraded_refl _ _ _ _⟩
+    symm := fun ⟨s, E, hE⟩ => ⟨-s, E.symm, by
+      have h := (E.isGraded_shift_iff (s := -s)).2 hE
+      rw [InternalGrading.shift_shift, neg_add_cancel, InternalGrading.shift_zero] at h
+      exact h.symm⟩
+    trans := fun ⟨s, E, hE⟩ ⟨t, F, hF⟩ => ⟨s + t, E.trans F, by
+      have h := (F.isGraded_shift_iff (s := s)).2 hF
+      rw [InternalGrading.shift_shift] at h
+      exact hE.trans h⟩ }
+
+theorem equiv_iff {X Y : GradedStableComplex.{u, v} R ι} :
+    X ≈ Y ↔ ∃ s : ι, ∃ E : StableHomotopyEquiv R X.differential X.pointCount Y.differential
+      Y.pointCount, E.IsGraded X.grading (Y.grading.shift s) 1 :=
+  Iff.rfl
+
+/-- `(C ⊗ W, ∂ ⊗ 1, b + 1)`, graded with the basis vectors `(1, 0)` and `(0, 1)` of `W = R × R` in
+degrees `0` and `-1`: the image of `(C, ∂, gr, b)` under the generating move. -/
+@[expose] noncomputable def tensorProd (X : GradedStableComplex.{u, v} R ι) :
+    GradedStableComplex.{u, v} R ι where
+  toStableComplex := X.toStableComplex.tensorProd
+  grading := X.grading.tensorProduct (stableFactorBaseGrading R ι)
+  isHomogeneous_differential := X.isHomogeneous_differential.rTensor _
+
+@[simp]
+theorem tensorProd_toStableComplex (X : GradedStableComplex.{u, v} R ι) :
+    X.tensorProd.toStableComplex = X.toStableComplex.tensorProd :=
+  (rfl)
+
+@[simp]
+theorem tensorProd_grading (X : GradedStableComplex.{u, v} R ι) :
+    X.tensorProd.grading = X.grading.tensorProduct (stableFactorBaseGrading R ι) :=
+  (rfl)
+
+end GradedStableComplex
+
+/-- The **relatively graded stable objects**: graded complexes with a point count up to graded
+stable chain homotopy equivalence and an overall shift of the grading. -/
+abbrev GradedStableObject (ι : Type*) [DecidableEq ι] [AddCommGroupWithOne ι] :=
+  Quotient (GradedStableComplex.setoid.{u, v} (R := R) (ι := ι))
+
+namespace GradedStableObject
+
+variable {R} {ι : Type*} [DecidableEq ι] [AddCommGroupWithOne ι]
+
+/-- Two graded complexes with a point count have the same graded stable object exactly when they
+are graded stably equivalent up to a shift of the grading. -/
+theorem mk_eq_mk_iff {X Y : GradedStableComplex.{u, v} R ι} :
+    (⟦X⟧ : GradedStableObject.{u, v} R ι) = ⟦Y⟧ ↔
+      ∃ s : ι, ∃ E : StableHomotopyEquiv R X.differential X.pointCount Y.differential
+        Y.pointCount, E.IsGraded X.grading (Y.grading.shift s) 1 :=
+  Quotient.eq
+
+/-- A graded stable equivalence, up to a shift `s` of the target grading, identifies the graded
+stable objects. -/
+theorem mk_eq_mk {X Y : GradedStableComplex.{u, v} R ι} (s : ι)
+    (E : StableHomotopyEquiv R X.differential X.pointCount Y.differential Y.pointCount)
+    (hE : E.IsGraded X.grading (Y.grading.shift s) 1) :
+    (⟦X⟧ : GradedStableObject.{u, v} R ι) = ⟦Y⟧ :=
+  Quotient.sound ⟨s, E, hE⟩
+
+/-- **`(C ⊗ W, b + 1)` and `(C, b)` have the same graded stable object**, for `W` graded in
+degrees `0` and `-1`. -/
+@[simp]
+theorem mk_tensorProd (X : GradedStableComplex.{u, v} R ι) :
+    (⟦X.tensorProd⟧ : GradedStableObject.{u, v} R ι) = ⟦X⟧ := by
+  refine mk_eq_mk 0 (StableHomotopyEquiv.rTensorProd X.differential X.pointCount) ?_
+  rw [InternalGrading.shift_zero]
+  exact StableHomotopyEquiv.isGraded_rTensorProd _ _ _ _
+
+/-- The stable object of a graded stable object, forgetting the grading. -/
+def toStableObject : GradedStableObject.{u, v} R ι → StableObject.{u, v} R :=
+  Quotient.map GradedStableComplex.toStableComplex fun _ _ ⟨_, E, _⟩ => ⟨E⟩
+
+@[simp]
+theorem toStableObject_mk (X : GradedStableComplex.{u, v} R ι) :
+    toStableObject (⟦X⟧ : GradedStableObject.{u, v} R ι) = ⟦X.toStableComplex⟧ :=
+  (rfl)
+
+end GradedStableObject
+
 /-! ### The stable object of a Heegaard diagram -/
 
 namespace HeegaardRegionSystem
@@ -555,6 +929,15 @@ noncomputable def hatStableHomotopyEquivStabilize (b : ℕ) :
     ((LinearEquiv.symm_comp_eq_comp_symm_iff _).mpr
       (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm)) b
 
+/-- The stable equivalence of a stabilization of type `g` is that of the inverse of
+`TauCeti.HeegaardRegionSystem.stabilizeChainEquiv`, with no added factors. -/
+theorem hatStableHomotopyEquivStabilize_def (b : ℕ) :
+    H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b =
+      .ofLinearHomotopyEquiv (.ofLinearEquiv (H.stabilizeChainEquiv (ZMod 2) r₀).symm
+        ((LinearEquiv.symm_comp_eq_comp_symm_iff _).mpr
+          (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm)) b :=
+  (rfl)
+
 @[simp]
 theorem hatStableHomotopyEquivStabilize_sourceFactors (b : ℕ) :
     (H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b).sourceFactors = 0 :=
@@ -564,6 +947,20 @@ theorem hatStableHomotopyEquivStabilize_sourceFactors (b : ℕ) :
 theorem hatStableHomotopyEquivStabilize_targetFactors (b : ℕ) :
     (H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b).targetFactors = 0 :=
   (rfl)
+
+/-- **Stabilization of type `g` is a graded stable equivalence**, for a grading `gr'` of the
+generators of the stabilized diagram and the grading `x ↦ gr'(x ∪ {x₀})` of those of the original
+one. -/
+theorem isGraded_hatStableHomotopyEquivStabilize (b : ℕ) (gr' : (H.stabilize r₀).Generator → ℚ)
+    (c : ℚ) :
+    (H.hatStableHomotopyEquivStabilize r₀ (χ := χ) b).IsGraded
+      ((H.stabilize r₀).hatGrading (ZMod 2) gr')
+      (H.hatGrading (ZMod 2) fun x => gr' (H.stabilizeGenerator r₀ x)) c := by
+  have h := H.isHomogeneous_stabilizeChainEquiv_hatGrading r₀ gr'
+  rw [hatStableHomotopyEquivStabilize_def]
+  refine StableHomotopyEquiv.isGraded_ofLinearHomotopyEquiv
+    (LinearHomotopyEquiv.isGraded_ofLinearEquiv _ h.linearEquiv_symm ?_)
+  rwa [LinearEquiv.symm_symm]
 
 /-- **The stable object is unchanged by a stabilization of type `g`.** -/
 @[simp]
@@ -580,31 +977,90 @@ section AddBasepoint
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {r₀ : Region} {χ : Region → ℤ}
 
+/-- The identification `CF̂(D') ≅ CF̂(D) ⊗ W ≅ CF̂(D) ⊗ W^{⊗ 1}` carries the hat differential of
+the diagram with an added basepoint to `∂ ⊗ 1`. -/
+theorem addBasepointProdEquiv_trans_comp_hatDifferential
+    (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    ((H.addBasepointProdEquiv r₀).trans
+        ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _)).toLinearMap ∘ₗ
+      (H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) =
+    (H.hatDifferential χ).rTensor _ ∘ₗ ((H.addBasepointProdEquiv r₀).trans
+        ((TauCeti.TensorPower.oneEquiv (ZMod 2) _).symm.lTensor _)).toLinearMap := by
+  rw [LinearEquiv.coe_trans, LinearMap.comp_assoc, addBasepointProdEquiv_comp_hatDifferential hr₀,
+    ← LinearMap.comp_assoc, LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor,
+    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_assoc]
+
 /-- **Adding a basepoint is a stable equivalence**: for a basepoint added in a region containing a
-basepoint, a stabilization of type `b`, the hat complex of the new diagram with `b + 1` points is
-stably equivalent to that of the old one with `b` points, by the identification
+basepoint, a stabilization of type `b`, the hat complex of the new diagram with `b' = b + 1` points
+is stably equivalent to that of the old one with `b` points, by the identification
 `CF̂(D') ≅ CF̂(D) ⊗ W` (`TauCeti.HeegaardRegionSystem.addBasepointProdEquiv`), which carries the
 hat differential to `∂ ⊗ 1`. -/
-noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range H.basepoint) (b : ℕ) :
+noncomputable def hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range H.basepoint) (b : ℕ)
+    {b' : ℕ} (h : b' = b + 1) :
     StableHomotopyEquiv (ZMod 2) ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀))
-      (b + 1) (H.hatDifferential χ) b :=
+      b' (H.hatDifferential χ) b :=
   .ofLinearEquiv ((H.addBasepointProdEquiv r₀).trans
       ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _))
-    (by
-      rw [LinearEquiv.coe_trans, LinearMap.comp_assoc,
-        addBasepointProdEquiv_comp_hatDifferential hr₀, ← LinearMap.comp_assoc,
-        LinearEquiv.coe_lTensor, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-        LinearMap.comp_assoc])
-    rfl
+    (addBasepointProdEquiv_trans_comp_hatDifferential hr₀) h
+
+/-- The stable equivalence of adding a basepoint is that of the identification
+`CF̂(D') ≅ CF̂(D) ⊗ W ≅ CF̂(D) ⊗ W^{⊗ 1}`. -/
+theorem hatStableHomotopyEquivAddBasepoint_def (hr₀ : r₀ ∈ Set.range H.basepoint) (b : ℕ)
+    {b' : ℕ} (h : b' = b + 1) :
+    H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b h =
+      .ofLinearEquiv ((H.addBasepointProdEquiv r₀).trans
+          ((TauCeti.TensorPower.oneEquiv (ZMod 2) (ZMod 2 × ZMod 2)).symm.lTensor _))
+        (addBasepointProdEquiv_trans_comp_hatDifferential hr₀) h :=
+  (rfl)
+
+omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
+/-- **`TauCeti.HeegaardRegionSystem.addBasepointProdEquiv` is graded.** For a grading `gr` of the
+generators of the original diagram, the identification `CF̂(D') ≅ CF̂(D) ⊗ W` has degree zero from
+the grading `(x, k) ↦ gr(x) - k` of the diagram with an added basepoint
+(`TauCeti.HeegaardRegionSystem.addBasepointGrading`) to the total grading of `CF̂(D) ⊗ W`, with
+the basis vectors `(1, 0)` and `(0, 1)` of `W` in degrees `0` and `-1`. -/
+theorem isHomogeneous_addBasepointProdEquiv (r₀ : Region) (gr : H.Generator → ℚ) :
+    LinearMap.IsHomogeneous (H.addBasepointProdEquiv r₀).toLinearMap
+      ((H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr)).piece
+      ((H.hatGrading (ZMod 2) gr).tensorProduct (stableFactorBaseGrading (ZMod 2) ℚ)).piece 0 := by
+  -- The inverse is graded, as the coordinates of `W` followed by the graded identification
+  -- `addBasepointChainEquiv`.
+  have hrepr := (InternalGrading.isHomogeneous_repr_ofBasis (Module.Basis.finTwoProd (ZMod 2))
+    fun j : Fin 2 => -(j : ℚ)).lTensor (H.hatGrading (ZMod 2) gr)
+  rw [← stableFactorBaseGrading_def] at hrepr
+  have hsymm := (H.isHomogeneous_addBasepointChainEquiv r₀ gr).comp hrepr
+  rw [add_zero, ← addBasepointProdEquiv_symm_eq] at hsymm
+  have h := hsymm.linearEquiv_symm
+  rwa [LinearEquiv.symm_symm] at h
+
+/-- **Adding a basepoint is a graded stable equivalence**, for a grading `gr` of the generators of
+the original diagram and the grading `(x, k) ↦ gr(x) - k` of those of the diagram with an added
+basepoint (`TauCeti.HeegaardRegionSystem.addBasepointGrading`): the two new intersection points
+`k = 0, 1` correspond to the basis vectors `(1, 0)` and `(0, 1)` of `W`, of degrees `0` and
+`-1`. -/
+theorem isGraded_hatStableHomotopyEquivAddBasepoint (hr₀ : r₀ ∈ Set.range H.basepoint) (b : ℕ)
+    {b' : ℕ} (hb : b' = b + 1) (gr : H.Generator → ℚ) (c : ℚ) :
+    (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b hb).IsGraded
+      ((H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr))
+      (H.hatGrading (ZMod 2) gr) c := by
+  have hone := (stableFactorBaseGrading (ZMod 2) ℚ).isHomogeneous_oneEquiv.linearEquiv_symm.lTensor
+    (H.hatGrading (ZMod 2) gr)
+  have h := hone.comp (H.isHomogeneous_addBasepointProdEquiv r₀ gr)
+  rw [add_zero, ← LinearEquiv.coe_lTensor, ← LinearEquiv.coe_trans,
+    ← stableFactorGrading_def] at h
+  rw [hatStableHomotopyEquivAddBasepoint_def]
+  exact StableHomotopyEquiv.isGraded_ofLinearEquiv _ _ h
 
 @[simp]
 theorem hatStableHomotopyEquivAddBasepoint_sourceFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).sourceFactors = 0 :=
+    (b : ℕ) {b' : ℕ} (h : b' = b + 1) :
+    (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b h).sourceFactors = 0 :=
   (rfl)
 
 @[simp]
 theorem hatStableHomotopyEquivAddBasepoint_targetFactors (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (b : ℕ) : (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b).targetFactors = 1 :=
+    (b : ℕ) {b' : ℕ} (h : b' = b + 1) :
+    (H.hatStableHomotopyEquivAddBasepoint (χ := χ) hr₀ b h).targetFactors = 1 :=
   (rfl)
 
 /-- **The stable object is unchanged by a stabilization of type `b`**: adding a basepoint in a
@@ -615,9 +1071,8 @@ theorem hatStableObject_addBasepoint [Fintype Basepoint] (hr₀ : r₀ ∈ Set.r
     (H.addBasepoint r₀).hatStableObject (addBasepointEuler χ r₀)
         (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd) =
       H.hatStableObject χ hd := by
-  refine StableObject.mk_eq_mk ?_
-  rw [hatStableComplex_pointCount, Fintype.card_sum, Fintype.card_unit]
-  exact H.hatStableHomotopyEquivAddBasepoint hr₀ _
+  refine StableObject.mk_eq_mk (H.hatStableHomotopyEquivAddBasepoint hr₀ _ ?_)
+  simp only [hatStableComplex_pointCount, Fintype.card_sum, Fintype.card_unit]
 
 /-- **Adding `k` basepoints is a stable equivalence**: for basepoints added one after the other in
 a region containing a basepoint, the hat complex of the new diagram with `b + k` points is stably
@@ -656,6 +1111,110 @@ theorem hatStableObject_iterateAddBasepoint [Fintype Basepoint] (hr₀ : r₀ �
   exact H.hatStableHomotopyEquivIterateAddBasepoint hr₀ _ k
 
 end AddBasepoint
+
+section Graded
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
+  {χ : Region → ℤ}
+
+variable (H) in
+/-- The **hat complex with its number of basepoints and a Maslov grading** `gr`, for a diagram
+whose hat differential squares to zero; the hat differential has degree `-1`
+(`TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_hatDifferential`). -/
+@[expose] noncomputable def hatGradedStableComplex
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) {gr : H.Generator → ℚ}
+    (h : H.IsMaslovGrading χ gr) : GradedStableComplex.{0, w} (ZMod 2) ℚ where
+  toStableComplex := H.hatStableComplex χ hd
+  grading := H.hatGrading (ZMod 2) gr
+  isHomogeneous_differential := h.isHomogeneous_hatDifferential
+
+@[simp]
+theorem hatGradedStableComplex_toStableComplex
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) {gr : H.Generator → ℚ}
+    (h : H.IsMaslovGrading χ gr) :
+    (H.hatGradedStableComplex hd h).toStableComplex = H.hatStableComplex χ hd :=
+  (rfl)
+
+@[simp]
+theorem hatGradedStableComplex_grading
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) {gr : H.Generator → ℚ}
+    (h : H.IsMaslovGrading χ gr) :
+    (H.hatGradedStableComplex hd h).grading = H.hatGrading (ZMod 2) gr :=
+  (rfl)
+
+variable (H) in
+/-- The **relatively graded stable object of a diagram** with a Maslov grading `gr`, whose hat
+differential squares to zero: the class of its hat complex with its number of basepoints and the
+grading `gr`, up to graded stable equivalence and an overall shift of `gr`. -/
+noncomputable def hatGradedStableObject (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    {gr : H.Generator → ℚ} (h : H.IsMaslovGrading χ gr) : GradedStableObject.{0, w} (ZMod 2) ℚ :=
+  ⟦H.hatGradedStableComplex hd h⟧
+
+theorem hatGradedStableObject_def (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    {gr : H.Generator → ℚ} (h : H.IsMaslovGrading χ gr) :
+    H.hatGradedStableObject hd h = ⟦H.hatGradedStableComplex hd h⟧ :=
+  (rfl)
+
+/-- Forgetting the grading of the graded stable object of a diagram gives its stable object. -/
+@[simp]
+theorem toStableObject_hatGradedStableObject
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) {gr : H.Generator → ℚ}
+    (h : H.IsMaslovGrading χ gr) :
+    (H.hatGradedStableObject hd h).toStableObject = H.hatStableObject χ hd :=
+  (rfl)
+
+/-- **The graded stable object does not depend on the shift of the Maslov grading**: the gradings
+`gr` and `gr + c` give the same graded stable object. -/
+@[simp]
+theorem hatGradedStableObject_add_const (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    {gr : H.Generator → ℚ} (h : H.IsMaslovGrading χ gr) (c : ℚ) :
+    H.hatGradedStableObject hd (h.add_const c) = H.hatGradedStableObject hd h := by
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
+  refine GradedStableObject.mk_eq_mk (-c) (.refl _ _) ?_
+  -- Shifting the grading by `gr` by `-c` gives the grading by `gr + c`.
+  have hshift : (H.hatGrading (ZMod 2) gr).shift (-c) =
+      H.hatGrading (ZMod 2) fun x => gr x + c := by
+    simp only [hatGrading, InternalGrading.shift_finsupp, sub_neg_eq_add]
+  rw [hatGradedStableComplex_grading, hatGradedStableComplex_grading]
+  exact hshift ▸ StableHomotopyEquiv.isGraded_refl _ _ _ _
+
+/-- **The graded stable object is unchanged by a stabilization of type `g`**: for a Maslov grading
+`gr'` of the stabilized diagram, it is that of the original diagram with the Maslov grading
+`x ↦ gr'(x ∪ {x₀})`. -/
+@[simp]
+theorem hatGradedStableObject_stabilize (r₀ : Region)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    {gr' : (H.stabilize r₀).Generator → ℚ}
+    (h' : (H.stabilize r₀).IsMaslovGrading (stabilizeEuler χ r₀) gr') :
+    (H.stabilize r₀).hatGradedStableObject (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd)
+        h' =
+      H.hatGradedStableObject hd ((isMaslovGrading_stabilize_iff r₀).1 h') := by
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
+  refine GradedStableObject.mk_eq_mk 0 (H.hatStableHomotopyEquivStabilize r₀ _) ?_
+  rw [InternalGrading.shift_zero]
+  exact H.isGraded_hatStableHomotopyEquivStabilize r₀ _ gr' 1
+
+/-- **The graded stable object is unchanged by a stabilization of type `b`**: adding a basepoint in
+a region containing a basepoint, with the Maslov grading `(x, k) ↦ gr(x) - k` of the new
+diagram. -/
+@[simp]
+theorem hatGradedStableObject_addBasepoint {r₀ : Region} (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) {gr : H.Generator → ℚ}
+    (h : H.IsMaslovGrading χ gr) :
+    (H.addBasepoint r₀).hatGradedStableObject
+        (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd) (h.addBasepoint r₀) =
+      H.hatGradedStableObject hd h := by
+  rw [hatGradedStableObject_def, hatGradedStableObject_def]
+  have hb : ((H.addBasepoint r₀).hatGradedStableComplex
+      (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd) (h.addBasepoint r₀)).pointCount =
+      (H.hatGradedStableComplex hd h).pointCount + 1 := by
+    simp only [hatGradedStableComplex_toStableComplex, hatStableComplex_pointCount,
+      Fintype.card_sum, Fintype.card_unit]
+  refine GradedStableObject.mk_eq_mk 0 (H.hatStableHomotopyEquivAddBasepoint hr₀ _ hb) ?_
+  rw [InternalGrading.shift_zero]
+  exact H.isGraded_hatStableHomotopyEquivAddBasepoint hr₀ _ hb gr 1
+
+end Graded
 
 /-! ### Examples -/
 

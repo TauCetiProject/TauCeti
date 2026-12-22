@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MarkedIdeal.Basic
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Basic.ENNReal.Inv
+import TauCeti.Data.ENat.ENNReal
 import TauCeti.RingTheory.Ideal.Order.Multiplicity
 
 /-!
@@ -44,7 +45,10 @@ local ring has an associated graded ring without zero divisors, for instance a p
 localization, this leaves the normalized order unchanged
 (`TauCeti.normalizedOrder_eq_orderAt_span_pow_div`). For a common mark `d`, `d * μ_H` is the
 largest exponent `e` with `x H ^ e` dividing every `h i`
-(`TauCeti.natCast_le_mul_exceptionalOrder_const_iff`).
+(`TauCeti.natCast_le_mul_exceptionalOrder_const_iff`); as a natural number it is the exceptional
+exponent `TauCeti.exceptionalExponent`. Multiplying every member of a family of common mark `d`
+by `c` adds `ord_p (c) / d` to the normalized order at a prime whose local ring has an associated
+graded ring without zero divisors (`TauCeti.normalizedOrder_smul`).
 
 When the boundary equations are left-regular prime elements, none dividing another, the
 exceptional orders of those lying in `p` sum to at most the normalized order
@@ -55,6 +59,7 @@ satisfies `ν(p) + ∑_H μ_H = μ(p)` (`TauCeti.residualOrder_add_sum_exception
 
 * `TauCeti.normalizedOrder h μ p`: the normalized order `μ(p)`.
 * `TauCeti.exceptionalOrder h μ x`: the exceptional order `μ_H` along the equation `x`.
+* `TauCeti.exceptionalExponent h x`: the least multiplicity of `x` in the members of `h`.
 * `TauCeti.residualOrder h μ x p`: the residual order `ν(p)` for boundary equations `x`.
 
 ## References
@@ -162,6 +167,20 @@ theorem normalizedOrder_eq_orderAt_span_pow_div
   rw [← normalizedOrder_pow hk0, funext hk, normalizedOrder_const (by simpa using hD)]
   simp
 
+/-- At a prime whose local ring has an associated graded ring without zero divisors, for instance
+a prime with regular localization, multiplying every member of a family of common mark `d` by `c`
+adds `ord_p (c) / d` to its normalized order. -/
+theorem normalizedOrder_smul
+    [NoZeroDivisors (IsLocalRing.maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
+    (c : R) (g : ι → R) (d : ℚ≥0) :
+    normalizedOrder (c • g) (fun _ ↦ d) p =
+      ((span {c}).orderAt p : ℝ≥0∞) / (d : ℝ≥0) + normalizedOrder g (fun _ ↦ d) p := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp [normalizedOrder]
+  simp only [normalizedOrder, hd, ne_eq, not_false_eq_true, iInf_pos, Pi.smul_apply, smul_eq_mul,
+    ← span_singleton_mul_span_singleton, orderAt_mul, ENat.toENNReal_add, ENNReal.add_div,
+    ENNReal.add_iInf]
+
 end NormalizedOrder
 
 /-! ### Exceptional order -/
@@ -227,6 +246,63 @@ theorem natCast_le_mul_exceptionalOrder_const_iff {d : ℚ≥0} (hd : d ≠ 0) (
   rw [exceptionalOrder_const hd, ENNReal.mul_div_cancel (by simpa) (by simp),
     ENat.natCast_le_toENNReal, le_iInf_iff]
   exact forall_congr' fun i ↦ pow_dvd_iff_le_emultiplicity.symm
+
+/-- The exceptional exponent of the family `h` along `x`: the least multiplicity of `x` in the
+members of `h`, or `0` if every power of `x` divides every member. For a common nonzero mark `d`
+it is `d * μ_H` whenever some member has finite multiplicity
+(`TauCeti.natCast_exceptionalExponent_eq_mul_exceptionalOrder`). -/
+noncomputable def exceptionalExponent (h : ι → R) (x : R) : ℕ :=
+  (⨅ i, emultiplicity x (h i)).toNat
+
+/-- The defining formula of the exceptional exponent. -/
+theorem exceptionalExponent_def (h : ι → R) (x : R) :
+    exceptionalExponent h x = (⨅ i, emultiplicity x (h i)).toNat := (rfl)
+
+/-- The exceptional exponent is at most the multiplicity of `x` in each member of the family. -/
+theorem exceptionalExponent_le_emultiplicity (i : ι) :
+    (exceptionalExponent h x : ℕ∞) ≤ emultiplicity x (h i) :=
+  (ENat.natCast_toNat_le_self _).trans (iInf_le _ i)
+
+/-- The power of `x` with the exceptional exponent divides every member of the family. -/
+theorem pow_exceptionalExponent_dvd (i : ι) : x ^ exceptionalExponent h x ∣ h i :=
+  pow_dvd_iff_le_emultiplicity.2 (exceptionalExponent_le_emultiplicity i)
+
+/-- If `x` has finite multiplicity in some member of the family, the exceptional exponent is the
+least multiplicity of `x` in the members of the family. -/
+theorem natCast_exceptionalExponent {i : ι} (hi : emultiplicity x (h i) ≠ ⊤) :
+    (exceptionalExponent h x : ℕ∞) = ⨅ i, emultiplicity x (h i) :=
+  ENat.natCast_toNat_eq_self.2 fun htop ↦ hi (top_le_iff.1 (htop ▸ iInf_le _ i))
+
+/-- If `x` has finite multiplicity in some member of the family, the exceptional exponent is the
+largest exponent `e` such that `x ^ e` divides every member of the family. -/
+theorem le_exceptionalExponent_iff {i : ι} (hi : emultiplicity x (h i) ≠ ⊤) (e : ℕ) :
+    e ≤ exceptionalExponent h x ↔ ∀ j, x ^ e ∣ h j := by
+  rw [← Nat.cast_le (α := ℕ∞), natCast_exceptionalExponent hi, le_iInf_iff]
+  exact forall_congr' fun j ↦ pow_dvd_iff_le_emultiplicity.symm
+
+/-- If every power of `x` divides every member of the family, the exceptional exponent is `0`. -/
+theorem exceptionalExponent_eq_zero_of_forall_eq_top (hx : ∀ i, emultiplicity x (h i) = ⊤) :
+    exceptionalExponent h x = 0 := by
+  simp [exceptionalExponent_def, hx]
+
+/-- The empty family has exceptional exponent `0`. -/
+@[simp]
+theorem exceptionalExponent_of_isEmpty [IsEmpty ι] : exceptionalExponent h x = 0 :=
+  exceptionalExponent_eq_zero_of_forall_eq_top isEmptyElim
+
+/-- A family of zeros has exceptional exponent `0`. -/
+@[simp]
+theorem exceptionalExponent_zero : exceptionalExponent (0 : ι → R) x = 0 :=
+  exceptionalExponent_eq_zero_of_forall_eq_top fun _ ↦ by simp
+
+/-- For a common nonzero mark `d`, if `x` has finite multiplicity in some member of the family,
+the exceptional exponent along `x` is `d * μ_H`. -/
+theorem natCast_exceptionalExponent_eq_mul_exceptionalOrder {d : ℚ≥0} (hd : d ≠ 0) {i : ι}
+    (hi : emultiplicity x (h i) ≠ ⊤) :
+    (exceptionalExponent h x : ℝ≥0∞) = (d : ℝ≥0) * exceptionalOrder h (fun _ ↦ d) x := by
+  rw [exceptionalOrder_const hd, ENNReal.mul_div_cancel (by simpa) (by simp),
+    ← natCast_exceptionalExponent hi]
+  simp
 
 end ExceptionalOrder
 
@@ -298,7 +374,7 @@ theorem sum_exceptionalOrder_le_normalizedOrder [DecidablePred fun H ↦ x H ∈
       ≤ ∑ H with x H ∈ p.asIdeal, (emultiplicity (x H) (h i) : ℝ≥0∞) / (μ i : ℝ≥0) :=
         Finset.sum_le_sum fun H _ ↦ exceptionalOrder_le hi
     _ = ((∑ H with x H ∈ p.asIdeal, emultiplicity (x H) (h i) : ℕ∞) : ℝ≥0∞) / (μ i : ℝ≥0) := by
-        rw [← ENNReal.sum_div, ← ENat.toENNRealRingHom_apply, map_sum]
+        rw [← ENNReal.sum_div, ENat.toENNReal_sum]
     _ ≤ ((span {h i}).orderAt p : ℝ≥0∞) / (μ i : ℝ≥0) :=
         ENNReal.div_le_div_right (ENat.toENNReal_le.2 <|
           sum_emultiplicity_le_orderAt_span_singleton (fun H _ ↦ hprime H) (fun H _ ↦ hreg H)

@@ -141,6 +141,13 @@ theorem apply_projectionL_ker (f : E →L[R] F) {q : Submodule R E} (h : q.IsTop
     LinearMap.mem_ker.mp (Submodule.projection_apply_mem _ x)
   simpa [hk] using congrArg f (Submodule.projection_add_projection_eq_self h.isCompl x)
 
+/-- The projection along the range of a continuous linear map onto a topological complement of
+that range vanishes on the map. -/
+theorem projectionL_range_comp (f : E →L[R] F) {q : Submodule R F} (h : q.IsTopCompl f.range) :
+    q.projectionL f.range h ∘L f = 0 :=
+  ext fun x ↦ Submodule.projectionL_apply_eq_zero_of_mem_right h
+    (LinearMap.mem_range_self (f : E →ₗ[R] F) x)
+
 variable [ContinuousSub E]
 
 /-- A continuous linear quotient map admits a continuous linear right inverse if and only if its

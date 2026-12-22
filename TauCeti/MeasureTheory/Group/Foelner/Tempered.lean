@@ -120,32 +120,35 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
 
 end IsTemperedFoelner
 
-/-- If the relative volume of the symmetric difference with the thickened window
-tends to zero, thickening some window by `K` at most doubles its volume. -/
-theorem exists_measure_mul_le_two_of_tendsto {H : Type*} [MeasurableSpace H] [Monoid H]
+/-- If the relative volume of the symmetric difference tends to zero, thickening
+some window by `K` increases its volume by a factor of at most `c` for any `c > 1`. -/
+theorem exists_measure_mul_le_of_tendsto {H : Type*} [MeasurableSpace H] [Monoid H]
     {m : Measure H} {F : ℕ → Set H} {K : Set H} (h1 : 1 ∈ K)
     (hs : ∀ j, MeasurableSet (F j)) (hp : ∀ j, 0 < m (F j)) (ht : ∀ j, m (F j) < ∞)
-    (h : Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0)) :
-    ∃ j, m (K * F j) ≤ 2 * m (F j) := by
-  obtain ⟨j, hj⟩ := (h.eventually_lt_const zero_lt_one).exists
+    (h : Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0))
+    (c : ℝ≥0∞) (hc : 1 < c) :
+    ∃ j, m (K * F j) ≤ c * m (F j) := by
+  obtain ⟨j, hj⟩ := (h.eventually_lt_const (tsub_pos_of_lt hc)).exists
   have hsub : F j ⊆ K * F j := Set.subset_mul_right _ h1
-  rw [symmDiff_of_ge hsub, ENNReal.div_lt_iff (Or.inl (hp j).ne')
-    (Or.inl (ht j).ne), one_mul] at hj
+  rw [symmDiff_of_ge hsub, ENNReal.div_lt_iff (Or.inl (hp j).ne') (Or.inl (ht j).ne)] at hj
   refine ⟨j, ?_⟩
-  rw [two_mul, ← measure_inter_add_sdiff (K * F j) (hs j),
-    inter_eq_self_of_subset_right hsub]
-  exact add_le_add_right hj.le _
+  rw [← measure_inter_add_sdiff (K * F j) (hs j), inter_eq_self_of_subset_right hsub]
+  calc
+    _ ≤ m (F j) + (c - 1) * m (F j) := add_le_add_right hj.le _
+    _ = c * m (F j) := by
+      simpa only [add_tsub_cancel_of_le hc.le, one_mul] using
+        (add_mul (1 : ℝ≥0∞) (c - 1) (m (F j))).symm
 
 namespace IsTemperedFoelner
 
-/-- A compact thickening by a set that contains the identity at most doubles the
-measure of some window. -/
-theorem exists_measure_mul_le_two [Monoid H] {m : Measure H} {F : ℕ → Set H} {C : ℝ≥0∞}
+/-- For each `c > 1`, thickening by a compact set that contains the identity
+increases the measure of some window by a factor of at most `c`. -/
+theorem exists_measure_mul_le [Monoid H] {m : Measure H} {F : ℕ → Set H} {C : ℝ≥0∞}
     (h : IsTemperedFoelner m F C)
-    {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) :
-    ∃ j, m (K * F j) ≤ 2 * m (F j) :=
-  exists_measure_mul_le_two_of_tendsto h1 h.measurableSet h.measure_pos h.measure_lt_top
-    (h.tendsto_measure_mul_symmDiff K hk h1)
+    {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) (c : ℝ≥0∞) (hc : 1 < c) :
+    ∃ j, m (K * F j) ≤ c * m (F j) :=
+  exists_measure_mul_le_of_tendsto h1 h.measurableSet h.measure_pos h.measure_lt_top
+    (h.tendsto_measure_mul_symmDiff K hk h1) c hc
 
 end IsTemperedFoelner
 
