@@ -177,7 +177,9 @@ theorem fst_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
         p.1 * Real.sinh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   rw [tangentSpaceProdEquiv_mfderiv_milneToMinkowski]
   -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝ` with `ℝ`.
-  exact Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_cosh p.2) v
+  refine (Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_cosh p.2) v).trans ?_
+  simp only [smul_eq_mul]
+  ring
 
 /-- The space component of the differential of `milneToMinkowski`. -/
 theorem snd_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
@@ -189,7 +191,9 @@ theorem snd_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
         p.1 * Real.cosh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   rw [tangentSpaceProdEquiv_mfderiv_milneToMinkowski]
   -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝ` with `ℝ`.
-  exact Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_sinh p.2) v
+  refine (Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_sinh p.2) v).trans ?_
+  simp only [smul_eq_mul]
+  ring
 
 /-- **The Milne region is isometrically immersed in the Minkowski plane**: `milneToMinkowski` pulls
 the metric of the Minkowski plane back to the metric of the Milne region. -/
