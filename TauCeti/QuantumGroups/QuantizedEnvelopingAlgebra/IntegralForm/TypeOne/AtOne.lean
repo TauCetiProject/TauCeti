@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Binomial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 
 /-!
@@ -15,9 +14,11 @@ Let `U_k = k ⊗ U_A` be the specialization of Lusztig's integral form at `v ↦
 `q = 1`. This file rewrites the weight laws `SatisfiesWeightLaws` of a type-1 module over `U_k` in
 classical terms: on `M_μ` every `K_y` acts by `1`, the toral binomials `[K_y; 0 choose n]` and
 `[Kᵢ; 0 choose n]` act by the integers `binom(⟨μ, y⟩, n)` and `binom(⟨μ, hᵢ⟩, n)`, and the divided
-powers `Eᵢ^(r)`, `Fᵢ^(r)` shift the weight by `±rαᵢ`. These are the conditions on a module with an
-`X`-grading over the hyperalgebra of the split reductive group with root datum `(X, Y)`, where
-`[K_y; 0 choose n]` becomes `binom(H_y, n)`.
+powers `Eᵢ^(r)`, `Fᵢ^(r)` shift the weight by `±rαᵢ`.
+
+When the Cartan datum comes from a split reductive group, this motivates the weight laws: they are
+then the conditions on an `X`-graded module over the hyperalgebra of the group, where
+`[K_y; 0 choose n]` becomes `binom(H_y, n)`. This file does not treat the group.
 
 The weight laws prescribe the action of `[K_y; c choose n]` for every integer `c`. At `q = 1` the
 case `c = 0` suffices, by the Pascal recurrence `specializedToralBinomial_add_one`.
@@ -100,18 +101,21 @@ theorem satisfiesWeightLaws_iff_of_laurentParameter_eq_one (w : X → Submodule 
         Ring.choose (D.pairing μ (D.coroot i)) n • m) ∧
       (∀ i r, specializedDividedE D k i r • m ∈ w (μ + r • D.root i)) ∧
       ∀ i r, specializedDividedF D k i r • m ∈ w (μ - r • D.root i) := by
+  have hT : algebraMap ℤ[T;T⁻¹] k (T 1) = 1 := (laurentParameter_def k).symm.trans hq
+  have hu (d : ℕ) : laurentParameterUnit k ^ d = 1 := by
+    rw [Units.val_eq_one.mp ((val_laurentParameterUnit k).trans hq), one_pow]
   refine ⟨fun h μ m hm => ⟨fun y => ?_, fun y n => ?_, fun i n => ?_, h.dividedE_smul_mem hm,
     h.dividedF_smul_mem hm⟩, fun h => ⟨fun hm y => ?_, fun hm y c n => ?_, fun hm i n => ?_,
       fun hm => (h _ _ hm).2.2.2.1, fun hm => (h _ _ hm).2.2.2.2⟩⟩
   · rw [h.k_smul hm, hq, one_zpow, one_smul]
-  · rw [h.toralBinomial_smul hm, add_zero, algebraMap_signedLaurentQuantumBinomial_of_eq_one hq,
+  · rw [h.toralBinomial_smul hm, add_zero, algebraMap_signedLaurentQuantumBinomial_of_eq_one hT,
       Int.cast_smul_eq_zsmul]
-  · rw [h.simpleToralBinomial_smul hm, laurentEval_signedLaurentQuantumBinomial_of_eq_one hq,
+  · rw [h.simpleToralBinomial_smul hm, laurentEval_signedLaurentQuantumBinomial_of_eq_one (hu _),
       Int.cast_smul_eq_zsmul]
   · rw [(h _ _ hm).1, hq, one_zpow, one_smul]
   · rw [toralBinomial_smul_of_zero hq (h _ _ hm).1 ((h _ _ hm).2.1 y),
-      algebraMap_signedLaurentQuantumBinomial_of_eq_one hq, Int.cast_smul_eq_zsmul]
-  · rw [(h _ _ hm).2.2.1, laurentEval_signedLaurentQuantumBinomial_of_eq_one hq,
+      algebraMap_signedLaurentQuantumBinomial_of_eq_one hT, Int.cast_smul_eq_zsmul]
+  · rw [(h _ _ hm).2.2.1, laurentEval_signedLaurentQuantumBinomial_of_eq_one (hu _),
       Int.cast_smul_eq_zsmul]
 
 include hq in

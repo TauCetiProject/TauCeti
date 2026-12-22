@@ -328,23 +328,23 @@ theorem laurentEval_one_signedLaurentQuantumBinomial {R : Type*} [Ring R] (m : �
     rw [he, Ring.choose_natCast, Units.smul_def, Int.coe_negOnePow_natCast, zsmul_eq_mul]
     simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
 
-/-- If `v` maps to `1` in the field `K`, the image of `[m choose r]_v` in `K` is the integer
+/-- If `v` maps to `1` in the ring `R`, the image of `[m choose r]_v` in `R` is the integer
 `binom(m, r)`. -/
-theorem algebraMap_signedLaurentQuantumBinomial_of_eq_one {K : Type*} [Field K]
-    [Algebra ℤ[T;T⁻¹] K] (h : laurentParameter K = 1) (m : ℤ) (r : ℕ) :
-    algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial m r) = (Ring.choose m r : ℤ) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter,
-    Units.val_eq_one.mp ((val_laurentParameterUnit K).trans h),
-    laurentEval_one_signedLaurentQuantumBinomial]
+theorem algebraMap_signedLaurentQuantumBinomial_of_eq_one {R : Type*} [Ring R]
+    [Algebra ℤ[T;T⁻¹] R] (h : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (m : ℤ) (r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial m r) = (Ring.choose m r : ℤ) := by
+  -- The `ℤ`-algebra structure in `toIntAlgHom` is that of `ℤ[T;T⁻¹]` only after unfolding.
+  have h1 (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p = laurentEval (1 : Rˣ) p :=
+    DFunLike.congr_fun (laurentEval_unique 1 (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
+      (h.trans Units.val_one.symm)) p
+  rw [h1, laurentEval_one_signedLaurentQuantumBinomial]
 
-/-- If `v` maps to `1` in the field `K`, the value of `[m choose r]_v` at `v^d ∈ K` is the integer
+/-- If `u ^ d = 1` for a unit `u` of a ring, the value of `[m choose r]_v` at `u ^ d` is the integer
 `binom(m, r)`. -/
-theorem laurentEval_signedLaurentQuantumBinomial_of_eq_one {K : Type*} [Field K]
-    [Algebra ℤ[T;T⁻¹] K] (h : laurentParameter K = 1) (d : ℕ) (m : ℤ) (r : ℕ) :
-    laurentEval (R := ℤ) (laurentParameterUnit K ^ d) (signedLaurentQuantumBinomial m r) =
-      (Ring.choose m r : ℤ) := by
-  rw [Units.val_eq_one.mp ((val_laurentParameterUnit K).trans h), one_pow,
-    laurentEval_one_signedLaurentQuantumBinomial]
+theorem laurentEval_signedLaurentQuantumBinomial_of_eq_one {R : Type*} [Ring R] {u : Rˣ} {d : ℕ}
+    (h : u ^ d = 1) (m : ℤ) (r : ℕ) :
+    laurentEval (u ^ d) (signedLaurentQuantumBinomial m r) = (Ring.choose m r : ℤ) := by
+  rw [h, laurentEval_one_signedLaurentQuantumBinomial]
 
 -- Small normalization witnesses: these are symmetric, not the polynomial `1 + v²`.
 example : laurentQuantumBinomial 2 1 = T 1 + T (-1) := by
