@@ -191,7 +191,6 @@ theorem integrable_upperHalfPlanePoissonKernel_smul {E : Type*} [NormedAddCommGr
     Integrable fun x ↦ upperHalfPlanePoissonKernel z x • h x :=
   integrable_smul_of_integrable_withDensity_enorm
     ((isPoissonFinite_withDensity_enorm hh).integrable_upperHalfPlanePoissonKernel z)
-    (measurable_upperHalfPlanePoissonKernel z).aestronglyMeasurable
     (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh)
 
 /-- **The Poisson integral of a difference**: `P[h - g] = P[h] - P[g]` for `h, g ∈ L¹(Π)`. -/
@@ -286,7 +285,6 @@ theorem integrable_subtractedResolventKernel_mul {h : ℝ → ℂ}
   integrable_smul_of_integrable_withDensity_enorm
     (integrable_subtractedResolventKernel
       ((isPoissonFinite_iff_lintegral_lt_top _).1 (isPoissonFinite_withDensity_enorm hh)) hz)
-    (measurable_subtractedResolventKernel z).aestronglyMeasurable
     (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh)
 
 /-- **The Poisson integral is the real part of the Schwarz integral**: `Re S[h] = P[h]` for a real

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.MeasureTheory.VectorMeasure.ScalarIntegral
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.ENNReal
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.RelativelyCompact
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -46,10 +47,18 @@ change the integral (`MeasureTheory.VectorMeasure.integral_withDensityᵥ_congr_
 The density may also be taken with respect to a vector measure `μ`: Mathlib's
 `μ.withDensity g B` is the vector measure `s ↦ ∫ᵛ x in s, g x ∂[B; μ]` when `g` is integrable
 against `μ`, and `0` otherwise. Its variation is at most `‖B‖` times `|μ|.withDensity ‖g‖ₑ`, so it
-is finite and absolutely continuous with respect to `|μ|`. For a scalar measure `μ`, consider the
-weighted measure `g · μ = μ.withDensity g (mul ℝ 𝕜)`. Its variation is at most `M • |μ|` when
-`‖g‖ ≤ M` holds `|μ|`-a.e. For a density `g` integrable against `μ`, `g · μ` has variation exactly
-`|μ|.withDensity ‖g‖ₑ` and satisfies the change-of-density formula
+is finite and absolutely continuous with respect to `|μ|`. When four pairings satisfy
+`B₁ x (B₂ y z) = B₄ (B₃ x y) z`, integration against `μ.withDensity v B₂` is associative:
+
+`∫ᵛ x, w x ∂[B₁; μ.withDensity v B₂] = ∫ᵛ x, B₃ (w x) (v x) ∂[B₄; μ]`
+
+for `v` integrable against `μ` and `w` integrable for `|μ|.withDensity ‖v‖ₑ`, which for a.e.
+strongly measurable `w` means that `‖w‖ * ‖v‖` is integrable for `|μ|`.
+
+For a scalar measure `μ`, consider the weighted measure `g · μ = μ.withDensity g (mul ℝ 𝕜)`. Its
+variation is at most `M • |μ|` when `‖g‖ ≤ M` holds `|μ|`-a.e. For a density `g` integrable against
+`μ`, `g · μ` has variation exactly `|μ|.withDensity ‖g‖ₑ` and satisfies the change-of-density
+formula
 
 `∫ᵛ x, f x ∂[mul ℝ 𝕜; g · μ] = ∫ᵛ x, f x * g x ∂[mul ℝ 𝕜; μ]`.
 
@@ -95,6 +104,12 @@ on a σ-finite measure space.
   `MeasureTheory.VectorMeasure.variation_withDensity_absolutelyContinuous` and the instance
   `MeasureTheory.VectorMeasure.isFiniteMeasure_variation_withDensity`: the junk value of
   `μ.withDensity g B` and control of its variation.
+* `MeasureTheory.VectorMeasure.integrable_withDensity_of_integrable_variation_withDensity` and
+  `MeasureTheory.VectorMeasure.integrable_withDensity_of_integrable_norm_mul`: criteria for
+  integrability against `μ.withDensity g B`.
+* `MeasureTheory.VectorMeasure.integral_withDensity_eq_integral` and
+  `MeasureTheory.VectorMeasure.withDensity_withDensity`: associativity of the integral against a
+  vector measure with density, and composition of densities, for general pairings.
 * `MeasureTheory.VectorMeasure.variation_withDensity_mul` and
   `MeasureTheory.VectorMeasure.variation_withDensity_mul_le_smul`: the variation of `g · μ` and
   its bound.
@@ -120,6 +135,14 @@ on a σ-finite measure space.
   Martingales and Littlewood–Paley Theory*, Springer, 2016, Section 1.3: vector measures given
   by Bochner integrable densities and their variation; proof of Theorem 1.3.10, for gluing
   densities along an exhaustion.
+
+## Provenance
+
+The statements of `integrable_withDensity_of_integrable_norm_mul` and
+`integral_withDensity_eq_integral`, and the computation of the latter on indicator functions, are
+adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion, commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0), file
+`BrownianMotion/FiniteVariation/VectorMeasure.lean` by Rémy Degenne.
 -/
 
 public section
@@ -431,7 +454,136 @@ instance isFiniteMeasure_variation_withDensity :
   · rw [withDensity_of_not_integrable hg, variation_zero]
     infer_instance
 
+/-- A function integrable for the measure with density `‖g‖ₑ` with respect to the variation of `μ`
+is integrable against the vector measure `μ.withDensity g B`. -/
+theorem integrable_withDensity_of_integrable_variation_withDensity {H : Type*}
+    [NormedAddCommGroup H] (B : E →L[ℝ] F →L[ℝ] G) {w : X → H}
+    (hw : MeasureTheory.Integrable w (μ.variation.withDensity fun x => ‖g x‖ₑ)) :
+    (μ.withDensity g B).Integrable w :=
+  (hw.smul_measure_nnreal (c := ‖B‖₊)).mono_measure (variation_withDensity_le_smul μ g B)
+
+/-- A function `w` such that `‖w‖ * ‖g‖` is integrable for the variation of `μ` is integrable
+against the vector measure `μ.withDensity g B`. -/
+theorem integrable_withDensity_of_integrable_norm_mul {H : Type*} [NormedAddCommGroup H]
+    (B : E →L[ℝ] F →L[ℝ] G) {w : X → H} (hg : AEStronglyMeasurable g μ.variation)
+    (hw : AEStronglyMeasurable w μ.variation)
+    (hwg : MeasureTheory.Integrable (fun x => ‖w x‖ * ‖g x‖) μ.variation) :
+    (μ.withDensity g B).Integrable w :=
+  integrable_withDensity_of_integrable_variation_withDensity B
+    ((integrable_withDensity_enorm_iff hw hg).2 hwg)
+
 end General
+
+section Associativity
+
+variable {H I J : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+  [NormedAddCommGroup I] [NormedSpace ℝ I] [NormedAddCommGroup J] [NormedSpace ℝ J]
+  {B₁ : E →L[ℝ] H →L[ℝ] I} {B₂ : F →L[ℝ] G →L[ℝ] H} {B₃ : E →L[ℝ] F →L[ℝ] J}
+  {B₄ : J →L[ℝ] G →L[ℝ] I} {μ : VectorMeasure X G} {v : X → F} {w : X → E}
+
+/-- On the `L¹` space of the measure with density `‖v‖ₑ` with respect to the variation of `μ`,
+integration against `μ.withDensity v B₂` is continuous. -/
+private theorem continuous_integral_withDensity (B₁ : E →L[ℝ] H →L[ℝ] I) (B₂ : F →L[ℝ] G →L[ℝ] H) :
+    Continuous fun f : X →₁[μ.variation.withDensity fun x => ‖v x‖ₑ] E =>
+      ∫ᵛ x, f x ∂[B₁; μ.withDensity v B₂] := by
+  suffices hlip : LipschitzWith (‖B₁‖₊ * ‖B₂‖₊)
+      fun f : X →₁[μ.variation.withDensity fun x => ‖v x‖ₑ] E =>
+        ∫ᵛ x, f x ∂[B₁; μ.withDensity v B₂] from hlip.continuous
+  intro f₁ f₂
+  rw [eDist_eq_eNorm_sub, ← integral_fun_sub
+    (integrable_withDensity_of_integrable_variation_withDensity B₂ (L1.integrable_coeFn f₁))
+    (integrable_withDensity_of_integrable_variation_withDensity B₂ (L1.integrable_coeFn f₂)),
+    L1.edist_def, ENNReal.coe_mul, mul_assoc, ← eNorm_eq_nnNorm]
+  simp_rw [eDist_eq_eNorm_sub]
+  refine eNorm_integral_le_lintegral_eNorm.trans ?_
+  gcongr
+  exact (lintegral_mono' (variation_withDensity_le_smul μ v B₂) le_rfl).trans_eq
+    (lintegral_smul_measure _ _)
+
+/-- On the `L¹` space of the measure with density `‖v‖ₑ` with respect to the variation of `μ`, the
+integral of `B₃ (f x) (v x)` against `μ` depends continuously on `f`. -/
+private theorem continuous_integral_bilin (B₃ : E →L[ℝ] F →L[ℝ] J) (B₄ : J →L[ℝ] G →L[ℝ] I)
+    (hv : μ.Integrable v) :
+    Continuous fun f : X →₁[μ.variation.withDensity fun x => ‖v x‖ₑ] E =>
+      ∫ᵛ x, B₃ (f x) (v x) ∂[B₄; μ] := by
+  suffices hlip : LipschitzWith (‖B₄‖₊ * ‖B₃‖₊)
+      fun f : X →₁[μ.variation.withDensity fun x => ‖v x‖ₑ] E =>
+        ∫ᵛ x, B₃ (f x) (v x) ∂[B₄; μ] from hlip.continuous
+  intro f₁ f₂
+  rw [eDist_eq_eNorm_sub, ← integral_fun_sub
+    (B₃.integrable_of_integrable_withDensity_enorm (L1.integrable_coeFn f₁) hv.1)
+    (B₃.integrable_of_integrable_withDensity_enorm (L1.integrable_coeFn f₂) hv.1),
+    L1.edist_def, ENNReal.coe_mul, mul_assoc, ← eNorm_eq_nnNorm, ← eNorm_eq_nnNorm]
+  simp_rw [eDist_eq_eNorm_sub]
+  rw [lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hv.1.eNorm
+      (ae_of_all _ fun _ => eNorm_lt_top), ← lintegral_const_mul' _ _ eNorm_ne_top]
+  refine eNorm_integral_le_lintegral_eNorm.trans ?_
+  gcongr with x
+  rw [← _root_.sub_apply, ← map_sub, Pi.mul_apply, mul_comm ‖v x‖ₑ, ← mul_assoc]
+  exact B₃.le_opENorm₂ _ _
+
+/-- **Associativity of the integral against a vector measure with density.** If the pairings
+satisfy `B₁ x (B₂ y z) = B₄ (B₃ x y) z`, then integrating `w` through `B₁` against
+`μ.withDensity v B₂` is integrating `B₃ (w x) (v x)` through `B₄` against `μ`:
+
+`∫ᵛ x, w x ∂[B₁; μ.withDensity v B₂] = ∫ᵛ x, B₃ (w x) (v x) ∂[B₄; μ]`.
+
+By `integrable_withDensity_enorm_iff`, the integrability hypothesis on an a.e. strongly measurable
+`w` says that `‖w‖ * ‖v‖` is integrable for the variation of `μ`. -/
+theorem integral_withDensity_eq_integral [CompleteSpace H]
+    (hB : ∀ x y z, B₁ x (B₂ y z) = B₄ (B₃ x y) z) (hv : μ.Integrable v)
+    (hw : MeasureTheory.Integrable w (μ.variation.withDensity fun x => ‖v x‖ₑ)) :
+    ∫ᵛ x, w x ∂[B₁; μ.withDensity v B₂] = ∫ᵛ x, B₃ (w x) (v x) ∂[B₄; μ] := by
+  by_cases hI : CompleteSpace I; swap
+  · simp [integral_of_not_completeSpace hI]
+  have hint {f : X → E}
+      (hf : MeasureTheory.Integrable f (μ.variation.withDensity fun x => ‖v x‖ₑ)) :
+      μ.Integrable fun x => B₃ (f x) (v x) :=
+    B₃.integrable_of_integrable_withDensity_enorm hf hv.1
+  refine Integrable.induction (μ := μ.variation.withDensity fun x => ‖v x‖ₑ)
+    (fun f => ∫ᵛ x, f x ∂[B₁; μ.withDensity v B₂] = ∫ᵛ x, B₃ (f x) (v x) ∂[B₄; μ])
+    ?_ ?_ ?_ ?_ hw
+  · intro c s hs _
+    have hpair : (ContinuousLinearMap.compL ℝ G H I (B₁ c)) ∘L B₂ = B₄ ∘L (B₃ c) := by
+      ext y z
+      simp [hB]
+    rw [integral_indicator_const _ hs, withDensity_apply hv,
+      continuousLinearMap_apply_integral hv.restrict, hpair,
+      ← integral_continuousLinearMap_comp hv.restrict, ← integral_indicator hs]
+    congr with x
+    by_cases hx : x ∈ s <;> simp [hx]
+  · intro f₁ f₂ _ hf₁ hf₂ h₁ h₂
+    simp only [Pi.add_apply, _root_.map_add, _root_.add_apply]
+    rw [integral_fun_add (integrable_withDensity_of_integrable_variation_withDensity B₂ hf₁)
+      (integrable_withDensity_of_integrable_variation_withDensity B₂ hf₂), h₁, h₂,
+      integral_fun_add (hint hf₁) (hint hf₂)]
+  · exact isClosed_eq (continuous_integral_withDensity B₁ B₂) (continuous_integral_bilin B₃ B₄ hv)
+  · intro f₁ f₂ hae _ h₁
+    have hae' : ∀ᵐ x ∂(μ.withDensity v B₂).variation, f₁ x = f₂ x :=
+      (Measure.absolutelyContinuous_of_le (variation_withDensity_le_smul μ v B₂)).trans
+        (Measure.smul_absolutelyContinuous) hae
+    rw [← integral_congr_ae hae', h₁]
+    refine integral_congr_ae ?_
+    filter_upwards [(ae_withDensity_iff' hv.1.eNorm).1 hae] with x hx
+    rcases eq_or_ne (v x) 0 with h0 | h0
+    · simp [h0]
+    · rw [hx (by simpa using h0)]
+
+/-- **Composition of densities.** If the pairings satisfy `B₁ x (B₂ y z) = B₄ (B₃ x y) z`, then
+taking density `w` with respect to `μ.withDensity v B₂` is taking density `B₃ (w x) (v x)` with
+respect to `μ`. -/
+theorem withDensity_withDensity [CompleteSpace H]
+    (hB : ∀ x y z, B₁ x (B₂ y z) = B₄ (B₃ x y) z) (hv : μ.Integrable v)
+    (hw : MeasureTheory.Integrable w (μ.variation.withDensity fun x => ‖v x‖ₑ)) :
+    (μ.withDensity v B₂).withDensity w B₁ = μ.withDensity (fun x => B₃ (w x) (v x)) B₄ := by
+  ext s hs : 1
+  rw [withDensity_apply (integrable_withDensity_of_integrable_variation_withDensity B₂ hw),
+    withDensity_apply (B₃.integrable_of_integrable_withDensity_enorm hw hv.1),
+    restrict_withDensity hv, integral_withDensity_eq_integral hB hv.restrict]
+  rw [variation_restrict hs, ← MeasureTheory.restrict_withDensity hs]
+  exact hw.restrict
+
+end Associativity
 
 section Scalar
 
@@ -463,34 +615,27 @@ theorem integrable_withDensity_mul_iff (hg : μ.Integrable g) :
     (μ.withDensity g (ContinuousLinearMap.mul ℝ 𝕜)).Integrable f ↔
       μ.Integrable fun x => f x * g x := by
   have hgm : AEStronglyMeasurable g μ.variation := hg.1
-  rw [VectorMeasure.Integrable, variation_withDensity_mul hg,
-    integrable_withDensity_iff_integrable_smul₀' hgm.eNorm (ae_of_all _ fun _ => eNorm_lt_top)]
+  rw [VectorMeasure.Integrable, variation_withDensity_mul hg]
+  refine ⟨fun hf => (ContinuousLinearMap.mul ℝ 𝕜).integrable_of_integrable_withDensity_enorm hf hgm,
+    fun hf => ?_⟩
+  rw [integrable_withDensity_iff_integrable_smul₀' hgm.eNorm (ae_of_all _ fun _ => eNorm_lt_top)]
   -- The direction `‖g x‖⁻¹ • g x` of `g` has norm at most one and is a.e. strongly measurable.
-  -- Multiplying by it, or by its conjugate, converts `‖g‖ • f` into `f * g` and back.
+  -- Multiplying by its conjugate converts `f * g` into `‖g‖ • f`.
   have hu : AEStronglyMeasurable (fun x => ‖g x‖⁻¹ • g x) μ.variation :=
     hgm.norm.inv₀.smul hgm
   have hub : ∀ᵐ x ∂μ.variation, ‖‖g x‖⁻¹ • g x‖ ≤ 1 :=
     ae_of_all _ fun x => by simp [norm_smul, inv_mul_le_one]
-  constructor
-  · intro hf
-    refine (hf.mul_bdd hu hub).congr (ae_of_all _ fun x => ?_)
-    rcases eq_or_ne (g x) 0 with hx | hx
-    · simp [hx]
-    · have hn : (‖g x‖ : 𝕜) ≠ 0 := by simpa using hx
-      simp only [toReal_eNorm, RCLike.real_smul_eq_coe_mul, RCLike.ofReal_inv]
-      field_simp
-  · intro hf
-    refine (hf.mul_bdd (c := 1) hu.star (hub.mono fun x hx => ?_)).congr
-      (ae_of_all _ fun x => ?_)
-    · simpa only [Pi.star_apply, star_smul, star_trivial, RCLike.star_def, norm_smul,
-        RCLike.norm_conj] using hx
-    rcases eq_or_ne (g x) 0 with hx | hx
-    · simp [hx]
-    · have hn : (‖g x‖ : 𝕜) ≠ 0 := by simpa using hx
-      simp only [toReal_eNorm, RCLike.real_smul_eq_coe_mul, Pi.star_apply, star_mul',
-        RCLike.star_def, map_inv₀, RCLike.conj_ofReal]
-      rw [mul_assoc, mul_left_comm (g x), RCLike.mul_conj]
-      field_simp
+  refine (hf.mul_bdd (c := 1) hu.star (hub.mono fun x hx => ?_)).congr
+    (ae_of_all _ fun x => ?_)
+  · simpa only [Pi.star_apply, star_smul, star_trivial, RCLike.star_def, norm_smul,
+      RCLike.norm_conj] using hx
+  rcases eq_or_ne (g x) 0 with hx | hx
+  · simp [hx]
+  · have hn : (‖g x‖ : 𝕜) ≠ 0 := by simpa using hx
+    simp only [toReal_eNorm, RCLike.real_smul_eq_coe_mul, Pi.star_apply, star_mul',
+      RCLike.star_def, map_inv₀, RCLike.conj_ofReal]
+    rw [mul_assoc, mul_left_comm (g x), RCLike.mul_conj]
+    field_simp
 
 /-- **Change of density for scalar measures.** For a density `g` integrable against a scalar
 measure `μ`, integrating `f` against `g · μ = μ.withDensity g (mul ℝ 𝕜)` is integrating `f * g`
@@ -502,45 +647,11 @@ No hypothesis on `f` is needed: when `f` is not integrable against `g · μ`, bo
 theorem integral_withDensity_mul (hg : μ.Integrable g) (f : X → 𝕜) :
     ∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; μ.withDensity g (ContinuousLinearMap.mul ℝ 𝕜)] =
       ∫ᵛ x, f x * g x ∂[ContinuousLinearMap.mul ℝ 𝕜; μ] := by
-  set η := μ.withDensity g (ContinuousLinearMap.mul ℝ 𝕜)
-  have hρ : η.variation = μ.variation.withDensity fun x => ‖g x‖ₑ := variation_withDensity_mul hg
-  have hmul {f : X → 𝕜} (hf : η.Integrable f) : μ.Integrable fun x => f x * g x :=
-    (integrable_withDensity_mul_iff hg).1 hf
-  by_cases hf : η.Integrable f; swap
+  by_cases hf : (μ.withDensity g (ContinuousLinearMap.mul ℝ 𝕜)).Integrable f; swap
   · rw [integral_undef hf, integral_undef (mt (integrable_withDensity_mul_iff hg).2 hf)]
-  have hlint (u : X → 𝕜) :
-      ∫⁻ x, ‖u x‖ₑ ∂η.variation = ∫⁻ x, ‖u x‖ₑ * ‖g x‖ₑ ∂μ.variation := by
-    rw [hρ, lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hg.1.eNorm
-      (ae_of_all _ fun _ => eNorm_lt_top)]
-    simp_rw [Pi.mul_apply, mul_comm]
-  refine Integrable.induction (μ := η.variation)
-    (fun f => ∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; η] =
-      ∫ᵛ x, f x * g x ∂[ContinuousLinearMap.mul ℝ 𝕜; μ]) ?_ ?_ ?_ ?_ hf
-  · -- On an indicator `c • 1_s`, both sides are `c * ∫ᵛ x in s, g x ∂[mul ℝ 𝕜; μ]`.
-    intro c s hs _
-    rw [integral_indicator_const _ hs, withDensity_apply hg, ContinuousLinearMap.mul_apply',
-      ← integral_const_mul, ← integral_indicator hs]
-    congr with x
-    by_cases hx : x ∈ s <;> simp [hx]
-  · intro f₁ f₂ _ hf₁ hf₂ h₁ h₂
-    simp only [Pi.add_apply, add_mul]
-    rw [integral_fun_add hf₁ hf₂, h₁, h₂, integral_fun_add (hmul hf₁) (hmul hf₂)]
-  · -- Both sides are continuous on `L¹(|g · μ|)`; the right-hand side is `1`-Lipschitz.
-    refine isClosed_eq continuous_integral (LipschitzWith.of_edist_le fun f₁ f₂ => ?_).continuous
-    rw [eDist_eq_eNorm_sub, ← integral_fun_sub (hmul (L1.integrable_coeFn f₁))
-      (hmul (L1.integrable_coeFn f₂)), L1.edist_def]
-    simp_rw [← sub_mul, eDist_eq_eNorm_sub, hlint, ← eNorm_mul]
-    refine eNorm_integral_le_lintegral_eNorm.trans ?_
-    rw [eNorm_eq_nnNorm, ContinuousLinearMap.opNNNorm_mul, ENNReal.coe_one, one_mul]
-  · -- A `|g · μ|`-null set meets `{g ≠ 0}` in a `|μ|`-null set, where `f * g` does not see `f`.
-    intro f₁ f₂ hae _ h₁
-    rw [← integral_congr_ae hae, h₁]
-    refine integral_congr_ae ?_
-    rw [hρ, EventuallyEq, ae_withDensity_iff' hg.1.eNorm] at hae
-    filter_upwards [hae] with x hx
-    rcases eq_or_ne (g x) 0 with hgx | hgx
-    · simp [hgx]
-    · rw [hx (by simpa using hgx)]
+  rw [VectorMeasure.Integrable, variation_withDensity_mul hg] at hf
+  exact integral_withDensity_eq_integral (B₃ := ContinuousLinearMap.mul ℝ 𝕜)
+    (fun x y z => (mul_assoc x y z).symm) hg hf
 
 /-- **Composition of scalar densities.** Taking density `h` with respect to `g · μ` is taking
 density `h * g` with respect to `μ`: `h · (g · μ) = (h * g) · μ`. When `h` is not integrable
@@ -552,9 +663,9 @@ theorem withDensity_withDensity_mul (hg : μ.Integrable g) (h : X → 𝕜) :
   by_cases hh : (μ.withDensity g (ContinuousLinearMap.mul ℝ 𝕜)).Integrable h; swap
   · rw [withDensity_of_not_integrable hh,
       withDensity_of_not_integrable (mt (integrable_withDensity_mul_iff hg).2 hh)]
-  ext s _ : 1
-  rw [withDensity_apply hh, withDensity_apply ((integrable_withDensity_mul_iff hg).1 hh),
-    restrict_withDensity hg, integral_withDensity_mul hg.restrict]
+  rw [VectorMeasure.Integrable, variation_withDensity_mul hg] at hh
+  exact withDensity_withDensity (B₃ := ContinuousLinearMap.mul ℝ 𝕜)
+    (fun x y z => (mul_assoc x y z).symm) hg hh
 
 /-- A constant density `c` with respect to a scalar measure multiplies the measure by `c`. -/
 @[simp]
