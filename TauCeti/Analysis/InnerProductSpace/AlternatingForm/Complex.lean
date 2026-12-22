@@ -87,6 +87,8 @@ is the fibre of the type law of the Hodge star of complex-valued differential fo
 * `Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex`: `⋆` is the Hodge
   star `Orientation.vectorFormHodgeStar` of vector-valued forms with values in `ℂ`.
 * `Orientation.isOfType_complexFormHodgeStar_iff`: the type law of the complex Hodge star.
+* `Orientation.alternatingDerivation_complexFormHodgeStar`: the derivation action of a
+  skew-adjoint endomorphism commutes with the complex Hodge star.
 
 ## References
 
@@ -478,5 +480,17 @@ theorem isOfType_complexFormHodgeStar_iff (hkl : k + l = finrank ℝ V) {J : V �
     isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule hJ hpq,
     complexAlternatingFormEquiv_symm_complexFormHodgeStar]
   exact o.complexHodgeStar_mem_typeSubmodule_iff hkl hJ (by omega) (by omega) (by omega)
+
+/-- The derivation action of a skew-adjoint endomorphism `J` of `V`, such as an orthogonal complex
+structure, commutes with the complex Hodge star of complex-valued forms. -/
+theorem alternatingDerivation_complexFormHodgeStar (hkl : k + l = finrank ℝ V) {J : V →L[ℝ] V}
+    (hJ : ∀ u v, ⟪J u, v⟫ = -⟪u, J v⟫) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    J.alternatingDerivation (o.complexFormHodgeStar hkl α) =
+      o.complexFormHodgeStar hkl (J.alternatingDerivation α) := by
+  obtain ⟨x, rfl⟩ := (complexAlternatingFormEquiv V k).surjective α
+  rw [complexFormHodgeStar_complexAlternatingFormEquiv,
+    alternatingDerivation_complexAlternatingFormEquiv hJ,
+    alternatingDerivation_complexAlternatingFormEquiv hJ, map_neg,
+    complexFormHodgeStar_complexAlternatingFormEquiv, o.complexHodgeStar_lieMap hkl hJ]
 
 end Orientation

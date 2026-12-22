@@ -16,7 +16,9 @@ The Kuratowski ordered pair `ZFSet.pair x y = {{x}, {x, y}}` has rank two more t
 rank of its entries, so both entries have rank smaller than the pair. These complement Mathlib's
 `ZFSet.rank_pair`, which computes the rank of the unordered pair `{x, y}`. They bound the ranks of
 sets coded by recursion through ordered pairs, such as the names of set forcing written as sets of
-pairs of a name and a condition.
+pairs of a name and a condition, and they bound the ranks of the sets `ZFSet.prod x y` of ordered
+pairs and `ZFSet.funs x y` of functions, by two, respectively three, more than the larger rank of
+`x` and `y`.
 
 The rank of a set `y`, written as the von Neumann ordinal `(rank y).toZFSet`, satisfies the
 `∈`-recursion `(rank y).toZFSet = C ∪ ⋃₀ C`, where `C` is the set of the ranks of the elements of
@@ -32,6 +34,8 @@ that of `y` exactly when it is included in the slice of some element of `y`.
 * `ZFSet.rank_pair_eq_succ_succ_max`: the rank of an ordered pair.
 * `ZFSet.rank_lt_rank_pair_left`, `ZFSet.rank_lt_rank_pair_right`: each entry of an ordered pair
   has rank smaller than the pair.
+* `ZFSet.rank_prod_le`, `ZFSet.rank_funs_le`: the sets of ordered pairs and of functions between
+  two sets have rank at most two, respectively three, more than the larger rank of the two sets.
 * `ZFSet.exists_mem_rank_lt_and_rank_lt`: two sets of rank smaller than that of sets of rank
   smaller than that of `y` both have rank smaller than that of a single element of `y`.
 * `ZFSet.toZFSet_rank_eq_union_sUnion`: the `∈`-recursion computing the rank of a set as a von
@@ -64,6 +68,23 @@ theorem rank_lt_rank_pair_left (x y : ZFSet.{u}) : rank x < rank (pair x y) := b
 theorem rank_lt_rank_pair_right (x y : ZFSet.{u}) : rank y < rank (pair x y) := by
   rw [rank_pair_eq_succ_succ_max]
   exact (Order.lt_succ_of_le (le_max_right _ _)).trans (Order.lt_succ _)
+
+/-- The set `ZFSet.prod x y` of ordered pairs of an element of `x` and an element of `y` has rank
+at most two more than the larger rank of `x` and `y`. -/
+theorem rank_prod_le (x y : ZFSet.{u}) :
+    rank (prod x y) ≤ Order.succ (Order.succ (max (rank x) (rank y))) := by
+  refine rank_le_iff.2 fun z hz ↦ ?_
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_prod.1 hz
+  rw [rank_pair_eq_succ_succ_max, Order.succ_lt_succ_iff, Order.succ_lt_succ_iff]
+  exact max_lt (lt_max_of_lt_left (rank_lt_of_mem ha)) (lt_max_of_lt_right (rank_lt_of_mem hb))
+
+/-- The set `ZFSet.funs x y` of functions from `x` to `y`, coded as sets of ordered pairs, has rank
+at most three more than the larger rank of `x` and `y`. -/
+theorem rank_funs_le (x y : ZFSet.{u}) :
+    rank (funs x y) ≤ Order.succ (Order.succ (Order.succ (max (rank x) (rank y)))) := by
+  have hsub : funs x y ⊆ powerset (prod x y) := fun f hf ↦ mem_powerset.2 (mem_funs.1 hf).1
+  exact (rank_mono hsub).trans <| (rank_powerset _).trans_le <|
+    Order.succ_le_succ (rank_prod_le x y)
 
 /-- If `a` has rank smaller than `b` and `c` has rank smaller than `d`, where `b` and `d` have rank
 smaller than `y`, then a single element of `y` has rank larger than both `a` and `c`. This bounds

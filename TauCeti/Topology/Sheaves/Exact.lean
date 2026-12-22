@@ -12,9 +12,15 @@ import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
-# Exactness of sheaves of abelian groups on a basis
+# Exactness of presheaves on stalks and sheaves on a basis
+
+A short complex of presheaves of abelian groups is exact on the stalk at a point if
+every section over a neighbourhood of that point killed by the second map lifts along the
+first map after restricting to a smaller neighbourhood
+(`CategoryTheory.ShortComplex.stalkFunctor_map_exact_of_locally_exact`).
 
 A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact as soon as
 the sequences of sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the
@@ -45,6 +51,8 @@ of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKer
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercise II.1.2.
+* The local lifting criterion is adapted from
+  [Paul-Lez/HodgeConjecture, StalkExact.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Mathlib/Topology/Sheaves/StalkExact.lean).
 -/
 
 public section
@@ -52,6 +60,37 @@ public section
 open CategoryTheory Limits Opposite TopologicalSpace
 
 universe u u' v' w
+
+namespace CategoryTheory.ShortComplex
+
+open TopCat.Presheaf
+
+/-- For a short complex of presheaves of abelian groups, exactness on the stalk at `x` follows
+if every section killed by the second map over a neighbourhood of `x` lifts along the first
+map after restricting to a smaller neighbourhood of `x`. -/
+theorem stalkFunctor_map_exact_of_locally_exact {X : TopCat.{u}}
+    (S : ShortComplex (X.Presheaf AddCommGrpCat.{u})) (x : X)
+    (hlocal : ∀ (U : Opens X), x ∈ U →
+      ∀ s : S.X₂.obj (Opposite.op U), S.g.app (Opposite.op U) s = 0 →
+        ∃ (V : Opens X), x ∈ V ∧ ∃ (i : V ⟶ U) (t : S.X₁.obj (Opposite.op V)),
+          S.f.app (Opposite.op V) t = S.X₂.map i.op s) :
+    (S.map (stalkFunctor AddCommGrpCat.{u} x)).Exact := by
+  rw [ShortComplex.ab_exact_iff]
+  simp only [ShortComplex.map_X₁, ShortComplex.map_X₂, ShortComplex.map_f, ShortComplex.map_g,
+    stalkFunctor_obj]
+  intro z hz
+  obtain ⟨U, hxU, s, rfl⟩ := S.X₂.exists_germ_eq z
+  rw [stalkFunctor_map_germ_apply] at hz
+  obtain ⟨W, iWU, hxW, hW⟩ :=
+    (germ_eq_zero_iff (F := S.X₃) (S.g.app (Opposite.op U) s) hxU).mp hz
+  have hWs : S.g.app (Opposite.op W) (S.X₂.map iWU.op s) = 0 := by
+    exact (S.g.naturality_apply iWU.op s).trans hW
+  obtain ⟨V, hxV, iVW, t, ht⟩ := hlocal W hxW (S.X₂.map iWU.op s) hWs
+  refine ⟨S.X₁.germ V x hxV t, ?_⟩
+  rw [stalkFunctor_map_germ_apply, ht, S.X₂.germ_res_apply iVW x hxV,
+    S.X₂.germ_res_apply iWU x hxW]
+
+end CategoryTheory.ShortComplex
 
 namespace TopCat.Sheaf
 
@@ -69,25 +108,17 @@ theorem exact_of_isBasis (hB : Opens.IsBasis B)
       ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
     S.Exact := by
   refine (exact_iff_stalkFunctor_map_exact (C := AddCommGrpCat.{u}) (X := X) S).2 fun x ↦ ?_
-  rw [ShortComplex.ab_exact_iff]
-  -- `S.map` is taken in `TopCat.Sheaf`, a type synonym of the category of sheaves on the site of
-  -- opens; unfold the mapped differentials to the stalk maps of the underlying presheaves
-  change ∀ y, (Presheaf.stalkFunctor _ x).map S.g.hom y = 0 →
-    ∃ z, (Presheaf.stalkFunctor _ x).map S.f.hom z = y
-  intro y hy
-  obtain ⟨U, hxU, _, s, rfl⟩ := Presheaf.exists_mem_germ_eq_of_isBasis hB S.X₂.obj x y
-  -- the image of `s` in `F₃` has zero germ at `x`, so it vanishes on a basic neighbourhood `W`
-  have hgs : Presheaf.germ S.X₃.obj U x hxU (S.g.hom.app (op U) s) =
-      Presheaf.germ S.X₃.obj U x hxU 0 := by
-    rw [map_zero, ← Presheaf.stalkFunctor_map_germ_apply]
-    exact hy
-  obtain ⟨W, hxW, hW, hWU, hWU', hWs⟩ := Presheaf.germ_eq_of_isBasis hB _ x hxU hxU hgs
-  -- on `W` the restriction of `s` comes from a section of `F₁`
-  obtain ⟨t, ht⟩ := h W hW (S.X₂.obj.map (homOfLE hWU).op s) <| by
-    rw [← ConcreteCategory.comp_apply, S.g.hom.naturality, ConcreteCategory.comp_apply, hWs,
-      map_zero]
-  refine ⟨Presheaf.germ S.X₁.obj W x hxW t, ?_⟩
-  rw [Presheaf.stalkFunctor_map_germ_apply, ht, Presheaf.germ_res_apply]
+  rw [ShortComplex.map_comp]
+  apply ShortComplex.stalkFunctor_map_exact_of_locally_exact
+  intro U hxU s hs
+  simp only [ShortComplex.map_X₂, TopCat.Sheaf.forget, sheafToPresheaf, ObjectProperty.ι_obj] at s
+  -- The differential application still has the mapped presheaf objects as dependent types;
+  -- its projection lemma does not match under the transparency used by rewriting.
+  change S.g.hom.app (op U) s = 0 at hs
+  obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
+  obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
+    rw [S.g.hom.naturality_apply, hs, map_zero]
+  exact ⟨V, hxV, homOfLE hVU, t, ht⟩
 
 /-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
 monomorphism, the sections of `F₁` are the sections of `F₂` killed by `F₂ ⟶ F₃`: over every open

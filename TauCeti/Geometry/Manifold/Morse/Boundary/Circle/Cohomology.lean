@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
+import TauCeti.Geometry.Manifold.Morse.Boundary.DegreeZero
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
 
 /-!
@@ -33,9 +34,9 @@ value `σ₀ b(p₀) + σ₁ b(p₁)` on `[S¹]` vanishes
 In degree zero, a linear form `η` of degree zero with `η ∘ ∂ = 0` is a multiple of the
 augmentation, `(ε(q₀) η(q₀)) • ε`
 (`TauCeti.IsAdaptedPseudoGradient.eq_smul_signedMorseAugmentation_circleCosTwo`). This is the case
-of the circle of the same statement for every Morse function on a compact connected
-one-dimensional manifold
-(`TauCeti.IsAdaptedPseudoGradient.eq_smul_signedMorseAugmentation_of_finrank_eq_one`).
+of the circle of the same statement for every Morse function and Morse–Smale pseudo-gradient on a
+compact connected manifold
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.eq_smul_signedMorseAugmentation`).
 
 ## Main results
 
@@ -156,8 +157,8 @@ theorem eq_smul_signedMorseAugmentation_circleCosTwo (hδ : 0 < δ)
     (hη₀ : η ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) :
     η = ((𝔬.augmentationSign (circleCosTwoMinCrit δ r 0) : R) *
       η (Finsupp.single (circleCosTwoMinCrit δ r 0) 1)) • 𝔬.signedMorseAugmentation R :=
-  hX.eq_smul_signedMorseAugmentation_of_finrank_eq_one hf (finrank_self ℝ) 𝔬 hη hη₀
-    (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
+  (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)).eq_smul_signedMorseAugmentation hf 𝔬 hη
+    hη₀ (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
 
 /-- The circle carries a linear form of degree one taking the value `1` on the fundamental chain:
 the dual of the maximum `p₀` weighted by its fundamental sign. -/
