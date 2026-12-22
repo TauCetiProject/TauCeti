@@ -35,12 +35,12 @@ For `ℤ_p` this square class is the Legendre symbol of the unit determinant: th
 the Conway–Sloane `p`-adic symbol at an odd prime.
 
 Over any nontrivial commutative ring, the Gram determinant of `B` is, up to the square of a unit,
-`π ^ (∑ i, i * nᵢ)` times the product of the unit determinants of the constituents, where `nᵢ` is
+`π ^ (∑ i, nᵢ * i)` times the product of the unit determinants of the constituents, where `nᵢ` is
 the rank of `N i` (`LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul`):
 in a basis collected from bases of the constituents, the Gram matrix is block diagonal, with
-blocks `π ^ i` times the Gram matrices of the unimodular rescalings. The ranks `nᵢ` add up to the
-rank of the module (`LinearMap.BilinForm.IsJordanSplitting.sum_ranks_eq_finrank`). These are the
-rank and determinant conditions on a Conway–Sloane `p`-adic symbol.
+blocks `π ^ i` times the Gram matrices of the unimodular rescalings. The exponent is the weight
+`Finsupp.weight id` of the ranks. This is the determinant condition on a Conway–Sloane `p`-adic
+symbol.
 
 ## Main definitions
 
@@ -53,11 +53,8 @@ rank and determinant conditions on a Conway–Sloane `p`-adic symbol.
   rescaling and in any finite basis.
 * `LinearMap.BilinForm.IsModular.isSquareUnitDet_isJordanSplitting_iff`: the unit determinant of a
   modular form, split as a single constituent.
-* `LinearMap.BilinForm.IsJordanSplitting.mem_support_ranks_iff`,
-  `LinearMap.BilinForm.IsJordanSplitting.sum_ranks_eq_finrank`: the constituents of nonzero rank
-  are the nonzero constituents, and the ranks add up to the rank of the module.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul`: the Gram determinant
-  of `B` is `π ^ (∑ i, i * nᵢ)` times the product of the unit determinants of the constituents, up
+  of `B` is `π ^ (∑ i, nᵢ * i)` times the product of the unit determinants of the constituents, up
   to the square of a unit.
 * `IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff`: at odd residue
   characteristic, two constituents of the same scale are isometric exactly when they have the same
@@ -131,46 +128,23 @@ section Determinant
 
 variable [Module.Finite R M]
 
-/-- A free and finite constituent of a Jordan splitting has nonzero rank exactly when it is
-nonzero. -/
-theorem IsJordanSplitting.mem_support_ranks_iff [Nontrivial R] (h : B.IsJordanSplitting π N)
-    {i : ℕ} [Module.Free R (N i)] [Module.Finite R (N i)] :
-    i ∈ h.ranks.support ↔ N i ≠ ⊥ := by
-  rw [Finsupp.mem_support_iff, ranks_apply, ne_eq, finrank_eq_zero_iff_of_free,
-    Submodule.subsingleton_iff_eq_bot]
-
-/-- **The ranks of a Jordan splitting add up to the rank of the module**, for a finite flat module
-over a local ring. -/
-theorem IsJordanSplitting.sum_ranks_eq_finrank [IsLocalRing R] [Module.Flat R M]
-    (h : B.IsJordanSplitting π N) : (h.ranks.sum fun _ n ↦ n) = finrank R M := by
-  classical
-  have := h.free; have := h.finite
-  have hfin : Fintype {i // N i ≠ ⊥} := @Fintype.ofFinite _ h.hasFiniteSupport.to_subtype
-  have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
-    DirectSum.isInternal_ne_bot_iff.mpr h.isInternal
-  rw [finrank_eq_card_basis (hP.collectedBasis fun i ↦ Module.finBasis R (N i)),
-    Fintype.card_sigma, Finsupp.sum,
-    Finset.sum_subtype (F := hfin) h.ranks.support fun _ ↦ h.mem_support_ranks_iff]
-  simp only [Fintype.card_fin, ranks_apply]
-
 /-- **The determinant of a Jordan splitting.** Let `N` be a Jordan splitting of `B` with respect
 to `π`, and let `nᵢ` be the rank of the constituent `N i`. In any finite basis of the module, the
-Gram determinant of `B` is, up to the square of a unit, `π ^ (∑ i, i * nᵢ)` times the product of
+Gram determinant of `B` is, up to the square of a unit, `π ^ (∑ i, nᵢ * i)` times the product of
 the Gram determinants of the unimodular rescalings of the nonzero constituents, computed in any
 finite bases `d i` of the constituents.
 
 Over `ℤ_p` with `π = p`, these determinants are units, so the valuation of the determinant of `B`
-is `∑ i, i * nᵢ` and its unit part is the product of the unit determinants of the constituents,
+is `∑ i, nᵢ * i` and its unit part is the product of the unit determinants of the constituents,
 up to the square of a unit. -/
 theorem IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul [Nontrivial R]
     (h : B.IsJordanSplitting π N) {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι R M)
     {κ : ℕ → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
     (d : ∀ i, Basis (κ i) R (N i)) :
-    ∃ u : Rˣ, (B.toMatrix b).det = (u : R) ^ 2 * π ^ (h.ranks.sum fun i n ↦ i * n) *
+    ∃ u : Rˣ, (B.toMatrix b).det = (u : R) ^ 2 * π ^ h.ranks.weight _root_.id *
       ∏ i ∈ h.ranks.support, ((h.constituentForm i).toMatrix (d i)).det := by
   classical
   have (i : ℕ) := Module.Free.of_basis (d i)
-  have (i : ℕ) := Module.Finite.of_basis (d i)
   have : Fintype {i // N i ≠ ⊥} := @Fintype.ofFinite _ h.hasFiniteSupport.to_subtype
   have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
     DirectSum.isInternal_ne_bot_iff.mpr h.isInternal
@@ -184,12 +158,13 @@ theorem IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul [Nontrivial R]
   congr 1
   -- The block of scale `π ^ i` is `π ^ i` times the Gram matrix of the unimodular rescaling.
   have hblock (i : ℕ) : ((B.restrict (N i)).toMatrix (d i)).det =
-      π ^ (i * h.ranks i) * ((h.constituentForm i).toMatrix (d i)).det := by
+      π ^ (h.ranks i * i) * ((h.constituentForm i).toMatrix (d i)).det := by
     rw [← h.pow_smul_constituentForm i, map_smul, Matrix.det_smul, ranks_apply,
-      finrank_eq_card_basis (d i), ← pow_mul]
+      finrank_eq_card_basis (d i), ← pow_mul']
   rw [← Finset.prod_subtype h.ranks.support (fun _ ↦ h.mem_support_ranks_iff) fun i ↦
     ((B.restrict (N i)).toMatrix (d i)).det]
-  simp only [hblock, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finsupp.sum]
+  simp only [hblock, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finsupp.weight_apply,
+    Finsupp.sum, _root_.id, smul_eq_mul]
 
 end Determinant
 
