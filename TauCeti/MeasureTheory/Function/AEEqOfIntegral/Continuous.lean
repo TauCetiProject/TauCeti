@@ -184,14 +184,18 @@ closure of the span of `S`. -/
 theorem Integrable.integral_smul_eq_zero_of_span_closure_eq_top (hf : Integrable f ν)
     (hp : Continuous p) {S : Set C(X, 𝕜)} (hS : (Submodule.span 𝕜 S).topologicalClosure = ⊤)
     (h : ∀ φ ∈ S, ∫ z, φ (p z) • f z ∂ν = 0) (φ : C(X, 𝕜)) : ∫ z, φ (p z) • f z ∂ν = 0 := by
-  have hm (φ : C(X, 𝕜)) : AEStronglyMeasurable (fun z ↦ φ (p z)) ν :=
-    ((φ.continuous.comp hp).stronglyMeasurable_of_range_subset_isCompact
-      (isCompact_range φ.continuous) fun z ↦ mem_range_self (p z)).aestronglyMeasurable
+  have hm (φ : C(X, 𝕜)) :
+      AEStronglyMeasurable (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z) φ) ν := by
+    simpa only [ContinuousMap.evalCLM_apply, Function.comp_def] using
+      ((φ.continuous.comp hp).stronglyMeasurable_of_range_subset_isCompact
+        (isCompact_range φ.continuous) fun z ↦ mem_range_self (p z)).aestronglyMeasurable
   -- Integration against `f`, as an `E`-valued continuous linear map on `C(X, 𝕜)`.
   let L : C(X, 𝕜) →L[𝕜] E := (ContinuousLinearMap.lsmul 𝕜 𝕜).integralBilinCLM
-    (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z)) (fun φ z ↦ φ.norm_coe_le_norm (p z)) hm hf
-  have hL (φ : C(X, 𝕜)) : L φ = ∫ z, φ (p z) • f z ∂ν :=
-    ContinuousLinearMap.integralBilinCLM_apply _ _ _ hm hf φ
+    (fun z ↦ ContinuousMap.evalCLM 𝕜 (p z)) (fun φ z ↦ by
+      simpa only [ContinuousMap.evalCLM_apply] using φ.norm_coe_le_norm (p z)) hm hf
+  have hL (φ : C(X, 𝕜)) : L φ = ∫ z, φ (p z) • f z ∂ν := by
+    simp only [L, ContinuousLinearMap.integralBilinCLM_apply, ContinuousLinearMap.lsmul_apply,
+      ContinuousMap.evalCLM_apply]
   -- It vanishes on `S`, hence everywhere, since the span of `S` is dense.
   have hL₀ : L = 0 :=
     ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.2 hS) fun ψ hψ ↦ by

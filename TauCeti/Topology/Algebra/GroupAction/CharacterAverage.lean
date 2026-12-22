@@ -159,9 +159,10 @@ theorem exists_continuousMap_apply_smul_eq {x₀ : X} (h : C(T, Y))
     (p := ⟨fun t : T ↦ t • x₀, by fun_prop⟩) (f := h)).2 fun a b hab ↦ by
       have hs : b⁻¹ * a ∈ stabilizer T x₀ := by
         rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-        exact hab
+        simpa only [ContinuousMap.coe_mk] using hab
       simpa using hh b _ hs
-  exact ⟨f, DFunLike.congr_fun hf⟩
+  exact ⟨f, fun t ↦ by
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.coe_mk] using DFunLike.congr_fun hf t⟩
 
 end Extension
 

@@ -105,15 +105,17 @@ theorem exists_comp_eq_iff_factorsThrough {K : Type*} [TopologicalSpace K] [Comp
     (∃ χ : C(X, Y), χ.comp p = f) ↔ Function.FactorsThrough f p := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨χ, rfl⟩ a b hab
-    exact congrArg χ hab
+    rw [comp_apply, comp_apply, hab]
   -- `f` descends to the image of `p`, which is closed, and extends from there.
   let q : C(K, Set.range p) := ⟨Set.rangeFactorization p, by fun_prop⟩
   have hq : Topology.IsQuotientMap q := .of_surjective_continuous Set.rangeFactorization_surjective
     q.continuous
-  have hfq : Function.FactorsThrough f q := fun a b hab ↦ h (congrArg Subtype.val hab)
+  have hfq : Function.FactorsThrough f q := fun a b hab ↦
+    h (by simpa [q] using congrArg Subtype.val hab)
   obtain ⟨χ, hχ⟩ := (hq.lift f hfq).exists_restrict_eq (isCompact_range p.continuous).isClosed
   refine ⟨χ, ext fun a ↦ ?_⟩
-  exact (DFunLike.congr_fun hχ (q a)).trans (DFunLike.congr_fun (hq.lift_comp f hfq) a)
+  have hqa : (q a : X) = p a := by simp [q]
+  rw [comp_apply, ← hqa, ← restrict_apply χ, hχ, ← comp_apply, hq.lift_comp]
 
 /-- Restriction along a closed embedding into a normal space is a surjective algebra map on
 functions with values in a topological algebra with the Tietze extension property, such as `ℝ`
