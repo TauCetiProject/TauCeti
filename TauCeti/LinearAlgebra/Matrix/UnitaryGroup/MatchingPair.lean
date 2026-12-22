@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Map
 public import Mathlib.RingTheory.Norm.Defs
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Star.RootQuotient.Charpoly
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Norm.NonZeroDivisors
 
 /-!
@@ -51,9 +52,11 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.IsNormRoot.dvd_pow_sub`: for a norm root `z` with `u = 1` and a unitary `γ` with
   characteristic polynomial `P`, `P` divides a power of `X * N'(v) - N`, where `N` is the twisted
   norm of `z`, `N'` has conjugated coefficients and `v(γ) = γ⁻¹`.
-* `Matrix.IsNormRoot.exists_mem_eq_norm_aeval`, `Matrix.IsNormRoot.isUnit_aeval`: for a norm root
-  `z` for `P`, if some unitary `γ` has characteristic polynomial `P`, then at a root `a` of `P` in a
-  finite free algebra the norm of `z(a)` lies in `D`, and `z(a)` is a unit.
+* `Matrix.IsNormRoot.exists_mem_eq_norm_aeval`, `Matrix.IsNormRoot.isCoprime`,
+  `Matrix.IsNormRoot.isUnit_aeval`: for a norm root `z` for `P`, if some unitary `γ` has
+  characteristic polynomial `P`, then at a root `a` of `P` in a finite free algebra the norm of
+  `z(a)` lies in `D`; so `z` is coprime to `P`, and `z(a)` is a unit at a root `a` of `P` in any
+  algebra.
 * `Matrix.unitaryCuts_unitaryMap`: if `σ` fixes `u`, the cuts at `u` and at `1 - u` commute with
   the entrywise action of `σ`.
 * `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff`: for a monoid endomorphism `τ` of the unitary
@@ -78,7 +81,8 @@ instance of `MonoidHom.TwistedCocycleSplitsOn`.
 `Matrix.IsNormRoot.dvd_pow_sub` and `Matrix.IsNormRoot.exists_mem_eq_norm_aeval` are adapted from
 `New.IsNormRoot.dvd_pow_of_charpoly_eq` and `exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem`
 in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of the same repository and commit;
-`Matrix.IsNormRoot.isUnit_aeval` is a step of `New.exists_global_root` there.
+`Matrix.IsNormRoot.isCoprime` and `Matrix.IsNormRoot.isUnit_aeval` are a step of
+`New.exists_global_root` there.
 -/
 
 public section
@@ -168,13 +172,24 @@ theorem exists_mem_eq_norm_aeval {A : Type*} [Ring A] [Algebra R A]
   exact hd_det
 
 /-- Let `z` be a norm root for `P` and `γ` a unitary matrix with characteristic polynomial `P`.
-For a finite free algebra `A` over `R` and `a ∈ A` with `P(a) = 0`, `z(a)` is a unit. -/
-theorem isUnit_aeval {A : Type*} [Ring A] [Algebra R A]
-    [Module.Free R A] [Module.Finite R A] (hz : IsNormRoot n σ q u D P z)
+Then `z` and `P` are coprime. -/
+theorem isCoprime (hz : IsNormRoot n σ q u D P z) {γ : unitary (Matrix n n R)}
+    (hγ : (γ : Matrix n n R).charpoly = P) : IsCoprime z P := by
+  -- `P` is monic, so `R[X]/(P)` is finite free and the norm of `z` at its root is a unit.
+  have hP : P.Monic := hγ ▸ charpoly_monic _
+  have := hP.free_adjoinRoot
+  have := hP.finite_adjoinRoot
+  obtain ⟨d, -, hd⟩ := hz.exists_mem_eq_norm_aeval hγ (AdjoinRoot.eval₂_root P)
+  have hu := Algebra.isUnit_norm_iff.mp (hd ▸ d.isUnit)
+  rw [AdjoinRoot.aeval_eq, AdjoinRoot.isUnit_mk_iff_isCoprime] at hu
+  exact hu.symm
+
+/-- Let `z` be a norm root for `P` and `γ` a unitary matrix with characteristic polynomial `P`.
+For an algebra `A` over `R` and `a ∈ A` with `P(a) = 0`, `z(a)` is a unit. -/
+theorem isUnit_aeval {A : Type*} [Semiring A] [Algebra R A] (hz : IsNormRoot n σ q u D P z)
     {γ : unitary (Matrix n n R)} (hγ : (γ : Matrix n n R).charpoly = P) {a : A}
-    (ha : aeval a P = 0) : IsUnit (aeval a z) := by
-  obtain ⟨d, -, hd⟩ := hz.exists_mem_eq_norm_aeval hγ ha
-  exact Algebra.isUnit_norm_iff.mp (hd ▸ d.isUnit)
+    (ha : aeval a P = 0) : IsUnit (aeval a z) :=
+  isUnit_aeval_of_isCoprime ha (hz.isCoprime hγ).symm
 
 end IsNormRoot
 

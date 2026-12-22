@@ -7,15 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
-public import TauCeti.NumberTheory.NumberField.AdjoinRoot
-import Mathlib.Algebra.Polynomial.Smeval
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.Algebra.Polynomial.Star
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 
@@ -29,8 +26,9 @@ the field `E[X]/(q)` is then again CM, and its root `r` satisfies `star r * r = 
 carry the Hasse principle for self-adjoint ideles used to make norm roots of characteristic
 polynomials of unitary matrices rational.
 
-A normal matrix over a CM field is semisimple: the radical of its characteristic polynomial
-kills it, since under a complex embedding a nilpotent normal matrix is `0`.
+The conjugate transpose on square matrices over a CM field is proper: `star M * M = 0` forces
+`M = 0`, since this holds under a complex embedding. So `Matrix.aeval_self_radical_charpoly`
+applies: a normal matrix over a CM field is killed by the radical of its characteristic polynomial.
 
 ## Main results
 
@@ -44,8 +42,8 @@ kills it, since under a complex embedding a nilpotent normal matrix is `0`.
   `star r * r = 1`.
 * `TauCeti.NumberField.IsCMField.mk_eq_star_root_of_dvd_charpoly`: a polynomial `v` with
   `v * X ≡ 1` modulo `q` represents `star r`.
-* `Matrix.aeval_self_radical_charpoly`: a normal matrix over a CM field is killed by the radical
-  of its characteristic polynomial.
+* `TauCeti.NumberField.IsCMField.instIsProperStarMatrix`: the conjugate transpose on square
+  matrices over a CM field is proper.
 
 ## Provenance
 
@@ -82,8 +80,7 @@ theorem star_mul_self_eq_one_of_mem_roots_of_dvd_charpoly (hγ : γᴴ * γ = 1)
     ((isRoot_of_mem_roots hr).dvd (Polynomial.map_dvd φ hq))
   rw [mul_comm, Complex.star_def, Complex.mul_conj', hnorm, Complex.ofReal_one, one_pow]
 
-variable [NumberField E] in
-/-- Over a CM number field `E`, let `q` be an irreducible factor of the characteristic polynomial
+/-- Over a CM field `E`, let `q` be an irreducible factor of the characteristic polynomial
 of a matrix `γ` with `γᴴ * γ = 1`. Then `E[X]/(q)` is a CM field. -/
 theorem isCMField_adjoinRoot_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [Fact (Irreducible q)]
     (hq : q ∣ γ.charpoly) : IsCMField (AdjoinRoot q) :=
@@ -91,8 +88,7 @@ theorem isCMField_adjoinRoot_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [
     (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) AdjoinRoot.adjoinRoot_eq_top (a := 1)
     fun φ _ hr ↦ by rw [map_one]; exact star_mul_self_eq_one_of_mem_roots_of_dvd_charpoly hγ hq φ hr
 
-variable [NumberField E] in
-/-- Over a CM number field `E`, let `q` be an irreducible factor of the characteristic polynomial
+/-- Over a CM field `E`, let `q` be an irreducible factor of the characteristic polynomial
 of a matrix `γ` with `γᴴ * γ = 1`. Then the root `r` of `q` in the CM field `E[X]/(q)` has
 `star r * r = 1`. -/
 theorem star_root_mul_root_eq_one_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]}
@@ -103,8 +99,7 @@ theorem star_root_mul_root_eq_one_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[
       rw [map_one]; exact star_mul_self_eq_one_of_mem_roots_of_dvd_charpoly hγ hq φ hr).trans
     (map_one _)
 
-variable [NumberField E] in
-/-- Over a CM number field `E`, let `q` be an irreducible factor of the characteristic polynomial
+/-- Over a CM field `E`, let `q` be an irreducible factor of the characteristic polynomial
 of a matrix `γ` with `γᴴ * γ = 1`, and let `v * X ≡ 1` modulo `q`. Then `v` represents the
 conjugate of the root of `q` in the CM field `E[X]/(q)`. -/
 theorem mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [Fact (Irreducible q)]
@@ -117,29 +112,19 @@ theorem mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [Fact 
     (h1.trans (star_root_mul_root_eq_one_of_dvd_charpoly hγ hq).symm)
 
 open scoped ComplexOrder in
-/-- Over a CM field `E`, a normal matrix `M` is killed by the radical of its characteristic
-polynomial. -/
-theorem _root_.Matrix.aeval_self_radical_charpoly [DecidableEq E] (M : Matrix n n E)
-    [IsStarNormal M] :
-    aeval M (UniqueFactorizationMonoid.radical M.charpoly) = 0 := by
-  -- `N` is nilpotent and commutes with `star N`, so `trace (star N * N)` is nilpotent, hence `0`;
-  -- under a complex embedding it is the sum of the squared absolute values of the entries of `N`.
-  set N := aeval M (UniqueFactorizationMonoid.radical M.charpoly) with hN
-  obtain ⟨k, hk⟩ := UniqueFactorizationMonoid.exists_dvd_radical_self_pow M.charpoly_monic.ne_zero
-  have hnil : IsNilpotent N := ⟨k, by simpa [hN, aeval_self_charpoly] using map_dvd (aeval M) hk⟩
-  have hcomm : Commute (star N) N := by
-    rw [hN, Polynomial.star_aeval, aeval_eq_smeval, aeval_eq_smeval]
-    exact smeval_commute E _ _ (star_comm_self' M)
-  have htr : (star N * N).trace = 0 :=
-    (isNilpotent_trace_of_isNilpotent (hcomm.isNilpotent_mul_left hnil)).eq_zero
-  let φ : E →+* ℂ := (IsAlgClosed.lift : E →ₐ[ℚ] ℂ).toRingHom
-  have hφ : Function.Semiconj φ star star := fun x ↦ by
-    rw [_root_.NumberField.IsCMField.star_eq_complexConj, complexEmbedding_complexConj,
-      Complex.star_def]
-  have h0 : ((N.map φ)ᴴ * N.map φ).trace = 0 := by
-    rw [← conjTranspose_map _ hφ, ← Matrix.map_mul, ← AddMonoidHom.map_trace,
-      ← star_eq_conjTranspose, htr, map_zero]
-  ext i j
-  simpa using congrFun (congrFun (trace_conjTranspose_mul_self_eq_zero_iff.mp h0) i) j
+/-- Over a CM field `E`, the conjugate transpose on square matrices is proper: `star M * M = 0`
+forces `M = 0`. -/
+instance instIsProperStarMatrix : IsProperStar (Matrix n n E) where
+  eq_zero_of_star_mul_self_eq_zero {M} hM := by
+    -- Under a complex embedding `φ`, `star M * M` becomes `(M.map φ)ᴴ * M.map φ`.
+    let φ : E →+* ℂ := (IsAlgClosed.lift : E →ₐ[ℚ] ℂ).toRingHom
+    have hφ : Function.Semiconj φ star star := fun x ↦ by
+      rw [_root_.NumberField.IsCMField.star_eq_complexConj, complexEmbedding_complexConj,
+        Complex.star_def]
+    have h0 : (M.map φ)ᴴ * M.map φ = 0 := by
+      rw [← conjTranspose_map _ hφ, ← Matrix.map_mul, ← star_eq_conjTranspose, hM,
+        Matrix.map_zero _ (map_zero φ)]
+    exact map_injective φ.injective <| (conjTranspose_mul_self_eq_zero.mp h0).trans
+      (Matrix.map_zero _ (map_zero φ)).symm
 
 end TauCeti.NumberField.IsCMField
