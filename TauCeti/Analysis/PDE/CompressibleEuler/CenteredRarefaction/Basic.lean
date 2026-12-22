@@ -47,7 +47,12 @@ The main declarations are:
 * `TauCeti.CompressibleEuler.IsRarefactionFoliation.le_of_isCausalCurve` and
   `TauCeti.CompressibleEuler.IsRarefactionFoliation.lt_of_isCausalCurve`: along a causal curve in
   `W` the function `u′` is nondecreasing, so for `u₁ > u₂` the front `{u′ = u₁}` lies to the
-  future of the front `{u′ = u₂}`.
+  future of the front `{u′ = u₂}`;
+* `TauCeti.CompressibleEuler.rightDomain_const` and `TauCeti.CompressibleEuler.rightFront_const`:
+  for a constant right state of velocity `w` and sound speed `c > 0`, `𝒟₀ = {x¹ > (w¹ + c) t}`
+  and `C₀ = {x¹ = (w¹ + c) t}`;
+* `TauCeti.CompressibleEuler.tendsto_frontSpacing_const_div_atTop`: the spacing `κ` of the plane
+  fronts of `σ t - x¹` satisfies `κ / t → ∞` as `t → 0`, so this parametrisation is not centered.
 
 See Tian-Wen Luo and Pin Yu, *On the stability of multi-dimensional rarefaction waves II:
 existence of solutions and applications to the Riemann problem* (arXiv:2305.06308),
@@ -126,6 +131,82 @@ theorem IsRightState.const {e : EquationOfState} {tstar : ℝ} {z : ℝ × ℝ} 
     (v : EuclideanSpace ℝ (Fin (m + 1))) : IsRightState e tstar fun _ ↦ (z.1, v, z.2) :=
   ⟨EquationOfState.isSolution_const ((uniqueDiffOn_Ico 0 tstar).prod uniqueDiffOn_univ) v hz,
     contDiffOn_const, fun _ _ _ ↦ rfl⟩
+
+/-! ### Constant right states -/
+
+section Const
+
+variable {e : EquationOfState} {ρ s tstar : ℝ} {w : EuclideanSpace ℝ (Fin (m + 1))}
+
+private theorem acousticalCone_const (e : EquationOfState) (ρ s : ℝ)
+    (w : EuclideanSpace ℝ (Fin (m + 1))) :
+    e.acousticalCone (fun _ ↦ (ρ, w, s)) = fun _ ↦ (e.soundSpeed (ρ, s), w) :=
+  funext fun _ ↦ e.acousticalCone_apply _ _
+
+/-- The acoustical function `(w¹ + c) t - x¹` of a constant state of velocity `w`. -/
+private theorem isAcousticalFunction_const_single (W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1))))
+    (hW : UniqueDiffOn ℝ W) (e : EquationOfState) (ρ : ℝ) (w : EuclideanSpace ℝ (Fin (m + 1)))
+    (s : ℝ) :
+    IsAcousticalFunction (e.acousticalCone fun _ ↦ (ρ, w, s)) W
+      (fun q ↦ (w 0 + e.soundSpeed (ρ, s)) * q.1 - q.2 0) := by
+  have h := isAcousticalFunction_const hW (e.soundSpeed (ρ, s)) w
+    (by simp : ‖single (0 : Fin (m + 1)) (1 : ℝ)‖ = 1) 0
+  simpa [real_inner_comm w, acousticalCone_const] using h
+
+/-- For a constant right state of velocity `w` and sound speed `c > 0` the domain `𝒟₀` is
+`{x¹ > (w¹ + c) t}`. -/
+theorem rightDomain_const (hc : 0 < e.soundSpeed (ρ, s)) :
+    rightDomain e tstar (fun _ ↦ (ρ, w, s)) =
+      {p : ℝ × EuclideanSpace ℝ (Fin (m + 1)) | p ∈ Ico 0 tstar ×ˢ univ ∧
+        (w 0 + e.soundSpeed (ρ, s)) * p.1 < p.2 0} := by
+  have hu := isAcousticalFunction_const_single (m := m) _
+    ((uniqueDiffOn_Ico 0 tstar).prod uniqueDiffOn_univ) e ρ w s
+  rw [acousticalCone_const] at hu
+  have h := futureDomainOfDependence_eq_setOf_neg hu
+    ((contDiff_const.mul contDiff_fst).sub ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (m + 1))).comp
+      (ContinuousLinearMap.snd ℝ ℝ _)).contDiff).contDiffOn contDiffOn_const
+    contDiffOn_const (fun _ _ ↦ hc) fun _ _ ↦
+      ⟨max (e.soundSpeed (ρ, s)) ‖w‖, fun _ _ ↦ ⟨le_max_left _ _, le_max_right _ _⟩⟩
+  rw [rightDomain_def, acousticalCone_const]
+  convert h using 2
+  · ext y
+    simp only [mul_zero, zero_sub, neg_neg_iff_pos]
+  · ext p
+    simp only [sub_neg]
+
+/-- For a constant right state of velocity `w` and sound speed `c > 0` the front `C₀` is
+`{x¹ = (w¹ + c) t, 0 < t < t*}`. -/
+theorem rightFront_const (hc : 0 < e.soundSpeed (ρ, s)) :
+    rightFront e tstar (fun _ ↦ (ρ, w, s)) =
+      {p : ℝ × EuclideanSpace ℝ (Fin (m + 1)) | p ∈ Ioo 0 tstar ×ˢ univ ∧
+        (w 0 + e.soundSpeed (ρ, s)) * p.1 = p.2 0} := by
+  have hu := isAcousticalFunction_const_single (m := m) _
+    ((uniqueDiffOn_Ico 0 tstar).prod uniqueDiffOn_univ) e ρ w s
+  have h := characteristicBoundary_setOf_neg hu
+  simp only [sub_neg, sub_eq_zero] at h
+  rw [rightFront_def, rightDomain_const hc, h]
+
+/-- **The spacing of parallel plane fronts.** The function `u = σ t - x¹` has spacing `κ = 1` within
+any set `W` of unique differentiability, so `κ / t → ∞` as `t → 0` along every curve `x` with
+`(t, x(t)) ∈ W`. For `σ = w¹ + c` it is an acoustical function of the constant state with velocity
+`w` and sound speed `c`, and its level sets are plane fronts; this parametrisation of them does not
+satisfy the condition `κ / t → 1` of `TauCeti.CompressibleEuler.IsCenteredRarefaction`. -/
+theorem tendsto_frontSpacing_const_div_atTop {W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1)))}
+    (hW : UniqueDiffOn ℝ W) (σ : ℝ) {x : ℝ → EuclideanSpace ℝ (Fin (m + 1))}
+    (hx : ∀ᶠ t in 𝓝[>] 0, (t, x t) ∈ W) :
+    Tendsto (fun t ↦ frontSpacing W (fun q ↦ σ * q.1 - q.2 0) (t, x t) / t) (𝓝[>] 0) atTop := by
+  refine tendsto_inv_nhdsGT_zero.congr' ?_
+  filter_upwards [hx] with t ht
+  set φ : ℝ × EuclideanSpace ℝ (Fin (m + 1)) →L[ℝ] ℝ :=
+    σ • ContinuousLinearMap.fst ℝ ℝ _ - (EuclideanSpace.proj 0).comp (ContinuousLinearMap.snd ℝ ℝ _)
+  have hd : fderivWithin ℝ (fun q : ℝ × EuclideanSpace ℝ (Fin (m + 1)) ↦ σ * q.1 - q.2 0) W
+      (t, x t) = φ := φ.hasFDerivWithinAt.fderivWithin (hW _ ht)
+  rw [frontSpacing_eq_inv_norm (g := -single (0 : Fin (m + 1)) (1 : ℝ)) fun w ↦ ?_, norm_neg,
+    PiLp.norm_single, norm_one, inv_one, one_div]
+  rw [hd, inner_neg_left]
+  simp [φ]
+
+end Const
 
 /-- A family of rarefaction fronts emanating from the surface `{t = 0, x¹ = 0}` and connected to
 the right state `U_r`: conditions 1–3 of the definition of a family of centered rarefaction waves.
