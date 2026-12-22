@@ -11,8 +11,10 @@ public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 # Powers of the root operators on a tensor product of crystals
 
 The tensor product rule says on which factor of `x ⊗ y` one application of `fᵢ` acts. This file
-gives the rule for powers of `fᵢ` and `eᵢ`. In `fᵢⁿ (x ⊗ y)` the first `φᵢ x - εᵢ y` applications
-act on the left factor, if this number is positive, and the others act on the right factor.
+gives the rule for powers of `fᵢ` and `eᵢ`. If `fᵢⁿ (x ⊗ y)` is defined, then its first `a`
+applications act on the left factor and the other `b` on the right factor, where `a = 0` or
+`εᵢ y + a ≤ φᵢ x`, and `b = 0` or `φᵢ x' ≤ εᵢ y` with `x' = fᵢᵃ x`. So, if `φᵢ x` and `εᵢ y` are
+finite, the first `φᵢ x - εᵢ y` applications act on the left factor when this number is positive.
 
 ## Main results
 
@@ -34,36 +36,7 @@ namespace KashiwaraCrystal
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
   {B B' : Type*} {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {i : ι}
 
-/-! ### Strings in one crystal -/
-
-/-- The string functions of a seminormal crystal are natural numbers. -/
-theorem IsSeminormal.exists_natCast (hc : c.IsSeminormal) (i : ι) (x : B) :
-    ∃ e p : ℕ, c.ε i x = e ∧ c.φ i x = p := by
-  have key {a : WithBot ℤ} (h : 0 ≤ a) : ∃ k : ℕ, a = k := by
-    induction a using WithBot.recBotCoe with
-    | bot => simp at h
-    | coe a =>
-      obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le (WithBot.coe_le_coe.1 h)
-      exact ⟨k, rfl⟩
-  obtain ⟨e, he⟩ := key (hc.zero_le_ε i x)
-  obtain ⟨p, hp⟩ := key (hc.zero_le_φ i x)
-  exact ⟨e, p, he, hp⟩
-
-/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
-theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
-    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x :=
-  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
-
-/-- If `fᵢⁿ x = y` then `φᵢ y + n = φᵢ x`. -/
-theorem φ_add_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
-    c.φ i y + (n : WithBot ℤ) = c.φ i x := by
-  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.φ_of_e_eq_some)
-    (iterate_e_eq_some_iff.2 h), nsmul_one]
-
-/-- If `fᵢⁿ x = y` then `εᵢ y = εᵢ x + n`. -/
-theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
-    c.ε i y = c.ε i x + (n : WithBot ℤ) := by
-  rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
+/-! ### Finiteness of the string functions along one step -/
 
 /-- If `fᵢ x = z` then `φᵢ z` is an integer. -/
 private theorem exists_φ_eq_coe_of_f_eq_some {x z : B} (h : c.f i x = some z) :
