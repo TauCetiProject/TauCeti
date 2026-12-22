@@ -166,12 +166,14 @@ theorem gramProjection_eq_frameProjector_mul [Star R] {Y : Matrix n m R}
   simp only [Matrix.mul_assoc]
 
 /-- The modified Gram projection does not change when the frame `Y` is multiplied on the right by an
-invertible matrix, if `γ` inverts the Gram matrices of both frames. -/
+invertible matrix, if `γ` inverts the Gram matrices of both frames. The hypothesis on `Y * C` is
+stated with `(Y * C)ᴴ` expanded to `Cᴴ * Yᴴ`, its simp normal form. -/
 @[simp]
 theorem gramProjection_mul_right [StarRing R] {Y : Matrix n m R} {C : Matrix m m R}
     (hY : γ (Yᴴ * J * Y) = (Yᴴ * J * Y)⁻¹)
-    (hYC : γ ((Y * C)ᴴ * J * (Y * C)) = ((Y * C)ᴴ * J * (Y * C))⁻¹) (hC : IsUnit C)
+    (hYC : γ (Cᴴ * Yᴴ * J * (Y * C)) = (Cᴴ * Yᴴ * J * (Y * C))⁻¹) (hC : IsUnit C)
     (X : Matrix n p R) : gramProjection γ J X (Y * C) = gramProjection γ J X Y := by
+  rw [← conjTranspose_mul] at hYC
   rw [gramProjection_eq_frameProjector_mul hYC, gramProjection_eq_frameProjector_mul hY,
     frameProjector_mul_right J Y hC]
 
