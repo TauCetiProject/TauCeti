@@ -54,7 +54,6 @@ namespace TauCeti.ThetaLift.DescentPair
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
   {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
-  {w : HeightOneSpectrum (𝓞 E)}
 
 /-- `T_{w,j}` on the forms of the pair, at a place `w` off the level. -/
 noncomputable def formsSplitHeckeOperator (w : O.liftPlaces) (j : ℕ) : Module.End ℂ O.formsV :=
