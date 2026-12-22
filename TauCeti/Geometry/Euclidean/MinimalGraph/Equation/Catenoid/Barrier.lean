@@ -6,6 +6,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Catenoid
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # The catenoid as two graphs, and lower half-catenoid barriers
@@ -25,6 +26,9 @@ of the half-space theorem.
 
 ## References
 
+* Adapted from Giada Franz's formalization in `riccardobrasca/ColdingMinicozziTheory`,
+  `ForTauCeti/Geometry/Euclidean/MinimalGraph/CatenoidBarrier/Basic.lean`,
+  revision `1df2388605d179990d0ea3baf90030ba942f72d6`.
 * T. H. Colding and W. P. Minicozzi II, *A course in minimal surfaces*, Section 1.2.
 * O. Chodosh, *Introduction to minimal surfaces*, Section 14 and the proof of Theorem 20.1.
 -/
@@ -37,7 +41,8 @@ namespace TauCeti.MinimalGraph
 
 variable {E : Type*} [NormedAddCommGroup E]
 
-/-- Over the waist circle, the height `a arcosh (‖x‖ / a)` inverts `z ↦ a cosh (z / a)`. -/
+/-- For `a ≤ ‖x‖`, the upper height `a arcosh (‖x‖ / a)` is a right inverse of
+`z ↦ a cosh (z / a)` on its nonnegative branch. -/
 theorem mul_cosh_scaledUpperCatenoidHeight_div {a : ℝ} (ha : 0 < a) {x : E} (hx : a ≤ ‖x‖) :
     a * Real.cosh (scaledUpperCatenoidHeight a x / a) = ‖x‖ := by
   rw [scaledUpperCatenoidHeight_apply, mul_div_cancel_left₀ _ ha.ne',
@@ -61,10 +66,7 @@ theorem setOf_norm_eq_mul_cosh {a : ℝ} (ha : 0 < a) :
       rw [scaledUpperCatenoidHeight_apply, h, mul_div_cancel_left₀ _ ha.ne',
         ← Real.cosh_abs, Real.arcosh_cosh (abs_nonneg _), abs_div, abs_of_pos ha,
         mul_div_cancel₀ _ ha.ne']
-    rw [habs]
-    rcases le_total 0 z with hz | hz
-    · exact Or.inl (abs_of_nonneg hz).symm
-    · exact Or.inr (by rw [abs_of_nonpos hz, neg_neg])
+    exact eq_or_eq_neg_of_abs_eq habs.symm
   · rintro ⟨hx, hz | hz⟩
     · rw [hz, mul_cosh_scaledUpperCatenoidHeight_div ha hx]
     · rw [hz, neg_div, Real.cosh_neg, mul_cosh_scaledUpperCatenoidHeight_div ha hx]
@@ -107,20 +109,22 @@ theorem isCompact_lowerCatenoidBarrier [ProperSpace E] {a : ℝ} (ha : 0 < a) (t
     rw [scaledUpperCatenoidHeight_apply] at hpt
     linarith
   set K : Set E := {x : E | a ≤ ‖x‖ ∧ ‖x‖ ≤ a * Real.cosh (t / a)}
-  have hK : IsCompact K :=
-    (isCompact_closedBall (0 : E) (a * Real.cosh (t / a))).of_isClosed_subset
-      ((isClosed_le continuous_const continuous_norm).inter
-        (isClosed_le continuous_norm continuous_const)) fun x hx ↦ by simpa using hx.2
+  have hK : IsCompact K := by
+    simpa only [K, sub_zero] using
+      TauCeti.isCompact_setOf_le_norm_sub_le (0 : E) a (a * Real.cosh (t / a))
   have hcont : ContinuousOn (fun x : E ↦ (x, t - scaledUpperCatenoidHeight a x)) K :=
     continuousOn_id.prodMk (continuousOn_const.sub
       ((continuousOn_scaledUpperCatenoidHeight ha.le).mono fun x hx ↦ hx.1))
-  convert hK.image_of_continuousOn hcont using 1
+  have hgraph : IsCompact (K.graphOn fun x ↦ t - scaledUpperCatenoidHeight a x) :=
+    hK.image_of_continuousOn hcont
+  convert hgraph using 1
   ext ⟨x, z⟩
-  simp only [mem_ofPred_eq, mem_image, Prod.mk.injEq, K]
+  rw [Set.mem_graphOn]
+  simp only [mem_ofPred_eq, K]
   constructor
   · rintro ⟨hx, rfl, hz⟩
-    exact ⟨x, ⟨hx, (scaledUpperCatenoidHeight_le_iff ha ht).1 (sub_nonneg.1 hz)⟩, rfl, rfl⟩
-  · rintro ⟨y, ⟨hy, hyt⟩, rfl, rfl⟩
-    exact ⟨hy, rfl, sub_nonneg.2 ((scaledUpperCatenoidHeight_le_iff ha ht).2 hyt)⟩
+    exact ⟨⟨hx, (scaledUpperCatenoidHeight_le_iff ha ht).1 (sub_nonneg.1 hz)⟩, rfl⟩
+  · rintro ⟨⟨hx, hxt⟩, rfl⟩
+    exact ⟨hx, rfl, sub_nonneg.2 ((scaledUpperCatenoidHeight_le_iff ha ht).2 hxt)⟩
 
 end TauCeti.MinimalGraph
