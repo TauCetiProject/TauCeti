@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
-public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.CategoryTheory.Adjunction.Linear
-public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Dual
@@ -41,7 +39,9 @@ so the correspondence is the tensor–dual correspondence `TauCeti.ModCat.linear
 for modules over a linear category. That comparison needs `A` to be small relative to the module
 universe, so it gives the adjunction for `ULift N` in the universe `max v u`, and the adjunction for
 `N` itself is restricted from it along the fully faithful universe lifts `ModuleCat.uliftFunctor`,
-which commute with both functors (for `- ⊗_A N`, by `TauCeti.BalancedTensorProduct.ulift`).
+which commute with both functors (for `- ⊗_A N`, by `TauCeti.BalancedTensorProduct.ulift`). This
+universe-lifting argument follows the one for the bimodule tensor–Hom adjunction
+`TauCeti.BalancedTensorProduct.bimodLeftHomAdjunction`.
 
 ## References
 
@@ -86,11 +86,13 @@ private theorem smallHomEquiv_apply_hom_apply_apply (M : ModuleCat.{v} Aᵐᵒ�
   let X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ := op (op (SingleObj.star Aᵐᵒᵖ))
   -- `F` is the identity on underlying maps, and it sends `smallHomEquiv h` to the map into the
   -- dual given by the tensor–dual correspondence, followed by `homRightSingleObjIso`.
-  have hmap : (smallHomEquiv R N M E h).hom m = (F.map (smallHomEquiv R N M E h)).hom.app X m :=
-    (rfl)
-  rw [hmap, smallHomEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply,
-    Functor.FullyFaithful.homEquiv_symm_apply, Functor.FullyFaithful.map_preimage,
-    Iso.homToEquiv_apply, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  have hmap : (smallHomEquiv R N M E h).hom m = (F.map (smallHomEquiv R N M E h)).hom.app X m := by
+    rw [moduleCatMulOppositeEquivModCatOp_functor_map_hom_app]
+    exact (AddCommGrpCat.ofHom_apply (smallHomEquiv R N M E h).hom.toAddMonoidHom m).symm
+  rw [hmap]
+  simp only [smallHomEquiv, Equiv.trans_apply, Functor.FullyFaithful.homEquiv_symm_apply,
+    Functor.FullyFaithful.map_preimage, Iso.homToEquiv_apply,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
   -- The value of a composite of group homomorphisms is the iterated value, by definition.
   refine (homRightSingleObjIso_hom_hom_app_apply N E X
     (((ModCat.linearTensorDualHomEquiv R E)
@@ -128,7 +130,7 @@ private theorem smallAdjunction_unit_app_hom_apply_apply (M : ModuleCat.{v} Aᵐ
     letI := moduleRight R M
     ModuleCat.Hom.hom (A := M) (B := (homRight R A N).obj (tensorObj R M N))
       ((smallAdjunction R N).unit.app M) m n = tmul R A m n := by
-  rw [← Adjunction.homEquiv_id]
+  rw [smallAdjunction, Adjunction.mkOfHomEquiv_unit_app]
   exact smallHomEquiv_apply_hom_apply_apply R N M _ (𝟙 _) m n
 
 end Small
@@ -173,6 +175,14 @@ private def uliftHomRightIso :
     -- Both functors act by postcomposition, which commutes with conjugation by `ULift.up`.
     fun _ ↦ rfl
 
+/-- `uliftHomRightIso` conjugates with `ULift.up`. -/
+private theorem uliftHomRightIso_hom_app_down_apply (E : ModuleCat.{v} R)
+    (f : (homRight R A ((ModuleCat.uliftFunctor.{u} A).obj N)).obj
+      ((ModuleCat.uliftFunctor.{u} R).obj E)) (n : N) :
+    (ULift.down ((uliftHomRightIso R N).hom.app E f) : (homRight R A N).obj E) n =
+      ULift.down (f (ULift.up n)) :=
+  (rfl)
+
 end ULift
 
 section Adjunction
@@ -199,8 +209,14 @@ theorem homRightAdjunction_unit_app_hom_apply_apply (M : ModuleCat.{v} Aᵐᵒ�
     (Adjunction.map_restrictFullyFaithful_unit_app
       (smallAdjunction R ((ModuleCat.uliftFunctor.{u} A).obj N))
       (ModuleCat.fullyFaithfulUliftFunctor Aᵐᵒᵖ) (ModuleCat.fullyFaithfulUliftFunctor R)
-      (uliftTensorIso R N) (uliftHomRightIso R N) M) (ULift.up m)
+      (uliftTensorIso R N) (uliftHomRightIso R N) M)
+      (ULift.up m : (ModuleCat.uliftFunctor.{u} Aᵐᵒᵖ).obj M) |>.trans
+    ((ModuleCat.comp_apply _ _ _).trans (ModuleCat.comp_apply _ _ _))
   refine (congrArg (fun f ↦ (ULift.down f : (homRight R A N).obj (tensorObj R M N)) n) h).trans ?_
+  -- `rw` cannot make these steps: the rewritten goal is not type correct, as `ULift.up m` has type
+  -- `ULift M` rather than that of an object of `ModuleCat`, so the steps are chained instead.
+  refine (uliftHomRightIso_hom_app_down_apply R N _ _ n).trans ?_
+  refine (congrArg ULift.down (homRight_map_hom_apply_apply R _ _ _ _)).trans ?_
   refine (congrArg (fun z ↦ ULift.down ((uliftTensorIso R N).hom.app M |>.hom z))
     (smallAdjunction_unit_app_hom_apply_apply R _ ((ModuleCat.uliftFunctor.{u} Aᵐᵒᵖ).obj M)
       (ULift.up m) (ULift.up n))).trans ?_
@@ -214,7 +230,7 @@ theorem homRightAdjunction_homEquiv_apply_hom_apply_apply {M : ModuleCat.{v} A�
     letI := moduleRight R M
     dsimp% only [Functor.flip_obj_obj]
       (((homRightAdjunction R N).homEquiv M E h).hom m n = h.hom (tmul R A m n)) := by
-  rw [Adjunction.homEquiv_unit]
+  rw [Adjunction.homEquiv_unit, ModuleCat.comp_apply, homRight_map_hom_apply_apply]
   exact congrArg h.hom (homRightAdjunction_unit_app_hom_apply_apply R N M m n)
 
 /-- Under `- ⊗_A N ⊣ Hom_R(N, -)`, a map `f : M ⟶ Hom_R(N, E)` corresponds to the map sending
@@ -245,12 +261,6 @@ instance : ((functor R A).flip.obj N).IsLeftAdjoint :=
 section Linear
 
 open scoped ModuleCat.Algebra
-
-/-- `- ⊗_A N` is `R`-linear, for the `R`-linear structure `ModuleCat.Algebra.instLinear` of
-`ModuleCat Aᵐᵒᵖ`: it is `functor R A`, which is `R`-linear, followed by evaluation at `N`. -/
-instance : ((functor R A).flip.obj N).Linear R := by
-  change (functor R A ⋙ (evaluation _ _).obj N).Linear R
-  infer_instance
 
 /-- `Hom_R(N, -)` is `R`-linear, for the `R`-linear structure `ModuleCat.Algebra.instLinear` of
 `ModuleCat Aᵐᵒᵖ`, as the right adjoint of the `R`-linear functor `- ⊗_A N`. In particular the
