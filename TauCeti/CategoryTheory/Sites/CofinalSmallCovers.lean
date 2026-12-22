@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
+import TauCeti.CategoryTheory.Sites.Shrink
 
 /-!
 # Sheafification of presheaves of small sets on large sites
@@ -66,12 +67,7 @@ theorem Sheaf.essImage_sheafCompose_uliftFunctor_iff (F : Sheaf J (Type (max w w
   refine ⟨fun ⟨G, ⟨e⟩⟩ X ↦ ?_, fun _ ↦ ?_⟩
   · exact ⟨G.obj.obj X,
       ⟨(((sheafToPresheaf J _).mapIso e).app X).toEquiv.symm.trans Equiv.ulift⟩⟩
-  · let e : FunctorToTypes.shrink.{w} F.obj ⋙ uliftFunctor.{w', w} ≅ F.obj :=
-      NatIso.ofComponents (fun X ↦ (Equiv.ulift.trans (equivShrink _).symm).toIso)
-    refine ⟨⟨FunctorToTypes.shrink.{w} F.obj, ?_⟩, ⟨ObjectProperty.isoMk _ e⟩⟩
-    rw [isSheaf_iff_isSheaf_of_type, ← Presieve.isSheaf_comp_uliftFunctor_iff.{w, w'},
-      ← isSheaf_iff_isSheaf_of_type]
-    exact (Presheaf.isSheaf_of_iso_iff e).2 F.property
+  · exact ⟨_, ⟨Sheaf.shrinkULiftIso F⟩⟩
 
 namespace GrothendieckTopology
 

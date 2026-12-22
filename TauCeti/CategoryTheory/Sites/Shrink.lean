@@ -7,10 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.Sheaf
+public import Mathlib.CategoryTheory.Sites.Whiskering
 
 /-! # Shrinking type-valued presheaves
 
-Shrinking the values of a presheaf preserves the sheaf condition.
+Shrinking the values of a presheaf preserves the sheaf condition. A sheaf of types with `w`-small
+sections is the universe lift of the sheaf obtained by shrinking its sections to `Type w`
+(`CategoryTheory.Sheaf.shrinkULiftIso`).
 -/
 
 public section
@@ -30,5 +33,14 @@ theorem Presheaf.isSheaf_shrink_iff (J : GrothendieckTopology C) :
   rw [isSheaf_iff_isSheaf_of_type, isSheaf_iff_isSheaf_of_type]
   exact (Presieve.isSheaf_iff_of_nat_equiv (P₁ := P) (P₂ := FunctorToTypes.shrink.{w} P)
     (fun {X} ↦ equivShrink (P.obj (op X))) (fun f x ↦ by simp [FunctorToTypes.shrink_map])).symm
+
+/-- A sheaf of types with `w`-small sections is the universe lift of the sheaf obtained by shrinking
+its sections to `Type w`. -/
+noncomputable def Sheaf.shrinkULiftIso {J : GrothendieckTopology C} (F : Sheaf J (Type (max w w')))
+    [FunctorToTypes.Small.{w} F.obj] :
+    (sheafCompose J uliftFunctor.{w', w}).obj
+        ⟨FunctorToTypes.shrink.{w} F.obj, (Presheaf.isSheaf_shrink_iff J).2 F.property⟩ ≅ F :=
+  ObjectProperty.isoMk _
+    (NatIso.ofComponents fun X ↦ (Equiv.ulift.trans (equivShrink _).symm).toIso)
 
 end CategoryTheory

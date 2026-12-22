@@ -9,9 +9,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Presentation
 public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
 public import TauCeti.CategoryTheory.Sites.Shrink
-import TauCeti.AlgebraicGeometry.Descent.Fppf
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 
 /-!
 # Quotients of schemes by étale equivalence relations
@@ -28,8 +25,9 @@ kernel pair is `h_R`.
 Let `s, t` be an étale equivalence relation. A morphism `h_T ⟶ U/R` lifts to `U` over the members of
 an fppf covering of `T`, where the base change of the projection is a base change of `s`. Being
 étale and being surjective descend along fppf coverings, so the projection is an étale atlas as soon
-as it is representable by schemes. Hence `U/R` is an algebraic space if and only if its diagonal is
-representable by schemes (`quotientSpace.isAlgebraicSpace_iff`).
+as it is representable by schemes (`TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isKernelPair`).
+Hence `U/R` is an algebraic space if and only if its diagonal is representable by schemes
+(`quotientSpace.isAlgebraicSpace_iff`).
 
 The diagonal of `U/R` is representable fppf locally: its base change along `h_{U × U} ⟶ U/R × U/R`
 is `(t, s) : R ⟶ U × U`, so for `x, y : h_T ⟶ U/R` there is an fppf covering of `T` over whose
@@ -54,9 +52,6 @@ it is locally of finite type and locally quasi-finite, since these hold for `(t,
 * `TauCeti.AlgebraicGeometry.Spaces.isSheaf_quotientSpace`: `U/R` is an fppf sheaf.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isKernelPair_π`: the kernel pair of the
   projection is `h_R`, for an equivalence relation.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.of_isKernelPair`: a representable, fppf locally
-  surjective morphism `h_U ⟶ F` whose kernel pair is given by an étale equivalence relation is an
-  étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.exists_cover_isPullback_diag`: the diagonal of
   `U/R` is fppf locally representable by schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.quotientSpace.isAlgebraicSpace_iff`: `U/R` is an algebraic
@@ -77,113 +72,6 @@ namespace TauCeti.AlgebraicGeometry.Spaces
 open _root_.AlgebraicGeometry
 
 universe u
-
-/-! ### Morphisms to an fppf sheaf given by a locally surjective morphism from a scheme -/
-
-section LocallySurjective
-
-variable {F : SchemePresheaf.{u}} {R U : Scheme.{u}} {s t : R ⟶ U} {a : yoneda.obj U ⟶ F}
-
-/-- Let `a : h_U ⟶ F` be fppf locally surjective. For two morphisms `x, y : h_T ⟶ F` there is an
-fppf covering of `T` over whose members both lift to `U`. -/
-theorem exists_fppfCover_yoneda_map_comp_eq [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    {T : Scheme.{u}} (x y : yoneda.obj T ⟶ F) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ v w : 𝒰.X i ⟶ U,
-      yoneda.map v ≫ a = yoneda.map (𝒰.f i) ≫ x ∧ yoneda.map w ≫ a = yoneda.map (𝒰.f i) ≫ y := by
-  -- Instance search does not find these for the infimum of the two unbundled properties.
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
-  have : (@Flat ⊓ @LocallyOfFinitePresentation :
-      MorphismProperty Scheme.{u}).IsMultiplicative := .inf
-  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology
-    (P := @Flat ⊓ @LocallyOfFinitePresentation)
-    (Scheme.fppfTopology.intersection_covering
-      (Presheaf.imageSieve_mem Scheme.fppfTopology a (yonedaEquiv x))
-      (Presheaf.imageSieve_mem Scheme.fppfTopology a (yonedaEquiv y)))
-  -- A point `v` of `U` with image the restriction of `z` gives a lift of `h_T' ⟶ h_T ⟶ F`.
-  have key {T' : Scheme.{u}} {f : T' ⟶ T} {z : yoneda.obj T ⟶ F} {v : T' ⟶ U}
-      (hv : a.app (op T') v = F.map f.op (yonedaEquiv z)) :
-      yoneda.map v ≫ a = yoneda.map f ≫ z :=
-    yonedaEquiv.injective ((yonedaEquiv_comp _ _).trans
-      ((congrArg _ (yonedaEquiv_yoneda_map v)).trans (hv.trans (yonedaEquiv_naturality _ _))))
-  refine ⟨𝒰, fun i ↦ ?_⟩
-  obtain ⟨⟨v, hv⟩, w, hw⟩ := h𝒰 _ _ ⟨i⟩
-  exact ⟨v, w, key hv, key hw⟩
-
-/-- **Étale atlases from étale equivalence relations.** Let `a : h_U ⟶ F` be an fppf locally
-surjective morphism of presheaves that is representable by schemes, and whose kernel pair is
-`h_R` for an étale equivalence relation `s, t : R ⟶ U`. Then `a` is an étale atlas. -/
-theorem EtaleAtlas.of_isKernelPair [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    (h : EtaleEquivRel s t) (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
-    (hr : yoneda.relativelyRepresentable a) : EtaleAtlas a := by
-  have key (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-      [IsZariskiLocalAtTarget P]
-      [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hP : P s)
-      {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) : P (hr.snd g) := by
-    obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_yoneda_map_comp_eq (a := a) g g
-    refine MorphismProperty.of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦ ?_
-    obtain ⟨v, -, hv, -⟩ := h𝒰 i
-    -- Over a member of the cover, the base change of `a` is a base change of `s`.
-    have h₁ := ((IsPullback.of_hasPullback s v).map yoneda).paste_horiz hk
-    have h₂ := ((IsPullback.of_hasPullback (hr.snd g) (𝒰.f i)).map yoneda).paste_horiz
-      (hr.isPullback' g)
-    rw [← hv] at h₂
-    let e := yoneda.preimageIso (h₂.isoIsPullback _ _ h₁)
-    have he : e.hom ≫ pullback.snd s v = pullback.snd (hr.snd g) (𝒰.f i) :=
-      yoneda.map_injective (by simp [e])
-    rw [← he, P.cancel_left_of_respectsIso]
-    exact P.pullback_snd _ _ hP
-  -- Mathlib's fpqc-to-fppf descent instance is stated for a bundled `MorphismProperty`, which
-  -- instance search does not unify with `@Etale` and `@Surjective`.
-  let P : MorphismProperty Scheme.{u} := @Etale
-  have : IsZariskiLocalAtTarget P := HasRingHomProperty.instIsZariskiLocalAtTarget _
-  have : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
-  let P' : MorphismProperty Scheme.{u} := @Surjective
-  have : P'.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
-  have hs : Surjective s := ⟨fun x ↦ ⟨h.refl x, by rw [← Scheme.Hom.comp_apply, h.refl_s]; rfl⟩⟩
-  exact .of_snd hr (fun T g ↦ key P h.etale_s g) fun T g ↦ key P' hs g
-
-/-- **The diagonal is fppf locally representable.** Let `a : h_U ⟶ F` be an fppf locally surjective
-morphism of presheaves whose kernel pair is `h_R` for an étale equivalence relation
-`s, t : R ⟶ U`. Then for `x, y : h_T ⟶ F` there is an fppf covering of `T` over whose members the
-base change of the diagonal of `F` along `(x, y)` is a morphism of schemes. This morphism is a
-monomorphism, in particular separated, and it is locally of finite type and locally
-quasi-finite. -/
-theorem exists_cover_isPullback_diag [Presheaf.IsLocallySurjective Scheme.fppfTopology a]
-    (h : EtaleEquivRel s t) (hk : IsKernelPair a (yoneda.map t) (yoneda.map s))
-    {T : Scheme.{u}} (x y : yoneda.obj T ⟶ F) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T, ∀ i, ∃ (Z : Scheme.{u}) (p : Z ⟶ 𝒰.X i)
-      (q : yoneda.obj Z ⟶ F),
-      IsPullback q (yoneda.map p) (diag F) (yoneda.map (𝒰.f i) ≫ prod.lift x y) ∧
-        Mono p ∧ LocallyOfFiniteType p ∧ LocallyQuasiFinite p := by
-  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_yoneda_map_comp_eq (a := a) x y
-  refine ⟨𝒰, fun i ↦ ?_⟩
-  obtain ⟨v, w, hv, hw⟩ := h𝒰 i
-  -- `(t, s)` is a monomorphism, and it is locally of finite type and locally quasi-finite because
-  -- its composite with the first projection is the étale morphism `t`.
-  have := h.jointlyMono₂
-  have := h.etale_t
-  have : LocallyOfFiniteType (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  have : LocallyOfFiniteType (prod.lift t s) := locallyOfFiniteType_of_comp _ prod.fst
-  have : LocallyQuasiFinite (prod.lift t s ≫ prod.fst) := by
-    rw [prod.lift_fst]
-    infer_instance
-  have : LocallyQuasiFinite (prod.lift t s) := .of_comp _ prod.fst
-  -- The diagonal pulls back to `(t, s) : R ⟶ U × U`, and then along `(v, w)`.
-  have hP : IsLimit (BinaryFan.mk (yoneda.map (prod.fst : U ⨯ U ⟶ U)) (yoneda.map prod.snd)) :=
-    mapIsLimitOfPreservesOfIsLimit yoneda _ _ (prodIsProd U U)
-  have h₁ := ((IsPullback.of_hasPullback (prod.lift t s) (prod.lift v w)).map yoneda).paste_horiz
-    (hk.isPullback_diag hP (j := yoneda.map (prod.lift t s))
-      (by rw [← Functor.map_comp, prod.lift_fst]) (by rw [← Functor.map_comp, prod.lift_snd]))
-  have h₂ : yoneda.map (prod.lift v w) ≫ prod.lift (yoneda.map prod.fst ≫ a)
-      (yoneda.map prod.snd ≫ a) = yoneda.map (𝒰.f i) ≫ prod.lift x y := by
-    rw [prod.comp_lift, prod.comp_lift, ← hv, ← hw, ← Functor.map_comp_assoc,
-      ← Functor.map_comp_assoc, prod.lift_fst, prod.lift_snd]
-  exact ⟨_, _, _, h₂ ▸ h₁, inferInstance, inferInstance, inferInstance⟩
-
-end LocallySurjective
 
 /-! ### The quotient of a scheme by a pre-relation -/
 
@@ -213,24 +101,10 @@ noncomputable def quotientSpace : SchemePresheaf.{u} :=
 theorem isSheaf_quotientSpace : Presheaf.IsSheaf Scheme.fppfTopology (quotientSpace s t) :=
   (Presheaf.isSheaf_shrink_iff _).2 (quotientSheaf s t).property
 
-/-- The restriction maps of `U/R` are those of `quotientSheaf s t`, transported along
-`equivShrink`. -/
-private theorem quotientSpace_map_apply {T T' : Scheme.{u}ᵒᵖ} (f : T ⟶ T')
-    (x : (quotientSpace s t).obj T) :
-    (quotientSpace s t).map f x =
-      equivShrink _ ((quotientSheaf s t).obj.map f ((equivShrink _).symm x)) :=
-  rfl
-
 /-- The quotient sheaf of `Type (u + 1)` is the universe lift of `quotientSpace s t`. -/
 noncomputable def quotientSpaceIso :
     quotientSheaf s t ≅ uliftSheaf (isSheaf_quotientSpace s t) :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents
-    (fun T ↦ ((equivShrink ((quotientSheaf s t).obj.obj T)).trans Equiv.ulift.symm).toIso)
-    fun f ↦ by
-      ext x
-      refine ULift.ext ?_
-      exact (congrArg (fun y ↦ equivShrink _ ((quotientSheaf s t).obj.map f y))
-        ((equivShrink _).symm_apply_apply x).symm).trans (quotientSpace_map_apply s t f _).symm)
+  (Sheaf.shrinkULiftIso (quotientSheaf s t)).symm
 
 /-- The projection `h_U ⟶ U/R` onto the quotient, sending a point of `U` to its class. -/
 noncomputable def quotientSpace.π : yoneda.obj U ⟶ quotientSpace s t :=
@@ -391,13 +265,15 @@ theorem quotientSpace.exists_cover_isPullback_diag (h : EtaleEquivRel s t) {T : 
       IsPullback q (yoneda.map p) (diag (quotientSpace s t))
           (yoneda.map (𝒰.f i) ≫ prod.lift x y) ∧
         Mono p ∧ LocallyOfFiniteType p ∧ LocallyQuasiFinite p :=
-  Spaces.exists_cover_isPullback_diag h (isKernelPair_π h.isEquivalenceRelation) x y
+  have := h.etale_t
+  Spaces.exists_cover_isPullback_diag (isKernelPair_π h.isEquivalenceRelation) x y
 
 /-- For an étale equivalence relation `s, t : R ⟶ U` such that `U/R` has representable diagonal, the
 projection `h_U ⟶ U/R` is an étale atlas. -/
 theorem quotientSpace.etaleAtlas_π (h : EtaleEquivRel s t)
     (hd : RepresentableDiagonal (quotientSpace s t)) : EtaleAtlas (quotientSpace.π s t) :=
-  .of_isKernelPair h (isKernelPair_π h.isEquivalenceRelation) (hd.relativelyRepresentable _)
+  have := h.etale_s
+  .of_isKernelPair (isKernelPair_π h.isEquivalenceRelation) (hd.relativelyRepresentable _)
 
 /-- **Quotients by étale equivalence relations.** For an étale equivalence relation `s, t : R ⟶ U`
 on a scheme, the quotient `U/R` is an algebraic space if and only if its diagonal is representable
