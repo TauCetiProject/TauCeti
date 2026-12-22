@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.GroupTheory.GroupAction.SubMulAction
-import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.Algebra.Group.Action.End
 
 /-!
@@ -46,6 +46,8 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
 * `TauCeti.ProjectiveLattice.diagonal_le_diagonal_iff`: if `ξ` is not a unit of `B`, then
   `diag(ξ^a) Bⁿ ⊆ diag(ξ^b) Bⁿ` exactly when `b ≤ a`; in particular `diag(ξ^a) Bⁿ` determines
   `a` (`TauCeti.ProjectiveLattice.diagonal_inj`).
+* `TauCeti.ProjectiveLattice.coe_standardEquiv_mem_diagonal_natCast_iff`: for natural exponents `k`,
+  an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
 * `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
   `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
 * `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
@@ -184,22 +186,36 @@ theorem diagonal_const_natCast_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ
       simp [hb i, Algebra.smul_def]
     exact hw' ▸ h _ (mem_standard.mpr fun i ↦ ⟨b i, rfl⟩)
 
+/-- For natural exponents `k`, the integral vector `x` lies in the diagonal lattice `diag(ξ^k) Bⁿ`
+exactly when `ξ ^ k i` divides its `i`-th coordinate for every `i`. -/
+theorem coe_standardEquiv_mem_diagonal_natCast_iff (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    (x : n → B) :
+    (standardEquiv B K n x : n → K) ∈ diagonal (fun i ↦ (k i : ℤ)) hξ ↔ ∀ i, ξ ^ k i ∣ x i := by
+  rw [mem_diagonal]
+  refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
+  rw [← (FaithfulSMul.algebraMap_injective B K).eq_iff]
+  simp
+
+/-- The diagonal lattice `diag(ξ^k) Bⁿ` of natural exponents `k`, as a submodule of the standard
+lattice, is spanned by the multiples `ξ ^ k i • e_i` of the standard basis vectors. -/
+private theorem comap_subtype_diagonal_natCast_eq_span (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (diagonal (fun i ↦ (k i : ℤ)) hξ).toSubmodule.comap (standard B K n).toSubmodule.subtype =
+      Submodule.span B (Set.range fun i ↦
+        ξ ^ k i • (Pi.basisFun B n).map (standardEquiv B K n) i) := by
+  ext x
+  obtain ⟨y, rfl⟩ := (standardEquiv B K n).surjective x
+  rw [Module.Basis.mem_span_range_smul_iff, Submodule.mem_comap, Submodule.subtype_apply,
+    mem_toSubmodule, coe_standardEquiv_mem_diagonal_natCast_iff]
+  simp
+
 /-- **The quotient by a diagonal lattice.** For natural exponents `k`, the quotient
 `Bⁿ ⧸ diag(ξ^k) Bⁿ` is the product of the cyclic modules `B ⧸ (ξ ^ k i)`. -/
 noncomputable def relQuotientDiagonalEquiv (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ)) :
     RelQuotient (standard B K n) (diagonal (fun i ↦ (k i : ℤ)) hξ) ≃ₗ[B]
       ∀ i, B ⧸ Ideal.span {ξ ^ k i} :=
-  (Submodule.Quotient.equiv (Submodule.pi Set.univ fun i ↦ Ideal.span {ξ ^ k i}) _
-    (standardEquiv B K n) (by
-      ext x
-      obtain ⟨y, rfl⟩ := (standardEquiv B K n).surjective x
-      simp only [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_pi,
-        Set.mem_univ, forall_const, Submodule.mem_comap, Submodule.subtype_apply,
-        mem_toSubmodule, mem_diagonal, coe_standardEquiv_apply, Ideal.mem_span_singleton',
-        zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec, ← map_pow, ← map_mul,
-        (FaithfulSMul.algebraMap_injective B K).eq_iff]
-      exact forall_congr' fun i ↦ exists_congr fun b ↦ by rw [eq_comm, mul_comm])).symm.trans
-    (Submodule.quotientPi _)
+  (Submodule.quotEquivOfEq _ _ (comap_subtype_diagonal_natCast_eq_span k hξ)).trans
+    (((Pi.basisFun B n).map (standardEquiv B K n)).quotientSpanSMulEquiv fun i ↦ ξ ^ k i)
 
 /-- The comparison sends the class of the integral vector `x` to the classes of its
 coordinates. -/
@@ -208,8 +224,8 @@ theorem relQuotientDiagonalEquiv_mk_standardEquiv (k : n → ℕ) (hξ : IsUnit 
     (x : n → B) (i : n) :
     relQuotientDiagonalEquiv k hξ (Submodule.Quotient.mk (standardEquiv B K n x)) i =
       Ideal.Quotient.mk _ (x i) := by
-  rw [relQuotientDiagonalEquiv, LinearEquiv.trans_apply,
-    (LinearEquiv.symm_apply_eq _ (y := Submodule.Quotient.mk x)).mpr (by simp)]
+  rw [relQuotientDiagonalEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    Module.Basis.quotientSpanSMulEquiv_mk_apply]
   simp
 
 /-- Base change along a ring map `f : B →+* B'` carries the lattice `diag(m^k) Bⁿ` of a natural
