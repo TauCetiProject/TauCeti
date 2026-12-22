@@ -77,6 +77,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 * `TauCeti.PadicAlgCl.algebraicClosureEquiv K e`: a `ℚ_p`-isomorphism `K_vᵃˡᵍ ≃ ℚ_pᵃˡᵍ` extending
   the extension `RingHom.adicCompletionAlgHom` of `e` to `K_v`.
+* `TauCeti.PadicAlgCl.toAlgebraicClosureAdicCompletion K e`: the `K`-embedding
+  `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`.
 * `TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup K e`: the isomorphism of
   topological groups `G_{K_v} ≃ D_A`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt K e`: the local Artin map `K_vˣ →* D_A^ab` at the place
@@ -184,6 +186,20 @@ theorem algebraicClosureEquiv_algebraMap (x : Kᵥ) :
   -- the `K_v`-algebra structure of the definition, whose `algebraMap` is the extension of `e`
   let := adicCompletionAlgebra K e
   exact AlgEquiv.commutes _ x
+
+/-- **`Ω` inside the algebraic closure of `K_v`.** The `K`-embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`, where
+`ι = algebraicClosureEquiv K e`. -/
+def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
+  toRingHom := (algebraicClosureEquiv K e).symm.toRingEquiv.toRingHom.comp e
+  commutes' k := (AlgEquiv.symm_apply_eq _).mpr <| by
+    rw [IsScalarTower.algebraMap_apply K Kᵥ (AlgebraicClosure Kᵥ),
+      algebraicClosureEquiv_algebraMap, RingHom.adicCompletionAlgHom_algebraMap, RingHom.comp_apply]
+
+/-- `toAlgebraicClosureAdicCompletion K e` is `ι⁻¹ ∘ e`, where `ι = algebraicClosureEquiv K e`. -/
+@[simp]
+theorem toAlgebraicClosureAdicCompletion_apply (x : Ω) :
+    toAlgebraicClosureAdicCompletion K e x = (algebraicClosureEquiv K e).symm (e x) :=
+  (rfl)
 
 /-- **The Galois group over `ι(K_v)` is the Galois group over `e(K)`.** The subgroup of
 `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing the image of `K_v` under `algebraicClosureEquiv K e` is the subgroup

@@ -24,10 +24,11 @@ image of `Art_A(x)` in `G_K^ab` does not depend on the place `A` above `v`, nor 
 continuous character `χ` of `G_K`, the value of `χ` at `Art_v(x)` is the value of `χ|_{D_A}` at
 `Art_A(x)`.
 
-Both sides are compared on every finite abelian layer `L/K`
-(`TauCeti.ClassFieldTheory.eq_of_forall_decompositionRestrict_eq`): on `L` the class of `ψ g ψ⁻¹`
-is the restriction of `g` along an embedding `j₀ : L → Ω`, while `Art_v(x)` is the inverse of the
-local Artin symbol of `x`, computed along `ι⁻¹ ∘ e ∘ j₀` with `ι = algebraicClosureEquiv K e`.
+The proof embeds `Kᵃˡᵍ` in `K_vᵃˡᵍ` by `ι⁻¹ ∘ e ∘ ψ⁻¹`, with `ι = algebraicClosureEquiv K e`
+(`TauCeti.PadicAlgCl.toAlgebraicClosureAdicCompletion`). Along this embedding, the global Artin
+symbol at `v` is represented by the image in `G_K` of any representative of the local Artin symbol
+(`TauCeti.ClassFieldTheory.absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap`), and
+that image is `ψ g ψ⁻¹`.
 
 ## Main results
 
@@ -60,16 +61,6 @@ variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Typ
 local notation "Kᵥ" =>
   HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
 
-/-- The `K`-embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ`, where `ι = algebraicClosureEquiv K e`. -/
-private noncomputable def toAlgebraicClosureAdicCompletion : Ω →ₐ[K] AlgebraicClosure Kᵥ where
-  toRingHom := (algebraicClosureEquiv K e).symm.toRingEquiv.toRingHom.comp e
-  commutes' k := by
-    apply (algebraicClosureEquiv K e).injective
-    change algebraicClosureEquiv K e ((algebraicClosureEquiv K e).symm (e (algebraMap K Ω k))) =
-      algebraicClosureEquiv K e (algebraMap K (AlgebraicClosure Kᵥ) k)
-    rw [AlgEquiv.apply_symm_apply, IsScalarTower.algebraMap_apply K Kᵥ (AlgebraicClosure Kᵥ),
-      algebraicClosureEquiv_algebraMap, RingHom.adicCompletionAlgHom_algebraMap, RingHom.comp_apply]
-
 /-- **`Art_A` read in `G_K^ab` is `Art_v`.** Let `ψ : Ω ≃ₐ[K] Kᵃˡᵍ` and let `g ∈ D_A` represent
 `Art_A(x)`. Then the global Artin symbol of the finite idele concentrated at `v` with component
 `x` is the class of `ψ g ψ⁻¹` in `G_K^ab`. Since the left side depends only on `v` and `x`, the
@@ -87,20 +78,21 @@ theorem finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq
       |>.injective
     rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk, map_inv, ← geometricArtinMap_apply,
       ← geometricArtinMapAt_apply, hg]
-  refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
-  have := NumberField.of_module_finite K L
-  let j₀ : L →ₐ[K] Ω := IsAlgClosed.lift
-  set σ := j₀.restrictNormalHom (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω)
-  rw [decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion, ← map_inv,
-    localArtinAt_eq_of_mk_eq_artinMap _ τ hτ ((toAlgebraicClosureAdicCompletion K e).comp j₀) σ
-      fun y ↦ ?_]
-  · refine (decompositionRestrict_mk ((ψ : Ω →ₐ[K] AlgebraicClosure K).comp j₀) _ σ
-      fun y ↦ ?_).symm
-    simp [σ, AlgEquiv.autCongr_apply, j₀.restrictNormalHom_commutes]
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, j₀.restrictNormalHom_commutes]
-    -- `toAlgebraicClosureAdicCompletion K e` is `ι⁻¹ ∘ e` by definition
-    exact (AlgEquiv.symm_apply_eq _).mpr
-      (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ (j₀ y))
+  -- `Kᵃˡᵍ → K_vᵃˡᵍ` as `ι⁻¹ ∘ e ∘ ψ⁻¹`, and the global symbol at `v` along it
+  let f := (toAlgebraicClosureAdicCompletion K e).comp (ψ.symm : AlgebraicClosure K →ₐ[K] Ω)
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure Kᵥ) :=
+    IsScalarTower.of_algebraMap_eq fun k ↦ (f.commutes k).symm
+  have h := absoluteGlobalArtinMap_ofAdicCompletion_eq_of_mk_eq_artinMap _ x⁻¹ hτ
+  rw [IdeleClassGroup.ofAdicCompletion_apply, HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele,
+    map_inv, map_inv, QuotientGroup.mk_inv, map_inv, inv_eq_iff_eq_inv] at h
+  rw [finiteIdeleArtinMap_apply, h, inv_inv]
+  -- the two representatives agree after the injective embedding `f`
+  refine congrArg _ (AlgEquiv.ext fun y ↦ f.injective ?_)
+  refine (absoluteGaloisGroup_mapOfAlgebra_commutes K Kᵥ τ y).trans ?_
+  simpa [f, AlgEquiv.autCongr_apply, RingHom.algebraMap_toAlgebra] using
+    ((AlgEquiv.symm_apply_eq _).mpr
+      (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ (ψ.symm y))).symm
 
 /-- **Characters.** For a continuous character `χ` of `G_K` with values in a commutative `T1`
 group, the value of `χ` at `Art_v(x)` is the value at `Art_A(x)` of the restriction of `χ` to
@@ -111,14 +103,14 @@ theorem lift_finiteIdeleArtinMap_unitsOfAdicCompletion
     TopologicalAbelianization.lift χ
         (finiteIdeleArtinMap K (FiniteAdeleRing.unitsOfAdicCompletion K _ x)) =
       TopologicalAbelianization.lift (χ.comp
-        ⟨(ψ.autCongr.toMonoidHom : (Ω ≃ₐ[K] Ω) →* Field.absoluteGaloisGroup K).comp
-          (((integerValuationSubring p).comap e).decompositionSubgroup K).subtype,
-          ψ.continuous_autCongr.comp continuous_subtypeVal⟩) (geometricArtinMapAt K e x) := by
+        (ψ.autCongrContinuousMulEquiv.toContinuousMonoidHom.comp
+          (ContinuousMonoidHom.subgroupSubtype
+            (((integerValuationSubring p).comap e).decompositionSubgroup K))))
+        (geometricArtinMapAt K e x) := by
   obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (geometricArtinMapAt K e x)
   rw [finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq K e ψ hg.symm, ← hg]
   refine (TopologicalAbelianization.lift_mk χ _).trans ?_
   rw [TopologicalAbelianization.lift_mk]
-  -- the composite continuous hom evaluates at `g` to `χ (ψ.autCongr g)` by definition
-  rfl
+  exact congrArg χ (AlgEquiv.autCongrContinuousMulEquiv_apply ψ (g : Ω ≃ₐ[K] Ω)).symm
 
 end TauCeti.PadicAlgCl
