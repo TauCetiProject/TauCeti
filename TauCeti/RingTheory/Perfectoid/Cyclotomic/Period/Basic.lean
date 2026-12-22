@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.Huber.Normed
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Huber.ValuedField
+import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Units
 
@@ -212,30 +212,16 @@ theorem xiTilde_mem_span_natCast_xi_pow (ε : S) :
     (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
     (Ideal.subset_span (by simp))
 
-/-- `ξ` is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p` in `W(S)`: modulo `p`, the cyclotomic
-polynomial `∑_{j < p} X ^ j` is `(X - 1) ^ (p - 1)`. -/
+/-- `ξ` is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p` in `W(S)`: `ξ` is the value of the
+cyclotomic polynomial `Φ_p` at `[ε^(1/p)]`, and `Φ_p(y) ≡ (y - 1) ^ (p - 1)` modulo `p`. -/
 theorem natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow (ε : S) :
     (p : WittVector p S) ∣ xi p ε - (frobeniusEquiv p S).symm (mu p ε) ^ (p - 1) := by
-  -- the integral polynomial `Φ_p - (X - 1) ^ (p - 1)` vanishes modulo `p`
-  have hmod : (Polynomial.cyclotomic p ℤ - (Polynomial.X - 1) ^ (p - 1)).map
-      (Int.castRingHom (ZMod p)) = 0 := by
-    rw [Polynomial.map_sub, Polynomial.map_cyclotomic_int, Polynomial.map_pow,
-      Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one, ← Polynomial.cyclotomic_one,
-      ← Polynomial.cyclotomic_mul_prime_eq_pow_of_not_dvd (ZMod p)
-        (Fact.out : p.Prime).not_dvd_one, one_mul, sub_self]
-  obtain ⟨q, hq⟩ : Polynomial.C (p : ℤ) ∣
-      Polynomial.cyclotomic p ℤ - (Polynomial.X - 1) ^ (p - 1) := by
-    refine (Polynomial.C_dvd_iff_dvd_coeff _ _).mpr fun i ↦ ?_
-    have hi := congrArg (fun f : Polynomial (ZMod p) ↦ f.coeff i) hmod
-    simp only [Polynomial.coeff_map, eq_intCast] at hi
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp hi
-  -- evaluate at `[ε ^ (1 / p)]`
-  set y := teichmuller p ((_root_.frobeniusEquiv S p).symm ε)
-  have h : ∑ j ∈ Finset.range p, y ^ j - (y - 1) ^ (p - 1) = p * Polynomial.aeval y q := by
-    have h := congrArg (Polynomial.aeval y) hq
-    simpa [Polynomial.cyclotomic_prime] using h
-  rw [xi_eq, frobeniusEquiv_symm_mu_eq]
-  exact ⟨_, h⟩
+  obtain ⟨w, hw⟩ := Polynomial.exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p
+    (teichmuller p ((_root_.frobeniusEquiv S p).symm ε)) 0
+  rw [zero_add, pow_one, Nat.totient_prime Fact.out, Polynomial.cyclotomic_prime,
+    Polynomial.eval_geom_sum] at hw
+  rw [xi_eq, frobeniusEquiv_symm_mu_eq, hw, add_sub_cancel_right]
+  exact dvd_mul_right _ _
 
 end Periods
 
