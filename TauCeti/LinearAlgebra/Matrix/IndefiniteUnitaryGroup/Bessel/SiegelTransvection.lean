@@ -23,7 +23,6 @@ to these `e_b`. The sum `σ` of its entries just above the diagonal on the frame
 
 ## Main results
 
-* `TauCeti.siegelTransvection_splitGram_apply`: the entries of `S(x, w, c)`.
 * `TauCeti.siegelTransvection_mem_besselU`, `TauCeti.siegelTransvection_mem_besselU_of_lt`:
   `S(x, w, c) ∈ U`.
 * `TauCeti.besselSimpleRootSum_siegelTransvection`: the value of `σ` on `S(x, w, c)`.
@@ -46,25 +45,20 @@ section SiegelUnipotent
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- The entry `(i, j)` of the Siegel transformation `S(x, w, c)` of the split form is
+omit [Fintype κ] [DecidableEq κ] in
+/-- For `x` in the span of the `e_a`, so is `star x`. -/
+private theorem star_apply_inr_eq_zero {x : BesselIndex ϱ κ → R} (hx : ∀ i, x (.inr i) = 0)
+    (i : (κ ⊕ Unit) ⊕ Fin ϱ) : star x (.inr i) = 0 := by
+  rw [Pi.star_apply, hx, star_zero]
+
+/-- The entry `(i, j)` of the Siegel transformation `S(x, w, c)` for the split form is
 `δ_{ij} + (w_i + c x_i) (star x J)_j - x_i (star w J)_j`. -/
-theorem siegelTransvection_splitGram_apply (x w : BesselIndex ϱ κ → R) (c : R)
+private theorem siegelTransvection_splitGram_one_apply (x w : BesselIndex ϱ κ → R) (c : R)
     (i j : BesselIndex ϱ κ) :
     (splitGram ϱ T).siegelTransvection (starRingEnd R) 1 x w c i j =
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j +
         (w i + c * x i) * (star x ᵥ* splitGram ϱ T) j - x i * (star w ᵥ* splitGram ϱ T) j := by
-  simp [siegelTransvection_def, vecMulVec_apply, starRingEnd_comp_eq_star]
-
-omit [DecidableEq κ] in
-/-- For `x` in the span of the `e_a`, the form `h(x, ·)` reads only the `e*`-coordinates:
-`(star x J)_j` vanishes unless `j` is some `e*_a`. -/
-theorem star_vecMul_splitGram_eq_zero_of_apply_inr_eq_zero {x : BesselIndex ϱ κ → R}
-    (hx : ∀ i, x (.inr i) = 0) {j : BesselIndex ϱ κ} (hj : ∀ a : Fin ϱ, j ≠ .inr (.inr a)) :
-    (star x ᵥ* splitGram ϱ T) j = 0 := by
-  rcases j with a | k | a
-  · simp [hx]
-  · simp [vecMul, dotProduct, Fintype.sum_sum_type, hx]
-  · exact absurd rfl (hj a)
+  rw [siegelTransvection_apply, starRingEnd_comp_eq_star, starRingEnd_comp_eq_star, one_mul]
 
 /-- **Siegel transformations along the `e_a` in `U`.** Let `x` lie in the span of the `e_a`, and
 suppose that `x_{e_a}` and `w_{e*_b}` are never both nonzero for `b ≤ a`. Then the Siegel
@@ -77,13 +71,14 @@ theorem siegelTransvection_mem_besselU (hJ : (splitGram ϱ T).IsHermitian)
     (hlow : ∀ a b : Fin ϱ, b ≤ a → x (.inl a) = 0 ∨ w (.inr (.inr b)) = 0) :
     unitaryGroupOf.siegelTransvection hJ hx hxw hc ∈ besselU ϱ T := by
   refine (mem_besselU_iff_forall_le ϱ T).2 fun i j hij ↦ ?_
-  rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_splitGram_apply]
+  rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_splitGram_one_apply]
   -- Both products vanish: in each, the coefficient of `x` and a coordinate `e*_b` of `w` meet
   -- with `b ≤ a`, or a coordinate of `x` off the `e_a` appears.
   have h₁ : (w i + c * x i) * (star x ᵥ* splitGram ϱ T) j = 0 := by
     rcases j with d | k | d
     · simp [hxe]
-    · rw [star_vecMul_splitGram_eq_zero_of_apply_inr_eq_zero hxe (by simp), mul_zero]
+    · rw [vecMul_splitGram_apply_eq_zero_of_apply_inr_eq_zero T (star_apply_inr_eq_zero hxe)
+        (by simp), mul_zero]
     · rw [vecMul_splitGram_apply_eStar, Pi.star_apply]
       rcases i with b | k | b
       · simp only [splitLevel_inl, splitLevel_eStar] at hij
@@ -116,9 +111,10 @@ theorem besselSimpleRootSum_siegelTransvection (hJ : (splitGram ϱ T).IsHermitia
       -∑ a : Fin ϱ, x (.inl a) * (star w ᵥ* splitGram ϱ T) (besselFrame a.succ) := by
   rw [besselSimpleRootSum_def, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_splitGram_apply,
+  rw [unitaryGroupOf.val_siegelTransvection, siegelTransvection_splitGram_one_apply,
     Matrix.one_apply_ne (besselFrame_injective.ne (Fin.castSucc_lt_succ (i := a)).ne),
-    star_vecMul_splitGram_eq_zero_of_apply_inr_eq_zero hxe, besselFrame_castSucc]
+    vecMul_splitGram_apply_eq_zero_of_apply_inr_eq_zero T (star_apply_inr_eq_zero hxe),
+    besselFrame_castSucc]
   · ring
   · intro b
     generalize a.succ = k
