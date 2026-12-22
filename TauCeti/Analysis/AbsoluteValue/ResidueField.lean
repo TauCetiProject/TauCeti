@@ -11,11 +11,11 @@ public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 # Absolute values with finite residue field
 
 An absolute value `v` has *finite residue field* (`AbsoluteValue.HasFiniteResidueField`) when
-finitely many elements represent all the classes of the elements with `v x ≤ 1` modulo those with
-`v x < 1`: there is a finite set `s` such that every `x` with `v x ≤ 1` has `v (x - y) < 1` for
-some `y ∈ s`. This is the elementary form, stated without a valuation ring, of the finiteness
+there is a finite set `s` such that every `x` with `v x ≤ 1` has `v (x - y) < 1` for some
+`y ∈ s`. This is the elementary form, stated without a valuation ring, of the finiteness
 condition in the second axiom of Artin and Whaples, beside the discreteness condition
-`AbsoluteValue.IsDiscrete`.
+`AbsoluteValue.IsDiscrete`. Axiom 2 imposes it only on nonarchimedean absolute values; for an
+archimedean `v` it carries no residue-field meaning.
 
 The condition depends only on the equivalence class of `v`
 (`AbsoluteValue.IsEquiv.hasFiniteResidueField_iff`, on any ring). For a
@@ -34,8 +34,12 @@ open IsLocalRing
 
 namespace AbsoluteValue
 
-/-- An absolute value has **finite residue field** if finitely many elements represent all the
-classes of `{x | v x ≤ 1}` modulo `{x | v x < 1}`. -/
+/-- An absolute value `v` has **finite residue field** if there is a finite set `s` such that
+every `x` with `v x ≤ 1` has `v (x - y) < 1` for some `y ∈ s`. For a nonarchimedean `v` on a
+field this says that the residue field of its valuation subring is finite
+(`AbsoluteValue.hasFiniteResidueField_iff_finite_residueField`). For an archimedean `v` there is
+no residue field and the condition has no such meaning: the real absolute value of `ℚ` satisfies
+it with `s = {-1/2, 1/2}`. -/
 def HasFiniteResidueField {R : Type*} [Ring R] (v : AbsoluteValue R ℝ) : Prop :=
   ∃ s : Finset R, ∀ x, v x ≤ 1 → ∃ y ∈ s, v (x - y) < 1
 
