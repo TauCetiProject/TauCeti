@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Topology.ContinuousMap.Algebra
 
 /-!
 # Strict ordering of line ensembles
@@ -20,7 +21,8 @@ For any linearly ordered codomain with closed order relation, the set of strictl
 configurations is a G-delta set, and hence Borel,
 for countably many curves on a sigma-compact time domain. For finitely many curves on
 compact time domains the set is open. Restriction along strictly increasing indices
-preserves strict ordering.
+preserves strict ordering, and so do scaling all curves by one positive constant and adding one
+function of time to all of them.
 -/
 
 public section
@@ -67,6 +69,15 @@ theorem IsStrictlyOrdered.comp {ι' T' : Type*} [TopologicalSpace ι'] [Preorder
   intro t
   simpa only [comp_apply, prodMap_apply, Prod.map_apply, Function.comp_def] using
     (h.strictAnti (g t)).comp_strictMono hf
+
+/-- Scaling every curve by the same positive constant and adding the same function of time to
+every curve does not change strict ordering. -/
+@[simp]
+theorem isStrictlyOrdered_smul_add_comp_snd_iff {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] {L : C(ι × T, 𝕜)} {c : 𝕜}
+    (hc : 0 < c) (φ : C(T, 𝕜)) :
+    (c • L + φ.comp ContinuousMap.snd).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
+  simp [isStrictlyOrdered_def, StrictAnti, hc]
 
 end ContinuousMap
 

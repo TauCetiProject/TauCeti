@@ -5,10 +5,13 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # The Airy kernel
@@ -36,6 +39,7 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
   positivity.
 * `TauCeti.abs_airyKernel_le`, `TauCeti.exists_abs_airyKernel_le`: exponential bounds on
   `[s, ∞) × [s, ∞)`.
+* `TauCeti.posSemidef_airyKernel`: the kernel is positive semidefinite.
 * `TauCeti.continuous_airyKernel`: the kernel is jointly continuous.
 * `TauCeti.integrableOn_airyKernel_self_Ioi`: the diagonal is integrable on every half-line
   `(s, ∞)`, so the Airy kernel has finite trace there.
@@ -210,6 +214,17 @@ theorem exists_abs_airyKernel_le (s : ℝ) :
     ∃ C, ∀ x y, s ≤ x → s ≤ y → |airyKernel x y| ≤ C * Real.exp (-x - y) := by
   obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg s
   exact ⟨C ^ 2 / 2, fun x y hx hy ↦ abs_airyKernel_le (fun u hu ↦ (hC u hu).1) hx hy⟩
+
+/-- **The Airy kernel is positive semidefinite**: it is the Gram kernel of the functions
+`t ↦ Ai(x + t)` in `L²(0, ∞)`. -/
+theorem posSemidef_airyKernel : (Matrix.of airyKernel).PosSemidef := by
+  have hL2 (x : ℝ) : MemLp (fun t ↦ Real.airyAi (x + t)) 2 (volume.restrict (Ioi 0)) := by
+    have := Real.differentiable_airyAi.continuous
+    rw [memLp_two_iff_integrable_sq (by fun_prop : Continuous _).aestronglyMeasurable]
+    simpa only [sq, IntegrableOn] using integrableOn_airyAi_add_mul_airyAi_add x x
+  convert posSemidef_integral_mul_star hL2 using 1
+  ext x y
+  simp only [Matrix.of_apply, airyKernel_def, star_trivial]
 
 /-- **Continuity of the Airy kernel**: `K_Ai` is jointly continuous on `ℝ × ℝ`. -/
 theorem continuous_airyKernel : Continuous (Function.uncurry airyKernel) := by

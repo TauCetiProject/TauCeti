@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
@@ -36,6 +37,7 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
 * `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
   `[s, ∞)`, for a constant `C` depending on `s`.
+* `Real.exists_forall_abs_airyAi_le`: `Ai` is bounded on `ℝ`.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
   `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
   and `Bi → ∞`.
@@ -340,6 +342,36 @@ theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
     exact key
   exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans hS,
     (le_add_of_nonneg_left (abs_nonneg _)).trans hS⟩
+
+/-- **`Ai` is bounded on the real line.** -/
+theorem _root_.Real.exists_forall_abs_airyAi_le : ∃ C, ∀ x, |Real.airyAi x| ≤ C := by
+  obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg (-1)
+  -- For `x < 0` the energy `Ai(x)² - Ai′(x)² / x` has derivative `Ai′(x)² / x² ≥ 0`.
+  set E : ℝ → ℝ := fun x ↦ Real.airyAi x ^ 2 - deriv Real.airyAi x ^ 2 / x
+  have hE {x : ℝ} (hx : x < 0) : HasDerivAt E (deriv Real.airyAi x ^ 2 / x ^ 2) x := by
+    have h₀ := (Real.differentiable_airyAi x).hasDerivAt.pow 2
+    have h₁ := ((Real.hasDerivAt_deriv_airyAi x).pow 2).div (hasDerivAt_id x) hx.ne
+    refine (h₀.sub h₁).congr_deriv ?_
+    simp only [id_eq, Pi.pow_apply]
+    field_simp [hx.ne]
+    ring
+  have hmono : MonotoneOn E (Iio 0) :=
+    monotoneOn_of_deriv_nonneg (convex_Iio 0)
+      (fun x hx ↦ (hE hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hE (interior_subset hx)).differentiableAt.differentiableWithinAt)
+      fun x hx ↦ by rw [(hE (interior_subset hx)).deriv]; positivity
+  refine ⟨max (C * Real.exp 1) (√(E (-1))), fun x ↦ ?_⟩
+  rcases le_total (-1) x with hx | hx
+  · have hC0 : 0 ≤ C := by simpa using (abs_nonneg _).trans (hC 0 (by norm_num)).1
+    refine ((hC x hx).1.trans ?_).trans (le_max_left _ _)
+    gcongr
+    linarith
+  · refine le_trans (Real.abs_le_sqrt ?_) (le_max_right _ _)
+    have hx0 : x < 0 := by linarith
+    refine le_trans ?_ (hmono hx0 (by norm_num : (-1 : ℝ) ∈ Iio 0) hx)
+    have := div_nonpos_of_nonneg_of_nonpos (sq_nonneg (deriv Real.airyAi x)) hx0.le
+    simp only [E]
+    linarith
 
 /-! ### The recessive solution -/
 
