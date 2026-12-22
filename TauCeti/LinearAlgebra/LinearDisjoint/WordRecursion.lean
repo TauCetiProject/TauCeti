@@ -18,8 +18,9 @@ for `i` in an index set and `n` a natural number. For a word `ω = i₁ ⋯ iₗ
 with the corresponding recursion on the word. Write `T_ω = T_{i₁} ⋯ T_{iₗ}`. This file gives
 conditions for the monomials of `ω` to be linearly independent, and conditions for them to span the
 elements `x` of a submodule `P` for which `T_ω⁻¹(x)` is in a second submodule `B`. The conditions
-on `P` and the `d i n` are about one letter at a time. The other conditions say that the monomials
-are in `P`, or that `T_ω⁻¹` maps them into `B`.
+on the `d i n` are about one letter at a time. The only conditions on longer words are that the
+monomials of the proper suffixes of `ω` are in `P`, or that `T_ω⁻¹` maps the monomials of `ω` into
+`B`.
 
 The intended application is to PBW monomials: `U` is a quantized enveloping algebra over a field,
 the `Tᵢ` are Lusztig's braid operators, the `d i n` are the divided powers of the generators `Eᵢ`,
