@@ -112,7 +112,7 @@ theorem gradientDescent_strongConvex_norm_rate
       ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖ := by
   have hpos : 0 < μ + K := by positivity
   have h := gradientDescent_strongConvex_rate (η := 2 / (μ + K)) hμ hs hf hmin (by positivity)
-    (by rw [div_mul_cancel₀ _ hpos.ne']) x₀ k
+    (div_mul_cancel₀ _ hpos.ne').le x₀ k
   -- At this step the factor of the squared-distance rate is a square.
   have hq : 1 - 2 * (2 / (μ + K)) * μ * K / (μ + K) = ((K - μ) / (K + μ)) ^ 2 := by
     field_simp
@@ -136,10 +136,7 @@ theorem gradientDescent_strongConvex_apply_rate (hs : StrongConvexOn Set.univ μ
   have hpl : PolyakLojasiewicz μ f := by
     rcases lt_or_ge 0 μ with hμ | hμ
     · exact hs.polyakLojasiewicz hμ hf.differentiable
-    · refine ⟨hbdd, fun x ↦ (mul_nonpos_of_nonpos_of_nonneg (by linarith) ?_).trans
-        (sq_nonneg _)⟩
-      rw [hinf]
-      exact sub_nonneg.2 (hmin x)
+    · exact .of_nonpos hμ hbdd
   simpa only [hinf] using gradientDescent_polyakLojasiewicz_rate hf hpl x₀ k
 
 end TauCeti
