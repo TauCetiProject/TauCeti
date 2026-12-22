@@ -540,6 +540,13 @@ theorem reexpandScalar_succ_succ (s t : ℤ_[p]) (n j : ℕ) :
     ring
   · simp [Nat.choose_eq_zero_of_lt hjn, Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_lt hjn)]
 
+/-- The binomial theorem in re-expansion scalars: `∑ⱼ wʲ R(n, j) = (s + t w)ⁿ`, the sum running
+over the degrees `j ≤ n`. -/
+theorem sum_pow_mul_reexpandScalar (s t w : ℤ_[p]) (n : ℕ) :
+    ∑ j ∈ Finset.range (n + 1), w ^ j * reexpandScalar s t n j = (s + t * w) ^ n := by
+  rw [add_comm s, add_pow]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [reexpandScalar_def]; ring
+
 omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
 /-- The coefficients `∑ₙ (n choose j) sⁿ⁻ʲ tʲ • cₙ` of `∑ₙ (s + t v)ⁿ • cₙ` in powers of `v`. -/
 noncomputable def reexpand (s t : ℤ_[p]) (c : ℕ → E) (j : ℕ) : E :=
