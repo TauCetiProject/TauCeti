@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Derived
+public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Examples.AlgebraicGeometry.Sites.Etale.ExtensionByZero
 
 /-!

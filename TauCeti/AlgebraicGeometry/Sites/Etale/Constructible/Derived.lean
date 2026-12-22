@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Extensions
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Kernels
 public import TauCeti.AlgebraicGeometry.Sites.Etale.FiniteLisse.Products
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
-public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 
 /-!
 # The bounded constructible derived category of étale sheaves
@@ -188,19 +187,21 @@ section Heart
 variable (X Λ) [IsNoetherianRing Λ]
 
 /-- **The heart of `Dᵇ_c(X, Λ)` is the category of constructible sheaves.** The inclusion places a
-constructible sheaf in degree `0`: see `ιHeart_boundedConstructible`. -/
+constructible sheaf in degree `0`: see `ιHeart_boundedConstructible`. On objects and morphisms,
+`simp` computes it with `ObjectProperty.ιHeart_tStructureHeart_obj_obj`,
+`ObjectProperty.ιHeart_tStructureHeart_map_hom` and `DerivedCategory.ιHeart_eq_singleFunctor`. -/
 noncomputable instance heartBoundedConstructible :
     ((X.boundedConstructible Λ).tStructure TStructure.t).Heart
       (X.constructibleSheaf Λ).FullSubcategory :=
-  heartOfSingleFunctor _ _ fun F ↦ boundedConstructible_singleFunctor_obj_iff F 0
+  ObjectProperty.tStructureHeart _ _ _ fun F ↦ boundedConstructible_singleFunctor_obj_iff F 0
 
-/-- The inclusion of the heart of `Dᵇ_c(X, Λ)` places a constructible sheaf in degree `0`. -/
-@[simp]
+/-- The inclusion of the heart of `Dᵇ_c(X, Λ)`, followed by that of `Dᵇ_c(X, Λ)`, places a
+constructible sheaf in degree `0`. -/
 lemma ιHeart_boundedConstructible :
     ((X.boundedConstructible Λ).tStructure TStructure.t).ιHeart
         (H := (X.constructibleSheaf Λ).FullSubcategory) ⋙ (X.boundedConstructible Λ).ι =
       (X.constructibleSheaf Λ).ι ⋙ singleFunctor _ 0 :=
-  ιHeart_heartOfSingleFunctor _ _ _
+  ObjectProperty.ιHeart_tStructureHeart _ _ _ _
 
 end Heart
 

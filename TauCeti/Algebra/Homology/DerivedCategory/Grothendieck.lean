@@ -28,12 +28,11 @@ rather than the larger universe of the category of sheaves. This choice does not
 which maps are inverted: `DerivedCategory.Q` is still the localization at all
 quasi-isomorphisms, without any boundedness assumption.
 
-Such a derived category has all coproducts indexed by types in the universe `w` relative to which
-the category is Grothendieck abelian, by the results of
-`TauCeti.Algebra.Homology.DerivedCategory.Coproduct`.
-`CategoryTheory.IsGrothendieckAbelian.hasColimitsOfShape_discrete_derivedCategory` records those
-indexed by types in `Type 0`, in particular countable ones, which are not found from these by
-instance resolution.
+Such a derived category has all coproducts indexed by `w`-small types, where `w` is the universe
+relative to which the category is Grothendieck abelian
+(`CategoryTheory.IsGrothendieckAbelian.hasColimitsOfShape_discrete_derivedCategory`, from the
+results of `TauCeti.Algebra.Homology.DerivedCategory.Coproduct`). In particular it has countable
+coproducts.
 
 ## References
 
@@ -45,7 +44,7 @@ public section
 
 open CategoryTheory Limits
 
-universe w' w v u
+universe w'' w' w v u
 
 namespace CategoryTheory.IsGrothendieckAbelian
 
@@ -66,11 +65,11 @@ noncomputable instance hasDerivedCategory : HasDerivedCategory.{w} C := by
   exact (HomologicalComplex.quasiIso C (.up ℤ)).hasLocalizationOfLocallySmall
     (HomologicalComplex.quasiIso C (.up ℤ)).Q
 
-/-- The derived category of a Grothendieck abelian category has all coproducts indexed by types in
-`Type 0`, in particular countable coproducts. -/
-instance hasColimitsOfShape_discrete_derivedCategory [HasDerivedCategory.{w'} C] (J : Type) :
-    HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
-  have : HasCoproducts.{0} C := hasCoproducts_shrink.{0, w}
+/-- The derived category of a Grothendieck abelian category has all coproducts indexed by `w`-small
+types, in particular countable coproducts. -/
+instance hasColimitsOfShape_discrete_derivedCategory [HasDerivedCategory.{w'} C] (J : Type w'')
+    [Small.{w} J] : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
+  have := hasCoproductsOfShape_of_small.{w} C J
   inferInstance
 
 end CategoryTheory.IsGrothendieckAbelian

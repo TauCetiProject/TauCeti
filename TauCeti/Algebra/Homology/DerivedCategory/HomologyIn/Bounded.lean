@@ -15,7 +15,8 @@ closed under isomorphisms, kernels, cokernels and extensions, and containing zer
 objects of `D(C)` with homology in `P` form a triangulated subcategory `Dᵇ_P(C)`, the property
 `TStructure.t.bounded ⊓ homologyIn P`, with the t-structure induced by the canonical one. An object
 of `C` placed in one degree lies in `Dᵇ_P(C)` exactly when it satisfies `P`, so the heart of
-`Dᵇ_P(C)` is `P` by `DerivedCategory.heartOfSingleFunctor`.
+`Dᵇ_P(C)` is `P` by `CategoryTheory.ObjectProperty.tStructureHeart` applied to
+`DerivedCategory.instHeartT`.
 
 Boundedness is a genuine condition. When the coproduct `⨁_{n ≥ 0} A⟦n⟧` exists in `D(C)`, its
 homology is `A` in every degree `≤ 0` and zero in the others, so it lies in `homologyIn P` when `A`
