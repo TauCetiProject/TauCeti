@@ -27,8 +27,10 @@ for their Petersson products over `Γ_V \ G(s)` (`TauCeti.adelicUnitaryGroup.pet
 * `TauCeti.FramedHermitianSpace.petersson_infiniteConv_infiniteConv`: for forms `F`, `F'` of
   type `e` and integrable `α`, `β` on `G_∞(s)`,
   `⟨R(α)F, R(β)F'⟩ = (∫∫ conj α(x) β(y) conj e(x⁻¹y) / e(1) dx dy) ⟨F, F'⟩`.
-* `TauCeti.FramedHermitianSpace.integral_infiniteConv_mul_infiniteConv`: the same for the integral
-  of `R(α)F · R(β)F'`, without conjugation, for a form `F` of type `conj e`.
+* `TauCeti.FramedHermitianSpace.integral_infiniteConv_mul_infiniteConv`: for a form `F` of type
+  `conj e`, a form `F'` of type `e` and integrable `α`, `β` on `G_∞(s)`,
+  `∫ R(α)F · R(β)F' = (∫∫ α(x) β(y) conj e(x⁻¹y) / e(1) dx dy) ∫ F F'`. Unlike in the formula for
+  the Petersson product, neither `α` nor `F` is conjugated.
 
 ## Attribution
 
@@ -154,7 +156,8 @@ theorem integral_infiniteConv_mul_infiniteConv (he : IsIdempotentKernel e μ')
     ∫ g, infiniteConv μ' α F g * infiniteConv μ' β F' g ∂V.rationalPoints.cutoffMeasure μ =
       (∫ x, ∫ y, α x * β y * (conj (e (x⁻¹ * y)) / e 1) ∂μ' ∂μ') *
         ∫ g, F g * F' g ∂V.rationalPoints.cutoffMeasure μ := by
-  have hα' : Integrable (star α) μ' := Complex.conjCLE.toContinuousLinearMap.integrable_comp hα
+  have hα' : Integrable (star α) μ' := by
+    simpa [Pi.star_def] using Complex.conjCLE.toContinuousLinearMap.integrable_comp hα
   -- The pairing is the Petersson product with the conjugate of the first factor.
   have h := petersson_infiniteConv_infiniteConv (μ := μ) he
     (star_mem_formsOfType (star_star e).symm hF) hF' hα' hβ

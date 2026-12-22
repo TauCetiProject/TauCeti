@@ -238,8 +238,9 @@ theorem star_mem_formsOfType (h : e' = star e) {F : V.BoundedAutomorphicFunction
   refine (mem_formsOfType_iff _).mpr fun he g ↦ ?_
   have he' : Integrable e μ := by
     simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp he
-  exact (congrFun (adelicUnitaryGroup.infiniteConv_star_star e F) g).trans
-    (congrArg star ((mem_formsOfType_iff F).mp hF he' g))
+  simp only [BoundedContinuousFunction.coe_star]
+  rw [adelicUnitaryGroup.infiniteConv_star_star, Pi.star_apply, Pi.star_apply,
+    (mem_formsOfType_iff F).mp hF he' g]
 
 /-- **Conjugate forms.** Complex conjugation `F ↦ conj F`, a conjugate linear map from forms of
 type `e` to forms of type `e' = conj e`. -/
