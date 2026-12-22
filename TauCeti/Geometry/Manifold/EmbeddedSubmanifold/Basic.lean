@@ -43,7 +43,7 @@ graphs in normed spaces are in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.No
 * `TauCeti.isOpen_setOf_isEmbeddedSubmanifoldAt`: it holds on an open set of points.
 * `TauCeti.isEmbeddedSubmanifoldAt_preimage_subtypeVal`: restriction to an open submanifold.
 * `Diffeomorph.isEmbeddedSubmanifoldAt_image_iff`: invariance under `C^r` diffeomorphisms.
-* `TauCeti.antitone_regularLocus`, `TauCeti.monotone_singularLocus`: dependence on `r`.
+* `TauCeti.regularLocus_antitone`, `TauCeti.singularLocus_monotone`: dependence on `r`.
 * `TauCeti.isOpen_preimage_subtypeVal_regularLocus`, `IsClosed.singularLocus`: the regular locus is
   open in `A`, and the singular locus of a closed set is closed.
 -/
@@ -66,8 +66,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- `IsEmbeddedSubmanifoldAt I r k A x`: near `x`, the set `A ⊆ M` is a `C^r` embedded
 `k`-dimensional submanifold. Some chart `φ` of `M` at `x`, valued in the model space `E` and `C^r`
 in both directions, carries the part of `A` in its domain onto the part of a `k`-dimensional
-subspace of `E` in its target. The point `x` is not required to belong to `A`: the predicate also
-holds at the points outside the closure of `A` when `k < dim E`. -/
+subspace of `E` in its target.
+
+The chart takes values in all of `E`, not in the range of `I`, so for a finite-dimensional real
+manifold no point of the boundary of `M` satisfies the predicate. The point `x` is not required to
+belong to `A`: if `M` is a boundaryless `C^r` manifold and `k < dim E`, the predicate also holds at
+the points outside the closure of `A`. -/
 def IsEmbeddedSubmanifoldAt (I : ModelWithCorners 𝕜 E H) (r : ℕ∞ω) (k : ℕ) (A : Set M) (x : M) :
     Prop :=
   ∃ (L : Submodule 𝕜 E) (φ : OpenPartialHomeomorph M E), Module.rank 𝕜 L = k ∧ x ∈ φ.source ∧
@@ -213,13 +217,13 @@ theorem singularLocus_empty : singularLocus I r k (∅ : Set M) = ∅ :=
 
 variable (I k A) in
 /-- The regular locus shrinks when the class of regularity grows. -/
-theorem antitone_regularLocus : Antitone fun r ↦ regularLocus I r k A :=
+theorem regularLocus_antitone : Antitone fun r ↦ regularLocus I r k A :=
   fun _ _ hr _ hx ↦ ⟨hx.1, hx.2.of_le hr⟩
 
 variable (I k A) in
 /-- The singular locus grows with the class of regularity. -/
-theorem monotone_singularLocus : Monotone fun r ↦ singularLocus I r k A :=
-  fun _ _ hr ↦ sdiff_subset_sdiff_right (antitone_regularLocus I k A hr)
+theorem singularLocus_monotone : Monotone fun r ↦ singularLocus I r k A :=
+  fun _ _ hr ↦ sdiff_subset_sdiff_right (regularLocus_antitone I k A hr)
 
 variable (I r k A) in
 /-- The regular locus of `A` is open in `A`. -/

@@ -51,9 +51,9 @@ theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.B
     Φ.transHomeomorph h.equiv.toHomeomorph, ?_, hx, isSliceChart_iff.2 fun y hy ↦ ?_,
     h.equiv.contDiff.contMDiff.comp_contMDiffOn hs,
     hs'.comp h.equiv.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy⟩
-  · have := (LinearEquiv.ofInjective ι hι).lift_rank_eq
+  · have := lift_rank_range_of_injective ι hι
     rw [hk, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_inj.1 (this.symm.trans (Cardinal.lift_natCast k).symm)
+    exact Cardinal.lift_eq_natCast_iff.1 this
   · rw [hΦ.mem_iff hy]
     constructor
     · intro hy0

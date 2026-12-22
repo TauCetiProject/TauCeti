@@ -20,12 +20,20 @@ the support only, not on the planes or on the multiplicity that `V` carries.
 
 * `reg^r V` is open in `spt ‖V‖ ∩ W` (`Euclidean.isOpen_preimage_subtypeVal_regularSet`) and
   `sing^r V` is closed in `W` (`Euclidean.isClosed_preimage_subtypeVal_singularSet`).
-* `reg^{r'} V ⊆ reg^r V` for `r ≤ r'` (`Euclidean.antitone_regularSet`).
+* `reg^{r'} V ⊆ reg^r V` for `r ≤ r'` (`Euclidean.regularSet_antitone`).
 * For open `W' ⊆ W`, the regular set of the restriction of `V` to `W'` is `reg^r V ∩ W'`
   (`Euclidean.regularSet_restrictOpens`), and likewise for the singular set.
 
 The same notions for varifolds on a manifold are in
 `TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Regular`.
+
+## References
+
+* M. Agnoletto, J. C. Correa Hoyos, M. F. da Silva, S. Nardulli, *Allard's interior ε-regularity
+  theorem in Alexandrov spaces*, arXiv 2504.10758v3, Definition 1.2 (the case `r = 1`).
+* L. Simon, *Stable minimal hypersurfaces in `ℝ^{N+1+ℓ}` with singular set an arbitrary closed
+  `K ⊆ {0} × ℝ^ℓ`*, Ann. of Math. 197 (2023), arXiv 2101.06401v2 (the case `r = ∞`, for
+  hypersurfaces).
 -/
 
 public section
@@ -79,14 +87,14 @@ theorem disjoint_regularSet_singularSet (r : ℕ∞ω) (V : Measure (W × grassm
   disjoint_regularLocus_singularLocus _ _ _ _
 
 /-- `reg^{r'} V ⊆ reg^r V` for `r ≤ r'`. -/
-theorem antitone_regularSet (V : Measure (W × grassmannian ℝ E k)) :
+theorem regularSet_antitone (V : Measure (W × grassmannian ℝ E k)) :
     Antitone fun r ↦ regularSet r V :=
-  antitone_regularLocus _ _ _
+  regularLocus_antitone _ _ _
 
 /-- `sing^r V ⊆ sing^{r'} V` for `r ≤ r'`. -/
-theorem monotone_singularSet (V : Measure (W × grassmannian ℝ E k)) :
+theorem singularSet_monotone (V : Measure (W × grassmannian ℝ E k)) :
     Monotone fun r ↦ singularSet r V :=
-  monotone_singularLocus _ _ _
+  singularLocus_monotone _ _ _
 
 /-- The regular set is open in the support of the weight in `W`. -/
 theorem isOpen_preimage_subtypeVal_regularSet (r : ℕ∞ω) (V : Measure (W × grassmannian ℝ E k)) :

@@ -22,13 +22,22 @@ the support only, not on the planes or on the multiplicity that `V` carries.
 * `reg^r V` is open in `spt ‖V‖`
   (`TauCeti.grassmannBundle.isOpen_preimage_subtypeVal_regularSet`) and `sing^r V` is closed
   (`TauCeti.grassmannBundle.isClosed_singularSet`).
-* `reg^{r'} V ⊆ reg^r V` for `r ≤ r'` (`TauCeti.grassmannBundle.antitone_regularSet`).
+* `reg^{r'} V ⊆ reg^r V` for `r ≤ r'` (`TauCeti.grassmannBundle.regularSet_antitone`).
 * For an open submanifold `U ⊆ B`, the regular set of the restriction of `V` to `U` is
   `reg^r V ∩ U`, as a subset of `U` (`TauCeti.grassmannBundle.regularSet_restrictOpens`), and
   likewise for the singular set.
 
 For varifolds on an open subset of a Euclidean space, in the form of measures on
 `W × Euclidean.grassmannian ℝ E k`, see `TauCeti.Geometry.MeasureTheory.Varifold.Regular`.
+
+## References
+
+* M. Agnoletto, J. C. Correa Hoyos, M. F. da Silva, S. Nardulli, *Allard's interior ε-regularity
+  theorem in Alexandrov spaces*, arXiv 2504.10758v3, Section 2 (varifolds on
+  Riemannian manifolds) and Definition 1.2 (the case `r = 1`).
+* L. Simon, *Stable minimal hypersurfaces in `ℝ^{N+1+ℓ}` with singular set an arbitrary closed
+  `K ⊆ {0} × ℝ^ℓ`*, Ann. of Math. 197 (2023), arXiv 2101.06401v2 (the case `r = ∞`, for
+  hypersurfaces).
 -/
 
 public section
@@ -92,15 +101,15 @@ theorem disjoint_regularSet_singularSet (r : ℕ∞ω) (V : Measure (grassmannBu
 
 variable (I) in
 /-- `reg^{r'} V ⊆ reg^r V` for `r ≤ r'`. -/
-theorem antitone_regularSet (V : Measure (grassmannBundle F E k)) :
+theorem regularSet_antitone (V : Measure (grassmannBundle F E k)) :
     Antitone fun r ↦ regularSet I r V :=
-  antitone_regularLocus _ _ _
+  regularLocus_antitone _ _ _
 
 variable (I) in
 /-- `sing^r V ⊆ sing^{r'} V` for `r ≤ r'`. -/
-theorem monotone_singularSet (V : Measure (grassmannBundle F E k)) :
+theorem singularSet_monotone (V : Measure (grassmannBundle F E k)) :
     Monotone fun r ↦ singularSet I r V :=
-  monotone_singularLocus _ _ _
+  singularLocus_monotone _ _ _
 
 variable (I) in
 /-- The regular set is open in the support of the weight. -/

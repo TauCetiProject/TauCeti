@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.LinearAlgebra.Trace
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -42,6 +43,7 @@ Hence no bound `|δV(X)| ≤ C sup |X|` holds for the fields supported in any cl
 
 * `Euclidean.weight_lineVarifold`: the weight of `Euclidean.lineVarifold a u P` is Lebesgue
   measure transported by `t ↦ a + t u`.
+* `Euclidean.support_weight_lineVarifold`: the support of this weight is the line `a + ℝu`.
 * `Euclidean.firstVariation_lineVarifold_apply`: `δV(X) = ∫ tr (P ∘ DX(a + t u)) dt`.
 * `Euclidean.firstVariation_verticalLift_verticalField`: `δV(X_n) = ∫ ψ(a + t u) dt`.
 * `Euclidean.not_exists_abs_firstVariation_verticalLift_le`: the vertical lift does not have
@@ -198,6 +200,17 @@ plane it carries. -/
 theorem weight_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
     weight (lineVarifold a u P) = (volume : Measure ℝ).map fun t => a + t • u := by
   rw [lineVarifold_def, weight_map_lineVarifoldParam]
+
+/-- The support of the weight of the line varifold is the line `a + ℝu`, whatever the plane it
+carries. For `u = 0` this is the point `a`. -/
+theorem support_weight_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
+    (weight (lineVarifold a u P)).support = range fun t : ℝ => a + t • u := by
+  rw [weight_lineVarifold, Measure.support_map_eq_closure_range _ Measure.support_eq_univ
+    (by fun_prop)]
+  refine IsClosed.closure_eq ?_
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  · exact (TauCeti.isClosedEmbedding_add_smul_left a hu).isClosed_range
 
 /-- Integrating against the line varifold is integrating along the parametrization
 `t ↦ (a + t u, P)`. -/
