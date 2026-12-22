@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
+public import TauCeti.Topology.Algebra.Projectivization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
 # The projective model of the complex ball
@@ -40,25 +43,25 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 * `TauCeti.ballHomeomorphProjectiveBall` and
   `TauCeti.closedBallHomeomorphProjectiveClosedBall`: its restrictions to the open and closed unit
   balls.
-* `TauCeti.projectivizationFinOneSumHomeomorph`: the homeomorphism of projective spaces induced by
-  the listing `TauCeti.finOneSumEquivFinSucc` of `Fin 1 ⊕ Fin n` as `Fin (n + 1)`.
 
 ## Main results
 
 * `TauCeti.isOpenEmbedding_euclideanToProjective`: `w ↦ [1 : w]` is an open embedding.
 * `TauCeti.euclideanToProjective_image_ball`, `TauCeti.euclideanToProjective_image_closedBall` and
   `TauCeti.euclideanToProjective_image_sphere`: the images of the balls and of the sphere.
+* `TauCeti.closure_projectiveBall` and `TauCeti.frontier_projectiveBall`: the closure and the
+  boundary of the projective ball are the sets of nonnegative and of null lines.
 * `TauCeti.toLin_smul_euclideanToProjective`: `g • [1 : w] = [1 : ballMap g w]`.
 * `TauCeti.toLin_smul_mem_projectiveBall_iff`: `U(1, q)` preserves the projective ball (likewise its
   closure and its boundary).
 * `TauCeti.toLin_smul_ballHomeomorphProjectiveBall` and
   `TauCeti.toLin_smul_closedBallHomeomorphProjectiveClosedBall`: the homeomorphisms with the
   projective models are `U(1, q)`-equivariant.
-* `TauCeti.projectivizationFinOneSumHomeomorph_euclideanToProjective`: for `q = Fin n`, the map
-  `w ↦ [1 : w]` is the inverse of the standard affine chart of index `0`.
-* `TauCeti.contMDiff_projectivizationFinOneSumHomeomorph_euclideanToProjective` and
-  `TauCeti.contMDiffOn_euclideanToProjective_symm_projectivizationFinOneSumHomeomorph_symm`: it and
-  its inverse are analytic for the standard atlas of projective space.
+* `TauCeti.reindex_euclideanToProjective`: for `q = Fin n`, the map `w ↦ [1 : w]` is the inverse of
+  the standard affine chart of index `0`.
+* `TauCeti.contMDiff_reindex_euclideanToProjective` and
+  `TauCeti.contMDiffOn_euclideanToProjective_symm_reindex_symm`: it and its inverse are analytic for
+  the standard atlas of projective space.
 
 ## References
 
@@ -97,9 +100,9 @@ def projectiveClosedBall : Set (ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)) :=
 
 variable (𝕜 q) in
 /-- The boundary of the projective ball: the null lines `[z]` in `Fin 1 ⊕ q → 𝕜`, with
-`⟨z, z⟩ = 0`, for the form of signature `(1, q)`. -/
+`⟨z, z⟩ = 0`, for the form of signature `(1, q)`. These are the isotropic points of the form. -/
 def projectiveSphere : Set (ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)) :=
-  {x | RCLike.re (star x.rep ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ x.rep) = 0}
+  (indefiniteDiagonal (Fin 1) q 𝕜).isotropicPoints (starRingEnd 𝕜)
 
 /-- The values of the form on the representatives of a line differ by positive factors. -/
 private theorem exists_pos_re_rep_eq {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
@@ -133,8 +136,9 @@ theorem mk_mem_projectiveClosedBall_iff {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0
 theorem mk_mem_projectiveSphere_iff {z : Fin 1 ⊕ q → 𝕜} (hz : z ≠ 0) :
     mk 𝕜 z hz ∈ projectiveSphere 𝕜 q ↔
       RCLike.re (star z ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ z) = 0 := by
-  obtain ⟨c, hc, h⟩ := exists_pos_re_rep_eq hz
-  rw [projectiveSphere, mem_ofPred_eq, h, mul_eq_zero_iff_left hc.ne']
+  have h : ⇑(starRingEnd 𝕜) ∘ z = star z := funext fun i ↦ starRingEnd_apply (z i)
+  rw [projectiveSphere, SetLike.mem_coe, mk_mem_isotropicPoints_iff, h,
+    star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re, RCLike.ofReal_eq_zero]
 
 /-- **A nonnegative line lies in the affine chart** `z₀ ≠ 0`: the form is negative definite on the
 hyperplane `z₀ = 0`. -/
@@ -142,25 +146,29 @@ theorem projectiveClosedBall_subset_affineOpen :
     projectiveClosedBall 𝕜 q ⊆ affineOpen (Sum.inl 0) := by
   intro x hx
   induction x using Projectivization.ind with | h z hz =>
-  rw [mk_mem_projectiveClosedBall_iff, star_dotProduct_indefiniteDiagonal_mulVec_self,
-    RCLike.ofReal_re] at hx
+  rw [mk_mem_projectiveClosedBall_iff] at hx
   rw [mk_mem_affineOpen_iff]
-  intro h0
-  have h1 : ∑ j, ‖z (Sum.inr j)‖ ^ 2 ≤ 0 := by simpa [h0] using hx
-  have h2 := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ by positivity).1
-    (h1.antisymm (Finset.sum_nonneg fun j _ ↦ by positivity))
-  refine hz (funext fun i ↦ ?_)
-  rcases i with i | j
-  · rwa [Fin.fin_one_eq_zero i]
-  · simpa using h2 j (Finset.mem_univ j)
+  exact fun h0 ↦ hz (eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero hx
+    fun i ↦ by rwa [Fin.fin_one_eq_zero i])
 
 theorem projectiveBall_subset_projectiveClosedBall :
     projectiveBall 𝕜 q ⊆ projectiveClosedBall 𝕜 q :=
   fun _ hx ↦ le_of_lt (α := ℝ) hx
 
 theorem projectiveSphere_subset_projectiveClosedBall :
-    projectiveSphere 𝕜 q ⊆ projectiveClosedBall 𝕜 q :=
-  fun _ hx ↦ ge_of_eq (α := ℝ) hx
+    projectiveSphere 𝕜 q ⊆ projectiveClosedBall 𝕜 q := by
+  intro x hx
+  induction x using Projectivization.ind with | h z hz =>
+  rw [mk_mem_projectiveSphere_iff] at hx
+  rw [mk_mem_projectiveClosedBall_iff, hx]
+
+/-- The nonnegative lines that are not positive are the null lines. -/
+theorem projectiveClosedBall_sdiff_projectiveBall :
+    projectiveClosedBall 𝕜 q \ projectiveBall 𝕜 q = projectiveSphere 𝕜 q := by
+  ext x
+  induction x using Projectivization.ind with | h z hz =>
+  rw [mem_sdiff, mk_mem_projectiveClosedBall_iff, mk_mem_projectiveBall_iff,
+    mk_mem_projectiveSphere_iff, not_lt, and_comm, ← le_antisymm_iff]
 
 end Sets
 
@@ -209,8 +217,9 @@ noncomputable def euclideanToProjective :
     rw [h]
     exact (continuous_apply _).comp_continuousOn (continuousOn_normalizedRep (continuous_apply _))
 
-/-- `euclideanToProjective` sends `w` to the line `[1 : w]`. -/
-@[simp]
+/-- `euclideanToProjective` sends `w` to the line `[1 : w]`. This is not a simp lemma, so that
+`simp` can use the lemmas on `euclideanToProjective` such as
+`euclideanToProjective_mem_projectiveBall_iff`. -/
 theorem euclideanToProjective_apply (w : EuclideanSpace 𝕜 q) :
     euclideanToProjective 𝕜 q w = mk 𝕜 (Sum.elim (1 : Fin 1 → 𝕜) w.ofLp) (sumElim_one_ne_zero _) :=
   (rfl)
@@ -259,24 +268,27 @@ private theorem re_form_sumElim_one (w : EuclideanSpace 𝕜 q) :
   simp
 
 /-- The line `[1 : w]` is positive exactly when `‖w‖ < 1`. -/
+@[simp]
 theorem euclideanToProjective_mem_projectiveBall_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveBall 𝕜 q ↔ ‖w‖ < 1 := by
   rw [euclideanToProjective_apply, mk_mem_projectiveBall_iff, re_form_sumElim_one, sub_pos,
     sq_lt_one_iff₀ (norm_nonneg w)]
 
 /-- The line `[1 : w]` is nonnegative exactly when `‖w‖ ≤ 1`. -/
+@[simp]
 theorem euclideanToProjective_mem_projectiveClosedBall_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveClosedBall 𝕜 q ↔ ‖w‖ ≤ 1 := by
   rw [euclideanToProjective_apply, mk_mem_projectiveClosedBall_iff, re_form_sumElim_one, sub_nonneg,
     sq_le_one_iff₀ (norm_nonneg w)]
 
 /-- The line `[1 : w]` is null exactly when `‖w‖ = 1`. -/
+@[simp]
 theorem euclideanToProjective_mem_projectiveSphere_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveSphere 𝕜 q ↔ ‖w‖ = 1 := by
   rw [euclideanToProjective_apply, mk_mem_projectiveSphere_iff, re_form_sumElim_one, sub_eq_zero,
     eq_comm, pow_eq_one_iff_of_nonneg (norm_nonneg w) two_ne_zero]
 
-/-- A subset of the affine open `z₀ ≠ 0` is the image of its preimage under `w ↦ [1 : w]`. -/
+/-- A set of nonnegative lines is the image of its preimage under `w ↦ [1 : w]`. -/
 private theorem image_euclideanToProjective_eq {s : Set (EuclideanSpace 𝕜 q)}
     {t : Set (ℙ 𝕜 (Fin 1 ⊕ q → 𝕜))} (ht : t ⊆ projectiveClosedBall 𝕜 q)
     (h : ∀ w, euclideanToProjective 𝕜 q w ∈ t ↔ w ∈ s) : euclideanToProjective 𝕜 q '' s = t := by
@@ -321,6 +333,11 @@ theorem closure_projectiveBall : closure (projectiveBall 𝕜 q) = projectiveClo
     ← closure_ball _ one_ne_zero]
   exact image_closure_subset_closure_image isOpenEmbedding_euclideanToProjective.continuous
 
+/-- The boundary of the projective ball is the set of null lines. -/
+theorem frontier_projectiveBall : frontier (projectiveBall 𝕜 q) = projectiveSphere 𝕜 q := by
+  rw [isOpen_projectiveBall.frontier_eq, closure_projectiveBall,
+    projectiveClosedBall_sdiff_projectiveBall]
+
 variable (𝕜 q) in
 /-- The homeomorphism `w ↦ [1 : w]` from the open unit ball onto the projective ball. -/
 noncomputable def ballHomeomorphProjectiveBall :
@@ -361,18 +378,14 @@ theorem coe_closedBallHomeomorphProjectiveClosedBall_symm_apply (x : projectiveC
 
 /-! ### The action of `U(1, q)` -/
 
-/-- The action of `toLin g` on a vector is multiplication by the matrix `g`. -/
-private theorem toLin_smul_eq_mulVec (g : GL (Fin 1 ⊕ q) 𝕜) (z : Fin 1 ⊕ q → 𝕜) :
-    GeneralLinearGroup.toLin g • z = (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ z := by
-  rw [Units.smul_def, Module.End.smul_def, GeneralLinearGroup.toLin_apply, mulVecLin_apply]
-
 /-- Elements of `U(1, q)` preserve the value of the form of signature `(1, q)`. -/
 private theorem form_toLin_smul (g : TauCeti.Matrix.indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (z : Fin 1 ⊕ q → 𝕜) :
     star (GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • z) ⬝ᵥ
         indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ (GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • z) =
       star z ⬝ᵥ indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ z := by
-  rw [toLin_smul_eq_mulVec, mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property z z]
+  rw [GeneralLinearGroup.toLin_smul_eq_mulVec,
+    mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property z z]
 
 /-- **The fractional linear map is the projective transformation** read through `w ↦ [1 : w]`:
 `g • [1 : w] = [1 : ballMap g w]` where the denominator of `ballMap g` does not vanish. -/
@@ -382,7 +395,8 @@ theorem toLin_smul_euclideanToProjective {g : GL (Fin 1 ⊕ q) 𝕜} {w : Euclid
       euclideanToProjective 𝕜 q (GeneralLinearGroup.ballMap g w) := by
   rw [euclideanToProjective_apply, euclideanToProjective_apply, smul_mk, mk_eq_mk_iff']
   refine ⟨GeneralLinearGroup.ballMapDenom g w, ?_⟩
-  rw [GeneralLinearGroup.sumElim_one_ballMap hw, smul_inv_smul₀ hw, toLin_smul_eq_mulVec]
+  rw [GeneralLinearGroup.sumElim_one_ballMap hw, smul_inv_smul₀ hw,
+    GeneralLinearGroup.toLin_smul_eq_mulVec]
 
 /-- Elements of `U(1, q)` preserve the projective ball. -/
 @[simp]
@@ -445,74 +459,47 @@ section Fin
 
 variable {n : ℕ}
 
-variable (𝕜 n) in
-/-- The homeomorphism of projective spaces that lists the coordinates `Fin 1 ⊕ Fin n` as
-`Fin (n + 1)`, with the coordinate of `Fin 1` first. -/
-noncomputable def projectivizationFinOneSumHomeomorph :
-    ℙ 𝕜 (Fin 1 ⊕ Fin n → 𝕜) ≃ₜ ℙ 𝕜 (Fin (n + 1) → 𝕜) :=
-  (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finOneSumEquivFinSucc n)).mapProjectivization
-
-@[simp]
-theorem projectivizationFinOneSumHomeomorph_mk {z : Fin 1 ⊕ Fin n → 𝕜} (hz : z ≠ 0) :
-    projectivizationFinOneSumHomeomorph 𝕜 n (mk 𝕜 z hz) =
-      mk 𝕜 (z ∘ (finOneSumEquivFinSucc n).symm)
-        (fun h ↦ hz ((finOneSumEquivFinSucc n).symm.surjective.injective_comp_right h)) := by
-  rw [projectivizationFinOneSumHomeomorph, ContinuousLinearEquiv.mapProjectivization_mk]
-  congr 1
-  funext i
-  obtain ⟨j, rfl⟩ := (finOneSumEquivFinSucc n).surjective i
-  rw [Function.comp_apply, Equiv.symm_apply_apply]
-  exact Equiv.piCongrLeft_apply_apply (fun _ ↦ 𝕜) (finOneSumEquivFinSucc n) z j
-
-@[simp]
-theorem projectivizationFinOneSumHomeomorph_symm_mk {z : Fin (n + 1) → 𝕜} (hz : z ≠ 0) :
-    (projectivizationFinOneSumHomeomorph 𝕜 n).symm (mk 𝕜 z hz) =
-      mk 𝕜 (z ∘ finOneSumEquivFinSucc n)
-        (fun h ↦ hz ((finOneSumEquivFinSucc n).surjective.injective_comp_right h)) := by
-  rw [Homeomorph.symm_apply_eq, projectivizationFinOneSumHomeomorph_mk]
-  congr 1
-  rw [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
-
 /-- **The map `w ↦ [1 : w]` is the inverse of the standard affine chart of index `0`** of
 `ℙ 𝕜 (Fin (n + 1) → 𝕜)`, once the coordinates `Fin 1 ⊕ Fin n` are listed as `Fin (n + 1)`. -/
-theorem projectivizationFinOneSumHomeomorph_euclideanToProjective
-    (w : EuclideanSpace 𝕜 (Fin n)) :
-    projectivizationFinOneSumHomeomorph 𝕜 n (euclideanToProjective 𝕜 (Fin n) w) =
+theorem reindex_euclideanToProjective (w : EuclideanSpace 𝕜 (Fin n)) :
+    Projectivization.reindex 𝕜 (finOneSumEquivFinSucc n) (euclideanToProjective 𝕜 (Fin n) w) =
       (affineChart 0).symm w.ofLp := by
-  rw [euclideanToProjective_apply, projectivizationFinOneSumHomeomorph_mk, affineChart_symm_apply]
+  rw [euclideanToProjective_apply, Projectivization.reindex_mk, affineChart_symm_apply]
   congr 1
   rw [Equiv.comp_symm_eq]
   funext i
   rcases i with i | i <;> simp
 
 /-- The inverse of `w ↦ [1 : w]` is the standard affine chart of index `0`. -/
-theorem euclideanToProjective_symm_projectivizationFinOneSumHomeomorph_symm
-    (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
-    (euclideanToProjective 𝕜 (Fin n)).symm ((projectivizationFinOneSumHomeomorph 𝕜 n).symm x) =
+theorem euclideanToProjective_symm_reindex_symm (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
+    (euclideanToProjective 𝕜 (Fin n)).symm
+        ((Projectivization.reindex 𝕜 (finOneSumEquivFinSucc n)).symm x) =
       WithLp.toLp 2 (affineChart 0 x) := by
   induction x using Projectivization.ind with | h z hz =>
-  rw [projectivizationFinOneSumHomeomorph_symm_mk]
+  rw [Projectivization.reindex_symm, Projectivization.reindex_mk]
   ext i
   simp
 
 /-- **The map `w ↦ [1 : w]` is analytic** (and `C^r` for every `r`) for the standard atlas of
 projective space. -/
-theorem contMDiff_projectivizationFinOneSumHomeomorph_euclideanToProjective (r : ℕ∞ω) :
+theorem contMDiff_reindex_euclideanToProjective (r : ℕ∞ω) :
     ContMDiff 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) 𝓘(𝕜, Fin n → 𝕜) r fun w ↦
-      projectivizationFinOneSumHomeomorph 𝕜 n (euclideanToProjective 𝕜 (Fin n) w) := by
-  simp only [projectivizationFinOneSumHomeomorph_euclideanToProjective]
+      Projectivization.reindex 𝕜 (finOneSumEquivFinSucc n) (euclideanToProjective 𝕜 (Fin n) w) := by
+  simp only [reindex_euclideanToProjective]
   exact (contMDiff_affineChart_symm 0 r).comp
     (EuclideanSpace.equiv (Fin n) 𝕜).contDiff.contMDiff
 
 /-- The inverse of `w ↦ [1 : w]` is analytic (and `C^r` for every `r`) on the affine open of index
-`0`, for the standard atlas of projective space. So `w ↦ [1 : w]` is a diffeomorphism, for `𝕜 = ℂ` a
-biholomorphism, from the unit ball onto the projective ball. -/
-theorem contMDiffOn_euclideanToProjective_symm_projectivizationFinOneSumHomeomorph_symm
-    (r : ℕ∞ω) :
+`0`, for the standard atlas of projective space. Together with
+`contMDiff_reindex_euclideanToProjective`, this says that `w ↦ [1 : w]`, followed by the
+relabelling `Projectivization.reindex` of the coordinates `Fin 1 ⊕ Fin n` as `Fin (n + 1)`,
+identifies the unit ball analytically with the image of the projective ball in
+`ℙ 𝕜 (Fin (n + 1) → 𝕜)`. -/
+theorem contMDiffOn_euclideanToProjective_symm_reindex_symm (r : ℕ∞ω) :
     ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) r
       (fun x ↦ (euclideanToProjective 𝕜 (Fin n)).symm
-        ((projectivizationFinOneSumHomeomorph 𝕜 n).symm x)) (affineOpen 0) := by
-  simp only [euclideanToProjective_symm_projectivizationFinOneSumHomeomorph_symm]
+        ((Projectivization.reindex 𝕜 (finOneSumEquivFinSucc n)).symm x)) (affineOpen 0) := by
+  simp only [euclideanToProjective_symm_reindex_symm]
   exact (EuclideanSpace.equiv (Fin n) 𝕜).symm.contDiff.contMDiff.comp_contMDiffOn
     (contMDiffOn_affineChart 0 r)
 
