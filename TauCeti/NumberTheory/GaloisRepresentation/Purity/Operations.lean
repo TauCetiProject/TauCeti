@@ -368,9 +368,9 @@ section IsIotaPureOutside
 
 variable {ι : E →+* ℂ} {r : ℝ}
 
-/-- A product of `card s` Frobenius eigenvalues at a place `v ∉ T` of a representation `ι`-pure of
-weight `r` outside `T`, taken with multiplicity from the complex roots of the characteristic
-polynomial, has norm `q v ^ (card s * r / 2)`. -/
+/-- For a representation `ι`-pure of weight `r` outside `T`, a product of `card s` complex numbers,
+each a root of the image under `ι` of the Frobenius characteristic polynomial at a place `v ∉ T`
+(repetitions allowed), has norm `q v ^ (card s * r / 2)`. -/
 theorem IsIotaPureOutside.norm_multiset_prod (h : ρ.IsIotaPureOutside ι I F q T r) {v : κ}
     (hv : v ∉ T) {s : Multiset ℂ} (hs : ∀ z ∈ s, z ∈ ((ρ (F v)).charpoly.map ι).roots) :
     ‖s.prod‖ = (q v : ℝ) ^ (Multiset.card s * r / 2) := by
