@@ -21,6 +21,10 @@ them. If `F` is left exact, a resolution by such objects computes `RⁿF`.
 If `F` also preserves injectives, it carries an injective resolution of an acyclic
 object to an injective resolution. This compares acyclicity for `G` after `F`
 with acyclicity for `F ⋙ G`.
+
+If `F` and `G` are left exact and `F` sends injective objects to `G`-acyclic objects, then
+`Rⁿ (F ⋙ G) A ≅ Rⁿ G (F A)` for every `F`-acyclic object `A`
+(`Functor.rightDerivedCompObjIsoOfRightAcyclic`).
 -/
 
 public section
@@ -200,6 +204,84 @@ theorem rightAcyclic_obj_of_comp {E : Type*} [Category* E] [Abelian E] [EnoughIn
   exact (hFG q).of_iso (J.isoRightDerivedObj G (q + 1) ≪≫
     HomologicalComplex.homologyMapIso (e.app I.cocomplex) (q + 1) ≪≫
     (I.isoRightDerivedObj (F ⋙ G) (q + 1)).symm)
+
+section Comp
+
+variable {E : Type*} [Category* E] [Abelian E] [EnoughInjectives D] (F : C ⥤ D) [F.Additive]
+  [PreservesFiniteLimits F] (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G]
+  (hFG : ∀ I : C, Injective I → G.rightAcyclic (F.obj I))
+
+/-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
+objects. If `A` is acyclic for `F`, then the right derived functors of `F ⋙ G` at `A` are those of
+`G` at `F.obj A`. The isomorphism is computed on injective resolutions by
+`rightDerivedCompObjIsoOfRightAcyclic_hom_comp_isoRightDerivedObj_hom`. -/
+def rightDerivedCompObjIsoOfRightAcyclic {A : C} (hA : F.rightAcyclic A) (n : ℕ) :
+    ((F ⋙ G).rightDerived n).obj A ≅ (G.rightDerived n).obj (F.obj A) :=
+  let I := injectiveResolution A
+  have := F.quasiIso_mapResolutionι_of_rightAcyclic I hA
+  I.isoRightDerivedObj (F ⋙ G) n ≪≫
+    (HomologicalComplex.homologyMapIso ((Functor.mapHomologicalComplexCompIso
+      (Iso.refl (F ⋙ G)) (.up ℕ)).app I.cocomplex) n).symm ≪≫
+    (G.rightDerivedObjIsoOfAcyclicResolution (F.mapResolutionι I)
+      (fun m ↦ hFG _ (I.injective m)) n).symm
+
+/-- The isomorphism `Rⁿ (F ⋙ G) A ≅ Rⁿ G (F A)` on injective resolutions `I` of `A` and `J` of
+`F A`: for a map `φ : F I ⟶ J` under `F A`, it is the map induced by `G φ` on the cohomology of
+`G (F I)` and `G J`. -/
+@[reassoc]
+theorem rightDerivedCompObjIsoOfRightAcyclic_hom_comp_isoRightDerivedObj_hom {A : C}
+    (hA : F.rightAcyclic A) (n : ℕ) (I : InjectiveResolution A)
+    (J : InjectiveResolution (F.obj A))
+    (φ : (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex ⟶ J.cocomplex)
+    (hφ : F.mapResolutionι I ≫ φ = J.ι) :
+    (F.rightDerivedCompObjIsoOfRightAcyclic G hFG hA n).hom ≫ (J.isoRightDerivedObj G n).hom =
+      (I.isoRightDerivedObj (F ⋙ G) n).hom ≫
+        HomologicalComplex.homologyMap ((Functor.mapHomologicalComplexCompIso
+          (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I.cocomplex) n ≫
+        (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map φ := by
+  let I₀ := injectiveResolution A
+  have := F.quasiIso_mapResolutionι_of_rightAcyclic I₀ hA
+  -- Compare the chosen resolution `I₀` with `I`.
+  let ψ : I₀.cocomplex ⟶ I.cocomplex := InjectiveResolution.desc (𝟙 A) I I₀
+  have hψ : I₀.ι ≫ ψ = I.ι := by
+    rw [InjectiveResolution.desc_commutes, CategoryTheory.Functor.map_id, Category.id_comp]
+  have h₁ : (I₀.isoRightDerivedObj (F ⋙ G) n).hom ≫
+      ((F ⋙ G).mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map ψ =
+        (I.isoRightDerivedObj (F ⋙ G) n).hom := by
+    have h := InjectiveResolution.isoRightDerivedObj_hom_naturality (𝟙 A) I₀ I ψ
+      (by rw [← HomologicalComplex.comp_f, hψ, Category.id_comp]) (F ⋙ G) n
+    rw [← h, CategoryTheory.Functor.map_id, Category.id_comp]
+  have h₂ := G.rightDerivedObjIsoOfAcyclicResolution_hom_comp_homologyMap (F.mapResolutionι I₀)
+    (fun m ↦ hFG _ (I₀.injective m)) n J ((F.mapHomologicalComplex _).map ψ ≫ φ) (by
+      rw [← hφ, mapResolutionι_def, mapResolutionι_def, Category.assoc, ← hψ,
+        CategoryTheory.Functor.map_comp, Category.assoc, Category.assoc])
+  have h₃ : HomologicalComplex.homologyMap ((Functor.mapHomologicalComplexCompIso
+        (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I₀.cocomplex) n ≫
+      (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map
+        ((F.mapHomologicalComplex _).map ψ) =
+      ((F ⋙ G).mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map ψ ≫
+        HomologicalComplex.homologyMap ((Functor.mapHomologicalComplexCompIso
+          (Iso.refl (F ⋙ G)) (.up ℕ)).inv.app I.cocomplex) n :=
+    (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
+      ((congrArg (HomologicalComplex.homologyMap · n) ((Functor.mapHomologicalComplexCompIso
+        (Iso.refl (F ⋙ G)) (.up ℕ)).inv.naturality ψ).symm).trans
+        (HomologicalComplex.homologyMap_comp _ _ _))
+  have h₄ := congrArg (· ≫
+    (G.mapHomologicalComplex _ ⋙ HomologicalComplex.homologyFunctor _ _ n).map φ) h₃
+  simp only [Category.assoc] at h₄
+  rw [← h₁, Category.assoc, ← h₄, ← CategoryTheory.Functor.map_comp, ← h₂]
+  simp [rightDerivedCompObjIsoOfRightAcyclic, I₀]
+
+include hFG in
+/-- Let `F` and `G` be left exact, and suppose that `F` sends injective objects to `G`-acyclic
+objects. If `X` is acyclic for `F` and `F.obj X` is acyclic for `G`, then `X` is acyclic for
+`F ⋙ G`. -/
+theorem rightAcyclic_comp {X : C} (hF : F.rightAcyclic X) (hG : G.rightAcyclic (F.obj X)) :
+    (F ⋙ G).rightAcyclic X :=
+  ((F ⋙ G).rightAcyclic_iff X).2 fun q ↦ ((G.rightAcyclic_iff _).1 hG q).of_iso
+    (F.rightDerivedCompObjIsoOfRightAcyclic G hFG hF (q + 1))
+
+end Comp
 
 end Functor
 
