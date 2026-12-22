@@ -61,21 +61,33 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
     isoWhiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) E.inverse ≪≫
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
 
+/-- The restriction isomorphism is the associator, followed by the isomorphism that
+`CategoryTheory.Iso.compInverseIso` gives for the equivalence `D ≌ Karoubi D`. -/
+theorem toKaroubiCompFunctorExtensionIso_eq [IsIdempotentComplete D] (F : C ⥤ D) :
+    F.toKaroubiCompFunctorExtensionIso =
+      (Functor.associator (toKaroubi C) ((functorExtension₂ C D).obj F)
+        (toKaroubiEquivalence D).inverse).symm ≪≫
+      Iso.compInverseIso (G := F) (H := toKaroubiEquivalence D)
+        ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) :=
+  (rfl)
+
 theorem toKaroubiCompFunctorExtensionIso_hom_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
     F.toKaroubiCompFunctorExtensionIso.hom.app X =
       (toKaroubiEquivalence D).inverse.map
           (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).hom.app F).app X) ≫
-        (toKaroubiEquivalence D).unitIso.inv.app (F.obj X) :=
-  -- Up to the definition of `functorExtension`, the other factors of the composite are identities.
-  (Category.id_comp _).trans (congrArg (_ ≫ ·) ((Category.id_comp _).trans (Category.comp_id _)))
+        (toKaroubiEquivalence D).unitIso.inv.app (F.obj X) := by
+  rw [toKaroubiCompFunctorExtensionIso_eq]
+  -- The components of the associator are identities.
+  exact (Category.id_comp _).trans (Iso.compInverseIso_hom_app ..)
 
 theorem toKaroubiCompFunctorExtensionIso_inv_app [IsIdempotentComplete D] (F : C ⥤ D) (X : C) :
     F.toKaroubiCompFunctorExtensionIso.inv.app X =
       (toKaroubiEquivalence D).unitIso.hom.app (F.obj X) ≫
         (toKaroubiEquivalence D).inverse.map
-          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).inv.app F).app X) :=
-  -- Up to the definition of `functorExtension`, the other factors of the composite are identities.
-  (Category.comp_id _).trans (congrArg (· ≫ _) ((Category.comp_id _).trans (Category.id_comp _)))
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).inv.app F).app X) := by
+  rw [toKaroubiCompFunctorExtensionIso_eq]
+  -- The components of the associator are identities.
+  exact (Category.comp_id _).trans (Iso.compInverseIso_inv_app ..)
 
 end Functor
 
