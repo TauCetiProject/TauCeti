@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
-public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LinearAction
 import TauCeti.LinearAlgebra.CrossProduct
 
