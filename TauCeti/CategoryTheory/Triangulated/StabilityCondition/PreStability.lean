@@ -37,6 +37,8 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
 
 * `TauCeti.PreStabilityCondition.Z_ne_zero_of_mem`: the central charge of a nonzero object of a
   slice is nonzero.
+* `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`: the central charge of an object of
+  `P(φ)` is `|Z(v[E])| · exp (iπφ)`.
 * `TauCeti.PreStabilityCondition.mass_eq_sum_factor`: the mass is the sum of the norms of the
   central charges of the factors of any Harder–Narasimhan filtration of `E`.
 * `TauCeti.PreStabilityCondition.norm_Z_le_mass`: `|Z(v[E])| ≤ σ.mass E`.
@@ -58,6 +60,11 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   Definition 5.1, the paragraph after Lemma 5.2, and Proposition 8.1.
 * Arend Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), Definition 2.2.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `TopSlice.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Foundation/` (MIT licence). Its
+  `charge_eq_real_mul_of_P` is followed by `TauCeti.PreStabilityCondition.Z_eq_norm_mul_exp_of_mem`
+  and its `factor_term` by `TauCeti.PreStabilityCondition.im_exp_mul_Z_of_mem`.
 -/
 
 public section
@@ -98,6 +105,31 @@ theorem Z_ne_zero_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) (hE' : ¬ IsZero E)
   obtain ⟨m, hm, h⟩ := σ.mem_ray φ E hE hE'
   rw [h]
   exact mul_ne_zero (Complex.ofReal_ne_zero.2 hm.ne') (Complex.exp_ne_zero _)
+
+/-- The central charge of an object `E` of the slice `P(φ)` is `|Z(v[E])| · exp (iπφ)`, a zero
+object included. -/
+theorem Z_eq_norm_mul_exp_of_mem {φ : ℝ} (hE : σ.slicing.P φ E) :
+    σ.Z (v (TriangulatedK0.of E)) =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Complex.exp (((Real.pi * φ : ℝ) : ℂ) * Complex.I) := by
+  by_cases hE' : IsZero E
+  · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
+  obtain ⟨m, hm, h⟩ := σ.mem_ray φ E hE hE'
+  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
+
+/-- For an object `E` of the slice `P(ψ)`, the central charge `Z(v[E])` rotated by `exp (-iπφ)`
+has imaginary part `|Z(v[E])| · sin (π(ψ - φ))`. -/
+theorem im_exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
+    (Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) * σ.Z (v (TriangulatedK0.of E))).im =
+      ‖σ.Z (v (TriangulatedK0.of E))‖ * Real.sin (Real.pi * (ψ - φ)) := by
+  have h : Complex.exp (((-(Real.pi * φ) : ℝ) : ℂ) * Complex.I) *
+      Complex.exp (((Real.pi * ψ : ℝ) : ℂ) * Complex.I) =
+      Complex.exp (((Real.pi * (ψ - φ) : ℝ) : ℂ) * Complex.I) := by
+    rw [← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  conv_lhs => rw [σ.Z_eq_norm_mul_exp_of_mem hE, mul_left_comm, h]
+  rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
 
 /-- The mass of an object `E` for a pre-stability condition `σ`: the sum of the norms
 `|Z(v[Aᵢ])|` of the central charges of the Harder–Narasimhan factors `Aᵢ` of `E`
