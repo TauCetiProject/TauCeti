@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
+public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Base change of homomorphisms of graded algebras
