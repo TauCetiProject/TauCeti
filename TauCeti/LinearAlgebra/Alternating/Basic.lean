@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Coefficient extraction, cyclic invariance and adjacent exchanges for alternating maps
@@ -24,6 +25,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
 
 * `AlternatingMap.map_update_sum_smul`: putting `∑ j ∈ s, e j • v j` in place of `v i`, for
   `i ∈ s`, multiplies the value of an alternating map by `e i`.
+* `AlternatingMap.map_insertNth_of_semiring`: moving the initial argument to slot `p` contributes
+  a sign of `(-1) ^ p` whenever the codomain is an additive group.
 * `AlternatingMap.map_perm_of_sign_eq_one`: an alternating map is invariant under a permutation of
   its arguments of sign `1`.
 * `AlternatingMap.map_fin_four_cycle`: an alternating map of four arguments is invariant under a
@@ -33,6 +36,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   and on `w` up to sign.
 * `TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg`: when `2` is invertible, a function of
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
+* `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
+  a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
 -/
@@ -54,6 +59,15 @@ theorem map_update_sum_smul [DecidableEq ι] (f : M [⋀^ι]→ₗ[R] N) (v : ι
     rw [f.map_update_smul, f.map_update_self _ hji.symm, smul_zero], f.map_update_smul,
     Function.update_eq_self]
 
+/-- Moving the first argument to slot `p` multiplies the value by `(-1) ^ p`.
+This extends Mathlib's `AlternatingMap.map_insertNth` to arbitrary semirings. Only the
+codomain needs additive inverses for the sign action. -/
+theorem map_insertNth_of_semiring {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ}
+    (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (p : Fin (n + 1)) (x : M) (v : Fin n → M) :
+    f (p.insertNth x v) = (-1 : ℤ) ^ (p : ℕ) • f (Matrix.vecCons x v) := by
+  simpa [Fin.cons_comp_cycleRange, Units.smul_def, Matrix.vecCons] using
+    f.map_perm (Fin.cons x v) (Fin.cycleRange p)
+
 /-- An alternating map is invariant under a permutation of its arguments of sign `1`. -/
 theorem map_perm_of_sign_eq_one {N : Type*} [AddCommGroup N] [Module R N] [DecidableEq ι]
     [Fintype ι] (f : M [⋀^ι]→ₗ[R] N) (v : ι → M) {σ : Equiv.Perm ι}
@@ -70,6 +84,16 @@ theorem map_fin_four_cycle {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀
     ext j
     fin_cases j <;> rfl
   rw [e, f.map_perm_of_sign_eq_one _ (by decide)]
+
+/-- An alternating map of a pair vanishes when the two vectors agree. -/
+@[simp]
+theorem map_vecCons_self (f : M [⋀^Fin 2]→ₗ[R] N) (x : M) : f ![x, x] = 0 :=
+  f.map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl Fin.zero_ne_one
+
+/-- An alternating map of a pair changes sign when the two vectors are exchanged. -/
+theorem map_vecCons_swap {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^Fin 2]→ₗ[R] N)
+    (x y : M) : f ![x, y] = -f ![y, x] := by
+  simpa using f.map_swap ![y, x] (i := 0) (j := 1) Fin.zero_ne_one
 
 /-- If every vector of an injective family `w` is a vector of the family `v`, indexed by the same
 finite type, then `v` is `w` reordered, so an alternating map takes the same value on `v` and on

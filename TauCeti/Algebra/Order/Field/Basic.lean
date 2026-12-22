@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Inequalities in ordered fields
@@ -61,6 +63,10 @@ multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
 `|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
 
+It also gives, for `s < r`, a step `0 < δ ≤ 1` with `s + δ < r`
+(`TauCeti.exists_pos_le_one_add_lt`): inductions that shrink a window by a step at each order, with
+constants that need the step to be at most one, take their steps this way.
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -82,6 +88,10 @@ estimate.
 
 It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
 `q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
+
+For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
+radius `ε`.
 
 ## Main results
 
@@ -153,7 +163,14 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ x`, the last step of an energy estimate.
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
+* `TauCeti.mul_mem_Icc_inv_of_mem_Icc_mul_inv`: `k a ∈ [0, c⁻¹]` from `a ∈ [0, (k c)⁻¹]` for
+  `0 ≤ c`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
+* `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
+  natural number `n`.
+
+It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
+(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`).
 -/
 
 public section
@@ -388,6 +405,19 @@ theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOr
     {a b c : α} (hc : c ∈ Set.Icc a b) : (c - a) / (b - a) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (sub_nonneg.2 hc.1) (sub_nonneg.2 (hc.1.trans hc.2)),
     div_le_one_of_le₀ (sub_le_sub_right hc.2 a) (sub_nonneg.2 (hc.1.trans hc.2))⟩
+
+/-- If `0 ≤ c` and `a` lies in `[0, (k * c)⁻¹]`, then `k * a` lies in `[0, c⁻¹]`. The factor `k`
+may have any sign: for `k * c ≤ 0` the first interval contains no nonzero element. -/
+theorem mul_mem_Icc_inv_of_mem_Icc_mul_inv {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a c k : α} (hc : 0 ≤ c) (ha : a ∈ Set.Icc 0 (k * c)⁻¹) :
+    k * a ∈ Set.Icc 0 c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · -- For `c = 0` both intervals are `{0}`, since `0⁻¹ = 0`.
+    obtain rfl : a = 0 := le_antisymm (by simpa using ha.2) ha.1
+    simp
+  have hk : 0 ≤ k := nonneg_of_mul_nonneg_left (inv_nonneg.1 (ha.1.trans ha.2)) hc
+  refine ⟨mul_nonneg hk ha.1, ?_⟩
+  exact mul_le_of_le_inv_mul₀ (inv_nonneg.2 hc.le) hk (by simpa only [mul_inv] using ha.2)
 
 /-- For a finite family of nonnegative elements, `1 + ∑ i ∈ s, (x i)⁻¹` is positive. -/
 theorem one_add_sum_inv_pos {α ι : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -735,6 +765,31 @@ theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictO
     {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
   rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
   exact h
+
+/-- For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`. -/
+theorem exists_pos_le_mul_sq_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {ε : α} (hε : 0 < ε) (n : ℕ) : ∃ r > 0, r ≤ ε ∧ (n : α) * r ^ 2 < ε ^ 2 :=
+  ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
+    mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
+      (div_mul_cancel₀ ε (by positivity)).le⟩
+
+/-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
+theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
+  ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
+    by linarith [min_le_right 1 ((r - s) / 2)]⟩
+
+/-- If `P * q` is a positive natural number in an ordered field, then `q` is at least `1 / P`.
+Positivity of `P` is derived from the hypotheses. -/
+theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (P t : ℕ) (q : K) (ht : 0 < t)
+    (h : (P : K) * q = t) : (1 : K) / P ≤ q := by
+  have hP : (0 : K) < P := Nat.cast_pos.2 <|
+    Nat.pos_of_ne_zero <| by
+      exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
+  rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
+  exact Nat.one_le_cast.2 ht
 
 end TauCeti
 

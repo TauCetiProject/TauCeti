@@ -60,6 +60,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
   `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
+* `TauCeti.norm_expIntegralE_one_le_exp_div_abs_im`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real
+  axis.
 * `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
@@ -394,6 +396,22 @@ theorem norm_expIntegralE_one_le {z : ℂ} (hz : 0 ≤ z.re) : ‖expIntegralE 1
         gcongr
         exact Real.exp_le_one_iff.2 (neg_nonpos.2 hz)
     _ = ‖z‖⁻¹ := one_mul _
+
+/-- Off the real axis `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|`: in DLMF 6.2.2 every point `t + z` of the ray
+is at distance at least `|Im z|` from `0`. -/
+theorem norm_expIntegralE_one_le_exp_div_abs_im {z : ℂ} (hz : z.im ≠ 0) :
+    ‖expIntegralE 1 z‖ ≤ Real.exp (-z.re) / |z.im| := by
+  have him : 0 < |z.im| := abs_pos.2 hz
+  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ 1 / |z.im| := by
+    rw [← integral_exp_neg_Ioi_zero, ← integral_div]
+    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).div_const _) ?_
+    filter_upwards with t
+    rw [norm_div, Complex.norm_exp, Complex.neg_re, Complex.ofReal_re]
+    refine div_le_div_of_nonneg_left (Real.exp_pos _).le him ?_
+    simpa using Complex.abs_im_le_norm ((t : ℂ) + z)
+  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, Complex.neg_re,
+    div_eq_mul_one_div]
+  gcongr
 
 /-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
 junk values of both sides; the integral converges for `x > 0`. -/

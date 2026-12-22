@@ -50,6 +50,11 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.exists_complexConj_div_eq_iff`: Hilbert's Theorem 90 for `K / K⁺`.
 * `NumberField.IsCMField.eq_one_or_eq_complexConj`: the automorphisms of `K` over `K⁺` are the
   identity and complex conjugation.
+* `NumberField.IsCMField.mul_self_eq_one_of_forall_eq_complexConj`,
+  `NumberField.IsCMField.ne_one_of_forall_eq_complexConj`: an automorphism acting as complex
+  conjugation is a nontrivial involution, and
+  `NumberField.IsCMField.apply_complexConj_eq_neg_one_of_injective`: a faithful character into a
+  ring without zero divisors sends it to `-1`.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
@@ -61,7 +66,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
-* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
+* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`, and
+  `TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`: it is never `-1`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
@@ -98,6 +104,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
   integer of a CM number field.
+* `NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield`: a CM field has twice
+  the degree of its maximal real subfield over `ℚ`.
 * `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 * `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
@@ -193,6 +201,18 @@ theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
     Complex.ofReal_pow]
 
 variable {K} in
+/-- In a CM field, `x · conj x` is never `-1`: under a complex embedding `φ` it is `‖φ x‖ ^ 2`. -/
+theorem _root_.TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one (x : K) :
+    x * complexConj K x ≠ -1 := by
+  intro h
+  obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have h' : φ (star x * x) = φ (-1) := by rw [star_eq_complexConj, mul_comm, h]
+  rw [RingHom.map_star_mul_self, map_neg, map_one] at h'
+  have h'' := congrArg Complex.re h'
+  rw [Complex.ofReal_re, Complex.neg_re, Complex.one_re] at h''
+  linarith [sq_nonneg ‖φ x‖]
+
+variable {K} in
 /-- An element of a CM field fixed by complex conjugation is real under every complex
 embedding. -/
 theorem im_complexEmbedding_eq_zero_of_complexConj_eq {x : K} (hx : complexConj K x = x)
@@ -232,6 +252,36 @@ variable {K} in
 /-- The automorphisms of a CM field `K` over `K⁺` are the identity and complex conjugation. -/
 theorem eq_one_or_eq_complexConj (σ : K ≃ₐ[K⁺] K) : σ = 1 ∨ σ = complexConj K :=
   Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K⁺ K (complexConj_ne_one K) σ
+
+variable {K} in
+/-- An automorphism `c` of `K/F` acting on the CM field `K` as its complex conjugation is an
+involution. -/
+theorem mul_self_eq_one_of_forall_eq_complexConj {F : Type*} [CommSemiring F] [Algebra F K]
+    {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x) : c * c = 1 :=
+  AlgEquiv.ext fun x ↦ by
+    rw [AlgEquiv.mul_apply, hc, hc, complexConj_apply_apply, AlgEquiv.one_apply]
+
+variable {K} in
+/-- An automorphism `c` of `K/F` acting on the CM field `K` as its complex conjugation is not the
+identity. -/
+theorem ne_one_of_forall_eq_complexConj {F : Type*} [CommSemiring F] [Algebra F K]
+    {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x) : c ≠ 1 :=
+  fun h ↦ complexConj_ne_one K
+    (AlgEquiv.ext fun x ↦ by rw [← hc, h, AlgEquiv.one_apply, AlgEquiv.one_apply])
+
+variable {K} in
+/-- **A faithful character sends complex conjugation to `-1`.** Let `c ∈ Aut(K/F)` act on the CM
+field `K` as its complex conjugation. An injective character `χ : Aut(K/F) →* Rˣ` with values in
+a ring without zero divisors sends `c` to `-1`, since `c` has order `2`. -/
+theorem apply_complexConj_eq_neg_one_of_injective {F R : Type*} [CommSemiring F] [Algebra F K]
+    [Ring R] [NoZeroDivisors R] {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x)
+    (χ : (K ≃ₐ[F] K) →* Rˣ) (hχi : Function.Injective χ) : χ c = -1 := by
+  have h : (χ c : R) * χ c = 1 := by
+    rw [← Units.val_mul, ← map_mul, mul_self_eq_one_of_forall_eq_complexConj hc, map_one,
+      Units.val_one]
+  rcases mul_self_eq_one_iff.1 h with h | h
+  · exact absurd (hχi (by rw [map_one]; exact Units.ext h)) (ne_one_of_forall_eq_complexConj hc)
+  · exact Units.ext (by rw [h, Units.val_neg, Units.val_one])
 
 /-- **Hilbert's Theorem 90 for a CM field.** A unit `x` of a CM field satisfies
 `x * conj x = 1` if and only if `x = conj y / y` for a unit `y`. -/
@@ -421,6 +471,12 @@ end NumberField.IsCMField
 
 namespace NumberField.IsCMField
 
+/-- A CM field has twice the degree of its maximal real subfield: `[K : ℚ] = 2 [K⁺ : ℚ]`. -/
+theorem finrank_eq_two_mul_finrank_maximalRealSubfield (K : Type*) [Field K] [CharZero K]
+    [IsCMField K] : Module.finrank ℚ K = 2 * Module.finrank ℚ (maximalRealSubfield K) := by
+  rw [← Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K,
+    Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, mul_comm]
+
 variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K] [IsCMField K]
 
 /-- Complex conjugations of CM fields are compatible along the map of rings of integers induced
@@ -471,8 +527,7 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
 subfield has degree `1` over `ℚ`. -/
 theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
     Module.finrank ℚ (maximalRealSubfield K) = 1 := by
-  have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
-  rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
+  have := finrank_eq_two_mul_finrank_maximalRealSubfield K
   omega
 
 end NumberField.IsCMField

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.GroupTheory.Coxeter.Matrix
-public import Mathlib.Combinatorics.SimpleGraph.Maps
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 /-!
 # The simply laced Artin presentation of a graph
@@ -35,6 +34,11 @@ The two constructions are compatible with symmetries: a graph isomorphism preser
 laced Coxeter matrix (`SimpleGraph.Iso.coxeterMatrix_apply`), and a bijection of index types
 carrying one Coxeter matrix to another is an isomorphism of their Coxeter graphs
 (`CoxeterMatrix.graphIso`).
+
+For the standard matrices B, F₄, H₃ and H₄ we give the labels of consecutive pairs
+in path order (Davis, *The Geometry and Topology of Coxeter Groups*, Table 6.1).
+The graphs of A, B, F₄, H₃ and H₄ are paths in index order. The dihedral graph
+is a single edge except at Mathlib parameter zero, when the two generators commute.
 -/
 
 public section
@@ -189,6 +193,81 @@ theorem connected_graph_restrict_supp (K : M.graph.ConnectedComponent) :
     (M.restrict K.supp).graph.Connected := by
   rw [graph_restrict]
   exact K.connected_toSimpleGraph
+
+open SimpleGraph
+
+/-- The graph of A is the path in index order. -/
+@[simp] theorem graph_A (n : ℕ) : (CoxeterMatrix.A n).graph = pathGraph n := by
+  ext i j
+  rw [graph_adj, pathGraph_adj, TauCeti.coxeterMatrixA_apply]
+  split_ifs <;> omega
+
+/-- The graph of B is the path in index order. -/
+@[simp] theorem graph_B (n : ℕ) : (CoxeterMatrix.B n).graph = pathGraph n := by
+  ext i j
+  rw [graph_adj, pathGraph_adj]
+  simp only [CoxeterMatrix.B, Matrix.of_apply]
+  split_ifs <;> omega
+
+/-- In B only the last edge is labelled four. -/
+theorem B_apply_of_adj {n : ℕ} {i j : Fin n} (h : (pathGraph n).Adj i j) :
+    CoxeterMatrix.B n i j = if i.val + 1 = n ∨ j.val + 1 = n then 4 else 3 := by
+  have hij := h.ne
+  rw [pathGraph_adj] at h
+  simp only [CoxeterMatrix.B, Matrix.of_apply, ite_eq_right hij]
+  split_ifs <;> omega
+
+/-- The graph of F₄ is the path in index order. -/
+@[simp] theorem graph_F₄ : CoxeterMatrix.F₄.graph = pathGraph 4 := by
+  ext i j
+  rw [graph_adj, pathGraph_adj]
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- The central edge of F₄ has label four and the outer edges have label three. -/
+theorem F₄_apply_of_adj {i j : Fin 4} (h : (pathGraph 4).Adj i j) :
+    CoxeterMatrix.F₄ i j = if i.val + j.val = 3 then 4 else 3 := by
+  rw [pathGraph_adj] at h
+  revert h
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- The graph of H₃ is the path in index order. -/
+@[simp] theorem graph_H₃ : CoxeterMatrix.H₃.graph = pathGraph 3 := by
+  ext i j
+  rw [graph_adj, pathGraph_adj]
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- The two edges of H₃ have labels three and five, in that order. -/
+theorem H₃_apply_of_adj {i j : Fin 3} (h : (pathGraph 3).Adj i j) :
+    CoxeterMatrix.H₃ i j = if i = 2 ∨ j = 2 then 5 else 3 := by
+  rw [pathGraph_adj] at h
+  revert h
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- The graph of H₄ is the path in index order. -/
+@[simp] theorem graph_H₄ : CoxeterMatrix.H₄.graph = pathGraph 4 := by
+  ext i j
+  rw [graph_adj, pathGraph_adj]
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- In H₄ only the last edge is labelled five. -/
+theorem H₄_apply_of_adj {i j : Fin 4} (h : (pathGraph 4).Adj i j) :
+    CoxeterMatrix.H₄ i j = if i = 3 ∨ j = 3 then 5 else 3 := by
+  rw [pathGraph_adj] at h
+  revert h
+  fin_cases i <;> fin_cases j <;> decide
+
+/-- At Mathlib parameter zero the two dihedral generators commute. -/
+@[simp] theorem graph_I_zero : (CoxeterMatrix.I 0).graph = ⊥ := by
+  ext i j
+  by_cases h : i = j <;> simp [h]
+
+/-- A nonzero dihedral parameter gives a single edge. -/
+@[simp] theorem graph_I {m : ℕ} (hm : m ≠ 0) : (CoxeterMatrix.I m).graph = pathGraph 2 := by
+  ext i j
+  by_cases h : i = j
+  · simp [h]
+  · rw [graph_adj, I_apply_of_ne _ h, pathGraph_adj]
+    omega
 
 end CoxeterMatrix
 

@@ -8,12 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.Deriv.Inverse
+import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Order.Monotone.InvFunOn
-import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # The reparametrization equation `φ'' + f(φ) φ'² = 0`
@@ -96,19 +93,12 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   -- The weight `w = exp (∫ f)` is positive with `w' = w f`, and `τ = ∫ w` has `τ' = w`.
   set w : ℝ → ℝ := fun t ↦ Real.exp (∫ r in t₀..t, f r)
   have hw (t : ℝ) (ht : t ∈ s) : HasDerivAt w (w t * f t) t :=
-    (integral_hasDerivAt_right (hf.mono (hs'.uIcc_subset ht₀ ht)).intervalIntegrable
-      (hf.stronglyMeasurableAtFilter hs t ht) (hf.continuousAt (hs.mem_nhds ht))).exp
+    (TauCeti.intervalIntegral.hasDerivAt_primitive hf hs hs' ht₀ ht).exp
   have hwpos (t : ℝ) : 0 < w t := Real.exp_pos _
   have hwcont : ContinuousOn w s := fun t ht ↦ (hw t ht).continuousAt.continuousWithinAt
   set τ : ℝ → ℝ := fun t ↦ ∫ r in t₀..t, w r
-  have hτ (t : ℝ) (ht : t ∈ s) : HasDerivAt τ (w t) t :=
-    integral_hasDerivAt_right (hwcont.mono (hs'.uIcc_subset ht₀ ht)).intervalIntegrable
-      (hwcont.stronglyMeasurableAtFilter hs t ht) (hwcont.continuousAt (hs.mem_nhds ht))
-  have hτcont : ContinuousOn τ s := fun t ht ↦ (hτ t ht).continuousAt.continuousWithinAt
   have hτmono : StrictMonoOn τ s :=
-    strictMonoOn_of_deriv_pos hs'.convex hτcont fun t ht ↦ by
-      rw [(hτ t (hs.interior_eq ▸ ht)).deriv]
-      exact hwpos t
+    TauCeti.intervalIntegral.strictMonoOn_primitive hwcont hs hs' ht₀ (fun t _ ↦ hwpos t)
   -- `φ` is the inverse of `τ` on `u = τ '' s`, with derivative `1 / w(φ)`.
   set φ : ℝ → ℝ := Function.invFunOn τ s
   set u : Set ℝ := τ '' s
@@ -116,15 +106,17 @@ theorem exists_strictMonoOn_deriv_deriv_add_mul_deriv_sq_eq_zero (hs : IsOpen s)
   have hmaps : MapsTo φ u s := by
     rintro _ ⟨x, hx, rfl⟩
     rwa [hinv hx]
-  have hu : IsOpen u := isOpen_iff_mem_nhds.2 fun _ ⟨x, hx, hy⟩ ↦
-    hy ▸ hτmono.image_mem_nhds hτcont (hs.mem_nhds hx)
+  have hu : IsOpen u :=
+    TauCeti.intervalIntegral.isOpen_image_primitive hwcont hs hs' ht₀ (fun t _ ↦ hwpos t)
   have hφ (y : ℝ) (hy : y ∈ u) : HasDerivAt φ (w (φ y))⁻¹ y := by
     obtain ⟨x, hx, rfl⟩ := hy
     rw [hinv hx]
-    exact hτmono.hasDerivAt_invFunOn hτcont (hs.mem_nhds hx) (hτ x hx) (hwpos x).ne'
+    exact TauCeti.intervalIntegral.hasDerivAt_invFunOn_primitive hwcont hs hs' ht₀ hx
+      (fun t _ ↦ hwpos t)
   obtain ⟨hC2, hode⟩ := contDiffOn_two_and_deriv_deriv_add_mul_deriv_sq_eq_zero hf hw
     (fun t _ ↦ hwpos t) hu hmaps hφ
-  refine ⟨φ, u, hu, (hs'.isPreconnected.image τ hτcont).ordConnected, hτmono.invFunOn,
+  refine ⟨φ, u, hu, TauCeti.intervalIntegral.ordConnected_image_primitive hwcont hs hs' ht₀,
+    hτmono.invFunOn,
     hinv.image_image, hC2, fun y hy ↦ ?_, hode⟩
   rw [(hφ y hy).deriv]
   exact inv_pos.2 (hwpos _)

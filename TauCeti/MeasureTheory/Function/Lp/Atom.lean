@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 public import TauCeti.MeasureTheory.Measure.Atom
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -59,6 +60,13 @@ Radon–Nikodým condition on `X*`, the integral pairing
 atomic measure space, and for `p = 1` if `μ` is moreover σ-finite. Since it is isometric, it is a
 linear isometric equivalence. This is the Bochner-space counterpart of the constant-fibre case of
 the duality `ℓᵖ(I; X)* ≃ ℓ^q(I; X*)` given by `lp.strongDualEquiv`.
+
+The same local densities represent a functional on the functions that factor through a measurable
+map `t` into a finite discrete space, over a finite measure, even though the fibres of `t` need not
+be atoms of `μ`: such functions are constant on each fibre. Testing against simple functions of
+`t` bounds the `L^q` norm of the assembled density by `‖Φ‖`
+(`ContinuousLinearMap.exists_density_comp_of_finite`). This is the finite-algebra step in the
+duality of finite coefficient spaces.
 
 ## Main results
 
@@ -414,3 +422,62 @@ theorem bochnerDualEquivOfAtoms_symm_ae_eq (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ S
   exact hg i hi
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable [RCLike 𝕜] [NormedSpace 𝕜 X] {q : ℝ≥0∞} [Fact (1 ≤ p)] [q.HolderConjugate p]
+  {K : Type*} [Finite K] [MeasurableSpace K] [DiscreteMeasurableSpace K] [IsFiniteMeasure μ]
+
+/-- **Densities on the fibres of a finite partition.** Let `t` be a measurable map from a finite
+measure space into a finite discrete space. A functional `Φ` on `Lᵖ(μ; X)` acts on the functions
+that factor through `t` as the integral pairing with a density `c ∘ t` of `L^q` norm at most
+`‖Φ‖`, `1 / p + 1 / q = 1`. -/
+theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S → K}
+    (ht : Measurable t) :
+    ∃ c : K → StrongDual 𝕜 X,
+      (∀ (φ : K → X) (F : Lp X p μ), F =ᵐ[μ] (fun s ↦ φ (t s)) →
+        Φ F = ∫ s, c (t s) (φ (t s)) ∂μ) ∧
+      eLpNorm (fun s ↦ c (t s)) q μ ≤ ‖Φ‖ₑ := by
+  classical
+  have := Fintype.ofFinite K
+  have hA (k : K) : MeasurableSet (t ⁻¹' {k}) := ht (.of_discrete)
+  -- On the fibre over `k` the density is `x ↦ μ(t⁻¹{k})⁻¹ Φ (1_{t⁻¹{k}} x)`, zero on null fibres.
+  let c : K → StrongDual 𝕜 X := fun k ↦
+    (μ.real (t ⁻¹' {k}))⁻¹ • Φ.comp (TauCeti.indicatorConstLpL 𝕜 p (hA k) (measure_ne_top μ _))
+  -- A function of `t` is the sum of its indicator classes on the fibres, where `c` reproduces `Φ`.
+  have hrep (φ : K → X) (F : Lp X p μ) (hF : F =ᵐ[μ] fun s ↦ φ (t s)) :
+      Φ F = ∫ s, c (t s) (φ (t s)) ∂μ := by
+    have hsum : F = ∑ k, indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k) := by
+      refine Lp.ext ?_
+      filter_upwards [hF, Lp.coeFn_fun_finsetSum Finset.univ
+          fun k ↦ indicatorConstLp p (hA k) (measure_ne_top μ _) (φ k),
+        ae_all_iff.2 fun k ↦ indicatorConstLp_coeFn (p := p) (hs := hA k)
+          (hμs := measure_ne_top μ _) (c := φ k)] with s h₀ h₁ h₂
+      simp only [h₀, h₁, h₂]
+      rw [Finset.sum_eq_single (t s) (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
+      simp
+    rw [← integral_map (f := fun k ↦ c k (φ k)) ht.aemeasurable
+      StronglyMeasurable.of_discrete.aestronglyMeasurable, integral_fintype Integrable.of_finite,
+      hsum, _root_.map_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [map_measureReal_apply ht (.of_discrete)]
+    by_cases h0 : μ (t ⁻¹' {k}) = 0
+    · simp [measureReal_def, h0, TauCeti.indicatorConstLp_eq_zero_iff.2 (Or.inl h0)]
+    · have h0' : μ.real (t ⁻¹' {k}) ≠ 0 :=
+        ENNReal.toReal_ne_zero.2 ⟨h0, measure_ne_top μ _⟩
+      simp [c, smul_smul, mul_inv_cancel₀ h0']
+  refine ⟨c, hrep, ?_⟩
+  -- Test the density against simple functions of `t`, on the image measure.
+  have hc : StronglyMeasurable c := .of_discrete
+  rw [← Function.comp_def, ← eLpNorm_map_measure hc.aestronglyMeasurable ht.aemeasurable]
+  refine hc.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
+    (p := p) fun g _ ↦ ?_
+  have hg : MemLp (fun s ↦ g (t s)) p μ :=
+    (memLp_map_measure_iff g.aestronglyMeasurable ht.aemeasurable).1
+      (g.memLp_of_isFiniteMeasure _ _)
+  rw [integral_map (f := fun k ↦ c k (g k)) ht.aemeasurable
+    StronglyMeasurable.of_discrete.aestronglyMeasurable, ← hrep g (hg.toLp _) hg.coeFn_toLp,
+    eLpNorm_map_measure g.aestronglyMeasurable ht.aemeasurable]
+  exact Φ.le_opENorm_of_le (Lp.eNorm_toLp hg).le
+
+end ContinuousLinearMap

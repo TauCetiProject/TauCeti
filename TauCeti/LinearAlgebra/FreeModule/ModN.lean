@@ -84,6 +84,21 @@ end LinearMap
 
 namespace ModN
 
+/-- Every class modulo `n` has a representative in `G`. -/
+theorem mkQ_surjective {G : Type*} [AddCommGroup G] (n : ℕ) :
+    Function.Surjective (mkQ (G := G) n) :=
+  -- `mkQ` is the additive homomorphism underlying the submodule quotient map.
+  Submodule.mkQ_surjective _
+
+/-- The lift of a homomorphism with `n`-torsion values computes on representatives. -/
+@[simp]
+theorem liftEquiv_symm_mkQ {G M : Type*} [AddCommGroup G] [AddMonoid M] {n : ℕ}
+    (φ : {f : G →+ M // ∀ x, n • f x = 0}) (x : G) :
+    ModN.liftEquiv.symm φ (mkQ n x) = φ.val x :=
+  -- The submodule class `mkQ n x` is definitionally the additive quotient class
+  -- on which the `QuotientAddGroup.lift` in `liftEquiv.symm` evaluates.
+  (rfl)
+
 /-- Canonical additive equivalence identifying `ModN G n` with
 `G ⧸ (nsmulAddMonoidHom (α := G) n).range`. -/
 noncomputable def quotientRangeNSMulAddEquiv (G : Type*) [AddCommGroup G] (n : ℕ) :

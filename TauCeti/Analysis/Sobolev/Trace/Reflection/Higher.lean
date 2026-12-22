@@ -157,18 +157,13 @@ omit [NormedSpace ℝ F] in
 private lemma eLpNorm_comp_higherReflectionNode {k : ℕ} (j : Fin k) (f : ℝ → F) (p : ℝ≥0∞) :
     eLpNorm (fun t ↦ f (higherReflectionNode j * t)) p volume =
       ENNReal.ofReal |(higherReflectionNode j)⁻¹| ^ (1 / p).toReal * eLpNorm f p volume := by
-  have hn : higherReflectionNode j ≠ 0 := (higherReflectionNode_neg j).ne
-  let e : ℝ ≃L[ℝ] ℝ :=
-    (LinearEquiv.smulOfUnit (M := ℝ)
-      (Units.mk0 (higherReflectionNode j) hn)).toContinuousLinearEquiv
-  have he_apply (t : ℝ) : e t = higherReflectionNode j * t := rfl
-  -- The scalar-unit equivalence has scalar multiplication as its underlying linear map.
-  have he : (e : ℝ →ₗ[ℝ] ℝ) = higherReflectionNode j • LinearMap.id := rfl
-  have he_det : LinearMap.det (e : ℝ →ₗ[ℝ] ℝ) = higherReflectionNode j := by
-    rw [he, LinearMap.det_smul, LinearMap.det_id]
-    simp only [Module.finrank_self, pow_one, mul_one]
-  simpa only [Function.comp_def, he_apply, he_det] using
-    Measure.eLpNorm_comp_continuousLinearEquiv volume f e p
+  have h := Measure.eLpNorm_comp_smul_restrict_preimage (μ := volume) f
+    (higherReflectionNode_neg j).ne p Set.univ
+  simp only [Set.preimage_univ, Measure.restrict_univ, smul_eq_mul, Module.finrank_self,
+    Nat.cast_one] at h
+  -- Only the Jacobian constants differ in form.
+  rw [h]
+  simp [abs_inv, Real.inv_rpow, ENNReal.ofReal_rpow_of_nonneg, ENNReal.toReal_inv]
 
 /-- The lower-branch `Lᵖ` estimate before cutting off the negative half-line. -/
 private lemma eLpNorm_higherReflectionLower_le (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p) (f : ℝ → F) :

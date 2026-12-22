@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Polynomial.Vieta
 public import Mathlib.Topology.Algebra.Ring.Basic
+import Mathlib.Algebra.CharP.Algebra
+import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
 # The monic polynomial with prescribed power sums
@@ -55,6 +57,8 @@ Each `b_k` is a polynomial in `M₁, …, M_k`, so it depends continuously on `M
   `TauCeti.coeff_newtonPolynomial_sub`.
 * `TauCeti.roots_newtonPolynomial_sum_map_pow`: the roots of the polynomial built from the power
   sums of a multiset `s` of cardinality `m` are `s`.
+* `Multiset.eq_of_sum_map_pow_eq`: in a domain of characteristic zero, a multiset of
+  cardinality `m` is determined by its power sums of degrees `1, …, m`.
 * `TauCeti.sum_map_pow_roots_newtonPolynomial`: over an algebraically closed field, the roots of
   `newtonPolynomial M m` have power sums `M k` for `1 ≤ k ≤ m`.
 
@@ -260,6 +264,24 @@ are the elements of `s`, with their multiplicities. -/
 theorem roots_newtonPolynomial_sum_map_pow (s : Multiset K) :
     (newtonPolynomial (fun j => (s.map (· ^ j)).sum) (Multiset.card s)).roots = s := by
   rw [newtonPolynomial_sum_map_pow, roots_multiset_prod_X_sub_C]
+
+/-- In a domain of characteristic zero, two multisets of the same cardinality `m` whose power sums
+`(s.map (· ^ k)).sum` agree for `1 ≤ k ≤ m` are equal. -/
+theorem _root_.Multiset.eq_of_sum_map_pow_eq {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    {s t : Multiset R} (hcard : Multiset.card s = Multiset.card t)
+    (h : ∀ k, 0 < k → k ≤ Multiset.card s → (s.map (· ^ k)).sum = (t.map (· ^ k)).sum) :
+    s = t := by
+  -- Pass to the fraction field, where the multisets are the roots of their Newton polynomials.
+  have hinj := IsFractionRing.injective R (FractionRing R)
+  have : CharZero (FractionRing R) := charZero_of_injective_algebraMap hinj
+  have hmap (u : Multiset R) (k : ℕ) :
+      ((u.map (algebraMap R (FractionRing R))).map (· ^ k)).sum =
+        algebraMap R (FractionRing R) (u.map (· ^ k)).sum := by
+    simp [map_multiset_sum, Multiset.map_map]
+  refine Multiset.map_injective hinj ?_
+  rw [← roots_newtonPolynomial_sum_map_pow (s.map _),
+    ← roots_newtonPolynomial_sum_map_pow (t.map _), Multiset.card_map, Multiset.card_map, ← hcard]
+  exact congrArg _ (newtonPolynomial_congr fun k hk hks => by rw [hmap, hmap, h k hk hks])
 
 /-- The Newton coefficients `b₀, …, bₘ` determine `M₁, …, Mₘ`. -/
 theorem eq_of_forall_newtonCoeff_eq {M M' : ℕ → K} {m : ℕ}

@@ -105,6 +105,14 @@ structure IsSequenceDecomposition (h : ℕ) (μ : Fin h → ℕ) (A : Set ℤ) (
   /-- The initial values of `φ` on the sequences are `μ` up to order. -/
   exists_perm : ∃ e : Equiv.Perm (Fin h), ∀ l, φ (seq l 0) = μ (e l)
 
+/-- The height at step `j` is the initial height of the sequence plus `j`. -/
+theorem IsSequenceDecomposition.φ_seq {seq : Fin h → ℕ → ℤ}
+    (hseq : IsSequenceDecomposition h μ A φ seq) {l : Fin h} {n : ℕ}
+    (hn : φ (seq l 0) = n) (j : ℕ) : φ (seq l j) = ((n + j : ℕ) : WithBot ℕ) := by
+  induction j with
+  | zero => simpa using hn
+  | succ j ih => rw [hseq.φ_succ, ih]; norm_cast
+
 /-- An *extended semi-module* for `m`, `h` and an `h`-tuple `μ` ([Vie06, Definition 3.4]): a
 normalized semi-module `A ⊆ ℤ` with a function `φ : ℤ → WithBot ℕ`, where `⊥` stands for `-∞`,
 that is `⊥` exactly off `A`, rises by at least one under adding `h`, is bounded on `A` by the jump

@@ -104,6 +104,51 @@ theorem polynomialModule_isScalarTower :
 
 end Block
 
+section ScalarEvaluation
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
+
+/-- A scalar polynomial acts on a partial cyclotomic class by multiplication on the right
+by its value at the extra dot. The block and the disjoint strand may be placed anywhere. -/
+@[simp]
+theorem polynomialRightAction_map_algebraMap_mk
+    (a n m : ℕ) (h : a + n ≤ m) {b : ℕ} (hb : b + 1 ≤ m)
+    (hab : a + n ≤ b ∨ b + 1 ≤ a) (p : k[X]) (x : QuiverHeckeAlgebra P m) :
+    polynomialRightAction P Λ a n m h hb hab
+        (p.map (algebraMap k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ))
+        (mk P Λ a n m h x) =
+      mk P Λ a n m h (x * aeval (y ⟨b, by omega⟩) p) := by
+  induction p using Polynomial.induction_on generalizing x with
+  | C c =>
+    rw [map_C, polynomialRightAction_C, MulOpposite.algebraMap_apply, aeval_C]
+    simpa only [AlgHom.commutes] using
+      rightAction_mkAlgHom_mk P Λ a n m h (algebraMap k _ c) x
+  | add p q hp hq =>
+    simp only [Polynomial.map_add, map_add, LinearMap.add_apply, hp, hq, mul_add]
+  | monomial d c hp =>
+    conv_lhs => rw [pow_succ, ← mul_assoc, ← X_mul]
+    rw [Polynomial.map_mul, map_X, map_mul, mul_apply_eq_comp, polynomialRightAction_X, hp]
+    simp [disjointBlockRight_mk, blockMap_y, pow_succ, mul_assoc]
+
+/-- Under projection to the full cyclotomic algebra, a scalar polynomial is evaluated at
+the extra dot. In particular, a dot relation kills the projected polynomial action. -/
+@[simp]
+theorem toCyclotomic_polynomialRightAction_map_algebraMap
+    {n m : ℕ} (h : 0 + n ≤ m) {b : ℕ} (hb : b + 1 ≤ m) (hab : n ≤ b)
+    (p : k[X]) (v : BlockCyclotomicModule P Λ 0 n m h) :
+    toCyclotomic P Λ h
+        (polynomialRightAction P Λ 0 n m h hb (.inl (by omega))
+          (p.map (algebraMap k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)) v) =
+      toCyclotomic P Λ h v *
+        aeval (CyclotomicQuiverHeckeAlgebra.mkAlgHom (Λ := Λ)
+          (y (P := P) ⟨b, by omega⟩)) p := by
+  obtain ⟨x, rfl⟩ := mk_surjective P Λ 0 n m h v
+  rw [polynomialRightAction_map_algebraMap_mk, toCyclotomic_mk, toCyclotomic_mk, map_mul,
+    ← Polynomial.aeval_algHom_apply]
+
+end ScalarEvaluation
+
 section Resolution
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
