@@ -7,12 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 
 /-!
 # Constructions of Cartan data
 
-This file builds Cartan data whose weight lattice is the dual `X = Hom(Y, ℤ)` of the coweight
-lattice, paired with `Y` by evaluation:
+This file builds Cartan data. In the first two constructions the weight lattice is the dual
+`X = Hom(Y, ℤ)` of the coweight lattice, paired with `Y` by evaluation:
 
 * `TauCeti.CartanDatum.simplyConnected A d`: the simply connected datum of a nonsingular
   symmetrizable generalized Cartan matrix `A` with symmetrizer `d`, on `Y = ℤ^ι` with the standard
@@ -21,7 +22,10 @@ lattice, paired with `Y` by evaluation:
   indefinite types.
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
   coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
-  connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+  connected and adjoint forms of `A₁`, and `GL₂` with its central direction
+  (`TauCeti.CartanDatum.glTwo`).
+* `TauCeti.CartanDatum.prodTorus D p`: the product of a datum `D` with a torus, a pair of lattices
+  in perfect duality `p` without roots. The index type of the simple roots does not change.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -147,7 +151,76 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
     (rankOne α h hα).coreflection i y = y - α y • h := by
   simp [coreflection_apply]
 
+/-- The **Cartan datum of `GL₂`**: the coweight lattice is `ℤ²`, the weight lattice is its dual, the
+simple root is `e₁* - e₂*` and the simple coroot is `e₁ - e₂`. -/
+noncomputable def glTwo : CartanDatum Unit (Dual ℤ (Fin 2 → ℤ)) (Fin 2 → ℤ) :=
+  rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+    (Pi.single 0 1 - Pi.single 1 1) (by simp)
+
+@[simp]
+lemma glTwo_pairing_apply (x : Dual ℤ (Fin 2 → ℤ)) (y : Fin 2 → ℤ) :
+    glTwo.pairing x y = x y := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_root_apply (i : Unit) (y : Fin 2 → ℤ) : glTwo.root i y = y 0 - y 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
+  simp [glTwo]
+
+lemma det_cartan_glTwo : glTwo.cartan.det = 2 := by
+  simp [Matrix.det_unique]
+
 end RankOne
+
+/-! ### Products with a torus -/
+
+section ProdTorus
+
+variable {ι X Y T T' : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+  [AddCommGroup T] [AddCommGroup T'] (p : T →ₗ[ℤ] T' →ₗ[ℤ] ℤ) [p.IsPerfPair]
+
+/-- The **product of a Cartan datum with a torus**, that is with a pair of lattices `(T, T')` in
+perfect duality: the simple roots and coroots are those of `D`, in the first factor. -/
+def prodTorus : CartanDatum ι (X × T) (Y × T') where
+  pairing := D.pairing.compl₁₂ (.fst ℤ X T) (.fst ℤ Y T') + p.compl₁₂ (.snd ℤ X T) (.snd ℤ Y T')
+  root i := (D.root i, 0)
+  coroot i := (D.coroot i, 0)
+  linearIndependent_root :=
+    D.linearIndependent_root.map' (.inl ℤ X T) (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
+  linearIndependent_coroot :=
+    D.linearIndependent_coroot.map' (.inl ℤ Y T') (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
+  pairing_root_coroot_self i := by simp
+  pairing_root_coroot_nonpos hij := by simpa using D.cartan_nonpos hij
+  symmetrizer := D.symmetrizer
+  symmetrizer_pos := D.symmetrizer_pos
+  symmetrizer_mul_pairing i j := by simpa using D.symmetrizer_mul_cartan i j
+
+-- `(rfl)`, not `rfl`: the body of `prodTorus` is not exposed.
+@[simp]
+lemma prodTorus_pairing_apply (x : X × T) (y : Y × T') :
+    (D.prodTorus p).pairing x y = D.pairing x.1 y.1 + p x.2 y.2 := (rfl)
+
+@[simp] lemma prodTorus_root (i : ι) : (D.prodTorus p).root i = (D.root i, 0) := (rfl)
+
+@[simp] lemma prodTorus_coroot (i : ι) : (D.prodTorus p).coroot i = (D.coroot i, 0) := (rfl)
+
+@[simp] lemma prodTorus_symmetrizer : (D.prodTorus p).symmetrizer = D.symmetrizer := (rfl)
+
+/-- A product with a torus has the same Cartan matrix. -/
+@[simp]
+lemma cartan_prodTorus : (D.prodTorus p).cartan = D.cartan := by
+  ext i j
+  rw [cartan_apply, prodTorus_pairing_apply, prodTorus_root, prodTorus_coroot]
+  simp
+
+end ProdTorus
 
 /-! ### Checks -/
 
@@ -181,18 +254,14 @@ example :
   simp at hy
   omega
 
-/-- `GL₂`: on `Y = ℤ²` with `h = e₁ − e₂` and `α = e₁* − e₂*`, the coreflection swaps `e₁` and
-`e₂` and fixes the central direction `e₁ + e₂`. -/
+/-- For `GL₂` the coreflection swaps `e₁` and `e₂` and fixes the central direction `e₁ + e₂`. -/
 example :
-    let D := rankOne
-      (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1 : Dual ℤ (Fin 2 → ℤ))
-      (Pi.single 0 1 - Pi.single 1 1) (by simp)
-    D.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
-      D.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
-      D.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
+    glTwo.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
+      glTwo.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
+      glTwo.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
   refine ⟨?_, ?_, ?_⟩ <;>
   · ext k
-    fin_cases k <;> simp [coreflection_rankOne_apply]
+    fin_cases k <;> simp [coreflection_apply]
 
 /-- `B₂` with `a₁₂ = −2`, `a₂₁ = −1`: the symmetrizer `(1, 2)` is accepted, its second toral
 direction is `2h₂`, and its braid length is `4`; the symmetrizer `(1, 1)` fails the symmetrizing
