@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Bounds
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Coefficient
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.HighestRoot
 
 /-!
 # Support bounds for the E₇ adjoint root profile
@@ -28,11 +27,6 @@ no assertion that every diagram passing them is realized is made here.
 public noncomputable section
 
 namespace TauCeti.DynkinType
-
-private theorem simpleRootCoefficients_E7_le (ht : E7.Valid) (k : Fin 126) (i : Fin 7) :
-    E7.simpleRootCoefficients ht k i ≤ ![2, 2, 3, 4, 3, 2, 1] i := by
-  rw [simpleRootCoefficients_E7]
-  simpa only [e7Coroot_apply_62] using e7Coroot_le_apply_62 k i
 
 /-- The absolute-value weighting of the highest-root coefficients bounds the support,
 including for negative integral labels. -/

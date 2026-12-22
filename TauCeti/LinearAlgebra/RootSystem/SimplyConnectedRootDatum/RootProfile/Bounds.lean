@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.RootProfile.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Bounds on adjoint root profiles
@@ -28,27 +27,6 @@ public noncomputable section
 namespace TauCeti.DynkinType
 
 variable (t : DynkinType) (ht : t.Valid)
-
-/-- A common upper bound on the numbered root coefficients bounds their absolute values. -/
-theorem abs_simpleRootCoefficients_le {b : Fin t.rank → ℤ}
-    (hb : ∀ k i, t.simpleRootCoefficients ht k i ≤ b i)
-    (k : Fin t.numRoots) (i : Fin t.rank) :
-    |t.simpleRootCoefficients ht k i| ≤ b i := by
-  apply abs_le.mpr
-  constructor
-  · have h := hb ((t.simplyConnectedRootDatum ht).reflectionPerm k k) i
-    rw [t.simpleRootCoefficients_reflectionPerm_self ht, Pi.neg_apply] at h
-    omega
-  · exact hb k i
-
-/-- A weighted sum of coefficient bounds controls every root value. -/
-theorem abs_sum_simpleRootCoefficients_mul_le {b : Fin t.rank → ℤ}
-    (hb : ∀ k i, t.simpleRootCoefficients ht k i ≤ b i)
-    (a : Fin t.rank → ℤ) (k : Fin t.numRoots) :
-    |∑ i, t.simpleRootCoefficients ht k i * a i| ≤ ∑ i, |a i| * b i := by
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [abs_mul, mul_comm]
-  exact mul_le_mul_of_nonneg_left (t.abs_simpleRootCoefficients_le ht hb k i) (abs_nonneg _)
 
 /-- The profile vanishes outside the bound obtained by weighting root coefficient bounds
 with the absolute values of the labels. -/
