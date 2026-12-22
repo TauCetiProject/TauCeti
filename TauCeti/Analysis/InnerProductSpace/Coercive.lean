@@ -44,21 +44,22 @@ Lyapunov arguments comparing positive spectral subspaces.
 
 More generally, an upper numerical-range bound `RCLike.re ⟪A x, x⟫ ≤ a * ‖x‖²` gives
 `(RCLike.re z - a) * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫` at each such `x`
-(`ContinuousLinearMap.re_sub_mul_norm_sq_le_re_inner_smul_sub_apply`) and the norm lower bound
+(`ContinuousLinearMap.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply`) and the norm lower bound
 `(RCLike.re z - a) * ‖x‖ ≤ ‖(z • 1 - A) x‖`
-(`ContinuousLinearMap.re_sub_mul_norm_le_norm_smul_sub_apply`, via the vector-level helper
-`mul_norm_le_norm_of_mul_norm_sq_le_re_inner`). Hence `z • 1 - A` is a unit for `a < RCLike.re z`
-(`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_le`) with resolvent norm at most
-`(RCLike.re z - a)⁻¹` (`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_le`,
-from the general bound `ContinuousLinearMap.norm_ringInverse_le_of_coercive`), and the spectrum
-lies in the closed half-plane `{z | RCLike.re z ≤ a}`
-(`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`, with dual lower half-plane bound
+(`ContinuousLinearMap.re_sub_mul_norm_le_norm_smul_one_sub_apply`, via the vector-level helper
+`TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner`). Hence `z • 1 - A` is a unit for
+`a < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_one_sub_of_re_inner_le`) with resolvent norm
+at most `(RCLike.re z - a)⁻¹`
+(`ContinuousLinearMap.norm_ringInverse_smul_one_sub_le_of_re_inner_le`, from the general bound
+`ContinuousLinearMap.norm_ringInverse_le_of_coercive`), and the spectrum lies in the closed
+half-plane `{z | RCLike.re z ≤ a}` (`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`,
+with the dual right half-plane bound `{z | a ≤ RCLike.re z}` in
 `ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner`). Specializing to `a = 0` (operators
 with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`) yields
-`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos`,
-`ContinuousLinearMap.re_mul_norm_le_norm_smul_sub_apply_of_re_inner_nonpos`,
-`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`,
-`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos`, and
+`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos`,
+`ContinuousLinearMap.re_mul_norm_le_norm_smul_one_sub_apply_of_re_inner_nonpos`,
+`ContinuousLinearMap.isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos`,
+`ContinuousLinearMap.norm_ringInverse_smul_one_sub_le_of_re_inner_nonpos_of_re_pos`, and
 `ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`, supplying the invertibility
 inputs to the Cayley transform.
 
@@ -117,6 +118,8 @@ public section
 
 open scoped InnerProductSpace
 
+namespace TauCeti
+
 /-- A pointwise inner-product lower bound `c * ‖x‖ ^ 2 ≤ RCLike.re ⟪y, x⟫_𝕜` yields the norm
 lower bound `c * ‖x‖ ≤ ‖y‖`. -/
 theorem mul_norm_le_norm_of_mul_norm_sq_le_re_inner {𝕜 E : Type*} [RCLike 𝕜]
@@ -128,6 +131,8 @@ theorem mul_norm_le_norm_of_mul_norm_sq_le_re_inner {𝕜 E : Type*} [RCLike �
     have h' := h.trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm y x))
     exact (mul_le_mul_iff_left₀ hxpos).mp (by nlinarith [h'])
 
+end TauCeti
+
 namespace ContinuousLinearMap
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -136,7 +141,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
     (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (z : E) :
     c * ‖z‖ ≤ ‖N z‖ :=
-  mul_norm_le_norm_of_mul_norm_sq_le_re_inner (hcoer z)
+  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (hcoer z)
 
 /-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
 on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
@@ -176,7 +181,7 @@ theorem norm_ringInverse_apply_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` at the vector `x`, then for every `z : 𝕜`,
 `(RCLike.re z - a) * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
-theorem re_sub_mul_norm_sq_le_re_inner_smul_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
+theorem re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
     (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) (z : 𝕜) :
     (RCLike.re z - a) * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
   simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left, map_sub,
@@ -185,28 +190,28 @@ theorem re_sub_mul_norm_sq_le_re_inner_smul_sub_apply (A : E →L[𝕜] E) {a : 
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` at the vector `x`, then for every `z : 𝕜`,
 `(RCLike.re z - a) * ‖x‖ ≤ ‖(z • 1 - A) x‖`. -/
-theorem re_sub_mul_norm_le_norm_smul_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
+theorem re_sub_mul_norm_le_norm_smul_one_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
     (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) (z : 𝕜) :
     (RCLike.re z - a) * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
-  mul_norm_le_norm_of_mul_norm_sq_le_re_inner
-    (A.re_sub_mul_norm_sq_le_re_inner_smul_sub_apply hA z)
+  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
+    (A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply hA z)
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then `z • 1 - A` is
 a unit for every `z : 𝕜` with `a < RCLike.re z`. -/
-theorem isUnit_smul_sub_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
+theorem isUnit_smul_one_sub_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
     IsUnit (z • (1 : E →L[𝕜] E) - A) :=
   isUnit_of_coercive _ (sub_pos.mpr hz) fun x ↦
-    A.re_sub_mul_norm_sq_le_re_inner_smul_sub_apply (hA x) z
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
 
 /-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z - a)⁻¹` for an operator `A` with
 `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` and `a < RCLike.re z`. No completeness is
 needed: if `z • 1 - A` is not a unit, `Ring.inverse (z • 1 - A) = 0`. -/
-theorem norm_ringInverse_smul_sub_le_of_re_inner_le (A : E →L[𝕜] E) {a : ℝ}
+theorem norm_ringInverse_smul_one_sub_le_of_re_inner_le (A : E →L[𝕜] E) {a : ℝ}
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
     ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z - a)⁻¹ :=
   norm_ringInverse_le_of_coercive _ (sub_pos.mpr hz) fun x ↦
-    A.re_sub_mul_norm_sq_le_re_inner_smul_sub_apply (hA x) z
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then the spectrum of
 `A` lies in the closed half-plane `{z : 𝕜 | RCLike.re z ≤ a}`. -/
@@ -216,7 +221,7 @@ theorem spectrum_subset_re_le_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜]
   intro z hz
   by_contra hlt
   rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
-  exact hz (A.isUnit_smul_sub_of_re_inner_le hA (not_le.mp hlt))
+  exact hz (A.isUnit_smul_one_sub_of_re_inner_le hA (not_le.mp hlt))
 
 /-- If `a * ‖x‖ ^ 2 ≤ RCLike.re ⟪A x, x⟫_𝕜` for all `x` on a Hilbert space, then the spectrum of
 `A` lies in the closed half-plane `{z : 𝕜 | a ≤ RCLike.re z}`. -/
@@ -234,42 +239,45 @@ theorem spectrum_subset_le_re_of_le_re_inner [CompleteSpace E] (A : E →L[𝕜]
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
 `RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
-theorem re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
+theorem re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
     (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
     RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
   simpa only [sub_zero] using
-    A.re_sub_mul_norm_sq_le_re_inner_smul_sub_apply (a := 0) (by simpa only [zero_mul] using hA) z
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (a := 0)
+      (by simpa only [zero_mul] using hA) z
 
 /-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
 `RCLike.re z * ‖x‖ ≤ ‖(z • 1 - A) x‖`. -/
-theorem re_mul_norm_le_norm_smul_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
+theorem re_mul_norm_le_norm_smul_one_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
     (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
     RCLike.re z * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
-  mul_norm_le_norm_of_mul_norm_sq_le_re_inner
-    (A.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos hA z)
+  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
+    (A.re_mul_norm_sq_le_re_inner_smul_one_sub_apply_of_re_inner_nonpos hA z)
 
 /-- If `A` has nonpositive numerical range on a Hilbert space, then `z • 1 - A` is a unit
 for every `z : 𝕜` with `0 < RCLike.re z`. -/
-theorem isUnit_smul_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] (A : E →L[𝕜] E)
+theorem isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] (A : E →L[𝕜] E)
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
     IsUnit (z • (1 : E →L[𝕜] E) - A) :=
-  A.isUnit_smul_sub_of_re_inner_le (a := 0) (fun x ↦ by simpa only [zero_mul] using hA x) hz
+  A.isUnit_smul_one_sub_of_re_inner_le (a := 0)
+    (fun x ↦ by simpa only [zero_mul] using hA x) hz
 
 /-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z)⁻¹` for an operator `A` with
 nonpositive numerical range and `0 < RCLike.re z`. No completeness is needed: if `z • 1 - A` is
 not a unit, `Ring.inverse (z • 1 - A) = 0`. -/
-theorem norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos (A : E →L[𝕜] E)
+theorem norm_ringInverse_smul_one_sub_le_of_re_inner_nonpos_of_re_pos (A : E →L[𝕜] E)
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
     ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z)⁻¹ := by
   simpa only [sub_zero] using
-    A.norm_ringInverse_smul_sub_le_of_re_inner_le (a := 0)
+    A.norm_ringInverse_smul_one_sub_le_of_re_inner_le (a := 0)
       (fun x ↦ by simpa only [zero_mul] using hA x) hz
 
 /-- If `A` has nonpositive numerical range on a Hilbert space, then `1 - A` is a unit. -/
 theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] (A : E →L[𝕜] E)
     (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
     IsUnit ((1 : E →L[𝕜] E) - A) := by
-  simpa only [one_smul] using A.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (z := 1) (by simp)
+  simpa only [one_smul] using
+    A.isUnit_smul_one_sub_of_re_inner_nonpos_of_re_pos hA (z := 1) (by simp)
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
@@ -294,7 +302,7 @@ theorem mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) 
     (hxv : N x - v ∈ Kᗮ) : c * ‖x‖ ≤ ‖v‖ := by
   have h := K.inner_left_of_mem_orthogonal hx hxv
   rw [inner_sub_left, sub_eq_zero] at h
-  exact mul_norm_le_norm_of_mul_norm_sq_le_re_inner (h ▸ hcoer x)
+  exact TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (h ▸ hcoer x)
 
 /-- **The bound of Lax–Milgram on a subspace, for data in the range of an operator.** If
 `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`, `x ∈ K` and `N x - L w` is orthogonal to `K`, then
