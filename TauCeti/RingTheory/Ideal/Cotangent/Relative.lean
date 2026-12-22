@@ -281,7 +281,8 @@ theorem relativeCotangentSpaceMap_surjective (f : A →+* A') [IsLocalHom f] {g 
   intro v
   obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ v
   obtain ⟨u, rfl⟩ := cotangentSpaceMap_surjective hg w
-  exact ⟨Submodule.Quotient.mk u, rfl⟩
+  refine ⟨Submodule.Quotient.mk u, ?_⟩
+  rw [relativeCotangentSpaceMap, Submodule.mapQ_apply, Submodule.mkQ_apply]
 
 /-- **The quotient formula.** Let `g : B → B'` be a surjective homomorphism of local `A`-algebras.
 The class of `x ∈ 𝔪_B` is killed by the induced map of relative cotangent spaces exactly when
@@ -471,7 +472,9 @@ private theorem derivationAux_mul
       using 1
     rw [map_mul]
     ring
-  have hb : residue B b = residue B (algebraMap A B a) := Ideal.Quotient.eq.mpr ha
+  have hb : residue B b = residue B (algebraMap A B a) := by
+    rw [residue_def, residue_def]
+    exact Ideal.Quotient.eq.mpr ha
   rw [derivationAux_eq hres φ ha, derivationAux_eq hres φ ha', derivationAux_eq hres φ haa', hb,
     ← dual_toRelativeCotangentSpace_smul, ← dual_toRelativeCotangentSpace_smul, ← map_add,
     ← map_add]
