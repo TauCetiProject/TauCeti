@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Defs
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.GradedModule.Basis
@@ -57,6 +57,8 @@ semiring `ℕ[ℤ × ℤ]`.
   `Module.finrank` on the pieces.
 * `TauCeti.InternalGrading.sum_formalCharacter_coeff_eq_finrank`: under the strong rank condition,
   when the pieces are free, the coefficients add up to `Module.finrank K M`.
+* `TauCeti.InternalGrading.lift_one_formalCharacter`: under the same hypotheses, the augmentation
+  `ℤ[X] → ℤ` sends the character to `Module.finrank K M`, when the degrees form a monoid.
 * `TauCeti.InternalGrading.formalCharacter_eq_sum_of_basis`: under the strong rank condition, the
   character is the sum of the degrees of a homogeneous basis.
 * `LinearEquiv.formalCharacter_congr`: graded isomorphisms preserve the character.
@@ -134,6 +136,14 @@ theorem sum_formalCharacter_coeff_eq_finrank (G : InternalGrading K M X)
   rw [G.formalCharacter_eq_sum_of_basis b Sigma.fst (G.isInternal.collectedBasis_mem _),
     AddMonoidAlgebra.coeff_sum, ← Finsupp.sum_finsetSum_index (fun _ ↦ rfl) fun _ _ _ ↦ rfl,
     finrank_eq_card_basis b]
+  simp
+
+/-- **The augmentation `ℤ[X] → ℤ`, `[μ] ↦ 1`, sends the formal character to the rank of the
+module**, when the coefficients satisfy the strong rank condition and the pieces are free. -/
+theorem lift_one_formalCharacter {X : Type*} [AddMonoid X] [DecidableEq X]
+    (G : InternalGrading K M X) [∀ μ, Module.Free K (G.piece μ)] :
+    AddMonoidAlgebra.lift ℤ ℤ X 1 G.formalCharacter = (finrank K M : ℤ) := by
+  rw [← G.sum_formalCharacter_coeff_eq_finrank, AddMonoidAlgebra.lift_apply]
   simp
 
 end Free
