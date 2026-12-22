@@ -46,6 +46,9 @@ homomorphisms from `μ_N` to a group scheme `H` over `S` with the sections of `H
 * `TauCeti.GroupScheme.IsPrimitiveSection.natCast_residueField_ne_zero`: `N` is invertible in every
   residue field of a base carrying a primitive section.
 * `TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`: a primitive section splits `μ_N`.
+* `TauCeti.GroupScheme.isOpenImmersion_left_of_forall_pow_left_apply_ne`: a homomorphism `f` from
+  `μ_N` to an unramified monoid scheme is an open immersion if none of `f(ζ), …, f(ζ)^(N - 1)` meets
+  the identity section.
 
 ## References
 
@@ -173,7 +176,7 @@ theorem exists_pow_left_apply_eq (z : (mu S N).X.left) :
 disjoint union of `N` copies of `S`. -/
 theorem isSplitBy : IsSplitBy (muSectionHom ζ) := by
   have := hζ.etale_mu_hom
-  refine isSplitBy_of_etale (fun a s h ↦ ?_) fun z ↦ ?_
+  refine isSplitBy_of_unramified (fun a s h ↦ ?_) fun z ↦ ?_
   · by_contra ha
     rw [muSectionHom_apply] at h
     refine hζ _ (Nat.pos_of_ne_zero fun h0 ↦ ha ?_) (ZMod.val_lt _) s h
@@ -212,16 +215,21 @@ theorem comp_homEquiv_symm [MonObj H] (P : {P : 𝟙_ (Over S) ⟶ H // P ^ N = 
     ζ ≫ (hζ.homEquiv.symm P).val = P.val :=
   congrArg Subtype.val (hζ.homEquiv.apply_symm_apply P)
 
-/-- A homomorphism `f` from `μ_N` to an étale group scheme is an open immersion if none of
-`f(ζ), …, f(ζ)^(N - 1)` meets the identity section, for a primitive section `ζ`. -/
-theorem isOpenImmersion_left [GrpObj H] [Etale H.hom] (f : (mu S N).X ⟶ H) [IsMonHom f]
+end IsPrimitiveSection
+
+/-- Let `ζ` be a section of `μ_N` and `f` a homomorphism from `μ_N` to an unramified monoid scheme.
+If none of `f(ζ), …, f(ζ)^(N - 1)` meets the identity section, then `f` is an open immersion. The
+section `ζ` is then primitive. -/
+theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) ⟶ (mu S N).X}
+    {H : Over S} [MonObj H] [AlgebraicGeometry.Unramified H.hom] (f : (mu S N).X ⟶ H) [IsMonHom f]
     (hf : ∀ k : ℕ, 0 < k → k < N → ∀ s : S,
       ((ζ ≫ f) ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ H).left s) : IsOpenImmersion f.left := by
-  refine hζ.isSplitBy.isOpenImmersion_left_of_etale f fun a s h ↦ ?_
+  have hζ : IsPrimitiveSection ζ := fun k hk hkN s h ↦ hf k hk hkN s <| by
+    rw [← MonObj.pow_comp, ← MonObj.one_comp f, Over.comp_left, Over.comp_left,
+      Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, h]
+  refine hζ.isSplitBy.isOpenImmersion_left_of_unramified f fun a s h ↦ ?_
   by_contra ha
   rw [muSectionHom_apply, MonObj.pow_comp] at h
   exact hf _ (Nat.pos_of_ne_zero fun h0 ↦ ha ((ZMod.val_eq_zero _).mp h0)) (ZMod.val_lt _) s h
-
-end IsPrimitiveSection
 
 end TauCeti.GroupScheme

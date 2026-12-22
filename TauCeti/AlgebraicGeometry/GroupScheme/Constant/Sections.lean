@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
@@ -19,17 +18,18 @@ the group of sections of `G`. We say that `G` is **split by** `φ` when the sect
 `G`, as a scheme over `S`, with the disjoint union of copies of `S` indexed by `A`
 (`TauCeti.GroupScheme.IsSplitBy`).
 
-An étale group scheme `G` is split by `φ` as soon as `φ` is injective on every fibre and every point
-of `G` lies on some section `φ a` (`TauCeti.GroupScheme.isSplitBy_of_etale`): sections of an étale
-morphism are open immersions, and two sections `φ a`, `φ b` which meet at a point of `S` agree over
-its residue field, so that `φ (a / b)` meets the identity section there.
+An unramified group scheme `G` is split by `φ` as soon as `φ` is injective on every fibre and every
+point of `G` lies on some section `φ a` (`TauCeti.GroupScheme.isSplitBy_of_unramified`): sections of
+an unramified morphism are open immersions, and two sections `φ a`, `φ b` which meet at a point of
+`S` agree over its residue field, so that `φ (a / b)` meets the identity section there.
 
 When `G` is split by `φ`, a morphism from `G` to a scheme `H` over `S` is the same as a family of
 sections of `H` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy.desc`, `IsSplitBy.eq_desc_iff`). If
 `H` is a group scheme, the homomorphisms `G ⟶ H` are the families which are homomorphisms
-`A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). For étale `H`, a homomorphism `G ⟶ H`
-is an open immersion if the resulting homomorphism `A →* H(S)` is injective on every fibre
-(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_etale`).
+`A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If `H` is an unramified monoid
+scheme, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism `A →* H(S)` is
+injective on every fibre
+(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`).
 
 The group laws on sections are written multiplicatively, and `G(S)` is the group of morphisms
 `𝟙_ (Over S) ⟶ G`.
@@ -43,10 +43,10 @@ The group laws on sections are written multiplicatively, and `G(S)` is the group
 
 ## Main results
 
-* `TauCeti.GroupScheme.isSplitBy_of_etale`: the criterion for étale group schemes.
+* `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified group schemes.
 * `TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`: homomorphisms are detected on the sections `φ a`.
-* `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_etale`: homomorphisms to étale group
-  schemes which are injective on the fibres of the sections are open immersions.
+* `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`: homomorphisms to unramified
+  monoid schemes which are injective on the fibres of the sections are open immersions.
 
 ## References
 
@@ -64,24 +64,16 @@ namespace TauCeti.GroupScheme
 
 variable {S : Scheme.{u}} {G H : Over S}
 
-/-! ### Sections meeting at a point -/
+/-! ### Disjoint sections of an unramified monoid scheme -/
 
-/-- Two sections of a group scheme meet at `s` exactly when their quotient meets the identity
-section at `s`. -/
-theorem div_left_apply_eq_one_iff [GrpObj G] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
-    (x / y).left s = (1 : 𝟙_ (Over S) ⟶ G).left s ↔ x.left s = y.left s := by
-  simp only [AlgebraicGeometry.left_apply_eq_iff_comp_eq, GrpObj.comp_div, MonObj.comp_one,
-    div_eq_one]
+variable {A : Type*} [Group A]
 
-/-! ### Disjoint sections of an étale group scheme -/
-
-variable {A : Type*} [Group A] [GrpObj G] {φ : A →* (𝟙_ (Over S) ⟶ G)}
-
-/-- **Disjoint sections of an étale group scheme.** If `G` is étale over `S` and `φ : A →* G(S)` is
-injective on every fibre, that is, `φ a` meets the identity section only for `a = 1`, then the
-sections `φ a` embed the disjoint union of copies of `S` indexed by `A` as an open subscheme of
-`G`. -/
-theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [Etale G.hom]
+/-- **Disjoint sections of an unramified monoid scheme.** If the monoid scheme `G` is unramified
+over `S` and the homomorphism `φ : A →* G(S)` from a group `A` is injective on every fibre, that is,
+`φ a` meets the identity section only for `a = 1`, then the sections `φ a` embed the disjoint union
+of copies of `S` indexed by `A` as an open subscheme of `G`. -/
+theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [MonObj G]
+    [AlgebraicGeometry.Unramified G.hom] {φ : A →* (𝟙_ (Over S) ⟶ G)}
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1) :
     IsOpenImmersion (Sigma.desc fun a ↦ (φ a).left) := by
   have hw (a : A) : (φ a).left ≫ G.hom = 𝟙 S := Over.w (φ a)
@@ -93,9 +85,11 @@ theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [Etale G.hom]
     have h := congrArg G.hom ht
     rwa [AlgebraicGeometry.section_apply (hw a), AlgebraicGeometry.section_apply (hw b)] at h
   refine hab (div_eq_one.mp (hφ (a / b) t ?_))
-  rw [map_div, div_left_apply_eq_one_iff, ht]
+  rw [AlgebraicGeometry.left_apply_eq_iff_comp_eq] at ht ⊢
+  rw [div_eq_mul_inv, map_mul, MonObj.comp_mul, ← ht, ← MonObj.comp_mul, ← map_mul,
+    mul_inv_cancel, map_one]
 
-variable [Small.{u} A]
+variable [GrpObj G] {φ : A →* (𝟙_ (Over S) ⟶ G)} [Small.{u} A]
 
 /-- **`G` is split by `φ : A →* G(S)`** when the sections `φ a` exhibit `G` as the disjoint union of
 copies of `S` indexed by `A`. -/
@@ -105,10 +99,10 @@ def IsSplitBy (φ : A →* (𝟙_ (Over S) ⟶ G)) : Prop :=
 /-- The defining condition of `IsSplitBy`. -/
 theorem isSplitBy_iff : IsSplitBy φ ↔ IsIso (Sigma.desc fun a ↦ (φ a).left) := Iff.rfl
 
-/-- **An étale group scheme covered by its sections is split.** If `G` is étale over `S`, the
-homomorphism `φ : A →* G(S)` is injective on every fibre and every point of `G` lies on some section
-`φ a`, then `G` is split by `φ`. -/
-theorem isSplitBy_of_etale [Etale G.hom]
+/-- **An unramified group scheme covered by its sections is split.** If `G` is unramified over `S`,
+the homomorphism `φ : A →* G(S)` is injective on every fibre and every point of `G` lies on some
+section `φ a`, then `G` is split by `φ`. -/
+theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
     (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
   refine (isIso_iff_isOpenImmersion_and_surjective _).2
@@ -189,14 +183,18 @@ theorem isMonHom_desc [MonObj H] (ψ : A →* (𝟙_ (Over S) ⟶ H)) : IsMonHom
   h.isMonHom_iff.mpr ⟨by rw [comp_desc, map_one],
     fun a b ↦ by rw [comp_desc, comp_desc, comp_desc, map_mul]⟩
 
-/-- **Homomorphisms from a split to an étale group scheme.** Let `G` be split by `φ` and `H` étale
-over `S`. A homomorphism `f : G ⟶ H` for which `a ↦ φ a ≫ f` is injective on every fibre is an open
-immersion. -/
-theorem isOpenImmersion_left_of_etale [GrpObj H] [Etale H.hom] (f : G ⟶ H) [IsMonHom f]
+/-- **Homomorphisms from a split group scheme to an unramified monoid scheme.** Let `G` be split
+by `φ` and let the monoid scheme `H` be unramified over `S`. A homomorphism `f : G ⟶ H` for which
+`a ↦ φ a ≫ f` is injective on every fibre is an open immersion. -/
+theorem isOpenImmersion_left_of_unramified [MonObj H] [AlgebraicGeometry.Unramified H.hom]
+    (f : G ⟶ H) [IsMonHom f]
     (hf : ∀ (a : A) (s : S), (φ a ≫ f).left s = (1 : 𝟙_ (Over S) ⟶ H).left s → a = 1) :
     IsOpenImmersion f.left := by
   have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
-  let ψ : A →* (𝟙_ (Over S) ⟶ H) := .mk' (φ · ≫ f) fun a b ↦ by rw [map_mul, MonObj.mul_comp]
+  let ψ : A →* (𝟙_ (Over S) ⟶ H) :=
+    { toFun a := φ a ≫ f
+      map_one' := by rw [map_one, MonObj.one_comp]
+      map_mul' a b := by rw [map_mul, MonObj.mul_comp] }
   have hψ : IsOpenImmersion (Sigma.desc fun a ↦ (ψ a).left) := isOpenImmersion_sigmaDesc_left hf
   have hd : (Sigma.desc fun a ↦ (φ a).left) ≫ f.left = Sigma.desc fun a ↦ (ψ a).left :=
     Sigma.hom_ext _ _ fun a ↦ by simp [ψ]

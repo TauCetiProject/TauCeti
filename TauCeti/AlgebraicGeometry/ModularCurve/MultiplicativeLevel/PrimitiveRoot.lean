@@ -97,7 +97,8 @@ theorem isClosedImmersion_left_iff_isOfExactOrder (hζ : IsPrimitiveSection ζ)
   · have : Etale (E.torsion N).X.hom :=
       E.etale_torsion_hom_of_forall_intCast_ne_zero (by exact_mod_cast hN)
     have : IsOpenImmersion α.left := by
-      refine hζ.isOpenImmersion_left α fun k hk hkN s hs ↦ h k hk hkN s ?_
+      refine GroupScheme.isOpenImmersion_left_of_forall_pow_left_apply_ne (ζ := ζ) α
+        fun k hk hkN s hs ↦ h k hk hkN s ?_
       rwa [← Category.assoc, ← MonObj.pow_comp, ← MonObj.one_comp (E.torsionι N),
         comp_left_apply_eq_iff_of_mono]
     have : IsFinite (α.left ≫ (E.torsion N).X.hom) := by rw [Over.w]; infer_instance
