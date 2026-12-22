@@ -48,6 +48,10 @@ Restricting `μ.restrict (s ∩ u)` further to a measurable set `t`, or evaluati
 into the first factor as `(s ∩ t) ∩ u` (`MeasureTheory.Measure.restrict_inter_restrict`,
 `MeasureTheory.Measure.restrict_inter_apply`).
 
+Restricting a measure on `(a, b)` further to an open ray cuts the interval at the ray's
+endpoint (`MeasureTheory.Measure.restrict_Ioo_restrict_Ioi` and
+`MeasureTheory.Measure.restrict_Ioo_restrict_Iio`).
+
 Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` cut out by a measurable label
 `a` into a countable type gives the measure of `S`
 (`MeasureTheory.tsum_measure_inter_preimage_singleton`); for `S = univ`, summing the measures of
@@ -107,6 +111,25 @@ theorem restrict_inter_apply {α : Type*} {_ : MeasurableSpace α} (μ : Measure
     {t : Set α} (ht : MeasurableSet t) :
     (μ.restrict (s ∩ u)) t = μ ((s ∩ t) ∩ u) := by
   rw [← restrict_apply_univ, restrict_inter_restrict μ s u ht, restrict_apply_univ]
+
+section
+
+variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {a b u : X}
+
+/-- For `a ≤ u`, restricting the restriction of `μ` to `(a, b)` further to `(u, ∞)` gives the
+restriction to `(u, b)`. -/
+theorem restrict_Ioo_restrict_Ioi (hu : a ≤ u) :
+    (μ.restrict (Ioo a b)).restrict (Ioi u) = μ.restrict (Ioo u b) := by
+  rw [restrict_restrict isOpen_Ioi.measurableSet, inter_comm, Ioo_inter_Ioi, max_eq_right hu]
+
+/-- For `u ≤ b`, restricting the restriction of `μ` to `(a, b)` further to `(-∞, u)` gives the
+restriction to `(a, u)`. -/
+theorem restrict_Ioo_restrict_Iio (hu : u ≤ b) :
+    (μ.restrict (Ioo a b)).restrict (Iio u) = μ.restrict (Ioo a u) := by
+  rw [restrict_restrict isOpen_Iio.measurableSet, Iio_inter_Ioo, min_eq_left hu]
+
+end
 
 /-- Restricting `μ` to `s` gives an event `A` at most the mass that the restriction to `s ∩ E`
 gives `A`, plus the mass that the restriction to `s` gives `Eᶜ`. No set needs to be measurable. -/

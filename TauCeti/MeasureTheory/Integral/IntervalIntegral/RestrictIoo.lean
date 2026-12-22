@@ -48,10 +48,7 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
   `MeasureTheory.IntegrableOn.comp_sub_left_Ioo`: the reflection `y ↦ c - y` maps Lebesgue measure
   on `(c - b, c - a)` to Lebesgue measure on `(a, b)`, and so preserves integrability;
   `TauCeti.measurePreserving_add_sub_restrict_Ioo` and `MeasureTheory.IntegrableOn.comp_add_sub_Ioo`
-  are the case of the reflection `y ↦ a + b - y` of `(a, b)` onto itself;
-* `MeasureTheory.Measure.restrict_Ioo_restrict_Ioi`,
-  `MeasureTheory.Measure.restrict_Ioo_restrict_Iio`: restricting the restriction to `(a, b)`
-  further to a ray that cuts it gives the restriction to a subinterval.
+  are the case of the reflection `y ↦ a + b - y` of `(a, b)` onto itself.
 -/
 
 public section
@@ -230,25 +227,6 @@ theorem IntegrableOn.comp_sub_left_Ioo {E : Type*} [NormedAddCommGroup E] {f : �
 theorem IntegrableOn.comp_add_sub_Ioo {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b : ℝ}
     (hf : IntegrableOn f (Ioo a b)) : IntegrableOn (fun y ↦ f (a + b - y)) (Ioo a b) :=
   (TauCeti.measurePreserving_add_sub_restrict_Ioo a b).integrable_comp_of_integrable hf
-
-namespace Measure
-
-variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
-  [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {a b u : X}
-
-/-- For `a ≤ u`, restricting the restriction of `μ` to `(a, b)` further to `(u, ∞)` gives the
-restriction to `(u, b)`. -/
-theorem restrict_Ioo_restrict_Ioi (hu : a ≤ u) :
-    (μ.restrict (Ioo a b)).restrict (Ioi u) = μ.restrict (Ioo u b) := by
-  rw [restrict_restrict measurableSet_Ioi, inter_comm, Ioo_inter_Ioi, max_eq_right hu]
-
-/-- For `u ≤ b`, restricting the restriction of `μ` to `(a, b)` further to `(-∞, u)` gives the
-restriction to `(a, u)`. -/
-theorem restrict_Ioo_restrict_Iio (hu : u ≤ b) :
-    (μ.restrict (Ioo a b)).restrict (Iio u) = μ.restrict (Ioo a u) := by
-  rw [restrict_restrict measurableSet_Iio, Iio_inter_Ioo, min_eq_left hu]
-
-end Measure
 
 end MeasureTheory
 
