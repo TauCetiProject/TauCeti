@@ -222,7 +222,9 @@ variable [HasBiproductsOfShape I C]
 
 variable (e) in
 /-- The functor that sends a family of objects, where `e i` acts as the identity on the object with
-index `i`, to its biproduct. It is the inverse of `decompositionFunctor`. -/
+index `i`, to its biproduct. For a finite complete orthogonal family of idempotents in an
+idempotent complete category, it is the inverse of `decompositionFunctor`
+(`decompositionEquivalence`). -/
 @[expose]
 noncomputable def biproductFunctor : (∀ i, (e i).isIdentityOn.FullSubcategory) ⥤ C :=
   Functor.pi (fun i ↦ (e i).isIdentityOn.ι) ⋙ biproduct.functor I C
