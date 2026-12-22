@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Tensor
 
 /-!
 # Stalks of invertible sheaves
@@ -17,6 +21,10 @@ The stalk of an invertible sheaf `M` on a scheme `X` at a point `x` is free of r
 local ring `𝒪_{X,x}`: the germ of the basis section of a rank-one trivialization near `x` is a
 basis. This is the pointwise form of local freeness used to read off local generators of a line
 bundle, for instance of the sheaf of differentials of a smooth curve.
+
+Since a line bundle `L` is trivial near every point, the twist `M ⊗ L` of an `𝒪_X`-module `M` is
+isomorphic to `M` over a neighbourhood of each point. So `M ⊗ L` and `M` have nontrivial stalks at
+the same points: twisting does not change the support.
 
 ## Main results
 
@@ -32,6 +40,10 @@ bundle, for instance of the sheaf of differentials of a smooth curve.
   exactly when `a` is a unit and `g` generates.
 * `AlgebraicGeometry.Scheme.Modules.flat_base_stalk_of_isInvertible_of_flat`: over a base ring,
   flatness of the stalk of one invertible sheaf passes to every other invertible sheaf.
+* `AlgebraicGeometry.Scheme.Modules.exists_restrict_iso_tensor`: near each point, `M ⊗ L` is
+  isomorphic to `M`.
+* `AlgebraicGeometry.Scheme.Modules.setOf_nontrivial_stalk_tensor`: `M ⊗ L` and `M` have the same
+  support.
 -/
 
 public section
@@ -139,5 +151,27 @@ theorem flat_base_stalk_of_isInvertible_of_flat {R : Type u} [CommRing R]
   obtain ⟨e⟩ := nonempty_linearEquiv_stalk_of_isInvertible M x
   obtain ⟨e'⟩ := nonempty_linearEquiv_stalk_of_isInvertible N x
   exact Module.Flat.of_linearEquiv ((e.symm.trans e').restrictScalars R).symm
+
+section Twist
+
+open MonoidalCategory TauCeti.AlgebraicGeometry
+
+/-- Near a point, a module is isomorphic to its twist by a line bundle. -/
+theorem exists_restrict_iso_tensor (M : X.Modules) (L : InvertibleSheaf X) (x : X) :
+    ∃ U : X.Opens, x ∈ U ∧ Nonempty (M.restrict U.ι ≅ (M ⊗ L.obj).restrict U.ι) := by
+  obtain ⟨U, -, hxU, -, ⟨e⟩⟩ := exists_isAffineOpen_mem_trivialization_le L.obj (Opens.mem_top x)
+  refine ⟨U, hxU, ⟨(ρ_ (M.restrict U.ι)).symm ≪≫ whiskerLeftIso _ e ≪≫
+    asIso (Functor.LaxMonoidal.μ (restrictFunctor U.ι) M L.obj)⟩⟩
+
+/-- **Twisting preserves the support.** The twist of a module by a line bundle has nontrivial
+stalks at the same points as the module. -/
+theorem setOf_nontrivial_stalk_tensor (M : X.Modules) (L : InvertibleSheaf X) :
+    {x : X | Nontrivial ((M ⊗ L.obj).presheaf.stalk x)} =
+      {x : X | Nontrivial (M.presheaf.stalk x)} := by
+  ext x
+  obtain ⟨U, hxU, ⟨e⟩⟩ := exists_restrict_iso_tensor M L x
+  exact (nontrivial_stalk_iff_of_restrict_iso U.ι ⟨x, hxU⟩ e).symm
+
+end Twist
 
 end AlgebraicGeometry.Scheme.Modules

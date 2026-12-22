@@ -71,8 +71,8 @@ noncomputable def polynomialFunctionLT (n : ℕ) : Submodule ℚ ((ι → ℤ) �
 theorem mem_polynomialFunctionLT_iff {n : ℕ} {f : (ι → ℤ) → ℚ} :
     f ∈ polynomialFunctionLT ι n ↔
       ∃ p : MvPolynomial ι ℚ, (∀ m ∈ p.support, m.degree < n) ∧ latticeEval ι p = f := by
-  simp only [polynomialFunctionLT, Submodule.mem_map, mem_restrictSupport_iff]
-  exact Iff.rfl
+  simp only [polynomialFunctionLT, Submodule.mem_map, mem_restrictSupport_iff, Set.subset_def,
+    Finset.mem_coe, Set.mem_setOf_eq]
 
 theorem polynomialFunctionLT_mono : Monotone (polynomialFunctionLT ι) := fun _ _ h ↦
   Submodule.map_mono (restrictSupport_mono ℚ fun _ hm ↦ lt_of_lt_of_le hm h)
@@ -145,17 +145,17 @@ direction of one of total degree less than `n + 1`. -/
 private theorem exists_sub_eq (i : ι) {n : ℕ} {f : (ι → ℤ) → ℚ}
     (hf : f ∈ polynomialFunctionLT ι n) :
     ∃ g ∈ polynomialFunctionLT ι (n + 1), ∀ v, g (v + Pi.single i 1) - g v = f v := by
-  obtain ⟨p, hp, rfl⟩ := Submodule.mem_map.mp hf
-  rw [restrictSupport_eq_span] at hp
+  rcases hf with ⟨p, hp, rfl⟩
+  rw [SetLike.mem_coe, restrictSupport_eq_span] at hp
   induction hp using Submodule.span_induction with
   | zero => exact ⟨0, Submodule.zero_mem _, by simp⟩
   | add p q _ _ hp hq =>
-    obtain ⟨g, hg, hgv⟩ := hp (Submodule.mem_map_of_mem (by rwa [restrictSupport_eq_span]))
-    obtain ⟨g', hg', hgv'⟩ := hq (Submodule.mem_map_of_mem (by rwa [restrictSupport_eq_span]))
+    obtain ⟨g, hg, hgv⟩ := hp
+    obtain ⟨g', hg', hgv'⟩ := hq
     exact ⟨g + g', Submodule.add_mem _ hg hg', fun v ↦ by
       rw [map_add, Pi.add_apply, Pi.add_apply, Pi.add_apply, ← hgv, ← hgv']; ring⟩
   | smul c p _ hp =>
-    obtain ⟨g, hg, hgv⟩ := hp (Submodule.mem_map_of_mem (by rwa [restrictSupport_eq_span]))
+    obtain ⟨g, hg, hgv⟩ := hp
     exact ⟨c • g, Submodule.smul_mem _ c hg, fun v ↦ by
       rw [map_smul, Pi.smul_apply, Pi.smul_apply, Pi.smul_apply, ← hgv, smul_sub]⟩
   | mem p hp =>

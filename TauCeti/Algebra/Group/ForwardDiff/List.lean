@@ -40,7 +40,7 @@ variable {M G : Type*} [AddCommMonoid M] [AddCommGroup G]
 `Δ_{h₁} (⋯ (Δ_{hₙ} f))`, built from Mathlib's `fwdDiff`. The order of the steps is irrelevant,
 but keeping them in a list is what makes *mixed* step sizes available, which is strictly more
 information than the iterates `(Δ_h)^[n]` of a single step. -/
-@[expose] def fwdDiffList (l : List M) (f : M → G) : M → G :=
+def fwdDiffList (l : List M) (f : M → G) : M → G :=
   l.foldr fwdDiff f
 
 /-- The empty list of steps takes no difference at all. -/

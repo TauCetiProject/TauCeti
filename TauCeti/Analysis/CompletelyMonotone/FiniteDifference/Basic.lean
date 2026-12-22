@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Slope
-public import TauCeti.Algebra.Group.ForwardDiffList
+public import TauCeti.Algebra.Group.ForwardDiff.List
 public import TauCeti.Analysis.CompletelyMonotone.Reparametrization
 
 /-!
@@ -49,7 +49,7 @@ argument.
 
 * `TauCeti.fwdDiffList_congr`: on `[0, ∞)` a mixed difference with nonnegative steps only sees the
   values of the function there; `TauCeti.fwdDiffList_congr_of_add_mem` in
-  `TauCeti.Algebra.Group.ForwardDiffList` is the version for any set of arguments closed under
+  `TauCeti.Algebra.Group.ForwardDiff.List` is the version for any set of arguments closed under
   adding the steps.
 * `TauCeti.IsDifferenceCompletelyMonotone`: complete monotonicity in the finite-difference sense.
 * `TauCeti.isDifferenceCompletelyMonotone_of_tendsto`: the predicate is closed under pointwise

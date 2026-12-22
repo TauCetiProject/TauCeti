@@ -16,18 +16,20 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 
 /-!
-# Extending isomorphisms of coherent sheaves to roofs
+# Extending morphisms of coherent sheaves to roofs
 
-An isomorphism between the restrictions of two coherent modules `F` and `G` to an open subscheme
+A morphism `φ` between the restrictions of two coherent modules `F` and `G` to an open subscheme
 of a Noetherian scheme need not extend to a morphism `F ⟶ G`. It extends to a roof `F ← H → G` with
-`H` coherent: both legs are isomorphisms over the open subscheme, through which the second leg is
-the first followed by the given isomorphism, and `H` is supported in the union of the supports of
-`F` and `G`. The module `H` is the image in `F ⊞ G` of a coherent module whose restriction to the
-open subscheme is the graph of the isomorphism.
+`H` coherent: over the open subscheme the first leg is an isomorphism and the second leg is the
+first followed by `φ`, and `H` is supported in the union of the supports of `F` and `G`. If `φ` is
+an isomorphism, both legs are bijective on stalks at the points of the open subscheme. The module
+`H` is the image in `F ⊞ G` of a coherent module whose restriction to the open subscheme is the
+graph of `φ`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_iso`.
+* `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_hom`: the roof of a morphism.
+* `AlgebraicGeometry.Scheme.Modules.exists_roof_of_restrict_iso`: the roof of an isomorphism.
 
 ## References
 
@@ -43,44 +45,43 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-/-- **Isomorphisms over an open subscheme extend to roofs.** Let `F` and `G` be coherent modules on
-a Noetherian scheme `X` and `e : F|_U ≅ G|_U` an isomorphism over an open subscheme. There are a
-coherent module `H`, supported in the union of the supports of `F` and `G`, and morphisms
-`a : H ⟶ F` and `b : H ⟶ G` that are bijective on stalks at the points of `U` and satisfy
-`b|_U = a|_U ≫ e`. -/
-theorem exists_roof_of_restrict_iso {X U : Scheme.{u}} [IsNoetherian X] (j : U ⟶ X)
-    [IsOpenImmersion j] {F G : X.Modules} [F.IsFinitePresentation] [G.IsFinitePresentation]
-    (e : F.restrict j ≅ G.restrict j) :
+variable {X U : Scheme.{u}} [IsNoetherian X] (j : U ⟶ X) [IsOpenImmersion j] {F G : X.Modules}
+  [F.IsFinitePresentation] [G.IsFinitePresentation]
+
+/-- **Morphisms over an open subscheme extend to roofs.** Let `F` and `G` be coherent modules on a
+Noetherian scheme `X` and `φ : F|_U ⟶ G|_U` a morphism over an open subscheme. There are a coherent
+module `H`, supported in the union of the supports of `F` and `G`, and morphisms `a : H ⟶ F` and
+`b : H ⟶ G` such that `a|_U` is an isomorphism and `b|_U = a|_U ≫ φ`. -/
+theorem exists_roof_of_restrict_hom (φ : F.restrict j ⟶ G.restrict j) :
     ∃ (H : X.Modules) (_ : H.IsFinitePresentation) (a : H ⟶ F) (b : H ⟶ G),
-      (restrictFunctor j).map b = (restrictFunctor j).map a ≫ e.hom ∧
-      (∀ x ∈ j.opensRange, Function.Bijective (a.stalkₗ x) ∧ Function.Bijective (b.stalkₗ x)) ∧
+      IsIso ((restrictFunctor j).map a) ∧
+      (restrictFunctor j).map b = (restrictFunctor j).map a ≫ φ ∧
         ∀ x, Nontrivial (H.presheaf.stalk x) →
           Nontrivial (F.presheaf.stalk x) ∨ Nontrivial (G.presheaf.stalk x) := by
-  obtain ⟨H', _, ψ₁, ψ₂, e', hψ₁, hψ₂⟩ :=
-    exists_isFinitePresentation_restrictFunctor_map_eq_pair j (𝟙 (F.restrict j)) e.hom
+  obtain ⟨H', _, ψ₁, ψ₂, e, hψ₁, hψ₂⟩ :=
+    exists_isFinitePresentation_restrictFunctor_map_eq_pair j (𝟙 (F.restrict j)) φ
+  rw [Category.comp_id] at hψ₁
   -- Replace `H'` by its image in `F ⊞ G`, which has the right support.
   let ψ : H' ⟶ F ⊞ G := biprod.lift ψ₁ ψ₂
   have : (image ψ).IsFinitePresentation :=
     (isPseudoCoherent_of_isLocallyNoetherian (image ψ)).isFinitePresentation
-  have hleg {P : X.Modules} (q : F ⊞ G ⟶ P) (hq : IsIso ((restrictFunctor j).map (ψ ≫ q)))
-      {x : X} (hx : x ∈ j.opensRange) : Function.Bijective ((image.ι ψ ≫ q).stalkₗ x) := by
-    have hbij := (ψ ≫ q).stalkₗ_bijective_of_isIso_restrictFunctor_map j hx
-    rw [← image.fac_assoc, Hom.stalkₗ_comp, LinearMap.coe_comp] at hbij
-    have hsurj := (factorThruImage ψ).stalkₗ_surjective_of_epi x
-    refine ⟨fun u v huv ↦ ?_, hbij.2.of_comp⟩
-    obtain ⟨u, rfl⟩ := hsurj u
-    obtain ⟨v, rfl⟩ := hsurj v
-    exact congrArg _ (hbij.1 huv)
-  refine ⟨image ψ, inferInstance, image.ι ψ ≫ biprod.fst, image.ι ψ ≫ biprod.snd, ?_,
-    fun x hx ↦ ⟨hleg _ ?_ hx, hleg _ ?_ hx⟩, fun x hx ↦ ?_⟩
-  · -- Restriction preserves epimorphisms, so it suffices to compare the composites with `ψ`.
-    rw [← cancel_epi ((restrictFunctor j).map (factorThruImage ψ)), ← Functor.map_comp,
-      ← Functor.map_comp_assoc, image.fac_assoc, image.fac_assoc, biprod.lift_fst,
-      biprod.lift_snd, hψ₁, hψ₂, Category.comp_id]
-  · rw [biprod.lift_fst, hψ₁]
-    infer_instance
-  · rw [biprod.lift_snd, hψ₂]
-    infer_instance
+  -- Over `U`, the epimorphism `q` from `H'` to the image is the first factor of the isomorphism
+  -- `ψ₁`, so `q` and the leg to `F` are isomorphisms.
+  let q := (restrictFunctor j).map (factorThruImage ψ)
+  have hq₁ : q ≫ (restrictFunctor j).map (image.ι ψ ≫ biprod.fst) = e.hom := by
+    rw [← Functor.map_comp, image.fac_assoc, biprod.lift_fst, hψ₁]
+  have hq₂ : q ≫ (restrictFunctor j).map (image.ι ψ ≫ biprod.snd) = e.hom ≫ φ := by
+    rw [← Functor.map_comp, image.fac_assoc, biprod.lift_snd, hψ₂]
+  have : IsSplitMono q := .mk' ⟨(restrictFunctor j).map (image.ι ψ ≫ biprod.fst) ≫ e.inv, by
+    rw [reassoc_of% hq₁, e.hom_inv_id]⟩
+  have : IsIso q := isIso_of_epi_of_isSplitMono q
+  refine ⟨image ψ, inferInstance, image.ι ψ ≫ biprod.fst, image.ι ψ ≫ biprod.snd, ?_, ?_,
+    fun x hx ↦ ?_⟩
+  · have : IsIso (q ≫ (restrictFunctor j).map (image.ι ψ ≫ biprod.fst)) := by
+      rw [hq₁]
+      infer_instance
+    exact .of_isIso_comp_left q _
+  · rw [← cancel_epi q, hq₂, reassoc_of% hq₁]
   · have : Nontrivial ((F ⊞ G).presheaf.stalk x) :=
       (image.ι ψ).setOf_nontrivial_stalk_subset_of_mono hx
     by_contra! hFG
@@ -88,5 +89,23 @@ theorem exists_roof_of_restrict_iso {X U : Scheme.{u}} [IsNoetherian X] (j : U �
     have := hFG.2
     have := subsingleton_stalk_biprod (M := F) (N := G) (y := x)
     exact false_of_nontrivial_of_subsingleton ((F ⊞ G).presheaf.stalk x)
+
+/-- **Isomorphisms over an open subscheme extend to roofs.** Let `F` and `G` be coherent modules on
+a Noetherian scheme `X` and `e : F|_U ≅ G|_U` an isomorphism over an open subscheme. There are a
+coherent module `H`, supported in the union of the supports of `F` and `G`, and morphisms
+`a : H ⟶ F` and `b : H ⟶ G` that are bijective on stalks at the points of `U` and satisfy
+`b|_U = a|_U ≫ e`. -/
+theorem exists_roof_of_restrict_iso (e : F.restrict j ≅ G.restrict j) :
+    ∃ (H : X.Modules) (_ : H.IsFinitePresentation) (a : H ⟶ F) (b : H ⟶ G),
+      (restrictFunctor j).map b = (restrictFunctor j).map a ≫ e.hom ∧
+      (∀ x ∈ j.opensRange, Function.Bijective (a.stalkₗ x) ∧ Function.Bijective (b.stalkₗ x)) ∧
+        ∀ x, Nontrivial (H.presheaf.stalk x) →
+          Nontrivial (F.presheaf.stalk x) ∨ Nontrivial (G.presheaf.stalk x) := by
+  obtain ⟨H, hH, a, b, ha, hab, hsupp⟩ := exists_roof_of_restrict_hom j e.hom
+  have hb : IsIso ((restrictFunctor j).map b) := by
+    rw [hab]
+    infer_instance
+  exact ⟨H, hH, a, b, hab, fun x hx ↦ ⟨a.stalkₗ_bijective_of_isIso_restrictFunctor_map j hx,
+    b.stalkₗ_bijective_of_isIso_restrictFunctor_map j hx⟩, hsupp⟩
 
 end AlgebraicGeometry.Scheme.Modules

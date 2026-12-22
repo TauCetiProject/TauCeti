@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Logic.Function.Basic
-public import TauCeti.Algebra.Group.ForwardDiffList
+public import TauCeti.Algebra.Group.ForwardDiff.List
 import Mathlib.Algebra.BigOperators.Option
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Tactic.Ring

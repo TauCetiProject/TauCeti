@@ -44,5 +44,4 @@ example (K : Type u) [Field K] [Algebra k K] [FiniteDimensional k K]
     numericalIntersection k a = Module.finrank k K := by
   rw [numericalIntersection_of_isEmpty]
   exact (Scheme.Modules.lengthEulerChar_trivial_spec k (.of K)).trans (by
-    rw [Module.length_eq_finrank]
-    rfl)
+    rw [Module.length_eq_finrank, ENat.toNat_natCast])
