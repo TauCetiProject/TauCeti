@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 public import TauCeti.Analysis.Sobolev.BesselPotential.SecondOrder
+import TauCeti.Analysis.Fourier.RieszDerivative.L2
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
 import TauCeti.Analysis.Sobolev.BesselPotential.Indicator
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
@@ -96,7 +97,7 @@ example (u : Lp ℂ 2 (volume : Measure ℝ)) (hu : u = Complex.ofRealCLM.compLp
 /-! ### The constant `4π²` -/
 
 /-- On the line, `‖ ‖ξ‖² 𝓕 u ‖² = 3 / (16π² √2)` for `u(x) = exp(-π x²)`. -/
-theorem eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq :
+theorem toReal_eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq :
     (eLpNorm (fun ξ : ℝ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) • (𝓕 ((SchwartzMap.gaussian (V := ℝ) (b := (π : ℂ))
       Real.pi_pos).toLp 2 volume) : Lp ℂ 2 (volume : Measure ℝ)) ξ) 2 volume).toReal ^ 2 =
       3 / (16 * π ^ 2 * √2) := by
@@ -113,12 +114,13 @@ theorem eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq :
   rw [eLpNorm_congr_ae hae, ← integral_norm_sq_eq_toReal_eLpNorm_sq hm]
   have hint (ξ : ℝ) : ‖((‖ξ‖ ^ 2 : ℝ) : ℂ) • SchwartzMap.gaussian (V := ℝ) (b := (π : ℂ))
       Real.pi_pos ξ‖ ^ 2 = ξ ^ (2 * 2) * Real.exp (-(2 * π) * ξ ^ 2) := by
-    rw [norm_smul, mul_pow, SchwartzMap.norm_gaussian_apply_sq, Complex.norm_real,
-      Complex.ofReal_re,
-      norm_pow, norm_norm, Real.norm_eq_abs, sq_abs, ← pow_mul]
+    rw [norm_smul, mul_pow, SchwartzMap.norm_gaussian_apply_sq]
+    simp [← pow_mul]
   simp_rw [hint]
-  rw [integral_pow_two_mul_mul_exp_neg_mul_sq, div_mul_cancel_right₀ Real.pi_ne_zero, Real.sqrt_inv]
-  norm_num [Nat.factorial]
+  have h4 : (2 * 2).factorial = 24 := by decide
+  rw [integral_pow_two_mul_mul_exp_neg_mul_sq, div_mul_cancel_right₀ Real.pi_ne_zero,
+    Real.sqrt_inv, h4, Nat.factorial_two]
+  push_cast
   field_simp
   norm_num
 
@@ -132,7 +134,7 @@ theorem norm_sq_and_norm_laplacian_sq_gaussian_pi {h : Lp ℂ 2 (volume : Measur
   constructor
   · rw [norm_toLp_gaussian_sq, Complex.ofReal_re, div_mul_cancel_right₀ Real.pi_ne_zero,
       Module.finrank_self, Nat.cast_one, ← Real.sqrt_eq_rpow, Real.sqrt_inv, one_div]
-  · rw [Lp.norm_laplacian_eq hh, mul_pow, eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq]
+  · rw [Lp.norm_laplacian_eq hh, mul_pow, toReal_eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq]
     field_simp
     ring
 

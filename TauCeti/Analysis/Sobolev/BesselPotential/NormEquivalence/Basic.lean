@@ -74,7 +74,7 @@ the measure of Mathlib's Bessel-potential spaces.
 * `TemperedDistribution.MemSobolev.exists_wkp_value_ae_eq_comp`: conversely, a real-valued
   component `x ↦ ℓ (u x)` of an `Lᵖ` function `u` in `H^{k,p}(E, F)` is the value of an element
   of `W^{k,p}(E)`.
-* `TemperedDistribution.memSobolev_natCast_iff_exists_wkp_re_im`: a complex `Lᵖ` function lies in
+* `MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_re_im`: a complex `Lᵖ` function lies in
   `H^{k,p}(E, ℂ)` exactly when its real and imaginary parts are values of elements of `W^{k,p}(E)`.
 * `TauCeti.Wkp.isClosed_range_toBesselPotentialSpace`: the range is closed.
 * `TauCeti.Wkp.exists_norm_le_mul_norm_toBesselPotentialSpace`: the reverse bound
@@ -374,6 +374,13 @@ theorem MemSobolev.exists_wkp_value_ae_eq_comp (hp : 1 < p) (hp_top : p ≠ ∞)
     (ℓ.compLp u)).1 (hu.ofReal_compLp ℓ)
   exact ⟨w, hw.trans (ℓ.coeFn_compLp u)⟩
 
+end TemperedDistribution
+
+namespace MeasureTheory.Lp
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
 /-- **Weak derivatives of the real and imaginary parts.** For `1 < p < ∞`, a complex `Lᵖ` function
 lies in `H^{k,p}` exactly when its real and imaginary parts lie in the weak-derivative Sobolev space
 `W^{k,p}`. -/
@@ -386,12 +393,12 @@ theorem memSobolev_natCast_iff_exists_wkp_re_im (hp : 1 < p) (hp_top : p ≠ ∞
         (TauCeti.Wkp.value k w : E → ℝ) =ᵐ[volume] fun x ↦ (u x).im := by
   refine ⟨fun hu ↦ ⟨hu.exists_wkp_value_ae_eq_comp hp hp_top Complex.reCLM,
     hu.exists_wkp_value_ae_eq_comp hp hp_top Complex.imCLM⟩, fun ⟨⟨v, hv⟩, ⟨w, hw⟩⟩ ↦ ?_⟩
-  rw [memSobolev_iff_ofReal_re_im, Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top,
-    Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top]
+  rw [memSobolev_iff_ofReal_re_im, memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top,
+    memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top]
   refine ⟨⟨v, ?_⟩, ⟨w, ?_⟩⟩
   · filter_upwards [hv, Complex.reCLM.coeFn_compLp u] with x h₁ h₂
     rw [h₁, h₂, Complex.reCLM_apply]
   · filter_upwards [hw, Complex.imCLM.coeFn_compLp u] with x h₁ h₂
     rw [h₁, h₂, Complex.imCLM_apply]
 
-end TemperedDistribution
+end MeasureTheory.Lp
