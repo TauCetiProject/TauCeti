@@ -96,14 +96,6 @@ namespace TauCeti.ContCohomology
 
 universe u
 
-/-- An additive equivalence followed by transport between equal `TopModuleCat` objects preserves
-nonzero elements. This applies to the explicit-to-canonical cohomology comparison. -/
-theorem addEquiv_eqToHom_ne_zero {R : Type*} [Ring R] [TopologicalSpace R] {A : Type*}
-    [AddZeroClass A] {B C : TopModuleCat R} (e : B = C) (f : A ≃+ B) (x : A) (hx : x ≠ 0) :
-    (eqToHom e).hom (f x) ≠ 0 := by
-  subst e
-  simpa using hx
-
 variable (G M : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction G M] [ContinuousSMul G M]
