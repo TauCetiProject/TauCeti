@@ -243,13 +243,12 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     ← zpow_natCast, ← zpow_mul, mul_neg]
 
 /-- The toral binomials preserve the weight spaces. -/
-theorem toralBinomial_smul_mem_weightSpace (hq : q ≠ 0) {mu : X} {m : M}
-    (hm : m ∈ weightSpace D q M mu) (u : K) (y : Y) (c : ℤ) (n : ℕ) :
+theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (u : K) (y : Y) (c : ℤ) (n : ℕ) :
     toralBinomial D q u y c n • m ∈ weightSpace D q M mu := by
-  have hk : k D q y • m = ((Units.mk0 q hq ^ D.pairing mu y : Kˣ) : K) • m := by
-    simpa using mem_weightSpace.mp hm y
-  rw [toralBinomial_smul_of_k_smul D q hk]
-  exact Submodule.smul_mem _ _ hm
+  refine mem_weightSpace.mpr fun z => ?_
+  rw [← mul_smul, (commute_k_toralBinomial D q z u y c n).eq, mul_smul, mem_weightSpace.mp hm z,
+    smul_comm]
 
 /-- **The commutation of `Eᵢ` with `Fᵢⁿ⁺¹`** on `M_λ`, `p = ⟨λ, hᵢ⟩`:
 `Eᵢ Fᵢⁿ⁺¹ m = Fᵢⁿ⁺¹ Eᵢ m + [n + 1][p - n] Fᵢⁿ m`. -/

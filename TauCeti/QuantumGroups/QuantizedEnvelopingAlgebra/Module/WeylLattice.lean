@@ -215,7 +215,6 @@ theorem iSup_weylLatticeWeight :
       exact Submodule.mem_iSup_of_mem nu ⟨smul_mem_weylLattice hg hw.1, hnu⟩
     | zero => rw [smul_zero]; exact zero_mem _
     | add w w' _ _ h h' => rw [smul_add]; exact add_mem h h'
-  have hv0 := laurentParameter_ne_zero K
   refine smul_mem_of_mem_integralForm _ ((integralFormGenerators_subset_iff D K).mpr
     ⟨fun i n => ?_, fun i n => ?_, fun y => ?_, fun i n => ?_, fun y c n => ?_⟩) hx
     (Submodule.mem_iSup_of_mem lam ⟨highestVector_mem_weylLattice, highestVector_mem_weightSpace⟩)
@@ -226,9 +225,9 @@ theorem iSup_weylLatticeWeight :
   · exact hstable (k_mem_integralForm y) fun mu w hw =>
       ⟨mu, by rw [mem_weightSpace.mp hw y]; exact Submodule.smul_mem _ _ hw⟩
   · exact hstable (simpleToralBinomial_mem_integralForm i n) fun mu w hw =>
-      ⟨mu, by rw [simpleToralBinomial_def]; exact toralBinomial_smul_mem_weightSpace hv0 hw _ _ _ _⟩
+      ⟨mu, by rw [simpleToralBinomial_def]; exact toralBinomial_smul_mem_weightSpace hw _ _ _ _⟩
   · exact hstable (toralBinomial_mem_integralForm y c n) fun mu w hw =>
-      ⟨mu, toralBinomial_smul_mem_weightSpace hv0 hw _ _ _ _⟩
+      ⟨mu, toralBinomial_smul_mem_weightSpace hw _ _ _ _⟩
 
 /-- **The weight pieces are independent**, when `v` is not a root of unity: together with
 `iSup_weylLatticeWeight`, `V_A(λ) = ⊕_μ V_A(λ)_μ`. -/
