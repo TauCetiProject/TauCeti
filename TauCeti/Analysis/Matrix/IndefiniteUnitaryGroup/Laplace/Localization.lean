@@ -17,9 +17,10 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 /-!
 # Localization of a Laplace datum near the identity
 
-For a Laplace datum (`TauCeti.DiscreteSeries.IsLaplaceDatum`), with `j s = (g, g')` in
-`U(ε) × U(η)`, suppose that the noncompact parts `y`, `y'` of `g`, `g'` (the entries between
-coordinates of opposite sign) are small: `‖y‖² + ‖y'‖² ≤ r²` with `r ≤ 1 / 6`, in Frobenius norms.
+For a Laplace datum (`TauCeti.DiscreteSeries.IsLaplaceDatum`) with `0 < B`, with `j s = (g, g')`
+in `U(ε) × U(η)`, suppose that the noncompact parts `y`, `y'` of `g`, `g'` (the entries between
+coordinates of opposite sign) are small: `‖y‖² + ‖y'‖² ≤ r²` with `0 ≤ r ≤ 1 / 6`, in Frobenius
+norms.
 Then `s` can be multiplied by an element that lies over the diagonal copy of `U(X)`, on which the
 phase vanishes, so that both components of `j` come within `4 r` of `1`
 (`TauCeti.DiscreteSeries.IsLaplaceDatum.exists_norm_subOnePair_mul_le`). The unitary element has to
@@ -74,9 +75,10 @@ variable {n m X S : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq 
     unitaryGroupOf (diagonal fun i ↦ ((η i : ℤ) : ℂ))}
   {τ : X ↪ m} {B : ℝ} {M : ℕ} {e : X ⊕ Fin M ≃ n} {φ : S →* Multiplicative ℂ}
 
-/-- **Rows off `X`.** For `(g, g') = j s` with noncompact parts `y`, `y'`, the rows of `g - 1` off
-`X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. The weights of `l` are at most `-B` in these rows,
-and the real part of the phase, a difference of weighted traces, is zero. -/
+/-- **Rows off `X`.** For a Laplace datum with `0 < B` and `(g, g') = j s` with noncompact parts
+`y`, `y'`, the rows of `g - 1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. The weights of
+`l` are at most `-B` in these rows, and the real part of the phase, a difference of weighted traces,
+is zero. -/
 theorem frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le
     (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) (s : S) :
     ‖(subOnePair j s).1.submatrix (e ∘ .inr) id‖ ^ 2 ≤
@@ -116,9 +118,9 @@ theorem frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le
   simp only [subOnePair_fst, subOnePair_snd] at h_phase h_fst ⊢
   exact le_of_mul_le_mul_left (by linarith) hB
 
-/-- **Columns off `X`.** For `(g, g') = j s` with noncompact parts `y`, `y'`, the columns of `g - 1`
-off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. They are, up to signs, the conjugates of the
-rows of `g⁻¹ - 1`. -/
+/-- **Columns off `X`.** For a Laplace datum with `0 < B` and `(g, g') = j s` with noncompact parts
+`y`, `y'`, the columns of `g - 1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. They are, up
+to signs, the conjugates of the rows of `g⁻¹ - 1`. -/
 theorem frobenius_norm_subOnePair_fst_submatrix_id_inr_sq_le
     (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) (s : S) :
     ‖(subOnePair j s).1.submatrix id (e ∘ .inr)‖ ^ 2 ≤
@@ -168,8 +170,9 @@ theorem frobenius_norm_subOnePair_snd_sq (h : IsLaplaceDatum ε l η k j τ B e 
   rw [subOnePair_fst, subOnePair_snd] at h_tr ⊢
   linarith
 
-/-- If the noncompact parts at `t` satisfy `‖y‖² + ‖y'‖² ≤ r²` and the block of `g - 1` on `X` has
-norm at most `r`, then both components of `j t - 1` have norm at most `4 r`. -/
+/-- Let `0 < B` and `0 ≤ r`. If the noncompact parts at `t` satisfy `‖y‖² + ‖y'‖² ≤ r²` and the
+block of `g - 1` on `X` has norm at most `r`, then both components of `j t - 1` have norm at most
+`4 r`. -/
 private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B)
     {r : ℝ} (hr : 0 ≤ r) {t : S} (ht : ‖noncompactPart ε ((j t).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j t).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2)
