@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Orientation.Family
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
@@ -20,6 +21,11 @@ Every time map `φ_{s, t}` preserves every orientation of `M`
 over the real line, form a jointly `C¹` family of diffeomorphisms which is the identity at `u = s`,
 and the orientation behaviour of such a family does not change along the connected parameter line
 (`TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id`).
+
+On a finite-dimensional real normed space, where the time maps are diffeomorphisms, this says
+that their Jacobian determinant is positive everywhere
+(`TauCeti.det_fderiv_timeDependentFlowOf_pos`), the hypothesis of the change of variables formula
+for orientation-preserving maps.
 
 This is the time-dependent counterpart of
 `TauCeti.IsAdaptedPseudoGradient.isOrientationPreservingAt_flow` for the flow of an autonomous
@@ -65,5 +71,31 @@ theorem isOrientationPreservingAt_timeDependentFlowOf
       exact (timeDependentFlowDiffeomorph hcomplete le_rfl hX s u).isInvertible_mfderiv
         one_ne_zero)
     (p₀ := s) (funext (timeDependentFlowOf_self X s)) t
+
+/-- **On a vector space, time-dependent flows have positive Jacobian determinant.** If the
+suspension of a jointly `C¹` time-dependent vector field on a finite-dimensional real normed space
+`F` is complete, the derivative of every time map of its time-dependent flow has positive
+determinant at every point: the time map is a diffeomorphism, so the determinant does not vanish,
+and it preserves orientations, so the determinant is not negative. -/
+theorem det_fderiv_timeDependentFlowOf_pos {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] {X : ℝ → (x : F) → TangentSpace 𝓘(ℝ, F) x}
+    (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, F)) 𝓘(ℝ, F).tangent 1
+      (fun p : ℝ × F ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle 𝓘(ℝ, F) F)))
+    (s t : ℝ) (x : F) : 0 < (fderiv ℝ (timeDependentFlowOf X s t) x).det := by
+  set Φ := timeDependentFlowDiffeomorph hcomplete le_rfl hX s t
+  have hc : ⇑Φ = timeDependentFlowOf X s t :=
+    funext (timeDependentFlowDiffeomorph_apply hcomplete le_rfl hX s t)
+  have hne : (fderiv ℝ (timeDependentFlowOf X s t) x).det ≠ 0 := by
+    have h := Φ.isInvertible_mfderiv one_ne_zero (x := x)
+    rw [mfderiv_eq_fderiv, hc] at h
+    exact ContinuousLinearMap.IsInvertible.det_ne_zero h
+  refine hne.symm.lt_of_le (not_lt.1 fun hneg ↦ ?_)
+  -- A negative determinant would reverse the constant orientation of `F`, which the flow preserves.
+  let o : Manifold.Orientation 𝓘(ℝ, F) F (Fin (Module.finrank ℝ F)) :=
+    Manifold.Orientation.model (Module.finBasis ℝ F).orientation (Fintype.card_fin _)
+  exact Manifold.Orientation.not_isOrientationPreservingAt_and_isOrientationReversingAt o o _ x
+    ⟨isOrientationPreservingAt_timeDependentFlowOf hcomplete hX o s t x,
+      Manifold.Orientation.isOrientationReversingAt_of_det_fderiv_neg o hneg⟩
 
 end TauCeti
