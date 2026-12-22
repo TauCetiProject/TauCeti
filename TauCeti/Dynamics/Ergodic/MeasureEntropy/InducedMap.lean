@@ -342,8 +342,7 @@ private theorem partitionEntropyRate_inducedMap_le (h : Setup μ T A) {α : X �
           with x h₁ h₂ hx hfin
         refine le_of_tendsto_of_tendsto h₁ h₂ ?_
         filter_upwards [eventually_gt_atTop 0] with n hn
-        gcongr
-        refine atomInformation_anti ?_ prob_le_one
+        gcongr atomInformation ?_ / _
         have hSn : 0 < returnSum T A n x := hn.trans_le (le_returnSum hfin n)
         -- The atom of `x` lies in `A`, because its label at time `0` records membership in `A`.
         have hsub : iteratedPartitionLabel T (fun z ↦ (z ∈ A, α z)) (returnSum T A n x) ⁻¹'
@@ -404,7 +403,7 @@ private theorem partitionEntropyRate_div_le (h : Setup μ T A) {ξ : X → ι} (
       (returnSum T A n x) ⁻¹' {iteratedPartitionLabel T ξ (returnSum T A n x) x})) ≤
         I n x + atomInformation (μ A) := by
     rw [hI, ← atomInformation_mul prob_le_one prob_le_one]
-    refine atomInformation_anti ?_ prob_le_one
+    refine atomInformation_le_atomInformation ?_
     rw [cond_apply h.hA, mul_right_comm, ENNReal.inv_mul_cancel h.hμA (measure_ne_top _ _),
       one_mul]
     exact measure_mono (inter_subset_right.trans (preimage_excursionLabel_subset ξ n x))
@@ -446,7 +445,7 @@ theorem measureEntropy_inducedMap [IsProbabilityMeasure μ] (hT : MeasurePreserv
     measureEntropy ((μ A)⁻¹ • μ.restrict A) (inducedMap T A) = measureEntropy μ T / μ A := by
   have h : Setup μ T A := ⟨‹_›, hT, hA, hsat⟩
   have := h.prob_cond
-  change measureEntropy (ProbabilityTheory.cond μ A) _ = _
+  rw [← ProbabilityTheory.cond]
   refine le_antisymm ?_ ?_
   · rw [measureEntropy_eq_iSup_fin h.mp]
     exact iSup₂_le fun n α ↦ iSup_le fun hα ↦ h.partitionEntropyRate_inducedMap_le hα
