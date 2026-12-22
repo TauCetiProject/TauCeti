@@ -23,10 +23,10 @@ For a type-1 weight module `M`, restriction of functionals identifies the weight
 hypothesis. For generic `q`, `(M^*)_(-μ)` consists of the functionals that vanish on `M_λ` for every
 `λ ≠ μ`.
 
-If `M` has only finitely many nonzero weight spaces, for example if `M` is finite-dimensional, its
-dual is a type-1 weight module. Without this hypothesis it need not be: when `q` is generic and `M`
-has infinitely many weights, a functional that is nonzero on every nonzero weight space is not a
-finite sum of weight vectors of `M^*`.
+If `M` has only finitely many nonzero weight spaces, counted as subspaces, for example if `M` is
+finite-dimensional, its dual is a type-1 weight module. Without this hypothesis it need not be: when
+`q` is generic and `M` has infinitely many weights, a functional that is nonzero on every nonzero
+weight space is not a finite sum of weight vectors of `M^*`.
 
 ## Main definitions
 
@@ -40,9 +40,9 @@ finite sum of weight vectors of `M^*`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_dual_neg_iff`: for generic `q`, the
   functionals of weight `-μ` are those vanishing on `M_λ` for `λ ≠ μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_dual_neg`:
-  `dim (M^*)_(-μ) = dim M_μ`.
+  `(M^*)_(-μ)` and `M_μ` have the same `finrank`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.dual`: the dual of a type-1 weight
-  module with finitely many nonzero weight spaces is a type-1 weight module.
+  module with finitely many nonzero weight spaces, counted as subspaces, is a type-1 weight module.
 
 ## References
 
@@ -131,7 +131,8 @@ theorem dualWeightSpaceEquiv_apply (hM : IsTypeOneWeightModule D q M) (mu : X)
     dualWeightSpaceEquiv hM mu φ m = dualEquiv K U M φ m := by
   simp [dualWeightSpaceEquiv]
 
-/-- `dim (M^*)_(-μ) = dim M_μ` for a type-1 weight module `M`. -/
+/-- For a type-1 weight module `M`, `dim (M^*)_(-μ) = dim M_μ` when `M_μ` is finite-dimensional.
+Otherwise both `finrank`s are `0`. -/
 theorem finrank_weightSpace_dual_neg (hM : IsTypeOneWeightModule D q M) (mu : X) :
     finrank K (weightSpace D q (BialgebraModule.Dual K U M) (-mu)) =
       finrank K (weightSpace D q M mu) := by

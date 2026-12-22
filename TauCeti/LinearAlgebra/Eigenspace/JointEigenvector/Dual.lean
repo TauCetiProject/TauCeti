@@ -11,14 +11,15 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 /-!
 # Joint eigenspaces of the transposes of a spanning family
 
-Let `f : ι → End V` be a family of endomorphisms whose joint eigenspaces
-`V_χ = ⨅ i, eigenspace (f i) (χ i)` span `V`. The operators `f i` then commute and are
-simultaneously diagonalizable, and `V_χ` has the sum of the other joint eigenspaces as a complement.
-The joint eigenspace for `χ` of the transposes `(f i).dualMap` is the annihilator of that
-complement, so restriction identifies it with the dual of `V_χ`. No finiteness is needed for this.
-If only finitely many `V_χ` are nonzero, the joint eigenspaces of the transposes span the dual.
-Without that hypothesis they need not: for a diagonal operator with infinitely many eigenvalues, a
-functional that is nonzero on every eigenspace is not a finite sum of eigenvectors of the transpose.
+Let `V` be a torsion-free module over a domain `R`, and let `f : ι → End V` be a family of
+endomorphisms whose joint eigenspaces `V_χ = ⨅ i, eigenspace (f i) (χ i)` span `V`. The operators
+`f i` then commute and are simultaneously diagonalizable, and `V_χ` has the sum of the other joint
+eigenspaces as a complement. The joint eigenspace for `χ` of the transposes `(f i).dualMap` is the
+annihilator of that complement, so restriction identifies it with the dual of `V_χ`. No finiteness
+is needed for this. If only finitely many `V_χ` are nonzero, the joint eigenspaces of the transposes
+span the dual. Without that hypothesis they need not: for a diagonal operator with infinitely many
+eigenvalues, a functional that is nonzero on every eigenspace is not a finite sum of eigenvectors of
+the transpose.
 
 ## Main results
 
@@ -38,7 +39,8 @@ namespace Module.End
 variable {R V ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup V] [Module R V]
   {f : ι → End R V}
 
-/-- If the joint eigenspaces of a family span, each has the sum of the others as a complement. -/
+/-- If `V` is torsion-free and the joint eigenspaces of a family span, each has the sum of the
+others as a complement. -/
 theorem isCompl_iInf_eigenspace [Module.IsTorsionFree R V]
     (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) (χ : ι → R) :
     IsCompl (⨅ i, (f i).eigenspace (χ i)) (⨆ (ψ) (_ : ψ ≠ χ), ⨅ i, (f i).eigenspace (ψ i)) := by
