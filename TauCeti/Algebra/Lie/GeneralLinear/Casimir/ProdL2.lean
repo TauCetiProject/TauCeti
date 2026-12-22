@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
-public import TauCeti.Algebra.Lie.ProdLp
+public import TauCeti.Algebra.Lie.Prod.Lp
 
 /-!
 # Orthogonal sums of signature-adjoint representations
@@ -20,9 +20,7 @@ Pairs of `K`-highest vectors of the same weight are `K`-highest, and the relatio
 act componentwise, as for `LieHom.prodRepresentation` on `M₁ × M₂`. For inner product spaces `H₁`,
 `H₂` over `𝕜` (`[RCLike 𝕜]`) and `p = 2`, the orthogonal sum `WithLp 2 (H₁ × H₂)` keeps the signed
 adjoint pairing `TauCeti.IsSignatureAdjointOn` and lower bounds `c ‖y‖ ^ 2 ≤ re ⟪y, Ω_r y⟫` for the
-relation Casimir operators `Ω_r = TauCeti.glRelationCasimir ρ r`. These are the hypotheses of the
-Casimir bound `TauCeti.IsSignatureAdjointWithCasimirLowerBoundAt`, so a module with that bound can
-be placed beside another one in an orthogonal sum.
+relation Casimir operators `Ω_r = TauCeti.glRelationCasimir ρ r`.
 
 ## Main results
 
