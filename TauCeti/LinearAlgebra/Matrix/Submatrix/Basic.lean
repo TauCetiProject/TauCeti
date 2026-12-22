@@ -55,6 +55,8 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
   annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
+* `Matrix.submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul`: if `K - 1` is `u - 1` placed on
+  the coordinates `σ`, then the `σ × σ` block of `K * A - 1` is `u` times that of `A`, minus `1`.
 
 ## Provenance
 
@@ -255,6 +257,30 @@ theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype 
   · rw [Matrix.mul_apply]
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
+
+/-- If `K - 1` is `u - 1` placed on the block `σ(m) × σ(m)`, for an injective `σ`, then the block of
+`K * A - 1` on these coordinates is `u * a - 1`, for the block `a = A.submatrix σ σ` of `A`. -/
+theorem submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
+    [Fintype n] [DecidableEq m] [DecidableEq n] [NonAssocRing α] {σ : m → n}
+    (hσ : Function.Injective σ) {u : Matrix m m α} {K : Matrix n n α}
+    (hK : K - 1 =
+      (1 : Matrix n n α).submatrix id σ * ((u - 1) * (1 : Matrix n n α).submatrix σ id))
+    (A : Matrix n n α) : (K * A - 1).submatrix σ σ = u * A.submatrix σ σ - 1 := by
+  have h_row (x : m) (i : n) :
+      (K - 1) (σ x) i = ∑ y, (u - 1) x y * (1 : Matrix n n α) (σ y) i := by
+    rw [hK]
+    simp [Matrix.mul_apply, Matrix.one_apply, hσ.eq_iff]
+  have h_block : ((K - 1) * A).submatrix σ σ = (u - 1) * A.submatrix σ σ := by
+    ext x z
+    simp only [submatrix_apply, Matrix.mul_apply, h_row, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    simp [Matrix.one_apply]
+  calc (K * A - 1).submatrix σ σ
+      = ((K - 1) * A).submatrix σ σ + A.submatrix σ σ - (1 : Matrix n n α).submatrix σ σ := by
+        rw [Matrix.sub_mul, Matrix.one_mul]
+        ext; simp
+    _ = u * A.submatrix σ σ - 1 := by
+        rw [h_block, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel, submatrix_one _ hσ]
 
 /-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
 left. -/

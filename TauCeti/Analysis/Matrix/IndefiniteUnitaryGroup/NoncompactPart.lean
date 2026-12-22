@@ -60,6 +60,8 @@ a bound on `a * ‖diagonal v * (A - 1)‖ ^ 2 + 2 * re (trace (diagonal w * (A 
   `two_mul_re_sub_one_apply`, `norm_sub_one_sq`, `norm_sq_add_re_trace_le`, and
   `norm_noncompactPart_inv` in `src/New/Appendix/DiscreteSeries/Localization.lean`, generalized to
   arbitrary sign types, `RCLike` / seminormed star rings, and real weights.
+  `TauCeti.frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero` is adapted from
+  `norm_noncompactPart_mul_of_mem_blockDiagAlg` in the same file.
 -/
 
 public section

@@ -117,6 +117,11 @@ and the inner product together.
 * `Matrix.frobenius_norm_sq_le_norm_submatrix_sq_add` — for splittings of the rows and of the
   columns in two parts, the squared Frobenius norm is at most the sum of those of the second rows,
   of the second columns and of the block of the first rows and columns.
+  (This and `Matrix.frobenius_norm_submatrix_le` are adapted from
+  `New.DiscreteSeries.norm_sq_le_rows_add_columns_add_block` and `norm_onBlock_le` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of
+  `leanprover-community/riemann-hypothesis`, commit `bc0e48a9c6`, Apache 2.0, which descends from
+  `lsernau/grh-lean`, Copyright 2026 Anthropic, PBC.)
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
