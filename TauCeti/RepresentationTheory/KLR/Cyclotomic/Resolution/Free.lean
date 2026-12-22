@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Polynomial
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
-import TauCeti.RepresentationTheory.KLR.OneStrand
 
 /-!
 # The cyclotomic resolution terms are free over polynomial scalars
@@ -125,8 +124,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 /-- Coordinates on `Rₘ` from a right `Rₙ ⊗ R₁`-linear decomposition `Φ` indexed by `U`. -/
 private def coord :
     QuiverHeckeAlgebra P m →ₗ[k] (U → I → Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ) :=
-  LinearMap.pi (fun u ↦ LinearMap.pi fun c ↦ coeffMap P Λ n c ∘ₗ LinearMap.proj u) ∘ₗ
-    Φ.symm.toLinearMap
+  (LinearMap.pi (coeffMap P Λ n)).compLeft U ∘ₗ Φ.symm.toLinearMap
 
 private theorem coord_apply (r : QuiverHeckeAlgebra P m) (u : U) (c : I) :
     coord P Λ Φ r u c = coeffMap P Λ n c (Φ.symm r u) := (rfl)
@@ -163,17 +161,17 @@ include hι₁ in
 private theorem coord_eq_zero_of_mem {x : QuiverHeckeAlgebra P m}
     (hx : x ∈ QuiverHeckeAlgebra.blockCyclotomicRelations P Λ a n m h) :
     coord P Λ Φ x = 0 := by
-  let N : Submodule (QuiverHeckeAlgebra P m) (QuiverHeckeAlgebra P m) :=
-    { carrier := {x | ∀ r, coord P Λ Φ (r * x) = 0}
-      zero_mem' := fun r ↦ by rw [mul_zero, map_zero]
-      add_mem' := fun hx hy r ↦ by rw [mul_add, map_add, hx r, hy r, add_zero]
-      smul_mem' := fun s x hx r ↦ by rw [smul_eq_mul, ← mul_assoc, hx] }
-  have hle : QuiverHeckeAlgebra.blockCyclotomicRelations P Λ a n m h ≤ N := by
-    refine (QuiverHeckeAlgebra.blockCyclotomicRelations_le_iff P Λ a n m h N).mpr
-      fun z hz r ↦ ?_
+  suffices ∀ r, coord P Λ Φ (r * x) = 0 by simpa using this 1
+  rw [QuiverHeckeAlgebra.blockCyclotomicRelations_def] at hx
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨z, hz, rfl⟩ := hx
+    intro r
     rw [coord_mul_blockMap P Λ h ι Φ hΦ hι₁,
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff z).mpr hz, op_zero, C_0, zero_smul]
-  simpa using hle hx 1
+  | zero => intro r; rw [mul_zero, map_zero]
+  | add x y _ _ hx hy => intro r; rw [mul_add, map_add, hx r, hy r, add_zero]
+  | smul s x _ hx => intro r; rw [smul_eq_mul, ← mul_assoc, hx]
 
 /-- The coordinates on the partial cyclotomic quotient. -/
 private def coordQ :
@@ -236,15 +234,15 @@ private theorem coordQ_basisVec [Fintype U] (uc : Σ _ : U, I) :
         uc := by
   obtain ⟨u, c⟩ := uc
   rw [basisVec, coordQ_mk, Pi.basis_apply, Pi.basisFun_apply]
-  funext u' c'
-  rw [coord_apply, LinearEquiv.symm_apply_apply]
-  by_cases hu : u' = u
-  · subst hu
-    by_cases hc : c' = c
-    · subst hc
-      simp [coeffMap_tmul, colourMap_e]
-    · simp [coeffMap_tmul, colourMap_e, hc]
-  · rw [Pi.single_eq_of_ne hu, Pi.single_eq_of_ne hu, map_zero, Pi.zero_apply]
+  funext u'
+  rw [show coord P Λ Φ _ u' = LinearMap.pi (coeffMap P Λ n) (Φ.symm _ u') from rfl,
+    LinearEquiv.symm_apply_apply, LinearMap.apply_single (fun _ ↦ LinearMap.pi (coeffMap P Λ n))]
+  congr 1
+  funext c'
+  by_cases hc : c' = c
+  · subst hc
+    simp [coeffMap_tmul, colourMap_e]
+  · simp [coeffMap_tmul, colourMap_e, hc]
 
 include hι₁ hι₂ in
 /-- The image of `z ⊗ q(y) e(c)` at a single index `u` is the image of `1 ⊗ e(c)` there,
@@ -259,13 +257,11 @@ private theorem map_single_tmul_aeval_mul_e (u : U) (z : QuiverHeckeAlgebra P n)
       fun u' ↦ Pi.single u ((1 : QuiverHeckeAlgebra P n) ⊗ₜ[k] e fun _ ↦ c) u' *
         (z ⊗ₜ[k] (1 : QuiverHeckeAlgebra P 1) *
           (1 : QuiverHeckeAlgebra P n) ⊗ₜ[k] aeval (y 0) q) := by
-    funext u'
-    by_cases hu : u' = u
-    · subst hu
-      rw [Pi.single_eq_same, Pi.single_eq_same, Algebra.TensorProduct.tmul_mul_tmul,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one, one_mul,
-        (commute_oneStrand _ _).eq]
-    · rw [Pi.single_eq_of_ne hu, Pi.single_eq_of_ne hu, zero_mul]
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, show
+      z ⊗ₜ[k] (aeval (y 0) q * e fun _ ↦ c) =
+          ((1 : QuiverHeckeAlgebra P n) ⊗ₜ[k] e fun _ ↦ c) * z ⊗ₜ[k] aeval (y 0) q by
+        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, (commute_oneStrand _ _).eq]]
+    exact funext fun u' ↦ Pi.single_mul_left_apply u u' _ fun _ ↦ z ⊗ₜ[k] aeval (y 0) q
   rw [hsm, hΦ, map_mul, hι₁, hι₂, ← mul_assoc, ← aeval_algHom_apply, blockMap_y]
   simp only [Fin.val_zero, Nat.add_zero]
 
