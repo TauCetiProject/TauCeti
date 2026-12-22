@@ -138,6 +138,7 @@ theorem MemWkpLoc.ae_eq_halfPlanePreciseRepresentative [CompleteSpace F] (hp : 1
 
 variable [FiniteDimensional ℝ F]
 
+omit [FiniteDimensional ℝ F] in
 /-- **Continuity up to the real axis.** For `2 < p`, the representative
 `TauCeti.halfPlanePreciseRepresentative u` of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` is continuous on
 `Ω ∩ {0 ≤ im}`. -/
@@ -170,6 +171,7 @@ theorem MemWkpLoc.memWkpLoc_top_inter_setOf_im_nonneg {k : ℕ} (hp : 2 < p)
     exact memWkpLoc_succ_iff.2 ⟨(hu.of_le (by omega)).memLpLoc_top_inter_setOf_im_nonneg hp,
       D, hD, ih hDk⟩
 
+omit [FiniteDimensional ℝ F] in
 /-- **Morrey's embedding up to the real axis.** For `2 < p ≤ ∞`, the representative
 `TauCeti.halfPlanePreciseRepresentative u` of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` is Hölder
 continuous with exponent `1 - 2 / p` on every compact subset of `Ω ∩ {0 ≤ im}`, including compact
@@ -183,6 +185,7 @@ theorem MemWkpLoc.exists_holderOnWith_halfPlanePreciseRepresentative_of_isCompac
     |>.exists_holderOnWith_preciseRepresentative_of_isCompact hp hK
       (hKU.trans Ω.inter_setOf_im_nonneg_subset_reflectionCore)
 
+omit [FiniteDimensional ℝ F] in
 /-- **`W^{1,∞}` maps on half-discs are Lipschitz up to the real axis.** At `p = ∞` the
 representative `TauCeti.halfPlanePreciseRepresentative u` is Lipschitz on every compact subset of
 `Ω ∩ {0 ≤ im}`. -/
@@ -196,6 +199,7 @@ theorem MemWkpLoc.exists_lipschitzOnWith_halfPlanePreciseRepresentative_of_isCom
 
 /-! ### The local Morrey inequality across the real axis -/
 
+omit [FiniteDimensional ℝ F] in
 /-- **The local Morrey inequality across the real axis.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`.
 There is a constant `C > 0`, depending only on `p` and `F`, such that the following holds. Let
 `Ω` be open and invariant under complex conjugation, let `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` with

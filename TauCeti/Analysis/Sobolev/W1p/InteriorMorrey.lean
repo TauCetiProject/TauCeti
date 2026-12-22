@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.DirichletGrowth
 public import TauCeti.Analysis.Sobolev.W1p.Morrey
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -33,13 +34,16 @@ is included: there `α = 1`, so a function of `W^{1,∞}(Ω)` is locally Lipschi
 
 Morrey's embedding on the whole space, `TauCeti.W1p.exists_holderWith_ae_eq_value`, is proved by
 approximation with test functions, which are dense in `W^{1,p}(ℝⁿ)` but not in `W^{1,p}(Ω)`. Here
-the estimate is instead a consequence of Morrey's Dirichlet growth theorem
-(`TauCeti.W1p.dist_preciseRepresentative_le_of_setIntegral_norm_gradient_le`): by Hölder's
-inequality on a ball `B(z, r)`,
+the local Morrey inequality is the scalar case of the estimate for weakly differentiable maps with
+Banach values, `TauCeti.HasWeakFDerivOn.exists_dist_preciseRepresentative_le`, applied to the weak
+derivative `innerSL ℝ ∘ ∇u`, which has the same norm as `∇u`.
+
+Hölder's inequality on a ball `B(z, r)`,
 
 `∫_{B(z, r)} ‖∇u‖ ≤ μ(B(z, r))^(1 - 1/p) ‖∇u‖_{Lᵖ(B(z, r))} = ω^(1 - 1/p) r^(n - 1 + α) ‖∇u‖_{Lᵖ}`,
 
-with `ω = μ(B(0, 1))`, which is exactly the growth condition of that theorem.
+with `ω = μ(B(0, 1))`, is the growth condition of Morrey's Dirichlet growth theorem
+(`TauCeti.W1p.dist_preciseRepresentative_le_of_setIntegral_norm_gradient_le`).
 
 ## Main declarations
 
@@ -142,48 +146,17 @@ theorem W1p.exists_dist_preciseRepresentative_le (hp : (finrank ℝ E : ℝ≥0�
             (preciseRepresentative mu (W1p.value u) y) ≤
           C * (eLpNorm (W1p.gradient u) p (mu.restrict (ball x (2 * dist x y)))).toReal *
             dist x y ^ (((1 : ℝ≥0∞) - finrank ℝ E / p).toNNReal : ℝ) := by
-  set n := finrank ℝ E
-  set α : ℝ≥0 := ((1 : ℝ≥0∞) - n / p).toNNReal
-  set q : ℝ := 1 - 1 / p.toReal
-  set ω := mu.real (ball (0 : E) 1)
-  have hα : 0 < α := ENNReal.toNNReal_one_sub_div_pos hp
-  have hexp : (n : ℝ) * q = n - 1 + α := by
-    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
-    ring
-  have hω : 0 < ω :=
-    ENNReal.toReal_pos (measure_ball_pos mu 0 one_pos).ne' measure_ball_lt_top.ne
-  set K₀ : ℝ := 2 * 2 ^ (α : ℝ) * (2 ^ n / (1 - 2 ^ (-(α : ℝ))))
-  have hK₀ : 0 < K₀ := by
-    have : (2 : ℝ) ^ (-(α : ℝ)) < 1 :=
-      Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 (NNReal.coe_pos.2 hα))
-    have : 0 < 1 - (2 : ℝ) ^ (-(α : ℝ)) := by linarith
-    positivity
-  refine ⟨K₀ * (2 ^ (n + 1) / ω * ω ^ q), by positivity, ?_⟩
-  intro Omega u x y hxy
-  set B := ball x (2 * dist x y)
-  set N := (eLpNorm (W1p.gradient u) p (mu.restrict B)).toReal
-  -- On every ball inside `B` the gradient satisfies the growth condition of Morrey's Dirichlet
-  -- growth theorem, with `M = ω^(1 - 1/p) N`.
-  have hgrowth : ∀ z r, 0 < r → ball z r ⊆ B →
-      ∫ w in ball z r, ‖W1p.gradient u w‖ ∂mu ≤ ω ^ q * N * r ^ ((n : ℝ) - 1 + α) := by
-    intro z r hr hzr
-    have hBΩ : B ⊆ (Omega : Set E) := ball_subset_closedBall.trans hxy
-    refine (W1p.setIntegral_ball_norm_gradient_le u (hzr.trans hBΩ)).trans ?_
-    rw [hexp, mul_right_comm]
-    gcongr
-    exact Lp.toReal_eLpNorm_restrict_mono (W1p.gradient u) hzr hBΩ
-  have hx : ∀ r, 0 < r → r ≤ 2 * dist x y →
-      ∫ w in ball x r, ‖W1p.gradient u w‖ ∂mu ≤ ω ^ q * N * r ^ ((n : ℝ) - 1 + α) :=
-    fun r hr hr' => hgrowth x r hr (ball_subset_ball hr')
-  have hy : ∀ r, 0 < r → r ≤ dist x y →
-      ∫ w in ball y r, ‖W1p.gradient u w‖ ∂mu ≤ ω ^ q * N * r ^ ((n : ℝ) - 1 + α) := by
-    intro r hr hr'
-    refine hgrowth y r hr fun w hw => ?_
-    rw [mem_ball] at hw ⊢
-    linarith [dist_triangle w y x, dist_comm x y]
-  refine (W1p.dist_preciseRepresentative_le_of_setIntegral_norm_gradient_le
-    (NNReal.coe_pos.2 hα) u hxy hx hy).trans_eq ?_
-  ring
+  obtain ⟨C, hC, hdist⟩ := HasWeakFDerivOn.exists_dist_preciseRepresentative_le (μ := mu) hp
+  refine ⟨C, hC, fun {Omega} u x y hxy => ?_⟩
+  refine (hdist (W1p.hasWeakFDerivOn u)
+    ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient u))).memLpLoc hxy).trans_eq ?_
+  -- `innerSL ℝ` is an isometry, so the derivative and the gradient have the same norm.
+  have hmeas :
+      AEStronglyMeasurable (W1p.gradient u : E → E) (mu.restrict (ball x (2 * dist x y))) :=
+    (Lp.aestronglyMeasurable _).mono_measure
+      (Measure.restrict_mono (ball_subset_closedBall.trans hxy) le_rfl)
+  rw [eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hmeas) hmeas
+    (ae_of_all _ fun z => innerSL_apply_norm ℝ _)]
 
 /-- **Morrey's embedding in the interior of a domain.** Let `n < p ≤ ∞`, where `n` is the
 dimension, and let `α = 1 - n / p`. There is a constant `C > 0`, depending only on `n`, `p` and the

@@ -79,8 +79,8 @@ namespace FiniteBundleAtlas
 variable (A : FiniteBundleAtlas ClosedUpperHalfPlane M F V)
 
 /-- Morrey's embedding up to the real axis, on the image of chart `i`. -/
-private theorem continuousOn_halfPlanePreciseRepresentative [FiniteDimensional ℝ F] {p : ℝ≥0∞}
-    (hp : 2 < p) {i : Fin A.n} {u : ℂ → F} (hu : MemWkpLoc p (A.halfClosedImage i) 1 u) :
+private theorem continuousOn_halfPlanePreciseRepresentative {p : ℝ≥0∞} (hp : 2 < p) {i : Fin A.n}
+    {u : ℂ → F} (hu : MemWkpLoc p (A.halfClosedImage i) 1 u) :
     ContinuousOn (halfPlanePreciseRepresentative u) (A.halfClosedImage i) := by
   rw [A.halfClosedImage_eq_inter] at hu ⊢
   exact hu.continuousOn_halfPlanePreciseRepresentative hp

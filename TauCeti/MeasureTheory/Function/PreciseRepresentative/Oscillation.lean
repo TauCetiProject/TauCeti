@@ -13,8 +13,8 @@ public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 Let `f` be a map from a metric measure space to a Banach space which is integrable near every point
 of a ball `B(z, r)`, and suppose that on every ball `B(w, s) ⊆ B(z, r)` the inequality
 `‖f a - f b‖ ≤ C s ^ α`, with `α > 0`, holds for almost all pairs of points `a, b`. Then the
-averages of `f` converge at every point of `B(z, r)`, and the precise representative of `f`
-satisfies the same inequality at *all* pairs of points of `B(z, r)`, with the same constant
+precise representative of `f` satisfies the same inequality at *all* pairs of points of `B(z, r)`,
+with the same constant
 (`TauCeti.MeasureTheory.dist_preciseRepresentative_le_of_ae_ae_dist_le`). Morrey's embedding for
 Sobolev maps is obtained from its almost-everywhere version in this way.
 -/

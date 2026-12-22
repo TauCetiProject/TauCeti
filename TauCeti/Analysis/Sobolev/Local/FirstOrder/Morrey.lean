@@ -23,11 +23,12 @@ import TauCeti.Topology.MetricSpace.Holder
 
 Let `Ω` be an open subset of a real normed space `E` of finite dimension `n` with an additive Haar
 measure `μ`, let `F` be a real Banach space, and let `n < p ≤ ∞`. This file proves that a map
-`u : E → F` with a weak derivative `Du` on `Ω` that is locally in `Lᵖ` agrees almost everywhere on
-`Ω` with a continuous map, which is Hölder continuous of exponent `α = 1 - n / p` on compact subsets
-of `Ω`, and Lipschitz on them when `p = ∞`. The continuous map is the precise representative `u*` of
-`u` (`TauCeti.MeasureTheory.preciseRepresentative`), the limit of the averages of `u` over shrinking
-balls. The main estimate is, for every ball `B(z, r) ⊆ Ω` and all `x, y ∈ B(z, r)`,
+`u ∈ W^{1,p}_loc(Ω; F)` (`TauCeti.MemW1pLoc`) agrees almost everywhere on `Ω` with a continuous map,
+which is Hölder continuous of exponent `α = 1 - n / p` on compact subsets of `Ω`, and Lipschitz on
+them when `p = ∞`. The continuous map is the precise representative `u*` of `u`
+(`TauCeti.MeasureTheory.preciseRepresentative`), the limit of the averages of `u` over shrinking
+balls. The estimates on balls assume only that `u` has a weak derivative `Du` on `Ω`. The main
+estimate is, for every ball `B(z, r) ⊆ Ω` and all `x, y ∈ B(z, r)`,
 
 `‖u*(x) - u*(y)‖ ≤ C r ^ α ‖Du‖_{Lᵖ(B(z, r))}`,
 
@@ -64,9 +65,13 @@ of constant maps to `ℓ²`, bounded in `W^{1,p}` of every ball, with no converg
 
 ## References
 
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.6.2, Theorems 4 and 5: Morrey's
+  inequality for smooth functions, extended by smooth approximation. The proofs here follow this
+  route.
 * W. Arendt, M. Kreuter, [*Mapping theorems for Sobolev-spaces of vector-valued
-  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 6.2
-  (Hölder estimates for vector-valued functions, transferred from scalar ones by functionals).
+  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 6.2:
+  Hölder estimates for vector-valued functions, by a different route (transferring the scalar
+  estimates by functionals) that this file does not follow.
 -/
 
 public section
@@ -126,15 +131,16 @@ private theorem eLpNorm_fderiv_normed_convolution_le (h : HasWeakFDerivOn μ Ω 
     _ ≤ eLpNorm Du q (μ.restrict (ball z (s + δ))) :=
         eLpNorm_mono_measure _ (Measure.restrict_mono hthick le_rfl)
 
-/-- The mollifications of a locally integrable map by shrinking normalized bumps converge to it
-almost everywhere. -/
-private theorem ae_tendsto_normed_convolution_shrinking [CompleteSpace F]
-    (hu : LocallyIntegrable u μ) :
-    ∀ᵐ x ∂μ, Tendsto (fun i => ((ContDiffBump.shrinking (c := (0 : E)) one_pos i).normed μ
-      ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] u) x) atTop (𝓝 (u x)) :=
-  ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
-    (ContDiffBump.tendsto_rOut_shrinking one_pos)
-    (.of_forall fun i => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos i).le) hu
+/-- Two points of `B(z, r)` lie in `B(z, r - 2 / (k + 1))` for some `k`. -/
+private theorem exists_mem_ball_sub_two_mul_one_div {X : Type*} [PseudoMetricSpace X] {z x y : X}
+    {r : ℝ} (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
+    ∃ k : ℕ, x ∈ ball z (r - 2 * (1 / ((k : ℝ) + 1))) ∧
+      y ∈ ball z (r - 2 * (1 / ((k : ℝ) + 1))) := by
+  have hlim : Tendsto (fun k : ℕ => r - 2 * (1 / ((k : ℝ) + 1))) atTop (𝓝 (r - 2 * 0)) :=
+    (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2).const_sub r
+  rw [mul_zero, sub_zero] at hlim
+  obtain ⟨k, hk⟩ := (hlim.eventually (lt_mem_nhds (max_lt hx hy))).exists
+  exact ⟨k, (le_max_left _ _).trans_lt hk, (le_max_right _ _).trans_lt hk⟩
 
 /-- Morrey's inequality on a ball at a finite exponent, for almost all pairs of points. -/
 private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r : ℝ}
@@ -161,18 +167,13 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   have hconv : ∀ᵐ x ∂μ, ∀ k : ℕ, Tendsto (fun i => ((ρ i).normed μ
       ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (ball z (r - 2 * δ k + δ k)).indicator u) x) atTop
         (𝓝 ((ball z (r - 2 * δ k + δ k)).indicator u x)) :=
-    ae_all_iff.2 fun k => ae_tendsto_normed_convolution_shrinking (hloc k)
+    ae_all_iff.2 fun k => ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hρ
+      (.of_forall fun i => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos i).le) (hloc k)
   have hgood := (ae_restrict_of_ae hconv).and (ae_restrict_mem (μ := μ) (s := ball z r)
     measurableSet_ball)
   filter_upwards [hgood] with x ⟨hx, hxr⟩
   filter_upwards [hgood] with y ⟨hy, hyr⟩
-  obtain ⟨k, hk⟩ : ∃ k, max (dist x z) (dist y z) < r - 2 * δ k := by
-    have hlim : Tendsto (fun k => r - 2 * δ k) atTop (𝓝 (r - 2 * 0)) :=
-      (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2).const_sub r
-    rw [mul_zero, sub_zero] at hlim
-    exact (hlim.eventually (lt_mem_nhds (max_lt hxr hyr))).exists
-  have hxk : x ∈ ball z (r - 2 * δ k) := (le_max_left _ _).trans_lt hk
-  have hyk : y ∈ ball z (r - 2 * δ k) := (le_max_right _ _).trans_lt hk
+  obtain ⟨k, hxk, hyk⟩ := exists_mem_ball_sub_two_mul_one_div hxr hyr
   have hsub : ball z (r - 2 * δ k) ⊆ ball z (r - 2 * δ k + δ k) :=
     ball_subset_ball (by linarith [hδ k])
   have hxy := ((hx k).sub (hy k)).eNorm
@@ -198,11 +199,11 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   linarith [hδ k]
 
 /-- The powers of the radius `r` in Morrey's inequality at a finite exponent, with
-`e = 1 - n / q`, and in Hölder's inequality on a ball of volume `r ^ n * ω`, combined. -/
-private theorem mul_two_mul_rpow_mul_rpow_eq {r ω : ℝ} (hr : 0 < r) (hω : 0 ≤ ω) (A n e β : ℝ) :
-    A * (2 * r) ^ e * (r ^ n * ω) ^ β = A * 2 ^ e * ω ^ β * r ^ (e + n * β) := by
-  rw [Real.mul_rpow two_pos.le hr.le, Real.mul_rpow (by positivity) hω, ← Real.rpow_mul hr.le,
-    Real.rpow_add hr]
+`e = 1 - n / q`, and in Hölder's inequality on a ball, where they are `r ^ c` times a constant `ω`,
+combined. -/
+private theorem mul_two_mul_rpow_mul_rpow_mul_eq {r : ℝ} (hr : 0 < r) (A e c ω : ℝ) :
+    A * (2 * r) ^ e * (r ^ c * ω) = A * 2 ^ e * ω * r ^ (e + c) := by
+  rw [Real.mul_rpow two_pos.le hr.le, Real.rpow_add hr]
   ring
 
 /-- **Morrey's inequality on a ball, almost everywhere.** The case `p = ∞` is reduced to a finite
@@ -240,12 +241,10 @@ private theorem exists_ae_ae_enorm_sub_le [Nontrivial E] {p : ℝ≥0∞}
     h.locallyIntegrableOn_deriv.aestronglyMeasurable.mono_measure (Measure.restrict_mono hz le_rfl)
   -- Hölder's inequality on the ball.
   have hholder : eLpNorm Du q (μ.restrict (ball z r)) ≤
-      eLpNorm Du p (μ.restrict (ball z r)) * ENNReal.ofReal ((r ^ n * ω) ^ β) := by
+      eLpNorm Du p (μ.restrict (ball z r)) * ENNReal.ofReal (μ.real (ball z r) ^ β) := by
     have := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp.le hmeas
-    rwa [Measure.restrict_apply_univ, ENNReal.coe_toReal,
-      ← ENNReal.ofReal_toReal (measure_ball_lt_top (μ := μ) (x := z) (r := r)).ne,
-      ← measureReal_def, μ.addHaar_real_ball_of_pos z hr, ← Real.rpow_natCast,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) hβ] at this
+    rwa [Measure.restrict_apply_univ, ENNReal.coe_toReal, ← ofReal_measureReal,
+      ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hβ] at this
   have hα : (((1 : ℝ≥0∞) - finrank ℝ E / p).toNNReal : ℝ) = (1 - n / q) + n * β := by
     rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
     ring
@@ -253,15 +252,16 @@ private theorem exists_ae_ae_enorm_sub_le [Nontrivial E] {p : ℝ≥0∞}
   filter_upwards [hx] with y hy
   calc ‖u x - u y‖ₑ
       ≤ ENNReal.ofReal (A * (2 * r) ^ (1 - n / (q : ℝ))) *
-          (eLpNorm Du p (μ.restrict (ball z r)) * ENNReal.ofReal ((r ^ n * ω) ^ β)) :=
+          (eLpNorm Du p (μ.restrict (ball z r)) * ENNReal.ofReal (μ.real (ball z r) ^ β)) :=
         hy.trans (by gcongr)
-    _ = ENNReal.ofReal (A * (2 * r) ^ (1 - n / (q : ℝ)) * (r ^ n * ω) ^ β) *
+    _ = ENNReal.ofReal (A * (2 * r) ^ (1 - n / (q : ℝ)) * μ.real (ball z r) ^ β) *
           eLpNorm Du p (μ.restrict (ball z r)) := by
         rw [ENNReal.ofReal_mul (p := A * (2 * r) ^ (1 - n / (q : ℝ))) (by positivity)]
         ring
     _ = _ := by
-        rw [mul_two_mul_rpow_mul_rpow_eq hr hω.le, hα, ENNReal.ofReal_mul (by positivity)]
-        rfl
+        rw [μ.addHaar_real_ball_rpow z hr, mul_two_mul_rpow_mul_rpow_mul_eq hr, ← hα,
+          ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_coe_nnreal,
+          Real.coe_toNNReal _ (by positivity)]
 
 end Mollification
 
@@ -315,6 +315,16 @@ theorem HasWeakFDerivOn.exists_enorm_preciseRepresentative_sub_le
   rw [hbound r hr, ← eDist_eq_eNorm_sub, edist_dist]
   exact ENNReal.ofReal_le_ofReal hxy
 
+/-- The two-point form of an oscillation bound on the ball `B(x, 2 ‖x - y‖)`. -/
+private theorem dist_le_of_enorm_sub_le_two_mul_dist {X G : Type*} [PseudoMetricSpace X]
+    [SeminormedAddCommGroup G] {a b : G} {x y : X} {C : ℝ≥0} {α : ℝ} {N : ℝ≥0∞} (hN : N ≠ ∞)
+    (h : ‖a - b‖ₑ ≤ C * ENNReal.ofReal ((2 * dist x y) ^ α) * N) :
+    dist a b ≤ C * 2 ^ α * N.toReal * dist x y ^ α := by
+  have h1 := ENNReal.toReal_mono (by finiteness) h
+  rw [toReal_eNorm, ← dist_eq_norm, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
+    ENNReal.toReal_ofReal (by positivity), Real.mul_rpow two_pos.le dist_nonneg] at h1
+  exact h1.trans_eq (by ring)
+
 /-- **The local Morrey estimate between two points.** Let `n < p ≤ ∞`, where `n` is the dimension
 of `E`, and let `α = 1 - n / p`. There is a constant `C > 0`, depending only on `E`, the Haar
 measure `μ` and `p`, such that for every map `u` to a real Banach space with weak derivative `Du`
@@ -339,11 +349,9 @@ theorem HasWeakFDerivOn.exists_dist_preciseRepresentative_le
   have htop : eLpNorm Du p (μ.restrict (ball x (2 * dist x y))) ≠ ∞ :=
     ((memLpLoc_iff.1 hDu _ hxy (isCompact_closedBall _ _)).mono_measure
       (Measure.restrict_mono ball_subset_closedBall le_rfl)).eLpNorm_ne_top
-  have h1 := ENNReal.toReal_mono (by finiteness) (hosc h (ball_subset_closedBall.trans hxy) x
-    (mem_ball_self (by positivity)) y (by rw [mem_ball, dist_comm]; linarith))
-  rw [toReal_eNorm, ← dist_eq_norm, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
-    ENNReal.toReal_ofReal (by positivity), Real.mul_rpow two_pos.le hd.le] at h1
-  exact h1.trans_eq (by ring)
+  exact dist_le_of_enorm_sub_le_two_mul_dist htop
+    (hosc h (ball_subset_closedBall.trans hxy) x (mem_ball_self (by positivity)) y
+      (by rw [mem_ball, dist_comm]; linarith))
 
 /-- **The local Morrey bound on the values.** Let `n < p ≤ ∞`, where `n` is the dimension of `E`,
 and let `α = 1 - n / p`. There is a constant `C > 0`, depending only on `E`, the Haar measure `μ`
@@ -374,9 +382,7 @@ theorem HasWeakFDerivOn.exists_enorm_preciseRepresentative_le
   suffices ‖preciseRepresentative μ u x‖ₑ ≤ M * (a * U) + C * (b * D) from
     this.trans (by
       rw [mul_add]
-      gcongr
-      · exact_mod_cast le_max_left M C
-      · exact_mod_cast le_max_right M C)
+      gcongr; exacts [mod_cast le_max_left M C, mod_cast le_max_right M C])
   have ha : a ≠ 0 := by simpa [a] using Real.rpow_pos_of_pos hr _
   have hb : b ≠ 0 := by simpa [b] using Real.rpow_pos_of_pos hr _
   rcases eq_or_ne U ∞ with hU | hU
@@ -398,13 +404,15 @@ theorem HasWeakFDerivOn.exists_enorm_preciseRepresentative_le
     exact hosc h hx x (mem_ball_self hr) y hyr
   have havg := norm_le_add_toReal_eLpNorm_div_of_ae_dist_le (bot_le.trans_lt hp).ne'
     (Measure.restrict_eq_zero.not.2 (measure_ball_pos μ x hr).ne') hU hdist
+  have hMaU : (M * (a * U)).toReal =
+      (ω ^ (1 / p.toReal))⁻¹ * ((r ^ (finrank ℝ E / p.toReal))⁻¹ * U.toReal) := by
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+      ENNReal.coe_toReal, Real.coe_toNNReal _ (by positivity), Real.rpow_neg hω.le,
+      Real.rpow_neg hr.le]
   have hscale : (eLpNorm u p (μ.restrict (ball x r))).toReal /
       ((μ.restrict (ball x r)) univ).toReal ^ (1 / p.toReal) = (M * (a * U)).toReal := by
-    rw [Measure.restrict_apply_univ, ← measureReal_def, μ.addHaar_real_ball_of_pos x hr,
-      Real.mul_rpow (by positivity) hω.le, ← Real.rpow_natCast, ← Real.rpow_mul hr.le,
-      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-      ENNReal.coe_toReal, Real.coe_toNNReal _ (by positivity), Real.rpow_neg hω.le,
-      Real.rpow_neg hr.le, mul_one_div, div_eq_mul_inv, mul_inv]
+    rw [hMaU, Measure.restrict_apply_univ, ← measureReal_def, μ.addHaar_real_ball_rpow x hr,
+      mul_one_div]
     ring
   rw [hscale, ← ENNReal.toReal_add hL (by finiteness)] at havg
   rw [← ofReal_norm, add_comm]
@@ -473,14 +481,12 @@ theorem HasWeakFDerivOn.exists_holderOnWith_preciseRepresentative_of_isCompact
     have hball : ball x (2 * dist x y) ⊆ cthickening R K :=
       (ball_subset_closedBall.trans (closedBall_subset_cthickening hx _)).trans
         (cthickening_mono (by linarith) K)
-    have h1 := (hosc h (hball.trans hRK) x (mem_ball_self (by positivity)) y
-      (by rw [mem_ball, dist_comm]; linarith)).trans
-        (mul_le_mul_right (le_add_self.trans (hu (hball.trans subset_union_right))) _)
-    have h2 := ENNReal.toReal_mono (by finiteness) h1
-    rw [toReal_eNorm, ← dist_eq_norm, ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.coe_toReal,
-      ENNReal.coe_toReal, ENNReal.toReal_ofReal (by positivity),
-      Real.mul_rpow two_pos.le hpos.le] at h2
-    exact h2.trans_eq (by push_cast; ring)
+    have h1 := dist_le_of_enorm_sub_le_two_mul_dist ENNReal.coe_ne_top
+      ((hosc h (hball.trans hRK) x (mem_ball_self (by positivity)) y
+        (by rw [mem_ball, dist_comm]; linarith)).trans
+          (mul_le_mul_right (le_add_self.trans (hu (hball.trans subset_union_right))) _))
+    rw [ENNReal.coe_toReal] at h1
+    exact h1.trans_eq (by push_cast; ring)
   · -- Distant points: the supremum bound.
     have h1 : ∀ w ∈ K, ‖preciseRepresentative μ u w‖ ≤ M * N := fun w hw => by
       have := ENNReal.toReal_mono (by finiteness)
