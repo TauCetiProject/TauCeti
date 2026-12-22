@@ -143,6 +143,52 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomEquiv_symm {X Y : C} :
   exact ModuleCat.homSelfLinearEquiv_apply (S := R)
     (M := ModuleCat.of R (X ⟶ Y)) g
 
+/-- Enriched postcomposition is the ordinary linear postcomposition map. -/
+theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft (X : C) {Y Z : C}
+    (g : Y ⟶ Z) :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    eHomWhiskerLeft (ModuleCat.{u} R) X g = ModuleCat.ofHom (Linear.rightComp R X g) := by
+  let := moduleCatEnrichedOrdinaryCategory R C
+  apply ModuleCat.hom_ext
+  ext f
+  rw [eHomWhiskerLeft, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    LinearMap.comp_apply, ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
+    ofHom_apply_tensorUnit_one, LinearMap.toSpanSingleton_apply_one,
+    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom, Linear.rightComp_apply]
+
+/-- Enriched postcomposition evaluates as ordinary composition. -/
+@[simp]
+theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft_hom_apply {X Y Z : C}
+    (f : X ⟶ Y) (g : Y ⟶ Z) :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    (eHomWhiskerLeft (ModuleCat.{u} R) X g).hom f = f ≫ g := by
+  rw [moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft, ModuleCat.hom_ofHom,
+    Linear.rightComp_apply]
+
+/-- Enriched precomposition is the ordinary linear precomposition map. -/
+theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerRight {X Y : C} (f : X ⟶ Y)
+    (Z : C) :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    eHomWhiskerRight (ModuleCat.{u} R) f Z = ModuleCat.ofHom (Linear.leftComp R Z f) := by
+  let := moduleCatEnrichedOrdinaryCategory R C
+  apply ModuleCat.hom_ext
+  ext g
+  rw [eHomWhiskerRight, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    LinearMap.comp_apply, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
+    ofHom_apply_tensorUnit_one, LinearMap.toSpanSingleton_apply_one,
+    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom, Linear.leftComp_apply]
+
+/-- Enriched precomposition evaluates as ordinary composition. -/
+@[simp]
+theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerRight_hom_apply {X Y Z : C}
+    (f : X ⟶ Y) (g : Y ⟶ Z) :
+    letI := moduleCatEnrichedOrdinaryCategory R C
+    (eHomWhiskerRight (ModuleCat.{u} R) f Z).hom g = f ≫ g := by
+  rw [moduleCatEnrichedOrdinaryCategory_eHomWhiskerRight, ModuleCat.hom_ofHom,
+    Linear.leftComp_apply]
+
 end CategoryTheory.Linear
 
 universe uD
@@ -200,10 +246,39 @@ theorem moduleCatEnriched_map (X Y : C) :
     (moduleCatEnriched R F).map X Y = ModuleCat.ofHom (F.mapLinearMap R) := (rfl)
 
 /-- The enriched hom map evaluates as the ordinary functor map. -/
+@[simp↓]
 theorem moduleCatEnriched_map_hom_apply {X Y : C} (f : X ⟶ Y) :
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
     letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
     ((moduleCatEnriched R F).map X Y).hom f = F.map f := by
   exact F.mapLinearMap_apply R f
+
+/-- Enrichment preserves the identity functor. -/
+@[simp]
+theorem moduleCatEnriched_id :
+    letI := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+    moduleCatEnriched R (𝟭 C) = EnrichedFunctor.id (ModuleCat.{u} R) C := by
+  let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+  apply EnrichedFunctor.ext (ModuleCat.{u} R) (fun _ ↦ rfl)
+  intro X Y
+  simp only [eqToHom_refl, Category.comp_id]
+
+universe uE
+
+/-- Enrichment preserves composition of linear functors. -/
+@[simp]
+theorem moduleCatEnriched_comp {E : Type uE} [Category.{u} E] [Preadditive E]
+    [CategoryTheory.Linear R E] (G : D ⥤ E) [Functor.Additive G] [Functor.Linear R G] :
+    let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+    let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
+    let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R E
+    moduleCatEnriched R (F ⋙ G) =
+      (moduleCatEnriched R F).comp (ModuleCat.{u} R) (moduleCatEnriched R G) := by
+  let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
+  let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R D
+  let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R E
+  apply EnrichedFunctor.ext (ModuleCat.{u} R) (fun _ ↦ rfl)
+  intro X Y
+  simp only [eqToHom_refl, Category.comp_id]
 
 end CategoryTheory.Functor
