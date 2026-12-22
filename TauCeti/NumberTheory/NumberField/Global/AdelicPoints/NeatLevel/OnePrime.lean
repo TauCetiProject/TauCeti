@@ -324,7 +324,8 @@ theorem exists_isNeatLevel_le {U : Subgroup (FiniteAdelicPoints (𝓞 F) F H)}
   -- Some finite place of `F` lies above `3`.
   have ⟨v, hv⟩ := HeightOneSpectrum.under_surjective ℤ (𝓞 F)
     (.ofPrime (Ideal.prime_span_singleton_iff.mpr Int.prime_three))
-  have := HeightOneSpectrum.under_eq_iff_liesOver.mp hv
+  have : v.asIdeal.LiesOver (Ideal.span {(3 : ℤ)}) :=
+    HeightOneSpectrum.under_eq_iff_liesOver.mp hv
   have h3 : ((3 : ℕ) : 𝓞 F) ∈ v.asIdeal := by
     simpa using (Ideal.mem_of_liesOver v.asIdeal (Ideal.span {(3 : ℤ)}) 3).mp
       (Ideal.mem_span_singleton_self _)
