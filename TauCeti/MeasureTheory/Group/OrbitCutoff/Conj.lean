@@ -52,8 +52,9 @@ theorem identDistrib_cutoffMeasure_map_conj (Γ : Subgroup G) [Countable Γ]
     σ.measurePreserving_count
   let L : G ≃ᵐ G := MeasurableEquiv.mulLeft k
   have hL (γ : Γ.map (MulAut.conj k⁻¹).toMonoidHom) (g : G) : L (γ • g) = σm γ • L g := by
-    change k * ((γ : G) * g) = k * γ * k⁻¹ * (k * g)
-    simp [mul_assoc]
+    simp only [L, σm, σ, MeasurableEquiv.coe_mulLeft, MeasurableEquiv.coe_mk,
+      Equiv.subtypeEquiv_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply,
+      Subgroup.smul_def, smul_eq_mul, mul_assoc, inv_mul_cancel_left]
   have hL' (γ : Γ) (g : G) : L.symm (γ • g) = σm.symm γ • L.symm g := by
     rw [MeasurableEquiv.symm_apply_eq, hL, MeasurableEquiv.apply_symm_apply,
       MeasurableEquiv.apply_symm_apply]
