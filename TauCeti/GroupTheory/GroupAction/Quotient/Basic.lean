@@ -26,10 +26,16 @@ coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particul
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
 
+An element of the normal core of `H`, in particular a central element of `H`, acts trivially on
+`G ⧸ H`.
+
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
 assembled by Mathlib's `Function.Surjective.distribMulActionLeft`): the action of `G` descends to
 the quotient `H` of `G`.
+
+An additive map `f : E →+ E'` inducing a map of orbit spaces `E / L → E' / L'` of additive
+subgroups carries `L` into `L'`.
 
 ## Main results
 
@@ -50,9 +56,14 @@ the quotient `H` of `G`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
+  trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
+  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
+* `AddMonoidHom.apply_mem_of_orbitRelQuotient_mk`: an additive map inducing a map of orbit spaces
+  of additive subgroups carries the subgroups into each other.
 -/
 
 public section
@@ -156,6 +167,31 @@ theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCom
 
 end TauCeti
 
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- An element of the normal core of `H`, the kernel of the action of `G` on its left cosets
+(`Subgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/
+@[to_additive /-- An element of the normal core of an additive subgroup `H`, the kernel of the
+action of `G` on its cosets (`AddSubgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/]
+theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
+    g • q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H x =>
+    simpa [QuotientGroup.eq, mul_assoc] using
+      H.normalCore_le (H.normalCore_normal.conj_mem _ (inv_mem hg) x⁻¹)
+
+/-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
+the left cosets `G ⧸ H`. -/
+@[to_additive /-- Two elements whose difference `a + -b` lies in the normal core of an additive
+subgroup `H` act in the same way on the cosets `G ⧸ H`. -/]
+theorem smul_eq_smul_of_mul_inv_mem_normalCore {a b : G} (hab : a * b⁻¹ ∈ H.normalCore)
+    (q : G ⧸ H) : a • q = b • q := by
+  rw [← smul_eq_self_of_mem_normalCore hab (b • q), smul_smul, inv_mul_cancel_right]
+
+end QuotientGroup
+
 namespace MonoidHom
 
 section ActionOfSurjective
@@ -188,3 +224,21 @@ theorem smul_distribMulActionOfSurjective (g : G) (m : M) :
 end ActionOfSurjective
 
 end MonoidHom
+
+namespace AddMonoidHom
+
+/-- A map `φ : E / L → E' / L'` of orbit spaces induced by an additive map `f : E → E'` forces `f`
+to carry `L` into `L'`: for `l ∈ L`, `f l` and `f 0 = 0` have the same image `φ [l] = φ [0]`. -/
+theorem apply_mem_of_orbitRelQuotient_mk {E E' : Type*} [AddGroup E] [AddGroup E']
+    {L : AddSubgroup E} {L' : AddSubgroup E'} (f : E →+ E')
+    (φ : AddAction.orbitRel.Quotient L E → AddAction.orbitRel.Quotient L' E')
+    (hφ : ∀ v, φ (_root_.Quotient.mk _ v) = _root_.Quotient.mk (AddAction.orbitRel L' E') (f v))
+    {l : E} (hl : l ∈ L) : f l ∈ L' := by
+  have h : _root_.Quotient.mk (AddAction.orbitRel L E) l = _root_.Quotient.mk _ 0 :=
+    Quotient.sound (AddAction.orbitRel_apply.mpr (AddAction.mem_orbit_iff.mpr ⟨⟨l, hl⟩, by simp⟩))
+  obtain ⟨g, hg⟩ := AddAction.mem_orbit_iff.mp (AddAction.orbitRel_apply.mp
+    (Quotient.exact ((hφ l).symm.trans ((congrArg φ h).trans (hφ 0)))))
+  rw [← hg, map_zero, AddSubgroup.vadd_def, vadd_eq_add, add_zero]
+  exact g.property
+
+end AddMonoidHom

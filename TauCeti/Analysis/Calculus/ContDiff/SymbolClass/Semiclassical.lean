@@ -88,6 +88,23 @@ theorem semiclassicalSymbolSeminorm_le_iff {c : ℝ≥0∞} :
       ∀ h ∈ I, ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k (a h) ≤ c :=
   iSup₂_le_iff
 
+/-- A pointwise bound `h ^ (δ k) ⟨ξ⟩ ^ (k - m) ‖D^k (a h)(ξ)‖ ≤ C` for every `h ∈ I` and every `ξ`
+bounds the seminorm `sup_{h ∈ I} h ^ (δ k) ‖a h‖_{m,k}` by `C`. -/
+theorem semiclassicalSymbolSeminorm_le_ofReal {C : ℝ}
+    (hC : ∀ h ∈ I, ∀ ξ, h ^ (δ * k) * ((1 + ‖ξ‖ ^ 2) ^ ((k - m) / 2) *
+      ‖iteratedFDeriv ℝ k (a h) ξ‖) ≤ C) :
+    semiclassicalSymbolSeminorm I δ m k a ≤ ENNReal.ofReal C := by
+  refine semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ ?_
+  rcases le_or_gt (h ^ (δ * k)) 0 with ht | ht
+  · simp [ENNReal.ofReal_of_nonpos ht]
+  · have hmem : symbolSeminorm m k (a h) ≤ ENNReal.ofReal (C / h ^ (δ * k)) :=
+      symbolSeminorm_le_ofReal fun ξ ↦ by
+        rw [le_div_iff₀ ht, mul_comm]
+        exact hC h hh ξ
+    calc ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k (a h)
+        ≤ ENNReal.ofReal (h ^ (δ * k)) * ENNReal.ofReal (C / h ^ (δ * k)) := by gcongr
+      _ = ENNReal.ofReal C := by rw [← ENNReal.ofReal_mul ht.le, mul_div_cancel₀ _ ht.ne']
+
 /-- A finite semiclassical seminorm bounds the seminorm of each member `a h` with `h > 0`. -/
 theorem symbolSeminorm_ne_top_of_semiclassicalSymbolSeminorm_ne_top {h : ℝ} (hh : h ∈ I)
     (h0 : 0 < h) (hfin : semiclassicalSymbolSeminorm I δ m k a ≠ ⊤) :

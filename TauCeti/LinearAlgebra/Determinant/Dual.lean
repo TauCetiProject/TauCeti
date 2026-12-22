@@ -151,7 +151,7 @@ theorem detLineDualEquiv_apply_of_coe_eq_dualBasis [Nontrivial R] {n : ℕ}
     (Fintype.card_fin n)) rfl hx hy]
   convert Matrix.det_one (R := R) (n := Fin n)
   ext i j
-  simp [Matrix.one_apply, Finsupp.single_apply]
+  simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
 
 /-- **The pairing of dual bases, with the blocks exchanged.** For a basis `c` of `V` indexed by
 `Fin (p + q)`, the exterior product of its dual basis with the two blocks exchanged, the last `q`
@@ -246,7 +246,7 @@ theorem dualBasis_det_dualBasis_mul_det (b u : Basis ι R M) :
   rw [dualBasis_det_mul_det]
   convert Matrix.det_one (R := R) (n := ι)
   ext i j
-  simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  simp [Matrix.one_apply, Finsupp.single_apply]
 
 end Module.Basis
 

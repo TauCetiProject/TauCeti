@@ -495,6 +495,12 @@ theorem toIdeal_le_ker_iff_of_injective {F A : Type*} [Semiring A] [FunLike F H 
     I.toIdeal ≤ RingHom.ker (f : H →+* A) ↔ I = ⊥ := by
   rw [(RingHom.injective_iff_ker_eq_bot (f : H →+* A)).mp hf, le_bot_iff, toIdeal_eq_bot_iff]
 
+/-- Two elements have the same class in the quotient by a Hopf ideal exactly when their
+difference lies in the Hopf ideal. -/
+theorem mkₐ_eq_mkₐ_iff {I : HopfIdeal R H} {x y : H} :
+    Ideal.Quotient.mkₐ R I.toIdeal x = Ideal.Quotient.mkₐ R I.toIdeal y ↔ x - y ∈ I := by
+  rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, mem_toIdeal]
+
 end HopfIdeal
 
 end Ring

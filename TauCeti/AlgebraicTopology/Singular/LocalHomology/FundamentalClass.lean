@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
+public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Sets.Opens
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
@@ -92,6 +93,10 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap`: the fundamental
   class along a compact set covered by finitely many open sets meeting it in pairwise disjoint sets
   is the sum of the fundamental classes of those open sets along the parts of the set they contain.
+* `TauCeti.HomologicalOrientation.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding`:
+  the same for finitely many open embeddings `e i : N i → M` whose images meet the set in pairwise
+  disjoint sets, as the sum of the images of the fundamental classes of the `N i` along the
+  preimages.
 * `TauCeti.HomologicalOrientation.eq_fundamentalClass`: the fundamental class is the only class
   restricting to the orientation at every point.
 * `TauCeti.HomologicalOrientation.fundamentalClass_neg`: the fundamental class of the reversed
@@ -114,9 +119,10 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ` of fundamental classes and
   the coefficient ring `ℤ` give naturally isomorphic relative singular homology, as
   `TauCeti.uliftIntHomologyIso` does for absolute singular homology.
-* `TauCeti.tensorHom_uliftIntIso_hom_comp_leftUnitor_hom`: the isomorphism `ULift ℤ ≅ ℤ`
-  carries the multiplication `ULift ℤ ⊗ ULift ℤ ≅ ULift ℤ` (`ModuleCat.uliftTensorSelfIso`) to
-  the multiplication of `ℤ`.
+* `TauCeti.HomologicalOrientation.singularHomologyToLocalHomology_intFundamentalClass`,
+  `TauCeti.HomologicalOrientation.singularHomologyπ_intFundamentalClass`: the image of the integral
+  fundamental class in the local homology at `x` is the local orientation `o x`, read with chain
+  coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
   coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
 * `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
@@ -310,6 +316,34 @@ section DisjointOpens
 
 variable {ι : Type*} {U : ι → TopologicalSpace.Opens M}
 
+/-- **The fundamental class along a compact set split by open embeddings.** Let `e i : N i → M` be
+finitely many open embeddings whose images cover the compact set `A` and meet it in pairwise
+disjoint sets, so that each preimage `e i ⁻¹' A` is compact
+(`IsCompact.preimage_of_subset_iUnion_range`). Then the fundamental class along `A` is the sum over
+`i` of the images under `e i` of the fundamental classes of `N i`, oriented by pulling back `o`,
+along `e i ⁻¹' A`. -/
+theorem fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding [Fintype ι] {A : Set M}
+    (hA : IsCompact A) {N : ι → Type} [∀ i, TopologicalSpace (N i)] [∀ i, T2Space (N i)]
+    [∀ i, ChartedSpace E (N i)] {e : ∀ i, C(N i, M)} (he : ∀ i, Topology.IsOpenEmbedding (e i))
+    (hdisj : Pairwise fun i k ↦ Disjoint (A ∩ range (e i)) (A ∩ range (e k)))
+    (hcov : A ⊆ ⋃ i, range (e i)) :
+    o.fundamentalClassOn hn hA = ∑ i, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (e i)
+      (subset_refl _) n ((o.comap (he i)).fundamentalClassOn hn
+        (hA.preimage_of_subset_iUnion_range (fun i ↦ (he i)) hdisj hcov i)) := by
+  refine (o.eq_fundamentalClassOn hn hA fun x hx ↦ ?_).symm
+  obtain ⟨k, hxk⟩ := mem_iUnion.1 (hcov hx)
+  obtain ⟨y, rfl⟩ := hxk
+  rw [map_sum, Finset.sum_eq_single k]
+  · exact o.localHomologyRestriction_localHomologyMap_fundamentalClassOn_comap hn (he k)
+      (hA.preimage_of_subset_iUnion_range (fun i ↦ (he i)) hdisj hcov k) (subset_refl _) hx
+  · refine fun i _ hik ↦ ?_
+    rw [← ConcreteCategory.comp_apply,
+      localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range _ _ _ hx ?_]
+    · simp
+    rintro hxi
+    exact disjoint_left.1 (hdisj hik) ⟨hx, hxi⟩ ⟨hx, y, rfl⟩
+  · simp
+
 /-- **The fundamental class along a compact set split by open sets.** Let the compact set `A` be
 covered by finitely many open sets `U i` meeting `A` in pairwise disjoint sets. Then the fundamental
 class along `A` is the sum over `i` of the fundamental classes of `U i`, oriented by restricting
@@ -319,19 +353,13 @@ theorem fundamentalClassOn_eq_sum_localHomologyMap [Fintype ι] {A : Set M} (hA 
     o.fundamentalClassOn hn hA = ∑ i, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
       ⟨Subtype.val, continuous_subtypeVal⟩ (subset_refl _) n
       ((o.comap (U i).isOpenEmbedding').fundamentalClassOn hn
-        (hA.preimage_val_of_pairwise_disjoint hU hAU i)) := by
-  refine (o.eq_fundamentalClassOn hn hA fun x hx ↦ ?_).symm
-  obtain ⟨k, hxk⟩ := mem_iUnion.1 (hAU hx)
-  rw [map_sum, Finset.sum_eq_single k]
-  · exact o.localHomologyRestriction_localHomologyMap_fundamentalClassOn_comap hn
-      (j := ⟨Subtype.val, continuous_subtypeVal⟩) (U k).isOpenEmbedding' _ _ (x := ⟨x, hxk⟩) hx
-  · refine fun i _ hik ↦ ?_
-    rw [← ConcreteCategory.comp_apply,
-      localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range _ _ _ hx ?_]
-    · simp
-    rintro ⟨z, rfl⟩
-    exact disjoint_left.1 (hU hik) ⟨hx, z.property⟩ ⟨hx, hxk⟩
-  · simp
+        (hA.preimage_val_of_pairwise_disjoint hU hAU i)) :=
+  o.fundamentalClassOn_eq_sum_localHomologyMap_of_isOpenEmbedding hn hA
+    (e := fun i ↦ ⟨Subtype.val, continuous_subtypeVal⟩) (fun i ↦ (U i).isOpenEmbedding')
+    (by simpa only [ContinuousMap.coe_mk, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq]
+      using hU)
+    (by simpa only [ContinuousMap.coe_mk, Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq]
+      using hAU)
 
 end DisjointOpens
 
@@ -627,7 +655,7 @@ variable [ConnectedSpace M]
 /-- The map `c ↦ c • o.fundamentalClass hn` is bijective on a compact connected manifold. -/
 private theorem bijective_toSpanSingleton_fundamentalClass :
     Function.Bijective (LinearMap.toSpanSingleton ℤ _ (o.fundamentalClass hn)) := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := M)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := M)
   have hx (c : ℤ) : singularHomologyToLocalHomology _ x n
       (LinearMap.toSpanSingleton ℤ _ (o.fundamentalClass hn) c) = c • (o x).val := by
     rw [← LinearMap.comp_apply, o.singularHomologyToLocalHomology_comp_toSpanSingleton hn x,
@@ -764,21 +792,6 @@ end HomologicalOrientation
 
 /-! ### Integer coefficients -/
 
-open MonoidalCategory in
-/-- Forgetting the lifts and multiplying is multiplying `ULift ℤ` coefficients and forgetting the
-lift. -/
-@[reassoc]
-theorem tensorHom_uliftIntIso_hom_comp_leftUnitor_hom :
-    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (λ_ (ModuleCat.of ℤ ℤ)).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ConcreteCategory.comp_apply]
-  -- `erw`: the carriers of `of ℤ (ULift ℤ) ⊗ of ℤ (ULift ℤ)` and `𝟙_ (ModuleCat ℤ)` are
-  -- `ULift ℤ ⊗[ℤ] ULift ℤ` and `ℤ` only after unfolding the monoidal structure.
-  erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    uliftIntIso_hom_apply, uliftIntIso_hom_apply, uliftIntIso_hom_apply]
-  exact smul_eq_mul _ _
-
 namespace HomologicalOrientation
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
@@ -835,6 +848,28 @@ theorem uliftIntHomologyIso_hom_fundamentalClass :
   -- `exact` matches the coefficient module `ModuleCat.of ℤ ℤ` of `uliftIntHomologyIso` with the
   -- unit `𝟙_ (ModuleCat ℤ)` in the type of `intFundamentalClass`; the two agree definitionally.
   exact (o.intFundamentalClass_def hn).symm
+
+/-- The image of the integral fundamental class in the local homology at `x` is the local
+orientation `o x`, read with chain coefficients `ℤ`. -/
+@[simp]
+theorem singularHomologyToLocalHomology_intFundamentalClass (x : M) :
+    singularHomologyToLocalHomology (𝟙_ (ModuleCat.{0} ℤ)) x n (o.intFundamentalClass hn) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
+        uliftIntIso.hom n (o x).val :=
+  (singularHomologyToLocalHomology_singularHomologyFunctor_map _ uliftIntIso.hom x
+    (o.fundamentalClass hn)).trans
+    (congrArg _ (o.singularHomologyToLocalHomology_fundamentalClass hn x))
+
+/-- The image of the integral fundamental class in `Hₙ(M, M ∖ {x}; ℤ)` is the local orientation
+`o x`, read with chain coefficients `ℤ`. -/
+theorem singularHomologyπ_intFundamentalClass (x : M) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) n
+        (o.intFundamentalClass hn) =
+      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap
+        uliftIntIso.hom n (o x).val :=
+  (singularHomologyToLocalHomology_eq_singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) x
+    (o.intFundamentalClass hn)).symm.trans
+    (o.singularHomologyToLocalHomology_intFundamentalClass hn x)
 
 variable [ConnectedSpace M]
 

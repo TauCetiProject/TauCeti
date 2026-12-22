@@ -11,8 +11,10 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.NumberTheory.MulChar.LSeries
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecificLimits.PowerSum
 import TauCeti.FieldTheory.Finite.Stepanov.Kummer
@@ -51,6 +53,8 @@ in a given finite set.
 * `MulChar.norm_sum_apply_norm_aeval_le`: the lifted sum over a finite extension `E` is at most
   `(deg(rad f) - 1) √#E` in norm.
 * `MulChar.norm_sum_apply_eval_le`: Weil's bound `‖∑_x χ(f(x))‖ ≤ (m - 1) √q`.
+* `MulChar.norm_sum_prod_apply_sub_le`: for nontrivial `χ` and nonempty `T`, the norm of
+  `∑_x ∏_{a ∈ T} χ(x - a)` is at most `(#T - 1) √q`.
 
 ## Implementation notes
 
@@ -290,5 +294,27 @@ theorem norm_sum_apply_eval_le [Fintype F] (χ : MulChar F ℂ) {f : F[X]}
   have h := norm_sum_apply_norm_aeval_le χ hn F
   rw [card_roots_toFinset_map_eq_natDegree_radical f F (AlgebraicClosure F) (IsAlgClosed.splits _)]
   simpa [Algebra.norm_self] using h
+
+/-- **Weil's bound for products of shifted characters.** Over a finite field of size `q`,
+a nontrivial multiplicative character `χ` and a nonempty set `T` of distinct shifts give
+`‖∑_x ∏_{a ∈ T} χ(x - a)‖ ≤ (#T - 1) √q`. -/
+theorem norm_sum_prod_apply_sub_le [Fintype F] (χ : MulChar F ℂ) (hχ : χ ≠ 1)
+    {T : Finset F} (hT : T.Nonempty) :
+    ‖∑ x : F, ∏ a ∈ T, χ (x - a)‖ ≤ ((#T : ℝ) - 1) * √(Nat.card F) := by
+  classical
+  have hord : 1 < orderOf χ :=
+    lt_of_le_of_ne (orderOf_pos χ) (Ne.symm (mt orderOf_eq_one_iff.1 hχ))
+  let f : F[X] := ∏ a ∈ T, (X - C a)
+  have hdeg : f.natDegree = #T := natDegree_finsetProd_X_sub_C_eq_card T id
+  have hsq : Squarefree f :=
+    (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
+  have hweil := χ.norm_sum_apply_eval_le (f := f) fun ⟨c, h, hEq⟩ ↦
+    hsq.ne_C_mul_pow (by rw [hdeg]; exact hT.card_pos) c h hord hEq
+  have hsum : ∑ x : F, χ (f.eval x) = ∑ x : F, ∏ a ∈ T, χ (x - a) :=
+    sum_congr rfl fun x _ ↦ by simp [f, eval_prod, map_prod]
+  rw [hsum] at hweil
+  refine hweil.trans (mul_le_mul_of_nonneg_right (sub_le_sub_right ?_ 1) (Real.sqrt_nonneg _))
+  exact_mod_cast (Multiset.toFinset_card_le _).trans
+    ((card_roots' _).trans (natDegree_map_le.trans hdeg.le))
 
 end MulChar

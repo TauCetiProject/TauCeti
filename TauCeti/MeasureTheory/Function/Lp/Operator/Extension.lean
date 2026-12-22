@@ -376,10 +376,10 @@ theorem norm_strongTypeExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
     ‖strongTypeExtension T C hT‖ ≤ C := by
   by_cases h : DenseRange (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype
-  · exact ContinuousLinearMap.opNorm_le_bound _ C.property
+  · exact ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg
       (LinearMap.norm_extendOfBound_apply_le _ _ _ _ h)
   · rw [strongTypeExtension, LinearMap.extendOfBound_eq_zero_of_not_denseRange _ _ _ _ h, norm_zero]
-    exact C.property
+    exact C.val_nonneg
 
 end LinearMap
 
@@ -469,7 +469,7 @@ theorem exists_continuousLinearMap_apply_ae_eq_smul_sub [Fact (1 ≤ p)] [Fact (
     exact (hmem u).norm_toLp_le_of_eLpNorm_le (hj₁ u) (hB _ _ (hjp u) (hj₂ u))
   have hdense : DenseRange D.subtype :=
     denseRange_subtypeVal.2 (dense_memLpSmulSubmodule hb hp q)
-  refine ⟨c.extendOfNorm D.subtype, LinearMap.opNorm_extendOfNorm_le hdense B.property hnorm,
+  refine ⟨c.extendOfNorm D.subtype, LinearMap.opNorm_extendOfNorm_le hdense B.val_nonneg hnorm,
     fun f g hf hg => ?_, fun S' hS' => ?_⟩
   · -- `f`, read in `Lᵖ`, lies in `D`, and `j` sends it back to `(f, g)`.
     have hu : hf.toLp f ∈ D := mem_memLpSmulSubmodule.2

@@ -19,6 +19,10 @@ decompositions of the identity.
 The matched overlap `∑ i, Q i * P i` has algebraic block formulas requiring only orthogonal
 idempotents. These formulas support simultaneous intertwining of projection families, without
 requiring the spectral or polar-decomposition API here.
+
+In a star ring with a proper star, self-adjoint elements with an idempotent sum and with pairwise
+zero products are orthogonal idempotents
+(`TauCeti.orthogonalIdempotents_of_isIdempotentElem_sum`).
 -/
 
 public section
@@ -86,3 +90,32 @@ theorem mul_projectionFamilyOverlap (hQ : OrthogonalIdempotents Q) (P : ι → R
   simp [projectionFamilyOverlap_def, Finset.mul_sum, ← mul_assoc, hQ.mul_eq, ite_mul]
 
 end OrthogonalIdempotents
+
+namespace TauCeti
+
+section IsProperStar
+
+variable {R ι : Type*} [Ring R] [StarRing R] [IsProperStar R] [Fintype ι] {b : ι → R}
+
+/-- In a star ring with a proper star, self-adjoint elements `b i` with an idempotent sum and with
+`b i * b j = 0` for `i ≠ j` are orthogonal idempotents. -/
+theorem orthogonalIdempotents_of_isIdempotentElem_sum (hb : ∀ i, IsSelfAdjoint (b i))
+    (hsum : IsIdempotentElem (∑ i, b i)) (hbb : Pairwise fun i j ↦ b i * b j = 0) :
+    OrthogonalIdempotents b := by
+  refine ⟨fun j ↦ ?_, hbb⟩
+  have hmul : b j * ∑ i, b i = b j * b j := by
+    rw [Finset.mul_sum, Fintype.sum_eq_single j fun i hij ↦ hbb hij.symm]
+  -- `b j ^ 3 = b j ^ 2`, since `b j * ∑ i, b i = b j ^ 2` and the sum is idempotent
+  have hc : b j * (b j * b j) = b j * b j :=
+    calc b j * (b j * b j) = b j * b j * ∑ i, b i := by rw [mul_assoc, hmul]
+      _ = b j * b j := by rw [← hmul, mul_assoc, hsum.eq]
+  have hcb : b j * b j * b j = b j * b j := by rw [mul_assoc, hc]
+  have hcc : b j * b j * (b j * b j) = b j * b j := by rw [← mul_assoc, hcb, hcb]
+  -- `d = b j ^ 2 - b j` is self-adjoint with `d * d = 0`, hence `d = 0`
+  have hd : star (b j * b j - b j) * (b j * b j - b j) = 0 := by
+    rw [star_sub, star_mul, (hb j).star_eq, sub_mul, mul_sub, mul_sub, hcc, hc, hcb, sub_self]
+  exact sub_eq_zero.1 (star_mul_self_eq_zero.1 hd)
+
+end IsProperStar
+
+end TauCeti

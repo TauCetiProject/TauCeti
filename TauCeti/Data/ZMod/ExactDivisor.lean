@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.Ring.Idempotent.Units
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 public import TauCeti.Data.Nat.ExactDivisor
 public import Mathlib.Algebra.Group.Prod
 
@@ -167,7 +167,7 @@ theorem eq_mul_comp_unitsMap {G : Type*} [CommMonoid G] (h : Q ∥ N)
         (χ'.comp (MonoidHom.inr _ _)) (h.unitsEquivProd u).2 := hu.symm
     _ = _ := by
       simp only [unitsEquivProd_apply_fst, unitsEquivProd_apply_snd,
-        MonoidHom.mul_apply, MonoidHom.comp_apply, χ']
+        mul_apply, MonoidHom.comp_apply, χ']
 
 /-- **An element of `ZMod N` is determined by its residues modulo `Q` and modulo `N / Q`**, for an
 exact divisor `Q` of `N`: the injectivity half of the Chinese remainder theorem. -/

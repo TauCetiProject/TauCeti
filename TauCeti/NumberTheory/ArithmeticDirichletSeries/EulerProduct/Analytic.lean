@@ -78,14 +78,14 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- On `Re s > 0`, `N(𝔭) ^ s` lies outside the closed unit disc. -/
 theorem one_lt_norm_absNorm_cpow (P : HeightOneSpectrum (𝓞 K)) {s : ℂ}
     (hs : 0 < s.re) : 1 < ‖(Ideal.absNorm P.asIdeal : ℂ) ^ s‖ := by
-  have hP := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hP := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   rw [Complex.norm_natCast_cpow_of_pos (by omega)]
   exact Real.one_lt_rpow (by exact_mod_cast hP) hs
 
 /-- The parameter `N(𝔭) ^ (-s)` strictly decreases in norm as `Re s` increases. -/
 theorem norm_absNorm_cpow_neg_lt (P : HeightOneSpectrum (𝓞 K)) {s t : ℂ} (h : s.re < t.re) :
     ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-t)‖ < ‖(Ideal.absNorm P.asIdeal : ℂ) ^ (-s)‖ := by
-  have hP := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hP := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   rw [Complex.norm_natCast_cpow_of_pos (by omega), Complex.norm_natCast_cpow_of_pos (by omega)]
   exact Real.rpow_lt_rpow_of_exponent_lt (by exact_mod_cast hP) (by simpa using h)
 
@@ -139,7 +139,7 @@ theorem eulerFactor_eq_tsum (D : EulerProductData K) (P : HeightOneSpectrum (�
     exact hn.1 (D.localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq P hpow)
   rw [eulerFactor_def, LSeries_def₀ (by simp),
     ← (Nat.pow_right_injective
-      (NumberField.HeightOneSpectrum.one_lt_absNorm P)).tsum_eq hsupp]
+      (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)).tsum_eq hsupp]
   refine tsum_congr fun e ↦ ?_
   rw [localArithmeticFactor_apply_pow, idealTerm_def,
     P.absNorm_primeIdealPow]
@@ -214,10 +214,10 @@ theorem LSeriesSummable_localArithmeticFactor_iff_summable_idealTerm_primeIdealP
     LSeriesSummable (localArithmeticFactor f P) s ↔
       Summable fun e : ℕ ↦ idealTerm K f s (P.primeIdealPow e) := by
   rw [LSeriesSummable, ← (Nat.pow_right_injective
-    (NumberField.HeightOneSpectrum.one_lt_absNorm P)).summable_iff fun n hn ↦ ?_]
+    (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)).summable_iff fun n hn ↦ ?_]
   · refine summable_congr fun e ↦ ?_
     rw [Function.comp_apply, LSeries.term_of_ne_zero (pow_ne_zero e <| Nat.ne_of_gt <|
-        (Nat.zero_lt_one.trans <| NumberField.HeightOneSpectrum.one_lt_absNorm P)),
+        (Nat.zero_lt_one.trans <| Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)),
       localArithmeticFactor_apply_pow, idealTerm_def, P.absNorm_primeIdealPow]
   · rw [LSeries.term_def, localArithmeticFactor_apply_eq_zero_of_not_exists_pow_eq f P hn,
       zero_div, ite_self]
@@ -281,11 +281,11 @@ theorem norm_absNorm_cpow_neg_le_radius_localPowerSeries
     have hsum := hσ
     rw [LSeriesSummable] at hsum
     have hsum' := hsum.comp_injective <|
-      Nat.pow_right_injective (NumberField.HeightOneSpectrum.one_lt_absNorm P)
+      Nat.pow_right_injective (Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)
     refine hsum'.congr fun e ↦ ?_
     simp only [Function.comp_apply]
     rw [LSeries.term_of_ne_zero (pow_ne_zero e <| Nat.ne_of_gt <|
-        (Nat.zero_lt_one.trans <| NumberField.HeightOneSpectrum.one_lt_absNorm P)),
+        (Nat.zero_lt_one.trans <| Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top)),
       D.localArithmeticFactor_apply_pow]
     dsimp [q]
     rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul,

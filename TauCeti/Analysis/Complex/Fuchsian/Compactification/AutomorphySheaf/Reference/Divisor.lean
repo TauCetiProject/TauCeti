@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.MeromorphicSection
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
@@ -369,7 +369,7 @@ def referenceDivisor : WeilDivisor Γ.CompactifiedQuotient :=
 theorem referenceDivisor_apply (x : Γ.CompactifiedQuotient) :
     hr.referenceDivisor ω hΓ hω hω₀ x =
       (hr.referenceFunctionDivisor ω hΓ hω hω₀ x + automorphyDivisor ω k x) / 2 := by
-  rw [referenceDivisor, Finsupp.mapRange_apply, Finsupp.add_apply]
+  rw [referenceDivisor, Finsupp.mapRange_apply, add_apply]
 
 /-- **The bound of `D_k` is the bound of `D_{2 k}` for the square.** A meromorphic function `φ`
 satisfies `ord_x φ ≥ -D_k(x)` exactly when `ord_x (φ ^ 2 ψ) ≥ -D_{2 k}(x)`. -/

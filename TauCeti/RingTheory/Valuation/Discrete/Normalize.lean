@@ -48,6 +48,8 @@ extension.
   index.
 * `Valuation.IsEquiv.ord_eq_ordIndex_mul`: a valuation equivalent to a surjective one has order
   function its index times the order function of the surjective one.
+* `Valuation.isEquiv_iff_normalization_eq`: two valuations are equivalent if and only if their
+  normalizations agree.
 * `Valuation.IsTrivialOn.normalization`: normalization preserves triviality on a base semiring.
 -/
 
@@ -365,6 +367,25 @@ theorem IsEquiv.ord_eq_ordIndex_mul {u w : _root_.Valuation F ℤᵐ⁰} (h : u.
   rw [← ord_normalization_mul_ordIndex u f, eq_of_isEquiv_of_surjective
     (normalization_surjective u (h.ordIndex_pos hw).ne') hw ((isEquiv_normalization u).trans h),
     mul_comm]
+
+/-- Two `ℤᵐ⁰`-valued valuations on a division ring are equivalent if and only if their
+normalizations coincide. -/
+theorem isEquiv_iff_normalization_eq {u w : _root_.Valuation F ℤᵐ⁰} :
+    u.IsEquiv w ↔ normalization u = normalization w := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    (isEquiv_normalization u).symm.trans (h ▸ isEquiv_normalization w)⟩
+  rcases eq_or_ne (ordIndex u) 0 with hu | hu
+  · have hu0 := (ordIndex_eq_zero_iff u).mp hu
+    have hw0 : ∀ x : F, ord w x = 0 := fun x ↦ (h.ord_eq_zero_iff x).mp (hu0 x)
+    have hw : ordIndex w = 0 := (ordIndex_eq_zero_iff w).mpr hw0
+    refine _root_.Valuation.ext fun x ↦ ?_
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [normalization_apply, hx, hu0, hw0, hu, hw]
+  · have hu_surj := normalization_surjective u hu
+    have hw_pos := (h.symm.trans (isEquiv_normalization u).symm).ordIndex_pos hu_surj
+    exact eq_of_isEquiv_of_surjective hu_surj (normalization_surjective w hw_pos.ne')
+      (((isEquiv_normalization u).trans h).trans (isEquiv_normalization w).symm)
 
 /-- Normalization preserves triviality on a base semiring. -/
 theorem IsTrivialOn.normalization {A : Type*} [CommSemiring A] [Algebra A F]

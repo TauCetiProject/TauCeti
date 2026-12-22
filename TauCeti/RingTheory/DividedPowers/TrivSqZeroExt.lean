@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DividedPowers.DPMorphism
+public import Mathlib.Algebra.TrivSqZeroExt.Ideal
+public import Mathlib.RingTheory.DividedPowers.RatAlgebra
+public import TauCeti.RingTheory.DividedPowers.Compatibility
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.DividedPowers.Basic
@@ -45,10 +47,15 @@ differentials. On the summand `M` itself the structure is that of an ideal of sq
   power morphism if and only if its `M`-component is compatible with the divided powers.
 * `DividedPowers.isDPMorphism_liftTrivSqZeroExt_iff`: the same criterion for the section
   `a ↦ a + θ(a)` attached to a derivation `θ`.
+* `DividedPowers.isCompatibleWith_trivSqZeroExt`,
+  `DividedPowers.IsCompatibleWith.dividedPowers_dpow_trivSqZeroExt`: the square-zero divided
+  powers on the ideal `M` of `A ⊕ M` are compatible with `γ` along `A → A ⊕ M`, and the structure
+  on `M + I(A ⊕ M) = I ⊕ M` witnessing this is `DividedPowers.trivSqZeroExt γ M`.
 
 ## References
 
 * [Stacks Project, Tag 07HH](https://stacks.math.columbia.edu/tag/07HH)
+* [Stacks Project, Tag 07HK](https://stacks.math.columbia.edu/tag/07HK) for compatibility
 -/
 
 public section
@@ -302,5 +309,50 @@ theorem isDPMorphism_liftTrivSqZeroExt_iff {A₀ : Type*} [CommSemiring A₀] [A
   rw [isDPMorphism_trivSqZeroExt_iff hI fun a ↦ Derivation.liftTrivSqZeroExt_fst ..]
   refine forall_congr' fun n ↦ forall₂_congr fun x _ ↦ ?_
   rw [RingHom.coe_coe, Derivation.liftTrivSqZeroExt_snd, Derivation.liftTrivSqZeroExt_snd]
+
+section Compatible
+
+variable (M) in
+/-- The identity of `A ⊕ M` is a divided power morphism from the square-zero divided powers on the
+ideal `M` to the divided powers `DividedPowers.trivSqZeroExt γ M` on `I ⊕ M`. -/
+theorem isDPMorphism_ofSquareZero_trivSqZeroExt [DecidablePred (· ∈ kerIdeal A M)] :
+    IsDPMorphism (OfSquareZero.dividedPowers ((kerIdeal_sq A M).trans Ideal.zero_eq_bot.symm))
+      (hI.trivSqZeroExt M) (RingHom.id _) := by
+  refine (isDPMorphism_iff _ _ _).mpr ⟨?_, fun n hn x hx ↦ ?_⟩
+  · rw [Ideal.map_id, ← I.kerIdeal_sup_map_inlHom M]
+    exact le_sup_left
+  · have hxI : x ∈ I.comap (fstHom A A M : TrivSqZeroExt A M →+* A) := by
+      rw [← I.kerIdeal_sup_map_inlHom M]
+      exact Ideal.mem_sup_left hx
+    rw [RingHom.id_apply, RingHom.id_apply]
+    obtain _ | _ | n := n
+    · exact absurd rfl hn
+    · rw [dpow_one _ hxI, dpow_one _ hx]
+    · rw [(mem_kerIdeal_iff_inr A M x).mp hx, trivSqZeroExt_dpow_inr_of_two_le hI (by omega),
+        OfSquareZero.dpow_of_two_le _ (by omega)]
+
+variable (M) in
+/-- The square-zero divided powers on the ideal `M` of `A ⊕ M` (`TrivSqZeroExt.kerIdeal A M`) are
+compatible with `γ` along the inclusion `A → A ⊕ M`. -/
+theorem isCompatibleWith_trivSqZeroExt [DecidablePred (· ∈ kerIdeal A M)] :
+    (OfSquareZero.dividedPowers ((kerIdeal_sq A M).trans Ideal.zero_eq_bot.symm)).IsCompatibleWith
+      hI (inlHom A M) :=
+  isCompatibleWith_of_isDPMorphism (isDPMorphism_trivSqZeroExt_inlHom hI M)
+    (isDPMorphism_ofSquareZero_trivSqZeroExt hI M)
+
+variable (M) in
+/-- The divided power structure on `M + I(A ⊕ M) = I ⊕ M` witnessing that the square-zero divided
+powers on `M` are compatible with `γ` has the operations of `DividedPowers.trivSqZeroExt γ M`. -/
+theorem IsCompatibleWith.dividedPowers_dpow_trivSqZeroExt [DecidablePred (· ∈ kerIdeal A M)] :
+    (isCompatibleWith_trivSqZeroExt hI M).dividedPowers.dpow = (hI.trivSqZeroExt M).dpow := by
+  funext n x
+  by_cases hx : x ∈ I.comap (fstHom A A M : TrivSqZeroExt A M →+* A)
+  · rw [← I.kerIdeal_sup_map_inlHom M] at hx
+    exact (isCompatibleWith_trivSqZeroExt hI M).dividedPowers_dpow_eq
+      (isDPMorphism_trivSqZeroExt_inlHom hI M) (isDPMorphism_ofSquareZero_trivSqZeroExt hI M) n hx
+  · rw [(hI.trivSqZeroExt M).dpow_null hx, dpow_null]
+    rwa [I.kerIdeal_sup_map_inlHom M]
+
+end Compatible
 
 end DividedPowers

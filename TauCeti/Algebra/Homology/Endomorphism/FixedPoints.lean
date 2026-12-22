@@ -101,9 +101,9 @@ lemma fixedPointsComplexι_app (M : Endofunctor.Algebra (𝟭 (CochainComplex C 
 lemma fixedPointsComplexFunctor_map {M N : Endofunctor.Algebra (𝟭 (CochainComplex C ℤ))}
     (f : M ⟶ N) :
     fixedPointsComplexFunctor.map f =
-      (CochainComplex.mappingCone.map (id (α := M.a ⟶ M.a) M.str - 𝟙 M.a)
+      CochainComplex.mappingCocone.map (id (α := M.a ⟶ M.a) M.str - 𝟙 M.a)
         (id (α := N.a ⟶ N.a) N.str - 𝟙 N.a) f.f f.f
-        (fixedPointsDifference.naturality f).symm)⟦(-1 : ℤ)⟧' := (rfl)
+        (fixedPointsDifference.naturality f).symm := (rfl)
 
 end Preadditive
 
@@ -291,12 +291,14 @@ instance isIso_fixedPointsFunctor_map {M N : Algebra (𝟭 (CochainComplex C ℤ
   let φ : M.a ⟶ M.a := fixedPointsDifference.app M
   let ψ : N.a ⟶ N.a := fixedPointsDifference.app N
   have h : φ ≫ f.f = f.f ≫ ψ := (fixedPointsDifference.naturality f).symm
-  have : QuasiIso (CochainComplex.mappingCone.map φ ψ f.f f.f h) :=
-    CochainComplex.mappingCone.quasiIso_map (C := C) φ ψ f.f f.f h
-  -- The fixed-point map is definitionally `Q.map` of the shifted cone map. Giving the
+  have : QuasiIso (CochainComplex.mappingCocone.map φ ψ f.f f.f h) := by
+    rw [CochainComplex.mappingCocone.map_def]
+    exact (CochainComplex.quasiIso_shift_iff _ _).2
+      (CochainComplex.mappingCone.quasiIso_map (C := C) φ ψ f.f f.f h)
+  -- The fixed-point map is definitionally `Q.map` of the map of mapping cocones. Giving the
   -- cochain morphism explicitly avoids unfolding forgetful carriers during instance synthesis.
   exact inferInstanceAs (IsIso (DerivedCategory.Q.map
-    ((CochainComplex.mappingCone.map φ ψ f.f f.f h)⟦(-1 : ℤ)⟧')))
+    (CochainComplex.mappingCocone.map φ ψ f.f f.f h)))
 
 /-- Derived fixed points vanish precisely when `φ - 1` is a quasi-isomorphism. -/
 theorem isZero_fixedPoints_iff (M : Algebra (𝟭 (CochainComplex C ℤ))) :

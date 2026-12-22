@@ -562,7 +562,7 @@ theorem twistedHatDifferential_addBasepoint_comp_self_eq_zero
         0 := by
   have hA := H.sum_sum_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) hd
   refine LinearMap.ext fun c => H.ext_addBasepointGenerator r₀ (fun y => ?_) fun y => ?_ <;>
-    simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.zero_apply,
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply, zero_apply,
       twistedHatDifferential_addBasepoint_apply_zero H hr₀ h₀,
       twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀]
   · exact hA _ y
@@ -621,7 +621,7 @@ private theorem homologyMap_addBasepointTwistedProjection_injective
     refine (IsRegular.of_ne_zero' hu).right ?_
     dsimp only
     have h1 := congr($hc (H.addBasepointGenerator r₀ y 1))
-    simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀, Finsupp.coe_zero,
+    simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀, FunLike.coe_zero,
       Pi.zero_apply] at h1
     have hc1 (x : H.Generator) : c (H.addBasepointGenerator r₀ x 1) = v x * u +
         ∑ z, H.addBasepointTwistedRingHom r₀ (w z) *
@@ -653,8 +653,8 @@ private theorem homologyMap_addBasepointTwistedProjection_surjective
     · simp [twistedHatDifferential_addBasepoint_apply_zero H hr₀ h₀]
     · simp only [twistedHatDifferential_addBasepoint_apply_one H hr₀ h₀,
         addBasepointChainProdEquiv_symm_apply_one, addBasepointChainProdEquiv_symm_apply_zero,
-        Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_zero, Pi.zero_apply, zero_mul, add_zero]
-      simp_rw [← map_mul, ← map_sum, ← twistedHatDifferential_apply_eq_sum, hz, Finsupp.coe_zero,
+        Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_zero, Pi.zero_apply, zero_mul, add_zero]
+      simp_rw [← map_mul, ← map_sum, ← twistedHatDifferential_apply_eq_sum, hz, FunLike.coe_zero,
         Pi.zero_apply, map_zero]
   · convert (LinearMap.range (H.twistedHatDifferential r χ)).zero_mem
     rw [sub_eq_zero]

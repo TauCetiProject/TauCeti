@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 
 /-!
 # The tensor product of the model category of F-symbols
@@ -15,6 +15,8 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
 For pre-F-symbols `P` over a commutative semiring `R`, this file equips the model category
 `TauCeti.FSymbols.Model P` with a tensor product, a unit object, an associator and unitors, as a
 `MonoidalCategoryStruct`, and proves every axiom of a monoidal category except the pentagon.
+Over a commutative ring, it also describes morphisms from a tensor product of simple objects to
+another simple object by a basis indexed by fusion channels.
 
 * The tensor product of `X` and `Y` has, in grade `c`, the basis `Σ a b, X_a × Y_b × Fin N_{ab}^c`:
   a basis vector of each factor together with a fusion channel `a ⊗ b → c`. The tensor product of
@@ -43,6 +45,13 @@ For pre-F-symbols `P` over a commutative semiring `R`, this file equips the mode
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
 None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
 F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
+
+## Simple tensor multiplicity spaces
+
+`TauCeti.FSymbols.Model.simpleTensorIndexEquiv` identifies the native simple tensor indices with
+fusion channels. With `[CommRing R]`, `TauCeti.FSymbols.Model.simpleTensorBasis` gives the basis of
+morphisms from a tensor product of two simple objects to a simple object, with its coordinate
+formula and unit specializations. These retain the chosen finite carriers and need no pentagon.
 
 ## Implementation notes
 
@@ -273,6 +282,128 @@ theorem whiskerRight_apply (f : X₁ ⟶ Y₁) (Y : Model P) (c : ι) :
         (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)) :=
   (rfl)
 
+/-- Expand a sum over the native tensor basis into factor bases and fusion channels. -/
+theorem sum_tensorObj_basis {M : Type*} [AddCommMonoid M]
+    (X Y : Model P) (c : ι) (f : (X ⊗ Y).basis c → M) :
+    (∑ u, f u) = ∑ a, ∑ b, ∑ x : X.basis a, ∑ y : Y.basis b,
+      ∑ i : Fin (N.N a b c), f ⟨a, b, x, y, i⟩ := by
+  -- tensorObj's basis is the dependent sum of the factor bases and fusion channels.
+  change (∑ u : Σ a b, X.basis a × Y.basis b × Fin (N.N a b c), f u) = _
+  simp only [Fintype.sum_sigma, Fintype.sum_prod_type]
+
+/-- A right-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
+public theorem whiskerRight_entry_delta {U V : Model P}
+    (f : U ⟶ V) (Y : Model P) (a b a' b' d : ι)
+    (x : U.basis a) (x' : V.basis a') (y : Y.basis b) (y' : Y.basis b')
+    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
+    (f ▷ Y) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a' ∧ b = b')
+        (fun h => match h with
+          | ⟨rfl, rfl⟩ => if y = y' ∧ i = i' then f a x x' else 0)
+        (fun _ => 0) := by
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      by_cases hy : y = y' <;> by_cases hi : i = i' <;>
+        simp [whiskerRight_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hy, hi]
+    · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [whiskerRight_apply, Matrix.blockDiagonal'_apply, ha]
+
+/-- A left-whiskering entry keeps the spectator basis vector and fusion channel fixed. -/
+public theorem whiskerLeft_entry_delta (X : Model P)
+    {U V : Model P} (g : U ⟶ V) (a b a' b' d : ι)
+    (x : X.basis a) (x' : X.basis a') (y : U.basis b) (y' : V.basis b')
+    (i : Fin (N.N a b d)) (i' : Fin (N.N a' b' d)) :
+    (X ◁ g) d ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a' ∧ b = b')
+        (fun h => match h with
+          | ⟨rfl, rfl⟩ => if x = x' ∧ i = i' then g b y y' else 0)
+        (fun _ => 0) := by
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      by_cases hx : x = x' <;> by_cases hi : i = i' <;>
+        simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply, hx, hi]
+    · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [whiskerLeft_apply, Matrix.blockDiagonal'_apply, ha]
+
+/-- Contract the spectator basis and channel in a right-whiskering product sum. -/
+public theorem sum_whiskerRight_mul {U V : Model P}
+    (g : U ⟶ V) (Z : Model P) (q D E : ι)
+    (u : U.basis q) (v : V.basis q) (z : Z.basis D) (i : Fin (N.N q D E))
+    (f : (V ⊗ Z).basis E → R) :
+    (∑ z₀ : Z.basis D, ∑ j : Fin (N.N q D E),
+      (g ▷ Z) E ⟨q, D, u, z, i⟩ ⟨q, D, v, z₀, j⟩ *
+        f ⟨q, D, v, z₀, j⟩) = g q u v * f ⟨q, D, v, z, i⟩ := by
+  rw [Fintype.sum_eq_single z]
+  · rw [Fintype.sum_eq_single i]
+    · rw [whiskerRight_entry_delta]
+      simp only [and_self, dite_true, ite_true]
+    · intro j hj
+      rw [whiskerRight_entry_delta]
+      simp only [and_self, dite_true, Ne.symm hj, and_false, ite_false, zero_mul]
+  · intro z₀ hz
+    apply Finset.sum_eq_zero; intro j _
+    rw [whiskerRight_entry_delta]
+    simp only [and_self, dite_true, Ne.symm hz, false_and, ite_false, zero_mul]
+
+/-- Contract a left-whiskered target while keeping the preceding factor opaque. -/
+public theorem sum_mul_whiskerLeft (W : Model P)
+    {U V : Model P} (g : U ⟶ V) (A s E : ι)
+    (w : W.basis A) (y : V.basis s) (n : Fin (N.N A s E))
+    (f : (W ⊗ U).basis E → R) :
+    (∑ v : (W ⊗ U).basis E, f v * (W ◁ g) E v ⟨A, s, w, y, n⟩) =
+    ∑ u : U.basis s, f ⟨A, s, w, u, n⟩ * g s u y := by
+  conv_lhs => rw [sum_tensorObj_basis]
+  rw [Fintype.sum_eq_single A]
+  · rw [Fintype.sum_eq_single s]
+    · rw [Fintype.sum_eq_single w]
+      · apply Finset.sum_congr rfl; intro u _
+        rw [Fintype.sum_eq_single n]
+        · rw [whiskerLeft_entry_delta]
+          simp only [and_self, dite_true, ite_true]
+        · intro n₀ hn
+          rw [whiskerLeft_entry_delta]
+          simp only [and_self, dite_true, hn, and_false, ite_false, mul_zero]
+      · intro w₀ hw
+        repeat' (apply Finset.sum_eq_zero; intro _ _)
+        rw [whiskerLeft_entry_delta]
+        simp only [and_self, dite_true, hw, false_and, ite_false, mul_zero]
+    · intro s₀ hs
+      repeat' (apply Finset.sum_eq_zero; intro _ _)
+      rw [whiskerLeft_entry_delta]
+      simp only [hs, and_false, dite_false, mul_zero]
+  · intro A₀ hA
+    repeat' (apply Finset.sum_eq_zero; intro _ _)
+    rw [whiskerLeft_entry_delta]
+    simp only [hA, false_and, dite_false, mul_zero]
+
+/-- The entry of `f ⊗ₘ g` is the product of the two factor entries on matching grades
+and fusion channels, and zero otherwise. The nested grade tests also support finite sum simp. -/
+public theorem tensorHom_entry_delta {X X' Y Y' : Model P} (f : X ⟶ X') (g : Y ⟶ Y')
+    (a b a' b' c : ι) (x : X.basis a) (y : Y.basis b)
+    (x' : X'.basis a') (y' : Y'.basis b')
+    (i : Fin (N.N a b c)) (i' : Fin (N.N a' b' c)) :
+    (f ⊗ₘ g) c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ =
+      dite (a = a')
+        (fun ha => match ha with
+          | rfl => dite (b = b')
+            (fun hb => match hb with
+              | rfl => if i = i' then f a x x' * g b y y' else 0)
+            (fun _ => 0))
+        (fun _ => 0) := by
+  classical
+  by_cases ha : a = a'
+  · subst a'
+    by_cases hb : b = b'
+    · subst b'
+      simp [tensorHom_apply, Matrix.blockDiagonal'_apply_eq, kroneckerMap_apply,
+        Matrix.one_apply, mul_ite]
+    · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, hb]
+  · simp [tensorHom_apply, Matrix.blockDiagonal'_apply, ha]
+
 /-- Two basis vectors of `X ⊗ Y` are equal when their grades, their basis vectors of `X` and `Y`
 and their fusion channels are. The equation is stated at the type `(X ⊗ Y).basis c`, rather than
 the `Σ`-type it unfolds to, so that `simp` uses it on basis vectors of tensor products. -/
@@ -502,3 +633,130 @@ end Model
 end FSymbols
 
 end TauCeti
+
+open CategoryTheory CategoryTheory.MonoidalCategory
+open scoped MonoidalCategory
+namespace TauCeti.FSymbols.Model
+universe u v
+variable {ι : Type u} [Fintype ι] [DecidableEq ι]
+  {R : Type v}
+
+section Index
+variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Fusion channels are the native tensor basis vectors of two simple objects. -/
+def simpleTensorIndexEquiv (a b c : ι) :
+    Fin (N.N a b c) ≃ (tensorObj (simple P a) (simple P b)).basis c where
+  toFun i := ⟨a, b, default, default, i⟩
+  invFun x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    exact i
+  left_inv i := by rfl
+  right_inv x := by
+    rcases x with ⟨a', b', x, y, i⟩
+    obtain rfl := eq_of_simple_basis x
+    obtain rfl := eq_of_simple_basis y
+    simp only [Subsingleton.elim x default, Subsingleton.elim y default]
+
+/-- A fusion channel is the native tensor vector with the two chosen simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_apply (a b c : ι) (i : Fin (N.N a b c)) :
+    simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, default, default, i⟩ := by
+  simp only [simpleTensorIndexEquiv]
+  -- The toFun sigma constructor inserts the two default subtype-PUnit simple basis vectors.
+  rfl
+
+/-- The inverse recovers the fusion channel for arbitrary simple basis vectors. -/
+@[simp]
+theorem simpleTensorIndexEquiv_symm_apply (a b c : ι)
+    {x : (simple P a).basis a} {y : (simple P b).basis b} (i : Fin (N.N a b c)) :
+    (simpleTensorIndexEquiv (P := P) a b c).symm ⟨a, b, x, y, i⟩ = i := by
+  have h : simpleTensorIndexEquiv (P := P) a b c i = ⟨a, b, x, y, i⟩ := by
+    simpa only [Subsingleton.elim x default, Subsingleton.elim y default] using
+      (simpleTensorIndexEquiv_apply (P := P) a b c i)
+  rw [← h]
+  exact (simpleTensorIndexEquiv (P := P) a b c).symm_apply_apply i
+
+end Index
+
+variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
+
+/-- Native tensor pairs of model summands resolve the tensor identity, without the pentagon. -/
+public theorem sum_tensorHom_proj_comp_tensorHom_incl (X Y : Model P) :
+    ∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q) =
+        𝟙 (Model.tensorObj X Y) := by
+  classical
+  have h : (∑ p : Σ a, X.basis a, ∑ q : Σ b, Y.basis b,
+      (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q)) =
+    (∑ p : Σ a, X.basis a, Model.proj X p ≫ Model.incl X p) ⊗ₘ
+      (∑ q : Σ b, Y.basis b, Model.proj Y q ≫ Model.incl Y q) := by
+    ext c t t'
+    rcases t with ⟨a, b, x, y, i⟩
+    rcases t' with ⟨a', b', x', y', i'⟩
+    simp only [Model.sum_apply, Matrix.sum_apply, Model.tensorHom_comp_tensorHom,
+      tensorHom_entry_delta]
+    by_cases ha : a = a'
+    · subst a'
+      by_cases hb : b = b'
+      · subst b'
+        simp only [dite_true]
+        by_cases hi : i = i'
+        · simp only [hi, ite_true, Finset.sum_mul, Finset.mul_sum]
+          exact Finset.sum_comm
+        · simp only [hi, ite_false, Finset.sum_const_zero]
+      · simp only [hb, dite_true, dite_false, Finset.sum_const_zero]
+    · simp only [ha, dite_false, Finset.sum_const_zero]
+  rw [Model.sum_proj_comp_incl, Model.sum_proj_comp_incl, Model.id_tensorHom_id] at h
+  exact h
+
+/-- The canonical fusion-channel basis of morphisms from a simple tensor to a simple object. -/
+def simpleTensorBasis (a b c : ι) :
+    Module.Basis (Fin (N.N a b c)) R (tensorObj (simple P a) (simple P b) ⟶ simple P c) :=
+  ((Pi.basisFun R ((tensorObj (simple P a) (simple P b)).basis c)).reindex
+    (simpleTensorIndexEquiv a b c).symm).map
+      (homSimpleEquiv (tensorObj (simple P a) (simple P b)) c).symm
+
+/-- A canonical simple tensor basis vector is a native coordinate vector. -/
+@[simp↓]
+theorem homSimpleEquiv_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
+    homSimpleEquiv (tensorObj (simple P a) (simple P b)) c (simpleTensorBasis a b c i) =
+      Pi.single (simpleTensorIndexEquiv a b c i) (1 : R) := by
+  simp only [simpleTensorBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Equiv.symm_symm, LinearEquiv.apply_symm_apply, Pi.basisFun_apply]
+
+/-- The left unit fusion channel is precisely the canonical model left unitor. -/
+theorem simpleTensorBasis_unitLeft (a : ι) :
+    simpleTensorBasis N.unit a a (N.unitLeft a) = (λ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P N.unit) (simple P a)) a).injective
+  rw [homSimpleEquiv_simpleTensorBasis]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitLeft c)]
+  have h : leftUnitorEquiv (simple P c) c
+      ⟨N.unit, c, default, default, N.unitLeft c⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, leftUnitor_hom_apply, h]
+
+/-- The right unit fusion channel is precisely the canonical model right unitor. -/
+theorem simpleTensorBasis_unitRight (a : ι) :
+    simpleTensorBasis a N.unit a (N.unitRight a) = (ρ_ (simple P a)).hom := by
+  apply (homSimpleEquiv (tensorObj (simple P a) (simple P N.unit)) a).injective
+  rw [homSimpleEquiv_simpleTensorBasis]
+  ext x
+  rw [homSimpleEquiv_apply]
+  rcases x with ⟨b, c, x, y, i⟩
+  obtain rfl := eq_of_simple_basis x
+  obtain rfl := eq_of_simple_basis y
+  simp only [Subsingleton.elim x default, Subsingleton.elim y default,
+    Subsingleton.elim i (N.unitRight b)]
+  have h : rightUnitorEquiv (simple P b) b
+      ⟨b, N.unit, default, default, N.unitRight b⟩ = default := Subsingleton.elim _ _
+  simp [simpleTensorIndexEquiv, rightUnitor_hom_apply, h]
+
+end TauCeti.FSymbols.Model

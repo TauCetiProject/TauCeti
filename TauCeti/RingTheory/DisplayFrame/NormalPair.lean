@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.LinearAlgebra.Dual.Annihilator
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Submodule.Quotient
@@ -133,6 +134,15 @@ theorem dualFiltration_bot (M₁ : Submodule S M) : M₁.dualFiltration ⊥ = M�
 theorem smul_top_le_dualFiltration (M₁ : Submodule S M) (I : Ideal S) :
     I • (⊤ : Submodule S (Dual S M)) ≤ M₁.dualFiltration I :=
   smul_le.2 fun a ha φ _ x _ ↦ by simpa using I.mul_mem_right (φ x) ha
+
+/-- The dual filtration of a submodule contained in `I M` is all of `M^*`, since every functional
+sends `I M` into `I`. For instance the dual filtration of `I ⊆ S` relative to `I` is all of `S^*`,
+since a functional `φ` on `S` sends `a ∈ I` to `a φ 1 ∈ I`. -/
+@[simp]
+theorem dualFiltration_eq_top {M₁ : Submodule S M} {I : Ideal S} (h : M₁ ≤ I • ⊤) :
+    M₁.dualFiltration I = ⊤ :=
+  eq_top_iff.2 fun φ _ x hx ↦ by
+    simpa using smul_top_le_comap_smul_top I φ (h hx)
 
 /-- A *normal decomposition* of a submodule `M₁` of `M` relative to an ideal `I`. -/
 @[ext]
@@ -522,8 +532,9 @@ theorem exists_normalDecomposition_comap_mkQ [Module.Free S M] [Module.Finite S 
     have h := bM.linearIndependent.isCompl_span_image bM.span_eq Set.isCompl_range_inl_range_inr
     rwa [hbM, ← Set.range_comp, ← Set.range_comp, Sum.elim_comp_inl, Sum.elim_comp_inr] at h
   have hN : (span S (Set.range l)).map P.mkQ = N.restrictScalars S := by
-    rw [map_mkQ_span_eq_restrictScalars_span (w := N.subtype ∘ bN) hl, Set.range_comp,
-      ← map_span, bN.span_eq, map_top, range_subtype]
+    have hcomp : P.mkQ ∘ l = fun i ↦ (bN i : M ⧸ P) := funext hl
+    rw [map_mkQ_span_eq_restrictScalars_span, ← Set.range_comp, hcomp]
+    exact congrArg (restrictScalars S) bN.span_range_coe
   refine ⟨NormalDecomposition.ofIsCompl hLT ?_, ⟨Basis.span hl'⟩, ⟨Basis.span ht'⟩⟩
   rw [← hN, comap_map_mkQ, sup_comm]
 
