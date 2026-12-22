@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Invariants
 import Mathlib.RingTheory.Jacobson.Ring
-import TauCeti.RingTheory.Invariant.Free
+import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.Invariant.FiniteType
 
 /-!
@@ -27,6 +27,11 @@ generated, Noether's finiteness theorem for the invariants of a finite group
 (`TauCeti.FixedPoints.finiteType_subalgebra`, by the Artin--Tate lemma) shows that the invariant
 algebra is finite type over `k`.
 
+Both arguments use only that the action is semilinear over `L`, so they are stated for every
+such action (`TauCeti.GaloisDescent.moduleFinite_fixedSubalgebra` and
+`TauCeti.GaloisDescent.finiteType_fixedSubalgebra`). The action twisted by a crossed cocycle in
+`Galois/Twisted.lean` uses them too.
+
 Finite type is necessary before the invariant algebra can serve as the coordinate algebra of the
 torus descended from the split torus `D(M)`. When `L/k` is finite Galois, the scalar extension of
 the invariant algebra to `L` is identified with `L[Multiplicative M]` in
@@ -37,6 +42,9 @@ generated and torsion-free.
 
 ## Main declarations
 
+* `TauCeti.GaloisDescent.moduleFinite_fixedSubalgebra` and
+  `TauCeti.GaloisDescent.finiteType_fixedSubalgebra`: the two results for every semilinear
+  action.
 * `TauCeti.GaloisDescent.instModuleFiniteGroupAlgebraInvariantsMonoidAlgebra`: the split group
   algebra is module-finite, hence integral, over its invariant algebra.
 * `TauCeti.GaloisDescent.instFiniteTypeGroupAlgebraInvariants`: the invariant algebra is finite
@@ -66,50 +74,73 @@ universe u_k u_L u_M
 variable {k : Type u_k} {L : Type u_L} {M : Type u_M}
 variable [Field k] [Field L] [Algebra k L] [AddCommGroup M]
 
+/-- Let `act` be an action of `L ≃ₐ[k] L` on `L[Multiplicative M]` by `k`-algebra automorphisms
+that is semilinear over `L`, and let `S` be its fixed `k`-subalgebra. When the automorphism group
+of `L/k` is finite, `L[Multiplicative M]` is a finite `S`-module. -/
+theorem moduleFinite_fixedSubalgebra [Finite (L ≃ₐ[k] L)]
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M)))
+    (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
+    (S : Subalgebra k (MonoidAlgebra L (Multiplicative M)))
+    (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
+    Module.Finite S (MonoidAlgebra L (Multiplicative M)) := by
+  let _ : SMul (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) := ⟨fun σ x ↦ act σ x⟩
+  let _ := MulSemiringAction.compHom (MonoidAlgebra L (Multiplicative M)) act
+  have : SMulCommClass (L ≃ₐ[k] L) k (MonoidAlgebra L (Multiplicative M)) :=
+    ⟨fun σ r x ↦ map_smul (act σ) r x⟩
+  obtain rfl : S = FixedPoints.subalgebra k (MonoidAlgebra L (Multiplicative M)) (L ≃ₐ[k] L) :=
+    Subalgebra.ext hS
+  have halg (σ : L ≃ₐ[k] L) (b : L) :
+      act σ (algebraMap L (MonoidAlgebra L (Multiplicative M)) b) = algebraMap L _ (σ b) := by
+    simp only [Algebra.algebraMap_eq_smul_one, hact, map_one]
+  -- The action is free on the spectrum: `algebraMap L _` is equivariant and the displacements
+  -- of the faithful action on the field `L` generate the unit ideal.
+  refine TauCeti.MulSemiringAction.moduleFinite (G := L ≃ₐ[k] L) fun σ hσ ↦
+    Ideal.span_smul_sub_eq_top_of_isUnit_map (r := 1) (algebraMap L _)
+      (fun τ b ↦ (halg τ b).symm) ?_ (by rw [map_one]; exact isUnit_one)
+  rw [TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul hσ]
+  exact Submodule.mem_top
+
+/-- Let `act` be an action of `L ≃ₐ[k] L` on `L[Multiplicative M]` by `k`-algebra automorphisms,
+and let `S` be its fixed `k`-subalgebra. For a field extension `L/k` of finite type and a
+finitely generated `M`, `S` is of finite type over `k`. -/
+theorem finiteType_fixedSubalgebra [Algebra.FiniteType k L] [Module.Finite ℤ M]
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M)))
+    (S : Subalgebra k (MonoidAlgebra L (Multiplicative M)))
+    (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
+    Algebra.FiniteType k S := by
+  -- By Zariski's lemma `L/k` is finite, so its automorphism group is finite.
+  have : Module.Finite k L := finite_of_finite_type_of_isJacobsonRing k L
+  have : AddGroup.FG M := Module.Finite.iff_addGroup_fg.mp inferInstance
+  have : Group.FG (Multiplicative M) := AddGroup.fg_iff_mul_fg.mp inferInstance
+  have : Algebra.FiniteType k (MonoidAlgebra L (Multiplicative M)) :=
+    Algebra.FiniteType.trans (R := k) (S := L) inferInstance inferInstance
+  let _ : SMul (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) := ⟨fun σ x ↦ act σ x⟩
+  let _ := MulSemiringAction.compHom (MonoidAlgebra L (Multiplicative M)) act
+  have : SMulCommClass (L ≃ₐ[k] L) k (MonoidAlgebra L (Multiplicative M)) :=
+    ⟨fun σ r x ↦ map_smul (act σ) r x⟩
+  obtain rfl : S = FixedPoints.subalgebra k (MonoidAlgebra L (Multiplicative M)) (L ≃ₐ[k] L) :=
+    Subalgebra.ext hS
+  -- Noether's finiteness theorem for the invariants of a finite group (Artin--Tate).
+  exact TauCeti.FixedPoints.finiteType_subalgebra k _ (L ≃ₐ[k] L)
+
 /-- The split group algebra is finite as a module over its invariant algebra when the
 automorphism group of `L/k` is finite. Neither `L/k` nor the exponent group needs to be finitely
 generated. -/
 instance instModuleFiniteGroupAlgebraInvariantsMonoidAlgebra
     [Finite (L ≃ₐ[k] L)] (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Module.Finite (groupAlgebraInvariants rho)
-      (MonoidAlgebra L (Multiplicative M)) := by
-  let _ := groupAlgebraSMul rho
-  let _ := groupAlgebraMulSemiringAction rho
-  have := smulCommClass_groupAlgebraSMul rho
-  rw [groupAlgebraInvariants_eq_fixedPoints]
-  -- The action is free on the spectrum: a nontrivial automorphism moves some scalar `a`, and the
-  -- displacement `σ a - a` of that scalar is a unit of the group algebra.
-  refine TauCeti.MulSemiringAction.moduleFinite (G := L ≃ₐ[k] L) fun σ hσ ↦ ?_
-  obtain ⟨a, ha⟩ : ∃ a : L, σ a ≠ a := by
-    by_contra! h
-    exact hσ (AlgEquiv.ext h)
-  have halg (b : L) :
-      groupAlgebraAction rho σ (algebraMap L (MonoidAlgebra L (Multiplicative M)) b) =
-        algebraMap L _ (σ b) := by
-    simp only [Algebra.algebraMap_eq_smul_one, groupAlgebraAction_smul, map_one]
-  have hsub : σ • algebraMap L (MonoidAlgebra L (Multiplicative M)) a - algebraMap L _ a =
-      algebraMap L _ (σ a - a) := by
-    rw [groupAlgebraSMul_smul, halg, map_sub]
-  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨_, hsub⟩)
-    ((sub_ne_zero.mpr ha).isUnit.map _)
+      (MonoidAlgebra L (Multiplicative M)) :=
+  moduleFinite_fixedSubalgebra _ (groupAlgebraAction_smul rho) _
+    (mem_groupAlgebraInvariants_iff rho)
 
 /-- For a finite-type field extension, the invariant algebra of the automorphism action on the
 group algebra of a finitely generated abelian group is finite type over the ground field. -/
 noncomputable instance instFiniteTypeGroupAlgebraInvariants
     [Algebra.FiniteType k L] [Module.Finite ℤ M]
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
-    Algebra.FiniteType k (groupAlgebraInvariants rho) := by
-  -- By Zariski's lemma `L/k` is finite, so its automorphism group is finite.
-  have : Module.Finite k L := finite_of_finite_type_of_isJacobsonRing k L
-  let _ : AddGroup.FG M := Module.Finite.iff_addGroup_fg.mp inferInstance
-  let _ : Group.FG (Multiplicative M) := AddGroup.fg_iff_mul_fg.mp inferInstance
-  let _ : Algebra.FiniteType k (MonoidAlgebra L (Multiplicative M)) :=
-    Algebra.FiniteType.trans (R := k) (S := L) inferInstance inferInstance
-  let _ := groupAlgebraSMul rho
-  let _ := groupAlgebraMulSemiringAction rho
-  have := smulCommClass_groupAlgebraSMul rho
-  rw [groupAlgebraInvariants_eq_fixedPoints]
-  -- Noether's finiteness theorem for the invariants of a finite group (Artin--Tate).
-  exact TauCeti.FixedPoints.finiteType_subalgebra k _ (L ≃ₐ[k] L)
+    Algebra.FiniteType k (groupAlgebraInvariants rho) :=
+  finiteType_fixedSubalgebra _ _ (mem_groupAlgebraInvariants_iff rho)
 
 end TauCeti.GaloisDescent

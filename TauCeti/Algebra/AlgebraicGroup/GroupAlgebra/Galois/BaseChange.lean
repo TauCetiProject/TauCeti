@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Invariants
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.GaloisDescent.Span
+import TauCeti.RepresentationTheory.GaloisDescent.Discrete
 import TauCeti.RepresentationTheory.GaloisDescent.Injective
 
 /-!
@@ -24,6 +25,11 @@ extension of the descended coordinate algebra with the split group algebra, as n
 groups of multiplicative type and non-split tori. Transporting the Hopf structure additionally
 requires the analogous identification on tensor squares.
 
+Surjectivity and injectivity hold for every `k`-algebra action on `L[Multiplicative M]` that is
+semilinear over `L` (`TauCeti.GaloisDescent.liftEquiv_fixedSubalgebra_surjective` and
+`TauCeti.GaloisDescent.liftEquiv_fixedSubalgebra_injective`). The action of this file and the
+action twisted by a crossed cocycle in `Galois/Twisted.lean` use them.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Theorem 12.23 and Appendix A.64.
@@ -37,6 +43,60 @@ namespace TauCeti.GaloisDescent
 
 variable {k L M : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup M]
 
+/-- A `k`-algebra action on `L[Multiplicative M]`, as a `k`-linear representation. -/
+private noncomputable def actionRep
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M))) :
+    Representation k (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) where
+  toFun σ := (act σ).toLinearMap
+  map_one' := by ext x; simp
+  map_mul' _ _ := by ext x; simp
+
+@[simp]
+private theorem actionRep_apply
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M)))
+    (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) :
+    actionRep act σ x = act σ x := by
+  simp [actionRep]
+
+/-- Let `act` be an action of `L ≃ₐ[k] L` on `L[Multiplicative M]` by `k`-algebra automorphisms
+that is semilinear over `L`, and let `S` be its fixed `k`-subalgebra. When the automorphism group
+of `L/k` is finite, the scalar extension `L ⊗[k] S → L[Multiplicative M]` of the inclusion is
+surjective. -/
+theorem liftEquiv_fixedSubalgebra_surjective [Finite (L ≃ₐ[k] L)]
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M)))
+    (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
+    (S : Subalgebra k (MonoidAlgebra L (Multiplicative M)))
+    (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
+    Function.Surjective (AlgHom.liftEquiv k L S (MonoidAlgebra L (Multiplicative M)) S.val) := by
+  have hrange : (LinearMap.range S.val.toLinearMap : Set (MonoidAlgebra L (Multiplicative M))) =
+      (actionRep act).invariants := by
+    ext x
+    simp [Representation.mem_invariants, hS]
+  refine (LinearMap.range_eq_top (f := (AlgHom.liftEquiv k L S _ S.val).toLinearMap)).mp ?_
+  rw [AlgHom.liftEquiv_toLinearMap, LinearMap.range_liftBaseChange, hrange]
+  exact span_invariants_eq_top fun σ a x ↦ by
+    rw [actionRep_apply, actionRep_apply]
+    exact hact σ a x
+
+/-- Let `act` be an action of `L ≃ₐ[k] L` on `L[Multiplicative M]` by `k`-algebra automorphisms
+that is semilinear over `L`, and let `S` be its fixed `k`-subalgebra. For a Galois extension
+`L/k`, possibly infinite, the scalar extension `L ⊗[k] S → L[Multiplicative M]` of the inclusion
+is injective. -/
+theorem liftEquiv_fixedSubalgebra_injective [IsGalois k L]
+    (act : (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
+      MonoidAlgebra L (Multiplicative M)))
+    (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
+    (S : Subalgebra k (MonoidAlgebra L (Multiplicative M)))
+    (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
+    Function.Injective (AlgHom.liftEquiv k L S (MonoidAlgebra L (Multiplicative M)) S.val) := by
+  have h := liftBaseChange_injective_of_invariant_of_isGalois (ρ := actionRep act)
+    (f := S.val.toLinearMap) Subtype.val_injective fun σ a x ↦ by
+      rw [actionRep_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val, hact, (hS x).mp x.2 σ]
+  rwa [← AlgHom.liftEquiv_toLinearMap] at h
+
 /-- Scalar extension of the invariant group-algebra inclusion is surjective. In particular,
 this holds over every finite Galois extension, without a characteristic restriction or a
 finite-generation hypothesis on the exponent group. -/
@@ -44,29 +104,9 @@ theorem liftEquiv_groupAlgebraInvariants_surjective
     [Finite (L ≃ₐ[k] L)] (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Function.Surjective
       (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) := by
-  let ρ : Representation k (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) :=
-    { toFun := fun σ ↦ (groupAlgebraAction rho σ).toLinearMap
-      map_one' := by ext x; simp
-      map_mul' := by intros; ext x; simp }
-  have hspan : Submodule.span L (groupAlgebraInvariants rho :
-      Set (MonoidAlgebra L (Multiplicative M))) = ⊤ := by
-    have hinv : (ρ.invariants : Set (MonoidAlgebra L (Multiplicative M))) =
-        (groupAlgebraInvariants rho : Set (MonoidAlgebra L (Multiplicative M))) := by
-      ext x
-      simp [Representation.mem_invariants, ρ]
-    rw [← hinv]
-    exact span_invariants_eq_top (ρ := ρ) fun σ a x ↦ by
-      rw [AlgEquiv.smul_def]
-      exact groupAlgebraAction_smul rho σ a x
-  let f := AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
-    (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val
-  apply (LinearMap.range_eq_top (f := f.toLinearMap)).mp
-  apply top_unique
-  rw [← hspan, Submodule.span_le]
-  intro x hx
-  exact ⟨1 ⊗ₜ[k] (⟨x, hx⟩ : groupAlgebraInvariants rho), by
-    simp [f]⟩
+        (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) :=
+  liftEquiv_fixedSubalgebra_surjective _ (groupAlgebraAction_smul rho) _
+    (mem_groupAlgebraInvariants_iff rho)
 
 variable [FiniteDimensional k L] [IsGalois k L]
 
