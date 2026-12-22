@@ -79,7 +79,7 @@ private def detForm : ⋀[R]^(r + 1) ((Fin r → R) × I) →ₗ[R] R :=
 private theorem detForm_ιMulti (v : Fin (r + 1) → (Fin r → R) × I) :
     detForm I r (ιMulti R (r + 1) v) =
       (Matrix.of fun k ↦ (Fin.cons ((v k).2 : R) (v k).1 : Fin (r + 1) → R)).det := by
-  rw [detForm, LinearMap.comp_apply, map_apply_ιMulti, LinearEquiv.coe_coe,
+  rw [detForm, LinearMap.comp_apply, map_apply_ιMulti, LinearEquiv.coe_toLinearMap,
     Module.Basis.exteriorPowerTopEquiv_apply_ιMulti, Pi.basisFun_det_apply]
   simp only [Function.comp_def, consSubtype_apply]
 
@@ -149,7 +149,7 @@ private theorem map_consSubtype_injective :
       simpa only [key] using congrArg (exteriorPower.map (r + 1) (smulRestrict I r hcI)) h)
 
 private theorem detForm_injective : Function.Injective (detForm I r) := by
-  rw [detForm, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [detForm, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (Pi.basisFun R (Fin (r + 1))).exteriorPowerTopEquiv.injective.comp
     (map_consSubtype_injective I r)
 
