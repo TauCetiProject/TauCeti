@@ -12,19 +12,20 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 /-!
 # Higher-order Serre relations in the quantized enveloping algebra
 
-For `i ≠ j` and `m > -aᵢⱼ` this file proves
+For `i ≠ j` and `m > -aᵢⱼ` this file proves, in `U` when `[m]ᵢ! ≠ 0`,
 
   `Eⱼ Eᵢ^(m) = ∑_(s ≤ -aᵢⱼ) (-1)^(-aᵢⱼ-s) [m-1-s choose -aᵢⱼ-s]ᵢ Eᵢ^(m-s) Eⱼ Eᵢ^(s)`,
 
 its mirror image for `Eᵢ^(m) Eⱼ`, and the same formulas for the `Fᵢ`. The sum runs over
 `s < 1 - aᵢⱼ` (`CartanDatum.serreLength`) for every `m`. The coefficients lie in `ℤ[v, v⁻¹]`, so the
-formulas hold in every specialization `U_R` of Lusztig's integral form. At a root of unity where
-`m = ℓᵢ ≥ 1 - aᵢⱼ`, the powers `Eᵢ^(s)` on the right of `Eⱼ` therefore all have `s < ℓᵢ`.
+formulas for the specialized divided powers hold in every specialization `U_R` of Lusztig's integral
+form, without a condition on `[m]ᵢ!`. At a root of unity where `m = ℓᵢ ≥ 1 - aᵢⱼ`, the powers
+`Eᵢ^(s)` on the right of `Eⱼ` in `U_R` therefore all have `s < ℓᵢ`.
 
 ## Main results
 
 * `e_mul_quantumDividedPower_e_eq_sum`, `quantumDividedPower_e_mul_e_eq_sum`, and the versions for
-  `f`: the relations in `U`.
+  `f`: the relations in `U`, for `[m]ᵢ! ≠ 0`.
 * `specializedDividedE_one_mul_eq_sum`, `specializedDividedE_mul_one_eq_sum`, and the versions for
   `specializedDividedF`: the relations in `U_R`.
 
@@ -46,7 +47,7 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K} {i j : ι}
 
 /-- **Higher-order Serre relations** for the raising generators: `Eⱼ Eᵢ^(m)` is a combination of the
-products `Eᵢ^(m-s) Eⱼ Eᵢ^(s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ`. -/
+products `Eᵢ^(m-s) Eⱼ Eᵢ^(s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ` with `[m]ᵢ! ≠ 0`. -/
 theorem e_mul_quantumDividedPower_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.serreLength i j ≤ m)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) m ≠ 0) :
     e D q j * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m =
@@ -59,7 +60,7 @@ theorem e_mul_quantumDividedPower_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
 /-- **Higher-order Serre relations** for the raising generators: `Eᵢ^(m) Eⱼ` is a combination of the
-products `Eᵢ^(s) Eⱼ Eᵢ^(m-s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ`. -/
+products `Eᵢ^(s) Eⱼ Eᵢ^(m-s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ` with `[m]ᵢ! ≠ 0`. -/
 theorem quantumDividedPower_e_mul_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.serreLength i j ≤ m)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) m ≠ 0) :
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * e D q j =
@@ -72,7 +73,7 @@ theorem quantumDividedPower_e_mul_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
 /-- **Higher-order Serre relations** for the lowering generators: `Fⱼ Fᵢ^(m)` is a combination of
-the products `Fᵢ^(m-s) Fⱼ Fᵢ^(s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ`. -/
+the products `Fᵢ^(m-s) Fⱼ Fᵢ^(s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ` with `[m]ᵢ! ≠ 0`. -/
 theorem f_mul_quantumDividedPower_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.serreLength i j ≤ m)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) m ≠ 0) :
     f D q j * quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m =
@@ -85,7 +86,7 @@ theorem f_mul_quantumDividedPower_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
 /-- **Higher-order Serre relations** for the lowering generators: `Fᵢ^(m) Fⱼ` is a combination of
-the products `Fᵢ^(s) Fⱼ Fᵢ^(m-s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ`. -/
+the products `Fᵢ^(s) Fⱼ Fᵢ^(m-s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ` with `[m]ᵢ! ≠ 0`. -/
 theorem quantumDividedPower_f_mul_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.serreLength i j ≤ m)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) m ≠ 0) :
     quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m * f D q j =

@@ -18,12 +18,13 @@ the quantum Serre relation of length `n` holds:
   `∑_(r ≤ n) (-1)^r z^(r) x z^(n-r) = 0`.
 
 It expresses `x z^(n)` through the products `z^(n-s) x z^(s)` with `s < n`. This file proves that
-the same bound on `s` holds for all higher divided powers: for `m ≥ n`,
+the same bound on `s` holds for higher divided powers: for `m ≥ n` with `[m]! ≠ 0`,
 
   `x z^(m) = ∑_(s < n) (-1)^(n-1-s) [m-1-s choose n-1-s] z^(m-s) x z^(s)`,
 
-and the mirror image of this formula. The coefficients are integral, so the formula specializes to
-roots of unity.
+and the mirror image of this formula. The coefficients are integral, so the formula also holds at
+roots of unity for divided powers that come from an integral form. For the divided powers
+`TauCeti.quantumDividedPower` over a field the condition `[m]! ≠ 0` is needed.
 
 ## Main results
 
@@ -111,8 +112,8 @@ private theorem quantumDividedPower_mul_mul_eq_sum_of_serre
     mul_assoc]
 
 /-- **The higher-order quantum Serre relations.** If the quantum Serre relation of length `n`
-holds for `z` and `x`, then for `m ≥ n` the product `x z^(m)` is a combination of the products
-`z^(m-s) x z^(s)` with `s < n`. -/
+holds for `z` and `x`, then for `m ≥ n` with `[m]! ≠ 0` the product `x z^(m)` is a combination of
+the products `z^(m-s) x z^(s)` with `s < n`. -/
 theorem mul_quantumDividedPower_eq_sum_of_serre
     (h : ∑ r ∈ range (n + 1), (-1 : K) ^ r •
       (quantumDividedPower q z r * x * quantumDividedPower q z (n - r)) = 0)
@@ -168,8 +169,8 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
     rw [pow_succ]
     linear_combination -(-1 : K) ^ t * hc
 
-/-- **The higher-order quantum Serre relations**, mirror image: for `m ≥ n` the product `z^(m) x` is
-a combination of the products `z^(s) x z^(m-s)` with `s < n`. -/
+/-- **The higher-order quantum Serre relations**, mirror image: for `m ≥ n` with `[m]! ≠ 0` the
+product `z^(m) x` is a combination of the products `z^(s) x z^(m-s)` with `s < n`. -/
 theorem quantumDividedPower_mul_eq_sum_of_serre
     (h : ∑ r ∈ range (n + 1), (-1 : K) ^ r •
       (quantumDividedPower q z r * x * quantumDividedPower q z (n - r)) = 0)
