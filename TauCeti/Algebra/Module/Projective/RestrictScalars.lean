@@ -36,14 +36,15 @@ public section
 
 open scoped TensorProduct
 
-namespace LinearMap
+namespace Module.Projective
 
 /-- Let `S` be an algebra over `R` with an `R`-linear map `r : S → R` such that `r 1 = 1`. If
 `S ⊗[R] M` is a projective `S`-module, then `M` is a projective `R`-module. The algebra `S` need
 not be flat over `R`, and `M` need not be finite. -/
-theorem projective_of_projective_tensorProduct {R S M : Type*} [CommSemiring R]
-    [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M] (r : S →ₗ[R] R) (hr : r 1 = 1)
+theorem of_projective_tensorProduct_of_retraction {R S M : Type*} [CommSemiring R]
+    [Semiring S] [Algebra R S] [AddCommMonoid M] [Module R M] (h : ∃ r : S →ₗ[R] R, r 1 = 1)
     [Module.Projective S (S ⊗[R] M)] : Module.Projective R M := by
+  obtain ⟨r, hr⟩ := h
   refine .of_lifting_property'' fun q hq ↦ ?_
   obtain ⟨t, ht⟩ := Module.projective_lifting_property (q.baseChange S) LinearMap.id
     (q.baseChange_surjective S hq)
@@ -56,10 +57,6 @@ theorem projective_of_projective_tensorProduct {R S M : Type*} [CommSemiring R]
     TensorProduct.mk_apply, LinearMap.id_apply, ← LinearMap.lid_lTensor_apply,
     LinearMap.lTensor_rTensor_comm, h]
   simp [hr]
-
-end LinearMap
-
-namespace Module.Projective
 
 variable {R S P : Type*} [Semiring R] [Semiring S] [Module R S] [IsScalarTower R S S]
   [AddCommMonoid P] [Module S P] [Module R P] [IsScalarTower R S P]

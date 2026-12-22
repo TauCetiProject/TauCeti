@@ -70,8 +70,11 @@ theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite 
   obtain ⟨s, hs, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1
     (h ▸ Module.Finite.fg_top)
   rw [h, eq_comm] at hspan
+  have hsinv (x : N) (hx : x ∈ s) : x ∈ (Representation.ofDistribMulAction A G N).invariants :=
+    (Representation.mem_invariants _ _).2 fun g ↦ by
+      simpa using MulAction.mem_fixedPoints.1 (hs (Finset.mem_coe.2 hx)) g
   refine Module.Finite.iff_fg.2 ⟨s, le_antisymm (Submodule.span_le.2 fun x hx ↦ ?_) fun n hn ↦ ?_⟩
-  · exact (Representation.mem_invariants _ _).2 fun g ↦ hs hx g
+  · exact hsinv x (Finset.mem_coe.1 hx)
   · have hn' (g : G) : g • n = n := by simpa using hn g
     have hcn : ((Representation.ofDistribMulAction A G N).normInvariants (c • n) : N) = n := by
       simp only [Representation.coe_normInvariants_apply,
@@ -82,7 +85,7 @@ theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite 
     rw [← hcn, ← hf, map_sum, AddSubmonoidClass.coe_finsetSum]
     refine sum_mem fun x hx ↦ ?_
     obtain ⟨a, -, ha⟩ := exists_normInvariants_smul_eq_smul_of_mem_invariants A B G N (f x)
-      ((Representation.mem_invariants _ _).2 fun g ↦ hs hx g)
+      (hsinv x hx)
     rw [ha]
     exact Submodule.smul_mem _ _ (Submodule.subset_span hx)
 
@@ -171,8 +174,8 @@ theorem projective_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Pro
     .of_equiv (baseChangeInvariantsEquivOfProjective A B G N hc h).symm
   obtain ⟨c, hc⟩ := hc
   have := SMulCommClass.symm A G B
-  refine LinearMap.projective_of_projective_tensorProduct (S := B) (traceCoord G c)
-    (FaithfulSMul.algebraMap_injective A B ?_)
+  refine .of_projective_tensorProduct_of_retraction (S := B)
+    ⟨traceCoord G c, FaithfulSMul.algebraMap_injective A B ?_⟩
   simp [hc]
 
 end TauCeti.MulSemiringAction
