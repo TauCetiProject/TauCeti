@@ -21,6 +21,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 /-!
 # Maps determined by their value on a primitive root
 
+A power `ζ ^ i` of a primitive `k`-th root of unity, with `i ∈ ℤ` and `0 < k`, is again primitive
+exactly when `i` is prime to `k`. Hence an injective homomorphism sending `ζ` to `ζ ^ d` has `d`
+prime to `k`.
+
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
 automorphism fixes the chosen primitive root, and it takes the value `-1` exactly when the
@@ -162,6 +166,29 @@ theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionComm
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- **The primitive integral powers of a primitive root.** For a primitive `k`-th root of unity `ζ`
+with `0 < k`, the power `ζ ^ i` is again a primitive `k`-th root of unity exactly when `i` is prime
+to `k`. This is the integral-exponent form of `IsPrimitiveRoot.pow_iff_coprime`; the reverse
+implication is `IsPrimitiveRoot.zpow_of_gcd_eq_one`. -/
+theorem _root_.IsPrimitiveRoot.zpow_iff_gcd_eq_one {G : Type*} [DivisionCommMonoid G] {ζ : G}
+    {k : ℕ} (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) (i : ℤ) :
+    IsPrimitiveRoot (ζ ^ i) k ↔ i.gcd k = 1 := by
+  -- Reduce to the natural exponent `i.natAbs`, dropping the inverse when `i` is negative.
+  rw [Int.gcd, Int.natAbs_natCast, ← Nat.Coprime, ← h.pow_iff_coprime h0]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+  · rw [zpow_natCast, Int.natAbs_natCast]
+  · rw [zpow_neg, zpow_natCast, IsPrimitiveRoot.inv_iff, Int.natAbs_neg, Int.natAbs_natCast]
+
+/-- **An injective map raising a primitive root to a power has a coprime exponent.** If an
+injective monoid homomorphism `f` sends a primitive `k`-th root of unity `ζ`, `0 < k`, to `ζ ^ d`,
+then `d` is prime to `k`: the image `f ζ = ζ ^ d` is again a primitive `k`-th root of unity, so
+`IsPrimitiveRoot.zpow_iff_gcd_eq_one` applies. -/
+theorem _root_.IsPrimitiveRoot.isCoprime_of_map_eq_zpow {G F : Type*} [DivisionCommMonoid G]
+    [FunLike F G G] [MonoidHomClass F G G] {f : F} (hf : Function.Injective f) {ζ : G} {k : ℕ}
+    (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) {d : ℤ} (hd : f ζ = ζ ^ d) : IsCoprime d k :=
+  Int.isCoprime_iff_gcd_eq_one.mpr <|
+    (h.zpow_iff_gcd_eq_one h0 d).mp (hd ▸ h.map_of_injective hf)
 
 /-- A primitive root of unity of order greater than two in a field of characteristic zero is not
 rational: a rational root of unity has order at most two. -/

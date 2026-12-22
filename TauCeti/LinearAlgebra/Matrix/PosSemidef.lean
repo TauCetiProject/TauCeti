@@ -485,6 +485,23 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
+/-- A null vector of a positive semidefinite matrix annihilates it by left multiplication. -/
+theorem star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) {z : ι → R} (hz : star z ⬝ᵥ (A *ᵥ z) = 0) : star z ᵥ* A = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  simpa only [hA.isHermitian.eq, star_star, hzero, star_zero] using
+    vecMul_conjTranspose A (star z)
+
+/-- Infinitesimal congruence contributes zero to the quadratic form at a null vector of
+a positive semidefinite matrix. -/
+theorem dotProduct_mul_add_mul_conjTranspose_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) (z : ι → R) (hz : star z ⬝ᵥ (A *ᵥ z) = 0) (L : Matrix ι ι R) :
+    star z ⬝ᵥ ((L * A + A * Lᴴ) *ᵥ z) = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  have hleft := hA.star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero hz
+  rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, hzero, mulVec_zero, dotProduct_zero,
+    zero_add, ← mulVec_mulVec, dotProduct_mulVec, hleft, zero_dotProduct]
+
 /-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
 with nonzero determinant is positive definite. -/
 theorem posDef_of_det_ne_zero {n R : Type*} [Fintype n] [CommRing R] [LinearOrder R]
