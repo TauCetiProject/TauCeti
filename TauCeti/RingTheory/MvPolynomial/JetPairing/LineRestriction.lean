@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 public import TauCeti.RingTheory.MvPowerSeries.LineRestriction
+import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
 /-!
@@ -67,15 +68,13 @@ theorem IsHomogeneous.jetPairing_linearForm_pow {σ R : Type*} [CommSemiring R] 
   simp only [← smul_eq_C_mul]
   rw [jetPairing_comm, jetPairing_eq_sum, eval_eq', Finset.mul_sum]
   refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdeg : d.sum (fun _ m ↦ m) = k := by
-    simpa [Finsupp.weight_apply] using hq (mem_support_iff.mp hd)
-  -- `d! * multinomial d = k!` for an exponent `d` of total degree `k`
-  have hfac : (d.prod fun _ n ↦ (n.factorial : R)) * d.multinomial = k.factorial := by
-    rw [← hdeg, Finsupp.multinomial_eq, Finsupp.prod, Finsupp.sum, ← Nat.cast_prod,
-      ← Nat.cast_mul, Nat.multinomial_spec]
+  have hdeg : d.degree = k := by
+    simpa [Finsupp.degree_eq_weight_one, Pi.one_def] using hq (mem_support_iff.mp hd)
+  have hsum : d.sum (fun _ m ↦ m) = k := by
+    simpa [Finsupp.degree_eq_weight_one, Finsupp.weight_apply] using hdeg
   rw [coeff_coe, coeff_linearCombination_X_pow_of_fintype]
-  simp only [hdeg, ↓reduceIte]
-  rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, ← hfac]
+  simp only [hsum, ↓reduceIte]
+  rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, ← hdeg, ← d.prod_factorial_mul_multinomial]
   ring
 
 end MvPolynomial
