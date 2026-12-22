@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Extending orthonormal rows to a unitary matrix
@@ -35,8 +34,6 @@ at most the number of columns of `C`.
   written as a submatrix of the identity matrix times an invertible orthogonal matrix.
 * `Matrix.exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero`: orthonormal vectors in the kernel
   of a matrix of small rank.
-* `Matrix.card_le_card_of_conjTranspose_mul_self_eq_one`: a matrix with orthonormal columns has at
-  least as many rows as columns.
 
 ## Attribution
 
@@ -106,12 +103,6 @@ theorem exists_orthogonal_mul_eq_mul_submatrix_one {m n : Type*} [Fintype m] [De
   have hsel : (1 : Matrix n n ℝ).submatrix e id * Q = Q.submatrix e id := by
     simpa using one_submatrix_mul e (Equiv.refl n) Q
   rw [hsel, hQfac]
-
-omit [DecidableEq n] in
-/-- A matrix with orthonormal columns has at least as many rows as columns. -/
-theorem card_le_card_of_conjTranspose_mul_self_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {O : Matrix n κ 𝕜} (hO : Oᴴ * O = 1) : Fintype.card κ ≤ Fintype.card n :=
-  card_le_card_of_mul_eq_one hO
 
 omit [DecidableEq m] [DecidableEq n] in
 /-- **The kernel of a matrix of small rank contains many orthonormal vectors.** If the rank of `C`

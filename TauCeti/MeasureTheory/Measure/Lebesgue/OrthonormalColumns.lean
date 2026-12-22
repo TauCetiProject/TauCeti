@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.Analysis.Matrix.OrthogonalRows
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -18,8 +19,9 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 Let `O` be a complex matrix with orthonormal columns, `Oᴴ * O = 1`, with rows indexed by `ι` and
 columns by `κ`. For `u ∈ ℂ^ι` the entries of `Oᴴ u` are the coordinates of `u` along the columns of
-`O`. A unitary matrix that has these columns among its own turns `u` into `Oᴴ u` and `#ι - #κ`
-further coordinates, and preserves Lebesgue measure and the length `|u|² = ∑ i, |u i|²`.
+`O`. Extend these columns to the columns of a unitary matrix. Its conjugate transpose sends `u` to
+the vector formed by `Oᴴ u` and `#ι - #κ` further coordinates, and it preserves Lebesgue measure and
+the length `|u|² = ∑ i, |u i|²`.
 
 It follows that, for nonempty `κ`, the negative power `|Oᴴ u|^{-2 (#κ - 1)}` is integrable over
 balls: in `ℂ^κ` the measure of the shell `|x|² = r` has density `π ^ #κ r ^ (#κ - 1) / (#κ - 1)!`
@@ -63,7 +65,7 @@ theorem exists_measurePreserving_prod_fst_eq_conjTranspose_mulVec [DecidableEq �
       MeasurePreserving Φ volume (volume.prod volume) ∧ (∀ u, (Φ u).1 = Oᴴ *ᵥ u) ∧
         ∀ u, ∑ k, ‖(Φ u).1 k‖ ^ 2 + ∑ i, ‖(Φ u).2 i‖ ^ 2 = ∑ i, ‖u i‖ ^ 2 := by
   classical
-  have h_card := card_le_card_of_conjTranspose_mul_self_eq_one hO
+  have h_card := card_le_card_of_mul_eq_one hO
   obtain ⟨σ⟩ : Nonempty (κ ⊕ Fin (Fintype.card ι - Fintype.card κ) ≃ ι) :=
     ⟨Fintype.equivOfCardEq (by simp [Nat.add_sub_cancel' h_card])⟩
   -- `Q` is a unitary matrix whose rows `σ (inl k)` are the rows of `Oᴴ`
@@ -101,7 +103,7 @@ theorem setLIntegral_inv_sum_norm_sq_conjTranspose_mulVec_pow_le [DecidableEq κ
         (ENNReal.ofReal (∑ k, ‖(Oᴴ *ᵥ u) k‖ ^ 2))⁻¹ ^ (Fintype.card κ - 1) ≤
       ENNReal.ofReal (π ^ Fintype.card ι / (Fintype.card κ - 1)! *
         a ^ (Fintype.card ι - Fintype.card κ + 1)) := by
-  have h_card := card_le_card_of_conjTranspose_mul_self_eq_one hO
+  have h_card := card_le_card_of_mul_eq_one hO
   obtain ha | ha := lt_or_ge a 0
   · have h_empty : {u : ι → ℂ | ∑ i, ‖u i‖ ^ 2 ≤ a} = ∅ :=
       eq_empty_of_forall_notMem fun u hu ↦ (ha.trans_le (by positivity)).not_ge hu
