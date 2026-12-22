@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -56,6 +57,8 @@ defined for all time.
 * `TauCeti.Manifold.starConvex_expDomain`: the domain is star-shaped at `0`.
 * `TauCeti.Manifold.mem_expDomain_of_injective_mfderiv_riemannianExp`: an injective differential
   forces membership in the natural domain.
+* `TauCeti.Manifold.ball_subset_expDomain_of_injective_mfderiv_riemannianExp`: a tangent ball
+  on which the exponential differential is injective lies in its natural domain.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_expDomain` and
   `TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle`: on the tangent bundle, the domain of
   the exponential map is open and the exponential map is smooth there.
@@ -72,6 +75,9 @@ defined for all time.
   is the identity.
 * `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_zero`: the exponential map is a local
   diffeomorphism at `0`.
+* `TauCeti.Manifold.isLocalDiffeomorphOn_riemannianExp_ball` and
+  `TauCeti.Manifold.isLocalHomeomorph_riemannianExp_ball`: a tangent ball with injective
+  exponential differential carries the corresponding local inverse structures.
 * `TauCeti.Manifold.eq_of_eqOn_riemannianExp_smul`: agreement of radial curves through
   a positive time interval determines their initial vectors.
 * `TauCeti.Manifold.continuousAt_norm_angular_riemannianExp_zero` and
@@ -296,6 +302,14 @@ theorem mem_expDomain_of_injective_mfderiv_riemannianExp {p : M} {v : TangentSpa
         (one_smul ℝ v)).symm.trans hvel
   have hvzero : v = 0 := hinj (hdv.trans (map_zero _).symm)
   exact hv (hvzero ▸ zero_mem_expDomain p)
+
+/-- If the exponential differential is injective on a tangent ball, the whole ball is in
+the natural domain of the exponential map. -/
+theorem ball_subset_expDomain_of_injective_mfderiv_riemannianExp {p : M} {R : ℝ}
+    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+      Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
+    Metric.ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
+  fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
 
 /-! ### Regularity -/
 
@@ -542,6 +556,28 @@ theorem isLocalDiffeomorphAt_riemannianExp_zero [T2Space M] (p : M) :
     (isOpen_expDomain (I := I) p) (zero_mem_expDomain (I := I) p)
     BoundarylessManifold.isInteriorPoint (by simp)
     (mfderiv_riemannianExp_zero (I := I) p).symm
+
+/-- A nonsingular exponential ball carries its canonical local diffeomorphism structure. -/
+theorem isLocalDiffeomorphOn_riemannianExp_ball [T2Space M] {p : M} {R : ℝ}
+    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+      Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
+    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p)
+      (Metric.ball 0 R) := by
+  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
+  intro v
+  exact isLocalDiffeomorphAt_of_injective_mfderiv
+    (((contMDiffOn_riemannianExp (I := I) p).of_le (by simp)).mono hdom)
+    Metric.isOpen_ball v.property BoundarylessManifold.isInteriorPoint le_rfl
+    (hinj v v.property) (tangentSpaceCastModel I p).toLinearEquiv.finrank_eq
+
+/-- The exponential restricted to a tangent ball with injective differential is a local
+homeomorphism. -/
+theorem isLocalHomeomorph_riemannianExp_ball [T2Space M] {p : M} {R : ℝ}
+    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+      Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
+    IsLocalHomeomorph ((Metric.ball (0 : TangentSpace I p) R).domRestrict (riemannianExp I M p)) :=
+  (isLocalDiffeomorphOn_riemannianExp_ball hinj).isLocalHomeomorphOn
+    |>.isLocalHomeomorph_domRestrict Metric.isOpen_ball
 
 /-- Radial exponential curves that agree from zero through a positive time have equal
 initial vectors. -/

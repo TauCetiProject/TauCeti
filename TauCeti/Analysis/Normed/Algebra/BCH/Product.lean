@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.RingTheory.PowerSeries.Exp.Product
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.PowerSeries.NormCoeff
 
 /-!
 # Bounds and sum of the coefficients of a product of exponentials minus one
@@ -19,7 +20,12 @@ of degree `n` by `(‖x‖ + ‖y‖) ^ n / n!`. In particular, `TauCeti.BCH.nor
 gives a geometric bound for estimating the logarithm in the Baker--Campbell--Hausdorff series.
 Neither commutativity nor the normalization `‖1‖ = 1` is required.
 
-The coefficient norms are summable for all `x` and `y`
+For `u = exp(t x) * exp(t y) - 1`, `TauCeti.BCH.sum_range_norm_expProductSubOneSuccPowCoeff_le`
+bounds the sum of the norms of the degree-`n` coefficients of `u` through `u ^ n` by
+`(2 * (‖x‖ + ‖y‖)) ^ n`. This gives a summable geometric majorant when `‖x‖ + ‖y‖ < 1/2`,
+even before applying the logarithm weights `(-1) ^ j / (j + 1)` to the powers `u ^ (j + 1)`.
+
+The coefficient norms of `u` are summable for all `x` and `y`
 (`TauCeti.BCH.summable_norm_expProductSubOneCoeff`). If the seminormed algebra is complete,
 the series at `t = 1` converges to `exp x * exp y - 1`
 (`TauCeti.BCH.hasSum_expProductSubOneCoeff`). Near the origin this gives the expansion of
@@ -59,6 +65,15 @@ theorem norm_expProductSubOneCoeff_le (x y : R) (n : ℕ) :
   refine (norm_expProductSubOneCoeff_le_dividedPower x y n).trans ?_
   rw [dividedPower_def, inv_natCast_smul_eq ℚ ℝ, smul_eq_mul, ← div_eq_inv_mul]
   exact div_nat_le_self_of_nonneg (by positivity) n.factorial
+
+/-- In degree `n`, the powers of `exp(t x) * exp(t y) - 1` with exponents from `1` through `n`
+have coefficients whose norms sum to at most `(2 * (‖x‖ + ‖y‖)) ^ n`. -/
+theorem sum_range_norm_expProductSubOneSuccPowCoeff_le (x y : R) (n : ℕ) :
+    ∑ j ∈ range n, ‖expProductSubOneSuccPowCoeff x y j n‖ ≤ (2 * (‖x‖ + ‖y‖)) ^ n := by
+  simp only [expProductSubOneSuccPowCoeff_def]
+  apply PowerSeries.sum_range_norm_coeff_pow_succ_le
+  · simp
+  · simpa only [PowerSeries.coeff_mk] using norm_expProductSubOneCoeff_le x y
 
 open NormedSpace
 

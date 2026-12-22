@@ -99,7 +99,7 @@ theorem map_det_range_mayerVietoris :
       (Units.map (π₁ : A₁ →* Q)).range ⊔ (Units.map (π₂ : A₂ →* Q)).range := by
   refine le_antisymm ?_ (sup_le ?_ ?_)
   · rintro _ ⟨_, ⟨⟨x, y⟩, rfl⟩, rfl⟩
-    simp only [MonoidHom.div_apply, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_fst,
+    simp only [div_apply, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.coe_fst,
       MonoidHom.coe_snd, _root_.map_div, det_map]
     exact div_mem (Subgroup.mem_sup_left (MonoidHom.mem_range.2 ⟨_, rfl⟩))
       (Subgroup.mem_sup_right (MonoidHom.mem_range.2 ⟨_, rfl⟩))
