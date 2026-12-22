@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
-import TauCeti.NumberTheory.EffectiveBounds.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.EffectiveBounds.IdealCount.NormFiber
 
 /-!
