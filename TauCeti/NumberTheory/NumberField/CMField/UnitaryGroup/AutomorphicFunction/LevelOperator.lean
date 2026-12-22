@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Operators on the forms of a type and a level
@@ -49,13 +48,6 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
 
-/-- The bounded automorphic functions of level `K` are the invariants of `K` under right
-translation. -/
-private theorem mem_invariants_comp_subtype_iff {F : V.BoundedAutomorphicFunction} :
-    F ∈ invariants (V.boundedAutomorphicRepresentation.comp K.subtype) ↔
-      F ∈ V.boundedAutomorphicFunctionsOfLevel K := by
-  simp [mem_invariants, BoundedAutomorphicFunction.ext_iff]
-
 variable (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
   [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
@@ -79,7 +71,8 @@ def levelOperator :
           ⟨smoothAverage_apply_mem _ _ ((V.formsOfType μ e).res K.subtype)
             (h ▸ Subtype.property _),
           (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).1
-            (V.mem_invariants_comp_subtype_iff.1 (smoothAverage_apply_mem_invariants _ _ _))⟩
+            (V.boundedAutomorphicFunctionsOfLevel_eq_invariants K ▸
+              smoothAverage_apply_mem_invariants _ _ _)⟩
     map_add' a a' := by ext F : 2; simp
     map_smul' c a := by ext F : 2; simp }
 
@@ -101,7 +94,7 @@ theorem coe_levelOperator_apply_of_mem {a : MonoidAlgebra ℂ (finiteAdelicUnita
     (V.levelOperator hK μ e a F : V.BoundedAutomorphicFunction) =
       V.boundedAutomorphicRepresentation.asAlgebraHom a F := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  rw [coe_levelOperator_apply,
-    smoothAverage_apply_of_mem_invariants _ _ (V.mem_invariants_comp_subtype_iff.2 h)]
+  rw [boundedAutomorphicFunctionsOfLevel_eq_invariants] at h
+  rw [coe_levelOperator_apply, smoothAverage_apply_of_mem_invariants _ _ h]
 
 end TauCeti.FramedHermitianSpace

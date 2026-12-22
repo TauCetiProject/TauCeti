@@ -11,10 +11,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicF
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
-import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Traces on automorphic forms as integrals of the kernel
@@ -172,15 +172,6 @@ theorem partialKernel_convIndicator_eq_sum (he : IsIdempotentKernel e μ)
 
 end Basis
 
-omit [IsFiniteMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s μ))] in
-/-- The rational points act on `G(s)` with an orbit cutoff. -/
-private theorem hasOrbitCutoff_count [MeasurableSpace (adelicUnitaryGroup E s)]
-    [BorelSpace (adelicUnitaryGroup E s)] :
-    HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s) := by
-  have : IsClosed (V.rationalPoints : Set (adelicUnitaryGroup E s)) :=
-    V.rationalPoints.isClosed_of_discreteTopology
-  exact Subgroup.hasOrbitCutoff_of_isClosed _
-
 variable (μ e) in
 /-- **Orthonormal bases of forms.** Let `K` be a subgroup of `G_f`, let `Γ_V \ G(s)` have finite
 volume and let the space of forms of type `e` and level `K` have finite dimension. Then this space
@@ -192,9 +183,7 @@ theorem exists_basis_formsOfTypeOfLevel_orthonormal
         (V.formsOfTypeOfLevel μ e K),
       ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val
         (b j).val = if i = j then 1 else 0 := by
-  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
   have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
-  have := V.hasOrbitCutoff_count
   exact exists_basis_peterssonForm_orthonormal (prodHaar E s μ) _
 
 /-- **The kernel in some orthonormal basis.** Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B`
@@ -220,28 +209,6 @@ theorem exists_basis_partialKernel_convIndicator_eq_sum
   exact ⟨b, hb, V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK⟩
 
 /-! ### The trace -/
-
-/-- The Petersson product of a form of type `e` and level `K` with an average over `K`. -/
-private theorem petersson_smoothAverage {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    [CompactSpace K] (v : V.formsOfTypeOfLevel μ e K) (F : V.BoundedAutomorphicFunction) :
-    petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val
-        (smoothAverage (V.boundedAutomorphicRepresentation.comp K.subtype)
-          (hasUnitProOrder_of_algebra ℚ) F) =
-      petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val F := by
-  have : (prodHaar E s μ).IsMulRightInvariant :=
-    V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
-  have : Countable V.rationalPoints := V.rationalPoints.countable_of_discreteTopology
-  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
-  have := V.hasOrbitCutoff_count
-  simp only [← peterssonForm_apply]
-  refine map_smoothAverage_of_forall_apply_eq _ _ (V.peterssonForm _ v.val) fun k ↦ ?_
-  -- `k` fixes `v` and preserves the Petersson product
-  have hv : V.boundedAutomorphicRepresentation k.val v.val = v.val := by
-    ext g
-    simpa using ((mem_formsOfTypeOfLevel_iff _ _).1 v.property).2 k k.property g
-  have h := peterssonForm_boundedAutomorphicRepresentation (μ := prodHaar E s μ) k.val v.val F
-  rw [hv] at h
-  simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype] using h
 
 variable [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)]
 
@@ -278,6 +245,9 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
+  have : MeasurableMul₂ (adelicUnitaryGroup E s) := ContinuousMul.measurableMul₂
+  have : (prodHaar E s μ).IsMulRightInvariant :=
+    V.rationalPoints.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)
   obtain ⟨b, hb, h_kernel⟩ := V.exists_basis_partialKernel_convIndicator_eq_sum he hB h_decay hK
   let Tb (i) := V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val
@@ -291,8 +261,11 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
     h_trace]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [peterssonForm_apply, coe_levelOperator_apply,
-    V.petersson_smoothAverage (K := K.toSubgroup), petersson_def]
+  have hb_level : (b i).val ∈ V.boundedAutomorphicFunctionsOfLevel K.toSubgroup :=
+    (V.mem_boundedAutomorphicFunctionsOfLevel_iff _ _).2
+      ((mem_formsOfTypeOfLevel_iff _ _).1 (b i).property).2
+  rw [coe_levelOperator_apply, peterssonForm_smoothAverage_of_mem hb_level, peterssonForm_apply,
+    petersson_def]
 
 /-- **The trace of an action that preserves the level.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
