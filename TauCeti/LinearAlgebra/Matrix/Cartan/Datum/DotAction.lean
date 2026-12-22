@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 
 /-!
 # The dot action of the Weyl group of a Cartan datum
