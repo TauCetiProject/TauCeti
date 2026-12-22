@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Integral pairings of two lattices and their cokernels
@@ -158,9 +159,9 @@ with `b`, carries the image of the adjoint of `u` into the image of the adjoint 
 `u♯ y` to `u'♯ (a y)`. -/
 theorem range_le_comap_dualMap {u : LatticePairing X Y} {u' : LatticePairing X' Y'}
     (a : Y →ₗ[ℤ] Y') (b : X' →ₗ[ℤ] X) (h : ∀ y x', u' (a y) x' = u y (b x')) :
-    LinearMap.range u ≤ (LinearMap.range u').comap b.dualMap := by
-  rintro _ ⟨y, rfl⟩
-  exact ⟨a y, LinearMap.ext fun x' => by rw [h, LinearMap.dualMap_apply]⟩
+    LinearMap.range u ≤ (LinearMap.range u').comap b.dualMap :=
+  LinearMap.range_le_comap_range_of_comp_eq (f := a)
+    (LinearMap.ext fun y => LinearMap.ext fun x' => (h y x').symm)
 
 /-- The map of cokernels `Hom(X, ℤ) / u♯(Y) → Hom(X', ℤ) / u'♯(Y')` induced by precomposition
 with `b : X' → X`, when the dual map of `b` carries the image of `u♯` into that of `u'♯`. By
