@@ -32,8 +32,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
-    Continuous (quotientSubgroupOfToQuotient K H) :=
-  (QuotientGroup.continuous_mk.comp continuous_subtypeVal).quotient_lift _
+    Continuous (quotientSubgroupOfToQuotient K H) := by
+  rw [(QuotientGroup.isQuotientMap_mk (K.subgroupOf H)).continuous_iff]
+  exact (QuotientGroup.continuous_mk.comp continuous_subtypeVal).congr fun h ↦
+    (quotientSubgroupOfToQuotient_mk K H h).symm
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/
