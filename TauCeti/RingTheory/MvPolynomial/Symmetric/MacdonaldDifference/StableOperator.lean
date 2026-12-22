@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -17,8 +18,9 @@ Let `R` be a commutative domain, `q ∈ R` and `t ∈ Rˣ`. Macdonald's differen
 send symmetric polynomials of degree `n` in `N` variables to symmetric polynomials of degree `n`
 (`TauCeti.Macdonald.difference_preserves_isHomogeneous`), so they are endomorphisms
 `TauCeti.Macdonald.differenceEnd` of the module of these polynomials. The operators in different
-numbers of variables are not compatible with setting the last variable to zero, but Macdonald's
-normalisation of the first one,
+numbers of variables are not compatible with setting the last variable to zero
+(`TauCeti.Macdonald.aeval_snoc_zero_differenceEnd`), but Macdonald's normalisation of the first
+one,
 
 `E_N = t^{-N} D_N^1 - ∑_{i=1}^N t^{-i}`,
 
@@ -34,10 +36,11 @@ acting by `E_N` in `N` variables.
 The operator `E` is triangular on the monomial symmetric functions:
 `E m_λ = ∑_{μ ⊴ λ} c_{λμ} m_μ` with diagonal coefficient
 
-`c_{λλ} = ∑_{i ≥ 1} (q^{λ_i} - 1) t^{-i}`
+`c_{λλ} = ∑_{i ≥ 0} (q^{λ_i} - 1) t^{-(i+1)}`
 
-(`TauCeti.Macdonald.exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm`). This follows from
-the triangularity of `D_N^1`
+(`TauCeti.Macdonald.exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm`). Here, as
+throughout this file, the parts of `λ` are indexed from `0`: `λ_0` is the largest part and
+`λ_i = 0` for `i` beyond the number of parts. This follows from the triangularity of `D_N^1`
 (`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`), whose diagonal
 coefficient `∑_{i < N} q^{λ_i} t^{N-1-i}` becomes `c_{λλ}` after the normalisation.
 Unlike that of `D_N^1`, this coefficient does not depend on the number of variables. Macdonald
@@ -47,19 +50,16 @@ for the `(q, t)`-scalar product; neither fact is proved here.
 
 ## Main definitions
 
-* `TauCeti.Macdonald.differenceEnd q t r n`: the operator `D_N^r` on the symmetric polynomials of
-  degree `n` in `N` variables.
-* `TauCeti.Macdonald.normalizedDifference q t N n`: the operator
-  `E_N = t^{-N} D_N^1 - ∑_{i=1}^N t^{-i}` on the same module.
+* `TauCeti.Macdonald.normalizedDifference N q t n`: the operator
+  `E_N = t^{-N} D_N^1 - ∑_{i=1}^N t^{-i}` on the symmetric polynomials of degree `n` in `N`
+  variables.
 * `TauCeti.Macdonald.stableDifference q t n`: Macdonald's operator `E` on the symmetric functions of
   degree `n`.
 
 ## Main results
 
-* `TauCeti.Macdonald.algebraMap_differenceEnd`, `TauCeti.Macdonald.algebraMap_normalizedDifference`:
-  the values of `D_N^r` and `E_N` as rational functions.
-* `TauCeti.Macdonald.aeval_snoc_zero_differenceEnd`: the restriction formula
-  `(D_{N+1}^{r+1} f)|₀ = t^{r+1} D_N^{r+1} (f|₀) + t^r D_N^r (f|₀)` for the endomorphisms.
+* `TauCeti.Macdonald.normalizedDifference_def`: `E_N` as a combination of endomorphisms.
+* `TauCeti.Macdonald.algebraMap_normalizedDifference`: the value of `E_N` as a rational function.
 * `TauCeti.Macdonald.aeval_snoc_zero_normalizedDifference`: `(E_{N+1} f)|₀ = E_N (f|₀)`.
 * `TauCeti.Macdonald.stableSymmetricProj_stableDifference`: `E` acts by `E_N` in `N` variables.
 * `TauCeti.Macdonald.exists_sum_smul_msymm_eq_normalizedDifference_msymm`: `E_N` is triangular on
@@ -85,81 +85,6 @@ namespace TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R] [IsDomain R] {N n : ℕ}
 
-/-! ### The difference operators as endomorphisms -/
-
-/-- The polynomial `D_N^r f` of a symmetric polynomial `f` of degree `n`. -/
-private theorem exists_eq_difference (q t : R) (r : ℕ)
-    (f : symmetricHomogeneousSubmodule (Fin N) R n) :
-    ∃ g : symmetricHomogeneousSubmodule (Fin N) R n,
-      algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
-        (g : MvPolynomial (Fin N) R) = difference q t r (f : MvPolynomial (Fin N) R) := by
-  obtain ⟨hsymm, hhom⟩ := mem_symmetricHomogeneousSubmodule.1 f.property
-  obtain ⟨g, hgsymm, hghom, hg⟩ :=
-    difference_preserves_isHomogeneous q t r (f : MvPolynomial (Fin N) R) hsymm hhom
-  exact ⟨⟨g, mem_symmetricHomogeneousSubmodule.2 ⟨hgsymm, hghom⟩⟩, hg⟩
-
-omit [IsDomain R] in
-/-- Two symmetric polynomials with the same image in the fraction field are equal. -/
-private theorem eq_of_algebraMap_eq {f g : symmetricHomogeneousSubmodule (Fin N) R n}
-    (h : algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
-      (f : MvPolynomial (Fin N) R) = algebraMap _ _ (g : MvPolynomial (Fin N) R)) : f = g :=
-  Subtype.ext (IsFractionRing.injective _ _ h)
-
-/-- **Macdonald's difference operator `D_N^r` as an endomorphism of the symmetric polynomials of
-degree `n` in `N` variables**: the rational function `D_N^r f` of such a polynomial `f` is again
-one (`TauCeti.Macdonald.difference_preserves_isHomogeneous`). -/
-noncomputable def differenceEnd (q t : R) (r n : ℕ) :
-    Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) where
-  toFun f := (exists_eq_difference q t r f).choose
-  map_add' f g := eq_of_algebraMap_eq <| by
-    rw [(exists_eq_difference q t r (f + g)).choose_spec, Submodule.coe_add, difference_add,
-      Submodule.coe_add, map_add, (exists_eq_difference q t r f).choose_spec,
-      (exists_eq_difference q t r g).choose_spec]
-  map_smul' a f := eq_of_algebraMap_eq <| by
-    rw [(exists_eq_difference q t r (a • f)).choose_spec, RingHom.id_apply, SetLike.val_smul,
-      SetLike.val_smul, smul_eq_C_mul, smul_eq_C_mul, difference_C_mul, map_mul,
-      (exists_eq_difference q t r f).choose_spec,
-      IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R), algebraMap_eq]
-
-/-- **The value of `D_N^r` as a rational function**: the image of
-`TauCeti.Macdonald.differenceEnd q t r n f` in the fraction field is `D_N^r f`. -/
-theorem algebraMap_differenceEnd (q t : R) (r : ℕ) (f : symmetricHomogeneousSubmodule (Fin N) R n) :
-    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
-      (differenceEnd q t r n f : MvPolynomial (Fin N) R) =
-        difference q t r (f : MvPolynomial (Fin N) R) :=
-  (exists_eq_difference q t r f).choose_spec
-
-/-- `D_N^r f` is the symmetric polynomial `g` exactly when the rational function `D_N^r f` is the
-image of `g`. -/
-theorem differenceEnd_eq_iff {q t : R} {r : ℕ} {f g : symmetricHomogeneousSubmodule (Fin N) R n} :
-    differenceEnd q t r n f = g ↔
-      algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
-        (g : MvPolynomial (Fin N) R) = difference q t r (f : MvPolynomial (Fin N) R) := by
-  refine ⟨fun h ↦ h ▸ algebraMap_differenceEnd q t r f, fun h ↦ eq_of_algebraMap_eq ?_⟩
-  rw [algebraMap_differenceEnd, h]
-
-/-- `D_N^0` is the identity. -/
-@[simp]
-theorem differenceEnd_zero (q t : R) : differenceEnd (N := N) q t 0 n = 1 :=
-  LinearMap.ext fun f ↦
-    differenceEnd_eq_iff.2 (difference_zero q t (f : MvPolynomial (Fin N) R)).symm
-
-/-- **Restriction of the difference operators**: if setting the last variable to zero turns the
-symmetric polynomial `f` in `N + 1` variables into `g`, then it turns `D_{N+1}^{r+1} f` into
-`t^{r+1} D_N^{r+1} g + t^r D_N^r g`. -/
-theorem aeval_snoc_zero_differenceEnd (q t : R) (r : ℕ)
-    {f : symmetricHomogeneousSubmodule (Fin (N + 1)) R n}
-    {g : symmetricHomogeneousSubmodule (Fin N) R n}
-    (hfg : aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0) (f : MvPolynomial _ R) = g) :
-    aeval (Fin.snoc (X : Fin N → MvPolynomial (Fin N) R) 0)
-        (differenceEnd q t (r + 1) n f : MvPolynomial (Fin (N + 1)) R) =
-      C (t ^ (r + 1)) * (differenceEnd q t (r + 1) n g : MvPolynomial (Fin N) R) +
-        C (t ^ r) * (differenceEnd q t r n g : MvPolynomial (Fin N) R) := by
-  refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) ?_
-  rw [algebraMap_aeval_snoc_zero_of_eq_difference (algebraMap_differenceEnd q t (r + 1) f), hfg]
-  simp only [map_add, map_mul, algebraMap_differenceEnd, ← algebraMap_eq,
-    ← IsScalarTower.algebraMap_apply]
-
 /-! ### Macdonald's normalisation `E_N` -/
 
 /-- The scalar `∑_{i=1}^N t^{-i}` subtracted in `E_N`. -/
@@ -174,6 +99,12 @@ constants. -/
 noncomputable def normalizedDifference (q : R) (t : Rˣ) (n : ℕ) :
     Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) :=
   ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd q t 1 n - invGeomSum t N • 1
+
+/-- `E_N = t^{-N} D_N^1 - (∑_{i=1}^N t^{-i}) · 1` as an equation of endomorphisms. -/
+theorem normalizedDifference_def (q : R) (t : Rˣ) :
+    normalizedDifference N q t n = ((t⁻¹ ^ N : Rˣ) : R) • differenceEnd q (t : R) 1 n -
+      (∑ i ∈ range N, ((t⁻¹ : Rˣ) : R) ^ (i + 1)) • 1 :=
+  (rfl)
 
 /-- `E_N f` as a polynomial: `t^{-N} D_N^1 f - (∑_{i=1}^N t^{-i}) f`. -/
 theorem coe_normalizedDifference (q : R) (t : Rˣ)
@@ -191,8 +122,8 @@ theorem algebraMap_normalizedDifference (q : R) (t : Rˣ)
       algebraMap R _ ((t⁻¹ ^ N : Rˣ) : R) * difference q (t : R) 1 (f : MvPolynomial (Fin N) R) -
         algebraMap R _ (∑ i ∈ range N, ((t⁻¹ : Rˣ) : R) ^ (i + 1)) *
           algebraMap (MvPolynomial (Fin N) R) _ (f : MvPolynomial (Fin N) R) := by
-  rw [coe_normalizedDifference, map_sub, map_mul, map_mul, algebraMap_differenceEnd,
-    ← algebraMap_eq, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  simp only [coe_normalizedDifference, map_sub, map_mul, algebraMap_differenceEnd, ← algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
 
 /-- **Compatibility of `E_N` with restriction**: if setting the last variable to zero turns the
 symmetric polynomial `f` in `N + 1` variables into `g`, then it turns `E_{N+1} f` into `E_N g`. -/
@@ -204,26 +135,16 @@ theorem aeval_snoc_zero_normalizedDifference (q : R) (t : Rˣ)
         (normalizedDifference (N + 1) q t n f : MvPolynomial (Fin (N + 1)) R) =
       (normalizedDifference N q t n g : MvPolynomial (Fin N) R) := by
   have h := aeval_snoc_zero_differenceEnd q (t : R) 0 hfg
-  rw [differenceEnd_zero, zero_add, pow_one, pow_zero, map_one, one_mul,
+  simp only [differenceEnd_zero, zero_add, pow_one, pow_zero, map_one, one_mul,
     one_apply_eq_self] at h
-  rw [coe_normalizedDifference, coe_normalizedDifference, map_sub, map_mul, map_mul, aeval_C,
-    aeval_C, h, hfg, sum_range_succ]
-  simp only [algebraMap_eq, pow_succ, Units.val_mul, map_mul, map_add]
+  simp only [coe_normalizedDifference, map_sub, map_mul, aeval_C, h, hfg, sum_range_succ,
+    algebraMap_eq, pow_succ, Units.val_mul, map_add]
   have ht : C ((t⁻¹ : Rˣ) : R) * C (t : R) = (1 : MvPolynomial (Fin N) R) := by
     rw [← map_mul, Units.inv_mul, map_one]
   linear_combination
     (C ((t⁻¹ ^ N : Rˣ) : R) * (differenceEnd q (t : R) 1 n g : MvPolynomial (Fin N) R)) * ht
 
 /-! ### Triangularity of `E_N` -/
-
-omit [IsDomain R] in
-/-- `t^{-N} t^{N-1-i} = t^{-(i+1)}` for `i < N`. -/
-private theorem inv_pow_mul_pow_sub (t : Rˣ) {i : ℕ} (hi : i < N) :
-    ((t⁻¹ ^ N : Rˣ) : R) * (t : R) ^ (N - 1 - i) = ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hi
-  rw [show i + k + 1 - 1 - i = k by omega, show i + k + 1 = k + (i + 1) by omega, pow_add,
-    Units.val_mul, mul_right_comm, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← mul_pow,
-    inv_mul_cancel, one_pow, Units.val_one, one_mul, Units.val_pow_eq_pow_val]
 
 /-- **`E_N` is triangular on the monomial symmetric polynomials.** For a partition `λ`,
 `E_N m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ` dominates `μ`, and
@@ -252,7 +173,11 @@ theorem exists_sum_smul_msymm_eq_normalizedDifference_msymm (q : R) (t : Rˣ) (l
   · simp only [ite_true, hclam, Multiset.esymm_one, sum_map_val, mul_sum, invGeomSum,
       ← Fin.sum_univ_eq_sum_range, ← sum_sub_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [mul_left_comm, inv_pow_mul_pow_sub t i.is_lt]
+    -- `t^{-N} t^{N-1-i} = t^{-(i+1)}`.
+    have ht := congrArg Units.val (inv_pow_sub t (show N - 1 - (i : ℕ) ≤ N by omega))
+    rw [show N - (N - 1 - (i : ℕ)) = i + 1 by omega, ← inv_pow] at ht
+    rw [mul_left_comm, ← Units.val_pow_eq_pow_val t, ← Units.val_mul, ← ht,
+      Units.val_pow_eq_pow_val]
     ring
   · rw [coe_normalizedDifference, hD]
     simp only [sub_smul, mul_smul, sum_sub_distrib, ite_smul, zero_smul,
@@ -302,21 +227,23 @@ theorem exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm (q : R) (t :
     (congrArg _ (congrArg _ (Subtype.ext (coe_stableSymmetricProj_stableMsymm n lam).symm)))
 
 /-- **The coordinates of `E m_λ` vanish off the partitions dominated by `λ`.** -/
+@[simp]
 theorem stableMsymmBasis_repr_stableDifference_stableMsymm_eq_zero (q : R) (t : Rˣ)
     {lam μ : n.Partition} (h : ¬lam.Dominates μ) :
     (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) μ = 0 := by
   obtain ⟨c, hc, -, hcE⟩ := exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm q t lam
-  rw [← hcE]
-  simpa [← stableMsymmBasis_apply, Finsupp.single_apply] using not_imp_comm.1 (hc μ) h
+  simp_rw [← hcE, ← stableMsymmBasis_apply, Module.Basis.repr_sum_self]
+  exact not_imp_comm.1 (hc μ) h
 
 /-- **The diagonal coordinate of `E m_λ`** is `∑_{i < n} (q^{λ_i} - 1) t^{-(i+1)}`, where `λ_i` is
 the `i`-th largest part of `λ` (zero for `i` beyond the number of parts). -/
+@[simp]
 theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self (q : R) (t : Rˣ)
     (lam : n.Partition) :
     (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam =
       ∑ i ∈ range n, (q ^ (ofPartition lam).rowLen i - 1) * ((t⁻¹ : Rˣ) : R) ^ (i + 1) := by
   obtain ⟨c, -, hclam, hcE⟩ := exists_sum_smul_stableMsymm_eq_stableDifference_stableMsymm q t lam
-  rw [← hcE, ← hclam]
-  simp [← stableMsymmBasis_apply, Finsupp.single_apply]
+  simp_rw [← hcE, ← stableMsymmBasis_apply, Module.Basis.repr_sum_self]
+  exact hclam
 
 end TauCeti.Macdonald

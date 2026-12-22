@@ -13,6 +13,7 @@ import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
@@ -282,40 +283,30 @@ private theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
     rw [hzero lam hlam, hzero mu hmu]
 
 open scoped PartitionLex in
-/-- `D_N^r` as an endomorphism of the symmetric polynomials of degree `n`. Its matrix in the basis
-of the monomial symmetric polynomials is upper triangular for the lexicographic order. -/
-private theorem exists_end_algebraMap_eq_difference (q t : R) (r n : ℕ) :
-    ∃ T : Module.End R (symmetricHomogeneousSubmodule (Fin N) R n),
-      (∀ p, algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (T p : MvPolynomial (Fin N) R) =
-        difference q t r p) ∧
-      (LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n) T).IsUpperTriangular ∧
-      ∀ lam, LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n) T lam lam =
+/-- The matrix of `D_N^r` in the basis of the monomial symmetric polynomials of degree `n` is upper
+triangular for the lexicographic order, and its diagonal entries are the eigenvalues
+`e_r(q^{λ_i} t^{N-1-i})`. -/
+private theorem isUpperTriangular_toMatrix_differenceEnd (q t : R) (r n : ℕ) :
+    (LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
+        (differenceEnd q t r n)).IsUpperTriangular ∧
+      ∀ lam, LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
+          (differenceEnd q t r n) lam lam =
         ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
           q ^ (ofPartition lam.val).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
   choose c hc hcdiag hcdiff using
     exists_algebraMap_sum_smul_msymm_eq_difference_msymm (R := R) (n := n) (N := N) q t r
   let b := msymmBasis (Fin N) R n
-  let T : Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) := b.constr R fun lam ↦
-    ⟨∑ mu, c lam mu • msymm (Fin N) R mu, Submodule.sum_mem _ fun mu _ ↦
-      Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule mu)⟩
-  have hTb (lam) : (T (b lam) : MvPolynomial (Fin N) R) =
-      ∑ mu, c lam mu • msymm (Fin N) R mu := by rw [b.constr_basis]
-  have hentry (mu lam) : LinearMap.toMatrix b b T mu lam = c lam mu := by
+  have hTb (lam) : (differenceEnd q t r n (b lam) : MvPolynomial (Fin N) R) =
+      ∑ mu, c lam mu • msymm (Fin N) R mu :=
+    IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) R)) <| by
+      rw [algebraMap_differenceEnd, coe_msymmBasis, hcdiff]
+  have hentry (mu lam) : LinearMap.toMatrix b b (differenceEnd q t r n) mu lam = c lam mu := by
     rw [LinearMap.toMatrix_apply, msymmBasis_repr_apply, hTb, coeff_sum]
     simp [coeff_msymm_partWeight R _ mu.val mu.property]
-  let D : MvPolynomial (Fin N) R →ₗ[R] FractionRing (MvPolynomial (Fin N) R) :=
-    { toFun := difference q t r
-      map_add' := difference_add q t r
-      map_smul' := fun a f ↦ by
-        rw [smul_eq_C_mul, difference_C_mul, RingHom.id_apply, Algebra.smul_def] }
-  refine ⟨T, fun p ↦ ?_, fun mu lam hlt ↦ ?_, fun lam ↦ (hentry lam lam).trans (hcdiag lam)⟩
-  · have h : (IsScalarTower.toAlgHom R _ (FractionRing (MvPolynomial (Fin N) R))).toLinearMap ∘ₗ
-        (Submodule.subtype _) ∘ₗ T = D ∘ₗ Submodule.subtype _ := b.ext fun lam ↦ by
-      simpa [D, hTb, b] using hcdiff lam
-    exact LinearMap.congr_fun h p
-  · rw [hentry]
-    exact by_contra fun hne ↦
-      (Nat.Partition.lex_le_of_dominates (hc _ _ hne)).not_gt (Subtype.coe_lt_coe.2 hlt)
+  refine ⟨fun mu lam hlt ↦ ?_, fun lam ↦ (hentry lam lam).trans (hcdiag lam)⟩
+  rw [hentry]
+  exact by_contra fun hne ↦
+    (Nat.Partition.lex_le_of_dominates (hc _ _ hne)).not_gt (Subtype.coe_lt_coe.2 hlt)
 
 /-- Over a field, if `q ∉ {0, 1}` and the diagonal coefficients of `D_N^1` separate the partitions
 of `n` with at most `N` parts, then the operators `D_N^r` commute on the symmetric polynomials of
@@ -328,8 +319,12 @@ private theorem exists_end_algebraMap_eq_difference_and_commute {K : Type*} [Fie
       (∀ r p, algebraMap _ (FractionRing (MvPolynomial (Fin N) K))
         (T r p : MvPolynomial (Fin N) K) = difference (q : K) t r p) ∧
       ∀ r s, Commute (T r) (T s) := by
-  choose T hT htri hdiag using
-    fun r ↦ exists_end_algebraMap_eq_difference (N := N) (q : K) t r n
+  let T (r : ℕ) := differenceEnd (N := N) (q : K) t r n
+  have hT (r : ℕ) (p : symmetricHomogeneousSubmodule (Fin N) K n) :
+      algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) (T r p : MvPolynomial (Fin N) K) =
+        difference (q : K) t r p :=
+    algebraMap_differenceEnd (q : K) t r p
+  obtain ⟨htri, hdiag⟩ := isUpperTriangular_toMatrix_differenceEnd (N := N) (q : K) t 1 n
   have hone (r : ℕ) : Commute (T 1) (T r) := LinearMap.ext fun p ↦ Subtype.ext <|
     IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) K)) <| by
       simpa only [mul_apply_eq_comp, hT] using
@@ -337,7 +332,7 @@ private theorem exists_end_algebraMap_eq_difference_and_commute {K : Type*} [Fie
   have hsq : Squarefree (T 1).charpoly := by
     open scoped PartitionLex in
     rw [← LinearMap.charpoly_toMatrix (T 1) (msymmBasis (Fin N) K n),
-      Matrix.charpoly_of_isUpperTriangular _ (htri 1)]
+      Matrix.charpoly_of_isUpperTriangular _ htri]
     refine (Polynomial.separable_prod_X_sub_C_iff.2 fun lam mu h ↦ Subtype.ext ?_).squarefree
     simp only [hdiag, Multiset.esymm_one] at h
     exact hinj (by simpa using lam.property) (by simpa using mu.property) h
