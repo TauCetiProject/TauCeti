@@ -325,7 +325,8 @@ theorem isCenteredRarefaction_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s
       (planeWedge m (v_r + c_r) tstar ustar) (planeRarefaction k γ c_r v_r s₀ (single 0 1))
       (planeChart (v_r + c_r)) (planeChartSymm (v_r + c_r)) := by
   have hkγ := e.mul_pos_of_pressure_eq hdom hP
-  have hsound := (e.soundSpeed_of_pressure_eq hdom hP hγ.ne' hc_r.ne').trans (abs_of_pos hc_r)
+  have hsound :=
+    (e.soundSpeed_eq_abs_of_pressure_eq hdom hP hγ.ne' hc_r.ne').trans (abs_of_pos hc_r)
   have hsol : e.IsSolution (planeWedge m (v_r + c_r) tstar ustar)
       (planeRarefaction k γ c_r v_r s₀ (single 0 1)) := by
     have h := EquationOfState.isSolution_planeRarefaction (e := e) (c_r := c_r) (v_r := v_r)

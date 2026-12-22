@@ -31,8 +31,10 @@ The main results are:
 
 * `TauCeti.CompressibleEuler.IsCausalCurve.monotoneOn`: an acoustical function is nondecreasing
   along every causal curve;
-* `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_slab`: on a slab `[t₀, t₁) × E` where
-  the cones are bounded on closed subslabs, past-inextendible causal curves reach the time `t₀`;
+* `TauCeti.CompressibleEuler.IsPastInextendible.left_mem_of_slab`: let `E` be finite-dimensional
+  and `(c, v)` a continuous cone field with `c > 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖`
+  bounded on every closed subslab `[t₀, t₂] × E`. Then past-inextendible causal curves in the slab
+  reach the time `t₀`;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_eq_setOf_neg` and
   `TauCeti.CompressibleEuler.characteristicBoundary_setOf_neg`: the eikonal description of a
   domain of dependence. Let `E` be finite-dimensional, `(c, v)` a `C¹` cone field with `c > 0` on
