@@ -18,7 +18,7 @@ height of `V`. No type at the infinite places is asked, so the space is stable u
 automorphic functions of moderate growth and level `K`, for instance theta kernels.
 
 For `K = 1` the level condition is empty, and the space consists of all rapidly decreasing
-automorphic functions.
+automorphic functions (`mem_rapidDecayAutomorphicFunctionsOfLevel_bot_iff`).
 
 ## Main definitions
 
@@ -29,6 +29,8 @@ automorphic functions.
 
 * `TauCeti.FramedHermitianSpace.mem_rapidDecayAutomorphicFunctionsOfLevel_iff`: the characterisation
   of membership.
+* `TauCeti.FramedHermitianSpace.mem_rapidDecayAutomorphicFunctionsOfLevel_bot_iff`: for the trivial
+  level these are all rapidly decreasing automorphic functions.
 * `TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel_antitone`: a smaller level
   allows more functions.
 * `TauCeti.FramedHermitianSpace.star_mem_rapidDecayAutomorphicFunctionsOfLevel`: stability under
@@ -85,6 +87,13 @@ theorem mem_rapidDecayAutomorphicFunctionsOfLevel_iff :
       V.IsAutomorphicFunction F ∧ V.HasRapidDecay F ∧
         ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g :=
   Iff.rfl
+
+/-- For the trivial level there is no invariance condition: the space consists of all rapidly
+decreasing automorphic functions. -/
+theorem mem_rapidDecayAutomorphicFunctionsOfLevel_bot_iff :
+    F ∈ V.rapidDecayAutomorphicFunctionsOfLevel ⊥ ↔
+      V.IsAutomorphicFunction F ∧ V.HasRapidDecay F := by
+  simp
 
 variable (V) in
 /-- A smaller level allows more functions. -/

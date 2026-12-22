@@ -30,6 +30,9 @@ decreasing automorphic functions of level `K(N)`
 * `TauCeti.WeilData.isAutomorphicFunction_modKernel`,
   `TauCeti.WeilData.hasModerateGrowth_modKernel`: the kernel in its first variable is automorphic
   and has moderate growth.
+* `TauCeti.WeilData.isAutomorphicFunction_mul_modKernel`,
+  `TauCeti.WeilData.hasRapidDecay_mul_modKernel`: multiplication by the kernel keeps automorphy and
+  rapid decay, without any level.
 * `TauCeti.WeilData.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel`: the product of the
   kernel with a rapidly decreasing automorphic function of level `K ⊆ K(𝔪)` is again one, if
   `b(det k) = 1` for `k ∈ K`.
@@ -86,10 +89,23 @@ theorem hasModerateGrowth_modKernel (h : adelicUnitaryGroup E s') :
     (W.pairThetaKernel a b h₄ h₇ hθ).hasModerateGrowth_theta_omega
       (W.modDatum h𝔪 Ψ (Fock.polyVector _ P)) h
 
+/-- The product of an automorphic function on `G(s)` with the kernel `g ↦ θ^{a,b}[Ψ, P](g, h)` is
+automorphic, without any condition on a level. -/
+theorem isAutomorphicFunction_mul_modKernel {F : adelicUnitaryGroup E s → ℂ}
+    (hF : S.IsAutomorphicFunction F) (h : adelicUnitaryGroup E s') :
+    S.IsAutomorphicFunction (F * fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) :=
+  hF.map₂ (W.isAutomorphicFunction_modKernel a b h₄ h₇ hθ h𝔪 Ψ P h) continuous_mul
+
+/-- **Multiplication by the kernel keeps rapid decay**: if `F` decays rapidly on `G(s)`, then so
+does `g ↦ F(g) θ^{a,b}[Ψ, P](g, h)`, without any condition on a level or on the characters. -/
+theorem hasRapidDecay_mul_modKernel {F : adelicUnitaryGroup E s → ℂ} (hF : S.HasRapidDecay F)
+    (h : adelicUnitaryGroup E s') :
+    S.HasRapidDecay (F * fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) :=
+  hF.mul (W.hasModerateGrowth_modKernel a b h₄ h₇ hθ h𝔪 Ψ P h)
+
 /-- **Kernels modulo `𝔪` are level multipliers.** Let `K` be contained in the principal level
 `K(𝔪)`, with `b(det k) = 1` for `k ∈ K`. If `F` is a rapidly decreasing automorphic function of
-level `K` on `G(s)`, then so is `g ↦ F(g) θ^{a,b}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. For
-`K = 1` this says that the product with the kernel stays automorphic and rapidly decreasing. -/
+level `K` on `G(s)`, then so is `g ↦ F(g) θ^{a,b}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. -/
 theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel
     {K : Subgroup (finiteAdelicUnitaryGroup E n)}
     (hK : K ≤ principalUnitaryLevel E n 𝔪.finitePart)
