@@ -209,4 +209,33 @@ theorem _root_.ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay {E : Type w}
   exact (NormedSpace.SameRay.of_normalize_eq
     (NormedSpace.normalize_normalize (F x))).nonneg_smul_left hr
 
+
+/-- **Maps close to the identity cover a ball.** In a finite-dimensional real normed space, a map
+continuous on the closed ball of radius `r` about `c` which moves no point of that ball by more
+than `ε ≥ 0` takes every point of the closed ball of radius `r - ε` about `c` as a value on the
+larger ball. For a point `p` of the smaller ball, a fixed point of `z ↦ z - h z + p`, a self-map
+of the larger ball, is a preimage of `p`. -/
+theorem _root_.ContinuousOn.surjOn_closedBall_of_dist_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {h : E → E} {c : E} {r ε : ℝ}
+    (hh : ContinuousOn h (closedBall c r)) (hε : 0 ≤ ε)
+    (hdist : ∀ z ∈ closedBall c r, dist (h z) z ≤ ε) :
+    SurjOn h (closedBall c r) (closedBall c (r - ε)) := by
+  intro p hp
+  rw [mem_closedBall] at hp
+  have hr : 0 ≤ r := by linarith [dist_nonneg (x := p) (y := c)]
+  obtain ⟨z, hz, hfix⟩ := brouwerFixedPoint_compactConvex_continuousOn (isCompact_closedBall c r)
+    (convex_closedBall c r) (nonempty_closedBall.2 hr) (f := fun z ↦ z - h z + p)
+    ((continuousOn_id.sub hh).add continuousOn_const) fun z hz ↦ by
+      rw [mem_closedBall, dist_eq_norm]
+      calc ‖z - h z + p - c‖ = ‖(z - h z) + (p - c)‖ := by congr 1; abel
+        _ ≤ ‖z - h z‖ + ‖p - c‖ := norm_add_le _ _
+        _ ≤ ε + (r - ε) := by
+          rw [← dist_eq_norm, ← dist_eq_norm, dist_comm]
+          exact add_le_add (hdist z hz) hp
+        _ = r := by ring
+  refine ⟨z, hz, ?_⟩
+  have hfix : z - h z + p = z := hfix
+  calc h z = h z + (z - h z + p - z) := by rw [hfix, sub_self, add_zero]
+    _ = p := by abel
+
 end TauCeti
