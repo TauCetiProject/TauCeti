@@ -37,6 +37,8 @@ semisimple.
 
 * `TauCeti.firstCoefficientHeckePairing_heckeTCompositeGamma0`: `T_n` pairs with `f` to `a_n(f)`.
 * `TauCeti.isPerfPair_firstCoefficientHeckePairing`: the pairing is perfect.
+* `TauCeti.span_range_heckeRingHomCuspCharSpace_heckeTCompositeGamma0`: the `T_n` for `n ≥ 1` span
+  `𝕋` as a vector space.
 * `TauCeti.finrank_cuspCharHeckeAlgebra`: `dim 𝕋 = dim S_k(N, χ)`.
 
 ## References
@@ -117,20 +119,38 @@ theorem firstCoefficientHeckePairing_mul (S T : cuspCharHeckeAlgebra k χ)
       firstCoefficientHeckePairing k χ S (T.val f) := by
   simp
 
+/-- A form `f` in `S_k(N, χ)` with `a₁(T_n f) = 0` for all `n ≥ 1` is zero. -/
+private theorem eq_zero_of_forall_qExpansionCoeffₗ_one_eq_zero {f : cuspFormCharSpace k χ}
+    (hf : ∀ n : ℕ+,
+      (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k 1).comp
+        (cuspFormCharSpace k χ).subtype
+        (heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) f) = 0) : f = 0 :=
+  Subtype.ext <| CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero one_pos
+    (one_mem_strictPeriods_Gamma1_map N) fun n hn ↦ by
+      rw [← firstCoefficientHeckePairing_heckeTCompositeGamma0 hn.ne',
+        firstCoefficientHeckePairing_apply]
+      simpa using hf ⟨n, hn⟩
+
 variable (k χ)
 
 /-- **The first-coefficient pairing is perfect**: the full Hecke algebra and `S_k(N, χ)` are dual to
 each other under `(T, f) ↦ a₁(T f)`. -/
 instance isPerfPair_firstCoefficientHeckePairing : (firstCoefficientHeckePairing k χ).IsPerfPair :=
   (cuspCharHeckeAlgebra k χ).isPerfPair_val_compr₂
-    (ℓ := (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k 1).comp
-      (cuspFormCharSpace k χ).subtype)
-    fun f hf ↦ Subtype.ext <| CuspForm.eq_zero_of_forall_pos_qExpansion_coeff_eq_zero one_pos
-      (one_mem_strictPeriods_Gamma1_map N) fun n hn ↦ by
-        rw [← firstCoefficientHeckePairing_heckeTCompositeGamma0 hn.ne',
-          firstCoefficientHeckePairing_apply]
-        simpa using hf ⟨_, heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_cuspCharHeckeAlgebra
-          k χ n⟩
+    fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffₗ_one_eq_zero fun n ↦
+      hf ⟨_, heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_cuspCharHeckeAlgebra k χ n⟩
+
+/-- **The `T_n` span the full Hecke algebra.** The operators `T_n` for `n ≥ 1`, which generate the
+full Hecke algebra of `S_k(N, χ)` as an algebra, already span it as a complex vector space. So two
+linear maps on it that agree at every `T_n` are equal. -/
+theorem span_range_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 :
+    Submodule.span ℂ (Set.range fun n : ℕ+ ↦
+        heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n)) =
+      (cuspCharHeckeAlgebra k χ).toSubmodule :=
+  Subalgebra.span_eq_toSubmodule_of_forall_eq_zero
+    (Set.range_subset_iff.mpr fun n ↦
+      heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_cuspCharHeckeAlgebra k χ n)
+    fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffₗ_one_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
 
 /-- The full Hecke algebra of `S_k(N, χ)` has the dimension of `S_k(N, χ)`. -/
 theorem finrank_cuspCharHeckeAlgebra :

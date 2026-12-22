@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Composite
 public import TauCeti.NumberTheory.ModularForms.Integral.Rational
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.RepresentationTheory.GaloisDescent.Coordinatewise
@@ -23,7 +24,9 @@ on `Γ₀(N)` with rational coefficients.
 The condition on `χ` is needed. The diamond translates `⟨u⟩ f = χ(u) f` of a form with coefficients
 in `K` have coefficients in `K`, so if `f ≠ 0` the values `χ(u)` lie in `K`. Conversely, when they
 do, every automorphism of `ℂ` fixing `K` fixes `χ`. It then acts on the `q`-expansions of
-`S_k(N, χ)`, and descent gives a basis with coefficients in `K`.
+`S_k(N, χ)`, and descent gives a basis with coefficients in `K`. This adapts the proof of
+`TauCeti.CuspForm.exists_basis_mem_definedOver_bot`, which gives a rational basis of `S_k(Γ₁(N))`,
+to the space of a single character and to coefficients in `K`.
 
 For every `χ` the space is stable under every Hecke operator `T_n`, by the divisor-sum formula for
 the coefficients of `T_n f`, whose terms involve only values of `χ`, powers of integers and
@@ -33,7 +36,6 @@ coefficients of `f`.
 
 * `TauCeti.CuspForm.charDefinedOver K k χ`: the forms of character `χ` with coefficients in `K`.
 * `TauCeti.CuspForm.charDefinedOverInclusion K k χ`: its inclusion into `S_k(N, χ)`.
-* `TauCeti.CuspForm.qExpansionCoeffDefinedOverₗ n`: the `n`-th coefficient, with values in `K`.
 
 ## Main results
 
@@ -75,6 +77,10 @@ theorem mem_charDefinedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ charDefinedOver K k χ ↔ f ∈ definedOver K N k ∧ f ∈ cuspFormCharSpace k χ :=
   Iff.rfl
 
+/-- The forms of character `χ` defined over `K` are among all the forms defined over `K`. -/
+theorem charDefinedOver_le_definedOver : charDefinedOver K k χ ≤ definedOver K N k :=
+  inf_le_left
+
 /-- **The character of a nonzero form defined over `K` takes its values in `K`**: the diamond
 translate `⟨u⟩ f = χ(u) f` is again defined over `K`. So `charDefinedOver K k χ` is zero unless `χ`
 takes its values in `K`. -/
@@ -100,22 +106,6 @@ theorem charDefinedOverInclusion_injective :
     Function.Injective (charDefinedOverInclusion K k χ) :=
   Submodule.inclusion_injective _
 
-/-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the forms
-of character `χ` defined over `K`. -/
-def qExpansionCoeffDefinedOverₗ (n : ℕ) : charDefinedOver K k χ →ₗ[K] K where
-  toFun f := ⟨(qExpansion 1 f.val).coeff n, mem_definedOver_iff.mp f.property.1 n⟩
-  map_add' f g := Subtype.ext <| by
-    simp [ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N)]
-  map_smul' c f := Subtype.ext <| by
-    simp [algebra_compatible_smul ℂ c,
-      ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N)]
-
-/-- In `ℂ`, the value of `qExpansionCoeffDefinedOverₗ n` is the `n`-th coefficient. -/
-@[simp]
-theorem coe_qExpansionCoeffDefinedOverₗ_apply (n : ℕ) (f : charDefinedOver K k χ) :
-    (qExpansionCoeffDefinedOverₗ n f : ℂ) = (qExpansion 1 f.val).coeff n :=
-  (rfl)
-
 variable [NeZero N]
 
 /-- The forms of character `χ` defined over `K` are a finite-dimensional `K`-space, and those
@@ -124,8 +114,13 @@ when `χ` has a value outside `K`. -/
 instance isLattice_charDefinedOver : (charDefinedOver K k χ).IsLattice ℂ :=
   inferInstanceAs ((definedOver K N k ⊓ (cuspFormCharSpace k χ).restrictScalars K).IsLattice ℂ)
 
+/-- The forms of character `χ` defined over `K` are a finite-dimensional `K`-space. -/
+instance finite_charDefinedOver : Module.Finite K (charDefinedOver K k χ) :=
+  Submodule.IsLattice.finite ℂ _
+
 /-- **The `K`-structure on `S_k(N, χ)`.** If `χ` takes its values in `K`, the forms of character `χ`
-defined over `K` span `S_k(N, χ)` over `ℂ`. -/
+defined over `K` span `S_k(N, χ)` over `ℂ`. The proof adapts that of
+`TauCeti.CuspForm.exists_basis_mem_definedOver_bot`. -/
 theorem span_charDefinedOver (hχ : ∀ u, (χ u : ℂ) ∈ K) :
     Submodule.span ℂ (charDefinedOver K k χ : Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) =
       cuspFormCharSpace k χ := by
@@ -136,15 +131,12 @@ theorem span_charDefinedOver (hχ : ∀ u, (χ u : ℂ) ∈ K) :
   -- an automorphism of `ℂ` fixing `K` fixes `χ`, so it conjugates forms of character `χ` to forms
   -- of character `χ`
   obtain ⟨b, hb⟩ := φ.exists_basis_apply_mem_range_algebraMap (K := K) fun τ f ↦ by
-    obtain ⟨g, hg⟩ := CuspForm.exists_qExpansion_diamondOpCusp_eq_map f.val τ.toRingEquiv
-    have hτ : (Units.map (τ.toRingEquiv : ℂ →* ℂ)).comp χ = χ :=
+    obtain ⟨g, hgχ, hg⟩ := exists_mem_cuspFormCharSpace_qExpansion_eq_map f.property τ.toRingEquiv
+    have hτ : (Units.map τ.toRingEquiv.toMonoidHom).comp χ = χ :=
       MonoidHom.ext fun u ↦ Units.ext (τ.commutes ⟨_, hχ u⟩)
-    refine ⟨⟨g, hτ ▸ mem_cuspFormCharSpace_of_qExpansion_diamond_eq_map
-      (τ.toRingEquiv : ℂ →+* ℂ) f.property hg⟩, funext fun n ↦ ?_⟩
-    simp [φ, qExpansion_eq_map_of_diamondOpCusp_eq_map hg]
-  rw [← (cuspFormCharSpace k χ).map_subtype_top, ← b.span_eq, Submodule.map_span]
-  refine Submodule.span_mono ?_
-  rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
+    exact ⟨⟨g, hτ ▸ hgχ⟩, funext fun n ↦ by simp [φ, hg]⟩
+  rw [← b.span_range_coe]
+  refine Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ ?_)
   exact ⟨mem_definedOver_iff.mpr fun n ↦ by simpa [φ] using hb i n, (b i).property⟩
 
 /-- If `χ` takes its values in `K`, the forms of character `χ` defined over `K` have dimension over
