@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.CenteredRarefaction.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
-import TauCeti.Analysis.PDE.CompressibleEuler.Dilation
 
 /-!
 # Invariances of families of centered rarefaction waves

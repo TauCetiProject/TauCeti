@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Algebra.GroupWithZero.Action.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Const
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -55,6 +56,8 @@ The main declarations are:
   spacing `κ` and the generator `L` of the level sets, with derivatives taken within a set;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`:
   `L u = 0`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.comp_smul_add`: the pullback of an acoustical
+  function along `q ↦ k q + b`, `k > 0`, is an acoustical function of the pulled back field;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
   for `κ`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa_polytropic`: its form
@@ -223,6 +226,21 @@ theorem IsAcousticalFunction.fderivWithin_apply_nonneg (hu : IsAcousticalFunctio
   have hφ := (abs_le.1 (by simpa only [Real.norm_eq_abs] using φ.le_opNorm (w - (κ p).2))).1
   rw [hsplit, hu.fderivWithin_apply_eq p hp]
   nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 hw)]
+
+/-- The pullback `q ↦ u (k q + b)`, `k > 0`, of an acoustical function on `W` is an acoustical
+function of the pulled back cone field on the preimage of `W`. -/
+theorem IsAcousticalFunction.comp_smul_add (hu : IsAcousticalFunction κ W u)
+    (hW : UniqueDiffOn ℝ W) {k : ℝ} (hk : 0 < k) (b : ℝ × E) :
+    IsAcousticalFunction (fun q ↦ κ (k • q + b)) ((fun q ↦ k • q + b) ⁻¹' W)
+      (fun q ↦ u (k • q + b)) := by
+  have hdu (q) (hq : k • q + b ∈ W) := fderivWithin_comp_smul_add hW hk.ne' hq
+    (hu.contDiffOn.differentiableOn one_ne_zero _ hq)
+  refine ⟨hu.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ ?_, fun q hq ↦ ?_⟩
+  · rw [hdu q hq, ContinuousLinearMap.smul_comp]
+    exact smul_ne_zero hk.ne' (hu.fderivWithin_comp_inr_ne_zero _ hq)
+  · rw [hdu q hq, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg hk.le, smul_apply,
+      hu.fderivWithin_apply_eq _ hq, smul_eq_mul]
+    ring
 
 section Transport
 
