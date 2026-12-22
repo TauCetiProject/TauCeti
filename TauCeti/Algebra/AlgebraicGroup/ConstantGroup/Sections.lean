@@ -20,7 +20,8 @@ empty scheme.
 
 * `TauCeti.ConstantGroup.groupSchemeSection`: the homomorphism from `G` to the global sections of
   the constant group scheme.
-* `TauCeti.ConstantGroup.deltaOpen`: the open of `Spec (G → R)` where the point is `g`.
+* `TauCeti.ConstantGroup.deltaOpen`: the open of `Spec (G → R)` where the point is `g`, the basic
+  open of the indicator function of `g` (`TauCeti.ConstantGroup.deltaOpen_def`).
 * `TauCeti.ConstantGroup.iSup_deltaOpen`: these opens cover.
 * `TauCeti.ConstantGroup.hom_Spec_eq_of_preimage_deltaOpen`: a morphism landing in the open of `g`
   factors through the section at `g`.
@@ -36,37 +37,17 @@ namespace TauCeti.ConstantGroup
 
 universe u
 
-section Eval
-
-variable (R : Type*) [CommRing R] (G : Type*) [Finite G]
-
-/-- The value of the indicator function of `g` at `g` is `1`. -/
-theorem eval_delta_self (g : G) : eval R G g (delta R G g) = 1 := by
-  classical
-  rw [eval_apply, functionAlgEquiv_delta, Pi.single_eq_same]
-
-/-- The value of the indicator function of `h` at `g ≠ h` is `0`. -/
-theorem eval_delta_of_ne {g h : G} (hgh : g ≠ h) : eval R G g (delta R G h) = 0 := by
-  classical
-  rw [eval_apply, functionAlgEquiv_delta, Pi.single_eq_of_ne hgh]
-
-variable {R G} in
-/-- A ring homomorphism from the functions on `G` that sends the indicator function of `g` to `1`
-factors through evaluation at `g`. -/
-theorem ringHom_eq_of_map_delta_eq_one {A : Type*} [CommRing A] {ψ : coordinateRing R G →+* A}
-    {g : G} (h : ψ (delta R G g) = 1) :
-    ψ = (ψ.comp (algebraMap R _)).comp (eval R G g).toRingHom := by
-  ext f
-  have hf := mul_delta f g
-  simpa [h] using congrArg ψ hf
-
-end Eval
-
 variable (R : Type u) [CommRing R] (G : Type u) [Finite G]
 
 /-- The open of the constant group scheme `Spec (G → R)` where the point is `g`. -/
 noncomputable def deltaOpen (g : G) : (Spec (.of (coordinateRing R G))).Opens :=
   (Spec _).basicOpen ((Scheme.ΓSpecIso _).inv (delta R G g))
+
+omit [Finite G] in
+/-- `deltaOpen R G g` is the basic open of the indicator function of `g`. -/
+theorem deltaOpen_def (g : G) :
+    deltaOpen R G g = (Spec _).basicOpen ((Scheme.ΓSpecIso _).inv (delta R G g)) :=
+  (rfl)
 
 variable {R G} in
 /-- A morphism to `Spec (G → R)` that lands in the open where the point is `g` factors through the
@@ -77,7 +58,7 @@ theorem hom_Spec_eq_of_preimage_deltaOpen {T : Scheme.{u}}
       Spec.map (CommRingCat.ofHom (eval R G g).toRingHom) := by
   let ψ : CommRingCat.of (coordinateRing R G) ⟶ Γ(T, ⊤) := (Scheme.ΓSpecIso _).inv ≫ b.appTop
   have hu : IsUnit (ψ (delta R G g)) := by
-    rw [deltaOpen, Scheme.preimage_basicOpen_top] at h
+    rw [deltaOpen_def, Scheme.preimage_basicOpen_top] at h
     exact T.toRingedSpace.isUnit_of_isUnit_germ ⊤ _ fun x hx ↦
       (T.toRingedSpace.mem_basicOpen _ x hx).mp (h.ge hx)
   have h₁ : ψ.hom (delta R G g) = 1 :=
@@ -87,6 +68,7 @@ theorem hom_Spec_eq_of_preimage_deltaOpen {T : Scheme.{u}}
     CommRingCat.hom_ext (ringHom_eq_of_map_delta_eq_one h₁).symm
   refine ext_of_isAffine ?_
   rw [← cancel_epi (Scheme.ΓSpecIso _).inv]
+  -- The left side is `ψ` by the definition of `ψ`.
   change ψ = _
   conv_lhs => rw [← h₂]
   simp only [ψ, Scheme.Hom.comp_appTop, ← Scheme.ΓSpecIso_inv_naturality_assoc]

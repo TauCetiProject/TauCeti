@@ -54,6 +54,12 @@ noncomputable def constantPoint {T : Over S} (p : T ⟶ (constant S G).X) :
     T.left ⟶ Spec (.of (coordinateRing (ULift.{u} ℤ) G)) :=
   p.left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G)
 
+/-- `constantPoint p` is the first component of `p` in the fibre product `G_S`, which is the base
+change of `Spec (G → ℤ)` to `S`. -/
+theorem constantPoint_def {T : Over S} (p : T ⟶ (constant S G).X) :
+    constantPoint p = p.left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G) :=
+  (rfl)
+
 /-- The morphism underlying a point is natural in the point. -/
 @[simp]
 theorem comp_constantPoint {T T' : Over S} (k : T' ⟶ T) (p : T ⟶ (constant S G).X) :

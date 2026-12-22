@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Presheaf.Basic
 public import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
-public import Mathlib.CategoryTheory.Functor.KanExtension.DenseIff
 public import TauCeti.CategoryTheory.Comma.Over.CostructuredArrow
 
 /-!
