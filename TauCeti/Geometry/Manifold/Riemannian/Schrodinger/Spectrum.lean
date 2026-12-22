@@ -230,7 +230,7 @@ theorem exists_hilbertBasis_smoothSchrodinger_eq_smul (V : C^∞⟮I, M; ℝ⟯)
     (isCoercive_shiftedForm_dirichletForm_add_potentialForm pV
       (lt_add_one ‖pV‖)).exists_hilbertBasis_formOperator (Q := dirichletForm + potentialForm pV)
       (c := ‖pV‖ + 1) isCompactOperator_toLp denseRange_toLp
-      (fun w v ↦ by simp [ContinuousLinearMap.shiftedForm_apply])
+      (ContinuousLinearMap.shiftedForm_apply toLp (dirichletForm + potentialForm pV) _)
       fun w v ↦ by simp [dirichletForm_comm w v, potentialForm_comm pV w v]
   have hmem (x : s) : w x ∈ (schrodingerFormPair pV).formEigenspace (μ x) :=
     mem_formEigenspace_schrodingerFormPair_iff.2 fun v ↦ by simpa using heq x v
@@ -279,6 +279,7 @@ theorem finite_setOf_eigenvalue_smoothSchrodinger_le (hu : ∀ i, toLp (ofSmooth
     (hμ : ∀ i, smoothSchrodinger I M V (u i) = μ i • u i) (C : ℝ) : {i | μ i ≤ C}.Finite :=
   (schrodingerFormPair (potentialClass V)).finite_setOf_eigenvalue_le
     (CompactFormPair.linearIndependent_of_orthonormal_inclusion
+      (P := schrodingerFormPair (potentialClass V))
       (CompactFormPair.orthonormal_inclusion_of_hilbertBasis b
         (inclusion_schrodingerFormPair_ofSmooth hu _)))
     (ofSmooth_mem_formEigenspace (potentialClass_ae_eq V) hμ) C
