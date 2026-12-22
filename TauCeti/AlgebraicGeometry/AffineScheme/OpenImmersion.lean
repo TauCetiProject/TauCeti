@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.OpenImmersion
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.Algebra.Category.Ring.Epi
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Flat.Epi
+
+/-!
+# Open immersions of affine schemes and fractions
+
+Let `φ : R → S` be a homomorphism of commutative rings for which `Spec φ : Spec S → Spec R` is an
+open immersion, and let `S` be nonzero. An affine open need not be a principal open, so `S` need not
+be a localization of `R`. Still, every element of `S` is a fraction `φ r / φ s`, in the sense that
+`φ s * a = φ r` with `φ s ≠ 0` (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
+
+If `R` is a domain, then `φ` is injective (`RingHom.injective_of_isOpenImmersion`) and `S` is a
+domain (`RingHom.isDomain_of_isOpenImmersion`), so `S` lies in the field of fractions of `R`.
+
+If `R` is normal, for instance an integrally closed domain, then an element of `S` that is integral
+over `R` lies in the image of `φ` (`RingHom.mem_range_of_isIntegralElem_of_isOpenImmersion`). In
+particular this holds for an element of `S` with a positive power in the image of `φ`
+(`RingHom.mem_range_of_pow_mem_range_of_isOpenImmersion`): a function on an affine open subscheme of
+`Spec R` with a power that extends to `Spec R` extends to `Spec R`.
+
+These are the properties of flat epimorphisms of `TauCeti.RingTheory.Flat.Epi`, read on spectra. The
+bridge is `AlgebraicGeometry.mono_SpecMap_iff_epi`: `Spec φ` is a monomorphism of schemes exactly
+when `φ` is an epimorphism of commutative rings.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+
+universe u
+
+/-- The morphism of affine schemes defined by a homomorphism `f` of commutative rings is a
+monomorphism of schemes exactly when `f` is an epimorphism of commutative rings. -/
+theorem AlgebraicGeometry.mono_SpecMap_iff_epi {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    Mono (Spec.map f) ↔ Epi f := by
+  rw [← op_mono_iff]
+  exact Scheme.Spec.mono_map_iff_mono f.op
+
+namespace RingHom
+
+variable {R S : Type u} [CommRing R] [CommRing S] (φ : R →+* S)
+  [IsOpenImmersion (Spec.map (CommRingCat.ofHom φ))]
+
+/-- The coordinate map of an affine open immersion is a flat epimorphism. -/
+private theorem flat_and_isEpi_of_isOpenImmersion :
+    letI := φ.toAlgebra
+    Module.Flat R S ∧ Algebra.IsEpi R S := by
+  let := φ.toAlgebra
+  have hflat : AlgebraicGeometry.Flat (Spec.map (CommRingCat.ofHom φ)) := inferInstance
+  have hepi : Epi (CommRingCat.ofHom φ) := (mono_SpecMap_iff_epi _).mp inferInstance
+  exact ⟨AlgebraicGeometry.Flat.SpecMap_iff.mp hflat, CommRingCat.epi_iff_epi.mp hepi⟩
+
+/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. Every element of `S` is a
+fraction of images of elements of `R`, with a denominator that does not vanish in `S`. -/
+theorem exists_map_ne_zero_mul_eq_of_isOpenImmersion [Nontrivial S] (a : S) :
+    ∃ r s : R, φ s ≠ 0 ∧ φ s * a = φ r := by
+  let := φ.toAlgebra
+  obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
+  exact Algebra.IsEpi.exists_algebraMap_notMem_mul_eq R bot_ne_top a
+
+/-- The coordinate map of a nonempty affine open subscheme of the spectrum of a domain is
+injective. -/
+theorem injective_of_isOpenImmersion [IsDomain R] [Nontrivial S] : Function.Injective φ := by
+  let := φ.toAlgebra
+  obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
+  exact FaithfulSMul.algebraMap_injective R S
+
+include φ in
+/-- The coordinate ring of a nonempty affine open subscheme of the spectrum of a domain is a
+domain. -/
+theorem isDomain_of_isOpenImmersion [IsDomain R] [Nontrivial S] : IsDomain S := by
+  let := φ.toAlgebra
+  obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
+  exact Algebra.IsEpi.isDomain_of_flat R
+
+/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `R` normal: the localizations of `R` at
+its prime ideals are integrally closed domains. An element of `S` that is integral over `R` lies in
+the image of `φ`. An integrally closed domain is normal by
+`TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`. -/
+theorem mem_range_of_isIntegralElem_of_isOpenImmersion
+    (hR : ∀ (p : Ideal R) [p.IsPrime],
+      IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p))
+    {a : S} (ha : φ.IsIntegralElem a) : a ∈ φ.range := by
+  let := φ.toAlgebra
+  obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
+  exact Algebra.IsEpi.mem_range_algebraMap_of_isIntegral hR ha
+
+/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `R` normal: the localizations of `R` at
+its prime ideals are integrally closed domains. An element of `S` with a positive power in the image
+of `φ` lies in the image of `φ`. An integrally closed domain is normal by
+`TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed`. -/
+theorem mem_range_of_pow_mem_range_of_isOpenImmersion
+    (hR : ∀ (p : Ideal R) [p.IsPrime],
+      IsDomain (Localization.AtPrime p) ∧ IsIntegrallyClosed (Localization.AtPrime p))
+    {a : S} {n : ℕ} (hn : n ≠ 0) (ha : a ^ n ∈ φ.range) : a ∈ φ.range := by
+  obtain ⟨r, hr⟩ := ha
+  let := φ.toAlgebra
+  have h : _root_.IsIntegral R (a ^ n) := hr ▸ isIntegral_algebraMap
+  exact φ.mem_range_of_isIntegralElem_of_isOpenImmersion hR (h.of_pow hn.pos)
+
+end RingHom

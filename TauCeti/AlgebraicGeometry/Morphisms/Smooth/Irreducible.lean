@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
+import TauCeti.RingTheory.Smooth.Regular
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Connected smooth schemes over a regular base are irreducible
@@ -23,6 +25,8 @@ base change to `AlgebraicClosure K` of a smooth `K`-scheme whenever that base ch
 * `TauCeti.AlgebraicGeometry.Smooth.irreducibleSpace_baseChange_algebraicClosure_of_connectedSpace`:
   for a smooth morphism `X ⟶ Spec K`, the base change of `X` to `AlgebraicClosure K` is
   irreducible if it is connected.
+* `TauCeti.isDomain_of_smooth`: a smooth algebra with connected spectrum over a regular ring, for
+  instance over a field, is a domain.
 
 ## Provenance
 
@@ -68,5 +72,16 @@ theorem Smooth.irreducibleSpace_baseChange_algebraicClosure_of_connectedSpace {K
   irreducibleSpace_of_connectedSpace (pullback.snd f _)
 
 end AlgebraicGeometry
+
+/-- A smooth algebra with connected spectrum over a regular ring is a domain. In particular, the
+coordinate ring of a connected affine scheme that is smooth over a field is a domain. -/
+theorem isDomain_of_smooth (R : Type*) {A : Type*} [CommRing R] [IsRegularRing R] [CommRing A]
+    [Algebra R A] [Algebra.Smooth R A] [ConnectedSpace (PrimeSpectrum A)] : IsDomain A := by
+  have : IsRegularRing A := IsRegularRing.of_smooth (R := R)
+  have : ConnectedSpace (Spec (.of A)) := ‹ConnectedSpace (PrimeSpectrum A)›
+  have : IrreducibleSpace (PrimeSpectrum A) :=
+    AlgebraicGeometry.irreducibleSpace_of_connected_of_isDomain_stalk (Spec (.of A))
+      fun _ ↦ inferInstance
+  exact PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace A
 
 end TauCeti
