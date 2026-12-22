@@ -38,10 +38,11 @@ The residual representation is taken on the presented group `TauCeti.IwasawaGrou
 
 * `TauCeti.Deformation.IsUnipotentInertiaNormalForm ρbar χ δ z`: the residual representation, the
   determinant and the elements `δ`, `z` of the coefficient ring are in the above normal form.
-* `TauCeti.Deformation.unipotentInertiaProblem h`: the deformation problem of lifts `ρ` with
-  `(ρ(τ) - 1) ^ 2 = 0` and determinant `χ`.
-* `TauCeti.Deformation.unipotentInertiaEquiv h A`: the lifts to `A` satisfying this problem
-  correspond to triples of elements of the maximal ideal of `A`.
+* `TauCeti.Deformation.unipotentInertiaProblem χ hτ hχ`: the deformation problem of lifts `ρ` with
+  `(ρ(τ) - 1) ^ 2 = 0` and determinant `χ`. It does not involve `δ` and `z`.
+* `TauCeti.Deformation.unipotentInertiaEquiv h A`: for a residual representation in normal form,
+  the lifts to `A` satisfying this problem correspond to triples of elements of the maximal ideal
+  of `A`.
 
 ## Main results
 
@@ -165,19 +166,23 @@ theorem exists_natCast_eq_zero : ∃ m : ℕ, m ≠ 0 ∧ (m : k) = 0 := by
 
 end IsUnipotentInertiaNormalForm
 
+variable (χ) in
 /-- The deformation problem of lifts `ρ` with unipotent inertia, `(ρ(τ) - 1) ^ 2 = 0`, and with
-determinant `χ`. -/
-noncomputable def unipotentInertiaProblem (h : IsUnipotentInertiaNormalForm ρbar χ δ z) :
+determinant `χ`, for a residual representation `ρbar` which satisfies both conditions. -/
+noncomputable def unipotentInertiaProblem
+    (hτ : ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0)
+    (hχ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g)) :
     DeformationProblem Λ ρbar :=
-  .unipotentAt Λ (iwasawaTau K) 2 h.coe_apply_iwasawaTau_sub_one_sq_eq_zero ⊓
-    .fixedDet χ h.det_residual_eq
+  .unipotentAt Λ (iwasawaTau K) 2 hτ ⊓ .fixedDet χ hχ
 
 /-- A lift satisfies the unipotent-inertia problem exactly when `(ρ(τ) - 1) ^ 2 = 0` and it has
 determinant `χ`. -/
 @[simp]
-theorem mem_unipotentInertiaProblem_obj_iff {h : IsUnipotentInertiaNormalForm ρbar χ δ z}
+theorem mem_unipotentInertiaProblem_obj_iff
+    {hτ : ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0}
+    {hχ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g)}
     {ρ : Lift ρbar A} :
-    ρ ∈ (unipotentInertiaProblem h).obj A ↔
+    ρ ∈ (unipotentInertiaProblem χ hτ hχ).obj A ↔
       ((ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) - 1) ^ 2 = 0 ∧
         ρ ∈ fixedDetLifts ρbar χ A := by
   simp [unipotentInertiaProblem]
@@ -186,8 +191,11 @@ section Coordinates
 
 variable (h : IsUnipotentInertiaNormalForm ρbar χ δ z)
 
-variable {ρ ρ' : Lift ρbar A} (hρ : ρ ∈ (unipotentInertiaProblem h).obj A)
-  (hρ' : ρ' ∈ (unipotentInertiaProblem h).obj A)
+variable {ρ ρ' : Lift ρbar A}
+  (hρ : ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+    h.det_residual_eq).obj A)
+  (hρ' : ρ' ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+    h.det_residual_eq).obj A)
 
 include h in
 private theorem isUnit_apply_iwasawaTau_apply (ρ : Lift ρbar A) :
@@ -271,7 +279,9 @@ private theorem exists_lift_of_intertwiningPair
     (hτ : (1 + p.val.1).map A.augmentation = ρbar (iwasawaTau K))
     (hσ : p.val.2.map A.augmentation = ρbar (iwasawaSigma K))
     (hdet : p.val.2.det = algebraMap Λ A.obj.left (χ (iwasawaSigma K))) :
-    ∃ ρ : Lift ρbar A, ρ ∈ (unipotentInertiaProblem h).obj A ∧
+    ∃ ρ : Lift ρbar A,
+      ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+        h.det_residual_eq).obj A ∧
       (ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) = 1 + p.val.1 ∧
       (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) = p.val.2 := by
   obtain ⟨hN, -, hΦ⟩ := mem_intertwiningPairsFinTwo_iff.mp p.property
@@ -318,7 +328,9 @@ variable (A) in
 private theorem exists_pairCoords_eq (a : A.obj.left) (b : A.obj.leftˣ)
     (c : A.obj.left) (ha : A.augmentation a = 0) (hb : A.augmentation b = 1)
     (hc : A.augmentation c = algebraMap Λ k z) :
-    ∃ (ρ : Lift ρbar A) (hρ : ρ ∈ (unipotentInertiaProblem h).obj A),
+    ∃ (ρ : Lift ρbar A)
+      (hρ : ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+        h.det_residual_eq).obj A),
       pairCoords h hρ = (a, b, algebraMap Λ A.obj.left δ, c) := by
   obtain ⟨p, hp⟩ := (intertwiningPairsFinTwoEquiv (Nat.card 𝓀[K] : A.obj.left)).surjective
     (a, b, algebraMap Λ A.obj.left δ, c)
@@ -345,7 +357,9 @@ private theorem exists_pairCoords_eq (a : A.obj.left) (b : A.obj.leftˣ)
 
 /-- The three coordinates of a lift, as elements of the maximal ideal. -/
 private noncomputable def coords
-    (ρ : {ρ : Lift ρbar A // ρ ∈ (unipotentInertiaProblem h).obj A}) :
+    (ρ : {ρ : Lift ρbar A //
+      ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+        h.det_residual_eq).obj A}) :
     Fin 3 → maximalIdeal A.obj.left :=
   ![⟨(pairCoords h ρ.property).1, augmentation_eq_zero_iff.mp (by
       simp [pairCoords_fst, h.coe_apply_iwasawaTau, -augmentation_eq_zero_iff])⟩,
@@ -382,11 +396,15 @@ with `ρ(τ) - 1 = !![a, b; -a² / b, -a]` and `ρ(σ) = !![q * δ, c; 0, δ]` i
 `((ρ(τ) - 1) e₂, e₂)`, the triple is `(a, b - 1, c - z)`. The correspondence is natural in `A`
 (`TauCeti.Deformation.coe_unipotentInertiaEquiv_map_apply`). -/
 noncomputable def unipotentInertiaEquiv (A : ArtinLocalAlg Λ k) :
-    {ρ : Lift ρbar A // ρ ∈ (unipotentInertiaProblem h).obj A} ≃
+    {ρ : Lift ρbar A //
+      ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+        h.det_residual_eq).obj A} ≃
       (Fin 3 → maximalIdeal A.obj.left) :=
   Equiv.ofBijective (coords h) ⟨coords_injective h, coords_surjective h⟩
 
-variable (ρ : {ρ : Lift ρbar A // ρ ∈ (unipotentInertiaProblem h).obj A})
+variable (ρ : {ρ : Lift ρbar A //
+  ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+    h.det_residual_eq).obj A})
 
 /-- The first coordinate is the upper left entry of `ρ(τ) - 1`. -/
 @[simp]
@@ -462,7 +480,7 @@ theorem coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma (x : Fin 3 → maximal
 
 /-- The coordinates are natural in the coefficient algebra. -/
 theorem coe_unipotentInertiaEquiv_map_apply (f : A ⟶ B) (i : Fin 3) :
-    (unipotentInertiaEquiv h B ⟨ρ.val.map f, (unipotentInertiaProblem h).map_mem f ρ.property⟩ i :
+    (unipotentInertiaEquiv h B ⟨ρ.val.map f, DeformationProblem.map_mem _ f ρ.property⟩ i :
         B.obj.left) = f.hom.left.hom (unipotentInertiaEquiv h A ρ i) := by
   fin_cases i <;> simp [(isUnit_apply_iwasawaTau_apply h ρ.val).map_ringInverse]
 
@@ -472,15 +490,18 @@ coefficient algebras, every lift to `B` satisfying the unipotent-inertia problem
 one to `A`. -/
 theorem exists_map_eq_of_mem_unipotentInertiaProblem (f : A ⟶ B)
     (hf : Function.Surjective f.hom.left.hom) {ρ : Lift ρbar B}
-    (hρ : ρ ∈ (unipotentInertiaProblem h).obj B) :
-    ∃ ρ' ∈ (unipotentInertiaProblem h).obj A, Lift.map f ρ' = ρ := by
+    (hρ : ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+      h.det_residual_eq).obj B) :
+    ∃ ρ' ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+      h.det_residual_eq).obj A,
+      Lift.map f ρ' = ρ := by
   choose x hx using fun i ↦ hf (unipotentInertiaEquiv h B ⟨ρ, hρ⟩ i)
   have hx' (i : Fin 3) : x i ∈ maximalIdeal A.obj.left := by
     rw [← augmentation_eq_zero_iff, ← augmentation_hom_apply f, hx, augmentation_eq_zero_iff]
     exact Subtype.property _
   refine ⟨((unipotentInertiaEquiv h A).symm fun i ↦ ⟨x i, hx' i⟩).val, Subtype.property _,
     congrArg Subtype.val ((unipotentInertiaEquiv h B).injective
-      (a₁ := ⟨_, (unipotentInertiaProblem h).map_mem f (Subtype.property _)⟩) (a₂ := ⟨ρ, hρ⟩)
+      (a₁ := ⟨_, DeformationProblem.map_mem _ f (Subtype.property _)⟩) (a₂ := ⟨ρ, hρ⟩)
       (funext fun i ↦ Subtype.ext ?_))⟩
   rw [coe_unipotentInertiaEquiv_map_apply, Equiv.apply_symm_apply, hx]
 
@@ -489,7 +510,8 @@ include h in
 /-- The Frobenius trace of a lift with unipotent inertia and determinant `χ` satisfies
 `q * (tr ρ(σ))² = (1 + q)² * χ(σ)`. -/
 theorem natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem {ρ : Lift ρbar A}
-    (hρ : ρ ∈ (unipotentInertiaProblem h).obj A) :
+    (hρ : ρ ∈ (unipotentInertiaProblem χ h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+      h.det_residual_eq).obj A) :
     (Nat.card 𝓀[K] : A.obj.left) *
         (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left).trace ^ 2 =
       (1 + Nat.card 𝓀[K]) ^ 2 * algebraMap Λ A.obj.left (χ (iwasawaSigma K)) := by
