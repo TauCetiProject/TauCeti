@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
 
 /-!
@@ -18,21 +19,32 @@ maps that factor through the span of `k`. So it depends only on this span and on
 splitting `D'` of `V₀` over `V₁` the zero term of the composite `D ∘ D'` is the zero term for `D`
 followed by the one for `D'`.
 
+For base-adapted splittings the same holds for the real zero terms, the values at `0` in the real
+mixed models of the induced splittings (`TauCeti.IsotropicSplitting.IsAdapted.mixedModel`), since
+these are determined by the zero terms. In particular hyperbolic planes can be removed from `V` one
+at a time or all at once.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_eq_of_ι_eq`: two splittings of `V` over `V₀` with
   the same core embedding and `kᴴ J k' = 0` induce the same zero term.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_comp`: the zero term induced by a composite
   splitting is the composite of the zero terms.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.mixedModel_homSource_slice_zero_eq_of_ι_eq`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.mixedModel_homSource_slice_zero_eq_comp`: the same for
+  the real zero terms of base-adapted splittings.
 
 ## References
 
 Ported from `New.Space.Splitting.zeroTerm_homSource_congr` and
-`New.Space.Splitting.zeroTerm_homSource_comp` in `src/Lib/Weil/DualPair/MixedModel.lean` of
+`New.Space.Splitting.zeroTerm_homSource_comp` in `src/Lib/Weil/DualPair/MixedModel.lean`, and
+`New.Exchange.realSlice_zero_congr` and `New.Exchange.realSlice_zero_comp` in
+`src/New/Determinant/Exchange/RemovingPlanes.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). The source
 fixes `θ` and `θ₀` to be the canonical theta functionals; here `θ` is any lattice invariant form,
-and the forms on the cores are any theta functionals.
+and the forms on the cores are any theta functionals. The source of the real statements asks the
+columns of `k'` to be among those of `k`; here `k'ᴴ J k = 0` suffices.
 -/
 
 public section
@@ -78,10 +90,12 @@ theorem zeroTerm_homSource_eq_of_ι_eq {D' : IsotropicSplitting V.gram V₀.gram
     (hι : D'.ι = D.ι) (hk : D'.kᴴ * V.gram * D.k = 0) :
     (D'.homSource T).zeroTerm W μ' θ θ₀ = (D.homSource T).zeroTerm W μ θ θ₀ := by
   refine (D.homSource T).zeroTerm_eq_of_ι_eq W μ μ' hθ h₄ h₇ hθ₀ ?_ ?_
-  · rw [homSource_ι, homSource_ι, ιCoord_def, ιCoord_def, hι]
+  · simp only [homSource_ι, ιCoord_def, hι]
   · -- The product of the frames is `J_T⁻¹ ⊗ (k'ᴴ J k)ᵀ`.
-    rw [← lCoord_def, homSource_lCoord, homSource_k, ← mul_kronecker_mul, ← transpose_mul,
-      lCoord_def, hk, transpose_zero, kronecker_zero]
+    have hk' : D'.lCoord * D.k = 0 := by rwa [lCoord_def]
+    rw [← lCoord_def]
+    simp only [homSource_lCoord, homSource_k, ← mul_kronecker_mul, ← transpose_mul, hk',
+      transpose_zero, kronecker_zero]
 
 include h₄ h₇ hθ hθ₀ in
 /-- **Induced zero terms in stages**: for splittings `D` of `V` over `V₀` along `p` and `D'` of `V₀`
@@ -107,13 +121,61 @@ theorem zeroTerm_homSource_comp (D' : IsotropicSplitting V₀.gram V₁.gram q)
   have : IsProbabilityMeasure μC := ⟨Measure.addHaarMeasure_self⟩
   rw [← zeroTerm_comp W μ μ' hθ h₄ h₇ hθ₀ hθ₁ (D.homSource T) (D'.homSource T) μC]
   refine zeroTerm_eq_of_ι_eq W μC μ'' hθ h₄ h₇ hθ₁ _ ?_ ?_
-  · rw [comp_ι, homSource_ι, homSource_ι, homSource_ι, ιCoord_comp, ← mul_kronecker_mul,
-      Matrix.one_mul, transpose_mul]
+  · simp only [comp_ι, homSource_ι, ιCoord_comp, ← mul_kronecker_mul, Matrix.one_mul,
+      transpose_mul]
   · -- The frame of the composite of the induced splittings is orthogonal to that of `D ∘ D'`.
-    rw [← lCoord_def, lCoord_comp, homSource_lCoord, homSource_lCoord, homSource_ιCoord,
-      homSource_k, lCoord_comp, fromRows_mul, ← mul_kronecker_mul, ← mul_kronecker_mul,
-      ← mul_kronecker_mul, ← transpose_mul, ← transpose_mul, ← transpose_mul]
-    simp [fromRows_mul, Matrix.mul_assoc]
+    rw [← lCoord_def]
+    simp [lCoord_comp, fromRows_mul, ← mul_kronecker_mul, ← transpose_mul, Matrix.mul_assoc]
+
+/-! ### Real zero terms -/
+
+section Real
+
+variable {D μ μ'} [DecidableEq (InfinitePlace E)]
+
+/-- **The real zero term on a space of maps depends only on `ι` and the span of `k`**: let `D` and
+`D'` be base-adapted splittings of `V` over `V₀` with the same core embedding and `k'ᴴ J k = 0`, for
+instance with the columns of `k'` among those of `k`. Then the induced splittings of `Hom(V, T)`
+over `Hom(V₀, T)` have the same value at `0` in their real mixed models. -/
+theorem IsBaseAdapted.mixedModel_homSource_slice_zero_eq_of_ι_eq (hD : IsBaseAdapted V V₀ D)
+    {D' : IsotropicSplitting V.gram V₀.gram q} (hD' : IsBaseAdapted V V₀ D') (hι : D'.ι = D.ι)
+    (hk : D'.kᴴ * V.gram * D.k = 0) (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0)
+    (hT'0 : (D'.homSource T).slice W μ' θ θ₀ 0 ≠ 0) :
+    ((isAdapted_homSource D' T hD').mixedModel W h₄ h₇
+        ((D'.homSource T).isMixedLaw_slice W μ' hθ hθ₀) hT'0).slice 0 =
+      ((isAdapted_homSource D T hD).mixedModel W h₄ h₇
+        ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice 0 := by
+  refine (isAdapted_homSource D T hD).mixedModel_slice_zero_eq_of_apply_zero_eq W h₄ h₇ _ _ _
+    (isAdapted_homSource D' T hD') _ ?_
+  rw [slice_zero, slice_zero, D.zeroTerm_homSource_eq_of_ι_eq T W μ μ' h₄ h₇ hθ hθ₀ hι hk]
+
+/-- **Real zero terms on a space of maps in stages**: let `D` be a base-adapted splitting of `V`
+over `V₀` and `D'` one of `V₀` over `V₁`. The value at `0` in the real mixed model of the splitting
+of `Hom(V, T)` over `Hom(V₁, T)` induced by `D ∘ D'` is the value at `0` in that of the one induced
+by `D`, followed by the value at `0` in that of the one induced by `D'`. -/
+theorem IsBaseAdapted.mixedModel_homSource_slice_zero_eq_comp (hD : IsBaseAdapted V V₀ D)
+    {D' : IsotropicSplitting V₀.gram V₁.gram q} (hD' : IsBaseAdapted V₀ V₁ D')
+    {μ'' : Measure (((n' × (p ⊕ q) → InfiniteAdeleRing E) × (n' × (p ⊕ q) → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (n' × (p ⊕ q))).rationalVectors.range)}
+    [IsProbabilityMeasure μ''] [μ''.IsAddRightInvariant]
+    {ν₁ : Measure (((n' × n₁ → InfiniteAdeleRing E) × (n' × n₁ → 𝔸ᶠ[E])) ⧸
+      (V₁.hom T).rationalVectors.range)}
+    [IsProbabilityMeasure ν₁] [ν₁.IsAddRightInvariant]
+    (hθ₁ : IsThetaFunctional (V₁.hom T).rationalVectors ν₁ θ₁)
+    (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0) (hT'0 : (D'.homSource T).slice W μ' θ₀ θ₁ 0 ≠ 0)
+    (hT''0 : ((D.comp D').homSource T).slice W μ'' θ θ₁ 0 ≠ 0) :
+    ((isAdapted_homSource (D.comp D') T (hD.comp hD')).mixedModel W h₄ h₇
+        (((D.comp D').homSource T).isMixedLaw_slice W μ'' hθ hθ₁) hT''0).slice 0 =
+      ((isAdapted_homSource D' T hD').mixedModel W h₄ h₇
+          ((D'.homSource T).isMixedLaw_slice W μ' hθ₀.isLatticeInvariant hθ₁) hT'0).slice 0 ∘L
+        ((isAdapted_homSource D T hD).mixedModel W h₄ h₇
+          ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice 0 := by
+  refine (isAdapted_homSource D T hD).mixedModel_slice_zero_eq_comp W h₄ h₇ _ _ _
+    (isAdapted_homSource D' T hD') _ _ (isAdapted_homSource (D.comp D') T (hD.comp hD')) _ ?_
+  rw [slice_zero, slice_zero, slice_zero,
+    D.zeroTerm_homSource_comp T W μ μ' h₄ h₇ hθ hθ₀ D' μ'' hθ₁]
+
+end Real
 
 end IsotropicSplitting
 
