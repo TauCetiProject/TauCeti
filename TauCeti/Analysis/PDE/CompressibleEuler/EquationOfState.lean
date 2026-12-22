@@ -255,6 +255,34 @@ theorem contDiffOn_densityDerivative (e : EquationOfState) :
   ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_fst
     (m := ∞) (by simp)).contDiffWithinAt
 
+/-- The derivative of pressure in the entropy variable with density fixed. -/
+noncomputable def entropyDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
+  deriv (fun s ↦ e.pressure (z.1, s)) z.2
+
+/-- The entropy derivative is computed at fixed density. -/
+theorem entropyDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
+    e.entropyDerivative z = deriv (fun s ↦ e.pressure (z.1, s)) z.2 := (rfl)
+
+/-- The entropy derivative is smooth on the constitutive domain. -/
+theorem contDiffOn_entropyDerivative (e : EquationOfState) :
+    ContDiffOn ℝ ∞ e.entropyDerivative e.domain := fun z hz ↦
+  ((e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).contDiffAt_deriv_snd
+    (m := ∞) (by simp)).contDiffWithinAt
+
+/-- At every admissible state, the pressure differential applied to a variation `y = (r, σ)` of
+density and entropy is `∂_ρP r + ∂_sP σ`. -/
+theorem fderiv_pressure_apply (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain)
+    (y : ℝ × ℝ) :
+    fderiv ℝ e.pressure z y = e.densityDerivative z * y.1 + e.entropyDerivative z * y.2 := by
+  have hd : DifferentiableAt ℝ e.pressure z :=
+    (e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)
+  have hs : e.entropyDerivative z = fderiv ℝ e.pressure z (0, 1) :=
+    (hd.hasFDerivAt.comp_hasDerivAt z.2
+      ((hasDerivAt_const z.2 z.1).prodMk (hasDerivAt_id z.2))).deriv
+  rw [e.densityDerivative_eq_fderiv hz, hs, mul_comm _ y.1, mul_comm _ y.2, ← smul_eq_mul,
+    ← smul_eq_mul, ← map_smul, ← map_smul, ← map_add]
+  simp
+
 /-- The sound speed determined by the density derivative of pressure. -/
 noncomputable def soundSpeed (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
   Real.sqrt (e.densityDerivative z)
@@ -312,6 +340,12 @@ end EquationOfState
 theorem BarotropicEquationOfState.densityDerivative_toEquationOfState
     (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
     e.toEquationOfState.densityDerivative z = deriv e.pressure z.1 := (rfl)
+
+/-- The pressure of an entropy-independent extension has zero entropy derivative. -/
+@[simp]
+theorem BarotropicEquationOfState.entropyDerivative_toEquationOfState
+    (e : BarotropicEquationOfState) (z : ℝ × ℝ) : e.toEquationOfState.entropyDerivative z = 0 :=
+  deriv_const z.2 (e.pressure z.1)
 
 /-- An entropy-independent extension keeps the barotropic sound speed. -/
 @[simp]
@@ -437,6 +471,13 @@ entropy. -/
     (hz : 0 < z.1) :
     (idealGas k γ hk hγ).pressure z = k * Real.exp z.2 * z.1 ^ γ :=
   BarotropicEquationOfState.polytropic_pressure _ γ (mul_pos hk (Real.exp_pos _)) hγ hz
+
+/-- At a positive density, the entropy derivative of the ideal-gas pressure is the pressure. -/
+theorem entropyDerivative_idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) {z : ℝ × ℝ}
+    (hz : 0 < z.1) :
+    (idealGas k γ hk hγ).entropyDerivative z = k * Real.exp z.2 * z.1 ^ γ := by
+  rw [entropyDerivative_def, funext fun s ↦ idealGas_pressure k γ hk hγ (z := (z.1, s)) hz]
+  exact (((Real.hasDerivAt_exp z.2).const_mul k).mul_const (z.1 ^ γ)).deriv
 
 /-- On positive densities, the ideal-gas law at entropy `s` is the polytropic law with
 coefficient `k exp s`. -/
