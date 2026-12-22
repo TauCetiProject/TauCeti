@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Basis
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SerrePresentation
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Dimension
@@ -67,34 +67,16 @@ private theorem lie_raising_lowering_of_ne (i j : Fin r) (hij : i ≠ j) :
 Cartan matrix, with the same numbering as the pinned Lie algebra. -/
 theorem isSerreSystem_rootGenerator :
     IsSerreSystem ℚ (CartanMatrix.A r)ᵀ (cartanGenerator r)
-      (fun i => rootGenerator r (.inl i)) (fun i => rootGenerator r (.inr i)) where
-  lie_H_H := lie_cartan_cartan r
-  lie_E_F_self i := (isSl2Triple_rootGenerator r i).lie_e_f
-  lie_E_F_of_ne := lie_raising_lowering_of_ne r
-  lie_H_E i j := by
-    simpa only [rootGeneratorWeight_inl, Int.cast_smul_eq_zsmul,
-      Matrix.transpose_apply] using lie_cartanGenerator_rootGenerator r (.inl j) i
-  lie_H_F i j := by
-    simpa only [rootGeneratorWeight_inr, Int.cast_neg, neg_smul,
-      Int.cast_smul_eq_zsmul, Matrix.transpose_apply] using
-      lie_cartanGenerator_rootGenerator r (.inr j) i
-  ad_pow_lie_E_E i j := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · rw [Matrix.transpose_apply]
-      exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-        (isSl2Triple_rootGenerator r i)
-        (by rw [lie_cartanGenerator_rootGenerator, rootGeneratorWeight_inl])
-        (by rw [← lie_skew, lie_raising_lowering_of_ne r j i hij.symm, neg_zero])
-  ad_pow_lie_F_F i j := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · rw [Matrix.transpose_apply]
-      exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-        (isSl2Triple_rootGenerator r i).symm
-        (by rw [neg_lie, lie_cartanGenerator_rootGenerator, rootGeneratorWeight_inr,
-            Int.cast_neg, neg_smul, neg_neg])
-        (lie_raising_lowering_of_ne r i j hij)
+      (fun i => rootGenerator r (.inl i)) (fun i => rootGenerator r (.inr i)) :=
+  .of_isNoetherian (fun i => congrFun (CartanMatrix.A_diag r) i) (lie_cartan_cartan r)
+    (fun i => (isSl2Triple_rootGenerator r i).lie_e_f) (lie_raising_lowering_of_ne r)
+    (fun i j => by
+      simpa only [rootGeneratorWeight_inl, Int.cast_smul_eq_zsmul,
+        Matrix.transpose_apply] using lie_cartanGenerator_rootGenerator r (.inl j) i)
+    (fun i j => by
+      simpa only [rootGeneratorWeight_inr, Int.cast_neg, neg_smul,
+        Int.cast_smul_eq_zsmul, Matrix.transpose_apply] using
+        lie_cartanGenerator_rootGenerator r (.inr j) i)
 
 private theorem isSerreSystem_pinned :
     IsSerreSystem ℚ (DynkinType.A r).cartanMatrixᵀ (cartanGenerator r)

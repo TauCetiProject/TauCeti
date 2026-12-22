@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.Algebra.Lie.Presentation.Serre
 import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 import TauCeti.LinearAlgebra.Matrix.WeightSupport
 
 /-!
@@ -1046,33 +1046,10 @@ theorem loweringMatrix_eq_zero (i : B) (hi : ¬ ∃ a, T.weight a i = -1) :
 matrix.** -/
 theorem isSerreSystem :
     TauCeti.IsSerreSystem ℤ T.cartanMatrix T.cartanGeneratorMatrix T.raisingMatrix
-      T.loweringMatrix where
-  lie_H_H := fun _ _ ↦ (Matrix.commute_diagonal _ _).lie_eq
-  lie_E_F_self := T.lie_raisingMatrix_loweringMatrix_self
-  lie_E_F_of_ne := T.lie_raisingMatrix_loweringMatrix_of_ne
-  lie_H_E := T.lie_cartanGeneratorMatrix_raisingMatrix
-  lie_H_F := T.lie_cartanGeneratorMatrix_loweringMatrix
-  ad_pow_lie_E_E i j := by
-    by_cases hi : ∃ a, T.weight a i = -1
-    · rcases eq_or_ne i j with rfl | hij
-      · simp
-      · exact TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-          (T.isSl2Triple i hi) (T.lie_cartanGeneratorMatrix_raisingMatrix i j)
-          (by rw [← lie_skew, T.lie_raisingMatrix_loweringMatrix_of_ne j i hij.symm, neg_zero])
-    · rw [T.raisingMatrix_eq_zero i hi]
-      simp
-  ad_pow_lie_F_F i j := by
-    by_cases hi : ∃ a, T.weight a i = -1
-    · rcases eq_or_ne i j with rfl | hij
-      · simp
-      · exact TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-          (T.isSl2Triple i hi).symm
-          (by
-            rw [neg_lie, T.lie_cartanGeneratorMatrix_loweringMatrix i j, neg_neg]
-            simp only [Int.cast_id])
-          (T.lie_raisingMatrix_loweringMatrix_of_ne i j hij)
-    · rw [T.loweringMatrix_eq_zero i hi]
-      simp
+      T.loweringMatrix :=
+  .of_isNoetherian T.cartanMatrix_diag (fun _ _ ↦ (Matrix.commute_diagonal _ _).lie_eq)
+    T.lie_raisingMatrix_loweringMatrix_self T.lie_raisingMatrix_loweringMatrix_of_ne
+    T.lie_cartanGeneratorMatrix_raisingMatrix T.lie_cartanGeneratorMatrix_loweringMatrix
 
 variable [DecidableEq B]
 

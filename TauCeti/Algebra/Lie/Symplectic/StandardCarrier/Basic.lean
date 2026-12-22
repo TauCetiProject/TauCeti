@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CoordinateLattice
 public import TauCeti.Algebra.Lie.UniversalEnveloping.MatrixRepresentation
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.C.Datum
 import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Matrix.Single
+import TauCeti.Algebra.Lie.Presentation.Serre.Noetherian
 
 /-!
 # Type-C standard generators and full-weight lattice
@@ -512,38 +513,21 @@ theorem isSerreSystem_rootGenerator :
     IsSerreSystem ℚ (CartanMatrix.C (n + 1))ᵀ
       (cartanGenerator n)
       (fun i => rootGenerator n (.inl i))
-      (fun i => rootGenerator n (.inr i)) where
-  lie_H_H i j := by
-    apply Subtype.ext
-    simpa only [LieSubalgebra.coe_bracket, val_cartanGenerator, Submodule.coe_zero] using
-      lie_cartanGeneratorMatrix_cartanGeneratorMatrix n i j
-  lie_E_F_self i := (isSl2Triple_rootGenerator n i).lie_e_f
-  lie_E_F_of_ne i j hij := lie_rootGenerator_inl_inr_of_ne n i j hij
-  lie_H_E i j := by
-    rw [transpose_apply]
-    simpa only [rootGeneratorWeight_inl, Int.cast_smul_eq_zsmul] using
-      lie_cartanGenerator_rootGenerator n (.inl j) i
-  lie_H_F i j := by
-    rw [transpose_apply]
-    simpa only [rootGeneratorWeight_inr, Int.cast_smul_eq_zsmul, neg_zsmul] using
-      lie_cartanGenerator_rootGenerator n (.inr j) i
-  ad_pow_lie_E_E i j := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · rw [transpose_apply]
-      exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-        (isSl2Triple_rootGenerator n i)
-        (by rw [lie_cartanGenerator_rootGenerator, rootGeneratorWeight_inl])
-        (by rw [← lie_skew, lie_rootGenerator_inl_inr_of_ne n j i hij.symm, neg_zero])
-  ad_pow_lie_F_F i j := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · rw [transpose_apply]
-      exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero
-        (isSl2Triple_rootGenerator n i).symm
-        (by rw [neg_lie, lie_cartanGenerator_rootGenerator, rootGeneratorWeight_inr,
-            Int.cast_neg, neg_smul, neg_neg])
-        (lie_rootGenerator_inl_inr_of_ne n i j hij)
+      (fun i => rootGenerator n (.inr i)) :=
+  .of_isNoetherian (fun i => by rw [transpose_apply, CartanMatrix.C_diag])
+    (fun i j => by
+      apply Subtype.ext
+      simpa only [LieSubalgebra.coe_bracket, val_cartanGenerator, Submodule.coe_zero] using
+        lie_cartanGeneratorMatrix_cartanGeneratorMatrix n i j)
+    (fun i => (isSl2Triple_rootGenerator n i).lie_e_f) (lie_rootGenerator_inl_inr_of_ne n)
+    (fun i j => by
+      rw [transpose_apply]
+      simpa only [rootGeneratorWeight_inl, Int.cast_smul_eq_zsmul] using
+        lie_cartanGenerator_rootGenerator n (.inl j) i)
+    (fun i j => by
+      rw [transpose_apply]
+      simpa only [rootGeneratorWeight_inr, Int.cast_smul_eq_zsmul, neg_zsmul] using
+        lie_cartanGenerator_rootGenerator n (.inr j) i)
 
 /-- The action of a numbered simple root generator on the standard module, written in coordinate
 vectors. -/
