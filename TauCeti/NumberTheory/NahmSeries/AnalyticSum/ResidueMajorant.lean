@@ -58,11 +58,12 @@ odd.
 * `TauCeti.ofReal_residueMajorant_one`: the case `m = 1`.
 * `TauCeti.norm_analyticNahmSum_le_residueMajorant_one`: the bound for the Nahm sum on horizontal
   lines.
-* `TauCeti.norm_analyticNahmSum_le_residueMajorant`,
-  `TauCeti.norm_analyticNahmSum_div_add_le_residueMajorant`: the bound near a primitive `m`-th root
-  of unity, and on the radial path `a / m + i t / (2π)` to `e(a / m)`.
-* `TauCeti.norm_analyticNahmSum_le_residueMajorant_of_le_two`: the same bound with the constant `1`
-  for `m ≤ 2`.
+* `TauCeti.norm_analyticNahmSum_le_mul_residueMajorant`,
+  `TauCeti.norm_analyticNahmSum_div_add_le_mul_residueMajorant`: the bound near a primitive `m`-th
+  root of unity, and on the radial path `a / m + i t / (2π)` to `e(a / m)`.
+* `TauCeti.norm_analyticNahmSum_le_residueMajorant_of_le_two`,
+  `TauCeti.norm_analyticNahmSum_div_add_le_residueMajorant_of_le_two`: the same bounds with the
+  constant `1` for `m ≤ 2`.
 
 ## References
 
@@ -292,7 +293,8 @@ theorem norm_analyticNahmSum_le_residueMajorant_one (D : NahmDatum ℝ ι) {τ :
     simp
   have hq₁ : Real.exp (-(2 * π * τ.im)) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 ht.le)
   simpa using norm_analyticNahmSum_le_of_le_norm_qPochhammer D 1 hτ one_pos fun n ↦ by
-    simpa using qPochhammer_le_norm_of_norm_le hq.le hq₁ hq.le hq₁ n
+    simpa only [Nat.cast_one, one_pow, one_mul, Nat.div_one] using
+      qPochhammer_le_norm_of_norm_le hq.le hq₁ hq.le hq₁ n
 
 /-- The comparison of `norm_analyticNahmSum_le_of_le_norm_qPochhammer` in terms of the root
 `ζ = e(Re τ)` and `x = exp(-2π Im τ)`, for which `e(τ) = ζ x` and `x ^ m² = exp(-m² t)` with
@@ -310,9 +312,7 @@ private theorem norm_analyticNahmSum_le_of_le_norm_qPochhammer_mul (D : NahmDatu
     congr 1
     conv_lhs => rw [← Complex.re_add_im τ]
     push_cast
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination (2 * π * (τ.im : ℂ)) * I_sq
   have hx : Real.exp (-(2 * π * τ.im)) ^ m ^ 2 = Real.exp (-(m ^ 2 * (2 * π * τ.im))) := by
     rw [← Real.exp_natCast_mul]
     push_cast
@@ -330,7 +330,7 @@ private theorem norm_analyticNahmSum_le_of_le_norm_qPochhammer_mul (D : NahmDatu
 The constant is `c_m ^ (-N)` for the constant `c_m = exp(-m²) / m ^ m` of
 `IsPrimitiveRoot.exp_neg_div_mul_qPochhammer_le_norm`. It depends only on `m` and `N`, not on the
 root, on `t` or on the datum. -/
-theorem norm_analyticNahmSum_le_residueMajorant (D : NahmDatum ℝ ι) {m : ℕ} (hm : m ≠ 0)
+theorem norm_analyticNahmSum_le_mul_residueMajorant (D : NahmDatum ℝ ι) {m : ℕ} (hm : m ≠ 0)
     {τ : ℂ} (hτ : 0 < τ.im) (hζ : IsPrimitiveRoot (cexp (2 * π * I * τ.re)) m) :
     ‖analyticNahmSum D τ‖ ≤
       (Real.exp (m ^ 2) * m ^ m) ^ Fintype.card ι * residueMajorant D m (2 * π * τ.im) := by
@@ -353,21 +353,41 @@ theorem norm_analyticNahmSum_le_residueMajorant_of_le_two (D : NahmDatum ℝ ι)
     exact hζ.qPochhammer_le_norm_of_le_two hm hm₂ (Real.exp_pos _).le
       (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))) n
 
-/-- **The Nahm sum on the radial path to `e(a / m)`.** For `a` coprime to `m ≠ 0` and `t > 0`,
-
-`‖f(a / m + i t / (2π))‖ ≤ (exp(m²) m ^ m) ^ N M_{A,B,C;m}(t)`. -/
-theorem norm_analyticNahmSum_div_add_le_residueMajorant (D : NahmDatum ℝ ι) {a : ℤ} {m : ℕ}
-    (hm : m ≠ 0) (ha : IsCoprime a m) {t : ℝ} (ht : 0 < t) :
-    ‖analyticNahmSum D ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ))‖ ≤
-      (Real.exp (m ^ 2) * m ^ m) ^ Fintype.card ι * residueMajorant D m t := by
+/-- On the radial path `τ = a / m + i t / (2π)`, with `a` coprime to `m ≠ 0` and `t > 0`, the point
+`τ` lies in the upper half-plane, `2π Im τ = t`, and `e(Re τ)` is a primitive `m`-th root of
+unity. -/
+private theorem radialPath_facts {a : ℤ} {m : ℕ} (hm : m ≠ 0) (ha : IsCoprime a m) {t : ℝ}
+    (ht : 0 < t) :
+    0 < ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ)).im ∧
+      2 * π * ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ)).im = t ∧
+      IsPrimitiveRoot (cexp (2 * π * I * ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ)).re)) m := by
   have hre : ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ)).re = a / m := by
     rw [add_re, ofReal_re, I_mul_re, ofReal_im, neg_zero, add_zero]
   have him : ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ)).im = t / (2 * π) := by
     rw [add_im, ofReal_im, I_mul_im, ofReal_re, zero_add]
-  have h2π : 2 * π * (t / (2 * π)) = t := by field_simp
-  have hζ := Complex.isPrimitiveRoot_exp_of_isCoprime a m hm ha
-  have := norm_analyticNahmSum_le_residueMajorant D hm (by rw [him]; positivity)
-    (by rw [hre]; push_cast; exact hζ)
-  rwa [him, h2π] at this
+  refine ⟨by rw [him]; positivity, by rw [him]; field_simp, ?_⟩
+  rw [hre]
+  push_cast
+  exact Complex.isPrimitiveRoot_exp_of_isCoprime a m hm ha
+
+/-- **The Nahm sum on the radial path to `e(a / m)`.** For `a` coprime to `m ≠ 0` and `t > 0`,
+
+`‖f(a / m + i t / (2π))‖ ≤ (exp(m²) m ^ m) ^ N M_{A,B,C;m}(t)`. -/
+theorem norm_analyticNahmSum_div_add_le_mul_residueMajorant (D : NahmDatum ℝ ι) {a : ℤ} {m : ℕ}
+    (hm : m ≠ 0) (ha : IsCoprime a m) {t : ℝ} (ht : 0 < t) :
+    ‖analyticNahmSum D ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ))‖ ≤
+      (Real.exp (m ^ 2) * m ^ m) ^ Fintype.card ι * residueMajorant D m t := by
+  obtain ⟨hτ, h2π, hζ⟩ := radialPath_facts hm ha ht
+  have := norm_analyticNahmSum_le_mul_residueMajorant D hm hτ hζ
+  rwa [h2π] at this
+
+/-- **The Nahm sum on the radial path to `±1`.** For `m ≤ 2`, `a` coprime to `m ≠ 0` and `t > 0`,
+the bound `‖f(a / m + i t / (2π))‖ ≤ M_{A,B,C;m}(t)` holds with the constant `1`. -/
+theorem norm_analyticNahmSum_div_add_le_residueMajorant_of_le_two (D : NahmDatum ℝ ι) {a : ℤ}
+    {m : ℕ} (hm : m ≠ 0) (hm₂ : m ≤ 2) (ha : IsCoprime a m) {t : ℝ} (ht : 0 < t) :
+    ‖analyticNahmSum D ((a / m : ℝ) + I * ((t / (2 * π) : ℝ) : ℂ))‖ ≤ residueMajorant D m t := by
+  obtain ⟨hτ, h2π, hζ⟩ := radialPath_facts hm ha ht
+  have := norm_analyticNahmSum_le_residueMajorant_of_le_two D hm hm₂ hτ hζ
+  rwa [h2π] at this
 
 end TauCeti
