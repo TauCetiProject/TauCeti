@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -201,21 +202,6 @@ theorem coinvariantsScalarExtension_injective
   rw [h]
   exact hinj
 
-/-- A submodule of a flat module with flat quotient is flat. -/
-private theorem flat_of_flat_quotient {M : Type*} [AddCommGroup M] [Module R M]
-    [Module.Flat R M] (K : Submodule R M) [Module.Flat R (M ⧸ K)] : Module.Flat R K := by
-  rw [Module.Flat.iff_rTensor_preserves_injective_linearMap]
-  intro X Y _ _ _ _ f hf
-  -- The inclusion `X ⊗ K → X ⊗ M` is injective because the quotient `M ⧸ K` is flat.
-  have hK : Function.Injective (K.subtype.lTensor X) :=
-    LinearMap.lTensor_injective_of_exact_of_flat K.mkQ K.mkQ_surjective _ K.injective_subtype
-      (LinearMap.exact_subtype_mkQ K) X
-  have h : K.subtype.lTensor Y ∘ₗ f.rTensor K = f.rTensor M ∘ₗ K.subtype.lTensor X := by
-    rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
-  refine Function.Injective.of_comp (f := K.subtype.lTensor Y) ?_
-  rw [← LinearMap.coe_comp, h, LinearMap.coe_comp]
-  exact (Module.Flat.rTensor_preserves_injective_linearMap f hf).comp hK
-
 /-- **Invariants commute with every change of coefficients if the cokernel is flat.** If `H` and
 `A` are flat and the cokernel of `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra
 `S` the canonical map from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of
@@ -228,7 +214,8 @@ noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R 
   AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
     ⟨by
       -- The range of the defect is flat: the module `A ⊗ H` is flat, and so is the cokernel.
-      have : Module.Flat R (LinearMap.range (defect R H A)) := flat_of_flat_quotient R _
+      have : Module.Flat R (LinearMap.range (defect R H A)) :=
+        (LinearMap.range (defect R H A)).flat_of_flat_quotient
       have : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
         rw [toSubmodule_coinvariants]
         exact flat_quotient_fixedSubcomodule_of_flat_range R H A
