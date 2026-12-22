@@ -53,6 +53,19 @@ open scoped Nat
 
 namespace TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure
 
+/-- A nonempty finite subset of `(a, b)` lies in a closed interval `[c, d]` with
+`a < c < d < b`. -/
+private theorem exists_Icc_of_finset_subset_Ioo {a b : ℝ} (S : Finset ℝ) (hne : S.Nonempty)
+    (hS : ∀ y ∈ S, y ∈ Ioo a b) : ∃ c d, a < c ∧ c < d ∧ d < b ∧ ∀ y ∈ S, y ∈ Icc c d := by
+  have hmin := (hS _ (S.min'_mem hne)).1
+  have hmax := (hS _ (S.max'_mem hne)).2
+  have hle := S.min'_le_max' hne
+  refine ⟨(a + S.min' hne) / 2, (b + S.max' hne) / 2, by linarith, by linarith, by linarith,
+    fun y hy ↦ ?_⟩
+  have := S.min'_le y hy
+  have := S.le_max' y hy
+  constructor <;> linarith
+
 variable {μ : Measure ℝ} (hμ : IsOrthogonalityMeasure μ)
 include hμ
 
@@ -103,23 +116,8 @@ private theorem exists_mem_Ioo_sub_eval_eq {a b : ℝ} (hab : ∀ᵐ x ∂μ, x 
     simp only [S, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and]
     rintro y (rfl | ⟨i, rfl⟩)
     exacts [ht, hμ.zeros_mem_Ioo hab n i]
-  have hne : S.Nonempty := Finset.insert_nonempty _ _
-  set c := (a + S.min' hne) / 2
-  set d := (b + S.max' hne) / 2
-  have hac : a < c := by have := (hS _ (S.min'_mem hne)).1; simp only [c]; linarith
-  have hdb : d < b := by have := (hS _ (S.max'_mem hne)).2; simp only [d]; linarith
-  have hcd : c < d := by
-    have := S.min'_le_max' hne
-    have := (hS _ (S.min'_mem hne)).1
-    have := (hS _ (S.max'_mem hne)).2
-    simp only [c, d]
-    linarith
-  have hSc (y : ℝ) (hy : y ∈ S) : y ∈ Icc c d := by
-    have := S.min'_le y hy
-    have := S.le_max' y hy
-    have := (hS _ (S.min'_mem hne)).1
-    have := (hS _ (S.max'_mem hne)).2
-    constructor <;> simp only [c, d] <;> linarith
+  obtain ⟨c, d, hac, hcd, hdb, hSc⟩ :=
+    exists_Icc_of_finset_subset_Ioo S (Finset.insert_nonempty _ _) hS
   have hsub : Icc c d ⊆ Icc a b := Icc_subset_Icc hac.le hdb.le
   have hderiv {k : ℕ} (hk : k ≤ 2 * n) {y : ℝ} (hy : y ∈ Icc c d) :
       iteratedDerivWithin k f (Icc c d) y = iteratedDerivWithin k f (Icc a b) y :=
