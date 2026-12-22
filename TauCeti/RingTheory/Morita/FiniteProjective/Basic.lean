@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Morita.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
+public import TauCeti.RingTheory.Morita.SingleObj
 
 /-!
 # Modules over the category of finitely generated projective modules
@@ -23,7 +24,10 @@ For an algebra over a commutative ring `R`, the comparison of finitely generated
 one-object categories of the opposite rings, this shows that two `R`-algebras are Morita
 equivalent exactly when their categories of finitely generated projective left modules are
 `R`-linearly equivalent
-(`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`).
+(`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`). The last step
+uses that two `R`-algebras are Morita equivalent exactly when the module categories of their
+one-object categories are `R`-linearly equivalent
+(`TauCeti.isMoritaEquivalent_iff_exists_linear_modCatEquivalence`).
 
 ## References
 
@@ -144,7 +148,6 @@ theorem exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent
   rw [(finiteProjectiveModulesEquivProj A).exists_linear_congr R
       (finiteProjectiveModulesEquivProj B),
     ← ModCat.exists_linear_equivalence_iff_exists_linear_projEquivalence,
-    ← (moduleCatEquivModCat A).exists_linear_congr R (moduleCatEquivModCat B)]
-  exact ⟨fun ⟨e, _⟩ ↦ ⟨⟨⟨e, inferInstance⟩⟩⟩, fun ⟨⟨m⟩⟩ ↦ ⟨m.eqv, m.linear⟩⟩
+    isMoritaEquivalent_iff_exists_linear_modCatEquivalence]
 
 end TauCeti

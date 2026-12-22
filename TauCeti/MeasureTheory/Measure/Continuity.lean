@@ -33,10 +33,11 @@ For a finite measure, the Boolean indicators of finite partial unions converge t
 of the countable union in measure. More generally, for an increasing family of measurable sets
 whose union has finite measure, the measure of the symmetric difference of each set with the union
 tends to zero. By continuity from below, if almost every point lies in `G n` for all large `n`,
-then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`.
-Similarly, a bound on the measure of an event which increases with a countable set of indices, and
-which is the union of its values on the finite subsets, follows from the same bound for these
-finite subsets.
+then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`. Similarly, if
+almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
+has measure tending to the total mass. Finally, a bound on the measure of an event which increases
+with a countable set of indices, and which is the union of its values on the finite subsets, follows
+from the same bound for these finite subsets.
 
 ## Main statements
 
@@ -53,6 +54,8 @@ finite subsets.
   then the points of `Y` lying in `G n` for all `n ≥ N` have measure close to `μ Y` for large `N`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
+* `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
+  above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
 -/
 
 @[expose] public section
@@ -207,5 +210,22 @@ theorem mul_measure_le_of_forall_finset {ι : Type*} {G : Set ι → Set X} (hG 
       hG (by simp), hG (by simp)⟩
   rw [hGS, hdir.measure_iUnion, ENNReal.mul_iSup]
   exact iSup_le fun F ↦ h F.val F.property
+
+/-- If almost every path `t ↦ f t x` of a family of functions into an archimedean ordered semiring
+is bounded above, then the measure of the set of points whose whole path lies below `n` tends to
+the total mass `μ univ` as `n → ∞`. No measurability is needed. -/
+theorem tendsto_measure_setOf_forall_le_natCast {T R : Type*} [Semiring R] [PartialOrder R]
+    [IsOrderedRing R] [Archimedean R] {f : T → X → R}
+    (hbdd : ∀ᵐ x ∂μ, BddAbove (Set.range fun t ↦ f t x)) :
+    Tendsto (fun n : ℕ ↦ μ {x | ∀ t, f t x ≤ n}) atTop (𝓝 (μ univ)) := by
+  have hmono : Monotone fun n : ℕ ↦ {x | ∀ t, f t x ≤ n} :=
+    fun m n hmn x hx t ↦ (hx t).trans (Nat.mono_cast hmn)
+  have hunion : μ (⋃ n : ℕ, {x | ∀ t, f t x ≤ n}) = μ univ := by
+    refine le_antisymm (measure_mono (subset_univ _)) (measure_mono_ae ?_)
+    filter_upwards [hbdd] with x ⟨b, hb⟩ _
+    obtain ⟨n, hn⟩ := exists_nat_ge b
+    exact mem_iUnion.2 ⟨n, fun t ↦ (hb ⟨t, rfl⟩).trans hn⟩
+  rw [← hunion]
+  exact tendsto_measure_iUnion_atTop hmono
 
 end TauCeti

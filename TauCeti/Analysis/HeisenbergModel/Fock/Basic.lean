@@ -83,6 +83,7 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
   `TauCeti.Fock.continuous_weilRep`: the bounds `|Δ_∞(u)| ≤ ‖u‖^{|ι|}` and
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
+* `TauCeti.Fock.weilRep_eq_integral`: the Weil operator of `g` as an integral of coherent states.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
 * `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
@@ -110,10 +111,16 @@ formula in place of the source's accretive Gaussian integral.
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`weilRep_eq_integral` is adapted from a step of `New.Fock.fockMoment_realWeil_le` in
+`src/Lib/Weil/Fock/WeightedNorms.lean` of the same repository and commit.
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
+`holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
+`det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
+`src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
 
 ## References
 
@@ -632,6 +639,12 @@ theorem norm_holomorphicCoord_apply (x : ι → ℂ) (i : ι) : ‖holomorphicCo
   simp only [holomorphicCoord]
   split_ifs <;> simp
 
+/-- Negating the signs conjugates the holomorphic coordinates: `ζ_{-ε}(x) = conj ∘ ζ_ε(x)`. -/
+theorem holomorphicCoord_neg_left (x : ι → ℂ) :
+    holomorphicCoord (-ε) x = conj ∘ holomorphicCoord ε x := by
+  funext i
+  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
+
 @[simp]
 theorem holomorphicCoord_holomorphicCoord (x : ι → ℂ) :
     holomorphicCoord ε (holomorphicCoord ε x) = x := by
@@ -836,6 +849,10 @@ theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : �
     ext i j
     simp
   rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of `uᵀ` has the determinant of that of `u`. -/
+theorem det_negBlock_transpose (u : Matrix ι ι ℂ) : (negBlock ε uᵀ).det = (negBlock ε u).det := by
+  rw [negBlock, negBlock, ← transpose_submatrix, det_transpose]
 
 /-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
 concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
@@ -1153,6 +1170,14 @@ theorem norm_weilRep_le (g : unitaryGroup ε) :
 theorem continuous_weilRep :
     Continuous fun p : unitaryGroup ε × FockSpace ε ↦ weilRep ε p.1 p.2 :=
   ReproducingModel.continuous_weilRep _ _
+
+/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
+theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
+    weilRep ε g v = multiplier ε g • ∫ y, v y •
+      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
+  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
+    HeisenbergDatum.Representation.integrated_apply]
+  simp only [HeisenbergDatum.Representation.twist_apply]
 
 /-- The overlap of `ω_ε(u) e` with the vacuum is the inverse of the determinant of the block
 `u₋₋` of `u` on the coordinates of sign `-1`. -/

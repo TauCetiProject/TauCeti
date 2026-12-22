@@ -407,8 +407,7 @@ private theorem analyticAt_one_thetaSum_diff
   obtain ⟨δ, hδ, C, _, hdiff⟩ := exists_abs_thetaSum_sub_thetaSum_le_mul_rpow d hr₁
   have hdiff_on := TauCeti.differentiableOn_integral_mul_cpow
     ((IdeleGroup.principalSubgroup (𝓞 K) K).cutoffMeasure (ideleHaar K))
-    coe_ideleNorm_pos (continuous_coe_ideleNorm (K := K)).measurable.aemeasurable
-    (α := 1 - δ) fun σ hσ ↦
+    coe_ideleNorm_pos (α := 1 - δ) fun σ hσ ↦
       integrable_thetaSum_diff_mul_rpow hχ₀ d hcnorm hdiff (hint_r (σ + δ) (by linarith))
   exact hdiff_on.analyticAt
     ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by simp [hδ]))

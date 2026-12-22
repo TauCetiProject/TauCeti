@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power.Complex
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.ContourIntegral
 
 /-!
@@ -43,6 +43,9 @@ two edges of the cut combined and Mathlib's counterclockwise circle integral, th
 real-axis formula `LinearPMap.negPow_eq_integral_resolvent`; the identity for `r > 0` is its
 deformation onto the contour (`CFC.cfc_cpow_eq_integral_Ioi_sub_circleIntegral`). The other
 negative powers follow from the semigroup laws `CFC.cfc_cpow_add` and `LinearPMap.negPow_add`.
+In terms of the complex negative powers `LinearPMap.negCpow`, the same formula is
+`LinearPMap.negCpow_eq_integral_Ioi_add_circleIntegral_resolvent`, and the integer composition
+`LinearPMap.negCpow_add_natCast` gives the other exponents with positive real part.
 
 ## References
 
@@ -105,6 +108,23 @@ theorem cfc_cpow_greenOperator_eq_integral_Ioi_add_circleIntegral_resolvent {z :
         (hunit (sphere_subset_closedBall hw)), _root_.smul_neg, neg_one_smul, neg_neg]
   rw [CFC.cfc_cpow_eq_integral_Ioi_sub_circleIntegral hG hz hz1 hr fun w hw ↦ hunit hw, hray,
     hcirc, _root_.smul_neg, sub_neg_eq_add]
+
+/-- **Seeley's contour integral for the complex negative powers.** For a strictly positive
+operator `A` with compact resolvent, `0 < re s < 1` and `0 ≤ r` with `r ‖G‖ < 1` for the Green
+operator `G`,
+
+`A^{-s} = (sin (π s) / π) ∫_r^∞ t ^ (-s) (A + t)⁻¹ dt + (i / 2π) ∮_{|z| = r} z ^ (-s) (z - A)⁻¹ dz`.
+
+Here `(A + t)⁻¹ = -LinearPMap.resolvent A (-t)` and `(z - A)⁻¹ = LinearPMap.resolvent A z`. This is
+`LinearPMap.cfc_cpow_greenOperator_eq_integral_Ioi_add_circleIntegral_resolvent` written with
+`LinearPMap.negCpow`. -/
+theorem negCpow_eq_integral_Ioi_add_circleIntegral_resolvent {s : ℂ} (hs : 0 < s.re)
+    (hs1 : s.re < 1) {r : ℝ} (hr : 0 ≤ r) (hrG : r * ‖A.greenOperator hA h‖ < 1) :
+    A.negCpow hA h s = (sin (π * s) / π) •
+        (∫ t in Ioi r, (t : ℂ) ^ (-s) • -A.resolvent (-(t : ℂ))) +
+      (I / (2 * π)) • ∮ z in C(0, r), z ^ (-s) • A.resolvent z := by
+  rw [negCpow_def]
+  exact cfc_cpow_greenOperator_eq_integral_Ioi_add_circleIntegral_resolvent hpos hker hs hs1 hr hrG
 
 /-- **Seeley's contour integral for the negative powers.** For a strictly positive operator `A`
 with compact resolvent, `0 < σ < 1` and `0 ≤ r` with `r ‖G‖ < 1` for the Green operator `G`,

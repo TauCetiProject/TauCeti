@@ -6,33 +6,48 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+import Mathlib.Algebra.Polynomial.Bivariate
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.LinearAlgebra.End.Regular
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 
 /-!
-# Macdonald's first difference operator commutes with the others
+# Macdonald's difference operators commute
 
 Let `R` be a commutative domain and `q t : R`. We prove that Macdonald's difference operators
-`D_N^1` and `D_N^r` commute on symmetric polynomials in `N` variables, for all `r`
-(`TauCeti.Macdonald.difference_one_commutes`). As the operators take values in rational functions,
-the statement is about the polynomials `g = D_N^r f` and `h = D_N^1 f`: it says that
-`D_N^1 g = D_N^r h`.
+`D_N^r` and `D_N^s` commute on symmetric polynomials in `N` variables, for all `r` and `s` and all
+values of `q` and `t` (`TauCeti.Macdonald.difference_commutes`). As the operators take values in
+rational functions, the statement is about the polynomials `g = D_N^r f` and `h = D_N^s f`: it says
+that `D_N^s g = D_N^r h`.
 
-For generic `q` and `t` the operator `D_N^1` has distinct eigenvalues on symmetric polynomials, and
-then the commutation makes each of its eigenvectors an eigenvector of every `D_N^r`.
+So the `D_N^r` generate a commutative algebra of operators on symmetric polynomials. For generic `q`
+and `t`, its joint eigenvectors are the scalar multiples of the Macdonald polynomials.
 
 ## Proof
 
-Write `c_I` for the coefficient `∏_{i ∈ I, k ∉ I} (t xᵢ - xₖ) / (xᵢ - xₖ)` and `τ_I` for the
-`q`-shift of the variables in `I`. When `q` is a unit other than `1`, `τ_I` extends to rational
-functions, and `D_N^1 D_N^r f` and `D_N^r D_N^1 f` are, up to the same power of `t`, the sums over
-`j` and `|I| = r` of `c_{j} τ_{j}(c_I) τ_{j} τ_I f` and `c_I τ_I(c_{j}) τ_I τ_{j} f`. The summands
-with `j ∈ I` agree. The summands with `j ∉ I` are grouped by the set `K = I ∪ {j}`, for which
-`τ_{j} τ_I = τ_K`, and the sums of their coefficients over `j ∈ K` agree by a partial-fraction
-identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`). This applies to the indeterminate
-`q = X` in the fraction field of `R[X]`, and every value of `q` in `R` is a specialization of it
-(`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
+*The case `s = 1`.* Write `c_I` for the coefficient `∏_{i ∈ I, k ∉ I} (t xᵢ - xₖ) / (xᵢ - xₖ)` and
+`τ_I` for the `q`-shift of the variables in `I`. When `q` is a unit other than `1`, `τ_I` extends to
+rational functions, and `D_N^1 D_N^r f` and `D_N^r D_N^1 f` are, up to the same power of `t`, the
+sums over `j` and `|I| = r` of `c_{j} τ_{j}(c_I) τ_{j} τ_I f` and `c_I τ_I(c_{j}) τ_I τ_{j} f`. The
+summands with `j ∈ I` agree. The summands with `j ∉ I` are grouped by the set `K = I ∪ {j}`, for
+which `τ_{j} τ_I = τ_K`, and the sums of their coefficients over `j ∈ K` agree by a partial-fraction
+identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`).
+
+*Generic parameters.* On the symmetric polynomials of degree `n`, the operator `D_N^1` is triangular
+in the basis of the monomial symmetric polynomials `m_λ`, with diagonal coefficients
+`∑ᵢ q^{λᵢ} t^{N-1-i}` (`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`).
+For indeterminates `q` and `t` these are distinct, so the characteristic polynomial of `D_N^1` is
+squarefree, and any two endomorphisms that commute with `D_N^1`, such as `D_N^r` and `D_N^s`,
+commute with each other (`Module.End.commute_of_commute_of_commute`).
+
+*All parameters.* Every pair of values of `q` and `t` in `R` is a specialization of the pair of
+indeterminates (`TauCeti.Macdonald.algebraMap_map_eq_difference_map`).
 
 ## References
 
@@ -41,17 +56,20 @@ identity (`TauCeti.Macdonald.sum_prod_mul_sub_div_mul_div_comm`). This applies t
   deduced from their joint eigenvectors, the Macdonald polynomials.
 * S. N. M. Ruijsenaars, *Complete integrability of relativistic Calogero–Moser systems and elliptic
   function identities*, Comm. Math. Phys. 110 (1987), 191–213: the reduction of the commutation of
-  such difference operators to functional equations for their coefficients, the route taken here.
+  such difference operators to functional equations for their coefficients, the route taken here for
+  `s = 1`.
 -/
 
 public section
 
-open Finset MvPolynomial
+open Finset MvPolynomial YoungDiagram
 open scoped Polynomial
 
 namespace TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R] {N : ℕ}
+
+/-! ### The first operator commutes with the others -/
 
 /-- For a unit `q`, the shift of the variables in `I` as an automorphism of the total fraction
 ring. -/
@@ -238,59 +256,166 @@ private theorem difference_one_commutes_of_unit {q : Rˣ} (hq : q ≠ 1) (t : R)
           shiftEquiv_shift_comm q _ {_}]
         exact sum_congr rfl fun I _ ↦ sum_congr rfl fun j _ ↦ by ring
 
-/-- The commutation of `D_N^1` and `D_N^r` over `R[X]` for `q = X`, which is a unit in the fraction
-field of `R[X]`. -/
-private theorem difference_one_commutes_X (t : R[X]) (r : ℕ) {f g h : MvPolynomial (Fin N) R[X]}
-    (hgs : g.IsSymmetric) (hhs : h.IsSymmetric)
-    (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) R[X])) g =
-      difference Polynomial.X t r f)
-    (hh : algebraMap _ (FractionRing (MvPolynomial (Fin N) R[X])) h =
-      difference Polynomial.X t 1 f) :
-    (difference Polynomial.X t 1 g : FractionRing (MvPolynomial (Fin N) R[X])) =
-      difference Polynomial.X t r h := by
-  obtain ⟨u, -, hu⟩ := difference_preserves Polynomial.X t 1 g hgs
-  obtain ⟨v, -, hv⟩ := difference_preserves Polynomial.X t r h hhs
-  let F := FractionRing R[X]
-  have hinj := IsFractionRing.injective R[X] F
-  let ξ : Fˣ := Units.mk0 (algebraMap R[X] F Polynomial.X)
-    ((map_ne_zero_iff _ hinj).2 Polynomial.X_ne_zero)
-  have hξ : ξ ≠ 1 := fun h ↦ Polynomial.X_ne_C 1 (hinj (by simpa [ξ] using congrArg Units.val h))
-  -- It suffices to compare the two sides after extending the coefficients to `F`.
-  rw [← hu, ← hv]
-  refine congrArg _ (map_injective _ hinj (IsFractionRing.injective _
-    (FractionRing (MvPolynomial (Fin N) F)) ?_))
-  rw [algebraMap_map_eq_difference_map _ hu, algebraMap_map_eq_difference_map _ hv]
-  exact difference_one_commutes_of_unit hξ _ r (algebraMap_map_eq_difference_map _ hg)
-    (algebraMap_map_eq_difference_map _ hh)
+/-! ### The operators commute for generic parameters -/
 
-/-- **Macdonald's first difference operator commutes with the others** on symmetric polynomials:
-if `f` is symmetric and `g` and `h` are the polynomials `D_N^r f` and `D_N^1 f`, then
-`D_N^1 g = D_N^r h`. -/
-theorem difference_one_commutes (q t : R) (r : ℕ) {f g h : MvPolynomial (Fin N) R}
+omit [IsDomain R] in
+/-- The diagonal coefficients `∑ᵢ q^{λᵢ} t^{N-1-i}` of `D_N^1` for indeterminates `q` and `t`
+separate the partitions `λ` with at most `N` parts. Here `q` is the variable of `R[X]` and `t` is
+the variable of `R[X][X]`. -/
+private theorem injOn_sum_C_X_pow_mul_X_pow [Nontrivial R] {n : ℕ} :
+    Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
+      (.C .X : R[X][X]) ^ (ofPartition lam).rowLen i * .X ^ (N - 1 - (i : ℕ)))
+      {lam | lam.parts.card ≤ N} := by
+  intro lam hlam mu hmu h
+  refine ofPartition_injective (rowLen_injective (funext fun i ↦ ?_))
+  by_cases hi : i < N
+  · -- The coefficient of `t^{N-1-i}` is `q^{λᵢ}`.
+    have hcoeff (nu : n.Partition) : (∑ j : Fin N, (.C .X : R[X][X]) ^ (ofPartition nu).rowLen j *
+        .X ^ (N - 1 - (j : ℕ))).coeff (N - 1 - i) = .X ^ (ofPartition nu).rowLen i := by
+      simp only [← Polynomial.C_pow, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+      rw [sum_eq_single_of_mem (⟨i, hi⟩ : Fin N) (mem_univ _) fun j _ hj ↦ ite_eq_right fun h ↦
+        hj (Fin.ext (by dsimp only; omega)), ite_eq_left rfl]
+    have hX := congrArg (fun p ↦ (p.coeff (N - 1 - i)).natDegree) h
+    simpa only [hcoeff, Polynomial.natDegree_X_pow] using hX
+  · have hzero (nu : n.Partition) (hnu : nu.parts.card ≤ N) : (ofPartition nu).rowLen i = 0 :=
+      Nat.eq_zero_of_not_pos fun h ↦ hi ((rowLen_ofPartition_pos_iff.1 h).trans_le hnu)
+    rw [hzero lam hlam, hzero mu hmu]
+
+open scoped PartitionLex in
+/-- `D_N^r` as an endomorphism of the symmetric polynomials of degree `n`. Its matrix in the basis
+of the monomial symmetric polynomials is upper triangular for the lexicographic order. -/
+private theorem exists_end_algebraMap_eq_difference (q t : R) (r n : ℕ) :
+    ∃ T : Module.End R (symmetricHomogeneousSubmodule (Fin N) R n),
+      (∀ p, algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (T p : MvPolynomial (Fin N) R) =
+        difference q t r p) ∧
+      (LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n) T).IsUpperTriangular ∧
+      ∀ lam, LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n) T lam lam =
+        ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+          q ^ (ofPartition lam.val).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
+  choose c hc hcdiag hcdiff using
+    exists_algebraMap_sum_smul_msymm_eq_difference_msymm (R := R) (n := n) (N := N) q t r
+  let b := msymmBasis (Fin N) R n
+  let T : Module.End R (symmetricHomogeneousSubmodule (Fin N) R n) := b.constr R fun lam ↦
+    ⟨∑ mu, c lam mu • msymm (Fin N) R mu, Submodule.sum_mem _ fun mu _ ↦
+      Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule mu)⟩
+  have hTb (lam) : (T (b lam) : MvPolynomial (Fin N) R) =
+      ∑ mu, c lam mu • msymm (Fin N) R mu := by rw [b.constr_basis]
+  have hentry (mu lam) : LinearMap.toMatrix b b T mu lam = c lam mu := by
+    rw [LinearMap.toMatrix_apply, msymmBasis_repr_apply, hTb, coeff_sum]
+    simp [coeff_msymm_partWeight R _ mu.val mu.property]
+  let D : MvPolynomial (Fin N) R →ₗ[R] FractionRing (MvPolynomial (Fin N) R) :=
+    { toFun := difference q t r
+      map_add' := difference_add q t r
+      map_smul' := fun a f ↦ by
+        rw [smul_eq_C_mul, difference_C_mul, RingHom.id_apply, Algebra.smul_def] }
+  refine ⟨T, fun p ↦ ?_, fun mu lam hlt ↦ ?_, fun lam ↦ (hentry lam lam).trans (hcdiag lam)⟩
+  · have h : (IsScalarTower.toAlgHom R _ (FractionRing (MvPolynomial (Fin N) R))).toLinearMap ∘ₗ
+        (Submodule.subtype _) ∘ₗ T = D ∘ₗ Submodule.subtype _ := b.ext fun lam ↦ by
+      simpa [D, hTb, b] using hcdiff lam
+    exact LinearMap.congr_fun h p
+  · rw [hentry]
+    exact by_contra fun hne ↦
+      (Nat.Partition.lex_le_of_dominates (hc _ _ hne)).not_gt (Subtype.coe_lt_coe.2 hlt)
+
+/-- Over a field, if `q ∉ {0, 1}` and the diagonal coefficients of `D_N^1` separate the partitions
+of `n` with at most `N` parts, then the operators `D_N^r` commute on the symmetric polynomials of
+degree `n`: they all commute with `D_N^1`, whose characteristic polynomial is squarefree. -/
+private theorem exists_end_algebraMap_eq_difference_and_commute {K : Type*} [Field K] {q : Kˣ}
+    (hq : q ≠ 1) {t : K} {n : ℕ}
+    (hinj : Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
+      (q : K) ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))) {lam | lam.parts.card ≤ N}) :
+    ∃ T : ℕ → Module.End K (symmetricHomogeneousSubmodule (Fin N) K n),
+      (∀ r p, algebraMap _ (FractionRing (MvPolynomial (Fin N) K))
+        (T r p : MvPolynomial (Fin N) K) = difference (q : K) t r p) ∧
+      ∀ r s, Commute (T r) (T s) := by
+  choose T hT htri hdiag using
+    fun r ↦ exists_end_algebraMap_eq_difference (N := N) (q : K) t r n
+  have hone (r : ℕ) : Commute (T 1) (T r) := LinearMap.ext fun p ↦ Subtype.ext <|
+    IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) K)) <| by
+      simpa only [mul_apply_eq_comp, hT] using
+        difference_one_commutes_of_unit hq t r (hT r p) (hT 1 p)
+  have hsq : Squarefree (T 1).charpoly := by
+    open scoped PartitionLex in
+    rw [← LinearMap.charpoly_toMatrix (T 1) (msymmBasis (Fin N) K n),
+      Matrix.charpoly_of_isUpperTriangular _ (htri 1)]
+    refine (Polynomial.separable_prod_X_sub_C_iff.2 fun lam mu h ↦ Subtype.ext ?_).squarefree
+    simp only [hdiag, Multiset.esymm_one] at h
+    exact hinj (by simpa using lam.property) (by simpa using mu.property) h
+  exact ⟨T, hT, fun r s ↦ Module.End.commute_of_commute_of_commute
+    (LinearMap.minpoly_eq_charpoly_of_squarefree hsq) (hone r) (hone s)⟩
+
+/-- The commutation of `D_N^r` and `D_N^s` over a field, when `q ∉ {0, 1}` and the diagonal
+coefficients of `D_N^1` separate the partitions with at most `N` parts of each size. -/
+private theorem difference_commutes_of_injOn {K : Type*} [Field K] {q : Kˣ} (hq : q ≠ 1) {t : K}
+    (hinj : ∀ n : ℕ, Set.InjOn (fun lam : n.Partition ↦ ∑ i : Fin N,
+      (q : K) ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))) {lam | lam.parts.card ≤ N})
+    (r s : ℕ) {f g h : MvPolynomial (Fin N) K} (hf : f.IsSymmetric)
+    (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) g = difference (q : K) t r f)
+    (hh : algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) h = difference (q : K) t s f) :
+    (difference (q : K) t s g : FractionRing (MvPolynomial (Fin N) K)) =
+      difference (q : K) t r h := by
+  choose T hT hcomm using
+    fun n ↦ exists_end_algebraMap_eq_difference_and_commute (N := N) hq (hinj n)
+  let p (d : ℕ) : symmetricHomogeneousSubmodule (Fin N) K d :=
+    ⟨homogeneousComponent d f, mem_symmetricHomogeneousSubmodule.2
+      ⟨fun e ↦ by rw [rename_homogeneousComponent, hf e], homogeneousComponent_isHomogeneous d f⟩⟩
+  -- Compute `D_N^r f` one homogeneous component at a time.
+  have hsum {r : ℕ} {g : MvPolynomial (Fin N) K}
+      (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) K)) g = difference (q : K) t r f) :
+      g = ∑ d ∈ range (f.totalDegree + 1), (T d r (p d) : MvPolynomial (Fin N) K) := by
+    refine IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) K)) ?_
+    rw [hg, map_sum]
+    simp only [hT, p, ← difference_sum, sum_homogeneousComponent]
+  rw [hsum hg, hsum hh, difference_sum, difference_sum]
+  refine sum_congr rfl fun d _ ↦ ?_
+  rw [← hT, ← hT, ← mul_apply_eq_comp, ← mul_apply_eq_comp, (hcomm d r s).eq]
+
+/-! ### Specialization to all parameters -/
+
+/-- **Macdonald's difference operators commute** on symmetric polynomials: if `f` is symmetric and
+`g` and `h` are the polynomials `D_N^r f` and `D_N^s f`, then `D_N^s g = D_N^r h`. This holds over
+every commutative domain and for all values of the parameters `q` and `t`. -/
+theorem difference_commutes (q t : R) (r s : ℕ) {f g h : MvPolynomial (Fin N) R}
     (hf : f.IsSymmetric)
     (hg : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) g = difference q t r f)
-    (hh : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) h = difference q t 1 f) :
-    (difference q t 1 g : FractionRing (MvPolynomial (Fin N) R)) = difference q t r h := by
-  -- Specialize the identity for an indeterminate `X` in place of `q`.
-  obtain ⟨g', hgs, hg'⟩ :=
-    difference_preserves Polynomial.X (.C t) r (map Polynomial.C f) (hf.map _)
-  obtain ⟨h', hhs, hh'⟩ :=
-    difference_preserves Polynomial.X (.C t) 1 (map Polynomial.C f) (hf.map _)
-  obtain ⟨u, -, hu⟩ := difference_preserves Polynomial.X (.C t) 1 g' hgs
-  let ev := Polynomial.evalRingHom q
-  have hspec {s : ℕ} {a b : MvPolynomial (Fin N) R[X]}
-      (h : algebraMap _ (FractionRing (MvPolynomial (Fin N) R[X])) b =
-        difference Polynomial.X (.C t) s a) :
+    (hh : algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) h = difference q t s f) :
+    (difference q t s g : FractionRing (MvPolynomial (Fin N) R)) = difference q t r h := by
+  -- Replace `q` and `t` by the indeterminates `Q = X` and `Y` of `R[X][Y]`.
+  let Q : R[X][X] := .C .X
+  let ι : R →+* R[X][X] := Polynomial.C.comp Polynomial.C
+  let ev : R[X][X] →+* R := Polynomial.evalEvalRingHom q t
+  have hfs : (map ι f).IsSymmetric := hf.map ι
+  obtain ⟨g', hgs, hg'⟩ := difference_preserves Q .X r (map ι f) hfs
+  obtain ⟨h', hhs, hh'⟩ := difference_preserves Q .X s (map ι f) hfs
+  obtain ⟨u, -, hu⟩ := difference_preserves Q .X s g' hgs
+  obtain ⟨v, -, hv⟩ := difference_preserves Q .X r h' hhs
+  -- Over the fraction field `F` of `R[X][Y]`, the operators commute for these parameters.
+  have huv : u = v := by
+    let F := FractionRing R[X][X]
+    have hinj := IsFractionRing.injective R[X][X] F
+    let ξ : Fˣ := Units.mk0 (algebraMap R[X][X] F Q)
+      ((map_ne_zero_iff _ hinj).2 (Polynomial.C_ne_zero.2 Polynomial.X_ne_zero))
+    have hξ : ξ ≠ 1 := fun h ↦ Polynomial.X_ne_C (1 : R) (Polynomial.C_injective
+      (hinj (by simpa [ξ, Q] using congrArg Units.val h)))
+    refine map_injective _ hinj (IsFractionRing.injective _
+      (FractionRing (MvPolynomial (Fin N) F)) ?_)
+    rw [algebraMap_map_eq_difference_map _ hu, algebraMap_map_eq_difference_map _ hv]
+    refine difference_commutes_of_injOn hξ (fun n lam hlam mu hmu h ↦ ?_) r s (hfs.map _)
+      (algebraMap_map_eq_difference_map _ hg') (algebraMap_map_eq_difference_map _ hh')
+    exact injOn_sum_C_X_pow_mul_X_pow hlam hmu (hinj (by simpa [ξ, Q] using h))
+  -- Evaluate at `X = q` and `Y = t`.
+  have hspec {k : ℕ} {a b : MvPolynomial (Fin N) R[X][X]}
+      (h : algebraMap _ (FractionRing (MvPolynomial (Fin N) R[X][X])) b =
+        difference Q .X k a) :
       algebraMap _ (FractionRing (MvPolynomial (Fin N) R)) (map ev b) =
-        difference q t s (map ev a) := by
-    simpa [ev] using algebraMap_map_eq_difference_map ev h
-  have hf' : map ev (map Polynomial.C f) = f := by
-    rw [MvPolynomial.map_map, show ev.comp Polynomial.C = RingHom.id R by ext; simp [ev], map_id]
+        difference q t k (map ev a) := by
+    simpa [ev, Q] using algebraMap_map_eq_difference_map ev h
+  have hf' : map ev (map ι f) = f := by
+    rw [MvPolynomial.map_map, show ev.comp ι = RingHom.id R by ext; simp [ev, ι], map_id]
   have hinj := IsFractionRing.injective (MvPolynomial (Fin N) R)
     (FractionRing (MvPolynomial (Fin N) R))
   have hg'' : map ev g' = g := hinj ((hspec hg').trans (by rw [hf', hg]))
   have hh'' : map ev h' = h := hinj ((hspec hh').trans (by rw [hf', hh]))
-  have hu' := hu.trans (difference_one_commutes_X _ r hgs hhs hg' hh')
-  rw [← hg'', ← hh'', ← hspec hu, ← hspec hu']
+  rw [← hg'', ← hh'', ← hspec hu, ← hspec hv, huv]
 
 end TauCeti.Macdonald
