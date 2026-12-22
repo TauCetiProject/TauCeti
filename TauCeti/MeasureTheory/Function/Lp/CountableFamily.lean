@@ -19,12 +19,10 @@ no σ-finiteness assumption. Consequently an almost everywhere comparison betwee
 section norms gives the same comparison between the norms of the Lᵖ classes.
 
 For a probability on the countable index set, the iterated norm is bounded by the supremum of
-the coordinate norms (`MeasureTheory.Measure.eLpNorm_eLpNorm_le_iSup`), for every exponent. At
-the exponent `∞` the inner seminorm is the supremum of the extended norms over the indices
-of positive mass
-(`MeasureTheory.eLpNorm_top_eq_iSup_measure_singleton_ne_zero`). Applied to indicators, the bound
-controls the norm of the root of the membership probability of a countable null-measurable set
-family (`MeasureTheory.Measure.eLpNorm_measure_setOf_mem_rpow_le_iSup`).
+the coordinate norms (`MeasureTheory.Measure.eLpNorm_eLpNorm_le_iSup`), for every exponent.
+Applied to indicators, the bound controls the norm of the root of the membership probability of
+a countable null-measurable set family
+(`MeasureTheory.Measure.eLpNorm_measure_setOf_mem_rpow_le_iSup`).
 
 This is useful for lifting finite vector-valued operator inequalities to Bochner spaces at
 the matching exponent.
@@ -34,21 +32,6 @@ public section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace MeasureTheory
-
-/-- On a countable index type, the `L^∞` seminorm of a family is the supremum of its extended norms
-at the indices of positive mass. -/
-theorem eLpNorm_top_eq_iSup_measure_singleton_ne_zero {ι ε : Type*} [Countable ι]
-    [MeasurableSpace ι] [MeasurableSingletonClass ι] [TopologicalSpace ε] [ENorm ε]
-    {ρ : Measure ι} (g : ι → ε) :
-    eLpNorm g ∞ ρ = ⨆ (i) (_ : ρ {i} ≠ 0), ‖g i‖ₑ := by
-  rw [eLpNorm_exponent_top .of_discrete, eLpNormEssSup]
-  exact le_antisymm (essSup_le_of_ae_le _ (ae_iff_of_countable.2 fun i hi ↦ le_iSup₂_of_le i hi
-    le_rfl)) (iSup₂_le fun i hi ↦
-      ae_iff_of_countable.1 (ENNReal.ae_le_essSup (fun i ↦ ‖g i‖ₑ)) i hi)
-
-end MeasureTheory
 
 namespace TauCeti
 
@@ -137,8 +120,9 @@ theorem eLpNorm_eLpNorm_le_iSup {ι Ω ε : Type*} [Countable ι] [MeasurableSpa
       (TauCeti.aemeasurable_eLpNorm_countable (fun i ↦ (hf i).eNorm)).aestronglyMeasurable]
     refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
     filter_upwards [ae_all_iff.2 fun i ↦ ae_le_eLpNormEssSup (f := f i) (μ := μ)] with w hw
-    rw [eNorm_eq_self, eLpNorm_top_eq_iSup_measure_singleton_ne_zero]
-    exact iSup₂_le fun i _ ↦ le_iSup_of_le i ((hw i).trans_eq (eLpNorm_exponent_top (hf i)).symm)
+    rw [eNorm_eq_self, eLpNorm_exponent_top .of_discrete]
+    exact essSup_le_iSup.trans
+      (iSup_mono fun i ↦ (hw i).trans_eq (eLpNorm_exponent_top (hf i)).symm)
   have hmeas := (TauCeti.aemeasurable_eLpNorm_countable
     (fun i ↦ (hf i).eNorm) (ρ := ρ) (p := p)).aestronglyMeasurable
   refine eLpNorm_le_of_lintegral_rpow_le hp0 hp hmeas ?_
