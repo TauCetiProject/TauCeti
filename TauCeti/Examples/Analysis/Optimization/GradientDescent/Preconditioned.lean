@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Preconditioned
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Examples of preconditioned gradient descent
@@ -21,7 +23,7 @@ preconditioned step is the gradient step, its sufficient decrease is that of a g
 A well-chosen preconditioner does much better than the step bound `η * K ≤ p` suggests. If `f` is
 the quadratic form `x ↦ ⟪P x, x⟫ / 2` of a symmetric invertible operator `P`, then its gradient is
 `P x`, so the scaled gradient `P.symm (∇ f x)` is `x` itself
-(`TauCeti.Examples.Preconditioned.symm_gradient_inner_self_div_two`): preconditioned descent with
+(`LinearMap.IsSymmetric.symm_gradient_inner_apply_self_div_two`): preconditioned descent with
 step `η` multiplies the iterate by `1 - η`, and the step `1` reaches the critical point `0` in one
 step. On the Euclidean plane, with `P = diag(1, 100)` and `f x = (x₀ ^ 2 + 100 * x₁ ^ 2) / 2`,
 the best constants in the hypotheses of
@@ -29,8 +31,7 @@ the best constants in the hypotheses of
 step bound `η * K ≤ p` forces `η ≤ 1 / 100`. The step `1` nevertheless reaches the minimizer `0`,
 and at it the sufficient decrease inequality is an equality: the threshold `p / K` is not sharp.
 
-The declarations about quadratic forms and `diagP` are in the namespace
-`TauCeti.Examples.Preconditioned`.
+The declarations about `diagP` are in the namespace `TauCeti.Examples.Preconditioned`.
 
 ## References
 
@@ -69,90 +70,86 @@ end Identity
 
 namespace TauCeti.Examples.Preconditioned
 
-/-! ### Preconditioning a quadratic form by its own operator -/
-
-section QuadraticForm
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- For a symmetric invertible operator `P`, the gradient of the quadratic form
-`x ↦ ⟪P x, x⟫ / 2` at `x` is `P x`. -/
-theorem gradient_inner_self_div_two {P : E ≃L[ℝ] E}
-    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
-    ∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x = P x :=
-  (hP.hasGradientAt_inner_apply_self_div_two x).gradient
-
-/-- For a symmetric invertible operator `P`, the scaled gradient `P.symm (∇ f x)` of the quadratic
-form `f x = ⟪P x, x⟫ / 2` is `x`. -/
-theorem symm_gradient_inner_self_div_two {P : E ≃L[ℝ] E}
-    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
-    P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = x := by
-  rw [gradient_inner_self_div_two hP, ContinuousLinearEquiv.symm_apply_apply]
-
-/-- For a symmetric invertible operator `P`, preconditioned descent with preconditioner `P` and
-step `η` on `x ↦ ⟪P x, x⟫ / 2` multiplies the iterate by `1 - η`. -/
-theorem sub_smul_symm_gradient_inner_self_div_two {P : E ≃L[ℝ] E}
-    (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (η : ℝ) (x : E) :
-    x - η • P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = (1 - η) • x := by
-  rw [symm_gradient_inner_self_div_two hP, sub_smul, one_smul]
-
-/-- With step `1` the iteration reaches `0` in one step, from every starting point. -/
-example {P : E ≃L[ℝ] E} (hP : ((P : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
-    x - (1 : ℝ) • P.symm (∇ (fun y ↦ ⟪P y, y⟫_ℝ / 2) x) = 0 := by
-  rw [sub_smul_symm_gradient_inner_self_div_two hP, sub_self, zero_smul]
-
-end QuadraticForm
-
 /-! ### The preconditioner `diag(1, 100)` -/
 
 open Matrix
 
 /-- The preconditioner `diag(1, 100)` on the Euclidean plane. -/
 noncomputable def diagP : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  .ofContinuousLinearMap (toEuclideanCLM (𝕜 := ℝ) (diagonal ![1, 100]))
-    (toEuclideanCLM (𝕜 := ℝ) (diagonal ![1, 1 / 100]))
-    (ContinuousLinearMap.ext fun v ↦ by
-      ext i
-      fin_cases i <;> simp [mulVec_diagonal])
-    (ContinuousLinearMap.ext fun v ↦ by
-      ext i
-      fin_cases i <;> simp [mulVec_diagonal])
+  (diagonal (![1, 100] : Fin 2 → ℝ)).toEuclideanCLE (by norm_num [det_diagonal, Fin.prod_univ_two])
 
 /-- As a continuous linear map, `diagP` is the operator of the matrix `diag(1, 100)`. -/
 theorem coe_diagP :
     (diagP : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)) =
       toEuclideanCLM (𝕜 := ℝ) (diagonal ![1, 100]) :=
-  (rfl)
+  coe_toEuclideanCLE _ _
 
 /-- `diagP` multiplies the second coordinate by `100`. -/
 theorem diagP_apply (v : EuclideanSpace ℝ (Fin 2)) : diagP v = !₂[v 0, 100 * v 1] := by
   ext i
   fin_cases i <;> simp [diagP, mulVec_diagonal]
 
+/-- `diagP` fixes the first coordinate. -/
+@[simp]
+theorem diagP_apply_zero (v : EuclideanSpace ℝ (Fin 2)) : diagP v 0 = v 0 := by
+  simp [diagP_apply]
+
+/-- `diagP` multiplies the second coordinate by `100`. -/
+@[simp]
+theorem diagP_apply_one (v : EuclideanSpace ℝ (Fin 2)) : diagP v 1 = 100 * v 1 := by
+  simp [diagP_apply]
+
+/-- The inverse of `diagP` divides the second coordinate by `100`. -/
+theorem diagP_symm_apply (v : EuclideanSpace ℝ (Fin 2)) :
+    diagP.symm v = !₂[v 0, v 1 / 100] := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, diagP_apply]
+  ext i
+  fin_cases i <;> simp [mul_div_cancel₀]
+
+/-- The inverse of `diagP` fixes the first coordinate. -/
+@[simp]
+theorem diagP_symm_apply_zero (v : EuclideanSpace ℝ (Fin 2)) : diagP.symm v 0 = v 0 := by
+  simp [diagP_symm_apply]
+
+/-- The inverse of `diagP` divides the second coordinate by `100`. -/
+@[simp]
+theorem diagP_symm_apply_one (v : EuclideanSpace ℝ (Fin 2)) : diagP.symm v 1 = v 1 / 100 := by
+  simp [diagP_symm_apply]
+
 /-- `diagP` is symmetric. -/
 theorem isSymmetric_diagP :
     ((diagP : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :
-      EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric :=
-  coe_diagP ▸ isSymmetric_toEuclideanLin_iff.2 (isHermitian_diagonal _)
+      EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)).IsSymmetric := by
+  rw [coe_diagP, coe_toEuclideanCLM_eq_toEuclideanLin]
+  exact isSymmetric_toEuclideanLin_iff.2 (isHermitian_diagonal _)
+
+/-- The gradient of the quadratic form `x ↦ ⟪diagP x, x⟫ / 2` at `x` is `diagP x`. -/
+theorem gradient_inner_diagP_self_div_two (x : EuclideanSpace ℝ (Fin 2)) :
+    ∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) x = diagP x :=
+  isSymmetric_diagP.gradient_inner_apply_self_div_two x
+
+/-- The quadratic form `⟪diagP x, x⟫` is `x₀ ^ 2 + 100 * x₁ ^ 2`. -/
+theorem inner_diagP_self (x : EuclideanSpace ℝ (Fin 2)) :
+    ⟪diagP x, x⟫_ℝ = x 0 ^ 2 + 100 * x 1 ^ 2 := by
+  have h := re_inner_toEuclideanLin_diagonal_apply_self (𝕜 := ℝ) ![1, 100] x
+  simp only [RCLike.re_to_real, RCLike.ofReal_real_eq_id, id, Fin.sum_univ_two,
+    Real.norm_eq_abs, sq_abs] at h
+  rw [← ContinuousLinearEquiv.coe_coe, coe_diagP, ← ContinuousLinearMap.coe_coe,
+    coe_toEuclideanCLM_eq_toEuclideanLin, h]
+  simp [mul_comm]
 
 /-- The quadratic form of `diagP` is `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`. -/
 theorem inner_diagP_self_div_two (x : EuclideanSpace ℝ (Fin 2)) :
     ⟪diagP x, x⟫_ℝ / 2 = (x 0 ^ 2 + 100 * x 1 ^ 2) / 2 := by
-  rw [diagP_apply]
-  simp [EuclideanSpace.inner_eq_star_dotProduct, Fin.sum_univ_two, dotProduct]
-  ring
+  rw [inner_diagP_self]
 
 /-- **The best lower bound of `diagP` is `p = 1`.** The bound `p * ‖v‖ ^ 2 ≤ ⟪diagP v, v⟫` holds for
 every `v` exactly when `p ≤ 1`. -/
 theorem forall_mul_norm_sq_le_inner_diagP_iff {p : ℝ} :
     (∀ v, p * ‖v‖ ^ 2 ≤ ⟪diagP v, v⟫_ℝ) ↔ p ≤ 1 := by
-  have hform (v : EuclideanSpace ℝ (Fin 2)) : ⟪diagP v, v⟫_ℝ = v 0 ^ 2 + 100 * v 1 ^ 2 := by
-    linarith [inner_diagP_self_div_two v]
-  have hnorm (v : EuclideanSpace ℝ (Fin 2)) : ‖v‖ ^ 2 = v 0 ^ 2 + v 1 ^ 2 := by
-    simp [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
   refine ⟨fun h ↦ ?_, fun hp v ↦ ?_⟩
-  · simpa [hform, hnorm] using h !₂[1, 0]
-  · rw [hform, hnorm]
+  · simpa [inner_diagP_self, EuclideanSpace.norm_sq_fin_two] using h !₂[1, 0]
+  · rw [inner_diagP_self, EuclideanSpace.norm_sq_fin_two]
     nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
 
 /-- The quadratic `x ↦ ⟪diagP x, x⟫ / 2` is `100`-smooth. -/
@@ -170,9 +167,8 @@ theorem lipschitzSmoothWith_inner_diagP :
 theorem le_of_lipschitzSmoothWith_inner_diagP {K : ℝ≥0}
     (hf : LipschitzSmoothWith ℝ K fun x ↦ ⟪diagP x, x⟫_ℝ / 2) : 100 ≤ (K : ℝ) := by
   have h := hf.le_add_inner_gradient_add 0 !₂[0, 1]
-  rw [gradient_inner_self_div_two isSymmetric_diagP, map_zero, inner_zero_left, zero_div,
-    inner_zero_left, zero_add, zero_add, inner_diagP_self_div_two, sub_zero] at h
-  simp [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two] at h
+  rw [gradient_inner_diagP_self_div_two] at h
+  simp [inner_diagP_self_div_two, EuclideanSpace.norm_sq_fin_two] at h
   linarith
 
 /-- **The step bound only allows `η ≤ 1 / 100`.** Whatever constants `p` and `K` satisfy the
@@ -205,8 +201,8 @@ reaches `0`, the minimizer of `(x₀ ^ 2 + 100 * x₁ ^ 2) / 2`, although the st
 example (x : EuclideanSpace ℝ (Fin 2)) :
     x - (1 : ℝ) • diagP.symm (∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) x) = 0 ∧
       ∀ y : EuclideanSpace ℝ (Fin 2), ⟪diagP 0, 0⟫_ℝ / 2 ≤ ⟪diagP y, y⟫_ℝ / 2 := by
-  refine ⟨by rw [sub_smul_symm_gradient_inner_self_div_two isSymmetric_diagP, sub_self,
-    zero_smul], fun y ↦ ?_⟩
+  refine ⟨by rw [one_smul, isSymmetric_diagP.sub_symm_gradient_inner_apply_self_div_two],
+    fun y ↦ ?_⟩
   rw [map_zero, inner_zero_left, zero_div, inner_diagP_self_div_two]
   positivity
 
@@ -217,9 +213,9 @@ example (x : EuclideanSpace ℝ (Fin 2)) :
     (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) (x - (1 : ℝ) • diagP.symm (∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) x)) =
       ⟪diagP x, x⟫_ℝ / 2 - 1 / 2 * ⟪∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) x,
         diagP.symm (∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) x)⟫_ℝ := by
-  rw [sub_smul_symm_gradient_inner_self_div_two isSymmetric_diagP,
-    symm_gradient_inner_self_div_two isSymmetric_diagP,
-    gradient_inner_self_div_two isSymmetric_diagP, sub_self, zero_smul]
+  rw [one_smul, isSymmetric_diagP.sub_symm_gradient_inner_apply_self_div_two,
+    isSymmetric_diagP.symm_gradient_inner_apply_self_div_two]
+  rw [gradient_inner_diagP_self_div_two]
   simp only [map_zero, inner_zero_left, zero_div]
   ring
 
