@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Product
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
@@ -29,7 +29,9 @@ then unitary (`MonoidHom.mulStarInv`). For `S = {w}` this is the embedding `ι_w
 
 The map `ι_S` is a section of the restriction `GL_n(𝔸_f) → GL_n(E_S)` on `G_f`: every `g` is the
 restriction to `S` of a point of `G_f` supported on `S ∪ conj S`, and every point of `G_f` supported
-on `S ∪ conj S` is `ι_S` of its restriction to `S`. It is how a local statement about
+on `S ∪ conj S` is `ι_S` of its restriction to `S`; the second statement is transported from
+the embedding at finitely many split places (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces`),
+which `ι_S` is up to `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`. It is how a local statement about
 `GL_n(E_S)` is read off from one about `G_f`, such as the action of `G_f` on theta data at `S`.
 
 ## Main definitions
@@ -43,6 +45,12 @@ on `S ∪ conj S` is `ι_S` of its restriction to `S`. It is how a local stateme
   components `a` at `S` and `1` elsewhere commutes with the adjoint of any other such element.
 * `TauCeti.finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet`: the restriction of `ι_S(g)` to `S`
   is `g`.
+* `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet`,
+  `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitSet`,
+  `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitSet_of_notMem`: the components of `ι_S(g)`.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitSet_eq_ofSplitPlaces`: `ι_S` is the embedding
+  `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces` at the family of the places of `S`, read through
+  `GL_n(E_S) ≃ ∏_{v ∈ S} GL_n(E_v)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitSet_map_restrictAt`,
   `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitSet`: a point of `G_f` supported on `S ∪ conj S` is
   `ι_S` of its restriction to `S`, and the image of `ι_S` is the subgroup of these points.
@@ -99,6 +107,19 @@ theorem commute_extendByOneGL_star (hS' : ∀ v ∈ S, v.conjPlace ∉ S)
 
 end IsDedekindDomain.FiniteAdeleRing
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- The places of `S` together with their conjugates, as a union of pairs `{v, conj v}`. -/
+theorem iUnion_pair_conjPlace (S : Set (HeightOneSpectrum (𝓞 E))) :
+    (⋃ v : S, ({v.val, v.val.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
+      S ∪ conjPlace ⁻¹' S := by
+  rw [Set.iUnion_insert_eq_range_union_iUnion, Set.iUnion_singleton_eq_range, Subtype.range_val,
+    ← Set.image_eq_range, (Function.Involutive.image_eq_preimage_symm conjPlace_conjPlace)]
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
@@ -123,6 +144,17 @@ theorem coe_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
       extendByOneGL hS g * (star (extendByOneGL hS g))⁻¹ :=
   MonoidHom.coe_mulStarInv_apply _ _ g
 
+/-- At a place whose conjugate is not in `S`, `ι_S(g)` has the component of the element of
+`GL_n(𝔸_f)` with components `g` at `S` and `1` elsewhere. -/
+theorem map_proj_ofSplitSet_of_conjPlace_notMem {u : HeightOneSpectrum (𝓞 E)}
+    (hu : u.conjPlace ∉ S) (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E)
+        (ofSplitSet E ι hS hS' g : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E)
+        (extendByOneGL hS g) := by
+  rw [coe_ofSplitSet, map_mul, map_inv, map_proj_star_extendByOneGL_of_conjPlace_notMem hS hu,
+    inv_one, mul_one]
+
 /-- **The restriction of `ι_S(g)` to `S` is `g`.** -/
 @[simp]
 theorem map_restrictAt_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
@@ -131,13 +163,33 @@ theorem map_restrictAt_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)
     map_restrictAt_eq_one fun v hv ↦ map_proj_star_extendByOneGL_of_conjPlace_notMem hS
       (hS' v hv) g, inv_one, mul_one]
 
+/-- The component of `ι_S(g)` at a place `v ∈ S` is the component `g_v` of `g`. -/
+@[simp]
+theorem proj_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)) (v : S) :
+    proj E ι v.val (ofSplitSet E ι hS hS' g) =
+      GeneralLinearGroup.map (Pi.evalRingHom (fun w : S ↦ w.val.adicCompletion E) v) g := by
+  rw [proj_eq_map, map_proj_ofSplitSet_of_conjPlace_notMem hS hS' (hS' v v.property),
+    map_proj_extendByOneGL_of_mem hS _ v.property]
+
+/-- The component of `ι_S(g)` at the conjugate of a place `v ∈ S` is `(σ(g_v)⁻¹)ᵀ`, for the
+isomorphism `σ : E_v ≃ E_{conj v}` extending the conjugation of `E`. -/
+@[simp]
+theorem proj_conjPlace_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)) (v : S) :
+    proj E ι v.val.conjPlace (ofSplitSet E ι hS hS' g) =
+      GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+        (adicCompletionCongr v.val v.val.conjPlace (complexConj E).toRingEquiv
+          (valuation_conjPlace v.val) : v.val.adicCompletion E →+* v.val.conjPlace.adicCompletion E)
+        (GeneralLinearGroup.map (Pi.evalRingHom (fun w : S ↦ w.val.adicCompletion E) v) g)) := by
+  rw [proj_conjPlace, proj_ofSplitSet]
+
 /-- The component of `ι_S(g)` at a place outside `S ∪ conj S` is `1`. -/
+@[simp]
 theorem proj_ofSplitSet_of_notMem {u : HeightOneSpectrum (𝓞 E)}
     (hu : u ∉ S ∪ conjPlace ⁻¹' S) (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
     proj E ι u (ofSplitSet E ι hS hS' g) = 1 := by
   obtain ⟨huS, huc⟩ : u ∉ S ∧ u.conjPlace ∉ S := by simpa [not_or] using hu
-  rw [proj_eq_map, coe_ofSplitSet, map_mul, map_inv, map_proj_extendByOneGL_of_notMem hS g huS,
-    map_proj_star_extendByOneGL_of_conjPlace_notMem hS huc, inv_one, mul_one]
+  rw [proj_eq_map, map_proj_ofSplitSet_of_conjPlace_notMem hS hS' huc,
+    map_proj_extendByOneGL_of_notMem hS g huS]
 
 /-- **`ι_S(g)` is supported on `S ∪ conj S`.** -/
 theorem ofSplitSet_mem_supportedOn (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
@@ -149,25 +201,26 @@ theorem ofSplitSet_mem_integralOn_compl (g : GL ι (∀ v : S, v.val.adicComplet
     ofSplitSet E ι hS hS' g ∈ integralOn E ι (S ∪ conjPlace ⁻¹' S)ᶜ :=
   supportedOn_le_integralOn_compl _ (ofSplitSet_mem_supportedOn hS hS' g)
 
+/-- **`ι_S` is the embedding at the split places of `S`**: `ι_S(g) = ι_w((g_v)_{v ∈ S})` for the
+family `w` of the places of `S` (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces`). -/
+theorem ofSplitSet_eq_ofSplitPlaces [Fintype S] (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
+    ofSplitSet E ι hS hS' g = ofSplitPlaces E ι Subtype.val_injective
+      (fun v w h ↦ hS' v v.property (h ▸ w.property)) (GeneralLinearGroup.piEquiv _ g) := by
+  refine (ofSplitPlaces_proj_of_mem_supportedOn Subtype.val_injective
+    (fun v w h ↦ hS' v v.property (h ▸ w.property))
+    ((iUnion_pair_conjPlace S).symm ▸ ofSplitSet_mem_supportedOn hS hS' g)).symm.trans ?_
+  exact congrArg _ (funext fun v ↦ proj_ofSplitSet hS hS' g v)
+
 /-- **A point `x` of `G_f` supported on `S ∪ conj S` is `ι_S` of its restriction to `S`.** -/
 theorem ofSplitSet_map_restrictAt {x : finiteAdelicUnitaryGroup E ι}
     (hx : x ∈ supportedOn E ι (S ∪ conjPlace ⁻¹' S)) :
     ofSplitSet E ι hS hS' (GeneralLinearGroup.map (restrictAt E S) (x : GL ι 𝔸ᶠ[E])) = x := by
-  have hU : (⋃ v : S, ({v.val, v.val.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))) =
-      S ∪ conjPlace ⁻¹' S := by
-    ext u
-    simp only [Set.mem_iUnion, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_union,
-      Set.mem_preimage, Subtype.exists, exists_prop]
-    refine ⟨fun ⟨v, hv, h⟩ ↦ h.elim (fun h ↦ .inl (h ▸ hv)) fun h ↦ .inr ?_, fun h ↦ ?_⟩
-    · rwa [h, conjPlace_conjPlace]
-    · rcases h with h | h
-      · exact ⟨u, h, .inl rfl⟩
-      · exact ⟨u.conjPlace, h, .inr (conjPlace_conjPlace u).symm⟩
-  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := Subtype.val)
-    (hU ▸ ofSplitSet_mem_supportedOn hS hS' _) (hU ▸ hx) fun v ↦ ?_
-  rw [proj_eq_map, proj_eq_map, coe_ofSplitSet, map_mul, map_inv,
-    map_proj_star_extendByOneGL_of_conjPlace_notMem hS (hS' v v.property), inv_one, mul_one,
-    map_proj_extendByOneGL_of_mem hS _ v.property]
+  have := hS.fintype
+  rw [ofSplitSet_eq_ofSplitPlaces]
+  refine (congrArg _ (funext fun v ↦ ?_)).trans (ofSplitPlaces_proj_of_mem_supportedOn
+    Subtype.val_injective (fun v w h ↦ hS' v v.property (h ▸ w.property))
+    ((iUnion_pair_conjPlace S).symm ▸ hx))
+  rw [proj_eq_map]
   exact GeneralLinearGroup.ext fun i j ↦ by simp [GeneralLinearGroup.map_apply, restrictAt_apply]
 
 /-- **The image of `ι_S`** is the subgroup of the points of `G_f` supported on `S ∪ conj S`. -/
@@ -180,16 +233,8 @@ components `g` at `S` and `1` elsewhere. -/
 @[simp]
 theorem cutGL_indicatorOne_ofSplitSet (g : GL ι (∀ v : S, v.val.adicCompletion E)) :
     (isIdempotentElem_indicatorOne S).cutGL (ofSplitSet E ι hS hS' g : GL ι 𝔸ᶠ[E]) =
-      extendByOneGL hS g :=
-  generalLinearGroup_ext fun v ↦ by
-    change GeneralLinearGroup.map (FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) _ =
-      GeneralLinearGroup.map (FiniteAdeleRing.proj E v : 𝔸ᶠ[E] →+* v.adicCompletion E) _
-    by_cases hv : v ∈ S
-    · rw [map_proj_cutGL_indicatorOne_of_mem _ hv,
-        coe_ofSplitSet, map_mul, map_inv, map_proj_star_extendByOneGL_of_conjPlace_notMem hS
-          (hS' v hv), inv_one, mul_one]
-    · rw [map_proj_cutGL_indicatorOne_of_notMem _ hv,
-        map_proj_extendByOneGL_of_notMem hS g hv]
+      extendByOneGL hS g := by
+  rw [cutGL_indicatorOne_eq_extendByOneGL hS, map_restrictAt_ofSplitSet]
 
 /-- **The determinant of `ι_S(g)`** is `t (t*)⁻¹` for the finite idele `t` with components `det g`
 at `S` and `1` elsewhere. -/
