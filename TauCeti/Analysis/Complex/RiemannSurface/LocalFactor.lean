@@ -28,6 +28,13 @@ preconnected open set carrying a factor `f`, the sheets are the graphs of the un
 `c * f`. A continuous section of this covering through a point is locally the graph of a local
 factor, hence gives a global holomorphic factor of `ρ`.
 
+## References
+
+The covering-space construction adapts TauCeti.PrimitiveSpace and
+`TauCeti.PrimitiveSpace.isCoveringMap_proj_of_forall_exists_isPrimitiveOn` from
+`TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic`, replacing additive
+translates of local primitives by unit multiples of local factors.
+
 ## Main declarations
 
 * `TauCeti.RiemannSurface.IsLocalFactor`: a holomorphic factor of `ρ` on an open set.
