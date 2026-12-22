@@ -23,6 +23,8 @@ For `C` a single point and `S` its stabiliser, `D` is the orbit. In general it w
 
 * `MulAction.quotientProdBlockEquiv`: the bijection of `(Γ / S) × C` with `D`, taking
   `(q, y)` to `r q • y`, for any choice `r q` of coset representatives.
+* `MulAction.smul_quotientProdBlockEquiv_symm_apply`: the components `(q, y)` of the inverse image
+  of `z` satisfy `r q • y = z`.
 * `MulAction.quotientProdBlockEquiv_symm_apply_fst`,
   `MulAction.coe_quotientProdBlockEquiv_symm_apply_snd`: its inverse takes `z` to the coset `q` of
   `γ⁻¹` and the point `(r q)⁻¹ • z`, for any `γ` carrying `z` into `C`.
@@ -76,7 +78,8 @@ theorem coe_quotientProdBlockEquiv_apply (q : Γ ⧸ S) (y : C) :
   rw [quotientProdBlockEquiv, Equiv.ofBijective_apply, quotientProdBlockMap]
 
 /-- `quotientProdBlockEquiv` carries the components of the inverse image of `z` back to `z`. -/
-private theorem smul_quotientProdBlockEquiv_symm (z : D) :
+@[simp]
+theorem smul_quotientProdBlockEquiv_symm_apply (z : D) :
     r ((quotientProdBlockEquiv hC hD hr).symm z).1 •
       (((quotientProdBlockEquiv hC hD hr).symm z).2 : Y) = z := by
   have h := coe_quotientProdBlockEquiv_apply hC hD hr
@@ -89,7 +92,7 @@ theorem quotientProdBlockEquiv_symm_apply_fst {z : D} {γ : Γ} (hγ : γ • (z
     ((quotientProdBlockEquiv hC hD hr).symm z).1 = (γ⁻¹ : Γ) := by
   set p := (quotientProdBlockEquiv hC hD hr).symm z
   have h_mem : γ * r p.1 ∈ S := (hC _ _ p.2.property).1
-    (by rwa [mul_smul, smul_quotientProdBlockEquiv_symm hC hD hr])
+    (by rwa [mul_smul, smul_quotientProdBlockEquiv_symm_apply hC hD hr])
   rw [← hr p.1, QuotientGroup.eq, ← mul_inv_rev]
   exact inv_mem h_mem
 
@@ -99,6 +102,6 @@ theorem quotientProdBlockEquiv_symm_apply_fst {z : D} {γ : Γ} (hγ : γ • (z
 theorem coe_quotientProdBlockEquiv_symm_apply_snd {z : D} {γ : Γ} (hγ : γ • (z : Y) ∈ C) :
     (((quotientProdBlockEquiv hC hD hr).symm z).2 : Y) = (r (γ⁻¹ : Γ))⁻¹ • (z : Y) := by
   rw [← quotientProdBlockEquiv_symm_apply_fst hC hD hr hγ, eq_inv_smul_iff,
-    smul_quotientProdBlockEquiv_symm hC hD hr]
+    smul_quotientProdBlockEquiv_symm_apply hC hD hr]
 
 end MulAction
