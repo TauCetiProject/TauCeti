@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
-public import TauCeti.Analysis.Matrix.Polar.Stiefel
-import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
+public import TauCeti.Analysis.Matrix.Polar.Stiefel.Basic
+import TauCeti.Analysis.InnerProductSpace.Polar.FunctionOfModulus
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -24,9 +24,8 @@ needed. The Frobenius estimate controls the first-order error when pulling a smo
 cost back to the tangent space.
 
 The polar retraction is as in N. Boumal, *An Introduction to Optimization on Smooth
-Manifolds*, §7.3, (7.24). We use the spectral error identities for odd polynomial
-iterations at iterate zero: before any polynomial step, the error is the distance
-from the input itself to its polar factor. Here its contributions are exactly
+Manifolds*, §7.3, (7.24). Writing `A = X + Z` and `U` for its polar factor, we
+factor `A - U` as `U (|A| - 1)`. The eigenvalues of `|A| - 1` are exactly
 `√(1 + σᵢ(Z)²) - 1`.
 -/
 
@@ -47,11 +46,11 @@ theorem frobenius_norm_polarFactor_add_sub_sub_sq_of_tangent
       ∑ i ∈ Finset.range (Fintype.card n),
         (√(1 + (toEuclideanLin Z).singularValues i ^ 2) - 1) ^ 2 := by
   have hinj := (injective_toEuclideanLin_iff _).2 (X.add_mulVec_injective_of_tangent hX hZ)
-  have herr := sq_frobenius_oddStep_iterate_sub_polarFactor cubicCoeffs 0 (toEuclideanLin (X + Z))
-  simp only [Function.iterate_zero_apply, LinearMap.finrank_range_of_inj hinj,
-    finrank_euclideanSpace] at herr
   rw [← sub_add_eq_sub_sub, norm_sub_rev, ← frobenius_toEuclideanLin, map_sub,
-    toEuclideanLin_polarFactor, herr]
+    toEuclideanLin_polarFactor]
+  rw [LinearMap.sub_polarFactor_eq_polarFactor_comp_cfc,
+    LinearMap.sq_frobenius_polarFactor_comp_cfc, LinearMap.finrank_range_of_inj hinj,
+    finrank_euclideanSpace]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ (Finset.mem_range.mp hi)]
 
@@ -67,8 +66,7 @@ theorem frobenius_norm_polarFactor_add_sub_sub_le_of_tangent
   refine le_trans (Finset.sum_le_sum fun i _ ↦ ?_)
     (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ by positivity)
   refine pow_le_pow_left₀ ?_ (Real.sqrt_one_add_sq_sub_one_le_sq_div_two _) 2
-  rw [sub_nonneg, Real.one_le_sqrt]
-  exact le_add_of_nonneg_right (sq_nonneg _)
+  exact sub_nonneg.mpr (Real.one_le_sqrt_one_add_sq _)
 
 /-- The Euclidean operator-norm error of the polar retraction relative to the straight
 step is at most half the squared operator norm of the tangent vector. -/
@@ -76,11 +74,9 @@ theorem opNorm_polarFactor_add_sub_sub_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0) :
     ‖(toEuclideanLin ((X + Z).polarFactor - X - Z)).toContinuousLinearMap‖ ≤
       ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 / 2 := by
-  have herr := opNorm_oddStep_iterate_sub_polarFactor cubicCoeffs 0 (toEuclideanLin (X + Z))
-  rw [← sub_add_eq_sub_sub]
-  simp only [Function.iterate_zero_apply, UnitarilyInvariantSeminorm.opNorm_apply,
-    map_sub, toEuclideanLin_polarFactor] at herr ⊢
-  rw [norm_sub_rev, herr]
+  rw [← sub_add_eq_sub_sub, map_sub, toEuclideanLin_polarFactor,
+    ← UnitarilyInvariantSeminorm.opNorm_apply, ← neg_sub, map_neg_eq_map]
+  rw [LinearMap.sub_polarFactor_eq_polarFactor_comp_cfc, LinearMap.opNorm_polarFactor_comp_cfc]
   refine Real.iSup_le (fun i ↦ ?_) (by positivity)
   have hi : i.val < Fintype.card n := by
     simpa using i.isLt.trans_le (toEuclideanLin (X + Z)).finrank_range_le

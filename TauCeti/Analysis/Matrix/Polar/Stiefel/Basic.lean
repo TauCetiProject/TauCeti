@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Gram.Stiefel
 
 /-!
@@ -73,8 +74,8 @@ at least one, regardless of the size of the step. -/
 theorem one_le_singularValues_toEuclideanLin_add_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0) {i : ℕ} (hi : i < Fintype.card n) :
     1 ≤ (toEuclideanLin (X + Z)).singularValues i := by
-  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi, Real.one_le_sqrt]
-  exact le_add_of_nonneg_right (sq_nonneg _)
+  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi]
+  exact Real.one_le_sqrt_one_add_sq _
 
 open scoped MatrixOrder
 
