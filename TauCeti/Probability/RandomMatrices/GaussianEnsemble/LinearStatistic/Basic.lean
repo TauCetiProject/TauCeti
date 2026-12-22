@@ -25,11 +25,25 @@ import TauCeti.Topology.Instances.Matrix.Trace
 # Polynomial linear statistics of the Gaussian ensembles
 
 For a real polynomial `p` the linear statistic `tr p(H) = ∑ᵢ p(λᵢ)` of the Gaussian ensemble
-`H = gaussianEnsemble β n g` is a polynomial in the standard Gaussian coordinates `g`. This file
-records what is needed to do Gaussian calculus with it: `p(H)` and `tr p(H)` have temperate growth
-in `g`, `tr p(H)` is real, and the derivatives in the direction `v` are `tr (p'(H) V)` for `tr p(H)`
-and `∑ Sᵢ(H) V Sⱼ(H)`, over `i + j = k`, for the Chebyshev polynomial `Sₖ₊₁(H)`, where
-`V = gaussianEnsemble β n v`.
+`H = gaussianEnsemble β n g` is real and is a polynomial in the standard Gaussian coordinates `g`.
+This file records what is needed to do Gaussian calculus with it.
+
+## Main results
+
+Here `A` is a fixed matrix, `V = gaussianEnsemble β n v` is the matrix of a direction `v`, and `Sₖ`
+are the rescaled Chebyshev polynomials of the second kind, `Sₖ(2 cos θ) sin θ = sin (k + 1)θ`.
+
+* `TauCeti.Probability.hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble` and
+  `TauCeti.Probability.hasTemperateGrowth_trace_aeval_gaussianEnsemble`: `tr (A p(H))` and
+  `tr p(H)` have temperate growth in `g`.
+* `TauCeti.Probability.fderiv_trace_aeval_gaussianEnsemble_apply`: the derivative of `tr p(H)` in
+  the direction `v` is `tr (p'(H) V)`.
+* `TauCeti.Probability.fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble_apply`: the
+  derivative of `tr (A Sₖ₊₁(H))` in the direction `v` is `∑ tr (A Sᵢ(H) V Sⱼ(H))` over `i + j = k`.
+* `TauCeti.Probability.sum_re_trace_aeval_mul_gaussianEnsemble_single`: the sum over the coordinate
+  directions `v` of `Re tr (p(H) V) Re tr (q(H) V)` is `κ n⁻¹ Re tr (p q)(H)`, with `κ = 2` for the
+  real symmetric ensemble `β = 1` and `κ = 1` for the complex Hermitian one. With `p'` and `q'` in
+  place of `p` and `q` it is the inner product of the gradients of `tr p(H)` and `tr q(H)`.
 -/
 
 public section
@@ -116,7 +130,7 @@ private theorem hasDerivAt_gaussianEnsemble_add_smul (g v : Fin n × Fin n → �
 
 /-- The derivative in the direction `v` of a function of the matrix `H` is its derivative along the
 line `s ↦ H + s V`, with `V = gaussianEnsemble β n v`. -/
-private theorem fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt {F : Matrix (Fin n) (Fin n) ℂ → ℂ}
+private theorem fderiv_comp_gaussianEnsemble_apply_of_hasDerivAt {F : Matrix (Fin n) (Fin n) ℂ → ℂ}
     {g v : Fin n × Fin n → ℝ} {F' : ℂ}
     (hF : (fun g ↦ F (gaussianEnsemble β n g)).HasTemperateGrowth)
     (h : HasDerivAt (fun s : ℝ ↦ F (gaussianEnsemble β n g + s • gaussianEnsemble β n v)) F' 0) :
@@ -127,7 +141,7 @@ private theorem fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt {F : Matrix (Fin n
 /-- **The derivative of a Chebyshev polynomial of a Gaussian ensemble.** In the direction `v`, with
 `V = gaussianEnsemble β n v`, the derivative of `tr (A Sₖ₊₁(H))` is `∑ tr (A Sᵢ(H) V Sⱼ(H))` over
 `i + j = k`. -/
-theorem fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble (A : Matrix (Fin n) (Fin n) ℂ)
+theorem fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble_apply (A : Matrix (Fin n) (Fin n) ℂ)
     (k : ℕ) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (fun g ↦ (A * aeval (gaussianEnsemble β n g) (S ℝ (k + 1 : ℕ))).trace) g v =
       ∑ p ∈ antidiagonal k, (A * (aeval (gaussianEnsemble β n g) (S ℝ p.1) *
@@ -138,7 +152,7 @@ theorem fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble (A : Matrix (Fin
         (.of_forall fun _ ↦ (traceCLM_apply ℝ _).symm)
   simp only [zero_smul, add_zero] at h
   rw [← trace_sum, ← Finset.mul_sum]
-  exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt
+  exact fderiv_comp_gaussianEnsemble_apply_of_hasDerivAt
     (F := fun M ↦ (A * aeval M (S ℝ (k + 1 : ℕ))).trace)
     (hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble A _) h
 
@@ -149,7 +163,7 @@ theorem hasTemperateGrowth_trace_aeval_gaussianEnsemble (p : ℝ[X]) :
 
 /-- **The derivative of a linear statistic of a Gaussian ensemble.** In the direction `v`, with
 `V = gaussianEnsemble β n v`, the derivative of `tr p(H)` is `tr (p'(H) V)`. -/
-theorem fderiv_trace_aeval_gaussianEnsemble (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
+theorem fderiv_trace_aeval_gaussianEnsemble_apply (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (fun g ↦ (aeval (gaussianEnsemble β n g) p).trace) g v =
       (aeval (gaussianEnsemble β n g) (derivative p) * gaussianEnsemble β n v).trace := by
   have hτ (a b : Matrix (Fin n) (Fin n) ℂ) :
@@ -159,7 +173,7 @@ theorem fderiv_trace_aeval_gaussianEnsemble (p : ℝ[X]) (g v : Fin n × Fin n �
     (traceCLM (Fin n) ℝ ℂ) hτ p).congr_deriv (traceCLM_apply ℝ _)).congr_of_eventuallyEq
       (.of_forall fun _ ↦ (traceCLM_apply ℝ _).symm)
   simp only [zero_smul, add_zero] at h
-  exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt (F := fun M ↦ (aeval M p).trace)
+  exact fderiv_comp_gaussianEnsemble_apply_of_hasDerivAt (F := fun M ↦ (aeval M p).trace)
     (hasTemperateGrowth_trace_aeval_gaussianEnsemble p) h
 
 end Growth
@@ -171,12 +185,12 @@ theorem hasTemperateGrowth_re_trace_aeval_gaussianEnsemble (p : ℝ[X]) :
 
 /-- The derivative of the real linear statistic `Re tr p(H)` in the direction `v` is
 `Re tr (p'(H) V)`, with `V = gaussianEnsemble β n v`. -/
-theorem fderiv_re_trace_aeval_gaussianEnsemble (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
+theorem fderiv_re_trace_aeval_gaussianEnsemble_apply (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (fun g ↦ (aeval (gaussianEnsemble β n g) p).trace.re) g v =
       (aeval (gaussianEnsemble β n g) (derivative p) * gaussianEnsemble β n v).trace.re := by
   have hd := (hasTemperateGrowth_trace_aeval_gaussianEnsemble (β := β) (n := n) p).1.differentiable
     (by simp) g
-  rw [← fderiv_trace_aeval_gaussianEnsemble]
+  rw [← fderiv_trace_aeval_gaussianEnsemble_apply]
   exact congr($((Complex.reCLM.hasFDerivAt.comp g hd.hasFDerivAt).fderiv) v)
 
 end TauCeti.Probability

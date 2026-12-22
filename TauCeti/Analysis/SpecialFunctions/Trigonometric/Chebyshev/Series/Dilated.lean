@@ -22,8 +22,8 @@ and `Uₖ`. The coefficients of a function `p` in this variable are the Chebyshe
 `p = a₀ + ∑ (aₖ / 2) Cₖ` (`TauCeti.eq_C_add_sum_chebyshevC`), and differentiating it with
 `Cₖ' = k Sₖ₋₁` gives the expansion of `p'` in the polynomials `Sₖ`
 (`TauCeti.derivative_eq_sum_chebyshevS`). The polynomials `Cₘ` themselves have the single nonzero
-coefficient `2` (`TauCeti.chebyshevCoeff_eval_chebyshevC`). The coefficients are linear in `p`
-(`TauCeti.chebyshevCoeff_eval_two_mul_sum_smul`).
+coefficient `2` (`TauCeti.chebyshevCoeff_eval_two_mul_chebyshevC`). The coefficients are linear in
+`p` (`TauCeti.chebyshevCoeff_eval_two_mul_sum_smul`).
 
 ## References
 
@@ -39,7 +39,7 @@ namespace TauCeti
 /-- Since `Cₘ(2 cos θ) = 2 cos mθ`, the only nonzero coefficient of `Cₘ` on `[-2, 2]` is the one of
 index `m`, which is `2`. -/
 @[simp]
-theorem chebyshevCoeff_eval_chebyshevC (m k : ℕ) :
+theorem chebyshevCoeff_eval_two_mul_chebyshevC (m k : ℕ) :
     chebyshevCoeff (fun x ↦ (Chebyshev.C ℝ m).eval (2 * x)) k = if k = m then 2 else 0 := by
   simp only [Chebyshev.C_eval_two_mul]
   refine (chebyshevCoeff_smul (2 : ℝ) (fun x ↦ (Chebyshev.T ℝ m).eval x) k).trans ?_

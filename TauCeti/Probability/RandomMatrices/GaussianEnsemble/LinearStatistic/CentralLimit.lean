@@ -90,10 +90,10 @@ variable {β n : ℕ}
 private theorem hasTemperateGrowth_centred (p : ℝ[X]) : (centred β n p).HasTemperateGrowth :=
   (hasTemperateGrowth_re_trace_aeval_gaussianEnsemble p).fun_sub (.const _)
 
-private theorem fderiv_centred (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
+private theorem fderiv_centred_apply (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (centred β n p) g v =
       (aeval (gaussianEnsemble β n g) (derivative p) * gaussianEnsemble β n v).trace.re := by
-  rw [← fderiv_re_trace_aeval_gaussianEnsemble]
+  rw [← fderiv_re_trace_aeval_gaussianEnsemble_apply]
   exact congr($(fderiv_sub_const _) v)
 
 private theorem ofReal_centred (p : ℝ[X]) (g : Fin n × Fin n → ℝ) :
@@ -142,7 +142,7 @@ private theorem integral_sum_fderiv_cexp_centred (p q : ℝ[X]) (t : ℝ) :
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
     ofReal_re_trace_aeval_gaussianEnsemble] at h
   have hd := (hasTemperateGrowth_centred (β := β) (n := n) p).1.differentiable (by simp) g
-  simp only [hd.fderiv_cexp_mul_I, fderiv_centred]
+  simp only [hd.fderiv_cexp_mul_I_apply, fderiv_centred_apply]
   rw [mul_left_comm ((if β = 1 then 2 else 1 : ℝ) : ℂ), ← h, Finset.mul_sum, Finset.mul_sum]
   refine sum_congr rfl fun ab _ ↦ ?_
   rw [trace_mul_comm (gaussianEnsemble β n (Pi.single ab 1)),
@@ -371,7 +371,7 @@ theorem tendstoInDistribution_sum_eval_chebyshevC_eigenvalues (β : ℕ) (hβ : 
   convert gaussianEnsemble_linear_statistic_joint_clt β hβ (fun i ↦ Chebyshev.C ℝ (m i)) hdeg P G hG
     using 2
   ext i j
-  simp only [chebyshevCoeff_eval_chebyshevC, of_apply, diagonal_apply]
+  simp only [chebyshevCoeff_eval_two_mul_chebyshevC, of_apply, diagonal_apply]
   rw [sum_eq_single (m i) (fun k _ hk ↦ by simp [hk]) fun hi ↦ ?_]
   · rw [ite_eq_left rfl]
     simp only [hm.eq_iff]

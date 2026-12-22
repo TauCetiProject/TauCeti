@@ -112,7 +112,7 @@ have temperate growth.
   determinant and the Jacobian determinant have temperate growth.
 * `Function.HasTemperateGrowth.abs`: `|f|` has temperate growth if `f` has no zeros.
 * `Function.HasTemperateGrowth.cexp_mul_I`: `x ↦ exp(i t f(x))` has temperate growth if the real
-  function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I`, in
+  function `f` has. Its derivative is `DifferentiableAt.fderiv_cexp_mul_I_apply`, in
   `TauCeti.Analysis.Calculus.FDeriv.ExpSmul`.
 * `Function.HasTemperateGrowth.abs_det_fderiv_symm`: the Jacobian factor `|det Dφ⁻¹|` of a
   bijection `φ` such that `φ` and `φ⁻¹` have temperate growth.

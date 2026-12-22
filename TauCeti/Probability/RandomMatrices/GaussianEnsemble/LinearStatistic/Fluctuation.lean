@@ -58,7 +58,7 @@ theorem variance_re_trace_aeval_gaussianEnsemble_le (p : ℝ[X]) :
   refine hF.variance_pi_gaussianReal_le.trans_eq ?_
   rw [← integral_finsetSum _ fun ab _ ↦
     ((hF.fderiv_apply (Pi.single ab 1)).fun_pow 2).integrable_of_isGaussian _]
-  simp only [fderiv_re_trace_aeval_gaussianEnsemble, sq,
+  simp only [fderiv_re_trace_aeval_gaussianEnsemble_apply, sq,
     sum_re_trace_aeval_mul_gaussianEnsemble_single, integral_const_mul]
 
 /-- The variance of a polynomial linear statistic of the Gaussian ensembles is bounded uniformly in

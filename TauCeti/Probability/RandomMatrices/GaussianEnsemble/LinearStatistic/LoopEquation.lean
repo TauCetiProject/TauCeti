@@ -66,7 +66,7 @@ private theorem sum_fderiv_trace_mul_aeval_chebyshevS (g : Fin n × Fin n → �
         ((aeval (gaussianEnsemble β n g) (S ℝ p.1)).trace *
             (aeval (gaussianEnsemble β n g) (S ℝ p.2)).trace +
           if β = 1 then (aeval (gaussianEnsemble β n g) (S ℝ p.1 * S ℝ p.2)).trace else 0) := by
-  simp only [fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble]
+  simp only [fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble_apply]
   rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   split_ifs with hβ
