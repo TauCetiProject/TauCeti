@@ -453,10 +453,21 @@ itself. -/
     (v : TangentSpace I p) :
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v = v := by
   rw [riemannianExp_eq_exp_leviCivitaConnection]
-  -- `hasMFDerivAt_exp_zero` reads `T_p M` in the model space `E` through `tangentSpaceCastModel`.
-  -- `TangentSpace I p` is by definition `E`, and that identification is by definition the
-  -- identity, so the general statement is this one up to unfolding.
-  exact DFunLike.congr_fun ((leviCivitaConnection I M).hasMFDerivAt_exp_zero p).mfderiv v
+  -- `hasMFDerivAt_exp_zero` reads `T_p M` in the model space `E` through
+  -- `tangentSpaceCastModel I p`; compose with that identification to read it on `T_p M`.
+  let L := tangentSpaceCastModel I p
+  have hexp : HasMFDerivAt 𝓘(ℝ, E) I (fun v : E ↦ (leviCivitaConnection I M).exp p (L.symm v))
+      (L 0) L.symm.toContinuousLinearMap := by
+    rw [map_zero]
+    exact (leviCivitaConnection I M).hasMFDerivAt_exp_zero p
+  have h := HasMFDerivAt.comp (f := L) 0 hexp (L.hasMFDerivAt (x := 0))
+  have hfun : (fun v : E ↦ (leviCivitaConnection I M).exp p (L.symm v)) ∘ L =
+      (leviCivitaConnection I M).exp p :=
+    funext fun v ↦ by simp only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [hfun] at h
+  -- The differential is `L.symm ∘L L`, applied to `v` by the `rfl` lemma
+  -- `ContinuousLinearMap.comp_apply`.
+  exact (DFunLike.congr_fun h.mfderiv v).trans (L.symm_apply_apply v)
 
 /-- The radial curve `s ↦ exp_p (s • v)` is smooth at time zero. -/
 theorem contMDiffAt_riemannianExp_smul_zero [T2Space M] (p : M) (v : TangentSpace I p) :
