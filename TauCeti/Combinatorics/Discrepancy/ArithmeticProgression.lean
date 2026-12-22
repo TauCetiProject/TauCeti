@@ -24,7 +24,8 @@ For a natural number `n`, the family `TauCeti.arithProg n` of arithmetic progres
 the triple is the set of points `x < n` of the form `a + k * d` with `k < ℓ`. With `d = 0` the set
 of a triple is a single point or empty. For `n = 0` the index type is empty. For `n ≠ 0` the
 sets of the family are exactly the arithmetic progressions contained in `{0, ..., n - 1}`: a
-progression with at least two terms there has difference below `n` and at most `n` terms.
+progression there with positive difference and at least two terms has difference below `n` and at
+most `n` terms, and one with difference `0` and at least one term is a single point.
 
 Roth's theorem gives a lower bound of order `n ^ (1 / 4)` for the discrepancy of this family; this
 file proves it with the constant `1 / 8`. Fix a
@@ -135,8 +136,7 @@ theorem map_valEmbedding_arithProg {n : ℕ} (p : Fin n × Fin n × Fin (n + 1))
     exact ⟨⟨_, h k hk⟩, ⟨k, hk, rfl⟩, rfl⟩
 
 /-- Every set of `arithProg n` is an arithmetic progression: for the triple `p = (a, d, ℓ)`, the
-values of its points are the terms `a + k * d` with `k < m`, for some `m ≤ ℓ`. The number `m` of
-terms is the number of the first terms below `n`. -/
+values of its points are the terms `a + k * d` with `k < m`, for some `m ≤ ℓ`. -/
 theorem exists_le_map_valEmbedding_arithProg_eq_image {n : ℕ} (p : Fin n × Fin n × Fin (n + 1)) :
     ∃ m ≤ (p.2.2 : ℕ), (arithProg n p).map Fin.valEmbedding =
       (range m).image fun k ↦ (p.1 : ℕ) + k * p.2.1 := by
