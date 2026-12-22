@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
-import TauCeti.GroupTheory.Coxeter.DescentMap
+import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 

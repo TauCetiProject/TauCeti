@@ -130,14 +130,14 @@ theorem isLiftable_dotReflection : D.coxeterMatrix.IsLiftable D.dotReflection :=
   have key (n : ℕ) (μ : X) : ((D.extReflection i * D.extReflection j) ^ n) (μ, 1) =
       (((D.dotReflection i * D.dotReflection j) ^ n) μ, 1) := by
     induction n generalizing μ with
-    | zero => rfl
+    | zero => simp
     | succ n ih =>
       rw [pow_succ, pow_succ, mul_apply_eq_comp, Equiv.Perm.mul_apply, mul_apply_eq_comp,
         extReflection_apply_one, extReflection_apply_one, ih, Equiv.Perm.mul_apply]
   ext μ
   have h1 := key (D.coxeterMatrix i j) μ
   rw [h, one_apply_eq_self] at h1
-  exact (congrArg Prod.fst h1).symm
+  exact (Prod.mk_inj.mp h1).1.symm
 
 /-! ### The dot action -/
 
@@ -236,8 +236,7 @@ private theorem exists_coxeterHom_linearCombination_eq {K H : Type*} [Field K]
 
 variable {D} {lam : X}
 
-/-- If `λ` is dominant and `ℓ(sᵢ w) > ℓ(w)`, then `⟨w ∘ λ, hᵢ⟩ ≥ 0`: this is the pairing of
-`λ + ρ` with the positive coroot `w⁻¹ hᵢ`, minus one. -/
+/-- If `λ` is dominant and `ℓ(sᵢ w) > ℓ(w)`, then `⟨w ∘ λ, hᵢ⟩ ≥ 0`. -/
 theorem IsDominant.coweight_dotAction_nonneg (hlam : D.IsDominant lam) {w : D.weylGroup} {i : ι}
     (hw : ¬D.weylCoxeterSystem.IsLeftDescent w i) : 0 ≤ D.coweight (D.dotAction w lam) i := by
   obtain ⟨u, hu⟩ := D.weylCoxeterEquiv.surjective w⁻¹
@@ -260,7 +259,7 @@ theorem IsDominant.coweight_dotAction_nonneg (hlam : D.IsDominant lam) {w : D.we
       (b.mapRange (Nat.cast : ℕ → ℤ) Nat.cast_zero) = Finsupp.linearCombination ℤ R.root c := by
     rw [R.posRootCone_def] at hpos
     exact Finsupp.exists_linearCombination_mapRange_algebraMap_eq hpos
-  obtain rfl := hlin hb
+  obtain rfl := hlin.finsuppLinearCombination_injective hb
   have h := hF (D.dotAction w lam)
   rw [hu, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply,
     dotForm_single] at h
@@ -319,13 +318,15 @@ theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weyl
 theorem IsDominant.dotAction_left_injective (hlam : D.IsDominant lam) :
     Function.Injective fun w => D.dotAction w lam := by
   intro w w' h
+  beta_reduce at h
   obtain ⟨c, hc, hcw⟩ := hlam.exists_dotAction_add_eq (w'⁻¹ * w)
   have h1 : D.dotAction (w'⁻¹ * w) lam = lam := by
-    have h2 : D.dotAction w lam = D.dotAction w' lam := h
-    rw [map_mul, Equiv.Perm.mul_apply, h2, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel,
+    rw [map_mul, Equiv.Perm.mul_apply, h, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel,
       map_one, Equiv.Perm.one_apply]
   rw [h1, add_eq_left] at hcw
-  have hc0 : c = 0 := (D.linearIndependent_root.restrict_scalars' ℕ) (hcw.trans (map_zero _).symm)
+  have hc0 : c = 0 :=
+    (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
+      (hcw.trans (map_zero _).symm)
   rw [hc0, map_zero, Nat.le_zero, D.weylCoxeterSystem.length_eq_zero_iff] at hc
   exact (inv_mul_eq_one.mp hc).symm
 
@@ -349,7 +350,8 @@ theorem exists_forall_neg_one_le_coweight_dotAction {μ : X}
     module
   have hcs := hc (D.weylCoxeterSystem.simple i * w)
   rw [hs, add_assoc, ← Finsupp.linearCombination_single, ← map_add, ← hc w, add_right_inj] at hcs
-  have heq := congrArg Finsupp.degree ((D.linearIndependent_root.restrict_scalars' ℕ) hcs)
+  have heq := congrArg Finsupp.degree
+    ((D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective hcs)
   rw [map_add, Finsupp.degree_single] at heq
   have hmin := hw (j := D.weylCoxeterSystem.simple i * w) trivial
   beta_reduce at hmin
