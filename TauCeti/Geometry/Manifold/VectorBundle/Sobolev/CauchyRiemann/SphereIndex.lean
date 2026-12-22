@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.LineReduction
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Surjective
+import TauCeti.Geometry.Manifold.Complex.EulerClass
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Divisor.Degree
@@ -31,6 +32,12 @@ on line bundles, `ind D = 2 (d + 1)` for `d = c₁(L)[M]`
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two`),
 and on bundles of every rank
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`).
+On the holomorphic tangent bundle, `c₁(TM)[M] = χ(M)`
+(`TauCeti.evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar`), so every operator has
+index `χ(M) + 2 χ(M) = 6`
+(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`), is
+onto (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos`) and
+has a kernel of real dimension `6`.
 
 The proof does not twist the operator at points. It combines the two bounds on line bundles that
 come from counting zeros with the additivity of the index:
@@ -77,6 +84,11 @@ between an operator on `L` and one on its twist `L(x)` at a point `x`.
   `ind D = 2 (c₁(L)[M] + 1)` on a line bundle `L` over a Riemann surface with `χ(M) = 2`.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`:
   `ind D = 2 rank E + 2 c₁(E)[M]` on a bundle `E` of any rank.
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`,
+  `TauCeti.IsRealCauchyRiemannOperator.sobolevL_tangentSpace_surjective_of_eulerChar_pos` and
+  `TauCeti.IsRealCauchyRiemannOperator.`
+  `finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two`:
+  on the tangent bundle, `ind D = 6`, the cokernel vanishes and the kernel has dimension `6`.
 
 ## References
 
@@ -352,6 +364,62 @@ theorem index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two (hχ : eulerCh
   ring
 
 end Rank
+
+/-! ### The tangent bundle -/
+
+section Tangent
+
+local instance instVectorBundleRealSphereIndexTangent :
+    VectorBundle ℝ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) :=
+  VectorBundle.restrictScalars ℝ ℂ ℂ _
+
+local instance instContMDiffVectorBundleRealSphereIndexTangent :
+    ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=
+  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
+    (inferInstance : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℂ, ℂ))
+
+variable (A : FiniteBundleAtlas ℂ M ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
+  {D : (Π x : M, TangentSpace 𝓘(ℂ, ℂ) x) →
+    Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace 𝓘(ℂ, ℂ) x}
+  (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
+  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
+
+include hD hDs in
+/-- **The index on the tangent bundle of the sphere.** On a compact connected Riemann surface `M`
+with `χ(M) = 2`, the realization `D : W^{1,p}(M, TM) → Lᵖ(M, Λ^{0,1} ⊗ TM)`, `1 < p < ∞`, of a
+smooth real Cauchy–Riemann operator on the holomorphic tangent bundle has index
+`χ(M) + 2 c₁(TM)[M] = 2 + 2 · 2 = 6`, since `c₁(TM)[M] = χ(M)`. -/
+theorem index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two (hχ : eulerChar M = 2)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (hD.sobolevL A hDs volume p).index = 6 := by
+  rw [index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two A hD hDs hχ hp hp_top
+    (evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar.trans hχ)]
+  norm_num
+
+include hD hDs in
+/-- **The cokernel on the tangent bundle vanishes.** On a compact connected Riemann surface `M`
+with `χ(M) > 0`, the realization `D : W^{1,p}(M, TM) → Lᵖ(M, Λ^{0,1} ⊗ TM)`, `1 < p < ∞`, of a
+smooth real Cauchy–Riemann operator on the holomorphic tangent bundle is onto, since
+`c₁(TM)[M] + χ(M) = 2 χ(M) > 0`. -/
+theorem sobolevL_tangentSpace_surjective_of_eulerChar_pos (hχ : 0 < eulerChar M) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    Function.Surjective (hD.sobolevL A hDs volume p) :=
+  sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos A hD hDs hp hp_top
+    (by rw [evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar]; omega)
+
+include hD hDs in
+/-- **The kernel on the tangent bundle of the sphere.** On a compact connected Riemann surface `M`
+with `χ(M) = 2`, the kernel of the realization `D : W^{1,p}(M, TM) → Lᵖ(M, Λ^{0,1} ⊗ TM)`,
+`1 < p < ∞`, of a smooth real Cauchy–Riemann operator on the holomorphic tangent bundle has real
+dimension `6`: its index is `6` and its cokernel vanishes. -/
+theorem finrank_ker_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two (hχ : eulerChar M = 2)
+    (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    finrank ℝ (hD.sobolevL A hDs volume p).ker = 6 :=
+  (ContinuousLinearMap.finrank_ker_eq_iff_index_eq (hD.sobolevL A hDs volume p)
+    (sobolevL_tangentSpace_surjective_of_eulerChar_pos A hD hDs (by omega) hp hp_top)).2 <| by
+      exact_mod_cast index_sobolevL_tangentSpace_eq_six_of_eulerChar_eq_two A hD hDs hχ hp hp_top
+
+end Tangent
 
 end IsRealCauchyRiemannOperator
 

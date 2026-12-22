@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.BigOperators.Dominance
-public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
-public import TauCeti.Combinatorics.Young.Partitions
+public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import Mathlib.Tactic.Ring
 
 /-!
 # Dominance of partitions through row lengths
@@ -19,12 +19,24 @@ partitions, `Nat.Partition.Dominates`, is the dominance order `TauCeti.Dominates
 vectors (`Nat.Partition.dominates_iff_dominates_rowLen`). This transfers inequalities between
 prefix sums of vectors, such as those for largest subset sums and majorization, to partitions.
 
+It also gives the strict monotonicity in the dominance order of the sum `n(λ) = ∑ᵢ i λᵢ` of the row
+indices of the cells of the diagram of `λ`, rows numbered from `0`, and of the sum
+`n(λ') = ∑ᵢ (λᵢ choose 2)` of their column indices: the first decreases and the second increases.
+
 ## Main results
 
 * `YoungDiagram.prefixSum_rowLen_ofPartition`: the prefix sums of the row lengths on `Fin N` are
   the partial sums of the sorted parts.
 * `Nat.Partition.dominates_iff_dominates_rowLen`: for partitions with at most `N` parts, `λ`
   dominates `μ` exactly when the row lengths of `μ` lie below those of `λ` on `Fin N`.
+* `Nat.Partition.StrictlyDominates.sum_cells_fst_lt`,
+  `Nat.Partition.StrictlyDominates.sum_cells_snd_lt`: if `λ` strictly dominates `μ`, then
+  `n(λ) < n(μ)` and `n(μ') < n(λ')`.
+
+## References
+
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
+  1995, Chapter I, §1, (1.5) and (1.6), for the two expressions of `n(λ)`.
 -/
 
 public section
@@ -64,5 +76,40 @@ theorem dominates_iff_dominates_rowLen {lam μ : n.Partition} (hlam : lam.parts.
   rw [dominates_iff, TauCeti.dominates_iff_forall_prefixSum_le]
   simp only [sum_fin_rowLen_ofPartition hlam, sum_fin_rowLen_ofPartition hμ,
     prefixSum_rowLen_ofPartition hlam, prefixSum_rowLen_ofPartition hμ, true_and]
+
+/-- For a partition `ν` of `n`, the pairing of its row lengths `ν₀, …, ν_{n-1}` with `2ρ`, plus
+twice the sum of the row indices of its cells, is `(n - 1) n`. -/
+private theorem twoRhoPairing_rowLen_add (ν : n.Partition) :
+    TauCeti.twoRhoPairing (fun i : Fin n ↦ ((ofPartition ν).rowLen i : ℤ)) +
+      2 * ((∑ c ∈ (ofPartition ν).cells, c.1 : ℕ) : ℤ) = (n - 1) * n := by
+  have hsum : ∑ i : Fin n, ((n : ℤ) - 1) * (ofPartition ν).rowLen i = (n - 1) * n := by
+    rw [← mul_sum]
+    exact congrArg _ (mod_cast sum_fin_rowLen_ofPartition ν.card_parts_le)
+  rw [sum_cells_fst_eq_sum_range _ ((colLen_zero_ofPartition ν).trans_le ν.card_parts_le),
+    ← Fin.sum_univ_eq_sum_range, TauCeti.twoRhoPairing_eq_sum_zsmul, Nat.cast_sum, mul_sum,
+    ← sum_add_distrib, ← hsum]
+  exact sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, Nat.cast_mul]; ring
+
+/-- **`n(λ)` is strictly decreasing in the dominance order**: if `λ` strictly dominates `μ`, then
+the sum `n(λ) = ∑ᵢ i λᵢ` of the row indices of the cells of `λ` is less than that of `μ`. -/
+theorem StrictlyDominates.sum_cells_fst_lt {lam μ : n.Partition} (h : lam.StrictlyDominates μ) :
+    ∑ c ∈ (ofPartition lam).cells, c.1 < ∑ c ∈ (ofPartition μ).cells, c.1 := by
+  obtain ⟨hdom, hne⟩ := strictlyDominates_iff.1 h
+  have hrow {κ ν : n.Partition} := dominates_iff_dominates_rowLen κ.card_parts_le ν.card_parts_le
+  have hlt := TauCeti.Dominates.twoRhoPairing_lt
+    (a := fun i : Fin n ↦ ((ofPartition μ).rowLen i : ℤ))
+    (g := fun i : Fin n ↦ ((ofPartition lam).rowLen i : ℤ))
+    (TauCeti.dominates_def.2 (mod_cast TauCeti.dominates_def.1 (hrow.1 hdom))) fun heq ↦
+      hne (hdom.antisymm (hrow.2 (Nat.cast_injective.comp_left heq ▸ .refl _)))
+  have hlam := twoRhoPairing_rowLen_add lam
+  have hμ := twoRhoPairing_rowLen_add μ
+  omega
+
+/-- **`n(λ')` is strictly increasing in the dominance order**: if `λ` strictly dominates `μ`, then
+the sum `n(λ') = ∑ᵢ (λᵢ choose 2)` of the column indices of the cells of `λ` is greater than that
+of `μ`. -/
+theorem StrictlyDominates.sum_cells_snd_lt {lam μ : n.Partition} (h : lam.StrictlyDominates μ) :
+    ∑ c ∈ (ofPartition μ).cells, c.2 < ∑ c ∈ (ofPartition lam).cells, c.2 := by
+  simpa [ofPartition_conjugate] using h.conjugate.sum_cells_fst_lt
 
 end Nat.Partition

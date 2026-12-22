@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
+import TauCeti.Geometry.Manifold.Morse.Stable.OneDimensional
 
 /-!
 # The augmentation of the integral Morse complex
@@ -67,6 +68,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `trajectorySign_eq_signBasis`: the sign of a trajectory from a critical point of index `1` to one
   of index `0`, measured against the positive orientation at its end, compares the orientation at
   its start with the direction in which `f` increases along the unstable manifold.
+* `trajectorySign_eq_signBasis_mul_sign`: the sign of a trajectory from a critical point `x` of
+  index `1` to one of index `0`, measured against the positive orientation at its end, is the sign
+  of the orientation at `x` relative to any basis `C` of the line of coordinates of negative weight
+  times the side of the trajectory, the sign of the derivative of `f` along the unstable frame of
+  the vector of `C`.
 * `trajectorySign_eq_neg_of_notMem_orbit`: two different trajectories leaving a critical point of
   index `1` carry opposite signs, measured against the orientations of the empty basis at their
   ends.
@@ -317,37 +323,46 @@ theorem trajectorySign_eq_signBasis {p q : M} {φp : MorseChart E f p}
     rw [(C.orientation_eq_or_eq_neg op).resolve_left h, Orientation.signBasis_neg,
       Orientation.signBasis_orientation, Units.val_neg, Units.val_one]
 
-/-- **Different trajectories leave a critical point of index `1` in opposite directions.** If
-`y₁` and `y₂` are points of `W^u(p)` on different orbits, away from the critical points, the
-unstable frames at
-`y₁` and `y₂` send to their velocities two vectors `a₁ ≠ 0` and `a₂ = κ a₁` with `κ < 0`. -/
-private theorem exists_unstableFrame_eq_of_morseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    {φp : MorseChart E f p}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) {y₁ y₂ : M} (hy₁ : y₁ ∈ hX.flow.unstableSet p)
-    (hy₂ : y₂ ∈ hX.flow.unstableSet p) (hX₁ : X y₁ ≠ 0) (hX₂ : X y₂ ≠ 0)
-    (hne : y₂ ∉ hX.flow.orbit y₁) :
-    ∃ a₁ a₂ : {i // φp.weight i < 0} → ℝ, ∃ κ : ℝ, κ < 0 ∧ a₁ ≠ 0 ∧ κ • a₁ = a₂ ∧
-      hX.unstableFrame φp y₁ a₁ = X y₁ ∧ hX.unstableFrame φp y₂ a₂ = X y₂ := by
-  obtain ⟨T₁, hT₁⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₁).exists
-  obtain ⟨T₂, hT₂⟩ := (hX.eventually_mem_linearBackwardTimes hφp hf hy₂).exists
-  have ha₁ := unstableFrame_exp_smul_negativeCoord hφp hf hy₁ hT₁
-  have ha₂ := unstableFrame_exp_smul_negativeCoord hφp hf hy₂ hT₂
-  set a₁ := Real.exp T₁ • φp.negativeCoord (φp.toChart (hX.flow (-T₁) y₁))
-  set a₂ := Real.exp T₂ • φp.negativeCoord (φp.toChart (hX.flow (-T₂) y₂))
-  have ha₁0 : a₁ ≠ 0 := fun h ↦ hX₁ (by rw [← ha₁, h, map_zero])
-  -- The line `W^u(p)` is one-dimensional, so `a₂ = κ a₁`; a positive `κ` would put `y₂` on the
-  -- orbit of `y₁`, and `κ = 0` would make `X y₂` vanish.
-  obtain ⟨κ, hκ⟩ := exists_smul_eq_of_finrank_eq_one (φp.finrank_negativeWeight_fun.trans hp)
-    ha₁0 a₂
-  refine ⟨a₁, a₂, κ, ?_, ha₁0, hκ, ha₁, ha₂⟩
-  rcases lt_trichotomy κ 0 with h | rfl | h
-  · exact h
-  · exact absurd (ha₂.symm.trans (by rw [← hκ, zero_smul, map_zero])) hX₂
-  · exact (hne (hX.flow.mem_orbit_iff.2
-      ⟨_, flow_log_eq_of_exp_smul_negativeCoord_eq hφp hf hy₁ hy₂ hT₁ hT₂ h hκ.symm⟩)).elim
+/-- **The side of a trajectory gives its sign.** On a one-dimensional unstable manifold, the sign
+of a trajectory from `x` to a critical point `q` of index `0` through `y ≠ x`, measured against an
+orientation `op` of the line of coordinates of negative weight and the positive orientation of the
+point `W^u(q)`, is the sign of `op` relative to a basis `C` of that line times the sign of the
+derivative of `f` along the frame of its vector. This extends `trajectorySign_eq_signBasis` from the
+bases along which `f` increases to all bases. -/
+theorem trajectorySign_eq_signBasis_mul_sign {x q : M} {φ : MorseChart E f x}
+    {φq : MorseChart E f q}
+    (hφ : ∀ y ∈ φ.toChart.source,
+      φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+        fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    (hf : IsMorse 𝓘(ℝ, E) f) (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (op : Orientation ℝ ({i // φ.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (C : Module.Basis (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) ℝ ({i // φ.weight i < 0} → ℝ))
+    (j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) {y : M} (hy : y ∈ hX.flow.unstableSet x)
+    (hyx : y ≠ x) :
+    hX.trajectorySign φ φq op
+        (Module.finBasisOfFinrankEq ℝ _ φq.finrank_negativeWeight_fun).orientation hxq y =
+      (op.signBasis C : ℤ) * (SignType.sign (mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φ y (C j))) :
+        ℤ) := by
+  have hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 1 := by omega
+  have : Subsingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) := by rw [hx]; infer_instance
+  have hD := mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφ hf hx hy hyx
+    (C.ne_zero j)
+  rcases hD.lt_or_gt with hneg | hpos
+  · -- Along `-C j` the function `f` increases, and negating `C j` reverses the orientation.
+    set C' := C.unitsSMul (update (1 : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x) → ℝˣ) j (-1))
+      with hC'
+    have hC'j (j' : Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)) : C' j' = -C j := by
+      rw [hC', Module.Basis.unitsSMul_apply, Subsingleton.elim j' j, update_self, Units.smul_def,
+        Units.val_neg, Units.val_one, neg_one_smul]
+    rw [trajectorySign_eq_signBasis hq hxq op C' fun j' ↦ by
+        rw [hC'j, map_neg, map_neg]; linarith,
+      Orientation.signBasis_eq_neg_of_orientation_eq_neg op C C' (C.orientation_neg_single j),
+      (sign_eq_neg_one_iff).2 hneg]
+    simp
+  · rw [trajectorySign_eq_signBasis hq hxq op C fun j' ↦ by rwa [Subsingleton.elim j' j],
+      (sign_eq_one_iff).2 hpos]
+    simp
 
 /-- **Two trajectories leaving a critical point of index `1` carry opposite signs.** Let `p` be a
 critical point of index `1` and `y₁`, `y₂` points of `W^u(p)` on different orbits, other than `p`.
@@ -370,34 +385,22 @@ theorem trajectorySign_eq_neg_of_notMem_orbit (hf : IsMorse 𝓘(ℝ, E) f)
         (Module.finBasisOfFinrankEq ℝ _ φq₂.finrank_negativeWeight_fun).orientation hpq₂ y₂ =
       -hX.trajectorySign φp φq₁ op
         (Module.finBasisOfFinrankEq ℝ _ φq₁.finrank_negativeWeight_fun).orientation hpq₁ y₁ := by
-  have hrank : finrank ℝ ({i // φp.weight i < 0} → ℝ) = 1 := φp.finrank_negativeWeight_fun.trans hp
-  -- Along each trajectory, `f` decreases in the direction `X`.
-  have hdf₁ := hX.mvfderiv_apply_lt_zero y₁ hy₁₀
-  have hdf₂ := hX.mvfderiv_apply_lt_zero y₂ hy₂₀
-  -- The directions `aᵢ` in which the trajectories leave `p` are opposite, and the frame sends
-  -- them to `X yᵢ`.
-  obtain ⟨a₁, a₂, κ, hκ0, ha₁0, hκ, ha₁, ha₂⟩ := exists_unstableFrame_eq_of_morseIndex_eq_one hf hφp
-    hp hy₁ hy₂ (hX.ne_zero_of_mfderiv_ne_zero hy₁₀) (hX.ne_zero_of_mfderiv_ne_zero hy₂₀) hne
-  -- Bases of the line of coordinates of negative weight at `p`, along `-a₁` and `-a₂`.
-  have : Unique (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) := by rw [hp]; infer_instance
-  set C₁ := FiniteDimensional.basisSingleton (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)) hrank (-a₁)
-    (neg_ne_zero.2 ha₁0)
-  have hC₁ (j) : C₁ j = -a₁ := FiniteDimensional.basisSingleton_apply _ _ _ _ j
-  set C₂ := C₁.unitsSMul fun _ ↦ Units.mk0 κ hκ0.ne with hC₂def
-  have hC₂ (j) : C₂ j = -a₂ := by
-    rw [hC₂def, Module.Basis.unitsSMul_apply, hC₁, Units.smul_def, Units.val_mk0, smul_neg, hκ]
-  have hor : C₂.orientation = -C₁.orientation := by
-    rw [hC₂def, Module.Basis.orientation_unitsSMul]
-    refine Module.Ray.units_smul_of_neg _ ?_ _
-    rw [Units.val_inv_eq_inv_val, Units.coe_prod, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, hp, pow_one, Units.val_mk0]
-    exact inv_lt_zero.2 hκ0
-  -- Each sign compares `op` with the basis along `-aᵢ`, along which `f` increases.
-  rw [trajectorySign_eq_signBasis (by omega) hpq₂ op C₂
-      fun j ↦ by rw [hC₂, map_neg, ha₂, map_neg]; linarith,
-    trajectorySign_eq_signBasis (by omega) hpq₁ op C₁
-      fun j ↦ by rw [hC₁, map_neg, ha₁, map_neg]; linarith,
-    Orientation.signBasis_eq_neg_of_orientation_eq_neg op C₁ C₂ hor, Units.val_neg]
+  have hy₁p : y₁ ≠ p := fun he ↦ hy₁₀ (by rw [he]; exact hX.mfderiv_eq_zero_of_mem_unstableSet hy₁)
+  have hy₂p : y₂ ≠ p := fun he ↦ hy₂₀ (by rw [he]; exact hX.mfderiv_eq_zero_of_mem_unstableSet hy₂)
+  -- Both signs are the sign of `op` relative to one basis `C` times the side of the trajectory.
+  set C := Module.finBasisOfFinrankEq ℝ _ φp.finrank_negativeWeight_fun
+  set j : Fin (manifoldMorseIndex 𝓘(ℝ, E) f p) := ⟨0, by omega⟩
+  rw [trajectorySign_eq_signBasis_mul_sign hφp hf (by omega) hpq₂ op C j hy₂ hy₂p,
+    trajectorySign_eq_signBasis_mul_sign hφp hf (by omega) hpq₁ op C j hy₁ hy₁p, ← mul_neg]
+  congr 1
+  -- The two sides are nonzero, and they differ: equal sides would put `y₂` on the orbit of `y₁`.
+  have hs := mt (mem_orbit_of_sign_mvfderiv_unstableFrame_eq hφp hf hp hy₁ hy₂ hy₁p hy₂p
+    (C.ne_zero j)) hne
+  rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφp hf hp hy₁ hy₁p
+      (C.ne_zero j)).lt_or_gt with h₁ | h₁ <;>
+    rcases (mvfderiv_unstableFrame_ne_zero_of_manifoldMorseIndex_eq_one hφp hf hp hy₂ hy₂p
+      (C.ne_zero j)).lt_or_gt with h₂ | h₂ <;>
+    simp_all [sign_eq_neg_one_iff.2, sign_eq_one_iff.2]
 
 /-! ### Signs of the trajectories from a critical point of index `1` -/
 

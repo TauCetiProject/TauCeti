@@ -51,14 +51,13 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   `TauCeti.Probability.isAddLeftInvariant_uniformOn_univ`: in particular the uniform law on a
   group is left-invariant (an instance), so on a nonempty finite group it is the left-invariant
   probability measure.
+* `TauCeti.Probability.isMulLeftInvariant_uniformOfFinset_univ`,
+  `TauCeti.Probability.isAddLeftInvariant_uniformOfFinset_univ`: the same instance for the uniform
+  law `Measure.uniformOfFinset Finset.univ` on a finite group.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
 * `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
   product of the uniform laws on `α` and on `β`.
-* `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_pi_singleton` and
-  `TauCeti.Probability.measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le`: under independent
-  fair coins, prescribed values at `n` coins have probability `2⁻¹ ^ n`, and `n` coins all agree
-  with probability at most `2 * 2⁻¹ ^ n`.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
   samples from `Fin 2` differ with probability `1 / 2`.
 -/
@@ -317,44 +316,6 @@ theorem uniformOn_univ_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpac
   exact ENNReal.mul_div_mul_comm (Or.inr (ENNReal.natCast_ne_top _))
     (Or.inl (ENNReal.natCast_ne_top _))
 
-section FairCoins
-
-open scoped Finset
-
-variable {ι : Type*} [Fintype ι]
-
-/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` show the
-prescribed values `b i` with probability `2⁻¹ ^ #s`. -/
-theorem measureReal_pi_uniformOn_univ_bool_pi_singleton (s : Finset ι) (b : ι → Bool) :
-    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
-      ((s : Set ι).pi fun i ↦ {b i}) = (2⁻¹ : ℝ) ^ #s := by
-  simp only [measureReal_def, Measure.pi_pi_finset, uniformOn_univ]
-  simp
-
-/-- Under independent fair coins indexed by a finite type, the coins at the points of `s` all
-agree with probability at most `2 * 2⁻¹ ^ #s`. -/
-theorem measureReal_pi_uniformOn_univ_bool_setOf_forall_eq_le (s : Finset ι) :
-    (Measure.pi fun _ : ι ↦ uniformOn (Set.univ : Set Bool)).real
-      {ω | ∀ u v : s, ω u = ω v} ≤ 2 * (2⁻¹ : ℝ) ^ #s := by
-  -- The coins at the points of `s` all agree exactly when they all show `true` or all `false`.
-  have hsub : {ω : ι → Bool | ∀ u v : s, ω u = ω v} ⊆
-      ((s : Set ι).pi fun _ ↦ {true}) ∪ (s : Set ι).pi fun _ ↦ {false} := by
-    intro ω hω
-    rw [Set.mem_ofPred_eq] at hω
-    simp only [Set.mem_union, Set.mem_pi, Finset.mem_coe, Set.mem_singleton_iff]
-    by_cases ht : ∀ u ∈ s, ω u = true
-    · exact .inl ht
-    · push Not at ht
-      obtain ⟨u, hu, hut⟩ := ht
-      exact .inr fun v hv ↦ by simpa [hut] using hω ⟨v, hv⟩ ⟨u, hu⟩
-  calc _ ≤ _ := (measureReal_mono hsub).trans (measureReal_union_le _ _)
-    _ = 2 * (2⁻¹ : ℝ) ^ #s := by
-      rw [measureReal_pi_uniformOn_univ_bool_pi_singleton,
-        measureReal_pi_uniformOn_univ_bool_pi_singleton]
-      ring
-
-end FairCoins
-
 /-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
 under the group. -/
 @[to_additive /-- If every element of an additive group maps a set onto itself, the uniform law
@@ -377,6 +338,20 @@ instance isMulLeftInvariant_uniformOn_univ {G : Type*} [Group G] [MeasurableSpac
   have := smulInvariantMeasure_uniformOn (G := G) (s := Set.univ) fun _ _ ↦ by simp
   (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ by
     simpa only [smul_eq_mul] using this.measure_preimage_smul g hA
+
+/-- The uniform measure on a finite group, written with `Measure.uniformOfFinset`, is
+left-invariant. -/
+@[to_additive /-- The uniform measure on a finite additive group, written with
+`Measure.uniformOfFinset`, is left-invariant. -/]
+instance isMulLeftInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype G]
+    [MeasurableSpace G] [MeasurableMul G] :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant := by
+  refine (forall_measure_preimage_mul_iff _).1 fun g A hA ↦ ?_
+  simp only [Measure.uniformOfFinset, sum_apply, smul_apply,
+    Measure.dirac_apply' _ hA, Measure.dirac_apply' _ (hA.preimage (measurable_const_mul g))]
+  -- Left multiplication by `g` permutes the atoms of the uniform law.
+  refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun x ↦ ?_
+  rw [Equiv.coe_mulLeft, ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]
