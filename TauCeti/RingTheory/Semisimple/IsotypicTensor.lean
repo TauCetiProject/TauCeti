@@ -37,7 +37,9 @@ as its range (`TauCeti.range_isotypicEval`).  This file proves that it is inject
 
 Injectivity asks that `S` be simple with only the scalars of `k` as `A`-linear endomorphisms, and
 nothing at all of `M`.  By Schur's lemma this holds for `S` finite-dimensional over an algebraically
-closed `k`, which is the form in which most of this file is stated.
+closed `k`.  The decomposition of a semisimple module below takes the scalar endomorphisms as its
+hypothesis; the equivalences for one isotypic component and the results on hom spaces are stated for
+finite-dimensional simple modules over an algebraically closed `k`.
 
 This is the *uncounted* form of the isotypic decomposition.  A counted form is already available
 — `TauCeti.nonempty_linearEquiv_isotypicComponent` writes the component as `S ^ m` with
@@ -48,8 +50,9 @@ of `M` acts on the second factor and on nothing else (`TauCeti.isotypicEval_comp
 exactly what a double-centralizer decomposition consumes.
 
 Summing over components gives the uncounted form of the whole decomposition of a semisimple
-module. For pairwise non-isomorphic simple modules `S j` that represent every simple submodule of a
-semisimple `M`, evaluation is an isomorphism `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) ≃ₗ[A] M`. Injectivity
+module. For pairwise non-isomorphic simple modules `S j` with scalar endomorphisms that represent
+every simple submodule of a semisimple `M`, evaluation is an isomorphism
+`⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) ≃ₗ[A] M`, over any field and with `S j` of any dimension. Injectivity
 combines injectivity on each summand with the independence of the isotypic components
 (`TauCeti.iSupIndep_isotypicComponent`). Again nothing is asked of `M` beyond semisimplicity; in
 particular infinitely many `S j` may occur, with infinite-dimensional multiplicity spaces.
@@ -382,14 +385,12 @@ end DirectSumRange
 
 section DirectSumEquiv
 
-variable (k : Type*) {A : Type*} [Field k] [IsAlgClosed k] [Ring A] [Algebra k A]
+variable (k : Type*) {A : Type*} [Field k] [Ring A] [Algebra k A]
   {κ : Type*} [DecidableEq κ] (S : κ → Type*) [∀ j, AddCommGroup (S j)] [∀ j, Module k (S j)]
   [∀ j, Module A (S j)] [∀ j, IsScalarTower k A (S j)] [∀ j, IsSimpleModule A (S j)]
-  [∀ j, FiniteDimensional k (S j)]
   {M : Type*} [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
   {N : Type*} [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
 
-omit [IsAlgClosed k] [∀ j, FiniteDimensional k (S j)] in
 /-- For pairwise non-isomorphic simple modules `S j` whose endomorphisms are scalars, evaluation
 `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. Nothing is asked of the field `k`, of the dimensions
 of the `S j`, or of `M`. -/
@@ -400,35 +401,42 @@ theorem directSumIsotypicEval_injective_of_surjective_algebraMap
   -- Each summand maps injectively onto its isotypic component, and these are independent.
   have hind : iSupIndep fun j => LinearMap.range (isotypicEval k (A := A) (S := S j) (M := M)) := by
     simpa only [range_isotypicEval] using iSupIndep_isotypicComponent A M S hS
+  -- `directSumIsotypicEval` and `DirectSum.toModule` are both `DFinsupp.lsum ℕ` by definition.
   exact hind.directSum_toModule_injective fun j ↦
     isotypicEval_injective_of_surjective_algebraMap k (hEnd j)
 
 /-- For pairwise non-isomorphic simple modules `S j`, finite-dimensional over the algebraically
 closed field `k`, evaluation `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. No finiteness is asked
 of `M`. -/
-theorem directSumIsotypicEval_injective (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
+theorem directSumIsotypicEval_injective [IsAlgClosed k] [∀ j, FiniteDimensional k (S j)]
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
     Function.Injective (directSumIsotypicEval k A S M) :=
   directSumIsotypicEval_injective_of_surjective_algebraMap k S
     (fun _ ↦ (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2) hS
 
 /-- **The isotypic decomposition of a semisimple module.** Let `S j` be pairwise non-isomorphic
-simple modules, finite-dimensional over the algebraically closed field `k`, such that every simple
-submodule of the semisimple module `M` is isomorphic to one of them. Then evaluation
-`s ⊗ f ↦ f s` is an isomorphism `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) ≃ M` of `A`-modules. -/
+simple modules whose endomorphisms are scalars, such that every simple submodule of the semisimple
+module `M` is isomorphic to one of them. Then evaluation `s ⊗ f ↦ f s` is an isomorphism
+`⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) ≃ M` of `A`-modules. For `S j` finite-dimensional over an algebraically
+closed `k`, the hypothesis `hEnd` is
+`fun _ ↦ (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2`. -/
 noncomputable def directSumIsotypicTensorEquiv [IsSemisimpleModule A M]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
     (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m)) :
     (Π₀ j, S j ⊗[k] (S j →ₗ[A] M)) ≃ₗ[A] M :=
   .ofBijective (directSumIsotypicEval k A S M)
-    ⟨directSumIsotypicEval_injective k S hS, directSumIsotypicEval_surjective k S hcover⟩
+    ⟨directSumIsotypicEval_injective_of_surjective_algebraMap k S hEnd hS,
+      directSumIsotypicEval_surjective k S hcover⟩
 
 /-- `directSumIsotypicTensorEquiv` is the summed evaluation map. -/
 @[simp]
 theorem directSumIsotypicTensorEquiv_apply [IsSemisimpleModule A M]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
     (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (x : Π₀ j, S j ⊗[k] (S j →ₗ[A] M)) :
-    directSumIsotypicTensorEquiv k S hS hcover x = directSumIsotypicEval k A S M x :=
+    directSumIsotypicTensorEquiv k S hEnd hS hcover x = directSumIsotypicEval k A S M x :=
   (rfl)
 
 -- Not `@[simp]`: `directSumIsotypicTensorEquiv_apply` and `DFinsupp.mapRange.linearMap_apply`
@@ -437,15 +445,16 @@ theorem directSumIsotypicTensorEquiv_apply [IsSemisimpleModule A M]
 between semisimple modules acts on each multiplicity space `S j →ₗ[A] M` by postcomposition, and
 on nothing else: this is `TauCeti.directSumIsotypicEval_comp` read through the equivalences. -/
 theorem directSumIsotypicTensorEquiv_map [IsSemisimpleModule A M] [IsSemisimpleModule A N]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
     (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcoverM : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (hcoverN : ∀ m : Submodule A N, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (g : M →ₗ[A] N) (x : Π₀ j, S j ⊗[k] (S j →ₗ[A] M)) :
-    directSumIsotypicTensorEquiv k S hS hcoverN
+    directSumIsotypicTensorEquiv k S hEnd hS hcoverN
         (DFinsupp.mapRange.linearMap (fun j =>
           AlgebraTensorModule.map (LinearMap.id (R := A) (M := S j))
             (LinearMap.compRight (M := S j) k g)) x) =
-      g (directSumIsotypicTensorEquiv k S hS hcoverM x) := by
+      g (directSumIsotypicTensorEquiv k S hEnd hS hcoverM x) := by
   rw [directSumIsotypicTensorEquiv_apply, directSumIsotypicTensorEquiv_apply,
     directSumIsotypicEval_map_apply]
 
@@ -456,29 +465,39 @@ under the decomposition the commutant of `A` acts on the multiplicity spaces and
 `S j`. -/
 @[simp]
 theorem directSumIsotypicTensorEquiv_symm_apply_map [IsSemisimpleModule A M]
-    [IsSemisimpleModule A N] (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    [IsSemisimpleModule A N]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcoverM : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (hcoverN : ∀ m : Submodule A N, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     (g : M →ₗ[A] N) (y : M) :
-    (directSumIsotypicTensorEquiv k S hS hcoverN).symm (g y) =
+    (directSumIsotypicTensorEquiv k S hEnd hS hcoverN).symm (g y) =
       DFinsupp.mapRange.linearMap (fun j =>
         AlgebraTensorModule.map (LinearMap.id (R := A) (M := S j))
           (LinearMap.compRight (M := S j) k g))
-        ((directSumIsotypicTensorEquiv k S hS hcoverM).symm y) := by
-  apply (directSumIsotypicTensorEquiv k S hS hcoverN).injective
-  rw [LinearEquiv.apply_symm_apply, directSumIsotypicTensorEquiv_map k S hS hcoverM hcoverN,
+        ((directSumIsotypicTensorEquiv k S hEnd hS hcoverM).symm y) := by
+  apply (directSumIsotypicTensorEquiv k S hEnd hS hcoverN).injective
+  rw [LinearEquiv.apply_symm_apply, directSumIsotypicTensorEquiv_map k S hEnd hS hcoverM hcoverN,
     LinearEquiv.apply_symm_apply]
 
 /-- The inverse of the isotypic decomposition sends the value `φ s` of a map `φ : S j →ₗ[A] M` to
 the elementary tensor `s ⊗ φ` in the `j`-th summand. -/
 @[simp]
 theorem directSumIsotypicTensorEquiv_symm_apply_apply [IsSemisimpleModule A M]
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
     (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
     {j : κ} (φ : S j →ₗ[A] M) (s : S j) :
-    (directSumIsotypicTensorEquiv k S hS hcover).symm (φ s) = DFinsupp.single j (s ⊗ₜ φ) := by
+    (directSumIsotypicTensorEquiv k S hEnd hS hcover).symm (φ s) = DFinsupp.single j (s ⊗ₜ φ) := by
   rw [LinearEquiv.symm_apply_eq, directSumIsotypicTensorEquiv_apply, directSumIsotypicEval_single,
     isotypicEval_tmul]
+
+omit [DecidableEq κ] in
+/-- Schur's lemma for a family of finite-dimensional simple modules over an algebraically closed
+field, in the form of the hypothesis of `directSumIsotypicTensorEquiv`. -/
+private theorem surjective_algebraMap_end [IsAlgClosed k] [∀ j, FiniteDimensional k (S j)] (j : κ) :
+    Function.Surjective (algebraMap k (Module.End A (S j))) :=
+  (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2
 
 end DirectSumEquiv
 
@@ -513,13 +532,14 @@ noncomputable def linearMapEquivPiLinearMap [IsSemisimpleModule A M]
     simp
   invFun T := directSumIsotypicEval k A S N ∘ₗ
     DFinsupp.mapRange.linearMap (fun j => AlgebraTensorModule.map LinearMap.id (T j)) ∘ₗ
-      (directSumIsotypicTensorEquiv k S hS hcover).symm.toLinearMap
+      (directSumIsotypicTensorEquiv k S (surjective_algebraMap_end k S) hS hcover).symm.toLinearMap
   left_inv g := by
     ext y
-    have hy := (directSumIsotypicTensorEquiv k S hS hcover).apply_symm_apply y
+    have hy := (directSumIsotypicTensorEquiv k S (surjective_algebraMap_end k S) hS
+      hcover).apply_symm_apply y
     rw [directSumIsotypicTensorEquiv_apply] at hy
     simpa [hy] using directSumIsotypicEval_map_apply k S g
-      ((directSumIsotypicTensorEquiv k S hS hcover).symm y)
+      ((directSumIsotypicTensorEquiv k S (surjective_algebraMap_end k S) hS hcover).symm y)
   right_inv T := by
     ext
     simp

@@ -41,13 +41,17 @@ theorem _root_.Function.Surjective.finsuppLsum_injective_of_linearIndependent
   -- A simple submodule of the kernel is a copy of `S`, embedded by scalars `c i`.
   obtain ⟨e⟩ := (IsIsotypicOfType.of_isSimpleModule A S).finsupp ι m
   let g : S →ₗ[A] ι →₀ S := m.subtype ∘ₗ e.symm.toLinearMap
+  have hg (s : S) : g s = (e.symm s : ι →₀ S) := by
+    simp only [g, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
   choose c hc using fun i ↦ hEnd (FunLike.evalLinearMap A (ι →₀ S) i ∘ₗ g)
   have hc' (i : ι) (s : S) : g s i = c i • s := by
     simpa using (LinearMap.congr_fun (hc i) s).symm
   obtain ⟨T, hT⟩ := g.exists_finset_support_subset
   have hzero : ∑ i ∈ T, c i • b i = 0 := by
     ext s
-    have h : Finsupp.lsum ℕ b (g s) = 0 := hm (e.symm s)
+    have h : Finsupp.lsum ℕ b (g s) = 0 := by
+      rw [hg]
+      exact hm (e.symm s)
     rw [Finsupp.lsum_apply, Finsupp.sum_of_support_subset _ (hT s) _ (by simp)] at h
     simpa [hc', LinearMap.map_smul_of_tower] using h
   have := IsSimpleModule.nontrivial A S
@@ -56,6 +60,6 @@ theorem _root_.Function.Surjective.finsuppLsum_injective_of_linearIndependent
     by_cases hi : i ∈ T
     · rw [hc', linearIndependent_iff'.mp hb T c hzero i hi, zero_smul, zero_apply]
     · exact Finsupp.notMem_support_iff.mp fun h ↦ hi (hT s h)
-  exact hs (e.symm.map_eq_zero_iff.mp (Subtype.ext hgs))
+  exact hs (e.symm.map_eq_zero_iff.mp (Subtype.ext (by rw [← hg, hgs, Submodule.coe_zero])))
 
 end TauCeti
