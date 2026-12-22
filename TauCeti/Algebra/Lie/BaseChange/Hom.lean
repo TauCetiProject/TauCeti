@@ -38,7 +38,7 @@ complex Lie algebra.
 
 ## Main definitions
 
-* `LieHom.mkBaseChange`: the inclusion `x ↦ 1 ⊗ x` of `L` in `A ⊗[R] L`.
+* `TauCeti.LieAlgebra.includeRight`: the inclusion `x ↦ 1 ⊗ x` of `L` in `A ⊗[R] L`.
 * `LieHom.baseChange`: the extension of scalars `A ⊗[R] L →ₗ⁅A⁆ A ⊗[R] L'` of a homomorphism of
   Lie algebras.
 * `LieEquiv.baseChange`: the extension of scalars `A ⊗[R] L ≃ₗ⁅A⁆ A ⊗[R] L'` of an isomorphism of
@@ -52,7 +52,7 @@ complex Lie algebra.
 
 ## Main results
 
-* `LieHom.span_range_mkBaseChange`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
+* `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieHom.baseChange_id` and `LieHom.baseChange_comp`: extension of scalars is functorial, and so
   is its version `LieEquiv.baseChange_refl`, `LieEquiv.baseChange_trans` for isomorphisms.
 * `LieHom.baseChange_surjective`: extension of scalars preserves surjectivity.
@@ -73,6 +73,32 @@ public section
 
 open TensorProduct
 
+namespace TauCeti.LieAlgebra
+
+variable (R : Type*) (L : Type*) (A : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [CommRing A]
+  [Algebra R A]
+
+/-- **The inclusion of a Lie algebra in its extension of scalars**, `x ↦ 1 ⊗ x`, as a homomorphism
+of Lie algebras over `R`. Its underlying linear map is `TensorProduct.mk R A L 1`. -/
+def includeRight : L →ₗ⁅R⁆ A ⊗[R] L where
+  toLinearMap := TensorProduct.mk R A L 1
+  map_lie' {x y} := by simp
+
+@[simp]
+theorem coe_includeRight : (includeRight R L A : L →ₗ[R] A ⊗[R] L) = TensorProduct.mk R A L 1 :=
+  (rfl)
+
+@[simp]
+theorem includeRight_apply (x : L) : includeRight R L A x = 1 ⊗ₜ[R] x :=
+  (rfl)
+
+/-- The elements `1 ⊗ x` span the extension of scalars `A ⊗[R] L` over `A`. -/
+theorem span_range_includeRight : Submodule.span A (Set.range (includeRight R L A)) = ⊤ := by
+  have h : Submodule.span R (Set.range (_root_.id : L → L)) = ⊤ := by simp
+  simpa only [← includeRight_apply, id_eq] using span_one_tmul_eq_top (A := A) h
+
+end TauCeti.LieAlgebra
+
 namespace LieHom
 
 universe u v w x y
@@ -81,31 +107,6 @@ variable {R : Type u} {L : Type w} {L' : Type x} {L'' : Type y}
 variable [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
 variable [LieRing L''] [LieAlgebra R L'']
 variable (A : Type v) [CommRing A] [Algebra R A] (f : L →ₗ⁅R⁆ L')
-
-section Inclusion
-
-variable (R L)
-
-/-- **The inclusion of a Lie algebra in its extension of scalars**, `x ↦ 1 ⊗ x`, as a homomorphism
-of Lie algebras over `R`. Its underlying linear map is `TensorProduct.mk R A L 1`. -/
-def mkBaseChange : L →ₗ⁅R⁆ A ⊗[R] L where
-  toLinearMap := TensorProduct.mk R A L 1
-  map_lie' {x y} := by simp
-
-@[simp]
-theorem coe_mkBaseChange : (mkBaseChange R L A : L →ₗ[R] A ⊗[R] L) = TensorProduct.mk R A L 1 :=
-  (rfl)
-
-@[simp]
-theorem mkBaseChange_apply (x : L) : mkBaseChange R L A x = 1 ⊗ₜ[R] x :=
-  (rfl)
-
-/-- The elements `1 ⊗ x` span the extension of scalars `A ⊗[R] L` over `A`. -/
-theorem span_range_mkBaseChange : Submodule.span A (Set.range (mkBaseChange R L A)) = ⊤ := by
-  have h : Submodule.span R (Set.range (_root_.id : L → L)) = ⊤ := by simp
-  simpa only [← mkBaseChange_apply, id_eq] using TauCeti.span_one_tmul_eq_top (A := A) h
-
-end Inclusion
 
 /-- Mathlib's `LieAlgebra.ExtendScalars.map (AlgHom.id R A) f` and `LinearMap.baseChange A f` have
 the same underlying function.  Recording the identification explicitly is what lets

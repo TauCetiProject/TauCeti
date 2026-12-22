@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.BaseChange.Hom
-public import TauCeti.Geometry.Lie.Adjoint.Basic
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LieHom
 public import Mathlib.LinearAlgebra.Complex.Module
 
@@ -21,6 +22,11 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 
 * `TauCeti.Lie.complexAd I G`: the representation of `G` on `ℂ ⊗[ℝ] GroupLieAlgebra I G`, which is
   by Lie algebra endomorphisms (`TauCeti.Lie.instIsLieActionComplexAd`).
+
+## Main results
+
+* `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
+  `tangentAd g` of `𝔤₀`.
 -/
 
 public section
@@ -38,26 +44,41 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
 variable (I G) in
-/-- The **complexified adjoint representation** of a real Lie group `G`, on `ℂ ⊗ Lie G`. -/
+/-- The **complexified adjoint representation** of a real Lie group `G`, on `ℂ ⊗ Lie G`: the
+extension of scalars of the adjoint representation. -/
 -- The module structure is written as that of the Lie algebra `ℂ ⊗ Lie G`, so that unification finds
 -- the Lie algebra from the representation in `Representation.IsLieAction` and `GKModule`.
 def complexAd : @Representation ℂ G (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ _
-    LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule where
-  toFun g := ((tangentAd (I := I) g).toLieHom.baseChange ℂ : _ →ₗ⁅ℂ⁆ _).toLinearMap
-  map_one' := by
-    ext Y
-    simp
-  map_mul' g h := by
-    ext Y
-    simp [-tangentAd_apply]
+    LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule :=
+  Representation.baseChange ℂ (adjointRepresentation ℝ I G)
 
 @[simp]
 theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
     complexAd I G g (c ⊗ₜ Y) = c ⊗ₜ[ℝ] tangentAd (I := I) g Y :=
-  LieHom.baseChange_tmul ..
+  (LinearMap.congr_fun (Representation.baseChange_apply (adjointRepresentation ℝ I G) g) _).trans <|
+    (LinearMap.baseChange_tmul ..).trans <| by
+      rw [adjointRepresentation_apply, tangentAd_apply]
 
 /-- The complexified adjoint representation acts by Lie algebra endomorphisms. -/
 instance instIsLieActionComplexAd : (complexAd I G).IsLieAction :=
-  .of_lieHom (fun g ↦ (tangentAd (I := I) g).toLieHom.baseChange ℂ) fun _ _ ↦ (rfl)
+  .of_lieHom (fun g ↦ (tangentAd (I := I) g).toLieHom.baseChange ℂ) fun g x ↦ by
+    induction x with
+    | tmul c Y => rw [complexAd_tmul, LieHom.baseChange_tmul, LieEquiv.coe_toLieHom]
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The complexified adjoint representation acts by the extensions of scalars of the adjoint
+automorphisms. -/
+theorem toLieHom_complexAd (g : G) :
+    (complexAd I G).toLieHom g = (tangentAd (I := I) g).toLieHom.baseChange ℂ :=
+  LieHom.baseChange_ext fun Y ↦ by
+    rw [Representation.toLieHom_apply, complexAd_tmul, LieHom.baseChange_tmul,
+      LieEquiv.coe_toLieHom]
+
+/-- The complexified adjoint representation extends the adjoint action along the inclusion
+`Lie G → ℂ ⊗ Lie G`. -/
+theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
+    (complexAd I G).toLieHom g (LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ Y) =
+      LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ (tangentAd (I := I) g Y) := by
+  simp only [Representation.toLieHom_apply, LieAlgebra.includeRight_apply, complexAd_tmul]
 
 end TauCeti.Lie

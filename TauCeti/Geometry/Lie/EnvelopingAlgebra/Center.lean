@@ -203,18 +203,21 @@ private theorem isDerivCurve_map (X : GroupLieAlgebra I G) (u : UniversalEnvelop
       congr 1
       noncomm_ring
 
+end Curve
+
 /-- **The derivative of the adjoint action on the enveloping algebra.** Let `G` act on `𝔤` by Lie
 algebra endomorphisms `A g` extending the adjoint action along `φ : Lie G → 𝔤`, whose image spans
 `𝔤`. For `u ∈ U(𝔤)` the curve `t ↦ A (exp tX) u` has derivative `A (exp tX) [φ X, u]`, tested
 against linear functionals on `U(𝔤)`. -/
-theorem hasDerivAt_map_mulInvariantExp_smul (X : GroupLieAlgebra I G)
+theorem hasDerivAt_map_mulInvariantExp_smul (hspan : Submodule.span 𝕜 (Set.range φ) = ⊤)
+    (hA : ∀ g Y, A g (φ Y) = φ (tangentAd (I := I) g Y)) (X : GroupLieAlgebra I G)
     (u : UniversalEnvelopingAlgebra 𝕜 𝔤) (f : UniversalEnvelopingAlgebra 𝕜 𝔤 →ₗ[𝕜] 𝕜) (t : ℝ) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     HasDerivAt (fun s : ℝ ↦ f (map 𝕜 (A (mulInvariantExp (I := I) (G := G) (s • X))) u))
       (f (map 𝕜 (A (mulInvariantExp (I := I) (G := G) (t • X)))
         ⁅UniversalEnvelopingAlgebra.ι 𝕜 (φ X), u⁆)) t :=
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
   (isDerivCurve_map hspan hA X u).hasDerivAt f t
-
-end Curve
 
 omit [IsScalarTower ℝ 𝕜 𝔤] in
 /-- The endomorphisms of `𝔤` extending the adjoint action are multiplicative in `g`. -/
@@ -265,11 +268,13 @@ theorem map_eq_self_of_mem_center (hspan : Submodule.span 𝕜 (Set.range φ) = 
 
 /-- **An element of `U(𝔤)` fixed by all exponentials of `G` is central**, in the setting of
 `TauCeti.Lie.map_eq_self_of_mem_center`. -/
-theorem mem_center_of_forall_map_mulInvariantExp_eq [T2Space G]
+theorem mem_center_of_forall_map_mulInvariantExp_eq
     (hspan : Submodule.span 𝕜 (Set.range φ) = ⊤)
     (hA : ∀ g Y, A g (φ Y) = φ (tangentAd (I := I) g Y)) {u : UniversalEnvelopingAlgebra 𝕜 𝔤}
-    (hu : ∀ X, map 𝕜 (A (mulInvariantExp (I := I) (G := G) X)) u = u) :
+    (hu : let _ : T2Space G := I.t2Space_of_lieGroup ∞
+      ∀ X, map 𝕜 (A (mulInvariantExp (I := I) (G := G) X)) u = u) :
     u ∈ Subalgebra.center 𝕜 (UniversalEnvelopingAlgebra 𝕜 𝔤) := by
+  have _ : T2Space G := I.t2Space_of_lieGroup ∞
   rw [mem_center_iff_forall_lie_ι]
   intro x
   have hx : x ∈ Submodule.span 𝕜 (Set.range φ) := hspan ▸ Submodule.mem_top
@@ -325,20 +330,15 @@ theorem mem_center_iff_forall_map_Ad_eq [PreconnectedSpace G]
 
 /-! ### The complexified Lie algebra -/
 
-private theorem toLieHom_complexAd_mkBaseChange (g : G) (Y : GroupLieAlgebra I G) :
-    (complexAd I G).toLieHom g (LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ Y) =
-      LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ (tangentAd (I := I) g Y) := by
-  simp only [Representation.toLieHom_apply, LieHom.mkBaseChange_apply, complexAd_tmul]
-
 /-- **The identity component of `G` fixes the centre of `U(ℂ ⊗ 𝔤₀)`** under the complexified adjoint
 action. -/
 theorem map_complexAd_eq_self_of_mem_center {g : G} (hg : g ∈ connectedComponent (1 : G))
     {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)}
     (hu : u ∈ Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))) :
     map ℂ ((complexAd I G).toLieHom g) u = u :=
-  map_eq_self_of_mem_center (φ := LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ)
-    (A := (complexAd I G).toLieHom) (LieHom.span_range_mkBaseChange ℝ _ ℂ)
-    toLieHom_complexAd_mkBaseChange hg hu
+  map_eq_self_of_mem_center (φ := LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ)
+    (A := (complexAd I G).toLieHom) (LieAlgebra.span_range_includeRight ℝ _ ℂ)
+    toLieHom_complexAd_includeRight hg hu
 
 /-- **In a connected Lie group, `Z(U(ℂ ⊗ 𝔤₀))` is the algebra of invariants of the complexified
 adjoint action.** -/
@@ -346,8 +346,8 @@ theorem mem_center_iff_forall_map_complexAd_eq [PreconnectedSpace G]
     {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)} :
     u ∈ Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) ↔
       ∀ g : G, map ℂ ((complexAd I G).toLieHom g) u = u :=
-  mem_center_iff_forall_map_eq (φ := LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ)
-    (A := (complexAd I G).toLieHom) (LieHom.span_range_mkBaseChange ℝ _ ℂ)
-    toLieHom_complexAd_mkBaseChange
+  mem_center_iff_forall_map_eq (φ := LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ)
+    (A := (complexAd I G).toLieHom) (LieAlgebra.span_range_includeRight ℝ _ ℂ)
+    toLieHom_complexAd_includeRight
 
 end TauCeti.Lie
