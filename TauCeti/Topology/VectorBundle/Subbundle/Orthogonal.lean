@@ -39,7 +39,8 @@ frames by `TauCeti.hasLocalSubbundleFrames_range`.
 
 * `TauCeti.continuousFiberNorm_subbundle`: the fibre norms of a family of subspaces are continuous.
 * `TauCeti.IsSubbundleFrameOn.gramSchmidtNormed`: Gram–Schmidt turns a continuous local frame of a
-  subbundle into a continuous orthonormal one.
+  subbundle into another one, which is orthonormal at each point by
+  `InnerProductSpace.gramSchmidtNormed_orthonormal`.
 * `TauCeti.HasLocalSubbundleFrames.continuous_starProjection`: the orthogonal projection onto a
   subbundle is continuous.
 * `TauCeti.HasLocalSubbundleFrames.inf_orthogonal`: the orthogonal complement of a subbundle in a

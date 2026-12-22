@@ -44,10 +44,6 @@ open CategoryTheory MonoidalCategory Bundle Module DirectSum
 
 namespace TauCeti
 
-/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. -/
-private abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
-  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
-
 variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
@@ -58,10 +54,10 @@ variable {B : Type} [TopologicalSpace B] [CompactSpace B]
 
 variable (F E V) in
 /-- The **total Stiefel–Whitney class** `w(E) = 1 + w₁(E) + ⋯ + wₙ(E)` of a real vector bundle `E`
-of rank `n`, in the mod `2` cohomology ring of the base. -/
-def totalStiefelWhitneyClass :
-    ⨁ n, ((TopCat.of B).singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) n : Type) :=
+of rank `n`, in the mod `2` cohomology ring of the base. Like the classes `wᵢ(E)`, it is formed with
+an auxiliary inner product space `V` of dimension `n`, whose projective space is the model fibre of
+the projectivization of `E`. -/
+def totalStiefelWhitneyClass : ⨁ n, ModTwoCohomology (TopCat.of B) n :=
   ∑ i ∈ Finset.range (finrank ℝ F + 1), DirectSum.of _ i (stiefelWhitneyClass F E V i)
 
 /-- The total Stiefel–Whitney class is the sum of the Stiefel–Whitney classes up to the rank. -/
