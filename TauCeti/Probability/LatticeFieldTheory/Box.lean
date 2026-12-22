@@ -26,7 +26,9 @@ so that all these measures live on the one space `(Fin d → ℤ) → ℝ`.
 * `TauCeti.LatticeFieldTheory.boxGibbs d J ρ R`: the free-boundary Gibbs measure on the box, as a
   measure on the configurations of `ℤ^d`. Its restriction to the box is the finite-volume Gibbs
   measure (`boxGibbs_map_restrict`), and almost every configuration vanishes off the box
-  (`ae_boxGibbs_apply_eq_zero`). Expectations are computed by `integral_boxGibbs`.
+  (`ae_boxGibbs_apply_eq_zero`). It has the same null sets as the product measure, extended by
+  zero (`ae_boxGibbs_iff`), and is that measure without coupling (`boxGibbs_zero_left`).
+  Expectations are computed by `integral_boxGibbs`.
 
 ## References
 
@@ -90,12 +92,7 @@ theorem ae_boxGibbs_sum_Icc_eq (N : ℕ) :
     · exact ae_of_all _ fun _ h ↦ absurd hx h
     · exact (ae_boxGibbs_apply_eq_zero J ρ hx).mono fun _ h _ ↦ h
   filter_upwards [h] with ω hω
-  have hinter : Finset.Icc (-(N : Fin d → ℤ)) N ∩ Finset.Icc (-(R : Fin d → ℤ)) R =
-      Finset.Icc (-((min N R : ℕ) : Fin d → ℤ)) (min N R : ℕ) := by
-    ext x
-    simp only [Finset.mem_inter, Finset.mem_Icc_neg_iff_forall_abs_le, Pi.natCast_apply,
-      Nat.cast_min, le_min_iff, forall_and]
-  rw [← hinter]
+  rw [← Finset.Icc_neg_natCast_inter_Icc_neg_natCast]
   refine (Finset.sum_subset Finset.inter_subset_left fun x hx hx' ↦ hω x hx fun hR ↦ ?_).symm
   exact hx' (Finset.mem_inter.mpr ⟨hx, hR⟩)
 
@@ -110,6 +107,28 @@ theorem integral_boxGibbs {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   exact integral_map (by fun_prop) hF
 
 variable {J ρ}
+
+/-- Without coupling, the Gibbs measure on a box is the law of independent spins with law `ρ` on
+the box, extended by zero. -/
+theorem boxGibbs_zero_left [IsProbabilityMeasure ρ] (R : ℕ) :
+    boxGibbs d 0 ρ R =
+      (Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ ρ).map
+        fun φ ↦ Function.extend Subtype.val φ (0 : (Fin d → ℤ) → ℝ) := by
+  rw [boxGibbs_def, Pi.zero_comp, gibbsMeasure_zero_left]
+
+/-- For a stable triple, a measurable property holds almost surely for the Gibbs measure on a box
+exactly when it holds almost surely for the extension by zero of independent spins with law `ρ` on
+the box. -/
+theorem ae_boxGibbs_iff
+    (hZ : partitionFunction (J ∘ Sym2.map ((↑) : Finset.Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ)) ρ ≠
+      ∞)
+    {p : ((Fin d → ℤ) → ℝ) → Prop} (hp : MeasurableSet {ω | p ω}) :
+    (∀ᵐ ω ∂boxGibbs d J ρ R, p ω) ↔
+      ∀ᵐ φ ∂Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ ρ,
+        p (Function.extend Subtype.val φ 0) := by
+  rw [boxGibbs_def, ae_map_iff (by fun_prop) hp, gibbsMeasure_def]
+  exact ⟨fun h ↦ (absolutelyContinuous_tilted (partitionFunction_ne_top_iff.mp hZ)).ae_le h,
+    fun h ↦ (tilted_absolutelyContinuous _ _).ae_le h⟩
 
 /-- If the spins of the finite-volume Gibbs measure on the box have a finite `p`-th moment, so do
 all the spins of the Gibbs measure on the box as a measure on the configurations of `ℤ^d`. -/

@@ -13,8 +13,9 @@ public import TauCeti.Probability.LatticeFieldTheory.RescaledField
 
 These examples test the normalisation and the symmetry of the rescaled lattice field.
 
-* For independent `±1` spins the block second moment at the scale `L` is the number
-  `(2 ⌊L⌋ + 1) ^ d` of sites in the block, and `⟨T_f²⟩ = ∑_{x ∈ V_R} f (x / L)² / (2 ⌊L⌋ + 1) ^ d`.
+* For independent `±1` spins, when the block lies in the box (`⌊L⌋ ≤ R`), the block second moment
+  at the scale `L` is the number `(2 ⌊L⌋ + 1) ^ d` of sites in the block, and
+  `⟨T_f²⟩ = ∑_{x ∈ V_R} f (x / L)² / (2 ⌊L⌋ + 1) ^ d`.
   At the scale `L = 3 / 2` in dimension one, the block is `{-1, 0, 1}` and its second moment is
   `3`.
 * For the quarter-turn `g (y₁, y₂) = (-y₂, y₁)` of the plane and the indicator function `f` of
@@ -31,32 +32,18 @@ namespace TauCeti.Examples.LatticeFieldTheory
 
 variable {d : ℕ}
 
-/-- Without coupling, the Gibbs measure on a box for the Ising single-site measure is the law of
-independent signs, extended by zero. -/
-theorem boxGibbs_zero_rademacherMeasure (R : ℕ) :
-    boxGibbs d 0 rademacherMeasure R =
-      (Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ rademacherMeasure).map
-        fun φ ↦ Function.extend Subtype.val φ (0 : (Fin d → ℤ) → ℝ) := by
-  rw [boxGibbs_def, show (0 : Sym2 (Fin d → ℤ) → ℝ) ∘
-    Sym2.map ((↑) : Finset.Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ) = 0 from rfl,
-    gibbsMeasure_zero_left]
-
 /-- Independent signs have second moments. -/
 theorem memLp_apply_boxGibbs_zero_rademacherMeasure (R : ℕ) (x : Fin d → ℤ) :
     MemLp (fun ω ↦ ω x) 2 (boxGibbs d 0 rademacherMeasure R) := by
   refine memLp_apply_boxGibbs (fun x ↦ ?_) x
-  rw [show (0 : Sym2 (Fin d → ℤ) → ℝ) ∘
-    Sym2.map ((↑) : Finset.Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ) = 0 from rfl,
-    gibbsMeasure_zero_left,
-    memLp_two_iff_integrable_sq (measurable_pi_apply x).aestronglyMeasurable]
-  exact (measurePreserving_eval (fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ rademacherMeasure) x)
-    |>.integrable_comp_of_integrable (g := fun t ↦ t ^ 2) (integrable_rademacherMeasure _)
+  rw [Pi.zero_comp, gibbsMeasure_zero_left]
+  exact (measurePreserving_eval (fun _ ↦ rademacherMeasure) x).hasLaw.memLp_rademacherMeasure 2
 
 /-- The two-point function of independent signs. -/
 theorem integral_mul_boxGibbs_zero_rademacherMeasure {R : ℕ} {x y : Fin d → ℤ}
     (hx : x ∈ Finset.Icc (-(R : Fin d → ℤ)) R) (hy : y ∈ Finset.Icc (-(R : Fin d → ℤ)) R) :
     ∫ ω, ω x * ω y ∂boxGibbs d 0 rademacherMeasure R = if x = y then 1 else 0 := by
-  rw [boxGibbs_zero_rademacherMeasure, integral_map (by fun_prop) (by fun_prop)]
+  rw [boxGibbs_zero_left, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [Function.extend_val_apply hx, Function.extend_val_apply hy]
   have hε : HasKWiseIndepSigns
       (Measure.pi fun _ : Finset.Icc (-(R : Fin d → ℤ)) R ↦ rademacherMeasure) (fun ω ↦ ω) 2 :=
@@ -64,7 +51,8 @@ theorem integral_mul_boxGibbs_zero_rademacherMeasure {R : ℕ} {x y : Fin d → 
       (fun z ↦ (measurePreserving_eval (fun _ ↦ rademacherMeasure) z).hasLaw) 2
   exact (hε.integral_mul le_rfl ⟨x, hx⟩ ⟨y, hy⟩).trans (by simp only [Subtype.mk.injEq])
 
-/-- The block second moment of independent signs is the number of sites in the block. -/
+/-- When the block lies in the box (`⌊L⌋ ≤ R`), the block second moment of independent signs is the
+number of sites in the block. -/
 theorem blockSecondMoment_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR : ⌊L⌋₊ ≤ R) :
     blockSecondMoment d 0 rademacherMeasure L R = (2 * ⌊L⌋₊ + 1) ^ d := by
   rw [blockSecondMoment_eq_sum L (memLp_apply_boxGibbs_zero_rademacherMeasure R)]
@@ -94,7 +82,7 @@ theorem integral_rescaledField_sq_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR
     (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     ∫ ω, rescaledField L R (blockSecondMoment d 0 rademacherMeasure L R) f ω ^ 2
         ∂boxGibbs d 0 rademacherMeasure R =
-      (∑ x ∈ Finset.Icc (-(R : Fin d → ℤ)) R, f (latticePoint L x) ^ 2) /
+      (∑ x ∈ Finset.Icc (-(R : Fin d → ℤ)) R, f (L⁻¹ • latticePoint x) ^ 2) /
         (2 * ⌊L⌋₊ + 1) ^ d := by
   simp_rw [sq (rescaledField _ _ _ _ _)]
   rw [integral_rescaledField_mul L f f (memLp_apply_boxGibbs_zero_rademacherMeasure R)
@@ -110,19 +98,15 @@ theorem integral_rescaledField_sq_zero_rademacherMeasure {L : ℝ} {R : ℕ} (hR
 of `f ∘ g` reads the spin at `g⁻¹ e₁ = -e₂`. -/
 theorem rescaledField_quarterTurn (ω : (Fin 2 → ℤ) → ℝ) :
     rescaledField 1 1 1
-      (fun y ↦ ({latticePoint 1 ![1, 0]} : Set (EuclideanSpace ℝ (Fin 2))).indicator 1
+      (fun y ↦ ({latticePoint ![1, 0]} : Set (EuclideanSpace ℝ (Fin 2))).indicator 1
         (WithLp.toLp 2 ![-y 1, y 0])) ω = ω ![0, -1] := by
   have hg (y : EuclideanSpace ℝ (Fin 2)) : (WithLp.toLp 2 ![-y 1, y 0] : EuclideanSpace ℝ (Fin 2)) =
       WithLp.toLp 2 fun i ↦ (((![-1, 1] : Fin 2 → ℤˣ) i : ℤ) : ℝ) * y (Equiv.swap 0 1 i) := by
     ext i
     fin_cases i <;> simp
-  have hpt (x : Fin 2 → ℤ) : latticePoint 1 x = latticePoint 1 ![1, 0] ↔ x = ![1, 0] := by
-    refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-    ext i
-    simpa using congrArg (· i) h
   simp_rw [hg]
   rw [rescaledField_comp_signedPerm 1 1 1
-    (({latticePoint 1 ![1, 0]} : Set (EuclideanSpace ℝ (Fin 2))).indicator 1), rescaledField_def,
+    (({latticePoint ![1, 0]} : Set (EuclideanSpace ℝ (Fin 2))).indicator 1), rescaledField_def,
     Finset.sum_eq_single_of_mem ![1, 0]
       (Finset.mem_Icc_neg_iff_forall_abs_le.mpr (by simp [Fin.forall_fin_two]))]
   · have : (fun i ↦ ((![-1, 1] : Fin 2 → ℤˣ) ((Equiv.swap 0 1).symm i) : ℤ) *
@@ -132,6 +116,6 @@ theorem rescaledField_quarterTurn (ω : (Fin 2 → ℤ) → ℝ) :
     rw [this]
     simp
   · intro x _ hx
-    simp [Set.indicator, hpt, hx]
+    simp [Set.indicator, latticePoint_injective.eq_iff, hx]
 
 end TauCeti.Examples.LatticeFieldTheory
