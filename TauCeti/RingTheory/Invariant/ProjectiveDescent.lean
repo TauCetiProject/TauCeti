@@ -89,7 +89,7 @@ theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite 
 end Finite
 
 variable {A B G : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group G]
-  [MulSemiringAction G B] [SMulCommClass G A B]
+  [MulSemiringAction G B] [SMulCommClass A G B]
 
 variable (A) {N : Type*} [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N]
   [DistribMulAction G N] [SMulDistribClass G B N] [SMulCommClass G A N] [Algebra.IsInvariant A B G]
@@ -103,7 +103,6 @@ theorem bijective_liftBaseChange_subtype_invariants_of_projective [Fintype G]
     (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) :
     Function.Bijective
       ((Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B) := by
-  have := SMulCommClass.symm G A B
   have hμ : Function.Surjective
       ((Representation.ofDistribMulAction A G N).invariants.subtype.liftBaseChange B) := by
     rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype, ← h]
@@ -151,7 +150,7 @@ theorem baseChangeInvariantsEquivOfProjective_symm_coe [Fintype G] [Module.Proje
   simp [LinearEquiv.symm_apply_eq]
 
 /-- The descent equivalence is equivariant, where `G` acts on the left factor of `B ⊗[A] Nᴳ`. -/
-theorem baseChangeInvariantsEquivOfProjective_apply_smul [SMulCommClass A G B] [Fintype G]
+theorem baseChangeInvariantsEquivOfProjective_apply_smul [Fintype G]
     [Module.Projective B N] (hc : ∃ c : B, ∑ g : G, g • c = 1)
     (h : Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤) (g : G)
     (z : B ⊗[A] (Representation.ofDistribMulAction A G N).invariants) :
@@ -171,6 +170,7 @@ theorem projective_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Pro
   have : Module.Projective B (B ⊗[A] (Representation.ofDistribMulAction A G N).invariants) :=
     .of_equiv (baseChangeInvariantsEquivOfProjective A B G N hc h).symm
   obtain ⟨c, hc⟩ := hc
+  have := SMulCommClass.symm A G B
   refine LinearMap.projective_of_projective_tensorProduct (S := B) (traceCoord G c)
     (FaithfulSMul.algebraMap_injective A B ?_)
   simp [hc]
