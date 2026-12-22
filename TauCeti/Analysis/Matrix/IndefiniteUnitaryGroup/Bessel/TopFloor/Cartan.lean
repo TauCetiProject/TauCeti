@@ -252,7 +252,7 @@ variable {σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))}
 private theorem apply_z_z_eq_neg_frameGram (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
     G (BesselIndex.z ϱ κ) (BesselIndex.z ϱ κ) =
       -frameGram (middleGram 1) G (Fin.last ϱ) (Fin.last ϱ) := by
-  simp [Fintype.sum_sum_type]
+  rw [frameGram_middleGram_apply_last, besselFrame_last, one_mul, neg_neg]
 
 /-- For `σ ∈ H_ϱ`, the part of `σ z` in `X₀` has squared norm `‖h(z, σ z)‖² - 1`, since
 `h(σ z, σ z) = -1`. -/
