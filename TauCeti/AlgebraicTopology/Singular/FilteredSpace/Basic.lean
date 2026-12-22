@@ -93,6 +93,8 @@ singular chains.
   morphisms induced by maps of filtered spaces
   (`TauCeti.filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoefficientMap`),
   so the spectral sequence is functorial in the pair of the filtered space and the coefficients.
+  On the abutment, the underlying morphism of spectral objects is the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')`
+  induced by `φ` (`TauCeti.chainFiltrationAbutmentIso_hom_coefficient_naturality`).
 
 Independently of the spectral sequence, vanishing passes along the filtration: if the steps
 `(X (q + 1), X q)`, `a ≤ q < b`, have vanishing relative homology in degree `n`, so does
@@ -979,6 +981,29 @@ lemma filteredSpaceSpectralSequenceCoefficientMap_def :
       Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
         (CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ)) :=
   (rfl)
+
+/-- **The morphism of spectral objects induced by a morphism of coefficients** `φ : R ⟶ R'`, from
+the spectral object of the filtration of `Y` by the `X q` with coefficients in `R` to the one with
+coefficients in `R'`. Its morphism of spectral sequences is
+`TauCeti.filteredSpaceSpectralSequenceCoefficientMap`
+(`TauCeti.filteredSpaceSpectralSequenceCoefficientMap_def`). -/
+abbrev filteredSpaceSpectralObjectCoefficientMap :
+    filteredSpaceSpectralObject R hX ⟶ filteredSpaceSpectralObject R' hX :=
+  CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ)
+
+/-- **The morphism of coefficients on the abutment.** Under the identifications
+`TauCeti.chainFiltrationAbutmentIso` of the abutments in degree `-n` with `Hₙ(Y; R)` and
+`Hₙ(Y; R')`, the morphism of spectral objects induced by `φ : R ⟶ R'` is the map
+`Hₙ(Y; R) ⟶ Hₙ(Y; R')` induced by `φ` on singular homology. -/
+@[reassoc]
+theorem chainFiltrationAbutmentIso_hom_coefficient_naturality (n : ℕ) :
+    ((filteredSpaceSpectralObjectCoefficientMap hX φ).hom (-n)).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R') hX n).hom =
+      (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R) hX n).hom ≫
+        ((singularHomologyFunctor A n).map φ).app Y := by
+  rw [filteredSpaceSpectralObjectCoefficientMap, filteredSpaceCoefficientFiltrationMap]
+  exact spectralObjectMap_chainFiltrationMap_abutment_comp _ hX n
 
 /-- The identity of the coefficients induces the identity of the spectral sequence. -/
 @[simp]

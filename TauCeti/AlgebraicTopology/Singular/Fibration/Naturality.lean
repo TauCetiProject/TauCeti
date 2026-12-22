@@ -254,7 +254,7 @@ theorem serreSpectralSequenceFirstPageXIsoSigma_hom_naturality (hf : f ≫ p' = 
   rw [serreSpectralSequenceFirstPageXIsoSigma_hom, serreSpectralSequenceFirstPageXIsoSigma_hom,
     serreSpectralSequenceMapOver_f_comp_firstPageXIso_hom_comp_eqToHom_assoc C R hf k (q + k) pq hb
       ha,
-    preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality hp R hp' hf k q
+    preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality hp (ModuleCat.of R R) hp' hf k q
       (fun j ↦ f.preimageMap hf {map k j 0}) (fun j x ↦ f.coe_preimageMap_apply hf _ x),
     Category.assoc, Category.assoc]
 

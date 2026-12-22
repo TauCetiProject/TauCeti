@@ -243,7 +243,8 @@ def isColimitCofanFiberHomologyToPreimageSkeletonZero (q : ℕ) :
       fun k : cell C 0 ↦ fiberHomologyToPreimageSkeletonZero p C R q
         (zeroCellCenter C k).property) :=
   ((IsColimit.precomposeHomEquiv (Discrete.natIso fun k ↦ cellZeroFiberHomologyIso p R q k.as)
-    _).symm (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 0 q)).ofIsoColimit
+    _).symm (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 0
+      q)).ofIsoColimit
     (Cofan.ext (Iso.refl _) fun k ↦ by simp [Cofan.inj, cellZeroFiberHomologyIso_hom_comp])
 
 /-! ### Transport differences along the `1`-cells -/
@@ -886,7 +887,7 @@ private def cokernelSkeletonTripleδIso (q : ℕ) :
     cokernel (skeletonδ p C R q) ≅
       cokernel (oneCellTransportDifference C R hp q) :=
   -- Identify the source with the sum of the fibre homologies at the initial endpoints.
-  let h := isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)
+  let h := isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1 (q + 1)
   cokernel.mapIso _ _
     (h.coconePointUniqueUpToIso (coproductIsCoproduct _) ≪≫
       Sigma.mapIso fun j ↦ cellDiskPullbackPairOneCellIso p R hp q j)

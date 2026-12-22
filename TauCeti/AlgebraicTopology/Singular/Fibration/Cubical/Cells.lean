@@ -79,7 +79,7 @@ induces a quasi-isomorphism of relative normalized cubical chain complexes. -/
 theorem quasiIso_cubicalChainComplexMap_cellPullbackPairMap (n : ℕ) :
     QuasiIso (TopPair.cubicalChainComplexMap k (cellPullbackPairMap p C n)) :=
   (quasiIso_iff _).2 fun q ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
-    (have := isIso_singularHomologyMap_cellPullbackPairMap C hp k n q
+    (have := isIso_singularHomologyMap_cellPullbackPairMap C hp (ModuleCat.of k k) n q
     TopPair.isIso_homologyMap_cubicalChainComplexMap_of_isIso _ q)
 
 variable (C) in

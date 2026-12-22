@@ -27,9 +27,9 @@ Over a relative CW complex `C ⊆ B` with skeleta `Xⁱ = skeletonLT C (i + 1)`,
 restriction of `p` over `skeletonLT C k` is again a Serre fibration. Hence the preimages
 `Eᵢ = p⁻¹(Xⁱ)` satisfy
 
-* `Hₘ(p⁻¹(skeletonLT C k), Eᵢ; R) = 0` for every `m ≤ i` and every `k ≥ i + 1`
-  (`TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`). The case `k = i + 2` is
-  `Hₘ(Eᵢ₊₁, Eᵢ; R) = 0`, and the case `k = ⊤` is `Hₘ(p⁻¹(C), Eᵢ; R) = 0`.
+* `Hₘ(p⁻¹(skeletonLT C k), Eᵢ; M) = 0` for every `m ≤ i`, every `k ≥ i + 1` and every module `M`
+  (`TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`). The case
+  `k = i + 2` is `Hₘ(Eᵢ₊₁, Eᵢ; M) = 0`, and the case `k = ⊤` is `Hₘ(p⁻¹(C), Eᵢ; M) = 0`.
 
 The filtration starts at `E₋₁ = p⁻¹(skeletonLT C 0) = p⁻¹(D)`. This is the vanishing that places
 the first page `Hₚ₊q(Eₚ, Eₚ₋₁)` of the spectral sequence of the relative skeletal filtration
@@ -46,7 +46,8 @@ fibres of `p`.
 * `TauCeti.TopCat.isZero_singularHomology_preimage_of_homotopyRel`: if `S ⊆ B` deforms into
   `A ⊆ S` relative to `A`, then `(p⁻¹(S), p⁻¹(A))` has vanishing relative homology.
 * `TauCeti.TopCat.isZero_singularHomology_preimage_skeletonLT`: the homology of a pair of stages
-  of the skeletal filtration of a Serre fibration vanishes in degrees at most the lower stage.
+  of the skeletal filtration of a Serre fibration vanishes in degrees at most the lower stage, for
+  coefficients in any module.
 
 ## References
 
@@ -104,14 +105,16 @@ theorem isZero_singularHomology_preimage_of_homotopyRel (hp : serreFibrations p)
 
 variable [T2Space B] {C D : Set B} [RelCWComplex C D]
 
-/-- **The skeletal filtration of a Serre fibration has vanishing low-degree homology.** Let
-`p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW complex with skeleta
-`Xⁱ = skeletonLT C (i + 1)`. Then `Hₘ(p⁻¹(skeletonLT C k), p⁻¹(Xⁱ); R) = 0` for every `m ≤ i` and
-every `k ≥ i + 1`; for `k = ⊤` the upper stage is `p⁻¹(C)`. -/
-theorem isZero_singularHomology_preimage_skeletonLT (hp : serreFibrations p) (R : Type u)
-    [Ring R] {i m : ℕ} {k : ℕ∞} (hk : (i + 1 : ℕ∞) ≤ k) (hm : m ≤ i) :
+/-- **The skeletal filtration of a Serre fibration has vanishing low-degree homology**, with
+coefficients in any module `M`. Let `p : E ⟶ B` be a Serre fibration and `C ⊆ B` a relative CW
+complex with skeleta `Xⁱ = skeletonLT C (i + 1)`. Then
+`Hₘ(p⁻¹(skeletonLT C k), p⁻¹(Xⁱ); M) = 0` for every `m ≤ i` and every `k ≥ i + 1`; for `k = ⊤` the
+upper stage is `p⁻¹(C)`. -/
+theorem isZero_singularHomology_preimage_skeletonLT (hp : serreFibrations p)
+    {R : Type*} [Ring R] (M : ModuleCat.{u} R) {i m : ℕ} {k : ℕ∞} (hk : (i + 1 : ℕ∞) ≤ k)
+    (hm : m ≤ i) :
     IsZero ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) (skeletonLT_mono (C := C)
-      hk))).singularHomology (ModuleCat.of R R) m) := by
+      hk))).singularHomology M m) := by
   set t : Set B := (skeletonLT C k : Set B)
   set s : Set B := (skeletonLT C (i + 1) : Set B)
   have hst : s ⊆ t := skeletonLT_mono hk
@@ -140,12 +143,11 @@ theorem isZero_singularHomology_preimage_skeletonLT (hp : serreFibrations p) (R 
   -- The restriction of `p` over `t` is a Serre fibration, so its preimage pair has vanishing
   -- homology below degree `i + 1`.
   have hz := isZero_singularHomology_preimage_of_relHomotopyGroup
-    (mem_serreFibrations_restrictPreimage hp t) h₀ h (ModuleCat.of R R) (Nat.lt_succ_of_le hm)
+    (mem_serreFibrations_restrictPreimage hp t) h₀ h M (Nat.lt_succ_of_le hm)
   -- That preimage pair is the pair `(p⁻¹(t), p⁻¹(s))`, up to the identification of the preimage
   -- of `A` in `p⁻¹(t)` with `p⁻¹(s)`.
   exact hz.of_iso (asIso (TopPair.singularHomologyMap
-    (TopPair.ofSubsetPreimageValIso (X := E) (preimage_mono (f := p) hst)).hom
-    (ModuleCat.of R R) m)).symm
+    (TopPair.ofSubsetPreimageValIso (X := E) (preimage_mono (f := p) hst)).hom M m)).symm
 
 end TopCat
 

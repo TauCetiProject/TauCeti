@@ -165,7 +165,8 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
     have hz {X : _root_.TopCat.{u}} {r : X ⟶ B} (hr : serreFibrations r) :
         IsZero ((preimageSkeletonPair r C n).singularHomology (ModuleCat.of R R) m) := by
       rw [IsZero.iff_id_eq_zero]
-      exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr R n m).hom_ext fun ⟨j⟩ ↦
+      exact (isColimitCofanSingularHomologyPreimageSkeletonPair C hr (ModuleCat.of R R) n
+        m).hom_ext fun ⟨j⟩ ↦
         (isZero_singularHomology_cellDiskPullbackPair hr R (ModuleCat.of R R) j hm).eq_of_src _ _
     have := (hz hp).isIso (hz hp') (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf
       (skeletonLT_subset_skeletonLT_succ C n)) (ModuleCat.of R R) m)
@@ -173,8 +174,9 @@ lemma isoModSerre_singularHomologyMap_preimagePairMap (hQP : Q ≤ P)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hm
   -- Through the identifications with the sums of the homology of the fibres over the centres of
   -- the cells, the map is the sum of the maps of fibres.
-  have nat := preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality (C := C) hp R hp' hf n q
-    (fun j ↦ sq.fiberMap (map n j 0)) fun j x ↦ sq.fiberMap_apply_coe _ x
+  have nat := preimageSkeletonPairSingularHomologyIsoSigma_hom_naturality (C := C) hp
+    (ModuleCat.of R R) hp' hf n q (fun j ↦ sq.fiberMap (map n j 0))
+    fun j x ↦ sq.fiberMap_apply_coe _ x
   rw [← Iso.eq_comp_inv, Category.assoc] at nat
   rw [nat]
   refine P.isoModSerre.comp_mem _ _ (P.isoModSerre_of_isIso _)
@@ -283,8 +285,9 @@ private theorem isoModSerre_singularHomologyMap_preimage_of_commSq (k : ℕ)
   have hST := skeletonLT_mono (C := C) (le_top : ((k + 1 : ℕ) : ℕ∞) + 1 ≤ ⊤)
   have hrel (m : ℕ) (hm : m ≤ k + 1) : P.isoModSerre (TopPair.singularHomologyMap
       (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m) := by
-    have := (isZero_singularHomology_preimage_skeletonLT hp R le_top (by lia)).isIso
-      (isZero_singularHomology_preimage_skeletonLT hp' R le_top (by lia))
+    have := (isZero_singularHomology_preimage_skeletonLT hp (ModuleCat.of R R) le_top
+        (by lia)).isIso
+      (isZero_singularHomology_preimage_skeletonLT hp' (ModuleCat.of R R) le_top (by lia))
       (TopPair.singularHomologyMap (TopCat.Hom.preimagePairMap f hf hST) (ModuleCat.of R R) m)
     exact P.isomorphisms_le_isoModSerre _ this
   have hsnd (m : ℕ) (hm : m ≤ k) : P.isoModSerre (SSet.homologyMap (_root_.TopCat.toSSet.map

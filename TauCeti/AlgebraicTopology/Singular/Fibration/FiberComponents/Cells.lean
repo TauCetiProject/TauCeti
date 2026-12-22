@@ -256,13 +256,15 @@ theorem isIso_serreFiberClassMap (n : ℕ) : IsIso (serreFiberClassMap p hp R C 
     rw [singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMap,
       twistedHomologyMap_cellULiftPairMap]
     simp only [e, Category.assoc]
-  let φ := (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n n).coconePointsIsoOfNatIso
+  let φ := (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n
+      n).coconePointsIsoOfNatIso
     (isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C (serreFiberLocalSystemOn C R hp 0)
       n) (Discrete.natIso fun j ↦ @asIso _ _ _ _ (e j.as) (he_iso j.as))
   suffices serreFiberClassMap p hp R C n = φ.hom by
     rw [this]
     infer_instance
-  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R n n).hom_ext fun j ↦ ?_
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) n n).hom_ext
+    fun j ↦ ?_
   rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
   exact he j.as
 

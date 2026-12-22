@@ -264,7 +264,8 @@ and `TauCeti.TopCat.serreZeroChainsIso`, the first differential is the cellular 
 def serreOneChainsIso (q : ℕ) :
     (preimageSkeletonPair p C 1).singularHomology (ModuleCat.of R R) (q + 1) ≅
       twistedCellularChainGroup.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 1 :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).coconePointUniqueUpToIso
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1
+      (q + 1)).coconePointUniqueUpToIso
     (((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦
         cellDiskPullbackPairOneCellIso p R hp q j.as ≪≫ (serreFiberLocalSystemObjIso hp
           (ModuleCat.of R R) q (FundamentalGroupoid.mk (map 1 j.as fun _ ↦ -1))).symm) _).symm
@@ -285,7 +286,7 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom (
         (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q
           (FundamentalGroupoid.mk (map 1 j fun _ ↦ -1))).inv ≫
         twistedOneCellChain C (serreFiberLocalSystemOn C R hp q) j :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1 (q + 1)
     ).comp_coconePointUniqueUpToIso_hom _ ⟨j⟩
 
 variable (C) in
@@ -303,8 +304,8 @@ theorem singularHomologyδ_comp_serreZeroChainsIso_hom (q : ℕ) :
         (serreZeroChainsIso C R hp q).hom =
       (serreOneChainsIso C R hp q).hom ≫
         twistedCellularDifferential.{u, u, u} C (serreFiberLocalSystemOn C R hp q) 0 := by
-  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp R 1 (q + 1)).hom_ext
-    fun ⟨j⟩ ↦ ?_
+  refine (isColimitCofanSingularHomologyPreimageSkeletonPair C hp (ModuleCat.of R R) 1
+    (q + 1)).hom_ext fun ⟨j⟩ ↦ ?_
   rw [Cofan.mk_ι_app, singularHomologyMap_cellDiskPullbackPairMap_comp_serreOneChainsIso_hom_assoc]
   -- On the cell `j` both sides are the transport difference along `j`. The target of the
   -- connecting map is that of `serreZeroChainsIso` only up to unfolding the triple, and the

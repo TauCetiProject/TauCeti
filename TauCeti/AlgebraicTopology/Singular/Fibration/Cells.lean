@@ -49,7 +49,7 @@ balls onto the open cells (`TauCeti.iUnionOpenCellHomeomorph`).
   `TauCeti.TopCat.preimageSkeletonBaseMap`: the map `p⁻¹(Xⁿ) ⟶ B` through the skeleton.
 * `TauCeti.TopCat.cellPullbackPairMap`: the projection `(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
 * `TauCeti.TopCat.isIso_singularHomologyMap_cellPullbackPairMap`: the projection induces
-  isomorphisms on relative singular homology, and
+  isomorphisms on relative singular homology with coefficients in any module, and
   `TauCeti.TopCat.preimageSkeletonPairSingularHomologyIso` is the resulting isomorphism
   `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ≅ Hₖ(P, ∂P)`.
 
@@ -249,7 +249,9 @@ private def preimageSkeletonPairToNeighborhood (n : ℕ) :
   TopPair.ofInclusionMap _ _ (ContinuousMap.id _) fun _ hx ↦
     preimage_mono (f := p) (skeletonLT_subset_skeletonNeighborhood n) hx
 
-variable (hp : serreFibrations p) (R : Type u) [Ring R]
+variable (hp : serreFibrations p)
+
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 
 variable (p C) in
 /-- The projection `(q, e) ↦ e`, as a map of pairs `(P, P over the shells) ⟶ (p⁻¹(Xⁿ), p⁻¹(N))`. -/
@@ -289,7 +291,7 @@ omit [T2Space B] in
 /-- **Excision of the part over the boundary spheres** from `(P, P over the shells)`. -/
 private lemma isIso_singularHomologyMap_cellPullbackOpenShellPairToShellPair (n k : ℕ) :
     IsIso ((cellPullbackOpenShellPair p C n).singularHomologyMap
-      (cellPullbackOpenShellPairToShellPair p C n) (ModuleCat.of R R) k) := by
+      (cellPullbackOpenShellPairToShellPair p C n) M k) := by
   refine TopPair.isIso_singularHomologyMap_of_open_cover _ _ IsEmbedding.subtypeVal ?_
     (fun b : Bool ↦ bif b
       then {x : cellPullback p C n | ‖(x.val.1.2 : Fin n → ℝ)‖ < 1}
@@ -400,8 +402,7 @@ variable (p C) in
 the part of the pullback over the open balls. -/
 private lemma isIso_singularHomologyMap_cellPullbackOpenShellPairMap (n k : ℕ) :
     IsIso ((cellPullbackOpenShellPair p C n).singularHomologyMap
-      (cellPullbackOpenShellPairToShellPair p C n ≫ cellPullbackShellPairMap p C n)
-      (ModuleCat.of R R) k) := by
+      (cellPullbackOpenShellPairToShellPair p C n ≫ cellPullbackShellPairMap p C n) M k) := by
   have hpc : Continuous fun x : p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) ↦ p x.val :=
     p.hom.continuous.comp continuous_subtypeVal
   refine TopPair.isIso_singularHomologyMap_of_open_cover _ _
@@ -452,12 +453,12 @@ include hp
 omit [T2Space B] in
 private lemma isIso_singularHomologyMap_cellPullbackPairToShellPair (n k : ℕ) :
     IsIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairToShellPair p C n)
-      (ModuleCat.of R R) k) := by
+      M k) := by
   -- The part of the pullback over the shells, relative to the part over the spheres, is acyclic.
   have hz (m : ℕ) := isZero_singularHomology_preimage_of_homotopyRel
     (mem_serreFibrations_pullbackFst hp (_root_.TopCat.ofHom (sigmaCellMap C n)))
     (sigma_sphere_subset_shell _ n) (shellHomotopyRel C n)
-    (fun q ↦ norm_sigmaRadialHomotopy_one _ n q.property) (ModuleCat.of R R) m
+    (fun q ↦ norm_sigmaRadialHomotopy_one _ n q.property) M m
   have := TopTriple.isIso_singularHomologyMap_totalToOuter_of_isZero
     (TopTriple.ofSubset (X := cellPullback p C n) (cellPullbackSphere_subset_shell p C n)) _ k
     (hz k) fun m _ ↦ hz m
@@ -465,11 +466,11 @@ private lemma isIso_singularHomologyMap_cellPullbackPairToShellPair (n k : ℕ) 
 
 private lemma isIso_singularHomologyMap_preimageSkeletonPairToNeighborhood (n k : ℕ) :
     IsIso ((preimageSkeletonPair p C n).singularHomologyMap
-      (preimageSkeletonPairToNeighborhood p C n) (ModuleCat.of R R) k) := by
+      (preimageSkeletonPairToNeighborhood p C n) M k) := by
   -- The part of `E` over `N`, relative to the part over `Xⁿ⁻¹`, is acyclic.
   have hz (m : ℕ) := isZero_singularHomology_preimage_of_homotopyRel hp
     (skeletonLT_subset_skeletonNeighborhood (C := C) n) (skeletonNeighborhoodHomotopyRel C n)
-    (fun x ↦ skeletonNeighborhoodEndpoint_mem _ x.property) (ModuleCat.of R R) m
+    (fun x ↦ skeletonNeighborhoodEndpoint_mem _ x.property) M m
   have := TopTriple.isIso_singularHomologyMap_totalToOuter_of_isZero
     (TopTriple.ofInclusions (X := E)
       (preimage_mono (f := p) (skeletonLT_subset_skeletonNeighborhood (C := C) n))
@@ -478,14 +479,13 @@ private lemma isIso_singularHomologyMap_preimageSkeletonPairToNeighborhood (n k 
   rwa [TopTriple.totalToOuter_app_ofInclusions] at this
 
 variable (C) in
-/-- **The skeletal filtration of a Serre fibration over the cells.** For a Serre fibration
-`p : E ⟶ B` and a relative CW complex `C ⊆ B` with skeleta `Xⁿ`, the projection
-`(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullback of `p` to the disks of the `n`-cells, relative to
-its part over their boundary spheres, induces isomorphisms on relative singular homology in every
-degree `k`. -/
+/-- **The skeletal filtration of a Serre fibration over the cells**, with coefficients in a
+module. For a Serre fibration `p : E ⟶ B` and a relative CW complex `C ⊆ B` with skeleta `Xⁿ`, the
+projection `(P, ∂P) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullback of `p` to the disks of the `n`-cells,
+relative to its part over their boundary spheres, induces isomorphisms on relative singular homology
+with coefficients in every module `M`, in every degree `k`. -/
 theorem isIso_singularHomologyMap_cellPullbackPairMap (n k : ℕ) :
-    IsIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n)
-      (ModuleCat.of R R) k) := by
+    IsIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n) M k) := by
   -- Thicken the subspaces on both sides: the square of pairs commutes, both thickenings are
   -- isomorphisms on homology, and so is the thickened projection, by excision on both sides.
   have hsq : cellPullbackPairMap p C n ≫ preimageSkeletonPairToNeighborhood p C n =
@@ -495,42 +495,40 @@ theorem isIso_singularHomologyMap_cellPullbackPairMap (n k : ℕ) :
       exact (TopPair.ofInclusionMap_fst_apply _ _ _).trans (congrArg
         (TopPair.Hom.fst (cellPullbackShellPairMap p C n)) (TopPair.ofSubsetMap_fst_apply
           (𝟙 (cellPullback p C n)) (fun _ hx ↦ cellPullbackSphere_subset_shell p C n hx) x)).symm
-  have := isIso_singularHomologyMap_cellPullbackOpenShellPairMap p C R n k
+  have := isIso_singularHomologyMap_cellPullbackOpenShellPairMap p C M n k
   rw [TopPair.singularHomologyMap_comp] at this
-  have := isIso_singularHomologyMap_cellPullbackOpenShellPairToShellPair p C R n k
+  have := isIso_singularHomologyMap_cellPullbackOpenShellPairToShellPair p C M n k
   have := IsIso.of_isIso_comp_left
     ((cellPullbackOpenShellPair p C n).singularHomologyMap
-      (cellPullbackOpenShellPairToShellPair p C n) (ModuleCat.of R R) k)
-    ((cellPullbackShellPair p C n).singularHomologyMap (cellPullbackShellPairMap p C n)
-      (ModuleCat.of R R) k)
-  have := isIso_singularHomologyMap_cellPullbackPairToShellPair (C := C) hp R n k
-  have := isIso_singularHomologyMap_preimageSkeletonPairToNeighborhood (C := C) hp R n k
+      (cellPullbackOpenShellPairToShellPair p C n) M k)
+    ((cellPullbackShellPair p C n).singularHomologyMap (cellPullbackShellPairMap p C n) M k)
+  have := isIso_singularHomologyMap_cellPullbackPairToShellPair (C := C) hp M n k
+  have := isIso_singularHomologyMap_preimageSkeletonPairToNeighborhood (C := C) hp M n k
   have hcomp : IsIso ((cellPullbackPair p C n).singularHomologyMap
-      (cellPullbackPairMap p C n ≫ preimageSkeletonPairToNeighborhood p C n)
-      (ModuleCat.of R R) k) := by
+      (cellPullbackPairMap p C n ≫ preimageSkeletonPairToNeighborhood p C n) M k) := by
     rw [hsq, TopPair.singularHomologyMap_comp]
     infer_instance
   rw [TopPair.singularHomologyMap_comp] at hcomp
   exact IsIso.of_isIso_comp_right _
     ((preimageSkeletonPair p C n).singularHomologyMap (preimageSkeletonPairToNeighborhood p C n)
-      (ModuleCat.of R R) k)
+      M k)
 
 variable (C) in
 /-- The relative homology `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of consecutive stages of the skeletal filtration
 of a Serre fibration is the relative homology of the pullback `(P, ∂P)` of `p` to the disks of the
 `n`-cells; the inverse is induced by the projection `TauCeti.TopCat.cellPullbackPairMap`. -/
 def preimageSkeletonPairSingularHomologyIso (n k : ℕ) :
-    (preimageSkeletonPair p C n).singularHomology (ModuleCat.of R R) k ≅
-      (cellPullbackPair p C n).singularHomology (ModuleCat.of R R) k :=
-  have := isIso_singularHomologyMap_cellPullbackPairMap C hp R n k
+    (preimageSkeletonPair p C n).singularHomology M k ≅
+      (cellPullbackPair p C n).singularHomology M k :=
+  have := isIso_singularHomologyMap_cellPullbackPairMap C hp M n k
   (asIso ((cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n)
-    (ModuleCat.of R R) k)).symm
+    M k)).symm
 
 @[simp]
 lemma preimageSkeletonPairSingularHomologyIso_inv (n k : ℕ) :
-    (preimageSkeletonPairSingularHomologyIso C hp R n k).inv =
+    (preimageSkeletonPairSingularHomologyIso C hp M n k).inv =
       (cellPullbackPair p C n).singularHomologyMap (cellPullbackPairMap p C n)
-        (ModuleCat.of R R) k :=
+        M k :=
   (rfl)
 
 end Cells

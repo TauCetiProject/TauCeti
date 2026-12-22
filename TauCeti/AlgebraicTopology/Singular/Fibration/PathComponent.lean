@@ -91,7 +91,7 @@ private def isColimitCofanFirstPageCellLeg (hp : serreFibrations p) (C' : Set B)
     [RelCWComplex C' D'] (k m : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -m) :
     IsColimit (Cofan.mk (((serreSpectralSequence C' p R).page 2).X pq)
       (firstPageCellLeg R p C' k m pq hb ha)) :=
-  (isColimitCofanSingularHomologyPreimageSkeletonPair C' hp R k m).ofIsoColimit
+  (isColimitCofanSingularHomologyPreimageSkeletonPair C' hp (ModuleCat.of R R) k m).ofIsoColimit
     (Cofan.ext (eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularHomology (ModuleCat.of R R) m)
         (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (C := C') (p := p) k pq.2 hb)).symm ≪≫
       (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
