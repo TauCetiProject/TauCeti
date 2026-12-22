@@ -34,8 +34,12 @@ dualizing negates slopes and tensoring adds them.
 
 The summands `D(t, m)` need not have coprime parameters: if `s / r + s' / r'` has reduced
 denominator `h`, the Dieudonné–Manin classification over an algebraically closed residue field
-splits `D(t, m)` further into `m / h` copies of the simple block of that slope. That splitting is
-not proved here.
+splits `D(t, m)` further into `m / h` copies of the simple block of that slope. Over `k((X))`,
+with `k` algebraically closed and `σ` raising each coefficient to the power `p ^ f` for some
+`f > 0` and fixing `π`, that splitting is `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`,
+and the resulting tensor product formula is
+`TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`, both in
+`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
 
 ## Main definitions
 

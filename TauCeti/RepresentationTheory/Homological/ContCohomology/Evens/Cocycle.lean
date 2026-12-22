@@ -58,8 +58,8 @@ noncomputable def tensorNormCocycleClass {n : ℕ}
     (z : (TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).X n)
     (hz : ((TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).d n (n + 1)).hom z = 0) :
     continuousCohomology (Fintype.card (G ⧸ U.toSubgroup) * n) (trivialF2 G) :=
-  ContinuousCohomology.coeffMap (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom
-    (Fintype.card (G ⧸ U.toSubgroup) * n)
+  (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
+    (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom
     (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
       (trivialF2_add_self U.toSubgroup)
@@ -74,9 +74,8 @@ theorem tensorNormCocycleClass_def {n : ℕ}
     (z : (TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).X n)
     (hz : ((TopRep.homogeneousCochains (trivialF2 U.toSubgroup)).d n (n + 1)).hom z = 0) :
     tensorNormCocycleClass U t z hz =
-      ContinuousCohomology.coeffMap
+      (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
         (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom
-        (Fintype.card (G ⧸ U.toSubgroup) * n)
         (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
           ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
           (trivialF2_add_self U.toSubgroup)
@@ -102,8 +101,8 @@ theorem tensorNormCocycleClass_eq_of_cochainClass_eq {n : ℕ}
     (h : (trivialF2 U.toSubgroup).cochainClass n z hz =
       (trivialF2 U.toSubgroup).cochainClass n z' hz') :
     tensorNormCocycleClass U t z hz = tensorNormCocycleClass U t z' hz' :=
-  congrArg (ContinuousCohomology.coeffMap
-      (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom _)
+  congrArg ((continuousCohomologyFunctor _ _ _).map
+      (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom)
     (smoothTensorInducedDiagonalClass_eq_of_cochainClass_eq U.toSubgroup U.isOpen' t
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
       (trivialF2_add_self U.toSubgroup) z z' hz hz' h)
@@ -113,8 +112,8 @@ theorem tensorNormCocycleClass_eq_of_cochainClass_eq {n : ℕ}
 theorem tensorNormCocycleClass_zero (n : ℕ) :
     tensorNormCocycleClass U t (0 : (TopRep.homogeneousCochains
       (trivialF2 U.toSubgroup)).X n) (map_zero _) = 0 :=
-  (congrArg (ContinuousCohomology.coeffMap
-      (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom _)
+  (congrArg ((continuousCohomologyFunctor _ _ _).map
+      (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom)
     (smoothTensorInducedDiagonalClass_cochainToGradedResolution_zero U.toSubgroup U.isOpen' t
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
       (trivialF2_add_self U.toSubgroup) n)).trans (map_zero _)
@@ -144,7 +143,7 @@ theorem tensorNormCocycleClass_eq_degreeZeroClass
       ((trivialF2 U.toSubgroup).cochainToGradedResolution 0 z) = z.val 1 := by
     rw [TopRep.cochainToGradedResolution_apply, TopRep.gradedResolutionProjection_lof_zero]
   rw [tensorNormCocycleClass_def, Subgroup.smoothTensorInducedDiagonalClass_eq_degreeZeroClass,
-    ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   refine (ContinuousCohomology.map_degreeZeroClass (ContinuousMonoidHom.id G) _ _ _).trans ?_
   congr 1
   apply (trivialF2Equiv G).injective

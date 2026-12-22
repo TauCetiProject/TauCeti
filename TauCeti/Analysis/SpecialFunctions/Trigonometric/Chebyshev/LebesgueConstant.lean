@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.DirichletKernel
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse

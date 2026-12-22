@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -56,12 +57,16 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
+* `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
+  `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
   coefficients.
 * `PowerSeries.exists_frobeniusAssembly_add_pow_mul`: every series is a Frobenius assembly up to a
   multiple of `p ^ r`.
 * `PowerSeries.natCast_pow_dvd_frobeniusAssembly_iff`: if `p` is a nonzerodivisor, `p ^ r` divides
   a Frobenius assembly exactly when it divides every coordinate.
+* `PowerSeries.natCast_pow_dvd_frobeniusSubst_iff`: if `p` is a nonzerodivisor,
+  `p ^ k ∣ φ f ↔ p ^ k ∣ f`.
 * `PowerSeries.frobeniusAssembly_injective`, `PowerSeries.frobeniusAssembly_surjective`: the
   Frobenius coordinates exist when `R` is `p`-adically complete, and are unique when `R` is
   `p`-adically Hausdorff and `p` is a nonzerodivisor.
@@ -140,6 +145,27 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
   have hp' : (p : S⟦X⟧) = 0 := by rw [← map_natCast (C (R := S)), hpS, map_zero]
   rw [frobeniusSubst_apply, expand_apply, hr, hp']
   simp
+
+/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
+Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
+theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
+    (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
+  have hp := (Fact.out : p.Prime).ne_zero
+  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
+  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
+    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
+      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
+    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
+    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
+    exact h
+  -- Modulo `p`, `φ` is the expansion by `p`.
+  have hpS : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mem_span_singleton_self _
+  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
+    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
+      frobeniusSubst_eq_expand p hpS, map_expand, sub_self]
+  simpa using dvd_add h₁ h₂
 
 /-! ### The Frobenius scalar algebra -/
 
@@ -276,6 +302,23 @@ theorem natCast_pow_dvd_frobeniusAssembly_iff [Fact p.Prime] (hp : IsSMulRegular
     rw [show a = fun i ↦ (p : R⟦X⟧) ^ r * c i from funext hc, frobeniusAssembly_mul, map_pow,
       map_natCast]
     exact dvd_mul_right _ _
+
+/-- **Reflection of divisibility through `φ`.** If `p` is a nonzerodivisor of `R`, then `p ^ k`
+divides `φ f` if and only if it divides `f`. -/
+theorem natCast_pow_dvd_frobeniusSubst_iff [Fact p.Prime] (hp : IsSMulRegular R (p : R))
+    {k : ℕ} {f : R⟦X⟧} :
+    (p : R⟦X⟧) ^ k ∣ frobeniusSubst R p f ↔ (p : R⟦X⟧) ^ k ∣ f := by
+  classical
+  -- `φ f` is the Frobenius assembly of the coordinates `(f, 0, …, 0)`.
+  let i₀ : Fin p := ⟨0, (Fact.out : p.Prime).pos⟩
+  have h : frobeniusSubst R p f = frobeniusAssembly R p (Pi.single i₀ f) := by
+    rw [frobeniusAssembly_single]
+    simp [i₀]
+  rw [h, natCast_pow_dvd_frobeniusAssembly_iff p hp]
+  refine ⟨fun h ↦ by simpa using h i₀, fun h i ↦ ?_⟩
+  rcases eq_or_ne i i₀ with rfl | hi
+  · simpa using h
+  · simp [hi]
 
 /-! ### Exact coordinates -/
 

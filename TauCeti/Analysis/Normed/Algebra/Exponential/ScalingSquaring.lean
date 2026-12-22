@@ -123,7 +123,7 @@ theorem padeApprox_pow_eq_exp (m s : ℕ) (A : 𝔸)
   have hA : A = (2 : ℂ) ^ s • X := (smul_inv_smul₀ h2 A).symm
   have hXr : Commute X (padeApprox m X) := (Commute.refl X).padeApprox_right m
   have hXL : Commute X L := ((Commute.refl X).neg_right.exp_right.mul_right hXr).log_right
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at h
+  rw [spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at h
   refine ⟨?_, ?_⟩
   · rw [← hXr.exp_add_log_exp_neg_mul h, ← exp_nsmul, ← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_pow,
       Nat.cast_ofNat, smul_add, ← hA]

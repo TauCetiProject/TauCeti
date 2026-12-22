@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Spline.BSpline.Basic
 public import TauCeti.Analysis.Spline.Space
 import TauCeti.Analysis.Spline.BSpline.DeBoorFix
-import TauCeti.Analysis.Spline.BSpline.Smoothness
+import TauCeti.Analysis.Spline.BSpline.PolynomialSmoothness
 
 /-!
 # The Curry–Schoenberg theorem

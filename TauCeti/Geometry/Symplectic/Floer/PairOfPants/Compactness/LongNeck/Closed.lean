@@ -77,6 +77,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation`: the Floer equation and the
   energy density on the truncation `S_T` of the pair of pants are those of the pair-of-pants
   perturbation.
+* `eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation`: along parameters
+  `R → ∞` the energy densities on `S_T` are eventually those of the pair-of-pants perturbation.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -321,6 +323,25 @@ theorem floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (ω : 
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z := by
   have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
   exact ω.floerEnergyDensity_congr_perturbation u (by rw [hK]) (by rw [hK])
+
+omit [FiniteDimensional ℝ E] in
+/-- **The energy densities on a truncation at the long-neck end.** For parameters `Rᵢ → ∞`, the
+energy densities of maps `uᵢ : ℝ × ℝ → M` for the comparison data `K_{Rᵢ}` eventually agree on the
+truncation `S_T` of the pair of pants with their energy densities for the pair-of-pants
+perturbation, since eventually `Rᵢ ≥ 2` and `T ≤ Rᵢ + 1`. -/
+theorem eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation
+    (ω : SmoothTwoForm I M) {ι : Type*} {l : Filter ι} {R : ι → ℝ} (hR : Tendsto R l atTop)
+    (T : ℝ) (u : ι → ℝ × ℝ → M) :
+    ∀ᶠ i in l, EqOn
+      (ω.floerEnergyDensity
+        (fun z x ↦ cappedComparisonPerturbation H (R i) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H (R i) (equivRealProdCLM.symm z) x Complex.I)
+        (u i))
+      (ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u i))
+      (equivRealProdCLM.symm ⁻¹' truncation T) := by
+  filter_upwards [hR.eventually_ge_atTop 2, hR.eventually_ge_atTop (T - 1)] with i h2 hT z hz
+  exact ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation h2 (by linarith) hz _
 
 end TauCeti.SmoothTwoForm
 

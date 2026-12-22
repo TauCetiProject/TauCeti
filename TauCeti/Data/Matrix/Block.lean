@@ -132,6 +132,7 @@ them.
   off-diagonal blocks swapped.
 * `Matrix.transpose_toBlocks₁₁_of_transpose_eq_neg`: the leading block of a skew-symmetric block
   matrix is skew-symmetric.
+* `Matrix.sub_conjTranspose_eq_fromBlocks`: the blocks of `M - Mᴴ`, for a square block matrix `M`.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -154,6 +155,16 @@ them.
 -/
 
 namespace Matrix
+
+/-- Taking the indicated block of a sum gives the sum of the blocks. -/
+public theorem toBlock_add {m n R : Type*} [Add R] (M N : Matrix m n R)
+    (p : m → Prop) (q : n → Prop) :
+    (M + N).toBlock p q = M.toBlock p q + N.toBlock p q := (rfl)
+
+/-- Taking the indicated block of a difference gives the difference of the blocks. -/
+public theorem toBlock_sub {m n R : Type*} [Sub R] (M N : Matrix m n R)
+    (p : m → Prop) (q : n → Prop) :
+    (M - N).toBlock p q = M.toBlock p q - N.toBlock p q := (rfl)
 
 /-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
 respects the summands restricts the upper-right block and preserves the negative transpose. -/
@@ -869,6 +880,14 @@ public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [N
   ext i j
   simp [toBlocks₁₁]
 
+/-- The skew-hermitian matrix `M - Mᴴ` of a block matrix `M` has `M₁₁ - M₁₁ᴴ` and `M₂₂ - M₂₂ᴴ` on
+the diagonal, and `M₁₂ - M₂₁ᴴ` and the negative of its conjugate transpose off the diagonal. -/
+public theorem sub_conjTranspose_eq_fromBlocks {m n α : Type*} [AddGroup α] [StarAddMonoid α]
+    (M : Matrix (m ⊕ n) (m ⊕ n) α) :
+    M - Mᴴ = fromBlocks (M.toBlocks₁₁ - M.toBlocks₁₁ᴴ) (-(M.toBlocks₂₁ᴴ - M.toBlocks₁₂))
+      (M.toBlocks₂₁ᴴ - M.toBlocks₁₂)ᴴ (M.toBlocks₂₂ - M.toBlocks₂₂ᴴ) := by
+  ext (i | i) (k | k) <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
+
 section FromBlocksOne
 
 variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
@@ -992,5 +1011,34 @@ public theorem reindex_fromBlocks_submatrix_finAddFlip_finAddFlip {R : Type*} {m
       reindex finSumFinEquiv finSumFinEquiv (fromBlocks D C B A) := by
   ext i j
   induction i using Fin.addCases <;> induction j using Fin.addCases <;> simp
+
+section BlockDiagonal
+
+variable {κ R m l : Type*} [Fintype κ] [DecidableEq κ] {r s t : κ → Type*}
+  [∀ i, Fintype (r i)] [NonUnitalNonAssocSemiring R]
+
+/-- Right multiplication by a block diagonal matrix acts on each block column. -/
+public theorem submatrix_mul_blockDiagonal' (X : Matrix m (Σ i, r i) R)
+    (D : ∀ i, Matrix (r i) (t i) R) (f : l → m) (j : κ) :
+    (X * blockDiagonal' D).submatrix f (Sigma.mk j) =
+      X.submatrix f (Sigma.mk j) * D j := by
+  ext a b
+  rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
+    Finset.sum_eq_single_of_mem j (Finset.mem_univ _)
+      (fun k _ hk ↦ by simp [blockDiagonal'_apply_ne D _ _ hk])]
+  simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
+
+/-- Left multiplication by a block diagonal matrix acts on each block row. -/
+public theorem submatrix_blockDiagonal'_mul (D : ∀ i, Matrix (s i) (r i) R)
+    (X : Matrix (Σ i, r i) m R) (i : κ) (g : l → m) :
+    (blockDiagonal' D * X).submatrix (Sigma.mk i) g =
+      D i * X.submatrix (Sigma.mk i) g := by
+  ext a b
+  rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
+    Finset.sum_eq_single_of_mem i (Finset.mem_univ _)
+      (fun k _ hk ↦ by simp [blockDiagonal'_apply_ne D _ _ (Ne.symm hk)])]
+  simp only [Matrix.mul_apply, submatrix_apply, blockDiagonal'_apply_eq]
+
+end BlockDiagonal
 
 end Matrix

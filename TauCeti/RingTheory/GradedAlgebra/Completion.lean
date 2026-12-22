@@ -39,7 +39,9 @@ coefficients in `R`: for `g` in the completion with nilpotent constant coefficie
 of index `n` of `f (g) = ∑ₖ fₖ gᵏ` is a finite sum of the coefficients of index `n` of the powers
 `gᵏ`, each of degree `n`. Over a `ℚ`-algebra this gives the exponential `exp g = Σₖ gᵏ / k!` of
 such a `g`, which satisfies `exp (f + g) = exp f * exp g` and is computed degree by degree when `g`
-has no term of degree `0`.
+has no term of degree `0`. Then the `N`-jet of `exp g` is that of the truncated series
+`Σ_(k < N) gᵏ / k!`, so `exp` commutes with every algebra homomorphism of completions whose
+`N`-jets only depend on `N`-jets.
 
 ## Main definitions
 
@@ -79,6 +81,9 @@ has no term of degree `0`.
 * `TauCeti.subst_mem_gradedCompletion`: the completion is closed under substitution.
 * `TauCeti.gradedCompletion.exp_add`, `TauCeti.gradedCompletion.coeff_exp`: the functional
   equation of the exponential, and its computation degree by degree.
+* `TauCeti.gradedCompletion.jet_exp`: the `N`-jet of `exp g` is that of `Σ_(k < N) gᵏ / k!`.
+* `TauCeti.gradedCompletion.map_exp_of_jet_congr`: an algebra homomorphism of completions whose
+  `N`-jets only depend on `N`-jets commutes with the exponential.
 * `GradedRingHom.mapGradedCompletion_exp`: the induced map of completions commutes with the
   exponential.
 * `GradedRingHom.mapGradedCompletion_toGradedCompletion`: the induced map of completions extends
@@ -432,6 +437,36 @@ theorem exp_mul_exp_neg (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧
 /-- **The exponential is a unit.** -/
 theorem isUnit_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) : IsUnit (exp g hg) :=
   .of_mul_eq_one _ (exp_mul_exp_neg g hg)
+
+/-- **The jets of the exponential**: if `g` has no term of degree `0`, then `exp g` has the same
+`N`-jet as the truncated exponential series `Σ_(k < N) gᵏ / k!`. -/
+theorem jet_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧))
+    (hg₀ : coeff 0 (g : A⟦X⟧) = 0) (N : ℕ) :
+    jet 𝒜 N (exp g hg) =
+      jet 𝒜 N (∑ k ∈ Finset.range N, algebraMap ℚ R (1 / k.factorial) • g ^ k) :=
+  jet_eq_jet_iff.2 fun n hn => by
+    rw [coe_exp, coeff_subst_eq_sum_range_of_lt _ (by rwa [← coeff_zero_eq_constantCoeff_apply]) hn]
+    simp [PowerSeries.coeff_exp]
+
+variable {B : Type*} [CommRing B] [Algebra R B] {ℬ : ℕ → Submodule R B} [SetLike.GradedMonoid ℬ]
+
+/-- **Algebra homomorphisms of completions that respect jets commute with the exponential**: if
+the `N`-jet of `φ f` only depends on the `N`-jet of `f` for every `N`, then `φ (exp g) = exp (φ g)`
+for every `g` without term of degree `0`. -/
+theorem map_exp_of_jet_congr {φ : gradedCompletion 𝒜 →ₐ[R] gradedCompletion ℬ}
+    (hφ : ∀ N f f', jet 𝒜 N f = jet 𝒜 N f' → jet ℬ N (φ f) = jet ℬ N (φ f'))
+    (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) (hg₀ : coeff 0 (g : A⟦X⟧) = 0)
+    (hφg : HasSubst (φ g : B⟦X⟧)) : φ (exp g hg) = exp (φ g) hφg := by
+  -- `g` and `0` have the same `1`-jet, so `φ g` has no term of degree `0` either.
+  have hφg₀ : coeff 0 (φ g : B⟦X⟧) = 0 := by
+    have h := hφ 1 g 0 (jet_eq_jet_iff.2 fun n hn => by
+      rw [Nat.lt_one_iff.1 hn, hg₀, ZeroMemClass.coe_zero, map_zero])
+    rw [map_zero, jet_eq_jet_iff] at h
+    simpa using h 0 one_pos
+  -- The `N`-jets of both sides are those of `Σ_(k < N) (φ g)ᵏ / k!`.
+  refine eq_of_forall_jet_eq fun N => ?_
+  rw [hφ N _ _ (jet_exp g hg hg₀ N), jet_exp _ hφg hφg₀ N]
+  simp only [map_sum, map_smul, map_pow]
 
 end gradedCompletion
 

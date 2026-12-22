@@ -274,6 +274,12 @@ theorem conjExponent_le_of_inv_add_inv_le_one (hpq : p⁻¹ + q⁻¹ ≤ 1) : p.
 theorem one_lt_conjExponent (hp : p ≠ ⊤) : 1 < p.conjExponent :=
   ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top hp))
 
+/-- For `p > 1`, the extended conjugate exponent agrees with the real formula `p / (p - 1)`. -/
+theorem conjExponent_ofReal {p : ℝ} (hp : 1 < p) :
+    (ENNReal.ofReal p).conjExponent = ENNReal.ofReal (p / (p - 1)) := by
+  have := ((Real.holderConjugate_iff_eq_conjExponent hp).2 rfl).ennrealOfReal
+  exact HolderConjugate.conjExponent_eq
+
 /-- The exponent conjugate to an exponent greater than `1` is finite. -/
 theorem conjExponent_ne_top (hp : 1 < p) : p.conjExponent ≠ ⊤ := by
   rw [ENNReal.conjExponent, Ne, ENNReal.add_eq_top, not_or, ENNReal.inv_eq_top,
