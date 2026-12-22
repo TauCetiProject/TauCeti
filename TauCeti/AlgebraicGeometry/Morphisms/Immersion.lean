@@ -49,9 +49,9 @@ change of `i.liftCoborder` (`Scheme.Hom.isPullback_liftPreimageCoborder`).
 
 For a Jacobson ring `R` which is not a field and a field `K` containing `R`, the morphism
 `Spec K ⟶ Spec R` onto the generic point is not an immersion
-(`AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is locally
-closed, and a locally closed point of a Jacobson space is closed. An example is the generic point of
-`Spec R` for `R` a polynomial ring over a field.
+(`TauCeti.AlgebraicGeometry.not_isImmersion_SpecMap_algebraMap`): the range of an immersion is
+locally closed, and a locally closed point of a Jacobson space is closed. An example is the generic
+point of `Spec R` for `R` a polynomial ring over a field.
 -/
 
 public section
@@ -215,30 +215,6 @@ instance IsImmersion.respectsRight_isOpenImmersion :
     MorphismProperty.RespectsRight @IsImmersion @IsOpenImmersion where
   postcomp _ hi _ hf := by have := hi; have := hf; infer_instance
 
-/-- If a Jacobson ring `R` which is not a field embeds in a field `K`, the morphism
-`Spec K ⟶ Spec R`, whose range is the generic point, is not an immersion. This applies to the
-fraction field `K` of a Jacobson domain `R`. -/
-theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K] [Algebra R K]
-    [FaithfulSMul R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
-    ¬ IsImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
-  intro h
-  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain
-  let η : PrimeSpectrum R := ⊥
-  -- The range of the morphism is the generic point.
-  have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
-    have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
-      refine PrimeSpectrum.ext ?_
-      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal]
-      exact (RingHom.injective_iff_ker_eq_bot _).1 (FaithfulSMul.algebraMap_injective R K)
-    ext q
-    exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
-      ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
-  have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
-    hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  exact Ring.ne_bot_of_isMaximal_of_not_isField
-    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
-      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR rfl
-
 /-- **An immersion from affine preimages with surjective maps on functions.** Let `f : X ⟶ Y`
 and let `V i` be opens of `Y` whose preimages are affine and cover `X`. If every map
 `Γ(Y, V i) ⟶ Γ(X, f⁻¹ V i)` is surjective, then `f` is an immersion: over each `V i`, composing
@@ -293,3 +269,35 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion
     (hsV (Set.mem_image_of_mem f hx))
   obtain ⟨r, hsr, hrW⟩ := hpre.exists_basicOpen_superset_le hs hsPre hsW
   exact ⟨X.basicOpen r, hpre.basicOpen r, hsr, hrW⟩
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+/-- If a Jacobson ring `R` which is not a field embeds in a field `K`, the morphism
+`Spec K ⟶ Spec R`, whose range is the generic point, is not an immersion. This applies to the
+fraction field `K` of a Jacobson domain `R`. -/
+theorem not_isImmersion_SpecMap_algebraMap (R K : Type u) [CommRing R] [Field K] [Algebra R K]
+    [FaithfulSMul R K] [IsJacobsonRing R] (hR : ¬ IsField R) :
+    ¬ IsImmersion (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
+  intro h
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain
+  let η : PrimeSpectrum R := ⊥
+  -- The range of the morphism is the generic point.
+  have hrange : Set.range (Spec.map (CommRingCat.ofHom (algebraMap R K))) = ({η} : Set _) := by
+    have hη (p : PrimeSpectrum K) : PrimeSpectrum.comap (algebraMap R K) p = η := by
+      refine PrimeSpectrum.ext ?_
+      rw [PrimeSpectrum.comap_asIdeal, Ideal.eq_bot_of_prime p.asIdeal]
+      exact (RingHom.injective_iff_ker_eq_bot _).1 (FaithfulSMul.algebraMap_injective R K)
+    ext q
+    exact ⟨fun ⟨p, hp⟩ ↦ hp.symm.trans (hη p), fun hq ↦
+      ⟨(⊥ : PrimeSpectrum K), (hη ⊥).trans hq.symm⟩⟩
+  have hloc : IsLocallyClosed ({η} : Set (PrimeSpectrum R)) :=
+    hrange ▸ Scheme.Hom.isLocallyClosed_range (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  exact Ring.ne_bot_of_isMaximal_of_not_isField
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal η).1
+      (isClosed_singleton_of_isLocallyClosed_singleton hloc)) hR rfl
+
+end TauCeti.AlgebraicGeometry

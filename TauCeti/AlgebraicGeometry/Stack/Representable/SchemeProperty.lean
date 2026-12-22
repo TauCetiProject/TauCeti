@@ -71,6 +71,7 @@ theorem representableProperty_presheaf_iff [Q.IsStableUnderBaseChange] (f : X �
   let β : Scheme.fppfTopology.yoneda.obj (hP.rep.pullback (𝟙 (yoneda.obj T))) ⟶ F :=
     ⟨hP.rep.fst (𝟙 (yoneda.obj T))⟩
   have hβ : IsIso β :=
+    -- `(sheafToPresheaf _ _).map β` is `β.hom = hP.rep.fst _` by definition.
     have : IsIso ((sheafToPresheaf _ _).map β) := hiso
     isIso_of_reflects_iso β (sheafToPresheaf _ _)
   have hw : β ≫ α = Scheme.fppfTopology.yoneda.map (hP.rep.snd (𝟙 (yoneda.obj T))) :=

@@ -159,6 +159,7 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
   have : IsIso α := (StackInGroupoids.isIso_iff_isEquivalence_ofSheafMap_app α).2 fun S ↦ by
     rw [← hα]
     exact Pseudofunctor.StrongTrans.isEquivalence_comp_app φ (twoFiberProduct.fst.{u + 1, u} y f) S
+  -- `(sheafToPresheaf _ _).map α` is `α.hom` by definition.
   exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty
