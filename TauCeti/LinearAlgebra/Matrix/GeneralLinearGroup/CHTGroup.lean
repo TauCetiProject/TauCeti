@@ -248,10 +248,12 @@ variable {S T : Type*} [CommRing S] [CommRing T]
 
 /-- The homomorphism `𝒢_n(R) →* 𝒢_n(S)` induced by a ring homomorphism `f : R →+* S`, applying
 `f` to the entries of `g` and to `μ` and fixing `j`. For the reduction map `A →+* k` of a local
-ring to its residue field, its kernel is the group by which lifts to `A` are conjugated in
-deformation theory. -/
+ring to its residue field, its kernel is the group by which lifts to `A` are conjugated
+in Thorne's formulation of polarized deformation theory; Clozel, Harris and Taylor conjugate by
+the kernel of `GL_n(A) → GL_n(k)` instead, and the two agree when every element of `1 + 𝔪_A` is
+a square. -/
 noncomputable def map (f : R →+* S) : CHTGroup n R →* CHTGroup n S :=
-  SemidirectProduct.map ((GeneralLinearGroup.map f).prodMap (Units.map f.toMonoidHom))
+  SemidirectProduct.map ((GeneralLinearGroup.map f).prodMap (Units.map (f : R →* S)))
     (MonoidHom.id _) fun c ↦ by
       rcases Multiplicative.eq_one_or_eq_ofAdd_one c with rfl | rfl <;> ext x : 2 <;> simp
 
@@ -259,7 +261,7 @@ noncomputable def map (f : R →+* S) : CHTGroup n R →* CHTGroup n S :=
 @[simp]
 theorem map_inl (f : R →+* S) (x : GL n R × Rˣ) :
     map f (inl x : CHTGroup n R) =
-      inl (GeneralLinearGroup.map f x.1, Units.map f.toMonoidHom x.2) := by
+      inl (GeneralLinearGroup.map f x.1, Units.map (f : R →* S) x.2) := by
   simp [map, Prod.map]
 
 /-- `map f` fixes `j`. -/
@@ -274,13 +276,13 @@ theorem right_map (f : R →+* S) (x : CHTGroup n R) : (map f x).right = x.right
 /-- `map f` applies `f` to the component in `GL_n(R) × Rˣ` entrywise. -/
 @[simp]
 theorem left_map (f : R →+* S) (x : CHTGroup n R) :
-    (map f x).left = (GeneralLinearGroup.map f x.left.1, Units.map f.toMonoidHom x.left.2) :=
+    (map f x).left = (GeneralLinearGroup.map f x.left.1, Units.map (f : R →* S) x.left.2) :=
   (rfl)
 
 /-- The multiplier is natural in the coefficient ring. -/
 @[simp]
 theorem multiplier_map (f : R →+* S) (x : CHTGroup n R) :
-    multiplier (map f x) = Units.map f.toMonoidHom (multiplier x) := by
+    multiplier (map f x) = Units.map (f : R →* S) (multiplier x) := by
   rcases eq_inl_or_eq_inl_mul_j x with h | h <;> rw [h] <;> simp
 
 /-- The identity ring homomorphism induces the identity of `𝒢_n(R)`. -/

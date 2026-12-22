@@ -237,7 +237,7 @@ protected theorem map_neg (f : R →+* S) (g : GL n R) :
 @[simp]
 theorem map_units_smul (f : R →+* S) (u : Rˣ) (g : GL n R) :
     Matrix.GeneralLinearGroup.map f (u • g) =
-      Units.map f.toMonoidHom u • Matrix.GeneralLinearGroup.map f g := by
+      Units.map (f : R →* S) u • Matrix.GeneralLinearGroup.map f g := by
   ext i j
   simp [Matrix.GeneralLinearGroup.map_apply, Units.val_smul, Units.smul_def]
 
