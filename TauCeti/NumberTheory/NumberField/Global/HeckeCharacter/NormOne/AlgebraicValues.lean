@@ -50,6 +50,11 @@ Adapted from `New.AutChar.HasWeight.baseChangeAlgebraic`, `baseChangeAlgebraic_e
 [grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
 Anthropic, PBC). See A. Weil, *On a certain type of characters of the idèle-class group of an
 algebraic number-field* (1956).
+
+`TauCeti.CMType.HasWeightTamePart.finitePart_ofNormOne_unitsOfAdicCompletion_ne_one` is adapted
+from the valuation step of the proof of `New.AutChar.exists_pair_heckeCoeff_ne` in
+`grh/src/Lib/GaloisRep/Main/AllRanks.lean` of grh-lean at
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

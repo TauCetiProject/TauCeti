@@ -60,7 +60,8 @@ predicate.
   `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
   [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
-* `TauCeti.CMType.HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one` is adapted from a step of
+* `TauCeti.CMType.HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one` and
+  `TauCeti.CMType.exists_hasWeightTamePart_torsionOrder_mul` are adapted from steps of
   the proof of `New.AutChar.exists_pair_heckeCoeff_ne` in `grh/src/Lib/GaloisRep/Main/AllRanks.lean`
   of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
   `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
