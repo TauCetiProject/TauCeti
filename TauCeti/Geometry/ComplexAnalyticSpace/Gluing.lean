@@ -219,6 +219,13 @@ theorem ι_hom_descOver (i : D.J) :
     (D.ι i).hom ≫ D.descOver p hS hp = Over.homMk (U := (D.piece i).obj) (p i) (hS i) :=
   Over.OverMorphism.ext <| Multicoequalizer.π_desc _ _ _ _ _
 
+/-- A morphism over `Spec (ULift ℂ)` out of the glued space which restricts to `p i` on each chart
+is the morphism induced by `p`. -/
+theorem eq_descOver (a : D.glued.obj ⟶ S)
+    (ha : ∀ i, (D.ι i).hom ≫ a = Over.homMk (U := (D.piece i).obj) (p i) (hS i)) :
+    a = D.descOver p hS hp :=
+  hom_ext_over fun i ↦ (ha i).trans (D.ι_hom_descOver p hS hp i).symm
+
 end Over
 
 variable {D} {Y : ComplexAnalyticSpace.{u}}

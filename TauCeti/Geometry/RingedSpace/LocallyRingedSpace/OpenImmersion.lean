@@ -8,13 +8,18 @@ module
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
 
 /-!
-# The image of an open immersion of locally ringed spaces
+# Open immersions of locally ringed spaces: the image, and lifts over a base
 
 An open immersion `j : X ⟶ Y` of locally ringed spaces identifies `X` with an open subspace of `Y`.
 We define this open subset, `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.opensRange j`,
 bundled as a term of `TopologicalSpace.Opens Y`, so that constructions on open subspaces can be
 applied to it. It is the analogue for locally ringed spaces of Mathlib's
 `AlgebraicGeometry.Scheme.Hom.opensRange`.
+
+A morphism into `Y` whose image lies in that of an open immersion factors through it, by Mathlib's
+`AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.lift`. When the two morphisms lie over a base,
+so does the factorization: `AlgebraicGeometry.LocallyRingedSpace.IsOpenImmersion.liftOver` is this
+lift as a morphism of the over category.
 -/
 
 public section
@@ -45,6 +50,34 @@ variable {j} in
 @[simp]
 theorem mem_opensRange {y : Y} : y ∈ opensRange j ↔ ∃ x, j.base x = y :=
   Iff.rfl
+
+section Over
+
+variable {B : LocallyRingedSpace.{u}} {X Y Z : Over B} (f : X ⟶ Z)
+  [LocallyRingedSpace.IsOpenImmersion f.left] (g : Y ⟶ Z)
+  (H : Set.range g.left.base ⊆ Set.range f.left.base)
+
+/-- The factorization of a morphism `g` over `B` through an open immersion `f` over `B` whose image
+contains that of `g`, as a morphism over `B`. -/
+noncomputable def liftOver : Y ⟶ X :=
+  Over.homMk (lift f.left g.left H) (by rw [← Over.w f, lift_fac_assoc, Over.w])
+
+/-- The morphism of locally ringed spaces underlying `liftOver f g H` is the lift of `g` through
+`f`. -/
+@[simp]
+theorem liftOver_left : (liftOver f g H).left = lift f.left g.left H :=
+  (rfl)
+
+/-- The lift of `g` through `f`, followed by `f`, is `g`. -/
+@[reassoc (attr := simp)]
+theorem liftOver_fac : liftOver f g H ≫ f = g :=
+  Over.OverMorphism.ext (lift_fac f.left g.left H)
+
+/-- A factorization of `g` through `f` over `B` is the lift. -/
+theorem liftOver_uniq (l : Y ⟶ X) (hl : l ≫ f = g) : l = liftOver f g H :=
+  Over.OverMorphism.ext <| lift_uniq f.left g.left H l.left <| by rw [← Over.comp_left, hl]
+
+end Over
 
 end IsOpenImmersion
 
