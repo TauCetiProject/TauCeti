@@ -8,10 +8,10 @@ module
 public import TauCeti.Topology.Algebra.OpenMapping.Henkel
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 
 /-!
 # The open mapping and closed graph theorems for F-spaces
@@ -222,7 +222,7 @@ variable {R E F : Type*} [Ring R] [TopologicalSpace R] [TauCeti.HasZeroSequenceO
   [AddCommGroup E] [Module R E] [UniformSpace E] [IsUniformAddGroup E] [CompleteSpace E]
   [(𝓝 (0 : E)).IsCountablyGenerated] [ContinuousSMul R E]
   [AddCommGroup F] [Module R F] [UniformSpace F] [IsUniformAddGroup F] [CompleteSpace F]
-  [(𝓝 (0 : F)).IsCountablyGenerated] [T0Space F] [ContinuousSMul R F]
+  [(𝓝 (0 : F)).IsCountablyGenerated] [T0Space F] [ContinuousConstSMul R F]
 
 namespace ContinuousLinearMap
 
@@ -235,8 +235,6 @@ noncomputable def equivRangeOfHasZeroSequenceOfUnits (f : E →L[R] F)
   have : CompleteSpace f.range := by
     have hclosed' : IsClosed (f.range : Set F) := by rwa [LinearMap.coe_range]
     exact hclosed'.completeSpace_coe
-  have : IsUniformAddGroup f.range :=
-    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup f.range.subtype
   have : (𝓝 (0 : f.range)).IsCountablyGenerated := by
     rw [nhds_induced]
     exact Filter.comap.isCountablyGenerated _ _
@@ -290,8 +288,6 @@ theorem LinearMap.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits (f : E 
   -- first projection. The bounded inverse theorem makes `φ` continuous, and `f` is `φ` followed
   -- by `Prod.snd`.
   have : CompleteSpace f.graph := hg.completeSpace_coe
-  have : IsUniformAddGroup f.graph :=
-    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup f.graph.subtype
   have : (𝓝 (0 : f.graph)).IsCountablyGenerated := by
     rw [nhds_induced, ZeroMemClass.coe_zero, Prod.zero_eq_mk, nhds_prod_eq]
     infer_instance

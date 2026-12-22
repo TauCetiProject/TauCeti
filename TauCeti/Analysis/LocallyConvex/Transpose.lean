@@ -10,8 +10,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -105,8 +105,6 @@ theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
   refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun φ hφ ↦ ?_
   let M := LinearMap.range T.toLinearMap
   have : CompleteSpace M := hT.completeSpace_coe
-  have : IsUniformAddGroup M :=
-    isUniformEmbedding_subtypeVal.isUniformInducing.isUniformAddGroup M.subtype
   have : (𝓝 (0 : M)).IsCountablyGenerated := by
     rw [nhds_induced]
     exact Filter.comap.isCountablyGenerated _ _
