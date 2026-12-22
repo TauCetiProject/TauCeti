@@ -58,7 +58,7 @@ theorem finitePart_det_eq_sq (hυ : υ.IsSplitting Φ) {S : Set (HeightOneSpectr
     have he : indicatorOne (K := E) T = indicatorOne S + indicatorOne (conjPlace ⁻¹' S) := by
       rw [indicatorOne_union_preimage_conjPlace_of_mul_star_eq_zero hS, star_indicatorOne]
     ext : 1
-    rw [← IsIdempotentElem.cutGL_add_of_mul_eq_zero _ _ (he ▸ isIdempotentElem_indicatorOne T) h0,
+    rw [← IsIdempotentElem.cutGL_add_of_mul_eq_zero _ _ h0,
       IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, he]
   -- `υ` takes the same value at `det g_S` and `det g_{conj S}`, as `υ(conj x) = υ(x)⁻¹`.
   have hυS : υ.finitePart (GeneralLinearGroup.det

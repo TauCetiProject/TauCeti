@@ -116,8 +116,8 @@ theorem val_map_mul_cutGL_inv_mul {B : Type*} [CommRing B] (f : A →+* B)
 /-- For idempotents `e` and `f` with `e * f = 0`, the cut of `g` along `e + f` is the product of
 its cuts along `e` and `f`. -/
 theorem cutGL_add_of_mul_eq_zero (he : IsIdempotentElem e) {f : A} (hf : IsIdempotentElem f)
-    (hef : IsIdempotentElem (e + f)) (h0 : e * f = 0) (g : GL n A) :
-    hef.cutGL g = he.cutGL g * hf.cutGL g := by
+    (h0 : e * f = 0) (g : GL n A) :
+    (he.add hf (by rw [mul_comm f, h0, add_zero])).cutGL g = he.cutGL g * hf.cutGL g := by
   ext : 1
   simp only [Units.val_mul, val_cutGL, add_mul, mul_add, smul_mul_smul_comm, mul_sub, sub_mul, h0,
     mul_one, one_mul]
@@ -128,7 +128,7 @@ theorem cutGL_add_of_mul_eq_zero (he : IsIdempotentElem e) {f : A} (hf : IsIdemp
 @[simp]
 theorem cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (g : GL n A) :
     he.cutGL g * he.one_sub.cutGL g = g := by
-  rw [← he.cutGL_add_of_mul_eq_zero he.one_sub (by simpa using one) he.mul_one_sub_self]
+  rw [← he.cutGL_add_of_mul_eq_zero he.one_sub he.mul_one_sub_self]
   ext : 1
   simp
 
