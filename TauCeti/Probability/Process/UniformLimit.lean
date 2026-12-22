@@ -5,32 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Adapted
-public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.Probability.Process.Adapted
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
-import Mathlib.Analysis.Normed.Group.FunctionSeries
-import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import TauCeti.Analysis.Normed.Group.FunctionSeries
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
-# Continuous adapted limits from summable uniform errors
+# Adapted limits from summable uniform errors
 
-An adapted sequence with almost surely continuous paths has an adapted, almost surely
-continuous limit if its successive increments exceed summable deterministic bounds with
-summable probabilities on each bounded time interval. Convergence holds uniformly on every
-finite horizon outside one common null set. The construction works on the original filtration:
-it does not repair paths on a future-measurable exceptional event, which could destroy adaptation.
+An adapted sequence of processes has an adapted limit if its successive increments exceed summable
+deterministic bounds with summable probabilities on each time interval `(-∞, t]`. Convergence holds
+uniformly on every `(-∞, t]` outside one common null set. The construction works on the original
+filtration: it does not repair paths on a future-measurable exceptional event, which could destroy
+adaptation.
 
-This is the continuous-process selection step for fast approximations to stochastic integrals.
-The error probabilities can be obtained from maximal inequalities. A second theorem identifies
-the selected process as a version of any prescribed fixed-time limit in measure. Fixed-time
-versions are not asserted to be indistinguishable.
+The time index is any directed preorder in which countably many times are cofinal, for instance `ℕ`,
+`ℝ≥0`, an interval of `ℝ` or a finite chain. No regularity of the paths is assumed. On a linear
+order, uniform convergence on every `(-∞, t]` is locally uniform
+(`TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic`), so the limit has almost surely
+càdlàg paths when the approximants do (`TendstoLocallyUniformly.isCadlag`), and almost surely
+continuous paths when the approximants do (`TendstoLocallyUniformly.continuous`).
 
-On a finite measure space, a sequence that is uniformly Cauchy in probability on every
-finite horizon admits such a fast subsequence. Its selected limit is the uniform-in-probability
-limit of the full sequence, and the subsequence converges almost surely uniformly on all
-finite horizons. This gives a construction from a Cauchy criterion, without presupposing
-fixed-time limits or summable errors for the original approximants.
+This is the selection step for fast approximations to stochastic integrals and for limits of
+martingales. The error probabilities can be obtained from maximal inequalities. A second theorem
+identifies the selected process as a version of any prescribed fixed-time limit in measure.
+Fixed-time versions are not asserted to be indistinguishable.
+
+On a finite measure space, a sequence that is uniformly Cauchy in probability on every `(-∞, t]`
+admits such a fast subsequence. Its selected limit is the uniform-in-probability limit of the full
+sequence, and the subsequence converges almost surely uniformly on every `(-∞, t]`. This gives a
+construction from a Cauchy criterion, without presupposing fixed-time limits or summable errors for
+the original approximants.
 
 The proofs use Mathlib's Borel–Cantelli lemma, uniform convergence of telescoping series, and
 `StronglyMeasurable.limUnder` for a literally measurable choice at each time.
@@ -46,91 +52,63 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set
-open scoped Topology ENNReal NNReal
+open scoped Topology ENNReal
 
 namespace TauCeti.Probability
 
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [NormedAddCommGroup E] [CompleteSpace E]
-  {ℱ : Filtration ℝ≥0 mΩ} {X : ℕ → ℝ≥0 → Ω → E} {u : ℕ → ℝ}
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [Preorder ι] [NormedAddCommGroup E]
+  {ℱ : Filtration ι mΩ} {X : ℕ → ι → Ω → E} {u : ℕ → ℝ}
 
-/-- Select a continuous adapted limit from approximants with summable uniform increment errors.
-Only almost-sure continuity is required of each approximant. The conclusion uses one common
-full-measure event for continuity and uniform convergence on all finite horizons. Neither usual
-filtration conditions nor finiteness of the measure are required. The exceptional events in the
-hypothesis are measured by outer measure, so no separate measurability premise is needed. -/
+section Selection
+
+variable [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated] [CompleteSpace E]
+
+/-- Select an adapted limit from approximants with summable uniform increment errors. Outside one
+common null set, the approximants converge to it uniformly on every interval `(-∞, t]`; in
+particular the limit inherits almost surely every path property which is closed under this
+convergence, such as being càdlàg on a linear order. Neither usual filtration conditions nor
+finiteness of the measure are required. The exceptional events in the hypothesis are measured by
+outer measure, so no separate measurability premise is needed. -/
 theorem exists_stronglyAdapted_tendstoUniformlyOn_of_summable
-    (hX : ∀ n, StronglyAdapted ℱ (X n))
-    (hc : ∀ n, ∀ᵐ ω ∂P, Continuous (fun t ↦ X n t ω)) (hu : Summable u)
-    (herr : ∀ T : ℕ, (∑' n, P {ω | ∃ t ≤ (T : ℝ≥0),
-      u n < ‖X (n + 1) t ω - X n t ω‖}) ≠ ∞) :
-    ∃ Y : ℝ≥0 → Ω → E, StronglyAdapted ℱ Y ∧
-      ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
-        TendstoUniformlyOn (fun n t ↦ X n t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
-  let Y : ℝ≥0 → Ω → E := fun t ω ↦ limUnder atTop (fun n ↦ X n t ω)
-  have hY : StronglyAdapted ℱ Y := by
-    intro t
-    let : MeasurableSpace Ω := ℱ t
-    exact StronglyMeasurable.limUnder (fun n ↦ hX n t)
-  have hbound : ∀ᵐ ω ∂P, ∀ T : ℕ, ∀ᶠ n in atTop, ∀ t ≤ (T : ℝ≥0),
-      ‖X (n + 1) t ω - X n t ω‖ ≤ u n := by
-    refine ae_all_iff.2 fun T ↦ ?_
-    filter_upwards [ae_eventually_notMem (herr T)] with ω hω
-    exact hω.mono fun n hn t ht ↦ le_of_not_gt fun h ↦ hn ⟨t, ht, h⟩
-  refine ⟨Y, hY, ?_⟩
-  filter_upwards [hbound, ae_all_iff.2 hc] with ω hω hcω
-  have hunif : ∀ T : ℕ, TendstoUniformlyOn (fun n t ↦ X n t ω)
-      (fun t ↦ Y t ω) atTop (Iic (T : ℝ≥0)) := by
-    intro T
-    have hs := tendstoUniformlyOn_tsum_nat_eventually
-      (f := fun n t ↦ X (n + 1) t ω - X n t ω) (s := Iic (T : ℝ≥0)) hu (hω T)
-    have hconst : TendstoUniformlyOn (fun (_ : ℕ) t ↦ X 0 t ω)
-        (fun t ↦ X 0 t ω) atTop (Iic (T : ℝ≥0)) := by
-      intro V hV
-      exact Eventually.of_forall fun _ _ _ ↦ refl_mem_uniformity hV
-    have ht : TendstoUniformlyOn (fun n t ↦ X n t ω)
-        (fun t ↦ (∑' n, (X (n + 1) t ω - X n t ω)) + X 0 t ω)
-        atTop (Iic (T : ℝ≥0)) := by
-      have htel (n : ℕ) (t : ℝ≥0) :
-          ∑ i ∈ Finset.range n, (X (i + 1) t ω - X i t ω) = X n t ω - X 0 t ω :=
-        Finset.sum_range_sub (fun i ↦ X i t ω) n
-      simpa only [Pi.add_def, htel, sub_add_cancel] using hs.add hconst
-    exact ht.congr_right fun t ht' ↦ (ht.tendsto_at ht').limUnder_eq.symm
-  have hall : ∀ T : ℝ≥0, TendstoUniformlyOn (fun n t ↦ X n t ω)
-      (fun t ↦ Y t ω) atTop (Iic T) := by
-    intro T
-    obtain ⟨N, hN⟩ := exists_nat_ge T
-    exact (hunif N).mono (Iic_subset_Iic.2 hN)
-  refine ⟨continuous_iff_continuousAt.2 (fun t ↦ ?_), hall⟩
-  obtain ⟨N, hN⟩ := exists_nat_gt t
-  exact ((hunif N).continuousOn (Frequently.of_forall fun n ↦
-    (hcω n).continuousOn) t hN.le).continuousAt (Iic_mem_nhds hN)
+    (hX : ∀ n, StronglyAdapted ℱ (X n)) (hu : Summable u)
+    (herr : ∀ t, (∑' n, P {ω | ∃ s ≤ t, u n < ‖X (n + 1) s ω - X n s ω‖}) ≠ ∞) :
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧
+      ∀ᵐ ω ∂P, ∀ t, TendstoUniformlyOn (fun n s ↦ X n s ω) (fun s ↦ Y s ω) atTop (Iic t) := by
+  refine ⟨fun t ω ↦ limUnder atTop fun n ↦ X n t ω, fun t ↦ ?_, ?_⟩
+  · let : MeasurableSpace Ω := ℱ t
+    exact StronglyMeasurable.limUnder fun n ↦ hX n t
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact Eventually.of_forall fun _ ↦ isEmptyElim
+  -- It suffices to control the increments up to countably many times.
+  obtain ⟨T, -, hT⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
+  filter_upwards [ae_all_iff.2 fun k ↦ ae_eventually_notMem (herr (T k))] with ω hω t
+  obtain ⟨k, hk⟩ := (hT.eventually_ge_atTop t).exists
+  refine (tendstoUniformlyOn_limUnder_of_summable hu ?_).mono (Iic_subset_Iic.2 hk)
+  exact (hω k).mono fun n hn s hs ↦ le_of_not_gt fun h ↦ hn ⟨s, hs, h⟩
 
-/-- A prescribed fixed-time limit in measure has an adapted, almost surely continuous version
-when its continuous adapted approximants have summable uniform increment errors. The selected
-version is also their almost surely uniform limit on every finite horizon. No finiteness of the
-measure, completeness of the filtration, or path regularity of the prescribed limit is assumed. -/
-theorem exists_continuous_stronglyAdapted_version_of_summable
-    {Z : ℝ≥0 → Ω → E} (hX : ∀ n, StronglyAdapted ℱ (X n))
-    (hc : ∀ n, ∀ᵐ ω ∂P, Continuous (fun t ↦ X n t ω)) (hu : Summable u)
-    (herr : ∀ T : ℕ, (∑' n, P {ω | ∃ t ≤ (T : ℝ≥0),
-      u n < ‖X (n + 1) t ω - X n t ω‖}) ≠ ∞)
+/-- A prescribed fixed-time limit in measure has an adapted version when its adapted approximants
+have summable uniform increment errors. The selected version is also their almost surely uniform
+limit on every interval `(-∞, t]`. No finiteness of the measure, completeness of the filtration, or
+path regularity of the prescribed limit is assumed. -/
+theorem exists_stronglyAdapted_version_of_summable {Z : ι → Ω → E}
+    (hX : ∀ n, StronglyAdapted ℱ (X n)) (hu : Summable u)
+    (herr : ∀ t, (∑' n, P {ω | ∃ s ≤ t, u n < ‖X (n + 1) s ω - X n s ω‖}) ≠ ∞)
     (hZ : ∀ t, TendstoInMeasure P (fun n ↦ X n t) atTop (Z t)) :
-    ∃ Y : ℝ≥0 → Ω → E, StronglyAdapted ℱ Y ∧ (∀ t, Y t =ᵐ[P] Z t) ∧
-      ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
-        TendstoUniformlyOn (fun n t ↦ X n t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
-  obtain ⟨Y, hY, hlim⟩ :=
-    exists_stronglyAdapted_tendstoUniformlyOn_of_summable hX hc hu herr
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ t, Y t =ᵐ[P] Z t) ∧
+      ∀ᵐ ω ∂P, ∀ t, TendstoUniformlyOn (fun n s ↦ X n s ω) (fun s ↦ Y s ω) atTop (Iic t) := by
+  obtain ⟨Y, hY, hlim⟩ := exists_stronglyAdapted_tendstoUniformlyOn_of_summable hX hu herr
   refine ⟨Y, hY, fun t ↦ ?_, hlim⟩
   obtain ⟨ns, hns, hsub⟩ := (hZ t).exists_seq_tendsto_ae
   filter_upwards [hlim, hsub] with ω hω hsubω
-  exact tendsto_nhds_unique (((hω.2 t).tendsto_at le_rfl).comp hns.tendsto_atTop) hsubω
+  exact tendsto_nhds_unique (((hω t).tendsto_at le_rfl).comp hns.tendsto_atTop) hsubω
 
-omit [CompleteSpace E] in
+end Selection
+
 /-- A uniformly Cauchy sequence in probability converges uniformly in probability to any
 almost surely pointwise subsequential limit on the same horizon. -/
 private lemma tendsto_uniformlyInMeasure_of_cauchy_of_subseq_tendsto_ae
-    {Y : ℝ≥0 → Ω → E} {ns : ℕ → ℕ} {T : ℝ≥0}
+    {Y : ι → Ω → E} {ns : ℕ → ℕ} {T : ι}
     (hC : ∀ ε : ℝ, 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →
       ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ N,
         P {ω | ∃ t ≤ T, ε < ‖X n t ω - X m t ω‖} ≤ δ)
@@ -166,55 +144,45 @@ private lemma tendsto_uniformlyInMeasure_of_cauchy_of_subseq_tendsto_ae
     exact mem_iUnion.mpr ⟨j, mem_iInter₂.mpr fun k hk ↦ ⟨t, ht, hj k hk⟩⟩
   exact (measure_mono_ae hsub).trans (by rw [hmono.measure_iUnion]; exact iSup_le hB)
 
-/-- A continuous adapted sequence uniformly Cauchy in probability on each bounded horizon has
-an adapted, almost surely continuous limit. The entire sequence converges uniformly in
-probability; one strictly increasing subsequence converges almost surely uniformly on every
-finite horizon. The filtration need not be complete or right-continuous. Error events are
-measured by outer measure, so no separate measurability of path suprema is required. -/
-theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy [IsFiniteMeasure P]
-    (hX : ∀ n, StronglyAdapted ℱ (X n))
-    (hc : ∀ n, ∀ᵐ ω ∂P, Continuous (fun t ↦ X n t ω))
-    (hC : ∀ (T : ℝ≥0) (ε : ℝ), 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →
+/-- An adapted sequence uniformly Cauchy in probability on each interval `(-∞, t]` has an adapted
+limit. The entire sequence converges uniformly in probability; one strictly increasing subsequence
+converges almost surely uniformly on every `(-∞, t]`. The filtration need not be complete or
+right-continuous. Error events are measured by outer measure, so no separate measurability of path
+suprema is required. -/
+theorem exists_stronglyAdapted_tendsto_uniformlyInMeasure_of_cauchy
+    [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated] [CompleteSpace E]
+    [IsFiniteMeasure P] (hX : ∀ n, StronglyAdapted ℱ (X n))
+    (hC : ∀ (T : ι) (ε : ℝ), 0 < ε → ∀ δ : ℝ≥0∞, 0 < δ →
       ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ N,
         P {ω | ∃ t ≤ T, ε < ‖X n t ω - X m t ω‖} ≤ δ) :
-    ∃ Y : ℝ≥0 → Ω → E, StronglyAdapted ℱ Y ∧
-      (∀ (T : ℝ≥0) (ε : ℝ), 0 < ε →
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧
+      (∀ (T : ι) (ε : ℝ), 0 < ε →
         Tendsto (fun n ↦ P {ω | ∃ t ≤ T, ε < ‖X n t ω - Y t ω‖}) atTop (𝓝 0)) ∧
-      ∃ ns : ℕ → ℕ, StrictMono ns ∧
-        ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
-          TendstoUniformlyOn (fun k t ↦ X (ns k) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
+      ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ ω ∂P, ∀ T,
+        TendstoUniformlyOn (fun k t ↦ X (ns k) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact ⟨X 0, hX 0, isEmptyElim, id, strictMono_id, Eventually.of_forall fun _ ↦ isEmptyElim⟩
+  obtain ⟨S, -, hS⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   -- Diagonalize both horizons and error sizes, then make the selected indices increasing.
   have hr : Summable (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) := summable_geometric_two
-  have hex (k : ℕ) := hC k ((1 / 2 : ℝ) ^ k) (by positivity)
+  have hex (k : ℕ) := hC (S k) ((1 / 2 : ℝ) ^ k) (by positivity)
     (ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) (by positivity)
   choose N hN using hex
   obtain ⟨ns, hns, hnsN⟩ := Filter.extraction_forall_of_eventually'
     (P := fun k n ↦ N k ≤ n) fun k ↦ ⟨N k, fun _ h ↦ h⟩
-  have herr (T : ℕ) : (∑' k, P {ω | ∃ t ≤ (T : ℝ≥0),
+  have herr (T : ι) : (∑' k, P {ω | ∃ t ≤ T,
       (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖}) ≠ ∞ := by
-    let e (k : ℕ) := P {ω | ∃ t ≤ (T : ℝ≥0),
-      (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖}
-    have he : ∀ᶠ k in atTop, e k ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ k) := by
-      filter_upwards [eventually_ge_atTop T] with k hk
-      have hsub : {ω | ∃ t ≤ (T : ℝ≥0),
-          (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖} ⊆
-          {ω | ∃ t ≤ (k : ℝ≥0),
-            (1 / 2 : ℝ) ^ k < ‖X (ns (k + 1)) t ω - X (ns k) t ω‖} := by
-        rintro ω ⟨t, ht, he⟩
-        exact ⟨t, ht.trans (by exact_mod_cast hk), he⟩
-      exact (measure_mono hsub).trans
-        (hN k (ns (k + 1)) ((hnsN k).trans (hns.monotone k.le_succ)) (ns k) (hnsN k))
-    have hs : Summable (fun k ↦ (e k).toReal) :=
-      hr.of_norm_bounded_eventually_nat (he.mono fun k hk ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg ENNReal.toReal_nonneg]
-        simpa only [ENNReal.toReal_ofReal (by positivity : 0 ≤ (1 / 2 : ℝ) ^ k)] using
-          ENNReal.toReal_mono (by finiteness) hk)
-    simpa only [e, ENNReal.ofReal_toReal (measure_ne_top _ _)] using hs.tsum_ofReal_ne_top
+    refine (Filter.EventuallyLE.ennreal_tsum_lt_top (b := fun k ↦ ENNReal.ofReal ((1 / 2 : ℝ) ^ k))
+      ?_ (fun _ ↦ measure_ne_top _ _) hr.tsum_ofReal_lt_top).ne
+    rw [Nat.cofinite_eq_atTop]
+    filter_upwards [hS.eventually_ge_atTop T] with k hk
+    refine (measure_mono ?_).trans
+      (hN k (ns (k + 1)) ((hnsN k).trans (hns.monotone k.le_succ)) (ns k) (hnsN k))
+    exact fun ω ⟨t, ht, he⟩ ↦ ⟨t, ht.trans hk, he⟩
   obtain ⟨Y, hY, hlim⟩ := exists_stronglyAdapted_tendstoUniformlyOn_of_summable
-    (fun k ↦ hX (ns k)) (fun k ↦ hc (ns k)) hr herr
-  refine ⟨Y, hY, ?_, ns, hns, hlim⟩
-  intro T ε hε
+    (fun k ↦ hX (ns k)) hr herr
+  refine ⟨Y, hY, fun T ε hε ↦ ?_, ns, hns, hlim⟩
   exact tendsto_uniformlyInMeasure_of_cauchy_of_subseq_tendsto_ae (hC T)
-    hns.tendsto_atTop (hlim.mono fun ω hω t ht ↦ (hω.2 T).tendsto_at ht) ε hε
+    hns.tendsto_atTop (hlim.mono fun ω hω t ht ↦ (hω T).tendsto_at ht) ε hε
 
 end TauCeti.Probability

@@ -14,7 +14,9 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 The main declarations are `TendstoLocallyUniformly.isCadlag` and its càglàd counterpart
 `TendstoLocallyUniformly.isCaglad`: a locally uniform limit of functions which are frequently
 càdlàg (respectively, càglàd) along the convergence filter is càdlàg (respectively, càglàd).
-Right continuity follows from uniform convergence on the strict right-neighborhood filter.
+Right continuity alone passes to the limit without completeness
+(`TendstoLocallyUniformly.isRightContinuous`, and `TendstoLocallyUniformly.isLeftContinuous` for
+left continuity), by uniform convergence on the strict right-neighborhood filter.
 Completeness supplies left limits after a Cauchy-filter argument using a uniformly close càdlàg
 approximant; order duality gives the corresponding left continuity and right limits.
 
@@ -33,6 +35,26 @@ open scoped Topology Uniformity SetRel
 
 namespace TendstoLocallyUniformly
 
+/-- A locally uniform limit of functions which are frequently right-continuous along the convergence
+filter is right-continuous. Its left-continuous counterpart is
+`TendstoLocallyUniformly.isLeftContinuous`. -/
+@[to_dual (dont_translate := Y)
+/-- A locally uniform limit of functions which are frequently left-continuous along the convergence
+filter is left-continuous. Its right-continuous counterpart is
+`TendstoLocallyUniformly.isRightContinuous`. -/]
+theorem isRightContinuous {X Y ι : Type*} [TopologicalSpace X] [Preorder X] [UniformSpace Y]
+    {p : Filter ι} {F : ι → X → Y} {f : X → Y} (h : TendstoLocallyUniformly F f p)
+    (hF : ∃ᶠ i in p, IsRightContinuous (F i)) : IsRightContinuous f := by
+  let q := p ⊓ 𝓟 {i | IsRightContinuous (F i)}
+  have : q.NeBot := frequently_iff_neBot.1 hF
+  have hqp : q ≤ p := inf_le_left
+  have hFq : ∀ᶠ i in q, IsRightContinuous (F i) := mem_inf_of_right (mem_principal_self _)
+  intro t
+  have hlocal : TendstoUniformlyOnFilter F f q (𝓝[>] t) :=
+    ((tendstoLocallyUniformly_iff_filter.1 h t).mono_left hqp).mono_right nhdsWithin_le_nhds
+  exact hlocal.tendsto_of_eventually_tendsto (hFq.mono fun i hi ↦ hi t)
+    ((h.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t)).mono_left hqp)
+
 /-- A locally uniform limit of functions which are frequently càdlàg along the convergence filter
 is càdlàg when the target uniform space is complete. Its càglàd counterpart is
 `TendstoLocallyUniformly.isCaglad`. -/
@@ -49,12 +71,8 @@ theorem isCadlag {X Y ι : Type*} [TopologicalSpace X] [Preorder X]
   have hFq : ∀ᶠ i in q, IsCadlag (F i) := mem_inf_of_right (mem_principal_self _)
   have hlocal (x : X) : TendstoUniformlyOnFilter F f q (𝓝 x) :=
     (tendstoLocallyUniformly_iff_filter.1 h x).mono_left hqp
-  have hpoint (t : X) : Tendsto (fun i ↦ F i t) q (𝓝 (f t)) :=
-    (h.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t)).mono_left hqp
   constructor
-  · intro t
-    exact ((hlocal t).mono_right nhdsWithin_le_nhds).tendsto_of_eventually_tendsto
-      (hFq.mono fun i hi ↦ hi.isRightContinuous t) (hpoint t)
+  · exact h.isRightContinuous (hF.mono fun _ hi ↦ hi.isRightContinuous)
   · intro t
     by_cases hb : 𝓝[<] t = ⊥
     · exact ⟨f t, by rw [hb]; exact tendsto_bot⟩

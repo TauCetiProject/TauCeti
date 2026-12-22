@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.LpLimit
-public import TauCeti.Probability.Martingale.UniformApproximation
-public import TauCeti.Probability.Process.UniformLimit
+public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Predictable.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Probability.Martingale.UniformLimit
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 /-!
 # Continuous martingale completion on raw filtrations
@@ -21,8 +20,9 @@ subsequence converges almost surely uniformly on every finite horizon. Continuit
 means continuity outside one common null set; the selected process need not be continuous
 on exceptional paths.
 
-This combines fixed-time Lᵖ completion with weak maximal estimates and continuous
-adapted limit selection. In particular, it supplies the continuous-process completion
+The limit is that of `exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp`, which holds for
+right-continuous paths on a general time index; for continuous paths and time `ℝ≥0` it has a
+predictable version. In particular, this supplies the continuous-process completion
 step for elementary stochastic integrals without assuming usual filtration conditions
 or identifying separate-time versions with indistinguishable processes.
 
@@ -64,49 +64,26 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂μ,
         Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
           TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
-  -- First construct the fixed-time limit, then extract summably small path increments.
-  obtain ⟨Z, hZ, hZlim⟩ := exists_martingale_of_cauchySeq_Lp hM hmem hcau
-  have hL1 (t : ℝ≥0) : Tendsto (fun n ↦ eLpNorm (M n t - Z t) 1 μ) atTop (𝓝 0) :=
-    TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp.out (hZlim t).2
-  have hcau₁ (k : ℕ) : CauchySeq (fun n ↦ ((hM n).integrable (k : ℝ≥0)).toL1 (M n k)) := by
-    apply Tendsto.cauchySeq (x := (hZ.integrable (k : ℝ≥0)).toL1 (Z k))
-    exact (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _
-      (fun n ↦ memLp_one_iff_integrable.mpr ((hM n).integrable (k : ℝ≥0))) _
-      (memLp_one_iff_integrable.mpr (hZ.integrable (k : ℝ≥0)))).2 (hL1 k)
-  obtain ⟨φ, hφ, -, hsum⟩ := exists_strictMono_summable_uniform_errors hM
-    (fun n ↦ (hc n).mono fun ω hω t ↦ hω.continuousAt.continuousWithinAt) hcau₁
-  have hgeom : Summable (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n) :=
-    summable_geometric_of_abs_lt_one (by norm_num)
-  have hmeasure (t : ℝ≥0) : TendstoInMeasure μ (fun n ↦ M (φ n) t) atTop (Z t) :=
-    (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (1 : ℝ≥0∞) ≠ 0)
-      (hL1 t)).comp hφ.tendsto_atTop
-  -- Select on the raw filtration before replacing the limit by a predictable version.
-  obtain ⟨U, hU, hUZ, hUlim⟩ :=
-    TauCeti.Probability.exists_continuous_stronglyAdapted_version_of_summable
-      (fun n ↦ (hM (φ n)).stronglyAdapted) (fun n ↦ hc (φ n)) hgeom
-      (fun T ↦ (hsum T).ne) hmeasure
+  obtain ⟨U, hU, -, hUlim, hUunif, φ, hφ, hUpath⟩ :=
+    exists_martingale_tendstoUniformlyOn_of_cauchySeq_Lp hM
+      (fun n ↦ (hc n).mono fun _ hω ↦ hω.isRightContinuous) hmem hcau
+  have hUc : ∀ᵐ ω ∂μ, Continuous (fun t ↦ U t ω) := by
+    filter_upwards [hUpath, ae_all_iff.2 hc] with ω hω hcω
+    exact (TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).continuous
+      (Frequently.of_forall fun n ↦ hcω (φ n))
+  -- Replace the limit by a predictable version, on the raw filtration.
   obtain ⟨Y, hY, hYU⟩ :=
-    hU.exists_isStronglyPredictable_indist_of_ae_isLeftContinuous
-      (hUlim.mono fun ω hω ↦ hω.1.isLeftContinuous)
-  have hYZ (t : ℝ≥0) : Y t =ᵐ[μ] Z t := (hYU.ae_eq_eval t).trans (hUZ t)
-  have hYm : Martingale Y ℱ μ := hZ.congr hY.isStronglyProgressive.stronglyAdapted
-    (fun t ↦ (hYZ t).symm)
-  have hpath : ∀ᵐ ω ∂μ, Continuous (fun t ↦ Y t ω) ∧ ∀ T : ℝ≥0,
-      TendstoUniformlyOn (fun n t ↦ M (φ n) t ω) (fun t ↦ Y t ω) atTop (Iic T) := by
-    filter_upwards [hYU, hUlim] with ω hω hlim
-    have heq : (fun t ↦ Y t ω) = fun t ↦ U t ω := funext hω
-    simpa only [heq] using hlim
-  refine ⟨Y, hYm, hY, fun t ↦ ?_, ?_, φ, hφ, hpath⟩
-  · refine ⟨(hZlim t).1.ae_eq (hYZ t).symm, ?_⟩
-    have heq (n : ℕ) : eLpNorm (M n t - Y t) p μ = eLpNorm (M n t - Z t) p μ :=
-      eLpNorm_congr_ae (EventuallyEq.sub (EventuallyEq.rfl) (hYZ t))
-    simpa only [heq] using (hZlim t).2
-  · intro T ε hε
-    apply hYm.tendsto_measure_exists_le_norm_sub_lt hM
-      (hpath.mono fun ω hω t _ ↦ hω.1.continuousAt.continuousWithinAt)
-      (fun n ↦ (hc n).mono fun ω hω t _ ↦ hω.continuousAt.continuousWithinAt) _ hε
-    have heq (n : ℕ) : eLpNorm (M n T - Y T) 1 μ = eLpNorm (M n T - Z T) 1 μ :=
-      eLpNorm_congr_ae (EventuallyEq.sub EventuallyEq.rfl (hYZ T))
-    simpa only [heq] using hL1 T
+    hU.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_isLeftContinuous
+      (hUc.mono fun _ hω ↦ hω.isLeftContinuous)
+  have hYt (t : ℝ≥0) : U t =ᵐ[μ] Y t := (hYU.ae_eq_eval t).symm
+  refine ⟨Y, hU.congr hY.isStronglyProgressive.stronglyAdapted hYt, hY, fun t ↦ ?_, fun T ε hε ↦ ?_,
+    φ, hφ, ?_⟩
+  · refine ⟨(hUlim t).1.ae_eq (hYt t), (hUlim t).2.congr fun n ↦ ?_⟩
+    exact eLpNorm_congr_ae (EventuallyEq.rfl.sub (hYt t))
+  · refine (hUunif T ε hε).congr fun n ↦ measure_congr ?_
+    filter_upwards [hYU] with ω hω
+    simp only [hω]
+  · filter_upwards [hYU, hUc, hUpath] with ω hω hcω hpath
+    simpa only [hω] using And.intro hcω hpath
 
 end MeasureTheory
