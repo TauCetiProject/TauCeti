@@ -105,10 +105,7 @@ theorem isExpansiveFlow_timeChange_iff {a : ℝ} (ha : a ≠ 0) :
     IsExpansiveFlow (f.timeChange a) ↔ IsExpansiveFlow f := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.timeChange ha⟩
   have h' := h.timeChange (inv_ne_zero ha)
-  have : (f.timeChange a).timeChange a⁻¹ = f := by
-    ext t x
-    simp [mul_inv_cancel_left₀ ha]
-  rwa [this] at h'
+  rwa [f.timeChange_timeChange, mul_inv_cancel₀ ha, f.timeChange_one] at h'
 
 /-- A flow is expansive iff its time reversal is. -/
 @[simp]
