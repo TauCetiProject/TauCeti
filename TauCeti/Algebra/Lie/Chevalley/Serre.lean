@@ -267,6 +267,28 @@ noncomputable def serreDerivedEquiv [DecidableEq b.support] :
   have := b.isKilling_derivedSeries
   (b.chevalleyLieBasis b.chevalleyConstants).serreLiftEquiv (by simp)
 
+section SerreDerivedEquiv
+
+variable [DecidableEq b.support] (i : b.support)
+
+@[simp]
+theorem serreDerivedEquiv_serreH :
+    b.serreDerivedEquiv (serreH ℚ b.cartanMatrixᵀ i) = derivedCoroot b.chevalleyConstants i := by
+  simp [serreDerivedEquiv]
+
+@[simp]
+theorem serreDerivedEquiv_serreE :
+    b.serreDerivedEquiv (serreE ℚ b.cartanMatrixᵀ i) = derivedRoot b.chevalleyConstants i := by
+  simp [serreDerivedEquiv]
+
+@[simp]
+theorem serreDerivedEquiv_serreF :
+    b.serreDerivedEquiv (serreF ℚ b.cartanMatrixᵀ i) =
+      derivedRoot b.chevalleyConstants (P.reflectionPerm i i) := by
+  simp [serreDerivedEquiv]
+
+end SerreDerivedEquiv
+
 end Killing
 
 end RootPairing.Base
