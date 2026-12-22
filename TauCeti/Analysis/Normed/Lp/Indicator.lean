@@ -48,6 +48,14 @@ theorem indicatorOne_apply (s : Set ι) (k : ι) : indicatorOne 𝕜 s k = s.ind
 theorem indicatorOne_empty : indicatorOne 𝕜 (∅ : Set ι) = 0 :=
   lp.ext <| funext fun k => by simp
 
+/-- The indicator function of a point is the unit vector at that point. -/
+theorem indicatorOne_singleton [DecidableEq ι] (i : ι) :
+    indicatorOne 𝕜 {i} = lp.single ∞ i (1 : 𝕜) :=
+  lp.ext <| funext fun k => by
+    by_cases h : k = i
+    · subst h; simp
+    · simp [h]
+
 theorem indicatorOne_union {s t : Set ι} (h : Disjoint s t) :
     indicatorOne 𝕜 (s ∪ t) = indicatorOne 𝕜 s + indicatorOne 𝕜 t :=
   lp.ext <| funext fun k => by simp [indicator_union_of_disjoint h]

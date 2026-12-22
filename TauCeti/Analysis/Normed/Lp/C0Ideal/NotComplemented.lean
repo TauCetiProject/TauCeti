@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Lp.C0Ideal
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Analysis.Normed.Lp.C0Ideal.Indicator
 import TauCeti.Analysis.Normed.Lp.Indicator
 import TauCeti.MeasureTheory.Measure.AddContent.Phillips
 import TauCeti.MeasureTheory.Measure.AddContent.PointMass
@@ -56,12 +57,8 @@ theorem not_exists_projection_c0Ideal (𝕜 : Type*) [RCLike 𝕜] :
       rw [Nat.cofinite_eq_atTop] at this
       simpa only [hμ] using tendsto_zero_iff_norm_tendsto_zero.mpr this
   refine absurd (ge_of_tendsto' hlim fun n => ?_) (by norm_num : ¬ (1 : ℝ) ≤ 0)
-  have hmem : indicatorOne 𝕜 {n} ∈ c0Ideal fun _ : ℕ => 𝕜 := by
-    refine mem_c0Ideal.mpr (tendsto_const_nhds.congr' ?_)
-    filter_upwards [(finite_singleton n).compl_mem_cofinite] with k hk
-    simp [show k ≠ n from hk]
   have h1 : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty {n}‖ = 1 := by
-    rw [hμ, hPid _ hmem]
+    rw [hμ, hPid _ (indicatorOne_mem_c0Ideal_iff.mpr (finite_singleton n))]
     simp
   rw [← h1]
   exact (summable_norm_addContent_singleton _ (hB n)).le_tsum n
