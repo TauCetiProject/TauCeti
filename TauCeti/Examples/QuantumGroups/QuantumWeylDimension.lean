@@ -41,14 +41,26 @@ example : (![4, -2] : Fin 2 → ℤ) =
   ext i
   fin_cases i <;> simp [CartanMatrix.A]
 
-/-- If all roots have `d_β = 1`, as in type `A₂`, then the translation by `2β` lies in the level-`2`
-affine Weyl group, for every root `β`. -/
-example {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M] [AddCommGroup N]
-    [Module K N] [Finite ι] (P : RootPairing ι K M N) [P.IsCrystallographic] [P.IsReduced]
-    (hd : P.IsSymmetrizer fun _ ↦ 1) (i : ι) :
-    AffineEquiv.constVAdd K M ((2 : K) • P.root i) ∈ (P.levelPairing hd 2).affineWeylGroup := by
-  rw [constVAdd_mem_affineWeylGroup_levelPairing_iff]
-  exact Submodule.subset_span ⟨i, by simp [rootLevel_def]⟩
+/-- In the rational root system of type `A₂`, where all `d_β` are `1`, the translation by the weight
+`(4, -2) = 2α₁` lies in the level-`2` affine Weyl group. -/
+example (ht : (DynkinType.A 2).Valid) :
+    AffineEquiv.constVAdd ℚ (Fin (DynkinType.A 2).rank → ℚ)
+        (fun k ↦ ((![4, -2] : Fin 2 → ℤ) k : ℚ)) ∈
+      (((DynkinType.A 2).rationalRootSystem ht).levelPairing
+        (isSymmetrizer_one_rationalRootSystem_A 2 ht) 2).affineWeylGroup := by
+  refine (constVAdd_mem_affineWeylGroup_levelPairing_iff ..).mpr
+    (Submodule.subset_span ⟨(DynkinType.A 2).simpleIndex ht (0 : Fin 2), funext fun k ↦ ?_⟩)
+  have h : ((DynkinType.A 2).rationalRootSystem ht).root
+      ((DynkinType.A 2).simpleIndex ht (0 : Fin 2)) k = (CartanMatrix.A 2 0 k : ℚ) := by
+    refine (root_rationalRootSystem ..).trans (congrArg Int.cast ?_)
+    exact (congrFun (root_simpleIndex (DynkinType.A 2) ht (0 : Fin 2)) k).trans
+      (by rw [cartanMatrix_A])
+  have hl : rootLevel (fun _ : Fin (DynkinType.A 2).numRoots ↦ 1) 2
+      ((DynkinType.A 2).simpleIndex ht (0 : Fin 2)) = 2 := by simp [rootLevel_def]
+  have h2 : ∀ k : Fin 2, ((2 : ℕ) : ℚ) * CartanMatrix.A 2 0 k = (![4, -2] : Fin 2 → ℤ) k := by
+    intro k
+    fin_cases k <;> norm_num [CartanMatrix.A]
+  exact (congrArg₂ (fun (a : ℕ) (b : ℚ) ↦ (a : ℚ) * b) hl h).trans (h2 k)
 
 /-- In type `A₂`, `d_(4,-2)(v) = -[5]_v (v² + v⁻²)`. -/
 theorem qWeylDimension_four_neg_two :

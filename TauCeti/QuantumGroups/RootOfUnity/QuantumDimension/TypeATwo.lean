@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.RankTwo
+public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 
 import Mathlib.Tactic
@@ -29,6 +30,8 @@ It determines the Laurent polynomial `d_λ(v)`, but not directly its value at a 
   `A₂`.
 * `TauCeti.DynkinType.qWeylDimension_typeA_two_eq_iff`: `d_λ(v)` is the only Laurent polynomial
   satisfying it.
+* `TauCeti.DynkinType.isSymmetrizer_one_rationalRootSystem_A`: the constant family `1` is a
+  symmetrizer of the rational root system of type `Aₙ`.
 
 ## References
 
@@ -66,32 +69,11 @@ theorem qWeylNumerator_typeA_two (a b : ℤ) :
         ![a, b] =
       laurentQuantumInteger (a + 1) * laurentQuantumInteger (b + 1) *
         laurentQuantumInteger (a + b + 2) := by
-  have hne (i : Fin 2) : typeASimpleIndex 2 i ≠ typeA2HighestRootIndex := fun h ↦ by
-    have h' := congrFun (congrArg (typeASimplyConnectedRootDatum 2).root h) i
-    rw [root_typeA2HighestRootIndex, root_typeASimpleIndex, root_typeASimpleIndex,
-      root_typeASimpleIndex] at h'
-    fin_cases i <;> simp [CartanMatrix.A] at h'
-  have h01 : typeASimpleIndex 2 0 ≠ typeASimpleIndex 2 1 :=
-    typeASimpleIndex_injective.ne (by decide)
-  have hsimple (i : Fin 2) : (typeASimplyConnectedRootDatum 2).shiftedPairing
-      (typeASimplyConnectedBase 2) (fun _ ↦ 1) ![a, b] (typeASimpleIndex 2 i) = ![a, b] i + 1 := by
-    have hh : (typeASimplyConnectedBase 2).flip.height (typeASimpleIndex 2 i) = 1 := by
-      apply (typeASimplyConnectedBase 2).flip.height_one_of_mem_support
-      rw [RootPairing.Base.flip_support]
-      exact Finset.mem_coe.mpr (by
-        rw [mem_typeASimplyConnectedBase_support, typeASimpleIndex_val]
-        exact i.isLt)
-    rw [shiftedPairing_def, hh, RootPairing.coroot', LinearMap.flip_apply,
-      coroot_typeASimpleIndex, toLinearMap_typeASimplyConnectedRootDatum]
-    simp
-  have hhigh : (typeASimplyConnectedRootDatum 2).shiftedPairing
-      (typeASimplyConnectedBase 2) (fun _ ↦ 1) ![a, b] typeA2HighestRootIndex = a + b + 2 := by
-    rw [shiftedPairing_def, height_flip_typeA2HighestRootIndex, RootPairing.coroot',
-      LinearMap.flip_apply, pairing_typeA2HighestRootIndex]
-    simp
-  rw [qWeylNumerator_def, posRootsFinset_typeA_two, Finset.prod_insert (by simp [h01, hne]),
-    Finset.prod_insert (by simp [hne]), Finset.prod_singleton, hsimple, hsimple, hhigh, mul_assoc]
-  rfl
+  rw [qWeylNumerator_def, prod_posRootsFinset_typeA_two]
+  simp only [shiftedPairing_def, RootPairing.coroot', LinearMap.flip_apply,
+    pairing_typeASimpleIndex_two, pairing_typeA2HighestRootIndex, height_flip_typeASimpleIndex_two,
+    height_flip_typeA2HighestRootIndex, Nat.cast_one, one_mul, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
 
 /-- **The quantum Weyl dimension formula in type `A₂`**: for the weight `λ` with fundamental-weight
 coordinates `(a, b)`, `d_λ(v) [2]_v = [a + 1]_v [b + 1]_v [a + b + 2]_v` in `ℤ[v, v⁻¹]`. -/
@@ -117,5 +99,21 @@ theorem qWeylDimension_typeA_two_eq_iff {a b : ℤ} {p : ℤ[T;T⁻¹]} :
   have h2 : laurentQuantumInteger 2 ≠ 0 := fun h ↦ by
     simpa using congrArg (laurentEval (1 : ℤˣ)) h
   rw [← qWeylDimension_typeA_two_mul, mul_left_inj' h2, eq_comm]
+
+/-- In the rational root system of type `Aₙ`, all roots have the same length, so the constant family
+`1` is a symmetrizer. -/
+theorem isSymmetrizer_one_rationalRootSystem_A (n : ℕ) (ht : (DynkinType.A n).Valid) :
+    ((DynkinType.A n).rationalRootSystem ht).IsSymmetrizer fun _ ↦ 1 where
+  pos _ := one_pos
+  mul_pairingIn i j := by
+    have h : ∀ i j, ((DynkinType.A n).simplyConnectedRootDatum ht).pairing i j =
+        ((DynkinType.A n).simplyConnectedRootDatum ht).pairing j i := by
+      dsimp only [DynkinType.rank, DynkinType.numRoots]
+      rw [simplyConnectedRootDatum_A]
+      exact pairing_typeASimplyConnectedRootDatum_comm
+    rw [pairingIn_rationalRootSystem, pairingIn_rationalRootSystem]
+    congr 1
+    apply FaithfulSMul.algebraMap_injective ℤ ℤ
+    rw [RootPairing.algebraMap_pairingIn, RootPairing.algebraMap_pairingIn, h]
 
 end TauCeti.DynkinType
