@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 import TauCeti.Topology.Order.Cadlag
@@ -53,31 +54,11 @@ the J1 topology on paths, at `(x, t)` exactly when `x` is continuous at `t`. -/
 @[simp] theorem continuousAt_eval₂_iff :
     ContinuousAt (fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2) (x, t) ↔ ContinuousAt x t := by
   refine ⟨fun h ↦ h.comp (f := fun s ↦ (x, s)) (by fun_prop), fun hx ↦ ?_⟩
-  obtain ⟨clocks, hclocks, hstate⟩ := tendsto_iff_exists_orderIso.1
-    (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
   rw [ContinuousAt, nhds_prod_eq]
-  have hclock : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ (clocks p.1).symm p.2) (𝓝 x ×ˢ 𝓝 t) (𝓝 t) := by
-    have hedist : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ edist p.2 ((clocks p.1).symm p.2))
-        (𝓝 x ×ˢ 𝓝 t) (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (hclocks.comp tendsto_fst) (fun _ ↦ zero_le) fun p ↦ ?_
-      simpa using le_iSup (fun s ↦ edist (clocks p.1 s) s) ((clocks p.1).symm p.2)
-    refine tendsto_snd.congr_dist ?_
-    simpa only [dist_edist, ENNReal.toReal_zero, Function.comp_def] using
-      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hedist
-  have hclockWithin : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ (clocks p.1).symm p.2)
-      (𝓝 x ×ˢ 𝓝 t) (𝓝[Iic (t + 1)] t) := tendsto_nhdsWithin_iff.mpr
-    ⟨hclock, hclock.eventually (Iic_mem_nhds (lt_add_one t))⟩
-  have hunif : TendstoUniformlyOn (fun p : Cadlag E × ℝ≥0 ↦ fun s ↦ p.1 (clocks p.1 s))
-      x (𝓝 x ×ˢ 𝓝 t) (Iic (t + 1)) := by
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [tendsto_fst.eventually ((hstate (t + 1)).eventually_lt_const hε)]
-      with p hp s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hp
-  simpa only [(clocks _).apply_symm_apply] using
-    hunif.tendsto_comp hx.continuousWithinAt hclockWithin
+  obtain ⟨r, hr, hx'⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  simpa only [OrderIso.apply_symm_apply] using
+    hx'.tendsto_comp hx (hr.tendsto_comp continuousAt_id tendsto_snd)
 
 /-- If a path is continuous at `t`, evaluation at `t` is J1-continuous at it. -/
 private theorem continuousAt_eval_of_continuousAt (hx : ContinuousAt x t) :
