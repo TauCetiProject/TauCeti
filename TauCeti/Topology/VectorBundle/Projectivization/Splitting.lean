@@ -101,6 +101,7 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     let L₀ : Π y : Q, Submodule 𝕜 (((q : Q → B) *ᵖ E) y) := pullbackTautologicalLine 𝕜 F E V
     have hL₀ : HasLocalSubbundleFrames F (Fin 1) L₀ :=
       hasLocalSubbundleFrames_pullbackTautologicalLine
+    -- The fibre of `q^* E` over `y` is `E y.proj` by definition of `Bundle.Pullback`.
     have (y : Q) : FiniteDimensional 𝕜 (((q : Q → B) *ᵖ E) y) := this y.proj
     have horth (y : Q) : (L₀ y).HasOrthogonalProjection := inferInstance
     have hC : HasLocalSubbundleFrames F (Fin n) fun y ↦ (L₀ y)ᗮ := by
@@ -116,16 +117,16 @@ theorem exists_isOrthogonalLineSplitting (P : MorphismProperty TopCat.{u}) [P.Is
     -- `q^* E` over `g x` are both `E (q (g x))`, so `L₀ (g x)` is a subspace of the former.
     have (x : X) : Submodule.HasOrthogonalProjection
         (E := (((q.comp g : C(X, B)) : X → B) *ᵖ E) x) (L₀ (g x)) := horth (g x)
-    -- The inclusion of `g^* (L₀ᗮ)` into `(q ∘ g)^* E` is continuous: its composite with the lift
-    -- `(q ∘ g)^* E → E` is the lift `g^* (L₀ᗮ) → L₀ᗮ`, followed by the inclusion `L₀ᗮ → q^* E` and
-    -- the lift `q^* E → E`.
+    -- The inclusion of `g^* (L₀ᗮ)` into `(q ∘ g)^* E` is continuous: it lies over the identity of
+    -- `X`, and its composite with the lift `(q ∘ g)^* E → E` is the pullback
+    -- `g^* (L₀ᗮ) → g^* q^* E` of the inclusion `L₀ᗮ → q^* E`, followed by the lifts
+    -- `g^* q^* E → q^* E → E`.
     have hφ : Continuous fun p : TotalSpace (Fin n → 𝕜) ((g : X → Q) *ᵖ fun y ↦ (L₀ y)ᗮ) ↦
         TotalSpace.mk' F (E := ((q.comp g : C(X, B)) : X → B) *ᵖ E) p.proj
           ((L₀ (g p.proj))ᗮ.subtypeₗᵢ p.snd) :=
-      (inducing_pullbackTotalSpaceEmbedding F E (q.comp g)).continuous_iff.2 <|
-        (FiberBundle.continuous_proj (Fin n → 𝕜) _).prodMk <|
-          (Pullback.continuous_lift F E q).comp (hincl.comp
-            (Pullback.continuous_lift (Fin n → 𝕜) _ g))
+      Pullback.continuous_iff.2 ⟨Pullback.continuous_proj _ _ _,
+        (Pullback.continuous_lift F E q).comp <| (Pullback.continuous_lift F _ g).comp <|
+          Pullback.continuous_fiberwise (Φ := fun y ↦ (L₀ y)ᗮ.subtypeₗᵢ) hincl g⟩
     exact ⟨X, inferInstance, inferInstance, q.comp g, P.comp_mem (TopCat.ofHom g)
       (projHom 𝕜 F E V) hg (hP (by omega)), _,
       hL.cons (E := ((q.comp g : C(X, B)) : X → B) *ᵖ E) (hL₀.pullback_comp g)
