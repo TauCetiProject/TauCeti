@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -161,7 +162,7 @@ structure GradeZeroPart (A : Matrix n n R) (A₀ : Matrix n₀ n₀ R) (w : n �
   /-- `n₀` is in bijection with the indices of weight zero. -/
   nonempty_equiv : Nonempty (n₀ ≃ {i : n // w i = 0})
   /-- `ι` vanishes in the rows of nonzero weight. -/
-  ι_eq_zero (a : n) (b : n₀) : w a ≠ 0 → ι a b = 0
+  ι_apply_eq_zero (a : n) (b : n₀) : w a ≠ 0 → ι a b = 0
   /-- `ι` pulls `A` back to `A₀`. -/
   gram_ιι : ιᴴ * A * ι = A₀
   /-- `A` pairs only opposite weights. -/
@@ -179,16 +180,7 @@ theorem ext {Z Z' : GradeZeroPart A A₀ w} (h : Z.ι = Z'.ι) : Z = Z' := by
   cases h
   rfl
 
-variable [DecidableEq n]
-
-/-- `lᴴ A X = kᴴ X` for the dual frame `l = A⁻¹ k` of a hermitian invertible `A`. -/
-private theorem conjTranspose_inv_mul_mul_mul_eq {m : Type*} (hA : A.IsHermitian)
-    (huA : IsUnit A) (k : Matrix n m R) {p : Type*} (X : Matrix n p R) :
-    (A⁻¹ * k)ᴴ * A * X = kᴴ * X := by
-  simp only [conjTranspose_mul, hA.inv.eq, Matrix.mul_assoc,
-    nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det A).1 huA)]
-
-variable [Fintype n₀] [DecidableEq n₀] [Nontrivial R]
+variable [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Nontrivial R]
 
 /-- The **splitting of grade zero**: for hermitian invertible `A` and invertible `A₀`, the basis
 vectors of positive weight form an isotropic frame `k`, `l = A⁻¹ k` is a dual isotropic frame,
@@ -206,13 +198,13 @@ def splitting (Z : GradeZeroPart A A₀ w) (hA : A.IsHermitian) (huA : IsUnit A)
       Z.pairsOppositeWeights.apply_eq_zero (a := a.val) (b := b.val)
         (by have := a.property; have := b.property; omega)]
   gram_ll := by
-    rw [conjTranspose_inv_mul_mul_mul_eq hA huA]
+    rw [hA.conjTranspose_inv_mul_mul_mul huA]
     ext a b
     simp [Matrix.mul_apply, Matrix.one_apply,
       Z.pairsOppositeWeights.inv.apply_eq_zero (a := a.val) (b := b.val)
         (by have := a.property; have := b.property; omega)]
   gram_lk := by
-    rw [conjTranspose_inv_mul_mul_mul_eq hA huA]
+    rw [hA.conjTranspose_inv_mul_mul_mul huA]
     ext a b
     simp [Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff]
   gram_ιι := Z.gram_ιι
@@ -223,11 +215,11 @@ def splitting (Z : GradeZeroPart A A₀ w) (hA : A.IsHermitian) (huA : IsUnit A)
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     by_cases hj : w j = 0
     · rw [Z.pairsOppositeWeights.apply_eq_zero (by have := b.property; omega), mul_zero]
-    · rw [Z.ι_eq_zero j a hj, star_zero, zero_mul]
+    · rw [Z.ι_apply_eq_zero j a hj, star_zero, zero_mul]
   gram_ιl := by
     rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det A).1 huA)]
     ext a b
-    simp [Matrix.mul_apply, Matrix.one_apply, Z.ι_eq_zero b.val a b.property.ne']
+    simp [Matrix.mul_apply, Matrix.one_apply, Z.ι_apply_eq_zero b.val a b.property.ne']
   card_eq := by
     -- Count the indices by the sign of their weight.
     have h_zero : Fintype.card {i : n // w i = 0} = Fintype.card n₀ :=
