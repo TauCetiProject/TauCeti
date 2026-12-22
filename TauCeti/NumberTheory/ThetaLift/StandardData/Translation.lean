@@ -68,8 +68,8 @@ theorem compactlySupportedRep_kroneckerHom_standardRowSchwartzBruhat (g : GL a O
   have hframe := O.standardRowDatum_mul_mul χ (s.submatrix id σ) (P := 1) (P' := 1) (mul_one 1)
     (G := ((g⁻¹ : GL a O) : Matrix a a O)) (G' := g) (by simp) (by simp)
     (Matrix.of fun i j ↦ x (i, σ j))
-  rw [Matrix.mul_one, Matrix.map_one _ rfl rfl, Matrix.mul_one, Matrix.one_mul,
-    det_fromBlocks_zero₂₁, det_one, one_mul, hdet, inv_inv] at hframe
+  simp only [Matrix.mul_one, Matrix.map_one (Subtype.val : O → A) rfl rfl, det_fromBlocks_zero₂₁,
+    det_one, one_mul, hdet, inv_inv] at hframe
   rw [TauCeti.compactlySupportedRep_apply_coe, standardRowSchwartzBruhat_apply, hact, hframe]
   exact congrArg _ (O.standardRowSchwartzBruhat_apply hO hOc χ hχ σ s x).symm
 

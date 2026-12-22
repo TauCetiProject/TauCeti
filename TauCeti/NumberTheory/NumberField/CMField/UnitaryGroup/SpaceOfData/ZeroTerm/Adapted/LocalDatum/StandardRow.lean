@@ -79,7 +79,7 @@ theorem pairWeilRep_ofFinite_localDatum_standardRowSchwartzBruhat
   have h1 := W.pairWeilRep_ofFinite_localDatum_of_mem_integralAdelicUnitaryGroup (s := s) (s' := t)
     a c h₄ h₇ hc h (one_mem (integralAdelicUnitaryGroup E n)) hk
     (O.standardRowSchwartzBruhat hO hOc χ hχ σ z) v
-  rw [map_one, Subgroup.coe_one, map_one, map_one, ← hg,
+  simp only [map_one, Subgroup.coe_one, ← hg,
     O.compactlySupportedRep_kroneckerHom_standardRowSchwartzBruhat, localDatum_smul_left,
     smul_smul] at h1
   simpa using h1
@@ -122,7 +122,7 @@ theorem pairWeilRep_ofFinite_localDatum_standardRowDatum_eq_self
         (k : GL r 𝔸ᶠ[E]) := by
     rw [← hk₀, integralGL_def]
     ext i j
-    rfl
+    simp [g, RingHom.codRestrict_apply]
   have hdet : det E t (ofFinite E t k) = finiteAdelicUnitaryGroup.detNormOne E r k :=
     Subtype.ext (coe_det_ofFinite k)
   rw [h.standardRowDatum_def hS]
@@ -132,12 +132,13 @@ theorem pairWeilRep_ofFinite_localDatum_standardRowDatum_eq_self
       ν (finiteAdelicUnitaryGroup.detNormOne E r k) := by
     rw [h.apply_detNormOne_eq_semilocalCharacter hS hk, ← GeneralLinearGroup.val_det_apply,
       semilocalIntegerCharacter_apply_units, GeneralLinearGroup.val_det_apply]
-    refine congrArg _ (((piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.map_det
-      g.val).trans (congrArg (fun M : GL r _ ↦ M.val.det) hg))
-  rw [hχ, hdet, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow, _root_.mul_apply,
-    _root_.inv_apply, _root_.pow_apply,
-    W.isSplitting.normOneAutomorphicRestriction_detNormOne hk, one_pow, mul_one,
-    Units.val_inv_eq_inv_val, coe_circleNormOneAutomorphicCharacter_apply,
+    have h_det := (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.map_det g.val
+    rw [RingHom.mapMatrix_apply, ← GeneralLinearGroup.val_map_apply, hg,
+      GeneralLinearGroup.val_map_apply] at h_det
+    exact congrArg _ h_det
+  simp only [hχ, hdet, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow, _root_.mul_apply,
+    _root_.inv_apply, _root_.pow_apply, W.isSplitting.normOneAutomorphicRestriction_detNormOne hk,
+    one_pow, mul_one, Units.val_inv_eq_inv_val, coe_circleNormOneAutomorphicCharacter_apply,
     inv_mul_cancel₀ (Circle.coe_ne_zero _), one_smul]
 
 end TauCeti.WeilData
