@@ -124,10 +124,12 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
-  have eU := eventually_norm_apply_sub_lt hh' hk hM hU hJ
-  have eW (i : Fin n) := eventually_norm_apply_sub_lt hh' hk hM (hW i) hJ
-  have eW' (i : Fin n) := eventually_norm_apply_sub_lt hh' hk hM (hW i)
-    (tendsto_gridPoint_interpIndex_sub_single hh' hh0 x i)
+  have eU := eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM hU hJ
+  have eW (i : Fin n) :=
+    eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM (hW i) hJ
+  have eW' (i : Fin n) :=
+    eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM (hW i)
+      (tendsto_gridPoint_interpIndex_sub_single hh' hh0 x i)
   set ε' := ε / (μ⁻¹ + n + 3)
   have hε' : 0 < ε' := by positivity
   have eA (i : Fin n) := eventually_forall_norm_sub_lt_of_continuousOn

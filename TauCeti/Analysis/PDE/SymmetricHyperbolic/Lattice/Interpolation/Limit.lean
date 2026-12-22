@@ -35,7 +35,7 @@ uniformly on `[0, T] × ℝⁿ`, then:
   (`hasDerivAt_of_tendstoUniformlyOn_timeInterp`).
 
 At lattice points tending to `x`, the node values approximate `u (m k) x` uniformly in the time
-level `m` (`eventually_norm_apply_sub_lt`, from the general
+level `m` (`eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp`, from the general
 `eventually_forall_norm_sub_lt_of_continuousOn`).
 
 The second statement passes to the limit in the shift identity
@@ -311,8 +311,8 @@ nonzero, the time steps `k` eventually positive with `T ≤ M k`, and let the sp
 of `v c` converge uniformly on `[0, T] × ℝⁿ` to `f`. At lattice points `h J` tending to `x`, the
 node values `v c m (J c)` approximate `f (m k) x` within any `ε > 0` at all times
 `m k ∈ [0, T]`, eventually in `c`. -/
-theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
-    (hk : ∀ᶠ c in l, 0 < k c) (hM : ∀ᶠ c in l, T ≤ M c * k c)
+theorem eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp
+    (hh : ∀ᶠ c in l, h c ≠ 0) (hk : ∀ᶠ c in l, 0 < k c) (hM : ∀ᶠ c in l, T ≤ M c * k c)
     {f : ℝ → EuclideanSpace ℝ (Fin n) → E}
     (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
       timeInterp (h c) (k c) (M c) (v c) p.1 p.2) (uncurry f) l (Icc 0 T ×ˢ Set.univ))

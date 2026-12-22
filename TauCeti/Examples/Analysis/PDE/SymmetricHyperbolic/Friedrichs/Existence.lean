@@ -19,7 +19,7 @@ Checks of the existence theory for transport `∂ₜu + ∂ₓu = 0` (`transport
 * The scheme is exact at grid points: the iterates are the translates `u^m(j) = u⁰(j − m)`
   (`friedrichsIter_transport_apply`, by `friedrichsStep_laxFriedrichs_of_mul_eq`), so for the
   samples of `u₀` they are the values `u₀(h j − m h)` of the exact solution
-  (`friedrichsIter_transport_samples`).
+  (`friedrichsIter_transport_eq_transportSolution`).
 * For Lipschitz `u₀` the space-time interpolants are within `4 K h` of the exact solution
   (`norm_timeInterp_transport_sub_le`), so they converge to it uniformly
   (`tendstoUniformlyOn_timeInterp_transport`). Hence every subsequential uniform limit, as
@@ -63,7 +63,7 @@ variable {u₀ : ℝ → Fin 1 → ℝ} {R : ℝ}
 
 /-- At the grid points the iterates started from the samples of `u₀` are the values
 `u₀(h j − m h)` of the exact solution of transport. -/
-theorem friedrichsIter_transport_samples {h : ℝ} (hh : 0 < h) (m : ℕ) (j : Fin 1 → ℤ) :
+theorem friedrichsIter_transport_eq_transportSolution {h : ℝ} (hh : 0 < h) (m : ℕ) (j : Fin 1 → ℤ) :
     friedrichsIter h h (fun _ _ _ ↦ (1 : ℝ) • 1) 0 0
       (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf)) m j =
       transportSolution 1 u₀ (m * h) (gridPoint h j) := by
@@ -85,7 +85,7 @@ theorem norm_timeInterp_transport_sub_le {K : ℝ≥0} (hu₀ : LipschitzWith K 
     (fun _ _ _ ↦ (1 : ℝ) • 1) 0 0 (Finsupp.ofSupportFinite _ (finite_support_comp_gridPoint hh hf))
     m)
   have hv (m : ℕ) (j : Fin 1 → ℤ) : V m j = u₀ (h * j 0 - m * h) := by
-    simpa [V] using friedrichsIter_transport_samples hf hh m j
+    simpa [V] using friedrichsIter_transport_eq_transportSolution hf hh m j
   set m := ⌊t / h⌋₊
   set y : EuclideanSpace ℝ (Fin 1) := WithLp.toLp 2 fun i ↦ h * interpIndex h x i
   have hm1 : (m : ℝ) * h ≤ t := (le_div_iff₀ hh).1 (Nat.floor_le (div_nonneg ht.1 hh.le))
