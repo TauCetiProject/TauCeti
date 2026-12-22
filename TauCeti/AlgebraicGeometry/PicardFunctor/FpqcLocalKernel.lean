@@ -115,22 +115,15 @@ theorem exists_opens_pullback_eq_of_relativePicardPresheaf_map_mk_eq {T : Over S
   obtain ⟨N, rfl⟩ := LineBundleClass.mk_surjective n
   obtain ⟨W, e, htW⟩ := Scheme.Modules.exists_mem_trivialization N.obj (⟨t, htU⟩ : U)
   let V : T.left.Opens := U.ι ''ᵁ W
-  have hVU : V ≤ U := U.ι_image_le W
   let i : Over.mk (V.ι ≫ T.hom) ⟶ Over.mk (U.ι ≫ T.hom) :=
-    Over.homMk (T.left.homOfLE hVU) (Scheme.homOfLE_ι_assoc _ hVU _)
+    Over.homMk ((U.ι.isoImage W).inv ≫ W.ι) (by simp [V])
   have hi : i ≫ jU = Over.homMk V.ι := by
     ext1
-    exact Scheme.homOfLE_ι _ hVU
-  have hiW : Set.range i.left ⊆ Set.range W.ι := by
-    rw [W.range_ι]
-    rintro _ ⟨z, rfl⟩
-    obtain ⟨w, hw, hwz⟩ := z.property
-    have : i.left z = w := U.ι.isOpenEmbedding.injective
-      ((congrArg (fun φ : Over.mk (V.ι ≫ T.hom) ⟶ T ↦ φ.left z) hi).trans hwz.symm)
-    exact this ▸ hw
+    simp [i, jU, V]
   have hiN : LineBundleClass.pullback i.left (LineBundleClass.mk N) = 1 := by
-    rw [← IsOpenImmersion.lift_fac W.ι i.left hiW, ← LineBundleClass.pullback_comp,
-      LineBundleClass.pullback_ι_mk_eq_one e, LineBundleClass.pullback_one]
+    simp only [i, Over.homMk_left]
+    rw [← LineBundleClass.pullback_comp, LineBundleClass.pullback_ι_mk_eq_one e,
+      LineBundleClass.pullback_one]
   refine ⟨V, ⟨⟨t, htU⟩, htW, rfl⟩, ?_⟩
   have hcomp : ((Over.pullback f).map (Over.homMk V.ι : Over.mk (V.ι ≫ T.hom) ⟶ T)).left =
       ((Over.pullback f).map i).left ≫ ((Over.pullback f).map jU).left := by

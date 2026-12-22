@@ -30,7 +30,9 @@ The proof covers the relative Picard functor by translates of one open chart. Th
 subscheme of the Hilbert scheme of points of `X` of degree the genus which represents the classes
 that are rank-one nonspecial at every point (`nonspecialDivisorSchemeRepresentableBy`). Every
 field-valued class has a translate by a line bundle on `X` which is nonspecial, so the translates
-cover. The relative Picard presheaf is already an fppf sheaf, because `X` has a rational point.
+cover. The relative Picard presheaf is already an fppf sheaf, because `X` has a rational point
+(`isIso_relativePicardToFppfSheaf_of_isSepClosed`), so the Picard scheme represents
+`T ↦ Pic(X_T) / Pic(T)` itself (`relativePicardGrpPresheafRepresentableBy`).
 
 The degree decomposition of the Picard scheme then represents each `Picᵈ`, and in particular `Pic⁰`,
 by an open and closed subscheme: instance search finds `HasPicardComponent f d` from
@@ -128,9 +130,10 @@ private theorem exists_translate_chart [IsSepClosed k] (K : Type u) [Field K]
   exact (mul_comm (G := (relativePicardPresheaf f).obj (op (Over.mk (Spec.map φ)))) _ _).trans
     hN.symm
 
-/-- The comparison of the relative Picard presheaf with its fppf sheafification is an isomorphism,
-because the curve has a rational point. -/
-private theorem isIso_relativePicardToFppfSheaf_of_isSepClosed [IsSepClosed k] :
+/-- The comparison of the relative Picard presheaf of a smooth proper geometrically connected curve
+over a separably closed field with its fppf sheafification is an isomorphism, because the curve has
+a rational point. -/
+theorem isIso_relativePicardToFppfSheaf_of_isSepClosed [IsSepClosed k] :
     IsIso (relativePicardToFppfSheaf f) := by
   have := SmoothOfRelativeDimension.smooth 1 f
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
@@ -166,6 +169,25 @@ instance hasPicardScheme_of_isSepClosed [IsSepClosed k] : HasPicardScheme f := b
       (exists_translate_chart k X)
   exact ((Functor.representableBy _).ofIso (groupPresheafForgetIso k X)).isRepresentable
 
+/-- The Picard scheme of a smooth proper geometrically connected curve over a separably closed
+field represents the relative Picard presheaf `T ↦ Pic(X_T) / Pic(T)` itself, and not only its
+fppf sheafification. -/
+def relativePicardGrpPresheafRepresentableBy [IsSepClosed k] :
+    (relativePicardGrpPresheaf f ⋙ forget GrpCat).RepresentableBy (picardScheme f) :=
+  (picardSchemeRepresentableBy f).ofIso (groupPresheafForgetIso k X).symm
+
+/-- A morphism to the Picard scheme corresponds to a relative Picard class whose image in the fppf
+sheafification is the section that the morphism corresponds to under
+`picardSchemeRepresentableBy`. -/
+theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafRepresentableBy_homEquiv
+    [IsSepClosed k] {T : Over (Spec (.of k))} (φ : T ⟶ picardScheme f) :
+    (relativePicardToFppfSheaf f).app (op T) ((relativePicardAddPresheafForgetIso f).inv.app (op T)
+      ((relativePicardGrpPresheafRepresentableBy k X).homEquiv φ)) =
+      (picardSchemeRepresentableBy f).homEquiv φ := by
+  have := isIso_relativePicardToFppfSheaf_of_isSepClosed k X
+  simp [relativePicardGrpPresheafRepresentableBy, groupPresheafForgetIso,
+    Functor.RepresentableBy.ofIso]
+
 /-- Every point of the Picard scheme of a smooth proper geometrically connected curve over a
 separably closed field lies in an open subscheme isomorphic to the scheme of nonspecial divisors
 of degree the genus. -/
@@ -177,8 +199,7 @@ theorem exists_isOpenImmersion_nonspecialDivisorScheme [IsSepClosed k]
     (nonspecialDivisorClass k X)
     (fun _ _ h ↦ map_nonspecialDivisorClass_injective k X _ h)
     (fun _ _ x ↦ (exists_opens_chart k X x).imp fun _ h W _ a ↦ h W a)
-    (exists_translate_chart k X)
-    ((picardSchemeRepresentableBy f).ofIso (groupPresheafForgetIso k X).symm) t
+    (exists_translate_chart k X) (relativePicardGrpPresheafRepresentableBy k X) t
 
 /-- The Picard scheme of a smooth proper geometrically connected curve over a separably closed
 field is smooth, of relative dimension the genus. -/

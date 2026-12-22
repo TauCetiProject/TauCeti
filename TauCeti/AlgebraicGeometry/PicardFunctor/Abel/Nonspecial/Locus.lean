@@ -18,7 +18,9 @@ cohomology. So the set of points `t` of `T` at which a line bundle representing 
 one-dimensional space of global sections and vanishing first cohomology on the fibre `X_t` only
 depends on `x`. This is the rank-one nonspecial locus of `x`
 (`relativePicardRankOneNonspecialLocus`), and it commutes with every base change
-(`relativePicardRankOneNonspecialLocus_map`).
+(`relativePicardRankOneNonspecialLocus_map`). So the classes whose rank-one nonspecial locus is
+all of `T` form a subfunctor of the relative Picard presheaf
+(`relativePicardRankOneNonspecialSubfunctor`).
 
 ## References
 
@@ -78,6 +80,29 @@ theorem relativePicardRankOneNonspecialLocus_map [QuasiCompact f] [QuasiSeparate
     ((InvertibleSheaf.rankOneNonspecialLocus_pullback
       (Over.isPullback_pullback_map_left f φ) L).trans
         (congrArg (φ.left ⁻¹' ·) (relativePicardRankOneNonspecialLocus_mk f L).symm))
+
+section Subfunctor
+
+variable [QuasiCompact f] [QuasiSeparated f]
+
+/-- The subfunctor of the relative Picard presheaf consisting of the classes which are rank-one
+nonspecial at every point of the test scheme. -/
+def relativePicardRankOneNonspecialSubfunctor :
+    Subfunctor (relativePicardPresheaf f ⋙ forget CommGrpCat) where
+  obj T := {x | relativePicardRankOneNonspecialLocus f (T := T.unop) x = Set.univ}
+  map φ x hx := by
+    have h := relativePicardRankOneNonspecialLocus_map f φ.unop x
+    exact h.trans ((congrArg _ hx).trans Set.preimage_univ)
+
+/-- A relative Picard class belongs to the nonspecial subfunctor exactly when its rank-one
+nonspecial locus is the whole test scheme. -/
+@[simp]
+theorem mem_relativePicardRankOneNonspecialSubfunctor_obj_iff {T : Over S}
+    {x : (relativePicardPresheaf f).obj (op T)} :
+    x ∈ (relativePicardRankOneNonspecialSubfunctor f).obj (op T) ↔
+      relativePicardRankOneNonspecialLocus f x = Set.univ := Iff.rfl
+
+end Subfunctor
 
 end
 

@@ -61,6 +61,22 @@ section Chart
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
+/-- A point of an open subset `O` of the spectrum of a Noetherian ring over `S` lies in the image of
+an open immersion into `O` from the spectrum of another Noetherian ring, over `S`, together with the
+pullback square of the base change of `f` along it. -/
+private theorem exists_isOpenImmersion_forall_mem {R : Type u} [CommRing R] [IsNoetherianRing R]
+    (r : Spec (.of R) ⟶ S) {O : (Spec (.of R)).Opens} {t : Spec (.of R)} (ht : t ∈ O) :
+    ∃ (R' : Type u) (_ : CommRing R') (_ : IsNoetherianRing R')
+      (r' : Spec (.of R') ⟶ S) (c : Over.mk r' ⟶ Over.mk r),
+      IsOpenImmersion c.left ∧ t ∈ Set.range c.left ∧ (∀ p, c.left p ∈ O) ∧
+        IsPullback ((Over.pullback f).map c).left (pullback.fst r' f) (pullback.fst r f)
+          c.left := by
+  obtain ⟨R', j, hj, htj, hjO⟩ := Scheme.exists_affine_mem_range_and_range_subset ht
+  have : IsNoetherianRing R' :=
+    isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion j)
+  exact ⟨R', inferInstance, inferInstance, j ≫ r, Over.homMk j, hj, htj, fun p ↦ hjO ⟨p, rfl⟩,
+    Over.isPullback_pullback_map_left f _⟩
+
 /-- Near a point of the rank-one nonspecial locus, there is an affine open neighborhood on which
 the zeroth fibre cohomology has dimension at most one and the first fibre cohomology vanishes. -/
 private theorem exists_isOpenImmersion_forall_lt_two_and_subsingleton [IsProper f] [Flat f]
@@ -81,14 +97,10 @@ private theorem exists_isOpenImmersion_forall_lt_two_and_subsingleton [IsProper 
   obtain ⟨O, htO, hO⟩ :=
     L.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber
       (R := R) ht
-  obtain ⟨R', j, hj, htj, hjO⟩ := Scheme.exists_affine_mem_range_and_range_subset htO
-  have : IsNoetherianRing R' :=
-    isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion j)
-  let c : Over.mk (j ≫ r) ⟶ Over.mk r := Over.homMk j
-  have H := Over.isPullback_pullback_map_left f c
-  exact ⟨R', inferInstance, inferInstance, j ≫ r, c, hj, htj, fun p ↦
-    ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hO _ (hjO ⟨p, rfl⟩)).1,
-      (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr (hO _ (hjO ⟨p, rfl⟩)).2⟩⟩
+  obtain ⟨R', _, _, r', c, hc, htc, hcO, H⟩ := exists_isOpenImmersion_forall_mem f r htO
+  exact ⟨R', inferInstance, inferInstance, r', c, hc, htc, fun p ↦
+    ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hO _ (hcO p)).1,
+      (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr (hO _ (hcO p)).2⟩⟩
 
 variable [IsProper f] [Flat f] [UniversallyOpen f] [GeometricallyReduced f]
 
@@ -119,19 +131,15 @@ private theorem exists_isOpenImmersion_section_of_forall_lt_two_and_subsingleton
       (R := R) (X := pullback r f) (L := L) (fun p ↦ (hL p).2) (p := t) (ht'.symm ▸ one_pos)
   obtain ⟨V, -, htV, hnz⟩ := L.exists_isAffineOpen_forall_pullbackSections_fiberι_ne_zero
     (pullback.fst r f) (pullback.fst r f).isOpenMap hs
-  obtain ⟨R', j, hj, htj, hjV⟩ := Scheme.exists_affine_mem_range_and_range_subset (U := V) htV
-  have : IsNoetherianRing R' :=
-    isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion j)
-  let c : Over.mk (j ≫ r) ⟶ Over.mk r := Over.homMk j
-  have H := Over.isPullback_pullback_map_left f c
-  refine ⟨R', inferInstance, inferInstance, j ≫ r, c, hj, htj,
+  obtain ⟨R', _, _, r', c, hc, htc, hcV, H⟩ := exists_isOpenImmersion_forall_mem f r htV
+  refine ⟨R', inferInstance, inferInstance, r', c, hc, htc,
     ((Over.pullback f).map c).left.pullbackSections L.obj ⊤ s, ?_, fun p ↦ ?_⟩
   · refine (InvertibleSheaf.rankOneNonspecialLocus_pullback H L).trans
       (Set.eq_univ_of_forall fun p ↦ ?_)
     rw [Set.mem_preimage, InvertibleSheaf.mem_rankOneNonspecialLocus_iff]
     exact ⟨le_antisymm (Nat.lt_succ_iff.mp (hL _).1)
-      (L.fiberCohomologyFinrank_zero_pos_of_ne_zero (hnz _ (hjV ⟨p, rfl⟩))), (hL _).2⟩
-  · exact (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback _ H s p).mpr (hnz _ (hjV ⟨p, rfl⟩))
+      (L.fiberCohomologyFinrank_zero_pos_of_ne_zero (hnz _ (hcV p))), (hL _).2⟩
+  · exact (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback _ H s p).mpr (hnz _ (hcV p))
 
 /-- Let `f` be proper, flat, universally open and geometrically reduced. Over a Noetherian affine
 base, each point of the rank-one nonspecial locus of a line bundle has an affine open neighborhood

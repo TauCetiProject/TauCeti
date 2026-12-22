@@ -56,29 +56,6 @@ universe u
 
 noncomputable section
 
-section Subfunctor
-
-variable {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f]
-
-/-- The subfunctor of the relative Picard presheaf consisting of the classes which are rank-one
-nonspecial at every point of the test scheme. -/
-def relativePicardRankOneNonspecialSubfunctor :
-    Subfunctor (relativePicardPresheaf f ⋙ forget CommGrpCat) where
-  obj T := {x | relativePicardRankOneNonspecialLocus f (T := T.unop) x = Set.univ}
-  map φ x hx := by
-    have h := relativePicardRankOneNonspecialLocus_map f φ.unop x
-    exact h.trans ((congrArg _ hx).trans Set.preimage_univ)
-
-/-- A relative Picard class belongs to the nonspecial subfunctor exactly when its rank-one
-nonspecial locus is the whole test scheme. -/
-@[simp]
-theorem mem_relativePicardRankOneNonspecialSubfunctor_obj_iff {T : Over S}
-    {x : (relativePicardPresheaf f).obj (op T)} :
-    x ∈ (relativePicardRankOneNonspecialSubfunctor f).obj (op T) ↔
-      relativePicardRankOneNonspecialLocus f x = Set.univ := Iff.rfl
-
-end Subfunctor
-
 section Curve
 
 variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
@@ -229,9 +206,12 @@ def nonspecialDivisorSchemeRepresentableBy :
   homEquiv {T} := Equiv.ofBijective
     (fun a ↦ ⟨(relativePicardPresheaf f).map a.op (nonspecialDivisorClass k X),
       (relativePicardRankOneNonspecialSubfunctor f).map a.op
-        (relativePicardRankOneNonspecialLocus_nonspecialDivisorClass k X)⟩)
+        ((mem_relativePicardRankOneNonspecialSubfunctor_obj_iff f).mpr
+          (relativePicardRankOneNonspecialLocus_nonspecialDivisorClass k X))⟩)
     ⟨fun _ _ h ↦ map_nonspecialDivisorClass_injective k X T (congrArg Subtype.val h),
-      fun x ↦ (exists_map_nonspecialDivisorClass_eq k X x.property).imp fun _ h ↦ Subtype.ext h⟩
+      fun x ↦ (exists_map_nonspecialDivisorClass_eq k X
+        ((mem_relativePicardRankOneNonspecialSubfunctor_obj_iff f).mp x.property)).imp
+          fun _ h ↦ Subtype.ext h⟩
   homEquiv_comp a b :=
     Subtype.ext (Functor.map_comp_apply (relativePicardPresheaf f) b.op a.op _)
 

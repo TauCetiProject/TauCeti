@@ -174,22 +174,14 @@ private theorem exists_chart {T : Over (Spec (.of k))} (x : (Pic).obj (op T)) {t
   obtain ⟨W, c, D₀, hc, htc, hcy, hlocD, huniq⟩ := exists_chart_of_isNoetherianRing y hty
   let U₁ : (Spec (.of Γ(T.left, V))).Opens := ι₁.left ⁻¹ᵁ c.left.opensRange
   let U : T.left.Opens := hV.fromSpec ''ᵁ U₁
-  have hUV : Set.range U.ι ⊆ Set.range hV.fromSpec := by
-    rw [U.range_ι]
-    exact Set.image_subset_range _ _
   let m : Over.mk (U.ι ≫ T.hom) ⟶ TV :=
-    Over.homMk (IsOpenImmersion.lift hV.fromSpec U.ι hUV)
-      (IsOpenImmersion.lift_fac_assoc _ _ _ _)
+    Over.homMk ((hV.fromSpec.isoImage U₁).inv ≫ U₁.ι) (by simp [TV, U])
   have hm : m ≫ jV = Over.homMk U.ι := by
     ext1
-    exact IsOpenImmersion.lift_fac _ _ _
+    simp [m, jV, U]
   have hmc : Set.range (m ≫ ι₁).left ⊆ Set.range c.left := by
     rintro _ ⟨z, rfl⟩
-    obtain ⟨z', hz', hzz'⟩ : U.ι z ∈ (U : Set T.left) := U.range_ι ▸ ⟨z, rfl⟩
-    have : m.left z = z' := hV.fromSpec.isOpenEmbedding.injective
-      ((congrArg (fun φ : Over.mk (U.ι ≫ T.hom) ⟶ T ↦ φ.left z) hm).trans hzz'.symm)
-    rw [Over.comp_left, Scheme.Hom.comp_apply, this]
-    exact hz'
+    exact ((hV.fromSpec.isoImage U₁).inv z).property
   let c' : Over.mk (U.ι ≫ T.hom) ⟶ W :=
     Over.homMk (IsOpenImmersion.lift c.left (m ≫ ι₁).left hmc) (by
       rw [← Over.w c, IsOpenImmersion.lift_fac_assoc, Over.w])
