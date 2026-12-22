@@ -31,8 +31,8 @@ value `-A² - A⁻²`.
 * `ModuleCat.matrixPairing_circle`: the composite of the coevaluation and the evaluation.
 * `ModuleCat.matrixPairing_circle_eq_add_inv`, `ModuleCat.matrixPairing_circle_eq_neg_sq_sub_sq`:
   the two examples in rank two.
-* `ModuleCat.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit and `C` by its
-  inverse does not change the composite of the evaluation and the coevaluation.
+* `ModuleCat.matrixPairing_evaluation_comp_coevaluation_eq`: rescaling `B` by a unit does not
+  change the composite of the evaluation and the coevaluation.
 -/
 
 public section
@@ -131,12 +131,18 @@ theorem matrixPairing_circle (h : B * C = 1) :
     simp only [matrixCup_one, map_sum, map_smul, matrixCap_basis, smul_eq_mul, mul_one]
   exact ModuleCat.hom_ext (LinearMap.ext_ring hc)
 
-/-- If `B' = c • B` and `C' = c' • C` with `c * c' = 1`, then the evaluation followed by the
+/-- If `B' = c • B` for a scalar `c` with inverse `c'`, then the evaluation followed by the
 coevaluation is the same endomorphism of `M ⊗ M` for both self-dualities. -/
 theorem matrixPairing_evaluation_comp_coevaluation_eq {B' C' : Matrix ι ι R} {c c' : R}
-    (h : B * C = 1) (h' : B' * C' = 1) (hc : c * c' = 1) (hB : B' = c • B) (hC : C' = c' • C) :
+    (h : B * C = 1) (h' : B' * C' = 1) (hc : c * c' = 1) (hB : B' = c • B) :
     (matrixPairing b h').evaluation' ≫ (matrixPairing b h').coevaluation' =
       (matrixPairing b h).evaluation' ≫ (matrixPairing b h).coevaluation' := by
+  have hC : C' = c' • C := by
+    have h1 : c • C' = C := by
+      calc c • C' = C * B * (c • C') := by rw [mul_eq_one_comm.mp h, one_mul]
+        _ = C * (B' * C') := by rw [hB, Matrix.mul_assoc, Matrix.mul_smul, Matrix.smul_mul]
+        _ = C := by rw [h', mul_one]
+    rw [← h1, smul_smul, mul_comm c', hc, one_smul]
   have hcup (C : Matrix ι ι R) (r : R) :
       matrixCup b C r = r • ∑ i, ∑ j, C i j • (b i ⊗ₜ[R] b j) := by simp [matrixCup]
   have key (i j : ι) : matrixCup b C' (matrixCap b B' (b i ⊗ₜ b j)) =
@@ -190,10 +196,8 @@ theorem matrixPairing_fin_two_evaluation_comp_coevaluation_eq (b : Module.Basis 
         (matrixPairing b (Matrix.fin_two_mul_neg_eq_one A)).coevaluation' := by
   have hA : (A : R) * ((A⁻¹ : Rˣ) : R) = 1 := A.mul_inv
   refine matrixPairing_evaluation_comp_coevaluation_eq b (c := -(A : R))
-    (c' := -((A⁻¹ : Rˣ) : R)) _ _ (by linear_combination hA) ?_ ?_
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [pow_two]
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [pow_two]
+    (c' := -((A⁻¹ : Rˣ) : R)) _ _ (by linear_combination hA) ?_
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two]
 
 end ModuleCat
