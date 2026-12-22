@@ -10,7 +10,7 @@ public import TauCeti.Algebra.HopfAlgebra.Form
 public import TauCeti.RingTheory.TensorProduct.BaseChange.TensorPower
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
-import TauCeti.RingTheory.TensorProduct.BaseChange.ScalarTower
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of a form of a Hopf algebra
@@ -401,14 +401,17 @@ theorem antipode_baseChangeHopfAlgebra :
 
 section Tower
 
+open TauCeti.Algebra.TensorProduct (baseChangeTowerAlgEquiv baseChangeTowerAlgEquiv_tmul
+  baseChangeTowerAlgEquiv_symm_tmul)
+
 variable (S' : Type*) [CommRing S'] [Algebra R S'] [Algebra S S'] [IsScalarTower R S S']
   [IsTensorSeparated K A S']
 
 omit [HopfAlgebra K H] [IsScalarTower R K H] [IsTensorSeparated K A S] [FaithfulSMul R K]
   [IsTensorSeparated K A S'] hA in
 private theorem map_cancel_square (t : A ⊗[R] A) :
-    Algebra.TensorProduct.map (Algebra.TensorProduct.cancelBaseChange' R S A S').toAlgHom
-        (Algebra.TensorProduct.cancelBaseChange' R S A S').toAlgHom
+    Algebra.TensorProduct.map (baseChangeTowerAlgEquiv R S A S').toAlgHom
+        (baseChangeTowerAlgEquiv R S A S').toAlgHom
       (Algebra.TensorProduct.tensorTensorTensorComm S S' S S' S' S' (S ⊗[R] A) (S ⊗[R] A)
         (((1 : S') ⊗ₜ[S'] (1 : S')) ⊗ₜ[S] Algebra.TensorProduct.baseChangeSquare R S A t)) =
       Algebra.TensorProduct.baseChangeSquare R S' A t := by
@@ -418,7 +421,7 @@ private theorem map_cancel_square (t : A ⊗[R] A) :
 
 omit [IsTensorSeparated K A S] [IsTensorSeparated K A S'] in
 private theorem baseChangeCounit_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
-    hA.baseChangeCounit S' (Algebra.TensorProduct.cancelBaseChange' R S A S' z) =
+    hA.baseChangeCounit S' (baseChangeTowerAlgEquiv R S A S' z) =
       Algebra.TensorProduct.rid S S' S'
         (Algebra.TensorProduct.map (.id S' S') (hA.baseChangeCounit S) z) := by
   induction z using TensorProduct.inductionOn with
@@ -427,16 +430,16 @@ private theorem baseChangeCounit_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
     induction w using TensorProduct.inductionOn with
     | add s t hs ht => simp only [TensorProduct.tmul_add, map_add, hs, ht]
     | tmul s a =>
-      rw [Algebra.TensorProduct.cancelBaseChange'_tmul, baseChangeCounit_tmul,
+      rw [baseChangeTowerAlgEquiv_tmul, baseChangeCounit_tmul,
         Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.rid_tmul, baseChangeCounit_tmul,
         smul_assoc, AlgHom.id_apply]
 
 private theorem baseChangeComul_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
-    Algebra.TensorProduct.map (Algebra.TensorProduct.cancelBaseChange' R S A S').toAlgHom
-        (Algebra.TensorProduct.cancelBaseChange' R S A S').toAlgHom
+    Algebra.TensorProduct.map (baseChangeTowerAlgEquiv R S A S').toAlgHom
+        (baseChangeTowerAlgEquiv R S A S').toAlgHom
       (Algebra.TensorProduct.tensorTensorTensorComm S S' S S' S' S' (S ⊗[R] A) (S ⊗[R] A)
         (Algebra.TensorProduct.map (Bialgebra.comulAlgHom S' S') (hA.baseChangeComul S) z)) =
-      hA.baseChangeComul S' (Algebra.TensorProduct.cancelBaseChange' R S A S' z) := by
+      hA.baseChangeComul S' (baseChangeTowerAlgEquiv R S A S' z) := by
   induction z using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, hs, ht]
   | tmul s' w =>
@@ -451,7 +454,7 @@ private theorem baseChangeComul_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
       simp only [map_smul]
       congr 1
       rw [Algebra.TensorProduct.map_tmul, hA.baseChangeComul_one_tmul S a t ht,
-        Algebra.TensorProduct.cancelBaseChange'_tmul, one_smul,
+        baseChangeTowerAlgEquiv_tmul, one_smul,
         hA.baseChangeComul_one_tmul S' a t ht]
       exact map_cancel_square S S' t
 
@@ -464,7 +467,7 @@ noncomputable def baseChangeCancelBialgEquiv :
   letI := hA.baseChangeHopfAlgebra S
   letI := hA.baseChangeHopfAlgebra S'
   BialgEquiv.ofAlgEquiv (R := S') (A := S' ⊗[S] (S ⊗[R] A)) (B := S' ⊗[R] A)
-    (Algebra.TensorProduct.cancelBaseChange' R S A S')
+    (baseChangeTowerAlgEquiv R S A S')
     (AlgHom.ext fun z => hA.baseChangeCounit_cancel S S' z)
     (AlgHom.ext fun z => hA.baseChangeComul_cancel S S' z)
 
@@ -474,7 +477,7 @@ theorem baseChangeCancelBialgEquiv_tmul (s' : S') (s : S) (a : A) :
     letI := hA.baseChangeHopfAlgebra S
     letI := hA.baseChangeHopfAlgebra S'
     hA.baseChangeCancelBialgEquiv S S' (s' ⊗ₜ (s ⊗ₜ a)) = (s • s') ⊗ₜ a :=
-  Algebra.TensorProduct.cancelBaseChange'_tmul s' s a
+  baseChangeTowerAlgEquiv_tmul R S A S' s' s a
 
 /-- The inverse of the base-change isomorphism sends `s' ⊗ a` to `s' ⊗ (1 ⊗ a)`. -/
 @[simp]
@@ -482,7 +485,7 @@ theorem baseChangeCancelBialgEquiv_symm_tmul (s' : S') (a : A) :
     letI := hA.baseChangeHopfAlgebra S
     letI := hA.baseChangeHopfAlgebra S'
     (hA.baseChangeCancelBialgEquiv S S').symm (s' ⊗ₜ a) = s' ⊗ₜ (1 ⊗ₜ a) :=
-  Algebra.TensorProduct.cancelBaseChange'_symm_tmul s' a
+  baseChangeTowerAlgEquiv_symm_tmul R S A S' s' a
 
 end Tower
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Base change of tensor squares and tensor cubes
@@ -34,14 +35,11 @@ namespace Algebra.TensorProduct
 
 variable (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A]
 
-/-- The canonical map from `A ⊗[R] A` to the tensor square of `S ⊗[R] A` over `S`. -/
+/-- The canonical map from `A ⊗[R] A` to the tensor square of `S ⊗[R] A` over `S`. It is the
+restriction of `TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv` to the elements `1 ⊗ t`. -/
 noncomputable def baseChangeSquare : A ⊗[R] A →ₐ[R] (S ⊗[R] A) ⊗[S] (S ⊗[R] A) :=
-  lift
-    ((includeLeft (R := S) (S := S) (A := S ⊗[R] A) (B := S ⊗[R] A)).restrictScalars R
-      |>.comp includeRight)
-    ((includeRight (R := S) (A := S ⊗[R] A) (B := S ⊗[R] A)).restrictScalars R
-      |>.comp includeRight)
-    fun x y => by simp [commute_iff_eq]
+  ((TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A A).toAlgHom.restrictScalars
+    R).comp includeRight
 
 variable {A}
 
@@ -49,15 +47,14 @@ variable {A}
 @[simp]
 theorem baseChangeSquare_tmul (x y : A) :
     baseChangeSquare R S A (x ⊗ₜ y) = ((1 : S) ⊗ₜ[R] x) ⊗ₜ[S] ((1 : S) ⊗ₜ[R] y) :=
-  (lift_tmul _ _ _ x y).trans (by simp)
+  TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_tmul R S A A 1 x y
 
 /-- `baseChangeSquare` is the base change of `A ⊗[R] A`, up to `distribBaseChange`. -/
 theorem baseChangeSquare_eq_distribBaseChange (t : A ⊗[R] A) :
     baseChangeSquare R S A t =
-      _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) := by
-  induction t using _root_.TensorProduct.inductionOn with
-  | add s t hs ht => simp only [_root_.TensorProduct.tmul_add, map_add, hs, ht]
-  | tmul x y => simp
+      _root_.TensorProduct.AlgebraTensorModule.distribBaseChange R S A A (1 ⊗ₜ t) :=
+  LinearEquiv.congr_fun
+    (TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv R S A A) (1 ⊗ₜ t)
 
 end Algebra.TensorProduct
 

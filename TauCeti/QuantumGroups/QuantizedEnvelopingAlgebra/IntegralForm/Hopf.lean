@@ -10,8 +10,8 @@ public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 import Mathlib.RingTheory.DedekindDomain.Dvr
+import TauCeti.Algebra.MonoidAlgebra.Localization
 import TauCeti.Algebra.Polynomial.Laurent.Basic
-import TauCeti.Algebra.Polynomial.Laurent.Localization
 import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
 import TauCeti.RingTheory.Flat.DedekindLocalization
@@ -121,23 +121,23 @@ instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹])
   have : IsIntegralFormTensorSeparated D ℤ[T;T⁻¹] := .of_flat D _ le_rfl
   .of_isScalarTower (R := ℤ[T;T⁻¹]) D R
 
+open scoped AlgebraMonoidAlgebra in
 /-- The condition holds for every `ℚ`-algebra `R`, and every Cartan datum. The map `ℤ[v, v⁻¹] → R`
 factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
 instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
-  let _ : Algebra ℤ[T;T⁻¹] ℚ[T;T⁻¹] :=
-    (AddMonoidAlgebra.mapRingHom ℤ (algebraMap ℤ ℚ)).toAlgebra
-  have hloc := isLocalization_map_C ℤ⁰ ℚ
-  have hunit (y : Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰) :
+  have hloc : IsLocalization (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰) ℚ[T;T⁻¹] :=
+    AddMonoidAlgebra.isLocalization_coefficients ℤ ℤ⁰
+  have hunit (y : Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰) :
       IsUnit (algebraMap ℤ[T;T⁻¹] R y) := by
     obtain ⟨_, n, hn, rfl⟩ := y
-    have : algebraMap ℤ[T;T⁻¹] R (C n) = algebraMap ℚ R n := by simp
+    have : algebraMap ℤ[T;T⁻¹] R (algebraMap ℤ ℤ[T;T⁻¹] n) = algebraMap ℚ R n := by simp
     simp only [this]
     exact (IsUnit.mk0 _ (by simpa using nonZeroDivisors.ne_zero hn)).map _
   let _ : Algebra ℚ[T;T⁻¹] R := (IsLocalization.lift hunit).toAlgebra
   have : IsScalarTower ℤ[T;T⁻¹] ℚ[T;T⁻¹] R :=
     .of_algebraMap_eq fun x => (IsLocalization.lift_eq hunit x).symm
   have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _
-    (Submonoid.map (C : ℤ →+* ℤ[T;T⁻¹]) ℤ⁰)
+    (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰)
   exact .of_isScalarTower (R := ℚ[T;T⁻¹]) D R
 
 variable [IsIntegralFormTensorSeparated D R]
