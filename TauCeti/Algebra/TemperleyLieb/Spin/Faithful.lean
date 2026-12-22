@@ -62,8 +62,8 @@ namespace TauCeti.TemperleyLieb
 
 variable {R : Type*} [CommRing R] (q : Rˣ)
 
-/-- Inserting `true, false` in the greater of two words and two distinct letters at the same position
-in the smaller one keeps the lexicographic order. -/
+/-- Inserting `true, false` in the greater of two words, and two distinct letters at the same
+position in the smaller one, keeps the lexicographic order. -/
 private theorem append_le_append {x y : Bool} (hxy : x ≠ y) {a a' c c' : List Bool}
     (hl : a'.length = a.length) (h : a' ++ c' ≤ a ++ c) :
     a' ++ x :: y :: c' ≤ a ++ true :: false :: c := by

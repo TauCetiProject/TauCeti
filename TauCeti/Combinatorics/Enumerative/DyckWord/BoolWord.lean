@@ -40,7 +40,8 @@ step. -/
 def boolWord (p : DyckWord) : List Bool := p.toList.map fun s ↦ decide (s = DyckStep.U)
 
 /-- The definition of `DyckWord.boolWord`. -/
-theorem boolWord_def (p : DyckWord) : p.boolWord = p.toList.map fun s ↦ decide (s = DyckStep.U) := (rfl)
+theorem boolWord_def (p : DyckWord) :
+    p.boolWord = p.toList.map fun s ↦ decide (s = DyckStep.U) := (rfl)
 
 /-- A Dyck word is determined by its list of booleans. -/
 theorem boolWord_injective : Function.Injective boolWord := fun p p' h ↦
