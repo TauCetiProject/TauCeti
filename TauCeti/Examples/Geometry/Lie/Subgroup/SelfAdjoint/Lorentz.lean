@@ -388,9 +388,17 @@ theorem horosphericalMatrix_add (v w : ι → ℝ) :
   · ext i j
     fin_cases i <;> simp [add_comm]
   · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [vecMul, dotProduct_add, add_dotProduct, dotProduct_comm w v]
-    ring
+    fin_cases i <;> fin_cases j
+    · simp [vecMul]
+    · simp only [dotProduct_add, add_dotProduct, dotProduct_comm w v, neg_add_rev, Fin.zero_eta,
+        Fin.isValue, Fin.mk_one, of_apply, cons_val', cons_val_one, cons_val_fin_one, cons_val_zero,
+        cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.symm_of, zero_vecMul, empty_mul,
+        coe_rowEquiv, row_of, vecMul_cons, head_cons, one_smul, tail_cons, smul_cons, smul_eq_mul,
+        mul_zero, mul_one, smul_empty, empty_vecMul, add_zero, add_cons, empty_add_empty, zero_smul,
+        zero_add, Matrix.add_apply, vecMul, neg_dotProduct, Pi.zero_apply]
+      ring
+    · simp [vecMul]
+    · simp [vecMul]
 
 variable (ι) in
 /-- The embedding of the additive group `ℝ^(n - 1)` by the matrices of
@@ -445,8 +453,14 @@ private theorem horospherical_mem_unitaryGroupOf (v : Multiplicative (ι → ℝ
   · simp [horosphericalMatrix, lorentzForm, Matrix.one_apply, eq_comm]
   · fin_cases j <;> simp [horosphericalMatrix, lorentzForm, Matrix.one_apply]
   · fin_cases i <;> simp [horosphericalMatrix, lorentzForm, Matrix.one_apply]
-  · fin_cases i <;> fin_cases j <;> simp [horosphericalMatrix, lorentzForm, dotProduct]
-    ring
+  · fin_cases i <;> fin_cases j
+    · simp [horosphericalMatrix, lorentzForm, dotProduct]
+    · simp [horosphericalMatrix, lorentzForm, dotProduct]
+    · simp [horosphericalMatrix, lorentzForm, dotProduct]
+    · simp only [horosphericalMatrix, lorentzForm, dotProduct, Fin.isValue, Fin.mk_one,
+        fromBlocks_apply₁₂, fromBlocks_apply₂₂, of_apply, cons_val', cons_val_zero, cons_val_one,
+        cons_val_fin_one, one_mul, mul_one]
+      ring
 
 theorem horospherical_mem (v : Multiplicative (ι → ℝ)) :
     horospherical ι v ∈ restrictedLorentzGroup ι := by
@@ -526,12 +540,9 @@ theorem range_horospherical :
     rw [coe_horospherical, horosphericalMatrix, ← fromBlocks_one]
     rcases i with i | i <;> rcases j with j | j
     · rfl
-    · fin_cases j <;> simp_all [weight]
-      linarith
-    · fin_cases i <;> simp_all [weight]
-      linarith
-    · fin_cases i <;> fin_cases j <;> simp_all [weight]
-      linarith
+    · fin_cases j <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
+    · fin_cases i <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
+    · fin_cases i <;> fin_cases j <;> simp_all [weight, (zero_lt_one' ℝ).not_ge]
   · rintro ⟨hu, h⟩
     exact exists_horospherical_eq (Subgroup.ambientConnectedComponentOfOne_le _ hu) h
 

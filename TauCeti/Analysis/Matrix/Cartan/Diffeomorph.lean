@@ -159,7 +159,7 @@ variable (H) in
 /-- **The smooth Cartan decomposition of a matrix group stable under conjugate transpose.**
 Let `H` be a subgroup of `GL n 𝕜`, for `𝕜 = ℝ` or `ℂ`, stable under the conjugate transpose
 and containing the exponential line `exp (t x)` as soon as it contains `exp x`, for Hermitian `x`.
-The last hypothesis holds when `H` has finitely many connected components
+The last hypothesis holds when `H` is closed with finitely many connected components
 (`Subgroup.expUnit_smul_mem_of_isClosed`). Give `H` and its unitary elements
 `K_H = H ⊓ unitarySubgroup (GL n 𝕜)` manifold structures for which the inclusions into `GL n 𝕜` are
 immersions, such as the closed-subgroup charts. Then `(k, X) ↦ k * exp X` is a smooth

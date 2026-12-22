@@ -65,6 +65,9 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
 * `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
 * `mem_minimalParabolic_of_forall_commute`: `P` contains the centre of `G`.
 
+Outside that namespace, `Subgroup.minimalParabolic_bot` computes `P` for `𝔞 = 0` and `H₀ = 0`: it is
+`K`, which shows that the maximality of `𝔞` is needed for `P` to contain the centre.
+
 ## References
 
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Progress in Mathematics 140,
@@ -126,6 +129,18 @@ theorem expUnit_mem_minimalParabolic {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
     TauCeti.expUnit H ∈ G.minimalParabolic 𝔞 H₀ :=
   (le_sup_right.trans le_sup_left : _ ≤ G.minimalParabolic 𝔞 H₀)
     (subset_closure (Set.mem_image_of_mem _ hH))
+
+variable (G) in
+/-- For `𝔞 = 0` and `H₀ = 0`, the group `P` is the orthogonal part of `G`. For `G = GL m ℝ` this
+misses the central `2 • 1`, so maximality of `𝔞` is needed for `P` to contain the centre. -/
+theorem minimalParabolic_bot : G.minimalParabolic ⊥ 0 = G ⊓ unitarySubgroup (GL m ℝ) := by
+  have hN : G.dynamicUnipotent 0 = ⊥ := by
+    refine (eq_bot_iff_forall _).2 fun u hu ↦ ?_
+    have h1 : u ∈ G.dynamicLevi 0 ⊓ G.dynamicUnipotent 0 :=
+      mem_inf.2 ⟨mem_dynamicLevi.2 ⟨dynamicUnipotent_le G 0 hu, Commute.zero_right _⟩, hu⟩
+    rwa [dynamicLevi_inf_dynamicUnipotent, mem_bot] at h1
+  rw [minimalParabolic_def, hN, sup_bot_eq]
+  simp
 
 namespace IsMaximalAbelianSymmetric
 

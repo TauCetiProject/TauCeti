@@ -27,8 +27,8 @@ Let `G = GL(m, ℝ)` for a finite index type `m`, and let `𝔞` be the space of
 * When `m` is linearly ordered and `d` is strictly decreasing, `P = M * exp 𝔞 * N` is the group of
   upper triangular matrices (`TauCeti.Examples.MinimalParabolic.minimalParabolic_eq`).
 * Maximality of `𝔞` is needed for `P` to contain the centre: for `𝔞 = 0` and `H₀ = 0`, `H₀` is
-  regular and `P` is the orthogonal group
-  (`TauCeti.Examples.MinimalParabolic.minimalParabolic_bot`).
+  regular (`Subgroup.isRegularElement_bot`) and `P` is the orthogonal group
+  (`Subgroup.minimalParabolic_bot`).
 -/
 
 public section
@@ -182,22 +182,5 @@ theorem not_isMaximalAbelianSymmetric_span :
   have h1 := congrFun (congrFun hc 1) 1
   simp at h0 h1
   linarith
-
-/-- For `𝔞 = 0`, `0` is a regular element. -/
-theorem isRegularElement_bot (G : Subgroup (GL m ℝ)) : G.IsRegularElement ⊥ 0 :=
-  ⟨zero_mem _, fun Z _ _ H hH ↦ by rw [(Submodule.mem_bot ℝ).1 hH]; exact Commute.zero_right Z⟩
-
-/-- For `𝔞 = 0`, the group `P` is the orthogonal part of `G`. For `G = GL(m, ℝ)` this misses the
-central `2 • 1`, so maximality of `𝔞` is needed for `P` to contain the centre. -/
-theorem minimalParabolic_bot (G : Subgroup (GL m ℝ)) :
-    G.minimalParabolic ⊥ 0 = G ⊓ unitarySubgroup (GL m ℝ) := by
-  have hN : G.dynamicUnipotent 0 = ⊥ := by
-    refine (Subgroup.eq_bot_iff_forall _).2 fun u hu ↦ ?_
-    have h1 : u ∈ G.dynamicLevi 0 ⊓ G.dynamicUnipotent 0 :=
-      Subgroup.mem_inf.2 ⟨Subgroup.mem_dynamicLevi.2
-        ⟨Subgroup.dynamicUnipotent_le G 0 hu, Commute.zero_right _⟩, hu⟩
-    rwa [Subgroup.dynamicLevi_inf_dynamicUnipotent, Subgroup.mem_bot] at h1
-  rw [Subgroup.minimalParabolic_def, hN, sup_bot_eq]
-  simp
 
 end TauCeti.Examples.MinimalParabolic
