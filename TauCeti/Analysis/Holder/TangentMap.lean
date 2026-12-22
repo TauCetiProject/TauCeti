@@ -19,10 +19,12 @@ import TauCeti.Topology.MetricSpace.Holder
 # Hölder regularity of the Euclidean tangent map
 
 For a map `F : X → Y` and a set `s ⊆ X`, the tangent map of `F` within `s` is
-`(z, v) ↦ (F z, DF(z) v)` on `s ×ˢ X`, with `DF` the derivative within `s`. If `F` is `C^{m+1}`
-on a bounded convex set `s` with unique derivatives and its `(m+1)`th derivative within `s` is
-`α`-Hölder, `α ≤ 1`, then on `s ×ˢ t`, for a bounded set `t` of directions with unique
-derivatives, the `m`th derivative of the tangent map is `α`-Hölder
+`(z, v) ↦ (F z, DF(z) v)` on `s ×ˢ X`, with `DF` the derivative within `s`; it is `C^m` when `F`
+is `C^n` with `m + 1 ≤ n` (`ContDiffOn.contDiffOn_prodMk_fderivWithin_apply`, from Mathlib's
+`contDiffOn_fderivWithin_apply`). If `F` is `C^{m+1}` on a bounded convex set `s` with unique
+derivatives and its `(m+1)`th derivative within `s` is `α`-Hölder, `α ≤ 1`, then on `s ×ˢ t`, for
+a bounded set `t` of directions with unique derivatives, the `m`th derivative of the tangent map is
+`α`-Hölder
 (`ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_prodMk_fderivWithin`).
 
 The first component is `C^{m+1}` with a Hölder top derivative, so its `m`th derivative is Hölder
@@ -39,6 +41,16 @@ open Set
 open scoped NNReal
 
 namespace ContDiffOn
+
+/-- If `F` is `C^n` on a set `s` with unique derivatives and `m + 1 ≤ n`, then the tangent map
+`(z, v) ↦ (F z, DF(z) v)`, with `DF` the derivative within `s`, is `C^m` on `s ×ˢ univ`. -/
+theorem contDiffOn_prodMk_fderivWithin_apply {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    {F : X → Y} {s : Set X} {m n : WithTop ℕ∞} (hF : ContDiffOn 𝕜 n F s) (hs : UniqueDiffOn 𝕜 s)
+    (hmn : m + 1 ≤ n) :
+    ContDiffOn 𝕜 m (fun p : X × X ↦ (F p.1, fderivWithin 𝕜 F s p.1 p.2)) (s ×ˢ univ) :=
+  ((hF.of_le (le_self_add.trans hmn)).comp contDiffOn_fst (prod_subset_preimage_fst _ _)).prodMk
+    (contDiffOn_fderivWithin_apply hF hs hmn)
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y]
@@ -58,8 +70,9 @@ private theorem exists_holderOnWith_iteratedFDerivWithin_prodMk_fderivWithin_of_
   -- The first component `(z, v) ↦ F z`: the `m`th derivative of `F` is Hölder on `s`.
   obtain ⟨M, hM⟩ := hF.exists_norm_iteratedFDerivWithin_le_of_holderOnWith hs hsc hsb hH
   have hFm : ContDiffOn ℝ m F s := hF.of_le (by exact_mod_cast m.le_succ)
-  have hF₁ : ContDiffOn ℝ m (fun p : X × X ↦ F p.1) (s ×ˢ t) :=
-    hFm.comp contDiffOn_fst fun _ hp ↦ hp.1
+  have hd : ContDiffOn ℝ m (fun p : X × X ↦ (F p.1, fderivWithin ℝ F s p.1 p.2)) (s ×ˢ t) :=
+    (hF.contDiffOn_prodMk_fderivWithin_apply hs (by norm_cast)).mono
+      (prod_mono subset_rfl (subset_univ t))
   have hH₁ := TauCeti.holderOnWith_iteratedFDerivWithin_comp_fst (t := t) hs ht hFm
     (hF.holderOnWith_iteratedFDerivWithin_of_le (j := m) hs hsc m.le_succ hα hM hH)
   -- The second component `(z, v) ↦ DF(z) v`, a bilinear expression in `DF(z)` and `v`.
@@ -74,15 +87,13 @@ private theorem exists_holderOnWith_iteratedFDerivWithin_prodMk_fderivWithin_of_
     (ContinuousLinearMap.id ℝ (X →L[ℝ] Y)).exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex
     hΦ₁ contDiffOn_snd hU (hsc.prod htc) hUb hα hHΦ₁ hsnd
   simp only [ContinuousLinearMap.id_apply] at hH₂
-  have hF₂ : ContDiffOn ℝ m (fun p : X × X ↦ fderivWithin ℝ F s p.1 p.2) (s ×ˢ t) :=
-    hΦ₁.clm_apply contDiffOn_snd
   -- The derivative of the pair is the pair of the derivatives, and `prodL` is an isometry.
   have hprod (a : X × X) (ha : a ∈ s ×ˢ t) :
       iteratedFDerivWithin ℝ m (fun p : X × X ↦ (F p.1, fderivWithin ℝ F s p.1 p.2)) (s ×ˢ t) a =
         ContinuousMultilinearMap.prodL ℝ (fun _ : Fin m ↦ X × X) Y Y
           (iteratedFDerivWithin ℝ m (fun p : X × X ↦ F p.1) (s ×ˢ t) a,
             iteratedFDerivWithin ℝ m (fun p : X × X ↦ fderivWithin ℝ F s p.1 p.2) (s ×ˢ t) a) :=
-    iteratedFDerivWithin_prodMk (hF₁ a ha) (hF₂ a ha) hU ha le_rfl
+    iteratedFDerivWithin_prodMk (hd.fst a ha) (hd.snd a ha) hU ha le_rfl
   refine ⟨max (C + 3 * M) C₂, fun a ha b hb ↦ ?_⟩
   rw [hprod a ha, hprod b hb, LinearIsometryEquiv.edist_map]
   exact hH₁.prodMk hH₂ a ha b hb
@@ -102,11 +113,8 @@ theorem exists_holderOnWith_iteratedFDerivWithin_prodMk_fderivWithin {F : X → 
   obtain ⟨R, hR⟩ := htb.subset_ball (0 : X)
   have hB : UniqueDiffOn ℝ (s ×ˢ Metric.ball (0 : X) R) := hs.prod Metric.isOpen_ball.uniqueDiffOn
   have hsub : s ×ˢ t ⊆ s ×ˢ Metric.ball (0 : X) R := prod_mono subset_rfl hR
-  have hfst : MapsTo Prod.fst (s ×ˢ Metric.ball (0 : X) R) s := fun _ hp ↦ hp.1
-  have hd : ContDiffOn ℝ m (fun p : X × X ↦ (F p.1, fderivWithin ℝ F s p.1 p.2))
-      (s ×ˢ Metric.ball (0 : X) R) :=
-    ((hF.of_le (by exact_mod_cast m.le_succ)).comp contDiffOn_fst hfst).prodMk
-      (((hF.fderivWithin hs (by norm_cast)).comp contDiffOn_fst hfst).clm_apply contDiffOn_snd)
+  have hd := (hF.contDiffOn_prodMk_fderivWithin_apply hs (m := m) (by norm_cast)).mono
+    (prod_mono subset_rfl (subset_univ (Metric.ball (0 : X) R)))
   obtain ⟨C', hC'⟩ := exists_holderOnWith_iteratedFDerivWithin_prodMk_fderivWithin_of_convex hF hs
     hsc hsb Metric.isOpen_ball.uniqueDiffOn (convex_ball 0 R) Metric.isBounded_ball hα hH
   exact ⟨C', (hC'.mono hsub).congr fun p hp ↦

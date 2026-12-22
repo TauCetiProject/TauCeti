@@ -58,27 +58,42 @@ The constructions use Mathlib's `ContinuousLinearMap.iteratedFDeriv_comp_right`,
 public section
 noncomputable section
 
+/-- Composing on the right with a continuous linear map `e` keeps a Hölder bound on the derivative
+field within a set `s` with unique derivatives, on the preimage `e ⁻¹' s`, multiplying its constant
+by `‖e‖ ^ k ‖e‖ ^ α`: the `k`-th derivative of `f ∘ e` within `e ⁻¹' s` at `x` is that of `f`
+within `s` at `e x` pulled back by `e` in each of its `k` arguments, an operation of norm at most
+`‖e‖ ^ k`, and `e` is `‖e‖`-Lipschitz. -/
+theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_right {𝕜 X Y Z : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (e : X →L[𝕜] Y) {f : Y → Z}
+    {s : Set Y} {k : ℕ} {C α : NNReal} (hs : UniqueDiffOn 𝕜 s) (hs' : UniqueDiffOn 𝕜 (e ⁻¹' s))
+    (hf : ContDiffOn 𝕜 k f s) (h : HolderOnWith C α (iteratedFDerivWithin 𝕜 k f s) s) :
+    HolderOnWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDerivWithin 𝕜 k (f ∘ e) (e ⁻¹' s))
+      (e ⁻¹' s) := by
+  set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
+  have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
+    apply NNReal.coe_le_coe.mp
+    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
+  have hLf := L.lipschitzWith.comp_holderOnWith
+    (h.comp (e.lipschitzWith.holderWith.holderOnWith (e ⁻¹' s)) fun _ hx ↦ hx)
+  simp only [mul_one] at hLf
+  refine (hLf.mono_const ?_).congr fun x hx ↦
+    (e.iteratedFDerivWithin_comp_right hf hs hs' hx le_rfl).symm
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_right hL zero_le
+
 /-- Composing on the right with a continuous linear map `e` keeps a global Hölder bound on the
-`k`-th derivative field of a `Cᵏ` map, multiplying its constant by `‖e‖ ^ k ‖e‖ ^ α`: the
-`k`-th derivative of `f ∘ e` at `x` is that of `f` at `e x` pulled back by `e` in each of its `k`
-arguments, an operation of norm at most `‖e‖ ^ k`, and `e` is `‖e‖`-Lipschitz. -/
+`k`-th derivative field of a `Cᵏ` map, multiplying its constant by `‖e‖ ^ k ‖e‖ ^ α`. This is the
+case `s = univ` of `ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_right`. -/
 theorem ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right {𝕜 X Y Z : Type*}
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
     [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] (e : X →L[𝕜] Y) {f : Y → Z}
     {k : ℕ} {C α : NNReal} (hf : ContDiff 𝕜 k f) (h : HolderWith C α (iteratedFDeriv 𝕜 k f)) :
     HolderWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDeriv 𝕜 k (f ∘ e)) := by
-  set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
-  have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
-    apply NNReal.coe_le_coe.mp
-    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
-  have hLf := L.lipschitzWith.holderWith.comp (h.comp e.lipschitzWith.holderWith)
-  simp only [mul_one, one_mul] at hLf
-  have heq : iteratedFDeriv 𝕜 k (f ∘ e) = fun x ↦ L (iteratedFDeriv 𝕜 k f (e x)) :=
-    funext fun x ↦ e.iteratedFDeriv_comp_right hf x le_rfl
-  rw [heq]
-  convert hLf.mono (mul_le_mul_of_nonneg_right hL (by positivity)) using 1
-  · simp [mul_assoc]
-  · rfl
+  have := e.holderOnWith_iteratedFDerivWithin_comp_right uniqueDiffOn_univ
+    (by simp [uniqueDiffOn_univ]) hf.contDiffOn
+    (by simpa [iteratedFDerivWithin_univ, ← holderOnWith_univ] using h)
+  simpa [iteratedFDerivWithin_univ, holderOnWith_univ] using this
 
 /-- Composing on the left with a continuous linear map `T` keeps a Hölder bound on the top
 derivative field over a set `s` at each point of which `f` is `Cⁿ`, multiplying its constant by
@@ -130,46 +145,23 @@ theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left {X Y Z :
     (mul_le_mul_of_nonneg_right hL zero_le)).congr fun x hx ↦ ?_
   exact (T.iteratedFDerivWithin_comp_left (hf x hx) hs hx le_rfl).symm
 
-/-- Composing on the right with a continuous linear map `e` keeps a Hölder bound on the derivative
-field within a set `s` with unique derivatives, on the preimage `e ⁻¹' s`, multiplying its constant
-by `‖e‖ ^ k ‖e‖ ^ α`. This is the within-set form of
-`ContinuousLinearMap.holderWith_iteratedFDeriv_comp_right`. -/
-theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_right {X Y Z : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] (e : X →L[ℝ] Y) {f : Y → Z} {s : Set Y} {k : ℕ}
-    {C α : NNReal} (hs : UniqueDiffOn ℝ s) (hs' : UniqueDiffOn ℝ (e ⁻¹' s))
-    (hf : ContDiffOn ℝ k f s) (h : HolderOnWith C α (iteratedFDerivWithin ℝ k f s) s) :
-    HolderOnWith (‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ)) α (iteratedFDerivWithin ℝ k (f ∘ e) (e ⁻¹' s))
-      (e ⁻¹' s) := by
-  set L := ContinuousMultilinearMap.compContinuousLinearMapL (F := Z) (fun _ : Fin k ↦ e)
-  have hL : ‖L‖₊ ≤ ‖e‖₊ ^ k := by
-    apply NNReal.coe_le_coe.mp
-    simpa using ContinuousMultilinearMap.norm_compContinuousLinearMapL_le Z (fun _ : Fin k ↦ e)
-  have hLf := L.lipschitzWith.comp_holderOnWith
-    (h.comp (e.lipschitzWith.holderWith.holderOnWith (e ⁻¹' s)) fun _ hx ↦ hx)
-  simp only [mul_one] at hLf
-  refine (hLf.mono_const ?_).congr fun x hx ↦
-    (e.iteratedFDerivWithin_comp_right hf hs hs' hx le_rfl).symm
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_right hL zero_le
-
 namespace TauCeti
 
 /-- A map of the first factor keeps the Hölder bound of its derivative field within `s`, with the
 same constant, as a map on `s ×ˢ t` for `t` with unique derivatives: the derivative of
 `p ↦ f p.1` within `s ×ˢ t` is that of `f` within `s`, pulled back by the first projection, which
 has norm at most one. -/
-theorem holderOnWith_iteratedFDerivWithin_comp_fst {X Y Z : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z]
-    [NormedSpace ℝ Z] {f : X → Z} {s : Set X} {t : Set Y} {k : ℕ} {C α : NNReal}
-    (hs : UniqueDiffOn ℝ s) (ht : UniqueDiffOn ℝ t) (hf : ContDiffOn ℝ k f s)
-    (h : HolderOnWith C α (iteratedFDerivWithin ℝ k f s) s) :
-    HolderOnWith C α (iteratedFDerivWithin ℝ k (fun p : X × Y ↦ f p.1) (s ×ˢ t)) (s ×ˢ t) := by
-  set e := ContinuousLinearMap.fst ℝ X Y
-  have hs' : UniqueDiffOn ℝ (e ⁻¹' s) := by
+theorem holderOnWith_iteratedFDerivWithin_comp_fst {𝕜 X Y Z : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {f : X → Z} {s : Set X} {t : Set Y} {k : ℕ}
+    {C α : NNReal} (hs : UniqueDiffOn 𝕜 s) (ht : UniqueDiffOn 𝕜 t) (hf : ContDiffOn 𝕜 k f s)
+    (h : HolderOnWith C α (iteratedFDerivWithin 𝕜 k f s) s) :
+    HolderOnWith C α (iteratedFDerivWithin 𝕜 k (fun p : X × Y ↦ f p.1) (s ×ˢ t)) (s ×ˢ t) := by
+  set e := ContinuousLinearMap.fst 𝕜 X Y
+  have hs' : UniqueDiffOn 𝕜 (e ⁻¹' s) := by
     simpa [e, ← Set.prod_univ] using hs.prod uniqueDiffOn_univ
   have hst : s ×ˢ t ⊆ e ⁻¹' s := fun _ hp ↦ hp.1
-  have he : ‖e‖₊ ≤ 1 := ContinuousLinearMap.norm_fst_le ℝ X Y
+  have he : ‖e‖₊ ≤ 1 := ContinuousLinearMap.norm_fst_le 𝕜 X Y
   refine (((e.holderOnWith_iteratedFDerivWithin_comp_right hs hs' hf h).mono hst).mono_const
     ?_).congr fun p hp ↦ ?_
   · calc ‖e‖₊ ^ k * C * ‖e‖₊ ^ (α : ℝ) ≤ 1 * C * 1 := by
