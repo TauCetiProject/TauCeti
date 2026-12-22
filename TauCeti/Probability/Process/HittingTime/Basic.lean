@@ -71,6 +71,13 @@ It is a stopping time once the entrance events after `n` are measurable at their
 * `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: at times `j` with `n ≤ j ≤ k`,
   the process stopped at its hitting time after `n` of norms above `a` is bounded in norm by the
   maximum of `a` and its stopped value at `k`.
+* `Function.hittingAfter_lt_hittingAfter_iff`: on well-founded time, entering `B` after `m`
+  strictly before entering `A` after `n` decomposes by the first entrance time into `B`.
+* `Directed.exists_lt_hittingAfter_compl`: a discrete-time path covered by a directed family
+  `S` stays inside some `S i` after time `l` beyond any given time `k`.
+* `Directed.hittingAfter_eq_top_of_hittingAfter_compl_le`: a discrete-time path covered by a
+  directed family `S` that exits every `S i` after time `l` no later than it hits `A` after
+  time `m` never hits `A` after time `m`.
 -/
 
 public section
@@ -333,3 +340,53 @@ theorem Set.MapsTo.hittingAfter_comp_le {ι Ω α β : Type*} [ConditionallyComp
       (fun ω ↦ Function.hittingAfter (u · ω) s n) := by
   rw [MeasureTheory.hittingAfter_comp]
   exact fun ω ↦ Function.hittingAfter_set_antitone (u · ω) n hf.subset_preimage
+
+/-- On well-founded time, a path enters `B` after time `m` strictly before entering `A` after
+time `n` if and only if there is a first entrance time `t ≥ m` into `B` such that the path avoids
+`B` on `[m, t)` and avoids `A` on `[n, t]`. -/
+theorem Function.hittingAfter_lt_hittingAfter_iff {ι α : Type*}
+    [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι]
+    {ω : ι → α} {A B : Set α} {m n : ι} :
+    Function.hittingAfter ω B m < Function.hittingAfter ω A n ↔
+      ∃ t, m ≤ t ∧ ω t ∈ B ∧ (∀ k ∈ Set.Ico m t, ω k ∉ B) ∧ ∀ k ∈ Set.Icc n t, ω k ∉ A := by
+  constructor
+  · intro hlt
+    have hne : Function.hittingAfter ω B m ≠ ⊤ := hlt.ne_top
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hne
+    have hmem : ω t ∈ B := by
+      simpa [← ht] using Function.hittingAfter_mem_of_ne_top hne
+    refine ⟨t, WithTop.coe_le_coe.1 (ht.symm ▸ Function.start_le_hittingAfter ω B m), hmem,
+      fun k hk ↦ Function.notMem_of_lt_hittingAfter hk.1 (ht ▸ WithTop.coe_lt_coe.2 hk.2),
+      fun k hk hkA ↦ ?_⟩
+    exact not_lt.2 ((Function.hittingAfter_le_of_mem hk.1 hkA).trans
+      (WithTop.coe_le_coe.2 hk.2)) (ht.symm ▸ hlt)
+  · rintro ⟨t, hmt, hmem, -, hnotA⟩
+    refine lt_of_le_of_lt (Function.hittingAfter_le_of_mem hmt hmem) ?_
+    simpa [← not_le, Function.hittingAfter_le_iff] using hnotA
+
+/-- If `S` is a directed family of sets and every value of a discrete-time path `ω` lies in some
+`S i`, then for every time `k` some `S i` is not exited after time `l` until strictly after `k`. -/
+theorem Directed.exists_lt_hittingAfter_compl {ι α : Type*} {S : ι → Set α}
+    (hdir : Directed (· ⊆ ·) S) {ω : ℕ → α} (hcov : ∀ n, ∃ i, ω n ∈ S i) (l k : ℕ) :
+    ∃ i, (k : WithTop ℕ) < Function.hittingAfter ω (S i)ᶜ l := by
+  classical
+  choose f hf using hcov
+  have : Nonempty ι := ⟨f 0⟩
+  obtain ⟨i, hi⟩ := hdir.finset_le ((Finset.range (k + 1)).image f)
+  refine ⟨i, lt_of_not_ge fun hle ↦ ?_⟩
+  rw [Nat.cast_withTop, Function.hittingAfter_le_iff] at hle
+  obtain ⟨j, ⟨-, hjk⟩, hjS⟩ := hle
+  exact hjS (hi _ (Finset.mem_image_of_mem f (Finset.mem_range_succ_iff.2 hjk)) (hf j))
+
+/-- If `S` is a directed family of sets covering the values of a discrete-time path `ω`, and `ω`
+exits every `S i` after time `l` no later than it hits `A` after time `m`, then `ω` never hits
+`A` after time `m`. -/
+theorem Directed.hittingAfter_eq_top_of_hittingAfter_compl_le {ι α : Type*} {S : ι → Set α}
+    (hdir : Directed (· ⊆ ·) S) {ω : ℕ → α} (hcov : ∀ n, ∃ i, ω n ∈ S i)
+    {A : Set α} {l m : ℕ}
+    (h : ∀ i, Function.hittingAfter ω (S i)ᶜ l ≤ Function.hittingAfter ω A m) :
+    Function.hittingAfter ω A m = ⊤ := by
+  by_contra hne
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hne
+  obtain ⟨i, hi⟩ := hdir.exists_lt_hittingAfter_compl hcov l k
+  exact (hi.trans_le (h i)).ne hk
