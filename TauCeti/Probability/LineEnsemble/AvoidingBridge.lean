@@ -42,6 +42,8 @@ integers.
 * `TauCeti.brownianBridgeEnsembleMeasure_avoidingEvent_pos`, `TauCeti.avoidingAcceptance_pos`:
   positivity of the acceptance probability.
 * `TauCeti.isProbabilityMeasure_avoidingBridgeMeasure`: the avoiding law is a probability measure.
+* `TauCeti.ae_eval_eq_brownianBridgeEnsembleMeasure`, `TauCeti.ae_eval_eq_avoidingBridgeMeasure`:
+  under both laws almost every configuration has the prescribed end values.
 
 ## References
 
@@ -151,6 +153,21 @@ theorem support_brownianBridgeEnsembleMeasure {a b θ : ℝ} (hab : a < b) (hθ 
   exact isClosed_iInter fun i ↦ (isClosed_eq (by fun_prop) continuous_const).inter
     (isClosed_eq (by fun_prop) continuous_const)
 
+/-- Almost every configuration of independent Brownian bridges has the prescribed end values. -/
+theorem ae_eval_eq_brownianBridgeEnsembleMeasure {a b : ℝ} (hab : a < b) (θ : ℝ) (x y : ι → ℝ) :
+    ∀ᵐ L ∂brownianBridgeEnsembleMeasure a b θ x y, ∀ i,
+      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i := by
+  refine ae_all_iff.2 fun i ↦ ?_
+  have hs : MeasurableSet {L : C(ι × Icc a b, ℝ) |
+      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i} :=
+    (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const).inter
+      (measurableSet_eq_fun (ContinuousMap.measurable_eval _) measurable_const)
+  refine (ae_map_iff (continuous_bridgeEnsemble a b θ x y).measurable.aemeasurable hs).2 ?_
+  filter_upwards [(Measure.quasiMeasurePreserving_eval _ i).ae
+    (ae_eval_zero_standardBrownianBridgeMeasure.and ae_eval_one_standardBrownianBridgeMeasure)]
+    with X hX
+  exact ⟨bridgePath_left a b θ _ _ hX.1, bridgePath_right hab.ne θ _ _ hX.2⟩
+
 variable [Preorder ι]
 
 /-- **Positivity of the acceptance probability.** If the end values are strictly ordered and
@@ -244,13 +261,11 @@ theorem ae_mem_avoidingEvent_avoidingBridgeMeasure (a b θ : ℝ) (x y : ι → 
   ae_cond_mem (measurableSet_avoidingEvent hf hg)
 
 /-- Almost every configuration under the avoiding law has the prescribed end values. -/
-theorem ae_eval_eq_avoidingBridgeMeasure {a b θ : ℝ} (hab : a < b) (hθ : 0 < θ) (x y : ι → ℝ)
+theorem ae_eval_eq_avoidingBridgeMeasure {a b : ℝ} (hab : a < b) (θ : ℝ) (x y : ι → ℝ)
     (f g : Icc a b → EReal) :
     ∀ᵐ L ∂avoidingBridgeMeasure a b θ x y f g, ∀ i,
-      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i := by
-  have h := (Measure.support_mem_ae (μ := brownianBridgeEnsembleMeasure a b θ x y))
-  rw [support_brownianBridgeEnsembleMeasure hab hθ] at h
-  exact cond_absolutelyContinuous.ae_le h
+      L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i :=
+  cond_absolutelyContinuous.ae_le (ae_eval_eq_brownianBridgeEnsembleMeasure hab θ x y)
 
 /-- For one curve without barriers the avoiding law is the law of the Brownian bridge. -/
 @[simp]

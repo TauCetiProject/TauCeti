@@ -82,6 +82,7 @@ theorem isOpen_avoidingEvent [Finite ι] [CompactSpace T]
 
 /-- For finitely many curves on a compact space of times and continuous barriers, staying strictly
 ordered and strictly between the barriers is a Borel condition. -/
+@[measurability]
 theorem measurableSet_avoidingEvent [Finite ι] [CompactSpace T]
     {f g : T → EReal} (hf : Continuous f) (hg : Continuous g) :
     MeasurableSet (avoidingEvent (ι := ι) f g) :=

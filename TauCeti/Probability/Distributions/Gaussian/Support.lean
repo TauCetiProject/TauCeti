@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Measure.Support
-import TauCeti.MeasureTheory.Measure.Support.Prod
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Cdf
 
@@ -112,10 +111,10 @@ theorem add_mem_support (hμ : μ[id] = 0) {x y : E} (hx : x ∈ μ.support) (hy
       (√2 / 2) • (u + v) ∈ μ.support := by
     simpa only [Real.cos_pi_div_four, Real.sin_pi_div_four, ← smul_add] using
       cos_smul_add_sin_smul_mem_support hμ hu hv (Real.pi / 4)
-  have h2 : (√2 / 2 * (√2 / 2 * 2) : ℝ) = 1 := by
+  have h2 : √2 / 2 * 2 * (√2 / 2) = 1 := by
     linear_combination (1 / 2 : ℝ) * Real.mul_self_sqrt (zero_le_two (α := ℝ))
-  simpa only [← two_smul ℝ ((√2 / 2) • (x + y)), smul_smul, mul_assoc, mul_comm (2 : ℝ), h2,
-    one_smul] using h (h hx hy) (h hx hy)
+  have h' := h (h hx hy) (h hx hy)
+  rwa [← two_smul ℝ ((√2 / 2) • (x + y)), smul_smul, smul_smul, h2, one_smul] at h'
 
 /-- The support of a centred Gaussian measure is stable under multiplication by scalars. -/
 theorem smul_mem_support (hμ : μ[id] = 0) (c : ℝ) {x : E} (hx : x ∈ μ.support) :
