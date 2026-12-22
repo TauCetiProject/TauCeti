@@ -46,8 +46,8 @@ weakly primitive, then so is `K ⊗[k] ρ` for every field extension `K` of `k`
 In particular, under the splitting hypothesis, `ρ` is weakly primitive over an algebraic closure of
 `k` exactly when it is weakly primitive after every finite extension of `k`
 (`Representation.isWeaklyPrimitive_baseChange_algebraicClosure_iff`). A finite field `k` always has
-a finite extension splitting every subgroup of a finite group, so primitivity hypotheses can be
-imposed over such an extension instead of over an algebraic closure.
+a finite extension splitting every subgroup of a finite group, so weak primitivity hypotheses can
+be imposed over such an extension instead of over an algebraic closure.
 
 ## Main statements
 
@@ -149,10 +149,10 @@ theorem isWeaklyPrimitive_baseChange_iff (K : Type*) [Field K] [Algebra k K]
     (ρ.baseChange K).IsWeaklyPrimitive ↔ ρ.IsWeaklyPrimitive :=
   ⟨.of_baseChange K, .baseChange K hsplit⟩
 
-/-- **Primitivity over an algebraic closure is primitivity over every finite extension**, for a
-finite-dimensional semisimple representation of a finite group `G` over a field `k` over which,
-for every subgroup `H` of `G`, every irreducible representation of `H` is absolutely
-irreducible. -/
+/-- **Weak primitivity over an algebraic closure is weak primitivity after every finite
+extension**, for a finite-dimensional semisimple representation of a finite group `G` over a
+field `k` over which, for every subgroup `H` of `G`, every irreducible representation of `H` is
+absolutely irreducible. -/
 theorem isWeaklyPrimitive_baseChange_algebraicClosure_iff [ρ.IsSemisimpleRepresentation]
     (hsplit : ∀ (H : Subgroup G) (n : ℕ) (τ : Representation k H (Fin n → k)), τ.IsIrreducible →
       τ.IsAbsolutelyIrreducible) :

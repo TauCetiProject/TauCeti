@@ -41,9 +41,6 @@ cyclic group, but its character on `K = k(t)` sending a generator to `t` is not 
 
 ## Main statements
 
-* `Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`: if every irreducible
-  representation on some `Fin n → k` is absolutely irreducible, so is every finite-dimensional
-  irreducible representation.
 * `Representation.exists_equiv_baseChange_of_isIrreducible`: an irreducible representation over
   `K` is the extension of scalars of an absolutely irreducible representation over `k`.
 * `Representation.exists_equiv_baseChange_of_isSemisimpleRepresentation`: a finite-dimensional
@@ -64,17 +61,6 @@ open TensorProduct
 namespace Representation
 
 variable {k H : Type*} [Field k] [Monoid H]
-
-/-- If every irreducible representation of `H` on a coordinate space `Fin n → k` is absolutely
-irreducible, then every finite-dimensional irreducible representation of `H` over `k` is
-absolutely irreducible. -/
-theorem IsIrreducible.isAbsolutelyIrreducible_of_forall_fin {W : Type*} [AddCommGroup W]
-    [Module k W] [FiniteDimensional k W] {σ : Representation k H W} (hσ : σ.IsIrreducible)
-    (hsplit : ∀ (n : ℕ) (τ : Representation k H (Fin n → k)), τ.IsIrreducible →
-      τ.IsAbsolutelyIrreducible) :
-    σ.IsAbsolutelyIrreducible :=
-  let e := σ.transportEquiv (Module.finBasis k W).equivFun
-  e.isAbsolutelyIrreducible_iff.mpr (hsplit _ _ (e.isIrreducible hσ))
 
 variable {K : Type*} [Field K] [Algebra k K] [Finite H]
 

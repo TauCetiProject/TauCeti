@@ -185,23 +185,20 @@ theorem isSemisimpleRepresentation_of_ind {G' : Type*} [Group G'] {φ : G' →* 
   -- projection of `ρ` onto `S`.
   let ι := S.subtype.ind φ
   obtain ⟨Q, hQid, hQG⟩ := Subrepresentation.exists_equivariant_projection ι.range
-  let P : U →ₗ[k] U := IndV.retract hφ ρ ∘ₗ ι.range.toSubmodule.subtype ∘ₗ Q ∘ₗ IndV.mk φ ρ 1
-  have hP (a : U) : P a = IndV.retract hφ ρ (Q (IndV.mk φ ρ 1 a)) := rfl
-  -- The retraction is natural, so it carries the image of `Ind S` into `S`.
-  have hmem (a : U) : P a ∈ S.toSubmodule := by
-    obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
-    rw [hP, ← hy]
-    have := IntertwiningMap.retract_ind hφ S.subtype y
-    rw [Subrepresentation.coe_subtype] at this
-    exact this ▸ (IndV.retract hφ _ y).property
-  refine ⟨P.codRestrict S.toSubmodule hmem, fun a ↦ Subtype.ext ?_, fun g a ↦ ?_⟩
-  · have hι : ι (IndV.mk φ _ 1 a) = IndV.mk φ ρ 1 (a : U) := by
+  refine S.exists_equivariant_projection_of_retract (fun g ↦ ind φ ρ (φ g)) (IndV.mk φ ρ 1)
+    (IndV.retract hφ ρ) (ι.range.toSubmodule.subtype ∘ₗ Q)
+    (fun a ↦ by simpa using IndV.retract_mk hφ ρ 1 a)
+    (fun g a ↦ (ind_apply_map_mk_one φ ρ g a).symm) (IndV.retract_ind_apply hφ ρ)
+    (fun g x ↦ hQG (φ g) x) (fun a ha ↦ ?_) fun a ↦ ?_
+  · have hι : ι (IndV.mk φ _ 1 ⟨a, ha⟩) = IndV.mk φ ρ 1 a := by
       rw [IntertwiningMap.ind_mk, Subrepresentation.coe_subtype]
-    have ha : (Q (IndV.mk φ ρ 1 (a : U)) : IndV φ ρ) = IndV.mk φ ρ 1 (a : U) :=
-      congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 (a : U), IndV.mk φ _ 1 a, hι⟩)
-    rw [LinearMap.codRestrict_apply, hP, ha]
-    simpa using IndV.retract_mk hφ ρ 1 (a : U)
-  · simp only [LinearMap.codRestrict_apply, hP, ← ind_apply_map_mk_one, hQG,
-      IndV.retract_ind_apply]
+    exact congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 a, IndV.mk φ _ 1 ⟨a, ha⟩, hι⟩)
+  -- The retraction is natural, so it carries the image of `Ind S` into `S`.
+  obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
+  change IndV.retract hφ ρ (Q (IndV.mk φ ρ 1 a) : IndV φ ρ) ∈ S.toSubmodule
+  rw [← hy]
+  have := IntertwiningMap.retract_ind hφ S.subtype y
+  rw [Subrepresentation.coe_subtype] at this
+  exact this ▸ (IndV.retract hφ _ y).property
 
 end Representation

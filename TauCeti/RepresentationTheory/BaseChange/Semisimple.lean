@@ -203,22 +203,18 @@ theorem isSemisimpleRepresentation_of_baseChange (ρ : Representation k G V)
     | add x y hx hy => simp only [map_add, hx, hy]
   let R := (S.subtype.baseChange L).range
   obtain ⟨Q, hQid, hQG⟩ := Subrepresentation.exists_equivariant_projection R
-  let P : V →ₗ[k] V := π ∘ₗ (R.toSubmodule.subtype.restrictScalars k) ∘ₗ (Q.restrictScalars k) ∘ₗ
-    TensorProduct.mk k L V 1
-  have hP (v : V) : P v = π (Q (1 ⊗ₜ v)) := rfl
   have hπS (y : L ⊗[k] S.toSubmodule) : π (S.subtype.baseChange L y) ∈ S.toSubmodule := by
     induction y using TensorProduct.inductionOn with
     | tmul a s => simpa [hπ] using S.toSubmodule.smul_mem (l a) s.property
     | add y z hy hz => simpa using S.toSubmodule.add_mem hy hz
-  have hmem (v : V) : P v ∈ S.toSubmodule := by
-    obtain ⟨y, hy⟩ := (Q (1 ⊗ₜ v)).property
-    rw [hP, ← hy]
-    exact hπS y
-  refine ⟨P.codRestrict S.toSubmodule hmem, fun x ↦ Subtype.ext ?_, fun g v ↦ ?_⟩
-  · have hx : (Q (1 ⊗ₜ (x : V)) : L ⊗[k] V) = 1 ⊗ₜ (x : V) :=
-      congrArg Subtype.val (hQid ⟨1 ⊗ₜ (x : V), 1 ⊗ₜ x, by simp⟩)
-    simp [hP, hx, hπ, hl]
-  · have h1 : (1 : L) ⊗ₜ[k] ρ g v = ρ.baseChange L g (1 ⊗ₜ v) := by simp
-    simp only [LinearMap.codRestrict_apply, hP, h1, hQG, hπG]
+  refine S.exists_equivariant_projection_of_retract (fun g ↦ ρ.baseChange L g)
+    (TensorProduct.mk k L V 1) π
+    ((R.toSubmodule.subtype.restrictScalars k) ∘ₗ (Q.restrictScalars k)) (by simp [hπ, hl])
+    (fun g v ↦ by simp) hπG (fun g x ↦ hQG g x)
+    (fun s hs ↦ congrArg Subtype.val (hQid ⟨1 ⊗ₜ s, 1 ⊗ₜ ⟨s, hs⟩, by simp⟩)) fun v ↦ ?_
+  obtain ⟨y, hy⟩ := (Q (1 ⊗ₜ v)).property
+  change π (Q (1 ⊗ₜ v) : L ⊗[k] V) ∈ S.toSubmodule
+  rw [← hy]
+  exact hπS y
 
 end Representation
