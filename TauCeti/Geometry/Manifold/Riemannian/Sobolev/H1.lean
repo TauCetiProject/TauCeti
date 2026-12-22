@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+import TauCeti.Analysis.InnerProductSpace.WeakSpace
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
@@ -18,6 +19,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The Sobolev space `H¹` of a closed Riemannian manifold
@@ -594,17 +596,14 @@ theorem tendsto_dirichletForm_of_tendsto_toLp {v g : ℕ → SobolevH1 I M} {w g
     (hv : Tendsto v atTop (𝓝 w)) (hb : IsBounded (range g))
     (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀))) :
     Tendsto (fun k ↦ dirichletForm (v k) (g k)) atTop (𝓝 (dirichletForm w g₀)) := by
-  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
+  -- `gₖ` converges weakly to `g`, and `vₖ → w` strongly.
+  have hweak : Tendsto (fun k ↦ toWeakSpace ℝ _ (g k)) atTop (𝓝 (toWeakSpace ℝ _ g₀)) :=
+    tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ by
+      simpa [InnerProductSpace.toDual_symm_apply, real_inner_comm] using
+        tendsto_inner_of_tendsto_toLp hb hg ((InnerProductSpace.toDual ℝ _).symm f)
   simp_rw [dirichletForm_apply]
   refine Tendsto.sub ?_ (((toLp.continuous.tendsto w).comp hv).inner hg)
-  -- `⟪vₖ, gₖ⟫ = ⟪vₖ - w, gₖ⟫ + ⟪w, gₖ⟫`, where the first term is at most `‖vₖ - w‖ B`.
-  have h0 : Tendsto (fun k ↦ ⟪v k - w, g k⟫_ℝ) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun k ↦ ?_)
-      (by simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hv).mul_const B))
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_left (hB _ (mem_range_self k)) (norm_nonneg _))
-  simpa [inner_sub_left] using h0.add (tendsto_inner_of_tendsto_toLp hb hg w)
+  simpa only [real_inner_comm] using hweak.inner_of_toWeakSpace (𝕜 := ℝ) hv
 
 end Green
 
