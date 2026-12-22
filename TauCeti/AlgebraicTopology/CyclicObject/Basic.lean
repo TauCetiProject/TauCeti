@@ -22,7 +22,8 @@ cyclic operators; `TauCeti.CyclicObject.forget` is the functor to simplicial obj
 
 `TauCeti.CyclicObject.map` postcomposes a cyclic object with a functor;
 `TauCeti.CyclicObject.map_id` and `TauCeti.CyclicObject.map_comp` give the identity and
-composition laws, and `TauCeti.CyclicObject.mapFunctor` is the functor on cyclic objects.
+composition laws, and `TauCeti.CyclicObject.whiskering` is postcomposition as a functor in both the
+cyclic object and the functor.
 -/
 
 public section
@@ -124,6 +125,9 @@ def forget : CyclicObject C ⥤ SimplicialObject C where
 instance : (forget C).Faithful where
   map_injective h := hom_ext h
 
+instance {X Y : CyclicObject C} (f : X ⟶ Y) [IsIso f] : IsIso f.toSimplicial :=
+  (forget C).map_isIso f
+
 /-- A morphism of cyclic objects is an isomorphism as soon as the underlying morphism of simplicial
 objects is. -/
 instance : (forget C).ReflectsIsomorphisms where
@@ -178,16 +182,19 @@ lemma map_comp {E : Type u''} [Category.{v''} E] (X : CyclicObject C) (F : C ⥤
     (G : D ⥤ E) : X.map (F ⋙ G) = (X.map F).map G := by
   exact CyclicObject.ext rfl (heq_of_eq rfl)
 
-/-- Postcomposition with a functor `F : C ⥤ D`, as a functor from cyclic objects of `C` to cyclic
-objects of `D`. -/
+variable (C D) in
+/-- Postcomposition of cyclic objects of `C` with functors `C ⥤ D`, as a functor in both
+variables. -/
 @[expose, simps]
-def mapFunctor (F : C ⥤ D) : CyclicObject C ⥤ CyclicObject D where
-  obj X := X.map F
-  map f :=
-    { toSimplicial := Functor.whiskerRight f.toSimplicial F
-      t_comp_app n := by
-        dsimp
-        rw [← F.map_comp, f.t_comp_app, F.map_comp] }
+def whiskering : (C ⥤ D) ⥤ CyclicObject C ⥤ CyclicObject D where
+  obj F :=
+    { obj X := X.map F
+      map f :=
+        { toSimplicial := Functor.whiskerRight f.toSimplicial F
+          t_comp_app n := by
+            dsimp
+            rw [← F.map_comp, f.t_comp_app, F.map_comp] } }
+  map α := { app X := { toSimplicial := Functor.whiskerLeft X.toSimplicial α } }
 
 end CyclicObject
 end TauCeti

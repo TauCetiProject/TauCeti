@@ -28,7 +28,7 @@ functorial.
 
 * `TauCeti.ConnesCyclicObject.toCyclicObject`: the functor from `Λᵒᵖ ⥤ C` to cyclic objects in the
   operator presentation.
-* `TauCeti.CyclicObject.toConnes`: the functor in the other direction.
+* `TauCeti.CyclicObject.toConnesCyclicObject`: the functor in the other direction.
 * `TauCeti.ConnesCyclicObject.cyclicObjectEquivalence`: these are inverse equivalences.
 
 Both functors commute with the passage to underlying simplicial objects, and `toCyclicObject`
@@ -97,8 +97,8 @@ lemma toCyclicObject_comp_forget :
   rfl
 
 /-- Passing to the operator presentation commutes with postcomposition. -/
-lemma toCyclicObject_comp_mapFunctor {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
-    toCyclicObject C ⋙ CyclicObject.mapFunctor F =
+lemma toCyclicObject_comp_whiskering {D : Type u'} [Category.{v'} D] (F : C ⥤ D) :
+    toCyclicObject C ⋙ (CyclicObject.whiskering C D).obj F =
       (whiskering C D).obj F ⋙ toCyclicObject D :=
   rfl
 
@@ -136,7 +136,6 @@ lemma connesMap_id (n : ℕ) : X.connesMap (𝟙 (CyclicCategory.mk n)) = 𝟙 _
   rw [← ofSimplex_id, connesMap_ofSimplex, op_id, CategoryTheory.Functor.map_id]
 
 /-- Precomposing a morphism of `Λ` with `τ_m` composes its action with `t_m`. -/
-@[simp]
 lemma connesMap_τ_comp (f : CyclicCategory.mk m ⟶ CyclicCategory.mk n) :
     X.connesMap (τ m ≫ f) = X.connesMap f ≫ (X.t m).asHom := by
   obtain ⟨⟨k, φ⟩, rfl⟩ := (homEquiv m n).symm.surjective f
@@ -214,18 +213,16 @@ lemma connesMap_ofSimplex_comp (φ : ⦋l⦌ ⟶ ⦋m⦌) (f : CyclicCategory.mk
         X.connesMap f ≫ X.toSimplicial.map φ.op
   have : W.IsMultiplicative :=
     { id_mem a n f := by
-        rw [op_id, CategoryTheory.Functor.map_id, Category.comp_id]
-        exact congrArg X.connesMap
-          ((congrArg (· ≫ f) (ofSimplex_id a.len)).trans (Category.id_comp f))
+        rw [op_id, CategoryTheory.Functor.map_id, Category.comp_id, ofSimplex_id, Category.id_comp]
       comp_mem φ ψ hφ hψ n f := by
-        rw [op_comp, Functor.map_comp, ← Category.assoc, ← hψ, ← hφ, ← Category.assoc]
-        exact congrArg (fun g ↦ X.connesMap (g ≫ f)) (ofSimplex_comp _ _) }
+        rw [op_comp, Functor.map_comp, ← Category.assoc, ← hψ, ← hφ, ← Category.assoc,
+          ofSimplex_comp] }
   have hW : W = ⊤ := SimplexCategory.morphismProperty_eq_top W
     (fun i _ f ↦ X.connesMap_ofSimplex_δ_comp f i) (fun i _ f ↦ X.connesMap_ofSimplex_σ_comp f i)
   exact (hW ▸ MorphismProperty.top_apply φ : W φ) f
 
 /-- The action of the morphisms of `Λ` on a cyclic object is contravariantly functorial. -/
-@[reassoc]
+@[simp, reassoc]
 lemma connesMap_comp (f : CyclicCategory.mk l ⟶ CyclicCategory.mk m)
     (g : CyclicCategory.mk m ⟶ CyclicCategory.mk n) :
     X.connesMap (f ≫ g) = X.connesMap g ≫ X.connesMap f := by
@@ -248,7 +245,7 @@ variable (C) in
 `X_n`, and a morphism `τ_m ^ k ≫ φ` of `Λ`, with `φ` in `Δ`, goes to `X(φ) ≫ t_m ^ k`
 (`TauCeti.CyclicObject.connesMap`). -/
 @[expose, simps]
-noncomputable def toConnes : CyclicObject C ⥤ ConnesCyclicObject C where
+noncomputable def toConnesCyclicObject : CyclicObject C ⥤ ConnesCyclicObject C where
   obj X :=
     { obj a := X.toSimplicial _⦋a.unop.len⦌
       map f := X.connesMap f.unop
@@ -262,10 +259,10 @@ variable (C) in
 /-- The functor `Λᵒᵖ ⥤ C` attached to a cyclic object restricts to the underlying simplicial object
 of that cyclic object. -/
 @[expose, simps!]
-noncomputable def toConnesCompToSimplicialIso :
-    toConnes C ⋙ ConnesCyclicObject.toSimplicial C ≅ forget C :=
+noncomputable def toConnesCyclicObjectCompToSimplicialIso :
+    toConnesCyclicObject C ⋙ ConnesCyclicObject.toSimplicial C ≅ forget C :=
   -- The identities have source and target `X_n` written in two ways, equal by unfolding
-  -- `toConnes`, so they are cancelled in term mode.
+  -- `toConnesCyclicObject`, so they are cancelled in term mode.
   NatIso.ofComponents (fun X ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
       (Category.comp_id _).trans
         ((X.connesMap_fromSimplex_map f.unop).trans (Category.id_comp _).symm))
@@ -299,9 +296,9 @@ relations, by `t_n = X(τ_n)`. -/
 @[expose, simps functor inverse]
 noncomputable def cyclicObjectEquivalence : ConnesCyclicObject C ≌ CyclicObject C where
   functor := toCyclicObject C
-  inverse := CyclicObject.toConnes C
-  -- As in `toConnesCompToSimplicialIso`, the components are identities between two spellings of
-  -- the same object, cancelled in term mode.
+  inverse := CyclicObject.toConnesCyclicObject C
+  -- As in `toConnesCyclicObjectCompToSimplicialIso`, the components are identities between two
+  -- spellings of the same object, cancelled in term mode.
   unitIso := NatIso.ofComponents (fun X ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
     (Category.comp_id _).trans
       ((X.toCyclicObject_connesMap f.unop).symm.trans (Category.id_comp _).symm))
@@ -309,9 +306,10 @@ noncomputable def cyclicObjectEquivalence : ConnesCyclicObject C ≌ CyclicObjec
       ext a
       exact (Category.comp_id _).trans (Category.id_comp _).symm
   counitIso := NatIso.ofComponents (fun X ↦ CyclicObject.isoMk
-      ((CyclicObject.toConnesCompToSimplicialIso C).app X)
+      ((CyclicObject.toConnesCyclicObjectCompToSimplicialIso C).app X)
       fun n ↦ (Category.comp_id _).trans ((X.connesMap_τ n).trans (Category.id_comp _).symm))
-    fun f ↦ CyclicObject.hom_ext ((CyclicObject.toConnesCompToSimplicialIso C).hom.naturality f)
+    fun f ↦ CyclicObject.hom_ext
+      ((CyclicObject.toConnesCyclicObjectCompToSimplicialIso C).hom.naturality f)
   functor_unitIso_comp X := by
     ext a
     exact Category.comp_id _
@@ -319,7 +317,7 @@ noncomputable def cyclicObjectEquivalence : ConnesCyclicObject C ≌ CyclicObjec
 instance : (toCyclicObject C).IsEquivalence :=
   (cyclicObjectEquivalence C).isEquivalence_functor
 
-instance : (CyclicObject.toConnes C).IsEquivalence :=
+instance : (CyclicObject.toConnesCyclicObject C).IsEquivalence :=
   (cyclicObjectEquivalence C).isEquivalence_inverse
 
 end ConnesCyclicObject

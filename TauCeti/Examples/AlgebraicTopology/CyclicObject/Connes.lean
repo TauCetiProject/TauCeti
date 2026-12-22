@@ -41,13 +41,15 @@ example (c : C) (n : ℕ) :
 
 /-- The functor attached to a cyclic object sends `τ_n` to `t_n`. -/
 example (X : TauCeti.CyclicObject C) (n : ℕ) :
-    ((TauCeti.CyclicObject.toConnes C).obj X).map (CyclicCategory.τ n).op = (X.t n).asHom :=
+    ((TauCeti.CyclicObject.toConnesCyclicObject C).obj X).map (CyclicCategory.τ n).op =
+      (X.t n).asHom :=
   X.connesMap_τ n
 
 /-- The functor attached to a cyclic object sends a morphism of `Δ` to its action on the underlying
 simplicial object. -/
 example (X : TauCeti.CyclicObject C) {m n : ℕ} (φ : ⦋m⦌ ⟶ ⦋n⦌) :
-    ((TauCeti.CyclicObject.toConnes C).obj X).map (CyclicCategory.fromSimplex.map φ).op =
+    ((TauCeti.CyclicObject.toConnesCyclicObject C).obj X).map
+        (CyclicCategory.fromSimplex.map φ).op =
       X.toSimplicial.map φ.op :=
   X.connesMap_fromSimplex_map φ
 
