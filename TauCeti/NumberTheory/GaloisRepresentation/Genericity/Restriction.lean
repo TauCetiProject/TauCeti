@@ -89,7 +89,7 @@ variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
 section Inflation
 
 variable {K L M : Type*} [Field K] [NumberField K] [Field L] [Field M]
-  [NumberField M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K L]
+  [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K L]
   [IsGalois K M] {r : Gal(L/K) →* GL n k} {p : ℕ}
 
 /-- **Decomposed genericity is invariant under inflation.** For finite Galois extensions
@@ -112,8 +112,12 @@ theorem isDecomposedGenericPrime_comp_restrictNormalHom_iff :
     obtain ⟨⟨Q', _, _⟩⟩ := Q.nonempty_primesOver (S := 𝓞 M)
     have : Q'.LiesOver (span {(p : ℤ)}) := .trans Q' Q _
     have hunder : Q'.under (𝓞 L) = Q := (over_def Q' Q).symm
-    obtain ⟨σ', hσ'⟩ := NumberField.exists_isArithFrobAt K Q'
-      (ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) (by simpa using hp.ne_zero) Q')
+    have := charZero_of_injective_ringHom (algebraMap K M).injective
+    have : Finite (𝓞 K ⧸ Q'.under (𝓞 K)) := by
+      refine Ring.HasFiniteQuotients.finiteQuotient (Ideal.under_ne_bot (𝓞 K) ?_)
+      refine ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)}) ?_ Q'
+      simpa using hp.ne_zero
+    obtain ⟨σ', hσ'⟩ := NumberField.exists_isArithFrobAt_of_finite_quotient K Q'
     obtain ⟨hI, hgen⟩ := isGenericAt_iff.1 (h Q' σ' hσ')
     have hIQ : Q.inertia Gal(L/K) ≤ r.ker := hunder ▸ (hker Q').1 hI
     -- `σ` and the restriction of `σ'` are Frobenius elements at `Q`, so they differ by inertia.
