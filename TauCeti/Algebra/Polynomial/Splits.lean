@@ -42,6 +42,8 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
+* `Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`: over a domain, a split polynomial of
+  degree at most `Σ_{i ∈ s} d_i` is a product of split polynomials of degrees at most `d_i`.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
 * `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
@@ -133,6 +135,46 @@ theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDom
     {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
     (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
   rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
+
+/-- **Distributing a split polynomial among degree bounds.** Over a domain, a split polynomial of
+degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split polynomials `p_i` of
+degrees at most `d_i`: each factor takes as many roots as its bound allows, and the leading
+coefficient goes with the remaining roots. -/
+theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} (hs : s.Nonempty) {d : ι → ℕ} {P : R[X]} (hP : P.Splits)
+    (hdeg : P.natDegree ≤ ∑ i ∈ s, d i) :
+    ∃ p : ι → R[X], (∀ i ∈ s, (p i).Splits ∧ (p i).natDegree ≤ d i) ∧ ∏ i ∈ s, p i = P := by
+  have hlin (m : Multiset R) : ((m.map fun x ↦ X - C x).prod).Splits :=
+    Splits.multisetProd fun f hf ↦ by
+      obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+      exact Splits.X_sub_C x
+  induction hs using Finset.Nonempty.cons_induction generalizing P with
+  | singleton a => exact ⟨fun _ ↦ P, by simpa using ⟨hP, hdeg⟩, by simp⟩
+  | cons a s ha _ ih =>
+    classical
+    rw [Finset.sum_cons] at hdeg
+    have hcard := hP.natDegree_eq_card_roots
+    -- The factor at `a` takes a sub-multiset `t` of `min (d a) #P.roots` roots of `P`.
+    obtain ⟨t, ht⟩ := Multiset.card_pos_iff_exists_mem.mp
+      (by rw [Multiset.card_powersetCard]; exact Nat.choose_pos (min_le_right _ _) :
+        0 < (Multiset.powersetCard (min (d a) P.roots.card) P.roots).card)
+    obtain ⟨htP, htcard⟩ := Multiset.mem_powersetCard.mp ht
+    have hQdeg : (C P.leadingCoeff * ((P.roots - t).map fun x ↦ X - C x).prod).natDegree ≤
+        ∑ i ∈ s, d i := by
+      refine natDegree_C_mul_le _ _ |>.trans ?_
+      rw [natDegree_multiset_prod_X_sub_C_eq_card, Multiset.card_sub htP]
+      omega
+    obtain ⟨p, hp, hprod⟩ := ih ((hlin _).C_mul _) hQdeg
+    refine ⟨Function.update p a (t.map fun x ↦ X - C x).prod, fun i hi ↦ ?_, ?_⟩
+    · rcases Finset.mem_cons.mp hi with rfl | hi
+      · rw [Function.update_self, natDegree_multiset_prod_X_sub_C_eq_card]
+        exact ⟨hlin t, by omega⟩
+      · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
+        exact hp i hi
+    · rw [Finset.prod_cons, Function.update_self, Finset.prod_update_of_notMem ha, hprod]
+      conv_rhs => rw [hP.eq_prod_roots, ← add_tsub_cancel_of_le htP]
+      rw [Multiset.map_add, Multiset.prod_add]
+      ring
 
 /-- **The derivative of a split polynomial at a root** `x` is the leading coefficient times the
 product of `x - a` over the other roots `a`, the multiplicity of `x` reduced by one. This is
