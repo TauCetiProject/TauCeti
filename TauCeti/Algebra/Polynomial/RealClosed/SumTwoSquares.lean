@@ -99,9 +99,11 @@ variable [LinearOrder R] [IsStrictOrderedRing R]
 closed field, a property of polynomials that holds for positive constants and for the quadratics
 `(X - C u) ^ 2 + C v ^ 2`, and is closed under multiplication, holds for every polynomial with
 positive leading coefficient all of whose roots have even multiplicity. -/
-theorem induction_of_even_rootMultiplicity {P : R[X] → Prop} (hC : ∀ c, 0 < c → P (C c))
-    (hmul : ∀ p q, P p → P q → P (p * q)) (hquad : ∀ u v : R, P ((X - C u) ^ 2 + C v ^ 2))
-    {f : R[X]} (hlc : 0 < f.leadingCoeff) (hev : ∀ a, Even (f.rootMultiplicity a)) : P f := by
+@[elab_as_elim]
+theorem induction_of_even_rootMultiplicity {motive : R[X] → Prop} (hC : ∀ c, 0 < c → motive (C c))
+    (hmul : ∀ p q, motive p → motive q → motive (p * q))
+    (hquad : ∀ u v : R, motive ((X - C u) ^ 2 + C v ^ 2))
+    (f : R[X]) (hlc : 0 < f.leadingCoeff) (hev : ∀ a, Even (f.rootMultiplicity a)) : motive f := by
   induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
   | _ n ih =>
   have hf0 : f ≠ 0 := leadingCoeff_ne_zero.1 hlc.ne'
@@ -130,7 +132,7 @@ theorem induction_of_even_rootMultiplicity {P : R[X] → Prop} (hC : ∀ c, 0 < 
     simp only [hq, eval_add, eval_pow, eval_sub, eval_X, eval_C]
     positivity
   exact hmul _ _ (hquad u v) (ih s.natDegree
-    (by rw [← hn, hmonic.natDegree_mul' (right_ne_zero_of_mul hf0), hdeg]; omega)
+    (by rw [← hn, hmonic.natDegree_mul' (right_ne_zero_of_mul hf0), hdeg]; omega) s
     (by rwa [leadingCoeff_mul, hmonic.leadingCoeff, one_mul] at hlc)
     (fun a ↦ (Nat.even_add.1 (rootMultiplicity_mul (x := a) hf0 ▸ hev a)).1 (hqev a)) rfl)
 
@@ -145,8 +147,8 @@ theorem forall_nonneg_iff_even_rootMultiplicity (f : R[X]) :
       even_rootMultiplicity_of_forall_eval_nonneg h⟩
   · rintro (rfl | ⟨hlc, hev⟩)
     · simp
-    · refine induction_of_even_rootMultiplicity (P := fun f ↦ ∀ a : R, 0 ≤ f.eval a)
-        (fun c hc a ↦ by simpa using hc.le) (fun p q hp hq a ↦ ?_) (fun u v a ↦ ?_) hlc hev
+    · refine induction_of_even_rootMultiplicity
+        (fun c hc a ↦ by simpa using hc.le) (fun p q hp hq a ↦ ?_) (fun u v a ↦ ?_) f hlc hev
       · rw [eval_mul]
         exact mul_nonneg (hp a) (hq a)
       · simp only [eval_add, eval_pow, eval_sub, eval_X, eval_C]
@@ -156,24 +158,28 @@ theorem forall_nonneg_iff_even_rootMultiplicity (f : R[X]) :
 property of polynomials that holds for nonnegative constants and for the quadratics
 `(X - C u) ^ 2 + C v ^ 2`, and is closed under multiplication, holds for every polynomial that is
 nonnegative on `R`. -/
-theorem induction_of_forall_eval_nonneg {P : R[X] → Prop} (hC : ∀ c, 0 ≤ c → P (C c))
-    (hmul : ∀ p q, P p → P q → P (p * q)) (hquad : ∀ u v : R, P ((X - C u) ^ 2 + C v ^ 2))
-    {f : R[X]} (hf : ∀ a, 0 ≤ f.eval a) : P f := by
+@[elab_as_elim]
+theorem induction_of_forall_eval_nonneg {motive : R[X] → Prop} (hC : ∀ c, 0 ≤ c → motive (C c))
+    (hmul : ∀ p q, motive p → motive q → motive (p * q))
+    (hquad : ∀ u v : R, motive ((X - C u) ^ 2 + C v ^ 2))
+    (f : R[X]) (hf : ∀ a, 0 ≤ f.eval a) : motive f := by
   rcases (forall_nonneg_iff_even_rootMultiplicity f).1 hf with rfl | ⟨hlc, hev⟩
   · simpa using hC 0 le_rfl
-  · exact induction_of_even_rootMultiplicity (fun c hc ↦ hC c hc.le) hmul hquad hlc hev
+  · exact induction_of_even_rootMultiplicity (fun c hc ↦ hC c hc.le) hmul hquad f hlc hev
 
 /-- **Nonnegative polynomials in one variable are sums of two squares.** A polynomial over an
 ordered real closed field is nonnegative exactly when it is a sum of two squares of polynomials
 (Bochnak–Coste–Roy, Example 6.4.2, p. 114). -/
 theorem forall_nonneg_iff_exists_eq_sq_add_sq (f : R[X]) :
     (∀ a : R, 0 ≤ f.eval a) ↔ ∃ g h : R[X], f = g ^ 2 + h ^ 2 := by
-  refine ⟨induction_of_forall_eval_nonneg (P := fun f ↦ ∃ g h : R[X], f = g ^ 2 + h ^ 2)
-    (fun c hc ↦ ?_) (fun p q ↦ ?_) fun u v ↦ ⟨_, _, rfl⟩, ?_⟩
-  · obtain ⟨s, hs⟩ := IsSquare.of_nonneg hc
-    exact ⟨C s, 0, by rw [hs, C_mul]; ring⟩
-  · rintro ⟨a, b, rfl⟩ ⟨c, d, rfl⟩
-    exact ⟨_, _, sq_add_sq_mul_sq_add_sq⟩
+  constructor
+  · intro hf
+    refine induction_of_forall_eval_nonneg
+      (fun c hc ↦ ?_) (fun p q ↦ ?_) (fun u v ↦ ⟨_, _, rfl⟩) f hf
+    · obtain ⟨s, hs⟩ := IsSquare.of_nonneg hc
+      exact ⟨C s, 0, by rw [hs, C_mul]; ring⟩
+    · rintro ⟨a, b, rfl⟩ ⟨c, d, rfl⟩
+      exact ⟨_, _, sq_add_sq_mul_sq_add_sq⟩
   · rintro ⟨g, h, rfl⟩ a
     rw [eval_add, eval_pow, eval_pow]
     positivity
