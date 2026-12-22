@@ -10,6 +10,7 @@ public import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.Data.Finsupp.WellFounded
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.TorsionFree
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.RingTheory.Flat.FiniteSubset
 
@@ -341,8 +342,7 @@ variable (K) in
 /-- The toral part `U_A^0` of Lusztig's integral form is flat over `ℤ[v, v⁻¹]`. -/
 instance flat_integralFormTorus [FaithfulSMul ℤ[T;T⁻¹] K] :
     Module.Flat ℤ[T;T⁻¹] (integralFormTorus D K) := by
-  have : Module.IsTorsionFree ℤ Y :=
-    (LinearMap.IsPerfPair.bijective_right D.pairing).1.moduleIsTorsionFree _ (map_zsmul _)
+  have := D.isTorsionFree_right
   rw [integralFormTorus_eq_map]
   exact Module.Flat.of_linearEquiv ((integralToralSubalgebra K Y).equivMapOfInjective _
     (torusAlgHom_injective D (laurentParameter K))).symm.toLinearEquiv
