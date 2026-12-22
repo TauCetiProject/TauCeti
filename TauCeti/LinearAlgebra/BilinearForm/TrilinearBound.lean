@@ -137,14 +137,6 @@ private theorem apply_smul_add_smul (hl : ∀ u v w, T u v w = T v u w)
     hr x x y, hl x y x, hr y y x, hl y x y, cubic]
   ring
 
-/-- Polarization: `T a b c` is determined by the values `T a z z`. -/
-private theorem four_mul_apply (hr : ∀ u v w, T u v w = T u w v) (a b c : E) :
-    4 * T a b c = T a (b + c) (b + c) - T a (b - c) (b - c) := by
-  have hs : LinearMap.BilinForm.IsSymm (T a) := ⟨hr a⟩
-  rw [sub_eq_add_neg b, hs.apply_add_self, hs.apply_add_self]
-  simp only [map_neg, LinearMap.neg_apply]
-  ring
-
 /-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
 `T d h h` is a weighted average of values of `T` on three `Q`-unit vectors of the span of `h` and
 the `Q`-orthogonal complement of `h` in the span of `d` and `h`. -/
@@ -241,21 +233,6 @@ private theorem abs_apply_le_of_apply_self_eq_one (hQ : Q.IsPosSemidef)
     exact hdiag h hh
   exact abs_apply_le_of_abs_lt_one hQ.isSymm hl hr hdiag hd hh (by linarith) (by linarith)
 
-/-- Rescaling: a bound at `Q`-unit vectors for a function of degree one in its first argument and
-degree `k` in its second gives the homogeneous bound at all vectors of positive `Q`-value. -/
-private theorem abs_le_of_forall_unit {F : E → E → ℝ} {N : ℝ} {k : ℕ}
-    (hF : ∀ (a b : ℝ) u v, F (a • u) (b • v) = a * b ^ k * F u v)
-    (h : ∀ u v, Q u u = 1 → Q v v = 1 → |F u v| ≤ N) {u v : E} (hu : 0 < Q u u)
-    (hv : 0 < Q v v) : |F u v| ≤ N * √(Q u u) * √(Q v v) ^ k := by
-  have ha := Real.sqrt_pos.mpr hu
-  have hb := Real.sqrt_pos.mpr hv
-  have hi : |F ((√(Q u u))⁻¹ • u) ((√(Q v v))⁻¹ • v)| ≤ N :=
-    h _ _ (QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu)
-      (QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hv)
-  rw [hF, abs_mul, abs_of_pos (mul_pos (inv_pos.mpr ha) (pow_pos (inv_pos.mpr hb) k)), inv_pow,
-    ← mul_inv, inv_mul_le_iff₀ (mul_pos ha (pow_pos hb k))] at hi
-  exact hi.trans_eq (by ring)
-
 /-- The mixed bound `|T d u u| ≤ M * √(Q d d) * Q u u`. -/
 private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
@@ -268,10 +245,18 @@ private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
       rw [hl d u u]
       simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag hu.symm]
     simp [hz, ← hu]
-  have hi := abs_le_of_forall_unit (F := fun a b ↦ T a b b) (N := M) (k := 2)
-    (fun a b x y ↦ by simp [sq, mul_assoc, mul_left_comm])
-    (fun _ _ hx hy ↦ abs_apply_le_of_apply_self_eq_one hQ hl hr diag hx hy) hd hu
-  rwa [Real.sq_sqrt hu.le] at hi
+  have ha := Real.sqrt_pos.mpr hd
+  have hb := Real.sqrt_pos.mpr hu
+  have hd1 : Q ((√(Q d d))⁻¹ • d) ((√(Q d d))⁻¹ • d) = 1 :=
+    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hd
+  have hu1 : Q ((√(Q u u))⁻¹ • u) ((√(Q u u))⁻¹ • u) = 1 :=
+    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu
+  have hi := abs_apply_le_of_apply_self_eq_one hQ hl hr diag hd1 hu1
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
+    abs_of_pos hb] at hi
+  field_simp at hi
+  rw [Real.sq_sqrt hu.le] at hi
+  linarith
 
 /-- The bound for a positive semidefinite symmetric `Q`. -/
 private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
@@ -284,18 +269,28 @@ private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
   · simp [hl d u v, hz u d v hu.symm, ← hu]
   rcases (hQ.isNonneg.nonneg v).eq_or_lt with hv | hv
   · simp [hr d u v, hl d v u, hz v d u hv.symm, ← hv]
-  have bound (b c : E) (hb : Q b b = 1) (hc : Q c c = 1) : |T d b c| ≤ M * √(Q d d) := by
-    have hp : Q (b + c) (b + c) + Q (b - c) (b - c) = 4 := by
-      rw [sub_eq_add_neg, hQ.isSymm.apply_add_self, hQ.isSymm.apply_add_self]
-      simp only [map_neg, LinearMap.neg_apply, neg_neg, hb, hc]
-      ring
-    have hi := (abs_sub _ _).trans (add_le_add (abs_apply_self_le hQ hl hr diag d (b + c))
-      (abs_apply_self_le hQ hl hr diag d (b - c)))
-    rw [← four_mul_apply hr, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4), ← mul_add,
-      hp] at hi
-    linarith
-  simpa using abs_le_of_forall_unit (F := fun a b ↦ T d a b) (k := 1)
-    (fun a b x y ↦ by simp [mul_assoc, mul_left_comm]) bound hu hv
+  -- Polarize at `√(Q v v) • u` and `√(Q u u) • v`, which have the same `Q`-value.
+  set x := √(Q v v) • u with hx
+  set y := √(Q u u) • v with hy
+  have hs : LinearMap.BilinForm.IsSymm (T d) := ⟨hr d⟩
+  have hpol : T d (x + y) (x + y) - T d (x - y) (x - y) = 4 * T d x y := by
+    rw [sub_eq_add_neg x, hs.apply_add_self, hs.apply_add_self]
+    simp only [map_neg, LinearMap.neg_apply]
+    ring
+  have hp : Q (x + y) (x + y) + Q (x - y) (x - y) = 4 * (√(Q u u) * √(Q v v)) ^ 2 := by
+    rw [sub_eq_add_neg x, hQ.isSymm.apply_add_self, hQ.isSymm.apply_add_self]
+    simp only [hx, hy, map_neg, LinearMap.neg_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    linear_combination (-2 * √(Q v v) ^ 2) * Real.sq_sqrt hu.le +
+      (-2 * √(Q u u) ^ 2) * Real.sq_sqrt hv.le
+  have hi := (abs_sub _ _).trans (add_le_add (abs_apply_self_le hQ hl hr diag d (x + y))
+    (abs_apply_self_le hQ hl hr diag d (x - y)))
+  have ha := Real.sqrt_pos.mpr hu
+  have hb := Real.sqrt_pos.mpr hv
+  rw [hpol, ← mul_add, hp] at hi
+  simp only [hx, hy, map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul,
+    abs_of_pos (by norm_num : (0 : ℝ) < 4), abs_of_pos ha, abs_of_pos hb] at hi
+  refine le_of_mul_le_mul_left ?_ (mul_pos (by norm_num : (0 : ℝ) < 4) (mul_pos ha hb))
+  exact le_of_eq_of_le (by ring) (hi.trans_eq (by ring))
 
 /-- If `T` is controlled on the diagonal by a bilinear form `Q` with `Q u₀ u₀ < 0` for some `u₀`,
 then `T = 0`: on the line `u₀ + s w`, `Q (u₀ + s w) (u₀ + s w) < 0` for `s` in a nonempty open
@@ -324,15 +319,10 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
       (hvan _ (by rw [abs_of_pos hpos]; linarith))
       (hvan _ (by rw [abs_neg, abs_of_pos hpos]; linarith))
       (hvan _ (by rw [abs_of_pos (by positivity)]; linarith))).2.2.2
-  have hcub (x y : E) (s : ℝ) : cubic (T x x x) (T y x x) (T x y y) (T y y y) 1 s = 0 := by
-    have := hww ((1 : ℝ) • x + s • y)
-    rwa [apply_smul_add_smul hl hr] at this
-  have hC (x y : E) : T x y y = 0 :=
-    (eq_zero_of_cubic_eq_zero one_ne_zero (hcub x y 0) (hcub x y 1) (hcub x y (-1))
-      (hcub x y _)).2.2.1
-  have := four_mul_apply hr a b c
-  rw [hC a, hC a] at this
-  linarith
+  -- So `T a = 0` by the lemma on null vectors, applied to the zero form.
+  have hT : T a = 0 := apply_eq_zero_of_apply_self_eq_zero (Q := 0) (M := 0)
+    LinearMap.BilinForm.isPosSemidef_zero hl hr (fun u ↦ by simp [hww]) (by simp)
+  simp [hT]
 
 end AddCommGroup
 
