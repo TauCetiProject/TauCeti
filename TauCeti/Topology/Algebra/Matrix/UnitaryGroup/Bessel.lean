@@ -45,8 +45,8 @@ locally compact, and `G_N` is σ-compact when the field is.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
 * `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
-* `Matrix.continuous_sectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of the
-  isotropic cone of a floor depend continuously on the group element, and the section is closed.
+* `Matrix.continuous_floorSectionPoint`, `Matrix.isClosed_floorSection`: the points of a section of
+  the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
@@ -192,11 +192,11 @@ section FloorSection
 variable {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R}
 
 omit [T1Space R] in
-/-- The point `c n⁻¹ e*_a` of a section (`TauCeti.sectionPoint`) is continuous in `n`. -/
+/-- The point `c n⁻¹ e*_a` of a section (`TauCeti.floorSectionPoint`) is continuous in `n`. -/
 @[fun_prop]
-theorem continuous_sectionPoint [IsTopologicalRing R] (a : Fin ϱ) (c : R) :
-    Continuous (sectionPoint (T := T) a c) := by
-  simp_rw [funext (sectionPoint_def (T := T) a c)]
+theorem continuous_floorSectionPoint [IsTopologicalRing R] (a : Fin ϱ) (c : R) :
+    Continuous (floorSectionPoint (T := T) a c) := by
+  simp_rw [funext (floorSectionPoint_def (T := T) a c)]
   exact ((unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec
     continuous_const).const_smul c
 

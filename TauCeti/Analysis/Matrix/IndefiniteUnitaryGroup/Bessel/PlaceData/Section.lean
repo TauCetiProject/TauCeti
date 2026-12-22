@@ -20,37 +20,35 @@ Let `A` be a place (`TauCeti.HermitianPlace`), `h = splitGram ϱ T` the split fo
 `T`, and `V_a` the span of the basis vectors of floor at least `a`, for `a < ϱ`. The section at `c`
 (`TauCeti.floorSection`) is the set of the isotropic vectors `y ∈ V_a` with `h(e_a, y) = c`. For a
 unit `c` the Heisenberg group `𝒩_a` of floor `a` parametrises it by `n ↦ c n⁻¹ e*_a`
-(`TauCeti.sectionPoint`).
+(`TauCeti.floorSectionPoint`).
 
-The **section measure** at a unit `c` (`TauCeti.HermitianPlace.sectionMeasure`) is the image of the
-Heisenberg measure `η_a` under `n ↦ c n⁻¹ e*_a`, times `|c|^r`, where `|c|` is the modulus of `c`
-and `r` the number of basis vectors of floor at least `a + 1`. With this factor the quadric measure
-of floor `a` on the isotropic vectors is the integral of the section measures over the units
+The **section measure** at a unit `c` (`TauCeti.HermitianPlace.floorSectionMeasure`) is the image of
+the Heisenberg measure `η_a` under `n ↦ c n⁻¹ e*_a`, times `|c|^r`, where `|c|` is the modulus of
+`c` and `r` the number of basis vectors of floor at least `a + 1`. With this factor the quadric
+measure of floor `a` on the isotropic vectors is the integral of the section measures over the units
 `c ∈ Aˣ`, for the pullback of the Haar measure of `A` along `Aˣ → A`
 (`TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_zero`). Almost every element of a place is a
 unit, so this is integration over `c ∈ A` with the non-units left out.
 
 ## Main definitions
 
-* `TauCeti.HermitianPlace.sectionMeasure`: the measure on the section at a unit `c`.
+* `TauCeti.HermitianPlace.floorSectionMeasure`: the measure on the section at a unit `c`.
 
 ## Main results
 
-* `TauCeti.HermitianPlace.sectionPoint_floorHeisenbergParam`: the coordinates of `c n⁻¹ e*_a` for a
-  Heisenberg element `n = ν_a(v, β)`.
-* `TauCeti.HermitianPlace.ae_sectionMeasure`: the section measure at `c` is carried by the section
-  at `c`.
+* `TauCeti.HermitianPlace.ae_floorSectionMeasure_mem_floorSection`: the section measure at `c` is
+  carried by the section at `c`.
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_zero`: the quadric measure of floor `a` on
   the isotropic vectors is the integral of the section measures over the units.
 
 ## Attribution
 
 Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
-(Apache 2.0), file `src/New/Spanning/Frames/QuadricVolumes.lean`, declarations
-`New.Floors.sectionMeasure` and `New.Floors.exists_sectionPoint_heisenbergElem_eq`. That project
-descends from grh-lean (https://github.com/lsernau/grh-lean,
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), whose file
-`grh/src/New/Spanning/Frames/QuadricVolumes.lean` has the integral formula, as
+(Apache 2.0), file `src/New/Spanning/Frames/QuadricVolumes.lean`, declaration
+`New.Floors.sectionMeasure`. That project descends from grh-lean
+(https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), whose file `grh/src/New/Spanning/Frames/QuadricVolumes.lean`
+has the integral formula, as
 `New.Floors.PlaceData.lintegral_floorQuadricMeasure_eq`. There the section measure is defined for
 all `c ∈ A`, with a modulus that is infinite at the non-units, and the integral is over `A`.
 -/
@@ -68,62 +66,48 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
   [LocallyCompactSpace A] [MeasureSpace A] (P : HermitianPlace A) {ϱ : ℕ} {μ : Type*} [Fintype μ]
   [DecidableEq μ] {T : Matrix μ μ A} (hT : T.IsHermitian) (a : Fin ϱ)
 
-/-- For the Heisenberg element `n = ν_a(v, β)`, the point `c n⁻¹ e*_a` is
-`c (e*_a - v - (β + star (τ h(v, v))) e_a)`. -/
-theorem sectionPoint_floorHeisenbergParam (c : A)
-    (p : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → A) × skewAdjoint A) :
-    sectionPoint a c (P.floorHeisenbergParam hT a p) =
-      c • (Pi.single (.inr (.inr a)) 1 - Function.extend Subtype.val p.1 0 -
-        ((p.2 : A) + star (P.τ * (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
-          splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0))) • Pi.single (.inl a) 1) := by
-  rw [sectionPoint_def, floorHeisenbergParam_def, floorHeisenbergElement_inv,
-    floorHeisenbergElement_mulVec_single_eStar]
-  simp only [Pi.neg_apply, extend_floor_apply_e, neg_zero, star_zero, sub_zero, star_neg,
-    neg_dotProduct, mulVec_neg, dotProduct_neg, neg_neg]
-  congr 1
-  module
-
 /-- The **section measure** at a unit `c`: the measure `dy / dc = |c|^r dη_a(n)` on the isotropic
 vectors `y = c n⁻¹ e*_a` with `h(e_a, y) = c`, where `η_a` is the Heisenberg measure of floor `a`
 and `r = #μ + 2 (ϱ - (a + 1))` is the number of basis vectors of floor at least `a + 1`
 (`TauCeti.card_subtype_le_splitFloor`). -/
-noncomputable def sectionMeasure (c : Aˣ) : Measure (SplitIndex ϱ μ → A) :=
+noncomputable def floorSectionMeasure (c : Aˣ) : Measure (SplitIndex ϱ μ → A) :=
   (distribHaarChar A c : ℝ≥0∞) ^ (Fintype.card μ + 2 * (ϱ - (a + 1))) •
-    (P.floorHeisenbergMeasure hT a).map (sectionPoint a (c : A))
+    (P.floorHeisenbergMeasure hT a).map (floorSectionPoint a (c : A))
 
 /-- The section measure as a multiple of an image of the Heisenberg measure. -/
-theorem sectionMeasure_def (c : Aˣ) : P.sectionMeasure hT a c =
+theorem floorSectionMeasure_def (c : Aˣ) : P.floorSectionMeasure hT a c =
     (distribHaarChar A c : ℝ≥0∞) ^ (Fintype.card μ + 2 * (ϱ - (a + 1))) •
-      (P.floorHeisenbergMeasure hT a).map (sectionPoint a (c : A)) := (rfl)
+      (P.floorHeisenbergMeasure hT a).map (floorSectionPoint a (c : A)) := (rfl)
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 omit [ContinuousStar A] in
 /-- Integrals for the section measure are integrals over the Heisenberg group. -/
-theorem lintegral_sectionMeasure (c : Aˣ) {f : (SplitIndex ϱ μ → A) → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ y, f y ∂P.sectionMeasure hT a c =
+theorem lintegral_floorSectionMeasure (c : Aˣ) {f : (SplitIndex ϱ μ → A) → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ y, f y ∂P.floorSectionMeasure hT a c =
       (distribHaarChar A c : ℝ≥0∞) ^ (Fintype.card μ + 2 * (ϱ - (a + 1))) *
-        ∫⁻ n, f (sectionPoint a (c : A) n) ∂P.floorHeisenbergMeasure hT a := by
-  rw [sectionMeasure_def, lintegral_smul_measure, smul_eq_mul,
-    lintegral_map hf (continuous_sectionPoint a (c : A)).measurable]
+        ∫⁻ n, f (floorSectionPoint a (c : A) n) ∂P.floorHeisenbergMeasure hT a := by
+  rw [floorSectionMeasure_def, lintegral_smul_measure, smul_eq_mul,
+    lintegral_map hf (continuous_floorSectionPoint a (c : A)).measurable]
 
 /-- The section measure at `c` is carried by the section at `c`. -/
-theorem ae_sectionMeasure (c : Aˣ) :
-    ∀ᵐ y ∂P.sectionMeasure hT a c, y ∈ floorSection T a (c : A) := by
+theorem ae_floorSectionMeasure_mem_floorSection (c : Aˣ) :
+    ∀ᵐ y ∂P.floorSectionMeasure hT a c, y ∈ floorSection T a (c : A) := by
   refine Measure.ae_smul_measure ?_ _
   rw [ae_map_iff (p := (· ∈ floorSection T a (c : A)))
-      (continuous_sectionPoint a (c : A)).measurable.aemeasurable
+      (continuous_floorSectionPoint a (c : A)).measurable.aemeasurable
       (isClosed_floorSection T a (c : A)).measurableSet,
     P.floorHeisenbergMeasure_def hT a, (P.measurableEmbedding_floorHeisenbergParam hT a).ae_map_iff]
   refine .of_forall fun p ↦ mem_floorSection.2
-    ⟨star_sectionPoint_dotProduct_splitGram_mulVec a _ _, ?_, fun i hi ↦ ?_⟩
-  · rw [sectionPoint_floorHeisenbergParam]
+    ⟨star_floorSectionPoint_dotProduct_splitGram_mulVec a _ _, ?_, fun i hi ↦ ?_⟩
+  · rw [floorSectionPoint_floorHeisenbergParam]
     simp
   · have h₁ : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
     have h₂ : i ≠ .inl a := by rintro rfl; simp at hi
     have h₃ : Function.extend Subtype.val p.1 (0 : SplitIndex ϱ μ → A) i = 0 :=
       Function.extend_val_apply' (p := (a + 1 ≤ splitFloor ·)) (by omega)
-    rw [sectionPoint_floorHeisenbergParam]
+    rw [floorSectionPoint_floorHeisenbergParam]
     simp [h₁, h₂, h₃]
 
 end HermitianPlace
@@ -140,7 +124,7 @@ theorem HyperbolicBasis.lintegral_floorQuadricMeasure_zero {A : Type*} [CommRing
     (hu : T.det = u) (h_mod : distribHaarChar A u = 1) {f : (BesselIndex ϱ κ → A) → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ y, f y ∂F.floorQuadricMeasure P ϱ a 0 =
-      ∫⁻ c : Aˣ, ∫⁻ y, f y ∂P.sectionMeasure hT a c ∂(volume : Measure A).comap Units.val := by
+      ∫⁻ c : Aˣ, ∫⁻ y, f y ∂P.floorSectionMeasure hT a c ∂(volume : Measure A).comap Units.val := by
   have := P.isAddHaarMeasure_volume
   have hO : Measurable (frameOrbitPoint (T := T) a.castSucc) := by fun_prop
   have hg : Measurable fun p : Aˣ × unitaryGroupOf (splitGram ϱ T) ↦
@@ -152,7 +136,7 @@ theorem HyperbolicBasis.lintegral_floorQuadricMeasure_zero {A : Type*} [CommRing
   rw [Measure.unitsModulusMeasure_def,
     lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hfO.lintegral_prod_right']
   refine lintegral_congr fun c ↦ ?_
-  rw [P.lintegral_sectionMeasure hT a c hf]
+  rw [P.lintegral_floorSectionMeasure hT a c hf]
   simp only [Pi.mul_apply, Function.comp_apply, frameOrbitPoint_floorWeylElement_inv_mul,
     Fintype.card_sum, Fintype.card_unit]
 
