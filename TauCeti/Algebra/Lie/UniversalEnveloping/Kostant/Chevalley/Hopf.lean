@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.MixedBasis.Coalgebra
 public import TauCeti.Algebra.Lie.Chevalley.SignComparison
 public import TauCeti.Algebra.Lie.BaseChange.Hom
-import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
+import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # The full-lattice Kostant form as an integral Hopf algebra
@@ -27,19 +28,19 @@ this basis and transports the form along the changes of choices.
   `Module.Basis.pbwKostantLatticeCoalgebra`, is the Kostant form as a coalgebra.
 * The antipode reverses the order of the factors, multiplies the root divided powers of degree `n`
   by `(-1) ^ n` and replaces the binomial coefficients of `H` by those of `-H`.
-* Multiplication respects the total degree: the product of basis vectors of degrees `m` and `n` is
-  an integral combination of basis vectors of degree at most `m + n`.
 * An integral Lie isomorphism between the Chevalley Lie algebras of two tables that fixes `Y` and
   multiplies the root vectors by signs restricts to a Hopf isomorphism that sends each basis vector
-  to a signed basis vector. With prescribed signs on
-  the simple roots of a base, such an isomorphism exists for any two tables, and it can be composed
-  with a rational realization of the Lie algebra, such as the Geck realization of
-  `RootPairing.ChevalleyLieAlgebra.frameHom`.
+  to a signed basis vector. With prescribed signs on the simple roots of a base, such an
+  isomorphism exists for any two tables. It can be composed with a rational realization of the Lie
+  algebra, such as `TauCeti.IsChevalleySystem.fullFrameEquiv` over `ℚ`. This lifts to Kostant
+  forms the comparison of integral frames with prescribed signs
+  `RootPairing.ChevalleyLieAlgebra.exists_frameLatticeEquiv`.
 
-The other changes of choices need no new statement. Two enumerations `s` give two bases of the
-same Kostant form. Two bases of `Y` give Cartan families with the same integral span, hence the
-same Kostant form by `TauCeti.UniversalEnvelopingAlgebra.kostantForm_eq_of_cartan_span_eq`, and
-`TauCeti.UniversalEnvelopingAlgebra.kostantFormEquivOfEq` identifies their Hopf structures.
+Two enumerations `s` give two bases of the same Kostant form, compared by the integral change of
+coordinates `RootPairing.ChevalleyLieAlgebra.kostantFormOrderChange`. Two bases of `Y` give Cartan
+families with the same integral span, hence the same Kostant form by
+`TauCeti.UniversalEnvelopingAlgebra.kostantForm_eq_of_cartan_span_eq`, and
+`TauCeti.UniversalEnvelopingAlgebra.kostantFormBialgEquivOfEq` identifies their Hopf structures.
 
 ## Main results
 
@@ -48,7 +49,6 @@ same Kostant form by `TauCeti.UniversalEnvelopingAlgebra.kostantForm_eq_of_carta
   `RootPairing.ChevalleyLieAlgebra.antipode_kostantFormBasis`: the Hopf operations on the basis.
 * `RootPairing.ChevalleyLieAlgebra.pbwKostantLatticeCoalgEquiv`: the coalgebra comparison with the
   mixed PBW lattice.
-* `RootPairing.ChevalleyLieAlgebra.kostantFormBasis_repr_mul_eq_zero`: the degree filtration.
 * `RootPairing.ChevalleyLieAlgebra.kostantFormSignEquiv` and
   `RootPairing.ChevalleyLieAlgebra.exists_kostantFormSignEquiv`: transport between tables.
 
@@ -83,14 +83,6 @@ local notation "H[" c "]" => (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)
 
-/-- The integral basis of the Kostant form is the mixed PBW basis of the enumerated Chevalley basis,
-read through the equality of the two lattices. -/
-private theorem coe_kostantFormBasis_eq (a : Fin r → ℕ) :
-    (kostantFormBasis c bY s a : U) =
-      ((enumeratedBasis c bY s).pbwKostantLatticeBasis {k | (s k).isRight} a : U) := by
-  rw [kostantFormBasis_apply, Basis.coe_pbwKostantLatticeBasis, pbwKostantBasis_enumeratedBasis,
-    SubmonoidClass.coe_list_prod, List.map_ofFn, Function.comp_def]
-
 /-- **The coproduct of the integral PBW basis.** Each exponent splits independently into two parts
 with coefficient one, and both tensor legs keep the order of the enumeration. -/
 theorem comul_kostantFormBasis (a : Fin r → ℕ) :
@@ -101,30 +93,43 @@ theorem comul_kostantFormBasis (a : Fin r → ℕ) :
   simp only [kostantFormBasis_apply, kostantForm_comul, AlgHom.toLinearMap_apply]
   exact kostantFormComul_prod_ofFn_generator _ _ s a
 
-/-- **The counit of the integral PBW basis** is one at the zero exponent and zero elsewhere. -/
+/-- **The counit of the integral PBW basis** is one at the zero exponent and zero elsewhere.
+This is a `simp↓` rule, so that it fires before `kostantFormBasis_apply` expands the vector. -/
+@[simp↓]
 theorem counit_kostantFormBasis (a : Fin r → ℕ) :
     Coalgebra.counit (R := ℤ) (kostantFormBasis c bY s a) = if a = 0 then 1 else 0 := by
   apply Int.cast_injective (α := ℚ)
   rw [kostantForm_counit, AlgHom.toLinearMap_apply, intCast_kostantFormCounit_apply,
-    coe_kostantFormBasis_eq, ← Basis.intCast_counit_pbwKostantLattice,
-    Basis.counit_pbwKostantLatticeBasis]
+    coe_kostantFormBasis_eq_coe_pbwKostantLatticeBasis,
+    ← Basis.intCast_counit_pbwKostantLattice, Basis.counit_pbwKostantLatticeBasis]
+
+/-- The inclusion of the mixed PBW lattice of the enumerated basis in its Kostant form is
+bijective. -/
+private theorem pbwKostantLatticeToKostantForm_enumeratedBasis_bijective :
+    Function.Bijective
+      ((enumeratedBasis c bY s).pbwKostantLatticeToKostantForm {k | (s k).isRight}) := by
+  refine ⟨Basis.pbwKostantLatticeToKostantForm_injective _ _, ?_⟩
+  rintro ⟨x, hx⟩
+  refine ⟨⟨x, ?_⟩, Subtype.ext (Basis.coe_pbwKostantLatticeToKostantForm _ _ _)⟩
+  rwa [pbwKostantLattice_enumeratedBasis, AddSubgroup.mem_toIntSubmodule,
+    Subring.mem_toAddSubgroup, ← kostantForm_enumeratedBasis c bY s]
 
 /-- The mixed PBW lattice of the enumerated Chevalley basis, with its coalgebra
 `Module.Basis.pbwKostantLatticeCoalgebra`, is the Kostant form with the coalgebra of its Hopf
-algebra structure: the identification of the two lattices is a coalgebra equivalence. -/
+algebra structure: the inclusion `Module.Basis.pbwKostantLatticeToKostantForm` is a coalgebra
+equivalence. -/
 noncomputable def pbwKostantLatticeCoalgEquiv :
     (enumeratedBasis c bY s).pbwKostantLattice {k | (s k).isRight} ≃ₗc[ℤ]
-      kostantForm E[c] H[c] where
-  __ := ((enumeratedBasis c bY s).pbwKostantLatticeBasis _).equiv (kostantFormBasis c bY s)
-    (Equiv.refl _)
-  counit_comp := ((enumeratedBasis c bY s).pbwKostantLatticeBasis _).ext fun a ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      Basis.equiv_apply, Equiv.refl_apply, counit_kostantFormBasis,
-      Basis.counit_pbwKostantLatticeBasis]
-  map_comp_comul := ((enumeratedBasis c bY s).pbwKostantLatticeBasis _).ext fun a ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-      Basis.equiv_apply, Equiv.refl_apply, Basis.comul_pbwKostantLatticeBasis,
-      comul_kostantFormBasis, map_sum, TensorProduct.map_tmul]
+      kostantForm E[c] H[c] :=
+  (CoalgEquiv.ofBijective (pbwKostantLatticeToKostantForm_enumeratedBasis_bijective c bY s)).trans
+    (kostantFormBialgEquivOfEq _ _ (kostantForm_enumeratedBasis c bY s)).toCoalgEquiv
+
+/-- The coalgebra comparison is the identity on underlying elements of the enveloping algebra. -/
+@[simp]
+theorem coe_pbwKostantLatticeCoalgEquiv_apply
+    (x : (enumeratedBasis c bY s).pbwKostantLattice {k | (s k).isRight}) :
+    (pbwKostantLatticeCoalgEquiv c bY s x : U) = x := by
+  simp [pbwKostantLatticeCoalgEquiv]
 
 /-- The coalgebra comparison sends the mixed PBW basis to the integral basis of the Kostant
 form. -/
@@ -133,23 +138,8 @@ theorem pbwKostantLatticeCoalgEquiv_pbwKostantLatticeBasis (a : Fin r → ℕ) :
     pbwKostantLatticeCoalgEquiv c bY s
         ((enumeratedBasis c bY s).pbwKostantLatticeBasis {k | (s k).isRight} a) =
       kostantFormBasis c bY s a :=
-  -- The coalgebra equivalence is built on `Basis.equiv`, whose computation rule applies.
-  Basis.equiv_apply _ a _ _
-
-/-- The coalgebra comparison is the identity on underlying elements of the enveloping algebra. -/
-@[simp]
-theorem coe_pbwKostantLatticeCoalgEquiv_apply
-    (x : (enumeratedBasis c bY s).pbwKostantLattice {k | (s k).isRight}) :
-    (pbwKostantLatticeCoalgEquiv c bY s x : U) = x := by
-  have h : (kostantForm E[c] H[c]).subtype.toAddMonoidHom.toIntLinearMap ∘ₗ
-      (pbwKostantLatticeCoalgEquiv c bY s).toLinearMap = Submodule.subtype _ :=
-    ((enumeratedBasis c bY s).pbwKostantLatticeBasis _).ext fun a ↦ by
-      simp only [RingHom.toAddMonoidHom_eq_coe, CoalgHom.toLinearMap_eq_ofClass,
-        LinearMap.coe_comp, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass,
-        Subring.coe_subtype, LinearMap.coe_ofClass, CoalgEquiv.coe_toCoalgHom, Function.comp_apply,
-        pbwKostantLatticeCoalgEquiv_pbwKostantLatticeBasis, coe_kostantFormBasis_eq,
-        Submodule.subtype_apply]
-  exact LinearMap.congr_fun h x
+  Subtype.ext <| by
+    rw [coe_pbwKostantLatticeCoalgEquiv_apply, coe_kostantFormBasis_eq_coe_pbwKostantLatticeBasis]
 
 /-- **The antipode of the integral PBW basis.** It reverses the order of the factors and applies
 the antipode to each of them; see `TauCeti.UniversalEnvelopingAlgebra.antipode_kostantGenerator_inl`
@@ -162,40 +152,6 @@ theorem antipode_kostantFormBasis (a : Fin r → ℕ) :
   rw [kostantFormBasis_apply, ← HopfAlgebra.antipodeAlgHomOp_apply, map_list_prod,
     MulOpposite.op_list_prod]
   simp [List.map_ofFn, Function.comp_def, List.map_reverse]
-
-/-- A basis vector of the Kostant form lies in the integral span of the words in the generators
-of total degree at most its total exponent. -/
-private theorem coe_kostantFormBasis_mem_weightedWordSpan (a : Fin r → ℕ) :
-    (kostantFormBasis c bY s a : U) ∈ weightedWordSpan ℤ
-      (fun p : (ι ⊕ J) × ℕ ↦ (kostantGenerator E[c] H[c] p.1 p.2 : U)) Prod.snd (∑ k, a k) := by
-  rw [kostantFormBasis_apply, SubmonoidClass.coe_list_prod, List.map_ofFn]
-  simpa [List.map_ofFn, Function.comp_def, List.sum_ofFn] using
-    prod_mem_weightedWordSpan ℤ (fun p : (ι ⊕ J) × ℕ ↦ (kostantGenerator E[c] H[c] p.1 p.2 : U))
-      Prod.snd (List.ofFn fun k ↦ (s k, a k)) (d := ∑ k, a k) (by simp [List.sum_ofFn])
-
-/-- **The integral PBW basis is filtered by total degree.** The product of two basis vectors of
-total degrees `m` and `n` is an integral combination of basis vectors of total degree at most
-`m + n`. -/
-theorem kostantFormBasis_repr_mul_eq_zero {a b d : Fin r → ℕ}
-    (hd : ∑ k, a k + ∑ k, b k < ∑ k, d k) :
-    (kostantFormBasis c bY s).repr (kostantFormBasis c bY s a * kostantFormBasis c bY s b) d =
-      0 := by
-  have hmul := mul_mem_weightedWordSpan ℤ _ _ (coe_kostantFormBasis_mem_weightedWordSpan c bY s a)
-    (coe_kostantFormBasis_mem_weightedWordSpan c bY s b)
-  rw [weightedWordSpan_kostantGenerator_eq_orderedFactorSpan c bY s, orderedFactorSpan_def,
-    ← Subring.coe_mul] at hmul
-  -- The ordered products of bounded degree are the images of the basis vectors of bounded degree.
-  let φ := (kostantForm E[c] H[c]).subtype.toAddMonoidHom.toIntLinearMap
-  have hset : {x | ∃ a' : Fin r → ℕ, ∑ k, a' k ≤ ∑ k, a k + ∑ k, b k ∧
-      (List.ofFn fun k ↦ (kostantGenerator E[c] H[c] (s k) (a' k) : U)).prod = x} =
-      φ '' (kostantFormBasis c bY s '' {d' | ∑ k, d' k ≤ ∑ k, a k + ∑ k, b k}) := by
-    ext x
-    simp [φ, kostantFormBasis_apply, SubmonoidClass.coe_list_prod, List.map_ofFn,
-      Function.comp_def]
-  rw [hset, Submodule.span_image, Submodule.mem_map] at hmul
-  obtain ⟨y, hy, hyx⟩ := hmul
-  obtain rfl : y = _ := Subtype.ext hyx
-  exact Finsupp.notMem_support_iff.1 fun h ↦ (((Basis.mem_span_image _).1 hy h).trans_lt hd).false
 
 end Hopf
 
@@ -211,19 +167,25 @@ variable {c c' : P.ChevalleyConstants} (bY : Basis J ℤ Y) {r : ℕ} (s : Fin r
 local notation "E[" c "]" => (fun i : ι ↦ (1 : ℚ) ⊗ₜ[ℤ] root c i)
 local notation "H[" c "]" => (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
 
+include hr in
+/-- The rational extension of `f` multiplies the root vectors by the signs `u`. -/
+private theorem baseChange_root (i : ι) :
+    LieEquiv.baseChange ℚ f (E[c] i) = (u i : ℤ) • E[c'] i := by
+  rw [LieEquiv.baseChange_tmul, hr, TensorProduct.tmul_smul]
+
+include hy in
+/-- The rational extension of `f` fixes the Cartan vectors. -/
+private theorem baseChange_cartan (j : J) : LieEquiv.baseChange ℚ f (H[c] j) = H[c'] j := by
+  rw [LieEquiv.baseChange_tmul, hy]
+
 include hy hr in
 /-- The rational extension of `f` maps the generators of the Kostant form of `c` to signed
 generators of the Kostant form of `c'`, so the two forms correspond. -/
 private theorem kostantForm_baseChange_eq :
     kostantForm (fun i ↦ LieEquiv.baseChange ℚ f (E[c] i))
       (fun j ↦ LieEquiv.baseChange ℚ f (H[c] j)) = kostantForm E[c'] H[c'] := by
-  have hE : (fun i ↦ LieEquiv.baseChange ℚ f (E[c] i)) = fun i ↦ (u i : ℤ) • E[c'] i := by
-    ext i
-    rw [LieEquiv.baseChange_tmul, hr, TensorProduct.tmul_smul]
-  have hH : (fun j ↦ LieEquiv.baseChange ℚ f (H[c] j)) = H[c'] := by
-    ext j
-    rw [LieEquiv.baseChange_tmul, hy]
-  rw [hE, hH, kostantForm_units_zsmul]
+  simp only [baseChange_root f u hr, baseChange_cartan bY f hy]
+  simpa using kostantForm_units_smul E[c'] H[c'] u fun _ ↦ 1
 
 /-- **Transport of the Kostant form along a change of signs.** An integral Lie isomorphism between
 the Chevalley Lie algebras of two tables of Chevalley constants that fixes `Y` and multiplies each
@@ -231,7 +193,7 @@ root vector by a sign restricts to an integral Hopf isomorphism of their Kostant
 noncomputable def kostantFormSignEquiv :
     kostantForm E[c] H[c] ≃ₐc[ℤ] kostantForm E[c'] H[c'] :=
   (kostantFormBialgEquiv (LieEquiv.baseChange ℚ f) E[c] H[c]).trans
-    (kostantFormEquivOfEq _ _ (kostantForm_baseChange_eq bY f u hy hr))
+    (kostantFormBialgEquivOfEq _ _ (kostantForm_baseChange_eq bY f u hy hr))
 
 /-- The transport acts by the enveloping-algebra map of the rational extension of `f`. -/
 @[simp]
@@ -250,43 +212,50 @@ theorem kostantFormSignEquiv_kostantGenerator (p : ι ⊕ J) (n : ℕ) :
   rw [coe_kostantFormSignEquiv_apply, AddSubgroupClass.coe_zsmul]
   rcases p with i | j
   · rw [coe_kostantGenerator_inl, coe_kostantGenerator_inl, Associative.map_dividedPower,
-      map_ι, LieEquiv.coe_toLieHom, LieEquiv.baseChange_tmul, hr, TensorProduct.tmul_smul,
-      map_zsmul, Associative.dividedPower_zsmul, Sum.elim_inl]
+      map_ι, LieEquiv.coe_toLieHom, baseChange_root f u hr, map_zsmul,
+      Associative.dividedPower_zsmul, Sum.elim_inl]
   · rw [coe_kostantGenerator_inr, coe_kostantGenerator_inr, Ring.map_choose, map_ι,
-      LieEquiv.coe_toLieHom, LieEquiv.baseChange_tmul, hy, Sum.elim_inr]
-    simp
+      LieEquiv.coe_toLieHom, baseChange_cartan bY f hy, Sum.elim_inr, Pi.one_apply,
+      Units.val_one, one_pow, one_smul]
 
 /-- **The transport of the integral PBW basis.** A basis vector is sent to the basis vector with
-the same exponents, multiplied by the product of the signs of its root factors. -/
+the same exponents, multiplied by a product of signs: a root of sign `u` with exponent `n`
+contributes `u ^ n`, and each toral factor contributes `1`. -/
 theorem kostantFormSignEquiv_kostantFormBasis (a : Fin r → ℕ) :
     kostantFormSignEquiv bY f u hy hr (kostantFormBasis c bY s a) =
       (∏ k, ((Sum.elim u 1 (s k) : ℤˣ) : ℤ) ^ a k) • kostantFormBasis c' bY s a := by
-  rw [kostantFormBasis_apply, kostantFormBasis_apply, map_list_prod, List.map_ofFn]
+  rw [kostantFormBasis_apply, kostantFormBasis_apply, map_list_prod, List.map_ofFn,
+    ← List.prod_ofFn, List.ofFn_eq_map, List.ofFn_eq_map, List.ofFn_eq_map]
   simp only [Function.comp_def, kostantFormSignEquiv_kostantGenerator]
-  exact List.prod_ofFn_smul _ _
+  exact List.prod_hom₂ _ (· • ·) (fun _ _ _ _ ↦ (smul_mul_smul_comm _ _ _ _).symm)
+    (one_smul _ _) _ _
 
 /-- **Root-choice transport for the full Kostant form.** For two tables of Chevalley constants on
 one datum and signs prescribed on the simple roots of a base, the signs extend to
 opposition-invariant signs on all roots, and there is an integral Hopf isomorphism of the Kostant
-forms that multiplies each basis vector by the product of the signs of its root factors. -/
+forms that multiplies each basis vector by a product of signs: a root of sign `u` with exponent `n`
+contributes `u ^ n`, and each toral factor contributes `1`. -/
 theorem exists_kostantFormSignEquiv (c c' : P.ChevalleyConstants) (b : P.Base)
     (ε : b.support → ℤˣ) :
     ∃ (u : ι → ℤˣ) (g : kostantForm E[c] H[c] ≃ₐc[ℤ] kostantForm E[c'] H[c']),
       (∀ i : b.support, u i = ε i) ∧ (∀ i, u (P.reflectionPerm i i) = u i) ∧
       ∀ a, g (kostantFormBasis c bY s a) =
         (∏ k, ((Sum.elim u 1 (s k) : ℤˣ) : ℤ) ^ a k) • kostantFormBasis c' bY s a := by
-  obtain ⟨u, ⟨hε, f, hy, hr⟩, -⟩ := existsUnique_exists_lieEquiv c c' b ε
-  obtain ⟨hu, -⟩ := (exists_eq_twist_iff_exists_lieEquiv c c' u).2 ⟨f, hy, hr⟩
-  exact ⟨u, kostantFormSignEquiv bY f u hy hr, hε, hu,
-    kostantFormSignEquiv_kostantFormBasis bY s f u hy hr⟩
+  obtain ⟨u, ⟨hε, hu, rfl⟩, -⟩ := c.existsUnique_eq_twist c' b ε
+  exact ⟨u, kostantFormSignEquiv bY (twistLieEquiv c u hu).symm u (twistLieEquiv_symm_cartan c u hu)
+    (twistLieEquiv_symm_root c u hu), hε, hu, kostantFormSignEquiv_kostantFormBasis bY s _ _ _ _⟩
 
 /-- **Compatibility with a rational realization.** Let `R` realize the rational Chevalley Lie
-algebra of `c` as a Lie algebra `L`, for instance by the normalized frame of
-`RootPairing.ChevalleyLieAlgebra.frameHom`. With signs prescribed on the simple roots of a base,
-the Kostant form of any table `c'` is isomorphic, as an integral Hopf algebra, to the Kostant form
-in `U(L)` of the realized root vectors and Cartan vectors of `bY`, by a map that sends each basis
-vector to the image of the basis vector of `c` with the same exponents, multiplied by the product of
-the signs of its root factors. -/
+algebra of `c` as a Lie algebra `L`, for instance `TauCeti.IsChevalleySystem.fullFrameEquiv` over
+`ℚ`. With signs prescribed on the simple roots of a base, the Kostant form of any table `c'` is
+isomorphic, as an integral Hopf algebra, to the Kostant form in `U(L)` of the realized root vectors
+and Cartan vectors of `bY`. The isomorphism sends each basis vector to the image of the basis vector
+of `c` with the same exponents, multiplied by a product of signs: a root of sign `u` with exponent
+`n` contributes `u ^ n`, and each toral factor contributes `1`.
+
+This is the analogue for Kostant forms of the comparison
+`RootPairing.ChevalleyLieAlgebra.exists_frameLatticeEquiv` of integral frames with prescribed
+signs. -/
 theorem exists_kostantFormBialgEquiv_realization {L : Type*} [LieRing L] [LieAlgebra ℚ L]
     (R : ℚ ⊗[ℤ] ChevalleyLieAlgebra c ≃ₗ⁅ℚ⁆ L) (c' : P.ChevalleyConstants) (b : P.Base)
     (ε : b.support → ℤˣ) :

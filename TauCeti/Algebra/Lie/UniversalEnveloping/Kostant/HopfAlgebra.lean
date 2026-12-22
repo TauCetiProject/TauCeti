@@ -358,7 +358,10 @@ theorem coe_antipode_kostantForm (e : I → L) (h : J → L) (a : K e h) :
   rw [kostantForm_antipode, coe_kostantFormAntipodeLinearMap_apply,
     hopfAlgebraStructAntipode_eq_antipode]
 
+-- The two generator formulas are `simp↓` rules: they have to fire before `kostantForm_antipode`,
+-- which rewrites the antipode of their left-hand sides as a linear map.
 /-- The antipode multiplies a root divided power of degree `n` by `(-1) ^ n`. -/
+@[simp↓]
 theorem antipode_kostantGenerator_inl (e : I → L) (h : J → L) (i : I) (n : ℕ) :
     HopfAlgebra.antipode ℤ (kostantGenerator e h (.inl i) n) =
       (-1 : ℤ) ^ n • kostantGenerator e h (.inl i) n := by
@@ -373,6 +376,7 @@ section Antipode
 attribute [local instance] TauCeti.moduleNNRat
 
 /-- The antipode sends the binomial coefficient of a Cartan vector `H` to that of `-H`. -/
+@[simp↓]
 theorem coe_antipode_kostantGenerator_inr (e : I → L) (h : J → L) (j : J) (n : ℕ) :
     ((HopfAlgebra.antipode ℤ (kostantGenerator e h (.inr j) n) : K e h) : U) =
       Ring.choose (-_root_.UniversalEnvelopingAlgebra.ι ℚ (h j)) n := by
