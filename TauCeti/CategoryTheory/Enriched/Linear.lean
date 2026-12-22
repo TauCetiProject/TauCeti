@@ -151,11 +151,14 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft (X : C) {Y Z : C}
   let := moduleCatEnrichedOrdinaryCategory R C
   apply ModuleCat.hom_ext
   ext f
-  rw [eHomWhiskerLeft, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+  -- The hom-object of this explicit enrichment is the ordinary morphism module.
+  change X ⟶ Y at f
+  simp only [eHomWhiskerLeft, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
-    ofHom_apply_tensorUnit_one, LinearMap.toSpanSingleton_apply_one,
-    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom, Linear.rightComp_apply]
+    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom]
+  change f ≫ ((1 : R) • g) = f ≫ g
+  rw [one_smul]
 
 /-- Enriched postcomposition evaluates as ordinary composition. -/
 @[simp]
@@ -174,11 +177,14 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerRight {X Y : C} (f : X ⟶ 
   let := moduleCatEnrichedOrdinaryCategory R C
   apply ModuleCat.hom_ext
   ext g
-  rw [eHomWhiskerRight, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
+  -- The hom-object of this explicit enrichment is the ordinary morphism module.
+  change Y ⟶ Z at g
+  simp only [eHomWhiskerRight, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
     ModuleCat.MonoidalCategory.whiskerRight_apply, moduleCatEnrichedOrdinaryCategory_eHomEquiv,
-    ofHom_apply_tensorUnit_one, LinearMap.toSpanSingleton_apply_one,
-    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom, Linear.leftComp_apply]
+    moduleCatEnrichedCategory_eComp_hom_tmul, ModuleCat.hom_ofHom]
+  change ((1 : R) • f) ≫ g = f ≫ g
+  rw [one_smul]
 
 /-- Enriched precomposition evaluates as ordinary composition. -/
 @[simp]
@@ -221,12 +227,12 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
       map_comp X Y Z := by
         apply ModuleCat.MonoidalCategory.tensor_ext
         intro f g
-        rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+        simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
           ModuleCat.MonoidalCategory.tensorHom_tmul,
-          CategoryTheory.Linear.moduleCatEnrichedCategory_eComp_hom_tmul,
-          CategoryTheory.Linear.moduleCatEnrichedCategory_eComp_hom_tmul,
-          ModuleCat.ofHom_apply, ModuleCat.ofHom_apply, ModuleCat.ofHom_apply]
-        simp only [F.coe_mapLinearMap R, F.map_comp] }
+          CategoryTheory.Linear.moduleCatEnrichedCategory_eComp_hom_tmul]
+        -- The bundled linear maps and concrete morphism coercions evaluate as `F.map`.
+        change F.map (f ≫ g) = F.map f ≫ F.map g
+        exact F.map_comp f g }
 
 variable (F : C ⥤ D) [Functor.Additive F] [Functor.Linear R F]
 
@@ -261,6 +267,8 @@ theorem moduleCatEnriched_id :
   let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R C
   apply EnrichedFunctor.ext (ModuleCat.{u} R) (fun _ ↦ rfl)
   intro X Y
+  -- `ModuleCat.ofHom` of the identity functor's `mapLinearMap` is definitionally the identity:
+  -- both underlying linear maps send each morphism to itself.
   simp only [eqToHom_refl, Category.comp_id]
 
 universe uE
@@ -279,6 +287,8 @@ theorem moduleCatEnriched_comp {E : Type uE} [Category.{u} E] [Preadditive E]
   let := CategoryTheory.Linear.moduleCatEnrichedOrdinaryCategory R E
   apply EnrichedFunctor.ext (ModuleCat.{u} R) (fun _ ↦ rfl)
   intro X Y
+  -- `mapLinearMap` of the composite functor and the composite of the two `ModuleCat.ofHom`
+  -- maps are definitionally equal: both send a morphism `f` to `G.map (F.map f)`.
   simp only [eqToHom_refl, Category.comp_id]
 
 end CategoryTheory.Functor
