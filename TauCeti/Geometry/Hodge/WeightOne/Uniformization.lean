@@ -38,32 +38,24 @@ The Hodge structures are taken in any model `ιℂ : Λ → Λℂ` of the comple
 
 The declarations below are in the namespace `TauCeti.SchemePointTopology.IsUniformization`.
 
-* `almostComplexStructure`: multiplication by `i` on
-  the realification of the kernel.
-* `homologicalHodgeStructure`,
-  `cohomologicalHodgeStructure`: the Hodge structures
-  on the kernel `Λ` and on `Hom(Λ, ℤ)`.
-* `homologicalHodgeHom`,
-  `cohomologicalHodgeHom`: the morphisms of Hodge
-  structures induced by a homomorphism of group schemes.
+* `almostComplexStructure`: multiplication by `i` on the realification of the kernel.
+* `homologicalHodgeStructure`, `cohomologicalHodgeStructure`: the Hodge structures on the kernel
+  `Λ` and on `Hom(Λ, ℤ)`.
+* `homologicalHodgeHom`, `cohomologicalHodgeHom`: the morphisms of Hodge structures induced by a
+  homomorphism of group schemes.
 
 ## Main results
 
-* `hodgeNumber_homologicalHodgeStructure`,
-  `hodgeNumber_cohomologicalHodgeStructure`: the Hodge
+* `hodgeNumber_homologicalHodgeStructure`, `hodgeNumber_cohomologicalHodgeStructure`: the Hodge
   numbers.
-* `homologicalHodgeHom_id`,
-  `homologicalHodgeHom_comp`, and their cohomological
-  versions: functoriality.
-* `homologicalHodgeHom_inv_comp_hom`,
-  `homologicalHodgeHom_hom_comp_inv`,
-  `homologicalHodgeHom_id_comp_homologicalHodgeHom_id`:
-  isomorphisms of group schemes, and changes of uniformisation, induce isomorphisms of Hodge
+* `homologicalHodgeHom_id`, `homologicalHodgeHom_comp`, and their cohomological versions:
+  functoriality.
+* `homologicalHodgeHom_inv_comp_hom`, `homologicalHodgeHom_hom_comp_inv`,
+  `homologicalHodgeHom_id_comp_homologicalHodgeHom_id`: isomorphisms of group schemes, and changes
+  of uniformisation, induce isomorphisms of Hodge structures.
+* `cohomologicalHodgeHom_hom_comp_inv`, `cohomologicalHodgeHom_inv_comp_hom`,
+  `cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id`: the same for the cohomological Hodge
   structures.
-* `cohomologicalHodgeHom_hom_comp_inv`,
-  `cohomologicalHodgeHom_inv_comp_hom`,
-  `cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id`:
-  the same for the cohomological Hodge structures.
 
 ## References
 
