@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.Over
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Left and right proper model categories
@@ -81,11 +82,8 @@ weak equivalence. -/
 lemma isLeftProper_iff [CategoryWithCofibrations C] :
     IsLeftProper C ↔ ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
       IsPushout t l r b → Cofibration l → WeakEquivalence t → WeakEquivalence b := by
-  refine ⟨fun H _ _ _ _ t l r b h hl ht ↦ ?_, fun H ↦ ⟨fun _ _ l hl ↦ ⟨fun h ht ↦ ?_⟩⟩⟩
-  · rw [weakEquivalence_iff] at ht ⊢
-    exact (H.isStableUnderCobaseChangeAlong l hl.mem).of_isPushout h.flip ht
-  · rw [← weakEquivalence_iff] at ht ⊢
-    exact H h.flip ⟨hl⟩ ht
+  simp only [IsLeftProper, MorphismProperty.isStableUnderCobaseChangeAgainst_iff,
+    weakEquivalence_iff, cofibration_iff]
 
 /-- A category is right proper exactly when, in every pullback square `IsPullback t l r b` whose
 map `r` is a fibration and whose map `b` is a weak equivalence, the map `t` parallel to `b` is a
@@ -93,11 +91,8 @@ weak equivalence. -/
 lemma isRightProper_iff [CategoryWithFibrations C] :
     IsRightProper C ↔ ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
       IsPullback t l r b → Fibration r → WeakEquivalence b → WeakEquivalence t := by
-  refine ⟨fun H _ _ _ _ t l r b h hr hb ↦ ?_, fun H ↦ ⟨fun _ _ r hr ↦ ⟨fun h hb ↦ ?_⟩⟩⟩
-  · rw [weakEquivalence_iff] at hb ⊢
-    exact (H.isStableUnderBaseChangeAlong r hr.mem).of_isPullback h.flip hb
-  · rw [← weakEquivalence_iff] at hb ⊢
-    exact H h.flip ⟨hr⟩ hb
+  simp only [IsRightProper, MorphismProperty.isStableUnderBaseChangeAgainst_iff,
+    weakEquivalence_iff, fibration_iff]
 
 variable {C} in
 /-- In a left proper category, the pushout of a weak equivalence along a cofibration is a weak
@@ -122,22 +117,14 @@ section Opposite
 /-- A category is right proper exactly when its opposite is left proper. -/
 lemma isLeftProper_op_iff [CategoryWithFibrations C] :
     IsLeftProper Cᵒᵖ ↔ IsRightProper C := by
-  rw [isLeftProper_iff, isRightProper_iff]
-  refine ⟨fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_, fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_⟩
-  · rw [← weakEquivalences_op_iff]
-    exact H h.op inferInstance inferInstance
-  · rw [← weakEquivalences_unop_iff]
-    exact H h.unop inferInstance inferInstance
+  rw [IsLeftProper, weakEquivalences_op, cofibrations_op,
+    MorphismProperty.isStableUnderCobaseChangeAgainst_op_iff]
 
 /-- A category is left proper exactly when its opposite is right proper. -/
 lemma isRightProper_op_iff [CategoryWithCofibrations C] :
     IsRightProper Cᵒᵖ ↔ IsLeftProper C := by
-  rw [isLeftProper_iff, isRightProper_iff]
-  refine ⟨fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_, fun H _ _ _ _ _ _ _ _ h _ _ ↦ ?_⟩
-  · rw [← weakEquivalences_op_iff]
-    exact H h.op inferInstance inferInstance
-  · rw [← weakEquivalences_unop_iff]
-    exact H h.unop inferInstance inferInstance
+  rw [IsRightProper, weakEquivalences_op, fibrations_op,
+    MorphismProperty.isStableUnderBaseChangeAgainst_op_iff]
 
 instance [CategoryWithFibrations C] [IsRightProper C] : IsLeftProper Cᵒᵖ :=
   (isLeftProper_op_iff C).2 inferInstance
@@ -149,9 +136,10 @@ end Opposite
 
 section Over
 
-/-! The forgetful functors `Over.forget S` and `Under.forget S` send a morphism `f` to `f.left`
-and `f.right` by definition, so the image of a square under them is stated directly on these
-components, for which the instances of `Mathlib.AlgebraicTopology.ModelCategory.Over` apply. -/
+/-! Left properness passes to `Under S` unconditionally and to `Over S` when `C` has pushouts;
+right properness passes to `Over S` unconditionally and to `Under S` when `C` has pullbacks. The
+extra hypotheses are needed because `Over.forget S` and `Under.forget S` only preserve the
+pushouts and pullbacks that exist in `C`; a model category has both. -/
 
 variable {C} (S : C)
 

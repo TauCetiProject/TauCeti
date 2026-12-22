@@ -25,8 +25,19 @@ target, and intermediate binary products exist. The same holds for the composite
 with the diagonal of `g` whenever `f` and the diagonal of `f ≫ g` have the property.
 The arrow comparisons also identify successive base changes and base-changed diagonals.
 
+The file also states Mathlib's `MorphismProperty.IsStableUnderCobaseChangeAgainst` and
+`MorphismProperty.IsStableUnderBaseChangeAgainst` on pushout and pullback squares, and shows that
+passing to opposite categories exchanges the two.
+
 ## Main results
 
+* `CategoryTheory.MorphismProperty.isStableUnderCobaseChangeAgainst_iff`,
+  `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_iff`: stability under cobase
+  change (base change) against `P'`, stated on pushout (pullback) squares.
+* `CategoryTheory.MorphismProperty.isStableUnderCobaseChangeAgainst_op_iff`,
+  `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_op_iff`: `P.op` is stable under
+  cobase change against `P'.op` exactly when `P` is stable under base change against `P'`, and
+  dually; the corresponding `op` and `unop` instances follow.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -133,6 +144,62 @@ theorem overPullbackMap_comp_iff {S T U : C} (P : MorphismProperty C) [P.Respect
     P ((Over.pullback a).map ((Over.pullback b).map f)).left ↔
       P ((Over.pullback (a ≫ b)).map f).left :=
   P.overPullbackMap_comp_eq_iff f rfl
+
+section Against
+
+variable (P P' : MorphismProperty C)
+
+/-- `P` is stable under cobase change against `P'` exactly when, in every pushout square
+`IsPushout t l r b` whose map `l` satisfies `P'` and whose map `t` satisfies `P`, the map `b`
+parallel to `t` satisfies `P`. -/
+lemma isStableUnderCobaseChangeAgainst_iff :
+    P.IsStableUnderCobaseChangeAgainst P' ↔
+      ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+        IsPushout t l r b → P' l → P t → P b :=
+  ⟨fun H _ _ _ _ _ l _ _ h hl ht ↦ (H.isStableUnderCobaseChangeAlong l hl).of_isPushout h.flip ht,
+    fun H ↦ ⟨fun _ _ _ hl ↦ ⟨fun h ht ↦ H h.flip hl ht⟩⟩⟩
+
+/-- `P` is stable under base change against `P'` exactly when, in every pullback square
+`IsPullback t l r b` whose map `r` satisfies `P'` and whose map `b` satisfies `P`, the map `t`
+parallel to `b` satisfies `P`. -/
+lemma isStableUnderBaseChangeAgainst_iff :
+    P.IsStableUnderBaseChangeAgainst P' ↔
+      ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+        IsPullback t l r b → P' r → P b → P t :=
+  ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
+    fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
+
+/-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
+`P` is stable under base change against `P'`. -/
+lemma isStableUnderCobaseChangeAgainst_op_iff :
+    P.op.IsStableUnderCobaseChangeAgainst P'.op ↔ P.IsStableUnderBaseChangeAgainst P' := by
+  rw [isStableUnderCobaseChangeAgainst_iff, isStableUnderBaseChangeAgainst_iff]
+  exact ⟨fun H _ _ _ _ _ _ _ _ h ↦ H h.op, fun H _ _ _ _ _ _ _ _ h ↦ H h.unop⟩
+
+/-- The opposite of `P` is stable under base change against the opposite of `P'` exactly when
+`P` is stable under cobase change against `P'`. -/
+lemma isStableUnderBaseChangeAgainst_op_iff :
+    P.op.IsStableUnderBaseChangeAgainst P'.op ↔ P.IsStableUnderCobaseChangeAgainst P' := by
+  rw [isStableUnderCobaseChangeAgainst_iff, isStableUnderBaseChangeAgainst_iff]
+  exact ⟨fun H _ _ _ _ _ _ _ _ h ↦ H h.op, fun H _ _ _ _ _ _ _ _ h ↦ H h.unop⟩
+
+instance IsStableUnderBaseChangeAgainst.op [P.IsStableUnderBaseChangeAgainst P'] :
+    P.op.IsStableUnderCobaseChangeAgainst P'.op :=
+  (isStableUnderCobaseChangeAgainst_op_iff P P').2 ‹_›
+
+instance IsStableUnderCobaseChangeAgainst.op [P.IsStableUnderCobaseChangeAgainst P'] :
+    P.op.IsStableUnderBaseChangeAgainst P'.op :=
+  (isStableUnderBaseChangeAgainst_op_iff P P').2 ‹_›
+
+instance IsStableUnderBaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
+    [P.IsStableUnderBaseChangeAgainst P'] : P.unop.IsStableUnderCobaseChangeAgainst P'.unop :=
+  (isStableUnderBaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+instance IsStableUnderCobaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
+    [P.IsStableUnderCobaseChangeAgainst P'] : P.unop.IsStableUnderBaseChangeAgainst P'.unop :=
+  (isStableUnderCobaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+end Against
 
 variable [P.IsStableUnderBaseChange]
 
