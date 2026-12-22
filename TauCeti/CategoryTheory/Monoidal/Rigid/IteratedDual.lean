@@ -391,11 +391,16 @@ theorem rightMate_iteratedDualMapIso_inv (n : ℤ) {X Y : C} (e : X ≅ Y) :
     rw [iteratedDualExactPairing_negSucc_zero, iteratedDualExactPairing_negSucc_zero,
       iteratedDualMapIso_negSucc, iteratedLeftDualMapIso_succ, Iso.leftAdjointMate_inv,
       Iso.symm_inv, leftAdjointMate_eq_leftMate]
+    -- The level `.negSucc 0 + 1` reduces by definition to `0`, so the right-hand side is
+    -- definitionally `(iteratedLeftDualMapIso 0 e).hom`, the argument of the left mate.
     exact ExactPairing.rightMate_leftMate _ _ _
   | .negSucc (n + 1) =>
     rw [iteratedDualExactPairing_negSucc_succ, iteratedDualExactPairing_negSucc_succ,
       iteratedDualMapIso_negSucc, iteratedLeftDualMapIso_succ, Iso.leftAdjointMate_inv,
       Iso.symm_inv, leftAdjointMate_eq_leftMate]
+    -- The level `.negSucc (n + 1) + 1` reduces by definition to `.negSucc n`, so the right-hand
+    -- side is definitionally `(iteratedLeftDualMapIso (n + 1) e).hom`, the argument of the left
+    -- mate.
     exact ExactPairing.rightMate_leftMate _ _ _
 
 /-- The iterated dual isomorphism at level `n - 1` is the left mate of the inverse of the one at
@@ -443,9 +448,8 @@ theorem iteratedDualRightDualIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y
     (iteratedDualRightDualIso n X).hom ≫ (iteratedDualMapIso (n + 1) e).hom =
       (iteratedDualMapIso n e).invᘁ ≫ (iteratedDualRightDualIso n Y).hom := by
   rw [iteratedDualRightDualIso_eq_rightDualIso, iteratedDualRightDualIso_eq_rightDualIso,
-    ← rightMate_iteratedDualMapIso_inv, ExactPairing.rightDualIso_hom,
-    ExactPairing.rightDualIso_hom, rightAdjointMate_eq_rightMate, ← ExactPairing.comp_rightMate,
-    ← ExactPairing.comp_rightMate, Category.comp_id, Category.id_comp]
+    ← rightMate_iteratedDualMapIso_inv, rightAdjointMate_eq_rightMate]
+  exact ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _
 
 /-- Lowering the level by one is natural: on the chosen left dual of the iterated dual at level
 `n`, an isomorphism acts by the left adjoint mate of the inverse of its iterated dual at level
@@ -455,8 +459,7 @@ theorem iteratedDualLeftDualIso_hom_naturality (n : ℤ) {X Y : C} (e : X ≅ Y)
     (iteratedDualLeftDualIso n X).hom ≫ (iteratedDualMapIso (n - 1) e).hom =
       (ᘁ(iteratedDualMapIso n e).inv) ≫ (iteratedDualLeftDualIso n Y).hom := by
   rw [iteratedDualLeftDualIso_eq_leftDualIso, iteratedDualLeftDualIso_eq_leftDualIso,
-    ← leftMate_iteratedDualMapIso_inv, ExactPairing.leftDualIso_hom,
-    ExactPairing.leftDualIso_hom, leftAdjointMate_eq_leftMate, ← ExactPairing.comp_leftMate,
-    ← ExactPairing.comp_leftMate, Category.comp_id, Category.id_comp]
+    ← leftMate_iteratedDualMapIso_inv, leftAdjointMate_eq_leftMate]
+  exact ExactPairing.leftDualIso_hom_comp_leftMate _ _ _ _ _
 
 end TauCeti

@@ -63,6 +63,8 @@ theorem rightMate_evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     rw [ExactPairing.rightMate_id]
   | cons p L ih =>
     rw [rightDualExactPairing_cons, rightDualExactPairing_cons]
+    -- The pairing's member `eval g (p :: L)` is a tensor product only by definition, so the
+    -- objects of the transport lemma are given explicitly.
     refine (ExactPairing.rightMate_exactPairingCongrRight
       (X := iteratedDual p.2 (g p.1) ⊗ eval g L) (Y := iteratedDual p.2 (f p.1) ⊗ eval f L)
       _ _ _ _ _).trans ?_
@@ -86,6 +88,8 @@ theorem leftMate_evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     rw [ExactPairing.leftMate_id]
   | cons p L ih =>
     rw [leftDualExactPairing_cons, leftDualExactPairing_cons]
+    -- The pairing's member `eval g (p :: L)` is a tensor product only by definition, so the
+    -- objects of the transport lemma are given explicitly.
     refine (ExactPairing.leftMate_exactPairingCongrLeft
       (X := iteratedDual p.2 (g p.1) ⊗ eval g L) (Y := iteratedDual p.2 (f p.1) ⊗ eval f L)
       _ _ _ _ _).trans ?_
@@ -102,9 +106,8 @@ theorem evalRightDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWor
     (evalRightDualIso f L).hom ≫ (evalIso e L.rightDual).hom =
       (evalIso e L).invᘁ ≫ (evalRightDualIso g L).hom := by
   rw [evalRightDualIso_eq_rightDualIso, evalRightDualIso_eq_rightDualIso, ← rightMate_evalIso_inv,
-    ExactPairing.rightDualIso_hom, ExactPairing.rightDualIso_hom, rightAdjointMate_eq_rightMate,
-    ← ExactPairing.comp_rightMate, ← ExactPairing.comp_rightMate, Category.comp_id,
-    Category.id_comp]
+    rightAdjointMate_eq_rightMate]
+  exact ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _
 
 /-- The comparison between the chosen left dual of an evaluated word and the evaluated left dual
 word is natural in the generators: on the chosen duals, isomorphisms act by the left adjoint mate
@@ -114,9 +117,8 @@ theorem evalLeftDualIso_hom_naturality (e : ∀ a, f a ≅ g a) (L : WindingWord
     (evalLeftDualIso f L).hom ≫ (evalIso e L.leftDual).hom =
       (ᘁ(evalIso e L).inv) ≫ (evalLeftDualIso g L).hom := by
   rw [evalLeftDualIso_eq_leftDualIso, evalLeftDualIso_eq_leftDualIso, ← leftMate_evalIso_inv,
-    ExactPairing.leftDualIso_hom, ExactPairing.leftDualIso_hom, leftAdjointMate_eq_leftMate,
-    ← ExactPairing.comp_leftMate, ← ExactPairing.comp_leftMate, Category.comp_id,
-    Category.id_comp]
+    leftAdjointMate_eq_leftMate]
+  exact ExactPairing.leftDualIso_hom_comp_leftMate _ _ _ _ _
 
 end WindingWord
 

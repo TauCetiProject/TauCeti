@@ -84,6 +84,9 @@ morphism.
 * `TauCeti.leftAdjointMate_eq_leftMate`, `CategoryTheory.ExactPairing.leftDualIso_hom` and
   `CategoryTheory.ExactPairing.leftDualIso_inv`: Mathlib's `leftAdjointMate` and `leftDualIso`
   as left mates;
+* `CategoryTheory.ExactPairing.rightDualIso_hom_comp_rightMate` and
+  `CategoryTheory.ExactPairing.leftDualIso_hom_comp_leftMate`: mates commute with the comparisons
+  between duals;
 * `CategoryTheory.ExactPairing.leftMate_rightDualIso_hom` and
   `CategoryTheory.ExactPairing.rightMate_leftDualIso_hom`: the opposite-handed mate of the
   comparison between two duals is an identity;
@@ -328,6 +331,16 @@ theorem coevaluation_comp_whiskerLeft_rightDualIso_hom {X Y₁ Y₂ : C} (p₁ :
     (p₂ : ExactPairing X Y₂) : η_ X Y₁ ≫ X ◁ (rightDualIso p₁ p₂).hom = η_ X Y₂ := by
   rw [rightDualIso_hom, coevaluation_comp_rightMate, id_whiskerRight, Category.comp_id]
 
+/-- Mates commute with the comparisons between right duals: replacing the right duals of the
+source and the target of `f` changes its mate by the two comparisons. -/
+@[reassoc]
+theorem rightDualIso_hom_comp_rightMate {X X₁ X₂ Y Y₁ Y₂ : C} (pX₁ : ExactPairing X X₁)
+    (pX₂ : ExactPairing X X₂) (pY₁ : ExactPairing Y Y₁) (pY₂ : ExactPairing Y Y₂) (f : X ⟶ Y) :
+    (rightDualIso pY₁ pY₂).hom ≫ rightMate pX₂ pY₂ f =
+      rightMate pX₁ pY₁ f ≫ (rightDualIso pX₁ pX₂).hom := by
+  rw [rightDualIso_hom, rightDualIso_hom, ← comp_rightMate, ← comp_rightMate, Category.comp_id,
+    Category.id_comp]
+
 /-- The mate of the evaluation `ε_ X X' : X' ⊗ X ⟶ 𝟙_ C`, taken with respect to the tensor product
 pairing of `(X', X'')` with `(X, X')` and the self-pairing of the unit, is the coevaluation
 `η_ X' X'' : 𝟙_ C ⟶ X' ⊗ X''`. -/
@@ -516,6 +529,16 @@ theorem coevaluation_comp_leftDualIso_hom_whiskerRight {X₁ X₂ Y : C} (p₁ :
     (p₂ : ExactPairing X₂ Y) : η_ X₁ Y ≫ (leftDualIso p₁ p₂).hom ▷ Y = η_ X₂ Y := by
   rw [leftDualIso_hom, coevaluation_comp_leftMate, MonoidalCategory.whiskerLeft_id,
     Category.comp_id]
+
+/-- Left mates commute with the comparisons between left duals: replacing the left duals of the
+source and the target of `f` changes its left mate by the two comparisons. -/
+@[reassoc]
+theorem leftDualIso_hom_comp_leftMate {X X₁ X₂ Y Y₁ Y₂ : C} (pX₁ : ExactPairing X₁ X)
+    (pX₂ : ExactPairing X₂ X) (pY₁ : ExactPairing Y₁ Y) (pY₂ : ExactPairing Y₂ Y) (f : X ⟶ Y) :
+    (leftDualIso pY₁ pY₂).hom ≫ leftMate pX₂ pY₂ f =
+      leftMate pX₁ pY₁ f ≫ (leftDualIso pX₁ pX₂).hom := by
+  rw [leftDualIso_hom, leftDualIso_hom, ← comp_leftMate, ← comp_leftMate, Category.comp_id,
+    Category.id_comp]
 
 /-- If `X` has two right duals `Y₁` and `Y₂`, then taking the left mate with respect to `(X, Y₁)`
 turns the comparison `rightDualIso p₁ p₂ : Y₁ ≅ Y₂` into the identity, transported to the pairing
