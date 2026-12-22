@@ -43,7 +43,8 @@ is their common value on the cut plane, and `0` off it; `Complex.gaussHypergeome
 * `Complex.regularizedGaussHypergeometric_eq_regularizedGaussHGFun`: DLMF 15.2.2, the series on
   the unit disk; `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: DLMF 15.2.1.
 * `Complex.regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun`: the regularized
-  DLMF 15.2.4, the terminating polynomial on the whole cut plane.
+  DLMF 15.2.4, the terminating polynomial on the whole cut plane;
+  `Complex.gaussHypergeometric_neg_natCast_eq_ordinaryHypergeometric`: DLMF 15.2.4.
 * `Complex.differentiableOn_regularizedGaussHypergeometric`: joint holomorphy on `ℂ³` times the
   cut plane; `Complex.analyticOnNhd_gaussHypergeometric`: holomorphy of `F` in `z` on the cut
   plane.
@@ -331,6 +332,15 @@ theorem regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun (b c
     (analyticOnNhd_regularizedGaussHypergeometric _ _ _) hpoly
     (fun w hw => regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
       (mem_ball_zero_iff.mp hw)) hz
+
+/-- **The terminating case** (DLMF 15.2.4): when `c ∉ {0, -1, -2, …}` and the first upper
+parameter is a nonpositive integer `-n`, `F(-n, b; c; z)` is, on the whole cut plane, the
+terminating series `₂F₁(-n, b; c; z)`, a polynomial in `z` of degree at most `n`. -/
+theorem gaussHypergeometric_neg_natCast_eq_ordinaryHypergeometric (b : ℂ) {c z : ℂ} (n : ℕ)
+    (hc : ∀ k : ℕ, c ≠ -k) (hz : 1 - z ∈ slitPlane) :
+    gaussHypergeometric (-n) b c z = ₂F₁ (-n : ℂ) b c z := by
+  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun
+    b c n hz, Gamma_mul_regularizedGaussHGFun hc]
 
 /-- **Symmetry in `a` and `b`**: `𝐅(a, b; c; z) = 𝐅(b, a; c; z)`. -/
 theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -29,8 +30,10 @@ Ferrers function is holomorphic on the doubly cut plane
 `D = {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} = ℂ \ ((-∞, -1] ∪ [1, ∞))`, and is real on
 `(-1, 1)` for real `ν`, `μ`; the associated Legendre function is holomorphic on the cut plane
 `U = {z | z - 1 ∈ slitPlane} = ℂ \ (-∞, 1]`, and is real on `(1, ∞)` for real `ν`, `μ`. Off these
-domains the values are junk that no theorem here describes. Using the regularized `𝐅` makes the
-definitions meaningful for every order, including `μ = 1, 2, …`, where `Γ(1 - μ)` has a pole.
+domains the values are junk with no classical meaning, although some identities here (the degree
+symmetry, holomorphy in the degree, the polynomial cases) are stated on larger sets. Using the
+regularized `𝐅` makes the definitions meaningful for every order, including `μ = 1, 2, …`, where
+`Γ(1 - μ)` has a pole.
 
 This file defines both functions and proves the properties that follow directly from the
 definitions and from the principal branch of `𝐅`: joint holomorphy in the degree, the order and
@@ -56,7 +59,8 @@ zero.
 * `Complex.ferrersP_neg_sub_one`, `Complex.associatedLegendreP_neg_sub_one`: the degree symmetry
   `ferrersP (-ν - 1) μ = ferrersP ν μ` and
   `associatedLegendreP (-ν - 1) μ = associatedLegendreP ν μ` (DLMF 14.9.5, 14.9.11).
-* `Complex.ferrersP_natCast_zero`, `Complex.associatedLegendreP_natCast_zero`: at degree `n : ℕ`
+* `Complex.ferrersP_nat_eq_shiftedLegendre`, `Complex.associatedLegendreP_nat_eq_shiftedLegendre`:
+  at degree `n : ℕ`
   and order `0` both are the Legendre polynomial `Pₙ(z)`, Mathlib's `Polynomial.shiftedLegendre n`
   evaluated at `(1 - z) / 2` (DLMF 14.7.1).
 
@@ -64,8 +68,9 @@ zero.
 
 The degree, then the order, then the argument are the arguments, as in DLMF's `P^μ_ν(z)`. The
 normalization is Olver's and DLMF's: for `m : ℕ`, `ferrersP ν m` carries the factor `(-1)^m` that
-Whittaker–Watson's and Kristensson's Ferrers functions omit. The functions are not called
-`legendreP`, since the prefix `legendre` in Tau Ceti names Legendre's elliptic integrals.
+Whittaker–Watson's and Kristensson's Ferrers functions omit. The two names keep DLMF's
+distinction between the Ferrers function on the doubly cut plane and the associated Legendre
+function on the cut plane.
 
 ## References
 
@@ -197,33 +202,32 @@ theorem differentiable_associatedLegendreP_degree (μ z : ℂ) :
   exact (differentiable_regularizedGaussHypergeometric_legendre_comp z
     (g := fun ν => (ν, μ)) (by fun_prop)).const_mul _
 
+/-- For a base `b` that is nonzero wherever `1 + z ∈ slitPlane`, the product
+`b^{μ/2} 𝐅(ν + 1, -ν; 1 - μ; (1 - z) / 2)` of both functions is entire in the order `μ`. -/
+private theorem differentiable_cpow_mul_legendre_order (ν : ℂ) {z b : ℂ}
+    (hb : 1 + z ∈ slitPlane → b ≠ 0) :
+    Differentiable ℂ fun μ =>
+      b ^ (μ / 2) * regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - z) / 2) := by
+  by_cases hz₂ : 1 + z ∈ slitPlane
+  · exact ((differentiable_id.div_const 2).const_cpow (Or.inl (hb hz₂))).mul
+      (differentiable_regularizedGaussHypergeometric_legendre_comp z
+        (g := fun μ => (ν, μ)) (by fun_prop))
+  · simp only [regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
+    exact differentiable_const 0
+
 /-- For `z ≠ 1`, `ferrersP ν μ z` is entire in the order `μ`. -/
 theorem differentiable_ferrersP_order (ν : ℂ) {z : ℂ} (hz : z ≠ 1) :
     Differentiable ℂ fun μ => ferrersP ν μ z := by
-  by_cases hz₂ : 1 + z ∈ slitPlane
-  · have hb : (1 + z) / (1 - z) ≠ 0 :=
-      div_ne_zero (slitPlane_ne_zero hz₂) (sub_ne_zero.2 (Ne.symm hz))
-    simp only [ferrersP_def]
-    exact ((differentiable_id.div_const 2).const_cpow (Or.inl hb)).mul
-      (differentiable_regularizedGaussHypergeometric_legendre_comp z
-        (g := fun μ => (ν, μ)) (by fun_prop))
-  · simp only [ferrersP_def,
-      regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
-    exact differentiable_const 0
+  simp only [ferrersP_def]
+  exact differentiable_cpow_mul_legendre_order ν fun hz₂ =>
+    div_ne_zero (slitPlane_ne_zero hz₂) (sub_ne_zero.2 (Ne.symm hz))
 
 /-- For `z ≠ 1`, `P^μ_ν(z)` is entire in the order `μ`. -/
 theorem differentiable_associatedLegendreP_order (ν : ℂ) {z : ℂ} (hz : z ≠ 1) :
     Differentiable ℂ fun μ => associatedLegendreP ν μ z := by
-  by_cases hz₂ : 1 + z ∈ slitPlane
-  · have hb : (z + 1) / (z - 1) ≠ 0 :=
-      div_ne_zero (add_comm 1 z ▸ slitPlane_ne_zero hz₂) (sub_ne_zero.2 hz)
-    simp only [associatedLegendreP_def]
-    exact ((differentiable_id.div_const 2).const_cpow (Or.inl hb)).mul
-      (differentiable_regularizedGaussHypergeometric_legendre_comp z
-        (g := fun μ => (ν, μ)) (by fun_prop))
-  · simp only [associatedLegendreP_def,
-      regularizedGaussHypergeometric_legendre_of_one_add_notMem_slitPlane hz₂, mul_zero]
-    exact differentiable_const 0
+  simp only [associatedLegendreP_def]
+  exact differentiable_cpow_mul_legendre_order ν fun hz₂ =>
+    div_ne_zero (add_comm 1 z ▸ slitPlane_ne_zero hz₂) (sub_ne_zero.2 hz)
 
 /-! ### Conjugation -/
 
@@ -295,12 +299,10 @@ theorem associatedLegendreP_neg_sub_one (ν μ z : ℂ) :
 /-- **The Legendre polynomials** (DLMF 14.7.1): for `n : ℕ`, `ferrersP n 0 z = Pₙ(z)`, Mathlib's
 shifted Legendre polynomial evaluated at `(1 - z) / 2`, wherever `1 + z ∈ slitPlane` (in
 particular on the doubly cut plane). -/
-theorem ferrersP_natCast_zero (n : ℕ) {z : ℂ} (hz : 1 + z ∈ slitPlane) :
+theorem ferrersP_nat_eq_shiftedLegendre (n : ℕ) {z : ℂ} (hz : 1 + z ∈ slitPlane) :
     ferrersP n 0 z = ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have hc : ∀ j : ℕ, (1 : ℂ) ≠ -j := fun j h => by
-    have : ((j + 1 : ℕ) : ℂ) = 0 := by push_cast; rw [h]; ring
-    exact Nat.succ_ne_zero j (Nat.cast_eq_zero.1 this)
-  have h := Gamma_mul_regularizedGaussHGFun (a := -n) (b := n + 1) (z := (1 - z) / 2) hc
+  have h := Gamma_mul_regularizedGaussHGFun (a := -n) (b := n + 1) (c := 1) (z := (1 - z) / 2)
+    (ne_neg_natCast_of_re_pos (by norm_num))
   rw [Gamma_one, one_mul] at h
   rw [ferrersP_def, zero_div, cpow_zero, one_mul, sub_zero, regularizedGaussHypergeometric_comm,
     regularizedGaussHypergeometric_neg_natCast_eq_regularizedGaussHGFun _ _ _
@@ -310,14 +312,14 @@ theorem ferrersP_natCast_zero (n : ℕ) {z : ℂ} (hz : 1 + z ∈ slitPlane) :
 /-- **The Legendre polynomials** (DLMF 14.7.1): for `n : ℕ`, `P^0_n(z) = Pₙ(z)`, Mathlib's shifted
 Legendre polynomial evaluated at `(1 - z) / 2`, wherever `1 + z ∈ slitPlane` (in particular on
 the cut plane `ℂ \ (-∞, 1]`). -/
-theorem associatedLegendreP_natCast_zero (n : ℕ) {z : ℂ} (hz : 1 + z ∈ slitPlane) :
+theorem associatedLegendreP_nat_eq_shiftedLegendre (n : ℕ) {z : ℂ} (hz : 1 + z ∈ slitPlane) :
     associatedLegendreP n 0 z =
       ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  rw [associatedLegendreP_zero_eq_ferrersP, ferrersP_natCast_zero n hz]
+  rw [associatedLegendreP_zero_eq_ferrersP, ferrersP_nat_eq_shiftedLegendre n hz]
 
 /-- `ferrersP 1 0 z = z` wherever `1 + z ∈ slitPlane` (DLMF 14.5.6). -/
 theorem ferrersP_one_zero {z : ℂ} (hz : 1 + z ∈ slitPlane) : ferrersP 1 0 z = z := by
-  have h := ferrersP_natCast_zero 1 hz
+  have h := ferrersP_nat_eq_shiftedLegendre 1 hz
   rwa [Nat.cast_one, legP_one] at h
 
 /-- `P^0_1(z) = z` wherever `1 + z ∈ slitPlane`. -/
