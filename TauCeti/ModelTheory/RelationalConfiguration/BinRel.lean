@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.OrderClass
+import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
 # Binary relations, linear orders and orbit closures
@@ -87,14 +88,6 @@ instance : MulAction (Equiv.Perm M) (BinRel M) where
 theorem smul_apply (g : Equiv.Perm M) (r : BinRel M) (x y : M) :
     (g • r) x y = r (g⁻¹ x) (g⁻¹ y) := rfl
 
-/-- Evaluating a binary relation at a pair is continuous. -/
-theorem continuous_apply_apply (x y : M) : Continuous fun r : BinRel M => r x y :=
-  (continuous_apply y).comp (continuous_apply x)
-
-/-- Each permutation acts continuously, whatever the topology on `M`. -/
-instance : ContinuousConstSMul (Equiv.Perm M) (BinRel M) :=
-  ⟨fun g => continuous_pi fun x => continuous_pi fun y => continuous_apply_apply (g⁻¹ x) (g⁻¹ y)⟩
-
 open RelationalConfiguration
 
 open scoped Classical in
@@ -126,76 +119,86 @@ theorem equivConfiguration_smul (g : Equiv.Perm M) (r : BinRel M) :
 
 /-- **Binary relations and configurations of the order language are homeomorphic.** -/
 noncomputable def homeomorphConfiguration (M : Type w) :
-    BinRel M ≃ₜ RelationalConfiguration Language.order M where
-  toEquiv := equivConfiguration M
-  continuous_toFun := by
-    classical
-    refine RelationalConfiguration.continuous_iff.2 fun a => ?_
-    induction a using Atom.induction_atom with | @h k R v => ?_
-    obtain rfl : k = 2 := by cases R; rfl
-    rw [order.relation_eq_leSymb R]
-    simp only [Equiv.toFun_as_coe, equivConfiguration_apply, eval_ofRel, Bool.decide_eq_true]
-    exact continuous_apply_apply (v 0) (v 1)
-  continuous_invFun := continuous_pi fun x => continuous_pi fun y => by
-    simp only [Equiv.invFun_as_coe, equivConfiguration, codeRel_iff, Bool.decide_eq_true]
-    exact continuous_eval _
+    BinRel M ≃ₜ RelationalConfiguration Language.order M :=
+  have h : Continuous (equivConfiguration M).symm :=
+    continuous_pi fun x => continuous_pi fun y => by
+      simp only [equivConfiguration, codeRel_iff, Bool.decide_eq_true]
+      exact continuous_eval _
+  h.homeoOfEquivCompactToT2.symm
+
+/-- The homeomorphism with configurations is the coding `TauCeti.BinRel.equivConfiguration`. -/
+theorem homeomorphConfiguration_apply (r : BinRel M) :
+    homeomorphConfiguration M r = equivConfiguration M r :=
+  (rfl)
 
 /-- The homeomorphism with configurations is equivariant. -/
 theorem homeomorphConfiguration_smul (g : Equiv.Perm M) (r : BinRel M) :
-    homeomorphConfiguration M (g • r) = g • homeomorphConfiguration M r :=
-  equivConfiguration_smul g r
+    homeomorphConfiguration M (g • r) = g • homeomorphConfiguration M r := by
+  simp only [homeomorphConfiguration_apply, equivConfiguration_smul]
+
+/-- Each permutation acts continuously, whatever the topology on `M`. -/
+instance : ContinuousConstSMul (Equiv.Perm M) (BinRel M) :=
+  (homeomorphConfiguration M).isInducing.continuousConstSMul id (homeomorphConfiguration_smul _ _)
 
 /-- **The logic action on binary relations is jointly continuous** on a discrete `M`, transported
 from `TauCeti.RelationalConfiguration.instContinuousSMulPerm`. -/
 instance instContinuousSMulPerm [TopologicalSpace M] [DiscreteTopology M] :
-    ContinuousSMul (Equiv.Perm M) (BinRel M) := by
-  refine ⟨?_⟩
-  have h : (fun p : Equiv.Perm M × BinRel M => p.1 • p.2) =
-      fun p => (homeomorphConfiguration M).symm (p.1 • homeomorphConfiguration M p.2) := by
-    funext p
-    rw [← homeomorphConfiguration_smul, Homeomorph.symm_apply_apply]
-  rw [h]
-  exact (homeomorphConfiguration M).symm.continuous.comp
-    (continuous_fst.smul ((homeomorphConfiguration M).continuous.comp continuous_snd))
+    ContinuousSMul (Equiv.Perm M) (BinRel M) :=
+  (homeomorphConfiguration M).isInducing.continuousSMul continuous_id
+    (homeomorphConfiguration_smul _ _)
 
 /-! ### Linear orders -/
 
-/-- The strict linear orders on `M`: irreflexive, transitive and total relations. -/
+/-- The strict linear orders on `M`: the relations that are strict total orders. -/
 def linearOrders (M : Type w) : Set (BinRel M) :=
-  {r | (∀ x, r x x = false) ∧ (∀ x y z, r x y = true → r y z = true → r x z = true) ∧
-    ∀ x y, x ≠ y → r x y = true ∨ r y x = true}
+  {r | IsStrictTotalOrder M fun x y => r x y = true}
 
 /-- Unfolding lemma for `TauCeti.BinRel.linearOrders`. -/
 theorem mem_linearOrders {r : BinRel M} :
+    r ∈ linearOrders M ↔ IsStrictTotalOrder M fun x y => r x y = true :=
+  Iff.rfl
+
+/-- The linear orders are the irreflexive, transitive and total relations. -/
+theorem mem_linearOrders_iff_forall {r : BinRel M} :
     r ∈ linearOrders M ↔ (∀ x, r x x = false) ∧
       (∀ x y z, r x y = true → r y z = true → r x z = true) ∧
-        ∀ x y, x ≠ y → r x y = true ∨ r y x = true :=
-  Iff.rfl
+        ∀ x y, x ≠ y → r x y = true ∨ r y x = true := by
+  refine mem_linearOrders.trans ⟨fun _ => ⟨fun x => ?_, fun x y z => ?_, fun x y hxy => ?_⟩,
+    fun ⟨h₁, h₂, h₃⟩ => { irrefl := fun x => ?_, trans := h₂, trichotomous := fun x y hx hy => ?_ }⟩
+  · simpa using irrefl_of (fun x y => r x y = true) x
+  · exact trans_of (fun x y => r x y = true)
+  · exact (trichotomous_of (fun x y => r x y = true) x y).imp_right fun h => h.resolve_left hxy
+  · by_contra hne
+    exact (h₃ x y hne).elim hx hy
+  · simp [h₁]
 
 /-- The linear orders are invariant under the logic action. -/
 theorem smul_mem_linearOrders (g : Equiv.Perm M) {r : BinRel M} (hr : r ∈ linearOrders M) :
-    g • r ∈ linearOrders M := by
-  obtain ⟨h₁, h₂, h₃⟩ := hr
-  exact ⟨fun x => h₁ _, fun x y z => h₂ _ _ _, fun x y hxy => h₃ _ _ (g⁻¹.injective.ne hxy)⟩
+    g • r ∈ linearOrders M :=
+  have := mem_linearOrders.1 hr
+  mem_linearOrders.2 (g⁻¹.injective.isStrictTotalOrder_onFun fun x y => r x y = true)
 
 /-- **The linear orders form a closed subset**: each defining condition constrains finitely many
 coordinates. -/
 theorem isClosed_linearOrders : IsClosed (linearOrders M) := by
+  have continuous_eval_eval (x y : M) : Continuous fun r : BinRel M => r x y :=
+    continuous_apply_apply (ρ := fun _ _ : M => Bool) x y
   have h₁ : IsClosed {r : BinRel M | ∀ x, r x x = false} := by
     simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun x => isClosed_eq (continuous_apply_apply x x) continuous_const
+    exact isClosed_iInter fun x => isClosed_eq (continuous_eval_eval x x) continuous_const
   have h₂ : IsClosed {r : BinRel M | ∀ x y z, r x y = true → r y z = true → r x z = true} := by
     simp only [Set.ofPred_forall]
     refine isClosed_iInter fun x => isClosed_iInter fun y => isClosed_iInter fun z => ?_
     exact (isClosed_discrete {b : Bool × Bool × Bool | b.1 = true → b.2.1 = true → b.2.2 = true}
-      ).preimage ((continuous_apply_apply x y).prodMk
-        ((continuous_apply_apply y z).prodMk (continuous_apply_apply x z)))
+      ).preimage ((continuous_eval_eval x y).prodMk
+        ((continuous_eval_eval y z).prodMk (continuous_eval_eval x z)))
   have h₃ : IsClosed {r : BinRel M | ∀ x y, x ≠ y → r x y = true ∨ r y x = true} := by
     simp only [Set.ofPred_forall]
     refine isClosed_iInter fun x => isClosed_iInter fun y => isClosed_iInter fun _ => ?_
     exact (isClosed_discrete {b : Bool × Bool | b.1 = true ∨ b.2 = true}).preimage
-      ((continuous_apply_apply x y).prodMk (continuous_apply_apply y x))
-  exact h₁.inter (h₂.inter h₃)
+      ((continuous_eval_eval x y).prodMk (continuous_eval_eval y x))
+  convert h₁.inter (h₂.inter h₃) using 1
+  exact Set.ext fun _ => mem_linearOrders_iff_forall
 
 /-- The strict order of a linearly ordered `M`. -/
 def ofLT (M : Type w) [LinearOrder M] : BinRel M := fun x y => decide (x < y)
@@ -206,19 +209,15 @@ theorem ofLT_apply [LinearOrder M] (x y : M) : ofLT M x y = decide (x < y) :=
 
 /-- The strict order of a linearly ordered `M` is a linear order. -/
 theorem ofLT_mem_linearOrders [LinearOrder M] : ofLT M ∈ linearOrders M := by
-  refine ⟨fun x => by simp [ofLT], fun x y z => ?_, fun x y hxy => ?_⟩
-  · simpa [ofLT] using lt_trans
-  · simpa [ofLT] using hxy.lt_or_gt
+  simpa [mem_linearOrders, ofLT_apply] using (inferInstance : IsStrictTotalOrder M (· < ·))
 
 /-! ### Orbit closures -/
 
 /-- The orbit closure of `r` under a group `H` of permutations, as an `H`-invariant subset. -/
 def orbitClosure (H : Subgroup (Equiv.Perm M)) (r : BinRel M) : SubMulAction H (BinRel M) where
   carrier := closure (MulAction.orbit H r)
-  smul_mem' c s hs := by
-    refine map_mem_closure (continuous_const_smul (c : Equiv.Perm M)) hs ?_
-    rintro _ ⟨d, rfl⟩
-    exact ⟨c * d, mul_smul c d r⟩
+  smul_mem' c _ hs :=
+    (MulAction.mapsTo_smul_orbit c r).closure (continuous_const_smul (c : Equiv.Perm M)) hs
 
 /-- Unfolding lemma for `TauCeti.BinRel.orbitClosure`. -/
 theorem coe_orbitClosure (H : Subgroup (Equiv.Perm M)) (r : BinRel M) :
@@ -236,37 +235,25 @@ with some translate `g • r`, `g ∈ H`. -/
 theorem mem_orbitClosure_iff {H : Subgroup (Equiv.Perm M)} {r s : BinRel M} :
     s ∈ orbitClosure H r ↔
       ∀ F : Finset M, ∃ g : H, ∀ x ∈ F, ∀ y ∈ F, ((g : Equiv.Perm M) • r) x y = s x y := by
-  change s ∈ closure _ ↔ _
-  constructor
-  · -- the relations agreeing with `s` on `F` form an open neighbourhood of `s`
-    intro hs F
-    have hU : IsOpen {t : BinRel M | ∀ x ∈ F, ∀ y ∈ F, t x y = s x y} := by
-      simp only [Set.ofPred_forall]
-      exact isOpen_biInter_finset fun x _ => isOpen_biInter_finset fun y _ =>
-        (isOpen_discrete {s x y}).preimage (continuous_apply_apply x y)
-    obtain ⟨_, ht, g, rfl⟩ := mem_closure_iff.1 hs _ hU fun _ _ _ _ => rfl
-    exact ⟨g, ht⟩
-  · -- a neighbourhood of `s` constrains finitely many coordinates, all inside one finite set
-    classical
-    intro hall
-    rw [mem_closure_iff_nhds]
-    intro t ht
-    have ht' : (t : Set (M → M → Bool)) ∈
-        (Filter.pi fun x => 𝓝 ((s : M → M → Bool) x) : Filter (M → M → Bool)) :=
-      (nhds_pi (a := (s : M → M → Bool))).ge ht
-    obtain ⟨I, u, hu, hut⟩ := Filter.mem_pi'.1 ht'
-    have hu' (x : M) : ∃ J : Finset M, ∃ u' : M → Set Bool, (∀ y, u' y ∈ 𝓝 (s x y)) ∧
-        (J : Set M).pi u' ⊆ u x := by
-      have := hu x
-      rw [nhds_pi, Filter.mem_pi'] at this
-      exact this
-    choose J u' hu'n hu'J using hu'
-    obtain ⟨g, hg⟩ := hall (I ∪ I.biUnion J)
-    refine ⟨(g : Equiv.Perm M) • r, hut fun x hx => hu'J x fun y hy => ?_, g, rfl⟩
-    change ((g : Equiv.Perm M) • r) x y ∈ u' x y
-    rw [hg x (Finset.mem_union_left _ hx) y
-      (Finset.mem_union_right _ (Finset.mem_biUnion.2 ⟨x, hx, hy⟩))]
-    exact mem_of_mem_nhds (hu'n x y)
+  -- a basic neighbourhood of `s` prescribes its values on a finite set of pairs
+  let e : BinRel M ≃ₜ (M × M → Bool) := (Homeomorph.piCurry (X := M) (Y := M) (Z := Bool)).symm
+  have hcyl : s ∈ orbitClosure H r ↔ ∀ U : Finset (M × M), ∃ g : H, ∀ p ∈ U,
+      ((g : Equiv.Perm M) • r) p.1 p.2 = s p.1 p.2 := by
+    rw [← SetLike.mem_coe, coe_orbitClosure, ← e.injective.mem_set_image, e.image_closure,
+      SymbolicDynamics.FullShift.isTopologicalBasis_cylinders.mem_closure_iff]
+    refine ⟨fun h U => ?_, ?_⟩
+    · obtain ⟨_, hU, _, ⟨g, rfl⟩, rfl⟩ := h _ ⟨(U, e s), rfl⟩ fun _ _ => rfl
+      exact ⟨g, hU⟩
+    · rintro h _ ⟨⟨U, t⟩, rfl⟩ ht
+      obtain ⟨g, hg⟩ := h U
+      exact ⟨e (g • r), fun p hp => (hg p hp).trans (ht p hp), _, ⟨g, rfl⟩, rfl⟩
+  classical
+  refine hcyl.trans ⟨fun h F => ?_, fun h U => ?_⟩
+  · obtain ⟨g, hg⟩ := h (F ×ˢ F)
+    exact ⟨g, fun x hx y hy => hg (x, y) (Finset.mk_mem_product hx hy)⟩
+  · obtain ⟨g, hg⟩ := h (U.image Prod.fst ∪ U.image Prod.snd)
+    exact ⟨g, fun p hp => hg _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp)) _
+      (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp))⟩
 
 /-- **The orbit closure of a linear order is the space of linear orders** when every linear order
 agrees on every finite set with a translate of it. -/
