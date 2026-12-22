@@ -22,6 +22,8 @@ measure on the time axis.
 
 * `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
   space into a `T₂` space are indistinguishable.
+* `ProbabilityTheory.indist_iff_measure_snd_image_eq_zero`: two processes are indistinguishable if
+  and only if the projection on the sample space of the set where they differ is a null set.
 * `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`: indistinguishable processes agree
   `(μ × P)`-almost everywhere.
 -/
@@ -46,6 +48,17 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
 
 end TauCeti
+
+/-- Two processes are indistinguishable if and only if the set of times and outcomes at which they
+differ is evanescent: its projection on the sample space is a null set. -/
+theorem ProbabilityTheory.indist_iff_measure_snd_image_eq_zero {ι Ω E : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E} :
+    X ≡ᵐ[P] Y ↔ P (Prod.snd '' {p : ι × Ω | X p.1 p.2 ≠ Y p.1 p.2}) = 0 := by
+  have heq : Prod.snd '' {p : ι × Ω | X p.1 p.2 ≠ Y p.1 p.2} = {ω | ¬ ∀ t, X t ω = Y t ω} := by
+    ext ω
+    simp
+  rw [heq]
+  exact ae_iff
 
 /-- Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
 measure on the time axis. -/
