@@ -66,6 +66,7 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
   on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
   element of `U` fixing every `e*_b` is `1`.
+* `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `𝒩_a` fixes `e_a`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
@@ -121,6 +122,10 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
 The ring-map lemmas are adapted from
 [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
+That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
+`src/New/Spanning/Frames/RealPlaceGauge.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -431,6 +436,20 @@ theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (
     (mulVec_single_one_eq_single_one_iff.1 ?_)
   rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
     Units.inv_mul, one_mulVec]
+
+/-- An element of `𝒩_a` fixes `e_a`: its column `e_a` is that of `1`. -/
+theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitGram ϱ T)}
+    (hg : g ∈ floorUnipotent ϱ T a) (i : BesselIndex ϱ κ) :
+    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
+  obtain ⟨h_floor, h_unip⟩ := mem_floorUnipotent.1 hg
+  by_cases hi : besselFloor i < a
+  · -- the rows of floor below `a` are those of `1`
+    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le h_floor hi _
+  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
+    refine mem_unipotentBelow.1 h_unip i _ ?_
+    have ha := a.isLt
+    rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> split_ifs <;> omega
 
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
