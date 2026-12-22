@@ -83,9 +83,9 @@ namespace LinearMap.BilinForm
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : LinearMap.BilinForm R V}
 
-section Basis
+section GramMatrix
 
-variable {ι κ : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [LinearOrder κ]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The Gram matrix of an alternating form is an alternating matrix. -/
 theorem IsAlt.transpose_toMatrix (hB : B.IsAlt) (b : Basis ι R V) :
@@ -97,6 +97,12 @@ theorem IsAlt.transpose_toMatrix (hB : B.IsAlt) (b : Basis ι R V) :
 theorem IsAlt.toMatrix_apply_self (hB : B.IsAlt) (b : Basis ι R V) (i : ι) :
     toMatrix b B i i = 0 := by
   simp [toMatrix_apply, hB.self_eq_zero]
+
+end GramMatrix
+
+section Basis
+
+variable {ι κ : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ] [LinearOrder κ]
 
 /-- The Gram matrix of a perfect alternating form has a unit Pfaffian. -/
 theorem IsAlt.isUnit_pfaffian_toMatrix [B.IsPerfPair] (hB : B.IsAlt) (b : Basis ι R V) :
