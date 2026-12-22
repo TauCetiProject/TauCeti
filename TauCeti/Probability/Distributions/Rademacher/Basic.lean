@@ -25,8 +25,8 @@ This file gives its masses and support, its classical self-convolution
 `¼ δ₋₂ + ½ δ₀ + ¼ δ₂` (`rademacherMeasure_conv_rademacherMeasure`), cumulative distribution and
 quantile, natural moments, and moment- and characteristic-function formulas, proves that it is
 sub-Gaussian with variance proxy `1` (`TauCeti.Probability.hasSubgaussianMGF_id_rademacherMeasure`),
-and shows that a variable with this law is almost surely `±1`, so it agrees with an independent almost surely `±1`
-variable with probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer
+and shows that a variable with this law is almost surely `±1`, so it agrees with an independent
+almost surely `±1` variable with probability `1/2`. The corresponding results in `ProbabilityTheory.HasLaw` transfer
 the integrability and expectation of arbitrary observables, raw moments, mean, variance, MGF, CGF,
 and characteristic function to random variables with this law, and record that such a variable
 takes each value `±1` with probability `1 / 2`.
