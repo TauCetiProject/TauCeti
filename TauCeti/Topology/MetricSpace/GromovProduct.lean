@@ -13,10 +13,10 @@ import Mathlib.Topology.Instances.Real.Lemmas
 # Continuity and change of base point for the Gromov product
 
 The Gromov product `(y | z)_x = (d(x, y) + d(x, z) - d(y, z)) / 2` of a pseudometric space is
-continuous in its three arguments, and `1`-Lipschitz in each of them separately. The bound for the
-base point has a sharper form: `(y | z)_x` exceeds `(y | z)_w` by at most `d(x, w)`. When `w` lies
-between `y` and `z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is
-at most the distance from `x` to `w`.
+continuous in its three arguments, and `1`-Lipschitz in each of them separately. In one-sided form,
+the bound for the base point is `(y | z)_x ≤ d(x, w) + (y | z)_w`. When `w` lies between `y` and
+`z`, that is when `(y | z)_w = 0`, it says that the Gromov product `(y | z)_x` is at most the
+distance from `x` to `w`.
 
 ## References
 
