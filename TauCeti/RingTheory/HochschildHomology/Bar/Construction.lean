@@ -363,6 +363,7 @@ theorem hochschildBarDegeneracy_succ_hochschildBarHomotopy {n : ℕ} (i : Fin (n
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The contracting homotopy commutes with the right action of `A`. -/
+@[simp]
 theorem hochschildBarHomotopy_one_tmul_smul {n : ℕ} (c : A) (x : hochschildBarChains k A n) :
     hochschildBarHomotopy k A n (((1 : A) ⊗ₜ[k] op c) • x) =
       ((1 : A) ⊗ₜ[k] op c) • hochschildBarHomotopy k A n x := by

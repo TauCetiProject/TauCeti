@@ -311,6 +311,7 @@ theorem hochschildBarChainsMap_comp {C : Type u} [Ring C] [Algebra k C] (ψ : B 
   simp only [hochschildBarChainsMap, InnerBimodule.map_comp, hochschildChainsMap_comp]
 
 /-- The maps of bar chains are linear over the map `φ ⊗ φ.op` of enveloping algebras. -/
+@[simp]
 theorem hochschildBarChainsMap_smul {n : ℕ} (e : A ⊗[k] Aᵐᵒᵖ) (x : hochschildBarChains k A n) :
     hochschildBarChainsMap φ n (e • x) =
       Algebra.TensorProduct.map φ φ.op e • hochschildBarChainsMap φ n x := by

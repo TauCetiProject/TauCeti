@@ -232,15 +232,18 @@ theorem map_comp {C : Type*} [Semiring C] [Algebra k C] (ψ : B →ₐ[k] C) :
     simp [this, Algebra.TensorProduct.map_comp]
 
 /-- The map intertwines the inner left actions. -/
+@[simp]
 theorem map_smul_left (a : A) (x : InnerBimodule k A) : map φ (a • x) = φ a • map φ x :=
   InnerBimodule.ext (by simp)
 
 /-- The map intertwines the inner right actions. -/
+@[simp]
 theorem map_smul_right (a : A) (x : InnerBimodule k A) :
     map φ (op a • x) = op (φ a) • map φ x :=
   InnerBimodule.ext (by simp)
 
 /-- The map intertwines the actions of the enveloping algebras. -/
+@[simp]
 theorem map_smul_enveloping (e : A ⊗[k] Aᵐᵒᵖ) (x : InnerBimodule k A) :
     map φ (e • x) = Algebra.TensorProduct.map φ φ.op e • map φ x :=
   InnerBimodule.ext (by simp)
