@@ -79,32 +79,6 @@ theorem mem_similitudeHopfIdeal {G : Matrix (Fin n) (Fin n) k} {x : coordinateHo
         ((ConstantFormSimilitude.inl k n).hom x) = 0 := by
   rw [similitudeHopfIdeal, HopfIdeal.mem_ker, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
 
-/-- In the coordinate algebra of the similitude group scheme of `C`, the generic matrix `X`
-satisfies `X C Xᵀ = T C`. -/
-private theorem coordinateMap_generic (C : Matrix (Fin n) (Fin n) k) (i j : Fin n) :
-    (ConstantFormSimilitude.coordinateMap k n C).hom ((ConstantFormSimilitude.inl k n).hom
-        ((genericMatrix k n * C.map (algebraMap k (coordinateHopfAlgebra k n)) *
-          (genericMatrix k n)ᵀ) i j)) =
-      (ConstantFormSimilitude.coordinateMap k n C).hom
-          (ConstantFormSimilitude.multiplierCoord k n) *
-        algebraMap k _ (C i j) := by
-  have h := ConstantFormSimilitude.coordinateMap_relationMatrix k n C i j
-  rw [ConstantFormSimilitude.relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero,
-    Matrix.smul_apply, smul_eq_mul, map_mul] at h
-  have hX : (genericMatrix k n * C.map (algebraMap k (coordinateHopfAlgebra k n)) *
-        (genericMatrix k n)ᵀ).map
-      (ConstantFormSimilitude.inl k n).hom =
-      ConstantFormSimilitude.matrixCoord k n * C.map (algebraMap k _) *
-        (ConstantFormSimilitude.matrixCoord k n)ᵀ := by
-    rw [ConstantFormSimilitude.matrixCoord_def, Matrix.map_mul, Matrix.map_mul,
-      Matrix.transpose_map]
-    congr 2
-    ext a b
-    exact AlgHomClass.commutes (ConstantFormSimilitude.inl k n).hom _
-  rw [← Matrix.map_apply (f := (ConstantFormSimilitude.inl k n).hom), hX, h, Matrix.map_apply]
-  congr 1
-  exact AlgHomClass.commutes _ _
-
 /-- A point `φ` of `GLₙ` killing the ideal of `GSim(G)` satisfies `X G⁻¹ Xᵀ = r G⁻¹` for some unit
 `r`. -/
 private theorem exists_mul_mul_transpose_eq_smul_of_le_ker {G : Matrix (Fin n) (Fin n) k}
@@ -116,10 +90,7 @@ private theorem exists_mul_mul_transpose_eq_smul_of_le_ker {G : Matrix (Fin n) (
       (genericMatrix k n * C.map (algebraMap k (coordinateHopfAlgebra k n)) *
         (genericMatrix k n)ᵀ).map φ = (genericMatrix k n).map φ * C.map (algebraMap k B) *
           ((genericMatrix k n).map φ)ᵀ := by
-    rw [Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map]
-    congr 2
-    ext a b
-    exact φ.commutes _
+    rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_map_algebraMap, Matrix.transpose_map]
   have hker {x : coordinateHopfAlgebra k n} (hx : (ConstantFormSimilitude.coordinateMap k n
       G⁻¹).hom ((ConstantFormSimilitude.inl k n).hom x) = 0) : φ x = 0 :=
     h (HopfIdeal.mem_toIdeal.mpr (mem_similitudeHopfIdeal.mpr hx))
@@ -136,7 +107,9 @@ private theorem exists_mul_mul_transpose_eq_smul_of_le_ker {G : Matrix (Fin n) (
       ((ConstantFormSimilitude.inl k n).hom t) =
         (ConstantFormSimilitude.coordinateMap k n G⁻¹).hom
           (ConstantFormSimilitude.multiplierCoord k n) := by
-    rw [map_mul, map_mul, coordinateMap_generic, AlgHomClass.commutes, AlgHomClass.commutes,
+    rw [map_mul, map_mul,
+      ConstantFormSimilitude.coordinateMap_inl_genericMatrix_mul_mul_transpose_apply,
+      AlgHomClass.commutes, AlgHomClass.commutes,
       _root_.mul_assoc, ← map_mul (algebraMap k _), mul_inv_cancel₀ hij, map_one, mul_one]
   -- the multiplier is a unit, with inverse its antipode, so the same holds for `φ t`
   have hone := congrArg (ConstantFormSimilitude.coordinateMap k n G⁻¹).hom
@@ -153,7 +126,9 @@ private theorem exists_mul_mul_transpose_eq_smul_of_le_ker {G : Matrix (Fin n) (
   rw [Matrix.map_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, ← sub_eq_zero,
     ← φ.commutes, ← map_mul, ← map_sub]
   refine hker ?_
-  rw [map_sub, map_sub, coordinateMap_generic, map_mul, map_mul, ht, sub_eq_zero]
+  rw [map_sub, map_sub,
+    ConstantFormSimilitude.coordinateMap_inl_genericMatrix_mul_mul_transpose_apply,
+    map_mul, map_mul, ht, sub_eq_zero]
   simp only [AlgHomClass.commutes]
 
 /-- A point of `GLₙ` with `X G⁻¹ Xᵀ = r G⁻¹` for a unit `r` kills the ideal of `GSim(G)`. -/
@@ -216,6 +191,15 @@ theorem similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint_iff
     Matrix.map_id] using
     similitudeHopfIdeal_toIdeal_le_ker_iff hG (generalLinearToPoint (R := k) n M).ofConv
 
+/-- The generic point of `GSim(G)`, with values in `O(GLₙ) ⧸ I(GSim(G))`, is a similitude. -/
+private theorem exists_transpose_mul_mul_eq_smul_mkₐ {G : Matrix (Fin n) (Fin n) k}
+    (hG : IsUnit G.det) :
+    let π := Ideal.Quotient.mkₐ k (similitudeHopfIdeal G).toIdeal
+    ∃ r : (coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal)ˣ,
+      ((genericMatrix k n).map π)ᵀ * G.map (algebraMap k _) * (genericMatrix k n).map π =
+        r.val • G.map (algebraMap k _) :=
+  (similitudeHopfIdeal_toIdeal_le_ker_iff hG _).mp (Ideal.Quotient.mkₐ_ker k _).ge
+
 /-- **Hopf ideals of similitudes are compared on points.** If every similitude of `G`, over every
 commutative `k`-algebra, is a similitude of `G'`, then `GSim(G)` is contained in `GSim(G')`. -/
 theorem similitudeHopfIdeal_le_of_forall {G G' : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
@@ -224,13 +208,9 @@ theorem similitudeHopfIdeal_le_of_forall {G G' : Matrix (Fin n) (Fin n) k} (hG :
       Mᵀ * G.map (algebraMap k B) * M = (r : B) • G.map (algebraMap k B) →
         ∃ s : Bˣ, Mᵀ * G'.map (algebraMap k B) * M = (s : B) • G'.map (algebraMap k B)) :
     similitudeHopfIdeal G' ≤ similitudeHopfIdeal G := by
-  let π := Ideal.Quotient.mkₐ k (similitudeHopfIdeal G).toIdeal
-  have hπ : RingHom.ker (π : coordinateHopfAlgebra k n →+*
-      coordinateHopfAlgebra k n ⧸ (similitudeHopfIdeal G).toIdeal) =
-      (similitudeHopfIdeal G).toIdeal := Ideal.Quotient.mkₐ_ker k _
-  obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_iff hG π).mp hπ.ge
-  have := (similitudeHopfIdeal_toIdeal_le_ker_iff hG' π).mpr (h _ _ r hr)
-  rwa [hπ] at this
+  obtain ⟨r, hr⟩ := exists_transpose_mul_mul_eq_smul_mkₐ hG
+  exact ((similitudeHopfIdeal_toIdeal_le_ker_iff hG' _).mpr (h _ _ r hr)).trans
+    (Ideal.Quotient.mkₐ_ker k _).le
 
 /-- **Scaling the form does not change its group of similitudes.** -/
 theorem similitudeHopfIdeal_smul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det) {c : k}
@@ -249,23 +229,15 @@ theorem similitudeHopfIdeal_smul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.d
     (similitudeHopfIdeal_le_of_forall hG hcG fun B _ _ M r h ↦ ⟨r, (key B M r).mpr h⟩)
     (similitudeHopfIdeal_le_of_forall hcG hG fun B _ _ M r h ↦ ⟨r, (key B M r).mp h⟩)
 
-/-- A change of basis keeps the Gram matrix invertible. -/
-private theorem isUnit_det_transpose_mul_mul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det)
-    (P : GL (Fin n) k) : IsUnit (P.valᵀ * G * P.val).det := by
-  simpa only [Matrix.det_mul, Matrix.det_transpose, IsUnit.mul_iff, Matrix.isUnits_det_units,
-    true_and, and_true] using hG
-
 /-- One inclusion of the change of basis. -/
 private theorem similitudeHopfIdeal_le_conjugate {G : Matrix (Fin n) (Fin n) k}
     (hG : IsUnit G.det) (P : GL (Fin n) k) :
     similitudeHopfIdeal G ≤ (similitudeHopfIdeal (P.valᵀ * G * P.val)).conjugate
       ((pointsMulEquiv (R := k) (A := k) n).symm P) := by
-  have hG' := isUnit_det_transpose_mul_mul hG P
+  have hG' := Matrix.isUnit_det_transpose_mul_mul (Matrix.isUnits_det_units P) hG
   let I := (similitudeHopfIdeal (P.valᵀ * G * P.val)).toIdeal
   let π : coordinateHopfAlgebra k n →ₐ[k] coordinateHopfAlgebra k n ⧸ I := Ideal.Quotient.mkₐ k I
-  have hπ : RingHom.ker (π : coordinateHopfAlgebra k n →+* coordinateHopfAlgebra k n ⧸ I) = I :=
-    Ideal.Quotient.mkₐ_ker k I
-  obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_iff hG' π).mp hπ.ge
+  obtain ⟨r, hr⟩ := exists_transpose_mul_mul_eq_smul_mkₐ hG'
   -- the matrix of the generic point of the right-hand side, conjugated by `P`
   let ψ := π.comp (HopfAlgebra.pointConjugationAlgHom
     ((pointsMulEquiv (R := k) (A := k) n).symm P))
@@ -307,7 +279,7 @@ theorem conjugate_similitudeHopfIdeal {G : Matrix (Fin n) (Fin n) k} (hG : IsUni
     (similitudeHopfIdeal (P.valᵀ * G * P.val)).conjugate
         ((pointsMulEquiv (R := k) (A := k) n).symm P) = similitudeHopfIdeal G := by
   refine le_antisymm ?_ (similitudeHopfIdeal_le_conjugate hG P)
-  have hG' := isUnit_det_transpose_mul_mul hG P
+  have hG' := Matrix.isUnit_det_transpose_mul_mul (Matrix.isUnits_det_units P) hG
   have h := similitudeHopfIdeal_le_conjugate hG' P⁻¹
   have hback : (P⁻¹).valᵀ * (P.valᵀ * G * P.val) * (P⁻¹).val = G := by
     calc _ = ((P⁻¹).valᵀ * P.valᵀ) * G * (P.val * (P⁻¹).val) := by simp only [Matrix.mul_assoc]

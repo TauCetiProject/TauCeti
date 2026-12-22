@@ -24,7 +24,7 @@ The notion belongs to odd weight, where the polarization is alternating and its 
 is connected, and `TauCeti.Hodge.Polarization.IsHodgeGeneric` includes the condition that the weight
 is odd. In even weight the group of similitudes of the symmetric form is too large to be a
 Mumford–Tate group in general: in weight zero, for instance, `MT(V)` preserves the polarization, so
-it contains no nontrivial scalars.
+it does not contain the torus of scalars, which consists of similitudes.
 
 ## Main declarations
 
@@ -97,6 +97,14 @@ theorem transpose_gramMatrix_of_odd (hn : Odd n) :
   rw [Matrix.transpose_apply, Matrix.neg_apply, gramMatrix_apply, gramMatrix_apply]
   simpa using hℚ.bilinForm_apply_symm P.Qint (r := -1)
     (by simpa using P.isPolarization.eq_neg_of_odd hn) (b i) (b j)
+
+/-- The Gram matrix of a polarization of even weight is symmetric. -/
+theorem transpose_gramMatrix_of_even (hn : Even n) :
+    (P.gramMatrix hℚ b)ᵀ = P.gramMatrix hℚ b := by
+  ext i j
+  rw [Matrix.transpose_apply, gramMatrix_apply, gramMatrix_apply]
+  simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
+    (by simpa using P.isPolarization.symm_of_even hn) (b i) (b j)
 
 /-- The Gram matrix of a polarization of odd weight is that of an alternating form. -/
 theorem isAlt_toBilin'_gramMatrix (hn : Odd n) :
@@ -278,11 +286,10 @@ theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (b : Module.Basis (Fin 2)
     ext i j
     have hneg := ((similitudeHopfIdeal_eq_bot_iff hG).mp hbot).neg_eq (Pi.single i 1)
       (Pi.single j 1)
-    rw [Matrix.toBilin'_single, Matrix.toBilin'_single, gramMatrix_apply, gramMatrix_apply] at hneg
-    have hsymm : hℚ.bilinForm P.Qint (b i) (b j) = hℚ.bilinForm P.Qint (b j) (b i) := by
-      simpa using hℚ.bilinForm_apply_symm P.Qint (r := 1)
-        (by simpa using P.isPolarization.symm_of_even hn) (b j) (b i)
-    rw [gramMatrix_apply, Matrix.zero_apply]
+    rw [Matrix.toBilin'_single, Matrix.toBilin'_single] at hneg
+    have hsymm := congrFun₂ (P.transpose_gramMatrix_of_even hℚ b hn) i j
+    rw [Matrix.transpose_apply] at hsymm
+    rw [Matrix.zero_apply]
     linarith
   rw [hzero, Matrix.det_zero]
 

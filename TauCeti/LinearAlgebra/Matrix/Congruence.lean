@@ -55,6 +55,8 @@ one factor after the other.
   `Matrix.mul_mul_transpose_sub_smul_of_mul_eq_one`: the similitude defect
   `f(X, r) = X D Xᵀ - r D` of a product and of a left inverse, the identities behind closure of
   similitude groups under multiplication and inversion.
+* `Matrix.isUnit_det_transpose_mul_mul`: congruence by an invertible matrix keeps a matrix
+  invertible.
 * `Matrix.mul_mul_transpose_eq_smul_iff`: for invertible `C` and a unit `r`, `M C Mᵀ = r C`
   exactly when `Mᵀ C⁻¹ M = r C⁻¹`, comparing the row and column conventions for similitudes.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
@@ -239,6 +241,12 @@ theorem mul_mul_transpose_sub_smul_of_mul_eq_one [DecidableEq n] {W X : Matrix n
     W * D * Wᵀ - s • D = -(s • (W * (X * D * Xᵀ - r • D) * Wᵀ)) := by
   rw [Matrix.mul_sub, Matrix.sub_mul, mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hW,
     Matrix.mul_smul, Matrix.smul_mul, smul_sub, smul_smul, hs, one_smul, neg_sub]
+
+/-- A change of basis `P` keeps an invertible Gram matrix invertible. -/
+theorem isUnit_det_transpose_mul_mul [DecidableEq n] {P G : Matrix n n R} (hP : IsUnit P.det)
+    (hG : IsUnit G.det) : IsUnit (Pᵀ * G * P).det := by
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
+  exact (hP.mul hG).mul hP
 
 /-- **The row and column conventions for similitudes agree.** For an invertible matrix `C` and a
 unit `r`, a matrix `M` satisfies `M C Mᵀ = r C` exactly when `Mᵀ C⁻¹ M = r C⁻¹`. -/
