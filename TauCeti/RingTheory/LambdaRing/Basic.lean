@@ -409,6 +409,15 @@ theorem coe_ofClosure (f : R →+* S) {s : Set R} (hs : AddSubgroup.closure s = 
     ⇑(ofClosure f hs h) = f :=
   (rfl)
 
+/-- Two morphisms of pre-λ structures that agree on a set `s` agree everywhere, if the elements
+`λⁿ x`, for `x ∈ s`, generate `R` as a ring. -/
+theorem ext_of_closure_lambda {f g : PreLambdaHom Λ Λ'} {s : Set R}
+    (hs : Subring.closure (⋃ n, Λ.lambda n '' s) = ⊤) (h : Set.EqOn f g s) : f = g := by
+  have hfg : (f : R →+* S) = g := RingHom.eq_of_eqOn_set_dense hs fun y hy => by
+    obtain ⟨n, x, hx, rfl⟩ := Set.mem_iUnion.1 hy
+    simp [h hx]
+  exact ext fun x => RingHom.congr_fun hfg x
+
 theorem map_isLine (f : PreLambdaHom Λ Λ') {l : R} (h : Λ.IsLine l) : Λ'.IsLine (f l) :=
   fun n hn => by rw [← map_lambda, h n hn, map_zero]
 

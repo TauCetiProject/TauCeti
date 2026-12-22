@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Volume
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # The relative volume of a compactly supported variation of a metric
@@ -31,6 +33,13 @@ the derivatives of `J` being taken at `t = t₀`. The integrands vanish outside 
 
 * `Bundle.ContMDiffRiemannianMetric.continuousOn_integral_riemannianVolume_of_isCompact`:
   continuity of compactly supported integrals against an evolving volume.
+* `TauCeti.IsSmoothMetricFamilyOn.continuousOn_riemannianTotalVolume`: continuity of total volume
+  along a smooth metric family on a compact manifold.
+* `TauCeti.IsSmoothMetricFamilyOn.contMDiffOn_relativeVolumeDensity`: joint regularity of the
+  density of a smooth metric family relative to a fixed reference metric.
+* `TauCeti.IsSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume` and
+  `TauCeti.IsSmoothMetricFamilyOn.continuousOn_riemannianVolume_real`: continuity of integrals
+  and volume over a fixed measurable subset of a compact set.
 * `Bundle.ContMDiffRiemannianMetric.contDiffAt_relativeVolume_of_isCompact`: the relative volume
   of a compactly supported variation of a metric is `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.hasDerivAt_relativeVolume_of_isCompact` and
@@ -173,3 +182,95 @@ theorem hasDerivAt_deriv_relativeVolume_of_isCompact [T2Space M] [IsManifold I 3
       (eventually_relativeVolume_integrand_eq_zero hgK)
 
 end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+open Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)} {J : Set ℝ}
+
+/-- The relative volume density of a smooth metric family with respect to a fixed metric is
+jointly `C¹` in time and space on the family's time set. -/
+theorem IsSmoothMetricFamilyOn.contMDiffOn_relativeVolumeDensity
+    (hg : IsSmoothMetricFamilyOn g J)
+    (g₀ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) :
+    ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ) 1
+      (fun p : ℝ × M ↦ relativeVolumeDensity g₀ (g p.1) p.2) (J ×ˢ univ) := by
+  have : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  rintro ⟨t, x⟩ htx
+  exact contMDiffWithinAt_relativeVolumeDensity (b := Prod.snd)
+    (fun _ : ℝ × M ↦ g₀) (fun p : ℝ × M ↦ g p.1)
+    (((g₀.contMDiff x).of_le (by simp)).comp (t, x) contMDiffAt_snd).contMDiffWithinAt
+    ((hg.contMDiffOn _ htx).of_le (by simp))
+
+section FixedSet
+
+variable [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] {S K : Set M}
+
+/-- An integrand jointly continuous on the time set times a measurable compact set has a
+continuous integral over any fixed measurable subset against a smooth family of volumes. -/
+theorem IsSmoothMetricFamilyOn.continuousOn_setIntegral_riemannianVolume
+    (hg : IsSmoothMetricFamilyOn g J) {u : ℝ → M → ℝ}
+    (hS : MeasurableSet S) (hK : IsCompact K) (hKm : MeasurableSet K) (hSK : S ⊆ K)
+    (hu : ContinuousOn (uncurry u) (J ×ˢ K)) :
+    ContinuousOn (fun t ↦ ∫ x in WithMetric.ofWithMetric ⁻¹' S, u t x.ofWithMetric
+      ∂riemannianVolume I (WithMetric (g t))) J := by
+  let g₀ := g 0
+  let f (t : ℝ) (x : WithMetric g₀) := relativeVolumeDensity g₀ (g t) x.ofWithMetric *
+    u t x.ofWithMetric
+  have hρ := (hg.contMDiffOn_relativeVolumeDensity g₀).continuousOn
+  have hmap : Continuous (fun p : ℝ × WithMetric g₀ ↦ (p.1, p.2.ofWithMetric)) :=
+    continuous_fst.prodMk (WithMetric.continuous_ofWithMetric.comp continuous_snd)
+  have hf : ContinuousOn (uncurry f) (J ×ˢ (WithMetric.ofWithMetric ⁻¹' K)) :=
+    ((hρ.mono (prod_mono_right (subset_univ K))).mul hu).comp hmap.continuousOn
+      (fun _ hp ↦ ⟨hp.1, hp.2⟩)
+  have hm := (WithMetric.measurableEmbedding_ofWithMetric g₀).measurable
+  have hK₀ := (WithMetric.isCompact_preimage_ofWithMetric g₀).2 hK
+  apply (continuousOn_setIntegral_of_isCompact_of_subset
+    (μ := riemannianVolume I (WithMetric g₀)) hK₀ (hKm.preimage hm) (preimage_mono hSK) hf).congr
+  intro t _
+  have hSₜ := hS.preimage (WithMetric.measurableEmbedding_ofWithMetric (g t)).measurable
+  dsimp only
+  rw [← integral_indicator hSₜ, ← integral_indicator (hS.preimage hm)]
+  have hind (r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+      (x : WithMetric r) :
+      (WithMetric.ofWithMetric ⁻¹' S).indicator (fun y ↦ u t y.ofWithMetric) x =
+        S.indicator (u t) x.ofWithMetric :=
+    Set.indicator_comp_right (s := S) (WithMetric.ofWithMetric : WithMetric r → M)
+  calc
+    _ = ∫ x : WithMetric (g t), S.indicator (u t) x.ofWithMetric
+        ∂riemannianVolume I (WithMetric (g t)) := integral_congr_ae (ae_of_all _ (hind (g t)))
+    _ = ∫ x : WithMetric g₀, relativeVolumeDensity g₀ (g t) x.ofWithMetric •
+          S.indicator (u t) x.ofWithMetric ∂riemannianVolume I (WithMetric g₀) :=
+      integral_riemannianVolume_eq_integral_relativeVolumeDensity_smul g₀ (g t) (S.indicator (u t))
+    _ = _ := integral_congr_ae <| ae_of_all _ fun x ↦ by
+      simp only [f, Set.indicator_mul_right, hind, smul_eq_mul]
+
+/-- The real volume of a fixed measurable subset of a measurable compact set varies
+continuously along a smooth family of metrics. -/
+theorem IsSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
+    (hg : IsSmoothMetricFamilyOn g J) (hS : MeasurableSet S) (hK : IsCompact K)
+    (hKm : MeasurableSet K) (hSK : S ⊆ K) : ContinuousOn (fun t ↦
+      (riemannianVolume I (WithMetric (g t))).real (WithMetric.ofWithMetric ⁻¹' S)) J := by
+  simpa only [integral_const, smul_eq_mul, mul_one, measureReal_def,
+    Measure.restrict_apply_univ] using
+    hg.continuousOn_setIntegral_riemannianVolume (u := fun _ _ ↦ 1)
+      hS hK hKm hSK continuousOn_const
+
+end FixedSet
+
+/-- Total Riemannian volume varies continuously along a smooth family of metrics on a
+compact manifold. -/
+theorem IsSmoothMetricFamilyOn.continuousOn_riemannianTotalVolume [CompactSpace M]
+    (h : IsSmoothMetricFamilyOn g J) :
+    ContinuousOn (fun q ↦ riemannianTotalVolume I (WithMetric (g q))) J := by
+  let : MeasurableSpace M := borel M
+  let : BorelSpace M := ⟨rfl⟩
+  simpa only [riemannianTotalVolume_def, preimage_univ] using
+    h.continuousOn_riemannianVolume_real MeasurableSet.univ isCompact_univ
+      MeasurableSet.univ subset_rfl
+
+end TauCeti

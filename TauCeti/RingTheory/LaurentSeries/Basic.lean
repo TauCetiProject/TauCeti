@@ -171,12 +171,17 @@ theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Al
   rw [RingHom.comp_apply, HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply,
     HahnSeries.ofPowerSeries_C]
 
+/-- The coefficient field or ring embeds into its Laurent series as constant series. -/
+theorem algebraMap_eq_C (R : Type*) [CommSemiring R] :
+    algebraMap R R⸨X⸩ = HahnSeries.C := by
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+
 /-- Multiplying a Laurent series by a constant of the `R`-algebra structure on `R⸨X⸩` multiplies
 each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+  simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
     HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
@@ -246,6 +251,37 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
+/-- Over a nontrivial semiring, a power `Xⁿ` of the unit `X` is the image of a unit power series
+only for `n = 0`, and then the unit power series is `1`: `Xⁿ` has its only nonzero coefficient in
+degree `n`, while the image of a unit power series has no pole and a nonzero constant term. -/
+theorem unitX_zpow_eq_map_ofPowerSeries_iff [Nontrivial R] {n : ℤ} {v : R⟦X⟧ˣ} :
+    unitX ^ n = Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v ↔ n = 0 ∧ v = 1 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hn, hv⟩ ↦ by rw [hn, hv, zpow_zero, map_one]⟩
+  have hc (i : ℤ) : (HahnSeries.single n (1 : R)).coeff i =
+      if i < 0 then 0 else PowerSeries.coeff i.natAbs (v : R⟦X⟧) := by
+    rw [← val_unitX_zpow, h, Units.coe_map, MonoidHom.coe_ofClass, PowerSeries.coeff_coe]
+  have hv0 : PowerSeries.coeff 0 (v : R⟦X⟧) ≠ 0 := by
+    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    exact (v.isUnit.map PowerSeries.constantCoeff).ne_zero
+  have hn : n = 0 := by
+    rcases lt_trichotomy n 0 with hn | hn | hn
+    · simpa [hn] using hc n
+    · exact hn
+    · have h0 := hc 0
+      simp only [HahnSeries.coeff_single_of_ne hn.ne, lt_irrefl, ite_false] at h0
+      exact absurd h0.symm hv0
+  subst hn
+  refine ⟨rfl, Units.ext (HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_)⟩
+  simpa using (congrArg Units.val h).symm
+
+/-- Over a nontrivial semiring the integer powers of the unit `X` are distinct. -/
+theorem unitX_zpow_injective [Nontrivial R] : Function.Injective (unitX ^ · : ℤ → R⸨X⸩ˣ) := by
+  intro a b h
+  have := (unitX_zpow_eq_map_ofPowerSeries_iff (R := R) (n := a - b) (v := 1)).1 <| by
+    rw [zpow_sub, map_one, mul_inv_eq_one]
+    exact h
+  omega
+
 open HahnSeries in
 /-- If a multiplicative map carries `X` to `X^d v`, it carries each Laurent monomial `X^n`
 to `X^(dn) v^n`. The exponents are integers and `v` can be any Laurent-series unit. -/
@@ -265,6 +301,22 @@ theorem map_single_of_subst_X_pow_mul {S : Type*} [Semiring S]
     _ = _ := by rw [hunit, hc.mul_zpow, ← zpow_mul, Units.val_mul, val_unitX_zpow]
 
 end UnitX
+
+/-- Order as a homomorphism on Laurent-series units. In particular, it sends integer powers
+of units to integer multiples of their orders, even for non-field coefficients. -/
+noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
+    R⸨X⸩ˣ →* Multiplicative ℤ where
+  toFun u := Multiplicative.ofAdd (u : R⸨X⸩).order
+  map_one' := congrArg Multiplicative.ofAdd HahnSeries.order_one
+  map_mul' u v := by
+    rcases subsingleton_or_nontrivial R with h | h
+    · simp [Subsingleton.elim u 1, Subsingleton.elim v 1]
+    exact congrArg Multiplicative.ofAdd (HahnSeries.order_mul u.ne_zero v.ne_zero)
+
+/-- Evaluating the order homomorphism on a Laurent-series unit. -/
+@[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
+    unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
+  (rfl)
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.

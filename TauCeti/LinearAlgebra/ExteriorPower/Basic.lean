@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.TensorPower.Flat
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Further results on exterior powers
@@ -55,6 +56,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
+* `exteriorPower.ιMulti_family_smul`: entrywise scaling multiplies each indexed wedge by the
+  product of the selected scalars.
 * `exteriorPower.ιMulti_family_eq_ιMulti`: the term of `exteriorPower.ιMulti_family R n v` at
   the only `n`-element subset of `Fin n` is the exterior product of `v`.
 * `exteriorPower.ιMulti_ne_zero_iff`: over a field, an exterior product of vectors is nonzero
@@ -128,6 +131,8 @@ by vectors of that submodule does not change the product.
 * `Module.Basis.exteriorAlgebra_repr_coe`: the coordinates of an element of `⋀ⁿ M` in the basis
   `b.ExteriorAlgebra` are its coordinates in the basis `b.exteriorPower n` at the index sets of
   cardinality `n`, and vanish at the others (`Module.Basis.exteriorAlgebra_repr_coe_of_card_ne`).
+  An element of `⋀ M` lies in `⋀ⁿ M` exactly when its only nonzero coordinates are at index sets
+  of cardinality `n` (`Module.Basis.mem_exteriorPower_iff_exteriorAlgebra_repr`).
 * `TauCeti.ExteriorAlgebra.linearMap_ext_exteriorPower` and
   `TauCeti.ExteriorAlgebra.linearMap_ext₂_exteriorPower`: semilinear and sesquilinear maps out of
   `ExteriorAlgebra R M` are determined on homogeneous exterior powers.
@@ -145,6 +150,8 @@ by vectors of that submodule does not change the product.
 
 * `LinearEquiv.coe_exteriorPower_apply`: the exterior-algebra action of an induced equivalence.
 * `exteriorPower.coe_eq_algebraMap_zeroEquiv`: the scalar empty-product coordinate in degree zero.
+* `exteriorPower.ι_oneEquiv`: applying `ExteriorAlgebra.ι` to `exteriorPower.oneEquiv R M x`
+  recovers `x` in `ExteriorAlgebra R M`.
 
 ## References
 
@@ -161,6 +168,16 @@ universe u w
 variable {R : Type u} {M : Type w}
 
 namespace exteriorPower
+
+/-- Two semilinear maps with equal scalar maps agree if they agree on pure wedges. -/
+lemma semilinearMap_ext [CommRing R] {S : Type*} [CommRing S]
+    {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module S N] {n : ℕ}
+    {τ₁ τ₂ : R →+* S} (hτ : τ₁ = τ₂) (φ : ⋀[R]^n M →ₛₗ[τ₁] N) (ψ : ⋀[R]^n M →ₛₗ[τ₂] N)
+    (hmk : ∀ m : Fin n → M,
+      φ (_root_.exteriorPower.ιMulti R n m) = ψ (_root_.exteriorPower.ιMulti R n m))
+    (x : ⋀[R]^n M) : φ x = ψ x := by
+  subst hτ
+  exact LinearMap.congr_fun (LinearMap.ext_on_range (ιMulti_span R n M) hmk) x
 
 /-- Every element of `⋀[R]^n M` lies in the span of the decomposable vectors; this is the
 membership form of `exteriorPower.ιMulti_span`, ready for `Submodule.span_induction`. -/
@@ -301,6 +318,23 @@ theorem range_toTensorPower :
     LinearMap.range_eq_top.mpr (fromTensorPower_surjective n), Submodule.map_top]
 
 end FromTensorPower
+
+/-- Scaling a family entrywise scales each exterior product by the product of the selected
+scalars. -/
+theorem ιMulti_family_smul [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (c : ι → R) (v : ι → M) (J : Set.powersetCard ι n) :
+    ιMulti_family R n (fun i ↦ c i • v i) J =
+      (∏ i ∈ J.val, c i) • ιMulti_family R n v J := by
+  simp only [ιMulti_family, Function.comp_def, AlternatingMap.map_smul_univ,
+    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
+
+/-- The exterior product over a selected set vanishes if one of its entries is zero. -/
+theorem ιMulti_family_eq_zero_of_mem [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (v : ι → M) (J : Set.powersetCard ι n)
+    {i : ι} (hi : i ∈ J.val) (hv : v i = 0) : ιMulti_family R n v J = 0 := by
+  obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J i).mpr hi
+  rw [ιMulti_family]
+  exact (ιMulti R n).map_coord_zero j (by simpa only [Function.comp_apply, hj] using hv)
 
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
@@ -554,6 +588,14 @@ theorem coe_eq_algebraMap_zeroEquiv {K : Type*} [CommRing K]
     exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_zero_apply,
     map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one,
     Algebra.algebraMap_eq_smul_one]
+
+/-- Applying `ExteriorAlgebra.ι` to `exteriorPower.oneEquiv R M x` recovers `x` inside
+`ExteriorAlgebra R M`. -/
+@[simp]
+theorem ι_oneEquiv [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^1 M) :
+    _root_.ExteriorAlgebra.ι R (oneEquiv R M x) = (x : _root_.ExteriorAlgebra R M) := by
+  obtain ⟨m, rfl⟩ := (oneEquiv R M).symm.surjective x
+  simp [oneEquiv_symm_apply, _root_.ExteriorAlgebra.ιMulti_apply]
 
 end exteriorPower
 
@@ -876,6 +918,17 @@ theorem _root_.Module.Basis.exteriorAlgebra_repr_coe_of_card_ne {I : Type*} [Lin
   rw [Module.Basis.ExteriorAlgebra, Module.Basis.repr_reindex_apply,
     Set.powersetCard.prodEquiv_symm_apply]
   exact DirectSum.IsInternal.collectedBasis_repr_of_mem_ne _ _ hs.symm x.property
+
+/-- An element of `⋀ M` lies in `⋀ⁿ M` exactly when its only nonzero coordinates in the exterior
+basis `b.ExteriorAlgebra` are at subsets with `n` elements. -/
+theorem _root_.Module.Basis.mem_exteriorPower_iff_exteriorAlgebra_repr {I : Type*}
+    [LinearOrder I] (b : Module.Basis I R M) {n : ℕ} {x : _root_.ExteriorAlgebra R M} :
+    x ∈ ⋀[R]^n M ↔ ∀ s, b.ExteriorAlgebra.repr x s ≠ 0 → s.card = n := by
+  refine ⟨fun hx s hs => by_contra fun hn => hs (b.exteriorAlgebra_repr_coe_of_card_ne ⟨x, hx⟩ hn),
+    fun h => ?_⟩
+  rw [← b.ExteriorAlgebra.linearCombination_repr x, Finsupp.linearCombination_apply]
+  exact Submodule.finsuppSum_mem _ _ _ _ fun s hs =>
+    Submodule.smul_mem _ _ (h s hs ▸ _root_.ExteriorAlgebra.basis_mem_exteriorPower b s)
 
 /-- Two semilinear maps out of `ExteriorAlgebra R M` that agree on all homogeneous exterior powers
 `⋀[R]^p M` are equal. -/

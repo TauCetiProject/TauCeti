@@ -106,6 +106,11 @@ theorem _root_.Function.Injective.apply_notMem_image_closedBall_zero_iff {E X : 
     e v ∉ e '' closedBall 0 r ↔ r < ‖v‖ := by
   rw [he.mem_set_image, mem_closedBall_zero_iff, not_le]
 
+/-- A sphere about zero lies outside every concentric closed ball of smaller radius. -/
+theorem sphere_subset_setOf_lt_norm {E : Type*} [SeminormedAddGroup E] {s r : ℝ} (h : s < r) :
+    sphere (0 : E) r ⊆ {x | s < ‖x‖} :=
+  fun _ hx ↦ h.trans_eq (mem_sphere_zero_iff_norm.1 hx).symm
+
 /-- Translating by `-h` maps `{x | s < ‖x‖}` into `{x | r < ‖x‖}` when `r + ‖h‖ ≤ s`. -/
 theorem image_sub_const_setOf_lt_norm_subset {E : Type*} [SeminormedAddGroup E] {h : E}
     {r s : ℝ} (hrs : r + ‖h‖ ≤ s) : (· - h) '' {x : E | s < ‖x‖} ⊆ {x | r < ‖x‖} := by

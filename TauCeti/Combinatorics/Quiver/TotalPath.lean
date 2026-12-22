@@ -30,6 +30,8 @@ reversal involutive.
 
 * `TauCeti.Quiver.TotalPath`: the total space `Σ a b, Quiver.Path a b` of paths.
 * `TauCeti.Quiver.TotalPath.mul?`: concatenation when the paths meet, and `none` otherwise.
+* `TauCeti.Quiver.TotalPath.pathsContaining`: paths containing a member of a given set as a
+  contiguous subpath.
 * `TauCeti.Quiver.TotalPath.reverse`: reversal of an indexed path, including its endpoints.
 
 ## Main results
@@ -51,6 +53,8 @@ reversal involutive.
 * `TauCeti.Quiver.TotalPath.map_reverse_mul?`: reversal reverses the order of partial concatenation.
 * `TauCeti.Quiver.TotalPath.mk_cons_eq_mk_cons_iff`: a path into a vertex is determined by its
   last arrow and the path before it.
+* `TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff` characterizes equality of
+  length-two paths by equality of both indexed arrows.
 
 ## References
 
@@ -239,6 +243,20 @@ theorem mul?_assoc (x y z : TotalPath Q) :
       rw [mul?_mk, Option.bind_some, mul?_eq_none (by simpa using h₁)]
     · rw [mul?_eq_none (by simpa using h₂), Option.bind_none]
 
+/-- Paths containing an element of `S` as a contiguous subpath. The paths before and after
+the chosen occurrence can both be trivial. -/
+def pathsContaining (S : Set (TotalPath Q)) : Set (TotalPath Q) :=
+  {p | ∃ q ∈ S, ∃ (l : _root_.Quiver.Path p.1 q.1) (r : _root_.Quiver.Path q.2.1 p.2.1),
+    p.2.2 = (l.comp q.2.2).comp r}
+
+/-- Membership in `pathsContaining S` is a factorization with a middle path in `S`. -/
+@[simp]
+theorem mem_pathsContaining_iff {S : Set (TotalPath Q)} {p : TotalPath Q} :
+    p ∈ pathsContaining S ↔
+      ∃ q ∈ S, ∃ (l : _root_.Quiver.Path p.1 q.1) (r : _root_.Quiver.Path q.2.1 p.2.1),
+        p.2.2 = (l.comp q.2.2).comp r :=
+  Iff.rfl
+
 /-- **A path into `j` is determined by its last arrow and the path before it**: two indexed paths
 ending in arrows into `j` agree exactly when their prefixes and their last arrows do. -/
 theorem mk_cons_eq_mk_cons_iff {s s' i i' j : Q} {p : _root_.Quiver.Path s i}
@@ -259,6 +277,28 @@ theorem mk_cons_eq_mk_cons_iff {s s' i i' j : Q} {p : _root_.Quiver.Path s i}
     obtain rfl := eq_of_heq h'
     obtain ⟨rfl, h⟩ := Sigma.mk.inj h
     obtain rfl := eq_of_heq (Sigma.mk.inj (eq_of_heq h)).2
+    rfl
+
+/-- Two indexed length-two paths agree exactly when their first and second arrows agree,
+including the endpoints of each arrow. -/
+theorem mk_toPath_cons_eq_mk_toPath_cons_iff {i j m p q o : Q}
+    (a : i ⟶ j) (b : j ⟶ m) (d : p ⟶ q) (c : q ⟶ o) :
+    (⟨i, m, a.toPath.cons b⟩ : TotalPath Q) = ⟨p, o, d.toPath.cons c⟩ ↔
+      (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) = ⟨p, q, d⟩ ∧
+        (⟨j, m, b⟩ : Σ s t : Q, s ⟶ t) = ⟨q, o, c⟩ := by
+  constructor
+  · intro h
+    obtain rfl : m = o := congrArg (fun z : TotalPath Q ↦ z.2.1) h
+    obtain ⟨hp, hc⟩ := mk_cons_eq_mk_cons_iff.mp h
+    obtain rfl : j = q := congrArg Sigma.fst hc
+    obtain rfl : i = p := congrArg Sigma.fst hp
+    obtain rfl : b = c := eq_of_heq (Sigma.mk.inj hc).2
+    have e : a.toPath = d.toPath := eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj hp).2)).2
+    cases e
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨h₁, h₂⟩
+    cases h₁
+    cases h₂
     rfl
 
 end Quiver.TotalPath

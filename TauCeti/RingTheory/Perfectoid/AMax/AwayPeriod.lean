@@ -105,8 +105,7 @@ theorem BMaxAwayPeriod.algebraMap_injective [IsDomain A] (ε : PreTilt A p)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
     (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
     Function.Injective (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)) := by
-  have hξ := isSMulRegular_xi p ε (mem_nonZeroDivisors_of_ne_zero
-    (sub_ne_zero.mpr fun h ↦ hε (by rw [h, map_one])))
+  have hξ := ε.isSMulRegular_xi_of_untilt_ne_one hε
   have h : toBMaxPlus p ε (bCrisPlusPeriod p ε) ∈ nonZeroDivisors (BMaxPlus p ε) := by
     rw [bCrisPlusPeriod_def]
     exact toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors p ε hξ hker hε

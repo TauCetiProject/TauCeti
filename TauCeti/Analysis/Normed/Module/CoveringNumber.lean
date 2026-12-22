@@ -27,7 +27,8 @@ subset of a ball is at most `(1 + 2 r / ε) ^ n`. The volumetric lower bounds on
 ball need a norm: for the zero seminorm every ball is covered by a single point.
 
 In particular the unit sphere of `E` has an `η`-net of at most `(1 + 2 / η) ^ n` points, for every
-`η > 0`. Nets of this size on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
+`η > 0`. Adding the negatives of its points gives a net closed under negation. Nets of this size
+on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
 measure at single points to uniform estimates on whole subspaces, as in the proof of Dvoretzky's
 theorem on almost Euclidean sections of finite-dimensional normed spaces.
 
@@ -112,7 +113,8 @@ private theorem card_le_of_isSeparated_of_subset_closedBall_of_normed {E : Type*
   -- closed ball of radius `r + δ` around `x`.
   have hsub : cthickening δ (s : Set E) ⊆ closedBall x (r + δ) := by
     rw [add_comm]
-    exact (cthickening_subset_of_subset δ hsx).trans (cthickening_closedBall hδ.le r.property x).le
+    exact (cthickening_subset_of_subset δ hsx).trans
+      (cthickening_closedBall hδ.le r.val_nonneg x).le
   have key : (s.card : ℝ≥0∞) * ENNReal.ofReal (δ ^ finrank ℝ E) * μ (ball 0 1) ≤
       ENNReal.ofReal ((r + δ) ^ finrank ℝ E) * μ (ball 0 1) :=
     calc (s.card : ℝ≥0∞) * ENNReal.ofReal (δ ^ finrank ℝ E) * μ (ball 0 1)
@@ -326,6 +328,24 @@ theorem exists_finset_isCover_sphere {η : ℝ≥0} (hη : η ≠ 0) :
   simpa using exists_finset_isCover_of_subset_closedBall (r := 1) hη
     (sphere_subset_closedBall (x := (0 : E)))
 
+/-- The unit sphere of a finite-dimensional real seminormed space `E` has a finite `η`-net, for
+`η > 0`, consisting of points of the sphere and closed under negation. Over a symmetric net,
+the maximum of a linear functional is the maximum of its absolute value. -/
+theorem exists_finset_isCover_sphere_neg_mem {η : ℝ≥0} (hη : η ≠ 0) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere 0 1 ∧ IsCover η (sphere (0 : E) 1) N ∧
+      ∀ w ∈ N, -w ∈ N := by
+  classical
+  obtain ⟨M, hMs, hM, -⟩ := exists_finset_isCover_sphere (E := E) hη
+  refine ⟨M ∪ M.image Neg.neg, fun w hw ↦ ?_, hM.mono (by simp), fun w hw ↦ ?_⟩ <;>
+    rcases Finset.mem_union.1 hw with hw | hw
+  · exact hMs hw
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    simpa using hMs hw'
+  · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hw)
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    rw [neg_neg]
+    exact Finset.mem_union_left _ hw'
+
 end Seminormed
 
 section Normed
@@ -343,11 +363,11 @@ theorem pow_finrank_le_card_mul_pow_of_isCover_closedBall {N : Finset E}
   have key : ENNReal.ofReal ((r : ℝ) ^ finrank ℝ E) * μ (ball 0 1) ≤
       ENNReal.ofReal ((N.card : ℝ) * (ε : ℝ) ^ finrank ℝ E) * μ (ball 0 1) :=
     calc ENNReal.ofReal ((r : ℝ) ^ finrank ℝ E) * μ (ball 0 1)
-        = μ (closedBall x r) := (μ.addHaar_closedBall x r.property).symm
+        = μ (closedBall x r) := (μ.addHaar_closedBall x r.val_nonneg).symm
       _ ≤ μ (⋃ y ∈ (N : Set E), closedBall y ε) := measure_mono hcov.subset_iUnion_closedBall
       _ ≤ ∑ y ∈ N, μ (closedBall y ε) := measure_biUnion_finset_le N fun y ↦ closedBall y ε
       _ = ∑ _y ∈ N, ENNReal.ofReal ((ε : ℝ) ^ finrank ℝ E) * μ (ball 0 1) :=
-          Finset.sum_congr rfl fun y _ ↦ μ.addHaar_closedBall y ε.property
+          Finset.sum_congr rfl fun y _ ↦ μ.addHaar_closedBall y ε.val_nonneg
       _ = ENNReal.ofReal ((N.card : ℝ) * (ε : ℝ) ^ finrank ℝ E) * μ (ball 0 1) := by
           rw [Finset.sum_const, nsmul_eq_mul, ← mul_assoc, ENNReal.ofReal_mul (Nat.cast_nonneg _),
             ENNReal.ofReal_natCast]
@@ -370,7 +390,7 @@ theorem div_pow_finrank_le_externalCoveringNumber_closedBall (x : E) (r ε : ℝ
   rcases eq_or_ne ε 0 with rfl | hε
   · rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
     · obtain ⟨y, hy, -⟩ := mem_iUnion₂.mp
-        (hcov.subset_iUnion_closedBall (mem_closedBall_self r.property))
+        (hcov.subset_iUnion_closedBall (mem_closedBall_self r.val_nonneg))
       have hk1 : 1 ≤ k := (Finset.card_pos.mpr ⟨y, hy⟩).trans_le hNk
       simpa [hd] using hk1
     · have hr0 : (r : ℝ) = 0 :=

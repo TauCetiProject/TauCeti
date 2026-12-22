@@ -25,9 +25,11 @@ Counit closure follows from the generic augmentation-component API; the remainin
 comultiplication statement is equivalent to closure of the component under the group
 multiplication.
 
-The component here is the ordinary connected component of the prime spectrum of `H`. Over a
-field, the geometric identity component is obtained by applying the construction after base
-change to an algebraic closure.
+The component here is the ordinary connected component of the prime spectrum of `H`. For `H` of
+finite type over a field, this component is geometrically connected
+(`TauCeti.FiniteTypeCommHopfAlgCat.geometricallyConnected_identityComponent`) and its formation
+commutes with every extension of the base field
+(`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal`).
 
 ## Main declarations
 

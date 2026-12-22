@@ -57,7 +57,7 @@ theorem sum_teichmuller_units_zpow [Fintype kˣ] (r : ℤ) :
     have hiff : f = 1 ↔ ∀ u : kˣ, u ^ r = 1 := by
       rw [MonoidHom.ext_iff]
       refine forall_congr' fun u ↦ ?_
-      simp only [f, MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.one_apply]
+      simp only [f, MonoidHom.coe_mk, OneHom.coe_mk, one_apply]
       rw [← map_one (teichmuller p), (teichmuller_injective p).eq_iff, ← Units.val_one,
         Units.val_inj]
     rw [hiff, ← Group.exponent_dvd_iff_forall_zpow_eq_one, IsCyclic.exponent_eq_card,

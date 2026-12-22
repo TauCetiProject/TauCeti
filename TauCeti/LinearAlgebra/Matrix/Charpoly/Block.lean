@@ -12,13 +12,15 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
-# The characteristic polynomial of a block-diagonal matrix
+# Characteristic polynomials of block diagonal and block triangular matrices
 
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
-(`Matrix.charpoly_blockDiagonal'`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
+(`Matrix.charpoly_blockDiagonal'`), and likewise for `Matrix.blockDiagonal A` with blocks of one
+size (`Matrix.charpoly_blockDiagonal`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
 from two blocks to finitely many. The characteristic polynomial of a block matrix
 `[[A, B], [B, A]]` with square blocks is that of `A + B` times that of `A - B`
 (`Matrix.charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub`).
@@ -39,6 +41,12 @@ If the entries of `M` vanish between different fibres of a map `b` from the indi
 type, then `M` is block diagonal along `b` and its characteristic polynomial is the product of
 those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
 `b` enters.
+
+For an injective ranking, the characteristic polynomial of a block triangular matrix is the
+product of the diagonal factors `X - C (M i i)` (`Matrix.BlockTriangular.charpoly_eq_prod_diag`).
+Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units
+(`Matrix.BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag`).
 
 ## Provenance
 
@@ -67,6 +75,15 @@ theorem charpoly_blockDiagonal' (A : ∀ i, Matrix (m i) (m i) R) :
     · simp [charmatrix_apply, blockDiagonal'_apply_eq, diagonal_apply]
     · simp [blockDiagonal'_apply_ne _ _ _ h, h]
   simp only [charpoly, h, det_blockDiagonal']
+
+/-- The characteristic polynomial of a block-diagonal matrix is the product of the characteristic
+polynomials of its blocks. -/
+@[simp]
+theorem charpoly_blockDiagonal {p : Type*} [Fintype p] [DecidableEq p] (A : o → Matrix p p R) :
+    (blockDiagonal A).charpoly = ∏ i, (A i).charpoly := by
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← charpoly_blockDiagonal' A]
+  exact charpoly_reindex ((Equiv.sigmaEquivProd o p).trans (Equiv.prodComm o p))
+    (blockDiagonal' A)
 
 section FromBlocks
 
@@ -157,13 +174,34 @@ theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] 
 theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n] [Fintype α]
     [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
     M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
-  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b)]
-  congr 1
-  ext i j
-  by_cases hij : b i = b j
-  · exact apply_eq_of_toSquareBlock_eq
-      (fun a ↦ (toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a).symm) hij
-  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
-    simpa using hij
+  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b),
+    reindex_blockDiagonal'_toSquareBlock M h]
+
+section BlockTriangular
+
+open Polynomial
+
+variable {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {r : n → α}
+
+/-- For an injective ranking, the characteristic polynomial of a block triangular matrix is
+the product of the linear factors given by its diagonal entries. -/
+theorem BlockTriangular.charpoly_eq_prod_diag {M : Matrix n n R}
+    (hM : M.BlockTriangular r) (hr : Function.Injective r) :
+    M.charpoly = ∏ i : n, (X - C (M i i)) := by
+  rw [charpoly, hM.charmatrix.det_eq_prod_diag hr]
+  simp only [charmatrix_apply_eq]
+
+/-- Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units. -/
+theorem BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag {m β : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder β] {r' : m → β} {M : Matrix n n R} {N : Matrix m m R}
+    (hM : M.BlockTriangular r) (hr : Function.Injective r)
+    (hN : N.BlockTriangular r') (hr' : Function.Injective r')
+    (hunit : ∀ i j, IsUnit (M i i - N j j)) : IsCoprime M.charpoly N.charpoly := by
+  rw [hM.charpoly_eq_prod_diag hr, hN.charpoly_eq_prod_diag hr']
+  exact IsCoprime.prod_left fun i _ ↦ IsCoprime.prod_right fun j _ ↦
+    isCoprime_X_sub_C_of_isUnit_sub (hunit i j)
+
+end BlockTriangular
 
 end Matrix

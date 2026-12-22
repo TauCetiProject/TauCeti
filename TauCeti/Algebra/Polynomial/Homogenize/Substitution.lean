@@ -181,11 +181,38 @@ theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
   simp [homogSubst, homogenize_mul p q hp hq]
 
+/-- Substitution distributes over a finite product at the sum of formal degrees bounding the
+factors. -/
+theorem prod_homogSubst {ι : Type*} (s : Finset ι) (p : ι → R[X]) (n : ι → ℕ)
+    (h : ∀ i ∈ s, (p i).natDegree ≤ n i) (M : Matrix (Fin 2) (Fin 2) R) :
+    (∏ i ∈ s, p i).homogSubst (∑ i ∈ s, n i) M = ∏ i ∈ s, (p i).homogSubst (n i) M := by
+  simp only [homogSubst, homogenize_finsetProd h, map_prod]
+
 /-- Substitution at formal degree `2 * n` sends the square of a polynomial of degree at most `n`
 to the square of its substitution at formal degree `n`. -/
 theorem sq_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) :
     (p ^ 2).homogSubst (2 * n) M = p.homogSubst n M ^ 2 := by
   rw [sq, sq, two_mul, mul_homogSubst p p hp hp]
+
+/-- Substitution at formal degree `k * n` sends the `k`-th power of a polynomial of degree at
+most `n` to the `k`-th power of its substitution at formal degree `n`. -/
+theorem pow_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (k : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    (p ^ k).homogSubst (k * n) M = p.homogSubst n M ^ k := by
+  induction k with
+  | zero => simp [homogSubst, homogenize_one]
+  | succ k ih =>
+    rw [pow_succ, pow_succ, Nat.succ_mul,
+      mul_homogSubst _ _ (natDegree_pow_le.trans (Nat.mul_le_mul_left k hp)) hp, ih]
+
+/-- Homogeneous substitution commutes with finite sums of input polynomials. -/
+@[simp]
+theorem sum_homogSubst {ι : Type*} (s : Finset ι) (p : ι → R[X]) (n : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    (∑ i ∈ s, p i).homogSubst n M = ∑ i ∈ s, (p i).homogSubst n M := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => simp [ih]
 
 /-- Homogeneous substitution commutes with a map of coefficient semirings. -/
 @[simp]
@@ -211,6 +238,53 @@ theorem reflect_homogSubst (p : R[X]) (n : ℕ) (a b c d : R) :
   congr 1
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+/-- Evaluating the homogeneous substitution of `p` of degree at most `n` at `x` in an `R`-algebra
+`A` where `M₀₀ x + M₀₁ = (M₁₀ x + M₁₁) * y` gives `(M₁₀ x + M₁₁) ^ n * aeval y p`. -/
+theorem aeval_homogSubst_of_eq_mul {A : Type*} [Semiring A] [Algebra R A]
+    {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) {x y : A}
+    (hxy : algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1) =
+      (algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)) * y) :
+    aeval x (p.homogSubst n M) =
+      (algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)) ^ n * aeval y p := by
+  set d : A := algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)
+  have hcomm : Commute d (d * y) := by
+    have h := (Commute.all (C (M 1 0) * X + C (M 1 1)) (C (M 0 0) * X + C (M 0 1))).map
+      (aeval (R := R) x)
+    simpa only [map_add, map_mul, aeval_C, aeval_X, hxy] using h
+  have hpow : ∀ k, (d * y) ^ k = d ^ k * y ^ k := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', ih, ← mul_assoc, (hcomm.pow_left k).symm.eq, ← mul_assoc (d ^ k),
+        ← pow_succ, mul_assoc, ← pow_succ']
+  rw [homogSubst_eq_sum, map_sum, aeval_def,
+    eval₂_eq_sum_range' (algebraMap R A) (Nat.lt_succ_of_le hp), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  simp only [map_mul, map_pow, map_add, aeval_C, aeval_X, hxy]
+  rw [(hcomm.pow_pow (n - k) k).symm.eq, hpow k,
+    ← mul_assoc (d ^ (n - k)), ← pow_add,
+    Nat.sub_add_cancel (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)),
+    ← mul_assoc, Algebra.commutes (p.coeff k) (d ^ n), mul_assoc]
+
+/-- Evaluating the homogeneous substitution of `p` of degree at most `n` at `x` in an `R`-algebra
+`A` where `M₁₀ x + M₁₁` is a unit gives
+`(M₁₀ x + M₁₁) ^ n * aeval ((M₀₀ x + M₀₁) * Ring.inverse (M₁₀ x + M₁₁)) p`. -/
+theorem aeval_homogSubst {A : Type*} [Semiring A] [Algebra R A]
+    {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) {x : A}
+    (hx : IsUnit (algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1))) :
+    aeval x (p.homogSubst n M) =
+      (algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)) ^ n *
+        aeval ((algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1)) *
+          Ring.inverse (algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1))) p := by
+  set num : A := algebraMap R A (M 0 0) * x + algebraMap R A (M 0 1)
+  set den : A := algebraMap R A (M 1 0) * x + algebraMap R A (M 1 1)
+  have hcomm_nd : Commute den num := by
+    have h := (Commute.all (C (M 1 0) * X + C (M 1 1)) (C (M 0 0) * X + C (M 0 1))).map
+      (aeval (R := R) x)
+    simpa only [map_add, map_mul, aeval_C, aeval_X] using h
+  refine aeval_homogSubst_of_eq_mul hp M ?_
+  rw [← mul_assoc, hcomm_nd.eq, mul_assoc, Ring.mul_inverse_cancel _ hx, mul_one]
 
 section CommRing
 
@@ -253,6 +327,52 @@ theorem aeval_linear_homogenize_ne_zero [NoZeroDivisors R] {p : R[X]} (hp : p �
   rw [h0, homogenize_zero, map_zero, smul_eq_C_mul] at h
   exact mul_ne_zero (C_ne_zero.mpr (pow_ne_zero n hdet)) hp h.symm
 
+/-- Substituting along `M` in degree one sends `X - r` to the affine form
+`(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)`. -/
+theorem X_sub_C_homogSubst (r : R) (M : Matrix (Fin 2) (Fin 2) R) :
+    (X - C r).homogSubst 1 M = C (M 0 0 - r * M 1 0) * X + C (M 0 1 - r * M 1 1) := by
+  rw [homogSubst_eq_sum]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_sub, coeff_X_zero, coeff_C_zero,
+    coeff_X_one, coeff_C_succ, C_sub, C_mul, map_zero, map_one]
+  ring
+
+/-- Over a commutative ring without zero divisors, substitution along a matrix of nonzero
+determinant sends a polynomial of degree at most the formal degree to zero only if the polynomial
+is zero. -/
+theorem homogSubst_eq_zero_iff [NoZeroDivisors R] {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n)
+    {M : Matrix (Fin 2) (Fin 2) R} (hM : M.det ≠ 0) :
+    p.homogSubst n M = 0 ↔ p = 0 := by
+  refine ⟨fun h => by_contra fun hp0 => ?_, fun h => by simp [h]⟩
+  rw [homogSubst_eq_aeval] at h
+  exact aeval_linear_homogenize_ne_zero hp0 hp (by rwa [Matrix.det_fin_two] at hM) h
+
+/-- Substitution along `M` at the degree of `(X - r) g` sends `(X - r) g` to the affine form
+`(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)` times the substitution of `g` at the degree of `g`. -/
+theorem X_sub_C_mul_homogSubst (g : R[X]) (r : R) (M : Matrix (Fin 2) (Fin 2) R) :
+    ((X - C r) * g).homogSubst ((X - C r) * g).natDegree M =
+      (C (M 0 0 - r * M 1 0) * X + C (M 0 1 - r * M 1 1)) * g.homogSubst g.natDegree M := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · simp
+  have : Nontrivial R := nontrivial_iff.mp ⟨⟨g, 0, hg⟩⟩
+  rw [(monic_X_sub_C r).natDegree_mul' hg, natDegree_X_sub_C,
+    mul_homogSubst _ _ (natDegree_X_sub_C r).le le_rfl, X_sub_C_homogSubst]
+
 end CommRing
+
+section Semifield
+
+variable {K : Type*} [Semifield K]
+
+/-- Evaluating the substitution of a polynomial `p` of degree at most `n` at a point `x` where
+`M₁₀ x + M₁₁` is nonzero gives `(M₁₀ x + M₁₁) ^ n p((M₀₀ x + M₀₁) / (M₁₀ x + M₁₁))`. When
+`M.det ≠ 0`, this says that on polynomials of degree at most `n` substitution is the action of the
+Möbius map of `M`. -/
+theorem eval_homogSubst {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n)
+    (M : Matrix (Fin 2) (Fin 2) K) {x : K} (hx : M 1 0 * x + M 1 1 ≠ 0) :
+    (p.homogSubst n M).eval x =
+      (M 1 0 * x + M 1 1) ^ n * p.eval ((M 0 0 * x + M 0 1) / (M 1 0 * x + M 1 1)) := by
+  simpa [div_eq_mul_inv, Ring.inverse_eq_inv'] using aeval_homogSubst (A := K) hp M hx.isUnit
+
+end Semifield
 
 end Polynomial

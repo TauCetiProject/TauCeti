@@ -135,6 +135,11 @@ theorem formEquiv_apply_eq_zero_iff {s : TestForm I M k} {x : M} :
   DualDensityTest.doubleDualEquiv_apply_eq_zero_iff (F := E [⋀^Fin k]→L[ℝ] ℝ)
     (V := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
 
+/-- A test form and its `k`-form have the same closed support. -/
+theorem closure_support_formEquiv (s : TestForm I M k) :
+    closure {x | formEquiv s x ≠ 0} = closure {x | s x ≠ 0} :=
+  congrArg closure (Set.ext fun _ ↦ not_congr formEquiv_apply_eq_zero_iff)
+
 /-- A test `k`-form is zero when `k` exceeds the dimension. -/
 theorem eq_zero_of_finrank_lt (h : Module.finrank ℝ E < k) (s : TestForm I M k) : s = 0 := by
   apply formEquiv.injective

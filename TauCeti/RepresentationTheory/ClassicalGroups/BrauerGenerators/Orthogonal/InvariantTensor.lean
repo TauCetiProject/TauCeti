@@ -117,14 +117,14 @@ theorem repr_tmulEquiv_tmul (a x : ⨂[R] _ : Fin k, Fin n → R) (u v : Fin k �
       (tensorPowerBasis R n k).repr a u * (tensorPowerBasis R n k).repr x v := by
   induction a using PiTensorProduct.induction_on with
   | add a₁ a₂ h₁ h₂ =>
-    simp only [TensorProduct.add_tmul, map_add, Finsupp.add_apply, h₁, h₂, add_mul]
+    simp only [TensorProduct.add_tmul, map_add, add_apply, h₁, h₂, add_mul]
   | smul_tprod r a =>
     induction x using PiTensorProduct.induction_on with
     | add x₁ x₂ h₁ h₂ =>
-      simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, h₁, h₂, mul_add]
+      simp only [TensorProduct.tmul_add, map_add, add_apply, h₁, h₂, mul_add]
     | smul_tprod s x =>
       simp only [TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', map_smul,
-        PiTensorProduct.tmulEquiv_apply, Finsupp.smul_apply, smul_eq_mul,
+        PiTensorProduct.tmulEquiv_apply, smul_apply, smul_eq_mul,
         repr_boundaryTensorBasis_tprod, tensorPowerBasis_def,
         Basis.piTensorProduct_repr_tprod_apply, Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr,
         Pi.basisFun_repr]
@@ -182,8 +182,8 @@ theorem repr_boundaryTensorEquiv (f : Module.End R (⨂[R] _ : Fin k, Fin n → 
     (u v : Fin k → Fin n) :
     (boundaryTensorBasis R n k).repr (boundaryTensorEquiv R n k f) (Sum.elim u v) =
       LinearMap.toMatrix (tensorPowerBasis R n k) (tensorPowerBasis R n k) f v u := by
-  simp only [boundaryTensorEquiv_eq_sum, map_sum, Finsupp.finsetSum_apply, repr_tmulEquiv_tmul,
-    Module.Basis.repr_self, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+  simp only [boundaryTensorEquiv_eq_sum, map_sum, sum_apply, repr_tmulEquiv_tmul,
+    Module.Basis.repr_self, Finsupp.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, LinearMap.toMatrix_apply]
 
 /-- The coordinates of a boundary tensor after applying a matrix in every slot. -/
@@ -242,8 +242,8 @@ of the diagram, and `0` otherwise. -/
 theorem repr_matchingTensor (D : BrauerDiagram k) (ℓ : Fin k ⊕ Fin k → Fin n) :
     (boundaryTensorBasis R n k).repr (D.matchingTensor R n) ℓ =
       if D.IsConstantOnArcs ℓ then 1 else 0 := by
-  simp only [matchingTensor, map_sum, Module.Basis.repr_self, Finsupp.finsetSum_apply,
-    Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [matchingTensor, map_sum, Module.Basis.repr_self, sum_apply,
+    Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and]
 
 /-- **The matching tensor as a product over the arcs.** A labelling constant on the arcs is a free
 choice of one label per arc, so the matching tensor is the sum, over these choices, of the pure

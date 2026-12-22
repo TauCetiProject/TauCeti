@@ -10,7 +10,8 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Localization
 public import TauCeti.CategoryTheory.GrothendieckGroup.BoundedHomotopy.Basic
-public import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
+public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Heart
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
@@ -51,13 +52,17 @@ its cohomology classes. Consequently, the comparison identifies a bounded comple
 * `TauCeti.TriangulatedK0.of_eq_sum_homology`: in triangulated `K₀` of the bounded derived
   category, the class of a bounded complex is the alternating sum of the classes of its cohomology
   objects placed in degree zero.
+* `TauCeti.AbelianK0.heartK0Equiv_symm_boundedDerivedK0Equiv_of`: the comparison agrees with
+  `CategoryTheory.Triangulated.TStructure.heartK0Equiv` for the heart of the t-structure of the
+  bounded derived category, under the inclusion of `A` into that heart in degree zero.
 
 ## Mathlib infrastructure
 
 The degree-zero embedding `DerivedCategory.singleFunctor`, the distinguished triangle
-`ShortComplex.ShortExact.singleTriangle`, the long exact cohomology sequence
-`DerivedCategory.HomologySequence` and the representation of bounded objects by bounded complexes
-`DerivedCategory.exists_iso_Q_obj_of_isGE_of_isLE` are from Mathlib's derived-category API. The
+`ShortComplex.ShortExact.singleTriangle`, the homological functor `homologyFunctor A 0` with its
+shift sequence (`DerivedCategory.shift_homologyFunctor`) and the representation of bounded objects
+by bounded complexes `DerivedCategory.exists_iso_Q_obj_of_isGE_of_isLE` are from Mathlib's
+derived-category API. The
 latter is used through the essential surjectivity of the localization functor
 `TauCeti.DerivedCategory.Bounded.Qh` from the bounded homotopy category.
 
@@ -127,92 +132,26 @@ variable [EssentiallySmall.{w} A]
 
 namespace AbelianK0
 
-/-- In an exact sequence `X₁ ⟶ X₂ ⟶ X₃`, the class of `X₁` is the sum of the classes of the two
-kernels. -/
-private lemma of_kernel_add_of_kernel_of_exact {S : ShortComplex A} (hS : S.Exact) :
-    (of (kernel S.g) : AbelianK0 A) + of (kernel S.f) = of S.X₁ := by
-  rw [of_kernel_add_of_kernel, of_eq_zero_of_isZero (S.exact_iff_isZero_homology.1 hS), zero_add]
-
 variable [HasDerivedCategory.{w'} A]
 
-/-- Enlarging a finite range of degrees beyond the cohomological support of an object of the
-derived category does not change the alternating class of its cohomology. -/
-private lemma sum_negOnePow_of_homology_eq_of_isZero (X : DerivedCategory A) {s t : Finset ℤ}
-    (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X))
-    (ht : ∀ n ∉ t, IsZero ((homologyFunctor A n).obj X)) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X) := by
-  simpa only [TauCeti.finiteEulerSum_def] using
-    TauCeti.finiteEulerSum_eq_of_eq_zero
-      (fun n ↦ (of ((homologyFunctor A n).obj X) : AbelianK0 A))
-      (fun n _ hn ↦ of_eq_zero_of_isZero (hs n hn))
-      (fun n _ hn ↦ of_eq_zero_of_isZero (ht n hn))
-
-/-- The degree-`n` relation behind additivity on a distinguished triangle: cutting the long exact
-cohomology sequence at the kernels of `Hⁿ(T.mor₁)` and `Hⁿ⁺¹(T.mor₁)`. -/
-private lemma of_homology_obj₁_add_of_homology_obj₃ {T : Triangle (DerivedCategory A)}
-    (hT : T ∈ distTriang _) (n : ℤ) :
-    of ((homologyFunctor A n).obj T.obj₁) + of ((homologyFunctor A n).obj T.obj₃) =
-      of ((homologyFunctor A n).obj T.obj₂) +
-        (of (kernel ((homologyFunctor A n).map T.mor₁)) +
-          of (kernel ((homologyFunctor A (n + 1)).map T.mor₁))) := by
-  have h₁ : of (kernel ((homologyFunctor A n).map T.mor₂)) +
-      of (kernel ((homologyFunctor A n).map T.mor₁)) =
-        of ((homologyFunctor A n).obj T.obj₁) :=
-    of_kernel_add_of_kernel_of_exact (DerivedCategory.HomologySequence.exact₂ T hT n)
-  have h₂ : of (kernel (DerivedCategory.HomologySequence.δ T n (n + 1))) +
-      of (kernel ((homologyFunctor A n).map T.mor₂)) =
-        of ((homologyFunctor A n).obj T.obj₂) :=
-    of_kernel_add_of_kernel_of_exact
-      (DerivedCategory.HomologySequence.exact₃ T hT n (n + 1))
-  have h₃ : of (kernel ((homologyFunctor A (n + 1)).map T.mor₁)) +
-      of (kernel (DerivedCategory.HomologySequence.δ T n (n + 1))) =
-        of ((homologyFunctor A n).obj T.obj₃) :=
-    of_kernel_add_of_kernel_of_exact
-      (DerivedCategory.HomologySequence.exact₁ T hT n (n + 1))
-  rw [← h₁, ← h₂, ← h₃]
-  abel
-
 /-- **The alternating class of the cohomology is additive on distinguished triangles.** For a
-distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` in the derived category and a finite set `s` of
-degrees outside which the cohomology of `X` and `Z` vanishes,
-`∑ n ∈ s, (-1)ⁿ [Hⁿ Y] = ∑ n ∈ s, (-1)ⁿ [Hⁿ X] + ∑ n ∈ s, (-1)ⁿ [Hⁿ Z]` in abelian `K₀`. -/
+distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` in the derived category and finite sets `s₁`, `s₂`,
+`s₃` of degrees outside which the cohomology of `X`, `Y` and `Z` vanishes,
+`∑ n ∈ s₂, (-1)ⁿ [Hⁿ Y] = ∑ n ∈ s₁, (-1)ⁿ [Hⁿ X] + ∑ n ∈ s₃, (-1)ⁿ [Hⁿ Z]` in abelian `K₀`. This
+is `TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang` for the homological functor
+`homologyFunctor A 0`, whose shift by `n` is `homologyFunctor A n`. -/
 theorem sum_negOnePow_of_homology_of_distTriang {T : Triangle (DerivedCategory A)}
-    (hT : T ∈ distTriang _) {s : Finset ℤ}
-    (h₁ : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj T.obj₁))
-    (h₃ : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj T.obj₃)) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₂) =
-      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₁) +
-        ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₃) := by
-  have h₂ : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj T.obj₂) := fun n hn ↦
-    (DerivedCategory.HomologySequence.exact₂ T hT n).isZero_of_both_isZero (h₁ n hn) (h₃ n hn)
-  -- Enclose `s` in an interval `[a, b]` whose end degrees `a` and `b + 1` lie outside `s`, so that
-  -- the two end terms of the telescoping sum vanish.
-  obtain ⟨M, hM⟩ := s.bddBelow
-  obtain ⟨N, hN⟩ := s.bddAbove
-  have hI : ∀ n ∉ Finset.Icc (M - 1) (max N (M - 1)), n ∉ s := fun n hn h ↦ hn <|
-    Finset.mem_Icc.2 ⟨by linarith [hM h], le_max_of_le_left (hN h)⟩
-  have hk : ∀ n ∉ s, IsZero (kernel ((homologyFunctor A n).map T.mor₁)) := fun n hn ↦
-    IsZero.of_mono (kernel.ι _) (h₁ n hn)
-  have ha : M - 1 ∉ s := fun h ↦ by linarith [hM h]
-  have hb : max N (M - 1) + 1 ∉ s := fun h ↦ by linarith [hN h, le_max_left N (M - 1)]
-  rw [sum_negOnePow_of_homology_eq_of_isZero _ h₁ fun n hn ↦ h₁ n (hI n hn),
-    sum_negOnePow_of_homology_eq_of_isZero _ h₂ fun n hn ↦ h₂ n (hI n hn),
-    sum_negOnePow_of_homology_eq_of_isZero _ h₃ fun n hn ↦ h₃ n (hI n hn),
-    ← Finset.sum_add_distrib]
-  have key : ∀ n : ℤ, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₁) +
-      (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₃) =
-      (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₂) +
-        (n.negOnePow : ℤ) • (of (kernel ((homologyFunctor A n).map T.mor₁)) +
-          of (kernel ((homologyFunctor A (n + 1)).map T.mor₁))) := fun n ↦ by
-    rw [← smul_add, ← smul_add, of_homology_obj₁_add_of_homology_obj₃ hT]
-  rw [Finset.sum_congr rfl fun n _ ↦ key n, Finset.sum_add_distrib]
-  simp_rw [smul_add]
-  rw [
-    sum_Icc_negOnePow_smul_add (fun n ↦ of (kernel ((homologyFunctor A n).map T.mor₁))) _ _
-      (by omega),
-    of_eq_zero_of_isZero (hk _ ha), of_eq_zero_of_isZero (hk _ hb)]
-  simp
+    (hT : T ∈ distTriang _) {s₁ s₂ s₃ : Finset ℤ}
+    (h₁ : ∀ n ∉ s₁, IsZero ((homologyFunctor A n).obj T.obj₁))
+    (h₂ : ∀ n ∉ s₂, IsZero ((homologyFunctor A n).obj T.obj₂))
+    (h₃ : ∀ n ∉ s₃, IsZero ((homologyFunctor A n).obj T.obj₃)) :
+    ∑ n ∈ s₂, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₂) =
+      ∑ n ∈ s₁, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₁) +
+        ∑ n ∈ s₃, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj T.obj₃) := by
+  have := sum_negOnePow_of_shift_obj_of_distTriang (homologyFunctor A 0) hT (s₁ := s₁) (s₂ := s₂)
+    (s₃ := s₃)
+  simp only [DerivedCategory.shift_homologyFunctor] at this
+  exact this h₁ h₂ h₃
 
 /-- The alternating class of the cohomology, as a triangle-additive invariant on the bounded
 derived category. -/
@@ -220,33 +159,20 @@ private noncomputable def boundedDerivedHomologyEulerChar :
     TriangulatedK0.AdditiveInvariant (DerivedCategory.Bounded A) (AbelianK0 A) where
   obj X := ∑ n ∈ (exists_finset_isZero_homology X).choose,
     (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj)
-  map_distTriang T hT := by
-    obtain ⟨s₁, hs₁⟩ := exists_finset_isZero_homology T.obj₁
-    obtain ⟨s₂, hs₂⟩ := exists_finset_isZero_homology T.obj₂
-    obtain ⟨s₃, hs₃⟩ := exists_finset_isZero_homology T.obj₃
-    have h : ∀ (X : DerivedCategory.Bounded A) (t : Finset ℤ), t ⊆ s₁ ∪ s₂ ∪ s₃ →
-        (∀ n ∉ t, IsZero ((homologyFunctor A n).obj X.obj)) →
-        ∀ n ∉ s₁ ∪ s₂ ∪ s₃, IsZero ((homologyFunctor A n).obj X.obj) :=
-      fun _ _ ht hX n hn ↦ hX n fun h ↦ hn (ht h)
-    have h₁ := h _ _ (by grind) hs₁
-    have h₂ := h _ _ (by grind) hs₂
-    have h₃ := h _ _ (by grind) hs₃
-    rw [sum_negOnePow_of_homology_eq_of_isZero T.obj₁.obj
-        (exists_finset_isZero_homology _).choose_spec h₁,
-      sum_negOnePow_of_homology_eq_of_isZero T.obj₂.obj
-        (exists_finset_isZero_homology _).choose_spec h₂,
-      sum_negOnePow_of_homology_eq_of_isZero T.obj₃.obj
-        (exists_finset_isZero_homology _).choose_spec h₃]
-    exact sum_negOnePow_of_homology_of_distTriang
-      (DerivedCategory.Bounded.ι.map_distinguished T hT) h₁ h₃
+  map_distTriang T hT := sum_negOnePow_of_homology_of_distTriang
+    (DerivedCategory.Bounded.ι.map_distinguished T hT) (exists_finset_isZero_homology _).choose_spec
+    (exists_finset_isZero_homology _).choose_spec (exists_finset_isZero_homology _).choose_spec
 
 /-- The invariant may be computed over any finite set of degrees containing the support of the
 cohomology. -/
 private lemma boundedDerivedHomologyEulerChar_obj (X : DerivedCategory.Bounded A) {s : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj)) :
     boundedDerivedHomologyEulerChar.obj X =
-      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) :=
-  sum_negOnePow_of_homology_eq_of_isZero X.obj (exists_finset_isZero_homology X).choose_spec hs
+      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
+  have := sum_negOnePow_of_shift_obj_eq_of_isZero (homologyFunctor A 0) X.obj
+    (s := (exists_finset_isZero_homology X).choose) (t := s)
+  simp only [DerivedCategory.shift_homologyFunctor] at this
+  exact this (exists_finset_isZero_homology X).choose_spec hs
 
 end AbelianK0
 
@@ -363,6 +289,24 @@ theorem boundedDerivedK0Equiv_symm_of (X : DerivedCategory.Bounded A) {s : Finse
       ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
   rw [boundedDerivedK0Equiv, AddMonoidHom.toAddEquiv_symm_apply, TriangulatedK0.lift_of,
     boundedDerivedHomologyEulerChar_obj _ hs]
+
+/-- **`boundedDerivedK0Equiv` is `heartK0Equiv` for the standard heart.** Triangulated `K₀` of the
+bounded derived category is identified with abelian `K₀` both through `A`
+(`TauCeti.AbelianK0.boundedDerivedK0Equiv`) and through the heart of the t-structure
+`t.onBounded` that the canonical t-structure induces on it
+(`CategoryTheory.Triangulated.TStructure.heartK0Equiv`). The two identifications agree under the
+inclusion of `A` into the heart in degree zero: the class of `X` corresponds to the class of `X`
+placed in degree zero. -/
+theorem heartK0Equiv_symm_boundedDerivedK0Equiv_of (X : A) :
+    ((DerivedCategory.TStructure.t (C := A)).onBounded.heartK0Equiv
+        (DerivedCategory.TStructure.t (C := A)).onBounded_bounded).symm
+        (boundedDerivedK0Equiv A (of X)) =
+      of.{w''} ((DerivedCategory.TStructure.t (C := A)).onBounded.heart.lift
+        (DerivedCategory.Bounded.singleFunctor A 0)
+        DerivedCategory.Bounded.singleFunctor_obj_mem_heart |>.obj X) := by
+  rw [boundedDerivedK0Equiv_of X, ← ObjectProperty.ι_obj_lift_obj
+    (hF := DerivedCategory.Bounded.singleFunctor_obj_mem_heart) (X := X), ObjectProperty.ι_obj,
+    CategoryTheory.Triangulated.TStructure.heartK0Equiv_symm_of_obj]
 
 end AbelianK0
 

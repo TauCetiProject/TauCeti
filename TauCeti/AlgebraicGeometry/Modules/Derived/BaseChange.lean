@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Exact
+import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
@@ -22,6 +24,11 @@ Restriction is exact and preserves K-injective complexes. These two properties a
 underived open base change isomorphism `TauCeti.AlgebraicGeometry.restrictPushforwardIso`
 to pass to unbounded right derived functors. This is the locality input for studying
 quasi-coherence of total direct images on affine opens of the target.
+
+`Scheme.Opens.restrictTotalDirectImageIsoInf` compares restriction of a total direct image from
+one open to another with the total direct image from their intersection. On a two-open cover,
+this implies that a derived object vanishing on one open is the total direct image of its
+restriction to the other.
 
 ## References
 
@@ -88,3 +95,83 @@ lemma restrictTotalDirectImageIso_hom_app_fac (K : HomotopyCategory X.Modules (.
     comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app]
 
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Opens
+
+open Limits
+
+variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
+  (U V : X.Opens) [HasDerivedCategory.{w₂} U.toScheme.Modules]
+  [HasDerivedCategory.{w₃} V.toScheme.Modules] [HasDerivedCategory.{w₄} (U ⊓ V).toScheme.Modules]
+
+/-- The restriction to `V` of a total direct image from `U` is the total direct image to
+`V` of the restriction to `U ⊓ V`. -/
+def restrictTotalDirectImageIsoInf :
+    U.ι.totalDirectImage ⋙ V.ι.derivedRestrict ≅
+      (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict ⋙
+        (X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage :=
+  have : IsIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+      U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) := by
+    rw [NatTrans.isIso_iff_isIso_app]
+    intro K
+    exact TauCeti.AlgebraicGeometry.Coherent.isIso_derivedRestrict_map_totalDirectImageRestrict_app
+      (U := V) (inf_le_left : U ⊓ V ≤ U) (inf_comm V U).le K
+  asIso (whiskerRight ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+      U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)) V.ι.derivedRestrict) ≪≫
+    isoWhiskerRight (isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
+      ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq V.ι
+        (X.homOfLE_ι inf_le_right))) V.ι.derivedRestrict ≪≫
+    associator _ _ _ ≪≫ isoWhiskerLeft (X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict
+      (associator _ _ _ ≪≫ isoWhiskerLeft _ V.ι.totalDirectImageCompDerivedRestrictIso ≪≫
+        rightUnitor _)
+
+/-- The comparison `Scheme.Opens.restrictTotalDirectImageIsoInf` is the restriction to `V` of
+the restriction map `R(U.ι)_* K ⟶ R((U ⊓ V).ι)_* (K|_{U ⊓ V})`, followed by the factorization of
+`(U ⊓ V).ι` through `V` and the derived counit of `V.ι`. -/
+lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Modules) :
+    (U.restrictTotalDirectImageIsoInf V).hom.app K =
+      V.ι.derivedRestrict.map (((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).totalDirectImageRestrict
+          U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K) ≫
+        V.ι.derivedRestrict.map
+          (((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImageCompIsoOfIsOpenImmersionOfEq
+            V.ι (X.homOfLE_ι inf_le_right)).hom.app
+              ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) ≫
+        V.ι.totalDirectImageCompDerivedRestrictIso.hom.app
+          ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.obj
+            ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) := by
+  simp [restrictTotalDirectImageIsoInf]
+
+end AlgebraicGeometry.Scheme.Opens
+
+namespace AlgebraicGeometry.Scheme
+
+open Limits
+
+/-- If `U` and `V` cover a scheme and a derived object vanishes on `U`, its unit map
+to the total direct image of its restriction to `V` is an isomorphism. -/
+theorem isIso_derivedRestrictAdjunction_unit_app_of_isZero
+    {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules]
+    {U V : X.Opens} [HasDerivedCategory.{w₂} U.toScheme.Modules]
+    [HasDerivedCategory.{w₂} V.toScheme.Modules] (hUV : U ⊔ V = ⊤)
+    {K : DerivedCategory X.Modules} (hK : IsZero (U.ι.derivedRestrict.obj K)) :
+    IsIso (V.ι.derivedRestrictAdjunction.unit.app K) := by
+  let := IsGrothendieckAbelian.hasDerivedCategory (V ⊓ U : X.Opens).toScheme.Modules
+  let l := X.homOfLE (inf_le_left : V ⊓ U ≤ V)
+  let r := X.homOfLE (inf_le_right : V ⊓ U ≤ U)
+  have h : IsZero (l.derivedRestrict.obj (V.ι.derivedRestrict.obj K)) :=
+    (r.derivedRestrict.map_isZero hK).of_iso
+      ((l.derivedRestrictComp V.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
+        ((r.derivedRestrictComp U.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_right)).app K).symm)
+  have h' := (r.totalDirectImage.map_isZero h).of_iso
+    ((V.restrictTotalDirectImageIsoInf U).app (V.ι.derivedRestrict.obj K))
+  let A : Bool → X.Opens := fun b ↦ bif b then U else V
+  let (b : Bool) : HasDerivedCategory.{w₂} (A b).toScheme.Modules := by
+    cases b <;> assumption
+  refine (Modules.isIso_derivedCategory_iff_of_iSup_eq_top A
+    (by simpa [A, iSup_bool_eq] using hUV) _).2 ?_
+  intro b
+  cases b
+  · exact V.ι.isIso_derivedRestrict_map_unit K
+  · exact hK.isIso h' _
+
+end AlgebraicGeometry.Scheme

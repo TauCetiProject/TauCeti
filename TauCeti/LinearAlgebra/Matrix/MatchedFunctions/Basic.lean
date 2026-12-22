@@ -199,4 +199,37 @@ theorem AreMatrixPartners.translate (h : O.AreMatrixPartners χ Φ Ψ) (k : GL (
     have hm : k.val * (k⁻¹ * g).val = g.val := by rw [← Units.val_mul, mul_inv_cancel_left]
     rw [← hr, ← hcol, h.apply_toRows₂_inv_eq (k⁻¹ * g), ← mul_assoc, ← map_mul, ← det_mul, hm]
 
+/-- The indicator with value `c` at a column matrix has a unique partner exactly when `c = 0`,
+or the group of changes of column basis is trivial and the matrix has an integral completion. -/
+theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a) b A)]
+    (O : Subring A) (χ : MulChar O C) (Y : Matrix (b ⊕ a) b A) (c : C) :
+    (∃! Φ, O.AreMatrixPartners χ Φ (Pi.single Y c)) ↔
+      c = 0 ∨ (Subsingleton (GL b O) ∧
+        ∃ k : GL (b ⊕ a) O, k.val.toCols₁.map Subtype.val = Y) := by
+  rw [existsUnique_areMatrixPartners_iff]
+  constructor
+  · rintro ⟨hs, hcov⟩
+    by_cases hc : c = 0
+    · exact Or.inl hc
+    obtain ⟨k, rfl⟩ := hs Y (by simpa only [Pi.single_eq_same] using hc)
+    refine Or.inr ⟨?_, k, rfl⟩
+    apply subsingleton_of_forall_eq 1
+    intro u
+    have h := hcov k u
+    rw [Pi.single_eq_same] at h
+    have hne := right_ne_zero_of_mul (h.trans_ne hc)
+    have hcol := Matrix.map_injective O.subtype_injective
+      (Set.eq_of_mem_singleton (Pi.support_single_subset (Function.mem_support.mpr hne)))
+    apply Units.ext
+    apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_coe_inv_mul_toCols₁
+    simpa only [Units.val_one, Matrix.mul_one] using hcol
+  · rintro (rfl | ⟨hu, k, rfl⟩)
+    · simp
+    refine ⟨?_, ?_⟩
+    · intro y hy
+      exact ⟨k, (Set.eq_of_mem_singleton
+        (Pi.support_single_subset (Function.mem_support.mpr hy))).symm⟩
+    · intro g u
+      simp [hu.elim u 1]
+
 end Subring

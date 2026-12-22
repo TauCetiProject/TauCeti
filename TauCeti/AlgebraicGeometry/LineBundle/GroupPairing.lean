@@ -35,8 +35,9 @@ and `LineBundleClass.pairing_zpow`), compatible with pullback along monoid homom
 (`LineBundleClass.pairing_pullback`), and symmetric on a commutative monoid object
 (`LineBundleClass.pairing_comm`). Pullback along the inverse of a
 point is pullback along the point of the pullback along the inversion
-(`LineBundleClass.pullback_inv_point`). The classes satisfying the
-parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
+(`LineBundleClass.pullback_inv_point`). If an endomorphism `g` is adjoint to `f` for the
+pairing, then so are their powers (`LineBundleClass.pairing_comp_pow_eq_of_adjoint`). The classes
+satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
 
 ## References
@@ -214,6 +215,19 @@ lemma pairing_fst_comp_snd_eq_one_iff [Subsingleton (LineBundleClass T.left)]
     rw [Over.comp_left, ← pullback_comp, Subsingleton.elim (pullback b.left c) 1, pullback_one]
   rw [pairing_def, h, ← MonObj.comp_one (fst T G), h, inv_one, _root_.mul_one, _root_.mul_one,
     mul_inv_eq_one]
+
+/-- **Powers of adjoint endomorphisms are adjoint.** If the endomorphism `g` of `G` is adjoint to
+`f` for the pairing of `c` on `T`-points, `⟨f x, y⟩_c = ⟨x, g y⟩_c`, then `gᵏ` is adjoint to `fᵏ`:
+`⟨fᵏ x, y⟩_c = ⟨x, gᵏ y⟩_c`. -/
+lemma pairing_comp_pow_eq_of_adjoint (c : LineBundleClass G.left) {f g : End G}
+    (hfg : ∀ x y : T ⟶ G, pairing c (x ≫ f.asHom) y = pairing c x (y ≫ g.asHom))
+    (k : ℕ) (x y : T ⟶ G) :
+    pairing c (x ≫ (f ^ k).asHom) y = pairing c x (y ≫ (g ^ k).asHom) := by
+  induction k generalizing x with
+  | zero => simp only [pow_zero, End.one_asHom, Category.comp_id]
+  | succ k ih =>
+    simp only [pow_succ f, pow_succ' g, End.mul_asHom, ← Category.assoc]
+    rw [ih, hfg]
 
 end Monoid
 

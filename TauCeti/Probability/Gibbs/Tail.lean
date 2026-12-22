@@ -45,6 +45,9 @@ probability measures that are trivial on the tail.
   sets.
 * `TauCeti.Specification.exists_tail_separating_of_mem_extremePoints`: two distinct extreme
   Gibbs probability measures are carried by disjoint tail events.
+* `TauCeti.Specification.measure_eq_zero_or_one_of_mem_extremePoints_of_ae_invariant`: if the
+  group moves every finite set of sites off every finite set, an invariant extreme Gibbs
+  probability measure is trivial on the events invariant up to null sets.
 
 ## Implementation notes
 
@@ -157,6 +160,24 @@ theorem IsGibbs.cond (hμ : γ.IsGibbs μ) {A : Set X}
     ← withDensity_indicator_one (Subshift.measurableSet_of_forall_measurableSet_exterior hA)]
   exact (hμ.withDensity fun Λ =>
     Measurable.indicator (m := X.exterior Λ) measurable_const (hA Λ)).smul _
+
+/-- If all Gibbs probabilities of a specification are mutually absolutely continuous,
+there is at most one. -/
+theorem subsingleton_gibbsMeasures_of_absolutelyContinuous [Countable I]
+    (hac : ∀ μ ∈ γ.gibbsMeasures, ∀ ν ∈ γ.gibbsMeasures, μ ≪ ν) :
+    γ.gibbsMeasures.Subsingleton := by
+  intro μ hμ ν hν
+  obtain ⟨_, hγμ⟩ := mem_gibbsMeasures_iff.1 hμ
+  obtain ⟨_, hγν⟩ := mem_gibbsMeasures_iff.1 hν
+  refine eq_of_forall_tail_eq hγμ hγν fun A hA ↦ ?_
+  by_cases h0 : μ A = 0
+  · exact h0.trans (hac ν hν μ hμ h0).symm
+  have hm := Subshift.measurableSet_of_forall_measurableSet_exterior hA
+  have hcond := mem_gibbsMeasures_iff.2 ⟨cond_isProbabilityMeasure h0, hγμ.cond hA⟩
+  have hz : μ[|A] Aᶜ = 0 := by simp [cond_apply hm]
+  have hone (κ) (hκ : κ ∈ γ.gibbsMeasures) [IsProbabilityMeasure κ] : κ A = 1 :=
+    (prob_compl_eq_zero_iff hm).1 (hac κ hκ _ hcond hz)
+  exact (hone μ hμ).trans (hone ν hν).symm
 
 /-- **Extreme Gibbs measures are the tail-trivial ones.** A Gibbs probability measure is an extreme
 point of the Gibbs probability measures `𝒢(γ)` if and only if every event measurable for the
@@ -302,6 +323,20 @@ theorem mem_extremePoints_gibbsMeasures_iff_abs_measureReal_inter_sub_mul_le [Co
     rcases mul_eq_zero.1 hsq with h | h
     · exact .inl ((measureReal_eq_zero_iff (measure_ne_top μ A)).1 h)
     · exact .inr (ENNReal.toReal_eq_one_iff _ |>.1 (by rw [← measureReal_def]; linarith))
+
+/-- **Extreme invariant Gibbs measures are ergodic.** If the group moves every finite set of
+sites off every finite set, then an extreme point `μ` of the Gibbs probability measures `𝒢(γ)`
+that is invariant under the group gives every null-measurable event that is invariant up to null
+sets measure `0` or `1`: such an event agrees almost surely with a tail event. -/
+theorem measure_eq_zero_or_one_of_mem_extremePoints_of_ae_invariant [Countable I]
+    (hμ : μ ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures) [SMulInvariantMeasure Γ X μ]
+    (hmove : ∀ F Λ : Finset I, ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ) {A : Set X}
+    (hA : NullMeasurableSet A μ) (hAg : ∀ g : Γ, (fun ω => g • ω) ⁻¹' A =ᵐ[μ] A) :
+    μ A = 0 ∨ μ A = 1 := by
+  obtain ⟨_, -⟩ := mem_gibbsMeasures_iff.1 hμ.1
+  obtain ⟨T, hT, hTA⟩ := Subshift.exists_forall_measurableSet_exterior_ae_eq hmove hA hAg
+  rw [← measure_congr hTA]
+  exact (mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one hμ.1).1 hμ T hT
 
 end Specification
 
