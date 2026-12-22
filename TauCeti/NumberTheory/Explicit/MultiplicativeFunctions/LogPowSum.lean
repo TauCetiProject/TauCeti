@@ -229,25 +229,6 @@ theorem logPowSum_zero_eq_logPowSum_div_add_integral (f : ℕ → ℝ) (k : ℕ)
 
 /-! ### From a bound on `M_2` to a bound on `M_0` -/
 
-/-- For `a, b > 1`, integrating `1 / log² t` by parts:
-`∫_a^b (α log t - β) / log³ t dt = α (b / log² b - a / log² a) + (2α - β) ∫_a^b dt / log³ t`. -/
-private theorem integral_mul_log_sub_div_log_pow_three (α β : ℝ) {a b : ℝ} (ha : 1 < a)
-    (hb : 1 < b) :
-    ∫ t in a..b, (α * Real.log t - β) / Real.log t ^ 3 =
-      α * (b / Real.log b ^ 2 - a / Real.log a ^ 2) +
-        (2 * α - β) * ∫ t in a..b, (Real.log t ^ 3)⁻¹ := by
-  rw [intervalIntegral.integral_congr (g := fun t ↦ α * (Real.log t ^ 2)⁻¹ -
-      β * (Real.log t ^ 3)⁻¹),
-    intervalIntegral.integral_sub ((Real.intervalIntegrable_inv_log_pow 2 ha hb).const_mul α)
-      ((Real.intervalIntegrable_inv_log_pow 3 ha hb).const_mul β),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    Real.integral_inv_log_pow_eq_sub_add 2 ha hb]
-  · push_cast
-    ring
-  · intro t ht
-    have : Real.log t ≠ 0 := (Real.log_pos (lt_min ha hb |>.trans_le ht.1)).ne'
-    field_simp
-
 /-- A bound `|M_2(f, t)| ≤ (α log t - β) t` on `[a, b]`, with `1 < a ≤ b`, bounds the integral
 term of Ramaré's identity at `k = 2`. -/
 private theorem abs_integral_logPowSum_two_div_le {α β a b : ℝ} (ha : 1 < a) (hab : a ≤ b)
@@ -300,7 +281,9 @@ theorem abs_logPowSum_zero_le_add_integral {α β D₁ D : ℝ} (hD₁ : 1 < D�
           |logPowSum f 0 D₁ - logPowSum f 2 D₁ / Real.log D₁ ^ 2| +
             2 * (α * (D / Real.log D ^ 2 - D₁ / Real.log D₁ ^ 2) +
               (2 * α - β) * ∫ t in D₁..D, (Real.log t ^ 3)⁻¹) := by
-        rw [← integral_mul_log_sub_div_log_pow_three α β hD₁ (hD₁.trans_le hD)]
+        have hI := Real.integral_mul_log_sub_div_log_pow_succ 2 α β hD₁ (hD₁.trans_le hD)
+        simp only [Nat.cast_ofNat, Nat.reduceAdd] at hI
+        rw [← hI]
         gcongr
         exact h D ⟨hD, le_rfl⟩
     _ = _ := by
