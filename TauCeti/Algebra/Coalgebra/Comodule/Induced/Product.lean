@@ -66,7 +66,8 @@ private theorem bijective_lTensor_mapComul (hg : Function.Bijective ((f : C →�
 
 variable [Module.Flat R C]
 
-/-- On the induced comodule, `id ⊗ (f ⊗ g) ∘ Δ` is the coaction applied to `id ⊗ g`. -/
+/-- For `t` in the induced comodule, `id ⊗ ((f ⊗ g) ∘ Δ)` sends `t` to the coaction of `V` applied
+to `(id ⊗ g) t`, up to the associator. -/
 private theorem lTensor_mapComul_of_mem {t : V ⊗[R] C} (ht : t ∈ induced f V) :
     ((f : C →ₗ[R] D).mapComul g).lTensor V t = TensorProduct.assoc R V D W
       ((coact (R := R) (C := D) (M := V)).rTensor W (g.lTensor V t)) := by
@@ -139,7 +140,8 @@ theorem inducedEquivOfBijective_apply (hg : Function.Bijective ((f : C →ₗ[R]
     inducedEquivOfBijective hg t = g.lTensor V (t : V ⊗[R] C) :=
   (rfl)
 
-/-- The inverse is characterized by its image under the product coordinates. -/
+/-- The map `id ⊗ ((f ⊗ g) ∘ Δ)` sends the inverse image of `x` to the coaction of `V` applied to
+`x`, up to the associator. -/
 @[simp]
 theorem lTensor_mapComul_inducedEquivOfBijective_symm_apply
     (hg : Function.Bijective ((f : C →ₗ[R] D).mapComul g)) (x : V ⊗[R] W) :

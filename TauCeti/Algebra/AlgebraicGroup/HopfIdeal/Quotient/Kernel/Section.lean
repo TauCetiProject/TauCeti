@@ -90,8 +90,8 @@ theorem sectionProductAlgHom_def (i : G ⟶ N) (s : G →ₐ[R] Q) :
   unfold sectionProductAlgHom
   rfl
 
-/-- On underlying modules the product coordinates map is the comultiplication followed by
-the tensor product of the kernel map and the section. -/
+/-- The underlying linear map of `sectionProductAlgHom i s` is `(i ⊗ s) ∘ Δ`, written as
+`LinearMap.mapComul`. -/
 theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     (sectionProductAlgHom i s).toLinearMap =
       (i.hom.toCoalgHom : G →ₗ[R] N).mapComul s.toLinearMap := by

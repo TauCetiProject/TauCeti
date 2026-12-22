@@ -73,11 +73,11 @@ variable [AddCommMonoid D] [Module R D] [AddCommMonoid W] [Module R W]
 noncomputable def mapComul (f : C →ₗ[R] D) (g : C →ₗ[R] W) : C →ₗ[R] D ⊗[R] W :=
   TensorProduct.map f g ∘ₗ Coalgebra.comul
 
-/-- The linear map defining the product coordinates. -/
+/-- `f.mapComul g` is `(f ⊗ g) ∘ Δ`. -/
 theorem mapComul_def (f : C →ₗ[R] D) (g : C →ₗ[R] W) :
     f.mapComul g = TensorProduct.map f g ∘ₗ Coalgebra.comul := (rfl)
 
-/-- The value of `(f ⊗ g) ∘ Δ`. -/
+/-- `f.mapComul g` sends `c` to `(f ⊗ g) (Δ c)`. -/
 theorem mapComul_apply (f : C →ₗ[R] D) (g : C →ₗ[R] W) (c : C) :
     f.mapComul g c = TensorProduct.map f g (Coalgebra.comul (R := R) c) :=
   (rfl)
@@ -91,7 +91,8 @@ variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
-/-- For a coalgebra morphism `f`, the counit of `D` recovers `g` from `(f ⊗ g) ∘ Δ`. -/
+/-- If `f` is a coalgebra morphism, the counit of `D` on the first factor of `(f ⊗ g) (Δ c)`
+gives `g c`. -/
 @[simp]
 theorem lid_rTensor_counit_mapComul (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := D)).rTensor W

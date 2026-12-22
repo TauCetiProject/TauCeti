@@ -448,7 +448,8 @@ variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
 variable [AddCommMonoid V] [Module R V] [TauCeti.Comodule R D V]
 variable [AddCommMonoid W] [Module R W]
 
-/-- Coassociativity of `V`, with a factor `W` on the right. -/
+/-- Coassociativity of the `D`-comodule `V` on `V ⊗ W`: up to associators, the coaction of `V`
+applied twice is the coaction followed by the comultiplication of `D`. -/
 theorem rTensor_coact_assoc (x : V ⊗[R] W) :
     (coact (R := R) (C := D) (M := V)).rTensor (D ⊗[R] W)
         (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) =
@@ -484,7 +485,8 @@ variable {R D W : Type*} [CommSemiring R]
 variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
-/-- The map `(f ⊗ g) ∘ Δ` commutes with the maps `(f ⊗ id) ∘ Δ` on `C` and `Δ ⊗ id` on `D ⊗ W`. -/
+/-- If `f` is a coalgebra morphism, `h = (f ⊗ g) ∘ Δ` satisfies
+`(id ⊗ h) ∘ (f ⊗ id) ∘ Δ = (Δ ⊗ id) ∘ h`, up to the associator. -/
 theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
     (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     ((f : C →ₗ[R] D).mapComul g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
