@@ -45,7 +45,7 @@ theorem exists_ker_append_eq_iff {n k l : ℕ} {γ : Setoid (Fin (k + l))} :
 /-- The equality pattern `Setoid.ker (Fin.append a b)` of a pair of an input tuple `a` and an
 output tuple `b` with values in `Fin n`, as a partition of `Fin (k + l)` with at most `n`
 blocks. -/
-@[expose] def pairPattern {n k l : ℕ} (a : Fin k → Fin n) (b : Fin l → Fin n) :
+def pairPattern {n k l : ℕ} (a : Fin k → Fin n) (b : Fin l → Fin n) :
     {γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n} :=
   ⟨Setoid.ker (Fin.append a b), exists_ker_append_eq_iff.mp ⟨a, b, rfl⟩⟩
 
@@ -53,7 +53,7 @@ blocks. -/
 @[simp]
 theorem coe_pairPattern {n k l : ℕ} (a : Fin k → Fin n) (b : Fin l → Fin n) :
     (pairPattern a b : Setoid (Fin (k + l))) = Setoid.ker (Fin.append a b) :=
-  rfl
+  (rfl)
 
 /-- Every partition of `Fin (k + l)` with at most `n` blocks is the equality pattern of some pair
 of tuples with values in `Fin n`. -/

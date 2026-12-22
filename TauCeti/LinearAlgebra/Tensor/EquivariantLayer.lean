@@ -221,7 +221,8 @@ private noncomputable def patternRep :
 private theorem ker_append_patternRep
     (γ : {γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n}) :
     Setoid.ker (Fin.append (patternRep γ).1 (patternRep γ).2) = γ :=
-  congrArg Subtype.val (Function.surjInv_eq pairPattern_surjective γ)
+  (coe_pairPattern _ _).symm.trans
+    (congrArg Subtype.val (Function.surjInv_eq pairPattern_surjective γ))
 
 /-- The layer whose matrix entry at a pair of tuples is the value of `f` at their equality
 pattern. -/
@@ -242,7 +243,7 @@ private theorem patternLayer_mem_equivariantMaps
   rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_eq_of_ker_eq]
   intro a a' b b' h
   rw [toMatrix'_patternLayer, toMatrix'_patternLayer]
-  exact congrArg f (Subtype.ext h)
+  exact congrArg f (Subtype.ext (by rw [coe_pairPattern, coe_pairPattern, h]))
 
 /-- The matrix entry of an equivariant layer at the chosen representative of the pattern of a pair
 of tuples is its entry at that pair. -/
@@ -252,7 +253,7 @@ private theorem toMatrix'_patternRep_pairPattern (T : equivariantMaps K n k l)
         (patternRep (pairPattern a b)).2 (patternRep (pairPattern a b)).1 =
       LinearMap.toMatrix' (T : ((Fin k → Fin n) → K) →ₗ[K] ((Fin l → Fin n) → K)) b a :=
   (LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_eq_of_ker_eq _).mp T.property
-    _ _ _ _ (ker_append_patternRep _)
+    _ _ _ _ ((ker_append_patternRep _).trans (coe_pairPattern a b))
 
 /-- An equivariant tensor layer is determined by one coefficient per partition of `Fin (k + l)`
 with at most `n` blocks: its matrix entry at any pair of tuples with that equality pattern. -/
@@ -277,7 +278,7 @@ private noncomputable def patternCoordEquiv :
     ext γ
     dsimp only
     rw [toMatrix'_patternLayer]
-    exact congrArg f (Subtype.ext (ker_append_patternRep γ))
+    exact congrArg f (Subtype.ext ((coe_pairPattern _ _).trans (ker_append_patternRep γ)))
 
 private theorem coe_patternCoordEquiv_symm_apply
     (f : {γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n} → K) :
