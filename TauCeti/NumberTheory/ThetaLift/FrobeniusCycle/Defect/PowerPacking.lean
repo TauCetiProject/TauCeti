@@ -180,8 +180,9 @@ theorem twistedAction_powerPacking [CharP K T.p] {n m j : ℕ} {a : Fin k}
           T.twistedAction g (monomial (residueExponent a u) 1) := by
   let := T.neZero
   have hcomm (f : MvPolynomial (Fin k × ZMod N) K) :
-      T.twistedAction g (expand m f) = expand m (T.twistedAction g f) :=
-    AlgHom.congr_fun (T.commute_twistedAction_expand hm g).eq f
+      T.twistedAction g (expand m f) = expand m (T.twistedAction g f) := by
+    simpa only [AlgHom.mul_apply] using
+      AlgHom.congr_fun (T.commute_twistedAction_expand hm g).eq f
   simp only [powerPacking_apply, map_sum, map_mul, hcomm]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [T.twistedAction_formToMvPolynomial, expand_formToMvPolynomial, Finset.sum_mul]

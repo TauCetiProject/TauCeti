@@ -183,10 +183,8 @@ theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j
     · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply, hfixed]
     · rw [T.letterMatrix_of_isEven hs, Matrix.map_apply, hfixed]
   refine MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ ?_
-  -- Unfold `Commute` / `AlgHom.mul_apply` to iterated application so `expand_X` and
-  -- `twistedAction_X` can rewrite the goal directly.
-  change T.twistedAction g (expand m (X (c, s))) = expand m (T.twistedAction g (X (c, s)))
-  rw [expand_X, map_pow, T.twistedAction_X, map_sum, hpow, sum_pow_char_pow]
+  rw [AlgHom.mul_apply, AlgHom.mul_apply, expand_X, map_pow, T.twistedAction_X, map_sum, hpow,
+    sum_pow_char_pow]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [smul_eq_C_mul, mul_pow, ← C_pow, ← hpow, hmat, map_mul, expand_C, expand_X]
 
@@ -368,17 +366,15 @@ theorem formToMvPolynomial_injective :
 
 /-- Linear map turning a form of degree `n` in each letter into its polynomial. -/
 noncomputable def formToMvPolynomialLinear (n : ℕ) :
-    (Exponent N k n → A) →ₗ[A] MvPolynomial (Fin k × ZMod N) A where
-  toFun := formToMvPolynomial
-  map_add' F G := by
-    simp [formToMvPolynomial, map_add, Finset.sum_add_distrib]
-  map_smul' c F := by
-    simp [formToMvPolynomial, smul_monomial, Finset.smul_sum]
+    (Exponent N k n → A) →ₗ[A] MvPolynomial (Fin k × ZMod N) A :=
+  Fintype.linearCombination A fun β : Exponent N k n ↦ monomial β.val (1 : A)
 
 /-- Evaluating `formToMvPolynomialLinear` gives `formToMvPolynomial`. -/
 @[simp]
 theorem formToMvPolynomialLinear_apply (n : ℕ) (F : Exponent N k n → A) :
-    formToMvPolynomialLinear (N := N) (k := k) (A := A) n F = formToMvPolynomial F := (rfl)
+    formToMvPolynomialLinear (N := N) (k := k) (A := A) n F = formToMvPolynomial F := by
+  simp only [formToMvPolynomialLinear, Fintype.linearCombination_apply, formToMvPolynomial,
+    smul_monomial, smul_eq_mul, mul_one]
 
 /-- Expanding a form's polynomial by `m` scales every exponent by `m`. -/
 theorem expand_formToMvPolynomial (n m : ℕ) (G : Exponent N k n → A) :
