@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ACL.OfWeakDeriv
 public import TauCeti.Analysis.Quasiregular.Euclidean
+import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
 # Quasiregular maps are the `ACLⁿ` maps of Martio, Rickman and Väisälä
@@ -61,15 +62,9 @@ theorem IsQuasiregularOn.isACLpOn (hf : IsQuasiregularOn K Ω f) : IsACLpOn f n 
   obtain ⟨Du, hDu⟩ := hf.exists_hasWeakFDerivOn
   have hint := hf.locallyIntegrableOn_norm_pow hDu
   simp only [finrank_euclideanSpace_fin] at hint
-  refine hDu.isACLpOn hf.continuousOn fun L hLΩ hL ↦ ?_
-  have hm : AEStronglyMeasurable Du (volume.restrict L) :=
-    (hDu.locallyIntegrableOn_deriv.integrableOn_compact_subset hLΩ hL).aestronglyMeasurable
-  rcases eq_or_ne n 0 with rfl | hn
-  · have : IsFiniteMeasure (volume.restrict L) := isFiniteMeasure_restrict.2 hL.measure_lt_top.ne
-    exact_mod_cast memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
-  refine (integrable_norm_rpow_iff hm (by simpa using hn) (by simp)).1 ?_
-  simpa only [ENNReal.toReal_natCast, Real.rpow_natCast] using
-    (hint.integrableOn_compact_subset hLΩ hL).integrable
+  exact hDu.isACLpOn hf.continuousOn fun L hLΩ hL ↦ memLpLoc_iff.1
+    ((memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow Ω.isOpen.isLocallyClosed
+      hDu.locallyIntegrableOn_deriv.aestronglyMeasurable n).2 hint) L hLΩ hL
 
 /-- **The distortion inequality for the formal derivative.** A `K`-quasiregular map `f` of an
 open set `Ω ⊆ ℝⁿ` satisfies `‖f'(x)‖ⁿ ≤ K det f'(x)` for almost every `x ∈ Ω`, where `f'` is its

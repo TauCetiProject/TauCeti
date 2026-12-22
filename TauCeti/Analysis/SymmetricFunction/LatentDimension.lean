@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.LinearAlgebra.Dimension.RealRat
+import TauCeti.LinearAlgebra.LinearIndependent.Multiset
 import TauCeti.Order.ConditionallyCompletePartialOrder.Indexed
 import TauCeti.Topology.Order.FiniteFamily
 
@@ -31,9 +33,13 @@ The strictly increasing tuples form a nonempty open subset of `ℝ^M`, so invari
 (`IsOpen.finrank_le_of_continuousOn_of_injOn`) bounds `M` once `φ` is continuous. The bound holds
 for families of reals indexed by any finite type, ordered along an enumeration.
 
-The continuity of `φ` cannot be dropped: an injection of `ℝ` into a Hamel basis of `ℝ` over `ℚ`
-is a map `φ : ℝ → ℝ` whose sums over `M` points determine the multiset of points, so the maximum
-factors through them.
+The continuity of `φ` cannot be dropped. If `φ : α → E` is linearly independent over a semiring
+of characteristic zero, the latent sum of a finite family determines its multiset of values, so
+every permutation-invariant function of the family into a nonempty type factors through the
+latent sum (`LinearIndependent.invariant_iff_exists_comp_sum`). An injection of `ℝ` into a Hamel
+basis of `ℝ` over `ℚ` is such a map `φ : ℝ → ℝ`, so the supremum `⨆ i, x i` of any number of
+reals, which is their maximum for a nonempty family and `0` for the empty one, factors through
+one latent dimension (`TauCeti.exists_sum_decomposition_iSup`).
 
 ## Main results
 
@@ -45,6 +51,12 @@ factors through them.
   `Fintype.card ι ≤ finrank ℝ F`.
 * `TauCeti.not_exists_sum_decomposition_iSup`: if `N < M`, the maximum of `M` reals is not
   `ρ (∑ i, φ (x i))` for any continuous `φ : ℝ → ℝ^N` and any `ρ`.
+* `TauCeti.exists_sum_decomposition_iSup`: for one (necessarily discontinuous) `φ : ℝ → ℝ`, the
+  supremum `⨆ i, x i` of every finite family of reals (its maximum when the family is nonempty,
+  `0` when it is empty) factors through its latent sum. It specializes
+  `LinearIndependent.invariant_iff_exists_comp_sum`: over a semiring of characteristic zero, a
+  function of finite families into a nonempty type is permutation-invariant if and only if it
+  factors through the latent sum of a linearly independent `φ`.
 
 ## References
 
@@ -128,5 +140,22 @@ theorem not_exists_sum_decomposition_iSup {N : ℕ} (hNM : N < M) :
   omega
 
 end Dimension
+
+section Discontinuous
+
+/-- **The continuity of `φ` cannot be dropped** from `TauCeti.not_exists_sum_decomposition_iSup`.
+There is one map `φ : ℝ → ℝ` such that for every finite index type `ι` the supremum `⨆ i, x i` of
+the families `x : ι → ℝ` is `ρ (∑ i, φ (x i))` for some `ρ : ℝ → ℝ`; for instance an injection of
+`ℝ` into a Hamel basis of `ℝ` over `ℚ`. For nonempty `ι` this supremum is the maximum of the
+family; for empty `ι` it is `0`. So one latent dimension suffices for the maximum of any number of
+reals, while by `Continuous.le_finrank_of_iSup_eq` a continuous `φ` needs as many latent
+dimensions as there are points. -/
+theorem exists_sum_decomposition_iSup :
+    ∃ φ : ℝ → ℝ, ∀ (ι : Type*) [Fintype ι], ∃ ρ : ℝ → ℝ, ∀ x : ι → ℝ,
+      ⨆ i, x i = ρ (∑ i, φ (x i)) := by
+  obtain ⟨φ, hφ⟩ := exists_linearIndependent_rat_real
+  exact ⟨φ, fun ι _ ↦ hφ.invariant_iff_exists_comp_sum.1 fun σ x ↦ σ.surjective.iSup_comp x⟩
+
+end Discontinuous
 
 end TauCeti
