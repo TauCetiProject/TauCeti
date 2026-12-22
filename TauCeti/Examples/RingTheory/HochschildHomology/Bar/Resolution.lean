@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.RingTheory.HochschildHomology.BarResolution
+public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -39,7 +39,7 @@ example (a b : A) (v : Fin 0 → A) :
         (.of (1 ⊗ₜ op (a * b)) : InnerBimodule k A) ⊗ₜ tprod k v := by
   rw [eq_sub_iff_add_eq, ← hochschildBarSection_apply (k := k) (a * b) v,
     ← hochschildBarAugmentation_tmul_tprod (k := k) a b v]
-  exact hochschildBarBoundary_hochschildBarHomotopy_zero_add _
+  exact hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarSection _
 
 variable (k A) in
 /-- The differential of the bar complex multiplies `1 ⊗ ⋯ ⊗ 1` by `∑ᵢ (-1)ⁱ`. For `A = k` this

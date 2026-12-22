@@ -77,61 +77,27 @@ theorem toEnveloping_zero : (0 : InnerBimodule k A).toEnveloping = 0 := (rfl)
 theorem toEnveloping_add (x y : InnerBimodule k A) :
     (x + y).toEnveloping = x.toEnveloping + y.toEnveloping := (rfl)
 
+@[simp]
+theorem of_zero : (of 0 : InnerBimodule k A) = 0 := (rfl)
+
+@[simp]
+theorem of_add (x y : A ⊗[k] Aᵐᵒᵖ) : (of (x + y) : InnerBimodule k A) = of x + of y := (rfl)
+
 /-- The enveloping algebra acts by left multiplication, which is the outer bimodule structure. -/
-noncomputable instance instModuleEnveloping : Module (A ⊗[k] Aᵐᵒᵖ) (InnerBimodule k A) where
-  smul e x := of (e * x.toEnveloping)
-  mul_smul _ _ _ := InnerBimodule.ext (mul_assoc _ _ _)
-  one_smul _ := InnerBimodule.ext (one_mul _)
-  smul_zero _ := InnerBimodule.ext (mul_zero _)
-  zero_smul _ := InnerBimodule.ext (zero_mul _)
-  smul_add _ _ _ := InnerBimodule.ext (mul_add _ _ _)
-  add_smul _ _ _ := InnerBimodule.ext (add_mul _ _ _)
+noncomputable instance instModuleEnveloping : Module (A ⊗[k] Aᵐᵒᵖ) (InnerBimodule k A) :=
+  fast_instance% (equiv k A).addEquiv.module (A ⊗[k] Aᵐᵒᵖ)
 
 /-- The base ring acts as on the enveloping algebra. -/
-noncomputable instance instModuleBase : Module k (InnerBimodule k A) where
-  smul c x := of (c • x.toEnveloping)
-  mul_smul _ _ _ := InnerBimodule.ext (mul_smul _ _ _)
-  one_smul _ := InnerBimodule.ext (one_smul _ _)
-  smul_zero _ := InnerBimodule.ext (smul_zero _)
-  zero_smul _ := InnerBimodule.ext (zero_smul _ _)
-  smul_add _ _ _ := InnerBimodule.ext (smul_add _ _ _)
-  add_smul _ _ _ := InnerBimodule.ext (add_smul _ _ _)
+noncomputable instance instModuleBase : Module k (InnerBimodule k A) :=
+  fast_instance% (equiv k A).addEquiv.module k
 
-/-- The inner left action `c • (a ⊗ op b) = a ⊗ op (c * b)`. -/
-noncomputable instance instModuleLeft : Module A (InnerBimodule k A) where
+/-- The inner left action `c • (a ⊗ op b) = a ⊗ op (c * b)`, as a scalar multiplication. -/
+noncomputable instance instSMulLeft : SMul A (InnerBimodule k A) where
   smul a x := of (x.toEnveloping * (1 ⊗ₜ op a))
-  mul_smul _ _ x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = x.toEnveloping * _ * _
-    simp [mul_assoc]
-  one_smul x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = _
-    rw [op_one, ← Algebra.TensorProduct.one_def, mul_one]
-  smul_zero _ := InnerBimodule.ext (zero_mul _)
-  zero_smul x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = _
-    simp
-  smul_add _ _ _ := InnerBimodule.ext (add_mul _ _ _)
-  add_smul _ _ x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = x.toEnveloping * _ + x.toEnveloping * _
-    rw [op_add, TensorProduct.tmul_add, mul_add]
 
-/-- The inner right action `op d • (a ⊗ op b) = (a * d) ⊗ op b`. -/
-noncomputable instance instModuleRight : Module Aᵐᵒᵖ (InnerBimodule k A) where
+/-- The inner right action `op d • (a ⊗ op b) = (a * d) ⊗ op b`, as a scalar multiplication. -/
+noncomputable instance instSMulRight : SMul Aᵐᵒᵖ (InnerBimodule k A) where
   smul a x := of (x.toEnveloping * (a.unop ⊗ₜ 1))
-  mul_smul _ _ x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = x.toEnveloping * _ * _
-    simp [mul_assoc]
-  one_smul x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = _
-    rw [unop_one, ← Algebra.TensorProduct.one_def, mul_one]
-  smul_zero _ := InnerBimodule.ext (zero_mul _)
-  zero_smul x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = _
-    simp
-  smul_add _ _ _ := InnerBimodule.ext (add_mul _ _ _)
-  add_smul _ _ x := InnerBimodule.ext <| by
-    change x.toEnveloping * _ = x.toEnveloping * _ + x.toEnveloping * _
-    rw [unop_add, TensorProduct.add_tmul, mul_add]
 
 @[simp]
 theorem toEnveloping_smul (e : A ⊗[k] Aᵐᵒᵖ) (x : InnerBimodule k A) :
@@ -148,6 +114,31 @@ theorem toEnveloping_smul_left (a : A) (x : InnerBimodule k A) :
 @[simp]
 theorem toEnveloping_smul_right (a : Aᵐᵒᵖ) (x : InnerBimodule k A) :
     (a • x).toEnveloping = x.toEnveloping * (a.unop ⊗ₜ 1) := (rfl)
+
+@[simp]
+theorem of_mul (e x : A ⊗[k] Aᵐᵒᵖ) : (of (e * x) : InnerBimodule k A) = e • of x := (rfl)
+
+@[simp]
+theorem of_smul_base (c : k) (x : A ⊗[k] Aᵐᵒᵖ) :
+    (of (c • x) : InnerBimodule k A) = c • of x := (rfl)
+
+/-- The inner left action `c • (a ⊗ op b) = a ⊗ op (c * b)`. -/
+noncomputable instance instModuleLeft : Module A (InnerBimodule k A) where
+  mul_smul _ _ _ := InnerBimodule.ext <| by simp [mul_assoc]
+  one_smul _ := InnerBimodule.ext <| by simp [← Algebra.TensorProduct.one_def]
+  smul_zero _ := InnerBimodule.ext <| by simp
+  zero_smul _ := InnerBimodule.ext <| by simp
+  smul_add _ _ _ := InnerBimodule.ext <| by simp [add_mul]
+  add_smul _ _ _ := InnerBimodule.ext <| by simp [TensorProduct.tmul_add, mul_add]
+
+/-- The inner right action `op d • (a ⊗ op b) = (a * d) ⊗ op b`. -/
+noncomputable instance instModuleRight : Module Aᵐᵒᵖ (InnerBimodule k A) where
+  mul_smul _ _ _ := InnerBimodule.ext <| by simp [mul_assoc]
+  one_smul _ := InnerBimodule.ext <| by simp [← Algebra.TensorProduct.one_def]
+  smul_zero _ := InnerBimodule.ext <| by simp
+  zero_smul _ := InnerBimodule.ext <| by simp
+  smul_add _ _ _ := InnerBimodule.ext <| by simp [add_mul]
+  add_smul _ _ _ := InnerBimodule.ext <| by simp [TensorProduct.add_tmul, mul_add]
 
 instance instIsScalarTowerLeft : IsScalarTower k A (InnerBimodule k A) where
   smul_assoc _ _ _ := InnerBimodule.ext <| by simp [mul_smul_comm]
@@ -195,9 +186,7 @@ theorem smul_of_tmul (c a b : A) :
 variable (k A) in
 /-- `InnerBimodule k A` is free of rank one over the enveloping algebra. -/
 noncomputable def linearEquiv : InnerBimodule k A ≃ₗ[A ⊗[k] Aᵐᵒᵖ] A ⊗[k] Aᵐᵒᵖ :=
-  { equiv k A with
-    map_add' := fun _ _ ↦ rfl
-    map_smul' := fun _ _ ↦ rfl }
+  (equiv k A).addEquiv.linearEquiv (A ⊗[k] Aᵐᵒᵖ)
 
 @[simp]
 theorem linearEquiv_apply (x : InnerBimodule k A) : linearEquiv k A x = x.toEnveloping := (rfl)
@@ -227,6 +216,20 @@ theorem toEnveloping_map (x : InnerBimodule k A) :
 theorem map_of_tmul (a b : A) :
     map φ (of (a ⊗ₜ op b)) = of (φ a ⊗ₜ op (φ b)) :=
   InnerBimodule.ext (by simp)
+
+/-- The identity of `A` induces the identity. -/
+@[simp]
+theorem map_id : map (AlgHom.id k A) = LinearMap.id :=
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by
+    have : (AlgHom.id k A).op = AlgHom.id k Aᵐᵒᵖ := rfl
+    simp [this]
+
+/-- The maps induced by algebra homomorphisms compose. -/
+theorem map_comp {C : Type*} [Semiring C] [Algebra k C] (ψ : B →ₐ[k] C) :
+    map (ψ.comp φ) = map ψ ∘ₗ map φ :=
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by
+    have : (ψ.comp φ).op = ψ.op.comp φ.op := rfl
+    simp [this, Algebra.TensorProduct.map_comp]
 
 /-- The map intertwines the inner left actions. -/
 theorem map_smul_left (a : A) (x : InnerBimodule k A) : map φ (a • x) = φ a • map φ x :=

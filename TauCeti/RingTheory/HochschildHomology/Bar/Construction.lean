@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.ExtraDegeneracy
-public import Mathlib.Algebra.Azumaya.Defs
 public import TauCeti.RingTheory.HochschildHomology.Functoriality
 public import TauCeti.RingTheory.HochschildHomology.InnerBimodule
-import TauCeti.Algebra.TensorProduct.Module
+public import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.AlgebraicTopology.SimplicialObject.Augment
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 
 /-!
 # The two-sided bar construction of an algebra
@@ -26,7 +25,7 @@ the inner bimodule structure `c (a ⊗ b) d = a d ⊗ c b`: in `(a ⊗ b) ⊗ a�
 last Hochschild faces form the products `a a₁` and `aₙ b`. It is defined in this way here, with
 coefficients in `TauCeti.InnerBimodule k A`, so the simplicial identities are those of
 `TauCeti.hochschildSimplicial`; the faces and degeneracies are linear over `Aᵉ` because `Aᵉ` acts on
-the coefficients by bimodule endomorphisms (`TauCeti.hochschildSimplicialMapₗ`).
+the coefficients by bimodule endomorphisms (`TauCeti.hochschildSimplicialOver`).
 
 Prepending the unit, `h(a₀ ⊗ ⋯ ⊗ aₙ₊₁) = 1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ₊₁`, contracts the augmented bar
 construction over `k`. The map `h` commutes with the right action of `A` and not with the left one.
@@ -42,8 +41,8 @@ construction over `k`. The map `h` commutes with the right action of `A` and not
 
 ## Main results
 
-* `TauCeti.hochschildBarBoundary_hochschildBarHomotopy_zero_add`,
-  `TauCeti.hochschildBarBoundary_hochschildBarHomotopy_succ_add`: `b' h + h μ = id`
+* `TauCeti.hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarSection`,
+  `TauCeti.hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarHomotopy`: `b' h + h μ = id`
   in degree zero and `b' h + h b' = id` in positive degrees, where `b'` is the alternating sum of
   the faces.
 * `TauCeti.hochschildBarHomotopy_one_tmul_smul`: `h` commutes with the right action of `A`.
@@ -78,18 +77,8 @@ underlying simplicial `k`-module is the Hochschild simplicial module with coeffi
 `InnerBimodule k A`. -/
 -- Exposed so that its terms unfold to the bar chains in the statements below.
 @[expose] noncomputable def hochschildBarSimplicial :
-    SimplicialObject (ModuleCat.{u} (A ⊗[k] Aᵐᵒᵖ)) where
-  obj n := ModuleCat.of _ (hochschildBarChains k A n.unop.len)
-  map f := ModuleCat.ofHom (hochschildSimplicialMapₗ (A ⊗[k] Aᵐᵒᵖ) f)
-  map_id n := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (hochschildSimplicialMapₗ_apply _ _ x).trans
-      congr($((hochschildSimplicial k A (InnerBimodule k A)).map_id n).hom x)
-  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    ((hochschildSimplicialMapₗ_apply _ _ x).trans
-      congr($((hochschildSimplicial k A (InnerBimodule k A)).map_comp f g).hom x)).trans <|
-      ((hochschildSimplicialMapₗ_apply _ g _).trans
-        congr(((hochschildSimplicial k A (InnerBimodule k A)).map g).hom
-          $(hochschildSimplicialMapₗ_apply _ f x))).symm
+    SimplicialObject (ModuleCat.{u} (A ⊗[k] Aᵐᵒᵖ)) :=
+  hochschildSimplicialOver k A (InnerBimodule k A) (A ⊗[k] Aᵐᵒᵖ)
 
 /-- The faces of the bar construction, linear over the enveloping algebra. The `i`-th face of
 `a₀ ⊗ ⋯ ⊗ aₙ₊₂` multiplies `aᵢ` by `aᵢ₊₁`. -/
@@ -107,7 +96,7 @@ theorem hochschildBarSimplicial_δ {n : ℕ} (i : Fin (n + 2)) :
 /-- The faces of the bar construction are the Hochschild faces. -/
 theorem hochschildBarFace_apply (n : ℕ) (i : Fin (n + 2)) (x : hochschildBarChains k A (n + 1)) :
     hochschildBarFace k A n i x = hochschildChainFace k A (InnerBimodule k A) n i x :=
-  (hochschildSimplicialMapₗ_apply _ (SimplexCategory.δ i).op x).trans
+  (hochschildSimplicialStructureMapₗ_apply _ (SimplexCategory.δ i).op x).trans
     congr($(hochschildSimplicial_δ k A (InnerBimodule k A) i).hom x)
 
 /-- The degeneracies of the bar construction, which insert the unit, linear over the enveloping
@@ -126,7 +115,7 @@ theorem hochschildBarSimplicial_σ {n : ℕ} (i : Fin (n + 1)) :
 /-- The degeneracies of the bar construction are the Hochschild degeneracies. -/
 theorem hochschildBarDegeneracy_apply (n : ℕ) (i : Fin (n + 1)) (x : hochschildBarChains k A n) :
     hochschildBarDegeneracy k A n i x = hochschildChainDegeneracy k A (InnerBimodule k A) n i x :=
-  (hochschildSimplicialMapₗ_apply _ (SimplexCategory.σ i).op x).trans
+  (hochschildSimplicialStructureMapₗ_apply _ (SimplexCategory.σ i).op x).trans
     congr($(hochschildSimplicial_σ k A (InnerBimodule k A) i).hom x)
 
 /-- The boundary `b' = ∑ᵢ (-1)ⁱ dᵢ : Bₙ₊₁(A) → Bₙ(A)` of the bar construction, linear over the
@@ -147,19 +136,74 @@ theorem hochschildBarBoundary_apply (n : ℕ) (x : hochschildBarChains k A (n + 
   simp only [hochschildBarBoundary_def, LinearMap.sum_apply, LinearMap.smul_apply,
     hochschildBarFace_apply, hochschildBoundary_apply]
 
-variable {k A} in
+section Tensors
+
+variable {k A}
+
+/-- An additive predicate on the bar chains holds once it holds on pure tensors. -/
+@[elab_as_elim]
+theorem hochschildBarChains_induction {n : ℕ} {P : hochschildBarChains k A n → Prop}
+    (tmul : ∀ (a b : A) (v : Fin n → A), P (.of (a ⊗ₜ op b) ⊗ₜ tprod k v))
+    (add : ∀ x y, P x → P y → P (x + y)) (x : hochschildBarChains k A n) : P x := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => exact add x y hx hy
+  | tmul e t =>
+    induction t using PiTensorProduct.induction_on with
+    | add t u ht hu => rw [TensorProduct.tmul_add]; exact add _ _ ht hu
+    | smul_tprod r v =>
+      rw [← TensorProduct.smul_tmul]
+      suffices h : ∀ e : A ⊗[k] Aᵐᵒᵖ, P (.of e ⊗ₜ tprod k v) from h (r • e).toEnveloping
+      intro e
+      induction e using TensorProduct.inductionOn with
+      | tmul a b => exact tmul a b.unop v
+      | add e f he hf => rw [InnerBimodule.of_add, TensorProduct.add_tmul]; exact add _ _ he hf
+
 /-- Two `k`-linear maps out of the bar chains agree once they agree on pure tensors. -/
 theorem hochschildBarChains_hom_ext {N : Type*} [AddCommGroup N] [Module k N] {n : ℕ}
     {f g : hochschildBarChains k A n →ₗ[k] N}
     (h : ∀ (a b : A) (v : Fin n → A), f (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
       g (.of (a ⊗ₜ op b) ⊗ₜ tprod k v)) : f = g := by
-  refine hochschildChains_hom_ext fun ⟨x⟩ v ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul a b => exact h a b.unop v
-  | add x y hx hy =>
-    have : (InnerBimodule.of (x + y) : InnerBimodule k A) = .of x + .of y :=
-      InnerBimodule.ext (by simp)
-    rw [this, TensorProduct.add_tmul, map_add, map_add, hx, hy]
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using hochschildBarChains_induction with
+  | tmul a b v => exact h a b v
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The zeroth face multiplies the first two factors. -/
+@[simp]
+theorem hochschildBarFace_zero_tmul_tprod {n : ℕ} (a b : A) (v : Fin (n + 1) → A) :
+    hochschildBarFace k A n 0 (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
+      .of ((a * v 0) ⊗ₜ op b) ⊗ₜ tprod k (Fin.tail v) := by
+  simp [hochschildBarFace_apply]
+
+/-- The last face multiplies the last two factors. -/
+@[simp]
+theorem hochschildBarFace_last_tmul_tprod {n : ℕ} (a b : A) (v : Fin (n + 1) → A) :
+    hochschildBarFace k A n (Fin.last (n + 1)) (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
+      .of (a ⊗ₜ op (v (Fin.last n) * b)) ⊗ₜ tprod k (Fin.init v) := by
+  simp [hochschildBarFace_apply]
+
+/-- The last face `B₁(A) → B₀(A)`: `a ⊗ a₁ ⊗ b ↦ a ⊗ a₁ b`. -/
+theorem hochschildBarFace_one_tmul_tprod (a b : A) (v : Fin 1 → A) :
+    hochschildBarFace k A 0 1 (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
+      .of (a ⊗ₜ op (v 0 * b)) ⊗ₜ tprod k (Fin.init v) :=
+  hochschildBarFace_last_tmul_tprod a b v
+
+/-- The inner faces multiply two adjacent inner factors. -/
+@[simp]
+theorem hochschildBarFace_castSucc_succ_tmul_tprod {n : ℕ} (j : Fin n) (a b : A)
+    (v : Fin (n + 1) → A) :
+    hochschildBarFace k A n j.castSucc.succ (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
+      .of (a ⊗ₜ op b) ⊗ₜ tprod k (Fin.contractNth j.castSucc (· * ·) v) := by
+  rw [hochschildBarFace_apply, hochschildChainFace_castSucc_succ_tmul_tprod]
+
+/-- The degeneracies insert the unit. -/
+@[simp]
+theorem hochschildBarDegeneracy_tmul_tprod {n : ℕ} (i : Fin (n + 1)) (a b : A) (v : Fin n → A) :
+    hochschildBarDegeneracy k A n i (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
+      .of (a ⊗ₜ op b) ⊗ₜ tprod k (i.insertNth 1 v) := by
+  rw [hochschildBarDegeneracy_apply, hochschildChainDegeneracy_tmul_tprod]
+
+end Tensors
 
 -- The action `(c ⊗ op d) • a = c * a * d` of the enveloping algebra on `A`.
 attribute [local instance] instModuleTensorProductMop
@@ -192,25 +236,16 @@ theorem hochschildBarAugmentation_tmul_tprod (a b : A) (v : Fin 0 → A) :
     hochschildBarAugmentation k A (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) = a * b := by
   refine congr($(hochschildChainsZeroEquiv_tmul_tprod (k := k)
     (InnerBimodule.of (a ⊗ₜ op b) : InnerBimodule k A) v).toEnveloping • (1 : A)).trans ?_
-  change a • op b • (1 : A) = _
-  simp
+  rw [TensorProduct.Algebra.smul_def, op_smul_eq_mul, one_mul, smul_eq_mul]
 
-/-- The action of the enveloping algebra on `A` extends the action of the base ring. -/
-theorem isScalarTower_enveloping_self : IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
-  Algebra.TensorProduct.isScalarTower_module A
-
-attribute [local instance] isScalarTower_enveloping_self
+attribute [local instance] Algebra.TensorProduct.isScalarTower_enveloping_self
 
 /-- The augmentation coequalizes the two faces `B₁(A) → B₀(A)`, by associativity. -/
 theorem hochschildBarAugmentation_comp_hochschildBarFace :
     hochschildBarAugmentation k A ∘ₗ hochschildBarFace k A 0 0 =
       hochschildBarAugmentation k A ∘ₗ hochschildBarFace k A 0 1 := by
   refine LinearMap.restrictScalars_injective k (hochschildBarChains_hom_ext fun a b v ↦ ?_)
-  simp only [LinearMap.restrictScalars_apply, LinearMap.comp_apply, hochschildBarFace_apply]
-  rw [hochschildChainFace_zero_tmul_tprod, show (1 : Fin 2) = Fin.last 1 from rfl,
-    hochschildChainFace_last_tmul_tprod, InnerBimodule.op_smul_of_tmul, InnerBimodule.smul_of_tmul,
-    hochschildBarAugmentation_tmul_tprod, hochschildBarAugmentation_tmul_tprod, mul_assoc,
-    show Fin.last 0 = 0 from rfl]
+  simp [hochschildBarFace_one_tmul_tprod, mul_assoc, -op_mul]
 
 variable (k A)
 
@@ -257,8 +292,8 @@ linear over `k` and commutes with the right action of `A`
 (`TauCeti.hochschildBarHomotopy_one_tmul_smul`), but not with the left action. -/
 noncomputable def hochschildBarHomotopy (n : ℕ) :
     hochschildBarChains k A n →ₗ[k] hochschildBarChains k A (n + 1) :=
-  TensorProduct.map (innerRight k A) (TensorProduct.lift (PiTensorProduct.lift.toLinearMap ∘ₗ
-      (tprod k (s := fun _ : Fin (n + 1) ↦ A)).curryLeft)) ∘ₗ
+  TensorProduct.map (innerRight k A) 
+      (finConsEquiv k fun _ : Fin (n + 1) ↦ A).toLinearMap ∘ₗ
     (TensorProduct.assoc k Aᵐᵒᵖ A (⨂[k]^n A)).toLinearMap ∘ₗ
     LinearMap.rTensor (⨂[k]^n A) ((TensorProduct.comm k A Aᵐᵒᵖ).toLinearMap ∘ₗ
       ((InnerBimodule.linearEquiv k A).restrictScalars k).toLinearMap)
@@ -269,7 +304,7 @@ variable {k A} in
 theorem hochschildBarHomotopy_tmul_tprod {n : ℕ} (a b : A) (v : Fin n → A) :
     hochschildBarHomotopy k A n (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
       .of (1 ⊗ₜ op b) ⊗ₜ tprod k (Fin.cons a v : Fin (n + 1) → A) := by
-  simp [hochschildBarHomotopy, innerRight_apply]
+  simp [hochschildBarHomotopy, innerRight_apply, finConsEquiv_tmul]
 
 variable {k A}
 
@@ -283,75 +318,56 @@ theorem hochschildBarAugmentation_hochschildBarSection (a : A) :
 @[simp]
 theorem hochschildBarFace_zero_hochschildBarHomotopy {n : ℕ} (x : hochschildBarChains k A n) :
     hochschildBarFace k A n 0 (hochschildBarHomotopy k A n x) = x := by
-  refine LinearMap.congr_fun (f := (hochschildBarFace k A n 0).restrictScalars k ∘ₗ
-    hochschildBarHomotopy k A n) (g := LinearMap.id) (hochschildBarChains_hom_ext fun a b v ↦ ?_) x
-  simp [hochschildBarFace_apply]
+  induction x using hochschildBarChains_induction with
+  | tmul a b v => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- In degree zero, the other face of the contracting homotopy is `a ⊗ b ↦ 1 ⊗ a b`. -/
 theorem hochschildBarFace_one_hochschildBarHomotopy (x : hochschildBarChains k A 0) :
     hochschildBarFace k A 0 1 (hochschildBarHomotopy k A 0 x) =
       hochschildBarSection k A (hochschildBarAugmentation k A x) := by
-  refine LinearMap.congr_fun (f := (hochschildBarFace k A 0 1).restrictScalars k ∘ₗ
-    hochschildBarHomotopy k A 0) (g := hochschildBarSection k A ∘ₗ
-      (hochschildBarAugmentation k A).restrictScalars k)
-    (hochschildBarChains_hom_ext fun a b v ↦ ?_) x
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    hochschildBarHomotopy_tmul_tprod, hochschildBarFace_apply,
-    show (1 : Fin 2) = Fin.last 1 from rfl,
-    hochschildChainFace_last_tmul_tprod, InnerBimodule.smul_of_tmul,
-    hochschildBarAugmentation_tmul_tprod]
-  exact (hochschildBarSection_apply (a * b) _).symm
+  induction x using hochschildBarChains_induction with
+  | tmul a b v =>
+    simp [hochschildBarFace_one_tmul_tprod, ← hochschildBarSection_apply, -op_mul]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- In positive degrees, the contracting homotopy shifts the faces by one. -/
 theorem hochschildBarFace_succ_hochschildBarHomotopy {n : ℕ} (i : Fin (n + 2))
     (x : hochschildBarChains k A (n + 1)) :
     hochschildBarFace k A (n + 1) i.succ (hochschildBarHomotopy k A (n + 1) x) =
       hochschildBarHomotopy k A n (hochschildBarFace k A n i x) := by
-  refine LinearMap.congr_fun (f := (hochschildBarFace k A (n + 1) i.succ).restrictScalars k ∘ₗ
-    hochschildBarHomotopy k A (n + 1)) (g := hochschildBarHomotopy k A n ∘ₗ
-      (hochschildBarFace k A n i).restrictScalars k)
-    (hochschildBarChains_hom_ext fun a b v ↦ ?_) x
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    hochschildBarHomotopy_tmul_tprod, hochschildBarFace_apply]
-  induction i using Fin.cases with
-  | zero =>
-    rw [hochschildChainFace_zero_tmul_tprod, InnerBimodule.op_smul_of_tmul,
-      hochschildBarHomotopy_tmul_tprod, ← Fin.castSucc_zero,
-      hochschildChainFace_castSucc_succ_tmul_tprod, Fin.castSucc_zero, Fin.contractNth_zero_cons]
-  | succ i =>
-    induction i using Fin.lastCases with
-    | last =>
-      rw [Fin.succ_last, Fin.succ_last, hochschildChainFace_last_tmul_tprod,
-        hochschildChainFace_last_tmul_tprod, InnerBimodule.smul_of_tmul,
-        InnerBimodule.smul_of_tmul, hochschildBarHomotopy_tmul_tprod, Fin.init_cons,
-        ← Fin.succ_last, Fin.cons_succ]
-    | cast j =>
-      rw [hochschildChainFace_castSucc_succ_tmul_tprod, hochschildBarHomotopy_tmul_tprod,
-        Fin.succ_castSucc, hochschildChainFace_castSucc_succ_tmul_tprod, ← Fin.succ_castSucc,
-        Fin.contractNth_succ_cons]
+  induction x using hochschildBarChains_induction with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a b v =>
+    induction i using Fin.cases with
+    | zero =>
+      have h := hochschildBarFace_castSucc_succ_tmul_tprod (k := k) (0 : Fin (n + 1)) 1 b
+        (Fin.cons a v : Fin (n + 2) → A)
+      simpa [Fin.contractNth_zero_cons] using h
+    | succ i =>
+      induction i using Fin.lastCases with
+      | last => simp [Fin.succ_last, Fin.init_cons, -op_mul]
+      | cast j =>
+        have h := hochschildBarFace_castSucc_succ_tmul_tprod (k := k) j.succ 1 b
+          (Fin.cons a v : Fin (n + 2) → A)
+        simpa [Fin.contractNth_succ_cons] using h
 
 /-- The contracting homotopy shifts the degeneracies by one. -/
 theorem hochschildBarDegeneracy_succ_hochschildBarHomotopy {n : ℕ} (i : Fin (n + 1))
     (x : hochschildBarChains k A n) :
     hochschildBarDegeneracy k A (n + 1) i.succ (hochschildBarHomotopy k A n x) =
       hochschildBarHomotopy k A (n + 1) (hochschildBarDegeneracy k A n i x) := by
-  refine LinearMap.congr_fun (f := (hochschildBarDegeneracy k A (n + 1) i.succ).restrictScalars k ∘ₗ
-    hochschildBarHomotopy k A n) (g := hochschildBarHomotopy k A (n + 1) ∘ₗ
-      (hochschildBarDegeneracy k A n i).restrictScalars k)
-    (hochschildBarChains_hom_ext fun a b v ↦ ?_) x
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    hochschildBarHomotopy_tmul_tprod, hochschildBarDegeneracy_apply,
-    hochschildChainDegeneracy_tmul_tprod, Fin.insertNth_succ_cons]
+  induction x using hochschildBarChains_induction with
+  | tmul a b v => simp [Fin.insertNth_succ_cons]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- The contracting homotopy commutes with the right action of `A`. -/
 theorem hochschildBarHomotopy_one_tmul_smul {n : ℕ} (c : A) (x : hochschildBarChains k A n) :
     hochschildBarHomotopy k A n (((1 : A) ⊗ₜ[k] op c) • x) =
       ((1 : A) ⊗ₜ[k] op c) • hochschildBarHomotopy k A n x := by
-  refine LinearMap.congr_fun (f := hochschildBarHomotopy k A n ∘ₗ
-    Algebra.lsmul k k _ ((1 : A) ⊗ₜ[k] op c)) (g := Algebra.lsmul k k _ ((1 : A) ⊗ₜ[k] op c) ∘ₗ
-      hochschildBarHomotopy k A n) (hochschildBarChains_hom_ext fun a b v ↦ ?_) x
-  simp only [LinearMap.comp_apply, Algebra.lsmul_coe, TensorProduct.smul_tmul',
-    InnerBimodule.tmul_smul_of_tmul, one_mul, hochschildBarHomotopy_tmul_tprod]
+  induction x using hochschildBarChains_induction with
+  | tmul a b v => simp [TensorProduct.smul_tmul', -op_mul]
+  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 /-- The boundary of the bar construction on pure tensors:
 `b'(a ⊗ a₀ ⊗ ⋯ ⊗ aₙ ⊗ b) = a a₀ ⊗ a₁ ⊗ ⋯ ⊗ b + ∑ⱼ (-1)ʲ⁺¹ a ⊗ ⋯ ⊗ aⱼ aⱼ₊₁ ⊗ ⋯ ⊗ b
@@ -368,7 +384,8 @@ theorem hochschildBarBoundary_tmul_tprod (n : ℕ) (a b : A) (v : Fin (n + 1) �
     InnerBimodule.smul_of_tmul]
 
 /-- `b' h + h μ = id` on `B₀(A)`. -/
-theorem hochschildBarBoundary_hochschildBarHomotopy_zero_add (x : hochschildBarChains k A 0) :
+theorem hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarSection
+    (x : hochschildBarChains k A 0) :
     hochschildBarBoundary k A 0 (hochschildBarHomotopy k A 0 x) +
       hochschildBarSection k A (hochschildBarAugmentation k A x) = x := by
   rw [hochschildBarBoundary_def, LinearMap.sum_apply, Fin.sum_univ_two, LinearMap.smul_apply,
@@ -377,7 +394,7 @@ theorem hochschildBarBoundary_hochschildBarHomotopy_zero_add (x : hochschildBarC
   simp
 
 /-- `b' h + h b' = id` on `Bₙ₊₁(A)`. -/
-theorem hochschildBarBoundary_hochschildBarHomotopy_succ_add {n : ℕ}
+theorem hochschildBarBoundary_hochschildBarHomotopy_add_hochschildBarHomotopy {n : ℕ}
     (x : hochschildBarChains k A (n + 1)) :
     hochschildBarBoundary k A (n + 1) (hochschildBarHomotopy k A (n + 1) x) +
       hochschildBarHomotopy k A n (hochschildBarBoundary k A n x) = x := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Contraction
@@ -160,6 +161,13 @@ theorem isScalarTower_module (M : Type*) [AddCommMonoid M] [Module k M] [Module 
     rw [TensorProduct.smul_tmul', TensorProduct.Algebra.smul_def, TensorProduct.Algebra.smul_def,
       smul_assoc]
   | add e f he hf => rw [smul_add, add_smul, he, hf, add_smul, smul_add]
+
+/-- The action `(a ⊗ op b) • x = a * x * b` of the enveloping algebra on `A` extends the action of
+the ground ring. -/
+theorem isScalarTower_enveloping_self :
+    let := instModuleTensorProductMop (R := k) (A := A)
+    IsScalarTower k (A ⊗[k] Aᵐᵒᵖ) A :=
+  isScalarTower_module A
 
 section ScalarTower
 

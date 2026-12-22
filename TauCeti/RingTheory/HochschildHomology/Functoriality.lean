@@ -38,8 +38,9 @@ degeneracies only through `φ 1 = 1`.
 * `TauCeti.hochschildChainsMap`: the map `Cₙ(A, M) → Cₙ(B, N)` of Hochschild chains.
 * `TauCeti.hochschildSimplicialMap`: the morphism `X(A, M) ⟶ X(B, N)` of Hochschild simplicial
   modules.
-* `TauCeti.hochschildSimplicialMapₗ`: the structure maps of `X(A, M)` as linear maps over a ring
-  acting on `M` by bimodule endomorphisms.
+* `TauCeti.hochschildSimplicialStructureMapₗ`: the structure maps of `X(A, M)` as linear maps over
+  a ring acting on `M` by bimodule endomorphisms.
+* `TauCeti.hochschildSimplicialOver`: `X(A, M)` as a simplicial module over such a ring.
 * `TauCeti.hochschildChainComplexMap`: the chain map `C•(A, M) ⟶ C•(B, N)`.
 * `TauCeti.hochschildHomologyMap`: the induced map `HHₙ(A, M) → HHₙ(B, N)`.
 
@@ -117,8 +118,9 @@ theorem hochschildChainsMap_id_eq_rTensor (f : M →ₗ[k] N) (n : ℕ) :
 
 /-- The map of chains induced by the action of a scalar `s` on the coefficients is the action of `s`
 on the chains. -/
-theorem hochschildChainsMap_id_toLinearMap {S : Type*} [Monoid S] [DistribMulAction S M]
-    [SMulCommClass k S M] [SMulCommClass S k M] (s : S) {n : ℕ} (x : hochschildChains k A M n) :
+theorem hochschildChainsMap_id_distribSMulToLinearMap_apply {S : Type*} [Monoid S]
+    [DistribMulAction S M] [SMulCommClass k S M] [SMulCommClass S k M] (s : S) {n : ℕ}
+    (x : hochschildChains k A M n) :
     hochschildChainsMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s) n x = s • x := by
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add, hx, hy, smul_add]
@@ -236,7 +238,7 @@ theorem hochschildSimplicialMap_app (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
 /-- The structure maps of the Hochschild simplicial module `X(A, M)` are linear over every ring `S`
 acting on the coefficients by endomorphisms of `A`-bimodules: these are the structure maps as
 `S`-linear maps. -/
-noncomputable def hochschildSimplicialMapₗ (S : Type*) [Semiring S] [Module S M]
+noncomputable def hochschildSimplicialStructureMapₗ (S : Type*) [Semiring S] [Module S M]
     [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M]
     {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     hochschildChains k A M m.unop.len →ₗ[S] hochschildChains k A M n.unop.len :=
@@ -250,16 +252,44 @@ noncomputable def hochschildSimplicialMapₗ (S : Type*) [Semiring S] [Module S 
           φ (hochschildChainsMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s) _ x) :=
         congr($((hochschildSimplicialMap (AlgHom.id k A) (DistribSMul.toLinearMap k M s)
           (fun a m ↦ smul_comm s a m) (fun a m ↦ smul_comm s (op a) m)).naturality f).hom x)
-      rw [hochschildChainsMap_id_toLinearMap, hochschildChainsMap_id_toLinearMap] at h
+      rw [hochschildChainsMap_id_distribSMulToLinearMap_apply,
+        hochschildChainsMap_id_distribSMulToLinearMap_apply] at h
       exact h.symm }
 
 /-- The `S`-linear structure maps are the structure maps of the Hochschild simplicial module. -/
 @[simp]
-theorem hochschildSimplicialMapₗ_apply (S : Type*) [Semiring S] [Module S M] [SMulCommClass k S M]
-    [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n)
-    (x : hochschildChains k A M m.unop.len) :
-    hochschildSimplicialMapₗ S f x = ((hochschildSimplicial k A M).map f).hom x :=
+theorem hochschildSimplicialStructureMapₗ_apply (S : Type*) [Semiring S] [Module S M]
+    [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M]
+    {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) (x : hochschildChains k A M m.unop.len) :
+    hochschildSimplicialStructureMapₗ S f x = ((hochschildSimplicial k A M).map f).hom x :=
   (rfl)
+
+variable (k A M) in
+/-- The Hochschild simplicial module `X(A, M)` as a simplicial module over a ring `S` acting on the
+coefficients by endomorphisms of `A`-bimodules. -/
+-- Exposed so that its terms unfold to the Hochschild chains.
+@[expose] noncomputable def hochschildSimplicialOver (S : Type*) [Ring S] [Module S M]
+    [SMulCommClass k S M] [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] :
+    SimplicialObject (ModuleCat.{u} S) where
+  obj n := ModuleCat.of S (hochschildChains k A M n.unop.len)
+  map f := ModuleCat.ofHom (hochschildSimplicialStructureMapₗ S f)
+  map_id n := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    (hochschildSimplicialStructureMapₗ_apply _ _ x).trans
+      congr($((hochschildSimplicial k A M).map_id n).hom x)
+  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun x ↦
+    ((hochschildSimplicialStructureMapₗ_apply _ _ x).trans
+      congr($((hochschildSimplicial k A M).map_comp f g).hom x)).trans <|
+      ((hochschildSimplicialStructureMapₗ_apply _ g _).trans
+        congr(((hochschildSimplicial k A M).map g).hom
+          $(hochschildSimplicialStructureMapₗ_apply _ f x))).symm
+
+/-- The structure maps of `X(A, M)` over `S` are those of the Hochschild simplicial module. -/
+@[simp]
+theorem hochschildSimplicialOver_map (S : Type*) [Ring S] [Module S M] [SMulCommClass k S M]
+    [SMulCommClass S A M] [SMulCommClass S Aᵐᵒᵖ M] {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
+    (hochschildSimplicialOver k A M S).map f =
+      ModuleCat.ofHom (hochschildSimplicialStructureMapₗ S f) :=
+  rfl
 
 /-- The identities induce the identity morphism of simplicial modules. The intertwining
 hypotheses are arguments, so that any proof of them can be used. -/
