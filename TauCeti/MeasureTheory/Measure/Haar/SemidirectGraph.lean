@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Topology.Algebra.Group.Semidirect.Graph
+import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 
 /-!
 # Haar measures on semidirect graph subgroups
@@ -27,18 +29,20 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
-Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`,
-`MeasureTheory.Measure.measurePreserving_prod_apply_neg_neg` and
+Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*` and
 `AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod`) are provided via
 `@[to_additive]`.
 
-For s-finite `ν` on `U` and `μ` on `H` invariant under inversion, and a jointly measurable family
-of maps `φ h : U → U` preserving `ν`, the map `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`
-(`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`). With
-`φ = U.semidirectGraphAction ι hU`, this map is the inversion of the semidirect graph in the
-coordinates `(u, h) ↦ ι h * u`. In the coordinates `(u, h) ↦ u * ι h`, inversion is
-`(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves `ν.prod μ` under the same hypotheses
-(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`). These need no topology.
+When `H` is compact, `ι` is continuous and `U` is closed and locally compact, every conjugation
+`U.semidirectGraphAction ι hU h` preserves every regular Haar measure on `U`
+(`Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace`).
+
+With `φ = U.semidirectGraphAction ι hU`, the inversion of the semidirect graph in the coordinates
+`(u, h) ↦ ι h * u` is `(u, h) ↦ (φ h u⁻¹, h⁻¹)`, which preserves `ν.prod μ` by
+`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` when `ν` and `μ` are s-finite and
+invariant under inversion and every `φ h` preserves `ν`. In the coordinates `(u, h) ↦ u * ι h`,
+inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves `ν.prod μ` under the same hypotheses
+(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`).
 
 ## Provenance
 
@@ -200,34 +204,35 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
 
 end TauCeti
 
-/-! ### Inversion in a semidirect graph -/
+/-! ### Conjugation by a compact group -/
 
 open MeasureTheory
 
-namespace MeasureTheory.Measure
+namespace Subgroup
 
-/-- **Inversion twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
-`U` and `μ` on `H` be s-finite and invariant under inversion, and let `φ : H → U → U` be jointly
-measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`. -/
-@[to_additive measurePreserving_prod_apply_neg_neg
-/-- **Negation twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
-`U` and `μ` on `H` be s-finite and invariant under negation, and let `φ : H → U → U` be jointly
-measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h (-u), -h)` preserves `ν.prod μ`. -/]
-theorem measurePreserving_prod_apply_inv_inv {U H : Type*} [MeasurableSpace U]
-    [MeasurableSpace H] [InvolutiveInv U] [MeasurableInv U] [InvolutiveInv H] [MeasurableInv H]
-    {ν : Measure U} {μ : Measure H} [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
-    {φ : H → U → U} (hmeas : Measurable (Function.uncurry φ))
-    (hν : ∀ h, MeasurePreserving (φ h) ν ν) :
-    MeasurePreserving (fun q : U × H ↦ (φ q.2 q.1⁻¹, q.2⁻¹)) (ν.prod μ) (ν.prod μ) := by
-  have hg : Measurable (Function.uncurry fun (h : H) (u : U) ↦ φ h u⁻¹) :=
-    hmeas.comp (measurable_fst.prodMk (measurable_inv.comp measurable_snd))
-  -- Over `h ↦ h⁻¹`, each fibre is moved by `u ↦ φ h u⁻¹`, which preserves `ν`.
-  have hskew := (measurePreserving_inv μ).skew_product (μc := ν) (μd := ν) hg
-    (.of_forall fun h ↦ ((hν h).comp (measurePreserving_inv ν)).map_eq)
-  convert measurePreserving_swap.comp (hskew.comp measurePreserving_swap) using 1
-  ext q <;> simp
+/-- **Conjugation by a compact group preserves Haar measures.** Let `U` be a closed, locally
+compact subgroup of a topological group `G`, normalised by the image of a continuous homomorphism
+`ι : H →* G` from a compact group `H`. Then for every `h : H`, the conjugation
+`U.semidirectGraphAction ι hU h` preserves every regular Haar measure `ν` on `U`. -/
+theorem measurePreserving_semidirectGraphAction_of_compactSpace {G H : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [CompactSpace H]
+    {U : Subgroup G} [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U]
+    [BorelSpace U] {ι : H →* G} (hι : Continuous ι)
+    (hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)) (ν : Measure U) [ν.IsHaarMeasure]
+    [ν.Regular] (h : H) : MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν := by
+  have hT : ι.range ≤ Subgroup.normalizer (U : Set G) := by
+    rintro _ ⟨h, rfl⟩
+    exact hU h
+  have h_mp := Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
+    (isCompact_range hι) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
+    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
+  convert h_mp using 1
+  ext u
+  simp [Subgroup.semidirectGraphAction_apply_val]
 
-end MeasureTheory.Measure
+end Subgroup
+
+/-! ### Inversion in a semidirect graph -/
 
 namespace Subgroup
 

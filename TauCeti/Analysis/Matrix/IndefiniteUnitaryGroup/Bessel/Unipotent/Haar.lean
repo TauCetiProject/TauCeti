@@ -58,10 +58,10 @@ multiplication has an orbit cutoff for `ν`, and conjugation by the image of the
 level dilation `d` (`TauCeti.exists_levelDilation`) normalises `U` and brings any given `u ∈ U`
 into the compact set of the elements of `U` with entries of norm at most `1 + r`, and the image of
 `ι` is compact. These are instances, for `N` with `[NeZero N]`, except for the conjugation
-invariance, which is stated for the conjugation action `Subgroup.semidirectGraphAction` of `U(κ)`
-on any closed subgroup normalised by `ι`, such as `U`. For `N = 1` and an s-finite left invariant
-measure `μ` on `G₁`, the measure `ν.cutoffMeasure μ` computes the integrals over `U \ G₁` of
-measurable `U`-invariant functions.
+invariance, which is `Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace` for the
+conjugation action `Subgroup.semidirectGraphAction` of `U(κ)` on `U`. For `N = 1` and an s-finite
+left invariant measure `μ` on `G₁`, the measure `ν.cutoffMeasure μ` computes the integrals over
+`U \ G₁` of measurable `U`-invariant functions.
 
 For `N ≠ 0`, conjugation by the image of `ι` also preserves `μ⁰` on `U⁰`. Hence, for an s-finite
 measure `μ` on `U(κ)` invariant under inversion, the measure `μ⁰ × μ` on the group `U⁰ ι(U(κ))`,
@@ -77,10 +77,8 @@ in the coordinates `(u, h) ↦ u ι(h)`, is invariant under inversion.
 * `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
   `TauCeti.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is right invariant
   and invariant under inversion.
-* `TauCeti.regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf_splitGram`: Haar measures on a
-  closed subgroup of the unitary group of `splitGram ϱ (middleGram N)` are regular.
-* `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed`: conjugation by
-  `ι(h)`, for `h ∈ U(κ)`, preserves every Haar measure on a closed subgroup normalised by `ι`.
+* `TauCeti.regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf`: Haar measures on a closed
+  subgroup of the unitary group of an invertible complex matrix are regular.
 * `TauCeti.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by left
   multiplication has an orbit cutoff for every Haar measure on `U`.
 * `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume`: conjugation by
@@ -211,49 +209,28 @@ instance hasOrbitCutoff_besselU0Volume
 
 end BesselU0
 
-/-! ### Conjugation by `ι(U(κ))` -/
+/-! ### Regularity of Haar measures on closed subgroups -/
 
-section SplitInclusionConj
+section Regular
 
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
-  {V : Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
-  [IsClosed (V : Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))]
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+  {V : Subgroup (unitaryGroupOf A)} [IsClosed (V : Set (unitaryGroupOf A))]
   [MeasurableSpace V] [BorelSpace V]
 
-/-- Haar measures on a closed subgroup `V` of the unitary group of `splitGram ϱ (middleGram N)`,
-such as `U` or `U⁰`, are regular, as `V` is locally compact and metrizable. -/
-theorem regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf_splitGram (ν : Measure V)
+/-- Haar measures on a closed subgroup `V` of the unitary group of an invertible complex matrix `A`,
+such as `U` or `U⁰`, are regular, as `V` is metrizable and σ-compact. -/
+theorem regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf (hA : IsUnit A) (ν : Measure V)
     [ν.IsHaarMeasure] : ν.Regular := by
-  have : TopologicalSpace.PseudoMetrizableSpace
-      (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-    .subtype (X := GL (BesselIndex ϱ κ) ℂ) (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-  have : TopologicalSpace.PseudoMetrizableSpace V :=
-    .subtype (X := unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) V
-  have : LocallyCompactSpace V := (IsClosed.isClosedEmbedding_subtypeVal ‹_›).locallyCompactSpace
+  have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
+    .subtype (X := GL n ℂ) (unitaryGroupOf A)
+  have : TopologicalSpace.PseudoMetrizableSpace V := .subtype (X := unitaryGroupOf A) V
+  have hV := (unitaryGroupOf.isClosedEmbedding_val hA).comp
+    (IsClosed.isClosedEmbedding_subtypeVal ‹IsClosed (V : Set (unitaryGroupOf A))›)
+  have : LocallyCompactSpace V := hV.locallyCompactSpace
+  have : SigmaCompactSpace V := hV.sigmaCompactSpace
   infer_instance
 
-/-- **Conjugation by `ι(U(κ))` preserves Haar measures.** Let `V` be a closed subgroup of the
-unitary group of `splitGram ϱ (middleGram N)` normalised by the image of `ι`, such as `U` or `U⁰`.
-For `h ∈ U(κ)`, the automorphism `u ↦ ι(h) u ι(h)⁻¹` of `V` preserves every Haar measure `ν` on
-`V`: the image of `ι` is a compact group normalising `V`. -/
-theorem measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed (ν : Measure V)
-    [ν.IsHaarMeasure] (hV : ∀ h : unitaryGroup κ ℂ, splitInclusion ϱ N h ∈
-      Subgroup.normalizer (V : Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))))
-    (h : unitaryGroup κ ℂ) :
-    MeasurePreserving (V.semidirectGraphAction (splitInclusion ϱ N) hV h) ν ν := by
-  have hT : (splitInclusion (κ := κ) ϱ N).range ≤ Subgroup.normalizer (V : Set _) := by
-    rintro _ ⟨h, rfl⟩
-    exact hV h
-  have := regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf_splitGram ν
-  have : LocallyCompactSpace V := (IsClosed.isClosedEmbedding_subtypeVal ‹_›).locallyCompactSpace
-  have h_mp := measurePreserving_normalizerConj_of_forall_exists_conj_mem ν hT
-    (isCompact_range (continuous_splitInclusion ϱ N)) (fun t ht ↦ ⟨1, one_mem _, by simpa using ht⟩)
-    (MonoidHom.mem_range.2 ⟨h, rfl⟩)
-  convert h_mp using 1
-  ext u
-  simp [Subgroup.semidirectGraphAction_apply_val]
-
-end SplitInclusionConj
+end Regular
 
 /-! ### Haar measures on `U` -/
 
@@ -266,7 +243,8 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero
 
 /-- Haar measures on `U` are regular, as `U` is metrizable and σ-compact. -/
 instance regular_of_isHaarMeasure_besselU : ν.Regular :=
-  regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf_splitGram ν
+  regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) ν
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Haar measures on `U` are right invariant.** For `u ∈ U`, conjugation by the level dilation
@@ -330,8 +308,13 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
     (h : unitaryGroup κ ℂ) :
     MeasurePreserving ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction
       (splitInclusion ϱ N) splitInclusion_mem_normalizer_besselU0 h)
-      (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) :=
-  measurePreserving_semidirectGraphAction_splitInclusion_of_isClosed _ _ h
+      (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) := by
+  have := regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) (besselU0Volume ϱ κ N)
+  have : LocallyCompactSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
+    (isClosed_besselU0 (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
+  exact Subgroup.measurePreserving_semidirectGraphAction_of_compactSpace
+    (continuous_splitInclusion ϱ N) _ _ h
 
 variable [MeasurableSpace (unitaryGroup κ ℂ)] [BorelSpace (unitaryGroup κ ℂ)]
 
