@@ -36,7 +36,8 @@ how an automorphism permuting the places above a given place acts on their compl
 
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_ringEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquivOfRingEquiv`: the integer-valued and the
-  fraction-field adic valuations transport.
+  fraction-field adic valuations transport; `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquiv`
+  states the latter for any field isomorphism extending `e`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_equivOfRingEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.eq_equivOfRingEquiv_iff`: the transport `e v` of `v` carries
   the `v`-adic valuation along `σ`, and is the only height one prime of `R'` doing so.
@@ -126,6 +127,20 @@ theorem valuation_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R
   rw [map_div₀, Valuation.map_div, Valuation.map_div,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw a,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw b]
+
+/-- **The adic valuation transports along any isomorphism of fraction fields extending `e`.** A
+field isomorphism `σ : K ≃+* K'` with `σ ∘ algebraMap R K = algebraMap R' K' ∘ e` is
+`IsFractionRing.ringEquivOfRingEquiv e`, so, with `w` the image of `v` under `e`, the `w`-adic
+valuation of `σ f` is the `v`-adic valuation of `f`. -/
+theorem valuation_ringEquiv (e : R ≃+* R') {σ : K ≃+* K'}
+    (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r)) {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (f : K) :
+    w.valuation K' (σ f) = v.valuation K f := by
+  have hσe : σ = IsFractionRing.ringEquivOfRingEquiv e :=
+    RingEquiv.toRingHom_injective <| IsLocalization.ringHom_ext (nonZeroDivisors R) <|
+      RingHom.ext fun r ↦ by simp [hσ]
+  rw [hσe]
+  exact valuation_ringEquivOfRingEquiv e hvw f
 
 /-- **The image of a height one prime.** The transport `e v = equivOfRingEquiv e v` of a height
 one prime `v` of `R` carries the `v`-adic valuation along the induced isomorphism
