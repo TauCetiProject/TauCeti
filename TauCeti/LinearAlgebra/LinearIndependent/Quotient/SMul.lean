@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
@@ -35,8 +33,10 @@ public section
 
 namespace Submodule
 
+section Quotient
+
 variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal R}
-  {L N : Submodule R M} {v : ι → M}
+  {L : Submodule R M} {v : ι → M}
 
 /-- The classes of a family in `L / I L` are linearly independent over `R / I` if and only if a
 linear combination of the family is in `I L` only when its coefficients are in `I`. -/
@@ -79,22 +79,38 @@ theorem top_le_span_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
     simp only [Function.comp_def, mkQ_apply]
   have hle : span R (Set.range v) ⊔ I • L ≤ L :=
     sup_le (span_le.mpr (Set.range_subset_iff.mpr hv)) smul_le_right
-  rw [top_le_iff, hrange, ← restrictScalars_eq_top_iff R, ← map_mkQ_span_eq_restrictScalars_span,
-    map_mkQ_eq_top, ← (map_injective_of_injective L.injective_subtype).eq_iff, map_sup, map_smul'',
-    map_top, range_subtype, map_span, ← Set.range_comp, sup_comm]
-  simp only [Function.comp_def, subtype_apply]
+  -- Over `R`, the classes span the quotient if and only if the family spans `L` modulo `I L`.
+  have hquot (S : Set L) : ⊤ ≤ span (R ⧸ I) ((I • ⊤ : Submodule R L).mkQ '' S) ↔
+      span R S ⊔ I • ⊤ = ⊤ := by
+    rw [top_le_iff, ← restrictScalars_eq_top_iff R, ← map_mkQ_span_eq_restrictScalars_span,
+      map_mkQ_eq_top, sup_comm]
+  -- The same submodule of `L`, seen in `M`.
+  have hmap : (span R (Set.range fun i => (⟨v i, hv i⟩ : L)) ⊔ I • ⊤).map L.subtype =
+      span R (Set.range v) ⊔ I • L := by
+    simp only [map_sup, map_smul'', map_top, range_subtype, map_span, ← Set.range_comp,
+      Function.comp_def, subtype_apply]
+  rw [hrange, hquot, ← (map_injective_of_injective L.injective_subtype).eq_iff, hmap, map_top,
+    range_subtype]
   exact ⟨fun h => h.ge, fun h => le_antisymm hle h⟩
+
+end Quotient
+
+section Coeff
+
+variable {R M ι : Type*}
 
 /-- If a linear combination of a family is in `N` only when its coefficients are in the proper ideal
 `I`, then no member of the family is in `N`. -/
-theorem notMem_of_forall_coeff_mem (hI : I ≠ ⊤)
+theorem notMem_of_forall_coeff_mem [Semiring R] [AddCommMonoid M] [Module R M] {I : Ideal R}
+    {N : Submodule R M} {v : ι → M} (hI : I ≠ ⊤)
     (h : ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ N → ∀ i, c i ∈ I) (i : ι) : v i ∉ N :=
   fun hi => (Ideal.ne_top_iff_one I).mp hI <| by
     simpa using h (Finsupp.single i 1) (by simpa using hi) i
 
 /-- If a linear combination of a family is in `N` only when its coefficients are in the proper ideal
 `I`, then members of the family that agree modulo `N` have the same index. -/
-theorem eq_of_sub_mem_of_forall_coeff_mem (hI : I ≠ ⊤)
+theorem eq_of_sub_mem_of_forall_coeff_mem [Ring R] [AddCommGroup M] [Module R M] {I : Ideal R}
+    {N : Submodule R M} {v : ι → M} (hI : I ≠ ⊤)
     (h : ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ N → ∀ i, c i ∈ I) {i j : ι}
     (hij : v i - v j ∈ N) : i = j := by
   by_contra hne
@@ -102,5 +118,7 @@ theorem eq_of_sub_mem_of_forall_coeff_mem (hI : I ≠ ⊤)
     (by rw [Finsupp.sum_sub_index fun _ _ _ => sub_smul _ _ _]; simpa using hij) i
   rw [sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne, sub_zero] at this
   exact (Ideal.ne_top_iff_one I).mp hI this
+
+end Coeff
 
 end Submodule

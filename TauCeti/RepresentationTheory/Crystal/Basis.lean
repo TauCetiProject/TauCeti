@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Basis.SpanMaximalIdeal
-import TauCeti.LinearAlgebra.LinearIndependent.QuotientSMul
+import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 
 /-!
 # Crystal bases for families of operators
@@ -147,7 +146,7 @@ theorem F_mem_smul (h : IsCrystalBasis F E P L B) (k : κ) {x : V}
   have hle : (maximalIdeal O • L).map ((F k).restrictScalars O) ≤ maximalIdeal O • L := by
     rw [Submodule.map_smul'']
     exact Submodule.smul_mono le_rfl (Submodule.map_le_iff_le_comap.mpr (h.F_mem k))
-  exact hle (Submodule.mem_map_of_mem hx)
+  simpa only [LinearMap.restrictScalars_apply] using hle (Submodule.mem_map_of_mem hx)
 
 /-- `𝔪 L` is stable under `Eₖ`. -/
 theorem E_mem_smul (h : IsCrystalBasis F E P L B) (k : κ) {x : V}
@@ -280,14 +279,35 @@ theorem of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
 
 /-! ### Transport -/
 
+section Map
+
+variable {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+
+omit [IsLocalRing O] in
+/-- Membership in the image of an `O`-submodule under a `K`-linear equivalence. -/
+private theorem mem_map_restrictScalars (e : V ≃ₗ[K] W) {N : Submodule O V} {y : W} :
+    y ∈ N.map (e.restrictScalars O).toLinearMap ↔ ∃ x ∈ N, e x = y := by
+  simp [Submodule.mem_map]
+
+omit [IsLocalRing O] in
+/-- The image of a submodule stable under `g` is stable under an operator `g'` that `e` intertwines
+with `g`. -/
+private theorem mem_map_of_intertwines (e : V ≃ₗ[K] W) {g : End K V} {g' : End K W}
+    (hg : ∀ x, e (g x) = g' (e x)) (hL : ∀ x ∈ L, g x ∈ L) :
+    ∀ y ∈ L.map (e.restrictScalars O).toLinearMap,
+      g' y ∈ L.map (e.restrictScalars O).toLinearMap := by
+  intro y hy
+  obtain ⟨x, hx, rfl⟩ := (mem_map_restrictScalars e).mp hy
+  exact (mem_map_restrictScalars e).mpr ⟨g x, hL x hx, hg x⟩
+
 /-- **Transport of crystal bases.** A linear equivalence that intertwines the operators and maps
 each `P_μ` into `P'_μ` maps a crystal basis to a crystal basis. -/
-theorem map {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
-    (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → End K W}
+theorem map (h : IsCrystalBasis F E P L B) (e : V ≃ₗ[K] W) {F' E' : κ → End K W}
     {P' : X → Submodule K W} (hF : ∀ k x, e (F k x) = F' k (e x))
     (hE : ∀ k x, e (E k x) = E' k (e x)) (hP : ∀ μ, ∀ x ∈ P μ, e x ∈ P' μ) :
     IsCrystalBasis F' E' P' (L.map (e.restrictScalars O).toLinearMap) (e '' B) := by
   let e' : V ≃ₗ[O] W := e.restrictScalars O
+  have he : ⇑e'.toLinearMap = ⇑e := by ext x; simp [e']
   have hmem (x : V) : e x ∈ maximalIdeal O • L.map e'.toLinearMap ↔ x ∈ maximalIdeal O • L := by
     rw [← Submodule.map_smul'', Submodule.mem_map_equiv]
     simp [e']
@@ -306,29 +326,26 @@ theorem map {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTowe
     isFractionRing := h.isFractionRing
     free := h.free.of_equiv (e'.submoduleMap L)
     span_eq_top := by
-      rw [Submodule.map_coe]
-      exact (Submodule.map_span e.toLinearMap (L : Set V)).symm.trans
-        (by rw [h.span_eq_top, Submodule.map_top, LinearEquiv.range])
+      rw [Submodule.map_coe, he, ← LinearEquiv.coe_toLinearMap e, Submodule.span_image,
+        h.span_eq_top, Submodule.map_top, LinearEquiv.range]
     le_iSup := by
       refine (Submodule.map_mono h.le_iSup).trans ?_
       rw [Submodule.map_iSup]
-      refine iSup_mono fun μ => ?_
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨Submodule.mem_map_of_mem hx.1, hP μ x hx.2⟩
-    F_mem k := by
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨F k x, h.F_mem k x hx, hF k x⟩
-    E_mem k := by
-      rintro _ ⟨x, hx, rfl⟩
-      exact ⟨E k x, h.E_mem k x hx, hE k x⟩
-    subset := Set.image_mono h.subset
+      refine iSup_mono fun μ y hy => ?_
+      obtain ⟨x, hx, rfl⟩ := (mem_map_restrictScalars e).mp hy
+      rw [Submodule.mem_inf, Submodule.restrictScalars_mem] at hx ⊢
+      exact ⟨(mem_map_restrictScalars e).mpr ⟨x, hx.1, rfl⟩, hP μ x hx.2⟩
+    F_mem k := mem_map_of_intertwines e (hF k) (h.F_mem k)
+    E_mem k := mem_map_of_intertwines e (hE k) (h.E_mem k)
+    subset := by
+      rintro _ ⟨b, hb, rfl⟩
+      exact (mem_map_restrictScalars e).mpr ⟨b, h.subset hb, rfl⟩
     exists_mem := by
       rintro _ ⟨b, hb, rfl⟩
       exact (h.exists_mem b hb).imp fun μ hμ => hP μ b hμ
     le_span_sup := by
-      refine (Submodule.map_mono h.le_span_sup).trans ?_
-      rw [Submodule.map_sup, Submodule.map_smul'', Submodule.map_span]
-      exact le_rfl
+      refine (Submodule.map_mono h.le_span_sup).trans (le_of_eq ?_)
+      rw [Submodule.map_sup, Submodule.map_smul'', Submodule.map_span, he]
     mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_image e hmem
     F_mem_or_exists k := hmaps (hF k) (h.F_mem_or_exists k)
     E_mem_or_exists k := hmaps (hE k) (h.E_mem_or_exists k)
@@ -336,6 +353,8 @@ theorem map {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTowe
       rintro _ ⟨b, hb, rfl⟩ _ ⟨b', hb', rfl⟩
       rw [hsub (hF k), hsub (hE k)]
       exact h.F_sub_mem_iff k b hb b' hb' }
+
+end Map
 
 /-! ### The basis of `L / 𝔪 L` -/
 
@@ -390,7 +409,8 @@ theorem IsCrystalBasis.of_basis [IsFractionRing O K] (b : Basis ν K V) (hP : �
       rcases hg n with h | ⟨n', h⟩
       · exact Submodule.smul_le_right h
       · simpa using add_mem (Submodule.smul_le_right h) (hb n')
-    exact hle
+    exact fun x hx => by
+      simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply] using hle hx
   have hrange : Set.range b.reindexRange = Set.range b :=
     (congrArg Set.range (funext b.reindexRange_apply)).trans Subtype.range_coe
   exact {

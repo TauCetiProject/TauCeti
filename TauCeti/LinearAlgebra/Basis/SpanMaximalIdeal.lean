@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.LinearIndependent.QuotientSMul
 
 /-!
 # A basis is independent modulo the maximal ideal of a local subring
@@ -22,12 +21,9 @@ Let `O` be a local ring with maximal ideal `𝔪`, `K` a nontrivial `O`-algebra,
 coefficients in `O` lies in `𝔪 • span O (range b)` only if all coefficients lie in `𝔪`. No
 injectivity of `O → K` is needed, since the kernel lies in `𝔪`.
 
-## Main results
+## Main result
 
 * `Module.Basis.mem_maximalIdeal_of_sum_mem_smul_span_range`: the independence.
-* `Module.Basis.notMem_maximalIdeal_smul_span_range`,
-  `Module.Basis.eq_of_sub_mem_maximalIdeal_smul_span_range`: members of `b` are nonzero, and
-  different, modulo `𝔪` times the `O`-span.
 -/
 
 public section
@@ -54,17 +50,5 @@ theorem mem_maximalIdeal_of_sum_mem_smul_span_range (b : Basis ι K V) (c : ι �
     rw [RingHom.mem_ker, map_sub, sub_eq_zero]
     simpa using DFunLike.congr_fun hac' i
   simpa using sub_mem (ha i) (le_maximalIdeal (RingHom.ker_ne_top _) hker)
-
-/-- Members of a `K`-basis are not in `𝔪` times its `O`-span. -/
-theorem notMem_maximalIdeal_smul_span_range (b : Basis ι K V) (i : ι) :
-    b i ∉ maximalIdeal O • Submodule.span O (Set.range b) :=
-  Submodule.notMem_of_forall_coeff_mem (maximalIdeal.isMaximal O).ne_top
-    b.mem_maximalIdeal_of_sum_mem_smul_span_range i
-
-/-- Members of a `K`-basis that agree modulo `𝔪` times its `O`-span have the same index. -/
-theorem eq_of_sub_mem_maximalIdeal_smul_span_range (b : Basis ι K V) {i j : ι}
-    (h : b i - b j ∈ maximalIdeal O • Submodule.span O (Set.range b)) : i = j :=
-  Submodule.eq_of_sub_mem_of_forall_coeff_mem (maximalIdeal.isMaximal O).ne_top
-    b.mem_maximalIdeal_of_sum_mem_smul_span_range h
 
 end Module.Basis
