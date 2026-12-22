@@ -28,7 +28,7 @@ big Witt vectors indexed by the `m ≤ re` not divisible by `e`
 ## Main definitions
 
 * `TauCeti.BigWittVector.verschiebungIdeal S R n`: the ideal `V_n W_{S/n}(R)` of `W_S(R)`.
-* `TauCeti.BigWittVector.quotientVerschiebungEquiv`: the ring isomorphism
+* `TauCeti.BigWittVector.quotientISupVerschiebungIdealEquiv`: the ring isomorphism
   `W_S(R) / ∑_{n ∈ N} V_n W_{S/n}(R) ≃ W_T(R)` induced by restriction, with the case `N = {n}`
   in `TauCeti.BigWittVector.quotientVerschiebungIdealEquiv`.
 
@@ -195,23 +195,24 @@ theorem quotientRestrictEquiv_symm_restrict {I : Ideal (BigWittVector S R)} (h :
 /-- Restriction induces a ring isomorphism from the quotient of `W_S(R)` by the sum of the images
 of the Verschiebungs `V_n`, `n ∈ N`, to the big Witt vectors indexed by the elements of `S`
 divisible by no element of `N`, provided only finitely many elements of `N` lie in `S`. -/
-def quotientVerschiebungEquiv {N : Set ℕ} (hN : (N ∩ S).Finite) :
+def quotientISupVerschiebungIdealEquiv {N : Set ℕ} (hN : (N ∩ S).Finite) :
     (BigWittVector S R ⧸ ⨆ n ∈ N, verschiebungIdeal S R n) ≃+*
       BigWittVector (S.withoutMultiples N) R :=
   quotientRestrictEquiv _ (ker_restrict_withoutMultiples hN)
 
 @[simp]
-theorem quotientVerschiebungEquiv_mk {N : Set ℕ} (hN : (N ∩ S).Finite) (x : BigWittVector S R) :
-    quotientVerschiebungEquiv hN (Ideal.Quotient.mk _ x) =
+theorem quotientISupVerschiebungIdealEquiv_mk {N : Set ℕ} (hN : (N ∩ S).Finite)
+    (x : BigWittVector S R) :
+    quotientISupVerschiebungIdealEquiv hN (Ideal.Quotient.mk _ x) =
       restrict (S.withoutMultiples_le N) x := by
-  rw [quotientVerschiebungEquiv, quotientRestrictEquiv_mk]
+  rw [quotientISupVerschiebungIdealEquiv, quotientRestrictEquiv_mk]
 
 @[simp]
-theorem quotientVerschiebungEquiv_symm_restrict {N : Set ℕ} (hN : (N ∩ S).Finite)
+theorem quotientISupVerschiebungIdealEquiv_symm_restrict {N : Set ℕ} (hN : (N ∩ S).Finite)
     (x : BigWittVector S R) :
-    (quotientVerschiebungEquiv hN).symm (restrict (S.withoutMultiples_le N) x) =
+    (quotientISupVerschiebungIdealEquiv hN).symm (restrict (S.withoutMultiples_le N) x) =
       Ideal.Quotient.mk _ x := by
-  rw [quotientVerschiebungEquiv, quotientRestrictEquiv_symm_restrict]
+  rw [quotientISupVerschiebungIdealEquiv, quotientRestrictEquiv_symm_restrict]
 
 variable (S R) in
 /-- Restriction induces a ring isomorphism from `W_S(R) / V_n W_{S/n}(R)` to the big Witt vectors

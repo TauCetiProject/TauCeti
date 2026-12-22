@@ -386,6 +386,11 @@ theorem mem_withoutMultiples {N : Set ℕ} :
     m ∈ S.withoutMultiples N ↔ m ∈ S ∧ ∀ n ∈ N, ¬ n ∣ m :=
   Iff.rfl
 
+@[simp]
+theorem coe_withoutMultiples (S : TruncationSet) (N : Set ℕ) :
+    (S.withoutMultiples N : Set ℕ) = {m | m ∈ S ∧ ∀ n ∈ N, ¬ n ∣ m} :=
+  (rfl)
+
 theorem withoutMultiples_le (S : TruncationSet) (N : Set ℕ) : S.withoutMultiples N ≤ S :=
   fun _ h ↦ (mem_withoutMultiples.1 h).1
 
