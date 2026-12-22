@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.Derivative.Derivation
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.RingTheory.Derivation.Wronskian.Monic
+
+/-!
+# Serre iterates as monic differential iterates
+
+The changing-weight Serre iterates of the existing modular derivative API are the monic
+perturbations of the normalized derivation on modular differentiable functions.
+-/
+
+public noncomputable section
+
+open UpperHalfPlane Derivative Derivation
+open scoped Manifold
+
+namespace TauCeti
+
+/-! Concrete application to MDifferentiable functions on the upper half-plane. -/
+private def mdiffE2 : mdiffFunctions :=
+  ⟨EisensteinSeries.E2, mem_mdiffFunctions.mpr E2_mdifferentiable⟩
+/-- The zeroth-order coefficient of the Serre step at weight `k + 2n`. -/
+public def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
+  -algebraMap ℂ mdiffFunctions (((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * mdiffE2
+
+@[simp] private theorem mdiffE2_val : mdiffE2.val = EisensteinSeries.E2 := (rfl)
+
+/-- The underlying function of the bundled Serre step coefficient. -/
+@[simp] theorem serreStepCoeff_val (k : ℤ) (n : ℕ) :
+    (serreStepCoeff k n).val =
+      fun τ => -(((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * EisensteinSeries.E2 τ := by
+  rfl
+
+/-- Changing-weight Serre iterates are monic iterates of the normalized derivation. -/
+theorem serreIter_eq_monicDifferentialIter (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
+    (⟨serreIter k n f, mem_mdiffFunctions.mpr (mdifferentiable_serreIter hf k n)⟩ :
+      mdiffFunctions) = monicDifferentialIter normalizedDerivation (serreStepCoeff k) n
+        ⟨f, mem_mdiffFunctions.mpr hf⟩ := by
+  induction n with
+  | zero => simp only [serreIter_zero, monicDifferentialIter_zero]
+  | succ n ih =>
+      rw [monicDifferentialIter_succ, ← ih]
+      apply Subtype.ext
+      ext τ
+      simp only [serreIter_succ, Derivative.serreDerivative_apply,
+        normalizedDerivation_apply_val, serreStepCoeff_val, Subalgebra.coe_add,
+        Subalgebra.coe_mul, Pi.add_apply, Pi.mul_apply]
+      ring_nf
+
+
+/-- The coefficients of the normalized derivation's monic iterates are the canonical
+changing-weight Serre coefficients. -/
+theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℤ) (n i : ℕ) :
+    (monicDifferentialCoeff normalizedDerivation (serreStepCoeff k) n i).val =
+      serreIterCoeff k n i := by
+  induction n generalizing i with
+  | zero =>
+      cases i with
+      | zero => simp
+      | succ i => simp [monicDifferentialCoeff_zero_succ, serreIterCoeff_zero_succ]
+  | succ n ih =>
+      cases i with
+      | zero =>
+          rw [monicDifferentialCoeff_succ_zero]
+          simp only [Subalgebra.coe_add, normalizedDerivation_apply_val,
+            Subalgebra.coe_mul, ih, serreStepCoeff_val, serreIterCoeff_succ_zero]
+          funext τ
+          simp only [Pi.add_apply, Pi.mul_apply, Derivative.serreDerivative_apply]
+          ring
+      | succ i =>
+          rw [monicDifferentialCoeff_succ_succ]
+          simp only [Subalgebra.coe_add, normalizedDerivation_apply_val,
+            Subalgebra.coe_mul, ih, serreStepCoeff_val, serreIterCoeff_succ_succ]
+          funext τ
+          simp only [Pi.add_apply, Pi.mul_apply, Derivative.serreDerivative_apply]
+          ring
+
+end TauCeti

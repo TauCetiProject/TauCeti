@@ -246,11 +246,13 @@ theorem serreIterCoeff_zero_zero (k : ℤ) : serreIterCoeff k 0 0 = 1 :=
 theorem serreIterCoeff_zero_succ (k : ℤ) (t : ℕ) : serreIterCoeff k 0 (t + 1) = 0 :=
   (rfl)
 
+@[simp]
 theorem serreIterCoeff_succ_zero (k : ℤ) (j : ℕ) :
     serreIterCoeff k (j + 1) 0 =
       Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j 0) :=
   (rfl)
 
+@[simp]
 theorem serreIterCoeff_succ_succ (k : ℤ) (j t : ℕ) :
     serreIterCoeff k (j + 1) (t + 1) =
       Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIterCoeff k j (t + 1)) +
