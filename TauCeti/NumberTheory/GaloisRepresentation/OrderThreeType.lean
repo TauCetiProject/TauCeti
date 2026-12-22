@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+public import TauCeti.Algebra.Ring.GeomSum
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 public import TauCeti.RepresentationTheory.Dihedral
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -90,10 +91,6 @@ namespace TauCeti.OrderThreeType
 section Lattices
 
 variable {R : Type*} [CommRing R] {ζ : R}
-
-/-- A root of `X² + X + 1` is a cube root of unity, since `X³ - 1 = (X - 1)(X² + X + 1)`. -/
-theorem pow_three_eq_one_of_sq_add_self_add_one (hζ : ζ ^ 2 + ζ + 1 = 0) : ζ ^ 3 = 1 := by
-  linear_combination (ζ - 1) * hζ
 
 /-- The inertia matrix `(ζ, 0; ζ, ζ²)` of the adapted lattice, with inverse `(ζ², 0; -ζ, ζ)`. -/
 private def adaptedInertia (hζ : ζ ^ 2 + ζ + 1 = 0) : GL (Fin 2) R where
@@ -202,16 +199,16 @@ theorem det_latticeInclusion (ζ : R) : (latticeInclusion ζ).det = ζ - 1 := by
 
 private lemma semiconjBy_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : DihedralGroup 3) :
     SemiconjBy (latticeInclusion ζ) (adaptedRep hζ g : Matrix (Fin 2) (Fin 2) R)
-      (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) g) := by
+      (standardRep (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) g) := by
   have hD : SemiconjBy (latticeInclusion ζ) (adaptedInertia hζ : Matrix (Fin 2) (Fin 2) R)
-      (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) (r 1)) := by
+      (standardRep (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) (r 1)) := by
     unfold SemiconjBy
     rw [standardRep_r_one]
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [latticeInclusion, adaptedInertia] <;> grind
   have hF : SemiconjBy (latticeInclusion ζ) (adaptedFrob ζ : Matrix (Fin 2) (Fin 2) R)
-      (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) (sr 0)) := by
+      (standardRep (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) (sr 0)) := by
     unfold SemiconjBy
     rw [standardRep_sr_zero]
     ext i j
@@ -228,7 +225,7 @@ private lemma semiconjBy_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : Dihed
 /-- **The inclusion `L₁ ⊆ L₀` is equivariant**: `latticeInclusion ζ` intertwines the adapted and
 the standard lattice. -/
 theorem standardRep_mul_latticeInclusion (hζ : ζ ^ 2 + ζ + 1 = 0) (g : DihedralGroup 3) :
-    (standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) g : Matrix (Fin 2) (Fin 2) R) *
+    (standardRep (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) g : Matrix (Fin 2) (Fin 2) R) *
         latticeInclusion ζ =
       latticeInclusion ζ * adaptedRep hζ g :=
   (semiconjBy_latticeInclusion hζ g).eq.symm
@@ -239,7 +236,7 @@ the fraction field of `ℤ₃[ζ]`, the adapted representation is the standard o
 theorem adaptedRep_eq_inv_mul_mul (hζ : ζ ^ 2 + ζ + 1 = 0) (hπ : IsUnit (ζ - 1))
     (g : DihedralGroup 3) :
     (adaptedRep hζ g : Matrix (Fin 2) (Fin 2) R) =
-      (latticeInclusion ζ)⁻¹ * standardRep (pow_three_eq_one_of_sq_add_self_add_one hζ) g *
+      (latticeInclusion ζ)⁻¹ * standardRep (pow_three_eq_one_of_sq_add_add_one_eq_zero hζ) g *
         latticeInclusion ζ := by
   have h : IsUnit (latticeInclusion ζ).det := by rwa [det_latticeInclusion]
   rw [mul_assoc, standardRep_mul_latticeInclusion, ← mul_assoc, nonsing_inv_mul _ h, one_mul]

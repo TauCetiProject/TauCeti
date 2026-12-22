@@ -42,6 +42,7 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
+* `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
   ones agree with them.
 * `Matrix.finrank_krylov`: `dim K_k(A, r) = min k g`, where `g = dim K_n(A, r)` is the grade.
@@ -206,6 +207,19 @@ theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k
       simpa [mulVec_mulVec, ← pow_succ'] using
         pow_mulVec_mem_krylov (A := A) (r := r) (Nat.succ_lt_succ hi)
   exact h hv
+
+/-- If `T` intertwines `A` and `B`, `T A = B T`, then it maps `K_k(A, r)` onto `K_k(B, T r)`. -/
+theorem map_mulVecLin_krylov {κ : Type*} [Fintype κ] [DecidableEq κ] {B : Matrix κ κ R}
+    {T : Matrix κ ι R} (h : T * A = B * T) (r : ι → R) (k : ℕ) :
+    (krylov A r k).map T.mulVecLin = krylov B (T *ᵥ r) k := by
+  have hpow (i : ℕ) : T * A ^ i = B ^ i * T := by
+    induction i with
+    | zero => simp
+    | succ i ih => rw [pow_succ, ← Matrix.mul_assoc, ih, Matrix.mul_assoc, h, pow_succ,
+        Matrix.mul_assoc]
+  rw [krylov_def, krylov_def, map_span, ← Set.range_comp]
+  refine congrArg (fun f ↦ span R (Set.range f)) (funext fun i ↦ ?_)
+  simp only [Function.comp_apply, mulVecLin_apply, mulVec_mulVec, hpow]
 
 /-- Two consecutive Krylov spaces agree exactly when the next power `A ^ m r` already lies in
 `K_m(A, r)`. -/

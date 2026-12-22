@@ -71,6 +71,8 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
   unipotence.
 * `TauCeti.unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`: the only character of a
   unipotent group is trivial.
+* `TauCeti.unipotentCommHopfAlgProperty.injective_of_forall_mem_fixedSubcomodule`: a morphism is
+  injective if it is injective on the fixed vectors.
 
 ## References
 
@@ -217,6 +219,19 @@ theorem isUnipotentPoint {K : Type w} [CommRing K] [Algebra k K] (g : WithConv (
 theorem geometricallyUnipotentPoints :
     geometricallyUnipotentPointsCommHopfAlgProperty k (CommHopfAlgCat.of k H) :=
   (geometricallyUnipotentPointsCommHopfAlgProperty_iff k _).mpr fun g ↦ isUnipotentPoint hH g
+
+/-- A morphism of representations of a unipotent group is injective if it is injective on the fixed
+vectors. -/
+theorem injective_of_forall_mem_fixedSubcomodule {M N : Type*} [AddCommGroup M] [Module k M]
+    [Comodule k H M] [AddCommGroup N] [Module k N] [Comodule k H N] (f : Hom k H M N)
+    (hf : ∀ m ∈ fixedSubcomodule k H M, f m = 0 → m = 0) : Function.Injective f := by
+  by_contra h
+  have hker : f.ker ≠ ⊥ := by
+    rw [Ne, ← Subcomodule.toSubmodule_eq_bot, Hom.ker_toSubmodule, LinearMap.ker_eq_bot]
+    exact h
+  obtain ⟨m, hm, hm₀, hfix⟩ := hH.exists_mem_ne_zero_lTensor_coact_eq_tmul_one
+    (CoalgHom.id k H) hker
+  exact hm₀ (hf m (mem_fixedSubcomodule.mpr (by simpa using hfix)) (by simpa using hm))
 
 end unipotentCommHopfAlgProperty
 

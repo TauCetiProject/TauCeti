@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Dart
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
@@ -33,6 +35,8 @@ summand. This turns quadratic forms of graph matrices into sums over edges.
   `f x y + f y x` over the edges `s(x, y)`.
 * `SimpleGraph.sum_sum_ite_adj_eq_sum_edgeFinset`: the same for the double sum of `f i j` over the
   ordered adjacent pairs.
+* `SimpleGraph.sum_sum_ite_adj_div_two_eq_sum_edgeFinset`: half that double sum is a sum over the
+  edges of a summand symmetric on adjacent pairs.
 * `SimpleGraph.Dart.ne_symm`: no dart is its own reversal.
 * `SimpleGraph.Dart.eq_symm_comm`: `a` is the reversal of `b` exactly when `b` is the reversal
   of `a`.
@@ -129,6 +133,20 @@ theorem sum_sum_ite_adj_eq_sum_edgeFinset {M : Type*} [AddCommMonoid M] (f : V �
   exact Finset.sum_bij' (fun p hp ↦ ⟨p, (Finset.mem_filter.1 hp).2⟩) (fun d _ ↦ d.toProd)
     (fun _ _ ↦ Finset.mem_univ _) (fun d _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, d.adj⟩)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+
+/-- Half the double sum of `g i j` over the ordered pairs of adjacent vertices is a sum over the
+edges, if `g` is symmetric on adjacent pairs and `f` takes on each edge the value of `g` at one of
+its two orientations. -/
+theorem sum_sum_ite_adj_div_two_eq_sum_edgeFinset {M : Type*} [DivisionSemiring M]
+    [NeZero (2 : M)] {g : V → V → M} {f : Sym2 V → M} (hg : ∀ ⦃i j⦄, G.Adj i j → g i j = g j i)
+    (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = g i j ∨ f s(i, j) = g j i) :
+    (∑ i, ∑ j, if G.Adj i j then g i j else 0) / 2 = ∑ e ∈ G.edgeFinset, f e := by
+  rw [G.sum_sum_ite_adj_eq_sum_edgeFinset, Finset.sum_div]
+  refine Finset.sum_congr rfl fun e he ↦ ?_
+  induction e using Sym2.ind with | _ i j =>
+  have h : G.Adj i j := mem_edgeFinset.1 he
+  simp only [Sym2.lift_mk]
+  rcases hf h with hf | hf <;> rw [hf, ← hg h, add_self_div_two]
 
 end Fintype
 

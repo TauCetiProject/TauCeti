@@ -24,7 +24,8 @@ import TauCeti.CategoryTheory.Abelian.Images
 /-!
 # Additional API for homological complexes
 
-This file records additivity of the cycles functor, that components and homology maps of a
+This file records additivity of the cycles functor and of opcycles maps
+(`HomologicalComplex.opcyclesMap_add`), that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
 (`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
 cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
@@ -527,6 +528,12 @@ lemma cyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i]
   apply (cancel_mono (L.iCycles i)).1
   simp only [Preadditive.add_comp, cyclesMap_i, add_f_apply, Preadditive.comp_add]
 
+/-- Taking opcycles is additive on morphisms of complexes. -/
+@[simp]
+lemma opcyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    opcyclesMap (f + g) i = opcyclesMap f i + opcyclesMap g i := by
+  simp [← cancel_epi (K.pOpcycles i)]
+
 instance cyclesFunctor_additive [CategoryWithHomology C] (i : ι) :
     (cyclesFunctor C c i).Additive where
   map_add := by
@@ -789,6 +796,20 @@ section Cycles
 variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   [HasZeroMorphisms C] [HasZeroMorphisms D]
   (F : C ⥤ D) [F.PreservesZeroMorphisms] {ι : Type*} (c : ComplexShape ι) (i : ι)
+
+/-- For a chain map into the mapped complex, the map on homology classes followed by the
+homology comparison is induced by the corresponding map on cycles. -/
+@[reassoc]
+lemma homologyπ_comp_homologyMap_comp_mapHomologyIso_hom
+    {K : HomologicalComplex C c} {L : HomologicalComplex D c}
+    [K.HasHomology i] [L.HasHomology i] [((F.mapHomologicalComplex c).obj K).HasHomology i]
+    [F.PreservesLeftHomologyOf (K.sc i)] (φ : L ⟶ (F.mapHomologicalComplex c).obj K) :
+    letI : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+    L.homologyπ i ≫ HomologicalComplex.homologyMap φ i ≫ ((K.sc i).mapHomologyIso F).hom =
+      HomologicalComplex.cyclesMap φ i ≫ ((K.sc i).mapCyclesIso F).hom ≫ F.map (K.homologyπ i) := by
+  let : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+  exact (HomologicalComplex.homologyπ_naturality_assoc φ i _).trans
+    (congrArg (HomologicalComplex.cyclesMap φ i ≫ ·) ((K.sc i).homologyπ_comp_mapHomologyIso_hom F))
 
 /-- Under the identification `ShortComplex.mapCyclesIso` of the cycles, `F` applied to the
 inclusion of the cycles of `K` is the inclusion of the cycles of `F` applied to `K`. This is
