@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -143,8 +143,8 @@ theorem ae_sum_norm_apply_linftyIndicator_le_opNorm [Countable ι]
         by_cases hxi : x ∈ A i <;> simp [hxi]
       rw [hx, Finset.sum_apply]
       simp_rw [h]
-      exact (hd.comp_of_injective Subtype.val_injective).norm_sum_indicator_le zero_le_one
-        (fun i _ => hc i) x
+      exact Set.PairwiseDisjoint.norm_sum_indicator_le
+        ((hd.comp_of_injective Subtype.val_injective).set_pairwise _) zero_le_one fun i _ _ => hc i
     filter_upwards [Lp.ae_norm_le_norm_top (T φ),
       Lp.coeFn_finsetSum Finset.univ fun i : s => (c i : 𝕜) • a i,
       ae_all_iff.2 fun i : s => Lp.coeFn_smul (c i : 𝕜) (a i)] with t ht hsum hsmul
@@ -250,7 +250,9 @@ theorem ae_hasSum_apply_linftyIndicator_mul [Countable ι] [SigmaFinite ν]
       (fun s => .of_forall fun x => by
         rw [← Finset.sum_mul, norm_mul]
         exact mul_le_mul_of_nonneg_right
-          (hd.norm_sum_indicator_le C.coe_nonneg (fun i _ => hc i) x) (norm_nonneg _))
+          (Set.PairwiseDisjoint.norm_sum_indicator_le (hd.set_pairwise _) C.coe_nonneg
+            fun i _ _ => hc i)
+          (norm_nonneg _))
       (hφ.mono fun x hx => hx.mul_right (w x))
   have h₃ (i : ι) : ∫ s, (A i).indicator (fun _ => c i) s * w s ∂μ = ∫ t in E, a i t * c i ∂ν := by
     rw [integral_mul_const, hwT, ← integral_mul_const]
