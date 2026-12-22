@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 /-!

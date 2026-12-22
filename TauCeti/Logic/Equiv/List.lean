@@ -10,7 +10,7 @@ public import Mathlib.Data.List.Defs
 import Mathlib.Data.List.GetD
 
 /-!
-# Codes of lists
+# Codes of lists, and lists of a given length
 
 The code of a list over an encodable type depends only on the codes of its entries: it is the
 code of the list of natural numbers obtained by encoding each entry, so mapping the entries along
@@ -21,9 +21,47 @@ decoding lists along `List.map f` is decoding lists in the target and keeping th
 entries pass `p` (`Encodable.map_listMap_decode`). For a denumerable inhabited type, finite-domain
 choice can be encoded as a single natural number decoded as a list
 (`Denumerable.exists_forall_lt_getI_ofNat_list_iff`).
+
+There is one list of length `0` (`List.nilEquiv`), and a list of length `n + 1` is its head and its
+tail (`List.consEquiv`).
 -/
 
 public section
+
+namespace List
+
+variable (α : Type*) (n : ℕ)
+
+/-- There is one list of length `0`. -/
+def nilEquiv : Unit ≃ {l : List α // l.length = 0} where
+  toFun _ := ⟨[], rfl⟩
+  invFun _ := ()
+  left_inv _ := rfl
+  right_inv l := Subtype.ext (length_eq_zero_iff.1 l.property).symm
+
+@[simp]
+theorem nilEquiv_apply (x : Unit) : nilEquiv α x = ⟨[], length_nil⟩ := (rfl)
+
+/-- A list of length `n + 1` is its head and its tail, a list of length `n`. -/
+def consEquiv : α × {l : List α // l.length = n} ≃ {l : List α // l.length = n + 1} where
+  toFun x := ⟨x.1 :: x.2.val, by simp [x.2.property]⟩
+  invFun
+    | ⟨a :: l, h⟩ => (a, ⟨l, by simpa using h⟩)
+  left_inv _ := rfl
+  right_inv
+    | ⟨_ :: _, _⟩ => rfl
+
+variable {α n}
+
+@[simp]
+theorem consEquiv_apply (x : α × {l : List α // l.length = n}) :
+    consEquiv α n x = ⟨x.1 :: x.2.val, by simp [x.2.property]⟩ := (rfl)
+
+@[simp]
+theorem consEquiv_symm_cons (a : α) (l : List α) (h : (a :: l).length = n + 1) :
+    (consEquiv α n).symm ⟨a :: l, h⟩ = (a, ⟨l, by simpa using h⟩) := (rfl)
+
+end List
 
 namespace Encodable
 

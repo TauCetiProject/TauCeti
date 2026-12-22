@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Sigma
+import TauCeti.Logic.Equiv.List
 
 /-!
 # The crystal of lists in a Kashiwara crystal
 
 For a crystal `B` over a Cartan datum, the lists of elements of `B` form a crystal. The empty list
-`[]` is the element of the trivial crystal, of weight `0` and with `εᵢ = φᵢ = 0`, and the list
-`[x₁, …, xₙ]` stands for `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`. The structure is determined by the rule for
+`[]` is the element of the trivial crystal (`TauCeti.KashiwaraCrystal.trivial`), of weight `0` and
+with `εᵢ = φᵢ = 0`, and the list `[x₁, …, xₙ]` stands for `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`. The structure is determined by the rule for
 `x :: l`, which is the tensor product rule for `x ⊗ l`.
 
 If `B` is seminormal, then the last factor `[]` changes nothing, and the lists of length `n ≥ 1`
@@ -21,7 +22,6 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 ## Main definitions
 
-* `TauCeti.KashiwaraCrystal.trivial`: the one-element crystal of weight `0` with `εᵢ = φᵢ = 0`.
 * `TauCeti.KashiwaraCrystal.list`: the crystal of lists.
 * `TauCeti.KashiwaraCrystal.Hom.listCons`: the strict embedding `x ⊗ l ↦ x :: l`.
 
@@ -50,71 +50,15 @@ namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
 
-/-! ### The trivial crystal -/
-
-variable (D) in
-/-- The **trivial crystal**: one element of weight `0` with `εᵢ = φᵢ = 0`, killed by all root
-operators. It is seminormal, unlike `TauCeti.KashiwaraCrystal.ofWeight D 0`. -/
-def trivial : KashiwaraCrystal D Unit where
-  wt _ := 0
-  e _ _ := none
-  f _ _ := none
-  ε _ _ := 0
-  φ _ _ := 0
-  φ_eq_ε_add _ _ := by simp
-  f_eq_some_iff := by simp
-  wt_of_e_eq_some := by simp
-  ε_of_e_eq_some := by simp
-  e_eq_none_of_ε_eq_bot := by simp
-
-section Trivial
-
-variable (i : ι) (x : Unit)
-
-@[simp] theorem trivial_wt : (trivial D).wt x = 0 := (rfl)
-
-@[simp] theorem trivial_e : (trivial D).e i x = none := (rfl)
-
-@[simp] theorem trivial_f : (trivial D).f i x = none := (rfl)
-
-@[simp] theorem trivial_ε : (trivial D).ε i x = 0 := (rfl)
-
-@[simp] theorem trivial_φ : (trivial D).φ i x = 0 := (rfl)
-
-/-- The trivial crystal is seminormal. -/
-theorem isSeminormal_trivial : (trivial D).IsSeminormal :=
-  isSeminormal_iff.2 (by simp)
-
-end Trivial
-
-/-! ### Lists -/
-
 section List
 
 variable {B : Type*} (c : KashiwaraCrystal D B)
 
-/-- The lists of length `0` are one element. -/
-private def nilEquiv (B : Type*) : Unit ≃ {l : List B // l.length = 0} where
-  toFun _ := ⟨[], rfl⟩
-  invFun _ := ()
-  left_inv _ := rfl
-  right_inv l := Subtype.ext (List.length_eq_zero_iff.1 l.property).symm
-
-/-- A list of length `n + 1` is its head and its tail. -/
-private def consEquiv (B : Type*) (n : ℕ) :
-    B × {l : List B // l.length = n} ≃ {l : List B // l.length = n + 1} where
-  toFun x := ⟨x.1 :: x.2.val, by simp [x.2.property]⟩
-  invFun
-    | ⟨x :: l, h⟩ => (x, ⟨l, by simpa using h⟩)
-  left_inv _ := rfl
-  right_inv
-    | ⟨_ :: _, _⟩ => rfl
-
 /-- The tensor powers of a crystal with a last factor from the trivial crystal, on the lists of a
 given length. -/
 private def vector : (n : ℕ) → KashiwaraCrystal D {l : List B // l.length = n}
-  | 0 => (trivial D).transport (nilEquiv B)
-  | n + 1 => (c.tensor (vector n)).transport (consEquiv B n)
+  | 0 => (trivial D).transport (List.nilEquiv B)
+  | n + 1 => (c.tensor (vector n)).transport (List.consEquiv B n)
 
 /-- The **crystal of lists** in a crystal `B`: the list `[x₁, …, xₙ]` stands for
 `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`, where the empty list `[]` is the element of the trivial crystal. If `B` is
@@ -124,10 +68,10 @@ def list : KashiwaraCrystal D (List B) :=
 
 variable (i : ι) (x : B) (l : List B)
 
-private theorem vector_zero : c.vector 0 = (trivial D).transport (nilEquiv B) := rfl
+private theorem vector_zero : c.vector 0 = (trivial D).transport (List.nilEquiv B) := rfl
 
 private theorem vector_succ (n : ℕ) :
-    c.vector (n + 1) = (c.tensor (c.vector n)).transport (consEquiv B n) := rfl
+    c.vector (n + 1) = (c.tensor (c.vector n)).transport (List.consEquiv B n) := rfl
 
 /-! The five structure maps of `c.list` on a list of length `n`, in terms of `c.vector n`. The
 length is a variable `n`, so that the equations for `c.vector 0` and `c.vector (n + 1)` apply. -/
@@ -162,9 +106,6 @@ private theorem list_f_eq_vector {n : ℕ} (h : l.length = n) :
   rw [list, transport_f, sigma_f, Option.map_map]
   rfl
 
-private theorem consEquiv_symm_cons {n : ℕ} (h : l.length = n) (h' : (x :: l).length = n + 1) :
-    (consEquiv B n).symm ⟨x :: l, h'⟩ = (x, ⟨l, h⟩) := rfl
-
 @[simp] theorem list_wt_nil : c.list.wt [] = 0 := by
   rw [c.list_wt_eq_vector [] List.length_nil, vector_zero, transport_wt, trivial_wt]
 
@@ -184,34 +125,36 @@ private theorem consEquiv_symm_cons {n : ℕ} (h : l.length = n) (h' : (x :: l).
 
 @[simp] theorem list_wt_cons : c.list.wt (x :: l) = c.wt x + c.list.wt l := by
   rw [c.list_wt_eq_vector (x :: l) List.length_cons, c.list_wt_eq_vector l rfl, vector_succ,
-    transport_wt, consEquiv_symm_cons x l rfl, tensor_wt]
+    transport_wt, List.consEquiv_symm_cons, tensor_wt]
 
 /-- `εᵢ` of `x :: l` is that of `x ⊗ l`. -/
+@[simp]
 theorem list_ε_cons : c.list.ε i (x :: l) = (c.tensor c.list).ε i (x, l) := by
   rw [c.list_ε_eq_vector i (x :: l) List.length_cons, vector_succ, transport_ε,
-    consEquiv_symm_cons x l rfl, tensor_ε, tensor_ε, c.list_ε_eq_vector i l rfl]
+    List.consEquiv_symm_cons, tensor_ε, tensor_ε, c.list_ε_eq_vector i l rfl]
 
 /-- `φᵢ` of `x :: l` is that of `x ⊗ l`. -/
+@[simp]
 theorem list_φ_cons : c.list.φ i (x :: l) = (c.tensor c.list).φ i (x, l) := by
   rw [c.list_φ_eq_vector i (x :: l) List.length_cons, vector_succ, transport_φ,
-    consEquiv_symm_cons x l rfl, tensor_φ, tensor_φ, c.list_φ_eq_vector i l rfl,
+    List.consEquiv_symm_cons, tensor_φ, tensor_φ, c.list_φ_eq_vector i l rfl,
     c.list_wt_eq_vector l rfl]
 
 /-- The raising operators act on `x :: l` as on `x ⊗ l`. -/
 theorem list_e_cons :
     c.list.e i (x :: l) = ((c.tensor c.list).e i (x, l)).map fun y => y.1 :: y.2 := by
   rw [c.list_e_eq_vector i (x :: l) List.length_cons, vector_succ, transport_e,
-    consEquiv_symm_cons x l rfl, tensor_e, tensor_e, c.list_e_eq_vector i l rfl,
+    List.consEquiv_symm_cons, tensor_e, tensor_e, c.list_e_eq_vector i l rfl,
     c.list_ε_eq_vector i l rfl]
-  split_ifs <;> simp only [Option.map_map] <;> rfl
+  split_ifs <;> simp only [Option.map_map, Function.comp_def, List.consEquiv_apply]
 
 /-- The lowering operators act on `x :: l` as on `x ⊗ l`. -/
 theorem list_f_cons :
     c.list.f i (x :: l) = ((c.tensor c.list).f i (x, l)).map fun y => y.1 :: y.2 := by
   rw [c.list_f_eq_vector i (x :: l) List.length_cons, vector_succ, transport_f,
-    consEquiv_symm_cons x l rfl, tensor_f, tensor_f, c.list_f_eq_vector i l rfl,
+    List.consEquiv_symm_cons, tensor_f, tensor_f, c.list_f_eq_vector i l rfl,
     c.list_ε_eq_vector i l rfl]
-  split_ifs <;> simp only [Option.map_map] <;> rfl
+  split_ifs <;> simp only [Option.map_map, Function.comp_def, List.consEquiv_apply]
 
 /-- The map `x ⊗ l ↦ x :: l`, as a morphism of crystals. It is a strict embedding. -/
 def Hom.listCons : Hom (c.tensor c.list) c.list where
@@ -260,13 +203,11 @@ variable {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B)
 include hc
 
 /-- In a seminormal crystal, `φᵢ` of a list with one entry is that of the entry. -/
-@[simp]
 theorem IsSeminormal.list_φ_singleton : c.list.φ i [x] = c.φ i x := by
   rw [list_φ_cons, tensor_φ]
   simpa using hc.zero_le_φ i x
 
 /-- In a seminormal crystal, `εᵢ` of a list with one entry is that of the entry. -/
-@[simp]
 theorem IsSeminormal.list_ε_singleton : c.list.ε i [x] = c.ε i x := by
   have h := hc.zero_le_φ i x
   rw [c.φ_eq_ε_add] at h
