@@ -20,8 +20,9 @@ endomorphism of `K`, and let `K` be an algebra over a ring `A`. A *bar-invariant
 * `ψ` fixes every `b j`.
 
 For `K = ℚ(v)`, `q = v`, `σ : v ↦ v⁻¹` and `A = ℤ[v, v⁻¹]` or `ℚ[v, v⁻¹]`, these are conditions
-(a), (b) and (c) in Lusztig's definition of a based module. Condition (d), that the basis is a basis
-at `v = ∞`, is not part of this definition.
+(a), (b) and (c) in Lusztig's definition of a based module. That definition also requires that `M`
+is integrable, and condition (d), that the basis is a basis at `v = ∞`. Neither is part of the
+definition here.
 
 ## Main definitions
 
@@ -57,7 +58,10 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 /-- **Bar-invariant integral bases**: conditions (a), (b) and (c) in the definition of a based
 module. The basis `b` consists of weight vectors, its `A`-span is stable under the divided powers of
 the `Eᵢ` and `Fᵢ`, and the `σ`-semilinear map `ψ` fixes `b`, commutes with the `Eᵢ` and `Fᵢ`, and
-satisfies `ψ (K_y m) = K_(-y) ψ m`. -/
+satisfies `ψ (K_y m) = K_(-y) ψ m`.
+
+This is weaker than a based module: neither integrability of `M` nor condition (d), that `b` is a
+basis at `v = ∞`, is required. -/
 structure IsBarBasis (D : CartanDatum ι X Y) (q : K) [Module (QuantizedEnvelopingAlgebra D q) M]
     [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (A : Type*) [CommRing A] [Algebra A K]
     [Module A M] [IsScalarTower A K M] {σ : K →+* K} (ψ : M →ₛₗ[σ] M) (b : Basis I K M) : Prop where
