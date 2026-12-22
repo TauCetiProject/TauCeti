@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.VectorMeasure.Integral
 public import Mathlib.Probability.Kernel.Defs
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.Measurability
 
@@ -133,16 +133,9 @@ theorem hasSum_integral_preimage_prodMk_right {ι : Type*} [Countable ι]
     measurable_prodMk_right (hS i)
   have hsec_disj (ω : Ω) : Pairwise (Disjoint on fun i ↦ (fun x ↦ (x, ω)) ⁻¹' S i) :=
     fun i j hij ↦ (hS_disj hij).preimage _
-  have hint (i : ι) : Integrable (fun ω ↦ μ ω ((fun x ↦ (x, ω)) ⁻¹' S i)) P := by
-    refine hg.mono' (hmeas (hS i)) ?_
-    filter_upwards [hμg] with ω hω
-    exact hω _ (hsec ω i) (preimage_mono (subset_iUnion S i))
-  -- the partial sums are integrals of masses of partial unions, which are bounded by `g`
-  simp only [HasSum, SummationFilter.unconditional_filter,
-    ← MeasureTheory.integral_finsetSum _ fun i _ ↦ hint i]
-  refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence g
-    (.of_forall fun a ↦ Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hmeas (hS i))
-    (.of_forall fun a ↦ ?_) hg (ae_of_all _ fun ω ↦ ?_)
+  -- the partial sums are masses of partial unions, which are bounded by `g`
+  refine TauCeti.hasSum_integral_of_dominated_partialSums (fun i ↦ hmeas (hS i)) hg
+    (fun a ↦ ?_) (ae_of_all _ fun ω ↦ ?_)
   · filter_upwards [hμg] with ω hω
     rw [← of_biUnion_finset (fun i _ j _ hij ↦ hsec_disj ω hij) fun i _ ↦ hsec ω i]
     refine hω _ (a.measurableSet_biUnion fun i _ ↦ hsec ω i) ?_
