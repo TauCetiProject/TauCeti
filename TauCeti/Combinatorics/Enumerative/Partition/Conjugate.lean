@@ -36,6 +36,9 @@ Counting columns also identifies the conjugates of the two extreme shapes
 (`TauCeti.Nat.Partition.conjugate_ones`, `TauCeti.Nat.Partition.conjugate_indiscrete`) and of the
 shape `(n + 1, 1)` as `(2, 1ⁿ)` (`TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
 `Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`).
+By the first of these, `(1ⁿ)` is the least partition of `n` in dominance order: every partition of
+`n` dominates it (`Nat.Partition.dominates_ones`), and it dominates only itself
+(`TauCeti.Nat.Partition.ones_dominates_iff`).
 
 The reversal theorem supplies the order duality behind the row/column symmetry of Specht
 modules and permutation modules.
@@ -356,6 +359,18 @@ theorem conjugate_ones (n : ℕ) : (ones n).conjugate = _root_.Nat.Partition.ind
 @[simp]
 theorem conjugate_indiscrete (n : ℕ) : (_root_.Nat.Partition.indiscrete n).conjugate = ones n := by
   rw [← conjugate_ones, _root_.Nat.Partition.conjugate_conjugate]
+
+/-- **The partition `(1ⁿ)` is the least in dominance order**: every partition of `n` dominates
+it. -/
+@[simp]
+theorem _root_.Nat.Partition.dominates_ones {n : ℕ} (μ : n.Partition) : μ.Dominates (ones n) := by
+  rw [← _root_.Nat.Partition.conjugate_dominates_conjugate_iff, conjugate_ones]
+  exact _root_.Nat.Partition.indiscrete_dominates _
+
+/-- The partition `(1ⁿ)` dominates only itself. -/
+@[simp]
+theorem ones_dominates_iff {n : ℕ} {μ : n.Partition} : (ones n).Dominates μ ↔ μ = ones n :=
+  ⟨fun h => μ.dominates_ones.antisymm h, by rintro rfl; exact _root_.Nat.Partition.dominates_refl _⟩
 
 /-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
 two cells and each of the next `n` columns has one. -/
