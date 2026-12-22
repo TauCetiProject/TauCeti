@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Bound
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
@@ -62,7 +61,8 @@ modulo its centre and its rational points.
 
 The proof combines the Gram-fibre expansion of the Fourier coefficients of the kernel along the
 centre (`TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`), the trivial Heisenberg
-phase along isotropic directions (`TauCeti.adelicHeisenbergDatum_adelicUncurry_mul_eq_one`), the
+phase along isotropic directions
+(`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one`), the
 summability of the matrix slices
 (`TauCeti.IsotropicSplitting.summable_norm_homSlice_inv_frame_mul_map`) and term-by-term means
 over compact quotients (`AddSubgroup.hasSum_quotientMean`).
@@ -159,28 +159,6 @@ theorem radicalThetaTerm_of_isotropic {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram
               ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 :=
   Set.indicator_of_mem hξ _
 
-section Additive
-
-omit [Fintype n'] [DecidableEq n'] [DecidableEq p] in
-/-- The adelic `n′ × n₀` matrix `X u* ε₀` (infinite places), `X u*` (finite places) is additive in
-the adelic `n₀ × p` matrix `u`. -/
-private theorem adelicUncurry_mul_conjTranspose_add
-    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
-    (u v : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
-    adelicUncurry E n' n₀ (X.1 * ((u + v).1ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))), X.2 * (u + v).2ᴴ) =
-      adelicUncurry E n' n₀ (X.1 * (u.1ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))), X.2 * u.2ᴴ) +
-      adelicUncurry E n' n₀ (X.1 * (v.1ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))), X.2 * v.2ᴴ) := by
-  rw [← map_add]
-  congr 1
-  refine Prod.ext ?_ ?_ <;>
-    simp only [Prod.fst_add, Prod.snd_add, Prod.mk_add_mk, Matrix.mul_add, conjTranspose_add,
-      Matrix.add_mul]
-
-end Additive
-
 section Continuity
 
 /-- **Continuity of the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of
@@ -248,49 +226,24 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
           (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
             ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 := by
   obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).1 hγ
-  set X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E] :=
-    (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
-      ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) with hX
-  -- `ξ` is isotropic in the frame coordinates of `T`.
-  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
-  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap, hξ] at hG
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq,
-    Matrix.map_zero _ (map_zero _)] at hG
-  have hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0 := by
-    simpa only [hX, coe_units_inv] using hG.1
-  have hX₂ : X.2ᴴ * X.2 = 0 := by simpa only [hX, coe_units_inv] using hG.2
-  set d : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
-    (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _),
-      ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _)) with hd
-  -- The translate by `q` is the rational vector `ξ q* J₀` of `Hom(V₀, T)`; this is the one place
-  -- where `X` and `d` are unfolded, by definitional unfolding in the type ascription.
-  have hrat : (V₀.hom T).rationalVectors (vec (ξ * qᴴ * V₀.gram)ᵀ) =
-      adelicUncurry E n' n₀ (X.1 * (d.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))),
-        X.2 * d.2ᴴ) :=
-    V₀.rationalVectors_hom_vec_mul_conjTranspose_mul_gram T ξ q
-  -- So the translate of `c` adds the rational vector, which the lattice invariance of `θ₀` absorbs
-  -- with the trivial phase of `adelicHeisenbergDatum_adelicUncurry_mul_eq_one`.
-  have hsplit : ((((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) *
-        (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
-      ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) *
-        (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) :
-        Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) =
-      (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
-        ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) + d := by
-    simp only [hd, Prod.fst_add, Prod.snd_add, Prod.mk_add_mk, Matrix.mul_add]
-  have hβ := adelicHeisenbergDatum_adelicUncurry_mul_eq_one (s₀ := s₀) (W.j / 2)
-    W.half_j_mem_skewAdjoint
-    hX₁ hX₂ ((((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1)ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)),
-      (((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2)ᴴ)
-    (d.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), d.2ᴴ)
-  dsimp only at hβ
-  -- Translation by the rational vector multiplies the lattice-invariant `θ₀` by the phase.
-  have hadd := hθ₀.isLatticeInvariant.apply_heisenbergRep_add (vec (ξ * qᴴ * V₀.gram)ᵀ)
-  rw [hrat] at hadd
-  rw [D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀,
-    D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀, ← hX, hsplit,
-    adelicUncurry_mul_conjTranspose_add X, dataHeisenbergRep_eq, hadd, hβ, one_mul]
+  -- The term at `n(x₀⁻¹ c, 0)` is `θ₀` at the translate of `f[x_T⁻¹ ξ]` by the adelic vector
+  -- `ξ c* J₀` of `Hom(V₀, T)`.
+  have h (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
+          (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j
+            (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
+              ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 =
+        θ₀ (W.dataHeisenbergRep (pairSigns s' s₀) (V₀.adelicMulConjTransposeGram T ξ c)
+          (D.homSlice T W μ θ θ₀
+            (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+              ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) := by
+    rw [adelicMulConjTransposeGram_apply]
+    exact D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀ ξ f _
+  -- The translate by `q` adds the rational vector `ξ q* J₀`, which the lattice invariance of `θ₀`
+  -- absorbs with the trivial phase of the isotropic `ξ`.
+  rw [h, h, map_add, V₀.adelicMulConjTransposeGram_map_algebraMap, dataHeisenbergRep_eq,
+    hθ₀.isLatticeInvariant.apply_heisenbergRep_add, ← V₀.adelicMulConjTransposeGram_map_algebraMap,
+    V₀.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one T _ _ hξ, one_mul]
 
 include hθ hθ₀ in
 /-- **Bound on the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of the
