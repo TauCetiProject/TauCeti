@@ -11,6 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.PoleBounded.Representable
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.DirectedUnion
 
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+
 /-!
 # The ind-affine presentation of the loop group
 
@@ -136,9 +138,11 @@ section Scheme
 variable {k : Type (max u v)} [CommRing k] {H : Type (max u v)} [CommRing H]
   [_root_.HopfAlgebra k H] {ι : Type v} (x : ι → H) (hx : Algebra.adjoin k (Set.range x) = ⊤)
 
-/-- The **ind-affine presentation of the loop group**: the sequence of affine schemes
-`Spec (poleBoundedAlgebra k x N)` over `Spec k`, with the closed immersions given by
-`poleBoundedTransition` as transition maps. -/
+/-- The sequence of affine schemes `Spec (poleBoundedAlgebra k x N)` over `Spec k`, with the closed
+immersions given by `poleBoundedTransition` as transition maps. When the generating family `x` is
+finite, this is the **ind-affine presentation of the loop group**, by `poleBoundedCoconeIsColimit`.
+
+The body is exposed because the statement of `poleBoundedScheme_map` needs it to typecheck. -/
 @[expose] noncomputable def poleBoundedScheme : ℕ ⥤ Over (Spec (CommRingCat.of k)) :=
   (poleBoundedAlgebraDiagram x hx).rightOp ⋙ algSpec (CommRingCat.of k)
 
@@ -158,7 +162,7 @@ theorem poleBoundedScheme_map {N M : ℕ} (f : N ⟶ M) :
 /-- **The transition maps of the presentation are closed immersions.** -/
 instance isClosedImmersion_poleBoundedScheme_map_left {N M : ℕ} (f : N ⟶ M) :
     IsClosedImmersion ((poleBoundedScheme x hx).map f).left := by
-  rw [poleBoundedScheme_map]
+  rw [poleBoundedScheme_map, algSpec_map_left_ofAlgHom]
   exact IsClosedImmersion.spec_of_surjective _ (poleBoundedTransition_surjective x hx (leOfHom f))
 
 /-- The functors of points of the schemes `Spec (poleBoundedAlgebra k x N)`, on commutative
@@ -171,7 +175,7 @@ noncomputable abbrev poleBoundedSchemePoints :
 transition maps: a point `Spec R ⟶ Spec (poleBoundedAlgebra k x N)` over `Spec k` corresponds to the
 loop that `poleBoundedEquiv` attaches to its algebra map. -/
 noncomputable def poleBoundedSchemePointsIso :
-    poleBoundedSchemePoints x hx ≅ Subfunctor.diagram (poleBoundedSubfunctor k x) :=
+    poleBoundedSchemePoints x hx ≅ (poleBoundedSubfunctor k x).subfunctorDiagram :=
   Functor.isoWhiskerLeft (poleBoundedAlgebraDiagram x hx).rightOp
       (Functor.isoWhiskerRight (CommAlgCat.pointsFunctorAlgSpecIso k)
         ((Functor.whiskeringLeft _ _ _).obj (opOp _))) ≪≫
@@ -201,7 +205,8 @@ theorem coe_poleBoundedSchemePointsIso_hom_app_app (N : ℕ) (R : CommAlgCat.{ma
 
 /-- The map from the points of the scheme `Spec (poleBoundedAlgebra k x N)` to the loop group: it
 identifies them with the pole-bounded loops of level `N` and includes these into the loop group.
-These maps are the legs of the colimit cocone `poleBoundedCocone`. -/
+These maps are the legs of the cocone `poleBoundedCocone`, which is a colimit when the generating
+family `x` is finite (`poleBoundedCoconeIsColimit`). -/
 noncomputable def poleBoundedSchemeToLoop (N : ℕ) :
     (poleBoundedSchemePoints x hx).obj N ⟶ loopGroup k H ⋙ forget GrpCat :=
   (poleBoundedSchemePointsIso x hx).hom.app N ≫ (poleBoundedSubfunctor k x N).ι
@@ -217,10 +222,12 @@ theorem poleBoundedSchemeToLoop_app_apply (N : ℕ) (R : CommAlgCat.{max u v} k)
 
 /-- The cocone over the functors of points of the schemes `Spec (poleBoundedAlgebra k x N)` with
 vertex the underlying set-valued functor of the loop group, and with legs
-`poleBoundedSchemeToLoop`. -/
+`poleBoundedSchemeToLoop`. For a finite family `x` it is a colimit (`poleBoundedCoconeIsColimit`).
+
+The body is exposed because the statement of `poleBoundedCocone_ι_app` needs it to typecheck. -/
 @[expose] noncomputable def poleBoundedCocone : Cocone (poleBoundedSchemePoints x hx) :=
   (Cocone.precompose (poleBoundedSchemePointsIso x hx).hom).obj
-    (Subfunctor.diagramCocone (poleBoundedSubfunctor k x))
+    (poleBoundedSubfunctor k x).subfunctorDiagramCocone
 
 /-- The vertex of `poleBoundedCocone` is the loop group. -/
 @[simp]
@@ -239,7 +246,8 @@ colimit of the affine schemes `Spec (poleBoundedAlgebra k x N)`, as a set-valued
 commutative `k`-algebras. -/
 noncomputable def poleBoundedCoconeIsColimit [Finite ι] : IsColimit (poleBoundedCocone x hx) :=
   (IsColimit.precomposeHomEquiv (poleBoundedSchemePointsIso x hx) _).symm
-    (Subfunctor.isColimitDiagramCocone _ (iSup_poleBoundedSubfunctor k x))
+    ((poleBoundedSubfunctor k x).isColimitSubfunctorDiagramCocone
+      (iSup_poleBoundedSubfunctor k x))
 
 -- From here on only the lemmas above are used. Unfolding `poleBoundedSchemePointsIso` in
 -- unification exhausts the heartbeat limit.
@@ -272,12 +280,12 @@ instance mono_poleBoundedSchemeToLoop (N : ℕ) : Mono (poleBoundedSchemeToLoop 
 /-- **The legs of the presentation are the inclusions of the pole-bounded loops**: the image of the
 points of `Spec (poleBoundedAlgebra k x N)` in the loop group is the subfunctor
 `R ↦ poleBoundedLoops k x R N`. -/
+@[simp]
 theorem range_poleBoundedSchemeToLoop (N : ℕ) :
-    Subfunctor.range (poleBoundedSchemeToLoop x hx N) = poleBoundedSubfunctor k x N := by
-  refine Subfunctor.ext (funext fun R ↦ Set.ext fun g ↦ ⟨?_, fun hg ↦ ?_⟩)
-  · rintro ⟨p, rfl⟩
-    exact (((poleBoundedSchemePointsIso x hx).hom.app N).app R p).property
-  · exact ⟨_, poleBoundedSchemeToLoop_app_inv_apply x hx N R ⟨g, hg⟩⟩
+    Subfunctor.range (poleBoundedSchemeToLoop x hx N) = poleBoundedSubfunctor k x N :=
+  (Subfunctor.range_comp ((poleBoundedSchemePointsIso x hx).hom.app N) _).trans <|
+    (congrArg (Subfunctor.image · _) (Subfunctor.range_eq_top _)).trans <|
+      (Subfunctor.image_top _).trans (Subfunctor.range_ι _)
 
 /-- A morphism into the scheme `Spec (poleBoundedAlgebra k x N)` over `Spec k` is determined by the
 family of loops it defines. -/
@@ -307,13 +315,19 @@ of a point of level `N` to the class of the point. -/
 @[reassoc (attr := simp)]
 theorem poleBoundedSchemeToLoop_comp_poleBoundedColimitIso_inv (N : ℕ) :
     poleBoundedSchemeToLoop x hx N ≫ (poleBoundedColimitIso hc).inv = c.ι.app N :=
-  (Iso.comp_inv_eq _).2 (ι_app_comp_poleBoundedColimitIso_hom hc N).symm
+  hc.comp_coconePointUniqueUpToIso_inv (poleBoundedCoconeIsColimit x hx) N
 
 end Colimit
 
+end Scheme
+
 section Comparison
 
-variable {κ : Type v} (y : κ → H) (hy : Algebra.adjoin k (Set.range y) = ⊤) {N M : ℕ}
+-- The index types `ι` and `κ` lie in independent universes `v` and `w`. The universe arguments
+-- below are explicit because unification does not solve `max ?u v = max u v w` for `?u`.
+variable {k : Type (max u v w)} [CommRing k] {H : Type (max u v w)} [CommRing H]
+  [_root_.HopfAlgebra k H] {ι : Type v} (x : ι → H) (hx : Algebra.adjoin k (Set.range x) = ⊤)
+  {κ : Type w} (y : κ → H) (hy : Algebra.adjoin k (Set.range y) = ⊤) {N M : ℕ}
 
 /-- For generating families `x` and `y` of `H`, the morphism from the scheme of level `N` for `x`
 to the scheme of level `M` for `y`, when the pole-bounded loops of level `N` for `x` are
@@ -321,8 +335,17 @@ pole-bounded of level `M` for `y`. -/
 noncomputable def poleBoundedSchemeComparison
     (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
       poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
-    (poleBoundedScheme x hx).obj N ⟶ (poleBoundedScheme y hy).obj M :=
+    (poleBoundedScheme.{max u w, v} x hx).obj N ⟶ (poleBoundedScheme.{max u v, w} y hy).obj M :=
   (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom (poleBoundedComparison x hx y hy h)).op
+
+/-- The comparison morphism is `Spec` of the map `poleBoundedComparison` of representing
+algebras. -/
+theorem poleBoundedSchemeComparison_def
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
+    poleBoundedSchemeComparison.{u, v, w} x hx y hy h = (algSpec (CommRingCat.of k)).map
+      (CommAlgCat.ofHom (poleBoundedComparison x hx y hy h)).op :=
+  (rfl)
 
 /-- The comparison morphisms preserve the underlying loop. This is not a `simp` lemma, because
 `simp` unfolds `CommAlgCat.algebraPointsFunctor` first. -/
@@ -330,12 +353,12 @@ noncomputable def poleBoundedSchemeComparison
 theorem map_poleBoundedSchemeComparison_comp_poleBoundedSchemeToLoop
     (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
       poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
-    (CommAlgCat.algebraPointsFunctor k).map (poleBoundedSchemeComparison x hx y hy h) ≫
-        poleBoundedSchemeToLoop y hy M =
-      poleBoundedSchemeToLoop x hx N :=
+    (CommAlgCat.algebraPointsFunctor k).map (poleBoundedSchemeComparison.{u, v, w} x hx y hy h) ≫
+        poleBoundedSchemeToLoop.{max u v, w} y hy M =
+      poleBoundedSchemeToLoop.{max u w, v} x hx N :=
   NatTrans.ext <| funext fun R ↦ ConcreteCategory.hom_ext _ _ fun p ↦ by
-    refine (poleBoundedSchemeToLoop_app_apply y hy M R _).trans
-      (Eq.trans ?_ (poleBoundedSchemeToLoop_app_apply x hx N R p).symm)
+    refine (poleBoundedSchemeToLoop_app_apply.{max u v, w} y hy M R _).trans
+      (Eq.trans ?_ (poleBoundedSchemeToLoop_app_apply.{max u w, v} x hx N R p).symm)
     refine Eq.trans (congrArg (fun φ ↦ (poleBoundedEquiv y hy R M φ).val) ?_)
       (poleBoundedEquiv_comp_poleBoundedComparison x hx hy h _)
     exact TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom_comp (R := CommRingCat.of k)
@@ -345,9 +368,12 @@ theorem map_poleBoundedSchemeComparison_comp_poleBoundedSchemeToLoop
 instance isClosedImmersion_poleBoundedSchemeComparison_left
     (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
       poleBoundedLoops k y (poleBoundedAlgebra k x N) M) :
-    IsClosedImmersion (poleBoundedSchemeComparison x hx y hy h).left := by
-  rw [poleBoundedSchemeComparison]
-  exact IsClosedImmersion.spec_of_surjective _ (poleBoundedComparison_surjective x hx hy h)
+    IsClosedImmersion (poleBoundedSchemeComparison.{u, v, w} x hx y hy h).left := by
+  have h' : IsClosedImmersion ((algSpec (CommRingCat.of k)).map
+      (CommAlgCat.ofHom (poleBoundedComparison x hx y hy h)).op).left := by
+    rw [algSpec_map_left_ofAlgHom]
+    exact IsClosedImmersion.spec_of_surjective _ (poleBoundedComparison_surjective x hx hy h)
+  rwa [poleBoundedSchemeComparison_def.{u, v, w}]
 
 variable (N) in
 /-- **Independence of the generators.** For generating families `x` and `y` of `H`, with `y` finite,
@@ -355,33 +381,35 @@ each scheme of the presentation for `x` maps by a closed immersion to a scheme o
 for `y`, compatibly with the maps to the loop group. For finite `x` and `y` this applies in both
 directions. -/
 theorem exists_isClosedImmersion_comp_poleBoundedSchemeToLoop [Finite κ] :
-    ∃ (M : ℕ) (f : (poleBoundedScheme x hx).obj N ⟶ (poleBoundedScheme y hy).obj M),
+    ∃ (M : ℕ) (f : (poleBoundedScheme.{max u w, v} x hx).obj N ⟶
+        (poleBoundedScheme.{max u v, w} y hy).obj M),
       IsClosedImmersion f.left ∧
-        (CommAlgCat.algebraPointsFunctor k).map f ≫ poleBoundedSchemeToLoop y hy M =
-          poleBoundedSchemeToLoop x hx N := by
+        (CommAlgCat.algebraPointsFunctor k).map f ≫ poleBoundedSchemeToLoop.{max u v, w} y hy M =
+          poleBoundedSchemeToLoop.{max u w, v} x hx N := by
   obtain ⟨M, hM⟩ := exists_poleBoundedLoops_subset (k := k) (x := x) hx y N
   have h := hM (poleBoundedAlgebra k x N)
-  exact ⟨M, poleBoundedSchemeComparison x hx y hy h,
-    isClosedImmersion_poleBoundedSchemeComparison_left x hx y hy h,
-    map_poleBoundedSchemeComparison_comp_poleBoundedSchemeToLoop x hx y hy h⟩
+  exact ⟨M, poleBoundedSchemeComparison.{u, v, w} x hx y hy h,
+    isClosedImmersion_poleBoundedSchemeComparison_left.{u, v, w} x hx y hy h,
+    map_poleBoundedSchemeComparison_comp_poleBoundedSchemeToLoop.{u, v, w} x hx y hy h⟩
 
 variable {x hx y hy}
 
-variable [Finite ι] [Finite κ] {c : Cocone (poleBoundedSchemePoints x hx)} (hc : IsColimit c)
-  {d : Cocone (poleBoundedSchemePoints y hy)} (hd : IsColimit d)
+variable [Finite ι] [Finite κ]
+  {c : Cocone (poleBoundedSchemePoints.{max u w, v} x hx)} (hc : IsColimit c)
+  {d : Cocone (poleBoundedSchemePoints.{max u v, w} y hy)} (hd : IsColimit d)
 
 /-- For finite generating families `x` and `y` of `H`, the isomorphism between colimits of the two
 presentations, through the loop group. By `ι_app_comp_poleBoundedColimitComparison_hom` it is the
 isomorphism induced by the maps between the schemes of the two presentations. -/
 noncomputable def poleBoundedColimitComparison : c.pt ≅ d.pt :=
-  poleBoundedColimitIso hc ≪≫ (poleBoundedColimitIso hd).symm
+  poleBoundedColimitIso.{max u w, v} hc ≪≫ (poleBoundedColimitIso.{max u v, w} hd).symm
 
 /-- **The comparison of the colimits preserves the underlying loop**: it commutes with the
 isomorphisms from the two colimits to the loop group. -/
 @[reassoc (attr := simp)]
 theorem poleBoundedColimitComparison_hom_comp_poleBoundedColimitIso_hom :
-    (poleBoundedColimitComparison hc hd).hom ≫ (poleBoundedColimitIso hd).hom =
-      (poleBoundedColimitIso hc).hom := by
+    (poleBoundedColimitComparison hc hd).hom ≫ (poleBoundedColimitIso.{max u v, w} hd).hom =
+      (poleBoundedColimitIso.{max u w, v} hc).hom := by
   simp [poleBoundedColimitComparison]
 
 /-- The inverse of the comparison of the colimits is the comparison for the two families
@@ -396,46 +424,48 @@ theorem poleBoundedColimitComparison_symm :
 presentations: a morphism from the scheme of level `N` for `x` to the scheme of level `M` for `y`
 that preserves the underlying loop computes the comparison on the image of the former. -/
 theorem ι_app_comp_poleBoundedColimitComparison_hom
-    {f : (poleBoundedScheme x hx).obj N ⟶ (poleBoundedScheme y hy).obj M}
-    (hf : (CommAlgCat.algebraPointsFunctor k).map f ≫ poleBoundedSchemeToLoop y hy M =
-      poleBoundedSchemeToLoop x hx N) :
+    {f : (poleBoundedScheme.{max u w, v} x hx).obj N ⟶ (poleBoundedScheme.{max u v, w} y hy).obj M}
+    (hf : (CommAlgCat.algebraPointsFunctor k).map f ≫ poleBoundedSchemeToLoop.{max u v, w} y hy M =
+      poleBoundedSchemeToLoop.{max u w, v} x hx N) :
     c.ι.app N ≫ (poleBoundedColimitComparison hc hd).hom =
       (CommAlgCat.algebraPointsFunctor k).map f ≫ d.ι.app M := by
-  rw [← cancel_mono (poleBoundedColimitIso hd).hom, Category.assoc, Category.assoc,
+  rw [← cancel_mono (poleBoundedColimitIso.{max u v, w} hd).hom, Category.assoc, Category.assoc,
     poleBoundedColimitComparison_hom_comp_poleBoundedColimitIso_hom,
     ι_app_comp_poleBoundedColimitIso_hom]
-  exact hf.symm.trans (congrArg (_ ≫ ·) (ι_app_comp_poleBoundedColimitIso_hom hd M).symm)
+  exact hf.symm.trans
+    (congrArg (_ ≫ ·) (ι_app_comp_poleBoundedColimitIso_hom.{max u v, w} hd M).symm)
 
 /-- The comparison of the colimits sends the class of a point of level `N` for `x` to the class of
 any point of level `M` for `y` with the same underlying loop. -/
-theorem poleBoundedColimitComparison_hom_app_apply {R : CommAlgCat.{max u v} k}
-    {p : ((poleBoundedSchemePoints x hx).obj N).obj R}
-    {q : ((poleBoundedSchemePoints y hy).obj M).obj R}
-    (h : (poleBoundedSchemeToLoop x hx N).app R p = (poleBoundedSchemeToLoop y hy M).app R q) :
+theorem poleBoundedColimitComparison_hom_app_apply {R : CommAlgCat.{max u v w} k}
+    {p : ((poleBoundedSchemePoints.{max u w, v} x hx).obj N).obj R}
+    {q : ((poleBoundedSchemePoints.{max u v, w} y hy).obj M).obj R}
+    (h : (poleBoundedSchemeToLoop.{max u w, v} x hx N).app R p =
+      (poleBoundedSchemeToLoop.{max u v, w} y hy M).app R q) :
     (poleBoundedColimitComparison hc hd).hom.app R ((c.ι.app N).app R p) =
       (d.ι.app M).app R q :=
   have hp := ConcreteCategory.congr_hom
-    (congr_app (ι_app_comp_poleBoundedColimitIso_hom hc N) R) p
+    (congr_app (ι_app_comp_poleBoundedColimitIso_hom.{max u w, v} hc N) R) p
   have hq := ConcreteCategory.congr_hom
-    (congr_app (poleBoundedSchemeToLoop_comp_poleBoundedColimitIso_inv hd M) R) q
-  (congrArg ((poleBoundedColimitIso hd).inv.app R) (hp.trans h)).trans hq
+    (congr_app (poleBoundedSchemeToLoop_comp_poleBoundedColimitIso_inv.{max u v, w} hd M) R) q
+  (congrArg ((poleBoundedColimitIso.{max u v, w} hd).inv.app R) (hp.trans h)).trans hq
 
 /-- **The comparison of the colimits sends the class of a loop to the class of the same loop**: if
 `g` is pole-bounded of level `N` for `x` and of level `M` for `y`, the class of `g` at level `N`
 maps to the class of `g` at level `M`. -/
-theorem poleBoundedColimitComparison_hom_app_inv_apply {R : CommAlgCat.{max u v} k}
+theorem poleBoundedColimitComparison_hom_app_inv_apply {R : CommAlgCat.{max u v w} k}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} (hgx : g ∈ poleBoundedLoops k x R N)
     (hgy : g ∈ poleBoundedLoops k y R M) :
     (poleBoundedColimitComparison hc hd).hom.app R
-        ((c.ι.app N).app R (((poleBoundedSchemePointsIso x hx).inv.app N).app R ⟨g, hgx⟩)) =
-      (d.ι.app M).app R (((poleBoundedSchemePointsIso y hy).inv.app M).app R ⟨g, hgy⟩) :=
+        ((c.ι.app N).app R
+          (((poleBoundedSchemePointsIso.{max u w, v} x hx).inv.app N).app R ⟨g, hgx⟩)) =
+      (d.ι.app M).app R
+        (((poleBoundedSchemePointsIso.{max u v, w} y hy).inv.app M).app R ⟨g, hgy⟩) :=
   poleBoundedColimitComparison_hom_app_apply hc hd <|
-    (poleBoundedSchemeToLoop_app_inv_apply x hx N R ⟨g, hgx⟩).trans
-      (poleBoundedSchemeToLoop_app_inv_apply y hy M R ⟨g, hgy⟩).symm
+    (poleBoundedSchemeToLoop_app_inv_apply.{max u w, v} x hx N R ⟨g, hgx⟩).trans
+      (poleBoundedSchemeToLoop_app_inv_apply.{max u v, w} y hy M R ⟨g, hgy⟩).symm
 
 end Comparison
-
-end Scheme
 
 end HopfAlgebra
 

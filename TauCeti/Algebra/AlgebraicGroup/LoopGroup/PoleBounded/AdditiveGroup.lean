@@ -87,7 +87,7 @@ theorem coe_poleBoundedLoopsEquivLattice_apply {N : ℕ} (g : poleBoundedLoops k
 
 /-- For the generators `x, x²` of `𝔾ₐ`, a loop `f` lies in `LG_(≤N)(R)` exactly when `f` and `f²`
 lie in `X^(-N) R⟦X⟧`. -/
-theorem mem_poleBoundedLoops_ι_sq_iff_sq_mem {N : ℕ}
+theorem mem_poleBoundedLoops_ι_sq_iff_mem_and_sq_mem {N : ℕ}
     {g : WithConv (SymmetricAlgebra k k →ₐ[k] R⸨X⸩)} :
     g ∈ poleBoundedLoops k ![ι k k 1, ι k k 1 ^ 2] R N ↔
       g.ofConv (ι k k 1) ∈ lattice R R (-N) ∧ g.ofConv (ι k k 1) ^ 2 ∈ lattice R R (-N) := by
@@ -99,7 +99,7 @@ when `f = a₋₁ X⁻¹ + a₀ + a₁ X + ⋯` with `a₋₁² = 0`. -/
 theorem mem_poleBoundedLoops_ι_sq_iff {g : WithConv (SymmetricAlgebra k k →ₐ[k] R⸨X⸩)} :
     g ∈ poleBoundedLoops k ![ι k k 1, ι k k 1 ^ 2] R 1 ↔
       g.ofConv (ι k k 1) ∈ lattice R R (-1) ∧ (g.ofConv (ι k k 1)).coeff (-1) ^ 2 = 0 := by
-  rw [mem_poleBoundedLoops_ι_sq_iff_sq_mem, Nat.cast_one]
+  rw [mem_poleBoundedLoops_ι_sq_iff_mem_and_sq_mem, Nat.cast_one]
   -- A series `f ∈ X⁻¹ R⟦X⟧` has `f² ∈ X⁻¹ R⟦X⟧` exactly when its coefficient of `X⁻¹` squares
   -- to `0`.
   exact and_congr_right fun hf ↦ by
@@ -118,7 +118,7 @@ variable (k R) in
 the generator `x`. -/
 theorem poleBoundedLoops_ι_sq_subset_ι (N : ℕ) :
     poleBoundedLoops k ![ι k k 1, ι k k 1 ^ 2] R N ⊆ poleBoundedLoops k ![ι k k 1] R N :=
-  fun _ hg ↦ mem_poleBoundedLoops_ι_iff.2 (mem_poleBoundedLoops_ι_sq_iff_sq_mem.1 hg).1
+  fun _ hg ↦ mem_poleBoundedLoops_ι_iff.2 (mem_poleBoundedLoops_ι_sq_iff_mem_and_sq_mem.1 hg).1
 
 variable (k R) in
 /-- The piece of level `N` of `𝔾ₐ` for the generator `x` lies in the piece of level `2 * N` for the
@@ -127,7 +127,7 @@ theorem poleBoundedLoops_ι_subset_ι_sq (N : ℕ) :
     poleBoundedLoops k ![ι k k 1] R N ⊆ poleBoundedLoops k ![ι k k 1, ι k k 1 ^ 2] R (2 * N) := by
   intro g hg
   rw [mem_poleBoundedLoops_ι_iff] at hg
-  refine mem_poleBoundedLoops_ι_sq_iff_sq_mem.2 ⟨lattice_antitone (by omega) hg, ?_⟩
+  refine mem_poleBoundedLoops_ι_sq_iff_mem_and_sq_mem.2 ⟨lattice_antitone (by omega) hg, ?_⟩
   rw [sq]
   exact lattice_antitone (by omega) (mul_mem_lattice hg hg)
 
@@ -146,7 +146,7 @@ but not in the piece of level `N`, which contains it for the generator `x`. -/
 theorem gaPointsMulEquiv_symm_single_mem_poleBoundedLoops_ι_sq_iff [Nontrivial R] {N M : ℕ} :
     (gaPointsMulEquiv (R := k)).symm (Multiplicative.ofAdd (single (-(N : ℤ)) (1 : R))) ∈
       poleBoundedLoops k ![ι k k 1, ι k k 1 ^ 2] R M ↔ 2 * N ≤ M := by
-  rw [mem_poleBoundedLoops_ι_sq_iff_sq_mem, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd, sq,
+  rw [mem_poleBoundedLoops_ι_sq_iff_mem_and_sq_mem, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd, sq,
     single_mul_single, one_mul, single_mem_lattice_iff, single_mem_lattice_iff]
   simp only [one_ne_zero, false_or]
   omega

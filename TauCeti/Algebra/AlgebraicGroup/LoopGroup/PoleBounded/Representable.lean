@@ -302,6 +302,16 @@ noncomputable def poleBoundedComparison
     poleBoundedAlgebra k y M →ₐ[k] poleBoundedAlgebra k x N :=
   (poleBoundedEquiv y hy _ M).symm ⟨_, h (poleBoundedEquiv x hx _ N (AlgHom.id k _)).property⟩
 
+/-- The comparison map sends `a_(j,m)` to the coefficient of `X^(m - M)` in the value at `y j` of
+the universal loop of level `N` for `x`. -/
+@[simp]
+theorem poleBoundedComparison_mk_X
+    (h : poleBoundedLoops k x (poleBoundedAlgebra k x N) N ⊆
+      poleBoundedLoops k y (poleBoundedAlgebra k x N) M) (j : κ) (m : ℕ) :
+    poleBoundedComparison x hx y hy h (Ideal.Quotient.mk _ (X (j, m))) =
+      ((poleBoundedEquiv x hx _ N (AlgHom.id k _)).val.ofConv (y j)).coeff (m - M) := by
+  rw [poleBoundedComparison, poleBoundedEquiv_symm_apply_mk_X]
+
 /-- **The comparison maps induce the inclusions of the pieces**: the loop of level `M` for `y`
 attached to `φ ∘ poleBoundedComparison` is the loop of level `N` for `x` attached to `φ`. -/
 theorem poleBoundedEquiv_comp_poleBoundedComparison
@@ -349,13 +359,19 @@ noncomputable def poleBoundedTransition (h : N ≤ M) :
     poleBoundedAlgebra k x M →ₐ[k] poleBoundedAlgebra k x N :=
   poleBoundedComparison x hx x hx (poleBoundedLoops_mono k x _ h)
 
+/-- The transition map is the comparison map of the family `x` with itself. -/
+theorem poleBoundedTransition_def (h : N ≤ M) :
+    poleBoundedTransition x hx h =
+      poleBoundedComparison x hx x hx (poleBoundedLoops_mono k x _ h) :=
+  (rfl)
+
 /-- The transition map sends `a_(i, m + (M - N))` to `a_(i,m)`: shifting the coefficients of the
 universal series. -/
 @[simp]
 theorem poleBoundedTransition_mk_X (h : N ≤ M) (i : ι) (m : ℕ) :
     poleBoundedTransition x hx h (Ideal.Quotient.mk _ (X (i, m + (M - N)))) =
       Ideal.Quotient.mk _ (X (i, m)) := by
-  rw [poleBoundedTransition, poleBoundedComparison, poleBoundedEquiv_symm_apply_mk_X]
+  rw [poleBoundedTransition, poleBoundedComparison_mk_X]
   have : ((m + (M - N) : ℕ) : ℤ) - M = m - N := by omega
   rw [this, coeff_poleBoundedEquiv_apply, AlgHom.id_apply]
 
