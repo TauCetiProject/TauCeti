@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
-public import Mathlib.CategoryTheory.Sites.SheafCohomology.ExactSequences
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULiftPushforward
-
-import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
 # Fppf cohomology on the big site
@@ -121,11 +120,7 @@ instance subsingleton_of_isEmpty (T : Over S) [IsEmpty T.left] (n : ℕ) :
   have hT : ⊥ ∈ fppfTopology.over S T := by
     rw [GrothendieckTopology.mem_over_iff, map_bot]
     exact bot_mem_grothendieckTopology T.left
-  refine TauCeti.subsingleton_ext_of_isZero_left ((IsZero.iff_id_eq_zero _).2
-    ((uliftFreeYonedaSheafSectionsEquiv _ T _).injective ?_)) F n
-  have := AddCommGrpCat.subsingleton_of_isZero (Sheaf.isTerminalOfBotCover
-    ((uliftFreeYonedaSheafFunctor.{u + 1} (fppfTopology.over S)).obj T) T hT).isZero
-  exact Subsingleton.elim _ _
+  exact TauCeti.subsingleton_ext_of_isZero_left (isZero_uliftFreeYonedaSheaf_of_bot_mem _ hT) F n
 
 /-! ### Restriction and change of coefficients -/
 
@@ -147,6 +142,7 @@ lemma restrict_apply {T T' : Over S} (f : T ⟶ T') {n : ℕ} (x : fppfCohomolog
 lemma restrict_id {T : Over S} {n : ℕ} (x : fppfCohomology F T n) : restrict F (𝟙 T) n x = x := by
   rw [restrict_apply, CategoryTheory.Functor.map_id, Ext.mk₀_id_comp]
 
+@[simp]
 lemma restrict_comp {T T' T'' : Over S} (f : T ⟶ T') (g : T' ⟶ T'') {n : ℕ}
     (x : fppfCohomology F T'' n) : restrict F (f ≫ g) n x = restrict F f n (restrict F g n x) := by
   rw [restrict_apply, restrict_apply, restrict_apply, CategoryTheory.Functor.map_comp,
@@ -177,6 +173,7 @@ lemma map_apply (φ : F ⟶ G) {T : Over S} {n : ℕ} (x : fppfCohomology F T n)
 lemma map_id {T : Over S} {n : ℕ} (x : fppfCohomology F T n) : map (𝟙 F) T n x = x := by
   rw [map_apply, Ext.comp_mk₀_id]
 
+@[simp]
 lemma map_comp {H : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F ⟶ G) (ψ : G ⟶ H)
     {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
     map (φ ≫ ψ) T n x = map ψ T n (map φ T n x) := by
@@ -247,10 +244,7 @@ theorem exact_δ_map (T : Over S) {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁) :
 `H⁰_fppf(T, E.X₁) ⟶ H⁰_fppf(T, E.X₂)`. -/
 theorem map_zero_injective (T : Over S) : Function.Injective (map E.f T 0) := by
   have := hE.mono_f
-  intro x y hxy
-  apply Ext.addEquiv₀.injective
-  rw [← cancel_mono E.f, ← TauCeti.ext_addEquiv₀_comp_mk₀, ← TauCeti.ext_addEquiv₀_comp_mk₀]
-  exact congrArg _ hxy
+  exact Ext.postcomp_mk₀_injective_of_mono _ E.f
 
 end exact
 
@@ -264,59 +258,92 @@ variable (F)
 the restriction of `F` to the slice site over `T`. -/
 def equivOverH (T : Over S) (n : ℕ) : fppfCohomology F T n ≃+ Sheaf.H.{u + 1} (F.over T) n :=
   (AddEquiv.ofBijective
-    (extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1} (Over.forget T)
+    ((Over.forget T).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1}
       ((fppfTopology.over S).over T) (fppfTopology.over S) F (Over.mk (𝟙 T)) n)
     (bijective_extUliftFreeYonedaSheafPushforward_overForget _ T F (Over.mk (𝟙 T)) n)).trans
-  (extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} Over.mkIdTerminal (F.over T) n)
+  (Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} (F.over T) n)
 
 /-- For `T = S`, the group `Hⁿ_fppf(S, F)` is Mathlib's cohomology of the big fppf site of `S`. -/
 def equivH (n : ℕ) : fppfCohomology F (Over.mk (𝟙 S)) n ≃+ Sheaf.H.{u + 1} F n :=
-  extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} Over.mkIdTerminal F n
+  Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} F n
 
 variable {F}
+
+/-- The comparison with the cohomology of the slice site over `T` restricts a class to the slice
+site and identifies the cohomology of its terminal object with that of the site. -/
+lemma equivOverH_apply {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
+    equivOverH F T n x =
+      Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} (F.over T) n
+        ((Over.forget T).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1}
+          ((fppfTopology.over S).over T) (fppfTopology.over S) F (Over.mk (𝟙 T)) n x) :=
+  (rfl)
+
+/-- The comparison with the cohomology of the slice site over `T` commutes with composition with
+`Ext` classes of coefficient sheaves, which are restricted to the slice site. -/
+private lemma equivOverH_comp {T : Over S} {n p m : ℕ} (x : fppfCohomology F T n)
+    (β : Ext.{u + 1} F G p) (h : n + p = m) :
+    equivOverH G T m (x.comp β h) =
+      Ext.comp (equivOverH F T n x)
+        (β.mapExactFunctor ((fppfTopology.over S).overPullback AddCommGrpCat.{u + 1} T)) h := by
+  rw [equivOverH_apply, equivOverH_apply]
+  exact (congrArg _ ((Over.forget T).extUliftFreeYonedaSheafPushforward_comp.{u + 1, u + 1, u + 1}
+    ((fppfTopology.over S).over T) (fppfTopology.over S) (V := Over.mk (𝟙 T)) x β h)).trans
+    (Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH_comp.{u + 1, u + 1} _ _ h)
 
 /-- In degree zero, the comparison with the cohomology of the slice site over `T` is the identity
 of the sections of `F` over `T`. -/
 @[simp]
 lemma equiv₀_equivOverH {T : Over S} (x : fppfCohomology F T 0) :
-    Sheaf.H.equiv₀ (F.over T) Over.mkIdTerminal (equivOverH F T 0 x) = zeroEquiv F T x :=
-  (equiv₀_extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} Over.mkIdTerminal _).trans
-    (extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1}
-      (Over.forget T)
-      ((fppfTopology.over S).over T) (fppfTopology.over S) (V := Over.mk (𝟙 T)) x)
+    Sheaf.H.equiv₀ (F.over T) Over.mkIdTerminal (equivOverH F T 0 x) = zeroEquiv F T x := by
+  rw [equivOverH_apply, IsTerminal.equiv₀_extUliftFreeYonedaSheafEquivH]
+  exact (Over.forget T).extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward.{u + 1,
+    u + 1, u + 1} ((fppfTopology.over S).over T) (fppfTopology.over S) (V := Over.mk (𝟙 T)) x
 
 /-- The comparison with the cohomology of the slice site over `T` is natural in the coefficient
 sheaf. -/
 lemma equivOverH_map (φ : F ⟶ G) {T : Over S} {n : ℕ} (x : fppfCohomology F T n) :
     equivOverH G T n (map φ T n x) =
       Sheaf.H.map (((fppfTopology.over S).overPullback _ T).map φ) n (equivOverH F T n x) := by
-  refine (congrArg (extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} Over.mkIdTerminal (G.over T) n)
-    (extUliftFreeYonedaSheafPushforward_comp.{u + 1, u + 1, u + 1} (Over.forget T)
-      ((fppfTopology.over S).over T) (fppfTopology.over S) (V := Over.mk (𝟙 T)) x (Ext.mk₀ φ)
-      (add_zero n))).trans ?_
-  rw [Ext.mapExactFunctor_mk₀, extUliftFreeYonedaSheafEquivH_comp]
-  rfl
+  rw [map_apply, equivOverH_comp, Ext.mapExactFunctor_mk₀, Sheaf.H.map_apply]
+
+/-- The comparison with the cohomology of the slice site over `T` commutes with the connecting maps
+of the long exact sequences. -/
+lemma equivOverH_δ {E : ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})}
+    (hE : E.ShortExact) {T : Over S} {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁)
+    (x : fppfCohomology E.X₃ T n₀) :
+    equivOverH E.X₁ T n₁ (δ hE T h x) =
+      Sheaf.H.δ (hE.map_of_exact ((fppfTopology.over S).overPullback AddCommGrpCat.{u + 1} T))
+        n₀ n₁ h (equivOverH E.X₃ T n₀ x) := by
+  rw [δ_apply, equivOverH_comp, Ext.mapExactFunctor_extClass, Sheaf.H.δ_apply]
 
 /-- In degree zero, the comparison with the cohomology of the big fppf site of `S` is the identity
 of the global sections of `F`. -/
 @[simp]
 lemma equiv₀_equivH (x : fppfCohomology F (Over.mk (𝟙 S)) 0) :
     Sheaf.H.equiv₀ F Over.mkIdTerminal (equivH F 0 x) = zeroEquiv F (Over.mk (𝟙 S)) x :=
-  equiv₀_extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} Over.mkIdTerminal x
+  Over.mkIdTerminal.equiv₀_extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} x
+
+/-- The comparison with the cohomology of the big fppf site of `S` is the comparison of the
+cohomology of a terminal object with that of the site. -/
+lemma equivH_apply {n : ℕ} (x : fppfCohomology F (Over.mk (𝟙 S)) n) :
+    equivH F n x = Over.mkIdTerminal.extUliftFreeYonedaSheafEquivH.{u + 1, u + 1} F n x :=
+  (rfl)
 
 /-- The comparison with the cohomology of the big fppf site of `S` is natural in the coefficient
 sheaf. -/
 lemma equivH_map (φ : F ⟶ G) {n : ℕ} (x : fppfCohomology F (Over.mk (𝟙 S)) n) :
-    equivH G n (map φ _ n x) = Sheaf.H.map φ n (equivH F n x) :=
-  extUliftFreeYonedaSheafEquivH_comp.{u + 1, u + 1} Over.mkIdTerminal x (Ext.mk₀ φ) (add_zero n)
+    equivH G n (map φ _ n x) = Sheaf.H.map φ n (equivH F n x) := by
+  rw [map_apply, equivH_apply, equivH_apply, IsTerminal.extUliftFreeYonedaSheafEquivH_comp,
+    Sheaf.H.map_apply]
 
 /-- The comparison with the cohomology of the big fppf site of `S` commutes with the connecting
 maps of the long exact sequences. -/
 lemma equivH_δ {E : ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})}
     (hE : E.ShortExact) {n₀ n₁ : ℕ} (h : n₀ + 1 = n₁)
     (x : fppfCohomology E.X₃ (Over.mk (𝟙 S)) n₀) :
-    equivH E.X₁ n₁ (δ hE _ h x) = Sheaf.H.δ hE n₀ n₁ h (equivH E.X₃ n₀ x) :=
-  extUliftFreeYonedaSheafEquivH_comp.{u + 1, u + 1} Over.mkIdTerminal x hE.extClass h
+    equivH E.X₁ n₁ (δ hE _ h x) = Sheaf.H.δ hE n₀ n₁ h (equivH E.X₃ n₀ x) := by
+  rw [δ_apply, equivH_apply, equivH_apply, IsTerminal.extUliftFreeYonedaSheafEquivH_comp,
+    Sheaf.H.δ_apply]
 
 end H
 
@@ -335,24 +362,44 @@ def baseEquiv (T : Over S') (n : ℕ) :
     fppfCohomology F ((Over.map g).obj T) n ≃+
       fppfCohomology ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).obj F) T n :=
   AddEquiv.ofBijective
-    (extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1} (Over.map g) (fppfTopology.over S')
+    ((Over.map g).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1} (fppfTopology.over S')
       (fppfTopology.over S) F T n)
     (bijective_extUliftFreeYonedaSheafPushforward_overMap _ g F T n)
+
+/-- The change of base restricts a class along `Over.map g`. -/
+lemma baseEquiv_apply {T : Over S'} {n : ℕ} (x : fppfCohomology F ((Over.map g).obj T) n) :
+    baseEquiv F g T n x =
+      (Over.map g).extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1} (fppfTopology.over S')
+        (fppfTopology.over S) F T n x :=
+  (rfl)
+
+/-- The change of base commutes with composition with `Ext` classes of coefficient sheaves, which
+are restricted to the big fppf site of `S'`. -/
+private lemma baseEquiv_comp {T : Over S'} {n p m : ℕ}
+    (x : fppfCohomology F ((Over.map g).obj T) n) (β : Ext.{u + 1} F G p) (h : n + p = m) :
+    baseEquiv G g T m (x.comp β h) =
+      (baseEquiv F g T n x).comp
+        (β.mapExactFunctor (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g)) h := by
+  rw [baseEquiv_apply, baseEquiv_apply]
+  exact (Over.map g).extUliftFreeYonedaSheafPushforward_comp.{u + 1, u + 1, u + 1}
+    (fppfTopology.over S') (fppfTopology.over S) x β h
 
 /-- In degree zero, the change of base is the identity of `F(T)`. -/
 @[simp]
 lemma zeroEquiv_baseEquiv {T : Over S'} (x : fppfCohomology F ((Over.map g).obj T) 0) :
     zeroEquiv ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).obj F) T
-        (baseEquiv F g T 0 x) = zeroEquiv F ((Over.map g).obj T) x :=
-  extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward.{u + 1, u + 1, u + 1}
-    (Over.map g) (fppfTopology.over S') (fppfTopology.over S) x
+        (baseEquiv F g T 0 x) = zeroEquiv F ((Over.map g).obj T) x := by
+  rw [baseEquiv_apply]
+  exact (Over.map g).extZeroUliftFreeYonedaSheafEquiv_extUliftFreeYonedaSheafPushforward.{u + 1,
+    u + 1, u + 1} (fppfTopology.over S') (fppfTopology.over S) x
 
 /-- The change of base commutes with restriction along morphisms of `S'`-schemes. -/
 lemma baseEquiv_restrict {T T' : Over S'} (f : T ⟶ T') {n : ℕ}
     (x : fppfCohomology F ((Over.map g).obj T') n) :
     baseEquiv F g T n (restrict F ((Over.map g).map f) n x) =
-      restrict _ f n (baseEquiv F g T' n x) :=
-  extUliftFreeYonedaSheafPushforward_mk₀_map_comp.{u + 1, u + 1, u + 1} (Over.map g)
+      restrict _ f n (baseEquiv F g T' n x) := by
+  rw [restrict_apply, restrict_apply, baseEquiv_apply, baseEquiv_apply]
+  exact (Over.map g).extUliftFreeYonedaSheafPushforward_mk₀_map_comp.{u + 1, u + 1, u + 1}
     (fppfTopology.over S') (fppfTopology.over S) f x
 
 /-- The change of base is natural in the coefficient sheaf. -/
@@ -361,10 +408,7 @@ lemma baseEquiv_map (φ : F ⟶ G) {T : Over S'} {n : ℕ}
     baseEquiv G g T n (map φ _ n x) =
       map ((fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g).map φ) T n
         (baseEquiv F g T n x) := by
-  refine (extUliftFreeYonedaSheafPushforward_comp.{u + 1, u + 1, u + 1} (Over.map g)
-    (fppfTopology.over S') (fppfTopology.over S) x (Ext.mk₀ φ) (add_zero n)).trans ?_
-  rw [Ext.mapExactFunctor_mk₀]
-  rfl
+  rw [map_apply, baseEquiv_comp, Ext.mapExactFunctor_mk₀, map_apply]
 
 /-- The change of base commutes with the connecting maps of the long exact sequences. -/
 lemma baseEquiv_δ {E : ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})}
@@ -373,10 +417,7 @@ lemma baseEquiv_δ {E : ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.
     baseEquiv E.X₁ g T n₁ (δ hE _ h x) =
       δ (hE.map_of_exact (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} g)) T h
         (baseEquiv E.X₃ g T n₀ x) := by
-  refine (extUliftFreeYonedaSheafPushforward_comp.{u + 1, u + 1, u + 1} (Over.map g)
-    (fppfTopology.over S') (fppfTopology.over S) x hE.extClass h).trans ?_
-  rw [Ext.mapExactFunctor_extClass]
-  rfl
+  rw [δ_apply, baseEquiv_comp, Ext.mapExactFunctor_extClass, δ_apply]
 
 end base
 

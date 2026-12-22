@@ -91,6 +91,8 @@ corepresented by its algebra.
   `g : A ⟶ A` precomposes with `g`.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
   two corepresenting objects classifies the universal element of the second.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
+  the inverse comparison identifies the two corepresentations.
 * `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
   the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
@@ -377,6 +379,17 @@ theorem homEquiv_uniqueUpToIso_hom {A' : C} (e' : Y.CorepresentableBy A') :
   rw [uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
   -- the preimage under coyoneda is the image of `𝟙 A'` under `e.homEquiv.symm ∘ e'.homEquiv`
   exact e.homEquiv.apply_symm_apply _
+
+/-- The comparison `uniqueUpToIso` of two corepresenting objects carries the corepresentation `e` to
+the corepresentation `e'`: precomposition with its inverse does not change the classified
+element. -/
+lemma homEquiv_uniqueUpToIso_inv_comp {A' : C} (e' : Y.CorepresentableBy A') {B : C} (f : A ⟶ B) :
+    e'.homEquiv ((e.uniqueUpToIso e').inv ≫ f) = e.homEquiv f := by
+  have h : e'.homEquiv (e.uniqueUpToIso e').inv = e.homEquiv (𝟙 A) := by
+    rw [uniqueUpToIso_inv, Coyoneda.fullyFaithful_preimage]
+    -- the preimage under coyoneda is the image of `𝟙 A` under `e'.homEquiv.symm ∘ e.homEquiv`
+    exact e'.homEquiv.apply_symm_apply _
+  rw [e'.homEquiv_comp, h, ← e.homEquiv_comp, Category.id_comp]
 
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
