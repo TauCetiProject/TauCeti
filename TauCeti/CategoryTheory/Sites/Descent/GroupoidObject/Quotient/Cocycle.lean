@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Category.Basic
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient
 
 /-!
@@ -103,7 +104,7 @@ lemma t_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b ≫ 
 lemma map_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b ≫ A.f j) ⦃T' : C⦄
     (g : T' ⟶ T) :
     G.R.map g.op (transition A a b h) =
-      transition A (g ≫ a) (g ≫ b) (by simp only [Category.assoc, h]) := by
+      transition A (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
   rw [transition, ← pullHom_arr _ g (g ≫ a) (g ≫ b) rfl rfl,
     A.D.pullHom_hom g _ (g ≫ a ≫ A.f i) rfl _ _ rfl h.symm _ _ rfl rfl, arr_D_hom]
 
@@ -137,7 +138,7 @@ variable {ι : Type w} {X : ι → C} (f : ∀ i, X i ⟶ U) (hf : Sieve.ofArrow
     G.t.app _ (r a b h) = G.X.map b.op (x j))
   (map_r : ∀ ⦃T : C⦄ ⦃i j : ι⦄ (a : T ⟶ X i) (b : T ⟶ X j) (h : a ≫ f i = b ≫ f j) ⦃T' : C⦄
     (g : T' ⟶ T), G.R.map g.op (r a b h) =
-      r (g ≫ a) (g ≫ b) (by simp only [Category.assoc, h]))
+      r (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h))
   (r_self : ∀ ⦃T : C⦄ ⦃i : ι⦄ (a : T ⟶ X i), r a a rfl = G.e.app _ (G.X.map a.op (x i)))
   (c_r : ∀ ⦃T : C⦄ ⦃i j k : ι⦄ (a : T ⟶ X i) (b : T ⟶ X j) (b' : T ⟶ X k)
     (h : a ≫ f i = b ≫ f j) (h' : b ≫ f j = b' ≫ f k),
@@ -215,7 +216,7 @@ lemma t_arrow (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f j
 lemma map_arrow (a : T ⟶ A.X i) (b : T ⟶ B.X j) (h : a ≫ A.f i = b ≫ B.f j) ⦃T' : C⦄
     (g : T' ⟶ T) :
     G.R.map g.op (arrow φ a b h) =
-      arrow φ (g ≫ a) (g ≫ b) (by simp only [Category.assoc, h]) := by
+      arrow φ (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h) := by
   rw [arrow, ← pullHom_arr _ g (g ≫ a) (g ≫ b) rfl rfl, Obj.Hom.pullHom_app, arr_app]
 
 /-- A transition arrow of the source followed by an arrow of a morphism is an arrow of the
@@ -304,7 +305,7 @@ variable
     (h : a ≫ A.f i = b ≫ B.f j), G.t.app _ (r a b h) = G.X.map b.op (sec B j))
   (map_r : ∀ ⦃T : C⦄ ⦃i : A.ι⦄ ⦃j : B.ι⦄ (a : T ⟶ A.X i) (b : T ⟶ B.X j)
     (h : a ≫ A.f i = b ≫ B.f j) ⦃T' : C⦄ (g : T' ⟶ T), G.R.map g.op (r a b h) =
-      r (g ≫ a) (g ≫ b) (by simp only [Category.assoc, h]))
+      r (g ≫ a) (g ≫ b) (Category.comp_comp_eq_of_eq g h))
   (comm : ∀ ⦃T : C⦄ ⦃i i' : A.ι⦄ ⦃j j' : B.ι⦄ (a : T ⟶ A.X i) (a' : T ⟶ A.X i')
     (b : T ⟶ B.X j) (b' : T ⟶ B.X j') (h : a ≫ A.f i = b ≫ B.f j)
     (h' : a' ≫ A.f i' = b' ≫ B.f j') (ha : a ≫ A.f i = a' ≫ A.f i')
