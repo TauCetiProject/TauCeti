@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Inner inverses of matrices
@@ -29,6 +30,8 @@ for the inner inverse built from a nonzero maximal minor.
 * `Matrix.ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self`: `1 - A * D` has kernel `range A`.
 * `Matrix.mul_eq_one_of_mul_mul_eq_self_of_surjective` and
   `Matrix.mul_eq_one_of_mul_mul_eq_self_of_injective`: one-sided inverses.
+* `Matrix.exists_mul_mul_eq_self`: every matrix over a field has an inner inverse, the matrix of a
+  pseudo-inverse of its linear map (`LinearMap.exists_comp_comp_eq_self`).
 -/
 
 public section
@@ -94,5 +97,14 @@ theorem ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self [DecidableEq m] (h : A * D 
       Matrix.one_mul, h, sub_self, zero_mulVec]
 
 end CommRing
+
+/-- **Every matrix over a field has an inner inverse**: some `D` has `A * D * A = A`. It is the
+matrix of a pseudo-inverse of the linear map of `A` (`LinearMap.exists_comp_comp_eq_self`). -/
+theorem exists_mul_mul_eq_self [Field R] (A : Matrix m n R) :
+    ∃ D : Matrix n m R, A * D * A = A := by
+  classical
+  obtain ⟨f, hf⟩ := A.toLin'.exists_comp_comp_eq_self
+  exact ⟨LinearMap.toMatrix' f, Matrix.toLin'.injective (by
+    simpa [Matrix.mulVecLin_mul, LinearMap.comp_assoc] using hf)⟩
 
 end Matrix
