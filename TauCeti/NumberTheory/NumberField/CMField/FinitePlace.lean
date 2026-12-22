@@ -256,21 +256,18 @@ theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
   rw [AlgEquiv.coe_toRingEquiv, ← valuation_conjPlace w (complexConj E x),
     complexConj_apply_apply]
 
-/-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
-the original prime ideal. -/
-theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :
-    z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
-  rw [← w.conjPlace.valuation_lt_one_iff_mem (K := E),
-    ← w.valuation_lt_one_iff_mem (K := E)]
-  simp only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj]
-  rw [← w.valuation_complexConj (z : E), AlgEquiv.coe_toRingEquiv]
-
 /-- An integer lies in a power of the ideal of the conjugate place exactly when its conjugate lies
 in that power of the ideal of the place. -/
 theorem mem_asIdeal_conjPlace_pow_iff (w : HeightOneSpectrum (𝓞 E)) (k : ℕ) (z : 𝓞 E) :
     z ∈ w.conjPlace.asIdeal ^ k ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal ^ k := by
   rw [← intValuation_le_pow_iff_mem, ← intValuation_le_pow_iff_mem,
     ← intValuation_conjPlace w.conjPlace z, conjPlace_conjPlace]
+
+/-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
+the original prime ideal. -/
+theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :
+    z ∈ w.conjPlace.asIdeal ↔ ringOfIntegersComplexConj E z ∈ w.asIdeal := by
+  simpa only [pow_one] using mem_asIdeal_conjPlace_pow_iff w 1 z
 
 /-- At a place with `conj w = w`, complex conjugation preserves the `w`-adic valuation. -/
 theorem valuation_complexConj_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)}

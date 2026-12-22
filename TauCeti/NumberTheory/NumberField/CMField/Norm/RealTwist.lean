@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
-import Mathlib.Order.WellFounded
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
-# Twisting an element of norm `-1` by a real element to a local square
+# Twisting an element of local norm `-1` by a real element to a local square
 
 Let `E` be a CM field whose integers contain a square root `i` of `-1`, let `k ≠ 0`, and let
 `α ∈ 𝓞 E` satisfy `α * conj α ≡ -1` modulo `w ^ k` for every finite place `w` in a set `S`. We find
@@ -27,12 +26,12 @@ The element is `t = s * conj s`, where `s ≡ 1` at one place of each pair `{w, 
 at the other, so that `α * t ≡ α * conj α ≡ -1` at the first and `α * t ≡ α ^ 2` at the second;
 `s ≡ 1` at the places with `conj w = w`. The set `S` need not be finite or stable under
 conjugation: the hypothesis on `α` holds at only finitely many places, as `α * conj α ≠ -1`
-(`NumberField.IsCMField.mul_complexConj_ne_neg_one`), and at the conjugates of these places.
+(`TauCeti.NumberField.IsCMField.mul_complexConj_ne_neg_one`), and at the conjugates of these places.
 
 ## Main results
 
-* `NumberField.IsCMField.exists_ringOfIntegersComplexConj_eq_forall_one_sub_mul_sq_mem_pow`: the
-  real twist.
+* The real twist:
+  `TauCeti.NumberField.IsCMField.exists_ringOfIntegersComplexConj_eq_forall_one_sub_mul_sq_mem_pow`.
 
 ## Provenance
 
@@ -47,9 +46,25 @@ to `2`, which follows there from the roots of unity in `E`.
 public section
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField NumberField.IsCMField
 
-namespace NumberField.IsCMField
+namespace TauCeti.NumberField.IsCMField
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- For `k ≠ 0`, the finite places `w` with `x * conj x + 1 ∈ w ^ k` form a finite set, stable under
+conjugation: `x * conj x ≠ -1`, and the condition is symmetric in `x` and `conj x`. -/
+private theorem finite_and_conjPlace_mem_setOf_mul_add_one_mem_pow {k : ℕ} (hk : k ≠ 0)
+    (x : 𝓞 E) :
+    {w : HeightOneSpectrum (𝓞 E) | x * ringOfIntegersComplexConj E x + 1 ∈ w.asIdeal ^ k}.Finite ∧
+      ∀ w : HeightOneSpectrum (𝓞 E), x * ringOfIntegersComplexConj E x + 1 ∈ w.asIdeal ^ k →
+        x * ringOfIntegersComplexConj E x + 1 ∈ w.conjPlace.asIdeal ^ k := by
+  have hne : x * ringOfIntegersComplexConj E x + 1 ≠ 0 := fun h ↦
+    mul_complexConj_ne_neg_one (x : E) <| by
+      rw [← coe_ringOfIntegersComplexConj]
+      exact_mod_cast congrArg ((↑) : 𝓞 E → E) (eq_neg_of_add_eq_zero_left h)
+  refine ⟨(TauCeti.finite_setOf_mem_asIdeal hne).subset fun w hw ↦ Ideal.pow_le_self hk hw,
+    fun w hw ↦ ?_⟩
+  rw [mem_asIdeal_conjPlace_pow_iff]
+  simpa [mul_comm] using hw
 
 /-- **A real twist to a local square.** Let `i ^ 2 = -1` in `𝓞 E`, `k ≠ 0`, and let `α ∈ 𝓞 E` have
 `α * conj α + 1 ∈ w ^ k` for every finite place `w` in a set `S`. Then there is a nonzero `t` with
@@ -66,19 +81,9 @@ theorem exists_ringOfIntegersComplexConj_eq_forall_one_sub_mul_sq_mem_pow {i : �
   · exact ⟨1, one_ne_zero, map_one _, by simp, by simp⟩
   -- Enlarge `S` to the finite set `T` of places containing `α * conj α + 1`, which is stable
   -- under conjugation.
-  have hne : α * ringOfIntegersComplexConj E α + 1 ≠ 0 := fun h ↦
-    mul_complexConj_ne_neg_one (α : E) <| by
-      rw [← coe_ringOfIntegersComplexConj]
-      exact_mod_cast congrArg ((↑) : 𝓞 E → E) (eq_neg_of_add_eq_zero_left h)
   let T := {w : HeightOneSpectrum (𝓞 E) | α * ringOfIntegersComplexConj E α + 1 ∈ w.asIdeal ^ k}
-  have hT : T.Finite :=
-    (TauCeti.finite_setOf_mem_asIdeal hne).subset fun w hw ↦ Ideal.pow_le_self hk hw
-  have hTc (w) (hw : w ∈ T) : w.conjPlace ∈ T := by
-    -- Membership in `T` is its defining condition.
-    have hw' : α * ringOfIntegersComplexConj E α + 1 ∈ w.asIdeal ^ k := hw
-    change _ ∈ w.conjPlace.asIdeal ^ k
-    rw [mem_asIdeal_conjPlace_pow_iff]
-    simpa [mul_comm] using hw'
+  obtain ⟨hT, hTc⟩ : T.Finite ∧ ∀ w ∈ T, w.conjPlace ∈ T :=
+    finite_and_conjPlace_mem_setOf_mul_add_one_mem_pow hk α
   have hST : S ⊆ T := hα
   -- Choose one place in each pair `{w, conj w}` by a linear order on the finite places, and
   -- take `s ≡ α` at the chosen places and `s ≡ 1` at the others.
@@ -134,4 +139,4 @@ theorem exists_ringOfIntegersComplexConj_eq_forall_one_sub_mul_sq_mem_pow {i : �
     fun w hw ↦ hsq w (hST hw), fun w hw ↦ hnotMem w (hST hw)⟩
   rw [map_mul, ringOfIntegersComplexConj_apply_apply, mul_comm]
 
-end NumberField.IsCMField
+end TauCeti.NumberField.IsCMField
