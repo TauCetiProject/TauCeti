@@ -53,8 +53,9 @@ this file studies it degree by degree.
   `CategoryTheory.Abelian.bijective_of_exists_shortExact`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_forall_exists_epi`: if every object is a
   quotient of an object at which the `θᵢ` form a Leray–Hirsch basis, they form one at every object.
-* `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_isColimit`: if `I` is finite and both
-  categories have enough injectives, Leray–Hirsch bases pass to coproducts that `Φ` preserves.
+* `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_isColimit`: if there are finitely many
+  summands in each total degree and both categories have enough injectives, Leray–Hirsch bases
+  pass to coproducts that `Φ` preserves.
 
 The step is the four lemma `TauCeti.LongExactSeq.IsHom.four_lemma` for the long exact sequences
 of `Ext(-, L)` and `Ext(Φ -, F)` along a short exact sequence, which the degree-`n` parts respect.
@@ -172,14 +173,6 @@ end Basis
 section Degree
 
 variable {d : I → ℕ} [DecidableEq I] (θ : ∀ i, Ext.{w'} (Φ.obj L) F (d i))
-
-/-- On a homogeneous class of degree `m` in the summand of `i`, the Leray–Hirsch map of homogeneous
-classes `θᵢ` of degree `dᵢ` is the image of the class under `Φ` composed with `θᵢ`, a class of
-degree `m + dᵢ`. -/
-lemma lerayHirsch_of_of (S : C) (i : I) {m : ℕ} (x : Ext.{w} S L m) :
-    lerayHirsch Φ (fun i ↦ of _ (d i) (θ i)) S (of _ i (of _ m x)) =
-      of _ (m + d i) ((x.mapExactFunctor Φ).comp (θ i) rfl) := by
-  rw [lerayHirsch_of, map_of, comp_of_of]
 
 /-- The degree-`n` part `⨁_{m + dᵢ = n} Extᵐ(S, L) ⟶ Extⁿ(Φ S, F)` of the Leray–Hirsch map, on the
 summands `(i, m)` of total degree `n`. The Leray–Hirsch map is bijective exactly when all these
@@ -521,10 +514,11 @@ theorem isLerayHirschBasis_of_forall_exists_epi
     { exact := ShortComplex.exact_kernel p }, rfl,
     (isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg Φ θ Q).1 hQ⟩
 
-/-- For finitely many classes `θᵢ`, and abelian categories with enough injectives, Leray–Hirsch
-bases pass to coproducts preserved by `Φ`: if the `θᵢ` form a Leray–Hirsch basis at every `Xⱼ`,
-they form one at `∐ⱼ Xⱼ`. -/
-theorem isLerayHirschBasis_of_isColimit [Finite I] [EnoughInjectives C] [EnoughInjectives D]
+/-- For classes `θᵢ` with finitely many summands `(i, m)` in each total degree `n = m + dᵢ`, and
+abelian categories with enough injectives, Leray–Hirsch bases pass to coproducts preserved by `Φ`:
+if the `θᵢ` form a Leray–Hirsch basis at every `Xⱼ`, they form one at `∐ⱼ Xⱼ`. -/
+theorem isLerayHirschBasis_of_isColimit [∀ n, Finite (LerayHirschIndex d n)]
+    [EnoughInjectives C] [EnoughInjectives D]
     {J : Type*} {X : J → C} {c : Cofan X} (hc : IsColimit c)
     [PreservesColimit (Discrete.functor X) Φ]
     (h : ∀ j, IsLerayHirschBasis Φ (fun i ↦ of _ (d i) (θ i)) (X j)) :
@@ -535,7 +529,7 @@ theorem isLerayHirschBasis_of_isColimit [Finite I] [EnoughInjectives C] [EnoughI
   intro n
   -- In degree `n`, restriction to the summands identifies both sides of the degree-`n` part of
   -- the Leray–Hirsch map at `∐ⱼ Xⱼ` with products over `j`, compatibly with the maps at the `Xⱼ`;
-  -- the finiteness of `I` lets the direct sum over `I` commute with these products.
+  -- finiteness of `LerayHirschIndex d n` lets the direct sum commute with these products.
   let eB := Ext.coproductAddEquiv (isColimitCofanMkObjOfIsColimit Φ X c.inj hc) F n
   let R : (⨁ p : LerayHirschIndex d n, Ext.{w} c.pt L p.val.snd) →
       ∀ j, ⨁ p : LerayHirschIndex d n, Ext.{w} (X j) L p.val.snd :=
@@ -553,7 +547,7 @@ theorem isLerayHirschBasis_of_isColimit [Finite I] [EnoughInjectives C] [EnoughI
       rwa [lerayHirschDegPrecomp_apply, lerayHirschDegPrecomp_apply,
         ← Ext.coproductAddEquiv_apply hc,
         ← Ext.coproductAddEquiv_apply hc] at this
-    · -- The finiteness of `I` makes the direct sum over the summands of degree `n` a product.
+    · -- Finiteness of `LerayHirschIndex d n` makes this direct sum a product.
       have := Fintype.ofFinite (LerayHirschIndex d n)
       refine ⟨(addEquivProd fun p : LerayHirschIndex d n ↦ Ext.{w} c.pt L p.val.snd).symm
         fun p ↦ (Ext.coproductAddEquiv hc L _).symm fun j ↦ b j p, funext fun j ↦ ?_⟩

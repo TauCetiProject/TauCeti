@@ -28,9 +28,9 @@ closure on short exact sequences (hence `ObjectProperty.IsClosedClass`), invaria
 
 ## Main results
 
-* `CategoryTheory.Abelian.TotalExt.lerayHirsch`, `lerayHirsch_of`, `lerayHirsch_comp`,
-  `lerayHirsch_comp_mk₀`, `lerayHirsch_comp_extClass`: the Leray–Hirsch map and its naturality
-  under `TotalExt.comp`, degree-`0` morphisms, and connecting extension classes.
+* `CategoryTheory.Abelian.TotalExt.lerayHirsch`, `lerayHirsch_of`, `lerayHirsch_of_of`,
+  `lerayHirsch_comp`, `lerayHirsch_comp_mk₀`, `lerayHirsch_comp_extClass`: the Leray–Hirsch map
+  and its naturality under `TotalExt.comp`, degree-`0` morphisms, and connecting extension classes.
 * `CategoryTheory.Abelian.TotalExt.IsFiniteLerayHirsch`, `isFiniteLerayHirsch_iff`: bijectivity of
   `lerayHirsch` together with finiteness of `TotalExt N L`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_shortExact_left`,
@@ -85,6 +85,15 @@ theorem lerayHirsch_of [DecidableEq I] (N : C) (i : I) (x : TotalExt.{w} N L) :
   have hdec : ‹DecidableEq I› = Classical.decEq I := Subsingleton.elim _ _
   subst hdec
   simp [lerayHirsch]
+
+/-- On a homogeneous class of degree `m` in the summand of `i`, the Leray–Hirsch map of homogeneous
+classes `θᵢ` of degree `dᵢ` is the image of the class under `Φ` composed with `θᵢ`, a class of
+degree `m + dᵢ`. -/
+theorem lerayHirsch_of_of [DecidableEq I] {d : I → ℕ}
+    (θ : ∀ i, Ext.{w'} (Φ.obj L) F (d i)) (N : C) (i : I) {m : ℕ} (x : Ext.{w} N L m) :
+    lerayHirsch Φ (fun i ↦ DirectSum.of _ (d i) (θ i)) N (DirectSum.of _ i (DirectSum.of _ m x)) =
+      DirectSum.of _ (m + d i) ((x.mapExactFunctor Φ).comp (θ i) rfl) := by
+  rw [lerayHirsch_of, map_of, comp_of_of]
 
 /-- Naturality of `lerayHirsch` under precomposition with `u : TotalExt N' N`. -/
 theorem lerayHirsch_comp {N N' : C} (u : TotalExt.{w} N' N) (w : ⨁ _ : I, TotalExt.{w} N L) :
