@@ -15,15 +15,18 @@ import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 Let `D` be a complete rational isotropic splitting of a framed hermitian space `V` of signs `s` on
 `n` over an empty core `V₀` along `p`, and let `T` be a framed hermitian space of signs `s′` on
 `n′`. Because the core is empty, the pair Weil representation `ω_{1, b}` on `Hom(V₀, T)` acts
-trivially on `(1, h)`. Consequently:
+trivially on `(1, h)`, and every nonzero form `θ₀` on the data of `Hom(V₀, T)` is a theta functional
+for some finite measure on the core quotient, a point
+(`TauCeti.ReproducingModel.exists_isThetaFunctional_of_ne_zero`). So the results below assume only
+`θ₀ ≠ 0`. Consequently:
 
 * the adelic Levi element `m(m, 1)` together with `h ∈ G(s′)` transforms the matrix slices of `D`
   under `ω_{υ₁^|p|, b}` by `(b_{|n′|}(det m))⁻¹ · |det m|^{|n′|/2}` and the substitution
   `X ↦ h⁻¹ X m` (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi_of_isEmpty`), so
   `ω_{υ₁^|p|, b}(1, h)` acts on matrix slices by `X ↦ h⁻¹ X`
   (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`);
-* when both quotient measures `μ` and `ν₀` are right-invariant probability measures, the theta
-  expansion of `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the convergent sum
+* when `μ` is a right-invariant probability measure, the theta expansion of
+  `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the convergent sum
   of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over rational `n′ × p` matrices `ξ`
   (`TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`);
 * an element `g ∈ G(s)` carrying the adelic frame `k` of `D` to `k m` scales the norm of the zero
@@ -42,6 +45,8 @@ trivially on `(1, h)`. Consequently:
   slices of a complete splitting.
 * `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`: `G(s′)` acts by substitution
   on matrix slices of a complete splitting.
+* `TauCeti.IsotropicSplitting.apply_homSlice_eq_of_isEmpty`: `θ₀(f[X])` is the same for every
+  nonzero form `θ₀` on the data of `Hom(V₀, T)`.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`: the theta
   expansion of `ω_{υ₁^|p|, b}(1, h) f` in matrix slices.
 * `TauCeti.IsotropicSplitting.norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty`: parabolic
@@ -60,7 +65,8 @@ Apache 2.0, Copyright 2026 Anthropic, PBC). There the theorems are stated for `m
 `Lagrangian.zeroTerm` with the normalised torus factor factored out; here they are stated directly
 on `TauCeti.IsotropicSplitting.homSlice` and `(D.homSource T).zeroTerm`, with the three slice
 results fixing `a = υ₁^|p|` (generalizing `b` to an arbitrary norm-one automorphic character) and
-the two zero-term norm results holding for arbitrary norm-one automorphic characters `a`, `b`.
+the two zero-term norm results holding for arbitrary norm-one automorphic characters `a`, `b`. The
+form `θ₀` on the data of the zero space is any nonzero form.
 -/
 
 public section
@@ -84,19 +90,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   [μ.IsAddRightInvariant]
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
-    (V₀.hom T).rationalVectors.range)}
-  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
-
-private theorem isFiniteMeasure_of_isEmpty [IsEmpty n₀]
-    (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀) : IsFiniteMeasure ν₀ := by
-  refine ⟨lt_top_iff_ne_top.mpr fun htop ↦ ?_⟩
-  have h := hθ₀.integral_norm_sq_eq_one
-  simp only [Subsingleton.elim (Quotient.out _)
-    (0 : (n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])), integral_const, Measure.real_def,
-    htop, ENNReal.toReal_top, zero_smul] at h
-  norm_num at h
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : θ₀ ≠ 0)
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Levi law for the matrix slices of a complete splitting.** When the core `V₀` is empty,
@@ -120,17 +114,14 @@ theorem homSlice_pairWeilRep_adelicLevi_of_isEmpty [IsEmpty n₀]
               X.1 * (m.1 : Matrix p p _),
             (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
               X.2 * (m.2 : Matrix p p _)) f := by
-  have : IsFiniteMeasure ν₀ := isFiniteMeasure_of_isEmpty T W hθ₀
-  have : ν₀.IsAddRightInvariant :=
-    ⟨fun g ↦ by
-      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
-      rw [hg]; simp⟩
+  obtain ⟨ν₀, _, _, hν₀⟩ :=
+    exists_isThetaFunctional_of_ne_zero (φ := (V₀.hom T).rationalVectors) hθ₀
   have htriv : ∀ φ : W.spaceOfData (pairSigns s' s₀),
       W.pairWeilRep s₀ s' 1 b h₄ h₇ (1, h) φ = φ := fun φ ↦ by
     rw [pairWeilRep_apply, pairCharacter_apply]
     have hon : adelicUnitaryGroup.onHom E s₀ s' (1, h) = 1 := Subsingleton.elim _ _
     simp [hon]
-  have h1 := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀ 1 b m 1 h X f
+  have h1 := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hν₀ 1 b m 1 h X f
   simpa only [one_mul, htriv] using h1
 
 include hθ h₄ h₇ hθ₀ in
@@ -150,13 +141,44 @@ theorem homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
   rw [Prod.mk_one_one, map_one] at h1
   simpa using h1
 
+omit [μ.IsAddRightInvariant] in
+/-- When the core `V₀` is empty, `θ₀(f[X])` is the same for every nonzero form `θ₀` on the data of
+`Hom(V₀, T)`: scaling `θ₀` scales `f[X]` by the inverse. -/
+theorem apply_homSlice_eq_of_isEmpty [IsEmpty n₀]
+    {θ₀ θ₀' : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hθ₀ : θ₀ ≠ 0) (hθ₀' : θ₀' ≠ 0)
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    θ₀ (D.homSlice T W μ θ θ₀ X f) = θ₀' (D.homSlice T W μ θ θ₀' X f) := by
+  have hv (ℓ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ) (v) : ℓ v = v 0 * ℓ vacuum := by
+    conv_lhs => rw [eq_apply_zero_smul_vacuum v, map_smul, smul_eq_mul]
+  have hvac {ℓ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hℓ : ℓ ≠ 0) : ℓ vacuum ≠ 0 :=
+    fun h ↦ hℓ <| ContinuousLinearMap.ext fun v ↦ by rw [hv, h, mul_zero, _root_.zero_apply]
+  -- If a map has the theta values of the zero term for one form, a multiple has them for the other.
+  have h_exists {ℓ ℓ' : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hℓ' : ℓ' ≠ 0)
+      (h : ∃ L, (D.homSource T).HasZeroTermValues W μ θ ℓ L) :
+      ∃ L, (D.homSource T).HasZeroTermValues W μ θ ℓ' L := by
+    obtain ⟨L, hL⟩ := h
+    refine ⟨(ℓ vacuum / ℓ' vacuum) • L, (hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_⟩
+    rw [← (hasZeroTermValues_iff _ _ _).1 hL f y, Subsingleton.elim y 0,
+      HeisenbergDatum.Representation.zero_apply, HeisenbergDatum.Representation.zero_apply,
+      _root_.smul_apply, map_smul, smul_eq_mul, hv ℓ' (L f), hv ℓ (L f)]
+    field_simp [hvac hℓ']
+  rw [homSlice_apply, homSlice_apply]
+  by_cases h : ∃ L, (D.homSource T).HasZeroTermValues W μ θ θ₀ L
+  · have h₁ := (D.homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists W μ h
+    have h₂ := (D.homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists W μ (h_exists hθ₀' h)
+    simpa only [HeisenbergDatum.Representation.zero_apply] using (h₁ _ 0).trans (h₂ _ 0).symm
+  · rw [zeroTerm_eq_zero_of_not_exists _ _ _ h,
+      zeroTerm_eq_zero_of_not_exists _ _ _ fun h' ↦ h (h_exists hθ₀ h')]
+    simp
+
 include hθ h₄ h₇ hθ₀ in
 /-- **Theta expansion of `ω_{υ₁^|p|, b}(1, h) f` for a complete splitting.** When the core `V₀` is
-empty and both quotient measures `μ` and `ν₀` are right-invariant probability measures (with right
-invariance of `ν₀` automatic on the empty core), `θ(ω_{υ₁^|p|, b}(1, h) f)` is the convergent sum
-of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational `n′ × p` matrices `ξ`. -/
+empty and `μ` is a right-invariant probability measure, `θ(ω_{υ₁^|p|, b}(1, h) f)` is the convergent
+sum of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational `n′ × p` matrices `ξ`, for every nonzero form `θ₀` on
+the data of `Hom(V₀, T)`. -/
 theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν₀]
+    [IsProbabilityMeasure μ]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
     (f : W.spaceOfData (pairSigns s' s)) :
     HasSum (fun ξ : Matrix n' p E ↦
@@ -167,13 +189,19 @@ theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
             (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _))) f))
       (θ (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇
         (1, h) f)) := by
-  have : ν₀.IsAddRightInvariant :=
-    ⟨fun g ↦ by
-      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
-      rw [hg]; simp⟩
-  have h1 := D.hasSum_apply_homSlice T W μ hθ h₄ h₇ hθ₀
+  -- Evaluation at the point of `Hom(V₀, T)` is a theta functional for the Haar probability measure.
+  let ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range) := Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
+  have h_eval : (evalCLM 0 : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ) ≠ 0 := fun h0 ↦ by
+    have h1 := congr($h0 (W.dataVacuum _))
+    rw [evalCLM_apply, dataVacuum_eq, vacuum_apply_zero, _root_.zero_apply] at h1
+    exact one_ne_zero h1
+  have h1 := D.hasSum_apply_homSlice T W μ hθ h₄ h₇
+    (isThetaFunctional_evalCLM_zero ν₀)
     (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇ (1, h) f)
-  simpa only [D.homSlice_pairWeilRep_one_of_isEmpty T W μ hθ h₄ h₇ hθ₀ b h _ f] using h1
+  simpa only [D.homSlice_pairWeilRep_one_of_isEmpty T W μ hθ h₄ h₇ h_eval b h _ f,
+    D.apply_homSlice_eq_of_isEmpty T W μ h_eval hθ₀] using h1
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Parabolic scaling of the zero term norm for a complete splitting.** When the core `V₀` is
@@ -191,11 +219,8 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det m.2)) : NNReal) : ℝ) ^
           Fintype.card n' *
         ‖(D.homSource T).zeroTerm W μ θ θ₀ (W.pairWeilRep s s' a b h₄ h₇ (g', 1) f)‖ := by
-  have : IsFiniteMeasure ν₀ := isFiniteMeasure_of_isEmpty T W hθ₀
-  have : ν₀.IsAddRightInvariant :=
-    ⟨fun g ↦ by
-      have hg : g = 0 := Quotient.inductionOn g fun x ↦ by rw [Subsingleton.elim x 0]; rfl
-      rw [hg]; simp⟩
+  obtain ⟨ν₀, _, _, hν₀⟩ :=
+    exists_isThetaFunctional_of_ne_zero (φ := (V₀.hom T).rationalVectors) hθ₀
   set a' : normOneAutomorphicCharacters E :=
     a * (normOneAutomorphicRestriction W.υ ^ Fintype.card p)⁻¹
   have ha : a = a' * normOneAutomorphicRestriction W.υ ^ Fintype.card p := by
@@ -211,7 +236,7 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
       W.pairWeilRep s₀ s' a' b h₄ h₇ (1, 1) φ = φ := fun φ ↦ by
     rw [Prod.mk_one_one, map_one]; rfl
   rw [hmul, ha,
-    D.zeroTerm_homSource_pairWeilRep_of_smul_kVec T W μ hθ h₄ h₇ hθ₀ a' b hk hcore 1,
+    D.zeroTerm_homSource_pairWeilRep_of_smul_kVec T W μ hθ h₄ h₇ hν₀ a' b hk hcore 1,
     htriv, norm_smul, norm_mul, norm_inv, norm_pow, Complex.norm_real,
     Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   have hunit : ‖((ofNormOneHom b * W.υ⁻¹ ^ Fintype.card n')
@@ -223,7 +248,8 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
 include hθ h₄ h₇ in
 /-- **Uniform torus bound for the zero term along a complete splitting.** Let `D` be an isotropic
 splitting of `V` along `p`, let `D′` be a complete splitting of `V` along `r`, let `Z` be an
-archimedean `r × n` matrix with `Z k′_∞ = 1`, and let `K ⊆ G(s)` be compact. For `x : p → ℕ`, let
+archimedean `r × n` matrix with `Z k′_∞ = 1`, let `θ₀′` be a nonzero form on the data of
+`Hom(V₀′, T)`, and let `K ⊆ G(s)` be compact. For `x : p → ℕ`, let
 `δ(x) = diag(2_∞ ^ x i) ∈ GL_p(𝔸)`. There is `R : ℝ≥0` such that for all `g ∈ K`, all
 `x, u : p → ℕ` with `Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`, and all `f`,
 `‖ev_{D′}(ω_{a, b}(g · m(δ(x), 1), 1) f)‖ ≤ R · ‖f‖ · (2^{d_∞})^{|n′| ∑ u_i}`, where
@@ -235,10 +261,7 @@ theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     (μ' : Measure (((n' × r → InfiniteAdeleRing E) × (n' × r → 𝔸ᶠ[E])) ⧸
       (FramedHermitianSpace.standard E (n' × r)).rationalVectors.range))
     [μ'.IsAddRightInvariant]
-    {θ₀' : W.spaceOfData (pairSigns s' s₀') →L[ℂ] ℂ}
-    {ν₀' : Measure (((n' × n₀' → InfiniteAdeleRing E) × (n' × n₀' → 𝔸ᶠ[E])) ⧸
-      (V₀'.hom T).rationalVectors.range)}
-    (hθ₀' : IsThetaFunctional (V₀'.hom T).rationalVectors ν₀' θ₀')
+    {θ₀' : W.spaceOfData (pairSigns s' s₀') →L[ℂ] ℂ} (hθ₀' : θ₀' ≠ 0)
     (a b : normOneAutomorphicCharacters E)
     (Z : Matrix r n (InfiniteAdeleRing E)) (hZ : Z * D'.infiniteSplitting.k = 1)
     {K : Set (adelicUnitaryGroup E s)} (hK : IsCompact K) :

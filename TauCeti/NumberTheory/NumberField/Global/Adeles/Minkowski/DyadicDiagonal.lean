@@ -27,6 +27,8 @@ homomorphism from `ℤ^p` (`TauCeti.dyadicDiagonal_zero`, `TauCeti.dyadicDiagona
 
 * `TauCeti.coe_dyadicDiagonal_fst`, `TauCeti.dyadicDiagonal_snd`: `δ_x` has entries `2 ^ x i` at
   the infinite places and is `1` at the finite places.
+* `TauCeti.coe_inv_dyadicDiagonal_fst`, `TauCeti.coe_inv_dyadicDiagonal_snd`: the components of
+  `δ_x⁻¹` are those of the inverse of the adelic matrix `diag(2_∞ ^ x i)`.
 * `TauCeti.dyadicDiagonal_add`, `TauCeti.dyadicDiagonal_neg`: `δ_{x + y} = δ_x δ_y` and
   `δ_{-x} = δ_x⁻¹`.
 * `TauCeti.norm_coe_dyadicDiagonal_fst_apply_le`: at an infinite place the entries of the row `i` of
@@ -80,6 +82,24 @@ theorem dyadicDiagonal_snd (x : p → ℤ) : (dyadicDiagonal E x).2 = 1 := by
   rcases eq_or_ne i j with rfl | h
   · simp [dyadicDiagonal_def]
   · simp [dyadicDiagonal_def, h]
+
+/-- The archimedean component of `δ_x⁻¹` is the archimedean part of the inverse of the adelic
+matrix `diag(2_∞ ^ x i)`. -/
+theorem coe_inv_dyadicDiagonal_fst (x : p → ℤ) :
+    (((dyadicDiagonal E x).1⁻¹ : GL p (InfiniteAdeleRing E)) : Matrix p p (InfiniteAdeleRing E)) =
+      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹ : GL p 𝔸[E]) :
+        Matrix p p 𝔸[E]).map (RingHom.fst _ _) := by
+  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
+    GeneralLinearGroup.val_map_apply]
+
+/-- The finite component of `δ_x⁻¹` is the finite part of the inverse of the adelic matrix
+`diag(2_∞ ^ x i)`. -/
+theorem coe_inv_dyadicDiagonal_snd (x : p → ℤ) :
+    (((dyadicDiagonal E x).2⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) =
+      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹ : GL p 𝔸[E]) :
+        Matrix p p 𝔸[E]).map (RingHom.snd _ _) := by
+  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
+    GeneralLinearGroup.val_map_apply]
 
 /-- `δ_0 = 1`. -/
 @[simp]
