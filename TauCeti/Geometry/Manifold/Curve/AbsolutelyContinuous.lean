@@ -72,24 +72,29 @@ theorem isLocallyAbsolutelyContinuousCurveOn_iff :
       LocallyAbsolutelyContinuousOn (extChartAt I (γ t) ∘ γ) U :=
   Iff.rfl
 
-/-- If the reading of `γ` in the chart at `x` is absolutely continuous near `t`, then so is its
-composition with a map `e` that is `C¹` within the range of the model. -/
+/-- If the reading of `γ` in the chart at `x` is absolutely continuous near `t`, then so is `g ∘ γ`
+for every map `g` on `M` whose reading in this chart is `C¹` within the range of the model. -/
 private theorem exists_locallyAbsolutelyContinuousOn_comp {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] {x : M} (hγ : ContinuousOn γ s) (ht : t ∈ s)
     (hx : γ t ∈ (extChartAt I x).source) {U : Set ℝ} (hU : U ∈ 𝓝[s] t)
-    (hac : LocallyAbsolutelyContinuousOn (extChartAt I x ∘ γ) U) {e : E → F}
-    (he : ContDiffWithinAt ℝ 1 e (range I) (extChartAt I x (γ t))) :
-    ∃ V ∈ 𝓝[s] t, V ⊆ U ∧ LocallyAbsolutelyContinuousOn (e ∘ extChartAt I x ∘ γ) V := by
-  obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
+    (hac : LocallyAbsolutelyContinuousOn (extChartAt I x ∘ γ) U) {g : M → F}
+    (hg : ContDiffWithinAt ℝ 1 (g ∘ (extChartAt I x).symm) (range I) (extChartAt I x (γ t))) :
+    ∃ V ∈ 𝓝[s] t, LocallyAbsolutelyContinuousOn (g ∘ γ) V := by
+  obtain ⟨L, W, hW, hL⟩ := hg.exists_lipschitzOnWith I.convex_range
   have hcont : ContinuousWithinAt (extChartAt I x ∘ γ) s t :=
     (continuousAt_extChartAt' hx).comp_continuousWithinAt (hγ t ht)
   have hV : (extChartAt I x ∘ γ) ⁻¹' W ∈ 𝓝[s] t :=
     (tendsto_nhdsWithin_iff.2 ⟨hcont, .of_forall fun r ↦ by
       simp only [Function.comp_apply, extChartAt_coe, mem_range_self]⟩) hW
-  refine ⟨U ∩ (extChartAt I x ∘ γ) ⁻¹' W, inter_mem hU hV, inter_subset_left,
-    locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦ ?_⟩
-  exact hL.comp_absolutelyContinuousOnInterval (fun r hr ↦ (hab hr).2)
-    (hac.on_uIcc (hab.trans inter_subset_left))
+  have hsource : γ ⁻¹' (extChartAt I x).source ∈ 𝓝[s] t :=
+    hγ t ht ((isOpen_extChartAt_source x).mem_nhds hx)
+  have hcomp : LocallyAbsolutelyContinuousOn ((g ∘ (extChartAt I x).symm) ∘ extChartAt I x ∘ γ)
+      (U ∩ (extChartAt I x ∘ γ) ⁻¹' W) := locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦
+    hL.comp_absolutelyContinuousOnInterval (fun r hr ↦ (hab hr).2)
+      (hac.on_uIcc (hab.trans inter_subset_left))
+  refine ⟨U ∩ (extChartAt I x ∘ γ) ⁻¹' W ∩ γ ⁻¹' (extChartAt I x).source,
+    inter_mem (inter_mem hU hV) hsource, (hcomp.mono inter_subset_left).congr fun r hr ↦ ?_⟩
+  simp only [Function.comp_apply, (extChartAt I x).left_inv hr.2]
 
 /-- Absolute continuity of a curve near a parameter passes from one extended chart to another. -/
 private theorem exists_locallyAbsolutelyContinuousOn_extChartAt [IsManifold I 1 M] {x y : M}
@@ -98,14 +103,9 @@ private theorem exists_locallyAbsolutelyContinuousOn_extChartAt [IsManifold I 1 
     (h : ∃ U ∈ 𝓝[s] t, LocallyAbsolutelyContinuousOn (extChartAt I x ∘ γ) U) :
     ∃ U ∈ 𝓝[s] t, LocallyAbsolutelyContinuousOn (extChartAt I y ∘ γ) U := by
   obtain ⟨U, hU, hac⟩ := h
-  obtain ⟨V, hV, -, hacV⟩ := exists_locallyAbsolutelyContinuousOn_comp hγ ht hx hU hac
+  exact exists_locallyAbsolutelyContinuousOn_comp hγ ht hx hU hac
     (contDiffWithinAt_ext_coord_change (n := 1) y x
       ((extChartAt I x).mem_symm_trans_source hx hy))
-  have hsource : γ ⁻¹' (extChartAt I x).source ∈ 𝓝[s] t :=
-    hγ t ht ((isOpen_extChartAt_source x).mem_nhds hx)
-  refine ⟨V ∩ γ ⁻¹' (extChartAt I x).source, inter_mem hV hsource,
-    (hacV.mono inter_subset_left).congr fun r hr ↦ ?_⟩
-  simp only [Function.comp_apply, (extChartAt I x).left_inv hr.2]
 
 /-- **Chart independence.** A curve is locally absolutely continuous iff it is continuous and, near
 each parameter `t ∈ s`, absolutely continuous when read in the extended chart at `x t`, where `x t`
@@ -171,8 +171,8 @@ theorem of_inter_Iic_of_inter_Ici (hl : IsLocallyAbsolutelyContinuousCurveOn I �
         nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds htb))
       have htl : t ∈ s ∩ Iic b := ⟨ht, htb.le⟩
       exact ⟨(hl.1 t htl).mono_left hnhds.ge, hnhds ▸ hl.2 t htl⟩
-    · have htl : t ∈ s ∩ Iic t := ⟨ht, le_rfl⟩
-      have htr : t ∈ s ∩ Ici t := ⟨ht, le_rfl⟩
+    · have htl : t ∈ s ∩ Iic t := ⟨ht, mem_Iic.2 le_rfl⟩
+      have htr : t ∈ s ∩ Ici t := ⟨ht, mem_Ici.2 le_rfl⟩
       obtain ⟨U, hU, hacU⟩ := hl.2 t htl
       obtain ⟨V, hV, hacV⟩ := hr.2 t htr
       refine ⟨hunion ▸ (hl.1 t htl).union (hr.1 t htr), U ∩ Iic t ∪ V ∩ Ici t, ?_, ?_⟩
@@ -182,9 +182,9 @@ theorem of_inter_Iic_of_inter_Ici (hl : IsLocallyAbsolutelyContinuousCurveOn I �
       · refine .of_inter_Iic_of_inter_Ici (b := t) (hacU.mono ?_) (hacV.mono ?_)
         · rintro r ⟨hr | hr, hrt⟩
           · exact hr.1
-          · exact le_antisymm hrt hr.2 ▸ mem_of_mem_nhdsWithin htl hU
+          · exact le_antisymm (mem_Iic.1 hrt) (mem_Ici.1 hr.2) ▸ mem_of_mem_nhdsWithin htl hU
         · rintro r ⟨hr | hr, hrt⟩
-          · exact le_antisymm hr.2 hrt ▸ mem_of_mem_nhdsWithin htr hV
+          · exact le_antisymm (mem_Iic.1 hr.2) (mem_Ici.1 hrt) ▸ mem_of_mem_nhdsWithin htr hV
           · exact hr.1
     · have hnhds : 𝓝[s ∩ Ici b] t = 𝓝[s] t :=
         nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hbt))
@@ -224,13 +224,8 @@ theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     IsLocallyAbsolutelyContinuousCurveOn J (f ∘ γ) s := by
   refine ⟨fun t ht ↦ (hf t ht).continuousAt.comp_continuousWithinAt (h.1 t ht), fun t ht ↦ ?_⟩
   obtain ⟨U, hU, hac⟩ := h.2 t ht
-  obtain ⟨V, hV, -, hacV⟩ := exists_locallyAbsolutelyContinuousOn_comp h.1 ht
+  exact exists_locallyAbsolutelyContinuousOn_comp (g := extChartAt J (f (γ t)) ∘ f) h.1 ht
     (mem_extChartAt_source (γ t)) hU hac (contMDiffAt_iff.1 (hf t ht)).2
-  have hsource : γ ⁻¹' (extChartAt I (γ t)).source ∈ 𝓝[s] t :=
-    h.1 t ht (extChartAt_source_mem_nhds (γ t))
-  refine ⟨V ∩ γ ⁻¹' (extChartAt I (γ t)).source, inter_mem hV hsource,
-    (hacV.mono inter_subset_left).congr fun r hr ↦ ?_⟩
-  simp only [Function.comp_apply, (extChartAt I (γ t)).left_inv hr.2]
 
 /-- **Velocities.** A locally absolutely continuous curve on an interval in a finite-dimensional
 manifold is differentiable at almost every parameter. -/

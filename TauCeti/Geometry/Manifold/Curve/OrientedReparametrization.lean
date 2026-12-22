@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Order.LiminfLimsup
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 import TauCeti.Analysis.Holder.Jet.Bounds

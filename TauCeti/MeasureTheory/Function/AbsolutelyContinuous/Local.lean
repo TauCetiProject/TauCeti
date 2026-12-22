@@ -53,6 +53,7 @@ theorem locallyAbsolutelyContinuousOn_iff :
   Iff.rfl
 
 /-- On a compact interval, local absolute continuity is absolute continuity. -/
+@[simp]
 theorem locallyAbsolutelyContinuousOn_uIcc_iff :
     LocallyAbsolutelyContinuousOn f (uIcc a b) ↔ AbsolutelyContinuousOnInterval f a b :=
   ⟨fun h ↦ h Subset.rfl, fun h _ _ hab ↦ h.mono hab⟩
@@ -111,9 +112,11 @@ theorem of_forall_exists_mem_nhdsWithin
       refine ih.trans ?_
       obtain ⟨x, hx⟩ := hsub n
       refine hfo x fun r hr ↦ ?_
-      rw [uIcc_of_le (show (p n : ℝ) ≤ p (n + 1) from hmono n.le_succ)] at hr
+      rw [uIcc_of_le (Subtype.coe_le_coe.2 (hmono n.le_succ))] at hr
       have hrab : r ∈ Icc a b := ⟨(p n).property.1.trans hr.1, hr.2.trans (p (n + 1)).property.2⟩
-      exact ⟨hx (show (⟨r, hrab⟩ : Icc a b) ∈ Icc (p n) (p (n + 1)) from hr), hs hrab⟩
+      have hmem : (⟨r, hrab⟩ : Icc a b) ∈ Icc (p n) (p (n + 1)) :=
+        ⟨Subtype.coe_le_coe.1 hr.1, Subtype.coe_le_coe.1 hr.2⟩
+      exact ⟨hx hmem, hs hrab⟩
   exact hm m le_rfl ▸ key m
 
 /-- **Concatenation.** A function that is locally absolutely continuous on the parts of `s` on
