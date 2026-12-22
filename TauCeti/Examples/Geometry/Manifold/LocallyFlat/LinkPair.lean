@@ -166,12 +166,12 @@ private theorem support_linkCoords (z : ℝ × ℝ) :
   · rcases le_total z.1 0 with h | h <;> simp [linkCoords, h]
   · rcases le_total z.2 0 with h | h <;> simp [linkCoords, h]
 
-/-- The link point over a sphere point. -/
-private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 := by
-  let a := Finsupp.equivFunOnFinite.symm (linkCoords z.val)
-  obtain ⟨h13, h24, h0⟩ := support_linkCoords z.val
+/-- The barycentric coordinates over a sphere point are a point of the disk. -/
+private theorem linkCoords_mem_space (z : sphere (0 : ℝ × ℝ) 1) :
+    Finsupp.equivFunOnFinite.symm (linkCoords z.val) ∈ (standardGeometricComplex disk).space := by
+  set a := Finsupp.equivFunOnFinite.symm (linkCoords z.val)
+  obtain ⟨h13, h24, -⟩ := support_linkCoords z.val
   have hpos := abs_add_abs_pos z
-  have hface := union_zero_mem h13 h24
   have hsum : a.sum (fun _ r => r) = 1 := by
     rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_five]
     simp only [a, Finsupp.coe_equivFunOnFinite_symm, linkCoords]
@@ -181,20 +181,28 @@ private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 := b
         rw [← max_zero_add_max_neg_zero_eq_abs_self z.val.1,
           ← max_zero_add_max_neg_zero_eq_abs_self z.val.2]; ring]
     exact inv_mul_cancel₀ hpos.ne'
-  have hmem : a ∈ (standardGeometricComplex disk).space := by
-    refine TauCeti.mem_standardGeometricComplex_space_iff.mpr ⟨fun i => ?_, hsum,
-      disk.isRelLowerSet_faces.mem_of_le hface Finset.subset_union_left ?_⟩
-    · simp only [a, Finsupp.coe_equivFunOnFinite_symm, linkCoords, Pi.smul_apply, smul_eq_mul]
-      exact mul_nonneg (inv_nonneg.mpr hpos.le) (by fin_cases i <;> simp)
-    · rw [Finsupp.support_nonempty_iff]
-      intro h
-      simp [h] at hsum
-  refine ⟨⟨a, hmem⟩, (mem_geometricLink disk 0 _).mpr ⟨?_, ?_⟩⟩
-  · exact Finsupp.notMem_support_iff.mp h0
-  · exact (mem_closedStarRealization_iff disk).mpr hface
+  refine TauCeti.mem_standardGeometricComplex_space_iff.mpr ⟨fun i => ?_, hsum,
+    disk.isRelLowerSet_faces.mem_of_le (union_zero_mem h13 h24) Finset.subset_union_left ?_⟩
+  · simp only [a, Finsupp.coe_equivFunOnFinite_symm, linkCoords, Pi.smul_apply, smul_eq_mul]
+    exact mul_nonneg (inv_nonneg.mpr hpos.le) (by fin_cases i <;> simp)
+  · rw [Finsupp.support_nonempty_iff]
+    intro h
+    simp [h] at hsum
+
+/-- The point of the disk over a sphere point lies in the link of the centre. -/
+private theorem linkCoords_mem_geometricLink (z : sphere (0 : ℝ × ℝ) 1) :
+    (⟨_, linkCoords_mem_space z⟩ : Realization disk) ∈ geometricLink disk 0 := by
+  obtain ⟨h13, h24, h0⟩ := support_linkCoords z.val
+  exact (mem_geometricLink disk 0 _).mpr ⟨Finsupp.notMem_support_iff.mp h0,
+    (mem_closedStarRealization_iff disk).mpr (union_zero_mem h13 h24)⟩
+
+/-- The link point over a sphere point. -/
+private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 :=
+  ⟨⟨_, linkCoords_mem_space z⟩, linkCoords_mem_geometricLink z⟩
 
 private theorem ofSphere_apply (z : sphere (0 : ℝ × ℝ) 1) (i : Fin 5) :
-    (ofSphere z).val.val i = linkCoords z.val i := rfl
+    (ofSphere z).val.val i = linkCoords z.val i := by
+  simp only [ofSphere, Finsupp.coe_equivFunOnFinite_symm]
 
 private theorem toSphere_apply (y : geometricLink disk 0) :
     (toSphere y : ℝ × ℝ) = NormedSpace.normalize (planar y.val.val) :=
@@ -235,17 +243,26 @@ def linkHomeomorph : geometricLink disk 0 ≃ₜ sphere (0 : ℝ × ℝ) 1 :=
   toSphere.continuous.homeoOfEquivCompactToT2
     (f := ⟨toSphere, ofSphere, ofSphere_toSphere, toSphere_ofSphere⟩)
 
-/-- By construction, the inverse of the link homeomorphism is `ofSphere`. -/
+/-- The forward map of the link homeomorphism is `toSphere`, by
+`Continuous.toEquiv_homeoOfEquivCompactToT2`. -/
+private theorem linkHomeomorph_eq_toSphere (y : geometricLink disk 0) :
+    linkHomeomorph y = toSphere y := by
+  have := isCompact_iff_compactSpace.mp (disk.isCompact_geometricLink_of_finite 0 (Set.toFinite _))
+  rw [← Homeomorph.coe_toEquiv, linkHomeomorph, Continuous.toEquiv_homeoOfEquivCompactToT2,
+    Equiv.coe_fn_mk]
+
+/-- The inverse of the link homeomorphism is `ofSphere`. -/
 private theorem linkHomeomorph_symm_eq (z : sphere (0 : ℝ × ℝ) 1) :
-    linkHomeomorph.symm z = ofSphere z :=
-  rfl
+    linkHomeomorph.symm z = ofSphere z := by
+  rw [Homeomorph.symm_apply_eq, linkHomeomorph_eq_toSphere, toSphere_ofSphere]
 
 /-- The link homeomorphism is the normalized planar coordinate map
 `y ↦ (y₁ - y₃, y₂ - y₄) / ‖(y₁ - y₃, y₂ - y₄)‖`. -/
 theorem linkHomeomorph_apply (y : geometricLink disk 0) :
     (linkHomeomorph y : ℝ × ℝ) =
-      NormedSpace.normalize (y.val.val 1 - y.val.val 3, y.val.val 2 - y.val.val 4) :=
-  toSphere_apply y
+      NormedSpace.normalize (y.val.val 1 - y.val.val 3, y.val.val 2 - y.val.val 4) := by
+  rw [linkHomeomorph_eq_toSphere, toSphere_apply]
+  rfl
 
 /-- The inverse of the link homeomorphism: the link point with barycentric coordinates
 proportional to the positive and negative parts of the two planar coordinates. -/
