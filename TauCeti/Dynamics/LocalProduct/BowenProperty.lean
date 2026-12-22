@@ -13,19 +13,19 @@ public import TauCeti.Dynamics.LocalProduct
 
 Let `f` be a homeomorphism with hyperbolic local product structure (Bowen's axioms (A2) and (A3),
 `Homeomorph.HasHyperbolicLocalProductStructure`). Two orbit segments of `f` of length `n` that stay
-close to each other are exponentially close away from both ends: the bracket `z = [x, y]` of their
-initial points follows the orbit of `x` with an error decaying in forward time, and the orbit of
-`y` with an error decaying in backward time from the end of the segment. Hence the Birkhoff sums of
-a Hölder potential along the two segments differ by a constant independent of `n`: every Hölder
-potential has the Bowen property (`TauCeti.HasBowenProperty`), the regularity hypothesis of Bowen's
-uniqueness criterion for equilibrium states.
+close to each other are exponentially close away from both ends: some point `z ∈ W^s_δ(x)`, where
+`x` and `y` are the initial points, follows the orbit of `x` with an error decaying in forward time,
+and the orbit of `y` with an error decaying in backward time from the end of the segment. Hence the
+Birkhoff sums of a Hölder potential along the two segments differ by at most a constant independent
+of `n`: every Hölder potential has the Bowen property (`TauCeti.HasBowenProperty`), the regularity
+hypothesis of Bowen's uniqueness criterion for equilibrium states.
 
 No compactness is needed: only the two axioms are used.
 
 ## Main results
 
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_iterate_mem_localUnstableSet`: at
-  every scale `δ > 0`, close orbit segments of `x` and `y` have a common bracket: a point
+  every scale `δ > 0`, for close orbit segments of `x` and `y` there is a point
   `z ∈ W^s_δ(x)` with `f^[j] z ∈ W^u_δ(f^[j] y)` for every time `j` of the segment.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_geometric_tracking`: the exponential
   estimates for this point `z`.
@@ -51,10 +51,9 @@ namespace Homeomorph.HasHyperbolicLocalProductStructure
 
 variable {X : Type*} [PseudoMetricSpace X] {f : X ≃ₜ X}
 
-/-- **One bracket for a whole orbit segment.** For every `δ > 0` there is `ε > 0` such that, if the
-orbits of `x` and `y` stay `ε`-close at the times `0, …, n - 1`, then some `z ∈ W^s_δ(x)` has
-`f^[j] z ∈ W^u_δ(f^[j] y)` at all these times. In terms of the bracket, `z = [x, y]` satisfies
-`f^[j] z = [f^[j] x, f^[j] y]`. -/
+/-- **One intersection point for a whole orbit segment.** For every `δ > 0` there is `ε > 0` such
+that, if the orbits of `x` and `y` stay `ε`-close at the times `0, …, n - 1`, then some
+`z ∈ W^s_δ(x)` has `f^[j] z ∈ W^u_δ(f^[j] y)` at all these times. -/
 theorem exists_forall_iterate_mem_localUnstableSet (hf : f.HasHyperbolicLocalProductStructure)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ ε > 0, ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (f^[j] x) (f^[j] y) ≤ ε) →

@@ -48,7 +48,7 @@ theorem lipschitzWith_toNat_zero : LipschitzWith 1 fun x : ℤ → Bool ↦ ((x 
     rw [hdist, hi, pow_zero]
     cases x 0 <;> cases y 0 <;> simp
 
-/-- **Check**: the Birkhoff sums of `x ↦ x 0` along two orbit segments that stay `1/2`-close are
+/-- The Birkhoff sums of `x ↦ x 0` along two orbit segments that stay `1/2`-close are
 equal, so the Bowen property holds with the constant `0`. -/
 theorem birkhoffSum_toNat_zero_eq {n : ℕ} {x y : ℤ → Bool}
     (h : ∀ j < n, dist ((shiftHomeomorph (1 : ℤ))^[j] x) ((shiftHomeomorph (1 : ℤ))^[j] y) ≤
@@ -134,7 +134,7 @@ private theorem birkhoffSum_invFirstTrueIndex_single (n m : ℕ) :
   · simp only [shift_apply, nsmul_eq_mul, mul_one, decide_eq_false_iff_not]
     omega
 
-/-- **Check**: the continuous potential `invFirstTrueIndex` does not have the Bowen property for
+/-- The continuous potential `invFirstTrueIndex` does not have the Bowen property for
 the full shift. The constant sequence `false` and the sequence whose only `true` is at `n + m` stay
 `(1/2)^(m+1)`-close at the times `0, …, n - 1`, and their Birkhoff sums differ by the partial sum
 `1 / (m + 1) + ⋯ + 1 / (m + n)` of the harmonic series. -/
@@ -163,7 +163,7 @@ theorem not_hasBowenProperty_invFirstTrueIndex :
   push_cast
   ring
 
-/-- **Check**: the potential `invFirstTrueIndex` is not Hölder continuous with any positive
+/-- The potential `invFirstTrueIndex` is not Hölder continuous with any positive
 exponent, since Hölder potentials of the full shift have the Bowen property. -/
 theorem not_holderWith_invFirstTrueIndex {C θ : ℝ≥0} (hθ : 0 < θ) :
     ¬ HolderWith C θ invFirstTrueIndex :=
