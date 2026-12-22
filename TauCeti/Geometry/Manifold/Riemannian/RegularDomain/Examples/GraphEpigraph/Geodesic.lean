@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
 
@@ -48,9 +47,8 @@ theorem isGeodesicCurveOnFrom_graphEpigraph_iff (hw : ContDiff ℝ ∞ w) {γ : 
       EqOn (fun t ↦ (γ t : ℝ²))
         (fun t ↦ (p : ℝ²) + t • NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : ℝ²)
           (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²) (Subtype.val : graphEpigraph w → ℝ²) p v)) s :=
-  (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff (contMDiff_graphSub hw)
+  isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul (contMDiff_graphSub hw)
     (isRegularValue_graphSub (hw.differentiable (by simp)) 0)
-    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2))).symm.trans
-      (Manifold.isGeodesicCurveOnFrom_iff_eqOn_add_smul hs hs' h0)
+    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) hs hs' h0
 
 end TauCeti

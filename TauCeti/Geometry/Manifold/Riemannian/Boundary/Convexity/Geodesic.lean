@@ -153,10 +153,10 @@ theorem mem_interior_of_isGeodesicCurveOnFrom (hconv : IsStrictlyConvexBoundary 
   have hvel : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Icc 0 T) 0 = v :=
     eq_of_heq hγ.velocity_heq
   subst hvel
-  -- On `[0, T]` the curve `γ` agrees with the constant curve at `γ 0`, whose derivative is `0`.
+  -- On `[0, T]` the curve `γ` agrees with the constant curve at `γ 0`, which has zero velocity.
   refine hv ?_
   rw [Manifold.curveVelocityWithin_apply, mfderivWithin_congr_of_mem (I := 𝓘(ℝ))
-    (f := fun _ ↦ γ 0) hconst hγ.zero_mem, mfderivWithin_const, ContinuousLinearMap.comp_zero]
-  exact zero_apply _
+    (f := fun _ ↦ γ 0) hconst hγ.zero_mem, ← Manifold.curveVelocityWithin_apply,
+    Manifold.curveVelocityWithin_const]
 
 end TauCeti
