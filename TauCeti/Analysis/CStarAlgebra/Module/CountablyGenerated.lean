@@ -10,9 +10,9 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
-public import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Countably generated Hilbert C⋆-modules
@@ -65,8 +65,8 @@ module-compact operators, that is, to the existence of a strictly positive eleme
   C⋆-algebra `⋆`-isomorphic to `K_A(E)`.
 * `CStarModule.IsCountablyGenerated.separableSpace`: a countably generated module over a separable
   C⋆-algebra is separable. In particular a Hilbert space countably generated over `ℂ` is
-  separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital
-  (`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`).
+  separable, so for a nonseparable Hilbert space `H` the algebra `K(H)` is not σ-unital:
+  `TauCeti.AdjointableMap.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`.
 
 ## References
 
@@ -163,12 +163,11 @@ theorem isCountablyGenerated_of_separableSpace [CompleteSpace E]
   exact ⟨y '' s, hs.image y, hd.mono fun x hx ↦
     Submodule.subset_span ⟨_, y x, Set.mem_image_of_mem y hx, hy x⟩⟩
 
-/-- A countably generated Hilbert C⋆-module over a separable C⋆-algebra is separable: the vectors
-`a • x`, `a : A`, `x ∈ s`, form a separable set since `a ↦ a • x` is continuous, so their dense
-complex span is separable. Over a separable `A` this is the converse of
-`CStarModule.isCountablyGenerated_of_separableSpace`. -/
+/-- A countably generated Hilbert C⋆-module over a separable C⋆-algebra is separable. Over a
+separable `A` this is the converse of `CStarModule.isCountablyGenerated_of_separableSpace`. -/
 theorem IsCountablyGenerated.separableSpace [TopologicalSpace.SeparableSpace A]
     (h : IsCountablyGenerated A E) : TopologicalSpace.SeparableSpace E := by
+  -- the vectors `a • x`, `x ∈ s`, form a separable set whose complex span is dense
   obtain ⟨s, hs, hd⟩ := h
   have := hs.to_subtype
   have hset : {z | ∃ a : A, ∃ x ∈ s, a • x = z} = ⋃ x : s, Set.range fun a : A ↦ a • (x : E) := by
@@ -177,18 +176,11 @@ theorem IsCountablyGenerated.separableSpace [TopologicalSpace.SeparableSpace A]
     exact ⟨fun ⟨a, x, hx, hz⟩ ↦ ⟨x, hx, a, hz⟩, fun ⟨x, hx, a, hz⟩ ↦ ⟨a, x, hx, hz⟩⟩
   refine TopologicalSpace.IsSeparable.separableSpace_of_dense_span ?_ hd
   rw [hset]
-  refine .iUnion fun x ↦ TopologicalSpace.isSeparable_range ?_
-  -- `a ↦ a • x` is additive and bounded by `‖x‖`
-  let f : A →+ E :=
-    { toFun := (· • (x : E))
-      map_zero' := (smulWithZero A E).zero_smul (x : E)
-      map_add' := fun a b ↦ CStarModule.add_smul a b (x : E) }
-  exact AddMonoidHomClass.continuous_of_bound f ‖(x : E)‖ fun a ↦
-    (CStarModule.norm_smul_le a (x : E)).trans_eq (mul_comm _ _)
+  exact .iUnion fun x ↦ TopologicalSpace.isSeparable_range (continuous_id.smul continuous_const)
 
 omit [StarOrderedRing A] in
 /-- Countable generation passes to a module embedded by an adjointable isometry `V`
-(`V* ∘ V = id`): the adjoint `V*` is onto. -/
+(`V* ∘ V = id`). -/
 theorem IsCountablyGenerated.of_adjoint_comp_self_eq_id {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [SMul A F] [CStarModule A F] {V : AdjointableMap A E F}
     (hV : V.adjoint.comp V = .id A E) (h : IsCountablyGenerated A F) :
@@ -298,9 +290,11 @@ theorem isCountablyGenerated_iff_of_starAlgEquiv [CompleteSpace E] {B : Type*}
   exact ⟨fun ⟨k, hk⟩ => ⟨f k, hk.map f hf⟩,
     fun ⟨b, hb⟩ => ⟨g b, hb.map g hg⟩⟩
 
+end CStarModule
+
 /-! ### Hilbert spaces -/
 
-section HilbertSpace
+namespace TauCeti.AdjointableMap
 
 open scoped WithCStarModule
 
@@ -311,8 +305,6 @@ it has no strictly positive element. -/
 theorem not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace [CompleteSpace H]
     (hH : ¬ TopologicalSpace.SeparableSpace H) :
     ¬ ∃ k : compactOperatorIdeal ℂ H, CStarAlgebra.IsStrictlyPositive k := fun h ↦
-  hH (isCountablyGenerated_of_exists_isStrictlyPositive h).separableSpace
+  hH (CStarModule.isCountablyGenerated_of_exists_isStrictlyPositive h).separableSpace
 
-end HilbertSpace
-
-end CStarModule
+end TauCeti.AdjointableMap

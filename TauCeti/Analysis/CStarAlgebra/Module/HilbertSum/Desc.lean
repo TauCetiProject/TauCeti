@@ -16,10 +16,14 @@ When the modules `E i` and `F` are complete, a family of adjointable maps `T i :
 `x ↦ ∑' i, T i (x i)`, the norm-convergent sum of the maps `T i ∘ (single i)*`. It restricts to
 `T i` on the `i`-th summand, and its adjoint is `y ↦ ((T i)* y)_i`.
 
-An adjointable map restricting to each `T i` can exist without norm summability: the identity of
-`hilbertSum A E` restricts to the isometries `single A E i`. But `desc` only assembles summable
-families; otherwise it is the junk value `0`, and for an arbitrary family the pointwise sum
-`x ↦ ∑' i, T i (x i)` need not define a bounded map.
+The map `desc T` is defined for every family as the sum of the operator series
+`∑' i, T i ∘ (single i)*` in `AdjointableMap A (hilbertSum A E) F`, and it is the junk value `0`
+when that series does not converge. Norm summability `∑ i, ‖T i‖ < ∞` is the sufficient condition
+under which the API lemmas (`TauCeti.hilbertSum.hasSum_desc`, `TauCeti.hilbertSum.desc_apply`, …)
+describe it. The series can converge without norm summability, and an adjointable map restricting
+to each `T i` can exist without it: the identity of `hilbertSum A E` restricts to the isometries
+`single A E i`. For an arbitrary family the pointwise sum `x ↦ ∑' i, T i (x i)` need not define a
+bounded map.
 
 ## Main declarations
 
@@ -28,9 +32,9 @@ families; otherwise it is the junk value `0`, and for an arbitrary family the po
 * `TauCeti.hilbertSum.desc_single_apply`, `TauCeti.hilbertSum.desc_comp_single`: its restriction
   to a summand.
 * `TauCeti.hilbertSum.adjoint_desc_apply`: the coordinates of its adjoint.
-* `TauCeti.hilbertSum.adjointableMap_ext`, `TauCeti.hilbertSum.eq_desc`: an adjointable map out of
-  the Hilbert direct sum is determined by its restrictions to the summands, so `desc T` is the
-  unique map restricting to each `T i`.
+* `TauCeti.hilbertSum.eq_desc`: since an adjointable map out of the Hilbert direct sum is
+  determined by its restrictions to the summands (`TauCeti.hilbertSum.adjointableMap_ext`),
+  `desc T` is the unique map restricting to each `T i`.
 
 ## References
 
@@ -57,15 +61,6 @@ is `x ↦ ∑' i, T i (x i)` (`TauCeti.hilbertSum.hasSum_desc_apply`). If the su
 `desc T` is the junk value `0`. -/
 noncomputable def desc (T : ∀ i, AdjointableMap A (E i) F) : AdjointableMap A (hilbertSum A E) F :=
   ∑' i, (T i).comp (single A E i).adjoint
-
-/-- Adjointable maps out of the Hilbert direct sum that agree on every summand are equal. -/
-@[ext]
-theorem adjointableMap_ext {S S' : AdjointableMap A (hilbertSum A E) F}
-    (h : ∀ i, S.comp (single A E i) = S'.comp (single A E i)) : S = S' :=
-  AdjointableMap.ext fun x ↦ ((hasSum_single x).map S S.continuous).unique <| by
-    convert (hasSum_single x).map S' S'.continuous using 1
-    funext i
-    simpa using DFunLike.congr_fun (h i) (x i)
 
 variable [∀ i, CompleteSpace (E i)] [CompleteSpace F]
 

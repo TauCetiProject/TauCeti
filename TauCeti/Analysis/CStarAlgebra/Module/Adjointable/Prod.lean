@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
+import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 
 /-!
 # Coordinate inclusions of the direct sum of two Hilbert C⋆-modules
@@ -24,6 +25,7 @@ This is the two-factor companion of `TauCeti.Analysis.CStarAlgebra.Module.Adjoin
 * `TauCeti.AdjointableMap.inl`, `TauCeti.AdjointableMap.inr`: the inclusions of the summands.
 * `TauCeti.AdjointableMap.adjoint_inl_apply`, `TauCeti.AdjointableMap.adjoint_inr_apply`: their
   adjoints are the coordinate projections.
+* `TauCeti.AdjointableMap.norm_inl`, `TauCeti.AdjointableMap.norm_inr`: they preserve norms.
 * `TauCeti.AdjointableMap.inl_comp_adjoint_add_inr_comp_adjoint`: the range projections of the
   inclusions sum to the identity.
 
@@ -92,6 +94,14 @@ variable {A E F}
 @[simp] theorem adjoint_inl_comp_inr : (inl A E F).adjoint.comp (inr A E F) = 0 := by
   ext y
   simp
+
+/-- The inclusion of the first summand preserves norms. -/
+theorem norm_inl (x : E) : ‖inl A E F x‖ = ‖x‖ :=
+  norm_map_of_adjoint_comp_self_eq_id adjoint_inl_comp_inl x
+
+/-- The inclusion of the second summand preserves norms. -/
+theorem norm_inr (y : F) : ‖inr A E F y‖ = ‖y‖ :=
+  norm_map_of_adjoint_comp_self_eq_id adjoint_inr_comp_inr y
 
 /-- Every vector of the direct sum is the sum of its included coordinates. -/
 theorem inl_fst_add_inr_snd (z : C⋆ᵐᵒᵈ(A, E × F)) : inl A E F z.1 + inr A E F z.2 = z :=

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Complemented
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.HilbertSum
 public import TauCeti.Analysis.CStarAlgebra.Module.CountablyGenerated.Self
 
@@ -22,9 +23,9 @@ A countable Hilbert direct sum of countably generated modules is countably gener
 (`CStarModule.IsCountablyGenerated.hilbertSum`). Consequently `H_A` is countably generated exactly
 when `A` is σ-unital, that is, has a strictly positive element
 (`TauCeti.standardModule.isCountablyGenerated_iff`). For a C⋆-algebra that is not σ-unital, such as
-`K(H)` for a nonseparable Hilbert space `H`
-(`CStarModule.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`), the
-standard module is not countably generated.
+`K(H)` for a nonseparable Hilbert space `H` (by
+`TauCeti.AdjointableMap.not_exists_isStrictlyPositive_compactOperatorIdeal_of_not_separableSpace`),
+the standard module is not countably generated.
 
 The standard module absorbs `A^n` explicitly, through the shift
 `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`, a unitary `A^n ⊕ H_A ≅ H_A`
@@ -35,6 +36,8 @@ The standard module absorbs `A^n` explicitly, through the shift
 * `TauCeti.standardModule`: the standard module `H_A`.
 * `TauCeti.standardModule.isCountablyGenerated_iff`: `H_A` is countably generated if and only if
   `A` is σ-unital.
+* `TauCeti.standardModule.isCountablyGenerated_of_isOrthogonallyComplemented`: over a σ-unital `A`,
+  every orthogonally complemented submodule of `H_A` is countably generated.
 * `TauCeti.standardModule.shiftUnitary`: the shift `A^n ⊕ H_A ≅ H_A`.
 
 ## References
@@ -92,6 +95,14 @@ theorem isCountablyGenerated_iff :
   exact ⟨.of_adjoint_comp_self_eq_id
     (hilbertSum.adjoint_single_comp_single (A := Aᵐᵒᵖ) (E := fun _ : ℕ ↦ A) 0),
     fun h ↦ .hilbertSum fun _ ↦ h⟩
+
+/-- Over a σ-unital C⋆-algebra `A`, every orthogonally complemented submodule of the standard module
+`H_A` is countably generated. -/
+theorem isCountablyGenerated_of_isOrthogonallyComplemented
+    (hA : ∃ a : A, CStarAlgebra.IsStrictlyPositive a)
+    {F : CStarSubmodule Aᵐᵒᵖ (standardModule A)} (hF : F.IsOrthogonallyComplemented) :
+    CStarModule.IsCountablyGenerated Aᵐᵒᵖ F :=
+  (isCountablyGenerated_iff.mpr hA).of_isOrthogonallyComplemented hF
 
 /-! ### The shift -/
 

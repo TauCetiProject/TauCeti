@@ -48,6 +48,8 @@ C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
   the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`) and
   a closed subspace containing every summand is everything
   (`TauCeti.hilbertSum.eq_top_of_isClosed_of_single_mem`).
+* `TauCeti.hilbertSum.adjointableMap_ext`: an adjointable map out of the Hilbert direct sum is
+  determined by its restrictions to the summands.
 * `TauCeti.hilbertSum.piUnitary`: over a finite index set, the Hilbert direct sum is unitarily
   isomorphic to Mathlib's finite direct sum `C⋆ᵐᵒᵈ(A, Π i, E i)`.
 
@@ -488,6 +490,16 @@ theorem eq_top_of_isClosed_of_single_mem {N : Submodule ℂ (hilbertSum A E)}
     N = ⊤ :=
   eq_top_iff.mpr fun x _ ↦ hN.mem_of_tendsto (hasSum_single x)
     (Eventually.of_forall fun _ ↦ N.sum_mem fun i _ ↦ h i (x i))
+
+/-- Adjointable maps out of the Hilbert direct sum that agree on every summand are equal. -/
+@[ext]
+theorem adjointableMap_ext {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F]
+    [CStarModule A F] {S S' : AdjointableMap A (hilbertSum A E) F}
+    (h : ∀ i, S.comp (single A E i) = S'.comp (single A E i)) : S = S' :=
+  AdjointableMap.ext fun x ↦ ((hasSum_single x).map S S.continuous).unique <| by
+    convert (hasSum_single x).map S' S'.continuous using 1
+    funext i
+    simpa using DFunLike.congr_fun (h i) (x i)
 
 end Single
 
