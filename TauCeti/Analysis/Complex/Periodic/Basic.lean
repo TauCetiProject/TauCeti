@@ -243,6 +243,13 @@ theorem hasDerivAt_qParam (h : ℝ) (z : ℂ) :
   simpa only [Function.Periodic.qParam, id_eq, mul_one] using!
     (((hasDerivAt_id z).const_mul (2 * (π : ℂ) * I)).div_const h).cexp
 
+/-- The derivative of the rescaled cusp parameter `z ↦ qParam h (r * z)`. -/
+theorem hasDerivAt_qParam_mul (h : ℝ) (r z : ℂ) :
+    HasDerivAt (fun w ↦ 𝕢 h (r * w)) (2 * π * I * r / (h : ℂ) * 𝕢 h (r * z)) z := by
+  convert (hasDerivAt_qParam h (r * z)).comp z (hasDerivAt_const_mul r) using 1
+  · rfl
+  · ring
+
 /-- The derivative of the `q`-parameter, in rewrite form. -/
 @[simp]
 theorem deriv_qParam (h : ℝ) (z : ℂ) : deriv (𝕢 h) z = 𝕢 h z * (2 * π * I / h) :=
