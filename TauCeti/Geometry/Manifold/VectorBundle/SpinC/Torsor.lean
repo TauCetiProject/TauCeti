@@ -31,20 +31,18 @@ topological principal circle bundle
 (`TauCeti.SpinCStructure.exists_twist_equiv_iff_fiberOrientation_eq`), which is equivalent to a
 smooth one (`TauCeti.exists_contMDiffFiberBundle_equiv`).
 
-Torsion classes act freely as well, although twisting by `L` changes the first Chern class of the
-determinant line by twice that of `L` (`TauCeti.SpinCStructure.firstChernClass_twist`), which
-vanishes when that class is `2`-torsion.
+The action is free without a torsion hypothesis: twisting by a bundle whose transition class is a
+nonzero torsion class also changes the isomorphism class. The effect of twisting on the first Chern
+class of the determinant line is `TauCeti.SpinCStructure.firstChernClass_twist`, stated with the
+first Chern class of the Hermitian line associated with `L`.
 
-The action depends on the smooth structure of `M` only through its definition, but the model with
-corners cannot be inferred from `H²(M; ℤ)`, so the action and the torsor are reducible definitions
-with the model as an explicit argument, not global instances.
+The model with corners cannot be inferred from `H²(M; ℤ)`, so the action and the torsor are
+definitions with the model as an explicit argument, not global instances.
 
 ## Main definitions
 
 * `TauCeti.SpinCStructure.IsoClass`: the isomorphism classes of `Spinᶜ` structures on `V`.
 * `TauCeti.SpinCStructure.IsoClass.fiberOrientation`: the orientation of `V` induced by a class.
-* `TauCeti.SpinCStructure.twistClass`: the twist of a class of `Spinᶜ` structures by a class of
-  `H²(M; ℤ)`.
 * `TauCeti.SpinCStructure.isoClassAddAction`: the action of `H²(M; ℤ)` by twisting.
 * `TauCeti.SpinCStructure.isoClassAddTorsor`: the torsor of classes with a fixed orientation.
 
@@ -200,12 +198,12 @@ private theorem existsUnique_twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) :
   exact IsoClass.mk_eq_mk_iff.2 (nonempty_twist_equiv_twist L Q φ ψ)
 
 /-- The class of the twists of the structures in `c` by circle bundles of transition class `a`. -/
-def twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) : IsoClass F V n :=
+private def twistClass (a : H²(M; ℤ)) (c : IsoClass F V n) : IsoClass F V n :=
   (existsUnique_twistClass IM a c).choose
 
 /-- The twist of the class of `s` by the transition class of a smooth principal circle bundle `L` is
 the class of `s.twist L`. -/
-theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Circle L)]
+private theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Circle L)]
     [∀ x, TopologicalSpace (L x)] [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)]
     [PrincipalBundle Circle L] [ContMDiffFiberBundle ∞ Circle L IM (𝓡 1)]
     (s : SpinCStructure F V n) :
@@ -213,8 +211,7 @@ theorem twistClass_mk (L : M → Type) [TopologicalSpace (TotalSpace Circle L)]
   ((existsUnique_twistClass IM _ _).choose_spec.1 L s rfl rfl).symm
 
 /-- Twisting by the zero class changes no class of `Spinᶜ` structures. -/
-@[simp]
-theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c = c := by
+private theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c = c := by
   obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
   obtain ⟨Q, _, _, _, _, _, _, hQ⟩ := exists_circleBundleTransitionClass_eq IM (0 : H²(M; ℤ))
   rw [← hQ, twistClass_mk]
@@ -222,7 +219,7 @@ theorem twistClass_zero (c : IsoClass F V n) : twistClass IM (0 : H²(M; ℤ)) c
     ((s.nonempty_twist_equiv_self_iff_circleBundleTransitionClass_eq_zero IM Q).2 hQ)
 
 /-- Twisting by a sum of classes is twisting by one and then by the other. -/
-theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
+private theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
     twistClass IM (a + b) c = twistClass IM a (twistClass IM b c) := by
   obtain ⟨s, rfl⟩ := IsoClass.mk_surjective c
   obtain ⟨P, _, _, _, _, _, _, rfl⟩ := exists_circleBundleTransitionClass_eq IM a
@@ -234,7 +231,8 @@ theorem twistClass_add (a b : H²(M; ℤ)) (c : IsoClass F V n) :
 transition class of a smooth principal circle bundle `L` sends the class of `s` to that of
 `s.twist L` (`TauCeti.SpinCStructure.circleBundleTransitionClass_vadd_mk`). It is not an instance,
 since the model with corners cannot be inferred. -/
-abbrev isoClassAddAction : AddAction (H²(M; ℤ)) (IsoClass F V n) where
+@[implicit_reducible]
+def isoClassAddAction : AddAction (H²(M; ℤ)) (IsoClass F V n) where
   vadd := twistClass IM
   zero_vadd := twistClass_zero IM
   add_vadd := twistClass_add IM

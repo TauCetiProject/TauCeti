@@ -12,15 +12,14 @@ public import TauCeti.Topology.FiberBundle.Principal.Equiv
 # Topological principal bundles as `C^0` principal bundles
 
 Every fibre bundle over a charted space is a `C^0` fibre bundle
-(`TauCeti.contMDiffFiberBundle_zero`), because its coordinate changes are continuous. For principal
-bundles, equivariant isomorphisms which are `C^0` for the charts through the fibre are the same as
-equivalences of topological principal bundles (`TauCeti.PrincipalBundle.Equiv`). Results about `C^n`
-principal bundles that hold for every regularity `n`, such as the classification by nonabelian Čech
-`H¹`, therefore apply to topological principal bundles by taking `n = 0`.
+(`TauCeti.ContMDiffFiberBundle.zero`). For principal bundles, equivariant
+isomorphisms which are `C^0` for the charts through the fibre are the same as equivalences of
+topological principal bundles (`TauCeti.PrincipalBundle.Equiv`). Results about `C^n` principal
+bundles that hold for every regularity `n`, such as the classification by nonabelian Čech `H¹`,
+therefore apply to topological principal bundles by taking `n = 0`.
 
 ## Main results
 
-* `TauCeti.contMDiffFiberBundle_zero`: every fibre bundle is `C^0`.
 * `TauCeti.PrincipalBundle.Equiv.ofContMDiff`: a `C^n` equivariant isomorphism of principal bundles
   is an equivalence of topological principal bundles.
 * `TauCeti.PrincipalBundle.nonempty_equiv_iff_exists_contMDiff_zero`: two principal bundles are
@@ -38,21 +37,6 @@ namespace TauCeti
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
   (IB : ModelWithCorners 𝕜 EB HB) {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-
-/-- **Every fibre bundle is a `C^0` fibre bundle**: its coordinate changes are continuous. -/
-theorem contMDiffFiberBundle_zero {EF : Type*} [NormedAddCommGroup EF] [NormedSpace 𝕜 EF]
-    {HF : Type*} [TopologicalSpace HF] (IF : ModelWithCorners 𝕜 EF HF)
-    (F : Type*) [TopologicalSpace F] [ChartedSpace HF F] (E : B → Type*)
-    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] :
-    ContMDiffFiberBundle 0 F E IB IF where
-  contMDiffOn_coordChange e e' _ _ := contMDiffOn_zero_iff.2 <| by
-    have h : ContinuousOn (fun p : B × F ↦ e' (e.toOpenPartialHomeomorph.symm p))
-        ((e.baseSet ∩ e'.baseSet) ×ˢ Set.univ) :=
-      e'.continuousOn.comp (e.toOpenPartialHomeomorph.continuousOn_symm.mono fun p hp ↦
-          e.mem_target.2 hp.1.1)
-        fun p hp ↦ e'.mem_source.2 (by rw [e.proj_symm_apply' hp.1.1]; exact hp.1.2)
-    refine (continuous_snd.comp_continuousOn h).congr fun p hp ↦ ?_
-    rw [Function.comp_apply, ← e.mk_coordChange e' hp.1.1 hp.1.2]
 
 namespace PrincipalBundle
 

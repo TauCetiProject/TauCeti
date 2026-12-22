@@ -63,7 +63,7 @@ The classification of principal bundles by this set is in
 * `TauCeti.NonabelianCechH1`: the nonabelian Čech `H¹` of a cover, with
   `TauCeti.NonabelianCechH1.refine` its refinement maps, `TauCeti.NonabelianCechH1.map` its
   pushforward along `C^n` group homomorphisms, `TauCeti.NonabelianCechH1.comap` its pullback
-  along `C^n` maps, `TauCeti.NonabelianCechH1.ofLe` the map which forgets regularity, and
+  along `C^n` maps, `TauCeti.NonabelianCechH1.ofLE` the map which forgets regularity, and
   `TauCeti.NonabelianCechH1.lift` descending cohomology-invariant functions of cocycles to it.
 * `TauCeti.NonabelianCechH1.instCommGroup`: for a commutative Lie group, the group of classes
   under the pointwise product of cocycles (`TauCeti.NonabelianCechH1.mk_mul`,
@@ -297,20 +297,31 @@ theorem mk_eq_one_iff {c : ι → ι → B → G} {hc : IsContMDiffGroupCocycle 
 
 /-- The map from the nonabelian Čech `H¹` of `C^n` cocycles to that of `C^m` cocycles for `m ≤ n`,
 which forgets regularity: it sends the class of a `C^n` cocycle to the class of the same cocycle. -/
-def ofLe {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
+def ofLE {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
     NonabelianCechH1 IB IG n G U → NonabelianCechH1 IB IG m G U :=
   lift (fun c hc ↦ mk c (hc.of_le hmn)) fun _ _ _ _ h ↦ mk_eq_mk_iff.2 (h.of_le hmn)
 
 @[simp]
-theorem ofLe_mk {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) (c : ι → ι → B → G)
-    (hc : IsContMDiffGroupCocycle IB IG n U c) : ofLe hmn (mk c hc) = mk c (hc.of_le hmn) :=
+theorem ofLE_mk {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) (c : ι → ι → B → G)
+    (hc : IsContMDiffGroupCocycle IB IG n U c) : ofLE hmn (mk c hc) = mk c (hc.of_le hmn) :=
   (rfl)
 
 /-- Forgetting regularity preserves the base point. -/
 @[simp]
-theorem ofLe_one {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
-    ofLe hmn (1 : NonabelianCechH1 IB IG n G U) = 1 :=
+theorem ofLE_one {m : ℕ∞ω} [LieGroup IG m G] (hmn : m ≤ n) :
+    ofLE hmn (1 : NonabelianCechH1 IB IG n G U) = 1 :=
   (rfl)
+
+/-- Keeping the regularity is the identity. -/
+@[simp]
+theorem ofLE_rfl (x : NonabelianCechH1 IB IG n G U) : ofLE le_rfl x = x :=
+  ind (fun _ _ ↦ rfl) x
+
+/-- Forgetting regularity in two steps is forgetting it at once. -/
+@[simp]
+theorem ofLE_ofLE {l m : ℕ∞ω} [LieGroup IG l G] [LieGroup IG m G] (hlm : l ≤ m) (hmn : m ≤ n)
+    (x : NonabelianCechH1 IB IG n G U) : ofLE hlm (ofLE hmn x) = ofLE (hlm.trans hmn) x :=
+  ind (fun _ _ ↦ rfl) x
 
 /-- The **refinement map** of nonabelian Čech `H¹` along a refinement `V k ⊆ U (τ k)`: it restricts
 a cocycle `c` on `U` to the cocycle `(k, l) ↦ c (τ k) (τ l)` on `V`. By
@@ -487,16 +498,22 @@ theorem mk_mul (hc : IsContMDiffGroupCocycle IB IG n U c)
     mk c hc * mk c' hc' = mk (c * c') (hc.mul hc') :=
   (rfl)
 
-/-- Forgetting regularity is a group homomorphism. -/
+/-- Forgetting regularity commutes with products. -/
 @[simp]
-theorem ofLe_mul {m : ℕ∞ω} [LieGroup IG m A] (hmn : m ≤ n) (x y : NonabelianCechH1 IB IG n A U) :
-    ofLe hmn (x * y) = ofLe hmn x * ofLe hmn y :=
+theorem ofLE_mul {m : ℕ∞ω} [LieGroup IG m A] (hmn : m ≤ n) (x y : NonabelianCechH1 IB IG n A U) :
+    ofLE hmn (x * y) = ofLE hmn x * ofLE hmn y :=
   ind (fun _ _ ↦ ind (fun _ _ ↦ rfl) y) x
 
 /-- The inverse of the class of a cocycle is the class of its pointwise inverse. -/
 @[simp]
 theorem mk_inv (hc : IsContMDiffGroupCocycle IB IG n U c) : (mk c hc)⁻¹ = mk c⁻¹ hc.inv :=
   (rfl)
+
+/-- Forgetting regularity commutes with inverses. -/
+@[simp]
+theorem ofLE_inv {m : ℕ∞ω} [LieGroup IG m A] (hmn : m ≤ n) (x : NonabelianCechH1 IB IG n A U) :
+    ofLE hmn x⁻¹ = (ofLE hmn x)⁻¹ :=
+  ind (fun _ _ ↦ rfl) x
 
 /-- **The group of classes.** For a commutative Lie group `A`, the nonabelian Čech `H¹` is a
 commutative group under the pointwise product of cocycles, with unit the base point `1`. For
