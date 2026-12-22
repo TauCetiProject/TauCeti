@@ -36,21 +36,6 @@ namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
 
-private theorem symmetrizer_mul_form_coroot (T : D.ToralForm) (i : ι) (y : Y) :
-    (D.symmetrizer i : ℤ) * T.form (D.coroot i) y = T.scale * D.pairing (D.root i) y := by
-  rw [← T.form_simpleTorus, simpleTorus_def, map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-
-/-- The simple coreflections are self-adjoint for a toral form. -/
-private theorem form_coreflection_left (T : D.ToralForm) (i : ι) (y z : Y) :
-    T.form (D.coreflection i y) z = T.form y (D.coreflection i z) := by
-  have hd : (D.symmetrizer i : ℤ) ≠ 0 := by exact_mod_cast (D.symmetrizer_pos i).ne'
-  refine mul_left_cancel₀ hd ?_
-  have hs : T.form y (D.coroot i) = T.form (D.coroot i) y := T.isSymm.eq _ _
-  simp only [coreflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    smul_eq_mul, hs]
-  linear_combination D.pairing (D.root i) z * symmetrizer_mul_form_coroot T i y -
-    D.pairing (D.root i) y * symmetrizer_mul_form_coroot T i z
-
 namespace IsFiniteType
 
 variable [Fintype ι] [DecidableEq ι] (hD : D.IsFiniteType)
@@ -69,7 +54,7 @@ private theorem exists_pos_forall_mul_form_coroot (T : D.ToralForm) (β : hD.toR
   | h₁ β hβ =>
     obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hβ
     exact ⟨D.symmetrizer i, D.symmetrizer_pos i, fun y => by
-      simpa using symmetrizer_mul_form_coroot T i y⟩
+      simpa using T.symmetrizer_mul_form_coroot i y⟩
   | h₂ β γ ih hγ =>
     obtain ⟨d, hd, h⟩ := ih
     obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hγ
@@ -78,7 +63,7 @@ private theorem exists_pos_forall_mul_form_coroot (T : D.ToralForm) (β : hD.toR
         D.coreflection i (hD.toRootPairing.coroot β) := by
       rw [RootPairing.coroot_reflectionPerm]
       simp [RootPairing.coreflection_apply, RootPairing.root', coreflection_apply]
-    rw [hco, form_coreflection_left, h, RootPairing.root_reflectionPerm]
+    rw [hco, T.form_coreflection_left, h, RootPairing.root_reflectionPerm]
     simp [RootPairing.reflection_apply, RootPairing.coroot', coreflection_apply, mul_comm]
 
 /-- **The symmetrizer of a datum of finite type extends to its roots**: there are positive integers
@@ -101,7 +86,7 @@ theorem exists_isSymmetrizer :
     rw [hp, hp]
     linear_combination (d γ : ℤ) * h β (hD.toRootPairing.coroot γ) -
       (d β : ℤ) * h γ (hD.toRootPairing.coroot β) + (d β : ℤ) * d γ * hs
-  · have h₁ := symmetrizer_mul_form_coroot T i (D.coroot i)
+  · have h₁ := T.symmetrizer_mul_form_coroot i (D.coroot i)
     have h₂ : (d (hD.baseIdx i) : ℤ) * T.form (D.coroot i) (D.coroot i) =
         T.scale * D.pairing (D.root i) (D.coroot i) := by
       simpa using h (hD.baseIdx i) (D.coroot i)

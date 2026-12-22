@@ -37,6 +37,9 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 ## Main results
 
+* `TauCeti.CartanDatum.ToralForm.symmetrizer_mul_form_coroot`: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`.
+* `TauCeti.CartanDatum.ToralForm.form_coreflection_left`: the simple coreflections are self-adjoint
+  for `B`.
 * `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_left`,
   `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_right`: `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩`.
 * `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the same on `κ(ν) = Σ νᵢ dᵢhᵢ`.
@@ -103,6 +106,22 @@ variable {D} (T : D.ToralForm)
 theorem form_simpleTorus_right (i : ι) (y : Y) :
     T.form y (D.simpleTorus i) = T.scale * D.pairing (D.root i) y := by
   rw [← T.isSymm.eq, T.form_simpleTorus]
+
+/-- Division-free form of the defining identity at a simple coroot: `dᵢ B(hᵢ, y) = N⟨αᵢ, y⟩`. -/
+theorem symmetrizer_mul_form_coroot (i : ι) (y : Y) :
+    (D.symmetrizer i : ℤ) * T.form (D.coroot i) y = T.scale * D.pairing (D.root i) y := by
+  simpa [simpleTorus_def] using T.form_simpleTorus i y
+
+/-- The simple coreflections are self-adjoint for a toral form: `B(sᵢ y, z) = B(y, sᵢ z)`. -/
+theorem form_coreflection_left (i : ι) (y z : Y) :
+    T.form (D.coreflection i y) z = T.form y (D.coreflection i z) := by
+  have hd : (D.symmetrizer i : ℤ) ≠ 0 := by exact_mod_cast (D.symmetrizer_pos i).ne'
+  refine mul_left_cancel₀ hd ?_
+  have hs : T.form y (D.coroot i) = T.form (D.coroot i) y := T.isSymm.eq _ _
+  simp only [coreflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
+    smul_eq_mul, hs]
+  linear_combination D.pairing (D.root i) z * T.symmetrizer_mul_form_coroot i y -
+    D.pairing (D.root i) y * T.symmetrizer_mul_form_coroot i z
 
 /-- The form at `κ(ν) = Σ νᵢ dᵢhᵢ` is `N` times the pairing with `Σ νᵢ αᵢ`. -/
 theorem form_degreeTorus (ν : ι →₀ ℕ) (y : Y) :
