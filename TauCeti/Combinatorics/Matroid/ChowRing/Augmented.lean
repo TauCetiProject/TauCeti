@@ -228,13 +228,22 @@ theorem y_mul_x_eq_zero_of_notMem {e : α} {F : M.Flat} (h : e ∉ F) :
     exact mk_eq_zero_of_mem <| (mem_augmentedChowRelations_iff M R).2 (.inr (.inr ⟨_, _, h, rfl⟩))
   · simp [he]
 
+/-- The linear relation in the polynomial ring, valid for every matroid: for `e` in the ground
+set, `y_e` is the class of the `finsum` of the variables `x_F` of the proper flats not
+containing `e`. -/
+private theorem y_eq_mk_finsum {e : α} (he : e ∈ M.E) :
+    (y e : M.AugmentedChowRing R) = Ideal.Quotient.mk (M.augmentedChowIdeal R).toIdeal
+      (∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊤} | e ∉ F.val}, X (.inl F)) := by
+  have h := mk_eq_zero_of_mem (R := R) <|
+    (mem_augmentedChowRelations_iff M R).2 (.inl ⟨⟨e, he⟩, rfl⟩)
+  rwa [map_sub, sub_eq_zero, mk_X_inr] at h
+
 /-- The linear relation: for `e` in the ground set, `y_e` is the sum of the classes `x_F` of
 the flats `F` not containing `e`. -/
 theorem y_eq_finsum [Finite M.Flat] {e : α} (he : e ∈ M.E) :
     (y e : M.AugmentedChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∉ F}, x F := by
-  have h := mk_eq_zero_of_mem (R := R) <|
-    (mem_augmentedChowRelations_iff M R).2 (.inl ⟨⟨e, he⟩, rfl⟩)
-  rw [map_sub, sub_eq_zero, mk_X_inr, TauCeti.map_finsum_mem _ _ (toFinite _)] at h
+  have h := y_eq_mk_finsum (R := R) he
+  rw [TauCeti.map_finsum_mem _ _ (toFinite _)] at h
   simp only [mk_X_inl] at h
   rw [h, finsum_mem_properFlat he x]
 
@@ -294,15 +303,16 @@ end lift
 /-- Two algebra maps out of the augmented Chow ring agree as soon as they agree on the classes
 `x F`: the classes `y e` are sums of these. -/
 @[ext]
-theorem algHom_ext [Finite M.Flat] {A : Type*} [Semiring A] [Algebra R A]
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
     {f g : M.AugmentedChowRing R →ₐ[R] A} (h : ∀ F : M.Flat, f (x F) = g (x F)) : f = g := by
   refine Ideal.Quotient.algHom_ext R (MvPolynomial.algHom_ext ?_)
   rintro (F | ⟨e, he⟩)
   · simpa using h F.val
   · simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inr]
-    rw [y_eq_finsum he, TauCeti.map_finsum_mem f _ (toFinite _),
-      TauCeti.map_finsum_mem g _ (toFinite _)]
-    simp only [h]
+    rw [y_eq_mk_finsum he]
+    refine finsum_mem_induction (fun p ↦ f (Ideal.Quotient.mk _ p) = g (Ideal.Quotient.mk _ p))
+      (by simp) (fun _ _ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun F _ ↦ ?_
+    simpa using h F.val
 
 /-- A product of classes `y_e` over a set not contained in a flat `F` annihilates `x_F`. -/
 theorem prod_y_mul_x_eq_zero_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(K : Set α) ⊆ F) :
@@ -313,17 +323,19 @@ theorem prod_y_mul_x_eq_zero_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(
 
 /-- A product of classes `y_k` over a set `K` annihilates `y_e` for every `e` in the closure
 of `K`. -/
-theorem prod_y_mul_y_eq_zero_of_mem_closure [Finite M.Flat] {K : Finset α} {e : α}
+theorem prod_y_mul_y_eq_zero_of_mem_closure {K : Finset α} {e : α}
     (he : e ∈ M.closure K) : (∏ k ∈ K, y k) * (y e : M.AugmentedChowRing R) = 0 := by
-  rw [y_eq_finsum (M.closure_subset_ground _ he), mul_finsum_mem' _ _ (toFinite _)]
-  refine finsum_mem_eq_zero_of_forall_eq_zero fun F hF ↦
-    prod_y_mul_x_eq_zero_of_not_subset fun hK ↦ hF ?_
+  rw [y_eq_mk_finsum (M.closure_subset_ground _ he)]
+  refine finsum_mem_induction (fun p ↦ (∏ k ∈ K, y k) * Ideal.Quotient.mk _ p = 0)
+    (by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add, mul_add, h₁, h₂, add_zero]) fun F hF ↦ ?_
+  rw [mk_X_inl]
+  refine prod_y_mul_x_eq_zero_of_not_subset fun hK ↦ hF ?_
   have := M.closure_subset_closure hK he
-  rwa [F.isFlat.closure] at this
+  rwa [F.val.isFlat.closure] at this
 
 /-- The classes `y_e` square to zero. -/
 @[simp]
-theorem y_mul_self_eq_zero [Finite M.Flat] (e : α) : (y e * y e : M.AugmentedChowRing R) = 0 := by
+theorem y_mul_self_eq_zero (e : α) : (y e * y e : M.AugmentedChowRing R) = 0 := by
   by_cases he : e ∈ M.E
   · simpa using prod_y_mul_y_eq_zero_of_mem_closure (R := R) (K := {e})
       (M.mem_closure_of_mem' (by simp) he)
@@ -331,7 +343,7 @@ theorem y_mul_self_eq_zero [Finite M.Flat] (e : α) : (y e * y e : M.AugmentedCh
 
 /-- The classes `y_e` square to zero. -/
 @[simp]
-theorem y_sq_eq_zero [Finite M.Flat] (e : α) : (y e ^ 2 : M.AugmentedChowRing R) = 0 := by
+theorem y_sq_eq_zero (e : α) : (y e ^ 2 : M.AugmentedChowRing R) = 0 := by
   rw [sq, y_mul_self_eq_zero]
 
 /-- Exchanging one factor: if `insert e K` and `insert f K` have the same closure, then
@@ -368,7 +380,7 @@ theorem prod_y_mul_y_eq_prod_y_mul_y [Finite M.Flat] {K : Finset α} {e f : α}
   · rw [y_of_notMem he, mul_zero, key h he]
 
 /-- The product of the classes `y_e` over a set that is not independent vanishes. -/
-theorem prod_y_eq_zero_of_not_indep [Finite M.Flat] {I : Finset α} (hI : ¬M.Indep ↑I) :
+theorem prod_y_eq_zero_of_not_indep {I : Finset α} (hI : ¬M.Indep ↑I) :
     ∏ e ∈ I, (y e : M.AugmentedChowRing R) = 0 := by
   classical
   by_cases hIE : (I : Set α) ⊆ M.E
@@ -416,7 +428,7 @@ theorem prod_y_eq_prod_y_of_closure_eq [Finite M.Flat] {I J : Finset α} (hI : M
 
 /-- The product of the classes `y_e` over `I` times the product over `J` vanishes when `I` and `J`
 share an element, as `y_e² = 0`. -/
-theorem prod_y_mul_prod_y_eq_zero_of_not_disjoint [Finite M.Flat] {I J : Finset α}
+theorem prod_y_mul_prod_y_eq_zero_of_not_disjoint {I J : Finset α}
     (h : ¬Disjoint I J) :
     (∏ e ∈ I, (y e : M.AugmentedChowRing R)) * ∏ e ∈ J, y e = 0 := by
   classical
