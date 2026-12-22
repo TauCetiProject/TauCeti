@@ -64,26 +64,18 @@ theorem exists_lieEquiv_apply_eq_cos_smul_add_sin_smul (B : LinearMap.BilinForm 
       (∀ v w, B (θ v) (θ w) = B v w) ∧ (∀ v, ⁅X, v⁆ = 0 → θ v = v) ∧
       ∀ p q : L, ⁅X, p⁆ = q → ⁅X, q⁆ = -p → θ p = Real.cos s • p + Real.sin s • q := by
   let θ := (s • LieDerivation.ad ℝ L X).normedExp
-  have hmat {ι : Type} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ L) :
-      LinearMap.toMatrix b b θ.toLinearEquiv =
-        exp (s • LinearMap.toMatrix b b (LieAlgebra.ad ℝ L X)) := by
-    simpa using (s • LieDerivation.ad ℝ L X).toMatrix_normedExp b
   -- For an auxiliary norm on `L`, transported from coordinates, `θ` is the operator exponential of
-  -- `s ad X`, as the two have the same matrix.
+  -- `s ad X`.
   let e := (Module.finBasis ℝ L).equivFun
   let _ : NormedAddCommGroup L := NormedAddCommGroup.induced L _ e e.injective
   let _ : NormedSpace ℝ L := NormedSpace.induced ℝ L _ e
   have : CompleteSpace L := FiniteDimensional.completeSpace ℝ L
   let D : L →L[ℝ] L := s • LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ L X)
   have hD (v : L) : D v = s • ⁅X, v⁆ := by simp [D]
-  have hθ (v : L) : θ v = exp D v := by
-    let b := Module.finBasis ℝ L
-    have h : (θ.toLinearEquiv : L →ₗ[ℝ] L) = ((exp D : L →L[ℝ] L) : L →ₗ[ℝ] L) :=
-      (LinearMap.toMatrix b b).injective <| by
-        rw [hmat, ContinuousLinearMap.toMatrix_exp b D]
-        simp [D]
-    simpa using LinearMap.congr_fun h v
-  refine ⟨θ, hmat, fun v w ↦ ?_, fun v hv ↦ ?_, fun p q hp hq ↦ ?_⟩
+  have hθ (v : L) : θ v = exp D v :=
+    (s • LieDerivation.ad ℝ L X).linearEquiv_normedExp_apply (.refl ℝ L) (by simp [hD]) v
+  refine ⟨θ, fun b ↦ by simpa using (s • LieDerivation.ad ℝ L X).toMatrix_normedExp b,
+    fun v w ↦ ?_, fun v hv ↦ ?_, fun p q hp hq ↦ ?_⟩
   · -- `ad X` is skew for the invariant form, so `exp D` preserves it.
     rw [hθ, hθ]
     exact LinearMap.IsSkewAdjoint.apply_exp_apply_exp (fun a b ↦ by simp [hD, hB X a b]) v w

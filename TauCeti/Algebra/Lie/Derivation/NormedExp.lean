@@ -35,6 +35,8 @@ For `D = ad x` this is the inner automorphism `e^{ad x}` of `L`.
 
 ## Main results
 
+* `LieDerivation.linearEquiv_normedExp_apply`: `D.normedExp` is the operator exponential of `D` for
+  every norm on `L`.
 * `LieDerivation.toMatrix_normedExp`: the matrix of `D.normedExp` in a basis is the matrix
   exponential of the matrix of `D`.
 * `LieDerivation.eq_normedExp_of_toMatrix_eq`: that property in one basis determines `D.normedExp`.
@@ -97,6 +99,24 @@ private theorem normedExp_apply (D : LieDerivation 𝕜 L L) (x : L) :
   let _ := auxNormedSpace 𝕜 L
   have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
   (LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)).expEquiv_apply x
+
+/-- **`D.normedExp` is the operator exponential of `D`**, for every norm: if a linear equivalence
+`e` of `L` with a normed space `E` intertwines `D` with the operator `A` of `E`, then it intertwines
+`D.normedExp` with `exp A`. For `E = L` with some norm and `e` the identity, `D.normedExp` is the
+exponential of `D` as an operator on that normed space. -/
+theorem linearEquiv_normedExp_apply (D : LieDerivation 𝕜 L L) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (e : L ≃ₗ[𝕜] E) {A : E →L[𝕜] E} (h : ∀ x, A (e x) = e (D x)) (x : L) :
+    e (D.normedExp x) = NormedSpace.exp A (e x) := by
+  let _ := auxNormedAddCommGroup 𝕜 L
+  let _ := auxNormedSpace 𝕜 L
+  have : FiniteDimensional 𝕜 E := Module.Finite.equiv e
+  have : CompleteSpace L := FiniteDimensional.completeSpace 𝕜 L
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  rw [D.normedExp_apply x]
+  exact DFunLike.congr_fun (ContinuousLinearMap.comp_exp_of_comp_eq
+    (LinearMap.toContinuousLinearMap (e : L →ₗ[𝕜] E))
+    (A := LinearMap.toContinuousLinearMap (D : L →ₗ[𝕜] L)) (B := A)
+    (ContinuousLinearMap.ext fun y ↦ by simp [h])) x
 
 /-- **The matrix of the exponential of a derivation.** In every basis of `L`, the matrix of
 `D.normedExp` is the matrix exponential of the matrix of `D`. -/

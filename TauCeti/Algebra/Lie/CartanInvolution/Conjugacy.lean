@@ -114,9 +114,9 @@ private theorem exists_mem_cartanP_lie_eq_log_smul (hθ : θ.IsCartanInvolution)
     rw [← hZ]
     simp
   have hD (v : L) (μ : ℝ) (hv : σ (θ v) = μ • v) : ⁅Z, v⁆ = (Real.log μ / 2) • v := by
-    rw [hZx]
-    simpa [D] using b.scale_apply_of_eigenvector ν hbω F (v := v) (μ := μ) hv
-  refine ⟨Z, mem_cartanP_of_lie_apply_eq_neg hθ.involutive fun x ↦ ?_, hD⟩
+    rw [hZx, Module.Basis.scaleLieDerivation_apply]
+    exact b.scale_apply_of_eigenvector ν hbω F (by simpa [hω] using hv)
+  refine ⟨Z, mem_cartanP_of_lie_apply_eq_neg (center_eq_bot ℝ L) hθ.involutive fun x ↦ ?_, hD⟩
   have h : (ad ℝ L Z) ∘ₗ (θ : L →ₗ[ℝ] L) = -((θ : L →ₗ[ℝ] L) ∘ₗ ad ℝ L Z) := b.ext fun i ↦ by
     simp [hD _ _ (hb i), Real.log_inv, neg_div,
       hD _ _ (apply_apply_apply_eq_of_apply_apply_eq hθ.involutive hσ (hν i) (hb i))]

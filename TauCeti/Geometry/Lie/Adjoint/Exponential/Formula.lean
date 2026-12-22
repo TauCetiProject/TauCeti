@@ -383,13 +383,8 @@ theorem Ad_lieExp_mem_of_forall_lie_mem [T2Space G]
 theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
     (X : LeftInvariantDerivation I G) :
     Ad (I := I) (lieExp X) = (LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).normedExp := by
-  let b := Module.finBasis ℝ (LeftInvariantDerivation I G)
-  refine LieDerivation.eq_normedExp_of_toMatrix_eq b ?_
-  have h := ContinuousLinearMap.toMatrix_exp b
-    (LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X))
-  rw [← X.Ad_lieExp] at h
-  simpa only [ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
-    LinearEquiv.toLinearEquiv_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap,
-    LieDerivation.coe_ad_apply_eq_ad_apply] using h
+  refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
+  exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
+    (.refl ℝ _) (by simp) Y).symm
 
 end TauCeti.Lie
