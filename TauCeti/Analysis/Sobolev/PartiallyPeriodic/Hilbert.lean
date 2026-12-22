@@ -200,7 +200,8 @@ theorem exists_memSobolev_toSobolevSpace_eq (hF : IsAddFundamentalDomain Λ F vo
     ∃ (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : MemSobolev Λ (sobolevNormSq F k) u),
       hu.toSobolevSpace hF = x := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  obtain ⟨u, hinv, hu⟩ := hF.exists_invariant_ae_eq (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha)
+  obtain ⟨u, hinv, hu⟩ := hF.exists_invariant_ae_eq
+    (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha)
   have hper (a) (ha : a ∈ Λ) : Periodic u a := fun y ↦ by
     simpa only [AddSubgroup.vadd_def, vadd_eq_add, add_comm] using hinv ⟨a, ha⟩ y
   have hum : AEStronglyMeasurable u :=
@@ -288,7 +289,8 @@ private theorem jet_injective : Injective (jet Λ k) := by
     filter_upwards [h0, Lp.coeFn_zero ℝ 2 (volume.restrict (fundamentalDomain Λ))] with z h₁ h₂
     rw [← hg.zero_eq, ← h₁, PiLp.zero_apply, h₂, Pi.zero_apply]
   exact ((isAddFundamentalDomain_fundamentalDomain Λ).ae_eq_of_ae_eq_restrict
-    (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha) (fun _ ↦ .rfl) hzero).trans AEEqFun.coeFn_zero.symm
+    (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic x ha) (fun _ ↦ .rfl) hzero).trans
+    AEEqFun.coeFn_zero.symm
 
 variable (Λ k) in
 /-- The inner product of `Hᵏ_Λ`: the sum over the multi-indices `α` of order at most `k` of the `L²`
@@ -331,7 +333,8 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
   · refine integral_congr_ae ?_
     filter_upwards [jet_ae_eq hg .rfl α, jet_ae_eq hh .rfl α] with z h₁ h₂
     rw [h₁, h₂, Real.inner_apply]
-  · exact fun a ↦ (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
+  · exact fun a ↦ (Λ.forall_vadd_ae_eq_iff.2
+      (fun _ hb ↦ hg.comp_add_right_ae_eq (ae_periodic x hb) hα) a).mul
       (Λ.forall_vadd_ae_eq_iff.2 (fun _ hb ↦ hh.comp_add_right_ae_eq (ae_periodic y hb) hα) a)
 
 /-- **The norm of `Hᵏ_Λ`** is the mixed Sobolev norm over any fundamental domain. -/
