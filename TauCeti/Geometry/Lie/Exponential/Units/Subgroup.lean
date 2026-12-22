@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Exponential.Units.Basic
+public import TauCeti.Geometry.Lie.Subgroup.Units
+
+/-!
+# The exponentials of a commuting subspace of a Banach algebra
+
+Let `𝔱` be a real linear subspace of a Banach algebra `R` whose elements commute pairwise. The
+exponentials of the elements of `𝔱` form a subgroup `exp 𝔱` of the group of units of `R`
+(`Submodule.expSubgroup`), since `exp (x + y) = exp x * exp y` for `x, y ∈ 𝔱`. For a commuting
+subspace of symmetric operators on a real inner product space this is a split torus: its elements
+are simultaneously diagonalizable with positive eigenvalues.
+
+## Main definitions
+
+* `Submodule.expSubgroup`: the subgroup `exp 𝔱` of the units of `R`.
+-/
+
+public section
+
+open NormedSpace
+
+namespace Submodule
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+  {𝔱 : Submodule ℝ R}
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+/-- The subgroup `exp 𝔱` of the units of a Banach algebra formed by the exponentials of the
+elements of a linear subspace `𝔱` whose elements commute pairwise. -/
+noncomputable def expSubgroup (𝔱 : Submodule ℝ R) (h𝔱 : (𝔱 : Set R).Pairwise Commute) :
+    Subgroup Rˣ where
+  carrier := TauCeti.expUnit '' 𝔱
+  one_mem' := ⟨0, 𝔱.zero_mem, TauCeti.expUnit_zero⟩
+  mul_mem' := by
+    rintro _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩
+    exact ⟨x + y, 𝔱.add_mem hx hy,
+      TauCeti.expUnit_add_of_commute (h𝔱.forall₂ hx hy)⟩
+  inv_mem' := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨-x, 𝔱.neg_mem hx, TauCeti.expUnit_neg x⟩
+
+variable {h𝔱 : (𝔱 : Set R).Pairwise Commute}
+
+/-- A unit lies in `exp 𝔱` exactly when it is the exponential of an element of `𝔱`. -/
+@[simp]
+theorem mem_expSubgroup {g : Rˣ} : g ∈ 𝔱.expSubgroup h𝔱 ↔ ∃ x ∈ 𝔱, exp x = (g : R) := by
+  simp only [← TauCeti.expUnit_coe, Units.val_inj]
+  exact Iff.rfl
+
+/-- The elements of `𝔱` belong to the Lie algebra of `exp 𝔱`. -/
+theorem subset_linearLieAlgebra_expSubgroup :
+    (𝔱 : Set R) ⊆ (𝔱.expSubgroup h𝔱).linearLieAlgebra := fun x hx ↦
+  Subgroup.mem_linearLieAlgebra_iff.2 fun t ↦
+    mem_expSubgroup.2 ⟨t • x, 𝔱.smul_mem t hx, (TauCeti.expUnit_coe _).symm⟩
+
+end Submodule

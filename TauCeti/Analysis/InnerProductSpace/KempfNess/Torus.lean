@@ -1,0 +1,569 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.KempfNess.Basic
+public import TauCeti.Geometry.Lie.Exponential.Units.Subgroup
+public import Mathlib.Topology.ContinuousMap.Basic
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Topology.UrysohnsLemma
+import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Exponential
+import TauCeti.Analysis.Normed.Operator.Exponential
+
+/-!
+# The Kempf–Ness theorem for split tori, and separation of closed invariant sets
+
+Let `V` be a finite-dimensional real inner product space and `𝔱` a linear subspace of `V →L[ℝ] V`
+whose elements are self-adjoint and commute pairwise. The group `T = exp 𝔱`
+(`Submodule.expSubgroup`) is a split torus: in an orthonormal basis of simultaneous eigenvectors,
+`exp A` multiplies the `i`-th coordinate by `exp (α i A) > 0` for a linear form `α i` on `𝔱`. This
+file proves the Kempf–Ness theorem for `T`. The closure of every orbit contains exactly one minimal
+vector (`Submodule.existsUnique_mem_closure_orbit_mem_minimalVectors`), an orbit is closed exactly
+when it contains a minimal vector, and the closure of every orbit contains exactly one closed orbit.
+
+Sending `v` to the minimal vector in the closure of its orbit is a retraction
+`Submodule.toMinimalVector` of `V` onto the minimal vectors. It is constant on orbits, and it is
+continuous. It maps every closed `T`-invariant set into itself, so composing it with a function that
+separates two disjoint closed `T`-invariant sets gives a `T`-invariant function separating them
+(`Submodule.exists_continuousMap_expSubgroup_zero_one_of_isClosed`). The subspace `𝔱` need not be a
+maximal commuting subspace of self-adjoint operators.
+
+The proof rests on one observation about coordinates. If `x n → x` and `exp (A n) (x n) → y` with
+`A n ∈ 𝔱`, then `exp (α i (A n))` converges to `y i / x i` whenever `x i ≠ 0`. Hence `exp (A n) x`
+converges to `y` with the coordinates outside the support of `x` set to `0`, and likewise
+`exp (-A n) y` converges to `x` with the coordinates outside the support of `y` set to `0`. So the
+closures of the orbits of `x` and `y` meet. Uniqueness of the minimal vector follows from the
+inequality of arithmetic and geometric means, as the closure of an orbit contains the coordinatewise
+geometric mean of any two of its elements.
+
+## Main definitions
+
+* `Submodule.toMinimalVector`: the minimal vector in the closure of the orbit of a vector.
+
+## Main results
+
+* `Submodule.mem_minimalVectors_expSubgroup_iff`: `v` is minimal for `exp 𝔱` exactly when
+  `⟪A v, v⟫ = 0` for every `A ∈ 𝔱`.
+* `Submodule.existsUnique_mem_closure_orbit_mem_minimalVectors`: the closure of every orbit contains
+  exactly one minimal vector.
+* `Submodule.isClosed_orbit_expSubgroup_iff`: an orbit is closed exactly when it contains a minimal
+  vector.
+* `Submodule.existsUnique_isClosed_orbit_subset_closure`: the closure of every orbit contains
+  exactly one closed orbit.
+* `Submodule.continuous_toMinimalVector`: the retraction onto the minimal vectors is continuous.
+* `Submodule.exists_continuousMap_expSubgroup_zero_one_of_isClosed`: disjoint closed
+  `exp 𝔱`-invariant sets are separated by a continuous `exp 𝔱`-invariant function with values in
+  `[0, 1]`.
+
+## References
+
+* C. Böhm and R. A. Lafuente, *Real geometric invariant theory*, in *Differential geometry in
+  the large*, London Math. Soc. Lecture Note Ser. 463, Cambridge University Press (2021), §4 and
+  Corollary 5.5. The proof given there separates closed orbits by monomials in the coordinates.
+-/
+
+public section
+
+open NormedSpace Set Filter Topology
+open scoped InnerProductSpace
+
+namespace Submodule
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  {𝔱 : Submodule ℝ (V →L[ℝ] V)} {v w x y m : V}
+
+/-! ### Orbits in coordinates -/
+
+variable {κ : Type*} [Fintype κ] {b : OrthonormalBasis κ ℝ V}
+  {α : (V →L[ℝ] V) →ₗ[ℝ] κ → ℝ}
+
+/-- The orbit of `v` under the exponentials of the elements of `𝔱`. -/
+private noncomputable abbrev expOrbit (𝔱 : Submodule ℝ (V →L[ℝ] V)) (v : V) : Set V :=
+  (fun A : V →L[ℝ] V ↦ exp A v) '' 𝔱
+
+/-- The vector `y` with the coordinates at which `x` vanishes replaced by `0`. -/
+private noncomputable def mask (b : OrthonormalBasis κ ℝ V) (x y : V) : V :=
+  b.repr.symm (WithLp.toLp 2 fun i ↦ if b.repr x i = 0 then 0 else b.repr y i)
+
+private theorem repr_mask (x y : V) (i : κ) :
+    b.repr (mask b x y) i = if b.repr x i = 0 then 0 else b.repr y i := by
+  simp [mask]
+
+private theorem tendsto_iff_repr {ι : Type*} {l : Filter ι} {u : ι → V} :
+    Tendsto u l (𝓝 v) ↔ ∀ i, Tendsto (fun n ↦ b.repr (u n) i) l (𝓝 (b.repr v i)) := by
+  rw [b.repr.toHomeomorph.isInducing.tendsto_nhds_iff,
+    (PiLp.homeomorph 2 fun _ : κ ↦ ℝ).isInducing.tendsto_nhds_iff, tendsto_pi_nhds]
+  rfl
+
+private theorem norm_sq_eq_sum_repr (v : V) : ‖v‖ ^ 2 = ∑ i, |b.repr v i| ^ 2 := by
+  simp only [sq_abs, b.repr_apply_apply, b.sum_sq_inner_right]
+
+/-- If `x n → x` and `exp (A n) (x n) → y`, then `exp (A n) x` converges to `y` with the coordinates
+at which `x` vanishes replaced by `0`. -/
+private theorem tendsto_exp_apply_mask
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    {u : ℕ → V} {A : ℕ → V →L[ℝ] V} (hA : ∀ n, A n ∈ 𝔱) (hu : Tendsto u atTop (𝓝 x))
+    (hy : Tendsto (fun n ↦ exp (A n) (u n)) atTop (𝓝 y)) :
+    Tendsto (fun n ↦ exp (A n) x) atTop (𝓝 (mask b x y)) := by
+  rw [tendsto_iff_repr (b := b)] at hu hy ⊢
+  intro i
+  simp only [repr_mask, hb _ (hA _)] at hy ⊢
+  split_ifs with hx
+  · simp [hx]
+  have h := ((hy i).div (hu i) hx).mul_const (b.repr x i)
+  rw [div_mul_cancel₀ _ hx] at h
+  refine h.congr' ?_
+  filter_upwards [(hu i).eventually_ne hx] with n hn
+  rw [Pi.div_apply, mul_div_cancel_right₀ _ hn]
+
+private theorem exp_apply_exp_apply
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    {A B : V →L[ℝ] V} (hA : A ∈ 𝔱) (hB : B ∈ 𝔱) (v : V) : exp B (exp A v) = exp (B + A) v := by
+  refine b.repr.injective (PiLp.ext fun i ↦ ?_)
+  rw [hb _ hB, hb _ hA, hb _ (add_mem hB hA), ← mul_assoc, ← Real.exp_add, map_add, Pi.add_apply]
+
+private theorem mem_closure_expOrbit_iff :
+    w ∈ closure (expOrbit 𝔱 v) ↔
+      ∃ A : ℕ → V →L[ℝ] V, (∀ n, A n ∈ 𝔱) ∧ Tendsto (fun n ↦ exp (A n) v) atTop (𝓝 w) := by
+  refine mem_closure_iff_seq_limit.trans ⟨fun ⟨u, hu, hw⟩ ↦ ?_, fun ⟨A, hA, hw⟩ ↦
+    ⟨_, fun n ↦ ⟨A n, hA n, rfl⟩, hw⟩⟩
+  choose A hA hAu using hu
+  exact ⟨A, hA, by simpa only [hAu] using hw⟩
+
+/-- **Orbit closures meet along limits.** If `x n → x` and `exp (A n) (x n) → y`, then the closures
+of the orbits of `x` and `y` meet. -/
+private theorem mask_mem_closure
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    {u : ℕ → V} {A : ℕ → V →L[ℝ] V} (hA : ∀ n, A n ∈ 𝔱) (hu : Tendsto u atTop (𝓝 x))
+    (hy : Tendsto (fun n ↦ exp (A n) (u n)) atTop (𝓝 y)) :
+    mask b y x ∈ closure (expOrbit 𝔱 y) ∧ mask b x y ∈ closure (expOrbit 𝔱 x) ∧
+      mask b y x ∈ closure (expOrbit 𝔱 (mask b x y)) := by
+  have hx : Tendsto (fun n ↦ exp (-A n) (exp (A n) (u n))) atTop (𝓝 x) := by
+    simpa [exp_apply_exp_apply hb (hA _) (neg_mem (hA _))] using hu
+  have hneg := fun n ↦ neg_mem (hA n)
+  have h1 := tendsto_exp_apply_mask hb hneg hy hx
+  refine ⟨mem_closure_expOrbit_iff.2 ⟨_, hneg, h1⟩,
+    mem_closure_expOrbit_iff.2 ⟨A, hA, tendsto_exp_apply_mask hb hA hu hy⟩,
+    mem_closure_expOrbit_iff.2 ⟨_, hneg, ?_⟩⟩
+  rw [tendsto_iff_repr (b := b)] at h1 ⊢
+  intro i
+  have h := h1 i
+  simp only [repr_mask, hb _ (hneg _)] at h ⊢
+  split_ifs at h ⊢ with h₁ h₂ h₂ <;> simp_all
+
+private theorem closure_expOrbit_subset
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hw : w ∈ closure (expOrbit 𝔱 v)) : closure (expOrbit 𝔱 w) ⊆ closure (expOrbit 𝔱 v) := by
+  refine closure_minimal ?_ isClosed_closure
+  rintro _ ⟨A, hA, rfl⟩
+  refine map_mem_closure (exp A).continuous hw ?_
+  rintro _ ⟨B, hB, rfl⟩
+  exact ⟨A + B, add_mem hA hB, (exp_apply_exp_apply hb hB hA v).symm⟩
+
+/-- Let `m` have least norm in the closure of its orbit. If replacing the coordinates at which `z`
+vanishes by `0` gives an element of this closure, then it does not change `m`. -/
+private theorem mask_eq_self_of_isLeast
+    (hm : ∀ z ∈ closure (expOrbit 𝔱 m), ‖m‖ ≤ ‖z‖) {z : V}
+    (hz' : mask b z m ∈ closure (expOrbit 𝔱 m)) : mask b z m = m := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (hm _ hz') 2
+  rw [norm_sq_eq_sum_repr (b := b), norm_sq_eq_sum_repr (b := b)] at h
+  have hle : ∀ i ∈ Finset.univ, |b.repr (mask b z m) i| ^ 2 ≤ |b.repr m i| ^ 2 := fun i _ ↦ by
+    rw [repr_mask]
+    split_ifs
+    · simp [sq_nonneg]
+    · rfl
+  refine b.repr.injective (PiLp.ext fun i ↦ ?_)
+  have hi := (Finset.sum_eq_sum_iff_of_le hle).1 (le_antisymm (Finset.sum_le_sum hle) h) i
+    (Finset.mem_univ i)
+  rw [repr_mask] at hi ⊢
+  split_ifs with h0
+  · exact (by simpa [h0] using hi.symm : b.repr m i = 0).symm
+  · rfl
+
+/-- The nonzero coordinates of an element of the closure of the orbit of `v` have the signs of those
+of `v`. -/
+private theorem sign_mul_abs_repr_of_mem_closure
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hx : x ∈ closure (expOrbit 𝔱 v)) (i : κ) :
+    SignType.sign (b.repr v i) * |b.repr x i| = b.repr x i := by
+  obtain ⟨A, hA, hAx⟩ := mem_closure_expOrbit_iff.1 hx
+  have hAi := (tendsto_iff_repr (b := b)).1 hAx i
+  refine tendsto_nhds_unique (hAi.abs.const_mul _) (hAi.congr fun n ↦ ?_)
+  rw [hb _ (hA n), abs_mul, Real.abs_exp, mul_left_comm, sign_mul_abs]
+
+/-- The closure of an orbit contains the coordinatewise geometric mean of any two of its
+elements. -/
+private theorem exists_mem_closure_norm_sq_le
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v)) :
+    ∃ g ∈ closure (expOrbit 𝔱 v), ‖g‖ ^ 2 ≤ ∑ i, |b.repr x i| * |b.repr y i| := by
+  obtain ⟨A, hA, hAx⟩ := mem_closure_expOrbit_iff.1 hx
+  obtain ⟨B, hB, hBy⟩ := mem_closure_expOrbit_iff.1 hy
+  rw [tendsto_iff_repr (b := b)] at hAx hBy
+  simp only [hb _ (hA _), hb _ (hB _)] at hAx hBy
+  let g : V := b.repr.symm (WithLp.toLp 2 fun i ↦
+    SignType.sign (b.repr v i) * √(|b.repr x i| * |b.repr y i|))
+  have hg (i) : b.repr g i = SignType.sign (b.repr v i) * √(|b.repr x i| * |b.repr y i|) := by
+    simp [g]
+  refine ⟨g, ?_, ?_⟩
+  · -- The geometric mean is the limit of the vectors `exp ((A n + B n) / 2) v`.
+    have hAB (n) : (2⁻¹ : ℝ) • (A n + B n) ∈ 𝔱 := 𝔱.smul_mem _ (add_mem (hA n) (hB n))
+    refine mem_closure_expOrbit_iff.2 ⟨_, hAB, (tendsto_iff_repr (b := b)).2 fun i ↦ ?_⟩
+    simp only [hb _ (hAB _), hg]
+    refine (((hAx i).abs.mul (hBy i).abs).sqrt.const_mul _).congr fun n ↦ ?_
+    have hexp : Real.exp (α (A n) i) * Real.exp (α (B n) i) =
+        Real.exp (α ((2⁻¹ : ℝ) • (A n + B n)) i) ^ 2 := by
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
+      simp [mul_add]
+    rw [abs_mul, abs_mul, Real.abs_exp, Real.abs_exp, mul_mul_mul_comm, hexp, ← sq, ← mul_pow,
+      Real.sqrt_sq (by positivity), mul_left_comm, sign_mul_abs]
+  · rw [norm_sq_eq_sum_repr (b := b)]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [hg, abs_mul, mul_pow, sq_abs √_, Real.sq_sqrt (by positivity)]
+    refine mul_le_of_le_one_left (by positivity) ?_
+    cases SignType.sign (b.repr v i) <;> simp
+
+/-- The closure of an orbit has at most one element of least norm, by the inequality of arithmetic
+and geometric means. -/
+private theorem eq_of_mem_closure_expOrbit_of_norm_le
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
+    (hx' : ∀ z ∈ closure (expOrbit 𝔱 v), ‖x‖ ≤ ‖z‖)
+    (hy' : ∀ z ∈ closure (expOrbit 𝔱 v), ‖y‖ ≤ ‖z‖) : x = y := by
+  obtain ⟨g, hgv, hg⟩ := exists_mem_closure_norm_sq_le hb hx hy
+  have hsum : ∑ i, (|b.repr x i| - |b.repr y i|) ^ 2 ≤ 0 := by
+    have h2 := pow_le_pow_left₀ (norm_nonneg _) (hx' g hgv) 2
+    have h3 := pow_le_pow_left₀ (norm_nonneg _) (hy' g hgv) 2
+    rw [norm_sq_eq_sum_repr (b := b) x] at h2
+    rw [norm_sq_eq_sum_repr (b := b) y] at h3
+    simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc,
+      ← Finset.mul_sum]
+    linarith
+  refine b.repr.injective (PiLp.ext fun i ↦ ?_)
+  have h := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _).1
+    (le_antisymm hsum (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)) i (Finset.mem_univ i)
+  rw [← sign_mul_abs_repr_of_mem_closure hb hx i, ← sign_mul_abs_repr_of_mem_closure hb hy i,
+    sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h)]
+
+/-! ### The Kempf–Ness theorem for `exp 𝔱` -/
+
+section CompleteSpace
+
+variable [CompleteSpace V] {hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute}
+
+/-- The orbit of `v` under `exp 𝔱` consists of the vectors `exp A v`, `A ∈ 𝔱`. -/
+theorem orbit_expSubgroup (v : V) :
+    MulAction.orbit (𝔱.expSubgroup hC) v = (fun A : V →L[ℝ] V ↦ exp A v) '' 𝔱 := by
+  ext w
+  refine ⟨?_, ?_⟩
+  · rintro ⟨g, rfl⟩
+    obtain ⟨A, hA, hg⟩ := mem_expSubgroup.1 g.property
+    exact ⟨A, hA, congr($hg v)⟩
+  · rintro ⟨A, hA, rfl⟩
+    let +nondep : NormedAlgebra ℚ (V →L[ℝ] V) := .restrictScalars ℚ ℝ _
+    exact ⟨⟨TauCeti.expUnit A, mem_expSubgroup.2 ⟨A, hA, (TauCeti.expUnit_coe A).symm⟩⟩,
+      congr($(TauCeti.expUnit_coe A) v)⟩
+
+/-- The group `exp 𝔱` of a commuting subspace of self-adjoint operators has the polar decomposition
+with trivial isometric factor. -/
+theorem hasPolarDecomposition_expSubgroup (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) :
+    (𝔱.expSubgroup hC).HasPolarDecomposition := by
+  refine Subgroup.hasPolarDecomposition_iff.2 fun g hg ↦ ?_
+  obtain ⟨A, hA, hgA⟩ := mem_expSubgroup.1 hg
+  exact ⟨1, one_mem _, fun _ ↦ rfl, A,
+    Subgroup.mem_symmetricPart.2 ⟨hs A hA, subset_linearLieAlgebra_expSubgroup hA⟩, by simp [hgA]⟩
+
+end CompleteSpace
+
+variable [FiniteDimensional ℝ V] {hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute}
+
+/-- A vector `v` is minimal for `exp 𝔱` exactly when `⟪A v, v⟫ = 0` for every `A ∈ 𝔱`. -/
+theorem mem_minimalVectors_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) :
+    v ∈ (𝔱.expSubgroup hC).minimalVectors ↔ ∀ A ∈ 𝔱, ⟪A v, v⟫_ℝ = 0 := by
+  refine ⟨fun h A hA ↦ Subgroup.mem_minimalVectors.1 h A
+    (Subgroup.mem_symmetricPart.2 ⟨hs A hA, subset_linearLieAlgebra_expSubgroup hA⟩), fun h ↦
+    Subgroup.mem_minimalVectors_of_forall_norm_le fun g hg ↦ ?_⟩
+  obtain ⟨A, hA, hgA⟩ := mem_expSubgroup.1 hg
+  rw [← hgA]
+  exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero (h A hA)
+
+/-- In an orthonormal basis of simultaneous eigenvectors of `𝔱`, the exponentials of the elements of
+`𝔱` act by multiplying the coordinates by exponentials of linear forms on `𝔱`. -/
+private theorem exists_repr_exp_eq (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) :
+    ∃ (b : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V)
+      (α : (V →L[ℝ] V) →ₗ[ℝ] Fin (Module.finrank ℝ V) → ℝ),
+      ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i := by
+  obtain ⟨b, μ, hμ⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      (T := fun A : 𝔱 ↦ (A.val : V →ₗ[ℝ] V)) (fun A ↦ (hs A A.property).isSymmetric)
+      (fun A B hAB ↦ ContinuousLinearMap.coe_injective.eq_iff.2
+        (hC A.property B.property (Subtype.coe_injective.ne hAB))) (Fintype.card_fin _)
+  refine ⟨b, LinearMap.pi fun i ↦ (innerSL ℝ (b i)).toLinearMap ∘ₗ
+    (ContinuousLinearMap.apply ℝ V (b i)).toLinearMap, fun A hA v i ↦ ?_⟩
+  have hAi : A (b i) = μ ⟨A, hA⟩ i • b i := hμ ⟨A, hA⟩ i
+  have hsymm := (hs A hA).exp.isSymmetric (b i) v
+  rw [ContinuousLinearMap.coe_coe, A.exp_apply_of_apply_eq_smul hAi] at hsymm
+  simp [b.repr_apply_apply, ← hsymm, hAi, real_inner_smul_left, real_inner_smul_right,
+    Real.exp_eq_exp_ℝ]
+
+/-- A minimal vector has least norm in the closure of its orbit. -/
+private theorem norm_le_of_mem_closure_expOrbit (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hv : v ∈ (𝔱.expSubgroup hC).minimalVectors) (hw : w ∈ closure (expOrbit 𝔱 v)) :
+    ‖v‖ ≤ ‖w‖ := by
+  refine closure_minimal (t := {w | ‖v‖ ≤ ‖w‖}) ?_ (isClosed_le continuous_const continuous_norm) hw
+  rintro _ ⟨A, hA, rfl⟩
+  exact (hs A hA).isSymmetric.norm_le_norm_exp_apply_of_inner_eq_zero
+    ((mem_minimalVectors_expSubgroup_iff hs).1 hv A hA)
+
+/-- A minimal vector `v` lies in the closure of the orbit of every element `z` of the closure of its
+own orbit, and it vanishes at the coordinates at which `z` vanishes. -/
+private theorem mask_eq_self_and_mem_closure (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hv : v ∈ (𝔱.expSubgroup hC).minimalVectors) {z : V} (hz : z ∈ closure (expOrbit 𝔱 v)) :
+    mask b z v = v ∧ v ∈ closure (expOrbit 𝔱 z) := by
+  obtain ⟨A, hA, hAz⟩ := mem_closure_expOrbit_iff.1 hz
+  have h := (mask_mem_closure hb hA tendsto_const_nhds hAz).1
+  have hzv := mask_eq_self_of_isLeast (fun _ ↦ norm_le_of_mem_closure_expOrbit hs hv)
+    (closure_expOrbit_subset hb hz h)
+  exact ⟨hzv, hzv ▸ h⟩
+
+/-- If `x n → w` and `exp (A n) (x n) → v` with `v` minimal, then `v` lies in the closure of the
+orbit of `w`. -/
+private theorem mem_closure_expOrbit_of_tendsto (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hb : ∀ A ∈ 𝔱, ∀ v i, b.repr (exp A v) i = Real.exp (α A i) * b.repr v i)
+    (hv : v ∈ (𝔱.expSubgroup hC).minimalVectors) {u : ℕ → V} {A : ℕ → V →L[ℝ] V}
+    (hA : ∀ n, A n ∈ 𝔱) (hu : Tendsto u atTop (𝓝 w))
+    (hy : Tendsto (fun n ↦ exp (A n) (u n)) atTop (𝓝 v)) : v ∈ closure (expOrbit 𝔱 w) := by
+  obtain ⟨h₁, h₂, h₃⟩ := mask_mem_closure hb hA hu hy
+  exact closure_expOrbit_subset hb (closure_expOrbit_subset hb h₂ h₃)
+    (mask_eq_self_and_mem_closure hs hb hv h₁).2
+
+/-- The closure of an orbit contains at most one minimal vector. -/
+private theorem eq_of_mem_closure_expOrbit (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
+    (hx' : x ∈ (𝔱.expSubgroup hC).minimalVectors) (hy' : y ∈ (𝔱.expSubgroup hC).minimalVectors) :
+    x = y := by
+  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  -- Each of the two vectors lies in the closure of the orbit of the other.
+  have key {x y : V} (hx : x ∈ closure (expOrbit 𝔱 v)) (hy : y ∈ closure (expOrbit 𝔱 v))
+      (hy' : y ∈ (𝔱.expSubgroup hC).minimalVectors) : y ∈ closure (expOrbit 𝔱 x) := by
+    obtain ⟨A, hA, hAx⟩ := mem_closure_expOrbit_iff.1 hx
+    obtain ⟨B, hB, hBy⟩ := mem_closure_expOrbit_iff.1 hy
+    refine mem_closure_expOrbit_of_tendsto hs hb hy' (fun n ↦ sub_mem (hB n) (hA n)) hAx ?_
+    simpa [exp_apply_exp_apply hb (hA _) (sub_mem (hB _) (hA _))] using hBy
+  exact eq_of_mem_closure_expOrbit_of_norm_le hb (key hx hx hx') (key hx hy hy')
+    (fun _ ↦ norm_le_of_mem_closure_expOrbit hs hx') fun _ hz ↦
+      (norm_le_of_mem_closure_expOrbit hs hy' (key hy hx hx')).trans
+        (norm_le_of_mem_closure_expOrbit hs hx' hz)
+
+/-- The closure of every orbit contains a minimal vector of least norm. -/
+private theorem exists_mem_minimalVectors_forall_norm_le (v : V) :
+    ∃ w ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v), w ∈ (𝔱.expSubgroup hC).minimalVectors ∧
+      ∀ z ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v), ‖w‖ ≤ ‖z‖ := by
+  obtain ⟨w, hw, hwmin⟩ := isClosed_closure.exists_infDist_eq_dist
+    (s := closure (MulAction.orbit (𝔱.expSubgroup hC) v))
+    ⟨v, subset_closure (MulAction.mem_orbit_self v)⟩ 0
+  have hle (z) (hz : z ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v)) : ‖w‖ ≤ ‖z‖ := by
+    simpa [hwmin] using Metric.infDist_le_dist_of_mem (x := 0) hz
+  refine ⟨w, hw, Subgroup.mem_minimalVectors_of_forall_norm_le fun g hg ↦ hle _ ?_, hle⟩
+  refine map_mem_closure (g : V →L[ℝ] V).continuous hw fun z hz ↦ ?_
+  exact MulAction.mem_orbit_of_mem_orbit (⟨g, hg⟩ : 𝔱.expSubgroup hC) hz
+
+/-- **The closure of every orbit of `exp 𝔱` contains exactly one minimal vector.** -/
+theorem existsUnique_mem_closure_orbit_mem_minimalVectors (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) (v : V) :
+    ∃! w, w ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v) ∧
+      w ∈ (𝔱.expSubgroup hC).minimalVectors := by
+  obtain ⟨w, hw, hwmin, -⟩ := exists_mem_minimalVectors_forall_norm_le (hC := hC) v
+  refine ⟨w, ⟨hw, hwmin⟩, fun y hy ↦ ?_⟩
+  rw [orbit_expSubgroup] at hw hy
+  exact eq_of_mem_closure_expOrbit hs hy.1 hw hy.2 hwmin
+
+/-- The minimal vector for `exp 𝔱` in the closure of the orbit of `v`, for a commuting subspace `𝔱`
+of self-adjoint operators. This is a continuous retraction of `V` onto the minimal vectors which is
+constant on the orbits of `exp 𝔱`. -/
+noncomputable def toMinimalVector (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) (v : V) : V :=
+  (existsUnique_mem_closure_orbit_mem_minimalVectors hs hC v).choose
+
+section toMinimalVector
+
+variable (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+
+/-- `toMinimalVector hs hC v` lies in the closure of the orbit of `v`. -/
+theorem toMinimalVector_mem_closure_orbit (v : V) :
+    toMinimalVector hs hC v ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v) :=
+  (existsUnique_mem_closure_orbit_mem_minimalVectors hs hC v).choose_spec.1.1
+
+/-- `toMinimalVector hs hC v` is a minimal vector. -/
+theorem toMinimalVector_mem_minimalVectors (v : V) :
+    toMinimalVector hs hC v ∈ (𝔱.expSubgroup hC).minimalVectors :=
+  (existsUnique_mem_closure_orbit_mem_minimalVectors hs hC v).choose_spec.1.2
+
+/-- `toMinimalVector hs hC v` is the only minimal vector in the closure of the orbit of `v`. -/
+theorem toMinimalVector_eq_iff : toMinimalVector hs hC v = w ↔
+    w ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v) ∧
+      w ∈ (𝔱.expSubgroup hC).minimalVectors := by
+  refine ⟨?_, fun h ↦ ((existsUnique_mem_closure_orbit_mem_minimalVectors hs hC v).choose_spec.2 w
+    h).symm⟩
+  rintro rfl
+  exact ⟨toMinimalVector_mem_closure_orbit hs v, toMinimalVector_mem_minimalVectors hs v⟩
+
+/-- The minimal vectors are the fixed points of `toMinimalVector hs hC`. -/
+theorem toMinimalVector_eq_self_iff :
+    toMinimalVector hs hC v = v ↔ v ∈ (𝔱.expSubgroup hC).minimalVectors := by
+  rw [toMinimalVector_eq_iff, and_iff_right (subset_closure (MulAction.mem_orbit_self v))]
+
+/-- `toMinimalVector hs hC` is a retraction onto the minimal vectors. -/
+@[simp]
+theorem range_toMinimalVector :
+    range (toMinimalVector hs hC) = (𝔱.expSubgroup hC).minimalVectors :=
+  Subset.antisymm (range_subset_iff.2 (toMinimalVector_mem_minimalVectors hs)) fun _ hv ↦
+    ⟨_, (toMinimalVector_eq_self_iff hs).2 hv⟩
+
+/-- `toMinimalVector hs hC` is constant on the orbits of `exp 𝔱`. -/
+@[simp]
+theorem toMinimalVector_smul (g : 𝔱.expSubgroup hC) (v : V) :
+    toMinimalVector hs hC (g • v) = toMinimalVector hs hC v := by
+  rw [toMinimalVector_eq_iff, MulAction.orbit_smul]
+  exact ⟨toMinimalVector_mem_closure_orbit hs v, toMinimalVector_mem_minimalVectors hs v⟩
+
+/-- `toMinimalVector hs hC` maps every closed `exp 𝔱`-invariant set into itself. -/
+theorem mapsTo_toMinimalVector {C : Set V} (hCc : IsClosed C)
+    (hCi : ∀ A ∈ 𝔱, MapsTo (exp A : V →L[ℝ] V) C C) :
+    MapsTo (toMinimalVector hs hC) C C := fun v hv ↦ by
+  refine closure_minimal ?_ hCc (toMinimalVector_mem_closure_orbit hs v)
+  rw [orbit_expSubgroup]
+  rintro _ ⟨A, hA, rfl⟩
+  exact hCi A hA hv
+
+/-- `toMinimalVector hs hC v` has least norm in the closure of the orbit of `v`. -/
+theorem norm_toMinimalVector_le_of_mem_closure_orbit
+    (hw : w ∈ closure (MulAction.orbit (𝔱.expSubgroup hC) v)) :
+    ‖toMinimalVector hs hC v‖ ≤ ‖w‖ := by
+  obtain ⟨m, hm, hmin, hle⟩ := exists_mem_minimalVectors_forall_norm_le (hC := hC) v
+  exact (toMinimalVector_eq_iff hs).2 ⟨hm, hmin⟩ ▸ hle w hw
+
+/-- `toMinimalVector hs hC` does not increase the norm. -/
+theorem norm_toMinimalVector_le (v : V) : ‖toMinimalVector hs hC v‖ ≤ ‖v‖ :=
+  norm_toMinimalVector_le_of_mem_closure_orbit hs (subset_closure (MulAction.mem_orbit_self v))
+
+/-- **The retraction onto the minimal vectors is continuous.** -/
+theorem continuous_toMinimalVector : Continuous (toMinimalVector hs hC) := by
+  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  refine continuous_iff_continuousAt.2 fun v ↦ tendsto_of_subseq_tendsto fun u hu ↦ ?_
+  -- The minimal vectors of a convergent sequence are bounded; let `w` be a limit point.
+  obtain ⟨R, hR⟩ := hu.norm.bddAbove_range
+  obtain ⟨w, -, φ, hφ, hw⟩ := tendsto_subseq_of_bounded (Metric.isBounded_closedBall (x := 0)
+    (r := R)) fun n ↦ mem_closedBall_zero_iff.2
+      ((norm_toMinimalVector_le (hC := hC) hs (u n)).trans (hR ⟨n, rfl⟩))
+  refine ⟨φ, ?_⟩
+  have hwmin : w ∈ (𝔱.expSubgroup hC).minimalVectors :=
+    Subgroup.isClosed_minimalVectors.mem_of_tendsto hw
+      (.of_forall fun n ↦ toMinimalVector_mem_minimalVectors hs _)
+  -- `w` is a limit of points in the orbits of the `u (φ n)`, so it lies in the closure of the
+  -- orbit of their limit `v`.
+  have hA (n : ℕ) : ∃ A ∈ 𝔱, dist (toMinimalVector hs hC (u (φ n))) (exp A (u (φ n))) <
+      1 / (n + 1) := by
+    have h := toMinimalVector_mem_closure_orbit (hC := hC) hs (u (φ n))
+    rw [orbit_expSubgroup] at h
+    obtain ⟨_, ⟨A, hA, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 h _ (Nat.one_div_pos_of_nat (n := n))
+    exact ⟨A, hA, hd⟩
+  choose A hA hAd using hA
+  have hAw : Tendsto (fun n ↦ exp (A n) (u (φ n))) atTop (𝓝 w) :=
+    (tendsto_iff_of_dist (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hAd n).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat)).1 hw
+  rw [(toMinimalVector_eq_iff hs).2 ⟨?_, hwmin⟩]
+  · exact hw
+  rw [orbit_expSubgroup]
+  exact mem_closure_expOrbit_of_tendsto hs hb hwmin hA (hu.comp hφ.tendsto_atTop) hAw
+
+end toMinimalVector
+
+/-! ### Closed orbits -/
+
+/-- **The Kempf–Ness theorem for `exp 𝔱`.** For a commuting subspace `𝔱` of self-adjoint operators
+on a finite-dimensional real inner product space, an orbit of `exp 𝔱` is closed exactly when it
+contains a minimal vector. -/
+theorem isClosed_orbit_expSubgroup_iff (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A) (v : V) :
+    IsClosed (MulAction.orbit (𝔱.expSubgroup hC) v) ↔
+      (MulAction.orbit (𝔱.expSubgroup hC) v ∩ (𝔱.expSubgroup hC).minimalVectors).Nonempty := by
+  refine ⟨fun h ↦ ⟨toMinimalVector hs hC v, ?_, toMinimalVector_mem_minimalVectors hs v⟩, ?_⟩
+  · simpa only [h.closure_eq] using toMinimalVector_mem_closure_orbit (hC := hC) hs v
+  rintro ⟨m, hmv, hm⟩
+  obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+  rw [← MulAction.orbit_eq_iff.2 hmv, orbit_expSubgroup]
+  refine isClosed_of_closure_subset fun z hz ↦ ?_
+  have hzm := (mask_eq_self_and_mem_closure hs hb hm hz).1
+  have hz0 (i) (hi : b.repr m i ≠ 0) : b.repr z i ≠ 0 := fun h ↦ hi <| by
+    rw [← hzm, repr_mask, ite_eq_left h]
+  obtain ⟨A, hA, hAz⟩ := mem_closure_expOrbit_iff.1 hz
+  rw [tendsto_iff_repr (b := b)] at hAz
+  simp only [hb _ (hA _)] at hAz
+  -- The weights of `A n` on the support of `m` converge, and their limit is attained on `𝔱`.
+  let β : 𝔱 →ₗ[ℝ] {i // b.repr m i ≠ 0} → ℝ :=
+    LinearMap.pi fun i ↦ LinearMap.proj i.val ∘ₗ α ∘ₗ 𝔱.subtype
+  have hβ : (fun i : {i // b.repr m i ≠ 0} ↦ Real.log (b.repr z i / b.repr m i)) ∈
+      LinearMap.range β := by
+    refine (LinearMap.range β).isClosed_of_finiteDimensional.mem_of_tendsto
+      (f := fun n ↦ β ⟨A n, hA n⟩) (b := atTop) (tendsto_pi_nhds.2 fun i ↦ ?_)
+      (.of_forall fun n ↦ ⟨_, rfl⟩)
+    refine (((hAz i).div_const _).log (div_ne_zero (hz0 i i.property) i.property)).congr fun n ↦ ?_
+    rw [mul_div_cancel_right₀ _ i.property, Real.log_exp]
+    rfl
+  obtain ⟨B, hB⟩ := hβ
+  refine ⟨B, B.property, b.repr.injective (PiLp.ext fun i ↦ ?_)⟩
+  rw [hb _ B.property]
+  by_cases hi : b.repr m i = 0
+  · simpa [hi, eq_comm] using hAz i
+  · have hpos : 0 < b.repr z i / b.repr m i :=
+      (ge_of_tendsto' ((hAz i).div_const (b.repr m i)) fun n ↦ by
+        rw [mul_div_cancel_right₀ _ hi]
+        exact (Real.exp_pos _).le).lt_of_ne' (div_ne_zero (hz0 i hi) hi)
+    have hBi : α B i = Real.log (b.repr z i / b.repr m i) := congr_fun hB ⟨i, hi⟩
+    rw [hBi, Real.exp_log hpos, div_mul_cancel₀ _ hi]
+
+/-- **The closure of every orbit of `exp 𝔱` contains exactly one closed orbit.** -/
+theorem existsUnique_isClosed_orbit_subset_closure (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) (v : V) :
+    ∃! O : Set V, (∃ w, O = MulAction.orbit (𝔱.expSubgroup hC) w ∧ IsClosed O) ∧
+      O ⊆ closure (MulAction.orbit (𝔱.expSubgroup hC) v) := by
+  have hmem := toMinimalVector_mem_closure_orbit (hC := hC) hs v
+  have hmin := toMinimalVector_mem_minimalVectors (hC := hC) hs v
+  refine ⟨MulAction.orbit (𝔱.expSubgroup hC) (toMinimalVector hs hC v), ⟨⟨_, rfl,
+    (isClosed_orbit_expSubgroup_iff hs _).2 ⟨_, MulAction.mem_orbit_self _, hmin⟩⟩, ?_⟩, ?_⟩
+  · obtain ⟨b, α, hb⟩ := exists_repr_exp_eq hs hC
+    simp only [orbit_expSubgroup] at hmem ⊢
+    exact subset_closure.trans (closure_expOrbit_subset hb hmem)
+  · rintro _ ⟨⟨w, rfl, hw⟩, hwv⟩
+    obtain ⟨m, hmw, hm⟩ := (isClosed_orbit_expSubgroup_iff hs w).1 hw
+    rw [(toMinimalVector_eq_iff hs).2 ⟨hwv hmw, hm⟩, MulAction.orbit_eq_iff.2 hmw]
+
+/-! ### Separation of closed invariant sets -/
+
+/-- **Separation of closed invariant sets.** Let `𝔱` be a commuting subspace of self-adjoint
+operators on a finite-dimensional real inner product space. Two disjoint closed sets that are
+invariant under `exp A` for every `A ∈ 𝔱` are separated by a continuous function with values in
+`[0, 1]` that is invariant under `exp A` for every `A ∈ 𝔱`. -/
+theorem exists_continuousMap_expSubgroup_zero_one_of_isClosed (hs : ∀ A ∈ 𝔱, IsSelfAdjoint A)
+    (hC : (𝔱 : Set (V →L[ℝ] V)).Pairwise Commute) {C D : Set V} (hCc : IsClosed C)
+    (hDc : IsClosed D) (hCi : ∀ A ∈ 𝔱, MapsTo (exp A : V →L[ℝ] V) C C)
+    (hDi : ∀ A ∈ 𝔱, MapsTo (exp A : V →L[ℝ] V) D D) (hCD : Disjoint C D) :
+    ∃ f : C(V, ℝ), (∀ A ∈ 𝔱, ∀ v, f (exp A v) = f v) ∧ EqOn f 0 C ∧ EqOn f 1 D ∧
+      ∀ v, f v ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨f, hf0, hf1, hf⟩ := exists_continuous_zero_one_of_isClosed hCc hDc hCD
+  refine ⟨f.comp ⟨toMinimalVector hs hC, continuous_toMinimalVector hs⟩, fun A hA v ↦ ?_,
+    fun v hv ↦ hf0 (mapsTo_toMinimalVector hs hCc hCi hv),
+    fun v hv ↦ hf1 (mapsTo_toMinimalVector hs hDc hDi hv), fun v ↦ hf _⟩
+  obtain ⟨g, hg⟩ : exp A v ∈ MulAction.orbit (𝔱.expSubgroup hC) v := by
+    rw [orbit_expSubgroup]
+    exact ⟨A, hA, rfl⟩
+  simp [← hg]
+
+end Submodule
