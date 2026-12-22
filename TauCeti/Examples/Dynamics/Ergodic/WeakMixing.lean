@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
+public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
 public import Mathlib.Probability.UniformOn
 
 /-!
@@ -19,7 +20,8 @@ Checks for `MeasureTheory.Measure.IsWeaklyMixing` and its zero-one law.
   `μ(A) μ(Aᶜ)`.
 * The trivial action of `ℝ` on a two-point space with the uniform probability measure is not
   weakly mixing: a point is an invariant set of measure `1/2`, and for `A = B` a point the
-  integrand is `|1/2 - 1/4| = 1/4`.
+  integrand is `|1/2 - 1/4| = 1/4`. Hence its diagonal action is not ergodic, and no time map with
+  `t ≠ 0` is weakly mixing.
 -/
 
 public section
@@ -94,6 +96,14 @@ theorem TwoPoint.vadd_eq (t : ℝ) (x : TwoPoint) : t +ᵥ x = x := rfl
 theorem TwoPoint.preimage_vadd (t : ℝ) (s : Set TwoPoint) : (fun x => t +ᵥ x) ⁻¹' s = s := by
   simp only [TwoPoint.vadd_eq, preimage_id']
 
+/-- The trivial action of `ℝ` on the two-point space is jointly measurable. -/
+instance instMeasurableVAdd₂TwoPoint : MeasurableVAdd₂ ℝ TwoPoint := ⟨measurable_snd⟩
+
+/-- The trivial action of `ℝ` on the two-point space preserves every measure. -/
+instance instVAddInvariantMeasureTwoPoint (μ : Measure TwoPoint) :
+    VAddInvariantMeasure ℝ TwoPoint μ :=
+  ⟨fun t s _ => by rw [TwoPoint.preimage_vadd]⟩
+
 /-- The two points of `TwoPoint`. -/
 def TwoPoint.pt (b : Bool) : TwoPoint := b
 
@@ -104,12 +114,25 @@ theorem TwoPoint.uniformOn_univ_real_singleton (x : TwoPoint) :
 
 /-- **The trivial action on two points is not weakly mixing.** For the uniform probability
 measure, a point is an invariant set of measure `1/2`, so the zero-one law of weak mixing fails. -/
-example : ¬(uniformOn (univ : Set TwoPoint)).IsWeaklyMixing := by
+theorem TwoPoint.not_isWeaklyMixing : ¬(uniformOn (univ : Set TwoPoint)).IsWeaklyMixing := by
   intro h
   have := h.measureReal_eq_zero_or_one (measurableSet_singleton (TwoPoint.pt true))
     fun t => by rw [TwoPoint.preimage_vadd]
   rw [TwoPoint.uniformOn_univ_real_singleton] at this
   norm_num at this
+
+/-- The diagonal action of `ℝ` on the square of the two-point space with trivial action is not
+ergodic. -/
+example : ¬WeakMixingVAdd ℝ TwoPoint (uniformOn (univ : Set TwoPoint)) :=
+  fun h => TwoPoint.not_isWeaklyMixing (weakMixingVAdd_real_iff_isWeaklyMixing.1 h)
+
+/-- Every time map of the trivial action on two points is the identity, whose square is not ergodic:
+it preserves the diagonal, a set of measure `1/2`. -/
+example {t : ℝ} (ht : t ≠ 0) :
+    ¬Ergodic (Prod.map (fun x : TwoPoint => t +ᵥ x) fun x : TwoPoint => t +ᵥ x)
+      ((uniformOn (univ : Set TwoPoint)).prod (uniformOn univ)) :=
+  fun h => TwoPoint.not_isWeaklyMixing (weakMixingVAdd_real_iff_isWeaklyMixing.1
+    ((weakMixingVAdd_real_iff_ergodic_prodMap_vadd ht).2 h))
 
 /-- For the trivial action on two points with the uniform probability measure, the integrand of
 weak mixing for `A = B` a point is the constant `|1/2 - 1/4| = 1/4`. -/
