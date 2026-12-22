@@ -157,32 +157,15 @@ private theorem mem_specialGrading {k : ℤ} {x : Fin n → E} :
     ⟨fun h hx ↦ by_contra fun hk ↦ hx (h hk), fun h hk ↦ by_contra fun hx ↦ hk (h hx)⟩
 
 omit [Algebra ℚ E] in
-private theorem isInternal_specialGrading :
-    DirectSum.IsInternal (specialGrading E n) := by
-  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_
-  · refine iSupIndep_def.2 fun k ↦ disjoint_iff_inf_le.2 fun x ⟨hx, hx'⟩ ↦ ?_
-    -- The other pieces vanish on the coordinates of weight `k`.
-    have hle : ⨆ (j : ℤ) (_ : j ≠ k), specialGrading E n j ≤
-        ⨅ (i : Fin n) (_ : -2 * (i : ℤ) = k), LinearMap.ker (LinearMap.proj i) :=
-      iSup₂_le fun j hj y hy ↦ by
-        simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.coe_proj, Function.eval]
-        intro i hi
-        by_contra hyi
-        exact hj ((mem_specialGrading.1 hy i hyi).symm.trans hi)
-    have hx'' := hle hx'
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.coe_proj, Function.eval]
-      at hx''
-    refine (Submodule.mem_bot E).2 (funext fun i ↦ ?_)
-    by_contra hxi
-    exact hxi (hx'' i (mem_specialGrading.1 hx i hxi))
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    rw [← Finset.univ_sum_single x]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem (-2 * (i : ℤ)) ?_
-    refine mem_specialGrading.2 fun j hj ↦ ?_
-    rw [Pi.single_apply] at hj
-    split_ifs at hj with h
-    · rw [h]
-    · exact absurd rfl hj
+private theorem iSup_specialGrading : ⨆ k, specialGrading E n k = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  rw [← Finset.univ_sum_single x]
+  refine Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem (-2 * (i : ℤ)) ?_
+  refine mem_specialGrading.2 fun j hj ↦ ?_
+  rw [Pi.single_apply] at hj
+  split_ifs at hj with h
+  · rw [h]
+  · exact absurd rfl hj
 
 omit [Algebra ℚ E] in
 private theorem map_finShift_specialGrading_le (k : ℤ) :
@@ -245,7 +228,7 @@ theorem isPure_special (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (hq₁ : 1 <
       specialGrading E n k ≤ (specialGrading E n k).comap ((special q n hdeg hq).r Φ) :=
     fun x hx ↦ mem_specialGrading.2 fun i hi ↦ mem_specialGrading.1 hx i fun h ↦ by
       simp [h] at hi
-  refine isGradedPure_monodromyFiltration_of_isInternal isInternal_specialGrading
+  refine isGradedPure_monodromyFiltration_of_iSup_eq_top iSup_specialGrading
     map_finShift_specialGrading_le (fun j ↦ specialGrading_le_map_finShift_pow j)
     disjoint_specialGrading_ker_finShift_pow hφ fun k ↦ ?_
   -- On the piece of weight `k`, the Frobenius lift is multiplication by `q ^ (k / 2)`.

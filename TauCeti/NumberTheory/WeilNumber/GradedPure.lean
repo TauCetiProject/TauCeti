@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Pure
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 import TauCeti.LinearAlgebra.Prod
+import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 /-!
 # Endomorphisms pure on the graded pieces of a filtration
@@ -29,7 +30,8 @@ at the step `0`, and purity on the graded pieces is ordinary purity of weight `w
 
 Purity on the graded pieces is usually checked through a grading by weights. If `φ` preserves the
 pieces `Vₖ` of a decomposition `V = ⨁ₖ Vₖ` and is pure of weight `k` on `Vₖ`, then `φ` is pure of
-weight `w` on the filtration `a ↦ ⨆_{k ≤ w + a} Vₖ`. When moreover `N` lowers the grading by two
+weight `w` on the filtration `a ↦ ⨆_{k ≤ w + a} Vₖ`. When moreover the `Vₖ` span `V`, `N` lowers
+the grading by two
 and `N ^ j` maps `V_{w + j}` isomorphically onto `V_{w - j}`, this filtration is the monodromy
 filtration of `N` (`Module.End.monodromyFiltration_eq_iSup_le`), so `φ` is pure of weight `w` on
 the graded pieces of the monodromy filtration.
@@ -53,9 +55,9 @@ the graded pieces of the monodromy filtration.
   the product filtration exactly when both factors are.
 * `TauCeti.isGradedPure_iSup_le`: an endomorphism pure of weight `k` on each piece `Vₖ` of a
   grading is pure of weight `w` on the graded pieces of `a ↦ ⨆_{k ≤ w + a} Vₖ`.
-* `TauCeti.isGradedPure_monodromyFiltration_of_isInternal`: purity on the graded pieces of the
-  monodromy filtration from a grading by weights on which `N ^ j : V_{w + j} → V_{w - j}` is an
-  isomorphism.
+* `TauCeti.isGradedPure_monodromyFiltration_of_iSup_eq_top`: purity on the graded pieces of the
+  monodromy filtration from a decomposition by weights on which `N ^ j : V_{w + j} → V_{w - j}` is
+  an isomorphism.
 
 ## References
 
@@ -279,19 +281,24 @@ theorem isGradedPure_iSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
       GradedPiece.map_mk]
     rfl
 
-/-- **Purity from a grading by weights.** Let `N` be an endomorphism and `V = ⨁ₖ Vₖ` an internal
-direct sum indexed by `ℤ`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps
-`V_{w + j}` isomorphically onto `V_{w - j}`. If `φ` preserves every `Vₖ` and is pure of weight
-`k` on `Vₖ`, then `φ` is pure of weight `w` on the graded pieces of the monodromy filtration of
-`N`. This is the weight condition of the weight–monodromy conjecture in eigenweight form. -/
-theorem isGradedPure_monodromyFiltration_of_isInternal {N : End K V}
-    (hG : DirectSum.IsInternal G) (hmap : ∀ k, (G k).map N ≤ G (k - 2))
+/-- **Purity from a grading by weights.** Let `N` be an endomorphism and `(Vₖ)_{k ∈ ℤ}` subspaces
+spanning `V`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps `V_{w + j}`
+isomorphically onto `V_{w - j}`. If `φ` preserves every `Vₖ` and is pure of weight `k` on `Vₖ`,
+then `φ` is pure of weight `w` on the graded pieces of the monodromy filtration of `N`. This is
+the weight condition of the weight–monodromy conjecture in eigenweight form. The sum of the `Vₖ`
+is direct because they are pure of different weights. -/
+theorem isGradedPure_monodromyFiltration_of_iSup_eq_top {N : End K V}
+    (hG : ⨆ k, G k = ⊤) (hmap : ∀ k, (G k).map N ≤ G (k - 2))
     (hsurj : ∀ j : ℕ, G (w - j) ≤ (G (w + j)).map (N ^ j))
     (hinj : ∀ j : ℕ, Disjoint (G (w + j)) (LinearMap.ker (N ^ j)))
     (hφ : ∀ k, G k ≤ (G k).comap φ) (hpure : ∀ k, IsPure q k (φ.restrict (hφ k))) :
     IsGradedPure q w N.monodromyFiltration φ := by
+  -- Each `Vₖ` lies in the weight-`k` part of `φ`, and the weight parts are independent.
+  have hint : DirectSum.IsInternal G := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    ((iSupIndep_weightPart (q := q) (F := φ)).mono fun k ↦
+      le_weightPart_of_isPure (hφ k) (hpure k)) hG
   have : N.monodromyFiltration = fun a ↦ ⨆ k ≤ w + a, G k :=
-    funext (N.monodromyFiltration_eq_iSup_le hG hmap hsurj hinj)
+    funext (N.monodromyFiltration_eq_iSup_le hint hmap hsurj hinj)
   rw [this]
   exact isGradedPure_iSup_le hφ hpure
 
