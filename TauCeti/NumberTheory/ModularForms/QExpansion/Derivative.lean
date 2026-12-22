@@ -29,7 +29,7 @@ open scoped Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
-open Complex Filter Function Real
+open _root_.Complex Filter Function Real
 
 open Derivative in
 /-- At nonnegative width, the Euler derivative of a cusp pullback is the native
