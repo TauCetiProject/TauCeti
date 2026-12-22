@@ -150,12 +150,15 @@ private theorem valuation_mul_prod_thetaCoord_le (hx : x.IsThetaTorus)
   have hle : top ^ (k + 3) * v (∏ i, θ (tripleIndex o s k i) z) ≤
       top ^ (k + 2) * (best * C ^ D.paddedNorm) := by
     have h := congrArg v hrel
-    rw [map_mul, map_mul, map_mul, hv, one_mul, map_pow] at h
+    simp only [map_mul, map_pow, hv, one_mul] at h
+    -- the integer factor `√[T : T[r]]` of Riemann's relation has valuation at most `1`
+    have hsqrt : v ((D.rTorsion.relIndex D.dualTorsion).sqrt : ℂ) ≤ 1 := v.map_natCast_le_one _
     calc top ^ (k + 3) * v (∏ i, θ (tripleIndex o s k i) z)
         = v (∏ i, θ (tripleIndex o s k i) z) * top ^ D.paddedNorm := by rw [hk, mul_comm]
-      _ = _ := h.symm
+      _ = v ((D.rTorsion.relIndex D.dualTorsion).sqrt : ℂ) *
+          v (∑ t, θ (-t + o) z ^ D.paddedNorm * ∏ i, θ (t + tripleIndex o s k i) 0) := h.symm
       _ ≤ 1 * (C ^ D.paddedNorm * (best * top ^ (k + 2))) :=
-        mul_le_mul' (v.map_natCast_le_one _) (v.map_sum_le fun t _ ↦ hterm t)
+        mul_le_mul' hsqrt (v.map_sum_le fun t _ ↦ hterm t)
       _ = top ^ (k + 2) * (best * C ^ D.paddedNorm) := by ring
   rcases eq_or_ne top 0 with h0 | h0
   · simp [h0]
@@ -167,11 +170,10 @@ private theorem valuation_mul_prod_thetaCoord_le (hx : x.IsThetaTorus)
 variable [FiniteDimensional ℂ V] [DiscreteTopology x.periodLattice]
   [IsZLattice ℝ x.periodLattice]
 
-/-- Under good reduction, the sizes of the theta coordinates `θ_t` of a nonzero theta function
-`ϑ` for `Λ_0` are sizes of degree `B`, and all have the same positive supremum. -/
-private theorem iSup_thetaSize_thetaCoord
-    (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
-      D.paddedNorm)
+/-- For ample `(B, χ_D)` on `Λ_0`, the sizes of the theta coordinates `θ_t` of a nonzero theta
+function `ϑ` for `Λ_0` are sizes of degree `B`, and all have the same positive supremum. -/
+private theorem thetaSize_thetaCoord_mem_thetaSizes_and_iSup_eq_and_pos
+    (hD : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).IsAmpleType)
     (hϑ : ϑ ∈ (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace)
     (hϑ0 : ϑ ≠ 0) :
     (∀ t, AppellHumbertData.thetaSize x.periodLattice v x.form (x.thetaCoord ϑ t) ∈
@@ -186,12 +188,12 @@ private theorem iSup_thetaSize_thetaCoord
       (x.thetaCoord ϑ t) =
         ↑(⨆ z, AppellHumbertData.thetaSize x.periodLattice v x.form (x.thetaCoord ϑ 0) z) := by
     rw [thetaNorm_thetaCoord, ← thetaNorm_thetaCoord x v ϑ 0, ← hform,
-      hG.toIsAmpleType.thetaNorm_eq_coe_iSup (hθ 0), hform]
+      hD.thetaNorm_eq_coe_iSup (hθ 0), hform]
   refine ⟨fun t ↦ ?_, fun t ↦ ?_, ?_⟩
-  · have h := AppellHumbertData.thetaSize_mem_thetaSizes (v := v) hG.toIsAmpleType (hθ t)
+  · have h := AppellHumbertData.thetaSize_mem_thetaSizes (v := v) hD (hθ t)
     rwa [hform] at h
   · have h := hnorm t
-    rw [← hform, hG.toIsAmpleType.thetaNorm_eq_coe_iSup (hθ t), hform] at h
+    rw [← hform, hD.thetaNorm_eq_coe_iSup (hθ t), hform] at h
     exact_mod_cast h
   · have h := AppellHumbertData.thetaNorm_pos (L := x.periodLattice) (v := v) (B := x.form)
       (AppellHumbertData.differentiable_of_mem_thetaSpace (hθ 0)).continuous
@@ -220,7 +222,8 @@ private theorem valuation_thetaCoord_le_min (hx : x.IsThetaTorus)
   have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
   have hϑr := x.thetaSpace_appellHumbertData_le le_rfl
     (x.latticeOver_mono D.rTorsion_le_lagrangian) hϑ
-  obtain ⟨hmem, hsup, hρ⟩ := iSup_thetaSize_thetaCoord hG hϑ₀ hϑ0
+  obtain ⟨hmem, hsup, hρ⟩ :=
+    thetaSize_thetaCoord_mem_thetaSizes_and_iSup_eq_and_pos hG.toIsAmpleType hϑ₀ hϑ0
   set φ : D.dualTorsion → x.periodLattice.torsionPoints → ℝ≥0 := fun t ↦
     AppellHumbertData.thetaSize x.periodLattice v x.form (x.thetaCoord ϑ t)
   set ρ : ℝ≥0 := ⨆ z, φ 0 z
@@ -256,7 +259,7 @@ private theorem valuation_thetaCoord_le_min (hx : x.IsThetaTorus)
 
 omit [FiniteDimensional ℂ V] [DiscreteTopology x.periodLattice]
   [IsZLattice ℝ x.periodLattice] in
-/-- **Theta constants of largest valuation.** Let `x` be a theta torus, `ϑ ≠ 0` a theta function
+/-- **Theta constants of largest valuation.** Let `x` be a theta torus, `ϑ` a theta function
 of `(B, χ_D)` for `Λ_Λ` with theta coordinates `θ_t`, and `v` a valuation of `ℂ` at which
 `(B, χ_D)` for `Λ_0` has good reduction with level `r`, with `v (#T) = 1`. Then for every `s ∈ T`
 there is `u ∈ T` such that `θ_u (0)`, `θ_{-u} (0)` and `θ_{s - u} (0)` have the largest valuation
@@ -266,10 +269,13 @@ theorem IsThetaTorus.exists_forall_valuation_thetaCoord_zero_le (hx : x.IsThetaT
       D.paddedNorm)
     (hv : v (Nat.card D.dualTorsion) = 1)
     (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
-    (hϑ0 : ϑ ≠ 0) (s : D.dualTorsion) :
+    (s : D.dualTorsion) :
     ∃ u : D.dualTorsion, ∀ t, v (x.thetaCoord ϑ t 0) ≤ v (x.thetaCoord ϑ u 0) ∧
       v (x.thetaCoord ϑ t 0) ≤ v (x.thetaCoord ϑ (-u) 0) ∧
       v (x.thetaCoord ϑ t 0) ≤ v (x.thetaCoord ϑ (s - u) 0) := by
+  -- for `ϑ = 0` all theta constants vanish
+  rcases eq_or_ne ϑ 0 with rfl | hϑ0
+  · exact ⟨0, fun t ↦ by simp only [thetaCoord_def, map_zero, Pi.zero_apply, le_refl, and_self]⟩
   have := Fintype.ofFinite D.dualTorsion
   have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
