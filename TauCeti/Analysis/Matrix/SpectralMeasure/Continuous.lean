@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Continuity of the complex eigenvalue measure
@@ -16,7 +17,9 @@ public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 The empirical measure of the characteristic roots of a complex matrix depends continuously on
 the matrix, for the weak topology on probability measures. In particular it is measurable for
 the entrywise measurable structure on matrices. This allows a random non-Hermitian matrix to
-be treated as a random probability measure, even when its eigenvalues collide.
+be treated as a random probability measure, even when its eigenvalues collide. The number of
+characteristic roots in a Borel set is measurable as well
+(`Matrix.measurable_card_filter_roots_charpoly`).
 
 The construction follows `Sym.coeffHomeomorph`: the lower coefficients of a monic
 polynomial determine its root multiset continuously as a point of the symmetric power.
@@ -28,6 +31,7 @@ complex roots is required, and algebraic multiplicities are preserved throughout
 public section
 
 open MeasureTheory Topology TauCeti.Probability
+open scoped ENNReal
 
 namespace Matrix
 
@@ -77,5 +81,22 @@ measurable structure. -/
 theorem measurable_eigenvalueMeasure :
     Measurable (eigenvalueMeasure : Matrix n n ℂ → ProbabilityMeasure ℂ) :=
   continuous_eigenvalueMeasure.measurable_probabilityMeasure
+
+omit [Nonempty n] in
+/-- The number of characteristic roots of a complex matrix in a Borel set, counted with algebraic
+multiplicity, is a measurable function of the matrix. -/
+theorem measurable_card_filter_roots_charpoly {s : Set ℂ} (hs : MeasurableSet s)
+    [DecidablePred (· ∈ s)] :
+    Measurable fun A : Matrix n n ℂ ↦ (A.charpoly.roots.filter (· ∈ s)).card := by
+  cases isEmpty_or_nonempty n
+  · exact Subsingleton.measurable
+  · have h (A : Matrix n n ℂ) : (A.charpoly.roots.filter (· ∈ s)).card =
+        ⌊((Fintype.card n : ℝ≥0∞) * (A.eigenvalueMeasure : Measure ℂ) s).toReal⌋₊ := by
+      rw [eigenvalueMeasure_apply, ENNReal.mul_inv_cancel_left (by simp) (by simp),
+        ENNReal.toReal_natCast, Nat.floor_natCast]
+    simp_rw [h]
+    have hm : Measurable fun A : Matrix n n ℂ ↦ (A.eigenvalueMeasure : Measure ℂ) s :=
+      (Measure.measurable_coe hs).comp (measurable_subtypeVal.comp measurable_eigenvalueMeasure)
+    exact (hm.const_mul _).ennreal_toReal.nat_floor
 
 end Matrix

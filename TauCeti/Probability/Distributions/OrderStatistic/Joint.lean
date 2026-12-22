@@ -26,10 +26,11 @@ coordinate permutations: a measure under which almost every tuple has distinct e
 of its restrictions to the strictly increasing chambers
 (`TauCeti.Probability.eq_sum_restrict_setOf_strictMono_comp`). Ties form a null set by
 `TauCeti.Probability.ae_injective_infinitePi`. If such a measure is moreover invariant under
-permutations of the coordinates, a permutation-invariant set or statistic has `n!` times its mass
-or law on any one chamber
+permutations of the coordinates, a permutation-invariant set, statistic or nonnegative function has
+`n!` times its mass, law or integral on any one chamber
 (`TauCeti.Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp`,
-`TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`).
+`TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`,
+`TauCeti.Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp`).
 
 ## References
 
@@ -144,6 +145,29 @@ theorem map_eq_nsmul_map_restrict_setOf_strictMono_comp {β : Type*} [Measurable
     Measure.restrict_apply (hF hT), nsmul_eq_mul]
   exact measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp hρ hinj
     (fun σ x ↦ by simp only [Set.mem_preimage, hFσ]) τ
+
+/-- **Integrals of symmetric functions against an exchangeable measure.** For a measure invariant
+under all permutations of the coordinates, under which almost every tuple has distinct entries, the
+integral of a permutation-invariant function is `n!` times its integral over any one strictly
+increasing chamber. The function need not be measurable. -/
+theorem lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp
+    (hρ : ∀ σ : Equiv.Perm (Fin n), MeasurePreserving (fun x : Fin n → α ↦ x ∘ σ) ρ ρ)
+    (hinj : ∀ᵐ x ∂ρ, Injective x) {F : (Fin n → α) → ℝ≥0∞}
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x)
+    (τ : Equiv.Perm (Fin n)) :
+    ∫⁻ x, F x ∂ρ = n.factorial * ∫⁻ x in {x | StrictMono (x ∘ τ)}, F x ∂ρ := by
+  have hσ (σ : Equiv.Perm (Fin n)) : ∫⁻ x in {x | StrictMono (x ∘ σ)}, F x ∂ρ =
+      ∫⁻ x in {x | StrictMono (x ∘ τ)}, F x ∂ρ := by
+    have hemb : MeasurableEmbedding fun x : Fin n → α ↦ x ∘ ⇑(σ * τ⁻¹) :=
+      MeasurableEquiv.coe_arrowCongr'_symm_refl (β := α) (σ * τ⁻¹) ▸
+        (MeasurableEquiv.arrowCongr' (σ * τ⁻¹).symm (.refl α)).measurableEmbedding
+    conv_rhs => rw [← (hρ (σ * τ⁻¹)).setLIntegral_comp_preimage_emb hemb]
+    simp only [hFσ, preimage_ofPred_eq, Function.comp_assoc, ← Equiv.Perm.coe_mul,
+      inv_mul_cancel_right]
+  conv_lhs => rw [eq_sum_restrict_setOf_strictMono_comp hinj]
+  rw [lintegral_sum_measure, tsum_fintype]
+  simp_rw [hσ]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
 
 end Exchangeable
 

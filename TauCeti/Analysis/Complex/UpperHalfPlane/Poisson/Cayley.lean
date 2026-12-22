@@ -16,10 +16,12 @@ import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 The substitution `θ = π + 2 arctan x` (`TauCeti.cayleyAngle`), under which
 `e^{iθ} = (x - i)/(x + i)` and `dθ = 2 dx / (1 + x ^ 2)`, carries the unit circle onto the real
-line. Under it, the circle average of `h ∘ inverseCayleyCoord` over the unit circle is the Poisson
-integral `∫ P(i, x) h(x) dx` at `i` (`TauCeti.circleAverage_comp_inverseCayleyCoord`), and
-circle integrability of `h ∘ inverseCayleyCoord` gives integrability of `h` for the Poisson measure
-`dx / (1 + x ^ 2)` (`TauCeti.integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable`).
+line; in particular it pushes the measure `2 dx / (1 + x ^ 2)` to Lebesgue measure on `(0, 2π)`
+(`TauCeti.measurePreserving_cayleyAngle`). Under it, the circle average of
+`h ∘ inverseCayleyCoord` over the unit circle is the Poisson integral `∫ P(i, x) h(x) dx` at `i`
+(`TauCeti.circleAverage_comp_inverseCayleyCoord`), and circle integrability of
+`h ∘ inverseCayleyCoord` gives integrability of `h` for the Poisson measure `dx / (1 + x ^ 2)`
+(`TauCeti.integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable`).
 
 For a finite circle measure `μ`, the real part of its Herglotz transform at the Cayley point
 `(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + π P[ν](z)`, where
@@ -38,6 +40,24 @@ open scoped Real
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The Cayley angle pushes the density `2 / (1 + x ^ 2)` to Lebesgue measure**: the map
+`x ↦ π + 2 arctan x` carries `2 dx / (1 + x ^ 2)` on the line to Lebesgue measure on
+`(0, 2π)`. -/
+theorem measurePreserving_cayleyAngle :
+    MeasurePreserving cayleyAngle
+      (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (2 * (1 + x ^ 2)⁻¹))
+      (volume.restrict (Ioo 0 (2 * π))) := by
+  have hm : Measurable cayleyAngle :=
+    (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt).measurable
+  refine ⟨hm, Measure.ext_of_lintegral _ fun g hg ↦ ?_⟩
+  rw [lintegral_map hg hm, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)
+    (g := fun x ↦ g (cayleyAngle x)) (hg.comp hm),
+    ← range_cayleyAngle, ← image_univ, lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
+      (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn,
+    Measure.restrict_univ]
+  refine lintegral_congr fun x ↦ ?_
+  rw [Pi.mul_apply, abs_of_pos (by positivity)]
 
 /-- **The Cayley change of variables.** For `h : ℝ → E`, the circle average of
 `h ∘ inverseCayleyCoord` over the unit circle is the Poisson integral `∫ P(i, x) h(x) dx` at `i`. -/
