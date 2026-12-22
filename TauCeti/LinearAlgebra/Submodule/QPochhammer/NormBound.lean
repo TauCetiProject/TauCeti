@@ -19,8 +19,8 @@ Let `K` be a finite division ring with `q = Nat.card K` elements and `V` a `K`-v
 dimension `2 * p`. For `y : ℂ` with `‖y‖ ^ 2 = q ^ k`, weight each subspace `U` of `V` by
 `(-q ^ p; q)_k * (-y) ^ dim U * q ^ (dim U).choose 2`. If `p` and `k` are positive, the total norm
 of these weights is strictly less than `‖(-1; q)_(2 * p + k)‖ = ∏ j < 2 * p + k, (1 + q ^ j)`
-(`TauCeti.sum_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt`). This is the hypothesis on the
-total weight in the maximum principle `TauCeti.nonpos_of_mul_le_sum`.
+(`TauCeti.sum_submodule_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt`). This is the hypothesis
+on the total weight in the maximum principle `TauCeti.nonpos_of_mul_le_sum`.
 
 By the `q`-binomial theorem over subspaces, the total norm is a product, and with `x = √q` the
 bound reduces to an inequality of products of factors `1 + x ^ n`
@@ -28,14 +28,18 @@ bound reduces to an inequality of products of factors `1 + x ^ n`
 
 ## Main results
 
-* `TauCeti.prod_mul_prod_lt_prod_one_add_pow`: for real `x > 1` and positive `p`, `k`,
-  `∏ j < k, (1 + x ^ (2j + 2p)) * ∏ j < 2p, (1 + x ^ (2j + k)) < ∏ j < 2p + k, (1 + x ^ (2j))`.
-* `TauCeti.sum_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt`: the strict bound on the total norm
-  of the weights.
+* `TauCeti.prod_mul_prod_lt_prod_one_add_pow`: in a strictly ordered ring, for `x > 1` and
+  positive `p`, `k`, `∏ j < k, (1 + (x * x) ^ j * x ^ (2 * p)) *
+  ∏ j < 2 * p, (1 + (x * x) ^ j * x ^ k) < ∏ j < 2 * p + k, (1 + (x * x) ^ j)`.
+* `TauCeti.sum_submodule_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt`: the strict bound on the
+  total norm of the weights.
+* `Complex.norm_qPochhammer_neg_ofReal`, in `TauCeti.Analysis.SpecialFunctions.QPochhammer.Complex`:
+  for real `x, q ≥ 0`, `‖(-x; q)_n‖ = ∏ i < n, (1 + x * q ^ i)`.
 
 ## Provenance
 
 Adapted from `New.SiegelWeil.prod_mul_prod_lt_prod_one_add_pow`,
+`New.SiegelWeil.norm_qPochhammer_neg` (for `Complex.norm_qPochhammer_neg_ofReal`),
 `New.SiegelWeil.norm_transferWeight` and `New.SiegelWeil.sum_norm_transferWeight_lt` in
 `grh/src/Lib/SiegelWeil/Formula/LagrangianZeroTerms.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -49,10 +53,11 @@ open Finset Module
 
 namespace TauCeti
 
-/-- For a real `x > 1` and positive `p`, `k`, the product of
+/-- In a strictly ordered ring, for `x > 1` and positive `p`, `k`, the product of
 `∏ j < k, (1 + (x * x) ^ j * x ^ (2 * p))` and `∏ j < 2 * p, (1 + (x * x) ^ j * x ^ k)` is less
 than `∏ j < 2 * p + k, (1 + (x * x) ^ j)`. -/
-theorem prod_mul_prod_lt_prod_one_add_pow {x : ℝ} (hx : 1 < x) {p k : ℕ} (hp : 0 < p)
+theorem prod_mul_prod_lt_prod_one_add_pow {R : Type*} [CommRing R] [PartialOrder R]
+    [IsStrictOrderedRing R] {x : R} (hx : 1 < x) {p k : ℕ} (hp : 0 < p)
     (hk : 0 < k) :
     (∏ j ∈ range k, (1 + (x * x) ^ j * x ^ (2 * p))) *
         ∏ j ∈ range (2 * p), (1 + (x * x) ^ j * x ^ k) <
@@ -82,7 +87,8 @@ variable {K V : Type*} [DivisionRing K] [Finite K] [AddCommGroup V] [Module K V]
 let `p` and `k` be positive and `y : ℂ` with `‖y‖ ^ 2 = q ^ k`. Then the weights
 `(-q ^ p; q)_k * ((-y) ^ dim U * q ^ (dim U).choose 2)` of the subspaces `U` of `V` have total norm
 less than `‖(-1; q)_(2 * p + k)‖`. -/
-theorem sum_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt [Fintype (Submodule K V)] {p k : ℕ}
+theorem sum_submodule_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt [Fintype (Submodule K V)]
+    {p k : ℕ}
     (hV : finrank K V = 2 * p) (hp : 0 < p) (hk : 0 < k) {y : ℂ}
     (hy : ‖y‖ ^ 2 = (Nat.card K : ℝ) ^ k) :
     ∑ U : Submodule K V, ‖qPochhammer (-(Nat.card K : ℂ) ^ p) (Nat.card K : ℂ) k *
