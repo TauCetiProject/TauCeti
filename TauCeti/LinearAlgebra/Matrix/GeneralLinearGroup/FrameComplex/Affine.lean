@@ -114,7 +114,7 @@ theorem stabilizer_standardAffineFrame (R : Type*) [Ring R] (f : Fin p ↪ m) :
 
 variable {R : Type*} [Ring R] {s : ℕ}
 
-/-- In stable range an elementary matrix fixing the last row moves an affine
+/-- In stable range, an element of the elementary subgroup fixing the last row moves an affine
 frame to any prescribed standard affine frame. -/
 theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_standardAffineFrame
     (hR : HasStableRangeLE R s)

@@ -195,7 +195,7 @@ private theorem exists_mem_inf_mul_eq_submatrix_one (hR : HasStableRangeLE R s) 
 
 /-- **Transitivity on frames in the stable range.** Over a ring of Bass stable range at
 most `s`, every unimodular `k`-frame of `Rⁿ` with `|k| + s ≤ |n|` is moved to the standard frame
-`e_f` of an injective `f : k → n` by an elementary matrix. -/
+`e_f` of an injective `f : k → n` by an element of the elementary subgroup. -/
 theorem HasStableRangeLE.exists_mem_elementarySubgroup_mul_eq_submatrix_one
     (hR : HasStableRangeLE R s) {f : k → n} (hf : Function.Injective f)
     (hk : Fintype.card k + s ≤ Fintype.card n) {A : Matrix n k R}
