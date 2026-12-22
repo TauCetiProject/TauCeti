@@ -30,7 +30,9 @@ see the torsion of `M`, so they are the linear maps out of `M ⧸ torsion R M`; 
 by a suitable nonzero divisor `a` on `M` factors through `M ⧸ torsion R M`, so that over a
 principal ideal domain `a` annihilates the `Ext` groups of positive degree out of `M`. Together
 with Mathlib's `dualTensorHom_bijective` for finite free modules, the first gives
-`Hom(M, R) ⊗ N = Hom(M, N)` for a torsion-free `N`, even though `M` may have torsion.
+`Hom(M, R) ⊗ N = Hom(M, N)` for a torsion-free `N`, even though `M` may have torsion. Since
+`M ⧸ torsion R M` is projective, a linear map out of `M` that kills its torsion lifts along every
+surjection.
 
 ## Main results
 
@@ -40,6 +42,8 @@ with Mathlib's `dualTensorHom_bijective` for finite free modules, the first give
   maps out of `M ⧸ torsion R M`.
 * `TauCeti.exists_comp_mkQ_torsion_eq_smul`: for finitely generated `M` over a Noetherian ring,
   multiplication by some nonzero divisor factors through `M ⧸ torsion R M`.
+* `TauCeti.exists_comp_eq_of_torsion_le_ker`: for finitely generated `M` over a principal ideal
+  domain, a linear map killing the torsion of `M` lifts along every surjection.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
 -/
@@ -108,6 +112,18 @@ theorem exists_comp_mkQ_torsion_eq_smul [IsNoetherianRing R] [Module.Finite R M]
     (M := torsion R M) (S := R⁰) torsion_isTorsion
   exact ⟨a, ha, (torsion R M).liftQ (a • LinearMap.id) fun x hx ↦ by simpa using @hT ⟨x, hx⟩,
     by ext; simp⟩
+
+/-- **Lifting maps that kill torsion.** Let `M` be a finitely generated module over a principal
+ideal domain `R`. A linear map `φ : M → Q` that vanishes on the torsion of `M` lifts along every
+surjection `g : N → Q`: it factors through `M ⧸ torsion R M`, which is free
+(`Module.free_of_finite_type_torsion_free'`), hence projective. For instance a homomorphism from a
+finitely generated abelian group to `ℚ ⧸ ℤ` that kills torsion lifts to `ℚ`. -/
+theorem exists_comp_eq_of_torsion_le_ker [IsDomain R] [IsPrincipalIdealRing R]
+    [Module.Finite R M] {Q : Type*} [AddCommGroup Q] [Module R Q] {g : N →ₗ[R] Q}
+    (hg : Function.Surjective g) {φ : M →ₗ[R] Q} (hφ : torsion R M ≤ LinearMap.ker φ) :
+    ∃ ψ : M →ₗ[R] N, g ∘ₗ ψ = φ := by
+  obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property g ((torsion R M).liftQ φ hφ) hg
+  exact ⟨ψ ∘ₗ (torsion R M).mkQ, by rw [← LinearMap.comp_assoc, hψ, liftQ_mkQ]⟩
 
 variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M] [Module.IsTorsionFree R N]
 
