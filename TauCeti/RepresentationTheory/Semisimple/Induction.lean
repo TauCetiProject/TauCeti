@@ -195,8 +195,7 @@ theorem isSemisimpleRepresentation_of_ind {G' : Type*} [Group G'] {φ : G' →* 
     exact congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 a, IndV.mk φ _ 1 ⟨a, ha⟩, hι⟩)
   -- The retraction is natural, so it carries the image of `Ind S` into `S`.
   obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
-  change IndV.retract hφ ρ (Q (IndV.mk φ ρ 1 a) : IndV φ ρ) ∈ S.toSubmodule
-  rw [← hy]
+  rw [LinearMap.comp_apply, Submodule.subtype_apply, ← hy]
   have := IntertwiningMap.retract_ind hφ S.subtype y
   rw [Subrepresentation.coe_subtype] at this
   exact this ▸ (IndV.retract hφ _ y).property

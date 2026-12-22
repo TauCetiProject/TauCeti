@@ -102,7 +102,7 @@ theorem exists_equiv_baseChange_of_isIrreducible
   have := hS.nontrivial
   obtain ⟨s, hs⟩ := exists_ne (0 : S.toSubmodule)
   have hf : f ≠ 0 := fun hf ↦ hs <| by
-    have h1 : f (1 ⊗ₜ e s) = 0 := by rw [hf]; rfl
+    have h1 : f (1 ⊗ₜ e s) = 0 := by simp [hf]
     simpa [f, c] using h1
   exact ⟨_, σ₀, h₀, IsIrreducible.nonempty_equiv_of_ne_zero f hf⟩
 

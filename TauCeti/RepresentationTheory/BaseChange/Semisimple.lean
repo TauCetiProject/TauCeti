@@ -213,8 +213,8 @@ theorem isSemisimpleRepresentation_of_baseChange (ρ : Representation k G V)
     (fun g v ↦ by simp) hπG (fun g x ↦ hQG g x)
     (fun s hs ↦ congrArg Subtype.val (hQid ⟨1 ⊗ₜ s, 1 ⊗ₜ ⟨s, hs⟩, by simp⟩)) fun v ↦ ?_
   obtain ⟨y, hy⟩ := (Q (1 ⊗ₜ v)).property
-  change π (Q (1 ⊗ₜ v) : L ⊗[k] V) ∈ S.toSubmodule
-  rw [← hy]
+  rw [LinearMap.comp_apply _ (Q.restrictScalars k), LinearMap.restrictScalars_apply,
+    LinearMap.restrictScalars_apply, Submodule.subtype_apply, TensorProduct.mk_apply, ← hy]
   exact hπS y
 
 end Representation

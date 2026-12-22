@@ -233,8 +233,8 @@ theorem IndV.retract_ind_apply {φ : G →* H} (hφ : Function.Injective φ)
     rw [ind_mk]
     by_cases hh : h ∈ φ.range
     · obtain ⟨x, rfl⟩ := hh
-      rw [← map_inv, ← map_mul, IndV.retract_mk, IndV.retract_mk, mul_inv_rev, inv_inv, map_mul,
-        mul_apply_eq_comp]
+      simp only [← map_inv, ← map_mul, IndV.retract_mk]
+      simp [mul_apply_eq_comp]
     · have hh' : h * (φ g)⁻¹ ∉ φ.range := fun ⟨x, hx⟩ ↦ hh ⟨x * g, by simp [hx]⟩
       rw [IndV.retract_mk_of_notMem_range hφ ρ hh', IndV.retract_mk_of_notMem_range hφ ρ hh,
         map_zero]
