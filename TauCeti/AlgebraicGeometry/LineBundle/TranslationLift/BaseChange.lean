@@ -20,8 +20,8 @@ pulled back from `G`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.leftTranslation_apply_apply_eq_smul_apply_apply`: commutators of lifts
-  of translations are compatible with base change.
+* `TauCeti.AlgebraicGeometry.apply_apply_eq_smul_apply_apply_of_isSectionLift_leftTranslation`:
+  commutators of lifts of translations are compatible with base change.
 
 ## References
 
@@ -52,8 +52,8 @@ sections of `G'` with the same images in `G`, let `Φ`, `Ψ` be lifts of the tra
 to a line bundle `L` on `G` and `Φ'`, `Ψ'` lifts of the translations by `z'`, `w'` to a line bundle
 `L'` on `G'`, and let `P` be a lift of the projection `G' ⟶ G`. If `Φ (Ψ s) = c • Ψ (Φ s)` for a
 section `s` of `L` and `c : R`, then `Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s))`. -/
-theorem leftTranslation_apply_apply_eq_smul_apply_apply {R K : Type u} [CommRing R] [CommRing K]
-    (φ : R →+* K) {G : Over (Spec (.of R))} [GrpObj G]
+theorem apply_apply_eq_smul_apply_apply_of_isSectionLift_leftTranslation {R K : Type u}
+    [CommRing R] [CommRing K] (φ : R →+* K) {G : Over (Spec (.of R))} [GrpObj G]
     (hK : Function.Surjective (Scheme.Modules.baseRingToGlobalSections K
       ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G).left))
     {L : InvertibleSheaf G.left}
