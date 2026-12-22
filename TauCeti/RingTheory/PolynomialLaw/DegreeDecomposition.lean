@@ -15,8 +15,9 @@ public import Mathlib.RingTheory.Idempotents
 Let `f : A →ₚₗ[R] B` be a polynomial law between `R`-algebras. Its restriction to the scalars
 `R · 1 ⊆ A` is recorded by the finitely many coefficients `eₖ ∈ B` of
 `f (T ⊗ 1) = ∑ₖ Tᵏ ⊗ eₖ` over the polynomial ring `R[T]`; these are the *scalar coefficients*
-`PolynomialLaw.scalarCoeff f`. After scalar extension to any commutative `R`-algebra `S`,
-`f (s ⊗ 1) = ∑ₖ sᵏ ⊗ eₖ`.
+`PolynomialLaw.scalarCoeff f`, defined with the rest of the coefficient API in
+`TauCeti.RingTheory.PolynomialLaw.Coeff`. After scalar extension to any commutative `R`-algebra
+`S`, `f (s ⊗ 1) = ∑ₖ sᵏ ⊗ eₖ`.
 
 When `f` is multiplicative, comparing the coefficients of `UⁱTʲ` in
 `f (UT ⊗ 1) = f (U ⊗ 1) f (T ⊗ 1)` shows that the `eₖ` are orthogonal idempotents, and `f 1 = 1`
@@ -38,11 +39,6 @@ is read off.
 
 ## Main declarations
 
-* `PolynomialLaw.scalarCoeff f`: the coefficients of `f (T ⊗ 1)`, with
-  `PolynomialLaw.toFun_tmul_one` computing `f (s ⊗ 1)` from them and
-  `PolynomialLaw.sum_scalarCoeff` identifying their sum with the ground value `f 1`.
-* `PolynomialLaw.IsHomogeneousOfDegree.scalarCoeff_eq`: a law homogeneous of degree `d` has a
-  single scalar coefficient, in degree `d`.
 * `PolynomialLaw.IsMultiplicative.orthogonalIdempotents_scalarCoeff` and
   `PolynomialLaw.IsMultiplicative.completeOrthogonalIdempotents_scalarCoeff`: the scalar
   coefficients of a multiplicative law are a complete family of orthogonal idempotents.
@@ -79,63 +75,7 @@ open TensorProduct
 namespace PolynomialLaw
 
 variable {R : Type u} [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
-
-section ScalarCoeff
-
-variable {N : Type*} [AddCommMonoid N] [Module R N]
-
-/-- The scalar coefficients of a polynomial law `f : A →ₚₗ[R] N` on an `R`-algebra: the
-coefficients `eₖ ∈ N` of `f (T ⊗ 1) = ∑ₖ Tᵏ ⊗ eₖ`, computed over the polynomial ring `R[T]`. They
-determine the restriction of `f` to the scalars, see `PolynomialLaw.toFun_tmul_one`. Like
-`PolynomialLaw.coeff`, this is `R`-linear in `f`. -/
-def scalarCoeff : (A →ₚₗ[R] N) →ₗ[R] ℕ →₀ N :=
-  (Finsupp.domLCongr (Finsupp.uniqueEquiv ())).toLinearMap ∘ₗ coeff R N (fun _ : Unit ↦ (1 : A))
-
-variable (f : A →ₚₗ[R] N)
-
-/-- The `k`-th scalar coefficient is the coefficient of `Xᵏ` at the one-term family `1`. -/
-theorem scalarCoeff_apply (k : ℕ) :
-    f.scalarCoeff k = coeff R N (fun _ : Unit ↦ (1 : A)) f (Finsupp.single () k) := by
-  rw [scalarCoeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
-    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Finsupp.uniqueEquiv_symm_apply]
-
-/-- After scalar extension to `S`, a polynomial law sends `s ⊗ 1` to `∑ₖ sᵏ ⊗ eₖ`, where the
-`eₖ` are its scalar coefficients. -/
-theorem toFun_tmul_one {S : Type*} [CommSemiring S] [Algebra R S] (s : S) :
-    f.toFun S (s ⊗ₜ[R] 1) = f.scalarCoeff.sum fun k b ↦ (s ^ k) ⊗ₜ[R] b := by
-  have h := toFun_sum_tmul_eq_coeff_sum (fun _ : Unit ↦ (1 : A)) f fun _ ↦ s
-  simp only [Finset.univ_unique, Finset.sum_singleton, Finset.prod_singleton] at h
-  rw [h, scalarCoeff, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.domLCongr_apply,
-    Finsupp.domCongr_apply, Finsupp.sum_equivMapDomain]
-  simp only [Finsupp.uniqueEquiv_apply]
-
-/-- The scalar coefficients of a polynomial law sum to its ground value at `1`. -/
-theorem sum_scalarCoeff : f.scalarCoeff.sum (fun _ b ↦ b) = f.ground 1 := by
-  have h := congrArg (TensorProduct.lid R N) (f.toFun_tmul_one (1 : R))
-  rw [map_finsuppSum] at h
-  simpa [ground_apply, toFun'_eq_toFun] using h.symm
-
-/-- A law homogeneous of degree `d` has a single scalar coefficient, the ground value `f 1`, in
-degree `d`. -/
-theorem IsHomogeneousOfDegree.scalarCoeff_eq {d : ℕ} {f : A →ₚₗ[R] N}
-    (hf : f.IsHomogeneousOfDegree d) : f.scalarCoeff = Finsupp.single d (f.ground 1) := by
-  have hzero (k : ℕ) (hk : k ≠ d) : f.scalarCoeff k = 0 := by
-    rw [scalarCoeff_apply]
-    exact hf.coeff_eq_zero _ (by simpa using hk)
-  ext k
-  rcases eq_or_ne k d with rfl | hk
-  · rw [Finsupp.single_eq_same, ← sum_scalarCoeff, Finsupp.sum_eq_single k
-      (fun j _ hj ↦ hzero j hj) (fun _ ↦ rfl)]
-  · simp [hzero k hk, hk]
-
-/-- A law with `f 1 ≠ 0` is homogeneous of at most one degree. -/
-theorem IsHomogeneousOfDegree.eq_of_ground_one_ne_zero {f : A →ₚₗ[R] N} (h1 : f.ground 1 ≠ 0)
-    {d d' : ℕ} (hd : f.IsHomogeneousOfDegree d) (hd' : f.IsHomogeneousOfDegree d') : d = d' :=
-  (Finsupp.single_left_inj h1).1 (hd.scalarCoeff_eq.symm.trans hd'.scalarCoeff_eq)
-
-end ScalarCoeff
-
-variable {B : Type*} [Semiring B] [Algebra R B]
+  {B : Type*} [Semiring B] [Algebra R B]
 
 /-- The law `x ↦ e_d f x`, where `e_d` is the `d`-th scalar coefficient of `f`; its values lie in
 `e_d B`. When `f` is multiplicative, `e_d` is an idempotent and this law is homogeneous of
@@ -149,8 +89,12 @@ def scalarCoeffComponent (f : A →ₚₗ[R] B) (d : ℕ) : A →ₚₗ[R] B :=
 theorem toFun_scalarCoeffComponent (f : A →ₚₗ[R] B) (d : ℕ) {S : Type*} [CommSemiring S]
     [Algebra R S] (x : S ⊗[R] A) :
     (f.scalarCoeffComponent d).toFun S x = (1 ⊗ₜ[R] f.scalarCoeff d) * f.toFun S x := by
-  rw [scalarCoeffComponent, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun]
-  exact LinearMap.congr_fun (Algebra.baseChange_lmul (f.scalarCoeff d)) _
+  -- Left multiplication is `Algebra.lmul`, whose base change `Algebra.baseChange_lmul` computes.
+  have hmul : LinearMap.mulLeft R (f.scalarCoeff d) = Algebra.lmul R B (f.scalarCoeff d) :=
+    LinearMap.ext fun b ↦ by
+      rw [LinearMap.mulLeft_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  rw [scalarCoeffComponent, toFun_comp_apply, LinearMap.toPolynomialLaw_toFun, hmul,
+    Algebra.baseChange_lmul, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
 
 /-- The ground map of `PolynomialLaw.scalarCoeffComponent f d` is `x ↦ e_d f x`. -/
 @[simp]
