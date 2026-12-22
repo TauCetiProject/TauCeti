@@ -240,8 +240,8 @@ theorem unit_app_comp_derivedReductionCompletionIso (hf : f ∈ B⁰) :
       L.extendScalarsCompletionIso.hom
   dsimp only [Functor.comp_map] at hn
   rw [derivedReductionCompletionIso, Iso.trans_hom, Functor.map_comp,
-    derivedExtendScalarsAdj_unit_app_comp_singleIso_assoc, Functor.mapIso_hom, ← hn,
-    ← Functor.map_comp_assoc, completionReduction]
+    derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso_assoc, Functor.mapIso_hom,
+    ← hn, ← Functor.map_comp_assoc, completionReduction]
 
 /-- **Uniqueness of the completed étale lift, in terms of derived reductions.** Let `f` be a
 nonzerodivisor of `B` and `C` a commutative `B`-algebra which, placed in degree zero of `D(B)`, is

@@ -49,7 +49,8 @@ provides:
 * on a module in degree zero at which the comparison with the ordinary extension of scalars is
   invertible, for example a flat module, derived extension of scalars is the ordinary extension of
   scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`), compatibly with the units of
-  the two adjunctions (`TauCeti.derivedExtendScalarsAdj_unit_app_comp_singleIso`).
+  the two adjunctions
+  (`TauCeti.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso`).
 
 ## References
 
@@ -434,7 +435,7 @@ lemma derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp {K : CochainComplex (Modu
 /-- Under `derivedExtendScalarsSingleIso`, the unit `M ⟶ M ⊗^L_R S` of the derived adjunction at a
 module `M` in degree zero is the unit `M ⟶ S ⊗_R M` of the ordinary adjunction, `m ↦ 1 ⊗ m`. -/
 @[reassoc (attr := simp)]
-lemma derivedExtendScalarsAdj_unit_app_comp_singleIso (M : ModuleCat.{u} R)
+lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso (M : ModuleCat.{u} R)
     [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
       ((HomologicalComplex.single _ (.up ℤ) 0).obj M))] :
     (derivedExtendScalarsAdj.{u, w, w'} f).unit.app ((DerivedCategory.singleFunctor _ 0).obj M) ≫
