@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Scaling the unit half-open interval
@@ -31,6 +32,15 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   point into `P` sends `0` into the closure of `P`.
 * `TauCeti.mem_closure_of_injective_of_mem_insert`: a continuous injective map on `[0, δ)`
   starting at `c` and sending every point into `insert c S` puts `c` in the closure of `S`.
+* `TauCeti.map_mem_closure_of_homeomorph_Ico`: a half-open arc `[0, δ) ≃ₜ N` starting at `c`,
+  with `N ⊆ insert c S`, puts the image of `c` under a continuous map in the closure of the image
+  of `S`.
+* `TauCeti.exists_homeomorph_Ico_of_forall_fst_mem`: half-open arcs of records transfer between
+  two sets of points that agree over a neighbourhood of the first coordinate.
+* `Homeomorph.exists_homeomorph_Ico_of_subset_preimage`: half-open arcs transfer along a
+  homeomorphism.
+* `TauCeti.exists_homeomorph_Ico_of_shear`: half-open arcs of records transfer along a shear
+  `(w, (x, y)) ↦ (w, (x, F (x, y)))` by a map `F` invertible in each fibre.
 -/
 
 public section
@@ -96,5 +106,100 @@ theorem mem_closure_of_injective_of_mem_insert {Z : Type*} [TopologicalSpace Z] 
     (hS : ∀ s, g s ∈ insert c S) : c ∈ closure S :=
   hg₀ ▸ mem_closure_of_forall_ne_zero hδ hg fun s hs ↦
     (hS s).resolve_left fun h ↦ hs (congrArg Subtype.val (hinj (h.trans hg₀.symm)))
+
+/-- If a homeomorphism `e : [0, δ) ≃ₜ N` starts at `c`, `N ⊆ insert c S`, and a continuous map `f`
+sends `S` into `T`, then `f c` lies in the closure of `T`. -/
+theorem map_mem_closure_of_homeomorph_Ico {Z Y : Type*} [TopologicalSpace Z] [TopologicalSpace Y]
+    {f : Z → Y} (hf : Continuous f) {S : Set Z} {T : Set Y} {c : Z} {N : Set Z} {δ : ℝ}
+    (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Z) = c)
+    (hN : N ⊆ insert c S) (hST : MapsTo f S T) : f c ∈ closure T :=
+  map_mem_closure hf (mem_closure_of_injective_of_mem_insert hδ
+    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
+    fun s ↦ hN (e s).property) hST
+
+/-- Half-open arcs of records transfer between two sets of points `y = (y₁, y₂)` which agree over a
+neighbourhood `S` of `x.1`: the points `y` of `T` with `y.1 ∈ S` are those satisfying `P`. A record
+is a pair `(w₁, y)`, and `Q` is a condition on records. -/
+theorem exists_homeomorph_Ico_of_forall_fst_mem {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {S : Set Y} {P : Y × Z → Prop} {T : Set (Y × Z)}
+    {Q : X × (Y × Z) → Prop} {a₁ : X} {x : Y × Z} (hS : S ∈ 𝓝 x.1)
+    (hT : ∀ y : Y × Z, y.1 ∈ S → (y ∈ T ↔ P y))
+    (h : ∃ (N : Set (X × (Y × Z))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X × (Y × Z)) = (a₁, x) ∧
+      N ⊆ insert (a₁, x) {w | w.2.1 ∈ S ∧ P w.2 ∧ Q w} ∧
+      N ∈ 𝓝[insert (a₁, x) {w | P w.2 ∧ Q w}] (a₁, x)) :
+    ∃ (N : Set (X × (Y × Z))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X × (Y × Z)) = (a₁, x) ∧
+      N ⊆ insert (a₁, x) {w | w.2 ∈ T ∧ Q w} ∧
+      N ∈ 𝓝[insert (a₁, x) {w | w.2 ∈ T ∧ Q w}] (a₁, x) := by
+  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
+  refine ⟨N, δ, hδ, e, he, hN.trans (insert_subset_insert fun w hw ↦
+    ⟨(hT w.2 hw.1).2 hw.2.1, hw.2.2⟩), ?_⟩
+  -- Near `(a₁, x)` the first coordinates lie in `S`.
+  rw [nhdsWithin_restrict' _
+    ((continuous_fst.comp continuous_snd).continuousAt.preimage_mem_nhds hS)]
+  refine nhdsWithin_mono _ ?_ hNw
+  rintro w ⟨rfl | ⟨hw, hw'⟩, hwS⟩
+  exacts [Or.inl rfl, Or.inr ⟨(hT w.2 hwS).1 hw, hw'⟩]
+
+end TauCeti
+
+namespace Homeomorph
+
+/-- Half-open arcs transfer along a homeomorphism `κ` sending `c` to `c'`: an arc in `insert c A`
+starting at `c`, which is a neighbourhood of `c` in `insert c A'`, gives an arc in `insert c' B`
+starting at `c'`, which is a neighbourhood of `c'` in `insert c' B'`, when `κ` sends `A` into `B`
+and only points of `A'` into `B'`. -/
+theorem exists_homeomorph_Ico_of_subset_preimage {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] (κ : X ≃ₜ Y) {A A' : Set X} {B B' : Set Y} {c : X} {c' : Y}
+    (hc : κ c = c') (hA : A ⊆ κ ⁻¹' B) (hB' : κ ⁻¹' B' ⊆ A')
+    (h : ∃ (N : Set X) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : X) = c ∧ N ⊆ insert c A ∧ N ∈ 𝓝[insert c A'] c) :
+    ∃ (N : Set Y) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = c' ∧ N ⊆ insert c' B ∧ N ∈ 𝓝[insert c' B'] c' := by
+  obtain ⟨N, δ, hδ, e, he, hN, hNw⟩ := h
+  subst hc
+  refine ⟨κ '' N, δ, hδ, e.trans (κ.image N), by simp [he], ?_, ?_⟩
+  · rintro _ ⟨u, hu, rfl⟩
+    rcases hN hu with rfl | hu
+    exacts [Or.inl rfl, Or.inr (hA hu)]
+  · have hmap := Filter.image_mem_map (m := κ) hNw
+    rw [κ.isEmbedding.map_nhdsWithin_eq] at hmap
+    refine nhdsWithin_mono _ ?_ hmap
+    rintro y (rfl | hy)
+    exacts [mem_image_of_mem κ (mem_insert c _),
+      ⟨κ.symm y, Or.inr (hB' (by simpa using hy)), by simp⟩]
+
+end Homeomorph
+
+namespace TauCeti
+
+/-- Half-open arcs of records transfer along the shear `(w, (x, y)) ↦ (w, (x, F (x, y)))`, where
+`F` is continuous with a continuous inverse `F'` in each fibre: `F' (x, F (x, y)) = y` and
+`F (x, F' (x, y)) = y`. An arc in `insert c A` starting at `c`, which is a neighbourhood of `c` in
+`insert c A'`, gives an arc in `insert c' B` starting at `c'`, which is a neighbourhood of `c'` in
+`insert c' B'`, when the shear sends `c` to `c'`, `A` into `B`, and only points of `A'` into
+`B'`. -/
+theorem exists_homeomorph_Ico_of_shear {W X Y : Type*} [TopologicalSpace W] [TopologicalSpace X]
+    [TopologicalSpace Y] {F F' : X × Y → Y} (hF : Continuous F) (hF' : Continuous F')
+    (hF'F : ∀ y : X × Y, F' (y.1, F y) = y.2) (hFF' : ∀ y : X × Y, F (y.1, F' y) = y.2)
+    {A A' : Set (W × (X × Y))} {B B' : Set (W × (X × Y))} {c c' : W × (X × Y)}
+    (hc : (c.1, (c.2.1, F c.2)) = c') (hA : ∀ u ∈ A, (u.1, (u.2.1, F u.2)) ∈ B)
+    (hB' : ∀ u, (u.1, (u.2.1, F u.2)) ∈ B' → u ∈ A')
+    (h : ∃ (N : Set (W × (X × Y))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : W × (X × Y)) = c ∧ N ⊆ insert c A ∧ N ∈ 𝓝[insert c A'] c) :
+    ∃ (N : Set (W × (X × Y))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : W × (X × Y)) = c' ∧ N ⊆ insert c' B ∧
+        N ∈ 𝓝[insert c' B'] c' := by
+  -- `σ x` is `F (x, ·)` as an equivalence, with inverse `F' (x, ·)`.
+  let σ (x : X) : Y ≃ Y := ⟨fun y ↦ F (x, y), fun y ↦ F' (x, y), fun y ↦ hF'F (x, y),
+    fun y ↦ hFF' (x, y)⟩
+  let κ := (Homeomorph.refl W).prodCongr (Homeomorph.prodShear (Homeomorph.refl X) σ hF hF')
+  have hκ (u : W × (X × Y)) : κ u = (u.1, (u.2.1, F u.2)) := by
+    rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.prodShear_apply]
+    simp [σ]
+  exact κ.exists_homeomorph_Ico_of_subset_preimage (by rw [hκ, hc])
+    (fun u hu ↦ by rw [mem_preimage, hκ]; exact hA u hu)
+    (fun u hu ↦ hB' u (by rwa [mem_preimage, hκ] at hu)) h
 
 end TauCeti

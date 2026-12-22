@@ -15,7 +15,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 For a commutative ring `R`, an LRS-scheme `X` over `Spec R` defines a presheaf on the affine site
 `(CommAlgCat R)ᵒᵖ`: its value at an `R`-algebra `A` is the type of morphisms `Spec A ⟶ X` over
 `Spec R`. This file packages these presheaves into the LRS points functor and records its basic
-properties. It is a comparison: the native functor-of-points theory does not use it.
+properties. It is a comparison: the native functor-of-points definitions do not depend on it,
+though some native results do, such as the restriction of étale charts in
+`TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.EtaleChart.Intersection`.
 
 ## Main declarations
 

@@ -344,6 +344,13 @@ theorem le_norm_inv_smul_iff {z : E} {R r : ℝ} (hR : 0 < R) :
     r ≤ ‖R⁻¹ • z‖ ↔ R * r ≤ ‖z‖ := by
   rw [norm_inv_smul_of_nonneg hR.le, le_div_iff₀ hR, mul_comm]
 
+/-- Rescaling by the inverse of a positive real `R` turns a bound `‖x‖ ≤ C * ‖R⁻¹ • z‖`, with `x`
+in any normed type, into the normalized bound `R * ‖x‖ ≤ C * ‖z‖`. -/
+theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {F : Type*} [Norm F] {x : F} {z : E} {R C : ℝ}
+    (hR : 0 < R) (h : ‖x‖ ≤ C * ‖R⁻¹ • z‖) : R * ‖x‖ ≤ C * ‖z‖ := by
+  rw [norm_inv_smul_of_nonneg hR.le, mul_div_assoc', le_div_iff₀ hR] at h
+  exact (mul_comm R _).trans_le h
+
 end Normalization
 
 section Rescaling

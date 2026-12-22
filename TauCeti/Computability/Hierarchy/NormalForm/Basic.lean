@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Hierarchy.NormalForm.Prefix
+public import TauCeti.Computability.Hierarchy.NormalForm.Prefix.Basic
 public import TauCeti.Computability.Hierarchy.Totality
 public import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.Primrec.List
@@ -143,6 +143,14 @@ def IsValid (Z : Set ℕ) (nf : NormalFormCode) : Prop :=
 /-- Definition of `MatrixHolds` unfolded. -/
 theorem matrixHolds_iff {Z : Set ℕ} {nf : NormalFormCode} {l : List ℕ} :
     nf.MatrixHolds Z l ↔ 1 ∈ Code.eval Z.oracle nf.matrix (encode l) := (Iff.rfl)
+
+/-- If the matrix of `nf` evaluates to the encoded Boolean `b` on `l`, then `nf.MatrixHolds Z l`
+holds if and only if `b = true`. -/
+theorem matrixHolds_iff_eq_true {Z : Set ℕ} {nf : NormalFormCode} {l : List ℕ} {b : Bool}
+    (hb : encode b ∈ Code.eval Z.oracle nf.matrix (encode l)) :
+    nf.MatrixHolds Z l ↔ b = true := by
+  rw [matrixHolds_iff, Part.eq_some_iff.2 hb, Part.mem_some_iff, ← encode_true, encode_inj,
+    eq_comm]
 
 /-- Definition of `EvalList` unfolded. -/
 theorem evalList_iff {Z : Set ℕ} {nf : NormalFormCode} {xs : List ℕ} :
