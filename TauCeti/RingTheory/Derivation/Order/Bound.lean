@@ -22,6 +22,8 @@ regularity, or characteristic hypothesis.
   by at most one in a local ring, even over a commutative semiring base.
 * `Ideal.orderAt_le_orderAt_derivativeIdeal_add_one`: over commutative rings `k` and `R`,
   `I.orderAt p ≤ (I.derivativeIdeal k).orderAt p + 1` at every prime `p`.
+* `Ideal.orderAt_sub_le_orderAt_iterate_derivativeIdeal`: the `n`-th iterate lowers order by at
+  most `n`.
 * `Ideal.orderAt_derivativeIdeal_eq_sub_one_of_natCast_add_two_le`: deduces
   `(I.derivativeIdeal k).orderAt p = I.orderAt p - 1` from the order-increase step
   `n + 1 ≤ (I.derivativeIdeal k).orderAt p → n + 2 ≤ I.orderAt p`.
@@ -56,6 +58,18 @@ theorem orderAt_le_orderAt_derivativeIdeal_add_one (k : Type*) [CommRing k] {R :
   rw [orderAt_def, orderAt_def]
   exact (localOrder_le_localOrder_derivativeIdeal_add_one k _).trans
     (add_le_add_left (localOrder_anti (map_derivativeIdeal_le k p.asIdeal.primeCompl I)) 1)
+
+/-- At any prime of a commutative `k`-algebra `R` over a commutative ring `k`, the `n`-th iterated
+derivative ideal lowers ideal order by at most `n`. -/
+theorem orderAt_sub_le_orderAt_iterate_derivativeIdeal (k : Type*) [CommRing k] {R : Type*}
+    [CommRing R] [Algebra k R] (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
+    I.orderAt p - n ≤ ((derivativeIdeal k)^[n] I).orderAt p := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', Nat.cast_succ, ← tsub_tsub]
+    exact (tsub_le_tsub_right ih 1).trans (tsub_le_iff_right.mpr
+      (orderAt_le_orderAt_derivativeIdeal_add_one k _ p))
 
 /-- If every positive lower bound `n + 1` on `(I.derivativeIdeal k).orderAt p` improves to `n + 2`
 on `I.orderAt p`, then `(I.derivativeIdeal k).orderAt p = I.orderAt p - 1`. -/
