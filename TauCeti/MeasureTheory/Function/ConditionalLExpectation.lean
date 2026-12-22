@@ -35,7 +35,9 @@ The density-restriction identity identifies the conditional density on a sub-sig
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
 Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
-(`TauCeti.MeasureTheory.lintegral_condLExp_mul`). Splitting a function `φ` among the
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`), and the same test applies to the Bochner
+conditional expectation of a nonnegative integrable real function
+(`TauCeti.MeasureTheory.lintegral_mul_ofReal_condExp`). Splitting a function `φ` among the
 maximizers of `E[h | ℱ i]`, `i ∈ s` (ties broken arbitrarily), turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]`
 into such a pairing (`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in
 duality arguments for maximal inequalities.
@@ -116,6 +118,14 @@ theorem lintegral_mul_condLExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     _ = ∫⁻ ω, Z ω * G ω ∂P :=
       lintegral_withDensity_eq_lintegral_mul₀ hZ (hG.mono hm le_rfl).aemeasurable
     _ = _ := by simp_rw [mul_comm]
+
+/-- In an integral against an `m`-measurable weight, a real function that is almost everywhere
+nonnegative and integrable may be replaced by its conditional expectation, read in `ℝ≥0∞`. -/
+theorem lintegral_mul_ofReal_condExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
+    (hG : Measurable[m] G) {g : Ω → ℝ} (hg0 : 0 ≤ᵐ[P] g) (hg : Integrable g P) :
+    ∫⁻ ω, G ω * ENNReal.ofReal (P[g | m] ω) ∂P = ∫⁻ ω, G ω * ENNReal.ofReal (g ω) ∂P :=
+  (lintegral_congr_ae ((condLExp_ofReal m hg hg0).mono fun ω h ↦ by rw [h])).symm.trans
+    (lintegral_mul_condLExp hm hg.1.aemeasurable.ennreal_ofReal hG)
 
 /-- **Self-adjointness of the nonnegative conditional expectation.** For a.e. measurable `Y` and
 `Z`, `∫ E[Y | m] Z = ∫ Y E[Z | m]`, including infinite integrals. -/
