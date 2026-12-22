@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.IsSMulRegular
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Ideal.Colon
@@ -109,6 +110,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   regular on `M ⧸ I • M`.
 * `Ideal.isSMulRegular_quotient_smul_top_of_mem_sup_span_singleton`: if `a ∈ I ⊔ (b)` is regular
   on `M ⧸ I • M`, then so is `b`.
+* `Ideal.isSMulRegular_quotient_smul_top_iff_quotient_sup`: regularity on `(R ⧸ I) ⧸ J (R ⧸ I)` is
+  regularity on `R ⧸ (I + J)`.
 * `Prime.isSMulRegular_quotient_span_pow`: in a domain, if the prime `π` does not divide `r`, then
   `r` is regular on `R ⧸ (π ^ m)`.
 * `isSMulRegular_quotient_smul_top_congr`: elements congruent modulo a left ideal `I` have the same
@@ -751,6 +754,19 @@ theorem isSMulRegular_quotient_smul_top_of_isUnit_mk (I : Ideal R) [I.IsTwoSided
   exact ((I.isSMulRegular_quotient_smul_top_congr hmem).mpr (IsSMulRegular.one _)).of_mul
 
 end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Regularity on `(R ⧸ I) ⧸ J (R ⧸ I)` is regularity on `R ⧸ (I + J)`. -/
+theorem isSMulRegular_quotient_smul_top_iff_quotient_sup (I J : Ideal R) (r : R) :
+    IsSMulRegular ((R ⧸ I) ⧸ (J • ⊤ : Submodule R (R ⧸ I))) r ↔
+      IsSMulRegular (R ⧸ (I ⊔ J)) r :=
+  ((Submodule.quotEquivOfEq _ _ (smul_top_eq_map_mkQ I J)).trans
+    (Submodule.quotientQuotientEquivQuotientSup I J)).isSMulRegular_congr r
+
+end CommRing
 
 end Ideal
 

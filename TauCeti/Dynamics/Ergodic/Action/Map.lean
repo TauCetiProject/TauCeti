@@ -28,7 +28,8 @@ more convenient, for instance a structure and its coordinate array.
   the pushforward is invariant exactly when the measure is (additive version
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
 * `MeasurableEmbedding.exists_smulInvariantMeasure_measurePreserving_iff` characterizes
-  invariant measures that lift along an equivariant measurable embedding. Suppose the
+  invariant measures that lift along an equivariant measurable embedding. The additive
+  version is `MeasurableEmbedding.exists_vaddInvariantMeasure_measurePreserving_iff`. Suppose the
   orbit map from the quotient by a point stabilizer is a measurable embedding and the
   orbit has full measure. Then the quotient carries an invariant measure whose
   pushforward is the given invariant measure.
@@ -86,6 +87,8 @@ theorem smulInvariantMeasure_map_iff (hf : MeasurableEmbedding f)
 
 /-- An invariant measure lifts to an invariant measure along an equivariant
 measurable embedding exactly when the range has full measure. -/
+@[to_additive /-- For an additive action, an invariant measure lifts to an invariant
+measure along an equivariant measurable embedding exactly when the range has full measure. -/]
 theorem exists_smulInvariantMeasure_measurePreserving_iff {ν : Measure β}
     [SMulInvariantMeasure G β ν] (hf : MeasurableEmbedding f)
     (hfg : ∀ (g : G) x, f (g • x) = g • f x) :
