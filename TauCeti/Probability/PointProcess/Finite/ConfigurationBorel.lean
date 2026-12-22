@@ -206,7 +206,8 @@ theorem measurable_uncurry_iff_comp_toConfig [MeasurableSpace.CountablySeparated
       · simpa only [pad, h, dite_true] using measurable_pi_apply (⟨i, h⟩ : Fin m)
       · simpa only [pad, h, dite_false] using measurable_const
   have hcfg (x : Finset S) : toConfig (pad x.card (E.symm x).val) = x := by
-    have hx : toConfig (E.symm x).val.2 = x := E.apply_symm_apply x
+    have hx : toConfig (E.symm x).val.2 = x := by
+      simpa only [E, increasingTuplesMeasurableEquiv_apply] using E.apply_symm_apply x
     have hinj : Injective (E.symm x).val.2 := (E.symm x).property.injective.of_comp
     generalize (E.symm x).val = z at hx hinj
     obtain ⟨m, t⟩ := z

@@ -255,7 +255,8 @@ diagonal. -/
 theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
     [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (z : ℝ≥0) (H : Finset S → WithTop ℝ) :
     gibbsLaw μ Λ z 0 H = poissonConfigLaw (z • μ) Λ := by
-  have hz : z • μ = μ.withDensity fun _ ↦ ((z : ℝ≥0) : ℝ≥0∞) := (withDensity_const _).symm
+  have hz : z • μ = μ.withDensity fun _ ↦ ((z : ℝ≥0) : ℝ≥0∞) := by
+    rw [withDensity_const, Measure.coe_nnreal_smul]
   have hρ : ∫⁻ _ in Λ, ((z : ℝ≥0) : ℝ≥0∞) ∂μ ≠ ∞ := by
     rw [setLIntegral_const]
     exact ENNReal.mul_ne_top ENNReal.coe_ne_top hΛ
