@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Sigma
-import TauCeti.Logic.Equiv.List
+public import TauCeti.Logic.Equiv.List
 
 /-!
 # The crystal of lists in a Kashiwara crystal
 
 For a crystal `B` over a Cartan datum, the lists of elements of `B` form a crystal. The empty list
 `[]` is the element of the trivial crystal (`TauCeti.KashiwaraCrystal.trivial`), of weight `0` and
-with `εᵢ = φᵢ = 0`, and the list `[x₁, …, xₙ]` stands for `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`. The structure is determined by the rule for
-`x :: l`, which is the tensor product rule for `x ⊗ l`.
+with `εᵢ = φᵢ = 0`, and the list `[x₁, …, xₙ]` stands for `x₁ ⊗ (⋯ ⊗ (xₙ ⊗ []))`. The structure is
+determined by the rule for `x :: l`, which is the tensor product rule for `x ⊗ l`.
 
 If `B` is seminormal, then the last factor `[]` changes nothing, and the lists of length `n ≥ 1`
 form the tensor power `B^⊗n`. In general it does: the element of `T_λ` has `εᵢ = -∞`, but the list
