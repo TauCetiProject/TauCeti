@@ -482,6 +482,14 @@ theorem smul_tmul' {C : Type*} [SMul C S] [SMul C (BalancedExtension f P)]
     c • tmul f s p = tmul f (c • s) p := by
   rw [tmul_eq_smul_one_tmul, ← smul_assoc, ← tmul_eq_smul_one_tmul]
 
+/-- Scalars from a commutative semiring `k` over which `φ : R → S` is a homomorphism of algebras
+move from the second factor of `S ⊗_R P` to the first. -/
+theorem tmul_smul' {k : Type*} [CommSemiring k] [Algebra k R] [Algebra k S] [Module k P]
+    [IsScalarTower k R P] {φ : R →ₐ[k] S} (s : S) (c : k) (p : P) :
+    tmul (RingHomClass.toRingHom φ) s (c • p) = tmul (RingHomClass.toRingHom φ) (c • s) p := by
+  rw [← algebraMap_smul R c p, tmul_smul, RingHom.coe_coe, AlgHom.commutes, ← Algebra.commutes,
+    ← Algebra.smul_def]
+
 variable (A : Type*) [CommSemiring A] [Algebra A S]
 
 variable (f P) in

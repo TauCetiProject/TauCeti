@@ -78,7 +78,7 @@ theorem inf_ker_add [Semiring R] [PartialOrder R] [IsOrderedRing R] [Module R M]
   simp only [Submodule.mem_inf, PointedCone.mem_ofSubmodule_iff, LinearMap.mem_ker,
     LinearMap.add_apply]
   refine ⟨fun ⟨hx, h⟩ ↦ ?_, fun ⟨⟨hx, h₁⟩, _, h₂⟩ ↦ ⟨hx, by rw [h₁, h₂, add_zero]⟩⟩
-  obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (hφ x hx) (hψ x hx)).1 h
+  obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (hφ x hx) (hψ x hx)).1 h
   exact ⟨⟨hx, h₁⟩, hx, h₂⟩
 
 end
@@ -95,7 +95,7 @@ theorem isFaceOf_inf_ker [Semiring R] [PartialOrder R] [IsOrderedRing R] [NoZero
   have hker : φ (a • x + y) = 0 := hxy.2
   rw [map_add, map_smul, smul_eq_mul] at hker
   have hax : a * φ x = 0 :=
-    (add_eq_zero_iff_of_nonneg (mul_nonneg ha.le (hφ x hx)) (hφ y hy)).1 hker |>.1
+    (add_eq_zero_iff_of_nonneg_left (mul_nonneg ha.le (hφ x hx)) (hφ y hy)).1 hker |>.1
   exact (mul_eq_zero.1 hax).resolve_left ha.ne'
 
 /-- Let `F` be a face of the cone hull `C` of a set `s`. A linear functional that is nonnegative on

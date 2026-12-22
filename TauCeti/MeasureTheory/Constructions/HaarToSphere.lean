@@ -75,8 +75,11 @@ Public formalization references:
 * `TauCeti.setIntegral_ball_zero_eq_integral_Ioo`,
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
-* `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`: a lower bound on the
-  sphere integrals at every smaller radius gives the same lower bound on the ball integral.
+  `TauCeti.setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo` is the `ℝ≥0∞` version,
+  requiring measurability only of the ball indicator of the density.
+* `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
+  `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
+  the sphere integrals at every smaller radius gives the same bound on the ball integral.
 * `TauCeti.setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo`: integration over a spherical
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
@@ -447,6 +450,21 @@ theorem mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere {f : E �
     ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) measurableSet_Ioo
     fun s hs ↦ mul_le_mul_of_nonneg_left (h s hs) (pow_nonneg hs.1.le _)
 
+/-- **From spheres to balls, upper bound.** If `f` is continuous on `closedBall 0 R` and its
+integral over the sphere of every radius `s ∈ (0, R)` about the origin is at most the total
+surface measure times `c`, then its integral over `ball 0 R` is at most the measure of the ball
+times `c`. -/
+theorem setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le {f : E → ℝ} {R c : ℝ}
+    (hfc : ContinuousOn f (closedBall (0 : E) R))
+    (h : ∀ s ∈ Ioo 0 R,
+      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere ≤ μ.toSphere.real univ * c) :
+    ∫ x in ball (0 : E) R, f x ∂μ ≤ μ.real (ball (0 : E) R) * c := by
+  -- Apply the lower bound to `-f` and `-c`.
+  have h' := mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere (μ := μ) (c := -c)
+    hfc.neg fun s hs ↦ by
+      simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h s hs
+  simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h'
+
 /-- **Integrability of a radial function about a point.** A function `x ↦ f ‖x - c‖` of the
 distance to `c` is integrable on `ball c r` if and only if `y ↦ y ^ (d - 1) • f y` is integrable
 on `(0, r)`. This translates Mathlib's `MeasureTheory.integrableOn_fun_norm_addHaar` from the
@@ -586,6 +604,28 @@ theorem integral_norm_rpow_neg_finrank_mul_fderiv_apply_self {f : E → ℝ} (hf
   rw [integral_congr_ae (ae_of_all _ hray), integral_const, smul_eq_mul,
     Measure.toSphere_real_apply_univ]
   ring
+
+/-- Polar integration on a Euclidean ball for a density measurable on that ball. -/
+theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
+    {μ : Measure F} [μ.IsAddHaarMeasure] {g : F → ℝ≥0∞} {r : ℝ}
+    (hg : Measurable ((Metric.ball (0 : F) r).indicator g)) :
+    ∫⁻ x in Metric.ball (0 : F) r, g x ∂μ =
+      ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
+        ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
+          ∂μ.toSphere := by
+  rw [← lintegral_indicator measurableSet_ball, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
+  apply lintegral_congr
+  intro u
+  rw [← Ioi_inter_Iio, inter_comm, ← setLIntegral_indicator measurableSet_Iio]
+  apply setLIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  have hnorm : ‖t • (u : F)‖ = t := norm_smul_of_mem_sphere ht.le u
+  rw [Set.indicator_mul_right]
+  simp only [Set.indicator, mem_ball_zero_iff, hnorm, mem_Iio]
+
 
 end TauCeti
 

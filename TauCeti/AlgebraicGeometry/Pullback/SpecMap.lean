@@ -116,6 +116,16 @@ lemma isPullback_SpecMap_polynomial (R S : Type u) [CommRing R] [CommRing S] [Al
   exact isPullback_SpecMap_of_isPushout _ _ _ _
     (CommRingCat.isPushout_of_isPushout R S R[X] S[X]).flip
 
+/-- Extension of polynomial coefficients commutes with the structure morphisms to the
+spectra of the coefficient rings. -/
+@[reassoc]
+theorem SpecMap_polynomial_comp_algebraMap {R S : Type u} [CommRing R] [CommRing S]
+    (f : R →+* S) :
+    Spec.map (CommRingCat.ofHom (Polynomial.mapRingHom f)) ≫ Spec.algebraMap R R[X] =
+      Spec.algebraMap S S[X] ≫ Spec.map (CommRingCat.ofHom f) :=
+  letI : Algebra R S := f.toAlgebra
+  (isPullback_SpecMap_polynomial R S).w
+
 end Polynomial
 
 /-- An `R`-algebra isomorphism `B ≃ₐ[R] C` identifies `Spec B` with `Spec C` as schemes over
@@ -136,6 +146,13 @@ noncomputable def overSpecIsoOfAlgEquiv {R B C : Type u} [CommRing R] [CommRing 
 theorem overSpecIsoOfAlgEquiv_hom_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
     [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
     (overSpecIsoOfAlgEquiv e).hom.left = Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
+  (rfl)
+
+/-- The inverse comparison is the spectrum map of the algebra equivalence. -/
+@[simp]
+theorem overSpecIsoOfAlgEquiv_inv_left {R B C : Type u} [CommRing R] [CommRing B] [CommRing C]
+    [Algebra R B] [Algebra R C] (e : B ≃ₐ[R] C) :
+    (overSpecIsoOfAlgEquiv e).inv.left = Spec.map (CommRingCat.ofHom e.toRingHom) :=
   (rfl)
 
 /-- An algebraic identification of a base-changed algebra induces an isomorphism over the
