@@ -318,8 +318,8 @@ theorem eq_sum_coeff_dotAlternatization_smul (hf : IsWeylInvariant P f)
   refine Finset.sum_congr rfl fun ν hν ↦ ?_
   rw [mul_smul_comm, hχ ν (Finset.mem_filter.mp hν).2]
 
-/-- If `Δ χ = J(e^λ)` and `g` is Weyl invariant, then `J(χ g) = J(e^λ g)`: in the
-alternatization, a Weyl character may be replaced by its highest weight. -/
+/-- If `Δ χ = J(e^λ)` and `g` is Weyl invariant, then `J(χ g) = J(e^λ g)`: in the alternatization,
+a Weyl character may be replaced by its highest weight. -/
 theorem dotAlternatization_mul_eq_dotAlternatization_single_mul
     (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
     (hg : IsWeylInvariant P g) :
@@ -344,8 +344,8 @@ theorem weylDenominator_mul_mul_eq_sum
   rw [hsum, map_finsuppSum]
   simp only [map_zsmul]
 
-/-- **The Racah–Speiser formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then the multiplicity
-`[e^ν] J(χ g)` of the Weyl character of `ν` in `χ g` is
+/-- **The Racah–Speiser formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then the
+multiplicity `[e^ν] J(χ g)` of the Weyl character of `ν` in `χ g` is
 `∑_w sgn(w) [e^{w ⬝ ν - λ}] g`. -/
 theorem coeff_dotAlternatization_mul
     (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
