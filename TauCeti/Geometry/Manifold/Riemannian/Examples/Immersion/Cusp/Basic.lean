@@ -186,7 +186,8 @@ theorem range_cusp : range cusp = cuspCurve := by
 /-- **The closure of the punctured cusp is the cuspidal curve.** The closure of the image of
 `ℂ ∖ {0}` is the image of `ℂ`, which adds exactly the origin. -/
 theorem closure_image_cusp_compl_zero : closure (cusp '' {0}ᶜ) = cuspCurve := by
-  rw [isClosedEmbedding_cusp.closure_image_eq, closure_compl_singleton (0 : ℂ), image_univ, range_cusp]
+  rw [isClosedEmbedding_cusp.closure_image_eq, closure_compl_singleton (0 : ℂ), image_univ,
+    range_cusp]
 
 private theorem hasFDerivAt_cusp (z : ℂ) : HasFDerivAt cusp (complexProdL.comp
     (((2 * z) • (1 : ℂ →L[ℝ] ℂ)).prod ((3 * z ^ 2) • (1 : ℂ →L[ℝ] ℂ)))) z := by
