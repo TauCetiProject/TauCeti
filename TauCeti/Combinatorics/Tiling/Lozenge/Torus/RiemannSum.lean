@@ -377,17 +377,19 @@ private theorem smul_measureReal_gridCell_smul_eq {n₁ n₂ : ℕ} (a b : Fin 2
     simp only [gridPoint]
     push_cast
     ring
-  have hn₁ : n₁ ≠ 0 := j.1.pos.ne'
-  have hn₂ : n₂ ≠ 0 := j.2.pos.ne'
-  have hvol : (4 * Real.pi ^ 2)⁻¹ * (2 * Real.pi / n₁ * (2 * Real.pi / n₂)) =
-      ((n₁ : ℝ) * n₂)⁻¹ := by
-    field_simp
-    norm_num
-  rw [measureReal_restrict_apply ((measurableSet_gridCell _ _).prod (measurableSet_gridCell _ _)),
-    inter_eq_left.2 (prod_mono (gridCell_subset _) (gridCell_subset _)),
-    Measure.volume_eq_prod, measureReal_prod_prod, volume_real_gridCell, volume_real_gridCell,
-    hexp, gridPoint, lozengeCharFun_twistedRoot, smul_smul, hvol, real_smul, ofReal_inv,
-    ofReal_mul, ofReal_natCast, ofReal_natCast]
+  have hcell : (volume.restrict (Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi))).real
+      (gridCell n₁ j.1 ×ˢ gridCell n₂ j.2) = 2 * Real.pi / n₁ * (2 * Real.pi / n₂) := by
+    rw [measureReal_restrict_apply
+        ((measurableSet_gridCell _ _).prod (measurableSet_gridCell _ _)),
+      inter_eq_left.2 (prod_mono (gridCell_subset _) (gridCell_subset _)),
+      Measure.volume_eq_prod, measureReal_prod_prod, volume_real_gridCell, volume_real_gridCell]
+  have hn₁ : (n₁ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 j.1.pos.ne'
+  have hn₂ : (n₂ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 j.2.pos.ne'
+  rw [hcell, hexp, gridPoint, lozengeCharFun_twistedRoot]
+  simp only [Complex.real_smul]
+  push_cast
+  field_simp
+  ring
 
 /-- `TauCeti.IsLiquidWeights.tendsto_sum_twistedRoot` along a countably generated filter, as
 needed for dominated convergence. -/

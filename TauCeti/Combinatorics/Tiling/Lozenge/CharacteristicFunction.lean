@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -214,18 +215,8 @@ theorem mul_abs_cos_sub_cos_le_mul_norm_lozengeCharFun (w₁ w₂ w₃ θ φ : �
   set X := (w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2) / (2 * w₂ * w₃) with hX
   -- `cos θ₀` is `X` clamped to `[−1, 1]`, so it is at least as close to `cos θ` as `X` is.
   have hclamp : |Real.cos θ - Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)| ≤ |Real.cos θ - X| := by
-    rw [lozengeZeroAngleFst, ← hX]
-    have h1 := Real.neg_one_le_cos θ
-    have h2 := Real.cos_le_one θ
-    rcases lt_or_ge X (-1) with hlt | hge
-    · rw [Real.arccos_of_le_neg_one hlt.le, Real.cos_pi, abs_of_nonneg (by linarith),
-        abs_of_nonneg (by linarith)]
-      linarith
-    · rcases lt_or_ge 1 X with hgt | hle
-      · rw [Real.arccos_of_one_le hgt.le, Real.cos_zero, abs_of_nonpos (by linarith),
-          abs_of_nonpos (by linarith)]
-        linarith
-      · rw [Real.cos_arccos hge hle]
+    rw [lozengeZeroAngleFst_def, ← hX]
+    exact Real.abs_sub_cos_arccos_le ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
   refine (mul_le_mul_of_nonneg_left hclamp (by positivity)).trans
     (le_of_eq_of_le ?_ (abs_add_sub_sq_le_mul_norm_lozengeCharFun w₁ w₂ w₃ θ φ))
   have hd : 2 * w₂ * w₃ * X = w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2 :=
