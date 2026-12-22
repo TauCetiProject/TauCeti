@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomologicalCommutator
 import Mathlib.Algebra.Module.CharacterModule
 import TauCeti.Algebra.GroupAction.Trivial
+import TauCeti.Algebra.Module.CharacterModule.Range
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.GroupExtension.ClassMap
 import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
@@ -193,23 +194,6 @@ open TauCeti.FactorSet
 
 attribute [local instance] TauCeti.trivialMulDistribMulAction
 
-/-- A bilinear map on the additive group of `A`, read multiplicatively as a bimultiplicative map
-into `Multiplicative W`, the input of `TauCeti.FactorSet.ofBimultiplicative`. -/
-private def bimultiplicativeOfBilinMap {W : Type*} [AddCommGroup W]
-    (β : LinearMap.BilinMap ℤ (Additive A) W) : A →* A →* Multiplicative W where
-  toFun a :=
-    { toFun b := Multiplicative.ofAdd (β (Additive.ofMul a) (Additive.ofMul b))
-      map_one' := by simp
-      map_mul' x y := by simp [← ofAdd_add] }
-  map_one' := by ext; simp
-  map_mul' x y := by ext; simp [← ofAdd_add]
-
-private theorem bimultiplicativeOfBilinMap_apply {W : Type*} [AddCommGroup W]
-    (β : LinearMap.BilinMap ℤ (Additive A) W) (a b : A) :
-    bimultiplicativeOfBilinMap β a b =
-      Multiplicative.ofAdd (β (Additive.ofMul a) (Additive.ofMul b)) :=
-  (rfl)
-
 /-- **A bilinear lift of the wedge product splits the exterior-square comparison.** If `β` is a
 bilinear map with `β x y - β y x = x ∧ y`, the class map of the central extension of `A` by `⋀²A`
 with factor set `β` sends the homological commutator `⟨x, y⟩` to `x ∧ y`, so it is a left inverse
@@ -218,7 +202,7 @@ private theorem exteriorSquareToH2_injective_of_bilinMap
     (β : LinearMap.BilinMap ℤ (Additive A) (⋀[ℤ]^2 (Additive A)))
     (hβ : ∀ x y, β x y - β y x = ιMulti ℤ 2 ![x, y]) :
     Function.Injective (exteriorSquareToH2 A) := by
-  let α := ofBimultiplicative (bimultiplicativeOfBilinMap β) TauCeti.trivialMulDistribMulAction_smul
+  let α := ofBimultiplicative β.toBimultiplicative TauCeti.trivialMulDistribMulAction_smul
   have hS : α.groupExtension.inl.range ≤ Subgroup.center α.Extension := by
     simpa only [groupExtension_inl] using
       (range_inl_le_center_iff α).2 TauCeti.trivialMulDistribMulAction_smul
@@ -236,7 +220,7 @@ private theorem exteriorSquareToH2_injective_of_bilinMap
       commutatorElement_eq_inl α TauCeti.trivialMulDistribMulAction_smul] at hc
     rw [LinearMap.comp_apply, LinearMap.comp_apply, exteriorSquareToH2_ιMulti, LinearMap.id_apply,
       GroupExtension.classMap_homologicalCommutator, inl_injective α hc, ← hβ, he]
-    simp [α, bimultiplicativeOfBilinMap_apply]
+    simp [α]
   exact Function.LeftInverse.injective (g := e ∘ₗ α.groupExtension.classMap ℤ hS)
     (LinearMap.congr_fun key)
 
@@ -313,17 +297,11 @@ private theorem eq_zero_of_map_homologicalCommutator_eq_zero
 classes `⟨a, b⟩` of commuting pairs generate `H₂(A, ℤ)`: the map `⋀²A → H₂(A, ℤ)` is onto. A
 character of the cokernel gives a character of `H₂(A, ℤ)` killing every `⟨a, b⟩`, and such a
 character vanishes. -/
-theorem exteriorSquareToH2_surjective : Function.Surjective (exteriorSquareToH2 A) := by
-  rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
-  refine subsingleton_of_forall_eq 0 fun q ↦ CharacterModule.eq_zero_of_character_apply fun c ↦ ?_
-  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ q
-  have h := eq_zero_of_map_homologicalCommutator_eq_zero
-    (c.comp (LinearMap.range (exteriorSquareToH2 A)).mkQ.toAddMonoidHom) fun a b ↦ by
-      have hmem :
-          homologicalCommutator ℤ (Commute.all a b) ∈ LinearMap.range (exteriorSquareToH2 A) :=
-        ⟨ιMulti ℤ 2 ![Additive.ofMul a, Additive.ofMul b], by simp⟩
-      exact (congrArg c ((Submodule.Quotient.mk_eq_zero _).2 hmem)).trans (map_zero c)
-  exact DFunLike.congr_fun h x
+theorem exteriorSquareToH2_surjective : Function.Surjective (exteriorSquareToH2 A) := fun y ↦
+  AddMonoidHom.mem_range.1 <| (AddMonoidHom.mem_range_iff_forall_characterModule
+    (exteriorSquareToH2 A).toAddMonoidHom y).2 fun χ hχ ↦ DFunLike.congr_fun
+      (eq_zero_of_map_homologicalCommutator_eq_zero χ fun a b ↦ by
+        simpa using hχ (ιMulti ℤ 2 ![Additive.ofMul a, Additive.ofMul b])) y
 
 end Surjective
 
