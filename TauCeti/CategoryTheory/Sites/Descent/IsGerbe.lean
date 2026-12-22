@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
+public import TauCeti.CategoryTheory.Sites.Descent.ULift
 
 /-!
 # Gerbes over a site
@@ -37,6 +38,8 @@ pullback along every arrow of some `J`-covering sieve.
 * `CategoryTheory.Pseudofunctor.isGerbe_constant`: the constant pseudofunctor with a nonempty
   groupoid fibre any two of whose objects are isomorphic is a gerbe for any topology for which it
   is a stack.
+* `CategoryTheory.Pseudofunctor.isGerbe_ulift_iff`: the pseudofunctor `F.ulift`, whose fibres are
+  those of `F` lifted to larger universes, is a gerbe if and only if `F` is.
 
 ## References
 
@@ -46,7 +49,7 @@ pullback along every arrow of some `J`-covering sieve.
 
 public section
 
-universe v u v' u'
+universe w w' v u v' u'
 
 open CategoryTheory Opposite Bicategory
 
@@ -191,5 +194,40 @@ theorem isGerbe_constant (J : GrothendieckTopology C) [(constant C D).IsStack J]
   exists_covering_iso x y := ⟨⊤, J.top_mem _, fun _ _ _ ↦ h x y⟩
 
 end constant
+
+section ulift
+
+variable (F)
+
+/-- **Lifting the universes of the fibres preserves gerbes**: `F.ulift` is a gerbe for `J` if and
+only if `F` is. -/
+theorem isGerbe_ulift_iff : (F.ulift.{w, w'}).IsGerbe J ↔ F.IsGerbe J where
+  -- The pullback functors of `F.ulift` are by definition those of `F` conjugated by
+  -- `ulift.equivalence` (`ulift_map_toFunctor`), so the equivalences of the fibres carry local
+  -- isomorphisms for one pseudofunctor to local isomorphisms for the other.
+  mp _ :=
+    { toIsStack := (isStack_ulift_iff.{w, w'} F).1 inferInstance
+      isGroupoid U := isGroupoid_of_reflects_iso (ulift.equivalence.{w, w'} F (.mk (op U))).functor
+      exists_covering_nonempty U := by
+        obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F.ulift.{w, w'}) (J := J) U
+        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (ulift.equivalence F (.mk (op V))).inverse.obj⟩
+      exists_covering_iso {U} x y := by
+        let e (V : C) := ulift.equivalence.{w, w'} F (.mk (op V))
+        obtain ⟨R, hR, h⟩ :=
+          IsGerbe.exists_covering_iso (J := J) ((e U).functor.obj x) ((e U).functor.obj y)
+        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).inverse.mapIso⟩ }
+  mpr _ :=
+    { toIsStack := (isStack_ulift_iff.{w, w'} F).2 inferInstance
+      isGroupoid U := isGroupoid_of_reflects_iso (ulift.equivalence.{w, w'} F (.mk (op U))).inverse
+      exists_covering_nonempty U := by
+        obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
+        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (ulift.equivalence F (.mk (op V))).functor.obj⟩
+      exists_covering_iso {U} x y := by
+        let e (V : C) := ulift.equivalence.{w, w'} F (.mk (op V))
+        obtain ⟨R, hR, h⟩ :=
+          IsGerbe.exists_covering_iso (J := J) ((e U).inverse.obj x) ((e U).inverse.obj y)
+        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).functor.mapIso⟩ }
+
+end ulift
 
 end CategoryTheory.Pseudofunctor
