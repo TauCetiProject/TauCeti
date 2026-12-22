@@ -7,11 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Exponent.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
+public import TauCeti.RepresentationTheory.Smooth.Jacquet
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal.UnitProOrder
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 import TauCeti.Topology.Instances.Matrix
@@ -41,11 +42,11 @@ on `𝒯₁`, every exponent for `ξ` with values in a torsion-free module is ze
 
 ## Main results
 
-* `Representation.isSmooth_jacquetRep`: the action of `𝒯` on `V_𝒩` is smooth.
-* `Representation.hasUnitProOrder_comap_diagonal_iwahoriOne`: `𝒯₁` has invertible pro-order.
 * `Representation.jacquetFormEquivExponent_apply_val_apply_of_mem_invariants`: on `V^{I₁}` the
   exponent attached to `ℓ_N` is `ℓ_N ∘ pr_𝒩`.
-* `Representation.exists_ne_zero_isExponent_iff_exists_ne_zero_jacquetRep`: a nonzero exponent for
+* `Representation.jacquetFormEquivExponent_symm_apply_val_apply_mk_of_mem_invariants`: conversely,
+  the form attached to an exponent `ℓ` sends `pr_𝒩 v` to `ℓ v` for `v ∈ V^{I₁}`.
+* `Representation.exists_ne_zero_isExponent_iff`: a nonzero exponent for
   `ξ` exists if and only if `ξ` is trivial on `𝒯₁` and `V_𝒩` has a nonzero `ξ`-equivariant linear
   map.
 
@@ -60,51 +61,6 @@ public section
 open Matrix
 
 namespace Representation
-
-/-- The torus representation on the unnormalised Jacquet module of a smooth representation of
-`GL_m(K)` is smooth. -/
-instance isSmooth_jacquetRep {R K m V : Type*} [CommRing R] [Ring K] [TopologicalSpace K]
-    [ContinuousMul K] [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V]
-    (ρ : Representation R (GL m K) V) [IsSmooth ρ] : IsSmooth ρ.jacquetRep :=
-  have : IsSmooth (ρ.comp (GeneralLinearGroup.diagonal (R := K) (n := m))) :=
-    IsSmooth.comp TauCeti.continuous_diagGL
-  IsSmooth.of_surjective (ρ := ρ.comp (GeneralLinearGroup.diagonal (R := K) (n := m)))
-    ⟨Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype), fun t ↦
-      LinearMap.ext fun v ↦ (ρ.jacquetRep_apply_mk t v).symm⟩
-    (Coinvariants.mk_surjective _)
-
-section Torus
-
-variable {R K Γ₀ m : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
-  [Fintype m] [LinearOrder m]
-
-/-- If the pro-`p` Iwahori subgroup `I₁` of `GL_m(K)` is compact, then so is the group `𝒯₁` of
-diagonal tuples lying in `I₁`. -/
-instance compactSpace_comap_diagonal_iwahoriOne
-    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K)))] :
-    CompactSpace (((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))).comap
-        (GeneralLinearGroup.diagonal (R := K) (n := m))) :=
-  isCompact_iff_compactSpace.1 <|
-    TauCeti.isClosedEmbedding_diagGL.isCompact_preimage (isCompact_iff_compactSpace.2 ‹_›)
-
-/-- If the pro-`p` Iwahori subgroup `I₁` of `GL_m(K)` is compact of invertible pro-order, then the
-group `𝒯₁` of diagonal tuples lying in `I₁` has invertible pro-order. -/
-theorem hasUnitProOrder_comap_diagonal_iwahoriOne [Semiring R]
-    [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K)))]
-    (hI : TauCeti.HasUnitProOrder R
-      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K)))) :
-    TauCeti.HasUnitProOrder R (((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))).comap
-        (GeneralLinearGroup.diagonal (R := K) (n := m))) :=
-  hI.of_isEmbedding (f := (GeneralLinearGroup.diagonal (R := K) (n := m)).subgroupComap _) <|
-    .of_comp (TauCeti.continuous_diagGL.restrictPreimage) continuous_subtypeVal
-      (TauCeti.isEmbedding_diagGL.comp .subtypeVal)
-
-end Torus
 
 section Exponent
 
@@ -140,7 +96,7 @@ noncomputable def jacquetFormEquivExponent :
           (GeneralLinearGroup.map (algebraMap _ K))) hI
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
         (ξ.comp ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N))) ℓ} :=
-  exponentEquiv (hasUnitProOrder_comap_diagonal_iwahoriOne hI) (Coinvariants.mk _)
+  exponentEquiv hI.comap_diagonal (Coinvariants.mk _)
     (ρ.iwahoriInvariantsEquivJacquetInvariants hI hϖ hϖ_max)
     (ρ.coe_iwahoriInvariantsEquivJacquetInvariants_apply hI hϖ hϖ_max)
     (fun t v hv ↦ by
@@ -179,13 +135,29 @@ theorem jacquetFormEquivExponent_apply_val_apply_of_mem_invariants
       ℓ_N.val (Coinvariants.mk _ v) :=
   exponentEquiv_apply_val_apply_of_mem_invariants (hv := hv) ..
 
+/-- On `V^{I₁}` the form on `V_𝒩` attached to an exponent `ℓ` sends `pr_𝒩 v` to `ℓ v`. -/
+theorem jacquetFormEquivExponent_symm_apply_val_apply_mk_of_mem_invariants
+    (ℓ : {ℓ : V →ₗ[R] W // IsExponent ρ
+        ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K))) hI
+        ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
+        (ξ.comp ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagEntries (Fin N))) ℓ})
+    {v : V} (hv : v ∈ invariants (ρ.comp
+      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
+    ((ρ.jacquetFormEquivExponent W hI hϖ hϖ_max ξ hξ).symm ℓ).val (Coinvariants.mk _ v) =
+      ℓ.val v := by
+  rw [← ρ.jacquetFormEquivExponent_apply_val_apply_of_mem_invariants hI hϖ hϖ_max ξ hξ _ hv]
+  exact congrArg (fun ℓ' ↦ ℓ'.val v)
+    ((ρ.jacquetFormEquivExponent W hI hϖ hϖ_max ξ hξ).apply_symm_apply ℓ)
+
 include hϖ hϖ_max in
 omit hξ in
 /-- **Characters with a nonzero exponent.** For values in a torsion-free `R`-module
 `W`, there is a nonzero exponent for the character `ξ` of the diagonal torus `𝒯` if and only if `ξ`
 is trivial on `𝒯₁` and there is a nonzero linear map from the Jacquet module `V_𝒩` to `W` that
 transforms by `ξ` under `𝒯`. -/
-theorem exists_ne_zero_isExponent_iff_exists_ne_zero_jacquetRep [NoZeroSMulDivisors R W] :
+theorem exists_ne_zero_isExponent_iff [NoZeroSMulDivisors R W] :
     (∃ ℓ : V →ₗ[R] W, ℓ ≠ 0 ∧ IsExponent ρ
         ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))) hI
@@ -203,17 +175,9 @@ theorem exists_ne_zero_isExponent_iff_exists_ne_zero_jacquetRep [NoZeroSMulDivis
           (GeneralLinearGroup.diagonal (R := K) (n := Fin N)), ξ t = 1 := by
       intro t ht
       by_contra hne
-      refine h0 (hℓ.eq_zero_of_apply_ne_one (t := ⟨GeneralLinearGroup.diagonal t,
-        (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ?_⟩) ht (by simpa using hne))
-      -- The diagonal entries of an element of `I₁` are units, so the tuple `t` is dominant.
-      have hone (i : Fin N) :
-          (Valued.v (R := K)).valuationSubring.valuation (t i : K) = 1 := by
-        have hi := (TauCeti.mem_map_iwahoriOne_iff_valued.1 ht).2.2 i
-        rw [GeneralLinearGroup.coe_diagonal_apply, diagonal_apply_eq] at hi
-        have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-        refine heq.eq_one_iff_eq_one.1 ?_
-        simpa using Valuation.map_add_eq_of_lt_left Valued.v (hi.trans_eq (map_one _).symm)
-      exact fun i j _ ↦ by simp only [hone, le_refl]
+      exact h0 (hℓ.eq_zero_of_apply_ne_one (t := ⟨GeneralLinearGroup.diagonal t,
+        TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩) ht
+        (by simpa using hne))
     let E := ρ.jacquetFormEquivExponent W hI hϖ hϖ_max ξ hξ
     refine ⟨hξ, (E.symm ⟨ℓ, hℓ⟩).val, fun h ↦ h0 ?_, (E.symm ⟨ℓ, hℓ⟩).property⟩
     have hE := congrArg Subtype.val (E.apply_symm_apply ⟨ℓ, hℓ⟩)

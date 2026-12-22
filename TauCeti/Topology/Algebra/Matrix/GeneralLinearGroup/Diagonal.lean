@@ -26,8 +26,10 @@ real diagonal factor in the matrix Iwasawa decomposition.
 
 * `TauCeti.continuous_diagGL`: the diagonal embedding of families of units is continuous.
 * `TauCeti.isEmbedding_diagGL`: the diagonal embedding is a topological embedding.
-* `TauCeti.isClosedEmbedding_diagGL`: over a commutative ring with closed points, it is a closed
+* `TauCeti.isClosedEmbedding_diagGL`: over a semiring with closed points, it is a closed
   embedding.
+* `TauCeti.compactSpace_comap_diagonal`: the families of units whose diagonal matrix lies in a
+  compact subgroup form a compact group.
 * `TauCeti.isClosed_posDiagonalSubgroup`: positive diagonal matrices are closed among units.
 
 ## References
@@ -72,26 +74,27 @@ theorem isEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semirin
   rw [hcomp]
   exact .piMap fun _ ↦ Units.isEmbedding_embedProduct
 
-/-- Over a commutative ring with closed points, the diagonal embedding of families of units into the
+/-- Over a semiring with closed points, the diagonal embedding of families of units into the
 general linear group is a closed embedding. -/
-theorem isClosedEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [CommRing k]
+theorem isClosedEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
     [TopologicalSpace k] [T1Space k] :
     IsClosedEmbedding (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) := by
   refine ⟨isEmbedding_diagGL, ?_⟩
   have hrange : range (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) =
-      {g : GL ι k | ∀ i j, i ≠ j → (g : Matrix ι ι k) i j = 0} := by
-    ext g
-    constructor
-    · rintro ⟨t, rfl⟩ i j hij
-      simp [hij]
-    · intro hg
-      have hd : (g : Matrix ι ι k).IsDiag := hg
-      refine ⟨fun i ↦ (isUnit_apply_of_isDiag hd i).unit, Units.ext ?_⟩
-      exact (GeneralLinearGroup.coe_diagonal_apply _).trans hd.diagonal_diag
+      {g : GL ι k | ∀ i j, i ≠ j → (g : Matrix ι ι k) i j = 0} :=
+    Set.ext fun _ ↦ mem_range_diagGL_iff
   rw [hrange]
   simp only [Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
     isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
+
+/-- If a subgroup `H` of `GL ι k` is compact, then so is the group of families of units whose
+diagonal matrix lies in `H`. -/
+instance compactSpace_comap_diagonal {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
+    [TopologicalSpace k] [T1Space k] (H : Subgroup (GL ι k)) [CompactSpace H] :
+    CompactSpace (H.comap (GeneralLinearGroup.diagonal (R := k) (n := ι))) :=
+  isCompact_iff_compactSpace.1 <|
+    isClosedEmbedding_diagGL.isCompact_preimage (isCompact_iff_compactSpace.2 ‹_›)
 
 variable (ι 𝕜 : Type*) [Fintype ι] [DecidableEq ι] [Field 𝕜] [LinearOrder 𝕜]
   [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [T1Space 𝕜] [OrderClosedTopology 𝕜]
@@ -100,26 +103,22 @@ variable (ι 𝕜 : Type*) [Fintype ι] [DecidableEq ι] [Field 𝕜] [LinearOrd
 instance isClosed_posDiagonalSubgroup :
     IsClosed (posDiagonalSubgroup ι 𝕜 : Set (GL ι 𝕜)) := by
   have heq : (posDiagonalSubgroup ι 𝕜 : Set (GL ι 𝕜)) =
-      {g : GL ι 𝕜 | ∀ i j, i ≠ j → (g : Matrix ι ι 𝕜) i j = 0} ∩
+      range (GeneralLinearGroup.diagonal : (ι → 𝕜ˣ) → GL ι 𝕜) ∩
       {g : GL ι 𝕜 | ∀ i, 0 ≤ (g : Matrix ι ι 𝕜) i i} := by
     ext g
+    rw [Set.mem_inter_iff, mem_range_diagGL_iff]
     constructor
     · intro hg
       have hd := coe_eq_diagonal_of_mem_posDiagonalSubgroup hg
-      exact ⟨fun i j hij ↦ by rw [hd, diagonal_apply_ne _ hij],
+      exact ⟨by rw [hd]; exact isDiag_diagonal _,
         fun i ↦ (apply_diag_pos_of_mem_posDiagonalSubgroup hg i).le⟩
-    · rintro ⟨hd, hpos⟩
-      have hdiag : (g : Matrix ι ι 𝕜).IsDiag := hd
+    · rintro ⟨hdiag, hpos⟩
       exact mem_posDiagonalSubgroup_iff.mpr ⟨_, fun i ↦
         (hpos i).lt_of_ne (isUnit_apply_of_isDiag hdiag i).ne_zero.symm,
         hdiag.diagonal_diag.symm⟩
   rw [heq]
-  refine IsClosed.inter ?_ ?_
-  · simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-      isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
-  · simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_le continuous_const
-      (Units.continuous_val.matrix_elem i i)
+  refine isClosedEmbedding_diagGL.isClosed_range.inter ?_
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_le continuous_const (Units.continuous_val.matrix_elem i i)
 
 end TauCeti

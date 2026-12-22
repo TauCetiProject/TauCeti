@@ -82,16 +82,15 @@ theorem diagGL_mem_dominantDiagSubmonoid_iff {t : m → Rˣ} :
 /-- The homomorphism sending a dominant diagonal matrix to its tuple of diagonal entries. -/
 noncomputable def dominantDiagEntries (m : Type*) [Fintype m] [DecidableEq m] [Preorder m] :
     v.dominantDiagSubmonoid m →* (m → Rˣ) :=
-  (MonoidHom.ofInjective
-    (GeneralLinearGroup.diagonal_injective (R := R) (n := m))).symm.toMonoidHom.comp
-    (Submonoid.inclusion (T := (GeneralLinearGroup.diagonal (R := R) (n := m)).range.toSubmonoid)
-      fun _ hg ↦ (v.mem_dominantDiagSubmonoid_iff.1 hg).imp fun _ h ↦ h.2)
+  (dominantTorus m v).subtype.comp (Submonoid.equivMapOfInjective (dominantTorus m v) _
+    (GeneralLinearGroup.diagonal_injective (R := R) (n := m))).symm.toMonoidHom
 
 /-- A dominant diagonal matrix is the diagonal matrix of its entries. -/
 @[simp]
 theorem diagonal_dominantDiagEntries (g : v.dominantDiagSubmonoid m) :
     GeneralLinearGroup.diagonal (v.dominantDiagEntries m g) = (g : GL m R) :=
-  MonoidHom.apply_ofInjective_symm GeneralLinearGroup.diagonal_injective _
+  (Submonoid.coe_equivMapOfInjective_apply _ _ GeneralLinearGroup.diagonal_injective _).symm.trans
+    (congrArg Subtype.val (MulEquiv.apply_symm_apply _ g))
 
 /-- The entries of the dominant diagonal matrix `GeneralLinearGroup.diagonal t` are `t`. -/
 @[simp]
@@ -106,8 +105,8 @@ theorem range_dominantDiagEntries :
   ext t
   constructor
   · rintro ⟨g, rfl⟩
-    exact (mem_dominantTorus_iff m v).2 <| v.diagGL_mem_dominantDiagSubmonoid_iff.1
-      ((v.diagonal_dominantDiagEntries g).symm ▸ g.property)
+    exact ((Submonoid.equivMapOfInjective (dominantTorus m v) _
+      GeneralLinearGroup.diagonal_injective).symm g).property
   · intro ht
     exact ⟨⟨_, v.diagGL_mem_dominantDiagSubmonoid_iff.2
       ((mem_dominantTorus_iff m v).1 ht)⟩, v.dominantDiagEntries_mk t _⟩
