@@ -468,8 +468,8 @@ instance isEquivalence_piMap_app (f : ∀ i, F i ⟶ G i) (X : LocallyDiscrete C
 
 /-- The naturality isomorphisms of `piMap f` have those of the `f i` as components. -/
 @[simp]
-lemma piMap_naturality_hom_app (f : ∀ i, F i ⟶ G i) {X Y : LocallyDiscrete Cᵒᵖ} (g : X ⟶ Y)
-    (x : (pi F).obj X) (i : I) :
+lemma piMap_naturality_hom_app_apply (f : ∀ i, F i ⟶ G i) {X Y : LocallyDiscrete Cᵒᵖ}
+    (g : X ⟶ Y) (x : (pi F).obj X) (i : I) :
     ((piMap f).naturality g).hom.toNatTrans.app x i =
       ((f i).naturality g).hom.toNatTrans.app (x i) :=
   -- By construction, the `i`-th component of `piMap f` is the composite `pi.π F i ≫ f i`, whose

@@ -130,15 +130,6 @@ abbrev negObj : Obj.{v} J (quotientGroupoid K) U :=
     (fun T i a ↦ by rw [transition_self, neg_zero])
     (fun T i j k a b b' h h' ↦ by rw [← neg_add, transition_add_transition])
 
-variable {A} in
-omit [HasPullbacks C] in
-/-- Exchanging the local sections negates a transition section. -/
-@[simp]
-lemma neg_transition ⦃T : C⦄ ⦃i j : A.ι⦄ (a : T ⟶ A.X i)
-    (b : T ⟶ A.X j) (h : a ≫ A.f i = b ≫ A.f j) :
-    -transition A a b h = transition A b a h.symm :=
-  neg_eq_of_add_eq_zero_right (by rw [transition_add_transition, transition_self])
-
 variable [(quotientGroupoid K).IsPrestack J] {A B D E}
 
 /-- The sum of two morphisms of `h¹/h⁰(K)`, whose labels are the sums of their labels. -/

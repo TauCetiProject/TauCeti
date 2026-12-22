@@ -27,9 +27,9 @@ The stack condition is not part of the structure.
 ## Main declarations
 
 * `TauCeti.Stack.StrictlyCommPicard`: strictly commutative Picard structures.
-* `TauCeti.Stack.StrictlyCommPicard.addFunctorIso`,
-  `TauCeti.Stack.StrictlyCommPicard.zeroFunctorIso`: a monoidal functor commutes with addition and
-  preserves the zero object.
+* `TauCeti.Stack.StrictlyCommPicard.μPiNatIso`,
+  `TauCeti.Stack.StrictlyCommPicard.εConstNatIso`: the comparisons `μ` and `ε` of a monoidal
+  functor, as natural isomorphisms.
 * `TauCeti.Stack.StrictlyCommPicard.add`, `TauCeti.Stack.StrictlyCommPicard.zero`: addition and
   zero as morphisms of pseudofunctors.
 * `TauCeti.Stack.StrictlyCommPicardMap`: additive structures on morphisms.
@@ -99,8 +99,9 @@ section Functor
 
 variable (D : Type u₁) [Category.{v₁} D] [MonoidalCategory D]
 
-/-- Addition on a monoidal category, as a functor on pairs of objects. -/
-abbrev addFunctor : (∀ _ : Fin 2, D) ⥤ D where
+/-- The tensor product of a monoidal category, as a functor on pairs of objects written as families
+indexed by `Fin 2`. This is `MonoidalCategory.tensor` with `Fin 2 → D` in place of `D × D`. -/
+abbrev piTensor : (∀ _ : Fin 2, D) ⥤ D where
   obj x := x 0 ⊗ x 1
   map φ := φ 0 ⊗ₘ φ 1
   map_id _ := id_tensorHom_id _ _
@@ -108,15 +109,16 @@ abbrev addFunctor : (∀ _ : Fin 2, D) ⥤ D where
 
 variable {D} {E : Type u₂} [Category.{v₂} E] [MonoidalCategory E] (G : D ⥤ E) [G.Monoidal]
 
-/-- A monoidal functor commutes with addition, by its tensorators. -/
+/-- The tensorators `μ` of a monoidal functor, as a natural isomorphism of functors on families
+indexed by `Fin 2`. This is `Functor.Monoidal.μNatIso` with `Fin 2 → D` in place of `D × D`. -/
 @[simps!]
-def addFunctorIso : Functor.pi (fun _ : Fin 2 ↦ G) ⋙ addFunctor E ≅ addFunctor D ⋙ G :=
+def μPiNatIso : Functor.pi (fun _ : Fin 2 ↦ G) ⋙ piTensor E ≅ piTensor D ⋙ G :=
   NatIso.ofComponents (fun x ↦ Functor.Monoidal.μIso G (x 0) (x 1))
     (fun φ ↦ μ_natural G (φ 0) (φ 1))
 
-/-- A monoidal functor preserves the zero object, by its unit comparison. -/
+/-- The unit comparison `ε` of a monoidal functor, as an isomorphism of constant functors. -/
 @[simps!]
-def zeroFunctorIso (S : Type u₃) [Category.{v₃} S] :
+def εConstNatIso (S : Type u₃) [Category.{v₃} S] :
     (Functor.const S).obj (𝟙_ E) ≅ (Functor.const S).obj (𝟙_ D) ⋙ G :=
   NatIso.ofComponents (fun _ ↦ Functor.Monoidal.εIso G) (fun _ ↦ by simp)
 
@@ -127,19 +129,19 @@ variable (F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}) [StrictlyC
 
 /-- The addition `F × F ⟶ F` of a strictly commutative Picard structure. -/
 def add : (pi fun _ : Fin 2 ↦ F) ⟶ F where
-  app X := (addFunctor (F.obj X)).toCatHom
-  naturality f := Cat.Hom.isoMk (addFunctorIso (F.map f).toFunctor)
+  app X := (piTensor (F.obj X)).toCatHom
+  naturality f := Cat.Hom.isoMk (μPiNatIso (F.map f).toFunctor)
   naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    (pi fun _ : Fin 2 ↦ F) F (fun X ↦ (addFunctor (F.obj X)).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (addFunctorIso (F.map f).toFunctor)) η
+    (pi fun _ : Fin 2 ↦ F) F (fun X ↦ (piTensor (F.obj X)).toCatHom)
+    (fun f ↦ Cat.Hom.isoMk (μPiNatIso (F.map f).toFunctor)) η
   naturality_id _ :=
-    -- Up to unfolding `addFunctor` and `addFunctorIso`, this is `μ_comp_mapId_hom_app` with the
+    -- Up to unfolding `piTensor` and `μPiNatIso`, this is `μ_comp_mapId_hom_app` with the
     -- components of the unit comparison of `F × F` written as those of `F`.
     Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun x ↦
       (μ_comp_mapId_hom_app (x 0) (x 1)).trans (congrArg₂ (· ⊗ₘ ·)
         (pi.mapId_hom_app_apply _ x 0).symm (pi.mapId_hom_app_apply _ x 1).symm)
   naturality_comp f g :=
-    -- Up to unfolding `addFunctor` and `addFunctorIso`, this is `μ_comp_mapComp_hom_app` with the
+    -- Up to unfolding `piTensor` and `μPiNatIso`, this is `μ_comp_mapComp_hom_app` with the
     -- components of the composition comparison of `F × F` written as those of `F`.
     Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun x ↦
       (μ_comp_mapComp_hom_app f g (x 0) (x 1)).trans (congrArg (· ≫ _) (congrArg₂ (· ⊗ₘ ·)
@@ -148,10 +150,10 @@ def add : (pi fun _ : Fin 2 ↦ F) ⟶ F where
 /-- The zero section `terminal ⟶ F` of a strictly commutative Picard structure. -/
 def zero : terminal ⟶ F where
   app X := ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom
-  naturality f := Cat.Hom.isoMk (zeroFunctorIso (F.map f).toFunctor _)
+  naturality f := Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)
   naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
     (terminal (C := C)) F (fun X ↦ ((Functor.const _).obj (𝟙_ (F.obj X))).toCatHom)
-    (fun f ↦ Cat.Hom.isoMk (zeroFunctorIso (F.map f).toFunctor _)) η
+    (fun f ↦ Cat.Hom.isoMk (εConstNatIso (F.map f).toFunctor _)) η
   naturality_id X :=
     Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _ fun _ ↦
       ε_comp_mapId_hom_app X
@@ -162,7 +164,7 @@ def zero : terminal ⟶ F where
 /-- The component of `add F` over `X` is the addition of the fibre. -/
 @[simp]
 lemma add_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
-    ((add F).app X).toFunctor = addFunctor (F.obj X) :=
+    ((add F).app X).toFunctor = piTensor (F.obj X) :=
   rfl
 
 /-- The naturality isomorphisms of `add F` are the tensorators of the restriction functors. -/
@@ -217,24 +219,24 @@ variable {F G : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'}} [StrictlyC
 
 /-- An additive morphism `η` commutes with addition: `η x + η y ≅ η (x + y)`. -/
 def addIso : piMap (fun _ : Fin 2 ↦ η) ≫ add G ≅ add F ≫ η :=
-  Pseudofunctor.StrongTrans.isoMk (fun X ↦ Cat.Hom.isoMk (addFunctorIso (η.app X).toFunctor))
+  Pseudofunctor.StrongTrans.isoMk (fun X ↦ Cat.Hom.isoMk (μPiNatIso (η.app X).toFunctor))
     (fun {X Y} f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
       rw [Pseudofunctor.StrongTrans.comp_naturality_hom_app,
         Pseudofunctor.StrongTrans.comp_naturality_hom_app]
-      -- Up to unfolding `add` and `addFunctorIso`, the goal is `μ_comp_naturality_hom_app` with
+      -- Up to unfolding `add` and `μPiNatIso`, the goal is `μ_comp_naturality_hom_app` with
       -- the components of the naturality isomorphisms of `η × η` written as those of `η`. This
       -- unfolding is not a rewrite: the components of `Cat.Hom.isoMk` are typed through `add`.
       refine (μ_comp_naturality_hom_app (η := η) f (x 0) (x 1)).trans ?_
-      rw [← piMap_naturality_hom_app (fun _ : Fin 2 ↦ η) f x 0,
-        ← piMap_naturality_hom_app (fun _ : Fin 2 ↦ η) f x 1, ← Category.assoc]
+      rw [← piMap_naturality_hom_app_apply (fun _ : Fin 2 ↦ η) f x 0,
+        ← piMap_naturality_hom_app_apply (fun _ : Fin 2 ↦ η) f x 1, ← Category.assoc]
       rfl)
 
 /-- An additive morphism `η` commutes with the zero sections: `0 ≅ η 0`. -/
 def zeroIso : zero G ≅ zero F ≫ η :=
-  Pseudofunctor.StrongTrans.isoMk (fun X ↦ Cat.Hom.isoMk (zeroFunctorIso (η.app X).toFunctor _))
+  Pseudofunctor.StrongTrans.isoMk (fun X ↦ Cat.Hom.isoMk (εConstNatIso (η.app X).toFunctor _))
     (fun {X Y} f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun _ ↦ by
       rw [Pseudofunctor.StrongTrans.comp_naturality_hom_app]
-      -- Up to unfolding `zero` and `zeroFunctorIso`, as for `addIso`, this is
+      -- Up to unfolding `zero` and `εConstNatIso`, as for `addIso`, this is
       -- `ε_comp_naturality_hom_app`.
       exact ε_comp_naturality_hom_app (η := η) f)
 

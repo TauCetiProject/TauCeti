@@ -116,6 +116,12 @@ lemma transition_add_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (b' : T ⟶ 
     (A.D.hom_comp (a ≫ A.f i) a b b' rfl h.symm (h.trans h').symm)
   simpa only [quotientGroupoid.label_comp, label_D_hom] using this
 
+/-- Exchanging the local sections negates a transition section. -/
+@[simp]
+lemma neg_transition (a : T ⟶ A.X i) (b : T ⟶ A.X j) (h : a ≫ A.f i = b ≫ A.f j) :
+    -transition A a b h = transition A b a h.symm :=
+  neg_eq_of_add_eq_zero_right (by rw [transition_add_transition, transition_self])
+
 /-- Over a fixed `T`, the transition sections of `A` are the differences `s b - s a` of a family of
 sections `s` of `E⁰` indexed by the local sections of `A`. -/
 lemma exists_transition_eq_sub (T : C) :
