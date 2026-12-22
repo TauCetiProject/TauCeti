@@ -37,7 +37,8 @@ at each point, `f` is locally, hence globally, monotone. The remaining case, in 
 a strict local extremum, is impossible: near one end of the interval the values of `f` would jump
 down at every point, and near the other end they would jump up. For continuity, the image of an
 interval on which `f` is strictly monotone is definable, so all but finitely many of its points are
-interior points, and `f` is continuous over these.
+interior points, and `f` is continuous at each interior point of the interval that it maps to one of
+these.
 
 ## References
 
@@ -94,6 +95,24 @@ private theorem definable_setOf_toDual_map_lt (hf : S.Definable 2 {x | f (x 0) <
   simpa using definable_setOf_map_lt_map hf 1 0
 
 variable [TopologicalSpace R] [OrderTopology R]
+
+omit [LinearOrder Y] in
+/-- If `r (f x) (f y)` is a definable condition on `(x, y)`, then so is the condition that
+`r (f (x j)) (f y)` holds for all `y` below and near `x i`. -/
+private theorem definable_setOf_eventually_nhdsLT_map {r : Y → Y → Prop}
+    (hr : S.Definable 2 {x | r (f (x 0)) (f (x 1))}) {n : ℕ} (i j : Fin n) :
+    S.Definable n {x | ∀ᶠ y in 𝓝[<] (x i), r (f (x j)) (f y)} := by
+  refine Definable.setOf_eventually_nhdsLT (P := fun x y => r (f (x j)) (f y)) ?_ i
+  simpa [preimage, Fin.tail] using hr.preimage_comp ![j.succ, 0]
+
+omit [LinearOrder Y] in
+/-- If `r (f x) (f y)` is a definable condition on `(x, y)`, then so is the condition that
+`r (f (x j)) (f y)` holds for all `y` above and near `x i`. -/
+private theorem definable_setOf_eventually_nhdsGT_map {r : Y → Y → Prop}
+    (hr : S.Definable 2 {x | r (f (x 0)) (f (x 1))}) {n : ℕ} (i j : Fin n) :
+    S.Definable n {x | ∀ᶠ y in 𝓝[>] (x i), r (f (x j)) (f y)} := by
+  refine Definable.setOf_eventually_nhdsGT (P := fun x y => r (f (x j)) (f y)) ?_ i
+  simpa [preimage, Fin.tail] using hr.preimage_comp ![j.succ, 0]
 
 section LocalToGlobal
 
@@ -231,10 +250,9 @@ private theorem eventually_exists_jump (hf : S.Definable 2 {x | f (x 0) < f (x 1
   obtain ⟨u, hu, hsmall⟩ := exists_forall_exists_lt hf hab hinj hL
   let E : Set R := {x | ∃ c, (∀ᶠ y in 𝓝[<] x, f c < f y) ∧ ∀ᶠ y in 𝓝[>] x, f y < f c}
   have hE : S.Definable 1 {x | x 0 ∈ E} := by
-    have h := ((Definable.setOf_eventually_nhdsLT (P := fun x y => f (x 0) < f y)
-      (definable_setOf_map_lt_map hf (n := 3) 1 0) 1).inter
-      (Definable.setOf_eventually_nhdsGT (P := fun x y => f y < f (x 0))
-        (definable_setOf_map_lt_map hf (n := 3) 0 1) 1)).exists_cons
+    have h := ((definable_setOf_eventually_nhdsLT_map (r := (· < ·)) hf (n := 2) 1 0).inter
+      (definable_setOf_eventually_nhdsGT_map (r := (· > ·))
+        (definable_setOf_map_lt_map hf 1 0) 1 0)).exists_cons
     simpa [E] using h
   refine (hE.eventually_nhdsLT_or b).resolve_right fun h => ?_
   obtain ⟨v, hv, hsub⟩ := (mem_nhdsLT_iff_exists_mem_Ico_Ioo_subset hab).1 h
@@ -292,9 +310,8 @@ private theorem exists_mem_Ioo_eventually (hf : S.Definable 2 {x | f (x 0) < f (
   by_contra h
   simp only [not_exists, not_or, not_and] at h
   obtain ⟨b', hb', hinj⟩ := exists_injOn_Ioo hf hab fun x hx => (h x hx).1
-  have hP : S.Definable 1 {x | x 0 ∈ {x | ∀ᶠ y in 𝓝[>] x, f x < f y}} :=
-    Definable.setOf_eventually_nhdsGT (P := fun x y => f (x 0) < f y)
-      (definable_setOf_map_lt_map hf (n := 2) 1 0) 0
+  have hP : S.Definable 1 {x | x 0 ∈ {x | ∀ᶠ y in 𝓝[>] x, f x < f y}} := by
+    simpa using definable_setOf_eventually_nhdsGT_map (r := (· < ·)) hf (n := 1) 0 0
   rcases hP.eventually_nhdsGT_or a with hR | hR <;>
     obtain ⟨u, hu, hsub⟩ := (mem_nhdsGT_iff_exists_mem_Ioc_Ioo_subset hb'.1).1 hR
   · have hmem {x : R} (hx : x ∈ Ioo a u) : x ∈ Ioo a b' := ⟨hx.1, hx.2.trans_le hu.2⟩
@@ -330,17 +347,20 @@ theorem Definable.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq [Dense
   let C : Set R := {x | (∀ᶠ y in 𝓝[<] x, f y = f x) ∧ ∀ᶠ y in 𝓝[>] x, f y = f x}
   let U : Set R := {x | (∀ᶠ y in 𝓝[<] x, f y < f x) ∧ ∀ᶠ y in 𝓝[>] x, f x < f y}
   let D : Set R := {x | (∀ᶠ y in 𝓝[<] x, f x < f y) ∧ ∀ᶠ y in 𝓝[>] x, f y < f x}
-  have hlt := definable_setOf_map_lt_map hf (n := 2)
-  have heq := definable_setOf_map_eq_map hf (n := 2) 0 1
-  have hC : S.Definable 1 {x | x 0 ∈ C} :=
-    (Definable.setOf_eventually_nhdsLT (P := fun x y => f y = f (x 0)) heq 0).inter
-      (Definable.setOf_eventually_nhdsGT (P := fun x y => f y = f (x 0)) heq 0)
-  have hU : S.Definable 1 {x | x 0 ∈ U} :=
-    (Definable.setOf_eventually_nhdsLT (P := fun x y => f y < f (x 0)) (hlt 0 1) 0).inter
-      (Definable.setOf_eventually_nhdsGT (P := fun x y => f (x 0) < f y) (hlt 1 0) 0)
-  have hD : S.Definable 1 {x | x 0 ∈ D} :=
-    (Definable.setOf_eventually_nhdsLT (P := fun x y => f (x 0) < f y) (hlt 1 0) 0).inter
-      (Definable.setOf_eventually_nhdsGT (P := fun x y => f y < f (x 0)) (hlt 0 1) 0)
+  have hgt := definable_setOf_map_lt_map hf (n := 2) 1 0
+  have heq := definable_setOf_map_eq_map hf (n := 2) 1 0
+  have hC : S.Definable 1 {x | x 0 ∈ C} := by
+    simpa [C, ofPred_and] using
+      (definable_setOf_eventually_nhdsLT_map (r := fun s t => t = s) heq 0 0).inter
+        (definable_setOf_eventually_nhdsGT_map (r := fun s t => t = s) heq 0 0)
+  have hU : S.Definable 1 {x | x 0 ∈ U} := by
+    simpa [U, ofPred_and] using
+      (definable_setOf_eventually_nhdsLT_map (r := (· > ·)) hgt 0 0).inter
+        (definable_setOf_eventually_nhdsGT_map (r := (· < ·)) hf 0 0)
+  have hD : S.Definable 1 {x | x 0 ∈ D} := by
+    simpa [D, ofPred_and] using
+      (definable_setOf_eventually_nhdsLT_map (r := (· < ·)) hf 0 0).inter
+        (definable_setOf_eventually_nhdsGT_map (r := (· > ·)) hgt 0 0)
   have hCmem {x : R} : x ∈ C ↔ ∀ᶠ y in 𝓝 x, f y = f x := by
     rw [← nhdsNE_sup_pure, ← nhdsLT_sup_nhdsGT]
     simp [C]
@@ -396,23 +416,6 @@ private theorem finite_inter_of_forall_disjoint {D : Set R} (F : Finset R) :
     · exact Or.inl rfl
     · exact Or.inr (Or.inr ⟨⟨hxJ, hxp⟩, hxD⟩)
 
-/-- For a function definable on the line, `f x < f y` is a definable condition on `(x, y)`. -/
-private theorem DefinableFunOn.definable_setOf_map_lt {f : R → R}
-    (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) univ) :
-    S.Definable 2 {x | f (x 0) < f (x 1)} := by
-  have hcoord (i : Fin 2) : S.DefinableFunOn (fun x : Fin 2 → R => f (x i)) univ :=
-    hf.comp (definableMapOn_precomp (S.definable_univ 2) fun _ => i) (mapsTo_univ _ _)
-  simpa using (hcoord 0).definable_setOf_lt (hcoord 1)
-
-/-- A function definable on a subset `A` of the line agrees on `A` with a function definable on the
-whole line. -/
-private theorem DefinableFunOn.exists_eqOn {A : Set R} {f : R → R}
-    (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) {x | x 0 ∈ A}) :
-    ∃ g : R → R, S.DefinableFunOn (fun x : Fin 1 → R => g (x 0)) univ ∧ EqOn g f A := by
-  obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ
-  have hx (x : Fin 1 → R) : (fun _ => x 0) = x := funext fun i => by rw [Subsingleton.elim i 0]
-  exact ⟨fun t => g fun _ => t, by simpa only [hx] using hg, fun t ht => hgf (x := fun _ => t) ht⟩
-
 variable [DenselyOrdered R] [TopologicalSpace R] [OrderTopology R]
 
 /-- A function definable on the whole line is continuous at all but finitely many points. -/
@@ -445,7 +448,7 @@ of `A`. -/
 theorem DefinableFunOn.finite_setOf_not_continuousAt {A : Set R} {f : R → R}
     (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) {x | x 0 ∈ A}) :
     {x ∈ A | ¬ ContinuousAt f x}.Finite := by
-  obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn
+  obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ_one
   refine (hf.definable.finite_diff_interior.union
     hg.finite_setOf_not_continuousAt_of_univ).subset fun x ⟨hxA, hx⟩ => ?_
   refine or_iff_not_imp_left.2 fun hxi h => hx (h.congr ?_)
@@ -462,7 +465,7 @@ theorem monotonicity (S : OMinimalStructure R) {A : Set R} {f : R → R}
     ∃ F : Finset R, ∀ I ⊆ A \ F, I.OrdConnected →
       ContinuousOn f I ∧ (StrictMonoOn f I ∨ StrictAntiOn f I ∨ ∃ c, ∀ x ∈ I, f x = c) := by
   classical
-  obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn
+  obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ_one
   obtain ⟨F, hF⟩ :=
     hg.definable_setOf_map_lt.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq
   refine ⟨F ∪ hf.finite_setOf_not_continuousAt.toFinset, fun I hIA hI => ⟨fun x hx => ?_, ?_⟩⟩

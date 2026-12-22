@@ -14,9 +14,9 @@ public import TauCeti.Topology.Order.NeighborhoodBasis
 Let `S` be an o-minimal structure on a linearly ordered type `R`. A definable subset `A` of `R`,
 that is, a set for which `{x : Fin 1 → R | x 0 ∈ A}` is definable, is a finite union of points and
 open intervals. This file collects the consequences used to study definable functions of one
-variable. Although `R` need not be complete, definable sets have suprema and infima; near a point,
-and on a given side of it, a definable set contains everything or nothing; and a definable property
-can be propagated along an interval as in real induction.
+variable. Although `R` need not be complete, nonempty bounded definable sets have suprema and
+infima; near a point, and on a given side of it, a definable set contains everything or nothing; and
+a definable property can be propagated along an interval as in real induction.
 
 ## Main results
 

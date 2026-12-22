@@ -17,9 +17,9 @@ continuous at `y`. Consequently, a monotone function can be discontinuous at at 
 within any single fiber, and a monotone function into a locally finite order has only finitely many
 discontinuities on each closed bounded interval (without assuming right- or left-continuity).
 
-A strictly monotone function into a dense order is continuous over the interior of its image, so it
-has only finitely many discontinuities on a set `s` if all but finitely many points of `s` and of
-its image are interior points.
+A function `f` into a dense order that is strictly increasing on a set `s` is continuous at each
+interior point of `s` whose value is an interior point of `f '' s`. So `f` has only finitely many
+discontinuities on `s` if all but finitely many points of `s` and of `f '' s` are interior points.
 -/
 
 public section
