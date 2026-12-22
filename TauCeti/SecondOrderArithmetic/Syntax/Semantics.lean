@@ -16,7 +16,9 @@ import TauCeti.Data.Fin.Tuple.Basic
 This file defines extensional (Henkin) second-order models `TauCeti.SecondOrder.Model N` pairing a
 nonempty first-order carrier `N` with a nonempty collection `sets : Set (Set N)`, the `SetLike`
 internal-set wrapper `TauCeti.SecondOrder.CodedSet M`, satisfaction `Realize` for bounded formulas,
-bare formulas, sentences, and theories, and semantic satisfiability and entailment.
+bare formulas, sentences, and theories, semantic satisfiability (including finite satisfiability
+`Theory.IsFinitelySatisfiable`) and entailment, and elementary embeddings
+`TauCeti.SecondOrder.ElementaryEmbedding`.
 
 It also proves structural realization laws for all variable-management combinators and quantifier
 closures, together with compatibility with the first-order embedding `toSecondOrder` and
@@ -30,7 +32,7 @@ first-order language homomorphisms `LHom.onSecondOrderBoundedFormula`.
 
 public section
 
-universe u v u' v' u'' v'' w
+universe u v u' v' u'' v'' w w₁ w₂
 
 namespace TauCeti.SecondOrder
 
@@ -558,6 +560,16 @@ theorem isSatisfiable_def {T : Theory L} :
       ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T :=
   (Iff.rfl)
 
+/-- A second-order theory `T` is finitely satisfiable if every finite subset of `T` has an
+extensional model. -/
+def IsFinitelySatisfiable (T : Theory L) : Prop :=
+  ∀ T₀ : Finset (Sentence L), (T₀ : Theory L) ⊆ T → IsSatisfiable (T₀ : Theory L)
+
+theorem isFinitelySatisfiable_def {T : Theory L} :
+    T.IsFinitelySatisfiable ↔
+      ∀ T₀ : Finset (Sentence L), (T₀ : Theory L) ⊆ T → IsSatisfiable (T₀ : Theory L) :=
+  (Iff.rfl)
+
 theorem entails_def {T : Theory L} {φ : Sentence L} :
     T.Entails φ ↔
       ∀ (N : Type (max u v)) [L.Structure N] (M : SecondOrder.Model N), M ⊨ T → M ⊨ φ :=
@@ -632,6 +644,125 @@ theorem Entails.of_entailsTheory {T₁ T₂ : Theory L} {φ : Sentence L}
   fun N _ M hM => hφ N M (h₁₂ N M hM)
 
 end Theory
+
+/-- An elementary embedding between extensional second-order `L`-models consists of maps on
+number and set elements preserving and reflecting all bare second-order bounded formulas. -/
+@[ext]
+structure ElementaryEmbedding (L : FirstOrder.Language.{u, v})
+    {N₁ : Type w₁} {N₂ : Type w₂} [L.Structure N₁] [L.Structure N₂]
+    (M₁ : Model N₁) (M₂ : Model N₂) where
+  /-- The map on first-order (number) elements. -/
+  toFunN : N₁ → N₂
+  /-- The map on second-order (coded set) elements. -/
+  toFunS : CodedSet M₁ → CodedSet M₂
+  /-- Preservation and reflection of all bare second-order bounded formulas. -/
+  map_bareFormula : ∀ {n s : ℕ} (φ : BareFormula L n s) (xs : Fin n → N₁)
+      (Xs : Fin s → CodedSet M₁),
+    φ.Realize M₂ (toFunN ∘ xs) (toFunS ∘ Xs) ↔ φ.Realize M₁ xs Xs
+
+attribute [simp] ElementaryEmbedding.map_bareFormula
+
+namespace ElementaryEmbedding
+
+variable {L : FirstOrder.Language.{u, v}}
+  {N₁ : Type w₁} {N₂ : Type w₂} [L.Structure N₁] [L.Structure N₂]
+  {M₁ : Model N₁} {M₂ : Model N₂}
+
+/-- An elementary embedding preserves and reflects every sentence. -/
+theorem map_sentence (e : ElementaryEmbedding L M₁ M₂) (φ : Sentence L) :
+    M₂ ⊨ φ ↔ M₁ ⊨ φ := by
+  simpa only [Sentence.realize_def, BareFormula.Realize,
+    Subsingleton.elim (e.toFunN ∘ Fin.elim0) Fin.elim0,
+    Subsingleton.elim (e.toFunS ∘ Fin.elim0) Fin.elim0] using
+    e.map_bareFormula φ Fin.elim0 Fin.elim0
+
+/-- An elementary embedding preserves and reflects satisfaction of every second-order theory. -/
+theorem theory_model_iff (e : ElementaryEmbedding L M₁ M₂) (T : Theory L) :
+    M₂ ⊨ T ↔ M₁ ⊨ T := by
+  simp [Theory.model_iff, e.map_sentence]
+
+/-- An elementary embedding preserves and reflects membership in coded sets. -/
+@[simp]
+theorem map_mem (e : ElementaryEmbedding L M₁ M₂) (x : N₁) (X : CodedSet M₁) :
+    e.toFunN x ∈ e.toFunS X ↔ x ∈ X := by
+  simpa [BareFormula.Realize] using
+    e.map_bareFormula (BoundedFormula.mem (&0) (.inr 0) : BareFormula L 1 1) ![x] ![X]
+
+/-- An elementary embedding commutes with the interpretation of every function symbol of `L`. -/
+@[simp]
+theorem map_fun (e : ElementaryEmbedding L M₁ M₂) {l : ℕ} (f : L.Functions l)
+    (xs : Fin l → N₁) :
+    e.toFunN (FirstOrder.Language.Structure.funMap (L := L) f xs) =
+      FirstOrder.Language.Structure.funMap (L := L) f (e.toFunN ∘ xs) := by
+  have h := e.map_bareFormula
+    ((.equal (.func f fun i => &(i.castSucc)) &(Fin.last l)) : BareFormula L (l + 1) 0)
+    (Fin.snoc xs (FirstOrder.Language.Structure.funMap (L := L) f xs)) Fin.elim0
+  simp only [BareFormula.Realize, BoundedFormula.realize_equal, Term.realize_func,
+    Term.realize_var, Sum.elim_inr, Function.comp_apply, Fin.snoc_castSucc, Fin.snoc_last,
+    eq_self, iff_true] at h
+  exact h.symm
+
+/-- An elementary embedding preserves and reflects every relation symbol of `L`. -/
+@[simp]
+theorem map_rel (e : ElementaryEmbedding L M₁ M₂) {l : ℕ} (R : L.Relations l)
+    (xs : Fin l → N₁) :
+    FirstOrder.Language.Structure.RelMap (L := L) R (e.toFunN ∘ xs) ↔
+      FirstOrder.Language.Structure.RelMap (L := L) R xs := by
+  simpa [BareFormula.Realize, Function.comp_def] using
+    e.map_bareFormula (.rel R (fun i => &i) : BareFormula L l 0) xs Fin.elim0
+
+/-- The first-order component of an elementary embedding is injective. -/
+theorem toFunN_injective (e : ElementaryEmbedding L M₁ M₂) : Function.Injective e.toFunN := by
+  intro x y hxy
+  have h := e.map_bareFormula ((&0 =' &1 : BareFormula L 2 0)) ![x, y] Fin.elim0
+  have h' : e.toFunN x = e.toFunN y ↔ x = y := by
+    simpa [BareFormula.Realize] using h
+  exact h'.mp hxy
+
+/-- The second-order component of an elementary embedding is injective. -/
+theorem toFunS_injective (e : ElementaryEmbedding L M₁ M₂) : Function.Injective e.toFunS := by
+  intro X Y hXY
+  refine CodedSet.ext fun x => ?_
+  rw [← e.map_mem x X, ← e.map_mem x Y, hXY]
+
+/-- The identity elementary embedding on a second-order model. -/
+def refl (M : Model N₁) : ElementaryEmbedding L M M where
+  toFunN := id
+  toFunS := id
+  map_bareFormula _ _ _ := Iff.rfl
+
+@[simp]
+theorem refl_toFunN (M : Model N₁) : (refl (L := L) M).toFunN = id :=
+  (rfl)
+
+@[simp]
+theorem refl_toFunS (M : Model N₁) : (refl (L := L) M).toFunS = id :=
+  (rfl)
+
+/-- Composition of elementary embeddings between second-order models. -/
+def comp {N₃ : Type*} [L.Structure N₃] {M₃ : Model N₃}
+    (e₂ : ElementaryEmbedding L M₂ M₃) (e₁ : ElementaryEmbedding L M₁ M₂) :
+    ElementaryEmbedding L M₁ M₃ where
+  toFunN := e₂.toFunN ∘ e₁.toFunN
+  toFunS := e₂.toFunS ∘ e₁.toFunS
+  map_bareFormula φ xs Xs := by
+    simpa only [Function.comp_assoc] using
+      (e₂.map_bareFormula φ (e₁.toFunN ∘ xs) (e₁.toFunS ∘ Xs)).trans
+        (e₁.map_bareFormula φ xs Xs)
+
+@[simp]
+theorem comp_toFunN {N₃ : Type*} [L.Structure N₃] {M₃ : Model N₃}
+    (e₂ : ElementaryEmbedding L M₂ M₃) (e₁ : ElementaryEmbedding L M₁ M₂) :
+    (e₂.comp e₁).toFunN = e₂.toFunN ∘ e₁.toFunN :=
+  (rfl)
+
+@[simp]
+theorem comp_toFunS {N₃ : Type*} [L.Structure N₃] {M₃ : Model N₃}
+    (e₂ : ElementaryEmbedding L M₂ M₃) (e₁ : ElementaryEmbedding L M₁ M₂) :
+    (e₂.comp e₁).toFunS = e₂.toFunS ∘ e₁.toFunS :=
+  (rfl)
+
+end ElementaryEmbedding
 
 end TauCeti.SecondOrder
 
