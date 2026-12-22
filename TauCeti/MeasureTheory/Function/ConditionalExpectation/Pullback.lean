@@ -339,10 +339,10 @@ conditional expectation given `m`. This is
 `MeasureTheory.Measure.pullbackL2_condExpOperator_eq_condExpL2` for a target measure that is given
 as a measure, not as a pushforward. -/
 theorem _root_.MeasureTheory.Lp.compMeasurePreservingₗᵢ_apply_adjoint_apply {X Y 𝕜 E : Type*}
-    [MeasurableSpace X] {m mY : MeasurableSpace Y} [RCLike 𝕜]
+    {mX : MeasurableSpace X} {m mY : MeasurableSpace Y} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
     {η : Measure Y} {ν : Measure X} {f : Y → X}
-    (hf : MeasurePreserving f η ν) (hmf : m = MeasurableSpace.comap f inferInstance)
+    (hf : MeasurePreserving f η ν) (hmf : m = mX.comap f)
     (hm : m ≤ mY) (g : Lp E 2 η) :
     Lp.compMeasurePreservingₗᵢ 𝕜 f hf (ContinuousLinearMap.adjoint
         (Lp.compMeasurePreservingₗᵢ 𝕜 f hf).toContinuousLinearMap g) =

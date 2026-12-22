@@ -56,7 +56,7 @@ theorem trimInclusion_eq_compMeasurePreservingₗᵢ (hm : m ≤ mα) :
     trimInclusion (E := E) (p := p) (μ := μ) 𝕜 hm =
       letI := m
       compMeasurePreservingₗᵢ (μb := μ.trim hm) 𝕜 id (measurePreserving_id_trim hm μ) := by
-  letI := m
+  let := m
   exact LinearIsometry.ext fun f ↦ Lp.ext <| (coeFn_trimInclusion 𝕜 hm f).trans
     (coeFn_compMeasurePreserving (μb := μ.trim hm) f (measurePreserving_id_trim hm μ)).symm
 
