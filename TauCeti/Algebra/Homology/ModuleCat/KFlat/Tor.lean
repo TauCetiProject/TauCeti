@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Category.ModuleCat.Projective.QuotientResolution
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
 import TauCeti.Algebra.Homology.Embedding.MapExtend
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
@@ -60,16 +60,6 @@ variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
 
 section LeftDerived
 
-/-- Extension of scalars followed by restriction of scalars is the tensor product with `S`. -/
-private def extendRestrictScalarsIsoTensoringRight :
-    ModuleCat.extendScalars.{u, u, u} f ⋙ ModuleCat.restrictScalars.{u} f ≅
-      (tensoringRight (ModuleCat.{u} R)).obj
-        ((ModuleCat.restrictScalars.{u} f).obj (ModuleCat.of S S)) :=
-  -- `S ⊗_R M` restricted to `R` is by definition the tensor product of the `R`-modules `S` and `M`.
-  NatIso.ofComponents
-    (fun M ↦ β_ ((ModuleCat.restrictScalars.{u} f).obj (ModuleCat.of S S)) M)
-    fun g ↦ BraidedCategory.braiding_naturality_right _ g
-
 /-- **The left derived functors of extension of scalars are `Tor`.** After restriction of scalars to
 `R`, the `n`-th left derived functor of extension of scalars along `f : R →+* S` is
 `Tor_n^R(-, S)`. -/
@@ -77,7 +67,9 @@ def leftDerivedExtendScalarsIsoTor (n : ℕ) :
     (ModuleCat.extendScalars.{u, u, u} f).leftDerived n ⋙ ModuleCat.restrictScalars.{u} f ≅
       (Tor (ModuleCat.{u} R) n).flip.obj
         ((ModuleCat.restrictScalars.{u} f).obj (ModuleCat.of S S)) :=
-  Functor.leftDerivedCompIso _ _ _ (extendRestrictScalarsIsoTensoringRight f) n ≪≫
+  -- The unit `𝟙_ (ModuleCat S)` is `ModuleCat.of S S` by definition.
+  Functor.leftDerivedCompIso _ _ _ (ModuleCat.extendScalarsCompRestrictScalarsIso f ≪≫
+      BraidedCategory.tensorLeftIsoTensorRight _) n ≪≫
     ((flipFunctor _ _ _).mapIso (torIsoTor' R n)).symm.app _
 
 end LeftDerived

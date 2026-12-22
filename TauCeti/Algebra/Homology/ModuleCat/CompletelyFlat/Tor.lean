@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Tor
 
@@ -53,25 +54,6 @@ variable {A : Type u} [CommRing A] {I : Ideal A}
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))]
   {M : DerivedCategory (ModuleCat.{u} A)}
 
-omit [HasDerivedCategory.{w} (ModuleCat.{u} A)] in
-/-- An object `D` of `D(A/I)` is isomorphic to a module in degree zero with a property `P` invariant
-under isomorphism exactly when its cohomology is concentrated in degree zero and has `P`. -/
-private lemma exists_iso_singleFunctor_iff (P : ObjectProperty (ModuleCat.{u} (A ⧸ I)))
-    [P.IsClosedUnderIsomorphisms] (D : DerivedCategory (ModuleCat.{u} (A ⧸ I))) :
-    (∃ F, P F ∧ Nonempty (D ≅ (singleFunctor _ 0).obj F)) ↔
-      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj D)) ∧
-        P ((homologyFunctor _ 0).obj D) := by
-  refine ⟨fun ⟨F, hF, ⟨e⟩⟩ ↦ ⟨fun n hn ↦ ?_, ?_⟩, fun ⟨h, hP⟩ ↦ ⟨_, hP, ?_⟩⟩
-  · refine IsZero.of_iso ?_ ((homologyFunctor _ n).mapIso e)
-    rcases lt_or_gt_of_ne hn with hn | hn
-    · exact isZero_of_isGE _ 0 n hn
-    · exact isZero_of_isLE _ 0 n hn
-  · exact P.prop_of_iso ((homologyFunctor _ 0).mapIso e ≪≫
-      (singleFunctorCompHomologyFunctorIso _ 0).app F).symm hF
-  · have : D.IsGE 0 := (isGE_iff D 0).2 fun n hn ↦ h n hn.ne
-    have : D.IsLE 0 := (isLE_iff D 0).2 fun n hn ↦ h n hn.ne'
-    exact ⟨isoSingleFunctorHomology D 0⟩
-
 /-- **Complete flatness by cohomology.** An object `M` of `D(A)` is `I`-completely flat exactly when
 its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero, and that cohomology is flat
 over `A/I`. -/
@@ -83,7 +65,7 @@ theorem isCompletelyFlat_iff_homology :
   let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.Flat (A ⧸ I) F
   have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.Flat _ _) ↦
     Module.Flat.of_linearEquiv e.symm.toLinearEquiv⟩
-  isCompletelyFlat_iff.trans (exists_iso_singleFunctor_iff P _)
+  isCompletelyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
 
 /-- **Complete faithful flatness by cohomology.** An object `M` of `D(A)` is `I`-completely
 faithfully flat exactly when its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero,
@@ -96,7 +78,7 @@ theorem isCompletelyFaithfullyFlat_iff_homology :
   let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.FaithfullyFlat (A ⧸ I) F
   have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.FaithfullyFlat _ _) ↦
     Module.FaithfullyFlat.of_linearEquiv _ _ e.symm.toLinearEquiv⟩
-  isCompletelyFaithfullyFlat_iff.trans (exists_iso_singleFunctor_iff P _)
+  isCompletelyFaithfullyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
 
 end TauCeti.DerivedDeRham
 
@@ -108,6 +90,16 @@ variable {A : Type u} [CommRing A] {I : Ideal A}
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} (A ⧸ I))]
   (M : ModuleCat.{u} A)
 
+/-- The cohomology of the derived reduction of a module in degree `-n` vanishes exactly when
+`Tor_n^A(M, A/I)` does. -/
+private lemma isZero_homology_derivedReduction_single_iff (n : ℕ) :
+    IsZero ((homologyFunctor _ (-n)).obj ((derivedReduction I).obj ((singleFunctor _ 0).obj M))) ↔
+      IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj (ModuleCat.of A (A ⧸ I))) :=
+  -- `Ideal.Quotient.mk I` is `algebraMap A (A ⧸ I)` by definition.
+  (isZero_homology_derivedExtendScalars_single_iff (algebraMap A (A ⧸ I)) M n).trans
+    (((Tor (ModuleCat.{u} A) n).obj M).mapIso
+      (restrictScalarsAlgebraMapIso (R := A) (S := A ⧸ I) (A ⧸ I))).isZero_iff
+
 /-- The derived reduction of a module in degree zero is concentrated in degree zero exactly when the
 higher `Tor_n^A(M, A/I)` vanish. -/
 private lemma forall_isZero_homology_derivedReduction_single_iff :
@@ -115,10 +107,10 @@ private lemma forall_isZero_homology_derivedReduction_single_iff :
       ((derivedReduction I).obj ((singleFunctor _ 0).obj M)))) ↔
       ∀ n : ℕ, 0 < n → IsZero (((Tor (ModuleCat.{u} A) n).obj M).obj (ModuleCat.of A (A ⧸ I))) := by
   refine ⟨fun h n hn ↦ ?_, fun h n hn ↦ ?_⟩
-  · exact (isZero_homology_derivedExtendScalars_single_iff _ M n).1 (h (-n) (by lia))
+  · exact (isZero_homology_derivedReduction_single_iff M n).1 (h (-n) (by lia))
   · rcases lt_or_gt_of_ne hn with hn | hn
     · obtain ⟨k, rfl⟩ := Int.exists_eq_neg_ofNat hn.le
-      exact (isZero_homology_derivedExtendScalars_single_iff _ M k).2 (h k (by lia))
+      exact (isZero_homology_derivedReduction_single_iff M k).2 (h k (by lia))
     · exact isZero_homology_derivedExtendScalars_single _ M hn
 
 /-- The cohomology of the derived reduction of a module in degree zero is `A/I ⊗_A M`. -/
