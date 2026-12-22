@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellTail
-import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 
 /-!
 # The measure map of the canonical Gaussian model clusters is a diffeomorphism
@@ -16,15 +16,17 @@ import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCell
 Let `Ψ(x) = γ(x + Ω^m)` be the measure map of the canonical model clusters
 (`TauCeti.modelMeasureMap`) on the tangent space `simplexTangent (Fin q)` of the probability
 simplex. For `0 < q` this file proves that `Ψ` is a diffeomorphism onto the open simplex
-`{v | v_i > 0 for all i, Σ_i v_i = 1}`:
+`{v | v_i > 0 for all i, Σ_i v_i = 1}` (`TauCeti.modelMeasureMap_diffeomorph`):
 
 * the derivative `−L_{A^m(x)}/√2` is injective on the tangent space, since the model interface
   areas are positive and so `⟨a, L_{A^m(x)} a⟩ = Σ_{i<j} A^m_ij(x) (a_i − a_j)²` is positive for
-  `a ≠ 0` (`TauCeti.inner_interfaceOperator_modelInterfaceArea_pos`);
+  `a ≠ 0` (`TauCeti.inner_interfaceOperator_modelInterfaceArea_pos`), and `L_{A^m(x)}` is an
+  automorphism of the tangent space (`TauCeti.modelInterfaceOperatorEquiv`);
 * the image is the open simplex (`TauCeti.range_modelMeasureMap`), so every vector of positive
   numbers with sum `1` is the vector of cell measures of exactly one translated model cluster
   (`TauCeti.existsUnique_modelMeasureMap_eq`);
-* the inverse `Function.invFun Ψ` (`TauCeti.modelMeasureMap_invFun`) is `C^∞` on the open simplex
+* the inverse `Function.invFun Ψ` (`TauCeti.modelMeasureMap_invFun`,
+  `TauCeti.invFun_modelMeasureMap`) is `C^∞` on the open simplex
   (`TauCeti.contDiffOn_invFun_modelMeasureMap`).
 
 The image lies in the open simplex, which is connected, and is open there by the inverse function
@@ -62,37 +64,48 @@ theorem inner_interfaceOperator_modelInterfaceArea_pos (x : simplexTangent (Fin 
   exact inner_interfaceOperator_self_pos (fun _ _ _ => ENNReal.toReal_nonneg)
     SimpleGraph.connected_top (fun _ _ hij _ => toReal_modelInterfaceArea_pos x hij.ne) ha ha0
 
-/-- The measure map followed by the orthogonal projection onto the tangent space has an invertible
-derivative at every apex. -/
-private theorem exists_hasStrictFDerivAt_equiv (x : simplexTangent (Fin q)) :
-    ∃ A : simplexTangent (Fin q) ≃L[ℝ] simplexTangent (Fin q),
-      HasStrictFDerivAt
-        (fun y => (simplexTangent (Fin q)).orthogonalProjectionOnto (modelMeasureMap q y))
-        (A : simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q)) x := by
-  set P := (simplexTangent (Fin q)).orthogonalProjectionOnto
-  set LA := interfaceOperator q fun i j => (modelInterfaceArea q i j x).toReal
-  set L := P.comp (-(√2)⁻¹ • LA.comp (simplexTangent (Fin q)).subtypeL)
-  have hL : HasStrictFDerivAt (fun y => P (modelMeasureMap q y)) L x :=
-    P.hasStrictFDerivAt.comp x ((contDiff_modelMeasureMap q).contDiffAt.hasStrictFDerivAt
-      (hasFDerivAt_modelMeasureMap x) (by simp))
-  have hinj : Function.Injective L.toLinearMap := by
-    refine LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun w hw => ?_)
+/-- **The interface operator of the model areas as an automorphism of the tangent space**: the
+restriction of `L_{A^m(x)}` to `simplexTangent (Fin q)`, which is invertible because it is positive
+definite. The derivative of the measure map at `x` is `−(√2)⁻¹` times this map
+(`TauCeti.hasFDerivAt_modelMeasureMap`, `TauCeti.coe_modelInterfaceOperatorEquiv_apply`). -/
+def modelInterfaceOperatorEquiv (x : simplexTangent (Fin q)) :
+    simplexTangent (Fin q) ≃L[ℝ] simplexTangent (Fin q) :=
+  (LinearEquiv.ofInjectiveEndo
+    ((interfaceOperator q fun i j => (modelInterfaceArea q i j x).toReal).toLinearMap.restrict
+      fun a _ => interfaceOperator_apply_mem_simplexTangent _ a) <| by
+    refine (injective_iff_map_eq_zero _).2 fun w hw => ?_
     by_contra hw0
-    have hpos := inner_interfaceOperator_modelInterfaceArea_pos x w.property
-      (by simpa using hw0)
-    have h0 : ⟪w, L w⟫ = 0 := by
-      rw [show L w = 0 from hw, inner_zero_right]
-    have h1 : ⟪w, L w⟫ = -(√2)⁻¹ * ⟪(w : EuclideanSpace ℝ (Fin q)), LA w⟫ := by
-      rw [← real_inner_smul_right]
-      exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left w _
-    have h2 : (0 : ℝ) < (√2)⁻¹ := by positivity
-    nlinarith [mul_pos h2 hpos]
-  let A := (LinearEquiv.ofInjectiveEndo L.toLinearMap hinj).toContinuousLinearEquiv
-  have hA : (A : simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q)) = L := by
-    ext1 w
-    rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
-      LinearEquiv.coe_ofInjectiveEndo, ContinuousLinearMap.coe_coe]
-  exact ⟨A, hA ▸ hL⟩
+    have hpos := inner_interfaceOperator_modelInterfaceArea_pos x w.property (by simpa using hw0)
+    have h0 := congrArg Subtype.val hw
+    rw [LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, Submodule.coe_zero] at h0
+    simp [h0] at hpos).toContinuousLinearEquiv
+
+/-- `TauCeti.modelInterfaceOperatorEquiv x` is the interface operator of the model areas at `x`. -/
+@[simp]
+theorem coe_modelInterfaceOperatorEquiv_apply (x w : simplexTangent (Fin q)) :
+    (modelInterfaceOperatorEquiv x w : EuclideanSpace ℝ (Fin q)) =
+      interfaceOperator q (fun i j => (modelInterfaceArea q i j x).toReal) w := by
+  rw [modelInterfaceOperatorEquiv, LinearEquiv.coe_toContinuousLinearEquiv',
+    LinearEquiv.coe_ofInjectiveEndo, LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe]
+
+/-- The measure map followed by the orthogonal projection `P` onto the tangent space has the
+invertible strict derivative `−(√2)⁻¹ L_{A^m(x)}` at every apex `x`. Since `Ψ` takes values in a
+translate of the tangent space, `P ∘ Ψ` is `Ψ` in a linear coordinate of that translate. -/
+theorem hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap (x : simplexTangent (Fin q)) :
+    HasStrictFDerivAt
+      (fun y => (simplexTangent (Fin q)).orthogonalProjectionOnto (modelMeasureMap q y))
+      (((modelInterfaceOperatorEquiv x).trans (ContinuousLinearEquiv.smulLeft
+        (Units.mk0 (-(√2)⁻¹) (by simp))) : simplexTangent (Fin q) ≃L[ℝ] simplexTangent (Fin q)) :
+          simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q)) x := by
+  have h := (simplexTangent (Fin q)).orthogonalProjectionOnto.hasStrictFDerivAt.comp x
+    ((contDiff_modelMeasureMap q).contDiffAt.hasStrictFDerivAt (hasFDerivAt_modelMeasureMap x)
+      (by simp))
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun w => ?_)
+  -- `L_{A^m(x)} w` already lies in the tangent space, so the projection fixes it.
+  have hP := (simplexTangent (Fin q)).orthogonalProjectionOnto_mem_subspace_eq_self
+    (modelInterfaceOperatorEquiv x w)
+  rw [coe_modelInterfaceOperatorEquiv_apply] at hP
+  simp [hP, Units.smul_def]
 
 /-! ### The image -/
 
@@ -181,10 +194,10 @@ theorem range_modelMeasureMap (hq0 : 0 < q) :
   have hΦ : Continuous Φ :=
     ((contDiff_modelMeasureMap q).continuous.sub continuous_const).subtype_mk _
   have hopen : IsOpen (range Φ) := by
-    choose A hA using exists_hasStrictFDerivAt_equiv (q := q)
     rw [hΦP]
     exact ((Homeomorph.subRight (P c)).isOpenMap.comp
-      (isOpenMap_of_hasStrictFDerivAt_equiv hA)).isOpen_range
+      (isOpenMap_of_hasStrictFDerivAt_equiv
+        hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap)).isOpen_range
   let S : Set (simplexTangent (Fin q)) := {t | ∀ i, 0 < (t.val + c) i}
   have hS : IsPreconnected S := isPreconnected_setOf_forall_add_pos c
   have hsub : S ⊆ range Φ := by
@@ -218,9 +231,14 @@ theorem existsUnique_modelMeasureMap_eq {v : EuclideanSpace ℝ (Fin q)} (hv : �
 
 /-! ### The inverse -/
 
+/-- `Function.invFun (modelMeasureMap q)` is a left inverse of the measure map. -/
+@[simp]
+theorem invFun_modelMeasureMap (x : simplexTangent (Fin q)) :
+    Function.invFun (modelMeasureMap q) (modelMeasureMap q x) = x :=
+  Function.leftInverse_invFun (modelMeasureMap_injective q) x
+
 /-- On the open simplex, `Function.invFun (modelMeasureMap q)` is a right inverse of the measure
-map. It is a left inverse everywhere, by `TauCeti.modelMeasureMap_injective` and
-`Function.leftInverse_invFun`. -/
+map. It is a left inverse everywhere (`TauCeti.invFun_modelMeasureMap`). -/
 theorem modelMeasureMap_invFun {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
     (hv1 : ∑ i, v i = 1) :
     modelMeasureMap q (Function.invFun (modelMeasureMap q) v) = v :=
@@ -229,12 +247,11 @@ theorem modelMeasureMap_invFun {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 <
 /-- **The inverse of the measure map is `C^∞`** on the open simplex. -/
 theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
     ContDiffOn ℝ ∞ (Function.invFun (modelMeasureMap q)) {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
-  have hinv := Function.leftInverse_invFun (modelMeasureMap_injective q)
   let P := (simplexTangent (Fin q)).orthogonalProjectionOnto
   intro v hv
   have hq0 : 0 < q := pos_of_sum_eq_one hv.2
   obtain ⟨x, rfl⟩ := (range_modelMeasureMap hq0).ge hv
-  obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_equiv x
+  have hA := hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap x
   have hF : ContDiffAt ℝ ∞ (fun y => P (modelMeasureMap q y)) x :=
     P.contDiff.contDiffAt.comp x (contDiff_modelMeasureMap q).contDiffAt
   let g := hF.localInverse hA.hasFDerivAt (by simp)
@@ -261,9 +278,28 @@ theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
     calc Function.invFun (modelMeasureMap q) w
         = Function.invFun (modelMeasureMap q) (modelMeasureMap q (g (P w))) :=
           congrArg _ hw'.symm
-      _ = g (P w) := hinv _
+      _ = g (P w) := invFun_modelMeasureMap _
   refine hg.contDiffWithinAt.congr_of_eventuallyEq ?_ (heq hv.2 hev.self_of_nhds)
   filter_upwards [hev.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with w hw hwS
   exact heq hwS.2 hw
+
+/-- **The measure map is a diffeomorphism onto the open simplex.** For `0 < q`, `Ψ` is injective
+with image the open simplex, `Ψ` and its inverse on the open simplex are `C^∞`, and at every apex `x`
+the derivative of `Ψ` is `−L_{A^m(x)}/√2`, where the model interface areas `A^m_ij(x)` of distinct
+labels are positive. Hence the derivative is invertible, as a map of the tangent space
+(`TauCeti.modelInterfaceOperatorEquiv`). -/
+theorem modelMeasureMap_diffeomorph (hq0 : 0 < q) :
+    Function.Injective (modelMeasureMap q) ∧
+      range (modelMeasureMap q) = {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} ∧
+      ContDiff ℝ ∞ (modelMeasureMap q) ∧
+      ContDiffOn ℝ ∞ (Function.invFun (modelMeasureMap q))
+        {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} ∧
+      ∀ x, HasFDerivAt (modelMeasureMap q)
+          (-(√2)⁻¹ • (interfaceOperator q fun i j => (modelInterfaceArea q i j x).toReal).comp
+            (simplexTangent (Fin q)).subtypeL) x ∧
+        ∀ i j, i ≠ j → 0 < (modelInterfaceArea q i j x).toReal :=
+  ⟨modelMeasureMap_injective q, range_modelMeasureMap hq0, contDiff_modelMeasureMap q,
+    contDiffOn_invFun_modelMeasureMap q, fun x =>
+      ⟨hasFDerivAt_modelMeasureMap x, fun _ _ hij => toReal_modelInterfaceArea_pos x hij⟩⟩
 
 end TauCeti

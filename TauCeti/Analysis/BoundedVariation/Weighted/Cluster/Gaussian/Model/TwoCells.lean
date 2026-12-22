@@ -34,10 +34,8 @@ The derivative of `Ψ_0` along `u` is `−φ(t) = −A^m_01(t u)`
 (`TauCeti.hasDerivAt_modelMeasureMap_two_smul_apply_zero`).
 
 The case `q = 2` is the one that the results of `Model/Area.lean` on the reduced-boundary interfaces
-leave out, since they need a tangent space of dimension at least `2`. Combining the two gives, for
-every `q ≥ 2`, that the model interface areas of distinct labels are finite
-(`TauCeti.modelInterfaceArea_ne_top`) and that the total Gaussian perimeter is
-`P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)` (`TauCeti.modelCluster_perimeter`).
+leave out, since they need a tangent space of dimension at least `2`. `Model/Perimeter.lean` combines
+the two.
 -/
 
 public section
@@ -80,17 +78,18 @@ theorem translatedModelCell_two_smul_zero_eq_preimage_Ioi (t : ℝ) :
       (fun z => ⟪z, modelInterfaceNormal 1 0⟫) ⁻¹' Ioi t := by
   have h2 : (0 : ℝ) < √2 := by positivity
   ext z
-  rw [mem_translatedModelCell, mem_modelCell, mem_preimage, mem_Ioi,
-    inner_modelInterfaceNormal_one_zero, lt_div_iff₀ h2]
-  have hu0 : (t • modelInterfaceNormal (1 : Fin 2) 0 : simplexTangent (Fin 2)).val 0 =
-      t * (√2)⁻¹ := by simp [modelInterfaceNormal_apply]
-  have hu1 : (t • modelInterfaceNormal (1 : Fin 2) 0 : simplexTangent (Fin 2)).val 1 =
-      -(t * (√2)⁻¹) := by simp [modelInterfaceNormal_apply]
+  have hmem : z ∈ translatedModelCell (t • modelInterfaceNormal (1 : Fin 2) 0) 0 ↔
+      (z - t • modelInterfaceNormal 1 0).val 1 < (z - t • modelInterfaceNormal 1 0).val 0 := by
+    rw [mem_translatedModelCell, mem_modelCell, Fin.forall_fin_two]
+    simp
+  have hu0 : (z - t • modelInterfaceNormal 1 0).val 0 = z.val 0 - t * (√2)⁻¹ := by
+    simp [modelInterfaceNormal_apply]
+  have hu1 : (z - t • modelInterfaceNormal 1 0).val 1 = z.val 1 + t * (√2)⁻¹ := by
+    simp [modelInterfaceNormal_apply]
   have key : t * (√2)⁻¹ * 2 = t * √2 := by
     field_simp
     rw [Real.sq_sqrt zero_le_two]
-  simp only [Fin.forall_fin_two, ne_eq, not_true_eq_false, false_implies, one_ne_zero,
-    not_false_eq_true, true_implies, true_and, Submodule.coe_sub, PiLp.sub_apply, hu0, hu1]
+  rw [hmem, hu0, hu1, mem_preimage, mem_Ioi, inner_modelInterfaceNormal_one_zero, lt_div_iff₀ h2]
   constructor <;> intro h <;> linarith
 
 /-- `Ψ_0(t u) = Φ(−t)`. -/
@@ -171,52 +170,5 @@ theorem modelCluster_two_perimeter (x : simplexTangent (Fin 2)) :
   rw [Cluster.perimeter_eq_weightedPerimeter_cell_zero contDiff_gaussianWeight,
     ← gaussianPerimeter_def, modelCluster_cell, hcell, gaussianPerimeter_setOf_inner_lt hn,
     gaussianPDFReal_zero_neg, modelInterfaceArea_two_smul]
-
-/-! ### Perimeter and finite areas for at least two cells
-
-For `3 ≤ q` the model interface areas are the interface areas of the model cluster, which determine
-its perimeter. The tangent space of dimension one, for `q = 2`, is covered by the computations
-above. -/
-
-/-- For distinct labels, the model interface area is finite. -/
-theorem modelInterfaceArea_ne_top {q : ℕ} (x : simplexTangent (Fin q)) {i j : Fin q}
-    (hij : i ≠ j) : modelInterfaceArea q i j x ≠ ∞ := by
-  have hq : 2 ≤ q := by
-    have := Fin.val_ne_of_ne hij
-    omega
-  obtain rfl | hq := hq.eq_or_lt
-  · have h : modelInterfaceArea 2 0 1 x ≠ ∞ := by
-      rw [modelInterfaceArea_two]
-      exact ENNReal.ofReal_ne_top
-    match i, j with
-    | 0, 0 => exact absurd rfl hij
-    | 0, 1 => exact h
-    | 1, 0 => rwa [modelInterfaceArea_comm]
-    | 1, 1 => exact absurd rfl hij
-  · have hn : 2 ≤ Module.finrank ℝ (simplexTangent (Fin q)) :=
-      two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
-    rw [← modelCluster_interfaceArea hq x hij]
-    exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight
-      hn hij
-
-/-- For distinct labels, the model interface area is a positive real number. -/
-theorem toReal_modelInterfaceArea_pos {q : ℕ} (x : simplexTangent (Fin q)) {i j : Fin q}
-    (hij : i ≠ j) : 0 < (modelInterfaceArea q i j x).toReal :=
-  ENNReal.toReal_pos (modelInterfaceArea_pos x hij).ne' (modelInterfaceArea_ne_top x hij)
-
-/-- **The total Gaussian perimeter of the model cluster** is the sum of its model interface
-areas: `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)`. -/
-theorem modelCluster_perimeter {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) :
-    (modelCluster hq x).perimeter = ∑ i, ∑ j ∈ Finset.Ioi i, modelInterfaceArea q i j x := by
-  obtain rfl | hq3 := hq.eq_or_lt
-  · have h0 : Finset.Ioi (0 : Fin 2) = {1} := by decide
-    have h1 : Finset.Ioi (1 : Fin 2) = ∅ := by decide
-    rw [modelCluster_two_perimeter, Fin.sum_univ_two, h0, h1, Finset.sum_singleton,
-      Finset.sum_empty, add_zero]
-  · have hn : 2 ≤ Module.finrank ℝ (simplexTangent (Fin q)) :=
-      two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
-    rw [Cluster.perimeter_eq_sum_interfaceArea contDiff_gaussianWeight hn]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj =>
-      modelCluster_interfaceArea hq3 x (Finset.mem_Ioi.1 hj).ne
 
 end TauCeti

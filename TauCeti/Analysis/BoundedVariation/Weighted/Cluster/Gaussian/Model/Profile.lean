@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 
@@ -28,10 +28,10 @@ model interface areas. Off the range of `Ψ` the value is `0`.
 * `TauCeti.modelProfile_modelMeasureMap_eq_toReal_perimeter`: `I_m(Ψ(x)) = P_γ(x + Ω^m)`, for
   `2 ≤ q`;
 * `TauCeti.modelProfile_pos`: for `2 ≤ q` the model profile is positive on the open simplex;
-* `TauCeti.modelProfile_one`: for one cell it vanishes;
+* `TauCeti.modelProfile_of_le_one`: for `q ≤ 1` it vanishes;
 * `TauCeti.modelProfile_two_eq_gaussianIsoperimetricProfile`: for two cells it is the Gaussian
   isoperimetric function, `I_m(v) = I(v_0)`, that is `I_m(Φ(−t), Φ(t)) = φ(t)`
-  (`TauCeti.modelProfile_two`).
+  (`TauCeti.modelProfile_two_cdf`).
 
 ## References
 
@@ -107,10 +107,11 @@ theorem modelProfile_pos (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)} (hv : �
       (fun j hj => toReal_modelInterfaceArea_pos x (Finset.mem_Ioi.1 hj).ne)
       ⟨_, Finset.mem_Ioi.2 h01⟩⟩
 
-/-- For one cell there are no interfaces, and the model profile vanishes. -/
-@[simp]
-theorem modelProfile_one (v : EuclideanSpace ℝ (Fin 1)) : modelProfile 1 v = 0 := by
-  have h (i : Fin 1) : Finset.Ioi i = ∅ := by
+/-- With at most one cell there are no interfaces, and the model profile vanishes. -/
+theorem modelProfile_of_le_one (hq : q ≤ 1) (v : EuclideanSpace ℝ (Fin q)) :
+    modelProfile q v = 0 := by
+  have := Fin.subsingleton_iff_le_one.2 hq
+  have h (i : Fin q) : Finset.Ioi i = ∅ := by
     ext j
     simp [Subsingleton.elim j i]
   simp [modelProfile, h]
@@ -131,8 +132,9 @@ theorem modelProfile_two_eq_gaussianIsoperimetricProfile {v : EuclideanSpace ℝ
     refine fun h => hv (Fin.forall_fin_two.2 ⟨h.1, ?_⟩)
     linarith [h.2]
 
-/-- **The model profile for two cells**: `I_m(Φ(−t), Φ(t)) = φ(t)`. -/
-theorem modelProfile_two (t : ℝ) :
+/-- **The model profile for two cells at the values of the Gaussian distribution function**:
+`I_m(Φ(−t), Φ(t)) = φ(t)`. -/
+theorem modelProfile_two_cdf (t : ℝ) :
     modelProfile 2 !₂[cdf (gaussianReal 0 1) (-t), cdf (gaussianReal 0 1) t] =
       gaussianPDFReal 0 1 t := by
   rw [modelProfile_two_eq_gaussianIsoperimetricProfile

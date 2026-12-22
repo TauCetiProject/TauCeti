@@ -9,6 +9,7 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.InterfaceOperator
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
 import TauCeti.Analysis.BoundedVariation.Weighted.Translation
@@ -82,10 +83,12 @@ theorem outerNormal_translatedModelCell_of_simpleTie (hq : 3 ≤ q) {i j : Fin q
   filter_upwards [(translatedModelCell_eventuallyEq_halfSpace_of_simpleTie hij.symm
     hsimple).mem_iff] with y hy
   have h2 : (0 : ℝ) < (√2)⁻¹ := by positivity
-  rw [hy, inner_sub_left,
-    inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface hz, ← inner_sub_left,
-    modelInterfaceNormal_def, real_inner_smul_right (y - x) (modelCellNormal i j), ← smul_eq_mul,
-    smul_neg_iff_of_pos_left h2, inner_sub_left, sub_neg]
+  have hyz : ⟪y - z, modelInterfaceNormal i j⟫ =
+      (√2)⁻¹ * (⟪y, modelCellNormal i j⟫ - ⟪x, modelCellNormal i j⟫) := by
+    rw [inner_sub_left, inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface hz]
+    simp only [modelInterfaceNormal_def, real_inner_smul_right, mul_sub]
+  rw [hy, hyz]
+  exact sub_neg.symm.trans (smul_neg_iff_of_pos_left h2).symm
 
 /-- The Gaussian density is integrable on the interfaces of the model cluster. -/
 private theorem integrableOn_modelCluster_interface (hq : 3 ≤ q) (x : simplexTangent (Fin q))
@@ -165,7 +168,6 @@ theorem integral_reducedBoundary_translatedModelCell (hq : 3 ≤ q)
       fun j : {j // j ≠ i} => Ω.interface i j) := fun j k hjk =>
     Ω.aedisjoint_interface contDiff_gaussianWeight hn j.property.symm k.property.symm
       fun h => hjk (Subtype.ext (Sym2.congr_right.1 h))
-  change ∫ z in _, f z ∂_ = _
   rw [setIntegral_congr_set hbd, integral_iUnion_ae (s := fun j : {j // j ≠ i} => Ω.interface i j)
     (fun j => (Ω.measurableSet_interface i j).nullMeasurableSet) hdisj hint, tsum_fintype]
   have hval (j : {j // j ≠ i}) : ∫ z in Ω.interface i j, f z
