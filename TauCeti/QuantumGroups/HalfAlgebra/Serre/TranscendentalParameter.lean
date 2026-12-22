@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 
@@ -30,8 +31,10 @@ need the ring `R` and do not follow from statements over `ℚ(v)` by base change
   extends to the fraction field exactly when `q` is transcendental over `ℤ`.
 * `RatFunc.exists_ringHom_apply_X_eq_iff`: the same criterion for maps `ℚ(v) → K` with `v ↦ q`.
 * `RatFunc.isEmpty_ringHom_of_charP`: in positive characteristic there is no map from `ℚ(v)` at all.
-* `RatFunc.isGenericQuantumParameter_X`, `TauCeti.isGenericQuantumParameter_two`,
-  `RatFunc.not_exists_ringHom_apply_X_eq_two`: the two instances.
+* `RatFunc.isGenericQuantumParameter_X`, `RatFunc.isEmpty_ringHom_ratFunc_zmod`: the instance
+  `t ∈ 𝔽_p(t)`.
+* `TauCeti.isGenericQuantumParameter_two`, `RatFunc.not_exists_ringHom_apply_X_eq_two`: the instance
+  `2 ∈ ℚ`.
 
 ## References
 
@@ -57,14 +60,21 @@ theorem RatFunc.isGenericQuantumParameter_X (k : Type*) [Field k] :
     TauCeti.IsGenericQuantumParameter (RatFunc.X : RatFunc k) :=
   (RatFunc.transcendental_X (K := k)).isGenericQuantumParameter
 
-/-- There is no ring homomorphism from `ℚ(v)` to a nontrivial ring of positive characteristic, for
-instance to `𝔽_p(t)`. -/
+/-- There is no ring homomorphism from `ℚ(v)` to a nontrivial ring of positive characteristic. -/
 theorem RatFunc.isEmpty_ringHom_of_charP (K : Type*) [Ring K] [Nontrivial K] (p : ℕ) [CharP K p]
     (hp : p ≠ 0) : IsEmpty (RatFunc ℚ →+* K) := by
   refine ⟨fun g => hp ?_⟩
   have h : (g.comp (algebraMap ℚ (RatFunc ℚ))) (p : ℚ) = 0 := by
     rw [map_natCast, CharP.cast_eq_zero]
   exact Nat.cast_eq_zero.1 ((map_eq_zero _).1 h)
+
+/-- For a prime `p` there is no map of fields `ℚ(v) → 𝔽_p(t)`, and so none with `v ↦ t`, although
+`t` is a generic quantum parameter by `RatFunc.isGenericQuantumParameter_X`. -/
+theorem RatFunc.isEmpty_ringHom_ratFunc_zmod (p : ℕ) [Fact p.Prime] :
+    IsEmpty (RatFunc ℚ →+* RatFunc (ZMod p)) :=
+  have : CharP (RatFunc (ZMod p)) p :=
+    charP_of_injective_algebraMap (algebraMap (ZMod p) (RatFunc (ZMod p))).injective p
+  RatFunc.isEmpty_ringHom_of_charP _ p (Fact.out : p.Prime).ne_zero
 
 /-- For a field `K` and `q ∈ K`, there is a map of fields `ℚ(v) → K` with `v ↦ q` exactly when `q`
 is transcendental over `ℤ`. -/
@@ -87,10 +97,9 @@ theorem RatFunc.exists_ringHom_apply_X_eq_iff {K : Type*} [Field K] {q : K} :
       have : Algebra.Transcendental ℤ K := ⟨⟨q, hq⟩⟩
       exact charZero_of_injective_algebraMap (Algebra.injective_of_transcendental (R := ℤ))
     have hq' : Transcendental ℚ q := fun h => hq ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).2 h)
-    refine ⟨IsFractionRing.lift (A := ℚ[X]) (g := (aeval q : ℚ[X] →ₐ[ℚ] K).toRingHom)
-      (transcendental_iff_injective.1 hq'), ?_⟩
-    rw [← RatFunc.algebraMap_X, IsFractionRing.lift_algebraMap]
-    simp
+    exact ⟨RatFunc.liftRingHom (aeval q : ℚ[X] →ₐ[ℚ] K).toRingHom
+      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
+        (transcendental_iff_injective.1 hq')), by simp⟩
 
 namespace TauCeti.SerreCoefficientRing
 
