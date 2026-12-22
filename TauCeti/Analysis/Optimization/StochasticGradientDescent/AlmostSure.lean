@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Martingale.RobbinsSiegmund
@@ -288,36 +287,15 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
 `f` be `μ`-strongly convex with `0 < μ` and `K`-smooth on a real Hilbert space, with minimizer
 `xstar`, and let the step sizes satisfy the Robbins–Monro conditions `0 ≤ η n`,
 `∑ n, η n = ∞` and `∑ n, η n ^ 2 < ∞`. Then the iterates of stochastic gradient descent converge
-to `xstar` almost surely. No integrability of the start is assumed: strong convexity bounds
-`‖x 0 - xstar‖` by `‖∇ f (x 0)‖ / μ`, so `x 0` is in `L²` with the gradient. -/
+to `xstar` almost surely. No integrability of the start is assumed: by strong convexity the
+start is in `L²` (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`). -/
 theorem sgd_strongConvex_ae_tendsto [CompleteSpace E] {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ)
     (hs : StrongConvexOn univ μ f) (hf : LipschitzSmoothWith ℝ K f) {xstar : E}
     (hmin : ∀ y, f xstar ≤ f y) (hη : ∀ n, 0 ≤ η n)
     (hdiv : ¬ Summable η) (hsq : Summable fun n ↦ η n ^ 2) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ x n ω) atTop (𝓝 xstar) := by
   have hc : ConvexOn ℝ univ f := strongConvexOn_zero.mp (hs.mono hμ.le)
-  have hz : ∇ f xstar = 0 := ((isMinOn_univ_iff.mpr hmin).isLocalMin univ_mem).hasGradientAt_eq_zero
-    hf.differentiable.differentiableAt.hasGradientAt
-  -- Strong monotonicity of the gradient gives `μ * ‖x 0 - xstar‖ ≤ ‖∇ f (x 0)‖`, so the start is
-  -- in `L²` with the gradient.
-  have hx : MemLp (x 0) 2 P := by
-    have hsub : MemLp (fun ω ↦ x 0 ω - xstar) 2 P := by
-      refine ((h.memLp_gradient 0).const_smul μ⁻¹).of_le
-        (((h.adapted 0).mono (ℱ.le 0)).aestronglyMeasurable.sub aestronglyMeasurable_const)
-        (.of_forall fun ω ↦ ?_)
-      rcases (norm_nonneg (x 0 ω - xstar)).eq_or_lt with h0 | h0
-      · rw [← h0]
-        positivity
-      have hmono := (hs.le_inner_gradient_sub_of_differentiableAt (mem_univ (x 0 ω))
-        (mem_univ xstar) (hf.differentiable _) (hf.differentiable _)).trans
-        (real_inner_le_norm _ _)
-      rw [hz, sub_zero] at hmono
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le), inv_mul_eq_div,
-        le_div_iff₀ hμ]
-      nlinarith
-    have hadd := hsub.add (memLp_const xstar)
-    rwa [show ((fun ω ↦ x 0 ω - xstar) + fun _ ↦ xstar) = x 0 from
-      funext fun ω ↦ sub_add_cancel _ _] at hadd
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable 0
   -- Quadratic growth around the minimizer.
   have hgrowth (y : E) : μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar := by
     rw [norm_sub_rev]
