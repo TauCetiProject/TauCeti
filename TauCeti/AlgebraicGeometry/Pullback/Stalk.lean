@@ -68,8 +68,9 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-/-- A morphism `f` maps the maximal ideal of `𝒪_{Y, f x}` onto the maximal ideal of `𝒪_{X, x}`
-as soon as this holds for the localized map of sections over affine opens `V ∋ x` and `U ∋ f x`
+/-- The image of the maximal ideal of `𝒪_{Y, f x}` under the stalk map of a morphism `f` generates
+the maximal ideal of `𝒪_{X, x}` as soon as the image of the source maximal ideal generates the
+target maximal ideal for the localized map of sections over affine opens `V ∋ x` and `U ∋ f x`
 with `V ≤ f⁻¹ U`, at the primes of `x` and `f x`. -/
 theorem map_maximalIdeal_stalkMap_eq_of_appLE {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens}
     (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U) {x : X}
@@ -102,7 +103,7 @@ theorem flat_of_isPullback : Flat π :=
   MorphismProperty.of_isPullback hX.flip inferInstance
 
 include hX in
-/-- **Extending the constants does not ramify at separable points.** Let `X' = X ×_K Spec K'` be
+/-- **Maximal-ideal generation after extending the constants.** Let `X' = X ×_K Spec K'` be
 the base change of a scheme over `K` along a field extension, algebraic or not, with projection
 `π`. At a point `x'` whose image `x = π x'` has residue field algebraic over `K` with
 `K' ⊗[K] κ(x)` reduced, for instance separable over `K`, the maximal ideal of `𝒪_{X, x}`
@@ -212,7 +213,7 @@ theorem addVal_stalkMap_of_isPullback (x' : X')
     (map_maximalIdeal_stalkMap_eq_of_isPullback hX x') g
 
 include hX in
-/-- **A separable extension of the constants is unramified.** If the local ring at `x = π x'` is
+/-- **Ramification index one after extending the constants.** If the local ring at `x = π x'` is
 a discrete valuation ring, where `κ(x)` is algebraic over `K` with `K' ⊗[K] κ(x)` reduced, and
 `𝒪_{X', x'}` is Noetherian, then `π` has ramification index one at `x'`. -/
 theorem ramificationIdxAt_eq_one_of_isPullback (x' : X')
