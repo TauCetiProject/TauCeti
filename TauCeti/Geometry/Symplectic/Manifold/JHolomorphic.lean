@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
-import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
 /-!
