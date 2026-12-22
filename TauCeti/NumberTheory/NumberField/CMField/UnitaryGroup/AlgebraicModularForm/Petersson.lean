@@ -23,13 +23,19 @@ dimension `d`. An algebraic modular form `φ` of coefficients `π` and a linear 
 the scalar function `φ_ℓ(z, g) = ℓ(π(z)⁻¹ φ(g))` on `G = G_∞ × G_f`
 (`Representation.adelicFunction`). This file computes integrals of such functions over `Γ_V \ G`,
 for the Haar probability measure on `G_∞`, as class integrals and class sums over
-`Γ_{V,f} \ G_f / K`. Schur orthogonality evaluates the integral over `G_∞`.
+`Γ_{V,f} \ G_f / K`. The integral over `G_∞` of `Φ(z, g) φ_ℓ(z, g)`, for `Φ(z, g) = L_g(ρ(z) c)`,
+is `L_g(T φ(g))` for the Haar average `T` of the operator `w ↦ ℓ(w) c`; for `ρ = π` irreducible,
+Schur orthogonality makes `T` a scalar.
 
 For unitary `π` and the linear forms `⟪v, ·⟫`, this compares the Petersson product of the scalar
 functions with the invariant pairing of algebraic modular forms.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_eq_classIntegral_of_average`: the
+  integral of `Φ · φ_ℓ`, for `Φ(z, g) = L_g(ρ(z) c)` with any representation `ρ`, is
+  `[K₀ : K]⁻¹` times the class integral of `g ↦ L_g(T φ(g))`, for an operator `T` given by its
+  matrix coefficients `L(T w) = ∫ L(ρ(z) c) ℓ(π(z)⁻¹ w) dz`.
 * `TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_eq_classIntegral` and
   `TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_eq_doubleCosetClassSum`: the integral
   of `Φ · φ_ℓ`, for `Φ(z, g) = L_g(π(z) c)` with linear forms `L_g`, is
@@ -55,6 +61,10 @@ Adapted from `New.Space.integral_mul_eq_classIntegral` and
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
 Anthropic, PBC). The source treats the Weyl module of a dominant weight and its highest vector;
 here the coefficients are any irreducible representation, with arbitrary vectors and linear forms.
+`TauCeti.FramedHermitianSpace.integral_mul_adelicFunction_eq_classIntegral_of_average` is the
+integration step of `New.Seesaw.integral_algFormCoeff_blockEmb` in
+`src/Lib/Adelic/AutomorphicForms/BlockPeriods.lean` of the same repository and commit, there for
+the restriction of a Weyl module to a block subgroup.
 -/
 
 public section
@@ -82,6 +92,46 @@ section Linear
 
 variable [NormedSpace ℂ W] [FiniteDimensional ℂ W]
 
+/-- **The integration formula against an averaged operator.** Let `π` be a finite-dimensional,
+strongly continuous representation of `G_∞` on `W`, `ρ` a representation of `G_∞` on `W'`, `ℓ` a
+linear form on `W`, `c ∈ W'`, and `T : W → W'` a linear map with
+`L(T w) = ∫_{G_∞} L(ρ(z) c) ℓ(π(z)⁻¹ w) dz` for all `L` and `w`, the Haar average of
+`w ↦ ℓ(w) c`. Let `φ` be an algebraic modular form of coefficients `π` and `Φ` an automorphic
+function on `G` of the form `Φ(z, g) = L_g(ρ(z) c)` for linear forms `L_g` such that
+`g ↦ L_g(T φ(g))` has an open right stabiliser. Then for every level `K`,
+`∫_{Γ_V \ G} Φ φ_ℓ = [K₀ : K]⁻¹ · I_{Γ_{V,f},K}(g ↦ L_g(T φ(g)))`, where
+`φ_ℓ(z, g) = ℓ(π(z)⁻¹ φ(g))` and `G_∞` has volume one. -/
+theorem integral_mul_adelicFunction_eq_classIntegral_of_average (π : ContRepresentation ℂ H W)
+    (hπ : ∀ w, Continuous fun z ↦ π z w) {W' : Type*} [NormedAddCommGroup W'] [NormedSpace ℂ W']
+    (ρ : ContRepresentation ℂ H W') (ℓ : W →ₗ[ℂ] ℂ) (c : W') {T : W →ₗ[ℂ] W'}
+    (hT : ∀ (L : W' →ₗ[ℂ] ℂ) w, ∫ z, L (ρ z c) * ℓ (π z⁻¹ w) ∂haarProb H = L (T w))
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep π.toRepresentation)}
+    (hφ : φ ∈ V.algebraicModularForms π.toRepresentation) {Φ : G → ℂ}
+    (hΦ : V.IsAutomorphicFunction Φ) {L : Gf → W' →ₗ[ℂ] ℂ}
+    (hΦL : ∀ g, Φ g = L (finitePart E 1 g) (ρ (infinitePart E 1 g) c))
+    (hL : IsOpen (rightTranslationStabilizer (fun g ↦ L g (T (φ.val g))) : Set Gf))
+    {K : Subgroup Gf} (hK : IsUnitaryLevel K) :
+    ∫ g, Φ g * adelicFunction π.toRepresentation ℓ φ.val g ∂quotHaar =
+      (K.relIndex K₀ : ℂ)⁻¹ * classIntegral V.finiteRationalPoints K fun g ↦ L g (T (φ.val g)) := by
+  have h_slice (g : Gf) : ∫ z, Φ ((prodEquiv E 1).symm (z, g)) *
+      adelicFunction π.toRepresentation ℓ φ.val ((prodEquiv E 1).symm (z, g)) ∂haarProb H =
+        L g (T (φ.val g)) := by
+    simp only [hΦL, adelicFunction_apply, finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm,
+      ContRepresentation.toRepresentation_apply]
+    exact hT (L g) (φ.val g)
+  have h_cont : Continuous fun g ↦ Φ g * adelicFunction π.toRepresentation ℓ φ.val g :=
+    hΦ.continuous.mul (continuous_adelicFunction _ ℓ
+      (fun w ↦ ℓ.continuous_of_finiteDimensional.comp (hπ w))
+      (V.isLocallyConstant_val_of_mem_algebraicModularForms _ hφ))
+  have h_left (γ) (hγ : γ ∈ V.rationalPoints) (g) :
+      Φ (γ * g) * adelicFunction π.toRepresentation ℓ φ.val (γ * g) =
+        Φ g * adelicFunction π.toRepresentation ℓ φ.val g := by
+    rw [hΦ.rationalPoint_mul hγ, adelicFunction_rationalPoint_mul _ ℓ φ.property hγ]
+  rw [V.integral_cutoffMeasure_eq_classIntegral (haarProb H) h_cont h_left h_slice hL hK,
+    Complex.real_smul]
+  push_cast
+  ring
+
 /-- **The integration formula.** Let `π` be a finite-dimensional, strongly continuous, irreducible
 representation of `G_∞` on `W`, of dimension `d`, and `φ` an algebraic modular form of coefficients
 `π`. Let `Φ` be an automorphic function on `G` of the form `Φ(z, g) = L_g(π(z) c)` for a vector `c`
@@ -101,40 +151,19 @@ theorem integral_mul_adelicFunction_eq_classIntegral (π : ContRepresentation �
     ∫ g, Φ g * adelicFunction π.toRepresentation ℓ φ.val g ∂quotHaar =
       ℓ c / (finrank ℂ W * K.relIndex K₀) *
         classIntegral V.finiteRationalPoints K fun g ↦ L g (φ.val g) := by
-  set f : Gf → ℂ := fun g ↦ L g (φ.val g)
-  set a : ℂ := (finrank ℂ W : ℂ)⁻¹ * ℓ c with ha
-  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ ℂ W
-  -- Schur orthogonality on `G_∞`.
-  have h_slice (g : Gf) : ∫ z, Φ ((prodEquiv E 1).symm (z, g)) *
-      adelicFunction π.toRepresentation ℓ φ.val ((prodEquiv E 1).symm (z, g)) ∂haarProb H =
-        a * f g := by
-    simp only [hΦL, adelicFunction_apply, finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm,
-      ContRepresentation.toRepresentation_apply]
-    exact π.integral_mul_eq_finrank_inv_mul hπ hi (L g) ℓ (φ.val g) c
-  have h_cont : Continuous fun g ↦ Φ g * adelicFunction π.toRepresentation ℓ φ.val g :=
-    hΦ.continuous.mul (continuous_adelicFunction _ ℓ
-      (fun w ↦ ℓ.continuous_of_finiteDimensional.comp (hπ w))
-      (V.isLocallyConstant_val_of_mem_algebraicModularForms _ hφ))
-  have h_left (γ) (hγ : γ ∈ V.rationalPoints) (g) :
-      Φ (γ * g) * adelicFunction π.toRepresentation ℓ φ.val (γ * g) =
-        Φ g * adelicFunction π.toRepresentation ℓ φ.val g := by
-    rw [hΦ.rationalPoint_mul hγ, adelicFunction_rationalPoint_mul _ ℓ φ.property hγ]
-  obtain ha0 | ha0 := eq_or_ne a 0
-  · -- Both sides vanish.
-    have h := V.integral_cutoffMeasure_eq_doubleCosetClassSum (haarProb H) h_cont h_left (f := 0)
-      (fun g ↦ by rw [h_slice, ha0, zero_mul, Pi.zero_apply]) hK
-      fun k _ ↦ mem_rightTranslationStabilizer.2 fun _ ↦ by simp
-    have hℓ : ℓ c = 0 := (mul_eq_zero.1 ha0).resolve_left
-      (inv_ne_zero (Representation.IsIrreducible.natCast_finrank_ne_zero hi))
-    rw [h, hℓ, doubleCosetClassSum_def]
+  -- By Schur orthogonality the Haar average of `w ↦ ℓ(w) c` is `ℓ(c) / d` times the identity.
+  obtain ⟨a, ha⟩ : ∃ a : ℂ, a = (finrank ℂ W : ℂ)⁻¹ * ℓ c := ⟨_, rfl⟩
+  have h_fun : (fun g ↦ L g ((a • LinearMap.id : W →ₗ[ℂ] W) (φ.val g))) =
+      a • fun g ↦ L g (φ.val g) := by
+    ext g
     simp
-  · have h := V.integral_cutoffMeasure_eq_classIntegral (haarProb H) (h_cont.const_mul a⁻¹)
-      (fun γ hγ g ↦ congrArg (a⁻¹ * ·) (h_left γ hγ g)) (f := f)
-      (fun g ↦ by rw [integral_const_mul, h_slice, inv_mul_cancel_left₀ ha0]) hL hK
-    rw [integral_const_mul, inv_mul_eq_iff_eq_mul₀ ha0] at h
-    rw [h, Complex.real_smul, ha]
-    push_cast
-    ring
+  have h := V.integral_mul_adelicFunction_eq_classIntegral_of_average π hπ π ℓ c
+    (T := a • LinearMap.id) (fun L' w ↦ by
+      rw [π.integral_mul_eq_finrank_inv_mul hπ hi L' ℓ w c]
+      simp only [LinearMap.smul_apply, LinearMap.id_apply, map_smul, smul_eq_mul, ha]) hφ hΦ hΦL
+    (by rw [h_fun]; exact Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ (a • ·)) hL) hK
+  rw [h, h_fun, classIntegral_smul, smul_eq_mul, ha]
+  ring
 
 /-- **The integration formula at a level fixing the integrand.** In
 `integral_mul_adelicFunction_eq_classIntegral`, if right translation by the level `K` fixes
