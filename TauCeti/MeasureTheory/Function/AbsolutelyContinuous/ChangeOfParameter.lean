@@ -22,8 +22,8 @@ continuous on `s` and has a positive derivative at almost every point of `s`. Th
 be open, half-open or closed, bounded or not.
 
 The image `t` is again an interval, and the inverse of `φ` is an oriented change of parameter from
-`t` onto `s`: positivity of the derivative almost everywhere makes `φ⁻¹` send null sets to null sets,
-so `φ⁻¹` is locally absolutely continuous by the Banach–Zarecki theorem. No regularity of the
+`t` onto `s`: positivity of the derivative almost everywhere makes `φ⁻¹` send null sets to null
+sets, so `φ⁻¹` is locally absolutely continuous by the Banach–Zarecki theorem. No regularity of the
 inverse has to be assumed. Oriented changes of parameter also compose and restrict.
 
 Increasing `C¹` functions with positive derivative and increasing locally bi-Lipschitz functions are
@@ -157,7 +157,8 @@ theorem ae_comp {p : ℝ → Prop} (hp : ∀ᵐ y, y ∈ t → p y) : ∀ᵐ x, 
   have hsub' : Icc a b ⊆ s := uIcc_of_le hab.le ▸ hsub
   have hnull : volume.restrict (Icc (φ a) (φ b)) {y | ¬(y ∈ t → p y)} = 0 :=
     nonpos_iff_eq_zero.1 ((Measure.restrict_apply_le _ _).trans (ae_iff.1 hp).le)
-  filter_upwards [(h.locallyAbsolutelyContinuousOn.on_uIcc hsub).ae_notMem_of_deriv_ne_zero_of_monotoneOn
+  have hac := h.locallyAbsolutelyContinuousOn.on_uIcc hsub
+  filter_upwards [hac.ae_notMem_of_deriv_ne_zero_of_monotoneOn
     (h.strictMonoOn.monotoneOn.mono hsub') hnull, h.ae_deriv_pos] with x hx hpos hxs
   have hN := hx (Ioo_subset_Icc_self hxs.2) (hpos hxs.1).ne'
   exact not_not.1 hN (h.mapsTo hxs.1)

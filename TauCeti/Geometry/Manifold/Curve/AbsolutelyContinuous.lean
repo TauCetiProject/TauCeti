@@ -32,7 +32,8 @@ almost every parameter.
 * `TauCeti.Manifold.isLocallyAbsolutelyContinuousCurveOn_iff_extChartAt`: chart independence.
 * `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.mono`,
   `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.if_le` and
-  `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.map`: restriction, concatenation and images.
+  `TauCeti.Manifold.IsLocallyAbsolutelyContinuousCurveOn.map`: restriction, concatenation
+  and images.
 * `TauCeti.Manifold.isLocallyAbsolutelyContinuousCurveOn_modelSpace_iff`: in a normed space this is
   local absolute continuity.
 * `TauCeti.IsOrientedReparametrization.isLocallyAbsolutelyContinuousCurveOn_iff`: invariance under

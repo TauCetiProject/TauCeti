@@ -26,9 +26,9 @@ its parameter interval `s` is expressed by the filters `atTop` and `atBot` of th
 limits are taken from within the parameter interval; for an open interval these are Mathlib's
 one-sided neighbourhood filters at a finite endpoint (`map_coe_Ioo_atTop`), and the filters `atTop`
 and `atBot` of `ℝ` at an infinite one. Endpoint limits are invariant under oriented
-reparametrizations. Every nonempty open interval is the image of `(-1, 1)` under an increasing smooth
-diffeomorphism, so for questions about endpoints one can assume that the parameter interval is
-bounded.
+reparametrizations. Every nonempty open interval is the image of `(-1, 1)` under an increasing
+smooth diffeomorphism, so for questions about endpoints one can assume that the parameter interval
+is bounded.
 
 Velocities transform by positive factors. For a set `C` of tangent vectors closed under
 multiplication by positive scalars, such as the future-directed causal vectors of a Lorentzian
@@ -46,8 +46,8 @@ the reparametrization class.
 * `TauCeti.IsOrientedReparametrization.tendsto_atTop_iff` and
   `TauCeti.IsOrientedReparametrization.tendsto_atBot_iff`: endpoint limits.
 * `TauCeti.exists_contDiffOn_isOrientedChangeOfParameter_Ioo`: open intervals and `(-1, 1)`.
-* `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`: almost everywhere conditions on
-  the velocity.
+* `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`: almost everywhere conditions
+  on the velocity.
 -/
 
 public section
@@ -63,8 +63,8 @@ section Relation
 
 variable {X Y : Type*} {γ δ ε : ℝ → X} {φ : ℝ → ℝ} {s t u : Set ℝ}
 
-/-- `γ` on `s` is an *oriented reparametrization* of `δ` on `t` if `γ = δ ∘ φ` on `s` for an oriented
-change of parameter `φ` from the interval `s` onto `t`. -/
+/-- `γ` on `s` is an *oriented reparametrization* of `δ` on `t` if `γ = δ ∘ φ` on `s` for an
+oriented change of parameter `φ` from the interval `s` onto `t`. -/
 def IsOrientedReparametrization (γ : ℝ → X) (s : Set ℝ) (δ : ℝ → X) (t : Set ℝ) : Prop :=
   ∃ φ, IsOrientedChangeOfParameter φ s t ∧ EqOn γ (δ ∘ φ) s
 
@@ -156,7 +156,8 @@ private theorem exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConnected) (h
     obtain ⟨z, hxz, hz⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
       (eventually_mem_nhdsWithin (s := Ioi x))).exists
     exact ⟨(iInf₂_le y hyx).trans_lt (EReal.coe_lt_coe_iff.2 hy),
-      (EReal.coe_lt_coe_iff.2 hz).trans_le (le_iSup₂ (f := fun (w : ℝ) (_ : w ∈ s) ↦ (w : EReal)) z hxz)⟩
+      (EReal.coe_lt_coe_iff.2 hz).trans_le
+        (le_iSup₂ (f := fun (w : ℝ) (_ : w ∈ s) ↦ (w : EReal)) z hxz)⟩
   obtain ⟨x, hx⟩ := hne
   refine ⟨_, _, (hlt x hx).1.trans (hlt x hx).2, Subset.antisymm hlt fun y hy ↦ ?_⟩
   obtain ⟨u, hu, huy⟩ := by simpa only [iInf_lt_iff, exists_prop] using hy.1
@@ -164,7 +165,8 @@ private theorem exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConnected) (h
   exact hs.out hu hv ⟨(EReal.coe_lt_coe_iff.1 huy).le, (EReal.coe_lt_coe_iff.1 hyv).le⟩
 
 /-- **Open parameter intervals.** Every nonempty open interval of `ℝ`, bounded or not, is the image
-of the bounded interval `(-1, 1)` under a smooth oriented change of parameter with smooth inverse. -/
+of the bounded interval `(-1, 1)` under a smooth oriented change of parameter with smooth
+inverse. -/
 theorem exists_contDiffOn_isOrientedChangeOfParameter_Ioo {s : Set ℝ} (hs : s.OrdConnected)
     (ho : IsOpen s) (hne : s.Nonempty) :
     ∃ φ ψ : ℝ → ℝ, IsOrientedChangeOfParameter φ (Ioo (-1) 1) s ∧

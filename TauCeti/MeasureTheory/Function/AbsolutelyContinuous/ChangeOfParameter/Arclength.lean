@@ -17,8 +17,8 @@ import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
 Let `γ` be an absolutely continuous curve on `[a, b]` in a real normed space that has a nonzero
 derivative at almost every parameter. Its cumulative arc length `σ` is an oriented change of
 parameter from `[a, b]` onto `[0, L]`, where `L` is the length of `γ`. In particular the inverse of
-`σ` is absolutely continuous. The arc-length parametrization `c`, with `γ = c ∘ σ`, is differentiable
-with a derivative of norm `1` at almost every point of `[0, L]`.
+`σ` is absolutely continuous. The arc-length parametrization `c`, with `γ = c ∘ σ`, is
+differentiable with a derivative of norm `1` at almost every point of `[0, L]`.
 
 The target need not be complete or finite-dimensional. In a Banach space without the Radon–Nikodým
 property an absolutely continuous curve can be nowhere differentiable, so differentiability almost
@@ -96,7 +96,8 @@ theorem ae_norm_deriv_naturalParameterization_eq_one (hγ : AbsolutelyContinuous
   -- Near `r` the arc-length parametrization is `γ ∘ τ`, with `τ` the inverse of the arc length.
   have heq : γ ∘ τ =ᶠ[𝓝 r] naturalParameterization γ (Icc a b) a := by
     filter_upwards [Icc_mem_nhds (hmem.1.lt_of_ne' hr0) (hmem.2.lt_of_ne hrL)] with q hq
-    rw [Function.comp_apply, ← hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
+    rw [Function.comp_apply,
+      ← hBV.locallyBoundedVariationOn.naturalParameterization_variationOnFromTo
       (left_mem_Icc.2 hab) (hτ.mapsTo hq), hr hq]
   have hd := (((differentiableAt_of_deriv_ne_zero (hγr hmem)).hasDerivAt.scomp r
     (hτr hmem).1).congr_of_eventuallyEq heq.symm).differentiableAt

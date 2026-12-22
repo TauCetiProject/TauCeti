@@ -20,8 +20,8 @@ import Mathlib.Topology.Order.AtTopBotIxx
   line `s ↦ s • v`, is locally absolutely continuous and is not differentiable at `0`. So the
   reparametrization class of an affine geodesic, for example of a null line in Minkowski space,
   contains curves that are not `C¹`.
-* For a curve on a bounded open interval `(a, b)` and an oriented reparametrization of it on `ℝ`, the
-  limits at `b` and at `+∞` agree.
+* For a curve on a bounded open interval `(a, b)` and an oriented reparametrization of it on `ℝ`,
+  the limits at `b` and at `+∞` agree.
 * Every point is an endpoint limit of a curve on the empty interval `(a, a)`: this is why the
   parameter interval of an inextendible curve has to satisfy `a < b`.
 -/
@@ -85,7 +85,8 @@ theorem isOrientedChangeOfParameter_kink : IsOrientedChangeOfParameter kink univ
     · exact ⟨y / 2, by rw [kink_of_nonneg (by positivity)]; ring⟩
   have hmono : StrictMono kink := fun x y hxy ↦ max_lt_max hxy (by linarith)
   have hlip : LocallyLipschitz kink :=
-    LocallyLipschitz.id.max ((contDiff_const (c := (2 : ℝ))).mul (contDiff_id (𝕜 := ℝ))).locallyLipschitz
+    LocallyLipschitz.id.max
+      ((contDiff_const (c := (2 : ℝ))).mul (contDiff_id (𝕜 := ℝ))).locallyLipschitz
   have hlip' : LocallyLipschitz fun y : ℝ ↦ min y (y / 2) :=
     LocallyLipschitz.id.min ((contDiff_id (𝕜 := ℝ)).div_const 2).locallyLipschitz
   have h := IsOrientedChangeOfParameter.of_locallyLipschitzOn ordConnected_univ

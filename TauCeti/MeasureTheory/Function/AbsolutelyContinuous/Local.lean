@@ -116,8 +116,8 @@ theorem of_forall_exists_mem_nhdsWithin
       exact ⟨hx (show (⟨r, hrab⟩ : Icc a b) ∈ Icc (p n) (p (n + 1)) from hr), hs hrab⟩
   exact hm m le_rfl ▸ key m
 
-/-- **Concatenation.** A function that is locally absolutely continuous on the parts of `s` on either
-side of a point `b` is locally absolutely continuous on `s`. -/
+/-- **Concatenation.** A function that is locally absolutely continuous on the parts of `s` on
+either side of a point `b` is locally absolutely continuous on `s`. -/
 theorem of_inter_Iic_of_inter_Ici (hl : LocallyAbsolutelyContinuousOn f (s ∩ Iic b))
     (hr : LocallyAbsolutelyContinuousOn f (s ∩ Ici b)) : LocallyAbsolutelyContinuousOn f s := by
   intro p q hs
@@ -167,7 +167,8 @@ theorem comp_monotoneOn (h : LocallyAbsolutelyContinuousOn f t)
     (hφ : LocallyAbsolutelyContinuousOn φ s) (hmono : MonotoneOn φ s) (hmaps : MapsTo φ s t) :
     LocallyAbsolutelyContinuousOn (f ∘ φ) s := fun a b hab ↦ by
   have hsub : uIcc (φ a) (φ b) ⊆ t :=
-    (intermediate_value_uIcc (hφ hab).continuousOn).trans ((image_mono hab).trans hmaps.image_subset)
+    (intermediate_value_uIcc (hφ hab).continuousOn).trans
+      ((image_mono hab).trans hmaps.image_subset)
   exact (h hsub).comp_monotoneOn (hφ hab) (hmono.mono hab) (hmono.mono hab).mapsTo_uIcc
 
 end LocallyAbsolutelyContinuousOn
