@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.CompactPerturbation
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Naturality
+public import TauCeti.Analysis.Fredholm.Pi
 public import TauCeti.Analysis.Normed.Operator.Compact.Pi
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 public import TauCeti.LinearAlgebra.Determinant.Sign
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -62,7 +64,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   (`TauCeti.IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation`) and orientation
   transport is natural (`TauCeti.detLineOrientationTransport_map_detLineCongr`). So the canonical
   orientation of a Cauchy–Riemann operator does not depend on the trivialization in which it is
-  written.
+  written, and neither does its determinant sign
+  (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr`).
 * **Direct sums.** For compact perturbations `B` of `A` and `B'` of `A'`, the canonical
   orientation of `B ⊕ B'`, built from `A ⊕ A'` with the product almost complex structures
   (`TauCeti.AlmostComplexStructure.prod`), is the direct sum of the canonical orientations of `B`
@@ -76,6 +79,15 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap`): the determinant
   sign of the normal operator of a disjoint union of curves, which is the direct sum of the normal
   operators of its components, is the product of their signs.
+* **Finite families.** For finitely many compact perturbations `B i` of operators `A i`
+  intertwining almost complex structures, the determinant sign of the canonical orientation of the
+  coordinatewise operator `piMap B`, built from `piMap A` with the product almost complex
+  structures (`TauCeti.AlmostComplexStructure.pi`), is the product of the determinant signs of the
+  canonical orientations of the `B i`
+  (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap`). Splitting off the
+  first coordinate (`Fin.consEquivL`) conjugates the coordinatewise operator to a direct sum, and
+  the canonical orientation is natural under such conjugations, so this follows from the case of
+  direct sums by induction, after reindexing the family by some `Fin n`.
 * **Complex modules.** On real Banach spaces with compatible complex module structures, with the
   almost complex structures of multiplication by `i`, the construction is
   `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`
@@ -96,6 +108,8 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   canonical orientation is the complex orientation.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`: the
   canonical orientation has sign `1` along an invertible segment.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton`: in
+  particular it has sign `1` on zero spaces.
 * `TauCeti.IsComplexLinearMap.detLineOrientationTransport_complexDetLineOrientation`:
   transport along operators intertwining continuous almost complex structures preserves complex
   orientations.
@@ -105,12 +119,17 @@ in that setting, for an operator `A` intertwining almost complex structures `J` 
   not depend on the complex-linear reference.
 * `TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`: the canonical
   orientation is natural under isomorphisms intertwining the almost complex structures.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr`: so is its
+  determinant sign.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_ofComplexModule`: for complex module
   structures the construction is `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`.
 * `TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`: the
   canonical orientation of a direct sum is the normalized direct sum of the canonical orientations.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap`: the determinant
   sign of the canonical orientation of a direct sum is the product of the determinant signs.
+* `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap`: the determinant
+  sign of the canonical orientation of a finite coordinatewise operator is the product of the
+  determinant signs.
 
 ## References
 
@@ -286,6 +305,17 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bij
       (Continuous.continuousOn (by fun_prop)) hinv _ hz hz0,
     Module.Ray.map_apply, Module.Ray.detLineSign_rayOfNeZero hb₁,
     LinearMap.detLineEquivOfBijective_detLineCongrOfEq, LinearEquiv.apply_symm_apply, sign_one]
+
+/-- **On zero spaces the canonical orientation has determinant sign `1`.** Every operator between
+zero spaces is bijective, so this is
+`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective`. This is
+the sign of the coordinatewise operator of an empty family. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton
+    [Subsingleton E] [Subsingleton F] (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F))
+    (hAF : A.IsFredholm) (hK : IsCompactOperator ⇑(B - A)) :
+    (hA.canonicalDetLineOrientation hAF hK).detLineSign = 1 :=
+  hA.detLineSign_canonicalDetLineOrientation_of_forall_bijective hAF hK fun _ _ ↦
+    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
 
 /-! ### Families and independence of the reference -/
 
@@ -525,6 +555,24 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
       continuousOn_const continuousOn_const hS]
   exact (LinearMap.map_detLineCongrOfEq_map_detLineCongr _ _ _ _ _ _ _).symm
 
+/-- **The determinant sign of the canonical orientation is natural.** Isomorphisms `e₁` and `e₂`
+intertwining the almost complex structures, which conjugate a complex-linear Fredholm operator `A`
+to `A'` and its compact perturbation `B` to `B'`, leave the determinant sign
+(`Module.Ray.detLineSign`) of the canonical orientation unchanged, since they carry one canonical
+orientation to the other
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (e₁ : E ≃L[ℝ] E')
+    (e₂ : F ≃L[ℝ] F') (he₁ : ∀ x, e₁ (J x) = J₁ (e₁ x)) (he₂ : ∀ y, e₂ (J' y) = J₁' (e₂ y))
+    (hAe : A' ∘L (e₁ : E →L[ℝ] E') = (e₂ : F →L[ℝ] F') ∘L A)
+    (hBe : B' ∘L (e₁ : E →L[ℝ] E') = (e₂ : F →L[ℝ] F') ∘L B) :
+    (hA'.canonicalDetLineOrientation hA'F hK').detLineSign =
+      (hA.canonicalDetLineOrientation hAF hK).detLineSign := by
+  rw [← hA.map_detLineCongr_canonicalDetLineOrientation hAF hK hA' hA'F hK' e₁ e₂ he₁ he₂ hAe hBe,
+    Module.Ray.detLineSign_map_detLineCongr]
+
 end Congr
 
 /-! ### Direct sums -/
@@ -723,6 +771,90 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
       o.someVector_ne_zero o'.someVector_ne_zero, o.someVector_ray, o'.someVector_ray]
 
 end DirectSum
+
+/-! ### Finite families -/
+
+section Pi
+
+/-- `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap` for families
+indexed by `Fin n`, by induction on `n`: splitting off the first coordinate (`Fin.consEquivL`)
+turns the coordinatewise operators into the direct sum of the first operator and the
+coordinatewise operators of the others. -/
+private theorem detLineSign_canonicalDetLineOrientation_piMap_fin (n : ℕ) {E F : Fin n → Type*}
+    [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)] [∀ i, CompleteSpace (E i)]
+    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)] [∀ i, CompleteSpace (F i)]
+    {J : ∀ i, AlmostComplexStructure (E i)} {J' : ∀ i, AlmostComplexStructure (F i)}
+    {A B : ∀ i, E i →L[ℝ] F i} (hA : ∀ i, IsComplexLinearMap (J i) (J' i) (A i : E i →ₗ[ℝ] F i))
+    (hAF : ∀ i, (A i).IsFredholm) (hK : ∀ i, IsCompactOperator ⇑(B i - A i)) :
+    ((AlmostComplexStructure.isComplexLinearMap_piMap hA).canonicalDetLineOrientation
+        (ContinuousLinearMap.IsFredholm.piMap hAF)
+        (IsCompactOperator.piMap_sub_piMap hK)).detLineSign =
+      ∏ i, ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).detLineSign := by
+  induction n with
+  | zero =>
+    -- All the spaces are zero, and the product is empty.
+    rw [Finset.univ_eq_empty, Finset.prod_empty]
+    exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_one_of_subsingleton _ _ _
+  | succ n ih =>
+    -- Split off the first coordinate, then apply the binary formula and the induction hypothesis.
+    calc _ = _ := (IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr
+          (AlmostComplexStructure.isComplexLinearMap_piMap hA)
+          (ContinuousLinearMap.IsFredholm.piMap hAF) (IsCompactOperator.piMap_sub_piMap hK)
+          ((hA 0).prodMap (AlmostComplexStructure.isComplexLinearMap_piMap fun i ↦ hA i.succ))
+          ((hAF 0).prodMap (ContinuousLinearMap.IsFredholm.piMap fun i ↦ hAF i.succ))
+          ((hK 0).prodMap_sub_prodMap (IsCompactOperator.piMap_sub_piMap
+            (A := fun i : Fin n ↦ A i.succ) (B := fun i ↦ B i.succ) fun i ↦ hK i.succ))
+          (Fin.consEquivL ℝ E).symm (Fin.consEquivL ℝ F).symm
+          (AlmostComplexStructure.consEquivL_symm_pi_apply J)
+          (AlmostComplexStructure.consEquivL_symm_pi_apply J')
+          (ContinuousLinearMap.consEquivL_symm_comp_piMap A).symm
+          (ContinuousLinearMap.consEquivL_symm_comp_piMap B).symm).symm
+      _ = _ := IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_prodMap
+          (hA 0) (hAF 0) (hK 0) (AlmostComplexStructure.isComplexLinearMap_piMap fun i ↦ hA i.succ)
+          (ContinuousLinearMap.IsFredholm.piMap fun i ↦ hAF i.succ)
+          (IsCompactOperator.piMap_sub_piMap (A := fun i : Fin n ↦ A i.succ)
+            (B := fun i ↦ B i.succ) fun i ↦ hK i.succ)
+      _ = _ := congrArg (_ * ·) (ih (fun i ↦ hA i.succ) (fun i ↦ hAF i.succ) fun i ↦ hK i.succ)
+      _ = _ := (Fin.prod_univ_succ fun i ↦
+          ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).detLineSign).symm
+
+variable {ι : Type*} [Fintype ι] {E F : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+  [∀ i, NormedSpace ℝ (E i)] [∀ i, CompleteSpace (E i)] [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] [∀ i, CompleteSpace (F i)] {J : ∀ i, AlmostComplexStructure (E i)}
+  {J' : ∀ i, AlmostComplexStructure (F i)} {A B : ∀ i, E i →L[ℝ] F i}
+
+/-- **Determinant signs multiply over finite families.** Let `A i` be Fredholm operators
+intertwining almost complex structures `J i` and `J' i`, and `B i` operators with `B i - A i`
+compact, for `i` in a finite type. The determinant sign (`Module.Ray.detLineSign`) of the
+canonical orientation of the coordinatewise operator `piMap B`, built from `piMap A` with the
+product almost complex structures (`TauCeti.AlmostComplexStructure.pi`), is the product of the
+determinant signs of the canonical orientations of the `B i`. -/
+theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_piMap
+    (hA : ∀ i, IsComplexLinearMap (J i) (J' i) (A i : E i →ₗ[ℝ] F i))
+    (hAF : ∀ i, (A i).IsFredholm) (hK : ∀ i, IsCompactOperator ⇑(B i - A i)) :
+    ((AlmostComplexStructure.isComplexLinearMap_piMap hA).canonicalDetLineOrientation
+        (ContinuousLinearMap.IsFredholm.piMap hAF)
+        (IsCompactOperator.piMap_sub_piMap hK)).detLineSign =
+      ∏ i, ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).detLineSign := by
+  -- Reindex the family by `Fin n`.
+  let e := (Fintype.equivFin ι).symm
+  calc _ = _ := (IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_congr
+        (AlmostComplexStructure.isComplexLinearMap_piMap hA)
+        (ContinuousLinearMap.IsFredholm.piMap hAF) (IsCompactOperator.piMap_sub_piMap hK)
+        (AlmostComplexStructure.isComplexLinearMap_piMap fun k ↦ hA (e k))
+        (ContinuousLinearMap.IsFredholm.piMap fun k ↦ hAF (e k))
+        (IsCompactOperator.piMap_sub_piMap (A := fun k ↦ A (e k)) (B := fun k ↦ B (e k))
+          fun k ↦ hK (e k))
+        (ContinuousLinearEquiv.piCongrLeft ℝ E e).symm
+        (ContinuousLinearEquiv.piCongrLeft ℝ F e).symm
+        (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J)
+        (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J')
+        (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e A).symm
+        (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e B).symm).symm
+    _ = _ := detLineSign_canonicalDetLineOrientation_piMap_fin _ _ _ _
+    _ = _ := e.prod_comp fun i ↦ ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).detLineSign
+
+end Pi
 
 end TauCeti
 

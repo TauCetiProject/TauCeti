@@ -57,7 +57,7 @@ theorem CovolumeLE.add_two_mul_index_nonneg_of_span_union_eq_top
     t ht γ href hinj (fun ι j ↦ (hint ι _ (hnew j)).2) (fun ι j ↦ (hint ι _ (hnew j)).1)
     (fun σ j ↦ hshort σ _ (hnew j)) hdenom hvolume
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  rw [Nat.cast_sub hy.fintype_card_le_finrank] at h
+  rw [Nat.card_eq_fintype_card, Nat.cast_sub hy.fintype_card_le_finrank] at h
   linarith
 
 /-- If the codimension is at most a fraction `ε` of the ambient dimension, the auxiliary cost

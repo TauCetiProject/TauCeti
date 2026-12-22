@@ -112,7 +112,7 @@ theorem exists_simpleHolding_eLpNorm_sub_lt_of_isStronglyPredictable_of_bound
       (∀ j < n, ∀ ω, ‖a j ω‖ ≤ K) ∧
       eLpNorm (fun p ↦ simpleHolding τ n a p.1 p.2 - H p.1 p.2) 2 ν < ε := by
   have hset : MeasurableSet[ℱ.predictable] ({0} ×ˢ (univ : Set Ω)) := by
-    simpa only [NNReal.bot_eq_zero] using
+    simpa only [bot_eq_zero] using
       measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ
   have hb := StronglyMeasurable.ae_le_trim_of_stronglyMeasurable
     ℱ.predictable_le_prod hH.norm stronglyMeasurable_const hbound
@@ -181,7 +181,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_of_isStronglyPredictable_of_bou
         (fun p ↦ simpleHolding (τ m) (n m) (a m) p.1 p.2 - H p.1 p.2) 2 ν)
         atTop (𝓝 0) := by
   have hset : MeasurableSet[ℱ.predictable] ({0} ×ˢ (univ : Set Ω)) := by
-    simpa only [NNReal.bot_eq_zero] using
+    simpa only [bot_eq_zero] using
       measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ
   have hb := StronglyMeasurable.ae_le_trim_of_stronglyMeasurable
     ℱ.predictable_le_prod hH.norm stronglyMeasurable_const hbound
