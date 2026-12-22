@@ -12,6 +12,7 @@ import Mathlib.Algebra.CharP.Invertible
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Jordan.Unitization
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -27,6 +28,9 @@ A finite-dimensional formally real Jordan algebra over a real closed field has a
 unique multiplicative identity (`existsUnique_forall_mul_eq_self`). Even if the algebra
 is infinite-dimensional, each finite-dimensional submodule closed under multiplication
 has its own unique identity (`Submodule.existsUnique_forall_mul_eq_self_of_mul_mem`).
+
+In a formally real Jordan ring, an element with `x ∘ (x ∘ x) = x ∘ x` is idempotent
+(`isIdempotentElem_of_mul_mul_self_eq_mul_self`): by the Jordan identity `(x² - x)²` vanishes.
 
 The trace of an element is the unnormalized trace of left multiplication. Adjoining a
 unit preserves this trace and lets us apply `spectralResolution` even in the nonunital
@@ -49,6 +53,16 @@ theorem IsCompleteSystem.traceForm_sum_smul_sum_smul {ι R A : Type*} [Fintype �
     traceForm R (∑ i, a i • p i) (∑ i, b i • p i) = ∑ i, a i * b i * mulTrace R (p i) := by
   rw [traceForm_apply, hp.sum_smul_mul_sum_smul a b]
   simp only [map_sum, map_smul, smul_eq_mul]
+
+/-- **In a formally real Jordan ring, `x³ = x²` forces `x² = x`.** By the Jordan identity,
+`x² ∘ x² = x ∘ (x ∘ x²) = x²`, so `(x² - x) ∘ (x² - x) = x² - 2 x³ + x² = 0`, and in a formally
+real ring a square vanishes only at zero. -/
+theorem isIdempotentElem_of_mul_mul_self_eq_mul_self {J : Type*} [NonUnitalNonAssocCommRing J]
+    [IsCommJordan J] [IsFormallyReal J] {x : J} (h : x * (x * x) = x * x) :
+    IsIdempotentElem x := by
+  have h₂ : x * x * (x * x) = x * x := by rw [IsCommJordan.lmul_comm_rmul_rmul, h, h]
+  refine sub_eq_zero.mp (IsFormallyReal.eq_zero_of_mul_self_eq_zero ?_)
+  rw [sub_mul, mul_sub, mul_sub, h₂, mul_comm (x * x) x, h, sub_self]
 
 attribute [local instance] IsScalarTower.of_commMagma
 
