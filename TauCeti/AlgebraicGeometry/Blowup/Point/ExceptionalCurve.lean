@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Blowup.TwistingSheaf
-import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.GenericPoint
 import TauCeti.AlgebraicGeometry.Fibers.Composition
