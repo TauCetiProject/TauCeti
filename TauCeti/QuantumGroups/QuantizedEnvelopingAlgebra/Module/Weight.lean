@@ -69,6 +69,8 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.submodule`: closure under submodules.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_range_weightSpace`: a finite-dimensional module has
+  finitely many weight spaces, for every `q`.
 
 ## References
 
@@ -290,6 +292,21 @@ theorem weightSpace_eq_iInf_eigenspace (lam : X) :
   ext m
   simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply,
     mem_weightSpace]
+
+/-- A finite-dimensional module has only finitely many type-1 weight spaces, counted as subspaces,
+for every `q`. -/
+theorem finite_range_weightSpace [Module.Finite K M] : (Set.range (weightSpace D q M)).Finite := by
+  have h : {χ : Y → K | ⨅ y, Module.End.eigenspace
+      (DistribSMul.toLinearMap K M (k D q y)) (χ y) ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep
+      (iSupIndep_iInf_eigenspace fun y => DistribSMul.toLinearMap K M (k D q y))
+  refine ((h.image fun χ => ⨅ y, Module.End.eigenspace
+    (DistribSMul.toLinearMap K M (k D q y)) (χ y)).insert ⊥).subset ?_
+  rintro _ ⟨lam, rfl⟩
+  rcases eq_or_ne (weightSpace D q M lam) ⊥ with h0 | h0
+  · exact Or.inl h0
+  · rw [weightSpace_eq_iInf_eigenspace] at h0
+    exact Or.inr ⟨_, h0, (weightSpace_eq_iInf_eigenspace lam).symm⟩
 
 /-- For a generic parameter `q`, the type-1 weight spaces are independent: the sum
 `⨆ λ, M_λ` is direct. -/

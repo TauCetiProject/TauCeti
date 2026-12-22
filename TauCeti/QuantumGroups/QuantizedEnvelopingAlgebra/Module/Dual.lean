@@ -37,8 +37,9 @@ weight space is not a finite sum of weight vectors of `M^*`.
 * `TauCeti.QuantizedEnvelopingAlgebra.dualEquiv_e_smul_apply`,
   `TauCeti.QuantizedEnvelopingAlgebra.dualEquiv_f_smul_apply`,
   `TauCeti.QuantizedEnvelopingAlgebra.dualEquiv_k_smul_apply`: the action of the generators.
-* `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_dual_neg_iff`: for generic `q`, the
-  functionals of weight `-μ` are those vanishing on `M_λ` for `λ ≠ μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_dual_neg_iff`: the functionals of weight `-μ`
+  are those vanishing on `M_λ` whenever `λ` and `μ` have different characters. For generic `q` these
+  are the `λ ≠ μ` (`mem_weightSpace_dual_neg_iff_of_isGenericQuantumParameter`).
 * `TauCeti.QuantizedEnvelopingAlgebra.finrank_weightSpace_dual_neg`:
   `(M^*)_(-μ)` and `M_μ` have the same `finrank`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.dual`: the dual of a type-1 weight
@@ -47,7 +48,7 @@ weight space is not a finite sum of weight vectors of `M^*`.
 ## References
 
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996,
-  Chapters 3 and 5.
+  Chapter 4 (the Hopf algebra structure) and Chapter 5 (finite-dimensional modules).
 -/
 
 public section
@@ -138,94 +139,97 @@ theorem finrank_weightSpace_dual_neg (hM : IsTypeOneWeightModule D q M) (mu : X)
       finrank K (weightSpace D q M mu) := by
   rw [(dualWeightSpaceEquiv hM mu).finrank_eq, Subspace.dual_finrank_eq]
 
+/-- In a type-1 weight module the nonzero joint eigenspaces of the `K_(-y)` are weight spaces. -/
+private theorem exists_eq_of_iInf_eigenspace_neg_ne_bot (hM : IsTypeOneWeightModule D q M)
+    {χ : Y → K}
+    (hχ : ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K M (k D q (-y))) (χ y) ≠ ⊥) :
+    ∃ mu : X, (fun y => q ^ D.pairing (-mu) y) = χ := by
+  by_contra h
+  exact hχ (iInf_eigenspace_eq_bot_of_iSup_eq_top
+    (fun y => DistribSMul.toLinearMap K M (k D q (-y)))
+    (fun mu => (weightSpace_eq_iInf_eigenspace_neg mu).le) (isTypeOneWeightModule_iff.mp hM) h)
+
+/-- For a type-1 weight module `M`, the functionals of weight `-μ` are those that vanish on `M_λ`
+for every `λ` whose character `y ↦ q^⟨λ, y⟩` differs from that of `μ`. This holds for every `q`. -/
+theorem mem_weightSpace_dual_neg_iff (hM : IsTypeOneWeightModule D q M) {mu : X}
+    {φ : BialgebraModule.Dual K U M} :
+    φ ∈ weightSpace D q (BialgebraModule.Dual K U M) (-mu) ↔
+      ∀ lam, (∃ y, q ^ D.pairing lam y ≠ q ^ D.pairing mu y) →
+        ∀ m ∈ weightSpace D q M lam, dualEquiv K U M φ m = 0 := by
+  rw [weightSpace_dual_eq_comap, Submodule.mem_comap,
+    Module.End.iInf_eigenspace_dualMap_eq_dualAnnihilator (iSup_iInf_eigenspace_neg_eq_top hM)]
+  simp only [Submodule.dualAnnihilator_iSup_eq, Submodule.mem_iInf,
+    Submodule.mem_dualAnnihilator, LinearEquiv.coe_toLinearMap]
+  refine ⟨fun h lam ⟨y, hy⟩ m hm => ?_, fun h ψ hψ m hm => ?_⟩
+  · rw [weightSpace_eq_iInf_eigenspace_neg] at hm
+    exact h _ (fun h' => hy (by simpa using congrFun h' (-y))) m
+      ((Submodule.mem_iInf _).mp hm)
+  · replace hm := (Submodule.mem_iInf _).mpr hm
+    by_cases h0 : ⨅ y, Module.End.eigenspace
+        (DistribSMul.toLinearMap K M (k D q (-y))) (ψ y) = ⊥
+    · rw [h0, Submodule.mem_bot] at hm
+      rw [hm, map_zero]
+    · obtain ⟨lam, rfl⟩ := exists_eq_of_iInf_eigenspace_neg_ne_bot hM h0
+      obtain ⟨y, hy⟩ := Function.ne_iff.mp hψ
+      exact h lam ⟨-y, by simpa using hy⟩ m ((weightSpace_eq_iInf_eigenspace_neg lam).ge hm)
+
 /-- For a type-1 weight module `M` and generic `q`, the functionals of weight `-μ` are those that
 vanish on `M_λ` for every `λ ≠ μ`. -/
-theorem mem_weightSpace_dual_neg_iff (hq : IsGenericQuantumParameter q)
-    (hM : IsTypeOneWeightModule D q M) {mu : X} {φ : BialgebraModule.Dual K U M} :
+theorem mem_weightSpace_dual_neg_iff_of_isGenericQuantumParameter
+    (hq : IsGenericQuantumParameter q) (hM : IsTypeOneWeightModule D q M) {mu : X}
+    {φ : BialgebraModule.Dual K U M} :
     φ ∈ weightSpace D q (BialgebraModule.Dual K U M) (-mu) ↔
       ∀ lam, lam ≠ mu → ∀ m ∈ weightSpace D q M lam, dualEquiv K U M φ m = 0 := by
-  refine ⟨fun hφ lam hlam m hm => ?_, fun h => mem_weightSpace.mpr fun y => ?_⟩
-  · -- `K_y` acts on `φ` and on `m` by different scalars for some `y`.
-    obtain ⟨y, hy⟩ := Function.ne_iff.mp
-      ((injective_zpow_pairing (D := D) hq).ne (neg_injective.ne hlam))
-    have h := LinearMap.congr_fun (congrArg (dualEquiv K U M) (mem_weightSpace.mp hφ y)) m
-    rw [dualEquiv_k_smul_apply, mem_weightSpace.mp hm, map_smul, map_smul, LinearMap.smul_apply,
-      map_neg, ← LinearMap.neg_apply, ← map_neg, ← sub_eq_zero, ← sub_smul] at h
-    exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hy)
-  · refine BialgebraModule.Dual.ext fun m => ?_
-    have hm : m ∈ ⨆ lam, weightSpace D q M lam := isTypeOneWeightModule_iff.mp hM ▸ trivial
-    rw [dualEquiv_k_smul_apply, LinearEquiv.map_smul (dualEquiv K U M) (q ^ D.pairing (-mu) y) φ,
-      LinearMap.smul_apply]
-    induction hm using Submodule.iSup_induction' with
-    | mem lam m hm =>
-      rw [mem_weightSpace.mp hm, map_smul]
-      rcases eq_or_ne lam mu with rfl | hlam
-      · rw [map_neg, map_neg, LinearMap.neg_apply]
-      · rw [h lam hlam m hm, smul_zero, smul_zero]
-    | zero => simp
-    | add m n _ _ hm hn => rw [smul_add, map_add, map_add, hm, hn, smul_add]
+  rw [mem_weightSpace_dual_neg_iff hM]
+  exact forall_congr' fun lam => imp_congr
+    (Function.ne_iff.symm.trans (injective_zpow_pairing (D := D) hq).ne_iff) Iff.rfl
 
 /-! ### The dual as a weight module -/
+
+/-- If a type-1 weight module has finitely many nonzero weight spaces, only finitely many joint
+eigenspaces of the `K_(-y)` are nonzero. -/
+private theorem finite_setOf_iInf_eigenspace_neg_ne_bot (hM : IsTypeOneWeightModule D q M)
+    (hfin : (Set.range (weightSpace D q M)).Finite) :
+    {χ : Y → K | ⨅ y, Module.End.eigenspace
+      (DistribSMul.toLinearMap K M (k D q (-y))) (χ y) ≠ ⊥}.Finite := by
+  -- The eigenvalues can be read off from a nonzero joint eigenspace.
+  refine Set.Finite.of_finite_image (f := fun χ => ⨅ y, Module.End.eigenspace
+    (DistribSMul.toLinearMap K M (k D q (-y))) (χ y)) (hfin.subset ?_) fun χ hχ ψ _ h => ?_
+  · rintro _ ⟨χ, hχ, rfl⟩
+    obtain ⟨mu, rfl⟩ := exists_eq_of_iInf_eigenspace_neg_ne_bot hM hχ
+    exact ⟨mu, weightSpace_eq_iInf_eigenspace_neg mu⟩
+  · exact (iSupIndep_iInf_eigenspace fun y => DistribSMul.toLinearMap K M (k D q (-y))).injOn hχ
+      (by simpa [← h] using hχ) h
 
 /-- **The dual of a type-1 weight module with finitely many nonzero weight spaces is a type-1 weight
 module**, for every `q`. The hypothesis counts weight spaces as subspaces of `M`: when `q` has
 finite order, different weights can have the same weight space. -/
 theorem IsTypeOneWeightModule.dual (hM : IsTypeOneWeightModule D q M)
-    (hfin : (Set.range fun lam : X => weightSpace D q M lam).Finite) :
+    (hfin : (Set.range (weightSpace D q M)).Finite) :
     IsTypeOneWeightModule D q (BialgebraModule.Dual K U M) := by
-  let T : Y → End K M := fun y => DistribSMul.toLinearMap K M (k D q (-y))
-  let c : X → Y → K := fun mu y => q ^ D.pairing (-mu) y
   have hT := iSup_iInf_eigenspace_neg_eq_top hM
-  have hbot {χ : Y → K} (hχ : ⨅ y, (T y).eigenspace (χ y) ≠ ⊥) : χ ∈ Set.range c := by
-    by_contra h
-    exact hχ (iInf_eigenspace_eq_bot_of_iSup_eq_top T
-      (fun mu => (weightSpace_eq_iInf_eigenspace_neg mu).le) (isTypeOneWeightModule_iff.mp hM) h)
-  -- Nonzero joint eigenspaces are weight spaces, and the eigenvalues can be read off from them.
-  have hfin' : {χ : Y → K | ⨅ y, (T y).eigenspace (χ y) ≠ ⊥}.Finite := by
-    refine Set.Finite.of_finite_image (f := fun χ => ⨅ y, (T y).eigenspace (χ y))
-      (hfin.subset ?_) fun χ hχ ψ _ h => ?_
-    · rintro _ ⟨χ, hχ, rfl⟩
-      obtain ⟨mu, rfl⟩ := hbot hχ
-      exact ⟨mu, weightSpace_eq_iInf_eigenspace_neg mu⟩
-    · exact (iSupIndep_iInf_eigenspace T).injOn hχ (by simpa [← h] using hχ) h
+  have h : ⊤ ≤ (⨆ nu, weightSpace D q (BialgebraModule.Dual K U M) nu).comap
+      (dualEquiv K U M).symm.toLinearMap := by
+    rw [← Module.End.iSup_iInf_eigenspace_dualMap_eq_top hT
+      (finite_setOf_iInf_eigenspace_neg_ne_bot hM hfin)]
+    refine iSup_le fun χ => ?_
+    by_cases hχ : ⨅ y, Module.End.eigenspace
+        (DistribSMul.toLinearMap K M (k D q (-y))) (χ y) = ⊥
+    · rw [Module.End.iInf_eigenspace_dualMap_eq_bot hT hχ]
+      exact bot_le
+    · obtain ⟨mu, rfl⟩ := exists_eq_of_iInf_eigenspace_neg_ne_bot hM hχ
+      refine fun ψ hψ => Submodule.mem_iSup_of_mem (-mu) ?_
+      rwa [weightSpace_dual_eq_comap, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   rw [isTypeOneWeightModule_iff, eq_top_iff]
-  rintro φ -
-  have hφ : dualEquiv K U M φ ∈ ⨆ χ : Y → K, ⨅ y, Module.End.eigenspace (T y).dualMap (χ y) :=
-    Module.End.iSup_iInf_eigenspace_dualMap_eq_top hT hfin' ▸ Submodule.mem_top
-  rw [← (dualEquiv K U M).symm_apply_apply φ]
-  generalize dualEquiv K U M φ = ψ at hφ ⊢
-  induction hφ using Submodule.iSup_induction' with
-  | mem χ ψ hψ =>
-    rcases eq_or_ne ψ 0 with rfl | hψ0
-    · rw [map_zero]; exact zero_mem _
-    have hχ : ⨅ y, (T y).eigenspace (χ y) ≠ ⊥ := fun h0 => hψ0 <| by
-      have h := (Module.End.iInfEigenspaceDualMapEquiv hT χ).injective (a₁ := ⟨ψ, hψ⟩) (a₂ := 0)
-        (LinearMap.ext fun v => by
-          have hv : v = 0 := Subtype.ext ((Submodule.eq_bot_iff _).mp h0 v v.property)
-          rw [hv, map_zero, map_zero])
-      exact congrArg Subtype.val h
-    obtain ⟨mu, rfl⟩ := hbot hχ
-    refine Submodule.mem_iSup_of_mem (-mu) ?_
-    rw [weightSpace_dual_eq_comap, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply]
-    exact hψ
-  | zero => rw [map_zero]; exact zero_mem _
-  | add ψ ψ' _ _ h h' => rw [map_add]; exact add_mem h h'
+  intro φ _
+  simpa using h (Submodule.mem_top (x := dualEquiv K U M φ))
 
 /-- The dual of a finite-dimensional type-1 weight module is a type-1 weight module, for every
 `q`. -/
 theorem IsTypeOneWeightModule.dual_of_finite [Module.Finite K M]
     (hM : IsTypeOneWeightModule D q M) :
-    IsTypeOneWeightModule D q (BialgebraModule.Dual K U M) := by
-  refine hM.dual ?_
-  let T : Y → End K M := fun y => DistribSMul.toLinearMap K M (k D q y)
-  have h : {χ : Y → K | ⨅ y, (T y).eigenspace (χ y) ≠ ⊥}.Finite :=
-    WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_iInf_eigenspace T)
-  refine ((h.image fun χ => ⨅ y, (T y).eigenspace (χ y)).insert ⊥).subset ?_
-  rintro _ ⟨lam, rfl⟩
-  rcases eq_or_ne (weightSpace D q M lam) ⊥ with h0 | h0
-  · exact Or.inl h0
-  · rw [weightSpace_eq_iInf_eigenspace] at h0
-    exact Or.inr ⟨_, h0, (weightSpace_eq_iInf_eigenspace lam).symm⟩
+    IsTypeOneWeightModule D q (BialgebraModule.Dual K U M) :=
+  hM.dual finite_range_weightSpace
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Dual.Annihilator
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Order.SupIndep
 
 /-!
 # Joint eigenspaces of the transposes of a spanning family
@@ -23,8 +24,6 @@ the transpose.
 
 ## Main results
 
-* `Module.End.isCompl_iInf_eigenspace`: `V_χ` and the sum of the other joint eigenspaces are
-  complementary.
 * `Module.End.iInf_eigenspace_dualMap_eq_dualAnnihilator`: the joint eigenspace of the transposes
   is an annihilator.
 * `Module.End.iInfEigenspaceDualMapEquiv`: it is the dual of `V_χ`, by restriction.
@@ -38,18 +37,6 @@ namespace Module.End
 
 variable {R V ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup V] [Module R V]
   {f : ι → End R V}
-
-/-- If `V` is torsion-free and the joint eigenspaces of a family span, each has the sum of the
-others as a complement. -/
-theorem isCompl_iInf_eigenspace [Module.IsTorsionFree R V]
-    (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) (χ : ι → R) :
-    IsCompl (⨅ i, (f i).eigenspace (χ i)) (⨆ (ψ) (_ : ψ ≠ χ), ⨅ i, (f i).eigenspace (ψ i)) := by
-  refine ⟨TauCeti.iSupIndep_iInf_eigenspace f χ, codisjoint_iff.mpr (eq_top_iff.mpr ?_)⟩
-  rw [← hf]
-  refine iSup_le fun ψ => ?_
-  rcases eq_or_ne ψ χ with rfl | h
-  · exact le_sup_left
-  · exact le_sup_of_le_right (le_iSup₂_of_le ψ h le_rfl)
 
 /-- If the joint eigenspaces of a family span, the joint eigenspace of the transposes for `χ`
 consists of the functionals vanishing on every joint eigenspace for `ψ ≠ χ`. -/
@@ -84,7 +71,8 @@ noncomputable def iInfEigenspaceDualMapEquiv [Module.IsTorsionFree R V]
     (⨅ i, eigenspace (f i).dualMap (χ i) : Submodule R (Dual R V)) ≃ₗ[R]
       Dual R (⨅ i, (f i).eigenspace (χ i) : Submodule R V) :=
   (LinearEquiv.ofEq _ _ (iInf_eigenspace_dualMap_eq_dualAnnihilator hf χ)).trans
-    (Submodule.dualAnnihilatorEquivOfIsCompl _ _ (isCompl_iInf_eigenspace hf χ))
+    (Submodule.dualAnnihilatorEquivOfIsCompl _ _
+      ((TauCeti.iSupIndep_iInf_eigenspace f).isCompl_biSup_ne hf χ))
 
 /-- The identification `Module.End.iInfEigenspaceDualMapEquiv` is restriction of functionals. -/
 @[simp]
@@ -96,6 +84,16 @@ theorem iInfEigenspaceDualMapEquiv_apply [Module.IsTorsionFree R V]
   rw [iInfEigenspaceDualMapEquiv, LinearEquiv.trans_apply,
     Submodule.dualAnnihilatorEquivOfIsCompl_apply, LinearEquiv.coe_ofEq_apply]
 
+/-- If the joint eigenspaces of a family span and the one for `χ` is zero, the joint eigenspace of
+the transposes for `χ` is zero. -/
+theorem iInf_eigenspace_dualMap_eq_bot [Module.IsTorsionFree R V]
+    (hf : ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) = ⊤) {χ : ι → R}
+    (h : ⨅ i, (f i).eigenspace (χ i) = ⊥) : ⨅ i, eigenspace (f i).dualMap (χ i) = ⊥ := by
+  have hc := (TauCeti.iSupIndep_iInf_eigenspace f).isCompl_biSup_ne hf χ
+  rw [h] at hc
+  rw [iInf_eigenspace_dualMap_eq_dualAnnihilator hf, eq_top_of_isCompl_bot hc.symm,
+    Submodule.dualAnnihilator_top]
+
 /-- If the joint eigenspaces of a family span and only finitely many are nonzero, the joint
 eigenspaces of the transposes span the dual. -/
 theorem iSup_iInf_eigenspace_dualMap_eq_top [Module.IsTorsionFree R V]
@@ -103,9 +101,10 @@ theorem iSup_iInf_eigenspace_dualMap_eq_top [Module.IsTorsionFree R V]
     (hfin : {χ : ι → R | ⨅ i, (f i).eigenspace (χ i) ≠ ⊥}.Finite) :
     ⨆ χ : ι → R, ⨅ i, eigenspace (f i).dualMap (χ i) = ⊤ := by
   refine Submodule.eq_top_iff'.mpr fun φ => ?_
-  let π : (ι → R) → End R V := fun χ => Submodule.projection _ _ (isCompl_iInf_eigenspace hf χ)
   -- `φ` is the sum of its compositions with the projections to the nonzero joint eigenspaces.
-  have hφ : φ = ∑ χ ∈ hfin.toFinset, φ ∘ₗ π χ := by
+  have hφ : φ = ∑ χ ∈ hfin.toFinset,
+      φ ∘ₗ Submodule.projection _ _
+        ((TauCeti.iSupIndep_iInf_eigenspace f).isCompl_biSup_ne hf χ) := by
     ext v
     have hv : v ∈ ⨆ χ : ι → R, ⨅ i, (f i).eigenspace (χ i) := hf ▸ Submodule.mem_top
     induction hv using Submodule.iSup_induction' with
