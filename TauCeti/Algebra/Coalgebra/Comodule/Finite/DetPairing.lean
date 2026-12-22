@@ -237,7 +237,10 @@ theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) 
     rw [detCup_apply, one_smul, map_sub, detCap_one_tmul, detCap_zero_tmul, b.repr_self,
       b.repr_self]
     norm_num
-  exact hom_ext_toLinearMap (LinearMap.ext_ring hc)
+  refine hom_ext_toLinearMap (LinearMap.ext_ring ?_)
+  rw [toLinearMap_comp, LinearMap.comp_apply, hom_smul, ComoduleCat.toLinearMap_smul,
+    toLinearMap_id, LinearMap.smul_apply, LinearMap.id_apply]
+  exact hc
 
 end FGComoduleCat
 
