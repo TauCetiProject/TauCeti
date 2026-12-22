@@ -139,15 +139,11 @@ private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_twist [X.IsCu
       ((determinant X r).obj F).eulerDegree k - vectorBundleDegree k F =
         ((determinant X r).obj (F.twist hI.toInvertibleSheaf)).eulerDegree k -
           vectorBundleDegree k (F.twist hI.toInvertibleSheaf) := by
-    have : Mono ((tensorLeft F.obj.obj).map I.sheafι) := by
-      simpa using (I.shortExact_tensor_toPushforwardSubscheme F.obj.obj).mono_f
     have h : (F.twist hI.toInvertibleSheaf).obj.obj = F.obj.obj ⊗ I.sheaf := by
       rw [twist_obj_obj, Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
-    -- The inclusion `F(-D) = F ⊗ I ⟶ F ⊗ 𝒪_X ≅ F`.
+    -- The inclusion `F(-D) = F ⊗ I ⟶ F`.
     let ι : (F.twist hI.toInvertibleSheaf).obj.obj ⟶ F.obj.obj :=
-      eqToHom h ≫ (tensorLeft F.obj.obj).map I.sheafι ≫
-        (eqToIso (congrArg (F.obj.obj ⊗ ·) (TauCeti.SheafOfModules.tensorUnit_eq X.sheaf).symm) ≪≫
-          ρ_ F.obj.obj).hom
+      eqToHom h ≫ I.tensorSheafι F.obj.obj
     have : Mono (ObjectProperty.homMk (ObjectProperty.homMk ι) :
         F.twist hI.toInvertibleSheaf ⟶ F).hom.hom := by
       rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]

@@ -20,6 +20,9 @@ with `E` gives the short exact sequence
 
 `0 → E ⊗ I → E ⊗ 𝒪_X → E ⊗ i_*𝒪_{V(I)} → 0`.
 
+In particular the inclusion `E ⊗ I ⟶ E` (`Scheme.IdealSheafData.tensorSheafι`) is a monomorphism
+(`Scheme.IdealSheafData.mono_tensorSheafι`).
+
 The target retains the scheme structure of the closed subscheme, including nilpotents. This
 sequence is used to prescribe restrictions of global sections, and in particular jets along
 nonreduced effective divisors. No finiteness or regularity of the closed subscheme is needed.
@@ -62,6 +65,17 @@ theorem shortExact_tensor_toPushforwardSubscheme (E : X.Modules)
     [E.IsLocallyFree] [E.IsFiniteType] :
     ((ShortComplex.mk _ _ I.sheafι_toPushforwardSubscheme).map (tensorLeft E)).ShortExact :=
   Scheme.Modules.shortExact_map_tensorLeft E I.shortExact_toPushforwardSubscheme
+
+/-- The inclusion `E ⊗ I ⟶ E ⊗ 𝒪_X ≅ E` of the tensor product of a sheaf of modules `E` with the
+ideal sheaf `I`. -/
+def tensorSheafι (E : X.Modules) : E ⊗ I.sheaf ⟶ E :=
+  E ◁ I.sheafι ≫ (ρ_ E).hom
+
+/-- For a finite locally free sheaf `E`, the inclusion `E ⊗ I ⟶ E` is a monomorphism. -/
+instance mono_tensorSheafι (E : X.Modules) [E.IsLocallyFree] [E.IsFiniteType] :
+    Mono (I.tensorSheafι E) := by
+  have : Mono (E ◁ I.sheafι) := (I.shortExact_tensor_toPushforwardSubscheme E).mono_f
+  exact inferInstanceAs (Mono (E ◁ I.sheafι ≫ (ρ_ E).hom))
 
 /-- Sections of a finite locally free sheaf restrict surjectively to a closed subscheme
 if first cohomology of its tensor product with the ideal sheaf vanishes. -/
@@ -210,10 +224,7 @@ theorem finrank_cohomology_zero_tensorIdeal_lt (k : Type u) [Field k]
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
     Module.finrank k (Cohomology (M ⊗ I.sheaf) 0) < Module.finrank k (Cohomology M 0) := by
   let j : M ⊗ I.sheaf ⟶ M := M ◁ I.sheafι ≫ (ρ_ M).hom
-  have : Mono j := by
-    have hmono := (I.shortExact_tensor_toPushforwardSubscheme M).mono_f
-    have : Mono (M ◁ I.sheafι) := hmono
-    exact inferInstanceAs (Mono (M ◁ I.sheafι ≫ (ρ_ M).hom))
+  have : Mono j := inferInstanceAs (Mono (I.tensorSheafι M))
   let j₀ := cohomologyMapBaseLinear k X j 0
   have hjinj : Function.Injective j₀ := by
     dsimp only [j₀]
