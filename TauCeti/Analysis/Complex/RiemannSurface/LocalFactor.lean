@@ -11,6 +11,7 @@ public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Analysis.Normed.Module.RCLike.Real
 public import Mathlib.Topology.WithTopology
+public import Mathlib.Geometry.Manifold.Complex
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -118,32 +119,21 @@ theorem eventually_eq_of_mdifferentiableOn_norm_eq_one {V : Set X} {h : X → �
     (hVopen : IsOpen V) (hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h V)
     (hnorm : ∀ x ∈ V, ‖h x‖ = 1) {x : X} (hx : x ∈ V) :
     ∀ᶠ y in 𝓝 x, h y = h x := by
-  by_contra hnot
-  have hH : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) h y := by
-    filter_upwards [hVopen.mem_nhds hx] with y hy
-    exact hh.mdifferentiableAt (hVopen.mem_nhds hy)
-  have hcont : ContinuousAt h x := hh.continuousOn.continuousAt (hVopen.mem_nhds hx)
-  have hnotConst : ¬ EventuallyConst h (𝓝 x) := by
-    intro hconst
-    obtain ⟨c, hc⟩ := eventuallyConst_iff_exists_eventuallyEq.1 hconst
-    have hcx : c = h x := by
-      have h1 : Tendsto h (𝓝 x) (𝓝 c) := tendsto_const_nhds.congr' hc.symm
-      exact (tendsto_nhds_unique hcont.tendsto h1).symm
-    apply hnot
-    filter_upwards [hc] with y hy
-    rw [hy, hcx]
-  have hopen := nhds_le_map_nhds_of_not_eventuallyConst hH hnotConst
-  have hImageMem : h '' V ∈ map h (𝓝 x) := by
-    rw [Filter.mem_map]
-    exact Filter.mem_of_superset (hVopen.mem_nhds hx) (subset_preimage_image h V)
-  have hsphereMem : Metric.sphere (0 : ℂ) 1 ∈ 𝓝 (h x) :=
-    Filter.mem_of_superset (hopen hImageMem) fun z hz => by
-      rcases hz with ⟨y, hy, rfl⟩
-      simpa [Metric.mem_sphere] using hnorm y hy
-  have hxInterior : h x ∈ interior (Metric.sphere (0 : ℂ) 1) :=
-    mem_interior_iff_mem_nhds.2 hsphereMem
-  rw [interior_sphere' (0 : ℂ) 1] at hxInterior
-  exact hxInterior
+  classical
+  have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace ℂ X
+  let C : Set X := connectedComponentIn V x
+  have hCopen : IsOpen C := hVopen.connectedComponentIn
+  have hCpre : IsPreconnected C := isPreconnected_connectedComponentIn
+  have hCsub : C ⊆ V := connectedComponentIn_subset V x
+  have hxC : x ∈ C := mem_connectedComponentIn hx
+  have hhC : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h C := hh.mono hCsub
+  have hmax : IsMaxOn (norm ∘ h) C x := by
+    refine isMaxOn_iff.mpr fun y hy => ?_
+    change ‖h y‖ ≤ ‖h x‖
+    rw [hnorm y (hCsub hy), hnorm x hx]
+  have hconst := hhC.eqOn_of_isPreconnected_of_isMaxOn_norm hCpre hCopen hxC hmax
+  filter_upwards [hCopen.mem_nhds hxC] with y hy
+  exact hconst hy
 
 /-- A holomorphic function on a preconnected open set which has constant norm `1` is constant. -/
 theorem eq_const_of_mdifferentiableOn_norm_eq_one {V : Set X} {h : X → ℂ}
@@ -153,42 +143,12 @@ theorem eq_const_of_mdifferentiableOn_norm_eq_one {V : Set X} {h : X → ℂ}
   classical
   rcases V.eq_empty_or_nonempty with rfl | hne
   · exact ⟨1, norm_one, fun _ hx => hx.elim⟩
-  -- At each point of `V`, `h` is locally constant, since a nonconstant holomorphic map is open and
-  -- cannot map a neighbourhood into the unit circle.
-  have hloc (x : X) (hx : x ∈ V) : ∀ᶠ y in 𝓝 x, h y = h x :=
-    eventually_eq_of_mdifferentiableOn_norm_eq_one hVopen hh hnorm hx
   obtain ⟨x0, hx0⟩ := hne
-  let c := h x0
-  refine ⟨c, hnorm x0 hx0, ?_⟩
-  let S : Set X := {x | x ∈ V ∧ h x = c}
-  have hSopen : IsOpen S := by
-    rw [isOpen_iff_mem_nhds]
-    intro x hx
-    filter_upwards [hloc x hx.1, hVopen.mem_nhds hx.1] with y hy hyV
-    exact ⟨hyV, hy.trans hx.2⟩
-  have hScopen : IsOpen (V \ S) := by
-    rw [isOpen_iff_mem_nhds]
-    rintro x ⟨hxV, hxS⟩
-    have hne' : h x ≠ c := by
-      intro h
-      exact hxS ⟨hxV, h⟩
-    filter_upwards [hloc x hxV, hVopen.mem_nhds hxV] with y hy hyV
-    refine ⟨hyV, fun hyS => hne' ?_⟩
-    rw [hyS.2] at hy
-    exact hy.symm
-  have hsub : V ⊆ S ∪ (V \ S) := fun x hx => by
-    by_cases hxc : h x = c
-    · exact Or.inl ⟨hx, hxc⟩
-    · exact Or.inr ⟨hx, fun h => hxc h.2⟩
-  have hdisj : Disjoint S (V \ S) := by
-    rw [Set.disjoint_left]
-    intro x hx hx'
-    exact hx'.2 hx
-  have hVsub : V ⊆ S :=
-    have hmem : (V ∩ S).Nonempty := ⟨x0, by simp [S, c, hx0]⟩
-    IsPreconnected.subset_left_of_subset_union hSopen hScopen hdisj hsub
-      hmem hVpre
-  exact fun x hx => (hVsub hx).2
+  have hmax : IsMaxOn (norm ∘ h) V x0 := by
+    refine isMaxOn_iff.mpr fun y hy => ?_
+    change ‖h y‖ ≤ ‖h x0‖
+    rw [hnorm y hy, hnorm x0 hx0]
+  exact ⟨h x0, hnorm x0 hx0, hh.eqOn_of_isPreconnected_of_isMaxOn_norm hVpre hVopen hx0 hmax⟩
 
 namespace IsLocalFactor
 
