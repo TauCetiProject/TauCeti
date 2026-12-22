@@ -160,7 +160,7 @@ variable [Module.Free K W] [Module.Finite K W]
 
 /-- The isometry of a full hyperbolic family, one of `n` pairs in a free module of rank `2n`, is
 bijective. -/
-theorem bijective_splitEvenFormIsometry (h : IsHyperbolicFamily q e f)
+theorem splitEvenFormIsometry_bijective (h : IsHyperbolicFamily q e f)
     (hn : finrank K W = 2 * n) : Function.Bijective h.splitEvenFormIsometry := by
   rcases subsingleton_or_nontrivial K with hK | hK
   · have : Subsingleton W := Module.subsingleton K W
@@ -183,7 +183,7 @@ noncomputable def isometryEquivSplitEvenForm (h : IsHyperbolicFamily q e f)
     (hn : finrank K W = 2 * n) : q.IsometryEquiv (splitEvenForm K n) :=
   IsometryEquiv.symm
     { toLinearEquiv := LinearEquiv.ofBijective h.splitEvenFormIsometry.toLinearMap
-        (h.bijective_splitEvenFormIsometry hn)
+        (h.splitEvenFormIsometry_bijective hn)
       map_app' := h.splitEvenFormIsometry.map_app }
 
 /-- The inverse of the splitting given by a full hyperbolic family is the isometry of the
