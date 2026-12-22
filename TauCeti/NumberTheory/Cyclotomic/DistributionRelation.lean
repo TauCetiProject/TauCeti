@@ -322,8 +322,8 @@ theorem IsPrimitiveRoot.minpoly_adjoin_pow_eq_X_pow_sub_C_of_dvd
   let N := F⟮ζ⟯
   have hEN : E ≤ N := adjoin_simple_le_iff.mpr (pow_mem (mem_adjoin_simple_self F ζ) ℓ)
   let : Algebra E N := (inclusion hEN).toAlgebra
-  have : IsScalarTower F E N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E N M := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower F E N := Subalgebra.inclusion.isScalarTower_left hEN F
+  have : IsScalarTower E N M := Subalgebra.inclusion.isScalarTower_right hEN M
   have hℓ : 0 < ℓ := Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)
   have : NeZero ℓ := ⟨hℓ.ne'⟩
   have : NeZero (m * ℓ) := ⟨mul_ne_zero (NeZero.ne m) hℓ.ne'⟩

@@ -9,15 +9,13 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.Analysis.Normed.Field.DiscreteNorm
 public import TauCeti.RingTheory.RootsOfUnity.Ultrametric
-public import Mathlib.FieldTheory.NormalizedTrace
-public import Mathlib.Topology.Algebra.Valued.NormedValued
+public import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
-import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.FieldTheory.Trace
 
 /-!
@@ -26,29 +24,29 @@ import TauCeti.FieldTheory.Trace
 Let `K` be a characteristic-zero ultrametric field whose norm defines a rank-one discrete
 valuation with uniformizer `p`. We use irreducibility of the `p`-power cyclotomic polynomials
 over `K` from `TauCeti.NumberTheory.Cyclotomic.Irreducible`. For any algebraic normed extension `L`
-containing the roots of unity of `p`-power order, the normalized trace to `K` is bounded by
-`‖p‖⁻¹` on `K(μ_{p^∞})`.
+containing the roots of unity of `p`-power order, the normalized trace to `K` loses at most the
+factor `‖p‖⁻¹` on `K(μ_{p^∞})`.
 
-When `K` is complete and `L/K` normal, write `K_n = K(μ_{p^(n+1)})`. A primitive root `ζ`
+When `K` is complete, write `K_n = K(μ_{p^(n+1)})`. A primitive root `ζ`
 at level `n+1` has minimal polynomial `X^p - ζ^p` over `K_n`. The normalized trace to `K_n`
-of `(ζ - 1)^j` for `j < p` equals `(-1)^j`. The terms in the relative expansion of an element
-of `K_{n+1}` in powers of `ζ - 1` have distinct norms, so the trace loses at most the factor
-`‖p‖^(-1/p^(n+1))`. Composing the traces yields the uniform bound
+of `(ζ - 1)^j` for `j < p` equals `(-1)^j`. The nonzero terms in the relative expansion of an
+element of `K_{n+1}` in powers of `ζ - 1` below `p` have pairwise distinct norms, so the trace
+loses at most the factor `‖p‖^(-1/p^(n+1))`. Composing the traces yields the uniform bound
 `‖p‖^(-1/(p^n*(p-1)))` on the entire tower. No hypothesis on the cardinality of the
 residue field is required.
 
 ## Main results
 
-* `TauCeti.normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible`: over a normal
+* `TauCeti.normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible`: over an algebraic
   extension with irreducible `p^(n+2)`-th cyclotomic polynomial, the relative normalized trace
-  of `(ζ - 1)^j` is `(-1)^j` for `j < p`.
+  of `(ζ - 1)^j` is `(-1)^j` for `j < p` (in `NormalizedTrace.Basic`).
 * `TauCeti.norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer`: the normalized
-  trace to the base of an algebraic extension has norm bounded by `‖p‖⁻¹` on the tower.
+  trace to the base of an algebraic extension loses at most the factor `‖p‖⁻¹` on the tower.
 * `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer`: over a complete
-  base and a normal extension, the normalized trace from level `n+1` to `n` has norm bounded
-  by `‖p‖^(-1/p^(n+1))`.
+  base and an algebraic extension, the normalized trace from level `n+1` to `n` loses at most
+  the factor `‖p‖^(-1/p^(n+1))`.
 * `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer`: under the same
-  hypotheses, the trace to level `n` has norm bounded by `‖p‖^(-1/(p^n*(p-1)))` on the tower.
+  hypotheses, the trace to level `n` loses at most the factor `‖p‖^(-1/(p^n*(p-1)))` on the tower.
 * `TauCeti.norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer`: the intrinsic bound on the
   algebraic tower for the generic completed normalized-trace construction
 
@@ -85,98 +83,24 @@ private theorem inv_pow_mul_sub_one_eq (p : ℕ) (hp : 1 < p) (n : ℕ) :
   field_simp
   ring
 
-/-- Recover a coefficient from a bound on the norm of its highest allowed power term. -/
-private theorem norm_le_mul_norm_smul_pow_of_le_one {F E : Type*} [NormedField F] [NormedField E]
-    [Algebra F E] (b : F) {π : E} {i e : ℕ} {C : ℝ}
-    (hb : ‖algebraMap F E b‖ = ‖b‖) (hπ1 : ‖π‖ ≤ 1) (hie : i ≤ e)
-    (hπC : ‖π‖ ^ e * C = 1) : ‖b‖ ≤ C * ‖b • π ^ i‖ := by
-  have hprod : 0 < ‖π‖ ^ e * C := hπC.symm ▸ zero_lt_one
-  have hC : 0 < C := pos_of_mul_pos_right hprod (pow_nonneg (norm_nonneg _) _)
-  rw [Algebra.smul_def, norm_mul, norm_pow, hb]
-  calc
-    ‖b‖ = ‖b‖ * ‖π‖ ^ e * C := by rw [mul_assoc, hπC, mul_one]
-    _ ≤ ‖b‖ * ‖π‖ ^ i * C := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (norm_nonneg _) hπ1 hie) (norm_nonneg _))
-      hC.le
-    _ = _ := mul_comm _ C
-
-section RelativeTrace
-
-variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L]
-  [CharZero K] [Normal K L]
-
-/-- The relative normalized trace kills the strictly positive powers below p of a primitive
-root at the next cyclotomic level. -/
-theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
-    {n k : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 2)))
-    (hirr : Irreducible (cyclotomic (p ^ (n + 2)) K)) (hk0 : 0 < k) (hkp : k < p) :
-    normalizedTrace K⟮ζ ^ p⟯ L (ζ ^ k) = 0 := by
-  let E := K⟮ζ ^ p⟯
-  let μ : E := ⟨ζ ^ p, mem_adjoin_simple_self K (ζ ^ p)⟩
-  have hμ : IsPrimitiveRoot μ (p ^ (n + 1)) := by
-    apply IsPrimitiveRoot.of_map_of_injective (f := algebraMap E L) _ (algebraMap E L).injective
-    exact hζ.pow (pow_pos (Fact.out : p.Prime).pos _) (pow_succ' p (n + 1))
-  let ξ : E := μ ^ p ^ n
-  have hξ : IsPrimitiveRoot ξ p :=
-    hμ.pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
-  obtain ⟨τ, hτ⟩ : ∃ τ : L ≃ₐ[E] L, τ ζ = ζ * ξ := minpoly.exists_algEquiv_of_root'
-    (by
-      have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
-      have hζ' : IsPrimitiveRoot ζ (p ^ (n + 1) * p) := by simpa [pow_succ] using hζ
-      have hirr' : Irreducible (cyclotomic (p ^ (n + 1) * p) K) := by
-        simpa [pow_succ] using hirr
-      have hmin := hζ'.minpoly_adjoin_pow_eq_X_pow_sub_C_of_dvd hirr'
-        (dvd_pow_self p (Nat.succ_ne_zero n))
-      rw [hmin]
-      simp [E, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one])
-  have h := normalizedTrace_map E L (τ : L →ₐ[E] L) (ζ ^ k)
-  rw [AlgEquiv.coe_toAlgHom, map_pow, hτ, mul_pow, mul_comm (ζ ^ k),
-    show ((ξ : L) ^ k) = algebraMap E L (ξ ^ k) by simp, ← Algebra.smul_def, map_smul,
-    smul_eq_mul] at h
-  have hne : ξ ^ k ≠ 1 := hξ.pow_ne_one_of_pos_of_lt hk0.ne' hkp
-  have : (ξ ^ k - 1) * normalizedTrace E L (ζ ^ k) = 0 := by rw [sub_mul, h, one_mul, sub_self]
-  exact (mul_eq_zero.mp this).resolve_left (sub_ne_zero.mpr hne)
-
-/-- The relative normalized trace of the j-th power of ζ − 1 is (−1)^j for j < p. -/
-theorem normalizedTrace_primitiveRoot_succ_sub_one_pow_of_irreducible
-    {n j : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ (p ^ (n + 2)))
-    (hirr : Irreducible (cyclotomic (p ^ (n + 2)) K)) (hj : j < p) :
-    normalizedTrace K⟮ζ ^ p⟯ L ((ζ - 1) ^ j) = (-1) ^ j := by
-  let E := K⟮ζ ^ p⟯
-  have hdeg : ((X - C (1 : E)) ^ j).natDegree < p := by
-    rwa [natDegree_pow, natDegree_X_sub_C, mul_one]
-  have h := aeval_eq_sum_range' hdeg ζ
-  rw [map_pow, map_sub, aeval_X, aeval_C, map_one] at h
-  rw [h, map_sum, Finset.sum_eq_single 0 (fun i hi hi0 ↦ by
-      rw [map_smul, normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible p K L hζ hirr
-        (Nat.pos_of_ne_zero hi0) (Finset.mem_range.mp hi), smul_zero])
-    (fun h ↦ absurd (Finset.mem_range.mpr (Fact.out : p.Prime).pos) h)]
-  rw [pow_zero, map_smul, ← map_one (algebraMap E L), normalizedTrace_algebraMap_apply_eq_self,
-    smul_eq_mul, mul_one, coeff_zero_eq_eval_zero]
-  simp
-
-end RelativeTrace
-
 section Normed
 
-variable (p : ℕ) [Fact p.Prime] (K L : Type*) [NormedField K] [NormedField L]
-  [IsUltrametricDist K] [IsUltrametricDist L] [NormedAlgebra K L] [CharZero K]
+variable (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K]
+  [IsUltrametricDist K] [CharZero K]
   [(NormedField.valuation (K := K)).IsRankOneDiscrete]
 
 local notation "v" => (NormedField.valuation (K := K))
 
-variable (hp : (NormedField.valuation (K := K)).IsUniformizer (p : K))
-include hp
-
-omit hp [IsUltrametricDist K] [(NormedField.valuation (K := K)).IsRankOneDiscrete] in
+omit [IsUltrametricDist K] [(NormedField.valuation (K := K)).IsRankOneDiscrete] in
 private theorem norm_p_pos : 0 < ‖(p : K)‖ :=
   norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
 
 section Algebraic
 
-variable [Algebra.IsAlgebraic K L]
+variable (L : Type*) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+variable (hp : (NormedField.valuation (K := K)).IsUniformizer (p : K))
+include hp
 
-omit [IsUltrametricDist L] in
 /-- The normalized trace of a p-power root of unity to an unramified base has norm at most one. -/
 theorem norm_normalizedTrace_le_one_of_pow_eq_one_of_isUniformizer {ζ : L} {n : ℕ}
     (hζ : ζ ^ p ^ n = 1) : ‖normalizedTrace K L ζ‖ ≤ 1 := by
@@ -200,7 +124,6 @@ theorem norm_normalizedTrace_le_one_of_pow_eq_one_of_isUniformizer {ζ : L} {n :
       (hp.norm_lt_one) hcop]
   · simp
 
-omit [IsUltrametricDist L] in
 /-- The normalized traces of powers of the difference from one of a p-power root of unity
 are bounded by one over an unramified base. -/
 theorem norm_normalizedTrace_sub_one_pow_le_one_of_isUniformizer {ζ : L} {n : ℕ}
@@ -217,9 +140,13 @@ theorem norm_normalizedTrace_sub_one_pow_le_one_of_isUniformizer {ζ : L} {n : �
 
 end Algebraic
 
-section Normal
+variable (L : Type*) [NormedField L] [IsUltrametricDist L] [NormedAlgebra K L]
+variable (hp : (NormedField.valuation (K := K)).IsUniformizer (p : K))
+include hp
 
-variable [Normal K L]
+section Relative
+
+variable [Algebra.IsAlgebraic K L]
 
 variable [CompleteSpace K]
 
@@ -293,12 +220,11 @@ theorem norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer
     (by rw [IntermediateField.algebraMap_apply, AddSubgroupClass.coe_norm])
     hπ1 (Nat.le_sub_one_of_lt hip) hπC
 
-variable [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
-
 /-- The normalized trace from the roots of order p^(n+2) to the level of order p^(n+1)
-has norm bounded by the inverse norm of p to the power 1 / p^(n+1). -/
+loses at most the inverse norm of p to the power 1 / p^(n+1). -/
 theorem norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer
-    (n : ℕ) {x : L} (hx : x ∈ IntermediateField.adjoin K {z : L | z ^ p ^ (n + 2) = 1}) :
+    (n : ℕ) [HasEnoughRootsOfUnity L (p ^ (n + 2))] {x : L}
+    (hx : x ∈ IntermediateField.adjoin K {z : L | z ^ p ^ (n + 2) = 1}) :
     ‖normalizedTrace (IntermediateField.adjoin K {z : L | z ^ p ^ (n + 1) = 1}) L x‖ ≤
       (‖(p : K)‖⁻¹) ^ ((p : ℝ) ^ (n + 1))⁻¹ * ‖x‖ := by
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ (n + 2))
@@ -307,6 +233,8 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer
   rw [← hμ.adjoin_singleton_eq_adjoin_nth_roots]
   rw [← hζ.adjoin_singleton_eq_adjoin_nth_roots] at hx
   exact norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer p K L hp hζ hx
+
+variable [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
 
 /-- The normalized traces from the cyclotomic tower to the level generated by the roots
 of order p^(n+1) are uniformly bounded. The bound tends to one as n increases. -/
@@ -350,9 +278,13 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
           rw [← mul_assoc, ← Real.rpow_add (zero_lt_one.trans hc),
             ← inv_pow_mul_sub_one_eq p (Fact.out : p.Prime).one_lt]
 
-end Normal
+end Relative
 
-variable [Algebra.IsAlgebraic K L] [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
+variable [∀ n, HasEnoughRootsOfUnity L (p ^ n)]
+
+section Ambient
+
+variable [Algebra.IsAlgebraic K L]
 
 /-- Tate's normalized trace bound on the cyclotomic tower over a discretely normed base
 whose uniformizer is p. The bound is the inverse norm of p. -/
@@ -387,12 +319,24 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer {z : L}
       norm_le_mul_norm_smul_pow_of_le_one (a i) (norm_algebraMap' L _) hπ1 hie
         (by rw [hπe, mul_inv_cancel₀ hp0.ne'])
 
+end Ambient
+
 /-- The uniformizer-base trace bound on the algebraic cyclotomic tower itself. -/
 theorem norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer
     (x : cyclotomicTower p K L) :
     ‖normalizedTrace K (cyclotomicTower p K L) x‖ ≤ ‖(p : K)‖⁻¹ * ‖x‖ := by
-  simpa [← Algebra.normalizedTrace_intermediateField K L x] using
-    norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer p K L hp x.property
+  let E := cyclotomicTower p K L
+  let : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  let : IsCyclotomicExtension (Set.range (p ^ · : ℕ → ℕ)) K E :=
+    isCyclotomicExtension_cyclotomicTower p K L
+  let : Algebra.IsIntegral K E := IsCyclotomicExtension.integral (Set.range (p ^ · : ℕ → ℕ)) K E
+  apply norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer p K E hp
+  have hx := IsCyclotomicExtension.adjoin_roots (S := Set.range (p ^ · : ℕ → ℕ)) (A := K) x
+  rw [cyclotomicTower_def, ← IntermediateField.mem_toSubalgebra]
+  apply (IntermediateField.algebra_adjoin_le_adjoin K _)
+  refine Algebra.adjoin_mono (fun y hy ↦ ?_) hx
+  obtain ⟨_, ⟨n, rfl⟩, -, hy⟩ := hy
+  exact ⟨n, hy⟩
 
 end Normed
 

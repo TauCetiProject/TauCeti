@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
 import TauCeti.RingTheory.PowerBasis
@@ -314,7 +315,7 @@ theorem minpoly_compatibleCyclotomicRoot_succ (m : ℕ) :
     minpoly.algebraMap_eq (algebraMap (padicCyclotomicField p Ω (m + 1)) Ω).injective,
     minpoly_root_succ]
 
-open IntermediateField in
+open _root_.IntermediateField in
 /-- Every element of `ℚ_p(ρ (m + 1))` is a combination `∑_{i < p} bᵢ ρ (m + 1) ^ i` with
 coefficients `bᵢ` in `ℚ_p(ρ m)`. -/
 theorem exists_sum_mul_compatibleCyclotomicRoot_succ_pow_eq (m : ℕ) {x : Ω}
@@ -323,11 +324,10 @@ theorem exists_sum_mul_compatibleCyclotomicRoot_succ_pow_eq (m : ℕ) {x : Ω}
       (b i : Ω) * compatibleCyclotomicRoot p Ω (m + 1) ^ i = x := by
   let E := padicCyclotomicField p Ω m
   let ζ := compatibleCyclotomicRoot p Ω (m + 1)
-  have hmem : x ∈ E⟮ζ⟯ := by
+  have hmem : x ∈ IntermediateField.adjoin E {ζ} := by
     rw [padicCyclotomicField_def] at hx
-    exact (IntermediateField.mem_restrictScalars ℚ_[p]).mp
-      ((adjoin_simple_le_iff.mpr
-        ((IntermediateField.mem_restrictScalars ℚ_[p]).mpr (mem_adjoin_simple_self E ζ))) hx)
+    simpa only [adjoin_adjoin_right, SetLike.mem_coe] using
+      subset_adjoin E (IntermediateField.adjoin ℚ_[p] {ζ} : Set Ω) hx
   have hroot : aeval ζ (X ^ p - C (root p Ω m)) = 0 := by simp [ζ]
   obtain ⟨b, hb⟩ := TauCeti.Algebra.exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval
     (monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero) hroot hmem

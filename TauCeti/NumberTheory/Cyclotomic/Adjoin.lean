@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
-import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -61,11 +61,12 @@ theorem IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq {K L : Type*} [Field K] [
     (hz : z ∈ IntermediateField.adjoin K {y : L | y ^ m = 1}) :
     ∃ a : ℕ → K, ∑ i ∈ Finset.range m.totient, a i • (ζ - 1) ^ i = z := by
   classical
-  have hζmem : ζ ∈ K⟮ζ - 1⟯ := by
-    simpa using add_mem (mem_adjoin_simple_self K (ζ - 1)) (one_mem K⟮ζ - 1⟯)
   have hmem : z ∈ K⟮ζ - 1⟯ := by
-    rw [← hζ.adjoin_singleton_eq_adjoin_nth_roots] at hz
-    exact (adjoin_simple_le_iff.mpr hζmem) hz
+    rw [show K⟮ζ - 1⟯ = K⟮ζ⟯ by
+      simpa only [map_neg, map_one, sub_eq_add_neg] using
+        (adjoin_simple_add_algebraMap ζ (-1 : K)),
+      hζ.adjoin_singleton_eq_adjoin_nth_roots]
+    exact hz
   have hroot : aeval (ζ - 1 + 1) (cyclotomic m K) = 0 := by
     rw [sub_add_cancel]
     exact hζ.aeval_cyclotomic

@@ -17,9 +17,10 @@ import Mathlib.RingTheory.Norm.Basic
 
 The norm of a nonzero element of a discretely normed field is an integer power of the
 norm of a uniformizer. In a finite extension of a complete base, the degree-th power of the
-norm has the same property by the spectral norm and field norm identity. These discrete-order
-identities give pairwise distinct norms for the nonzero terms of an expansion in powers of
-an element whose norm satisfies the corresponding degree relation.
+norm of a nonzero element has the same property by the spectral norm and field norm identity.
+These discrete-order identities give pairwise distinct norms for the nonzero terms of an expansion
+in powers of an element whose norm satisfies the corresponding degree relation, when the exponents
+are strictly below the relative degree.
 -/
 
 public section
@@ -53,8 +54,8 @@ theorem norm_eq_zpow_ord {x : K} (hx : x ≠ 0) :
   have hreal := congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) hv
   simpa only [v, NormedField.valuation_apply, NNReal.coe_zpow, coe_nnNorm] using hreal
 
-/-- The degree-th power of the norm in a finite extension of a complete discretely normed
-field is an integral power of the norm of its uniformizer. -/
+/-- The degree-th power of the norm of a nonzero element in a finite extension of a complete
+discretely normed field is an integral power of the norm of its uniformizer. -/
 theorem exists_norm_pow_finrank_eq_zpow (L : Type*) [NormedField L]
     [NormedAlgebra K L] [CompleteSpace K] [FiniteDimensional K L] {x : L} (hx : x ≠ 0) :
     ∃ k : ℤ, ‖x‖ ^ Module.finrank K L = ‖ϖ‖ ^ k := by
@@ -106,8 +107,8 @@ theorem pairwise_norm_smul_pow_ne_of_norm_pow_eq_zpow {E L : Type*} [NormedField
   refine pairwise_norm_mul_pow_ne hc hπ fun i hi ↦ ?_
   simpa only [hmap] using hs i hi
 
-/-- For a base with a discrete norm, the nonzero terms of an expansion in powers of `π`
-have distinct norms if `‖π‖ ^ e` is the norm of a uniformizer of the base. -/
+/-- For a base with a discrete norm, the nonzero terms `a i • π ^ i` with `i < e`
+have pairwise distinct norms if `‖π‖ ^ e` is the norm of a uniformizer of the base. -/
 theorem _root_.Valuation.IsUniformizer.pairwise_norm_smul_pow_ne {K L : Type*} [NormedField K]
     [IsUltrametricDist K] [(NormedField.valuation (K := K)).IsRankOneDiscrete]
     [NormedField L] [NormedAlgebra K L] {ϖ : K}

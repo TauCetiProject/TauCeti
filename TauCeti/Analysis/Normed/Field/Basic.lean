@@ -64,6 +64,22 @@ theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z :
   rw [div_eq_mul_inv, norm_mul, norm_pow]
   exact mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)
 
+/-- If `‖π‖ ≤ 1` and `‖π‖ ^ e * C = 1`, the norm of a coefficient is bounded by
+`C * ‖b • π ^ i‖` for `i ≤ e` and a norm-preserving algebra map. -/
+theorem TauCeti.norm_le_mul_norm_smul_pow_of_le_one {F E : Type*} [NormedField F] [NormedField E]
+    [Algebra F E] (b : F) {π : E} {i e : ℕ} {C : ℝ}
+    (hb : ‖algebraMap F E b‖ = ‖b‖) (hπ1 : ‖π‖ ≤ 1) (hie : i ≤ e)
+    (hπC : ‖π‖ ^ e * C = 1) : ‖b‖ ≤ C * ‖b • π ^ i‖ := by
+  have hprod : 0 < ‖π‖ ^ e * C := hπC.symm ▸ zero_lt_one
+  have hC : 0 < C := pos_of_mul_pos_right hprod (pow_nonneg (norm_nonneg _) _)
+  rw [Algebra.smul_def, norm_mul, norm_pow, hb]
+  calc
+    ‖b‖ = ‖b‖ * ‖π‖ ^ e * C := by rw [mul_assoc, hπC, mul_one]
+    _ ≤ ‖b‖ * ‖π‖ ^ i * C := mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (norm_nonneg _) hπ1 hie) (norm_nonneg _))
+      hC.le
+    _ = _ := mul_comm _ C
+
 /-- In a normed division ring, elements of norm `1` satisfy `‖a⁻¹ - b⁻¹‖ = ‖a - b‖`. -/
 theorem TauCeti.norm_inv_sub_inv_of_norm_eq_one {K : Type*} [NormedDivisionRing K] {a b : K}
     (ha : ‖a‖ = 1) (hb : ‖b‖ = 1) : ‖a⁻¹ - b⁻¹‖ = ‖a - b‖ := by

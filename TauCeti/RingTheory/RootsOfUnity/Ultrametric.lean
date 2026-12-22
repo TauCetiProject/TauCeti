@@ -168,10 +168,7 @@ theorem TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one {p h m j : ℕ} (hp 
     rw [h1, sub_self, norm_zero, zero_pow hm0] at hζc
     exact absurd ((norm_nonneg (p : K)).trans_lt (hc.trans_le hζc)) (lt_irrefl 0)
   have hord : IsPrimitiveRoot ζ (p ^ (k + 1)) := hk ▸ IsPrimitiveRoot.orderOf ζ
-  have hle1 : ‖ζ - 1‖ ≤ 1 := by
-    have hζ1 : ‖ζ‖ = 1 := (hord.isOfFinOrder (pow_ne_zero _ hp.ne_zero)).norm_eq_one
-    simpa only [sub_eq_add_neg, hζ1, norm_neg, norm_one, max_self] using
-      IsUltrametricDist.norm_add_le_max ζ (-1)
+  have hle1 : ‖ζ - 1‖ ≤ 1 := hord.norm'_sub_one_le_one (pow_ne_zero _ hp.ne_zero)
   have hm_lt : m < (p ^ (k + 1)).totient := by
     by_contra hge
     have hle : ‖ζ - 1‖ ^ m ≤ ‖(p : K)‖ := by
