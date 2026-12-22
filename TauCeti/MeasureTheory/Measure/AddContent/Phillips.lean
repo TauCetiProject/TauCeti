@@ -18,8 +18,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
-import TauCeti.Analysis.Complex.SubsetSum
 import TauCeti.MeasureTheory.Measure.AddContent.Basic
+import TauCeti.MeasureTheory.Measure.AddContent.PointMass
 
 /-!
 # Rosenthal's lemma and Phillips' lemma
@@ -38,8 +38,6 @@ gives that `c₀` is not complemented in `ℓ^∞` (`lp.not_exists_projection_c0
   converge pointwise to zero, then `∑ₖ |μₙ({k})| → 0`. Otherwise there are disjoint finite sets `Eⱼ`
   and indices `nⱼ` with `|μₙⱼ(Eⱼ)|` bounded below, which contradicts the diagonal form for the set
   functions `S ↦ μₙⱼ(⋃_{i ∈ S} Eᵢ)`.
-* `summable_norm_addContent_singleton`: the point masses of a bounded finitely additive complex
-  measure are summable.
 
 ## References
 
@@ -284,14 +282,6 @@ private theorem blockContent_apply (μ : AddContent ℂ (univ : Set (Set ℕ))) 
     (hE : Pairwise (Function.onFun Disjoint E)) (f : ℂ →ₗ[ℝ] ℝ) (s : Set ℕ) :
     blockContent μ hE f s = f (μ (⋃ j ∈ s, (E j : Set ℕ))) := (rfl)
 
-/-- The point masses of a bounded finitely additive complex measure are summable. -/
-theorem summable_norm_addContent_singleton {α : Type*} (μ : AddContent ℂ (univ : Set (Set α)))
-    {B : ℝ} (hB : ∀ S, ‖μ S‖ ≤ B) : Summable fun k => ‖μ {k}‖ :=
-  summable_of_sum_le (c := 4 * B) (fun _ => norm_nonneg _) fun T => by
-    obtain ⟨E, _, hE⟩ := Complex.exists_subset_sum_norm_le T fun k => μ {k}
-    rw [← addContent_coe_finset isSetRing_univ fun _ _ => mem_univ _] at hE
-    linarith [hB E]
-
 /-- If the point masses of a finitely additive measure have total norm at least `ε`, and
 those in a finite set `Q` less than `ε / 4`, then some finite set disjoint from `Q` has measure of
 norm at least `ε / 8`. -/
@@ -307,9 +297,9 @@ private theorem exists_disjoint_finset_le_norm (μ : AddContent ℂ (univ : Set 
   have hTQ : ∑ k ∈ T, ‖μ {k}‖ ≤ ∑ k ∈ T \ Q, ‖μ {k}‖ + ∑ k ∈ Q, ‖μ {k}‖ := by
     rw [← Finset.sum_union Finset.sdiff_disjoint]
     exact Finset.sum_le_sum_of_subset_of_nonneg (by simp) fun _ _ _ => norm_nonneg _
-  obtain ⟨E, hE, hE4⟩ := Complex.exists_subset_sum_norm_le (T \ Q) fun k => μ {k}
-  rw [← addContent_coe_finset isSetRing_univ fun _ _ => mem_univ _] at hE4
-  exact ⟨E, Finset.disjoint_of_subset_right hE Finset.disjoint_sdiff, by linarith⟩
+  by_contra! hE
+  linarith [sum_norm_addContent_singleton_le μ (T := T \ Q) (C := ε / 8) fun E hET =>
+    (hE E (Finset.disjoint_of_subset_right hET Finset.disjoint_sdiff)).le]
 
 /-- **Phillips' lemma.** If uniformly bounded finitely additive complex measures `μ n` on the
 subsets of `ℕ` converge to zero on every subset, then `∑ k, ‖μ n {k}‖ → 0`. -/

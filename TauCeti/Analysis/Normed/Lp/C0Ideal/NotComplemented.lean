@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.C0Ideal
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Indicator
 import TauCeti.MeasureTheory.Measure.AddContent.Phillips
+import TauCeti.MeasureTheory.Measure.AddContent.PointMass
 
 /-!
 # `c₀` is not complemented in `ℓ^∞`
@@ -62,7 +63,7 @@ theorem not_exists_projection_c0Ideal :
     rw [hμ, hPid _ hmem]
     simp
   rw [← h1]
-  exact (TauCeti.summable_norm_addContent_singleton _ (hB n)).le_tsum n
+  exact (summable_norm_addContent_singleton _ (hB n)).le_tsum n
     fun _ _ => norm_nonneg _
 
 end lp
