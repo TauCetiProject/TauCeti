@@ -145,6 +145,13 @@ private theorem map_one_eq_zero_of_mul
 theorem foxDerivative_one (t : ι) : foxDerivative R t 1 = 0 :=
   map_one_eq_zero_of_mul (foxDerivative_mul t)
 
+/-- The Fox derivative of a multiple `r • 1` of the identity vanishes. -/
+@[simp]
+theorem foxDerivative_single_one (t : ι) (r : R) :
+    foxDerivative R t (single (1 : FreeGroup ι) r) = 0 := by
+  have h : single (1 : FreeGroup ι) r = r • 1 := by rw [one_def, smul_single', mul_one]
+  rw [h, map_smul, foxDerivative_one, smul_zero]
+
 /-- **The Fox derivative is unique**: an `R`-linear map `D` on `R[F(ι)]` with
 `D(x y) = (D x) ε(y) + x D y` and `D(s) = δ_{st}` for the generators `s` is the Fox
 derivative `∂/∂t`. -/
