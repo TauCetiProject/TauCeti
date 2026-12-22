@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -73,6 +73,9 @@ compared with automorphic functions on `G(s)`.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
+* `TauCeti.FramedHermitianSpace.isAutomorphicFunction_adelicFunction`: for an algebraic modular
+  form `φ`, the function `φ_L` is automorphic when the matrix coefficients `z ↦ L(ρ(z) w)` are
+  continuous.
 * `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: for a level
   subgroup `J` of `G_f`, as above, a form of level `(J, 1)` satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
 
@@ -431,3 +434,24 @@ theorem forall_adelicFunction_eq_iff [Module.Projective A W]
     congrFun (h L) (adelicUnitaryGroup.ofFinite E s g)
 
 end Representation
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+  {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A (infiniteAdelicUnitaryGroup E s) W}
+
+/-- **The scalar functions of an algebraic modular form are automorphic.** If `φ` is an algebraic
+modular form on `V` and the matrix coefficients `z ↦ L(ρ(z) w)` are continuous, then `φ_L` is
+continuous and left invariant under the rational points. -/
+theorem isAutomorphicFunction_adelicFunction [TopologicalSpace A] {L : W →ₗ[A] A}
+    (hL : ∀ w, Continuous fun z ↦ L (ρ z w))
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularForms ρ) :
+    V.IsAutomorphicFunction (adelicFunction ρ L φ.val) where
+  continuous :=
+    continuous_adelicFunction ρ L hL (V.isLocallyConstant_val_of_mem_algebraicModularForms ρ hφ)
+  rationalPoint_mul _ hγ g := adelicFunction_rationalPoint_mul ρ L φ.property hγ g
+
+end TauCeti.FramedHermitianSpace
