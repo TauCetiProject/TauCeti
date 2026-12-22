@@ -51,7 +51,8 @@ theorem smoothOfRelativeDimension_totalSpaceScheme_hom (E : FiniteLocallyFreeShe
   · exact ⟨fun x ↦ isEmptyElim ((𝒰.pullbackHom ((totalSpaceScheme X).obj E).hom i) x)⟩
   have hI : Nat.card I = r := by
     rw [← rank_free_apply I y,
-      ← rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree _).ι.mapIso e'), rank_pullback_apply, hE]
+      ← rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree _).ι.mapIso e'),
+      rank_pullback_apply, hE]
   have : SmoothOfRelativeDimension r (affineSpaceOver (𝒰.X i) I).hom := by
     rw [affineSpaceOver_hom]
     exact AffineSpace.smoothOfRelativeDimension_of_card_eq (𝒰.X i) hI
