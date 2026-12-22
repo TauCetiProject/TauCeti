@@ -55,21 +55,11 @@ private theorem facet_dimension_le (S : Simplex ℝ (EuclideanSpace ℝ ι) d) (
   have hr := (LinearMap.range (S.tracePullback k)).finrank_le
   rwa [finrank_polynomialsDegLE, Fintype.card_fin] at hr
 
--- The zero-degree element has no interior degrees of freedom.
-private def cellTests (ι : Type*) (k : ℕ) : Submodule ℝ (MvPolynomial ι ℝ) :=
-  match k with
-  | 0 => ⊥
-  | n + 1 => restrictTotalDegree ι ℝ n
-
-private instance {ι : Type*} [Finite ι] (k : ℕ) : Module.Finite ℝ (cellTests ι k) := by
-  let _ := Fintype.ofFinite ι
-  cases k <;> unfold cellTests <;> infer_instance
-
 variable (K : Simplex ℝ (EuclideanSpace ℝ ι) d) [NeZero d]
 
 private abbrev MomentData (k : ℕ) :=
   ((i : Fin (d + 1)) → (LinearMap.ker ((K.faceOpposite i).tracePullback k)).dualAnnihilator) ×
-    (ι → Dual ℝ (cellTests ι k))
+    (ι → Dual ℝ (totalDegreeLT ι ℝ k))
 
 private theorem momentData_finrank_le (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ) :
     finrank ℝ (K.MomentData k) ≤ finrank ℝ (raviartThomas ι ℝ k) := by
@@ -89,11 +79,12 @@ private theorem momentData_finrank_le (hK : affineSpan ℝ (Set.range K.points) 
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne d)
   cases k with
   | zero =>
+    rw [totalDegreeLT_zero]
     simp only [zero_add, Nat.choose_self, mul_one, add_le_iff_nonpos_right,
       nonpos_iff_eq_zero, mul_eq_zero]
     exact Or.inr (finrank_bot _ _)
   | succ k =>
-    rw [cellTests, finrank_restrictTotalDegree, ← hd, hn]
+    rw [totalDegreeLT_succ, finrank_restrictTotalDegree, ← hd, hn]
     simp only [Nat.succ_sub_one, Nat.succ_add, Nat.add_succ]
     rw [Nat.choose_succ_succ (k + n + 1) n]
     simp only [Nat.succ_eq_add_one]
@@ -153,7 +144,7 @@ private theorem integrable_component (q : MvPolynomial ι ℝ) :
 
 private def momentMap (k : ℕ) : raviartThomas ι ℝ k →ₗ[ℝ] K.MomentData k where
   toFun v := (fun i ↦ facetMoment (K.integrable_normalComp v i) k,
-    fun l ↦ testMoment (K.integrable_component μ (v.val l)) (cellTests ι k))
+    fun l ↦ testMoment (K.integrable_component μ (v.val l)) (totalDegreeLT ι ℝ k))
   map_add' v w := by
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ ?_))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
@@ -170,13 +161,6 @@ private def momentMap (k : ℕ) : raviartThomas ι ℝ k →ₗ[ℝ] K.MomentDat
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_) <;>
       simp [facetMoment, testMoment, mul_assoc, integral_const_mul]
 
-omit [Fintype ι] in
-private theorem mem_cellTests {q : MvPolynomial ι ℝ} (hq : q.totalDegree < k) :
-    q ∈ cellTests ι k := by
-  cases k with
-  | zero => omega
-  | succ k => exact (mem_restrictTotalDegree _ _ _).2 (Nat.le_of_lt_succ hq)
-
 variable [μ.IsOpenPosMeasure]
 
 private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ) :
@@ -189,7 +173,7 @@ private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = 
   · intro w hw
     rw [integral_finsetSum _ fun l _ ↦ integrable_test (K.integrable_component μ (v.val l)) (w l)]
     exact Finset.sum_eq_zero fun l _ ↦
-      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_cellTests (hw l)⟩) hv
+      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) hv
 
 private theorem momentMap_bijective (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ) :
     Function.Bijective (K.momentMap μ k) := by
@@ -220,7 +204,7 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
         ∫ x in K.closedInterior, ∑ l, f l x * polynomialEvalₗ ι (w l) x ∂μ := by
   -- Each projection of the product evaluates to the corresponding defining integral.
   let b : K.MomentData k :=
-    (fun i ↦ facetMoment (hg i) k, fun l ↦ testMoment (hf l) (cellTests ι k))
+    (fun i ↦ facetMoment (hg i) k, fun l ↦ testMoment (hf l) (totalDegreeLT ι ℝ k))
   refine (existsUnique_congr ?_).mp ((K.momentMap_bijective μ hK k).existsUnique b)
   intro v
   constructor
@@ -230,18 +214,15 @@ theorem existsUnique_raviartThomas_of_moments (hK : affineSpan ℝ (Set.range K.
     rw [integral_finsetSum _ fun l _ ↦ integrable_test (K.integrable_component μ (v.val l)) (w l),
       integral_finsetSum _ fun l _ ↦ integrable_test (hf l) (w l)]
     exact Finset.sum_congr rfl fun l _ ↦
-      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_cellTests (hw l)⟩) h
+      congrArg (fun z : K.MomentData k ↦ z.2 l ⟨w l, mem_totalDegreeLT.mpr (Or.inr (hw l))⟩) h
   · rintro ⟨hF, hC⟩
     refine Prod.ext (funext fun i ↦ Subtype.ext (LinearMap.ext fun q ↦ hF i q q.property))
       (funext fun l ↦ LinearMap.ext fun q ↦ ?_)
     -- Recover scalar moments by testing a single component at a time.
     classical
-    by_cases hq : q = 0
-    · simp [hq]
-    have hdeg : q.val.totalDegree < k := by
-      cases k with
-      | zero => exact (hq (Subtype.ext (Submodule.mem_bot ℝ |>.mp q.property))).elim
-      | succ k => exact Nat.lt_succ_of_le ((mem_restrictTotalDegree _ _ _).1 q.property)
+    rcases mem_totalDegreeLT.mp q.property with hq | hdeg
+    · have hzero : q = 0 := Subtype.ext hq
+      simp [hzero]
     let w : ι → MvPolynomial ι ℝ := Pi.single l q.val
     have hw (j : ι) : (w j).totalDegree < k := by
       by_cases hj : j = l
