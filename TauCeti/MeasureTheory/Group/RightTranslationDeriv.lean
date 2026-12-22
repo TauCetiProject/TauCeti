@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 # Integrals of derivatives along right translations
 
 Let `μ` be an s-finite right-invariant measure on a group `G` and `γ : ℝ → G` a measurable map.
-If `F` and `F'` are integrable and, at every `g`, the function `t ↦ F (g * γ t)` has derivative
-`F' (g * γ t)`, then `∫ F' dμ = 0`: by the fundamental theorem of calculus and Fubini's theorem,
-`∫ F' dμ = ∫ (F (g * γ 1) - F (g * γ 0)) dμ(g)`, which vanishes by right invariance. For
+If `F` is integrable and, at every `g`, the function `t ↦ F (g * γ t)` has derivative
+`F' (g * γ t)` for `t ∈ [0, 1]`, then `∫ F' dμ = 0`: by the fundamental theorem of calculus and
+Fubini's theorem, `∫ F' dμ = ∫ (F (g * γ 1) - F (g * γ 0)) dμ(g)`, which vanishes by right
+invariance. For
 `γ t = exp (t Y)` on a Lie group this says that the integral of a right derivative `R_Y F`
 vanishes.
 
@@ -35,8 +36,9 @@ Adapted from `New.integral_eq_zero_of_hasDerivAt_expU` in
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
 states it for the one-parameter subgroups `t ↦ exp (t Y)` of `U(diag ε)` and its Haar measure,
-with `F'` continuous along them; here `G` is any group with a measurable multiplication, `γ` any
-measurable map, and `F'` interval integrable along the curves.
+with `F'` continuous along them; here `G` is any group with a measurable multiplication and `γ`
+any measurable map, `F'` need not be integrable (otherwise its integral is `0` by definition), and
+the integrability of `F'` along almost every curve follows from Fubini's theorem.
 -/
 
 public section
@@ -46,24 +48,42 @@ open Set
 namespace MeasureTheory
 
 variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure G} [SFinite μ] [μ.IsMulRightInvariant]
 
 /-- The integral of a derivative along right translations vanishes: let `γ : ℝ → G` be
-measurable, and let `F` and `F'` be integrable for a right-invariant s-finite measure `μ`. If, at
-every `g`, the function `t ↦ F (g * γ t)` has derivative `F' (g * γ t)` at every `t` and
-`t ↦ F' (g * γ t)` is interval integrable on `[0, 1]`, then `∫ F' dμ = 0`. -/
+measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`. If, at every
+`g`, the function `t ↦ F (g * γ t)` has derivative `F' (g * γ t)` at every `t ∈ [0, 1]`,
+then `∫ F' dμ = 0`. -/
 theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measurable γ) {F F' : G → E}
-    (hF : Integrable F μ) (hF' : Integrable F' μ)
-    (h_deriv : ∀ g t, HasDerivAt (fun s ↦ F (g * γ s)) (F' (g * γ t)) t)
-    (h_int : ∀ g, IntervalIntegrable (fun t ↦ F' (g * γ t)) volume 0 1) :
+    (hF : Integrable F μ)
+    (h_deriv : ∀ g, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ F (g * γ s)) (F' (g * γ t)) t) :
     ∫ g, F' g ∂μ = 0 := by
-  -- the fundamental theorem of calculus along each curve `t ↦ g * γ t`
-  have h_ftc (g : G) :
+  -- without completeness or integrability the integral is `0` by definition
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  by_cases hF' : Integrable F' μ
+  swap
+  · exact integral_undef hF'
+  -- `(t, g) ↦ (t, g * γ t)` preserves `volume.restrict (Ioc 0 1) × μ`
+  have h_pres : MeasurePreserving (fun p : ℝ × G ↦ (p.1, p.2 * γ p.1))
+      ((volume.restrict (Ioc (0 : ℝ) 1)).prod μ) ((volume.restrict (Ioc (0 : ℝ) 1)).prod μ) :=
+    (MeasurePreserving.id _).skew_product (g := fun t g ↦ g * γ t)
+      (measurable_snd.mul (hγ.comp measurable_fst))
+      (.of_forall fun t ↦ map_mul_right_eq_self μ (γ t))
+  -- so `t ↦ F' (g * γ t)` is integrable on `[0, 1]` for almost every `g`
+  have h_int : ∀ᵐ g ∂μ, IntegrableOn (fun t ↦ F' (g * γ t)) (Ioc 0 1) :=
+    (h_pres.integrable_comp_of_integrable (hF'.comp_snd _)).prod_left_ae
+  -- the fundamental theorem of calculus along the curves `t ↦ g * γ t`
+  have h_ftc : ∀ᵐ g ∂μ,
       ∫ t in Ioc (0 : ℝ) 1, F' (g * γ t) = F (g * γ 1) - F (g * γ 0) := by
+    filter_upwards [h_int] with g hg
     rw [← intervalIntegral.integral_of_le zero_le_one]
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ h_deriv g t) (h_int g)
-  -- Fubini's theorem, with `(t, g) ↦ (t, g * γ t)` preserving `volume.restrict (Ioc 0 1) × μ`
+    exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun t ht ↦ h_deriv g t (by simpa [uIcc_of_le zero_le_one] using ht))
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hg)
+  -- Fubini's theorem
   have h_fubini : ∫ g, (∫ t in Ioc (0 : ℝ) 1, F' (g * γ t)) ∂μ =
       ∫ _ in Ioc (0 : ℝ) 1, ∫ g, F' g ∂μ :=
     integral_integral_skew_product (Z := G) (W := ℝ) (μ := μ) (ν := volume.restrict (Ioc 0 1))
@@ -71,7 +91,7 @@ theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measura
       (.of_forall fun t ↦ map_mul_right_eq_self μ (γ t)) (hF'.comp_snd _)
       (measurable_snd.mul (hγ.comp measurable_fst))
   calc ∫ g, F' g ∂μ = ∫ _ in Ioc (0 : ℝ) 1, ∫ g, F' g ∂μ := by simp
-    _ = ∫ g, (F (g * γ 1) - F (g * γ 0)) ∂μ := by simp only [← h_fubini, h_ftc]
+    _ = ∫ g, (F (g * γ 1) - F (g * γ 0)) ∂μ := by rw [← h_fubini]; exact integral_congr_ae h_ftc
     _ = 0 := by
       rw [integral_sub (hF.comp_mul_right _) (hF.comp_mul_right _), integral_mul_right_eq_self,
         integral_mul_right_eq_self, sub_self]

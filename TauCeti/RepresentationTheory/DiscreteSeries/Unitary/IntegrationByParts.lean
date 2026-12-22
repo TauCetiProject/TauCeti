@@ -19,16 +19,17 @@ import TauCeti.MeasureTheory.Group.RightTranslationDeriv
 
 Let `J` be a hermitian involution, `U(J) = Matrix.unitaryGroupOf J`, and let `μ` be an s-finite
 right-invariant measure on `U(J)`, such as a Haar measure. Let `π` be a unitary representation of
-exponent `A` of `U(J)` on a Banach space `X` (`TauCeti.DiscreteSeries.IsUnitaryRep`) with
+exponent `A` of `U(J)` on a normed space `X` (`TauCeti.DiscreteSeries.IsUnitaryRep`) with
 derivative `ρ` along `ι : M → X` (`TauCeti.DiscreteSeries.IsDerivedAction`), and let `f` be a
 smooth function on `U(J)` (`Matrix.smoothUnitaryFunctions`) with right derivatives
 `R_Z f = TauCeti.rightDeriv hJ hJJ Z f`.
 
-If `f(g) ‖g‖ ^ A` and `(R_Z f)(g) ‖g‖ ^ A` are integrable, the right derivative moves from the
-vector to the function: `∫ f(g) π(g) ι(ρ(Z) v) dμ = -∫ (R_Z f)(g) π(g) ι(v) dμ`. For `Z` in the
-real Lie algebra `𝔲(J)` this is the vanishing of the integral of the derivative of
-`g ↦ f(g) π(g) ι(v)` along the right translations by `exp (t Z)`; complex matrices follow by
-linearity.
+For `Y` in the real Lie algebra `𝔲(J)`, if `f(g) ‖g‖ ^ A` and `(R_Y f)(g) ‖g‖ ^ A` are integrable,
+the right derivative moves from the vector to the function:
+`∫ f(g) π(g) ι(ρ(Y) v) dμ = -∫ (R_Y f)(g) π(g) ι(v) dμ`. This is the vanishing of the integral of
+the derivative of `g ↦ f(g) π(g) ι(v)` along the right translations by `exp (t Y)`. For a complex
+matrix `Z` the same identity follows by linearity, assuming that every `(R_W f)(g) ‖g‖ ^ A` is
+integrable; applied twice, it moves the Casimir operators onto `f`.
 
 ## Main results
 
@@ -37,7 +38,7 @@ linearity.
 * `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_eq_neg`: integration by parts for
   every complex matrix `Z`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.pointwiseIntegral_map_eq_neg`: the same for the operators
-  `π(f) = ∫ f(g) π(g) dμ`, that is `π(f) ι(ρ(Z) v) = -π(R_Z f) ι(v)`.
+  `π(f) = ∫ f(g) π(g) dμ` on a complete space `X`, that is `π(f) ι(ρ(Z) v) = -π(R_Z f) ι(v)`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_map_eq`: integration by parts twice.
 * `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_glRelationCasimir`: the Casimir
   operators `TauCeti.glRelationCasimir ρ r` move onto the function.
@@ -66,7 +67,7 @@ namespace TauCeti.DiscreteSeries
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ} (hJ : Jᴴ = J)
   (hJJ : J * J = 1)
-  {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] [AddCommGroup M]
+  {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M]
   [Module ℂ M] [MeasurableSpace (Matrix.unitaryGroupOf J)] [BorelSpace (Matrix.unitaryGroupOf J)]
   {μ : Measure (Matrix.unitaryGroupOf J)} [SFinite μ] [μ.IsMulRightInvariant]
   {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
@@ -101,13 +102,9 @@ theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem (hπ : IsUnitaryRep A π
     (F := fun g ↦ f.val g • π g (ι v))
     (F' := fun g ↦ f.val g • π g (ι (ρ Y v)) + (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g •
       π g (ι v))
-    (hπ.integrable_smul_apply hf (ι v)) (h_int₁.add h_int₂)
-    (fun g t ↦ (hasDerivAt_rightDeriv_expU hJ hJJ f g Y t).smul
+    (hπ.integrable_smul_apply hf (ι v))
+    (fun g t _ ↦ (hasDerivAt_rightDeriv_expU hJ hJJ f g Y t).smul
       (by simpa using isCoeffMap_iff.1 (hd.isCoeffMap (ContinuousLinearMap.id ℂ X)) g Y v t))
-    (fun g ↦ (((smoothUnitaryFunctions.continuous f).comp (h_curve g)).smul
-      ((hπ.continuous _).comp (h_curve g))).add
-      (((smoothUnitaryFunctions.continuous _).comp (h_curve g)).smul
-        ((hπ.continuous _).comp (h_curve g))) |>.intervalIntegrable 0 1)
   rw [integral_add h_int₁ h_int₂] at key
   exact eq_neg_of_add_eq_zero_left key
 
@@ -151,7 +148,7 @@ theorem IsDerivedAction.integral_smul_map_eq_neg (hπ : IsUnitaryRep A π B)
 (`ContinuousLinearMap.pointwiseIntegral`): under the hypotheses of
 `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_eq_neg`,
 `π(f) (ι (ρ Z v)) = -π(R_Z f) (ι v)`. -/
-theorem IsDerivedAction.pointwiseIntegral_map_eq_neg (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.pointwiseIntegral_map_eq_neg [CompleteSpace X] (hπ : IsUnitaryRep A π B)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ) (Z : Matrix n n ℂ)
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (hf' : ∀ W : Matrix n n ℂ, Integrable (fun g ↦
