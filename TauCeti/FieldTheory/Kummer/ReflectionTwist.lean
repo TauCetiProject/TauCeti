@@ -441,9 +441,7 @@ theorem kummerTwistQuotient_comp_kummerTwistQuotient [CommRing M] [Algebra F M]
         (kummerQuotient hx hgenx he hy (hed.trans hdm)).restrictScalars F := by
     ext t
     simp [← kummerQuotient_comp_kummerQuotient hz hgen' hd hy hdm hx hgenx he hed]
-  ext t
-  simp only [AlgHom.comp_apply, coe_kummerTwistQuotient_apply]
-  rw [← h, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.id_comp]
+  simp only [kummerTwistQuotient, AlgEquiv.quadraticTwistMap_comp_quadraticTwistMap, h]
 
 /-- The quotient maps between reflection twists commute with the reflections. -/
 theorem quadraticTwistInvolution_comp_kummerTwistQuotient [CommRing M] [Algebra F M]
