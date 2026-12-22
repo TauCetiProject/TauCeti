@@ -54,9 +54,10 @@ on `Γ`, extended by zero off its subgroup; only its restriction to `C_Γ(S_i)` 
 * `TauCeti.GroupCompositionSeries.glaubermanLift_bijOn`: for such a series, `Λ` is a bijection
   from the irreducible characters of `C_Γ(S)` onto the `S`-invariant irreducible characters of
   `Γ` (Glauberman 1968, Lemma 5, p. 1477), so both sets have the same cardinality.
-* `TauCeti.glaubermanStep_comp_inv_smul` and `TauCeti.exists_eqOn_glaubermanStep`: a step between
-  ambient-normal subgroups commutes with the ambient action and is onto the ambient-invariant
-  characters.
+* `TauCeti.glaubermanStep_comp_inv_smul` and `TauCeti.exists_eqOn_glaubermanStep`: a cyclic step
+  between ambient-normal subgroups `U ≤ T`, with `|T|` coprime to `|Γ|`, commutes with the ambient
+  action on inputs restricting to irreducible characters of `C_Γ(T)`, and is onto the
+  ambient-invariant irreducible characters of `C_Γ(U)`.
 
 ## References
 
@@ -381,8 +382,8 @@ private theorem glaubermanStep_comp_inv_smul_of_compatible (hUT : U ≤ T)
     rw [glaubermanStep_apply_of_notMem U T _ hx, glaubermanStep_apply_of_notMem U T μ hbx]
 
 /-- **One step commutes with the ambient action** (the step form of Glauberman's Lemma 4): for
-a cyclic step `U ≤ T` between ambient-normal subgroups, twisting the input by `b` twists the
-step by `b`. -/
+a cyclic step `U ≤ T` between ambient-normal subgroups with `|T|` coprime to `|Γ|`, and `μ`
+restricting to an irreducible character of `C_Γ(T)`, twisting `μ` by `b` twists the step by `b`. -/
 theorem glaubermanStep_comp_inv_smul (hUT : U ≤ T)
     (hcop : (Nat.card Γ).Coprime (Nat.card T)) {μ : Γ → k}
     (hμ : (fun x : FixedPoints.subgroup T Γ ↦ μ x) ∈
@@ -474,8 +475,10 @@ theorem exists_eqOn_glaubermanStep (hUT : U ≤ T)
   -- Invariance of `ν`: its twist by `b⁻¹` has the same step, and steps are injective.
   have hν' : (fun x : FixedPoints.subgroup T Γ ↦ ν (b • x)) ∈
       irreducibleCharacters k (FixedPoints.subgroup T Γ) := by
-    refine ((MulDistribMulAction.toMulAut S (FixedPoints.subgroup T Γ)) b
-      ).comp_mem_irreducibleCharacters_iff.2 hν
+    simpa only [Function.comp_def, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply, coe_smul_fixedPoints_subgroup] using
+      ((MulDistribMulAction.toMulAut S (FixedPoints.subgroup T Γ)) b
+        ).comp_mem_irreducibleCharacters_iff.2 hν
   refine eqOn_of_eqOn_glaubermanStep (μ := fun y ↦ ν (b • y)) hUT hcop hν' hν (fun y hy ↦ ?_) hx
   have hby : b • y ∈ FixedPoints.subgroup U Γ := by
     simpa only [FixedPoints.smul_mem_subgroup_iff_of_normal, SetLike.mem_coe] using hy
@@ -587,9 +590,9 @@ theorem glaubermanLift_bijOn (hnormal : ∀ i, (s i).Normal)
   ⟨fun _ hθ ↦ s.glaubermanLift_mem_invariantIrreducibleCharacters hnormal hcop hθ,
     s.glaubermanLift_injOn hcop, s.glaubermanLift_surjOn hnormal hcop⟩
 
-/-- **Brauer's permutation lemma along a normal composition series**: if `S` has a composition
-series all of whose terms are normal in `S`, then `S` fixes as many irreducible characters of
-`Γ` as `C_Γ(S)` has irreducible characters. -/
+/-- **Invariant characters are counted by `C_Γ(S)`** (Glauberman 1968, Lemma 5): if `S` has a
+composition series all of whose terms are normal in `S`, then `S` fixes as many irreducible
+characters of `Γ` as `C_Γ(S)` has irreducible characters. -/
 theorem natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters
     (hnormal : ∀ i, (s i).Normal) (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
     Nat.card (invariantIrreducibleCharacters k S Γ) =
