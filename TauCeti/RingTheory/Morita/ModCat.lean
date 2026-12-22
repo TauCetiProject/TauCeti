@@ -153,8 +153,7 @@ theorem _root_.CategoryTheory.Functor.exists_matrix_corner_of_retract_sum
       (Mat_.singleObjEndAlgEquiv R P.X).trans
         (AlgEquiv.mopMatrix.trans (AlgEquiv.op (Matrix.reindexAlgEquiv R A (Fintype.equivFin _))))
     have he' : IsIdempotentElem (Φ (End.of P.p)) := (Karoubi.isIdempotentElem_p P).map Φ
-    have he : IsIdempotentElem (Φ (End.of P.p)).unop := by
-      rw [IsIdempotentElem, ← MulOpposite.unop_mul, he'.eq]
+    have he := he'.unop
     refine ⟨n, Fintype.card_pos, _, he, ?_, ⟨AlgEquiv.op.symm <| φ.trans <|
       (Karoubi.endAlgEquivCorner R P).trans <|
         ((Karoubi.isIdempotentElem_p P).cornerAlgEquiv he' Φ rfl).trans
