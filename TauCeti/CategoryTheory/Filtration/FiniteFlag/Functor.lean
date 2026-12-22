@@ -19,9 +19,9 @@ finite filtration whose factors satisfy `P` (`TauCeti.ExactStructure.hasFiniteFl
 with exact functors, with exact contravariant functors, and with tensor products that are exact in
 both variables. A contravariant functor reverses the order of the factors.
 
-For example, in a category of finite-dimensional representations, duality exchanges the filtrations
-by Weyl modules and those by dual Weyl modules, and a tensor product of filtered modules is filtered
-as soon as the tensor products of the factors are.
+For example, for finite-dimensional representations of a reductive group, duality exchanges the
+filtrations by Weyl modules and those by dual Weyl modules, and a tensor product of filtered modules
+is filtered as soon as the tensor products of the factors are.
 
 ## Main results
 
