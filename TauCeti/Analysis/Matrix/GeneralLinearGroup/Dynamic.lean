@@ -12,11 +12,11 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Normed.Ring.Units
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -617,7 +617,7 @@ private lemma exists_mem_dynamicLevi_tendsto_flow (hG : IsClosed (G : Set (GL m 
   · -- The conjugates lie in the closed subgroup `G`, so their limit does too.
     let F : ℝ → GL m ℝ := fun t ↦ (isUnit_exp ((-t) • X)).unit * g * (isUnit_exp (t • X)).unit
     have hF : Tendsto F atTop (𝓝 hunit.unit) := by
-      rw [GeneralLinearGroup.isOpenEmbedding_val.isEmbedding.tendsto_nhds_iff]
+      rw [(IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix m m ℝ)).isEmbedding.tendsto_nhds_iff]
       simp only [F, Function.comp_def, Units.val_mul, IsUnit.unit_spec]
       exact hlim
     refine hG.mem_of_tendsto hF (Eventually.of_forall fun t ↦ ?_)

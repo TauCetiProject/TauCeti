@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
-import TauCeti.Analysis.Fourier.VectorValued
+import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.CompanionPencil
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Analysis.Matrix.Normed
@@ -98,7 +98,7 @@ theorem exists_joined_scalar_fourierUnit_mul_eq_sum {n : Type*} [Fintype n] [Dec
     ContinuousMap.continuous_postcomp (⟨fun M ↦ M i j, by fun_prop⟩ : C(n → n → A, A))
   -- The matrices joined to `u` form an open set.
   have hO : IsOpen ((↑) '' pathComponent u : Set (Matrix n n C(AddCircle T, A))) :=
-    GeneralLinearGroup.isOpenEmbedding_val.isOpenMap _ (IsOpen.pathComponent u)
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap _ (IsOpen.pathComponent u)
   obtain ⟨F, ⟨v, hv, hvF⟩, N, a, ha⟩ :=
     AddCircle.dense_setOf_fourier_smul_eq_sum.inter_open_nonempty _ (hO.preimage hΦ)
       ⟨⟨fun x i j ↦ (u : Matrix n n C(AddCircle T, A)) i j x, by fun_prop⟩,

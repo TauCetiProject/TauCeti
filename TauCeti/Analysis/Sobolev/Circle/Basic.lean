@@ -12,7 +12,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.PSeries
-import TauCeti.Analysis.Fourier.VectorValued
+import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.PSeries.Shifted
 
 /-!

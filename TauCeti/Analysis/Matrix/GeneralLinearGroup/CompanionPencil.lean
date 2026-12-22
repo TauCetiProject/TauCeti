@@ -50,7 +50,7 @@ theorem exists_joined_diagonal_companionPencil {d : ℕ} {p : R[X]} (hp : p.natD
   have hu (t : ℝ) : IsUnit (companionHomotopy d p z t) :=
     (isUnit_companionHomotopy_iff p z t).2 ⟨q, hq⟩
   have hγ : Continuous fun t : unitInterval ↦ (hu t).unit := by
-    refine GeneralLinearGroup.isOpenEmbedding_val.isEmbedding.continuous_iff.2 ?_
+    refine IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.continuous_iff.2 ?_
     simpa only [Function.comp_def, IsUnit.unit_spec] using
       (continuous_companionHomotopy p).comp (continuous_subtypeVal.prodMk continuous_const)
   refine ⟨(hu 1).unit, by rw [IsUnit.unit_spec, companionHomotopy_one hp],
