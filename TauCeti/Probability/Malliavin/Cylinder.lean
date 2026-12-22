@@ -155,49 +155,6 @@ theorem cylinderGrad_comp_continuousLinearMap [NormedAddCommGroup H] [InnerProdu
   rw [inner_cylinderGrad_eq_fderiv, inner_cylinderGrad_eq_fderiv,
     fderiv_comp _ (hω ▸ hf) A.differentiableAt, A.fderiv, ContinuousLinearMap.comp_apply, hA, hω]
 
-/-- Polynomial weights pull back along a continuous linear map `T` at the cost of the factor
-`(1 + ‖T‖) ^ N`. -/
-private theorem one_add_norm_apply_pow_le {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (T : E →L[ℝ] F) (N : ℕ) (x : E) :
-    (1 + ‖T x‖) ^ N ≤ (1 + ‖T‖) ^ N * (1 + ‖x‖) ^ N := by
-  rw [← mul_pow]
-  gcongr
-  nlinarith [T.le_opNorm x, norm_nonneg T, norm_nonneg x]
-
-/-- If `f` and `g` are differentiable with derivatives of polynomial growth and `π`, `ρ` are
-continuous linear maps, the derivative of `x ↦ f (π x) * g (ρ x)` has polynomial growth. -/
-private theorem exists_norm_fderiv_mul_comp_le {E E₁ E₂ : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup E₂]
-    [NormedSpace ℝ E₂] {f : E₁ → ℝ} {g : E₂ → ℝ} (hf : Differentiable ℝ f)
-    (hg : Differentiable ℝ g) {C D : ℝ} {m n : ℕ} (hfC : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m)
-    (hgD : ∀ x, ‖fderiv ℝ g x‖ ≤ D * (1 + ‖x‖) ^ n) (π : E →L[ℝ] E₁) (ρ : E →L[ℝ] E₂) :
-    ∃ (K : ℝ) (N : ℕ), ∀ x, ‖fderiv ℝ (fun x ↦ f (π x) * g (ρ x)) x‖ ≤ K * (1 + ‖x‖) ^ N := by
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hfC 0)
-  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hgD 0)
-  have hf' := hf.norm_le_mul_one_add_norm_pow_succ hfC
-  have hg' := hg.norm_le_mul_one_add_norm_pow_succ hgD
-  refine ⟨(‖f 0‖ + C) * (1 + ‖π‖) ^ (m + 1) * (D * (1 + ‖ρ‖) ^ n) * ‖ρ‖ +
-    (‖g 0‖ + D) * (1 + ‖ρ‖) ^ (n + 1) * (C * (1 + ‖π‖) ^ m) * ‖π‖, m + n + 1, fun x ↦ ?_⟩
-  have hd : HasFDerivAt (fun x ↦ f (π x) * g (ρ x))
-      (f (π x) • (fderiv ℝ g (ρ x)).comp ρ + g (ρ x) • (fderiv ℝ f (π x)).comp π) x :=
-    ((hf (π x)).hasFDerivAt.comp x π.hasFDerivAt).mul ((hg (ρ x)).hasFDerivAt.comp x ρ.hasFDerivAt)
-  rw [hd.fderiv]
-  calc ‖f (π x) • (fderiv ℝ g (ρ x)).comp ρ + g (ρ x) • (fderiv ℝ f (π x)).comp π‖
-      ≤ ‖f (π x)‖ * (‖fderiv ℝ g (ρ x)‖ * ‖ρ‖) + ‖g (ρ x)‖ * (‖fderiv ℝ f (π x)‖ * ‖π‖) := by
-        refine (norm_add_le _ _).trans ?_
-        rw [norm_smul, norm_smul]
-        gcongr <;> exact ContinuousLinearMap.opNorm_comp_le _ _
-    _ ≤ (‖f 0‖ + C) * ((1 + ‖π‖) ^ (m + 1) * (1 + ‖x‖) ^ (m + 1)) *
-          (D * ((1 + ‖ρ‖) ^ n * (1 + ‖x‖) ^ n) * ‖ρ‖) +
-        (‖g 0‖ + D) * ((1 + ‖ρ‖) ^ (n + 1) * (1 + ‖x‖) ^ (n + 1)) *
-          (C * ((1 + ‖π‖) ^ m * (1 + ‖x‖) ^ m) * ‖π‖) := by
-        gcongr
-        · exact (hf' _).trans (by gcongr; exact one_add_norm_apply_pow_le π _ x)
-        · exact (hgD _).trans (by gcongr; exact one_add_norm_apply_pow_le ρ _ x)
-        · exact (hg' _).trans (by gcongr; exact one_add_norm_apply_pow_le ρ _ x)
-        · exact (hfC _).trans (by gcongr; exact one_add_norm_apply_pow_le π _ x)
-    _ = _ := by ring
-
 namespace IsIsonormal
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -383,7 +340,7 @@ theorem integral_mul_inner_cylinderGrad_of_differentiable {κ : Type*} [Fintype 
   have hdq (x) : HasFDerivAt q
       (f (π x) • (fderiv ℝ g (ρ x)).comp ρ + g (ρ x) • (fderiv ℝ f (π x)).comp π) x :=
     ((hf (π x)).hasFDerivAt.comp x π.hasFDerivAt).mul ((hg (ρ x)).hasFDerivAt.comp x ρ.hasFDerivAt)
-  obtain ⟨K, N, hK⟩ := exists_norm_fderiv_mul_comp_le hf hg hfC hgD π ρ
+  obtain ⟨K, N, hK⟩ := hf.exists_norm_fderiv_mul_comp_le hg hfC hgD π ρ
   have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
     ext i; simp [π, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
   have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by

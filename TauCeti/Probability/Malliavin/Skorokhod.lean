@@ -11,6 +11,7 @@ public import TauCeti.Probability.Malliavin.Cylinder
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.Exp.CosSin
 import TauCeti.Probability.Malliavin.Exponential
 
 /-!
@@ -89,24 +90,6 @@ structure IsSkorokhodIntegral (P : Measure Ω) (W : H → Ω → ℝ) (e : Hilbe
         ∫ ω, ∑ j : Fin n, G j ω *
           fderiv ℝ f (wVec W (fun i : Fin n ↦ e i) ω) (EuclideanSpace.single j 1) ∂P
 
-/-- If `E[X cos Y] = 0` and `E[X sin Y] = 0`, then `E[X exp (i Y)] = 0`. -/
-private theorem integral_mul_cexp_eq_zero {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Measurable Y)
-    (hcos : ∫ ω, X ω * Real.cos (Y ω) ∂P = 0) (hsin : ∫ ω, X ω * Real.sin (Y ω) ∂P = 0) :
-    ∫ ω, (X ω : ℂ) * Complex.exp (Y ω * Complex.I) ∂P = 0 := by
-  have hc : Integrable (fun ω ↦ X ω * Real.cos (Y ω)) P :=
-    hX.mul_bdd (by fun_prop) (.of_forall fun ω ↦ Real.abs_cos_le_one _)
-  have hs : Integrable (fun ω ↦ X ω * Real.sin (Y ω)) P :=
-    hX.mul_bdd (by fun_prop) (.of_forall fun ω ↦ Real.abs_sin_le_one _)
-  have hsplit (ω : Ω) : (X ω : ℂ) * Complex.exp (Y ω * Complex.I) =
-      ((X ω * Real.cos (Y ω) : ℝ) : ℂ) + ((X ω * Real.sin (Y ω) : ℝ) : ℂ) * Complex.I := by
-    rw [Complex.exp_mul_I]
-    push_cast
-    ring
-  simp_rw [hsplit]
-  rw [integral_add hc.ofReal (hs.ofReal.mul_const _), integral_mul_const,
-    integral_complex_ofReal, integral_complex_ofReal, hcos, hsin]
-  simp
-
 namespace IsSkorokhodIntegral
 
 variable {G G' : ℕ → Ω → ℝ} {S S' : Ω → ℝ}
@@ -157,6 +140,16 @@ theorem congr_ae (hS : IsSkorokhodIntegral P W e G S) (hG : ∀ n, G n =ᵐ[P] G
     filter_upwards [ae_all_iff.2 hG] with ω hω
     simp only [hω]
 
+/-- The zero sequence is Skorokhod integrable, with integral `0`. -/
+@[simp]
+theorem zero (P : Measure Ω) (W : H → Ω → ℝ) (e : HilbertBasis ℕ ℝ H) :
+    IsSkorokhodIntegral P W e 0 0 where
+  integrable_integrand _ := integrable_zero _ _ _
+  measurable_integrand _ := measurable_const
+  integrable := integrable_zero _ _ _
+  measurable := measurable_const
+  integral_mul n f _ _ _ := by simp
+
 /-- The Skorokhod integral of a sum is the sum of the integrals. -/
 theorem add (hW : ∀ n, Measurable (W (e n))) (hS : IsSkorokhodIntegral P W e G S)
     (hS' : IsSkorokhodIntegral P W e G' S') :
@@ -183,6 +176,17 @@ theorem const_mul (hS : IsSkorokhodIntegral P W e G S) (c : ℝ) :
   integral_mul n f hf hfb hfd := by
     simp only [mul_assoc, ← Finset.mul_sum]
     rw [integral_const_mul, integral_const_mul, hS.integral_mul n f hf hfb hfd]
+
+/-- The Skorokhod integral of the opposite sequence is the opposite of the integral. -/
+theorem neg (hS : IsSkorokhodIntegral P W e G S) :
+    IsSkorokhodIntegral P W e (fun n ω ↦ -G n ω) (fun ω ↦ -S ω) := by
+  simpa only [neg_one_mul] using hS.const_mul (-1)
+
+/-- The Skorokhod integral of a difference is the difference of the integrals. -/
+theorem sub (hW : ∀ n, Measurable (W (e n))) (hS : IsSkorokhodIntegral P W e G S)
+    (hS' : IsSkorokhodIntegral P W e G' S') :
+    IsSkorokhodIntegral P W e (fun n ω ↦ G n ω - G' n ω) (fun ω ↦ S ω - S' ω) := by
+  simpa only [sub_eq_add_neg] using hS.add hW hS'.neg
 
 /-- Two integrals of the same sequence have the same expectation against `φ (W (∑ᵢ cᵢ eᵢ))`, for a
 bounded Lipschitz `C¹` function `φ` of one variable. -/
@@ -221,11 +225,12 @@ theorem ae_eq (hW : IsIsonormal W P) (hS : IsSkorokhodIntegral P W e G S)
   refine tendsto_nhds_unique (((hW.continuous_integral_mul_cexp _).tendsto h).comp
     (e.hasSum_repr h).tendsto_sum_nat) (tendsto_const_nhds.congr fun n ↦ ?_)
   rw [Function.comp_apply, Finset.sum_range]
-  exact (integral_mul_cexp_eq_zero hint (hW.measurable _)
-    (integral_sub_mul_comp_eq_zero hW hS hS' Real.contDiff_cos Real.abs_cos_le_one
-      Real.lipschitzWith_cos _)
-    (integral_sub_mul_comp_eq_zero hW hS hS' Real.contDiff_sin Real.abs_sin_le_one
-      Real.lipschitzWith_sin _)).symm
+  rw [hint.integral_ofReal_mul_cexp_ofReal_mul_I (hW.measurable _).aemeasurable,
+    integral_sub_mul_comp_eq_zero hW hS hS' Real.contDiff_cos Real.abs_cos_le_one
+      Real.lipschitzWith_cos,
+    integral_sub_mul_comp_eq_zero hW hS hS' Real.contDiff_sin Real.abs_sin_le_one
+      Real.lipschitzWith_sin]
+  simp
 
 end IsSkorokhodIntegral
 
@@ -313,11 +318,12 @@ private theorem condExp_sub_inner_cylinderGrad_ae_eq_zero (hW : IsIsonormal W P)
   have hWK : IsIsonormal (fun k : K ↦ W k) P := hW.comp_linearIsometry K.subtypeₗᵢ
   refine hWK.condExp_ae_eq_zero_of_forall_integral_mul_cexp_eq_zero fun k ↦ ?_
   have hkh : ⟪(k : H), h⟫ = 0 := (Submodule.mem_orthogonal K h).1 hh k k.property
-  refine integral_mul_cexp_eq_zero hX (hW.measurable _) ?_ ?_
-  · rw [hW.integral_sub_inner_cylinderGrad_mul_comp l hf hD Real.differentiable_cos (D := 1)
-      (by simpa using Real.abs_sin_le_one), hkh, zero_mul]
-  · rw [hW.integral_sub_inner_cylinderGrad_mul_comp l hf hD Real.differentiable_sin (D := 1)
-      (by simpa using Real.abs_cos_le_one), hkh, zero_mul]
+  rw [hX.integral_ofReal_mul_cexp_ofReal_mul_I (hW.measurable _).aemeasurable,
+    hW.integral_sub_inner_cylinderGrad_mul_comp l hf hD Real.differentiable_cos (D := 1)
+      (by simpa using Real.abs_sin_le_one),
+    hW.integral_sub_inner_cylinderGrad_mul_comp l hf hD Real.differentiable_sin (D := 1)
+      (by simpa using Real.abs_cos_le_one), hkh]
+  simp
 
 /-- **The Skorokhod integral of a past functional times a future integrand.** Let `K` be a subspace
 of `H`, `F` an integrable functional of the noise on `K`, and `h` orthogonal to `K`. Then the
