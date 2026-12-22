@@ -40,6 +40,10 @@ open PolygonalTable
 def IsLatticePoint (z : ℂ) : Prop :=
   ∃ a b : ℤ, z = a + b * I
 
+/-- A complex number is a lattice point when its real and imaginary parts are integers. -/
+theorem isLatticePoint_iff {z : ℂ} : IsLatticePoint z ↔ ∃ a b : ℤ, z = a + b * I :=
+  (Iff.rfl)
+
 /-- Each side of the unit square starts at a lattice point, and its direction has square `±1`. -/
 private theorem side_cases (s : unitSquareTable.Side) :
     IsLatticePoint s.start ∧ ((s.direction : ℂ) ^ 2 = 1 ∨ (s.direction : ℂ) ^ 2 = -1) := by
@@ -170,10 +174,19 @@ private theorem mem_interior_of_mem_Ioo {x y : ℝ} (hx : x ∈ Ioo 0 1) (hy : y
 def centerPoint : unitSquareTable.carrier :=
   ⟨center, interior_subset center_mem_interior⟩
 
+@[simp]
+theorem coe_centerPoint : (centerPoint : ℂ) = center :=
+  (rfl)
+
 /-- The point `1/2 + i/4` of the unit square. -/
 def quarterPoint : unitSquareTable.carrier :=
   ⟨((1 / 2 : ℝ) : ℂ) + ((1 / 4 : ℝ) : ℂ) * I,
     interior_subset (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))⟩
+
+@[simp]
+theorem coe_quarterPoint :
+    (quarterPoint : ℂ) = ((1 / 2 : ℝ) : ℂ) + ((1 / 4 : ℝ) : ℂ) * I :=
+  (rfl)
 
 /-- **From the center, the diagonal direction `exp(iπ/4)` is singular**: the trajectory reaches the
 vertex `1 + i`. -/
@@ -182,7 +195,7 @@ theorem mk_centerPoint_mem_singularSet :
   refine (mk_mem_singularSet_iff center_mem_interior).2 ⟨√2 / 2, 1, 1, ?_⟩
   have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
   have hdiag : √2 / 2 * (√2 / 2) = 1 / 2 := by linarith
-  dsimp only [centerPoint, center]
+  rw [coe_centerPoint, center]
   refine Complex.ext ?_ ?_
   · rw [add_re, re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re, Real.cos_pi_div_four, hdiag]
     norm_num
@@ -195,7 +208,7 @@ theorem mk_quarterPoint_notMem_singularSet :
     PhaseSpace.mk (quarterPoint, Circle.exp (Real.pi / 4)) ∉ unitSquareTable.singularSet := by
   rw [mk_mem_singularSet_iff (mem_interior_of_mem_Ioo (by norm_num) (by norm_num))]
   rintro ⟨t, a, b, h⟩
-  dsimp only [quarterPoint] at h
+  rw [coe_quarterPoint] at h
   have hre := congrArg re h
   have him := congrArg im h
   rw [add_re _ (_ * _), re_ofReal_mul, Circle.coe_exp, exp_ofReal_mul_I_re,

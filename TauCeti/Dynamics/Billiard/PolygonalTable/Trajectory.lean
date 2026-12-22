@@ -196,7 +196,8 @@ theorem reflectAt_of_mem_vertexSet {x : ℂ} (hx : x ∈ T.vertexSet) (v : Circl
   reflectAt_of_forall_notMem
     (fun s hs => Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hs hx) v
 
-/-- The reflection at a point of the frontier is an involution on directions. -/
+/-- For every point `y`, the reflection `T.reflectAt y` is an involution on directions. It is the
+identity unless `y` lies in the relative interior of a side. -/
 @[simp]
 theorem reflectAt_reflectAt (y : ℂ) (v : Circle) :
     T.reflectAt y (T.reflectAt y v) = v := by
@@ -206,7 +207,8 @@ theorem reflectAt_reflectAt (y : ℂ) (v : Circle) :
       Billiard.directionReflection_directionReflection]
   · rw [reflectAt_of_forall_notMem (not_exists.1 h), reflectAt_of_forall_notMem (not_exists.1 h)]
 
-/-- Reflections at points of the frontier commute with time reversal of directions. -/
+/-- For every point `y`, the reflection `T.reflectAt y` commutes with time reversal `v ↦ -v` of
+directions. -/
 theorem reflectAt_neg (y : ℂ) (v : Circle) : T.reflectAt y (-v) = -T.reflectAt y v := by
   by_cases h : ∃ s : T.Side, y ∈ T.sideInterior s
   · obtain ⟨s, hs⟩ := h
