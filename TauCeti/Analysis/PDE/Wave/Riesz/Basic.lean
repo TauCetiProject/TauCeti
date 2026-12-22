@@ -253,17 +253,12 @@ the Minkowski form that preserves the time orientation, `R(α)(g p) = R(α)(p)`.
 theorem rieszFunction_map_of_mem_orthochronousSubgroup {g : (minkowskiForm E).isometryGroup}
     (hg : g ∈ (minkowskiForm E).orthochronousSubgroup ((1 : ℝ), (0 : E))) (α : ℂ) (p : ℝ × E) :
     rieszFunction α ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p) = rieszFunction α p := by
-  -- The time cone of `(1, 0)` is the open future cone `{‖x‖ < t}`.
-  have htime : (minkowskiForm E).timeCone ((1 : ℝ), (0 : E)) = {q : ℝ × E | ‖q.2‖ < q.1} := by
-    ext q
-    rw [LinearMap.BilinForm.mem_timeCone, mem_ofPred_eq,
-      ← Prod.isTimelike_minkowskiForm_and_fst_pos_iff, minkowskiForm_apply]
-    simp
   have hcone : ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ < ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ↔
       ‖p.2‖ < p.1 := by
     have h := (g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)).injective.mem_set_image
       (s := (minkowskiForm E).timeCone ((1 : ℝ), (0 : E))) (a := p)
-    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg, htime] at h
+    rw [LinearMap.BilinForm.mem_orthochronousSubgroup_iff.mp hg,
+      timeCone_minkowskiForm_of_pos one_pos] at h
     exact h
   have hγ : ((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).1 ^ 2 - ‖((g : (ℝ × E) ≃ₗ[ℝ] (ℝ × E)) p).2‖ ^ 2 =
       p.1 ^ 2 - ‖p.2‖ ^ 2 := by

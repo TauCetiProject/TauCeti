@@ -31,7 +31,7 @@ statements about a general future timelike vector to the rest frame `(s, 0)`.
 
 * `TauCeti.isIsometry_minkowskiBoost`: for timelike `(σ, ξ)`, `‖ξ‖ < |σ|`, the boost is an
   isometry of the Minkowski form.
-* `TauCeti.minkowskiBoost_sqrt_zero`: for timelike `(σ, ξ)` the boost carries
+* `TauCeti.minkowskiBoost_apply_sqrt_sub_sq_zero`: for timelike `(σ, ξ)` the boost carries
   `(√(σ² - ‖ξ‖²), 0)` to `(σ, ξ)`.
 * `TauCeti.orthochronousMinkowskiBoost_apply`: the orthochronous isometry acts as the boost.
 -/
@@ -77,14 +77,20 @@ theorem minkowskiBoost_apply (σ : ℝ) (ξ : E) (p : ℝ × E) :
         ⟪ξ, p.2⟫ / (√(σ ^ 2 - ‖ξ‖ ^ 2) * (σ + √(σ ^ 2 - ‖ξ‖ ^ 2)))) • ξ) :=
   (rfl)
 
+omit [InnerProductSpace ℝ E] in
+/-- For timelike `(σ, ξ)`, that is `‖ξ‖ < |σ|`, the quantity `σ² - ‖ξ‖²` under the square root
+of the boost is positive. -/
+private theorem sq_sub_sq_norm_pos_of_lt_abs {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|) :
+    0 < σ ^ 2 - ‖ξ‖ ^ 2 := by
+  rw [sub_pos, ← sq_abs σ]
+  exact pow_lt_pow_left₀ hσ (norm_nonneg ξ) two_ne_zero
+
 /-- For timelike `(σ, ξ)`, that is `‖ξ‖ < |σ|`, the boost is an isometry of the Minkowski
 form. -/
 theorem isIsometry_minkowskiBoost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|) :
     TauCeti.BilinForm.IsIsometry (minkowskiForm E) (minkowskiBoost σ ξ) := by
   refine TauCeti.BilinForm.isIsometry_iff.2 fun p q ↦ ?_
-  have hpos : 0 < σ ^ 2 - ‖ξ‖ ^ 2 := by
-    rw [sub_pos, ← sq_abs σ]
-    exact pow_lt_pow_left₀ hσ (norm_nonneg ξ) two_ne_zero
+  have hpos := sq_sub_sq_norm_pos_of_lt_abs hσ
   have hs : 0 < √(σ ^ 2 - ‖ξ‖ ^ 2) := Real.sqrt_pos.2 hpos
   have hsq : √(σ ^ 2 - ‖ξ‖ ^ 2) ^ 2 = σ ^ 2 - ‖ξ‖ ^ 2 := Real.sq_sqrt hpos.le
   simp only [minkowskiBoost_apply, minkowskiForm_apply, inner_add_left, inner_add_right,
@@ -110,11 +116,9 @@ theorem isIsometry_minkowskiBoost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|) :
 
 /-- For timelike `(σ, ξ)`, that is `‖ξ‖ < |σ|`, the boost carries `(√(σ² - ‖ξ‖²), 0)` to
 `(σ, ξ)`. -/
-theorem minkowskiBoost_sqrt_zero {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|) :
+theorem minkowskiBoost_apply_sqrt_sub_sq_zero {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < |σ|) :
     minkowskiBoost σ ξ (√(σ ^ 2 - ‖ξ‖ ^ 2), 0) = (σ, ξ) := by
-  have hpos : 0 < σ ^ 2 - ‖ξ‖ ^ 2 := by
-    rw [sub_pos, ← sq_abs σ]
-    exact pow_lt_pow_left₀ hσ (norm_nonneg ξ) two_ne_zero
+  have hpos := sq_sub_sq_norm_pos_of_lt_abs hσ
   have hs : √(σ ^ 2 - ‖ξ‖ ^ 2) ≠ 0 := (Real.sqrt_pos.2 hpos).ne'
   simp [minkowskiBoost_apply, hs]
 
@@ -130,7 +134,8 @@ def orthochronousMinkowskiBoost {σ : ℝ} {ξ : E} (hσ : ‖ξ‖ < σ) :
       rw [Prod.isTimelike_minkowskiForm_iff]
       simp
     have hσ0 : 0 < σ := (norm_nonneg ξ).trans_lt hσ
-    have hs : 0 < √(σ ^ 2 - ‖ξ‖ ^ 2) := Real.sqrt_pos.2 (by nlinarith [norm_nonneg ξ])
+    have hs : 0 < √(σ ^ 2 - ‖ξ‖ ^ 2) :=
+      Real.sqrt_pos.2 (sq_sub_sq_norm_pos_of_lt_abs (hσ.trans_le (le_abs_self σ)))
     rw [isLorentzian_minkowskiForm.mem_orthochronousSubgroup_iff_apply_neg hv,
       TauCeti.BilinForm.IsIsometry.toIsometryGroup_apply]
     simp only [minkowskiForm_apply, minkowskiBoost_apply, inner_zero_left, inner_zero_right,
