@@ -110,6 +110,41 @@ theorem ofLp_principalPart (u : EuclideanSpace ℝ (Fin N))
     (Q.principalPart u T).ofLp = Q.timeCoefficient u *ᵥ (T (1, 0)).ofLp +
       ∑ i, Q.spaceCoefficient i u *ᵥ (T (0, EuclideanSpace.single i 1)).ofLp := (rfl)
 
+/-- The principal part of the zero spacetime derivative vanishes. -/
+@[simp]
+theorem principalPart_zero (u : EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u 0 = 0 := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp [ofLp_principalPart]
+
+/-- The principal part of a sum of spacetime derivatives. -/
+@[simp]
+theorem principalPart_add (u : EuclideanSpace ℝ (Fin N))
+    (T T' : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (T + T') = Q.principalPart u T + Q.principalPart u T' := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_add, add_apply, mulVec_add,
+    Finset.sum_add_distrib]
+  abel
+
+/-- The principal part commutes with scalar multiplication of spacetime derivatives. -/
+@[simp]
+theorem principalPart_smul (u : EuclideanSpace ℝ (Fin N)) (r : ℝ)
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (r • T) = r • Q.principalPart u T := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_smul, smul_apply, mulVec_smul, Finset.smul_sum,
+    smul_add]
+
+/-- The principal part of a negated spacetime derivative. -/
+@[simp]
+theorem principalPart_neg (u : EuclideanSpace ℝ (Fin N))
+    (T : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] EuclideanSpace ℝ (Fin N)) :
+    Q.principalPart u (-T) = -Q.principalPart u T := by
+  refine WithLp.ofLp_injective 2 ?_
+  simp only [ofLp_principalPart, WithLp.ofLp_neg, neg_apply, mulVec_neg, Finset.sum_neg_distrib,
+    neg_add]
+
 /-- The principal part of a difference of spacetime derivatives. -/
 @[simp]
 theorem principalPart_sub (u : EuclideanSpace ℝ (Fin N))
