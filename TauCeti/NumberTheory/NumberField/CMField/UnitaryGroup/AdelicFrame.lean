@@ -471,9 +471,7 @@ theorem proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E)) (γ : unit
           V.frame.2 := by
   let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
   have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
-    RingHom.ext fun x ↦ by
-      simp only [RingHom.comp_apply, f, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
-      exact FiniteAdeleRing.algebraMap_apply (𝓞 E) E x w
+    RingHom.ext (FiniteAdeleRing.proj E w).commutes
   have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding γ)
   rw [coe_finiteRationalEmbedding] at he
   rw [he, ← map_inv]

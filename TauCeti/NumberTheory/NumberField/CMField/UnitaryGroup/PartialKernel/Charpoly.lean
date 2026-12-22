@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
 
 Let `V` be a framed hermitian space of signs `s` over a CM field `E`, with Gram matrix `J`. For a
 set `S` of polynomials over `E`, the partial kernel of `k ⊗ φ` over the rational points
-`γ ∈ U(J)(E)` with characteristic polynomial in `S`
+`γ ∈ U(J)(E⁺)` with characteristic polynomial in `S`
 (`TauCeti.FramedHermitianSpace.charpolyPreimage`) is, on the diagonal,
 
 `x ↦ ∑_{γ : χ_γ ∈ S} (k ⊗ φ)(x⁻¹ γ x)`.

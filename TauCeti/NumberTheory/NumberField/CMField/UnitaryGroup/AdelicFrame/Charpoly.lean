@@ -26,7 +26,7 @@ change the characteristic polynomial at any finite place.
 * `TauCeti.FramedHermitianSpace.charpoly_proj_finiteRationalEmbedding`: at a finite place `w` the
   component of the embedded point `γ` has the characteristic polynomial of `γ`, read over `E_w`.
 * `TauCeti.FramedHermitianSpace.charpoly_proj_finitePart_inv_mul_mul`: the same for `g⁻¹ γ g` with
-  `g` in the adelic unitary group.
+  `g` in the adelic unitary group, where `γ` is embedded by the frame.
 
 ## Attribution
 
@@ -72,12 +72,12 @@ theorem charpoly_proj_finiteRationalEmbedding (w : HeightOneSpectrum (𝓞 E))
   rw [V.proj_finiteRationalEmbedding, Units.val_mul, Units.val_mul, coe_units_inv,
     charpoly_units_conj', GeneralLinearGroup.val_map_apply, charpoly_map]
 
-/-- At a finite place `w`, the component of `x⁻¹ γ x` has the characteristic polynomial of the
-rational point `γ`, read over `E_w`. -/
+/-- At a finite place `w`, the component of `g⁻¹ γ g` for `g ∈ G(s)`, where the rational point `γ`
+is embedded by the frame, has the characteristic polynomial of `γ`, read over `E_w`. -/
 theorem charpoly_proj_finitePart_inv_mul_mul (w : HeightOneSpectrum (𝓞 E))
-    (γ : unitaryGroupOf V.gram) (x : adelicUnitaryGroup E s) :
+    (γ : unitaryGroupOf V.gram) (g : adelicUnitaryGroup E s) :
     (finiteAdelicUnitaryGroup.proj E ι w
-        (adelicUnitaryGroup.finitePart E s (x⁻¹ * V.rationalEmbedding γ * x)) :
+        (adelicUnitaryGroup.finitePart E s (g⁻¹ * V.rationalEmbedding γ * g)) :
           Matrix ι ι (w.adicCompletion E)).charpoly =
       ((γ : GL ι E) : Matrix ι ι E).charpoly.map (algebraMap E (w.adicCompletion E)) := by
   rw [← V.charpoly_proj_finiteRationalEmbedding w γ, ← finitePart_rationalEmbedding]
