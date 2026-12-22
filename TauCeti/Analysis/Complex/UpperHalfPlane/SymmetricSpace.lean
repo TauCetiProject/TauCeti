@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace.Conformal
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
 /-!
@@ -91,49 +94,46 @@ theorem stabilizer_I_eq_similitudeSubgroup :
     simpa using key 1 (by norm_num) (by linarith)
 
 /-- **The upper half-plane is the symmetric space of `GL(2, ℝ)`**: the orbit map `g ↦ g • i` of
-`UpperHalfPlane.glAction` induces a homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`. -/
+`UpperHalfPlane.glAction` induces a homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`. It is the
+orbit-stabilizer homeomorphism `TauCeti.quotientStabilizerHomeomorphOfSigmaCompact` at `i`, the
+stabilizer of `i` being `ℝ^× · O(2)`. -/
 def symmetricSpaceHomeomorph :
-    GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup ≃ₜ ℍ where
-  toFun := Quotient.lift (fun g ↦ g • UpperHalfPlane.I) fun a b hab ↦ by
-    have h : a⁻¹ * b ∈ MulAction.stabilizer (GL (Fin 2) ℝ) UpperHalfPlane.I := by
-      rw [stabilizer_I_eq_similitudeSubgroup]
-      exact QuotientGroup.leftRel_apply.1 hab
-    rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff] at h
-    exact h.symm
-  invFun z :=
-    QuotientGroup.mk (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z))
-  left_inv q := by
-    induction q using QuotientGroup.induction_on with | H g => ?_
-    refine QuotientGroup.eq.2 <| (SetLike.ext_iff.1 stabilizer_I_eq_similitudeSubgroup _).1 ?_
-    rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-    -- the lift evaluates on the class of `g` to `g • i`
-    exact (UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I (g • UpperHalfPlane.I)).symm
-  right_inv z := UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I z
-  continuous_toFun := (continuous_id.smul continuous_const).quotient_lift _
-  continuous_invFun := continuous_quot_mk.comp <| UpperLowerHalfPlane.continuous_sectionGL.comp <|
-    UpperLowerHalfPlane.isEmbedding_coe.continuous_iff.2 <| by
-      simpa only [Function.comp_def, UpperLowerHalfPlane.coe_ofUpperHalfPlane] using
-        UpperHalfPlane.continuous_coe
+    GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup ≃ₜ ℍ :=
+  -- `GL(2, ℝ)` is σ-compact, as the matrices `Fin 2 → Fin 2 → ℝ` are
+  have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
+    inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
+  Homeomorph.trans
+    { Subgroup.quotientEquivOfEq stabilizer_I_eq_similitudeSubgroup.symm with
+      continuous_toFun := continuous_id.quotient_map' fun _ _ h ↦
+        stabilizer_I_eq_similitudeSubgroup.symm ▸ h
+      continuous_invFun := continuous_id.quotient_map' fun _ _ h ↦
+        stabilizer_I_eq_similitudeSubgroup ▸ h }
+    (quotientStabilizerHomeomorphOfSigmaCompact (GL (Fin 2) ℝ) UpperHalfPlane.I)
 
 /-- The class of `g` corresponds to `g • i`. -/
 @[simp]
 theorem symmetricSpaceHomeomorph_mk (g : GL (Fin 2) ℝ) :
-    symmetricSpaceHomeomorph (QuotientGroup.mk g) = g • UpperHalfPlane.I :=
-  (rfl)
+    symmetricSpaceHomeomorph (QuotientGroup.mk g) = g • UpperHalfPlane.I := by
+  have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
+    inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
+  rw [symmetricSpaceHomeomorph, Homeomorph.trans_apply]
+  exact quotientStabilizerHomeomorphOfSigmaCompact_mk _ _ g
 
 /-- The point `z` corresponds to the class of `x + i y ↦ !![y, x; 0, 1]` at `z`. -/
 @[simp]
 theorem symmetricSpaceHomeomorph_symm_apply (z : ℍ) :
     symmetricSpaceHomeomorph.symm z =
       QuotientGroup.mk (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z)) :=
-  (rfl)
+  symmetricSpaceHomeomorph.symm_apply_eq.2 <| by
+    rw [symmetricSpaceHomeomorph_mk, UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I]
 
 /-- The homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ` is `GL(2, ℝ)`-equivariant. -/
 theorem symmetricSpaceHomeomorph_smul (g : GL (Fin 2) ℝ)
     (q : GL (Fin 2) ℝ ⧸ (generalLinear 2).similitudeSubgroup) :
     symmetricSpaceHomeomorph (g • q) = g • symmetricSpaceHomeomorph q := by
   induction q using QuotientGroup.induction_on with | H h => ?_
-  rw [MulAction.Quotient.smul_mk, symmetricSpaceHomeomorph_mk, symmetricSpaceHomeomorph_mk,
-    smul_eq_mul, mul_smul]
+  have : SigmaCompactSpace (Matrix (Fin 2) (Fin 2) ℝ) :=
+    inferInstanceAs (SigmaCompactSpace (Fin 2 → Fin 2 → ℝ))
+  exact quotientStabilizerHomeomorphOfSigmaCompact_smul _ UpperHalfPlane.I g (QuotientGroup.mk h)
 
 end TauCeti.UpperHalfPlane
