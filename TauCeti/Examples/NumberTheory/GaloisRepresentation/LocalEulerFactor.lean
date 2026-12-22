@@ -8,6 +8,7 @@ module
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.NumberTheory.GaloisRepresentation.LocalEulerFactor
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Checks for local Euler factors
