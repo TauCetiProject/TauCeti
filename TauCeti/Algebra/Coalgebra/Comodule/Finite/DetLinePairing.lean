@@ -75,7 +75,8 @@ private theorem coact_cup_one (h : (Comodule.coefficientMatrix (C := C) b).det =
         (Pi.single l 1 : Fin 2 → C) 1 * (Pi.single k 1 : Fin 2 → C) 0) := by
     rw [← h, ← Matrix.det_transpose, ← Matrix.mulVec_area_fin_two]
     simp [mul_comm]
-  rw [map_sub, Comodule.tensor_coact_basis_tmul_basis, Comodule.tensor_coact_basis_tmul_basis]
+  rw [map_sub, Module.Basis.tensor_coact_basis_tmul_basis,
+    Module.Basis.tensor_coact_basis_tmul_basis]
   simp only [← Finset.sum_sub_distrib, ← TensorProduct.tmul_sub, hd]
   simp [Fin.sum_univ_two, TensorProduct.sub_tmul, TensorProduct.tmul_neg, neg_add_eq_sub]
 
@@ -96,7 +97,7 @@ private theorem map_cap_coact (h : (Comodule.coefficientMatrix (C := C) b).det =
   have ht : capLinear b (b i ⊗ₜ b j) ⊗ₜ[R] (d : C) =
       (1 : R) ⊗ₜ[R] (capLinear b (b i ⊗ₜ b j) • (d : C)) := by
     rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
-  rw [Comodule.tensor_coact_basis_tmul_basis, ht, ← hd]
+  rw [Module.Basis.tensor_coact_basis_tmul_basis, ht, ← hd]
   simp [Fin.sum_univ_two, capLinear_tmul, TensorProduct.tmul_add, TensorProduct.tmul_neg,
     TensorProduct.neg_tmul, sub_eq_add_neg]
 

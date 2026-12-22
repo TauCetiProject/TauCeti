@@ -36,7 +36,7 @@ structural fact relating that subalgebra to the tensor product of representation
 
 * `TauCeti.Comodule.matrixCoefficient_tensor`: the coefficient of `φ ⊗ ψ` on `m ⊗ n` is the
   product `c_{φ, m} · c_{ψ, n}`.
-* `TauCeti.Comodule.tensor_coact_basis_tmul_basis`: the diagonal coaction of a tensor product of
+* `Module.Basis.tensor_coact_basis_tmul_basis`: the diagonal coaction of a tensor product of
   basis vectors, in terms of the two coefficient matrices.
 * `TauCeti.Comodule.matrixCoefficientSet_mul_subset`: a product of a coefficient of `M` and a
   coefficient of `N` is a coefficient of `M ⊗[R] N`.
@@ -78,7 +78,7 @@ attribute [local instance] tensor
 
 /-- The diagonal coaction of a tensor product of basis vectors: the coefficients are the products of
 the entries of the two coefficient matrices. -/
-theorem tensor_coact_basis_tmul_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem _root_.Module.Basis.tensor_coact_basis_tmul_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
     (b : Module.Basis ι R M) (b' : Module.Basis κ R N) (i : ι) (j : κ) :
     coact (R := R) (C := C) (M := M ⊗[R] N) (b i ⊗ₜ b' j) =
       ∑ k, ∑ l, (b k ⊗ₜ[R] b' l) ⊗ₜ[R]
