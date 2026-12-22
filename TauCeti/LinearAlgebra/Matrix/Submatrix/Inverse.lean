@@ -129,10 +129,13 @@ theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
 /-- If `x * x'⁻¹`, for the block `x' = x.submatrix e id` of the rows `e` of `x`, has independent
-columns, then `x'` is invertible: otherwise `x'⁻¹ = 0`. -/
-theorem isUnit_det_submatrix_of_mulVec_injective [Nonempty r]
+columns, then `x'` is invertible: if not, `x'⁻¹ = 0`, and the zero matrix has independent
+columns only for empty `r`, where `det x' = 1`. -/
+theorem isUnit_det_submatrix_of_mulVec_injective
     (h : Function.Injective (x * (x.submatrix e id)⁻¹).mulVec) :
     IsUnit (x.submatrix e id).det := by
+  cases isEmpty_or_nonempty r
+  · simp [det_isEmpty]
   by_contra h0
   rw [nonsing_inv_apply_not_isUnit _ h0, Matrix.mul_zero] at h
   obtain ⟨a⟩ := ‹Nonempty r›
