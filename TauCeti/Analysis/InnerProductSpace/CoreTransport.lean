@@ -21,8 +21,8 @@ namespace InnerProductSpace.Core
 variable {𝕜 V W : Type*} [RCLike 𝕜]
   [AddCommGroup V] [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
 
-set_option warn.classDefReducibility false in
 /-- Transport a positive-definite Hermitian form along a linear equivalence. -/
+@[instance_reducible]
 def transport (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[𝕜] W) :
     InnerProductSpace.Core 𝕜 W where
   inner x y := H.inner (P.symm x) (P.symm y)
