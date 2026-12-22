@@ -90,7 +90,7 @@ namespace TauCeti.Comodule
 /-- Let `M` be a flat comodule over a flat bialgebra `H` over a Dedekind domain. If `H¹(H, M)` is
 torsion-free, then the cokernel of `m ↦ coact m - m ⊗ 1` is flat. For a comodule algebra, this
 instance is an argument of
-`TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfFlatQuotient`. -/
+`TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfFlatCokernel`. -/
 instance flat_quotient_range_coactSubTmulOne (R : Type u) (H : Type v) (M : Type (max v w))
     [CommRing R] [IsDedekindDomain R] [Semiring H] [Bialgebra R H] [AddCommGroup M] [Module R M]
     [Comodule R H M] [Module.Flat R H] [Module.Flat R M]

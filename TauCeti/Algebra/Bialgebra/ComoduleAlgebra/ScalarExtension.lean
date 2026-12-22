@@ -41,7 +41,7 @@ then the canonical map on coinvariants is surjective even for nonflat `S`. These
 by the coinvariants is flat, then the canonical map is injective for every `S`
 (`coinvariantsScalarExtension_injective`). If `H`, `A` and the cokernel are flat, then this quotient
 is flat, and the canonical map is an isomorphism for every `S`
-(`coinvariantsScalarExtensionEquivOfFlatQuotient`).
+(`coinvariantsScalarExtensionEquivOfFlatCokernel`).
 
 ## References
 
@@ -126,7 +126,7 @@ theorem coe_coinvariantsScalarExtension (z : S ⊗[R] coinvariants R H A) :
   (rfl)
 
 /-- Coinvariants of the extended algebra form the equalizer of the two extended maps. -/
-theorem scalarExtension_coinvariants_eq_equalizer :
+theorem coinvariants_scalarExtension_eq_equalizer :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     coinvariants S (S ⊗[R] H) (S ⊗[R] A) =
       AlgHom.equalizer
@@ -160,7 +160,7 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
   have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
       (TensorProduct.mk R A H).flip 1 := by
     rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
-  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
+  rw [coinvariants_scalarExtension_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
     ← toLinearMap_coactAlgHom R H A, ← hi,
     LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   simp only [AlgHom.coe_tensorProduct_map_id]
@@ -206,7 +206,7 @@ theorem coinvariantsScalarExtension_injective
 `A` are flat and the cokernel of `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra
 `S` the canonical map from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of
 `S`-algebras. -/
-noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H]
+noncomputable def coinvariantsScalarExtensionEquivOfFlatCokernel [Module.Flat R H]
     [Module.Flat R A] [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))] :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
@@ -228,20 +228,20 @@ noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R 
 /-- The isomorphism for a flat cokernel is the canonical map induced by the inclusion of the
 invariants. -/
 @[simp]
-theorem coe_coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H] [Module.Flat R A]
+theorem coe_coinvariantsScalarExtensionEquivOfFlatCokernel [Module.Flat R H] [Module.Flat R A]
     [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
     (z : S ⊗[R] coinvariants R H A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
-    (coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z : S ⊗[R] A) =
+    (coinvariantsScalarExtensionEquivOfFlatCokernel R H A S z : S ⊗[R] A) =
       Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
   coe_coinvariantsScalarExtension S z
 
 /-- The isomorphism for a flat cokernel agrees with the canonical map. -/
-theorem coinvariantsScalarExtensionEquivOfFlatQuotient_apply [Module.Flat R H] [Module.Flat R A]
+theorem coinvariantsScalarExtensionEquivOfFlatCokernel_apply [Module.Flat R H] [Module.Flat R A]
     [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubTmulOne R H A))]
     (z : S ⊗[R] coinvariants R H A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
-    coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z =
+    coinvariantsScalarExtensionEquivOfFlatCokernel R H A S z =
       coinvariantsScalarExtension R H A S z :=
   (rfl)
 
@@ -269,7 +269,7 @@ noncomputable def coinvariantsScalarExtensionEquiv [Module.Flat R S] :
           Algebra.TensorProduct.includeLeft_apply]))).trans
     (AlgHom.tensorEqualizerEquiv S S (coactAlgHom R H A)
       Algebra.TensorProduct.includeLeft)).trans
-    (Subalgebra.equivOfEq _ _ (scalarExtension_coinvariants_eq_equalizer S).symm)
+    (Subalgebra.equivOfEq _ _ (coinvariants_scalarExtension_eq_equalizer S).symm)
 
 /-- Under the ambient inclusion, the flat scalar-extension equivalence is tensoring the
 inclusion of the original coinvariants with `S`. -/

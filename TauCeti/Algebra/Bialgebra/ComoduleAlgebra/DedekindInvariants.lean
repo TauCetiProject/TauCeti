@@ -20,7 +20,7 @@ general: for the group of order two that acts on `ℤ[x]` by `x ↦ -x`, the ele
 modulo `2`, and it is not the image of an invariant polynomial.
 
 The map is an isomorphism for every `S` if also the cokernel of `a ↦ coact a - a ⊗ 1` is flat
-(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfFlatQuotient`). Over a Dedekind domain,
+(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtensionEquivOfFlatCokernel`). Over a Dedekind domain,
 the cokernel is flat if the first Hochschild cohomology `H¹(H, A)` is torsion-free
 (`TauCeti.Comodule.flat_quotient_range_coactSubTmulOne`), in particular if `H¹(H, A) = 0`. When `H`
 is the coordinate algebra of a reductive group over `ℤ_ℓ`, this gives the base change of rings of
