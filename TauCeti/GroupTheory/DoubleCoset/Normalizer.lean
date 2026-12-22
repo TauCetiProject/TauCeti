@@ -17,6 +17,11 @@ normalizes `Γ` it is a *single* coset, and the two sides agree:
 
 `ΓgΓ = Γ(gΓg⁻¹)g = ΓΓg = Γg`.
 
+The same computation applies to two subgroups: if `gKg⁻¹ ⊆ H`, then `HgK = H(gKg⁻¹)g = Hg`. In
+`GL₂(ℚ)`, for `dM ∣ N` the matrix `diag(d, 1)` conjugates `Γ₀(N)` into `Γ₀(M)`, so the double
+coset `Γ₀(M) diag(d, 1) Γ₀(N)` of a degeneracy map between the levels `N` and `M` is the single
+right coset `Γ₀(M) diag(d, 1)`.
+
 This file records that collapse, together with the observation that a double coset at a
 normalizing element consists of normalizing elements. Both are used wherever a Hecke double
 coset attached to an element of the normalizer has to be recognised as a single coset — for
@@ -24,6 +29,7 @@ coset attached to an element of the normalizer has to be recognised as a single 
 
 ## Main results
 
+* `DoubleCoset.doubleCoset_eq_rightCoset_of_conj_mem`: `HgK = Hg` when `gKg⁻¹ ⊆ H`.
 * `DoubleCoset.doubleCoset_eq_rightCoset_of_mem_normalizer`: `ΓgΓ = Γg` for `g` normalizing `Γ`.
 * `DoubleCoset.mem_normalizer_of_mem_doubleCoset`: every element of such a `ΓgΓ` again
   normalizes `Γ`, so the collapse propagates to any representative of the double coset.
@@ -46,21 +52,26 @@ namespace DoubleCoset
 
 variable {G : Type*} [Group G] {Γ : Subgroup G} {g : G}
 
-/-- **A double coset at a normalizing element is a single right coset.** For `g` in the
-normalizer of `Γ` the two flanking copies of `Γ` merge: the right-hand factor `b` of
-`a * g * b` is absorbed by rewriting `g * b = (g * b * g⁻¹) * g`.
+/-- **A double coset `HgK` with `gKg⁻¹ ⊆ H` is the single right coset `Hg`.** The right-hand
+factor `b` of `a * g * b` is absorbed into `H` by rewriting `g * b = (g * b * g⁻¹) * g`. -/
+theorem doubleCoset_eq_rightCoset_of_conj_mem {H K : Subgroup G}
+    (hg : ∀ k ∈ K, g * k * g⁻¹ ∈ H) : doubleCoset g H K = op g • (H : Set G) := by
+  ext x
+  rw [mem_doubleCoset, mem_rightCoset_iff]
+  refine ⟨?_, fun hx ↦ ⟨x * g⁻¹, hx, 1, K.one_mem, by simp⟩⟩
+  rintro ⟨a, ha, b, hb, rfl⟩
+  have hrw : a * (g * b * g⁻¹) = a * g * b * g⁻¹ := by group
+  exact hrw ▸ H.mul_mem ha (hg b hb)
+
+/-- **A double coset at a normalizing element is a single right coset**: the case `H = K = Γ`
+of `doubleCoset_eq_rightCoset_of_conj_mem`.
 
 The left-coset form is the same statement, `Γ g Γ = g Γ`, read through `gΓ = Γg`; only the
 right-coset form is stated, because that is the handedness in which Hecke operators decompose
 a double coset. -/
 theorem doubleCoset_eq_rightCoset_of_mem_normalizer (hg : g ∈ Subgroup.normalizer (Γ : Set G)) :
-    doubleCoset g Γ Γ = op g • (Γ : Set G) := by
-  ext x
-  rw [mem_doubleCoset, mem_rightCoset_iff]
-  refine ⟨?_, fun hx ↦ ⟨x * g⁻¹, hx, 1, Γ.one_mem, by simp⟩⟩
-  rintro ⟨a, ha, b, hb, rfl⟩
-  have hrw : a * (g * b * g⁻¹) = a * g * b * g⁻¹ := by group
-  exact hrw ▸ Γ.mul_mem ha ((Subgroup.mem_normalizer_iff.mp hg b).mp hb)
+    doubleCoset g Γ Γ = op g • (Γ : Set G) :=
+  doubleCoset_eq_rightCoset_of_conj_mem fun k ↦ (Subgroup.mem_normalizer_iff.mp hg k).mp
 
 /-- **A double coset at a normalizing element consists of normalizing elements.** Every
 `a * g * b` with `a, b ∈ Γ` lies in the normalizer of `Γ`, which contains both `Γ` and `g`.

@@ -43,9 +43,7 @@ open scoped Pointwise
 
 namespace TauCeti
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -138,15 +136,38 @@ theorem incoming_iff_of_mem_rayDegrees {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
     (recessionCone ℝ W.support).smul_mem_iff (by exact_mod_cast ha)]
   rfl
 
+/-- The direction of each degree on an outgoing wall's ray lies outside its recession cone. -/
+theorem Outgoing.notMem_recessionCone {W : DirectedWall (d := d) h H}
+    (hout : W.Outgoing) {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
+    i (ρ n) ∉ recessionCone ℝ W.support :=
+  fun hmem => hout ((W.incoming_iff_of_mem_rayDegrees hn).mpr hmem)
+
 /-- A primitive degree killed by the projection gives an incoming wall. -/
 theorem incoming_of_degreeDirection_eq_zero (hz : ρ W.ray.generator = 0) : W.Incoming := by
   rw [Incoming, hz, map_zero]
   exact (recessionCone ℝ W.support).zero_mem
 
+/-- Every wall with tangent lattice `ℤ` is incoming: its nonzero normal has trivial kernel. -/
+theorem incoming_of_int {ρ : Γ →+ ℤ} {i : ℤ →+ V} {h : Toric.IsIntegralLattice i}
+    {H : DirectedWallSpaces ρ ℒ} (W : DirectedWall (d := d) h H) : W.Incoming := by
+  apply W.incoming_of_degreeDirection_eq_zero
+  have he (n : ℤ) : W.normal n = n * W.normal 1 := by
+    simpa only [smul_eq_mul, mul_one] using W.normal.map_zsmul n 1
+  have hn : W.normal 1 ≠ 0 := fun h0 => W.normal_ne_zero (by
+    ext
+    exact h0)
+  exact (mul_eq_zero.mp ((he _).symm.trans W.normal_direction)).resolve_right hn
+
 /-- The extended normal takes a constant value along the support. -/
 theorem normal_apply_eq {x y : V} (hx : x ∈ W.support) (hy : y ∈ W.support) :
     h.realCharacter W.normal x = h.realCharacter W.normal y :=
   (h.realCharacter W.normal).apply_eq_of_direction_le_ker W.direction_support.le hx hy
+
+/-- The projected direction of any integral multiple of the ray generator is tangent to the wall. -/
+theorem geometricDirection_mem_direction_support_of_eq_zsmul {n : Γ} {a : ℤ}
+    (hn : n = a • W.ray.generator) : i (ρ n) ∈ (affineSpan ℝ W.support).direction := by
+  rw [hn, map_zsmul, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ]
+  exact Submodule.smul_mem _ _ W.geometricDirection_mem_direction_support
 
 /-- Walls whose affine spans have the same direction have commuting labels. -/
 theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)
@@ -228,12 +249,9 @@ def ofAffineHyperplane (m : Λ →+ ℤ) (hm : m ≠ 0) (c : ℝ) (w : Supported
     let ℓ := (h.realCharacter m).toContinuousLinearMap
     have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap :=
       Toric.IsRationalFunctional.realCharacter h m.toIntLinearMap
-    have he : {x | h.realCharacter m x = c} = {x | ℓ x ≤ c} ∩ {x | (-ℓ) x ≤ -c} := by
-      ext x
-      simp [ℓ, le_antisymm_iff]
+    have he : {x | h.realCharacter m x = c} = {x | ℓ x = c} := by ext; simp [ℓ]
     rw [he]
-    exact (isRationalNormalPolyhedron_setOf_le ℓ hℓ c).inter
-      (isRationalNormalPolyhedron_setOf_le (-ℓ) hℓ.neg (-c))
+    exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ c
   · have hpre : {x | h.realCharacter m x = c} = (h.realCharacter m) ⁻¹' {c} := by
       ext x
       simp

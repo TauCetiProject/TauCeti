@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.HomologicalComplex
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
 import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
@@ -71,6 +72,14 @@ def higherDirectImagePresheafZeroIso :
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
   (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y).rightDerivedZeroIsoSelf
 
+/-- The inverse presheaf comparison is the canonical map to the zeroth right derived functor. -/
+theorem higherDirectImagePresheafZeroIso_inv_app (M : X.Modules) :
+    let F := Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y
+    letI := F.additive_of_preserves_binary_products
+    f.higherDirectImagePresheafZeroIso.inv.app M = F.toRightDerivedZero.app M := by
+  dsimp only
+  rw [higherDirectImagePresheafZeroIso, Functor.rightDerivedZeroIsoSelf_inv]
+
 /-- Sheafifying the module cohomology presheaf recovers the higher direct image,
 naturally in the coefficient module, including its `𝒪_Y`-module structure. -/
 def higherDirectImagePresheafSheafificationIso (n : ℕ) :
@@ -85,14 +94,51 @@ def higherDirectImagePresheafSheafificationIso (n : ℕ) :
     (PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).additive_of_preserves_binary_products
   letI : a.PreservesHomology := inferInstanceAs
     ((PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).PreservesHomology)
-  let ε := asIso (PresheafOfModules.sheafificationAdjunction
-    (𝟙 Y.ringCatSheaf.obj)).counit
   exact Functor.rightDerivedCompIso
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y) a
     (𝟭 X.Modules) (Scheme.Modules.pushforward f)
-    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ε ≪≫
-      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm) n ≪≫
+    (SheafOfModules.presheafPushforwardSheafificationIso f.toRingCatSheafHom ≪≫
+      (Functor.leftUnitor _).symm) n ≪≫
     Functor.leftUnitor _
+
+/-- In degree zero, the sheafification comparison sends the canonical derived map
+to the canonical derived map on sheaves via the sheafification counit. -/
+@[reassoc]
+theorem map_toRightDerivedZero_comp_higherDirectImagePresheafSheafificationIso_hom (M : X.Modules) :
+    let P := Scheme.Modules.pushforward f
+    let F := P ⋙ Scheme.Modules.toPresheafOfModules Y
+    let adj := PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)
+    let a : Y.PresheafOfModules ⥤ Y.Modules :=
+      PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)
+    let : P.Additive := P.additive_of_preserves_binary_products
+    let : F.Additive := F.additive_of_preserves_binary_products
+    a.map (F.toRightDerivedZero.app M) ≫
+      (f.higherDirectImagePresheafSheafificationIso 0).hom.app M =
+        adj.counit.app (P.obj M) ≫ P.toRightDerivedZero.app M := by
+  dsimp only
+  let P := Scheme.Modules.pushforward f
+  let F := P ⋙ Scheme.Modules.toPresheafOfModules Y
+  let a : Y.PresheafOfModules ⥤ Y.Modules :=
+    PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)
+  let : P.Additive := P.additive_of_preserves_binary_products
+  let : F.Additive := F.additive_of_preserves_binary_products
+  let : a.Additive :=
+    (PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).additive_of_preserves_binary_products
+  let : a.PreservesHomology := inferInstanceAs
+    ((PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).PreservesHomology)
+  have h0 := F.map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app a (𝟭 X.Modules) P
+    (SheafOfModules.presheafPushforwardSheafificationIso f.toRingCatSheafHom ≪≫
+      (Functor.leftUnitor _).symm) M
+  let e := SheafOfModules.presheafPushforwardSheafificationIso f.toRingCatSheafHom
+  have he : (e ≪≫ (Functor.leftUnitor _).symm).hom.app M = e.hom.app M :=
+    Category.comp_id _
+  have hε : e.hom.app M =
+      (PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).counit.app (P.obj M) :=
+    (SheafOfModules.presheafPushforwardSheafificationIso_hom_app f.toRingCatSheafHom M).trans
+      (TauCeti.SheafOfModules.sheafificationIso_hom _ _)
+  simp only [higherDirectImagePresheafSheafificationIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.leftUnitor_hom_app]
+  exact h0.trans (congrArg (· ≫ P.toRightDerivedZero.app M) (he.trans hε))
 
 /-- The map from the presheaf of modules `V ↦ Hⁿ(f⁻¹ V, M)` to its sheafification `Rⁿ f_* M`,
 natural in `M`. -/
@@ -112,6 +158,23 @@ lemma higherDirectImagePresheafToSheaf_app (n : ℕ) (M : X.Modules) :
         (SheafOfModules.forget _ ⋙ PresheafOfModules.restrictScalars (𝟙 Y.ringCatSheaf.obj)).map
           ((f.higherDirectImagePresheafSheafificationIso n).hom.app M) :=
   (rfl)
+
+/-- After forgetting the module structure, the map from the cohomology presheaf to the
+higher direct image becomes an isomorphism under sheafification. -/
+theorem higherDirectImagePresheafToSheaf_mem_W (q : ℕ) (M : X.Modules) :
+    (Opens.grothendieckTopology Y).W
+      ((PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map
+        ((f.higherDirectImagePresheafToSheaf q).app M)) := by
+  rw [f.higherDirectImagePresheafToSheaf_app, Functor.map_comp,
+    PresheafOfModules.toPresheaf_map_sheafificationAdjunction_unit_app]
+  refine (Opens.grothendieckTopology Y).W.comp_mem _ _
+    ((Opens.grothendieckTopology Y).W_toSheafify _) ?_
+  let F := SheafOfModules.forget Y.ringCatSheaf ⋙
+    PresheafOfModules.restrictScalars (𝟙 Y.ringCatSheaf.obj)
+  let G := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
+  let a := presheafToSheaf (Opens.grothendieckTopology Y) AddCommGrpCat.{u}
+  let e := (F ⋙ G ⋙ a).mapIso ((f.higherDirectImagePresheafSheafificationIso q).app M)
+  exact ((Opens.grothendieckTopology Y).W_iff _).mpr (inferInstance : IsIso e.hom)
 
 /-- Maps out of `Rⁿ f_* M` are determined by their restrictions to the presheaf
 `V ↦ Hⁿ(f⁻¹ V, M)` along `higherDirectImagePresheafToSheaf`. -/
@@ -242,5 +305,16 @@ lemma higherDirectImagePresheafToPresheafIso_inv_app_cohomologyOnMap {M N : X.Mo
     ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (.op V) x)
   simp only [Iso.inv_hom_id_app_apply] at h₁ ⊢
   exact h₁.symm
+
+/-- Sheafifying a cohomology class commutes with changing its coefficients. -/
+lemma higherDirectImage_map_app_presheafToSheaf {M N : X.Modules}
+    (a : M ⟶ N) (q : ℕ) (U : Y.Opens)
+    (x : ((f.higherDirectImagePresheaf q).obj M).obj (.op U)) :
+    ((f.higherDirectImage q).map a).app U
+      (((f.higherDirectImagePresheafToSheaf q).app M).app (.op U) x) =
+      ((f.higherDirectImagePresheafToSheaf q).app N).app (.op U)
+        (((f.higherDirectImagePresheaf q).map a).app (.op U) x) :=
+  (ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.app (.op U))
+    ((f.higherDirectImagePresheafToSheaf q).naturality a)) x).symm
 
 end AlgebraicGeometry.Scheme.Hom

@@ -37,7 +37,9 @@ such as `TauCeti.exists_eLpNorm_top_eLpNorm_halfWavePropagator_le_eHomogeneousSo
 `|f|_{\dot H^0} = ‖f‖₂`. These are the estimates of Tao, Theorem 2.6, for finite `r`. No
 constant depends on `f` or `g`; the seminorms may be infinite, in which case the bounds are void.
 At `r = ∞` the Besov estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz` remain the
-statement, since `\dot H^{n/2}` is not contained in `L^∞`.
+statement, since `\dot H^{n/2}` is not contained in `L^∞`; in the plane the bound at `(∞, ∞)` with
+`|f|_{\dot H^1}` fails
+(`TauCeti.not_exists_eLpNorm_top_eLpNorm_top_halfWavePropagator_le_eHomogeneousSobolevNorm`).
 
 ## The argument
 
@@ -76,7 +78,7 @@ private theorem exists_le_mul_eHomogeneousSobolevNorm_of_le_tsum_sq_rpow
     ∃ C : ℝ≥0, ∀ f, X f ≤ C * Lp.eHomogeneousSobolevNorm f s := by
   obtain ⟨C, hC⟩ := h
   obtain ⟨C₁, hC₁⟩ := φ.exists_tsum_sq_rpow_le_mul_eHomogeneousSobolevNorm (F := ℂ) s
-  have hm (j : ℤ) := (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+  have hm (j : ℤ) := (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine ⟨C * C₁, fun f ↦ (hC _ hm f).trans ?_⟩
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr
@@ -99,7 +101,7 @@ private theorem exists_le_mul_eHomogeneousSobolevNorm_add_of_le_tsum_sq_rpow
   obtain ⟨C, hC⟩ := h
   obtain ⟨C₁, hC₁⟩ := φ.exists_tsum_sq_rpow_le_mul_eHomogeneousSobolevNorm (F := ℂ) s
   obtain ⟨C₂, hC₂⟩ := φ.exists_tsum_sq_rpow_le_mul_eHomogeneousSobolevNorm (F := ℂ) s'
-  have hm (j : ℤ) := (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+  have hm (j : ℤ) := (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   refine ⟨C * (C₁ + C₂), fun f g ↦ (hC _ hm f g).trans ?_⟩
   rw [ENNReal.coe_mul, mul_assoc]
   gcongr

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Products and powers of submodules of an algebra
 
-Four facts about the powers of a submodule of an algebra, and how left multiplication by an element
+Facts about the powers of a submodule of an algebra, and how left multiplication by an element
 interacts with products of submodules.
 
 Once the powers of a submodule `M` repeat once, `M ^ (n + 1) = M ^ n`, they are constant from `n`
@@ -41,7 +43,16 @@ the computation of the cohomology of the twisting sheaves on the projective line
 
 The image of a submodule `P` under left multiplication by `c` is the product `span R {c} * P`
 (`Submodule.map_mulLeft_eq_span_singleton_mul`), so in a commutative algebra left multiplication by
-`c` commutes with products of submodules (`Submodule.mul_map_mulLeft`).
+`c` commutes with products of submodules (`Submodule.mul_map_mulLeft`). The spans of a unit and of
+its inverse are mutually inverse submodules.
+
+When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy of `R`
+(`Submodule.oneEquivOfInjective`), with basis the single vector `1`
+(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`. For a
+subring `R` of `K`, the submodule `1` of `K` is `R` itself (`Subring.mem_one_submodule_iff`).
+
+The span `R ∙ algebraMap R A t` consists of the images of the multiples of `t`; along an
+injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `t ∣ x`.
 
 ## Main results
 
@@ -54,6 +65,19 @@ The image of a submodule `P` under left multiplication by `c` is the product `sp
   `X ^ (i + 1) * (X ⊔ Y) ^ j ⊔ Y ^ (j + 1) * (X ⊔ Y) ^ i`.
 * `Submodule.map_mulLeft_eq_span_singleton_mul`, `Submodule.mul_map_mulLeft`: left multiplication
   by `c` maps `P` to `span R {c} * P`, and commutes with products of submodules.
+* `Submodule.oneEquivOfInjective`, `Submodule.basisOneOfInjective`: for injective `algebraMap`,
+  the submodule `(1 : Submodule R A)` is isomorphic to `R`, with basis `1`.
+* `Submodule.span_singleton_mul_span_singleton_inv` and
+  `Submodule.span_singleton_inv_mul_span_singleton`: the spans of a unit `u` and of `u⁻¹` multiply
+  to `1` in either order.
+* `Submodule.algebraMap_mem_span_singleton_algebraMap_iff`: along an injective `algebraMap`,
+  `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
+* `Subring.mem_one_submodule_iff`: for a subring `R` of `K`, the submodule `(1 : Submodule R K)`
+  consists of the elements of `R`.
+* `Submodule.mul_mul_map_mem_of_mem_mul`, `Submodule.prod_mul_map_mem_of_forall_mem`: if
+  multiplying by `x i` carries the image of each `M i` under a ring homomorphism `f` into a
+  subsemiring `O`, then multiplying by `∏ x i` carries the image of `∏ M i` into `O`, for a
+  nonempty finite set of indices.
 -/
 
 public section
@@ -101,7 +125,7 @@ protected theorem map_pow_le_pow {B : Type*} [Semiring B] [Algebra R B]
     {M : Submodule R A} {N : Submodule R B} (f : A →ₐ[R] B) (hf : M.map f.toLinearMap ≤ N)
     (n : ℕ) : (M ^ n).map f.toLinearMap ≤ N ^ n := by
   rw [Submodule.map_pow]
-  exact pow_le_pow_left' hf n
+  exact pow_le_pow_left hf n
 
 /-- Elementwise form of `Submodule.map_pow_le_pow`: if an algebra homomorphism maps `M` into `N`,
 it maps every element of `M ^ n` into `N ^ n`. -/
@@ -116,7 +140,102 @@ theorem map_mulLeft_eq_span_singleton_mul (P : Submodule R A) (c : A) :
   ext z
   simp [mem_span_singleton_mul]
 
+/-- For injective `algebraMap R A`, the submodule `(1 : Submodule R A)`, the image of `R`, is
+isomorphic to `R`. -/
+noncomputable def oneEquivOfInjective (h : Function.Injective (algebraMap R A)) :
+    (1 : Submodule R A) ≃ₗ[R] R :=
+  LinearEquiv.ofEq _ _ one_eq_range ≪≫ₗ (LinearEquiv.ofInjective (Algebra.linearMap R A) h).symm
+
+/-- The inverse of `Submodule.oneEquivOfInjective` is the algebra map. -/
+@[simp]
+theorem coe_oneEquivOfInjective_symm_apply (h : Function.Injective (algebraMap R A)) (r : R) :
+    ((oneEquivOfInjective h).symm r : A) = algebraMap R A r :=
+  (rfl)
+
+/-- `Submodule.oneEquivOfInjective` inverts the algebra map. -/
+@[simp]
+theorem algebraMap_oneEquivOfInjective (h : Function.Injective (algebraMap R A))
+    (x : (1 : Submodule R A)) : algebraMap R A (oneEquivOfInjective h x) = x := by
+  rw [← coe_oneEquivOfInjective_symm_apply h, LinearEquiv.symm_apply_apply]
+
+/-- For injective `algebraMap R A`, the submodule `(1 : Submodule R A)` has the basis `1`, indexed
+by any type `ι` with exactly one element. -/
+noncomputable def basisOneOfInjective (ι : Type*) [Unique ι]
+    (h : Function.Injective (algebraMap R A)) : Module.Basis ι R (1 : Submodule R A) :=
+  (Module.Basis.singleton ι R).map (oneEquivOfInjective h).symm
+
+/-- The vector of `Submodule.basisOneOfInjective` is `1`. -/
+@[simp]
+theorem coe_basisOneOfInjective (ι : Type*) [Unique ι] (h : Function.Injective (algebraMap R A))
+    (i : ι) : (basisOneOfInjective ι h i : A) = 1 := by
+  simp [basisOneOfInjective]
+
+/-- The spans of a unit and of its inverse multiply to `1`. -/
+@[simp]
+theorem span_singleton_mul_span_singleton_inv (u : Aˣ) :
+    span R {(u : A)} * span R {((u⁻¹ : Aˣ) : A)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.mul_inv, one_eq_span]
+
+/-- The spans of the inverse of a unit and of the unit multiply to `1`. -/
+@[simp]
+theorem span_singleton_inv_mul_span_singleton (u : Aˣ) :
+    span R {((u⁻¹ : Aˣ) : A)} * span R {(u : A)} = 1 := by
+  rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
+
+/-- Along an injective `algebraMap`, `algebraMap R A x ∈ R ∙ algebraMap R A t` is divisibility
+`t ∣ x`. -/
+theorem algebraMap_mem_span_singleton_algebraMap_iff
+    (hinj : Function.Injective (algebraMap R A)) {t x : R} :
+    algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x := by
+  rw [mem_span_singleton]
+  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, hinj ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩⟩
+  · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
+  · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
+
+/-- Let `f : A →+* B` and `O` a subsemiring of `B`. If `x * f a ∈ O` for every `a ∈ M` and
+`y * f b ∈ O` for every `b ∈ N`, then `x * y * f c ∈ O` for every `c ∈ M * N`. -/
+theorem mul_mul_map_mem_of_mem_mul {B : Type*} [CommSemiring B] {f : A →+* B}
+    {O : Subsemiring B} {M N : Submodule R A} {x y : B} (hM : ∀ a ∈ M, x * f a ∈ O)
+    (hN : ∀ b ∈ N, y * f b ∈ O) {c : A} (hc : c ∈ M * N) : x * y * f c ∈ O := by
+  refine Submodule.mul_induction_on hc (fun a ha b hb ↦ ?_) (fun c c' hc hc' ↦ ?_)
+  · rw [map_mul, mul_mul_mul_comm]
+    exact mul_mem (hM a ha) (hN b hb)
+  · rw [map_add, mul_add]
+    exact add_mem hc hc'
+
 end Algebra
+
+section Ring
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+
+/-- The multiples `r • algebraMap R A t` lie in the image of `algebraMap R A`. -/
+theorem mem_range_of_mem_span_singleton_algebraMap {t : R} {x : A}
+    (hx : x ∈ R ∙ algebraMap R A t) : x ∈ (algebraMap R A).range := by
+  obtain ⟨r, rfl⟩ := mem_span_singleton.1 hx
+  exact ⟨r * t, by simp [Algebra.smul_def]⟩
+
+/-- `algebraMap R A t` times an element of the image of `algebraMap R A` is a multiple of
+`algebraMap R A t`. -/
+theorem algebraMap_mul_mem_span_singleton_algebraMap {t : R} {x : A}
+    (hx : x ∈ (algebraMap R A).range) : algebraMap R A t * x ∈ R ∙ algebraMap R A t := by
+  obtain ⟨r, rfl⟩ := hx
+  exact mem_span_singleton.2 ⟨r, by rw [Algebra.smul_def, Algebra.commutes]⟩
+
+end Ring
+
+end Submodule
+
+/-- An element of `K` lies in the submodule `1` of `K` over a subring `R` exactly when it lies
+in `R`. -/
+@[simp high]
+theorem Subring.mem_one_submodule_iff {K : Type*} [CommRing K] {R : Subring K} {a : K} :
+    a ∈ (1 : Submodule R K) ↔ a ∈ R :=
+  Submodule.mem_one.trans
+    ⟨fun ⟨y, hy⟩ ↦ by rw [← hy, Algebra.algebraMap_ofSubsemiring_apply]; exact y.property,
+      fun h ↦ ⟨⟨a, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩⟩
+
+namespace Submodule
 
 section CommSemiring
 
@@ -174,6 +293,28 @@ theorem mul_map_mulLeft (M N : Submodule R A) (c : A) :
     M * N.map (LinearMap.mulLeft R c) = (M * N).map (LinearMap.mulLeft R c) := by
   rw [map_mulLeft_eq_span_singleton_mul, map_mulLeft_eq_span_singleton_mul, mul_left_comm]
 
+/-- Let `f : A →+* B` and `O` a subsemiring of `B`. If `x i * f a ∈ O` for every `i` in a
+nonempty finite set `s` and every `a ∈ M i`, then `(∏ i ∈ s, x i) * f c ∈ O` for every
+`c ∈ ∏ i ∈ s, M i`. -/
+theorem prod_mul_map_mem_of_forall_mem {ι B : Type*} [CommSemiring B] {f : A →+* B}
+    {O : Subsemiring B} {s : Finset ι} (hs : s.Nonempty) {x : ι → B} {M : ι → Submodule R A}
+    (h : ∀ i ∈ s, ∀ a ∈ M i, x i * f a ∈ O) {c : A} (hc : c ∈ ∏ i ∈ s, M i) :
+    (∏ i ∈ s, x i) * f c ∈ O := by
+  induction hs using Finset.Nonempty.cons_induction generalizing c with
+  | singleton i => simpa using h i (Finset.mem_singleton_self i) c (by simpa using hc)
+  | cons i s hi _ ih =>
+    rw [Finset.prod_cons] at hc ⊢
+    exact mul_mul_map_mem_of_mem_mul (h i (Finset.mem_cons_self i s))
+      (fun a ha ↦ ih (fun j hj ↦ h j (Finset.mem_cons_of_mem hj)) ha) hc
+
 end CommSemiring
+
+variable {O E : Type*} [CommRing O] [Field E] [Algebra O E]
+
+/-- The inverse of a nonzero nonunit lies outside the coefficient ring. -/
+theorem inv_algebraMap_notMem_one [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a) :
+    (algebraMap O E a)⁻¹ ∉ (1 : Submodule O E) := by
+  have h := (strictAnti_span_singleton_zpow (E := E) ha hu (show (-1 : ℤ) < 0 by decide)).not_ge
+  simpa only [zpow_zero, zpow_neg_one, ← one_eq_span, span_singleton_le_iff_mem] using h
 
 end Submodule

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # `Lᵖ` of the unit circle as `Lᵖ` of the interval `[0, 1]`
@@ -31,6 +33,8 @@ of a function on `[0, 1]` are the integrals `∫₀¹ e^{-2πint} g(t) dt`.
   of the circle represented by almost every `t ∈ [0, 1]`.
 * `TauCeti.UnitAddCircle.fourierCoeff_intervalLpₗᵢ`: the `n`-th Fourier coefficient of the image of
   `g` is `∫₀¹ e^{-2πint} g(t) dt`.
+* `MeasureTheory.MemLp.exists_periodic_continuous_eLpNorm_sub_le`: continuous functions of period
+  one are dense in `Lᵖ([0, 1), E)` for finite `p`.
 -/
 
 public section
@@ -80,3 +84,28 @@ theorem fourierCoeff_intervalLpₗᵢ [NormedSpace ℂ E] (g : Lp E p (volume.re
   rw [ht]
 
 end TauCeti.UnitAddCircle
+
+namespace MeasureTheory.MemLp
+
+open Function
+
+/-- **Continuous functions of period one are dense in `Lᵖ([0, 1); E)`** for finite `p`. -/
+theorem exists_periodic_continuous_eLpNorm_sub_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : ℝ → E} {p : ℝ≥0∞} (hp : p ≠ ∞)
+    (hu : MemLp u p (volume.restrict (Ico (0 : ℝ) 1))) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ g : ℝ → E, Periodic g 1 ∧ Continuous g ∧
+      eLpNorm (u - g) p (volume.restrict (Ico (0 : ℝ) 1)) ≤ ε := by
+  -- Transport `u` to the circle through the chart `[0, 1)` and approximate it there.
+  set e : UnitAddCircle → ℝ := fun x ↦ (AddCircle.equivIco 1 0 x : ℝ) with he_def
+  have he : MeasurePreserving e volume (volume.restrict (Ico (0 : ℝ) 1)) :=
+    ⟨measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable, by
+      simpa using AddCircle.map_coe_equivIco_volume (T := 1) 0⟩
+  obtain ⟨G, hG, -⟩ := (hu.comp_measurePreserving he).exists_boundedContinuous_eLpNorm_sub_le hp hε
+  have hGc : Continuous fun t : ℝ ↦ G t := G.continuous.comp QuotientAddGroup.continuous_mk
+  refine ⟨fun t ↦ G t, fun t ↦ by simp, hGc, ?_⟩
+  rw [← eLpNorm_comp_measurePreserving (hu.aestronglyMeasurable.sub hGc.aestronglyMeasurable) he]
+  convert hG using 2
+  ext x
+  simp [he_def, AddCircle.coe_equivIco]
+
+end MeasureTheory.MemLp

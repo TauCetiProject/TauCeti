@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.Sqrt5
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.FiveThirteen
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Subfields
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Finite Artin maps in cyclic and biquadratic degree-four towers
@@ -211,8 +211,9 @@ end Zeta5
 
 section KleinFourArtin
 
-variable {L : Type} [Field L] [NumberField L] [IsAbelianGalois ℚ L] {s t : L}
+variable {L : Type} [Field L] [NumberField L] {s t : L}
 
+variable [IsAbelianGalois ℚ L] in
 /-- **Transfer square in `ℚ(√5, √13)/ℚ`: universal vanishing across all quadratic subfields.**
 For every quadratic subfield `E` of `L = ℚ(√5, √13)` — that is, `ℚ⟮s⟯`, `ℚ⟮t⟯`, and `ℚ⟮s * t⟯` by
 `Multiquadratic.finrank_eq_two_iff_five_thirteen` — the transferred Artin map `C_ℚ →* Gal(L/E)` is
@@ -225,7 +226,6 @@ theorem ideleClassArtinMap_ideleClassExtension_five_thirteen_eq_one
   ideleClassArtinMap_ideleClassExtension_eq_one_of_exponent_dvd
     (hE.symm ▸ Multiquadratic.aut_exponent_dvd_two_five_thirteen hs ht hst) c
 
-omit [IsAbelianGalois ℚ L] in
 /-- **Norm principalization over every quadratic subfield of `ℚ(√5, √13)`.** Extending any rational
 idele class `c ∈ C_ℚ` to any of the three quadratic subfields `E` of `ℚ(√5, √13)` makes it a norm
 from `L`. -/
@@ -237,6 +237,8 @@ theorem ideleClassExtension_mem_range_ideleClassNormMap_five_thirteen
   have := Multiquadratic.isAbelianGalois_five_thirteen hs ht hst
   exact ideleClassExtension_mem_range_ideleClassNormMap_of_exponent_dvd
     (hE.symm ▸ Multiquadratic.aut_exponent_dvd_two_five_thirteen hs ht hst) c
+
+variable [IsAbelianGalois ℚ L]
 
 /-- **Distinctness of the norm-Artin images in `ℚ(√5, √13)/ℚ`.** The images of `N_{E/ℚ}(C_E)` under
 `ideleClassArtinMap ℚ L` for the three quadratic subfields `ℚ⟮s⟯`, `ℚ⟮t⟯`, and `ℚ⟮s * t⟯` are

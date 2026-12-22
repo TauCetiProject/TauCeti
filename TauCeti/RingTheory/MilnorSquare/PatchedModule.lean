@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+public import TauCeti.RingTheory.Pullback.Opposite
 
 /-!
 # Patched modules over a fibre product of rings
@@ -28,6 +29,8 @@ The patched modules satisfy:
 * `M(1) ≅ Dⁿ`;
 * `M(u) × M(v) ≅ M(u ⊕ v)` for the block diagonal matrix `u ⊕ v`;
 * relabelling the indices of `u` does not change `M(u)`;
+* swapping the coordinates identifies `M(u)` with the patched module of `u⁻¹` for the swapped
+  legs `(π₂, π₁)`, semilinearly along the swap `RingHom.pullbackComm` of the fibre products;
 * `M(u) ≅ M(u')` whenever `u' π₁(g₁) = π₂(g₂) u` for invertible matrices `g₁` over `A₁` and
   `g₂` over `A₂`: the patched module only depends on the double coset of `u`.
 
@@ -57,6 +60,8 @@ of the Mayer–Vietoris sequence at `K₁(Q)`.
   `RingHom.patchedSubgroupReindexEquiv`, `RingHom.patchedSubgroupEquivOfMul`: the patched
   module of the identity, of a block diagonal matrix, of a relabelled matrix and of a matrix in
   the same double coset.
+* `RingHom.patchedSubgroupCommEquiv`: the patched module of `u` for the legs `(π₁, π₂)` is the
+  patched module of `u⁻¹` for the legs `(π₂, π₁)`.
 * `RingHom.nonempty_patchedSubgroup_elementary_equiv`: with one surjective leg, the patched
   module of an elementary matrix is free.
 * `RingHom.nonempty_patchedSubgroup_prod_inv_equiv`: with one surjective leg,
@@ -291,6 +296,43 @@ theorem coe_patchedSubgroupReindexEquiv_symm_apply (e : n ≃ m) (u : GL n Q)
     (y : π₁.patchedSubgroup π₂ (e.reindexGL Q u)) :
     ((patchedSubgroupReindexEquiv π₁ π₂ e u).symm y : (n → A₁) × (n → A₂)) =
       ((y : (m → A₁) × (m → A₂)).1 ∘ e, (y : (m → A₁) × (m → A₂)).2 ∘ e) :=
+  (rfl)
+
+/-! ## Swapping the legs -/
+
+/-- Swapping the coordinates carries `M(u)` to the patched module of `u⁻¹` for the swapped legs:
+`u π₁(a) = π₂(b)` if and only if `u⁻¹ π₂(b) = π₁(a)`. -/
+theorem swap_mem_patchedSubgroup_inv_iff {u : GL n Q} {x : (n → A₁) × (n → A₂)} :
+    x.swap ∈ π₂.patchedSubgroup π₁ u⁻¹ ↔ x ∈ π₁.patchedSubgroup π₂ u := by
+  rw [mem_patchedSubgroup, mem_patchedSubgroup, Prod.fst_swap, Prod.snd_swap]
+  constructor <;> intro h <;> rw [← h, mulVec_mulVec, ← Units.val_mul] <;> simp
+
+variable (π₁ π₂) in
+/-- **Swapping the legs**: `(a, b) ↦ (b, a)` identifies the patched module `M(u)` of the legs
+`(π₁, π₂)` with the patched module `M(u⁻¹)` of the swapped legs `(π₂, π₁)`. It is semilinear
+along the swap `RingHom.pullbackComm` of the fibre products, acting on the opposite rings since
+patched modules are right modules. -/
+def patchedSubgroupCommEquiv (u : GL n Q) :
+    π₁.patchedSubgroup π₂ u ≃ₛₗ[RingHom.op (π₁.pullbackComm π₂ : π₁.pullback π₂ →+* π₂.pullback π₁)]
+      π₂.patchedSubgroup π₁ u⁻¹ where
+  toFun x := ⟨(x : (n → A₁) × (n → A₂)).swap, swap_mem_patchedSubgroup_inv_iff.2 x.property⟩
+  invFun y := ⟨(y : (n → A₂) × (n → A₁)).swap,
+    swap_mem_patchedSubgroup_inv_iff.1 (by rw [Prod.swap_swap]; exact y.property)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := Subtype.ext <| by simp [patchedSubgroup.coe_smul]
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_patchedSubgroupCommEquiv_apply (u : GL n Q) (x : π₁.patchedSubgroup π₂ u) :
+    (patchedSubgroupCommEquiv π₁ π₂ u x : (n → A₂) × (n → A₁)) =
+      (x : (n → A₁) × (n → A₂)).swap :=
+  (rfl)
+
+@[simp]
+theorem coe_patchedSubgroupCommEquiv_symm_apply (u : GL n Q) (y : π₂.patchedSubgroup π₁ u⁻¹) :
+    ((patchedSubgroupCommEquiv π₁ π₂ u).symm y : (n → A₁) × (n → A₂)) =
+      (y : (n → A₂) × (n → A₁)).swap :=
   (rfl)
 
 /-! ## Linear maps induced by matrices -/

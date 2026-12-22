@@ -84,6 +84,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   is multiplicative along the composition maps.
 * `morseContinuationCocycle_ν`: the entries of the continuation cocycle are the push-forwards of
   the chains of the continuation chain system.
+* `morseContinuationCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, the
+  continuation cocycle vanishes from the sublevel `{f₀ ≤ a}` to the critical points above `b`.
 * `dgMorseComplexContinuationHom_naturality`: the continuation map of DG Morse complexes along `φ`
   is natural in the coefficients.
 
@@ -249,6 +251,24 @@ theorem morseContinuationCocycle_ν (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ 
         (T.chain x y) :=
   ContinuationChainSystem.continuationCocycle_ν ..
 
+/-- **The continuation cocycle along a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
+`{f₁ ≤ b}`, the entry of the continuation cocycle along `φ` from a critical point `x` of `f₀` with
+`f₀ x ≤ a` to a critical point `z` of `f₁` with `b < f₁ z` vanishes: the continuation space from
+`x` to `z` is empty. -/
+theorem morseContinuationCocycle_ν_eq_zero_of_mapsTo (ψ : C(M, Y)) (hφ : ∀ x, θ (φ x) = ψ x)
+    (T : ContinuationChainSystem
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+    {a b : ℝ} (hab : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b}) {x : criticalPoints 𝓘(ℝ, E) f₀}
+    {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x ≤ a) (hz : b < f₁ z) :
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ T).ν x
+      z = 0 := by
+  have := isEmpty_morseContinuationSpace_of_mapsTo (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁)
+    (c₀ := c₀) (c₁ := c₁) hab hx hz
+  rw [morseContinuationCocycle_ν, Subsingleton.elim (T.chain x z) 0, map_zero]
+
 end Cocycle
 
 end Evaluation
@@ -292,10 +312,15 @@ from `S₀` to `S₁` on the continuation spaces along `φ` and a DG local syste
 continuation map of `morseContinuationCocycle T`, from the DG Morse complex `𝓕 ⊗ ⟨Crit f₀⟩` of `S₀`,
 whose trajectories are evaluated through `θ ∘ φ`, to the DG Morse complex `𝓕 ⊗ ⟨Crit f₁⟩` of `S₁`,
 whose trajectories are evaluated through `θ`. When `T` is given by fundamental chains of the
-continuation spaces, which these files do not construct, it models for `φ` the identity of `M` the
-comparison of the DG Morse complexes of two choices of Morse data on `M`, and for a general smooth
-`φ` transverse to the stable manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian,
-Humilière and Oancea. -/
+continuation spaces, it models for `φ` the identity of `M` the comparison of the DG Morse complexes
+of two choices of Morse data on `M`, and for a general smooth `φ` transverse to the stable
+manifolds of `X₁` the chain-level direct map `φ_*` of Barraud, Damian, Humilière and Oancea. Along
+a smooth Morse–Smale `φ`, the identity included, with coefficients in a ring whose only unit is
+`1`, representing `S₀` and `S₁`, and levels `c₀` dense below the critical values of `f₀` and `c₁`
+dense above those of `f₁`, such systems exist by
+`IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_isCollared` when every
+continuation space has dimension at most two and those of dimension two have collared boundaries,
+a hypothesis that is vacuous when every continuation space has dimension at most one. -/
 def dgMorseComplexContinuationHom
     (T : ContinuationChainSystem
       (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
@@ -341,6 +366,25 @@ theorem dgMorseComplexContinuationHom_naturality
   rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexContinuationHom_def,
     dgMorseComplexContinuationHom_def]
   exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+
+/-- **The continuation map along `φ`, read from a map `ψ` equal to `θ ∘ φ`**: the continuation map
+of DG Morse complexes along `φ`, preceded by the equality of the DG Morse complexes of `S₀` for `ψ`
+and for `θ ∘ φ`, is the continuation map of the continuation cocycle along `φ` whose source
+Barraud–Cornea cocycle is evaluated through `ψ`. -/
+theorem eqToHom_comp_dgMorseComplexContinuationHom {ψ : C(M, Y)} (hφ : ∀ x, θ (φ x) = ψ x)
+    (T : ContinuationChainSystem
+      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
+      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    eqToHom (hX₀.dgMorseComplex_congr hf₀ hdense₀ (fun x ↦ (hφ x).symm.trans (hθ₀ x)) hc₀
+        (θ' := θ.comp φ) (ContinuousMap.ext fun x ↦ by rw [ContinuousMap.comp_apply, hφ]) hθ₀ 𝓕) ≫
+      hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 =
+    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
+      T).continuationHom 𝓕.isDGRightModule := by
+  obtain rfl : θ.comp φ = ψ := ContinuousMap.ext hφ
+  rw [eqToHom_refl, Category.id_comp, dgMorseComplexContinuationHom_def]
 
 end Complex
 

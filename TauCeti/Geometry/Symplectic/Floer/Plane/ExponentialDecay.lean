@@ -175,7 +175,7 @@ private theorem norm_fderiv_comp_realChart_negative_sub_smulRight (u : ℝ × �
     simp [realChart_apply, cylindricalEndLift_negative]
   have hX : ω.hamiltonianVectorField (fun y ↦ -H (-(-t)) y) (x (-t)) =
       -ω.hamiltonianVectorField (H t) (x (-t)) := by
-    simpa only [neg_neg, Pi.neg_def] using ω.hamiltonianVectorField_neg (H t) (x (-t))
+    rw [ω.hamiltonianVectorField_reverse, neg_neg, Pi.neg_apply]
   rw [h, fderiv_comp_smul, neg_one_smul, hX, ← norm_neg]
   congr 1
   ext <;> simp [add_comm]

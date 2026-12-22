@@ -16,7 +16,8 @@ import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 The integer Rademacher law `signLaw` assigns half the mass to each of `1` and `-1`.
 It is invariant under negation, and its image in the reals is `rademacherMeasure`.
 It is the image of the uniform law on the signs `ℤˣ`, and on a finite product the image of the
-uniform law on sign vectors is the product of copies of `signLaw`.
+uniform law on sign vectors is the product of copies of `signLaw`, or of `rademacherMeasure` in
+the reals.
 -/
 
 public section
@@ -78,6 +79,16 @@ instance : signLaw.IsNegInvariant :=
   ext
   norm_num
 
+/-- An integer variable with the fair-sign law equals `1` or `-1` almost surely. -/
+theorem _root_.ProbabilityTheory.HasLaw.ae_eq_one_or_eq_neg_one_of_signLaw {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℤ} (h : HasLaw X signLaw P) :
+    ∀ᵐ ω ∂P, X ω = 1 ∨ X ω = -1 := by
+  have hreal : HasLaw ((Int.cast : ℤ → ℝ) ∘ X) rademacherMeasure P :=
+    HasLaw.comp ⟨Measurable.of_discrete.aemeasurable, signLaw_map_intCast⟩ h
+  filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hreal.map_eq] with ω hω
+  simp only [Function.comp_apply] at hω
+  exact_mod_cast hω
+
 /-- The uniform law on the signs `ℤˣ`, viewed in `ℤ`, is the fair-sign law. -/
 theorem uniformOfFinset_univ_map_val_eq_signLaw :
     (Measure.uniformOfFinset (Finset.univ : Finset ℤˣ)).map Units.val = signLaw := by
@@ -99,5 +110,16 @@ theorem uniformOfFinset_univ_map_pi_val_eq_pi_signLaw {ι : Type*} [Fintype ι] 
       using (uniformOn_univ_pi (Ω := fun _ : ι ↦ ℤˣ)).symm
   rw [← hpi, Measure.pi_map_pi (fun _ ↦ Measurable.of_discrete.aemeasurable)]
   simp only [uniformOfFinset_univ_map_val_eq_signLaw]
+
+/-- The uniform law on sign vectors indexed by a finite type, viewed in `ℝ`, is the product of
+copies of the Rademacher law. -/
+theorem uniformOfFinset_univ_map_pi_val_eq_pi_rademacherMeasure {ι : Type*} [Fintype ι]
+    [DecidableEq ι] :
+    (Measure.uniformOfFinset (Finset.univ : Finset (ι → ℤˣ))).map (fun ε i ↦ ((ε i : ℤ) : ℝ)) =
+      Measure.pi fun _ : ι ↦ rademacherMeasure := by
+  simp_rw [← signLaw_map_intCast]
+  rw [← Measure.pi_map_pi fun _ ↦ Measurable.of_discrete.aemeasurable,
+    ← uniformOfFinset_univ_map_pi_val_eq_pi_signLaw,
+    Measure.map_map (by fun_prop) Measurable.of_discrete, Function.comp_def]
 
 end TauCeti.Probability

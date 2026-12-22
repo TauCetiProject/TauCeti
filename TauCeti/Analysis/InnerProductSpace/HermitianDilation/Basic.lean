@@ -17,8 +17,9 @@ an endomorphism of the Hilbert direct sum `WithLp 2 (E × F)` with block matrix
 
 The construction uses Mathlib's product linear maps and `LinearMap.withLpMap`. It respects
 addition and subtraction, and its square is the block diagonal sum of the two Gram operators
-`A† A` and `A A†`. These identities allow spectral arguments for self-adjoint operators to
-be applied to rectangular operators and their singular subspaces.
+`A† A` and `A A†`. The dilation of a product `P A Q` is that of `A` between two block sums, and
+the dilation of `S A + A T` is a sum of two such products. These identities allow spectral arguments
+for self-adjoint operators to be applied to rectangular operators and their singular subspaces.
 
 ## Source
 
@@ -95,5 +96,25 @@ theorem hermitianDilation_comp_self (A : E →ₗ[𝕜] F) :
     A.hermitianDilation ∘ₗ A.hermitianDilation =
       ((A.adjoint ∘ₗ A).prodMap (A ∘ₗ A.adjoint)).withLpMap 2 := by
   ext x; simp
+
+/-- The dilation of a product `P A Q` is the dilation of `A` between block sums:
+`D(P A Q) = (Q† ⊕ P) D(A) (Q ⊕ P†)`. For self-adjoint `P` and `Q` this is the conjugation of `D(A)`
+by `Q ⊕ P`. -/
+theorem hermitianDilation_comp_comp {G H : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+    [FiniteDimensional 𝕜 G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    [FiniteDimensional 𝕜 H] (P : F →ₗ[𝕜] G) (A : E →ₗ[𝕜] F) (Q : H →ₗ[𝕜] E) :
+    (P ∘ₗ A ∘ₗ Q).hermitianDilation =
+      (Q.adjoint.prodMap P).withLpMap 2 ∘ₗ A.hermitianDilation ∘ₗ
+        (Q.prodMap P.adjoint).withLpMap 2 := by
+  ext x; simp [adjoint_comp]
+
+/-- The dilation of `S A + A T` in terms of the dilation of `A` and block sums:
+`D(S A + A T) = (T† ⊕ S) D(A) + D(A) (T ⊕ S†)`. For self-adjoint `S` and `T` this is the
+anticommutator of `D(A)` with `T ⊕ S`. -/
+theorem hermitianDilation_comp_add_comp (S : F →ₗ[𝕜] F) (A : E →ₗ[𝕜] F) (T : E →ₗ[𝕜] E) :
+    (S ∘ₗ A + A ∘ₗ T).hermitianDilation =
+      (T.adjoint.prodMap S).withLpMap 2 ∘ₗ A.hermitianDilation +
+        A.hermitianDilation ∘ₗ (T.prodMap S.adjoint).withLpMap 2 := by
+  ext x; simp [adjoint_comp, WithLp.ext_iff, add_comm]
 
 end LinearMap

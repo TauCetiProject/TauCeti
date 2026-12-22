@@ -7,10 +7,11 @@ module
 
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Algebra.Ring.QInteger
-public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.DeltaRing.Distinguished
 
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The q-divided power operation on δ-rings
@@ -32,10 +33,16 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
   particular the conditions `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I` defining a `q`-PD pair may be
   checked on generators of `I` (`TauCeti.QCrys.span_le_gammaIdeal_iff`);
 * when `δ q = 0`: `q - 1 ∈ N(D)` with `γ (q - 1) = (q - 1) - δ (q - 1)`
-  (`TauCeti.QCrys.sub_one_mem_frobeniusPreimageIdeal`, `TauCeti.QCrys.gamma_sub_one`), and the
-  congruence `δ [p]_q ≡ 1` modulo `[p]_q` (`TauCeti.QCrys.delta_pAnalog_sub_one_mem`);
+  (`TauCeti.QCrys.sub_one_mem_frobeniusPreimageIdeal`, `TauCeti.QCrys.gamma_sub_one`), where
+  `δ (q - 1) ∈ (q - 1)` (`TauCeti.QCrys.delta_sub_one_mem`), so that the ideal `(q - 1)` satisfies
+  the conditions of a `q`-PD ideal (`TauCeti.QCrys.span_sub_one_le_gammaIdeal`); and the
+  congruence `δ [p]_q ≡ 1` modulo `[p]_q` (`TauCeti.QCrys.delta_pAnalog_sub_one_mem`), which makes
+  `[p]_q` distinguished once it lies in the Jacobson radical
+  (`TauCeti.QCrys.isDistinguished_qInteger_of_delta_eq_zero`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
-  `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`).
+  `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`), and when `p` is a
+  nonzerodivisor the ideal `(p)` satisfies the conditions of a `q`-PD ideal
+  (`TauCeti.QCrys.span_natCast_le_gammaIdeal`).
 
 The congruence `δ [p]_q ≡ 1` is proved universally: `δ [p]_q` is the image under `X ↦ q` of an
 integral polynomial `G` with `p * G = [p]_{X ^ p} - [p]_X ^ p`, and since `[p]_X` is monic,
@@ -45,7 +52,7 @@ is needed.
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §16, Notation 16.1, Definition 16.2 and Remark 16.6.
+  §16, Notation 16.1, Definition 16.2, Remark 16.6 and Corollary 16.8.
 -/
 
 public section
@@ -158,6 +165,27 @@ theorem gamma_sub_one (hreg : IsRegular (qInteger q p)) :
   gamma_eq_of_mul_eq hreg (by rw [sub_add_cancel, frobenius_sub_one_of_delta_eq_zero hq])
 
 omit [Fact p.Prime] in
+/-- If `δ q = 0`, then `δ (q - 1) ∈ (q - 1)`. -/
+theorem delta_sub_one_mem : delta p (q - 1) ∈ Ideal.span {q - 1} := by
+  -- By the sum rule `δ (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1)`, which vanishes
+  -- modulo `q - 1`.
+  have h : delta p (q - 1) = addCorrection p q (-1) - addCorrection p 1 (-1) := by
+    rw [sub_eq_add_neg q, delta_add, hq, delta_neg, delta_one]
+    ring
+  have hq₁ : Ideal.Quotient.mk (Ideal.span {q - 1}) q = 1 := by
+    rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk _), ← map_sub,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mem_span_singleton_self _
+  rw [h, ← Ideal.Quotient.eq_zero_iff_mem]
+  simp [map_addCorrection, hq₁]
+
+/-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then `γ (q - 1) ∈ (q - 1)`. -/
+theorem gamma_sub_one_mem (hreg : IsRegular (qInteger q p)) :
+    gamma p q (q - 1) ∈ Ideal.span {q - 1} := by
+  rw [gamma_sub_one hq hreg]
+  exact sub_mem (Ideal.mem_span_singleton_self _) (delta_sub_one_mem hq)
+
+omit [Fact p.Prime] in
 /-- If `δ q = 0`, then `δ [n]_q = ∑ k < n, addCorrection p [k]_q (q ^ k)`. -/
 theorem delta_qInteger_of_delta_eq_zero (n : ℕ) :
     delta p (qInteger q n) = ∑ k ∈ range n, addCorrection p (qInteger q k) (q ^ k) := by
@@ -212,6 +240,15 @@ theorem delta_pAnalog_sub_one_mem (hq : delta p q = 0) :
   have := map_dvd (aeval q) (qInteger_X_dvd_addCorrection_sum_sub_one (p := p))
   simpa [map_addCorrection] using this
 
+/-- If `δ q = 0` and `[p]_q` lies in the Jacobson radical, then `[p]_q` is distinguished. -/
+theorem isDistinguished_qInteger_of_delta_eq_zero (hq : delta p q = 0)
+    (hJ : qInteger q p ∈ Ring.jacobson D) : IsDistinguished p (qInteger q p) := by
+  -- `δ [p]_q` is `1` modulo `[p]_q`, hence a unit.
+  rw [isDistinguished_iff, ← sub_add_cancel (delta p (qInteger q p)) 1, add_comm,
+    Ring.isUnit_add_iff_of_mem_jacobson
+      ((Ideal.span_singleton_le_iff_mem _).2 hJ (delta_pAnalog_sub_one_mem hq))]
+  exact isUnit_one
+
 /-- For an ideal `I` of `D`, the ideal of `x ∈ I` with `φ x ∈ [p]_q D` and `γ x ∈ I`, where `[p]_q`
 is assumed to be a nonzerodivisor. The conditions `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I` say that
 `I ≤ gammaIdeal hq I`, and can be checked on generators (`span_le_gammaIdeal_iff`). -/
@@ -243,6 +280,11 @@ theorem gammaIdeal_le_frobeniusPreimageIdeal (hq : IsRegular (qInteger q p))
     (I : Ideal D) : gammaIdeal hq I ≤ frobeniusPreimageIdeal p q :=
   fun _ hx => hx.2.1
 
+/-- Every `x ∈ gammaIdeal hq I` has `γ x ∈ I`. -/
+theorem gamma_mem_of_mem_gammaIdeal (hq : IsRegular (qInteger q p)) {I : Ideal D} {x : D}
+    (hx : x ∈ gammaIdeal hq I) : gamma p q x ∈ I :=
+  hx.2.2
+
 /-- The conditions defining `gammaIdeal hq I` hold on the ideal generated by `S` as soon as they
 hold on `S`. In particular `φ (span S) ⊆ [p]_q D` and `γ (span S) ⊆ span S` if and only if every
 `s ∈ S` has `φ s ∈ [p]_q D` and `γ s ∈ span S`. -/
@@ -251,6 +293,32 @@ theorem span_le_gammaIdeal_iff (hq : IsRegular (qInteger q p)) {I : Ideal D}
     Ideal.span S ≤ gammaIdeal hq I ↔
       ∀ s ∈ S, s ∈ I ∧ s ∈ frobeniusPreimageIdeal p q ∧ gamma p q s ∈ I := by
   simp only [Ideal.span_le, Set.subset_def, SetLike.mem_coe, mem_gammaIdeal]
+
+/-- If `δ q = 0` and `[p]_q` is a nonzerodivisor, then the ideal `(q - 1)` satisfies the
+conditions `φ (q - 1) ⊆ [p]_q D` and `γ (q - 1) ⊆ (q - 1)` of a `q`-PD ideal. -/
+theorem span_sub_one_le_gammaIdeal (hq : delta p q = 0) (hreg : IsRegular (qInteger q p)) :
+    Ideal.span {q - 1} ≤ gammaIdeal hreg (Ideal.span {q - 1}) :=
+  (span_le_gammaIdeal_iff hreg).2 fun _ hs ↦ by
+    rw [Set.mem_singleton_iff.1 hs]
+    exact ⟨Ideal.mem_span_singleton_self _, sub_one_mem_frobeniusPreimageIdeal hq,
+      gamma_sub_one_mem hq hreg⟩
+
+/-- At `q = 1`, where `[p]_q = p`, the ideal `(p)` of a `p`-torsion-free `δ`-ring satisfies the
+conditions `φ (p) ⊆ p D` and `γ (p) ⊆ (p)` of a `q`-PD ideal. -/
+theorem span_natCast_le_gammaIdeal (hreg : IsRegular (qInteger (1 : D) p)) :
+    Ideal.span {(p : D)} ≤ gammaIdeal hreg (Ideal.span {(p : D)}) := by
+  have hp : p.Prime := Fact.out
+  have hB : IsRegular (p : D) := by rwa [qInteger_one_left] at hreg
+  have hN : (p : D) ∈ frobeniusPreimageIdeal p (1 : D) :=
+    mem_frobeniusPreimageIdeal.2 (by simp only [qInteger_one_left, map_natCast, dvd_refl])
+  refine (span_le_gammaIdeal_iff hreg).2 fun _ hs ↦ ?_
+  rw [Set.mem_singleton_iff.1 hs]
+  refine ⟨Ideal.mem_span_singleton_self _, hN, ?_⟩
+  -- `γ p = p ^ (p - 1)`.
+  have h : (p : D) * gamma p 1 (p : D) = p * p ^ (p - 1) := by
+    rw [natCast_mul_gamma_of_eq_one rfl hN, ← pow_succ', Nat.sub_add_cancel hp.one_lt.le]
+  rw [hB.left h]
+  exact Ideal.pow_mem_of_mem _ (Ideal.mem_span_singleton_self _) _ (Nat.sub_pos_of_lt hp.one_lt)
 
 end QCrys
 

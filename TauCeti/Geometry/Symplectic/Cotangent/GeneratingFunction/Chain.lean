@@ -32,7 +32,8 @@ of `S_(i-1)` over `(q_(i-1), q_i)` is the source point of the relation of `S_i` 
 configurations in a normed space, `A` has the Fréchet derivative
 `v ↦ Σ_i dS_i(q_i, q_(i+1)) (v_i, v_(i+1))` (`TauCeti.hasFDerivAt_cyclicAction`). If each `S_i`
 is invariant under a diagonal translation `(x, X) ↦ (x + c, X + c)`, then `A` is invariant under
-`q ↦ q + c` (`TauCeti.periodic_cyclicAction`).
+`q ↦ q + c` (`TauCeti.periodic_cyclicAction`). Negating every `S_i` negates `A`
+(`TauCeti.cyclicAction_neg`).
 
 Suppose now that, over a set `W_i ⊆ Q × Q`, the relation of `S_i` is the graph of a map `φ_i`
 defined on a set `D_i` of covectors: every `z ∈ D_i` has its base pair `(π z, π (φ_i z))` in `W_i`
@@ -91,6 +92,14 @@ omit [TopologicalSpace Q] in
 theorem cyclicAction_apply (S : ZMod N → Q × Q → ℝ) (q : ZMod N → Q) :
     cyclicAction S q = ∑ i, S i (q i, q (i + 1)) :=
   (rfl)
+
+omit [TopologicalSpace Q] in
+/-- Negating every generating function `S_i` negates the cyclic discrete action. -/
+@[simp]
+theorem cyclicAction_neg (S : ZMod N → Q × Q → ℝ) :
+    cyclicAction (fun i z ↦ -S i z) = -cyclicAction S := by
+  funext q
+  simp [cyclicAction_apply]
 
 /-- If each `S_i` is invariant under the diagonal translation `(x, X) ↦ (x + c, X + c)`, then the
 cyclic discrete action is invariant under the diagonal translation `q ↦ q + c` of

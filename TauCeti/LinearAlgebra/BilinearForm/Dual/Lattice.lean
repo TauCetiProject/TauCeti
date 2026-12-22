@@ -37,6 +37,8 @@ nondegenerate bilinear form over a fraction field.
 * `LinearMap.BilinForm.dualSubmodule_neg`: the dual for `-B` is the dual for `B`.
 * `LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem`: if `L₀ ⊇ n⁻¹ L`, then the dual of `L₀` for
   `n • B` lies in the dual of `L` for `B`.
+* `LinearMap.BilinForm.dualSubmodule_nsmul_eq`: if `L₀ = n⁻¹ L`, then the dual of `L₀` for `n • B`
+  is the dual of `L` for `B`.
 * `LinearMap.BilinForm.det_toMatrix_smul_mem_span`: Cramer's rule for dual lattices; if the Gram
   matrix of a basis `b` has entries in `R`, then its determinant times any element of the dual of
   `span R b` lies in `span R b`.
@@ -78,6 +80,15 @@ theorem dualSubmodule_le_of_nsmul_mem (B : LinearMap.BilinForm K V) {n : ℕ} (h
     rw [← Nat.cast_smul_eq_nsmul K, smul_inv_smul₀ hn]
   have h := hu _ (hL₀ _ (hl'.symm ▸ hl))
   rwa [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul, hl'] at h
+
+/-- If `(n : K) ≠ 0` and `L₀ = {u | n • u ∈ L}`, the dual of `L₀` for `n • B` is that of `L`. -/
+theorem dualSubmodule_nsmul_eq (B : LinearMap.BilinForm K V) {n : ℕ} (hn : (n : K) ≠ 0)
+    {L L₀ : Submodule R V} (hL₀ : ∀ u : V, u ∈ L₀ ↔ n • u ∈ L) :
+    (n • B).dualSubmodule L₀ = B.dualSubmodule L := by
+  refine le_antisymm (B.dualSubmodule_le_of_nsmul_mem hn fun u ↦ (hL₀ u).mpr) fun u hu ↦ ?_
+  refine (mem_dualSubmodule (n • B)).mpr fun l hl ↦ ?_
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, ← map_nsmul]
+  exact (mem_dualSubmodule B).mp hu _ ((hL₀ l).mp hl)
 
 /-- **Cramer's rule for dual lattices.** Let `b` be a basis of `V` over the field `K` such that
 every Gram matrix entry `B (b i) (b j)` lies in `R`. Then the Gram determinant

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Trace
@@ -23,6 +24,8 @@ is how a characteristic polynomial is computed from a trace formula.
 ## Main results
 
 * `LinearMap.charpoly_of_finrank_eq_two`: `f.charpoly = X ^ 2 - C (tr f) * X + C (det f)`.
+* `LinearMap.exists_map_charpoly_eq_mul_of_finrank_eq_two`: over an algebraically closed field `Ω`,
+  the characteristic polynomial becomes `(X - α) (X - β)` with `αβ = det(f)` and `α + β = tr(f)`.
 * `LinearMap.trace_mul_self_of_finrank_eq_two`: `tr (f * f) = tr f ^ 2 - 2 * det f`.
 * `LinearMap.det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two`: for
   `f' * f = 1`, `det f * tr (f' g) - tr f * tr g + tr (f g) = 0`.
@@ -31,6 +34,8 @@ is how a characteristic polynomial is computed from a trace formula.
   determinant.
 * `LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one`: an involution of a free module
   of rank two has determinant `-1` exactly when it is traceless.
+* `LinearMap.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one`: an involution of a free module of
+  rank two has determinant `-1` exactly when its characteristic polynomial is `X ^ 2 - 1`.
 -/
 
 public section
@@ -48,6 +53,27 @@ theorem charpoly_of_finrank_eq_two (h : finrank R M = 2) (f : M →ₗ[R] M) :
     f.charpoly = X ^ 2 - C (trace R M f) * X + C (LinearMap.det f) := by
   let b := Module.finBasisOfFinrankEq R M h
   rw [← charpoly_toMatrix f b, Matrix.charpoly_fin_two, ← trace_eq_matrix_trace, det_toMatrix]
+
+/-- **The eigenvalues of an endomorphism of a free module of rank two.** Over an algebraically
+closed field `Ω` over `R`, the characteristic polynomial of `f` becomes `(X - α) (X - β)`, the
+determinant of `f` becomes `αβ` and the trace of `f` becomes `α + β`. -/
+theorem exists_map_charpoly_eq_mul_of_finrank_eq_two (Ω : Type*) [Field Ω] [IsAlgClosed Ω]
+    [Algebra R Ω] (h : finrank R M = 2) (f : M →ₗ[R] M) :
+    ∃ α β : Ω, f.charpoly.map (algebraMap R Ω) = (X - C α) * (X - C β) ∧
+      algebraMap R Ω (LinearMap.det f) = α * β ∧ algebraMap R Ω (trace R M f) = α + β := by
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
+    (X ^ 2 - C (algebraMap R Ω (trace R M f)) * X + C (algebraMap R Ω (LinearMap.det f))) (by
+      have h2 : (X ^ 2 - C (algebraMap R Ω (trace R M f)) * X +
+          C (algebraMap R Ω (LinearMap.det f))).degree = 2 := by compute_degree!
+      rw [h2]; decide)
+  simp only [IsRoot, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at hα
+  have hd : algebraMap R Ω (LinearMap.det f) = α * (algebraMap R Ω (trace R M f) - α) := by
+    linear_combination hα
+  refine ⟨α, algebraMap R Ω (trace R M f) - α, ?_, hd, by ring⟩
+  rw [charpoly_of_finrank_eq_two h]
+  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
+    map_X, map_C, hd, C_mul, C_sub]
+  ring
 
 /-- **The trace of the square of an endomorphism of a free module of rank two**:
 `tr(f²) = tr(f)² - 2 det(f)`, the trace of the Cayley–Hamilton identity
@@ -102,5 +128,15 @@ theorem det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one (h : finrank R M = 2
   have key := Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two hA
   rw [htr, zero_smul] at key
   exact eq_neg_of_add_eq_zero_right (by simpa using (congrFun (congrFun key 0) 0).symm)
+
+/-- **Involutions of determinant `-1` in rank two are those with characteristic polynomial
+`X ^ 2 - 1`.** No hypothesis on `2` is needed. This is the basis-free form of
+`Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two`. -/
+theorem charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one (h : finrank R M = 2) {f : M →ₗ[R] M}
+    (hf : f * f = 1) : f.charpoly = X ^ 2 - 1 ↔ LinearMap.det f = -1 := by
+  let b := Module.finBasisOfFinrankEq R M h
+  rw [← charpoly_toMatrix f b, ← det_toMatrix b]
+  exact Matrix.charpoly_eq_X_sq_sub_one_iff_of_mul_self_eq_one_fin_two
+    (by rw [← toMatrix_mul, hf, toMatrix_one])
 
 end LinearMap

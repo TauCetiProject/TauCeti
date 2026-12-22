@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Profunctor.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightBicat
 public import TauCeti.CategoryTheory.Profunctor.Center
 public import TauCeti.CategoryTheory.Profunctor.Framed
 
@@ -38,9 +39,11 @@ and profunctors:
   categories, functors, and profunctors.
 * `TauCeti.ProfDbl.toProfCat` and `TauCeti.ProfDbl.ofProfCat`: mutually inverse strict
   pseudofunctors identifying `LooseBicat ProfDbl.{u}` with Mathlib's `ProfCat.{u, u}`.
-* `TauCeti.ProfDbl.unitBoundaryCellEquiv`: bijection between
+* `TauCeti.ProfDbl.unitBoundaryCellEquiv`, `TauCeti.ProfDbl.tightBicatToCat`,
+  `TauCeti.ProfDbl.tightBicatOfCat`, and `TauCeti.ProfDbl.tightHomIsoCat`: bijection between
   `Cell (looseId C) (looseId D) F G` and natural transformations `toFunctor G ⟶ toFunctor F`,
-  compatible with tight composition.
+  yielding mutually inverse strict pseudofunctors identifying `TightBicat ProfDbl.{u}` with
+  Mathlib's `Cat.{u, u}`.
 * `TauCeti.ProfDbl.not_subsingleton_globular_id_singleObj_multiplicative_nat` and
   `TauCeti.ProfDbl.not_forall_subsingleton_cell`: non-flatness witnesses from the nontrivial
   center of `Multiplicative ℕ`.
@@ -725,6 +728,212 @@ theorem unitBoundaryCellEquiv_vcomp {C D E : ProfDbl.{u}} {F G : C ⟶ D} {H K :
     unitBoundaryCellEquiv (F ≫ H) (G ≫ K) (vcomp α β rfl rfl) =
       unitBoundaryCellEquiv F G α ◫ unitBoundaryCellEquiv H K β :=
   Functor.idHomWhiskerLeft₂Equiv_framedVComp α β
+
+open scoped Bicategory in
+@[simp]
+theorem unitBoundaryCellEquiv_comp₂ {C D : TightBicat ProfDbl.{u}} {F G H : C ⟶ D}
+    (α : F ⟶ G) (β : G ⟶ H) :
+    unitBoundaryCellEquiv H.hom F.hom (α ≫ β : F ⟶ H) =
+      unitBoundaryCellEquiv G.hom F.hom α ≫ unitBoundaryCellEquiv H.hom G.hom β := by
+  ext X
+  rw [TightBicat.comp₂_def]
+  erw [unitBoundaryCellEquiv_apply_app, vcomp_eq, vcomp_eq, Profunctor.framedVComp_app_app_apply,
+    cast_eq, Profunctor.framedVComp_app_app_apply, cast_eq]
+  -- Normalize `toFunctor (𝟙 C.obj)` and `Opposite.unop (Opposite.op X)` before component lemmas.
+  change (((Profunctor.id (C := D.obj).leftUnitor.hom ≫
+        Profunctor.id.whiskerLeft₂IdIso.inv).app ((toFunctor H.hom).obj X)).app
+      (Opposite.op ((toFunctor F.hom).obj X)))
+      (((Profunctor.framedHComp β α).app X).app (Opposite.op X)
+        (((Profunctor.id (C := C.obj).leftUnitor.inv ≫
+            (Profunctor.id.comp Profunctor.id).whiskerLeft₂IdIso.inv).app X).app
+          (Opposite.op X) (𝟙 X))) = _
+  have hl :
+      (((Profunctor.id (C := C.obj).leftUnitor.inv ≫
+          (Profunctor.id.comp Profunctor.id).whiskerLeft₂IdIso.inv).app X).app (Opposite.op X))
+        (𝟙 X) =
+      Limits.chosenCoend.ι (Profunctor.id.compDiagram Profunctor.id X X) X (𝟙 X, 𝟙 X) := by
+    erw [NatTrans.comp_app_app_apply, Profunctor.whiskerLeft₂IdIso_inv_app_app_apply,
+      Profunctor.leftUnitor_inv_app_app_apply]
+  rw [hl]
+  erw [Profunctor.framedHComp_app_app_ι, NatTrans.comp_app_app_apply,
+    Profunctor.whiskerLeft₂IdIso_inv_app_app_apply, Profunctor.leftUnitor_hom_app_app_ι,
+    NatTrans.comp_app, unitBoundaryCellEquiv_apply_app, unitBoundaryCellEquiv_apply_app]
+  -- The identity profunctor acts by postcomposition on the represented hom.
+  erw [Profunctor.id_map_app, TypeCat.ofHom_apply]
+
+open scoped Bicategory in
+@[simp]
+theorem unitBoundaryCellEquiv_whiskerLeft {C D E : TightBicat ProfDbl.{u}}
+    (F : C ⟶ D) {G H : D ⟶ E} (α : G ⟶ H) :
+    unitBoundaryCellEquiv (F ≫ H).hom (F ≫ G).hom (F ◁ α) =
+      Functor.whiskerLeft (toFunctor F.hom) (unitBoundaryCellEquiv H.hom G.hom α) := by
+  rw [TightBicat.whiskerLeft_def]
+  ext X
+  erw [unitBoundaryCellEquiv_apply_app, vcomp_eq, Profunctor.framedVComp_app_app_apply, cast_eq,
+    unitCell_eq, Functor.profunctorUnitMap_app_app_apply, Functor.whiskerLeft_app]
+  dsimp only [Opposite.unop_op]
+  rw [CategoryTheory.Functor.map_id]
+  erw [Functor.whiskerLeft_app, unitBoundaryCellEquiv_apply_app]
+
+open scoped Bicategory in
+@[simp]
+theorem unitBoundaryCellEquiv_whiskerRight {C D E : TightBicat ProfDbl.{u}}
+    {F G : C ⟶ D} (α : F ⟶ G) (H : D ⟶ E) :
+    unitBoundaryCellEquiv (G ≫ H).hom (F ≫ H).hom (α ▷ H) =
+      Functor.whiskerRight (unitBoundaryCellEquiv G.hom F.hom α) (toFunctor H.hom) := by
+  rw [TightBicat.whiskerRight_def]
+  ext X
+  erw [unitBoundaryCellEquiv_apply_app, vcomp_eq, Profunctor.framedVComp_app_app_apply, cast_eq,
+    unitCell_eq, Functor.profunctorUnitMap_app_app_apply, Functor.whiskerRight_app,
+    unitBoundaryCellEquiv_apply_app]
+
+/-- The strict comparison from `TightBicat ProfDbl.{u}` to `Cat.{u, u}`. -/
+-- Exposed so `obj`, `map`, and `map₂` reduce in round-trip and hom-isomorphism checks.
+@[expose]
+def tightBicatToCat : StrictPseudofunctor (TightBicat ProfDbl.{u}) Cat.{u, u} :=
+  StrictPseudofunctor.mk''
+    { obj := fun C => C.obj.toCat
+      map := fun F => F.hom.hom
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl
+      map₂ := fun {_ _} {F G} α => (unitBoundaryCellEquiv G.hom F.hom α).toCatHom₂
+      map₂_id := fun F => by
+        apply Cat.Hom₂.ext
+        rw [TightBicat.id₂_def, unitBoundaryCellEquiv_unitCell]
+        exact (Cat.Hom.toNatTrans_id _).symm
+      map₂_comp := fun α β => by
+        apply Cat.Hom₂.ext
+        exact unitBoundaryCellEquiv_comp₂ α β
+      map₂_whisker_left := fun {C _ E} p {f g} α => by
+        apply (conj_eqToHom_iff_heq' (C := (C.obj.toCat ⟶ E.obj.toCat)) _ _ _ _).2
+        exact (congrArg NatTrans.toCatHom₂ (unitBoundaryCellEquiv_whiskerLeft p α)).heq
+      map₂_whisker_right := fun {C _ E} {f g} α q => by
+        apply (conj_eqToHom_iff_heq' (C := (C.obj.toCat ⟶ E.obj.toCat)) _ _ _ _).2
+        exact (congrArg NatTrans.toCatHom₂ (unitBoundaryCellEquiv_whiskerRight α q)).heq }
+
+@[simp]
+theorem tightBicatToCat_obj (C : TightBicat ProfDbl.{u}) :
+    tightBicatToCat.obj C = C.obj.toCat := (rfl)
+
+@[simp]
+theorem tightBicatToCat_map {C D : TightBicat ProfDbl.{u}} (F : C ⟶ D) :
+    tightBicatToCat.map F = F.hom.hom := (rfl)
+
+@[simp]
+theorem tightBicatToCat_map₂ {C D : TightBicat ProfDbl.{u}} {F G : C ⟶ D} (α : F ⟶ G) :
+    tightBicatToCat.map₂ (a := C) (b := D) (f := F) (g := G) α =
+      (unitBoundaryCellEquiv G.hom F.hom α).toCatHom₂ := (rfl)
+
+private abbrev tightObjCat (C : Cat.{u, u}) : TightBicat ProfDbl.{u} := ⟨ofCat C⟩
+
+private abbrev tightMapCat {C D : Cat.{u, u}} (F : C ⟶ D) : tightObjCat C ⟶ tightObjCat D :=
+  ⟨InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F⟩
+
+open scoped Bicategory in
+private theorem tightBicatOfCat_map₂_whiskerLeft {C D E : Cat.{u, u}} (F : C ⟶ D)
+    {G H : D ⟶ E} (η : G ⟶ H) :
+    ((unitBoundaryCellEquiv (tightMapCat (F ≫ H)).hom (tightMapCat (F ≫ G)).hom).symm
+        (F ◁ η).toNatTrans : tightMapCat (F ≫ G) ⟶ tightMapCat (F ≫ H)) =
+      (tightMapCat F ◁
+        ((unitBoundaryCellEquiv (tightMapCat H).hom (tightMapCat G).hom).symm η.toNatTrans :
+          tightMapCat G ⟶ tightMapCat H)) := by
+  apply (unitBoundaryCellEquiv _ _).injective
+  -- Specify the tight arrows so rewriting crosses `tightMapCat`'s composition wrappers.
+  erw [Equiv.apply_symm_apply,
+    unitBoundaryCellEquiv_whiskerLeft (tightMapCat F) (G := tightMapCat G) (H := tightMapCat H),
+    Equiv.apply_symm_apply]
+  exact Cat.whiskerLeft_toNatTrans F η
+
+open scoped Bicategory in
+private theorem tightBicatOfCat_map₂_whiskerRight {C D E : Cat.{u, u}} {F G : C ⟶ D}
+    (η : F ⟶ G) (H : D ⟶ E) :
+    ((unitBoundaryCellEquiv (tightMapCat (G ≫ H)).hom (tightMapCat (F ≫ H)).hom).symm
+        (η ▷ H).toNatTrans : tightMapCat (F ≫ H) ⟶ tightMapCat (G ≫ H)) =
+      (((unitBoundaryCellEquiv (tightMapCat G).hom (tightMapCat F).hom).symm η.toNatTrans :
+          tightMapCat F ⟶ tightMapCat G) ▷ tightMapCat H) := by
+  apply (unitBoundaryCellEquiv _ _).injective
+  -- Specify the tight arrows so rewriting crosses `tightMapCat`'s composition wrappers.
+  erw [Equiv.apply_symm_apply,
+    unitBoundaryCellEquiv_whiskerRight (F := tightMapCat F) (G := tightMapCat G) _ (tightMapCat H),
+    Equiv.apply_symm_apply]
+  exact Cat.whiskerRight_toNatTrans H η
+
+/-- The strict comparison from `Cat.{u, u}` to `TightBicat ProfDbl.{u}`. -/
+-- Exposed so `obj`, `map`, and `map₂` reduce in round-trip checks.
+@[expose]
+def tightBicatOfCat : StrictPseudofunctor Cat.{u, u} (TightBicat ProfDbl.{u}) :=
+  StrictPseudofunctor.mk''
+    { obj := fun C => TightBicat.mk (ofCat C)
+      map := fun {C D} F => ⟨InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F⟩
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl
+      map₂ := fun {C D} {F G} η =>
+        (unitBoundaryCellEquiv (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) G)
+          (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F)).symm η.toNatTrans
+      map₂_id := fun F => by
+        apply (unitBoundaryCellEquiv _ _).injective
+        erw [Equiv.apply_symm_apply, TightBicat.id₂_def, unitBoundaryCellEquiv_unitCell]
+        exact Cat.Hom.toNatTrans_id _
+      map₂_comp := fun η θ => by
+        apply (unitBoundaryCellEquiv _ _).injective
+        erw [Equiv.apply_symm_apply, unitBoundaryCellEquiv_comp₂, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        exact Cat.Hom.toNatTrans_comp _ _
+      map₂_whisker_left := fun {C _ E} F {_ _} η => by
+        apply (conj_eqToHom_iff_heq'
+          (C := (TightBicat.mk (ofCat C) ⟶ TightBicat.mk (ofCat E))) _ _ _ _).2
+        exact (tightBicatOfCat_map₂_whiskerLeft F η).heq
+      map₂_whisker_right := fun {C _ E} {_ _} η H => by
+        apply (conj_eqToHom_iff_heq'
+          (C := (TightBicat.mk (ofCat C) ⟶ TightBicat.mk (ofCat E))) _ _ _ _).2
+        exact (tightBicatOfCat_map₂_whiskerRight η H).heq }
+
+@[simp]
+theorem tightBicatOfCat_obj (C : Cat.{u, u}) :
+    tightBicatOfCat.obj C = TightBicat.mk (ofCat C) := (rfl)
+
+@[simp]
+theorem tightBicatOfCat_map {C D : Cat.{u, u}} (F : C ⟶ D) :
+    tightBicatOfCat.map F = ⟨InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F⟩ := (rfl)
+
+@[simp]
+theorem tightBicatOfCat_map₂ {C D : Cat.{u, u}} {F G : C ⟶ D} (η : F ⟶ G) :
+    tightBicatOfCat.map₂ (a := C) (b := D) (f := F) (g := G) η =
+      (unitBoundaryCellEquiv (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) G)
+        (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F)).symm η.toNatTrans := (rfl)
+
+/-- `tightBicatToCat` followed by `tightBicatOfCat` is strictly the identity. -/
+theorem tightBicatToCat_comp_tightBicatOfCat :
+    tightBicatToCat.{u}.comp tightBicatOfCat.{u} =
+      StrictPseudofunctor.id (TightBicat ProfDbl.{u}) := by
+  refine StrictPseudofunctor.hext (fun C => ?_) (fun {C D} F => ?_) (fun {C D} {F G} α => ?_)
+  · cases C with | mk C => cases C; rfl
+  · cases F with | mk F => cases F; rfl
+  · exact ((unitBoundaryCellEquiv G.hom F.hom).symm_apply_apply α).heq
+
+/-- `tightBicatOfCat` followed by `tightBicatToCat` is strictly the identity. -/
+theorem tightBicatOfCat_comp_tightBicatToCat :
+    tightBicatOfCat.{u}.comp tightBicatToCat.{u} = StrictPseudofunctor.id Cat.{u, u} :=
+  StrictPseudofunctor.hext (fun _ => rfl) (fun _ => HEq.rfl) fun {C D F G} η => by
+    apply (Cat.Hom₂.ext _).heq
+    exact (unitBoundaryCellEquiv (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) G)
+      (InducedCategory.homMk (X := ofCat C) (Y := ofCat D) F)).apply_symm_apply η.toNatTrans
+
+/-- Strict isomorphism of hom-categories between `TightBicat ProfDbl.{u}` and `Cat.{u, u}`. -/
+def tightHomIsoCat (C D : TightBicat ProfDbl.{u}) :
+    IsoCat (C ⟶ D) (C.obj.toCat ⟶ D.obj.toCat) where
+  functor := tightBicatToCat.mapFunctor C D
+  inverse := tightBicatOfCat.mapFunctor C.obj.toCat D.obj.toCat
+  unit_eq := Functor.hext (fun F => by cases F with | mk F => cases F; rfl) fun _ _ α =>
+    (heq_of_eq ((unitBoundaryCellEquiv _ _).symm_apply_apply α)).symm
+  counit_eq := Functor.hext (fun _ => rfl) fun _ _ η => by
+    apply heq_of_eq
+    apply Cat.Hom₂.ext
+    exact (unitBoundaryCellEquiv _ _).apply_symm_apply η.toNatTrans
+
+/-- `tightBicatToCat` is bijective on objects. -/
+theorem tightBicatToCat_obj_bijective : Function.Bijective tightBicatToCat.{u}.obj :=
+  ⟨fun ⟨⟨C⟩⟩ ⟨⟨D⟩⟩ h => by cases h; rfl, fun C => ⟨⟨ofCat C⟩, rfl⟩⟩
 
 end UnitBoundary
 

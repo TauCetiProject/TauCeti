@@ -60,8 +60,8 @@ metric:
 
 On a compact oriented Riemannian manifold modelled on `ℝⁿ`, this identifies the cohomology which
 the Hodge theory of the elliptic complex `d_ℂ` represents by harmonic sections
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`) with the
-de Rham cohomology of `M`.
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Cohomology`)
+with the de Rham cohomology of `M`.
 
 ## References
 
@@ -123,6 +123,24 @@ theorem complexifiedFormSectionEquiv_symm_apply (φ : SmoothForm I M ℂ k) :
 end Carrier
 
 variable [IsManifold I ∞ M]
+
+/-- **A complex subspace of complex sections read through real and imaginary parts.** If a smooth
+section of `ℂ ⊗ Λʲ T*M` lies in `K` exactly when its real and imaginary parts, read as smooth
+`j`-forms, lie in `H`, then the complex dimension of `K` is the real dimension of `H`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff_ofContMDiffSection {j : ℕ}
+    {K : Submodule ℂ Cₛ^∞⟮I; Complexification (E [⋀^Fin j]→L[ℝ] ℝ),
+      fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
+    {H : Submodule ℝ (SmoothForm I M ℝ j)}
+    (h : ∀ u, u ∈ K ↔
+      SmoothBundleForm.ofContMDiffSection (realPartLinearMap I _ ∞ _ u) ∈ H ∧
+        SmoothBundleForm.ofContMDiffSection (imaginaryPartLinearMap I _ ∞ _ u) ∈ H) :
+    finrank ℂ K = finrank ℝ H := by
+  set e := SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) j
+  rw [← e.finrank_map_eq]
+  refine finrank_eq_finrank_of_forall_mem_iff fun u ↦ ?_
+  rw [h, Submodule.mem_map_equiv, Submodule.mem_map_equiv,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
 
 /-- **The identification intertwines the exterior derivatives**: the form of `d_ℂ σ` is the
 exterior derivative of the form of `σ`. -/

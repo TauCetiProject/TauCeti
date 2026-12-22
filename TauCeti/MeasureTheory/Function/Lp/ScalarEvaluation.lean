@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -43,6 +45,10 @@ every `ι y ∘ f` already forces `f ∈ L∞(μ; X)` (`TauCeti.memLp_top_of_nor
 `‖f‖_∞ = ‖scalarEvalLp f ι hf‖` (`TauCeti.norm_scalarEvalLp_top`). Over `ℝ` or `ℂ` the whole dual
 norms `X` by the Hahn–Banach theorem, which gives `TauCeti.eLpNorm_top_eq_iSup_strongDual_apply`
 and `TauCeti.memLp_top_iff_forall_strongDual_apply` for every a.e. strongly measurable `f`.
+
+For complex-valued scalar tests, `TauCeti.iSup_integral_norm_sq_eq_two_mul` compares the
+suprema of real and complex second moments when each complex second moment is twice that of its
+real part.
 
 Over `ℝ` or `ℂ` the scalar tests also separate classes: two classes in `L^q(ν; X)` whose scalar
 tests `l ∘ F` agree for every `l ∈ X*` are equal (`MeasureTheory.Lp.eq_of_forall_compLp_eq`).
@@ -269,8 +275,8 @@ theorem memLp_top_of_norming (hf : AEStronglyMeasurable f μ) (hE : IsSeparable 
     (hfE : ∀ᵐ s ∂μ, f s ∈ E) (hι : ‖ι‖ ≤ 1)
     (hιE : ∀ x ∈ E, ∀ r < ‖x‖, ∃ y, ‖y‖ ≤ 1 ∧ r < ‖ι y x‖)
     (hfι : ∀ y, MemLp (fun s ↦ ι y (f s)) ∞ μ) : MemLp f ∞ μ :=
-  memLp_iff.2 <| (eLpNorm_top_le_ofReal_norm_scalarEvalLp hf hE hfE hι hιE hfι).trans_lt
-    ENNReal.ofReal_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (eLpNorm_top_le_ofReal_norm_scalarEvalLp hf hE hfE hι hιE hfι).trans_lt ENNReal.ofReal_lt_top
 
 /-- Under the hypotheses of `TauCeti.memLp_top_of_norming`, the norm of the scalar-evaluation
 operator into `L∞(μ)` is the essential supremum of `‖f‖`. -/
@@ -340,7 +346,8 @@ theorem eLpNorm_top_eq_iSup_strongDual_apply (hf : AEStronglyMeasurable f μ) :
 of its scalar tests are. -/
 theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
     MemLp f ∞ μ ↔ ∀ y : StrongDual 𝕜 X, MemLp (fun s ↦ y (f s)) ∞ μ := by
-  refine ⟨fun h y ↦ y.comp_memLp' h, fun h ↦ memLp_iff.2 ?_⟩
+  refine ⟨fun h y ↦ y.comp_memLp' h,
+    fun h ↦ (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ?_⟩
   rw [eLpNorm_top_eq_iSup_strongDual_apply (𝕜 := 𝕜) hf]
   refine lt_of_le_of_lt (iSup₂_le fun y hy ↦ ?_)
     (ENNReal.ofReal_lt_top (r := ‖scalarEvalLp f (ContinuousLinearMap.id 𝕜 _) h‖))
@@ -348,6 +355,31 @@ theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
     (hf := h) y).trans (ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right (norm_nonneg _) hy))
 
 end RCLike
+
+section Complex
+
+variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {μ : Measure Ω} {S : Ω → E}
+
+/-- If every complex scalar projection has second absolute moment twice the second moment of
+its real part, then the supremum of the complex second moments over the dual unit ball is twice
+the supremum of the real second moments. No integrability assumption is needed. -/
+theorem iSup_integral_norm_sq_eq_two_mul
+    (h : ∀ f : StrongDual ℂ E, ∫ ω, ‖f (S ω)‖ ^ 2 ∂μ = 2 * ∫ ω, (f (S ω)).re ^ 2 ∂μ) :
+    (⨆ f : {f : StrongDual ℂ E // ‖f‖ ≤ 1}, ∫ ω, ‖f.val (S ω)‖ ^ 2 ∂μ) =
+      2 * ⨆ φ : {φ : StrongDual ℝ E // ‖φ‖ ≤ 1}, ∫ ω, φ.val (S ω) ^ 2 ∂μ := by
+  let e := (StrongDual.extendRCLikeₗᵢ (𝕜 := ℂ) (F := E)).toEquiv.subtypeEquiv
+    (p := fun φ ↦ ‖φ‖ ≤ 1) (q := fun f ↦ ‖f‖ ≤ 1) (fun φ ↦ by
+      rw [LinearEquiv.coe_toEquiv, LinearIsometryEquiv.coe_toLinearEquiv,
+        LinearIsometryEquiv.norm_map])
+  rw [Real.mul_iSup_of_nonneg zero_le_two]
+  apply (e.iSup_congr _).symm
+  intro φ
+  simp only [e, Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv,
+    LinearIsometryEquiv.coe_toLinearEquiv, StrongDual.extendRCLikeₗᵢ_apply, h,
+    ← RCLike.re_to_complex, StrongDual.re_extendRCLike_apply]
+
+end Complex
 
 end TauCeti
 

@@ -39,6 +39,8 @@ Definitions 37.11.1 (02H0) and 37.8.1 (02HG)). The test thickenings are Tau Ceti
   first-order thickenings; conversely `TauCeti.AlgebraicGeometry.formallySmooth_eq_rlp` identifies
   formal smoothness with `CategoryTheory.MorphismProperty.rlp` of the affine first-order
   thickenings.
+* `TauCeti.AlgebraicGeometry.FormallySmooth.of_representableBy`: a representative of a presheaf
+  that lifts sections along affine first-order thickenings is formally smooth.
 * `TauCeti.AlgebraicGeometry.FormallyEtale.formallySmooth`: a formally étale morphism is formally
   smooth.
 * `TauCeti.AlgebraicGeometry.formallyEtale_iff`: formally étale means formally smooth and formally
@@ -66,6 +68,8 @@ Definitions 37.11.1 (02H0) and 37.8.1 (02HG)). The test thickenings are Tau Ceti
   (formally étale) morphism on affine opens are formally smooth (formally étale), and
   `formallySmooth_iff_of_isAffine`, `formallyEtale_iff_of_isAffine` characterise morphisms of
   affine schemes by their ring maps on global sections.
+* `TauCeti.AlgebraicGeometry.exists_lift_of_formallySmooth_appTop`: formal smoothness on global
+  sections gives lifts along nilpotent closed immersions of affine schemes.
 
 The comparison with smooth and étale morphisms is in
 `TauCeti.AlgebraicGeometry.Morphisms.Smooth.FormallySmooth` and
@@ -83,7 +87,7 @@ public section
 
 open CategoryTheory Limits AlgebraicGeometry
 
-universe u
+universe u v
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -107,6 +111,26 @@ class FormallyEtale (f : X ⟶ S) : Prop where
       ∃! l : T' ⟶ X, i ≫ l = g ∧ l ≫ f = h
 
 namespace FormallySmooth
+
+/-- A scheme representing a presheaf over `S` is formally smooth over `S` if sections of the
+presheaf lift along all first-order thickenings with affine target. -/
+theorem of_representableBy {P : Over S}
+    {F : (Over S)ᵒᵖ ⥤ Type v} (r : F.RepresentableBy P)
+    (hF : ∀ {T T' : Over S} [IsAffine T'.left] (i : T ⟶ T') [IsFirstOrderThickening i.left],
+      Function.Surjective (F.map i.op)) :
+    FormallySmooth P.hom := by
+  refine ⟨fun {T T'} hAffine i _ g h w ↦ ?_⟩
+  let T₀ := Over.mk (i ≫ h)
+  let T₁ := Over.mk h
+  let i' : T₀ ⟶ T₁ := Over.homMk i
+  let g' : T₀ ⟶ P := Over.homMk g w
+  have : IsAffine T₁.left := hAffine
+  have : IsFirstOrderThickening i'.left := inferInstanceAs (IsFirstOrderThickening i)
+  obtain ⟨a, ha⟩ := hF i' (r.homEquiv g')
+  let l : T₁ ⟶ P := r.homEquiv.symm a
+  have hl : i' ≫ l = g' := by
+    rw [r.comp_homEquiv_symm, ha, Equiv.symm_apply_apply]
+  exact ⟨l.left, congrArg CommaMorphism.left hl, Over.w l⟩
 
 /-- A formally smooth morphism has the right lifting property against every first-order
 thickening with affine target. -/
@@ -193,7 +217,7 @@ theorem formallyEtale_iff (f : X ⟶ S) :
   rw [formallyEtale_iff_formallySmooth_and_lift_unique]
   refine and_congr_right fun _ ↦ ⟨fun H ↦ ?_, fun _ {_ _} _ i _ _ _ h₁ h₂ ↦ ?_⟩
   · refine FormallyUnramified.of_hom_ext f fun R _ φ hφ hker g₁ g₂ h₁ h₂ ↦ ?_
-    have := (IsFirstOrderThickening.SpecMap_iff φ hφ).2 (by rwa [← pow_two])
+    have := IsFirstOrderThickening.SpecMap_of_ker_sq_eq_bot hφ hker
     exact H (Spec.map φ) g₁ g₂ h₁ h₂
   · exact FormallyUnramified.hom_ext i (IsFirstOrderThickening.isNilpotent_ker i) f h₁ h₂
 
@@ -435,6 +459,39 @@ theorem formallySmooth_iff_of_isAffine [IsAffine X] [IsAffine S] (f : X ⟶ S) :
     FormallySmooth f ↔ f.appTop.hom.FormallySmooth :=
   (MorphismProperty.arrow_mk_iso_iff @FormallySmooth (arrowIsoSpecΓOfIsAffine f)).trans
     (formallySmooth_SpecMap_iff _)
+
+/-- If `X`, `S` and `T'` are affine and `f : X ⟶ S` is formally smooth on global sections,
+then every `a : T ⟶ X` over `S` lifts along a nilpotent closed immersion `i : T ⟶ T'`. -/
+theorem exists_lift_of_formallySmooth_appTop {T T' : Scheme.{u}} (i : T ⟶ T') (a : T ⟶ X)
+    (f : X ⟶ S) [IsAffine T'] [IsAffine X] [IsAffine S]
+    [IsClosedImmersion i] (hi : IsNilpotent (RingHom.ker i.appTop.hom))
+    (hf : f.appTop.hom.FormallySmooth) (h : T' ⟶ S) (w : a ≫ f = i ≫ h) :
+    ∃ l : T' ⟶ X, i ≫ l = a ∧ l ≫ f = h := by
+  obtain ⟨hT, hs⟩ := IsClosedImmersion.isAffine_surjective_of_isAffine i
+  let := f.appTop.hom.toAlgebra
+  let := h.appTop.hom.toAlgebra
+  let := (h.appTop ≫ i.appTop).hom.toAlgebra
+  let := hf.toAlgebra
+  have wΓ : f.appTop ≫ a.appTop = h.appTop ≫ i.appTop := by
+    simpa only [Scheme.Hom.comp_appTop] using congrArg Scheme.Hom.appTop w
+  let aΓ : Γ(X, ⊤) →ₐ[Γ(S, ⊤)] Γ(T, ⊤) :=
+    { __ := a.appTop.hom
+      commutes' := fun x ↦ congr($wΓ x) }
+  let iΓ : Γ(T', ⊤) →ₐ[Γ(S, ⊤)] Γ(T, ⊤) :=
+    { __ := i.appTop.hom
+      commutes' := fun _ ↦ rfl }
+  let lΓ := Algebra.FormallySmooth.liftOfSurjective aΓ iΓ hs hi
+  have h₁ : CommRingCat.ofHom lΓ.toRingHom ≫ i.appTop = a.appTop :=
+    CommRingCat.hom_ext (congrArg AlgHom.toRingHom
+      (Algebra.FormallySmooth.comp_liftOfSurjective aΓ iΓ hs hi))
+  have h₂ : f.appTop ≫ CommRingCat.ofHom lΓ.toRingHom = h.appTop :=
+    CommRingCat.hom_ext (RingHom.ext lΓ.commutes)
+  refine ⟨T'.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom lΓ.toRingHom) ≫ X.isoSpec.inv, ?_, ?_⟩
+  · rw [← Scheme.isoSpec_hom_naturality_assoc, ← Spec.map_comp_assoc, h₁,
+      Scheme.isoSpec_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  · rw [Category.assoc, Category.assoc, ← Scheme.isoSpec_inv_naturality,
+      ← Spec.map_comp_assoc, h₂, Scheme.isoSpec_hom_naturality_assoc,
+      Iso.hom_inv_id, Category.comp_id]
 
 /-- A morphism `f : X ⟶ S` of affine schemes is formally étale if and only if the ring map
 `Γ(S, ⊤) ⟶ Γ(X, ⊤)` is formally étale. -/

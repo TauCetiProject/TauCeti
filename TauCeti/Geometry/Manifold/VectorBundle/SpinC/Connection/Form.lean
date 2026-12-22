@@ -125,12 +125,14 @@ variable [NeZero n]
 local notation "hQ" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)
 
 /-- **Equivariance of the frame map of a `Spinᶜ` structure**: the frame of `p • g` is the frame of
-`p` acted on by the rotation part of `g`, included in `O(n)`. -/
+`p` acted on by the rotation part of `g`, included in `O(n)`. The rotation part
+`Spinᶜ(n) → SO(n) ⊆ O(n)` is written as a monoid homomorphism, the form in which equivariance along
+a homomorphism is stated for maps of principal bundles. -/
 theorem frameFiber_op_smul (s : SpinCStructure F E n) (b : B) (p : s.P b)
     (g : spinCGroup (realCliffordForm n 0) hQ) :
     s.frameFiber b (op g • p) =
-      op (realCliffordSpecialOrthogonalToOrthogonal n (realToSpecialOrthogonalRange n hQ g)) •
-        s.frameFiber b p :=
+      op (((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom g) • s.frameFiber b p :=
   OrthonormalFrameLift.frameFiber_op_smul s
     (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
       n hQ g _) b p g
@@ -192,6 +194,16 @@ theorem connectionForm_def :
         (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1)
         ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs) A A' :=
   (rfl)
+
+/-- **The `Spinᶜ` connection form is a lift.** The `Spinᶜ` connection form of `A` and `A'` is the
+lift `e⁻¹ ∘ f^* (pr₁^* A, pr₂^* A')` of the pair along `f : p ↦ (frame of p, [p, 1])`, through the
+isomorphism `e : spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem connectionForm_eq_liftForm :
+    s.connectionForm hs A A' =
+      FiberProd.liftForm ((contMDiff_fiberwiseMap_spinCToProdDetCircle_iff n hQ s.frameFiber).2 hs)
+        (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ) A A' :=
+  (connectionForm_def s hs A A').trans ((FiberProd.spinCConnectionForm_def _ _ _ A A').trans
+    (by rw [realToOrthogonalProdDetGroupLieAlgebraEquiv_def]))
 
 /-- **The `Spinᶜ` connection form is a connection form**, for connection forms `A` on the
 orthonormal frame bundle and `A'` on the determinant circle bundle. -/

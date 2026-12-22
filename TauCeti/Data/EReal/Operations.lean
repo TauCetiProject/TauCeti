@@ -41,6 +41,8 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.sub_sub_coe_eq_add_coe_sub` and `EReal.sub_coe_add_eq_add_sub` — a real subtrahend
   moves freely through sums and differences, as in `sub_sub_eq_add_sub` and `sub_add_eq_add_sub`
   for groups;
+* `EReal.sub_coe_eq_sub_coe_add` and `EReal.coe_ennreal_add_ofReal_sub_add` — changing a real
+  subtrahend or summand from `a` to `b` adds `b - a`;
 * `EReal.sub_coe_eq_iff_eq_add_coe` — a real subtrahend can be moved across an equation, as in
   `sub_eq_iff_eq_add` for groups;
 * `EReal.add_eq_coe_iff_neg_add_neg_eq` — an equation between a sum and a real number can be
@@ -54,6 +56,12 @@ from `x ≤ y + δ` for every positive real `δ`.
 * `EReal.toENNReal_le_iff` and `EReal.gc_toENNReal_coe` — an extended real is at most
   `a : ℝ≥0∞` exactly when its positive part `EReal.toENNReal` is at most `a`, so `EReal.toENNReal`
   is left adjoint to the coercion from `ℝ≥0∞`;
+* `EReal.eq_coe_add_toENNReal_sub` — an extended real bounded below by a real `c` is `c` plus
+  its positive excess `(e - c).toENNReal`;
+* `EReal.toENNReal_sub_coe_lt_top`, `EReal.coe_add_le_of_le_toENNReal_sub` and
+  `EReal.toReal_eq_add_toReal_toENNReal_sub` — the excess `(e - c).toENNReal` of `e ≠ ⊤` over a
+  real level `c` is finite, `c + g ≤ e` when `g` is at most that excess, and for `c ≤ e ≠ ⊤` the
+  real part of `e` is `c` plus the real part of the excess;
 * `EReal.coe_ennreal_iInf` — the coercion from `ℝ≥0∞` to `EReal` commutes with infima;
 * `TauCeti.EReal.neg_coe_ennreal_biInf_le_iff` — a bound `-(⨅ x ∈ s, f x) ≤ b` holds exactly
   when `-(f x) ≤ b` for every `x ∈ s`, the form of a large deviation lower bound over an open set;
@@ -109,7 +117,7 @@ from `x ≤ y + δ` for every positive real `δ`.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace WithTop
 
@@ -232,6 +240,22 @@ theorem sub_coe_add_eq_add_sub (x y : EReal) (a : ℝ) :
     x - (a : EReal) + y = x + y - (a : EReal) := by
   rw [sub_eq_add_neg, sub_eq_add_neg, add_right_comm]
 
+/-- Changing a real subtrahend from `b` to `a` adds `b - a`, for every extended-real minuend:
+`x - a = (x - b) + (b - a)`. -/
+theorem sub_coe_eq_sub_coe_add (x : EReal) (a b : ℝ) :
+    x - (a : EReal) = (x - (b : EReal)) + ((b - a : ℝ) : EReal) := by
+  induction x with
+  | bot => simp
+  | coe x => norm_cast; ring
+  | top => rw [top_sub_coe, top_sub_coe, top_add_coe]
+
+/-- For `a ≤ b` and an extended nonnegative real `L`, adding `ENNReal.ofReal (b - a)` to `L` and
+then `a` is adding `b`. -/
+theorem coe_ennreal_add_ofReal_sub_add (L : ℝ≥0∞) {a b : ℝ} (hab : a ≤ b) :
+    ((L + ENNReal.ofReal (b - a) : ℝ≥0∞) : EReal) + (a : EReal) = (L : EReal) + (b : EReal) := by
+  rw [coe_ennreal_add, coe_ennreal_ofReal, max_eq_left (_root_.sub_nonneg.mpr hab), add_assoc,
+    coe_sub, sub_add_cancel]
+
 /-- A real subtrahend can be moved across an equation in `EReal`, for all extended-real `x` and
 `y`: this is `sub_eq_iff_eq_add` for `EReal`, with no finiteness hypothesis. -/
 theorem sub_coe_eq_iff_eq_add_coe {x y : EReal} {a : ℝ} :
@@ -274,6 +298,46 @@ at most `a` in `EReal`. For a real `x`, `x.toENNReal` is `ENNReal.ofReal x` by
 theorem toENNReal_le_iff {x : EReal} {a : ℝ≥0∞} : x.toENNReal ≤ a ↔ x ≤ (a : EReal) := by
   rw [← coe_ennreal_le_coe_ennreal_iff, coe_toENNReal_eq_max, max_le_iff,
     and_iff_right (coe_ennreal_nonneg a)]
+
+/-- An extended real bounded below by a real `c` is `c` plus its excess `(e - c).toENNReal`
+over `c`. -/
+theorem eq_coe_add_toENNReal_sub {e : EReal} {c : ℝ} (hc : (c : EReal) ≤ e) :
+    e = c + ((e - c).toENNReal : EReal) := by
+  rw [coe_toENNReal ((EReal.sub_nonneg (.inr (coe_ne_top c)) (.inr (coe_ne_bot c))).2 hc),
+    add_comm, EReal.sub_add_cancel]
+
+/-- The excess `(e - c).toENNReal` of an extended real `e ≠ ⊤` over a real level `c` is finite. -/
+theorem toENNReal_sub_coe_lt_top {e : EReal} (he : e ≠ ⊤) (c : ℝ) :
+    (e - c).toENNReal < ⊤ := by
+  induction e using EReal.rec with
+  | bot => simp
+  | top => exact absurd rfl he
+  | coe r =>
+    rw [← EReal.coe_sub, EReal.real_coe_toENNReal]
+    exact ENNReal.ofReal_lt_top
+
+/-- Above a real level `c`, a value `c + g` with `g` at most the excess `(e - c).toENNReal` lies
+below `e`. -/
+theorem coe_add_le_of_le_toENNReal_sub {e : EReal} {c : ℝ} {g : ℝ≥0}
+    (hce : (c : EReal) ≤ e) (hg : (g : ℝ≥0∞) ≤ (e - c).toENNReal) :
+    ((c + g : ℝ) : EReal) ≤ e := by
+  induction e using EReal.rec with
+  | bot => exact absurd hce (EReal.coe_ne_bot c ∘ le_bot_iff.1)
+  | top => exact le_top
+  | coe r =>
+    rw [EReal.coe_le_coe_iff] at hce
+    rw [← EReal.coe_sub, EReal.real_coe_toENNReal, ← ENNReal.ofReal_coe_nnreal,
+      ENNReal.ofReal_le_ofReal_iff (_root_.sub_nonneg.2 hce)] at hg
+    exact EReal.coe_le_coe_iff.2 (by linarith)
+
+/-- An extended real `e ≠ ⊤` above a real level `c` has real part `c` plus the real part of its
+excess `(e - c).toENNReal`. -/
+theorem toReal_eq_add_toReal_toENNReal_sub {e : EReal} {c : ℝ} (hce : (c : EReal) ≤ e)
+    (he : e ≠ ⊤) : e.toReal = c + (e - c).toENNReal.toReal := by
+  rw [EReal.toReal_toENNReal ((EReal.sub_nonneg (.inr (EReal.coe_ne_top c))
+      (.inr (EReal.coe_ne_bot c))).2 hce),
+    EReal.toReal_sub he (ne_bot_of_le_ne_bot (EReal.coe_ne_bot c) hce) (EReal.coe_ne_top c)
+      (EReal.coe_ne_bot c), EReal.toReal_coe, add_sub_cancel]
 
 /-- The positive part `EReal.toENNReal` is left adjoint to the coercion from `ℝ≥0∞` to `EReal`. -/
 theorem gc_toENNReal_coe : GaloisConnection toENNReal ((↑) : ℝ≥0∞ → EReal) :=

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
+public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 
 /-!
 # The normalisation of an invariant form against the coroots
@@ -30,6 +32,11 @@ step towards a higher weight.
 ## Main results
 
 * `RootPairing.InvariantForm.form_root_add_root_self`: the squared length of a sum of two roots.
+* `RootPairing.InvariantForm.apply_weylGroup_smul_left` and
+  `RootPairing.rootForm_weylGroup_smul_left`: moving a Weyl group element across an invariant
+  form, respectively across the canonical root form.
+* `RootPairing.apply_weylGroup_smul_of_apply_root_eq`: a symmetric form with values in an
+  `R`-algebra and with `B(α, x) = d_α ⟨x, α^∨⟩` for every root `α` is Weyl invariant.
 * `RootPairing.InvariantForm.two_mul_apply_root`: `2 ⟨x, α⟩ = ⟨x, α^∨⟩ ⟨α, α⟩` for every `x`.
 * `RootPairing.InvariantForm.exists_pos_and_coroot'_neg_of_apply_self_eq`: if `x` and `y` have
   equal length and `y - x`, of positive length, is a nonnegative combination of roots of
@@ -154,4 +161,61 @@ theorem form_root_add_root_self (i j : ι) :
   simp only [map_add, LinearMap.add_apply]
   linear_combination hcross - hsym
 
+/-- An invariant form moves a Weyl group element `g` from its first argument to its second as
+`g⁻¹`. -/
+theorem apply_weylGroup_smul_left (g : P.weylGroup) (u v : M) :
+    B.form (g • u) v = B.form u (g⁻¹ • v) := by
+  rw [← InvariantForm.apply_weylGroup_smul P (B := B) g u (g⁻¹ • v), smul_inv_smul]
+
 end RootPairing.InvariantForm
+
+namespace RootPairing
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
+  [Module R N] {P : RootPairing ι R M N}
+
+/-- The canonical root form moves a Weyl group element `g` across its arguments as `g⁻¹`,
+exchanging them: `(g u, v) = (g⁻¹ v, u)`. -/
+theorem rootForm_weylGroup_smul_left [Fintype ι] [P.IsAnisotropic] (g : P.weylGroup) (u v : M) :
+    P.RootForm (g • u) v = P.RootForm (g⁻¹ • v) u :=
+  (P.toInvariantForm.apply_weylGroup_smul_left g u v).trans (P.rootForm_symmetric.eq _ _)
+
+section Symmetrizer
+
+/-! ### Forms given on the roots by a symmetrizer
+
+A symmetric bilinear form `B` with values in an `R`-algebra `S` and with
+`B(α, x) = d_α ⟨x, α^∨⟩` for every root `α` is Weyl invariant. Unlike
+`RootPairing.InvariantForm`, the form need not take values in `R`: the invariant form on the
+weights of a root datum over `ℤ` takes rational values. -/
+
+variable {S : Type*} [CommRing S] [Algebra R S] {B : M →ₗ[R] M →ₗ[R] S} {d : ι → S}
+
+/-- A symmetric form with `B(α, x) = d_α ⟨x, α^∨⟩` for every root `α` is invariant under every
+reflection. -/
+theorem apply_reflection_reflection_of_apply_root_eq (hsymm : ∀ x y, B x y = B y x)
+    (hB : ∀ i x, B (P.root i) x = d i * algebraMap R S (P.coroot' i x)) (i : ι) (x y : M) :
+    B (P.reflection i x) (P.reflection i y) = B x y := by
+  have h2 : P.coroot' i (P.root i) = 2 := by
+    rw [root_coroot'_eq_pairing, pairing_same]
+  simp only [reflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
+    Algebra.smul_def, hsymm x (P.root i), hB, h2, map_ofNat]
+  ring
+
+/-- A symmetric form with `B(α, x) = d_α ⟨x, α^∨⟩` for every root `α` is invariant under the Weyl
+group. -/
+theorem apply_weylGroup_smul_of_apply_root_eq (hsymm : ∀ x y, B x y = B y x)
+    (hB : ∀ i x, B (P.root i) x = d i * algebraMap R S (P.coroot' i x)) (w : P.weylGroup)
+    (x y : M) : B (w • x) (w • y) = B x y := by
+  revert x y
+  obtain ⟨g, hg⟩ := w
+  induction hg using weylGroup.induction with
+  | mem i => simpa using apply_reflection_reflection_of_apply_root_eq hsymm hB i
+  | one => simp
+  | mul g₁ g₂ hg₁ hg₂ hg₁' hg₂' =>
+    intro x y
+    rw [← Submonoid.mk_mul_mk _ _ _ hg₁ hg₂, mul_smul, mul_smul, hg₁', hg₂']
+
+end Symmetrizer
+
+end RootPairing

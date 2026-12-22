@@ -224,13 +224,6 @@ theorem comp_add_right_mem_testSection (hξ : ξ ∈ testSection V) (a : ℝ) :
   rw [add_neg_cancel_right, abs_neg] at this
   simpa using hR (s + a) t (by linarith)
 
-/-- A test section multiplied by a `C²` function of `s` is a test section. -/
-theorem smul_comp_fst_mem_testSection {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) (hξ : ξ ∈ testSection V) :
-    (fun z : ℝ × ℝ ↦ β z.1 • ξ z) ∈ testSection V := by
-  obtain ⟨hξ2, hξp, R, hR⟩ := mem_testSection_iff.1 hξ
-  exact ⟨(hβ.comp contDiff_fst).smul hξ2, fun s t ↦ by simp [hξp], R,
-    fun s t hs ↦ by simp [hR s t hs]⟩
-
 /-- **Periodizing a map supported in the open strip.** A `C²` map `ξ` with compact support in the
 open strip `ℝ × (0, 1)`, read through the fractional part `Int.fract` of `t`, is a test section.
 On the open strip it agrees with `ξ` near every point
@@ -497,7 +490,8 @@ private theorem mem_closure_image_jetLp (x : W1p V p) (hx : ‖x‖ < 2) :
   rintro _ ⟨hnorm, ξ, rfl⟩
   refine ⟨ξ, ?_, rfl⟩
   rw [mem_ofPred_eq, norm_jetLp p] at hnorm
-  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property p).ne (by norm_num)).2 hnorm.le
+  simpa using (ENNReal.le_ofReal_iff_toReal_le (memLp_jet ξ.property p).eLpNorm_ne_top
+    (by norm_num)).2 hnorm.le
 
 /-- **Rellich's theorem on the cylinder.** For `1 ≤ p < ∞`, the value on the compact piece
 `[-T, T] × [0, 1]` is a compact operator from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`. -/
@@ -529,7 +523,9 @@ theorem isCompactOperator_restrictValue_comp_subtypeL [FiniteDimensional ℝ V] 
       {ξ | eLpNorm (jet (ξ : ℝ × ℝ → V)) p stripMeasure ≤ 2}) ⊆ Res '' S := by
     rintro _ ⟨_, ⟨ξ, hξ, rfl⟩, rfl⟩
     have hmem : MemLp (fun z ↦ χ z • (ξ : ℝ × ℝ → V) z) p volume :=
-      (hest ξ ξ.property).2.1.trans_lt (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property p))
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
+        (hest ξ ξ.property).2.1.trans_lt
+        (ENNReal.mul_lt_top (by simp) (memLp_jet ξ.property p).eLpNorm_lt_top)
     refine ⟨hmem.toLp _, ⟨ξ, ξ.property, hξ, hmem.coeFn_toLp⟩, Lp.ext ?_⟩
     have h₁ := coeFn_restrictValue p T (jetLp p (testSection V) ξ)
     have h₂ : (jetLp p (testSection V) ξ : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure.restrict rect]

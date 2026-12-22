@@ -143,14 +143,13 @@ theorem ramificationIdx_map (h : v.IsSpecialInert F) :
     ((ramificationIdx_tower v (v.map (algebraMap (𝓞 K) (𝓞 F)))).symm.trans
       h.ramificationIdx_int_map)
 
-/-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `v`. -/
+/-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `v`; see
+`Ideal.inertiaDeg_map_of_isPrime_map`. -/
 theorem inertiaDeg_map (h : v.IsSpecialInert F) :
     (v.map (algebraMap (𝓞 K) (𝓞 F))).inertiaDeg (𝓞 K) = finrank K F := by
+  have := h.isMaximal
   have := h.isPrime_map
-  have := h.liesOver_map
-  have h₁ := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
-  rw [absNorm_algebraMap_ringOfIntegers] at h₁
-  exact Nat.pow_right_injective h.prime_absNorm.two_le h₁
+  exact inertiaDeg_map_of_isPrime_map v
 
 /-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `ℤ`. -/
 theorem inertiaDeg_int_map (h : v.IsSpecialInert F) :
@@ -177,13 +176,15 @@ variable {F : Type*} [Field F] [NumberField F] [Algebra K F]
 compatible isomorphism `σ : F ≃ F'` of extensions. -/
 theorem IsSpecialInert.map_ringEquiv {v : Ideal (𝓞 K)} (h : v.IsSpecialInert F) (τ : K ≃+* K')
     (σ : F ≃+* F') (hστ : ∀ x, σ (algebraMap K F x) = algebraMap K' F' (τ x)) :
-    (v.map (RingOfIntegers.mapRingEquiv τ)).IsSpecialInert F' := by
+    (v.map (RingOfIntegers.mapRingEquiv τ : 𝓞 K →+* 𝓞 K')).IsSpecialInert F' := by
   have hp : Prime (absNorm v : ℤ) := Nat.prime_iff_prime_int.mp h.prime_absNorm
-  have hmap : ((v.map (RingOfIntegers.mapRingEquiv τ)).map (algebraMap (𝓞 K') (𝓞 F'))) =
-      (v.map (algebraMap (𝓞 K) (𝓞 F))).map (RingOfIntegers.mapRingEquiv σ) := by
-    rw [← map_coe (RingOfIntegers.mapRingEquiv τ), ← map_coe (RingOfIntegers.mapRingEquiv σ),
-      map_map, map_map, RingEquiv.algebraMap_comp_mapRingEquiv τ σ hστ]
-  refine ⟨by simpa using h.prime_absNorm, by simpa using h.absNorm_ne_two, ?_, ?_⟩
+  have hmap : ((v.map (RingOfIntegers.mapRingEquiv τ : 𝓞 K →+* 𝓞 K')).map
+      (algebraMap (𝓞 K') (𝓞 F'))) =
+      (v.map (algebraMap (𝓞 K) (𝓞 F))).map
+        (RingOfIntegers.mapRingEquiv σ : 𝓞 F →+* 𝓞 F') := by
+    rw [map_map, map_map, RingEquiv.algebraMap_comp_mapRingEquiv τ σ hστ]
+  refine ⟨by rw [absNorm_map_of_ringEquiv]; exact h.prime_absNorm,
+    by rw [absNorm_map_of_ringEquiv]; exact h.absNorm_ne_two, ?_, ?_⟩
   · rw [absNorm_map_of_ringEquiv, ← not_dvd_discr_iff_isUnramifiedIn F' (𝓞 F') hp,
       ← discr_eq_discr_of_algEquiv F σ.toRatAlgEquiv, not_dvd_discr_iff_isUnramifiedIn F (𝓞 F) hp]
     exact h.isUnramifiedIn
@@ -195,14 +196,15 @@ theorem IsSpecialInert.map_ringEquiv {v : Ideal (𝓞 K)} (h : v.IsSpecialInert 
 a compatible isomorphism `σ : F ≃ F'` of extensions. -/
 theorem isSpecialInert_map_ringEquiv_iff {v : Ideal (𝓞 K)} (τ : K ≃+* K') (σ : F ≃+* F')
     (hστ : ∀ x, σ (algebraMap K F x) = algebraMap K' F' (τ x)) :
-    (v.map (RingOfIntegers.mapRingEquiv τ)).IsSpecialInert F' ↔ v.IsSpecialInert F := by
+    (v.map (RingOfIntegers.mapRingEquiv τ : 𝓞 K →+* 𝓞 K')).IsSpecialInert F' ↔
+      v.IsSpecialInert F := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_ringEquiv τ σ hστ⟩
   have hστ' : ∀ x, σ.symm (algebraMap K' F' x) = algebraMap K F (τ.symm x) := fun x ↦ by
     rw [σ.symm_apply_eq, hστ, τ.apply_symm_apply]
   have hv :
-      (v.map (RingOfIntegers.mapRingEquiv τ)).map (RingOfIntegers.mapRingEquiv τ.symm) = v := by
-    rw [← RingOfIntegers.mapRingEquiv_symm, ← map_coe (RingOfIntegers.mapRingEquiv τ),
-      ← map_coe (RingOfIntegers.mapRingEquiv τ).symm, map_of_equiv]
+      (v.map (RingOfIntegers.mapRingEquiv τ : 𝓞 K →+* 𝓞 K')).map
+        (RingOfIntegers.mapRingEquiv τ.symm : 𝓞 K' →+* 𝓞 K) = v := by
+    rw [← RingOfIntegers.mapRingEquiv_symm, map_of_equiv]
   simpa only [hv] using h.map_ringEquiv τ.symm σ.symm hστ'
 
 end Ideal

@@ -59,6 +59,8 @@ products over the places give absolute heights.
   splits it into the infinite places and the finite places, with norms in the completions.
 * `TauCeti.GlobalNumberFields.inv_abs_norm_le_prod_normalizedAbsValue_inl`: for an algebraic
   integer `x` and a finite set `S` of finite places, `|N_{K/ℚ}(x)|⁻¹ ≤ ∏_{v ∈ S} ‖x‖_v`.
+* `NumberField.prod_inv_finitePlace_le_prod_infinitePlace`: the product formula bounds the
+  inverse product over a finite set of finite places when the element is integral elsewhere.
 * `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
   that is supported on a finite set `S` of finite places and the infinite places is a finite
   product indexed by `S ⊕ InfinitePlace K`.
@@ -228,6 +230,13 @@ theorem finprod_normalizedAbsValue_inl (hx : x ≠ 0) :
       (f := fun w : FinitePlace K ↦ w x),
     FinitePlace.prod_eq_inv_abs_norm hx]
 
+/-- The infinite part of the product formula: the normalized absolute values of `x` at the
+infinite places multiply to `|N_{K/ℚ}(x)|`. -/
+theorem prod_normalizedAbsValue_inr (x : K) :
+    ∏ w : InfinitePlace K, normalizedAbsValue (Sum.inr w) x = |(Algebra.norm ℚ) x| := by
+  simp only [normalizedAbsValue_inr]
+  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
+
 /-- For an algebraic integer `x` and a finite set `S` of finite places of `K`, the product of the
 normalized absolute values `‖x‖_v` over `S` is at least `|N_{K/ℚ}(x)|⁻¹`, which for `x ≠ 0` is the
 product over all finite places: the factors outside `S` are at most `1`. For `x = 0` the left
@@ -248,9 +257,7 @@ and infinite, of the normalized absolute values. -/
 theorem finprod_normalizedAbsValue_eq_one (hx : x ≠ 0) :
     ∏ᶠ v : Place K, normalizedAbsValue v x = 1 := by
   rw [finprod_sum_type _ (hasFiniteMulSupport_adicAbv hx) (Set.toFinite _),
-    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm]
+    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype, prod_normalizedAbsValue_inr]
   have h0 : |(Algebra.norm ℚ) x| ≠ 0 := by simpa [Algebra.norm_eq_zero_iff] using hx
   rw [← Rat.cast_mul, inv_mul_cancel₀ h0, Rat.cast_one]
 
@@ -394,3 +401,19 @@ theorem one_lt_prod_infinitePlace_pow_mult {π : 𝓞 K} (hπ0 : π ≠ 0) (hπ 
   exact_mod_cast (Int.one_le_abs h0).lt_of_ne h1.symm
 
 end TauCeti.GlobalNumberFields
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- For an element integral outside `T`, the inverse product of its finite absolute values
+at `T` is bounded by the archimedean product, with the complex places counted twice. -/
+theorem prod_inv_finitePlace_le_prod_infinitePlace {T : Finset (FinitePlace K)} {y : K}
+    (hy : y ≠ 0) (hT : ∀ v ∉ T, v y ≤ 1) :
+    ∏ v ∈ T, (v y)⁻¹ ≤ ∏ v : InfinitePlace K, v y ^ v.mult := by
+  rw [← inv_eq_of_mul_eq_one_left (prod_abs_eq_one hy), ← finprod_inv_distrib]
+  exact T.prod_le_finprod_of_one_le₀ ((FinitePlace.hasFiniteMulSupport hy).fun_comp inv_one)
+    (fun v _ ↦ inv_nonneg.mpr (apply_nonneg v y))
+    (fun v hv ↦ (one_le_inv₀ (map_pos_of_ne_zero v hy)).mpr (hT v hv))
+
+end NumberField

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Equivalence
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.QuasiIso
 
 /-!
@@ -35,6 +36,14 @@ relation saying that `y` occurs in the row of `x` is well-founded
 `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap` then concludes. So the
 homology of a twisted complex depends on its DG coefficient module only up to quasi-isomorphism.
 
+The identification with the row-finite twisted complex is also compatible with continuation maps:
+it carries the continuation map of a continuation cocycle `ν` on finite sets to the continuation
+map of its row-finite form `TauCeti.ContinuationCocycle.toRowFinite`
+(`TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom`). This is
+how chain maps built from finite cocycles, such as the direct maps of DG Morse complexes, are
+compared with constructions made for row-finite cocycles, such as the direct maps of Brown
+models.
+
 For the DG Morse complexes of Barraud, Damian, Humilière and Oancea this is the naturality of DG
 Morse homology in the coefficients and its invariance under quasi-isomorphisms of DG local
 systems; see `TauCeti.Geometry.Manifold.Morse.DG.Coefficients`.
@@ -52,6 +61,9 @@ systems; see `TauCeti.Geometry.Manifold.Morse.DG.Coefficients`.
   `TauCeti.TwistingCocycle.twistedCochainComplexMap_comp`: functoriality.
 * `TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexMap`: naturality of
   continuation maps in the coefficients.
+* `TauCeti.ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom`: the
+  identification with the row-finite twisted complex carries continuation maps to the continuation
+  maps of the row-finite forms of the cocycles.
 * `TauCeti.TwistingCocycle.quasiIso_twistedCochainComplexMap`: quasi-isomorphisms of coefficients
   induce quasi-isomorphisms of twisted complexes.
 * `TauCeti.TwistingCocycle.injective_twistedCochainComplexMap_f`,
@@ -327,6 +339,19 @@ theorem continuationHom_twistedCochainComplexMap (ν : ContinuationCocycle mP mQ
       TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
       continuationHom_f_apply]
     exact f.compLeft_continuationMap ν.ν _
+
+/-! ### Continuation maps on the row-finite twisted complex -/
+
+/-- **Continuation maps on the row-finite twisted complex**: the identification of the twisted
+complex with the row-finite twisted complex carries the continuation map of a continuation cocycle
+to the continuation map of its row-finite form. -/
+@[reassoc]
+theorem continuationHom_twistedCochainComplexIsoToRowFinite_hom (ν : ContinuationCocycle mP mQ) :
+    ν.continuationHom hM ≫ (mQ.twistedCochainComplexIsoToRowFinite hM).hom =
+      (mP.twistedCochainComplexIsoToRowFinite hM).hom ≫ ν.toRowFinite.continuationHom hM := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  refine (mQ.toRowFinite.coefficientCochainComplexXEquiv hM n).injective (Subtype.ext ?_)
+  simp [RowFiniteContinuationCocycle.continuationHom_f_apply, continuationHom_f_apply]
 
 end ContinuationCocycle
 

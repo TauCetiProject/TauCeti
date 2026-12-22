@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Cluster.YSeed.Points
 
 import TauCeti.Algebra.Group.Units.Basic
 
+import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
+
 /-!
 # Exchange relations for normalized binomial seeds
 
@@ -19,7 +21,8 @@ In a commutative ambient algebra at unit parameter, multiplying the exchange ele
 Fomin–Zelevinsky two-monomial exchange numerator (which equals the product of the old and new
 coordinates whenever a mutation target exists). The formal Laurent numerator evaluates at the
 unchanged coordinates via `Seed.exchangeElement_mul_coordinate`. The same coefficient data
-characterize admissibility in any ambient semiring algebra.
+characterize admissibility in any ambient semiring algebra; over `ℤ[P]` in a division ring, every
+normalized binomial seed is admissible.
 
 For normalized binomial seeds in zero-sum-free semifields, the same exchange relation
 identifies coordinate mutation and specialization along words with Y-seed point transport.
@@ -57,6 +60,24 @@ theorem admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomia
 
 end Semiring
 
+/-- Every normalized binomial seed over `ℤ[P]` in a division ring (with the canonical group-ring
+unit map `(MonoidAlgebra.of ℤ P).toHomUnits`) is admissible. -/
+theorem admissible_of_state_eq_ofNormalizedBinomials_intMonoidAlgebra {D : Type*}
+    [DivisionRing D] [Algebra (MonoidAlgebra ℤ P) D] {u : (MonoidAlgebra ℤ P)ˣ}
+    (s : Seed (ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row u D)
+    (hs : s.state = ofNormalizedBinomials B y) :
+    s.Admissible := by
+  classical
+  refine (s.admissible_iff_isUnit_algebraMap_add_one_of_state_eq_ofNormalizedBinomials hs).mpr
+    fun k _ ↦ isUnit_iff_ne_zero.mpr fun hz ↦ ?_
+  have hinj : Function.Injective (algebraMap (MonoidAlgebra ℤ P) D) := s.chart.algebraMap_injective
+  have hsum : ((MonoidAlgebra.of ℤ P (y k) : MonoidAlgebra ℤ P) + 1) = 0 :=
+    hinj (by simpa using hz)
+  have hc1 := congrArg (fun p : MonoidAlgebra ℤ P ↦ p.coeff (1 : P)) hsum
+  by_cases hy : y k = 1
+  · simp [MonoidAlgebra.of_apply, hy] at hc1
+  · simp [MonoidAlgebra.of_apply, hy] at hc1
+
 section CommSemiring
 
 variable [CommSemiring A] [Algebra R A]
@@ -92,15 +113,45 @@ section NormalizedBinomial
 variable {P R K F : Type*} [CoefficientSemifield P] [CommSemiring R] [Fintype K] [DecidableEq K]
   {φ : P →* Rˣ}
 
+omit [Fintype K] in
+/-- Along a mutation word from a normalized binomial seed with arbitrary frozen rows, the reached
+state is the normalized binomial state of the mutated matrix, with the coefficients evolving by
+Y-seed mutation using the mutable principal submatrix `B.principal`. -/
+theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fintype I]
+    [DecidableEq I] {row : K ↪ I} {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row u F} {B : ExchangeMatrix row}
+    {y : K → P} {w : List K} (h : s.IsMutationWord w t)
+    (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
+    t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+      ((YSeed.mk y B.principal).mutationWord w).coefficient := by
+  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials]
+
 /-- Along a mutation word from a normalized binomial seed, the exchange data evolve by matrix
 mutation and Y-seed word mutation. -/
-theorem IsMutationWord.state_eq_ofNormalizedBinomials [Semiring F] [Algebra R F]
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 F}
+theorem IsMutationWord.state_eq_ofNormalizedBinomials {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) u F}
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P} {w : List K}
     (h : s.IsMutationWord w t) (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
       ((YSeed.mk y B).mutationWord w).coefficient := by
-  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials, B.principal_eq_self]
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, B.principal_eq_self]
+
+omit [Fintype K] in
+/-- Along a mutation word from a normalized binomial seed whose initial coefficients are the
+images `f ∘ y` under a coefficient-semifield homomorphism, the reached coefficients are the
+images of the coefficients reached from `y`. -/
+theorem IsMutationWord.state_eq_ofNormalizedBinomials_map {Q I : Type*} [CoefficientSemifield Q]
+    [Fintype I] [DecidableEq I] {row : K ↪ I} {u : Rˣ} {ψ : Q →* Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield ψ) row u F} {B : ExchangeMatrix row}
+    {y : K → P} (f : CoefficientSemifieldHom P Q) {w : List K} (h : s.IsMutationWord w t)
+    (hs : s.state = ExchangeData.ofNormalizedBinomials B (f ∘ y)) :
+    t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+      (f ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient) := by
+  have hmap : (YSeed.mk y B.principal).map f = YSeed.mk (f ∘ y) B.principal :=
+    YSeed.ext (funext fun a ↦ YSeed.map_coefficient _ f a) (YSeed.map_exchangeMatrix _ f)
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, ← hmap, ← YSeed.map_mutationWord]
+  congr 1
+  exact funext fun a ↦ YSeed.map_coefficient _ f a
 
 variable [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
 

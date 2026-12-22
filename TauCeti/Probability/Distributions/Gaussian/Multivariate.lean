@@ -6,23 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Projective
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.CrossCovariance
+public import TauCeti.Probability.Moments.CenteredCovariance
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Function.RankOne
+import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The covariance matrix of a multivariate Gaussian
 
 This file identifies the generic covariance matrix from
-`TauCeti.Probability.Moments.Covariance` with the covariance parameter of Mathlib's multivariate
-Gaussian, and records the centred multivariate Gaussian as the image of the standard Gaussian
-under the square root of its matrix parameter. It also records measurability of Gaussian laws
-with covariance scaled by a precision parameter, covariance under matrix-valued
-linear maps and characterizes independence of complementary coordinate blocks.
+`TauCeti.Probability.Moments.Covariance.Basic` with the covariance parameter of Mathlib's
+multivariate Gaussian, and records the centred multivariate Gaussian as the image of the standard
+Gaussian under the square root of its matrix parameter. It also records measurability of Gaussian
+laws with covariance scaled by a precision parameter, covariance under matrix-valued linear maps
+and characterizes independence of complementary coordinate blocks.
 
 `gaussianProjectiveFamily` extends the Gaussian projective family used in Mathlib's Brownian
 motion construction to arbitrary mean functions and positive-semidefinite covariance kernels.
@@ -38,8 +46,14 @@ Kolmogorov extension.
 * `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
   `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
   a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
+* `TauCeti.Probability.integral_rankOne_sub_multivariateGaussian`: the integral of
+  `(x - m) ⊗ (x - m)` against `N(m, S)` is the operator of `S`.
+* `TauCeti.Probability.integral_norm_sq_conv_multivariateGaussian_smul_one`: along the heat flow
+  `μ ∗ N(0, t • 1)` the second moment is `∫ ‖x‖² dμ + t d`.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
+* `TauCeti.Probability.ae_eval_ne_multivariateGaussian`: a coordinate of a multivariate Gaussian
+  vector with nonzero variance almost surely avoids any given value.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
   Euclidean space as the multivariate Gaussian with its mean and covariance matrix.
 * `TauCeti.Probability.integral_of_hasLaw_multivariateGaussian` gives the Bochner mean of a
@@ -70,7 +84,9 @@ Kolmogorov extension.
   `ProbabilityTheory.HasLaw.covariance_inner_map_smul_stdGaussian`: inner-product covariance under
   `stdGaussian E` and its scaled pushforwards.
 * `ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian`: the inner-product projections
-  of a random vector with law `N(m, S)` have covariance `⟪a, S b⟫`.
+  of a random vector with law `N(m, S)` have covariance `⟪a, S b⟫`;
+  `ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian` is the converse for a random
+  vector with a Gaussian law.
 -/
 
 public section
@@ -176,6 +192,41 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
 
+/-- The covariance operator of a multivariate Gaussian: the integral of the rank-one operator
+`(x - m) ⊗ (x - m)`, that is `w ↦ ⟪x - m, w⟫ • (x - m)`, against `N(m, S)` with `S` positive
+semidefinite is the operator of `S` on Euclidean space. -/
+theorem integral_rankOne_sub_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    ∫ x, InnerProductSpace.rankOne ℝ (x - m) (x - m) ∂multivariateGaussian m S =
+      Matrix.toEuclideanCLM (𝕜 := ℝ) S := by
+  have hL2 : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_id _ 2 (by simp)
+  have h := integral_rankOne_sub_integral _ hL2
+  simp only [id, integral_id_multivariateGaussian] at h
+  rw [h]
+  ext1 w
+  refine ext_inner_right ℝ fun v ↦ ?_
+  rw [inner_centeredCovariance_eq_covarianceBilin _ aemeasurable_id, Measure.map_id,
+    covarianceBilin_multivariateGaussian hS, ← ContinuousLinearMap.coe_coe,
+    Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+  simp only [EuclideanSpace.inner_eq_star_dotProduct, Matrix.toLpLin_apply, star_trivial]
+  -- The covariance parameter is symmetric.
+  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, dotProduct_comm,
+    ← Matrix.conjTranspose_eq_transpose_of_trivial, hS.1.eq]
+
+/-- Along the heat flow the second moment grows linearly: for a probability measure `μ` with a
+finite second moment and `t ≥ 0`, the second moment of `μ ∗ N(0, t • 1)`, the law of `X + √t Z`
+for `X ∼ μ` and an independent standard Gaussian `Z`, is `∫ ‖x‖² dμ + t d`. -/
+theorem integral_norm_sq_conv_multivariateGaussian_smul_one [Fintype ι] [DecidableEq ι]
+    {μ : Measure (EuclideanSpace ℝ ι)} [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    ∫ z, ‖z‖ ^ 2 ∂(μ ∗ multivariateGaussian 0 (t • (1 : Matrix ι ι ℝ))) =
+      ∫ x, ‖x‖ ^ 2 ∂μ + t * Fintype.card ι := by
+  have h := integral_norm_sub_sq_multivariateGaussian (Matrix.PosSemidef.one.smul ht)
+    (0 : EuclideanSpace ℝ ι)
+  simp only [sub_zero, Matrix.trace_smul, Matrix.trace_one, smul_eq_mul] at h
+  rw [Measure.integral_norm_sq_conv hμ IsGaussian.memLp_two_id, integral_id_multivariateGaussian,
+    inner_zero_right, mul_zero, add_zero, h]
+
 /-- The mean squared distance of a multivariate Gaussian law from its mean, as a lower Lebesgue
 integral: `E‖X - m‖² = tr S` for a positive-semidefinite covariance parameter `S`. -/
 theorem lintegral_ofReal_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι]
@@ -216,6 +267,16 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
     (S : Matrix ι ι ℝ) (i : ι) : ∫ x, x i ∂multivariateGaussian m S = m i := by
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
+
+/-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
+any given value. -/
+theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
+    (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
+  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
+    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
+  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
+    (Measure.ae_ne _ c)
 
 /-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
 hypothesis on the covariance parameter. -/
@@ -491,5 +552,21 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_inner_multivariateGaussian
   rw [hX.covariance_fun_comp (by fun_prop) (by fun_prop),
     covariance_inner_eq_inner_covMatrix _ IsGaussian.memLp_two_id,
     covMatrix_multivariateGaussian _ hS]
+
+/-- A random vector with a Gaussian law, mean `m` and inner-product covariances
+`cov[⟪a, X⟫, ⟪b, X⟫] = ⟪a, S b⟫` has law `N(m, S)`: a Gaussian law is determined by its mean and
+covariance. The matrix `S` is then the covariance matrix of the law of `X`, so it is positive
+semidefinite. -/
+theorem _root_.ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian
+    {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Fintype ι] [DecidableEq ι]
+    {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
+    (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m) (hS : HasCrossCov P X X S) :
+    HasLaw X (multivariateGaussian m S) P := by
+  have := hX.isGaussian_map
+  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.aemeasurable).symm
+  have hmean : ∫ x, x ∂P.map X = m := by
+    rw [integral_map hX.aemeasurable (by fun_prop), hm]
+  refine ⟨hX.aemeasurable, ?_⟩
+  rw [eq_multivariateGaussian_covMatrix (P.map X), hmean, hcov]
 
 end TauCeti.Probability

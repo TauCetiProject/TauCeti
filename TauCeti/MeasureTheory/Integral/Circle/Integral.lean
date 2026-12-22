@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -26,6 +28,7 @@ any parameter interval `[a, a + 2π]`.
 
 * `ContinuousLinearMap.circleIntegral_comp_comm`: continuous linear maps commute with circle
   integrals.
+* `circleIntegral.integral_zero`: the circle integral of the zero function is `0`.
 * `circleIntegral.integral_of_not_completeSpace`: in an incomplete codomain every circle integral
   is `0`.
 * `TauCeti.circleIntegral_eq_intervalIntegral_add_two_pi`: a circle integral may be computed over
@@ -59,6 +62,11 @@ theorem ContinuousLinearMap.circleIntegral_comp_comm [CompleteSpace E] [Complete
     ∮ z in C(c, R), L (f z) = L (∮ z in C(c, R), f z) := by
   rw [circleIntegral, circleIntegral, ← L.intervalIntegral_comp_comm hf.out]
   simp only [map_smul]
+
+/-- The circle integral of the zero function is `0`. -/
+@[simp]
+theorem circleIntegral.integral_zero (c : ℂ) (R : ℝ) : ∮ _ in C(c, R), (0 : E) = 0 := by
+  simp [circleIntegral]
 
 /-- In an incomplete codomain every circle integral is `0`. -/
 theorem circleIntegral.integral_of_not_completeSpace (hE : ¬CompleteSpace E) (f : ℂ → E) (c : ℂ)

@@ -93,7 +93,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
     obtain ⟨a, ha⟩ := hφ (algebraMap S _ s)
     exact ⟨a, by simp [ψ, ha, IsLocalization.lift_eq]⟩
   -- The prime `Q` of `P.Ring` under the maximal ideal of `S_q` lies over `p`.
-  let Q := (maximalIdeal T).comap ψ
+  let Q := (maximalIdeal T).comap (ψ : P.Ring →+* T)
   have : (maximalIdeal T).LiesOver p := .trans _ q p
   have : Q.LiesOver p := inferInstance
   obtain rfl := Q.over_def p
@@ -107,7 +107,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
     obtain ⟨a, ha⟩ := hψ s
     obtain ⟨b, hb⟩ := hψ t
     have hbQ : b ∈ Q.primeCompl := by
-      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, hb]
+      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, RingHom.coe_coe, hb]
       exact notMem_maximalIdeal.mpr (IsLocalization.map_units T t)
     refine ⟨IsLocalization.mk' D a ⟨b, hbQ⟩, ?_⟩
     simp only [θ, IsLocalization.coe_liftAlgHom]

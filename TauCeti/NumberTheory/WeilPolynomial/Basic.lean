@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilNumber.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.NumberTheory.WeilNumber.Embedding
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
 
 /-!
 # Weil polynomials
@@ -27,18 +28,27 @@ Weil `q`-polynomials are closed under products (`IsWeilPolynomial.mul`,
 `P.natDegree` copies of `√q` (`IsWeilPolynomial.map_norm_roots_map`). Hence the modulus is
 recovered from the constant term, `(P.coeff 0) ^ 2 = q ^ P.natDegree`
 (`IsWeilPolynomial.coeff_zero_sq`), so a Weil polynomial of positive degree determines `q`
-(`IsWeilPolynomial.unique`). The Mahler measure is computed in
-`TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`.
+(`IsWeilPolynomial.unique`). More generally, the coefficient of `X ^ j` is bounded by
+`binomial(n, j) * √q ^ (n - j)`, where `n = P.natDegree` (`IsWeilPolynomial.abs_coeff_le`), and
+in integers `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`
+(`IsWeilPolynomial.coeff_sq_le`). The Mahler measure is computed in
+`TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`, and the finiteness of the Weil polynomials
+of each degree in `TauCeti.NumberTheory.WeilPolynomial.Finiteness`.
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
 `TauCeti.NumberTheory.WeilPolynomial.Cyclotomic`.
+In particular `X` is the only irreducible Weil `0`-polynomial
+(`IsWeilPolynomial.eq_X_of_irreducible`).
+A real root of a Weil `q`-polynomial is `±√q` (`IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt`), and for
+`0 < n` the binomial `X ^ n - r` is a Weil `q`-polynomial exactly when `r ^ 2 = q ^ n`
+(`isWeilPolynomial_X_pow_sub_intCast_iff`).
 -/
 
 public section
 
-namespace TauCeti
-
 open Polynomial
+
+namespace TauCeti
 
 /-- A Weil `q`-polynomial is a monic polynomial over `ℤ` all of whose complex roots have
 absolute value `Real.sqrt q`. The parameter `q` may be any natural number. -/
@@ -134,6 +144,76 @@ theorem IsWeilPolynomial.coeff_zero_sq {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolyno
     simp
   exact_mod_cast hsq
 
+/-- **Coefficient bounds for Weil polynomials.** The coefficient of `X ^ j` in a Weil
+`q`-polynomial `P` of degree `n` has absolute value at most `√q ^ (n - j) * binomial(n, j)`.
+For `j ≤ n` the coefficient is, up to sign, the elementary symmetric function of degree `n - j`
+in the `n` complex roots, which all have modulus `√q`; for `j > n` both sides are `0`. -/
+theorem IsWeilPolynomial.abs_coeff_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    |(P.coeff j : ℝ)| ≤ Real.sqrt q ^ (P.natDegree - j) * P.natDegree.choose j := by
+  have h := coeff_le_of_roots_le (f := Int.castRingHom ℂ) j hP.monic (IsAlgClosed.splits _)
+    fun z hz ↦ (hP.norm_eq_of_mem_aroots (by rwa [aroots_def, algebraMap_int_eq])).le
+  rwa [coeff_map, eq_intCast, Complex.norm_intCast] at h
+
+/-- **Coefficient bounds for Weil polynomials, in integers.** The coefficients of a Weil
+`q`-polynomial `P` of degree `n` satisfy `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`.
+For `j = 0` this is an equality (`IsWeilPolynomial.coeff_zero_sq`). -/
+theorem IsWeilPolynomial.coeff_sq_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    P.coeff j ^ 2 ≤ (P.natDegree.choose j : ℤ) ^ 2 * (q : ℤ) ^ (P.natDegree - j) := by
+  have h := pow_le_pow_left₀ (abs_nonneg _) (hP.abs_coeff_le j) 2
+  rw [sq_abs, mul_pow, pow_right_comm, Real.sq_sqrt (Nat.cast_nonneg q), mul_comm] at h
+  exact_mod_cast h
+
+/-- A real root of a Weil `q`-polynomial is `Real.sqrt q` or `-Real.sqrt q`. -/
+theorem IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
+    {x : ℝ} (hx : aeval x P = 0) : x = Real.sqrt q ∨ x = -Real.sqrt q := by
+  have hmem : (x : ℂ) ∈ P.aroots ℂ := by
+    refine mem_aroots.mpr ⟨hP.monic.ne_zero, ?_⟩
+    rw [← ofReal_aeval, hx, Complex.ofReal_zero]
+  have hnorm := hP.norm_eq_of_mem_aroots hmem
+  rw [Complex.norm_real, Real.norm_eq_abs] at hnorm
+  exact eq_or_eq_neg_of_abs_eq hnorm
+
+/-- For `0 < n`, the binomial `X ^ n - r` is a Weil `q`-polynomial exactly when
+`r ^ 2 = q ^ n`. -/
+theorem isWeilPolynomial_X_pow_sub_intCast_iff {q n : ℕ} (hn : 0 < n) {r : ℤ} :
+    IsWeilPolynomial q (X ^ n - (r : ℤ[X])) ↔ r ^ 2 = (q : ℤ) ^ n := by
+  rw [← eq_intCast (C : ℤ →+* ℤ[X]) r]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨monic_X_pow_sub_C r hn.ne', fun z hz ↦ ?_⟩⟩
+  · have h0 := h.coeff_zero_sq
+    rwa [natDegree_X_pow_sub_C, coeff_sub, coeff_X_pow, ite_eq_right hn.ne, coeff_C_zero, zero_sub,
+      neg_sq] at h0
+  have hzr : z ^ n = r := by simpa [sub_eq_zero] using (mem_aroots.mp hz).2
+  have hr : (r : ℝ) ^ 2 = (q : ℝ) ^ n := by exact_mod_cast h
+  rw [← pow_left_inj₀ (norm_nonneg z) (Real.sqrt_nonneg q) (mul_ne_zero hn.ne' two_ne_zero),
+    pow_mul, ← norm_pow, hzr, Complex.norm_intCast, sq_abs, hr, pow_mul',
+    Real.sq_sqrt (Nat.cast_nonneg q)]
+
+/-- The linear polynomial `X - r` is a Weil `q`-polynomial exactly when `r ^ 2 = q`. -/
+@[simp]
+theorem isWeilPolynomial_X_sub_intCast_iff {q : ℕ} {r : ℤ} :
+    IsWeilPolynomial q (X - (r : ℤ[X])) ↔ r ^ 2 = q := by
+  simpa using isWeilPolynomial_X_pow_sub_intCast_iff (q := q) (r := r) one_pos
+
+/-- The linear polynomial `X + s` is a Weil `q`-polynomial exactly when `s ^ 2 = q`. -/
+@[simp]
+theorem isWeilPolynomial_X_add_intCast_iff {q : ℕ} {s : ℤ} :
+    IsWeilPolynomial q (X + (s : ℤ[X])) ↔ s ^ 2 = q := by
+  simpa using isWeilPolynomial_X_sub_intCast_iff (q := q) (r := -s)
+
+/-- The polynomial `X` is a Weil `q`-polynomial exactly when `q = 0`. -/
+@[simp]
+theorem isWeilPolynomial_X_iff {q : ℕ} : IsWeilPolynomial q X ↔ q = 0 := by
+  have h := isWeilPolynomial_X_sub_intCast_iff (q := q) (r := 0)
+  rw [Int.cast_zero, sub_zero, zero_pow two_ne_zero] at h
+  rw [h]
+  omega
+
+/-- The polynomial `X ^ 2 - q` is a Weil `q`-polynomial. -/
+@[simp]
+theorem isWeilPolynomial_X_sq_sub_natCast (q : ℕ) :
+    IsWeilPolynomial q (X ^ 2 - (q : ℤ[X])) := by
+  simpa using (isWeilPolynomial_X_pow_sub_intCast_iff (q := q) (r := q) two_pos).mpr rfl
+
 /-- A Weil polynomial of positive degree determines its modulus `q`. -/
 theorem IsWeilPolynomial.unique {q q' : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
     (hP' : IsWeilPolynomial q' P) (hdeg : 0 < P.natDegree) : q = q' := by
@@ -152,5 +232,17 @@ theorem isWeilPolynomial_zero_iff_exists_eq_X_pow {P : ℤ[X]} :
     simp
   · rintro ⟨n, rfl⟩
     exact ⟨monic_X_pow n, by simp⟩
+
+/-- Every power of `X` is a Weil `0`-polynomial. -/
+@[simp]
+theorem isWeilPolynomial_zero_X_pow (n : ℕ) : IsWeilPolynomial 0 (X ^ n) :=
+  isWeilPolynomial_zero_iff_exists_eq_X_pow.mpr ⟨n, rfl⟩
+
+/-- An irreducible Weil `0`-polynomial is `X`. -/
+theorem IsWeilPolynomial.eq_X_of_irreducible {P : ℤ[X]} (hP : IsWeilPolynomial 0 P)
+    (hirr : Irreducible P) : P = X := by
+  obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.mp hP
+  obtain rfl : n = 1 := by_contra fun hn ↦ not_irreducible_pow hn hirr
+  exact pow_one X
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 
@@ -59,8 +60,10 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
   (`TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_leftNormalizedResolventTerms`), so the
   Balakrishnan integral of `b` is a classical symbol of order `-d σ`
   (`TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`): its homogeneous terms are the
-  integrals of the `qⱼ` at large frequencies, and its principal symbol is `p ^ (-σ)` where `p` is
-  strictly positive. So the symbol that Seeley's construction assigns to `A^{-σ}`, `0 < σ < 1`, is
+  integrals of the `qⱼ` at large frequencies, and its principal symbol is the integral of the
+  normalized resolvent of `p`: `p ^ (-σ)` where `p` is strictly positive, and `T A ^ (-σ) T⁻¹`
+  where `p = T A T⁻¹` for a strictly positive `A` read through an isomorphism `T` of Hilbert
+  spaces. So the symbol that Seeley's construction assigns to `A^{-σ}`, `0 < σ < 1`, is
   classical when `p` is homogeneous at large frequencies. The comparison of its quantization with
   the operator `A^{-σ}` is not made here.
 * **Truncated against full parametrices.** The integral of a truncation `Bₙ` differs from that of
@@ -70,6 +73,19 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
   and its right counterpart, in the namespace `TauCeti.WeakParameterSymbol`). The truncations are
   the parametrices whose remainders have finite order, as needed to compare them with resolvents;
   this relation is what replaces their integrals by the one symbol, independent of `N`, of `b`.
+* **The classical symbol of the truncations.** Combining the last two points, for any symbols `Bₙ`
+  with the coefficients of the truncations `∑_{j < N} tⱼ` of terms `tⱼ` that decay and are
+  quasi-homogeneous at large frequencies, with `t₀` the normalized resolvent of `p`, there is one
+  classical symbol `c` of order `-d σ` such that the integral of every `Bₙ` is `c` up to a symbol of
+  order `-N - d σ`
+  (`TauCeti.WeakParameterSymbol.exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub`). The
+  same holds after multiplication by a smooth function `ψ` of the position, with a classical
+  symbol that vanishes where `ψ = 0` and whose principal symbol is `ψ` times the integral of the
+  normalized resolvent, and remainders vanishing where `ψ = 0`
+  (`exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub` in the namespace
+  `TauCeti.WeakParameterSymbol`).
+  The truncations of the parametrices of an expansion `1 - r (p + a₀ + a₁ + ⋯)` are the case of
+  interest (`TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Expansion.NegativePower`).
 
 ## Main results
 
@@ -97,14 +113,19 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
 * `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_left` and
   `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_right`, in the namespace
   `TauCeti.WeakParameterSymbol`: for `p` homogeneous at large frequencies, the Balakrishnan
-  integral of a full parametrix is a classical symbol of order `-d σ` whose principal symbol is
-  `p ^ (-σ)` at nonzero frequencies above the radius of homogeneity where `p(x, ξ)` is strictly
-  positive.
+  integral of a full parametrix is a classical symbol of order `-d σ` whose principal symbol at
+  nonzero frequencies above the radius of homogeneity is the integral of the normalized resolvent
+  of `p`.
 * `IsDecayingAsymptoticSum.exists_balakrishnanIntegral_leftNormalizedResolventParametrix_eq_sub`
   and
   `IsDecayingAsymptoticSum.exists_balakrishnanIntegral_rightNormalizedResolventParametrix_eq_sub`,
   in the namespace `TauCeti.WeakParameterSymbol`: the integral of a truncated parametrix with `N`
   terms is that of a full parametrix up to a symbol of order `-N - d σ`.
+* `TauCeti.WeakParameterSymbol.exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub`: one
+  classical symbol of order `-d σ` is the integral of every truncation up to order `-N - d σ`.
+* `exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub`, in the namespace
+  `TauCeti.WeakParameterSymbol`: the same for the truncations cut off by a smooth function of the
+  position.
 
 ## References
 
@@ -121,6 +142,8 @@ public section
 noncomputable section
 
 open Finset
+
+open scoped ContDiff
 
 namespace TauCeti
 
@@ -171,6 +194,18 @@ end Calculus
 section Parametrix
 
 variable [CompleteSpace V] {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
+
+omit [CompleteSpace V] in
+/-- **The remainder of the truncated parametrices decays.** If the weakly parameter-dependent
+symbols `σⱼₖ` decay in the parameter, so does the sum `remainderTermSum σ N K` of those with
+`j < N`, `k < K` and `j + k ≥ min N K`, which the composition terms of the truncated parametrices
+leave over (`TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`). -/
+theorem HasParameterDecay.remainderTermSum
+    {σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))}
+    (hσ : ∀ j k, (σ j k).HasParameterDecay) (N K : ℕ) :
+    (remainderTermSum σ N K).HasParameterDecay := by
+  rw [remainderTermSum_def]
+  exact HasParameterDecay.sum _ fun j _ ↦ HasParameterDecay.sum _ fun l _ ↦ (hσ _ _).inclusion _
 
 /-- **The terms of the left parametrix decay in the parameter.** Every term `qⱼ` of the formal left
 parametrix of `1 - r p` decays in the parameter: `r qⱼ` is weakly parameter-dependent of order
@@ -416,8 +451,14 @@ asymptotic sum, with remainders decaying in the parameter, of terms `tⱼ` of or
 in the parameter and are quasi-homogeneous of degree `-j` above every radius larger than `ρ`, with
 `t₀` the normalized resolvent of `p`, homogeneous of degree `d` above `ρ`. Then the Balakrishnan
 integral of `b` is a classical symbol of order `-d σ`, whose homogeneous terms are the integrals of
-the `tⱼ` at large frequencies and whose principal symbol is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
-strictly positive. This is the common part of the classical integrals of the full left and right
+the `tⱼ` at large frequencies and whose principal symbol is the integral of the normalized
+resolvent of `p` at nonzero frequencies of norm at least `ρ`: `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
+strictly positive
+(`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`), and
+`T A ^ (-σ) T⁻¹` where `p(x, ξ) = T A T⁻¹` for a strictly positive `A` read through an isomorphism
+`T` of Hilbert spaces
+(`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow`). This is
+the common part of the classical integrals of the full left and right
 parametrices of `1 - r p` and of an expansion `1 - r (p + a₀ + a₁ + ⋯)`. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum
     {t : ∀ j : ℕ, WeakParameterSymbol n R V V d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
@@ -430,8 +471,10 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum
       (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
         (a.term j).coefficient (x, ξ) =
           (balakrishnanIntegral hR hσ0 hσ1 (ht j)).coefficient (x, ξ)) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) := by
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        a.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) := by
   -- Reindex the expansion by the orders `0 - j` of `classicalBalakrishnanIntegral`.
   set bs : ∀ j : ℕ, WeakParameterSymbol n R V V d (0 - j) := fun j ↦
     inclusion (le_of_eq (by ring)) le_rfl (t j)
@@ -450,15 +493,95 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum
       simpa [bs, ht0] using isQuasiHomogeneousAbove_iff.1
         (isQuasiHomogeneousAbove_normalizedResolvent (hp := hp) hpd) x ξ hξ r hr s hs hsr
   refine ⟨classicalBalakrishnanIntegral hR hσ0 hσ1 b₀ bs hbs hb', ?_,
-    fun j ρ' hρ' x ξ hξ hξ0 ↦ ?_, fun x ξ hξ hξ0 hpos ↦ ?_⟩
+    fun j ρ' hρ' x ξ hξ hξ0 ↦ ?_, fun x ξ hξ hξ0 ↦ ?_⟩
   · rw [toSymbol_classicalBalakrishnanIntegral]
     funext q
     simp [coefficient_balakrishnanIntegral, b₀]
   · rw [coefficient_term_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb' j (hbq j ρ' hρ') hξ hξ0]
     simp [coefficient_balakrishnanIntegral, bs]
-  · rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb' hρ hξ hξ0,
-      ← coefficient_balakrishnanIntegral_normalizedResolvent hR hσ0 hσ1 hp hpos]
+  · rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb' hρ hξ hξ0]
     simp [coefficient_balakrishnanIntegral, bs, ht0]
+
+/-- **The Balakrishnan integrals of truncated parametrices are classical up to any order.** In the
+setting of `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum` (namespace
+`TauCeti.WeakParameterSymbol`), let `Bₙ` be symbols of frequency order `0` that decay in the
+parameter and have the coefficients of the truncations `∑_{j < N} tⱼ`. Then there is one classical
+symbol `c` of order `-d σ`, whose homogeneous terms are the integrals of the `tⱼ` at large
+frequencies and whose principal symbol is the integral of the normalized resolvent of `p` at
+nonzero frequencies of norm at least `ρ`, such that for every `N` the Balakrishnan integral of `Bₙ`
+is `c` minus a symbol of order `-N - d σ`. No asymptotic sum of the `tⱼ` appears in the statement:
+the truncations, whose remainders as parametrices have finite order, are the symbols that operator
+identities produce, and the same `c` describes the integrals of all of them. -/
+theorem exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V V d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
+    (htq : ∀ j ρ', ρ < ρ' → (t j).IsQuasiHomogeneousAbove (-j) ρ')
+    (ht0 : (t 0).coefficient = (normalizedResolvent p hp).coefficient)
+    (hpd : p.IsHomogeneousAbove d ρ) {B : ℕ → WeakParameterSymbol n R V V d 0}
+    (hB : ∀ N, (B N).HasParameterDecay)
+    (hBt : ∀ N, (B N).coefficient = ∑ j ∈ range N, (t j).coefficient) :
+    ∃ c : ClassicalSymbol n V V (0 - d * σ),
+      (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
+        (c.term j).coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (ht j)).coefficient (x, ξ)) ∧
+      (∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ)) ∧
+      ∀ N : ℕ, ∃ e : Symbol n V V (-N - d * σ),
+        balakrishnanIntegral hR hσ0 hσ1 (hB N) =
+          c.toSymbol - Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) e := by
+  -- The integral of an asymptotic sum `b ∼ ∑ⱼ tⱼ` is classical, and that of every truncation
+  -- differs from it by the integral of the remainder `b - ∑_{j < N} tⱼ`.
+  obtain ⟨b, hb⟩ := exists_isDecayingAsymptoticSum (fun _ _ h ↦ neg_le_neg (Nat.cast_le.2 h))
+    (Filter.tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) ht
+  obtain ⟨c, hc, hterm, hprin⟩ :=
+    exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp ht htq
+      ht0 hpd hb
+  refine ⟨c, hterm, hprin, fun N ↦ ?_⟩
+  obtain ⟨e, he⟩ := hb.exists_balakrishnanIntegral_sum_eq_sub hR hσ0 hσ1 (by simp)
+    (neg_nonpos.2 (Nat.cast_nonneg N)) ht (hB N) (hBt N)
+  refine ⟨e, Symbol.ext ?_⟩
+  simp [he, hc]
+
+/-- **The Balakrishnan integrals of truncated parametrices, cut off in the position.** In the
+setting of `exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub` (namespace
+`TauCeti.WeakParameterSymbol`), let `ψ` be a smooth real function of the position. There is one
+classical symbol `c` of order `-d σ`, vanishing at the positions where `ψ = 0`, whose principal
+symbol at nonzero frequencies of norm at least `ρ` is `ψ(x)` times the integral of the normalized
+resolvent of `p`, such that for every `N` the Balakrishnan integral of `ψ Bₙ` is `c` minus a symbol
+of order `-N - d σ` vanishing where `ψ = 0`. These are the symbols whose quantizations, between
+cutoffs of a chart, appear in Balakrishnan's formula for the negative powers of an operator on a
+manifold. -/
+theorem exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V V d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
+    (htq : ∀ j ρ', ρ < ρ' → (t j).IsQuasiHomogeneousAbove (-j) ρ')
+    (ht0 : (t 0).coefficient = (normalizedResolvent p hp).coefficient)
+    (hpd : p.IsHomogeneousAbove d ρ) {B : ℕ → WeakParameterSymbol n R V V d 0}
+    (hB : ∀ N, (B N).HasParameterDecay)
+    (hBt : ∀ N, (B N).coefficient = ∑ j ∈ range N, (t j).coefficient)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) :
+    ∃ c : ClassicalSymbol n V V (0 - d * σ),
+      (∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) = ψ x •
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ)) ∧
+      (∀ x, ψ x = 0 → ∀ ξ, c.toSymbol.coefficient (x, ξ) = 0) ∧
+      ∀ N : ℕ, ∃ e : Symbol n V V (-N - d * σ),
+        (∀ x, ψ x = 0 → ∀ ξ, e.coefficient (x, ξ) = 0) ∧
+        (balakrishnanIntegral hR hσ0 hσ1 (HasParameterDecay.comp_right
+          (ofSymbol (Symbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V)
+            (hψ.smul contDiff_const))) (hB N))).coefficient =
+          c.toSymbol.coefficient - e.coefficient := by
+  obtain ⟨c, -, hprin, hc⟩ :=
+    exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub hR hσ0 hσ1 hp ht htq ht0 hpd hB hBt
+  have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
+  refine ⟨c.smulLeft hψc, fun x ξ hξ hξ0 ↦ ?_, fun x hx ξ ↦ by simp [hx], fun N ↦ ?_⟩
+  · simp [ClassicalSymbol.coefficient_principal_smulLeft, hprin x ξ hξ hξ0, Complex.coe_smul]
+  -- Multiplying by `ψ` commutes with the integral, so it passes to `c` and to the remainder.
+  obtain ⟨e, he⟩ := hc N
+  refine ⟨Symbol.smulLeft hψc e, fun x hx ξ ↦ by simp [hx], funext fun q ↦ ?_⟩
+  rw [balakrishnanIntegral_ofSymbol_comp (ha := hB N)]
+  simp [he, Complex.coe_smul]
 
 /-- **Seeley's symbol of the negative power is classical (left parametrix).** Let `p` be a symbol
 of order `d` with values in the operators on a complex Hilbert space, parameter-elliptic on a set
@@ -471,8 +594,9 @@ symbol of order `-d σ`:
 
 * its homogeneous term of degree `-d σ - j` is the Balakrishnan integral of `qⱼ` at frequencies of
   norm at least any radius larger than `ρ`;
-* its principal symbol is `p(x, ξ) ^ (-σ)` at every nonzero frequency of norm at least `ρ` where
-  `p(x, ξ)` is strictly positive. -/
+* its principal symbol at every nonzero frequency of norm at least `ρ` is the Balakrishnan
+  integral of the normalized resolvent of `p`, which is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
+  strictly positive. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_left
     (hpd : p.IsHomogeneousAbove d ρ) {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}
     (hb : b.IsDecayingAsymptoticSum (leftNormalizedResolventTerms p hp)) :
@@ -481,8 +605,10 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_l
       (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
         (a.term j).coefficient (x, ξ) = (balakrishnanIntegral hR hσ0 hσ1
           (hasParameterDecay_leftNormalizedResolventTerms hp j)).coefficient (x, ξ)) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        a.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) :=
   exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_leftNormalizedResolventTerms hp)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_leftNormalizedResolventTerms hpd hρ' j)
@@ -492,8 +618,9 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_l
 `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_left` for an asymptotic
 sum `b ∼ ∑ⱼ qⱼ`, with remainders decaying in the parameter, of the terms of the formal right
 parametrix of `1 - r p`: the Balakrishnan integral of `b` is a classical symbol of order `-d σ`,
-with homogeneous terms the integrals of the `qⱼ` at large frequencies and principal symbol
-`p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly positive. -/
+with homogeneous terms the integrals of the `qⱼ` at large frequencies and principal symbol the
+integral of the normalized resolvent of `p`, which is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly
+positive. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_right
     (hpd : p.IsHomogeneousAbove d ρ) {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}
     (hb : b.IsDecayingAsymptoticSum (rightNormalizedResolventTerms p hp)) :
@@ -502,8 +629,10 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_r
       (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
         (a.term j).coefficient (x, ξ) = (balakrishnanIntegral hR hσ0 hσ1
           (hasParameterDecay_rightNormalizedResolventTerms hp j)).coefficient (x, ξ)) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        a.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) :=
   exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_rightNormalizedResolventTerms hp)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_rightNormalizedResolventTerms hpd hρ' j)
@@ -512,5 +641,41 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_r
 end Classical
 
 end WeakParameterSymbol
+
+/-! ### Large negative spectral parameters -/
+
+/-- **Large negative spectral parameters.** Let `R` be a set of reciprocal spectral parameters
+containing the open negative real axis, and `r₀ᵢ > 0` finitely many radii. For
+`τ > ∑ᵢ r₀ᵢ⁻¹`, the spectral parameter `-τ` is nonzero and its reciprocal lies in every
+`R ∩ {‖r‖ < r₀ᵢ}`. Parametrices built from symbols that are elliptic with parameter only for small
+reciprocal parameters, in each of finitely many charts, are thus available on the half-line
+`{-τ | τ > ∑ᵢ r₀ᵢ⁻¹}`, as Balakrishnan's formula for the negative powers needs. -/
+theorem neg_ofReal_ne_zero_and_inv_mem_of_sum_inv_lt {ι : Type*} [Fintype ι] {r₀ : ι → ℝ}
+    (hr₀ : ∀ i, 0 < r₀ i) {R : TopologicalSpace.Opens ℂ} (hR : ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R)
+    {τ : ℝ} (hτ : ∑ i, (r₀ i)⁻¹ < τ) :
+    -(τ : ℂ) ≠ 0 ∧ ∀ i, (-(τ : ℂ))⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ :
+      TopologicalSpace.Opens ℂ) := by
+  have hτ0 : 0 < τ := (sum_nonneg fun i _ ↦ (inv_pos.2 (hr₀ i)).le).trans_lt hτ
+  refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hτ0.ne'), fun i ↦ ?_⟩
+  rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
+    TopologicalSpace.Opens.coe_mk]
+  refine ⟨?_, ?_⟩
+  · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
+    exact hR _ (inv_neg_iff.2 (neg_neg_iff_pos.2 hτ0))
+  · simp only [Metric.mem_ball, dist_zero_right, inv_neg, norm_neg, norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg hτ0.le]
+    refine (inv_lt_comm₀ hτ0 (hr₀ i)).2 (lt_of_le_of_lt ?_ hτ)
+    exact single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (mem_univ i)
+
+/-- **Negative spectral parameters.** Let `Rᵢ` be sets of reciprocal spectral parameters
+containing the open negative real axis. For `τ > 0`, the spectral parameter `-τ` is nonzero and
+its reciprocal lies in every `Rᵢ`. Parametrices built from symbols that are elliptic with
+parameter on the whole of the `Rᵢ` are thus available on the whole half-line `{-τ | τ > 0}`. -/
+theorem neg_ofReal_ne_zero_and_forall_inv_mem {ι : Type*} {R : ι → TopologicalSpace.Opens ℂ}
+    (hR : ∀ i, ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R i) {τ : ℝ} (hτ : 0 < τ) :
+    -(τ : ℂ) ≠ 0 ∧ ∀ i, (-(τ : ℂ))⁻¹ ∈ R i := by
+  refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hτ.ne'), fun i ↦ ?_⟩
+  rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
+  exact hR i _ (neg_neg_iff_pos.2 (inv_pos.2 hτ))
 
 end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.FieldTheory.GaloisGroups.Resolvent.Quintic.Trinomial
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.RingTheory.Polynomial.Resultant.Trinomial
 import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
@@ -59,19 +59,7 @@ theorem monic_X_pow_five_sub_X : (X ^ 5 - X : ℤ[X]).Monic := by monicity!
 /-- The discriminant of `X⁵ - X` is `-256`. Its nonzero value proves separability over `ℚ`. -/
 @[simp]
 theorem discr_X_pow_five_sub_X : (X ^ 5 - X : ℤ[X]).discr = -256 := by
-  have h := monic_X_pow_five_sub_X.discr_map (Int.castRingHom ℂ)
-  simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X] at h
-  rw [X_pow_five_sub_X_eq_prod_X_sub_C_rootsXPowFiveSubX, discr_prod_X_sub_C] at h
-  have hcalc : (∏ i : Fin 5, ∏ j ∈ Finset.Ioi i,
-      (rootsXPowFiveSubX i - rootsXPowFiveSubX j) ^ 2) = (-256 : ℂ) := by
-    rw [prod_prod_Ioi_eq_of_two (m := 3), prod_prod_Ioi_eq_of_two (m := 1)]
-    norm_num [Fin.prod_univ_three, Fin.prod_univ_one, Fin.prod_Ioi_zero,
-      Fin.prod_univ_zero, rootsXPowFiveSubX_def]
-    linear_combination (16 * Complex.I ^ 8 - 80 * Complex.I ^ 6 +
-      176 * Complex.I ^ 4 - 240 * Complex.I ^ 2 + 256) * Complex.I_sq
-  rw [hcalc] at h
-  apply Int.cast_injective (α := ℂ)
-  simpa using h.symm
+  simpa [sub_eq_add_neg] using discr_X_pow_five_add_C_mul_X_add_C (-1 : ℤ) 0
 
 /-- The quintic `X⁵ - X` is separable over `ℚ`. -/
 theorem separable_X_pow_five_sub_X : (X ^ 5 - X : ℚ[X]).Separable := by
@@ -190,14 +178,15 @@ theorem not_exists_le_map_conj_quinticF20Spec_X_pow_five_sub_X {E : Type*} [Fiel
       quinticF20Spec.H.map (MulAut.conj τ).toMonoidHom :=
     hle ⟨_, ⟨c, rfl⟩, rfl⟩
   rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, quinticF20Spec_H] at hmem
-  refine not_isSwap_of_mem_referenceSubgroup_five_two hmem (Equiv.Perm.card_support_eq_two.mp ?_)
+  refine not_isSwap_of_mem_referenceSubgroup_five_two hmem
+    (Equiv.Perm.card_supportFinset_eq_two.mp ?_)
   -- Conjugating and relabelling preserve the size of the support, and `c` moves only `±i`.
   -- The first two rewrites present `τ⁻¹ * _ * τ` as `τ⁻¹ * _ * τ⁻¹⁻¹`, the form of
-  -- `Equiv.Perm.card_support_conj`.
-  rw [← inv_inv τ, inv_inv τ⁻¹, Equiv.Perm.card_support_conj,
+  -- `Equiv.Perm.card_supportFinset_conj`.
+  rw [← inv_inv τ, inv_inv τ⁻¹, Equiv.Perm.card_supportFinset_conj,
     Equiv.Perm.card_support_permCongr, Gal.galActionHom_eq_permCongr _ ℂ E c,
     Equiv.Perm.card_support_permCongr, galActionHom_conj_X_pow_five_sub_X,
-    Equiv.Perm.card_support_swap]
+    Equiv.Perm.card_supportFinset_swap]
   norm_num [Subtype.ext_iff, Complex.ext_iff]
 
 /-- **The separability hypothesis on the resolvent cannot be dropped.** For the `F₂₀`

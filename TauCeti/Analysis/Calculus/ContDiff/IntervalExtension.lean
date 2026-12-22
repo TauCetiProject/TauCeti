@@ -84,12 +84,6 @@ private theorem endpointJetBase_eventually_eq (k : ℕ) (A : E) :
   filter_upwards [endpointJetCutoff.eventuallyEq_one] with x hx
   simp only [endpointJetBase, hx, Pi.one_apply, one_smul]
 
-/-- Cutting off preserves every iterated derivative at the origin. -/
-private theorem endpointJetBase_deriv (k m : ℕ) (A : E) :
-    iteratedDeriv m (endpointJetBase k A) 0 = if m = k then A else 0 := by
-  rw [(endpointJetBase_eventually_eq k A).iteratedDeriv_eq m,
-    endpointJetPolynomial_deriv]
-
 /-- A single jet can be made uniformly small in every strictly lower derivative. -/
 private theorem exists_small_endpointJet (k : ℕ) (A : E) {ε : ℝ} (hε : 0 < ε) :
     ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧

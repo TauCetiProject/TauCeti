@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.ChangeScaling
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
@@ -248,11 +248,19 @@ section
 variable {D} {s g : SL(2, ℝ)} {k : ℤ} {r : ℕ}
 
 /-- The conjugated lift `s * g * s⁻¹` of the generator lifts the translation by the width. -/
-private theorem coe_conj_eq_upperRightHom (hs : (s : PSL(2, ℝ)) = D.scaling)
+theorem coe_conj_eq_upperRightHom (hs : (s : PSL(2, ℝ)) = D.scaling)
     (hg : (g : PSL(2, ℝ)) = D.generator) :
     ((s * g * s⁻¹ : SL(2, ℝ)) : PSL(2, ℝ)) = upperRightHom D.width := by
   rw [← D.scaling_mul_generator_mul_inv, ← hs, ← hg]
   simp
+
+/-- The sign `ε` of the conjugated lift `s * g * s⁻¹` of the generator, its lower-right entry, is
+`±1`. -/
+theorem conj_eq_one_or_eq_neg_one (hs : (s : PSL(2, ℝ)) = D.scaling)
+    (hg : (g : PSL(2, ℝ)) = D.generator) :
+    ((s * g * s⁻¹) 1 1 : ℝ) = 1 ∨ ((s * g * s⁻¹) 1 1 : ℝ) = -1 :=
+  mul_self_eq_one_iff.mp (TauCeti.UpperHalfPlane.entries_of_coe_eq_upperRightHom
+    (coe_conj_eq_upperRightHom hs hg)).2
 
 /-- The automorphy factor of `g` relative to the frame: `denom s (g • τ) * denom g τ` is
 `ε * denom s τ`, for the sign `ε` of `s * g * s⁻¹`. -/
@@ -632,9 +640,9 @@ theorem differentialFrame_eq_automorphyFrame_mul (hs : (s : PSL(2, ℝ)) = D.sca
   ring
 
 /-- In even weight the sign of the conjugated lift `s * g * s⁻¹` of the generator disappears. -/
-private theorem zpow_two_mul_conj (hs : (s : PSL(2, ℝ)) = D.scaling)
-    (hg : (g : PSL(2, ℝ)) = D.generator) (j : ℕ) :
-    ((s * g * s⁻¹) 1 1 : ℝ) ^ (2 * (j : ℤ)) = (-1) ^ 0 := by
+theorem zpow_two_mul_conj (hs : (s : PSL(2, ℝ)) = D.scaling)
+    (hg : (g : PSL(2, ℝ)) = D.generator) (j : ℤ) :
+    ((s * g * s⁻¹) 1 1 : ℝ) ^ (2 * j) = (-1) ^ 0 := by
   rw [zpow_mul, zpow_two,
     (TauCeti.UpperHalfPlane.entries_of_coe_eq_upperRightHom (coe_conj_eq_upperRightHom hs hg)).2,
     one_zpow, pow_zero]
@@ -685,7 +693,7 @@ theorem eqOn_automorphyDescent_differentialFrame (hs : (s : PSL(2, ℝ)) = D.sca
   have hslash (τ : ℍ) : (differentialFrame D j ∣[(2 * j : ℤ)]
       Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) (s • τ) = c ^ j * coordinate D τ ^ j := by
     rw [Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul, hF, automorphyFrame_def]
-    simp [c, zpow_ne_zero, denom_ne_zero]
+    simp [c, denom_ne_zero]
   have hbdd : IsBoundedAtImInfty
       (differentialFrame D j ∣[(2 * j : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) := by
     refine isBoundedAtImInfty_iff.mpr ⟨‖c‖ ^ j, 0, fun τ _ ↦ ?_⟩
@@ -929,14 +937,9 @@ theorem exists_lt_two_forall_zpow_eq_neg_one_pow (hs : (s : PSL(2, ℝ)) = D.sca
     (hk : -1 ∈ Γ' → Even k) :
     ∃ r < 2, ∀ g ∈ Γ', (g : PSL(2, ℝ)) = D.generator →
       ((s * g * s⁻¹) 1 1 : ℝ) ^ k = (-1) ^ r := by
-  -- the sign of a lift of the generator is `±1`
-  have hsign {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) = D.generator) :
-      ((s * g * s⁻¹) 1 1 : ℝ) = 1 ∨ ((s * g * s⁻¹) 1 1 : ℝ) = -1 :=
-    mul_self_eq_one_iff.mp (TauCeti.UpperHalfPlane.entries_of_coe_eq_upperRightHom
-      (coe_conj_eq_upperRightHom hs hg)).2
   rcases Int.even_or_odd k with hke | hko
   · refine ⟨0, two_pos, fun g _ hg ↦ ?_⟩
-    rcases hsign hg with h | h <;> simp [h, hke.neg_one_zpow]
+    rcases conj_eq_one_or_eq_neg_one hs hg with h | h <;> simp [h, hke.neg_one_zpow]
   have hneg : (-1 : SL(2, ℝ)) ∉ Γ' := fun h ↦ Int.not_even_iff_odd.mpr hko (hk h)
   by_cases hlift : ∃ g₀ ∈ Γ', (g₀ : PSL(2, ℝ)) = D.generator
   swap
@@ -949,7 +952,7 @@ theorem exists_lt_two_forall_zpow_eq_neg_one_pow (hs : (s : PSL(2, ℝ)) = D.sca
     rcases Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp hc with h | h
     · exact mul_inv_eq_one.mp h
     · exact absurd (h ▸ mul_mem hg (inv_mem hg₀)) hneg
-  rcases hsign hg₀gen with h | h
+  rcases conj_eq_one_or_eq_neg_one hs hg₀gen with h | h
   · exact ⟨0, two_pos, fun g hg hgen ↦ by simp [huniq hg hgen, h]⟩
   · exact ⟨1, one_lt_two, fun g hg hgen ↦ by rw [huniq hg hgen, h, hko.neg_one_zpow, pow_one]⟩
 
@@ -1235,7 +1238,7 @@ theorem automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorp
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z' ^ (2 * r' + k) = 1)
     (hr' : r' < Nat.card (stabilizer Γ z'))
     (hprec' : ∀ g ∈ Γ', ∀ σ ∈ ball z' ε', g • σ ∈ ball z' ε' → g • z' = z')
-    {τ : ℍ} (hτ : τ ∈ horodisc D A) {σ : Γ.stabilizerBall z' ε'} {h : SL(2, ℝ)} (hh : h ∈ Γ')
+    {τ : ℍ} (hτ : τ ∈ horodisc D A) {σ : stabilizerBall Γ z' ε'} {h : SL(2, ℝ)} (hh : h ∈ Γ')
     (hσ : (σ : ℍ) = h • τ) :
     automorphyDescent D s k r (Γ'.automorphyExtension (ball z' ε') k fun σ ↦
           ((σ : ℂ) - conj (z' : ℂ)) ^ (-k) * ψ'.toEquiv (UpperHalfPlane.discCoordinate z' σ) ^ r')
@@ -1247,7 +1250,7 @@ theorem automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorp
     (D.generator : PSL(2, ℝ)) ∈ Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))))
   have hF := automorphyFrame_compatible hΓ hs hk hprec
   have hσb : (σ : ℍ) ∈ ball z' ε' :=
-    mem_ball.mpr ((_root_.Subgroup.mem_stabilizerBall Γ z' ε').1 σ.property)
+    mem_ball.mpr ((_root_.MulAction.mem_stabilizerBall Γ z' ε').1 σ.property)
   -- the coefficient in the chart of `ψ'` of the extension of the frame at the cusp
   have hσA : h⁻¹ • (σ : ℍ) ∈ horodisc D A := by rwa [hσ, inv_smul_smul]
   have hc := ψ'.automorphyFrame_mul_automorphyDescent_automorphyExtension hΓ.ge hk'
@@ -1290,7 +1293,7 @@ theorem automorphyDescent_automorphyExtension_linearizingCoordinate_automorphyFr
   left_ne_zero_of_mul_eq_one
     (automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorphyDescent_eq_one hs ψ'
       hΓ hk hr hprec hk' hr' hprec' hτ
-      (σ := ⟨h • τ, (_root_.Subgroup.mem_stabilizerBall Γ z' ε').2 (mem_ball.mp hτ')⟩) hh rfl)
+      (σ := ⟨h • τ, (_root_.MulAction.mem_stabilizerBall Γ z' ε').2 (mem_ball.mp hτ')⟩) hh rfl)
 
 end
 

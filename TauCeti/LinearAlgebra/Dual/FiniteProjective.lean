@@ -44,7 +44,7 @@ theorem exists_sum_dual_smul_eq_self [Module.Projective R M] (x : M) :
     ∃ (n : ℕ) (b : Fin n → M) (φ : Fin n → Module.Dual R M), ∑ j, φ j x • b j = x := by
   obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective R M›
   let e := (s x).support.equivFin
-  refine ⟨_, fun j ↦ e.symm j, fun j ↦ Finsupp.lapply (e.symm j : M) ∘ₗ s, ?_⟩
+  refine ⟨_, fun j ↦ e.symm j, fun j ↦ FunLike.evalLinearMap R (M →₀ R) (e.symm j : M) ∘ₗ s, ?_⟩
   have hx := LinearMap.congr_fun hs x
   simp only [LinearMap.comp_apply, Finsupp.linearCombination_apply, Finsupp.sum, id_eq,
     LinearMap.id_apply, ← Finset.sum_coe_sort (s x).support] at hx

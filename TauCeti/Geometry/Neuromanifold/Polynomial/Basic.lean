@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.Sum
 public import TauCeti.RingTheory.MvPolynomial.DegreePadding
-import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
 # Polynomial realization maps and input coefficients

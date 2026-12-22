@@ -333,6 +333,17 @@ theorem whiskerLeft_comp_assoc (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunc
   simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
   exact PrelaxTightTrans.whiskerLeft_comp_assoc _ _ τ.toPrelaxTightTrans
 
+/-- Associativity coherence for horizontal composition of oplax tight transformations,
+transporting along `OplaxDoubleFunctor.comp_assoc`. -/
+theorem hcomp_assoc {F₁ F₂ : OplaxDoubleFunctor D E} {G₁ G₂ : OplaxDoubleFunctor E K}
+    {H₁ H₂ : OplaxDoubleFunctor K L} (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) (ρ : H₁ ⟶ H₂) :
+    hcomp (hcomp τ σ) ρ ≫ eqToHom (OplaxDoubleFunctor.comp_assoc F₂ G₂ H₂) =
+      eqToHom (OplaxDoubleFunctor.comp_assoc F₁ G₁ H₁) ≫ hcomp τ (hcomp σ ρ) := by
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, hcomp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.hcomp_assoc τ.toPrelaxTightTrans σ.toPrelaxTightTrans
+    ρ.toPrelaxTightTrans
+
 /-! ### Isomorphisms -/
 
 /-- Construct the inverse oplax tight transformation from invertible tight and loose components. -/
@@ -449,6 +460,14 @@ theorem isIso_iff {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
     IsIso τ ↔ ∃ (_ : ∀ a : D, IsIso (τ.app a)),
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
+
+/-- An oplax tight transformation between normal oplax double functors commutes with the inverse
+unit comparison isomorphisms. -/
+theorem mapUnitIso_inv_vcomp_appLoose_looseId {F G : OplaxDoubleFunctor D E}
+    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G) (a : D) :
+    vcomp (F.mapUnitIso a).inv (τ.appLoose (looseId a)) (Category.id_comp _) (Category.id_comp _) =
+      vcomp (unitCell (τ.app a)) (G.mapUnitIso a).inv (Category.comp_id _) (Category.comp_id _) :=
+  (GlobularIso.inv_naturality (F.mapUnitIso a) (G.mapUnitIso a) _ _ (by simp)).symm
 
 end
 

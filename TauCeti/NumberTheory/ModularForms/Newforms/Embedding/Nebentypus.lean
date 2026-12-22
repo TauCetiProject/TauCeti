@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 import TauCeti.NumberTheory.DirichletCharacter.PrimeValues
-import TauCeti.NumberTheory.MulChar.GaloisOrbit
+import TauCeti.NumberTheory.MulChar.Galois.Orbit
 
 /-!
 # Nebentypus under embeddings of newform coefficients

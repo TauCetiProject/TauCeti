@@ -145,6 +145,16 @@ theorem flattenGL_apply_finProdFinEquiv {k : ℕ} (u : GL (Fin k) (Matrix ι ι 
       (u : Matrix (Fin k) (Fin k) (Matrix ι ι R)) i j a b := by
   simp [flattenGL]
 
+/-- The entries of a flattened block matrix at arbitrary indices: the entry at `(p, q)` is an entry
+of the block `(p / n, q / n)`, at the positions with numbers `p % n` and `q % n`. -/
+theorem flattenGL_apply {k : ℕ} (u : GL (Fin k) (Matrix ι ι R)) (p q : Fin (k * Fintype.card ι)) :
+    (flattenGL ι R k u : Matrix (Fin (k * Fintype.card ι)) (Fin (k * Fintype.card ι)) R) p q =
+      (u : Matrix (Fin k) (Fin k) (Matrix ι ι R)) p.divNat q.divNat
+        ((Fintype.equivFin ι).symm p.modNat) ((Fintype.equivFin ι).symm q.modNat) := by
+  rw [← flattenGL_apply_finProdFinEquiv, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    ← finProdFinEquiv_symm_apply, ← finProdFinEquiv_symm_apply, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
+
 /-- The blocks of the inverse flattening: the entry at `(a, b)` of the block `(i, j)` is the entry
 at the indices `e a + n * i` and `e b + n * j`. -/
 @[simp]
@@ -406,7 +416,8 @@ theorem matrixEquiv_ofUnits (u : GL ι R) : matrixEquiv R ι (ofUnits _ u) = mkO
 unit `a` of `R` to the class of the unit `diag(1, …, a, …, 1)` of the matrix ring `Matrix ι ι R`,
 with `a` in any one diagonal position `i`. -/
 theorem matrixEquiv_symm_ofUnits (i : ι) (a : Rˣ) :
-    (matrixEquiv R ι).symm (ofUnits R a) = ofUnits _ (diagGL (Pi.mulSingle i a)) := by
+    (matrixEquiv R ι).symm (ofUnits R a) = ofUnits _ (GeneralLinearGroup.diagonal (Pi.mulSingle
+        i a)) := by
   rw [MulEquiv.symm_apply_eq, matrixEquiv_ofUnits, mkOfFintype_diagGL]
   simp [Pi.mulSingle_apply, apply_ite]
 

@@ -14,11 +14,16 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.RCLike.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -39,7 +44,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
   `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
-  `U(p, q)` locally compact and second countable.
+  `U(p, q)` locally compact and second countable, and makes `U(diag s)` locally compact for
+  every sign vector `s`.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
@@ -79,6 +85,11 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
+* `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
+  `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
+* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
+  `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
+  measures.
 
 ## Provenance
 
@@ -98,6 +109,12 @@ same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ �
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
 descended from grh-lean), generalised from the signed forms over `ℂ`.
+`Matrix.exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos` adapts
+`New.Exchange.exists_unitary_mulVec_eq_single` from
+[lsernau/grh-lean, `NegativeIndices.lean` at `72fead1`][negative-indices]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[negative-indices]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/NegativeIndices.lean
 -/
 
 public section
@@ -149,13 +166,13 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
     star_dotProduct_conjTranspose_mul_mul_mulVec]
 
 /-- Over `ℝ` or `ℂ`, an element of the unitary group `unitaryGroupOf 1` preserves the squared
-Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`: its matrix lies in `unitaryGroup n 𝕜`
+(`Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroup`). -/
 theorem sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one {𝕜 : Type*} [RCLike 𝕜] {g : GL n 𝕜}
     (hg : g ∈ unitaryGroupOf (1 : Matrix n n 𝕜)) (v : n → 𝕜) :
-    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
-  have h := (mem_unitaryGroupOf_iff_forall_dotProduct_self isHermitian_one).mp hg v
-  simp only [one_mulVec, dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul] at h
-  exact_mod_cast h
+    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 :=
+  sum_norm_sq_mulVec_of_mem_unitaryGroup
+    (mem_unitaryGroup_iff'.2 (by simpa using mem_unitaryGroupOf_iff.1 hg)) v
 
 /-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
 norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
@@ -264,6 +281,14 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
 
 end OperatorNorm
 
+/-- Over `ℝ` or `ℂ`, for a sign vector `s`, the unitary group `U(diag s)` of the diagonal form is
+locally compact, being a closed subset of the matrices
+(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
+instance unitaryGroupOf.instLocallyCompactSpaceDiagonal {𝕜 : Type*} [RCLike 𝕜] (s : n → ℤˣ) :
+    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    (TauCeti.isUnit_diagonal_intCast_units s)).locallyCompactSpace
+
 end Matrix
 
 namespace LieAlgebra.Orthogonal
@@ -300,6 +325,24 @@ end LieAlgebra.Orthogonal
 namespace Matrix
 
 open LieAlgebra.Orthogonal
+
+open scoped ComplexOrder in
+/-- An indefinite unitary matrix carries a vector of positive square onto any specified
+positive coordinate line. -/
+theorem exists_indefiniteUnitaryGroup_mulVec_eq_single_of_pos {𝕜 p q : Type*} [RCLike 𝕜]
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+    (y : p ⊕ q → 𝕜) (i : p) (hy : 0 < star y ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ y) :
+    ∃ (u : TauCeti.Matrix.indefiniteUnitaryGroup p q 𝕜) (c : 𝕜), c ≠ 0 ∧
+      (u.val : Matrix (p ⊕ q) (p ⊕ q) 𝕜) *ᵥ y = Pi.single (Sum.inl i) c := by
+  let J := indefiniteDiagonal p q 𝕜
+  obtain ⟨c, hc, hc₂⟩ := RCLike.exists_ofReal_mul_self_eq_of_pos hy
+  have hxy : star (Pi.single (Sum.inl i) (c : 𝕜)) ⬝ᵥ
+      J *ᵥ Pi.single (Sum.inl i) (c : 𝕜) = star y ⬝ᵥ J *ᵥ y := by
+    rw [← hc₂, Pi.star_single, single_dotProduct]
+    simp [J, indefiniteDiagonal]
+  obtain ⟨u, hu⟩ := unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero
+    isHermitian_indefiniteDiagonal hxy (ne_of_gt hy)
+  exact ⟨u, c, RCLike.ofReal_ne_zero.mpr hc.ne', hu⟩
 
 /-- A nonpositive vector orthogonal to an independent nonpositive family of at least `#q`
 columns belongs to its column space. -/
@@ -380,6 +423,48 @@ instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
     LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
+
+variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+
+open _root_.Matrix.GeneralLinearGroup in
+/-- Over `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`,
+the subgroup of elements of determinant `1`: it is a continuous image of `U(p, q)`, by dividing
+one column of a matrix by its determinant. -/
+theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite {𝕜 : Type*}
+    [RCLike 𝕜] (h : Finite (ConnectedComponents (indefiniteUnitaryGroup p q 𝕜))) :
+    Finite (ConnectedComponents ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ))) := by
+  rcases isEmpty_or_nonempty (p ⊕ q) with _ | ⟨⟨i₀⟩⟩
+  · have : Subsingleton (GL (p ⊕ q) 𝕜) := ⟨fun g h ↦ Units.ext (Subsingleton.elim _ _)⟩
+    infer_instance
+  let D (g : GL (p ⊕ q) 𝕜) : GL (p ⊕ q) 𝕜 :=
+    GeneralLinearGroup.diagonal (Pi.mulSingle i₀ (det g)⁻¹)
+  have hDdet (g) : det (D g) = (det g)⁻¹ := det_diagGL_mulSingle _ _
+  have hD (g) (hg : g ∈ indefiniteUnitaryGroup p q 𝕜) : D g ∈ indefiniteUnitaryGroup p q 𝕜 := by
+    have h1 : ‖(g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det‖ = 1 :=
+      _root_.Matrix.norm_det_eq_one_of_mem_unitaryGroupOf
+        LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal hg
+    have h2 : star (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det *
+        (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det = 1 := by
+      rw [RCLike.star_def, RCLike.conj_mul, h1]
+      simp
+    rw [_root_.Matrix.mem_unitaryGroupOf_iff, coe_diagonal_apply,
+      star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff]
+    intro i
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simp only [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, val_det_apply, star_inv₀,
+        ← mul_inv, h2, inv_one]
+    · simp [hi]
+  let f (g : indefiniteUnitaryGroup p q 𝕜) : ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ)) :=
+    ⟨g * D g, mul_mem g.property (hD _ g.property),
+      MonoidHom.mem_ker.2 (by rw [map_mul, hDdet, mul_inv_cancel])⟩
+  have hf : Continuous f :=
+    (continuous_subtypeVal.mul (continuous_diagGL.comp ((continuous_mulSingle i₀).comp
+      (GeneralLinearGroup.continuous_det.comp continuous_subtypeVal).inv))).subtype_mk _
+  refine hf.finite_connectedComponents_of_surjective fun g ↦ ⟨⟨g, g.property.1⟩, ?_⟩
+  refine Subtype.ext ?_
+  simp only [f, D, MonoidHom.mem_ker.1 g.property.2, inv_one, Pi.mulSingle_one, map_one, mul_one]
 
 end Matrix
 

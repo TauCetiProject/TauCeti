@@ -35,6 +35,8 @@ with boundary function `F*`, and hence the point bound `|F(z)|² ≤ ‖F‖² /
 
 ## Main results
 
+* `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`: the Cauchy kernel `z ↦ 1 / (z - w)` is in `H²(ℂ₊)`
+  for `w` in the lower half-plane.
 * `TauCeti.norm_integral_div_ofReal_sub_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
 * `TauCeti.differentiableOn_integral_div_ofReal_sub`: the Cauchy integral of `f ∈ L²` is
   holomorphic off the real axis.
@@ -61,6 +63,28 @@ open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
 variable {f : ℝ → ℂ} {F : ℂ → ℂ} {w z : ℂ}
 
+/-! ### The Cauchy kernel -/
+
+/-- **The Cauchy kernel is in `H²(ℂ₊)`**: for `w` in the lower half-plane, `z ↦ 1 / (z - w)` is
+square integrable on horizontal lines, uniformly in the height. -/
+theorem memUpperHalfPlaneHardy_two_inv_sub (hw : w.im < 0) :
+    MemUpperHalfPlaneHardy 2 fun z ↦ (z - w)⁻¹ := by
+  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |w.im|)) (fun z (hz : 0 < z.im) ↦ ?_)
+    ENNReal.ofReal_lt_top fun y hy ↦ ?_
+  · have hzw : z - w ≠ 0 := sub_ne_zero.2 fun h ↦ (hw.trans hz).ne (congrArg im h).symm
+    exact ((differentiableAt_id.sub_const w).inv hzw).differentiableWithinAt
+  · have him : (w - y * I).im = w.im - y := by simp
+    have h := eLpNorm_inv_ofReal_sub (w := w - y * I) (by rw [him]; linarith)
+    simp_rw [sub_sub_eq_add_sub] at h
+    rw [h, him, abs_of_neg hw, abs_of_neg (by linarith)]
+    gcongr
+    · exact neg_pos.2 hw
+    · exact sub_le_self _ hy.le
+
+/-- The function `z ↦ 1 / (z + i)` is in `H²(ℂ₊)`. -/
+theorem memUpperHalfPlaneHardy_two_inv_add_I : MemUpperHalfPlaneHardy 2 fun z ↦ (z + I)⁻¹ := by
+  simpa using memUpperHalfPlaneHardy_two_inv_sub (w := -I) (by simp)
+
 /-! ### Cauchy integrals of square-integrable functions -/
 
 /-- **The Cauchy integral bound**: for `f ∈ L²(ℝ)` and `w` off the real axis,
@@ -82,7 +106,7 @@ theorem norm_integral_div_ofReal_sub_le (hw : w.im ≠ 0) (hf : MemLp f 2 volume
           (hk.aestronglyMeasurable.mul hf.aestronglyMeasurable)]
         exact (norm_integral_le_lintegral_norm _).trans_eq (by simp_rw [ofReal_norm])
     _ ≤ (ENNReal.ofReal √(π / |w.im|) * eLpNorm f 2 volume).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.ne) hH
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf.eLpNorm_ne_top) hH
     _ = √(π / |w.im|) * (eLpNorm f 2 volume).toReal := by
         rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
@@ -236,7 +260,7 @@ theorem eq_integral_div_ofReal_sub (hF : MemUpperHalfPlaneHardy 2 F)
   rw [hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice (by norm_num)
     ENNReal.ofNat_ne_top hlim hz]
   exact upperHalfPlanePoissonIntegralFun_eq_integral_div_ofReal_sub_of_differentiableOn
-    (hF.memLp_of_ae_tendsto_slice hlim)
+    (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim) hz
 
 /-- **The conjugate half of the Cauchy formula for `H²(ℂ₊)`**: if `F ∈ H²(ℂ₊)` has vertical
@@ -245,7 +269,7 @@ theorem integral_div_ofReal_sub_conj_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : 0 < z.im) :
     ∫ x : ℝ, f x / ((x : ℂ) - conj z) = 0 := by
-  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice hlim)
+  exact integral_div_ofReal_sub_eq_zero (hF.memLp_of_ae_tendsto_slice two_ne_zero hlim)
     (hF.differentiableOn_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim)
     (by simpa using hz)
 

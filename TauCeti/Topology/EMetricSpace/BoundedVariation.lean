@@ -10,6 +10,8 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
+public import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 
@@ -27,11 +29,18 @@ bounded variation form a summable series.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets.
+On a locally finite successor order such as `ℤ`, the variation is the sum of the distances
+between the values at consecutive points.
+The variation of a periodic function on an interval is unchanged under translation of the interval
+by an integer multiple of the period, so it is the same on every interval of period length.
 
 ## Main results
 
 * `eVariationOn.eq_iSup_finset`: variation is the supremum over finite subsets.
 * `eVariationOn.exists_monotone_finset_tendsto`: nested finite subsets recover variation.
+* `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
+  `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
+  the sum of the distances between consecutive values.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
@@ -46,6 +55,10 @@ variation, while containing any prescribed sequence of finite subsets.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
   identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
   subset of the unit interval has total variation at most `C` there.
+* `Function.Periodic.eVariationOn_Icc_add_int_mul`: the variation of a `c`-periodic function on
+  `[a, b]` is unchanged by translating the interval by an integer multiple of `c`.
+* `Function.Periodic.eVariationOn_Icc_add`: a `c`-periodic function has the same variation on
+  `[a, a + c]` as on `[0, c]`.
 -/
 
 public section
@@ -102,6 +115,13 @@ theorem eVariationOn_subtypeVal_unitInterval : eVariationOn (Subtype.val : I →
     Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval, eVariationOn_id_Icc, sub_zero,
     ENNReal.ofReal_one]
 
+/-- Composing a curve on `ℝ` with the unit-interval inclusion preserves its total variation. -/
+theorem eVariationOn_comp_subtypeVal_unitInterval {X : Type*} [PseudoEMetricSpace X]
+    (f : ℝ → X) :
+    eVariationOn (f ∘ (Subtype.val : I → ℝ)) univ = eVariationOn f (Icc (0 : ℝ) 1) := by
+  rw [eVariationOn.comp_eq_of_monotoneOn f Subtype.val (fun _ _ _ _ h ↦ h), image_univ,
+    Subtype.range_coe_subtype, ofPred_mem_eq, unitInterval]
+
 /-- The identity of the unit interval has total variation `1`. -/
 theorem eVariationOn_id_unitInterval : eVariationOn (id : I → I) univ = 1 := by
   rw [eVariationOn_subtypeVal_comp, Function.comp_id, eVariationOn_subtypeVal_unitInterval]
@@ -154,7 +174,7 @@ variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetric
 @[simp] theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
     eVariationOn (IccExtend hab (f ∘ Subtype.val)) univ = eVariationOn f (Icc a b) := by
   have h := eVariationOn.comp_eq_of_monotoneOn f (IccExtend hab Subtype.val)
-    (((Subtype.mono_coe _).IccExtend hab).monotoneOn univ)
+    (((Subtype.val_monotone _).IccExtend hab).monotoneOn univ)
   rw [image_univ, IccExtend_range, Subtype.range_coe] at h
   -- `IccExtend hab g` unfolds to `g ∘ projIcc a b hab`.
   exact h
@@ -321,4 +341,90 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
     (fun n ↦ (hr n).symm ▸ mono f (hrp n))
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
 
+section SuccOrder
+
+variable [SuccOrder α]
+
+/-- In a successor order, the variation of `f` on `[a, succ a]` is the distance between its values
+at the two endpoints. -/
+theorem Icc_succ (f : α → E) (a : α) :
+    eVariationOn f (Icc a (Order.succ a)) = edist (f (Order.succ a)) (f a) := by
+  rw [Order.Icc_succ_right (Order.le_succ a), Icc_self, pair]
+
+variable [LocallyFiniteOrder α]
+
+/-- On a closed interval of a locally finite successor order, such as `ℤ` or `ℕ`, the variation
+of `f` is the sum of the distances between its values at consecutive points. -/
+theorem Icc_eq_sum_edist_succ (f : α → E) (m n : α) :
+    eVariationOn f (Icc m n) = ∑ i ∈ Finset.Ico m n, edist (f (Order.succ i)) (f i) := by
+  rcases le_or_gt m n with hmn | hmn
+  · simpa only [id, Icc_succ] using (sum_Ico' f (u := id) hmn monotoneOn_id).symm
+  · simp [Icc_eq_empty_of_lt hmn, Finset.Ico_eq_empty_of_le hmn.le]
+
+/-- On a locally finite successor order, such as `ℤ` or `ℕ`, the variation of `f` on the whole
+order is the sum of the distances between its values at consecutive points. -/
+theorem univ_eq_tsum_edist_succ (f : α → E) :
+    eVariationOn f univ = ∑' i, edist (f (Order.succ i)) (f i) := by
+  refine le_antisymm ?_ ?_
+  · rw [eq_biSup_inter_Icc]
+    refine iSup₂_le fun p _ ↦ ?_
+    rw [univ_inter, Icc_eq_sum_edist_succ]
+    exact sum_le_tsum _
+  · rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · simp
+    set m := s.min' hs
+    set n := s.max' hs
+    have hmn : m ≤ n := s.min'_le _ (s.max'_mem hs)
+    have hsub : s ⊆ Finset.Icc m n := fun i hi ↦
+      Finset.mem_Icc.2 ⟨s.min'_le i hi, s.le_max' i hi⟩
+    calc ∑ i ∈ s, edist (f (Order.succ i)) (f i)
+        ≤ ∑ i ∈ Finset.Icc m n, edist (f (Order.succ i)) (f i) :=
+          Finset.sum_le_sum_of_subset hsub
+      _ = eVariationOn f (Icc m n) + eVariationOn f (Icc n (Order.succ n)) := by
+          rw [← Finset.insert_right_Ico hmn, Finset.sum_insert (by simp), add_comm,
+            Icc_eq_sum_edist_succ, Icc_succ]
+      _ = eVariationOn f (Icc m (Order.succ n)) := by
+          simpa using Icc_add_Icc f (s := univ) hmn (Order.le_succ n) (mem_univ n)
+      _ ≤ eVariationOn f univ := mono f (subset_univ _)
+
+end SuccOrder
+
 end eVariationOn
+
+namespace Function.Periodic
+
+variable {E : Type*} [TopologicalSpace E] [WeakPseudoEMetricSpace E] {f : ℝ → E} {c : ℝ}
+
+/-- The variation of a `c`-periodic function is unchanged by translating the interval by an
+integer multiple of `c`. -/
+theorem eVariationOn_Icc_add_int_mul (hf : Periodic f c) (n : ℤ) (a b : ℝ) :
+    eVariationOn f (Icc (a + n * c) (b + n * c)) = eVariationOn f (Icc a b) := by
+  have hfun : f ∘ (· + (n * c : ℝ)) = f := funext fun t ↦ by
+    simpa using (hf.int_mul n) t
+  rw [← image_add_const_Icc, ← eVariationOn.comp_eq_of_monotoneOn f _
+    (fun _ _ _ _ h ↦ by simpa using h), hfun]
+
+/-- A `c`-periodic function has the same variation over every closed interval of length `c`.
+For `c ≤ 0` both intervals have at most one point, so both variations vanish. -/
+theorem eVariationOn_Icc_add (hf : Periodic f c) (a : ℝ) :
+    eVariationOn f (Icc a (a + c)) = eVariationOn f (Icc 0 c) := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [eVariationOn.subsingleton f (subsingleton_Icc_of_ge (by linarith)),
+      eVariationOn.subsingleton f (subsingleton_Icc_of_ge hc)]
+  · set n := ⌊a / c⌋
+    have h1 : (n : ℝ) * c ≤ a := (le_div_iff₀ hc).1 (Int.floor_le (a / c))
+    have h2 : a < ((n : ℝ) + 1) * c := (div_lt_iff₀ hc).1 (Int.lt_floor_add_one (a / c))
+    -- Split `[a, a + c]` at `(n + 1) c` and `[0, c]` at `a - n c`; the pieces match by translation.
+    have hsplit := eVariationOn.Icc_add_Icc f (s := univ) (a := a) (b := ((n : ℝ) + 1) * c)
+      (c := a + c) h2.le (by linarith) (mem_univ _)
+    have hsplit' := eVariationOn.Icc_add_Icc f (s := univ) (a := 0) (b := a - n * c) (c := c)
+      (by linarith) (by linarith) (mem_univ _)
+    simp only [univ_inter] at hsplit hsplit'
+    rw [← hsplit, ← hsplit', add_comm]
+    congr 1
+    · convert hf.eVariationOn_Icc_add_int_mul (n + 1) 0 (a - n * c) using 3 <;> push_cast <;> ring
+    · convert hf.eVariationOn_Icc_add_int_mul n (a - n * c) c using 3 <;> ring
+
+end Function.Periodic

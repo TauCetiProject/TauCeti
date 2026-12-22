@@ -57,14 +57,14 @@ an `A`-algebra map `φ : A⟦X⟧ → S` sending `X` to a root of `g` is the ide
 minimal polynomial of `φ X` over `A`. -/
 theorem ker_eq_span_minpoly [IsAdicComplete I A] (H : g.IsDistinguishedAt I) {φ : A⟦X⟧ →ₐ[A] S}
     (hφ : aeval (φ PowerSeries.X) g = 0) :
-    RingHom.ker φ = Ideal.span {(minpoly A (φ PowerSeries.X) : A⟦X⟧)} := by
+    RingHom.ker (φ : A⟦X⟧ →+* S) = Ideal.span {(minpoly A (φ PowerSeries.X) : A⟦X⟧)} := by
   have hint : IsIntegral A (φ PowerSeries.X) := H.isIntegral hφ
   have hdvd {r : A[X]} (hr : aeval (φ PowerSeries.X) r = 0) :
       (minpoly A (φ PowerSeries.X) : A⟦X⟧) ∣ r := by
     obtain ⟨c, rfl⟩ := minpoly.isIntegrallyClosed_dvd hint hr
     exact ⟨c, Polynomial.coe_mul _ _⟩
   ext f
-  rw [RingHom.mem_ker, Ideal.mem_span_singleton]
+  rw [RingHom.mem_ker, RingHom.coe_coe, Ideal.mem_span_singleton]
   refine ⟨fun hf ↦ ?_, ?_⟩
   · -- Weierstrass division by `g` writes `f = q * g + p` with `p` a polynomial. Both `g` and `p`
     -- vanish at `φ X`, so the minimal polynomial divides both.
@@ -90,10 +90,10 @@ variable {O L : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 domain, sending `X` to a root of a polynomial distinguished at the maximal ideal, is a prime of
 height one. -/
 theorem height_ker_eq_one (H : g.IsDistinguishedAt (maximalIdeal O)) {φ : O⟦X⟧ →ₐ[O] L}
-    (hφ : aeval (φ PowerSeries.X) g = 0) : (RingHom.ker φ).height = 1 := by
+    (hφ : aeval (φ PowerSeries.X) g = 0) : (RingHom.ker (φ : O⟦X⟧ →+* L)).height = 1 := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
   have hint : IsIntegral O (φ PowerSeries.X) := H.isIntegral hφ
-  have := RingHom.ker_isPrime φ
+  have := RingHom.ker_isPrime (φ : O⟦X⟧ →+* L)
   exact (height_eq_one_iff_of_isDiscreteValuationRing hϖ _).mpr <| .inr
     ⟨_, H.isDistinguishedAt_minpoly (maximalIdeal.isMaximal O).isPrime.isRadical hφ,
       minpoly.irreducible hint, H.ker_eq_span_minpoly hφ⟩
@@ -113,7 +113,8 @@ variable {O L : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 the maximal ideal, is the minimal polynomial of `φ X` over `O`. -/
 theorem distinguishedGenerator_eq_minpoly (H : g.IsDistinguishedAt (maximalIdeal O))
     {φ : O⟦X⟧ →ₐ[O] L} (hφ : Polynomial.aeval (φ PowerSeries.X) g = 0) {𝔭 : PrimeSpectrum O⟦X⟧}
-    (h𝔭 : 𝔭.asIdeal = RingHom.ker φ) : 𝔭.distinguishedGenerator = minpoly O (φ PowerSeries.X) :=
+    (h𝔭 : 𝔭.asIdeal = RingHom.ker (φ : O⟦X⟧ →+* L)) :
+    𝔭.distinguishedGenerator = minpoly O (φ PowerSeries.X) :=
   distinguishedGenerator_eq
     (H.isDistinguishedAt_minpoly (maximalIdeal.isMaximal O).isPrime.isRadical hφ)
     (h𝔭.trans (H.ker_eq_span_minpoly hφ))

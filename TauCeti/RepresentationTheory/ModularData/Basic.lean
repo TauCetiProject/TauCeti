@@ -5,34 +5,22 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.Fin.Basic
+public import TauCeti.RepresentationTheory.ModularData.NumericalInput
 
 /-!
 # Raw numerical modular data and simultaneous relabeling
 
 The conventions and relabeling target follow Ng–Rowell–Wen,
 Classification of modular data up to rank 12, arXiv:2308.09670v2.
-We define raw numerical modular data (S matrix, twist vector and duality permutation)
-in a fixed complex embedding, with no normalization of signs. Simultaneous unit-fixing
-relabeling is an equivalence relation; pointwise conditions on unit-row entries and twists
-transfer along it.
+Using the existing raw numerical input (S matrix, twist vector and duality permutation)
+in a fixed complex embedding, with no normalization of signs, we define simultaneous
+unit-fixing relabeling. It is an equivalence relation; pointwise conditions on unit-row
+entries and twists transfer along it.
 -/
 
 public section
 
-namespace TauCeti.NumericalModularData
-
-/-- Raw numerical input with the unit label conventionally `0` and specified duality. -/
-@[ext]
-structure NumericalInput (r : ℕ) where
-  /-- The S matrix in the fixed complex embedding. -/
-  S : Matrix (Fin r) (Fin r) ℂ
-  /-- The diagonal twist entries, with their original signs and values. -/
-  twists : Fin r → ℂ
-  /-- The specified charge-conjugation permutation. -/
-  dual : Equiv.Perm (Fin r)
+namespace TauCeti.ModularData
 
 variable {r : ℕ} [NeZero r]
 
@@ -51,10 +39,12 @@ theorem rawEquivalent_iff (a b : NumericalInput r) :
       (∀ i, b.dual (σ i) = σ (a.dual i)) := Iff.rfl
 
 /-- Simultaneous unit-preserving relabeling is reflexive. -/
+@[refl]
 theorem RawEquivalent.refl (a : NumericalInput r) : RawEquivalent a a :=
   ⟨Equiv.refl _, rfl, fun _ _ ↦ rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Inverting the relabeling preserves raw equivalence. -/
+@[symm]
 theorem RawEquivalent.symm {a b : NumericalInput r}
     (h : RawEquivalent a b) : RawEquivalent b a := by
   obtain ⟨σ, h0, hS, ht, hd⟩ := h
@@ -69,6 +59,7 @@ theorem RawEquivalent.symm {a b : NumericalInput r}
       (congrArg σ.symm (hd (σ.symm i))).symm
 
 /-- Composing relabelings preserves raw equivalence. -/
+@[trans]
 theorem RawEquivalent.trans {a b c : NumericalInput r}
     (hab : RawEquivalent a b) (hbc : RawEquivalent b c) : RawEquivalent a c := by
   obtain ⟨σ, hσ0, hσS, hσt, hσd⟩ := hab
@@ -85,6 +76,10 @@ theorem RawEquivalent.trans {a b c : NumericalInput r}
     simp only [Equiv.trans_apply]
     exact (hτd (σ i)).trans (congrArg τ (hσd i))
 
+/-- Raw equivalence can be composed in calculational proofs. -/
+instance : Trans (RawEquivalent (r := r)) RawEquivalent RawEquivalent :=
+  ⟨RawEquivalent.trans⟩
+
 /-- Raw equivalence is an equivalence relation without numerical hypotheses. -/
 theorem rawEquivalent_equivalence : Equivalence (RawEquivalent (r := r)) :=
   ⟨RawEquivalent.refl, RawEquivalent.symm, RawEquivalent.trans⟩
@@ -97,13 +92,6 @@ theorem RawEquivalent.forall_unit_row_twists_iff {a b : NumericalInput r}
   obtain ⟨σ, h0, hS, ht, _⟩ := h
   have hd (i : Fin r) : b.S 0 (σ i) = a.S 0 i := by
     simpa only [h0] using hS 0 i
-  constructor
-  · intro ha j
-    obtain ⟨i, rfl⟩ := σ.surjective j
-    rw [hd, ht]
-    exact ha i
-  · intro hb i
-    rw [← hd, ← ht]
-    exact hb (σ i)
+  exact σ.forall_congr fun i ↦ by rw [hd, ht]
 
-end TauCeti.NumericalModularData
+end TauCeti.ModularData

@@ -31,6 +31,10 @@ noncomputable def truncationMap {k l : ℕ} (h : k ≤ l) :
     BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
   map ((d.truncationMap ℒ h).restrictScalars ℚ)
 
+/-- The BCH transition is induced by the rational restriction of the Lie algebra truncation map. -/
+theorem truncationMap_eq_map {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ h = map ((d.truncationMap ℒ h).restrictScalars ℚ) := (rfl)
+
 /-- The BCH transition sends an exponential to the exponential of its Lie truncation. -/
 @[simp]
 theorem truncationMap_exp {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
@@ -53,6 +57,27 @@ theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
   ext x
   simp
 
+/-- An element is in the kernel of a BCH transition exactly when its logarithm is in the
+kernel of the corresponding Lie transition. -/
+theorem mem_ker_truncationMap_iff {k l : ℕ} (h : k ≤ l) {b : BCHGroup (d.truncatedLie ℒ l)} :
+    b ∈ (truncationMap d ℒ h).ker ↔ log b ∈ (d.truncationMap ℒ h).ker := by
+  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+    LieSubmodule.mem_restrictScalars]
+
+/-- The logarithm of an element of the successive truncation kernel lies in the Lie center. -/
+theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
+    {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log b ∈ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) :=
+  d.ker_truncationMap_succ_le_center ℒ k ((mem_ker_truncationMap_iff d ℒ (Nat.le_succ k)).mp hb)
+
+/-- Right multiplication by an element of the successive truncation kernel adds its logarithm. -/
+theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
+    (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log (a * b) = log a + log b :=
+  log_mul_of_right_log_mem_center (log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb)
+
 /-- BCH transitions are surjective. -/
 theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
     Function.Surjective (truncationMap d ℒ h) := by
@@ -74,6 +99,14 @@ theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
   rw [truncationMap, truncationMap, truncationMap, ← map_comp, ← LieHom.restrictScalars_comp,
     PositiveDegrees.truncationMap_comp]
 
+variable {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+
+/-- Over `ℚ`, the Lie truncation itself induces the BCH transition. -/
+theorem truncationMap_eq_map_rat (ℒ' : N → Submodule ℚ L')
+    [GradedLieAlgebra ℒ'] [IsPositiveGrading d ℒ'] {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ' h = map (d.truncationMap ℒ' h) := by
+  rw [truncationMap_eq_map, LieHom.restrictScalars_self]
+
 end TauCeti.BCHGroup
 
 namespace TauCeti.PositiveDegrees
@@ -93,5 +126,20 @@ theorem truncationMap_bchLog {k l : ℕ} (h : k ≤ l)
     LieEquiv.coe_toLieHom] using
     (LieHom.congr_fun (d.truncatedRestrictScalarsEquiv_comp_truncationMap ℒ h)
       (BCHGroup.log g)).symm
+
+omit [SMul ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
+/-- A nonidentity element of the truncated group requires a surviving nonzero degree. -/
+theorem nonempty_cutoff_sdiff_zero_of_ne_one {k : ℕ} {a : BCHGroup (d.truncatedLie ℒ k)}
+    (ha : a ≠ 1) :
+    (d.cutoff k \ {0}).Nonempty := by
+  have hlog : BCHGroup.log a ≠ 0 := fun hz => ha <| by
+    rw [← BCHGroup.exp_log a, hz, BCHGroup.exp_zero]
+  have hdec : DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) ≠ 0 := fun hz =>
+    hlog <| (DirectSum.decompose (d.truncatedGrading ℒ k)).injective <|
+      hz.trans (DirectSum.decompose_zero _).symm
+  obtain ⟨n, hn⟩ := DFinsupp.ne_iff.mp hdec
+  refine ⟨n, d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ fun hbot => hn ?_⟩
+  exact Subtype.ext <| (Submodule.mem_bot R).mp
+    (hbot ▸ (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log a) n).property)
 
 end TauCeti.PositiveDegrees

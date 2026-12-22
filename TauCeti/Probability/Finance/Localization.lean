@@ -180,7 +180,7 @@ theorem tendsto_eLpNorm_polynomialGrowth_geometricBrownianMotion
         ⟨geometricBrownianMotion_pos hs μ σ W _ ω, hb n⟩
     exact hCt.tendsto.comp hp
   exact tendsto_Lp_finite_of_tendsto_ae hp hp_top hC
-    (hUI.memLp_of_ae_tendsto hlim) hUI.unifIntegrable hlim
+    (hUI.memLp_of_ae_tendsto hlim (zero_lt_one.trans_le hp).ne') hUI.unifIntegrable hlim
 
 /-- A strongly adapted local martingale with a uniform polynomial bound in a geometric
 Brownian stock stopped at maturity is a true martingale. No path regularity of the local
@@ -196,8 +196,8 @@ theorem martingale_of_locally_martingale_of_geometricBrownianMotion_bound
       |X t ω| ≤ A * (1 + geometricBrownianMotion s μ σ W (min t T) ω ^ p)) :
     Martingale X ℱ P := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨τ, hτ, hM⟩ := hlocal
-  refine hX.martingale_of_uniformIntegrable_stoppedProcess hτ.toIsPreLocalizingSequence
+  obtain ⟨τ, hτ, hM⟩ := locally_iff_stopIndicator.mp hlocal
+  refine hX.martingale_of_uniformIntegrable_stopIndicator hτ.toIsPreLocalizingSequence
     hM le_rfl ENNReal.one_ne_top fun t ↦ ?_
   refine hW.uniformIntegrable_polynomialGrowth_geometricBrownianMotion
     (s := s) (μ := μ) (σ := σ) (A := A) (q := p) hcont le_rfl
@@ -205,7 +205,7 @@ theorem martingale_of_locally_martingale_of_geometricBrownianMotion_bound
     (fun n ↦ ((hM n).integrable t).aestronglyMeasurable)
     (fun _ ↦ ae_of_all _ fun ω ↦ min_le_right _ _) fun n ↦ ?_
   filter_upwards [hbound] with ω hω
-  rw [stoppedProcess_indicator_comm, ← Real.norm_eq_abs]
+  rw [stopIndicator_eq_indicator, ← Real.norm_eq_abs]
   exact (norm_indicator_le_norm_self _ _).trans
     (by simpa only [Real.norm_eq_abs, stoppedProcess] using hω _)
 

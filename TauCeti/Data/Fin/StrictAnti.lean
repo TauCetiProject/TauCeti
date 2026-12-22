@@ -11,8 +11,8 @@ public import Mathlib.Data.Fin.Tuple.Sort
 # Strictly antitone sequences indexed by `Fin n`
 
 A sequence `f : Fin n → α` is strictly antitone when it strictly decreases along the indices.  This
-file records three facts about such sequences, used for beta-numbers of Young diagrams and the Pieri
-rule for Schur polynomials.
+file records facts about such sequences, used for beta-numbers of Young diagrams, the Pieri rule for
+Schur polynomials, and the ordered eigenvalue chambers of random matrices.
 
 Over `ℕ` a strictly antitone sequence drops by at least one at each step, so it drops by at least
 the index gap: `StrictAnti.add_sub_le_nat`.  This is what makes a strictly decreasing sequence of
@@ -24,6 +24,10 @@ Mathlib's decreasing sort `Tuple.sortDesc` (`Function.Injective.strictAnti_sortD
 partial order a permutation with this property is unique (`StrictAnti.perm_eq`): sorting into
 decreasing order is possible and unambiguous.
 
+Reversing the indices with `Fin.revPerm` exchanges the two orders: the strictly decreasing tuples
+are exactly the tuples that become strictly increasing after precomposition with `Fin.revPerm`
+(`TauCeti.setOf_strictMono_comp_revPerm`).
+
 ## Main results
 
 * `StrictAnti.add_sub_le_nat`: a strictly antitone sequence of naturals drops by at least the index
@@ -31,6 +35,8 @@ decreasing order is possible and unambiguous.
 * `Function.Injective.strictAnti_sortDesc`: `Tuple.sortDesc` sorts an injective sequence into
   strictly decreasing order.
 * `StrictAnti.perm_eq`: the sorting permutation is unique.
+* `TauCeti.setOf_strictMono_comp_revPerm`: the strictly decreasing tuples form the strictly
+  increasing chamber of `Fin.revPerm`.
 -/
 
 public section
@@ -61,3 +67,17 @@ theorem StrictAnti.perm_eq [PartialOrder α] {f : Fin n → α} {τ₁ τ₂ : P
     (h₁ : StrictAnti (f ∘ τ₁)) (h₂ : StrictAnti (f ∘ τ₂)) : τ₁ = τ₂ :=
   Equiv.ext <| congrFun <| ((τ₁.injective_comp f).mp h₁.injective).comp_left
     (Tuple.unique_antitone h₁.antitone h₂.antitone)
+
+namespace TauCeti
+
+/-- The strictly decreasing tuples form the strictly increasing chamber of the order-reversing
+permutation `Fin.revPerm`. -/
+theorem setOf_strictMono_comp_revPerm [Preorder α] :
+    {x : Fin n → α | StrictMono (x ∘ Fin.revPerm)} = {x | StrictAnti x} := by
+  ext x
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
+  simp only [Set.mem_ofPred_eq, hrev]
+  refine ⟨fun h a b hab ↦ ?_, fun h a b hab ↦ h (Fin.rev_lt_rev.mpr hab)⟩
+  simpa using h (Fin.rev_lt_rev.mpr hab)
+
+end TauCeti

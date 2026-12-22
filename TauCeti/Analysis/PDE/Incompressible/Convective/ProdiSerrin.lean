@@ -467,7 +467,8 @@ theorem memLp_convectiveFormL_comp_of_memLp (hr : (finrank ℝ E : ℝ≥0∞) <
     .of_two_div_add_eq_one (by exact_mod_cast hq) hθ hqr
   have hg : MemLp (fun t ↦ ‖weakFDerivL E 2 volume (u t)‖ ^ θ * ‖v t‖) 2 ν := by
     simpa only [ENNReal.toReal_ofReal hθ, Pi.mul_def] using
-      (hU.norm_rpow_div (ENNReal.ofReal θ)).mul hv.norm
+      (hU.norm_rpow_div (q := ENNReal.ofReal θ) (.inl two_ne_zero) ENNReal.ofReal_ne_top).mul
+        hv.norm
   obtain ⟨K, hK, hKu⟩ := exists_norm_convectiveFormL_apply_self_le hd hr
   refine hg.of_le_mul (c := K * lpNorm (fun t ↦ (toLpL E 2 volume (u t) :
       Lp E 2 (volume : Measure E))) ∞ ν ^ (1 - θ))

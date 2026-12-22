@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Orbit
 
 /-!
 # The linearized Floer operator on the Sobolev space of the pair of pants
@@ -63,6 +64,17 @@ Floer data only through their values at that point
 equal the pair-of-pants data beyond the height `T`, as do the data of the families that modify the
 pair of pants away from its ends, such as the pair of pants with continuation necks.
 
+**Two structures along an orbit end.** Where `u ∘ φ'_q` is an orbit `x` of `H'_q`, the slice
+defect vanishes, so the zeroth-order part of the end datum is `C_end = -J D_t`, for
+`D_t = dX_{H'_q(t)}(x(t))`, and inverting `a - b J` gives `C(w) = r⁻² (b D_t - a J D_t)` with
+`r² = a² + b²`. The zeroth-order parts of two structures `J`, `J'` there thus differ by
+`r⁻² a (J - J') D_t`, and the coefficient fields on conformal jets differ at `w` by at most
+`(1 + ‖D_t‖ / 2π) ‖J(w, x t) - J'(w, x t)‖`
+(`mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le_of_orbit`). This
+is the case of the positive end chart `φ'_q` of the comparison along an orbit read in any
+holomorphic chart,
+`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit`.
+
 Along a map `u + d`, the operator is the operator along `u` of the data read at the target point
 moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
@@ -85,7 +97,7 @@ public section
 
 noncomputable section
 
-open Set Function Filter MeasureTheory Real TauCeti.ThricePuncturedSphere
+open Set Function Filter MeasureTheory Real Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal
 
@@ -367,6 +379,64 @@ theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndCh
   gcongr
   exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
+
+/-- **Two end structures along an orbit.** Let `u` be, near `ζ = (s, t)` with `s ≥ 2`, the orbit
+`x` of the end Hamiltonian `H'_q` read in the positive end chart `φ'_q`, for the pair-of-pants
+perturbation of period-one `C²` Hamiltonians `H`, and let `u` be differentiable at `w = φ'_q(ζ)`.
+Then the coefficient fields on conformal jets of the cylindrical weight of the linearized operators
+of two structures `J` and `J'` satisfy, at `w`,
+
+`2π ‖M_J(w) - M_{J'}(w)‖ ≤ (2π + ‖D_t‖) ‖J(w, x t) - J'(w, x t)‖`,
+
+where `D_t = dX_{H'_q(t)}(x(t))` is the linearized Hamiltonian vector field along the orbit. -/
+theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le_of_orbit
+    (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) {q : Puncture}
+    (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {J J' : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {x : ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1)
+    (hx : HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H q ζ.2) (x ζ.2)) ζ.2)
+    (hux : u ∘ positiveEndChart q =ᶠ[𝓝 ζ] fun ζ' ↦ x ζ'.2)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
+    2 * π * ‖ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (positiveEndChart q ζ) -
+      ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        (positiveEndChart q ζ)‖ ≤
+      (2 * π + ‖fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q ζ.2)) (x ζ.2)‖) *
+        ‖(J (positiveEndChart q ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap -
+          (J' (positiveEndChart q ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap‖ := by
+  -- This is the comparison along an orbit read in a holomorphic chart, for the chart `φ'_q`, its
+  -- conformal scale `r`, the bound `ρ^(-1/2) ≤ r / 2π` and the end datum `H'_q(t) dt`.
+  have hKH (w : ℂ) (y : V) (hw : 2 ≤ q.endSign * (q.endCoord w).re) :
+      pairOfPantsPerturbation H w y = H q (q.endCoord w).im y • q.endAngularForm w :=
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw y
+  have hK (v : ℂ) : ContDiff ℝ 2 fun y ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y v := by
+    simp only [perturbation_positiveEndChart_eq_mul_of_le hKH hζ]
+    exact contDiff_const.mul (hHs _)
+  have hρ : (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ ≤
+      (2 * π)⁻¹ * positiveEndChartScale q ζ := by
+    rw [positiveEndChartScale_apply, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+    exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
+      (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
+  have h := ω.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback_of_orbit
+    (He := positiveEndHamiltonian H q) (J := J) (J' := J')
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
+    (isComplexLinearMap_fderiv_positiveEndChart q ζ) (sq_positiveEndChartScale q ζ).symm
+    (positiveEndChartScale_pos q ζ) (hK 1) (hK Complex.I)
+    (funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ))
+    (funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)) hx hux
+    hu hρ (by positivity)
+  calc _ ≤ 2 * π * ((1 + (2 * π)⁻¹ *
+        ‖fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q ζ.2)) (x ζ.2)‖) *
+        ‖(J (positiveEndChart q ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap -
+          (J' (positiveEndChart q ζ) (x ζ.2)).toLinearMap.toContinuousLinearMap‖) := by gcongr
+    _ = _ := by field_simp
 
 /-- **The linearized operator along a pair of pants is bounded on `W^{1,2}`.** Let `H_q` be jointly
 `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, let `(J, K_s, K_t)` be Floer

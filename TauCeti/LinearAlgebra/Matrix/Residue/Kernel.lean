@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.KernelDivisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -35,6 +35,8 @@ its determinant:
   `A' = U A` for some `U ∈ GL_n(R)` exactly when `ker Ā = ker Ā'`;
 * `Matrix.exists_residueKer_mul_eq`: right multiplication by `GL_n(R)` moves the kernel of the
   reduction of any square matrix over a local ring to every subspace of the same dimension.
+* `Matrix.residueKer_eq_bot_iff_isUnit_det`: over a local ring, `Ā` is injective exactly when
+  `det A` is a unit.
 
 In lattice terms, `A * B = ϖ • 1` says `ϖ Rⁿ ⊆ A Rⁿ ⊆ Rⁿ`, the lattice `A⁻¹ Rⁿ` lies between `Rⁿ`
 and `ϖ⁻¹ Rⁿ`, and `ker Ā` is its image in `ϖ⁻¹ Rⁿ / Rⁿ ≅ kⁿ`. These are the facts behind the
@@ -105,6 +107,13 @@ theorem residueKer_one : (1 : Matrix ι ι R).residueKer = ⊥ := by
   ext v
   simp [Submodule.mem_bot]
 
+/-- The reduction `Ā` is injective exactly when `det A` is a unit, that is when `A` is invertible
+over `R`. -/
+theorem residueKer_eq_bot_iff_isUnit_det {A : Matrix ι ι R} :
+    A.residueKer = ⊥ ↔ IsUnit A.det := by
+  rw [residueKer_def, LinearMap.ker_eq_bot, coe_mulVecLin, mulVec_injective_iff_isUnit,
+    isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, _root_.isUnit_map_iff]
+
 /-- Left multiplication by `GL_n(R)` does not change the kernel of the reduction. -/
 @[simp]
 theorem residueKer_units_mul (U : GL ι R) (A : Matrix ι ι R) :
@@ -150,35 +159,8 @@ theorem exists_residueKer_mul_eq (A : Matrix ι ι R)
 /-- If `ϖ` generates the maximal ideal, then `ϖ ^ dim ker Ā` divides `det A`. -/
 theorem pow_finrank_residueKer_dvd_det {ϖ : R} (hϖ : maximalIdeal R = Ideal.span {ϖ})
     (A : Matrix ι ι R) : ϖ ^ finrank (ResidueField R) A.residueKer ∣ A.det := by
-  -- after a change of basis `U ∈ GL_n(R)`, the columns of `A U` indexed by a basis of `ker Ā` are
-  -- divisible by `ϖ`
-  -- a set `s` of `dim ker Ā` coordinates and the subspace `W` spanned by their basis vectors
-  have hle : finrank (ResidueField R) A.residueKer ≤ (Finset.univ : Finset ι).card := by
-    have := Submodule.finrank_le A.residueKer
-    rwa [finrank_fintype_fun_eq_card, ← Finset.card_univ] at this
-  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq hle
-  have he := (Pi.basisFun (ResidueField R) ι).linearIndependent.comp ((↑) : s → ι)
-    Subtype.val_injective
-  have hW : finrank (ResidueField R) (Submodule.span (ResidueField R)
-      (Set.range (Pi.basisFun (ResidueField R) ι ∘ ((↑) : s → ι)))) =
-      finrank (ResidueField R) A.residueKer := by
-    rw [finrank_span_eq_card he, Fintype.card_coe, hs]
-  obtain ⟨U, hU⟩ := exists_residueKer_mul_eq A hW
-  -- the columns of `A U` indexed by `s` reduce to zero
-  have hcol (j : ι) (hj : j ∈ s) (i : ι) : ϖ ∣ (A * (U : Matrix ι ι R)) i j := by
-    have hmem : Pi.single j 1 ∈ (A * (U : Matrix ι ι R)).residueKer := by
-      rw [hU, ← Pi.basisFun_apply]
-      exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
-    simpa [-Matrix.map_mul, residue_eq_zero_iff, hϖ, Ideal.mem_span_singleton] using
-      congrFun (mem_residueKer.mp hmem) i
-  have hdvd := prod_dvd_det_of_dvd_row (A * (U : Matrix ι ι R))ᵀ
-    (fun j ↦ if j ∈ s then ϖ else 1) fun j i ↦ by
-      split_ifs with hj
-      · exact hcol j hj i
-      · exact one_dvd _
-  simp only [det_transpose, Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const, hs,
-    det_mul, ← GeneralLinearGroup.val_det_apply] at hdvd
-  exact (Units.dvd_mul_right).mp hdvd
+  rw [residueKer_def]
+  exact pow_finrank_ker_map_dvd_det (IsLocalRing.ker_residue.trans hϖ).le residue_surjective A
 
 end LocalRing
 
@@ -256,7 +238,8 @@ so it is divisible by `ϖ`. -/
 private theorem exists_mul_eq_smul (hϖ : Irreducible ϖ) {A B A' : Matrix ι ι R}
     (h : A * B = ϖ • 1) (hker : A.residueKer ≤ A'.residueKer) :
     ∃ C : Matrix ι ι R, A' * B = ϖ • C := by
-  refine (map_eq_zero_iff_exists_eq_smul (ker_residue.trans hϖ.maximalIdeal_eq)).mp
+  refine (map_eq_zero_iff_exists_eq_smul (f := residue R)
+    (ker_residue.trans hϖ.maximalIdeal_eq)).mp
     (ext fun i j ↦ ?_)
   have h0 := mem_residueKer.mp (hker (mulVec_mem_residueKer hϖ h (Pi.single j 1)))
   rw [mulVec_mulVec, ← Matrix.map_mul] at h0

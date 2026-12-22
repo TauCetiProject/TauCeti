@@ -146,10 +146,14 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   direct sum are the product of the invariants.
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
+* `Representation.subrepresentation_comp`: restricting a subrepresentation along a group
+  homomorphism `φ` agrees with the subrepresentation of `ρ.comp φ`.
 * `Representation.map_subtype_invariants_subrepresentation`,
+  `Representation.subrepresentationInvariantsEquiv`,
   `Representation.map_subtype_invariants_toRepresentation`: the invariants of the restriction to a
   `G`-stable submodule `W` (or a `Subrepresentation` `S`) are `ρ.invariants ⊓ W` (or
-  `ρ.invariants ⊓ S.toSubmodule`); after restricting along `φ : H →* G`
+  `ρ.invariants ⊓ S.toSubmodule`), with the canonical linear equivalence
+  `Representation.subrepresentationInvariantsEquiv`; after restricting along `φ : H →* G`
   (`Representation.map_subtype_invariants_toRepresentation_comp`), they are
   `(ρ.comp φ).invariants ⊓ S.toSubmodule`.
 * `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
@@ -185,6 +189,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Rep.quotientToInvariantsFunctor` is additive.
 * `Rep.invariantsFunctor_map_hom_apply_coe`: the image of an invariant under
   `(invariantsFunctor k G).map f` is its image under `f`.
+* `Rep.epi_of_surjective_invariantsFunctor_bot_map`: a morphism that is surjective on invariants of
+  the trivial subgroup is an epimorphism.
 * `Rep.invariantsFunctor_map_surjective`: when `#G` is invertible in `k`, taking invariants
   preserves surjective morphisms of representations; hence instances saying that it preserves
   epimorphisms, homology and finite colimits.
@@ -407,6 +413,14 @@ theorem mem_invariants_subrepresentation {x : W} :
     x ∈ (ρ.subrepresentation W hW).invariants ↔ (x : V) ∈ ρ.invariants := by
   simp [Subtype.ext_iff]
 
+/-- Restricting a subrepresentation along a group homomorphism `φ` agrees with taking the
+subrepresentation of `ρ.comp φ` on the same submodule `W`. -/
+theorem subrepresentation_comp {H : Type*} [Group H] (φ : H →* G) :
+    (ρ.subrepresentation W hW).comp φ =
+      Representation.subrepresentation (ρ.comp φ) W fun h ↦ hW (φ h) := by
+  ext h x
+  rfl
+
 /-- The invariants of the restriction of `ρ` to a `G`-stable submodule `W` are, as a subspace of
 `V`, the invariant vectors of `ρ` lying in `W`. -/
 theorem map_subtype_invariants_subrepresentation :
@@ -415,6 +429,25 @@ theorem map_subtype_invariants_subrepresentation :
   refine ⟨?_, fun hv ↦ ⟨⟨v, hv.2⟩, (ρ.mem_invariants_subrepresentation hW).2 hv.1, rfl⟩⟩
   rintro ⟨x, hx, rfl⟩
   exact ⟨(ρ.mem_invariants_subrepresentation hW).1 hx, x.property⟩
+
+/-- The inclusion of a `G`-stable submodule `W` identifies the invariants of the subrepresentation
+`ρ.subrepresentation W hW` with `ρ.invariants ⊓ W`. -/
+noncomputable def subrepresentationInvariantsEquiv :
+    (ρ.subrepresentation W hW).invariants ≃ₗ[k] ↥(ρ.invariants ⊓ W) :=
+  (Submodule.equivMapOfInjective W.subtype (Submodule.injective_subtype W) _).trans
+    (LinearEquiv.ofEq _ _ (ρ.map_subtype_invariants_subrepresentation hW))
+
+@[simp]
+theorem coe_subrepresentationInvariantsEquiv_apply
+    (v : (ρ.subrepresentation W hW).invariants) :
+    (ρ.subrepresentationInvariantsEquiv hW v : V) = v :=
+  (rfl)
+
+@[simp]
+theorem coe_coe_subrepresentationInvariantsEquiv_symm_apply
+    (v : ↥(ρ.invariants ⊓ W)) :
+    (((ρ.subrepresentationInvariantsEquiv hW).symm v : W) : V) = v := by
+  rw [← ρ.coe_subrepresentationInvariantsEquiv_apply hW, LinearEquiv.apply_symm_apply]
 
 variable {ρ} in
 /-- The invariants of `S.toRepresentation` for a subrepresentation `S` are, as a subspace of `V`,
@@ -492,6 +525,13 @@ section Quotient
 
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
+
+/-- The quotient representation `ρ.quotientToInvariants S` acts on `S`-invariant vectors at a
+coset `↑g` by `ρ g`. -/
+theorem coe_quotientToInvariants_mk_apply (S : Subgroup G) [S.Normal] (g : G)
+    (v : invariants (ρ.comp S.subtype)) :
+    (ρ.quotientToInvariants S (g : G ⧸ S) v : V) = ρ g v :=
+  (rfl)
 
 /-- **Invariants in stages.** For a normal subgroup `S`, a vector of `V^S` is invariant under
 `G ⧸ S` exactly when it is invariant under `G`: `(V^S)^{G/S} = V^G` as submodules of `V`. -/
@@ -574,7 +614,7 @@ private theorem range_norm_free_eq_invariants (ι : Type*) :
     refine ⟨Finsupp.mapRange (fun a => MonoidAlgebra.single 1 (a.coeff 1)) (by simp) x, ?_⟩
     ext i : 1
     rw [← norm_leftRegular_single_coeff_one (hxi i)]
-    simp only [norm, LinearMap.sum_apply, Finsupp.finsetSum_apply, finsupp_apply_apply,
+    simp only [norm, LinearMap.sum_apply, sum_apply, finsupp_apply_apply,
       Finsupp.mapRange_apply]
 
 /-- **The norm maps onto the invariants of a projective representation.** Let `G` be finite over
@@ -945,6 +985,17 @@ theorem invariantsFunctor_map_hom_apply_coe {k : Type u} {G : Type v} [CommRing 
     {A B : Rep.{w} k G} (f : A ⟶ B) (x : A.ρ.invariants) :
     (((invariantsFunctor k G).map f).hom x : B.ρ.invariants).val = f.hom x :=
   rfl
+
+/-- A morphism of representations that is surjective on the invariants of the trivial subgroup
+is an epimorphism. -/
+theorem epi_of_surjective_invariantsFunctor_bot_map {k : Type u} {G : Type v} [CommRing k] [Group G]
+    {M A : Rep.{w} k G} (f : M ⟶ A)
+    (hf : Function.Surjective ((invariantsFunctor k (⊥ : Subgroup G)).map
+      ((resFunctor (⊥ : Subgroup G).subtype).map f))) : Epi f :=
+  (epi_iff_surjective f).2 fun a ↦ by
+    obtain ⟨v, hv⟩ := hf ⟨a, fun h ↦ by rw [Subsingleton.elim h 1, map_one, one_apply_eq_self]⟩
+    exact ⟨v.val, (resMap_hom_apply _ f v.val).symm.trans
+      ((invariantsFunctor_map_hom_apply_coe _ v).symm.trans (congrArg Subtype.val hv))⟩
 
 section Invertible
 

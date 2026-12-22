@@ -48,11 +48,18 @@ closed under supersets and does not contain `∅`.
   probability that the shares of `T` lie in any set does not depend on the secret.
 * `TauCeti.DistributionScheme.IsCorrectOn.mono`, `TauCeti.DistributionScheme.IsPrivateOn.mono`:
   correctness passes to larger sets, privacy to smaller ones.
+* `TauCeti.DistributionScheme.isPrivateOn_of_measurePreserving`: a scheme is private on `T` when
+  law-preserving bijections of the random strings carry the shares of `T` for any secret to
+  those for any other.
 * `TauCeti.DistributionScheme.subsingleton_of_isCorrectOn_of_isPrivateOn`: a set on which a
   scheme is both correct and private exists only when there is at most one secret.
 * `TauCeti.DistributionScheme.Realizes.isUpperSet`,
   `TauCeti.DistributionScheme.Realizes.empty_notMem`: with at least two secrets, a realized
   family is closed under supersets and does not contain `∅`.
+* `TauCeti.DistributionScheme.card_le_card_share_of_isCorrectOn_of_isPrivateOn`,
+  `TauCeti.DistributionScheme.Realizes.card_le_card_share`: the share-size bound. If a scheme is
+  correct on `insert j T` and private on `T`, in particular if a realized family contains `B` but
+  not `B.erase j`, party `j` has at least as many possible shares as there are secrets.
 * `TauCeti.DistributionScheme.realizes_mapSecret_iff`: relabelling the secrets along a bijection
   does not change the realized families.
 * `TauCeti.DistributionScheme.realizes_single`: the scheme `single i` realizes the family of sets
@@ -65,7 +72,7 @@ closed under supersets and does not contain `∅`.
 
 * A. Beimel, *Secret-sharing schemes: a survey*, Coding and Cryptology (IWCC 2011), LNCS 6639;
   numbering of the author's copy: Definitions 1 and 2 (a distribution scheme, correctness,
-  perfect privacy) and Claim 1 (privacy as independence).
+  perfect privacy), Claim 1 (privacy as independence) and Lemma 2 (the share-size bound).
 -/
 
 open MeasureTheory ProbabilityTheory
@@ -218,6 +225,20 @@ theorem isPrivateOn_empty : D.IsPrivateOn ∅ := by
     funext fun i => absurd i.property (Finset.notMem_empty _)
   simp [h]
 
+/-- A scheme is perfectly private on `T` when, for every two secrets `s₁` and `s₂`, some bijection
+of the random strings preserving their law carries the shares of `T` for `s₁` to those for
+`s₂`. -/
+theorem isPrivateOn_of_measurePreserving
+    (h : ∀ s₁ s₂, ∃ e : D.Rand ≃ D.Rand, MeasurePreserving e D.law D.law ∧
+      ∀ r, D.sharesOn T s₂ (e r) = D.sharesOn T s₁ r) :
+    D.IsPrivateOn T := by
+  intro s₁ s₂ v
+  obtain ⟨e, he, hshares⟩ := h s₁ s₂
+  have hset : {r | D.sharesOn T s₁ r = v} = e ⁻¹' {r | D.sharesOn T s₂ r = v} := by
+    ext r
+    simp [hshares]
+  rw [hset, he.measure_preimage (Set.toFinite _).measurableSet.nullMeasurableSet]
+
 /-- On a set where the scheme is private, the shares of a secret at a random string of positive
 probability are also the shares of any other secret at some random string of positive
 probability. -/
@@ -256,6 +277,33 @@ empty set. -/
 theorem Realizes.empty_notMem [Nontrivial S] {𝒜 : Set (Finset P)} (hD : D.Realizes 𝒜) :
     ∅ ∉ 𝒜 := fun h =>
   not_subsingleton S (subsingleton_of_isCorrectOn_of_isPrivateOn (hD.1 ∅ h) isPrivateOn_empty)
+
+/-! ### The share-size bound -/
+
+/-- If a scheme is correct on `insert j T` and perfectly private on `T`, the share type of party
+`j` has at least as many elements as the set of secrets. -/
+theorem card_le_card_share_of_isCorrectOn_of_isPrivateOn [DecidableEq P] {j : P}
+    (hc : D.IsCorrectOn (insert j T)) (hp : D.IsPrivateOn T) :
+    Nat.card S ≤ Nat.card (D.Share j) := by
+  rcases isEmpty_or_nonempty S with hS | ⟨⟨s₀⟩⟩
+  · simp
+  obtain ⟨r₀, hr₀⟩ := D.exists_law_singleton_ne_zero
+  -- For each secret `s`, a random string `r s` of positive probability at which the shares of
+  -- `T` are those of `s₀` at `r₀`.
+  choose r hr hrT using hp.exists_sharesOn_eq (s₁ := s₀) hr₀
+  -- Equal shares of `j` then give equal shares of `insert j T`, so equal secrets.
+  refine Nat.card_le_card_of_injective (fun s => D.share s (r s) j) fun s₁ s₂ h =>
+    hc.eq_of_sharesOn_eq (hr s₁) (hr s₂) (funext fun ⟨i, hi⟩ => ?_)
+  rcases Finset.mem_insert.1 hi with rfl | hiT
+  · simpa using h
+  · simpa using congrFun ((hrT s₁).trans (hrT s₂).symm) ⟨i, hiT⟩
+
+/-- **The share-size bound.** If a scheme realizes `𝒜`, `B ∈ 𝒜` and `B.erase j ∉ 𝒜`, then the
+share type of party `j` has at least as many elements as the set of secrets. -/
+theorem Realizes.card_le_card_share [DecidableEq P] {𝒜 : Set (Finset P)} (hD : D.Realizes 𝒜)
+    {j : P} (hB : B ∈ 𝒜) (hB' : B.erase j ∉ 𝒜) : Nat.card S ≤ Nat.card (D.Share j) :=
+  card_le_card_share_of_isCorrectOn_of_isPrivateOn
+    ((hD.1 B hB).mono (Finset.insert_erase_subset j B)) (hD.2 _ hB')
 
 /-! ### Relabelling the secrets -/
 

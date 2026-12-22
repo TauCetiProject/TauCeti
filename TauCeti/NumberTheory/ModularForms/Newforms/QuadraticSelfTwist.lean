@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 import TauCeti.NumberTheory.ModularForms.Twist.LevelOne
 
 /-!
@@ -16,6 +17,8 @@ import TauCeti.NumberTheory.ModularForms.Twist.LevelOne
 A nonprincipal quadratic Dirichlet character is a self-twist when the good prime Fourier
 coefficients are unchanged by twisting. The condition survives enlarging its modulus and
 is equivalent to equality with the primitive twist as a function on the upper half-plane.
+A character whose primitive twist fixes the newform has square one, since twisting multiplies the
+nebentypus by its square (`HeckeRing.GL2.Newform.sq_eq_one_of_coe_primitiveTwist_eq`).
 By multiplicativity and the prime-power recurrence, the coefficient condition at the primes
 extends to every index coprime to the level and the modulus.
 
@@ -144,8 +147,8 @@ private theorem primitiveTwistLevel_eq_and_coe_primitiveTwist
   · exact ⟨h.1.symm, h.2.symm⟩
   · ext u
     have he := DFunLike.congr_fun hu (unitsMap (dvd_mul_left M N) u)
-    simp only [MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.comp_apply,
-      MonoidHom.one_apply] at he ⊢
+    simp only [mul_apply, pow_apply, MonoidHom.comp_apply,
+      one_apply] at he ⊢
     rw [he, mul_one]
 
 /-- The primitive twist by a quadratic self-twist has the original level. -/
@@ -172,6 +175,23 @@ theorem isQuadraticSelfTwist_iff_coe_primitiveTwist_eq [NeZero M]
   have he := congrArg (fun F : ℍ → ℂ ↦ (qExpansion 1 F).coeff p) h
   rw [he, mul_comm] at hq
   exact hq.symm
+
+/-- **Self-twists are quadratic.** If the primitive twist of `f` by `ψ` is `f`, then `ψ² = 1`:
+twisting by `ψ` multiplies the nebentypus by `ψ²`. -/
+theorem sq_eq_one_of_coe_primitiveTwist_eq [NeZero M]
+    (h : ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm) : ψ ^ 2 = 1 := by
+  set P := f.primitiveTwistLevel ψ
+  have hPL : P ∣ P * N * M := Dvd.intro (N * M) (by ring)
+  have hNL : N ∣ P * N * M := Dvd.intro (P * M) (by ring)
+  have hML : M ∣ P * N * M := Dvd.intro_left _ rfl
+  have hχ := χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq (f.primitiveTwist ψ) f hPL
+    hNL (S := ∅) fun n _ _ ↦ by rw [h]
+  rw [primitiveTwist_χ_comp_unitsMap f ψ hPL hNL hML] at hχ
+  ext u
+  obtain ⟨v, rfl⟩ := ZMod.unitsMap_surjective hML u
+  have hv := DFunLike.congr_fun hχ v
+  rw [mul_apply, mul_eq_left] at hv
+  simpa [pow_two] using congrArg Units.val hv
 
 /-- Existence of a quadratic self-twist is equivalent to having a nonprincipal quadratic
 primitive twist fixing the underlying holomorphic function. -/

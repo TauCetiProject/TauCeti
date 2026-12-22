@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -43,6 +44,12 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.intervalIntegrable_deriv_of_finiteDimensional` and
   `AbsolutelyContinuousOnInterval.integral_deriv_eq_sub_of_finiteDimensional`: integrability and
   the fundamental theorem for the canonical derivative of such a curve.
+* `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv`: the increment
+  `‖γ b - γ a‖` of such a curve is at most `∫_a^b ‖γ'‖`;
+  `AbsolutelyContinuousOnInterval.norm_sub_le_integral_norm_deriv_of_mem` bounds the difference of
+  any two of its values on `[a, b]` in the same way.
+* `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`: the rectangle rule with an
+  arbitrary node `c ∈ [a, b]`, `‖∫_a^b γ - (b - a) γ c‖ ≤ (b - a) ∫_a^b ‖γ'‖`.
 * `AbsolutelyContinuousOnInterval.eNorm_sub_le_lintegral_deriv`: the increment of such a curve is
   at most the lower integral of the norm of its derivative;
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
@@ -65,8 +72,9 @@ fundamental-theorem results to curves.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
-* `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
-  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
+* `IntervalIntegrable.integral_mul_pow_integral`, `IntervalIntegrable.integral_mul_rpow_integral`:
+  for a real `g` with primitive `G` based at `c`,
+  `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`, also for real exponents `k ≥ 0`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.
 * `TauCeti.abs_integral_norm_mul_abs_pow`: with `Λ s = ∫ r in t₀..s, ‖M r‖`,
   `|∫ s in t₀..t, ‖M s‖ * |Λ s| ^ n| = |Λ t| ^ (n + 1) / (n + 1)`, and
@@ -175,6 +183,43 @@ theorem eNorm_sub_le_lintegral_deriv [FiniteDimensional ℝ F]
   rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional, intervalIntegral.integral_of_le hab,
     restrict_Ioc_eq_restrict_Icc, uIcc_of_le hab]
   exact eNorm_integral_le_lintegral_eNorm _
+
+/-- The increment of an absolutely continuous curve in a finite-dimensional real normed space is
+at most the integral of the norm of its derivative. -/
+theorem norm_sub_le_integral_norm_deriv [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) (hab : a ≤ b) :
+    ‖γ b - γ a‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  rw [← hγ.integral_deriv_eq_sub_of_finiteDimensional]
+  exact intervalIntegral.norm_integral_le_integral_norm hab
+
+/-- Any two values on `[a, b]` of an absolutely continuous curve in a finite-dimensional real
+normed space differ by at most the integral of the norm of its derivative over `[a, b]`. -/
+theorem norm_sub_le_integral_norm_deriv_of_mem [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {u v : ℝ} (hu : u ∈ Icc a b) (hv : v ∈ Icc a b) :
+    ‖γ v - γ u‖ ≤ ∫ t in a..b, ‖deriv γ t‖ := by
+  wlog huv : u ≤ v generalizing u v
+  · rw [norm_sub_rev]
+    exact this hv hu (le_of_not_ge huv)
+  have hγ' := hγ.mono (uIcc_subset_uIcc (Icc_subset_uIcc hu) (Icc_subset_uIcc hv))
+  exact (hγ'.norm_sub_le_integral_norm_deriv huv).trans
+    (intervalIntegral.integral_mono_interval hu.1 huv hv.2
+      (.of_forall fun _ ↦ norm_nonneg _)
+      hγ.intervalIntegrable_deriv_of_finiteDimensional.norm)
+
+/-- **The rectangle rule for an absolutely continuous curve.** Replacing an absolutely continuous
+curve in a finite-dimensional real normed space by its value at any point `c` of `[a, b]` changes
+its integral over `[a, b]` by at most `(b - a) ∫_a^b ‖γ'‖`. -/
+theorem norm_integral_sub_smul_le [FiniteDimensional ℝ F]
+    (hγ : AbsolutelyContinuousOnInterval γ a b) {c : ℝ} (hc : c ∈ Icc a b) :
+    ‖(∫ t in a..b, γ t) - (b - a) • γ c‖ ≤ (b - a) * ∫ t in a..b, ‖deriv γ t‖ := by
+  have hab : a ≤ b := hc.1.trans hc.2
+  have h : (∫ t in a..b, γ t) - (b - a) • γ c = ∫ t in a..b, (γ t - γ c) := by
+    rw [intervalIntegral.integral_sub hγ.continuousOn.intervalIntegrable
+      intervalIntegrable_const, intervalIntegral.integral_const]
+  rw [h, ← abs_of_nonneg (sub_nonneg.2 hab), mul_comm]
+  refine intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦ ?_
+  rw [uIoc_of_le hab] at ht
+  exact hγ.norm_sub_le_integral_norm_deriv_of_mem hc (Ioc_subset_Icc_self ht)
 
 /-- For two absolutely continuous curves with the same left endpoint, their pointwise distance
 is bounded by the `L¹` difference of their velocities over the whole interval. -/
@@ -427,6 +472,27 @@ theorem clm_apply_eq_add_intervalIntegral
 
 end AbsolutelyContinuousOnInterval
 
+/-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, and a real
+exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`, whatever
+the order of `c` and `d`. This is the real-exponent form of
+`IntervalIntegrable.integral_mul_pow_integral`. -/
+theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : ℝ}
+    (hg : IntervalIntegrable g volume c d) {q : ℝ} (hq : 0 ≤ q) :
+    ∫ s in c..d, g s * (∫ u in c..s, g u) ^ q = (∫ u in c..d, g u) ^ (q + 1) / (q + 1) := by
+  -- The chain-rule FTC for `x ↦ x ^ (q + 1)`, which is `C¹` as `q + 1 ≥ 1`, along the primitive.
+  have hq1 : (1 : ℝ) ≤ q + 1 := by linarith
+  have hV : ∀ᵐ s, s ∈ uIoc c d → HasDerivAt (fun s ↦ ∫ u in c..s, g u) (g s) s := by
+    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
+    exact hs (uIoc_subset_uIcc hsI) c left_mem_uIcc
+  have h := (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+    ).integral_fderiv_apply_eq_sub hV (Real.contDiff_rpow_const_of_le (n := 1)
+      (by exact_mod_cast hq1))
+  simp only [fderiv_eq_smul_deriv, Real.deriv_rpow_const, add_sub_cancel_right, smul_eq_mul,
+    mul_left_comm _ (q + 1), intervalIntegral.integral_const_mul, intervalIntegral.integral_same,
+    Real.zero_rpow (by linarith : q + 1 ≠ 0), sub_zero] at h
+  rw [← h]
+  field_simp
+
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This
 is the finite-interval form of `MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`;
@@ -435,21 +501,10 @@ coefficients. -/
 theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : ℝ}
     (hg : IntervalIntegrable g volume c d) (k : ℕ) :
     ∫ s in c..d, g s * (∫ u in c..s, g u) ^ k = (∫ u in c..d, g u) ^ (k + 1) / (k + 1) := by
-  set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
-  have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (k + 1)) c d :=
-    (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
-      (φ := fun x : ℝ ↦ x ^ (k + 1)) fun _ _ ↦ (contDiff_id.pow _).contDiffAt
-  have hderiv : ∀ᵐ s, s ∈ uIoc c d →
-      deriv (fun s ↦ G s ^ (k + 1)) s = (k + 1) * (g s * G s ^ k) := by
-    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
-    rw [((hs (uIoc_subset_uIcc hsI) c left_mem_uIcc).fun_pow (k + 1)).deriv]
-    push_cast
-    ring
-  have h := hpow.integral_deriv_eq_sub
-  rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
-  simp only [G, intervalIntegral.integral_same, zero_pow k.succ_ne_zero, sub_zero] at h
-  rw [← h]
-  field_simp
+  have h := hg.integral_mul_rpow_integral k.cast_nonneg
+  rw [← Nat.cast_one, ← Nat.cast_add] at h
+  simp only [Real.rpow_natCast] at h
+  rwa [Nat.cast_add, Nat.cast_one] at h
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value

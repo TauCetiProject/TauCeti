@@ -122,6 +122,7 @@ theorem toSymmetricSection_convexCombination (g h : ContMDiffRiemannianMetric IB
     (t : unitInterval) :
     (g.convexCombination h t).toSymmetricSection =
       (1 - (t : ℝ)) • g.toSymmetricSection + (t : ℝ) • h.toSymmetricSection := by
+  let _ : ∀ a : B, ContinuousConstSMul ℝ (V a →L[ℝ] ℝ) := fun _ ↦ inferInstance
   ext x : 1
   apply Subtype.ext
   ext v w

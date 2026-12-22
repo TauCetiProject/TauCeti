@@ -29,9 +29,10 @@ depends continuously on `x ∈ s` as soon as `f` is jointly continuous on `s ×�
 at boundary points of `s` (such as the endpoints of a closed interval), where Mathlib's
 `intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'` would require continuity
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
-integrated norms are summable is integrable, and the integrals of a series whose partial sums
-of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
-the paired sum.
+integrated norms are summable is integrable, the integrals of countably many functions whose
+sum of norms has finite integral sum to the integral of their sum, and the integrals of a series
+whose partial sums of norms are dominated, paired with a field of continuous linear maps, sum to
+the integral of the paired sum.
 
 ## Main declarations
 
@@ -71,12 +72,20 @@ the paired sum.
   shells `{0 < w < η k}` tend to `0` as `η k` tends to `0`.
 * `TauCeti.integrable_of_hasSum_of_summable_integral_norm`: an a.e. pointwise sum of integrable
   functions whose integrated norms are summable is integrable.
+* `MeasureTheory.hasSum_integral_of_lintegral_tsum_enorm_ne_top`: for a countable family, the
+  integrals `∫ x, K i x ∂μ` sum to `∫ x, ∑' i, K i x ∂μ` as soon as the sum of the norms has
+  finite integral.
+* `TauCeti.norm_integral_tsum_sub_integral_le`: the integral of an absolutely summable series
+  differs from the integral of one term by at most the sum of the integrated norms of the others.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
   a.e.-strongly measurable functions is a.e.-strongly measurable.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
   by `G` and `‖φ‖ G` is integrable, the integrals `∫ φ(x) (fᵢ(x)) dμ` sum to `∫ φ(x) (F(x)) dμ`.
+* `TendstoUniformlyOn.intervalIntegrable` and `TendstoUniformlyOn.tendsto_intervalIntegral`:
+  uniform limits preserve interval integrability and commute with interval integration
+  for eventually interval-integrable families along nontrivial filters.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
 -/
@@ -111,13 +120,14 @@ theorem _root_.MeasureTheory.aestronglyMeasurable_of_ae_hasSum {ι E : Type*} [C
     (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦ hf i) hF
 
 /-- **Integrability of an a.e. series.** If the integrals of the norms of integrable functions
-`G n` are summable and `g x` is the sum of the `G n x` for almost every `x`, then `g` is
-integrable. Mathlib's `MeasureTheory.hasSum_integral_of_summable_integral_norm` computes the
-integral of `∑' n, G n`; this lemma identifies an a.e. pointwise sum `g` as integrable. When `E` is
-complete the series of the `G n` converges in `L¹`, and the statement also follows from
+`G i` over a countable index type are summable and `g x` is the sum of the `G i x` for almost
+every `x`, then `g` is integrable. Mathlib's
+`MeasureTheory.hasSum_integral_of_summable_integral_norm` computes the integral of `∑' i, G i`;
+this lemma identifies an a.e. pointwise sum `g` as integrable. When `E` is complete the series of
+the `G i` converges in `L¹`, and the statement also follows from
 `MeasureTheory.Lp.ae_eq_of_hasSum_of_ae_hasSum`; the proof here does not use completeness. -/
-theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCommGroup E]
-    {G : ℕ → α → E} {g : α → E} (hG : ∀ n, Integrable (G n) μ)
+theorem integrable_of_hasSum_of_summable_integral_norm {E ι : Type*} [NormedAddCommGroup E]
+    [Countable ι] {G : ι → α → E} {g : α → E} (hG : ∀ n, Integrable (G n) μ)
     (hsum : Summable fun n ↦ ∫ x, ‖G n x‖ ∂μ) (hg : ∀ᵐ x ∂μ, HasSum (fun n ↦ G n x) (g x)) :
     Integrable g μ := by
   have hmeas : AEStronglyMeasurable g μ :=
@@ -134,6 +144,49 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCom
     _ = ENNReal.ofReal (∑' n, ∫ x, ‖G n x‖ ∂μ) :=
       (ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg fun _ ↦ norm_nonneg _) hsum).symm
     _ < ⊤ := ENNReal.ofReal_lt_top
+
+/-- **Term by term integration.** If the sum of the norms of countably many a.e. strongly measurable
+functions `K i` has finite integral, the integrals of the `K i` sum to the integral of
+`∑' i, K i`. -/
+theorem _root_.MeasureTheory.hasSum_integral_of_lintegral_tsum_enorm_ne_top {ι E : Type*}
+    [Countable ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {K : ι → α → E}
+    (hK : ∀ i, AEStronglyMeasurable (K i) μ) (h_fin : ∫⁻ x, ∑' i, ‖K i x‖ₑ ∂μ ≠ ⊤) :
+    HasSum (fun i ↦ ∫ x, K i x ∂μ) (∫ x, ∑' i, K i x ∂μ) := by
+  rw [lintegral_tsum fun i ↦ (hK i).eNorm] at h_fin
+  refine hasSum_integral_of_summable_integral_norm
+    (fun i ↦ ⟨hK i, (hasFiniteIntegral_def _ _).2 (ne_top_of_tsum_ne_top h_fin i).lt_top⟩) ?_
+  simpa only [integral_norm_eq_lintegral_eNorm (hK _)] using ENNReal.summable_toReal h_fin
+
+/-- The norm of the error after removing one integrated term from an integrated series is at most
+the sum of the integrated norms of all other terms, provided those norms are summable and each
+term is integrable. Adapted from TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the
+summation step of `New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
+theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Countable ι] (i₀ : ι) {f : ι → α → E} (hf : ∀ i, Integrable (f i) μ)
+    (hs : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ∫ x, ‖f i x‖ ∂μ) :
+    ‖(∫ x, ∑' i, f i x ∂μ) - ∫ x, f i₀ x ∂μ‖ ≤
+      ∑' i : ({i₀}ᶜ : Set ι), ∫ x, ‖f i x‖ ∂μ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE, sub_self, norm_zero]
+    exact tsum_nonneg fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _
+  have hsAll : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ :=
+    (finite_singleton i₀).summable_compl_iff.mp hs
+  have ht : HasSum (fun i ↦ ∫ x, f i x ∂μ) (∫ x, ∑' i, f i x ∂μ) :=
+    hasSum_integral_of_summable_integral_norm hf hsAll
+  have hn : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ‖∫ x, f i x ∂μ‖ :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
+      (fun i ↦ norm_integral_le_integral_norm (f i)) hs
+  have heq : (∫ x, f i₀ x ∂μ) + (∑' i : ({i₀}ᶜ : Set ι), ∫ x, f i x ∂μ) =
+      ∑' i, ∫ x, f i x ∂μ := by
+    rw [← tsum_singleton i₀ fun i ↦ ∫ x, f i x ∂μ]
+    exact Summable.tsum_add_tsum_compl
+      ((finite_singleton i₀).summable fun i ↦ ∫ x, f i x ∂μ) hn.of_norm
+  rw [← ht.tsum_eq, ← heq, add_sub_cancel_left]
+  exact (norm_tsum_le_tsum_norm hn).trans
+    (hn.tsum_le_tsum (fun i ↦ norm_integral_le_integral_norm (f i)) hs)
 
 /-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `ι` is
 countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are
@@ -543,6 +596,52 @@ theorem tendsto_intervalIntegral_norm_sub_of_dominated {Z F : Type*} [Topologica
         (tendsto_nhdsWithin_iff.2 ⟨hv, Eventually.of_forall hvU⟩)))
 
 end TauCeti
+
+section
+
+open Filter MeasureTheory Topology Interval
+
+variable {ι E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+  {l : Filter ι} {F : ι → ℝ → E} {f : ℝ → E} {a b : ℝ}
+
+/-- A uniform limit on a closed interval is interval integrable if the approximants
+are frequently interval integrable. -/
+theorem TendstoUniformlyOn.intervalIntegrable (h : TendstoUniformlyOn F f l [[a, b]])
+    (hF : ∃ᶠ i in l, IntervalIntegrable (F i) μ a b) : IntervalIntegrable f μ a b := by
+  -- A sequence suffices for measurability even when the filter is not countably generated.
+  choose i hi hdist using fun n : ℕ =>
+    (hF.and_eventually
+      (Metric.tendstoUniformlyOn_iff.mp h (1 / (n + 1 : ℝ)) (by positivity))).exists
+  rw [intervalIntegrable_iff]
+  have hint := fun n => intervalIntegrable_iff.mp (hi n)
+  refine ((hint 0).norm.add
+    (intervalIntegrable_iff.mp (intervalIntegrable_const (c := (1 : ℝ))))).mono' ?_ ?_
+  · apply aestronglyMeasurable_of_tendsto_ae atTop (fun n => (hint n).aestronglyMeasurable)
+    filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    apply tendsto_iff_dist_tendsto_zero.mpr
+    exact squeeze_zero (fun n => dist_nonneg)
+      (fun n => (dist_comm _ _).le.trans (hdist n t (Set.uIoc_subset_uIcc ht)).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+    apply norm_le_norm_add_const_of_dist_le
+    simpa using (hdist 0 t (Set.uIoc_subset_uIcc ht)).le
+
+/-- Uniform convergence on a closed interval implies convergence of the interval integrals
+when the approximants are eventually interval integrable. -/
+theorem TendstoUniformlyOn.tendsto_intervalIntegral [NormedSpace ℝ E]
+    (h : TendstoUniformlyOn F f l [[a, b]]) (hF : ∀ᶠ i in l, IntervalIntegrable (F i) μ a b) :
+    Tendsto (fun i ↦ ∫ t in a..b, F i t ∂μ) l (𝓝 (∫ t in a..b, f t ∂μ)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf := h.intervalIntegrable hF.frequently
+  have hsub := h.sub (TauCeti.tendstoUniformlyOn_const f l [[a, b]])
+  rw [sub_self] at hsub
+  refine tendsto_sub_nhds_zero_iff.mp
+    ((hsub.tendsto_intervalIntegral_nhds_zero (μ := μ)).congr' ?_)
+  filter_upwards [hF] with i hi
+  simp only [Pi.sub_apply, intervalIntegral.integral_sub hi hf]
+
+end
 
 open Filter MeasureTheory Topology Set Function Interval in
 /-- **Integrals along uniformly convergent paths.** If continuous paths `F i` converge uniformly on

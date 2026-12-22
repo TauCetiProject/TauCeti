@@ -6,6 +6,8 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Singular support of wall families
@@ -67,6 +69,38 @@ theorem mem_singularSupport {W : ι → Set V} {x : V} :
   simp only [singularSupport, Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq,
     Set.mem_inter_iff, exists_prop]
 
+section Closure
+
+variable [FiniteDimensional ℝ V]
+
+/-- Away from singular support, closing a wall does not change membership. -/
+theorem mem_closure_iff_of_notMem_singularSupport {W : ι → Set V} {z : V}
+    (hz : z ∉ singularSupport W) (i : ι) : z ∈ closure (W i) ↔ z ∈ W i := by
+  refine ⟨fun h => ?_, fun h => subset_closure h⟩
+  have hfr : z ∉ intrinsicFrontier ℝ (W i) :=
+    fun hf => hz (mem_singularSupport.mpr (Or.inl ⟨i, hf⟩))
+  rw [← closure_sdiff_intrinsicInterior] at hfr
+  exact intrinsicInterior_subset (𝕜 := ℝ) (by_contra fun hi => hfr ⟨h, hi⟩)
+
+/-- Closing all walls does not enlarge the singular support. -/
+theorem singularSupport_closure_subset (W : ι → Set V) :
+    singularSupport (fun i => closure (W i)) ⊆ singularSupport W := by
+  intro z hs
+  by_contra hz
+  have hmem := mem_closure_iff_of_notMem_singularSupport hz
+  rcases mem_singularSupport.mp hs with ⟨i, hfr⟩ | ⟨i, j, hdir, hi, hj⟩
+  · rw [← closure_sdiff_intrinsicInterior, closure_closure] at hfr
+    apply hz
+    refine mem_singularSupport.mpr (Or.inl ⟨i, ?_⟩)
+    rw [← closure_sdiff_intrinsicInterior]
+    exact ⟨hfr.1, fun hi => hfr.2 (intrinsicInterior_mono_of_affineSpan_eq subset_closure
+      (affineSpan_closure (W i)).symm hi)⟩
+  · rw [affineSpan_closure, affineSpan_closure] at hdir
+    exact hz (mem_singularSupport.mpr
+      (Or.inr ⟨i, j, hdir, (hmem i).mp hi, (hmem j).mp hj⟩))
+
+end Closure
+
 /-- Members through a point outside singular support have the same affine span. -/
 theorem affineSpan_eq_of_notMem_singularSupport {W : ι → Set V} {i j : ι} {x : V}
     (hx : x ∉ singularSupport W) (hi : x ∈ W i) (hj : x ∈ W j) :
@@ -106,6 +140,28 @@ theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → 
   rcases mem_singularSupport.mp hx with ⟨j, hj⟩ | ⟨j, k, hne, hj, hk⟩
   · exact mem_singularSupport.mpr (Or.inl ⟨f j, hj⟩)
   · exact mem_singularSupport.mpr (Or.inr ⟨f j, f k, hne, hj, hk⟩)
+
+variable {κ : Type*} {W : ι → Set V} {W' : κ → Set V} in
+/-- Covering each closed wall by pieces of the same affine span can only enlarge the
+singular support.
+
+Adapted from `Mei/Geometry/Convex/Polyhedron/SingularSupport.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0, Mei contributors). -/
+theorem singularSupport_subset_of_wall_cover
+    (hclosed : ∀ j, IsClosed (W j))
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧ W' a ⊆ W j ∧
+      affineSpan ℝ (W' a) = affineSpan ℝ (W j)) :
+    singularSupport W ⊆ singularSupport W' := by
+  intro x hx
+  by_contra hregular
+  rcases mem_singularSupport.mp hx with ⟨j, hxj⟩ | ⟨j, l, hne, hxj, hxl⟩
+  · obtain ⟨a, hxa, hsub, hspan⟩ := hcover j x (intrinsicFrontier_subset (hclosed j) hxj)
+    rw [← intrinsicClosure_sdiff_intrinsicInterior] at hxj
+    exact hxj.2 (intrinsicInterior_mono_of_affineSpan_eq hsub hspan
+      (mem_intrinsicInterior_of_notMem_singularSupport hxa hregular))
+  · obtain ⟨a, hxa, -, hspan⟩ := hcover j x hxj
+    obtain ⟨b, hxb, -, hspan'⟩ := hcover l x hxl
+    exact hregular (mem_singularSupport.mpr (Or.inr ⟨a, b, by rwa [hspan, hspan'], hxa, hxb⟩))
 
 /-- Inside a region, the singular support is determined by the closed walls that meet it. -/
 theorem sdiff_singularSupport_subtype (W : ι → Set V) (U : Set V)

@@ -11,9 +11,14 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 
 /-!
 # Densities on the additive circle
+
+For a map of circles induced by a measurable lift, `AddCircle.map_volume_eq_of_lift` computes
+the pushforward of circle volume by applying the lift on any fundamental interval and projecting
+to the target circle.
 
 Reading an additive-circle point in the chart `[a, a + T)` sends circle volume to
 restricted Lebesgue measure. For a law with density relative to normalized Haar measure,
@@ -21,7 +26,9 @@ the real chart density is the lifted density divided by the period `T`. Composin
 map with the chart `[b, b + T)` shows that reduction modulo `T` into `[b, b + T)` sends Lebesgue
 measure on any interval `(a, a + T]` to Lebesgue measure on `[b, b + T)`
 (`TauCeti.measurePreserving_toIcoMod_restrict_Ioc`); for `T = 1` and `b = 0` this is the
-fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`).
+fractional part (`TauCeti.measurePreserving_fract_restrict_Ioc`). In particular rotation of the
+circle `ℝ / ℤ`, read in the chart `[0, 1)`, preserves Lebesgue measure on `[0, 1)`
+(`TauCeti.measurePreserving_fract_add_restrict_Ico`).
 
 These identities allow cdfs and quantiles of circular laws to be computed in a fixed
 angle chart, with an explicit choice at the seam. Covering `ℝ` by translates of one chart also
@@ -41,9 +48,14 @@ Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`Add
 is jointly measurable and preserves every additively left-invariant measure, such as circle
 volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
 time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
-measure (`AddCircle.measurePreserving_translationFlow`). For the
-normalized Haar measure, the Fourier mode `fourier n` has integral `1` for `n = 0` and `0`
-otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function
+along an orbit of this flow is its integral over the circle
+(`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
+the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
+
+For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
+(`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
+`1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
 -/
 
 public section
@@ -81,6 +93,59 @@ theorem measurePreserving_translationFlow {T : ℝ} (μ : Measure (AddCircle T))
   exact measurePreserving_add_right μ _
 
 variable {T : ℝ} [hT : Fact (0 < T)]
+
+/-- Compute the pushforward of circle volume along a map with a measurable lift `F` by
+pushing Lebesgue measure on `(a, a + T]` along `F` and projecting to the target circle.
+The target period can be arbitrary. -/
+theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : ℝ → ℝ}
+    (hF : Measurable F) (hφ : ∀ x : ℝ, φ x = F x) (a : ℝ) :
+    (volume : Measure (AddCircle T)).map φ =
+      ((volume.restrict (Ioc a (a + T))).map F).map ((↑) : ℝ → AddCircle q) := by
+  have he : φ ∘ ((↑) : ℝ → AddCircle T) = ((↑) : ℝ → AddCircle q) ∘ F := funext hφ
+  have hm : Measurable φ :=
+    measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
+  rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
+    Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
+theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
+    (haarAddCircle (T := T)).real (Metric.closedBall x r) = min T (2 * r) / T := by
+  have hT₀ : 0 < T := hT.out
+  have h : (volume : Measure (AddCircle T)).real (Metric.closedBall x r) = min T (2 * r) := by
+    rw [measureReal_def, volume_closedBall, ENNReal.toReal_ofReal (by positivity)]
+  rw [volume_eq_smul_haarAddCircle, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal hT₀.le] at h
+  rw [← h, mul_div_cancel_left₀ _ hT₀.ne']
+
+section OrbitIntegral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Over one period, the integral of a function along an orbit of the translation flow is its
+integral over the circle. -/
+theorem intervalIntegral_translationFlow_period (f : AddCircle T → E) (x : AddCircle T) :
+    ∫ s in (0 : ℝ)..T, f (translationFlow T s x) = ∫ y, f y := by
+  have h := AddCircle.intervalIntegral_preimage T 0 fun b ↦ f (x + b)
+  rw [zero_add, integral_add_left_eq_self] at h
+  simpa only [translationFlow_apply] using h
+
+/-- The integral of a continuous function `f` along an orbit piece of length `t` of the translation
+flow differs from `t` times the average of `f` by at most `2 * T * ‖f‖`. -/
+theorem norm_intervalIntegral_translationFlow_sub_le [CompleteSpace E] (f : C(AddCircle T, E))
+    (x : AddCircle T) (t : ℝ) :
+    ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • T⁻¹ • ∫ y, f y‖ ≤ 2 * T * ‖f‖ := by
+  have hint (a b : ℝ) : IntervalIntegrable (fun s ↦ f (translationFlow T s x)) volume a b :=
+    (f.continuous.comp' ((translationFlow T).continuous continuous_id'
+      continuous_const)).intervalIntegrable a b
+  have h := TauCeti.PeriodicAveraging.norm_primitive_le hT.out
+    (fun s ↦ by simp only [translationFlow_add_period]) (hint 0 T)
+    (fun s ↦ f.norm_coe_le_norm _) t
+  rwa [TauCeti.PeriodicAveraging.primitive_def,
+    intervalIntegral.integral_sub (hint 0 t) intervalIntegrable_const,
+    intervalIntegral.integral_const, sub_zero, TauCeti.PeriodicAveraging.mean_eq_smul_integral,
+    intervalIntegral_translationFlow_period] at h
+
+end OrbitIntegral
 
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
 `n = 0` and `0` otherwise. -/
@@ -129,6 +194,17 @@ theorem _root_.TauCeti.measurePreserving_fract_restrict_Ioc (a : ℝ) :
   have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
   have h := TauCeti.measurePreserving_toIcoMod_restrict_Ioc (T := 1) a 0
   rwa [zero_add, funext (toIcoMod_zero_one (α := ℝ))] at h
+
+/-- **Rotation of `[0, 1)` is measure preserving**: rotation of the circle `ℝ / ℤ`, read in the
+chart `[0, 1)`, by any real `s`, `t ↦ fract (t + s)`, preserves Lebesgue measure on `[0, 1)`. -/
+theorem _root_.TauCeti.measurePreserving_fract_add_restrict_Ico (s : ℝ) :
+    MeasurePreserving (fun t ↦ Int.fract (t + s)) (volume.restrict (Ico (0 : ℝ) 1))
+      (volume.restrict (Ico (0 : ℝ) 1)) := by
+  have h := (measurePreserving_add_right volume s).restrict_preimage
+    (measurableSet_Ioc (a := s) (b := s + 1))
+  rw [preimage_add_const_Ioc, sub_self, add_sub_cancel_left,
+    ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at h
+  exact (TauCeti.measurePreserving_fract_restrict_Ioc s).comp h
 
 /-- A set of the additive circle is null exactly when its preimage in `ℝ` is null. -/
 theorem volume_preimage_coe_eq_zero_iff {s : Set (AddCircle T)} :
