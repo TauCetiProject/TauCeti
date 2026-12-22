@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
-public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Topology.ContinuousMap.ExtendZero
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -49,17 +48,8 @@ open scoped ENNReal
 
 namespace ContinuousMap
 
-variable {X F : Type*} [TopologicalSpace X]
-
-variable {Ω : Opens X} [NormedAddCommGroup F] [MeasurableSpace X] [OpensMeasurableSpace X]
-  [CompactSpace (closure (Ω : Set X))]
-
-/-- The sup norm bounds the extension by zero almost everywhere on `Ω`. -/
-theorem ae_norm_extendZero_le (μ : Measure X) (u : C(closure (Ω : Set X), F)) :
-    ∀ᵐ x ∂μ.restrict (Ω : Set X), ‖u.extendZero x‖ ≤ ‖u‖ := by
-  filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
-  rw [u.extendZero_of_mem (subset_closure hx)]
-  exact u.norm_coe_le_norm _
+variable {X F : Type*} [TopologicalSpace X] {Ω : Opens X} [NormedAddCommGroup F]
+  [MeasurableSpace X] [OpensMeasurableSpace X] [CompactSpace (closure (Ω : Set X))]
 
 variable [SecondCountableTopologyEither X F] (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
   (p : ℝ≥0∞)
@@ -68,7 +58,7 @@ variable [SecondCountableTopologyEither X F] (μ : Measure X) [IsFiniteMeasureOn
 theorem memLp_extendZero (u : C(closure (Ω : Set X), F)) :
     MemLp u.extendZero p (μ.restrict (Ω : Set X)) :=
   .of_bound ((u.continuousOn_extendZero.mono subset_closure).aestronglyMeasurable
-    Ω.isOpen.measurableSet) ‖u‖ (ae_norm_extendZero_le μ u)
+    Ω.isOpen.measurableSet) ‖u‖ (.of_forall u.norm_extendZero_le)
 
 variable [Fact (1 ≤ p)]
 
@@ -89,8 +79,8 @@ def closureToLp : C(closure (Ω : Set X), F) →L[𝕜] Lp F p (μ.restrict (Ω 
         exact MemLp.toLp_const_smul _ _ }
     ((μ.restrict (Ω : Set X)).real univ ^ p.toReal⁻¹) fun u ↦ by
       refine Lp.norm_le_of_ae_bound (norm_nonneg u) ?_
-      filter_upwards [(memLp_extendZero μ p u).coeFn_toLp, ae_norm_extendZero_le μ u] with x h h₁
-      exact (congrArg _ h).trans_le h₁
+      filter_upwards [(memLp_extendZero μ p u).coeFn_toLp] with x h
+      exact (congrArg _ h).trans_le (u.norm_extendZero_le x)
 
 /-- The class of `u` is represented by the extension of `u` by zero. -/
 theorem coeFn_closureToLp (u : C(closure (Ω : Set X), F)) :

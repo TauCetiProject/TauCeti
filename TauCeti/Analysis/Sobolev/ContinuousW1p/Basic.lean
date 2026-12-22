@@ -35,6 +35,7 @@ here.
 ## Main definitions
 
 * `TauCeti.ContinuousW1p`: the space `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`.
+* `TauCeti.ContinuousW1p.mk`: the element given by a continuous function and a weak derivative.
 * `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
 * `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
 
@@ -80,6 +81,26 @@ variable {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E}
 theorem hasWeakFDerivOn (u : ContinuousW1p μ Ω p F) :
     HasWeakFDerivOn μ Ω (WeakDerivStep.prev _ u).extendZero (WeakDerivStep.weakFDeriv _ u) :=
   (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).congr_ae (ContinuousMap.coeFn_closureToLp μ p ℝ _)
+
+/-- The element of `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)` given by a continuous function on the closure
+of `Ω` and a weak derivative of it in `Lᵖ(Ω)`. -/
+def mk (u : C(closure (Ω : Set E), F)) (D : Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E)))
+    (h : HasWeakFDerivOn μ Ω u.extendZero D) : ContinuousW1p μ Ω p F :=
+  WeakDerivStep.mk _ u D (h.congr_ae (ContinuousMap.coeFn_closureToLp μ p ℝ u).symm)
+
+/-- The continuous function of the element given by `u` and `D` is `u`. -/
+@[simp]
+theorem prev_mk (u : C(closure (Ω : Set E), F))
+    (D : Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E))) (h : HasWeakFDerivOn μ Ω u.extendZero D) :
+    prev _ (mk u D h) = u :=
+  WeakDerivStep.prev_mk _ _ _ _
+
+/-- The weak derivative of the element given by `u` and `D` is `D`. -/
+@[simp]
+theorem weakFDeriv_mk (u : C(closure (Ω : Set E), F))
+    (D : Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E))) (h : HasWeakFDerivOn μ Ω u.extendZero D) :
+    weakFDeriv _ (mk u D h) = D :=
+  WeakDerivStep.weakFDeriv_mk _ _ _ _
 
 /-! ### Elements with values in a set -/
 

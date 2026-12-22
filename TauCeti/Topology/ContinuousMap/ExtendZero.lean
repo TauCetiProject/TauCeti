@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.Algebra
+public import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
@@ -24,6 +24,7 @@ continuous.
 ## Main results
 
 * `ContinuousMap.continuousOn_extendZero`: the extension by zero is continuous on the set.
+* `ContinuousMap.norm_extendZero_le`: on a compact set, the sup norm bounds the extension by zero.
 -/
 
 public section
@@ -48,6 +49,7 @@ theorem extendZero_apply [Zero F] (u : C(s, F)) (x : s) : u.extendZero x = u x :
   u.extendZero_of_mem x.property
 
 /-- Outside the set the extension by zero vanishes. -/
+@[simp]
 theorem extendZero_of_notMem [Zero F] (u : C(s, F)) {x : X} (hx : x ∉ s) : u.extendZero x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
@@ -83,5 +85,13 @@ theorem extendZero_smul {M : Type*} [Zero F] [SMulZeroClass M F] [ContinuousCons
 /-- The extension by zero is continuous on the set. -/
 theorem continuousOn_extendZero [Zero F] (u : C(s, F)) : ContinuousOn u.extendZero s :=
   u.continuous.continuousOn_extend_subtypeVal 0
+
+/-- The sup norm of a continuous function on a compact set bounds its extension by zero. -/
+theorem norm_extendZero_le {F : Type*} [SeminormedAddCommGroup F] [CompactSpace s] (u : C(s, F))
+    (x : X) : ‖u.extendZero x‖ ≤ ‖u‖ := by
+  by_cases hx : x ∈ s
+  · rw [u.extendZero_of_mem hx]
+    exact u.norm_coe_le_norm _
+  · simp [hx]
 
 end ContinuousMap

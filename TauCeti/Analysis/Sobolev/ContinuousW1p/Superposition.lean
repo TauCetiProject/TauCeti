@@ -64,7 +64,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set TopologicalSpace Topology
-open ContinuousMap (closureToLp coeFn_closureToLp extendZero_of_mem)
+open ContinuousMap (closureToLp extendZero_of_mem)
 open scoped ContDiff ENNReal
 
 namespace TauCeti.ContinuousW1p
@@ -133,7 +133,7 @@ private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
 
 private theorem hasWeakFDerivOn_compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
-    HasWeakFDerivOn μ Ω (closureToLp μ p ℝ (compAlong f u hf)) (compFDeriv f u hf) := by
+    HasWeakFDerivOn μ Ω (compAlong f u hf).extendZero (compFDeriv f u hf) := by
   have huc := (prev _ u).continuousOn_extendZero.mono subset_closure
   have hW : IsOpen {y | ContDiffAt ℝ 1 f y} := isOpen_setOf_contDiffAt (by simp)
   refine (((hasWeakFDerivOn u).contDiffOn_comp huc hW
@@ -141,9 +141,8 @@ private theorem hasWeakFDerivOn_compAlong (f : F → G) (u : ContinuousW1p μ Ω
       (coeFn_compFDeriv f u hf).symm
   · rw [extendZero_of_mem _ (subset_closure hx)]
     exact hf _
-  · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
-      coeFn_closureToLp μ p ℝ (compAlong f u hf)] with x hx h
-    rw [h, extendZero_of_mem _ (subset_closure hx), extendZero_of_mem _ (subset_closure hx),
+  · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
+    rw [extendZero_of_mem _ (subset_closure hx), extendZero_of_mem _ (subset_closure hx),
       compAlong_apply]
 
 open scoped Classical in
@@ -152,10 +151,10 @@ open scoped Classical in
 otherwise the value is `0`. -/
 def superposition (f : F → G) (u : ContinuousW1p μ Ω p F) : ContinuousW1p μ Ω p G :=
   if hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x) then
-    WeakDerivStep.mk _ _ _ (hasWeakFDerivOn_compAlong f u hf) else 0
+    mk _ _ (hasWeakFDerivOn_compAlong f u hf) else 0
 
 /-- The superposition operator of `f` vanishes at `u` when `f` is not `C¹` at some value of `u`. -/
-theorem superposition_of_not_contDiffAt {f : F → G} {u : ContinuousW1p μ Ω p F}
+theorem superposition_zero_of_not_contDiffAt {f : F → G} {u : ContinuousW1p μ Ω p F}
     (hf : ¬ ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) : superposition f u = 0 := by
   rw [superposition, dite_eq_right hf]
 
@@ -311,11 +310,9 @@ theorem superposition_continuousLinearMap (L : F →L[ℝ] G) (u : ContinuousW1p
 variable (μ Ω p F) in
 /-- The map `x ↦ (x, 0)`. -/
 private def idProdZero : ContinuousW1p μ Ω p (E × F) :=
-  WeakDerivStep.mk _ ⟨fun x ↦ (x, 0), by fun_prop⟩
-    ((memLp_const (ContinuousLinearMap.inl ℝ E F)).toLp _)
-    (((hasWeakFDerivOn_of_eqOn_continuousLinearMap fun x hx ↦ by
-      simp [extendZero_of_mem _ (subset_closure hx)]).congr_ae
-        (coeFn_closureToLp μ p ℝ _).symm).congr_ae_deriv (MemLp.coeFn_toLp _).symm)
+  mk ⟨fun x ↦ (x, 0), by fun_prop⟩ ((memLp_const (ContinuousLinearMap.inl ℝ E F)).toLp _)
+    ((hasWeakFDerivOn_of_eqOn_continuousLinearMap fun x hx ↦ by
+      simp [extendZero_of_mem _ (subset_closure hx)]).congr_ae_deriv (MemLp.coeFn_toLp _).symm)
 
 /-- **The map** `x ↦ (x, u x)` for an element `u` of `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`. -/
 def idProd (u : ContinuousW1p μ Ω p F) : ContinuousW1p μ Ω p (E × F) :=
