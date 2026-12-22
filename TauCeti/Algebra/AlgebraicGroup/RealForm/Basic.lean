@@ -269,19 +269,13 @@ theorem isClosedEmbedding_realPointsHom : Topology.IsClosedEmbedding F.realPoint
 /-- **The real points of a real form are the points fixed by its conjugation.** -/
 theorem mem_range_realPointsHom_iff {x : WithConv (H →ₐ[ℂ] ℂ)} :
     x ∈ Set.range F.realPointsHom ↔ F.conjugation x = x := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact F.point_ext fun a ↦ by simp
-  · intro hx
-    have hreal (a : F.coordinateRing) :
-        (F.pointsEquiv x).ofConv a ∈ (Algebra.ofId ℝ ℂ).range := by
-      obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp
-        ((F.conjugation_apply_equiv_one_tmul x a).symm.trans (by rw [hx]))
-      exact (AlgHom.mem_range _).mpr
-        ⟨r, by rw [Algebra.ofId_apply, Complex.coe_algebraMap, pointsEquiv_apply, hr]⟩
-    obtain ⟨y, hy⟩ :=
-      (AlgHom.mem_mrange_mapValue_iff (φ := Algebra.ofId ℝ ℂ) Complex.ofReal_injective).mpr hreal
-    exact ⟨y, F.pointsEquiv.injective (by rw [pointsEquiv_realPointsHom, hy])⟩
+  have hτ : {z : ℂ | (Complex.conjCAE : ℂ →ₐ[ℝ] ℂ) z = z} = Set.range (Algebra.ofId ℝ ℂ) := by
+    ext z
+    simpa [eq_comm] using Complex.conj_eq_iff_real
+  rw [conjugation, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.symm_apply_eq,
+    ContinuousMulEquiv.trans_apply, ContinuousAlgEquiv.mapValueContinuousMulEquiv_apply,
+    ← AlgHom.mem_mrange_mapValue_iff_mapValue_eq Complex.ofReal_injective hτ]
+  exact exists_congr fun y ↦ by rw [← pointsEquiv_realPointsHom, F.pointsEquiv.injective.eq_iff]
 
 /-- The conjugation of a real form fixes its real points. -/
 @[simp]
