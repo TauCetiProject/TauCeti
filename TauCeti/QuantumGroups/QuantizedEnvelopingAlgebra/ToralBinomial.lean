@@ -51,8 +51,9 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   [b-s] [K_y; c-1 choose s+1] + [K_y; c-1 choose s] [K_y; c+b-s choose 1]`, when
   `u^(s+1) ≠ u^(-(s+1))`.
 * `toralBinomial_smul_of_k_smul_zpow`: for `a = v^N`, `[K_y; c choose m]` acts by the signed
-  Gaussian `[N + c choose m]_v`; `toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow` is the
-  version for `Kᵢ` and binomials in `vᵢ`.
+  Gaussian `[N + c choose m]_v` when `[m]_v! ≠ 0`;
+  `toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow` is the version for `Kᵢ` and binomials in
+  `vᵢ`, when `[m]! ≠ 0` in `vᵢ`.
 
 ## References
 
