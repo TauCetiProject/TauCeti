@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.PrimeCounting
 
 import Mathlib.Data.Nat.Cast.SetInterval
+import Mathlib.Order.Interval.Finset.Floor
 import TauCeti.Analysis.SumIntegralComparisons.AbsolutelyContinuous
 import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.SelbergSieve.Legendre
@@ -99,11 +100,6 @@ private theorem weightedSieve_nu_apply (d : ℕ) :
 
 variable {f a b}
 
-/-- A natural number in `[⌈a⌉₊, ⌊b⌋₊]` lies in `[a, b]`, for `0 ≤ b`. -/
-private theorem mem_Icc_of_mem_Icc (hb : 0 ≤ b) {n : ℕ} (hn : n ∈ Icc ⌈a⌉₊ ⌊b⌋₊) :
-    (n : ℝ) ∈ Set.Icc a b :=
-  ⟨Nat.ceil_le.1 (mem_Icc.1 hn).1, (Nat.le_floor_iff hb).1 (mem_Icc.1 hn).2⟩
-
 /-- The sifted sum of the weighted sieve is the sum of `f` over the members of the progression
 in `[a, b]` coprime to `P(z, k)`. -/
 private theorem siftedSum_weightedSieve (hb : 0 ≤ b) (hf0 : ∀ t ∈ Set.Icc a b, 0 ≤ f t) :
@@ -113,7 +109,8 @@ private theorem siftedSum_weightedSieve (hb : 0 ≤ b) (hf0 : ∀ t ∈ Set.Icc 
   rw [BoundingSieve.siftedSum, ← sum_filter, weightedSieve_support, weightedSieve_prodPrimes,
     filter_filter]
   exact sum_congr rfl fun n hn ↦ by
-    rw [weightedSieve_weights, max_eq_left (hf0 _ (mem_Icc_of_mem_Icc hb (mem_filter.1 hn).1))]
+    rw [weightedSieve_weights,
+      max_eq_left (hf0 _ ((Nat.cast_mem_Icc_iff hb).2 (mem_filter.1 hn).1))]
 
 /-- The remainders of the weighted sieve at the divisors of `P(z, k)` are at most `M + V`, by
 Büthe's remainder estimate. -/
@@ -134,7 +131,7 @@ private theorem abs_rem_weightedSieve_le (hf : AbsolutelyContinuousOnInterval f 
     refine sum_congr (filter_congr fun n _ ↦ ?_) fun n hn ↦ ?_
     · simp [Int.natCast_modEq_iff, Int.natCast_dvd_natCast]
     · rw [weightedSieve_weights, Nat.castEmbedding_apply, Int.cast_natCast,
-        max_eq_left (hf0 _ (mem_Icc_of_mem_Icc hb (mem_filter.1 hn).1))]
+        max_eq_left (hf0 _ ((Nat.cast_mem_Icc_iff hb).2 (mem_filter.1 hn).1))]
   have h := hf.abs_inv_mul_integral_sub_sum_filter_modEq_dvd_le hab hM
     (TauCeti.Nat.coprime_of_dvd_prod_primesLE_filter hd).symm ℓ
   rw [BoundingSieve.rem, hsum, weightedSieve_nu_apply, weightedSieve_totalMass, abs_sub_comm]
