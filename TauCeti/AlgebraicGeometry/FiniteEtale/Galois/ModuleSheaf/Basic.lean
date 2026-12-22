@@ -79,6 +79,13 @@ noncomputable def galoisModuleSheaf :
     Sheaf (Scheme.smallEtaleTopology (Spec (.of K))) (ModuleCat.{u} Λ) :=
   (jointlySurjectiveSheafEquiv K Ω (ModuleCat.{u} Λ)).inverse.obj (ContAction.moduleSheaf ρ)
 
+/-- `galoisModuleSheaf K Ω ρ` is the sheaf of `Gal(Ω/K)`-maps into `ρ`, transported along
+`jointlySurjectiveSheafEquiv`. -/
+theorem galoisModuleSheaf_def :
+    galoisModuleSheaf K Ω ρ =
+      (jointlySurjectiveSheafEquiv K Ω (ModuleCat.{u} Λ)).inverse.obj (ContAction.moduleSheaf ρ) :=
+  (rfl)
+
 /-- **Sections of the étale sheaf of a Galois representation over Galois sets.** Over the finite
 étale `K`-scheme corresponding to a finite continuous `Gal(Ω/K)`-set, the sections of
 `galoisModuleSheaf K Ω ρ` are the `Gal(Ω/K)`-maps from it into `ρ`, naturally. -/

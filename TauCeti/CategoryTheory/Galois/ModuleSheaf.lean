@@ -37,6 +37,8 @@ discrete and `M ≠ 0` it has a nonzero section over the left regular `G`-set
 * `ContAction.modulePresheafObjEquivOfBijective`: over a finite `G`-set on which `G` acts simply
   transitively, evaluation at a point identifies `G`-maps into `ρ` with `M`.
 * `ContAction.modulePresheafObjEquivInvariants`: sections over a terminal `G`-set are invariants.
+* `ContAction.modulePresheafMap f`: the map of presheaves given by composing `G`-maps with an
+  intertwining map `f`.
 
 ## Main results
 
@@ -164,6 +166,51 @@ noncomputable def modulePresheafCompForgetIso :
       left_inv _ := rfl
       right_inv _ := rfl }) fun _ ↦ rfl
 
+/-- Under `modulePresheafCompForgetIso`, a section keeps its values. -/
+@[simp]
+theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : ContAction FintypeCat.{u} G)
+    (φ : (modulePresheaf ρ).obj (op S)) (s : (fiberFunctor G).obj S) :
+    homPresheafObjEquiv ρ.toAction S ((modulePresheafCompForgetIso ρ).hom.app (op S) φ) s =
+      (modulePresheafObjEquiv ρ S φ).val s :=
+  (rfl)
+
+section Map
+
+variable {ρ} {M' M'' : Type u} [AddCommGroup M'] [Module Λ M'] [AddCommGroup M''] [Module Λ M'']
+  {ρ' : Representation Λ G M'} {ρ'' : Representation Λ G M''}
+
+/-- An intertwining map of representations acts on `G`-maps into them by composition. -/
+def modulePresheafMap (f : ρ.IntertwiningMap ρ') : modulePresheaf ρ ⟶ modulePresheaf ρ' where
+  app S := ModuleCat.ofHom <|
+    ((f.toLinearMap.compLeft _).comp (equivariantMaps ρ S.unop).subtype).codRestrict
+      (equivariantMaps ρ' S.unop) fun φ ↦ (mem_equivariantMaps ρ' _).2 fun g s ↦ by
+        simpa [(mem_equivariantMaps ρ _).1 φ.property] using
+          LinearMap.congr_fun (f.isIntertwining' g) (φ.val s)
+  naturality _ _ _ := rfl
+
+/-- `modulePresheafMap f` composes `G`-maps with `f`. -/
+@[simp]
+theorem modulePresheafObjEquiv_modulePresheafMap_app (f : ρ.IntertwiningMap ρ')
+    (S : ContAction FintypeCat.{u} G) (φ : (modulePresheaf ρ).obj (op S))
+    (s : (fiberFunctor G).obj S) :
+    (modulePresheafObjEquiv ρ' S ((modulePresheafMap f).app (op S) φ)).val s =
+      f ((modulePresheafObjEquiv ρ S φ).val s) :=
+  (rfl)
+
+variable (ρ) in
+/-- The identity intertwining map induces the identity. -/
+@[simp]
+theorem modulePresheafMap_id :
+    modulePresheafMap (Representation.IntertwiningMap.id ρ) = 𝟙 (modulePresheaf ρ) :=
+  (rfl)
+
+/-- `modulePresheafMap` is compatible with composition. -/
+theorem modulePresheafMap_comp (f : ρ.IntertwiningMap ρ') (f' : ρ'.IntertwiningMap ρ'') :
+    modulePresheafMap (f'.comp f) = modulePresheafMap f ≫ modulePresheafMap f' :=
+  (rfl)
+
+end Map
+
 /-- **`G`-maps into a representation form a sheaf of modules.** For a representation `ρ` of `G`
 on a `Λ`-module, the `G`-equivariant maps into it form a sheaf of `Λ`-modules on finite
 continuous `G`-sets for the jointly surjective topology. -/
@@ -176,6 +223,7 @@ theorem isSheaf_modulePresheaf [IsTopologicalGroup G] :
 
 /-- The `G`-equivariant maps into a representation `ρ`, as a sheaf of `Λ`-modules on finite
 continuous `G`-sets for the jointly surjective topology. -/
+@[expose]
 noncomputable def moduleSheaf [IsTopologicalGroup G] :
     Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) :=
   ⟨modulePresheaf ρ, isSheaf_modulePresheaf ρ⟩
