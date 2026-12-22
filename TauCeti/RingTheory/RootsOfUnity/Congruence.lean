@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
@@ -16,7 +17,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.Multiplicity
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.Data.Nat.Prime.Basic
 
 /-!

@@ -26,6 +26,9 @@ sums `∑ᵢ t ^ mᵢ q ^ nᵢ` for two such elements `t` and `q`.
 * `Commute.add_pow_eq_sum_add_pow_mul` splits the expansion at degree `n` in a semiring.
 * `TauCeti.one_add_pow_eq_one_add_mul_add_sq_mul` gives the terms of degrees zero and one in
   `(1 + x) ^ m` and the cofactor of `x ^ 2`.
+* `TauCeti.geom_sum_one_add_eq_sum_add_pow_mul`: the `k`-th order truncation of
+  `∑_{j < r} (1 + x) ^ j` in any semiring, and its second-order case
+  `TauCeti.geom_sum_one_add_eq_add_choose_mul_add_sq_mul`.
 * `Commute.pow_dvd_add_pow_sub_sum`: `x ^ n` divides
   `(x + y) ^ m - ∑_{k < n} C(m, k) x ^ k y ^ (m - k)` when `x` and `y` commute.
 * `TauCeti.pow_three_dvd_pow_sub`: if `q ≡ 1 + x h + y h²` modulo `h³`, then
@@ -45,13 +48,11 @@ theorem Commute.add_pow_eq_sum_add_pow_mul {R : Type*} [Semiring R] {x y : R} (h
     (n m : ℕ) :
     (x + y) ^ m = (∑ k ∈ range n, x ^ k * y ^ (m - k) * (m.choose k : R)) +
       x ^ n * ∑ k ∈ Ico n (m + 1), x ^ (k - n) * y ^ (m - k) * (m.choose k : R) := by
-  have hc (i j : ℕ) : Commute (y ^ (m - i) * (m.choose i : R)) (x ^ j) :=
-    (h.symm.pow_pow _ _).mul_left (Nat.cast_commute _ _)
   rw [h.add_pow]
-  simpa only [mul_assoc, (hc _ _).eq] using
-    TauCeti.sum_range_mul_pow_eq_sum_add_pow_mul (x := x) (n := m + 1) (k := n)
-      (c := fun i ↦ y ^ (m - i) * (m.choose i : R)) (fun i _ ↦ hc i n) fun i hi ↦ by
-        rw [Nat.choose_eq_zero_of_lt (mem_Ico.mp hi).1, Nat.cast_zero, mul_zero]
+  simp_rw [mul_assoc]
+  exact TauCeti.sum_range_pow_mul_eq_sum_add_pow_mul
+    (c := fun i ↦ y ^ (m - i) * (m.choose i : R)) fun i hi ↦ by
+      rw [Nat.choose_eq_zero_of_lt (mem_Ico.mp hi).1, Nat.cast_zero, mul_zero]
 
 /-- **The truncated binomial expansion**: if `x` and `y` commute in a ring, then `x ^ n` divides the
 difference of `(x + y) ^ m` and the terms of its binomial expansion of degree less than `n`
@@ -73,6 +74,35 @@ theorem one_add_pow_eq_one_add_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (
     sum_range_one]
   simp only [one_pow, mul_one, Nat.cast_comm, Nat.choose_zero_right, Nat.choose_one_right,
     pow_zero, pow_one, Nat.cast_one]
+
+/-- The `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
+`∑_{j < r} (1 + x) ^ j = ∑_{i < k} C(r, i + 1) x ^ i + x ^ k ∑_{k ≤ i < r} C(r, i + 1) x ^ (i - k)`.
+-/
+theorem geom_sum_one_add_eq_sum_add_pow_mul {A : Type*} [Semiring A] (x : A) (r k : ℕ) :
+    ∑ j ∈ range r, (1 + x) ^ j = (∑ i ∈ range k, (r.choose (i + 1) : A) * x ^ i) +
+      x ^ k * ∑ i ∈ Ico k r, (r.choose (i + 1) : A) * x ^ (i - k) := by
+  -- Pad the tail to the common upper bound r before summing over j.
+  have hterm (j : ℕ) (hj : j ∈ range r) :
+      (1 + x) ^ j = (∑ i ∈ range k, x ^ i * (j.choose i : A)) +
+        x ^ k * ∑ i ∈ Ico k r, x ^ (i - k) * (j.choose i : A) := by
+    rw [add_comm 1 x, (Commute.one_right x).add_pow_eq_sum_add_pow_mul k j]
+    simp only [one_pow, mul_one]
+    congr 2
+    refine sum_subset (Ico_subset_Ico_right (mem_range.mp hj)) fun i hi hni ↦ ?_
+    rw [mem_Ico] at hi hni
+    rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
+  rw [sum_congr rfl hterm, sum_add_distrib, ← mul_sum]
+  congr 1 <;> rw [sum_comm] <;>
+    simp_rw [← mul_sum, ← Nat.cast_sum, Nat.sum_range_choose_right, Nat.cast_comm]
+
+/-- The second-order expansion of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
+`∑_{j < r} (1 + x) ^ j = r + C(r, 2) * x + x ^ 2 * ∑_{2 ≤ i < r} C(r, i + 1) x ^ (i - 2)`. -/
+theorem geom_sum_one_add_eq_add_choose_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (r : ℕ) :
+    ∑ j ∈ range r, (1 + x) ^ j = (r : A) + (r.choose 2 : A) * x +
+      x ^ 2 * ∑ i ∈ Ico 2 r, (r.choose (i + 1) : A) * x ^ (i - 2) := by
+  have h := geom_sum_one_add_eq_sum_add_pow_mul x r 2
+  rw [sum_range_succ, sum_range_one, Nat.choose_one_right, pow_zero, pow_one, mul_one] at h
+  exact h
 
 /-- **The second-order expansion of a power**: in a commutative ring, if `q ≡ 1 + x h + y h²`
 modulo `h³`, then `q ^ m ≡ 1 + m x h + (m y + C(m, 2) x²) h²` modulo `h³`. -/

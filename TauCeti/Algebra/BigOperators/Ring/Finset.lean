@@ -57,9 +57,11 @@ written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤
 `∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}` when `f` and `g` vanish above `m₁` and
 `m₂`.
 
-`TauCeti.sum_range_mul_pow_eq_sum_add_pow_mul` splits the finite power sum `∑_{i < n} cᵢ xⁱ` in a
+## Splitting a power sum
+
+`TauCeti.sum_range_pow_mul_eq_sum_add_pow_mul` splits the finite power sum `∑_{i < n} xⁱ cᵢ` in a
 semiring into its terms of degree below `k` plus `xᵏ` times the shifted tail over `Ico k n`.
-This requires `cᵢ` to commute with `xᵏ` for `k ≤ i < n` and to vanish for `n ≤ i < k`.
+The coefficients need only vanish for `n ≤ i < k`.
 
 ## Double sums against constant-diagonal, constant-off-diagonal, or antisymmetric kernels
 
@@ -210,18 +212,17 @@ theorem sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub {R : Type*} [CommSemirin
     exact Finset.sum_eq_zero fun j _ ↦ by rw [hf i (by omega), zero_mul, zero_mul]
 
 open Finset in
-/-- Splitting a finite power sum `∑_{i < n} cᵢ xⁱ` at degree `k` in any semiring: when `cᵢ`
-vanishes for `n ≤ i < k` and commutes with `x ^ k` for `k ≤ i < n`, the sum equals its degree-`< k`
-truncation plus `x ^ k` times the shifted tail over `Ico k n`. -/
-theorem sum_range_mul_pow_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ → A} {x : A}
-    {n k : ℕ} (hcomm : ∀ i ∈ Ico k n, Commute (c i) (x ^ k)) (hc : ∀ i ∈ Ico n k, c i = 0) :
-    ∑ i ∈ range n, c i * x ^ i =
-      (∑ i ∈ range k, c i * x ^ i) + x ^ k * ∑ i ∈ Ico k n, c i * x ^ (i - k) := by
-  have hmax : ∑ i ∈ range n, c i * x ^ i = ∑ i ∈ range (max k n), c i * x ^ i :=
+/-- Split `∑_{i < n} xⁱ cᵢ` at degree `k` and factor `x ^ k` on the left of the tail.
+For `k > n`, the extra coefficients in the initial sum must vanish. -/
+theorem sum_range_pow_mul_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ → A} {x : A}
+    {n k : ℕ} (hc : ∀ i ∈ Ico n k, c i = 0) :
+    ∑ i ∈ range n, x ^ i * c i =
+      (∑ i ∈ range k, x ^ i * c i) + x ^ k * ∑ i ∈ Ico k n, x ^ (i - k) * c i := by
+  have hmax : ∑ i ∈ range n, x ^ i * c i = ∑ i ∈ range (max k n), x ^ i * c i :=
     sum_subset (range_mono (le_max_right _ _)) fun i hi hni ↦ by
       rw [mem_range, lt_sup_iff] at hi
       rw [mem_range] at hni
-      rw [hc i (mem_Ico.mpr ⟨by omega, by omega⟩), zero_mul]
+      rw [hc i (mem_Ico.mpr ⟨by omega, by omega⟩), mul_zero]
   have hIco : Ico k (max k n) = Ico k n := by
     ext i
     simp only [mem_Ico, lt_sup_iff]
@@ -229,7 +230,8 @@ theorem sum_range_mul_pow_eq_sum_add_pow_mul {A : Type*} [Semiring A] {c : ℕ �
   rw [hmax, ← sum_range_add_sum_Ico _ (le_max_left _ _), hIco, mul_sum]
   congr 1
   refine sum_congr rfl fun i hi ↦ ?_
-  rw [← (hcomm i hi).left_comm, ← pow_add, Nat.add_sub_cancel' (mem_Ico.mp hi).1]
+  rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' (mem_Ico.mp hi).1]
+
 end TauCeti
 
 namespace Finset
