@@ -20,7 +20,7 @@ contraction.
 ## Main statements
 
 * `CompletelyPositiveMap.exists_coe_eq_of_tendsto`: pointwise limits are completely positive.
-* `CompletelyPositiveMap.exists_tendsto_of_cauchySeq_denseRange`: convergence of a sequence of
+* `CompletelyPositiveMap.exists_tendsto_of_cauchySeq`: convergence of a sequence of
   completely positive contractions from the Cauchy property on a dense subset.
 -/
 
@@ -49,12 +49,12 @@ theorem exists_coe_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {ψ : ι
 
 /-- A sequence of completely positive contractions that is pointwise Cauchy on a dense subset
 converges pointwise to a completely positive contraction. -/
-theorem exists_tendsto_of_cauchySeq_denseRange {κ : Type*} {d : κ → A} (hd : DenseRange d)
-    {ψ : ℕ → A →CP B} (hψ : ∀ n a, ‖ψ n a‖ ≤ ‖a‖) (h : ∀ k, CauchySeq fun n => ψ n (d k)) :
+theorem exists_tendsto_of_cauchySeq {S : Set A} (hS : Dense S) {ψ : ℕ → A →CP B}
+    (hψ : ∀ n a, ‖ψ n a‖ ≤ ‖a‖) (h : ∀ a ∈ S, CauchySeq fun n => ψ n a) :
     ∃ φ : A →CP B, (∀ a, ‖φ a‖ ≤ ‖a‖) ∧ ∀ a, Tendsto (fun n => ψ n a) atTop (𝓝 (φ a)) := by
   have hcauchy := cauchySeq_apply_of_dense_of_lipschitzWith (K := 1) (f := fun n => ψ n)
     (fun n => LipschitzWith.mk_one fun a b => by
-      simpa only [dist_eq_norm, ← map_sub] using hψ n (a - b)) hd (by rintro _ ⟨k, rfl⟩; exact h k)
+      simpa only [dist_eq_norm, ← map_sub] using hψ n (a - b)) hS h
   choose g hg using fun a => cauchySeq_tendsto_of_complete (hcauchy a)
   obtain ⟨φ, rfl⟩ := exists_coe_eq_of_tendsto hg
   exact ⟨φ, fun a => le_of_tendsto' (hg a).norm fun n => hψ n a, hg⟩
