@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Connection.Contraction
 public import TauCeti.RingTheory.Connection.DeRham
 
+import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -52,6 +54,9 @@ structure on modules with connection.
   `TauCeti.ModuleConnection.isHorizontal_tensor_lid`,
   `TauCeti.ModuleConnection.isHorizontal_tensor_rid`: the canonical isomorphisms of the tensor
   product are horizontal.
+* `TauCeti.ModuleConnection.contract_tensor_tmul`,
+  `TauCeti.ModuleConnection.contract_tensor_pow_tmul`: contraction of a tensor product connection
+  obeys the Leibniz rule and iterated Leibniz rule on pure tensors.
 
 ## References
 
@@ -227,6 +232,42 @@ theorem isHorizontal_tensor_rid (c : ModuleConnection d M) :
   rw [LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul, tensor_tmul, leibniz, map_add]
   simp only [← LinearMap.rTensor_comp_apply, h]
   simp
+
+/-! ### Contraction -/
+
+/-- Contracting `c.tensor c'` against `φ : Ω →ₗ[A] A` satisfies the Leibniz rule on pure tensors:
+`∇_φ (m ⊗ n) = ∇_φ m ⊗ n + m ⊗ ∇'_φ n`. -/
+@[simp]
+theorem contract_tensor_tmul [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N]
+    (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : Ω →ₗ[A] A) (m : M) (n : N) :
+    (c.tensor c').contract φ (m ⊗ₜ[A] n) =
+      c.contract φ m ⊗ₜ[A] n + m ⊗ₜ[A] c'.contract φ n := by
+  simp only [contract_apply, tensor_tmul, map_add, LinearMap.tensorComponent_rTensor,
+    LinearMap.flip_apply, TensorProduct.mk_apply]
+
+/-- Iterated Leibniz formula for `(c.tensor c').contract φ ^ k` on a pure tensor. -/
+theorem contract_tensor_pow_tmul [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N]
+    (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : Ω →ₗ[A] A) (k : ℕ)
+    (m : M) (n : N) :
+    ((c.tensor c').contract φ ^ k) (m ⊗ₜ[A] n) =
+      ∑ j ∈ Finset.range (k + 1),
+        (k.choose j) •
+          (((c.contract φ ^ j) m) ⊗ₜ[A] ((c'.contract φ ^ (k - j)) n)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, ih, map_sum]
+    simp only [map_nsmul, contract_tensor_tmul, nsmul_add, Finset.sum_add_distrib]
+    rw [Finset.sum_choose_succ_nsmul (fun i j ↦
+      ((c.contract φ ^ i) m) ⊗ₜ[A] ((c'.contract φ ^ j) n)) k, add_comm]
+    congr 1
+    · refine Finset.sum_congr rfl fun j hj ↦ ?_
+      have hjle : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      rw [Nat.sub_add_comm hjle, pow_succ', mul_apply_eq_comp]
+    · refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [pow_succ', mul_apply_eq_comp]
 
 end Semiring
 

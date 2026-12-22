@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Connection.TensorProduct
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 import Mathlib.Data.Nat.Choose.Dvd
-import Mathlib.Data.Nat.Choose.Sum
 
 /-!
 # Directional derivatives, flatness, and `p`-curvature of tensor product connections
@@ -58,15 +57,8 @@ theorem evalDerivation_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential
     (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A) (m : M) (n : N) :
     (c₁.tensor c₂).evalDerivation D (m ⊗ₜ[A] n) =
       c₁.evalDerivation D m ⊗ₜ[A] n + m ⊗ₜ[A] c₂.evalDerivation D n := by
-  rw [evalDerivation_eq_contract, evalDerivation_eq_contract, evalDerivation_eq_contract,
-    contract_apply, contract_apply, contract_apply, tensor_tmul, map_add]
-  congr 1
-  · induction c₁ m using TensorProduct.inductionOn with
-    | tmul m' ω => simp [smul_tmul']
-    | add u v ihu ihv => simp only [map_add, add_tmul, ihu, ihv]
-  · induction c₂ n using TensorProduct.inductionOn with
-    | tmul n' ω => simp
-    | add u v ihu ihv => simp only [map_add, tmul_add, ihu, ihv]
+  simpa only [evalDerivation_eq_contract] using
+    contract_tensor_tmul c₁ c₂ D.liftKaehlerDifferential m n
 
 /-- Iterated Leibniz formula for `(c₁.tensor c₂).evalDerivation D ^ k` on a pure tensor. -/
 theorem evalDerivation_tensor_pow_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
@@ -76,19 +68,8 @@ theorem evalDerivation_tensor_pow_tmul (c₁ : ModuleConnection (KaehlerDifferen
       ∑ j ∈ Finset.range (k + 1),
         (k.choose j) •
           (((c₁.evalDerivation D ^ j) m) ⊗ₜ[A] ((c₂.evalDerivation D ^ (k - j)) n)) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, map_sum]
-    simp only [map_nsmul, evalDerivation_tensor_tmul, nsmul_add, Finset.sum_add_distrib]
-    rw [Finset.sum_choose_succ_nsmul (fun i j ↦
-      ((c₁.evalDerivation D ^ i) m) ⊗ₜ[A] ((c₂.evalDerivation D ^ j) n)) k, add_comm]
-    congr 1
-    · refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hjle : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [Nat.sub_add_comm hjle, pow_succ', mul_apply_eq_comp]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [pow_succ', mul_apply_eq_comp]
+  simpa only [evalDerivation_eq_contract] using
+    contract_tensor_pow_tmul c₁ c₂ D.liftKaehlerDifferential k m n
 
 end Eval
 
