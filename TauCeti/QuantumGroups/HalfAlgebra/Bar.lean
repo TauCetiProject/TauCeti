@@ -176,8 +176,8 @@ theorem halfBar_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨w, hw, by rw [halfBarₛₗ_apply, halfBar_list_prod]⟩
 
-/-- The bar involution preserves and reflects the multidegree. -/
-@[simp]
+/-- The bar involution preserves and reflects the multidegree. This is not a `simp` lemma, because
+`GradedAlgebra.mem_quotientPiece_iff` rewrites membership in a graded piece. -/
 theorem halfBar_mem_halfGradedPiece_iff (hinv : Function.Involutive τ) {ν : I →₀ ℕ}
     {x : Half χ hχ} :
     halfBar χ hχ τ hτ x ∈ halfGradedPiece χ hχ ν ↔ x ∈ halfGradedPiece χ hχ ν :=
