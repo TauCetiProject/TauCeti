@@ -166,10 +166,10 @@ theorem IsBaseAdapted.centerCoeff_thetaSmall_eq_zero (hD : IsBaseAdapted V V₀ 
         (Equiv.prodComm n p)) ((piIntegers E S).standardColSchwartzBruhat
           (readsAt_restrictAt hSf).isOpen (readsAt_restrictAt hSf).isCompact χ hχ z))
     (fun x ↦ by
-      rw [LocallyConstant.compactlySupported.congrLeftₗ_apply,
-        Subring.standardColSchwartzBruhat_apply]
-      -- `Homeomorph.piCongrLeft` along `Equiv.prodComm` swaps the two indices of `x`.
-      rfl) (T.hasModerateGrowth_const (1 : ℂ)) hv
+      -- Reindexing along `Equiv.prodComm` swaps the two indices of `x`.
+      simp only [LocallyConstant.compactlySupported.congrLeftₗ_apply,
+        Subring.standardColSchwartzBruhat_apply, Homeomorph.piCongrLeft_symm_apply,
+        Equiv.prodComm_apply, Prod.swap_prod_mk]) (T.hasModerateGrowth_const (1 : ℂ)) hv
   rw [localDatum_def] at hf
   -- The Gram matrix of every real matrix is represented by the signs of `T`.
   refine (congrArg (fun f ↦ D.centerCoeff (W.j • β) f _) (funext fun k ↦ ?_)).trans
