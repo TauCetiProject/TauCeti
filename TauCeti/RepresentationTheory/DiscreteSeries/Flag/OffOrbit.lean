@@ -137,8 +137,7 @@ theorem integral_principalMinorProd_div_eq_smul_sub_offOrbitIntegral
     ((continuous_principalMinorProd_conjTranspose_mul_mul Fock.isUnit_signMatrix _).div
       (continuous_principalMinorProd_conjTranspose_mul_mul
         ((isUnit_iff_isUnit_det A).2 hA.det_ne_zero.isUnit) _)
-      fun y ↦ (hA.conjTranspose_mul_mul_same
-        (mulVec_injective_of_isUnit y.isUnit)).principalMinorProd_ne_zero _)
+      fun y ↦ (hA.conjTranspose_mul_mul_of_isUnit y.isUnit).principalMinorProd_ne_zero _)
 
 /-- **Analyticity of the off-orbit integral.** If the entries of `f` are complex analytic at `x` and
 `f x` is strictly accretive, then `y ↦ offOrbitIntegral ε l (f y)` is complex analytic at `x`. -/

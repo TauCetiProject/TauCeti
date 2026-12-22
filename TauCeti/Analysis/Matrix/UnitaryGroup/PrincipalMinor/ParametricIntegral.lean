@@ -40,52 +40,41 @@ public section
 
 open MeasureTheory Set
 open scoped Topology
+-- Analyticity in a matrix needs a norm: the proofs use the largest norm of an entry.
+open scoped Matrix.Norms.Elementwise
 
 namespace Matrix
 
 variable {n E : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-omit [DecidableEq n] in
-/-- The projection to an entry is analytic. -/
-private theorem analyticAt_of_apply (M₀ : n → n → ℂ) (a c : n) :
-    AnalyticAt ℂ (fun M : n → n → ℂ ↦ of M a c) M₀ :=
-  ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ ℂ) c).comp
-    (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ n → ℂ) a)).analyticAt _
-
-/-- For `M` strictly accretive and `u` unitary, `uᴴ M u` is strictly accretive. -/
-private theorem isStrictlyAccretive_conjTranspose_mul_mul_unitary {M : Matrix n n ℂ}
-    (hM : M.IsStrictlyAccretive) (u : unitaryGroup n ℂ) :
-    ((u : Matrix n n ℂ)ᴴ * M * u).IsStrictlyAccretive :=
-  hM.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit (Unitary.toUnits u).isUnit)
-
 /-- The inverse of `m_w(uᴴ M u)` is continuous in `M` strictly accretive and `u` unitary. -/
 private theorem continuousOn_inv_principalMinorProd (w : n → ℤ) :
-    ContinuousOn (fun p : (n → n → ℂ) × unitaryGroup n ℂ ↦
-      (((p.2 : Matrix n n ℂ)ᴴ * of p.1 * p.2).principalMinorProd w)⁻¹)
-      ({M | (of M).IsStrictlyAccretive} ×ˢ univ) := by
+    ContinuousOn (fun p : Matrix n n ℂ × unitaryGroup n ℂ ↦
+      (((p.2 : Matrix n n ℂ)ᴴ * p.1 * p.2).principalMinorProd w)⁻¹)
+      ({M | M.IsStrictlyAccretive} ×ˢ univ) := by
   rintro ⟨M, u⟩ ⟨hM, -⟩
-  have hacc := isStrictlyAccretive_conjTranspose_mul_mul_unitary hM u
-  have h : ContinuousAt (fun N : n → n → ℂ ↦ (of N).principalMinorProd w)
-      ((u : Matrix n n ℂ)ᴴ * of M * u) :=
-    (analyticAt_principalMinorProd (𝕜 := ℂ) (f := fun N : n → n → ℂ ↦ of N)
-      (analyticAt_of_apply _) hacc.det_ne_zero w).continuousAt
-  have hmul : Continuous fun p : (n → n → ℂ) × unitaryGroup n ℂ ↦
-      ((p.2 : Matrix n n ℂ)ᴴ * of p.1 * p.2 : Matrix n n ℂ) :=
+  have hacc := hM.conjTranspose_mul_mul_of_isUnit (Unitary.toUnits u).isUnit
+  have h : ContinuousAt (fun N : Matrix n n ℂ ↦ N.principalMinorProd w)
+      ((u : Matrix n n ℂ)ᴴ * M * u) :=
+    (analyticAt_principalMinorProd (𝕜 := ℂ) (f := fun N : Matrix n n ℂ ↦ N)
+      (analyticAt_id.matrix_apply) hacc.det_ne_zero w).continuousAt
+  have hmul : Continuous fun p : Matrix n n ℂ × unitaryGroup n ℂ ↦
+      ((p.2 : Matrix n n ℂ)ᴴ * p.1 * p.2 : Matrix n n ℂ) :=
     ((continuous_subtypeVal.comp continuous_snd).matrix_conjTranspose.matrix_mul
       continuous_fst).matrix_mul (continuous_subtypeVal.comp continuous_snd)
-  exact ((ContinuousAt.comp (f := fun p : (n → n → ℂ) × unitaryGroup n ℂ ↦
-    ((p.2 : Matrix n n ℂ)ᴴ * of p.1 * p.2 : Matrix n n ℂ)) (x := (M, u)) h
+  exact ((ContinuousAt.comp (f := fun p : Matrix n n ℂ × unitaryGroup n ℂ ↦
+    ((p.2 : Matrix n n ℂ)ᴴ * p.1 * p.2 : Matrix n n ℂ)) (x := (M, u)) h
       hmul.continuousAt).inv₀ (hacc.principalMinorProd_ne_zero w)).continuousWithinAt
 
-/-- The analyticity of `analyticAt_integral_mul_inv_principalMinorProd` in the entries of the
-matrix. -/
+/-- The analyticity of `analyticAt_integral_mul_inv_principalMinorProd` in the matrix
+itself. -/
 private theorem analyticOnNhd_integral_mul_inv_principalMinorProd
     (ν : Measure (unitaryGroup n ℂ)) {φ : unitaryGroup n ℂ → ℂ}
     (hφ : Integrable φ ν) (w : n → ℤ) :
-    AnalyticOnNhd ℂ (fun M : n → n → ℂ ↦ ∫ u : unitaryGroup n ℂ,
-      φ u * (((u : Matrix n n ℂ)ᴴ * of M * u).principalMinorProd w)⁻¹ ∂ν)
-      {M | (of M).IsStrictlyAccretive} := by
-  have hs : IsOpen {M : n → n → ℂ | (of M).IsStrictlyAccretive} :=
+    AnalyticOnNhd ℂ (fun M : Matrix n n ℂ ↦ ∫ u : unitaryGroup n ℂ,
+      φ u * (((u : Matrix n n ℂ)ᴴ * M * u).principalMinorProd w)⁻¹ ∂ν)
+      {M | M.IsStrictlyAccretive} := by
+  have hs : IsOpen {M : Matrix n n ℂ | M.IsStrictlyAccretive} :=
     TauCeti.isOpen_setOfPred_isStrictlyAccretive
   have hcont := continuousOn_inv_principalMinorProd w
   refine TauCeti.analyticOnNhd_integral_of_dominated hs (fun M hM ↦ ?_) (fun M hM ↦ ?_)
@@ -94,18 +83,21 @@ private theorem analyticOnNhd_integral_mul_inv_principalMinorProd
       (hcont.comp (by fun_prop : Continuous fun u ↦ (M, u)).continuousOn
         fun u _ ↦ ⟨hM, mem_univ u⟩)).aestronglyMeasurable
   · -- On a compact neighbourhood of `M` the inverse product is bounded.
+    -- Matrices carry the product topology of their entries.
+    have : LocallyCompactSpace (Matrix n n ℂ) := inferInstanceAs (LocallyCompactSpace (n → n → ℂ))
     obtain ⟨t, ht, hts, htc⟩ := local_compact_nhds (hs.mem_nhds hM)
     obtain ⟨C, hC⟩ := (htc.prod isCompact_univ).exists_bound_of_continuousOn
       (hcont.mono (prod_mono_left hts))
     refine ⟨t, ht, fun u ↦ ‖φ u‖ * C, hφ.norm.mul_const C, ae_of_all _ fun u N hN ↦ ?_⟩
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (hC (N, u) ⟨hN, mem_univ u⟩) (norm_nonneg _)
-  · have hacc := isStrictlyAccretive_conjTranspose_mul_mul_unitary hM u
+  · have hacc := hM.conjTranspose_mul_mul_of_isUnit (Unitary.toUnits u).isUnit
     have hentry (a c : n) :
-        AnalyticAt ℂ (fun N : n → n → ℂ ↦ ((u : Matrix n n ℂ)ᴴ * of N * u) a c) M :=
-      AnalyticAt.matrix_mul_apply (M := fun N ↦ (u : Matrix n n ℂ)ᴴ * of N) (N := fun _ ↦ u)
-        (AnalyticAt.matrix_mul_apply (M := fun _ ↦ (u : Matrix n n ℂ)ᴴ) (N := fun N ↦ of N)
-          (fun _ _ ↦ analyticAt_const) (analyticAt_of_apply M))
+        AnalyticAt ℂ (fun N : Matrix n n ℂ ↦ ((u : Matrix n n ℂ)ᴴ * N * u) a c) M :=
+      AnalyticAt.matrix_mul_apply (M := fun N ↦ (u : Matrix n n ℂ)ᴴ * N)
+        (N := fun _ ↦ (u : Matrix n n ℂ))
+        (AnalyticAt.matrix_mul_apply (M := fun _ ↦ (u : Matrix n n ℂ)ᴴ) (N := fun N ↦ N)
+          (fun _ _ ↦ analyticAt_const) (analyticAt_id.matrix_apply))
         (fun _ _ ↦ analyticAt_const) a c
     exact (analyticAt_const.mul ((analyticAt_principalMinorProd hentry hacc.det_ne_zero w).inv
       (hacc.principalMinorProd_ne_zero w))).differentiableAt.differentiableWithinAt
@@ -119,7 +111,7 @@ theorem analyticAt_integral_mul_inv_principalMinorProd
     (hf : ∀ a c, AnalyticAt ℂ (fun y ↦ f y a c) x) (hx : (f x).IsStrictlyAccretive) :
     AnalyticAt ℂ (fun y ↦ ∫ u : unitaryGroup n ℂ,
       φ u * (((u : Matrix n n ℂ)ᴴ * f y * u).principalMinorProd w)⁻¹ ∂ν) x :=
-  (analyticOnNhd_integral_mul_inv_principalMinorProd ν hφ w (fun a c ↦ f x a c) hx).comp
-    (f := fun y a c ↦ f y a c) (analyticAt_pi_iff.2 fun a ↦ analyticAt_pi_iff.2 fun c ↦ hf a c)
+  (analyticOnNhd_integral_mul_inv_principalMinorProd ν hφ w (f x) hx).comp
+    (f := f) (analyticAt_pi_iff.2 fun a ↦ analyticAt_pi_iff.2 fun c ↦ hf a c)
 
 end Matrix
