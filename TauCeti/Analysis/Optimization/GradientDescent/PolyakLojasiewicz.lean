@@ -21,9 +21,13 @@ and hence the linear rate `f (x k) - f⋆ ≤ (1 - 2 * μ * η * (1 - K * η / 2
 along gradient descent. For the step `η = 1 / K` the factor is `1 - μ / K`. No convexity is
 assumed, and the rate holds for every real `μ`; it is a linear rate when the factor lies in
 `[0, 1)`. A factor below `0` can only occur when `f` is constant, and then both sides vanish.
+Indeed, the modulus of a nonconstant `K`-smooth function never exceeds `K`, so for `0 < μ` the
+factor `1 - μ / K` of the step `1 / K` lies in `[0, 1)`.
 
 ## Main statements
 
+* `TauCeti.PolyakLojasiewicz.le_of_lipschitzSmoothWith`: `μ ≤ K` for a nonconstant
+  `K`-smooth function.
 * `TauCeti.PolyakLojasiewicz.apply_gradientStep_sub_iInf_le`: the one-step contraction.
 * `TauCeti.gradientDescent_polyakLojasiewicz_rate_of_mul_le_two`: the linear rate for
   `0 ≤ η` with `η * K ≤ 2`.
@@ -45,6 +49,14 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {K : ℝ≥0} {μ η : ℝ} {f : E → ℝ}
+
+/-- **The modulus is at most the smoothness constant.** If a `K`-smooth function satisfying the
+Polyak–Łojasiewicz condition with modulus `μ` is not constant, then `μ ≤ K`. -/
+theorem PolyakLojasiewicz.le_of_lipschitzSmoothWith (hpl : PolyakLojasiewicz μ f)
+    (hf : LipschitzSmoothWith ℝ K f) {x y : E} (hxy : f y < f x) : μ ≤ K := by
+  have hgap : 0 < f x - ⨅ z, f z := sub_pos.2 ((ciInf_le hpl.bddBelow y).trans_lt hxy)
+  have h := (hpl.le x).trans (hf.norm_gradient_sq_le (fun z ↦ ciInf_le hpl.bddBelow z) x)
+  nlinarith
 
 /-- **One step of gradient descent under the Polyak–Łojasiewicz condition.** For a `K`-smooth
 function satisfying the Polyak–Łojasiewicz condition with modulus `μ`, `0 ≤ η` and `η * K ≤ 2`,
