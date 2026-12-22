@@ -73,11 +73,9 @@ instance : (restrictScalars g).Linear k where
     rw [restrictScalarsEquiv_map]
     exact ((restrictScalarsEquiv g N).map_smul a _).symm
 
-instance : (restrictScalars g).Faithful where
-  map_injective {M N f f'} h := by
-    ext m
-    obtain ⟨m, rfl⟩ := (restrictScalarsEquiv g M).surjective m
-    rw [← restrictScalarsEquiv_map, h, restrictScalarsEquiv_map]
+instance : (restrictScalars g).Faithful :=
+  inferInstanceAs (ObjectProperty.lift _
+    (ObjectProperty.ι _ ⋙ ModuleCat.restrictScalars (g : H →+* H')) _).Faithful
 
 end FiniteHopfModuleCat
 
