@@ -57,6 +57,14 @@ so the abelian variety has good reduction at all but finitely many points of `S`
 
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Ergebnisse der Mathematik und ihrer
   Grenzgebiete (3) 21, Springer, 1990, §1.4, Proposition 2 and Theorem 3.
+* The Apache-2.0
+  [AxiomMath/Mordell formalization](https://github.com/AxiomMath/Mordell/blob/82a30cb7857f6e3cfdb1be91f5533c0ccb57d493/Mordell/AbelianVariety/SpreadingOut.lean)
+  at revision `82a30cb7` (statement reference): there
+  `Faltings.exists_isAbelianScheme_localizationAway_pullback_iso` spreads an abelian variety over
+  a number field `F` out to an abelian scheme over `O_F[1/N]`, and
+  `Faltings.finite_setOf_not_hasGoodReduction` deduces good reduction at all but finitely many
+  finite places. The statements here over `R[1/f]` and the finiteness of bad points follow the
+  same shape, over a general Noetherian base; the proofs here go through cofiltered limits.
 -/
 
 public section
