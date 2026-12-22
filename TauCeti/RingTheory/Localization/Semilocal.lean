@@ -23,11 +23,13 @@ Adapted and generalized from Paul-Lez/GromovWitten,
 
 public section
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+namespace IsLocalization
+
+section
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     (P : Set (Ideal R)) (hP : ∀ p ∈ P, p.IsPrime)
     [loc : IsLocalization (Ideal.sInfPrimeCompl P hP) A]
-
-namespace IsLocalization
 
 include hP loc
 
@@ -36,6 +38,14 @@ theorem under_map_sInfPrimeCompl {p : Ideal R} (hp : p ∈ P) :
     (p.map (algebraMap R A)).under R = p :=
   under_map_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A (hP p hp)
     (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+
+end
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (P : Set (Ideal R)) (hP : ∀ p ∈ P, p.IsPrime)
+    [loc : IsLocalization (Ideal.sInfPrimeCompl P hP) A]
+
+include hP loc
 
 /-- Every maximal ideal of a localization at the complement of a finite union of prime ideals
 is the extension of one of these prime ideals. -/
