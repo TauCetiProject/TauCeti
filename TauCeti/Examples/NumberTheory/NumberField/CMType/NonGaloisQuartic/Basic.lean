@@ -55,8 +55,7 @@ cannot be identified with the original field by comparing degrees.
   (`TauCeti.CMType.finrank_reflexField_of_finrank_eq_two`).
 * **`E` is a CM field.** Complex conjugation restricts to `E`, sending `a` to `-a`, and induces
   complex conjugation at every embedding (`isCMField_E`); its maximal real subfield `E⁺` has
-  `[E : E⁺] = 2` and `[E⁺ : ℚ] = 2` (`finrank_maximalRealSubfield_E`,
-  `finrank_rat_maximalRealSubfield_E`).
+  `[E⁺ : ℚ] = 2` (`finrank_rat_maximalRealSubfield_E`).
 
 ## References
 
@@ -540,10 +539,6 @@ instance isCMField_E : NumberField.IsCMField E := by
   · rw [NumberField.ComplexEmbedding.conjugate_coe_eq, RingHom.comp_apply, RingHom.coe_coe, hc,
       map_neg]
     exact star_apply_gen φ
-
-/-- `[E : E⁺] = 2`. -/
-theorem finrank_maximalRealSubfield_E : finrank (NumberField.maximalRealSubfield E) E = 2 :=
-  Algebra.IsQuadraticExtension.finrank_eq_two _ _
 
 /-- `[E⁺ : ℚ] = 2`. -/
 theorem finrank_rat_maximalRealSubfield_E : finrank ℚ (NumberField.maximalRealSubfield E) = 2 := by

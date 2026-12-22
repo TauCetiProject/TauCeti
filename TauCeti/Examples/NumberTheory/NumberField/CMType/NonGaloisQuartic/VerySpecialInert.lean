@@ -193,7 +193,7 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
       ¬IsSquare ((c : ZMod p) - 3) ∧ IsSquare (7 : ZMod p) := by
   set v := span {(p : 𝓞 E⁺), θ - c}
   rw [← TauCeti.NumberField.Sqrt2.isSpecialInert_span_sub_intCast_iff minpoly_θ adjoin_θ_eq_top
-    α_sq finrank_maximalRealSubfield_E hc]
+    α_sq (Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield E) E) hc]
   -- At a special inert `v`, very special inertness is complete splitting in `E⁺_rflx = E⁺(√7)`.
   suffices key : v.IsSpecialInert E →
       ((v.primesOver (𝓞 Eᵣ⁺)).ncard = finrank (𝓞 E⁺) (𝓞 Eᵣ⁺) ↔ IsSquare (7 : ZMod p)) from
@@ -209,7 +209,8 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
   have hp7 : p ≠ 7 := by
     rintro rfl
     exact TauCeti.NumberField.Sqrt2.not_isUnramifiedIn_seven_of_sq_eq_sub_three minpoly_θ
-      adjoin_θ_eq_top α_sq finrank_maximalRealSubfield_E (hN ▸ h.isUnramifiedIn)
+      adjoin_θ_eq_top α_sq (Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield E) E)
+      (hN ▸ h.isUnramifiedIn)
   have : v.IsMaximal := h.isMaximal
   -- A prime `q ≠ p` does not lie in `v`, which lies over `p`.
   have hq {q : ℕ} (hq : q.Prime) (hpq : p ≠ q) : (q : 𝓞 E⁺) ∉ v :=
@@ -226,7 +227,7 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
 square modulo `17`. -/
 theorem isSpecialInert_span_seventeen_sub_six : (span {(17 : 𝓞 E⁺), θ - 6}).IsSpecialInert E :=
   TauCeti.NumberField.Sqrt2.isSpecialInert_span_seventeen_sub_six minpoly_θ adjoin_θ_eq_top α_sq
-    finrank_maximalRealSubfield_E
+    (Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield E) E)
 
 /-- **A special inert prime that is not very special inert.** The prime `(17, θ - 6)` of `E⁺` does
 not split in `E⁺_rflx = ℚ(√2, √7)`, since `7` is not a square modulo `17`. -/
