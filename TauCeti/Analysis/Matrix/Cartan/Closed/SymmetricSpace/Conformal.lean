@@ -94,6 +94,7 @@ def similitudeSubgroup : Subgroup G :=
     M.H).comap M.π
 
 /-- `g ∈ K A` exactly when `(π g)ᵀ (π g)` is a nonzero scalar matrix. -/
+@[simp]
 theorem mem_similitudeSubgroup_iff {g : G} :
     g ∈ M.similitudeSubgroup ↔ ∃ c : ℝˣ,
       ((M.π g : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ)ᵀ * (M.π g : GL (Fin M.N) ℝ) =
@@ -304,8 +305,10 @@ def similitudeQuotientHomeomorph : G ⧸ M.similitudeSubgroup ≃ₜ
     -- the lift evaluates on the class of `g` to the traceless part of `Y`
     change (QuotientGroup.mk (M.coverExp ⟨tracelessPart h1 Y,
       (tracelessPart h1 Y).property.1⟩) : G ⧸ M.similitudeSubgroup) = QuotientGroup.mk g
-    rw [hZ, mk_eq_mk_of_quotientHomeomorph_eq (b := g * M.coverExp (s • ⟨1, h1⟩)),
-      QuotientGroup.mk_mul_of_mem g (coverExp_smul_one_mem_similitudeSubgroup h1 s)]
+    rw [hZ]
+    refine (mk_eq_mk_of_quotientHomeomorph_eq ?_).trans
+      (QuotientGroup.mk_mul_of_mem g (coverExp_smul_one_mem_similitudeSubgroup h1 s))
+    -- `exp~ (Y + s • 1)` and `g * exp~ (s • 1)` have the same point `Y + s • 1` of `𝔭_H`
     rw [← quotientHomeomorph_symm_apply, Homeomorph.apply_symm_apply,
       quotientHomeomorph_mk_mul_coverExp_smul_one h1]
   right_inv X := by
@@ -358,18 +361,12 @@ theorem mem_generalLinear_similitudeSubgroup_iff {g : GL (Fin N) ℝ} :
   rw [mem_similitudeSubgroup_iff, val_generalLinear_π]
 
 /-- In `GL(N, ℝ)`, the subgroup `K A` is the group of orthogonal similitudes. -/
+@[simp]
 theorem generalLinear_similitudeSubgroup :
     (generalLinear N).similitudeSubgroup =
       (similitudeGroupOf.toGL ℝ (RingHom.id ℝ) (1 : Matrix (Fin N) (Fin N) ℝ)).range := by
   ext g
   rw [mem_generalLinear_similitudeSubgroup_iff, similitudeGroupOf.mem_range_toGL_id_iff,
     Matrix.mul_one]
-
-/-- The identity matrix lies in `𝔭_H` for the model `GL(N, ℝ)`, whose `𝔭_H` consists of all
-symmetric matrices. -/
-theorem one_mem_generalLinear_hermitianLieSubmodule :
-    (1 : Matrix (Fin N) (Fin N) ℝ) ∈ (generalLinear N).H.hermitianLieSubmodule := by
-  rw [generalLinear_hermitianLieSubmodule]
-  exact IsSelfAdjoint.one _
 
 end TauCeti.FiniteCartanMatrixModel
