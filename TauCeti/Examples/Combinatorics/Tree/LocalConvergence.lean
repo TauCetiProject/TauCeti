@@ -21,9 +21,10 @@ truncation criterion `TauCeti.tendsto_integral_iff_truncate` and the grafting cr
 * Stars: the masses of all truncation cylinders at height `1` tend to `0`, and the point masses at
   the stars have no limit in distribution among the laws on locally finite plane trees.
 * The complete binary tree has several rays. It lies in no `𝕋(t, x)` with `x ≠ []`, so the constant
-  sequence of point masses at the ray satisfies the hypotheses of the grafting criterion for the
-  point mass at the complete binary tree, without converging to it. The assumption that the limit
-  law is carried by the trees with at most one ray cannot be dropped.
+  sequence of point masses at the ray satisfies both hypotheses of the grafting criterion on the
+  masses for the point mass at the complete binary tree, without converging to it. Only the
+  assumption that the limit law is carried by the trees with at most one ray fails, so this
+  assumption cannot be dropped.
 -/
 
 public section
@@ -38,16 +39,33 @@ def path : ℕ → PlaneTree Unit
   | 0 => .leaf ()
   | n + 1 => .node () [path n]
 
+/-- The path with one vertex is a leaf. -/
+theorem path_zero : path 0 = .leaf () := by
+  rw [path]
+
+/-- The path with `n + 2` vertices is a root whose only child carries the path with `n + 1`
+vertices. -/
+theorem path_succ (n : ℕ) : path (n + 1) = .node () [path n] := by
+  rw [path]
+
 /-- The star whose root has `n` children, all of them leaves. -/
 def star (n : ℕ) : PlaneTree Unit := .node () (List.replicate n (.leaf ()))
+
+/-- Unfolding `star`. -/
+theorem star_eq (n : ℕ) : star n = .node () (List.replicate n (.leaf ())) := by
+  rw [star]
 
 /-- The complete `b`-ary tree, in which every vertex has `b` children. For `b = 1` it is the ray. -/
 def regular (b : ℕ) : LocallyFiniteTree := prune fun _ ↦ b
 
+/-- Unfolding `regular`. -/
+theorem regular_eq (b : ℕ) : regular b = prune fun _ ↦ b := by
+  rw [regular]
+
 theorem size_path (n : ℕ) : (path n).size = n + 1 := by
   induction n with
-  | zero => simp [path]
-  | succ n ih => simp [path, ih, Nat.add_comm]
+  | zero => simp [path_zero]
+  | succ n ih => simp [path_succ, ih, Nat.add_comm]
 
 /-- The path with `n + 1` vertices and the ray have the same truncation at every height `h ≤ n`. -/
 theorem truncate_path {h n : ℕ} (hn : h ≤ n) :
@@ -56,10 +74,10 @@ theorem truncate_path {h n : ℕ} (hn : h ≤ n) :
   | zero => simp
   | succ h ih =>
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have hroot : (path (n + 1)).toLocallyFinite.rootDegree = 1 := by simp [path]
-    have hroot' : (regular 1).rootDegree = 1 := by simp [regular]
+    have hroot : (path (n + 1)).toLocallyFinite.rootDegree = 1 := by simp [path_succ]
+    have hroot' : (regular 1).rootDegree = 1 := by simp [regular_eq]
     have hchild : (path (n + 1)).toLocallyFinite.child 1 = (path n).toLocallyFinite :=
-      PlaneTree.child_toLocallyFinite_node () (ts := [path n]) (j := 0) (by simp)
+      path_succ n ▸ PlaneTree.child_toLocallyFinite_node () (ts := [path n]) (j := 0) (by simp)
     have hchild' : (regular 1).child 1 = regular 1 := child_prune_const (by simp)
     refine truncate_succ h _ |>.trans ?_ |>.trans (truncate_succ h _).symm
     congr 1
@@ -81,22 +99,15 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   refine tendsto_const_nhds.congr' ((eventually_ge_atTop h).mono fun n hn ↦ ?_)
   by_cases ht : (regular 1).truncate h = t <;> simp [ht, truncate_path hn]
 
-/-- The ray has at most one ray: its vertices are the words `[1, …, 1]`. -/
+/-- The ray has at most one ray, since it has a single vertex in every generation. -/
 theorem subsingleton_isRay_regular_one : {r | (regular 1).IsRay r}.Subsingleton := by
-  have key : ∀ r, (regular 1).IsRay r → ∀ n, r n = List.replicate n 1 := by
-    intro r hr n
-    induction n with
-    | zero => simpa using hr.apply_zero
-    | succ n ih =>
-      obtain ⟨j, hj⟩ := hr.exists_apply_succ n
-      have hv := hr.isVertex (n + 1)
-      rw [hj, isVertex_append_singleton] at hv
-      have hval : (regular 1).val (r n) ≤ 1 := by
-        rw [regular, val_prune_apply]
-        split_ifs <;> simp
-      obtain rfl : j = 1 := by omega
-      rw [hj, ih, List.replicate_succ']
-  exact fun r hr r' hr' ↦ funext fun n ↦ by rw [key r hr, key r' hr']
+  intro r hr r' hr'
+  funext n
+  have hgen : {u | (regular 1).IsVertex u ∧ u.length = n}.encard ≤ 1 := by
+    rw [← natCast_generationSize, regular_eq, generationSize_prune_const]
+    simp
+  exact Set.encard_le_one_iff_subsingleton.1 hgen ⟨hr.isVertex n, hr.length_apply n⟩
+    ⟨hr'.isVertex n, hr'.length_apply n⟩
 
 -- The grafting criterion: the mass of a finite tree is eventually `0`, and if the ray lies in the
 -- set `𝕋(t, x)`, then so do all long enough paths.
@@ -107,7 +118,7 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   · simpa [ae_dirac_eq] using subsingleton_isRay_regular_one
   · have hray : regular 1 ≠ t.toLocallyFinite := fun h ↦ by
       have := h ▸ t.isFinite_toLocallyFinite
-      simp [regular] at this
+      simp [regular_eq] at this
     refine tendsto_const_nhds.congr' ((eventually_ge_atTop t.size).mono fun n hn ↦ ?_)
     have hne : path n ≠ t := fun h ↦ by
       have := size_path n
@@ -136,7 +147,7 @@ theorem tendsto_dirac_star_truncate_one (t : PlaneTree Unit) :
   refine tendsto_const_nhds.congr' ((eventually_gt_atTop t.children.length).mono fun n hn ↦ ?_)
   have hne : (star n).toLocallyFinite.truncate 1 ≠ t := by
     rintro rfl
-    simp [truncate_succ, star] at hn
+    simp [truncate_succ, star_eq] at hn
   simp [hne]
 
 -- The point masses at the stars do not converge in distribution to any probability law.
@@ -165,27 +176,21 @@ theorem regular_two_notMem_graftSet {t : PlaneTree Unit} {x : List ℕ} (hx0 : x
   intro hmem
   rw [mem_graftSet_iff] at hmem
   obtain ⟨j, y, rfl⟩ := List.exists_cons_of_ne_nil hx0
-  -- a child `k ≠ j` of the root, followed by first children down to the height of `t`
+  -- a child `k ≠ j` of the root, followed by a ray down to the height of `t`
   obtain ⟨k, hk1, hk2, hkj⟩ : ∃ k, 1 ≤ k ∧ k ≤ 2 ∧ j ≠ k := by
     by_cases hj : j = 1
     exacts [⟨2, by omega⟩, ⟨1, by omega⟩]
-  have hv (n : ℕ) : (regular 2).IsVertex (List.replicate n 1) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [regular, isVertex_prune] at ih ⊢
-      rw [List.replicate_succ', isAddress_append_singleton]
-      exact ⟨ih, by simp⟩
+  obtain ⟨r, hr⟩ := (regular 2).exists_isRay_iff.2 (by simp [regular_eq])
   have hchild : (regular 2).child k = regular 2 := child_prune_const ⟨hk1, hk2⟩
-  have hvk : (regular 2).IsVertex (k :: List.replicate t.height 1) := by
+  have hvk : (regular 2).IsVertex (k :: r t.height) := by
     rw [isVertex_cons, hchild]
-    exact ⟨hk1, by simpa [regular] using hk2, hv _⟩
-  have hval : (regular 2).val (k :: List.replicate t.height 1) = 2 := by
-    rw [regular, isVertex_prune] at hvk
-    rw [regular, val_prune_apply, ite_eq_left hvk]
-  have := hmem (k :: List.replicate t.height 1) (by simp [List.cons_prefix_cons, hkj])
+    exact ⟨hk1, by simpa [regular_eq] using hk2, hr.isVertex _⟩
+  have hval : (regular 2).val (k :: r t.height) = 2 := by
+    rw [regular_eq, isVertex_prune] at hvk
+    rw [regular_eq, val_prune_apply, ite_eq_left hvk]
+  have := hmem (k :: r t.height) (by simp [List.cons_prefix_cons, hkj])
   rw [hval, PlaneTree.val_toLocallyFinite,
-    PlaneTree.degreeAt_eq_zero_of_height_le_length (by simp)] at this
+    PlaneTree.degreeAt_eq_zero_of_height_le_length (by simp [hr.length_apply])] at this
   exact two_ne_zero this
 
 -- With the point mass at the complete binary tree as the candidate limit, the constant sequence of
@@ -201,7 +206,7 @@ example :
       (𝓝 (∫ T, g T ∂(Measure.dirac (regular 2)))) := by
   have hne (b : ℕ) (hb : b ≠ 0) (t : PlaneTree Unit) : regular b ≠ t.toLocallyFinite := fun h ↦ by
     have := h ▸ t.isFinite_toLocallyFinite
-    exact hb (by simpa [regular] using this)
+    exact hb (by simpa [regular_eq] using this)
   refine ⟨fun t ↦ ?_, fun t x _ _ ↦ ?_, fun h ↦ ?_⟩
   · simp [hne 1 one_ne_zero t, hne 2 two_ne_zero t]
   · by_cases hx0 : x = []
@@ -211,7 +216,7 @@ example :
     -- the two trees differ at height `1`
     have h1 : (regular 1).truncate 1 ≠ (regular 2).truncate 1 := fun h ↦ by
       have := truncate_eq_truncate_iff.1 h [] (by simp)
-      simp [regular] at this
+      simp [regular_eq] at this
     simpa [h1] using h 1 ((regular 2).truncate 1)
 
 end TauCeti.Examples.LocalConvergence

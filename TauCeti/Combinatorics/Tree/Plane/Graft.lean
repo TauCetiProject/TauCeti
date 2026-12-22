@@ -26,7 +26,6 @@ sets, which determines convergence in distribution towards a law carried by such
 
 ## Main definitions
 
-* `TauCeti.LocallyFiniteTree.fringe T u`: the subtree of `T` rooted at the address `u`.
 * `TauCeti.LocallyFiniteTree.graft T x S`: `T` with its subtree at the vertex `x` replaced by `S`.
 * `TauCeti.LocallyFiniteTree.graftSet T x`: the trees obtained from `T` by grafting at `x`.
 
@@ -58,67 +57,22 @@ namespace TauCeti
 
 namespace LocallyFiniteTree
 
-variable {T S : LocallyFiniteTree} {x u v : List ℕ}
-
-/-! ### Subtrees at an address -/
-
-/-- The subtree of `T` rooted at the address `u`. When `u` is not a vertex this is the one-vertex
-tree, since the degree function of `T` vanishes at every extension of `u`. -/
-def fringe (T : LocallyFiniteTree) (u : List ℕ) : LocallyFiniteTree :=
-  ⟨fun v ↦ T.val (u ++ v), isCanonical_iff.2 fun v j hj ↦ by
-    rw [← List.append_assoc]
-    exact isCanonical_iff.1 T.property (u ++ v) j hj⟩
-
-/-- The degree function of the subtree at `u` is that of the tree on the extensions of `u`. -/
-@[simp] theorem val_fringe_apply (T : LocallyFiniteTree) (u v : List ℕ) :
-    (T.fringe u).val v = T.val (u ++ v) := by
-  rw [fringe]
-
-/-- The subtree at the root is the whole tree. -/
-@[simp] theorem fringe_nil (T : LocallyFiniteTree) : T.fringe [] = T :=
-  Subtype.ext (funext fun v ↦ by simp)
-
-/-- The subtree at `u ++ v` is the subtree at `v` of the subtree at `u`. -/
-theorem fringe_append (T : LocallyFiniteTree) (u v : List ℕ) :
-    T.fringe (u ++ v) = (T.fringe u).fringe v :=
-  Subtype.ext (funext fun w ↦ by simp)
-
-/-- The subtree at the address `[j]` is the subtree at the `j`-th child of the root. -/
-@[simp] theorem fringe_singleton (T : LocallyFiniteTree) (j : ℕ) : T.fringe [j] = T.child j :=
-  Subtype.ext (funext fun v ↦ by simp)
-
-/-- `u ++ v` is a vertex of `T` exactly when `u` is one and `v` is a vertex of the subtree at
-`u`. -/
-theorem isVertex_append : T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (T.fringe u).IsVertex v := by
-  have h : (T.fringe u).val = fun w ↦ T.val (u ++ w) := funext (val_fringe_apply T u)
-  rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+variable {T S : LocallyFiniteTree} {x u : List ℕ}
 
 /-! ### Trees that agree off the extensions of an address -/
 
 /-- If `S` has the degrees of `T` at the vertices of `T` that do not extend `x`, then `S` and `T`
 have the same vertices among the addresses that do not extend `x`. -/
 theorem isVertex_iff_of_forall_val_eq (h : ∀ u, T.IsVertex u → ¬x <+: u → S.val u = T.val u)
-    (hu : ¬x <+: u) : S.IsVertex u ↔ T.IsVertex u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    have hu' : ¬x <+: u := fun hx ↦ hu (hx.trans (List.prefix_append u [j]))
-    rw [isVertex_append_singleton, isVertex_append_singleton, ih hu']
-    by_cases hT : T.IsVertex u
-    · rw [h u hT hu']
-    · simp [hT]
+    (hu : ¬x <+: u) : S.IsVertex u ↔ T.IsVertex u :=
+  isVertex_iff_of_forall_prefix_val_eq fun v hvu _ hv ↦ h v hv fun hxv ↦ hu (hxv.trans hvu)
 
 /-- If `S` has the degrees of `T` at the vertices of `T` that do not extend `x`, then `x` is a
 vertex of both trees or of neither: only the proper prefixes of `x` matter. -/
 theorem isVertex_self_iff_of_forall_val_eq
-    (h : ∀ u, T.IsVertex u → ¬x <+: u → S.val u = T.val u) : S.IsVertex x ↔ T.IsVertex x := by
-  rcases x.eq_nil_or_concat' with rfl | ⟨y, j, rfl⟩
-  · simp
-  · have hy : ¬(y ++ [j]) <+: y := fun hp ↦ by simpa using hp.length_le
-    rw [isVertex_append_singleton, isVertex_append_singleton, isVertex_iff_of_forall_val_eq h hy]
-    by_cases hT : T.IsVertex y
-    · rw [h y hT hy]
-    · simp [hT]
+    (h : ∀ u, T.IsVertex u → ¬x <+: u → S.val u = T.val u) : S.IsVertex x ↔ T.IsVertex x :=
+  isVertex_iff_of_forall_prefix_val_eq fun v hvx hne hv ↦ h v hv fun hxv ↦
+    hne (hvx.eq_of_length_le hxv.length_le)
 
 /-! ### Grafting -/
 
@@ -158,7 +112,8 @@ theorem val_graft_apply (hx : T.IsVertex x) (S : LocallyFiniteTree) (u : List �
   simp [graft, hx]
 
 /-- Grafting at an address that is not a vertex changes nothing. -/
-theorem graft_of_not_isVertex (hx : ¬T.IsVertex x) (S : LocallyFiniteTree) : T.graft x S = T :=
+@[simp] theorem graft_of_not_isVertex (hx : ¬T.IsVertex x) (S : LocallyFiniteTree) :
+    T.graft x S = T :=
   Subtype.ext (funext fun u ↦ by simp [graft, hx])
 
 /-- Grafting at `x` does not change the degrees at the addresses that do not extend `x`. -/
@@ -167,12 +122,12 @@ theorem val_graft_of_not_prefix (T S : LocallyFiniteTree) (hu : ¬x <+: u) :
   simp [graft, hu]
 
 /-- After grafting `S` at a vertex `x`, the degree at `x ++ v` is the degree of `S` at `v`. -/
-theorem val_graft_append (hx : T.IsVertex x) (S : LocallyFiniteTree) (v : List ℕ) :
+@[simp] theorem val_graft_append (hx : T.IsVertex x) (S : LocallyFiniteTree) (v : List ℕ) :
     (T.graft x S).val (x ++ v) = S.val v := by
   simp [val_graft_apply hx]
 
 /-- After grafting `S` at a vertex `x`, the subtree at `x` is `S`. -/
-theorem fringe_graft_self (hx : T.IsVertex x) (S : LocallyFiniteTree) :
+@[simp] theorem fringe_graft_self (hx : T.IsVertex x) (S : LocallyFiniteTree) :
     (T.graft x S).fringe x = S :=
   Subtype.ext (funext fun v ↦ by rw [val_fringe_apply, val_graft_append hx])
 
@@ -190,6 +145,11 @@ theorem fringe_graft_self (hx : T.IsVertex x) (S : LocallyFiniteTree) :
 /-- Grafting at the root replaces the whole tree. -/
 @[simp] theorem graft_nil (T S : LocallyFiniteTree) : T.graft [] S = S :=
   Subtype.ext (funext fun u ↦ by simp [val_graft_apply])
+
+/-- A finite tree has finitely many vertices that do not extend `x`. -/
+theorem IsFinite.finite_setOf_isVertex_not_prefix (hT : T.IsFinite) (x : List ℕ) :
+    {u | T.IsVertex u ∧ ¬x <+: u}.Finite :=
+  (isFinite_iff.1 hT).subset fun _ hu ↦ hu.1
 
 /-- A graft at a vertex `x` is finite exactly when the original tree has finitely many vertices
 that do not extend `x` and the grafted tree is finite. -/
@@ -221,6 +181,11 @@ def graftSet (T : LocallyFiniteTree) (x : List ℕ) : Set LocallyFiniteTree :=
 theorem mem_graftSet_iff_exists : S ∈ T.graftSet x ↔ ∃ S', T.graft x S' = S := by
   rw [graftSet, Set.mem_range]
 
+/-- A graft of `T` at `x` lies in `T.graftSet x`. -/
+@[simp] theorem graft_mem_graftSet (T S : LocallyFiniteTree) (x : List ℕ) :
+    T.graft x S ∈ T.graftSet x :=
+  mem_graftSet_iff_exists.2 ⟨S, rfl⟩
+
 /-- `T` is a graft of itself. -/
 @[simp] theorem self_mem_graftSet (T : LocallyFiniteTree) (x : List ℕ) : T ∈ T.graftSet x :=
   mem_graftSet_iff_exists.2 ⟨T.fringe x, graft_fringe_self T x⟩
@@ -247,18 +212,15 @@ theorem mem_graftSet_iff : S ∈ T.graftSet x ↔ ∀ u, ¬x <+: u → S.val u =
 theorem mem_graftSet_iff_forall_isVertex :
     S ∈ T.graftSet x ↔ ∀ u, T.IsVertex u → ¬x <+: u → S.val u = T.val u := by
   rw [mem_graftSet_iff]
-  refine ⟨fun h u _ ↦ h u, fun h u hu ↦ ?_⟩
-  by_cases hT : T.IsVertex u
-  · exact h u hT hu
-  · rw [val_eq_zero_of_not_isVertex hT,
-      val_eq_zero_of_not_isVertex (mt (isVertex_iff_of_forall_val_eq h hu).1 hT)]
+  exact ⟨fun h u _ ↦ h u, fun h u hu ↦
+    val_eq_of_forall_prefix_val_eq fun v hvu hv ↦ h v hv fun hxv ↦ hu (hxv.trans hvu)⟩
 
 /-- Every tree is obtained by grafting at the root. -/
 @[simp] theorem graftSet_nil (T : LocallyFiniteTree) : T.graftSet [] = Set.univ :=
   Set.eq_univ_of_forall fun S ↦ mem_graftSet_iff.2 fun u hu ↦ by simp at hu
 
 /-- At an address that is not a vertex, the only graft is the tree itself. -/
-theorem graftSet_of_not_isVertex (hx : ¬T.IsVertex x) : T.graftSet x = {T} := by
+@[simp] theorem graftSet_of_not_isVertex (hx : ¬T.IsVertex x) : T.graftSet x = {T} := by
   ext S
   rw [mem_graftSet_iff_exists, Set.mem_singleton_iff]
   exact ⟨fun ⟨S', hS'⟩ ↦ hS' ▸ graft_of_not_isVertex hx S',
@@ -305,19 +267,22 @@ theorem subsingleton_graftSet_inter_graftSet (hxy : ¬x <+: y) (hyx : ¬y <+: x)
     rw [hSR u hyu, hSR' u hyu]
   · rw [hST u hxu, hST' u hxu]
 
-/-- If neither of `x` and `y` extends the other and `T` and `R` are finite, then every common
-element of `T.graftSet x` and `R.graftSet y` is finite. -/
-theorem isFinite_of_mem_graftSet_inter_graftSet (hT : T.IsFinite) (hR : R.IsFinite)
-    (hxy : ¬x <+: y) (hyx : ¬y <+: x) (hS : S ∈ T.graftSet x ∩ R.graftSet y) : S.IsFinite := by
+/-- If neither of `x` and `y` extends the other, and only finitely many vertices of `T` do not
+extend `x` and only finitely many vertices of `R` do not extend `y`, then every common element of
+`T.graftSet x` and `R.graftSet y` is finite. For finite `T` and `R` the assumptions are
+`LocallyFiniteTree.IsFinite.finite_setOf_isVertex_not_prefix`. -/
+theorem isFinite_of_mem_graftSet_inter_graftSet (hT : {u | T.IsVertex u ∧ ¬x <+: u}.Finite)
+    (hR : {u | R.IsVertex u ∧ ¬y <+: u}.Finite) (hxy : ¬x <+: y) (hyx : ¬y <+: x)
+    (hS : S ∈ T.graftSet x ∩ R.graftSet y) : S.IsFinite := by
   have hST := mem_graftSet_iff.1 hS.1
   have hSR := mem_graftSet_iff.1 hS.2
-  rw [isFinite_iff] at hT hR ⊢
+  rw [isFinite_iff]
   refine (hT.union hR).subset fun u hu ↦ ?_
   by_cases hxu : x <+: u
   · have hyu : ¬y <+: u := fun hyu ↦
       (List.prefix_or_prefix_of_prefix hxu hyu).elim hxy hyx
-    exact .inr ((isVertex_iff_of_forall_val_eq (fun u _ ↦ hSR u) hyu).1 hu)
-  · exact .inl ((isVertex_iff_of_forall_val_eq (fun u _ ↦ hST u) hxu).1 hu)
+    exact .inr ⟨(isVertex_iff_of_forall_val_eq (fun u _ ↦ hSR u) hyu).1 hu, hyu⟩
+  · exact .inl ⟨(isVertex_iff_of_forall_val_eq (fun u _ ↦ hST u) hxu).1 hu, hxu⟩
 
 end LocallyFiniteTree
 
@@ -328,17 +293,6 @@ namespace PlaneTree
 open LocallyFiniteTree
 
 variable {α : Type*}
-
-/-- The subtree of `t.toLocallyFinite` at a vertex `u` is the fringe subtree of `t` at `u`. -/
-theorem fringe_toLocallyFinite {t s : PlaneTree α} {u : List ℕ} (h : t.fringe? u = some s) :
-    t.toLocallyFinite.fringe u = s.toLocallyFinite := by
-  refine Subtype.ext (funext fun v ↦ ?_)
-  rw [val_fringe_apply, val_toLocallyFinite, val_toLocallyFinite]
-  rcases hv : s.fringe? v with _ | r
-  · rw [degreeAt_eq_zero_of_notMem (fringe?_eq_none_iff.1 hv),
-      degreeAt_eq_zero_of_notMem (fringe?_eq_none_iff.1 (by simp [fringe?_append, h, hv]))]
-  · have huv : t.fringe? (u ++ v) = some r := by simp [fringe?_append, h, hv]
-    rw [degreeAt_eq_of_fringe?_eq_some hv, degreeAt_eq_of_fringe?_eq_some huv]
 
 /-- Grafting finite plane trees and then forgetting the labels is the same as grafting the
 corresponding locally finite trees. -/
@@ -358,15 +312,17 @@ variable {T : LocallyFiniteTree} {x : List ℕ}
 
 /-! ### The local topology -/
 
-/-- The set `T.graftSet x` of the trees obtained from a finite tree `T` by grafting at `x` is clopen
-for the local topology: it is described by the degrees at finitely many addresses. -/
-theorem isClopen_graftSet (hT : T.IsFinite) (x : List ℕ) : IsClopen (T.graftSet x) := by
+/-- If only finitely many vertices of `T` do not extend `x`, as when `T` is finite
+(`LocallyFiniteTree.IsFinite.finite_setOf_isVertex_not_prefix`), then the set `T.graftSet x` is
+clopen for the local topology: it is described by the degrees at these vertices. -/
+theorem isClopen_graftSet (hT : {u | T.IsVertex u ∧ ¬x <+: u}.Finite) :
+    IsClopen (T.graftSet x) := by
   have h : T.graftSet x =
       ⋂ u ∈ {u | T.IsVertex u ∧ ¬x <+: u}, {S : LocallyFiniteTree | S.val u = T.val u} := by
     ext S
     simp [mem_graftSet_iff_forall_isVertex]
   rw [h]
-  refine ((isFinite_iff.1 hT).subset (Set.sep_subset _ _)).isClopen_biInter fun u _ ↦ ?_
+  refine hT.isClopen_biInter fun u _ ↦ ?_
   exact (isClopen_discrete {T.val u}).preimage
     ((continuous_apply u).comp continuous_subtypeVal)
 
@@ -388,8 +344,9 @@ theorem isPiSystem_graftSet_union_singleton :
       obtain ⟨S, hS⟩ := hAB
       obtain ⟨r, rfl⟩ : S ∈ Set.range PlaneTree.toLocallyFinite := by
         rw [PlaneTree.range_toLocallyFinite]
-        exact isFinite_of_mem_graftSet_inter_graftSet t.isFinite_toLocallyFinite
-          s.isFinite_toLocallyFinite hxy hyx hS
+        exact isFinite_of_mem_graftSet_inter_graftSet
+          (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)
+          (s.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix y) hxy hyx hS
       exact .inr ⟨r, ((subsingleton_graftSet_inter_graftSet hxy hyx).eq_singleton_of_mem
         hS).symm⟩
     · rw [Set.inter_eq_right.2 (Set.inter_singleton_nonempty.1 hAB |> Set.singleton_subset_iff.2)]
@@ -398,18 +355,6 @@ theorem isPiSystem_graftSet_union_singleton :
     exact .inr ⟨t, rfl⟩
 
 /-! ### Trees with at most one ray -/
-
-/-- A locally finite tree has at most one ray exactly when it is finite or has exactly one ray. -/
-theorem subsingleton_setOf_isRay_iff :
-    {r | T.IsRay r}.Subsingleton ↔ T.IsFinite ∨ ∃! r, T.IsRay r := by
-  constructor
-  · intro h
-    refine or_iff_not_imp_left.2 fun hT ↦ ?_
-    obtain ⟨r, hr⟩ := T.exists_isRay_iff.2 hT
-    exact ⟨r, hr, fun r' hr' ↦ h hr' hr⟩
-  · rintro (hT | ⟨r, -, hr⟩) r₁ hr₁ r₂ hr₂
-    · exact absurd hT (T.exists_isRay_iff.1 ⟨r₁, hr₁⟩)
-    · rw [hr r₁ hr₁, hr r₂ hr₂]
 
 /-- **Cutting a tree along its ray.** An infinite tree `T` with at most one ray is, for every depth
 `h`, a graft of a finite tree `t` at a leaf of depth `h`: cutting `T` at the vertex of depth `h` of
@@ -430,7 +375,7 @@ theorem exists_mem_graftSet_of_not_isFinite (hT : ¬T.IsFinite) (hray : {r | T.I
   obtain ⟨t, ht⟩ : T.graft (r h) leaf ∈ Set.range PlaneTree.toLocallyFinite := by
     rw [PlaneTree.range_toLocallyFinite]
     exact (isFinite_graft_iff (hr.isVertex h) _).2 ⟨hfin, PlaneTree.isFinite_toLocallyFinite _⟩
-  have hmem : T.graft (r h) leaf ∈ T.graftSet (r h) := mem_graftSet_iff_exists.2 ⟨_, rfl⟩
+  have hmem : T.graft (r h) leaf ∈ T.graftSet (r h) := graft_mem_graftSet T leaf (r h)
   have hx : t.toLocallyFinite.IsVertex (r h) := by
     rw [ht]
     exact (isVertex_iff_of_mem_graftSet hmem).2 (hr.isVertex h)

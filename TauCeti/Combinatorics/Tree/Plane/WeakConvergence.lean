@@ -151,8 +151,9 @@ private theorem pairwise_graftSetsAt (h : ℕ) :
   · have hxy' : ¬x <+: y := fun hp ↦ hxy (hp.eq_of_length (hxh.trans hyh.symm))
     have hyx' : ¬y <+: x := fun hp ↦ hxy (hp.eq_of_length (hyh.trans hxh.symm)).symm
     refine ⟨subsingleton_graftSet_inter_graftSet hxy' hyx', fun S hS ↦
-      isFinite_of_mem_graftSet_inter_graftSet t.isFinite_toLocallyFinite
-        s.isFinite_toLocallyFinite hxy' hyx' hS⟩
+      isFinite_of_mem_graftSet_inter_graftSet
+        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)
+        (s.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix y) hxy' hyx' hS⟩
 
 /-- The lower bound behind the grafting criterion, for the event that the truncation at height `h`
 belongs to a set `S` of finite trees. Up to trees with several rays, this event is the countable
@@ -179,11 +180,12 @@ private theorem measure_truncate_mem_le_liminf
         ← truncate_eq_of_mem_graftSet hTx hxh.ge]
   refine (measure_mono_ae hcover).trans <| le_trans ?_ <|
     liminf_le_liminf (.of_forall fun i ↦ measure_mono hsub)
-  refine Measure.le_liminf_measure_sUnion_of_tendsto_singleton
+  refine Measure.le_liminf_measure_sUnion_of_limsup_singleton_le
     (((Set.countable_range _).union (Set.countable_range _)).mono fun A hA ↦ hA.1) ?_ ?_ ?_
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, -⟩, rfl⟩, -⟩
     · exact measurableSet_singleton _
-    · exact (isClopen_graftSet t.isFinite_toLocallyFinite x).isOpen.measurableSet
+    · exact (isClopen_graftSet
+        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x)).isOpen.measurableSet
   · rintro _ ⟨⟨t, rfl⟩ | ⟨⟨⟨t, x⟩, hx, hx0, -⟩, rfl⟩, -⟩
     · rcases l.eq_or_neBot with rfl | hl
       · simp
@@ -193,7 +195,9 @@ private theorem measure_truncate_mem_le_liminf
     obtain ⟨hsing, hfinite⟩ := pairwise_graftSetsAt h hA.1 hB.1 hne
     refine ⟨hsing.finite, fun T hT ↦ ?_⟩
     obtain ⟨t, rfl⟩ := PlaneTree.range_toLocallyFinite.ge (hfinite hT)
-    exact hfin t
+    rcases l.eq_or_neBot with rfl | hl
+    · simp
+    · exact (hfin t).limsup_eq.le
 
 end LocallyFiniteTree
 
@@ -246,7 +250,8 @@ theorem tendsto_integral_iff_graftSet {ι : Type*} {l : Filter ι} [l.IsCountabl
       (Measure.tendsto_toProbabilityMeasure_apply_iff μ μ₀ A).1
         (ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto h hA)
     exact ⟨fun t ↦ hclopen (LocallyFiniteTree.isClopen_singleton_toLocallyFinite t),
-      fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet t.isFinite_toLocallyFinite x)⟩
+      fun t x _ _ ↦ hclopen (LocallyFiniteTree.isClopen_graftSet
+        (t.isFinite_toLocallyFinite.finite_setOf_isVertex_not_prefix x))⟩
   · rintro ⟨hfin, hgraft⟩
     refine tendsto_integral_of_le_liminf_graftSet μ μ₀ hray hfin fun t x hx hx0 ↦ ?_
     rcases l.eq_or_neBot with rfl | hl
