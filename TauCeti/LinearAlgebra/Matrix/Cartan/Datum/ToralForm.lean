@@ -17,9 +17,11 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 For a Cartan datum with simple roots `αᵢ`, coroots `hᵢ` and symmetrizer `dᵢ`, the pairing of the
 two Borel halves of the quantized enveloping algebra pairs the toral generators by a bicharacter
-`β` on the coweight lattice `Y` with `β(dᵢhᵢ, y) = q^⟨αᵢ, y⟩` in both orders. It comes from a
-symmetric rational form `b` on `Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after clearing denominators by
-`N > 0` and adjoining `t` with `tᴺ = q`, `β(y, z) = t^(N b(y, z))`.
+`β` on the coweight lattice `Y` with `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` in both orders. For the pairing
+`TauCeti.QuantizedEnvelopingAlgebra.borelSkewHopfPairing` the unit is `u = q⁻¹`; the opposite
+convention for the pairing has `u = q`. The bicharacter comes from a symmetric rational form `b` on
+`Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after clearing denominators by `N > 0` and adjoining `t` with
+`tᴺ = u`, `β(y, z) = t^(N b(y, z))`.
 
 A `CartanDatum.ToralForm` records the integer form `B = N b` and a positive scale `N > 0`: a
 symmetric `ℤ`-bilinear form on `Y` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Such a form is consistent on the
@@ -37,6 +39,9 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
 
 ## Main results
 
+* `TauCeti.CartanDatum.bichar_degreeTorus_left`, `TauCeti.CartanDatum.bichar_degreeTorus_right`:
+  the values `u^⟨αᵢ, y⟩` of any bicharacter at the `dᵢhᵢ` determine its values at
+  `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_left`,
   `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_right`: `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩`.
 * `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the same on `κ(ν) = Σ νᵢ dᵢhᵢ`.
@@ -76,6 +81,48 @@ namespace TauCeti
 namespace CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-! ### Bicharacters on the degree torus -/
+
+section DegreeTorus
+
+variable {D} {M : Type*} [CommMonoid M] {u : Mˣ}
+
+/-- A character of `Y` with values `u^⟨αᵢ, y⟩` at the `dᵢhᵢ` has the value `u^⟨Σ νᵢ αᵢ, y⟩` at
+`κ(ν) = Σ νᵢ dᵢhᵢ`. -/
+theorem addChar_degreeTorus {χ : AddChar Y M} {y : Y}
+    (hχ : ∀ i, χ (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    χ (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp [D.degreeTorus_zero]
+  | add μ ν hμ hν =>
+    rw [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, map_add, map_add, map_add,
+      LinearMap.add_apply, zpow_add, Units.val_mul]
+  | single i n =>
+    rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, hχ, ← Units.val_pow_eq_pow_val]
+    simp [Finsupp.linearCombination_single, ← zpow_natCast, ← zpow_mul, mul_comm]
+
+variable {β : AddChar Y (AddChar Y M)}
+
+/-- If `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` for every `i`, then `β(κ(ν), y) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
+theorem bichar_degreeTorus_left {y : Y}
+    (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    β (D.degreeTorus ν) y = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+  let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, rfl⟩, fun _ _ => rfl⟩
+  addChar_degreeTorus (χ := ev.compAddChar β) hβ ν
+
+/-- If `β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩` for every `i`, then `β(y, κ(ν)) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
+theorem bichar_degreeTorus_right {y : Y}
+    (hβ : ∀ i, β y (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
+    β y (D.degreeTorus ν) = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+  addChar_degreeTorus hβ ν
+
+end DegreeTorus
+
+/-! ### Toral forms -/
 
 /-- A **toral form** of a Cartan datum: a symmetric integer form `B` on the coweight lattice and a
 positive scale `N > 0` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Equivalently, `B` is `N` times a symmetric
@@ -147,8 +194,8 @@ theorem bichar_simpleTorus_right {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y 
 theorem bichar_degreeTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (ν : ι →₀ ℕ) (y : Y) :
     T.bichar t (D.degreeTorus ν) y =
       ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
-  rw [bichar_apply, T.form_degreeTorus, zpow_mul, zpow_natCast, ht]
+        (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
+  CartanDatum.bichar_degreeTorus_left (fun i => T.bichar_simpleTorus_left ht i y) ν
 
 /-- **The radical of the toral bicharacter.** For `t` of infinite order, `β(y, z) = 1` for every
 `z` exactly when `y` lies in the radical of the form. -/

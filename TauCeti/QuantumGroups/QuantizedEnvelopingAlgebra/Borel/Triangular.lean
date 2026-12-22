@@ -46,8 +46,8 @@ with the `wⱼ` distinct, and likewise for `B₋`.
   `negativeBorelMap_negativeBorelEquiv_symm`: every element of `B₊` or `B₋` is reconstructed from
   its coordinates, and `positiveBorelEquiv_symm_positiveBorelMap`,
   `negativeBorelEquiv_symm_negativeBorelMap` give the coordinates of any image.
-* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorelEquiv_mul`, `negativeBorelEquiv_mul`: the
-  products of `B₊` and `B₋` in coordinates.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorelEquiv_mul_positiveBorelEquiv`,
+  `negativeBorelEquiv_mul_negativeBorelEquiv`: the products of `B₊` and `B₋` in coordinates.
 
 ## References
 
@@ -356,7 +356,7 @@ local notation "wt" ν => Finsupp.linearCombination ℤ D.root
 
 /-- Products in `B₊` in coordinates:
 `E(z) K_w · E(z') K_w' = q^⟨|z'|, w⟩ E(z z') K_(w + w')` for `z'` of degree `ν`. -/
-theorem positiveBorelMap_mul {ν : ι →₀ ℕ} (z : H) {z' : H}
+theorem positiveBorelMap_mul_positiveBorelMap {ν : ι →₀ ℕ} (z : H) {z' : H}
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     positiveBorelMap D q (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         positiveBorelMap D q (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
@@ -370,7 +370,7 @@ theorem positiveBorelMap_mul {ν : ι →₀ ℕ} (z : H) {z' : H}
 
 /-- Products in `B₋` in coordinates:
 `F(z) K_w · F(z') K_w' = q^(-⟨|z'|, w⟩) F(z z') K_(w + w')` for `z'` of degree `ν`. -/
-theorem negativeBorelMap_mul {ν : ι →₀ ℕ} (z : H) {z' : H}
+theorem negativeBorelMap_mul_negativeBorelMap {ν : ι →₀ ℕ} (z : H) {z' : H}
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     negativeBorelMap D q (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         negativeBorelMap D q (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
@@ -383,8 +383,8 @@ theorem negativeBorelMap_mul {ν : ι →₀ ℕ} (z : H) {z' : H}
     rw [← mul_assoc, h, smul_mul_assoc, mul_assoc]
   simp [mul_assoc, h']
 
-/-- `positiveBorelMap_mul` in `B₊`. -/
-theorem positiveBorelEquiv_mul (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' : H}
+/-- `positiveBorelMap_mul_positiveBorelMap` in `B₊`. -/
+theorem positiveBorelEquiv_mul_positiveBorelEquiv (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' : H}
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     positiveBorelEquiv hq (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         positiveBorelEquiv hq (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
@@ -392,10 +392,10 @@ theorem positiveBorelEquiv_mul (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' :
         positiveBorelEquiv hq ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) :=
   Subtype.ext <| by
     simpa only [Subalgebra.coe_mul, SetLike.val_smul, coe_positiveBorelEquiv_apply] using
-      positiveBorelMap_mul z hz' w w'
+      positiveBorelMap_mul_positiveBorelMap z hz' w w'
 
-/-- `negativeBorelMap_mul` in `B₋`. -/
-theorem negativeBorelEquiv_mul (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' : H}
+/-- `negativeBorelMap_mul_negativeBorelMap` in `B₋`. -/
+theorem negativeBorelEquiv_mul_negativeBorelEquiv (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' : H}
     (hz' : z' ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) (w w' : Y) :
     negativeBorelEquiv hq (z ⊗ₜ AddMonoidAlgebra.single w 1) *
         negativeBorelEquiv hq (z' ⊗ₜ AddMonoidAlgebra.single w' 1) =
@@ -403,6 +403,6 @@ theorem negativeBorelEquiv_mul (hq : q ≠ 0) {ν : ι →₀ ℕ} (z : H) {z' :
         negativeBorelEquiv hq ((z * z') ⊗ₜ AddMonoidAlgebra.single (w + w') 1) :=
   Subtype.ext <| by
     simpa only [Subalgebra.coe_mul, SetLike.val_smul, coe_negativeBorelEquiv_apply] using
-      negativeBorelMap_mul z hz' w w'
+      negativeBorelMap_mul_negativeBorelMap z hz' w w'
 
 end TauCeti.QuantizedEnvelopingAlgebra

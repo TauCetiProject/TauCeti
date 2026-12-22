@@ -14,6 +14,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
 import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm
 
 /-!
 # The pairing of the Borel subalgebras
@@ -188,18 +189,18 @@ private theorem oppositeTriangularEquiv_symm_positiveBorelMap (v : H ⊗[K] AddM
     augThird (D := D) ((oppositeTriangularEquiv hq).symm (positiveBorelMap D q v)) = v := by
   induction v using TensorProduct.inductionOn with
   | tmul x a =>
-    have : positiveBorelMap D q (x ⊗ₜ a) = oppositeTriangularEquiv hq (x ⊗ₜ (a ⊗ₜ 1)) := by
+    have : positiveBorelMap D q (x ⊗ₜ a) = oppositeTriangularMap D q (x ⊗ₜ (a ⊗ₜ 1)) := by
       simp
-    rw [this, LinearEquiv.symm_apply_apply, augThird_tmul, map_one, one_smul]
+    rw [this, oppositeTriangularEquiv_symm_oppositeTriangularMap, augThird_tmul, map_one, one_smul]
   | add v w hv hw => rw [map_add, map_add, map_add, hv, hw]
 
 private theorem triangularEquiv_symm_negativeBorelMap (v : H ⊗[K] AddMonoidAlgebra K Y) :
     augThird (D := D) ((triangularEquiv hq).symm (negativeBorelMap D q v)) = v := by
   induction v using TensorProduct.inductionOn with
   | tmul x a =>
-    have : negativeBorelMap D q (x ⊗ₜ a) = triangularEquiv hq (x ⊗ₜ (a ⊗ₜ 1)) := by
+    have : negativeBorelMap D q (x ⊗ₜ a) = triangularMap D q (x ⊗ₜ (a ⊗ₜ 1)) := by
       simp
-    rw [this, LinearEquiv.symm_apply_apply, augThird_tmul, map_one, one_smul]
+    rw [this, triangularEquiv_symm_triangularMap, augThird_tmul, map_one, one_smul]
   | add v w hv hw => rw [map_add, map_add, map_add, hv, hw]
 
 /-- The functional `φ(·, b)` extended to `U` through the opposite triangular decomposition,
@@ -260,43 +261,54 @@ local notation "wt" ν => Finsupp.linearCombination ℤ D.root
   (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
 
 omit [DecidableEq ι] in
-include hq in
-/-- `β(κ(ν), y) = q^(-⟨Σ νᵢ αᵢ, y⟩)`. -/
-private theorem beta_degreeTorus_left
-    (hβl : ∀ i y, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y)) (ν : ι →₀ ℕ) (y : Y) :
-    β (D.degreeTorus ν) y = q ^ (-D.pairing (wt ν) y) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp [D.degreeTorus_zero]
-  | add μ ν hμ hν =>
-    rw [D.degreeTorus_add, AddChar.map_add_eq_mul, mul_apply, hμ, hν, map_add, map_add, map_add,
-      LinearMap.add_apply, neg_add, zpow_add₀ hq]
-  | single i n =>
-    rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, pow_apply, hβl]
-    simp [Finsupp.linearCombination_single, ← zpow_natCast, ← zpow_mul, mul_comm]
-
-omit [DecidableEq ι] in
-include hq in
-/-- `β(y, κ(ν)) = q^(-⟨Σ νᵢ αᵢ, y⟩)`. -/
-private theorem beta_degreeTorus_right
-    (hβr : ∀ i y, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y)) (ν : ι →₀ ℕ) (y : Y) :
-    β y (D.degreeTorus ν) = q ^ (-D.pairing (wt ν) y) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp [D.degreeTorus_zero]
-  | add μ ν hμ hν =>
-    rw [D.degreeTorus_add, AddChar.map_add_eq_mul, hμ, hν, map_add, map_add, map_add,
-      LinearMap.add_apply, neg_add, zpow_add₀ hq]
-  | single i n =>
-    rw [D.degreeTorus_single, AddChar.map_nsmul_eq_pow, hβr]
-    simp [Finsupp.linearCombination_single, ← zpow_natCast, ← zpow_mul, mul_comm]
-
-omit [DecidableEq ι] in
 private theorem wt_neg (ν : ι →₀ ℕ) :
     Finsupp.linearCombination ℤ D.root (-Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)
       = -(wt ν) := map_neg _ _
 
+local notation "ℋ" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-! ### Reduction to homogeneous tensors -/
+
+/-- **Reduction of a product formula to homogeneous tensors.** Let `A` be a coalgebra and `B` a
+module with a bilinear operation `μ`, both with coordinates in `f ⊗ K[Y]`, and let `φ` be a pairing
+of `A` and `B`. The identity `φ(a, μ(b, b')) = Σ φ(a₁, b) φ(a₂, b')` holds for all elements if it
+holds when all three have coordinates `x ⊗ e_y`, with `x` homogeneous for `b` and `b'`. -/
+private theorem pairing_mul_of_homogeneous {A B : Type*} [AddCommMonoid A] [Module K A]
+    [Coalgebra K A] [AddCommMonoid B] [Module K B] (φ : A →ₗ[K] B →ₗ[K] K)
+    (μ : B →ₗ[K] B →ₗ[K] B) (eA : H ⊗[K] AddMonoidAlgebra K Y ≃ₗ[K] A)
+    (eB : H ⊗[K] AddMonoidAlgebra K Y ≃ₗ[K] B)
+    (h : ∀ (x : H) (y : Y) (m : ι →₀ ℕ), ∀ z ∈ ℋ m, ∀ (w : Y) (n : ι →₀ ℕ), ∀ z' ∈ ℋ n, ∀ w' : Y,
+      φ (eA (x ⊗ₜ AddMonoidAlgebra.single y 1))
+          (μ (eB (z ⊗ₜ AddMonoidAlgebra.single w 1)) (eB (z' ⊗ₜ AddMonoidAlgebra.single w' 1))) =
+        LinearMap.mul' K K (TensorProduct.map (φ.flip (eB (z ⊗ₜ AddMonoidAlgebra.single w 1)))
+          (φ.flip (eB (z' ⊗ₜ AddMonoidAlgebra.single w' 1)))
+          (Coalgebra.comul (R := K) (eA (x ⊗ₜ AddMonoidAlgebra.single y 1)))))
+    (a : A) (b b' : B) :
+    φ a (μ b b') = LinearMap.mul' K K
+      (TensorProduct.map (φ.flip b) (φ.flip b') (Coalgebra.comul (R := K) a)) := by
+  obtain ⟨v, rfl⟩ := eA.surjective a
+  obtain ⟨u, rfl⟩ := eB.surjective b
+  obtain ⟨u', rfl⟩ := eB.surjective b'
+  induction v using AddMonoidAlgebra.tmul_single_induction ℋ with
+  | zero => simp
+  | add v₁ v₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | smul c v h => simp only [map_smul, LinearMap.smul_apply, h]
+  | tmul_single _ x _ y =>
+  induction u using AddMonoidAlgebra.tmul_single_induction ℋ with
+  | zero => simp
+  | add u₁ u₂ h₁ h₂ =>
+    simp only [map_add, LinearMap.add_apply, TensorProduct.map_add_left, h₁, h₂]
+  | smul c u h => simp only [map_smul, LinearMap.smul_apply, TensorProduct.map_smul_left, h]
+  | tmul_single m z hz w =>
+  induction u' using AddMonoidAlgebra.tmul_single_induction ℋ with
+  | zero => simp
+  | add u₁ u₂ h₁ h₂ =>
+    simp only [map_add, LinearMap.add_apply, TensorProduct.map_add_right, h₁, h₂]
+  | smul c u h => simp only [map_smul, LinearMap.smul_apply, TensorProduct.map_smul_right, h]
+  | tmul_single n z' hz' w' => exact h x y m z hz w n z' hz' w'
+
 /-! ### The coproduct of `B₊` against products in `B₋` -/
 
-local notation "ℋ" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "ψq" => AddChar.finsuppBichar (cartanBraiding D q)
 local notation "hψq" => AddChar.finsuppBichar_single_single (cartanBraiding D q)
 
@@ -375,8 +387,11 @@ private theorem mul_right_homogeneous (x : H) (y : Y) (z : H) {m : ι →₀ ℕ
   simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
     LinearMap.mulRight_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
     BraidedTensorProduct.ofLinearEquiv_symm_apply] at h
+  have hβm : β (D.degreeTorus m) w = q ^ (-D.pairing (wt m) w) := by
+    simpa using CartanDatum.bichar_degreeTorus_left (β := β) (u := (Units.mk0 q hq)⁻¹) (y := w)
+      (fun i => by simpa using hβl i w) m
   rw [map_flip_comul, coe_positiveBorelEquiv_apply, hcomul, h, ← halfPairingWithNorms_mul_left,
-    hsymm, beta_degreeTorus_left (hq := hq) (β := β) (hβl := hβl), negativeBorelEquiv_mul hq z hz']
+    hsymm, hβm, negativeBorelEquiv_mul_negativeBorelEquiv hq z hz']
   simp only [map_smul, borelPairing_positiveBorelEquiv_negativeBorelEquiv, borelPairingCoord_tmul,
     AddChar.addMonoidAlgebraBilinForm_single, AddChar.map_add_eq_mul, smul_eq_mul]
   ring
@@ -386,29 +401,10 @@ include hβl in
 theorem borelPairing_mul_right (a : positiveBorel D q) (b b' : negativeBorel D q) :
     borelPairing D hq γ β a (b * b') =
       LinearMap.mul' K K (TensorProduct.map ((borelPairing D hq γ β).flip b)
-        ((borelPairing D hq γ β).flip b') (Coalgebra.comul (R := K) a)) := by
-  obtain ⟨v, rfl⟩ := (positiveBorelEquiv hq).surjective a
-  obtain ⟨u, rfl⟩ := (negativeBorelEquiv hq).surjective b
-  obtain ⟨u', rfl⟩ := (negativeBorelEquiv hq).surjective b'
-  induction v using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add v₁ v₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | smul c v h => simp only [map_smul, LinearMap.smul_apply, h]
-  | tmul_single _ x _ y =>
-  induction u using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add u₁ u₂ h₁ h₂ =>
-    simp only [map_add, add_mul, LinearMap.add_apply, TensorProduct.map_add_left, h₁, h₂]
-  | smul c u h =>
-    simp only [map_smul, smul_mul_assoc, LinearMap.smul_apply, TensorProduct.map_smul_left, h]
-  | tmul_single _ z _ w =>
-  induction u' using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add u₁ u₂ h₁ h₂ =>
-    simp only [map_add, mul_add, LinearMap.add_apply, TensorProduct.map_add_right, h₁, h₂]
-  | smul c u h =>
-    simp only [map_smul, mul_smul_comm, LinearMap.smul_apply, TensorProduct.map_smul_right, h]
-  | tmul_single _ z' hz' w' => exact mul_right_homogeneous hq γ β hβl x y z hz' w w'
+        ((borelPairing D hq γ β).flip b') (Coalgebra.comul (R := K) a)) :=
+  pairing_mul_of_homogeneous (borelPairing D hq γ β) (LinearMap.mul K (negativeBorel D q))
+    (positiveBorelEquiv hq) (negativeBorelEquiv hq)
+    (fun x y _ z _ w _ _ hz' w' => mul_right_homogeneous hq γ β hβl x y z hz' w w') a b b'
 
 /-! ### The coproduct of `B₋` against products in `B₊` -/
 
@@ -457,8 +453,10 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
     smul_eq_mul]
   by_cases hj : j = n
   · subst hj
-    rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
-      beta_degreeTorus_right (hq := hq) (β := β) (hβr := hβr), zpow_neg, inv_inv]
+    have hβj : β y (D.degreeTorus j) = q ^ (-D.pairing (wt j) y) := by
+      simpa using CartanDatum.bichar_degreeTorus_right (β := β) (u := (Units.mk0 q hq)⁻¹) (y := y)
+        (fun i => by simpa using hβr i y) j
+    rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, hβj, zpow_neg, inv_inv]
     linear_combination (Bf x a₁ * Bf x' a₂ * (β y) w * (β y') w *
       q ^ D.pairing (wt j) y) * hscalar
   · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne _ _ _ (Ne.symm hj) hx' ha₂]
@@ -489,7 +487,7 @@ private theorem mul_left_homogeneous (x : H) (y : Y) {n : ι →₀ ℕ} {x' : H
     LinearMap.mulRight_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
     BraidedTensorProduct.ofLinearEquiv_symm_apply] at h
   rw [map_comul, coe_negativeBorelEquiv_apply, hcomul, h, ← halfPairingWithNorms_mul_left,
-    positiveBorelEquiv_mul hq x hx']
+    positiveBorelEquiv_mul_positiveBorelEquiv hq x hx']
   simp only [map_smul, LinearMap.smul_apply, borelPairing_positiveBorelEquiv_negativeBorelEquiv,
     borelPairingCoord_tmul, AddChar.addMonoidAlgebraBilinForm_single, AddChar.map_add_eq_mul,
     mul_apply, smul_eq_mul]
@@ -500,29 +498,10 @@ include hβr in
 theorem borelPairing_mul_left (a a' : positiveBorel D q) (b : negativeBorel D q) :
     borelPairing D hq γ β (a * a') b =
       LinearMap.mul' K K (TensorProduct.map (borelPairing D hq γ β a') (borelPairing D hq γ β a)
-        (Coalgebra.comul (R := K) b)) := by
-  obtain ⟨v, rfl⟩ := (negativeBorelEquiv hq).surjective b
-  obtain ⟨u, rfl⟩ := (positiveBorelEquiv hq).surjective a
-  obtain ⟨u', rfl⟩ := (positiveBorelEquiv hq).surjective a'
-  induction v using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | smul c v h => simp only [map_smul, h]
-  | tmul_single _ z _ w =>
-  induction u using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add u₁ u₂ h₁ h₂ =>
-    simp only [map_add, add_mul, LinearMap.add_apply, TensorProduct.map_add_right, h₁, h₂]
-  | smul c u h =>
-    simp only [map_smul, smul_mul_assoc, LinearMap.smul_apply, TensorProduct.map_smul_right, h]
-  | tmul_single _ x _ y =>
-  induction u' using AddMonoidAlgebra.tmul_single_induction ℋ with
-  | zero => simp
-  | add u₁ u₂ h₁ h₂ =>
-    simp only [map_add, mul_add, LinearMap.add_apply, TensorProduct.map_add_left, h₁, h₂]
-  | smul c u h =>
-    simp only [map_smul, mul_smul_comm, LinearMap.smul_apply, TensorProduct.map_smul_left, h]
-  | tmul_single _ x' hx' y' => exact mul_left_homogeneous hq γ β hβr x y hx' y' z w
+        (Coalgebra.comul (R := K) b)) :=
+  pairing_mul_of_homogeneous (borelPairing D hq γ β).flip (LinearMap.mul K (positiveBorel D q)).flip
+    (negativeBorelEquiv hq) (positiveBorelEquiv hq)
+    (fun z w _ _ hx' y' _ x _ y => mul_left_homogeneous hq γ β hβr x y hx' y' z w) b a' a
 
 /-! ### The skew-Hopf pairing -/
 

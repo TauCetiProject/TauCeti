@@ -320,6 +320,34 @@ coordinates. -/
         (positiveHalf D q x * (torusAlgHom D q a * negativeHalf D q z)) = x ⊗ₜ (a ⊗ₜ z) := by
   rw [LinearEquiv.symm_apply_eq, oppositeTriangularEquiv_apply, oppositeTriangularMap_tmul]
 
+/-- Taking the opposite triangular coordinates after multiplication recovers the original
+tensor. -/
+@[simp] theorem oppositeTriangularEquiv_symm_oppositeTriangularMap (hq : q ≠ 0)
+    (v : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H)) :
+    (oppositeTriangularEquiv hq).symm (oppositeTriangularMap D q v) = v := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).symm_apply_apply v
+
+/-- Multiplication of the opposite triangular coordinates recovers the original element. -/
+@[simp] theorem oppositeTriangularMap_oppositeTriangularEquiv_symm (hq : q ≠ 0) (u : U) :
+    oppositeTriangularMap D q ((oppositeTriangularEquiv hq).symm u) = u := by
+  simpa only [oppositeTriangularEquiv_apply] using (oppositeTriangularEquiv hq).apply_symm_apply u
+
+@[simp] theorem oppositeTriangularEquiv_symm_e (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (e D q i) = θ i ⊗ₜ (1 ⊗ₜ 1) := by
+  simpa only [map_one, mul_one, positiveHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq (θ i) 1 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_f (hq : q ≠ 0) (i : ι) :
+    (oppositeTriangularEquiv hq).symm (f D q i) = 1 ⊗ₜ (1 ⊗ₜ θ i) := by
+  simpa only [map_one, one_mul, negativeHalf_generator] using
+    oppositeTriangularEquiv_symm_mul hq 1 (θ i) 1
+
+@[simp] theorem oppositeTriangularEquiv_symm_k (hq : q ≠ 0) (y : Y) :
+    (oppositeTriangularEquiv hq).symm (k D q y) =
+      1 ⊗ₜ (AddMonoidAlgebra.single y 1 ⊗ₜ 1) := by
+  simpa only [map_one, one_mul, mul_one, torusAlgHom_single, one_smul] using
+    oppositeTriangularEquiv_symm_mul hq 1 1 (AddMonoidAlgebra.single y 1)
+
 /-! ### Checks -/
 
 /-- In triangular coordinates, `Eᵢ Fᵢ = Fᵢ Eᵢ + (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`: the product of a raising
