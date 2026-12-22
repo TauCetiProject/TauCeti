@@ -222,7 +222,9 @@ private theorem exists_isFrame [ConnectedSpace S] :
     congrArg (fun u ↦ (⟨i.pt, i.path, u⟩ : PathPoint x ((toEtale S).obj X.obj))) hp
   refine ⟨g (i.path.inv.app X.obj p), fun m ↦ ?_⟩
   refine (congrArg (fun j ↦ D.ev j (a m)) hi.symm).trans (Eq.trans ?_ (ha m _))
-  exact congrArg D.equiv (stalkPathIso_inv_app_germ i.path D.sheaf p (a m))
+  have h := stalkPathIso_inv_app_germ i.path D.sheaf p (a m)
+  rw [germ_def i.pt] at h
+  exact congrArg D.equiv h
 
 /-- There is a frame near every point. -/
 private theorem exists_isFrame_near [ConnectedSpace S] {U : S.Etale} (i : PathPoint x U) :
@@ -237,10 +239,29 @@ private theorem exists_isFrame_near [ConnectedSpace S] {U : S.Etale} (i : PathPo
 
 variable [ConnectedSpace S]
 
+/-- Applying to the values of two sections a binary operation on `M` that commutes with `ρ` gives
+the values of a section: near each point, both sections are members of one frame. -/
+private theorem exists_ev_eq_map₂ {U : S.Etale} (L : M → M → M)
+    (hL : ∀ σ m m', ρ σ (L m m') = L (ρ σ m) (ρ σ m')) (s t : D.Sec U) :
+    ∃ r : D.Sec U, ∀ i, D.ev i r = L (D.ev i s) (D.ev i t) := by
+  refine D.exists_section _ fun i ↦ ?_
+  obtain ⟨V, f, v, a, hv, ha⟩ := D.exists_isFrame_near i
+  -- Shrink the neighbourhood until both sections belong to the frame.
+  obtain ⟨V₁, f₁, v₁, m, hv₁, h₁⟩ := ha.exists_res_eq D ⟨i.pt, i.path, v⟩ (D.res f s)
+  obtain ⟨V₂, f₂, v₂, m', hv₂, h₂⟩ := (ha.res D f₁).exists_res_eq D ⟨i.pt, i.path, v₁⟩
+    (D.res f₁ (D.res f t))
+  refine ⟨V₂, f₂ ≫ f₁ ≫ f, v₂, by simp [hv₁, hv₂, hv], D.res f₂ (D.res f₁ (a (L m m'))),
+    fun j ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := (ha.res D f₁).res D f₂ j
+  have e (s : D.Sec U) : D.res (f₂ ≫ f₁ ≫ f) s = D.res f₂ (D.res f₁ (D.res f s)) := by
+    simp [res]
+  rw [hσ, ← ev_res, ← ev_res, e, e, h₁, h₂, hσ, hσ, hL]
+
 /-- The values of the sections over `U`, as a submodule of the families of elements of `M`. -/
 private noncomputable def values (U : S.Etale) : Submodule Λ (PathPoint x U → M) where
   carrier := Set.range fun s i ↦ D.ev i s
   zero_mem' := by
+    -- No section is at hand yet, so the zero family is glued directly from frame members.
     obtain ⟨s, hs⟩ := D.exists_section (U := U) 0 fun i ↦ by
       obtain ⟨V, f, v, a, hv, ha⟩ := D.exists_isFrame_near i
       refine ⟨V, f, v, hv, a 0, fun j ↦ ?_⟩
@@ -249,28 +270,11 @@ private noncomputable def values (U : S.Etale) : Submodule Λ (PathPoint x U →
     exact ⟨s, funext hs⟩
   add_mem' := by
     rintro _ _ ⟨s, rfl⟩ ⟨t, rfl⟩
-    obtain ⟨r, hr⟩ := D.exists_section (U := U) (fun i ↦ D.ev i s + D.ev i t) fun i ↦ by
-      obtain ⟨V, f, v, a, hv, ha⟩ := D.exists_isFrame_near i
-      -- Shrink the neighbourhood until both sections belong to the frame.
-      obtain ⟨V₁, f₁, v₁, m, hv₁, h₁⟩ := ha.exists_res_eq D ⟨i.pt, i.path, v⟩ (D.res f s)
-      obtain ⟨V₂, f₂, v₂, m', hv₂, h₂⟩ := (ha.res D f₁).exists_res_eq D ⟨i.pt, i.path, v₁⟩
-        (D.res f₁ (D.res f t))
-      refine ⟨V₂, f₂ ≫ f₁ ≫ f, v₂, by simp [hv₁, hv₂, hv], D.res f₂ (D.res f₁ (a (m + m'))),
-        fun j ↦ ?_⟩
-      obtain ⟨σ, hσ⟩ := (ha.res D f₁).res D f₂ j
-      have e (s : D.Sec U) : D.res (f₂ ≫ f₁ ≫ f) s = D.res f₂ (D.res f₁ (D.res f s)) := by
-        simp [res]
-      rw [hσ, ← ev_res, ← ev_res, e, e, h₁, h₂, hσ, hσ, map_add]
+    obtain ⟨r, hr⟩ := D.exists_ev_eq_map₂ (· + ·) (fun σ ↦ map_add (ρ σ)) s t
     exact ⟨r, funext hr⟩
   smul_mem' := by
     rintro c _ ⟨s, rfl⟩
-    obtain ⟨r, hr⟩ := D.exists_section (U := U) (fun i ↦ c • D.ev i s) fun i ↦ by
-      obtain ⟨V, f, v, a, hv, ha⟩ := D.exists_isFrame_near i
-      obtain ⟨V₁, f₁, v₁, m, hv₁, h₁⟩ := ha.exists_res_eq D ⟨i.pt, i.path, v⟩ (D.res f s)
-      refine ⟨V₁, f₁ ≫ f, v₁, by simp [hv₁, hv], D.res f₁ (a (c • m)), fun j ↦ ?_⟩
-      obtain ⟨σ, hσ⟩ := ha.res D f₁ j
-      have e : D.res (f₁ ≫ f) s = D.res f₁ (D.res f s) := by simp [res]
-      rw [hσ, ← ev_res, e, h₁, hσ, map_smul]
+    obtain ⟨r, hr⟩ := D.exists_ev_eq_map₂ (fun m _ ↦ c • m) (fun σ m _ ↦ map_smul (ρ σ) c m) s s
     exact ⟨r, funext hr⟩
 
 /-- Sections are determined by their values. -/

@@ -127,7 +127,7 @@ noncomputable def toFiniteLocallyConstantSheafCompStalkIso :
 
 /-- The **germ**, at a point `p` of the geometric fibre at `x` of a finite étale `S`-scheme `X`, of
 a section over `X` of an étale sheaf on `S`. -/
-@[expose] noncomputable def germ {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
+noncomputable def germ {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
     {A : Type*} [Category* A] [HasColimitsOfSize.{u, u} A]
     (F : Sheaf (Scheme.smallEtaleTopology S) A) :
     F.obj.obj (op ((toEtale S).obj X)) ⟶ (Scheme.pointSmallEtale x).sheafFiber.obj F :=

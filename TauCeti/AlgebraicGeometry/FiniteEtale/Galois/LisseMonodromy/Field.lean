@@ -46,9 +46,8 @@ theorem monodromyRepresentation_toAutContinuousMulEquiv
       Gal(Ω/K) σ • p = σ • p := by
     rw [toAutContinuousMulEquiv_apply]
     exact toAut_hom_app_apply _ σ p
-  rw [monodromyRepresentation_germ, h]
+  rw [monodromyRepresentation_germ, h, germ_def, germ_def]
   refine Eq.trans ?_ (toPresheafFiber_galoisStalkMap_app_apply K Ω _ σ F.obj _ _ s).symm
-  rw [germ_def]
   congr 3
   -- Both lifts of `Spec Ω ⟶ Spec K` to `X` are the lift given by `p`, precomposed with `Spec σ`.
   refine Over.OverMorphism.ext ((fiberCompInclIso_hom_app_smul_left K Ω X σ p).trans ?_)

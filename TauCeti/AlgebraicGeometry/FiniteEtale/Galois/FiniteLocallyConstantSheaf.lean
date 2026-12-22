@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Monodromy
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Equivalence
+public import TauCeti.CategoryTheory.Galois.ContAction
 
 /-!
 # Monodromy of finite locally constant sheaves of sets
@@ -220,10 +221,7 @@ theorem exists_equiv_finiteLocallyConstantStalk (M : Type u) [Finite M]
   let V₀ : Action FintypeCat.{u} (EtaleFundamentalGroup x) :=
     Action.FintypeCat.ofMulAction _ (FintypeCat.of M)
   have hV₀ : Action.isContinuous FintypeCat (EtaleFundamentalGroup x) V₀ :=
-    -- `FintypeCatDiscrete` gives the underlying space of a finite set the discrete topology.
-    have : DiscreteTopology ((forget₂ (Action FintypeCat.{u} (EtaleFundamentalGroup x))
-      TopCat).obj V₀) := inferInstanceAs (DiscreteTopology V₀.V)
-    (continuousSMul_iff_stabilizer_isOpen).2 hM
+    (Action.isContinuous_iff_isOpen_stabilizer V₀).2 hM
   let V : ContAction FintypeCat.{u} (EtaleFundamentalGroup x) := ⟨V₀, hV₀⟩
   let X := (monodromyEquivalence x).inverse.obj V
   let c : (monodromyEquivalence x).functor.obj X ≅ V := (monodromyEquivalence x).counitIso.app V

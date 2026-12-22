@@ -70,9 +70,10 @@ theorem monodromyRepresentation_constantModuleSheaf (M : ModuleCat.{u} Λ) [Fini
   obtain ⟨m, rfl⟩ : ∃ m : M, germ x p (constantModuleSheaf S M).obj
       ((toSheafify (Scheme.smallEtaleTopology S) ((Functor.const _).obj M)).app
         (op ((toEtale S).obj T)) m) = a :=
-    ⟨((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso M).hom a,
-      (ConcreteCategory.congr_hom ((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso_inv M
-        ((toEtale S).obj T) ((fiberCompInclIso x).hom.app T p)).symm _).trans
+    ⟨((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso M).hom a, by
+      rw [germ_def]
+      exact (ConcreteCategory.congr_hom ((Scheme.pointSmallEtale x).sheafFiberConstantSheafIso_inv
+        M ((toEtale S).obj T) ((fiberCompInclIso x).hom.app T p)).symm _).trans
         (Iso.hom_inv_id_apply _ a)⟩
   exact monodromyRepresentation_germ_of_subsingleton _ σ _ _
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FiniteLocallyConstantSheaf
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Forget
+public import TauCeti.AlgebraicGeometry.Sites.Etale.PreservesSheafification
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 import TauCeti.AlgebraicGeometry.Sites.Etale.GermExt
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.SheafCompose
@@ -105,8 +105,9 @@ underlying sheaf of sets. -/
 theorem forgetModuleStalkEquiv_germ (F : FiniteLocallyConstantModuleSheaf S Λ)
     {X : FiniteEtaleScheme S} (p : (fiber x).obj X) (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     forgetModuleStalkEquiv x F (germ x p F.obj s) =
-      germ x p ((forgetModule S Λ).obj F).obj s :=
-  forgetModuleStalkEquiv_toPresheafFiber F _ _ s
+      germ x p ((forgetModule S Λ).obj F).obj s := by
+  rw [germ_def, germ_def]
+  exact forgetModuleStalkEquiv_toPresheafFiber F _ _ s
 
 /-- `forgetModuleStalkEquiv` is natural. -/
 theorem forgetModuleStalkEquiv_naturality {F G : FiniteLocallyConstantModuleSheaf S Λ} (φ : F ⟶ G)
@@ -185,6 +186,17 @@ theorem stalkPathLinearEquiv_germ (γ : EtalePath x y) (F : FiniteLocallyConstan
     (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     stalkPathLinearEquiv γ F (germ x p F.obj s) = germ y (γ.hom.app X p) F.obj s :=
   pathEquiv_germ γ F p s
+
+/-- **Inverse transport along a path moves germs back.** The inverse of the transport along `γ`
+sends the germ at `p` of a section over a finite étale `S`-scheme `X` to its germ at the image of
+`p` under the inverse of `γ`. -/
+@[simp]
+theorem stalkPathLinearEquiv_symm_germ (γ : EtalePath x y)
+    (F : FiniteLocallyConstantModuleSheaf S Λ) {X : FiniteEtaleScheme S} (p : (fiber y).obj X)
+    (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
+    (stalkPathLinearEquiv γ F).symm (germ y p F.obj s) = germ x (γ.inv.app X p) F.obj s := by
+  have h : γ.hom.app X (γ.inv.app X p) = p := ConcreteCategory.congr_hom (γ.inv_hom_id_app X) p
+  rw [LinearEquiv.symm_apply_eq, stalkPathLinearEquiv_germ, h]
 
 /-- On underlying sets, transport of stalks of modules is transport of stalks of the underlying
 sheaves of sets. -/
