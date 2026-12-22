@@ -206,10 +206,7 @@ theorem discreteSeries_one_eq_principalSeries (μ : ℂ) :
   ext v
   rw [mem_discreteSeries_iff, mem_principalSeries_iff]
   congr! 2
-  ext ℓ
-  simp only [mem_discreteSeriesWeights, mem_principalSeriesWeights, Nat.cast_one]
-  rw [← Int.cast_one (R := ZMod 2), ZMod.intCast_eq_intCast_iff']
-  rcases abs_cases ℓ with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> omega
+  exact (principalSeriesWeights_natCast_eq_discreteSeriesWeights le_rfl).symm
 
 /-! ### Irreducibility -/
 

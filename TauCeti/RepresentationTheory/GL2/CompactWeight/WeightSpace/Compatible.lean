@@ -31,6 +31,10 @@ The map `ι` is specified by the hypothesis that it is the differential at `1` o
 
 ## Main results
 
+* `TauCeti.GKModule.IsCompatible.iSup_compactWeightSpace_eq_top`: a compatible module is spanned
+  by its compact weight spaces; this needs no hypothesis on `ι`.
+* `TauCeti.GKModule.IsCompatible.lie_compactCartanH`: `H_c` acts on the compact weight space of
+  weight `ℓ` by `ℓ`.
 * `TauCeti.GKModule.IsCompatible.hasCompactWeights`: a compatible module has compact weights.
 
 ## References
@@ -92,6 +96,70 @@ private theorem apply_orthogonalRotationTangent
     (1 : Matrix (Fin 2) (Fin 2) ℂ)).fun_add
       ((Real.hasDerivAt_sin 0).ofReal_comp.smul_const gl2RotationGenerator)
 
+/-- If `ι` is the differential at `1` of the inclusion of `O(2)` in the complex matrices and `M`
+is compatible with `ι`, then `H_c` acts on the compact weight space of weight `ℓ` by `ℓ`. -/
+theorem IsCompatible.lie_compactCartanH (hM : M.IsCompatible ι)
+    (hι : ∀ X, ι X = mfderiv (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ))
+      𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ)
+      (fun g : orthogonalGroup (Fin 2) ℝ ↦
+        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 X)
+    {ℓ : ℤ} {v : V} (hv : v ∈ M.compactWeightSpace ℓ) :
+    ⁅compactCartanH, v⁆ = (ℓ : ℂ) • v := by
+  have hJ : ⁅gl2RotationGenerator, v⁆ = (I * ℓ) • v := by
+    refine (Module.forall_dual_apply_eq_zero_iff ℂ _).1 (fun f ↦ ?_) |> sub_eq_zero.1
+    rw [map_sub, sub_eq_zero, ← apply_orthogonalRotationTangent hι, ← hM.mfderiv_apply f v]
+    refine (hasDerivAt_comp_orthogonalRotation
+      ((hM.contMDiff f v).mdifferentiable (by simp) 1)).unique ?_
+    simp only [ρ_orthogonalRotation_of_mem_compactWeightSpace hv, map_smul]
+    have h1 : HasDerivAt (fun θ : ℝ ↦ (ℓ : ℂ) * (θ * I)) (ℓ * (1 * I)) 0 :=
+      (ofRealCLM.hasDerivAt.mul_const I).const_mul _
+    simpa [mul_comm] using h1.cexp.smul_const (f v)
+  rw [compactCartanH_eq, smul_lie, hJ, smul_smul]
+  congr 1
+  linear_combination (-(ℓ : ℂ)) * I_sq
+
+/-- A `(𝔤𝔩₂(ℂ), O(2))`-module compatible with some `ι` is spanned by its compact weight spaces:
+each vector lies in a finite-dimensional `O(2)`-stable subspace, on which the circle of rotations
+acts continuously, hence as a sum of characters. -/
+theorem IsCompatible.iSup_compactWeightSpace_eq_top (hM : M.IsCompatible ι) :
+    ⨆ ℓ, M.compactWeightSpace ℓ = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨σ, hσ, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1
+    (M.isGFinite v)
+  let τ : Representation ℂ (Unit → Circle) σ.toSubmodule :=
+    σ.toRepresentation.comp (circleRotation.comp (Pi.evalMonoidHom _ ()))
+  have hτv (t : Unit → Circle) (w : σ.toSubmodule) :
+      (τ t w : V) = M.ρ (circleRotation (t ())) w := by
+    simp only [τ, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply]
+    exact (Subrepresentation.toRepresentation_apply_coe.1 rfl).symm
+  have hτ (f : Module.Dual ℂ σ.toSubmodule) (w : σ.toSubmodule) :
+      Continuous fun t ↦ f (τ t w) := by
+    obtain ⟨F, hF⟩ := f.exists_extend
+    have h : (fun t ↦ f (τ t w)) =
+        (fun g ↦ F (M.ρ g w)) ∘ circleRotation ∘ fun t : Unit → Circle ↦ t () := by
+      funext t
+      rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply, hτv, Function.comp_apply,
+        Function.comp_apply]
+    rw [h]
+    exact (hM.contMDiff F w).continuous.comp
+      (continuous_circleRotation.comp (continuous_apply _))
+  obtain ⟨b, a, hb⟩ :=
+    Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous τ hτ
+  have hmem (j) : (b j : V) ∈ M.compactWeightSpace (a j ()) := by
+    refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
+    obtain ⟨z, hz, rfl⟩ := exists_circleRotation_eq hg
+    rw [← hz]
+    simpa [hτv] using congrArg Subtype.val (hb (fun _ ↦ z) j)
+  have hspan : (⟨v, hv⟩ : σ.toSubmodule) ∈ Submodule.span ℂ (Set.range b) := by
+    rw [b.span_eq]
+    exact Submodule.mem_top
+  have : Submodule.span ℂ (Set.range b) ≤
+      (⨆ ℓ, M.compactWeightSpace ℓ).comap σ.toSubmodule.subtype := by
+    rw [Submodule.span_le]
+    rintro _ ⟨j, rfl⟩
+    exact Submodule.mem_iSup_of_mem _ (hmem j)
+  exact this hspan
+
 /-- **Compatible modules have compact weights.** If `ι` is the differential at `1` of the inclusion
 of `O(2)` in the complex matrices and `M` is compatible with `ι`, then `M` is spanned by its compact
 weight spaces, and `H_c` acts on that of weight `ℓ` by `ℓ`. -/
@@ -100,57 +168,8 @@ theorem IsCompatible.hasCompactWeights (hM : M.IsCompatible ι)
       𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℂ)
       (fun g : orthogonalGroup (Fin 2) ℝ ↦
         (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) 1 X) :
-    M.HasCompactWeights where
-  lie_compactCartanH {ℓ v} hv := by
-    have hJ : ⁅gl2RotationGenerator, v⁆ = (I * ℓ) • v := by
-      refine (Module.forall_dual_apply_eq_zero_iff ℂ _).1 (fun f ↦ ?_) |> sub_eq_zero.1
-      rw [map_sub, sub_eq_zero, ← apply_orthogonalRotationTangent hι, ← hM.mfderiv_apply f v]
-      refine (hasDerivAt_comp_orthogonalRotation
-        ((hM.contMDiff f v).mdifferentiable (by simp) 1)).unique ?_
-      simp only [ρ_orthogonalRotation_of_mem_compactWeightSpace hv, map_smul]
-      have h1 : HasDerivAt (fun θ : ℝ ↦ (ℓ : ℂ) * (θ * I)) (ℓ * (1 * I)) 0 :=
-        (ofRealCLM.hasDerivAt.mul_const I).const_mul _
-      simpa [mul_comm] using h1.cexp.smul_const (f v)
-    rw [compactCartanH_eq, smul_lie, hJ, smul_smul]
-    congr 1
-    linear_combination (-(ℓ : ℂ)) * I_sq
-  iSup_compactWeightSpace_eq_top := by
-    refine eq_top_iff.2 fun v _ ↦ ?_
-    obtain ⟨σ, hσ, hv⟩ := (Representation.isGFinite_iff_exists_subrepresentation _ _).1
-      (M.isGFinite v)
-    let τ : Representation ℂ (Unit → Circle) σ.toSubmodule :=
-      σ.toRepresentation.comp (circleRotation.comp (Pi.evalMonoidHom _ ()))
-    have hτv (t : Unit → Circle) (w : σ.toSubmodule) :
-        (τ t w : V) = M.ρ (circleRotation (t ())) w := by
-      simp only [τ, MonoidHom.coe_comp, Function.comp_apply, Pi.evalMonoidHom_apply]
-      exact (Subrepresentation.toRepresentation_apply_coe.1 rfl).symm
-    have hτ (f : Module.Dual ℂ σ.toSubmodule) (w : σ.toSubmodule) :
-        Continuous fun t ↦ f (τ t w) := by
-      obtain ⟨F, hF⟩ := f.exists_extend
-      have h : (fun t ↦ f (τ t w)) =
-          (fun g ↦ F (M.ρ g w)) ∘ circleRotation ∘ fun t : Unit → Circle ↦ t () := by
-        funext t
-        rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply, hτv, Function.comp_apply,
-          Function.comp_apply]
-      rw [h]
-      exact (hM.contMDiff F w).continuous.comp
-        (continuous_circleRotation.comp (continuous_apply _))
-    obtain ⟨b, a, hb⟩ :=
-      Representation.exists_basis_apply_eq_prod_zpow_smul_of_continuous τ hτ
-    have hmem (j) : (b j : V) ∈ M.compactWeightSpace (a j ()) := by
-      refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
-      obtain ⟨z, hz, rfl⟩ := exists_circleRotation_eq hg
-      rw [← hz]
-      simpa [hτv] using congrArg Subtype.val (hb (fun _ ↦ z) j)
-    have hspan : (⟨v, hv⟩ : σ.toSubmodule) ∈ Submodule.span ℂ (Set.range b) := by
-      rw [b.span_eq]
-      exact Submodule.mem_top
-    have : Submodule.span ℂ (Set.range b) ≤
-        (⨆ ℓ, M.compactWeightSpace ℓ).comap σ.toSubmodule.subtype := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, rfl⟩
-      exact Submodule.mem_iSup_of_mem _ (hmem j)
-    exact this hspan
+    M.HasCompactWeights :=
+  ⟨hM.lie_compactCartanH hι, hM.iSup_compactWeightSpace_eq_top⟩
 
 end GKModule
 
