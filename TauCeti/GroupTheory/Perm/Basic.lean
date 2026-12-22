@@ -86,7 +86,9 @@ order moves some element strictly upward and some element strictly downward
 distinct elements `i ≠ j` of a linear order, either `σ` or `σ * Equiv.swap i j` preserves their
 order (`Equiv.Perm.lt_or_mul_swap_lt`), with `(σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j)`
 (`Equiv.Perm.mul_swap_inv`). A family relabelled along `σ⁻¹` takes at `σ a` its old value at `a`
-(`Equiv.Perm.comp_inv_apply_of_apply_eq`).
+(`Equiv.Perm.comp_inv_apply_of_apply_eq`). Two finite families lie in one orbit of the
+permutations of their target exactly when they have the same kernel
+(`TauCeti.exists_perm_comp_eq_iff_ker_eq`).
 -/
 
 public section
@@ -800,6 +802,19 @@ theorem exists_perm_apply_eq_of_eq_iff {ι β γ : Type*} [Finite ι] (c : β �
   choose τ hτ using hfiber
   refine ⟨Equiv.ofFiberEquiv τ, Equiv.ofFiberEquiv_map τ, fun i => ?_⟩
   exact (hτ (c (a i)) ⟨⟨a i, i, rfl⟩, rfl⟩).trans (hg i)
+
+/-- Two finite families lie in one orbit of the permutations of their target exactly when they
+have the same equality pattern, that is, the same kernel. -/
+theorem exists_perm_comp_eq_iff_ker_eq {ι β : Type*} [Finite ι] {a b : ι → β} :
+    (∃ σ : Equiv.Perm β, σ ∘ a = b) ↔ Setoid.ker a = Setoid.ker b := by
+  constructor
+  · rintro ⟨σ, rfl⟩
+    exact Setoid.ext fun i j => by rw [Setoid.ker_def, Setoid.ker_def, Function.comp_apply,
+      Function.comp_apply, σ.injective.eq_iff]
+  · intro h
+    obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ => ()) (a := a) (b := b)
+      (fun i j => by rw [← Setoid.ker_def (f := a), h, Setoid.ker_def]) fun _ => rfl
+    exact ⟨σ, funext hσ⟩
 
 /-- A signed permutation sum vanishes if its summand is invariant under a fixed transposition.
 This pairs each ordering with its translate by that odd involution. -/

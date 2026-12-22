@@ -27,6 +27,8 @@ pairwise distinct as `c` varies, and each has `Nat.card α - 1` classes when `c 
 * `Setoid.card_quotient_ker_ite`: identifying `b` with some `c ≠ b` leaves `Nat.card α - 1`
   classes.
 * `Setoid.finite_of_locallyFiniteOrder`: a locally finite `Setoid α` forces `α` to be finite.
+* `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation on a finite type is the
+  kernel of a map into a finite type `β` exactly when it has at most `Nat.card β` classes.
 -/
 
 public section
@@ -84,5 +86,20 @@ theorem finite_of_locallyFiniteOrder [LocallyFiniteOrder (Setoid α)] : Finite �
     exact Finite.of_injective (fun s : Setoid α => (⟨s, bot_le, le_top⟩ : Set.Icc (⊥ : Setoid α) ⊤))
       fun s t h => congrArg Subtype.val h
   exact Finite.of_injective _ (ker_ite_injective b)
+
+/-- An equivalence relation on a finite type is the kernel of a map into a finite type `β`
+exactly when it has at most `Nat.card β` classes. -/
+theorem exists_ker_eq_iff_card_quotient_le {β : Type*} [Finite α] [Finite β] {r : Setoid α} :
+    (∃ f : α → β, ker f = r) ↔ Nat.card (Quotient r) ≤ Nat.card β := by
+  have := Fintype.ofFinite (Quotient r)
+  have := Fintype.ofFinite β
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
+    ← Function.Embedding.nonempty_iff_card_le]
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨⟨kerLift f, kerLift_injective f⟩⟩
+  · rintro ⟨e⟩
+    exact ⟨e ∘ Quotient.mk r, ext fun x y => by
+      rw [ker_def, Function.comp_apply, Function.comp_apply, e.injective.eq_iff, Quotient.eq]⟩
 
 end Setoid
