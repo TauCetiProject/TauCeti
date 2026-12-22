@@ -244,6 +244,31 @@ lemma bigSectionsRestrictLE_congr {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶
   subst hb
   rfl
 
+/-- Local restriction along the identity is the restriction to the smaller open. -/
+@[simp]
+lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
+    (hU : U' ≤ 𝟙 X ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
+    bigSectionsRestrictLE F (𝟙 X) (Category.id_comp h) U U' hU s =
+      ((pullback h).obj F).presheaf.map (homOfLE (hU.trans_eq (Hom.id_preimage U))).op s := by
+  have key : (pullbackComp (𝟙 X) h).hom.app F ≫ (pullbackCongr (Category.id_comp h)).hom.app F =
+      (pullbackId X).hom.app ((pullback h).obj F) := by
+    rw [← cancel_epi ((pullbackComp (𝟙 X) h).inv.app F), pseudofunctor_right_unitality_app]
+    simp [pullbackCongr]
+  rw [bigSectionsRestrictLE_apply, key, Hom.pullbackSectionsLE_apply]
+  refine (PresheafOfModules.naturality_apply ((pullbackId X).hom.app _).val
+    (homOfLE hU).op _).trans ?_
+  exact congrArg _ (Hom.pullbackSections_id _ _ s)
+
+/-- The identification of the pullbacks of `F` along equal structure morphisms carries local
+restrictions to local restrictions. -/
+lemma pullbackCongr_hom_app_bigSectionsRestrictLE {X X' : Scheme.{u}} {h : X ⟶ S}
+    {h₁ h₂ : X' ⟶ S} (e : h₁ = h₂) (b : X' ⟶ X) (w : b ≫ h = h₁) (U : X.Opens) (U' : X'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
+    ((pullbackCongr e).hom.app F).app U' (bigSectionsRestrictLE F b w U U' hU s) =
+      bigSectionsRestrictLE F b (w.trans e) U U' hU s := by
+  subst e
+  simp
+
 /-- Local restriction along the inclusion of an open `V` of `X` is a bijection from the sections
 of `h^* F` over `V` to the global sections of the pullback of `F` to the `S`-scheme `V`, whose
 structure morphism `h'` is any morphism equal to `V.ι ≫ h`. -/

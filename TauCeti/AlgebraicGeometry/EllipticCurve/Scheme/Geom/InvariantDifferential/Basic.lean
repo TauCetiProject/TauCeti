@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
+public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Generator
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.OverScheme
 
@@ -35,7 +35,8 @@ trivial descent datum by the cocycle is the descent datum of an invertible sheaf
 charts of `E` gives `ω_{E/S}` (`EllipticCurveGeom.invariantDifferentialLine`) without a choice of
 atlas. Under the twist, the generator of the line of `c₁` is `u` times that of `c₂`
 (`TauCeti.AlgebraicGeometry.UnitCocycle.pullHom_hom_eq_globalSectionsSmul_comp`), as for
-`ω_{W₁} = u ω_{W₂}`.
+`ω_{W₁} = u ω_{W₂}`. The generator of the line of `c` is thus a free generator `ω_c` of the
+restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferential`).
 
 ## Main definitions
 
@@ -48,6 +49,8 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
   cocycle on the bases of a family of charts.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.invariantDifferentialLine`: the invariant
   differential line `ω_{E/S}` of an elliptic curve.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.chartDifferential`: the free generator `ω_c` of
+  `ω_{E/S}` over the base of a chart `c`.
 
 ## Main results
 
@@ -71,6 +74,8 @@ atlas. Under the twist, the generator of the line of `c₁` is `u` times that of
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_comp`: the cocycle law.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
   (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.bigSectionsRestrictLE_chartDifferential`: the
+  transition formula `ω_{c₁} = u ω_{c₂}`.
 
 ## References
 
@@ -513,6 +518,37 @@ theorem nonempty_toDescentData_invariantDifferentialLine_iso :
         (𝟙_ (QuasicoherentSheaf S)))) :=
   (E.differentialCocycle.exists_isInvertible_iso_twist
     E.ofArrows_baseMap_mem_fpqcTopology).choose_spec.2
+
+/-- **The invariant differential of a chart.** The global section `ω_c` of the restriction of
+`ω_{E/S}` to the base of a pointed Weierstrass chart `c` given by the generator of the free line
+of `c` in the gluing of `ω_{E/S}`. That generator stands for the invariant differential
+`dx / (2y + a₁x + a₃)` of the equation of `c`. It is a free generator
+(`isIso_unitHomEquivTop_symm_chartDifferential`), and the generators of two charts are related by
+`ω_{c₁} = u ω_{c₂}` (`bigSectionsRestrictLE_chartDifferential`). -/
+noncomputable def chartDifferential (c : PointedWeierstrassChart E.structureMap E.zero) :
+    Γ((Scheme.Modules.pullback c.baseMap).obj E.invariantDifferentialLine.obj, ⊤) :=
+  UnitCocycle.generator E.nonempty_toDescentData_invariantDifferentialLine_iso.some c
+
+/-- The invariant differential of a chart generates the restriction of `ω_{E/S}` freely. -/
+theorem isIso_unitHomEquivTop_symm_chartDifferential
+    (c : PointedWeierstrassChart E.structureMap E.zero) :
+    IsIso (C := c.base.Modules)
+      (((Scheme.Modules.pullback c.baseMap).obj
+        E.invariantDifferentialLine.obj).unitHomEquivTop.symm (E.chartDifferential c)) :=
+  UnitCocycle.isIso_unitHomEquivTop_symm_generator _ c
+
+/-- **The invariant differentials of two charts.** Over a scheme `Y` with maps `f₁` and `f₂` to the
+bases of `c₁` and `c₂` agreeing over `S`, the restrictions of the invariant differentials satisfy
+`ω_{c₁} = u ω_{c₂}` for the unit `u` of the change of variables between the charts over `Y`. -/
+theorem bigSectionsRestrictLE_chartDifferential
+    {c₁ c₂ : PointedWeierstrassChart E.structureMap E.zero} {Y : Scheme.{u}} {q : Y ⟶ S}
+    (f₁ : Y ⟶ c₁.base) (f₂ : Y ⟶ c₂.base) (h₁ : f₁ ≫ c₁.baseMap = q) (h₂ : f₂ ≫ c₂.baseMap = q) :
+    Scheme.Modules.bigSectionsRestrictLE E.invariantDifferentialLine.obj f₁ h₁ ⊤ ⊤
+        f₁.preimage_top.ge (E.chartDifferential c₁) =
+      ((PointedWeierstrassChart.variableChange c₁ c₂ (h₁.trans h₂.symm)).u : Γ(Y, ⊤)) •
+        Scheme.Modules.bigSectionsRestrictLE E.invariantDifferentialLine.obj f₂ h₂ ⊤ ⊤
+          f₂.preimage_top.ge (E.chartDifferential c₂) :=
+  UnitCocycle.bigSectionsRestrictLE_generator _ f₁ f₂ h₁ h₂
 
 end EllipticCurveGeom
 
