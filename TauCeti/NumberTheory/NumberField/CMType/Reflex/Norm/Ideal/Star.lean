@@ -93,10 +93,7 @@ theorem coe_idealReflexNorm_star (Φ : CMType E) (hk : Φ.reflexField ≤ k)
       FractionalIdeal (𝓞 E)⁰ E →* FractionalIdeal (𝓞 E)⁰ E)).comp (Φ.idealReflexNorm hk) =
       (star Φ).idealReflexNorm (reflexField_star Φ ▸ hk) :=
     (star Φ).eq_idealReflexNorm (reflexField_star Φ ▸ hk) fun a ↦ Units.ext <| by
-      rw [MonoidHom.comp_apply, idealReflexNorm_toPrincipalIdeal, Units.coe_map,
-        coe_toPrincipalIdeal, coe_toPrincipalIdeal, Units.coe_map, Units.coe_map,
-        reflexNorm_star_apply_complexConj, MonoidHom.coe_ofClass,
-        NumberField.IsCMField.conjugateFractionalIdeal_spanSingleton]
+      simp [Φ.reflexNorm_star_apply_complexConj hk]
   rw [← h, MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **Milne's identity for the reflex norm on fractional ideals** of a CM field: the product

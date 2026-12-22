@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Embedding
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Ideal.Basic
 public import TauCeti.NumberTheory.NumberField.Embeddings
-import Mathlib.Algebra.GroupWithZero.Torsion
-import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 
