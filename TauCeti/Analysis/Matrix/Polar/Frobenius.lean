@@ -7,12 +7,28 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Analysis.Matrix.Exponential.Frobenius
+import TauCeti.Analysis.Matrix.Polar
 
 /-!
 # Frobenius displacement of the polar unitary factor
 
 The distance to the polar unitary factor is bounded by the displacement under the
-Cartan involution `g ↦ (g⁻¹)ᴴ`.
+Cartan involution `g ↦ (g⁻¹)ᴴ`, and by `‖gᴴ g - 1‖`, which measures how far `g` is from being
+unitary.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le_norm_sub_star_inv`: the bound by
+  the displacement `‖g - (g⁻¹)ᴴ‖`.
+* `Matrix.GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one`: the
+  bound by `‖gᴴ g - 1‖`.
+
+## Attribution
+
+The second bound is adapted from https://github.com/leanprover-community/riemann-hypothesis at
+commit bc0e48a9c6 (Apache 2.0), file `src/New/Appendix/DiscreteSeries/Localization.lean`,
+declaration `New.DiscreteSeries.exists_unitary_mul_norm_sub_one_le`. That project descends from
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -47,5 +63,21 @@ theorem frobenius_norm_sub_polarUnitary_le_norm_sub_star_inv
   rw [← hu, hi, hg, hsub, ← Matrix.mul_sub,
     UnitaryGroup.frobenius_norm_mul_left, UnitaryGroup.frobenius_norm_mul_left]
   exact hX.frobenius_norm_exp_sub_one_le_norm_exp_sub_exp_neg
+
+/-- The Frobenius distance from an invertible matrix `g` to its polar unitary factor is at most
+`‖gᴴ g - 1‖`: a matrix that is nearly unitary is near a unitary matrix. -/
+theorem frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one
+    {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] (g : GL n 𝕜) :
+    ‖(g : Matrix n n 𝕜) - (g.polarUnitary : Matrix n n 𝕜)‖ ≤
+      ‖star (g : Matrix n n 𝕜) * (g : Matrix n n 𝕜) - 1‖ := by
+  set z := CFC.sqrt (star (g : Matrix n n 𝕜) * (g : Matrix n n 𝕜))
+  have hz : z.PosSemidef := (posDef_sqrt_star_mul g).posSemidef
+  have h_sq : z * z = star (g : Matrix n n 𝕜) * (g : Matrix n n 𝕜) :=
+    CFC.sqrt_mul_sqrt_self _ (star_mul_self_nonneg _)
+  have h_sub : (g : Matrix n n 𝕜) - (g.polarUnitary : Matrix n n 𝕜) =
+      (g.polarUnitary : Matrix n n 𝕜) * (z - 1) := by
+    rw [Matrix.mul_sub, Matrix.mul_one, Units.polarUnitary_mul_sqrt_star_mul]
+  rw [h_sub, UnitaryGroup.frobenius_norm_mul_left, ← h_sq]
+  exact hz.frobenius_norm_sub_one_le_norm_mul_self_sub_one
 
 end Matrix.GeneralLinearGroup

@@ -112,6 +112,8 @@ and the inner product together.
   of the squared norms of the rectangular blocks of a product-indexed matrix.
 * `Matrix.frobenius_norm_submatrix_equiv` — reindexing rows and columns along equivalences
   preserves the Frobenius norm.
+* `Matrix.frobenius_norm_submatrix_le` — selecting rows and columns by injective maps does not
+  increase the Frobenius norm.
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
@@ -276,6 +278,16 @@ theorem frobenius_norm_submatrix_equiv [SeminormedAddCommGroup E] {m' n' : Type*
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
     frobenius_norm_sq_eq_sum_norm_sq]
   exact Fintype.sum_equiv eₘ _ _ fun i ↦ Fintype.sum_equiv eₙ _ _ fun j ↦ rfl
+
+/-- Selecting rows and columns by injective maps does not increase the Frobenius norm. -/
+theorem frobenius_norm_submatrix_le [SeminormedAddCommGroup E] {m' n' : Type*} [Fintype m']
+    [Fintype n'] (A : Matrix m n E) {f : m' → m} {g : n' → n} (hf : Function.Injective f)
+    (hg : Function.Injective g) : ‖A.submatrix f g‖ ≤ ‖A‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
+    frobenius_norm_sq_eq_sum_norm_sq, ← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
+  classical
+  exact Finset.sum_le_sum_of_injOn (Prod.map f g) (hf.prodMap hg).injOn
+    (Finset.subset_univ _) (fun _ _ ↦ le_rfl) fun _ _ _ ↦ sq_nonneg _
 
 /-- **The bilinear form of a matrix is bounded by its Frobenius norm**:
 `|v* H w| ≤ ‖v‖ ‖H‖ ‖w‖`, for the Euclidean norms of `v` and `w`. -/
