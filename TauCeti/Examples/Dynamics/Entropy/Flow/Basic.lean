@@ -11,8 +11,9 @@ public import TauCeti.Dynamics.TopologicalEntropy.Flow
 public import TauCeti.Topology.Instances.AddCircle.Flow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Dynamics.Entropy.Equicontinuous
+import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
-import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Worked examples: entropy and pressure of continuous flows
@@ -22,7 +23,8 @@ import Mathlib.MeasureTheory.Group.Integral
   depends on the time scale. Its pressure for `c • F` is `c` times the pressure of `ϕ` for `F`;
   for a constant potential this is `c * (h + a)`, with `h` the entropy of the time-`1` map of `ϕ`.
 * **Unit-speed circle flow.** Every time-`t` map of the translation flow of `AddCircle p` is a
-  rotation, of entropy `0`; so is the flow's pressure for the zero potential. On `UnitAddCircle`
+  rotation, of entropy `0`; so is the flow's pressure for the zero potential. The pressure of a
+  continuous potential `F` is its orbit average `p⁻¹ * ∫ F d volume`. On `UnitAddCircle`
   the time-`1` map is the identity and the time-`1` potential `F₁ x = ∫ s in 0..1, F (x + s)` is
   the constant `∫ F d volume`, so the flow pressure of every continuous potential `F` is
   `∫ F d volume`, and the time-`t` map, `t > 0`, has pressure `t * ∫ F d volume` for the orbit
@@ -87,23 +89,25 @@ example {Y : Type*} [UniformSpace Y] [Fintype Y] [Nonempty Y] (F : C(Y, ℝ)) :
 `∫ F d volume`. -/
 theorem flowTimeOnePotential_translationFlow_one (F : C(UnitAddCircle, ℝ)) (x : UnitAddCircle) :
     flowTimeOnePotential (AddCircle.translationFlow 1) F x = ∫ y, F y := by
-  rw [flowTimeOnePotential_def]
-  simp only [AddCircle.translationFlow_apply]
-  have h := UnitAddCircle.intervalIntegral_preimage 0 fun b ↦ F (x + b)
-  rw [zero_add] at h
-  rw [h]
-  exact MeasureTheory.integral_add_left_eq_self (fun y ↦ F y) x
+  rw [flowTimeOnePotential_def, AddCircle.intervalIntegral_translationFlow_period]
+
+/-- The pressure of the unit-speed flow on the circle of length `p` is the orbit average of the
+potential. -/
+theorem flowTopologicalPressure_translationFlow {p : ℝ} [Fact (0 < p)] (F : C(AddCircle p, ℝ)) :
+    flowTopologicalPressure (AddCircle.translationFlow p) F = ((p⁻¹ * ∫ y, F y : ℝ) : EReal) := by
+  have hp : 0 < p := Fact.out
+  have hid : AddCircle.translationFlow p p = id :=
+    (AddCircle.translationFlow_eq_id_iff p).2 (AddSubgroup.mem_zmultiples p)
+  have h := topologicalPressure_flow_of_pos (AddCircle.translationFlow p) F hp
+  rw [hid, funext (AddCircle.intervalIntegral_translationFlow_period F), topologicalPressure_const,
+    coverEntropy_id_eq_zero isCompact_univ.totallyBounded univ_nonempty, zero_add] at h
+  rw [EReal.coe_mul, h, EReal.coe_inv_mul_cancel_left hp.ne']
 
 /-- **Check.** The unit-speed flow on `UnitAddCircle` has pressure `∫ F d volume` for every
 continuous potential `F`. -/
 theorem flowTopologicalPressure_translationFlow_one (F : C(UnitAddCircle, ℝ)) :
     flowTopologicalPressure (AddCircle.translationFlow 1) F = ((∫ y, F y : ℝ) : EReal) := by
-  have hid : AddCircle.translationFlow 1 1 = id :=
-    (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
-  have hF₁ : flowTimeOnePotential (AddCircle.translationFlow 1) F = fun _ ↦ ∫ y, F y :=
-    funext (flowTimeOnePotential_translationFlow_one F)
-  rw [flowTopologicalPressure_def, hid, hF₁, topologicalPressure_const,
-    coverEntropy_id_eq_zero isCompact_univ.totallyBounded univ_nonempty, zero_add]
+  rw [flowTopologicalPressure_translationFlow, inv_one, one_mul]
 
 /-- **Check.** For `t > 0`, the time-`t` map of the unit-speed flow on `UnitAddCircle` has pressure
 `t * ∫ F d volume` for the orbit integral `F_t x = ∫ s in 0..t, F (x + s)`. -/
