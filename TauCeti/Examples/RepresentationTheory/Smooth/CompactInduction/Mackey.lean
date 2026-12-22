@@ -13,10 +13,9 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
 
 The Mackey subgroup, which is the stabilizer in `Q` of the coset `s H`, is trivial when `H` is
 trivial (a free orbit) and is all of `Q` when `H` is the whole group (a one-point quotient). The
-orbit representation of the zero representation is zero and that of a trivial representation is
-trivial. For the diagonal torus of `GL₂` and the Weyl element, the conjugation defining the orbit
-representation exchanges the two diagonal entries. When `H` and `Q` have a single double coset, the
-Mackey decomposition has one summand.
+orbit representations of a trivial representation are trivial. In `GL₂`, the conjugation by the Weyl
+element which defines the orbit representation exchanges the entries of a diagonal matrix. When `H`
+and `Q` have a single double coset, the Mackey decomposition has one summand.
 -/
 
 public section
@@ -48,8 +47,8 @@ example (σ : Representation A H V) [σ.IsTrivial] : (σ.mackeyRep Q s).IsTrivia
 
 end Stabilizer
 
-/-- For `H = Q` the diagonal torus of `GL₂` and `s` the Weyl element, `y ↦ s⁻¹ y s` exchanges the
-diagonal entries: the orbit representation of the character `(χ₁, χ₂)` is `(χ₂, χ₁)`. -/
+/-- For `H = Q = T` any subgroup of `GL₂` and `w` the Weyl element, the conjugation `y ↦ w⁻¹ y w`
+sends `diag(a, b)` to `diag(b, a)`. -/
 example {F : Type*} [Field F] (T : Subgroup (GL (Fin 2) F)) (w : GL (Fin 2) F)
     (hw : (w : Matrix (Fin 2) (Fin 2) F) = !![0, 1; 1, 0]) (a b : F)
     (y : (mackeySubgroup w T T).subgroupOf T)
@@ -63,7 +62,8 @@ example {F : Type*} [Field F] (T : Subgroup (GL (Fin 2) F)) (w : GL (Fin 2) F)
 
 section SingleCoset
 
-variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G]
   [AddCommMonoid V] [Module A V] {H Q : Subgroup G} (σ : Representation A H V)
 
 /-- If every element of `G` lies in the double coset of `1`, that is `G = Q H`, restriction of

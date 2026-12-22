@@ -168,18 +168,8 @@ private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
     rwa [hr, hr] at hmk
   subst hD
   -- With one representative fixed, the two cosets of the Mackey subgroup agree.
-  have huv : u = v := by
-    rw [← QuotientGroup.out_eq' u, ← QuotientGroup.out_eq' v, QuotientGroup.eq,
-      Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
-    refine ⟨?_, ?_⟩
-    · exact SetLike.coe_mem _
-    · have heq : (r D)⁻¹ * ((u.out⁻¹ * v.out : K) : G) * r D
-          = ((u.out : G) * r D)⁻¹ * ((v.out : G) * r D) := by
-        push_cast
-        group
-      rw [heq]
-      exact hp
-  rw [huv]
+  exact congrArg _ (mackeyCoset_injective (r D) H K (by
+    rwa [mackeyCoset_out, mackeyCoset_out, QuotientGroup.eq]))
 
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is surjective:
 a coset `tH` is hit from the double coset of `t`. -/
@@ -224,6 +214,18 @@ theorem mackeyQuotientEquiv_apply (H K : Subgroup G)
         K ⧸ (mackeySubgroup (r D) H K).subgroupOf K) :
     mackeyQuotientEquiv H K r hr p = mackeyCoset (r p.1) H K p.2 :=
   (rfl)
+
+/-- The `K`-orbits in `G ⧸ H` attached to different double cosets are disjoint. -/
+theorem eq_of_mem_range_mackeyCoset (H K : Subgroup G)
+    (r : DoubleCoset.Quotient (K : Set G) (H : Set G) → G)
+    (hr : ∀ D, DoubleCoset.mk K H (r D) = D)
+    {D D' : DoubleCoset.Quotient (K : Set G) (H : Set G)} {t : G ⧸ H}
+    (h : t ∈ Set.range (mackeyCoset (r D) H K)) (h' : t ∈ Set.range (mackeyCoset (r D') H K)) :
+    D = D' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨v, hv⟩ := h'
+  exact congrArg Sigma.fst ((mackeyQuotientEquiv H K r hr).injective
+    (a₁ := ⟨D, u⟩) (a₂ := ⟨D', v⟩) (by simpa using hv.symm))
 
 /-- `TauCeti.mackeyQuotientEquiv` is `K`-equivariant: translation by `k ∈ K` keeps the double coset
 of an index and translates its coset of the Mackey subgroup. -/
