@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.SmoothingApproximation
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
 
 /-!
 # Classical approximations of `P ⊗ 1` and `1 ⊗ Q` in operator norm
@@ -29,8 +28,8 @@ order `m` on `M × N` given by the sum over the pairs `(eᵢ, e'ⱼ)` of the pro
 of the lifts of `aᵢ ⊗ 1`, cut off in a cone of angular size `ε` around the axis where the first
 factor has no frequency (`TauCeti.ClassicalSymbol.conicLift`). If
 `T : H^r(M × N; E ⊠ E₂) → H^{r - m}(M × N; F ⊠ E₂)` sends every pure tensor `s ⊠ u` to `P s ⊠ u`,
-then for every `δ > 0` there is `ε₀ > 0` such that for all such `χ`, `f`, `ε ≤ ε₀` and `R` some
-operator `S` of order `-∞` on `M × N` has
+then for every `δ > 0` there are an operator `S` of order `-∞` on `M × N` and `ε₀ > 0` such that
+for all such `χ`, `f`, `ε ≤ ε₀` and `R`
 
 `‖T - (Q_ε + S)‖ < δ`
 
@@ -52,14 +51,14 @@ with that of a quantization of the cut-off external product,
 
 ## The argument
 
-Write `P = Q + (P - Q)` with `Q = ∑ᵢ Op_{eᵢ}(aᵢ)`. The amplification `(P - Q) ⊗ 1` of the operator
-`P - Q` of order `-∞` acts from `H^r` to `H^{r - m}`, since `r - m ≤ 0 ≤ r`
+Write `P = P₀ + (P - P₀)` with `P₀ = ∑ᵢ Op_{eᵢ}(aᵢ)`. The amplification `(P - P₀) ⊗ 1` of the
+operator `P - P₀` of order `-∞` acts from `H^r` to `H^{r - m}`, since `r - m ≤ 0 ≤ r`
 (`TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero`), and the
-difference `T - (P - Q) ⊗ 1` sends `s ⊠ u` to `Q s ⊠ u`. The chart estimate
-`‖T - (P - Q) ⊗ 1 - Q_ε‖ ≤ C ε ^ m`
+difference `T - (P - P₀) ⊗ 1` sends `s ⊠ u` to `P₀ s ⊠ u`. The chart estimate
+`‖T - (P - P₀) ⊗ 1 - Q_ε‖ ≤ C ε ^ m`
 (`TauCeti.exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_le`) holds uniformly in
 `χ`, `f`, `ε` and `R`, and `m > 0`, so `C ε ^ m < δ / 2` once `ε` is small. Independently, since
-`r > 0`, the amplification `(P - Q) ⊗ 1` is within `δ / 2` of an operator `S` of order `-∞`
+`r > 0`, the amplification `(P - P₀) ⊗ 1` is within `δ / 2` of an operator `S` of order `-∞`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_norm_sub_lt_of_forall_eq_tmul`).
 The extension of `Q_ε + S` is the sum of the extensions
 (`TauCeti.sectionChartSobolevExtension_add_of_mem`).
@@ -300,11 +299,9 @@ private theorem exists_sub_apply_eq_apply_tmul
       (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
         (ContMDiffSection.externalTensorComplex_apply _ _ p), ← map_sub]
   refine congrArg _ (ContMDiffSection.ext fun p ↦ ?_)
-  rw [ContMDiffSection.coe_sub, Pi.sub_apply, ContMDiffSection.prodEuclideanChartedSpace_apply,
-    ContMDiffSection.prodEuclideanChartedSpace_apply,
-    ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.externalTensorComplex_apply,
-    ← ExternalTensor.sub_tmul, LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    sub_sub_cancel, hσ']
+  simp only [hσ', ContMDiffSection.coe_sub, Pi.sub_apply, LinearMap.sub_apply,
+    ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply]
+  rw [← ExternalTensor.sub_tmul, sub_sub_cancel]
 
 /-- **`P ⊗ 1` is a norm limit of classical operators on `M × N`.** On compact `M` and `N`, let
 `E`, `F` be Hermitian bundles over `M` and `E₂` one over `N`, the metrics of `E` and `E₂` smooth,
@@ -316,8 +313,8 @@ sections of `E ⊠ E₂` and `F ⊠ E₂` with chart and frame data of `M × N`,
 cutoffs adding up to `1` and frame cutoffs equal to `1` over them, and let `0 < r ≤ m`. Let
 `T : H^r(M × N; E ⊠ E₂) → H^{r - m}(M × N; F ⊠ E₂)` send every pure tensor `s ⊠ u` to `P s ⊠ u`.
 
-Then for every `δ > 0` there is `ε₀ > 0` such that for every conic cutoff `χ`, frequency cutoff
-`f`, `0 < ε ≤ ε₀` and `R ≥ max 1 ε⁻¹` there is an operator `S` of order `-∞` on `M × N` with
+Then for every `δ > 0` there are an operator `S` of order `-∞` on `M × N` and `ε₀ > 0` such
+that for every conic cutoff `χ`, frequency cutoff `f`, `0 < ε ≤ ε₀` and `R ≥ max 1 ε⁻¹`,
 `‖T - (Q_ε + S)‖ < δ`, for the extension to these Sobolev spaces of the sum of `S` and the
 classical operator `Q_ε` of order `m`, the sum over the pairs `(eᵢ, e'ⱼ)` of the product-chart
 quantizations of the lifts of `aᵢ ⊗ 1` cut off near the axis of the first factor. -/
@@ -370,14 +367,14 @@ theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTenso
         (∀ p, σ' p = (P s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ F E₂ p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) σ') →
-      ∀ {δ : ℝ}, 0 < δ → ∃ ε₀ : ℝ, 0 < ε₀ ∧
+      ∀ {δ : ℝ}, 0 < δ →
+        ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
+            ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W V₂,
+            ExternalTensor ℂ F E₂⟯,
+          S ∈ sectionSmoothingPseudodifferentialOperators ∧ ∃ ε₀ : ℝ, 0 < ε₀ ∧
         ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n₂))) {ε R : ℝ}
           (hε : 0 < ε) (hR₁ : 1 ≤ R), ε ≤ ε₀ → ε⁻¹ ≤ R →
-          ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
-              ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
-            Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ W V₂,
-              ExternalTensor ℂ F E₂⟯,
-            S ∈ sectionSmoothingPseudodifferentialOperators ∧
             ‖T - sectionChartSobolevExtension hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ ((∑ i, ∑ j,
               ((e i).prodEuclidean (e' j)).sectionChartQuantization
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
@@ -432,9 +429,9 @@ theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTenso
       (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
         hP) id_mem_sectionClassicalPseudodifferentialOperators hψ₀ hρψ₀ hr
       (q := r - m) (by linarith) hdec.choose hdec.choose_spec.1 (half_pos hδ)
-  refine ⟨(δ / (2 * (hchart.choose + 1))) ^ m⁻¹,
+  refine ⟨hsm.choose, hsm.choose_spec.1, (δ / (2 * (hchart.choose + 1))) ^ m⁻¹,
     Real.rpow_pos_of_pos (div_pos hδ (by linarith [hchart.choose_spec.1])) _,
-    fun χ f ε R hε hR₁ hεε₀ hR ↦ ⟨hsm.choose, hsm.choose_spec.1, ?_⟩⟩
+    fun χ f ε R hε hR₁ hεε₀ hR ↦ ?_⟩
   refine norm_sub_sectionChartSobolevExtension_add_lt hm hψ₀ hρψ₀ ?_
     hsm.choose_spec.1 hchart.choose_spec.1 hδ hε hεε₀
     (hchart.choose_spec.2 χ f hε hR₁ hR _ hdec.choose_spec.2) hsm.choose_spec.2
@@ -444,7 +441,7 @@ theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_rTenso
 
 end Fst
 
-/-! ### The operator `1 ⊗ Q` -/
+/-! ### The operator `1 ⊗ P` for an operator `P` on `N` -/
 
 section Snd
 
@@ -535,13 +532,11 @@ private theorem exists_sub_apply_eq_tmul_apply
       (ContMDiffSection.prodEuclideanChartedSpace_apply _ p).trans
         (ContMDiffSection.externalTensorComplex_apply _ _ p), ← map_sub]
   refine congrArg _ (ContMDiffSection.ext fun p ↦ ?_)
-  rw [ContMDiffSection.coe_sub, Pi.sub_apply, ContMDiffSection.prodEuclideanChartedSpace_apply,
-    ContMDiffSection.prodEuclideanChartedSpace_apply,
-    ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.externalTensorComplex_apply,
-    ← ExternalTensor.tmul_sub, LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    sub_sub_cancel, hσ']
+  simp only [hσ', ContMDiffSection.coe_sub, Pi.sub_apply, LinearMap.sub_apply,
+    ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply]
+  rw [← ExternalTensor.tmul_sub, sub_sub_cancel]
 
-/-- **`1 ⊗ Q` is a norm limit of classical operators on `M × N`.** On compact `M` and `N`, let
+/-- **`1 ⊗ P` is a norm limit of classical operators on `M × N`.** On compact `M` and `N`, let
 `E` be a Hermitian bundle over `M` and `E₂`, `F₂` Hermitian bundles over `N`, the metrics of `E`
 and `E₂` smooth, and let `P : Γ(E₂) → Γ(F₂)` differ by an operator of order `-∞` from a finite sum
 `∑ᵢ Op_{e'ᵢ}(bᵢ)` of chart quantizations of classical symbols of order `m`, in charts `e'ᵢ` of `N`
@@ -551,8 +546,8 @@ sections of `E ⊠ E₂` and `E ⊠ F₂` with chart and frame data of `M × N`,
 cutoffs adding up to `1` and frame cutoffs equal to `1` over them, and let `0 < r ≤ m`. Let
 `T : H^r(M × N; E ⊠ E₂) → H^{r - m}(M × N; E ⊠ F₂)` send every pure tensor `s ⊠ u` to `s ⊠ P u`.
 
-Then for every `δ > 0` there is `ε₀ > 0` such that for every conic cutoff `χ`, frequency cutoff
-`f`, `0 < ε ≤ ε₀` and `R ≥ max 1 ε⁻¹` there is an operator `S` of order `-∞` on `M × N` with
+Then for every `δ > 0` there are an operator `S` of order `-∞` on `M × N` and `ε₀ > 0` such
+that for every conic cutoff `χ`, frequency cutoff `f`, `0 < ε ≤ ε₀` and `R ≥ max 1 ε⁻¹`,
 `‖T - (Q_ε + S)‖ < δ`, for the extension to these Sobolev spaces of the sum of `S` and the
 classical operator `Q_ε` of order `m`, the sum over the pairs `(eⱼ, e'ᵢ)` of the product-chart
 quantizations of the lifts of `1 ⊗ bᵢ` cut off near the axis of the second factor. -/
@@ -607,14 +602,14 @@ theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_lTenso
         (∀ p, σ' p = (s p.1 ⊗ₜ[ℂ] P u p.2 : ExternalTensor ℂ E F₂ p)) →
         T (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ) =
           toSectionChartSobolevSpace hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) σ') →
-      ∀ {δ : ℝ}, 0 < δ → ∃ ε₀ : ℝ, 0 < ε₀ ∧
+      ∀ {δ : ℝ}, 0 < δ →
+        ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
+            ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V W₂,
+            ExternalTensor ℂ E F₂⟯,
+          S ∈ sectionSmoothingPseudodifferentialOperators ∧ ∃ ε₀ : ℝ, 0 < ε₀ ∧
         ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n₂))) {ε R : ℝ}
           (hε : 0 < ε) (hR₁ : 1 ≤ R), ε ≤ ε₀ → ε⁻¹ ≤ R →
-          ∃ S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂,
-              ExternalTensor ℂ E E₂⟯ →ₗ[ℂ]
-            Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V W₂,
-              ExternalTensor ℂ E F₂⟯,
-            S ∈ sectionSmoothingPseudodifferentialOperators ∧
             ‖T - sectionChartSobolevExtension hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ ((∑ i, ∑ j,
               ((e j).prodEuclidean (e' i)).sectionChartQuantization
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he j) (he' i))
@@ -667,9 +662,9 @@ theorem exists_pos_norm_sub_sectionChartSobolevExtension_conicLift_add_lt_lTenso
       (T₁ := T₁) (hρ₁ := hρ₁) (b₁ := b₁) hE hE₂ id_mem_sectionClassicalPseudodifferentialOperators
       (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
         hP) hψ₀ hρψ₀ hr (q := r - m) (by linarith) hdec.choose hdec.choose_spec.1 (half_pos hδ)
-  refine ⟨(δ / (2 * (hchart.choose + 1))) ^ m⁻¹,
+  refine ⟨hsm.choose, hsm.choose_spec.1, (δ / (2 * (hchart.choose + 1))) ^ m⁻¹,
     Real.rpow_pos_of_pos (div_pos hδ (by linarith [hchart.choose_spec.1])) _,
-    fun χ f ε R hε hR₁ hεε₀ hR ↦ ⟨hsm.choose, hsm.choose_spec.1, ?_⟩⟩
+    fun χ f ε R hε hR₁ hεε₀ hR ↦ ?_⟩
   refine norm_sub_sectionChartSobolevExtension_add_lt hm hψ₀ hρψ₀ ?_
     hsm.choose_spec.1 hchart.choose_spec.1 hδ hε hεε₀
     (hchart.choose_spec.2 χ f hε hR₁ hR _ hdec.choose_spec.2) hsm.choose_spec.2
