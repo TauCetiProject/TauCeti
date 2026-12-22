@@ -55,6 +55,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   binomial multiples of the coefficients of `p` times powers of `r`.
 * `Polynomial.coeff_taylor_eq_coeff_of_natDegree_le`: for `p.natDegree ≤ d`, the degree-`d`
   coefficient of `taylor r p` equals `p.coeff d`.
+* `Polynomial.natDegree_taylor_sub_le`: for `p.natDegree ≤ r + 1`, the forward difference
+  `taylor c p - p` has degree at most `r`, over any ring.
 * `Polynomial.taylor_mul_X_sub_C`, `Polynomial.taylor_mul_X_sub_C_pow`,
   `Polynomial.taylor_X_sub_C_pow`: the Taylor expansion at `r` of `p * (X - C r) ^ m` is
   `taylor r p * X ^ m`, and that of `(X - C r) ^ m` is `X ^ m`, over any ring.
@@ -131,6 +133,13 @@ theorem coeff_taylor_eq_coeff_of_natDegree_le {R : Type*} [Semiring R] {p : R[X]
   · rw [coeff_taylor_natDegree, coeff_natDegree]
   · rw [coeff_eq_zero_of_natDegree_lt ((natDegree_taylor _ _).trans_lt hlt),
       coeff_eq_zero_of_natDegree_lt hlt]
+
+/-- If `p.natDegree ≤ r + 1`, then the forward difference `p(X + c) - p(X)` has degree at most
+`r`. -/
+theorem natDegree_taylor_sub_le {R : Type*} [Ring R] {p : R[X]} {r : ℕ}
+    (hp : p.natDegree ≤ r + 1) (c : R) : (taylor c p - p).natDegree ≤ r :=
+  natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦ by
+    rw [coeff_sub, coeff_taylor_eq_coeff_of_natDegree_le (hp.trans hN), sub_self]
 
 /-- Translating `p * (X - r)` by `r` gives `taylor r p * X`. Unlike `Polynomial.taylor_mul`, this
 does not need commutativity: the coefficients of `X - C r` commute with `X + C r`. -/
