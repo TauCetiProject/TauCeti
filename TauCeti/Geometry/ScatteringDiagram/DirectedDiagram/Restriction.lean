@@ -10,6 +10,7 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Logic.Equiv.Sum
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Refinement
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
 
 /-!
@@ -293,16 +294,7 @@ theorem isLevelConsistent_sum_equiv_iff {κ κ' ιL : Type*} [Finite κ'] {k : �
       rw [hσ]
       simp only [sum_wall_inr, ofFinite_wall]
       exact congrArg E.wall (e.symm_apply_apply j)
-  constructor
-  · intro hL
-    exact hL.of_embedding σ.toEmbedding (fun j => by
-      rw [Equiv.toEmbedding_apply]
-      exact hwall j) (subset_range_of_surjective σ.surjective _)
-  · intro hL
-    refine hL.of_embedding σ.symm.toEmbedding (fun j => ?_)
-      (subset_range_of_surjective σ.symm.surjective _)
-    rw [Equiv.toEmbedding_apply]
-    simpa [Equiv.apply_symm_apply] using (hwall (σ.symm j)).symm
+  exact ((Refinement.ofEquiv σ (fun j => (hwall j).symm)).isLevelConsistent_iff k).symm
 
 /-- Flattening `(ι ⊕ Fin n) ⊕ Fin m` onto `ι ⊕ Fin (n + m)` by `Fin.append` preserves and
 reflects consistency at a cutoff. -/
@@ -326,16 +318,7 @@ theorem isLevelConsistent_sum_ofFinite_append_iff {n m k : ℕ}
     | inr j =>
       simp [σ, Equiv.sumAssoc_apply_inr, Equiv.sumCongr_apply, finSumFinEquiv_apply_right,
         Fin.append_right, ofFinite_wall, sum_wall_inr]
-  constructor
-  · intro hcons
-    exact hcons.of_embedding σ.toEmbedding (fun j => by
-      rw [Equiv.toEmbedding_apply]
-      exact hwall j) (subset_range_of_surjective σ.surjective _)
-  · intro hcons
-    refine hcons.of_embedding σ.symm.toEmbedding (fun j => ?_)
-      (subset_range_of_surjective σ.symm.surjective _)
-    rw [Equiv.toEmbedding_apply]
-    simpa [Equiv.apply_symm_apply] using (hwall (σ.symm j)).symm
+  exact ((Refinement.ofEquiv σ (fun j => (hwall j).symm)).isLevelConsistent_iff k).symm
 
 /-- Consistency can be checked on a family of restrictions that retains the active walls
 at each cutoff. -/

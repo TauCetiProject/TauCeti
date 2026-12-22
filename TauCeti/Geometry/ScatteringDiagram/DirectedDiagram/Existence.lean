@@ -12,7 +12,6 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Countable.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Correction.Step
 
 /-!
@@ -266,45 +265,51 @@ private theorem stages_wall_toBatch (hstep : CorrectionStep (D := D)) {k : ℕ}
   induction k with
   | zero => exact (Fin.cast (stages_zero_n hstep) j).elim0
   | succ k ih =>
-    refine Fin.addCases
-      (motive := fun t =>
-        t = j.cast (stages_succ_n hstep k).symm →
-          (stages hstep (k + 1)).wall j =
-            (corr hstep (addedEquiv hstep (k + 1) j).fst.val).wall
-              (addedEquiv hstep (k + 1) j).snd)
-      (fun i hti => ?_) (fun i hti => ?_)
-      (j.cast (stages_succ_n hstep k).symm) rfl
-    · let w (a : Σ b : Fin (k + 1), Fin ((corr hstep b.val).m)) :=
-        (corr hstep a.fst.val).wall a.snd
-      have hidx : j =
-          (Fin.castAdd (corr hstep k).m i).cast (stages_succ_n hstep k) :=
-        Fin.ext <|
-          (Fin.val_cast _ j).symm.trans <|
-            (congrArg (fun t : Fin ((stages hstep k).n + (corr hstep k).m) => (t : ℕ))
-              hti).symm.trans <|
-              (Fin.val_cast _ (Fin.castAdd (corr hstep k).m i)).symm
-      exact
-        (stages_succ_wall hstep k j).trans <|
-          (congrArg (Fin.append (stages hstep k).wall (corr hstep k).wall) hti.symm).trans <|
-            (Fin.append_left (stages hstep k).wall (corr hstep k).wall i).trans <|
-              (ih i).trans <|
-                (congrArg w (addedEquiv_castAdd hstep k i)).symm.trans <|
-                  (congrArg (fun t => w (addedEquiv hstep (k + 1) t)) hidx).symm
-    · let w (a : Σ b : Fin (k + 1), Fin ((corr hstep b.val).m)) :=
-        (corr hstep a.fst.val).wall a.snd
-      have hidx : j =
-          (Fin.natAdd (stages hstep k).n i).cast (stages_succ_n hstep k) :=
-        Fin.ext <|
-          (Fin.val_cast _ j).symm.trans <|
-            (congrArg (fun t : Fin ((stages hstep k).n + (corr hstep k).m) => (t : ℕ))
-              hti).symm.trans <|
-              (Fin.val_cast _ (Fin.natAdd (stages hstep k).n i)).symm
-      exact
-        (stages_succ_wall hstep k j).trans <|
-          (congrArg (Fin.append (stages hstep k).wall (corr hstep k).wall) hti.symm).trans <|
-            (Fin.append_right (stages hstep k).wall (corr hstep k).wall i).trans <|
-              (congrArg w (addedEquiv_natAdd hstep k i)).symm.trans <|
-                (congrArg (fun t => w (addedEquiv hstep (k + 1) t)) hidx).symm
+    let w (a : Σ b : Fin (k + 1), Fin ((corr hstep b.val).m)) :=
+      (corr hstep a.fst.val).wall a.snd
+    -- `finCongr` is surjective, so reindex `j` once and then split the appended interval.
+    let t := j.cast (stages_succ_n hstep k).symm
+    have hback : j = t.cast (stages_succ_n hstep k) :=
+      ((finCongr (stages_succ_n hstep k)).eq_symm_apply.mp rfl).symm
+    have hround (u : Fin ((stages hstep k).n + (corr hstep k).m)) :
+        ((u.cast (stages_succ_n hstep k)).cast (stages_succ_n hstep k).symm) = u :=
+      (finCongr (stages_succ_n hstep k)).left_inv u
+    refine hback.symm ▸ Fin.addCases
+      (motive := fun u =>
+        (stages hstep (k + 1)).wall (u.cast (stages_succ_n hstep k)) =
+          w (addedEquiv hstep (k + 1) (u.cast (stages_succ_n hstep k))))
+      (fun i => ?_) (fun i => ?_) t
+    · calc
+        (stages hstep (k + 1)).wall
+            ((Fin.castAdd (corr hstep k).m i).cast (stages_succ_n hstep k))
+          = Fin.append (stages hstep k).wall (corr hstep k).wall
+              (((Fin.castAdd (corr hstep k).m i).cast (stages_succ_n hstep k)).cast
+                (stages_succ_n hstep k).symm) :=
+            stages_succ_wall hstep k _
+        _ = Fin.append (stages hstep k).wall (corr hstep k).wall
+              (Fin.castAdd (corr hstep k).m i) :=
+            congrArg _ (hround _)
+        _ = (stages hstep k).wall i :=
+          Fin.append_left (stages hstep k).wall (corr hstep k).wall i
+        _ = (corr hstep (addedEquiv hstep k i).fst.val).wall (addedEquiv hstep k i).snd := ih i
+        _ = w (addedEquiv hstep (k + 1)
+            ((Fin.castAdd (corr hstep k).m i).cast (stages_succ_n hstep k))) :=
+          (congrArg w (addedEquiv_castAdd hstep k i)).symm
+    · calc
+        (stages hstep (k + 1)).wall
+            ((Fin.natAdd (stages hstep k).n i).cast (stages_succ_n hstep k))
+          = Fin.append (stages hstep k).wall (corr hstep k).wall
+              (((Fin.natAdd (stages hstep k).n i).cast (stages_succ_n hstep k)).cast
+                (stages_succ_n hstep k).symm) :=
+            stages_succ_wall hstep k _
+        _ = Fin.append (stages hstep k).wall (corr hstep k).wall
+              (Fin.natAdd (stages hstep k).n i) :=
+            congrArg _ (hround _)
+        _ = (corr hstep k).wall i :=
+          Fin.append_right (stages hstep k).wall (corr hstep k).wall i
+        _ = w (addedEquiv hstep (k + 1)
+            ((Fin.natAdd (stages hstep k).n i).cast (stages_succ_n hstep k))) :=
+          (congrArg w (addedEquiv_natAdd hstep k i)).symm
 
 /-- The cumulative stage index is the stage of `ofStages` through that order. -/
 private def indexEquiv (hstep : CorrectionStep (D := D)) (k : ℕ) :
