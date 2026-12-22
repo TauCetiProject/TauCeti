@@ -47,7 +47,7 @@ identity. An integral that does not converge absolutely is `0`.
   the power rules, `I^α_{a+} (y - a)^(β - 1) = Γ(β) / Γ(α + β) (x - a)^(α + β - 1)` and its
   mirror image.
 
-The semigroup law is in `TauCeti.Analysis.Calculus.RiemannLiouville.Semigroup`.
+The semigroup law is in `TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Semigroup`.
 
 ## References
 

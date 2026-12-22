@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.RiemannLiouville.Basic
+public import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
