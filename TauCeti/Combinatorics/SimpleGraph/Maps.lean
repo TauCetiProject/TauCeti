@@ -515,20 +515,13 @@ section Leaf
 
 variable {s : Set V} {ℓ u : V}
 
-/-- A vertex outside `s` has no neighbour in a graph spanned by a graph on `s`. -/
-theorem not_adj_spanningCoe_of_notMem (T : SimpleGraph s) (hℓ : ℓ ∉ s) (x : V) :
-    ¬T.spanningCoe.Adj ℓ x := by
-  rw [map_adj]
-  rintro ⟨a, -, -, ha, -⟩
-  exact hℓ (ha ▸ a.property)
-
 /-- Adding the edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u`
 the only neighbour of `ℓ`. -/
 theorem neighborSet_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) (hu : u ≠ ℓ) :
     (T.spanningCoe ⊔ edge ℓ u).neighborSet ℓ = {u} := by
   ext x
-  simp only [mem_neighborSet, sup_adj, edge_adj, Set.mem_singleton_iff,
-    not_adj_spanningCoe_of_notMem T hℓ x, false_or]
+  have hx : ¬T.spanningCoe.Adj ℓ x := fun h => hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+  simp only [mem_neighborSet, sup_adj, edge_adj, Set.mem_singleton_iff, hx, false_or]
   grind
 
 /-- Adding an edge at a vertex `ℓ` outside `s` to a graph spanned by a graph on `s`, and

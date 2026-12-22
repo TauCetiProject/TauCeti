@@ -33,9 +33,9 @@ So both counts are sums over `u` of the counts for `{ℓ}ᶜ` and `k` lowered by
 * `SimpleGraph.exists_equiv_isTree_pruferCode`: the **Prüfer correspondence**. For `2 ≤ n`, there
   is a bijection from the trees on `V` to the sequences `Fin (n - 2) → V` under which every vertex
   occurs in the image of a tree one time fewer than its degree.
-* `SimpleGraph.card_isTree_degree_eq_card_fun`: for `k : V → ℕ`, the trees in which every vertex
-  `v` has degree `k v + 1` are as many as the sequences of length `n - 2` in which every vertex
-  `v` occurs `k v` times.
+* `SimpleGraph.card_isTree_degree_eq_card_forall_occCount_eq`: for `k : V → ℕ`, the trees in
+  which every vertex `v` has degree `k v + 1` are as many as the sequences of length `n - 2` in
+  which every vertex `v` occurs `k v` times.
 * `SimpleGraph.card_isTree`: **Cayley's formula**. A nonempty finite type with `n` elements
   carries `n ^ (n - 2)` trees.
 
@@ -245,8 +245,8 @@ private theorem card_isTree_adj_eq_card_count [Fintype V] [DecidableEq V] {n : �
 /-- **Trees with prescribed degrees.** On a finite type with `n + 2` elements, the trees in which
 every vertex `v` has degree `k v + 1` are as many as the sequences of `n` vertices in which every
 vertex `v` occurs `k v` times. -/
-theorem card_isTree_degree_eq_card_fun [Fintype V] {n : ℕ} (hV : Fintype.card V = n + 2)
-    (k : V → ℕ) :
+theorem card_isTree_degree_eq_card_forall_occCount_eq [Fintype V] {n : ℕ}
+    (hV : Fintype.card V = n + 2) (k : V → ℕ) :
     Nat.card {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = k v + 1} =
       Nat.card {f : Fin n → V // ∀ v, Function.occCount f v = k v} := by
   induction n generalizing V with
@@ -300,7 +300,7 @@ theorem exists_equiv_isTree_pruferCode [Fintype V] (hV : 2 ≤ Fintype.card V) :
     rw [Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (fun T : SimpleGraph V => T.IsTree)
       (fun T => (fun v => (T.neighborSet v).ncard - 1) = k)).trans
         (Equiv.subtypeEquivRight fun T => ?_)),
-      card_isTree_degree_eq_card_fun (n := Fintype.card V - 2) (by omega) k]
+      card_isTree_degree_eq_card_forall_occCount_eq (n := Fintype.card V - 2) (by omega) k]
     · exact Nat.card_congr (Equiv.subtypeEquivRight fun f => funext_iff.symm)
     · simp only [funext_iff]
       refine and_congr_right fun hT => forall_congr' fun v => ?_

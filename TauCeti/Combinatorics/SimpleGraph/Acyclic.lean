@@ -76,8 +76,7 @@ its finite subgraphs are.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
 * `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
   tree.
-* `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a finite tree on `{ℓ}ᶜ` gives a
-  tree.
+* `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
 * `SimpleGraph.isTreeLeafEquiv`: the trees in which `ℓ` is a leaf with neighbour `u` correspond
   to the trees on `{ℓ}ᶜ`, by deleting `ℓ`.
 
@@ -579,32 +578,32 @@ theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : 
   ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce _⟩
 
 /-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
-theorem IsTree.spanningCoe_sup_edge [Finite V] (hu : u ≠ ℓ)
+theorem IsTree.spanningCoe_sup_edge (hu : u ≠ ℓ)
     {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
   have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)
-  rw [isTree_iff_connected_and_card]
   refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
   · by_cases hw : w = ℓ
     · subst hw
       exact Adj.reachable (by simp [edge_adj, hu])
     · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map (Embedding.spanningCoe T).toHom).mono le_sup_left
-  · -- The new edge `ℓu` is added to the image of the `Nat.card V - 2` edges of `T`.
-    have hnot : s(ℓ, u) ∉ T.spanningCoe.edgeSet :=
-      T.spanningCoe.mem_edgeSet.not.2 (not_adj_spanningCoe_of_notMem T hℓ u)
-    have hedge : (T.spanningCoe ⊔ edge ℓ u).edgeSet =
-        insert s(ℓ, u) ((Function.Embedding.subtype _).sym2Map '' T.edgeSet) := by
-      rw [edgeSet_sup, edgeSet_edge_of_ne hu.symm, Set.union_singleton, edgeSet_map]
-    have hT' : T.edgeSet.ncard + 1 = Nat.card V - 1 := by
-      rw [hT.ncard_edgeSet_add_one, Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton]
-    rw [Nat.card_coe_set_eq, hedge, Set.ncard_insert_of_notMem (by rwa [← edgeSet_map]),
-      Set.ncard_image_of_injective _ (Function.Embedding.subtype _).sym2Map.injective, hT']
-    have : 0 < Nat.card V := Nat.card_pos_iff.2 ⟨⟨u⟩, inferInstance⟩
-    omega
+  · -- A cycle of `T.spanningCoe` avoids `ℓ`, so it lifts to a cycle of `T`; and `ℓ` is isolated
+    -- in `T.spanningCoe`, so adding the edge `ℓu` creates no cycle.
+    have hT' : (T.spanningCoe.induce ({ℓ}ᶜ : Set V)).IsAcyclic := by
+      rw [induce_spanningCoe]
+      exact hT.isAcyclic
+    refine IsAcyclic.sup_edge_of_not_reachable ?_
+      fun _ c hc => hT' (c.induce _ fun x hx => ?_) (Walk.isCycle_induce.2 hc)
+    · rintro ⟨_ | ⟨h, -⟩⟩
+      · exact hu rfl
+      · exact hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+    · obtain ⟨e, he, hxe⟩ := (c.mem_support_iff_exists_mem_edges_of_not_nil hc.not_nil).1 hx
+      obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hxe
+      exact Subgraph.mem_of_adj_spanningCoe T (c.adj_of_mem_edges he)
 
 /-- The trees on `V` in which `ℓ` is a leaf with neighbour `u` correspond to the trees on
 `{ℓ}ᶜ`: the correspondence deletes `ℓ`, and its inverse adds `ℓ` back as a leaf at `u`. -/
 @[expose, simps apply_coe symm_apply_coe]
-def isTreeLeafEquiv [Finite V] (hu : u ≠ ℓ) :
+def isTreeLeafEquiv (hu : u ≠ ℓ) :
     {T : SimpleGraph V // T.IsTree ∧ T.neighborSet ℓ = {u}} ≃
       {T : SimpleGraph ({ℓ}ᶜ : Set V) // T.IsTree} where
   toFun T := ⟨T.val.induce _, by
