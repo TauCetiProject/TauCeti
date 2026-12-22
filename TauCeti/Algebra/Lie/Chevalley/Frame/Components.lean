@@ -31,9 +31,7 @@ choice of signs at the nonsimple roots.
 It follows that the derived ideal of the rational Chevalley Lie algebra of a finite root datum with
 finitely generated cocharacter lattice is Killing, for every table of Chevalley constants
 (`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries`), since the Lie algebras of two tables
-are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`). Over every commutative ring, and
-for every cocharacter lattice, the derived ideal is a finitely generated module
-(`RootPairing.ChevalleyLieAlgebra.finite_derivedSeries`).
+are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`).
 
 ## References
 
@@ -404,18 +402,6 @@ namespace RootPairing.ChevalleyLieAlgebra
 
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
   (c : P.ChevalleyConstants)
-
-/-- The derived ideal of the Chevalley Lie algebra of a finite root datum is finitely generated as a
-module, over every commutative ring: over `ℤ` it is contained in the span of the coroots and the
-root vectors, and it commutes with extension of scalars. -/
-instance finite_derivedSeries (A : Type*) [CommRing A] :
-    Module.Finite A (derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
-  obtain ⟨s, hs⟩ := (Submodule.fg_span ((finite_range _).union (finite_range _))).of_le
-    (derivedSeries_one_le_span c)
-  have h : (derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1).toSubmodule.FG := by
-    rw [derivedSeries_baseChange, LieSubmodule.coe_baseChange, ← hs, Submodule.baseChange_span]
-    exact Submodule.fg_span (s.finite_toSet.image _)
-  exact .of_fg h
 
 /-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form**, for
 every table of Chevalley constants of a finite root datum with finitely generated cocharacter

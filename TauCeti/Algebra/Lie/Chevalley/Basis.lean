@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
-import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrixInt
+import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
@@ -197,7 +197,7 @@ noncomputable def chevalleyLieBasis :
   cartan_eq_lieSpan := rfl
   span_ef := b.lieSpan_derivedRoot_eq_top c
   linInd := b.linearIndependent_derivedCoroot c
-  nondegen := b.cartanMatrix_nondegenerate_int
+  nondegen := b.cartanMatrix_nondegenerate_of_isCrystallographic
   sl2 i :=
     { h_ne_zero := (b.linearIndependent_derivedCoroot c).ne_zero i
       lie_e_f := c.lie_derivedRoot_reflectionPerm i
