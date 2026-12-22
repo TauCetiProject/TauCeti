@@ -199,10 +199,13 @@ private theorem sum_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A)
       fun l : Fin q ↦ s (i + 1 + l) := funext fun l ↦ by
     rw [replaceBlock_of_gt _ _ _ _ (by have := mem_range.1 hk; omega)]
     exact congrArg s (by omega)
-  have hki := mem_range.1 hk
-  rw [replaceBlock_of_lt _ _ _ _ (show k < i + 1 by omega),
-    replaceBlock_of_lt _ _ _ _ (show k + 1 < i + 1 by omega),
-    replaceBlock_two_replaceBlock_succ_of_lt _ hki, hshift]
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hk)
+  have hcomm (v w : A) : replaceBlock (replaceBlock s (k + t + 1 + 1) q v) k 2 w =
+      replaceBlock (replaceBlock s k 2 w) (k + t + 1) q v := by
+    rw [show k + t + 1 + 1 = k + 2 + t by omega, show k + t + 1 = k + 1 + t by omega,
+      replaceBlock_replaceBlock_comm]
+  rw [replaceBlock_of_lt _ _ _ _ (show k < k + t + 1 + 1 by omega),
+    replaceBlock_of_lt _ _ _ _ (show k + 1 < k + t + 1 + 1 by omega), hcomm, hshift]
   module
 
 /-- The products of two arguments of `g` in `δ(f ∘ g)` cancel against the same products in
@@ -216,7 +219,8 @@ private theorem sum_inside (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A)
         f (fun j ↦ replaceBlock s i (q + 1)
           (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) := by
   refine sum_congr rfl fun m hm ↦ ?_
-  simp only [replaceBlock_replaceBlock_add _ (mem_range.1 hm), replaceBlock_add_apply_add]
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hm)
+  simp only [replaceBlock_replaceBlock_add _ (Nat.le_add_right m r), replaceBlock_add_apply_add]
   module
 
 /-- The products of two arguments after the value of `g` in `δf ∘ g` cancel against the same
@@ -242,7 +246,7 @@ private theorem sum_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) 
   rw [replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t by omega),
     replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t + 1 by omega),
     show i + 1 + t + q - 1 = i + q + t by omega,
-    show i + 1 + t + 1 + q - 1 = i + q + t + 1 by omega, replaceBlock_two_replaceBlock_add, hblock]
+    show i + 1 + t + 1 + q - 1 = i + q + t + 1 by omega, replaceBlock_replaceBlock_comm, hblock]
   linear_combination (norm := module) ((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + t + 1) * h2) •
     f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
       i q (g fun l ↦ s (i + l)) j)
@@ -259,8 +263,10 @@ private theorem neighbour_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q 
         f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) := by
   have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + (l + 1)) :=
     funext fun l ↦ congrArg s (by omega)
-  rw [replaceBlock_of_lt _ _ _ _ i.lt_add_one, replaceBlock_self,
-    replaceBlock_two_replaceBlock_succ_self, hshift]
+  have hblock (v w : A) :
+      replaceBlock (replaceBlock s (i + 1) q v) i 2 w = replaceBlock s i (q + 1) w := by
+    rw [replaceBlock_replaceBlock_add s le_rfl i q w v, add_comm 1 q]
+  rw [replaceBlock_of_lt _ _ _ _ i.lt_add_one, replaceBlock_self, hblock, hshift]
   module
 
 /-- The product of the value of `g` with the argument after it in `δf ∘ g` cancels against the
@@ -274,8 +280,11 @@ private theorem neighbour_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q �
       (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
         f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
   have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
+  have hblock (v w : A) :
+      replaceBlock (replaceBlock s i q v) i 2 w = replaceBlock s i (q + 1) w :=
+    (replaceBlock_replaceBlock_add s zero_le_one i q w v).trans (by rw [add_comm 1 q])
   rw [replaceBlock_self, replaceBlock_of_gt _ _ _ _ i.lt_add_one,
-    show i + 1 + q - 1 = i + q by omega, replaceBlock_two_replaceBlock_self]
+    show i + 1 + q - 1 = i + q by omega, hblock]
   linear_combination (norm := module) (-((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + 1)) * h2) •
     f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j)
 

@@ -36,9 +36,10 @@ proves that insertion adds the degrees of the outer and inner operations.
   a block of homogeneous entries to a homogeneous entry keeps the family homogeneous
   (`TauCeti.replaceBlock_mem`), replacing a block of one entry is `Function.update`
   (`TauCeti.replaceBlock_one`), collapsing a block of a family in a monoid to the product of
-  its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`), and multiplying
-  two neighbouring entries commutes with replacing a block
-  (`TauCeti.replaceBlock_two_replaceBlock_add` and its neighbours).
+  its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`), replacing two
+  disjoint blocks commutes (`TauCeti.replaceBlock_replaceBlock_comm`), and replacing a block and
+  then a block containing the new entry is replacing one block
+  (`TauCeti.replaceBlock_replaceBlock_add`).
 * `TauCeti.IsComposableString`: natural-indexed arrows `aᵢ ⟶ bᵢ` forming a composable string;
   blocks of a composable string, and replacements of blocks, are composable
   (`TauCeti.IsComposableString.block`, `TauCeti.IsComposableString.replaceBlock`).
@@ -258,48 +259,20 @@ theorem replaceBlock_succ_succ {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-! The following lemmas commute the replacement of the two entries `k` and `k + 1` of a family by
-an entry `w`, `replaceBlock x k 2 w`, with the replacement of a block of `s` entries by an entry
-`v`, `replaceBlock x p s v`. -/
-
-/-- Replacing two entries before a replaced block commutes with the replacement. -/
-theorem replaceBlock_two_replaceBlock_succ_of_lt {α : Type*} (x : ℕ → α) {k p : ℕ}
-    (h : k < p) (s : ℕ) (v w : α) :
-    replaceBlock (replaceBlock x (p + 1) s v) k 2 w =
-      replaceBlock (replaceBlock x k 2 w) p s v := by
+/-- **Replacing two disjoint blocks commutes.** The position of the second block after the first
+one is replaced takes into account that the first block has become one entry. -/
+theorem replaceBlock_replaceBlock_comm {α : Type*} (x : ℕ → α) (p t s d : ℕ) (v w : α) :
+    replaceBlock (replaceBlock x p s v) (p + 1 + t) d w =
+      replaceBlock (replaceBlock x (p + s + t) d w) p s v := by
   funext j
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-- Replacing the entry that replaces a block and the entry before it is replacing the block and
-that entry. -/
-theorem replaceBlock_two_replaceBlock_succ_self {α : Type*} (x : ℕ → α) (p s : ℕ) (v w : α) :
-    replaceBlock (replaceBlock x (p + 1) s v) p 2 w = replaceBlock x p (s + 1) w := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
-
-/-- Replacing the entry that replaces a block and the entry after it is replacing the block and
-that entry. -/
-theorem replaceBlock_two_replaceBlock_self {α : Type*} (x : ℕ → α) (p s : ℕ) (v w : α) :
-    replaceBlock (replaceBlock x p s v) p 2 w = replaceBlock x p (s + 1) w := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
-
-/-- Replacing two entries after a replaced block commutes with the replacement. -/
-theorem replaceBlock_two_replaceBlock_add {α : Type*} (x : ℕ → α) (p t s : ℕ) (v w : α) :
-    replaceBlock (replaceBlock x p s v) (p + 1 + t) 2 w =
-      replaceBlock (replaceBlock x (p + s + t) 2 w) p s v := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
-
-/-- Replacing a nonempty block inside a block and then replacing the shortened block is replacing
-the original block. -/
-theorem replaceBlock_replaceBlock_add {α : Type*} (x : ℕ → α) {m s : ℕ} (h : m < s) (p d : ℕ)
+/-- Replacing a block of `d` entries by one entry, and then a block of `s + 1` entries containing
+that entry, is replacing the block of `s + d` entries of the original family. -/
+theorem replaceBlock_replaceBlock_add {α : Type*} (x : ℕ → α) {m s : ℕ} (h : m ≤ s) (p d : ℕ)
     (v w : α) :
-    replaceBlock (replaceBlock x (p + m) (d + 1) w) p s v = replaceBlock x p (s + d) v := by
+    replaceBlock (replaceBlock x (p + m) d w) p (s + 1) v = replaceBlock x p (s + d) v := by
   funext j
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
