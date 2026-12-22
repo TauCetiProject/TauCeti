@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
-public import TauCeti.RingTheory.Perfectoid.AMax.BDeRhamPlus
+public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Plus
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
-import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 
 /-!
 # The map from `B_max` to `B_dR`
