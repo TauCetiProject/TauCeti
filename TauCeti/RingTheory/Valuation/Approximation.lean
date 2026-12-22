@@ -89,6 +89,29 @@ theorem toRealAbsoluteValue_le_iff (v : Valuation K ℤᵐ⁰) {x y : K} :
   simp only [toRealAbsoluteValue_apply]
   exact withZeroMulIntToReal_strictMono.le_iff_le
 
+/-- Passing a discrete valuation to its real absolute value preserves and reflects strict
+inequalities. -/
+theorem toRealAbsoluteValue_lt_iff (v : Valuation K ℤᵐ⁰) {x y : K} :
+    v.toRealAbsoluteValue x < v.toRealAbsoluteValue y ↔ v x < v y :=
+  lt_iff_lt_of_le_iff_le (toRealAbsoluteValue_le_iff v)
+
+/-- The real absolute value of a discrete valuation is at most `1` exactly where the valuation
+is. -/
+theorem toRealAbsoluteValue_le_one_iff (v : Valuation K ℤᵐ⁰) {x : K} :
+    v.toRealAbsoluteValue x ≤ 1 ↔ v x ≤ 1 := by
+  rw [← v.toRealAbsoluteValue.map_one, toRealAbsoluteValue_le_iff, map_one]
+
+/-- The real absolute value of a discrete valuation is less than `1` exactly where the valuation
+is. -/
+theorem toRealAbsoluteValue_lt_one_iff (v : Valuation K ℤᵐ⁰) {x : K} :
+    v.toRealAbsoluteValue x < 1 ↔ v x < 1 := by
+  rw [← v.toRealAbsoluteValue.map_one, toRealAbsoluteValue_lt_iff, map_one]
+
+/-- The real absolute value of a discrete valuation is nonarchimedean. -/
+theorem isNonarchimedean_toRealAbsoluteValue (v : Valuation K ℤᵐ⁰) :
+    IsNonarchimedean v.toRealAbsoluteValue := fun x y ↦ by
+  simpa only [le_max_iff, toRealAbsoluteValue_le_iff] using v.map_add x y
+
 /-- Passing discrete valuations to real absolute values preserves and reflects equivalence. -/
 @[simp]
 theorem toRealAbsoluteValue_isEquiv_iff (v w : Valuation K ℤᵐ⁰) :

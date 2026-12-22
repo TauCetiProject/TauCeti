@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Approximation
 public import TauCeti.Topology.Algebra.GroupWithZero.Order
 import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 
 /-!
 # Discreteness of an absolute value
@@ -22,6 +24,10 @@ this is also the criterion for its valuation ring to be a discrete valuation rin
 The bridge is Mathlib's `Subgroup.isCyclic_iff_discreteTopology` applied to the value
 group of `AbsoluteValue.toValuation`. The trivial absolute value has a discrete value
 group too, but its valuation ring is the whole field.
+
+The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete
+(`Valuation.isDiscrete_toRealAbsoluteValue`), because such a valuation takes no value strictly
+between `exp (-1)` and `1`.
 -/
 
 public section
@@ -113,3 +119,21 @@ theorem isDiscrete_iff_isDiscreteValuationRing (hv : IsNonarchimedean v) (hnt : 
     infer_instance
 
 end AbsoluteValue
+
+namespace Valuation
+
+open scoped NNReal WithZero
+
+/-- The real absolute value of a `ℤᵐ⁰`-valued valuation is discrete: the valuation takes no value
+strictly between `exp (-1)` and `1`. -/
+theorem isDiscrete_toRealAbsoluteValue {K : Type*} [DivisionRing K] (v : Valuation K ℤᵐ⁰) :
+    v.toRealAbsoluteValue.IsDiscrete := by
+  have h2 : (1 : ℝ≥0) < 2 := one_lt_two
+  refine ⟨WithZeroMulInt.toNNReal h2.ne_zero (WithZero.exp (-1)), ?_, fun x hx ↦ ?_⟩
+  · exact_mod_cast (WithZeroMulInt.toNNReal_lt_one_iff h2).mpr
+      (TauCeti.lt_one_iff_le_exp_neg_one.mpr le_rfl)
+  · rw [toRealAbsoluteValue_apply]
+    exact_mod_cast (WithZeroMulInt.toNNReal_strictMono h2).monotone
+      (TauCeti.lt_one_iff_le_exp_neg_one.mp ((toRealAbsoluteValue_lt_one_iff v).mp hx))
+
+end Valuation
