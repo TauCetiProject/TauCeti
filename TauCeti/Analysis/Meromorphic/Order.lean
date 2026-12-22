@@ -79,6 +79,8 @@ meromorphic order to every point of `closedBall c R`.
 * `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
   for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
   nonzero at `x`.
+* `AnalyticAt.meromorphicOrderAt_div_nonneg`: `f / g` has nonnegative order at `x` when the
+  analytic `g` divides `f` near `x` by a function analytic at `x`.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
 * `MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul`: subtracting a suitable multiple of a
@@ -415,6 +417,21 @@ theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : �
     exact hh.meromorphicOrderAt_nonpos_iff.2 hh0
   rw [meromorphicOrderAt_mul hf hg.meromorphicAt] at h0
   exact (le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg).trans h0
+
+/-- If `g` is analytic at `x` and divides `f` near `x` by a function `q` analytic at `x`, that is,
+`g * q = f` on a neighbourhood of `x`, then `f / g` has nonnegative order at `x`. -/
+theorem AnalyticAt.meromorphicOrderAt_div_nonneg {f g q : 𝕜 → 𝕜} (hg : AnalyticAt 𝕜 g x)
+    (hq : AnalyticAt 𝕜 q x) (hgq : ∀ᶠ y in 𝓝 x, g y * q y = f y) :
+    0 ≤ meromorphicOrderAt (f / g) x := by
+  rcases hg.eventually_eq_zero_or_eventually_ne_zero with h0 | hne
+  · rw [meromorphicOrderAt_eq_top_iff.2]
+    · exact le_top
+    · filter_upwards [nhdsWithin_le_nhds h0] with y hy
+      simp [hy]
+  · rw [meromorphicOrderAt_congr (f₂ := q)]
+    · exact hq.meromorphicOrderAt_nonneg
+    · filter_upwards [hne, nhdsWithin_le_nhds hgq] with y hy hy'
+      rw [Pi.div_apply, ← hy', mul_div_cancel_left₀ _ hy]
 
 end Mul
 

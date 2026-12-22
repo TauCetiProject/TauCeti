@@ -16,7 +16,8 @@ Functions into a complex normed space whose canonical extensions are analytic on
 open upper half plane are equal if they agree on a set accumulating at some point τ of that
 upper half plane, frequently in 𝓝[≠] τ. Agreement above
 a given real height and eventual equality along `UpperHalfPlane.atImInfty`
-also determines equality on the entire upper half plane.
+also determines equality on the entire upper half plane, and a factor that is continuous and
+nonzero at some point can be cancelled (`TauCeti.UpperHalfPlane.eq_of_mul_eq`).
 
 The frequent-equality proof adapts Mathlib `UpperHalfPlane.eq_zero_of_frequently`
 to equality of functions with values in an arbitrary complex normed space.
@@ -59,6 +60,15 @@ theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hc : f =ᶠ[𝓝 τ] g) : f = g :=
   eq_of_frequently_eq hf hg (hc.filter_mono nhdsWithin_le_nhds).frequently
+
+/-- Functions with analytic canonical extensions are equal if they agree after multiplication by
+a complex function that is continuous and nonzero at some upper-half-plane point. -/
+theorem eq_of_mul_eq {f g w : UpperHalfPlane → ℂ} {τ : UpperHalfPlane}
+    (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hw : ContinuousAt w τ) (hτ : w τ ≠ 0) (hfg : w * f = w * g) : f = g :=
+  eq_of_eventuallyEq hf hg <|
+    (hw.eventually_ne hτ).mono fun σ hσ ↦ mul_left_cancel₀ hσ (congrFun hfg σ)
 
 /-- Functions with analytic canonical extensions that agree wherever `R < im τ`,
 for a fixed real height `R`, are equal. -/

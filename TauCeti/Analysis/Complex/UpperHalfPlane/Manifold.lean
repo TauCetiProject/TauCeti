@@ -51,8 +51,9 @@ roots `aᵢ` are holomorphic.
 * `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
   `TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex` —
   canonical complex-chart differentiability for normed-space targets, without completeness.
-* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — analyticity of the canonical extension
-  for complete normed-space targets.
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` and
+  `TauCeti.UpperHalfPlane.analyticOnNhd_comp_ofComplex` — analyticity of the canonical extension,
+  at a point and on the upper half plane, for complete normed-space targets.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos` — analyticity of a complex germ
   restricted to `ℍ` and extended by `ofComplex` at a point with positive imaginary part.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
@@ -203,6 +204,13 @@ lemma analyticAt_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     {w : ℂ} (hw : 0 < w.im) : AnalyticAt ℂ (f ∘ ofComplex) w :=
   (TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex.mp hf).analyticAt
     (isOpen_upperHalfPlaneSet.mem_nhds hw)
+
+/-- A manifold-holomorphic function into a complete complex normed space has a canonical
+extension that is analytic on a neighbourhood of every point of the open upper half plane. -/
+lemma analyticOnNhd_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f : ℍ → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
+    AnalyticOnNhd ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
+  fun _ hw ↦ analyticAt_comp_ofComplex hf hw
 
 /-- Restricting an analytic complex germ to `ℍ` and extending it by `ofComplex` preserves
 analyticity at a point with positive imaginary part. -/
