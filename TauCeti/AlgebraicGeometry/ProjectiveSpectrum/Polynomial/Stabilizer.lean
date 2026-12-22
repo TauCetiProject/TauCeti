@@ -5,23 +5,24 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Equations
-public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
-public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-public import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
 # Detecting projective stabilizers on forms of one degree
 
-For a closed subset of polynomial projective space, its setwise stabilizer is detected by
-the subspace of forms of any sufficiently large single degree vanishing on it. The degree
-bound depends only on the closed subset, so it works simultaneously for every invertible
-linear substitution. Over a field this is a subspace of a finite-dimensional representation.
+For a closed subset of polynomial projective space over a Noetherian commutative ring in finitely
+many variables, its setwise stabilizer is detected by the subspace of forms of any sufficiently
+large single degree vanishing on it. The degree bound depends only on the closed subset, so it
+works simultaneously for every invertible linear substitution. Over a field this is a subspace
+of a finite-dimensional representation.
 
 The projective map uses pullback of coordinates by the transpose of the matrix, in agreement
-with `TauCeti.polynomialRep`. The criterion concerns the underlying closed subset;
-stabilizers of nonreduced closed subschemes require their scheme structure as well.
+with `TauCeti.polynomialRep`. It is the homeomorphism underlying `AlgebraicGeometry.Proj.mapIso`
+of the graded substitutions `Matrix.polynomialActionGraded` by the matrix and its inverse. The
+criterion concerns the underlying closed subset; stabilizers of nonreduced closed subschemes
+require their scheme structure as well.
 
 This criterion permits the setwise stabilizer of a projective variety to be constructed as
 a subspace stabilizer in the representation on forms.
@@ -34,135 +35,60 @@ a subspace stabilizer in the representation on forms.
 
 public noncomputable section
 
-open MvPolynomial
+open MvPolynomial AlgebraicGeometry TauCeti
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-namespace ProjectiveSpectrum
-
-variable {R σ : Type*} [CommRing R]
-
-/-- The submodule of degree-`n` forms vanishing on a subset of polynomial projective space. -/
-def vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
-    Submodule R (homogeneousSubmodule σ R n) :=
-  ((vanishingIdeal Z).toIdeal.restrictScalars R).comap
-    (homogeneousSubmodule σ R n).subtype
-
-/-- A form belongs to the equation submodule exactly when it vanishes at every point. -/
-@[simp]
-theorem mem_vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
-    (n : ℕ) (p : homogeneousSubmodule σ R n) :
-    p ∈ vanishingForms Z n ↔ (p : MvPolynomial σ R) ∈ vanishingIdeal Z := (Iff.rfl)
-
-/-- The underlying polynomials of the equation submodule are precisely the homogeneous
-polynomials of the specified degree in the vanishing ideal. -/
-theorem image_subtype_vanishingForms
-    (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
-    Subtype.val '' (vanishingForms Z n : Set (homogeneousSubmodule σ R n)) =
-      {p ∈ vanishingIdeal Z | p.IsHomogeneous n} := by
-  simp only [vanishingForms, Submodule.comap_coe, Submodule.coe_subtype,
-    Submodule.coe_restrictScalars]
-  convert Subtype.image_preimage_coe
-    (homogeneousSubmodule σ R n : Set (MvPolynomial σ R))
-    (vanishingIdeal Z : Set (MvPolynomial σ R)) using 1
-  ext p
-  exact and_comm
-
-end ProjectiveSpectrum
-
-namespace TauCeti
-
-open AlgebraicGeometry
-
-section Graded
-
-variable {R σ : Type*} [CommSemiring R] [Fintype σ]
-
-/-- The graded coordinate substitution underlying the representation on forms. -/
-def polynomialActionGraded (g : Matrix σ σ R) :
-    homogeneousSubmodule σ R →+*ᵍ homogeneousSubmodule σ R where
-  __ := (polynomialAction g).toRingHom
-  map_mem hp := hp.polynomialAction g
-
-/-- The graded substitution has the same value as the polynomial action. -/
-@[simp]
-theorem polynomialActionGraded_apply (g : Matrix σ σ R) (p : MvPolynomial σ R) :
-    polynomialActionGraded g p = polynomialAction g p := (rfl)
-
-variable [DecidableEq σ]
-
-/-- Inverse matrices give inverse graded substitutions. -/
-theorem polynomialActionGraded_inv_apply (g : Matrix.GeneralLinearGroup σ R)
-    (p : MvPolynomial σ R) :
-    polynomialActionGraded (g⁻¹ : Matrix.GeneralLinearGroup σ R)
-      (polynomialActionGraded (g : Matrix σ σ R) p) = p := by
-  simp only [polynomialActionGraded_apply, ← polynomialAction_mul_apply,
-    Units.inv_mul, polynomialAction_one, AlgHom.id_apply]
-
-end Graded
-
 variable {R σ : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
+
+namespace Matrix.GeneralLinearGroup
 
 /-- The projective coordinate homeomorphism induced by the representation on forms.
 Its pullback sends `p(X)` to `p(gᵀ X)`. -/
-def polynomialProjHomeomorph (g : Matrix.GeneralLinearGroup σ R) :
+def polynomialProjHomeomorph (g : GL σ R) :
     ProjectiveSpectrum (homogeneousSubmodule σ R) ≃ₜ
-      ProjectiveSpectrum (homogeneousSubmodule σ R) where
-  toFun := ProjectiveSpectrum.comap (polynomialActionGraded (g : Matrix σ σ R))
-    (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
-      intro p
-      exact ⟨polynomialActionGraded (g⁻¹ : Matrix.GeneralLinearGroup σ R) p,
-        by simpa using polynomialActionGraded_inv_apply g⁻¹ p⟩))
-  invFun := ProjectiveSpectrum.comap
-    (polynomialActionGraded (g⁻¹ : Matrix.GeneralLinearGroup σ R))
-    (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
-      intro p
-      exact ⟨polynomialActionGraded (g : Matrix σ σ R) p,
-        polynomialActionGraded_inv_apply g p⟩))
-  left_inv x := by
-    apply ProjectiveSpectrum.ext
-    ext p
-    simpa only [ProjectiveSpectrum.comap, ContinuousMap.coe_mk,
-      ProjectiveSpectrum.comapFun_asHomogeneousIdeal, HomogeneousIdeal.toIdeal_comap,
-      Ideal.mem_comap, HomogeneousIdeal.mem_iff,
-      GradedRingHom.toRingHom_eq_toRingHom, GradedRingHom.coe_toRingHom, inv_inv] using
-      (congrArg (fun q ↦ q ∈ x.asHomogeneousIdeal)
-        (polynomialActionGraded_inv_apply g⁻¹ p)).to_iff
-  right_inv x := by
-    apply ProjectiveSpectrum.ext
-    ext p
-    simpa only [ProjectiveSpectrum.comap, ContinuousMap.coe_mk,
-      ProjectiveSpectrum.comapFun_asHomogeneousIdeal, HomogeneousIdeal.toIdeal_comap,
-      Ideal.mem_comap, HomogeneousIdeal.mem_iff,
-      GradedRingHom.toRingHom_eq_toRingHom, GradedRingHom.coe_toRingHom] using
-      (congrArg (fun q ↦ q ∈ x.asHomogeneousIdeal)
-        (polynomialActionGraded_inv_apply g p)).to_iff
-  continuous_toFun := (ProjectiveSpectrum.comap _ _).continuous
-  continuous_invFun := (ProjectiveSpectrum.comap _ _).continuous
+      ProjectiveSpectrum (homogeneousSubmodule σ R) :=
+  Scheme.homeoOfIso (Proj.mapIso (g : Matrix σ σ R).polynomialActionGraded
+    ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+    (fun p ↦ by simpa only [inv_inv] using polynomialActionGraded_inv_apply g⁻¹ p)
+    (polynomialActionGraded_inv_apply g))
 
 /-- Membership in the prime at the transformed point is membership of the pulled-back
 polynomial in the original prime. -/
 @[simp]
-theorem mem_polynomialProjHomeomorph_asHomogeneousIdeal
-    (g : Matrix.GeneralLinearGroup σ R)
+theorem mem_polynomialProjHomeomorph_asHomogeneousIdeal (g : GL σ R)
     (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) (p : MvPolynomial σ R) :
     p ∈ (polynomialProjHomeomorph g x).asHomogeneousIdeal ↔
-      polynomialAction (g : Matrix σ σ R) p ∈ x.asHomogeneousIdeal := (Iff.rfl)
+      polynomialAction (g : Matrix σ σ R) p ∈ x.asHomogeneousIdeal := by
+  change p ∈ ((Proj.mapIso _ _ _ _).hom x : ProjectiveSpectrum _).asHomogeneousIdeal ↔ _
+  rw [Proj.mapIso_hom, Proj.map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
+    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  simp only [HomogeneousIdeal.mem_iff, RingHom.coe_coe, polynomialActionGraded_apply]
+
+/-- Membership in the prime at the inversely transformed point is membership of the polynomial
+pulled back by the inverse matrix. -/
+@[simp]
+theorem mem_polynomialProjHomeomorph_symm_asHomogeneousIdeal (g : GL σ R)
+    (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) (p : MvPolynomial σ R) :
+    p ∈ ((polynomialProjHomeomorph g).symm x).asHomogeneousIdeal ↔
+      polynomialAction ((g⁻¹ : GL σ R) : Matrix σ σ R) p ∈ x.asHomogeneousIdeal := by
+  conv_rhs => rw [← (polynomialProjHomeomorph g).apply_symm_apply x]
+  rw [mem_polynomialProjHomeomorph_asHomogeneousIdeal, ← polynomialAction_mul_apply,
+    Units.mul_inv, polynomialAction_one, AlgHom.id_apply]
 
 /-- The identity matrix induces the identity projective homeomorphism. -/
 @[simp]
 theorem polynomialProjHomeomorph_one :
-    polynomialProjHomeomorph (1 : Matrix.GeneralLinearGroup σ R) = Homeomorph.refl _ := by
+    polynomialProjHomeomorph (1 : GL σ R) = Homeomorph.refl _ := by
   apply Homeomorph.ext
   intro x
   apply ProjectiveSpectrum.ext
   ext p
-  simp only [mem_polynomialProjHomeomorph_asHomogeneousIdeal,
-    Matrix.GeneralLinearGroup.coe_one, polynomialAction_one, AlgHom.id_apply,
-    Homeomorph.refl_apply, HomogeneousIdeal.mem_iff, id_eq]
+  simp only [mem_polynomialProjHomeomorph_asHomogeneousIdeal, coe_one,
+    polynomialAction_one, AlgHom.id_apply, Homeomorph.refl_apply, HomogeneousIdeal.mem_iff, id_eq]
 
 /-- Pullback of projective points reverses composition of coordinate substitutions. -/
-theorem polynomialProjHomeomorph_mul (g h : Matrix.GeneralLinearGroup σ R) :
+theorem polynomialProjHomeomorph_mul (g h : GL σ R) :
     polynomialProjHomeomorph (g * h) =
       (polynomialProjHomeomorph g).trans (polynomialProjHomeomorph h) := by
   apply Homeomorph.ext
@@ -170,54 +96,57 @@ theorem polynomialProjHomeomorph_mul (g h : Matrix.GeneralLinearGroup σ R) :
   apply ProjectiveSpectrum.ext
   ext p
   simp only [Homeomorph.trans_apply, HomogeneousIdeal.mem_iff,
-    mem_polynomialProjHomeomorph_asHomogeneousIdeal,
-    Matrix.GeneralLinearGroup.coe_mul, polynomialAction_mul_apply]
+    mem_polynomialProjHomeomorph_asHomogeneousIdeal, coe_mul, polynomialAction_mul_apply]
 
 /-- Inverting the matrix inverts its projective homeomorphism. -/
 @[simp]
-theorem polynomialProjHomeomorph_inv (g : Matrix.GeneralLinearGroup σ R) :
+theorem polynomialProjHomeomorph_inv (g : GL σ R) :
     polynomialProjHomeomorph g⁻¹ = (polynomialProjHomeomorph g).symm := by
-  ext x
-  rfl
+  apply Homeomorph.ext
+  intro x
+  apply ProjectiveSpectrum.ext
+  ext p
+  simp only [HomogeneousIdeal.mem_iff, mem_polynomialProjHomeomorph_asHomogeneousIdeal,
+    mem_polynomialProjHomeomorph_symm_asHomogeneousIdeal]
 
 /-- A polynomial vanishes on the image of a set exactly when its pullback vanishes on the set. -/
-theorem mem_vanishingIdeal_image_polynomialProjHomeomorph
-    (g : Matrix.GeneralLinearGroup σ R)
+@[simp]
+theorem mem_vanishingIdeal_image_polynomialProjHomeomorph (g : GL σ R)
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (p : MvPolynomial σ R) :
-    p ∈ ProjectiveSpectrum.vanishingIdeal ((polynomialProjHomeomorph g) '' Z) ↔
+    p ∈ ProjectiveSpectrum.vanishingIdeal (polynomialProjHomeomorph g '' Z) ↔
       polynomialAction (g : Matrix σ σ R) p ∈ ProjectiveSpectrum.vanishingIdeal Z := by
   simp only [ProjectiveSpectrum.mem_vanishingIdeal, Set.forall_mem_image,
     mem_polynomialProjHomeomorph_asHomogeneousIdeal]
 
 /-- A set invariant under a projective coordinate isomorphism has an invariant submodule of
 equations in every degree. -/
-theorem map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq
-    (g : Matrix.GeneralLinearGroup σ R)
+theorem map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq (g : GL σ R)
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
-    (hZ : (polynomialProjHomeomorph g) '' Z = Z) (n : ℕ) :
+    (hZ : polynomialProjHomeomorph g '' Z = Z) (n : ℕ) :
     (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
       ProjectiveSpectrum.vanishingForms Z n := by
   have hmem (p : homogeneousSubmodule σ R n) :
-      polynomialRep σ R n g p ∈ ProjectiveSpectrum.vanishingForms Z n ↔
-        p ∈ ProjectiveSpectrum.vanishingForms Z n := by
+      p ∈ ProjectiveSpectrum.vanishingForms Z n ↔
+        polynomialRep σ R n g p ∈ ProjectiveSpectrum.vanishingForms Z n := by
     simp only [ProjectiveSpectrum.mem_vanishingForms, coe_polynomialRep_apply]
     rw [← mem_vanishingIdeal_image_polynomialProjHomeomorph, hZ]
-  ext p
-  constructor
-  · rintro ⟨q, hq, rfl⟩
-    exact (hmem q).mpr hq
-  · intro hp
-    obtain ⟨q, rfl⟩ := (polynomialRep σ R n).apply_bijective g |>.surjective p
-    exact ⟨q, (hmem q).mp hp, rfl⟩
+  refine SetLike.coe_injective ?_
+  rw [Submodule.map_coe]
+  exact (Set.eq_preimage_iff_image_eq ((polynomialRep σ R n).apply_bijective g)).mp
+    (Set.ext hmem)
+
+end Matrix.GeneralLinearGroup
+
+open Matrix.GeneralLinearGroup
 
 /-- Once the degree-`n` equations cut out a projective subset, their invariance detects its
 setwise stabilizer. -/
-theorem image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
+theorem Set.image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ)
     (hcut : ProjectiveSpectrum.zeroLocus (homogeneousSubmodule σ R)
       {p ∈ ProjectiveSpectrum.vanishingIdeal Z | p.IsHomogeneous n} = Z)
-    (g : Matrix.GeneralLinearGroup σ R) :
-    (polynomialProjHomeomorph g) '' Z = Z ↔
+    (g : GL σ R) :
+    polynomialProjHomeomorph g '' Z = Z ↔
       (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
         ProjectiveSpectrum.vanishingForms Z n := by
   refine ⟨fun h ↦ map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq g Z h n,
@@ -230,33 +159,25 @@ theorem image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
       Subtype.val '' (W : Set (homogeneousSubmodule σ R n))) h
     simpa only [Submodule.map_coe, ← Set.image_comp, Function.comp_def,
       coe_polynomialRep_apply] using hm
-  have hpre : (polynomialProjHomeomorph g) ⁻¹' Z = Z := by
-    rw [← hcut]
-    ext x
-    simp only [Set.mem_preimage, ProjectiveSpectrum.mem_zeroLocus, Set.subset_def,
-      Set.mem_ofPred_eq, and_imp, SetLike.mem_coe,
-      mem_polynomialProjHomeomorph_asHomogeneousIdeal]
-    have hh := congrArg (fun S : Set (MvPolynomial σ R) ↦ S ⊆ x.asHomogeneousIdeal) heq
-    simpa only [Set.image_subset_iff, Set.subset_def, Set.forall_mem_image,
-      Set.mem_ofPred_eq, and_imp, SetLike.mem_coe] using hh.to_iff
-  calc
-    polynomialProjHomeomorph g '' Z =
-        polynomialProjHomeomorph g ''
-          ((polynomialProjHomeomorph g) ⁻¹' Z) := congrArg _ hpre.symm
-    _ = Z := Set.image_preimage_eq _ (polynomialProjHomeomorph g).surjective
+  have hpre : polynomialProjHomeomorph g ⁻¹' Z = Z := by
+    rw [← hcut, ← ProjectiveSpectrum.zeroLocus_span (homogeneousSubmodule σ R)]
+    change (Proj.mapIso (g : Matrix σ σ R).polynomialActionGraded
+      ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded _ _).hom ⁻¹' _ = _
+    rw [Proj.mapIso_hom, Proj.preimage_map_zeroLocus, Ideal.map_span,
+      GradedRingHom.coe_toRingHom,
+      show ⇑(g : Matrix σ σ R).polynomialActionGraded = polynomialAction (g : Matrix σ σ R) from
+        funext (Matrix.polynomialActionGraded_apply _), heq]
+  exact (Set.eq_preimage_iff_image_eq (polynomialProjHomeomorph g).bijective).mp hpre.symm
 
-/-- The setwise stabilizer of a closed subset of polynomial projective space is the stabilizer
-of its equation submodule in any sufficiently large single degree. The bound is uniform over
-all invertible matrices. -/
-theorem exists_forall_image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
-    [IsNoetherianRing R] (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
+/-- Over a Noetherian commutative ring in finitely many variables, the setwise stabilizer of a
+closed subset of polynomial projective space is the stabilizer of its equation submodule in any
+sufficiently large single degree. The bound is uniform over all invertible matrices. -/
+theorem IsClosed.exists_forall_image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
+    [IsNoetherianRing R] {Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))}
     (hZ : IsClosed Z) :
-    ∃ N : ℕ, ∀ n ≥ N, ∀ g : Matrix.GeneralLinearGroup σ R,
-      (polynomialProjHomeomorph g) '' Z = Z ↔
+    ∃ N : ℕ, ∀ n ≥ N, ∀ g : GL σ R,
+      polynomialProjHomeomorph g '' Z = Z ↔
         (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
           ProjectiveSpectrum.vanishingForms Z n := by
   obtain ⟨N, hN⟩ := hZ.exists_forall_projectiveSpectrum_zeroLocus_eq
-  exact ⟨N, fun n hn ↦
-    image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq Z n (hN n hn)⟩
-
-end TauCeti
+  exact ⟨N, fun n hn ↦ Z.image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq n (hN n hn)⟩
