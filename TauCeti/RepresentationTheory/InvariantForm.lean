@@ -7,12 +7,12 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.GroupTheory.GroupAction.Closure
 
 /-!
 # Invariant bilinear forms on a representation
