@@ -8,13 +8,10 @@ module
 public import Mathlib.RingTheory.Coalgebra.Hom
 
 /-!
-# Coalgebra homomorphisms and linear maps on coalgebras
+# Coalgebra homomorphisms from factorizations
 
 A linear map is a coalgebra homomorphism if its composite with a coalgebra homomorphism
 is one and the latter map has injective tensor square.
-
-For linear maps `f` and `g` on a coalgebra, `LinearMap.mapComul` applies `f ⊗ g` after
-comultiplication.
 -/
 
 public section
@@ -59,43 +56,3 @@ theorem ofComp_toLinearMap (j : B →ₗc[R] C) (f : A →ₗ[R] B) (h : A →�
     (j.ofComp f h hjj hf : A →ₗ[R] B) = f := (rfl)
 
 end CoalgHom
-
-open scoped TensorProduct
-
-namespace LinearMap
-
-variable {R C D W : Type*} [CommSemiring R]
-variable [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
-variable [AddCommMonoid D] [Module R D] [AddCommMonoid W] [Module R W]
-
-/-- The map `(f ⊗ g) ∘ Δ : C → D ⊗ W`, `c ↦ ∑ f c₁ ⊗ g c₂`, for linear maps `f : C → D` and
-`g : C → W`. -/
-noncomputable def mapComul (f : C →ₗ[R] D) (g : C →ₗ[R] W) : C →ₗ[R] D ⊗[R] W :=
-  TensorProduct.map f g ∘ₗ Coalgebra.comul
-
-/-- `f.mapComul g` is `(f ⊗ g) ∘ Δ`. -/
-theorem mapComul_def (f : C →ₗ[R] D) (g : C →ₗ[R] W) :
-    f.mapComul g = TensorProduct.map f g ∘ₗ Coalgebra.comul := (rfl)
-
-/-- `f.mapComul g` sends `c` to `(f ⊗ g) (Δ c)`. -/
-theorem mapComul_apply (f : C →ₗ[R] D) (g : C →ₗ[R] W) (c : C) :
-    f.mapComul g c = TensorProduct.map f g (Coalgebra.comul (R := R) c) :=
-  (rfl)
-
-/-- `(id ⊗ g) ∘ (f ⊗ id) ∘ Δ` is `f.mapComul g`. -/
-theorem lTensor_comp_rTensor_comp_comul (f : C →ₗ[R] D) (g : C →ₗ[R] W) :
-    g.lTensor D ∘ₗ f.rTensor C ∘ₗ Coalgebra.comul = f.mapComul g := by
-  rw [← comp_assoc, lTensor_comp_rTensor, mapComul_def]
-
-/-- If `f` preserves the counit, the counit of `D` on the first factor of `(f ⊗ g) (Δ c)`
-gives `g c`. -/
-@[simp]
-theorem lid_rTensor_counit_mapComul {C D : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid D] [Module R D] [CoalgebraStruct R D] {f : C →ₗ[R] D}
-    (hf : Coalgebra.counit ∘ₗ f = Coalgebra.counit) (g : C →ₗ[R] W) (c : C) :
-    TensorProduct.lid R W ((Coalgebra.counit (R := R) (A := D)).rTensor W (f.mapComul g c)) =
-      g c := by
-  rw [mapComul_apply, rTensor_map, hf, ← lTensor_comp_rTensor, comp_apply,
-    Coalgebra.rTensor_counit_comul, lTensor_tmul, TensorProduct.lid_tmul, one_smul]
-
-end LinearMap

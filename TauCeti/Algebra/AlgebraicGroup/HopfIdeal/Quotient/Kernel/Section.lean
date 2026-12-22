@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Product
-public import TauCeti.Algebra.Coalgebra.Hom
 
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 /-!
@@ -89,14 +88,13 @@ theorem sectionProductAlgHom_def (i : G ⟶ N) (s : G →ₐ[R] Q) :
   unfold sectionProductAlgHom
   rfl
 
-/-- The underlying linear map of `sectionProductAlgHom i s` is `(i ⊗ s) ∘ Δ`, written as
-`LinearMap.mapComul`. -/
+/-- The underlying linear map of `sectionProductAlgHom i s` is `(i ⊗ s) ∘ Δ`. -/
 theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
     (sectionProductAlgHom i s).toLinearMap =
-      (i.hom.toCoalgHom : G →ₗ[R] N).mapComul s.toLinearMap := by
+      TensorProduct.map (i.hom.toCoalgHom : G →ₗ[R] N) s.toLinearMap ∘ₗ Coalgebra.comul := by
   apply LinearMap.ext
   intro x
-  simp [sectionProductAlgHom_def, LinearMap.mapComul_apply,
+  simp [sectionProductAlgHom_def,
     TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
     BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
 
