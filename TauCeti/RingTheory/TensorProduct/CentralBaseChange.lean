@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.TensorProduct.Prod
@@ -66,8 +67,9 @@ commutation with the extended left action when `M` is a bimodule.
   `Λ`-linear map `M → N`, and `TauCeti.CentralBaseChange.mapHom`, the same as an `A`-linear map
   of `Hom` modules.
 * `TauCeti.CentralBaseChange.congr`: the `S ⊗[A] Λ`-linear equivalence induced by a `Λ`-linear
-  equivalence, and `TauCeti.CentralBaseChange.prodRight` and `TauCeti.CentralBaseChange.piRight`,
-  the compatibilities with binary products and with finite powers of `Λ`.
+  equivalence, and `TauCeti.CentralBaseChange.prodRight`, `TauCeti.CentralBaseChange.finsuppRight`
+  and `TauCeti.CentralBaseChange.piRight`, the compatibilities with binary products, with direct
+  sums of copies of a module and with finite powers of `Λ`.
 * `TauCeti.CentralBaseChange.freeHomEquiv`: an `S ⊗[A] Λ`-linear map out of `S ⊗[A] (ι → Λ)` is
   the same as a family of values on the basis vectors `1 ⊗ Pi.single i 1`.
 * `TauCeti.CentralBaseChange.homEquiv`: for flat `S` and finitely presented `M`, the `S`-linear
@@ -307,6 +309,15 @@ theorem map_surjective {φ : M →ₗ[Λ] N} (hφ : Function.Surjective φ) :
   exact LinearMap.lTensor_surjective S hφ
 
 variable (S) in
+/-- `map` preserves exact sequences `M → N → P → 0`, since `S ⊗[A] -` is right exact. -/
+theorem map_exact {φ : M →ₗ[Λ] N} {ψ : N →ₗ[Λ] P} (h : Function.Exact φ ψ)
+    (hψ : Function.Surjective ψ) :
+    Function.Exact (map S φ : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N)
+      (map S ψ : S ⊗[A] N →ₗ[S ⊗[A] Λ] S ⊗[A] P) := by
+  rw [coe_map, coe_map]
+  exact lTensor_exact S (f := φ.restrictScalars A) (g := ψ.restrictScalars A) h hψ
+
+variable (S) in
 /-- The `S ⊗[A] Λ`-linear equivalence `S ⊗[A] M ≃ S ⊗[A] N`, `s ⊗ m ↦ s ⊗ φ m`, induced by a
 `Λ`-linear equivalence `φ : M ≃ N`. -/
 noncomputable def congr (φ : M ≃ₗ[Λ] N) : S ⊗[A] M ≃ₗ[S ⊗[A] Λ] S ⊗[A] N :=
@@ -345,6 +356,39 @@ theorem prodRight_tmul (s : S) (x : M × N) :
 theorem prodRight_symm_tmul (s : S) (m : M) (n : N) :
     (prodRight A S Λ M N).symm (s ⊗ₜ[A] m, s ⊗ₜ[A] n) = s ⊗ₜ (m, n) := by
   rw [LinearEquiv.symm_apply_eq, prodRight_tmul]
+
+/-- `TensorProduct.finsuppRight` is `S ⊗[A] Λ`-linear. -/
+private theorem finsuppRight_smul {ι : Type*} [DecidableEq ι] (t : S ⊗[A] Λ) (x : S ⊗[A] (ι →₀ M)) :
+    TensorProduct.finsuppRight A S S M ι (t • x) = t • TensorProduct.finsuppRight A S S M ι x := by
+  induction t using TensorProduct.inductionOn with
+  | tmul s l =>
+    induction x using TensorProduct.inductionOn with
+    | tmul s' m =>
+      refine Finsupp.ext fun i ↦ ?_
+      rw [tmul_smul_tmul, TensorProduct.finsuppRight_apply_tmul_apply, _root_.smul_apply,
+        _root_.smul_apply, TensorProduct.finsuppRight_apply_tmul_apply, tmul_smul_tmul]
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | add t t' ht ht' => simp only [add_smul, map_add, ht, ht']
+
+variable (A S Λ M) in
+/-- Central base change commutes with direct sums of copies of a module: the `S ⊗[A] Λ`-linear
+equivalence `S ⊗[A] (ι →₀ M) ≃ (ι →₀ S ⊗[A] M)` of `TensorProduct.finsuppRight`. -/
+noncomputable def finsuppRight (ι : Type*) [DecidableEq ι] :
+    S ⊗[A] (ι →₀ M) ≃ₗ[S ⊗[A] Λ] ι →₀ S ⊗[A] M :=
+  (TensorProduct.finsuppRight A S S M ι).toAddEquiv.toLinearEquiv finsuppRight_smul
+
+private theorem finsuppRight_apply {ι : Type*} [DecidableEq ι] (x : S ⊗[A] (ι →₀ M)) :
+    finsuppRight A S Λ M ι x = TensorProduct.finsuppRight A S S M ι x := (rfl)
+
+@[simp]
+theorem finsuppRight_tmul_single {ι : Type*} [DecidableEq ι] (s : S) (i : ι) (m : M) :
+    finsuppRight A S Λ M ι (s ⊗ₜ[A] Finsupp.single i m) = Finsupp.single i (s ⊗ₜ m) :=
+  (finsuppRight_apply _).trans (TensorProduct.finsuppRight_tmul_single ..)
+
+@[simp]
+theorem finsuppRight_symm_single_tmul {ι : Type*} [DecidableEq ι] (s : S) (i : ι) (m : M) :
+    (finsuppRight A S Λ M ι).symm (Finsupp.single i (s ⊗ₜ[A] m)) = s ⊗ₜ Finsupp.single i m := by
+  rw [LinearEquiv.symm_apply_eq, finsuppRight_tmul_single]
 
 variable (A S Λ M N) in
 /-- `TauCeti.CentralBaseChange.map` as an `A`-linear map
@@ -474,9 +518,7 @@ theorem isBaseChange_mapHom [Module.FinitePresentation Λ M] :
   -- `Hom(-, N)` turns the presentation `Λᵐ → Λⁿ → M → 0` and its base change into left exact
   -- sequences, and the comparison is a base change on the two free terms.
   have hgπ' : Function.Exact (map S g : _ →ₗ[S ⊗[A] Λ] S ⊗[A] (Fin n → Λ))
-      (map S π : _ →ₗ[S ⊗[A] Λ] S ⊗[A] M) := by
-    rw [coe_map, coe_map]
-    exact lTensor_exact S hgπ hπ
+      (map S π : _ →ₗ[S ⊗[A] Λ] S ⊗[A] M) := map_exact S hgπ hπ
   let f' : (S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N) →ₗ[S]
       (S ⊗[A] (Fin n → Λ) →ₗ[S ⊗[A] Λ] S ⊗[A] N) := LinearMap.lcomp S _ (map S π)
   let g' : (S ⊗[A] (Fin n → Λ) →ₗ[S ⊗[A] Λ] S ⊗[A] N) →ₗ[S]

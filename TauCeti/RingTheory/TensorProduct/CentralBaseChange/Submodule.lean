@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.DirectSum.IsCompl
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Submodules and subquotients under central base change
@@ -23,7 +24,6 @@ filtration of `M` by `A`-direct summands gives one of `S ⊗[A] M` with the base
 
 * `TauCeti.CentralBaseChange.submodule`: the submodule `P_S`.
 * `TauCeti.CentralBaseChange.submoduleEquiv`: `S ⊗[A] P ≃ P_S` for an `A`-direct summand `P`.
-* `TauCeti.CentralBaseChange.finsuppRight`: `S ⊗[A] (ι →₀ M) ≃ (ι →₀ S ⊗[A] M)` over `S ⊗[A] Λ`.
 
 ## Main results
 
@@ -38,23 +38,8 @@ open scoped TensorProduct
 /-- Base change preserves complementary submodules. -/
 theorem IsCompl.baseChange {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
     {P C : Submodule A M} (h : IsCompl P C) (S : Type*) [CommRing S] [Algebra A S] :
-    IsCompl (P.baseChange S) (C.baseChange S) := by
-  let r : M →ₗ[A] M := P.subtype ∘ₗ P.projectionOnto C h
-  have hP : P.baseChange S ≤
-      LinearMap.eqLocus (LinearMap.id : S ⊗[A] M →ₗ[S] S ⊗[A] M) (r.baseChange S) := by
-    refine Submodule.baseChange_le_iff_le_comap.2 fun m hm ↦ ?_
-    have hr : r m = m := congrArg Subtype.val (Submodule.projectionOnto_apply_left h ⟨m, hm⟩)
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_eqLocus,
-      LinearMap.id_apply, TensorProduct.mk_apply, LinearMap.baseChange_tmul, hr]
-  have hC : C.baseChange S ≤ LinearMap.ker (r.baseChange S) := by
-    refine Submodule.baseChange_le_iff_le_comap.2 fun m hm ↦ ?_
-    have hr : r m = 0 := by
-      rw [LinearMap.comp_apply, (Submodule.projectionOnto_apply_eq_zero_iff h).2 hm, map_zero]
-    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker,
-      TensorProduct.mk_apply, LinearMap.baseChange_tmul, hr, TensorProduct.tmul_zero]
-  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ ?_, codisjoint_iff.2 ?_⟩
-  · exact (LinearMap.mem_eqLocus.1 (hP hx)).trans (LinearMap.mem_ker.1 (hC hx'))
-  · rw [← Submodule.baseChange_sup, h.sup_eq_top, Submodule.baseChange_top]
+    IsCompl (P.baseChange S) (C.baseChange S) :=
+  (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
 
 namespace TauCeti.CentralBaseChange
 
@@ -106,25 +91,20 @@ theorem restrictScalars_submodule (P : Submodule Λ M) :
 variable {S}
 
 /-- If `P` is a direct summand of `M` over `A`, then `S ⊗[A] P → S ⊗[A] M` is injective. -/
-theorem map_subtype_injective {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) :
+theorem map_subtype_injective {P : Submodule Λ M} (h : IsComplemented (P.restrictScalars A)) :
     Function.Injective (map S P.subtype : S ⊗[A] P →ₗ[S ⊗[A] Λ] S ⊗[A] M) := by
-  let r : M →ₗ[A] P := (P.restrictScalars A).projectionOnto C h
-  have hr : r ∘ₗ P.subtype.restrictScalars A = LinearMap.id :=
-    LinearMap.ext fun x ↦ Submodule.projectionOnto_apply_left h x
-  refine Function.LeftInverse.injective (g := r.lTensor S) fun x ↦ ?_
-  rw [coe_map, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hr, LinearMap.lTensor_id,
-    LinearMap.id_apply]
+  rw [coe_map]
+  refine LinearMap.lTensor_injective_of_isComplemented _ Subtype.val_injective ?_
+  rwa [LinearMap.range_restrictScalars, Submodule.range_subtype]
 
 /-- If `P` is a direct summand of `M` over `A`, then `S ⊗[A] P ≃ P_S`. -/
-noncomputable def submoduleEquiv {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) :
+noncomputable def submoduleEquiv {P : Submodule Λ M} (h : IsComplemented (P.restrictScalars A)) :
     S ⊗[A] P ≃ₗ[S ⊗[A] Λ] submodule (A := A) S P :=
   (LinearEquiv.ofInjective _ (map_subtype_injective h)).trans (.ofEq _ _ (submodule_def S P).symm)
 
 @[simp]
-theorem coe_submoduleEquiv_apply {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) (x : S ⊗[A] P) :
+theorem coe_submoduleEquiv_apply {P : Submodule Λ M}
+    (h : IsComplemented (P.restrictScalars A)) (x : S ⊗[A] P) :
     (submoduleEquiv h x : S ⊗[A] M) = map S P.subtype x := (rfl)
 
 variable (S) in
@@ -135,38 +115,28 @@ theorem isCompl_submodule {P : Submodule Λ M} {C : Submodule A M}
   rw [restrictScalars_submodule]
   exact h.baseChange S
 
-variable (S) in
-/-- `map` preserves right exact sequences `M' → M → M'' → 0`. -/
-theorem map_exact {M' M'' : Type*} [AddCommGroup M'] [Module A M'] [Module Λ M']
-    [IsScalarTower A Λ M'] [AddCommGroup M''] [Module A M''] [Module Λ M'']
-    [IsScalarTower A Λ M''] {f : M' →ₗ[Λ] M} {g : M →ₗ[Λ] M''} (h : Function.Exact f g)
-    (hg : Function.Surjective g) :
-    Function.Exact (map S f : S ⊗[A] M' →ₗ[S ⊗[A] Λ] S ⊗[A] M)
-      (map S g : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] M'') := by
-  rw [coe_map, coe_map]
-  exact lTensor_exact S (f := f.restrictScalars A) (g := g.restrictScalars A) h hg
-
 /-- The map `P_S → S ⊗[A] Q` induced by `g : P → Q`, if `P` is a direct summand over `A`. -/
-private noncomputable def submoduleMap {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] (g : P →ₗ[Λ] Q) : submodule (A := A) S P →ₗ[S ⊗[A] Λ] S ⊗[A] Q :=
+private noncomputable def submoduleMap {P : Submodule Λ M}
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] (g : P →ₗ[Λ] Q) :
+    submodule (A := A) S P →ₗ[S ⊗[A] Λ] S ⊗[A] Q :=
   map S g ∘ₗ (submoduleEquiv h).symm.toLinearMap
 
-private theorem submoduleMap_submoduleEquiv {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] (g : P →ₗ[Λ] Q) (x : S ⊗[A] P) :
+private theorem submoduleMap_submoduleEquiv {P : Submodule Λ M}
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] (g : P →ₗ[Λ] Q) (x : S ⊗[A] P) :
     submoduleMap h g (submoduleEquiv h x) = map S g x :=
   congrArg (map S g) ((submoduleEquiv h).symm_apply_apply x)
 
-private theorem submoduleMap_surjective {P : Submodule Λ M} {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g) :
+private theorem submoduleMap_surjective {P : Submodule Λ M}
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g) :
     Function.Surjective (submoduleMap (S := S) h g) :=
   (map_surjective S hg).comp (submoduleEquiv h).symm.surjective
 
-private theorem comap_submodule_eq_ker {P N : Submodule Λ M} (hNP : N ≤ P) {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
+private theorem comap_submodule_eq_ker {P N : Submodule Λ M} (hNP : N ≤ P)
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
     (hgN : ∀ x : P, g x = 0 ↔ (x : M) ∈ N) :
     (submodule (A := A) S N).comap (submodule (A := A) S P).subtype =
       LinearMap.ker (submoduleMap h g) := by
@@ -182,18 +152,18 @@ private theorem comap_submodule_eq_ker {P N : Submodule Λ M} (hNP : N ≤ P) {C
 /-- **Subquotients under base change.** Let `P` be a direct summand of `M` over `A`, let `N ≤ P`,
 and let `Q` be the quotient `P / N`, given by a surjective map `g : P → Q` with kernel `N`. Then
 `P_S / N_S ≃ S ⊗[A] Q` over `S ⊗[A] Λ`. -/
-noncomputable def subquotientEquiv {P N : Submodule Λ M} (hNP : N ≤ P) {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
+noncomputable def subquotientEquiv {P N : Submodule Λ M} (hNP : N ≤ P)
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
     (hgN : ∀ x : P, g x = 0 ↔ (x : M) ∈ N) :
     (submodule (A := A) S P).Subquotient (submodule S N) ≃ₗ[S ⊗[A] Λ] S ⊗[A] Q :=
   (Submodule.quotEquivOfEq _ _ (comap_submodule_eq_ker hNP h hg hgN)).trans
     ((submoduleMap h g).quotKerEquivOfSurjective (submoduleMap_surjective h hg))
 
 /-- `subquotientEquiv` sends the class of the image of `x ∈ S ⊗[A] P` to `map S g x`. -/
-theorem subquotientEquiv_mk_submoduleEquiv {P N : Submodule Λ M} (hNP : N ≤ P) {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
+theorem subquotientEquiv_mk_submoduleEquiv {P N : Submodule Λ M} (hNP : N ≤ P)
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
     (hgN : ∀ x : P, g x = 0 ↔ (x : M) ∈ N) (x : S ⊗[A] P) :
     subquotientEquiv hNP h hg hgN (Submodule.Quotient.mk (submoduleEquiv h x)) = map S g x := by
   rw [subquotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
@@ -201,9 +171,9 @@ theorem subquotientEquiv_mk_submoduleEquiv {P N : Submodule Λ M} (hNP : N ≤ P
 
 /-- `subquotientEquiv` sends the class of `s ⊗ x`, for `x ∈ P`, to `s ⊗ g x`. -/
 @[simp]
-theorem subquotientEquiv_mk_tmul {P N : Submodule Λ M} (hNP : N ≤ P) {C : Submodule A M}
-    (h : IsCompl (P.restrictScalars A) C) {Q : Type*} [AddCommGroup Q] [Module A Q] [Module Λ Q]
-    [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
+theorem subquotientEquiv_mk_tmul {P N : Submodule Λ M} (hNP : N ≤ P)
+    (h : IsComplemented (P.restrictScalars A)) {Q : Type*} [AddCommGroup Q] [Module A Q]
+    [Module Λ Q] [IsScalarTower A Λ Q] {g : P →ₗ[Λ] Q} (hg : Function.Surjective g)
     (hgN : ∀ x : P, g x = 0 ↔ (x : M) ∈ N) (s : S) (x : P) :
     subquotientEquiv hNP h hg hgN
       (Submodule.Quotient.mk ⟨s ⊗ₜ[A] (x : M), tmul_mem_submodule s x.property⟩) = s ⊗ₜ g x := by
@@ -212,34 +182,5 @@ theorem subquotientEquiv_mk_tmul {P N : Submodule Λ M} (hNP : N ≤ P) {C : Sub
   have key := subquotientEquiv_mk_submoduleEquiv hNP h hg hgN (s ⊗ₜ[A] x)
   rw [he, map_tmul] at key
   exact key
-
-/-! ### Finitely supported functions -/
-
-private theorem finsuppRight_smul {ι : Type*} [DecidableEq ι] (t : S ⊗[A] Λ) (x : S ⊗[A] (ι →₀ M)) :
-    TensorProduct.finsuppRight A S S M ι (t • x) = t • TensorProduct.finsuppRight A S S M ι x := by
-  induction t using TensorProduct.inductionOn with
-  | tmul s l =>
-    induction x using TensorProduct.inductionOn with
-    | tmul s' m =>
-      refine Finsupp.ext fun i ↦ ?_
-      rw [tmul_smul_tmul, TensorProduct.finsuppRight_apply_tmul_apply, _root_.smul_apply,
-        _root_.smul_apply, TensorProduct.finsuppRight_apply_tmul_apply, tmul_smul_tmul]
-    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-  | add t t' ht ht' => simp only [add_smul, map_add, ht, ht']
-
-variable (A S Λ M) in
-/-- Central base change commutes with direct sums of copies of a module: the `S ⊗[A] Λ`-linear
-equivalence `S ⊗[A] (ι →₀ M) ≃ (ι →₀ S ⊗[A] M)` of `TensorProduct.finsuppRight`. -/
-noncomputable def finsuppRight (ι : Type*) [DecidableEq ι] :
-    S ⊗[A] (ι →₀ M) ≃ₗ[S ⊗[A] Λ] ι →₀ S ⊗[A] M :=
-  (TensorProduct.finsuppRight A S S M ι).toAddEquiv.toLinearEquiv finsuppRight_smul
-
-private theorem finsuppRight_apply {ι : Type*} [DecidableEq ι] (x : S ⊗[A] (ι →₀ M)) :
-    finsuppRight A S Λ M ι x = TensorProduct.finsuppRight A S S M ι x := (rfl)
-
-@[simp]
-theorem finsuppRight_tmul_single {ι : Type*} [DecidableEq ι] (s : S) (i : ι) (m : M) :
-    finsuppRight A S Λ M ι (s ⊗ₜ[A] Finsupp.single i m) = Finsupp.single i (s ⊗ₜ m) :=
-  (finsuppRight_apply _).trans (TensorProduct.finsuppRight_tmul_single ..)
 
 end TauCeti.CentralBaseChange
