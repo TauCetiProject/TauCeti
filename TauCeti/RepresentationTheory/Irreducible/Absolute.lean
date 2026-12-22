@@ -201,9 +201,11 @@ theorem asAlgebraHom_eq_zero_or_one_of_span_range_eq_top
     ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
   cases subsingleton_or_nontrivial V
   · exact .inl (Subsingleton.elim _ _)
+  have hz := Submonoid.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hfc)
   obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top (f := ρ.asAlgebraHom f) hρ
-    (IntertwiningMap.centralAlgebraMul ρ
-      (Submonoid.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hfc))).isIntertwining'
+    fun g ↦ (commute_iff_eq _ _).2 <| LinearMap.ext fun v ↦ by
+      simpa only [mul_apply_eq_comp, IntertwiningMap.centralAlgebraMul_apply] using
+        IntertwiningMap.isIntertwining _ _ (IntertwiningMap.centralAlgebraMul ρ hz) g v
   have hcc : IsIdempotentElem c := by
     have := hf.map ρ.asAlgebraHom
     rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at this

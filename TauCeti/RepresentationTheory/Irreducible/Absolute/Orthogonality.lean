@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.Algebra.Central.Matrix
-import Mathlib.Algebra.Ring.Hom.InjSurj
-import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # Averaging over an absolutely irreducible representation
@@ -26,11 +22,6 @@ an elementary matrix these are the orthogonality relations
 `|G|` or by `n`, so both hold in every characteristic. The argument is the classical one for complex
 representations (Serre, §2.2), with irreducibility replaced by absolute irreducibility and the
 divisions cleared.
-
-For a representation on a lattice over a local ring `O` of residue characteristic `p`, the constant
-`n / |G|` lies in `O` when the `p`-part of `|G|` divides `n`, the case of a character of defect
-zero. The relations then hold over `O`, and so after every extension of scalars, in particular
-modulo `p`.
 
 ## Main results
 
@@ -49,10 +40,6 @@ modulo `p`.
   (`Representation.IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible`).
   Averaging a diagonal matrix coefficient over conjugates gives the trace
   (`Representation.IsMatrixCoefficientOrthogonal.mul_sum_toMatrix_conj_eq_trace`).
-* `Representation.exists_isMatrixCoefficientOrthogonal_of_ordProj_dvd_finrank` and
-  `Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`: for a lattice of rank
-  divisible by the `p`-part of `|G|`, with absolutely irreducible generic fibre, the relations hold
-  over the local ring, and every extension of scalars to a field is absolutely irreducible.
 
 ## References
 
@@ -231,51 +218,5 @@ theorem IsAbsolutelyIrreducible.isMatrixCoefficientOrthogonal (hρ : ρ.IsAbsolu
   · exact zero_div _
 
 end Field
-
-section DefectZero
-
-variable {O G L : Type*} [CommRing O] [IsLocalRing O] [Group G] [AddCommGroup L] [Module O L]
-  {ρ : Representation O G L} (K : Type*) [Field K] [CharZero K] [Algebra O K] [FaithfulSMul O K]
-  {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
-
-include K in
-/-- **Orthogonality over a local ring for a character of defect zero.** Let `O` be a local ring with
-residue field of characteristic `p`, embedded in a field `K` of characteristic `0`, and `ρ` a
-representation of `G` on a free `O`-module `L` of rank `n` with `K ⊗_O L` absolutely irreducible. If
-the `p`-part of `|G|` divides `n`, then `n / |G|` is an element `c` of `O`, and the matrix
-coefficients of `ρ` satisfy the orthogonality relations over `O` with constant `c`. -/
-theorem exists_isMatrixCoefficientOrthogonal_of_ordProj_dvd_finrank [Fintype G] {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (β : Basis ι O L) (hρ : (baseChange K ρ).IsAbsolutelyIrreducible)
-    (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
-    ∃ c : O, c * Nat.card G = finrank O L ∧ ρ.IsMatrixCoefficientOrthogonal β c := by
-  have : Module.Free O L := .of_basis β
-  have hG : (Nat.card G : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  have := (FaithfulSMul.algebraMap_injective O K).isDomain
-  have : CharZero O := (algebraMap O K).charZero
-  obtain ⟨c, hc⟩ :=
-    (IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').2 h
-  refine ⟨c, by rw [hc, mul_comm], .of_baseChange (FaithfulSMul.algebraMap_injective O K) ?_⟩
-  have hc' : algebraMap O K c = finrank O L / Nat.card G := by
-    rw [eq_div_iff hG, mul_comm]
-    simpa using (congrArg (algebraMap O K) hc).symm
-  have := hρ.isMatrixCoefficientOrthogonal (Algebra.TensorProduct.basis K β) hG
-  rwa [finrank_baseChange, ← hc'] at this
-
-/-- **Every scalar extension of a lattice of defect zero is absolutely irreducible.** Let `O` be a
-local ring with residue field of characteristic `p`, embedded in a field `K` of characteristic `0`.
-If `K ⊗_O L` is absolutely irreducible, of dimension divisible by the `p`-part of `|G|`, then so is
-`F ⊗_O L` for every field `F` with an `O`-algebra structure, in particular for the residue field of
-`O`. -/
-theorem isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank [Finite G] [Module.Free O L]
-    [Module.Finite O L] (hρ : (baseChange K ρ).IsAbsolutelyIrreducible)
-    (h : ordProj[p] (Nat.card G) ∣ finrank O L) (F : Type*) [Field F] [Algebra O F] :
-    (baseChange F ρ).IsAbsolutelyIrreducible := by
-  let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr⟩ :=
-    exists_isMatrixCoefficientOrthogonal_of_ordProj_dvd_finrank K (finBasis O L) hρ h
-  have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
-  exact (hr.baseChange F).isAbsolutelyIrreducible
-
-end DefectZero
 
 end Representation
