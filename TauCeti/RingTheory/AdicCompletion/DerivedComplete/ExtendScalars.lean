@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Completion
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 
 /-!
@@ -58,10 +59,7 @@ theorem derivedComplete_restrictScalars_of_pow_le_ker {k : ℕ} (hf : I ^ k ≤ 
   let e := ((ModuleCat.restrictScalars.{u} f).mapDerivedCategoryCompHomologyFunctorIso n).app X
   refine fun a ha ↦ Module.mem_annihilator.2 fun m ↦ e.toLinearEquiv.injective ?_
   rw [map_smul, map_zero]
-  refine (ModuleCat.restrictScalars.smul_def f a _).trans ?_
-  rw [RingHom.mem_ker.1 (hf ha), zero_smul]
-  -- the two zeros live in the same module, viewed over `A` and over `B`
-  rfl
+  exact ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero (RingHom.mem_ker.1 (hf ha)) _
 
 /-- **Derived completion is invisible modulo powers of `I`.** If `I` is finitely generated and
 `f : A →+* B` kills a power of `I`, then derived extension of scalars along `f` sends the unit
