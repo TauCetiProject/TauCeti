@@ -88,9 +88,7 @@ variable {K L M : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [Lie
 
 /-- **The eigenvalues of the neutral element are integers on a locally nilpotent module.** If `e`
 and `f` act locally nilpotently on a module, of any dimension, then every eigenvalue of `h` is an
-integer: the last nonzero vector `eᵃ v` of the raising string of an eigenvector `v` is a primitive
-vector, of eigenvalue `μ + 2a`, and its finite lowering string makes that eigenvalue a natural
-number. For the zero triple the only eigenvalue is `0`. -/
+integer. For the zero triple the only eigenvalue is `0`. -/
 theorem exists_int_of_hasEigenvalue_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
     (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
     (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0)
@@ -98,12 +96,15 @@ theorem exists_int_of_hasEigenvalue_of_locallyNilpotent (t : IsSl2TripleOrZero h
   rcases eq_or_ne h 0 with rfl | hh
   · refine ⟨0, by_contra fun hne ↦ End.hasEigenvalue_iff.1 hμ ?_⟩
     rw [map_zero, End.zero_eigenspace_eq_bot (by simpa using hne)]
+  -- The last nonzero vector `eᵃ v` of the raising string of an eigenvector `v` is a primitive
+  -- vector, of eigenvalue `μ + 2a`.
   obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
   obtain ⟨a, hw0, hwe⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero (x := toEnd K L M e) hv0
     (by simpa only [Module.End.smul_def] using he v)
   simp only [Module.End.smul_def, toEnd_apply_apply] at hw0 hwe
   have P : (t.isSl2Triple hh).HasPrimitiveVectorWith ((toEnd K L M e ^ a) v) (μ + 2 * a) :=
     ⟨hw0, (t.isSl2Triple hh).lie_h_pow_toEnd_e (End.mem_eigenspace_iff.1 hv) a, hwe⟩
+  -- Its finite lowering string makes that eigenvalue a natural number.
   obtain ⟨n, hn⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero (hf _).choose_spec
   exact ⟨n - 2 * a, by push_cast; linear_combination hn⟩
 

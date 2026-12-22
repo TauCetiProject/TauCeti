@@ -269,9 +269,7 @@ private theorem e_pow_apply_mem_eigenspace_neg (hhe : H * E - E * H = 2 • E) {
   ring
 
 /-- On a finitely generated subspace `N` stable under `E` and `F`, the power `E ^ k` maps the
-vectors of `N` in the `(-k)`-eigenspace bijectively onto those in the `k`-eigenspace: the
-restrictions to `N` satisfy the `sl₂` relations, so `TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`
-applies to them. -/
+vectors of `N` in the `(-k)`-eigenspace bijectively onto those in the `k`-eigenspace. -/
 private theorem bijOn_e_pow_inf_eigenspace_neg (hhe : H * E - E * H = 2 • E)
     (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {N : Submodule K M}
     (hN : N.FG) (hE : ∀ u ∈ N, E u ∈ N) (hF : ∀ u ∈ N, F u ∈ N) (k : ℕ) :
@@ -280,7 +278,8 @@ private theorem bijOn_e_pow_inf_eigenspace_neg (hhe : H * E - E * H = 2 • E)
   have hH : ∀ u ∈ N, H u ∈ N := fun u hu ↦ by
     rw [← hef, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp]
     exact N.sub_mem (hE _ (hF u hu)) (hF _ (hE u hu))
-  -- The restrictions to `N` satisfy the `sl₂` relations.
+  -- The restrictions to `N` satisfy the `sl₂` relations, so the finite-dimensional bijection
+  -- `bijOn_e_pow_eigenspace_neg` applies to them.
   let E' : Module.End K N := E.restrict hE
   let F' : Module.End K N := F.restrict hF
   let H' : Module.End K N := H.restrict hH

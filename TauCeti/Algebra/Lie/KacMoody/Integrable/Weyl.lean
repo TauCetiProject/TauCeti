@@ -64,9 +64,7 @@ variable [CharZero K] {i : I}
 
 omit [CharZero K] in
 /-- A vector `v` in the `n`-eigenspace of `hᵢ` whose image `fᵢⁿ v` has weight `μ - n αᵢ` has
-weight `μ`, provided `fᵢⁿ` is injective on that eigenspace. For each Cartan element `x`, the
-vector `⁅x, v⁆ - μ(x) v` lies in the same eigenspace, as the Cartan elements commute, and is
-killed by `fᵢⁿ`, as `⁅x, fᵢ⁆ = -αᵢ(x) fᵢ`. -/
+weight `μ`, provided `fᵢⁿ` is injective on that eigenspace. -/
 private theorem mem_weightSpace_of_pow_negativeGenerator_mem {μ : Module.Dual K H} {n : ℕ}
     (hinj : Set.InjOn (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n)
       ((toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace (n : K)))
@@ -78,6 +76,7 @@ private theorem mem_weightSpace_of_pow_negativeGenerator_mem {μ : Module.Dual K
     v ∈ weightSpace R M μ := by
   set F := toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)
   refine mem_weightSpace_iff.2 fun x ↦ ?_
+  -- It suffices that `y = ⁅x, v⁆ - μ(x) v` vanishes, for each Cartan element `x`.
   set y := ⁅cartanElement R x, v⁆ - μ x • v
   -- `y` lies in the `n`-eigenspace of `hᵢ`, since the Cartan elements commute.
   have hx : cartanElement R x ∈
@@ -87,7 +86,7 @@ private theorem mem_weightSpace_of_pow_negativeGenerator_mem {μ : Module.Dual K
       (n : K) :=
     sub_mem (by simpa only [zero_add] using lie_mem_eigenspace_toEnd_add hx hv)
       (Submodule.smul_mem _ _ hv)
-  -- `fᵢⁿ y = 0`, by moving the Cartan element past `fᵢⁿ`.
+  -- `fᵢⁿ y = 0`, by moving the Cartan element past `fᵢⁿ`, as `⁅x, fᵢ⁆ = -αᵢ(x) fᵢ`.
   have hFy : (F ^ n) y = 0 := by
     have hcomm := lie_pow_toEnd_of_lie_eq (R := K) (M := M)
       (lie_cartanElement_negativeGenerator R x i) (by simp) v n
