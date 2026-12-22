@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The action of `U(1, n)` on the unit ball
@@ -630,27 +631,6 @@ theorem ballMap_zero_eq_zero_iff {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     ext i
     rw [ballMap_zero_apply, PiLp.zero_apply, div_eq_zero_iff]
     exact Or.inl (by simpa [toBlocks₂₁] using congrFun (congrFun h i) 0)
-
-/-- The single entry of a `1 × 1` unitary matrix is unitary. -/
-theorem _root_.Matrix.UnitaryGroup.apply_zero_zero_mem_unitary {R : Type*} [CommRing R]
-    [StarRing R] (a : unitaryGroup (Fin 1) R) : (a : Matrix (Fin 1) (Fin 1) R) 0 0 ∈ unitary R :=
-  Unitary.mem_iff_star_mul_self.2 <| by
-    simpa [Matrix.mul_apply] using congrFun (congrFun (UnitaryGroup.star_mul_self a) 0) 0
-
-/-- The inverse of the single entry of a `1 × 1` unitary matrix is its conjugate. -/
-theorem _root_.Matrix.UnitaryGroup.inv_apply_zero_zero {K : Type*} [Field K] [StarRing K]
-    (a : unitaryGroup (Fin 1) K) :
-    ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ = star ((a : Matrix (Fin 1) (Fin 1) K) 0 0) :=
-  inv_eq_of_mul_eq_one_left <|
-    Unitary.star_mul_self_of_mem (UnitaryGroup.apply_zero_zero_mem_unitary a)
-
-/-- For `a ∈ U(1)` and `D ∈ U(q)`, the matrix `a⁻¹ D` is unitary. -/
-theorem _root_.Matrix.UnitaryGroup.inv_apply_zero_zero_smul_mem_unitaryGroup {K : Type*} [Field K]
-    [StarRing K] (a : unitaryGroup (Fin 1) K) (D : unitaryGroup q K) :
-    ((a : Matrix (Fin 1) (Fin 1) K) 0 0)⁻¹ • (D : Matrix q q K) ∈ unitaryGroup q K := by
-  rw [UnitaryGroup.inv_apply_zero_zero]
-  exact Unitary.smul_mem_of_mem (Unitary.star_mem (UnitaryGroup.apply_zero_zero_mem_unitary a))
-    D.property
 
 /-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by the unitary linear
 map `w ↦ a⁻¹ D w`. -/

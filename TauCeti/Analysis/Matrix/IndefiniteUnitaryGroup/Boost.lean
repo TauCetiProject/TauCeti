@@ -138,13 +138,10 @@ private theorem indefiniteDiagonal_mul_boostMatrix_mul (u : EuclideanSpace 𝕜 
 noncomputable def boost (u : EuclideanSpace 𝕜 q) : indefiniteUnitaryGroup (Fin 1) q 𝕜 :=
   ⟨⟨boostMatrix u, boostMatrix (-u), boostMatrix_mul_boostMatrix_neg u, by
       simpa using boostMatrix_mul_boostMatrix_neg (-u)⟩, by
-    have hJ : indefiniteDiagonal (Fin 1) q 𝕜 * indefiniteDiagonal (Fin 1) q 𝕜 = 1 := by
-      rw [indefiniteDiagonal_eq_fromBlocks, fromBlocks_multiply]
-      simp
     have h : boostMatrix u * indefiniteDiagonal (Fin 1) q 𝕜 =
         indefiniteDiagonal (Fin 1) q 𝕜 * boostMatrix (-u) := by
-      rw [← indefiniteDiagonal_mul_boostMatrix_mul u, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hJ,
-        Matrix.one_mul]
+      rw [← indefiniteDiagonal_mul_boostMatrix_mul u, Matrix.mul_assoc,
+        indefiniteDiagonal_mul_indefiniteDiagonal_mul]
     have h' := boostMatrix_mul_boostMatrix_neg (-u)
     rw [neg_neg] at h'
     rw [mem_unitaryGroupOf_iff, Units.val_mk, star_boostMatrix, h, Matrix.mul_assoc, h',
