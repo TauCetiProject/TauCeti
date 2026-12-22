@@ -32,9 +32,9 @@ eigenmap can be taken constant.
 
 * `TauCeti.WeightedGraph.isLeast_laplacianEigenmap`: the least energy of a degree-orthonormal
   family of `k ≤ card V` functions is the sum of the `k` smallest eigenvalues of `𝓛`.
-* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_eq`: for an eigenvector `u` of
-  `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`, which is `μ` for a
-  unit eigenvector.
+* `TauCeti.WeightedGraph.dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul`: for an
+  eigenvector `u` of `𝓛` with eigenvalue `μ`, the function `D^{-1/2} u` has energy `μ (u ⬝ u)`,
+  which is `μ` for a unit eigenvector.
 * `TauCeti.WeightedGraph.sum_degree_mul_inv_sqrt_mul` and
   `TauCeti.WeightedGraph.sum_dotProduct_laplacian_mulVec_inv_sqrt_mul` give the constraint
   and total energy of the family obtained from orthonormal eigenvectors.
@@ -56,9 +56,7 @@ open Finset Matrix
 
 namespace TauCeti.WeightedGraph
 
-variable {V : Type*} [Fintype V] {W : Matrix V V ℝ}
-
-variable [DecidableEq V]
+variable {V : Type*} [Fintype V] [DecidableEq V] {W : Matrix V V ℝ}
 
 /-- **Laplacian eigenmaps.** For a symmetric weight matrix with positive degrees and
 `k ≤ card V`, the least value of the energy `∑ₐ Yₐᵀ L Yₐ` over families `Y₀, …, Yₖ₋₁` of functions
@@ -90,7 +88,7 @@ theorem isLeast_laplacianEigenmap (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i)
 /-- **The energy of an eigenvector coordinate.** If `u` is an
 eigenvector of the normalized Laplacian with eigenvalue `μ`, then `Y = D^{-1/2} u` has energy
 `Yᵀ L Y = μ (u ⬝ u)`, which is `μ` for a unit eigenvector. -/
-theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_eq
+theorem dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul
     {u : V → ℝ} {μ : ℝ} (hμ : normalizedLaplacian W *ᵥ u = μ • u) :
     (fun i ↦ (√(degree W i))⁻¹ * u i) ⬝ᵥ
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u i) = μ * (u ⬝ᵥ u) := by
@@ -105,6 +103,6 @@ theorem sum_dotProduct_laplacian_mulVec_inv_sqrt_mul
     ∑ a, (fun i ↦ (√(degree W i))⁻¹ * u a i) ⬝ᵥ
       (laplacian W *ᵥ fun i ↦ (√(degree W i))⁻¹ * u a i) = ∑ a, μ a :=
   sum_congr rfl fun a _ ↦ by
-    rw [dotProduct_laplacian_mulVec_inv_sqrt_mul_eq (hμ a), hu, mul_one]
+    rw [dotProduct_laplacian_mulVec_inv_sqrt_mul_of_mulVec_eq_smul (hμ a), hu, mul_one]
 
 end TauCeti.WeightedGraph
