@@ -24,8 +24,9 @@ dot orbit of `W_ℓ`.
 * `RootPairing.Base.linkageStep_rootLevel_iff`: the steps in terms of the dot action.
 * `RootPairing.Base.StronglyLinked.exists_eq_dotAction`: **strongly linked weights lie in one dot
   orbit of `W_ℓ`.**
-* `RootPairing.Base.StronglyLinked.of_smul_eq_rootLevel`: strong linkage at level `ℓ` passes to
-  conjugates under the Weyl group.
+
+`RootPairing.Base.StronglyLinked.of_smul_eq` applies to the levels `ℓ_β`: they are constant on the
+orbits of the Weyl group by `RootPairing.IsSymmetrizer.rootLevel_reflectionPerm`.
 
 ## References
 
@@ -66,15 +67,5 @@ theorem StronglyLinked.exists_eq_dotAction (h : b.StronglyLinked (rootLevel d �
   rw [hz, hy, map_mul, AffineEquiv.coe_mul, Function.comp_apply]
 
 end DotAction
-
-/-- **Strong linkage at level `ℓ` passes to conjugates under the Weyl group**: the case of
-`RootPairing.Base.StronglyLinked.of_smul_eq` for the levels `ℓ_β`. -/
-theorem StronglyLinked.of_smul_eq_rootLevel [Archimedean K] [P.IsReduced]
-    (hd : P.IsSymmetrizer d) (hx : x + ρ ∈ dominantChamber P b) (w w' : P.weylGroup) {i : ι}
-    {n : ℤ} (hn : 0 ≤ n) (hle : (n : K) * rootLevel d ℓ i ≤ P.coroot' i (w • (x + ρ)))
-    (hy : y + ρ = w' • (w • (x + ρ) -
-      (P.coroot' i (w • (x + ρ)) - n * rootLevel d ℓ i) • P.root i)) :
-    b.StronglyLinked (rootLevel d ℓ) ρ y x :=
-  .of_smul_eq (hd.rootLevel_reflectionPerm ℓ) hx w w' hn hle hy
 
 end RootPairing.Base

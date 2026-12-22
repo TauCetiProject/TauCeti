@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 
 /-!
 # The strong linkage order
@@ -130,14 +131,12 @@ theorem StronglyLinked.exists_intCast_eq [P.IsCrystallographic] {x y : M}
   revert i
   refine h.induction_on hx fun y z _ hyz ih j ↦ ?_
   obtain ⟨i, -, n, -, rfl⟩ := hyz
-  obtain ⟨a, ha⟩ := ih i
-  obtain ⟨c, hc⟩ := ih j
-  refine ⟨c - (a - n * r i) * P.pairingIn ℤ i j, ?_⟩
-  have hp : ((P.pairingIn ℤ i j : ℤ) : R) = P.pairing i j := by
-    simpa using P.algebraMap_pairingIn ℤ i j
-  rw [ha, sub_add_eq_add_sub, map_sub, hc, map_smul, P.root_coroot'_eq_pairing, ← hp]
-  push_cast
-  rw [smul_eq_mul]
+  obtain ⟨a, ha⟩ := ih (P.reflectionPerm i j)
+  have h := P.flip.root'_affineCoreflection_intCast i j (n * r i) (y + ρ)
+  rw [P.flip.affineCoreflection_apply_eq_sub] at h
+  refine ⟨a + P.flip.pairingIn ℤ j i * (n * r i), ?_⟩
+  rw [sub_add_eq_add_sub, Int.cast_add, ← ha]
+  exact_mod_cast h
 
 section Order
 
@@ -187,10 +186,11 @@ section Dominant
 variable [IsStrictOrderedRing R] {b : P.Base} {r : ι → ℕ} {ρ : M}
 
 variable (b r) in
-/-- A step in shifted weights, in a hyperplane `⟨u, β^∨⟩ = n r_β` with `q n`. -/
+/-- A step in shifted weights: the affine reflection in a hyperplane `⟨u, β^∨⟩ = n r_β` with
+`q n`. -/
 private def Down (q : ℤ → Prop) (u v : M) : Prop :=
   ∃ i, b.IsPos i ∧ ∃ n : ℤ, q n ∧ (n : R) * r i ≤ P.coroot' i u ∧
-    v = u - (P.coroot' i u - n * r i) • P.root i
+    v = P.flip.affineCoreflection i (n * r i) u
 
 private theorem stronglyLinked_of_down {q : ℤ → Prop} {x y : M}
     (h : Relation.ReflTransGen (b.Down r q) (x + ρ) (y + ρ)) : b.StronglyLinked r ρ y x := by
@@ -198,17 +198,17 @@ private theorem stronglyLinked_of_down {q : ℤ → Prop} {x y : M}
     Relation.ReflTransGen.lift (r := b.Down r q) (p := b.LinkageStep r ρ)
     (fun u ↦ u - ρ) (fun u v h ↦ by
     obtain ⟨i, hi, n, -, hn, rfl⟩ := h
-    exact ⟨i, hi, n, by simpa using hn, by simp only [sub_add_cancel]; abel⟩) _ _ h
+    exact ⟨i, hi, n, by simpa using hn, by
+      rw [P.flip.affineCoreflection_apply_eq_sub, sub_add_cancel, sub_right_comm]; rfl⟩) _ _ h
   rwa [add_sub_cancel_right, add_sub_cancel_right] at key
 
 omit [LinearOrder R] [IsStrictOrderedRing R] in
-private theorem coroot'_sub_smul_root (i : ι) (u : M) (c : R) :
-    P.coroot' i (u - c • P.root i) = P.coroot' i u - 2 * c := by
-  rw [map_sub, map_smul, P.root_coroot'_eq_pairing, pairing_same, smul_eq_mul, mul_comm]
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-private theorem reflection_apply_coroot' (i : ι) (u : M) :
-    P.reflection i u = u - P.coroot' i u • P.root i := P.reflection_apply i u
+/-- Two reflections in parallel hyperplanes compose to a translation. -/
+private theorem affineCoreflection_affineCoreflection (i : ι) (c d : R) (u : M) :
+    P.flip.affineCoreflection i c (P.flip.affineCoreflection i d u) = u - (d - c) • P.root i := by
+  have h := DFunLike.congr_fun (P.flip.affineCoreflection_mul_affineCoreflection i c d) u
+  rw [AffineEquiv.constVAdd_apply, vadd_eq_add, ← neg_sub d c, neg_smul, neg_add_eq_sub] at h
+  exact h
 
 /-- Two steps in the hyperplanes `m` and `m - n` translate by `-n r_β β`. -/
 private theorem down_down {q : ℤ → Prop} {i : ι} (hi : b.IsPos i) {u : M} {m n : ℤ} (hm : q m)
@@ -216,12 +216,11 @@ private theorem down_down {q : ℤ → Prop} {i : ι} (hi : b.IsPos i) {u : M} {
     (h₂ : P.coroot' i u ≤ (m + n) * r i) :
     Relation.ReflTransGen (b.Down r q) u (u - ((n : R) * r i) • P.root i) := by
   refine .head ⟨i, hi, m, hm, h₁, rfl⟩ (.single ⟨i, hi, m - n, hnm, ?_, ?_⟩)
-  · rw [coroot'_sub_smul_root]
+  · refine le_of_le_of_eq ?_ (P.flip.root'_affineCoreflection_self i (m * r i) u).symm
+    change _ ≤ 2 * ((m : R) * r i) - P.coroot' i u
     push_cast
     linarith
-  · rw [coroot'_sub_smul_root]
-    push_cast
-    module
+  · rw [affineCoreflection_affineCoreflection, ← sub_mul, Int.cast_sub, sub_sub_cancel]
 
 /-- Translation by `-n r_β β` is a chain of steps, in two hyperplanes `⟨u, β^∨⟩ = m r_β` and
 `(m - n) r_β`. -/
@@ -256,23 +255,23 @@ private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCr
     {x u : M} (hx : 0 ≤ P.coroot' j x) (h : Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u) :
     Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (P.reflection j u) := by
   have hjpos := b.isPos_of_mem_support hj
+  have h0 (v : M) : P.reflection j v = P.flip.affineCoreflection j ((0 : ℤ) * r j) v := by
+    rw [Int.cast_zero, zero_mul, P.flip.affineCoreflection_zero]
+    rfl
   induction h with
-  | refl => exact .single ⟨j, hjpos, 0, le_rfl, by simpa, by simp [reflection_apply_coroot']⟩
+  | refl => exact .single ⟨j, hjpos, 0, le_rfl, by simpa, h0 x⟩
   | @tail u v hu huv ih =>
     obtain ⟨i, hi, n, hn0, hn, rfl⟩ := huv
     rcases eq_or_ne i j with rfl | hij
     · by_cases ha : P.coroot' i u ≤ 2 * (n * r i)
       · -- The new weight is dominant for `αᵢ`, so reflecting it is a further step.
-        refine (hu.tail ⟨i, hi, n, hn0, hn, rfl⟩).tail ⟨i, hi, 0, le_rfl, ?_, ?_⟩
-        · rw [coroot'_sub_smul_root]
-          simp only [Int.cast_zero, zero_mul]
-          linarith
-        · simp [reflection_apply_coroot']
+        refine (hu.tail ⟨i, hi, n, hn0, hn, rfl⟩).tail ⟨i, hi, 0, le_rfl, ?_, h0 _⟩
+        rw [Int.cast_zero, zero_mul]
+        exact (sub_nonneg.mpr ha).trans_eq (P.flip.root'_affineCoreflection_self i _ u).symm
       · -- Otherwise the reflected weight is `u - n rᵢ αᵢ`, reached from `u` by two steps.
-        have hv : P.reflection i (u - (P.coroot' i u - n * r i) • P.root i) =
+        have hv : P.reflection i (P.flip.affineCoreflection i (n * r i) u) =
             u - ((n : R) * r i) • P.root i := by
-          rw [reflection_apply_coroot', coroot'_sub_smul_root]
-          module
+          rw [h0, affineCoreflection_affineCoreflection, Int.cast_zero, zero_mul, sub_zero]
         rw [hv]
         refine hu.trans (down_translate hi hn0 fun m hm ↦ ?_)
         have hlt : (2 * n : R) * r i < (m + 1 : ℤ) * r i := by linarith [not_le.mp ha]
@@ -281,8 +280,12 @@ private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCr
         exact ⟨by lia, by lia⟩
     · refine ih.tail ⟨P.reflectionPerm j i, hi.reflectionPerm hj hij, n, hn0, ?_, ?_⟩
       · rwa [hr, P.coroot'_reflection, P.reflectionPerm_self]
-      · rw [hr, P.coroot'_reflection, P.reflectionPerm_self, P.root_reflectionPerm, map_sub,
+      · rw [P.flip.affineCoreflection_apply_eq_sub, P.flip.affineCoreflection_apply_eq_sub, map_sub,
           map_smul]
+        change _ = _ - (P.coroot' (P.reflectionPerm j i) (P.reflection j u) - _) •
+          P.root (P.reflectionPerm j i)
+        rw [hr, P.coroot'_reflection, P.reflectionPerm_self, P.root_reflectionPerm]
+        rfl
 
 /-- **The weights reached from a dominant weight are stable under the Weyl group.** -/
 private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystallographic]
@@ -320,21 +323,20 @@ theorem StronglyLinked.of_smul_eq [Archimedean R] [Finite ι] [P.IsCrystallograp
   generalize w • (x + ρ) = u at hle hw ⊢
   let := P.indexNeg
   rcases IsPos.or_neg b i with hi | hi
-  · exact hw.tail ⟨i, hi, n, hn, hle, rfl⟩
+  · exact hw.tail ⟨i, hi, n, hn, hle, (P.flip.affineCoreflection_apply_eq_sub i _ u).symm⟩
   · -- For a negative root, reflect `u` in the wall of `β`, step along `-β` and reflect back.
     have hroot : P.root (-i) = -P.root i := by rw [P.indexNeg_neg, P.root_reflectionPerm_self]
-    have hcor (z : M) : P.coroot' (-i) z = -P.coroot' i z := by
-      rw [P.indexNeg_neg, P.coroot'_reflectionPerm_self, LinearMap.neg_apply]
     have hval : P.coroot' (-i) (P.reflection i u) = P.coroot' i u := by
-      rw [hcor, reflection_apply_coroot', coroot'_sub_smul_root]
-      ring
+      rw [P.indexNeg_neg, P.coroot'_reflection, P.reflectionPerm_self]
     have hs (z : M) : weylGroup.ofIdx P i • z = P.reflection i z := by simp
     have hr' : r (-i) = r i := by rw [P.indexNeg_neg, hr]
     have hstep := (reflTransGen_down_smul hr hx (weylGroup.ofIdx P i) hw).tail
       ⟨-i, hi, n, hn, by rwa [hs, hval, hr'], rfl⟩
     have := reflTransGen_down_smul hr hx (weylGroup.ofIdx P i) hstep
     convert this using 1
-    rw [hs, hs, hval, hr', hroot, map_sub, map_smul, map_neg, P.reflection_apply_self, neg_neg]
+    rw [hs, hs, P.flip.affineCoreflection_apply_eq_sub]
+    change _ = P.reflection i (_ - (P.coroot' (-i) (P.reflection i u) - _) • P.root (-i))
+    rw [hval, hr', hroot, map_sub, map_smul, map_neg, P.reflection_apply_self, neg_neg]
     simp
 
 end Dominant
