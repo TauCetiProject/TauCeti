@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.FieldTheory.RatFunc.LaurentRegular
+public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
