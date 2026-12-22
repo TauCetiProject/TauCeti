@@ -90,6 +90,8 @@ many.
   dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
+* `Ideal.height_comap_map_quotientMk_of_surjective`: contracting both ideals along a
+  surjection preserves the height of one modulo the other.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
 * `Ideal.height_map_quotientMk_add_one_le`: quotienting by an ideal contained in no minimal prime
   lowers the height of a prime containing it by at least one.
@@ -267,6 +269,17 @@ end TauCeti
 namespace Ideal
 
 variable {R : Type*} [CommRing R]
+
+/-- For a surjection `f : R → S`, the height of the image of `q` modulo `p` is unchanged
+when both ideals are pulled back to `R`. -/
+theorem height_comap_map_quotientMk_of_surjective {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) (p q : Ideal S) :
+    ((q.comap f).map (Quotient.mk (p.comap f))).height = (q.map (Quotient.mk p)).height := by
+  let e := RingEquiv.ofBijective (quotientMap p f le_rfl)
+    ⟨quotientMap_injective, quotientMap_surjective hf⟩
+  have he : (e : R ⧸ p.comap f →+* S ⧸ p).comp (Quotient.mk _) =
+      (Quotient.mk p).comp f := quotientMap_comp_mk le_rfl
+  rw [← e.height_map, map_map, he, ← map_map, map_comap_of_surjective _ hf]
 
 /-- The prime case of `Ideal.height_map_quotientMk_nilradical`. -/
 private theorem height_map_quotientMk_nilradical_of_isPrime (p : Ideal R) [p.IsPrime] :

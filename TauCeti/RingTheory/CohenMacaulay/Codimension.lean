@@ -42,8 +42,8 @@ dimension `2`.
 
 ## Main results
 
-* `Ideal.height_comap_sub_height_le_of_surjective`: for a surjection from a Cohen–Macaulay
-  ring, the height difference decreases weakly along inclusions of primes of the quotient.
+* `Ideal.height_comap_sub_height_le_of_surjective`: the height difference decreases weakly along
+  inclusions of primes when the source is Cohen–Macaulay at the larger prime's preimage.
 * `Ideal.exists_isMaximal_height_add_height_map_quotientMk_eq`: in a Cohen–Macaulay ring, a proper
   ideal `I` lies in a maximal ideal `m` with `ht I + ht (m / I) = ht m`.
 * `Ideal.iInf_isMaximal_height_sub_height_map_quotientMk`: in a Cohen–Macaulay ring, the infimum
@@ -71,25 +71,18 @@ open TauCeti
 
 variable {R : Type u} [CommRing R]
 
-/-- For a surjection from a Cohen–Macaulay ring, the height difference between a prime's
-preimage and the prime itself cannot increase under specialization. The quotient ring need
-not be equidimensional. -/
-theorem height_comap_sub_height_le_of_surjective [Ring.IsCohenMacaulay R]
+/-- For a surjection from a noetherian ring, the height difference between a prime's
+preimage and the prime itself cannot increase under specialization if the source is
+Cohen–Macaulay at the preimage of the specialization. -/
+theorem height_comap_sub_height_le_of_surjective [IsNoetherianRing R]
     {S : Type*} [CommRing S] {f : R →+* S} (hf : Function.Surjective f)
-    {p q : Ideal S} [p.IsPrime] [q.IsPrime] (hpq : p ≤ q) :
+    {p q : Ideal S} [p.IsPrime] [q.IsPrime] (hpq : p ≤ q)
+    (hcm : Module.IsCohenMacaulay (Localization.AtPrime (q.comap f))
+      (Localization.AtPrime (q.comap f))) :
     (q.comap f).height - q.height ≤ (p.comap f).height - p.height := by
-  -- The interval between the two primes has the same dimension in either spectrum.
-  let e := RingEquiv.ofBijective (quotientMap p f le_rfl)
-    ⟨quotientMap_injective, quotientMap_surjective hf⟩
-  have he : (e : R ⧸ p.comap f →+* S ⧸ p).comp (Quotient.mk _) =
-      (Quotient.mk p).comp f := quotientMap_comp_mk le_rfl
-  have hinterval : ((q.comap f).map (Quotient.mk (p.comap f))).height =
-      (q.map (Quotient.mk p)).height := by
-    rw [← e.height_map, map_map, he, ← map_map, map_comap_of_surjective _ hf]
   -- Heights add upstairs, whereas downstairs concatenation gives an inequality.
-  have h := (Ring.IsCohenMacaulay.isCohenMacaulay_localization (q.comap f))
-    |>.height_add_height_map_quotientMk (comap_mono (f := f) hpq)
-  rw [hinterval] at h
+  have h := hcm.height_add_height_map_quotientMk (comap_mono (f := f) hpq)
+  rw [height_comap_map_quotientMk_of_surjective hf] at h
   refine tsub_le_iff_right.mpr ?_
   calc
     (q.comap f).height = _ := h.symm

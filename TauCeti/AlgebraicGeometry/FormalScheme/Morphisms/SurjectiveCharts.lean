@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Codimension
 public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
+import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.CohenMacaulay.Codimension
 
 /-!
@@ -105,30 +106,37 @@ theorem ringKrullDim_stalk_le (hf : HasSurjectiveCharts f) (z : Z) :
     PrimeSpectrum.height_eq_orderHeight]
   exact Order.height_le_height_apply_of_strictMono _ (RingHom.strictMono_comap_of_surjective hs) _
 
-variable [X.IsCohenMacaulay]
-
-/-- In a Cohen–Macaulay ambient formal scheme, local codimension decreases weakly under
-specialization on the source. -/
-theorem localCodim_le_of_specializes (hf : HasSurjectiveCharts f) {z w : Z} (h : z ⤳ w) :
+/-- Local codimension decreases weakly under specialization on the source if the ambient
+stalk at the image of the specialization is Cohen–Macaulay. -/
+theorem localCodim_le_of_specializes (hf : HasSurjectiveCharts f) {z w : Z} (h : z ⤳ w)
+    [hcm : Ring.IsCohenMacaulay (X.presheaf.stalk (f.hom.base w))] :
     localCodim f w ≤ localCodim f z := by
   obtain ⟨A, _, _, _, _, B, _, _, _, _, φ, hφ, j, i, hs, hj, hi, he,
     (q : Spf.carrier B), rfl⟩ := hf.exists_chart w
   have := isNoetherianRing_of_isOpenImmersion (X := X) (B := A)
     (forgetToLocallyRingedSpace.map i) (hf := hi)
-  have := (isCohenMacaulay_ofSpf_iff A).mp (IsCohenMacaulay.of_isOpenImmersion i)
   have := isNoetherianRing_of_surjective A B φ hs
-  -- The chart around the specialization also contains the original point.
-  obtain ⟨(p : Spf.carrier B), rfl⟩ : z ∈ Set.range j.hom.base :=
-    h.mem_open hj.base_open.isOpen_range ⟨q, rfl⟩
+  obtain ⟨(p : Spf.carrier B), hp, rfl⟩ := hj.base_open.generalizingMap h
+  -- Forgetting to locally ringed spaces preserves the underlying point map definitionally.
+  change localCodim f (j.hom.base q) ≤ localCodim f (j.hom.base p)
   have hpq : (p : PrimeSpectrum B) ≤ (q : PrimeSpectrum B) :=
-    (PrimeSpectrum.le_iff_specializes _ _).mpr <| (subtype_specializes_iff _ _).mp
-      (hj.base_open.isInducing.specializes_iff.mp h)
+    (PrimeSpectrum.le_iff_specializes _ _).mpr ((subtype_specializes_iff _ _).mp hp)
   rw [← localCodim_eq_of_isOpenImmersion _ _ _ _ he q,
     ← localCodim_eq_of_isOpenImmersion _ _ _ _ he p,
     localCodim_ofSpfMap, localCodim_ofSpfMap]
-  exact Ideal.height_comap_sub_height_le_of_surjective hs hpq
+  refine Ideal.height_comap_sub_height_le_of_surjective hs hpq ?_
+  have hb : i.hom.base ((ofSpfMap φ hφ).hom.base q) = f.hom.base (j.hom.base q) :=
+    congrArg (fun g : ofSpf B ⟶ X ↦ g.hom.base q) he
+  rw [← hb, ofSpfMap_base_apply] at hcm
+  have hstalk := RingEquiv.isCohenMacaulay (R := X.presheaf.stalk (i.hom.base (Spf.comap φ hφ q)))
+    (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv (forgetToLocallyRingedSpace.map i)
+      (Spf.comap φ hφ q))
+  have hlocal := (Spf.isCohenMacaulay_stalk_iff (Spf.comap φ hφ q)).mp
+    (Ring.isCohenMacaulay_iff_of_isLocalRing.mp hstalk)
+  rw [Spf.coe_comap_apply] at hlocal
+  exact hlocal
 
-variable [CompactSpace Z] [Nonempty Z]
+variable [X.IsCohenMacaulay] [CompactSpace Z] [Nonempty Z]
 
 /-- A nonempty quasi-compact source has a closed point realizing the global codimension. -/
 theorem exists_isClosed_localCodim_eq_codim (hf : HasSurjectiveCharts f) :
@@ -155,20 +163,9 @@ theorem codim_add_dim (hf : HasSurjectiveCharts f)
   obtain ⟨w, hw, he⟩ := hf.exists_isClosed_localCodim_eq_codim
   have hw' := key w hw
   rw [he] at hw'
-  -- At closed points the sum is fixed, so the minimum of codimension maximizes dimension.
-  suffices Z.dim = ringKrullDim (Z.presheaf.stalk w) by rw [this, hw']
-  refine le_antisymm ?_ (ringKrullDim_stalk_le_dim w)
-  rw [dim_eq_iSup_isClosed]
-  refine iSup₂_le fun z hz ↦ ?_
-  have h : (codim f : WithBot ℕ∞) + ringKrullDim (Z.presheaf.stalk z) ≤
-      (codim f : WithBot ℕ∞) + ringKrullDim (Z.presheaf.stalk w) := by
-    rw [hw', ← key z hz]
-    exact add_le_add_left (WithBot.coe_le_coe.mpr (codim_le_localCodim f z)) _
-  have hfin := (codim_le_localCodim f w).trans_lt (localCodim_lt_top f w)
-  rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim,
-    ← IsLocalRing.maximalIdeal_height_eq_ringKrullDim] at h ⊢
-  rw [← WithBot.coe_add, ← WithBot.coe_add, WithBot.coe_le_coe] at h
-  exact WithBot.coe_le_coe.mpr (ENat.addLECancellable_of_ne_top hfin.ne h)
+  simp_rw [dim_eq_iSup_isClosed, WithBot.add_iSup_enat]
+  refine le_antisymm (iSup₂_le fun z hz ↦ ?_) (le_iSup₂_of_le w hw hw'.ge)
+  exact (add_le_add_left (WithBot.coe_le_coe.mpr (codim_le_localCodim f z)) _).trans_eq (key z hz)
 
 end HasSurjectiveCharts
 
