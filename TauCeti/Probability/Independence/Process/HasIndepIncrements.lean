@@ -30,7 +30,10 @@ increment is independent of the natural filtration at its starting time
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
 path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map` and uniqueness
-of projective limits. `HasIndepIncrements.shift` preserves independent increments, and
+of projective limits. `HasIndepIncrements.shift` preserves independent increments, and so do
+monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
+`HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
+with its reversal). Also
 `HasIndepIncrements.identDistrib_shift` gives the path law of a centered deterministic shift
 under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistrib_nat`
 gives full path-law uniqueness for nondecreasing natural-valued count processes, and
@@ -65,6 +68,28 @@ theorem HasIndepIncrements.shift {T Ω E : Type*} [Preorder T] [Add T] [AddLeftM
   have h := hX n (fun i ↦ t + u i) (fun i j hij ↦ add_le_add_right (hu hij) t)
   refine h.congr fun i ↦ ae_of_all _ fun ω ↦ ?_
   exact (sub_sub_sub_cancel_right _ _ _).symm
+
+/-- Changing time by a monotone map preserves independent increments. -/
+theorem HasIndepIncrements.comp_monotone {T T' Ω E : Type*} [Preorder T] [Preorder T']
+    [MeasurableSpace Ω] [MeasurableSpace E] [Sub E] {P : Measure Ω} {X : T → Ω → E}
+    (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Monotone φ) :
+    HasIndepIncrements (fun s ω ↦ X (φ s) ω) P :=
+  fun n u hu ↦ hX n (φ ∘ u) (hφ.comp hu)
+
+/-- **Reversing time preserves independent increments.** Along an antitone change of time, the
+increments of `s ↦ X (φ s)` over a monotone grid are the negatives of the increments of `X` over the
+reflected grid, listed in reverse order. -/
+theorem HasIndepIncrements.comp_antitone {T T' Ω E : Type*} [Preorder T] [Preorder T']
+    [MeasurableSpace Ω] [MeasurableSpace E] [SubtractionMonoid E] [MeasurableNeg E]
+    {P : Measure Ω} {X : T → Ω → E} (hX : HasIndepIncrements X P) {φ : T' → T} (hφ : Antitone φ) :
+    HasIndepIncrements (fun s ω ↦ X (φ s) ω) P := by
+  intro n u hu
+  -- The reflected grid `i ↦ φ (u (rev i))` is monotone.
+  have hv : Monotone fun i ↦ φ (u (Fin.rev i)) :=
+    Antitone.comp hφ (Monotone.comp_antitone hu Fin.rev_anti)
+  have h := ((hX n _ hv).comp (fun _ y ↦ -y) fun _ ↦ measurable_neg).precomp Fin.rev_injective
+  refine h.congr fun i ↦ ae_of_all _ fun ω ↦ ?_
+  simp [Fin.rev_succ, Fin.rev_castSucc]
 
 /-- Adding any time-constant random variable on the left preserves independent increments. -/
 theorem HasIndepIncrements.add_left {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω]

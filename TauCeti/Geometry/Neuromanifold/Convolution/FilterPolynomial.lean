@@ -125,6 +125,11 @@ theorem compositeLength_succ (A : ConvolutionSpec R (L + 1)) :
   rw [h₀, mul_one, Finset.sum_congr rfl fun i _ => mul_left_comm _ _ _]
   omega
 
+/-- At stride one, the end-to-end filter length is `1 + Σ_i (k_i - 1)`. -/
+theorem compositeLength_of_stride_eq_one (A : ConvolutionSpec R L) (hs : ∀ i, A.stride i = 1) :
+    A.compositeLength = 1 + ∑ i, (A.filterLength i - 1) := by
+  simp [compositeLength_def, hs]
+
 /-- For positive filter lengths and a nonempty output, the input length of a convolutional
 specification is `(Π_i s_i) (d_L - 1) + compositeLength A`
 (Kohn–Merkh–Montúfar–Trager, Proposition 2.2). -/
@@ -192,6 +197,12 @@ theorem compositeFilterPoly_succ (A : ConvolutionSpec K (L + 1)) (w : A.Weights)
   congr 1
   refine Finset.prod_congr rfl fun i _ => ?_
   rw [comp_assoc, X_pow_comp, ← pow_mul, Fin.prod_Iio_succ]
+
+/-- At stride one, the end-to-end filter polynomial is the product of the filter polynomials of
+the layers (Kohn–Merkh–Montúfar–Trager, Proposition 2.6). -/
+theorem compositeFilterPoly_of_stride_eq_one (A : ConvolutionSpec K L) (hs : ∀ i, A.stride i = 1)
+    (w : A.Weights) : A.compositeFilterPoly w = ∏ i, ofFn (A.filterLength i) (w i) := by
+  simp [compositeFilterPoly_def, hs]
 
 /-- The end-to-end filter polynomial has degree less than the end-to-end filter length, so the
 first `compositeLength A` coefficients determine it. -/
