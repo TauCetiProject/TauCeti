@@ -60,6 +60,10 @@ forms are two instances.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_formToMvPolynomial`,
   `TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous`: the polynomials of
   forms are exactly the polynomials of degree `n` in each letter.
+* `TauCeti.FrobeniusCycle.isWeightedHomogeneous_polynomialAction_blockDiagonal`,
+  `TauCeti.FrobeniusCycle.polynomialAction_blockDiagonal_formToMvPolynomial`: the action of a
+  family of matrices, one per letter, preserves the degree in each letter, and `blockLetterRep`
+  is its matrix on forms.
 * `TauCeti.FrobeniusCycle.twistedAction_formToMvPolynomial`: `letterRep n g` is the matrix of
   the twisted action on forms of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.map_twistedAction`, `TauCeti.FrobeniusCycle.map_letterRep`: changing
@@ -342,144 +346,6 @@ theorem formToMvPolynomial_injective :
 
 end Semiring
 
-/-- The twisted action sends a variable to a linear form in the variables of the same letter. -/
-private theorem isWeightedHomogeneous_twistedAction_X (g : GL (Fin k) W) (x : Fin k × ZMod N) :
-    IsWeightedHomogeneous letterDegree (T.twistedAction g (X x)) (letterDegree x) := by
-  rw [twistedAction_X]
-  exact IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ by
-    rw [smul_eq_C_mul]
-    exact (isWeightedHomogeneous_X R letterDegree (b, x.2)).C_mul _
-
-/-- The twisted action sends a monomial to a polynomial of the same degree in each letter. -/
-private theorem isWeightedHomogeneous_twistedAction_monomial (g : GL (Fin k) W)
-    (β : Fin k × ZMod N →₀ ℕ) :
-    IsWeightedHomogeneous letterDegree (T.twistedAction g (monomial β 1))
-      (Finsupp.weight letterDegree β) := by
-  induction β using Finsupp.induction with
-  | zero => simpa using isWeightedHomogeneous_one R letterDegree
-  | single_add x m β _ _ ih =>
-    rw [monomial_single_add, map_mul, map_pow, map_add, Finsupp.weight_single]
-    exact ((T.isWeightedHomogeneous_twistedAction_X g x).pow m).mul ih
-
-/-- The twisted action preserves the degree in each letter: it sends a polynomial of degree
-`m s` in the variables of each letter `s` to such a polynomial. -/
-theorem isWeightedHomogeneous_twistedAction (g : GL (Fin k) W)
-    {φ : MvPolynomial (Fin k × ZMod N) R} {m : ZMod N → ℕ}
-    (hφ : IsWeightedHomogeneous letterDegree φ m) :
-    IsWeightedHomogeneous letterDegree (T.twistedAction g φ) m := by
-  rw [φ.as_sum, map_sum]
-  refine IsWeightedHomogeneous.sum _ _ _ fun β hβ ↦ ?_
-  rw [← hφ (mem_support_iff.mp hβ), ← mul_one (φ.coeff β), ← smul_eq_mul, ← smul_monomial,
-    map_smul, smul_eq_C_mul]
-  exact (T.isWeightedHomogeneous_twistedAction_monomial g β).C_mul _
-
-/-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
-theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
-    {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel r) W)
-    {f : MvPolynomial (Fin k × ZMod N) R}
-    (hf : IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) f m) :
-    IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0)
-      (T.twistedAction g f) m := by
-  let ω : Fin k × ZMod N → ℕ := fun x ↦ if T.IsDeep r x then 1 else 0
-  rw [aeval_unique (T.twistedAction g)]
-  apply hf.aeval
-  rintro ⟨c, s⟩
-  rw [Function.comp_apply, T.twistedAction_X]
-  refine IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ ?_
-  by_cases hb : twoBlockLabel r b = twoBlockLabel r c
-  · have hw : ω (b, s) = ω (c, s) :=
-      if_congr ((T.twoBlockLabel_eq_iff_isDeep_iff r b c s).mp hb) rfl rfl
-    rw [smul_eq_C_mul]
-    have hterm : IsWeightedHomogeneous ω (C (T.letterMatrix s g b c) * X (b, s)) (ω (c, s)) := by
-      rw [← hw]
-      exact (isWeightedHomogeneous_X R ω (b, s)).C_mul _
-    exact hterm
-  · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
-    exact isWeightedHomogeneous_zero R _ _
-
-/-- The matrix of the twisted action on forms of degree `n` in each letter: its entry at
-`(α, β)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
-private noncomputable def actionMatrix (n : ℕ) (g : GL (Fin k) W) :
-    Matrix (Exponent N k n) (Exponent N k n) R :=
-  Matrix.of fun α β ↦ (T.twistedAction g (monomial β.val 1)).coeff α.val
-
-private theorem twistedAction_formToMvPolynomial_aux (g : GL (Fin k) W)
-    (F : Exponent N k n → R) :
-    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.actionMatrix n g *ᵥ F) := by
-  classical
-  have := T.neZero
-  ext α
-  have hmono : ∀ β : Exponent N k n, monomial β.val (F β) = F β • monomial β.val (1 : R) := by
-    simp [smul_monomial]
-  simp only [formToMvPolynomial, map_sum, hmono, map_smul, coeff_sum, coeff_monomial]
-  simp only [smul_eq_C_mul, coeff_C_mul]
-  by_cases hα : ∀ s, ∑ b, α (b, s) = n
-  · symm
-    rw [Finset.sum_eq_single_of_mem (⟨α, hα⟩ : Exponent N k n) (Finset.mem_univ _)
-      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h).symm, ite_eq_left rfl]
-    simp only [actionMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_comm]
-  · -- `x ^ α` occurs neither in the image (wrong degree) nor in the form
-    refine (Finset.sum_eq_zero fun β _ ↦ ?_).trans (Finset.sum_eq_zero fun γ _ ↦ ?_).symm
-    · rw [(T.isWeightedHomogeneous_twistedAction_monomial g β.val).coeff_eq_zero, mul_zero]
-      rw [weight_letterDegree, weight_letterDegree]
-      exact fun h ↦ hα fun s ↦ (congrFun h s).trans (β.property s)
-    · exact ite_eq_right_iff.mpr fun h ↦ (hα (h ▸ γ.property)).elim
-
-/-- The matrix `ρ_n(g)` of the twisted action of `g` on forms of degree `n` in each letter: its
-entry at `(α, β)` is the coefficient of `x ^ α` in `g • x ^ β` (`letterRep_apply`), and
-`ρ_n(g) *ᵥ F` is the form of `g • F` (`twistedAction_formToMvPolynomial`). As `g` acts on the
-variables of each letter `s` separately, through `g_s`, this is the Kronecker product over the
-letters of the `n`-th symmetric powers of the `g_s`; that description is not used here. -/
-noncomputable def letterRep (n : ℕ) :
-    GL (Fin k) W →* Matrix (Exponent N k n) (Exponent N k n) R where
-  toFun := T.actionMatrix n
-  map_one' := by
-    classical
-    ext α β
-    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj]
-  map_mul' g h := by
-    refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
-    rw [← mulVec_mulVec, ← T.twistedAction_formToMvPolynomial_aux g,
-      ← T.twistedAction_formToMvPolynomial_aux h, ← T.twistedAction_formToMvPolynomial_aux (g * h),
-      map_mul, AlgHom.mul_apply]
-
-/-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
-theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :
-    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val :=
-  (rfl)
-
-/-- `letterRep n g` is the matrix of the twisted action of `g` on forms of degree `n` in each
-letter. -/
-theorem twistedAction_formToMvPolynomial (g : GL (Fin k) W) (F : Exponent N k n → R) :
-    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.letterRep n g *ᵥ F) :=
-  T.twistedAction_formToMvPolynomial_aux g F
-
-section Map
-
-variable {S : Type*} [CommRing S] (f : R →+* S)
-
-/-- Changing the coefficients along `f` takes the twisted action of the cycle to that of
-`T.map f`. -/
-theorem map_twistedAction (g : GL (Fin k) W) (φ : MvPolynomial (Fin k × ZMod N) R) :
-    MvPolynomial.map f (T.twistedAction g φ) =
-      (T.map f).twistedAction g (MvPolynomial.map f φ) := by
-  have := T.neZero
-  rw [twistedAction_apply, twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
-    polynomialAction_eq_linearSubst_transpose, map_linearSubst, Matrix.transpose_map,
-    blockDiagonal_map _ _ (map_zero f)]
-  simp only [map_letterMatrix]
-
-/-- The matrix of the twisted action of `T.map f` on forms is that of the cycle with `f` applied
-entrywise. -/
-@[simp]
-theorem map_letterRep (g : GL (Fin k) W) :
-    (T.map f).letterRep n g = (T.letterRep n g).map f := by
-  ext α β
-  rw [letterRep_apply, Matrix.map_apply, letterRep_apply, ← coeff_map, map_twistedAction,
-    map_monomial, map_one f]
-
-end Map
-
 /-! ### Letterwise matrix action on forms -/
 
 section BlockLetterRep
@@ -511,35 +377,43 @@ theorem blockLetterRep_one [NeZero N] (n : ℕ) :
   rw [blockLetterRep_apply, polynomialAction_blockDiagonal_one]
   simp [coeff_monomial, Matrix.one_apply, Subtype.val_inj]
 
+/-- The action of a family of matrices, one for each letter, preserves the degree in each letter:
+it sends a polynomial of degree `m s` in the variables of each letter `s` to such a polynomial. -/
+theorem isWeightedHomogeneous_polynomialAction_blockDiagonal [NeZero N]
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) {φ : MvPolynomial (Fin k × ZMod N) S} {m : ZMod N → ℕ}
+    (hφ : IsWeightedHomogeneous letterDegree φ m) :
+    IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M) φ) m := by
+  rw [aeval_unique (polynomialAction (blockDiagonal M))]
+  refine hφ.aeval fun ⟨c, s⟩ ↦ ?_
+  -- a variable goes to a linear form in the variables of the same letter
+  rw [Function.comp_apply, polynomialAction_blockDiagonal_X]
+  exact IsWeightedHomogeneous.sum _ _ _ fun b _ ↦
+    (isWeightedHomogeneous_X S letterDegree (b, s)).C_mul _
+
+/-- `blockLetterRep n M` is the matrix of `polynomialAction (blockDiagonal M)` on forms of degree
+`n` in each letter. -/
+theorem polynomialAction_blockDiagonal_formToMvPolynomial [NeZero N]
+    (M : ZMod N → Matrix (Fin k) (Fin k) S) (F : Exponent N k n → S) :
+    polynomialAction (blockDiagonal M) (formToMvPolynomial F) =
+      formToMvPolynomial (blockLetterRep n M *ᵥ F) := by
+  rw [eq_formToMvPolynomial_of_isWeightedHomogeneous
+    (isWeightedHomogeneous_polynomialAction_blockDiagonal M
+      (isWeightedHomogeneous_formToMvPolynomial F))]
+  congr 1
+  ext α
+  have hmono (β : Exponent N k n) : monomial β.val (F β) = F β • monomial β.val (1 : S) := by
+    simp [smul_monomial]
+  simp only [formToMvPolynomial, map_sum, hmono, map_smul, coeff_sum]
+  simp only [smul_eq_C_mul, coeff_C_mul, Matrix.mulVec, dotProduct, blockLetterRep_apply, mul_comm]
+
 /-- `blockLetterRep` turns letterwise matrix multiplication into matrix multiplication on forms. -/
 theorem blockLetterRep_mul [NeZero N] (n : ℕ) (M M' : ZMod N → Matrix (Fin k) (Fin k) S) :
     blockLetterRep n (fun s ↦ M s * M' s) = blockLetterRep n M * blockLetterRep n M' := by
-  classical
-  have hX (x : Fin k × ZMod N) :
-      IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M') (X x))
-        (letterDegree x) := by
-    rcases x with ⟨c, s⟩
-    rw [polynomialAction_blockDiagonal_X]
-    exact IsWeightedHomogeneous.sum _ _ _ fun b _ ↦
-      (isWeightedHomogeneous_X S letterDegree (b, s)).C_mul _
-  have hmon (β : Fin k × ZMod N →₀ ℕ) :
-      IsWeightedHomogeneous letterDegree (polynomialAction (blockDiagonal M') (monomial β 1))
-        (Finsupp.weight letterDegree β) := by
-    rw [aeval_unique (polynomialAction (blockDiagonal M'))]
-    exact (isWeightedHomogeneous_monomial letterDegree β (1 : S) rfl).aeval hX
-  ext α γ
-  rw [blockLetterRep_apply, blockDiagonal_mul, polynomialAction_mul_apply, Matrix.mul_apply]
-  set p := polynomialAction (blockDiagonal M') (monomial γ.val 1)
-  have hp : IsWeightedHomogeneous letterDegree p fun _ ↦ n := by
-    have hdeg : Finsupp.weight letterDegree γ.val = fun _ ↦ n := by
-      rw [weight_letterDegree]; exact funext γ.property
-    exact hdeg ▸ hmon γ.val
-  have hp_eq : p = ∑ β : Exponent N k n, p.coeff β.val • monomial β.val (1 : S) := by
-    conv_lhs => rw [eq_formToMvPolynomial_of_isWeightedHomogeneous hp, formToMvPolynomial]
-    exact Finset.sum_congr rfl fun β _ ↦ by rw [smul_monomial, smul_eq_mul, mul_one]
-  rw [hp_eq, map_sum, coeff_sum]
-  refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [map_smul, smul_eq_C_mul, coeff_C_mul, mul_comm, blockLetterRep_apply, blockLetterRep_apply]
+  refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
+  rw [← mulVec_mulVec, ← polynomialAction_blockDiagonal_formToMvPolynomial,
+    ← polynomialAction_blockDiagonal_formToMvPolynomial,
+    ← polynomialAction_blockDiagonal_formToMvPolynomial, blockDiagonal_mul,
+    polynomialAction_mul_apply]
 
 /-- Applying a ring homomorphism commutes with `blockLetterRep`. -/
 theorem blockLetterRep_map [NeZero N] {S' : Type*} [CommSemiring S'] (f : S →+* S') (n : ℕ)
@@ -594,14 +468,99 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
 
 end BlockLetterRep
 
+/-! ### The twisted action on forms -/
+
+/-- The twisted action preserves the degree in each letter: it sends a polynomial of degree
+`m s` in the variables of each letter `s` to such a polynomial. -/
+theorem isWeightedHomogeneous_twistedAction (g : GL (Fin k) W)
+    {φ : MvPolynomial (Fin k × ZMod N) R} {m : ZMod N → ℕ}
+    (hφ : IsWeightedHomogeneous letterDegree φ m) :
+    IsWeightedHomogeneous letterDegree (T.twistedAction g φ) m := by
+  have := T.neZero
+  rw [twistedAction_apply]
+  exact isWeightedHomogeneous_polynomialAction_blockDiagonal _ hφ
+
+/-- Translating a polynomial by the two-block Levi preserves homogeneity for the depth weight. -/
+theorem isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup {r m : ℕ}
+    {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel r) W)
+    {f : MvPolynomial (Fin k × ZMod N) R}
+    (hf : IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0) f m) :
+    IsWeightedHomogeneous (fun x ↦ if T.IsDeep r x then (1 : ℕ) else 0)
+      (T.twistedAction g f) m := by
+  let ω : Fin k × ZMod N → ℕ := fun x ↦ if T.IsDeep r x then 1 else 0
+  rw [aeval_unique (T.twistedAction g)]
+  apply hf.aeval
+  rintro ⟨c, s⟩
+  rw [Function.comp_apply, T.twistedAction_X]
+  refine IsWeightedHomogeneous.sum _ _ _ fun b _ ↦ ?_
+  by_cases hb : twoBlockLabel r b = twoBlockLabel r c
+  · have hw : ω (b, s) = ω (c, s) :=
+      if_congr ((T.twoBlockLabel_eq_iff_isDeep_iff r b c s).mp hb) rfl rfl
+    rw [smul_eq_C_mul]
+    have hterm : IsWeightedHomogeneous ω (C (T.letterMatrix s g b c) * X (b, s)) (ω (c, s)) := by
+      rw [← hw]
+      exact (isWeightedHomogeneous_X R ω (b, s)).C_mul _
+    exact hterm
+  · rw [T.letterMatrix_apply_eq_zero_of_mem_leviSubgroup hg s hb, zero_smul]
+    exact isWeightedHomogeneous_zero R _ _
+
+/-- The matrix `ρ_n(g)` of the twisted action of `g` on forms of degree `n` in each letter: its
+entry at `(α, β)` is the coefficient of `x ^ α` in `g • x ^ β` (`letterRep_apply`), and
+`ρ_n(g) *ᵥ F` is the form of `g • F` (`twistedAction_formToMvPolynomial`). As `g` acts on the
+variables of each letter `s` separately, through `g_s`, this is the Kronecker product over the
+letters of the `n`-th symmetric powers of the `g_s`; that description is not used here. -/
+noncomputable def letterRep (n : ℕ) :
+    GL (Fin k) W →* Matrix (Exponent N k n) (Exponent N k n) R :=
+  letI := T.neZero
+  { toFun g := blockLetterRep n fun s ↦ T.letterMatrix s g
+    map_one' := by simp only [map_one, blockLetterRep_one]
+    map_mul' g h := by simp only [map_mul, blockLetterRep_mul] }
+
 /-- `blockLetterRep` of the letter matrices of `g` is `T.letterRep n g`. -/
 @[simp]
 theorem blockLetterRep_letterMatrix (n : ℕ) (g : GL (Fin k) W) :
     letI := T.neZero
     blockLetterRep n (fun s ↦ T.letterMatrix s g) = T.letterRep n g := by
-  let := T.neZero
-  ext α β
-  rw [blockLetterRep_apply, T.letterRep_apply, T.twistedAction_apply]
+  rfl
+
+/-- The entry `(α, β)` of `ρ_n(g)` is the coefficient of `x ^ α` in `g • x ^ β`. -/
+theorem letterRep_apply (g : GL (Fin k) W) (α β : Exponent N k n) :
+    T.letterRep n g α β = (T.twistedAction g (monomial β.val 1)).coeff α.val :=
+  (rfl)
+
+/-- `letterRep n g` is the matrix of the twisted action of `g` on forms of degree `n` in each
+letter. -/
+theorem twistedAction_formToMvPolynomial (g : GL (Fin k) W) (F : Exponent N k n → R) :
+    T.twistedAction g (formToMvPolynomial F) = formToMvPolynomial (T.letterRep n g *ᵥ F) := by
+  have := T.neZero
+  rw [twistedAction_apply, polynomialAction_blockDiagonal_formToMvPolynomial,
+    blockLetterRep_letterMatrix]
+
+section Map
+
+variable {S : Type*} [CommRing S] (f : R →+* S)
+
+/-- Changing the coefficients along `f` takes the twisted action of the cycle to that of
+`T.map f`. -/
+theorem map_twistedAction (g : GL (Fin k) W) (φ : MvPolynomial (Fin k × ZMod N) R) :
+    MvPolynomial.map f (T.twistedAction g φ) =
+      (T.map f).twistedAction g (MvPolynomial.map f φ) := by
+  have := T.neZero
+  rw [twistedAction_apply, twistedAction_apply, polynomialAction_eq_linearSubst_transpose,
+    polynomialAction_eq_linearSubst_transpose, map_linearSubst, Matrix.transpose_map,
+    blockDiagonal_map _ _ (map_zero f)]
+  simp only [map_letterMatrix]
+
+/-- The matrix of the twisted action of `T.map f` on forms is that of the cycle with `f` applied
+entrywise. -/
+@[simp]
+theorem map_letterRep (g : GL (Fin k) W) :
+    (T.map f).letterRep n g = (T.letterRep n g).map f := by
+  have := T.neZero
+  rw [← blockLetterRep_letterMatrix, ← blockLetterRep_letterMatrix, blockLetterRep_map]
+  simp only [map_letterMatrix]
+
+end Map
 
 /-! ### Conditions on translates -/
 
