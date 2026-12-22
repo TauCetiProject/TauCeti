@@ -165,6 +165,7 @@ theorem hasDerivWithinAt_polarJacobian_zero (p : M) (v w : TangentSpace I p) :
   exact Eventually.of_forall fun r ↦ by rw [slope_def_field, polarJacobian_zero, sub_zero,
     sub_zero]
 
+omit [I.Boundaryless] [T2Space M] in
 /-- Smoothness of the polar Jacobian away from the centre in a normal domain. -/
 theorem IsNormalDomain.contDiffOn_polarJacobian
     {U : Set (TangentSpace I p)} (h : IsNormalDomain I M p U) :

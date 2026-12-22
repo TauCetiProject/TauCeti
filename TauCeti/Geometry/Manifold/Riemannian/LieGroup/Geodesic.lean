@@ -22,7 +22,9 @@ velocity translated back to the identity.
 
 The hypotheses are the left-invariance of the metric and the infinitesimal invariance of its
 inner product at the identity. They apply to bi-invariant metrics without requiring the group
-to be compact or connected.
+to be compact or connected. A C¹ metric suffices for the geodesic equations, and a C²
+metric suffices for the exponential identities. The Lie group structure gives Hausdorffness
+and supplies interior points without a boundaryless model.
 
 ## Main results
 
@@ -56,7 +58,7 @@ namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [T2Space G] [RiemannianBundle (fun g : G ↦ TangentSpace I g)]
+  [RiemannianBundle (fun g : G ↦ TangentSpace I g)]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -76,7 +78,9 @@ variable [IsContMDiffRiemannianBundle I 1 E (fun g : G ↦ TangentSpace I g)]
 /-- Canonical integral curves of left-invariant fields are geodesics for an ad-invariant
 left-invariant metric. -/
 theorem isGeodesicCurve_mulInvariantIntegralCurve (a : TangentSpace I (1 : G)) (x : G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     IsGeodesicCurve I (mulInvariantIntegralCurve a x) := by
+  intro
   have hγ := isMIntegralCurve_mulInvariantIntegralCurve a x
   have hvelocity : curveVelocity I (mulInvariantIntegralCurve a x) =
       fun t ↦ mulInvariantVectorField a (mulInvariantIntegralCurve a x t) := by
@@ -96,28 +100,29 @@ theorem isGeodesicCurve_mulInvariantIntegralCurve (a : TangentSpace I (1 : G)) (
 field at its initial point. -/
 theorem isGeodesicCurveOnFrom_mulInvariantIntegralCurve
     (a : TangentSpace I (1 : G)) (x : G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     IsGeodesicCurveOnFrom I (mulInvariantIntegralCurve a x) univ x
-      (mulInvariantVectorField a x) where
-  isGeodesicCurveOn := isGeodesicCurveOn_univ.mpr
-    (isGeodesicCurve_mulInvariantIntegralCurve hL had a x)
-  zero_mem := mem_univ 0
-  initial_eq := by
-    rw [curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      ((isMIntegralCurve_mulInvariantIntegralCurve a x 0).hasMFDerivWithinAt)
-      uniqueDiffWithinAt_univ, mulInvariantIntegralCurve_zero]
+      (mulInvariantVectorField a x) := by
+  intro
+  refine ⟨isGeodesicCurveOn_univ.mpr (isGeodesicCurve_mulInvariantIntegralCurve hL had a x),
+    mem_univ 0, ?_⟩
+  rw [curveVelocityWithin_eq_of_hasMFDerivWithinAt
+    ((isMIntegralCurve_mulInvariantIntegralCurve a x 0).hasMFDerivWithinAt)
+    uniqueDiffWithinAt_univ, mulInvariantIntegralCurve_zero]
 
 end Curves
 
 section Exponential
 
-variable [I.Boundaryless]
-  [IsContMDiffRiemannianBundle I ∞ E (fun g : G ↦ TangentSpace I g)]
+variable [IsContMDiffRiemannianBundle I 2 E (fun g : G ↦ TangentSpace I g)]
 
 /-- The Riemannian exponential of an invariant field value is the left translate of the
 tangent-space Lie exponential of its generator. -/
 @[simp]
 theorem riemannianExp_mulInvariantVectorField (a : TangentSpace I (1 : G)) (x : G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     riemannianExp I G x (mulInvariantVectorField a x) = x * mulInvariantExp a := by
+  intro
   rw [riemannianExp_def,
     (isGeodesicCurveOnFrom_mulInvariantIntegralCurve hL had a x).eq_maximalGeodesic_of_univ,
     mulInvariantIntegralCurve_eq_const_mul]
@@ -126,23 +131,29 @@ theorem riemannianExp_mulInvariantVectorField (a : TangentSpace I (1 : G)) (x : 
 /-- The Riemannian exponential at `x` is the left translate of the Lie exponential, with the
 initial velocity translated to the identity. -/
 theorem riemannianExp_eq_mul_mulInvariantExp (x : G) (v : TangentSpace I x) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     riemannianExp I G x v = x * mulInvariantExp (I := I) (mfderiv I I (x⁻¹ * ·) x v) := by
+  intro
   simpa only [TauCeti.mulInvariantVectorField_mfderiv_inv_mul (I := I)] using
     riemannianExp_mulInvariantVectorField hL had (mfderiv I I (x⁻¹ * ·) x v) x
 
 /-- At the identity the Riemannian exponential agrees with the tangent-space Lie exponential. -/
 @[simp]
 theorem riemannianExp_one_eq_mulInvariantExp (a : TangentSpace I (1 : G)) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     riemannianExp I G 1 a = mulInvariantExp a := by
+  intro
   simpa only [mulInvariantVectorField_one, one_mul] using
     riemannianExp_mulInvariantVectorField hL had a (1 : G)
 
 /-- The Riemannian exponential at the identity agrees with the derivation-based Lie exponential
 under the canonical identification of derivations with tangent vectors. -/
 theorem riemannianExp_one_eq_lieExp (X : LeftInvariantDerivation I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
     riemannianExp I G 1
         (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
           BoundarylessManifold.isInteriorPoint X) = lieExp X := by
+  intro
   rw [riemannianExp_one_eq_mulInvariantExp hL had, lieExp_eq_mulInvariantExp]
 
 end Exponential

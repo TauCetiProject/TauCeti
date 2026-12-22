@@ -7,13 +7,16 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.Interval.Basic
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The Riemannian exponential map
@@ -71,6 +74,10 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
 * `TauCeti.Manifold.isOpen_setOfPred_mem_expDomain` and
   `TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle`: on the tangent bundle, the domain of
   the exponential map is open and the exponential map is smooth there.
+* `TauCeti.Manifold.isOpen_setOfPred_smul_mem_expDomain` gives an open domain for a scaled
+  continuous tangent field. The results `TauCeti.Manifold.eventually_forall_smul_mem_expDomain`
+  and `IsCompact.eventually_forall_unitInterval_smul_mem_expDomain` give uniform control on a
+  compact set of parameters, including all rescalings by factors in `[0, 1]`.
 * `IsCompact.isCompact_riemannianExp_image_tangentDisc`: closed tangent discs of uniform
   radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isCompact_riemannianExp_image_closedBall`: a closed tangent ball in the
@@ -94,8 +101,8 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
 * `TauCeti.Manifold.isLocalDiffeomorphOn_riemannianExp_ball` and
   `TauCeti.Manifold.isLocalHomeomorph_riemannianExp_ball`: a tangent ball with injective
   exponential differential carries the corresponding local inverse structures.
-* `TauCeti.Manifold.eq_of_eqOn_riemannianExp_smul`: agreement of radial curves through
-  a positive time interval determines their initial vectors.
+* `TauCeti.Manifold.eq_of_eqOn_riemannianExp_smul`: agreement of radial curves on
+  a set with unique derivatives at zero determines their initial vectors.
 * `TauCeti.Manifold.continuousAt_norm_angular_riemannianExp_zero` and
   `TauCeti.Manifold.contDiffOn_inner_angular_riemannianExp`: regularity of the differential of the
   exponential map applied to a fixed tangent vector.
@@ -110,6 +117,10 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
   `exp_p v` lands in the domain of `exp_{exp_p v}` and returns to `p`.
 * `TauCeti.Manifold.expDomain_eq_univ_iff`: the exponential domain is all of `T_p M` exactly
   when `M` is geodesically complete at `p`.
+
+The radial differentiation lemmas `TauCeti.Manifold.hasDerivAt_comp_riemannianExp_smul` and
+`TauCeti.Manifold.eventually_differentiableAt_comp_riemannianExp_smul` generalize results
+of Otis Chodosh from `TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic`.
 
 ## References
 
@@ -132,6 +143,14 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- Scaling a continuous tangent field by a real parameter gives a continuous family. -/
+private theorem continuousOn_scaledField [IsManifold I 1 M] {X : Type*} [TopologicalSpace X]
+    (γ : X → M) (V : ∀ t, TangentSpace I (γ t)) {S : Set X}
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
+    ContinuousOn (fun z : ℝ × X ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2)) (Prod.snd ⁻¹' S) :=
+  (TauCeti.VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp_continuousOn
+    (continuousOn_fst.prodMk (hV.comp continuousOn_snd (mapsTo_preimage _ _)))
 
 variable [FiniteDimensional ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -247,7 +266,7 @@ variable [IsManifold I 3 M]
 
 section Metric
 
-variable {M : Type*} [MetricSpace M] [ChartedSpace H M]
+variable {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
@@ -305,22 +324,22 @@ theorem isGeodesicCurveOnFrom_riemannianExp_smul [T2Space M] (p : M) (v : Tangen
   simpa only [funext (riemannianExp_smul (I := I) (M := M) p v)] using
     isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := M) p v
 
-/-- Radial exponential curves that agree from zero through a positive time have equal
-initial vectors. -/
+/-- Radial exponential curves that agree on a set with unique derivatives at zero have equal
+initial vectors. The set need not contain zero, where the curves have the same base point. -/
 theorem eq_of_eqOn_riemannianExp_smul [T2Space M]
-    {p : M} {v w : TangentSpace I p} {b : ℝ} (hb : 0 < b)
+    {p : M} {v w : TangentSpace I p} {s : Set ℝ} (hs : UniqueDiffWithinAt ℝ s 0)
     (h : EqOn (fun t : ℝ ↦ riemannianExp I M p (t • v))
-      (fun t : ℝ ↦ riemannianExp I M p (t • w)) (Icc 0 b)) : v = w := by
-  have h0 := left_mem_Icc.mpr hb.le
+      (fun t : ℝ ↦ riemannianExp I M p (t • w)) s) : v = w := by
   have hv (x : TangentSpace I p) :
-      curveVelocityWithin I (fun t : ℝ ↦ riemannianExp I M p (t • x)) (Icc 0 b) 0 = x :=
+      curveVelocityWithin I (fun t : ℝ ↦ riemannianExp I M p (t • x)) s 0 = x :=
     curveVelocityWithin_eq_of_hasMFDerivWithinAt
       ((isGeodesicCurveOnFrom_riemannianExp_smul p x).hasMFDerivAt_zero
         (isOpen_geodesicInterval.mem_nhds zero_mem_geodesicInterval)).hasMFDerivWithinAt
-      (uniqueDiffOn_Icc hb 0 h0)
+      hs
   refine (hv v).symm.trans (Eq.trans ?_ (hv w))
   rw [curveVelocityWithin_apply, curveVelocityWithin_apply]
-  exact DFunLike.congr_fun (mfderivWithin_congr_of_mem (I := 𝓘(ℝ, ℝ)) (I' := I) h h0) 1
+  exact DFunLike.congr_fun
+    (mfderivWithin_congr (I := 𝓘(ℝ, ℝ)) (I' := I) h (x := 0) (by simp)) 1
 
 section
 
@@ -349,7 +368,7 @@ theorem eventually_differentiableAt_comp_riemannianExp_smul
   have hfc : ContMDiffAt I 𝓘(ℝ, F) 1 f (riemannianExp I M x ((0 : ℝ) • v)) := by
     rwa [riemannianExp_zero_smul]
   have h := contMDiffAt_iff_contDiffAt.mp (hfc.comp 0 (hc.of_le (by norm_num)))
-  exact (h.eventually (by norm_num)).mono fun _ ht ↦ ht.differentiableAt one_ne_zero
+  exact h.eventually_differentiableAt le_rfl
 
 end
 
@@ -438,6 +457,43 @@ theorem isOpen_setOfPred_mem_expDomain [T2Space M] :
     IsOpen {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} := by
   simp only [mem_expDomain_iff]
   exact isOpen_setOfPred_mem_geodesicInterval.preimage (continuous_id.prodMk continuous_const)
+
+section ScaledFields
+
+variable {X : Type*} [TopologicalSpace X] (γ : X → M) (V : ∀ t, TangentSpace I (γ t))
+
+variable [T2Space M]
+
+/-- Over an open parameter set `S` on which the lift of `V` is continuous, the pairs
+`(s, t)` with `t ∈ S` and `s • V t` in the exponential domain at `γ t` form an open set. -/
+theorem isOpen_setOfPred_smul_mem_expDomain {S : Set X} (hS : IsOpen S)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
+    IsOpen {z : ℝ × X | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} :=
+  (continuousOn_scaledField γ V hV).isOpen_inter_preimage (hS.preimage continuous_snd)
+    isOpen_setOfPred_mem_expDomain
+
+/-- Compactness gives a common variation interval on which all scaled field values lie in
+the domain of the exponential map. -/
+theorem eventually_forall_smul_mem_expDomain {K : Set X} (hK : IsCompact K)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, s • V t ∈ expDomain I M (γ t) :=
+  hK.eventually_forall_mem_of_continuousWithinAt
+    (F := fun s t ↦ TotalSpace.mk' E (γ t) (s • V t)) (s := K) (Subset.refl K)
+    isOpen_setOfPred_mem_expDomain
+    (fun _ ht ↦ (continuousOn_scaledField γ V hV _ ht).mono fun _ hz ↦ hz.2)
+    fun _ _ ↦ by simp
+
+/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
+theorem _root_.IsCompact.eventually_forall_unitInterval_smul_mem_expDomain {γ : X → M}
+    {V : ∀ t, TangentSpace I (γ t)} {K : Set X} (hK : IsCompact K)
+    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ K,
+      (u * s) • V t ∈ expDomain I M (γ t) := by
+  filter_upwards [eventually_forall_smul_mem_expDomain γ V hK hV] with s hs u hu t ht
+  rw [← smul_smul]
+  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
+
+end ScaledFields
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/

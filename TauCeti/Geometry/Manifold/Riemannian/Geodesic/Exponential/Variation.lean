@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.Curve
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.EndpointVariation
 import TauCeti.Geometry.Manifold.Riemannian.Distance
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Exponential variations of a curve
@@ -72,15 +71,9 @@ only the interval values of the section; any endpoint where the section vanishes
 * `TauCeti.Manifold.exponentialVariation_apply_eq_of_eq`: an endpoint-periodic field has
   exponential variation with equal endpoint values; with the regularity and domain hypotheses of
   the homotopy results, these are closed loops.
-* `TauCeti.Manifold.eventually_forall_smul_mem_expDomain` and
-  `TauCeti.Manifold.eventually_forall_unitInterval_smul_mem_expDomain`: scaled field values stay
-  in the exponential domain for all small parameters, uniformly over compact parameter sets and
-  for all rescaling factors in `[0, 1]`.
 * `TauCeti.Manifold.contMDiffOn_exponentialVariation_of_mem_expDomain`: a fixed slice of the
   exponential variation is `C^n` on `S` when its scaled values stay in the exponential domain on
   `S`.
-* `TauCeti.Manifold.isGeodesicCurveOnFrom_exponentialVariation`: its transverse curves are the
-  geodesics leaving the curve with the velocities given by the field.
 * `TauCeti.Manifold.acceleration_exponentialVariation_zero`: its transverse curves have zero
   covariant acceleration at `s = 0`.
 * `TauCeti.Manifold.isLocalMin_pathELength_exponentialVariation_of_eq_edist`: a length-minimizing
@@ -91,8 +84,6 @@ only the interval values of the section; any endpoint where the section vanishes
 * `TauCeti.Manifold.exists_contMDiffAt_exponentialVariation_eqOn`: a closed-interval `C^k`
   section lift agrees on `uIcc a b` with a two-sided `C^k` lift having the same exponential
   variation on `uIcc a b`.
-* `TauCeti.Manifold.isOpen_setOfPred_smul_mem_expDomain`: its natural domain over an open set of
-  parameters is open.
 * `TauCeti.Manifold.contMDiffOn_exponentialVariation`: its joint regularity on that domain.
 * `TauCeti.Manifold.eventually_pos_on_initial_interval_comp_exponentialVariation`: its transverse
   geodesics from a zero set of `ρ` enter `{ρ > 0}` on a common initial interval.
@@ -205,13 +196,6 @@ theorem variationField_exponentialVariation_eq :
     variationField I (exponentialVariation I γ V) = V :=
   funext (variationField_exponentialVariation γ V)
 
-/-- For each `t`, the transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation is a
-geodesic on the maximal geodesic interval of `V t`, leaving `γ t` with velocity `V t`. -/
-theorem isGeodesicCurveOnFrom_exponentialVariation (t : ℝ) :
-    IsGeodesicCurveOnFrom I (fun s ↦ exponentialVariation I γ V s t)
-      (geodesicInterval I M (γ t) (V t)) (γ t) (V t) :=
-  isGeodesicCurveOnFrom_riemannianExp_smul (γ t) (V t)
-
 /-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
 zero covariant acceleration. -/
 @[simp]
@@ -227,48 +211,6 @@ theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGrou
     [NormedSpace ℝ F] {f : M → F} {t : ℝ} (hf : MDifferentiableAt I 𝓘(ℝ, F) f (γ t)) :
     HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f (γ t) (V t)) 0 :=
   hasDerivAt_comp_riemannianExp_smul hf (V t)
-
-section
-
-variable {X : Type*} [TopologicalSpace X] (γ : X → M) (V : ∀ t, TangentSpace I (γ t))
-
-/-- Over an open parameter set `S` on which the lift of `V` is continuous, the pairs
-`(s, t)` with `t ∈ S` and `s • V t` in the exponential domain at `γ t` form an open set. -/
-theorem isOpen_setOfPred_smul_mem_expDomain {S : Set X} (hS : IsOpen S)
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
-    IsOpen {z : ℝ × X | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
-  have hinput : ContinuousOn (fun z : ℝ × X ↦ TotalSpace.mk' E (γ z.2) (z.1 • V z.2))
-      (Prod.snd ⁻¹' S) :=
-    (TauCeti.VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp_continuousOn
-      (continuousOn_fst.prodMk (hV.comp continuousOn_snd (mapsTo_preimage _ _)))
-  exact hinput.isOpen_inter_preimage (hS.preimage continuous_snd) isOpen_setOfPred_mem_expDomain
-
-/-- Compactness gives a common variation interval on which all scaled field values lie in
-the domain of the exponential map. -/
-theorem eventually_forall_smul_mem_expDomain {K : Set X} (hK : IsCompact K)
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, s • V t ∈ expDomain I M (γ t) := by
-  have := isCompact_iff_compactSpace.mp hK
-  have hopen := isOpen_setOfPred_smul_mem_expDomain
-    (fun t : K ↦ γ t) (fun t ↦ V t) isOpen_univ (continuousOn_univ.mpr hV.domRestrict)
-  simp only [mem_univ, true_and] at hopen
-  have h := isCompact_univ.eventually_forall_of_forall_eventually
-    (x₀ := (0 : ℝ)) (P := fun s (t : K) ↦ s • V t ∈ expDomain I M (γ t))
-    (fun (t : K) _ ↦ hopen.mem_nhds (by simp))
-  filter_upwards [h] with s hs t ht
-  exact hs ⟨t, ht⟩ (mem_univ _)
-
-/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
-theorem eventually_forall_unitInterval_smul_mem_expDomain {γ : X → M}
-    {V : ∀ t, TangentSpace I (γ t)} {K : Set X} (hK : IsCompact K)
-    (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) K) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ K,
-      (u * s) • V t ∈ expDomain I M (γ t) := by
-  filter_upwards [eventually_forall_smul_mem_expDomain γ V hK hV] with s hs u hu t ht
-  rw [← smul_smul]
-  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
-
-end
 
 end
 

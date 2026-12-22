@@ -262,8 +262,8 @@ theorem eventually_joined_exponentialVariation
         (∀ t : unitInterval, ℓ (TauCeti.unitToCircle t) =
           TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ)) ∧
         Joined (loopOfClosedCurve γ hγcont hγ1) ℓ := by
-  filter_upwards [eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V)
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hVsmooth] with s hs
+  filter_upwards [isCompact_Icc.eventually_forall_unitInterval_smul_mem_expDomain hVsmooth]
+    with s hs
   have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
     smul_mem_expDomain_of_forall_unitInterval hs
   have hcont := continuousOn_exponentialVariation_Icc hVsmooth hsmul

@@ -336,7 +336,7 @@ theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (h
 end
 
 variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] [T2Space M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The Riemannian length of the differential of the exponential map, applied to a fixed tangent
 vector `w`, is smooth on any normal domain, where that differential is injective. -/
@@ -347,8 +347,8 @@ theorem contDiffOn_norm_angular_riemannianExp {w : TangentSpace I p}
   rcases eq_or_ne w 0 with rfl | hw
   · exact (contDiffOn_const (c := (0 : ℝ))).congr fun z _ ↦
       (congrArg norm (map_zero _)).trans norm_zero
-  have hinner := (contDiffOn_inner_angular_riemannianExp (I := I) p w).mono
-    h.subset_expDomain
+  have hinner := h.isLocalDiffeomorphOn.contMDiffOn.contDiffOn_inner_mfderiv
+    (m := ∞) (by simp) h.isOpen w w
   have hsqrt := hinner.sqrt fun z hz ↦ by
     rw [real_inner_self_eq_norm_sq]
     exact pow_ne_zero 2 (norm_ne_zero_iff.mpr (fun hzero ↦ hw
@@ -716,6 +716,7 @@ theorem mem_radialGeodesicHomotopyDomain_iff {q : M} {U : Set (TangentSpace I q)
       p.2 ∈ riemannianExp I M q '' U ∧ p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q :=
   Iff.rfl
 
+@[simp]
 theorem radialGeodesicHomotopy_one_left {q : M} {U : Set (TangentSpace I q)} {x : M}
     (hx : x ∈ riemannianExp I M q '' U) :
     radialGeodesicHomotopy I M q U (1, x) = x := by

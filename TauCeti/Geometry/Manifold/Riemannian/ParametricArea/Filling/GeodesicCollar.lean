@@ -95,6 +95,7 @@ theorem geodesicCollar_apply_of_ne_zero (r : ℝ) (u v : sphere (0 : F) 1 → M)
     ((2 * ‖x‖ - 1) • riemannianLog I M (u p) (ball 0 r) (v p))) (hdir _)
 
 /-- The outer trace evaluates to the second sphere map at a point in the exponential image. -/
+@[simp]
 theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1 → M)
     (p : sphere (0 : F) 1) (hp : v p ∈ riemannianExp I M (u p) '' ball 0 r) :
     geodesicCollar I r u v p = v p := by

@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 # The smooth geodesic flow
 
 For a boundaryless model the geodesic spray of a smooth finite-dimensional Riemannian manifold
-has a local family of integral curves depending smoothly on the initial tangent vector and time.
+has a local family of integral curves through states near `z`. The family is jointly smooth
+at the central pair `(z, 0)`.
 Projecting to the manifold gives a geodesic for each nearby initial state on a common open time
 neighbourhood.
 
@@ -25,8 +26,8 @@ are then jointly smooth on that domain.
 
 ## Main results
 
-* `TauCeti.Manifold.exists_contMDiffAt_localGeodesicFlow`: local spray trajectories form a
-  jointly smooth family, and their base projections have the prescribed geodesic initial data.
+* `TauCeti.Manifold.exists_contMDiffAt_localGeodesicFlow`: the family of local spray trajectories
+  is jointly smooth at `(z, 0)`. Its projections have the prescribed geodesic initial data.
 * `TauCeti.Manifold.maximalIntegralCurveFlowDomain_geodesicSpray`: the domain of the
   geodesic flow consists of the pairs `(z, t)` with `t` in the maximal geodesic interval of `z`.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_geodesicInterval`: this domain is open in `TM × ℝ`.

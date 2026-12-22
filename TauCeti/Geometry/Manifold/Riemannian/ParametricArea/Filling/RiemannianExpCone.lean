@@ -81,6 +81,7 @@ theorem riemannianExpCone_smul_coe (p : M) (U : Set (TangentSpace I p))
 
 /-- The cone restricts to the loop on the unit circle whenever the loop lies in
 `riemannianExp I M p '' U`. -/
+@[simp]
 theorem riemannianExpCone_coe {p : M} {U : Set (TangentSpace I p)}
     {γ : sphere (0 : ℂ) 1 → M}
     (hγ : ∀ z, γ z ∈ riemannianExp I M p '' U) (z : sphere (0 : ℂ) 1) :

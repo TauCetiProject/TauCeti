@@ -37,12 +37,16 @@ estimates for `J`-holomorphic curves with boundary on `L` are written.
   Since `dι_y (T_y N)` is maximal totally real, this is the bijective doubled frame
   (`TauCeti.IsMaximalTotallyReal.bijective_coprod`), so the differential is invertible
   (`TauCeti.ContMDiffAlmostComplexStructure.isInvertible_mfderiv_normalExp_zeroSection`).
-* **Tube coordinates.** Hence the tube is a local diffeomorphism at every point of the zero section
-  (`TauCeti.ContMDiffAlmostComplexStructure.isLocalDiffeomorphAt_normalExp_zeroSection`), and it is
-  a diffeomorphism from an open neighbourhood of the whole zero section onto an open neighbourhood
-  of `L` inside any prescribed one
+* **Tube coordinates.** Suppose `M` and `N` are smooth finite-dimensional boundaryless manifolds,
+  `M` is Hausdorff with a smooth metric, `J` is `C^m` with `1 ≤ m` and `ι` is `C^(m + 1)`. For a
+  maximal totally real map of half the ambient dimension, the candidate tube map is then a
+  `C^m` local diffeomorphism at every point of the zero section
+  (`TauCeti.ContMDiffAlmostComplexStructure.isLocalDiffeomorphAt_normalExp_zeroSection`).
+  If `M` is second countable, `N` nonempty and `ι` a totally real embedding, the map restricts
+  to a `C^m` diffeomorphism from an open neighbourhood of the whole zero section onto an
+  open neighbourhood of `L` inside any prescribed one
   (`TauCeti.ContMDiffAlmostComplexStructure.exists_partialDiffeomorph_normalExp_subset`). For a
-  fibre metric on `TN` this neighbourhood can be taken to be an open disc bundle of positive
+  continuous fibre metric on `TN` this neighbourhood can be an open disc bundle of positive
   smooth radius
   (`TauCeti.ContMDiffAlmostComplexStructure.exists_partialDiffeomorph_normalExp_norm_lt_subset`).
   Neither compactness nor closedness of `L` is needed.
@@ -86,9 +90,10 @@ variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The **`J`-normal exponential** of a map `ι : N → M`: the tangent vector `v` at `y` goes to
 `exp_{ι y} (J dι_y v)`, the ambient exponential of its image under `J ∘ dι_y`. For a totally real
-embedding `ι` the vectors `J dι_y v` span a complement of the tangent image of `ι`, and this map
-parametrizes a tube around the submanifold `ι (N)`. For a boundaryless model and a `C²` metric,
-outside its natural domain
+embedding the vectors `J dι_y v` span a complement of the tangent image, making this a candidate
+tube parametrization. For the coordinate theorem with smooth ambient metric, see
+`TauCeti.ContMDiffAlmostComplexStructure.exists_partialDiffeomorph_normalExp_subset`.
+For a boundaryless model and a `C²` metric, outside its natural domain
 (`TauCeti.ContMDiffAlmostComplexStructure.normalExpDomain`) it takes the base point `ι y` as a junk
 value, following `TauCeti.Manifold.riemannianExp`. -/
 def normalExp (p : TangentBundle I' N) : M :=

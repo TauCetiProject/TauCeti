@@ -177,7 +177,8 @@ theorem injectivityRadiusAt_riemannianExp_le_enorm_add_enorm_div_two_of_riemanni
   have hne' : ¬ EqOn (fun t : ℝ ↦ riemannianExp I M p (t • v))
       (fun t : ℝ ↦ riemannianExp I M p (t • w)) (Icc 0 1) := by
     intro heq
-    exact hne (eq_of_eqOn_riemannianExp_smul zero_lt_one heq)
+    exact hne (eq_of_eqOn_riemannianExp_smul
+      (uniqueDiffOn_Icc zero_lt_one 0 (left_mem_Icc.mpr zero_le_one)) heq)
   have h := hγ.injectivityRadiusAt_end_le_pathELength_add_pathELength_div_two
     hη zero_lt_one (by simp [riemannianExp_zero]) (by simpa using he) hne'
   simpa [pathELength_riemannianExp_smul_of_mem_geodesicInterval zero_mem_geodesicInterval h1v,
