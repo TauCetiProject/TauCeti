@@ -105,6 +105,12 @@ theorem cancelBaseChange'_tmul (t : T) (s : S) (a : A) :
     cancelBaseChange' R S A T (t ⊗ₜ[S] (s ⊗ₜ[R] a)) = (s • t) ⊗ₜ[R] a :=
   insertBaseChange_symm_tmul t s a
 
+/-- The inverse of `cancelBaseChange'` places a unit in the middle factor. -/
+@[simp]
+theorem cancelBaseChange'_symm_tmul (t : T) (a : A) :
+    (cancelBaseChange' R S A T).symm (t ⊗ₜ[R] a) = t ⊗ₜ[S] ((1 : S) ⊗ₜ[R] a) :=
+  (AlgEquiv.symm_apply_eq _).2 (by rw [cancelBaseChange'_tmul, one_smul])
+
 end Commutative
 
 end Algebra.TensorProduct
