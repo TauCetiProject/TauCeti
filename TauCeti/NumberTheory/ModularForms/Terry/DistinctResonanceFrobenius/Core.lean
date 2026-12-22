@@ -75,7 +75,7 @@ private def matrixMulVecRightCLM (c : Fin d → ℂ) :
       change ‖M *ᵥ c‖ ≤ ‖c‖ * ‖M‖
       simpa only [mul_comm] using Matrix.linfty_opNorm_mulVec M c
 /-- Apply a matrix-valued derivative to a fixed vector on the right. -/
-theorem HasDerivAt.mulVec_const {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+theorem _root_.HasDerivAt.mulVec_const {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
     {Y' : Matrix (Fin d) (Fin d) ℂ} {z : ℂ} (hY : HasDerivAt Y Y' z)
     (c : Fin d → ℂ) :
     FinHasDerivAt (fun w => Y w *ᵥ c) (Y' *ᵥ c) z := by
@@ -83,13 +83,13 @@ theorem HasDerivAt.mulVec_const {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
   change FinHasDerivAt (fun w => Y w *ᵥ c) (Y' *ᵥ c) z at h
   exact h
 /-- Project a matrix-valued derivative to one fixed column. -/
-theorem HasDerivAt.matrixColumn {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
+theorem _root_.HasDerivAt.matrixColumn {Y : ℂ → Matrix (Fin d) (Fin d) ℂ}
     {Y' : Matrix (Fin d) (Fin d) ℂ} {z : ℂ} (hY : HasDerivAt Y Y' z) (j : Fin d) :
     FinHasDerivAt (fun w i => Y w i j) (fun i => Y' i j) z := by
   change FinHasDerivAt (fun w => (Y w).col j) (Y'.col j) z
   simpa only [Matrix.mulVec_single_one] using HasDerivAt.mulVec_const hY (Pi.single j 1)
 /-- Read one entry of an operator-norm analytic matrix curve. -/
-private theorem AnalyticAt.matrixEntry {B : ℂ → Matrix (Fin d) (Fin d) ℂ} {z : ℂ}
+private theorem analyticAt_matrixEntry {B : ℂ → Matrix (Fin d) (Fin d) ℂ} {z : ℂ}
     (hB : AnalyticAt ℂ B z) (i j : Fin d) : AnalyticAt ℂ (fun w => B w i j) z := by
   have hp := ((Matrix.ofContinuousLinearEquiv ℂ).symm.analyticAt _).comp hB
   simp only [Function.comp_def, Matrix.coe_ofContinuousLinearEquiv_symm] at hp
@@ -115,8 +115,8 @@ private theorem analyticAt_matrix_mul {B C : ℂ → Matrix (Fin d) (Fin d) ℂ}
     | empty => exact analyticAt_const
     | @insert k s hk ih =>
       simp only [Finset.sum_insert hk]
-      exact ((AnalyticAt.matrixEntry hB i k).mul
-        (AnalyticAt.matrixEntry hC k j)).add ih
+      exact ((analyticAt_matrixEntry hB i k).mul
+        (analyticAt_matrixEntry hC k j)).add ih
   simpa [Matrix.mul_apply] using hs Finset.univ
 /-- The residual formulation gives the actual differential equation eventually near the germ
 point. -/
@@ -154,7 +154,7 @@ theorem IsMatrixSolutionGerm.eventuallyEq_of_eq
   have hAcont : ∀ i k : Fin d,
       ContinuousOn (fun z => A z i k) (Metric.eball a r) := by
     intro i k z hz
-    exact (AnalyticAt.matrixEntry (hA z (hball hz).2.2) i k).continuousAt.continuousWithinAt
+    exact (analyticAt_matrixEntry (hA z (hball hz).2.2) i k).continuousAt.continuousWithinAt
   have hcol (j : Fin d) :
       Set.EqOn (fun z i => Y z i j) (fun z i => Z z i j) (Metric.eball a r) := by
     apply Metric.isOpen_eball.eqOn_of_hasDerivAt_clm_apply (convex_eball a r).isPreconnected
@@ -964,7 +964,7 @@ power of `q` extends analytically across zero. -/
     ∀ q : ℂ, q ≠ 0 → f q = (q ^ N)⁻¹ * g q
 
 /-- A germ analytic at zero has an empty (hence finite) principal part. -/
-theorem AnalyticAt.hasFinitePrincipalPart {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
+theorem _root_.AnalyticAt.hasFinitePrincipalPart {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
     HasFinitePrincipalPart f := by
   exact ⟨0, f, hf, by simp⟩
 

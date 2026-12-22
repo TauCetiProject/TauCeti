@@ -78,7 +78,7 @@ theorem IsDiagonalizableResidue.maxGenEigenspace_eq_eigenspace
 /-- Adding a scalar operator translates, but does not otherwise change, the maximal generalized
 eigenspaces.  This is the native bridge from the shifted residue acting on a Levelt graded piece
 back to the spectrum of the original residue. -/
-theorem Module.End.maxGenEigenspace_add_smul_one
+theorem _root_.Module.End.maxGenEigenspace_add_smul_one
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     (f : Module.End ℂ V) (c μ : ℂ) :
     Module.End.maxGenEigenspace (f + c • (1 : Module.End ℂ V)) μ =
