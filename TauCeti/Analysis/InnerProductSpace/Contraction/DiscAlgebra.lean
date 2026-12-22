@@ -64,38 +64,22 @@ private theorem discAlgebraCalculusCLM_aeval_coord {V : H →L[ℂ] H} (hV : ‖
 private theorem discAlgebraCalculusCLM_mul {V : H →L[ℂ] H} (hV : ‖V‖ ≤ 1)
     (f g : discAlgebra 0 1) :
     discAlgebraCalculusCLM V (f * g) =
-      discAlgebraCalculusCLM V f * discAlgebraCalculusCLM V g := by
-  have hpoly : ∀ (p : ℂ[X]) (g : discAlgebra 0 1),
-      discAlgebraCalculusCLM V (Polynomial.aeval (R := ℂ) (coord 0 1) p * g) =
-        discAlgebraCalculusCLM V (Polynomial.aeval (R := ℂ) (coord 0 1) p) *
-          discAlgebraCalculusCLM V g := by
-    intro p
-    refine (denseRange_aeval_coord 0 1).induction ?_ ?_
-    · rintro _ ⟨q, rfl⟩
+      discAlgebraCalculusCLM V f * discAlgebraCalculusCLM V g :=
+  (denseRange_aeval_coord 0 1).induction_on₂
+    (isClosed_eq (by fun_prop) (by fun_prop))
+    (fun p q => by
       rw [← map_mul, discAlgebraCalculusCLM_aeval_coord hV, discAlgebraCalculusCLM_aeval_coord hV,
-        discAlgebraCalculusCLM_aeval_coord hV, map_mul]
-    · exact isClosed_eq (by fun_prop) (by fun_prop)
-  refine (denseRange_aeval_coord 0 1).induction ?_ ?_ f
-  · rintro _ ⟨p, rfl⟩
-    exact hpoly p g
-  · exact isClosed_eq (by fun_prop) (by fun_prop)
+        discAlgebraCalculusCLM_aeval_coord hV, map_mul])
+    f g
 
 /-- **Disc-algebra functional calculus** for a contraction `V` on a complex Hilbert space `H`:
 the unique continuous unital `ℂ`-algebra homomorphism `TauCeti.discAlgebra 0 1 →ₐ[ℂ] (H →L[ℂ] H)`
 extending polynomial evaluation `p ↦ Polynomial.aeval V p`. -/
 noncomputable def discAlgebraCalculus (V : H →L[ℂ] H) (hV : ‖V‖ ≤ 1) :
-    discAlgebra 0 1 →ₐ[ℂ] (H →L[ℂ] H) where
-  toFun := discAlgebraCalculusCLM V
-  map_one' := by
-    have h1 : (1 : discAlgebra 0 1) = Polynomial.aeval (R := ℂ) (coord 0 1) 1 := by simp
-    rw [h1, discAlgebraCalculusCLM_aeval_coord hV, map_one]
-  map_mul' := discAlgebraCalculusCLM_mul hV
-  map_zero' := map_zero _
-  map_add' := map_add _
-  commutes' c := by
-    have hc : algebraMap ℂ (discAlgebra 0 1) c =
-        Polynomial.aeval (R := ℂ) (coord 0 1) (Polynomial.C c) := by simp
-    rw [hc, discAlgebraCalculusCLM_aeval_coord hV, Polynomial.aeval_C]
+    discAlgebra 0 1 →ₐ[ℂ] (H →L[ℂ] H) :=
+  AlgHom.ofLinearMap (discAlgebraCalculusCLM V).toLinearMap
+    (by simpa using discAlgebraCalculusCLM_aeval_coord hV 1)
+    (discAlgebraCalculusCLM_mul hV)
 
 /-- The disc-algebra functional calculus agrees with `Polynomial.aeval V` on polynomials. -/
 @[simp]
