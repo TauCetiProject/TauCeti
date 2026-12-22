@@ -244,12 +244,7 @@ theorem IsOrder.exists_basis_zero_eq_one [IsPrincipalIdealRing R] {n : ℕ}
   have := isOrder_iff_isFullLattice.1 h
   have : Module.Finite R Λ := h.finite
   -- `Λ` is torsion-free, as an `R`-submodule of the `F`-vector space `E`
-  have : IsTorsionFree R Λ := .of_smul_eq_zero fun r x hrx => by
-    have hx := congrArg (fun y : Λ => (y : E)) hrx
-    simp only [Subalgebra.coe_smul, ZeroMemClass.coe_zero] at hx
-    rw [← algebraMap_smul F r (x : E), smul_eq_zero,
-      map_eq_zero_iff _ (IsFractionRing.injective R F), ZeroMemClass.coe_eq_zero] at hx
-    exact hx
+  have : IsTorsionFree R E := .trans_faithfulSMul R F E
   refine Module.Free.exists_basis_zero_eq_one ?_
   rw [← hn]
   exact Submodule.IsFullLattice.finrank_eq F (Subalgebra.toSubmodule Λ)
