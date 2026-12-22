@@ -8,14 +8,19 @@ module
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import Mathlib.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
-# Rademacher bounds on Bochner spaces
+# Steinhaus moments and Rademacher bounds on Bochner spaces
 
 Rademacher bounds tested on vectors also control the corresponding diagonal action on
 functions, with the same exponent in the spatial and phase variables. These estimates
 allow operator-valued coefficients to be inserted into randomized Fourier estimates.
 The phases may use any invariant probability measure on the unit circle.
+
+The spatial error between the Steinhaus moments of two families is bounded by the sum
+of their coordinate errors. This allows randomized estimates to pass through spatial
+`Lᵖ` approximations, independently of the phase exponent.
 
 ## References
 
@@ -76,5 +81,30 @@ theorem RadBound.eLpNorm_sum_apply_prod_le [MeasurableSpace S] {σ : Measure S}
     eLpNorm_prod_eq_eLpNorm_eLpNorm hright, ← eLpNorm_const_mul_ennreal hright.eLpNorm_prod_right]
   exact eLpNorm_mono_eNorm_ae hleft.eLpNorm_prod_right
     (.of_forall fun x ↦ by simpa only [eNorm_eq_self] using h.eLpNorm_sum_le A hA (fun i ↦ f i x))
+
+/-- Spatial `Lᵠ` errors of Steinhaus moments are controlled by the sum of the coordinate
+errors. The phase exponent and the spatial exponent can differ, and both are at least one. -/
+theorem eLpNorm_sub_steinhausMoment_le_sum {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {p : ℝ} (hp : 1 ≤ p) {q : ℝ≥0∞} (hq : 1 ≤ q)
+    {n : ℕ} (d e : Fin n → Ω → X)
+    (hd : ∀ i, AEStronglyMeasurable (d i) μ)
+    (he : ∀ i, AEStronglyMeasurable (e i) μ) :
+    eLpNorm (fun ω ↦ steinhausMoment p (fun i ↦ d i ω) -
+      steinhausMoment p (fun i ↦ e i ω)) q μ ≤
+        ∑ i, eLpNorm (d i - e i) q μ := by
+  have hm := continuous_steinhausMoment (E := X) hp n
+  have hmeas := (hm.comp_aestronglyMeasurable (.of_eval hd)).sub
+    (hm.comp_aestronglyMeasurable (.of_eval he))
+  calc
+    _ ≤ eLpNorm (fun ω ↦ ∑ i, ‖d i ω - e i ω‖) q μ :=
+      eLpNorm_mono_ae_real hmeas (.of_forall fun ω ↦
+        (abs_steinhausMoment_sub_le hp _ _).trans
+          (steinhausMoment_le_sum_norm _))
+    _ ≤ ∑ i, eLpNorm (fun ω ↦ ‖d i ω - e i ω‖) q μ := by
+      simpa only [← Finset.sum_fn] using
+        (eLpNorm_sum_le (μ := μ) (f := fun i ω ↦ ‖d i ω - e i ω‖)
+          (s := Finset.univ) hq)
+    _ = ∑ i, eLpNorm (d i - e i) q μ := by
+      exact Finset.sum_congr rfl fun i _ ↦ eLpNorm_norm (d i - e i) ((hd i).sub (he i))
 
 end TauCeti
