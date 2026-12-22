@@ -8,7 +8,6 @@ module
 public import Mathlib.Order.BoundedOrder.Basic
 public import Mathlib.Order.Monotone.Defs
 public import Mathlib.Data.Int.Order.Basic
-import Mathlib.Order.BoundedOrder.Monotone
 
 /-!
 # The two-step filtration of an element

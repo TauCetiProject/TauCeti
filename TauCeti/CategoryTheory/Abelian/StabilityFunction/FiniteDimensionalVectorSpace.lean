@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 
 /-!

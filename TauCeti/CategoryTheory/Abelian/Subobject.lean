@@ -38,6 +38,7 @@ of a subquotient back to the ambient object.
   `kernelSubobject p ⊔ imageSubobject f = ⊤`.
 * `CategoryTheory.ShortComplex.Exact.mk_f_eq_kernelSubobject`: for an exact short complex whose
   first map is a monomorphism, the subobject represented by that map is the kernel of the second.
+  This holds in every preadditive balanced category.
 * `CategoryTheory.ShortComplex.Exact.imageSubobject_comp_inv_eq_kernelSubobject_hom_comp`: the
   exactness of a short complex, as an equality of subobjects, transported along an isomorphism
   `A ≅ S.X₂`.

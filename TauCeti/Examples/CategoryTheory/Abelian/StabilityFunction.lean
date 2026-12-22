@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Abelian
-public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.FiniteDimensionalVectorSpace
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 public import TauCeti.RepresentationTheory.Quiver.Representation.StabilityFunction
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
@@ -29,11 +28,11 @@ import TauCeti.Order.TwoStepFiltration
   `R`, in any universe in which the ring is small. Nor is it a weak stability function
   (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
-  (`TauCeti.Quiver.Kronecker.FinDimRep`, with `Unit` as the type of arrows), a stability function is
-  determined by its values on the simple representations `S₁` and `S₂` at the source and the target,
-  as `Z(M) = d₁ Z(S₁) + d₂ Z(S₂)` for a representation with dimension vector `(d₁, d₂)`
-  (`TauCeti.quiverRepStabilityFunction`). Write `P₁` for the projective at the source, with
-  dimension vector `(1, 1)`.
+  (`TauCeti.Quiver.Kronecker.FinDimRep`, with `Unit` as the type of arrows), two complex numbers
+  `z₁` and `z₂` of positive argument give the stability function `Z(M) = d₁ z₁ + d₂ z₂`, for a
+  representation `M` with dimension vector `(d₁, d₂)` (`TauCeti.quiverRepStabilityFunction`). So
+  `Z(S₁) = z₁` and `Z(S₂) = z₂` for the simple representations `S₁` and `S₂` at the source and the
+  target. Write `P₁` for the projective at the source, with dimension vector `(1, 1)`.
 * For `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i` (`stableCharge`), the phases are
   `φ(S₂) = 1/4 < φ(P₁) = 1/2 < φ(S₁) = 3/4` (`phase_stableCharge`), and `P₁` is semistable
   (`isSemistable_stableCharge_projSrc`): a subrepresentation of `P₁` has `d₁ ≤ d₂`

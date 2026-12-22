@@ -60,8 +60,9 @@ two universes. For `P₁` the field is in `max w x`, for an independent universe
 universe above `w`. This is the restriction of
 `TauCeti.RepresentationTheory.Quiver.Representation.Comparison`: the vertex spaces of `P₁` are built
 on paths and those of `S₁` on the field. Lean finds `x` when `A : Type`. For arrows in a higher
-universe it has to be given: for `k : Type 1` and `A : Type 1`, write `projSrc.{1, 0} k A`, the
-universes being that of the arrows and `x`.
+universe it may not be determined by the universe of the field, and has to be given: for
+`k : Type 1` and `A : Type 1`, write `projSrc.{1, 0} k A`, the universes being that of the arrows
+and `x`.
 -/
 
 public section
@@ -144,10 +145,11 @@ instance : Projective (projSrc k A) :=
     infer_instance)
 
 /-- **`P₁` is indecomposable** in `FinDimRep k A`. Among all representations this is
-`TauCeti.indecomposable_indecProjRep_of_isAcyclic`. The proof is that of the forward direction of
-`TauCeti.FGModuleCat.indecomposable_obj_iff`, for representations in place of modules: the inclusion
-of the subcategory is additive and fully faithful, so it reflects indecomposability. -/
+`TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
 theorem indecomposable_projSrc : Indecomposable (projSrc k A) := by
+  -- as in the forward direction of `TauCeti.FGModuleCat.indecomposable_obj_iff`, for representations
+  -- in place of modules: the inclusion of the subcategory is additive and fully faithful, so it
+  -- reflects indecomposability
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (ObjectProperty.ι (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A)))
   refine (ObjectProperty.ι _).indecomposable_of_indecomposable_obj_of_reflects_isZero_retract ?_
