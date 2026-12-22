@@ -155,18 +155,16 @@ theorem path_f_eq_none_iff :
   Set.optionRestrict_eq_none_iff
 
 /-- Forgetting that the endpoint is in the weight lattice turns `eᵢ` into the raising operator. -/
-theorem map_val_path_e :
-    ((path hr hF).e i π).map Subtype.val = raise (F i) (r (D.root i)) π.val := by
-  cases h : (path hr hF).e i π with
-  | none => rw [path_e_eq_none_iff.1 h, Option.map_none]
-  | some σ => rw [path_e_eq_some_iff.1 h, Option.map_some]
+@[simp]
+theorem unattach_path_e :
+    ((path hr hF).e i π).unattach = raise (F i) (r (D.root i)) π.val :=
+  Set.unattach_optionRestrict _
 
 /-- Forgetting that the endpoint is in the weight lattice turns `fᵢ` into the lowering operator. -/
-theorem map_val_path_f :
-    ((path hr hF).f i π).map Subtype.val = lower (F i) (r (D.root i)) π.val := by
-  cases h : (path hr hF).f i π with
-  | none => rw [path_f_eq_none_iff.1 h, Option.map_none]
-  | some σ => rw [path_f_eq_some_iff.1 h, Option.map_some]
+@[simp]
+theorem unattach_path_f :
+    ((path hr hF).f i π).unattach = lower (F i) (r (D.root i)) π.val :=
+  Set.unattach_optionRestrict _
 
 variable (hr hF) in
 /-- **The crystal of paths is seminormal.** -/
@@ -237,9 +235,12 @@ theorem path_f_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
     rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_lt_coe, lt_add_iff_pos_right,
       ← sub_pos (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_pos]
   refine Option.map_injective Subtype.val_injective ?_
-  rw [map_val_path_f, Submonoid.coe_mul, lower_mul ⟨n, hn⟩, tensor_f]
-  simp only [hiff, ← map_val_path_f (hr := hr) (hF := hF)]
-  split_ifs <;> simp [Option.map_map, Function.comp_def]
+  change Option.unattach _ = Option.unattach _
+  rw [unattach_path_f, Submonoid.coe_mul, lower_mul ⟨n, hn⟩, tensor_f]
+  simp only [hiff, ← unattach_path_f (hr := hr) (hF := hF)]
+  split_ifs
+  · cases (path hr hF).f i π <;> simp
+  · cases (path hr hF).f i π' <;> simp
 
 /-- **The tensor product rule for raising a concatenation**, when the minimal heights of the two
 paths differ by an integer. -/
@@ -252,9 +253,12 @@ theorem path_e_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
     rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_le_coe, le_add_iff_nonneg_right,
       ← sub_nonneg (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_nonneg_iff]
   refine Option.map_injective Subtype.val_injective ?_
-  rw [map_val_path_e, Submonoid.coe_mul, raise_mul ⟨n, hn⟩, tensor_e]
-  simp only [hiff, ← map_val_path_e (hr := hr) (hF := hF)]
-  split_ifs <;> simp [Option.map_map, Function.comp_def]
+  change Option.unattach _ = Option.unattach _
+  rw [unattach_path_e, Submonoid.coe_mul, raise_mul ⟨n, hn⟩, tensor_e]
+  simp only [hiff, ← unattach_path_e (hr := hr) (hF := hF)]
+  split_ifs
+  · cases (path hr hF).e i π <;> simp
+  · cases (path hr hF).e i π' <;> simp
 
 end Path
 
