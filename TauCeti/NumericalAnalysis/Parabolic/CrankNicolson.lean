@@ -44,11 +44,11 @@ the representation `w` and the equation at the midpoint `t = (n + 1/2) k`, `θ` 
 Crank–Nicolson method with forcing `-k⁻¹ ω n`, where, with `a = nk`, `b = (n + 1) k` and
 `m = (n + 1/2) k`,
 `ω n = ι (Ru b - Ru a) - k ι u'(m) + k ((w a + w b) / 2 - w m)`. The stability of the
-θ-scheme for `θ ≥ 1/2` (`TauCeti.IsThetaSchemeSolution.enorm_map_sub_le_add_sum`) gives
+θ-scheme for `θ ≥ 1/2` (`TauCeti.IsThetaSchemeSolution.eNorm_map_sub_le_add_sum`) gives
 `‖ι (θ n)‖ ≤ ‖ι (θ 0)‖ + ∑_{j < n} ‖ω j‖`. The defect splits into three parts:
 
 * the increment of `ι (Ru - u)` over `[a, b]`, bounded by `∫ ‖ι (Rdu - u')‖`
-  (`TauCeti.enorm_sub_le_lintegral_of_isRitzProjection`);
+  (`TauCeti.eNorm_sub_le_lintegral_of_isRitzProjection`);
 * the consistency error of the midpoint derivative, `ι u b - ι u a - k ι u'(m)`, bounded by
   `(k² / 8) ∫ ‖u3‖` (`TauCeti.eNorm_sub_sub_smul_add_div_two_le_mul_lintegral`);
 * `k` times the trapezoidal average of `w` against its midpoint value, bounded by
@@ -120,7 +120,7 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- The defect of the Ritz projections in one Crank–Nicolson step from `a` to `a + k` is bounded
 by the integrated Ritz defect of `u'`, `k² / 8` times the integral of `‖u3‖` and `k² / 4` times
 the integral of `‖w2‖`. -/
-private theorem enorm_defect_le [FiniteDimensional ℝ S]
+private theorem eNorm_defect_le [FiniteDimensional ℝ S]
     (hnd : ∀ r ∈ S, (∀ χ ∈ S, A r χ = 0) → r = 0) {u Ru Rdu : ℝ → V}
     {u2 u3 w w1 w2 : ℝ → H} (hu : DifferentiableOn ℝ u (Ici 0))
     (hu2 : ∀ t ∈ Ici (0 : ℝ),
@@ -146,7 +146,7 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
       ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Icc a (a + k)) s :=
     fun s h ↦ (hφ s (hs s h)).mono fun x hx ↦ hs x hx
   -- The increment of the Ritz defect `ι (Ru - u)`.
-  have hρ := enorm_sub_le_lintegral_of_isRitzProjection (ι := ι) hnd hab
+  have hρ := eNorm_sub_le_lintegral_of_isRitzProjection (ι := ι) hnd hab
     (fun s h ↦ (hus s (hs s h)).mono fun x hx ↦ hs x hx) (fun s h ↦ hR s (hs s h))
     fun s h ↦ hRd s (hs s h)
   -- The consistency error of the midpoint derivative of `ι ∘ u`.
@@ -197,23 +197,17 @@ theorem crankNicolson_error_le [FiniteDimensional ℝ S]
       ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ s in Icc 0 (n * k), ‖u3 s‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ := by
   -- `U n - Ru (n k)` is bounded by the sum of the defects of the Ritz projections.
-  have hθ := hU.enorm_map_sub_le_add_sum
+  have hθ := hU.eNorm_map_sub_le_add_sum
     (hu.isThetaSchemeSolution_half_of_isRitzProjection hk hw hR) (le_refl _) hnn hk n
   simp only [Nat.cast_zero, zero_mul] at hθ
   have hnk (j : ℕ) : 0 ≤ (j : ℝ) * k := mul_nonneg j.cast_nonneg hk
-  -- The integrals over the steps add up to the integral over `[0, n k]`.
-  have hsum (g : ℝ → ℝ≥0∞) : ∑ j ∈ Finset.range n, ∫⁻ s in Icc (j * k) ((j + 1) * k), g s =
-      ∫⁻ s in Icc 0 (n * k), g s := by
-    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
-      sum_range_setLIntegral_Icc (g := g) (t := fun j : ℕ ↦ (j : ℝ) * k)
-        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk)
-        (fun _ ↦ Real.volume_singleton) n
   have hdef := Finset.sum_le_sum fun j (_ : j ∈ Finset.range n) ↦ by
-    have h := enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd (hnk j) hk
+    have h := eNorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd (hnk j) hk
     rw [show ((j : ℝ) * k + (j * k + k)) / 2 = (j + 1 / 2) * k by ring, ← add_one_mul] at h
     exact h
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hsum,
-    hsum, hsum] at hdef
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+    sum_range_setLIntegral_Icc_natCast_mul, sum_range_setLIntegral_Icc_natCast_mul,
+    sum_range_setLIntegral_Icc_natCast_mul] at hdef
   calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
         rw [← map_add, sub_add_sub_cancel]
     _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _

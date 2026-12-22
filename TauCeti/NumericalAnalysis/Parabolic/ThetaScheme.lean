@@ -40,7 +40,7 @@ chosen sequence.
   `θ ≥ 1/2`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
 * `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`: summed over the steps,
   `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
-* `TauCeti.IsThetaSchemeSolution.enorm_map_sub_le_add_sum`: two solutions whose forcings differ by
+* `TauCeti.IsThetaSchemeSolution.eNorm_map_sub_le_add_sum`: two solutions whose forcings differ by
   `k⁻¹ ω n` satisfy `‖ι (U n - U' n)‖ ≤ ‖ι (U 0 - U' 0)‖ + ∑_{j < n} ‖ω j‖`.
 * `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`,
   `ι (U n - U 0)` has seminorm `0` for every `n`.
@@ -312,7 +312,7 @@ theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S 
 /-- **Stability of the θ-scheme against a perturbed forcing**, for `θ ≥ 1/2`. If `U` solves the
 θ-scheme with forcing `F` and `U'` with forcing `F n + k⁻¹ ω n`, the form `a` is nonnegative on the
 trial space and `0 ≤ k`, then `‖ι (U n - U' n)‖ ≤ ‖ι (U 0 - U' 0)‖ + ∑_{j < n} ‖ω j‖`. -/
-theorem IsThetaSchemeSolution.enorm_map_sub_le_add_sum {ω : ℕ → H}
+theorem IsThetaSchemeSolution.eNorm_map_sub_le_add_sum {ω : ℕ → H}
     (h : IsThetaSchemeSolution ι a S θ k F U)
     (h' : IsThetaSchemeSolution ι a S θ k (fun n ↦ F n + k⁻¹ • ω n) U') (hθ : 1 / 2 ≤ θ)
     (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :

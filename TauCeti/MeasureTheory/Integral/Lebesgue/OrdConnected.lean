@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -29,6 +30,8 @@ integral over their union if the common endpoints are not atoms.
   for `a ≤ b ≤ c` in a linear order, if `μ {b} = 0`.
 * `TauCeti.sum_range_setLIntegral_Icc`: `∑_{j < n} ∫_{[t j, t (j + 1)]} g = ∫_{[t 0, t n]} g` for
   a monotone sequence `t` of non-atoms.
+* `TauCeti.sum_range_setLIntegral_Icc_natCast_mul`: the same for the uniform grid `t j = j k`
+  of a measure on `ℝ` vanishing on singletons.
 -/
 
 public section
@@ -120,5 +123,23 @@ theorem sum_range_setLIntegral_Icc {α : Type*} [LinearOrder α] [TopologicalSpa
   | succ n ih =>
     rw [Finset.sum_range_succ, ih,
       setLIntegral_Icc_add_setLIntegral_Icc (ht n.zero_le) (ht n.le_succ) (hμ n)]
+
+/-- Lower integrals over the steps `[j k, (j + 1) k]`, `j < n`, of a uniform grid of step `k`
+add up to the lower integral over `[0, n k]`, for a measure on `ℝ` vanishing on singletons. (For
+`k < 0` all these intervals but `[0, 0]` are empty.) -/
+theorem sum_range_setLIntegral_Icc_natCast_mul {μ : Measure ℝ} [NullSingletonClass μ]
+    {g : ℝ → ℝ≥0∞} {k : ℝ} (n : ℕ) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Icc (j * k) ((j + 1) * k), g x ∂μ =
+      ∫⁻ x in Icc 0 (n * k), g x ∂μ := by
+  rcases le_or_gt 0 k with hk | hk
+  · simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
+      sum_range_setLIntegral_Icc (μ := μ) (g := g) (t := fun j : ℕ ↦ (j : ℝ) * k)
+        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk)
+        (fun _ ↦ measure_singleton _) n
+  · have h (j : ℕ) : Icc ((j : ℝ) * k) ((j + 1) * k) = ∅ := Icc_eq_empty_of_lt (by linarith)
+    rcases n with _ | n
+    · simp
+    · rw [Icc_eq_empty_of_lt (by push_cast; nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])]
+      simp [h]
 
 end TauCeti
