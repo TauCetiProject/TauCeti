@@ -39,25 +39,32 @@ namespace MeasureTheory.Measure
 variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fintype ι]
   {s A C : ℝ≥0∞}
 
+/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
+complex normed space. -/
+theorem lawNorm_map_ofReal (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
+    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
+  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
+  have : SigmaFinite (μ.map Complex.ofReal) :=
+    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
+  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
+  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
+    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
+  simp only [Function.comp_def, Complex.coe_smul]
+
+/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
+theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
+    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
+  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
+  simpa only [Complex.norm_real] using isUnitLaw_rademacherMeasure.ae_norm_eq_one
+
 -- Randomize a phase tuple by real signs, embedded in the circle.
 private theorem phase_eq_iterated (x : ι → E) :
     lawNorm phaseLaw s x =
       eLpNorm (fun z : ι → ℂ ↦ lawNorm rademacherMeasure s (fun i ↦ z i • x i)) s
         (Measure.pi fun _ ↦ phaseLaw) := by
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
-  have : IsProbabilityMeasure (rademacherMeasure.map Complex.ofReal) :=
-    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
-  have hu : ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
-    apply ae_map_iff hm.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const) |>.2
-    simpa only [Complex.norm_real] using isUnitLaw_rademacherMeasure.ae_norm_eq_one
-  rw [lawNorm_eq_eLpNorm_lawNorm_smul isUnitLaw_phaseLaw.symmetricLaw hu]
-  apply congrArg (fun f ↦ eLpNorm f s (Measure.pi fun _ : ι ↦ phaseLaw))
-  funext z
-  have hsum : Continuous (fun a : ι → ℂ ↦ ∑ i, a i • z i • x i) := by fun_prop
-  have hcast : Measurable (fun a : ι → ℝ ↦ fun i ↦ (a i : ℂ)) := by fun_prop
-  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
-    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
-  simp only [Function.comp_def, RCLike.real_smul_eq_coe_smul (K := ℂ), Complex.coe_algebraMap]
+  simpa only [lawNorm_map_ofReal] using lawNorm_eq_eLpNorm_lawNorm_smul
+    isUnitLaw_phaseLaw.symmetricLaw ae_norm_eq_one_map_ofReal_rademacherMeasure x
 
 /-- A common upper bound on the sign norms of all coordinatewise rotations bounds
 the phase norm. -/

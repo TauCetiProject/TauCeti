@@ -6,23 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm
-public import TauCeti.Probability.Distributions.Rademacher.Realization
+public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.Maximum
 import TauCeti.Probability.RandomSums.Norm.Index
+import TauCeti.Probability.RandomSums.Realization
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 
 /-!
 # Supremum tests for universal moment comparisons
 
-A comparison with real signs at a fixed positive finite moment, valid in every finite complex
-supremum-norm space, bounds the essential supremum of each scalar random sum by the comparison
-multiplier times the maximal norm of its signed sums. Put independent copies of the scalar sum
-on disjoint coordinates. Their signed sums have the same deterministic bound, while their random
-maximum tends in moment norm to the essential supremum of one copy. No integrability or
-boundedness of the scalar law is required.
+A comparison with real signs at a fixed nonzero, possibly infinite, moment exponent, valid in
+every finite complex supremum-norm space, bounds the essential supremum of each scalar random
+sum by the comparison multiplier times the maximal norm of its signed sums. Put independent
+copies of the scalar sum on disjoint coordinates. Their signed sums have the same deterministic
+bound, while their random maximum tends in moment norm to the essential supremum of one copy. No
+integrability or boundedness of the scalar law is required.
 
 ## References
 

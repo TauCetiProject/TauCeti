@@ -20,8 +20,9 @@ coordinate; upper sharpness is already forced by finite complex supremum-norm sp
 statements include laws concentrated at zero and unbounded laws, for which there is no finite
 universal upper multiplier.
 
-These endpoint constants differ from the positive finite moment constants: the lower
-multiplier uses the essential supremum rather than the mean modulus.
+These endpoint constants differ from the finite-moment constants for `1 ≤ p < ∞`, where the
+optimal lower multiplier is `2 * E|Z| / π`: the lower multiplier at the endpoint uses the
+essential supremum rather than the mean modulus.
 
 ## References
 
@@ -45,22 +46,8 @@ equal to the scalar essential supremum. No boundedness assumption on the law is 
 theorem eLpNorm_mul_lawNorm_rademacherMeasure_top_le
     (hν : TauCeti.SymmetricLaw ℂ id ν) (x : ι → E) :
     eLpNorm id ∞ ν * rademacherMeasure.lawNorm ∞ x ≤ ν.lawNorm ∞ x := by
-  let u := rademacherMeasure.map Complex.ofReal
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
-  have : IsProbabilityMeasure u :=
-    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
-  have hu : ∀ᵐ c ∂u, ‖c‖ = 1 := by
-    apply (ae_map_iff hm.aemeasurable
-      (measurableSet_eq_fun measurable_norm measurable_const)).2
-    simpa only [Complex.norm_real] using isUnitLaw_rademacherMeasure.ae_norm_eq_one
-  have heq : u.lawNorm ∞ x = rademacherMeasure.lawNorm ∞ x := by
-    have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
-    have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
-    simp only [lawNorm_def, u]
-    rw [← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
-      eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
-    simp only [Function.comp_def, Complex.coe_smul]
-  simpa only [heq] using eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hν hu x
+  simpa only [lawNorm_map_ofReal] using
+    eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hν ae_norm_eq_one_map_ofReal_rademacherMeasure x
 
 universe u
 
