@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
 public import TauCeti.AlgebraicTopology.CubicalModule.Connection.Basic
 public import TauCeti.AlgebraicTopology.CubicalModule.Refined
 import TauCeti.AlgebraicTopology.DoldKan.HomotopyEquivalence
@@ -45,10 +46,11 @@ identity and zero.
 
 * `TauCeti.CubicalModule.Connection.normalizedBoundary_refineHomotopy_add`: `∂ h + h ∂ = r - 1`.
 * `TauCeti.CubicalModule.Connection.coe_refineCube_two_apply`: on squares, `r x = x - Γ₀ (∂₁⁰ x)`.
-* `TauCeti.CubicalModule.Connection.exists_boundary_eq_sub_of_boundary_eq_zero`: every normalized
-  cycle of positive dimension is homologous to one all of whose faces vanish.
-* `TauCeti.CubicalModule.Connection.coe_refineCube_map`,
-  `TauCeti.CubicalModule.Connection.coe_refineHomotopy_map`: naturality of `r` and `h`.
+* `exists_forall_face_eq_zero_and_boundary_eq_sub_of_boundary_eq_zero`, in the namespace
+  `TauCeti.CubicalModule.Connection`: every normalized cycle of positive dimension is homologous to
+  one all of whose faces vanish.
+* `TauCeti.CubicalModule.Connection.coe_refineCube_naturality`,
+  `TauCeti.CubicalModule.Connection.coe_refineHomotopy_naturality`: naturality of `r` and `h`.
 
 ## References
 
@@ -99,6 +101,19 @@ and in degree `n + 1` the Dold–Kan homotopy of the simplicial module of normal
 def refineHomotopy : (n : ℕ) → A.normalized n →ₗ[R] A.normalized (n + 1)
   | 0 => 0
   | n + 1 => ((homotopyPInftyToId c.normalizedSimplicialModule).hom n (n + 1)).hom
+
+/-- In degree `n + 1`, the projector onto the refined cubes is the Dold–Kan projector `PInfty` of
+the simplicial module of normalized cubes in degree `n`. -/
+theorem refineCube_succ (n : ℕ) :
+    c.refineCube (n + 1) = ((PInfty (X := c.normalizedSimplicialModule)).f n).hom :=
+  (rfl)
+
+/-- In degree `n + 1`, the homotopy is the Dold–Kan homotopy from `PInfty` to the identity of the
+simplicial module of normalized cubes in degree `n`. -/
+theorem refineHomotopy_succ (n : ℕ) :
+    c.refineHomotopy (n + 1) =
+      ((homotopyPInftyToId c.normalizedSimplicialModule).hom n (n + 1)).hom :=
+  (rfl)
 
 @[simp]
 theorem refineCube_zero : c.refineCube 0 = 1 :=
@@ -196,8 +211,8 @@ theorem normalizedBoundary_refineHomotopy_add (n : ℕ) (x : A.normalized (n + 1
 include c in
 /-- Every normalized cycle of positive dimension is homologous to a normalized cube **all of whose
 faces vanish**, namely its image under the projector onto the refined cubes. -/
-theorem exists_boundary_eq_sub_of_boundary_eq_zero {n : ℕ} {x : A.X (n + 1)}
-    (hx : x ∈ A.normalized (n + 1)) (h : A.boundary n x = 0) :
+theorem exists_forall_face_eq_zero_and_boundary_eq_sub_of_boundary_eq_zero {n : ℕ}
+    {x : A.X (n + 1)} (hx : x ∈ A.normalized (n + 1)) (h : A.boundary n x = 0) :
     ∃ y ∈ A.normalized (n + 1), (∀ i ε, A.face i ε y = 0) ∧
       ∃ z ∈ A.normalized (n + 2), A.boundary (n + 1) z = y - x := by
   have hx' : A.normalizedBoundary n ⟨x, hx⟩ = 0 :=
@@ -236,13 +251,14 @@ theorem refinedComplexRetraction_f_apply (n : ℕ) (x : A.normalized n) :
 theorem refinedComplexι_comp_refinedComplexRetraction :
     A.refinedComplexι ≫ c.refinedComplexRetraction = 𝟙 A.refinedComplex := by
   ext n : 1
-  refine ModuleCat.hom_ext (LinearMap.ext fun x : A.refined n ↦ ?_)
+  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  rw [HomologicalComplex.comp_f, HomologicalComplex.id_f, ModuleCat.hom_comp, ModuleCat.hom_id,
+    LinearMap.comp_apply, LinearMap.id_apply]
   refine (congrArg (c.refinedComplexRetraction.f n) (A.refinedComplexι_f_apply n x)).trans ?_
   refine (c.refinedComplexRetraction_f_apply n _).trans (Subtype.ext ?_)
-  have h := c.refineCube_eq_self (x := Submodule.inclusion (A.refined_le_normalized n) x) x.property
-  have h' : (c.refineCube n (Submodule.inclusion (A.refined_le_normalized n) x) : A.X n) = x :=
-    congrArg Subtype.val h
-  exact h'
+  exact (congrArg Subtype.val (c.refineCube_eq_self
+    (x := Submodule.inclusion (A.refined_le_normalized n) x) x.property)).trans
+      (Submodule.coe_inclusion _ _)
 
 /-- The retraction followed by the inclusion of the refined complex is the projector onto the
 refined cubes. -/
@@ -268,18 +284,28 @@ def refinedComplexHomotopy :
     cases n with
     | zero =>
       rw [Homotopy.dNext_zero_chainComplex, zero_add, normalizedComplex_d]
-      refine ModuleCat.hom_ext (LinearMap.ext fun x : A.normalized 0 ↦ ?_)
-      have h : c.refineCube 0 x = A.normalizedBoundary 0 (c.refineHomotopy 0 x) + x := by simp
-      exact (c.refinedComplexRetraction_comp_refinedComplexι_f_apply 0 x).trans h
+      refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+      simp only [HomologicalComplex.id_f, ModuleCat.hom_add, ModuleCat.hom_id, refineHomotopyHom,
+        LinearMap.add_apply, LinearMap.id_apply]
+      have h (x : A.normalized 0) :
+          c.refineCube 0 x = A.normalizedBoundary 0 (c.refineHomotopy 0 x) + x := by simp
+      -- `ModuleCat.hom_comp` does not rewrite the composite of `ofHom`s: its terms are
+      -- `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by unfolding.
+      exact (c.refinedComplexRetraction_comp_refinedComplexι_f_apply 0 x).trans (h x)
     | succ n =>
       rw [Homotopy.dNext_succ_chainComplex, dite_eq_left rfl, eqToHom_refl, Category.comp_id,
         normalizedComplex_d, normalizedComplex_d]
-      refine ModuleCat.hom_ext (LinearMap.ext fun x : A.normalized (n + 1) ↦ ?_)
-      have h : c.refineCube (n + 1) x = c.refineHomotopy n (A.normalizedBoundary n x) +
-          A.normalizedBoundary (n + 1) (c.refineHomotopy (n + 1) x) + x := by
+      refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+      simp only [HomologicalComplex.id_f, ModuleCat.hom_add, ModuleCat.hom_id, refineHomotopyHom,
+        LinearMap.add_apply, LinearMap.id_apply]
+      have h (x : A.normalized (n + 1)) :
+          c.refineCube (n + 1) x = c.refineHomotopy n (A.normalizedBoundary n x) +
+            A.normalizedBoundary (n + 1) (c.refineHomotopy (n + 1) x) + x := by
         rw [add_comm (c.refineHomotopy n _), normalizedBoundary_refineHomotopy_add,
           sub_add_cancel]
-      exact (c.refinedComplexRetraction_comp_refinedComplexι_f_apply (n + 1) x).trans h
+      -- `ModuleCat.hom_comp` does not rewrite the composites of `ofHom`s: their terms are
+      -- `A.normalizedComplex.X _`, equal to `ModuleCat.of R (A.normalized _)` only by unfolding.
+      exact (c.refinedComplexRetraction_comp_refinedComplexι_f_apply (n + 1) x).trans (h x)
 
 @[simp]
 theorem refinedComplexHomotopy_hom_apply (n : ℕ) (x : A.normalized n) :
@@ -317,7 +343,7 @@ include hφ
 
 /-- The projector onto the refined cubes is natural for the morphisms of cubical modules commuting
 with the connections. -/
-theorem coe_refineCube_map (n : ℕ) (x : A.normalized n) :
+theorem coe_refineCube_naturality (n : ℕ) (x : A.normalized n) :
     (c'.refineCube n ⟨φ.f n x, φ.f_mem_normalized x.property⟩ : B.X n) =
       φ.f n (c.refineCube n x) := by
   cases n with
@@ -331,7 +357,7 @@ theorem coe_refineCube_map (n : ℕ) (x : A.normalized n) :
 
 /-- The homotopy from the projector onto the refined cubes to the identity is natural for the
 morphisms of cubical modules commuting with the connections. -/
-theorem coe_refineHomotopy_map (n : ℕ) (x : A.normalized n) :
+theorem coe_refineHomotopy_naturality (n : ℕ) (x : A.normalized n) :
     (c'.refineHomotopy n ⟨φ.f n x, φ.f_mem_normalized x.property⟩ : B.X (n + 1)) =
       φ.f (n + 1) (c.refineHomotopy n x) := by
   cases n with
@@ -349,7 +375,7 @@ theorem refinedComplexRetraction_naturality :
     normalizedComplexFunctor.map φ ≫ c'.refinedComplexRetraction =
       c.refinedComplexRetraction ≫ refinedComplexFunctor.map φ := by
   ext n x
-  exact Subtype.ext (coe_refineCube_map φ hφ n x)
+  exact Subtype.ext (coe_refineCube_naturality φ hφ n x)
 
 end Naturality
 

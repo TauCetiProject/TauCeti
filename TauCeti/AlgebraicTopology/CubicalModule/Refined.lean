@@ -73,6 +73,7 @@ theorem refined_succ (n : ℕ) :
       A.normalized (n + 1) ⊓ ⨅ i : Fin n, LinearMap.ker (A.face i.succ false) :=
   (rfl)
 
+@[simp]
 theorem mem_refined_succ_iff {n : ℕ} {x : A.X (n + 1)} :
     x ∈ A.refined (n + 1) ↔
       x ∈ A.normalized (n + 1) ∧ ∀ i : Fin n, A.face i.succ false x = 0 := by

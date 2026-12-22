@@ -212,30 +212,45 @@ variable {B : CubicalModule.{v} R} {c} {c' : B.Connection} (φ : A ⟶ B)
   (hφ : ∀ {n : ℕ} (i : Fin (n + 1)) (x : A.X (n + 1)),
     c'.conn i (φ.f (n + 1) x) = φ.f (n + 2) (c.conn i x))
 
+/-- The restriction of a morphism of cubical modules to the normalized `(n + 1)`-cubes, as a
+morphism between the `n`-simplices of the simplicial modules of normalized cubes. -/
+private def normalizedSimplicialModuleMapApp (c : A.Connection) (c' : B.Connection) (φ : A ⟶ B)
+    (n : ℕ) : c.normalizedSimplicialModule _⦋n⦌ ⟶ c'.normalizedSimplicialModule _⦋n⦌ :=
+  ModuleCat.ofHom <| (φ.f (n + 1)).restrict fun _ hx ↦ φ.f_mem_normalized hx
+
+private theorem δ_comp_normalizedSimplicialModuleMapApp {n : ℕ} (i : Fin (n + 2)) :
+    c.normalizedSimplicialModule.δ i ≫ normalizedSimplicialModuleMapApp c c' φ n =
+      normalizedSimplicialModuleMapApp c c' φ (n + 1) ≫ c'.normalizedSimplicialModule.δ i := by
+  ext x
+  refine (congrArg ((φ.f (n + 1)).restrict fun _ hx ↦ φ.f_mem_normalized hx)
+    (c.normalizedSimplicialModule_δ_apply i x)).trans ?_
+  refine Eq.trans (Subtype.ext ?_) (c'.normalizedSimplicialModule_δ_apply i _).symm
+  exact (φ.face_f i false x.val).symm
+
+include hφ in
+private theorem σ_comp_normalizedSimplicialModuleMapApp {n : ℕ} (i : Fin (n + 1)) :
+    c.normalizedSimplicialModule.σ i ≫ normalizedSimplicialModuleMapApp c c' φ (n + 1) =
+      normalizedSimplicialModuleMapApp c c' φ n ≫ c'.normalizedSimplicialModule.σ i := by
+  ext x
+  refine (congrArg ((φ.f (n + 2)).restrict fun _ hx ↦ φ.f_mem_normalized hx)
+    (c.normalizedSimplicialModule_σ_apply i x)).trans ?_
+  refine Eq.trans (Subtype.ext ?_) (c'.normalizedSimplicialModule_σ_apply i _).symm
+  exact (hφ i x.val).symm
+
 /-- A morphism of cubical modules commuting with the connection maps induces a **map of simplicial
 modules** of normalized cubes. -/
 def normalizedSimplicialModuleMap :
     c.normalizedSimplicialModule ⟶ c'.normalizedSimplicialModule :=
-  SimplicialObject.homOfFaceDegeneracy
-    (fun n ↦ ModuleCat.ofHom <| (φ.f (n + 1)).restrict fun _ hx ↦ φ.f_mem_normalized hx)
-    (fun {n} i ↦ by
-      ext x
-      refine (congrArg ((φ.f (n + 1)).restrict fun _ hx ↦ φ.f_mem_normalized hx)
-        (c.normalizedSimplicialModule_δ_apply i x)).trans ?_
-      refine Eq.trans (Subtype.ext ?_) (c'.normalizedSimplicialModule_δ_apply i _).symm
-      exact (φ.face_f i false x.val).symm)
-    (fun {n} i ↦ by
-      ext x
-      refine (congrArg ((φ.f (n + 2)).restrict fun _ hx ↦ φ.f_mem_normalized hx)
-        (c.normalizedSimplicialModule_σ_apply i x)).trans ?_
-      refine Eq.trans (Subtype.ext ?_) (c'.normalizedSimplicialModule_σ_apply i _).symm
-      exact (hφ i x.val).symm)
+  SimplicialObject.homOfFaceDegeneracy (normalizedSimplicialModuleMapApp c c' φ)
+    (δ_comp_normalizedSimplicialModuleMapApp φ) (σ_comp_normalizedSimplicialModuleMapApp φ hφ)
 
 @[simp]
 theorem normalizedSimplicialModuleMap_app_apply (n : ℕ) (x : A.normalized (n + 1)) :
     (normalizedSimplicialModuleMap φ hφ).app (Opposite.op ⦋n⦌) x =
-      (⟨φ.f (n + 1) x, φ.f_mem_normalized x.property⟩ : B.normalized (n + 1)) :=
-  (rfl)
+      (⟨φ.f (n + 1) x, φ.f_mem_normalized x.property⟩ : B.normalized (n + 1)) := by
+  rw [normalizedSimplicialModuleMap, SimplicialObject.homOfFaceDegeneracy_app _ _
+    (σ_comp_normalizedSimplicialModuleMapApp φ hφ), normalizedSimplicialModuleMapApp]
+  exact LinearMap.restrict_apply _ x
 
 end Map
 

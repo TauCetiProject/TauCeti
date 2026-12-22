@@ -52,7 +52,7 @@ namespace TauCeti.CubicalModule
 
 /-- The two endpoints of a monoid with zero regarded as an interval: `1` for the face at `0`
 (`false`) and `0` for the face at `∞` (`true`). -/
-@[expose] def functionsEndpoint (S : Type w) [MonoidWithZero S] : Bool → S
+def functionsEndpoint (S : Type w) [MonoidWithZero S] : Bool → S
   | false => 1
   | true => 0
 
@@ -89,12 +89,14 @@ projections. -/
 theorem functions_X (n : ℕ) : (functions R S M).X n = ModuleCat.of R ((Fin n → S) → M) :=
   (rfl)
 
+@[simp]
 theorem functions_face_apply {n : ℕ} (i : Fin (n + 1)) (ε : Bool) (f : (Fin (n + 1) → S) → M)
     (x : Fin n → S) :
     ((functions R S M).face i ε f : (Fin n → S) → M) x =
       f (i.insertNth (α := fun _ ↦ S) (functionsEndpoint S ε) x) :=
   (rfl)
 
+@[simp]
 theorem functions_degen_apply {n : ℕ} (i : Fin (n + 1)) (f : (Fin n → S) → M)
     (x : Fin (n + 1) → S) :
     ((functions R S M).degen i f : (Fin (n + 1) → S) → M) x = f (i.removeNth x) :=
@@ -121,6 +123,7 @@ def functionsConnection : (functions R S M).Connection where
   conn_comp_conn h := LinearMap.ext fun f ↦ funext fun x ↦ congrArg f <|
     Fin.contractNth_contractNth h x
 
+@[simp]
 theorem functionsConnection_conn_apply {n : ℕ} (i : Fin (n + 1)) (f : (Fin (n + 1) → S) → M)
     (x : Fin (n + 2) → S) :
     ((functionsConnection R S M).conn i f : (Fin (n + 2) → S) → M) x =

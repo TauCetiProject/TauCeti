@@ -33,6 +33,7 @@ namespace AlgebraicTopology.DoldKan
 variable {C : Type*} [Category* C] [Preadditive C] {X Y : SimplicialObject C}
 
 /-- The components of the null-homotopies of the maps `Hσ q` are natural. -/
+@[reassoc]
 theorem homotopyHσToZero_hom_naturality (q i j : ℕ) (f : X ⟶ Y) :
     f.app (op ⦋i⦌) ≫ (homotopyHσToZero q : Homotopy (Hσ q : K[Y] ⟶ K[Y]) 0).hom i j =
       (homotopyHσToZero q : Homotopy (Hσ q : K[X] ⟶ K[X]) 0).hom i j ≫ f.app (op ⦋j⦌) := by
@@ -45,11 +46,12 @@ variable (X) in
 /-- The components of the inductive homotopy from `P (q + 1)` to the identity. -/
 theorem homotopyPToId_succ_hom (q i j : ℕ) :
     (homotopyPToId X (q + 1)).hom i j =
-      (homotopyPToId X q).hom i j + (P q).f i ≫ (homotopyHσToZero q).hom i j :=
-  -- The homotopy is a composite with two homotopies `Homotopy.ofEq`, whose components are `0`.
-  (zero_add _).trans (add_zero _)
+      (homotopyPToId X q).hom i j + (P q).f i ≫ (homotopyHσToZero q).hom i j := by
+  simp only [homotopyPToId, Homotopy.trans_hom, Homotopy.ofEq_hom, Homotopy.add_hom,
+    Homotopy.compLeft_hom, Pi.zero_apply, zero_add, add_zero]
 
 /-- The homotopies from the projectors `P q` to the identity are natural. -/
+@[reassoc (attr := simp)]
 theorem homotopyPToId_hom_naturality (q i j : ℕ) (f : X ⟶ Y) :
     f.app (op ⦋i⦌) ≫ (homotopyPToId Y q).hom i j =
       (homotopyPToId X q).hom i j ≫ f.app (op ⦋j⦌) := by
@@ -64,6 +66,9 @@ theorem homotopyPToId_hom_naturality (q i j : ℕ) (f : X ⟶ Y) :
       (Category.assoc _ _ _).symm
 
 /-- The homotopy from the projector `PInfty` to the identity is natural. -/
+-- Not `@[simp]`: Mathlib's simp lemma `homotopyPInftyToId_hom` rewrites the components to those of
+-- `homotopyPToId`, for which `homotopyPToId_hom_naturality` is the simp lemma.
+@[reassoc]
 theorem homotopyPInftyToId_hom_naturality (i j : ℕ) (f : X ⟶ Y) :
     f.app (op ⦋i⦌) ≫ (homotopyPInftyToId Y).hom i j =
       (homotopyPInftyToId X).hom i j ≫ f.app (op ⦋j⦌) :=

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplexCategory.MorphismProperty
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 
@@ -133,24 +134,14 @@ variable {X Y : SimplicialObject C}
 
 /-- A family of maps commuting with the faces and the degeneracies is a **morphism of simplicial
 objects**. -/
-@[expose] def homOfFaceDegeneracy (f : ∀ n : ℕ, X _⦋n⦌ ⟶ Y _⦋n⦌)
+def homOfFaceDegeneracy (f : ∀ n : ℕ, X _⦋n⦌ ⟶ Y _⦋n⦌)
     (hδ : ∀ {n : ℕ} (i : Fin (n + 2)), X.δ i ≫ f n = f (n + 1) ≫ Y.δ i)
     (hσ : ∀ {n : ℕ} (i : Fin (n + 1)), X.σ i ≫ f (n + 1) = f n ≫ Y.σ i) : X ⟶ Y where
   app m := f m.unop.len
-  naturality a b g := by
-    let W : MorphismProperty SimplexCategory := fun x y g ↦
-      X.map g.op ≫ f x.len = f y.len ≫ Y.map g.op
-    have : W.IsMultiplicative :=
-      { id_mem x := by
-          dsimp only [W]
-          rw [op_id, X.map_id, Y.map_id]
-          exact (Category.id_comp _).trans (Category.comp_id _).symm
-        comp_mem g g' hg hg' := by
-          dsimp only [W] at hg hg' ⊢
-          rw [op_comp, X.map_comp, Y.map_comp, Category.assoc, hg, ← Category.assoc, hg',
-            Category.assoc] }
-    have hW := SimplexCategory.morphismProperty_eq_top W (fun i ↦ hδ i) (fun i ↦ hσ i)
-    exact (hW ▸ trivial : W g.unop)
+  naturality _ _ g := MorphismProperty.of_eq_top
+    (SimplexCategory.morphismProperty_eq_top
+      (MorphismProperty.naturalityProperty fun m : SimplexCategoryᵒᵖ ↦ f m.unop.len).unop
+      (fun i ↦ hδ i) (fun i ↦ hσ i)) g.unop
 
 @[simp]
 lemma homOfFaceDegeneracy_app (f : ∀ n : ℕ, X _⦋n⦌ ⟶ Y _⦋n⦌)
