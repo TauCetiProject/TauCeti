@@ -21,6 +21,11 @@ Coefficients need only be almost everywhere measurable. All extended moment expo
 are allowed, including infinity and the quasi-norm range below one. The vector space
 may be seminormed and incomplete, and needs no chosen measurable-space structure.
 
+For real or complex scalars, `TauCeti.MomentBound` for the coefficient law compares two
+moments of every finite subsum with independent coefficients via
+`ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_smul_le_of_momentBound`. The index type is
+arbitrary, and the target may again be seminormed and incomplete.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -52,15 +57,17 @@ theorem eLpNorm_sum_smul_eq_lawNorm
 /-- A moment multiplier for a coefficient law compares two moments of every finite sum with
 independent coefficients of that law. -/
 theorem eLpNorm_finsetSum_smul_le_of_momentBound
-    {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜]
-    [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    {μ : Measure Ω} {ν : Measure 𝕜} {a : ℕ → Ω → 𝕜} {p q : ℝ≥0∞} {K : ℝ≥0}
+    {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {μ : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜} {p q : ℝ≥0∞} {K : ℝ≥0}
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ) (hb : TauCeti.MomentBound ν E q p K)
-    (x : ℕ → E) (s : Finset ℕ) :
+    (x : ι → E) (s : Finset ι) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) q μ ≤
       K * eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) p μ := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨i, _⟩
+  · simp
   have := hi.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (ha 0).isProbabilityMeasure_iff.1 inferInstance
+  have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 inferInstance
   have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ =
       ν.lawNorm r (fun i : s ↦ x i) := by
     simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
