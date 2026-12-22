@@ -86,7 +86,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   curve through a normed space and `TauCeti.Manifold.curveVelocity_comp` for scalar
   reparametrizations. `MDifferentiableAt.curveVelocity_eq_mfderiv_uncurry_apply_mk_zero` is the
   velocity of a family `f : F → M → N` along a curve of parameters at a fixed point.
-* `Filter.EventuallyEq.curveVelocity_eq`: the velocity of a curve depends only on its germ.
+* `Filter.EventuallyEq.curveVelocity_eq`: the velocity of a curve depends only on its germ, and
+  by `TauCeti.Manifold.curveVelocityWithin_congr_set` its velocity within a set only on the germ
+  of the set.
 * `Function.Periodic.curveVelocity_add`: the velocity of a periodic curve is periodic.
 * `TauCeti.Manifold.curveVelocity_eq_mfderiv_snd` and
   `TauCeti.Manifold.curveVelocity_eq_mfderiv_fst`: the two partial velocities of a two-parameter
@@ -331,6 +333,11 @@ theorem curveVelocityWithin_subset {u : Set 𝕜} (hus : u ⊆ s)
     curveVelocityWithin I γ u t = curveVelocityWithin I γ s t := by
   rw [curveVelocityWithin_apply, curveVelocityWithin_apply,
     mfderivWithin_subset hus hu.uniqueMDiffWithinAt hγ]
+
+/-- The velocity of a curve within a set only depends on the germ of the set at the parameter. -/
+theorem curveVelocityWithin_congr_set {u : Set 𝕜} (h : s =ᶠ[𝓝 t] u) :
+    curveVelocityWithin I γ s t = curveVelocityWithin I γ u t := by
+  rw [curveVelocityWithin_apply, curveVelocityWithin_apply, mfderivWithin_congr_set h]
 
 open Set in
 /-- On a nondegenerate subinterval `[c, d] ⊆ [a, b]`, the velocity of a curve within `[c, d]`

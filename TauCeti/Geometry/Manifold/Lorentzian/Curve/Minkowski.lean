@@ -79,24 +79,19 @@ private theorem derivWithin_add_smul (p v : ℝ × E) {s : Set ℝ} {t : ℝ}
     simpa using ((hasDerivAt_id t).smul_const v).const_add p
   exact h.hasDerivWithinAt.derivWithin hs
 
-omit [FiniteDimensional ℝ E] in
-/-- An affine segment is piecewise `C¹`. -/
-private theorem isPiecewiseContMDiffOn_add_smul (hab : a < b) (p v : ℝ × E) :
-    IsPiecewiseContMDiffOn 𝓘(ℝ, ℝ × E) 1 (fun r : ℝ ↦ p + r • v) a b :=
-  .of_contMDiffOn hab (by fun_prop : ContDiff ℝ 1 fun r : ℝ ↦ p + r • v).contMDiff.contMDiffOn
-
 /-- The affine segment `s ↦ p + s • v` on `[a, b]`, `a < b`, is a future-directed timelike curve in
 Minkowski space iff `v = (t, x)` satisfies `‖x‖ < t`. -/
 theorem isFutureTimelikeCurve_minkowskiTimeOrientation_add_smul_iff (hab : a < b) (p v : ℝ × E) :
     (minkowskiTimeOrientation E k).IsFutureTimelikeCurve (fun s ↦ p + s • v) a b ↔
       ‖v.2‖ < v.1 := by
-  rw [isFutureTimelikeCurve_minkowskiTimeOrientation_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨isPiecewiseContMDiffOn_add_smul hab p v, fun t ht ↦ ?_,
-    fun t ht ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ isFutureTimelikeCurve_iff_isPiecewiseC1CurveWithVelocityIn.2 <|
+    .of_contMDiffOn hab (by fun_prop : ContDiff ℝ 1 fun r : ℝ ↦ p + r • v).contMDiff.contMDiffOn
+      fun t ht ↦ ?_⟩
   · simpa only [derivWithin_add_smul p v (uniqueDiffOn_Icc hab a (left_mem_Icc.2 hab.le))] using
-      h.2.1 a (left_mem_Ico.2 hab)
-  · rwa [derivWithin_add_smul p v (uniqueDiffOn_Icc ht.2 t (left_mem_Icc.2 ht.2.le))]
-  · rwa [derivWithin_add_smul p v (uniqueDiffOn_Icc ht.1 t (right_mem_Icc.2 ht.1.le))]
+      (isFutureTimelikeCurve_minkowskiTimeOrientation_iff.1 h).2.1 a (left_mem_Ico.2 hab)
+  · rw [mem_ofPred_eq, curveVelocityLiftWithin_snd, curveVelocityWithin_eq_derivWithin,
+      derivWithin_add_smul p v (uniqueDiffOn_Icc hab t ht)]
+    exact (isFutureTimelike_minkowskiTimeOrientation_iff _).2 h
 
 /-- The affine segment `s ↦ p + s • v` on `[a, b]`, `a < b`, is a future-directed causal curve in
 Minkowski space iff `v = (t, x)` is nonzero and satisfies `‖x‖ ≤ t`. -/
@@ -104,13 +99,15 @@ theorem isFutureCausalPiecewiseC1Curve_minkowskiTimeOrientation_add_smul_iff (ha
     (p v : ℝ × E) :
     (minkowskiTimeOrientation E k).IsFutureCausalPiecewiseC1Curve (fun s ↦ p + s • v) a b ↔
       ‖v.2‖ ≤ v.1 ∧ v ≠ 0 := by
-  rw [isFutureCausalPiecewiseC1Curve_minkowskiTimeOrientation_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨isPiecewiseContMDiffOn_add_smul hab p v, fun t ht ↦ ?_,
-    fun t ht ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ?_,
+    fun h ↦ isFutureCausalPiecewiseC1Curve_iff_isPiecewiseC1CurveWithVelocityIn.2 <|
+      .of_contMDiffOn hab (by fun_prop : ContDiff ℝ 1 fun r : ℝ ↦ p + r • v).contMDiff.contMDiffOn
+        fun t ht ↦ ?_⟩
   · simpa only [derivWithin_add_smul p v (uniqueDiffOn_Icc hab a (left_mem_Icc.2 hab.le))] using
-      h.2.1 a (left_mem_Ico.2 hab)
-  · rwa [derivWithin_add_smul p v (uniqueDiffOn_Icc ht.2 t (left_mem_Icc.2 ht.2.le))]
-  · rwa [derivWithin_add_smul p v (uniqueDiffOn_Icc ht.1 t (right_mem_Icc.2 ht.1.le))]
+      (isFutureCausalPiecewiseC1Curve_minkowskiTimeOrientation_iff.1 h).2.1 a (left_mem_Ico.2 hab)
+  · rw [mem_ofPred_eq, curveVelocityLiftWithin_snd, curveVelocityWithin_eq_derivWithin,
+      derivWithin_add_smul p v (uniqueDiffOn_Icc hab t ht)]
+    exact (isFutureCausal_minkowskiTimeOrientation_iff _).2 h
 
 /-! ### Checks in `ℝ^{1+1}` -/
 

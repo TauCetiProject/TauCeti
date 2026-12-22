@@ -13,12 +13,11 @@ import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Order.Monotone.Union
 
 /-!
-# Concatenation and changes of parameter for piecewise smooth curves
+# Changes of parameter for piecewise smooth curves
 
-This file adds to the regularity predicate `TauCeti.Manifold.IsPiecewiseContMDiffOn` the operations
-on the parameter interval: concatenation of two different curves, reversal, and increasing piecewise
-`C^n` changes of parameter. A piecewise `C^n` curve is `C^n` on a closed interval on either side of
-each parameter, so for `n ≠ 0` it has one-sided derivatives.
+This file shows that composing a piecewise `C^n` curve, in the sense of
+`TauCeti.Manifold.IsPiecewiseContMDiffOn`, with an increasing piecewise `C^n` function gives a
+piecewise `C^n` curve.
 
 The changes of parameter under which one-sided velocities keep their direction are the increasing
 piecewise `C¹` functions with positive one-sided derivatives, `IsPiecewiseC1Reparam φ c d`. Such a
@@ -33,11 +32,6 @@ dropped: `s ↦ s ^ 3` is an increasing `C¹` bijection of `[-1, 1]` whose deriv
 
 ## Main results
 
-* `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_right` and
-  `TauCeti.Manifold.IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_left`: the pieces on either side
-  of a parameter.
-* `TauCeti.Manifold.IsPiecewiseContMDiffOn.if_le`: concatenation of two curves.
-* `TauCeti.Manifold.IsPiecewiseContMDiffOn.comp_neg`: reversal.
 * `TauCeti.Manifold.IsPiecewiseContMDiffOn.comp_strictMonoOn`: composition with an increasing
   piecewise `C^n` function.
 * `TauCeti.Manifold.IsPiecewiseC1Reparam.bijOn`, `TauCeti.Manifold.IsPiecewiseC1Reparam.comp` and
@@ -56,76 +50,9 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {n : ℕ∞ω} {γ δ : ℝ → M} {φ ψ : ℝ → ℝ} {a b c d t : ℝ}
+  {n : ℕ∞ω} {γ : ℝ → M} {φ ψ : ℝ → ℝ} {c d t : ℝ}
 
-/-! ### One-sided regularity -/
-
-/-- A piecewise `C^n` curve on `[a, b]` is `C^n` on a closed interval to the right of each
-parameter `t < b`. -/
-theorem IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_right
-    (h : IsPiecewiseContMDiffOn I n γ a b) (ht : t ∈ Ico a b) :
-    ∃ u, t < u ∧ u ≤ b ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc t u) :=
-  h.induction_on (P := fun x y ↦ t ∈ Ico x y →
-      ∃ u, t < u ∧ u ≤ y ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc t u))
-    (fun _ y _ hγ ht ↦ ⟨y, ht.2, le_rfl, hγ.mono (Icc_subset_Icc_left ht.1)⟩)
-    (fun _ y _ _ hyz ih₁ ih₂ ht ↦ by
-      rcases lt_or_ge t y with hty | hyt
-      · obtain ⟨u, htu, huy, hu⟩ := ih₁ ⟨ht.1, hty⟩
-        exact ⟨u, htu, huy.trans hyz.le, hu⟩
-      · exact ih₂ ⟨hyt, ht.2⟩) ht
-
-/-- A piecewise `C^n` curve on `[a, b]` is `C^n` on a closed interval to the left of each
-parameter `a < t`. -/
-theorem IsPiecewiseContMDiffOn.exists_contMDiffOn_Icc_left
-    (h : IsPiecewiseContMDiffOn I n γ a b) (ht : t ∈ Ioc a b) :
-    ∃ u, u < t ∧ a ≤ u ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc u t) :=
-  h.induction_on (P := fun x y ↦ t ∈ Ioc x y →
-      ∃ u, u < t ∧ x ≤ u ∧ ContMDiffOn 𝓘(ℝ, ℝ) I n γ (Icc u t))
-    (fun x _ _ hγ ht ↦ ⟨x, ht.1, le_rfl, hγ.mono (Icc_subset_Icc_right ht.2)⟩)
-    (fun _ y _ hxy _ ih₁ ih₂ ht ↦ by
-      rcases le_or_gt t y with hty | hyt
-      · exact ih₁ ⟨ht.1, hty⟩
-      · obtain ⟨u, hut, hyu, hu⟩ := ih₂ ⟨hyt, ht.2⟩
-        exact ⟨u, hut, hxy.le.trans hyu, hu⟩) ht
-
-/-- A piecewise `C^n` curve on `[a, b]`, `n ≠ 0`, is differentiable from the right at each
-parameter `t < b`. -/
-theorem IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici
-    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0) (ht : t ∈ Ico a b) :
-    MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ (Ici t) t := by
-  obtain ⟨u, htu, -, hu⟩ := h.exists_contMDiffOn_Icc_right ht
-  exact ((hu t (left_mem_Icc.2 htu.le)).mdifferentiableWithinAt hn).mono_of_mem_nhdsWithin
-    (Icc_mem_nhdsGE htu)
-
-/-- A piecewise `C^n` curve on `[a, b]`, `n ≠ 0`, is differentiable from the left at each
-parameter `a < t`. -/
-theorem IsPiecewiseContMDiffOn.mdifferentiableWithinAt_Iic
-    (h : IsPiecewiseContMDiffOn I n γ a b) (hn : n ≠ 0) (ht : t ∈ Ioc a b) :
-    MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ (Iic t) t := by
-  obtain ⟨u, hut, -, hu⟩ := h.exists_contMDiffOn_Icc_left ht
-  exact ((hu t (right_mem_Icc.2 hut.le)).mdifferentiableWithinAt hn).mono_of_mem_nhdsWithin
-    (Icc_mem_nhdsLE hut)
-
-/-! ### Concatenation, reversal and changes of parameter -/
-
-/-- **Concatenation of piecewise `C^n` curves.** If `γ` is piecewise `C^n` on `[a, b]`, `δ` is
-piecewise `C^n` on `[b, c]` and `γ b = δ b`, then the curve that follows `γ` up to the parameter
-`b` and `δ` afterwards is piecewise `C^n` on `[a, c]`. -/
-theorem IsPiecewiseContMDiffOn.if_le (hγ : IsPiecewiseContMDiffOn I n γ a b)
-    (hδ : IsPiecewiseContMDiffOn I n δ b c) (hb : γ b = δ b) :
-    IsPiecewiseContMDiffOn I n (fun t ↦ if t ≤ b then γ t else δ t) a c :=
-  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans <| hδ.congr fun t ht ↦ by
-    rcases ht.1.eq_or_lt with rfl | hbt
-    · simpa using hb
-    · exact ite_eq_right hbt.not_ge
-
-/-- **Reversal of a piecewise `C^n` curve.** -/
-theorem IsPiecewiseContMDiffOn.comp_neg (h : IsPiecewiseContMDiffOn I n γ a b) :
-    IsPiecewiseContMDiffOn I n (fun t ↦ γ (-t)) (-b) (-a) :=
-  h.induction_on (P := fun x y ↦ IsPiecewiseContMDiffOn I n (fun t ↦ γ (-t)) (-y) (-x))
-    (fun _ _ hxy hγ ↦ .of_contMDiffOn (neg_lt_neg hxy) <|
-      hγ.comp contDiff_neg.contMDiff.contMDiffOn fun _ ht ↦ ⟨le_neg.1 ht.2, neg_le.1 ht.1⟩)
-    (fun _ _ _ _ _ ih₁ ih₂ ↦ ih₂.trans ih₁)
+/-! ### Changes of parameter -/
 
 /-- The composition of a piecewise `C^n` curve with an increasing `C^n` function is piecewise
 `C^n`. -/
@@ -277,29 +204,48 @@ theorem bijOn (h : IsPiecewiseC1Reparam φ c d) : BijOn φ (Icc c d) (Icc (φ c)
   ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
     intermediate_value_Icc h.lt.le h.continuousOn⟩
 
+/-- A change of parameter maps `[c, d)` into `[φ c, φ d)`. -/
+theorem apply_mem_Ico (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Ico c d) :
+    φ t ∈ Ico (φ c) (φ d) :=
+  ⟨(h.bijOn.mapsTo (Ico_subset_Icc_self ht)).1,
+    h.strictMonoOn (Ico_subset_Icc_self ht) (right_mem_Icc.2 h.lt.le) ht.2⟩
+
+/-- A change of parameter maps `(c, d]` into `(φ c, φ d]`. -/
+theorem apply_mem_Ioc (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Ioc c d) :
+    φ t ∈ Ioc (φ c) (φ d) :=
+  ⟨h.strictMonoOn (left_mem_Icc.2 h.lt.le) (Ioc_subset_Icc_self ht) ht.1,
+    (h.bijOn.mapsTo (Ioc_subset_Icc_self ht)).2⟩
+
+/-- A change of parameter maps the part `[t, d]` of its domain to the right of `t` into
+`[φ t, ∞)`. -/
+theorem mapsTo_Icc_Ici (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Icc c d) :
+    MapsTo φ (Icc t d) (Ici (φ t)) := fun _ hs ↦
+  h.strictMonoOn.monotoneOn ht ⟨ht.1.trans hs.1, hs.2⟩ hs.1
+
+/-- A change of parameter maps the part `[c, t]` of its domain to the left of `t` into
+`(-∞, φ t]`. -/
+theorem mapsTo_Icc_Iic (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Icc c d) :
+    MapsTo φ (Icc c t) (Iic (φ t)) := fun _ hs ↦
+  h.strictMonoOn.monotoneOn ⟨hs.1, hs.2.trans ht.2⟩ ht hs.2
+
 /-- **Changes of parameter compose.** -/
 theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1Reparam φ c d) :
     IsPiecewiseC1Reparam (ψ ∘ φ) c d where
   isPiecewiseContMDiffOn :=
     hψ.isPiecewiseContMDiffOn.comp_strictMonoOn hφ.isPiecewiseContMDiffOn hφ.strictMonoOn
   derivWithin_Ici_pos t ht := by
-    have hmem : φ t ∈ Ico (φ c) (φ d) := ⟨hφ.bijOn.mapsTo (Ico_subset_Icc_self ht) |>.1,
-      hφ.strictMonoOn (Ico_subset_Icc_self ht) (right_mem_Icc.2 hφ.lt.le) ht.2⟩
-    have hmaps : MapsTo φ (Icc t d) (Ici (φ t)) := fun s hs ↦
-      hφ.strictMonoOn.monotoneOn (Ico_subset_Icc_self ht) ⟨ht.1.trans hs.1, hs.2⟩ hs.1
+    have hmem := hφ.apply_mem_Ico ht
     have hcomp := (hψ.hasDerivWithinAt_Ici hmem).comp t
-      ((hφ.hasDerivWithinAt_Ici ht).mono Icc_subset_Ici_self) hmaps
+      ((hφ.hasDerivWithinAt_Ici ht).mono Icc_subset_Ici_self)
+      (hφ.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
     rw [(hcomp.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE ht.2)).derivWithin
       (uniqueDiffWithinAt_Ici t)]
     exact mul_pos (hψ.derivWithin_Ici_pos _ hmem) (hφ.derivWithin_Ici_pos t ht)
   derivWithin_Iic_pos t ht := by
-    have hmem : φ t ∈ Ioc (φ c) (φ d) :=
-      ⟨hφ.strictMonoOn (left_mem_Icc.2 hφ.lt.le) (Ioc_subset_Icc_self ht) ht.1,
-        hφ.bijOn.mapsTo (Ioc_subset_Icc_self ht) |>.2⟩
-    have hmaps : MapsTo φ (Icc c t) (Iic (φ t)) := fun s hs ↦
-      hφ.strictMonoOn.monotoneOn ⟨hs.1, hs.2.trans ht.2⟩ (Ioc_subset_Icc_self ht) hs.2
+    have hmem := hφ.apply_mem_Ioc ht
     have hcomp := (hψ.hasDerivWithinAt_Iic hmem).comp t
-      ((hφ.hasDerivWithinAt_Iic ht).mono Icc_subset_Iic_self) hmaps
+      ((hφ.hasDerivWithinAt_Iic ht).mono Icc_subset_Iic_self)
+      (hφ.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
     rw [(hcomp.mono_of_mem_nhdsWithin (Icc_mem_nhdsLE ht.1)).derivWithin
       (uniqueDiffWithinAt_Iic t)]
     exact mul_pos (hψ.derivWithin_Iic_pos _ hmem) (hφ.derivWithin_Iic_pos t ht)
