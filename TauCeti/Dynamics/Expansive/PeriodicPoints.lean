@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Expansive
 public import Mathlib.Dynamics.PeriodicPts.Defs
-import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # Periodic points of expansive maps
@@ -21,8 +20,8 @@ Expansivity cannot be dropped: every point is fixed by the identity.
 
 ## Main results
 
-* `TauCeti.IsExpansive.finite_ptsOfPeriod`: the points of period `n` of an expansive homeomorphism
-  are finite in number.
+* `TauCeti.IsExpansive.finite_ptsOfPeriod`: the points of period `n` of an expansive continuous
+  permutation, such as an expansive homeomorphism, are finite in number.
 * `TauCeti.IsPositivelyExpansive.finite_ptsOfPeriod`: the same for a positively expansive map.
 -/
 
@@ -50,33 +49,33 @@ private theorem finite_ptsOfPeriod_of_forall_lt {T : X → X} (hT : Continuous T
     exact (mem_iInter₂.1 hy.1 k (Finset.mem_range.2 hk)).le
   · exact mem_iInter₂.2 fun k _ ↦ by simpa using hδ
 
-/-- **A positively expansive map has finitely many points of each period.** -/
+/-- **A positively expansive continuous map of a compact metric space has finitely many points of
+each period `n ≥ 1`.** -/
 theorem IsPositivelyExpansive.finite_ptsOfPeriod {T : X → X} (h : IsPositivelyExpansive T δ)
     (hT : Continuous T) (hδ : 0 < δ) (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
   refine finite_ptsOfPeriod_of_forall_lt hT hδ fun x hx y hy hxy ↦ h.eq_of_forall_dist_le fun m ↦ ?_
-  have hx' : IsPeriodicPt T n x := hx
-  have hy' : IsPeriodicPt T n y := hy
-  rw [← hx'.iterate_mod_apply m, ← hy'.iterate_mod_apply m]
+  rw [← (mem_ptsOfPeriod.1 hx).iterate_mod_apply m, ← (mem_ptsOfPeriod.1 hy).iterate_mod_apply m]
   exact hxy _ (Nat.mod_lt m hn)
 
-/-- **An expansive homeomorphism has finitely many points of each period.** -/
-theorem IsExpansive.finite_ptsOfPeriod {f : X ≃ₜ X} (h : IsExpansive f.toEquiv δ)
-    (hδ : 0 < δ) (hn : 0 < n) : (ptsOfPeriod f n).Finite := by
-  refine finite_ptsOfPeriod_of_forall_lt f.continuous hδ fun x hx y hy hxy ↦
-    h.eq_of_forall_dist_le fun m ↦ ?_
-  have key (z : X) (hz : z ∈ ptsOfPeriod f n) :
-      (f.toEquiv ^ m) z = f^[(m % n).toNat] z := by
-    have hz' : (f.toEquiv ^ n) z = z := by
-      rw [Equiv.Perm.coe_pow]
-      exact hz
-    have hzpow (l : ℤ) : (f.toEquiv ^ ((n : ℤ) * l)) z = z := by
-      rw [zpow_mul, zpow_natCast]
-      exact Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self hz' l
-    conv_lhs => rw [← Int.emod_add_mul_ediv m n, zpow_add, Equiv.Perm.mul_apply, hzpow,
-      ← Int.toNat_of_nonneg (Int.emod_nonneg m (by lia : (n : ℤ) ≠ 0)), zpow_natCast]
-    rw [Equiv.Perm.coe_pow]
-    rfl
-  rw [key x hx, key y hy]
+omit [MetricSpace X] [CompactSpace X] in
+/-- For a point `z` of period `n` of a permutation `T`, the integer power `T ^ m` acts on `z` as
+`T ^ (m % n)`. -/
+private theorem zpow_emod_apply {T : Equiv.Perm X} {z : X} (hz : IsPeriodicPt T n z) (m : ℤ) :
+    (T ^ (m % n)) z = (T ^ m) z := by
+  have hz' : (T ^ (n : ℤ)) z = z := by
+    rw [zpow_natCast, Equiv.Perm.coe_pow]
+    exact hz.eq
+  conv_rhs => rw [← Int.emod_add_mul_ediv m n, zpow_add, zpow_mul, Equiv.Perm.mul_apply,
+    Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self hz']
+
+/-- **An expansive continuous permutation of a compact metric space, for instance an expansive
+homeomorphism, has finitely many points of each period `n ≥ 1`.** -/
+theorem IsExpansive.finite_ptsOfPeriod {T : Equiv.Perm X} (h : IsExpansive T δ)
+    (hT : Continuous T) (hδ : 0 < δ) (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
+  refine finite_ptsOfPeriod_of_forall_lt hT hδ fun x hx y hy hxy ↦ h.eq_of_forall_dist_le fun m ↦ ?_
+  have hm : 0 ≤ m % n := Int.emod_nonneg m (by lia)
+  rw [← zpow_emod_apply (mem_ptsOfPeriod.1 hx), ← zpow_emod_apply (mem_ptsOfPeriod.1 hy),
+    ← Int.toNat_of_nonneg hm, zpow_natCast, Equiv.Perm.coe_pow]
   exact hxy _ (by have := Int.emod_lt_of_pos m (by lia : (0 : ℤ) < n); lia)
 
 end TauCeti
