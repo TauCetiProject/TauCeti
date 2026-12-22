@@ -107,15 +107,6 @@ theorem dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i
   simp only [coeff_zero, zero_apply]
   omega
 
-omit [Finite ι] [P.IsReduced] [Fintype P.weylGroup] in
-/-- The orbit sum is the sum of the `e^y` for `y` in the orbit. -/
-private theorem weightOrbitSum_eq_sum [Finite P.weylGroup] (x : M) :
-    P.weightOrbitSum x = ∑ y ∈ P.weylWeightOrbit x, single y (1 : ℤ) := by
-  classical
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
-  rw [coeff_weightOrbitSum, coeff_sum, sum_apply]
-  simp [coeff_single, Finsupp.single_apply]
-
 /-- The product of a Weyl character of `λ` and an orbit sum:
 `Δ χ m_x = ∑_{ν ∈ W x} J(e^{λ + ν})`. -/
 theorem weylDenominator_mul_mul_weightOrbitSum {χ : AddMonoidAlgebra ℤ M}
@@ -124,7 +115,7 @@ theorem weylDenominator_mul_mul_weightOrbitSum {χ : AddMonoidAlgebra ℤ M}
       ∑ ν ∈ P.weylWeightOrbit x, dotAlternatization P b (single (lam + ν) 1) := by
   rw [← mul_assoc, h, mul_comm,
     ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
-    weightOrbitSum_eq_sum, Finset.sum_mul, map_sum]
+    weightOrbitSum_def, Finset.sum_mul, map_sum]
   simp only [single_mul_single, mul_one, add_comm lam]
 
 /-- **The Pieri formula for a minuscule weight**: if `χ` is a Weyl character of a dominant weight
