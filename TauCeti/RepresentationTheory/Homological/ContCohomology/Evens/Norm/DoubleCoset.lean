@@ -101,6 +101,7 @@ private theorem evensNorm_trivialF2Map_gradedCohomologyClass (ψ : W.toSubgroup 
             ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩ hdw)) := by
   -- Split the coefficient map. The composite lives in the full subcategory of smooth
   -- representations, whose morphisms are read in `TopRep` only up to unfolding, hence `erw`.
+  rw [smoothTensorInducedResTrivialF2Hom_def]
   erw [ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp, ConcreteCategory.comp_apply]
   -- Push the identification of the pulled-back coefficients into the cocycle.
   have h := Subgroup.coeffMap_smoothTensorInducedDiagonalClass.{0, u, u} W.toSubgroup W.isOpen' t
@@ -279,7 +280,7 @@ private theorem of_trivialF2ResMap_evensNorm_gradedCohomologyClass {k : ℕ}
   -- is a composite of smooth morphisms read in `TopRep` only after unfolding, hence `erw`.
   rw [evensNorm_gradedCohomologyClass U s hw hwinv hdw,
     trivialF2ResMap_coeffMap_smoothTensorInducedTrivialF2Iso G U.toSubgroup V U.isOpen' r hr t s e]
-  unfold smoothTensorInducedMackeyTrivialF2Hom
+  rw [smoothTensorInducedMackeyTrivialF2Hom_def]
   erw [← Category.assoc, Functor.map_comp, ConcreteCategory.comp_apply,
     coeffMap_res_smoothTensorInducedDiagonalClass U.toSubgroup V U.isOpen' r hr t s
       ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩ e

@@ -64,18 +64,32 @@ attribute [local instance 1100] DiscreteRep.module
 /-- The coefficient map of tensor induction of pulled-back trivial `𝔽₂` coefficients: tensor
 induction from `W` of the identification of the restriction of `trivialF2 K` along `ψ` with
 `trivialF2 W`, followed by multiplication of the tensor factors
-(`TauCeti.smoothTensorInducedTrivialF2Iso`). -/
-noncomputable abbrev smoothTensorInducedResTrivialF2Hom (W : Subgroup H)
+(`TauCeti.smoothTensorInducedTrivialF2Iso`). Its defining composite is
+`TauCeti.smoothTensorInducedResTrivialF2Hom_def`. -/
+noncomputable def smoothTensorInducedResTrivialF2Hom (W : Subgroup H)
     (hW : IsOpen (W : Set H)) [W.FiniteIndex] (t : W.LeftTransversal) (ψ : W →ₜ* K) :
-    (smoothTensorInductionFunctor ℤ H W hW t).obj ((smoothResFunctor ℤ (ψ : W →* K)
-      ψ.continuous).obj ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩) ⟶
+    (toSmoothDiscrete ℤ H).obj (DiscreteRep.tensorInduced W hW t ((ofSmoothDiscrete ℤ W).obj
+      ((smoothResFunctor ℤ (ψ : W →* K) ψ.continuous).obj
+        ⟨trivialF2 K, isSmoothDiscrete_trivialF2 K⟩))) ⟶
       ⟨trivialF2 H, isSmoothDiscrete_trivialF2 H⟩ :=
   (smoothTensorInductionFunctor ℤ H W hW t).map
       (eqToHom (smoothResFunctor_trivialF2 K (ψ : W →* K) ψ.continuous)) ≫
     (smoothTensorInducedTrivialF2Iso H W hW t).hom
 
+/-- The coefficient map `TauCeti.smoothTensorInducedResTrivialF2Hom` is tensor induction of the
+identification of the pulled-back coefficients, followed by multiplication of the tensor
+factors. -/
+theorem smoothTensorInducedResTrivialF2Hom_def (W : Subgroup H)
+    (hW : IsOpen (W : Set H)) [W.FiniteIndex] (t : W.LeftTransversal) (ψ : W →ₜ* K) :
+    smoothTensorInducedResTrivialF2Hom W hW t ψ =
+      (smoothTensorInductionFunctor ℤ H W hW t).map
+          (eqToHom (smoothResFunctor_trivialF2 K (ψ : W →* K) ψ.continuous)) ≫
+        (smoothTensorInducedTrivialF2Iso H W hW t).hom :=
+  (rfl)
+
 /-- The coefficient map `TauCeti.smoothTensorInducedResTrivialF2Hom` multiplies the values of the
 tensor factors. -/
+@[simp]
 theorem trivialF2Equiv_smoothTensorInducedResTrivialF2Hom_tprod (W : Subgroup H)
     (hW : IsOpen (W : Set H)) [W.FiniteIndex] [Fintype (H ⧸ W)] (t : W.LeftTransversal)
     (ψ : W →ₜ* K) (y : H ⧸ W → (trivialF2 K).V) :
@@ -85,6 +99,7 @@ theorem trivialF2Equiv_smoothTensorInducedResTrivialF2Hom_tprod (W : Subgroup H)
   let := (trivialF2 K).hV2
   let := (trivialF2 W).hV2
   let φ z := trivialF2Equiv H ((smoothTensorInducedTrivialF2Iso H W hW t).hom.hom.hom z)
+  rw [smoothTensorInducedResTrivialF2Hom_def]
   refine (congrArg (trivialF2Equiv H) (TopRep.comp_apply _ _ _)).trans ?_
   refine (congrArg φ (smoothTensorInductionFunctor_map_hom_hom_apply _ _ _ _ _ _ _)).trans ?_
   refine (congrArg φ (PiTensorProduct.map_tprod _ y)).trans ?_
@@ -175,8 +190,13 @@ variable {I : Type} [Fintype I] (e : DoubleCoset.Quotient (V : Set G) (U : Set G
 
 /-- The coefficient map through the Mackey comparison: regroup the tensor factors by double
 cosets, reindex the double cosets along `e`, and multiply the orbitwise coefficient values
-(`TauCeti.smoothTensorInducedResTrivialF2Hom`). -/
-noncomputable abbrev smoothTensorInducedMackeyTrivialF2Hom :=
+(`TauCeti.smoothTensorInducedResTrivialF2Hom`). Its defining composite is
+`TauCeti.smoothTensorInducedMackeyTrivialF2Hom_def`. -/
+noncomputable def smoothTensorInducedMackeyTrivialF2Hom :
+    ((toSmoothDiscrete ℤ V).obj (DiscreteRep.res V.subtype continuous_subtypeVal
+      ((ofSmoothDiscrete ℤ G).obj ((toSmoothDiscrete ℤ G).obj (DiscreteRep.tensorInduced U hU s
+        ((ofSmoothDiscrete ℤ U).obj ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩)))))).obj ⟶
+      trivialF2 V :=
   (smoothTensorInducedMackeyIso U V hU r hr t s
       ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩).inv.hom ≫
     ((toSmoothDiscrete ℤ V).map (DiscreteRep.piTensorProductReindex
@@ -197,6 +217,33 @@ noncomputable abbrev smoothTensorInducedMackeyTrivialF2Hom :=
       ((mackeySubgroup (r (e.symm i)) U V).subgroupOf V)
       (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
       ⟨mackeyToH (r (e.symm i)) U V, U.continuous_mackeyToH V (r (e.symm i))⟩).hom
+
+/-- The coefficient map `TauCeti.smoothTensorInducedMackeyTrivialF2Hom` is the inverse Mackey
+comparison, followed by the reindexing of the double cosets along `e` and the product of the
+orbitwise coefficient maps. -/
+theorem smoothTensorInducedMackeyTrivialF2Hom_def :
+    smoothTensorInducedMackeyTrivialF2Hom G U V hU r hr t s e =
+      (smoothTensorInducedMackeyIso U V hU r hr t s
+          ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩).inv.hom ≫
+        ((toSmoothDiscrete ℤ V).map (DiscreteRep.piTensorProductReindex
+            (fun D ↦ DiscreteRep.tensorInduced _
+          (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((ofSmoothDiscrete ℤ _).obj
+            ((smoothResFunctor ℤ (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))).obj
+              ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))) e :
+          DiscreteRep.piTensorProduct (fun D ↦ DiscreteRep.tensorInduced _
+          (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((ofSmoothDiscrete ℤ _).obj
+            ((smoothResFunctor ℤ (mackeyToH (r D) U V) (U.continuous_mackeyToH V
+                (r D))).obj ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))) ⟶
+            DiscreteRep.piTensorProduct (fun i ↦ DiscreteRep.tensorInduced _
+          (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
+            ((ofSmoothDiscrete ℤ _).obj ((smoothResFunctor ℤ (mackeyToH (r (e.symm i)) U V)
+              (U.continuous_mackeyToH V (r (e.symm i)))).obj
+                ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩))))).hom ≫
+        (smoothPiTensorProductTrivialF2Mul fun i ↦ smoothTensorInducedResTrivialF2Hom
+          ((mackeySubgroup (r (e.symm i)) U V).subgroupOf V)
+          (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
+          ⟨mackeyToH (r (e.symm i)) U V, U.continuous_mackeyToH V (r (e.symm i))⟩).hom :=
+  (rfl)
 
 /-- **The coefficient square of the Mackey comparison.** Restricted to `V`, the identification of
 the tensor induction from `U` with `𝔽₂` multiplies all the tensor factors. The same product is
