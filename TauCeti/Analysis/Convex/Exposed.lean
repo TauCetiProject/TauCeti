@@ -196,34 +196,6 @@ theorem eq_of_finrank_vectorSpan_eq [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
     exact sub_eq_zero.mp (by simpa using hlin hv)
   exact (hz.2 y hy).trans_eq he.symm
 
-open Set Module in
-/-- Two distinct exposed faces of equal dimension intersect in a given nonempty facet of
-the first whenever the second contains that facet. -/
-theorem inter_eq_of_common_facet {G Q : Set V}
-    (hF : IsExposed 𝕜 P F) (hG : IsExposed 𝕜 P G) (hQ : IsExposed 𝕜 F Q)
-    (hne : Q.Nonempty) (hQG : Q ⊆ G) (hFG : F ≠ G)
-    (hfd : finrank 𝕜 (vectorSpan 𝕜 F) = finrank 𝕜 (vectorSpan 𝕜 G))
-    (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 1 = finrank 𝕜 (vectorSpan 𝕜 F)) :
-    F ∩ G = Q := by
-  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 F) :=
-    FiniteDimensional.of_finrank_pos (by omega)
-  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
-    FiniteDimensional.of_finrank_pos (by omega)
-  have hsub := subset_inter hQ.subset hQG
-  have hne' := hne.mono hsub
-  have hI : IsExposed 𝕜 F (F ∩ G) := inter_comm G F ▸ hG.inter_of_subset hF.subset
-  -- If the intersection had full dimension in the first face, the two faces would agree.
-  have hlt : finrank 𝕜 (vectorSpan 𝕜 (F ∩ G)) < finrank 𝕜 (vectorSpan 𝕜 F) := by
-    refine lt_of_le_of_ne (Submodule.finrank_mono (vectorSpan_mono 𝕜 inter_subset_left))
-      fun he => hFG ?_
-    have hIF := hI.eq_of_finrank_vectorSpan_eq hne' he
-    have hFGsub : F ⊆ G := hIF ▸ inter_subset_right
-    exact (hF.mono hG.subset hFGsub).eq_of_finrank_vectorSpan_eq (hne.mono hQ.subset) hfd
-  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 (F ∩ G)) :=
-    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 (inter_subset_left : F ∩ G ⊆ F))
-  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
-  exact ((hQ.mono inter_subset_left hsub).eq_of_finrank_vectorSpan_eq hne (by omega)).symm
-
 open Module in
 /-- An exposed facet is maximal among proper exposed subsets of its parent.
 
@@ -233,20 +205,36 @@ Adapted from `Mei/Analysis/Convex/Exposed.lean` in
 Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
 theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
     (hne : F.Nonempty)
-    (hdim : Module.finrank 𝕜 (vectorSpan 𝕜 F) + 1 = Module.finrank 𝕜 (vectorSpan 𝕜 P))
+    (hdim : finrank 𝕜 (vectorSpan 𝕜 F) + 1 = finrank 𝕜 (vectorSpan 𝕜 P))
     (hG : IsExposed 𝕜 P G) (hFG : F ⊆ G) (hproper : G ≠ P) : F = G := by
   have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
-    FiniteDimensional.of_finrank_pos (by omega)
+    FiniteDimensional.of_finrank_pos (hdim ▸ Nat.succ_pos _)
   have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
     Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
-  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hG.subset)
-  have hlt : Module.finrank 𝕜 (vectorSpan 𝕜 G) < Module.finrank 𝕜 (vectorSpan 𝕜 P) := by
-    have hneG : G.Nonempty := hne.mono hFG
-    have hneq : Module.finrank 𝕜 (vectorSpan 𝕜 G) ≠ Module.finrank 𝕜 (vectorSpan 𝕜 P) :=
-      fun he => hproper (hG.eq_of_finrank_vectorSpan_eq hneG he)
-    omega
+  have hlt : finrank 𝕜 (vectorSpan 𝕜 G) < finrank 𝕜 (vectorSpan 𝕜 P) :=
+    lt_of_le_of_ne (Submodule.finrank_mono (vectorSpan_mono 𝕜 hG.subset)) fun he =>
+      hproper (hG.eq_of_finrank_vectorSpan_eq (hne.mono hFG) he)
   have hlow := Submodule.finrank_mono (vectorSpan_mono 𝕜 hFG)
-  exact (hF.mono hG.subset hFG).eq_of_finrank_vectorSpan_eq hne (by omega)
+  have hdimFG := hlow.antisymm (Nat.le_of_lt_succ (hlt.trans_eq hdim.symm))
+  exact (hF.mono hG.subset hFG).eq_of_finrank_vectorSpan_eq hne hdimFG
+
+open Set Module in
+/-- Two distinct exposed faces of equal dimension intersect in a given nonempty facet of
+the first whenever the second contains that facet. -/
+theorem inter_eq_of_common_facet {G Q : Set V}
+    (hF : IsExposed 𝕜 P F) (hG : IsExposed 𝕜 P G) (hQ : IsExposed 𝕜 F Q)
+    (hne : Q.Nonempty) (hQG : Q ⊆ G) (hFG : F ≠ G)
+    (hfd : finrank 𝕜 (vectorSpan 𝕜 F) = finrank 𝕜 (vectorSpan 𝕜 G))
+    (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 1 = finrank 𝕜 (vectorSpan 𝕜 F)) :
+    F ∩ G = Q := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
+    FiniteDimensional.of_finrank_pos (hqd.trans hfd ▸ Nat.succ_pos _)
+  have hI : IsExposed 𝕜 F (F ∩ G) := inter_comm G F ▸ hG.inter_of_subset hF.subset
+  have hproper : F ∩ G ≠ F := by
+    intro he
+    exact hFG ((hF.mono hG.subset (inter_eq_left.mp he)).eq_of_finrank_vectorSpan_eq
+      (hne.mono hQ.subset) hfd)
+  exact (hQ.eq_of_subset_of_finrank_add_one hne hqd hI (subset_inter hQ.subset hQG) hproper).symm
 
 end AffineDimension
 
