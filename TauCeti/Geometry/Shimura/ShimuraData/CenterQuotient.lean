@@ -177,7 +177,7 @@ theorem adjointLift_unique (g : D.adjoint ⟶ E) (hg : D.toAdjoint ≫ g = f) :
 end Lift
 
 /-- The kernel of the composite `G → G' → G'^ad` is the preimage of the center of `G'`. -/
-private theorem kernelHopfIdeal_comp_toAdjoint (f : D ⟶ E) :
+theorem kernelHopfIdeal_comp_toAdjoint (f : D ⟶ E) :
     CommHopfAlgCat.kernelHopfIdeal (f ≫ E.toAdjoint).comap =
       (CommHopfAlgCat.centerDefiningIdeal E.G.obj.obj).map f.comap.hom :=
   (CommHopfAlgCat.kernelHopfIdeal_comp E.G.obj.centerQuotientι f.comap).trans
@@ -186,19 +186,26 @@ private theorem kernelHopfIdeal_comp_toAdjoint (f : D ⟶ E) :
 
 /-- The composite of a surjective homomorphism with the projection to the adjoint group kills the
 center. -/
-private theorem kernelHopfIdeal_comp_toAdjoint_le (f : D ⟶ E)
+theorem kernelHopfIdeal_comp_toAdjoint_le (f : D ⟶ E)
     (hf : Function.Injective f.comap.hom) :
     CommHopfAlgCat.kernelHopfIdeal (f ≫ E.toAdjoint).comap ≤
       CommHopfAlgCat.centerDefiningIdeal D.G.obj.obj := by
   rw [kernelHopfIdeal_comp_toAdjoint]
-  exact HopfIdeal.map_le_iff.mpr fun _ hx ↦
-    HopfIdeal.mem_comap.mp (CommHopfAlgCat.centerDefiningIdeal_le_comap f.comap hf hx)
+  exact CommHopfAlgCat.map_centerDefiningIdeal_le f.comap hf
 
 /-- The morphism of adjoint data induced by a morphism of pure Shimura data whose group
 homomorphism is surjective. Surjectivity is injectivity of the coordinate morphism; it ensures
 that the center maps into the center. -/
 def adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom) : D.adjoint ⟶ E.adjoint :=
   adjointLift (f ≫ E.toAdjoint) (kernelHopfIdeal_comp_toAdjoint_le f hf)
+
+/-- The coordinate morphism of the induced morphism is the lift of the composite with the
+projection to the adjoint datum. -/
+@[simp]
+theorem adjointMap_comap (f : D ⟶ E) (hf : Function.Injective f.comap.hom) :
+    (adjointMap f hf).comap = FiniteTypeCommHopfAlgCat.liftCenterQuotient
+      (f ≫ E.toAdjoint).comap (kernelHopfIdeal_comp_toAdjoint_le f hf) :=
+  (rfl)
 
 /-- The induced morphism of adjoint data commutes with the projections. -/
 @[reassoc (attr := simp)]

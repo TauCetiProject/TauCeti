@@ -144,8 +144,7 @@ theorem map_centerDefiningIdeal_eq (hG : reductiveCommHopfAlgProperty k G)
     (CommHopfAlgCat.centerDefiningIdeal H).map f.hom =
       CommHopfAlgCat.centerDefiningIdeal G.obj := by
   apply le_antisymm
-  · exact HopfIdeal.map_le_iff.mpr fun _ hx ↦
-      HopfIdeal.mem_comap.mp (CommHopfAlgCat.centerDefiningIdeal_le_comap f hf hx)
+  · exact CommHopfAlgCat.map_centerDefiningIdeal_le f hf
   rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
   intro A x hx
   have hx' := (CommHopfAlgCat.mem_centerPointsSubgroup_iff _ _ _).mp
