@@ -9,13 +9,17 @@ public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DominanceMinimal
 
 /-!
-# Dominant weights of the closed level-`ℓ` alcove are minimal
+# Points of the closed fundamental alcove of `W_ℓ` are minimal in their orbits
 
 Let `P` be a finite reduced crystallographic root pairing with a base `b`, let `d` be a symmetrizer
-and let `W_ℓ` be the level-`ℓ` affine Weyl group. Write `ℓ_β = ℓ / gcd(ℓ, d_β)`. If `x` is dominant
-with `⟨x, β^∨⟩ ≤ ℓ_β` for every positive root `β`, then no other dominant weight of the orbit
-`W_ℓ x` is below `x` in the order by the cone of the simple roots. For `x = λ + ρ` with `λ` in the
-closure of the fundamental alcove, this is the reason why, by the linkage principle at a root of
+and let `W_ℓ` be the level-`ℓ` affine Weyl group. Write `ℓ_β = ℓ / gcd(ℓ, d_β)`. Let `x`
+be a point of the closed fundamental alcove of `W_ℓ`, that is, `0 ≤ ⟨x, β^∨⟩ ≤ ℓ_β` for every
+positive root `β`. Then no other dominant point of the orbit `W_ℓ x` is below `x` in the order by
+the cone of the simple roots.
+
+No shift by `ρ` is built in: `W_ℓ` acts here by its linear and translation action, not by the dot
+action. A weight `λ` is in the closed alcove for the dot action when `x = λ + ρ` is a point as
+above, and then the theorem for `x = λ + ρ` is the reason why, by the linkage principle at a root of
 unity, the Weyl module `Δ(λ)` is simple.
 
 ## Main results
@@ -38,8 +42,10 @@ variable {ι K M N : Type*} [Finite ι] [Field K] [LinearOrder K] [IsStrictOrder
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] {P : RootPairing ι K M N}
   [P.IsCrystallographic] [P.IsReduced] {d : ι → ℕ} {ℓ : ℕ} [NeZero ℓ]
 
-/-- **A dominant weight `x` of the closed level-`ℓ` alcove is minimal among the dominant weights of
-its orbit under `W_ℓ`**: if `f ∈ W_ℓ` and `f x` is dominant and at most `x`, then `f x = x`. -/
+/-- **A point `x` of the closed fundamental alcove of `W_ℓ` is minimal among the dominant points of
+its orbit under `W_ℓ`**: if `0 ≤ ⟨x, β^∨⟩ ≤ ℓ_β` for every positive root `β`, and `f ∈ W_ℓ` is such
+that `f x` is dominant and at most `x`, then `f x = x`. For a weight `λ` and the dot action, apply
+this to `x = λ + ρ`. -/
 theorem eq_of_mem_affineWeylGroup_levelPairing_of_rootConeLE (b : P.Base)
     (hd : P.IsSymmetrizer d) {f : M ≃ᵃ[K] M} (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup)
     {x : M} (hx : x ∈ dominantChamber P b)

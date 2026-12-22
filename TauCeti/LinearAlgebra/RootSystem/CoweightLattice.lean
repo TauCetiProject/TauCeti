@@ -71,7 +71,9 @@ the lattice of translations of the extended affine Weyl group `P∨ ⋊ W`.
 Over a linearly ordered ring the coroot lattice of a crystallographic pairing with finitely many
 roots contains no nonzero minuscule element, no nonzero `v` at which every root takes one of the
 values `-1`, `0` and `1` (`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`).
-This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves.
+This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. If every root is at
+most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for every `t` in
+the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
 
 ## Main definitions
 
@@ -373,6 +375,16 @@ lemma apply_mem_of_mem_closure_range_coreflection {Y : Submodule ℤ N}
     (hw : w ∈ Subgroup.closure (Set.range P.coreflection)) {y : N} (hy : y ∈ Y) : w y ∈ Y := by
   simpa using add_mem (hQ (P.sub_mem_corootSpan_of_mem_closure_range_coreflection hw (hP hy))) hy
 
+/-- The coroot form is symmetric: `RootPairing.rootForm_symmetric` for the flipped pairing. -/
+lemma corootForm_comm [Fintype ι] (x y : N) : P.CorootForm x y = P.CorootForm y x :=
+  P.flip.rootForm_symmetric.eq x y
+
+/-- The coroot form is positive semidefinite: `RootPairing.zero_le_rootForm` for the flipped
+pairing. -/
+lemma zero_le_corootForm [Fintype ι] [LinearOrder R] [IsStrictOrderedRing R] (x : N) :
+    0 ≤ P.CorootForm x x :=
+  P.flip.zero_le_rootForm x
+
 /-- The coroot form `B` computes a root functional:
 `2 B(αₖ^∨, v) = B(αₖ^∨, αₖ^∨) ⟨αₖ, v⟩`. -/
 lemma two_mul_corootForm_coroot_apply [Fintype ι] (k : ι) (v : N) :
@@ -401,9 +413,9 @@ private lemma sum_zsmul_coroot_eq_zero_of_forall_mul_root'_nonpos [Fintype ι] (
     simp only [map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply, zsmul_eq_mul,
       Finset.mul_sum, mul_left_comm (2 : R), two_mul_corootForm_coroot_apply]
     refine Finset.sum_nonpos fun k _ ↦ ?_
-    have hkk : 0 ≤ P.CorootForm (P.coroot k) (P.coroot k) := P.flip.zero_le_rootForm _
+    have hkk : 0 ≤ P.CorootForm (P.coroot k) (P.coroot k) := P.zero_le_corootForm _
     nlinarith [h k]
-  have h0 : P.CorootForm v v = 0 := le_antisymm (by linarith) (P.flip.zero_le_rootForm v)
+  have h0 : P.CorootForm v v = 0 := le_antisymm (by linarith) (P.zero_le_corootForm v)
   exact P.flip.eq_zero_of_mem_rootSpan_of_rootForm_self_eq_zero
     (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_of_tower_mem _ _ (subset_span ⟨k, rfl⟩)) h0
 
@@ -469,6 +481,96 @@ theorem eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two [Finite ι] {v : N}
   have := Fintype.ofFinite ι
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).1 hv
   exact P.sum_zsmul_coroot_eq_zero _ c rfl h
+
+omit [P.IsCrystallographic] in
+/-- If no two members of a multiset make an obtuse angle for the coroot form, the norm of the sum is
+at least the sum of the norms. -/
+theorem sum_corootForm_self_le [Fintype ι] (s : Multiset N)
+    (h : ∀ c d, c ::ₘ {d} ≤ s → 0 ≤ P.CorootForm c d) :
+    (s.map fun c ↦ P.CorootForm c c).sum ≤ P.CorootForm s.sum s.sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons c s ih =>
+    have h1 := ih fun d e hde ↦ h d e (hde.trans (Multiset.le_cons_self s c))
+    have h2 : 0 ≤ P.CorootForm c s.sum := by
+      rw [map_multiset_sum]
+      refine Multiset.sum_nonneg fun a ha ↦ ?_
+      obtain ⟨d, hd, rfl⟩ := Multiset.mem_map.mp ha
+      exact h c d (Multiset.cons_le_cons c (Multiset.singleton_le.mpr hd))
+    simp only [Multiset.map_cons, Multiset.sum_cons, map_add, LinearMap.add_apply]
+    rw [P.corootForm_comm s.sum c]
+    linarith
+
+/-- If two coroots make an obtuse angle for the coroot form, their sum is a coroot or zero. -/
+theorem coroot_add_coroot_mem_or_eq_zero [Fintype ι] {c d : N} (hc : c ∈ Set.range P.coroot)
+    (hd : d ∈ Set.range P.coroot) (h : P.CorootForm c d < 0) :
+    c + d ∈ Set.range P.coroot ∨ c + d = 0 := by
+  obtain ⟨i, rfl⟩ := hc
+  obtain ⟨j, rfl⟩ := hd
+  refine or_iff_not_imp_right.mpr fun h0 ↦ ?_
+  have h1 := P.two_mul_corootForm_coroot_apply i (P.coroot j)
+  rw [root'_coroot_eq_pairing] at h1
+  have h2 : P.pairing i j < 0 := by
+    by_contra! hij
+    linarith [mul_nonneg (P.zero_le_corootForm (P.coroot i)) hij]
+  have h3 : P.flip.pairingIn ℤ j i < 0 := by
+    have : ((P.flip.pairingIn ℤ j i : ℤ) : R) = P.pairing i j := by
+      simpa using P.flip.algebraMap_pairingIn ℤ j i
+    exact_mod_cast this ▸ h2
+  rw [add_comm]
+  exact P.flip.root_add_root_mem_of_pairingIn_neg h3 fun h4 ↦ h0 (by
+    rw [show P.coroot j = -P.coroot i from h4, add_neg_cancel])
+
+/-- If two roots make an obtuse angle for the root form, their sum is a root or zero. -/
+theorem root_add_root_mem_or_eq_zero [Fintype ι] {c d : M} (hc : c ∈ Set.range P.root)
+    (hd : d ∈ Set.range P.root) (h : P.RootForm c d < 0) : c + d ∈ Set.range P.root ∨ c + d = 0 :=
+  P.flip.coroot_add_coroot_mem_or_eq_zero hc hd h
+
+/-- **`|2 (t, x)| ≤ (t, t)` for `t` in the coroot lattice**, in the coroot form, if every root is at
+most `1` in absolute value at `x`. If `x` is itself in the coroot lattice, then `t = x` gives
+`x = 0`, as in `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`.
+
+Write `t` as a sum of as few coroots as possible. Two of these coroots never make an obtuse angle,
+because their sum would be a coroot or zero. So `(t, t)` is at least the sum of the `(γ, γ)` over
+the coroots `γ` in the sum, and `(γ, γ) ≥ |2 (γ, x)|`. -/
+theorem abs_two_mul_corootForm_le [Fintype ι] {x t : N} (hx : ∀ i, |P.root' i x| ≤ 1)
+    (ht : t ∈ P.corootSpan ℤ) : |2 * P.CorootForm t x| ≤ P.CorootForm t t := by
+  classical
+  have hex : ∃ n, ∃ s : Multiset N, s.card = n ∧ (∀ c ∈ s, c ∈ Set.range P.coroot) ∧ s.sum = t := by
+    rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure,
+      ← AddSubgroup.mem_toAddSubmonoid, AddSubgroup.closure_toAddSubmonoid] at ht
+    obtain ⟨s, hs, hst⟩ := AddSubmonoid.exists_multiset_of_mem_closure ht
+    exact ⟨_, s, rfl, fun c hc ↦ by
+      simpa [-Set.mem_range, P.neg_mem_range_coroot_iff] using hs c hc, hst⟩
+  obtain ⟨s, hcard, hs, rfl⟩ := Nat.find_spec hex
+  have hmin (s' : Multiset N) (h1 : ∀ c ∈ s', c ∈ Set.range P.coroot) (h2 : s'.sum = s.sum) :
+      s.card ≤ s'.card := hcard ▸ Nat.find_min' hex ⟨s', rfl, h1, h2⟩
+  refine le_trans ?_ (P.sum_corootForm_self_le s fun c d hcd ↦ ?_)
+  · -- Each coroot `γ` contributes `|2 (γ, x)| = (γ, γ) |⟨γ^∨, x⟩| ≤ (γ, γ)`.
+    clear hcard hmin ht hex
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons c s ih =>
+      obtain ⟨i, rfl⟩ := hs c (Multiset.mem_cons_self c s)
+      have h1 := ih fun d hd ↦ hs d (Multiset.mem_cons_of_mem hd)
+      have h2 : |2 * P.CorootForm (P.coroot i) x| ≤ P.CorootForm (P.coroot i) (P.coroot i) := by
+        rw [P.two_mul_corootForm_coroot_apply, abs_mul, abs_of_nonneg (P.zero_le_corootForm _)]
+        exact mul_le_of_le_one_right (P.zero_le_corootForm _) (hx i)
+      rw [Multiset.sum_cons, Multiset.map_cons, Multiset.sum_cons, map_add, LinearMap.add_apply,
+        mul_add]
+      exact (abs_add_le _ _).trans (add_le_add h2 h1)
+  · -- Two coroots at an obtuse angle could be replaced by their sum.
+    by_contra! hneg
+    obtain ⟨s', rfl⟩ := Multiset.le_iff_exists_add.mp hcd
+    have hmem {e : N} (he : e ∈ s') : e ∈ Set.range P.coroot :=
+      hs e (Multiset.mem_add.mpr (.inr he))
+    rcases P.coroot_add_coroot_mem_or_eq_zero (hs c (by simp)) (hs d (by simp)) hneg with h | h
+    · have := hmin ((c + d) ::ₘ s') (fun e he ↦ by
+        rcases Multiset.mem_cons.mp he with rfl | he
+        exacts [h, hmem he]) (by simp [add_assoc])
+      simp at this
+    · have := hmin s' (fun e he ↦ hmem he) (by simp [← add_assoc, h])
+      simp at this
 
 end Minuscule
 
