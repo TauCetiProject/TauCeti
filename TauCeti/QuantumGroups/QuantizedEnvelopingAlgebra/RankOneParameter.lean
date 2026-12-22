@@ -48,20 +48,21 @@ public section
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
-  {D : CartanDatum ι X Y} {q : ℂ}
 
-/-- `Kᵢ ≠ Kᵢ⁻¹` for every `q`. -/
-private theorem simpleK_sub_simpleKInv_ne_zero (i : ι) :
-    simpleK D q i - simpleKInv D q i ≠ 0 := by
+/-- `Kᵢ ≠ Kᵢ⁻¹` over every field and for every `q`. -/
+theorem simpleK_sub_simpleKInv_ne_zero {K : Type*} [Field K] (D : CartanDatum ι X Y) (q : K)
+    (i : ι) : simpleK D q i - simpleKInv D q i ≠ 0 := by
   rw [sub_ne_zero, simpleK_def, simpleKInv_def]
   intro h
   have h' := (linearIndependent_k D q).injective h
   have := D.zsmul_simpleTorus_injective i (a₁ := 1) (a₂ := -1) (by simpa using h')
   omega
 
+variable {D : CartanDatum ι X Y} {q : ℂ}
+
 /-- **The parameter of the rank-one subalgebra at `i` is `qᵢ = q^(dᵢ)`.** If `q ≠ 0` and
 `qᵢ² ≠ 1`, then an algebra map `U_t(sl₂) → QuantizedEnvelopingAlgebra D q` with `E ↦ Eᵢ`, `F ↦ Fᵢ`
-and `K ↦ Kᵢ` exists only for `t = qᵢ`. -/
+and `K ↦ Kᵢ` exists exactly for `t = qᵢ`. -/
 theorem exists_algHom_uqSl2_iff {i : ι} (hq : q ≠ 0) (hi : (q ^ D.symmetrizer i) ^ 2 ≠ 1) {t : ℂ} :
     (∃ φ : UqSl2 t →ₐ[ℂ] QuantizedEnvelopingAlgebra D q,
       φ (UqSl2.e t) = e D q i ∧ φ (UqSl2.f t) = f D q i ∧ φ (UqSl2.k t) = simpleK D q i) ↔
@@ -69,7 +70,7 @@ theorem exists_algHom_uqSl2_iff {i : ι} (hq : q ≠ 0) (hi : (q ^ D.symmetrizer
   constructor
   · rintro ⟨φ, he, hf, hk⟩
     have hs : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-    have hw := simpleK_sub_simpleKInv_ne_zero (D := D) (q := q) i
+    have hw := simpleK_sub_simpleKInv_ne_zero D q i
     have hkInv : φ (UqSl2.kInv t) = simpleKInv D q i :=
       left_inv_eq_right_inv (a := simpleK D q i)
         (by rw [← hk, ← map_mul, UqSl2.kInv_mul_k, map_one]) (simpleK_mul_simpleKInv D q i)
