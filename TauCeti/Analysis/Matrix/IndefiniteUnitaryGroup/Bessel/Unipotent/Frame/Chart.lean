@@ -20,8 +20,9 @@ measure of `U`.
 
 So let `w ≥ 0` be left `U`-invariant, and let the elements of `U` joining two points where `φ ≥ 0`
 is nonzero have bounded frame entries. Then the integral of `φ w` over the unitary group `G` is at
-most a bound for the integrals of `φ` over the `U⁰`-orbits, times the volume of a box, times the
-integral of `w` over `U \ G`.
+most a bound for the integrals of `φ` over the `U⁰`-orbits, times `(2R)^(2(ϱ+1)²)`, a bound for the
+volume of the box of admissible frame entries, times the integral of `w` over `U \ G`. Here `R`
+bounds the norms of these entries.
 
 ## Main definitions
 
@@ -69,6 +70,13 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 /-- The positions of the complex free entries of `U⁰` among those of `U`. -/
 local notation "offFrame" => besselUFreePosEquiv ϱ κ ∘ Sum.inr
 
+/-- The real free entries of `M G` less those of `M`, for `M` fixing the frame with the complex free
+entries `v`: a real linear function of `v` plus the real free entries of `G`. -/
+private def offFrameShear (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+    (v : (Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) : Fin ϱ → ℝ :=
+  fun a ↦ (((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ∘ offFrame) ⬝ᵥ
+    v).im + (besselUFreeEntries G).2 a
+
 /-- The action of right multiplication by `G` on the free entries of `U⁰`: the restriction of
 `Matrix.besselUFreeCoordsMulRight G` to the positions off the frame, followed by the translation by
 the free entries of `G`. -/
@@ -76,9 +84,7 @@ private def offFrameMulRight (G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
     (q : ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ)) :
     ((Fin ϱ × κ) ⊕ FinStrictUpper ϱ → ℂ) × (Fin ϱ → ℝ) :=
   ((besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ q.1 +
-      (besselUFreeEntries G).1 ∘ offFrame,
-    q.2 + fun a ↦ (((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ∘
-      offFrame) ⬝ᵥ q.1).im + (besselUFreeEntries G).2 a)
+    (besselUFreeEntries G).1 ∘ offFrame, q.2 + offFrameShear G q.1)
 
 /-- `offFrameMulRight G` preserves Lebesgue measure. -/
 private theorem measurePreserving_offFrameMulRight
@@ -90,12 +96,21 @@ private theorem measurePreserving_offFrameMulRight
   have h_lin : MeasurePreserving
       (fun v ↦ (besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ v) :=
     ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul, hdet]⟩
-  exact MeasurePreserving.skew_product (μa := volume) (μc := volume)
-    (g := fun v w ↦ w + fun a ↦
-      (((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ∘ offFrame) ⬝ᵥ v).im +
-        (besselUFreeEntries G).2 a)
-    ((measurePreserving_add_right volume ((besselUFreeEntries G).1 ∘ offFrame)).comp h_lin)
-    (by fun_prop) (.of_forall fun v ↦ map_add_right_eq_self _ _)
+  have h_fst : MeasurePreserving (fun v ↦
+      (besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ v +
+        (besselUFreeEntries G).1 ∘ offFrame) := by
+    simpa only [Function.comp_def] using (measurePreserving_add_right volume _).comp h_lin
+  have h_shear : Measurable (offFrameShear G) := by
+    unfold offFrameShear
+    fun_prop
+  have h_eq : offFrameMulRight G = fun q ↦
+      ((besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ q.1 +
+        (besselUFreeEntries G).1 ∘ offFrame, q.2 + offFrameShear G q.1) := by
+    funext q
+    rw [offFrameMulRight]
+  rw [h_eq]
+  exact h_fst.skew_product (g := fun v w ↦ w + offFrameShear G v) (by fun_prop)
+    (.of_forall fun v ↦ map_add_right_eq_self _ _)
 
 /-- `offFrameMulRight G` gives the free entries of `M G` off the frame, for `M` fixing the frame. -/
 private theorem offFrameMulRight_besselUFreeEntries
@@ -119,32 +134,25 @@ private theorem offFrameMulRight_besselUFreeEntries
   rw [besselUFreeEntries_mul hMU hG]
   refine Prod.ext (funext fun x ↦ ?_) (funext fun a ↦ ?_)
   · simp only [offFrameMulRight, Pi.add_apply, Prod.fst_add, Function.comp_apply,
-      besselUFreeCoordsMulRight_fst, mulVec, h_sum]
-    -- both sides are the same sum, as `submatrix` and `∘` evaluate by definition
-    rfl
-  · simp only [offFrameMulRight, Pi.add_apply, Prod.snd_add, besselUFreeCoordsMulRight_snd, h_sum,
-      add_assoc]
+      besselUFreeCoordsMulRight_fst, mulVec, h_sum, Function.comp_def, submatrix_apply]
+  · simp only [offFrameMulRight, offFrameShear, Pi.add_apply, Prod.snd_add,
+      besselUFreeCoordsMulRight_snd, h_sum, add_assoc]
 
 variable {N : ℂ} [NeZero N]
 
 /-! ### The lift of the frame entries -/
 
-section Lift
-
-variable [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
-  [BorelSpace (besselU ϱ (middleGram (κ := κ) N))]
-
 /-- The element of the unipotent Bessel group `U` whose frame entries above the diagonal are `x`
 and whose other free entries vanish. -/
 noncomputable def besselUFrameLift (hN : star N = N) (x : FinStrictUpper (ϱ + 1) → ℂ) :
     besselU ϱ (middleGram (κ := κ) N) :=
-  (besselUFrameFreeEntries hN).symm (x, 0)
+  (besselUFrameFreeEntriesEquiv hN).symm (x, 0)
 
 /-- The free entries of `TauCeti.besselUFrameLift hN x` are `x` on the frame and `0` elsewhere. -/
-theorem besselUFrameFreeEntries_besselUFrameLift (hN : star N = N)
+theorem besselUFrameFreeEntriesEquiv_besselUFrameLift (hN : star N = N)
     (x : FinStrictUpper (ϱ + 1) → ℂ) :
-    besselUFrameFreeEntries (κ := κ) hN (besselUFrameLift hN x) = (x, 0) :=
-  (besselUFrameFreeEntries hN).apply_symm_apply _
+    besselUFrameFreeEntriesEquiv (κ := κ) hN (besselUFrameLift hN x) = (x, 0) :=
+  (besselUFrameFreeEntriesEquiv hN).apply_symm_apply _
 
 /-- The frame entries of `TauCeti.besselUFrameLift hN x` above the diagonal are `x`. -/
 @[simp] theorem besselUFrameLift_apply_besselFrame (hN : star N = N)
@@ -152,16 +160,16 @@ theorem besselUFrameFreeEntries_besselUFrameLift (hN : star N = N)
     ((besselUFrameLift (κ := κ) hN x : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (besselFrame p.val.1) (besselFrame p.val.2) =
       x p := by
-  simpa only [besselUFrameFreeEntries_apply] using
-    congrFun (congrArg Prod.fst (besselUFrameFreeEntries_besselUFrameLift (κ := κ) hN x)) p
+  simpa only [besselUFrameFreeEntriesEquiv_apply] using
+    congrFun (congrArg Prod.fst (besselUFrameFreeEntriesEquiv_besselUFrameLift (κ := κ) hN x)) p
 
 /-- The free entries of `TauCeti.besselUFrameLift hN x` outside the frame block vanish. -/
 @[simp] theorem besselFreeEntries_besselUFrameLift (hN : star N = N)
     (x : FinStrictUpper (ϱ + 1) → ℂ) :
     besselFreeEntries ((besselUFrameLift (κ := κ) hN x : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = 0 := by
-  simpa only [besselUFrameFreeEntries_apply] using
-    congrArg Prod.snd (besselUFrameFreeEntries_besselUFrameLift (κ := κ) hN x)
+  simpa only [besselUFrameFreeEntriesEquiv_apply] using
+    congrArg Prod.snd (besselUFrameFreeEntriesEquiv_besselUFrameLift (κ := κ) hN x)
 
 /-- For `u ∈ U⁰`, the frame entries of `u t(x)` above the diagonal are `x`, where `t(x)` is
 `TauCeti.besselUFrameLift hN x`. -/
@@ -178,11 +186,18 @@ theorem mul_besselUFrameLift_apply_besselFrame (hN : star N = N)
 
 /-- The lift of the frame entries to `U` is measurable. -/
 @[fun_prop]
-theorem measurable_besselUFrameLift (hN : star N = N) :
-    Measurable (besselUFrameLift (ϱ := ϱ) (κ := κ) hN) :=
-  (besselUFrameFreeEntries hN).symm.measurable.comp measurable_prodMk_right
-
-end Lift
+theorem measurable_besselUFrameLift [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
+    [BorelSpace (besselU ϱ (middleGram (κ := κ) N))] (hN : star N = N) :
+    Measurable (besselUFrameLift (ϱ := ϱ) (κ := κ) hN) := by
+  have h : besselUFrameLift (ϱ := ϱ) (κ := κ) hN =
+      fun x ↦ (besselUFrameFreeEntries hN).symm (x, 0) := by
+    funext x
+    refine (besselUFrameFreeEntries hN).injective ?_
+    rw [MeasurableEquiv.apply_symm_apply,
+      ← besselUFrameFreeEntriesEquiv_besselUFrameLift hN x, besselUFrameFreeEntries_apply,
+      besselUFrameFreeEntriesEquiv_apply]
+  rw [h]
+  exact (besselUFrameFreeEntries hN).symm.measurable.comp measurable_prodMk_right
 
 variable [MeasurableSpace (besselU0 ϱ (middleGram (κ := κ) N))]
   [BorelSpace (besselU0 ϱ (middleGram (κ := κ) N))]
@@ -269,7 +284,7 @@ private theorem volume_finStrictUpper_norm_le {n : ℕ} {R : ℝ} (hR : 1 ≤ R)
   have h_box : {x : FinStrictUpper n → ℂ | ∀ p, ‖x p‖ ≤ R} = Metric.closedBall 0 R := by
     ext x
     simp [pi_norm_le_iff_of_nonneg hR0]
-  -- The volume of a polydisc is `Complex.volume_pi_closedBall` in TauCeti PR 65528.
+  -- a polydisc is a product of discs
   have h_vol : volume (Metric.closedBall (0 : FinStrictUpper n → ℂ) R) =
       ENNReal.ofReal ((Real.pi * R ^ 2) ^ Fintype.card (FinStrictUpper n)) := by
     have h_disc (b : ℂ) : volume (Metric.closedBall b R) = ENNReal.ofReal (Real.pi * R ^ 2) := by

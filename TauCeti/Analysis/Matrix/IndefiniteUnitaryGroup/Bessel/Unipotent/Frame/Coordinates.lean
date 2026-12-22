@@ -20,7 +20,8 @@ This lets one restrict the frame block in an integral while leaving the other en
   positions of the free entries of `U⁰`.
 * `TauCeti.besselFreeCoordsEquiv`: the coordinates of `U⁰` with all complex entries in one family;
   it preserves Lebesgue measure.
-* `TauCeti.besselUFrameFreeEntries`: the chart of `U`, with
+* `TauCeti.besselUFrameFreeEntriesEquiv`: the chart of `U`, as a bijection.
+* `TauCeti.besselUFrameFreeEntries`: the chart of `U`, as a measurable equivalence, with
   `TauCeti.measurePreserving_besselUFrameFreeEntries`.
 
 ## Provenance
@@ -129,8 +130,57 @@ private noncomputable def splitEntries (ϱ : ℕ) (κ : Type*) :
     (.sumPiEquivProdPi _)).prodCongr (.refl _)).trans
       (MeasurableEquiv.prodAssoc.trans (.prodCongr (.refl _) (besselFreeCoordsEquiv ϱ κ)))
 
+/-- `splitEntries` separates the free entries of a matrix into the entries above the diagonal of its
+frame block and its free entries of `U⁰`. -/
+private theorem splitEntries_besselUFreeEntries (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :
+    splitEntries ϱ κ (besselUFreeEntries M) =
+      (fun p ↦ M (besselFrame p.val.1) (besselFrame p.val.2), besselFreeEntries M) := by
+  rw [besselFreeEntries_def]
+  have read (p : FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ) :=
+    (Equiv.piCongrLeft_symm_apply (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)
+      (besselUFreeEntries M).1 p).trans (besselUFreeEntries_fst_apply _ _)
+  refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
+    (Prod.ext (funext fun p ↦ ?_) ?_))
+  -- In splitEntries, prodAssoc, prodCongr and besselFreeCoordsEquiv reduce to pairing the
+  -- projections.
+  -- Each sumPiEquivProdPi restricts along inl or inr, and piCongrLeft.symm
+  -- is definitionally the Equiv map in read. The first restriction selects the frame.
+  · dsimp only
+    conv_rhs => rw [← Fin.castSucc_castPred a (Fin.ne_last_of_lt h), besselFrame_castSucc]
+    exact read (.inl ⟨(a, b), h⟩)
+  -- On the middle restriction curry evaluates at the pair (i, j) by definition.
+  · exact read (.inr (.inl (i, j)))
+  -- The dual restriction passes p unchanged through refl.
+  · exact read (.inr (.inr p))
+  -- The outer prodCongr uses refl on the diagonal, so this is the original second projection.
+  · exact funext (besselUFreeEntries_snd_apply _)
+
 variable [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
-  [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
+
+private theorem bijective_besselUFreeEntries (hN : star N = N) :
+    Function.Bijective fun u : besselU ϱ (middleGram (κ := κ) N) ↦
+      besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+  ⟨injective_besselUFreeEntries (NeZero.ne N), surjective_besselUFreeEntries (NeZero.ne N) hN⟩
+
+/-- The bijection from `U` onto the pairs of a strictly upper triangular array, the entries of the
+frame block above the diagonal, and a family of free entries of `U⁰`, the remaining free entries. -/
+noncomputable def besselUFrameFreeEntriesEquiv (hN : star N = N) :
+    besselU ϱ (middleGram (κ := κ) N) ≃ (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
+  (Equiv.ofBijective _ (bijective_besselUFreeEntries hN)).trans (splitEntries ϱ κ).toEquiv
+
+/-- Both components read entries of the original matrix, without a change of basis. -/
+@[simp] theorem besselUFrameFreeEntriesEquiv_apply (hN : star N = N)
+    (u : besselU ϱ (middleGram (κ := κ) N)) :
+    besselUFrameFreeEntriesEquiv hN u =
+      (fun p ↦ ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
+        (besselFrame p.val.1) (besselFrame p.val.2),
+        besselFreeEntries
+          ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) := by
+  rw [besselUFrameFreeEntriesEquiv, Equiv.trans_apply, Equiv.ofBijective_apply,
+    MeasurableEquiv.coe_toEquiv, splitEntries_besselUFreeEntries]
+
+variable [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
   [BorelSpace (besselU ϱ (middleGram (κ := κ) N))]
 
 /-- Read the strict upper triangle on the frame and the remaining free entries of `U`. -/
@@ -147,27 +197,8 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
         (besselFrame p.val.1) (besselFrame p.val.2),
         besselFreeEntries
           ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) := by
-  simp only [besselUFrameFreeEntries, MeasurableEquiv.trans_apply,
-    besselUFreeEntriesMeasurableEquiv_apply, besselFreeEntries_def]
-  have read (p : FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ) :=
-    (Equiv.piCongrLeft_symm_apply (fun _ ↦ ℂ) (besselUFreePosEquiv ϱ κ)
-      (besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1 p).trans (besselUFreeEntries_fst_apply _ _)
-  refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
-    (Prod.ext (funext fun p ↦ ?_) ?_))
-  -- In splitEntries, prodAssoc, prodCongr and besselFreeCoordsEquiv reduce to pairing the
-  -- projections.
-  -- Each sumPiEquivProdPi restricts along inl or inr, and piCongrLeft.symm
-  -- is definitionally the Equiv map in read. The first restriction selects the frame.
-  · dsimp only
-    conv_rhs => rw [← Fin.castSucc_castPred a (Fin.ne_last_of_lt h), besselFrame_castSucc]
-    exact read (.inl ⟨(a, b), h⟩)
-  -- On the middle restriction curry evaluates at the pair (i, j) by definition.
-  · exact read (.inr (.inl (i, j)))
-  -- The dual restriction passes p unchanged through refl.
-  · exact read (.inr (.inr p))
-  -- The outer prodCongr uses refl on the diagonal, so this is the original second projection.
-  · exact funext (besselUFreeEntries_snd_apply _)
+  rw [besselUFrameFreeEntries, MeasurableEquiv.trans_apply, besselUFreeEntriesMeasurableEquiv_apply,
+    splitEntries_besselUFreeEntries]
 
 /-- The frame entries and the remaining free entries have product Lebesgue measure. -/
 theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
