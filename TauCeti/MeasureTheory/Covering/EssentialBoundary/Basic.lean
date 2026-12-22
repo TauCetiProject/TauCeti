@@ -526,6 +526,16 @@ theorem essentialExterior_subset_compl_interior : essentialExterior μ s ⊆ (in
   fun _ hx hint => disjoint_left.1 disjoint_essentialInterior_essentialExterior
     (interior_subset_essentialInterior hint) hx
 
+/-- On a one-point space every set has density `0` or `1` at the point, for a locally finite
+measure that charges every open set. -/
+theorem hasDensityAt_zero_or_one_of_subsingleton [Subsingleton α] (s : Set α) (x : α) :
+    HasDensityAt μ s x 0 ∨ HasDensityAt μ s x 1 := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · exact Or.inl (by simp [hasDensityAt_iff])
+  · rw [Subsingleton.eq_univ_of_nonempty hs]
+    exact Or.inr (hasDensityAt_one_of_measure_compl_eq_zero
+      (eventually_measure_closedBall_ne_zero_ne_top μ x) (by simp))
+
 /-- **The densities of the cells of a partition add up to `1`.** If finitely many pairwise almost
 disjoint null-measurable sets cover the space up to a null set and have densities `d i` at `x`,
 then `∑ i, d i = 1`. -/
