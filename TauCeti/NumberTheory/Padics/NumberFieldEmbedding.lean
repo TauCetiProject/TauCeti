@@ -12,8 +12,7 @@ import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
