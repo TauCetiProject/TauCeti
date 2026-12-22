@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Analysis.Complex.ExpSeries
+public import TauCeti.Analysis.Complex.ExpSeries.Basic
 import TauCeti.Analysis.Complex.Laurent.Periodic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
