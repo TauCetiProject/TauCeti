@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Optimization.ConvexSmooth
 
 /-!
@@ -16,7 +17,7 @@ import TauCeti.Analysis.Optimization.ConvexSmooth
 FISTA with constant momentum accelerates a step map `T : E → E`, usually a proximal gradient
 step, by extrapolation with a fixed coefficient `q`. Starting from `x₀` and `x_{-1} = x₀`, it sets
 `x_{k+1} = T (x_k + q • (x_k - x_{k-1}))`. Here the method is iterated on the state
-`(x_k, x_{k-1})` from `(x₀, x₀)`.
+`(x_k, x_{k-1})` from `(x₀, x₀)`. With momentum `q = 0` the iterates are those of `T`.
 
 For strongly convex problems the convergence proof uses the **strongly convex descent inequality**
 of `T` at a step size `η > 0` and a modulus `μ ≥ 0` with `η * μ ≤ 1`:
@@ -34,17 +35,23 @@ Write `s = √(η * μ)` and take the momentum `q = (1 - s) / (1 + s)`. Applying
 inequality at the extrapolated point against `x_k` and against a comparison point `z ∈ S`, with
 weights `1 - s` and `s`, shows that the quantity
 
-`2 * η * (F x_k - F z) + ‖x_k - (1 - s) • x_{k-1} - s • z‖ ^ 2`
+`L_k = 2 * η * (F x_k - F z) + ‖x_k - (1 - s) • x_{k-1} - s • z‖ ^ 2`
 
-decreases by the factor `1 - s` at each step, provided `x₀ ∈ S`. This gives the accelerated linear
-rate
+satisfies `L_{k+1} ≤ (1 - s) * L_k` at each step, provided `x₀ ∈ S`. This gives the bound
 
 `F x_k - F z ≤ (1 - s) ^ k * (F x₀ - F z + μ / 2 * ‖x₀ - z‖ ^ 2)`.
 
-For `η = 1 / K` and the condition number `κ = K / μ`, the factor is `s = 1 / √κ`, the momentum is
+The comparison point need not be a minimizer; taking a minimizer `z = x⋆` gives a bound on the
+suboptimality, which is an accelerated linear rate when `0 < η` and `0 < μ`, so that `s > 0`.
+For `μ = 0` the factor `1 - s` is one and the bound gives no linear convergence. For `0 < μ ≤ K`,
+`η = 1 / K` and the condition number `κ = K / μ`, the factor is `s = 1 / √κ`, the momentum is
 `q = (√κ - 1) / (√κ + 1)` and the rate is `(1 - 1 / √κ) ^ k`, against `(1 - 1 / κ) ^ k` for
-gradient descent (`StrongConvexOn.apply_gradientDescent_rate`). The comparison point need not be a
-minimizer; taking a minimizer `z = x⋆` gives the rate on the suboptimality.
+gradient descent (`StrongConvexOn.apply_gradientDescent_rate`).
+
+The Lyapunov function and the structure of the proof are adapted from those of FISTA
+(`TauCeti.fista_lyapunov_le` and `TauCeti.fista_rate_of_descent`): for `s > 0` and `t = 1 / s`,
+the norm term of `L_k` is `s ^ 2 * ‖t • x_k - (t - 1) • x_{k-1} - z‖ ^ 2`, the norm term of the
+FISTA Lyapunov function with a constant `t` in place of the FISTA momentum `t_k`.
 
 ## Main definitions
 
@@ -55,10 +62,10 @@ minimizer; taking a minimizer `z = x⋆` gives the rate on the suboptimality.
 ## Main statements
 
 * `TauCeti.fistaConstantMomentum_lyapunov_le`: the Lyapunov function of FISTA with constant
-  momentum decreases geometrically.
+  momentum after `k` steps is at most `(1 - s) ^ k` times its initial value.
 * `TauCeti.fistaConstantMomentum_rate_of_descent`: the accelerated linear rate for a step map with
   the strongly convex descent inequality.
-* `TauCeti.fistaConstantMomentum_gradientStep_strongConvex_rate`: the accelerated linear rate of
+* `StrongConvexOn.fistaConstantMomentum_gradientStep_rate`: the accelerated linear rate of
   Nesterov's constant-momentum scheme on a strongly convex `K`-smooth function with `η * K ≤ 1`.
 
 ## References
@@ -74,9 +81,11 @@ open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
 /-! ### The iteration -/
+
+section Iteration
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- One step of FISTA with constant momentum `q` for the step map `T` on the state
 `(x_k, x_{k-1})`: the new state is `(T (x_k + q • (x_k - x_{k-1})), x_k)`. -/
@@ -87,6 +96,10 @@ def fistaConstantMomentumStep (T : E → E) (q : ℝ) (s : E × E) : E × E :=
 started from `(x₀, x₀)`. -/
 def fistaConstantMomentum (T : E → E) (q : ℝ) (x₀ : E) (k : ℕ) : E × E :=
   (fistaConstantMomentumStep T q)^[k] (x₀, x₀)
+
+theorem fistaConstantMomentum_def (T : E → E) (q : ℝ) (x₀ : E) (k : ℕ) :
+    fistaConstantMomentum T q x₀ k = (fistaConstantMomentumStep T q)^[k] (x₀, x₀) :=
+  (rfl)
 
 theorem fistaConstantMomentumStep_def (T : E → E) (q : ℝ) (s : E × E) :
     fistaConstantMomentumStep T q s = (T (s.1 + q • (s.1 - s.2)), s.1) :=
@@ -123,7 +136,20 @@ theorem fistaConstantMomentum_one (T : E → E) (q : ℝ) (x₀ : E) :
   rw [fistaConstantMomentum_succ, fistaConstantMomentumStep_def]
   simp
 
+/-- With momentum `0`, FISTA with constant momentum is the plain iteration of `T`. -/
+@[simp]
+theorem fistaConstantMomentum_zero_momentum_fst (T : E → E) (x₀ : E) (k : ℕ) :
+    (fistaConstantMomentum T 0 x₀ k).1 = T^[k] x₀ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [fistaConstantMomentum_succ_fst, zero_smul, add_zero, ih, Function.iterate_succ_apply']
+
+end Iteration
+
 /-! ### The rate -/
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The identity behind the Lyapunov function of FISTA with constant momentum, in the
 displacements `d = x_k - x_{k-1}`, `e = x_k - z` and `r = x_{k+1} - x_k`. When
@@ -142,8 +168,8 @@ private theorem norm_sq_add_norm_sq_add_mul_norm_sq (d e r : E) {s q : ℝ}
 
 variable {F : E → ℝ} {T : E → E} {S : Set E} {η μ : ℝ}
 
-/-- One step of the Lyapunov function of FISTA with constant momentum: it decreases by the factor
-`1 - √(η * μ)` from `k` to `k + 1`. -/
+/-- One step of the Lyapunov function of FISTA with constant momentum: its value at `k + 1` is at
+most `1 - √(η * μ)` times its value at `k`. -/
 private theorem fistaConstantMomentum_lyapunov_succ_le (hημ₀ : 0 ≤ η * μ) (hημ : η * μ ≤ 1)
     (hT : ∀ y, ∀ x ∈ S, 2 * η * (F (T y) - F x) ≤ (1 - η * μ) * ‖y - x‖ ^ 2 - ‖T y - x‖ ^ 2)
     (hTS : ∀ y, T y ∈ S) {x₀ z : E} (hx₀ : x₀ ∈ S) (hz : z ∈ S) (k : ℕ) :
@@ -168,7 +194,7 @@ private theorem fistaConstantMomentum_lyapunov_succ_le (hημ₀ : 0 ≤ η * μ
   set y := a + q • (a - b)
   have haS : a ∈ S := by
     rcases k with _ | k
-    · exact hx₀
+    · simpa only [a, fistaConstantMomentum_zero] using hx₀
     · simpa only [a, fistaConstantMomentum_succ_fst] using hTS _
   rw [fistaConstantMomentum_succ_snd, fistaConstantMomentum_succ_fst]
   have hA := hT y a haS
@@ -202,14 +228,14 @@ theorem fistaConstantMomentum_lyapunov_le (hημ₀ : 0 ≤ η * μ) (hημ : η
             √(η * μ) • z‖ ^ 2 ≤
       (1 - √(η * μ)) ^ k * (2 * η * (F x₀ - F z) + η * μ * ‖x₀ - z‖ ^ 2) := by
   have hs1 : 0 ≤ 1 - √(η * μ) := sub_nonneg.2 (Real.sqrt_le_one.2 hημ)
-  induction k with
-  | zero =>
-    have h : x₀ - (1 - √(η * μ)) • x₀ - √(η * μ) • z = √(η * μ) • (x₀ - z) := by module
-    rw [fistaConstantMomentum_zero, h, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
-      Real.sq_sqrt hημ₀, pow_zero, one_mul]
-  | succ k ih =>
-    refine (fistaConstantMomentum_lyapunov_succ_le hημ₀ hημ hT hTS hx₀ hz k).trans ?_
-    exact (mul_le_mul_of_nonneg_left ih hs1).trans_eq (by ring)
+  have h : x₀ - (1 - √(η * μ)) • x₀ - √(η * μ) • z = √(η * μ) • (x₀ - z) := by module
+  refine (le_geom (u := fun j ↦
+      2 * η * (F (fistaConstantMomentum T ((1 - √(η * μ)) / (1 + √(η * μ))) x₀ j).1 - F z) +
+        ‖(fistaConstantMomentum T ((1 - √(η * μ)) / (1 + √(η * μ))) x₀ j).1 -
+          (1 - √(η * μ)) • (fistaConstantMomentum T ((1 - √(η * μ)) / (1 + √(η * μ))) x₀ j).2 -
+            √(η * μ) • z‖ ^ 2) hs1 k
+    fun j _ ↦ fistaConstantMomentum_lyapunov_succ_le hημ₀ hημ hT hTS hx₀ hz j).trans_eq ?_
+  simp [h, norm_smul, mul_pow, Real.sq_sqrt hημ₀]
 
 /-- **The accelerated linear rate of FISTA with constant momentum.** Let `0 < η`, `0 ≤ μ` and
 `η * μ ≤ 1`, write `s = √(η * μ)`, and let `T` satisfy the strongly convex descent inequality
@@ -233,9 +259,11 @@ theorem fistaConstantMomentum_rate_of_descent (hη : 0 < η) (hμ : 0 ≤ μ) (h
 `s = √(η * μ)`. Then for every `k` the `k`-th iterate of FISTA with the gradient step
 `gradientStep f η` and momentum `(1 - s) / (1 + s)` satisfies
 `f x_k - f u ≤ (1 - s) ^ k * (f x₀ - f u + μ / 2 * ‖x₀ - u‖ ^ 2)` for every `u`; taking `u` the
-minimizer bounds the suboptimality. For `η = 1 / K` and `κ = K / μ`, the factor `1 - s` is
-`1 - 1 / √κ` and the momentum is `(√κ - 1) / (√κ + 1)`. -/
-theorem fistaConstantMomentum_gradientStep_strongConvex_rate [CompleteSpace E] {K : ℝ≥0} {f : E → ℝ}
+minimizer bounds the suboptimality. For `μ = 0` the factor `1 - s` is one. For `0 < μ`,
+`η = 1 / K` and `κ = K / μ`, the factor `1 - s` is `1 - 1 / √κ` and the momentum is
+`(√κ - 1) / (√κ + 1)`. -/
+theorem _root_.StrongConvexOn.fistaConstantMomentum_gradientStep_rate [CompleteSpace E]
+    {K : ℝ≥0} {f : E → ℝ}
     (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f) (hμ : 0 ≤ μ)
     (hη : 0 < η) (hηK : η * K ≤ 1) (x₀ u : E) (k : ℕ) :
     f (fistaConstantMomentum (gradientStep f η) ((1 - √(η * μ)) / (1 + √(η * μ))) x₀ k).1 -

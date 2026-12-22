@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
-import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
