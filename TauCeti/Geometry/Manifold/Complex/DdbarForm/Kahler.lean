@@ -110,7 +110,8 @@ theorem ddbarSmoothForm_neg : ddbarSmoothForm (-u) hu.neg = -ddbarSmoothForm u h
 /-- `i∂∂bar (a • u) = a • i∂∂bar u` for a real constant `a`. -/
 @[simp]
 theorem ddbarSmoothForm_smul (a : ℝ) :
-    ddbarSmoothForm (a • u) ((contDiff_const_smul a).comp_contMDiff hu) = a • ddbarSmoothForm u hu :=
+    ddbarSmoothForm (a • u) ((contDiff_const_smul a).comp_contMDiff hu) =
+      a • ddbarSmoothForm u hu :=
   Subtype.ext (ddbarForm_smul a u)
 
 /-- **`i∂∂bar u` is closed**: it is `(1/2) d dᶜ u`. -/

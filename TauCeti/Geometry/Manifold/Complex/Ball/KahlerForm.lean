@@ -266,7 +266,8 @@ theorem contMDiff_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ fun x : ComplexUnitBall E ↦ -Real.log
       (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re := by
   rw [neg_log_det_eq_neg_smul_kahlerPotential]
-  exact ((contDiff_const_smul (Fintype.card ι + 1 : ℝ)).comp_contMDiff contMDiff_kahlerPotential).neg
+  exact ((contDiff_const_smul (Fintype.card ι + 1 : ℝ)).comp_contMDiff
+    contMDiff_kahlerPotential).neg
 
 /-- **`-i∂∂bar log det h = -(n + 1) ω`**, where `n = dim_ℂ E` and `h` is the matrix of the Levi form
 of the Kähler potential in an orthonormal basis of `E`. By the standard coordinate formula
