@@ -30,6 +30,8 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 * `TauCeti.firstOrderMatrix_mul`: the multiplication rule for the matrices `(1 + εQ) P`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
+* `TauCeti.glDualNumberReduction_map_inlHom`: the inclusion `GL n A → GL n A[ε]` is a section of the
+  reduction.
 * `TauCeti.det_firstOrderMatrix`: `det((1 + εQ) P) = det P + ε tr(Q) det P`.
 * `TauCeti.snd_det_eq_trace_of_fst_eq_one`: the first-order part of the determinant of a matrix
   congruent to `1` modulo `ε` is the trace of its first-order part.
@@ -195,6 +197,17 @@ theorem firstOrderMatrix_one_surjective :
 theorem firstOrderMatrix_zero_right (P : GL n A) :
     firstOrderMatrix P 0 = GeneralLinearGroup.map (inlHom A A) P := by
   simp [firstOrderMatrix]
+
+/-- The matrix `P`, viewed over the dual numbers, reduces to `P` modulo `ε`. -/
+@[simp]
+theorem glDualNumberReduction_map_inlHom (P : GL n A) :
+    glDualNumberReduction n A (GeneralLinearGroup.map (inlHom A A) P) = P := by
+  rw [← firstOrderMatrix_zero_right, glDualNumberReduction_firstOrderMatrix]
+
+/-- A homomorphism `ρ` to `GL n A`, viewed over the dual numbers, reduces to `ρ` modulo `ε`. -/
+theorem glDualNumberReduction_comp_map_inlHom_comp {G : Type*} [MulOneClass G] (ρ : G →* GL n A) :
+    (glDualNumberReduction n A).comp ((GeneralLinearGroup.map (inlHom A A)).comp ρ) = ρ :=
+  MonoidHom.ext fun g ↦ glDualNumberReduction_map_inlHom (ρ g)
 
 /-- The matrix `(1 + εQ) P` is the product of `1 + εQ` and `P`. -/
 theorem firstOrderMatrix_one_mul_map (P : GL n A) (Q : Matrix n n A) :

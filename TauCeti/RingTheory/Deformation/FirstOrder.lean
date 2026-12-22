@@ -177,13 +177,6 @@ namespace DualNumberLift
 
 variable {ρ : G →* GL n A}
 
-/-- The constant lift `g ↦ ρ(g)` reduces to `ρ` modulo `ε`. -/
-private theorem reduction_comp_map_inlHom_comp (ρ : G →* GL n A) :
-    (glDualNumberReduction n A).comp ((GeneralLinearGroup.map (inlHom A A)).comp ρ) = ρ := by
-  ext1 g
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← firstOrderMatrix_zero_right,
-    glDualNumberReduction_firstOrderMatrix]
-
 /-- The isomorphism `Y ↦ 1 + εY` carries `ad ρ` to conjugation by the constant lift. -/
 private theorem firstOrderMatrixEquiv_adRepresentation (ρ : G →* GL n A) (g : G)
     (Y : Matrix n n A) :
@@ -197,7 +190,7 @@ variable (ρ) in
 `MonoidHom.LiftThrough.cocycles₁Equiv` for the isomorphism `Y ↦ 1 + εY` from matrices to the kernel
 of the reduction. -/
 noncomputable def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ :=
-  MonoidHom.LiftThrough.cocycles₁Equiv rfl (reduction_comp_map_inlHom_comp ρ)
+  MonoidHom.LiftThrough.cocycles₁Equiv rfl (glDualNumberReduction_comp_map_inlHom_comp ρ)
     (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ)
 
 variable (ρ) in
@@ -225,7 +218,8 @@ theorem cocycleEquiv_symm_apply (σ : DualNumberLift ρ) (g : G) :
 theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
     (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) := by
   rw [← firstOrderMatrix_one_mul_map]
-  refine (MonoidHom.LiftThrough.coe_cocycles₁Equiv_apply rfl (reduction_comp_map_inlHom_comp ρ)
+  refine (MonoidHom.LiftThrough.coe_cocycles₁Equiv_apply rfl
+    (glDualNumberReduction_comp_map_inlHom_comp ρ)
     (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) X g).trans ?_
   exact congrArg (fun β : glDualNumberKernel n A ↦
     β.val * GeneralLinearGroup.map (inlHom A A) (ρ g)) (firstOrderMatrixEquiv_ofAdd (X g))
@@ -252,7 +246,7 @@ theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n 
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
   rw [← firstOrderMatrixEquiv_ofAdd]
   exact MonoidHom.LiftThrough.coe_cocycles₁Equiv_symm_smul
-    (M := Rep.of (adRepresentation ρ)) rfl (reduction_comp_map_inlHom_comp ρ)
+    (M := Rep.of (adRepresentation ρ)) rfl (glDualNumberReduction_comp_map_inlHom_comp ρ)
     (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) σ Y
 
 /-- Two lifts are equivalent exactly when their cocycles differ by a coboundary. -/
