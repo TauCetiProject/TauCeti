@@ -53,8 +53,8 @@ mapping cone through the cochains `inl`, `fst`, `snd` and the morphism `inr`. On
 element of the cone is the sum of the inclusions of its two components
 (`CochainComplex.mappingCone.id_X_apply`), and the differential of the cone and its two
 components are `CochainComplex.mappingCone.inl_v_d_apply`,
-`CochainComplex.mappingCone.inr_f_d_apply`, `CochainComplex.mappingCone.d_fst_v_apply` and
-`CochainComplex.mappingCone.d_snd_v_apply`.
+`CochainComplex.mappingCone.d_fst_v_apply` and `CochainComplex.mappingCone.d_snd_v_apply`; on the
+image of `inr` it is `HomologicalComplex.Hom.comm_apply`.
 -/
 
 public section
@@ -333,15 +333,8 @@ variable {R : Type*} [Ring R] {K L : CochainComplex (ModuleCat R) ℤ} (φ : K �
 theorem id_X_apply (p q : ℤ) (hpq : p + 1 = q) (c : (mappingCone φ).X p) :
     (inl φ).v q p (by lia) ((fst φ).val.v p q hpq c) +
       (inr φ).f p ((snd φ).v p p (add_zero p) c) = c := by
-  conv_rhs => rw [← ModuleCat.id_apply ((mappingCone φ).X p) c, ← id_X φ p q hpq]
-  rfl
-
-/-- The differential of the mapping cone on an element of `L`; this is
-`CochainComplex.mappingCone.inr_f_d` on elements. -/
-@[simp]
-theorem inr_f_d_apply (n₁ n₂ : ℤ) (x : L.X n₁) :
-    (mappingCone φ).d n₁ n₂ ((inr φ).f n₁ x) = (inr φ).f n₂ (L.d n₁ n₂ x) := by
-  rw [← ModuleCat.comp_apply, inr_f_d, ModuleCat.comp_apply]
+  simpa only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.hom_id, LinearMap.id_apply] using congr($(id_X φ p q hpq).hom c)
 
 /-- The differential of the mapping cone on an element of `K`; this is
 `CochainComplex.mappingCone.inl_v_d` on elements. -/
@@ -349,7 +342,7 @@ theorem inl_v_d_apply (i j k : ℤ) (hij : i + (-1) = j) (hik : k + (-1) = i) (x
     (mappingCone φ).d j i ((inl φ).v i j hij x) =
       (inr φ).f i (φ.f i x) - (inl φ).v k i hik (K.d i k x) := by
   rw [← ModuleCat.comp_apply, inl_v_d φ i j k hij hik]
-  rfl
+  simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
 
 /-- The first component of the differential of the mapping cone; this is
 `CochainComplex.mappingCone.d_fst_v` on elements. -/
@@ -357,7 +350,7 @@ theorem d_fst_v_apply (i j k : ℤ) (hij : i + 1 = j) (hjk : j + 1 = k)
     (c : (mappingCone φ).X i) :
     (fst φ).val.v j k hjk ((mappingCone φ).d i j c) = -K.d j k ((fst φ).val.v i j hij c) := by
   rw [← ModuleCat.comp_apply, d_fst_v φ i j k hij hjk]
-  rfl
+  simp only [ModuleCat.hom_neg, LinearMap.neg_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
 
 /-- The second component of the differential of the mapping cone; this is
 `CochainComplex.mappingCone.d_snd_v` on elements. -/
@@ -365,6 +358,6 @@ theorem d_snd_v_apply (i j : ℤ) (hij : i + 1 = j) (c : (mappingCone φ).X i) :
     (snd φ).v j j (add_zero j) ((mappingCone φ).d i j c) =
       φ.f j ((fst φ).val.v i j hij c) + L.d i j ((snd φ).v i i (add_zero i) c) := by
   rw [← ModuleCat.comp_apply, d_snd_v φ i j hij]
-  rfl
+  simp only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
 
 end CochainComplex.mappingCone

@@ -30,6 +30,7 @@ import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Module.PseudoCoherent.Homology
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # Finite free models of complexes are local on `Spec A`
@@ -43,6 +44,11 @@ found Zariski locally:
   ideal and, for every `g ∈ s`, the termwise localization `M_g` receives a quasi-isomorphism from a
   bounded above complex of finitely generated projective `A_g`-modules, then `M` has a finite free
   model.
+* `CochainComplex.exists_quasiIso_finite_free_of_finite_homology_mappingCone`: the criterion behind
+  it, over any ring. If the cohomology of `M` vanishes above `b` and, for every map `φ : P ⟶ M`
+  from a complex of finite free modules vanishing above `b` whose mapping cone is exact in degrees
+  `≥ n + 1`, the cohomology of the mapping cone in degree `n` is finitely generated, then `M` has
+  a finite free model vanishing above `b`.
 
 This is the algebraic half of the statement that a pseudo-coherent object of the derived category
 of an affine scheme `Spec A` is represented by the sheafification of a bounded above complex of
@@ -73,7 +79,12 @@ in degree `n + 1`, so that the mapping cone `C` of `φ` is exact in every degree
   surjection in degree `n`.
 
 The models of all stages form a sequence of inclusions which is constant in each fixed degree
-from some stage on; its colimit is the finite free model of `M`.
+from some stage on; its colimit is the finite free model of `M`. This colimit step dualises Joël
+Riou's Mathlib argument for limits of eventually constant towers of complexes,
+`HomologicalComplex.isIso_π_f_of_isLimit_of_isEventuallyConstantTo` and
+`HomologicalComplex.quasiIsoAt_π_of_isLimit_of_isEventuallyConstantTo`
+(`Mathlib.Algebra.Homology.HomologicalComplexLimitsEventuallyConstant`), which serve the sequential
+construction of `Mathlib.Algebra.Homology.Factorizations.CM5a`.
 
 ## References
 
@@ -95,12 +106,9 @@ namespace LocalizationSpanResolution
 
 open HomComplex mappingCone ZeroObject
 
-variable {A : Type u} [CommRing A]
-
-
 section Construction
 
-variable (M : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ)
+variable {A : Type u} [Ring A] (M : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ)
 
 /-- A finite free model of `M` constructed down to degree `n`: a complex `P` of finitely generated
 free modules vanishing above `b`, with a chain map `φ : P ⟶ M` inducing isomorphisms on
@@ -273,7 +281,8 @@ private lemma φ'_f_inr (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ) n)
     (φ' S G).f i ((inr (v S G)).f i x) = S.φ.f i x := by
   rw [← ModuleCat.comp_apply, inr_f_desc_f]
 
-/-- The class of a cycle of `M` in degree `n + 1` sent to zero dies in the new complex. -/
+/-- A class of the new complex in degree `n + 1` whose image in the cohomology of `M` vanishes is
+zero. -/
 private lemma injective_homologyMap_φ' (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ) n) :
     Function.Injective (homologyMap (φ' S G) (n + 1)) := by
   have hm : (ComplexShape.up ℤ).next (n + 1) = n + 1 + 1 := by simp
@@ -291,13 +300,13 @@ private lemma injective_homologyMap_φ' (S : Stage M b (n + 1)) (G : Gens (mappi
     exact φ'_f_inr S G (n + 1) z
   have hdz : S.P.d (n + 1) (n + 1 + 1) z = 0 := by
     apply Function.LeftInverse.injective (inr_f_snd_v_apply (v S G) (n + 1 + 1))
-    rw [← inr_f_d_apply, hz', map_zero]
+    rw [← Hom.comm_apply, hz', map_zero]
     exact LinearMap.mem_ker.1 z'.property
   -- the corresponding cycle of the mapping cone of `φ`
   let t : (mappingCone S.φ).X n := (inl S.φ).v (n + 1) n (by lia) z - (inr S.φ).f n y
   have ht : (mappingCone S.φ).d n (n + 1) t = 0 := by
     simp only [t, map_sub, inl_v_d_apply S.φ (n + 1) n (n + 1 + 1) (by lia) (by lia), hdz,
-      map_zero, sub_zero, inr_f_d_apply, hy', sub_self]
+      map_zero, sub_zero, Hom.comm_apply, hy', sub_self]
   obtain ⟨r, w, hrw⟩ := G.span t ht
   have hfst := congrArg ((fst S.φ).val.v n (n + 1) rfl) hrw
   rw [map_add, map_sum, d_fst_v_apply S.φ (n - 1) n (n + 1) (by lia) rfl] at hfst
@@ -307,7 +316,7 @@ private lemma injective_homologyMap_φ' (S : Stage M b (n + 1)) (G : Gens (mappi
   let w' := (inl (v S G)).v (n + 1) n (by lia) (e S G r) -
     (inr (v S G)).f n ((fst S.φ).val.v (n - 1) n (by lia) w)
   have key : (mappingCone (v S G)).d n (n + 1) w' = z'.val := by
-    rw [map_sub, inl_v_d_apply (v S G) (n + 1) n (n + 1 + 1) (by lia) (by lia), inr_f_d_apply,
+    rw [map_sub, inl_v_d_apply (v S G) (n + 1) n (n + 1 + 1) (by lia) (by lia), Hom.comm_apply,
       single_obj_d]
     simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, sub_zero]
     rw [v_f_e, ← map_sub, ← hz', a_apply, ← hfst]
@@ -331,7 +340,7 @@ private lemma surjective_homologyMap_φ' (S : Stage M b (n + 1)) (G : Gens (mapp
   have hm' : M.d n (n + 1) m.val = 0 := m.property
   let t : (mappingCone S.φ).X n := (inr S.φ).f n m.val
   have ht : (mappingCone S.φ).d n (n + 1) t = 0 := by
-    rw [inr_f_d_apply, hm', map_zero]
+    rw [Hom.comm_apply, hm', map_zero]
   obtain ⟨r, w, hrw⟩ := G.span t ht
   have hfst := congrArg ((fst S.φ).val.v n (n + 1) rfl) hrw
   rw [map_add, map_sum, d_fst_v_apply S.φ (n - 1) n (n + 1) (by lia) rfl] at hfst
@@ -343,7 +352,7 @@ private lemma surjective_homologyMap_φ' (S : Stage M b (n + 1)) (G : Gens (mapp
   let x : (mappingCone (v S G)).X n :=
     (inr (v S G)).f n p₂ - (inl (v S G)).v (n + 1) n (by lia) (e S G r)
   have hx : (mappingCone (v S G)).d n (n + 1) x = 0 := by
-    rw [map_sub, inr_f_d_apply, inl_v_d_apply (v S G) (n + 1) n (n + 1 + 1) (by lia) (by lia),
+    rw [map_sub, Hom.comm_apply, inl_v_d_apply (v S G) (n + 1) n (n + 1 + 1) (by lia) (by lia),
       single_obj_d]
     simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, sub_zero]
     rw [v_f_e, ← map_sub, a_apply, ← add_neg_eq_zero.1 hfst, sub_self, map_zero]
@@ -364,8 +373,7 @@ private lemma free_finite_X (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ)
   obtain ⟨_, _⟩ := X_free_finite S G (i + 1)
   have := S.free i
   have := S.finite i
-  let f := ((homotopyCofiber.XIsoBiprod (v S G) i (i + 1) rfl) ≪≫
-    ModuleCat.biprodIsoProd ((X S G).X (i + 1)) (S.P.X i)).toLinearEquiv
+  let f := homotopyCofiber.XEquiv (v S G) (show (ComplexShape.up ℤ).Rel i (i + 1) from rfl)
   exact ⟨Module.Free.of_equiv f.symm, Module.Finite.equiv f.symm⟩
 
 private lemma quasiIsoAt_φ' (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ) n)
@@ -381,13 +389,12 @@ private lemma quasiIsoAt_φ' (S : Stage M b (n + 1)) (G : Gens (mappingCone S.φ
     obtain ⟨x, hx⟩ := h y
     exact ⟨_, by rwa [ModuleCat.comp_apply] at hx⟩
   · have : QuasiIsoAt (inr (v S G)) i := by
-      rw [quasiIsoAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp)]
-      let φ := (shortComplexFunctor' (ModuleCat.{u} A) (ComplexShape.up ℤ) (i - 1) i
-        (i + 1)).map (inr (v S G))
-      have : IsIso φ.τ₁ := isIso_inr_f S G (i - 1) (by lia)
-      have : IsIso φ.τ₂ := isIso_inr_f S G i (by lia)
-      have : IsIso φ.τ₃ := isIso_inr_f S G (i + 1) (by lia)
-      exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
+      have : IsIso ((inr (v S G)).f ((ComplexShape.up ℤ).prev i)) := by
+        rw [CochainComplex.prev]; exact isIso_inr_f S G (i - 1) (by lia)
+      have := isIso_inr_f S G i (by lia)
+      have : IsIso ((inr (v S G)).f ((ComplexShape.up ℤ).next i)) := by
+        rw [CochainComplex.next]; exact isIso_inr_f S G (i + 1) (by lia)
+      exact quasiIsoAt_of_epi_of_isIso_of_mono _ i
     have : QuasiIsoAt (inr (v S G) ≫ φ' S G) i := hφ ▸ S.quasiIsoAt i (by lia)
     exact quasiIsoAt_of_comp_left (inr (v S G)) (φ' S G) i
 
@@ -422,6 +429,8 @@ section Finite
 
 open DerivedCategory Pretriangulated
 
+variable {A : Type u} [CommRing A]
+
 /-- Let `ψ : L ⟶ M` be a quasi-isomorphism from a bounded above complex of finitely generated
 projective modules, and `φ : P ⟶ M` a map from another one whose mapping cone is exact in every
 degree `≥ n`. Then the cohomology of the mapping cone of `φ` in degree `n - 1` is finitely
@@ -450,8 +459,7 @@ private lemma finite_homology_mappingCone_of_quasiIso {R : Type u} [CommRing R]
       Module.Finite R ((mappingCone χ).X i) := by
     obtain ⟨_, _⟩ := hP (i + 1)
     obtain ⟨_, _⟩ := hL i
-    let f := ((homotopyCofiber.XIsoBiprod χ i (i + 1) rfl) ≪≫
-      ModuleCat.biprodIsoProd (P.X (i + 1)) (L.X i)).toLinearEquiv
+    let f := homotopyCofiber.XEquiv χ (show (ComplexShape.up ℤ).Rel i (i + 1) from rfl)
     exact ⟨Module.Projective.of_equiv f.symm, Module.Finite.equiv f.symm⟩
   have : (mappingCone χ).IsStrictlyLE (max bP bL) :=
     (isStrictlyLE_iff _ _).2 fun i hi ↦ (isZero_X_iff χ i).2
@@ -516,11 +524,48 @@ private lemma finite_homology_mappingCone {P M : CochainComplex (ModuleCat.{u} A
       exact (G.map_isZero ((exactAt_iff_isZero_homology _ _).1 (hφ i hi))).of_iso (eT i).symm
   exact Module.Finite.equiv (eT (n - 1)).toLinearEquiv.symm
 
+/-- If the localizations of `M` at a set of elements generating the unit ideal receive
+quasi-isomorphisms from bounded above complexes, the cohomology of `M` is bounded above. -/
+private lemma exists_isZero_homology (s : Set A) (hs : Ideal.span s = ⊤)
+    (M : CochainComplex (ModuleCat.{u} A) ℤ)
+    (hM : ∀ g ∈ s, ∃ (L : CochainComplex (ModuleCat.{u} (Localization.Away g)) ℤ) (bL : ℤ)
+      (ψ : L ⟶ ((ModuleCat.localizedModuleFunctor (Submonoid.powers g)).mapHomologicalComplex
+        _).obj M), L.IsStrictlyLE bL ∧ QuasiIso ψ ∧
+        ∀ i, Module.Projective (Localization.Away g) (L.X i) ∧
+          Module.Finite (Localization.Away g) (L.X i)) :
+    ∃ b : ℤ, ∀ i, b < i → IsZero (M.homology i) := by
+  classical
+  obtain ⟨t, hts, ht⟩ := (Ideal.span_eq_top_iff_finite s).1 hs
+  choose L bL ψ hL hψ _ using hM
+  let B : A → ℤ := fun g ↦ if h : g ∈ s then bL g h else 0
+  refine ⟨∑ g ∈ t, |B g|, fun i hi ↦ ?_⟩
+  suffices h : ∀ x : M.homology i, x = 0 by
+    have : Subsingleton (M.homology i) := ⟨fun x y ↦ (h x).trans (h y).symm⟩
+    exact ModuleCat.isZero_of_subsingleton _
+  intro x
+  refine Module.eq_zero_of_isLocalized_span (t : Set A) ht
+    (fun g ↦ (M.homology i).localizedModule (Submonoid.powers g.val))
+    (fun g ↦ (M.homology i).localizedModuleMkLinearMap _) x fun g ↦ ?_
+  have hg : g.val ∈ s := hts g.property
+  let G := ModuleCat.localizedModuleFunctor.{u} (Submonoid.powers g.val)
+  have := hL g.val hg
+  have := hψ g.val hg
+  have hb : bL g.val hg < i := by
+    have h₁ : B g.val = bL g.val hg := by simp [B, hg]
+    have h₂ : |B g.val| ≤ ∑ g ∈ t, |B g| :=
+      Finset.single_le_sum (f := fun g ↦ |B g|) (fun _ _ ↦ abs_nonneg _) g.property
+    have := le_abs_self (B g.val)
+    lia
+  have hz : IsZero (G.obj (M.homology i)) := ((L g.val hg).isZero_of_isLE (bL g.val hg) i hb).of_iso
+    (((G.mapHomologicalComplexCompHomologyFunctorIso _ i).app M).symm ≪≫
+      (asIso (homologyMap (ψ g.val hg) i)).symm)
+  exact (ModuleCat.subsingleton_of_isZero hz).elim _ _
+
 end Finite
 
 section Assembly
 
-variable {M : CochainComplex (ModuleCat.{u} A) ℤ} {b : ℤ}
+variable {A : Type u} [Ring A] {M : CochainComplex (ModuleCat.{u} A) ℤ} {b : ℤ}
 
 /-- The input of the construction: the cohomology of `M` vanishes above `b`, and the cohomology of
 the mapping cone of every stage is finitely generated one degree below the stage. -/
@@ -579,21 +624,14 @@ private lemma isIso_stageMap_f (D : Data M b) (k : ℕ) (i : ℤ) (hi : b - k < 
 private noncomputable abbrev seq (D : Data M b) : ℕ ⥤ CochainComplex (ModuleCat.{u} A) ℤ :=
   Functor.ofSequence (stageMap D)
 
-private lemma isIso_seq_map_f (D : Data M b) (i : ℤ) (k₀ : ℕ) (hk₀ : b - k₀ < i) (k : ℕ)
-    (h : k₀ ≤ k) : IsIso (((seq D).map (homOfLE h)).f i) := by
-  induction k, h using Nat.le_induction with
-  | base => simp only [homOfLE_refl]; infer_instance
-  | succ k hk ih =>
-    rw [← homOfLE_comp hk (Nat.le_succ k), Functor.map_comp, comp_f,
-      Functor.ofSequence_map_homOfLE_succ]
-    have := isIso_stageMap_f D k i (by lia)
-    infer_instance
-
 /-- In each degree, the sequence of stages is eventually constant. -/
 private lemma isEventuallyConstantFrom (D : Data M b) (i : ℤ) (k₀ : ℕ)
     (hk₀ : b - k₀ < i) :
-    (seq D ⋙ eval _ _ i).IsEventuallyConstantFrom k₀ := fun k f ↦
-  isIso_seq_map_f D i k₀ hk₀ k (leOfHom f)
+    (seq D ⋙ eval _ _ i).IsEventuallyConstantFrom k₀ :=
+  Functor.isEventuallyConstantFrom_of_isIso_map_succ fun k hk ↦ by
+    change IsIso (((seq D).map (homOfLE (Nat.le_succ k))).f i)
+    rw [Functor.ofSequence_map_homOfLE_succ]
+    exact isIso_stageMap_f D k i (by lia)
 
 /-- The comparison maps of the stages, as a cocone. -/
 private noncomputable def cocone (D : Data M b) : Cocone (seq D) where
@@ -608,13 +646,12 @@ private lemma isIso_ι_f (D : Data M b) (k : ℕ) (i : ℤ) (hk : b - k < i) :
 
 private lemma quasiIsoAt_ι (D : Data M b) (k : ℕ) (i : ℤ) (hk : b - k < i - 1) :
     QuasiIsoAt (colimit.ι (seq D) k) i := by
-  rw [quasiIsoAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp)]
-  let φ := (shortComplexFunctor' (ModuleCat.{u} A) (ComplexShape.up ℤ) (i - 1) i (i + 1)).map
-    (colimit.ι (seq D) k)
-  have : IsIso φ.τ₁ := isIso_ι_f D k (i - 1) hk
-  have : IsIso φ.τ₂ := isIso_ι_f D k i (by lia)
-  have : IsIso φ.τ₃ := isIso_ι_f D k (i + 1) (by lia)
-  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
+  have : IsIso ((colimit.ι (seq D) k).f ((ComplexShape.up ℤ).prev i)) := by
+    rw [CochainComplex.prev]; exact isIso_ι_f D k (i - 1) hk
+  have := isIso_ι_f D k i (by lia)
+  have : IsIso ((colimit.ι (seq D) k).f ((ComplexShape.up ℤ).next i)) := by
+    rw [CochainComplex.next]; exact isIso_ι_f D k (i + 1) (by lia)
+  exact quasiIsoAt_of_epi_of_isIso_of_mono _ i
 
 private lemma ι_desc (D : Data M b) (k : ℕ) :
     colimit.ι (seq D) k ≫ colimit.desc (seq D) (cocone D) = (stage D k).φ :=
@@ -642,46 +679,36 @@ private lemma exists_quasiIso (D : Data M b) :
     let f := (asIso ((colimit.ι (seq D) k).f i)).toLinearEquiv
     exact ⟨Module.Free.of_equiv f, Module.Finite.equiv f⟩
 
-/-- If the localizations of `M` at a set of elements generating the unit ideal receive
-quasi-isomorphisms from bounded above complexes, the cohomology of `M` is bounded above. -/
-private lemma exists_isZero_homology (s : Set A) (hs : Ideal.span s = ⊤)
-    (M : CochainComplex (ModuleCat.{u} A) ℤ)
-    (hM : ∀ g ∈ s, ∃ (L : CochainComplex (ModuleCat.{u} (Localization.Away g)) ℤ) (bL : ℤ)
-      (ψ : L ⟶ ((ModuleCat.localizedModuleFunctor (Submonoid.powers g)).mapHomologicalComplex
-        _).obj M), L.IsStrictlyLE bL ∧ QuasiIso ψ ∧
-        ∀ i, Module.Projective (Localization.Away g) (L.X i) ∧
-          Module.Finite (Localization.Away g) (L.X i)) :
-    ∃ b : ℤ, ∀ i, b < i → IsZero (M.homology i) := by
-  classical
-  obtain ⟨t, hts, ht⟩ := (Ideal.span_eq_top_iff_finite s).1 hs
-  choose L bL ψ hL hψ _ using hM
-  let B : A → ℤ := fun g ↦ if h : g ∈ s then bL g h else 0
-  refine ⟨∑ g ∈ t, |B g|, fun i hi ↦ ?_⟩
-  suffices h : ∀ x : M.homology i, x = 0 by
-    have : Subsingleton (M.homology i) := ⟨fun x y ↦ (h x).trans (h y).symm⟩
-    exact ModuleCat.isZero_of_subsingleton _
-  intro x
-  refine Module.eq_zero_of_isLocalized_span (t : Set A) ht
-    (fun g ↦ (M.homology i).localizedModule (Submonoid.powers g.val))
-    (fun g ↦ (M.homology i).localizedModuleMkLinearMap _) x fun g ↦ ?_
-  have hg : g.val ∈ s := hts g.property
-  let G := ModuleCat.localizedModuleFunctor.{u} (Submonoid.powers g.val)
-  have := hL g.val hg
-  have := hψ g.val hg
-  have hb : bL g.val hg < i := by
-    have h₁ : B g.val = bL g.val hg := by simp [B, hg]
-    have h₂ : |B g.val| ≤ ∑ g ∈ t, |B g| :=
-      Finset.single_le_sum (f := fun g ↦ |B g|) (fun _ _ ↦ abs_nonneg _) g.property
-    have := le_abs_self (B g.val)
-    lia
-  have hz : IsZero (G.obj (M.homology i)) := ((L g.val hg).isZero_of_isLE (bL g.val hg) i hb).of_iso
-    (((G.mapHomologicalComplexCompHomologyFunctorIso _ i).app M).symm ≪≫
-      (asIso (homologyMap (ψ g.val hg) i)).symm)
-  exact (ModuleCat.subsingleton_of_isZero hz).elim _ _
-
 end Assembly
 
 end LocalizationSpanResolution
+
+open LocalizationSpanResolution in
+/-- **A criterion for finite free models.** Let `M` be a complex of modules over a ring `A` whose
+cohomology vanishes above `b`. Suppose that for every map `φ : P ⟶ M` from a complex `P` of
+finitely generated free modules vanishing above `b` whose mapping cone is exact in every degree
+`≥ n + 1`, the cohomology of the mapping cone in degree `n` is finitely generated. Then `M`
+receives a quasi-isomorphism from a complex of finitely generated free modules vanishing above `b`.
+
+The model is built from the top degree down: at each step, free generators of the cohomology of
+the mapping cone are added in degree `n`, and the colimit of the stages is the model. -/
+theorem exists_quasiIso_finite_free_of_finite_homology_mappingCone {A : Type u} [Ring A]
+    (M : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ) (hM : ∀ i, b < i → IsZero (M.homology i))
+    (h : ∀ (n : ℤ) (P : CochainComplex (ModuleCat.{u} A) ℤ) (φ : P ⟶ M), P.IsStrictlyLE b →
+      (∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i)) →
+      (∀ i, n + 1 ≤ i → (mappingCone φ).ExactAt i) →
+      Module.Finite A ((mappingCone φ).homology n)) :
+    ∃ (P : CochainComplex (ModuleCat.{u} A) ℤ) (φ : P ⟶ M), P.IsStrictlyLE b ∧
+      QuasiIso φ ∧ ∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i) :=
+  exists_quasiIso ⟨hM, fun n S ↦ h n S.P S.φ ((isStrictlyLE_iff _ _).2 S.isZero)
+    (fun i ↦ ⟨S.free i, S.finite i⟩) fun i hi ↦ by
+      rw [exactAt_mappingCone_iff]
+      have h₁ : ∀ j, n + 1 < j → IsIso (homologyMap S.φ j) := fun j hj ↦
+        have := S.quasiIsoAt j hj; inferInstance
+      refine ⟨?_, have := h₁ (i + 1) (by lia); inferInstance⟩
+      rcases hi.lt_or_eq with hi | rfl
+      · have := h₁ i hi; infer_instance
+      · exact S.epi⟩
 
 variable {A : Type u} [CommRing A]
 
@@ -705,18 +732,11 @@ theorem exists_quasiIso_finite_free_of_localizationSpan (s : Set A) (hs : Ideal.
     ∃ (P : CochainComplex (ModuleCat.{u} A) ℤ) (φ : P ⟶ M) (b : ℤ), P.IsStrictlyLE b ∧
       QuasiIso φ ∧ ∀ i, Module.Free A (P.X i) ∧ Module.Finite A (P.X i) := by
   obtain ⟨b, hb⟩ := exists_isZero_homology s hs M hM
-  obtain ⟨P, φ, hP, hφ, hfree⟩ := exists_quasiIso (M := M) (b := b) ⟨hb, fun n S ↦ by
-    have : S.P.IsStrictlyLE b := (isStrictlyLE_iff _ _).2 S.isZero
-    have := finite_homology_mappingCone S.φ (n + 1) b
-      (fun i ↦ have := S.free i; ⟨inferInstance, S.finite i⟩) (fun i hi ↦ ?_) s hs hM
-    · rwa [add_sub_cancel_right] at this
-    · rw [exactAt_mappingCone_iff]
-      have h₁ : ∀ j, n + 1 < j → IsIso (homologyMap S.φ j) := fun j hj ↦
-        have := S.quasiIsoAt j hj; inferInstance
-      refine ⟨?_, have := h₁ (i + 1) (by lia); inferInstance⟩
-      rcases hi.lt_or_eq with hi | rfl
-      · have := h₁ i hi; infer_instance
-      · exact S.epi⟩
+  obtain ⟨P, φ, hP, hφ, hfree⟩ := exists_quasiIso_finite_free_of_finite_homology_mappingCone M b hb
+    fun n P φ _ hP hφ ↦ by
+      have := finite_homology_mappingCone φ (n + 1) b
+        (fun i ↦ have := (hP i).1; ⟨inferInstance, (hP i).2⟩) hφ s hs hM
+      rwa [add_sub_cancel_right] at this
   exact ⟨P, φ, b, hP, hφ, hfree⟩
 
 end CochainComplex
