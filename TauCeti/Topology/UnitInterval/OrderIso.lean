@@ -43,9 +43,7 @@ theorem exists_extend_unitInterval (r : I ≃o I) :
     refine MonotoneOn.Iic_union_Ici (a := 1) (fun a ha b hb hab ↦ ?_) fun a ha b hb hab ↦ ?_
     · obtain ⟨a, rfl⟩ := mem_range_toNNReal.2 ha
       obtain ⟨b, rfl⟩ := mem_range_toNNReal.2 hb
-      rw [hunit, hunit]
-      exact strictMono_toNNReal.monotone
-        (r.monotone (strictMono_toNNReal.le_iff_le.1 hab))
+      simpa only [hunit, toNNReal_le_toNNReal, r.le_iff_le] using hab
     · rwa [hone r a ha, hone r b hb]
   have hsymm : (ext r).symm = ext r.symm := Equiv.Perm.extendDomain_symm _ _
   exact ⟨(ext r).toOrderIso (hmono r) (hsymm ▸ hmono r.symm), hunit r, hone r⟩

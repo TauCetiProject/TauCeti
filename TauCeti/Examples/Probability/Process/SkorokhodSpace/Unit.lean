@@ -79,11 +79,11 @@ theorem dist_restrictUnit_cutoff {a : ℝ≥0} (ha : a < 1) :
     split_ifs <;> simp
   · obtain ⟨r, -, hr⟩ := CadlagUnit.exists_orderIso_of_dist_lt h
     obtain ⟨u, rfl⟩ := unitInterval.mem_range_toNNReal.2 ha.le
-    rw [← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt] at ha
+    rw [unitInterval.toNNReal_lt_one_iff] at ha
     have hu : ¬1 ≤ unitInterval.toNNReal (r.symm u) := by
       have h1 : r.symm 1 = 1 := r.symm.map_top
       have : r.symm u < 1 := h1 ▸ r.symm.strictMono ha
-      rwa [not_le, ← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt]
+      rwa [not_le, unitInterval.toNNReal_lt_one_iff]
     have := hr (r.symm u)
     simp [cutoff_apply, hu] at this
 

@@ -17,6 +17,9 @@ nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it 
 reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
 reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
 As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
+Comparisons between its values reduce to the unit interval by `simp`, with
+`unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
+`unitInterval.toNNReal_inj`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
@@ -32,6 +35,33 @@ namespace unitInterval
 
 /-- The inclusion of the unit interval into the half-line is strictly increasing. -/
 theorem strictMono_toNNReal : StrictMono toNNReal := fun _ _ h ↦ h
+
+/-- The inclusion of the unit interval into `ℝ≥0` preserves and reflects `≤`. -/
+@[simp]
+theorem toNNReal_le_toNNReal {s t : I} : toNNReal s ≤ toNNReal t ↔ s ≤ t :=
+  strictMono_toNNReal.le_iff_le
+
+/-- The inclusion of the unit interval into `ℝ≥0` preserves and reflects `<`. -/
+@[simp]
+theorem toNNReal_lt_toNNReal {s t : I} : toNNReal s < toNNReal t ↔ s < t :=
+  strictMono_toNNReal.lt_iff_lt
+
+/-- The inclusion of the unit interval into `ℝ≥0` is injective. -/
+@[simp]
+theorem toNNReal_inj {s t : I} : toNNReal s = toNNReal t ↔ s = t :=
+  strictMono_toNNReal.injective.eq_iff
+
+/-- The image in `ℝ≥0` of a point of the unit interval is less than `1` exactly when the point
+is. -/
+@[simp]
+theorem toNNReal_lt_one_iff {s : I} : toNNReal s < 1 ↔ s < 1 := by
+  rw [← toNNReal_one, toNNReal_lt_toNNReal]
+
+/-- The image in `ℝ≥0` of a point of the unit interval is at least `1` exactly when the point
+is. -/
+@[simp]
+theorem one_le_toNNReal_iff {s : I} : 1 ≤ toNNReal s ↔ 1 ≤ s := by
+  rw [← toNNReal_one, toNNReal_le_toNNReal]
 
 /-- The inclusion of the unit interval into the half-line preserves distances. -/
 theorem isometry_toNNReal : Isometry toNNReal :=

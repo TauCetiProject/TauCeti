@@ -49,6 +49,11 @@ uniformly to the identity and `x i ∘ r i → y` uniformly
   `TauCeti.Cadlag.ofFun` of `TauCeti.Probability.Process.SkorokhodSpace.Basic`.
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12,
   pp. 121–125.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`, `BGW/Skorokhod/Basic.lean`: an earlier
+  formalization on `[0,T]`, with the paths `BGW.Skorokhod.D`, the distance `BGW.Skorokhod.j1Dist`,
+  its metric space structure and `BGW.Skorokhod.tendsto_iff_exists_timeChange` (statement
+  reference only).
 -/
 
 public section
@@ -156,27 +161,34 @@ private theorem discrepancy_trans_le (f g h : CadlagUnit E) (r s : I ≃o I) :
     exact (edist_triangle _ (r t) _).trans (add_le_add (hs (r t)) (hr t))
   · exact (edist_triangle _ (g (r t)) _).trans (add_le_add (hfg t) (hgh (r t)))
 
+-- The instance is `@[no_expose]` so that its body can name the private `discrepancy`; the public
+-- formula is `edist_def`.
 /-- The J1 extended pseudometric on càdlàg paths of the unit interval: the infimum over the time
 changes `r` of `max (sup_t edist (r t) t) (sup_t edist (f t) (g (r t)))`. -/
+@[no_expose]
 noncomputable instance instPseudoEMetricSpace : PseudoEMetricSpace (CadlagUnit E) where
-  edist f g := ⨅ r : I ≃o I, max (⨆ t, edist (r t) t) (⨆ t, edist (f t) (g (r t)))
-  edist_self f := le_antisymm (iInf_le_of_le (OrderIso.refl I) (by simp)) zero_le
-  edist_comm f g := by
-    exact le_antisymm
-      (le_iInf fun r ↦ (iInf_le _ r.symm).trans (discrepancy_symm_le g f r))
-      (le_iInf fun r ↦ (iInf_le _ r.symm).trans (discrepancy_symm_le f g r))
-  edist_triangle f g h := by
-    exact ENNReal.le_iInf_add_iInf fun r s ↦
-      (iInf_le _ (r.trans s)).trans (discrepancy_trans_le f g h r s)
+  edist f g := ⨅ r : I ≃o I, discrepancy f g r
+  edist_self f := le_antisymm
+    (iInf_le_of_le (OrderIso.refl I) (discrepancy_le_iff.2 ⟨by simp, by simp⟩)) zero_le
+  edist_comm f g := le_antisymm
+    (le_iInf fun r ↦ (iInf_le _ r.symm).trans (discrepancy_symm_le g f r))
+    (le_iInf fun r ↦ (iInf_le _ r.symm).trans (discrepancy_symm_le f g r))
+  edist_triangle f g h := ENNReal.le_iInf_add_iInf fun r s ↦
+    (iInf_le _ (r.trans s)).trans (discrepancy_trans_le f g h r s)
+
+private theorem edist_eq_iInf_discrepancy (f g : CadlagUnit E) :
+    edist f g = ⨅ r : I ≃o I, discrepancy f g r := rfl
 
 /-- The formula for the J1 extended distance. -/
 theorem edist_def (f g : CadlagUnit E) :
-    edist f g = ⨅ r : I ≃o I, max (⨆ t, edist (r t) t) (⨆ t, edist (f t) (g (r t))) := (rfl)
+    edist f g = ⨅ r : I ≃o I, max (⨆ t, edist (r t) t) (⨆ t, edist (f t) (g (r t))) := by
+  simp only [edist_eq_iInf_discrepancy, discrepancy]
 
 /-- Any time change bounds the J1 extended distance. -/
 theorem edist_le_of_orderIso {f g : CadlagUnit E} {c : ℝ≥0∞} (r : I ≃o I)
-    (hr : ∀ t, edist (r t) t ≤ c) (h : ∀ t, edist (f t) (g (r t)) ≤ c) : edist f g ≤ c :=
-  (iInf_le _ r).trans (discrepancy_le_iff.2 ⟨hr, h⟩)
+    (hr : ∀ t, edist (r t) t ≤ c) (h : ∀ t, edist (f t) (g (r t)) ≤ c) : edist f g ≤ c := by
+  rw [edist_eq_iInf_discrepancy]
+  exact (iInf_le _ r).trans (discrepancy_le_iff.2 ⟨hr, h⟩)
 
 /-- The J1 extended distance is at most the uniform one. -/
 theorem edist_le_of_forall_edist_le {f g : CadlagUnit E} {c : ℝ≥0∞}
@@ -186,6 +198,7 @@ theorem edist_le_of_forall_edist_le {f g : CadlagUnit E} {c : ℝ≥0∞}
 /-- A strict bound on the J1 extended distance is realized by a time change. -/
 theorem exists_orderIso_of_edist_lt {f g : CadlagUnit E} {c : ℝ≥0∞} (h : edist f g < c) :
     ∃ r : I ≃o I, (∀ t, edist (r t) t < c) ∧ ∀ t, edist (f t) (g (r t)) < c := by
+  rw [edist_eq_iInf_discrepancy] at h
   obtain ⟨r, hr⟩ := iInf_lt_iff.1 h
   obtain ⟨h₁, h₂⟩ := discrepancy_le_iff.1 (le_refl (discrepancy f g r))
   exact ⟨r, fun t ↦ (h₁ t).trans_lt hr, fun t ↦ (h₂ t).trans_lt hr⟩

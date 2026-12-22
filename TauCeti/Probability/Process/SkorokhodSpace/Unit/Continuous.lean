@@ -24,6 +24,10 @@ The half-line analogues are in `TauCeti.Probability.Process.SkorokhodSpace.Conti
 ## References
 
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §12, p. 124.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`, `BGW/Skorokhod/ContinuousEmbedding.lean`:
+  `BGW.Skorokhod.isClosedEmbedding_ofContinuous`, the closed embedding on `[0,T]` (statement
+  reference only).
 -/
 
 public section

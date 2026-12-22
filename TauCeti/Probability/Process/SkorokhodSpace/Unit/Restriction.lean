@@ -44,6 +44,12 @@ functional limit theorems on `[0,∞)` to the unit interval.
 
 * P. Billingsley, *Convergence of Probability Measures*, second edition, Wiley, 1999, §16,
   Lemma 1, p. 167, and Theorem 16.2, p. 169.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean,
+  commit `3fe0ebb65a83f140bcdc288df6a00d659476cba3`: earlier versions, without rescaling, between
+  the path spaces of `[0,T]` and `[0,a]` for `a ≤ T`, namely `BGW.Skorokhod.restrict` and
+  `BGW.Skorokhod.extendConst` in `BGW/Skorokhod/Restrict.lean`, and
+  `BGW.Skorokhod.continuousAt_restrict` in `BGW/Skorokhod/RestrictContinuity.lean` (statement
+  reference only).
 -/
 
 public section
