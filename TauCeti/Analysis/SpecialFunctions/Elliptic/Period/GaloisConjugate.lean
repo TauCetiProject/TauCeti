@@ -89,6 +89,7 @@ theorem map_mem_leftOrder_periodLattice_map {α : ℂ} (hα : α ∈ E.periodLat
 /-- **Galois conjugation of complex multiplications**, `[α]^σ = [σ α]`: carrying the coefficients
 of the endomorphism of a period multiplier `α` of `E` along a ring endomorphism `σ` of `ℂ` gives
 the endomorphism of the period multiplier `σ α` of `E.map σ`. -/
+@[simp]
 theorem periodLatticeEquivHom_map (α : E.periodLattice.leftOrder) :
     (E.periodLatticeEquivHom α).map σ =
       (E.map σ).periodLatticeEquivHom
@@ -116,14 +117,10 @@ theorem pointMap_periodLatticeEquivHom_map {k : Type*} [Field k] [Algebra k ℂ]
     (α : (W⁄ℂ).periodLattice.leftOrder) (hα : σ α = α) (P : (W⁄ℂ).toAffine.Point) :
     ((W⁄ℂ).periodLatticeEquivHom α).pointMap (Point.map σ P) =
       Point.map σ (((W⁄ℂ).periodLatticeEquivHom α).pointMap P) := by
-  -- Read `Point.map σ` as the transport along `σ` into `(W⁄ℂ).map σ = W⁄ℂ`, where the base change
-  -- of `[α]` is `[σ α] = [α]`.
-  rw [Point.map_eq_cast_mapAlong σ P, Point.map_eq_cast_mapAlong σ]
-  refine (Hom.pointMap_cast (W.map_baseChange σ) (W.map_baseChange σ)
-    (h := ((W⁄ℂ).periodLatticeEquivHom α).map (σ : ℂ →+* ℂ)) ?_ _).trans ?_
-  · rw [periodLatticeEquivHom_map]
-    exact heq_periodLatticeEquivHom (W.map_baseChange σ) hα
-  · rw [Hom.pointMap_map]
+  -- Along `(W⁄ℂ).map σ = W⁄ℂ`, the base change of `[α]` is `[σ α] = [α]`.
+  refine Hom.pointMap_map_of_heq_map (W₁ := W.toAffine) (W₂ := W.toAffine) σ ?_ P
+  rw [periodLatticeEquivHom_map]
+  exact heq_periodLatticeEquivHom (W.map_baseChange σ) hα
 
 /-- **Galois equivariance of complex multiplications on torsion.** Let `W` be an elliptic curve
 over a field `k` with `k → ℂ`, let `σ` be an automorphism of `ℂ` fixing `k`, and let `α` be a period

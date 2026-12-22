@@ -75,9 +75,7 @@ theorem map_pullbackDifferential_invariantDifferential_eq_smul (φ : Isogeny W�
     (φ.map f).pullbackDifferential (invariantDifferential (W₂.map f)) =
       f c • invariantDifferential (W₁.map f) := by
   rw [← mapDifferential_pullback_invariantDifferential, hc,
-    ← algebraMap_smul W₁.FunctionField c, (FunctionField.mapDifferential W₁ f).map_smulₛₗ,
-    FunctionField.mapDifferential_invariantDifferential, FunctionField.map_algebraMap,
-    algebraMap_smul]
+    FunctionField.mapDifferential_smul_invariantDifferential]
 
 /-- **The scalar of a morphism on invariant differentials under base change**: if
 `h^*ω₂ = c ω₁` for a constant `c ∈ F`, then the base change of `h` along `f : F →+* K` pulls the
@@ -92,12 +90,8 @@ theorem Hom.map_pullbackDifferential_invariantDifferential_eq_smul (h : Hom W₁
   rcases Hom.eq_zero_or_exists_ofIsogeny h with rfl | ⟨φ, rfl⟩
   · -- `c ω₁ = 0`, and carrying this along `f` gives `f c ω₁' = 0`.
     rw [Hom.pullbackDifferential_zero, LinearMap.zero_apply] at hc
-    have h0 := congrArg (FunctionField.mapDifferential W₁ f) hc
-    rw [map_zero, ← algebraMap_smul W₁.FunctionField c,
-      (FunctionField.mapDifferential W₁ f).map_smulₛₗ,
-      FunctionField.mapDifferential_invariantDifferential, FunctionField.map_algebraMap,
-      algebraMap_smul] at h0
-    rw [Hom.zero_map, Hom.pullbackDifferential_zero, LinearMap.zero_apply, h0]
+    rw [Hom.zero_map, Hom.pullbackDifferential_zero, LinearMap.zero_apply,
+      ← FunctionField.mapDifferential_smul_invariantDifferential, ← hc, map_zero]
   · rw [Hom.pullbackDifferential_ofIsogeny] at hc
     rw [Hom.ofIsogeny_map, Hom.pullbackDifferential_ofIsogeny]
     exact φ.map_pullbackDifferential_invariantDifferential_eq_smul f hc
