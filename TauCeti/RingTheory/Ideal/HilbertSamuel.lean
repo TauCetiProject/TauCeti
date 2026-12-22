@@ -17,7 +17,6 @@ import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
-import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Filtration.AssociatedGraded
 import TauCeti.RingTheory.Ideal.Operations
@@ -570,17 +569,6 @@ section Additivity
 
 variable (N : Submodule R M)
 
-/-- Over `ℚ`, if `0 ≤ p ≤ q` at all large natural numbers, then `p` has degree at most that of
-`q`: the case of `Polynomial.degree_le_of_eventually_norm_eval_natCast_le` used below. -/
-private theorem natDegree_le_natDegree_of_eventually_eval_le {p q : Polynomial ℚ}
-    (hp : ∀ᶠ n : ℕ in atTop, 0 ≤ p.eval (n : ℚ))
-    (h : ∀ᶠ n : ℕ in atTop, p.eval (n : ℚ) ≤ q.eval (n : ℚ)) : p.natDegree ≤ q.natDegree :=
-  Polynomial.natDegree_le_natDegree (Polynomial.degree_le_of_eventually_norm_eval_natCast_le
-    ((hp.and h).mono fun _ hn ↦ by
-      rw [← Rat.norm_cast_real, ← Rat.norm_cast_real, Real.norm_of_nonneg (by exact_mod_cast hn.1),
-        Real.norm_of_nonneg (by exact_mod_cast hn.1.trans hn.2)]
-      exact_mod_cast hn.2))
-
 /-- At every natural number `n ≥ k`, the translate `taylor (-k) P` takes at `n` the value of `P`
 at `n - k`. -/
 private theorem eventually_eval_taylor_neg_natCast (P : ℚ[X]) (k : ℕ) :
@@ -614,7 +602,7 @@ a quotient of `M` has degree at most that of `M`. -/
 theorem natDegree_hilbertSamuelPoly_quotient_le (hI : I.FG)
     (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
     (I.hilbertSamuelPoly (M ⧸ N)).natDegree ≤ (I.hilbertSamuelPoly M).natDegree :=
-  natDegree_le_natDegree_of_eventually_eval_le
+  Polynomial.natDegree_le_natDegree_of_eventually_eval_natCast_le
     (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M ⧸ N))
     ((I.eventually_eval_hilbertSamuelPoly_sub N hI hM).mono fun _ hn ↦ by
       rw [Polynomial.eval_sub, sub_eq_iff_eq_add] at hn
@@ -668,7 +656,7 @@ theorem natDegree_hilbertSamuelPoly_submodule_le [IsNoetherianRing R] [Module.Fi
       (tendsto_sub_atTop_nat k).eventually (I.eventually_nonneg_eval_hilbertSamuelPoly (M := N))]
       with n hn hn'
     exact hn ▸ hn'
-  have h := natDegree_le_natDegree_of_eventually_eval_le hT hk
+  have h := Polynomial.natDegree_le_natDegree_of_eventually_eval_natCast_le hT hk
   rw [Polynomial.natDegree_taylor] at h
   exact h.trans ((Polynomial.natDegree_sub_le _ _).trans (max_le le_rfl
     (I.natDegree_hilbertSamuelPoly_quotient_le N (IsNoetherian.noetherian I) hM)))

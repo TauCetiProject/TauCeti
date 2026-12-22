@@ -36,6 +36,8 @@ differences bounds the leading coefficients of Hilbert polynomials.
   all large natural numbers `n`, then `0 ≤ P_r`.
 * `Polynomial.coeff_le_coeff_of_eventually_eval_natCast_le`: if `deg P, deg Q ≤ r` and
   `P(n) ≤ Q(n)` for all large natural numbers `n`, then `P_r ≤ Q_r`.
+* `Polynomial.natDegree_le_natDegree_of_eventually_eval_natCast_le`: if `0 ≤ P(n) ≤ Q(n)` for all
+  large natural numbers `n`, then `deg P ≤ deg Q`.
 * `Polynomial.natDegree_le_of_eventually_eval_add_le`,
   `Polynomial.coeff_le_of_eventually_eval_add_le`: if `deg f ≤ r + 1` and
   `0 ≤ g(n)`, `g(n + c) + f(n) ≤ f(n + c)` for all large natural numbers `n`, then `deg g ≤ r` and
@@ -101,6 +103,20 @@ theorem coeff_le_coeff_of_eventually_eval_natCast_le {P Q : F[X]} {r : ℕ} (hP 
   sub_nonneg.mp <| coeff_sub Q P r ▸ coeff_nonneg_of_eventually_eval_natCast_nonneg
     ((natDegree_sub_le_of_le hQ hP).trans_eq (max_self r))
     (h.mono fun _ hn ↦ by rwa [eval_sub, sub_nonneg])
+
+/-- If `0 ≤ P ≤ Q` at all large natural numbers, then `P` has degree at most that of `Q`. This is
+the ordered-field counterpart of `Polynomial.degree_le_of_eventually_norm_eval_natCast_le`, which
+compares norms over a normed field; over `ℚ` it avoids passing through the norm on `ℝ`. -/
+theorem natDegree_le_natDegree_of_eventually_eval_natCast_le {P Q : F[X]}
+    (hP : ∀ᶠ n : ℕ in atTop, 0 ≤ P.eval (n : F))
+    (h : ∀ᶠ n : ℕ in atTop, P.eval (n : F) ≤ Q.eval (n : F)) : P.natDegree ≤ Q.natDegree := by
+  by_contra! hlt
+  have hle := coeff_le_coeff_of_eventually_eval_natCast_le le_rfl hlt.le h
+  rw [coeff_eq_zero_of_natDegree_lt hlt] at hle
+  have h0 : P.leadingCoeff = 0 :=
+    le_antisymm hle (coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl hP)
+  rw [leadingCoeff_eq_zero.mp h0, natDegree_zero] at hlt
+  exact Nat.not_lt_zero _ hlt
 
 omit [LinearOrder F] [IsStrictOrderedRing F] [Archimedean F] in
 /-- The coefficients above degree `r` of `f(X + c) - f(X) - g(X + c)` are those of `-g`, when
