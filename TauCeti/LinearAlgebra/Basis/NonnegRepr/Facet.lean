@@ -283,6 +283,17 @@ theorem exists_equiv_of_dualFace_eq (h : b.dualFace s = c.dualFace t) (n : s ≃
   rw [hgf] at hp
   exact hp
 
+/-- Bases defining the same closed dual chamber agree up to reindexing and positive
+rescaling. The scale factors are the diagonal entries of the matched change of basis. -/
+theorem exists_equiv_apply_eq_smul_of_dualFace_empty_eq (h : b.dualFace ∅ = c.dualFace ∅) :
+    ∃ e : ι ≃ κ, ∀ i, 0 < b.repr (c (e i)) i ∧ c (e i) = b.repr (c (e i)) i • b i := by
+  obtain ⟨e, -, hp, hz⟩ := b.exists_equiv_of_dualFace_eq c h (Equiv.equivOfIsEmpty _ _)
+  refine ⟨e, fun i ↦ ⟨hp i (Set.notMem_empty i), b.eq_smul_of_repr_support_subset_singleton ?_⟩⟩
+  intro k hk
+  exact Finset.mem_singleton.mpr (by
+    by_contra hki
+    exact Finsupp.mem_support_iff.mp hk (hz i k (Set.notMem_empty k) hki))
+
 /-- **Matching across a common facet.** After matching the normals, the change of basis
 is diagonal with positive diagonal entries away from the normal row. In particular,
 each remaining vector is a positive multiple of its match modulo the normal. -/

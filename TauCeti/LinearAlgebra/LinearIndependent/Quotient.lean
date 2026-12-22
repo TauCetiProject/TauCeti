@@ -28,6 +28,8 @@ vector, the images of the other vectors form a basis indexed by `Fin n`
 
 * `LinearIndepOn.comp_sdiff_of_ker_le_span`: the images of the remaining vectors are independent.
 * `Submodule.span_image_comp_sdiff_eq_top`: the images of the remaining vectors span.
+* `Module.Basis.mapOfKerEqSpan`: the projected basis retains the coordinates outside the kernel,
+  as given by `Module.Basis.mapOfKerEqSpan_repr`.
 * `Module.Basis.exists_basis_apply_eq_apply_succ`: modulo the line of the first vector of a basis,
   the images of the other vectors form a basis.
 -/
@@ -74,6 +76,44 @@ theorem Submodule.span_image_comp_sdiff_eq_top (hA : span R (v '' A) = ⊤)
   · exact subset_span ⟨j, ⟨hj, hjs⟩, rfl⟩
 
 end Semiring
+
+namespace Module.Basis
+
+variable [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
+  (b : Basis ι R M) {f : M →ₗ[R] M'} (hf : Function.Surjective f)
+  (hker : LinearMap.ker f = span R (b '' sᶜ))
+
+/-- The basis obtained by projecting along the span of the vectors indexed outside `s`. -/
+noncomputable def mapOfKerEqSpan : Basis s R M' := by
+  have hi := (b.linearIndepOn univ).comp_sdiff_of_ker_le_span (subset_univ _) hker.le
+  have ht := span_image_comp_sdiff_eq_top (v := ⇑b) (A := univ) (s := sᶜ)
+    (by rw [image_univ, b.span_eq]) hf fun i hi ↦
+      LinearMap.mem_ker.mp (hker.symm ▸ subset_span (mem_image_of_mem _ hi))
+  rw [← compl_eq_univ_sdiff, compl_compl] at hi ht
+  rw [image_eq_range] at ht
+  exact Basis.mk hi ht.ge
+
+/-- Projected basis vectors are the images of the retained basis vectors. -/
+@[simp] theorem mapOfKerEqSpan_apply (i : s) : b.mapOfKerEqSpan hf hker i = f (b i) := by
+  simp only [mapOfKerEqSpan, Basis.mk_apply, Function.comp_apply]
+
+/-- Projecting discards the coordinates in the kernel and leaves all others unchanged. -/
+@[simp] theorem mapOfKerEqSpan_repr (x : M) (i : s) :
+    (b.mapOfKerEqSpan hf hker).repr (f x) i = b.repr x i.val := by
+  classical
+  suffices ((b.mapOfKerEqSpan hf hker).coord i).comp f = b.coord i.val by
+    simpa only [LinearMap.comp_apply, coord_apply] using DFunLike.congr_fun this x
+  refine b.ext fun j ↦ ?_
+  rw [LinearMap.comp_apply, coord_apply, coord_apply]
+  by_cases hj : j ∈ s
+  · rw [← b.mapOfKerEqSpan_apply hf hker ⟨j, hj⟩]
+    simp only [repr_self, Finsupp.single_apply, Subtype.ext_iff]
+  have hz : f (b j) = 0 := by
+    rw [← LinearMap.mem_ker, hker]
+    exact subset_span (mem_image_of_mem _ hj)
+  simp [hz, ne_of_mem_of_not_mem i.property hj]
+
+end Module.Basis
 
 /-- **A basis modulo the line of its first vector.** Let `b` be a basis of `M` indexed by
 `Fin (n + 1)` and `φ : M →ₗ[R] M'` an onto linear map whose kernel is the line spanned by `b 0`,

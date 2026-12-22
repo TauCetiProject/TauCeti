@@ -21,6 +21,7 @@ base presenting the face and use the images of its free simple coroots.
   need to be checked. The projected coroots need not form a root system.
 * `TauCeti.ArthurFamily.IsCorootFamily.regularizedSum_projectedBasis_eq` shows that
   the regularized sum is independent of these presentations, including at zero.
+  This holds for any finite family of real bases since only the positive rays matter.
 
 For Levi descent these are the chambers for the family on the smaller parameter
 space. The members remain functions on the full imaginary dual, so they can still
@@ -37,8 +38,12 @@ public section
 open MeasureTheory Module TauCeti.ArthurFamily
 open scoped ContDiff
 
-variable {ι M N E F : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] {V : Submodule ℝ E} (P : RootPairing ι ℝ M N)
+variable {M E : Type*} [AddCommGroup M] [Module ℝ M]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {V : Submodule ℝ E}
+
+section RootPairing
+
+variable {ι N : Type*} [AddCommGroup N] [Module ℝ N] (P : RootPairing ι ℝ M N)
   [Fintype P.Base] [∀ b : P.Base, DecidableEq b.support]
   {f : P.corootSpan ℝ →ₗ[ℝ] V} (hf : Function.Surjective f)
 
@@ -88,16 +93,30 @@ theorem RootPairing.exists_projected_isCorootFamily_iff
       have hfct u := (he u (τ u)).mpr (Or.inr rfl)
       exact ⟨hfct, hn, hsmooth, fun u ↦ hw _ _ _ _ (hfct u)⟩
 
-variable {P hf} in
+end RootPairing
+
+variable {P F : Type*} {J : P → Type*} [Fintype P] [∀ p, Fintype (J p)] [∀ p, DecidableEq (J p)]
+  {b : ∀ p, Basis (J p) ℝ M} {f : M →ₗ[ℝ] V} {hf : Function.Surjective f}
+
+local notation "𝒟" => Basis.dualFacesOfNormal b (LinearMap.ker f)
+local notation "C" => Basis.projectedBasis b hf
+
 /-- The same family indexed by geometric faces has the same regularized sum for
 any two choices of presenting bases and wall pairings. -/
 theorem TauCeti.ArthurFamily.IsCorootFamily.regularizedSum_projectedBasis_eq
     [NormedAddCommGroup F] [NormedSpace ℂ F]
-    {r s : ∀ D : 𝒟, Basis.DualFaceFiber B D.val}
+    {r s : ∀ D : 𝒟, Basis.DualFaceFiber b D.val}
     {τ : Equiv.Perm (Σ D : 𝒟, ↥(r D).val.2)} {σ : Equiv.Perm (Σ D : 𝒟, ↥(s D).val.2)}
     {c : 𝒟 → StrongDual ℝ E → F} (h : IsCorootFamily (C r) τ c) (h' : IsCorootFamily (C s) σ c)
     [MeasurableSpace V] [BorelSpace V] (μ : Measure V)
     [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
     h.regularizedSum μ = h'.regularizedSum μ := by
-  choose e he using P.exists_equiv_projectedBasis_apply_eq hf r s
-  exact h.regularizedSum_eq_of_sameRay μ h' e fun D i ↦ by rw [he D i]
+  have hface (D : 𝒟) : (C r D).dualFace ∅ = (C s D).dualFace ∅ := by
+    ext x
+    simp only [Basis.mem_dualFace_iff, Set.forall_mem_empty, true_and,
+      Basis.forall_nonneg_projectedBasis_iff]
+  choose e he using fun D ↦
+    (C r D).exists_equiv_apply_eq_smul_of_dualFace_empty_eq (C s D) (hface D)
+  refine h.regularizedSum_eq_of_sameRay μ h' e fun D i ↦ ?_
+  rw [(he D i).2]
+  exact SameRay.sameRay_pos_smul_right _ (he D i).1

@@ -7,10 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.Logic.Equiv.Defs
-import Mathlib.Algebra.BigOperators.Finsupp.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Int
-import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Facet
 
 /-!
 # Integral bases with nonnegative coordinates in each other
@@ -21,11 +19,9 @@ is an equivalence `e` of their index sets with `b' (e k) = b k`
 (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`).
 
 Equivalently, the change-of-basis matrices are mutually inverse matrices with nonnegative integer
-entries, and such matrices are permutation matrices. The proof reads the coordinates of a vector
-`b' l` in `b'` through `b`. In `δ_(l l') = ∑ k ∈ c.support, c k * d k l'`, the `c k ≥ 0` are the
-coordinates of `b' l` in `b` and `d k l' ≥ 0` those of `b k` in `b'`. The equation for `l' = l`
-singles out one `k₀` with `c k₀ = 1`, and every other `k` with `c k ≠ 0` would have `d k = 0`,
-that is `b k = 0`. So `b' l = b k₀`.
+entries, and such matrices are permutation matrices. The two bases define the same closed
+dual chamber, so `Module.Basis.exists_equiv_apply_eq_smul_of_dualFace_empty_eq` matches
+their rays. The reverse coordinate shows that each positive integer scale factor divides one.
 
 Over `ℝ` the conclusion fails, since `b'` may rescale `b` by positive factors. For the simplicial
 cones of a smooth vertex of a Delzant polytope this is the statement that the cone determines its
@@ -38,57 +34,6 @@ namespace Module.Basis
 
 variable {ι κ M : Type*} [AddCommGroup M]
 
-/-- If every vector of `b` has nonnegative coordinates in `b'` and every vector of `b'` has
-nonnegative coordinates in `b`, then each vector of `b'` is a vector of `b`. -/
-private theorem exists_apply_eq_of_repr_nonneg (b : Basis ι ℤ M)
-    (b' : Basis κ ℤ M) (h : ∀ l k, 0 ≤ b.repr (b' l) k) (h' : ∀ k l, 0 ≤ b'.repr (b k) l)
-    (l : κ) : ∃ k, b' l = b k := by
-  classical
-  let c := b.repr (b' l)
-  set d : ι → κ → ℤ := fun k l' ↦ b'.repr (b k) l'
-  have hc : b' l = ∑ k ∈ c.support, c k • b k := by
-    simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using
-      (b.linearCombination_repr (b' l)).symm
-  -- The coordinates of `b' l` in `b'`, read through `b`.
-  have hsum (l' : κ) : ∑ k ∈ c.support, c k * d k l' = Finsupp.single l 1 l' := by
-    have h1 := congrArg (fun x ↦ b'.repr x l') hc
-    simp only [repr_self, map_sum, map_zsmul, sum_apply, smul_apply,
-      smul_eq_mul] at h1
-    exact h1.symm
-  have hnn (k : ι) (l' : κ) : 0 ≤ c k * d k l' := mul_nonneg (h l k) (h' k l')
-  -- Some term of the sum for `l' = l` is nonzero.
-  obtain ⟨k₀, hm, hk₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := c.support)
-    (f := fun k ↦ c k * d k l) (by rw [hsum l, Finsupp.single_eq_same]; exact one_ne_zero)
-  have hle : c k₀ * d k₀ l ≤ 1 := by
-    rw [← Finsupp.single_eq_same (a := l) (b := (1 : ℤ)), ← hsum l]
-    exact Finset.single_le_sum (fun k _ ↦ hnn k l) hm
-  have hk₀1 : c k₀ * d k₀ l = 1 := le_antisymm hle (by have := hnn k₀ l; omega)
-  have hck₀ : c k₀ = 1 := Int.eq_one_of_mul_eq_one_right (h l k₀) hk₀1
-  -- Every other term of that sum vanishes.
-  have hrest : ∀ k ∈ c.support, k ≠ k₀ → c k * d k l = 0 := by
-    have h2 := hsum l
-    rw [Finsupp.single_eq_same, ← Finset.add_sum_erase _ _ hm, hk₀1,
-      add_eq_left] at h2
-    intro k hmem hk
-    exact (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hnn k l).1 h2 k
-      (Finset.mem_erase.mpr ⟨hk, hmem⟩)
-  refine ⟨k₀, ?_⟩
-  rw [hc, Finset.sum_eq_single_of_mem k₀ hm, hck₀, one_smul]
-  -- Any other index in the support would give a basis vector with all coordinates zero.
-  intro k hmem hk
-  have hck := Finsupp.mem_support_iff.mp hmem
-  exfalso
-  refine b.ne_zero k (b'.repr.injective ?_)
-  ext l'
-  rw [map_zero, FunLike.coe_zero, Pi.zero_apply]
-  by_cases hl' : l' = l
-  · subst hl'
-    exact (mul_eq_zero.1 (hrest k hmem hk)).resolve_left hck
-  have h3 := hsum l'
-  rw [Finsupp.single_eq_of_ne hl'] at h3
-  exact (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hnn k l').1 h3 k
-    hmem)).resolve_left hck
-
 /-- **Integral bases with nonnegative coordinates in each other agree up to reindexing.** If
 every vector of the basis `b` of a `ℤ`-module has nonnegative coordinates in the basis `b'`, and
 every vector of `b'` has nonnegative coordinates in `b`, then there is an equivalence `e` of the
@@ -96,10 +41,22 @@ index sets with `b' (e k) = b k` for every `k`. -/
 theorem exists_equiv_apply_eq_of_repr_nonneg (b : Basis ι ℤ M)
     (b' : Basis κ ℤ M) (h : ∀ l k, 0 ≤ b.repr (b' l) k) (h' : ∀ k l, 0 ≤ b'.repr (b k) l) :
     ∃ e : ι ≃ κ, ∀ k, b' (e k) = b k := by
-  choose f hf using exists_apply_eq_of_repr_nonneg b' b h' h
-  choose g hg using exists_apply_eq_of_repr_nonneg b b' h h'
-  refine ⟨⟨f, g, fun k ↦ b.injective ?_, fun l ↦ b'.injective ?_⟩, fun k ↦ (hf k).symm⟩
-  · rw [← hg, ← hf]
-  · rw [← hf, ← hg]
+  have hface : b.dualFace ∅ = b'.dualFace ∅ := by
+    ext x
+    simp only [mem_dualFace_iff, Set.forall_mem_empty, true_and]
+    constructor
+    · intro hx l
+      exact (b.apply_of_mem_dualFace_of_repr_nonneg hx
+        (y := x) (by simp [hx]) (h l)).1
+    · intro hx k
+      exact (b'.apply_of_mem_dualFace_of_repr_nonneg hx
+        (y := x) (by simp [hx]) (h' k)).1
+  obtain ⟨e, he⟩ := b.exists_equiv_apply_eq_smul_of_dualFace_empty_eq b' hface
+  refine ⟨e, fun k ↦ ?_⟩
+  obtain ⟨hp, hk⟩ := he k
+  have hone := congrArg (b'.coord (e k)) hk
+  rw [map_smul, coord_apply, coord_apply, repr_self, Finsupp.single_eq_same, smul_eq_mul] at hone
+  rw [Int.eq_one_of_mul_eq_one_right hp.le hone.symm, one_smul] at hk
+  exact hk
 
 end Module.Basis

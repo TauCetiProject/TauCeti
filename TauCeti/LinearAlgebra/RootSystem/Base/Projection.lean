@@ -49,8 +49,9 @@ end Lattice
 
 section Matching
 
-variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Module R M] [Module R N]
-  [Module R V] (P : RootPairing ι R M N) [Fintype P.Base] [∀ b : P.Base, DecidableEq b.support]
+variable [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] [Nontrivial R]
+  [Module R M] [Module R N] [Module R V] (P : RootPairing ι R M N)
+  [Fintype P.Base] [∀ b : P.Base, DecidableEq b.support]
   {f : P.corootSpan R →ₗ[R] V} (hf : Function.Surjective f)
 
 local notation "B" => Base.corootSpanBasis (P := P)
@@ -69,8 +70,9 @@ theorem exists_equiv_projectedBasis_apply_eq
     have hx : ∀ k, 0 ≤ x (Basis.projectedBasis B hf a D k) :=
       ((Basis.projectedBasis B hf a D).mem_dualFace_iff.mp
         ((Basis.projectedBasis B hf a D).coord_mem_dualFace (s := ∅) (Set.notMem_empty i))).2
-    exact (Basis.forall_nonneg_projectedBasis_iff B hf c D x).mpr
-      ((Basis.forall_nonneg_projectedBasis_iff B hf a D x).mp hx) j
+    simpa only [x, Basis.coord_apply] using
+      (Basis.forall_nonneg_projectedBasis_iff B hf c D x).mpr
+        ((Basis.forall_nonneg_projectedBasis_iff B hf a D x).mp hx) j
   exact Basis.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq _ _ (h r s) (h s r)
     ((P.span_int_range_projectedBasis hf s D).trans (P.span_int_range_projectedBasis hf r D).symm)
 

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Incidence
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.LinearAlgebra.Dual.Lexicographic
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Opposite flags of dual chambers
@@ -41,10 +41,8 @@ theorem exists_singleton_of_dualFace_eq_dualFacet {ι κ : Type*}
     rw [← dualCoannihilator_span_dualFace, ← dualCoannihilator_span_dualFace,
       dualFace_singleton, h]
   apply Set.ncard_eq_one.mp
-  rw [← Set.ncard_image_of_injective s a.injective,
-    ← finrank_span_set_eq_ncard (a.linearIndepOn s).id_image, he,
-    finrank_span_set_eq_ncard (c.linearIndepOn {j}).id_image]
-  simp
+  rw [← a.linearIndependent.finrank_span_image s, he, c.linearIndependent.finrank_span_image,
+    Set.ncard_singleton]
 
 variable [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [Finite (Σ p, J p)] (b : ∀ p, Basis (J p) 𝕜 E)

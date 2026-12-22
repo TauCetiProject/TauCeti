@@ -11,14 +11,17 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
+import TauCeti.LinearAlgebra.Basis.RangeSpan
 
 /-!
 # Bases and covector families with nonnegative integral coordinates
 
 Two bases of a free `ℤ`-module, each with nonnegative coordinates in the other, consist of the same
-vectors (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`). Over a linearly ordered ring
-such as `ℝ`, positive rescaling can change the vectors. The conclusion holds when the bases
+vectors (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`). Over `ℝ`, positive rescaling can
+change the vectors. Over a nontrivial ring with a partially ordered additive group and
+`0 ≤ 1`, the conclusion holds when the bases
 generate the same `ℤ`-span (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq`),
 or equivalently when their mutual coordinates are integral
 (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast`).
@@ -49,7 +52,22 @@ variable {ι κ K V : Type*} [AddCommGroup V]
 
 namespace Module.Basis
 
-variable [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [Module K V]
+variable [Ring K] [PartialOrder K] [IsOrderedAddMonoid K] [ZeroLEOneClass K] [Module K V]
+
+/-- When an integral basis of a submodule agrees with an ambient basis, the two
+coordinate systems give the same nonnegativity test on the submodule. -/
+theorem repr_nonneg_iff_of_coe_eq {L : Submodule ℤ V} (b : Basis ι K V) (a : Basis ι ℤ L)
+    (ha : ∀ i, (a i : V) = b i) (x : L) (i : ι) :
+    0 ≤ a.repr x i ↔ 0 ≤ b.repr (x : V) i := by
+  classical
+  have : Nontrivial V := ⟨_, _, Subtype.val_injective.ne (a.ne_zero i)⟩
+  have := Module.nontrivial K V
+  have he : (Algebra.linearMap ℤ K).comp (a.coord i) =
+      ((b.coord i).restrictScalars ℤ).comp L.subtype :=
+    a.ext fun j ↦ by simp [ha, Finsupp.single_apply, apply_ite]
+  simpa using congrArg (0 ≤ ·) (LinearMap.congr_fun he x)
+
+variable [Nontrivial K]
 
 /-- Two bases generating the same integral lattice agree up to reindexing if each has
 nonnegative coordinates in the other. Equality of lattices rules out rescaling the rays. -/
@@ -58,26 +76,24 @@ theorem exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq
     (h' : ∀ k l, 0 ≤ b'.repr (b k) l)
     (hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b)) :
     ∃ e : ι ≃ κ, ∀ k, b' (e k) = b k := by
-  set bZ := b.restrictScalars ℤ
-  set bZ' := (b'.restrictScalars ℤ).map (LinearEquiv.ofEq _ _ hspan)
-  have hbZ' (l : κ) : (bZ' l : V) = b' l := by simp [bZ']
-  have hbZ (k : ι) : (bZ k : V) = b k := b.restrictScalars_apply ℤ k
-  -- The `ℤ`-coordinates are the original ones, hence nonnegative.
-  have hrepr (l : κ) (k : ι) : (bZ.repr (bZ' l) k : K) = b.repr (b' l) k := by
-    simpa [hbZ'] using b.restrictScalars_repr_apply ℤ (bZ' l) k
-  have hrepr' (k : ι) (l : κ) : (bZ'.repr (bZ k) l : K) = b'.repr (b k) l := by
-    simpa [bZ', hbZ] using
-      b'.restrictScalars_repr_apply ℤ ((LinearEquiv.ofEq _ _ hspan).symm (bZ k)) l
-  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_repr_nonneg bZ bZ'
-    (fun l k ↦ by exact_mod_cast (hrepr l k).symm ▸ h l k)
-    (fun k l ↦ by exact_mod_cast (hrepr' k l).symm ▸ h' k l)
-  exact ⟨e, fun k ↦ by rw [← hbZ', he, hbZ]⟩
+  -- Only the integer multiples of one need to be distinct. The additive group of
+  -- the whole ring need not be torsion-free, as required by `Basis.restrictScalars`.
+  have hinj : Function.Injective (fun n : ℤ ↦ n • (1 : K)) := by
+    simpa only [zsmul_one] using (Int.cast_strictMono (R := K)).injective
+  let L := Submodule.span ℤ (Set.range b)
+  let a : Basis ι ℤ L := ofSpanEq (b.linearIndependent.restrict_scalars hinj) rfl
+  let a' : Basis κ ℤ L := ofSpanEq (b'.linearIndependent.restrict_scalars hinj) hspan
+  obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_repr_nonneg a a'
+    (fun l k ↦ (b.repr_nonneg_iff_of_coe_eq a (coe_ofSpanEq _ _) (a' l) k).mpr
+      (by simpa [a'] using h l k))
+    (fun k l ↦ (b'.repr_nonneg_iff_of_coe_eq a' (coe_ofSpanEq _ _) (a k) l).mpr
+      (by simpa [a] using h' k l))
+  exact ⟨e, fun k ↦ by simpa [a, a'] using congrArg L.subtype (he k)⟩
 
 /-- **Bases with nonnegative integral coordinates in each other agree up to reindexing.** Let `b`
-and `b'` be bases of a module over a linearly ordered ring. If every vector of `b` has
-nonnegative integral coordinates in `b'`, and every vector of `b'` has nonnegative integral
-coordinates in `b`, then `b' (e k) = b k` for an equivalence `e` of the index sets. Without
-integrality `b'` could rescale `b`. -/
+and `b'` be bases of a module over a ring with a partially ordered additive group. If each
+basis has nonnegative integral coordinates in the other, then `b' (e k) = b k` for an
+equivalence `e` of the index sets. Without integrality `b'` could rescale `b`. -/
 theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast
     (b : Basis ι K V) (b' : Basis κ K V) (h : ∀ l k, 0 ≤ b.repr (b' l) k)
     (h' : ∀ k l, 0 ≤ b'.repr (b k) l) (hi : ∀ l k, b.repr (b' l) k ∈ Set.range Int.cast)
@@ -86,9 +102,9 @@ theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast
   have hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b) :=
     le_antisymm
       (Submodule.span_le.2 (Set.range_subset_iff.2 fun l ↦
-        (b.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi l)))
+        (b.mem_span_range_iff_forall_repr_mem (A := ℤ) _).2 (by simpa [eq_intCast] using hi l)))
       (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦
-        (b'.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi' k)))
+        (b'.mem_span_range_iff_forall_repr_mem (A := ℤ) _).2 (by simpa [eq_intCast] using hi' k)))
   exact b.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq b' h h' hspan
 
 end Module.Basis

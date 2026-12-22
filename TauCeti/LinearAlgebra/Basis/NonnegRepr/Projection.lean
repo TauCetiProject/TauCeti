@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Field.Basic
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Incidence
-public import TauCeti.LinearAlgebra.Basis.Projection
+public import TauCeti.LinearAlgebra.LinearIndependent.Quotient
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.LinearAlgebra.Dual.Lexicographic
@@ -185,10 +185,11 @@ theorem exists_mem_dualFacesOfNormal
     · intro h
       rw [h, map_zero]
   have hn : span 𝕜 (b p '' s) = LinearMap.ker f := by
-    refine le_antisymm (span_le.mpr (Set.image_subset_iff.mpr fun _ hi ↦ hi)) ?_
+    refine le_antisymm (span_le.mpr (Set.image_subset_iff.mpr fun _ hi ↦
+      LinearMap.mem_ker.mpr hi)) ?_
     rw [← he]
     exact le_span_of_mem_dualFaceNormals b (x := z.comp f) (hs p) hp hker
-      (f.range_dualMap_le_dualAnnihilator_ker ⟨z, rfl⟩)
+      (f.range_dualMap_le_dualAnnihilator_ker ⟨z, f.dualMap_apply' z⟩)
   let u : DualFaceFiber b ((b p).dualFace s) := ⟨⟨p, s.toFinsetᶜ⟩, by simp⟩
   refine ⟨(b p).dualFace s, (mem_dualFacesOfNormal b _).mpr ⟨⟨u⟩, ?_⟩, ?_⟩
   · rw [dualCoannihilator_span_dualFace, hn]
