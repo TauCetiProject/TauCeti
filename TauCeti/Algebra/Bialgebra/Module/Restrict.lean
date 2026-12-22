@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
-public import TauCeti.Algebra.TensorProduct.Module.PairAction
 
 /-!
 # Restriction of the coproduct action along a coalgebra map
