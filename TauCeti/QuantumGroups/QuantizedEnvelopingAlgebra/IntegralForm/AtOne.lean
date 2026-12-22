@@ -7,23 +7,26 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
-import TauCeti.Algebra.MonoidAlgebra.LaurentEval
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
 # The toral generators of the specialized integral form at `v = 1`
 
 Let `A = ℤ[v, v⁻¹]` and let `R` be a commutative `A`-algebra in which `v = 1`. In the specialized
 integral form `U_R = R ⊗_A U_A` of a quantized enveloping algebra, the toral generators `K_y` are
-central and satisfy `K_y² = 1`, for every `y ∈ Y`.
+central and satisfy `K_y² = 1`, for every `y ∈ Y`. The second relation needs only `v = v⁻¹` in `R`,
+so it also holds when `v = -1`.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.commute_specializedK`: `K_y` is central in `U_R`.
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedK_mul_self`: `K_y² = 1` in `U_R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedK_mul_self`: `K_y² = 1` in `U_R`, if
+  `v = v⁻¹` in `R`.
 
 ## References
 
-* G. Lusztig, *Quantum groups at roots of 1*, Geom. Dedicata 35 (1990), 89--113, §6.7.
+* G. Lusztig, *Finite dimensional Hopf algebras arising from quantized universal enveloping
+  algebras*, J. Amer. Math. Soc. 3 (1990), 257--296, §6.7, for the specialization at `v = 1`.
 -/
 
 public section
@@ -40,11 +43,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 local notation "𝕂" => FractionRing ℤ[T;T⁻¹]
 local notation "v" => laurentParameter 𝕂
 
-/-- If `v = 1` in `R`, then every power of `v` is `1` in `R`. -/
-private theorem algebraMap_T_eq_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (n : ℤ) :
-    algebraMap ℤ[T;T⁻¹] R (T n) = 1 := by
-  rw [algebraMap_eq_laurentEval 1 hR, laurentEval_T, one_zpow, Units.val_one]
-
 /-- When `v = 1` in `R`, if `K_y` commutes with `x ∈ U_A` up to a power of `v`, then it commutes
 with `1 ⊗ x` in `U_R`. -/
 private theorem commute_specializedK_of_mul_eq (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {y : Y}
@@ -57,8 +55,8 @@ private theorem commute_specializedK_of_mul_eq (hR : algebraMap ℤ[T;T⁻¹] R 
       algebraMap_T_eq_laurentParameter_zpow]
     exact h
   rw [commute_iff_eq, specializedK_def, Algebra.TensorProduct.tmul_mul_tmul,
-    Algebra.TensorProduct.tmul_mul_tmul, h', ← TensorProduct.smul_tmul, Algebra.smul_def,
-    algebraMap_T_eq_one hR, one_mul]
+    Algebra.TensorProduct.tmul_mul_tmul, h', ← TensorProduct.smul_tmul]
+  simp [Algebra.smul_def, algebraMap_T_eq_one hR]
 
 variable (D) in
 /-- **`K_y` is central in `U_R`** when `v = 1` in `R`. -/
@@ -108,8 +106,9 @@ private theorem algebraMap_T_one_sub_T_neg_one :
     zpow_one, zpow_neg_one]
 
 variable (D) in
-/-- **`K_y² = 1` in `U_R`** when `v = 1` in `R`. -/
-theorem specializedK_mul_self (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) :
+/-- **`K_y² = 1` in `U_R`** when `v = v⁻¹` in `R`, for instance when `v = 1` or `v = -1`. -/
+theorem specializedK_mul_self
+    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = algebraMap ℤ[T;T⁻¹] R (T (-1))) (y : Y) :
     specializedK D R y * specializedK D R y = 1 := by
   -- In `U_A`, the difference `K_y - K_y⁻¹` is `(v - v⁻¹) [K_y; 0 choose 1]`.
   have h : specializedK D R y = specializedK D R (-y) := by
@@ -117,17 +116,14 @@ theorem specializedK_mul_self (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y
         ⟨k D v (-y), k_mem_integralForm (-y)⟩ =
           (T 1 - T (-1) : ℤ[T;T⁻¹]) • ⟨_, toralBinomial_mem_integralForm y 0 1⟩ := by
       refine Subtype.ext ?_
-      have hv : (v : 𝕂) - v⁻¹ ≠ 0 := by
-        rw [← algebraMap_T_one_sub_T_neg_one,
-          map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] 𝕂)]
-        exact T_sub_T_ne_zero (by decide)
+      have hv := (isGenericQuantumParameter_laurentParameter 𝕂).sub_inv_ne_zero
       rw [Subalgebra.coe_smul, ← algebraMap_smul 𝕂 (T 1 - T (-1) : ℤ[T;T⁻¹]),
         algebraMap_T_one_sub_T_neg_one]
       simp only [toralBinomial_one, zpow_zero, neg_zero, one_smul, smul_inv_smul₀ hv,
         Subalgebra.coe_sub]
     rw [← sub_eq_zero, specializedK_def, specializedK_def, ← TensorProduct.tmul_sub, hA,
-      ← TensorProduct.smul_tmul, Algebra.smul_def, map_sub, algebraMap_T_eq_one hR,
-      algebraMap_T_eq_one hR, sub_self, zero_mul, TensorProduct.zero_tmul]
+      ← TensorProduct.smul_tmul]
+    simp only [Algebra.smul_def, map_sub, hR, sub_self, zero_mul, TensorProduct.zero_tmul]
   nth_rewrite 2 [h]
   rw [specializedK_mul_specializedK, add_neg_cancel, specializedK_zero]
 

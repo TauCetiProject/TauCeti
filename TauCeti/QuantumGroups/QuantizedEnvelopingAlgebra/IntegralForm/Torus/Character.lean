@@ -23,14 +23,17 @@ toral part with values in `A`. Its value at `[e_y; c choose m]` is the quantum b
 
 ## Main definitions
 
-* `TauCeti.integralToralCharacter s`: the character `e_y ↦ v^(s y)`.
-* `TauCeti.integralToralMap f`: the map `e_y ↦ e_(f y)` attached to an additive map `f : Y → Z`.
+* `AddMonoidHom.integralToralCharacter`: the character `e_y ↦ v^(s y)`.
+* `AddMonoidHom.integralToralMap`: the map `e_y ↦ e_(f y)` attached to an additive map
+  `f : Y → Z`.
 
 ## Main results
 
-* `TauCeti.integralToralCharacter_toralBinomial`: the values of the characters at the binomials.
-* `TauCeti.integralToralMap_id`, `TauCeti.integralToralMap_comp`,
-  `TauCeti.integralToralCharacter_integralToralMap`: functoriality in the lattice.
+* `AddMonoidHom.algebraMap_integralToralCharacter`,
+  `AddMonoidHom.integralToralCharacter_toralBinomial`: the values of the characters, and their
+  values at the binomials.
+* `AddMonoidHom.integralToralMap_id`, `AddMonoidHom.integralToralMap_comp`,
+  `AddMonoidHom.integralToralCharacter_integralToralMap`: functoriality in the lattice.
 
 ## References
 
@@ -88,26 +91,37 @@ private theorem groupAlgebraCharacter_mem_bot (s : Y →+ ℤ) (x : integralTora
 
 /-- The character `e_y ↦ v^(s y)` of the toral part of the integral form, for an additive map
 `s : Y → ℤ`. Its values are in `ℤ[v, v⁻¹]`. -/
-noncomputable def integralToralCharacter (s : Y →+ ℤ) :
+noncomputable def _root_.AddMonoidHom.integralToralCharacter (s : Y →+ ℤ) :
     integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] ℤ[T;T⁻¹] :=
   (((groupAlgebraCharacter (K := K) s).restrictScalars ℤ[T;T⁻¹]).comp
     (integralToralSubalgebra K Y).val).codRestrictBase (groupAlgebraCharacter_mem_bot s)
 
-private theorem algebraMap_integralToralCharacter (s : Y →+ ℤ) (x : integralToralSubalgebra K Y) :
-    algebraMap ℤ[T;T⁻¹] K (integralToralCharacter s x) = groupAlgebraCharacter s x.val :=
-  AlgHom.algebraMap_codRestrictBase _ _ x
+/-- The value of the character `e_y ↦ v^(s y)` at `x`, in `K`: it is the value at `T = v` of the
+image of `x` under the map `K[Y] → K[T;T⁻¹]`, `e_y ↦ T^(s y)`. -/
+theorem _root_.AddMonoidHom.algebraMap_integralToralCharacter (s : Y →+ ℤ)
+    (x : integralToralSubalgebra K Y) :
+    algebraMap ℤ[T;T⁻¹] K (s.integralToralCharacter x) =
+      laurentEval (laurentParameterUnit K) (AddMonoidAlgebra.mapDomainAlgHom K K s x) :=
+  (AlgHom.algebraMap_codRestrictBase _ _ x).trans <| by
+    rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, groupAlgebraCharacter, AlgHom.comp_apply,
+      Subalgebra.val_apply]
 
-@[simp] theorem integralToralCharacter_single (s : Y →+ ℤ) (y : Y) :
-    integralToralCharacter (K := K) s ⟨_, single_mem_integralToralSubalgebra y⟩ = T (s y) :=
+@[simp] theorem _root_.AddMonoidHom.integralToralCharacter_single (s : Y →+ ℤ) (y : Y) :
+    s.integralToralCharacter (K := K) ⟨_, single_mem_integralToralSubalgebra y⟩ = T (s y) :=
   FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
-    rw [algebraMap_integralToralCharacter, groupAlgebraCharacter_single]
+    rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraCharacter_single,
+      groupAlgebraCharacter, AlgHom.comp_apply]
 
-@[simp] theorem integralToralCharacter_toralBinomial (s : Y →+ ℤ) (y : Y) (c : ℤ) (m : ℕ) :
-    integralToralCharacter (K := K) s
+/-- The value of the character `e_y ↦ v^(s y)` at `[e_y; c choose m]` is the signed quantum binomial
+coefficient `[s(y) + c choose m]`. -/
+@[simp] theorem _root_.AddMonoidHom.integralToralCharacter_toralBinomial (s : Y →+ ℤ) (y : Y)
+    (c : ℤ) (m : ℕ) :
+    s.integralToralCharacter (K := K)
       ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ =
         signedLaurentQuantumBinomial (s y + c) m :=
   FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
-    rw [algebraMap_integralToralCharacter, groupAlgebraCharacter_toralBinomial]
+    rw [AddMonoidHom.algebraMap_integralToralCharacter, ← groupAlgebraCharacter_toralBinomial,
+      groupAlgebraCharacter, AlgHom.comp_apply]
 
 end Character
 
@@ -134,46 +148,48 @@ private theorem mapDomainAlgHom_mem (x : integralToralSubalgebra K Y) :
 
 /-- The map `e_y ↦ e_(f y)` between the toral parts of the integral forms of two lattices, for an
 additive map `f : Y → Z`. -/
-noncomputable def integralToralMap :
+noncomputable def _root_.AddMonoidHom.integralToralMap :
     integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] integralToralSubalgebra K Z :=
   (((AddMonoidAlgebra.mapDomainAlgHom K K f).restrictScalars ℤ[T;T⁻¹]).comp
     (integralToralSubalgebra K Y).val).codRestrict _ (mapDomainAlgHom_mem f)
 
-theorem coe_integralToralMap (x : integralToralSubalgebra K Y) :
-    (integralToralMap f x : AddMonoidAlgebra K Z) = AddMonoidAlgebra.mapDomainAlgHom K K f x :=
-  (rfl)
+@[simp] theorem _root_.AddMonoidHom.coe_integralToralMap (x : integralToralSubalgebra K Y) :
+    (f.integralToralMap x : AddMonoidAlgebra K Z) = AddMonoidAlgebra.mapDomainAlgHom K K f x := by
+  rw [AddMonoidHom.integralToralMap, AlgHom.coe_codRestrict, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, Subalgebra.val_apply]
 
-@[simp] theorem integralToralMap_single (y : Y) :
-    integralToralMap (K := K) f ⟨_, single_mem_integralToralSubalgebra y⟩ =
+@[simp] theorem _root_.AddMonoidHom.integralToralMap_single (y : Y) :
+    f.integralToralMap (K := K) ⟨_, single_mem_integralToralSubalgebra y⟩ =
       ⟨_, single_mem_integralToralSubalgebra (f y)⟩ :=
-  Subtype.ext (by simp [integralToralMap])
+  Subtype.ext (by simp)
 
-@[simp] theorem integralToralMap_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
-    integralToralMap (K := K) f
+@[simp] theorem _root_.AddMonoidHom.integralToralMap_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    f.integralToralMap (K := K)
       ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ =
         ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (f y) c m⟩ :=
-  Subtype.ext (groupAlgebraEval_map K f y _).symm
+  Subtype.ext <| (f.coe_integralToralMap _).trans (groupAlgebraEval_map K f y _).symm
 
-@[simp] theorem integralToralMap_id :
-    integralToralMap (K := K) (AddMonoidHom.id Y) = AlgHom.id ℤ[T;T⁻¹] _ :=
+/-- The map between the toral parts attached to the identity of `Y` is the identity. -/
+@[simp] theorem _root_.AddMonoidHom.integralToralMap_id :
+    (AddMonoidHom.id Y).integralToralMap (K := K) = AlgHom.id ℤ[T;T⁻¹] _ :=
   AlgHom.ext fun x => Subtype.ext <| by
-    rw [coe_integralToralMap, AddMonoidAlgebra.mapDomainAlgHom_id, AlgHom.id_apply, AlgHom.id_apply]
+    simp only [AddMonoidHom.coe_integralToralMap, AddMonoidAlgebra.mapDomainAlgHom_id,
+      AlgHom.id_apply]
 
 /-- The map between the toral parts attached to a composite is the composite of the maps. -/
-theorem integralToralMap_comp {W : Type*} [AddCommGroup W] (g : Z →+ W) :
-    integralToralMap (K := K) (g.comp f) = (integralToralMap g).comp (integralToralMap f) :=
+theorem _root_.AddMonoidHom.integralToralMap_comp {W : Type*} [AddCommGroup W] (g : Z →+ W) :
+    (g.comp f).integralToralMap (K := K) = g.integralToralMap.comp f.integralToralMap :=
   AlgHom.ext fun x => Subtype.ext <| by
-    rw [AlgHom.comp_apply, coe_integralToralMap, coe_integralToralMap, coe_integralToralMap,
-      AddMonoidAlgebra.mapDomainAlgHom_comp, AlgHom.comp_apply]
+    simp only [AddMonoidHom.coe_integralToralMap, AddMonoidAlgebra.mapDomainAlgHom_comp,
+      AlgHom.comp_apply]
 
 /-- The characters of the toral part are natural in the lattice. -/
-theorem integralToralCharacter_integralToralMap [FaithfulSMul ℤ[T;T⁻¹] K] (s : Z →+ ℤ)
-    (x : integralToralSubalgebra K Y) :
-    integralToralCharacter s (integralToralMap f x) = integralToralCharacter (s.comp f) x :=
+theorem _root_.AddMonoidHom.integralToralCharacter_integralToralMap [FaithfulSMul ℤ[T;T⁻¹] K]
+    (s : Z →+ ℤ) (x : integralToralSubalgebra K Y) :
+    s.integralToralCharacter (f.integralToralMap x) = (s.comp f).integralToralCharacter x :=
   FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
-    rw [algebraMap_integralToralCharacter, algebraMap_integralToralCharacter, coe_integralToralMap,
-      groupAlgebraCharacter, groupAlgebraCharacter, AddMonoidAlgebra.mapDomainAlgHom_comp,
-      AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply]
+    simp only [AddMonoidHom.algebraMap_integralToralCharacter, AddMonoidHom.coe_integralToralMap,
+      AddMonoidAlgebra.mapDomainAlgHom_comp, AlgHom.comp_apply]
 
 end Map
 

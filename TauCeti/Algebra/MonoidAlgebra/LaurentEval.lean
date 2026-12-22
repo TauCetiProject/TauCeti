@@ -25,8 +25,6 @@ evaluation at the unit `t_j` (`Module.Basis.addMonoidAlgebraLift_groupAlgebraEva
 
 ## Main results
 
-* `TauCeti.algebraMap_eq_laurentEval`: the algebra map of a `ℤ[T;T⁻¹]`-algebra is evaluation at the
-  image of `T`.
 * `TauCeti.groupAlgebraEval_map`: along an additive map `f : Y → Z`, evaluation at `e_y` becomes
   evaluation at `e_(f y)`.
 -/
@@ -36,13 +34,6 @@ public section
 open LaurentPolynomial
 
 namespace TauCeti
-
-/-- If `T` maps to the unit `u` of a `ℤ[T;T⁻¹]`-algebra `A`, then the algebra map `ℤ[T;T⁻¹] → A` is
-evaluation at `u`. -/
-theorem algebraMap_eq_laurentEval {A : Type*} [Ring A] [Algebra ℤ[T;T⁻¹] A] (u : Aˣ)
-    (h : algebraMap ℤ[T;T⁻¹] A (T 1) = u) (p : ℤ[T;T⁻¹]) :
-    algebraMap ℤ[T;T⁻¹] A p = laurentEval u p :=
-  DFunLike.congr_fun (laurentEval_unique u (algebraMap ℤ[T;T⁻¹] A).toIntAlgHom h) p
 
 variable (R : Type*) [CommSemiring R] {Y : Type*} [AddCommGroup Y]
 
@@ -86,11 +77,9 @@ evaluation at `T = T^(s y)`. -/
 theorem mapDomainAlgHom_groupAlgebraEval (s : Y →+ ℤ) (y : Y) (p : R[T;T⁻¹]) :
     AddMonoidAlgebra.mapDomainAlgHom R R s (groupAlgebraEval R y p) =
       laurentEval (genericUnit R ^ s y) p := by
-  rw [← AlgHom.comp_apply, comp_laurentEval]
-  congr 2
-  refine Units.ext ?_
-  rw [genericUnit_zpow_val, Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit,
-    mapDomainAlgHom_single_one]
+  have h : groupAlgebraUnit R (s y) = genericUnit R ^ s y :=
+    Units.ext (by rw [val_groupAlgebraUnit, genericUnit_zpow_val, T])
+  rw [← groupAlgebraEval_map, groupAlgebraEval, h]
 
 end TauCeti
 

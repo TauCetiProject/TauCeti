@@ -39,6 +39,7 @@ noncomputable def codRestrictBase (φ : S →ₐ[R] A) (h : ∀ x, φ x ∈ (⊥
   (Algebra.botEquivOfInjective (FaithfulSMul.algebraMap_injective R A)).toAlgHom.comp
     (φ.codRestrict _ h)
 
+/-- The composite of `φ.codRestrictBase h : S → R` with `R → A` is `φ`. -/
 @[simp]
 theorem algebraMap_codRestrictBase (φ : S →ₐ[R] A) (h : ∀ x, φ x ∈ (⊥ : Subalgebra R A)) (x : S) :
     algebraMap R A (φ.codRestrictBase h x) = φ x := by
