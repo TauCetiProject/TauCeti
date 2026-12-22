@@ -18,6 +18,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
+-- Proof-only: `tensorProductMap_toLinearMap_eq_smul` proves `ScalarAut.tensorProductMap_eq_smul`.
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 -- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -54,8 +56,6 @@ with passing to the opposite algebra, and composes in stages:
   automorphisms of `L` along a commutative algebra `A`, acting on `A ⊗[K] L`; it is
   `MulSemiringAction.toAlgAut` of the right-factor action
   (`rightMulSemiringAction_smul_eq_baseChangeAutHom`).
-* `TauCeti.tensorProductMap_toLinearMap_eq_smul`: for a monoid acting on `L` over `K`, the map
-  induced on the scalar factor is the action.
 * `TauCeti.ScalarAut.semilinearMap`: the scalar action as a semilinear map over `L`.
 * `TauCeti.ScalarAut.tensorProductMap_eq_smul`, `TauCeti.ScalarAut.algebraTensorProductMap_eq_smul`:
   the scalar-factor action of `σ` is both `TensorProduct.map σ id` and
@@ -435,25 +435,6 @@ theorem baseChangeTowerRightAlgEquiv_symm_tmul (a : A) (m : M) :
 end RightTower
 
 end Algebra.TensorProduct
-
-section MonoidAction
-
-variable {G K M A : Type*} [CommSemiring K] [AddCommMonoid M] [Module K M]
-  [AddCommMonoid A] [Module K A] [Monoid G] [DistribMulAction G M] [SMulCommClass G K M]
-
-local instance : SMulCommClass K G M := SMulCommClass.symm _ _ _
-
-/-- Let a monoid act on the `K`-module `M` by `K`-linear maps. The map that its element `g` induces
-on the first factor of `M ⊗[K] A` is the action of `g`. -/
-theorem tensorProductMap_toLinearMap_eq_smul (g : G) (x : M ⊗[K] A) :
-    TensorProduct.map (DistribSMul.toLinearMap K M g) LinearMap.id x = g • x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul l a =>
-    rw [TensorProduct.map_tmul, TensorProduct.smul_tmul', DistribSMul.toLinearMap_apply,
-      LinearMap.id_apply]
-  | add x y hx hy => rw [map_add, hx, hy, TensorProduct.smul_add]
-
-end MonoidAction
 
 namespace ScalarAut
 

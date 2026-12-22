@@ -9,6 +9,7 @@ public import TauCeti.Algebra.CrossedProduct.Noncommutative.Simple
 public import TauCeti.Algebra.TensorProduct.Galois
 public import Mathlib.Algebra.Central.Basic
 import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Crossed products with coefficients in a scalar extension with a Galois group

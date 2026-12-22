@@ -187,9 +187,7 @@ private theorem eq_bot_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
     by_contra hne'
     set d := g • u - u
     have hrepr (j) : c.repr d j = g • c.repr u j - c.repr u j := by
-      simp only [d, ← TauCeti.tensorProductMap_toLinearMap_eq_smul, map_sub, sub_apply, c,
-        ← (Module.Free.chooseBasis k V).map_baseChange_repr (DistribSMul.toLinearMap k L g),
-        DistribSMul.toLinearMap_apply]
+      simp only [d, c, map_sub, sub_apply, Module.Basis.baseChange_repr_smul]
     have hsub : (c.repr d).support ⊂ (c.repr u).support := by
       refine (Finset.ssubset_iff_of_subset fun j hj ↦ ?_).mpr ⟨i, by rwa [hsupp], ?_⟩
       · rw [Finsupp.mem_support_iff] at hj ⊢
