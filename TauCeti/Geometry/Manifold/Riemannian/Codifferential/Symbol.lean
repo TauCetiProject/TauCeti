@@ -41,6 +41,10 @@ term of the Witten Laplacian.
 
 * `TauCeti.SmoothForm.coe_codifferential_funSMulₗ`, `TauCeti.SmoothForm.codifferential_funSMulₗ`:
   the Leibniz rule `d*(f β) = f d*β - ι_(grad f) β`.
+* `TauCeti.SmoothForm.gradInteriorₗ_apply`: at a point, `ι_(grad f)` is the contraction with the
+  gradient of `f` there.
+* `TauCeti.SmoothForm.codifferential_gradInteriorₗ`: the codifferential anticommutes with the
+  contraction by a gradient, `d*(ι_(grad f) β) = -ι_(grad f) d*β`.
 * `TauCeti.SmoothForm.extDerivWedgeₗ_apply_eq_wedgeCovector`: exterior multiplication by `df` is
   pointwise exterior multiplication `TauCeti.wedgeCovector` by the gradient of `f`, evaluated on
   functions and one-forms in `TauCeti.SmoothForm.extDerivWedgeₗ_zero_apply` and
@@ -265,6 +269,11 @@ theorem coe_gradInteriorₗ (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ 
       RoughForm.interior (Manifold.mgradient I f) β.val :=
   (rfl)
 
+/-- At a point, `ι_(grad f) β` is the contraction of `β` with the gradient of `f` there. -/
+theorem gradInteriorₗ_apply (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ (k + 1)) (x : M) :
+    (gradInteriorₗ f k β).val x = (β.val x).curryLeft (Manifold.mgradient I f x) :=
+  RoughForm.interior_apply_eq_curryLeft _ β.val x
+
 /-- **The Leibniz rule for the codifferential** as an identity of smooth forms:
 `d*(f β) = f d*β - ι_(grad f) β`. -/
 theorem codifferential_funSMulₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
@@ -273,6 +282,19 @@ theorem codifferential_funSMulₗ (o : Manifold.Orientation I M (Fin m)) (hkl : 
       funSMulₗ f (codifferential o hkl β) - gradInteriorₗ f k β := by
   apply Subtype.ext
   rw [coe_codifferential_funSMulₗ, Submodule.coe_sub, coe_funSMulₗ, coe_gradInteriorₗ]
+
+/-- **The codifferential anticommutes with the contraction by a gradient**:
+`d*(ι_(grad f) β) = -ι_(grad f) d*β`. Apply `d* d* = 0` to the Leibniz rule
+`d*(f β) = f d*β - ι_(grad f) β` (`TauCeti.SmoothForm.codifferential_funSMulₗ`). -/
+theorem codifferential_gradInteriorₗ {l' : ℕ} (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l' = m) (hkl' : k + 1 + l = m) (f : C^∞⟮I, M; ℝ⟯)
+    (β : SmoothForm I M ℝ (k + 1 + 1)) :
+    codifferential o hkl' (gradInteriorₗ f (k + 1) β) =
+      -gradInteriorₗ f k (codifferential o hkl β) := by
+  have h := codifferential_codifferential o hkl' hkl (funSMulₗ f β)
+  rw [codifferential_funSMulₗ o hkl, map_sub, codifferential_funSMulₗ o hkl',
+    codifferential_codifferential o hkl' hkl, map_zero, zero_sub, sub_eq_zero] at h
+  exact h.symm
 
 /-- The contraction with a gradient is linear over smooth functions:
 `ι_(grad f) (g β) = g ι_(grad f) β`. -/

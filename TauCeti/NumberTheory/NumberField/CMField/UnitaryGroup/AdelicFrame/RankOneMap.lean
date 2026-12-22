@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 
 /-!
 # Rank-one maps between two hermitian spaces with an adelic frame
@@ -28,6 +29,8 @@ pairwise orthogonal vectors span an isotropic subspace.
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.rankOneMap`: the rank-one map `x ↦ u ⟨v, x⟩_S`.
+* `TauCeti.FramedHermitianSpace.adelicMulConjTransposeGram`: the continuous additive map from the
+  adelic `n × p` matrices `c` to the adelic vectors of `Hom(S, T)` extending `q ↦ ξ q* J_S`.
 
 ## Main results
 
@@ -35,6 +38,10 @@ pairwise orthogonal vectors span an isotropic subspace.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
   `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_snd`: the frame coordinates of a
   rank-one map.
+* `TauCeti.FramedHermitianSpace.rationalVectors_hom_vec_mul_conjTranspose_mul_gram`: the frame
+  coordinates of the vector `ξ q* J_S` of `Hom(S, T)`, for rational matrices `ξ` and `q`.
+* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one`: for
+  isotropic `ξ`, the adelic Heisenberg datum is trivial on the image of `c ↦ ξ c* J_S`.
 * `TauCeti.FramedHermitianSpace.rankOneMap_mem_lattice`: rank-one maps of lattice vectors lie in
   the lattice of `Hom(S, T)`.
 * `TauCeti.FramedHermitianSpace.vectorLength_hom_rankOneMap_le`: the length of `u ⟨v, ·⟩` is at
@@ -52,6 +59,9 @@ Adapted from `New.Space.rankOneMaps`, `New.coordMatrix_rankOneMaps`,
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the rank-one maps are the columns of a
 Kronecker product of matrices; here they are the outer products `u (v* J_S)` of single columns.
+The frame coordinates of `ξ q* J_S` are used for the translates along the unipotent radical in
+`New.Exchange.hasSum_constTermAt` (`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same
+repository and commit).
 -/
 
 public section
@@ -267,5 +277,122 @@ theorem gramForm_hom_eq_zero_of_mem_span_rankOneMap {p q : Type*} {d : p → n' 
   refine LinearMap.mem_ker.1 (Submodule.span_le.2 (Set.range_subset_iff.2 fun ij' ↦ ?_) hη)
   rw [SetLike.mem_coe, LinearMap.mem_ker, ← LinearMap.flip_apply]
   exact LinearMap.mem_ker.1 (h_left ij')
+
+/-- **Frame coordinates of `ξ q* J_S`.** For rational matrices `ξ ∈ M_{n′ × p}(E)` and
+`q ∈ M_{n × p}(E)`, the rational vector of `Hom(S, T)` given by the matrix `ξ q* J_S` has frame
+coordinates `X Y* ε` at the infinite places and `X Y*` at the finite places, where `X = x_T⁻¹ ξ`,
+`Y = x_S⁻¹ q` and `ε = diag(s)`; for `p = Unit` this is the rank-one map of the columns. -/
+theorem rationalVectors_hom_vec_mul_conjTranspose_mul_gram {p : Type*} [Fintype p]
+    (ξ : Matrix n' p E) (q : Matrix n p E) :
+    (S.hom T).rationalVectors (vec (ξ * qᴴ * S.gram)ᵀ) = adelicUncurry E n' n
+      ((((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) :
+          Matrix n' n' (InfiniteAdeleRing E)) * ξ.map (algebraMap E (InfiniteAdeleRing E))) *
+          ((((S.frame.1⁻¹ : GL n (InfiniteAdeleRing E)) :
+              Matrix n n (InfiniteAdeleRing E)) * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
+            diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))),
+        (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) *
+          (((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ) := by
+  -- Write the inverse frame of `Hom(S, T)` as `x⁻¹ (1 ⊗ 1ᵀ)` and apply
+  -- `mulVec_inv_frame_hom_mul_kronecker` to the adelic image of `ξ q* J_S`.
+  have hv := adelicUncurry_map (ξ * qᴴ * S.gram)
+  have h1₁ : (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+      Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) =
+      (((S.hom T).frame.1⁻¹ : GL (n' × n) (InfiniteAdeleRing E)) :
+        Matrix (n' × n) (n' × n) (InfiniteAdeleRing E)) *
+        ((1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ (1 : Matrix n n (InfiniteAdeleRing E))ᵀ) := by
+    rw [transpose_one, one_kronecker_one, Matrix.mul_one]
+  have h1₂ : (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      (((S.hom T).frame.2⁻¹ : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) *
+        ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (1 : Matrix n n 𝔸ᶠ[E])ᵀ) := by
+    rw [transpose_one, one_kronecker_one, Matrix.mul_one]
+  have hv₁ : algebraMap E (InfiniteAdeleRing E) ∘ vec (ξ * qᴴ * S.gram)ᵀ =
+      (adelicUncurry E n' n ((ξ * qᴴ * S.gram).map (algebraMap E _),
+        (ξ * qᴴ * S.gram).map (algebraMap E _))).1 := by rw [hv]
+  have hv₂ : algebraMap E 𝔸ᶠ[E] ∘ vec (ξ * qᴴ * S.gram)ᵀ =
+      (adelicUncurry E n' n ((ξ * qᴴ * S.gram).map (algebraMap E _),
+        (ξ * qᴴ * S.gram).map (algebraMap E _))).2 := by rw [hv]
+  rw [rationalVectors_apply, hv₁, hv₂, h1₁, h1₂, mulVec_inv_frame_hom_mul_kronecker]
+  congr 1
+  refine Prod.ext ?_ ?_
+  · simp only [Matrix.map_mul, conjTranspose_mul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    rw [← star_eq_conjTranspose, S.star_inv_frame_fst_mul_diagonal]
+  · simp only [Matrix.map_mul, conjTranspose_mul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_assoc, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
+    rw [← star_eq_conjTranspose, S.star_inv_frame_snd]
+
+section MulConjTransposeGram
+
+variable {p : Type*} [Fintype p]
+
+/-- The **adelic vectors `ξ c* J_S`** of `Hom(S, T)`, for a rational `n′ × p` matrix `ξ`: the
+continuous additive map sending an adelic `n × p` matrix `c` to the adelic vector of `Hom(S, T)`
+with frame coordinates `X (x_S⁻¹ c)* ε` at the infinite places and `X (x_S⁻¹ c)*` at the finite
+places, where `X = x_T⁻¹ ξ` and `ε = diag(s)`. At a rational `c = q` it is the rational vector
+`ξ q* J_S` (`TauCeti.FramedHermitianSpace.adelicMulConjTransposeGram_map_algebraMap`). -/
+def adelicMulConjTransposeGram (ξ : Matrix n' p E) :
+    (Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) →ₜ+
+      ((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) where
+  toFun c := adelicUncurry E n' n
+    ((((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) *
+        ξ.map (algebraMap E (InfiniteAdeleRing E))) *
+      ((((S.frame.1⁻¹ : GL n (InfiniteAdeleRing E)) : Matrix n n (InfiniteAdeleRing E)) * c.1)ᴴ *
+        diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))),
+      (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) *
+        (((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * c.2)ᴴ)
+  map_zero' := by simp [vec_zero]
+  map_add' c d := by
+    rw [← map_add]
+    congr 1
+    refine Prod.ext ?_ ?_ <;> simp only [Prod.fst_add, Prod.snd_add, Prod.mk_add_mk,
+      Matrix.mul_add, conjTranspose_add, Matrix.add_mul]
+  continuous_toFun := by
+    simp only [adelicUncurry_apply]
+    refine .prodMk (continuous_pi fun i ↦ ?_) (continuous_pi fun i ↦ ?_) <;>
+      simp only [vec, transpose_apply] <;>
+      exact Continuous.matrix_elem (by fun_prop) _ _
+
+/-- The frame coordinates of the adelic vector `ξ c* J_S`. -/
+theorem adelicMulConjTransposeGram_apply (ξ : Matrix n' p E)
+    (c : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) :
+    (S.adelicMulConjTransposeGram T ξ) c = adelicUncurry E n' n
+      ((((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) *
+          ξ.map (algebraMap E (InfiniteAdeleRing E))) *
+        ((((S.frame.1⁻¹ : GL n (InfiniteAdeleRing E)) : Matrix n n (InfiniteAdeleRing E)) * c.1)ᴴ *
+          diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))),
+        (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) *
+          (((S.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * c.2)ᴴ) :=
+  (rfl)
+
+/-- At a rational matrix `q`, the adelic vector `ξ q* J_S` is the rational vector `ξ q* J_S` of
+`Hom(S, T)`. -/
+theorem adelicMulConjTransposeGram_map_algebraMap (ξ : Matrix n' p E) (q : Matrix n p E) :
+    (S.adelicMulConjTransposeGram T ξ) (q.map (algebraMap E _), q.map (algebraMap E _)) =
+      (S.hom T).rationalVectors (vec (ξ * qᴴ * S.gram)ᵀ) :=
+  (S.rationalVectors_hom_vec_mul_conjTranspose_mul_gram T ξ q).symm
+
+/-- **The adelic vectors `ξ c* J_S` of an isotropic `ξ` are isotropic.** For a rational `n′ × p`
+matrix `ξ` with `ξ* J_T ξ = 0`, the adelic Heisenberg datum of the signs of `Hom(S, T)` is trivial
+on any two adelic vectors `ξ c* J_S` and `ξ d* J_S`. -/
+theorem adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one (t : E) (ht : t ∈ skewAdjoint E)
+    {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram * ξ = 0)
+    (c d : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum (n' × n) t ht (pairSigns s' s) ((S.adelicMulConjTransposeGram T ξ) c)
+      ((S.adelicMulConjTransposeGram T ξ) d) = 1 := by
+  -- `ξ` is isotropic in the frame coordinates of `T`.
+  obtain ⟨hG₁, hG₂⟩ := T.pairing_rationalFrameCoords_eq_zero hξ
+  have hX₁ : (((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) *
+      ξ.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
+        diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) *
+      (((T.frame.1⁻¹ : GL n' (InfiniteAdeleRing E)) : Matrix n' n' (InfiniteAdeleRing E)) *
+        ξ.map (algebraMap E (InfiniteAdeleRing E))) = 0 := by
+    simpa only [rationalFrameCoords_fst, coe_units_inv] using hG₁
+  have hX₂ : (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E]))ᴴ *
+      (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) = 0 := by
+    simpa only [rationalFrameCoords_snd, coe_units_inv] using hG₂
+  rw [adelicMulConjTransposeGram_apply, adelicMulConjTransposeGram_apply]
+  exact adelicHeisenbergDatum_adelicUncurry_mul_eq_one (X := (_, _)) t ht hX₁ hX₂ (_, _) (_, _)
+
+end MulConjTransposeGram
 
 end TauCeti.FramedHermitianSpace

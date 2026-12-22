@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.IsTensorProduct.Pushout
 -- `baseChangeTowerAlgEquiv` and its comparison with `rTensor` are used only in the proof of
 -- `Algebra.projectiveNorm_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
@@ -104,6 +105,25 @@ theorem projectiveNorm_eq_of_algEquiv {T : Type*} [Ring T] [Algebra R T] [Module
     ext y
     simp
   rw [projectiveNorm_apply, projectiveNorm_apply, h, LinearMap.projectiveDet_conj]
+
+/-- The norm of a finite projective algebra commutes with base change across a pushout.
+Finiteness and projectivity of the base change follow from the pushout. -/
+theorem projectiveNorm_algebraMap_of_isPushout
+    {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C] [Algebra B C]
+    [IsScalarTower R A C] [IsScalarTower R B C] [Algebra.IsPushout R B A C]
+    [Module.Finite R A] [Module.Projective R A] (a : A) :
+    letI : IsPushout R A B C := IsPushout.symm inferInstance
+    letI : Module.Finite B C := Module.Finite.of_isPushout R A B C
+    letI : Module.Projective B C := Module.Projective.of_isPushout R A B C
+    Algebra.projectiveNorm B (algebraMap A C a) = algebraMap R B (Algebra.projectiveNorm R a) := by
+  let : IsPushout R A B C := IsPushout.symm inferInstance
+  let : Module.Finite B C := Module.Finite.of_isPushout R A B C
+  let : Module.Projective B C := Module.Projective.of_isPushout R A B C
+  let e := Algebra.IsPushout.equiv R B A C
+  have h := Algebra.projectiveNorm_eq_of_algEquiv e ((1 : B) ⊗ₜ[R] a)
+  rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul, Algebra.projectiveNorm_baseChange_tmul] at h
+  exact h
 
 /-- An element of a finite projective algebra is a unit if and only if its norm is a unit. -/
 @[simp]

@@ -119,7 +119,7 @@ theorem criticalPoints_eq_iUnion_orbit_normalizerQuotientToCoadjointOrbit [Compa
     intro h
     obtain ⟨c, hc, hcT⟩ := hT.exists_mem_stabilizer_Ad_mem_lieSubalgebraOfSubgroup hX h
     have hmem : ((c * g : G) : G ⧸ _) ∈ Set.range (normalizerQuotientToCoadjointOrbit B hB μ) := by
-      rw [range_normalizerQuotientToCoadjointOrbit hT hB hsep μ]
+      rw [range_normalizerQuotientToCoadjointOrbit hT hB μ]
       refine ⟨_, hcT, ?_⟩
       rw [orbitMap_coadjointRepresentation_bilinForm_mk hB, map_mul, mul_apply_eq_comp]
     obtain ⟨w, hw⟩ := hmem

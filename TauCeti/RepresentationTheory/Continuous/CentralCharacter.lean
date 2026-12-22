@@ -255,7 +255,7 @@ theorem weightSpace_restrict_coind₁_mul {ψ : Z →* R} (hψ : ∀ (z : Z) (v 
       ((trivial R G V).coind₁.restrict Z.subtype).toRepresentation.weightSpace c := by
   ext F
   rw [mem_weightSpace_restrict_coind₁_iff, mem_weightSpace_restrict_coind₁_iff]
-  simp only [hψ, trivial_apply, MonoidHom.mul_apply, mul_smul]
+  simp only [hψ, trivial_apply, mul_apply, mul_smul]
   -- both sides differ by the scalar `ψ z`, a unit since `z` is
   exact forall₂_congr fun z x ↦ ((Group.isUnit z).map ψ).smul_left_cancel
 

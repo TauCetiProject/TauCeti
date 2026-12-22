@@ -87,6 +87,16 @@ theorem IsIntegralClosure.tower_bot {R A B C : Type*} [CommRing R] [CommRing A] 
     fun hx ↦ IsIntegralClosure.isIntegral_iff.mp (hx.tower_top (A := A)),
     fun hx ↦ isIntegral_trans _ ((IsIntegralClosure.isIntegral_iff (R := A)).mpr hx)⟩
 
+/-- In a tower `R → A → B` with `A` integral over `R`, the integral closures of `A` and
+`R` in `B` are finite as `R`-modules under the same conditions. -/
+theorem finite_integralClosure_iff_of_isIntegral (R A B : Type*) [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    [Algebra.IsIntegral R A] :
+    Module.Finite R (integralClosure A B) ↔ Module.Finite R (integralClosure R B) := by
+  have : IsIntegralClosure (integralClosure A B) R B := IsIntegralClosure.tower_bot (A := A)
+  exact Module.Finite.equiv_iff
+    (IsIntegralClosure.equiv R (integralClosure A B) B (integralClosure R B)).toLinearEquiv
+
 /-- An integral `A`-algebra `C` with an injective `A`-algebra map into `K'` is a finite `A`-module
 as soon as an integral closure `C'` of `A` in `K'` is a Noetherian `A`-module (for instance, a
 finite module over a Noetherian ring `A`).

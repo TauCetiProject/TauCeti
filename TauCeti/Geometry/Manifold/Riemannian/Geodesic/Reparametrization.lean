@@ -16,11 +16,11 @@ has unique derivatives. It also remains a geodesic after an affine change of par
 one factor of `a`, and its covariant derivative gains a second factor, with no acceleration term
 from the reparametrization.
 
-The proofs use the naturality of `CovariantDerivative.alongCurveWithin` and the `C¹` regularity of
-the coordinate reading of the velocity of a `C²` curve. Every domain condition is explicit:
-restriction needs an inclusion of parameter sets, while reparametrization needs the affine map to
-carry the new parameter set into the old one. Restriction is the case `a = 1`, `b = 0` of the
-affine statement.
+The affine statement is `CovariantDerivative.IsGeodesicOn.comp_affine` for the Levi-Civita
+connection, through `TauCeti.Manifold.isGeodesicCurveOn_iff_isGeodesicOn`. Every domain condition
+is explicit: restriction needs an inclusion of parameter sets, while reparametrization needs the
+affine map to carry the new parameter set into the old one. Restriction is the case `a = 1`,
+`b = 0` of the affine statement.
 
 The same two operations are recorded for geodesics carrying prescribed initial data: restriction
 to a parameter set still containing `0` keeps the initial data, and the scaling `t ↦ a * t`, which
@@ -73,29 +73,18 @@ that map carries the new parameter set into the original one. The case `a = 0` i
 gives a constant curve. -/
 theorem IsGeodesicCurveOn.comp_affine (h : IsGeodesicCurveOn I γ s) (a b : ℝ)
     (hu : UniqueDiffOn ℝ u) (hmaps : MapsTo (fun t : ℝ ↦ a * t + b) u s) :
-    IsGeodesicCurveOn I (γ ∘ fun t : ℝ ↦ a * t + b) u where
-  uniqueDiffOn := hu
-  contMDiffOn := by
-    have hφ : ContDiff ℝ 2 (fun t : ℝ ↦ a * t + b) := by fun_prop
-    exact h.contMDiffOn.comp hφ.contMDiff.contMDiffOn hmaps
-  accelerationWithin_eq_zero t ht := by
-    set φ : ℝ → ℝ := fun r ↦ a * r + b
-    have hφ (r : ℝ) : HasDerivWithinAt φ a u r :=
-      ((hasDerivAt_const_mul a).add_const b).hasDerivWithinAt
-    have hderiv : EqOn (derivWithin φ u) (fun _ ↦ a) u := fun r hr ↦ (hφ r).derivWithin (hu r hr)
-    have hsection : DifferentiableWithinAt ℝ
-        (sectionCoord ℝ (F := E) γ (curveVelocityWithin I γ s) (γ (φ t))) s (φ t) :=
-      differentiableWithinAt_sectionCoord_curveVelocityWithin γ h.uniqueDiffOn h.contMDiffOn
-        (hmaps ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ (φ t)))
-    -- By the chain rule for the acceleration, the reparametrized acceleration is `a²` times the
-    -- original one, since the affine map has vanishing second derivative.
-    rw [accelerationWithin_comp (leviCivitaConnection I M) γ hu ht
-        (fun r _ ↦ (hφ r).differentiableWithinAt)
-        ((differentiableWithinAt_const a).congr hderiv (hderiv ht)) hmaps h.mdifferentiableOn
-        hsection,
-      derivWithin_congr hderiv (hderiv ht), derivWithin_fun_const,
-      h.accelerationWithin_eq_zero (φ t) (hmaps ht)]
-    simp
+    IsGeodesicCurveOn I (γ ∘ fun t : ℝ ↦ a * t + b) u :=
+  isGeodesicCurveOn_iff_isGeodesicOn.2
+    ((isGeodesicCurveOn_iff_isGeodesicOn.1 h).comp_affine a b hu hmaps)
+
+/-- Reversing the parameter on a nondegenerate closed interval preserves the geodesic equation. -/
+theorem IsGeodesicCurveOn.comp_add_sub {a b : ℝ} (h : IsGeodesicCurveOn I γ (Icc a b))
+    (hab : a < b) : IsGeodesicCurveOn I (γ ∘ fun t : ℝ ↦ a + b - t) (Icc a b) := by
+  have hr : MapsTo (fun t : ℝ ↦ -1 * t + (a + b)) (Icc a b) (Icc a b) := by
+    intro t ht
+    exact ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  simpa only [neg_one_mul, neg_add_eq_sub] using
+    h.comp_affine (-1) (a + b) (uniqueDiffOn_Icc hab) hr
 
 /-- A geodesic remains a geodesic after restriction to a smaller parameter set with unique
 derivatives. The smaller set need not be open or an interval. -/

@@ -9,13 +9,17 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
-# Monotone convergence on a closed half-line
+# Monotone convergence on a closed half-line and along finite exhaustions
 
 A function that is monotone and bounded above on a closed half-line `[a, ∞)` tends at infinity to
 its supremum over that half-line, and dually for antitone functions bounded below. These are the
 half-line forms of Mathlib's `tendsto_atTop_ciSup` and `tendsto_atTop_ciInf`, which ask for
 monotonicity on the whole domain. They apply, for instance, to a quantity monotone along a
 trajectory that is only defined, or only monotone, in forward time.
+
+Along a monotone exhaustion of the domain by nonempty `Finset`s, the finite maxima of a function
+bounded above increase and tend to the supremum of the function. This reduces a supremum over a
+domain exhausted by finite subsets, such as a countable one, to a limit of finite maxima.
 
 ## Main results
 
@@ -25,6 +29,8 @@ trajectory that is only defined, or only monotone, in forward time.
   `[a, ∞)` tends to its infimum there.
 * `TauCeti.exists_tendsto_of_monotoneOn_Ici_of_sum_le` — each member of a finite family of
   functions monotone on `[a, ∞)` whose sum is bounded above there converges.
+* `TauCeti.tendsto_finset_sup'_ciSup` — along a monotone family of nonempty `Finset`s covering
+  the domain, the maxima of a function bounded above tend to its supremum.
 -/
 
 public section
@@ -78,5 +84,24 @@ theorem exists_tendsto_of_monotoneOn_Ici_of_sum_le {κ : Type*} [AddCommMonoid �
   have h := hM t ht
   rw [hc, ← Finset.add_sum_erase _ _ hi, ← Finset.add_sum_erase _ _ hi, add_right_comm] at h
   exact le_of_add_le_add_right ((add_le_add_right hrest _).trans h)
+
+/-- **Finite maxima along an exhaustion.** If a monotone family of nonempty `Finset`s covers `T`,
+the maxima of a function bounded above over its members tend to the supremum of the function. -/
+theorem tendsto_finset_sup'_ciSup {T : Type*} [ConditionallyCompleteLattice α]
+    [SupConvergenceClass α] {F : ι → Finset T} (hFm : Monotone F) (hFne : ∀ k, (F k).Nonempty)
+    (hFcov : ∀ t, ∃ k, t ∈ F k) {g : T → α} (hg : BddAbove (Set.range g)) :
+    Tendsto (fun k ↦ (F k).sup' (hFne k) g) atTop (𝓝 (⨆ t, g t)) := by
+  by_cases h : (atTop : Filter ι).NeBot
+  · obtain ⟨k₀⟩ := (atTop_neBot_iff.1 h).1
+    have : Nonempty T := ⟨(hFne k₀).choose⟩
+    have hmono : Monotone fun k ↦ (F k).sup' (hFne k) g :=
+      fun j k hjk ↦ Finset.sup'_mono g (hFm hjk) (hFne j)
+    refine tendsto_atTop_isLUB hmono ⟨?_, fun b hb ↦ ciSup_le fun t ↦ ?_⟩
+    · rintro _ ⟨k, rfl⟩
+      exact Finset.sup'_le _ _ fun t _ ↦ le_ciSup hg t
+    · obtain ⟨k, hk⟩ := hFcov t
+      exact (Finset.le_sup' g hk).trans (hb ⟨k, rfl⟩)
+  · rw [not_neBot.1 h]
+    exact tendsto_bot
 
 end TauCeti

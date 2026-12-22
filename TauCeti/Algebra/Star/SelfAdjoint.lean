@@ -70,6 +70,8 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
 * `Units.star_mul_inv_star_of_star_eq_neg`: in a commutative star ring, for a skew-adjoint `a`
   and a unit `u`, `star (a (star u)⁻¹) = -a u⁻¹`.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
+* `TauCeti.exists_unit_star_eq_neg`: a division ring with nontrivial involution has a skew-adjoint
+  unit.
 * `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
   nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
   by a unit `y : Lˣ`.
@@ -80,6 +82,9 @@ satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scalin
   infinitely many self-adjoint elements.
 * `TauCeti.isSelfAdjoint_neg_fact`: packages `Fact (IsSelfAdjoint (-x))` from
   `Fact (IsSelfAdjoint x)`.
+* `IsSelfAdjoint.mulSkewAdjoint`, `IsSelfAdjoint.coe_mulSkewAdjoint`: left multiplication of a
+  skew-adjoint element by a self-adjoint element in a non-unital non-associative commutative star
+  ring.
 * `AddMonoidHom.map_mul_add_mul_of_isSelfAdjoint`: polarization of the self-adjoint square law.
 -/
 
@@ -260,6 +265,13 @@ theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRi
     exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
       fun _ _ hxy ↦ congrArg Subtype.val hxy
 
+/-- A division ring with a nontrivial involution has a nonzero skew-adjoint element. For complex
+conjugation on a CM field this is a purely imaginary unit. -/
+theorem exists_unit_star_eq_neg {F : Type*} [DivisionRing F] [StarRing F]
+    (hstar : ∃ z : F, star z ≠ z) : ∃ j : Fˣ, star (j : F) = -j := by
+  obtain ⟨z, hz⟩ := hstar
+  exact ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+
 /-- In a star module `A` over a star division ring `L` with nontrivial involution, any `w : A`
 satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
 
@@ -290,6 +302,20 @@ theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring
   exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 end TauCeti
+
+/-- Left multiplication of a skew-adjoint element by a self-adjoint element in a non-unital
+non-associative commutative star ring. -/
+def IsSelfAdjoint.mulSkewAdjoint {A : Type*} [NonUnitalNonAssocCommRing A] [StarRing A] {u : A}
+    (hu : IsSelfAdjoint u) (β : skewAdjoint A) : skewAdjoint A :=
+  ⟨u * β, by rw [skewAdjoint.mem_iff, star_mul, hu.star_eq, skewAdjoint.star_val_eq, neg_mul,
+    mul_comm]⟩
+
+/-- The underlying element of `hu.mulSkewAdjoint β` is `u * β`. -/
+@[simp]
+theorem IsSelfAdjoint.coe_mulSkewAdjoint {A : Type*} [NonUnitalNonAssocCommRing A] [StarRing A]
+    {u : A} (hu : IsSelfAdjoint u) (β : skewAdjoint A) :
+    (hu.mulSkewAdjoint β : A) = u * β :=
+  (rfl)
 
 namespace AddMonoidHom
 

@@ -107,7 +107,7 @@ theorem ofReal_eulerProduct_ofPowerSeries_eq_normCoeff_convolution (n : ℕ) :
   refine Complex.ofRealHom.map_arithmeticFunction_eulerProduct_apply (fun P m ↦ ?_)
     (tendsTo_eulerProduct_ofPowerSeries
       (fun P : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm P.asIdeal) _ fun _ ↦ by simp) n
-  have hq := NumberField.HeightOneSpectrum.one_lt_absNorm P
+  have hq := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
   by_cases hm : ∃ k, Ideal.absNorm P.asIdeal ^ k = m
   · obtain ⟨k, rfl⟩ := hm
     rw [ofPowerSeries_apply_pow hq, PowerSeries.coeff_mk, localArithmeticFactor_convolution,

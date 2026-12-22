@@ -125,8 +125,7 @@ theorem sum_gaussianEnsemble_one_single_apply_mul_apply (k l k' l' : Fin n) :
     ∑ ab, gaussianEnsemble 1 n (Pi.single ab 1) k l *
         gaussianEnsemble 1 n (Pi.single ab 1) k' l' =
       (n : ℂ)⁻¹ * ((if k = l' ∧ l = k' then 1 else 0) + if k = k' ∧ l = l' then 1 else 0) := by
-  have hs : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
-    rw [Complex.sq_ofReal_sqrt zero_le_two, Complex.ofReal_ofNat]
+  have hs := Complex.sq_ofReal_sqrt_two
   have hn : ((Real.sqrt n : ℝ) : ℂ)⁻¹ ^ 2 = (n : ℂ)⁻¹ := by
     rw [inv_pow, Complex.sq_ofReal_sqrt n.cast_nonneg, Complex.ofReal_natCast]
   simp only [gaussianEnsemble_apply, ite_true, Pi.single_apply]

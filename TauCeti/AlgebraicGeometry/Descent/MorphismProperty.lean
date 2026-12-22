@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Descent.Affine
 public import TauCeti.AlgebraicGeometry.Descent.AffineMorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
 # Affine morphisms satisfy fpqc descent
@@ -191,6 +192,24 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentat
     IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
 
+section
+variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}
+  {f : X ⟶ S} {g : Y ⟶ S'}
+
+/-- An open over an affine base is affine if its structure morphism after an fpqc base
+change is affine. -/
+theorem isAffineOpen_of_isPullback_of_isAffineHom_preimage_ι_comp [IsAffine S] [Surjective p]
+    [Flat p] [QuasiCompact p] (h : IsPullback π g f p) {V : X.Opens}
+    (hV : IsAffineHom ((π ⁻¹ᵁ V).ι ≫ g)) : IsAffineOpen V := by
+  have hsquare := (isPullback_morphismRestrict π V).paste_vert h
+  have : IsAffineHom (V.ι ≫ f) :=
+    MorphismProperty.of_isPullback_of_descendsAlong
+      (P := @IsAffineHom) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      hsquare.flip ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hV
+  exact isAffine_of_isAffineHom (V.ι ≫ f)
+
+end
+
 end AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
@@ -203,13 +222,9 @@ and `f` an isomorphism from the canonical descent datum on `X₀ ×_S S'` to a d
 theorem Hom.mem_of_descendsAlong {S S' : Scheme.{u}} {p : S' ⟶ S} [Surjective p] [Flat p]
     [QuasiCompact p] {X : Over S'} {D : DescentDatum p X} {X₀ : Over S}
     (f : Hom (baseChange p X₀) D) [IsIso f.hom] {P : MorphismProperty Scheme.{u}}
-    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] (hX : P X.hom) : P X₀.hom := by
-  have : IsIso f.hom.left := (CategoryTheory.Over.forget _).map_isIso f.hom
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] (hX : P X.hom) : P X₀.hom :=
   -- `X` is the base change of `X₀` along `p`, through the isomorphism `f`.
-  have hpb : IsPullback X.hom (CategoryTheory.inv f.hom.left ≫ pullback.fst X₀.hom p) p X₀.hom :=
-    (IsPullback.of_hasPullback X₀.hom p).flip.of_iso (asIso f.hom.left) (Iso.refl _)
-      (Iso.refl _) (Iso.refl _) (by simp [Over.w f.hom]) (by simp) (by simp) (by simp)
-  exact of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hpb
+  of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) f.isPullback_hom.flip
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hX
 
 variable {S S' : Scheme.{u}} {p : S' ⟶ S} [IsAffineHom p] [Flat p] [Surjective p] {X : Over S'}

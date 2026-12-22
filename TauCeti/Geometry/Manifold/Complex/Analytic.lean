@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
@@ -27,7 +30,8 @@ manifold consequences of that fact, for a model without boundary.
   modelled on `𝓘(ℝ, E)`, and each of its holomorphic charts is a real-analytic chart. This is the
   smooth structure underlying the real differential geometry of complex manifolds.
 * A map between complex manifolds is holomorphic on an open set if and only if it is `C^n` there,
-  for any `n ≠ 0`; holomorphy near a point is equivalent to being `C^n` at that point.
+  for any `n ≠ 0`; holomorphy near a point is equivalent to being `C^n` at that point. So the
+  biholomorphisms of every nonzero regularity are the same maps.
 
 ## Main results
 
@@ -45,8 +49,12 @@ manifold consequences of that fact, for a model without boundary.
   real-analytic maximal atlas.
 * `MDifferentiableOn.contMDiffOn`, `MDifferentiable.contMDiff`: a holomorphic map between complex
   manifolds is `C^n` for every `n`.
+* `Diffeomorph.ofNeZero`: a biholomorphism, a `C^m` diffeomorphism for some `m ≠ 0`, is a `C^n`
+  diffeomorphism for every `n`.
 * `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
   real manifolds.
+* `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
+  `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
   `TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt`: the corresponding characterizations of
   holomorphy.
@@ -204,6 +212,40 @@ theorem contMDiffAt_iff_eventually_mdifferentiableAt (hn : n ≠ 0) :
 
 end Maps
 
+/-! ### Regularity of biholomorphisms -/
+
+section Biholomorphisms
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℂ E' H'} [I'.Boundaryless]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I 1 M] [IsManifold I' 1 N]
+
+/-- **A biholomorphism has every regularity.** A `C^m` diffeomorphism between complex manifolds,
+for some `m ≠ 0`, is holomorphic in both directions, hence a `C^n` diffeomorphism for every `n`,
+including `n = ω`. -/
+def _root_.Diffeomorph.ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) : M ≃ₘ^n⟮I, I'⟯ N where
+  toEquiv := e.toEquiv
+  contMDiff_toFun :=
+    haveI := FiniteDimensional.completeSpace ℂ E'
+    (e.mdifferentiable hm).contMDiff
+  contMDiff_invFun :=
+    haveI := FiniteDimensional.completeSpace ℂ E
+    (e.symm.mdifferentiable hm).contMDiff
+
+/-- Changing the regularity of a biholomorphism does not change its underlying map. -/
+@[simp]
+theorem _root_.Diffeomorph.coe_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
+    ⇑(e.ofNeZero hm : M ≃ₘ^n⟮I, I'⟯ N) = e :=
+  (rfl)
+
+/-- Changing the regularity of a biholomorphism commutes with taking the inverse. -/
+@[simp]
+theorem _root_.Diffeomorph.symm_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
+    (e.ofNeZero hm : M ≃ₘ^n⟮I, I'⟯ N).symm = e.symm.ofNeZero hm :=
+  (rfl)
+
+end Biholomorphisms
+
 section RealMaps
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [CompleteSpace E']
@@ -216,6 +258,31 @@ theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E)
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
   simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
 
+/-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
+`x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real
+bundle. This is the section form of `MDifferentiable.contMDiff_real`. -/
+theorem _root_.MDifferentiable.contMDiff_section_real {V : N → Type*}
+    [TopologicalSpace (Bundle.TotalSpace E' V)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [FiberBundle E' V] [VectorBundle ℂ E' V]
+    [ContMDiffVectorBundle 1 E' V 𝓘(ℂ, E)] {σ : Π x : N, V x}
+    (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, E')) (T% σ)) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E')) n (T% σ) := by
+  have := FiniteDimensional.completeSpace ℂ E
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    (hσ.contMDiff (n := n)).restrictScalars ℝ
+
 end RealMaps
 
 end TauCeti
+
+/-- A map analytic in the manifold sense is analytic in the preferred chart at the point.
+The normed target need not be complete. -/
+theorem ContMDiffAt.analyticAt_comp_chartAt_symm
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {x : M} {f : M → F}
+    (hf : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, F) ω f x) :
+    AnalyticAt ℂ (f ∘ (chartAt E x).symm) (chartAt E x x) := by
+  have h := hf.contDiffAt_comp_extChartAt_symm.analyticAt
+  rwa [TauCeti.extChartAt_model_symm_eq_chartAt_symm,
+    TauCeti.extChartAt_model_apply_eq_chartAt_apply] at h

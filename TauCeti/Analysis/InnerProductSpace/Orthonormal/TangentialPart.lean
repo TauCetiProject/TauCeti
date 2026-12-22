@@ -37,14 +37,13 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- For `w = ‖ν‖⁻¹ ν`, the part `v - ⟪v, w⟫ w` of `v` tangential to `w` is orthogonal to `ν`. -/
 theorem inner_sub_inner_smul_eq_zero (ν v : E) :
     ⟪v - ⟪v, ‖ν‖⁻¹ • ν⟫_ℝ • (‖ν‖⁻¹ • ν), ν⟫_ℝ = 0 := by
-  rcases eq_or_ne ν 0 with rfl | hν
-  · simp
-  have hν0 : ‖ν‖ ≠ 0 := norm_ne_zero_iff.2 hν
+  rcases eq_or_ne ‖ν‖ 0 with hν0 | hν0
+  · simp [hν0, inner_eq_zero_of_right v hν0]
   simp only [inner_sub_left, inner_smul_left, inner_smul_right, real_inner_self_eq_norm_sq,
     RCLike.conj_to_real]
   field_simp

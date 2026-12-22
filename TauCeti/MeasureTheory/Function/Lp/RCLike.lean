@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.RCLike.Basic
 
@@ -30,6 +31,10 @@ of a cast real `f` with `w : L² 𝕜` are the inner products of `f` with the re
 of `w` (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`, `MeasureTheory.Lp.im_inner_ofRealCLM_compLp`).
 Over `ℂ`, the real part of the inner product of `f + i g` and `f' + i g'` is `⟪f, f'⟫ + ⟪g, g'⟫`
 (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp_add_I_smul`).
+
+Over `ℂ`, `MeasureTheory.Lp.ofRealCLM` is the inclusion `Lp.ofRealLI ℂ p μ` of real functions,
+real-linear for the real structure `NormedSpace.complexToReal` of the complex normed space
+`Lp ℂ p μ`.
 -/
 
 public section
@@ -161,6 +166,27 @@ theorem re_inner_ofRealCLM_compLp_add_I_smul (f g f' g' : Lp ℝ 2 μ) :
   simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
     inner_ofRealCLM_compLp]
   simp
+
+section Complex
+
+variable (p) in
+/-- The inclusion `Lp.ofRealLI ℂ p μ : Lp ℝ p μ → Lp ℂ p μ` of real functions as a continuous
+real-linear map, for the real structure of the complex normed space `Lp ℂ p μ` regarded as a real
+one (`NormedSpace.complexToReal`). Instance search finds instead the structure of `Lp` of the real
+normed space `ℂ`, for which `Lp.ofRealLI` is stated; the two are equal but not reducibly so.
+Constructions taking real-linear maps into a complex normed space, such as complex interpolation of
+real couples, use `NormedSpace.complexToReal`. -/
+def ofRealCLM (μ : Measure α) [Fact (1 ≤ p)] :
+    letI : Module ℝ (Lp ℂ p μ) := NormedSpace.complexToReal.toModule
+    Lp ℝ p μ →L[ℝ] Lp ℂ p μ :=
+  (ofRealLI ℂ p μ).toContinuousLinearMap
+
+/-- `Lp.ofRealCLM` is `Lp.ofRealLI ℂ` on functions. -/
+@[simp]
+theorem ofRealCLM_apply [Fact (1 ≤ p)] (f : Lp ℝ p μ) : ofRealCLM p μ f = ofRealLI ℂ p μ f :=
+  (rfl)
+
+end Complex
 
 end MeasureTheory.Lp
 

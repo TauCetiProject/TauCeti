@@ -48,7 +48,9 @@ second derivative vanishes.
   evaluation on polynomials and at the universal root.
 * `TauCeti.CycloCompletion.coeff_taylorAt_of_proj_eq_mk`: Taylor coefficients through finite
   projections, as Hasse derivatives of representatives.
-* `TauCeti.CycloCompletion.taylorAt_fromPoly`: the polynomial Taylor equation.
+* `TauCeti.CycloCompletion.taylorAt_fromPoly`, `TauCeti.CycloCompletion.coeff_taylorAt_fromPoly`:
+  the polynomial Taylor equation, and the Taylor coefficients of a polynomial as values at `ζ` of
+  its Hasse derivatives.
 * `TauCeti.CycloCompletion.constantCoeff_taylorAt`: the constant coefficient is `evalRoot`.
 * `TauCeti.CycloCompletion.trunc_taylorAt_of_proj_eq_mk`: truncations of the Taylor expansion are
   computed by any representative modulo the corresponding power of `Φ_n`.
@@ -249,6 +251,12 @@ theorem coeff_taylorAt_of_proj_eq_mk {f : cycloIndex R S} {k : ℕ}
 theorem taylorAt_fromPoly (p : R[X]) :
     taylorAt hn ζ hζ (fromPoly R S p) = (taylor ζ (p.map (algebraMap R B)) : B⟦X⟧) :=
   taylorSeries_fromPoly hn hζ p
+
+/-- The coefficient of `X ^ k` in the Taylor expansion at `ζ` of a polynomial `p` is the value at
+`ζ` of the `k`-th Hasse derivative of `p`. -/
+theorem coeff_taylorAt_fromPoly (p : R[X]) (k : ℕ) :
+    PowerSeries.coeff k (taylorAt hn ζ hζ (fromPoly R S p)) = aeval ζ (hasseDeriv k p) := by
+  rw [taylorAt_fromPoly, Polynomial.coeff_coe, coeff_taylor_map_algebraMap]
 
 /-- The constant coefficient of the Taylor expansion at `ζ` is the value at `ζ`. -/
 @[simp]

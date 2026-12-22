@@ -35,6 +35,8 @@ into the expansion at another, and so preserves the submodule; in Deligne–Serr
 
 ## Main results
 
+* `TauCeti.ModularForm.integralAtCusps_inf`: integrality over an intersection of subrings is
+  integrality over each of them.
 * `TauCeti.ModularForm.mem_integralAtCusps_SL2Z_iff`,
   `TauCeti.ModularForm.mem_integralAtCusps_intCast_SL2Z_iff`: at level one (`𝒮ℒ`), cusp
   integrality reduces to `qExpansion 1` having coefficients in `R` (for `ℤ`, lying in the image of
@@ -88,6 +90,15 @@ variable {R Γ k}
 theorem mem_integralAtCusps_iff {f : ModularForm Γ k} :
     f ∈ integralAtCusps R Γ k ↔ ∀ (γ : SL(2, ℤ)) (n : ℕ), (qExpansionAt γ f).coeff n ∈ R :=
   Iff.rfl
+
+/-- Integrality at every cusp over the intersection of two subrings of `ℂ` is integrality over
+each of them. -/
+@[simp]
+theorem integralAtCusps_inf (R S : Subring ℂ) (Γ : Subgroup (GL (Fin 2) ℝ)) [Γ.HasDetOne]
+    [Γ.IsArithmetic] (k : ℤ) :
+    integralAtCusps (R ⊓ S) Γ k = integralAtCusps R Γ k ⊓ integralAtCusps S Γ k := by
+  ext f
+  simp only [Submodule.mem_inf, mem_integralAtCusps_iff, Subring.mem_inf, forall_and]
 
 /-- The coefficients at `∞` of an integral form lie in `R`. -/
 theorem qExpansion_coeff_mem_of_mem_integralAtCusps {f : ModularForm Γ k}

@@ -554,7 +554,7 @@ variable {Ω E ι : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 theorem submartingale_norm [Preorder ι] {ℱ : Filtration ι mΩ}
     {M : ι → Ω → E} (hM : Martingale M ℱ μ) :
     Submartingale (fun t ω ↦ ‖M t ω‖) ℱ μ := by
-  refine ⟨fun t ↦ (hM.stronglyAdapted t).norm, fun s t hst ↦ ?_,
+  refine ⟨fun t ↦ (hM.stronglyAdapted t).norm, fun {s t} hst ↦ ?_,
     fun t ↦ (hM.integrable t).norm⟩
   filter_upwards [norm_condExp_le (m := ℱ s) (M t), hM.condExp_ae_eq hst] with ω h₁ h₂
   simpa only [h₂] using h₁

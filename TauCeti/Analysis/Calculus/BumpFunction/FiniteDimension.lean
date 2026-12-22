@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
@@ -25,6 +26,8 @@ A function which is smooth, of finite or infinite order, on a neighbourhood of a
 finite-dimensional real normed space agrees near that point with a globally smooth function of
 the same order, and a function of finite order `n` which is `C^n` at every point of a compact set
 agrees near that set with a globally `C^n` function (`IsCompact.exists_contDiff_eventuallyEq`).
+The compact-set extension agrees with the original function on a single positive thickening
+(`IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening`).
 A smooth bump function performs the extension while preserving the original
 function near the base point. Since the bump is compactly supported, so is the representative,
 and a representative of order at least one is moreover globally Lipschitz.
@@ -125,6 +128,19 @@ theorem IsCompact.exists_contDiff_eventuallyEq [FiniteDimensional ℝ E] (n : �
   obtain ⟨U, hU, hKU, hfU⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hf
   obtain ⟨g, hg, hgc, -, -, hgf⟩ := hfU.exists_contDiff_eventuallyEq_on_isCompact hK hU hKU
   exact ⟨g, hg, hgc, hgf⟩
+
+/-- A function of class `C^n` at every point of a compact set has a compactly supported,
+globally `C^n` representative agreeing with it on a positive thickening of the set. -/
+theorem IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening [FiniteDimensional ℝ E]
+    (n : ℕ) {f : E → F} {K : Set E} (hK : IsCompact K)
+    (hf : ∀ x ∈ K, ContDiffAt ℝ n f x) :
+    ∃ (g : E → F) (δ : ℝ), 0 < δ ∧ ContDiff ℝ n g ∧ HasCompactSupport g ∧
+      Set.EqOn g f (Metric.thickening δ K) := by
+  obtain ⟨g, hg, hgc, hgf⟩ := hK.exists_contDiff_eventuallyEq n hf
+  have hKsub : K ⊆ interior {x | g x = f x} :=
+    fun x hx ↦ mem_interior_iff_mem_nhds.mpr (hgf x hx)
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_thickening_subset_open isOpen_interior hKsub
+  exact ⟨g, δ, hδ, hg, hgc, fun _ hx ↦ interior_subset (hsub hx)⟩
 
 /-- A function which is smooth of order at least one on a neighbourhood of a point of a
 finite-dimensional real normed space agrees near that point with a globally smooth **and globally
