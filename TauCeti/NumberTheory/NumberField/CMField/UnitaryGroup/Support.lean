@@ -80,9 +80,9 @@ the canonical cut along `S ∪ conj S`.
 * `TauCeti.finiteAdelicUnitaryGroup.cutGL_indicatorOne_eq_self_of_mem_supportedOn`: an element
   supported on any set `T` of places, stable under conjugation or not, is its own cut along the
   indicator of `T` in `GL_n(𝔸_f)`.
-* `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits`: for `g ∈ K₀`, the
-  determinant of the cut of `g` along the indicator of a set of places is an everywhere-integral
-  unit.
+* `TauCeti.finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits`: for `g ∈ K₀`, the determinant
+  of the cut of `g` along an idempotent finite adele, such as the indicator of a set of places, is
+  an everywhere-integral unit.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
   places, every `g ∈ G_f` is a product `a * b` with `a` supported on `S ∪ conj S` and `b` trivial
   there, with `a, b ∈ K₀` when `g ∈ K₀`.
@@ -277,15 +277,12 @@ theorem cutGL_indicatorOne_eq_one_of_mem_supportedOn {S T : Set (HeightOneSpectr
     FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint hST, zero_smul, sub_zero, one_smul,
     zero_add, Units.val_one]
 
-/-- For `g ∈ K₀`, the determinant of the cut of `g` along the indicator `e_S` of a set `S` of finite
-places is an everywhere-integral finite idele. -/
-theorem det_cutGL_indicatorOne_mem_integralUnits {g : finiteAdelicUnitaryGroup E ι}
-    (hg : g ∈ integralAdelicUnitaryGroup E ι) (S : Set (HeightOneSpectrum (𝓞 E))) :
-    GeneralLinearGroup.det
-        ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E])) ∈
-      FiniteAdeleRing.integralUnits (𝓞 E) E :=
-  (FiniteAdeleRing.isIdempotentElem_indicatorOne S).det_cutGL_mem_integralUnits
-    (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)
+/-- For `g ∈ K₀`, the determinant of the cut of `g` along an idempotent finite adele `e`, such as
+the indicator `e_S` of a set `S` of finite places, is an everywhere-integral finite idele. -/
+theorem det_cutGL_mem_integralUnits {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ integralAdelicUnitaryGroup E ι) {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e) :
+    GeneralLinearGroup.det (he.cutGL (g : GL ι 𝔸ᶠ[E])) ∈ FiniteAdeleRing.integralUnits (𝓞 E) E :=
+  he.det_cutGL_mem_integralUnits (mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.1 hg)
 
 /-! ### Cutting along a set of places stable under conjugation -/
 

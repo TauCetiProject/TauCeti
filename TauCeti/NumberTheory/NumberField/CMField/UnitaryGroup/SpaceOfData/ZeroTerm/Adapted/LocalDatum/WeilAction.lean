@@ -178,7 +178,7 @@ theorem dataWeilRep_ofFinite_localDatum_of_mem_integralAdelicUnitaryGroup
   rw [W.dataWeilRep_ofFinite_localDatum h₄ h₇ hc h
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hg),
     W.finitePart_adelicChar_eq_one_of_mem_integralUnits
-      (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hg A),
+      (finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits hg (isIdempotentElem_indicatorOne A)),
     Units.val_one, map_one, one_smul]
 
 end Single
@@ -246,9 +246,11 @@ theorem pairWeilRep_ofFinite_localDatum_of_mem_integralAdelicUnitaryGroup
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hk)
       (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ hk'),
     W.finitePart_adelicChar_eq_one_of_mem_integralUnits (mul_mem
-      (pow_mem (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hk' A) _)
+      (pow_mem (finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits hk'
+        (isIdempotentElem_indicatorOne A)) _)
       (inv_mem (pow_mem
-        (finiteAdelicUnitaryGroup.det_cutGL_indicatorOne_mem_integralUnits hk A) _))),
+        (finiteAdelicUnitaryGroup.det_cutGL_mem_integralUnits hk
+          (isIdempotentElem_indicatorOne A)) _))),
     Units.val_one, map_one, mul_one]
 
 end Pair
