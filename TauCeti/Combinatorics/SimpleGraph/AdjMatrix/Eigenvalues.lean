@@ -797,6 +797,30 @@ theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ 
       _ ≤ g x * (G.adjMatrix ℝ *ᵥ g) x := mul_le_mul_of_nonneg_left (hAg x) (hg x)
   exact le_of_mul_le_mul_right (hlow.trans (G.dotProduct_mulVec_adjMatrix_le g)) hgg
 
+/-- A nonnegative test vector bounds the largest eigenvalue strictly from below once one of its
+inequalities is strict. If `0 ≤ g` and `μ g ≤ A g` entrywise, with strict inequality at some
+vertex, then `μ` is less than the largest eigenvalue. -/
+theorem lt_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ : ℝ}
+    (hg : 0 ≤ g) (hAg : ∀ v, μ * g v ≤ (G.adjMatrix ℝ *ᵥ g) v)
+    (hlt : ∃ v, μ * g v < (G.adjMatrix ℝ *ᵥ g) v) : μ < G.largestEigenvalue := by
+  obtain ⟨x, hx⟩ := hlt
+  have hg0 : g ≠ 0 := by
+    rintro rfl
+    simp at hx
+  refine (G.le_largestEigenvalue_of_smul_le_mulVec hg hg0 hAg).lt_of_ne fun hμ ↦ ?_
+  -- For `μ = θ₁` the form of the positive semidefinite `θ₁ I - A` vanishes at `g`, so `A g = μ g`.
+  set M := G.largestEigenvalue • (1 : Matrix V V ℝ) - G.adjMatrix ℝ
+  have hM : M.PosSemidef := (G.largestEigenvalue_le_iff_posSemidef _).1 le_rfl
+  have hMg (v : V) : (M *ᵥ g) v = μ * g v - (G.adjMatrix ℝ *ᵥ g) v := by
+    simp [M, sub_mulVec, smul_mulVec, hμ]
+  have hq : g ⬝ᵥ (M *ᵥ g) = 0 := by
+    refine le_antisymm (sum_nonpos fun v _ ↦ ?_) (by simpa using hM.dotProduct_mulVec_nonneg g)
+    rw [hMg]
+    exact mul_nonpos_of_nonneg_of_nonpos (hg v) (sub_nonpos.2 (hAg v))
+  have h0 := congrFun (hM.dotProduct_mulVec_zero_iff.1 (by simpa using hq)) x
+  rw [hMg, Pi.zero_apply, sub_eq_zero] at h0
+  exact hx.ne h0
+
 /-- A nonnegative test vector bounds the largest eigenvalue of an induced subgraph from below.
 If `f ≥ 0` on `s`, `f` vanishes outside `s`, is positive at some vertex of `s` and satisfies
 `μ f ≤ A f` at every vertex of `s`, then `μ` is at most the largest eigenvalue of the graph
