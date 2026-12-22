@@ -85,6 +85,14 @@ extraction, the idempotence and the induction principles assume a finite measure
 The proofs of the general-index localization lemmas adapt those of the corresponding lemmas of
 Mathlib's `Mathlib.Probability.Process.LocalProperty`, by Rémy Degenne and Kexing Ying.
 
+The statement of `locally_const_of_stronglyMeasurable` follows brownian-motion
+(https://github.com/RemyDegenne/brownian-motion, commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0), file
+`BrownianMotion/StochasticIntegral/Locally.lean`, by Rémy Degenne and Kexing Ying.
+`isLocalizingSequence_of_ae_eq_top` generalizes `isLocalizingSequence_localizingSequenceOfProp` of
+the file `BrownianMotion/StochasticIntegral/LocalizingSequence.lean` of the same project, by the
+same authors. The proofs of these two results were written for this file from the mathematics.
+
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,

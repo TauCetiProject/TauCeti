@@ -52,6 +52,12 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
 `BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
 are written from the mathematics.
+
+The statement of `IsStable.stopIndicator_of_le` follows
+`BrownianMotion/StochasticIntegral/LocalizingSequence.lean` by Rémy Degenne and Kexing Ying, and
+the statements of `Locally.map` and `Locally.map₂` follow
+`BrownianMotion/SquareIntegrable/DoobMeyerLocalUnique.lean` by Rémy Degenne, at the same commit of
+brownian-motion.
 -/
 
 public section
