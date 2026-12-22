@@ -154,8 +154,10 @@ theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAl
     [PartialOrder A] [StarOrderedRing A] :
     Function.Bijective ((isMatrixUnitFamily_matrixUnit n).tensorHom A (.refl n)) := by
   have h : ((isMatrixUnitFamily_matrixUnit n).comp (.refl n)).matrixHom = .id ℂ _ :=
-    NonUnitalStarAlgHom.ext fun M ↦ (IsMatrixUnitFamily.matrixHom_apply _ M).trans
-      (eq_sum_smul_matrixUnit M).symm
+    NonUnitalStarAlgHom.ext fun M ↦ by
+      refine (IsMatrixUnitFamily.matrixHom_apply _ M).trans
+        (.trans ?_ (eq_sum_smul_ofMatrix_single_one M).symm)
+      simp only [Function.Embedding.refl_apply, ← ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
   have h' : Function.Bijective (commHom
       (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
     Function.bijective_iff_has_inverse.2 ⟨commHom minCStarTensorNorm_comm,

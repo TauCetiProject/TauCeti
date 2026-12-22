@@ -183,11 +183,6 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
       EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n).range = 1 :=
   finrank_range_compactRankOne ((EuclideanSpace.basisFun n ℂ).orthonormal.1 i)
 
-/-- If `f` and `T ∘ f` are bijective, then `T ∘ f = T ∘ g` forces `f = g`. -/
-private theorem eq_of_bijective_comp {α β γ : Type*} {T : β → γ} {f g : α → β}
-    (hf : Function.Bijective f) (hT : Function.Bijective (T ∘ f)) (h : T ∘ f = T ∘ g) : f = g :=
-  ((Function.Bijective.of_comp_iff _ hf).1 hT).1.comp_left h
-
 /-- The isomorphism `K₀(A) ≃ K₀(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
 theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
@@ -201,8 +196,11 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  exact DFunLike.coe_injective <| eq_of_bijective_comp
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
+  -- `K₀(M_n(A)) → K₀(A ⊗min K(ℂⁿ))` is injective, since its composite with the `i`-th corner and
+  -- the `i`-th corner are bijective
+  exact DFunLike.coe_injective <| ((Function.Bijective.of_comp_iff _
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi).1.comp_left
+      (congrArg DFunLike.coe h)
 
 /-- The isomorphism `K₁(A) ≃ K₁(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
@@ -217,8 +215,11 @@ theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
     (finrank_range_euclidean i) (finrank_range_euclidean j)
   rw [← tensorHom_comp_single, map_comp] at hi
   rw [← tensorHom_comp_single, ← tensorHom_comp_single, map_comp, map_comp] at h
-  exact DFunLike.coe_injective <| eq_of_bijective_comp
-    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i) hi (congrArg DFunLike.coe h)
+  -- `K₁(M_n(A)) → K₁(A ⊗min K(ℂⁿ))` is injective, since its composite with the `i`-th corner and
+  -- the `i`-th corner are bijective
+  exact DFunLike.coe_injective <| ((Function.Bijective.of_comp_iff _
+    (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)).1 hi).1.comp_left
+      (congrArg DFunLike.coe h)
 
 end Matrix
 

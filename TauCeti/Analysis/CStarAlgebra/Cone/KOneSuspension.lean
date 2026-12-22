@@ -17,7 +17,7 @@ its index map is an isomorphism `K₁(A) ≃ K₀(SA)`
 (`TauCeti.UnitizationKOne.suspensionEquiv_map`). It turns statements about `K₀` of all
 C⋆-algebras into statements about `K₁`: a star homomorphism `φ` induces a bijection on `K₁`
 exactly when its suspension `Sφ` induces a bijection on `K₀`
-(`TauCeti.UnitizationKOne.map_bijective_iff`).
+(`TauCeti.UnitizationKOne.map_bijective_iff_unitizationKZero_map_suspension`).
 
 ## References
 
@@ -64,7 +64,7 @@ theorem suspensionEquiv_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKOne �
 
 /-- A star homomorphism induces a bijection on `K₁` exactly when its suspension induces a
 bijection on `K₀`. -/
-theorem map_bijective_iff (φ : A →⋆ₙₐ[ℂ] B) :
+theorem map_bijective_iff_unitizationKZero_map_suspension (φ : A →⋆ₙₐ[ℂ] B) :
     Function.Bijective (UnitizationKOne.map φ) ↔
       Function.Bijective (UnitizationKZero.map (CStarSuspension.map φ)) := by
   have h : (suspensionEquiv B ∘ Additive.ofMul) ∘ UnitizationKOne.map φ =

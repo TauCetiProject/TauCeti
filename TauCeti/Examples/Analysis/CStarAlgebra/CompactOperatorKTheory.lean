@@ -23,19 +23,6 @@ namespace TauCeti
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {x y : H}
 
-/-- The sum of the rank-one projections of two orthogonal unit vectors is a projection. -/
-theorem isStarProjection_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
-    (hxy : inner ℂ x y = 0) :
-    IsStarProjection (compactRankOne x x + compactRankOne y y) :=
-  (isStarProjection_compactRankOne hx).add (isStarProjection_compactRankOne hy) <|
-    Subtype.ext <| by ext z; simp [hxy]
-
-omit [CompleteSpace H] in
-/-- The products of the rank-one projections of orthogonal vectors vanish. -/
-private theorem compactRankOne_mul_eq_zero (hxy : inner ℂ x y = 0) :
-    compactRankOne x x * compactRankOne y y = 0 :=
-  Subtype.ext <| by ext z; simp [hxy]
-
 /-- The homomorphism on `K₀` induced by the corner embedding of a projection of rank two is twice
 the one of a projection of rank one. -/
 theorem map_smulProjection_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
@@ -45,7 +32,7 @@ theorem map_smulProjection_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ =
   rw [UnitizationKZero.map_eq_add_of_orthogonal
     (φ := smulProjection ℂ (isStarProjection_compactRankOne hx))
     (ψ := smulProjection ℂ (isStarProjection_compactRankOne hy)) (by simp)
-    (by simp [smul_mul_smul_comm, compactRankOne_mul_eq_zero hxy]), two_nsmul,
+    (by simp [smul_mul_smul_comm, hxy]), two_nsmul,
     UnitizationKZero.map_smulProjection_compact_eq (isStarProjection_compactRankOne hy)
       (isStarProjection_compactRankOne hx) (finrank_range_compactRankOne hy)
       (finrank_range_compactRankOne hx)]

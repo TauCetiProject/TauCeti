@@ -107,7 +107,7 @@ theorem unitizationKOne_map_tmulProjection_bijective (he : IsMatrixUnitFamily e)
     (hd : Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set K)) (i : κ) :
     Function.Bijective
       (UnitizationKOne.map (tmulProjection (A := A) (he.isStarProjection i))) := by
-  rw [UnitizationKOne.map_bijective_iff]
+  rw [UnitizationKOne.map_bijective_iff_unitizationKZero_map_suspension]
   refine (Function.Bijective.of_comp_iff _
     (UnitizationKZero.map_starAlgEquiv_bijective (CStarSuspension.minTensorEquiv A))).1 ?_
   rw [← AddMonoidHom.coe_comp, ← UnitizationKZero.map_comp, suspension_map_tmulProjection,

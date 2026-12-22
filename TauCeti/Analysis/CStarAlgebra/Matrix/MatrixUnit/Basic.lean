@@ -35,8 +35,7 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.star_matrixUnit`,
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
   projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
-  `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive, and
-  `CStarMatrix.eq_sum_smul_matrixUnit`: every matrix is a linear combination of the `e_ij`.
+  `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
 * `Matrix.singleNonUnitalStarAlgHom` and `CStarMatrix.singleNonUnitalStarAlgHom`: the corner
   embedding `a ↦ a eᵢᵢ` of a star algebra into its matrices and into its C⋆-matrices, as star
   homomorphisms, with the entries `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes
@@ -274,12 +273,6 @@ theorem ofMatrix_of_matrixUnit_nonneg :
   simp only [w, ofMatrix_symm_apply, compStarAlgEquiv_apply,
     ofMatrix_apply, Matrix.of_apply, matrixUnit_apply, Matrix.vecMulVec_apply, Pi.star_apply]
   split_ifs <;> simp_all
-
-/-- Every matrix is the sum of its multiples of the matrix units. -/
-theorem eq_sum_smul_matrixUnit (M : CStarMatrix n n ℂ) :
-    M = ∑ i, ∑ j, M i j • matrixUnit i j := by
-  conv_lhs => rw [eq_sum_smul_ofMatrix_single_one M]
-  simp only [← ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
 
 end MatrixUnit
 

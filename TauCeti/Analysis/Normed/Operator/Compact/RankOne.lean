@@ -12,12 +12,15 @@ public import TauCeti.Analysis.InnerProductSpace.RankOne
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 public import TauCeti.Analysis.Normed.Operator.Compact.Ideal
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Rank-one operators in the algebra of compact operators
 
 For a complex Hilbert space `H`, the rank-one operator `z ↦ ⟪y, z⟫ x` is an element
-`TauCeti.compactRankOne x y` of the C⋆-algebra `K(H)` of compact operators.
+`TauCeti.compactRankOne x y` of the C⋆-algebra `K(H)` of compact operators. These elements multiply
+as `(x ⊗ y*) (u ⊗ v*) = ⟪y, u⟫ (x ⊗ v*)` (`TauCeti.compactRankOne_mul_compactRankOne`), and the star
+exchanges the two vectors (`TauCeti.star_compactRankOne`).
 
 The rank-one operators `bᵢ ⊗ bⱼ*` of an orthonormal family are a family of matrix units
 (`Orthonormal.isMatrixUnitFamily_compactRankOne`), and for a Hilbert basis their linear span is
@@ -52,19 +55,25 @@ theorem coe_compactRankOne (x y : H) :
 theorem continuous_compactRankOne_self : Continuous fun x : H ↦ compactRankOne x x :=
   (continuous_id.rankOne continuous_id).subtype_mk _
 
+/-- The product of two rank-one operators is a multiple of a rank-one operator. -/
+@[simp]
+theorem compactRankOne_mul_compactRankOne (x y u v : H) :
+    compactRankOne x y * compactRankOne u v = inner ℂ y u • compactRankOne x v :=
+  Subtype.ext (rankOne_comp_rankOne x y u v)
+
 variable [CompleteSpace H]
+
+/-- The adjoint of the rank-one operator `x ⊗ y*` is `y ⊗ x*`. -/
+@[simp]
+theorem star_compactRankOne (x y : H) : star (compactRankOne x y) = compactRankOne y x :=
+  Subtype.ext <| by simp [ContinuousLinearMap.star_eq_adjoint]
 
 /-- The rank-one operators of an orthonormal family are a family of matrix units. -/
 theorem _root_.Orthonormal.isMatrixUnitFamily_compactRankOne {κ : Type*} {v : κ → H}
     (hv : Orthonormal ℂ v) : IsMatrixUnitFamily fun i j ↦ compactRankOne (v i) (v j) where
-  mul_same i j k := Subtype.ext <| by
-    ext z
-    simp [hv.1 j]
-  mul_of_ne i j k l h := Subtype.ext <| by
-    ext z
-    simp [hv.2 h]
-  star_eq i j := Subtype.ext <| by
-    simp [ContinuousLinearMap.star_eq_adjoint]
+  mul_same i j k := by simp [hv.1 j]
+  mul_of_ne i j k l h := by simp [hv.2 h]
+  star_eq i j := star_compactRankOne _ _
 
 /-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 contains every compact operator. -/
@@ -72,19 +81,12 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_basis_mem {κ : Type*} (b : H
     {L : Submodule ℂ (H →L[ℂ] H)} (hL : IsClosed (L : Set (H →L[ℂ] H)))
     (h : ∀ i j, rankOne ℂ (b i) (b j) ∈ L) {T : H →L[ℂ] H} (hT : IsCompactOperator T) :
     T ∈ L := by
-  have h₂ (i : κ) (v : H) : rankOne ℂ (b i) v ∈ L := by
-    have := Submodule.topologicalClosure_minimal _ (t := L.comap (rankOne ℂ (b i)).toLinearMap)
-      (Submodule.span_le.2 (Set.range_subset_iff.2 (h i)))
-      (hL.preimage (rankOne ℂ (b i)).continuous)
-    exact this (b.dense_span ▸ Submodule.mem_top)
+  have hb := Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
+  have h₂ (i : κ) (v : H) : rankOne ℂ (b i) v ∈ L :=
+    (rankOne ℂ (b i)).continuous.apply_mem_of_dense_span hb hL (Set.forall_mem_range.2 (h i)) v
   have h₃ (u v : H) : rankOne ℂ u v ∈ L := by
-    let φ : H →L[ℂ] H →L[ℂ] H := (ContinuousLinearMap.apply' _ (starRingEnd ℂ) v).comp (rankOne ℂ)
-    have hφ (u : H) : φ u = rankOne ℂ u v := by simp [φ]
-    have := Submodule.topologicalClosure_minimal _ (t := L.comap φ.toLinearMap)
-      (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦
-        Submodule.mem_comap.2 ((hφ (b i)).symm ▸ h₂ i v))) (hL.preimage φ.continuous)
-    rw [← hφ]
-    exact this (b.dense_span ▸ Submodule.mem_top)
+    simpa using ((rankOne ℂ (E := H) (F := H)).flip v).continuous.apply_mem_of_dense_span hb hL
+      (Set.forall_mem_range.2 fun i ↦ by simpa using h₂ i v) u
   exact mem_of_isCompactOperator_of_forall_rankOne_mem (𝕜 := ℂ) (s := L) hL h₃ hT
 
 /-- The rank-one operators of a Hilbert basis span a dense subspace of the compact operators. -/
@@ -120,6 +122,12 @@ theorem isStarProjection_compactRankOne {x : H} (hx : ‖x‖ = 1) :
     IsStarProjection (compactRankOne x x) :=
   (Orthonormal.isMatrixUnitFamily_compactRankOne (v := fun _ : Unit ↦ x)
     (orthonormal_subsingleton_iff.2 fun _ ↦ hx)).isStarProjection ()
+
+/-- The sum of the rank-one projections of two orthogonal unit vectors is a projection. -/
+theorem isStarProjection_compactRankOne_add {x y : H} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+    (hxy : inner ℂ x y = 0) :
+    IsStarProjection (compactRankOne x x + compactRankOne y y) :=
+  (isStarProjection_compactRankOne hx).add (isStarProjection_compactRankOne hy) (by simp [hxy])
 
 /-- The rank-one operators of a unit vector have one-dimensional range. -/
 theorem finrank_range_compactRankOne {x : H} (hx : ‖x‖ = 1) :

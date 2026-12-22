@@ -144,8 +144,8 @@ theorem dense_span_range_matrixUnit [Finite n] : Dense (Submodule.span ℂ
       Set (CStarMatrix n n ℂ)) := by
   have := Fintype.ofFinite n
   refine dense_iff_closure_eq.2 (Set.eq_univ_of_forall fun M ↦ subset_closure ?_)
-  rw [SetLike.mem_coe, eq_sum_smul_matrixUnit M]
-  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, j), rfl⟩)
+  rw [SetLike.mem_coe, eq_sum_smul_ofMatrix_single_one M]
+  exact sum_mem fun i _ ↦ sum_mem fun j _ ↦ Submodule.smul_mem _ _ <|
+    Submodule.subset_span ⟨(i, j), ofMatrix.symm_apply_eq.1 (ofMatrix_symm_matrixUnit i j)⟩
 
 end CStarMatrix
