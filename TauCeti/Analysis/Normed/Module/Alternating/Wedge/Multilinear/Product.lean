@@ -40,8 +40,9 @@ two places agree (`ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`).
   multilinear maps is a wedge along a multilinear map.
 * `ContinuousMultilinearMap.multilinearWedge_comp_perm`,
   `ContinuousMultilinearMap.multilinearWedge_comp_perm_of_even`: permuting the forms.
-* `ContinuousMultilinearMap.symmetrize_multilinearWedge`: in even degree, the wedge along the
-  symmetrization of `f` is the average of the wedges along `f` of the permuted forms.
+* `ContinuousMultilinearMap.symmetrize_multilinearWedge`: the wedge along the symmetrization of `f`
+  is the average of the wedges along `f` of the permuted forms, with the signs `(sign σ)ᵐ`; in even
+  degree the signs disappear (`ContinuousMultilinearMap.symmetrize_multilinearWedge_of_even`).
 * `ContinuousMultilinearMap.symmetrize_multilinearWedge_const`: in even degree, `f(φ ∧ ⋯ ∧ φ)`
   depends only on the symmetrization of `f`.
 * `ContinuousMultilinearMap.multilinearWedge_eq_zero_of_odd`: in odd degree, `f(φ₁ ∧ ⋯ ∧ φ_k)`
@@ -130,6 +131,9 @@ section Permutation
 
 variable {k m : ℕ} {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
 
+private theorem sign_pow_of_even (hm : Even m) (σ : Perm (Fin k)) : Perm.sign σ ^ m = 1 := by
+  rw [Int.units_pow_eq_pow_mod_two, Nat.even_iff.1 hm, pow_zero]
+
 section Dependent
 
 variable {V : Fin k → Type*} [∀ i, SeminormedAddCommGroup (V i)] [∀ i, NormedSpace ℝ (V i)]
@@ -164,8 +168,7 @@ theorem multilinearWedge_comp_perm_of_even (hm : Even m) (σ : Perm (Fin k))
     (f : ContinuousMultilinearMap ℝ V W) (f' : ContinuousMultilinearMap ℝ (fun i ↦ V (σ i)) W)
     (hf : ∀ x : ∀ i, V i, f' (fun i ↦ x (σ i)) = f x) (φ : ∀ i, E [⋀^Fin m]→L[ℝ] V i) :
     f'.multilinearWedge (fun i ↦ φ (σ i)) = f.multilinearWedge φ := by
-  rw [multilinearWedge_comp_perm σ f f' hf, Int.units_pow_eq_pow_mod_two, Nat.even_iff.1 hm,
-    pow_zero, one_smul]
+  rw [multilinearWedge_comp_perm σ f f' hf, sign_pow_of_even hm, one_smul]
 
 end Dependent
 
@@ -180,24 +183,33 @@ theorem domDomCongr_multilinearWedge (σ : Perm (Fin k)) (f : V [×k]→L[ℝ] W
   rw [multilinearWedge_comp_perm σ (f.domDomCongr σ) f (fun _ ↦ rfl) φ, smul_smul,
     Int.units_mul_self, one_smul]
 
+/-- **The wedge along a symmetrization**: for forms `φ₁, …, φ_k` of the same degree `m`, the wedge
+along the symmetrization of `f` is the average, over all permutations `σ`, of `(sign σ)ᵐ` times the
+wedge along `f` of the forms permuted by `σ`. -/
+theorem symmetrize_multilinearWedge (f : V [×k]→L[ℝ] W) (φ : Fin k → E [⋀^Fin m]→L[ℝ] V) :
+    (symmetrize ℝ (Fin k) V W f).multilinearWedge φ =
+      (k.factorial : ℝ)⁻¹ •
+        ∑ σ : Perm (Fin k), Perm.sign σ ^ m • f.multilinearWedge fun i ↦ φ (σ i) := by
+  rw [symmetrize_eq_smul_sum_domDomCongr, smul_multilinearWedge, sum_multilinearWedge,
+    Fintype.card_perm, Fintype.card_fin]
+  exact congrArg _ (sum_congr rfl fun σ _ ↦ domDomCongr_multilinearWedge σ f φ)
+
 /-- In even degree, the wedge along the symmetrization of `f` is the average of the wedges along `f`
 of the permuted forms. -/
-theorem symmetrize_multilinearWedge (hm : Even m) (f : V [×k]→L[ℝ] W)
+theorem symmetrize_multilinearWedge_of_even (hm : Even m) (f : V [×k]→L[ℝ] W)
     (φ : Fin k → E [⋀^Fin m]→L[ℝ] V) :
     (symmetrize ℝ (Fin k) V W f).multilinearWedge φ =
       (k.factorial : ℝ)⁻¹ • ∑ σ : Perm (Fin k), f.multilinearWedge fun i ↦ φ (σ i) := by
-  rw [symmetrize_eq_smul_sum_domDomCongr, smul_multilinearWedge, sum_multilinearWedge,
-    Fintype.card_perm, Fintype.card_fin]
-  exact congrArg _ (sum_congr rfl fun σ _ ↦
-    (multilinearWedge_comp_perm_of_even hm σ (f.domDomCongr σ) f (fun _ ↦ rfl) φ).symm)
+  simp only [symmetrize_multilinearWedge, sign_pow_of_even hm, one_smul]
 
 /-- **In even degree `f(φ ∧ ⋯ ∧ φ)` depends only on the symmetrization of `f`**: replacing
 `f` by its symmetrization does not change it. -/
 theorem symmetrize_multilinearWedge_const (hm : Even m) (f : V [×k]→L[ℝ] W)
     (φ : E [⋀^Fin m]→L[ℝ] V) :
     (symmetrize ℝ (Fin k) V W f).multilinearWedge (fun _ ↦ φ) = f.multilinearWedge fun _ ↦ φ := by
-  rw [symmetrize_multilinearWedge hm, sum_const (s := (univ : Finset (Perm (Fin k)))), card_univ,
-    Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (by positivity)]
+  rw [symmetrize_multilinearWedge_of_even hm, sum_const (s := (univ : Finset (Perm (Fin k)))),
+    card_univ, Fintype.card_perm, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
+    inv_smul_smul₀ (by positivity)]
 
 /-- In odd degree, `f(φ₁ ∧ ⋯ ∧ φ_k)` vanishes if `f` does not change when two of its arguments are
 exchanged and the forms in these two places are equal. In particular `f(φ ∧ ⋯ ∧ φ) = 0` for `f`
