@@ -70,56 +70,6 @@ noncomputable section
 
 variable {𝔛 : AdicThickeningSystem.{u}}
 
-/-! ### Coherence of the restriction isomorphisms -/
-
-section Coherence
-
-variable {𝔄 𝔅 ℭ 𝔇 : AdicThickeningSystem.{u}}
-
-/-- Pulling back along `f` and then along `g` is pulling back along any morphism `f'` equal to
-`g ≫ f`: the composition isomorphism `pullbackComp g f`, transported along `g ≫ f = f'`. -/
-private def pullbackCompOfEq {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') :
-    pullback f ⋙ pullback g ≅ pullback f' :=
-  pullbackComp g f ≪≫ eqToIso (by rw [w])
-
-/-- The components of `pullbackCompOfEq` are those of `pullbackComp`, transported. -/
-private lemma pullbackCompOfEq_hom_app {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f')
-    (M : CoherentFormalModule ℭ) :
-    (pullbackCompOfEq w).hom.app M =
-      (pullbackComp g f).hom.app M ≫ eqToHom (by rw [w]) := by
-  simp [pullbackCompOfEq, CategoryTheory.eqToHom_app]
-
-/-- The restriction isomorphisms only depend on the composite, up to transport along an
-equality of the first morphisms. -/
-private lemma pullbackCompOfEq_hom_app_of_eq {g g' : 𝔄 ⟶ 𝔅} (hg : g = g') {f : 𝔅 ⟶ ℭ}
-    {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') (w' : g' ≫ f = f') (M : CoherentFormalModule ℭ) :
-    (pullbackCompOfEq w).hom.app M =
-      eqToHom (by subst hg; rfl) ≫ (pullbackCompOfEq w').hom.app M := by
-  subst hg
-  simp
-
-/-- Pullback along a morphism equal to the identity is the identity, through `pullbackId`. -/
-private lemma pullbackCompOfEq_hom_app_of_eq_id {g : 𝔄 ⟶ 𝔄} (hg : g = 𝟙 𝔄) {f f' : 𝔄 ⟶ ℭ}
-    (w : g ≫ f = f') (M : CoherentFormalModule ℭ) :
-    (pullbackCompOfEq w).hom.app M =
-      eqToHom (by subst hg; rfl) ≫ (pullbackId 𝔄).hom.app ((pullback f).obj M) ≫
-        eqToHom (by subst hg w; simp) := by
-  subst hg w
-  simp [pullbackCompOfEq_hom_app, pullbackComp_id_left_hom_app]
-
-/-- The **associativity of the restriction isomorphisms**: restricting along `c`, then along `b`,
-then along `a` is restricting along `a ≫ b ≫ c`, whichever two steps are composed first. -/
-private lemma pullbackCompOfEq_assoc {a : 𝔄 ⟶ 𝔅} {b : 𝔅 ⟶ ℭ} {c : ℭ ⟶ 𝔇} {bc : 𝔅 ⟶ 𝔇}
-    {ab : 𝔄 ⟶ ℭ} {abc : 𝔄 ⟶ 𝔇} (w₁ : b ≫ c = bc) (w₂ : a ≫ bc = abc) (w₃ : a ≫ b = ab)
-    (w₄ : ab ≫ c = abc) (M : CoherentFormalModule 𝔇) :
-    (pullback a).map ((pullbackCompOfEq w₁).hom.app M) ≫ (pullbackCompOfEq w₂).hom.app M =
-      (pullbackCompOfEq w₃).hom.app ((pullback c).obj M) ≫ (pullbackCompOfEq w₄).hom.app M := by
-  subst w₁ w₂ w₃
-  simp only [pullbackCompOfEq_hom_app, eqToHom_refl, Category.comp_id]
-  rw [pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app]
-
-end Coherence
-
 /-! ### Gluing kernels -/
 
 section Kernels
@@ -144,16 +94,6 @@ private lemma kernelRestrictIso_hom_ι {i j : 𝒰.I₀} (h : i ≤ j) :
       (pullback (𝒰.trans h)).map (kernel.ι ((pullback (𝒰.f j)).map φ)) ≫
         (pullbackCompOfEq (𝒰.trans_f h)).hom.app M := by
   simp [kernelRestrictIso]
-
-/-- Pullback along equal morphisms of adic thickening systems, through the `eqToHom` between the
-pulled back modules: `eqToHom_naturality` for the maps `(pullback g).map a`. -/
--- Rewriting with `eqToHom_naturality` directly in `kernelRestrictIso_trans` makes the kernel's
--- check of that proof time out; stating the instance once here avoids it.
-@[reassoc]
-private lemma pullback_map_comp_eqToHom {𝔄 𝔅 : AdicThickeningSystem.{u}} {g g' : 𝔄 ⟶ 𝔅}
-    (hg : g = g') {P Q : CoherentFormalModule 𝔅} (a : P ⟶ Q) :
-    (pullback g).map a ≫ eqToHom (by rw [hg]) = eqToHom (by rw [hg]) ≫ (pullback g').map a :=
-  eqToHom_naturality (fun g ↦ (pullback g).map a) hg
 
 /-- The identifications of the restricted kernels along `i ≤ i` are the identities. -/
 private lemma kernelRestrictIso_refl (i : 𝒰.I₀) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.FormalCompletion
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
@@ -75,6 +76,8 @@ described by finite modules over the completed ring (Stacks, Lemmas 30.23.1 and 
   along `h` and then along `g` is pulling back along `g ≫ h`.
 * `TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.pullbackId`: pulling back
   along the identity is the identity.
+* `TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.pullbackCompOfEq`: pulling
+  back along `f` and then along `g` is pulling back along any morphism equal to `g ≫ f`.
 * `AlgebraicGeometry.Scheme.formalCompletion.completionFunctor`: the completion functor from
   finitely presented `𝒪_X`-modules to coherent formal modules on the formal completion.
 * `AlgebraicGeometry.Scheme.formalCompletion.finiteLocallyFreeCompletionFunctor`: its restriction
@@ -595,14 +598,7 @@ theorem pullbackComp_id_left_hom_app (f : 𝔛 ⟶ 𝔜) (M : CoherentFormalModu
   refine hom_ext fun n ↦ ?_
   simp only [comp_app, pullbackComp_hom_app_app, pullbackId_hom_app_app, eqToHom_app]
   -- The levels of the pullbacks of `M` are only definitionally the pullbacks of its levels.
-  exact (by
-      have h := (Iso.inv_comp_eq ((Scheme.Modules.pullbackComp (𝟙 _) (f.app n)).app (M.obj n))).mp
-        (Scheme.Modules.pseudofunctor_right_unitality_app (f.app n) (M.obj n))
-      rw [Iso.app_hom] at h
-      rw [h, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] :
-    (Scheme.Modules.pullbackComp (𝟙 (𝔛.X n)) (f.app n)).hom.app (M.obj n) =
-      (Scheme.Modules.pullbackId (𝔛.X n)).hom.app
-        ((Scheme.Modules.pullback (f.app n)).obj (M.obj n)) ≫ eqToHom (by simp))
+  exact Scheme.Modules.pullbackComp_id_left_hom_app (f.app n) (M.obj n)
 
 end Id
 
@@ -620,6 +616,66 @@ theorem pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app
   -- The levels of the pullbacks of `M` are only definitionally the pullbacks of its levels.
   exact Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app
     (a.app n) (b.app n) (c.app n) (M.obj n)
+
+/-! ### Pullback along a morphism equal to a composite -/
+
+section CompOfEq
+
+variable {𝔄 𝔅 ℭ 𝔇 : AdicThickeningSystem.{u}}
+
+/-- Pulling back along `f` and then along `g` is pulling back along any morphism `f'` equal to
+`g ≫ f`: the composition isomorphism `pullbackComp g f`, transported along `g ≫ f = f'`. -/
+def pullbackCompOfEq {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') :
+    pullback f ⋙ pullback g ≅ pullback f' :=
+  pullbackComp g f ≪≫ eqToIso (by rw [w])
+
+/-- The components of `pullbackCompOfEq` are those of `pullbackComp`, transported. -/
+lemma pullbackCompOfEq_hom_app {g : 𝔄 ⟶ 𝔅} {f : 𝔅 ⟶ ℭ} {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f')
+    (M : CoherentFormalModule ℭ) :
+    (pullbackCompOfEq w).hom.app M =
+      (pullbackComp g f).hom.app M ≫ eqToHom (by rw [w]) := by
+  simp [pullbackCompOfEq, CategoryTheory.eqToHom_app]
+
+/-- The restriction isomorphisms only depend on the composite, up to transport along an
+equality of the first morphisms. -/
+lemma pullbackCompOfEq_hom_app_of_eq {g g' : 𝔄 ⟶ 𝔅} (hg : g = g') {f : 𝔅 ⟶ ℭ}
+    {f' : 𝔄 ⟶ ℭ} (w : g ≫ f = f') (w' : g' ≫ f = f') (M : CoherentFormalModule ℭ) :
+    (pullbackCompOfEq w).hom.app M =
+      eqToHom (by subst hg; rfl) ≫ (pullbackCompOfEq w').hom.app M := by
+  subst hg
+  simp
+
+/-- Pullback along a morphism equal to the identity is the identity, through `pullbackId`. -/
+lemma pullbackCompOfEq_hom_app_of_eq_id {g : 𝔄 ⟶ 𝔄} (hg : g = 𝟙 𝔄) {f f' : 𝔄 ⟶ ℭ}
+    (w : g ≫ f = f') (M : CoherentFormalModule ℭ) :
+    (pullbackCompOfEq w).hom.app M =
+      eqToHom (by subst hg; rfl) ≫ (pullbackId 𝔄).hom.app ((pullback f).obj M) ≫
+        eqToHom (by subst hg w; simp) := by
+  subst hg w
+  simp [pullbackCompOfEq_hom_app, pullbackComp_id_left_hom_app]
+
+/-- The **associativity of the restriction isomorphisms**: restricting along `c`, then along `b`,
+then along `a` is restricting along `a ≫ b ≫ c`, whichever two steps are composed first. -/
+lemma pullbackCompOfEq_assoc {a : 𝔄 ⟶ 𝔅} {b : 𝔅 ⟶ ℭ} {c : ℭ ⟶ 𝔇} {bc : 𝔅 ⟶ 𝔇}
+    {ab : 𝔄 ⟶ ℭ} {abc : 𝔄 ⟶ 𝔇} (w₁ : b ≫ c = bc) (w₂ : a ≫ bc = abc) (w₃ : a ≫ b = ab)
+    (w₄ : ab ≫ c = abc) (M : CoherentFormalModule 𝔇) :
+    (pullback a).map ((pullbackCompOfEq w₁).hom.app M) ≫ (pullbackCompOfEq w₂).hom.app M =
+      (pullbackCompOfEq w₃).hom.app ((pullback c).obj M) ≫ (pullbackCompOfEq w₄).hom.app M := by
+  subst w₁ w₂ w₃
+  simp only [pullbackCompOfEq_hom_app, eqToHom_refl, Category.comp_id]
+  rw [pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app]
+
+/-- Pullback along equal morphisms of adic thickening systems, through the `eqToHom` between the
+pulled back modules: `eqToHom_naturality` for the maps `(pullback g).map a`. -/
+-- Stated once here because rewriting with `eqToHom_naturality` directly in the cocycle proof of
+-- the kernel gluing (`CoherentFormalModule/Kernels.lean`) makes the kernel's check time out.
+@[reassoc]
+lemma pullback_map_comp_eqToHom {g g' : 𝔄 ⟶ 𝔅} (hg : g = g') {P Q : CoherentFormalModule 𝔅}
+    (a : P ⟶ Q) :
+    (pullback g).map a ≫ eqToHom (by rw [hg]) = eqToHom (by rw [hg]) ≫ (pullback g').map a :=
+  eqToHom_naturality (fun g ↦ (pullback g).map a) hg
+
+end CompOfEq
 
 /-- **Isomorphisms of coherent formal modules are local.** Let `g i : 𝔘 i ⟶ 𝔛` be morphisms of
 adic thickening systems such that at every level `n` the components `(g i).app n` are open
