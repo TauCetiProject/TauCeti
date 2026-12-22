@@ -145,14 +145,14 @@ theorem obstructionOperator_monomial (a b c : ℂ) (n : ℕ) :
       · subst k
         simp [obstructionOperator, obstructionOperatorₗ, coeff_monomial]
       · simp [obstructionOperator, obstructionOperatorₗ, coeff_monomial,
-          coeff_X, hk, Ne.symm hk]
+          coeff_X, hk]
   | succ n =>
       ext k
       simp only [obstructionOperator, obstructionOperatorₗ, mul_sub, X_mul_C,
         LinearMap.add_apply, LinearMap.neg_apply, LinearMap.coe_comp, Function.comp_apply,
         derivative_monomial_succ, LinearMap.mulLeft_apply, sub_mul, mul_assoc,
         X_mul_monomial, C_mul_monomial, neg_sub, AddMonoidAlgebra.coeff_add,
-        AddMonoidAlgebra.coeff_sub, coeff_monomial, Finsupp.coe_add, Finsupp.coe_sub,
+        AddMonoidAlgebra.coeff_sub, coeff_monomial, FunLike.coe_add, FunLike.coe_sub,
         Pi.add_apply, Pi.sub_apply, Finsupp.single_apply, Nat.cast_add, Nat.cast_one]
       split_ifs <;> subst_vars <;> simp_all <;> ring
 theorem coeff_obstructionOperator_succ (a b : ℂ) (P : ℂ[X]) (n : ℕ) :
@@ -162,7 +162,7 @@ theorem coeff_obstructionOperator_succ (a b : ℂ) (P : ℂ[X]) (n : ℕ) :
   | add P Q hP hQ => simp [hP, hQ]; ring
   | monomial m c =>
       rw [obstructionOperator_monomial]
-      simp only [AddMonoidAlgebra.coeff_sub, coeff_monomial, Finsupp.coe_sub,
+      simp only [AddMonoidAlgebra.coeff_sub, coeff_monomial, FunLike.coe_sub,
         Pi.sub_apply, Finsupp.single_apply]
       split_ifs <;> subst_vars <;> simp_all
 theorem obstructionOperator_injective (a b : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) :
@@ -197,7 +197,7 @@ theorem triangularOperator_monomial (d a c : ℂ) (n : ℕ) :
         mul_assoc]
       ext k
       simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub,
-        coeff_monomial, Finsupp.coe_add, Finsupp.coe_sub, Pi.add_apply, Pi.sub_apply,
+        coeff_monomial, FunLike.coe_add, FunLike.coe_sub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
       split_ifs <;>
         simp_all only [sub_zero, zero_add, mul_eq_mul_left_iff, zero_sub, neg_add_rev, add_zero]
@@ -212,7 +212,7 @@ theorem coeff_triangularOperator (d a : ℂ) (P : ℂ[X]) (n : ℕ) :
         LinearMap.neg_apply, LinearMap.coe_comp, Function.comp_apply,
         LinearMap.mulLeft_apply, sub_mul, AddMonoidAlgebra.coeff_sub,
         AddMonoidAlgebra.coeff_neg, coeff_X_mul, coeff_C_mul, coeff_derivative,
-        Finsupp.coe_sub, Finsupp.coe_neg, Pi.sub_apply, Pi.neg_apply, Nat.cast_add,
+        FunLike.coe_sub, FunLike.coe_neg, Pi.sub_apply, Pi.neg_apply, Nat.cast_add,
         Nat.cast_one]
       ring
 theorem triangularOperator_eq_zero (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0)
