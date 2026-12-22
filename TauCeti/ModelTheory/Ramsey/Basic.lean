@@ -42,8 +42,9 @@ of the two embeddings to be amalgamated.
   together with rigidity of every member of the class.
 * `TauCeti.EmbeddingRamsey.amalgamation`: the embedding Ramsey property and the joint embedding
   property give the amalgamation property.
-* `TauCeti.embeddingRamsey_singleton`: a class consisting of one finite rigid structure has the
-  embedding Ramsey property.
+* `TauCeti.embeddingRamsey_singleton`: a class consisting of one structure whose only
+  self-embedding is the identity has the embedding Ramsey property;
+  `TauCeti.embeddingRamsey_singleton_of_finite` is the case of a finite rigid structure.
 * `TauCeti.not_embeddingRamsey_finite_empty`: the finite sets, as structures in the empty
   language, do not have the embedding Ramsey property.
 
@@ -85,6 +86,19 @@ def CopyRamsey (K : Set (Bundled.{w} L.Structure)) : Prop :=
       c (Set.range (f.comp e₁)) = c (Set.range (f.comp e₂))
 
 variable {K : Set (Bundled.{w} L.Structure)}
+
+/-- The defining condition of the embedding Ramsey property. -/
+theorem embeddingRamsey_iff_forall : EmbeddingRamsey K ↔
+    ∀ A ∈ K, ∀ B ∈ K, ∀ k : ℕ, ∃ C ∈ K, ∀ c : (A ↪[L] C) → Fin k,
+      ∃ f : B ↪[L] C, ∀ e₁ e₂ : A ↪[L] B, c (f.comp e₁) = c (f.comp e₂) :=
+  Iff.rfl
+
+/-- The defining condition of the copy Ramsey property. -/
+theorem copyRamsey_iff_forall : CopyRamsey K ↔
+    ∀ A ∈ K, ∀ B ∈ K, ∀ k : ℕ, ∃ C ∈ K, ∀ c : Set C → Fin k,
+      ∃ f : B ↪[L] C, ∀ e₁ e₂ : A ↪[L] B,
+        c (Set.range (f.comp e₁)) = c (Set.range (f.comp e₂)) :=
+  Iff.rfl
 
 namespace EmbeddingRamsey
 
@@ -137,16 +151,14 @@ theorem CopyRamsey.embeddingRamsey (hK : CopyRamsey K)
     refine ⟨C, hC, fun c => ?_⟩
     -- Colour a copy of `A` by the colour of an embedding onto it. An embedding of the rigid
     -- structure `A` is determined by its range, so this recovers the colour of every embedding.
-    obtain ⟨f, hf⟩ := hc fun s => if h : ∃ e : A ↪[L] C, Set.range e = s then c h.choose else 0
-    refine ⟨f, fun e₁ e₂ => ?_⟩
-    have key : ∀ e : A ↪[L] C,
-        (if h : ∃ e' : A ↪[L] C, Set.range e' = Set.range e then c h.choose else 0) = c e :=
-      fun e => by
-        have h : ∃ e' : A ↪[L] C, Set.range e' = Set.range e := ⟨e, rfl⟩
-        rw [dite_eq_left_of_eq_true (eq_true h)]
-        exact congrArg c (Embedding.eq_of_range_eq h.choose_spec)
-    rw [← key, ← key]
-    exact hf e₁ e₂
+    let c' : Set C → Fin (k + 1) := fun s =>
+      if h : ∃ e : A ↪[L] C, Set.range e = s then c h.choose else 0
+    have key : ∀ e : A ↪[L] C, c' (Set.range e) = c e := fun e => by
+      have h : ∃ e' : A ↪[L] C, Set.range e' = Set.range e := ⟨e, rfl⟩
+      simp only [c', dite_eq_left h]
+      exact congrArg c (Embedding.eq_of_range_eq h.choose_spec)
+    obtain ⟨f, hf⟩ := hc c'
+    exact ⟨f, fun e₁ e₂ => by simpa only [key] using hf e₁ e₂⟩
 
 /-- **Ramsey classes are rigid.** The embedding Ramsey property is the copy Ramsey property
 together with the triviality of the automorphism group of every member of the class. -/
@@ -178,17 +190,25 @@ theorem EmbeddingRamsey.amalgamation (hK : EmbeddingRamsey K) (hJ : JointEmbeddi
   obtain ⟨g, hg⟩ := hext
   exact ⟨C, g, f.comp PD, hC, by rw [hg, Embedding.comp_assoc]⟩
 
+/-- **A single structure without nontrivial self-embeddings is a Ramsey class**: the class `{A}`
+has the embedding Ramsey property when the identity is the only embedding of `A` into itself,
+with `C = A`. -/
+theorem embeddingRamsey_singleton (A : Bundled.{w} L.Structure) [Subsingleton (A ↪[L] A)] :
+    EmbeddingRamsey ({A} : Set (Bundled.{w} L.Structure)) := by
+  rintro _ rfl _ rfl k
+  exact ⟨_, rfl, fun c => ⟨Embedding.refl L _, fun e₁ e₂ => by rw [Subsingleton.elim e₁ e₂]⟩⟩
+
 /-- **A single finite rigid structure is a Ramsey class**: the class `{A}` has the embedding
 Ramsey property when `A` is finite and its only automorphism is the identity. -/
-theorem embeddingRamsey_singleton (A : Bundled.{w} L.Structure) [Finite A]
+theorem embeddingRamsey_singleton_of_finite (A : Bundled.{w} L.Structure) [Finite A]
     [Subsingleton (A ≃[L] A)] : EmbeddingRamsey ({A} : Set (Bundled.{w} L.Structure)) := by
   -- A self-embedding of the finite structure `A` is onto, so it has the range of the identity.
   have hemb : ∀ e : A ↪[L] A, e = Embedding.refl L A := fun e =>
     Embedding.eq_of_range_eq (by
       rw [(Finite.injective_iff_surjective.1 e.injective).range_eq]
-      exact (Set.range_id).symm)
-  rintro _ rfl _ rfl k
-  exact ⟨_, rfl, fun c => ⟨Embedding.refl L _, fun e₁ e₂ => by rw [hemb e₁, hemb e₂]⟩⟩
+      exact (Set.range_eq_univ.2 fun x => ⟨x, Embedding.refl_apply x⟩).symm)
+  have : Subsingleton (A ↪[L] A) := ⟨fun e₁ e₂ => (hemb e₁).trans (hemb e₂).symm⟩
+  exact embeddingRamsey_singleton A
 
 /-- **The finite sets do not form a Ramsey class** for embeddings, because the two-element set has
 a nontrivial automorphism. Here a set is a structure in the empty language, so its embeddings are
