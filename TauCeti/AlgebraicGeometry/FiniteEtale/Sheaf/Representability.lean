@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Descent
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Sheaf.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
+public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.AlgebraicGeometry.Gluing.Relative
