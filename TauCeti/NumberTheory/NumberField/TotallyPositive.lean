@@ -557,7 +557,6 @@ theorem units_map_mem_multiplierUnits_restrictScalars (I : Submodule (𝓞 K) K)
     Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K) u ∈ (I.restrictScalars ℤ).multiplierUnits := by
   refine mem_multiplierUnits.mpr ⟨NumberField.mem_totallyPositiveIntegerUnits.mp hu, fun m ↦ ?_⟩
   simp only [Units.coe_map, MonoidHom.coe_ofClass, restrictScalars_mem]
-  refine ⟨fun hm ↦ by simpa [Algebra.smul_def] using I.smul_mem (u : 𝓞 K) hm, fun hm ↦ ?_⟩
-  simpa [Algebra.smul_def, ← mul_assoc, ← map_mul] using I.smul_mem ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) hm
+  simpa [Units.smul_def, Algebra.smul_def] using (I.smul_mem_iff' u).symm
 
 end Submodule
