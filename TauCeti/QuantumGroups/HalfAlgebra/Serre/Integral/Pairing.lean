@@ -17,8 +17,8 @@ import TauCeti.RingTheory.GradedAlgebra.Generators.BaseChange
 
 Let `R = ℤ[v, v⁻¹, (vⁿ − 1)⁻¹ : n > 0]` be the Serre coefficient ring, and let `f_R` be the
 localized integral form of Lusztig's half, with multidegree pieces `f_(R,ν)`, which are free of
-finite rank. This file proves that the form on `f_R` with generator norms `1` is a perfect pairing on
-every `f_(R,ν)`; in other words its Gram matrix in any basis of `f_(R,ν)` has unit determinant.
+finite rank. This file proves that the form on `f_R` with generator norms `1` is a perfect pairing
+on every `f_(R,ν)`; in other words its Gram matrix in any basis of `f_(R,ν)` has unit determinant.
 
 For every field `K` under `R`, the specialization `K ⊗_R f_R ≅ f_K` identifies the two forms and
 restricts to an isomorphism `K ⊗_R f_(R,ν) ≅ f_(K,ν)` in each multidegree. The form on `f_(K,ν)` is
