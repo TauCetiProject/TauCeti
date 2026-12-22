@@ -144,10 +144,9 @@ private theorem IsBallFamily.exists_norm_integral_sharpIntegrand_le {p : Symbol 
       have hsη : (1 + ‖s • η‖ ^ 2) ^ (|m'| / 2) ≤
           max 1 R ^ |m'| * (1 + ‖η‖ ^ 2) ^ (|m'| / 2) := by
         have hle : ‖s • η‖ ≤ ‖max 1 R • η‖ := by
-          rw [norm_smul, norm_smul, Real.norm_eq_abs,
-            Real.norm_of_nonneg (zero_le_one.trans (le_max_left 1 R))]
-          gcongr
-          exact hs.trans (le_max_right 1 R)
+          rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+          exact mul_le_mul_of_nonneg_right
+            ((hs.trans (le_max_right 1 R)).trans (le_abs_self _)) (norm_nonneg _)
         refine (Real.rpow_le_rpow (by positivity)
           (show 1 + ‖s • η‖ ^ 2 ≤ 1 + ‖max 1 R • η‖ ^ 2 by gcongr) (by positivity)).trans ?_
         simpa only [abs_abs] using one_add_norm_smul_sq_rpow_le (le_max_left 1 R) |m'| η
