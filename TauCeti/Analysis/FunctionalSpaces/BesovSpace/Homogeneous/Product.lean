@@ -432,10 +432,12 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   refine ⟨w, hw ▸ realization_mem hcond w₀, ?_, ?_⟩
   · rw [hw]
     refine hreal.congr_fun fun x ↦ ?_
-    rw [Function.comp_apply, realization_eq_toDistr hcond, hTd]
-    rw [hTd]
-    exact (mem_vanishingAtLowFrequencies_iff φ).2
-      (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
+    -- Each product of blocks lies in `L¹`, so it vanishes at low frequencies.
+    have hvan : (T x).toDistr ∈ vanishingAtLowFrequencies F φ := by
+      rw [hTd]
+      exact (mem_vanishingAtLowFrequencies_iff φ).2
+        (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
+    rw [Function.comp_apply, realization_eq_toDistr hcond _ hvan, hTd]
   · have hins : Inseparable w w₀ := (realization_eq_realization_iff hcond w w₀).1 <| by
       rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀), hw]
     rwa [hins.norm_eq_norm]
