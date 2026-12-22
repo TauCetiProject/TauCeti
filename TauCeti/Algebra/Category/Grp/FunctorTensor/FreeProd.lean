@@ -178,7 +178,7 @@ instance isIso_freeProdToTensor (X Y : C ⥤ Type w) : IsIso (freeProdToTensor X
 
 /-- The free abelian functor `ℤ[V]` on a functor to types has flat values. -/
 instance hasFlatValues_comp_free (V : C ⥤ Type w) : (V ⋙ AddCommGrpCat.free).HasFlatValues :=
-  ⟨fun c ↦ Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp (V.obj c)).toIntLinearEquiv⟩
+  ⟨fun c ↦ inferInstanceAs (Module.Flat ℤ (FreeAddCommGroup (V.obj c)))⟩
 
 end Functor
 
