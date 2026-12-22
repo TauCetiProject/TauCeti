@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
@@ -35,6 +36,8 @@ the sum over the interval between the first and last boundaries (`Fin.sum_univ_s
 Around a cycle, where the successor of the last index is the first one, the increments
 `f (finRotate n i) - f i` sum to zero (`Fin.sum_univ_finRotate_sub`, multiplicatively
 `Fin.prod_univ_finRotate_div`).
+Counting the indices of `Fin n` whose values satisfy a predicate is counting in
+`Finset.range n` (`Fin.card_filter_univ_eq_card_filter_range`).
 Read backwards, a sum over `Fin (n + 1)` is the sum over `Finset.range (n + 1)` of the values at
 `n - i` (`Fin.sum_univ_eq_sum_range_sub`, multiplicatively `Fin.prod_univ_eq_prod_range_sub`).
 The alternating sum over the faces of a simplex of the products of values on its front and back
@@ -78,7 +81,9 @@ exponent vectors (compare leading partial sums) that triangular expansions in He
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
 generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
-(`Fintype.prod_piFinSucc`). A product
+(`Fintype.prod_piFinSucc`), or the entry at any position `i`
+(`Fintype.prod_piFinSuccAbove`, adapted and generalized from
+https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
@@ -135,12 +140,6 @@ theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
     ∑ i, a i * x ^ (i : ℕ) = a 0 + (∑ i : Fin n, a i.succ * x ^ (i : ℕ)) * x := by
   rw [sum_univ_succ, Finset.sum_mul]
   simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ, mul_assoc]
-
-/-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
-theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :
-    (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
-  rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
-  simp [Finset.card_compl, ← Finset.prod_pow]
 
 /-- A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
 numbers, as a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/
@@ -421,6 +420,13 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
 
+/-- The number of indices `i : Fin n` whose underlying natural number satisfies `p` is the number
+of `i ∈ range n` satisfying `p`. -/
+theorem card_filter_univ_eq_card_filter_range (p : ℕ → Prop) [DecidablePred p] (n : ℕ) :
+    (Finset.univ.filter fun i : Fin n ↦ p i).card = ((Finset.range n).filter p).card := by
+  simp only [Finset.card_filter]
+  exact Fin.sum_univ_eq_sum_range (fun i ↦ if p i then 1 else 0) n
+
 /-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
 products of the columns unchanged: each new column contributes the product `0`. -/
 theorem sum_prod_append_zero {ι R : Type*} [Fintype ι] [Nonempty ι] [CommSemiring R] {r k : ℕ}
@@ -616,6 +622,18 @@ theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 
     #{ω | P ω} = ∑ a, #{ω' : ∀ i : Fin n, α i.succ | P (Fin.cons a ω')} := by
   simp only [card_filter]
   exact sum_piFinSucc _
+
+/-- **A product over the tuples on `Fin (n + 1)`**, split at any position `i`, is the product, over
+the tuples `v` of the other entries, of the product over the entry `a` at `i`. For `i = 0` this is
+`Fintype.prod_piFinSucc` with the two products in the other order. -/
+@[to_additive /-- **A sum over the tuples on `Fin (n + 1)`**, split at any position `i`, is the
+sum, over the tuples `v` of the other entries, of the sum over the entry `a` at `i`. For `i = 0`
+this is `Fintype.sum_piFinSucc` with the two sums in the other order. -/]
+theorem prod_piFinSuccAbove {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α i)] {M : Type*}
+    [CommMonoid M] (i : Fin (n + 1)) (f : (∀ j, α j) → M) :
+    ∏ w, f w = ∏ v : ∀ j : Fin n, α (i.succAbove j), ∏ a : α i, f (i.insertNth a v) := by
+  rw [← (Fin.insertNthEquiv α i).prod_comp, prod_prod_type_right]
+  simp only [Fin.insertNthEquiv_apply]
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/

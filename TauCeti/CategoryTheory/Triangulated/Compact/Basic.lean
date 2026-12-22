@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
@@ -38,7 +39,8 @@ only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compa
 
 ## Main results
 
-* `TauCeti.compactAlong_id_iff`: for the identity functor these are the compact objects.
+* `TauCeti.compactAlong_id_iff` and `TauCeti.compactAlong_id`: for the identity functor these are
+  the compact objects.
 * `TauCeti.IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape`: if `ι` preserves
   coproducts, then compact objects lie in `TauCeti.compactAlong ι`.
 * `CategoryTheory.ObjectProperty.compactAlong_ι_iff`: for the inclusion of a full subcategory
@@ -51,6 +53,8 @@ only if it is compact for coproducts there (`CategoryTheory.ObjectProperty.compa
 * `TauCeti.IsCompactForCoproducts.of_distTriang₁`, `TauCeti.IsCompactForCoproducts.of_distTriang₂`,
   `TauCeti.IsCompactForCoproducts.of_distTriang₃`: compactness satisfies two out of three in
   distinguished triangles.
+* `CategoryTheory.ObjectProperty.triangEnvelope_le_isCompactForCoproducts`: the triangulated
+  envelope of a class of compact objects consists of compact objects.
 
 ## References
 
@@ -172,6 +176,12 @@ lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
       (((isCompactForCoproducts_iff_preservesColimitsOfShape L).2 h).shift n) J
     exact preservesColimitsOfShape_of_natIso (Functor.leftUnitor _).symm
 
+variable (T) in
+/-- For the identity functor, `compactAlong` is the class of the objects compact for coproducts. -/
+lemma compactAlong_id [∀ n : ℤ, (shiftFunctor T n).Additive] :
+    compactAlong (𝟭 T) = IsCompactForCoproducts :=
+  funext fun L ↦ propext (compactAlong_id_iff L)
+
 variable {ι} in
 /-- If `ι` preserves coproducts, then each object compact for coproducts lies in
 `TauCeti.compactAlong ι`. -/
@@ -283,5 +293,12 @@ theorem of_distTriang₁ (ht : t ∈ distTriang T) (h₂ : IsCompactForCoproduct
   exact compactAlong.of_distTriang₁ ht h₂ h₃
 
 end IsCompactForCoproducts
+
+/-- The triangulated envelope of a class of compact objects consists of compact objects. -/
+theorem _root_.CategoryTheory.ObjectProperty.triangEnvelope_le_isCompactForCoproducts
+    {P : ObjectProperty T} (hP : P ≤ IsCompactForCoproducts) :
+    P.triangEnvelope ≤ IsCompactForCoproducts := by
+  rw [← compactAlong_id] at hP ⊢
+  exact P.triangEnvelope_le_iff.2 hP
 
 end TauCeti

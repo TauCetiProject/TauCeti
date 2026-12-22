@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfuncto
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.EtaleChart.Charting
 
 /-!
 # Étale charts and atlases of the points of a smooth scheme
@@ -18,7 +19,8 @@ open `U` whose points form the locus of an étale chart (`TauCeti.FunctorOfPoint
 the points functor of `Y`. If moreover `Y` is separated and quasi-compact over `Spec R`, finitely
 many such charts cover all points with values in fields, so the points functor of `Y` has an atlas
 (`TauCeti.FunctorOfPoints.HasAtlas`). The same holds for the points of `Y` on `k`-algebras, for an
-`R`-algebra `k`, when the base change of `Y` to `k` has these properties.
+`R`-algebra `k`, when the base change of `Y` to `k` has these properties; then `Y` is charted
+over `k` (`TauCeti.FunctorOfPoints.IsCharted`).
 
 ## Main results
 
@@ -30,6 +32,8 @@ many such charts cover all points with values in fields, so the points functor o
 * `TauCeti.CommAlgCat.hasAtlas_algPointsFunctor_obj`: if the base change of `Y` to `k` is
   separated, quasi-compact and smooth of relative dimension `d`, the points of `Y` on `k`-algebras
   have an atlas of dimension `d`.
+* `TauCeti.FunctorOfPoints.isCharted_of_smooth`: under the same hypotheses `Y` is charted over
+  `k`, with no hypothesis on `k`.
 
 ## References
 
@@ -122,3 +126,20 @@ theorem hasAtlas_algPointsFunctor_obj {Y : Over (Spec (CommRingCat.of R))} (d : 
 end BaseChange
 
 end TauCeti.CommAlgCat
+
+namespace TauCeti.FunctorOfPoints
+
+variable {R k : Type u} [CommRing R] [CommRing k] [Algebra R k]
+
+/-- **Smooth schemes are charted.** If the base change of `Y` to `k` is separated, quasi-compact
+and smooth of relative dimension `d` over `Spec k`, then `Y` is charted over `k`: its points on
+`k`-algebras have an atlas, hence a charting subfunctor. No hypothesis on `k` is needed. -/
+theorem isCharted_of_smooth {Y : Over (Spec (CommRingCat.of R))} (d : ℕ)
+    [IsSeparated (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [QuasiCompact (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))]
+    [SmoothOfRelativeDimension d
+      (Limits.pullback.snd Y.hom (Spec.map (CommRingCat.ofHom (algebraMap R k))))] :
+    IsCharted Y k :=
+  ⟨(CommAlgCat.hasAtlas_algPointsFunctor_obj d).exists_isChartingSubfunctor⟩
+
+end TauCeti.FunctorOfPoints

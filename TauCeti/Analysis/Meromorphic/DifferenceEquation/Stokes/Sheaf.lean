@@ -74,8 +74,25 @@ theorem _root_.TopologicalSpace.Opens.isOpen_stokesDomain
 
 open TopologicalSpace.Opens (isOpen_stokesDomain)
 
+/-- The lift of an open on the Stokes quotient to the complex plane. -/
+@[expose] def _root_.TopologicalSpace.Opens.stokesDomainOpen
+    (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) : Opens ℂ :=
+  ⟨stokesDomain U, isOpen_stokesDomain U⟩
+
+@[simp] theorem _root_.TopologicalSpace.Opens.coe_stokesDomainOpen :
+    (U.stokesDomainOpen : Set ℂ) = stokesDomain U :=
+  rfl
+
+@[simp] theorem _root_.TopologicalSpace.Opens.mem_stokesDomainOpen :
+    z ∈ U.stokesDomainOpen ↔ z ∈ stokesDomain U :=
+  Iff.rfl
+
 theorem stokesDomain_mono (h : U ≤ V) : stokesDomain U ⊆ stokesDomain V :=
   Set.image_mono (Set.preimage_mono h)
+
+theorem _root_.TopologicalSpace.Opens.stokesDomainOpen_mono (h : U ≤ V) :
+    U.stokesDomainOpen ≤ V.stokesDomainOpen :=
+  fun _ hz ↦ Opens.mem_stokesDomainOpen.mpr (stokesDomain_mono h (Opens.mem_stokesDomainOpen.mp hz))
 
 theorem ne_zero_of_mem_stokesDomain (hz : z ∈ stokesDomain U) : z ≠ 0 := by
   obtain ⟨x, _, rfl⟩ := hz
@@ -332,6 +349,28 @@ theorem stokesPresheaf_map_apply (q : ℂˣ) (μ : ι → α) (B : ℂ → Matri
   simp only [stokesDomain, Opens.coe_inf, Set.preimage_inter, Set.image_inter Units.val_injective,
     Set.mem_inter_iff]
 
+
+@[simp] theorem stokesDomain_top (q : ℂˣ) :
+    stokesDomain (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) = {0}ᶜ := by
+  ext z; simp [mem_stokesDomain_iff]
+
+section LocalValues
+
+variable {F : Opens (ℂˣ ⧸ Subgroup.zpowers q) → Type*} {M : Type*}
+  (val : ∀ {U}, F U → ℂ → M) (res : ∀ {U V}, V ≤ U → F U → F V)
+  (hres : ∀ {U V} {z} (h : V ≤ U) (x : F U), z ∈ stokesDomain V →
+    val (res h x) z = val x z)
+
+include hres in
+/-- Sections agreeing upon restriction agree pointwise on the lifted overlap. -/
+theorem val_eq_val_of_restrict_eq_of_mem_stokesDomain {U V : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
+    {x : F U} {y : F V}
+    (h : res (inf_le_left (b := V)) x = res inf_le_right y) {z}
+    (hu : z ∈ stokesDomain U) (hv : z ∈ stokesDomain V) : val x z = val y z := by
+  have hz := mem_stokesDomain_inf.mpr ⟨hu, hv⟩
+  rw [← hres inf_le_left x hz, h, hres inf_le_right y hz]
+
+end LocalValues
 
 section GaugePresheaf
 

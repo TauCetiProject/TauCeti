@@ -11,7 +11,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.OutputCon
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
 
 /-!
 # The index on spheres with moving input ends in terms of the Conley–Zehnder indices of its ends
@@ -68,11 +71,35 @@ end differs from it only on the compact truncation `Σ_{max R 0}`, which again c
 by a compact operator
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn`).
 
+**Maps whose ends converge to the orbits.** Let `u` instead solve the Floer equation with the
+structure `i` far out on the ends, with loops converging uniformly to the orbits and slice defects
+`∂t (u ∘ ψ) - X(u ∘ ψ)` tending uniformly to zero, as a Floer solution does. Its coefficient field
+is essentially bounded
+(`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_of_movingEnds`). Far out on an end, the
+coefficient fields along `u` and along `w` are read in the chart of the end, where the datum is the
+cylinder datum `H_e(t) dt` and, the structure being constant, the coefficient field on conformal
+jets is controlled by that of the cylinder datum along `u ∘ ψ`
+(`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_sub_le_of_perturbationPullback`); along both
+maps the latter is close to the stationary model at the orbit, so the two are close
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt`). So the
+two coefficient fields are within any `ε > 0` of each other off a truncation, the two operators
+differ by a compact operator, and `D_u` is Fredholm with the index of `D_w`
+(`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero`,
+`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_tendsto_zero`).
+Exponential convergence in `C¹` at the ends, which Floer solutions at nondegenerate orbits have,
+gives these hypotheses (`TauCeti.tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le`).
+
 ## Main results
 
 * `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds`
   (in the namespace `TauCeti.SymplecticForm`): the index formula on spheres with moving input ends,
   with the complex structure `i`, along maps whose ends are the orbits.
+* `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto` (in the same
+  namespace): the same formula along maps that solve the Floer equation far out on the ends and
+  converge there to the orbits.
+* `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_exp` (in the same
+  namespace): the same formula along maps that solve the Floer equation far out on the ends and
+  converge there to the orbits in `C¹` at an exponential rate.
 
 ## References
 
@@ -82,6 +109,9 @@ by a compact operator
   families of four-punctured spheres.
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Section 3.1
   and Chapter 10, on the index of glued Cauchy–Riemann operators.
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 2, on the Fredholm index of `∂s + J ∂t + S(s, t)`, which depends
+  only on the asymptotic operators.
 -/
 
 public section
@@ -465,5 +495,418 @@ theorem
   refine ⟨hFK, ?_⟩
   rw [hindK, hindu, hind, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
+
+/-! ### Spheres with moving input ends whose ends converge to the orbits -/
+
+/-- The coefficient field on jets of the linearized Floer operator along `v` of the cylinder datum
+`H_e(t) dt` with the complex structure `i`. -/
+private abbrev endCoeff (He : ℝ → F → ℝ) (v : ℝ × ℝ → F) :=
+  (imInnerSymplecticForm F).floerJetCoeff
+    (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+    (fun _ _ ↦ 0) (fun w ↦ He w.2) v
+
+/-- **Two maps on an input end.** On the part `s ≥ 2` of the input end `i`, read in the chart
+`ψ_i = realChart (z ↦ c i + a i φ₀(z))`, where the datum of a sphere with moving input ends is
+`H_i(t) dt`, the coefficient fields on conformal jets along two maps `u` and `w` of the datum with
+the structure `i` differ at `ψ_i ζ` by at most `(1 + ‖i‖) / 2π` times the difference of the
+coefficient fields on jets of the end datum along `u ∘ ψ_i` and `w ∘ ψ_i` at `ζ`. -/
+private theorem norm_movingEndsCoeff_realChart_sub_le {H : ι → ℝ → F → ℝ} {Hout : ℝ → F → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {i : ι} {u w : ℝ × ℝ → F}
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hu : DifferentiableAt ℝ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
+    (hw : DifferentiableAt ℝ w (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) :
+    ‖movingEndsCoeff c a H Hout u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) -
+      movingEndsCoeff c a H Hout w (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)‖ ≤
+      (2 * π)⁻¹ *
+        ((1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖) *
+          ‖endCoeff (H i) (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ -
+            endCoeff (H i) (w ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ‖) := by
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs hHout hHouts ha
+      hsep hout i hζ
+  exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
+    (He := H i) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ (by positivity)
+
+/-- **Two maps on the output end.** On the part `s ≥ 2` of the output end, read in the positive end
+chart `φ'_∞`, where the datum of a sphere with moving input ends is `H'(t) dt` for
+`H'(t, y) = -Hout(-t, y)`, the coefficient fields on conformal jets along two maps `u` and `w` of
+the datum with the structure `i` differ at `φ'_∞ ζ` by at most `(1 + ‖i‖) / π` times the
+difference of the coefficient fields on jets of the end datum along `u ∘ φ'_∞` and `w ∘ φ'_∞` at
+`ζ`. -/
+private theorem norm_movingEndsCoeff_positiveEndChart_inf_sub_le {H : ι → ℝ → F → ℝ}
+    {Hout : ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {u w : ℝ × ℝ → F} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart inf ζ))
+    (hw : DifferentiableAt ℝ w (positiveEndChart inf ζ)) :
+    ‖movingEndsCoeff c a H Hout u (positiveEndChart inf ζ) -
+      movingEndsCoeff c a H Hout w (positiveEndChart inf ζ)‖ ≤
+      π⁻¹ * ((1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖) *
+        ‖endCoeff (fun t y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) ζ -
+          endCoeff (fun t y ↦ -Hout (-t) y) (w ∘ positiveEndChart inf) ζ‖) := by
+  obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
+    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf hH hHs hHout hHouts ha
+      hout hζ
+  exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
+    (He := fun t y ↦ -Hout (-t) y) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ
+    (by positivity)
+
+/-- **Two maps converging to the same orbits have close coefficients far out.** Let `u` and `w` be
+`C¹` on the plane minus the centers, with loops converging uniformly to the same loops on every
+end, `y i` along `ψ_i = realChart (z ↦ c i + a i φ₀(z))` and `y_∞` along `φ'_∞`, continuous on
+`[0, 1]`, with slice defects for the end data tending uniformly to zero. Let `(K_s, K_t)` agree
+with `puncturedSpherePerturbation c a H Hout` beyond a height `R` on every end. Then for every
+`ε > 0` the coefficient field on conformal jets of `(i, K_s, K_t)` along `u` is within `ε` of that
+of `(i, puncturedSpherePerturbation c a H Hout)` along `w` off a compact subset of the plane minus
+the centers, a truncation `Σ_S`. Far out on each end both are compared in the end chart
+(`norm_movingEndsCoeff_realChart_sub_le`, `norm_movingEndsCoeff_positiveEndChart_inf_sub_le`),
+where the coefficient fields of the end datum along `u` and `w` are close
+(`TauCeti.SymplecticForm.eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt`). -/
+private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEndsCoeff_le
+    {H : ι → ℝ → F → ℝ} {Hout : ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {y : ι → ℝ → F}
+    (hy : ∀ i, ContinuousOn (y i) (Icc 0 1)) {yout : ℝ → F} (hyout : ContinuousOn yout (Icc 0 1))
+    {u w : ℝ × ℝ → F} (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i})
+    (hw : ContDiffOn ℝ 1 w {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}) {R : ℝ}
+    {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hK : ∀ i (ζ : ℝ × ℝ), R < ζ.1 →
+      Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
+        Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
+    (hKout : ∀ ζ : ℝ × ℝ, R < ζ.1 →
+      Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+        Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I)
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (y i) atTop
+      (Icc 0 1))
+    (hδu : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop (Icc 0 1))
+    (hwx : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ w (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (y i) atTop
+      (Icc 0 1))
+    (hδw : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (H i t))
+      (w ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0 atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) yout atTop
+      (Icc 0 1))
+    (hδuout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -Hout (-t) y)
+      (u ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1))
+    (hwxout : TendstoUniformlyOn (fun s t ↦ w (positiveEndChart inf (s, t))) yout atTop
+      (Icc 0 1))
+    (hδwout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -Hout (-t) y)
+      (w ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, IsCompact K ∧ K ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} ∧
+      ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}, z ∉ K →
+        ‖(imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
+            (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+            Ks Kt u z - movingEndsCoeff c a H Hout w z‖ ≤ ε := by
+  have hU : IsOpen {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} :=
+    (isWeight_movingEndsWeight (ι := ι) c).isOpen
+  set A := 1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖
+  have hA : 0 < A := by positivity
+  -- Far out on every end, the coefficient fields of the end data along `u` and `w` are close.
+  obtain ⟨S, hS⟩ := eventually_atTop.1 (((eventually_all.2 fun i ↦
+    (imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt
+      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (hHs i)
+      isCompact_Icc (hy i) (hux i) (hδu i) (hwx i) (hδw i) (div_pos hε hA)).and
+    ((imInnerSymplecticForm F).eventually_forall_norm_floerJetCoeff_sub_floerJetCoeff_lt
+      (Je := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
+      hHouts.uncurry_neg_comp_neg isCompact_Icc hyout huxout hδuout hwxout hδwout
+      (div_pos hε hA))).and (eventually_ge_atTop (max R 2)))
+  have hSR := (hS S le_rfl).2
+  refine ⟨equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a S,
+    isCompact_preimage_puncturedSphereTruncation c a S,
+    preimage_puncturedSphereTruncation_subset ha S, fun z hz hzK ↦ ?_⟩
+  have hu' := (hu.differentiableOn one_ne_zero z hz).differentiableAt (hU.mem_nhds hz)
+  have hw' := (hw.differentiableOn one_ne_zero z hz).differentiableAt (hU.mem_nhds hz)
+  rcases subset_preimage_puncturedSphereTruncation_union ha S hz with
+    hzT | hzT | ⟨⟨s, t⟩, ⟨hs, ht⟩, rfl⟩
+  · exact absurd hzT hzK
+  · -- On the input end `i`, `(K_s, K_t)` is the datum of the moving input ends.
+    obtain ⟨i, ⟨s, t⟩, ⟨hs, ht⟩, rfl⟩ := mem_iUnion.1 hzT
+    have hsR : R < s := ((le_max_left R 2).trans hSR).trans_lt hs
+    rw [(imInnerSymplecticForm F).floerConformalJetCoeff_congr_data _ u rfl (hK i _ hsR).1
+      (hK i _ hsR).2
+      (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y 1)
+      (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y I)]
+    refine (norm_movingEndsCoeff_realChart_sub_le hH hHs hHout hHouts ha hsep hout
+      ((le_max_right R 2).trans hSR |>.trans hs.le) hu' hw').trans ?_
+    have hb := ((hS s hs.le).1.1 i t (Ico_subset_Icc_self ht)).le
+    have hπ : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [Real.two_le_pi])
+    calc (2 * π)⁻¹ * (A * _) ≤ 1 * (A * (ε / A)) := by gcongr
+      _ = ε := by field_simp
+  · -- On the output end, likewise.
+    have hsR : R < s := ((le_max_left R 2).trans hSR).trans_lt hs
+    rw [(imInnerSymplecticForm F).floerConformalJetCoeff_congr_data _ u rfl (hKout _ hsR).1
+      (hKout _ hsR).2
+      (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y 1)
+      (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y I)]
+    refine (norm_movingEndsCoeff_positiveEndChart_inf_sub_le hH hHs hHout hHouts ha hout
+      ((le_max_right R 2).trans hSR |>.trans hs.le) hu' hw').trans ?_
+    have hb := ((hS s hs.le).1.2 t (Ico_subset_Icc_self ht)).le
+    have hπ : π⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [Real.two_le_pi])
+    calc π⁻¹ * (A * _) ≤ 1 * (A * (ε / A)) := by gcongr
+      _ = ε := by field_simp
+
+/-- **The index formula on spheres with moving input ends, for ends converging to the orbits.**
+Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
+symplectic form `ω = Im ⟪·, ·⟫`. Let the input ends, indexed by a finite type `ι`, have nonzero
+scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside the disc
+`‖w‖ ≤ 2 exp (2π)`. Let `y i` be a nondegenerate one-periodic orbit of the period-one input
+Hamiltonian `H i`, and `y_∞` one of the end Hamiltonian `t ↦ -Hout(-t)` of the period-one output
+Hamiltonian `Hout`, all `C³` with globally Lipschitz vector fields. Let `(K_s, K_t)` be `C²` along
+`u` and equal beyond a height `R`, in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of every
+input end and in the positive end chart `φ'_∞` of the output end, to the perturbation
+`TauCeti.Floer.puncturedSpherePerturbation c a H Hout`. Let `u` be `C¹` on `U = ℂ ∖ {c i}`, solve
+the Floer equation of `(i, K_s, K_t)` beyond the height `R` of every end, and have loops
+converging uniformly to the orbits, `u ∘ ψ_i` to `y i` and `u ∘ φ'_∞` to `y_∞`, with slice defects
+`∂t (u ∘ ψ) - X(u ∘ ψ)` tending uniformly to zero. Then the realization
+`D_u : W^{1,2}_0(U, F) → L²(U, F)` of the linearized Floer operator of `(K_s, K_t)` with the
+complex structure `i` along `u` is Fredholm, of index
+`∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`.
+
+This extends
+`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_of_movingEnds`
+from maps whose ends are exactly the orbits beyond a height to maps whose ends only converge to
+them. -/
+theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto
+    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {H : ι → ℝ → F → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i))) {Λ : ι → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (H i)))
+    {y : ι → ℝ → F}
+    (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
+      (y i t)) t)
+    (hyp : ∀ i, Periodic (y i) 1)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
+    {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {yout : ℝ → F}
+    (hyout : ∀ t, HasDerivAt yout
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
+    (hyoutp : Periodic yout 1)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
+        (yout 0))
+    {u : ℝ × ℝ → F} (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i})
+    {R : ℝ} {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hKs : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hK : ∀ i (ζ : ℝ × ℝ), R < ζ.1 →
+      Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
+        Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
+    (hKout : ∀ ζ : ℝ × ℝ, R < ζ.1 →
+      Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+        Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I)
+    (hF : ∀ i (ζ : ℝ × ℝ), R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u
+        (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] F))
+    (hFout : ∀ ζ : ℝ × ℝ, R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) :
+        ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ i, TendstoUniformlyOn
+      (fun s t ↦ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t))) (y i) atTop
+      (Icc 0 1))
+    (hδ : ∀ i, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (H i t))
+      (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t)) 0
+      atTop (Icc 0 1))
+    (huxout : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t))) yout atTop
+      (Icc 0 1))
+    (hδout : TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField fun y ↦ -Hout (-t) y)
+        (u ∘ positiveEndChart inf) (s, t)) 0 atTop (Icc 0 1)) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).index : ℝ) =
+      ∑ i, (imInnerSymplecticForm F).orbitConleyZehnderIndex ((hHs i).of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) +
+        (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
+          (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
+        (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
+  classical
+  -- The map `w` whose ends are exactly the orbits, along which the index is the formula.
+  obtain ⟨w, hw, T, -, hwx, hwy, hM, hFw, hind⟩ :=
+    exists_isFredholm_and_index_piecewise_movingEnds ha hsep hout hHs hX hy hyp hnd hH hHout
+      hHouts hXout hyout hyoutp hndout Finset.univ
+  simp only [Finset.piecewise_univ] at hwx hM hFw hind
+  have hρ := isWeight_movingEndsWeight (ι := ι) c
+  have hHs₂ (i : ι) : ContDiff ℝ 2 (uncurry (H i)) := (hHs i).of_le (by norm_num)
+  have hHouts₂ : ContDiff ℝ 2 (uncurry Hout) := hHouts.of_le (by norm_num)
+  have hyc (i : ι) : Continuous (y i) := continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt
+  have hyoutc : Continuous yout := continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt
+  -- The coefficient field of `D_u` is essentially bounded.
+  have hMu := (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_of_movingEnds hH hHs₂ hHout
+    hHouts₂ ha hsep hout (fun i ↦ (hyc i).continuousOn)
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
+    hyoutc.continuousOn (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    contDiff_const (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl)
+    (fun _ _ ↦ rfl) hK hKout (fun _ _ ↦ contDiffAt_const) hKs hKt
+    (fun z hz ↦ hu.contDiffAt (hρ.isOpen.mem_nhds hz)) hF hFout hux hδ huxout hδout
+  -- The ends of `w` are the orbits beyond `T`, so its loops converge with vanishing defects.
+  have hwi (i : ι) := tendstoUniformly_and_sliceDefect_of_forall_le_eq (hy i)
+    (u := w ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) fun ζ hζ ↦ by
+      rw [Function.comp_apply, ← movingEndChart_some, hwx i ζ hζ]
+  have hwo := tendstoUniformly_and_sliceDefect_of_forall_le_eq hyout
+    (u := w ∘ positiveEndChart inf) hwy
+  -- Far out the coefficient fields along `u` and `w` are close, so `D_u - D_w` is compact.
+  have hlim (ε : ℝ) (hε : 0 < ε) :=
+    exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEndsCoeff_le hH hHs₂ hHout
+      hHouts₂ ha hsep hout (fun i ↦ (hyc i).continuousOn) hyoutc.continuousOn hu
+      (hw.of_le (by norm_num)) hK hKout hux hδ (fun i ↦ (hwi i).1.tendstoUniformlyOn)
+      (fun i ↦ (hwi i).2.tendstoUniformlyOn) huxout hδout hwo.1.tendstoUniformlyOn
+      hwo.2.tendstoUniformlyOn hε
+  refine ⟨((imInnerSymplecticForm F).isFredholm_floerConformalSobolevOperator_iff_of_tendsto_zero
+    hρ hMu hM (fun _ _ ↦ rfl) hlim).2 hFw, ?_⟩
+  rw [(imInnerSymplecticForm F).index_floerConformalSobolevOperator_eq_of_tendsto_zero hρ hMu hM
+    (fun _ _ ↦ rfl) hlim hFw, hind, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul]
+  ring
+
+/-- **The index formula on spheres with moving input ends, for ends converging exponentially.**
+Let `F`, the ends `(c, a)`, the Hamiltonians `H i` and `Hout`, their nondegenerate orbits `y i` and
+`y_∞`, the data `(K_s, K_t)` and the map `u` be as in
+`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto`, except that
+instead of the uniform convergence of the loops and slice defects, `u` converges to the orbits in
+`C¹` at an exponential rate: on every input end `i`, read in the chart
+`ψ_i = realChart (z ↦ c i + a i φ₀(z))`, `‖u(ψ_i(s, t)) - y_i(t)‖` and the distance from
+`d(u ∘ ψ_i)(s, t)` to the derivative `(σ, τ) ↦ τ X_{H i t}(y_i(t))` of the stationary cylinder are
+at most `C_i e^{-κ_i s}` on `t ∈ [0, 1]` for all large `s`, and likewise on the output end, read in
+the positive end chart `φ'_∞`, with the end Hamiltonian `t ↦ -Hout(-t)` and a bound
+`C_∞ e^{-κ_∞ s}`. Then the realization `D_u : W^{1,2}_0(U, F) → L²(U, F)` of the linearized Floer
+operator of `(K_s, K_t)` with the complex structure `i` along `u` is Fredholm, of index
+`∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`.
+
+Read in symplectic charts, finite-energy Floer solutions on a sphere with moving input ends in a
+manifold converge in this way at nondegenerate orbits (in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_movingEnds`). -/
+theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_exp
+    (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {H : ι → ℝ → F → ℝ}
+    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i))) {Λ : ι → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (H i)))
+    {y : ι → ℝ → F}
+    (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
+      (y i t)) t)
+    (hyp : ∀ i, Periodic (y i) 1)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
+    {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {yout : ℝ → F}
+    (hyout : ∀ t, HasDerivAt yout
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
+    (hyoutp : Periodic yout 1)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
+        (yout 0))
+    {u : ℝ × ℝ → F} (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i})
+    {R : ℝ} {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hKs : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z : ℝ × ℝ, (∀ i, equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hK : ∀ i (ζ : ℝ × ℝ), R < ζ.1 →
+      Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
+        Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
+          puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm
+            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
+    (hKout : ∀ ζ : ℝ × ℝ, R < ζ.1 →
+      Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+        Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
+          (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I)
+    (hF : ∀ i (ζ : ℝ × ℝ), R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u
+        (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) : ℝ × ℝ →ₗ[ℝ] F))
+    (hFout : ∀ ζ : ℝ × ℝ, R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) :
+        ℝ × ℝ →ₗ[ℝ] F))
+    {C κ : ι → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hux : ∀ i, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t) - y i t‖ ≤
+        C i * Real.exp (-(κ i * s)))
+    (hdux : ∀ i, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          ((imInnerSymplecticForm F).hamiltonianVectorField (H i t) (y i t))‖ ≤
+        C i * Real.exp (-(κ i * s)))
+    {Cout κout : ℝ} (hκout : 0 < κout)
+    (huxout : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart inf) (s, t) - yout t‖ ≤ Cout * Real.exp (-(κout * s)))
+    (hduxout : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t))‖ ≤
+        Cout * Real.exp (-(κout * s))) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      Ks Kt u).index : ℝ) =
+      ∑ i, (imInnerSymplecticForm F).orbitConleyZehnderIndex ((hHs i).of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) +
+        (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
+          (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
+        (Fintype.card ι - 1 : ℝ) * Module.finrank ℂ F := by
+  -- Exponential convergence makes the loops converge uniformly, with slice defects tending to
+  -- zero, on every end.
+  have hend (i : ι) := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+      ((hHs i).of_le (by norm_num))).continuous
+    (hy i) (tendsto_const_mul_exp_neg_mul_atTop (C i) (hκ i)) (hux i) (hdux i)
+  have hendout := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+      (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))).continuous
+    hyout (tendsto_const_mul_exp_neg_mul_atTop Cout hκout) huxout hduxout
+  exact isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto ha hsep
+    hout hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hu hKs hKt hK hKout hF hFout
+    (fun i ↦ (hend i).1) (fun i ↦ (hend i).2) hendout.1 hendout.2
 
 end TauCeti.SymplecticForm

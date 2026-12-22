@@ -127,6 +127,18 @@ theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)}
     continuous_induced_dom
   exact continuous_finsetSum _ fun u _ => ((continuous_apply u).comp hcoe).mul continuous_const
 
+/-- The edgewise face map carries a segment of the closed simplex on `ρ` to the segment between the
+images of its endpoints: it is linear in barycentric coordinates. -/
+@[simp]
+theorem edgewiseSubdivisionFaceMap_lineMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (b x : StandardSimplex ρ) (t : unitInterval) :
+    edgewiseSubdivisionFaceMap hρσ (StandardSimplex.lineMap b x t) =
+      StandardSimplex.lineMap (edgewiseSubdivisionFaceMap hρσ b) (edgewiseSubdivisionFaceMap hρσ x)
+        t := by
+  apply Subtype.ext
+  simp only [edgewiseSubdivisionFaceMap_val, StandardSimplex.coe_lineMap,
+    AffineMap.lineMap_apply_module, map_add, map_smul]
+
 /-- The vertex `a` of a simplex `ρ` of the edgewise subdivision, placed at `edgewisePoint a` in
 the closed simplex on a set `σ` containing the entries of all vertices of `ρ`. -/
 def edgewiseVertexPoint {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}

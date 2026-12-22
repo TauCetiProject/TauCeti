@@ -82,8 +82,14 @@ a flat connection in the gauge group with the centralizer of the image of its ho
 representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
-of the two sides, including those of the reducible connections. The image of the holonomy maps and
-their topology are not treated here.
+of the two sides, including those of the reducible connections. If the flat bundle of a
+representation receives a smooth equivariant fibre-preserving map from the given bundle, then the
+representation lies in the image of the framed holonomy map at every point that the map sends to
+the class `[e₀, 1]` of the identity over the constant path `e₀` of the universal cover
+(`MonoidHom.mem_range_framedFlatModuliHolonomy`), and its conjugacy class lies in the
+image of the unbased holonomy map (`MonoidHom.conjugacyClass_mem_range_flatModuliHolonomy`; both in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range`). The topology of the
+moduli spaces is not treated here.
 
 ## Main definitions
 
@@ -303,7 +309,7 @@ def flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b 
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (A : flatConnectionForms G P IB IG hβ) : FundamentalGroup B b →* G :=
   WithHorizontalLeafTopology.holonomy
-    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj
       ((mem_flatConnectionForms_iff hβ).1 A.property).1
       ((mem_flatConnectionForms_iff hβ).1 A.property).2) x₀ hx₀
 
@@ -433,7 +439,7 @@ theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅
     flatHolonomy hβ x₀ hx₀ A (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
   exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
 
