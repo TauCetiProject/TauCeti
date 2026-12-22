@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Sequence.Interpolation
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.NumericalAnalysis.Enclosure.ProjectionConstants
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import TauCeti.MeasureTheory.Function.CurveAction.Polygonal
@@ -103,6 +104,26 @@ theorem mem_cellwiseAffineSubmodule_iff {v : W1p volume ⟨Ioo a b, isOpen_Ioo�
       ∀ᵐ t ∂volume.restrict (Ioo a b), t ∈ Ioo (x k) (x (k + 1)) → gradient v t = c :=
   Iff.rfl
 
+/-- On each cell contained in the interval, the weak gradient of a cellwise affine class
+agrees almost everywhere with the difference quotient of its nodal values. -/
+theorem gradient_ae_eq_of_mem_cellwiseAffineSubmodule (hab : a < b)
+    {v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p} (hv : v ∈ cellwiseAffineSubmodule a b p x N)
+    {k : ℕ} (hk : k < N) (hak : a ≤ x k) (hkb : x (k + 1) ≤ b) :
+    ∀ᵐ r, r ∈ Ioo (x k) (x (k + 1)) → gradient v r =
+      (intervalRepresentativeL hab v (projIcc a b hab.le (x (k + 1))) -
+        intervalRepresentativeL hab v (projIcc a b hab.le (x k))) / (x (k + 1) - x k) := by
+  obtain ⟨c, hc⟩ := mem_cellwiseAffineSubmodule_iff.mp hv k hk
+  have hc' : ∀ᵐ r, r ∈ Ioo (x k) (x (k + 1)) → gradient v r = c :=
+    ((ae_restrict_iff' measurableSet_Ioo).1 hc).mono fun _ h hr ↦
+      h (Ioo_subset_Ioo hak hkb hr) hr
+  filter_upwards [hc'] with r h hr
+  have hlt := hr.1.trans hr.2
+  have hxk : x k ∈ Icc a b := ⟨hak, hlt.le.trans hkb⟩
+  have hxk1 : x (k + 1) ∈ Icc a b := ⟨hak.trans hlt.le, hkb⟩
+  rw [h hr, projIcc_of_mem hab.le hxk1, projIcc_of_mem hab.le hxk,
+    intervalRepresentativeL_sub_eq_mul_of_gradient_eq hab v (s := ⟨_, hxk⟩) (t := ⟨_, hxk1⟩)
+      hlt.le hc', mul_div_cancel_left₀ _ (sub_ne_zero.2 hlt.ne')]
+
 /-- **Cellwise affine classes are piecewise affine.** On a cell `[x k, x (k + 1)] ⊆ [a, b]` with
 `k < N`, the continuous representative of a class of `cellwiseAffineSubmodule a b p x N` is the
 affine function through its values at the two nodes. On a degenerate cell `x k = x (k + 1)` the
@@ -115,23 +136,14 @@ theorem intervalRepresentativeL_eq_of_mem_cellwiseAffineSubmodule (hab : a < b)
       intervalRepresentativeL hab v (projIcc a b hab.le (x k)) + (t - x k) *
         ((intervalRepresentativeL hab v (projIcc a b hab.le (x (k + 1))) -
           intervalRepresentativeL hab v (projIcc a b hab.le (x k))) / (x (k + 1) - x k)) := by
-  obtain ⟨c, hc⟩ := mem_cellwiseAffineSubmodule_iff.mp hv k hk
-  have hc' := (ae_restrict_iff' measurableSet_Ioo).1 hc
-  have hle : x k ≤ x (k + 1) := ht.1.trans ht.2
-  have hxk : x k ∈ Icc a b := ⟨hak, hle.trans hkb⟩
-  have hxk1 : x (k + 1) ∈ Icc a b := ⟨hak.trans hle, hkb⟩
+  have hxk : x k ∈ Icc a b := ⟨hak, ht.1.trans (ht.2.trans hkb)⟩
   have htI : t ∈ Icc a b := ⟨hak.trans ht.1, ht.2.trans hkb⟩
-  have h1 := intervalRepresentativeL_sub_eq_mul_of_gradient_eq hab v (s := ⟨_, hxk⟩)
-    (t := ⟨_, htI⟩) ht.1 (hc'.mono fun r h hr ↦
-      h ⟨hak.trans_lt hr.1, hr.2.trans_le htI.2⟩ ⟨hr.1, hr.2.trans_le ht.2⟩)
-  rw [projIcc_of_mem hab.le htI, projIcc_of_mem hab.le hxk, projIcc_of_mem hab.le hxk1]
-  rcases eq_or_ne (x (k + 1)) (x k) with hx | hx
-  · obtain rfl : t = x k := le_antisymm (ht.2.trans hx.le) ht.1
-    rw [sub_self, zero_mul, add_zero]
-  · rw [intervalRepresentativeL_sub_eq_mul_of_gradient_eq hab v (s := ⟨_, hxk⟩) (t := ⟨_, hxk1⟩)
-        hle (hc'.mono fun r h hr ↦ h (Ioo_subset_Ioo hak hkb hr) hr),
-      mul_div_cancel_left₀ _ (sub_ne_zero.2 hx)]
-    linarith
+  have hc := gradient_ae_eq_of_mem_cellwiseAffineSubmodule hab hv hk hak hkb
+  have h := intervalRepresentativeL_sub_eq_mul_of_gradient_eq hab v (s := ⟨_, hxk⟩)
+    (t := ⟨_, htI⟩) ht.1 (hc.mono fun _ h hr ↦ h ⟨hr.1, hr.2.trans_le ht.2⟩)
+  rw [projIcc_of_mem hab.le htI, projIcc_of_mem hab.le hxk]
+  rw [projIcc_of_mem hab.le hxk] at h
+  exact sub_eq_iff_eq_add'.mp h
 
 /-- **The piecewise linear interpolant.** For nodes `x 0 ≤ ⋯ ≤ x N` and `u ∈ W^{1,p}(a, b)`, some
 class with weak gradient constant on each cell has the same representative values as `u` at all
@@ -170,8 +182,11 @@ theorem exists_mem_cellwiseAffineSubmodule_intervalRepresentativeL_eq (hab : a <
   refine ⟨w, mem_cellwiseAffineSubmodule_iff.mpr fun k hk ↦ ⟨m k, ?_⟩, fun k hk ↦ ?_⟩
   · filter_upwards [hgw, ae_restrict_mem measurableSet_Ioo] with s hs hsab hmem
     -- A point of `(a, b)` in `(x k, x (k + 1))` lies in `(y k, y (k + 1))`.
-    rw [hs, hgcell k hk s ⟨max_lt hsab.1 (min_lt_of_right_lt hmem.1),
-      lt_max_of_lt_right (lt_min hsab.2 hmem.2)⟩]
+    have hsy : s ∈ Ioo (y k : ℝ) (y (k + 1)) := by
+      simp only [y, Set.coe_projIcc, mem_Ioo]
+      exact ⟨max_lt hsab.1 (min_lt_of_right_lt hmem.1),
+        lt_max_of_lt_right (lt_min hsab.2 hmem.2)⟩
+    exact hs.trans (hgcell k hk s hsy)
   induction k with
   | zero => rw [hw, intervalIntegral.integral_same, add_zero]
   | succ k ih =>
@@ -245,11 +260,8 @@ theorem norm_gradient_sub_le_of_mem_cellwiseAffineSubmodule (hab : a < b)
     rw [← setIntegral_gradient_mul_gradient_eq_inner]
     exact integral_gradient_mul_gradient_eq_zero_of_mem_cellwiseAffineSubmodule hab hx hx0 hxN
       (intervalRepresentativeL_sub_eq_zero_at_nodes hab hwu) (sub_mem hw hv)
-  have h := norm_add_sq_eq_norm_sq_add_norm_sq_real horth
-  rw [map_sub, map_sub, sub_add_sub_cancel] at h
-  refine (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).2 ?_
-  rw [h]
-  exact le_add_of_nonneg_right (mul_self_nonneg _)
+  simpa only [one_smul, map_sub, sub_add_sub_cancel] using
+    norm_le_norm_add_smul_of_inner_nonneg horth.ge zero_le_one
 
 /-- **Piecewise linear interpolation on the uniform partition.** Let `a < b`, `N ≠ 0` and
 `u ∈ W^{1,p}(a, b)`, and write `h = (b - a) / N`. There is a class `w` with weak gradient constant
@@ -315,9 +327,8 @@ theorem exists_interpolant_uniformNode_w1p0 (hab : a < b) (hN : N ≠ 0)
           w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
         ‖gradient u - gradient w‖ ≤ ‖gradient u - gradient v‖ := by
   obtain ⟨w, hw, hwu, -, herr, -⟩ := exists_interpolant_uniformNode (q := 2) hab hN u
-  have hw₀ := (w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2).toSubmodule.sub_mem
-    hu (herr (by norm_num))
-  rw [sub_sub_cancel] at hw₀
+  have hw₀ := ((w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2).toSubmodule.sub_mem_iff_right
+    hu).mp (herr (by norm_num))
   refine ⟨w, ⟨hw, hw₀⟩, hwu, fun v hv ↦ ?_⟩
   exact norm_gradient_sub_le_of_mem_cellwiseAffineSubmodule hab
     ((uniformNode_monotone hab.le N).monotoneOn (Iic N)) (uniformNode_zero a b N)
