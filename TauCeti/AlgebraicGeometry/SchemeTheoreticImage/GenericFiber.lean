@@ -161,6 +161,16 @@ theorem exists_isPullback_subschemeι_map_comap (J : Xη.IdealSheafData)
   rw [map_comap_eq_comap_map_of_isPullback hS J hX h h' hγ]
   exact ⟨_, (J.map ι).isPullback_subschemeMap_comap p hX⟩
 
+/-- If the closure of `V(J)` is locally of finite presentation over `S`, then the closure of its
+base change is locally of finite presentation over `T`. -/
+theorem locallyOfFinitePresentation_subschemeι_map_comap (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g')
+    [LocallyOfFinitePresentation ((J.map ι).subschemeι ≫ p)] :
+    LocallyOfFinitePresentation (((J.comap γ).map ι').subschemeι ≫ p') :=
+  let ⟨_, ha⟩ := exists_isPullback_subschemeι_map_comap hS J hX h h' hγ
+  MorphismProperty.of_isPullback ha inferInstance
+
 end Scheme.IdealSheafData
 
 end AlgebraicGeometry

@@ -25,10 +25,11 @@ fibre of the closure of `H'` over `t` is the base change of the special fibre of
 along the field extension `κ(g t) ⟶ κ(t)`, and smoothness descends along it.
 
 Two cases matter for abelian schemes over a Dedekind scheme. When `T` is the spectrum of the local
-ring at `s`, the statement says that good reduction at `s` depends only on `H` and the local ring
-at `s`. When `T` is the spectrum of the completed local ring at `s`, it says that good reduction at
-`s` may be tested on the closure over the completed local ring of the base change of `H` to the
-completed function field.
+ring at `s`, the statement says that good reduction at `s` may be tested after base change of `X` to
+that spectrum. When `T` is the spectrum of the completed local ring at `s`, it says that good
+reduction at `s` may be tested on the closure over the completed local ring of the base change of
+`H` to the completed function field. The model `X` is fixed throughout: whether good reduction
+depends on the choice of a model with the given generic fibre is not treated here.
 
 ## Main results
 
@@ -64,7 +65,9 @@ include hS
 of `p : X ⟶ S` along `g : T ⟶ S`, where `S` and `T` are integral schemes whose stalks are valuation
 rings, for instance Dedekind schemes. A closed subscheme `V(J)` of the generic fibre of `X` has
 good reduction at `g t` exactly when its inverse image in the generic fibre of `X'` has good
-reduction at `t`. In particular good reduction at `s` depends only on the local ring at `s`. -/
+reduction at `t`. In particular good reduction at `s` may be tested over `Spec 𝒪_{S,s}`. The second
+finiteness assumption, which is needed to state good reduction at `t`, follows from the first by
+`locallyOfFinitePresentation_subschemeι_map_comap`. -/
 theorem hasGoodReductionAt_comap_iff (hT : ∀ t : T, ValuationRing (T.presheaf.stalk t))
     (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
     (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g')
@@ -92,9 +95,7 @@ theorem hasGoodReduction_comap_iff_hasGoodReductionAt {B : Type u} [CommRing B] 
     (h' : IsPullback ι' q' p' ((Spec (.of B)).fromSpecStalk (genericPoint (Spec (.of B)))))
     (hγ : γ ≫ ι = ι' ≫ g') [LocallyOfFinitePresentation ((J.map ι).subschemeι ≫ p)] :
     (J.comap γ).HasGoodReduction p' ι' ↔ J.HasGoodReductionAt p ι (g (closedPoint B)) := by
-  obtain ⟨a, ha⟩ := exists_isPullback_subschemeι_map_comap hS J hX h h' hγ
-  have : LocallyOfFinitePresentation (((J.comap γ).map ι').subschemeι ≫ p') :=
-    MorphismProperty.of_isPullback ha inferInstance
+  have := locallyOfFinitePresentation_subschemeι_map_comap hS J hX h h' hγ
   have : UniversallyClosed p' := MorphismProperty.of_isPullback hX inferInstance
   rw [hasGoodReduction_iff_forall_isClosed_hasGoodReductionAt,
     ← hasGoodReductionAt_comap_iff hS J (fun _ ↦ inferInstance) hX h h' hγ (closedPoint B)]
