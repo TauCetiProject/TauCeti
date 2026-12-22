@@ -60,6 +60,8 @@ symplectic K-theory.
 
 ## Main results
 
+* `TauCeti.TrivialKernelExtension.isSplitOver_iff_exists_retraction`: an extension splits over `H`
+  if and only if there is an `H`-invariant retraction of `V` onto its kernel.
 * `TauCeti.SectionedExtension.cocycle_mul`, `cocycle_eq_zero_of_mem`: the cocycle relation and
   the vanishing on `H`.
 * `TauCeti.SectionedExtension.ρ_prodEquiv`: the action on `M × T` is
@@ -68,6 +70,8 @@ symplectic K-theory.
   carrying the cocycle of `E` to that of `E'`.
 * `TauCeti.SectionedExtension.mkIdTerminal` and `mkIdInitial`: `𝟙 M` is terminal in
   `C_k(G, H; M)`, and also initial when `H = G`.
+* `TauCeti.SectionedExtension.forget` is faithful, and `SectionedExtension.forgetToSplit` is
+  faithful and essentially surjective.
 
 ## References
 
@@ -188,6 +192,46 @@ lemma isSplitOver_iff (E : TrivialKernelExtension k M) :
     IsSplitOver H E ↔ ∃ s : M.V →ₗ[k] E.left.V, (∀ h ∈ H, ∀ m, s (M.ρ h m) = E.left.ρ h (s m)) ∧
       ∀ m, E.hom.hom (s m) = m :=
   Iff.rfl
+
+/-- **Splittings as retractions**: an extension `π : V ⟶ M` splits over `H` if and only if there is
+an `H`-invariant `k`-linear retraction of `V` onto the kernel of `π`. -/
+lemma isSplitOver_iff_exists_retraction (E : TrivialKernelExtension k M) :
+    IsSplitOver H E ↔ ∃ r : E.left.V →ₗ[k] E.ker,
+      (∀ h ∈ H, ∀ v, r (E.left.ρ h v) = r v) ∧ ∀ t : E.ker, r t = t := by
+  rw [isSplitOver_iff]
+  let p : E.left.V →ₗ[k] M.V := E.hom.hom.toLinearMap
+  have hp (h : G) (v : E.left.V) : p (E.left.ρ h v) = M.ρ h (p v) :=
+    Rep.hom_comm_apply (A := E.left) (B := M) E.hom h v
+  have hker {v : E.left.V} (hv : p v = 0) : v ∈ E.ker := E.mem_ker.2 hv
+  have hpt (t : E.ker) : p t = 0 := E.mem_ker.1 t.property
+  constructor
+  · rintro ⟨s, hs, hπs⟩
+    -- the retraction is `v ↦ v - s (π v)`
+    have hsub (v : E.left.V) : v - s (p v) ∈ E.ker :=
+      hker (by rw [map_sub, sub_eq_zero]; exact (hπs _).symm)
+    refine ⟨{ toFun v := ⟨v - s (p v), hsub v⟩
+              map_add' v w := Subtype.ext (by simp [add_sub_add_comm])
+              map_smul' c v := Subtype.ext (by simp [smul_sub]) },
+      fun h hh v ↦ Subtype.ext ?_, fun t ↦ Subtype.ext (by simp [hpt])⟩
+    simpa [hp, hs h hh] using E.ρ_apply_of_mem_ker h (hsub v)
+  · rintro ⟨r, hr, hrt⟩
+    -- `(r, π) : V → T × M` is bijective, and the section is `m ↦ (r, π)⁻¹ (0, m)`
+    have hbij : Function.Bijective (r.prod p) := by
+      refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun ⟨t, m⟩ ↦ ?_⟩
+      · obtain ⟨hrv, hpv⟩ := Prod.ext_iff.1 hv
+        exact congrArg Subtype.val ((hrt ⟨v, hker hpv⟩).symm.trans hrv)
+      · obtain ⟨v, hv⟩ : ∃ v, p v = m := E.hom_surjective m
+        let w : E.ker := ⟨t - r v, hker (by rw [map_sub, hpt, hpt, sub_zero])⟩
+        refine ⟨v + w, Prod.ext (Subtype.ext ?_) (by simp [hpt, hv])⟩
+        have hrw : r (v + w) = r v + w := by rw [map_add, hrt]
+        exact (congrArg Subtype.val hrw).trans (add_sub_cancel _ _)
+    let e := LinearEquiv.ofBijective (r.prod p) hbij
+    have he (m : M.V) : r (e.symm (0, m)) = 0 ∧ p (e.symm (0, m)) = m :=
+      Prod.ext_iff.1 (e.apply_symm_apply (0, m))
+    refine ⟨e.symm.toLinearMap ∘ₗ LinearMap.inr k E.ker M.V, fun h hh m ↦ ?_, fun m ↦ (he m).2⟩
+    refine hbij.1 (Prod.ext ?_ ?_)
+    · exact (he _).1.trans ((hr h hh _).trans (he m).1).symm
+    · exact (he _).2.trans ((hp h _).trans (congrArg _ (he m).2)).symm
 
 end Split
 
@@ -544,6 +588,19 @@ lemma exists_forget_obj_eq {E : TrivialKernelExtension k M} (hE : E.IsSplitOver 
     ∃ E' : SectionedExtension k H M, (forget H M).obj E' = E := by
   obtain ⟨s, hs, hπs⟩ := hE
   exact ⟨{ toTrivialKernelExtension := E, s, s_ρ_apply := hs, hom_s_apply := hπs }, rfl⟩
+
+/-- A morphism of extensions with chosen sections is a morphism of the underlying extensions. -/
+instance : (forget H M).Faithful where
+  map_injective h := hom_ext h
+
+instance : (forgetToSplit H M).Faithful :=
+  .of_comp_iso (ObjectProperty.liftCompιIso _ (forget H M) isSplitOver)
+
+/-- Every extension which splits over `H` underlies an extension with a chosen section. -/
+instance : (forgetToSplit H M).EssSurj where
+  mem_essImage E := by
+    obtain ⟨E', hE'⟩ := exists_forget_obj_eq H M E.property
+    exact ⟨E', ⟨(ObjectProperty.ι _).preimageIso (eqToIso hE')⟩⟩
 
 /-- The extension `𝟙 M : M ⟶ M`, with zero kernel and the identity section. -/
 @[expose] def mkId : SectionedExtension k H M :=

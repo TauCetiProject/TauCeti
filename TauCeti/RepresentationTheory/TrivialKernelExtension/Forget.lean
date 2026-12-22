@@ -5,7 +5,7 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
+public import Mathlib.RepresentationTheory.Homological.GroupHomology.Basic
 public import TauCeti.RepresentationTheory.UniversalRelativeExtension
 import TauCeti.RepresentationTheory.Homological.GroupHomology.CentralElement
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
@@ -47,8 +47,6 @@ The condition `H₀(H; M) = 0` is stated as the vanishing of the coinvariants of
 
 ## Main results
 
-* `TauCeti.TrivialKernelExtension.isSplitOver_iff_exists_retraction`: an extension splits over `H`
-  if and only if there is an `H`-invariant retraction of `V` onto its kernel.
 * `TauCeti.TrivialKernelExtension.section_unique`: uniqueness of `H`-equivariant sections.
 * `TauCeti.TrivialKernelExtension.isSplitOver_of_isZero_H1`: existence of `H`-equivariant sections.
 * `TauCeti.SectionedExtension.isEquivalence_forgetToSplit`,
@@ -75,49 +73,9 @@ namespace TauCeti
 
 section Semiring
 
-variable {k : Type u} {G : Type v} [CommSemiring k] [Group G] {H : Subgroup G} {M : Rep.{w} k G}
+variable {k : Type u} {G : Type v} [CommSemiring k] [Group G] {M : Rep.{w} k G}
 
 namespace TrivialKernelExtension
-
-/-- **Splittings as retractions**: an extension `π : V ⟶ M` splits over `H` if and only if there is
-an `H`-invariant `k`-linear retraction of `V` onto the kernel of `π`. -/
-lemma isSplitOver_iff_exists_retraction (E : TrivialKernelExtension k M) :
-    IsSplitOver H E ↔ ∃ r : E.left.V →ₗ[k] E.ker,
-      (∀ h ∈ H, ∀ v, r (E.left.ρ h v) = r v) ∧ ∀ t : E.ker, r t = t := by
-  rw [isSplitOver_iff]
-  let p : E.left.V →ₗ[k] M.V := E.hom.hom.toLinearMap
-  have hp (h : G) (v : E.left.V) : p (E.left.ρ h v) = M.ρ h (p v) :=
-    Rep.hom_comm_apply (A := E.left) (B := M) E.hom h v
-  have hker {v : E.left.V} (hv : p v = 0) : v ∈ E.ker := E.mem_ker.2 hv
-  have hpt (t : E.ker) : p t = 0 := E.mem_ker.1 t.property
-  constructor
-  · rintro ⟨s, hs, hπs⟩
-    -- the retraction is `v ↦ v - s (π v)`
-    have hsub (v : E.left.V) : v - s (p v) ∈ E.ker :=
-      hker (by rw [map_sub, sub_eq_zero]; exact (hπs _).symm)
-    refine ⟨{ toFun v := ⟨v - s (p v), hsub v⟩
-              map_add' v w := Subtype.ext (by simp [add_sub_add_comm])
-              map_smul' c v := Subtype.ext (by simp [smul_sub]) },
-      fun h hh v ↦ Subtype.ext ?_, fun t ↦ Subtype.ext (by simp [hpt])⟩
-    simpa [hp, hs h hh] using E.ρ_apply_of_mem_ker h (hsub v)
-  · rintro ⟨r, hr, hrt⟩
-    -- `(r, π) : V → T × M` is bijective, and the section is `m ↦ (r, π)⁻¹ (0, m)`
-    have hbij : Function.Bijective (r.prod p) := by
-      refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun ⟨t, m⟩ ↦ ?_⟩
-      · obtain ⟨hrv, hpv⟩ := Prod.ext_iff.1 hv
-        exact congrArg Subtype.val ((hrt ⟨v, hker hpv⟩).symm.trans hrv)
-      · obtain ⟨v, hv⟩ : ∃ v, p v = m := E.hom_surjective m
-        let w : E.ker := ⟨t - r v, hker (by rw [map_sub, hpt, hpt, sub_zero])⟩
-        refine ⟨v + w, Prod.ext (Subtype.ext ?_) (by simp [hpt, hv])⟩
-        have hrw : r (v + w) = r v + w := by rw [map_add, hrt]
-        exact (congrArg Subtype.val hrw).trans (add_sub_cancel _ _)
-    let e := LinearEquiv.ofBijective (r.prod p) hbij
-    have he (m : M.V) : r (e.symm (0, m)) = 0 ∧ p (e.symm (0, m)) = m :=
-      Prod.ext_iff.1 (e.apply_symm_apply (0, m))
-    refine ⟨e.symm.toLinearMap ∘ₗ LinearMap.inr k E.ker M.V, fun h hh m ↦ ?_, fun m ↦ (he m).2⟩
-    refine hbij.1 (Prod.ext ?_ ?_)
-    · exact (he _).1.trans ((hr h hh _).trans (he m).1).symm
-    · exact (he _).2.trans ((hp h _).trans (congrArg _ (he m).2)).symm
 
 /-- **An initial extension splits only if its kernel is zero**: for an initial object `E` of the
 category `C_k(G; M)`, the projection has a `G`-equivariant section if and only if the kernel of `E`
@@ -133,29 +91,10 @@ lemma isSplitOver_top_iff_of_isInitial {E : TrivialKernelExtension k M} (hE : Is
     refine subsingleton_of_forall_eq 0 fun t ↦ Subtype.ext ?_
     have ht : e.left.hom t = (𝟙 E : E ⟶ E).left.hom t := by rw [hE.hom_ext e (𝟙 E)]
     simpa [e] using ht.symm
-  · exact fun _ ↦ E.isSplitOver_iff_exists_retraction.2
+  · exact fun _ ↦ (E.isSplitOver_iff_exists_retraction ⊤).2
       ⟨0, fun _ _ _ ↦ rfl, fun _ ↦ Subsingleton.elim _ _⟩
 
 end TrivialKernelExtension
-
-namespace SectionedExtension
-
-variable (H M)
-
-/-- A morphism of extensions with chosen sections is a morphism of the underlying extensions. -/
-instance : (forget H M).Faithful where
-  map_injective h := hom_ext h
-
-instance : (forgetToSplit H M).Faithful :=
-  .of_comp_iso (ObjectProperty.liftCompιIso _ (forget H M) isSplitOver)
-
-/-- Every extension which splits over `H` underlies an extension with a chosen section. -/
-instance : (forgetToSplit H M).EssSurj where
-  mem_essImage E := by
-    obtain ⟨E', hE'⟩ := exists_forget_obj_eq H M E.property
-    exact ⟨E', ⟨(ObjectProperty.ι _).preimageIso (eqToIso hE')⟩⟩
-
-end SectionedExtension
 
 end Semiring
 
@@ -297,21 +236,28 @@ theorem TrivialKernelExtension.isSplitOver_of_isZero_H1
     ((Rep.shortExact_res H.subtype).2 E.shortExact_kerShortComplex) h₁
   -- the kernel `T` maps isomorphically onto the `H`-coinvariants of `V`
   let e₀ : E.ker →ₗ[k] Coinvariants (E.left.ρ.comp H.subtype) := Coinvariants.mk _ ∘ₗ E.ker.subtype
+  -- on `T`, whose restriction to `H` is the trivial representation, `e₀` is the map which the
+  -- inclusion `T ⟶ V` induces on `H`-coinvariants
+  have hmap (t : E.ker) : ((E.kerShortComplex.map (Rep.resFunctor H.subtype)).map
+      (Rep.coinvariantsFunctor k H)).f.hom (Coinvariants.mk (Representation.trivial k H E.ker) t) =
+        e₀ t :=
+    (Coinvariants.map_mk _ _).trans (congrArg _ (E.kerShortComplex_f_hom_apply t))
   have he₀ : Function.Bijective e₀ := by
     constructor
     · refine (injective_iff_map_eq_zero _).2 fun t ht ↦ ?_
       have h : Coinvariants.mk (Representation.trivial k H E.ker) t = 0 :=
-        (ModuleCat.mono_iff_injective _).1 hex.mono_f (ht.trans (map_zero _).symm)
+        (ModuleCat.mono_iff_injective _).1 hex.mono_f
+          (((hmap t).trans ht).trans (map_zero _).symm)
       rwa [Coinvariants.mk_eq_zero, coinvariantsKer_eq_bot, Submodule.mem_bot] at h
     · intro v
       have hepi := (ModuleCat.epi_iff_surjective _).1 <| hex.exact.epi_f <|
         ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ h₀.elim _ _
       obtain ⟨t, rfl⟩ := hepi v
       obtain ⟨t, rfl⟩ := Coinvariants.mk_surjective _ t
-      exact ⟨t, rfl⟩
+      exact ⟨t, (hmap t).symm⟩
   let e := LinearEquiv.ofBijective e₀ he₀
   -- so `V → V_H ≃ T` is an `H`-invariant retraction onto `T`
-  exact E.isSplitOver_iff_exists_retraction.2
+  exact (E.isSplitOver_iff_exists_retraction H).2
     ⟨e.symm.toLinearMap ∘ₗ Coinvariants.mk (E.left.ρ.comp H.subtype),
       fun h hh v ↦ congrArg e.symm (Coinvariants.mk_self_apply (E.left.ρ.comp H.subtype) ⟨h, hh⟩ v),
       e.symm_apply_apply⟩
@@ -329,13 +275,14 @@ theorem isEquivalence_forget (h₀ : Subsingleton (Coinvariants (M.ρ.comp H.sub
 
 /-- If `c` acts on `M` by a scalar `r` with `r - 1` a unit, forgetting a section over the cyclic
 subgroup generated by `c` is an equivalence `C_k(G, ⟨c⟩; M) ⥤ C_k(G; M)`. This applies to an element
-acting by `-1` when `2` is invertible in `k`. -/
+acting by `-1` when `2` is invertible in `k`. The two vanishing statements used here,
+`Representation.subsingleton_coinvariants_zpowers_of_smul_eq` and
+`TauCeti.groupHomology.isZero_res_zpowers_of_smul_eq`, are also the hypotheses of
+`universalForgetIsInitial` and `TrivialKernelExtension.underEquivalence`. -/
 theorem isEquivalence_forget_zpowers {c : G} {r : k} (hc : ∀ m, M.ρ c m = r • m)
     (hr : IsUnit (r - 1)) : (forget (Subgroup.zpowers c) M).IsEquivalence :=
-  have (n : ℕ) := groupHomology.subsingleton_res_zpowers_of_smul_eq M hc hr n
-  isEquivalence_forget (groupHomology.H0Iso
-      (Rep.res (Subgroup.zpowers c).subtype M)).toLinearEquiv.symm.toEquiv.subsingleton
-    (ModuleCat.isZero_of_subsingleton _)
+  isEquivalence_forget (M.ρ.subsingleton_coinvariants_zpowers_of_smul_eq hc hr)
+    (groupHomology.isZero_res_zpowers_of_smul_eq M hc hr 1)
 
 /-- If `H₀(H; M) = 0` and `H₁(H; M) = 0`, the universal extension `M × H₁(G, H; M) ⟶ M` is initial
 among all extensions of `M` with trivial action on the kernel, without reference to a section. -/
