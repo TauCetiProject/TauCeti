@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.LinearHomComplex.Single
+public import Mathlib.Algebra.Category.Grp.Ulift
+public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
 public import TauCeti.CategoryTheory.Sites.GlobalSections
+public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.CategoryTheory.Adjunction.Additive
@@ -154,9 +156,6 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   [HasWeakSheafify J AddCommGrpCat.{w}]
   [HasGlobalSectionsFunctor J AddCommGrpCat.{w}]
 
-local instance : HasZeroObject (Sheaf J AddCommGrpCat.{w}) :=
-  hasZeroObject_of_hasTerminal_object
-
 /-- The Hom complex from the constant integer sheaf in degree zero is the complex of
 global sections, lifted to the universe of sheaf morphisms. This holds for every complex. -/
 noncomputable def homComplexConstantIntegersIsoΓ
@@ -185,7 +184,8 @@ lemma homComplexConstantIntegersIsoΓ_hom_f_apply
       ((homComplexConstantIntegersIsoΓ J K).hom.f n).hom z =
       ULift.up (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _
         (CochainComplex.HomComplex.Cochain.fromSingleEquiv (zero_add n) z)) (ULift.up 1)) := by
-  -- Mapping the natural isomorphism acts degreewise after the single-source comparison.
+  -- The mapped natural iso and the complex iso use different bundled projections. Expose
+  -- their degreewise composite to apply the two component equations.
   change (constantIntegersPreadditiveCoyonedaIsoΓ J).hom.app (K.X n)
     ((CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).hom.f n z) = _
   exact (congrArg
@@ -209,7 +209,8 @@ lemma homComplexConstantIntegersIsoΓ_inv_f_apply
       CochainComplex.HomComplex.Cochain.fromSingleMk
         (((constantSheafΓAdj J AddCommGrpCat.{w}).homEquiv _ _).symm
           ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down)) (zero_add n) := by
-  -- The inverse mapped natural isomorphism acts before the inverse single-source comparison.
+  -- The inverse of the composite is projected through the mapped natural iso; expose its
+  -- degreewise composite before using the component equations.
   change (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda _ K).inv.f n
     ((constantIntegersPreadditiveCoyonedaIsoΓ J).inv.app (K.X n) s) = _
   exact (CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply _ K n

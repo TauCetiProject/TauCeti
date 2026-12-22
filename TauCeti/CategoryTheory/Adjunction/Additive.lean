@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.Algebra.Category.Grp.ForgetCorepresentable
-public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
 
 /-!
 # Right adjoints between preadditive categories are additive
@@ -127,8 +127,9 @@ def preadditiveCoyonedaObjULiftIntIso :
       apply AddCommGrpCat.hom_ext
       ext g
       apply ULift.ext
-      exact congrArg (fun h ↦ h (ULift.up 1))
-        (adj.homEquiv_naturality_right g f))
+      have hnat := adj.homEquiv_naturality_right g f
+      exact (congrArg (AddCommGrpCat.uliftZMultiplesAddEquiv _) hnat).trans
+        (AddCommGrpCat.uliftZMultiplesAddEquiv_comp _ _))
 
 /-- The comparison evaluates the adjoint morphism of abelian groups at the integer one. -/
 @[simp]
@@ -140,7 +141,7 @@ lemma preadditiveCoyonedaObjULiftIntIso_hom_app_apply
         ULift.{v} (R.obj F))
       ((preadditiveCoyonedaObjULiftIntIso adj).hom.app F).hom f =
       ULift.up ((adj.homEquiv _ _ f) (ULift.up 1)) := by
-  rfl
+  exact congrArg ULift.up (AddCommGrpCat.uliftZMultiplesAddEquiv_apply_eq _)
 
 /-- The inverse comparison takes an element to its adjoint morphism. -/
 @[simp]
