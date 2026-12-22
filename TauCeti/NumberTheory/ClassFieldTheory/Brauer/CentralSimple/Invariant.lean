@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.Algebra.CrossedProduct.TwoTorsion
 public import TauCeti.Algebra.Module.Torsion.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 
@@ -22,6 +23,10 @@ the `n`-torsion of `BrauerGroup K` has exactly `n` elements, being the `n`-torsi
 `ℚ/ℤ` (for `n = 0` the count holds only through the junk value `Nat.card = 0`). In particular
 `Br(K)[2]` is the two-element group `(½ℤ)/ℤ`, and its nontrivial class has invariant `1/2`.
 
+For a finite separable extension `L/K` of nonarchimedean local fields, extension of scalars
+multiplies the invariant by `[L : K]`. So `L` splits a central simple `K`-algebra `A` exactly when
+`[L : K]` kills the invariant of `A`.
+
 ## Main results
 
 * `TauCeti.BrauerGroup.natCard_torsionBy`: the `n`-torsion of the Brauer group of a local field
@@ -29,6 +34,10 @@ the `n`-torsion of `BrauerGroup K` has exactly `n` elements, being the `n`-torsi
 * `TauCeti.BrauerGroup.natCard_twoTorsion`: `Br(K)[2]` has two elements.
 * `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_eq_half_iff`: a class of `Br(K)[2]` has local
   invariant `1/2` exactly when it is nontrivial.
+* `TauCeti.BrauerGroup.invMap_brauerGroupEquivBr_baseChange`: extension of scalars along a finite
+  separable `L/K` multiplies the local invariant by `[L : K]`.
+* `TauCeti.BrauerGroup.isSplittingField_iff_finrank_nsmul_invMap_eq_zero`: `L` splits `A` exactly
+  when `[L : K]` times the invariant of `A` is zero.
 
 ## References
 
@@ -89,5 +98,34 @@ theorem invMap_brauerGroupEquivBr_eq_half_iff {x : BrauerGroup K} (hx : x ∈ tw
     exact iff_of_false half.symm (not_not.2 rfl)
   · rw [ne_eq, ← hzero, h]
     exact iff_of_true rfl half
+
+section BaseChange
+
+variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [Algebra K L] [ValuativeExtension K L] [Algebra.IsSeparable K L]
+
+/-- **Extension of scalars multiplies the local invariant by the degree**: for a finite separable
+extension `L/K` of nonarchimedean local fields and a Brauer class `x` of `K`, the invariant of the
+class of `x` over `L` is `[L : K]` times the invariant of `x`. -/
+theorem invMap_brauerGroupEquivBr_baseChange (x : BrauerGroup K) :
+    invMap L (brauerGroupEquivBr L (Additive.ofMul (baseChange K L x))) =
+      Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul x)) := by
+  have := finite_of_valuativeExtension K L
+  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
+  rw [brauerGroupEquivBr_baseChange σ, invMap_brRes]
+
+/-- **The splitting criterion by the local invariant**: a finite separable extension `L/K` of
+nonarchimedean local fields splits a central simple `K`-algebra `A` exactly when `[L : K]` times
+the local invariant of `A` is zero. -/
+theorem isSplittingField_iff_finrank_nsmul_invMap_eq_zero (A : CSA.{0, 0} K) :
+    Algebra.IsSplittingField K A L ↔
+      Module.finrank K L • invMap K (brauerGroupEquivBr K (Additive.ofMul (mk A))) = 0 := by
+  rw [← mk_mem_ker_baseChange_iff_isSplittingField K L, MonoidHom.mem_ker,
+    ← invMap_brauerGroupEquivBr_baseChange, AddEquiv.map_eq_zero_iff, AddEquiv.map_eq_zero_iff,
+    ofMul_eq_zero]
+  -- The two sides differ by `CSA.of K A = A`, which holds by structure eta.
+  exact Iff.rfl
+
+end BaseChange
 
 end TauCeti.BrauerGroup
