@@ -66,8 +66,13 @@ compared with automorphic functions on `G(s)`.
   exactly when it is invariant under right translation by an open subgroup of `G_f`, and
   `TauCeti.FramedHermitianSpace.mem_algebraicModularForms_iff_exists_isUnitaryLevel`: exactly when
   it has some level `K ⊆ K₀` with trivial character.
-* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`: for an open `K`, the
-  forms of level `(K, 1)` are all the `K`-invariant coinduced functions.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_le_weightSpace`: the forms of level
+  `(K, χ)` lie in the `χ`-weight space of `K`.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace`: for an open `K`
+  and a character `χ` of `K` with open kernel, the forms of level `(K, χ)` are all the coinduced
+  functions of the level, and
+  `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`: in particular, for
+  `χ = 1`, the forms of level `(K, 1)` are all the `K`-invariant coinduced functions.
 * `TauCeti.FramedHermitianSpace.isOfFinOrder_apply_of_mem_algebraicModularFormsOfLevel`: the
   character of a compact level that carries a nonzero form takes values of finite order.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
@@ -88,9 +93,13 @@ compared with automorphic functions on `G(s)`.
 The objects defined here, the coefficient representation, the algebraic modular forms with their
 action of `G_f`, and the function `φ_L`, follow `New.Space.weightRep`, `New.AlgForm`,
 `New.algFormRep` and `New.ofAlgForm` in `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean`
-of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
+of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); their
 formalization here, through coinduced representations and their smooth vectors, is independent of
-that code.
+that code. `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_eq_weightSpace` is adapted
+from `New.mem_smoothFunctions_of_eigen` in `src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean`
+of the community Riemann hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descending from grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -234,6 +243,14 @@ theorem algebraicModularFormsOfLevel_def {K : Subgroup (finiteAdelicUnitaryGroup
   simp only [mem_algebraicModularFormsOfLevel_iff, Submodule.mem_inf,
     Subrepresentation.mem_toSubmodule, mem_weightSpace_coind_comp_subtype_iff]
 
+/-- The forms of level `(K, χ)` lie in the `χ`-weight space of `K`. -/
+theorem algebraicModularFormsOfLevel_le_weightSpace {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (χ : K →* A) :
+    V.algebraicModularFormsOfLevel ρ K χ ≤
+      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
+  rw [algebraicModularFormsOfLevel_def]
+  exact inf_le_right
+
 /-- Algebraic modular forms at the same character level are determined by their values at any
 family of representatives of the finite rational double cosets. The class set need not be
 finite for this extensionality statement. -/
@@ -259,16 +276,34 @@ theorem algebraicModularFormsOfLevel_ext
     (fun u : weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp
       K.subtype) χ ↦ u.val) h)
 
+/-- **Forms of an open level with a character of open kernel.** For an open subgroup `K` of
+`G_f` and a character `χ` of `K` with open kernel, the forms of level `(K, χ)` are all the
+coinduced functions with `φ(g k) = χ(k) φ(g)`: these are automatically smooth. -/
+theorem algebraicModularFormsOfLevel_eq_weightSpace {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    {χ : K →* A} (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (hχ : IsOpen (χ.ker : Set K)) :
+    V.algebraicModularFormsOfLevel ρ K χ =
+      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) χ := by
+  have hopen : IsOpen (χ.ker.map K.subtype : Set (finiteAdelicUnitaryGroup E ι)) := by
+    rw [Subgroup.coe_map, Subgroup.coe_subtype]
+    exact hK.isOpenMap_subtypeVal _ hχ
+  rw [algebraicModularFormsOfLevel_def]
+  refine inf_eq_right.2 fun φ hφ ↦ (V.mem_algebraicModularForms_iff ρ).2
+    ⟨⟨χ.ker.map K.subtype, hopen⟩, fun u hu g ↦ ?_⟩
+  obtain ⟨k, hk, rfl⟩ := Subgroup.mem_map.1 hu
+  simpa only [Subgroup.coe_subtype, MonoidHom.mem_ker.1 hk, one_smul] using
+    mem_weightSpace_coind_comp_subtype_iff.1 hφ k g
+
 /-- **Forms of an open level.** For an open subgroup `K` of `G_f`, the forms of level `(K, 1)` are
 all the coinduced functions invariant under right translation by `K`: these are automatically
 smooth. -/
 theorem algebraicModularFormsOfLevel_one_of_isOpen {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι))) :
     V.algebraicModularFormsOfLevel ρ K 1 =
-      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) 1 := by
-  refine inf_eq_right.2 fun φ hφ ↦ (V.mem_algebraicModularForms_iff ρ).2 ⟨⟨K, hK⟩, fun u hu g ↦ ?_⟩
-  simpa only [one_apply, one_smul] using
-    mem_weightSpace_coind_comp_subtype_iff.1 hφ ⟨u, hu⟩ g
+      weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) 1 :=
+  V.algebraicModularFormsOfLevel_eq_weightSpace ρ hK (by
+    rw [MonoidHom.ker_one, Subgroup.coe_top]
+    exact isOpen_univ)
 
 /-- Forms of level `(K, χ)` are forms of level `(K', χ|_{K'})` for every `K' ≤ K`. -/
 theorem algebraicModularFormsOfLevel_mono {K K' : Subgroup (finiteAdelicUnitaryGroup E ι)}

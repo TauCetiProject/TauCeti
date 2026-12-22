@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -324,10 +323,7 @@ theorem timeLineMetric_apply (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
 /-- The time line has signature `(0, 1)`. -/
 @[simp]
 theorem signature_timeLineMetric (t : ℝ) : (timeLineMetric k).val.signature t = (0, 1) := by
-  have h := ((timeLineMetric k).isLorentzian t).sigPos_add_one
-  rw [finrank_tangentSpace, Module.finrank_self, ← LorentzianMetric.val_apply] at h
-  exact Prod.ext ((ContMDiffNondegenerateMetric.signature_fst _ _).trans (by simpa using h))
-    ((timeLineMetric k).val.isLorentzian_iff_signature.mp (timeLineMetric k).property t)
+  rw [LorentzianMetric.signature_val, Module.finrank_self]
 
 /-- The pairing of a tangent vector of the time line with `∂_t = 1` is minus the vector. -/
 private theorem timeLineMetric_apply_one (t : ℝ) (v : TangentSpace 𝓘(ℝ) t) :
