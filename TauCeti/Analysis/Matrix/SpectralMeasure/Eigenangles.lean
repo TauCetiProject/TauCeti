@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
-import TauCeti.Analysis.Matrix.SpectralMeasure.Continuous
+import TauCeti.Analysis.Matrix.SpectralMeasure.PointMeasure
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Function.ToIntervalMod
@@ -20,7 +20,8 @@ The eigenangles of a complex matrix `A` are the arguments of the roots of its ch
 polynomial, reduced modulo `2π` to `[0, 2π)`, with algebraic multiplicity. A zero root, whose
 argument is `0` by convention, contributes the angle `0`. The eigenangles have no canonical order,
 so they are recorded as a point measure on `ℝ`, `Matrix.eigenanglePointMeasure A`. For a unitary
-matrix, whose eigenvalues lie on the unit circle, the eigenangles determine the eigenvalues.
+matrix, whose eigenvalues lie on the unit circle, the eigenangles determine the eigenvalues. The
+eigenvalues themselves form the point measure `Matrix.eigenvaluePointMeasure A` on `ℂ`.
 
 ## Main definitions
 
@@ -106,9 +107,11 @@ theorem measurable_eigenanglePointMeasure :
   refine PointMeasure.measurable_iff_count.2 fun B hB ↦ ?_
   have hm : Measurable fun z : ℂ ↦ toIcoMod Real.two_pi_pos 0 (arg z) :=
     (measurable_toIcoMod Real.two_pi_pos 0).comp measurable_arg
-  simp_rw [count_eigenanglePointMeasure]
-  exact (Measurable.of_discrete (f := fun k : ℕ ↦ (k : ℕ∞))).comp
-    (measurable_card_filter_roots_charpoly (hm hB))
+  -- The eigenangles in `B` are the eigenvalues in the Borel set of `z` with angle in `B`.
+  have h := (PointMeasure.measurable_count (hm hB)).comp
+    (measurable_eigenvaluePointMeasure (n := ι))
+  simpa only [Function.comp_def, count_eigenvaluePointMeasure, Set.mem_preimage,
+    count_eigenanglePointMeasure] using h
 
 /-- The eigenangles of `diag(e^{iθ})` are the entries of `θ`, reduced modulo `2π` to `[0, 2π)`. -/
 theorem eigenanglePointMeasure_diagonal_exp_mul_I (θ : ι → ℝ) :

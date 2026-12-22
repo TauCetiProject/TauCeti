@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Eigenangles
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.Weyl
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Probability.IdentDistrib
-import TauCeti.Analysis.Matrix.SpectralMeasure.Continuous
+import TauCeti.Analysis.Matrix.SpectralMeasure.PointMeasure
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 
 /-!
@@ -69,8 +68,11 @@ private theorem measurable_eigenanglePointMeasure_coe :
 private theorem measurable_card_filter_roots_charpoly_coe {A : Set ℂ} (hA : MeasurableSet A)
     [DecidablePred (· ∈ A)] :
     Measurable fun U : unitaryGroup (Fin n) ℂ ↦
-      ((U : Matrix (Fin n) (Fin n) ℂ).charpoly.roots.filter (· ∈ A)).card :=
-  (measurable_card_filter_roots_charpoly hA).comp measurable_subtypeVal
+      ((U : Matrix (Fin n) (Fin n) ℂ).charpoly.roots.filter (· ∈ A)).card := by
+  have h := (PointMeasure.measurable_comp_toNat_count hA id).comp
+    (measurable_eigenvaluePointMeasure.comp
+      (measurable_subtypeVal (p := (· ∈ unitaryGroup (Fin n) ℂ))))
+  simpa only [Function.comp_def, count_eigenvaluePointMeasure, ENat.toNat_natCast, id] using h
 
 /-- **The law of the eigenangles of a Haar unitary matrix**: the eigenangle point measure of a
 Haar unitary matrix has the law of `∑ⱼ δ_{θⱼ}` for `θ` with the CUE eigenangle density. -/
@@ -170,9 +172,8 @@ theorem measureReal_haarProb_disjoint_spectrum (n : ℕ) {A : Set ℂ} (hA : Mea
       (fun U : unitaryGroup (Fin n) ℂ ↦
         ((U : Matrix (Fin n) (Fin n) ℂ).charpoly.roots.filter (· ∈ A)).card) ⁻¹' {0} := by
     ext U
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Multiset.card_eq_zero,
-      Multiset.filter_eq_nil, Set.disjoint_left, Set.mem_ofPred_eq,
-      mem_spectrum_iff_isRoot_charpoly, Polynomial.mem_roots (charpoly_monic _).ne_zero]
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff,
+      ← count_eigenvaluePointMeasure_eq_zero_iff, count_eigenvaluePointMeasure, Nat.cast_eq_zero]
   rw [← measureReal_determinantalEnsemble_cueFunction_particleCount_eq_zero n
     (measurableSet_setOf_exp_mul_I_mem hA).nullMeasurableSet, hset, measureReal_def,
     measureReal_def,
