@@ -144,11 +144,6 @@ theorem bichar_root_root {s q : Mˣ} (hs : s ^ B.scale = q) (i j : ι) :
     B.bichar s (D.root i) (D.root j) = ↑(q ^ (D.symmetrizer i * D.cartan i j : ℤ)) := by
   rw [B.bichar_root_left hs, D.pairing_root_simpleTorus_comm j i, D.pairing_root_simpleTorus]
 
-/-- The bicharacter is invariant under the Weyl group. -/
-theorem bichar_weightAction [DecidableEq ι] (s : Mˣ) (w : D.weylGroup) (x y : X) :
-    B.bichar s (D.weightAction w x) (D.weightAction w y) = B.bichar s x y := by
-  simp
-
 end WeightForm
 
 /-- **Existence of weight forms.** A Cartan datum with finitely many simple roots has a weight
@@ -159,7 +154,7 @@ instance instNonemptyWeightForm [Finite ι] : Nonempty D.WeightForm := by
     D.linearIndependent_root.map' D.pairing
       (LinearMap.ker_eq_bot.2 (LinearMap.IsPerfPair.bijective_left D.pairing).injective)
   obtain ⟨a, ha, y, hy⟩ := hf.exists_forall_apply_eq_ite
-  obtain ⟨B, hB, h⟩ := LinearMap.BilinForm.exists_isSymm_forall_apply_eq (a := D.root)
+  obtain ⟨B, hB, h⟩ := BilinForm.exists_isSymm_forall_apply_eq (a := D.root)
     (r := fun i => D.pairing.flip (D.simpleTorus i)) (ψ := fun i => D.pairing.flip (y i)) (c := a)
     (fun i j => by simpa using D.pairing_root_simpleTorus_comm j i)
     (fun i j => by simpa using hy i j)

@@ -20,12 +20,14 @@ satisfies `B(aᵢ, x) = c² rᵢ(x)`. When `c` is invertible, this is the symmet
 
 ## Main results
 
-* `LinearMap.BilinForm.exists_isSymm_forall_apply_eq`: the existence of `B`.
+* `TauCeti.BilinForm.exists_isSymm_forall_apply_eq`: the existence of `B`.
 -/
 
 public section
 
-namespace LinearMap.BilinForm
+open LinearMap LinearMap.BilinForm
+
+namespace TauCeti.BilinForm
 
 variable {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
@@ -58,4 +60,4 @@ theorem exists_isSymm_forall_apply_eq [Finite ι] [DecidableEq ι] {a : ι → M
     rw [hB, h₁, h₂]
     ring
 
-end LinearMap.BilinForm
+end TauCeti.BilinForm

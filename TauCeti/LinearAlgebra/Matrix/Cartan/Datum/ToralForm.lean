@@ -168,7 +168,7 @@ instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
     D.linearIndependent_simpleTorus.map' D.pairing.flip
       (LinearMap.ker_eq_bot.2 (LinearMap.IsPerfPair.bijective_right D.pairing).injective)
   obtain ⟨a, ha, x, hx⟩ := hf.exists_forall_apply_eq_ite
-  obtain ⟨B, hB, h⟩ := LinearMap.BilinForm.exists_isSymm_forall_apply_eq (a := D.simpleTorus)
+  obtain ⟨B, hB, h⟩ := BilinForm.exists_isSymm_forall_apply_eq (a := D.simpleTorus)
     (r := fun i => D.pairing (D.root i)) (ψ := fun i => D.pairing (x i)) (c := a)
     D.pairing_root_simpleTorus_comm (fun i j => by simpa using hx i j)
   refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, hB, fun i y => ?_⟩⟩
