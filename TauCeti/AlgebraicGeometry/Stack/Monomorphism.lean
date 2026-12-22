@@ -53,8 +53,9 @@ monomorphism does not change automorphism groups of objects.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isMonomorphism_ofSheafMap_yoneda_map_iff`: a
   morphism of schemes induces a monomorphism of represented stacks exactly when it is a
   monomorphism.
-* `StackInGroupoids.isMonomorphism_ofSheafMap_yoneda_map_SpecMap_algebraMap`: the morphism
-  `Spec S ⟶ Spec R` of a localization `S` of `R` induces a monomorphism of stacks.
+* `StackInGroupoids.isMonomorphism_ofSheafMap_yoneda_map_SpecMap`: the morphism
+  `Spec S ⟶ Spec R` of an epimorphism `R ⟶ S` of commutative rings, for instance of a
+  localization, induces a monomorphism of stacks.
 
 ## References
 
@@ -196,16 +197,13 @@ theorem isMonomorphism_ofSheafMap_yoneda_map_iff {X Y : Scheme.{u}} (t : X ⟶ Y
     Functor.mono_map_iff_mono, and_iff_right_iff_imp]
   exact fun _ ↦ IsRepresentableBySpaces.ofScheme _
 
-/-- The morphism `Spec S ⟶ Spec R` of a localization `S` of a commutative ring `R` induces a
-monomorphism of stacks. -/
-theorem isMonomorphism_ofSheafMap_yoneda_map_SpecMap_algebraMap {R : Type u} [CommRing R]
-    (M : Submonoid R) (S : Type u) [CommRing S] [Algebra R S] [IsLocalization M S] :
-    Hom.IsMonomorphism (ofSheafMap (Scheme.fppfTopology.yoneda.map
-      (Spec.map (CommRingCat.ofHom (algebraMap R S))))) := by
-  have : Epi (CommRingCat.ofHom (algebraMap R S)) := IsLocalization.epi M S
+/-- The morphism `Spec S ⟶ Spec R` of an epimorphism `φ : R ⟶ S` of commutative rings, for
+instance of a localization (`IsLocalization.epi`), induces a monomorphism of stacks. -/
+theorem isMonomorphism_ofSheafMap_yoneda_map_SpecMap {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    [Epi φ] : Hom.IsMonomorphism (ofSheafMap (Scheme.fppfTopology.yoneda.map (Spec.map φ))) := by
   rw [isMonomorphism_ofSheafMap_yoneda_map_iff]
-  -- By definition `Spec.map f` is the value at `f.op` of the functor `Scheme.Spec`, which preserves
+  -- By definition `Spec.map φ` is the value at `φ.op` of the functor `Scheme.Spec`, which preserves
   -- monomorphisms.
-  exact inferInstanceAs (Mono (Scheme.Spec.map (CommRingCat.ofHom (algebraMap R S)).op))
+  exact inferInstanceAs (Mono (Scheme.Spec.map φ.op))
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

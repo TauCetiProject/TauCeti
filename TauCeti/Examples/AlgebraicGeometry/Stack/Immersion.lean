@@ -36,7 +36,8 @@ theorem isMonomorphism_genericPoint_affineLine (k K : Type u) [Field k] [Field K
     [IsFractionRing k[X] K] :
     Hom.IsMonomorphism (ofSheafMap (Scheme.fppfTopology.yoneda.map
       (Spec.map (CommRingCat.ofHom (algebraMap k[X] K))))) :=
-  isMonomorphism_ofSheafMap_yoneda_map_SpecMap_algebraMap (nonZeroDivisors k[X]) K
+  have := IsLocalization.epi (nonZeroDivisors k[X]) K
+  isMonomorphism_ofSheafMap_yoneda_map_SpecMap _
 
 /-- The generic point `Spec K ⟶ Spec k[t]` of the affine line over a field `k`, where `K` is the
 field of rational functions, does not induce an immersion of stacks. -/
