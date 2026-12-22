@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 public import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.GroupTheory.OrderOfElement.NegOne
 
 /-!
 # Sums of at most `N` roots of unity
@@ -33,7 +34,6 @@ their denominators (`TauCeti.IsSumOfRootsOfUnity.mul_mem_nsmul`).
 
 * `TauCeti.IsSumOfRootsOfUnity`, `TauCeti.isSumOfRootsOfUnity_iff`,
   `TauCeti.isSumOfRootsOfUnity_iff_exists_fin`.
-* `IsOfFinOrder.neg`: the negative of an element of finite order has finite order.
 * `TauCeti.IsSumOfRootsOfUnity.add`, `TauCeti.IsSumOfRootsOfUnity.sum`,
   `TauCeti.IsSumOfRootsOfUnity.mul`, `TauCeti.IsSumOfRootsOfUnity.neg`,
   `TauCeti.IsSumOfRootsOfUnity.map`: closure properties.
@@ -50,13 +50,6 @@ their denominators (`TauCeti.IsSumOfRootsOfUnity.mul_mem_nsmul`).
 -/
 
 public section
-
-/-- The negative of an element of finite order has finite order. -/
-theorem IsOfFinOrder.neg {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
-    (hx : IsOfFinOrder x) : IsOfFinOrder (-x) := by
-  obtain ⟨n, hn, hxn⟩ := isOfFinOrder_iff_pow_eq_one.1 hx
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨2 * n, by omega, ?_⟩
-  rw [(even_two_mul n).neg_pow, pow_mul', hxn, one_pow]
 
 namespace TauCeti
 
