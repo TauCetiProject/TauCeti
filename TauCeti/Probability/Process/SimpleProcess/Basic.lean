@@ -316,6 +316,14 @@ theorem coe_smul (c : ℝ) (V : SimpleProcess E 𝓕) : ⇑(c • V) = c • ⇑
   · exact Set.indicator_const_smul_apply _ c _ t
   · exact Finsupp.sum_congr fun p _ ↦ Set.indicator_const_smul_apply _ c _ t
 
+@[simp]
+theorem coe_finsetSum {κ : Type*} (s : Finset κ) (V : κ → SimpleProcess E 𝓕) :
+    ⇑(∑ i ∈ s, V i) = ∑ i ∈ s, ⇑(V i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, coe_add, ih]
+
 /-- The process of a simple process is bounded, uniformly in time and in `ω`. -/
 theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t ω‖ ≤ C := by
   obtain ⟨C₀, h₀⟩ := V.bounded_valueBot
@@ -418,6 +426,14 @@ theorem integral_smul_left (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω �
   rw [Finsupp.sum_smul_index' (fun _ ↦ by simp), Finsupp.smul_sum]
   simp
 
+@[simp]
+theorem integral_finsetSum_left {κ : Type*} (s : Finset κ) (V : κ → SimpleProcess E 𝓕)
+    (X : ι → Ω → F) : ((∑ i ∈ s, V i) ●[B] X) = ∑ i ∈ s, (V i ●[B] X) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, integral_add_left, ih]
+
 /-! #### Linearity in the integrator -/
 
 /-- The elementary integral of a process constant in time vanishes. -/
@@ -453,6 +469,13 @@ theorem integral_smul_right (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω 
     (V ●[B] (c • X)) = c • (V ●[B] X) := by
   ext t ω
   simp only [integral_apply, Pi.smul_apply, Finset.smul_sum, ← smul_sub, map_smul]
+
+/-- The image of the integrator under a continuous linear map can be moved into the bilinear map. -/
+theorem integral_continuousLinearMap_comp {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (B : E →L[ℝ] F' →L[ℝ] G) (L : F →L[ℝ] F') (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
+    (V ●[B] fun t ω ↦ L (X t ω)) = (V ●[B.bilinearComp (.id ℝ E) L] X) := by
+  ext t ω
+  simp [integral_apply]
 
 /-- The elementary integral does not see an additive term constant in time. -/
 @[simp]

@@ -22,7 +22,9 @@ preserve the stopping-time property (`MeasureTheory.IsStoppingTime.iSup`, for an
 does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
+a stopping time. The first time of a finite set at which one of finitely many events, each known
+at its time, occurs is a stopping time (`Finset.isStoppingTime_min_filter`).
+When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
 (`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
@@ -244,6 +246,28 @@ theorem Finset.isStoppingTime_sup {κ ι Ω : Type*}
     (MeasureTheory.isStoppingTime_const ℱ ⊥) (fun _ ha _ hb ↦ ha.max hb) hτ
   have heq : s.sup τ = fun ω ↦ s.sup (fun j ↦ τ j ω) := funext (s.sup_apply τ)
   exact heq ▸ h
+
+open scoped MeasureTheory in
+/-- The first time `u` of a finite set `D` at which an event `S u`, known at time `u`, occurs is a
+stopping time. It is infinite if none of these events occurs. -/
+theorem Finset.isStoppingTime_min_filter {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : MeasureTheory.Filtration ι mΩ} (D : Finset ι) {S : ι → Set Ω}
+    [∀ ω, DecidablePred fun u ↦ ω ∈ S u] (hS : ∀ u ∈ D, MeasurableSet[ℱ u] (S u)) :
+    MeasureTheory.IsStoppingTime ℱ (fun ω ↦ {u ∈ D | ω ∈ S u}.min) := by
+  intro t
+  have heq : {ω | {u ∈ D | ω ∈ S u}.min ≤ t} = ⋃ u ∈ {u ∈ D | u ≤ t}, S u := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_filter, exists_prop]
+    constructor
+    · intro h
+      obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top h)
+      obtain ⟨huD, huS⟩ := Finset.mem_filter.1 (Finset.mem_of_min hu.symm)
+      exact ⟨u, ⟨huD, WithTop.coe_le_coe.1 (hu ▸ h)⟩, huS⟩
+    · rintro ⟨u, ⟨huD, hut⟩, huS⟩
+      exact (Finset.min_le (Finset.mem_filter.2 ⟨huD, huS⟩)).trans (WithTop.coe_le_coe.2 hut)
+  rw [heq]
+  exact Finset.measurableSet_biUnion _ fun u hu ↦
+    ℱ.mono (Finset.mem_filter.1 hu).2 _ (hS u (Finset.mem_filter.1 hu).1)
 
 open Filter Set
 open scoped Topology
