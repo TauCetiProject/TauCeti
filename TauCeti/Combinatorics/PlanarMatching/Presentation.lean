@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Rigid
-public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral
+public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral.Basic
 
 /-!
 # The Temperley–Lieb diagram category as a quotient of the presented self-duality
