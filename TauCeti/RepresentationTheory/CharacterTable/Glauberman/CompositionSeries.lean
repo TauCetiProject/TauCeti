@@ -122,8 +122,8 @@ theorem glaubermanStep_apply_of_notMem_fixedPoints {U T : Subgroup S} [(U.subgro
 
 /-- The step only reads its argument on `C_Γ(T)`: two functions agreeing there have the same
 step. -/
-theorem glaubermanStep_congr (U T : Subgroup S) [(U.subgroupOf T).Normal] {μ ν : Γ → k}
-    (h : Set.EqOn μ ν (FixedPoints.subgroup T Γ)) :
+theorem _root_.Subgroup.glaubermanStep_congr (U T : Subgroup S) [(U.subgroupOf T).Normal]
+    {μ ν : Γ → k} (h : Set.EqOn μ ν (FixedPoints.subgroup T Γ)) :
     glaubermanStep U T μ = glaubermanStep U T ν := by
   rw [glaubermanStep, glaubermanStep]
   congr 2
