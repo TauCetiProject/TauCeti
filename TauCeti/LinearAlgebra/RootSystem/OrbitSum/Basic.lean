@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
@@ -62,6 +63,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
+* `RootPairing.orbitSum_autFlip`: for the automorphism `RootPairing.Equiv.autFlip P σ` of the
+  flipped pairing, the orbit sums are the sums of the coroots of the root orbits of `σ`.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
   of a base, a root orbit either consists entirely of simple roots or contains none.
 * `RootPairing.Base.orbitIndices_subset_support` and
@@ -317,6 +320,24 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
   ((mem_orbitIndices.mp hj).apply_eq_of_apply_eq (f := (P.coroot' · x)) fun z ↦ by
     simpa [LinearMap.mem_fixedSubmodule_iff.mp hx] using
       σ.coroot'_weightEquiv (i := z) (x := x)).symm
+
+/-! ### Coroot orbit sums -/
+
+/-- The automorphism `RootPairing.Equiv.autFlip P σ` of the flipped pairing permutes the root
+indices as `σ` does, so it has the same root orbits. -/
+@[simp]
+theorem orbitIndices_autFlip :
+    P.flip.orbitIndices (Equiv.autFlip P σ) i = P.orbitIndices σ i := by
+  ext j
+  simp only [mem_orbitIndices, Equiv.indexEquiv_autFlip]
+
+/-- The orbit sums of `RootPairing.Equiv.autFlip P σ` in the flipped pairing are the sums of the
+coroots of the root orbits of `σ`, each counted once. -/
+@[simp]
+theorem orbitSum_autFlip :
+    P.flip.orbitSum (Equiv.autFlip P σ) i = ∑ j ∈ P.orbitIndices σ i, P.coroot j := by
+  rw [orbitSum_def, orbitIndices_autFlip]
+  simp only [flip_root]
 
 /-! ### Negation -/
 
