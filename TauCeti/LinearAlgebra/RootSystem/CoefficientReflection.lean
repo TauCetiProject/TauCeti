@@ -52,6 +52,9 @@ the Weyl orbit of the simple root `α`, so reducedness cannot be dropped from th
   root cone exactly when its column dominates the other column.
 * `RootPairing.Base.eq_highestRoot_of_forall_rootCoefficients_le`: a root whose column dominates
   every root column is the highest root.
+* `RootPairing.Base.rootCoefficients_le_rootCoefficients_highestRoot` and
+  `RootPairing.Base.abs_rootCoefficients_le`: conversely, in a reduced irreducible system the
+  column of the highest root dominates every root column, even in absolute value.
 * `RootPairing.Base.coefficientReflection_map` and `RootPairing.Base.rootCoefficients_map`:
   compatibility with transporting a base along an equivalence of root pairings.
 * `RootPairing.Base.orbit_rootCoefficients_eq_image`: the orbit of a root column is the image of the
@@ -262,6 +265,34 @@ theorem eq_highestRoot_of_forall_rootCoefficients_le [Finite ι] [Nonempty ι] {
   have hheight := b.height_le_height_highestRoot i
   rw [← sum_rootCoefficients_eq_height, ← sum_rootCoefficients_eq_height] at hheight
   exact hheight.not_gt (Finset.sum_lt_sum (fun l _ ↦ hle l) ⟨k, Finset.mem_univ k, hk⟩)
+
+section HighestRoot
+
+variable [Finite ι] [P.IsCrystallographic] [IsDomain R] [Nonempty ι] [P.IsReduced]
+  [P.IsIrreducible]
+
+/-- The column of every root is dominated by the column of the highest root. -/
+theorem rootCoefficients_le_rootCoefficients_highestRoot (i : ι) :
+    b.rootCoefficients i ≤ b.rootCoefficients b.highestRoot :=
+  b.root_sub_root_mem_posRootCone_iff.mp (b.root_highestRoot_sub_mem_posRootCone i)
+
+/-- **The coefficients of every root are bounded in absolute value by those of the highest
+root.** -/
+theorem abs_rootCoefficients_le (i : ι) (k : b.support) :
+    |b.rootCoefficients i k| ≤ b.rootCoefficients b.highestRoot k := by
+  have hneg := b.rootCoefficients_le_rootCoefficients_highestRoot (P.reflectionPerm i i) k
+  rw [rootCoefficients_reflectionPerm_self, Pi.neg_apply] at hneg
+  exact abs_le.mpr ⟨by linarith, b.rootCoefficients_le_rootCoefficients_highestRoot i k⟩
+
+/-- The value of integer labels at a root is bounded by the weighting of the highest root by the
+absolute values of the labels. -/
+theorem abs_sum_rootCoefficients_mul_le (i : ι) (a : b.support → ℤ) :
+    |∑ k, b.rootCoefficients i k * a k| ≤ ∑ k, |a k| * b.rootCoefficients b.highestRoot k := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+  rw [abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (b.abs_rootCoefficients_le i k) (abs_nonneg _)
+
+end HighestRoot
 
 /-! ### Transport of a base -/
 

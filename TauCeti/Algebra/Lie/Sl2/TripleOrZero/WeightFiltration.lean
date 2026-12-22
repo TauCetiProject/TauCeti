@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -55,6 +58,8 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
   `TauCeti.finrank_weightFiltration_sub_one_add_finrank_eigenspace`: the `i`-th step is the direct
   sum of the `(i - 1)`-th step and `M_i`, so its dimension exceeds that of the `(i - 1)`-th by
   `dim M_i`.
+* `TauCeti.finrank_weightFiltration_eq_finsum`: on a finite-dimensional module the dimension of
+  the `i`-th step is the sum of the dimensions of the eigenspaces at the integers `j ≤ i`.
 * `TauCeti.finrank_weightFiltration_eq_iff_finrank_eigenspace_eq`: two filtrations have the same
   dimension in every degree exactly when the eigenspaces at every integer have the same dimension.
 * `TauCeti.weightFiltration_eq_bot_iff` and `TauCeti.IsSl2TripleOrZero.weightFiltration_eq_top_iff`:
@@ -320,6 +325,38 @@ theorem exists_weightFiltration_eq_bot (h : L) :
   by_contra hne
   have : B ≤ j := hB hne
   omega
+
+/-- **The dimension of the `i`-th step is the cumulative weight multiplicity**: on a
+finite-dimensional module it is the sum of the dimensions of the eigenspaces of `h` at the integers
+`j ≤ i`, only finitely many of which are nonzero. -/
+theorem finrank_weightFiltration_eq_finsum (h : L) (i : ℤ) :
+    finrank K (weightFiltration K h M i) =
+      ∑ᶠ j ∈ Set.Iic i, finrank K ((toEnd K L M h).eigenspace (j : K)) := by
+  obtain ⟨N, hN⟩ := exists_weightFiltration_eq_bot (K := K) (M := M) h
+  have hE (j : ℤ) (hj : j ≤ N) : finrank K ((toEnd K L M h).eigenspace (j : K)) = 0 := by
+    rw [Submodule.finrank_eq_zero, ← le_bot_iff, ← hN j hj]
+    exact eigenspace_le_weightFiltration le_rfl
+  -- Below `N` everything vanishes; from `N` on, the steps grow by one eigenspace at a time.
+  have hsum (n : ℕ) : finrank K (weightFiltration K h M (N + n)) =
+      ∑ j ∈ Finset.Ioc N (N + n), finrank K ((toEnd K L M h).eigenspace (j : K)) := by
+    induction n with
+    | zero => simp [hN N le_rfl]
+    | succ n ih =>
+      rw [Nat.cast_succ, ← add_assoc,
+        ← finrank_weightFiltration_sub_one_add_finrank_eigenspace h (N + n + 1),
+        add_sub_cancel_right, ih, ← Finset.insert_Ioc_right_eq_Ioc_add_one (by omega),
+        Finset.sum_insert (by simp), add_comm]
+  rcases le_total i N with hi | hi
+  · rw [hN i hi, finrank_bot, finsum_mem_eq_zero_of_forall_eq_zero fun j hj ↦ hE j
+      ((Set.mem_Iic.mp hj).trans hi)]
+  · obtain ⟨n, rfl⟩ := Int.exists_add_of_le hi
+    rw [hsum n, finsum_mem_eq_sum_of_subset]
+    · intro j ⟨hj, hne⟩
+      simp only [Finset.coe_Ioc, Set.mem_Ioc]
+      exact ⟨not_le.mp fun hjN ↦ hne (hE j hjN), hj⟩
+    · intro j hj
+      simp only [Finset.coe_Ioc, Set.mem_Ioc] at hj
+      exact Set.mem_Iic.mpr hj.2
 
 variable {L' M' : Type*} [LieRing L'] [LieAlgebra K L'] [AddCommGroup M'] [Module K M']
   [LieRingModule L' M'] [LieModule K L' M'] [FiniteDimensional K M']
