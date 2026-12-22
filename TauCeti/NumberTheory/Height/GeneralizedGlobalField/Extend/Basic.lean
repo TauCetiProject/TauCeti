@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
 import TauCeti.Analysis.AbsoluteValue.Discrete
 import TauCeti.Analysis.AbsoluteValue.Extension.Tower
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Normed.Ring.WithAbs
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 
 /-!
@@ -232,8 +233,9 @@ theorem extend_restrict_of_mem_nonarchAbsVal {u : AbsoluteValue L ℝ}
 /-- Extending the family of a generalized global field `K` to `K` itself gives back the family. -/
 @[simp]
 theorem extend_self : extend K K = ‹GeneralizedGlobalField K› := by
-  refine ext (fun v ↦ mem_archAbsVal_extend) (Set.ext fun v ↦ mem_nonarchAbsVal_extend.trans
-    ⟨?_, fun hv ↦ ⟨v, hv, Classical.arbitrary _, normalizedExtension_self _ _⟩⟩)
+  refine ext (fun v ↦ by rw [mem_archAbsVal_extend, under_self])
+    (Set.ext fun v ↦ mem_nonarchAbsVal_extend.trans
+      ⟨?_, fun hv ↦ ⟨v, hv, Classical.arbitrary _, normalizedExtension_self _ _⟩⟩)
   rintro ⟨v, hv, P, rfl⟩
   rwa [normalizedExtension_self]
 

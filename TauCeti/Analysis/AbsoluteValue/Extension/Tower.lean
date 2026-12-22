@@ -15,17 +15,22 @@ import TauCeti.FieldTheory.Separable.GeometricallyReduced
 /-!
 # Normalized extensions of an absolute value in towers
 
-Let `v` be a nonarchimedean absolute value of a field `K` and `L' / L / K` finite extensions. The
-normalized absolute values `AbsoluteValue.normalizedExtension hv P` of `L` above `v` multiply at
-`y` to `v (N_{L/K} y)` (`AbsoluteValue.prod_normalizedExtension`), and this local norm formula
-characterizes them (`AbsoluteValue.eq_normalizedExtension_of_prod_eq`). With the transitivity of
-the norm, this shows that normalized extensions are transitive in towers: normalizing over `L` the
-extensions to `L'` of the normalized extensions of `v` to `L` gives the normalized extensions of `v`
-to `L'`.
+Let `v` be a nonarchimedean absolute value of a field `K` with completion `K_v`, and `L' / L / K`
+finite extensions. If `K_v ⊗[K] L` is reduced, the normalized absolute values
+`AbsoluteValue.normalizedExtension hv P` of `L` above `v` multiply at `y` to `v (N_{L/K} y)`
+(`AbsoluteValue.prod_normalizedExtension`), and if `v` is also nontrivial, this local norm formula
+characterizes them among representatives of the equivalence classes above `v`
+(`AbsoluteValue.eq_normalizedExtension_of_prod_eq`).
+
+Suppose that `v` is nontrivial and that `K_v` is geometrically reduced over `K`, so that all the
+base changes in question are reduced. With the transitivity of the norm, the characterization shows
+that normalized extensions are transitive in towers: normalizing over `L` the extensions to `L'` of
+the normalized extensions of `v` to `L` gives the normalized extensions of `v` to `L'`.
 
 ## Main results
 
-* `AbsoluteValue.range_normalizedExtension_normalizedExtension`: transitivity in towers.
+* `AbsoluteValue.range_normalizedExtension_normalizedExtension`: transitivity in towers, for a
+  nontrivial nonarchimedean `v` whose completion is geometrically reduced over `K`.
 -/
 
 public section

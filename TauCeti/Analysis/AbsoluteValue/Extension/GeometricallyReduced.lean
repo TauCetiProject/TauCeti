@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
-public import TauCeti.Analysis.AbsoluteValue.Extension
+public import TauCeti.Analysis.AbsoluteValue.Extension.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.AbsoluteValue.Completion
@@ -77,7 +77,11 @@ theorem isGeometricallyReduced_completion_of_liesOver (hv : v.IsNontrivial)
     exact ⟨1 ⊗ₜ y, hφ y⟩
   have : IsArtinianRing (v.Completion ⊗[K] L) := .of_finite v.Completion _
   have := TauCeti.isGeometricallyReduced_tensorProduct_right (R := K) (A := v.Completion) L
-  let ψ : v.Completion ⊗[K] L →ₐ[L] w.Completion := { φ.toRingHom with commutes' := hφ }
+  let ψ : v.Completion ⊗[K] L →ₐ[L] w.Completion :=
+    { φ.toRingHom with
+      commutes' := fun y ↦ by
+        rw [Algebra.TensorProduct.right_algebraMap_apply]
+        exact hφ y }
   exact .of_surjective ψ hsurj
 
 /-- If the completion of `K` at the nontrivial nonarchimedean absolute value `v` is geometrically
