@@ -71,9 +71,7 @@ private theorem maxTensorNorm_rTensor_comp_le {n : ℕ} (α : A →CP CStarMatri
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one (by simpa using hβ)
   have hcomp : (β.comp α).toLinearMap.rTensor B x =
       β.toLinearMap.rTensor B (α.toLinearMap.rTensor B x) := by
-    have h : (β.comp α).toLinearMap = β.toLinearMap ∘ₗ α.toLinearMap :=
-      LinearMap.ext fun a ↦ by simp
-    rw [h, LinearMap.rTensor_comp, LinearMap.comp_apply]
+    rw [CompletelyPositiveMap.toLinearMap_comp, LinearMap.rTensor_comp, LinearMap.comp_apply]
   calc maxTensorNorm A' B ((β.comp α).toLinearMap.rTensor B x)
       ≤ ‖β.toContinuousLinearMap‖ * maxTensorNorm _ B (α.toLinearMap.rTensor B x) :=
         hcomp ▸ maxTensorNorm_rTensor_le β _
@@ -85,9 +83,9 @@ private theorem maxTensorNorm_rTensor_comp_le {n : ℕ} (α : A →CP CStarMatri
     _ ≤ ‖α.toContinuousLinearMap‖ * minTensorNorm A B x := minTensorNorm_rTensor_le α x
     _ ≤ minTensorNorm A B x := mul_le_of_le_one_left (minTensorNorm_nonneg _) hα'
 
-/-- **Nuclear maps are continuous from the minimal to the maximal norm.** If `φ : A → A'` is a
-nuclear contraction, then `‖(φ ⊗ id) x‖_max ≤ ‖x‖_min` for every C*-algebra `B` and every `x` in
-`A ⊗[ℂ] B`. -/
+/-- **Nuclear contractions are contractive from the minimal to the maximal norm.** If
+`φ : A → A'` is a nuclear contraction, then `‖(φ ⊗ id) x‖_max ≤ ‖x‖_min` for every C*-algebra `B`
+and every `x` in `A ⊗[ℂ] B`. -/
 theorem IsNuclearContraction.maxTensorNorm_rTensor_le_minTensorNorm {φ : A →CP A'}
     (hφ : φ.IsNuclearContraction) (x : A ⊗[ℂ] B) :
     maxTensorNorm A' B (φ.toLinearMap.rTensor B x) ≤ minTensorNorm A B x := by
@@ -130,9 +128,7 @@ theorem minTensorNorm_eq_maxTensorNorm [PartialOrder A] [StarOrderedRing A]
   refine le_antisymm (minTensorNorm_le_maxTensorNorm x) ?_
   have h := (CStarAlgebra.IsNuclear.isNuclearContraction_id (A := A))
     |>.maxTensorNorm_rTensor_le_minTensorNorm x
-  have hid : (CompletelyPositiveMap.id A).toLinearMap = LinearMap.id :=
-    LinearMap.ext CompletelyPositiveMap.id_apply
-  rwa [hid, LinearMap.rTensor_id, LinearMap.id_apply] at h
+  rwa [CompletelyPositiveMap.toLinearMap_id, LinearMap.rTensor_id, LinearMap.id_apply] at h
 
 /-- **The minimal and maximal norms agree on `A ⊗[ℂ] B` for nuclear `B`** and every
 C*-algebra `A`. -/
@@ -144,23 +140,6 @@ theorem minTensorNorm_eq_maxTensorNorm_right [PartialOrder B] [StarOrderedRing B
 namespace MaxTensorProduct
 
 open CStarTensorProduct
-
-/-- If the minimal and maximal norms agree on `A ⊗[ℂ] B`, the canonical map from the maximal to
-the minimal tensor product is isometric. -/
-theorem norm_toMin_of_forall_eq (h : ∀ x : A ⊗[ℂ] B, minTensorNorm A B x = maxTensorNorm A B x)
-    (x : MaxTensorProduct A B) : ‖toMin x‖ = ‖x‖ := by
-  refine denseRange_of.induction_on (p := fun x ↦ ‖toMin x‖ = ‖x‖) x
-    (isClosed_eq (map_continuous toMin).norm continuous_norm) fun y ↦ ?_
-  rw [toMin_of, norm_of, norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply, h]
-
-/-- The canonical map from the maximal to the minimal tensor product is injective exactly when the
-minimal and maximal norms agree on the algebraic tensor product. -/
-theorem toMin_injective_iff : Function.Injective (toMin (A := A) (B := B)) ↔
-    ∀ x : A ⊗[ℂ] B, minTensorNorm A B x = maxTensorNorm A B x := by
-  refine ⟨fun h x ↦ ?_, fun h ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_⟩
-  · have := NonUnitalStarAlgHom.norm_map toMin h (of (maxCStarTensorNorm A B) x)
-    rwa [toMin_of, norm_of, norm_of, minCStarTensorNorm_apply, maxCStarTensorNorm_apply] at this
-  · rw [← norm_eq_zero, ← norm_toMin_of_forall_eq h, hx, norm_zero]
 
 variable (A B) in
 /-- **The canonical isomorphism `A ⊗max B ≃ A ⊗min B` for nuclear `A`**, extending the identity of
@@ -174,6 +153,13 @@ theorem equivMin_apply [PartialOrder A] [StarOrderedRing A] [CStarAlgebra.IsNucl
     (x : MaxTensorProduct A B) : equivMin A B x = toMin x :=
   (rfl)
 
+/-- The inverse of `equivMin` is the identity on `A ⊗[ℂ] B`. -/
+@[simp]
+theorem equivMin_symm_of [PartialOrder A] [StarOrderedRing A] [CStarAlgebra.IsNuclear A]
+    (x : A ⊗[ℂ] B) :
+    (equivMin A B).symm (of (minCStarTensorNorm A B) x) = of (maxCStarTensorNorm A B) x := by
+  rw [StarAlgEquiv.symm_apply_eq, equivMin_apply, toMin_of]
+
 variable (A B) in
 /-- **The canonical isomorphism `A ⊗max B ≃ A ⊗min B` for nuclear `B`**, extending the identity of
 `A ⊗[ℂ] B`. -/
@@ -186,6 +172,13 @@ def equivMinRight [PartialOrder B] [StarOrderedRing B] [CStarAlgebra.IsNuclear B
 theorem equivMinRight_apply [PartialOrder B] [StarOrderedRing B] [CStarAlgebra.IsNuclear B]
     (x : MaxTensorProduct A B) : equivMinRight A B x = toMin x :=
   (rfl)
+
+/-- The inverse of `equivMinRight` is the identity on `A ⊗[ℂ] B`. -/
+@[simp]
+theorem equivMinRight_symm_of [PartialOrder B] [StarOrderedRing B] [CStarAlgebra.IsNuclear B]
+    (x : A ⊗[ℂ] B) :
+    (equivMinRight A B).symm (of (minCStarTensorNorm A B) x) = of (maxCStarTensorNorm A B) x := by
+  rw [StarAlgEquiv.symm_apply_eq, equivMinRight_apply, toMin_of]
 
 end MaxTensorProduct
 

@@ -32,6 +32,10 @@ from `B` into the commutant of `π(A)`.
   the Stinespring representation.
 * `CompletelyPositiveMap.stinespringCommutantHom_comp_stinespringOp`: the lift is intertwined with
   the original representation by `φ.stinespringOp`.
+
+## References
+
+* W. B. Arveson, *Subalgebras of C⋆-algebras*, Acta Math. 123 (1969), 141–224, §1.3.
 -/
 
 public section
@@ -94,8 +98,9 @@ theorem norm_toPreStinespring_lTensor_le {T : H →L[ℂ] H} (hT : ∀ a, Commut
         ⟪φ.toPreStinespring t,
           φ.toPreStinespring (((star R * R : H →L[ℂ] H) : H →ₗ[ℂ] H).lTensor A t)⟫_ℂ := by
     rw [Complex.ofReal_pow, ← RCLike.ofReal_eq_complex_ofReal, ← inner_self_eq_norm_sq_to_K,
-      φ.inner_toPreStinespring_lTensor hR, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
-    rfl
+      φ.inner_toPreStinespring_lTensor hR, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+      ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def,
+      ContinuousLinearMap.toLinearMap_comp]
   have hsum : ‖φ.toPreStinespring ((T : H →ₗ[ℂ] H).lTensor A t)‖ ^ 2 +
       ‖φ.toPreStinespring ((S : H →ₗ[ℂ] H).lTensor A t)‖ ^ 2 =
         ‖T‖ ^ 2 * ‖φ.toPreStinespring t‖ ^ 2 := by
@@ -156,7 +161,7 @@ noncomputable def stinespringCommutantHom : B →⋆ₙₐ[ℂ] (φ.Stinespring 
       simpa using this
 
 @[simp]
-theorem stinespringCommutantHom_coe (b : B) (a : A) (ξ : H) :
+theorem stinespringCommutantHom_toPreStinespring_tmul (b : B) (a : A) (ξ : H) :
     φ.stinespringCommutantHom ρ h b (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)) =
       φ.toPreStinespring (a ⊗ₜ[ℂ] ρ b ξ) :=
   φ.commutantLift_coe (h · b) a ξ
@@ -175,7 +180,7 @@ theorem commute_stinespringHom_stinespringCommutantHom (a : A) (b : B) :
 
 /-- The Stinespring operator intertwines a representation commuting with `φ` and its lift. -/
 @[simp]
-theorem stinespringCommutantHom_stinespringOp (b : B) (ξ : H) :
+theorem stinespringCommutantHom_apply_stinespringOp (b : B) (ξ : H) :
     φ.stinespringCommutantHom ρ h b (φ.stinespringOp ξ) = φ.stinespringOp (ρ b ξ) := by
   have := (CStarAlgebra.increasingApproximateUnit A).neBot
   refine tendsto_nhds_unique (((φ.stinespringCommutantHom ρ h b).continuous.tendsto _).comp
@@ -187,7 +192,7 @@ theorem stinespringCommutantHom_stinespringOp (b : B) (ξ : H) :
 equality of operators. -/
 theorem stinespringCommutantHom_comp_stinespringOp (b : B) :
     φ.stinespringCommutantHom ρ h b ∘L φ.stinespringOp = φ.stinespringOp ∘L ρ b :=
-  ContinuousLinearMap.ext fun ξ ↦ φ.stinespringCommutantHom_stinespringOp ρ h b ξ
+  ContinuousLinearMap.ext fun ξ ↦ φ.stinespringCommutantHom_apply_stinespringOp ρ h b ξ
 
 /-- **The dilated product.** `φ a * ρ b` is the compression of `π a * ρ' b`, with `π` the
 Stinespring representation of `φ` and `ρ'` the lift of `ρ`. -/
@@ -197,7 +202,7 @@ theorem adjoint_stinespringOp_comp_stinespringHom_mul_stinespringCommutantHom (a
   rw [← φ.stinespring_eq a]
   ext ξ
   simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-    stinespringCommutantHom_stinespringOp]
+    stinespringCommutantHom_apply_stinespringOp]
 
 end Hom
 

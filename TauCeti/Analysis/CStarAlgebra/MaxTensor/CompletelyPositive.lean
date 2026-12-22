@@ -28,15 +28,11 @@ representation `σ` (`CompletelyPositiveMap.stinespringCommutantHom`), and
 
 **Universes.** `TauCeti.maxTensorNorm A B` is a supremum over Hilbert spaces in the universe
 `max u v` of `A : Type u` and `B : Type v`, whereas the Stinespring space above also depends on the
-universe of `A'`. `TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_of_commute` removes the
-restriction: commuting star homomorphisms of `A` and `B` into a unital C*-algebra in any universe
-integrate to a star homomorphism bounded by the maximal norm. It extends both to the unitizations,
-where `NonUnitalStarAlgHom.norm_apply_le_maxTensorNorm` applies.
+universe of `A'`. The universal bound `TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm`
+holds for star homomorphisms into a C*-algebra in any universe, so it applies to `(σ, ρ')`.
 
 ## Main declarations
 
-* `TauCeti.norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_of_commute`: the universal bound of the
-  maximal norm, in every universe.
 * `TauCeti.maxTensorNorm_rTensor_le`, `TauCeti.maxTensorNorm_lTensor_le`,
   `TauCeti.maxTensorNorm_map_le`: completely positive maps tensor boundedly on the maximal norm.
 
@@ -53,46 +49,7 @@ noncomputable section
 open TensorProduct
 open scoped CStarAlgebra InnerProductSpace
 
-universe u v
-
 namespace TauCeti
-
-/-! ### The universal bound in every universe -/
-
-section Universal
-
-variable {A : Type u} {B : Type v} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-
-/-- **Universal bound, in every universe.** Commuting star homomorphisms `φ : A → D` and
-`ψ : B → D` into a unital C*-algebra `D`, in any universe, integrate to a star homomorphism
-`A ⊗[ℂ] B → D` bounded by the maximal norm. -/
-theorem norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_of_commute {D : Type*} [CStarAlgebra D]
-    (φ : A →⋆ₙₐ[ℂ] D) (ψ : B →⋆ₙₐ[ℂ] D) (h : ∀ a b, Commute (φ a) (ψ b)) (x : A ⊗[ℂ] B) :
-    ‖Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x‖ ≤ maxTensorNorm A B x := by
-  let φ' : Unitization ℂ A →⋆ₐ[ℂ] D := Unitization.starLift φ
-  let ψ' : Unitization ℂ B →⋆ₐ[ℂ] D := Unitization.starLift ψ
-  have h' (a : Unitization ℂ A) (b : Unitization ℂ B) :
-      Commute (φ'.toNonUnitalStarAlgHom a) (ψ'.toNonUnitalStarAlgHom b) := by
-    induction a using Unitization.ind with
-    | inl_add_inr c a =>
-      induction b using Unitization.ind with
-      | inl_add_inr d b =>
-        have hc : Commute (algebraMap ℂ D c + φ a) (algebraMap ℂ D d + ψ b) :=
-          ((Algebra.commute_algebraMap_left _ _).add_right (Algebra.commute_algebraMap_left _ _))
-            |>.add_left ((Algebra.commute_algebraMap_right _ _).add_right (h a b))
-        simpa [φ', ψ', Unitization.starLift_apply_apply] using hc
-  let Φ := Algebra.TensorProduct.liftNonUnitalStarAlgHom φ'.toNonUnitalStarAlgHom
-    ψ'.toNonUnitalStarAlgHom h'
-  have hx : Algebra.TensorProduct.liftNonUnitalStarAlgHom φ ψ h x =
-      Φ (Algebra.TensorProduct.mapNonUnitalStarAlgHom (Unitization.inrNonUnitalStarAlgHom ℂ A)
-        (Unitization.inrNonUnitalStarAlgHom ℂ B) x) := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a b => simp [Φ, φ', ψ', Unitization.starLift_apply_apply]
-  rw [hx]
-  exact (Φ.norm_apply_le_maxTensorNorm _).trans (maxTensorNorm_mapNonUnitalStarAlgHom_le _ _ x)
-
-end Universal
 
 /-! ### The norm bounds -/
 
@@ -124,7 +81,7 @@ theorem norm_mul'_map_le_mul_maxTensorNorm {H : Type*} [NormedAddCommGroup H]
       simpa [Φ, V] using
         (φ.adjoint_stinespringOp_comp_stinespringHom_mul_stinespringCommutantHom ρ h a b).symm
   have hΦ : ‖Φ x‖ ≤ maxTensorNorm A B x :=
-    norm_liftNonUnitalStarAlgHom_le_maxTensorNorm_of_commute _ _ _ x
+    norm_liftNonUnitalStarAlgHom_le_maxTensorNorm _ _ _ x
   have := maxTensorNorm_nonneg x
   calc _ ≤ ‖V.adjoint‖ * (‖Φ x‖ * ‖V‖) := by
         rw [hx]

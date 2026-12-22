@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MaxTensor.Norm
 public import TauCeti.Analysis.CStarAlgebra.TensorProduct
+import TauCeti.Analysis.CStarAlgebra.MaxTensor.Comparison
 
 /-!
 # The maximal C*-tensor product
