@@ -335,6 +335,7 @@ theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
 
 /-- The conjugate of a finite adele `a` is integral outside `S` exactly when `a` is integral outside
 the conjugate set of places. -/
+@[simp high]
 theorem star_mem_sIntegralAdeles_iff {S : Set (HeightOneSpectrum (𝓞 E))} {a : 𝔸ᶠ[E]} :
     star a ∈ sIntegralAdeles (𝓞 E) E S ↔
       a ∈ sIntegralAdeles (𝓞 E) E (HeightOneSpectrum.conjPlace ⁻¹' S) := by

@@ -87,6 +87,7 @@ theorem siegelBracket_mul [Fintype q] (T : Matrix p p E) (γ : Matrix p q 𝔸�
 
 /-- `T[γ]* = -(T*)[γ]`, as `t` is purely imaginary. In particular `T[γ]` is skew-hermitian for
 hermitian `T`. -/
+@[simp]
 theorem conjTranspose_siegelBracket (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[E]) :
     (W.siegelBracket T γ)ᴴ = -W.siegelBracket Tᴴ γ := by
   have hT : (T.map (algebraMap E 𝔸ᶠ[E]))ᴴ = Tᴴ.map (algebraMap E 𝔸ᶠ[E]) :=
