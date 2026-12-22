@@ -53,7 +53,8 @@ formula (`TauCeti.sum_coeff_mul_prod_coroot'_weylVector_eq`), carried out in the
   sum `∑_w sgn(w) v^{(y, w(2ρ))/2}` as the same product
   (`RootPairing.sum_weylSign_smul_single_eq_prod`).
 * With `y = 2ρ`, the character formula `Δ χ(λ) = ∑_w sgn(w) e^{w ⬝ λ}` turns
-  `v^{(2ρ, ρ)} θ_{2ρ}(Δ) θ_{2ρ}(χ(λ))` into `∑_w sgn(w) v^{(2ρ, w(2λ + 2ρ))/2}`, and the
+  `v^{(2ρ, ρ)} θ_{2ρ}(Δ) θ_{2ρ}(χ(λ))` into `∑_w sgn(w) v^{(2ρ, w(2λ + 2ρ))/2}`
+  (`RootPairing.single_mul_mapDomainRingHom_dotAlternatization_single`), and the
   invariance of the form (`RootPairing.apply_weylGroup_smul_of_apply_root_eq`) together with
   `w ↦ w⁻¹` makes this the alternating sum of the second point for `y = 2λ + 2ρ`.
 
@@ -189,25 +190,18 @@ private theorem single_mul_mapDomainRingHom_dotAlternatization [Fintype P.weylGr
           (dotAlternatization P b (single lam 1)) =
       ∑ w : P.weylGroup, ((weylSign P b w : ℤ) •
         single (B ((2 : ℤ) • lam + twoWeylVector P b) (w • twoWeylVector P b) / 2) (1 : ℤ)) := by
+  have h := single_mul_mapDomainRingHom_dotAlternatization_single P b
+    (B (twoWeylVector P b)).toAddMonoidHom lam
+  simp only [LinearMap.toAddMonoidHom_coe] at h
+  rw [h]
   set σ := twoWeylVector P b
-  rw [dotAlternatization_single, map_sum, Finset.mul_sum]
   -- reindex the alternating sum by `w ↦ w⁻¹`, which does not change the sign
   refine Fintype.sum_equiv (Equiv.inv P.weylGroup) _ _ fun w ↦ ?_
-  have hw := congrArg (B σ) (smul_twoWeylVector_sub_twoWeylVector P b w)
-  rw [map_sub, map_zsmul] at hw
   -- move `w` across the form: `(2ρ, w y) = (w⁻¹ (2ρ), y) = (y, w⁻¹ (2ρ))`
   have hinv : B σ (w • ((2 : ℤ) • lam + σ)) = B ((2 : ℤ) • lam + σ) (w⁻¹ • σ) := by
     rw [← apply_weylGroup_smul_of_apply_root_eq (d := fun i ↦ (d i : ℚ)) hsymm
       (by simpa using hB) w⁻¹, inv_smul_smul, hsymm]
-  simp only [Equiv.inv_apply, map_inv, Int.units_inv_eq_self]
-  simp only [map_zsmul, mapDomainRingHom_apply, mapDomain_single, mul_smul_comm,
-    single_mul_single, mul_one, LinearMap.toAddMonoidHom_coe]
-  rw [← hinv]
-  congr 2
-  rw [smul_add, smul_comm w (2 : ℤ) lam]
-  simp only [map_add, map_sub, map_zsmul, zsmul_eq_mul] at hw ⊢
-  push_cast at hw ⊢
-  linarith
+  simp only [Equiv.inv_apply, map_inv, Int.units_inv_eq_self, hinv]
 
 /-- **`shiftedPairing` is the pairing of `λ + ρ` with a root** for the form:
 `(λ + ρ, β) = (2λ + 2ρ, β)/2` for a symmetric form `B` with values in `ℚ` and
