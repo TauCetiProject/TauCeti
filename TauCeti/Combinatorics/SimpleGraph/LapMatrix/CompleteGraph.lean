@@ -29,8 +29,8 @@ for `k ≥ 1`.
 
 ## References
 
-* Richard P. Stanley, *Enumerative Combinatorics*, Volume 2, Cambridge University Press, 1999,
-  Proposition 5.3.2, p. 26.
+* Richard P. Stanley, *Enumerative Combinatorics*, Volume 2, 2nd ed., Cambridge University Press,
+  2024, Proposition 5.3.2, p. 26.
 -/
 
 public section
