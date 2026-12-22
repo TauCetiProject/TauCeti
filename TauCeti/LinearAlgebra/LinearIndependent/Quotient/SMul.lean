@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
-import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -47,14 +47,10 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
   have key (c : ι →₀ R) :
       Finsupp.linearCombination (R ⧸ I)
           (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L)))
-          (c.mapRange (algebraMap R (R ⧸ I)) (map_zero _)) = 0 ↔
+          (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) = 0 ↔
         (c.sum fun i a => a • v i) ∈ I • L := by
-    have h : Finsupp.linearCombination R
-        (fun i => (Quotient.mk ⟨v i, hv i⟩ : L ⧸ (I • ⊤ : Submodule R L))) c =
-          Quotient.mk (Finsupp.linearCombination R (fun i => (⟨v i, hv i⟩ : L)) c) := by
-      rw [← mkQ_apply, Finsupp.apply_linearCombination]
-      simp only [Function.comp_def, mkQ_apply]
-    rw [Finsupp.linearCombination_mapRange_algebraMap, h, Quotient.mk_eq_zero, mem_smul_top_iff,
+    rw [← Quotient.mk_linearCombination_eq_linearCombination_mapRange
+        (v := fun i => (⟨v i, hv i⟩ : L)) (fun _ => rfl), Quotient.mk_eq_zero, mem_smul_top_iff,
       ← L.subtype_apply, Finsupp.apply_linearCombination, Finsupp.linearCombination_apply]
     simp only [Function.comp_apply, subtype_apply]
   rw [linearIndependent_iff]
@@ -62,7 +58,7 @@ theorem linearIndependent_mk_smul_top_iff (hv : ∀ i, v i ∈ L) :
   · intro h c hc i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using DFunLike.congr_fun (h _ ((key c).mpr hc)) i
   · intro h c hc
-    obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective (algebraMap R (R ⧸ I)) (map_zero _)
+    obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective (Ideal.Quotient.mk I) (map_zero _)
       Ideal.Quotient.mk_surjective c
     ext i
     simpa [Ideal.Quotient.eq_zero_iff_mem] using h c ((key c).mp hc) i
