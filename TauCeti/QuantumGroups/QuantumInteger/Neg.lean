@@ -21,6 +21,7 @@ factorial `[n]!` at `(-q)^d` is `(-1)^(d * n(n-1)/2)` times the one at `q^d`.
 * `TauCeti.quantumInteger_neg_parameter`: `[r]_(-q) = (-1)^(r+1) [r]_q`.
 * `TauCeti.quantumFactorial_neg_pow`: `[n]_((-q)^d)! = (-1)^(d * n(n-1)/2) [n]_(q^d)!`.
 * `TauCeti.quantumDividedPower_neg_pow`: the same sign for the divided powers `x^(n)`.
+* `TauCeti.IsGenericQuantumParameter.neg`: `-q` is nonzero and not a root of unity if `q` is.
 -/
 
 public section
@@ -69,14 +70,20 @@ theorem quantumDividedPower_neg_pow {A : Type*} [Semiring A] [Algebra K A] (q : 
   rw [quantumDividedPower_def, quantumDividedPower_def, quantumFactorial_neg_pow, mul_inv, mul_smul,
     ← inv_pow, inv_neg_one]
 
-/-- Being nonzero and not a root of unity is unchanged by a change of sign of the parameter. -/
+/-- If `q` is nonzero and not a root of unity, then neither is `-q`. -/
+theorem IsGenericQuantumParameter.neg {q : K} (h : IsGenericQuantumParameter q) :
+    IsGenericQuantumParameter (-q) := by
+  refine isGenericQuantumParameter_iff.2 ⟨neg_ne_zero.2 h.ne_zero, fun n hn h1 =>
+    h.pow_ne_one (n := 2 * n) (by omega) ?_⟩
+  rw [pow_mul, ← neg_sq, pow_right_comm, h1, one_pow]
+
+/-- If `q^d` is nonzero and not a root of unity, then neither is `(-q)^d`. -/
 theorem isGenericQuantumParameter_neg_pow {q : K} {d : ℕ}
     (h : IsGenericQuantumParameter (q ^ d)) : IsGenericQuantumParameter ((-q) ^ d) := by
-  have h2 : ((-q) ^ d) ^ 2 = (q ^ d) ^ 2 := by rw [pow_right_comm, neg_sq, pow_right_comm]
-  refine isGenericQuantumParameter_iff.2 ⟨fun h0 => pow_ne_zero 2 h.ne_zero ?_, fun n hn h1 =>
-    h.pow_ne_one (n := 2 * n) (by omega) ?_⟩
-  · rw [← h2, h0, zero_pow two_ne_zero]
-  · rw [pow_mul, ← h2, pow_right_comm, h1, one_pow]
+  rcases d.even_or_odd with hd | hd
+  · rwa [hd.neg_pow]
+  · rw [hd.neg_pow]
+    exact h.neg
 
 end Field
 

@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Neg
 
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.LinearAlgebra.End.DiagonalAction
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
+import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -41,6 +45,8 @@ and a factor `s_z`, so the comparison is compatible with the integral forms.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsSignAction`: sign operators for an algebra map out of the
   quantized enveloping algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.signComparison`: the comparison map.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSign`: the operators acting by `(-1)^⟨λ, y⟩` on the
+  weight space of weight `λ` of a type-1 weight module.
 
 ## Main results
 
@@ -52,6 +58,11 @@ and a factor `s_z`, so the comparison is compatible with the integral forms.
 * `TauCeti.QuantizedEnvelopingAlgebra.signComparison_quantumDividedPower_e`,
   `signComparison_quantumDividedPower_f`, `signComparison_toralBinomial`,
   `signComparison_simpleToralBinomial`: the values on the generators of the integral form.
+* `TauCeti.QuantizedEnvelopingAlgebra.isSignAction_weightSign`: the operators `weightSign` are sign
+  operators, so the algebra at `-q` acts on every type-1 weight module at `q`, when `q` is nonzero
+  and not a root of unity.
+* `TauCeti.QuantizedEnvelopingAlgebra.signComparison_weightSign_k_apply`: this action has the same
+  weight spaces, with `K_y` acting by `(-q)^⟨λ, y⟩`.
 
 ## References
 
@@ -217,10 +228,14 @@ variable {ρ : QuantizedEnvelopingAlgebra D q →ₐ[K] A} (h : IsSignAction ρ 
   (C : (diagramGraph D.cartan).Coloring Bool)
 
 omit [DecidableEq ι] in
+/-- `SymmetrizableDatum.cartan_apply_eq_zero_of_color_eq` for the matrix `D.cartan`. -/
 private theorem cartan_eq_zero_of_color_eq {i j : ι} (hij : i ≠ j) (hC : C i = C j) :
     D.cartan i j = 0 := by
-  by_contra h0
-  exact C.valid (diagramGraph_adj.2 ⟨hij, h0, fun h1 => h0 ((D.cartan_eq_zero_iff i j).2 h1)⟩) hC
+  have h (A : Matrix ι ι ℤ) (hA : D.toSymmetrizableDatum.cartan = A)
+      (c : (diagramGraph A).Coloring Bool) (hc : c i = c j) : A i j = 0 := by
+    subst hA
+    exact D.toSymmetrizableDatum.cartan_apply_eq_zero_of_color_eq c hij hc
+  exact h _ D.toSymmetrizableDatum_cartan C hC
 
 omit [DecidableEq ι] in
 private theorem even_pairing_signTorus (b : Bool) (i : ι) :
@@ -517,5 +532,76 @@ theorem signComparison_simpleToralBinomial (i : ι) (m : ℕ) :
   rfl
 
 end Tuple
+
+/-! ### Type-1 weight modules -/
+
+section WeightModule
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+open scoped Classical in
+private theorem IsTypeOneWeightModule.isInternal (hM : IsTypeOneWeightModule D q M)
+    (hq : IsGenericQuantumParameter q) : DirectSum.IsInternal (weightSpace D q M) :=
+  (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).2
+    ⟨iSupIndep_weightSpace hq, isTypeOneWeightModule_iff.1 hM⟩
+
+open scoped Classical in
+/-- The sign operators of a type-1 weight module at a parameter `q` which is nonzero and not a root
+of unity: `s_y` acts by `(-1)^⟨λ, y⟩` on the weight space of weight `λ`. -/
+def weightSign (hM : IsTypeOneWeightModule D q M) (hq : IsGenericQuantumParameter q) :
+    Multiplicative Y →* Module.End K M :=
+  ((hM.isInternal hq).diagonalAlgHom : (X → K) →* Module.End K M).comp
+    { toFun := fun y lam => (-1) ^ D.pairing lam y.toAdd
+      map_one' := by ext; simp
+      map_mul' := fun y z => by ext; simp [zpow_add₀ (neg_ne_zero.2 (one_ne_zero (α := K)))] }
+
+variable (hM : IsTypeOneWeightModule D q M) (hq : IsGenericQuantumParameter q)
+
+/-- `s_y` acts by `(-1)^⟨λ, y⟩` on the weight space of weight `λ`. -/
+theorem weightSign_apply_of_mem {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (y : Y) :
+    weightSign hM hq (.ofAdd y) m = (-1 : K) ^ D.pairing lam y • m := by
+  classical
+  exact (hM.isInternal hq).diagonalAlgHom_apply_of_mem _ hm
+
+/-- The operators acting by `(-1)^⟨λ, y⟩` on the weight space of weight `λ` are sign operators for
+the action of the quantized enveloping algebra on a type-1 weight module. -/
+theorem isSignAction_weightSign :
+    IsSignAction (Algebra.lsmul K K M : QuantizedEnvelopingAlgebra D q →ₐ[K] Module.End K M)
+      (weightSign hM hq) := by
+  have hne : (-1 : K) ≠ 0 := neg_ne_zero.2 one_ne_zero
+  have htop := isTypeOneWeightModule_iff.1 hM
+  refine ⟨fun y => ?_, fun i y => ?_, fun i y => ?_, fun y z => ?_⟩ <;>
+    refine Submodule.hom_ext_of_iSup_eq_top htop fun lam m hm => ?_
+  · simp only [mul_apply_eq_comp, one_apply_eq_self, map_smul,
+      weightSign_apply_of_mem hM hq hm, smul_smul, ← mul_zpow, neg_mul_neg, one_mul, one_zpow,
+      one_smul]
+  · simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul, Algebra.lsmul_coe,
+      weightSign_apply_of_mem hM hq hm, smul_smul,
+      weightSign_apply_of_mem hM hq (e_smul_mem_weightSpace hm i)]
+    rw [map_add, LinearMap.add_apply, zpow_add₀ hne, mul_comm]
+  · simp only [mul_apply_eq_comp, LinearMap.smul_apply, map_smul, Algebra.lsmul_coe,
+      weightSign_apply_of_mem hM hq hm, smul_smul,
+      weightSign_apply_of_mem hM hq (f_smul_mem_weightSpace hm i)]
+    congr 1
+    rw [map_sub, LinearMap.sub_apply, ← zpow_add₀ hne]
+    exact neg_one_zpow_congr ⟨-D.pairing (D.root i) y, by ring⟩
+  · simp only [mul_apply_eq_comp, map_smul, Algebra.lsmul_coe,
+      weightSign_apply_of_mem hM hq hm, mem_weightSpace.1 hm z]
+    exact smul_comm _ _ m
+
+/-- Under the action of the quantized enveloping algebra at `-q` on a type-1 weight module at `q`,
+the element `K_y` acts by `(-q)^⟨λ, y⟩` on the weight space of weight `λ`: weight spaces keep their
+weights, and the module has type 1 at `-q`. -/
+theorem signComparison_weightSign_k_apply (C : (diagramGraph D.cartan).Coloring Bool)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (y : Y) :
+    signComparison (isSignAction_weightSign hM hq) C hgen (k D (-q) y) m =
+      (-q) ^ D.pairing lam y • m := by
+  rw [signComparison_k, mul_apply_eq_comp, weightSign_apply_of_mem hM hq hm, map_smul,
+    show Algebra.lsmul K K M (k D q y) m = k D q y • m from rfl, mem_weightSpace.1 hm, smul_smul,
+    ← mul_zpow, neg_one_mul]
+
+end WeightModule
 
 end TauCeti.QuantizedEnvelopingAlgebra
