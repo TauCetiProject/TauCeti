@@ -194,7 +194,7 @@ noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSub
 /-- `v.dominantDiagChar χ` is `χ` applied to the tuple of diagonal entries. -/
 theorem dominantDiagChar_eq_comp (χ : (m → Rˣ) →* H) :
     v.dominantDiagChar χ = χ.comp (v.dominantDiagEntries m) :=
-  rfl
+  (rfl)
 
 /-- On a dominant diagonal matrix `Matrix.GeneralLinearGroup.diagonal t`, `v.dominantDiagChar χ`
 takes the value `χ t`. -/
