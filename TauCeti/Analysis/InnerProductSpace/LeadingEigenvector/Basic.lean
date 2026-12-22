@@ -32,6 +32,9 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
 * `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
   eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
+* `LinearMap.IsLeadingUnitEigenvector.mem_span_singleton_of_apply_eq_smul`: conversely, if the
+  leading unit eigenvector `u` is unique up to sign, every eigenvector for an eigenvalue at least
+  `⟪u, M u⟫` is a multiple of `u`.
 
 ## References
 
@@ -194,6 +197,33 @@ theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
   rcases abs_eq (zero_le_one' ℝ) |>.mp hn with h1 | h1
   · exact .inl (by rw [hy, h1, one_smul])
   · exact .inr (by rw [hy, h1, neg_one_smul])
+
+/-- If every leading unit eigenvector of `M` is `u` or `-u`, then the largest eigenvalue
+`⟪u, M u⟫` is simple and nothing exceeds it: every eigenvector of `M` for an eigenvalue at least
+`⟪u, M u⟫` is a multiple of `u`. Normalized, such an eigenvector is itself a leading unit
+eigenvector. -/
+theorem mem_span_singleton_of_apply_eq_smul (hu : M.IsLeadingUnitEigenvector u)
+    (huniq : ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u) {y : E} {μ : ℝ}
+    (hy : M y = μ • y) (hμ : ⟪u, M u⟫ ≤ μ) : y ∈ ℝ ∙ u := by
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact zero_mem _
+  have hy' : 0 < ‖y‖ := norm_pos_iff.mpr hy0
+  set z := ‖y‖⁻¹ • y
+  have hz : M.IsLeadingUnitEigenvector z := by
+    refine of_norm_eq_one_of_le (by simp [z, norm_smul, hy'.ne']) fun v ↦ ?_
+    have hzM : ⟪z, M z⟫ = μ := by
+      simp only [z, map_smul, hy, inner_smul_left, inner_smul_right, conj_trivial,
+        real_inner_self_eq_norm_sq]
+      field_simp
+    rw [hzM]
+    exact (hu.inner_self_apply_le v).trans (by gcongr)
+  have hzu : z ∈ ℝ ∙ u := by
+    rcases huniq z hz with h | h <;> rw [h]
+    · exact Submodule.mem_span_singleton_self u
+    · exact neg_mem (Submodule.mem_span_singleton_self u)
+  have hyz : y = ‖y‖ • z := by simp [z, smul_smul, hy'.ne']
+  rw [hyz]
+  exact Submodule.smul_mem _ _ hzu
 
 end IsLeadingUnitEigenvector
 
