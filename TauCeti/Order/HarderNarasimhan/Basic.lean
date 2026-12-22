@@ -422,10 +422,10 @@ private theorem degree_sub_le_of_semistable (hxy : x < y) (hs : D.Semistable x y
   refine ⟨by linarith, fun heq ↦ le_sup_left.trans (h3eq ?_).le⟩
   linarith
 
-/-- Degree bound along a Harder–Narasimhan series: from the `i`-th term on, the degree over `p i`
-is at most `μ` times the rank over `p i` for any `μ` above all later slopes, with equality only
-at `p i`. -/
-private theorem IsHNSeries.degree_sub_le_aux {D : RankDegree L 𝕜} {p : LTSeries L}
+/-- Degree bound along a Harder–Narasimhan series `p`: if every step from `p i` on has slope less
+than `μ`, then every `c ∈ [p i, p.last]` has degree over `p i` at most `μ` times its rank over
+`p i`, with equality only if `c = p i`. -/
+theorem IsHNSeries.degree_sub_le {D : RankDegree L 𝕜} {p : LTSeries L}
     (hp : D.IsHNSeries p) (i : Fin (p.length + 1)) (μ : 𝕜)
     (hμ : ∀ j : Fin p.length, i ≤ j.castSucc → D.slope (p j.castSucc) (p j.succ) < μ)
     (c : L) (hic : p i ≤ c) (hc : c ≤ p.last) :
@@ -462,7 +462,7 @@ theorem isMaxDestabilizing (hp : D.IsHNSeries p) (i : Fin p.length) :
   have hxy : p i.castSucc < p i.succ := p.strictMono Fin.castSucc_lt_succ
   have key (c : L) (hxc : p i.castSucc ≤ c) (hc : c ≤ p.last) :=
     degree_sub_le_of_semistable D hxy (hp.semistable i) (p.monotone (Fin.le_last _))
-      (hp.degree_sub_le_aux i.succ _ fun j hj ↦ hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hj))
+      (hp.degree_sub_le i.succ _ fun j hj ↦ hp.strictAnti_slope (Fin.succ_le_castSucc_iff.1 hj))
       hxc hc
   refine ⟨hxy, p.monotone (Fin.le_last _), fun e hxe he ↦ ?_, fun e hxe he hse ↦ ?_⟩
   · exact (D.slope_le_iff hxe).2 (key e hxe.le he).1

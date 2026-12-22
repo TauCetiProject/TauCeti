@@ -473,25 +473,17 @@ theorem coord_symm_apply (v : ℤ × ℤ) : T.coord.symm v = v.1 • T.basis 0 +
   rw [← Int.cast_smul_eq_zsmul ℤ v.1 (T.basis 0), ← Int.cast_smul_eq_zsmul ℤ v.2 (T.basis 1)]
   simp [coord, Basis.equivFun_symm_apply, Fin.sum_univ_two]
 
-/-- The first basis vector `μ` of a framing is primitive. -/
-theorem isPrimitive_basis_zero : IsPrimitive (T.basis 0) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_zero]; exact isPrimitive_prod_one_zero)
-
-/-- The second basis vector `λ` of a framing is primitive. -/
-theorem isPrimitive_basis_one : IsPrimitive (T.basis 1) :=
-  T.coord.isPrimitive_iff.mp (by rw [T.coord_basis_one]; exact isPrimitive_prod_zero_one)
-
 /-- The meridian slope `μ = basis 0` of the framing. -/
-noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) T.isPrimitive_basis_zero
+noncomputable def meridian : Slope T.H := Slope.mk (T.basis 0) (T.basis.isPrimitive 0)
 
 /-- The meridian slope is the slope of the first basis vector `μ` of the framing. -/
-theorem meridian_def : T.meridian = Slope.mk (T.basis 0) T.isPrimitive_basis_zero := (rfl)
+theorem meridian_def : T.meridian = Slope.mk (T.basis 0) (T.basis.isPrimitive 0) := (rfl)
 
 /-- The longitude slope `λ = basis 1` of the framing. -/
-noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) T.isPrimitive_basis_one
+noncomputable def longitude : Slope T.H := Slope.mk (T.basis 1) (T.basis.isPrimitive 1)
 
 /-- The longitude slope is the slope of the second basis vector `λ` of the framing. -/
-theorem longitude_def : T.longitude = Slope.mk (T.basis 1) T.isPrimitive_basis_one := (rfl)
+theorem longitude_def : T.longitude = Slope.mk (T.basis 1) (T.basis.isPrimitive 1) := (rfl)
 
 /-- The framing-dependent value `p / q ∈ ℚ ∪ {∞}` of a slope: the ratio of its `(μ, λ)`-coordinates.
 Different framings give different values, which is why this is an operation of the framing rather
