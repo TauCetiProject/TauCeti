@@ -111,9 +111,7 @@ scalars from `ℤ[v, v⁻¹]`. -/
 theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i • m = 0) {x : U}
     (hx : x ∈ integralFormPositive D K) :
     ∃ a : ℤ[T;T⁻¹], x • m = algebraMap ℤ[T;T⁻¹] K a • m := by
-  suffices integralFormPositive D K ≤ scalarSubalgebra m from this hx
-  rw [integralFormPositive_def, Algebra.adjoin_le_iff]
-  rintro _ ⟨⟨i, n⟩, rfl⟩
+  refine integralFormPositive_le_iff (S := scalarSubalgebra m) |>.mpr (fun i n => ?_) hx
   rcases n with _ | n
   · exact ⟨1, by simp⟩
   · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul (hm i) n _⟩

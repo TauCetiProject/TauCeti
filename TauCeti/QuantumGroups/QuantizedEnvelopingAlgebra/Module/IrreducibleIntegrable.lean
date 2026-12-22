@@ -676,16 +676,6 @@ theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
     laurentEval_laurentQuantumInteger (by simpa using hqi), Units.val_pow_eq_pow_val,
     Units.val_mk0, ← D.coweight_def] at h
 
-/-- For `λ` dominant, `qᵢ = q^(dᵢ)` generic and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`,
-are nonzero. -/
-theorem f_pow_smul_highestVector_ne_zero {i : ι}
-    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hlam : D.IsDominant lam) {n : ℕ}
-    (hn : D.coweight lam i = n) {j : ℕ} (hj : j ≤ n) :
-    f D q i ^ j • highestVector D q lam ≠ 0 :=
-  f_pow_smul_ne_zero i hgen highestVector_mem_weightSpace (e_smul_highestVector i)
-    (highestVector_ne_zero ((pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp hgen.ne_zero) hlam)
-    (by rw [← D.coweight_def, hn]; exact_mod_cast hj)
-
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
 linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
 theorem linearIndependent_f_pow_smul_highestVector (hq : IsGenericQuantumParameter q)
