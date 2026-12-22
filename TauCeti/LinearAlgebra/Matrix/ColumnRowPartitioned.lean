@@ -61,6 +61,15 @@ a combination of the gradients of the equations.
   a Gram matrix of `(F | p)` with an added block has a unit determinant.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
+* `TauCeti.standardFrameMatrix`: the matrix whose row `k` is the standard basis vector at `i k`, for
+  example `(1 0)`.
+
+## Attribution
+
+`TauCeti.standardFrameMatrix` is adapted from `New.Rows.standardFrame` in
+`grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
+at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -234,3 +243,25 @@ theorem mulVec_surjective_fromRows_replicateRow_iff [Fintype m] {A : Matrix m n 
 end Field
 
 end Matrix
+
+namespace TauCeti
+
+variable {R p L : Type*} [DecidableEq L] [Zero R] [One R]
+
+/-- The standard frame for a map `i : p → L`: the `p × L` matrix whose row `k` is the standard basis
+vector at `i k`. For `i` the left half of a splitting `p ⊕ N ≃ L`, it is the frame `(1 0)`. -/
+def standardFrameMatrix (i : p → L) : Matrix p L R :=
+  (1 : Matrix L L R).submatrix i id
+
+/-- Unfolding lemma for `TauCeti.standardFrameMatrix`. -/
+theorem standardFrameMatrix_def (i : p → L) :
+    (standardFrameMatrix i : Matrix p L R) = (1 : Matrix L L R).submatrix i id :=
+  (rfl)
+
+/-- The entry `(k, c)` of the standard frame is `1` if `c = i k` and `0` otherwise. -/
+@[simp]
+theorem standardFrameMatrix_apply (i : p → L) (k : p) (c : L) :
+    (standardFrameMatrix i : Matrix p L R) k c = if i k = c then 1 else 0 :=
+  Matrix.one_apply
+
+end TauCeti

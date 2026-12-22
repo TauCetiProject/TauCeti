@@ -36,6 +36,8 @@ defined via `MvPolynomial.blockLinearForm`.
   `TauCeti.familyMvPolynomialSubst_rename`, `TauCeti.familyMvPolynomialSubst_comp`,
   `TauCeti.aeval_familyMvPolynomialSubst`: bridges, matrix image, functoriality, and evaluation of
   `familyMvPolynomialSubst`.
+* `TauCeti.familyMvPolynomialSubst_submatrix_X`: the action on an indeterminate when the rows and
+  columns are read through bijections.
 
 ## Provenance
 
@@ -106,6 +108,25 @@ theorem familyMvPolynomialSubst_X [Fintype N] [Fintype L]
   rw [familyMvPolynomialSubst_eq_aeval_blockLinearForm, aeval_X, blockLinearForm_apply,
     mul_mul_apply_eq_sum_kronecker_transpose]
   simp [mvPolynomialX_apply]
+
+/-- Read the rows through `j : n ≃ N` and the columns through `f : q ≃ L`, and let `Y_τ` be the
+variable matrix with entries `X (τ, j r, f c)`. For matrices `A τ` on `n` and `B τ` on `q`, the
+substitution by their reindexings along `j` and `f` sends `X (τ, j r, f c)` to the entry `(r, c)` of
+`A τ * Y_τ * B τ`. -/
+theorem familyMvPolynomialSubst_submatrix_X {n q : Type*} [Fintype n] [Fintype q] [Fintype N]
+    [Fintype L] (A : Φ → Matrix n n R) (B : Φ → Matrix q q R) (j : n ≃ N) (f : q ≃ L) (τ : Φ)
+    (r : n) (c : q) :
+    familyMvPolynomialSubst (fun τ ↦ (A τ).submatrix j.symm j.symm)
+        (fun τ ↦ (B τ).submatrix f.symm f.symm) (X (τ, j r, f c)) =
+      ((A τ).map C * (of fun r c ↦ X (τ, j r, f c)) * (B τ).map C :
+        Matrix n q (MvPolynomial (Φ × N × L) R)) r c := by
+  have hX : (mvPolynomialX N L R).map (rename (Prod.mk τ)) =
+      (of fun r c ↦ (X (τ, j r, f c) : MvPolynomial (Φ × N × L) R)).submatrix j.symm f.symm := by
+    ext
+    simp [mvPolynomialX_apply]
+  rw [familyMvPolynomialSubst_X, hX, ← submatrix_map, ← submatrix_map, submatrix_mul_equiv,
+    submatrix_mul_equiv]
+  simp
 
 /-- `familyMvPolynomialSubst A B` sends the block-`τ` generic variable matrix to
 `A τ * X_τ * B τ`. -/
