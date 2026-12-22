@@ -55,7 +55,7 @@ theorem eLpNorm_sum_phase_smul_sum_Ico_haarBlockGenerator_smul_le
       haarFun j x • c i j) p μ := by
   classical
   choose t ht he using fun i ↦
-    sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
+    exists_sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
   have hb := hε.eLpNorm_sum_mul_smul_le
     (fun i ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j)
     (c := fun i ↦ (t i : ℂ)) (fun i ↦ by simpa using ht i) hp

@@ -180,7 +180,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- On a block contained in one dyadic partition, a bounded Haar block shift is a
 pointwise real contraction of the corresponding Haar block. The scalar is common to
 all vector coefficients because at most one parent cell contributes. -/
-theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
+theorem exists_sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (hm : 0 < m) (hn : n ≤ 2 * m)
     (c : ℕ → E) (x : I) :
     ∃ t : ℝ, |t| ≤ 1 ∧
@@ -237,7 +237,7 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Finty
   intro x
   simp only [eNorm_eq_self]
   choose t ht he using fun i ↦
-    sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
+    exists_sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
   have hp' : 1 ≤ p.toReal := by exact_mod_cast ENNReal.toReal_mono hp_top hp
   rw [← ENNReal.ofReal_toReal hp_top]
   simp_rw [eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment (by positivity : 0 < p.toReal)]
