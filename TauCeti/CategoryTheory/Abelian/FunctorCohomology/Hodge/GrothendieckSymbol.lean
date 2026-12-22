@@ -265,8 +265,9 @@ map of `f` (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). -/
 def tupleMap (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) : R ⟶ 𝔸ₕ d :=
   (e.natTransEquiv (𝔸ₕ d)).symm f
 
-/-- The `i`-th entry of `tupleMap e f` at a point `σ` of `R` is the image of `f i` under `σ`. -/
-@[simp]
+/-- The `i`-th entry of `tupleMap e f` at a point `σ` of `R` is the image of `f i` under `σ`.
+Not `@[simp]`: `simp` first unfolds the codomain `𝔸ₕ d` through `Functor.comp_obj` and
+`opOp_obj`. -/
 lemma tupleMap_app_apply (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
     {X : HodgePair.{u} k} (x : R.obj X) (i : Fin d) :
     (tupleMap e f).app X x i = (sqZeroExt.map (e.homEquiv.symm x)).hom (f i) :=
