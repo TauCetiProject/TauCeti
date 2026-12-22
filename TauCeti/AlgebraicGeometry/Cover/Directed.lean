@@ -61,9 +61,10 @@ def openCoverOfIsBasis : S.OpenCover :=
 /-- The image of the member of the cover indexed by `U` is `U`. -/
 @[simp]
 theorem opensRange_openCoverOfIsBasis_f (U : (openCoverOfIsBasis hP).I₀) :
-    ((openCoverOfIsBasis hP).f U).opensRange = U.val := by
-  rw [openCoverOfIsBasis_f]
-  exact U.val.opensRange_ι
+    ((openCoverOfIsBasis hP).f U).opensRange = U.val :=
+  -- The map of the cover at `U` is `U.val.ι` by `openCoverOfIsBasis_f`, which cannot be rewritten
+  -- because its source object also occurs in `Hom.opensRange`.
+  U.val.opensRange_ι
 
 /-- The members of a basis are ordered by inclusion. -/
 instance instPreorderOpenCoverOfIsBasis : Preorder (openCoverOfIsBasis hP).I₀ :=
