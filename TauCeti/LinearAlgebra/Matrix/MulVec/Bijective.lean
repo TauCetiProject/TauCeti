@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
@@ -96,17 +97,10 @@ acts injectively.** -/
 theorem mulVec_injective_iff_bijective_of_card_eq [Fintype m] [Fintype n] {K : Type*} [Field K]
     {M : Matrix m n K} (hcard : Fintype.card m = Fintype.card n) :
     Function.Injective M.mulVec ↔ Function.Bijective M.mulVec := by
-  classical
-  -- Reindex the columns by `m`: the square `M.submatrix id e` sends `v` to `M (v ∘ e.symm)`.
-  set e := Fintype.equivOfCardEq hcard
-  have hM' : (M.submatrix id e).mulVec = M.mulVec ∘ fun v ↦ v ∘ e.symm :=
-    funext fun v ↦ submatrix_mulVec_equiv M v id e
-  have he : Function.Bijective fun v : m → K ↦ v ∘ e.symm := (e.arrowCongr (.refl K)).bijective
   refine ⟨fun h ↦ ⟨h, ?_⟩, fun h ↦ h.1⟩
-  have hsq : Function.Surjective (M.submatrix id e).mulVec :=
-    mulVec_surjective_iff_isUnit.2 (mulVec_injective_iff_isUnit.1 (hM' ▸ h.comp he.1))
-  rw [hM'] at hsq
-  exact .of_comp hsq
+  -- Injective and surjective agree for a linear map between spaces of equal dimension.
+  rw [← coe_mulVecLin] at h ⊢
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp [hcard])).1 h
 
 /-- **A two-sided inverse of a matrix joining only equal degrees joins only equal degrees.** Give
 the indices of `m` and `n` degrees `gm` and `gn`. If every nonzero entry `A i j` has

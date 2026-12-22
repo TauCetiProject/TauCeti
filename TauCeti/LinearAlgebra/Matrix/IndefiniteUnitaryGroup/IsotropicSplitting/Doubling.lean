@@ -159,6 +159,7 @@ theorem mem_lagrangian_graph_iff {v : n ⊕ n → R} :
 
 /-- **The graph determines the matrix**: the Lagrangians of the graph splittings of `δ` and `δ'`
 are equal exactly when `δ = δ'`. -/
+@[simp]
 theorem lagrangian_graph_inj {δ' : Matrix n n R} (hδ' : star δ' * J * δ' = J) :
     CompleteSplitting.lagrangian (graph hJ hJu 1 hδ) =
       CompleteSplitting.lagrangian (graph hJ hJu 1 hδ') ↔ δ = δ' := by
@@ -203,7 +204,8 @@ theorem exists_lagrangian_graph_eq_iff (hJ : J.IsHermitian) (hJu : IsUnit J)
       exact ⟨c, by rw [mulVecLin_apply, hk, fromRows_mulVec]⟩)
   -- `K₂` is injective: `K₂ c = 0` puts `(K₁ c, 0)` in `L`, so `k c = 0`, and `k` has a left
   -- inverse.
-  have hinj : Function.Injective K₂.mulVecLin := by
+  have hinj : Function.Injective K₂.mulVec := by
+    rw [← coe_mulVecLin]
     refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
     rw [mulVecLin_apply] at hc
     have h₁ : K₁ *ᵥ c = 0 := h (K₁ *ᵥ c) (by simpa [hc] using hmem c)
@@ -227,7 +229,7 @@ theorem exists_lagrangian_graph_eq_iff (hJ : J.IsHermitian) (hJu : IsUnit J)
       _ = (K₂ * B)ᴴ * J * (K₂ * B) := by
           rw [hgram]
           simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = J := by rw [show K₂ * B = 1 from hB, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+      _ = J := by rw [hB, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
   -- `L` lies in the graph of `δ`, a Lagrangian, so they are equal.
   refine ⟨K₁ * B, hδ,
     (hL.eq_of_le (CompleteSplitting.isLagrangian_lagrangian _) fun v hv ↦ ?_).symm⟩

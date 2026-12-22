@@ -252,9 +252,10 @@ theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
   -- Take a complete splitting `Q` with Lagrangian `L`; its frame has coordinate
   -- `K₂ = lCoord (Q.k)` along `l`.
   obtain ⟨Q, hQ⟩ := hL.exists_completeSplitting_lagrangian_eq P.isHermitian P.isUnit
-  set K₂ := P.lCoord * Q.k
+  set K₂ := P.lCoord * Q.k with hK₂
   -- `K₂` is injective: `K₂ c = 0` puts `Q.k c` in the span of `k`, and `Q.k` has a left inverse.
-  have hinj : Function.Injective K₂.mulVecLin := by
+  have hinj : Function.Injective K₂.mulVec := by
+    rw [← coe_mulVecLin]
     refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
     rw [mulVecLin_apply, ← mulVec_mulVec] at hc
     have h₀ : Q.k *ᵥ c = 0 := by
@@ -276,7 +277,7 @@ theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
   set X := P.kCoord * (Q.k * B)
   have hQB : Q.k * B = P.l + P.k * X := by
     have := P.k_mul_kCoord_mul_add_l_mul_lCoord_mul (Q.k * B)
-    rw [← Matrix.mul_assoc P.lCoord, show P.lCoord * Q.k * B = 1 from hB, Matrix.mul_one] at this
+    rw [← Matrix.mul_assoc P.lCoord, ← hK₂, hB, Matrix.mul_one] at this
     rw [← this, add_comm]
   -- `X` is skew-hermitian, as `Q.k B` is isotropic.
   have hX : Xᴴ = -X := by
