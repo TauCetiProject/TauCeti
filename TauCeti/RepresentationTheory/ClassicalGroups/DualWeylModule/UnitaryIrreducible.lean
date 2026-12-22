@@ -307,7 +307,8 @@ theorem span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule {Φ : Type*} [
   have := Fintype.ofFinite Φ
   let W := multiDualWeylModule (n := n) ℂ N (fun τ s ↦ (μ τ).rowLen s)
   let B := multiStandardBasis ℂ N hμ
-  -- `prodGramPoly`, the basis coordinate map twisted by `prodGramMatrix`, turns the right action
+  -- `prodGramPoly`, multiplication by `prodGramMatrix` followed by the inverse of the basis
+  -- coordinate map, turns the right action
   -- `w ↦ w ᵥ* prodSchurMatrix μ uᵀ` into the left Schur action
   -- `v ↦ kroneckerPi (schurMatrix μ u) *ᵥ v` via `prodGramMatrix_mul_kroneckerPi_schurMatrix`.
   let φ := prodGramPoly ℂ N μ hμ

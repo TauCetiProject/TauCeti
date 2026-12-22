@@ -16,10 +16,10 @@ For a finite set of places `Φ`, numbers of letters `N τ` and of columns `n τ`
 the `R`-linear map `TauCeti.DualWeylModule.prodGramPoly R N μ hμ` sending a vector `ξ` of the
 multi-place Weyl module, indexed by families of semistandard tableaux, to its polynomial
 `P(ξ) = ∑ T, (G *ᵥ ξ) T • ∏ τ, b_{T τ}` in the variables `Σ τ, Fin (N τ) × Fin (n τ)`, where
-`b_{T τ}` is the standard bideterminant of `T τ` in the variables of the place `τ`. It is the
-coordinate map of the standard basis `TauCeti.DualWeylModule.multiStandardBasis` of the
-multi-place dual Weyl module, twisted by `G`. For one place it is
-`TauCeti.DualWeylModule.gramPoly`.
+`b_{T τ}` is the standard bideterminant of `T τ` in the variables of the place `τ`. It is
+multiplication by `G` followed by the map sending coordinates in the standard basis
+`TauCeti.DualWeylModule.multiStandardBasis` of the multi-place dual Weyl module to the polynomial
+with these coordinates. For one place it is `TauCeti.DualWeylModule.gramPoly`.
 
 ## Main definitions
 
@@ -54,7 +54,8 @@ noncomputable def prodGramPoly (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ)
   (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).subtype ∘ₗ
     (multiStandardBasis R N hμ).equivFun.symm.toLinearMap ∘ₗ (prodGramMatrix R N μ).mulVecLin
 
-/-- `prodGramPoly` is the coordinate map of `multiStandardBasis`, twisted by `prodGramMatrix`. -/
+/-- `prodGramPoly` is multiplication by `prodGramMatrix` followed by the inverse of the coordinate
+map `equivFun` of `multiStandardBasis`. -/
 theorem prodGramPoly_def (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     prodGramPoly R N μ hμ =
       (multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s).subtype ∘ₗ
