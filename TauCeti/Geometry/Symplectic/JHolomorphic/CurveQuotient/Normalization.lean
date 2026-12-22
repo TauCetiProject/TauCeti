@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.RiemannSurface
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
-import TauCeti.Geometry.Manifold.Infinite
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 

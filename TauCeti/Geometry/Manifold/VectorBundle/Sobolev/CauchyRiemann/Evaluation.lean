@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 import Mathlib.SetTheory.Cardinal.Embedding
-import TauCeti.Geometry.Manifold.Infinite
+import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
