@@ -32,9 +32,13 @@ and a statement modulo `ℓ`.
   of an endomorphism.
 * `CategoryTheory.ObjectProperty.prop_iff_exists_factorsThrough_pow_zsmul_id`: the statement for the
   powers of an integer.
+* `CategoryTheory.ObjectProperty.prop_of_trW_of_isNilpotent`: an object with a nilpotent
+  endomorphism whose cone is in `P` is in `P`.
 
 ## References
 
+* P. Balmer, *Spectra, spectra, spectra – tensor triangular spectra versus Zariski spectra of
+  endomorphism rings*, Algebr. Geom. Topol. 10 (2010), proof of Theorem 2.15.
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
   Theorem VIII.5.1, reduction at the start of the proof](https://arxiv.org/abs/2102.13459)
 -/
@@ -112,6 +116,19 @@ theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asH
   | succ n ih =>
     rw [pow_succ', End.mul_asHom] at h
     exact ih (h.of_comp_of_trW hf)
+
+/-- **Objects are built from the cone of a nilpotent endomorphism** (Balmer 2010, proof of
+Theorem 2.15). Let `P` be closed under fibres and retracts, for example a thick subcategory. If a
+nilpotent endomorphism `f` of `X` has its cone in `P`, then `X` is in `P`. -/
+theorem prop_of_trW_of_isNilpotent {X : C} {f : End X} (hf : P.trW f.asHom)
+    (hn : IsNilpotent f) : P X := by
+  obtain ⟨n, hn⟩ := hn
+  have : P.Nonempty := by
+    obtain ⟨Z, _, _, _, hZ⟩ := hf
+    exact ⟨Z, hZ⟩
+  refine (P.prop_iff_exists_factorsThrough_pow hf).2 ⟨n, ?_⟩
+  rw [hn, End.zero_asHom]
+  exact FactorsThrough.zero P X X
 
 /-- **Membership up to a power of an integer.** Let `X` be an object such that the cone of an
 integer `ℓ` on `X` is in `P`, where `P` is closed under fibres and retracts.

@@ -26,8 +26,9 @@ and it is positive definite when `Mᴴ M` is, in particular when `M` has indepen
 imaginary part `Im (Mᴴ M)`, the matrix of the symplectic form `Im ⟪·, ·⟫` on the columns,
 transforms by the same congruence. For a symmetric complex matrix `Ω`, the imaginary part is
 `Im Ω = (Ω - Ωᴴ) / 2i`, and the purely imaginary scalar matrix `i·1` has `(i·1)ᴴ = -(i·1)`. The
-real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, and if
-`X + i Y` is invertible then so is `X + s Y` for some real `s`.
+real and imaginary parts `X` and `Y` of a matrix `X + i Y` with real Gram matrix, in particular of
+a unitary matrix, satisfy `Xᵀ Y = Yᵀ X`, and if `X + i Y` is invertible then so is `X + s Y` for
+some real `s`.
 
 ## Main results
 
@@ -38,8 +39,10 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
 * `Matrix.conjTranspose_map_ofReal` and `Matrix.conjTranspose_map_ofReal_transpose`: on real
   matrices the complex adjoint acts as the transpose.
-* `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
-  unitary frame `X + i Y` satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
+* `Matrix.transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq`,
+  `Matrix.transpose_mul_eq_transpose_mul_of_mem_unitaryGroup`: the real and imaginary parts of a
+  frame `X + i Y` with real Gram matrix `(X + i Y)ᴴ (X + i Y)`, for instance a unitary frame,
+  satisfy `Xᵀ Y = Yᵀ X`, so the frame spans a Lagrangian.
 * `Matrix.IsHermitian.map_ofReal`: a real symmetric matrix is Hermitian.
 * `Matrix.IsHermitian.map_re_map_ofReal`: a Hermitian symmetric complex matrix is real.
 * `Matrix.map_im_map_ofReal_of_transpose_eq`: for a symmetric complex matrix `Ω`, the complex
@@ -58,6 +61,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   complex vector separately.
 * `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
   sup norm of the real parts of a complex vector by at most `‖A‖`.
+* `Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec`: the complexification of an injective real
+  matrix `A` satisfies `‖z‖ ≤ c ‖A *ᵥ z‖` for some constant `c`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
   matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
@@ -141,21 +146,31 @@ theorem conjTranspose_map_ofReal_transpose (X : Matrix m n ℝ) :
     (Xᵀ.map ((↑) : ℝ → ℂ))ᴴ = X.map ((↑) : ℝ → ℂ) := by
   rw [conjTranspose_map_ofReal, ← transpose_map, transpose_transpose]
 
+/-- **A frame with real Gram matrix spans a Lagrangian.** If the Gram matrix `(X + i Y)ᴴ (X + i Y)`
+of the columns of `X + i Y`, with `X` and `Y` real, is real, then `Xᵀ Y = Yᵀ X`: the imaginary part
+of the Gram matrix is `Xᵀ Y - Yᵀ X`. -/
+theorem transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq [Fintype n]
+    {X Y N : Matrix n n ℝ}
+    (h : (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ))ᴴ *
+      (X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ)) = N.map (↑)) :
+    Xᵀ * Y = Yᵀ * X := by
+  ext i j
+  have h₂ := congrArg Complex.im (congrFun (congrFun h i) j)
+  simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.map_apply, Complex.im_sum, Complex.ofReal_im] at h₂
+  simp only [Matrix.mul_apply, transpose_apply]
+  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+  simpa [Complex.mul_im, sub_eq_add_neg] using h₂
+
 /-- **A unitary frame spans a Lagrangian.** If `X + i Y` is unitary, with `X` and `Y` real, then
 `Xᵀ Y = Yᵀ X`. -/
 theorem transpose_mul_eq_transpose_mul_of_mem_unitaryGroup [Fintype n] [DecidableEq n]
     {X Y : Matrix n n ℝ}
     (h : X.map ((↑) : ℝ → ℂ) + Complex.I • Y.map ((↑) : ℝ → ℂ) ∈ unitaryGroup n ℂ) :
-    Xᵀ * Y = Yᵀ * X := by
-  have h₁ := mem_unitaryGroup_iff'.1 h
-  ext i j
-  have h₂ := congrArg Complex.im (congrFun (congrFun h₁ i) j)
-  rw [Matrix.one_apply] at h₂
-  simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.map_apply, Complex.im_sum] at h₂
-  simp only [Matrix.mul_apply, transpose_apply]
-  rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
-  simpa [Complex.mul_im, apply_ite, sub_eq_add_neg] using h₂
+    Xᵀ * Y = Yᵀ * X :=
+  transpose_mul_eq_transpose_mul_of_conjTranspose_mul_self_eq (N := 1) <| by
+    rw [map_ofReal_one, ← star_eq_conjTranspose]
+    exact mem_unitaryGroup_iff'.1 h
 
 /-- A real symmetric matrix is Hermitian as a complex matrix. -/
 theorem IsHermitian.map_ofReal {A : Matrix n n ℝ} (hA : A.IsHermitian) :
@@ -233,6 +248,21 @@ theorem norm_re_map_ofReal_mulVec_le [Fintype m] [Fintype n] (A : Matrix m n ℝ
     {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
   rw [← mulVec_re]
   exact (linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` whose linear map is injective is
+bounded below: there is `c ≥ 0` with `‖z‖ ≤ c ‖A *ᵥ z‖` for the sup norms. A left inverse `B` of
+`A` stays a left inverse after complexification, and `c` is the `L∞` operator norm of `B`. -/
+theorem exists_norm_le_mul_norm_map_ofReal_mulVec [Fintype m] [Fintype n] {A : Matrix m n ℝ}
+    (hA : Function.Injective A.mulVec) :
+    ∃ c : ℝ, 0 ≤ c ∧ ∀ z : n → ℂ, ‖z‖ ≤ c * ‖A.map ((↑) : ℝ → ℂ) *ᵥ z‖ := by
+  classical
+  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
+  have hBA : LinearMap.toMatrix' g * A = 1 := by
+    have := LinearMap.toMatrix'_comp g A.mulVecLin
+    rwa [hg, LinearMap.toMatrix'_id, toMatrix'_mulVecLin, eq_comm] at this
+  refine ⟨‖(LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)‖, norm_nonneg _, fun z ↦ ?_⟩
+  have h := linfty_opNorm_mulVec ((LinearMap.toMatrix' g).map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
+  rwa [map_ofReal_mulVec_map_ofReal_mulVec, hBA, map_ofReal_one, one_mulVec] at h
 
 end linftyOp
 

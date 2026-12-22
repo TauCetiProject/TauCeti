@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -31,6 +32,8 @@ a field embedding, carries it to the vector of the image.
 
 * `TauCeti.unitVector_mul`, `TauCeti.unitVector_inv` and `TauCeti.unitVector_div`: the vector is
   additive on nonzero elements.
+* `TauCeti.unitVector_neg`: the vector does not see signs, `u(-x) = u(x)`.
+* `TauCeti.unitVector_one_sub_inv`: in a field, `u(1 - 1/a) = u(1 - a) - u(a)`.
 * `TauCeti.baseChange_unitVector`: compatibility with homomorphisms of groups with zero.
 
 ## References
@@ -90,6 +93,28 @@ theorem unitVector_inv (x : G₀) : unitVector x⁻¹ = -unitVector x := by
 theorem unitVector_div {x y : G₀} (hx : x ≠ 0) (hy : y ≠ 0) :
     unitVector (x / y) = unitVector x - unitVector y := by
   rw [div_eq_mul_inv, unitVector_mul hx (inv_ne_zero hy), unitVector_inv, sub_eq_add_neg]
+
+/-- The vector does not see signs: `u(-x) = u(x)`, since `-1` is a torsion unit. At `0` both
+sides vanish. -/
+@[simp]
+theorem unitVector_neg [HasDistribNeg G₀] (x : G₀) : unitVector (-x) = unitVector x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hx' : -x ≠ 0 := fun h ↦ hx (by rw [← neg_neg x, h, neg_zero])
+  have h := unitVector_mul hx' hx'
+  rw [neg_mul_neg, unitVector_mul hx hx, ← two_smul ℚ, ← two_smul ℚ] at h
+  exact ((IsUnit.mk0 (2 : ℚ) two_ne_zero).smul_left_cancel.1 h).symm
+
+/-- In a field, `u(1 - 1/a) = u(1 - a) - u(a)`, since `1 - 1/a = -(1 - a)/a`; at `a = 0` and
+`a = 1` both sides vanish. -/
+theorem unitVector_one_sub_inv {F : Type*} [Field F] (a : F) :
+    unitVector (1 - a⁻¹) = unitVector (1 - a) - unitVector a := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  rcases eq_or_ne a 1 with rfl | ha1
+  · simp
+  rw [show 1 - a⁻¹ = -(1 - a) / a by rw [neg_sub, sub_div, div_self ha, one_div],
+    unitVector_div (neg_ne_zero.2 (sub_ne_zero.2 ha1.symm)) ha, unitVector_neg]
 
 /-- A homomorphism of groups with zero `f`, for instance a field embedding, carries the vector of
 `x` to the vector of `f x` under the map `ℚ ⊗ G₀ˣ → ℚ ⊗ H₀ˣ` it induces on units. -/

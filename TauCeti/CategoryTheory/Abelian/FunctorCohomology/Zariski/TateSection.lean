@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.Grp.TateSection
+public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 import TauCeti.Algebra.Category.Grp.Preadditive
 
@@ -29,6 +30,12 @@ proved in `TauCeti.Algebra.Category.Grp.TateSection`: its kernel vanishes and it
 Zariski-locally zero, so Zariski excision (`CategoryTheory.isExtEquivFor_of_isZariskiLocallyZero`)
 applies.
 
+Consequently every functor `M` killed by `n` with Zariski descent for `ι` carries a unique action
+`μ_M : M ⊗ 𝕋 ⟶ M` of the Tate module, a retraction of `s ↦ s ⊗ₜ ε`
+(`CategoryTheory.Functor.existsUnique_tensorSectionNatTrans_app_comp_eq_id`), and every class in
+`Extᵏ(K, M)` from a functor `K` killed by `n` commutes with these actions
+(`CategoryTheory.Functor.mk₀_comp_eq_mapExactFunctor_comp_mk₀_of_tateSectionOfCyclotomic`).
+
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
@@ -36,7 +43,10 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 `src/Lib/Cohomology/ProjectiveLine/ChernClass.lean`
 (`New.Variety.isCohomEquiv_tensorPoint_tateGen`), generalized from functors to tests over an
 absolutely integrally closed local ring with `n` invertible to arbitrary ring-valued functors whose
-localizations at maximal ideals are domains in which `n` is nonzero.
+localizations at maximal ideals are domains in which `n` is nonzero. The action of the Tate module
+and its commutation with classes are adapted from `New.Variety.TorsionCoeff.tateAction` and
+`New.Variety.TorsionCoeff.tateAction_comm` in the same file, as in
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`, for a single category `C`.
 -/
 
 public section
@@ -96,5 +106,48 @@ theorem isExtEquivFor_tensorSectionNatTrans_tateSectionOfCyclotomic
     rw [← NatTrans.naturality_apply (cokernel.π α)]
     exact (congrArg ((cokernel.π α).app d) hs).symm.trans
       (NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d s)
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+  (hdom : ∀ (c : C) (m : Ideal (ι.obj c)) [m.IsMaximal], IsDomain (Localization.AtPrime m))
+  (hn : ∀ (c : C) (m : Ideal (ι.obj c)) [m.IsMaximal], (n : Localization.AtPrime m) ≠ 0)
+
+include hdom hn in
+/-- Let `ε` be a compatible family of cyclotomic systems of roots of unity of order `n` along
+`ι`, such that every localization of every `ι.obj c` at a maximal ideal is a domain in which `n` is
+nonzero. If `M` is killed by `n` and has Zariski descent for `ι`, there is a unique morphism
+`μ : M ⊗ 𝕋 ⟶ M` whose composite with `s ↦ s ⊗ₜ ε` is the identity of `M`: the action of the Tate
+module `𝕋` on `M`. -/
+theorem existsUnique_tensorSectionNatTrans_app_comp_eq_id {M : C ⥤ AddCommGrpCat.{max u v w}}
+    (hM : HasZariskiDescent.{t} ι M) (hMn : ∀ (c : C) (s : M.obj c), n • s = 0) :
+    ∃! μ : ((objectwiseTensor C).flip.obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj M ⟶ M,
+      (tensorSectionNatTrans (ι.tateSectionOfCyclotomic ε hε_root)
+        (ι.tateSectionOfCyclotomic_naturality ε hε_nat hε_root)).app M ≫ μ = 𝟙 M := by
+  have h := isExtEquivFor_tensorSectionNatTrans_tateSectionOfCyclotomic ι ε hε_nat hε_root hdom hn
+    hM hMn
+  exact h.bijective_precomp.existsUnique (𝟙 M)
+
+include hdom hn in
+/-- Let `ε` be a compatible family of cyclotomic systems of roots of unity of order `n` along
+`ι`, such that every localization of every `ι.obj c` at a maximal ideal is a domain in which `n` is
+nonzero. Every class `T ∈ Extᵏ(K, M)`, from a functor `K` killed by `n` to a functor `M` with
+Zariski descent for `ι`, commutes with actions `μ_K`, `μ_M` of the Tate module `𝕋` (morphisms whose
+composites with `s ↦ s ⊗ₜ ε` are the identities): `μ_K` followed by `T` is `T ⊗ 𝕋` followed by
+`μ_M`. -/
+theorem mk₀_comp_eq_mapExactFunctor_comp_mk₀_of_tateSectionOfCyclotomic
+    {K M : C ⥤ AddCommGrpCat.{max u v w}} (hKn : ∀ (c : C) (s : K.obj c), n • s = 0)
+    (hM : HasZariskiDescent.{t} ι M)
+    {μK : ((objectwiseTensor C).flip.obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj K ⟶ K}
+    (hμK : (tensorSectionNatTrans (ι.tateSectionOfCyclotomic ε hε_root)
+        (ι.tateSectionOfCyclotomic_naturality ε hε_nat hε_root)).app K ≫ μK = 𝟙 K)
+    {μM : ((objectwiseTensor C).flip.obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj M ⟶ M}
+    (hμM : (tensorSectionNatTrans (ι.tateSectionOfCyclotomic ε hε_root)
+        (ι.tateSectionOfCyclotomic_naturality ε hε_nat hε_root)).app M ≫ μM = 𝟙 M)
+    {k : ℕ} (T : Abelian.Ext.{t} K M k) :
+    (Abelian.Ext.mk₀ μK).comp T (zero_add k) =
+      (T.mapExactFunctor ((objectwiseTensor C).flip.obj
+        (ι ⋙ CommRingCat.additiveUnits).tateFunctor)).comp (Abelian.Ext.mk₀ μM) (add_zero k) := by
+  have h := isExtEquivFor_tensorSectionNatTrans_tateSectionOfCyclotomic ι ε hε_nat hε_root hdom hn
+    hM hKn
+  exact Abelian.Ext.mk₀_comp_eq_mapExactFunctor_comp_mk₀ _ h hμK hμM T
 
 end CategoryTheory.Functor
