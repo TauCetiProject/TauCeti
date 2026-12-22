@@ -360,6 +360,15 @@ lemma pairing_root_simpleTorus_comm (i j : ι) :
     D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
   rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
 
+/-- `⟨αᵢ, ∑ cⱼdⱼhⱼ⟩ = ⟨∑ cⱼαⱼ, dᵢhᵢ⟩`: the symmetry of the pairing of simple roots with simple toral
+directions, for an integral combination of simple roots. -/
+lemma pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.pairing (Finsupp.linearCombination ℤ D.root c) (D.simpleTorus i) := by
+  have h : D.pairing (D.root i) ∘ D.simpleTorus = D.pairing.flip (D.simpleTorus i) ∘ D.root :=
+    funext fun j => D.pairing_root_simpleTorus_comm i j
+  rw [Finsupp.apply_linearCombination, h, ← Finsupp.apply_linearCombination, LinearMap.flip_apply]
+
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
   Finsupp.linearCombination ℕ D.simpleTorus ν
