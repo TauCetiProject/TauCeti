@@ -146,7 +146,6 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
 
 /-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
 coefficient at `u ^ d`. -/
-@[simp]
 theorem laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ)
     (d : ℤ) (n r : ℕ) :
     laurentEval u (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight d)
