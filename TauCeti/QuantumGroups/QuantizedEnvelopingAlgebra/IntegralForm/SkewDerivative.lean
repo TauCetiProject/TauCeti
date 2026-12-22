@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
-public import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
+import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
