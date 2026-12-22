@@ -14,11 +14,13 @@ public import TauCeti.Topology.Algebra.Module.LatticeTopology
 # The lattice topology on the localization of a finite module
 
 Let `f : M → V` be a localization of an `R`-module `M` at a submonoid `S` of `R`, and give `V`
-the lattice topology `TauCeti.latticeTopology S f`. In general the image of `M` need not be open
-and `V` need not be Hausdorff. This file shows that both hold once `M` is finitely generated and
-carries the `S`-adic topology, and that `V` then has the unique Hausdorff vector-space topology.
-The motivating case is `R = ℤ_ℓ`, `S` the powers of `ℓ` and `K = ℚ_ℓ`, for a finitely generated
-`ℓ`-adic cohomology group `M` with its `ℓ`-adic topology.
+the lattice topology `TauCeti.latticeTopology S f`. In general `V` need not be Hausdorff. This
+file shows that it is when the topology of `M` is at least as fine as the `S`-adic one, `M` is
+finite over a noetherian ring `R`, and some element of `S` lies in the Jacobson radical of `R`.
+If moreover `K` is a complete nontrivially normed field as below, then the lattice topology is the
+unique Hausdorff vector-space topology on `V` over `K`. The motivating case is `R = ℤ_ℓ`, `S`
+the powers of `ℓ` and `K = ℚ_ℓ`, for a finitely generated `ℓ`-adic cohomology group `M` with its
+`ℓ`-adic topology.
 
 The hypothesis on the topology of `M` is that the multiples `s • M` for `s ∈ S` are open, that is,
 the topology of `M` is at least as fine as the `S`-adic one. For a finite module over a
@@ -26,7 +28,7 @@ topological ring in which the ideals `s • R` are open, such as `ℤ_ℓ`, this
 topology (`IsModuleTopology.isOpen_smul_top`).
 
 * Under this hypothesis alone, the image `f M` is an open lattice
-  (`TauCeti.isOpenLattice_range`): for each `s ∈ S`, the `m` with `f m / s ∈ f M` contain `s • M`.
+  (`TauCeti.isOpenLattice_range`, in `TauCeti.Topology.Algebra.Module.LatticeTopology`).
 * If moreover `R` is noetherian, `M` is finite, and some `s ∈ S` lies in the Jacobson radical of
   `R` (for instance `ℓ` in `ℤ_ℓ`), then the lattice topology is Hausdorff
   (`TauCeti.t2Space_latticeTopology`): the open lattices `sⁿ • f M` meet in zero by Krull's
@@ -44,7 +46,6 @@ with the indiscrete topology, `s • M = M` is open for every `s ∈ S`, but the
 
 ## Main results
 
-* `TauCeti.isOpenLattice_range`: the image of `M` is an open lattice.
 * `TauCeti.t2Space_latticeTopology`: the lattice topology on the localization of a finite module
   is Hausdorff.
 * `TauCeti.isModuleTopology_latticeTopology`: it is the module topology over `K`.
@@ -65,23 +66,6 @@ namespace TauCeti
 variable {R M V : Type*} [CommRing R] {S : Submonoid R}
   [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
   [AddCommGroup V] [Module R V] {f : M →ₗ[R] V} [IsLocalizedModule S f]
-
-/-- **The image of `M` is an open lattice** in its localization `f : M → V` at `S`, provided the
-multiples `s • M` for `s ∈ S` are open in `M` (for instance for the `S`-adic topology). -/
-theorem isOpenLattice_range
-    (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M)) :
-    IsOpenLattice S f (LinearMap.range f) where
-  exists_smul_mem v := by
-    obtain ⟨⟨m, s⟩, rfl⟩ := IsLocalizedModule.mk'_surjective S f v
-    exact ⟨s, IsLocalizedModule.mk'_cancel' f m s ▸ LinearMap.mem_range_self f m⟩
-  isOpen_setOf_mk'_mem s := by
-    -- the submodule `{m | f m / s ∈ f M}` contains `s • M`, since `f (s • m) / s = f m`
-    rw [← IsLocalizedModule.coe_comap_mk'LinearMap]
-    refine Submodule.isOpen_mono (Submodule.smul_le.2 fun r hr m _ ↦ ?_) (hM s)
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
-    rw [Submodule.mem_comap, IsLocalizedModule.mk'LinearMap_apply, mul_smul, ← Submonoid.smul_def,
-      IsLocalizedModule.mk'_smul, IsLocalizedModule.mk'_cancel]
-    exact (LinearMap.range f).smul_mem a (LinearMap.mem_range_self f m)
 
 /-- **The lattice topology on the localization of a finite module is Hausdorff.** Let `f : M → V`
 be a localization at `S` of a finite module `M` over a noetherian ring `R`, such that the
@@ -123,8 +107,9 @@ vector-space topology.** Let `f : M → V` be a localization at `S` of a finite 
 noetherian ring `R`, such that the multiples `s • M` for `s ∈ S` are open in `M` and some
 element of `S` lies in the Jacobson radical of `R`. Let `K` be a complete nontrivially normed field
 which is a localization of `R` at `S` and in which `R` is a neighbourhood of zero, such as
-`ℤ_ℓ ⊆ ℚ_ℓ`. Then `V` is finite-dimensional over `K`, and its lattice topology is the module
-topology over `K`. -/
+`ℤ_ℓ ⊆ ℚ_ℓ`. Then the lattice topology on `V` is the module topology over `K`. In the proof, `V`
+is finite-dimensional over `K` by `Module.Finite.of_isLocalizedModule`, so this is the unique
+Hausdorff vector-space topology on `V` (`isModuleTopologyOfFiniteDimensional`). -/
 theorem isModuleTopology_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
     (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M))
     (hS : ∃ s ∈ S, s ∈ Ring.jacobson R)
