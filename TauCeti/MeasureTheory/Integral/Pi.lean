@@ -47,6 +47,10 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
 * `TauCeti.lintegral_pi_update`: refreshing a coordinate preserves lower integrals.
+* `TauCeti.lintegral_lintegral_update_eval_swap`: exchanging a coordinate with an independent
+  copy preserves lower integrals of functions of the pair.
+* `TauCeti.lintegral_lintegral_update_eq_of_add_eq`: two functions of the pair whose
+  symmetrizations under the exchange agree have the same lower integral.
 * `TauCeti.ae_memLp_pi_update`: almost every refreshed coordinate slice is in `Lᵖ`.
 * `TauCeti.integral_pi_eq_integral_integral_update`: the two-coordinate Fubini
   identity.
@@ -79,6 +83,16 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.ae_slice_pi_eq_zero`: for a binary kernel whose second-variable slices are a.e.
   integrable with integral zero, fixing one coordinate and integrating another against
   `Measure.pi μ` yields an a.e. integrable function with integral zero.
+* `TauCeti.integral_integral_finCons`, `TauCeti.ae_integrable_finCons`,
+  `TauCeti.stronglyMeasurable_integral_finCons`: the partial integral over all coordinates but the
+  zeroth has the integral of the function, almost every section is integrable, and the partial
+  integral is strongly measurable; `TauCeti.integral_update_zero_eq_smul_integral_finCons` relates
+  it to the integral over all coordinates of the function with the zeroth coordinate overwritten.
+* `TauCeti.integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero`: if `G` does not
+  depend on a block of coordinates over which `F` integrates to zero, then `∫ F G = 0`.
+
+The partial integrals along `Fin.cons` and the last result are adapted from B. Braams, `lean-CKSD`
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Asymptotics/UStatistics/Projection.lean`.
 -/
 
 public section
@@ -105,6 +119,53 @@ theorem lintegral_pi_update (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMe
   funext x
   simp only [Function.update_idem]
   simp
+
+/-- **Exchanging a coordinate with an independent copy.** Over a finite product of σ-finite
+measures, the pair `(update x i z, x i)` with `x ∼ Measure.pi μ` and `z ∼ μ i` independent has the
+same law as `(x, z)`, so it gives the same lower integrals. -/
+theorem lintegral_lintegral_update_eval_swap (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) :
+    ∫⁻ x, ∫⁻ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
+      ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ := by
+  -- Split off the `i`-th coordinate: `x = (a, r)`, and exchange `a` with `z`.
+  let e := MeasurableEquiv.piSplitAt i α
+  have he := (measurePreserving_piSplitAt μ i).symm e
+  have h₁ : Measurable fun x ↦ ∫⁻ z, K (Function.update x i z) (x i) ∂μ i :=
+    Measurable.lintegral_prod_right (hK.comp (measurable_update'.prodMk
+      ((measurable_pi_apply i).comp measurable_fst)))
+  rw [← he.lintegral_comp h₁, ← he.lintegral_comp hK.lintegral_prod_right]
+  simp only [e, MeasurableEquiv.update_piSplitAt_symm, MeasurableEquiv.piSplitAt_symm_apply_self]
+  rw [lintegral_prod _ (by fun_prop), lintegral_prod _ (by fun_prop)]
+  calc ∫⁻ a, ∫⁻ r, ∫⁻ z, K (e.symm (z, r)) a ∂μ i ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+      = ∫⁻ a, ∫⁻ z, ∫⁻ r, K (e.symm (z, r)) a ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+          ∂μ i := lintegral_congr fun a ↦ lintegral_lintegral_swap (by fun_prop)
+    _ = ∫⁻ z, ∫⁻ a, ∫⁻ r, K (e.symm (z, r)) a ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
+          ∂μ i := lintegral_lintegral_swap (by fun_prop)
+    _ = _ := lintegral_congr fun z ↦ lintegral_lintegral_swap (by fun_prop)
+
+/-- **Symmetrization under the exchange of a coordinate.** If two functions `K` and `L` of the pair
+`(x, z)` have the same sum with their composition with the exchange
+`(x, z) ↦ (update x i z, x i)`, then they have the same lower integral over
+`Measure.pi μ ⊗ μ i`. -/
+theorem lintegral_lintegral_update_eq_of_add_eq (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (i : ι) {K L : (∀ j, α j) → α i → ℝ≥0∞}
+    (hK : Measurable (Function.uncurry K)) (hL : Measurable (Function.uncurry L))
+    (h : ∀ x z, K x z + K (Function.update x i z) (x i) =
+      L x z + L (Function.update x i z) (x i)) :
+    ∫⁻ x, ∫⁻ z, K x z ∂μ i ∂Measure.pi μ = ∫⁻ x, ∫⁻ z, L x z ∂μ i ∂Measure.pi μ := by
+  -- Each side is half the integral of its symmetrization.
+  have hsym (M : (∀ j, α j) → α i → ℝ≥0∞) (hM : Measurable (Function.uncurry M)) :
+      ∫⁻ x, ∫⁻ z, (M x z + M (Function.update x i z) (x i)) ∂μ i ∂Measure.pi μ =
+        2 * ∫⁻ x, ∫⁻ z, M x z ∂μ i ∂Measure.pi μ := by
+    have hM' : ∀ x, Measurable (M x) := fun x ↦ hM.comp measurable_prodMk_left
+    rw [two_mul]
+    nth_rw 2 [← lintegral_lintegral_update_eval_swap μ i hM]
+    rw [← lintegral_add_left hM.lintegral_prod_right]
+    exact lintegral_congr fun x ↦ lintegral_add_left (hM' x) _
+  refine (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 ?_
+  rw [← hsym K hK, ← hsym L hL]
+  simp_rw [h]
 
 /-- For an `Lᵖ` function on a finite product of σ-finite measures, almost every section along a
 finite factor is again in `Lᵖ` under that factor. -/
@@ -446,6 +507,53 @@ theorem integral_pi_fin_succ_eq_integral_integral_finCons {n : ℕ}
   exact integral_congr_ae (.of_forall fun w ↦ integral_congr_ae (.of_forall fun a ↦
     congrArg f (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons a w)))
 
+/-- **Fubini with the zeroth coordinate outside.** The iterated form of `integral_pi_succ` with the
+integral over the remaining coordinates inside: the partial integral `a ↦ ∫ w, f (Fin.cons a w)` of
+an integrable function has the same integral as the function. -/
+theorem integral_integral_finCons {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
+    ∫ a, ∫ w, f (Fin.cons a w) ∂(Measure.pi fun i : Fin n ↦ μ i.succ) ∂μ 0 =
+      ∫ x, f x ∂Measure.pi μ :=
+  (Measure.measurePreserving_finCons_succ μ).integral_integral_comp hf
+
+/-- For almost every value `a` of the zeroth coordinate, the section `w ↦ f (Fin.cons a w)` of a
+function integrable under a finite product measure is integrable. -/
+theorem ae_integrable_finCons {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {E : Type*} [NormedAddCommGroup E]
+    {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
+    ∀ᵐ a ∂μ 0, Integrable (fun w ↦ f (Fin.cons a w)) (Measure.pi fun i : Fin n ↦ μ i.succ) :=
+  ((Measure.measurePreserving_finCons_succ μ).integrable_comp_of_integrable hf).prod_right_ae
+
+/-- The partial integral `a ↦ ∫ w, f (Fin.cons a w)` of a strongly measurable function over all
+coordinates but the zeroth is strongly measurable. -/
+theorem stronglyMeasurable_integral_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (ν : ∀ i : Fin n, Measure (α i.succ)) [∀ i, SigmaFinite (ν i)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : (∀ i, α i) → E}
+    (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun a ↦ ∫ w, f (Fin.cons a w) ∂Measure.pi ν :=
+  (hf.comp_measurable measurable_id.comp_finCons).integral_prod_right'
+
+/-- Integrating `f (update x 0 a)` over all coordinates `x` is integrating `f (Fin.cons a w)` over
+the remaining coordinates `w`, up to the mass of the zeroth factor; for a probability measure
+`μ 0` the two integrals agree. -/
+theorem integral_update_zero_eq_smul_integral_finCons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : (∀ i, α i) → E) (a : α 0) :
+    ∫ x, f (update x 0 a) ∂Measure.pi μ =
+      (μ 0).real Set.univ • ∫ w, f (Fin.cons a w) ∂(Measure.pi fun i : Fin n ↦ μ i.succ) := by
+  calc ∫ x, f (update x 0 a) ∂Measure.pi μ
+      = ∫ p : α 0 × (∀ i : Fin n, α i.succ), f (Fin.cons a p.2)
+          ∂(μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ) := by
+        -- `integral_pi_succ` indexes the remaining coordinates by `Fin.succAbove 0 i`, which is
+        -- `i.succ` by `rfl` (Mathlib's `Fin.succAbove_zero`).
+        rw [integral_pi_succ μ]
+        exact integral_congr_ae (.of_forall fun p ↦ congrArg f
+          ((congrArg (update · 0 a)
+            (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2)).trans
+              (Fin.update_cons_zero p.1 p.2 a)))
+    _ = _ := integral_fun_snd fun w ↦ f (Fin.cons a w)
+
 /-- Given a binary kernel `g : α a → α b → F` whose slices `g x` are integrable with integral zero
 for `μ a`-a.e. `x`, for `Measure.pi μ`-a.e. `z` the map `w ↦ g (z a) (w b)` is
 `Measure.pi μ`-integrable with integral zero. -/
@@ -461,6 +569,37 @@ theorem ae_slice_pi_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   have ha : AEMeasurable (Function.eval b) (Measure.pi μ) := (measurable_pi_apply b).aemeasurable
   exact ⟨(integrable_map_measure (heval ▸ hz_int.aestronglyMeasurable) ha).mp (heval.symm ▸ hz_int),
     (heval ▸ integral_map ha (heval ▸ hz_int.aestronglyMeasurable)).symm.trans hz_zero⟩
+
+/-- If `G` does not depend on the coordinates where `p` holds, and the integral of `F` over these
+coordinates vanishes for almost every value of the others, then `∫ F G = 0` under a finite
+product of σ-finite measures. No integrability is assumed: when `F G` is not integrable, its
+Bochner integral is `0` by definition. -/
+theorem integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero {ι : Type*}
+    [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (p : ι → Prop) [DecidablePred p] {𝕜 : Type*} [RCLike 𝕜]
+    (F G : (∀ i, α i) → 𝕜)
+    (hGp : ∀ x y : ∀ i, α i, (∀ l, ¬ p l → x l = y l) → G x = G y)
+    (hFp : ∀ᵐ w ∂(Measure.pi fun l : {l // ¬ p l} ↦ μ l),
+      ∫ u, F ((MeasurableEquiv.piEquivPiSubtypeProd α p).symm (u, w))
+        ∂(Measure.pi fun l : {l // p l} ↦ μ l) = 0) :
+    ∫ x, F x * G x ∂(Measure.pi μ) = 0 := by
+  by_cases hFG : Integrable (fun x ↦ F x * G x) (Measure.pi μ)
+  swap
+  · exact integral_undef hFG
+  set e := MeasurableEquiv.piEquivPiSubtypeProd α p
+  have hes := (measurePreserving_piEquivPiSubtypeProd μ p).symm e
+  rw [← hes.integral_comp' (fun x ↦ F x * G x),
+    integral_prod_symm (fun z ↦ F (e.symm z) * G (e.symm z))
+      (hes.integrable_comp_of_integrable hFG)]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [hFp] with w hw
+  -- If the block of coordinates where `p` holds has no values, the inner integral is zero.
+  rcases isEmpty_or_nonempty (∀ l : {l // p l}, α l) with _ | ⟨⟨a⟩⟩
+  · simp [integral_of_isEmpty]
+  have hGc (u : ∀ l : {l // p l}, α l) : G (e.symm (u, w)) = G (e.symm (a, w)) :=
+    hGp _ _ fun l hl ↦ by simp [e, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hl]
+  simp_rw [hGc]
+  simp only [integral_mul_const, hw, zero_mul, Pi.zero_apply]
 
 /-- **Symmetric integrands do not see the order of the factors.** A function on `ι → β` that is
 invariant under precomposition with a permutation `σ` has the same integral under the product

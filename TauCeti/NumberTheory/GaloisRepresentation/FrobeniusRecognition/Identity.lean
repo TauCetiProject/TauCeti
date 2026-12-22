@@ -61,7 +61,7 @@ variable {F : Type*} [Field F]
 
 section Spread
 
-variable [PerfectField F] {A M N : Type*} [CommRing A]
+variable {A M N : Type*} [CommRing A]
   [AddCommGroup M] [Module A M] [TopologicalSpace M] [Module.Free A M] [Module.Finite A M]
   [AddCommGroup N] [Module A N] [TopologicalSpace N]
   {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}

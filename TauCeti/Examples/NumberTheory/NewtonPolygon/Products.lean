@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.NumberTheory.NewtonPolygon.Mul
 public import TauCeti.NumberTheory.Padics.LogGauge
-import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 
 /-!
 # Newton polygons of products, sums and polynomials vanishing at zero

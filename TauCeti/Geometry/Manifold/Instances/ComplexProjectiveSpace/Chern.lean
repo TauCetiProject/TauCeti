@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplec
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Exact
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
 
 /-!
 # The first Chern number of complex projective space
@@ -33,6 +34,14 @@ Chern number of the line class with which the grading of capped Hamiltonian Floe
 degree `2 (m + 1)`. For `m = 1` it is the value `2` of
 `OnePoint.firstChernHom_fubiniStudyForm_apply_mk_riemannSphereSquare` on the Riemann sphere.
 
+The line class generates `π₂(CPⁿ⁺¹) ≅ ℤ`, so at every base point `[v]` the first Chern number of a
+class is `n + 2` times its image under the isomorphism
+`TauCeti.ComplexProjectiveSpace.pi2MulEquivInt v` of the Hopf fibration
+(`TauCeti.ComplexProjectiveSpace.clutchingNumberHom_tangentSpace_eq_mul_toAdd_pi2MulEquivInt`).
+At `[e₁]` every class is a power of the line class; at another base point, carrying the class to
+`[e₁]` along a path changes neither its clutching number nor its Fubini–Study area, which is its
+degree (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_toAdd_pi2MulEquivInt`).
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.firstChernHom_fubiniStudyForm_eq_clutchingNumberHom_tangentSpace`:
@@ -40,6 +49,9 @@ degree `2 (m + 1)`. For `m = 1` it is the value `2` of
   holomorphic tangent bundle.
 * `TauCeti.ComplexProjectiveSpace.firstChernHom_fubiniStudyForm_apply_mk_lineSquare`: it takes the
   value `n + 2` on the class of a line of `CPⁿ⁺¹`.
+* `TauCeti.ComplexProjectiveSpace.clutchingNumberHom_tangentSpace_eq_mul_toAdd_pi2MulEquivInt`,
+  `TauCeti.ComplexProjectiveSpace.firstChernHom_fubiniStudyForm_eq_mul_toAdd_pi2MulEquivInt`: at
+  every base point, the first Chern number of a class of `π₂(CPⁿ⁺¹)` is `n + 2` times its degree.
 
 ## References
 
@@ -51,7 +63,7 @@ degree `2 (m + 1)`. For `m = 1` it is the value `2` of
 
 public section
 
-open scoped Manifold
+open scoped Manifold Topology
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -88,5 +100,48 @@ theorem firstChernHom_fubiniStudyForm_apply_pi2MulEquivInt_symm_ofAdd_one :
   rw [pi2MulEquivInt_symm_ofAdd_one]
   exact (apply_lineClass n fun y a ↦ isSymplectic_fubiniStudyForm.isNondegenerate.firstChernHom y
     (Additive.ofMul a)).trans firstChernHom_fubiniStudyForm_apply_mk_lineSquare
+
+/-- **The first Chern number of a sphere class of `CPⁿ⁺¹` is `n + 2` times its degree.** At every
+base point `[v]`, for a unit vector `v` of `ℂⁿ⁺²`, the clutching number of the holomorphic tangent
+bundle of `CPⁿ⁺¹` on a class of `π₂(CPⁿ⁺¹, [v])` is `n + 2` times its image in `ℤ` under the
+isomorphism `TauCeti.ComplexProjectiveSpace.pi2MulEquivInt v` of the Hopf fibration. -/
+theorem clutchingNumberHom_tangentSpace_eq_mul_toAdd_pi2MulEquivInt
+    (v : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 2))) 1)
+    (a : π_ 2 (ComplexProjectiveSpace (n + 1)) (mk (n + 1) v)) :
+    clutchingNumberHom (Fin (n + 1) → ℂ) (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ)) (mk (n + 1) v)
+        (Additive.ofMul a) =
+      (n + 2) * Multiplicative.toAdd (pi2MulEquivInt v n.add_one_ne_zero a) := by
+  -- Carry `a` along a path to `[e₁]`, where it is a power `k` of the line class. The transport
+  -- changes neither the clutching number nor the Fubini–Study area, which is the degree.
+  let γ : Path (mk (n + 1) v) (mk (n + 1) (affineUnitVector 1 0)) := PathConnectedSpace.somePath _ _
+  set k := Multiplicative.toAdd
+    (pi2MulEquivInt (affineUnitVector 1 0) n.add_one_ne_zero (homotopyGroupTransport γ a))
+  have hb : homotopyGroupTransport γ a = lineClass n ^ k := by
+    simp [k, ← pi2MulEquivInt_symm_ofAdd_one, ← map_zpow, ← ofAdd_zsmul]
+  have hk : Multiplicative.toAdd (pi2MulEquivInt v n.add_one_ne_zero a) = k := by
+    have h := sphereIntegral_homotopyGroupTransport (isSmoothForm_fubiniStudyForm (n + 1))
+      (mextDeriv_fubiniStudyForm (n + 1)) γ a
+    rw [sphereIntegral_fubiniStudyForm_eq_toAdd_pi2MulEquivInt,
+      sphereIntegral_fubiniStudyForm_eq_toAdd_pi2MulEquivInt] at h
+    exact_mod_cast h.symm
+  have hline : clutchingNumberHom (Fin (n + 1) → ℂ) (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ))
+      (mk (n + 1) (affineUnitVector 1 0)) (Additive.ofMul (lineClass n)) = n + 2 :=
+    (apply_lineClass n fun y a ↦ clutchingNumberHom (Fin (n + 1) → ℂ)
+      (TangentSpace 𝓘(ℂ, Fin (n + 1) → ℂ)) y (Additive.ofMul a)).trans
+      clutchingNumberHom_tangentSpace_lineSquare
+  rw [← clutchingNumberHom_homotopyGroupTransport γ, hb, ofMul_zpow, map_zsmul, hline, hk,
+    smul_eq_mul, mul_comm]
+
+/-- **The first Chern number of a sphere class of `CPⁿ⁺¹` is `n + 2` times its degree**, for the
+Fubini–Study form: at every base point `[v]`, its value on a class of `π₂(CPⁿ⁺¹, [v])` is `n + 2`
+times the image of the class under `TauCeti.ComplexProjectiveSpace.pi2MulEquivInt v`. -/
+theorem firstChernHom_fubiniStudyForm_eq_mul_toAdd_pi2MulEquivInt
+    (v : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 2))) 1)
+    (a : π_ 2 (ComplexProjectiveSpace (n + 1)) (mk (n + 1) v)) :
+    (isSymplectic_fubiniStudyForm (n := n + 1)).isNondegenerate.firstChernHom (mk (n + 1) v)
+        (Additive.ofMul a) =
+      (n + 2) * Multiplicative.toAdd (pi2MulEquivInt v n.add_one_ne_zero a) := by
+  rw [firstChernHom_fubiniStudyForm_eq_clutchingNumberHom_tangentSpace,
+    clutchingNumberHom_tangentSpace_eq_mul_toAdd_pi2MulEquivInt]
 
 end TauCeti.ComplexProjectiveSpace

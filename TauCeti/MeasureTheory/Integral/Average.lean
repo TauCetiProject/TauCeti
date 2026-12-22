@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Norms and basic inequalities for averages
@@ -68,6 +69,11 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
+  integrable function adds `c` to its average.
+* `ContinuousOn.setAverage_pos_of_mem_closure_interior`: a real function continuous, almost
+  everywhere nonnegative and integrable on a set of finite measure, and positive at one of its
+  points adherent to the interior of the set, has positive average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -223,7 +229,32 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
+/-- A real function continuous, almost everywhere nonnegative and integrable on a set `s` of
+finite measure has positive average over `s` once it is positive at a point of `s` adherent to
+the interior of `s`, as is every point of an open set. -/
+theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
+    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
+    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
+    (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
+  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
+    (measure_mono interior_subset)
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ.ne' hfin)) hint
+
 end Mono
+
+section ConstAdd
+
+/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
+the average. -/
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+end ConstAdd
 
 section Holder
 
@@ -314,11 +345,33 @@ section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- If a function takes values in a closed interval almost everywhere for a finite
+nonzero measure, its average belongs to that interval. -/
+theorem laverage_mem_Icc
+    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, g x ∈ Set.Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Set.Icc a b := by
+  constructor
+  · exact (laverage_const (μ := μ) a).symm.trans_le
+      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
+  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
+
 /-- A finite constant factor comes out of the lower average, as it does out of the average
 (`MeasureTheory.average_const_mul`). -/
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :
     ⨍⁻ x, c * f x ∂μ = c * ⨍⁻ x, f x ∂μ := by
   rw [laverage_eq, laverage_eq, lintegral_const_mul' _ _ hc, mul_div_assoc]
+
+/-- A set over which the lower average of `f` exceeds some `t` has positive measure. -/
+theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t < ⨍⁻ x in s, f x ∂μ) : 0 < μ s := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
+  exact ENNReal.not_lt_zero h
+
+/-- A lower bound `t` on the lower average of `f` over `s` gives `t μ(s) ≤ ∫⁻_s f`. -/
+theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
+  ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
 
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)

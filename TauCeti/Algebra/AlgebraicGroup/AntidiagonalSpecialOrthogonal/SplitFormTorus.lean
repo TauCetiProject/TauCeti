@@ -70,17 +70,19 @@ mirror-image positions are inverse to each other, so `q_l` is preserved, and the
 `1`. -/
 theorem diagGL_torusCharacter_mem_detKernelPointsSubgroup_splitForm {A : Type w} [CommRing A]
     [Algebra R A] (s : ULift.{u} (Fin (l / 2)) → Aˣ) :
-    diagGL (fun i ↦ torusCharacter s (diagonalTorusWeight.{u} l i)) ∈
+    GeneralLinearGroup.diagonal (fun i ↦ torusCharacter s (diagonalTorusWeight.{u} l i)) ∈
       QuadraticOrthogonal.detKernelPointsSubgroup R l (splitForm R l) A := by
   refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
   · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun z ↦ ?_
-    rw [baseChangeForm_splitForm, splitForm_apply, splitForm_apply, diagGL_coe]
+    rw [baseChangeForm_splitForm, splitForm_apply, splitForm_apply,
+        GeneralLinearGroup.coe_diagonal_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [mulVec_diagonal]
     split_ifs
     · linear_combination (z i * z i.rev) * torusCharacter_diagonalTorusWeight_mul_rev s i
     · rfl
-  · rw [diagGL_coe, det_diagonal, prod_torusCharacter_diagonalTorusWeight]
+  · rw [GeneralLinearGroup.coe_diagonal_apply, det_diagonal,
+      prod_torusCharacter_diagonalTorusWeight]
 
 /-- The general-linear weight torus of `diagonalTorusWeight` kills the Hopf ideal of
 `ker(det) ⊆ O(q_l)`. -/
@@ -152,7 +154,8 @@ theorem detKernelPointsMulEquiv_splitFormDiagonalTorusPoints (A : Type w) [CommR
     (p : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin (l / 2)) →₀ ℤ)) →ₐ[R] A)) :
     (QuadraticOrthogonal.detKernelPointsMulEquiv R l (splitForm R l) A
         (splitFormDiagonalTorusPoints R l A p) : GL (Fin l) A) =
-      diagGL fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv p) (diagonalTorusWeight l i) := by
+      GeneralLinearGroup.diagonal fun i ↦ torusCharacter (SplitTorus.pointsMulEquiv p)
+          (diagonalTorusWeight l i) := by
   have hquot := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
     (QuadraticOrthogonal.detKernelHopfIdeal R l (splitForm R l))
     (splitFormDiagonalTorusCoordinateMap R l)

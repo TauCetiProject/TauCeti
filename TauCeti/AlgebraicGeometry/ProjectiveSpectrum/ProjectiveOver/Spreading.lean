@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.Limits.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic

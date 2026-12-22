@@ -173,6 +173,11 @@ theorem hodgeMultiset_zero :
     fun x => ?_
   simp [hodgeMultiset_eq_map_rev, h, Fin.exists_iff]
 
+/-- For `GL 1` the Hodge–Tate multiset of `λ` is the singleton `{λ₀}`. -/
+theorem hodgeMultiset_fin_one (l : DominantWeight 1) :
+    l.hodgeMultiset = {l.val 0} := by
+  simp [hodgeMultiset, hodgeShift_apply]
+
 /-- For `GL 2` the Hodge–Tate multiset of `(λ₁, λ₂)` is `{λ₁ + 1, λ₂}`; for the weight
 `(k - 2, 0)` of a classical eigenform of weight `k` it is `{k - 1, 0}`. -/
 theorem hodgeMultiset_fin_two (l : DominantWeight 2) :

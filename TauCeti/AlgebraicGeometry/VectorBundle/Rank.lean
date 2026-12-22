@@ -38,6 +38,8 @@ components.
   `FiniteLocallyFreeSheaf.rank_pullback_apply` and `FiniteLocallyFreeSheaf.rank_pullback`: the
   rank is invariant under isomorphism, is `|I|` for the free sheaf on `I`, and is preserved by
   pullback;
+* `FiniteLocallyFreeSheaf.forall_rank_eq_iff_forall_pullback_of_jointlySurjective`: a prescribed
+  rank can be checked on a jointly surjective family;
 * `FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero`: the finite locally free sheaves
   of rank zero at every point are exactly the zero sheaves;
 * `FiniteLocallyFreeSheaf.rank_biprod_apply` and `FiniteLocallyFreeSheaf.rank_tensor_apply`: rank
@@ -206,11 +208,31 @@ theorem rank_pullback_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFre
   exact ((pullback f).obj E).rank_apply_eq_natCard_of_obj_eq (pullback_obj_obj f E)
     (U := f ⁻¹ᵁ U) hx τ (SheafOfModules.GeneratingSections.isIso_mapIso_π _ _ _ _)
 
+/-- The rank at `x` of the pullback of `E` along `f`, given as the pullback sheaf of modules with a
+proof that it is finite locally free, is the rank of `E` at `f x`. -/
+@[simp]
+theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+    (h : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj E.obj)) (x : X) :
+    rank ⟨_, h⟩ x = E.rank (f x) := by
+  rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
+    rank_pullback_apply]
+
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/
 theorem rank_pullback {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
     ((pullback f).obj E).rank = E.rank.comap f.base.hom :=
   LocallyConstant.ext fun x ↦ by simp
+
+/-- To check that a vector bundle has rank `n` everywhere, it suffices to check its
+pullbacks along any jointly surjective family. -/
+theorem forall_rank_eq_iff_forall_pullback_of_jointlySurjective
+    {ι : Type*} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X) (h : ∀ x : X, ∃ i, x ∈ Set.range (f i))
+    (E : FiniteLocallyFreeSheaf X) (n : ℕ) :
+    (∀ x, E.rank x = n) ↔ ∀ i y, ((pullback (f i)).obj E).rank y = n := by
+  simp only [rank_pullback_apply]
+  refine ⟨fun he i y ↦ he _, fun he x ↦ ?_⟩
+  obtain ⟨i, y, rfl⟩ := h x
+  exact he i y
 
 /-- A finite locally free sheaf is zero exactly when it has rank zero at every point: around each
 point it is then free on an empty basis, hence zero on the members of an open cover. -/
@@ -304,6 +326,12 @@ theorem mem_rankLocus {E : FiniteLocallyFreeSheaf X} {n : ℕ} {x : X} :
     x ∈ E.rankLocus n ↔ E.rank x = n :=
   LocallyConstant.mem_fiberClopens
 
+/-- The loci `{rank E = a} ∩ {rank G = b}`, over all pairs `(a, b)`, cover `X`. -/
+theorem iSup_toOpens_rankLocus_inf_toOpens_rankLocus (E G : FiniteLocallyFreeSheaf X) :
+    ⨆ p : ℕ × ℕ, (E.rankLocus p.1).toOpens ⊓ (G.rankLocus p.2).toOpens = ⊤ :=
+  top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨(E.rank x, G.rank x), mem_rankLocus.2 rfl,
+    mem_rankLocus.2 rfl⟩
+
 end FiniteLocallyFreeSheaf
 
 /-- An invertible sheaf has rank one at every point. -/
@@ -316,6 +344,17 @@ theorem InvertibleSheaf.rank_toFiniteLocallyFree_apply (L : InvertibleSheaf X) (
   rw [FiniteLocallyFreeSheaf.rank_apply_eq_natCard_of_obj_eq _ rfl hi (q.generators i)
     (hq.isLocallyFreeData.isIso i), Nat.card_eq_one_iff_unique]
   exact ⟨inferInstance, hq.basisNonempty i⟩
+
+/-- An invertible sheaf on a nonempty scheme has rank one at a point and is therefore nonzero. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.not_isZero_of_isInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] [Nonempty X] : ¬ IsZero M := by
+  intro h
+  obtain ⟨x⟩ := ‹Nonempty X›
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  have hrank := (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).mp h x
+  rw [InvertibleSheaf.rank_toFiniteLocallyFree_apply] at hrank
+  exact Nat.one_ne_zero hrank
 
 /-- A finite locally free sheaf is invertible if and only if it has rank one at every point. -/
 theorem FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one

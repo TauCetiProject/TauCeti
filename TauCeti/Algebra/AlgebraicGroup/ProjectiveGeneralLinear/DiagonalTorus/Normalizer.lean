@@ -60,13 +60,13 @@ conjugation by an invertible diagonal matrix. -/
 theorem mem_diagonalAutSubgroup_iff
     (f : Matrix (Fin n) (Fin n) R ≃ₐ[R] Matrix (Fin n) (Fin n) R) :
     f ∈ diagonalAutSubgroup n R ↔
-      ∃ d : Fin n → Rˣ, Matrix.GeneralLinearGroup.innerAut (diagGL d) = f := by
+      ∃ d : Fin n → Rˣ, Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal d) = f := by
   constructor
   · rintro ⟨g, hg, rfl⟩
     obtain ⟨d, rfl⟩ := mem_diagonalTorus_iff_exists_diagGL.mp hg
     exact ⟨d, rfl⟩
   · rintro ⟨d, rfl⟩
-    exact ⟨diagGL d, mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩, rfl⟩
+    exact ⟨GeneralLinearGroup.diagonal d, mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩, rfl⟩
 
 /-- The full inverse image of the projective diagonal torus is the diagonal
 torus of `GLₙ`, over every commutative ring. -/
@@ -171,7 +171,8 @@ theorem mem_normalizer_diagonalAutSubgroup_iff_exists
     f ∈ Subgroup.normalizer (diagonalAutSubgroup n k :
         Set (Matrix (Fin n) (Fin n) k ≃ₐ[k] Matrix (Fin n) (Fin n) k)) ↔
       ∃ d : Fin n → kˣ, ∃ σ : Equiv.Perm (Fin n),
-        f = Matrix.GeneralLinearGroup.innerAut (diagGL d * permutationGL σ) := by
+        f = Matrix.GeneralLinearGroup.innerAut (GeneralLinearGroup.diagonal d *
+            permutationGL σ) := by
   constructor
   · intro hf
     obtain ⟨g, rfl⟩ := Matrix.GeneralLinearGroup.innerAut_surjective k f

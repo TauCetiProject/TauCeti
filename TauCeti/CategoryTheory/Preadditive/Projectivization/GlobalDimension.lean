@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.GlobalDimension
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import Mathlib.CategoryTheory.Generator.Preadditive
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Additive generators from global dimension at most two
