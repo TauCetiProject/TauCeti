@@ -135,6 +135,34 @@ theorem ncard_vertexSet_unitSquareTable : unitSquareTable.vertexSet.ncard = 4 :=
       simp_all [squarePolygon, Complex.ext_iff]
   rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
 
+/-- The vertices of the unit-square table are the vertices of the square polygon. -/
+theorem vertexSet_unitSquareTable :
+    unitSquareTable.vertexSet = range squarePolygon.vertices := by
+  rw [unitSquareTable, PolygonalTable.vertexSet_ofSimplePolygon]
+  -- As in `carrier_unitSquareTable`, `squareSimplePolygon.toPolygon` is `squarePolygon` by
+  -- definition, up to the dependent vertex count.
+  rfl
+
+/-- The sides of the unit square: side `j` runs from vertex `j` to vertex `j + 1`. -/
+def squareSide (j : Fin 4) : unitSquareTable.Side :=
+  PolygonalTable.ofSimplePolygonSideEquiv squareSimplePolygon j
+
+/-- Side `j` of the unit square starts at vertex `j`. -/
+@[simp]
+theorem start_squareSide (j : Fin 4) : (squareSide j).start = squarePolygon j :=
+  PolygonalTable.Side.start_ofSimplePolygonSideEquiv squareSimplePolygon j
+
+/-- Side `j` of the unit square ends at vertex `j + 1`. -/
+@[simp]
+theorem finish_squareSide (j : Fin 4) : (squareSide j).finish = squarePolygon (j + 1) :=
+  -- As in `carrier_unitSquareTable`, the vertex count only unfolds to `4`.
+  (PolygonalTable.Side.finish_ofSimplePolygonSideEquiv squareSimplePolygon j).trans
+    (congrArg squarePolygon.vertices (finRotate_apply j))
+
+/-- Every side of the unit-square table is one of the four sides of the square. -/
+theorem squareSide_surjective : Function.Surjective squareSide :=
+  (PolygonalTable.ofSimplePolygonSideEquiv squareSimplePolygon).surjective
+
 /-- The position of a state of the unit-square table: the identification of states at the sides
 keeps the position. -/
 def position : unitSquareTable.PhaseSpace → ℂ :=
