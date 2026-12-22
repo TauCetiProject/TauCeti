@@ -31,6 +31,8 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
+* `TauCeti.atomInformation_antitone`, `TauCeti.atomInformation_le_atomInformation`: information
+  decreases as the probability increases.
 * `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
@@ -120,6 +122,30 @@ theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
     atomInformation_of_ne_zero hq0, ENNReal.toReal_mul, log_mul hp'.ne' hq'.ne', neg_add,
     ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
       (neg_nonneg.2 (log_nonpos hq'.le hq1))]
+
+/-- The information of an event decreases as its probability increases. -/
+@[gcongr]
+theorem atomInformation_le_atomInformation {p q : ℝ≥0∞} (hpq : p ≤ q) :
+    atomInformation q ≤ atomInformation p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  have hq0 : q ≠ 0 := (pos_of_ne_zero hp |>.trans_le hpq).ne'
+  rcases le_or_gt q 1 with hq | hq
+  · have hqt : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hq
+    rw [atomInformation_of_ne_zero hp, atomInformation_of_ne_zero hq0]
+    exact ENNReal.ofReal_le_ofReal (neg_le_neg (log_le_log
+      (ENNReal.toReal_pos hp (ne_top_of_le_ne_top hqt hpq)) (ENNReal.toReal_mono hqt hpq)))
+  · -- A weight above `1` carries no information: `-log` of it is nonpositive (or `0` at `∞`).
+    rw [atomInformation_of_ne_zero hq0]
+    rcases eq_or_ne q ∞ with rfl | hqt
+    · simp
+    · rw [ENNReal.ofReal_of_nonpos (neg_nonpos.2 (log_nonneg ?_))]
+      · exact zero_le
+      · simpa using ENNReal.toReal_mono hqt hq.le
+
+/-- Information is an antitone function of the probability. -/
+theorem atomInformation_antitone : Antitone atomInformation :=
+  fun _ _ ↦ atomInformation_le_atomInformation
 
 /-- Raising an atom weight to a natural power multiplies its information by that power. -/
 @[simp]

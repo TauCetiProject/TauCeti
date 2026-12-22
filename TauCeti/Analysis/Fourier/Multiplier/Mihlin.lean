@@ -370,6 +370,20 @@ theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
         exact zero_le
     _ ≤ B₂ * B₁ := mul_le_mul' hK hC
 
+/-- Multiplication by the `a`-th power of a scalar symbol of Mihlin bound `K` multiplies
+an operator-valued Mihlin bound `B` by at most `K ^ a`. The scalar symbol acts on the output
+fibre, so no relation between the input and output spaces is required. -/
+theorem MihlinBound.pow_smul {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
+    {q : EuclideanSpace ℝ ι → ℂ} {B K : ℝ≥0} (hp : 1 ≤ p)
+    (hm : MihlinBound p m B)
+    (hq : MihlinBound p (fun ξ ↦ q ξ • ContinuousLinearMap.id ℂ Y) K) (a : ℕ) :
+    MihlinBound p (fun ξ ↦ q ξ ^ a • m ξ) (K ^ a * B) := by
+  induction a with
+  | zero => simpa only [pow_zero, one_smul, one_mul] using hm
+  | succ a ih =>
+    simpa only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
+      smul_smul, pow_succ', mul_assoc] using hq.comp hp ih
+
 end Composition
 
 /-! ### Sign and constant symbols -/
