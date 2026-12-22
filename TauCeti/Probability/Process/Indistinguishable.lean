@@ -8,27 +8,33 @@ module
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Topology.Order.LeftRightNhds
 
 /-!
-# Indistinguishability of continuous stochastic processes
+# Indistinguishability of continuous and right-continuous stochastic processes
 
 Two stochastic processes on a separable topological index space taking values in a Hausdorff space
 that are modifications of each other and have almost surely continuous sample paths are
 indistinguishable. Neither finiteness of the measure nor measurability of the processes is needed.
-Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
-measure on the time axis.
+The same holds for almost surely right-continuous paths on a second-countable linear order, which
+may have gaps. Indistinguishable processes agree almost everywhere as functions of time and outcome,
+for any measure on the time axis.
 
 ## Main results
 
 * `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
   space into a `T₂` space are indistinguishable.
+* `TauCeti.indist_of_ae_isRightContinuous`: almost surely right-continuous modifications on a
+  second-countable linear order into a `T₂` space are indistinguishable.
 * `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`: indistinguishable processes agree
   `(μ × P)`-almost everywhere.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory TopologicalSpace
+open MeasureTheory ProbabilityTheory Set TopologicalSpace
+open scoped Topology
 
 namespace TauCeti
 
@@ -44,6 +50,24 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   have hD : ∀ᵐ ω ∂P, ∀ t ∈ D, X t ω = Y t ω := (ae_ball_iff hDc).2 fun t _ ↦ hXY t
   filter_upwards [hX, hY, hD] with ω hXω hYω hDω
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
+
+/-- Two modifications with almost surely right-continuous paths into a `T₂` space, on a linear order
+with a second-countable order topology, are indistinguishable. The index may have gaps or a last
+element, and neither finiteness of `P` nor measurability of the processes is needed. -/
+theorem indist_of_ae_isRightContinuous {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [SecondCountableTopology ι] [TopologicalSpace E] [T2Space E]
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
+    (hX : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hY : ∀ᵐ ω ∂P, IsRightContinuous (Y · ω))
+    (hXY : ∀ t, X t =ᵐ[P] Y t) : X ≡ᵐ[P] Y := by
+  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (univ : Set ι)
+  filter_upwards [hX, hY, (ae_ball_iff hDc).2 fun t _ ↦ hXY t] with ω hXω hYω hDω t
+  have : (𝓝[D ∩ Ici t] t).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hD t (mem_univ t))
+  have hsub : D ∩ Ici t ⊆ Ici t := inter_subset_right
+  refine tendsto_nhds_unique_of_eventuallyEq
+    ((continuousWithinAt_Ioi_iff_Ici.1 (hXω t)).mono hsub)
+    ((continuousWithinAt_Ioi_iff_Ici.1 (hYω t)).mono hsub) ?_
+  filter_upwards [self_mem_nhdsWithin] with u hu using hDω u hu.1
 
 end TauCeti
 
