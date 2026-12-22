@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.LinearAlgebra.Matrix.Gershgorin
 
 /-!
 # Simple eigenvalues of Jacobi matrices
@@ -33,10 +34,14 @@ equation) are shown to have real simple eigenvalues.
 * `TauCeti.isHermitian_jacobiMatrix_sqrt`, `TauCeti.charpoly_jacobiMatrix_sqrt`: the real Jacobi
   matrix with diagonal `α_k` and off-diagonal entries `√β_k` is Hermitian, with characteristic
   polynomial `monicThreeTerm α β n` when the `β_k` are nonnegative.
+* `TauCeti.sum_comp_jacobiMatrix_apply_le`: a sum of `φ ≥ 0` with `φ 0 = 0` over a row of a real
+  Jacobi matrix is bounded by the values of `φ` at the three entries of that row.
 * `Matrix.IsHermitian.eigenvalues₀_strictAnti_of_jacobiMatrix`: a Hermitian such Jacobi matrix has
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
+* `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A`, `√β_k ≤ B` and `β_k ≥ 0`,
+  the real zeros of `p_n` have absolute value at most `A + 2 B`, by Gershgorin's theorem.
 
 ## References
 
@@ -87,6 +92,32 @@ theorem charpoly_jacobiMatrix_sqrt (α β : ℕ → ℝ) {n : ℕ} (hβ : ∀ k,
   simp only [Nat.sub_add_cancel hk]
   exact Real.mul_self_sqrt (hβ k hk hkn)
 
+/-- For `φ ≥ 0` with `φ 0 = 0`, the sum of `φ` over row `i` of a real Jacobi matrix is at most
+`φ (b i) + φ (a i) + φ (c i)`: each of the three diagonals meets the row at most once. -/
+theorem sum_comp_jacobiMatrix_apply_le {a b c : ℕ → ℝ} {n : ℕ} (φ : ℝ → ℝ)
+    (hφ₀ : φ 0 = 0) (hφ : ∀ x, 0 ≤ φ x) (i : Fin n) :
+    ∑ j, φ (jacobiMatrix a b c n i j) ≤ φ (b i) + φ (a i) + φ (c i) := by
+  have hone (p : Fin n → Prop) [DecidablePred p] (hp : ∀ j k, p j → p k → j = k) {x : ℝ}
+      (hx : 0 ≤ x) : ∑ j, (if p j then x else 0) ≤ x := by
+    rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul]
+    refine mul_le_of_le_one_left hx ?_
+    exact_mod_cast card_le_one.2 fun j hj k hk ↦ hp j k (mem_filter.1 hj).2 (mem_filter.1 hk).2
+  calc ∑ j, φ (jacobiMatrix a b c n i j)
+      ≤ ∑ j : Fin n, ((if (j : ℕ) = i then φ (b i) else 0) +
+          (if (j : ℕ) = i + 1 then φ (a i) else 0) + (if (i : ℕ) = j + 1 then φ (c i) else 0)) := by
+        refine sum_le_sum fun j _ ↦ ?_
+        have := hφ (a i)
+        have := hφ (b i)
+        have := hφ (c i)
+        rw [jacobiMatrix_apply]
+        split_ifs <;> first | omega | linarith
+    _ ≤ φ (b i) + φ (a i) + φ (c i) := by
+        rw [sum_add_distrib, sum_add_distrib]
+        gcongr
+        · exact hone _ (fun j k hj hk ↦ Fin.ext (hj.trans hk.symm)) (hφ _)
+        · exact hone _ (fun j k hj hk ↦ Fin.ext (by omega)) (hφ _)
+        · exact hone _ (fun j k hj hk ↦ Fin.ext (by omega)) (hφ _)
+
 end TauCeti
 
 namespace Matrix.IsHermitian
@@ -136,5 +167,27 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
   · simpa [σ, Fin.lt_def] using Fin.rev_lt_rev.2 hij
   · rw [hcp, hJ.charpoly_eq_prod_eigenvalues₀]
     exact (Fintype.prod_equiv σ _ _ fun i ↦ by simp).symm
+
+/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A`,
+`√β_k ≤ B` and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of `p_n = monicThreeTerm α β n` has
+absolute value at most `A + 2 B`: it is an eigenvalue of the symmetric Jacobi matrix of `p_n`, to
+which Gershgorin's theorem applies. -/
+theorem abs_le_of_mem_roots_monicThreeTerm {α β : ℕ → ℝ} {n : ℕ} {A B : ℝ}
+    (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k, |α k| ≤ A) (hB : ∀ k, √(β k) ≤ B) {x : ℝ}
+    (hx : x ∈ (monicThreeTerm α β n).roots) : |x| ≤ A + 2 * B := by
+  set J := jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n
+  have hroot : J.charpoly.IsRoot x := by
+    rw [charpoly_jacobiMatrix_sqrt α β hβ]
+    exact (mem_roots'.1 hx).2
+  obtain ⟨k, hk⟩ := Matrix.exists_mem_closedBall_of_isRoot_charpoly hroot
+  have hkk : J k k = α k := jacobiMatrix_apply_self _ _ _ k
+  have hrow : ∑ j, |J k j| ≤ |α k| + |√(β (k + 1))| + |√(β k)| :=
+    sum_comp_jacobiMatrix_apply_le _ abs_zero abs_nonneg k
+  rw [← add_sum_erase _ _ (mem_univ k), hkk, abs_of_nonneg (Real.sqrt_nonneg _),
+    abs_of_nonneg (Real.sqrt_nonneg _)] at hrow
+  rw [Metric.mem_closedBall, hkk, Real.dist_eq] at hk
+  simp only [Real.norm_eq_abs] at hk
+  calc |x| ≤ |α k| + |x - α k| := by simpa using abs_add_le (α k) (x - α k)
+    _ ≤ A + 2 * B := by linarith [hA k, hB (k + 1), hB k]
 
 end Polynomial

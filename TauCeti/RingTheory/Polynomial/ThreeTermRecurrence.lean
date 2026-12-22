@@ -69,8 +69,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_T` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
   `β = 1/4` gives the rescaled Chebyshev polynomials of the second kind `2^{-n} U_n`; changing
-  `β₁` to `1/2` gives those of the first kind `2^{-n} T_{n+1}`; and `α = 0`, `β_k = k` gives the
-  probabilists' Hermite polynomials `He_n`.
+  `β₁` to `1/2` gives those of the first kind, `2ⁿ p_{n+1} = T_{n+1}`; and `α = 0`, `β_k = k` gives
+  the probabilists' Hermite polynomials `He_n`.
 
 ## References
 

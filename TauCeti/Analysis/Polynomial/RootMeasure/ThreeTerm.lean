@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogon
 public import TauCeti.Analysis.Polynomial.RootMeasure
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.CharpolyRootMeasure
 import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
@@ -64,32 +63,6 @@ open scoped BoundedContinuousFunction
 
 namespace Polynomial
 
-/-- For `φ ≥ 0` with `φ 0 = 0`, the sum of `φ` over row `i` of a real Jacobi matrix is at most
-`φ (b i) + φ (a i) + φ (c i)`: each of the three diagonals meets the row at most once. -/
-private lemma sum_comp_jacobiMatrix_apply_le {a b c : ℕ → ℝ} {n : ℕ} (φ : ℝ → ℝ)
-    (hφ₀ : φ 0 = 0) (hφ : ∀ x, 0 ≤ φ x) (i : Fin n) :
-    ∑ j, φ (jacobiMatrix a b c n i j) ≤ φ (b i) + φ (a i) + φ (c i) := by
-  have hone (p : Fin n → Prop) [DecidablePred p] (hp : ∀ j k, p j → p k → j = k) {x : ℝ}
-      (hx : 0 ≤ x) : ∑ j, (if p j then x else 0) ≤ x := by
-    rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_eq_mul]
-    refine mul_le_of_le_one_left hx ?_
-    exact_mod_cast card_le_one.2 fun j hj k hk ↦ hp j k (mem_filter.1 hj).2 (mem_filter.1 hk).2
-  calc ∑ j, φ (jacobiMatrix a b c n i j)
-      ≤ ∑ j : Fin n, ((if (j : ℕ) = i then φ (b i) else 0) +
-          (if (j : ℕ) = i + 1 then φ (a i) else 0) + (if (i : ℕ) = j + 1 then φ (c i) else 0)) := by
-        refine sum_le_sum fun j _ ↦ ?_
-        have := hφ (a i)
-        have := hφ (b i)
-        have := hφ (c i)
-        rw [jacobiMatrix_apply]
-        split_ifs <;> first | omega | linarith
-    _ ≤ φ (b i) + φ (a i) + φ (c i) := by
-        rw [sum_add_distrib, sum_add_distrib]
-        gcongr
-        · exact hone _ (fun j k hj hk ↦ Fin.ext (hj.trans hk.symm)) (hφ _)
-        · exact hone _ (fun j k hj hk ↦ Fin.ext (by omega)) (hφ _)
-        · exact hone _ (fun j k hj hk ↦ Fin.ext (by omega)) (hφ _)
-
 /-- The difference of a Jacobi matrix and an affine image `x • J' + y • 1` of another one is a
 Jacobi matrix. -/
 private lemma jacobiMatrix_sub_smul_add_smul_one (a b c a' b' c' : ℕ → ℝ) (x y : ℝ) (n : ℕ) :
@@ -105,29 +78,6 @@ private lemma jacobiMatrix_sub_smul_add_smul_one (a b c a' b' c' : ℕ → ℝ) 
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp only [h, h', ite_false]
     split_ifs <;> ring
-
-/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A`,
-`√β_k ≤ B` and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of `p_n = monicThreeTerm α β n` has
-absolute value at most `A + 2 B`: it is an eigenvalue of the symmetric Jacobi matrix of `p_n`, to
-which Gershgorin's theorem applies. -/
-private lemma abs_le_of_mem_roots_monicThreeTerm {α β : ℕ → ℝ} {n : ℕ} {A B : ℝ}
-    (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k, |α k| ≤ A) (hB : ∀ k, √(β k) ≤ B) {x : ℝ}
-    (hx : x ∈ (monicThreeTerm α β n).roots) : |x| ≤ A + 2 * B := by
-  set J := jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n
-  have hev : Module.End.HasEigenvalue J.mulVecLin x := by
-    rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin,
-      charpoly_jacobiMatrix_sqrt α β hβ]
-    exact (mem_roots'.1 hx).2
-  obtain ⟨k, hk⟩ := eigenvalue_mem_ball hev
-  have hkk : J k k = α k := jacobiMatrix_apply_self _ _ _ k
-  have hrow : ∑ j, |J k j| ≤ |α k| + |√(β (k + 1))| + |√(β k)| :=
-    sum_comp_jacobiMatrix_apply_le _ abs_zero abs_nonneg k
-  rw [← add_sum_erase _ _ (mem_univ k), hkk, abs_of_nonneg (sqrt_nonneg _),
-    abs_of_nonneg (sqrt_nonneg _)] at hrow
-  rw [Metric.mem_closedBall, hkk, Real.dist_eq] at hk
-  simp only [Real.norm_eq_abs] at hk
-  calc |x| ≤ |α k| + |x - α k| := by simpa using abs_add_le (α k) (x - α k)
-    _ ≤ A + 2 * B := by linarith [hA k, hB (k + 1), hB k]
 
 /-- The recurrence coefficients `β₁ = 1/2` and `β_k = 1/4` for `k ≠ 1` of the monic Chebyshev
 polynomials of the first kind, in the form of
@@ -149,8 +99,8 @@ private lemma tendsto_spectralMeasure_smul_chebyshevJacobiMatrix_add (a b : ℝ)
     Tendsto (fun n ↦ ((2 * b) • chebyshevJacobiMatrix (n + 1) + a • 1).spectralMeasure
       (((isHermitian_chebyshevJacobiMatrix _).smul (IsSelfAdjoint.all _)).add
         (Matrix.isHermitian_one.smul (IsSelfAdjoint.all a)))) atTop
-      (𝓝 ((((ENNReal.ofReal π)⁻¹ • Chebyshev.measureT).toProbabilityMeasure.map
-        fun x ↦ 2 * b * x).map fun x ↦ x + a)) := by
+      (𝓝 (((ENNReal.ofReal π)⁻¹ • Chebyshev.measureT).toProbabilityMeasure.map
+        fun x ↦ 2 * b * x + a)) := by
   have hpC (n : ℕ) : (Chebyshev.T ℝ (n + 1)).rootMeasure =
       ((chebyshevJacobiMatrix (n + 1)).spectralMeasure (isHermitian_chebyshevJacobiMatrix _) :
         Measure ℝ) := by
@@ -158,10 +108,10 @@ private lemma tendsto_spectralMeasure_smul_chebyshevJacobiMatrix_add (a b : ℝ)
       simp only [chebyshevBeta]
       split_ifs <;> norm_num
     rw [← (isHermitian_chebyshevJacobiMatrix _).rootMeasure_charpoly, chebyshevJacobiMatrix,
-      charpoly_jacobiMatrix_sqrt 0 _ fun k _ _ ↦ hβ k,
-      ← C_two_pow_mul_monicThreeTerm_eq_chebyshev_T (b := (1 / 4 : ℝ)) (by norm_num) n,
+      charpoly_jacobiMatrix_sqrt 0 _ fun k _ _ ↦ hβ k]
+    unfold chebyshevBeta
+    rw [← C_two_pow_mul_monicThreeTerm_eq_chebyshev_T (b := (1 / 4 : ℝ)) (by norm_num) n,
       rootMeasure_C_mul _ (by positivity)]
-    rfl
   have hC : Tendsto (fun n ↦ (chebyshevJacobiMatrix (n + 1)).spectralMeasure
       (isHermitian_chebyshevJacobiMatrix _)) atTop
       (𝓝 ((ENNReal.ofReal π)⁻¹ • Chebyshev.measureT).toProbabilityMeasure) := by
@@ -171,10 +121,8 @@ private lemma tendsto_spectralMeasure_smul_chebyshevJacobiMatrix_add (a b : ℝ)
       (Chebyshev.tendsto_integral_rootMeasure_T (f := g) g.continuous.continuousOn)
     simp only [Nat.cast_add, Nat.cast_one, hpC] at this
     simpa only [Measure.coe_toProbabilityMeasure, Chebyshev.integral_inv_smul_measureT] using this
-  refine (((ProbabilityMeasure.continuous_map (f := fun x : ℝ ↦ x + a)
-    (by fun_prop)).tendsto _).comp (((ProbabilityMeasure.continuous_map
-      (f := fun x : ℝ ↦ 2 * b * x) (by fun_prop)).tendsto _).comp hC)).congr fun n ↦ ?_
-  simp only [Function.comp_apply, Matrix.map_spectralMeasure_mul, Matrix.map_spectralMeasure_add]
+  exact (((ProbabilityMeasure.continuous_map (f := fun x : ℝ ↦ 2 * b * x + a)
+    (by fun_prop)).tendsto _).comp hC).congr fun n ↦ Matrix.map_spectralMeasure_mul_add _ _ _ _
 
 open scoped Matrix.Norms.Frobenius in
 /-- If `α_k → a` and `√β_k → b`, the symmetric Jacobi matrix `J_n` of `monicThreeTerm α β n` is
@@ -206,8 +154,8 @@ private lemma tendsto_frobenius_norm_jacobiMatrix_sqrt_sub_div {α β : ℕ → 
       (continuous_sqrt.tendsto 0).comp ((tendsto_add_atTop_iff_nat 1).2 hd.cesaro)
   refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_) hces
   have hfrob (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) : ‖M‖ = √(∑ i, ∑ j, M i j ^ 2) := by
-    rw [Matrix.frobenius_norm_def, Real.sqrt_eq_rpow]
-    simp_rw [Real.norm_eq_abs, Real.rpow_two, sq_abs]
+    rw [← Real.sqrt_sq (norm_nonneg M), Matrix.frobenius_norm_sq_eq_sum_norm_sq]
+    simp_rw [Real.norm_eq_abs, sq_abs]
   rw [Fintype.card_fin, hfrob, chebyshevJacobiMatrix, jacobiMatrix_sub_smul_add_smul_one,
     ← Real.sqrt_div' _ (by positivity), div_eq_inv_mul, ← Fin.sum_univ_eq_sum_range d]
   gcongr with i
@@ -228,18 +176,8 @@ private lemma tendsto_integral_spectralMeasure_jacobiMatrix_sqrt {α β : ℕ �
       (tendsto_frobenius_norm_jacobiMatrix_sqrt_sub_div hα hs)).2
       (tendsto_spectralMeasure_smul_chebyshevJacobiMatrix_add a b)) g
   simp only [ProbabilityMeasure.toMeasure_map] at h
-  rwa [integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop),
-    Measure.coe_toProbabilityMeasure, Chebyshev.integral_inv_smul_measureT] at h
-
-/-- The Chebyshev weight is symmetric: integrals against `measureT` are invariant under
-`x ↦ -x`. -/
-private lemma integral_comp_neg_measureT (h : ℝ → ℝ) :
-    ∫ x, h (-x) ∂Chebyshev.measureT = ∫ x, h x ∂Chebyshev.measureT := by
-  rw [Chebyshev.integral_measureT, Chebyshev.integral_measureT]
-  have := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1)
-    (fun x ↦ h x * √(1 - x ^ 2)⁻¹)
-  simp only [neg_neg, neg_sq] at this
-  exact this
+  rwa [integral_map (by fun_prop) (by fun_prop), Measure.coe_toProbabilityMeasure,
+    Chebyshev.integral_inv_smul_measureT] at h
 
 /-- **The arcsine law for recurrences with convergent coefficients** (Nevai, §5, Theorem 3).
 If `β_k ≥ 0` for `k ≥ 1`, `α_k → a` and `β_k → b²`, then for every continuous `f` the average of
@@ -254,7 +192,7 @@ theorem tendsto_integral_rootMeasure_monicThreeTerm {α β : ℕ → ℝ} {a b :
       (𝓝 (π⁻¹ * ∫ x, f (a + 2 * b * x) ∂Chebyshev.measureT)) := by
   wlog hb : 0 ≤ b generalizing b with H
   · convert H (b := -b) (by simpa using hβb) (by linarith) using 3
-    rw [← integral_comp_neg_measureT]
+    rw [← Chebyshev.integral_comp_neg_measureT]
     ring_nf
   have hβ₀ (k : ℕ) (hk : 0 < k) : 0 ≤ β k := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hk
