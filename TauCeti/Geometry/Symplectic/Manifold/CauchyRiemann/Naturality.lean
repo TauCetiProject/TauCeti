@@ -104,8 +104,8 @@ theorem normalizedManifoldCauchyRiemannLinearization_comp
   -- Near `a`, the readings of `g ∘ f` and of `dg ξ` are those in `key`.
   have hsym : Tendsto (extChartAt 𝓘(ℝ, ℂ) x).symm (𝓝 a) (𝓝 x) := by
     simpa only [a, extChartAt_to_inv] using (continuousAt_extChartAt_symm (I := 𝓘(ℝ, ℂ)) x).tendsto
-  have hη' := (sectionCoord_mfderiv_comp_eventuallyEq (V := ξ) (g.contMDiff.of_le (by simp))
-    f.contMDiff.continuous.continuousAt).comp_tendsto hsym
+  have hη' := ((g.contMDiff.contMDiffAt.of_le (by simp)).sectionCoord_mfderiv_comp_eventuallyEq
+    (V := ξ) f.contMDiff.continuous.continuousAt).comp_tendsto hsym
   exact (normalizedManifoldCauchyRiemannLinearization_apply (g.comp f) J' _ x v).trans
     ((DFunLike.congr_fun (hη'.normalizedCauchyRiemannLinearization_eq
       f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp) v).trans
