@@ -16,12 +16,13 @@ domain, for instance `H¹`) into an inner-product space `H` (for instance `L²`)
 
 `q_z(u, v) = q u v + ⟪z • j u, j v⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`)
 
-is, when `H` is complete and `j` is injective with dense range, the form of `A + z`, where `A` is
+is, when `H` is normed and `j` is injective with dense range, the form of `A + z`, where `A` is
 the operator represented by `q` (`ContinuousLinearMap.closedFormOperator`): `x = j u` lies in the
-domain of `A` with `(A + z) x = h` exactly when `q_z(u, v) = ⟪h, j v⟫_𝕜` for every `v`. The
-weak-solvability results below need neither injectivity nor dense range of `j`. At real `z = α`,
-`q_z` is the real shift `ContinuousLinearMap.shiftedForm j q α`
-(`ContinuousLinearMap.scalarShiftedForm_ofReal`).
+domain of `A` with `(A + z) x = h` exactly when `q_z(u, v) = ⟪h, j v⟫_𝕜` for every `v`
+(`ContinuousLinearMap.closedFormDomain_scalarShiftedForm`,
+`ContinuousLinearMap.closedFormOperator_scalarShiftedForm`). The weak-solvability results below
+need neither injectivity nor dense range of `j`. At real `z = α`, `q_z` is the real shift
+`ContinuousLinearMap.shiftedForm j q α` (`ContinuousLinearMap.scalarShiftedForm_ofReal`).
 
 Suppose that `q` has real diagonal, `im (q u u) = 0` (for instance, `q` Hermitian), and satisfies
 **Gårding's inequality** `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`. The real shifts
@@ -56,6 +57,9 @@ directly, rather than through the realification of `V` and the real Lax--Milgram
   when `j` is injective with dense range), with `ContinuousLinearMap.scalarShiftedForm_zero`,
   `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`, and
   `ContinuousLinearMap.scalarShiftedForm_ofReal`.
+* `ContinuousLinearMap.closedFormDomain_scalarShiftedForm` and
+  `ContinuousLinearMap.closedFormOperator_scalarShiftedForm`: shifting the form by `z` shifts the
+  represented operator `A` to `A + z`.
 * `ContinuousLinearMap.re_mul_scalarShiftedForm_self` and
   `ContinuousLinearMap.mul_norm_sq_le_re_mul_scalarShiftedForm_self`: the rotation identity and
   rotated coercivity at nonreal shifts.
@@ -87,7 +91,8 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpac
 
 /-- The shift `q_z(u, v) = q u v + ⟪z • j u, j v⟫_𝕜` of a sesquilinear form `q` by a scalar
 `z : 𝕜`. When `j` is injective with dense range, it is the form of `A + z` for the operator `A`
-represented by `q`. At real `z` it is `shiftedForm` (`scalarShiftedForm_ofReal`). -/
+represented by `q` (`closedFormOperator_scalarShiftedForm`). At real `z` it is `shiftedForm`
+(`scalarShiftedForm_ofReal`). -/
 def scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
     V →L⋆[𝕜] V →L[𝕜] 𝕜 :=
   q + (innerSL 𝕜).bilinearComp (z • j) j
@@ -147,6 +152,43 @@ theorem mul_norm_sq_le_re_mul_scalarShiftedForm_self (j : V →L[𝕜] H)
   exact hcoercive u
 
 end Form
+
+/-! ### The operator of a scalar shift -/
+
+section Operator
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- Shifting `q` by a scalar multiple of `⟪j ·, j ·⟫_𝕜` leaves `closedFormDomain` unchanged. -/
+@[simp]
+theorem closedFormDomain_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
+    closedFormDomain j (scalarShiftedForm j q z) = closedFormDomain j q := by
+  ext x
+  simp only [mem_closedFormDomain_iff, scalarShiftedForm_apply]
+  refine exists_congr fun u => and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨h, hh⟩
+    exact ⟨h - z • j u, fun v => by rw [inner_sub_left, ← hh v, add_sub_cancel_right]⟩
+  · rintro ⟨h, hh⟩
+    exact ⟨h + z • j u, fun v => by rw [inner_add_left, hh v]⟩
+
+/-- **The operator of a scalar shift.** Shifting `q` by `z` shifts the operator `A` represented
+by `q` to `A + z`, that is, `LinearPMap.subScalar A (-z)`. -/
+theorem closedFormOperator_scalarShiftedForm (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
+    closedFormOperator j hj hdense (scalarShiftedForm j q z) =
+      LinearPMap.subScalar (closedFormOperator j hj hdense q) (-z) := by
+  refine LinearPMap.ext (by simp) fun x hx₁ hx₂ => ?_
+  rw [LinearPMap.subScalar_apply]
+  have hx₀ : x ∈ (closedFormOperator j hj hdense q).domain :=
+    LinearPMap.subScalar_domain (closedFormOperator j hj hdense q) (-z) ▸ hx₂
+  obtain ⟨u, hu, _⟩ := (mem_domain_closedFormOperator_iff j hj hdense q).mp hx₀
+  refine closedFormOperator_apply_eq j hj hdense (scalarShiftedForm j q z) (u := u) hu
+    fun v => ?_
+  rw [scalarShiftedForm_apply, _root_.neg_smul, sub_neg_eq_add, inner_add_left,
+    inner_closedFormOperator j hj hdense q (x := ⟨x, hx₀⟩) hu v, hu]
+
+end Operator
 
 /-! ### Weak solvability at nonreal shifts -/
 
