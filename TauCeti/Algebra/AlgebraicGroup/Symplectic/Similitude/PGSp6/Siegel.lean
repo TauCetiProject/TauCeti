@@ -9,12 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.PGSp6.Jordan
 public import TauCeti.LinearAlgebra.Matrix.Compound
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Set.BoolIndicator
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The Siegel parabolic of `PGSp₆` and its Levi coordinate
@@ -30,17 +30,17 @@ roots, coroots and Weyl chamber of `TauCeti.PGSp6.simpleCoroot` and its companio
 * An element `(h, r)` of `P₃`, with upper-left block `A`, maps `∧²⟨e₁, e₂, e₃⟩` to itself and acts
   there by the matrix `r⁻¹ ∧²A` in the basis `x₁₂, x₁₃, x₂₃`
   (`TauCeti.PGSp6.jordanRep_siegelVector`), where `∧²A` is the exterior square
-  `Matrix.exteriorSquare`, whose entries are the `2 × 2` minors of `A`. This gives the Levi
+  `Matrix.exteriorSquareFinThree`, whose entries are the `2 × 2` minors of `A`. This gives the Levi
   coordinate `TauCeti.PGSp6.siegelCoord : P₃ →* GL₃`.
 * The Siegel Levi subgroup `M₃` consists of the block diagonal similitudes, those that also
   stabilize the opposite Lagrangian `⟨e₄, e₅, e₆⟩`. The Levi coordinate is surjective on `M₃`, and
   its kernel there is the group of central pairs `(z, z²)`; hence `M₃ / {(z, z²)} ≅ GL₃`
   (`TauCeti.PGSp6.siegelLeviEquiv`).
 * Surjectivity comes from Jacobi's identity `∧²(∧²B) = det B • B` for `3 × 3` matrices
-  (`Matrix.exteriorSquare_exteriorSquare`): the block diagonal similitude
+  (`Matrix.exteriorSquareFinThree_exteriorSquareFinThree`): the block diagonal similitude
   `(diag(∧²B, σ B σ), det B)`, with `σ = diag(1, -1, 1)`, has Levi coordinate `B`. Conversely an
   element `(h, r)` of the kernel has scalar upper-left block `A = c • 1` with `c² = r`
-  (`Matrix.exists_eq_smul_one_of_exteriorSquare_eq_smul_one`), and the similitude condition
+  (`Matrix.exists_eq_smul_one_of_exteriorSquareFinThree_eq_smul_one`), and the similitude condition
   forces the lower-right block to be `c • 1` too.
 * On the diagonal torus the Levi coordinate is `diag(r⁻¹x₁x₂, r⁻¹x₁x₃, r⁻¹x₂x₃)`
   (`TauCeti.PGSp6.siegelCoord_diagonal`).
@@ -195,21 +195,31 @@ vectors `x₁₂, x₁₃, x₂₃` of the Jordan model `∧²F⁶ ⊗ ν⁻¹`
 def siegelCoord : siegelParabolic R →* GL (Fin 3) R :=
   MonoidHom.toHomUnits
     { toFun p := ((p.val.2⁻¹ : Rˣ) : R) •
-        exteriorSquare R
+        exteriorSquareFinThree R
           ((p.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix (Fin.castAdd 3) (Fin.castAdd 3))
       map_one' := by
         simp [Matrix.submatrix_one _ (Fin.castAdd_injective 3 3)]
       map_mul' p q := by
+        -- the upper-left block, as a block of the matrix reindexed along `Fin 3 ⊕ Fin 3`
+        have hblk (h : Matrix (Fin 6) (Fin 6) R) : h.submatrix (Fin.castAdd 3) (Fin.castAdd 3) =
+            (h.submatrix (finSumFinEquiv (m := 3) (n := 3))
+              (finSumFinEquiv (m := 3) (n := 3))).toBlocks₁₁ := by
+          ext i j
+          simp [-Nat.reduceAdd, toBlocks₁₁]
+        have hq : ((q.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix
+            (finSumFinEquiv (m := 3) (n := 3)) (finSumFinEquiv (m := 3) (n := 3))).toBlocks₂₁ =
+              0 := by
+          ext i j
+          simpa [-Nat.reduceAdd, toBlocks₂₁, Fin.natAdd_eq_addNat] using
+            (mem_siegelParabolic_iff.mp q.property).2 i j
         simp only [Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul, Units.val_mul, mul_inv]
-        rw [submatrix_mul_of_natAdd_eq_zero (m := 3) (n := 3) _ _ _ fun i j ↦ by
-            rw [Fin.natAdd_eq_addNat]; exact (mem_siegelParabolic_iff.mp q.property).2 i j,
-          map_mul,
-          smul_mul_smul_comm] }
+        rw [hblk, hblk, hblk, ← submatrix_mul_equiv _ _ _ (finSumFinEquiv (m := 3) (n := 3)),
+          toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero hq, map_mul, smul_mul_smul_comm] }
 
 @[simp]
 theorem coe_siegelCoord (p : siegelParabolic R) :
     (siegelCoord R p : Matrix (Fin 3) (Fin 3) R) = ((p.val.2⁻¹ : Rˣ) : R) •
-      exteriorSquare R
+      exteriorSquareFinThree R
         ((p.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix (Fin.castAdd 3) (Fin.castAdd 3)) :=
   (rfl)
 
@@ -217,8 +227,20 @@ variable (R) in
 /-- The vectors `x₁₂, x₁₃, x₂₃` spanning `∧²⟨e₁, e₂, e₃⟩` inside `∧²F⁶`, as alternating `6 × 6`
 matrices: `x_{ij}` has entry `1` at `(i, j)` and `-1` at `(j, i)`. -/
 def siegelVector (k : Fin 3) : Matrix (Fin 6) (Fin 6) R :=
-  single ((exteriorSquarePair k).1.castAdd 3) ((exteriorSquarePair k).2.castAdd 3) 1 -
-    single ((exteriorSquarePair k).2.castAdd 3) ((exteriorSquarePair k).1.castAdd 3) 1
+  single ((exteriorSquarePairFinThree k).1.castAdd 3) ((exteriorSquarePairFinThree k).2.castAdd 3)
+      1 -
+    single ((exteriorSquarePairFinThree k).2.castAdd 3) ((exteriorSquarePairFinThree k).1.castAdd 3)
+      1
+
+/-- The vector `x_{ij}` is the alternating matrix with entry `1` at `(i, j)` and `-1` at `(j, i)`,
+for the increasing pair `(i, j) = Matrix.exteriorSquarePairFinThree k`. -/
+theorem siegelVector_def (k : Fin 3) :
+    siegelVector R k =
+      single ((exteriorSquarePairFinThree k).1.castAdd 3)
+          ((exteriorSquarePairFinThree k).2.castAdd 3) 1 -
+        single ((exteriorSquarePairFinThree k).2.castAdd 3)
+          ((exteriorSquarePairFinThree k).1.castAdd 3) 1 :=
+  (rfl)
 
 /-- The vectors `x₁₂, x₁₃, x₂₃` lie in the Jordan model. -/
 theorem siegelVector_mem_jordanSubrep (k : Fin 3) : siegelVector R k ∈ jordanSubrep := by
@@ -232,6 +254,8 @@ theorem jordanRep_siegelVector (p : siegelParabolic R) (l : Fin 3) :
     jordanRep p.val (siegelVector R l) =
       ∑ k, (siegelCoord R p : Matrix (Fin 3) (Fin 3) R) k l • siegelVector R k := by
   have hp := (mem_siegelParabolic_iff.mp p.property).2
+  have hne (a b : Fin 3) : (a.castAdd 3 : Fin 6) ≠ b.addNat 3 :=
+    Fin.natAdd_eq_addNat 3 b ▸ Fin.castAdd_ne_natAdd a b
   ext a b
   rw [jordanRep_apply, Matrix.smul_apply, siegelVector, mul_single_sub_single_mul_transpose_apply,
     Matrix.sum_apply]
@@ -239,7 +263,7 @@ theorem jordanRep_siegelVector (p : siegelParabolic R) (l : Fin 3) :
     refine Fin.addCases (m := 3) (n := 3) (fun b ↦ ?_) (fun b ↦ ?_) b
   · fin_cases a <;> fin_cases b <;>
       simp [siegelVector, Fin.sum_univ_three, pairMinor_eq, single_apply] <;> ring
-  all_goals simp [siegelVector, hp, -Nat.reduceAdd]
+  all_goals simp [siegelVector, hp, hne, -Nat.reduceAdd]
 
 /-! ### The Levi subgroup -/
 
@@ -296,7 +320,7 @@ private theorem diagonal_sign_inv :
 private def leviSection : GL (Fin 3) R →* GL (Fin 6) R × Rˣ :=
   MonoidHom.prod
     (((finSumFinEquiv (m := 3) (n := 3)).reindexGL R).toMonoidHom.comp
-      (fromBlocksGL.comp ((Units.map (exteriorSquare R)).prod
+      (fromBlocksGL.comp ((Units.map (exteriorSquareFinThree R)).prod
         (MulAut.conj (GeneralLinearGroup.diagonal ![1, -1, 1])).toMonoidHom)))
     GeneralLinearGroup.det
 
@@ -308,7 +332,7 @@ private theorem leviSection_snd (B : GL (Fin 3) R) :
 -- after which its `castAdd` and `natAdd` simp lemmas no longer match; hence `-Nat.reduceAdd`.
 private theorem leviSection_castAdd_castAdd (B : GL (Fin 3) R) (i j : Fin 3) :
     ((leviSection B).1 : Matrix (Fin 6) (Fin 6) R) (i.castAdd 3) (j.castAdd 3) =
-      exteriorSquare R B i j := by
+      exteriorSquareFinThree R B i j := by
   simp [-Nat.reduceAdd, leviSection]
 
 private theorem leviSection_addNat_castAdd (B : GL (Fin 3) R) (i j : Fin 3) :
@@ -337,7 +361,7 @@ private theorem leviSection_mem (B : GL (Fin 3) R) : leviSection B ∈ siegelLev
   rw [mem_pointsSubgroup_JAntidiag_three_iff, mul_JAntidiag_mul_transpose_eq_smul_iff hl hu]
   intro a b
   simp only [leviSection_castAdd_castAdd, leviSection_addNat_addNat,
-    exteriorSquare_apply, leviSection_snd]
+    exteriorSquareFinThree_apply, leviSection_snd]
   fin_cases a <;> fin_cases b <;> simp [Fin.sum_univ_three, pairMinor_eq, det_fin_three] <;> ring
 
 variable (R) in
@@ -351,19 +375,19 @@ def siegelLeviCoord : siegelLevi R →* GL (Fin 3) R :=
 @[simp]
 theorem coe_siegelLeviCoord (p : siegelLevi R) :
     (siegelLeviCoord R p : Matrix (Fin 3) (Fin 3) R) = ((p.val.2⁻¹ : Rˣ) : R) •
-      exteriorSquare R
+      exteriorSquareFinThree R
         ((p.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix (Fin.castAdd 3) (Fin.castAdd 3)) :=
   (rfl)
 
 private theorem siegelLeviCoord_leviSection (B : GL (Fin 3) R) :
     siegelLeviCoord R ⟨leviSection B, leviSection_mem B⟩ = B := by
   have hA : ((leviSection B).1 : Matrix (Fin 6) (Fin 6) R).submatrix (Fin.castAdd 3)
-      (Fin.castAdd 3) = exteriorSquare R B := by
+      (Fin.castAdd 3) = exteriorSquareFinThree R B := by
     ext i j
     rw [submatrix_apply, leviSection_castAdd_castAdd]
   ext : 1
-  rw [coe_siegelLeviCoord, hA, exteriorSquare_exteriorSquare, smul_smul, ← leviSection_snd,
-    ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
+  rw [coe_siegelLeviCoord, hA, exteriorSquareFinThree_exteriorSquareFinThree, smul_smul,
+    ← leviSection_snd, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
 
 /-- **The Levi coordinate is surjective**: every element of `GL₃` is the action on
 `x₁₂, x₁₃, x₂₃` of an element of the Siegel Levi subgroup. -/
@@ -383,7 +407,8 @@ private theorem eq_scalar_of_mem_siegelLevi {p : GL (Fin 6) R × Rˣ} (hp : p �
   -- `Fin.castAdd_inj` and `Fin.addNat_inj`, stated for indices in `Fin 6` rather than `Fin (3 + 3)`
   have hcast (a b : Fin 3) : (a.castAdd 3 : Fin 6) = b.castAdd 3 ↔ a = b := Fin.castAdd_inj
   have hadd (a b : Fin 3) : (a.addNat 3 : Fin 6) = b.addNat 3 ↔ a = b := Fin.addNat_inj 3
-  have hne (a b : Fin 3) : (a.castAdd 3 : Fin 6) ≠ b.addNat 3 := Fin.castAdd_ne_addNat a b
+  have hne (a b : Fin 3) : (a.castAdd 3 : Fin 6) ≠ b.addNat 3 :=
+    Fin.natAdd_eq_addNat 3 b ▸ Fin.castAdd_ne_natAdd a b
   have hA' (i j : Fin 3) : h (i.castAdd 3) (j.castAdd 3) = if i = j then (c : R) else 0 := by
     have := congr_fun (congr_fun hA i) j
     rw [submatrix_apply, Matrix.smul_apply, Matrix.one_apply, smul_ite, smul_eq_mul, mul_one,
@@ -414,10 +439,11 @@ theorem siegelLeviCoord_eq_one_iff {p : siegelLevi R} :
   set A := (p.val.1 : Matrix (Fin 6) (Fin 6) R).submatrix (Fin.castAdd 3) (Fin.castAdd 3)
   refine ⟨fun h1 ↦ ?_, fun ⟨z, hz⟩ ↦ ?_⟩
   · -- the exterior square of the upper-left block `A` is `r • 1`, so `A` is a scalar `c`, `c² = r`
-    have hW : exteriorSquare R A = (p.val.2 : R) • 1 := by
+    have hW : exteriorSquareFinThree R A = (p.val.2 : R) • 1 := by
       have := congrArg (fun M : GL (Fin 3) R ↦ (p.val.2 : R) • (M : Matrix (Fin 3) (Fin 3) R)) h1
       simpa [coe_siegelLeviCoord, smul_smul, A] using this
-    obtain ⟨c, hc, hAc⟩ := exists_eq_smul_one_of_exteriorSquare_eq_smul_one p.val.2.isUnit hW
+    obtain ⟨c, hc, hAc⟩ :=
+      exists_eq_smul_one_of_exteriorSquareFinThree_eq_smul_one p.val.2.isUnit hW
     have hcu : IsUnit c := (isUnit_pow_iff two_ne_zero).mp (hc ▸ p.val.2.isUnit)
     exact ⟨hcu.unit, eq_scalar_of_mem_siegelLevi p.property (Units.ext (by simp [hc])) hAc⟩
   · have hs : ((GeneralLinearGroup.scalar (Fin 6) z : GL (Fin 6) R) :
@@ -426,7 +452,7 @@ theorem siegelLeviCoord_eq_one_iff {p : siegelLevi R} :
       have hcast : (i.castAdd 3 : Fin 6) = j.castAdd 3 ↔ i = j := Fin.castAdd_inj
       simp [diagonal_apply, Matrix.one_apply, hcast]
     ext : 1
-    rw [coe_siegelLeviCoord, hz, hs, exteriorSquare_smul, map_one, smul_smul, Units.val_one,
+    rw [coe_siegelLeviCoord, hz, hs, exteriorSquareFinThree_smul, map_one, smul_smul, Units.val_one,
       ← Units.val_pow_eq_pow_val, Units.inv_mul, one_smul]
 
 /-- **The kernel of the Levi coordinate** is the group of central pairs `(z, z²)`. Hence the Levi
