@@ -29,7 +29,7 @@ variable {R : Type*} [CommSemiring R] [StarRing R] [TopologicalSpace R] [Continu
   {m n m' n' : ℕ}
 
 /-- Conjugating a Kronecker product conjugates both factors. -/
-theorem intrinsicStar_kronecker (f : (Fin m → R) →L[R] (Fin m' → R))
+@[simp] theorem intrinsicStar_kronecker (f : (Fin m → R) →L[R] (Fin m' → R))
     (g : (Fin n → R) →L[R] (Fin n' → R)) :
     star (toConv (f.kronecker g)) =
       toConv ((star (toConv f)).ofConv.kronecker (star (toConv g)).ofConv) := by

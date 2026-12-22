@@ -56,12 +56,33 @@ namespace FiniteRankAtlas
 
 /-- **Complexification commutes with tensor products**: `(A ⊗ D)_ℂ ≅ A_ℂ ⊗ D_ℂ`, by the identity
 on every fibre. -/
-noncomputable abbrev complexifyTensorIso (A D : FiniteRankAtlas ℝ X) :
+noncomputable def complexifyTensorIso (A D : FiniteRankAtlas ℝ X) :
     CoordinateFunctor.complexify.mapAtlas (A ⊗ D) ≅
       CoordinateFunctor.complexify.mapAtlas A ⊗ CoordinateFunctor.complexify.mapAtlas D :=
   CoordinateFunctor.complexify.mapAtlasTensorIso
     (fun m n ↦ ContinuousLinearEquiv.refl ℂ (Fin (m * n) → ℂ))
     (fun f g ↦ ContinuousLinearMap.complexifyCoords_kronecker f g) A D
+
+/-- The isomorphism `complexifyTensorIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_complexifyTensorIso_hom (A D : FiniteRankAtlas ℝ X) (x : X) :
+    (complexifyTensorIso A D).hom.fiberCLM x =
+      ContinuousLinearMap.id ℂ (Fin (A.rank x * D.rank x) → ℂ) :=
+  CoordinateFunctor.fiberCLM_mapAtlasTensorIso_hom _ _ _ A D x
+
+/-- The inverse of `complexifyTensorIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_complexifyTensorIso_inv (A D : FiniteRankAtlas ℝ X) (x : X) :
+    (complexifyTensorIso A D).inv.fiberCLM x =
+      ContinuousLinearMap.id ℂ (Fin (A.rank x * D.rank x) → ℂ) :=
+  CoordinateFunctor.fiberCLM_mapAtlasTensorIso_inv _ _ _ A D x
+
+/-- The isomorphism `complexifyTensorIso` is natural in both bundles. -/
+@[reassoc] theorem complexifyTensorIso_hom_naturality {A A' D D' : FiniteRankAtlas ℝ X}
+    (f : A ⟶ A') (g : D ⟶ D') :
+    CoordinateFunctor.complexify.mapAtlasHom (f ⊗ₘ g) ≫ (complexifyTensorIso A' D').hom =
+      (complexifyTensorIso A D).hom ≫
+        (CoordinateFunctor.complexify.mapAtlasHom f ⊗ₘ
+          CoordinateFunctor.complexify.mapAtlasHom g) :=
+  CoordinateFunctor.complexify.mapAtlasTensorIso_hom_naturality _ _ f g
 
 /-- **The realification of a complexification.** The real bundle underlying the complexification of
 a real bundle `A` is `A ⊕ A`: the real and the imaginary parts of the fibres give the two

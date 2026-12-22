@@ -43,8 +43,8 @@ The base is an arbitrary topological space and ranks need not be bounded.
 
 * M. F. Atiyah, *K-Theory*, W. A. Benjamin (1967), §1.2 and §2.1, for bundle operations induced by
   continuous functors and the ring `K(X)`.
-* J. W. Milnor and J. D. Stasheff, *Characteristic Classes*, Princeton (1974), §15, for the
-  conjugate bundle and `E_ℝ ⊗ ℂ ≅ E ⊕ conj E`.
+* J. W. Milnor and J. D. Stasheff, *Characteristic Classes*, Princeton (1974), §14,
+  Lemma 14.9, for the conjugate bundle, and §15 for `E_ℝ ⊗ ℂ ≅ E ⊕ conj E`.
 -/
 
 public section
@@ -100,8 +100,8 @@ theorem conjugate_symm : (conjugate X).symm = conjugate X :=
 /-- Conjugation on `K⁰` is an involution. -/
 @[simp]
 theorem conjugate_conjugate (a : TopologicalKZero ℂ X) : conjugate X (conjugate X a) = a := by
-  conv_lhs => rw [← conjugate_symm]
-  exact (conjugate X).symm_apply_apply a
+  have h := (conjugate X).symm_apply_apply a
+  rwa [conjugate_symm] at h
 
 /-- Conjugation on `K⁰` preserves ranks. -/
 @[simp]

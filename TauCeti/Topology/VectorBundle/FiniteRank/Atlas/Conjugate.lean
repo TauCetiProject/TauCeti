@@ -41,8 +41,9 @@ not be bounded.
 ## References
 
 * M. F. Atiyah, *K-Theory*, W. A. Benjamin (1967), §1.2, for the bundle operations.
-* J. W. Milnor and J. D. Stasheff, *Characteristic Classes*, Princeton (1974), §15, for the
-  conjugate bundle, the self-conjugacy of a complexification and `E_ℝ ⊗ ℂ ≅ E ⊕ conj E`.
+* J. W. Milnor and J. D. Stasheff, *Characteristic Classes*, Princeton (1974), §14,
+  Lemma 14.9, for the conjugate bundle, and §15 for the self-conjugacy of a complexification and
+  `E_ℝ ⊗ ℂ ≅ E ⊕ conj E`.
 -/
 
 public section
@@ -63,14 +64,42 @@ instance CoordinateFunctor.instAdditiveAtlasFunctorConjugate :
 
 namespace FiniteRankAtlas
 
+/-- The coordinate functor `TauCeti.CoordinateFunctor.conjugate` preserves Kronecker products. -/
+private theorem conjugate_map_kronecker {m m' n n' : ℕ} (f : (Fin m → ℂ) →L[ℂ] (Fin m' → ℂ))
+    (g : (Fin n → ℂ) →L[ℂ] (Fin n' → ℂ)) :
+    CoordinateFunctor.conjugate.map (f.kronecker g) =
+      (CoordinateFunctor.conjugate.map f).kronecker (CoordinateFunctor.conjugate.map g) :=
+  congrArg ofConv (ContinuousLinearMap.intrinsicStar_kronecker f g)
+
 /-- **Conjugation commutes with tensor products**: `conj (A ⊗ D) ≅ conj A ⊗ conj D`, by the
 identity on every fibre. -/
-noncomputable abbrev conjugateTensorIso (A D : FiniteRankAtlas ℂ X) :
+noncomputable def conjugateTensorIso (A D : FiniteRankAtlas ℂ X) :
     CoordinateFunctor.conjugate.mapAtlas (A ⊗ D) ≅
       CoordinateFunctor.conjugate.mapAtlas A ⊗ CoordinateFunctor.conjugate.mapAtlas D :=
   CoordinateFunctor.conjugate.mapAtlasTensorIso
     (fun m n ↦ ContinuousLinearEquiv.refl ℂ (Fin (m * n) → ℂ))
-    (fun f g ↦ congrArg ofConv (ContinuousLinearMap.intrinsicStar_kronecker f g)) A D
+    (fun f g ↦ conjugate_map_kronecker f g) A D
+
+/-- The isomorphism `conjugateTensorIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_conjugateTensorIso_hom (A D : FiniteRankAtlas ℂ X) (x : X) :
+    (conjugateTensorIso A D).hom.fiberCLM x =
+      ContinuousLinearMap.id ℂ (Fin (A.rank x * D.rank x) → ℂ) :=
+  CoordinateFunctor.fiberCLM_mapAtlasTensorIso_hom _ _ _ A D x
+
+/-- The inverse of `conjugateTensorIso` is the identity on every fibre. -/
+@[simp] theorem fiberCLM_conjugateTensorIso_inv (A D : FiniteRankAtlas ℂ X) (x : X) :
+    (conjugateTensorIso A D).inv.fiberCLM x =
+      ContinuousLinearMap.id ℂ (Fin (A.rank x * D.rank x) → ℂ) :=
+  CoordinateFunctor.fiberCLM_mapAtlasTensorIso_inv _ _ _ A D x
+
+/-- The isomorphism `conjugateTensorIso` is natural in both bundles. -/
+@[reassoc] theorem conjugateTensorIso_hom_naturality {A A' D D' : FiniteRankAtlas ℂ X}
+    (f : A ⟶ A') (g : D ⟶ D') :
+    CoordinateFunctor.conjugate.mapAtlasHom (f ⊗ₘ g) ≫ (conjugateTensorIso A' D').hom =
+      (conjugateTensorIso A D).hom ≫
+        (CoordinateFunctor.conjugate.mapAtlasHom f ⊗ₘ
+          CoordinateFunctor.conjugate.mapAtlasHom g) :=
+  CoordinateFunctor.conjugate.mapAtlasTensorIso_hom_naturality _ _ f g
 
 /-- The conjugate of the conjugate of a bundle is the bundle itself, by the identity on every
 fibre. -/

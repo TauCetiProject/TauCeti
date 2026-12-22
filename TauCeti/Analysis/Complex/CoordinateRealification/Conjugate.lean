@@ -73,11 +73,17 @@ noncomputable def complexifiedRealCoords (n : ℕ) :
     ContinuousLinearEquiv.ofContinuousLinearMap ((p₁ + I • p₂).prod (p₁ - I • p₂))
       (((2⁻¹ : ℂ) • (p₁ + p₂)).prod ((-(I / 2)) • (p₁ - p₂)))
       (ContinuousLinearMap.ext fun p ↦ by
-        ext i <;> simp [p₁, p₂] <;> ring_nf <;> rw [I_sq] <;> ring)
+        ext i
+        · simp [p₁, p₂]
+          linear_combination ((p.2 i - p.1 i) / 2) * I_sq
+        · simp [p₁, p₂]
+          linear_combination ((p.1 i - p.2 i) / 2) * I_sq)
       (ContinuousLinearMap.ext fun p ↦ by
-        ext i <;> simp [p₁, p₂] <;> ring_nf
-        rw [I_sq]
-        ring)
+        ext i
+        · simp [p₁, p₂]
+          ring
+        · simp [p₁, p₂]
+          linear_combination (-p.2 i) * I_sq)
 
 /-- The two components of `complexifiedRealCoords n w`, in terms of the blocks of `w`. -/
 theorem complexifiedRealCoords_apply (n : ℕ) (w : Fin (n + n) → ℂ) :
@@ -85,6 +91,29 @@ theorem complexifiedRealCoords_apply (n : ℕ) (w : Fin (n + n) → ℂ) :
       ((splitCoords (𝕜 := ℂ) n n w).1 + I • (splitCoords (𝕜 := ℂ) n n w).2,
         (splitCoords (𝕜 := ℂ) n n w).1 - I • (splitCoords (𝕜 := ℂ) n n w).2) :=
   (rfl)
+
+/-- The inverse of `complexifiedRealCoords n` recovers the two blocks `(p + q) / 2` and
+`-(I / 2) (p - q)` from the components `(p, q)`. -/
+theorem complexifiedRealCoords_symm_apply (n : ℕ) (p : (Fin n → ℂ) × (Fin n → ℂ)) :
+    (complexifiedRealCoords n).symm p =
+      (splitCoords (𝕜 := ℂ) n n).symm ((2⁻¹ : ℂ) • (p.1 + p.2), (-(I / 2)) • (p.1 - p.2)) :=
+  (rfl)
+
+/-- The first `n` coordinates of `(complexifiedRealCoords n).symm (p, q)` are `(p + q) / 2`. -/
+@[simp] theorem complexifiedRealCoords_symm_apply_castAdd (n : ℕ)
+    (p : (Fin n → ℂ) × (Fin n → ℂ)) (i : Fin n) :
+    (complexifiedRealCoords n).symm p (Fin.castAdd n i) = 2⁻¹ * (p.1 i + p.2 i) := by
+  rw [complexifiedRealCoords_symm_apply, splitCoords_symm_apply, Fin.append_left]
+  rfl
+
+/-- The last `n` coordinates of `(complexifiedRealCoords n).symm (p, q)` are
+`-(I / 2) (p - q)`. -/
+@[simp] theorem complexifiedRealCoords_symm_apply_addNat (n : ℕ)
+    (p : (Fin n → ℂ) × (Fin n → ℂ)) (i : Fin n) :
+    (complexifiedRealCoords n).symm p (i.addNat n) = -(I / 2) * (p.1 i - p.2 i) := by
+  rw [complexifiedRealCoords_symm_apply, splitCoords_symm_apply, ← Fin.natAdd_eq_addNat,
+    Fin.append_right]
+  rfl
 
 /-- The complexification of the real coordinates of a complex vector `v` splits as
 `(v, conj v)`. -/
