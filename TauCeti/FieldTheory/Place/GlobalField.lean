@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Place.Rat
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
 # Global fields
@@ -116,9 +117,8 @@ variable (p : ℕ) [Fact p.Prime]
 /-- The `p`-adic absolute value of `ℚ` satisfies Axiom 2: it is nonarchimedean, discrete and has
 finite residue field. -/
 theorem satisfiesAxiomTwo_padic : (padic p).SatisfiesAxiomTwo :=
-  (AbsoluteValue.satisfiesAxiomTwo_iff_of_isNonarchimedean
-    (AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one.2 fun n ↦ by
-      exact_mod_cast padic_le_one p n)).2 ⟨isDiscrete_padic p, hasFiniteResidueField_padic p⟩
+  (AbsoluteValue.satisfiesAxiomTwo_iff_of_isNonarchimedean (isNonarchimedean_padic p)).2
+    ⟨isDiscrete_padic p, hasFiniteResidueField_padic p⟩
 
 end Rat.AbsoluteValue
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.NumberTheory.Ostrowski
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
 /-!
 # Weak approximation for absolute values restricting to standard ones on `ℚ`
@@ -125,13 +126,10 @@ restriction to `ℚ` is equivalent to the real absolute value. The forward direc
 `Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean`. -/
 theorem _root_.AbsoluteValue.not_isNonarchimedean_iff_under_isEquiv_real {K : Type*} [Field K]
     [CharZero K] {v : AbsoluteValue K ℝ} :
-    ¬ IsNonarchimedean v ↔ (v.under ℚ).IsEquiv Rat.AbsoluteValue.real := by
-  refine ⟨Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean, fun h hv ↦ ?_⟩
-  -- A nonarchimedean `v` is at most `1` at `2 = 1 + 1`, and the real absolute value is not.
-  have h2 : v.under ℚ 2 ≤ 1 := by
-    simpa [one_add_one_eq_two] using hv 1 1
-  have := h.le_one_iff.1 h2
-  norm_num at this
+    ¬ IsNonarchimedean v ↔ (v.under ℚ).IsEquiv Rat.AbsoluteValue.real :=
+  ⟨Rat.AbsoluteValue.under_isEquiv_real_of_not_isNonarchimedean, fun h hv ↦
+    Rat.AbsoluteValue.not_isNonarchimedean_real
+      (h.isNonarchimedean_iff.1 (AbsoluteValue.isNonarchimedean_comp hv _))⟩
 
 /-- A standard absolute value on `ℚ` is nontrivial. -/
 theorem _root_.Rat.AbsoluteValue.IsStandard.isNontrivial {a : AbsoluteValue ℚ ℝ}
