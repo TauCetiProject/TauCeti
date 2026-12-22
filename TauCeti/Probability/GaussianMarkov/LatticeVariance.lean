@@ -87,9 +87,7 @@ private theorem rpow_mul_setIntegral_eq_integral_rescaled {ν a : ℝ}
     rw [abs_of_pos (inv_pos.2 hJ), smul_eq_mul, mul_inv_cancel_left₀ hJ.ne']
   -- the powers of `ε` cancel: `ε ^ ν * ε ^ (d / 2) * ε ^ (-(ν + d / 2)) = 1`
   have hcancel : ε ^ ν * ε ^ (d / 2) * ε ^ (-(ν + d / 2)) = 1 := by
-    rw [← Real.rpow_add hε, ← Real.rpow_add hε]
-    ring_nf
-    exact Real.rpow_zero ε
+    rw [← Real.rpow_add hε, ← Real.rpow_add hε, add_neg_cancel, Real.rpow_zero]
   rw [hsub, ← mul_assoc, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun η ↦ ?_)
   dsimp only
@@ -119,7 +117,10 @@ private theorem rescaled_le {p ε : ℝ} (hp : 0 ≤ p) (hε : 0 < ε) (η : ι 
   refine indicator_apply_le' (fun hη ↦ ?_) fun _ ↦ by positivity
   · -- on the rescaled cube, `2 - 2 cos (√ε η_k) ≥ (4 / π²) ε η_k²`
     have hk (k : ι) : 4 / π ^ 2 * η k ^ 2 ≤ (2 - 2 * cos (sqrt ε * η k)) / ε := by
-      have hmem : |sqrt ε * η k| ≤ π := abs_le.2 ⟨(hη k (mem_univ k)).1, (hη k (mem_univ k)).2⟩
+      -- membership in the rescaled cube, read coordinatewise
+      have h := hη k (mem_univ k)
+      simp only [Pi.smul_apply, smul_eq_mul, mem_Icc] at h
+      have hmem : |sqrt ε * η k| ≤ π := abs_le.2 h
       have hcos := Real.cos_le_one_sub_mul_cos_sq hmem
       rw [mul_pow, Real.sq_sqrt hε.le] at hcos
       rw [le_div_iff₀ hε]
@@ -220,8 +221,7 @@ theorem tendsto_latticeMaternVariance_pi {ν : ℝ} (hν : 0 < ν) :
     -- `(4π) ^ (d / 2) = 2 ^ d π ^ (d / 2)` and `(2π) ^ d = 2 ^ d π ^ (d / 2) π ^ (d / 2)`
     have h4 : (4 * π) ^ (d / 2) = 2 ^ d * π ^ (d / 2) := by
       rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num,
-        ← Real.rpow_mul (by norm_num)]
-      ring_nf
+        ← Real.rpow_mul (by norm_num), mul_div_cancel₀ d two_ne_zero]
     have h2 : (2 * π) ^ d = 2 ^ d * (π ^ (d / 2) * π ^ (d / 2)) := by
       rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, ← Real.rpow_add Real.pi_pos, add_halves]
     rw [hint, Real.rpow_neg (by positivity), h4, h2]
