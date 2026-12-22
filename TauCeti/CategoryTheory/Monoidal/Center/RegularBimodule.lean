@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Center
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.UnitEvaluation
 public import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!
@@ -238,17 +239,19 @@ variable (F : RegularBimoduleFunctor C)
 /-- The left lineator at the unit, `U ⊗ F 𝟙 ≅ F (U ⊗ 𝟙) ≅ F U`. Naturally in `U`, it identifies
 `F` with tensoring on the right with `F 𝟙` (`TauCeti.RegularBimoduleFunctor.μₗUnitNatIso`). -/
 def μₗUnitIso (U : C) : U ⊗ F.toFunctor.obj (𝟙_ C) ≅ F.toFunctor.obj U :=
-  Functor.LeftLinear.μₗIso F.toFunctor U (𝟙_ C) ≪≫ F.toFunctor.mapIso (ρ_ U)
+  Functor.LeftLinear.μₗUnitIso F.toFunctor U
 
 /-- The right lineator at the unit, `F 𝟙 ⊗ U ≅ F (𝟙 ⊗ U) ≅ F U`. -/
 def μᵣUnitIso (U : C) : F.toFunctor.obj (𝟙_ C) ⊗ U ≅ F.toFunctor.obj U :=
   Functor.RightLinear.μᵣIso F.toFunctor (𝟙_ C) U ≪≫ F.toFunctor.mapIso (λ_ U)
 
 theorem μₗUnitIso_hom (U : C) :
-    (F.μₗUnitIso U).hom = μₗ F.toFunctor U (𝟙_ C) ≫ F.toFunctor.map (ρ_ U).hom := (rfl)
+    (F.μₗUnitIso U).hom = μₗ F.toFunctor U (𝟙_ C) ≫ F.toFunctor.map (ρ_ U).hom :=
+  Functor.LeftLinear.μₗUnitIso_hom F.toFunctor U
 
 theorem μₗUnitIso_inv (U : C) :
-    (F.μₗUnitIso U).inv = F.toFunctor.map (ρ_ U).inv ≫ δₗ F.toFunctor U (𝟙_ C) := (rfl)
+    (F.μₗUnitIso U).inv = F.toFunctor.map (ρ_ U).inv ≫ δₗ F.toFunctor U (𝟙_ C) :=
+  Functor.LeftLinear.μₗUnitIso_inv F.toFunctor U
 
 theorem μᵣUnitIso_hom (U : C) :
     (F.μᵣUnitIso U).hom = μᵣ F.toFunctor (𝟙_ C) U ≫ F.toFunctor.map (λ_ U).hom := (rfl)
@@ -259,9 +262,8 @@ theorem μᵣUnitIso_inv (U : C) :
 @[reassoc (attr := simp)]
 theorem μₗUnitIso_hom_naturality {U U' : C} (f : U ⟶ U') :
     f ▷ F.toFunctor.obj (𝟙_ C) ≫ (F.μₗUnitIso U').hom =
-      (F.μₗUnitIso U).hom ≫ F.toFunctor.map f := by
-  simp only [μₗUnitIso_hom, selfLeftAction_μₗ_naturality_left_assoc, ← Functor.map_comp,
-    rightUnitor_naturality, Category.assoc]
+      (F.μₗUnitIso U).hom ≫ F.toFunctor.map f :=
+  Functor.LeftLinear.μₗUnitIso_hom_naturality F.toFunctor f
 
 @[reassoc (attr := simp)]
 theorem μᵣUnitIso_hom_naturality {U U' : C} (f : U ⟶ U') :
@@ -274,12 +276,8 @@ theorem μᵣUnitIso_hom_naturality {U U' : C} (f : U ⟶ U') :
 @[reassoc]
 theorem μₗUnitIso_tensor_hom (U U' : C) :
     (F.μₗUnitIso (U ⊗ U')).hom =
-      (α_ U U' _).hom ≫ U ◁ (F.μₗUnitIso U').hom ≫ μₗ F.toFunctor U U' := by
-  rw [μₗUnitIso_hom, μₗUnitIso_hom]
-  dsimp only [selfLeftAction_actionObj]
-  rw [rightUnitor_tensor_hom, Functor.map_comp,
-    selfLeftAction_μₗ_associativity_assoc, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    selfLeftAction_μₗ_naturality_right]
+      (α_ U U' _).hom ≫ U ◁ (F.μₗUnitIso U').hom ≫ μₗ F.toFunctor U U' :=
+  Functor.LeftLinear.μₗUnitIso_tensor_hom F.toFunctor U U'
 
 /-- `F.μᵣUnitIso` at a tensor product is computed by the right lineators. -/
 @[reassoc]
@@ -307,10 +305,8 @@ variable {F} in
 @[reassoc (attr := simp)]
 theorem whiskerLeft_app_comp_μₗUnitIso_hom {G : RegularBimoduleFunctor C} (τ : F ⟶ G)
     (U : C) :
-    U ◁ τ.hom.app (𝟙_ C) ≫ (G.μₗUnitIso U).hom = (F.μₗUnitIso U).hom ≫ τ.hom.app U := by
-  rw [μₗUnitIso_hom, μₗUnitIso_hom]
-  dsimp only [selfLeftAction_actionObj]
-  rw [← selfLeftAction_μₗ_comp_app_assoc τ.hom, Category.assoc, τ.hom.naturality]
+    U ◁ τ.hom.app (𝟙_ C) ≫ (G.μₗUnitIso U).hom = (F.μₗUnitIso U).hom ≫ τ.hom.app U :=
+  Functor.LeftLinear.actionHomRight_app_comp_μₗUnitIso_hom τ.hom U
 
 variable {F} in
 @[reassoc (attr := simp)]
