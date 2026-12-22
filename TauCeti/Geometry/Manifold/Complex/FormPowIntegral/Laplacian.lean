@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction
 public import TauCeti.Geometry.Manifold.Complex.FormPowIntegral
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Trace
 import TauCeti.Geometry.Manifold.DeRham.Wedge
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.AlmostComplexType
 
 /-!
 # The integral of the complex Laplacian
@@ -118,8 +119,9 @@ theorem Compatible.formPowIntegral_complexLaplacian_eq_zero
   · have : IsEmpty (Fin (finrank ℂ E)) := by rw [h0]; infer_instance
     have h : complexLaplacian E κ u = 0 := funext fun x ↦ by simp [complexLaplacian_def]
     rw [h, formPowIntegral_zero]
-  · rw [hκ.formPowIntegral_complexLaplacian_eq hm hu, iDelDelBar_eq_zero_of_mem_closedForms
-      (SmoothForm.wedgePow_mem_closedForms (SmoothForm.mem_closedForms_iff_isClosed.2 hdκ) _)]
+  · rw [hκ.formPowIntegral_complexLaplacian_eq hm hu,
+      iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold
+        (SmoothForm.wedgePow_mem_closedForms (SmoothForm.mem_closedForms_iff_isClosed.2 hdκ) _)]
     have h : (fun x ↦ u x • (0 : SmoothForm 𝓘(ℝ, E) X ℝ (2 * (finrank ℂ E).pred + 2)).val x) =
         0 := funext fun x ↦ smul_zero (u x)
     rw [h, integralTopForm_zero, mul_zero]

@@ -83,8 +83,8 @@ theorem integralTopForm_ddbarForm_wedge (o : Manifold.Orientation 𝓘(ℝ, E) X
     ((mextDerivₗ 𝓘(ℝ, E) k Θ).isSmoothForm.of_le (by simp)) hdc
   have hd : mextDeriv (J.twistedDifferential u) = ddbarForm E u :=
     funext fun x ↦ (ddbarForm_eq_mextDeriv_twistedDifferential (hu x)).symm
-  rw [hΘ.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar, mextDerivₗ_apply,
-    h₁, hd] at h₂
+  rw [hΘ.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar_ofComplexManifold,
+    mextDerivₗ_apply, h₁, hd] at h₂
   have h₃ : (fun x ↦ u x • ((2 : ℝ) • (J.iDelDelBar Θ).val) x) =
       (2 : ℝ) • (fun x ↦ u x • (J.iDelDelBar Θ).val x) :=
     funext fun x ↦ by

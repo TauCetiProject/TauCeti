@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.DC
-public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.WeilOperator
 import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
 import TauCeti.Geometry.Manifold.DifferentialForm.TangentEndomorphism
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.AlmostComplexType
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
 /-!
 # The operator `i∂∂bar` on real forms
@@ -23,14 +20,13 @@ complexification of the form (`TauCeti.SmoothAlmostComplexStructure.iDelDelBar`)
 manifold no information is lost by taking the real part, since `i∂∂bar = (1/2) d dᶜ` commutes with
 complex conjugation (`TauCeti.SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold`).
 
-A real `2p`-form has type `(p,p)` when its complexification does. For a real two-form this says
-that the form is invariant under `J` (`TauCeti.SmoothForm.isOfType_ofReal_one_one`), and the
-powers of such a form have type `(m,m)` (`TauCeti.SmoothForm.IsOfType.ofReal_wedgePow`). On a real
-form `Θ` of type `(p,p)`, the operator `i∂∂bar` is given by the real formula
+A real `2p`-form has type `(p,p)` when its complexification does. On a real form `Θ` of type
+`(p,p)`, the operator `i∂∂bar` is given by the real formula
 
 `i∂∂bar Θ = (1/2) d((-J)^* dΘ)`
 
-(`SmoothForm.IsOfType.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar`),
+(in the namespace `TauCeti.SmoothForm.IsOfType`,
+`mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar_ofComplexManifold`),
 where `((-J)^* β)(x) = β(x)(-J x ·, …, -J x ·)`: the components `∂Θ` and `∂barΘ` of `dΘ` have types
 `(p+1,p)` and `(p,p+1)`, on which `(-J)^*` is multiplication by `-i` and by `i`.
 
@@ -43,9 +39,10 @@ where `((-J)^* β)(x) = β(x)(-J x ·, …, -J x ·)`: the components `∂Θ` an
 * `TauCeti.SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold`: on a complex
   manifold, the complexification of `i∂∂bar Θ` is `i∂∂bar` of the complexification of `Θ`.
 * `TauCeti.SmoothAlmostComplexStructure.iDelDelBar_mem_exactForms_ofComplexManifold`,
-  `TauCeti.SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms`: on a complex
-  manifold, `i∂∂bar Θ` is exact, and it vanishes when `Θ` is closed.
-* `SmoothForm.IsOfType.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar`:
+  `TauCeti.SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold`:
+  on a complex manifold, `i∂∂bar Θ` is exact, and it vanishes when `Θ` is closed.
+* `TauCeti.SmoothForm.IsOfType`:
+  `mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar_ofComplexManifold`,
   the formula `d((-J)^* dΘ) = 2 i∂∂bar Θ` for real `Θ` of type `(p,p)`.
 
 ## References
@@ -86,52 +83,6 @@ theorem SmoothAlmostComplexStructure.iDelDelBar_apply (J : SmoothAlmostComplexSt
 namespace SmoothForm
 
 variable {J : SmoothAlmostComplexStructure I M}
-
-/-- A real two-form invariant under `J` has type `(1,1)`. -/
-theorem isOfType_ofReal_one_one {α : SmoothForm I M ℝ 2}
-    (hα : ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w]) :
-    (SmoothForm.mapCoeff ofRealCLM α).IsOfType J 1 1 := by
-  refine isOfType_iff_forall.2 ⟨rfl, fun x ↦
-    ContinuousAlternatingMap.isOfType_iff.2 ⟨rfl, ?_⟩⟩
-  ext v
-  have hJ (w : TangentSpace I x) : J x (J x w) = -w := DFunLike.congr_fun (J.square_neg x) w
-  have h := hα x (v 0) (J x (v 1))
-  have hneg : α.val x ![J x (v 0), -v 1] = -α.val x ![J x (v 0), v 1] := by
-    have e (b c : TangentSpace I x) :
-        Function.update ![J x (v 0), b] 1 c = ![J x (v 0), c] := by
-      funext i
-      fin_cases i <;> rfl
-    have h := (α.val x).toAlternatingMap.map_update_neg ![J x (v 0), v 1] 1 (v 1)
-    rw [e, e] at h
-    exact h
-  rw [hJ, hneg] at h
-  have h₀ : Function.update v 0 (J x (v 0)) = ![J x (v 0), v 1] := by
-    funext i
-    fin_cases i <;> rfl
-  have h₁ : Function.update v 1 (J x (v 1)) = ![v 0, J x (v 1)] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [ContinuousLinearMap.alternatingDerivation_apply, Fin.sum_univ_two, h₀, h₁]
-  simp only [mapCoeff_val_apply, ContinuousLinearMap.compContinuousAlternatingMap_coe,
-    Function.comp_apply, ofRealCLM_apply, ← h]
-  simp
-
-/-- The powers of a real two-form of type `(1,1)` have type `(m,m)`. -/
-theorem IsOfType.ofReal_wedgePow {α : SmoothForm I M ℝ 2}
-    (hα : (SmoothForm.mapCoeff ofRealCLM α).IsOfType J 1 1) :
-    ∀ m, (SmoothForm.mapCoeff ofRealCLM (α.wedgePow m)).IsOfType J m m
-  | 0 => isOfType_zero_zero _ J
-  | m + 1 => by
-    have h := (IsOfType.ofReal_wedgePow hα m).wedgeWith (μ := ContinuousLinearMap.mul ℝ ℂ)
-      (fun c a b ↦ by simp [mul_assoc]) (fun c a b ↦ by simp [mul_left_comm]) hα
-    rw [mapCoeff_wedgeWith_mapCoeff] at h
-    rw [wedgePow_succ, wedge_def, mapCoeff_wedgeWith_eq_postcomp]
-    have hμ : (ContinuousLinearMap.postcomp ℝ ofRealCLM).comp (ContinuousLinearMap.mul ℝ ℝ) =
-        (ContinuousLinearMap.mul ℝ ℂ).bilinearComp ofRealCLM ofRealCLM := by
-      ext
-      simp
-    rw [hμ]
-    exact h
 
 /-- On the exterior derivative of a real form `Θ` of type `(p,p)`, precomposition with `-J` is
 `dᶜ` of the complexification of `Θ`, as soon as `d = ∂ + ∂bar` on it. -/
@@ -214,7 +165,7 @@ theorem SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold
   simp [J]
 
 /-- On a complex manifold, `i∂∂bar Θ` vanishes for closed `Θ`. -/
-theorem SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms
+theorem SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold
     {Θ : SmoothForm 𝓘(ℝ, E) M ℝ k} (hΘ : Θ ∈ closedForms 𝓘(ℝ, E) M k) :
     (ofComplexManifold E M).iDelDelBar Θ = 0 := by
   have h : mextDerivₗ 𝓘(ℝ, E) k Θ = 0 :=
@@ -225,9 +176,11 @@ theorem SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms
     SmoothForm.mextDerivₗ_mapCoeff, hd,
     map_zero, smul_zero]
 
+namespace SmoothForm.IsOfType
+
 /-- **The real formula for `i∂∂bar` in type `(p,p)`.** On a complex manifold, a real form `Θ` of
 type `(p,p)` satisfies `d((-J)^* dΘ) = 2 i∂∂bar Θ`. -/
-theorem SmoothForm.IsOfType.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar
+theorem mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBar_ofComplexManifold
     {p : ℕ} {Θ : SmoothForm 𝓘(ℝ, E) M ℝ k}
     (hΘ : (SmoothForm.mapCoeff ofRealCLM Θ).IsOfType (ofComplexManifold E M) p p) :
     mextDeriv (fun x ↦ ((mextDerivₗ 𝓘(ℝ, E) k Θ).val x).compContinuousLinearMap
@@ -246,6 +199,8 @@ theorem SmoothForm.IsOfType.mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_e
   rw [hβ, iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold]
   refine Eq.trans ?_ (smul_inv_smul₀ (two_ne_zero' ℝ) _).symm
   exact (mextDerivₗ_apply _ _ _).symm
+
+end SmoothForm.IsOfType
 
 end ComplexManifold
 

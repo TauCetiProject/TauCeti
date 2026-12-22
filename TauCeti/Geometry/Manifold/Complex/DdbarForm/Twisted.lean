@@ -77,10 +77,13 @@ private theorem inChartAt_twistedDifferential {x₀ : M} {z : E} (hz : z ∈ (ch
     ofComplexManifold_apply_mfderivWithin_extChartAt_symm hz']
   simp only [ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_fin_one,
     fderivWithin_of_mem_nhds hopen] at ha
+  have he : u ∘ (extChartAt 𝓘(ℝ, E) x₀).symm = u ∘ (chartAt E x₀).symm := by
+    ext
+    simp
+  rw [he] at ha
   rw [ContinuousAlternatingMap.ofSubsingletonLIE_apply,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, negHalfCompI_apply_apply]
-  refine congrArg (-2⁻¹ * ·) (ha.trans ?_)
-  congr 2
+  exact congrArg (-2⁻¹ * ·) ha
 
 /-- **`i∂∂bar u = d(d^c_J u)`** for a function `u` which is `C²` near `x`. -/
 theorem ddbarForm_eq_mextDeriv_twistedDifferential

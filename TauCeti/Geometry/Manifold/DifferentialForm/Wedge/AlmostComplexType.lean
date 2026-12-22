@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Pow
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.AlmostComplexType
 
 /-!
@@ -29,6 +30,8 @@ of the wedges of the type components of the factors whose types add up to `(P,Q)
 * `ContMDiffSection.alternatingDerivation_wedgeWith`: the Leibniz rule for the derivation along a
   smooth endomorphism field.
 * `TauCeti.SmoothForm.IsOfType.wedgeWith`: types add under the wedge of smooth forms.
+* `TauCeti.SmoothForm.isOfType_ofReal_one_one`, `TauCeti.SmoothForm.IsOfType.ofReal_wedgePow`:
+  a real two-form invariant under `J` has type `(1,1)`, and its wedge powers have type `(m,m)`.
 * `TauCeti.SmoothAlmostComplexStructure.wedgeWithType`: the complex-bilinear paired wedge
   on the submodules of type forms, with the total degree regrouped into type degrees.
 * `TauCeti.SmoothAlmostComplexStructure.typeProjection_wedgeWith`: the type components of a
@@ -91,6 +94,53 @@ theorem IsOfType.wedgeWith (hμ₁ : ∀ (c : ℂ) a b, μ (c • a) b = c • �
   isOfType_iff_forall.2 ⟨by rw [← hφ.add_eq, ← hψ.add_eq]; ring, fun x ↦ by
     simp only [coe_wedgeWith, RoughForm.wedgeWith_apply']
     exact (hφ.apply x).pairedWedge hμ₁ hμ₂ (hψ.apply x)⟩
+
+/-- A real two-form invariant under `J` has type `(1,1)`. -/
+theorem isOfType_ofReal_one_one {α : SmoothForm I M ℝ 2}
+    (hα : ∀ x (v w : TangentSpace I x), α.val x ![J x v, J x w] = α.val x ![v, w]) :
+    (SmoothForm.mapCoeff Complex.ofRealCLM α).IsOfType J 1 1 := by
+  refine isOfType_iff_forall.2 ⟨rfl, fun x ↦
+    ContinuousAlternatingMap.isOfType_iff.2 ⟨rfl, ?_⟩⟩
+  ext v
+  have hJ (w : TangentSpace I x) : J x (J x w) = -w := DFunLike.congr_fun (J.square_neg x) w
+  have h := hα x (v 0) (J x (v 1))
+  have hneg : α.val x ![J x (v 0), -v 1] = -α.val x ![J x (v 0), v 1] := by
+    have e (b c : TangentSpace I x) :
+        Function.update ![J x (v 0), b] 1 c = ![J x (v 0), c] := by
+      funext i
+      fin_cases i <;> rfl
+    have h := (α.val x).toAlternatingMap.map_update_neg ![J x (v 0), v 1] 1 (v 1)
+    rw [e, e] at h
+    exact h
+  rw [hJ, hneg] at h
+  have h₀ : Function.update v 0 (J x (v 0)) = ![J x (v 0), v 1] := by
+    funext i
+    fin_cases i <;> rfl
+  have h₁ : Function.update v 1 (J x (v 1)) = ![v 0, J x (v 1)] := by
+    funext i
+    fin_cases i <;> rfl
+  rw [ContinuousLinearMap.alternatingDerivation_apply, Fin.sum_univ_two, h₀, h₁]
+  simp only [mapCoeff_val_apply, ContinuousLinearMap.compContinuousAlternatingMap_coe,
+    Function.comp_apply, Complex.ofRealCLM_apply, ← h]
+  simp
+
+/-- The powers of a real two-form of type `(1,1)` have type `(m,m)`. -/
+theorem IsOfType.ofReal_wedgePow {α : SmoothForm I M ℝ 2}
+    (hα : (SmoothForm.mapCoeff Complex.ofRealCLM α).IsOfType J 1 1) :
+    ∀ m, (SmoothForm.mapCoeff Complex.ofRealCLM (α.wedgePow m)).IsOfType J m m
+  | 0 => isOfType_zero_zero _ J
+  | m + 1 => by
+    have h := (IsOfType.ofReal_wedgePow hα m).wedgeWith (μ := ContinuousLinearMap.mul ℝ ℂ)
+      (fun c a b ↦ by simp [mul_assoc]) (fun c a b ↦ by simp [mul_left_comm]) hα
+    rw [mapCoeff_wedgeWith_mapCoeff] at h
+    rw [wedgePow_succ, wedge_def, mapCoeff_wedgeWith_eq_postcomp]
+    have hμ :
+        (ContinuousLinearMap.postcomp ℝ Complex.ofRealCLM).comp (ContinuousLinearMap.mul ℝ ℝ) =
+          (ContinuousLinearMap.mul ℝ ℂ).bilinearComp Complex.ofRealCLM Complex.ofRealCLM := by
+      ext
+      simp
+    rw [hμ]
+    exact h
 
 /-- If the right factor has pure type, projecting the wedge shifts the type projection of
 its left factor by that type. -/

@@ -186,7 +186,9 @@ theorem iDelDelBar_ofFunction_val (u : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ�
     fin_cases i <;> rfl
   have h := ddbarForm_apply_eq_I_smul_del_delBar_apply (u := u)
     (SmoothForm.mapCoeff ofRealCLM (SmoothForm.ofFunction u)) (fun y ↦ by simp) x (a 0) (a 1)
-  rw [ha, iDelDelBar_apply, SmoothForm.mapCoeff_val_apply]
+  rw [ha, iDelDelBar_apply, SmoothForm.mapCoeff_val_apply,
+    ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply, reCLM_apply,
+    SmoothForm.smul_toRoughForm, Pi.smul_apply, _root_.smul_apply]
   exact (congrArg re h).symm.trans (ofReal_re _)
 
 /-- For a smooth real function `u`, the form `i∂∂bar u` underlies an exact smooth form. -/
