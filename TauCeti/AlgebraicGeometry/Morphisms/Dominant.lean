@@ -85,6 +85,8 @@ The generic stalk morphism used below is defined in
   injective for nonempty `V`.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_id` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldMap_comp`: functoriality.
+* `AlgebraicGeometry.Scheme.Hom.isScalarTower_functionField_of_comp_eq`: a commuting square of
+  dominant morphisms makes the generic stalks into two scalar towers.
 * `AlgebraicGeometry.Scheme.Hom.stalkCongr_hom_stalkMap_genericPoint`: the stalk map at the
   generic point, after identifying its source with the generic stalk of the target.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap`: along a dominant morphism whose stalk map
@@ -382,6 +384,29 @@ theorem functionFieldMap_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z) [
     (f ≫ g).functionFieldMap = g.functionFieldMap ≫ f.functionFieldMap := by
   rw [eq_comm, eq_functionFieldMap_iff, Spec.map_comp_assoc,
     SpecMap_functionFieldMap_fromSpecStalk, SpecMap_functionFieldMap_fromSpecStalk_assoc]
+
+/-- **A commuting square of dominant morphisms gives scalar towers of function fields.** If the
+dominant morphisms `πX : X' ⟶ X`, `f : X ⟶ Y`, `f' : X' ⟶ Y'` and `πY : Y' ⟶ Y` of irreducible
+schemes satisfy `πY ∘ f' = f ∘ πX`, then `f'^* ∘ πY^* = πX^* ∘ f^*`, so that, with the algebra
+structures given by the pullbacks of rational functions, the generic stalks form the scalar towers
+`K(Y) → K(X) → K(X')` and `K(Y) → K(Y') → K(X')`. -/
+theorem isScalarTower_functionField_of_comp_eq {X' Y' : Scheme.{u}} [IrreducibleSpace X']
+    [IrreducibleSpace Y'] {πX : X' ⟶ X} {πY : Y' ⟶ Y} {f : X ⟶ Y} {f' : X' ⟶ Y'} [IsDominant f]
+    [IsDominant f'] [IsDominant πX] [IsDominant πY] (w : πX ≫ f = f' ≫ πY) :
+    letI := f.functionFieldMap.hom.toAlgebra
+    letI := πY.functionFieldMap.hom.toAlgebra
+    letI := f'.functionFieldMap.hom.toAlgebra
+    letI := πX.functionFieldMap.hom.toAlgebra
+    letI := (πX ≫ f).functionFieldMap.hom.toAlgebra
+    IsScalarTower Y.functionField X.functionField X'.functionField ∧
+      IsScalarTower Y.functionField Y'.functionField X'.functionField := by
+  algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
+    πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
+  have h : (πX ≫ f).functionFieldMap = (f' ≫ πY).functionFieldMap := by simp only [w]
+  exact ⟨.of_algebraMap_eq fun a ↦ by
+      simp [RingHom.algebraMap_toAlgebra, functionFieldMap_comp],
+    .of_algebraMap_eq fun a ↦ by
+      simpa [RingHom.algebraMap_toAlgebra, functionFieldMap_comp] using congr($h a)⟩
 
 /-- The pullback of rational functions along a dominant morphism of irreducible schemes is an
 isomorphism exactly when the stalk map at the generic point of the source is. -/

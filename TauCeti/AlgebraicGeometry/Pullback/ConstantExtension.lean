@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Constructions
-public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Pullback.FunctionField
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Parameter
 
@@ -17,9 +16,11 @@ Let `K'/K` be a field extension, `f : X ⟶ Y` a morphism of `K`-schemes, and `X
 `Y' = Y ×_K K'` the base changes, given by cartesian squares (Mathlib's `CategoryTheory.IsPullback`)
 along `Spec K' ⟶ Spec K` with projections `πX : X' ⟶ X` and `πY : Y' ⟶ Y`. A `K'`-morphism
 `f' : X' ⟶ Y'` with `πY ∘ f' = f ∘ πX`, the base change `f_{K'}` of `f`, is the base change of
-`f` along `πY`: the square formed by `πX`, `f'`, `f` and `πY` is cartesian. This holds for base
-change along any morphism of base schemes `S' ⟶ S`. Hence every property of morphisms stable under
-base change passes from `f` to `f'`; in particular `f'` is finite when `f` is.
+`f` along `πY`: the square formed by `πX`, `f'`, `f` and `πY` is cartesian, by Mathlib's pasting
+lemma `CategoryTheory.IsPullback.of_bot`. This holds for base change along any morphism of base
+schemes `S' ⟶ S`. Hence every property of morphisms stable under base change passes from `f` to
+`f'`; in particular `f'` is finite when `f` is
+(`TauCeti.AlgebraicGeometry.isFinite_of_isPullback_of_comp_eq`).
 
 When `X`, `Y`, `X'` and `Y'` are integral (as when `X` and `Y` are geometrically integral over `K`)
 and the maps are dominant, the function fields are described by the fraction fields of tensor
@@ -35,8 +36,9 @@ compares the function-field maps:
   changed finite cover, for an arbitrary (possibly transcendental) extension `K'/K`.
 
 The degree of `f'` is that of `f`
-(`AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_of_isPullback`), and the ramification
-ideal sheaf of `f'` is the pullback of that of `f`
+(`AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_eq_of_isPullback`), and, when the cokernel
+of the cotangent map `cotangentMap K f` is of finite type (for instance when `f` is locally of
+finite type), the ramification ideal sheaf of `f'` is the pullback of that of `f`
 (`TauCeti.AlgebraicGeometry.comap_ramificationIdealSheaf`). When `f^*` is separable, so is `f'^*`,
 and the ramification ideal sheaf of `f'` is then an effective Cartier divisor as soon as the
 relative differentials of `X'` and `Y'` are invertible
@@ -44,9 +46,6 @@ relative differentials of `X'` and `Y'` are invertible
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.isPullback_of_isPullback_of_comp_eq`: the square of `πX`, `f'`, `f`
-  and `πY` is cartesian.
-* `TauCeti.AlgebraicGeometry.isFinite_of_isPullback_of_comp_eq`: `f'` is finite when `f` is.
 * `TauCeti.AlgebraicGeometry.constantCompositum_functionField_eq_top_of_isPullback`:
   `K(X') = K(X) · K(Y')`.
 * `TauCeti.AlgebraicGeometry.finite_functionFieldMap_of_isPullback` and
@@ -69,31 +68,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti.AlgebraicGeometry
-
-section Square
-
-variable {S S' X Y X' Y' : Scheme.{u}} [X.Over S] [Y.Over S] [X'.Over S'] [Y'.Over S']
-  {p : S' ⟶ S} {πX : X' ⟶ X} {πY : Y' ⟶ Y} {f : X ⟶ Y} [f.IsOver S] {f' : X' ⟶ Y'} [f'.IsOver S']
-  (hX : IsPullback πX (X' ↘ S') (X ↘ S) p) (hY : IsPullback πY (Y' ↘ S') (Y ↘ S) p)
-  (w : πX ≫ f = f' ≫ πY)
-
-include hX hY w in
-/-- **The base change of a morphism is a base change along the target's projection.** If
-`X' = X ×_S S'` and `Y' = Y ×_S S'` along `p : S' ⟶ S`, and the `S'`-morphism `f' : X' ⟶ Y'`
-satisfies `πY ∘ f' = f ∘ πX`, then the square formed by `πX`, `f'`, `f` and `πY` is cartesian:
-`X' = X ×_Y Y'`. -/
-theorem isPullback_of_isPullback_of_comp_eq : IsPullback πX f' f πY := by
-  refine (IsPullback.of_right ?_ w.symm hY.flip).flip
-  rw [comp_over, comp_over]
-  exact hX.flip
-
-include hX hY w in
-/-- **A finite morphism stays finite after base change of the base scheme**, in particular after
-extending the constants along a field extension `K'/K`: if `f` is finite, then so is `f'`. -/
-theorem isFinite_of_isPullback_of_comp_eq [IsFinite f] : IsFinite f' :=
-  MorphismProperty.of_isPullback (isPullback_of_isPullback_of_comp_eq hX hY w) ‹_›
-
-end Square
 
 variable {K K' : Type u} [Field K] [Field K'] [Algebra K K']
   {X Y X' Y' : Scheme.{u}} [X.Over (Spec (.of K))] [Y.Over (Spec (.of K))]
@@ -128,28 +102,6 @@ private theorem isFractionRing_functionFieldTensorProductMap [IsDominant πX] :
     .of_algebraMap_eq fun a ↦ by simp [RingHom.algebraMap_toAlgebra],
     .of_algebraMap_eq fun c ↦ by simp [RingHom.algebraMap_toAlgebra]⟩
 
-omit [X.Over (Spec (.of K))] [Y.Over (Spec (.of K))] [X'.Over (Spec (.of K'))]
-  [Y'.Over (Spec (.of K'))] [f.IsOver (Spec (.of K))] [f'.IsOver (Spec (.of K'))] in
-include w in
-/-- The two ways around the square of function fields agree: `f'^* ∘ πY^* = πX^* ∘ f^*`, so the
-function fields form the scalar towers `K(Y) → K(X) → K(X')` and `K(Y) → K(Y') → K(X')`. -/
-private theorem isScalarTower_functionField_of_comp_eq [IsDominant f] [IsDominant f']
-    [IsDominant πX] [IsDominant πY] :
-    letI := f.functionFieldMap.hom.toAlgebra
-    letI := πY.functionFieldMap.hom.toAlgebra
-    letI := f'.functionFieldMap.hom.toAlgebra
-    letI := πX.functionFieldMap.hom.toAlgebra
-    letI := (πX ≫ f).functionFieldMap.hom.toAlgebra
-    IsScalarTower Y.functionField X.functionField X'.functionField ∧
-      IsScalarTower Y.functionField Y'.functionField X'.functionField := by
-  algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
-    πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
-  have h : (πX ≫ f).functionFieldMap = (f' ≫ πY).functionFieldMap := by simp only [w]
-  exact ⟨.of_algebraMap_eq fun a ↦ by
-      simp [RingHom.algebraMap_toAlgebra, Scheme.Hom.functionFieldMap_comp],
-    .of_algebraMap_eq fun a ↦ by
-      simpa [RingHom.algebraMap_toAlgebra, Scheme.Hom.functionFieldMap_comp] using congr($h a)⟩
-
 include hX in
 /-- **The function field of a base change is the compositum of the function fields.** Let
 `X' = X ×_K K'` with `X'` integral, and let `f' : X' ⟶ Y'` be any dominant `K'`-morphism to an
@@ -181,7 +133,7 @@ theorem finite_functionFieldMap_of_isPullback [IsDominant f] [IsDominant f']
   have hcomp := constantCompositum_functionField_eq_top_of_isPullback hX (f' := f')
   algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
     πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
-  obtain ⟨_, _⟩ := isScalarTower_functionField_of_comp_eq w
+  obtain ⟨_, _⟩ := Scheme.Hom.isScalarTower_functionField_of_comp_eq w
   exact finiteDimensional_of_finiteDimensional_of_constantCompositum_eq_top Y.functionField hcomp
 
 omit [Y.Over (Spec (.of K))] [f.IsOver (Spec (.of K))] in
@@ -201,7 +153,7 @@ theorem isSeparable_functionField_of_isPullback [IsDominant f] [IsDominant f']
   have hcomp := constantCompositum_functionField_eq_top_of_isPullback hX (f' := f')
   algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
     πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
-  obtain ⟨_, _⟩ := isScalarTower_functionField_of_comp_eq w
+  obtain ⟨_, _⟩ := Scheme.Hom.isScalarTower_functionField_of_comp_eq w
   -- `K(X') = K(X) · K(Y')` is read as the compositum `K(Y') · K(X)` over `K(Y)`
   refine isSeparable_of_constantCompositum_eq_top (k := Y.functionField) (k' := X.functionField)
     (F := Y'.functionField) (F' := X'.functionField) ?_
@@ -221,7 +173,7 @@ theorem isPushout_functionFieldMap_of_isPullback [IsDominant f] [IsDominant f'] 
   algebraize [f.functionFieldMap.hom, πY.functionFieldMap.hom, f'.functionFieldMap.hom,
     πX.functionFieldMap.hom, (πX ≫ f).functionFieldMap.hom]
   have : Algebra.IsIntegral Y.functionField X.functionField := ⟨hf⟩
-  obtain ⟨_, _⟩ := isScalarTower_functionField_of_comp_eq w
+  obtain ⟨_, _⟩ := Scheme.Hom.isScalarTower_functionField_of_comp_eq w
   -- the `K`- and `K'`-structures of the four function fields
   have : IsScalarTower K Y.functionField X.functionField :=
     .of_algebraMap_eq fun c ↦ (f.functionFieldMap_algebraMap K c).symm
