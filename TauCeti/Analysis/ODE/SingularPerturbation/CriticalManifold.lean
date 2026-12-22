@@ -35,6 +35,8 @@ root is continuous, which is what uniform decay estimates on compact sets of slo
 
 ## Main results
 
+* `HasFDerivAt.fastJacobian_eq`, `HasFDerivAt.fastJacobian_eq_comp`: the fast Jacobian computed
+  from a known derivative of `y ↦ g (x, y, 0)` or of `g`.
 * `TauCeti.continuousOn_fastJacobian`: the fast Jacobian of `C¹` data along a continuous root is
   continuous.
 * `TauCeti.hasStrictFDerivAt_of_isInvertible_fastJacobian`: a root continuous at `x₀`, with
@@ -79,7 +81,25 @@ theorem fastJacobian_def (g : E × F × ℝ → F) (h : E → F) (x : E) :
     fastJacobian g h x = fderiv ℝ (fun y ↦ g (x, y, 0)) (h x) :=
   (rfl)
 
+/-- If `y ↦ g (x, y, 0)` has derivative `B` at `h x`, then `B` is the fast Jacobian at `x`. -/
+theorem _root_.HasFDerivAt.fastJacobian_eq {g : E × F × ℝ → F} {h : E → F} {x : E}
+    {B : F →L[ℝ] F} (hB : HasFDerivAt (fun y ↦ g (x, y, 0)) B (h x)) :
+    fastJacobian g h x = B :=
+  hB.fderiv
+
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If `g` has derivative `g'` at `(x, h x, 0)`, its fast Jacobian at `x` is the restriction of
+`g'` to the fast direction. -/
+theorem _root_.HasFDerivAt.fastJacobian_eq_comp {g : E × F × ℝ → F} {h : E → F} {x : E}
+    {g' : E × F × ℝ →L[ℝ] F} (hg : HasFDerivAt g g' (x, h x, 0)) :
+    fastJacobian g h x =
+      g' ∘L ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ := by
+  have hin : HasFDerivAt (fun y : F ↦ (x, y, (0 : ℝ)))
+      (ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ) (h x) :=
+    ((hasFDerivAt_const x (h x)).prodMk ((hasFDerivAt_id (h x)).prodMk
+      (hasFDerivAt_const (0 : ℝ) (h x)))).congr_fderiv (by ext <;> simp)
+  exact (hg.comp (h x) hin).fastJacobian_eq
 
 /-- If `g` is differentiable at `(x, h x, 0)`, its fast Jacobian is the restriction of its
 derivative there to the fast direction. -/
@@ -87,12 +107,8 @@ theorem fastJacobian_eq_fderiv_comp {g : E × F × ℝ → F} {h : E → F} {x :
     (hg : DifferentiableAt ℝ g (x, h x, 0)) :
     fastJacobian g h x =
       fderiv ℝ g (x, h x, 0) ∘L ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L
-        ContinuousLinearMap.inl ℝ F ℝ := by
-  have hin : HasFDerivAt (fun y : F ↦ (x, y, (0 : ℝ)))
-      (ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L ContinuousLinearMap.inl ℝ F ℝ) (h x) :=
-    ((hasFDerivAt_const x (h x)).prodMk ((hasFDerivAt_id (h x)).prodMk
-      (hasFDerivAt_const (0 : ℝ) (h x)))).congr_fderiv (by ext <;> simp)
-  exact (hg.hasFDerivAt.comp (h x) hin).fderiv
+        ContinuousLinearMap.inl ℝ F ℝ :=
+  hg.hasFDerivAt.fastJacobian_eq_comp
 
 /-- The fast Jacobian of `C¹` data along a continuous `h` is continuous. -/
 theorem continuousOn_fastJacobian {g : E × F × ℝ → F} {h : E → F} {s : Set E}
