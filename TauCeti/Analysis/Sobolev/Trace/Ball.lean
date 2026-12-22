@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Trace.Cube
 /-!
 # A pointwise `L²` Sobolev inequality on a ball
 
-Let `V` be a real normed space with a finite basis `b`, and give `V` the measure `ν` that is
+Let `V` be a real seminormed space with a finite basis `b`, and give `V` the measure `ν` that is
 Lebesgue measure in the coordinates of `b`. This file bounds the squared
 `L²` norm in a parameter `ω` of a function at the center of a ball of `V` by the integrals over the
 ball and over `ω` of the squared norms of the function and of its iterated derivatives in the
@@ -64,7 +64,7 @@ words of length at most `|D|`, then for `0 < ε` such that the points `∑ d, z 
 theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype L] [Fintype D]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
+    [SeminormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
     {ν : Measure V}
     (b : Module.Basis D ℝ V) (hb : MeasurePreserving b.equivFun.symm volume ν)
     (f : List L → V → Ω → E)
