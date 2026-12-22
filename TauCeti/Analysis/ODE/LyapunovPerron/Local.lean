@@ -81,10 +81,10 @@ the derivative of `N` does, and it is `C^n` near the equilibrium when `N` is uni
   over the closed ball of radius `ρ` in the range of `P`, for every `ρ` small enough.
 * `ContinuousLinearMap.exists_setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image`: such a
   `ρ` exists as soon as the ball of confinement has positive radius, by the radius choice of
-  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`; the bound itself is nonnegative
-  (`TauCeti.lyapunovPerronBound_nonneg`), so under the smallness hypothesis the radius can be
-  chosen to keep every parameter of the closed ball of radius `ρ` strictly inside the ball of
-  confinement (`TauCeti.exists_pos_lyapunovPerronBound_mul_lt`).
+  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`; the radius can also be chosen to keep the bound
+  strictly below the radius of confinement for every parameter in the closed ball of radius `ρ`
+  (`TauCeti.exists_pos_lyapunovPerronBound_mul_lt`). Under the smallness hypothesis the bound is
+  nonnegative (`TauCeti.lyapunovPerronBound_nonneg`).
 * `ContinuousLinearMap.localUnstableGraphMap`, with
   `ContinuousLinearMap.lipschitzWith_localUnstableGraphMap` and
   `ContinuousLinearMap.norm_localUnstableGraphMap_le`,
@@ -140,18 +140,20 @@ theorem lyapunovPerronBound_nonneg {K α ε : ℝ≥0} (hsmall : 2 * K * (ε * 2
   have := (div_lt_one hαR).2 hsmallR
   exact div_nonneg K.coe_nonneg (by linarith)
 
-/-- Under the smallness hypothesis `2 K (2 ε) < α`, a positive parameter radius `ρ` whose
-Lyapunov--Perron bound, and that of every point of the closed ball of radius `ρ`, stays strictly
-inside the ball of confinement of radius `r`. This strengthens
-`TauCeti.exists_pos_lyapunovPerronBound_mul_le` by the nonnegativity of the bound
-(`TauCeti.lyapunovPerronBound_nonneg`). -/
+/-- A positive parameter radius `ρ` such that `K / (1 - 2 K (2 ε) / α) * ρ < r`, and the same
+strict inequality holds with `ρ` replaced by the norm of any point of the closed ball of radius `ρ`.
+As in `TauCeti.exists_pos_lyapunovPerronBound_mul_le`, only `0 < r` is assumed; under the smallness
+hypothesis `2 K (2 ε) < α` the left-hand side is the Lyapunov--Perron bound on a solution in terms
+of its input parameter, so such parameters keep the solution strictly inside the ball of
+confinement of radius `r`. -/
 theorem exists_pos_lyapunovPerronBound_mul_lt {E : Type*} [SeminormedAddCommGroup E]
-    {K α ε : ℝ≥0} (hsmall : 2 * K * (ε * 2) < α) {r : ℝ} (hr : 0 < r) :
+    (K α ε : ℝ≥0) {r : ℝ} (hr : 0 < r) :
     ∃ ρ > 0, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
       ∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r := by
-  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
-  exact ⟨ρ, hρ, hρr, fun z hz ↦ (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hz)
-    (lyapunovPerronBound_nonneg hsmall)).trans_lt hρr⟩
+  obtain ⟨ρ, hρ, hρr⟩ := exists_pos_mul_lt hr |(K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α)|
+  exact ⟨ρ, hρ, (mul_le_mul_of_nonneg_right (le_abs_self _) hρ.le).trans_lt hρr, fun z hz ↦
+    (mul_le_mul (le_abs_self _) (mem_closedBall_zero_iff.1 hz) (norm_nonneg z)
+      (abs_nonneg _)).trans_lt hρr⟩
 
 end TauCeti
 
