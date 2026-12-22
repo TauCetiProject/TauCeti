@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.Topology.Instances.Real.Sign
 
 /-!
 # Examples: Hörmander–Mikhlin–Schur norms
@@ -45,25 +46,19 @@ namespace TauCeti.Examples.HormanderMikhlin
 
 /-! ### The sign -/
 
-private theorem eventuallyEq_sign {ξ : ℝ} (hξ : ξ ≠ 0) :
-    Real.sign =ᶠ[𝓝 ξ] fun _ ↦ Real.sign ξ := by
-  rcases hξ.lt_or_gt with h | h
-  · filter_upwards [Iio_mem_nhds h] with x hx
-    rw [Real.sign_of_neg hx, Real.sign_of_neg h]
-  · filter_upwards [Ioi_mem_nhds h] with x hx
-    rw [Real.sign_of_pos hx, Real.sign_of_pos h]
-
 /-- **Check: the sign.** On the real line `|||sign (x - y)||| = 2`. -/
 theorem hmsNorm_sign : hmsNorm (fun q : ℝ × ℝ ↦ Real.sign (q.1 - q.2)) = 2 := by
+  have hs (ξ : ℝ) (hξ : ξ ≠ 0) : Real.sign =ᶠ[𝓝 ξ] fun _ ↦ Real.sign ξ :=
+    Real.eventually_sign_eq_nhds hξ
   have hC : ContDiffOn ℝ 1 Real.sign {0}ᶜ := fun ξ hξ ↦
-    (contDiffAt_const.congr_of_eventuallyEq (eventuallyEq_sign hξ)).contDiffWithinAt
+    (contDiffAt_const.congr_of_eventuallyEq (hs ξ hξ)).contDiffWithinAt
   have h₀ : ⨆ (ξ : ℝ) (_ : ξ ≠ 0), ‖Real.sign ξ‖ₑ = 1 := by
     refine le_antisymm (iSup₂_le fun ξ hξ ↦ ?_) (le_iSup₂_of_le 1 one_ne_zero (by simp))
     rcases Real.sign_apply_eq_of_ne_zero ξ hξ with h | h <;> simp [h]
   have h₁ : ⨆ (ξ : ℝ) (_ : ξ ≠ 0), ‖ξ‖ₑ * ‖deriv Real.sign ξ‖ₑ = 0 := by
     simp only [ENNReal.iSup_eq_zero]
     intro ξ hξ
-    rw [(eventuallyEq_sign hξ).deriv_eq, deriv_const, eNorm_zero, mul_zero]
+    rw [(hs ξ hξ).deriv_eq, deriv_const, eNorm_zero, mul_zero]
   rw [hmsNorm_toeplitz_real hC, h₀, h₁, add_zero, mul_one]
 
 /-! ### A smooth approximation of the sign -/

@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.WeightedENorm
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.EssSup.Map
 import TauCeti.MeasureTheory.Function.EssSup.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.Measure.Prod.Map
@@ -433,14 +434,6 @@ theorem hmsNorm_add_le {M N : E × E → F}
 
 /-! ### Invariances -/
 
-/-- An essential supremum is unchanged by a change of variables that scales the measure by a
-nonzero factor. -/
-private theorem essSup_comp_eq_of_map_eq_smul {β : Type*} [MeasurableSpace β] {μ : Measure β}
-    {e : β → β} (hem : MeasurableEmbedding e) {c : ℝ≥0∞} (hc : c ≠ 0) (he : μ.map e = c • μ)
-    (f : β → ℝ≥0∞) : essSup (fun q ↦ f (e q)) μ = essSup f μ := by
-  rw [← essSup_ennreal_smul_measure hc f, ← he, hem.essSup_map_measure]
-  rfl
-
 /-- A change of variables that scales Lebesgue measure and transforms the integrands of the norm
 does not change the norm nor its two parts. -/
 private theorem hms_congr {M : E × E → F} {M' : E × E → G} {e : E × E → E × E}
@@ -449,7 +442,7 @@ private theorem hms_congr {M : E × E → F} {M' : E × E → G} {e : E × E →
     (hr : ∀ k q, rowTerm k M' q = rowTerm k M (e q))
     (hl : ∀ k q, colTerm k M' q = colTerm k M (e q)) :
     hmsRowNorm M' = hmsRowNorm M ∧ hmsColNorm M' = hmsColNorm M ∧ hmsNorm M' = hmsNorm M := by
-  have key := essSup_comp_eq_of_map_eq_smul hem hc he
+  have key := hem.essSup_comp_eq_of_map_eq_smul (γ := ℝ≥0∞) hc he
   simp only [hmsRowNorm_eq, hmsColNorm_eq, hmsNorm_eq, ← key (rowTerm _ M), ← key (colTerm _ M),
     Pi.add_def, ← hr, ← hl, true_and]
   exact Finset.sum_congr rfl fun k _ ↦ by
@@ -465,8 +458,8 @@ theorem hmsRowNorm_swap (M : E × E → F) :
     ext q
     simp [rowTerm, colTerm, eNorm_sub_rev q.1]
   rw [h]
-  exact essSup_comp_eq_of_map_eq_smul (e := Prod.swap) MeasurableEquiv.prodComm.measurableEmbedding
-    one_ne_zero (by simpa using Measure.prod_swap) _
+  exact MeasurableEmbedding.essSup_comp_eq_of_map_eq_smul (e := Prod.swap)
+    MeasurableEquiv.prodComm.measurableEmbedding one_ne_zero (by simpa using Measure.prod_swap) _
 
 /-- Transposing the symbol exchanges the row and the column part. -/
 @[simp]
@@ -484,8 +477,8 @@ theorem hmsNorm_swap (M : E × E → F) : hmsNorm (fun q ↦ M (q.2, q.1)) = hms
     ext q
     simp [rowTerm, colTerm, eNorm_sub_rev q.1, add_comm]
   rw [h]
-  exact essSup_comp_eq_of_map_eq_smul (e := Prod.swap) MeasurableEquiv.prodComm.measurableEmbedding
-    one_ne_zero (by simpa using Measure.prod_swap) _
+  exact MeasurableEmbedding.essSup_comp_eq_of_map_eq_smul (e := Prod.swap)
+    MeasurableEquiv.prodComm.measurableEmbedding one_ne_zero (by simpa using Measure.prod_swap) _
 
 private theorem hms_linearIsometryEquiv_comp (L : F ≃ₗᵢ[ℝ] G) (M : E × E → F) :
     hmsRowNorm (fun q ↦ L (M q)) = hmsRowNorm M ∧ hmsColNorm (fun q ↦ L (M q)) = hmsColNorm M ∧
