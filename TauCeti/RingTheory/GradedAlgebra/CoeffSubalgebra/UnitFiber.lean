@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.Ideal.Operations
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.BaseChange.Eval

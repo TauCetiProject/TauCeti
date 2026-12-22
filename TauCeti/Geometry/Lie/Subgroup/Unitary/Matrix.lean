@@ -81,6 +81,9 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 
 * `ClosedSubgroup.isCompact_image_coe_matrix`: a closed subgroup of `U(n)` is compact as a set of
   matrices.
+* `ClosedSubgroup.inv_mem_image_coe_matrix`, `ClosedSubgroup.mul_mem_image_coe_matrix`,
+  `ClosedSubgroup.isUnit_det_of_mem_image_coe_matrix`: as a set of matrices, a closed subgroup of
+  `U(n)` is closed under matrix inverse and product and consists of invertible matrices.
 * `ClosedSubgroup.mem_unitary_of_mem_image`, `ClosedSubgroup.ringInverse_eq_star_of_mem_image`,
   `ClosedSubgroup.mul_mul_ringInverse_mem_matrixLieAlgebra`: unitarity, ring-inverse formula, and
   adjoint invariance for matrices in the image of `G`.
@@ -146,6 +149,30 @@ private theorem isCompact_coe (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) 
 theorem isCompact_image_coe_matrix (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
     IsCompact (((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :=
   (isCompact_coe G).image continuous_subtypeVal
+
+/-- The matrix inverse of a matrix in a closed subgroup `G` of `U(n)` is in `G`. -/
+theorem inv_mem_image_coe_matrix {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {A : Matrix n n 𝕜} (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    A⁻¹ ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
+  obtain ⟨g, hg, rfl⟩ := hA
+  refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
+  rw [Matrix.UnitaryGroup.inv_val, Matrix.UnitaryGroup.coe_nonsing_inv]
+
+/-- The product of two matrices in a closed subgroup `G` of `U(n)` is in `G`. -/
+theorem mul_mem_image_coe_matrix {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {A B : Matrix n n 𝕜} (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
+    (hB : B ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    A * B ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
+  obtain ⟨g₁, hg₁, rfl⟩ := hA
+  obtain ⟨g₂, hg₂, rfl⟩ := hB
+  exact ⟨g₁ * g₂, G.mul_mem hg₁ hg₂, Matrix.UnitaryGroup.mul_val g₁ g₂⟩
+
+/-- A matrix in a closed subgroup `G` of `U(n)` has invertible determinant. -/
+theorem isUnit_det_of_mem_image_coe_matrix {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {A : Matrix n n 𝕜} (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    IsUnit A.det := by
+  obtain ⟨g, -, rfl⟩ := hA
+  exact Matrix.UnitaryGroup.det_isUnit g
 
 /-- A matrix lying in the image of a closed subgroup `G ≤ U(n)` is unitary. -/
 theorem mem_unitary_of_mem_image {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
@@ -503,10 +530,11 @@ theorem eq_zero_of_mem_matrixLieAlgebra_of_countable
   rw [TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable (G.coe_toGL ▸ hG.image _),
     LieSubalgebra.mem_bot] at h
   have h0 := congrArg TauCeti.Lie.unitsLieAlgebraLieEquiv h
-  rw [LieEquiv.apply_symm_apply, map_zero] at h0
+  rw [LieEquiv.apply_symm_apply] at h0
   -- The two sides carry the zero of the operator-norm and of the entrywise structure on the
-  -- matrices, which agree by definition.
-  exact h0
+  -- matrices, which agree by definition. `LinearEquiv.map_zero` takes the zero of the Lie algebra
+  -- of `(Matrix n n 𝕜)ˣ` from the equivalence, instead of searching for it as `map_zero` would.
+  exact h0.trans TauCeti.Lie.unitsLieAlgebraLieEquiv.toLinearEquiv.map_zero
 
 /-- Every countable closed subgroup of `Matrix.unitaryGroup n 𝕜` has trivial Lie algebra `⊥`. -/
 theorem matrixLieAlgebra_eq_bot_of_countable

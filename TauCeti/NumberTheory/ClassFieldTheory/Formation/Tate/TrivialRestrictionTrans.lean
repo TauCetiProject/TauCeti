@@ -94,11 +94,18 @@ private theorem trivialTateRes_negSucc_succ_trans (T : LayerRestriction a b)
   refine congrArg (_ ≫ ·) ?_
   -- It remains to compose the identifications of Galois groups and coefficients along the tower.
   -- (`simp only`, not `rw`: rewriting with `trivialTateRangeIso_hom` is far slower here.)
-  simp only [TauCeti.TateCohomology.map_comp_assoc, Iso.comp_inv_eq, Iso.eq_inv_comp,
-    trivialTateRangeIso_hom, TauCeti.TateCohomology.map_comp]
-  -- The coefficient maps are all the identity, so only the Galois groups need comparing.
-  refine TauCeti.TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_) rfl _
-  simp [MonoidHom.ofInjective_apply, galHom_trans T T']
+  rw [← Category.assoc, ← TateCohomology.map_comp, Iso.comp_inv_eq, Iso.eq_inv_comp]
+  simp only [trivialTateRangeIso_hom, ← TateCohomology.map_comp]
+  -- The coefficient maps are all the identity, so it remains to compare the Galois groups.
+  refine TateCohomology.map_congr (MulEquiv.ext fun γ ↦ Subtype.ext ?_) ?_ _
+  · simp [MonoidHom.ofInjective_apply, galHom_trans T T']
+  · -- The middle objects of the composite are restrictions along `↑e` and along
+    -- `e.toMonoidHom`, equal only up to unfolding, so `erw` is needed to split the composite.
+    erw [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_comp_toLinearMap,
+      Rep.resMap_hom_toLinearMap]
+    simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+      Representation.IsIntertwiningMap.toRes_hom_toLinearMap, LinearEquiv.refl_toLinearMap,
+      LinearMap.id_comp]
 
 -- The positive degrees of `trivialTateRes_trans`, where restriction is group-cohomology
 -- restriction along the inclusion of Galois groups.

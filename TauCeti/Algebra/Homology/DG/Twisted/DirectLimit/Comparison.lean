@@ -70,11 +70,12 @@ DG Morse complexes of the free loop space form a morphism of continuation system
 classical Viterbo isomorphism makes an isomorphism on the direct limits of the classical
 homologies. Since the bound `k₀` is arbitrary, the comparison theorem applies to every coefficient
 module with cohomology bounded above. This is the class of coefficients on which
-`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` takes its input, but that
-lemma takes a natural transformation of the functors
-`TauCeti.ContinuationSystem.directLimitFunctor`. Extending the comparison theorem to all
-coefficients therefore still requires assembling the maps `colimMap (homologyMap φ hM n)`, over
-all coefficient modules, into such a natural transformation, which is not constructed here.
+`TauCeti.ContinuationSystem.isIso_app_of_forall_cohomologyGrading_eq_bot` takes its input; the
+maps `colimMap (homologyMap φ hM n)` form a natural transformation of the functors
+`TauCeti.ContinuationSystem.directLimitFunctor`
+(`TauCeti.ContinuationSystem.Hom.directLimitNatTrans`), and
+`TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Unbounded` uses it to extend the comparison
+theorem to all coefficients.
 
 ## Main definitions
 

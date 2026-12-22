@@ -22,12 +22,16 @@ injective affine pullback preserves strict convexity (`StrictConvexOn.comp_affin
 this is used to restrict a strictly convex function to a line before applying the strict tangent
 inequality.
 
+The contact set of an affine minorant of a convex function is convex
+(`ConvexOn.convex_contact`).
+
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
-(`ConvexOn.lt_of_le_abs_sub`).
+(`ConvexOn.lt_of_le_abs_sub`). If a step of size `τ` in a direction does not increase a convex
+function, neither does any shorter step in that direction (`ConvexOn.map_add_smul_le_of_le`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
@@ -35,7 +39,9 @@ most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
+positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
+(`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -56,6 +62,18 @@ theorem AffineMap.concaveOn {𝕜 E β : Type*} [Ring 𝕜] [PartialOrder 𝕜] 
     [AddCommGroup β] [PartialOrder β] [Module 𝕜 E] [Module 𝕜 β] (f : E →ᵃ[𝕜] β) {s : Set E}
     (hs : Convex 𝕜 s) : ConcaveOn 𝕜 s f :=
   ⟨hs, fun _ _ _ _ _ _ _ _ hab => (Convex.combo_affine_apply hab).ge⟩
+
+/-- The contact set of an affine function below a convex function is convex. -/
+theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [PosSMulMono 𝕜 β] {Ω : Set E} {u : E → β} {ℓ : E →ₗ[𝕜] β} {c : β}
+    (hu : ConvexOn 𝕜 Ω u) (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) : Convex 𝕜 {y ∈ Ω | u y = ℓ y + c} := by
+  have h : {y ∈ Ω | u y = ℓ y + c} = {y ∈ Ω | (u - ⇑ℓ) y ≤ c} := by
+    ext y
+    simp only [mem_ofPred_eq, Pi.sub_apply, sub_le_iff_le_add', and_congr_right_iff]
+    exact fun hy => ⟨Eq.le, fun h => h.antisymm (hℓ y hy)⟩
+  rw [h]
+  exact (hu.sub (ℓ.concaveOn hu.1)).convex_le c
 
 /-- An injective affine change of variables preserves strict convexity on the preimage. -/
 theorem StrictConvexOn.comp_affineMap_of_injective
@@ -132,6 +150,21 @@ theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
       exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
     · exact hu
 
+/-- If a step of size `τ` in the direction `y` from `x` does not increase a convex function `f`,
+then neither does a step of any size `0 ≤ σ ≤ τ`: the point `x + σ • y` lies on the segment from `x`
+to `x + τ • y`, so it lies in the sublevel set `{z ∈ s | f z ≤ f x}`. -/
+theorem ConvexOn.map_add_smul_le_of_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) {x y : E} {σ τ : 𝕜} (hx : x ∈ s) (hτ : x + τ • y ∈ s)
+    (hfτ : f (x + τ • y) ≤ f x) (hσ : 0 ≤ σ) (hστ : σ ≤ τ) : f (x + σ • y) ≤ f x := by
+  rcases hσ.eq_or_lt with rfl | hσ
+  · simp
+  have hτ0 : 0 < τ := hσ.trans_le hστ
+  have h := (hf.convex_le (f x)).add_smul_mem ⟨hx, le_rfl⟩ ⟨hτ, hfτ⟩
+    ⟨div_nonneg hσ.le hτ0.le, div_le_one_of_le₀ hστ hτ0.le⟩
+  simpa [smul_smul, div_mul_cancel₀ σ hτ0.ne'] using h.2
+
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
 theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Ring 𝕜] [LinearOrder 𝕜]
@@ -189,5 +222,11 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
+theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
+  ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
+    (convexOn_const 0 convex_univ)
 
 end TauCeti

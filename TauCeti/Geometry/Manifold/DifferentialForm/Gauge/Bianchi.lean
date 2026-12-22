@@ -27,7 +27,8 @@ Jacobi identity this file proves:
   `d_A (d_A α) = [F_A ∧ α]` in every degree
   (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantExtDeriv`), with `F_A = dA + ½ [A ∧ A]`;
 * the **Bianchi identity** `d_A F_A = 0`, that is `dF_A = [F_A ∧ A]`
-  (`TauCeti.gaugeCovariantExtDeriv_gaugeCurvature`).
+  (`TauCeti.gaugeCovariantExtDeriv_gaugeCurvature`), so a curvature with central values is closed
+  (`TauCeti.mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero`).
 
 By the square identity `d_A` is a differential, `d_A ∘ d_A = 0`, for a flat connection, which is
 what turns the forms with values in the Lie algebra into the deformation complex of a flat
@@ -162,6 +163,24 @@ theorem gaugeCovariantExtDeriv_gaugeCurvature (hβ : ∀ a b, β a b = -β b a)
     _root_.zero_apply, SmoothForm.wedgeWith_comm_of_antisymm β hβ A (mextDerivₗ I 1 A),
     Function.comp_def, Fin.cast_refl, id]
   module
+
+/-- **A curvature with central values is closed.** For a skew-symmetric bracket satisfying the
+Jacobi identity, if every bracket `[F_A(v), z]` vanishes, for instance when the curvature takes
+values in the centre of `𝔨`, then the bracket term `[A ∧ F_A]` of the Bianchi identity vanishes,
+so `dF_A = 0`. -/
+theorem mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
+    (hJ : ∀ a b c, β a (β b c) = β (β a b) c + β b (β a c)) {A : SmoothForm I M 𝔨 1}
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) :
+    mextDerivₗ I 2 (gaugeCurvature β A) = 0 := by
+  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+  have h := congrArg (fun φ : SmoothForm I M 𝔨 3 ↦ φ.val x v)
+    (gaugeCovariantExtDeriv_gaugeCurvature β hβ hJ A)
+  -- Every bracket `[a, F_A(u)]` in the wedge `[A ∧ F_A]` vanishes.
+  have hz (a : 𝔨) (u : Fin 2 → TangentSpace I x) : β a ((gaugeCurvature β A).val x u) = 0 := by
+    rw [hβ, hF, neg_zero]
+  simpa only [gaugeCovariantExtDeriv_val_apply, SmoothForm.wedgeWith_apply, hz, smul_zero,
+    Finset.sum_const_zero, add_zero, ZeroMemClass.coe_zero, Pi.zero_apply, _root_.zero_apply,
+    mextDerivₗ_apply] using h
 
 /-- **The covariant derivative squares to the curvature.** On `𝔨`-valued functions,
 `d_A (d_A η) = [F_A, η]` when the bracket `β` is skew-symmetric and satisfies the Leibniz form

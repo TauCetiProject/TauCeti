@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.Galerkin.SaddlePoint
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.OfCoercive
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
 

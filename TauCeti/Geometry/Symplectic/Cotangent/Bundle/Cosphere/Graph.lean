@@ -444,8 +444,8 @@ theorem exists_periodic_hamiltonianVectorField_cosphereGraphFunction_iff
 
 /-- **Corollary E of Barraud–Damian–Humilière–Oancea on the unit cosphere bundle, from the
 closed characteristics of the graphs.** Let `M` be a compact Riemannian manifold without boundary
-and `β` a contact form on its unit cosphere bundle with the contact distribution of `-λ|S*M`, with
-either coorientation. Then there is a smooth `f > 1` on `S*M` with the following property: if the
+and `β` a smooth one-form on its unit cosphere bundle with the same kernel as `-λ|S*M`. Thus `β`
+is contact, with either coorientation. There is a smooth `f > 1` on `S*M` such that if the
 hypersurface `{z | ‖z‖ = f(z / ‖z‖)}`, the level `1` of `K(z) = ‖z‖ / f(z / ‖z‖)`, is the regular
 level `K'⁻¹(c)` of a `C²` function `K'` and carries a closed characteristic contractible in some
 set, then `β` has a closed Reeb orbit `γ` whose loop in `S*M`, run at another speed, is
@@ -458,7 +458,6 @@ the graphs of functions that are not constant reach every other contact form def
 contact structure. -/
 theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBundle
     {β : SmoothForm 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) (cosphereBundle I M) ℝ 1}
-    (hβ : β.IsContactForm)
     (hker : β.kerDistribution = (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → _)
       isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution) :
     ∃ f : cosphereBundle I M → ℝ,
@@ -486,7 +485,7 @@ theorem exists_one_lt_forall_exists_isMIntegralCurve_reebVectorField_cosphereBun
       Subtype.val_injective
       (isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp))
       coe_mem_frontier_codiscBundle (finrank_add_one_of_nonempty_cosphereBundle (I := I) (M := M))
-      hβ hker
+      hker
   refine ⟨f, hf, hf₁, fun hK hreg hlevel hV ↦ hE hK hreg ?_ hV⟩
   rw [hlevel, setOf_cosphereGraphFunction_eq_one fun s ↦ one_pos.trans (hf₁ s)]
 

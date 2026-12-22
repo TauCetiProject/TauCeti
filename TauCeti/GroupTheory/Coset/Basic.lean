@@ -77,6 +77,9 @@ isomorphism of groups, and under translation:
   In particular, for `K ≤ H`, `QuotientGroup.iUnion_out_smul_subgroupOf_eq` and
   `QuotientGroup.pairwise_disjoint_out_smul_subgroupOf` cut `H` into the disjoint left cosets
   `q.out • K`, `q : H ⧸ K.subgroupOf H`.
+* `QuotientGroup.map'_rightRel_bijective`: a homomorphism `f : G' →* G` with `f⁻¹(H) ≤ H'`,
+  carrying `H'` into `H` and inducing a surjection `G' → G ⧸ H`, induces a bijection of the right
+  cosets of `H'` onto those of `H`.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
   equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back;
@@ -691,6 +694,33 @@ theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x
     Quotient.exact' (Quotient.out_eq' _).symm
   rw [rightRel_apply] at hxy
   rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- A homomorphism `f : G' →* G` carrying `H'` into `H`, with `f⁻¹(H) ≤ H'`, that induces a
+surjection `G' → G ⧸ H` induces a bijection of the right cosets of `H'` onto those of `H`. -/
+@[to_additive /-- A homomorphism `f : G' →+ G` carrying `H'` into `H`, with `f⁻¹(H) ≤ H'`, that
+induces a surjection `G' → G ⧸ H` induces a bijection of the right cosets of `H'` onto those of
+`H`. -/]
+theorem map'_rightRel_bijective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (hmap : ∀ a b, rightRel H' a b → rightRel H (f a) (f b)) (hH : H.comap f ≤ H')
+    (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ H)) :
+    Function.Bijective (Quotient.map' f hmap : Quotient (rightRel H') → Quotient (rightRel H)) := by
+  refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := Quotient.mk''_surjective q₁
+    obtain ⟨b, rfl⟩ := Quotient.mk''_surjective q₂
+    rw [Quotient.map'_mk'', Quotient.map'_mk''] at h
+    refine Quotient.sound' ?_
+    have h' := Quotient.exact' h
+    rw [rightRel_apply] at h' ⊢
+    refine hH ?_
+    rw [Subgroup.mem_comap, map_mul, map_inv]
+    exact h'
+  · obtain ⟨g, rfl⟩ := Quotient.mk''_surjective q
+    obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ H)
+    refine ⟨Quotient.mk'' x⁻¹, ?_⟩
+    rw [Quotient.map'_mk'']
+    refine Quotient.sound' ?_
+    rw [rightRel_apply, map_inv, inv_inv]
+    simpa [mul_inv_rev] using inv_mem (QuotientGroup.eq.1 hx)
 
 /-- Conjugating `g` by the chosen representative of a right coset lands in the subgroup exactly
 when right multiplication by `g` fixes that coset. -/

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.ComplexRank
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 
+import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
+
 /-!
 # The real rank of `𝔰𝔩_n(ℝ)`
 
@@ -36,7 +38,7 @@ namespace TauCeti
 abelian subspace of `𝔭` of dimension `r` with `𝔪 = 0`. -/
 theorem realRank_sl (r : ℕ) : realRank (sl (Fin (r + 1)) ℝ) = r := by
   rw [← isMaximalAbelianInP_specialLinearDiagonal.finrank_eq_realRank_of_eq_bot
-      (isCartanInvolution_specialLinearNegTranspose r)
+      isCartanInvolution_cartanInvolution
       restrictedRootSpace_zero_inf_fixedSubalgebra_specialLinearDiagonal,
     finrank_eq_card_basis (specialLinearCorootBasis r ℝ), Fintype.card_fin]
 

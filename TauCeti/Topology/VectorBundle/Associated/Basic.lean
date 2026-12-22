@@ -189,6 +189,11 @@ theorem mk_zero {b : B} (p : P b) : mk G p (0 : F) = 0 := by
   -- `instAddCommGroup` uses the model zero as the fibre zero.
   rfl
 
+/-- A class in a fixed principal frame vanishes exactly when its vector coordinate does. -/
+@[simp]
+theorem mk_eq_zero_iff {b : B} (p : P b) (v : F) : mk G p v = 0 ↔ v = 0 :=
+  (mk_bijective p).injective.eq_iff' (mk_zero p)
+
 /-- Classes in a fixed principal frame respect negation. -/
 @[simp]
 theorem mk_neg {b : B} (p : P b) (v : F) : mk G p (-v) = -mk G p v :=
@@ -237,6 +242,20 @@ theorem mk_eq_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] {b' b : B}
   rw [← trivializationAt_mk_snd hb,
     ← Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb',
     Trivialization.symmL_continuousLinearMapAt _ hb']
+
+/-- **A point of `P ×_G F` read in a frame.** Let `p` be a point of `P` over a point `b` of the base
+set of the preferred trivialization at `b₀`, with coordinate `g` there. The model vector `X` with
+`[p, X] = Y` is `g⁻¹ • Y'`, where `Y'` is the coordinate of `Y` in the associated chart at `b₀`. -/
+theorem mkContinuousLinearEquiv_symm_apply_eq_inv_smul [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    {b₀ b : B} (hb : b ∈ (trivializationAt G P b₀).baseSet) (p : P b)
+    (Y : AssociatedBundle G P F b) :
+    (mkContinuousLinearEquiv 𝕜 G p).symm Y =
+      (trivializationAt G P b₀ ⟨b, p⟩).2⁻¹ •
+        (trivializationAt F (AssociatedBundle G P F) b₀ ⟨b, Y⟩).2 := by
+  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b₀).baseSet := by
+    rwa [baseSet_trivializationAt]
+  rw [ContinuousLinearEquiv.symm_apply_eq, mkContinuousLinearEquiv_apply, mk_eq_symmL (𝕜 := 𝕜) hb,
+    smul_inv_smul, Trivialization.symmL_apply _ hb', Trivialization.symm_apply_apply_mk _ hb']
 
 /-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
 preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
