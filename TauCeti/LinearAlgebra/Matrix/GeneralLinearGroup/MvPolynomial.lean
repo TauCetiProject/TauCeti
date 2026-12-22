@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Density of the invertible matrices, for coefficients in an algebra
@@ -38,20 +39,10 @@ theorem eq_of_eval_algebraMap_eq_on_gl {m k A : Type*} [Fintype m] [DecidableEq 
   refine sub_eq_zero.mp (MvPolynomial.ext _ _ fun d ↦ ?_)
   rw [AddMonoidAlgebra.coeff_zero, zero_apply, ← Module.forall_dual_apply_eq_zero_iff k]
   intro φ
-  let D := p - q
-  -- the polynomial over `k` whose coefficients are the values of `φ` at the coefficients of `D`
-  let E : MvPolynomial (m × m) k := ∑ e ∈ D.support, monomial e (φ (D.coeff e))
-  have he (x : m × m → k) : eval x E = φ (eval (fun a ↦ algebraMap k A (x a)) D) := by
-    rw [map_sum, eval_eq', map_sum]
-    refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [eval_monomial, Finsupp.prod_fintype _ _ (by simp)]
-    simp_rw [← map_pow]
-    rw [← map_prod, mul_comm (D.coeff e), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
-  have hE : E = 0 := eq_of_eval_eq_on_gl fun g ↦ by
-    rw [he, map_sub, h g, sub_self, map_zero, map_zero]
-  have hd : E.coeff d = φ (D.coeff d) := by
-    simp only [E, coeff_sum, coeff_monomial, Finset.sum_ite_eq]
-    exact ite_eq_left_iff.mpr fun hs ↦ by rw [notMem_support_iff.mp hs, map_zero]
-  rw [← hd, hE, AddMonoidAlgebra.coeff_zero, zero_apply]
+  -- the polynomial over `k` whose coefficients are the values of `φ` at the coefficients of `p - q`
+  have hE : (AddMonoidAlgebra.map φ.toAddMonoidHom (p - q) : MvPolynomial (m × m) k) = 0 :=
+    eq_of_eval_eq_on_gl fun g ↦ by
+      rw [eval_map_linearMap, Function.comp_def, map_sub, h g, sub_self, map_zero, map_zero]
+  simpa using congr(($hE).coeff d)
 
 end MvPolynomial
