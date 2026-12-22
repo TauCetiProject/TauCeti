@@ -8,8 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
+import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Combinatorics.Young.Rect.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -24,15 +28,27 @@ coefficients work after evaluation in every commutative complex algebra in that 
 arbitrary rectangular test matrices may be
 replaced by unitary translates of a single coordinate frame.
 
+The products of determinants `TauCeti.stackedDetProd` and `TauCeti.matchedPoly` attached to the same
+matrices are combinations of their values at such unitary translates, with the same coefficients for
+both (`Function.Embedding.exists_stackedDetProd_matchedPoly_eq_sum_unitary`). A linear identity
+between the two products therefore holds for all matrices once it holds for the translates of one
+frame.
+
 The proof deduces the identity from the polynomial-module unitary irreducibility of multi-place
 dual Weyl modules
 (`TauCeti.DualWeylModule.span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule`) after
 reindexing each place via `Fintype.equivFin`.
 
-The statement is `New.exists_pairedDetProd_eq_sum_unitary` of grh-lean
+The first statement is `New.exists_pairedDetProd_eq_sum_unitary` of grh-lean
 (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `Lib/GLn/SchurModule/Polarisation.lean`,
 generalized to place-dependent finite row and column index types.
+
+`Function.Embedding.exists_stackedDetProd_matchedPoly_eq_sum_unitary` is adapted from
+`New.Rows.exists_stackedDetProd_eq_sum_unitary` in
+`src/New/Determinant/Exchange/ExplicitMatching.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean. There the index maps are bijections and `p` is smaller than `m`.
 -/
 
 open Matrix MvPolynomial TauCeti.DualWeylModule
@@ -135,6 +151,52 @@ theorem exists_prod_det_mul_eq_sum_unitary.{u} {Φ : Type*} [Fintype Φ]
       Equiv.self_comp_symm] using
       Matrix.one_submatrix_mul ((r τ).trans (eN τ).toEmbedding) (Equiv.refl _) (u τ).valᵀ
   rw [hmat, ← submatrix_map, submatrix_mul_equiv, submatrix_id_id]
+
+/-- **Unitary polarization of stacked and matched determinants.** Let `r : p ↪ m`, and let `η₀` be
+the `p × m` matrix whose row `k` is the standard basis vector at `r k`. For all complex `p × m`
+matrices `η τ k`, the products `stackedDetProd e η` and `matchedPoly j f η` are finite linear
+combinations, with the same coefficients, of the corresponding products for the unitary translates
+`η₀ * (u τ)ᵀ` of `η₀`, where `u τ ∈ U(m)`. -/
+theorem _root_.Function.Embedding.exists_stackedDetProd_matchedPoly_eq_sum_unitary
+    {Φ N L m p a l : Type*} [Fintype Φ] [Fintype N] [Fintype m] [DecidableEq m] [Fintype p]
+    [DecidableEq p] [Fintype a] [DecidableEq a] [Fintype l] [DecidableEq l]
+    {ι : Φ → Type*} [∀ τ, Fintype (ι τ)] (r : p ↪ m) (e : p ⊕ a → m) (j : m ⊕ l → N)
+    (f : p ⊕ l → L) (η : (τ : Φ) → ι τ → Matrix p m ℂ) :
+    ∃ c : (Φ → unitaryGroup m ℂ) →₀ ℂ,
+      stackedDetProd e η = (c.sum fun u z ↦ z • stackedDetProd e fun τ (_ : ι τ) ↦
+        (1 : Matrix m m ℂ).submatrix r id * (u τ : Matrix m m ℂ)ᵀ) ∧
+      matchedPoly j f η = c.sum fun u z ↦ z • matchedPoly j f fun τ (_ : ι τ) ↦
+        (1 : Matrix m m ℂ).submatrix r id * (u τ : Matrix m m ℂ)ᵀ := by
+  obtain ⟨c, hc⟩ := exists_prod_det_mul_eq_sum_unitary (fun _ : Φ ↦ r) η
+  have h_frame (u : unitaryGroup m ℂ) : (1 : Matrix m m ℂ).submatrix r id * (u : Matrix m m ℂ)ᵀ =
+      ((u : Matrix m m ℂ).submatrix id r)ᵀ := by
+    simpa [Matrix.transpose_submatrix] using
+      Matrix.one_submatrix_mul r (Equiv.refl m) (u : Matrix m m ℂ)ᵀ
+  -- The polarization identity for complex matrices `Y τ`, read off over `MvPolynomial _ ℂ`.
+  have h_pair (Y : Φ → Matrix m p ℂ) : ∏ τ, ∏ k, (η τ k * Y τ).det = c.sum fun u z ↦
+      z * ∏ τ, (((u τ : Matrix m m ℂ).submatrix id r)ᵀ * Y τ).det ^ Fintype.card (ι τ) := by
+    have h_det (A : Matrix p m ℂ) (τ : Φ) : (A.map C * (Y τ).map C).det =
+        (C (A * Y τ).det : MvPolynomial (Φ × N × L) ℂ) := by
+      rw [← Matrix.map_mul, RingHom.map_det, RingHom.mapMatrix_apply]
+    apply C_injective (Φ × N × L) ℂ
+    simpa [h_det, Finsupp.sum, smul_eq_C_mul] using
+      hc (S := MvPolynomial (Φ × N × L) ℂ) fun τ ↦ (Y τ).map C
+  simp only [h_frame]
+  refine ⟨c, MvPolynomial.funext fun x ↦ ?_, ?_⟩
+  · -- At a point `x`, both sides are the same multiple of the polarized pairing with `Y`.
+    choose γ Y hY using fun τ ↦
+      Matrix.exists_det_fromRows_submatrix_eq_mul_det e (Matrix.of fun i k ↦ x (τ, i, k))
+    have h_eval (ξ : (τ : Φ) → ι τ → Matrix p m ℂ) : (stackedDetProd e ξ).eval x =
+        (∏ τ, γ τ ^ Fintype.card (ι τ)) * ∏ τ, ∏ k, (ξ τ k * Y τ).det := by
+      have h := aeval_stackedDetProd e ξ fun τ ↦ Matrix.of fun i k ↦ x (τ, i, k)
+      simpa [aeval_eq_eval, hY, Finset.prod_mul_distrib] using h
+    simp [h_eval, h_pair Y, Finsupp.sum, Finset.mul_sum, mul_left_comm]
+  · -- The matched polynomial is a fixed polynomial times the pairing with variable matrices.
+    simp only [matchedPoly_def]
+    have h := hc (S := MvPolynomial (Φ × N × L) ℂ) fun τ ↦
+      Matrix.of fun a b ↦ X (τ, j (.inl a), f (.inl b))
+    simp only [algebraMap_eq] at h
+    simp [h, Finsupp.sum, Finset.mul_sum, Finset.prod_const]
 
 end
 
