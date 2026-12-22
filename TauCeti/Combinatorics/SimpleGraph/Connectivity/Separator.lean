@@ -34,6 +34,9 @@ a minimal separator, which can be chosen among the neighbours of `a`.
 
 * `SimpleGraph.isSeparator_iff`: `S` separates `a` from `b` exactly when it avoids `a` and `b` and
   meets every walk from `a` to `b`.
+* `SimpleGraph.isSeparator_iff_exists_set`: `S` separates `a` from `b` exactly when it avoids `a`
+  and `b` and some set containing `a` but not `b` is closed under passing to neighbours outside
+  `S`.
 * `SimpleGraph.isMinimalSeparator_iff`: a separator is minimal exactly when deleting any one of its
   vertices gives a set that no longer separates.
 * `SimpleGraph.IsSeparator.not_reachable_of_reachable`,
@@ -78,6 +81,22 @@ theorem isSeparator_iff :
     obtain ⟨p, hp⟩ := reachable_induce_iff.1 hr
     obtain ⟨v, hv, hvS⟩ := h p
     exact hp v hv hvS
+
+/-- A set `S` separates `a` from `b` exactly when it avoids `a` and `b` and some set of vertices
+contains `a` but not `b` and contains every neighbour outside `S` of each of its vertices. -/
+theorem isSeparator_iff_exists_set :
+    G.IsSeparator a b S ↔ a ∉ S ∧ b ∉ S ∧
+      ∃ C : Set V, a ∈ C ∧ b ∉ C ∧ ∀ ⦃u w⦄, u ∈ C → G.Adj u w → w ∉ S → w ∈ C := by
+  refine ⟨fun h ↦ ⟨h.left_notMem, h.right_notMem, ?_⟩, fun ⟨ha, hb, C, haC, hbC, hC⟩ ↦
+    isSeparator_iff.2 ⟨ha, hb, fun p ↦ ?_⟩⟩
+  · -- the vertices reachable from `a` after deleting `S`
+    refine ⟨{v | ∃ hv : v ∉ S, (G.induce Sᶜ).Reachable ⟨a, h.left_notMem⟩ ⟨v, hv⟩},
+      ⟨h.left_notMem, .rfl⟩, fun ⟨_, hb⟩ ↦ h.not_reachable hb, ?_⟩
+    rintro u w ⟨hu, hr⟩ huw hw
+    exact ⟨hw, hr.trans (induce_adj.2 huw).reachable⟩
+  · obtain ⟨d, hd, hd₁, hd₂⟩ := p.exists_boundary_dart C haC hbC
+    exact ⟨d.snd, p.dart_snd_mem_support_of_mem_darts hd,
+      by_contra fun hS ↦ hd₂ (hC hd₁ d.adj hS)⟩
 
 /-- A separator of `a` from `b` meets every walk from `a` to `b`. -/
 theorem IsSeparator.exists_mem_support (h : G.IsSeparator a b S) (p : G.Walk a b) :
