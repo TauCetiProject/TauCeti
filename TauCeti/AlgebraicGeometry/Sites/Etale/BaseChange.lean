@@ -25,7 +25,9 @@ Base change of a morphism of `Y.Etale` is a pullback square of schemes, so its s
 is the preimage of the original range and jointly surjective étale families stay jointly
 surjective. When `f` is surjective, `f.smallEtaleBaseChange` is faithful.
 For `V : Y.Etale`, if the projection `V ×_Y X ⟶ V` is surjective, a sieve on `V` covers
-exactly when its pushforward along `f.smallEtaleBaseChange` covers.
+exactly when its pushforward along `f.smallEtaleBaseChange` covers. So when `f` is surjective and
+`f.smallEtaleBaseChange` is an equivalence of categories, it is a dense subsite, and identifies the
+categories of sheaves on the two small étale sites.
 
 When `f : X ⟶ Y` is étale, `f.smallEtaleMap` is faithful and preserves compatible families for any
 Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance an open immersion),
@@ -60,6 +62,9 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
   base change preserves and reflects covering sieves on `V` when `V ×_Y X ⟶ V` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleBaseChange`: `f.smallEtaleBaseChange` is
   faithful when `f` is surjective.
+* `AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`: when `f` is surjective and
+  `f.smallEtaleBaseChange` is an equivalence of categories, it is an equivalence of small étale
+  sites.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleMap` and
   `AlgebraicGeometry.Scheme.Hom.full_smallEtaleMap`: `f.smallEtaleMap` is faithful for étale `f`,
   and full when `f` is moreover a monomorphism.
@@ -218,6 +223,16 @@ instance faithful_smallEtaleBaseChange [Surjective f] : f.smallEtaleBaseChange.F
     have h₂ : (f.smallEtaleBaseChange.map g₂).left ≫ pullback.fst B.hom f =
         pullback.fst A.hom f ≫ g₂.left := f.smallEtaleBaseChange_map_left_fst g₂
     exact h₁.symm.trans ((congrArg (· ≫ pullback.fst B.hom f) hleft).trans h₂)
+
+/-- When base change along a surjective morphism `f : X ⟶ Y` is an equivalence of categories, it is
+an equivalence of sites: it preserves and reflects covering sieves of the small étale topologies,
+so Mathlib's `CategoryTheory.Functor.IsDenseSubsite.sheafEquiv` applies. -/
+instance isDenseSubsite_smallEtaleBaseChange [Surjective f] [f.smallEtaleBaseChange.IsEquivalence] :
+    f.smallEtaleBaseChange.IsDenseSubsite Y.smallEtaleTopology X.smallEtaleTopology where
+  functorPushforward_mem_iff {V R} :=
+    have : Surjective (pullback.fst V.hom f) :=
+      MorphismProperty.of_isPullback (IsPullback.of_hasPullback V.hom f).flip ‹Surjective f›
+    f.smallEtaleBaseChange_functorPushforward_mem_iff R
 
 end Basic
 

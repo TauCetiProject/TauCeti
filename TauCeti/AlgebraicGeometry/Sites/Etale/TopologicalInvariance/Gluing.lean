@@ -22,12 +22,7 @@ faithfulness the inclusions `W ≤ W'` give morphisms `D W ⟶ D W'`, which are 
 universal homeomorphisms `W ≅ D W ×_Y X ⟶ D W` then glue to a universal homeomorphism `V ⟶ U` onto a
 scheme étale over `Y`, and `V ≅ U ×_Y X` because a commutative square with étale vertical sides and
 universal homeomorphisms as horizontal sides is cartesian
-(`AlgebraicGeometry.Scheme.Hom.isPullback_of_isUniversalHomeomorphism`).
-
-Whenever `f.smallEtaleBaseChange` is an equivalence of categories, it identifies the two small étale
-sites: it is a dense subsite
-(`AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`), so Mathlib's
-`CategoryTheory.Functor.IsDenseSubsite.sheafEquiv` applies.
+(`AlgebraicGeometry.Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective`).
 
 ## References
 
@@ -125,18 +120,13 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
       exact MorphismProperty.comp_mem @UniversallyInjective _ (s W') inferInstance
         (hs' W').universallyInjective
     have : AlgebraicGeometry.Etale (D.map h ≫ d.app W') := by simpa using hd' W
-    exact .of_etale_of_universallyInjective_comp (s W) (D.map h) (d.app W')
+    have : UniversallyInjective (D.map h) := .of_comp_surjective (s W) (D.map h)
+    have : AlgebraicGeometry.Etale (D.map h) := .of_comp (D.map h) (d.app W')
+    exact .of_etale_of_universallyInjective _
   obtain ⟨U, u, g, hu, hg, hgu⟩ :=
-    exists_isUniversalHomeomorphism_of_basis D s (V.hom ≫ f) hV hs d hd
+    exists_isUniversalHomeomorphism_of_isBasis D s (V.hom ≫ f) hV hs d hd
   have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop
   exact (f.mem_essImage_smallEtaleBaseChange_iff V).mpr
-    ⟨U, u, g, hu, f.isPullback_of_isUniversalHomeomorphism V.hom u g hgu⟩
-
-/-- When base change along a universal homeomorphism `f : X ⟶ Y` is an equivalence of categories, it
-is an equivalence of sites: it preserves and reflects covering sieves of the small étale
-topologies. -/
-instance isDenseSubsite_smallEtaleBaseChange [f.smallEtaleBaseChange.IsEquivalence] :
-    f.smallEtaleBaseChange.IsDenseSubsite Y.smallEtaleTopology X.smallEtaleTopology where
-  functorPushforward_mem_iff {V R} := f.smallEtaleBaseChange_functorPushforward_mem_iff R
+    ⟨U, u, g, hu, f.isPullback_of_etale_of_universallyInjective_of_surjective V.hom u g hgu⟩
 
 end AlgebraicGeometry.Scheme.Hom

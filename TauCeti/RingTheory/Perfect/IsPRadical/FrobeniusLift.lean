@@ -7,8 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.FiniteType
-public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.CharP.Frobenius.Nilpotent
 import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 
 /-!
@@ -24,30 +25,12 @@ powers of Frobenius, without finiteness assumptions on `φ`.
 
 The map `g` is first defined on a polynomial ring over `ℤ` surjecting onto `S`; the finitely many
 relations are sent to elements of the kernel of `φ`, which is nil, so a further power of Frobenius
-kills them (`RingHom.exists_ker_le_ker_iterateFrobenius_comp`).
+kills them (`RingHom.exists_le_ker_iterateFrobenius_comp`).
 -/
 
 public section
 
 namespace TauCeti
-
-/-- If a ring map `g` out of a Noetherian ring sends the kernel of `π` to nilpotent elements, then
-the kernel of `π` is killed by `g` followed by a power of Frobenius. -/
-theorem _root_.RingHom.exists_ker_le_ker_iterateFrobenius_comp {P S A : Type*} [CommRing P]
-    [IsNoetherianRing P] [CommRing S] [CommRing A] {p : ℕ} [hp : Fact p.Prime] [ExpChar A p]
-    (π : P →+* S) (g : P →+* A) (h : ∀ x ∈ RingHom.ker π, g x ∈ nilradical A) :
-    ∃ m : ℕ, RingHom.ker π ≤ RingHom.ker ((iterateFrobenius A p m).comp g) := by
-  obtain ⟨s, hs⟩ := (isNoetherianRing_iff_ideal_fg _).mp inferInstance (RingHom.ker π)
-  have h' (x : P) : ∃ m : ℕ, x ∈ RingHom.ker π → g x ^ p ^ m = 0 := by
-    by_cases hx : x ∈ RingHom.ker π
-    · obtain ⟨m, hm⟩ := h x hx
-      exact ⟨m, fun _ ↦ pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hm⟩
-    · exact ⟨0, fun h ↦ (hx h).elim⟩
-  choose m hm using h'
-  refine ⟨∑ x ∈ s, m x, hs ▸ Ideal.span_le.mpr fun x hx ↦ ?_⟩
-  rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.comp_apply, iterateFrobenius_def]
-  exact pow_eq_zero_of_le (Nat.pow_le_pow_right hp.out.pos
-    (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hx)) (hm x (hs ▸ Ideal.subset_span hx))
 
 /-- Let `φ : A →+* B` be a `p`-radical ring map with `p = 0` in `A`. On a finitely generated
 subring `S` of `B`, some power of Frobenius lifts to a ring map `g : S →+* A`, in the sense that
@@ -81,9 +64,11 @@ theorem _root_.IsPRadical.exists_ringHom_comp_eq_pow {A B : Type*} [CommRing A] 
       · simp [g₀, ha, iterateFrobenius_def]
     exact congr($this P)
   -- the finitely many relations are killed by a further power of Frobenius
-  obtain ⟨m, hm⟩ := RingHom.exists_ker_le_ker_iterateFrobenius_comp (p := p) π.toRingHom g₀
-    fun P hP ↦ pNilradical_le_nilradical <| IsPRadical.ker_le φ p <| show φ (g₀ P) = 0 by
-      rw [hg₀, show π P = 0 from hP, ZeroMemClass.coe_zero, zero_pow (pow_pos hp.out.pos N).ne']
+  have hker : (RingHom.ker π.toRingHom).FG := (isNoetherianRing_iff_ideal_fg _).mp inferInstance _
+  obtain ⟨m, hm⟩ := g₀.exists_le_ker_iterateFrobenius_comp p hp.out.one_lt hker
+    fun P hP ↦ pNilradical_le_nilradical <| IsPRadical.ker_le φ p <| RingHom.mem_ker.mpr <| by
+      have hP' : π P = 0 := by simpa using RingHom.mem_ker.mp hP
+      rw [hg₀, hP', ZeroMemClass.coe_zero, zero_pow (pow_pos hp.out.pos N).ne']
   refine ⟨N + m, RingHom.liftOfSurjective π.toRingHom hπ ⟨_, hm⟩, fun s ↦ ?_⟩
   obtain ⟨P, rfl⟩ := hπ s
   have h := RingHom.liftOfRightInverse_comp_apply π.toRingHom _ (Function.rightInverse_surjInv hπ)

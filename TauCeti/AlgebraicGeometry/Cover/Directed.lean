@@ -54,7 +54,7 @@ variable {S : Scheme.{u}} {P : S.Opens → Prop}
   (hP : TopologicalSpace.Opens.IsBasis {U : S.Opens | P U})
 
 /-- The open cover of `S` by the members of a basis of its topology, indexed by these opens. -/
-@[expose, simps X f]
+@[expose, simps I₀ X f]
 def openCoverOfIsBasis : S.OpenCover where
   I₀ := Subtype P
   X U := U.val
@@ -105,7 +105,7 @@ theorem isBasis_setOf_le_opensRange :
 
 /-- The open cover of `S` by the opens contained in the image of a member of `𝒰`, indexed by these
 opens. -/
-@[expose, simps! X f]
+@[expose, simps! I₀ X f]
 def directedRefinement : S.OpenCover := openCoverOfIsBasis 𝒰.isBasis_setOf_le_opensRange
 
 /-- The opens of the directed refinement are ordered by inclusion. -/

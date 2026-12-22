@@ -195,9 +195,8 @@ theorem exists_isPullback_of_algEquiv_tensorProduct {R S A : Type u} [CommRing R
     (e : Γ(V, ⊤) ≃ₐ[S] S ⊗[R] A) :
     ∃ top : V ⟶ Spec (.of A), IsPullback top v (Spec.algebraMap R A) (Spec.algebraMap R S) := by
   have hv : V.isoSpec.hom ≫ Spec.algebraMap S Γ(V, ⊤) = v := by
-    rw [Spec.algebraMap, halg, CommRingCat.ofHom_hom, Spec.map_comp,
-      Scheme.isoSpec_hom_naturality_assoc, Scheme.isoSpec_Spec_hom, ← Spec.map_comp,
-      Iso.inv_hom_id, Spec.map_id, Category.comp_id]
+    simp [Spec.algebraMap, halg, Spec.map_comp, Scheme.isoSpec_hom_naturality_assoc,
+      Scheme.isoSpec_Spec_hom]
   let i : Over.mk v ≅ Over.mk (pullback.snd (Spec.algebraMap R A) (Spec.algebraMap R S)) :=
     Over.isoMk (g := Over.mk (Spec.algebraMap S Γ(V, ⊤))) V.isoSpec hv ≪≫
       (pullbackSpecIsoOfAlgEquiv R A S Γ(V, ⊤) e.symm).symm

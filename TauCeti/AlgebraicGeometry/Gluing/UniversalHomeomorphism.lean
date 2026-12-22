@@ -18,7 +18,7 @@ Let `V` be a scheme with a morphism `q : V ⟶ Y`, and let `P` single out a basi
 `s W : W ⟶ D W` to a scheme étale over `Y`, compatibly with the inclusions `W ≤ W'`, the transition
 morphisms `D W ⟶ D W'` being open immersions. Then the `D W` glue to a scheme `U` étale over `Y`,
 and the `s W` glue to a universal homeomorphism `V ⟶ U` over `Y`
-(`TauCeti.AlgebraicGeometry.exists_isUniversalHomeomorphism_of_basis`).
+(`TauCeti.AlgebraicGeometry.exists_isUniversalHomeomorphism_of_isBasis`).
 
 The diagram `D` is locally directed because the diagram of opens of `V` is and the `s W` are
 homeomorphisms, so `U` is Mathlib's colimit of a locally directed diagram of open immersions.
@@ -59,7 +59,7 @@ private theorem map_apply_of_naturality (hs : ∀ {W W' : Subtype P} (h : W ⟶ 
 omit [∀ {W W' : Subtype P} (h : W ⟶ W'), IsOpenImmersion (D.map h)] in
 include s in
 /-- The diagram is locally directed, since the diagram of opens is. -/
-private theorem isLocallyDirected_of_basis (hP : Opens.IsBasis {W : V.Opens | P W})
+private theorem isLocallyDirected_of_isBasis (hP : Opens.IsBasis {W : V.Opens | P W})
     (hs : ∀ {W W' : Subtype P} (h : W ⟶ W'),
       s W ≫ D.map h = V.homOfLE (leOfHom h) ≫ s W') :
     (D ⋙ Scheme.forget).IsLocallyDirected where
@@ -123,14 +123,14 @@ private theorem isUniversalHomeomorphism_pullback_snd_colimit_ι
 /-- **Gluing the targets of universal homeomorphisms.** Universal homeomorphisms `s W : W ⟶ D W`
 over `Y`, for `W` in a basis of the topology of `V`, to schemes étale over `Y`, glue to a universal
 homeomorphism from `V` to a scheme étale over `Y`. -/
-theorem exists_isUniversalHomeomorphism_of_basis {Y : Scheme.{u}} (q : V ⟶ Y)
+theorem exists_isUniversalHomeomorphism_of_isBasis {Y : Scheme.{u}} (q : V ⟶ Y)
     (hP : Opens.IsBasis {W : V.Opens | P W})
     (hs : ∀ {W W' : Subtype P} (h : W ⟶ W'), s W ≫ D.map h = V.homOfLE (leOfHom h) ≫ s W')
     (d : D ⟶ (Functor.const _).obj Y) [∀ W, Etale (d.app W)]
     (hd : ∀ W, s W ≫ d.app W = W.val.ι ≫ q) :
     ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V ⟶ U),
       Etale u ∧ IsUniversalHomeomorphism g ∧ g ≫ u = q := by
-  have hD := isLocallyDirected_of_basis D s hP hs
+  have hD := isLocallyDirected_of_isBasis D s hP hs
   let 𝒰 := Scheme.openCoverOfIsBasis hP
   let 𝒱 : (colimit D).OpenCover := Scheme.IsLocallyDirected.openCover D
   have hc {W W' : Subtype P} (h : W ⟶ W') :

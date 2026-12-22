@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
-public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Gluing
+public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.CharP
 
@@ -70,17 +70,11 @@ theorem isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable (K L : Type u)
     exact f.isEquivalence_smallEtaleBaseChange_of_natCast_eq_zero p
       (natCast_eq_zero_of_hom x (natCast_spec_eq_zero (.of K)))
 
-variable {K : Type u} (L M : Type u) [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M]
+variable {K : Type u} (L M : Type u) [CommRing K] [Field L] [Field M] [Algebra K L] [Algebra K M]
   [Algebra L M] [IsScalarTower K L M] (x : X ⟶ Spec (.of K))
 
-/-- For `M / L` purely inseparable, the projection `X_M ⟶ X_L` is a universal homeomorphism. -/
-instance isUniversalHomeomorphism_baseChangeTowerMap [IsPurelyInseparable L M] :
-    IsUniversalHomeomorphism (x.baseChangeTowerMap L M) :=
-  MorphismProperty.of_isPullback (P := @IsUniversalHomeomorphism)
-    (x.isPullback_baseChangeTowerMap L M).flip inferInstance
-
-/-- For a tower of fields `M / L / K` with `M / L` purely inseparable and a `K`-scheme `X`, base
-change along `X_M ⟶ X_L` is an equivalence of étale schemes. -/
+/-- For a ring `K` and a tower of fields `M / L` over it with `M / L` purely inseparable and a
+`K`-scheme `X`, base change along `X_M ⟶ X_L` is an equivalence of étale schemes. -/
 instance isEquivalence_smallEtaleBaseChange_baseChangeTowerMap [IsPurelyInseparable L M] :
     (x.baseChangeTowerMap L M).smallEtaleBaseChange.IsEquivalence :=
   isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ L M

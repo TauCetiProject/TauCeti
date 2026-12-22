@@ -215,12 +215,19 @@ private theorem exists_pow_mem_range_of_adjoin_eq_top [CharP A p] [Module.Finite
   obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hy
   obtain ⟨a₂, ha₂⟩ := hN c
   refine hq.prop ⟨m + n, a₁ ^ p ^ n + (t ^ N) ^ (p ^ n - 1) * a₂, ?_⟩
-  have hpn : p ^ n = p ^ n - 1 + 1 := (Nat.sub_add_cancel (pow_pos hp.out.pos n)).symm
   have hpow : b ^ p ^ (m + n) = algebraMap A C (a₁ ^ p ^ n) + x ^ p ^ n +
       algebraMap A C ((t ^ N) ^ (p ^ n - 1)) * (algebraMap A C (t ^ N) * c ^ p ^ n) := by
-    rw [pow_add, pow_mul, ← sub_add_cancel (b ^ p ^ m) (algebraMap A C a₁), ← hxy,
-      add_pow_char_pow, add_pow_char_pow, mul_pow, ← mul_assoc, ← map_mul, ← pow_succ, ← hpn,
-      map_pow _ a₁, map_pow _ (t ^ N)]
+    -- `b ^ p ^ m = a₁ + x + t ^ N * c`, and raising to the power `p ^ n` is additive on `C`
+    have hb : b ^ p ^ m = algebraMap A C a₁ + x + algebraMap A C (t ^ N) * c := by
+      linear_combination -hxy
+    have hfrob : (b ^ p ^ m) ^ p ^ n =
+        algebraMap A C a₁ ^ p ^ n + x ^ p ^ n + (algebraMap A C (t ^ N) * c) ^ p ^ n := by
+      rw [hb, add_pow_char_pow, add_pow_char_pow]
+    have hsplit : algebraMap A C (t ^ N) ^ p ^ n =
+        algebraMap A C (t ^ N) ^ (p ^ n - 1) * algebraMap A C (t ^ N) :=
+      (pow_sub_one_mul (pow_pos hp.out.pos n).ne' _).symm
+    rw [pow_add, pow_mul, hfrob, mul_pow, hsplit]
+    simp only [map_pow]
     ring
   convert Ideal.add_mem _ (Ideal.pow_mem_of_mem _ hx _ (pow_pos hp.out.pos n))
     (Ideal.mul_mem_left _ (algebraMap A C ((t ^ N) ^ (p ^ n - 1))) ha₂) using 1
@@ -364,9 +371,9 @@ private theorem exists_mul_pow_sub_mem {A B : Type u} [CommRing A] [CommRing B] 
   refine ⟨n, t, a, ht', ?_⟩
   have ht₀ : algebraMap B Q.ResidueField (φ t) ≠ 0 :=
     fun h ↦ ht' (Ideal.algebraMap_residueField_eq_zero.mp h : φ t ∈ Q)
-  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, map_mul, map_pow, ← hz,
-    Ideal.algebraMap_quotient_residueField_mk, Ideal.algebraMap_quotient_residueField_mk,
-    map_div₀, hi, hi, mul_div_cancel₀ _ ht₀, sub_self]
+  -- in the residue field of `Q`, `b ^ p ^ n` is the fraction `a / t`
+  rw [← Ideal.algebraMap_residueField_eq_zero, map_sub, map_mul, map_pow, ← hz]
+  simp [Ideal.algebraMap_quotient_residueField_mk, hi, mul_div_cancel₀ _ ht₀]
 
 /-- **Universal homeomorphisms in characteristic `p` are `p`-radical.** Let `φ : A →+* B` be a ring
 map with `p = 0` in `A`. If `φ` is integral, `Spec B → Spec A` is bijective and restriction along
