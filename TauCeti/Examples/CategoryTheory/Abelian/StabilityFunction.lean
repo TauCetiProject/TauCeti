@@ -183,6 +183,19 @@ theorem not_isSemistable_exchangedCharge_projSrc :
   rw [phase_exchangedCharge.2.1, phase_exchangedCharge.2.2] at this
   norm_num at this
 
+/-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the phases of `S₁` and `S₂` in filtrations.** Every factor
+of a Harder–Narasimhan filtration of `S₁` has smaller phase than every factor of one of `S₂`. -/
+theorem phase_factor_simpleSrc_lt_phase_factor_simpleTgt
+    (F : (exchangedCharge k).HNFiltration (simpleTgt k Unit))
+    (G : (exchangedCharge k).HNFiltration (simpleSrc k Unit)) :
+    ∀ i < F.n, ∀ j < G.n,
+      (exchangedCharge k).phase (G.factor j) < (exchangedCharge k).phase (F.factor i) :=
+  fun _ hi _ hj ↦ by
+    rw [F.phase_factor_eq_of_isSemistable ((exchangedCharge k).isSemistable_of_simple _) hi,
+      G.phase_factor_eq_of_isSemistable ((exchangedCharge k).isSemistable_of_simple _) hj,
+      phase_exchangedCharge.1, phase_exchangedCharge.2.2]
+    norm_num
+
 variable (k) in
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: the Harder–Narasimhan filtration `0 ⊂ S₂ ⊂ P₁`**, made of
 the simple representations `S₂` and `S₁` along the short exact sequence `0 → S₂ → P₁ → S₁ → 0`. -/
@@ -190,35 +203,29 @@ def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k Unit) :=
   .ofShortExact (shortExact_simpleTgtToProjSrc_projSrcToSimpleSrc k Unit)
     (.single ((exchangedCharge k).isSemistable_of_simple _))
     (.single ((exchangedCharge k).isSemistable_of_simple _))
-    (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) fun _ hi _ hj ↦ by
-      rw [Abelian.HNFiltration.phase_factor_single _
-          (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) hi,
-        Abelian.HNFiltration.phase_factor_single _
-          (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) hj,
-        phase_exchangedCharge.1, phase_exchangedCharge.2.2]
-      norm_num
+    (ObjectProperty.HomVanishing.phase_eq_of_iso _)
+    (phase_factor_simpleSrc_lt_phase_factor_simpleTgt _ _)
 
 /-- `hnFiltrationProjSrc k` is `CategoryTheory.Abelian.HNFiltration.ofShortExact` for the sequence
-`0 → S₂ → P₁ → S₁ → 0` and the filtrations of `S₂` and `S₁` with one factor. The proof `h` says that
-the phase of `S₁` is smaller than the phase of `S₂`. -/
+`0 → S₂ → P₁ → S₁ → 0` and the filtrations of `S₂` and `S₁` with one factor. -/
 theorem hnFiltrationProjSrc_def :
-    ∃ h, hnFiltrationProjSrc k =
+    hnFiltrationProjSrc k =
       .ofShortExact (shortExact_simpleTgtToProjSrc_projSrcToSimpleSrc k Unit)
         (.single ((exchangedCharge k).isSemistable_of_simple _))
         (.single ((exchangedCharge k).isSemistable_of_simple _))
-        (fun _ _ e _ _ ↦ (exchangedCharge k).phase_eq_of_iso e) h :=
-  ⟨_, rfl⟩
+        (ObjectProperty.HomVanishing.phase_eq_of_iso _)
+        (phase_factor_simpleSrc_lt_phase_factor_simpleTgt _ _) := (rfl)
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
-its factors are isomorphic to `S₂` and `S₁`. This follows from the uniqueness of
-Harder–Narasimhan filtrations, `CategoryTheory.Abelian.HNFiltration.instSubsingleton`. -/
+its factors are isomorphic to `S₂` and `S₁`. -/
 theorem hnFiltration_projSrc_n_chain_factors
     (F : (exchangedCharge k).HNFiltration (projSrc k Unit)) :
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) ∧
       Nonempty (F.factor 0 ≅ simpleTgt k Unit) ∧ Nonempty (F.factor 1 ≅ simpleSrc k Unit) := by
-  obtain ⟨_, hF⟩ := hnFiltrationProjSrc_def (k := k)
-  obtain rfl := (Subsingleton.elim F _).trans hF
+  -- Harder–Narasimhan filtrations are unique, by
+  -- `CategoryTheory.Abelian.HNFiltration.instSubsingleton`.
+  obtain rfl := (Subsingleton.elim F _).trans hnFiltrationProjSrc_def
   refine ⟨by simp, ?_, ⟨?_⟩, ⟨?_⟩⟩
   · rw [Abelian.HNFiltration.ofShortExact_chain_of_le _ _ _ _ _ (by simp),
       Abelian.HNFiltration.single_chain_succ, Subobject.map_top]

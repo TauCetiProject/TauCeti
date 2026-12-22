@@ -248,14 +248,14 @@ instance epi_kroneckerARSequence_g : Epi (kroneckerARSequence k A).g := by
   exact epi_indecProjRepToSimpleRep k src
 
 variable (k A) in
-/-- **The sequence `0 ⟶ S₂ ⟶ P₁ ⟶ S₁ ⟶ 0` of the `A₂` quiver is short exact.** Exactness is checked
-vertex by vertex: at the source the first term vanishes and the projection is injective, and at the
-target the last term vanishes and the inclusion is surjective. -/
+/-- **The sequence `0 ⟶ S₂ ⟶ P₁ ⟶ S₁ ⟶ 0` of the `A₂` quiver is short exact.** -/
 theorem shortExact_kroneckerARSequence : (kroneckerARSequence k A).ShortExact where
   exact := by
     refine (ShortComplex.exact_iff_evaluation _).mpr fun j ↦ ?_
     cases j with
     | src =>
+      -- The first term vanishes at the source: the first map of the evaluated complex is by
+      -- definition the value at the source of the inclusion.
       refine (ShortComplex.exact_iff_mono _ kroneckerSimpleTgtToIndecProjRep_app_src).mpr ?_
       refine ConcreteCategory.mono_of_injective _ fun y₁ y₂ h ↦
         (kroneckerProjSrcEquiv k A).injective ?_
@@ -263,6 +263,7 @@ theorem shortExact_kroneckerARSequence : (kroneckerARSequence k A).ShortExact wh
         ((congrArg (simpleRepSelfEquiv k src) h).trans
           (simpleRepSelfEquiv_kroneckerARSequence_g_app_src y₂))
     | tgt =>
+      -- The last term vanishes at the target.
       refine (ShortComplex.exact_iff_epi _
         ((isZero_simpleRep_obj src_ne_tgt.symm).eq_of_tgt _ _)).mpr ?_
       refine ConcreteCategory.epi_of_surjective _ fun y ↦

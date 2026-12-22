@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.AlmostSplit.Sequence
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Sequence
-public import TauCeti.RepresentationTheory.Quiver.Kronecker.Indecomposable
 -- Non-public: the extension of a linear functional from a subspace is used only inside proofs.
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
@@ -79,14 +78,7 @@ universe u
 
 variable {k : Type u} [Field k] {A : Type} [Unique A]
 
-/-! ### Two helpers -/
-
-omit [Unique A] in
-/-- Two equal morphisms of modules agree on every element. The analogue for a general concrete
-category, `CategoryTheory.ConcreteCategory.congr_fun`, is not available in the pinned Mathlib. -/
-private theorem congr_hom_apply {M N : ModuleCat.{u} k} {f g : M ⟶ N} (h : f = g) (x : M) :
-    f x = g x := by
-  rw [h]
+/-! ### A helper -/
 
 omit [Unique A] in
 /-- A zero object of `ModuleCat` has only the zero element. -/
@@ -122,7 +114,7 @@ theorem isSplitEpi_iff_exists_map_eq_zero_and_app_ne_zero_of_hom_simpleRep_src
     have hnat : σ.app tgt ((simpleRep k (Quiver.Kronecker A) src).map (arrowPath (default : A))
           (simpleRepGenerator k src))
         = Z.map (arrowPath (default : A)) (σ.app src (simpleRepGenerator k src)) :=
-      congr_hom_apply (σ.naturality (arrowPath (default : A))) (simpleRepGenerator k src)
+      ConcreteCategory.congr_hom (σ.naturality (arrowPath (default : A))) (simpleRepGenerator k src)
     have hid : σ.app src ≫ ψ.app src = 𝟙 ((simpleRep k (Quiver.Kronecker A) src).obj src) :=
       (NatTrans.comp_app σ ψ src).symm.trans
         ((congrArg (fun e : simpleRep k (Quiver.Kronecker A) src ⟶
@@ -130,7 +122,7 @@ theorem isSplitEpi_iff_exists_map_eq_zero_and_app_ne_zero_of_hom_simpleRep_src
     refine ⟨σ.app src (simpleRepGenerator k src),
       hnat.symm.trans ((congrArg _ hz).trans (map_zero _)), fun h ↦ ?_⟩
     exact simpleRepGenerator_ne_zero k src
-      ((congr_hom_apply hid (simpleRepGenerator k src)).symm.trans h)
+      ((ConcreteCategory.congr_hom hid (simpleRepGenerator k src)).symm.trans h)
   · rintro ⟨x, hx, hψ⟩
     have hc0 : simpleRepSelfEquiv k src (ψ.app src x) ≠ 0 := fun h ↦
       hψ ((simpleRepSelfEquiv k src).injective (h.trans (map_zero _).symm))
@@ -174,14 +166,14 @@ private theorem notMem_iSup_range_of_isSplitMono_of_hom_simpleRep_tgt
       ∉ (⨆ a : A, LinearMap.range (Z.map (arrowPath a)).hom : Submodule k (Z.obj tgt)) := by
   obtain ⟨⟨r, hr⟩⟩ := hψ
   have hid : r.app tgt (ψ.app tgt (simpleRepGenerator k tgt)) = simpleRepGenerator k tgt :=
-    congr_hom_apply ((NatTrans.comp_app ψ r tgt).symm.trans
+    ConcreteCategory.congr_hom ((NatTrans.comp_app ψ r tgt).symm.trans
       ((NatTrans.congr_app hr tgt).trans (NatTrans.id_app _ _))) (simpleRepGenerator k tgt)
   have hle : (⨆ a : A, LinearMap.range (Z.map (arrowPath a)).hom : Submodule k (Z.obj tgt)) ≤
       LinearMap.ker (r.app tgt).hom := by
     refine iSup_le fun a ↦ ?_
     rintro _ ⟨w, rfl⟩
     refine LinearMap.mem_ker.mpr ?_
-    refine (congr_hom_apply (r.naturality (arrowPath a)) w).trans ?_
+    refine (ConcreteCategory.congr_hom (r.naturality (arrowPath a)) w).trans ?_
     rw [← toPath_arrow, simpleRep_map_toPath]
     exact LinearMap.zero_apply _
   intro hmem

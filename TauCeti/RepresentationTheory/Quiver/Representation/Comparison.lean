@@ -69,10 +69,11 @@ itself and lives in `u`. The three objects therefore lie in a common category
 `TauCeti.QuiverRep k Q` exactly when `v, w ≤ u`, which Lean has no way to hypothesize. For `Pᵢ ↠ Sᵢ`
 the field is in `max v w x`, for an independent universe `x`: these are the universes with that
 property, and any universe when the vertices and the arrows are in `Type`. For `Sᵢ ↪ Iᵢ` it is in
-`max v w`. What these declarations do not cover is a field in a universe that is not above those of
-the vertices and the arrows; reaching that would mean rebuilding `Sᵢ` on a `ULift` of the field,
-re-indexing every existing statement about it. `Sᵢ`, `Pᵢ` and `Iᵢ` themselves are constructed with
-no relation between the universes, and only the statements *comparing* them are restricted here.
+`max v w`, so a field in a larger universe is not covered. Neither covers a field in a universe that
+is not above those of the vertices and the arrows; reaching that would mean rebuilding `Sᵢ` on a
+`ULift` of the field, re-indexing every existing statement about it. `Sᵢ`, `Pᵢ` and `Iᵢ` themselves
+are constructed with no relation between the universes, and only the statements *comparing* them are
+restricted here.
 
 Lean finds `x` when the vertices and the arrows are in `Type`. Otherwise it may not be determined by
 the universe of the field, and has to be given: for `k : Type 1`, `Q : Type 1` and arrows in `Type`,

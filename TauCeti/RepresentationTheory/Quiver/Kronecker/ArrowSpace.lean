@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Quiver.Kronecker.Indecomposable
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.Irreducible
 public import TauCeti.RepresentationTheory.Quiver.Representation.IrreducibleMorphism
 import Mathlib.CategoryTheory.Preadditive.Schur
