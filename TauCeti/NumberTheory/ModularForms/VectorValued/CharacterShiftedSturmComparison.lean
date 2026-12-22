@@ -272,6 +272,14 @@ theorem characterGauge_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
   funext τ
   simp [characterGauge, mixedComponent_add, mul_add]
 
+/-- Gauging preserves pointwise subtraction. -/
+theorem characterGauge_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d) :
+    characterGauge w r P (F - G) j =
+      characterGauge w r P F j - characterGauge w r P G j := by
+  funext τ
+  simp [characterGauge, mixedComponent_sub, mul_sub]
+
 /-- Diagonalized translation covariance of an actual mixed coordinate. -/
 theorem mixedComponent_vadd_width
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
@@ -408,6 +416,57 @@ theorem characterGaugeCoeff_def {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
     characterGaugeCoeff w r P F j n =
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (characterGauge w r P F j)).coeff n := rfl
+
+/-- The zero vector-valued function has zero gauge series. -/
+@[simp] theorem characterGaugeSeries_zero {d : ℕ} (w : ℕ+) (r : ℝ)
+    (P : GL (Fin d) ℂ) (j : Fin d) : characterGaugeSeries w r P 0 j = 0 := by
+  simp [characterGaugeSeries]
+
+/-- Every coefficient of the zero vector-valued function vanishes. -/
+@[simp] theorem characterGaugeCoeff_zero {d : ℕ} (w : ℕ+) (r : ℝ)
+    (P : GL (Fin d) ℂ) (j : Fin d) (n : ℤ) :
+    characterGaugeCoeff w r P 0 j n = 0 := by
+  simp [characterGaugeCoeff]
+
+/-- Gauge series preserve addition when both scalar gauges are meromorphic at the cusp. -/
+theorem characterGaugeSeries_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
+    (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) :
+    characterGaugeSeries w r P (F + G) j =
+      characterGaugeSeries w r P F j + characterGaugeSeries w r P G j := by
+  simp only [characterGaugeSeries, characterGauge_add,
+    UpperHalfPlane.laurentQExpansion_add hF hG]
+
+/-- Gauge series preserve subtraction under the same meromorphy hypotheses. -/
+theorem characterGaugeSeries_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
+    (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) :
+    characterGaugeSeries w r P (F - G) j =
+      characterGaugeSeries w r P F j - characterGaugeSeries w r P G j := by
+  simp only [characterGaugeSeries, characterGauge_sub,
+    UpperHalfPlane.laurentQExpansion_sub hF hG]
+
+/-- Coefficients of a sum are sums of coefficients when the scalar gauges are meromorphic. -/
+theorem characterGaugeCoeff_add {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
+    (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) (n : ℤ) :
+    characterGaugeCoeff w r P (F + G) j n =
+      characterGaugeCoeff w r P F j n + characterGaugeCoeff w r P G j n := by
+  simp only [characterGaugeCoeff, characterGaugeSeries_add w r P F G j hF hG,
+    HahnSeries.coeff_add]
+
+/-- Coefficients preserve subtraction under the same meromorphy hypotheses. -/
+theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
+    (F G : ℍ → Fin d → ℂ) (j : Fin d)
+    (hF : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P F j)) 0)
+    (hG : MeromorphicAt (cuspFunction (w : ℝ) (characterGauge w r P G j)) 0) (n : ℤ) :
+    characterGaugeCoeff w r P (F - G) j n =
+      characterGaugeCoeff w r P F j n - characterGaugeCoeff w r P G j n := by
+  simp only [characterGaugeCoeff, characterGaugeSeries_sub w r P F G j hF hG,
+    HahnSeries.coeff_sub]
 
 /-- The trivial character specializes to the Laurent series of the mixed coordinate. -/
 @[simp] theorem characterGaugeSeries_zero_shift {d : ℕ} (w : ℕ+)
