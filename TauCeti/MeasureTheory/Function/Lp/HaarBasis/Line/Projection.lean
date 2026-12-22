@@ -126,7 +126,7 @@ theorem gridHaarProjectionFamily_sum_smul_component_ae_eq {b : ℤ → ℝ}
       fun x ↦ ∑ i ∈ s, a i • gridPiece b i f x := by
   simpa only [Finset.sum_fn, Pi.smul_apply, gridHaarProjectionFamily_component] using
     (Lp.coeFn_finsetSum s _).trans (eventuallyEq_sum fun i _ ↦
-      (Lp.coeFn_smul (a i) _).trans ((gridHaarProjection_ae_eq (𝕜 := 𝕜) b i f).const_smul _))
+      Lp.coeFn_smul_ae_eq_of_ae_eq (a i) (gridHaarProjection_ae_eq (𝕜 := 𝕜) b i f))
 
 /-- The cancellative grid Haar ranges span a dense subspace for `1 < p < ∞`. -/
 theorem dense_gridHaarProjectionFamily_finiteSumsOfRanges {b : ℤ → ℝ}

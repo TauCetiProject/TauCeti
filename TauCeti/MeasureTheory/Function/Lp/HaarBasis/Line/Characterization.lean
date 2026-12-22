@@ -24,7 +24,9 @@ The converse uses only cancellative Haar polynomials on the unit interval. Exten
 a polynomial by zero and translate it into a root cell of the chosen grid. Compatibility
 identifies its descendants with the standard dyadic cells, so no change of constant is
 needed. The multiplier and unconditionality constructions are those of
-`TauCeti.ProjectionFamily`.
+`TauCeti.ProjectionFamily`. The unconditionality and multiplier-norm arguments follow
+the unit-interval formalization in
+`TauCeti.MeasureTheory.Function.Lp.HaarBasis.Characterization`.
 
 ## References
 
@@ -64,18 +66,11 @@ private theorem standard_gridPiece_phase_bound {b : ℤ → ℝ} (hb : IsDyadicO
   have hFg : (F : ℝ → E) =ᵐ[volume] g := hg.coeFn_toLp
   let i (j : ℕ × ℕ) : ℤ × ℤ :=
     (j.1, dyadicGridIndex b j.1 (b 0) + j.2)
-  have hi : Function.Injective i := by
-    intro j k h
-    have h₁ : j.1 = k.1 := by
-      have hfst : (j.1 : ℤ) = k.1 := congrArg Prod.fst h
-      exact_mod_cast hfst
-    have h₂ : j.2 = k.2 := by
-      have := congrArg Prod.snd h
-      simp only [i, h₁, add_right_inj] at this
-      exact_mod_cast this
-    exact Prod.ext h₁ h₂
-  let c (j : ℤ × ℤ) := a (j.1.toNat, (j.2 - dyadicGridIndex b j.1 (b 0)).toNat)
-  have hc (j : ℕ × ℕ) : c (i j) = a j := by simp [c, i]
+  let decoder (j : ℤ × ℤ) := (j.1.toNat, (j.2 - dyadicGridIndex b j.1 (b 0)).toNat)
+  have hi : Function.Injective i :=
+    (show Function.LeftInverse decoder i by intro j; simp [i, decoder]).injective
+  let c (j : ℤ × ℤ) := a (decoder j)
+  have hc (j : ℕ × ℕ) : c (i j) = a j := by simp [c, i, decoder]
   have ht := ENNReal.ofReal_le_ofReal (h (s.image i) F c (fun j ↦ ha _))
   simp only [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
     ofReal_norm, Lp.eNorm_def] at ht
@@ -136,9 +131,8 @@ private theorem cubeBound_of_standard_gridPiece_phase_bound
     dsimp only [q]
     rw [pow_succ] at hhi
     omega
-  have hqi : Set.InjOn q s := fun n hn m hm hnm ↦ by
-    have := congrArg (fun j : ℕ × ℕ ↦ 2 ^ j.1 + j.2) hnm
-    simpa only [(hq n hn).1, (hq m hm).1] using this
+  have hqi : Set.InjOn q s :=
+    Set.LeftInvOn.injOn (f₁' := fun j ↦ 2 ^ j.1 + j.2) fun n hn ↦ (hq n hn).1
   have hcoeff (n : ℕ) (hn : n ∈ s) : haarCoeff (fun x : I ↦ f x) n = v n := by
     rw [show (fun x : I ↦ f x) = (fun x ↦ ∑ j ∈ s, haarFun j x • v j) from funext he]
     exact haarCoeff_finsetSum_haarFun_smul s v hn
@@ -216,14 +210,8 @@ theorem enorm_gridHaarProjectionFamily_multiplier (hp : p ≠ ∞)
     {b : ℤ → ℝ} (hb : IsDyadicOffset b)
     (hD : (gridHaarProjectionFamily 𝕜 E p hb).Unconditional) :
     ‖hD.multiplier‖ₑ = beta 𝕜 E p := by
-  apply le_antisymm
-  · rw [le_beta_iff]
-    intro C hC
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_coe.mpr
-      ((cubeBound_iff_norm_gridHaarProjectionFamily_multiplier_le hp hb hD).mp hC)
-  · have hC : CubeBound 𝕜 E p ‖hD.multiplier‖₊ :=
-      (cubeBound_iff_norm_gridHaarProjectionFamily_multiplier_le hp hb hD).mpr le_rfl
-    simpa only [eNorm_eq_nnNorm] using hC.beta_le
+  refine ENNReal.eq_of_forall_le_nnreal_iff fun C ↦ ?_
+  rw [← ofReal_norm, ENNReal.ofReal_le_coe, ← cubeBound_iff_beta_le]
+  exact (cubeBound_iff_norm_gridHaarProjectionFamily_multiplier_le hp hb hD).symm
 
 end TauCeti.UMD
