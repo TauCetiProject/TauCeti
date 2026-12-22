@@ -72,7 +72,12 @@ private theorem weight_mul_tsum_div_partitionFunction_eq (ν : Measure ℕ) [IsP
         ∏ i, ν {x.val i}) / partitionFunction (fun k ↦ ν {k}) n =
       n * ν.convolutionPower (n - s.size) {n - s.size} / ν.convolutionPower n {n - 1} *
         bgwLaw ν {s.toLocallyFinite} := by
-  rw [← convolutionPower_apply_singleton, ← natCast_mul_bgwLaw_vertexCount ν hn,
+  have hword (m : ℕ) : ∑' x : {x : Fin m → ℕ // ∑ i, x i = m}, ∏ i, ν {x.val i} =
+      ν.convolutionPower m {m} := by
+    rw [convolutionPower_apply_singleton]
+    exact (Equiv.subtypeEquivRight fun x ↦ by rw [List.sum_ofFn]).tsum_eq
+      fun x : {x : Fin m → ℕ // (List.ofFn x).sum = m} ↦ ∏ i, ν {x.val i}
+  rw [hword, ← natCast_mul_bgwLaw_vertexCount ν hn,
     bgwLaw_vertexCount, bgwLaw_singleton, ← weight_def,
     ENNReal.mul_div_mul_left _ _ (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n),
     ← ENNReal.mul_div_right_comm, mul_comm (s.weight _)]
