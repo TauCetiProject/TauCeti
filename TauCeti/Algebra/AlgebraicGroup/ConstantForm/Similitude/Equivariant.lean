@@ -1,0 +1,368 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
+import TauCeti.Algebra.Group.Submonoid.Units
+import TauCeti.LinearAlgebra.Matrix.Congruence
+
+/-!
+# Similitudes of a constant form commuting with constant matrices
+
+For a commutative ring `R`, a matrix `C : Matrix (Fin n) (Fin n) R` and a set `S` of matrices of
+the same size, the *equivariant similitude group scheme* is the closed subgroup scheme of
+`GLₙ × 𝔾_m` of pairs `(g, r)` with
+
+```text
+gᵀ C g = r C   and   g s = s g for every s ∈ S.
+```
+
+This is the matrix form of the group of automorphisms of a finite free module which commute with
+a family of operators and multiply a bilinear form by a scalar. The column convention `gᵀ C g` is
+the one satisfied by the matrix of an automorphism acting on column vectors, with `C` the Gram
+matrix of the form. It differs from the row convention `g C gᵀ` of
+`TauCeti.ConstantFormSimilitude`, and for a degenerate `C` the two groups are not related by
+inversion of `C`.
+
+Nothing is assumed of `C` or `S`, and the base ring need not be a field. The multiplier `r` is
+part of the data: it is not determined by `g` when `C` vanishes in the value algebra. The
+construction uses the pointwise criterion
+`TauCeti.HopfIdeal.ofIdealOfPointsSubgroup`: the defining equations generate a Hopf ideal because
+their solutions form a group in every value algebra.
+
+## Main declarations
+
+* `TauCeti.EquivariantSimilitude.pointsSubgroup`: the pairs `(g, r)` over a commutative algebra.
+* `TauCeti.EquivariantSimilitude.definingHopfIdeal`: the Hopf ideal of the defining equations,
+  with `span_relationSet_le_ker_iff` and monotonicity in `S`.
+* `TauCeti.EquivariantSimilitude.coordinateHopfAlgebra`, `TauCeti.EquivariantSimilitude.groupScheme`
+  and `TauCeti.EquivariantSimilitude.inclusion`: the affine group scheme and its closed immersion
+  into `GLₙ × 𝔾_m`.
+* `TauCeti.EquivariantSimilitude.pointsMulEquiv`: the points of the coordinate Hopf algebra are
+  the pairs `(g, r)`, naturally in the value algebra (`pointsMulEquiv_mapValue`).
+* `TauCeti.EquivariantSimilitude.multiplier`: the character `(g, r) ↦ r`.
+* `TauCeti.EquivariantSimilitude.isometryCoordinateHopfAlgebra`: the coordinate Hopf algebra of
+  the kernel of the multiplier, with points `isometryPointsMulEquiv`.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), 2.10, for the group-valued functors cut out of `GLₙ`
+  by a constant form.
+-/
+
+public section
+
+open CategoryTheory Matrix WithConv
+open scoped LaurentPolynomial
+
+namespace TauCeti.EquivariantSimilitude
+
+universe u w
+
+open ConstantFormSimilitude (ambientHopfAlgebra matrixCoord multiplierCoord ambientPointsMulEquiv)
+
+variable (R : Type u) [CommRing R] (n : ℕ) (C : Matrix (Fin n) (Fin n) R)
+  (S : Set (Matrix (Fin n) (Fin n) R))
+
+/-! ### The group of equivariant similitudes -/
+
+section PointsSubgroup
+
+variable (A : Type w) [CommRing A] [Algebra R A]
+
+/-- **Equivariant similitudes over a commutative algebra**: the pairs `(g, r)` in `GLₙ(A) × Aˣ`
+with `gᵀ C g = r C` such that `g` commutes with every matrix in `S`. -/
+def pointsSubgroup : Subgroup (GL (Fin n) A × Aˣ) :=
+  similitudeGroupOf A (RingHom.id A) (C.map (algebraMap R A)) ⊓
+    (Submonoid.centralizer ((fun s ↦ s.map (algebraMap R A)) '' S)).units.comap
+      (MonoidHom.fst _ _)
+
+variable {R n C S A}
+
+/-- Membership in the group of equivariant similitudes. -/
+@[simp]
+theorem mem_pointsSubgroup_iff {p : GL (Fin n) A × Aˣ} :
+    p ∈ pointsSubgroup R n C S A ↔
+      (p.1 : Matrix (Fin n) (Fin n) A)ᵀ * C.map (algebraMap R A) * p.1 =
+          (p.2 : A) • C.map (algebraMap R A) ∧
+        ∀ s ∈ S, Commute (s.map (algebraMap R A)) (p.1 : Matrix (Fin n) (Fin n) A) := by
+  rw [pointsSubgroup, Subgroup.mem_inf, mem_similitudeGroupOf_id_iff, Subgroup.mem_comap,
+    Submonoid.mem_units_centralizer_iff, Submonoid.mem_centralizer_iff, Set.forall_mem_image]
+  rfl
+
+variable {B : Type*} [CommRing B] [Algebra R B]
+
+variable (R n C S) in
+/-- Change of value algebra on equivariant similitudes, applied to both components. -/
+def pointsSubgroupMap (φ : A →ₐ[R] B) :
+    pointsSubgroup R n C S A →* pointsSubgroup R n C S B :=
+  ((MonoidHom.prodMap (GeneralLinearGroup.map (φ : A →+* B)) (Units.map (φ : A →* B))).comp
+    (pointsSubgroup R n C S A).subtype).codRestrict _ fun p ↦ by
+      obtain ⟨hC, hS⟩ := mem_pointsSubgroup_iff.mp p.property
+      have h := congrArg (Matrix.map · φ) hC
+      rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_smul' _ _ _ (map_mul φ),
+        Matrix.map_map_algebraMap, Matrix.transpose_map] at h
+      refine mem_pointsSubgroup_iff.mpr ⟨h, fun s hs ↦ ?_⟩
+      have h' := (hS s hs).map (φ : A →+* B).mapMatrix
+      rwa [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, RingHom.coe_coe,
+        Matrix.map_map_algebraMap] at h'
+
+@[simp]
+theorem coe_pointsSubgroupMap (φ : A →ₐ[R] B) (p : pointsSubgroup R n C S A) :
+    (pointsSubgroupMap R n C S φ p : GL (Fin n) B × Bˣ) =
+      Prod.map (GeneralLinearGroup.map (φ : A →+* B)) (Units.map (φ : A →* B))
+        (p : GL (Fin n) A × Aˣ) :=
+  (rfl)
+
+variable (R n C S A) in
+/-- The multiplier `(g, r) ↦ r` on equivariant similitudes. -/
+def multiplierPoints : pointsSubgroup R n C S A →* Aˣ :=
+  (MonoidHom.snd _ _).comp (pointsSubgroup R n C S A).subtype
+
+@[simp]
+theorem multiplierPoints_apply (p : pointsSubgroup R n C S A) :
+    multiplierPoints R n C S A p = (p : GL (Fin n) A × Aˣ).2 :=
+  (rfl)
+
+end PointsSubgroup
+
+/-! ### The defining Hopf ideal -/
+
+/-- The matrix of similitude relations `Xᵀ C X - r C` over the coordinate algebra of
+`GLₙ × 𝔾_m`. -/
+noncomputable def formRelation : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
+  (matrixCoord R n)ᵀ * C.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
+    multiplierCoord R n • C.map (algebraMap R (ambientHopfAlgebra R n))
+
+/-- The matrix of commutation relations `s X - X s` over the coordinate algebra of
+`GLₙ × 𝔾_m`. -/
+noncomputable def commRelation (s : Matrix (Fin n) (Fin n) R) :
+    Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
+  s.map (algebraMap R (ambientHopfAlgebra R n)) * matrixCoord R n -
+    matrixCoord R n * s.map (algebraMap R (ambientHopfAlgebra R n))
+
+/-- The defining equations: the entries of the similitude relations and of the commutation
+relations with the matrices in `S`. -/
+def relationSet : Set (ambientHopfAlgebra R n) :=
+  {x | ∃ i j, formRelation R n C i j = x} ∪ {x | ∃ s ∈ S, ∃ i j, commRelation R n s i j = x}
+
+/-- **An algebra map kills the defining equations exactly when the images of the generic matrix and
+of the multiplier coordinate satisfy them.** -/
+theorem span_relationSet_le_ker_iff {T : Type*} [CommRing T] [Algebra R T]
+    (φ : ambientHopfAlgebra R n →ₐ[R] T) :
+    Ideal.span (relationSet R n C S) ≤ RingHom.ker (φ : ambientHopfAlgebra R n →+* T) ↔
+      ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ =
+          φ (multiplierCoord R n) • C.map (algebraMap R T) ∧
+        ∀ s ∈ S, Commute (s.map (algebraMap R T)) ((matrixCoord R n).map φ) := by
+  have hform : (formRelation R n C).map φ =
+      ((matrixCoord R n).map φ)ᵀ * C.map (algebraMap R T) * (matrixCoord R n).map φ -
+        φ (multiplierCoord R n) • C.map (algebraMap R T) := by
+    rw [formRelation, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
+      Matrix.map_smul' _ _ _ (map_mul φ), Matrix.map_map_algebraMap, Matrix.transpose_map]
+  have hcomm (s : Matrix (Fin n) (Fin n) R) : (commRelation R n s).map φ =
+      s.map (algebraMap R T) * (matrixCoord R n).map φ -
+        (matrixCoord R n).map φ * s.map (algebraMap R T) := by
+    rw [commRelation, Matrix.map_sub _ (map_sub φ), Matrix.map_mul, Matrix.map_mul,
+      Matrix.map_map_algebraMap]
+  rw [Ideal.span_le, relationSet, Set.union_subset_iff, ← sub_eq_zero, ← hform,
+    ← Matrix.forall_mem_ker_iff_map_eq_zero]
+  refine and_congr ⟨fun h i j ↦ h ⟨i, j, rfl⟩, ?_⟩ ⟨fun h s hs ↦ ?_, ?_⟩
+  · rintro h _ ⟨i, j, rfl⟩
+    exact h i j
+  · rw [commute_iff_eq, ← sub_eq_zero, ← hcomm, ← Matrix.forall_mem_ker_iff_map_eq_zero]
+    exact fun i j ↦ h ⟨s, hs, i, j, rfl⟩
+  · rintro h _ ⟨s, hs, i, j, rfl⟩
+    have hs' := (commute_iff_eq _ _).mp (h s hs)
+    rw [← sub_eq_zero, ← hcomm, ← Matrix.forall_mem_ker_iff_map_eq_zero] at hs'
+    exact hs' i j
+
+/-- A point of `GLₙ × 𝔾_m` kills the defining equations exactly when its pair is an equivariant
+similitude. -/
+private theorem span_relationSet_le_ker_iff_mem {A : Type w} [CommRing A] [Algebra R A]
+    (g : HopfAlgebra.points (R := R) (H := ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
+    Ideal.span (relationSet R n C S) ≤
+        RingHom.ker (g.ofConv : ambientHopfAlgebra R n →+* A) ↔
+      ambientPointsMulEquiv R n A g ∈ pointsSubgroup R n C S A := by
+  rw [mem_pointsSubgroup_iff, ConstantFormSimilitude.coe_ambientPointsMulEquiv_fst,
+    ConstantFormSimilitude.coe_ambientPointsMulEquiv_snd]
+  exact span_relationSet_le_ker_iff R n C S g.ofConv
+
+/-- **The Hopf ideal of equivariant similitudes**, generated by the entries of `Xᵀ C X - r C` and
+of `s X - X s` for `s ∈ S`. -/
+noncomputable def definingHopfIdeal : HopfIdeal R (ambientHopfAlgebra R n) :=
+  HopfIdeal.ofIdealOfPointsSubgroup (Ideal.span (relationSet R n C S))
+    (fun A ↦ (pointsSubgroup R n C S A).comap (ambientPointsMulEquiv R n A).toMonoidHom)
+    fun _ g ↦ (span_relationSet_le_ker_iff_mem R n C S g).symm
+
+@[simp]
+theorem definingHopfIdeal_toIdeal :
+    (definingHopfIdeal R n C S).toIdeal = Ideal.span (relationSet R n C S) :=
+  HopfIdeal.ofIdealOfPointsSubgroup_toIdeal ..
+
+/-- Imposing commutation with more matrices enlarges the defining ideal, that is, shrinks the
+closed subgroup scheme. -/
+theorem definingHopfIdeal_mono {S S' : Set (Matrix (Fin n) (Fin n) R)} (h : S ⊆ S') :
+    definingHopfIdeal R n C S ≤ definingHopfIdeal R n C S' := by
+  rw [← HopfIdeal.toIdeal_le_toIdeal, definingHopfIdeal_toIdeal, definingHopfIdeal_toIdeal]
+  exact Ideal.span_mono (Set.union_subset_union_right _ fun _ ⟨s, hs, hx⟩ ↦ ⟨s, h hs, hx⟩)
+
+/-! ### The group scheme and its multiplier -/
+
+/-- The coordinate Hopf algebra of the equivariant similitude group scheme. -/
+noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
+  CommHopfAlgCat.quotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C S)
+
+/-- The quotient coordinate morphism from `O(GLₙ × 𝔾_m)`. -/
+noncomputable def coordinateMap : ambientHopfAlgebra R n ⟶ coordinateHopfAlgebra R n C S :=
+  CommHopfAlgCat.mkQuotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C S)
+
+theorem coordinateMap_def : coordinateMap R n C S =
+    CommHopfAlgCat.mkQuotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C S) :=
+  (rfl)
+
+/-- **The equivariant similitude group scheme**, a closed subgroup scheme of `GLₙ × 𝔾_m`. -/
+noncomputable abbrev groupScheme :=
+  CommHopfAlgCat.quotientSpec (ambientHopfAlgebra R n) (definingHopfIdeal R n C S)
+
+/-- The closed immersion of the equivariant similitude group scheme into `GLₙ × 𝔾_m`. -/
+noncomputable abbrev inclusion :
+    groupScheme R n C S ⟶
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
+        (Opposite.op (ambientHopfAlgebra R n)) :=
+  CommHopfAlgCat.quotientSpecι (ambientHopfAlgebra R n) (definingHopfIdeal R n C S)
+
+/-- The coordinate morphism of the multiplier character `(g, r) ↦ r`. -/
+noncomputable def multiplierCoordinateMap :
+    _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra R n C S :=
+  ConstantFormSimilitude.inr R n ≫ coordinateMap R n C S
+
+theorem multiplierCoordinateMap_def : multiplierCoordinateMap R n C S =
+    ConstantFormSimilitude.inr R n ≫ coordinateMap R n C S :=
+  (rfl)
+
+/-- **The multiplier character** `(g, r) ↦ r` as a homomorphism of group schemes to `𝔾_m`. -/
+noncomputable def multiplier :
+    groupScheme R n C S ⟶
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
+        (Opposite.op (_root_.CommHopfAlgCat.of R R[T;T⁻¹])) :=
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (multiplierCoordinateMap R n C S).op
+
+theorem multiplier_def : multiplier R n C S =
+    (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (multiplierCoordinateMap R n C S).op :=
+  (rfl)
+
+/-! ### Points of the coordinate Hopf algebra -/
+
+section Points
+
+variable {A : Type w} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [Algebra R B]
+
+/-- An ambient point of `GLₙ × 𝔾_m` belongs to the subgroup cut out by the defining Hopf ideal
+exactly when its pair `(g, r)` is an equivariant similitude. -/
+theorem mem_definingPointsSubgroup_iff
+    (g : HopfAlgebra.points (R := R) (H := ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (ambientHopfAlgebra R n)
+        (definingHopfIdeal R n C S) (CommAlgCat.of R A) ↔
+      ambientPointsMulEquiv R n A g ∈ pointsSubgroup R n C S A := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, definingHopfIdeal_toIdeal]
+  exact span_relationSet_le_ker_iff_mem R n C S g
+
+/-- **The points of the equivariant similitude group scheme** are the equivariant similitudes. -/
+noncomputable def pointsMulEquiv :
+    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A) ≃*
+      pointsSubgroup R n C S A :=
+  ConstantFormSimilitude.quotientPointsMulEquiv R n (definingHopfIdeal R n C S)
+    (pointsSubgroup R n C S A) (mem_definingPointsSubgroup_iff R n C S)
+
+/-- The matrix of a point is its value on the image of the generic matrix. -/
+theorem pointsMulEquiv_fst
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
+    ((pointsMulEquiv R n C S (A := A) f : GL (Fin n) A × Aˣ).1 : Matrix (Fin n) (Fin n) A) =
+      (matrixCoord R n).map fun x ↦ f.ofConv ((coordinateMap R n C S).hom x) :=
+  ConstantFormSimilitude.quotientPointsMulEquiv_fst R n _ _ _ f
+
+/-- The multiplier of a point is its value on the image of the coordinate of `𝔾_m`. -/
+theorem pointsMulEquiv_snd
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
+    ((pointsMulEquiv R n C S (A := A) f : GL (Fin n) A × Aˣ).2 : A) =
+      f.ofConv ((multiplierCoordinateMap R n C S).hom (LaurentPolynomial.T 1)) := by
+  rw [pointsMulEquiv, ConstantFormSimilitude.quotientPointsMulEquiv_snd,
+    multiplierCoordinateMap_def, coordinateMap_def, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    ConstantFormSimilitude.multiplierCoord_def]
+
+/-- **The identification of points is natural in the value algebra.** -/
+theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
+    pointsMulEquiv R n C S (A := B)
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R n C S) φ f) =
+      pointsSubgroupMap R n C S φ (pointsMulEquiv R n C S (A := A) f) :=
+  Subtype.ext (ConstantFormSimilitude.quotientPointsMulEquiv_mapValue R n _ φ _ _ _ _ f)
+
+end Points
+
+/-! ### The kernel of the multiplier -/
+
+/-- The Hopf ideal cutting out the kernel of the multiplier. -/
+noncomputable def isometryHopfIdeal : HopfIdeal R (coordinateHopfAlgebra R n C S) :=
+  CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C S)
+
+theorem isometryHopfIdeal_def : isometryHopfIdeal R n C S =
+    CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C S) :=
+  (rfl)
+
+/-- The coordinate Hopf algebra of the equivariant isometry group scheme, the kernel of the
+multiplier. -/
+noncomputable abbrev isometryCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
+  CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C S) (isometryHopfIdeal R n C S)
+
+section IsometryPoints
+
+variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- A point lies in the kernel of the multiplier exactly when its multiplier is `1`. -/
+theorem mem_quotientPointsSubgroup_isometryHopfIdeal_iff
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
+    f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C S)
+        (isometryHopfIdeal R n C S) (CommAlgCat.of R A) ↔
+      pointsMulEquiv R n C S (A := A) f ∈ (multiplierPoints R n C S A).ker := by
+  rw [isometryHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
+    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv, MonoidHom.mem_ker,
+    multiplierPoints_apply, Units.ext_iff, Units.ext_iff, pointsMulEquiv_snd]
+  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+
+/-- **The points of the equivariant isometry group scheme** are the equivariant similitudes with
+multiplier `1`. -/
+noncomputable def isometryPointsMulEquiv :
+    HopfAlgebra.points (R := R) (H := isometryCoordinateHopfAlgebra R n C S)
+        (CommAlgCat.of R A) ≃*
+      (multiplierPoints R n C S A).ker :=
+  ((CommHopfAlgCat.quotientPointsSubgroupNatIso (coordinateHopfAlgebra R n C S)
+      (isometryHopfIdeal R n C S)).app (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (((pointsMulEquiv R n C S (A := A)).subgroupMap _).trans
+      (MulEquiv.subgroupCongr (Subgroup.ext fun p ↦ by
+        refine Subgroup.mem_map_equiv.trans ?_
+        rw [mem_quotientPointsSubgroup_isometryHopfIdeal_iff, MulEquiv.apply_symm_apply])))
+
+/-- The similitude underlying a point of the isometry group scheme is that of its image in the
+similitude group scheme. -/
+theorem coe_isometryPointsMulEquiv
+    (f : HopfAlgebra.points (R := R) (H := isometryCoordinateHopfAlgebra R n C S)
+      (CommAlgCat.of R A)) :
+    (isometryPointsMulEquiv R n C S (A := A) f : pointsSubgroup R n C S A) =
+      pointsMulEquiv R n C S (A := A)
+        (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n C S)
+          (isometryHopfIdeal R n C S) (CommAlgCat.of R A) f) :=
+  -- Both sides apply `pointsMulEquiv` to the ambient point underlying `f`.
+  congrArg (pointsMulEquiv R n C S (A := A)) (congrArg Subtype.val
+    (CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply (coordinateHopfAlgebra R n C S)
+      (isometryHopfIdeal R n C S) (CommAlgCat.of R A) f))
+
+end IsometryPoints
+
+end TauCeti.EquivariantSimilitude
