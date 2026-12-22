@@ -192,9 +192,9 @@ private theorem stages_succ_wall (hstep : CorrectionStep (D := D)) (k : ℕ)
     (stages hstep (k + 1)).wall u =
       Fin.append (stages hstep k).wall (corr hstep k).wall u := by
   unfold stages corr
-  -- `tower` is recursive, so the successor clause is the equation lemma `tower.eq_2`.
-  -- `cases` substitutes that tuple; only then is the wall field `Fin.append`.
-  cases tower.eq_2 hstep k
+  -- `tower hstep (k + 1)` reduces to a pair whose first component is
+  -- `(tower hstep k).fst.succ (tower hstep k).snd`, and the `wall` field of
+  -- `Stage.succ` is `Fin.append`.
   rfl
 
 /-- The number of walls adjoined through order `k` is the sum of the batch sizes. -/
@@ -257,70 +257,6 @@ private theorem stages_wall_toBatch (hstep : CorrectionStep (D := D)) {k : ℕ}
     · rw [stages_succ_wall, Fin.append_right, addedEquiv_natAdd]
       simp [Fin.val_last]
 
-/-- Send a cumulative stage index to its place in the stage of `ofStages`. -/
-private def indexMap (hstep : CorrectionStep (D := D)) (k : ℕ) :
-    ι ⊕ Fin (stages hstep k).n →
-      stageIndices (ι := ι) (η := fun b => Fin ((corr hstep b).m)) k :=
-  Sum.elim
-    (fun j => ⟨Sum.inl j, inl_mem_stageIndices k j⟩)
-    (fun j => ⟨Sum.inr ⟨(addedEquiv hstep k j).fst.val, (addedEquiv hstep k j).snd⟩,
-      (inr_mem_stageIndices k _).mpr (addedEquiv hstep k j).fst.isLt⟩)
-
-private theorem indexMap_bijective (hstep : CorrectionStep (D := D)) (k : ℕ) :
-    Bijective (indexMap hstep k) := by
-  constructor
-  · intro a b h
-    cases a with
-    | inl a =>
-      cases b with
-      | inl b =>
-        have hval := congrArg Subtype.val h
-        simp only [indexMap, Sum.elim_inl] at hval
-        exact congrArg Sum.inl (Sum.inl.inj hval)
-      | inr b =>
-        have hval := congrArg Subtype.val h
-        simp only [indexMap, Sum.elim_inl, Sum.elim_inr] at hval
-        exact nomatch hval
-    | inr a =>
-      cases b with
-      | inl b =>
-        have hval := congrArg Subtype.val h
-        simp only [indexMap, Sum.elim_inl, Sum.elim_inr] at hval
-        exact nomatch hval
-      | inr b =>
-        have hval := congrArg Subtype.val h
-        simp only [indexMap, Sum.elim_inr] at hval
-        injection hval with hs
-        injection hs with hfst hsnd
-        apply congrArg Sum.inr
-        apply (addedEquiv hstep k).injective
-        exact Sigma.ext (Fin.ext hfst) hsnd
-  · intro ⟨s, hs⟩
-    cases s with
-    | inl j => exact ⟨Sum.inl j, by simp [indexMap]⟩
-    | inr a =>
-      have ha : a.fst < k := (inr_mem_stageIndices k a).mp hs
-      refine ⟨Sum.inr ((addedEquiv hstep k).symm ⟨⟨a.fst, ha⟩, a.snd⟩), ?_⟩
-      apply Subtype.ext
-      simp only [indexMap, Sum.elim_inr]
-      rw [(addedEquiv hstep k).apply_symm_apply ⟨⟨a.fst, ha⟩, a.snd⟩]
-
-/-- The cumulative stage index is the stage of `ofStages` through that order. -/
-private def indexEquiv (hstep : CorrectionStep (D := D)) (k : ℕ) :
-    ι ⊕ Fin (stages hstep k).n ≃
-      stageIndices (ι := ι) (η := fun b => Fin ((corr hstep b).m)) k :=
-  Equiv.ofBijective (indexMap hstep k) (indexMap_bijective hstep k)
-
-/-- An initial wall keeps its index in the stage of the union. -/
-private theorem indexEquiv_apply_inl (hstep : CorrectionStep (D := D)) (k : ℕ) (j : ι) :
-    (indexEquiv hstep k (Sum.inl j)).val = Sum.inl j := rfl
-
-/-- An adjoined wall appears as its birth batch in the stage of the union. -/
-private theorem indexEquiv_apply_inr (hstep : CorrectionStep (D := D)) (k : ℕ)
-    (j : Fin (stages hstep k).n) :
-    (indexEquiv hstep k (Sum.inr j)).val =
-      Sum.inr ⟨(addedEquiv hstep k j).fst.val, (addedEquiv hstep k j).snd⟩ := rfl
-
 /-- The finite correction batch adjoined when passing to order `b + 1`. -/
 private def batch (hstep : CorrectionStep (D := D)) (b : ℕ) :
     DirectedDiagram (d := d) h H (Fin ((corr hstep b).m)) :=
@@ -348,18 +284,45 @@ private theorem batch_invisible (hstep : CorrectionStep (D := D)) (b : ℕ)
 private theorem restrict_stage_isLevelConsistent (hstep : CorrectionStep (D := D)) (k : ℕ) :
     ((D.ofStages (batch hstep) (batch_invisible hstep)).restrict
       (stageIndices (ι := ι) (η := fun b => Fin ((corr hstep b).m)) k)).IsLevelConsistent k := by
-  let e := indexEquiv hstep k
-  refine (stages hstep k).isStage.consistent.of_embedding e.toEmbedding ?_
-      (subset_range_of_surjective e.surjective _)
-  intro j
-  cases j with
-  | inl j =>
-    rw [restrict_wall, Equiv.toEmbedding_apply, indexEquiv_apply_inl, ofStages_wall_inl,
-      sum_wall_inl]
-  | inr j =>
-    rw [restrict_wall, Equiv.toEmbedding_apply, indexEquiv_apply_inr, ofStages_wall_inr, batch,
-      ofFinite_wall, sum_wall_inr, ofFinite_wall]
-    exact (stages_wall_toBatch hstep j).symm
+  let F := D.ofStages (batch hstep) (batch_invisible hstep)
+  -- `Fin.valEmbedding.sigmaMap (fun _ => .refl _)` is this map. Writing `Sigma.map` lets
+  -- `Sigma.map_mk` compute it; `Fin.valEmbedding` does not rewrite in the dependent codomain.
+  let φ : (Σ b : Fin k, Fin ((corr hstep b.val).m)) ↪ Σ b, Fin ((corr hstep b).m) :=
+    ⟨Sigma.map (fun b : Fin k => (b : ℕ)) (fun _ => id),
+      Fin.val_injective.sigma_map fun _ => injective_id⟩
+  -- Initial indices stay on the left. A cumulative position is its birth batch.
+  let e : ι ⊕ Fin (stages hstep k).n ↪ ι ⊕ Σ b, Fin ((corr hstep b).m) :=
+    (Embedding.refl ι).sumMap ((addedEquiv hstep k).toEmbedding.trans φ)
+  have hstage : F.active k ⊆ stageIndices (ι := ι) (η := fun b => Fin ((corr hstep b).m)) k :=
+    D.active_ofStages_subset_stageIndices (batch hstep) (batch_invisible hstep) le_rfl
+  have hbatch (j : Fin (stages hstep k).n) :
+      e (Sum.inr j) =
+        Sum.inr ⟨(addedEquiv hstep k j).fst.val, (addedEquiv hstep k j).snd⟩ := by
+    simp only [e, φ, Embedding.coe_sumMap, Sum.map_inr, Embedding.coe_trans, Function.comp_apply,
+      Embedding.coeFn_mk]
+    apply congrArg Sum.inr
+    obtain ⟨b, i⟩ := addedEquiv hstep k j
+    rw [Sigma.map_mk]
+    rfl
+  refine (F.isLevelConsistent_restrict_iff hstage).mpr ?_
+  refine (stages hstep k).isStage.consistent.of_embedding e ?_ ?_
+  · intro j
+    cases j with
+    | inl j =>
+      simp only [e, F, Embedding.coe_sumMap, Sum.map_inl, Embedding.refl_apply, ofStages_wall_inl,
+        sum_wall_inl]
+    | inr j =>
+      rw [hbatch]
+      simp only [F, ofStages_wall_inr, sum_wall_inr, ofFinite_wall, batch]
+      exact (stages_wall_toBatch hstep j).symm
+  · intro j hj
+    cases j with
+    | inl j =>
+      exact ⟨Sum.inl j, by simp only [e, Embedding.coe_sumMap, Sum.map_inl, Embedding.refl_apply]⟩
+    | inr a =>
+      have ha : a.fst < k := (inr_mem_stageIndices k a).mp (hstage hj)
+      refine ⟨Sum.inr ((addedEquiv hstep k).symm ⟨⟨a.fst, ha⟩, a.snd⟩), ?_⟩
+      rw [hbatch, Equiv.apply_symm_apply]
 
 /-- Assemble an outgoing completion from a successor step on correction stages.
 From any correction stage of order `k`, `hstep` adjoins finitely many outgoing walls
