@@ -38,10 +38,13 @@ cylinder probability to an integral over a cylinder with one fewer time. This fi
   ```
 
   for every initial measure `ν`.
+* `MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_mem`: the same product times
+  `(κ ^ d) (w (Fin.last k)) B` for the event that additionally `X (t (Fin.last k) + d) ∈ B`.
 
 The forms for a process on an arbitrary measure space whose path has law `markovChainLaw ν κ` are
-`ProbabilityTheory.HasLaw.pair_add_markovChainLaw` and
-`ProbabilityTheory.HasLaw.measure_setOf_forall_eq_markovChainLaw`.
+`ProbabilityTheory.HasLaw.pair_add_markovChainLaw`,
+`ProbabilityTheory.HasLaw.measure_setOf_forall_eq_markovChainLaw`, and
+`ProbabilityTheory.HasLaw.measure_setOf_forall_eq_and_mem_markovChainLaw`.
 
 ## References
 
@@ -190,32 +193,6 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
   rw [hset,
     Measure.markovChainLaw_inter_preimage_eval_add_of_const ν κ hC (fun x hx => hx (Fin.last k)) hB,
     Measure.markovChainLaw_setOf_forall_apply_eq ν κ k ht w]
-
-/-- Prefix cylinder probability for a Markov chain started deterministically at `w 0`: the
-probability that the first `m + 1` states equal `w 0, …, w m` is the product of the one-step
-transition probabilities. -/
-theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_apply_val_eq
-    [MeasurableSingletonClass α] (m : ℕ) (w : Fin (m + 1) → α) :
-    markovChainLaw (Measure.dirac (w 0)) κ {x | ∀ i : Fin (m + 1), x i.val = w i} =
-      ∏ i : Fin m, κ (w i.castSucc) {w i.succ} := by
-  have h := Measure.markovChainLaw_setOf_forall_apply_eq (Measure.dirac (w 0)) κ m
-    (t := Fin.val) (fun _ _ hij => hij) w
-  simpa [Measure.dirac_bind (Kernel.measurable _), Kernel.one_apply,
-    Measure.dirac_apply' _ (measurableSet_singleton _)] using h
-
-/-- Prefix cylinder-and-event probability for a Markov chain started deterministically at `w 0`:
-the probability of following `w 0, …, w m` and landing in a measurable set `B` at time `m + 1`
-is the product of the one-step transition probabilities times `κ (w (Fin.last m)) B`. -/
-theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_apply_val_eq_and_mem
-    [MeasurableSingletonClass α] (m : ℕ) (w : Fin (m + 1) → α) {B : Set α}
-    (hB : MeasurableSet B) :
-    markovChainLaw (Measure.dirac (w 0)) κ
-        {x | (∀ i : Fin (m + 1), x i.val = w i) ∧ x (m + 1) ∈ B} =
-      (∏ i : Fin m, κ (w i.castSucc) {w i.succ}) * κ (w (Fin.last m)) B := by
-  have h := Measure.markovChainLaw_setOf_forall_apply_eq_and_mem (Measure.dirac (w 0)) κ m
-    (t := Fin.val) (fun _ _ hij => hij) 1 w hB
-  simpa [Measure.dirac_bind (Kernel.measurable _), Kernel.one_apply,
-    Measure.dirac_apply' _ (measurableSet_singleton _)] using h
 
 section Process
 
