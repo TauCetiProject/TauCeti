@@ -16,8 +16,11 @@ Fix a parameter `p` in a field `K`. This file studies a vector space `V` with op
 
 `L l = 1 + p⁻² l L`, `R r = 1 + p⁻² r R`, `L r = r L + S`, `R l = l R + S`,
 
-`l` commutes with `r`, `L` commutes with `R`, and `S` commutes with the other four operators up to
-a factor `p⁻²`. The example is Lusztig's half algebra with a chosen simple root `αᵢ`: there `l` and
+`l` commutes with `r`, `L` commutes with `R`, and
+
+`S l = p⁻² l S`, `S r = p⁻² r S`, `L S = p⁻² S L`, `R S = p⁻² S R`.
+
+The example is Lusztig's half algebra with a chosen simple root `αᵢ`: there `l` and
 `r` are multiplication by `θᵢ` on the two sides, `L` and `R` are the two skew derivatives at `θᵢ`,
 and `S` scales by the bicharacter with `αᵢ` (`TauCeti.halfBosonBimodule`). The relations are
 symmetric under exchanging the two sides, `TauCeti.BosonBimodule.flip`.
@@ -39,6 +42,7 @@ computes all five operators on the vectors `l^(n-s) κ_s`, where `l^(a) = lᵃ /
   `R κ_(s+1) = p⁻ˢ (1 - p^(2(m-s))) κ_s`.
 * `TauCeti.BosonBimodule.removeLeft_stringVec_succ`,
   `TauCeti.BosonBimodule.removeRight_stringVec_succ`: the matrices of `L` and `R`.
+* `TauCeti.BosonBimodule.scale_stringVec`: the vectors `l^(n-s) κ_s` have weight `m - 2n`.
 
 ## References
 
@@ -127,7 +131,7 @@ theorem mulLeft_dividedLeft (n : ℕ) (x : V) :
   simpa [dividedLeft] using LinearMap.congr_fun
     (mul_quantumDividedPower_self M.mulLeft (quantumFactorial_ne_zero hp (n + 1))) x
 
-theorem quantumInteger_succ_ne_zero (n : ℕ) : quantumInteger p ((n : ℤ) + 1) ≠ 0 :=
+private theorem quantumInteger_succ_ne_zero (n : ℕ) : quantumInteger p ((n : ℤ) + 1) ≠ 0 :=
   quantumInteger_ne_zero hp (by omega)
 
 theorem dividedLeft_succ (n : ℕ) (x : V) :
@@ -234,41 +238,39 @@ variable {M} in
 theorem IsPrimitive.flip {m : ℤ} {c : V} (h : M.IsPrimitive m c) : M.flip.IsPrimitive m c :=
   ⟨h.2, h.1, h.3⟩
 
-/-- The vectors `κ_s = (r - l S)ˢ c / [s]!`, defined by recursion. When `c` is primitive they lie
-in the kernel of the left removal operator. -/
-@[expose] def adString (c : V) : ℕ → V
-  | 0 => c
-  | s + 1 => (quantumInteger p ((s : ℤ) + 1))⁻¹ •
-      (M.mulRight (adString c s) - M.mulLeft (M.scale (adString c s)))
+/-- The vectors `κ_s = (r - l S)ˢ c / [s]!`. If the left removal operator kills `c`, it kills all of
+them. -/
+def adString (c : V) (s : ℕ) : V :=
+  quantumDividedPower p (M.mulRight - M.mulLeft * M.scale) s c
 
-@[simp] theorem adString_zero (c : V) : M.adString c 0 = c := rfl
+@[simp] theorem adString_zero (c : V) : M.adString c 0 = c := by simp [adString]
 
 theorem adString_succ (c : V) (s : ℕ) : M.adString c (s + 1) =
     (quantumInteger p ((s : ℤ) + 1))⁻¹ •
-      (M.mulRight (M.adString c s) - M.mulLeft (M.scale (M.adString c s))) := rfl
+      (M.mulRight (M.adString c s) - M.mulLeft (M.scale (M.adString c s))) := by
+  have h (x : V) : M.mulRight x - M.mulLeft (M.scale x) =
+      (M.mulRight - M.mulLeft * M.scale) x := rfl
+  rw [h, adString, adString, quantumDividedPower_def, quantumDividedPower_def,
+    quantumFactorial_succ, pow_succ', LinearMap.smul_apply, LinearMap.smul_apply, map_smul,
+    smul_smul, mul_inv, mul_comm, mul_apply_eq_comp]
 
-@[simp] theorem adString_zero_right (s : ℕ) : M.adString 0 s = 0 := by
-  induction s with
-  | zero => rfl
-  | succ s ih => simp [adString_succ, ih]
+@[simp] theorem adString_zero_right (s : ℕ) : M.adString 0 s = 0 := map_zero _
 
-theorem adString_smul (a : K) (c : V) (s : ℕ) : M.adString (a • c) s = a • M.adString c s := by
-  induction s with
-  | zero => rfl
-  | succ s ih =>
-    rw [adString_succ, adString_succ, ih, map_smul, map_smul, map_smul, ← smul_sub, smul_comm]
+theorem adString_smul (a : K) (c : V) (s : ℕ) : M.adString (a • c) s = a • M.adString c s :=
+  map_smul _ a c
 
 section primitive
 
 variable {M} {m : ℤ} {c : V} (hc : M.IsPrimitive m c) (hp : IsGenericQuantumParameter p)
 include hc hp
 
-/-- The vector `κ_s` has weight `m - 2s`. -/
-theorem scale_adString (s : ℕ) :
+omit hc in
+/-- If `c` has weight `m`, then `κ_s` has weight `m - 2s`. -/
+theorem scale_adString (hc : M.scale c = p ^ m • c) (s : ℕ) :
     M.scale (M.adString c s) = p ^ (m - 2 * s) • M.adString c s := by
   have h0 := hp.ne_zero
   induction s with
-  | zero => simpa using hc.scale_eq
+  | zero => simpa using hc
   | succ s ih =>
     rw [adString_succ, map_smul, map_sub, M.scale_mulRight, M.scale_mulLeft, ih]
     rw [map_smul M.scale, ih, map_smul, map_smul, smul_comm (p ^ (-2 : ℤ)) (p ^ (m - 2 * s)),
@@ -276,17 +278,20 @@ theorem scale_adString (s : ℕ) :
       smul_comm, ← zpow_add₀ h0]
     congr 2; push_cast; ring
 
+omit hc in
 /-- `r κ_s = [s + 1] κ_(s+1) + p^(m-2s) l κ_s`. -/
-theorem mulRight_adString (s : ℕ) :
+theorem mulRight_adString (hc : M.scale c = p ^ m • c) (s : ℕ) :
     M.mulRight (M.adString c s) = quantumInteger p ((s : ℤ) + 1) • M.adString c (s + 1) +
       p ^ (m - 2 * s) • M.mulLeft (M.adString c s) := by
-  rw [adString_succ, smul_inv_smul₀ (quantumInteger_succ_ne_zero hp s), scale_adString hc hp,
+  rw [adString_succ, smul_inv_smul₀ (quantumInteger_succ_ne_zero hp s), scale_adString hp hc,
     map_smul, sub_add_cancel]
 
-omit hp in
-@[simp] theorem removeLeft_adString (s : ℕ) : M.removeLeft (M.adString c s) = 0 := by
+omit hc hp in
+/-- If the left removal operator kills `c`, it kills every `κ_s`. -/
+@[simp] theorem removeLeft_adString (hc : M.removeLeft c = 0) (s : ℕ) :
+    M.removeLeft (M.adString c s) = 0 := by
   induction s with
-  | zero => exact hc.removeLeft_eq_zero
+  | zero => simpa using hc
   | succ s ih =>
     rw [adString_succ, map_smul, map_sub, M.removeLeft_mulRight, M.removeLeft_mulLeft,
       M.removeLeft_scale, ih]
@@ -302,15 +307,15 @@ theorem removeRight_adString_succ (s : ℕ) : M.removeRight (M.adString c (s + 1
       (h : p ^ (-2 : ℤ) • M.mulRight y - p ^ (m - 2 * s) • M.mulLeft y = a • M.adString c s) :
       M.removeRight (M.adString c (s + 1)) = ((quantumInteger p ((s : ℤ) + 1))⁻¹ *
         (1 - p ^ (2 * (m - 2 * s)) + a)) • M.adString c s := by
-    rw [adString_succ, map_smul, map_sub, M.removeRight_mulRight, scale_adString hc hp, map_smul,
-      map_smul, M.removeRight_mulLeft, scale_adString hc hp, hy, mul_smul]
+    rw [adString_succ, map_smul, map_sub, M.removeRight_mulRight, scale_adString hp hc.scale_eq,
+      map_smul, map_smul, M.removeRight_mulLeft, scale_adString hp hc.scale_eq, hy, mul_smul]
     congr 1
     rw [add_smul, ← h, sub_smul, one_smul, smul_add, smul_smul, ← zpow_add₀ h0,
       show m - 2 * (s : ℤ) + (m - 2 * s) = 2 * (m - 2 * s) by ring]
     abel
   induction s with
   | zero =>
-    rw [key 0 0 0 hc.removeRight_eq_zero (by simp)]
+    rw [key 0 0 0 (by simpa using hc.removeRight_eq_zero) (by simp)]
     simp [quantumInteger_one h1]
   | succ s ih =>
     have e1 := quantumInteger_succ_ne_zero hp (s + 1)
@@ -326,8 +331,9 @@ theorem removeRight_adString_succ (s : ℕ) : M.removeRight (M.adString c (s + 1
         zpow_natCast, zpow_one]
       field_simp
       ring
-    · rw [map_smul, map_smul, mulRight_adString hc hp, smul_comm (p ^ (m - 2 * ((s + 1 : ℕ) : ℤ))),
-        smul_comm (p ^ (-2 : ℤ)), ← smul_sub, smul_add, smul_smul, smul_smul, ← zpow_add₀ h0,
+    · rw [map_smul, map_smul, mulRight_adString hp hc.scale_eq,
+        smul_comm (p ^ (m - 2 * ((s + 1 : ℕ) : ℤ))), smul_comm (p ^ (-2 : ℤ)),
+        ← smul_sub, smul_add, smul_smul, smul_smul, ← zpow_add₀ h0,
         show (-2 : ℤ) + (m - 2 * s) = m - 2 * ((s + 1 : ℕ) : ℤ) by push_cast; ring,
         add_sub_cancel_right, smul_smul]
       congr 1; ring
@@ -357,10 +363,22 @@ theorem mulLeft_stringVec {n s : ℕ} (h : s ≤ n) : M.mulLeft (M.stringVec c n
   rw [stringVec_of_le h, stringVec_of_le (h.trans n.le_succ), M.mulLeft_dividedLeft hp,
     Nat.succ_sub h]
 
-theorem mulRight_stringVec {n s : ℕ} (h : s ≤ n) : M.mulRight (M.stringVec c n s) =
+omit hc in
+/-- The operator `S` acts on `l^(n-s) κ_s` by `p^(m-2n)`. -/
+theorem scale_stringVec (hc : M.scale c = p ^ m • c) (n s : ℕ) :
+    M.scale (M.stringVec c n s) = p ^ (m - 2 * n) • M.stringVec c n s := by
+  rcases le_or_gt s n with h | h
+  · rw [stringVec_of_le h, M.scale_dividedLeft, scale_adString hp hc, map_smul, smul_smul,
+      ← zpow_add₀ hp.ne_zero]
+    congr 2; push_cast [Nat.cast_sub h]; ring
+  · rw [stringVec_of_lt h, map_zero, smul_zero]
+
+omit hc in
+theorem mulRight_stringVec (hc : M.scale c = p ^ m • c) {n s : ℕ} (h : s ≤ n) :
+    M.mulRight (M.stringVec c n s) =
     quantumInteger p ((s : ℤ) + 1) • M.stringVec c (n + 1) (s + 1) +
       (p ^ (m - 2 * s) * quantumInteger p (((n - s : ℕ) : ℤ) + 1)) • M.stringVec c (n + 1) s := by
-  rw [stringVec_of_le h, ← M.dividedLeft_mulRight, mulRight_adString hc hp, map_add, map_smul,
+  rw [stringVec_of_le h, ← M.dividedLeft_mulRight, mulRight_adString hp hc, map_add, map_smul,
     map_smul, stringVec_of_le (Nat.succ_le_succ h), Nat.succ_sub_succ, mul_smul,
     ← mulLeft_stringVec hp h, stringVec_of_le h]
   congr 2
@@ -368,8 +386,9 @@ theorem mulRight_stringVec {n s : ℕ} (h : s ≤ n) : M.mulRight (M.stringVec c
   simp only [LinearMap.smul_apply, map_smul]
   rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ, ← pow_succ']
 
+omit hc in
 /-- The left removal operator is diagonal on the vectors `l^(n-s) κ_s`. -/
-theorem removeLeft_stringVec_succ (k s : ℕ) :
+theorem removeLeft_stringVec_succ (hc : M.removeLeft c = 0) (k s : ℕ) :
     M.removeLeft (M.stringVec c (k + 1) s) = p ^ ((s : ℤ) - k) • M.stringVec c k s := by
   rcases lt_trichotomy s (k + 1) with h | rfl | h
   · have h' : s ≤ k := by omega
@@ -398,7 +417,7 @@ theorem removeRight_stringVec_succ (k s : ℕ) :
     rw [stringVec_of_le (by omega), stringVec_of_le (by omega), stringVec_of_le (by omega),
       show s + a + 1 + 1 - (s + 1) = a + 1 by omega, show s + a + 1 - s = a + 1 by omega,
       show s + a + 1 - (s + 1) = a by omega, M.removeRight_dividedLeft_succ hp,
-      removeRight_adString_succ hc hp, scale_adString hc hp, map_smul, map_smul, smul_smul,
+      removeRight_adString_succ hc hp, scale_adString hp hc.scale_eq, map_smul, map_smul, smul_smul,
       ← zpow_add₀ hp.ne_zero]
     congr 3; push_cast; ring
   · rw [stringVec_of_le le_rfl, stringVec_of_le le_rfl, stringVec_of_lt s.lt_succ_self]
