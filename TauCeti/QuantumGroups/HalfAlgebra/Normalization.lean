@@ -232,6 +232,16 @@ theorem halfPairingWithNorms_restrict_nondegenerate (hc : ∀ i, IsUnit (c i)) (
 
 end Half
 
+/-- Over a field, Lusztig's form with nonzero generator norms is perfect on each multidegree
+component. -/
+theorem isPerfPair_halfPairingWithNorms_restrict {K I : Type*} [Field K] [DecidableEq I]
+    (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i) (c : I → K) (hc : ∀ i, IsUnit (c i))
+    (ν : I →₀ ℕ) :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair :=
+  have h := halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν
+  .of_bijective _ (((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).toDual
+    h).bijective
+
 namespace CartanDatum
 
 variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]

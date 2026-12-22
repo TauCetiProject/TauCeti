@@ -109,6 +109,8 @@ theorem halfGenerator_mem_halfGradedPiece (i : I) :
 theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
     GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (halfGenerator χ hχ i * x) =
       halfGenerator χ hχ i * GradedAlgebra.proj (halfGradedPiece χ hχ) ν x := by
+  -- Mathlib has `IsCancelAdd` for finitely supported functions, but not the bundled class needed by
+  -- `DirectSum.coe_decompose_mul_add_of_left_mem`.
   let _ : AddLeftCancelMonoid (I →₀ ℕ) := { add_left_cancel := fun _ _ _ => add_left_cancel }
   rw [add_comm, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
     DirectSum.coe_decompose_mul_add_of_left_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
@@ -117,6 +119,7 @@ theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
 theorem proj_mul_halfGenerator (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
     GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (x * halfGenerator χ hχ i) =
       GradedAlgebra.proj (halfGradedPiece χ hχ) ν x * halfGenerator χ hχ i := by
+  -- As above, Mathlib does not have the bundled class.
   let _ : AddRightCancelMonoid (I →₀ ℕ) := { add_right_cancel := fun _ _ _ => add_right_cancel }
   rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
     DirectSum.coe_decompose_mul_add_of_right_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]

@@ -33,6 +33,7 @@ The quantum Casimir is also built from the `Θ_ν`.
 
 ## Main results
 
+* `TauCeti.halfCanonicalElement_mem_range`: `Θ_ν` lies in `f_ν ⊗ f_ν`.
 * `TauCeti.halfCanonicalElement_eq_sum`: `Θ_ν` is computed by every basis of `f_ν`.
 * `TauCeti.lid_rTensor_halfCanonicalElement`: contracting the first factor with `x` gives the
   degree-`ν` component of `x`.
@@ -68,30 +69,40 @@ local notation "B" => halfPairingWithNorms χ hχ c
 local notation "V" => halfGradedPiece χ hχ
 local notation "π" => GradedAlgebra.proj (halfGradedPiece χ hχ)
 
-include hc in
-/-- The form with nonzero generator norms is perfect on each multidegree component. -/
-private theorem isPerfPair_restrict (ν : I →₀ ℕ) : ((B).restrict (V ν)).IsPerfPair :=
-  have h := halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν
-  .of_bijective _ (((B).restrict (V ν)).toDual h).bijective
-
 /-- The canonical element `Θ_ν = ∑_b b* ⊗ b` of the form with generator norms `c` on the
 multidegree component `ν`: the Casimir of the form on `f_ν`, in `f ⊗ f`. -/
 def halfCanonicalElement (ν : I →₀ ℕ) : Half χ hχ ⊗[K] Half χ hχ :=
-  haveI := isPerfPair_restrict χ hχ c hc ν
+  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
   TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir
 
 variable {χ hχ c}
 
+variable (χ hχ c) in
+/-- The canonical element `Θ_ν` lies in `f_ν ⊗ f_ν`. -/
+theorem halfCanonicalElement_mem_range (ν : I →₀ ℕ) :
+    halfCanonicalElement χ hχ c hc ν ∈
+      LinearMap.range (TensorProduct.map (V ν).subtype (V ν).subtype) := by
+  rw [halfCanonicalElement]
+  exact LinearMap.mem_range_self _ _
+
+/-- Contracting the first factor after applying a map to each factor. -/
+private theorem lid_rTensor_map {M N M' N' : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N]
+    [Module K N] [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
+    (φ : M' →ₗ[K] K) (f : M →ₗ[K] M') (g : N →ₗ[K] N') (t : M ⊗[K] N) :
+    TensorProduct.lid K N' (φ.rTensor N' (TensorProduct.map f g t)) =
+      g (TensorProduct.lid K N ((φ ∘ₗ f).rTensor N t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add a b ha hb => simp only [map_add, ha, hb]
+
 /-- Pairing an element with the multidegree component `ν` sees only its own component there. -/
-private theorem comp_subtype_eq (ν : I →₀ ℕ) (x : Half χ hχ) :
-    B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) := by
-  ext y
+private theorem apply_eq_restrict_decompose (ν : I →₀ ℕ) (x : Half χ hχ) (y : V ν) :
+    B x y = (B).restrict (V ν) (DirectSum.decompose (V) x ν) y := by
   have h := (B).apply_decompose_left_eq_apply_decompose_right (V)
     (fun _ _ h _ hx _ hy =>
       halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ c h hx hy) ν x y
   rw [DirectSum.decompose_of_mem_same _ y.property] at h
-  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply] using h.symm
+  simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using h.symm
 
 /-- **The reproducing property.** Contracting the first factor of `Θ_ν` with `x` gives the
 degree-`ν` component of `x`. -/
@@ -99,11 +110,11 @@ degree-`ν` component of `x`. -/
 theorem lid_rTensor_halfCanonicalElement (ν : I →₀ ℕ) (x : Half χ hχ) :
     TensorProduct.lid K _ ((B x).rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) =
       π ν x := by
-  have := isPerfPair_restrict χ hχ c hc ν
-  rw [halfCanonicalElement, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply, ← LinearMap.rTensor_comp_apply,
-    comp_subtype_eq, LinearMap.lid_rTensor_casimir, GradedAlgebra.proj_apply,
-    Submodule.subtype_apply]
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have h : B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) :=
+    LinearMap.ext (apply_eq_restrict_decompose ν x)
+  rw [halfCanonicalElement, lid_rTensor_map, h, LinearMap.lid_rTensor_casimir]
+  simp only [GradedAlgebra.proj_apply, Submodule.subtype_apply]
 
 include hc in
 /-- Two tensors with the same contractions of the first factor are equal. -/
@@ -129,7 +140,7 @@ theorem halfCanonicalElement_eq_sum {ν : I →₀ ℕ} {κ : Type*} [Fintype κ
       ∑ i, (((B).restrict (V ν)).dualBasis
         (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b i : Half χ hχ) ⊗ₜ[K]
           (b i : Half χ hχ) := by
-  have := isPerfPair_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
   have h := (((B).restrict (V ν)).sum_tmul_eq_casimir_iff b
     (((B).restrict (V ν)).dualBasis (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b)
     b).mpr fun i j => LinearMap.BilinForm.apply_dualBasis_right _
@@ -143,9 +154,8 @@ theorem halfCanonicalElement_zero : halfCanonicalElement χ hχ c hc 0 = 1 ⊗�
   refine ((eq_halfCanonicalElement_iff hc).mpr fun x => ?_).symm
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
     ((halfGradedPiece_zero χ hχ).le (DirectSum.decompose (V) x 0).property)
-  have h := LinearMap.congr_fun (comp_subtype_eq (c := c) 0 x) ⟨1, SetLike.one_mem_graded _⟩
-  rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply, ← hr] at h
+  have h := apply_eq_restrict_decompose (c := c) 0 x ⟨1, SetLike.one_mem_graded _⟩
+  rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply, ← hr] at h
   rw [LinearMap.rTensor_tmul, TensorProduct.lid_tmul, h, GradedAlgebra.proj_apply, ← hr]
   simp
 
@@ -154,9 +164,10 @@ theorem halfCanonicalElement_zero : halfCanonicalElement χ hχ c hc 0 = 1 ⊗�
 theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
     TensorProduct.comm K _ _ (halfCanonicalElement χ hχ c hc ν) =
       halfCanonicalElement χ hχ c hc ν := by
-  have := isPerfPair_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
   have hflip : LinearMap.flip ((B).restrict (V ν)) = (B).restrict (V ν) :=
     LinearMap.ext₂ fun x y => ((isSymm_halfPairingWithNorms χ hχ c).restrict (V ν)).eq y x
+  -- `rw [hflip]` fails under `casimir`, because its `IsPerfPair` instance depends on the form.
   have h (r : LinearMap.BilinForm K (V ν)) [r.IsPerfPair] (hr : r = (B).restrict (V ν)) :
       r.casimir = ((B).restrict (V ν)).casimir := by subst hr; rfl
   rw [halfCanonicalElement, ← TensorProduct.map_comm, ← LinearMap.casimir_flip, h _ hflip]
@@ -170,9 +181,10 @@ theorem rTensor_halfCanonicalElement_eq_lTensor {μ ν : I →₀ ℕ} {F G H : 
       H.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) := by
   refine eq_of_forall_lid_rTensor_eq hc fun x => ?_
   have h : B x ∘ₗ G = B (F x) := LinearMap.ext fun y => (hadj x y).symm
-  rw [← LinearMap.rTensor_comp_apply, h, lid_rTensor_halfCanonicalElement, hproj,
-    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply,
-    lid_rTensor_halfCanonicalElement]
+  have hr := lid_rTensor_map (B x) .id H (halfCanonicalElement χ hχ c hc ν)
+  rw [LinearMap.comp_id, lid_rTensor_halfCanonicalElement] at hr
+  rw [← LinearMap.rTensor_comp_apply, h, lid_rTensor_halfCanonicalElement, hproj]
+  exact hr.symm
 
 /-- **The left skew derivative on the first factor is left multiplication on the second**:
 `cᵢ (Lᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ θᵢ ·) Θ_ν`. -/
