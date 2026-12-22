@@ -165,7 +165,7 @@ private lemma root'_neg_iff_of_mem_shrunkenChamber (hy : y ∈ shrunkenChamber P
 
 /-- **A shrunken chamber is the set of shrunken points at which every positive root has the same
 sign as at the point defining it.** -/
-theorem mem_shrunkenChamber_iff :
+theorem mem_shrunkenChamber_iff_mem_shrunkenSet_and :
     y ∈ shrunkenChamber P b x ↔
       y ∈ shrunkenSet P b ∧ ∀ i ∈ posRoots P b, (P.root' i y < 0 ↔ P.root' i x < 0) := by
   refine ⟨fun hy ↦ ⟨mem_shrunkenSet_iff_le_or_le.2 fun i hi ↦ ?_,
@@ -179,11 +179,11 @@ theorem mem_shrunkenChamber_iff :
 
 /-- Shrunken chambers lie in the shrunken set. -/
 theorem shrunkenChamber_subset_shrunkenSet : shrunkenChamber P b x ⊆ shrunkenSet P b :=
-  fun _ hy ↦ (mem_shrunkenChamber_iff.1 hy).1
+  fun _ hy ↦ (mem_shrunkenChamber_iff_mem_shrunkenSet_and.1 hy).1
 
 /-- A shrunken point lies in its own shrunken chamber. -/
 theorem self_mem_shrunkenChamber (hx : x ∈ shrunkenSet P b) : x ∈ shrunkenChamber P b x :=
-  mem_shrunkenChamber_iff.2 ⟨hx, fun _ _ ↦ Iff.rfl⟩
+  mem_shrunkenChamber_iff_mem_shrunkenSet_and.2 ⟨hx, fun _ _ ↦ Iff.rfl⟩
 
 /-- A shrunken chamber is the shrunken chamber of each of its points. -/
 theorem shrunkenChamber_eq_of_mem (hy : y ∈ shrunkenChamber P b x) :
@@ -318,7 +318,7 @@ private lemma root'_neg_of_convex {s : Set N} (hs : Convex R s) (hsS : s ⊆ shr
 its points. -/
 theorem _root_.Convex.subset_shrunkenChamber {s : Set N} (hs : Convex R s)
     (hsS : s ⊆ shrunkenSet P b) {x : N} (hx : x ∈ s) : s ⊆ shrunkenChamber P b x :=
-  fun _ hy ↦ mem_shrunkenChamber_iff.2 ⟨hsS hy, fun _ hi ↦
+  fun _ hy ↦ mem_shrunkenChamber_iff_mem_shrunkenSet_and.2 ⟨hsS hy, fun _ hi ↦
     ⟨root'_neg_of_convex hs hsS hy hx hi, root'_neg_of_convex hs hsS hx hy hi⟩⟩
 
 variable [Finite ι] [Nonempty ι]
@@ -367,13 +367,6 @@ theorem not_isShrunken_one : ¬ IsShrunken P b 1 := fun h ↦ by
 variable [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
 /-! ### Conjugation by based automorphisms -/
-
-/-- A based automorphism preserves the base alcove `-A`, since it acts linearly and preserves the
-fundamental alcove `A`. -/
-private lemma image_coweightAffineHom_neg_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
-    P.coweightAffineHom g '' (-fundamentalAlcove P b) = -fundamentalAlcove P b := by
-  rw [image_neg_of_apply_neg_eq_neg (g := P.coweightAffineHom g) fun x _ ↦ by simp,
-    image_coweightAffineHom_fundamentalAlcove hg]
 
 /-- **Conjugation by a based automorphism preserves shrunkenness.** This is the root-pairing form
 of the invariance of shrunken elements under the based `σ`-action. -/

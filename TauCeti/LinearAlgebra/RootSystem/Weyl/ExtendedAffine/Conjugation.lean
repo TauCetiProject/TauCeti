@@ -44,6 +44,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   of `P` normalize the extended affine Weyl group.
 * `RootPairing.image_coweightAffineHom_fundamentalAlcove`: a based automorphism preserves the
   fundamental alcove.
+* `RootPairing.image_coweightAffineHom_neg_fundamentalAlcove`: a based automorphism preserves the
+  opposite `-A` of the fundamental alcove.
 * `RootPairing.map_basedAut_le_normalizer_fundamentalAlcoveStabilizer`: the based automorphisms
   normalize `Ω`.
 * `RootPairing.fundamentalAlcoveStabilizerToQuotient_conjFundamentalAlcoveStabilizer`: **the map
@@ -117,6 +119,14 @@ theorem image_coweightAffineHom_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.base
       ⟨P.coweightAffineHom g⁻¹ y, coweightAffineHom_apply_mem_fundamentalAlcove (inv_mem hg) hy, ?_⟩
   rw [map_inv, AffineEquiv.inv_def]
   exact AffineEquiv.apply_symm_apply _ y
+
+open Pointwise in
+/-- **A based automorphism preserves the opposite `-A` of the fundamental alcove**, since it acts
+linearly and preserves `A`. -/
+theorem image_coweightAffineHom_neg_fundamentalAlcove {g : P.Aut} (hg : g ∈ b.basedAut) :
+    P.coweightAffineHom g '' (-fundamentalAlcove P b) = -fundamentalAlcove P b := by
+  rw [image_neg_of_apply_neg_eq_neg (g := P.coweightAffineHom g) fun x _ ↦ by simp,
+    image_coweightAffineHom_fundamentalAlcove hg]
 
 variable (P b) in
 /-- **The based automorphisms normalize the stabilizer `Ω` of the fundamental alcove**, since
