@@ -72,7 +72,7 @@ theorem star_dotProduct_conjTranspose_mul_mul_mulVec_le {m n R : Type*} [Fintype
     rw [star_mulVec, ← dotProduct_mulVec]
     simp only [mulVec_mulVec, Matrix.mul_assoc]
   have hnonneg := hB.dotProduct_mulVec_nonneg (v - C *ᵥ ζ)
-  rwa [star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct, sub_dotProduct, hcross, hcross', hsq,
-    sub_self, sub_zero, sub_nonneg] at hnonneg
+  simpa only [star_sub, mulVec_sub, dotProduct_sub, sub_dotProduct, hcross, hcross', hsq, sub_self,
+    sub_zero, sub_nonneg] using hnonneg
 
 end Matrix.PosSemidef
