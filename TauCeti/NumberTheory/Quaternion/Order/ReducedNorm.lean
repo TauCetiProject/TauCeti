@@ -208,27 +208,30 @@ theorem latticeNrd_mul_latticeNrd_le (I J : Submodule R ℍ[F,c₁,c₂,c₃]) :
   rw [← normForm_mul]
   exact normForm_mem_latticeNrd (mul_mem_mul hx hy)
 
+/-- The reduced norm of a product `x * y` with `x ∈ I` and `y ∈ J` lies in `nrd(I) nrd(J)`, as
+`nrd (x y) = nrd x nrd y`. -/
+theorem normForm_mul_mem_latticeNrd_mul (hx : x ∈ I) (hy : y ∈ J) :
+    normForm c₁ c₂ c₃ (x * y) ∈ latticeNrd I * latticeNrd J := by
+  rw [normForm_mul]
+  exact mul_mem_mul (normForm_mem_latticeNrd hx) (normForm_mem_latticeNrd hy)
+
 /-- **Reduced norms and left multiplication.** `nrd(u I) = nrd(u) nrd(I)`. -/
 @[simp]
 theorem latticeNrd_span_singleton_mul (I : Submodule R ℍ[F,c₁,c₂,c₃]) (u : ℍ[F,c₁,c₂,c₃]) :
     latticeNrd (span R {u} * I) = span R {normForm c₁ c₂ c₃ u} * latticeNrd I := by
-  refine le_antisymm (latticeNrd_le_iff.2 fun z hz => ?_) ?_
-  · obtain ⟨y, hy, rfl⟩ := mem_span_singleton_mul.1 hz
-    rw [normForm_mul]
-    exact mul_mem_mul (mem_span_singleton_self _) (normForm_mem_latticeNrd hy)
-  · rw [← latticeNrd_span_singleton]
-    exact latticeNrd_mul_latticeNrd_le _ _
+  rw [← latticeNrd_span_singleton]
+  refine (latticeNrd_le_iff.2 fun z hz => ?_).antisymm (latticeNrd_mul_latticeNrd_le _ _)
+  obtain ⟨y, hy, rfl⟩ := mem_span_singleton_mul.1 hz
+  exact normForm_mul_mem_latticeNrd_mul (mem_span_singleton_self u) hy
 
 /-- **Reduced norms and right multiplication.** `nrd(I u) = nrd(I) nrd(u)`. -/
 @[simp]
 theorem latticeNrd_mul_span_singleton (I : Submodule R ℍ[F,c₁,c₂,c₃]) (u : ℍ[F,c₁,c₂,c₃]) :
     latticeNrd (I * span R {u}) = latticeNrd I * span R {normForm c₁ c₂ c₃ u} := by
-  refine le_antisymm (latticeNrd_le_iff.2 fun z hz => ?_) ?_
-  · obtain ⟨y, hy, rfl⟩ := mem_mul_span_singleton.1 hz
-    rw [normForm_mul]
-    exact mul_mem_mul (normForm_mem_latticeNrd hy) (mem_span_singleton_self _)
-  · rw [← latticeNrd_span_singleton]
-    exact latticeNrd_mul_latticeNrd_le _ _
+  rw [← latticeNrd_span_singleton]
+  refine (latticeNrd_le_iff.2 fun z hz => ?_).antisymm (latticeNrd_mul_latticeNrd_le _ _)
+  obtain ⟨y, hy, rfl⟩ := mem_mul_span_singleton.1 hz
+  exact normForm_mul_mem_latticeNrd_mul hy (mem_span_singleton_self u)
 
 /-- **The reduced norm of a scalar multiple**: `nrd(r I) = r² nrd(I)` for `r ∈ R`. -/
 @[simp]
@@ -238,7 +241,7 @@ theorem latticeNrd_smul (r : R) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     QuadraticMap.map_smul_of_tower, sq]
 
 /-- **Algebra equivalences preserve reduced norms**, when `2` is a regular element of `F`, for
-instance in characteristic other than two. -/
+instance over a field of characteristic other than two. -/
 theorem latticeNrd_map_algEquiv {d₁ d₂ d₃ : F} (h2 : IsRegular (2 : F))
     (f : ℍ[F,c₁,c₂,c₃] ≃ₐ[F] ℍ[F,d₁,d₂,d₃]) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     latticeNrd (I.map (f.toLinearMap.restrictScalars R)) = latticeNrd I := by
