@@ -430,8 +430,8 @@ private theorem minimalModelMap_def (f : AInfinityHom 𝒜 ℬ) :
 
 private theorem linearPart_minimalModelMap_bijective (hf : f.IsQuasiIso) :
     Function.Bijective (minimalModelMap f).linearPart :=
-  ((ℬ.isQuasiIso_minimalModelProjection.comp (hf.comp 𝒜.isQuasiIso_minimalModelInclusion)).isIso
-    𝒜.isMinimal_minimalModel ℬ.isMinimal_minimalModel).linearPart_bijective
+  (ℬ.isIso_minimalModelProjection_comp 𝒜.isMinimal_minimalModel
+    (hf.comp 𝒜.isQuasiIso_minimalModelInclusion)).linearPart_bijective
 
 /-- **A quasi-inverse of an `A∞` quasi-isomorphism** over a field: an `A∞` morphism `ℬ ⟶ 𝒜` in
 the opposite direction, which is again a quasi-isomorphism and induces the inverse map on
