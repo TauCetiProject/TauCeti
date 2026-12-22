@@ -416,10 +416,11 @@ theorem IsRungeImmersion.exists_laurentDomain_comp_eq (hA : IsAffinoidAlgebra K 
 
 variable {W C : Type u} [CommRing W] [Algebra K W] [CommRing C] [Algebra K C]
 
-/-- **Laurent domains of a Runge subdomain are Laurent domains.** Let `ι : A → W` represent an
-affinoid subdomain `U ⊆ Sp A` and be a Runge immersion, as the inclusion of a Weierstrass domain
-is. If `ψ : W → C` represents a Laurent domain `L(h, g⁻¹)` of `Sp W`, then `ψ ∘ ι` represents the
-intersection of `U` with a Laurent domain `L(h', g'⁻¹)` of `Sp A` given by as many functions. -/
+/-- **Laurent domains of a Runge subdomain are cut out by Laurent domains.** Let `ι : A → W`
+represent an affinoid subdomain `U ⊆ Sp A` and be a Runge immersion, as the inclusion of a
+Weierstrass domain is. If `ψ : W → C` represents a Laurent domain `L(h, g⁻¹)` of `Sp W`, then
+`ψ ∘ ι` represents the intersection of `U` with a Laurent domain `L(h', g'⁻¹)` of `Sp A` given by
+as many functions. -/
 theorem IsAffinoidSubdomainMap.exists_comp_inter_laurentDomain (hA : IsAffinoidAlgebra K A)
     {ι : A →ₐ[K] W} {U : Set (MaximalSpectrum A)} (hι : IsAffinoidSubdomainMap ι U)
     (hιR : IsRungeImmersion ι) {ψ : W →ₐ[K] C} {h : Fin r → W} {g : Fin s → W}
