@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.SmoothPolygon
+import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
 import TauCeti.Geometry.Manifold.Riemannian.PiecewisePath
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
+import TauCeti.Geometry.Manifold.SmoothApprox.Basic
 
 /-!
 # Smooth approximation of compact families by sampled geodesic polygons
@@ -25,6 +27,8 @@ For an input loop that is `C¹` after composition with `Circle.exp`,
 over one period by the length of the input over that period.
 The theorem `exists_finite_smoothLoop_net` gives a finite net of smooth loops for every
 compact family and every positive tolerance in the sup distance.
+Every free loop on a compact Riemannian manifold is freely homotopic (joined in `C(Circle, M)`)
+to a smooth loop (`exists_smooth_loop_joined`).
 
 ## References
 
@@ -311,6 +315,13 @@ theorem exists_finite_smoothLoop_net [CompactSpace M] [CompactSpace X] {ε : ℝ
     exact ⟨c, hc, (dist_triangle _ (g x) _).trans_lt (by
       rw [dist_comm (f x)]
       linarith [hclose x, mem_ball.1 hdist])⟩
+
+/-- Every free loop on a compact Riemannian manifold is freely homotopic to a smooth loop. -/
+theorem exists_smooth_loop_joined [CompactSpace M] (γ : C(Circle, M)) :
+    ∃ γ' : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ' ∘ Circle.exp) ∧ Joined γ γ' := by
+  obtain ⟨g, hg, hfg⟩ := γ.exists_contMDiff_homotopic (I := 𝓡 1) (J := I) ∞
+  exact ⟨g, hg.comp (contMDiff_circleExp (m := ∞)),
+    (ContinuousMap.homotopic_iff_joined).1 hfg⟩
 
 end
 

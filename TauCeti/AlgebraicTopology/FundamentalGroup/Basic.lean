@@ -416,6 +416,15 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
       (PathConnectedSpace.somePath x y)).symm.injective.subsingleton
   exact subsingleton_fundamentalGroup_iff.1 this γ
 
+/-- **A path-connected space that is not simply connected has a nontrivial fundamental group at
+every basepoint.** -/
+theorem nontrivial_fundamentalGroup_of_not_simplyConnectedSpace {X : Type*} [TopologicalSpace X]
+    [PathConnectedSpace X] (h : ¬ SimplyConnectedSpace X) (x : X) :
+    Nontrivial (_root_.FundamentalGroup X x) := by
+  have hns : ¬ Subsingleton (_root_.FundamentalGroup X x) := fun hs =>
+    h (simplyConnectedSpace_of_subsingleton_fundamentalGroup x)
+  exact not_subsingleton_iff_nontrivial.mp hns
+
 /-- The target of a continuous surjection from a simply connected space is simply connected
 if the induced map on fundamental groups at one basepoint is surjective. -/
 theorem _root_.ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap

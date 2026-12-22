@@ -28,6 +28,7 @@ import Mathlib.Topology.UniformSpace.Completion
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.Ascoli
+import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
 # The Arzelà–Ascoli theorem in `C(X, Y)`
@@ -64,6 +65,8 @@ and adds companion statements used for compactness and finite approximation of f
   common modulus of continuity on `[0, 1]`, has a subsequence converging uniformly on `ℝ`. In
   particular the `1`-periodic `L`-Lipschitz loops in a compact set form a compact subset of
   `ℝ →ᵤ M`.
+* Between compact spaces, a sequence of maps that are `l n`-Lipschitz with `l n → L` has a
+  convergent subsequence in `C(X, M)` along which the constants still tend to `L`.
 * A sequence of maps on `ℝ × ℝ` that are uniformly Lipschitz with values in a compact set on
   exhausting bands `[-Rₙ, Rₙ] × ℝ` has a subsequence converging locally uniformly on the plane.
   In particular, so do the translates `(s, t) ↦ u(s + σₙ, t)`, `σₙ → ∞`, of a Lipschitz map on a
@@ -152,6 +155,9 @@ at distance at least `1` from each other, so no subsequence converges uniformly
   fixed antilipschitz constant, and
   `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist` a lower bound on
   the distance from the image of the anchor to a fixed set.
+* `TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`: between compact spaces, maps that
+  are `l n`-Lipschitz with `l n → L` have a convergent subsequence in `C(X, M)` along which the
+  constants still tend to `L`.
 * `TauCeti.isCompact_setOf_lipschitzWith_apply_eq`: for a proper target, uniformly Lipschitz
   maps with a common value at a fixed point form a compact set, with
   `TauCeti.isCompact_setOf_lipschitzWith_apply_eq_of_isCompact_closedBall` its interval form for
@@ -766,6 +772,22 @@ theorem isCompact_setOfPred_lipschitzWith {X Y : Type*} [PseudoEMetricSpace X]
     fun _ ↦ ⟨univ, isCompact_univ, fun _ ↦ mem_univ _⟩
   rw [Subtype.range_coe] at hrange
   exact hrange.of_isClosed_subset hA subset_closure
+
+/-- Between compact spaces, maps that are `l n`-Lipschitz with `l n → L` have a subsequence
+converging in `C(X, M)`, along which the constants still tend to `L`. No separate bound on the
+Lipschitz constants is needed: boundedness follows from convergence. -/
+theorem exists_tendsto_subseq_of_lipschitzWith_of_tendsto {X M : Type*} [PseudoEMetricSpace X]
+    [CompactSpace X] [PseudoEMetricSpace M] [CompactSpace M] {l : ℕ → ℝ≥0} {L : ℝ≥0}
+    (hl_tendsto : Tendsto l atTop (𝓝 L)) {q : ℕ → C(X, M)}
+    (hq_lip : ∀ n, LipschitzWith (l n) (q n)) :
+    ∃ (φ : ℕ → ℕ) (qlim : C(X, M)), StrictMono φ ∧
+      Tendsto (q ∘ φ) atTop (𝓝 qlim) ∧ Tendsto (fun k => l (φ k)) atTop (𝓝 L) := by
+  obtain ⟨B, hB⟩ := hl_tendsto.bddAbove_range
+  have hqC : ∀ n, LipschitzWith B (q n) := fun n => (hq_lip n).weaken (hB ⟨n, rfl⟩)
+  obtain ⟨qlim, -, φ, hφ, hconv⟩ :=
+    (isCompact_setOfPred_lipschitzWith (X := X) (Y := M) B).tendsto_subseq
+      (x := q) hqC
+  exact ⟨φ, qlim, hφ, hconv, hl_tendsto.comp hφ.tendsto_atTop⟩
 
 /-- Between compact spaces, the continuous maps that are `C`-Lipschitz and antilipschitz from an
 anchor point with constant `L` form, together with that point, a compact set. -/

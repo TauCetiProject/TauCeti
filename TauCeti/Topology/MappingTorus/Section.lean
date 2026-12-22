@@ -12,7 +12,7 @@ public import TauCeti.Topology.MappingTorus.Refl
 public import TauCeti.Topology.PathSpace.Seamed.Basic
 import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Instances.AddCircle.UnitInterval
-import TauCeti.Topology.MappingSpace.FreeLoop
+import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 
 /-!
 # Sections of a mapping torus and seamed paths

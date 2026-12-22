@@ -28,9 +28,19 @@ The file also records that cumulative variation only depends on the function on 
 `variationOnFromTo.comp_eq_of_antitoneOn` of Mathlib's `variationOnFromTo.comp_eq_of_monotoneOn`.
 Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 (`variationOnFromTo.eq_of_mem_lowerBounds`, `variationOnFromTo.eq_of_mem_upperBounds`).
+
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
+
+On the unit interval, the cumulative variation of a path at `1` is the `toReal` of its total
+variation (`TauCeti.variationOnFromTo_unitInterval_one`), and for a finite-length path it takes
+values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). For a finite-length path,
+`TauCeti.boundedVariationOn_Icc_unitInterval` records bounded variation on `[0, 1]` and
+`TauCeti.continuous_variationOnFromTo_unitInterval` proves that its cumulative variation is
+continuous. General continuity (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) is
+proved here; the image and arclength-factorization statements for ordered parameters are in
+`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -422,3 +432,58 @@ theorem strictMonoOn_variationOnFromTo_of_injOn_Ioo
     ((hconst ⟨hu, hxu.le, huy.le⟩).trans (hconst ⟨hv, (hxu.trans huv).le, hvy.le⟩).symm))
 
 end LocallyBoundedVariationOn
+
+namespace TauCeti
+
+open scoped unitInterval
+
+section UnitIntervalVariation
+
+variable {M : Type*} [PseudoEMetricSpace M]
+
+/-- The cumulative variation of a path at `1` is the `toReal` of its total variation. -/
+theorem variationOnFromTo_unitInterval_one {f : I → M} :
+    variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
+  rw [variationOnFromTo.eq_of_le f univ (by simp), ← unitInterval.univ_eq_Icc, inter_univ]
+
+/-- The cumulative variation of a finite-length path takes values between zero and its total
+length. -/
+theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
+    (hfin : eVariationOn f univ < ⊤) (t : I) :
+    variationOnFromTo f univ 0 t ∈ Icc 0 (eVariationOn f univ).toReal := by
+  have hbv : BoundedVariationOn f univ := ne_of_lt hfin
+  have hlbv := hbv.locallyBoundedVariationOn
+  have hv0 : variationOnFromTo f univ 0 0 = 0 := variationOnFromTo.self f univ 0
+  have hv1 : variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal :=
+    variationOnFromTo_unitInterval_one
+  have hvmono : MonotoneOn (variationOnFromTo f univ 0) univ :=
+    variationOnFromTo.monotoneOn hlbv (mem_univ 0)
+  constructor
+  · calc (0 : ℝ) = variationOnFromTo f univ 0 0 := hv0.symm
+      _ ≤ variationOnFromTo f univ 0 t :=
+        hvmono (mem_univ 0) (mem_univ t) unitInterval.nonneg'
+  · calc variationOnFromTo f univ 0 t ≤ variationOnFromTo f univ 0 1 :=
+        hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
+      _ = (eVariationOn f univ).toReal := hv1
+
+/-- A finite-length unit-interval path has bounded variation on `[0, 1]`. -/
+theorem boundedVariationOn_Icc_unitInterval {M : Type*} [PseudoEMetricSpace M]
+    {f : I → M} (hfin : eVariationOn f univ < ⊤) :
+    BoundedVariationOn f (Icc (0 : I) 1) := by
+  rw [← unitInterval.univ_eq_Icc]
+  exact ne_of_lt hfin
+
+/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
+theorem continuous_variationOnFromTo_unitInterval {M : Type*} [PseudoEMetricSpace M]
+    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
+  have hbv : BoundedVariationOn p univ := hfin.ne
+  have hcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
+    hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc (mem_univ 0) (subset_univ _)
+      p.continuous.continuousOn
+  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
+    simpa only [unitInterval.univ_eq_Icc] using hcont
+  simpa only [continuousOn_univ] using hcont'
+
+end UnitIntervalVariation
+
+end TauCeti
