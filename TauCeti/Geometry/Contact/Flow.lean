@@ -248,25 +248,16 @@ theorem IsContactForm.mpullback_flowOf_reebVectorField_apply [BoundarylessManifo
   have hy : (t, y) ∈ flowDomain β.reebVectorField :=
     (ψ.mem_flowDomain_apply_iff (by simp) hR).1 hx
   have hψ := ψ.mdifferentiable (by simp)
-  have hdα : MDifferentiableAt I I (flowOf α.reebVectorField t) (ψ y) :=
-    (contMDiffAt_flowOf_comp (n := 1) le_rfl hα1 contMDiffAt_const contMDiffAt_id
-      hx).mdifferentiableAt one_ne_zero
-  have hdβ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (flowOf β.reebVectorField t) y :=
-    (contMDiffAt_flowOf_comp (n := 1) le_rfl hβ1 contMDiffAt_const contMDiffAt_id
-      hy).mdifferentiableAt one_ne_zero
   -- The model of the copy is boundaryless, so the Reeb flow of `β` preserves `β`.
   have hβflow := hβ.isStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply
     (characteristicVectorField_mextDerivₗ β ▸ hy)
   rw [characteristicVectorField_mextDerivₗ] at hβflow
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  obtain ⟨w, hw⟩ := (ψ.isInvertible_mfderiv (by simp) (x := y)).bijective.surjective (v 0)
-  obtain rfl : v = ![mfderiv 𝓘(ℝ, E) I ψ y w] := by
-    funext i
-    fin_cases i
-    exact hw.symm
-  rw [← TauCeti.mpullback_apply_one, ← mpullback_comp_at (hψ y) hdα, ← hflow,
-    mpullback_comp_at hdβ (hψ _), ← SmoothForm.coe_mpullback ψ ψ.contMDiff α, hβflow]
-  exact SmoothForm.mpullback_apply_one ψ ψ.contMDiff α y w
+  -- Pullback along the diffeomorphism `ψ` is injective, so it is enough to compare after it.
+  refine (TauCeti.mpullback_apply_eq_mpullback_apply_iff
+    (ψ.isInvertible_mfderiv (by simp) (x := y)).surjective).mp ?_
+  rw [← mpullback_comp_at (hψ y) (mdifferentiableAt_flowOf_apply hα1 hx), ← hflow,
+    mpullback_comp_at (mdifferentiableAt_flowOf_apply hβ1 hy) (hψ _),
+    ← SmoothForm.coe_mpullback ψ ψ.contMDiff α, hβflow]
 
 /-- **The Reeb flow is strict.** The flow of the Reeb vector field of a contact form, when it is
 complete, consists of strict contactomorphisms. -/
