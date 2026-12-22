@@ -239,49 +239,20 @@ theorem existsUnique_twistedHomologyComplRestriction_interior_eq (hn : finrank �
         I.range_subtypeVal_interior ht
   have hbd : range ((↑) : I.boundary M → M) = (I.interior M)ᶜ := by
     rw [Subtype.range_coe, ModelWithCorners.compl_interior]
-  -- Classes along `Kₜ` are determined by their local images.
-  have hext {t : ℝ} (ht : 0 < t) {γ γ' : L.twistedLocalHomology (collarPart c t)ᶜ n}
-      (h : ∀ x (hx : x ∈ (collarPart c t)ᶜ),
-        L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n γ =
-          L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n γ') : γ = γ' :=
-    twistedLocalHomology_ext_of_subset_interior I L hn
-      (hc.isOpen_collarPart t).isClosed_compl.isCompact (hKI ht) h
-  have hglue {t : ℝ} (ht : 0 < t) :=
-    exists_twistedHomologyComplRestriction_compl_collarPart_eq I L hn hc hs (hKI ht)
-  -- Work at depth `1`, where `r : Hₙ(M, ∂M; L) ⟶ Hₙ(M, M ∖ K₁; L)` is an isomorphism.
-  set r := L.twistedHomologyComplRestriction (hKI one_pos) n
-  have := hc.isIso_twistedHomologyComplRestriction_compl_collarPart hbd one_pos L n
-  obtain ⟨β, hβ⟩ := hglue one_pos
-  refine ⟨inv r β, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
-  · -- The interior point `x` lies in `Kₜ` for some `t ≤ 1`.
-    obtain ⟨t, ht, hxt⟩ := hc.exists_notMem_collarPart (x := x.val) (by
-      rw [Subtype.range_coe, ← ModelWithCorners.compl_interior, mem_compl_iff, not_not]
-      exact x.property)
-    have hs₁ : 0 < min t 1 := lt_min ht one_pos
-    have hxs : x.val ∈ (collarPart c (min t 1))ᶜ :=
-      fun h ↦ hxt (collarPart_mono (min_le_left _ _) h)
-    have hK₁ : (collarPart c 1)ᶜ ⊆ (collarPart c (min t 1))ᶜ :=
-      compl_subset_compl.2 (collarPart_mono (min_le_right _ _))
-    obtain ⟨β', hβ'⟩ := hglue hs₁
-    -- The restriction `Hₙ(M, M ∖ Kₜ) ⟶ Hₙ(M, M ∖ K₁)` is an isomorphism, since both restrictions
-    -- from `Hₙ(M, ∂M)` are, and it carries both `β'` and the image of `inv r β` to `β`.
-    have hρ := L.twistedHomologyComplRestriction_comp hK₁ (hKI hs₁) n
-    have := hc.isIso_twistedHomologyComplRestriction_compl_collarPart hbd hs₁ L n
-    have := IsIso.of_isIso_fac_left hρ
-    have key : L.twistedHomologyComplRestriction (hKI hs₁) n (inv r β) = β' := by
-      refine ConcreteCategory.injective_of_mono_of_preservesPullback
-        (L.twistedHomologyComplRestriction hK₁ n) ?_
-      rw [← ConcreteCategory.comp_apply, hρ, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id,
-        ModuleCat.id_apply]
-      exact hext one_pos fun y hy ↦ by
-        rw [hβ y hy, twistedHomologyComplRestriction_comp_apply, hβ' y (hK₁ hy)]
-    rw [← twistedHomologyComplRestriction_comp_apply L (singleton_subset_iff.2 hxs) (hKI hs₁), key]
-    exact hβ' x hxs
-  · -- The image of `γ` in `Hₙ(M, M ∖ K₁)` has the local images of `β` along `K₁`.
-    have : r γ = β := hext one_pos fun y hy ↦ by
-      rw [hβ y hy, twistedHomologyComplRestriction_comp_apply]
-      exact hγ ⟨y, hKI one_pos hy⟩
-    rw [← this, ← ConcreteCategory.comp_apply, IsIso.hom_inv_id, ModuleCat.id_apply]
+  -- Glue along the complements `Kₜ` of the collars, where `Hₙ(M, ∂M; L) ⟶ Hₙ(M, M ∖ Kₜ; L)` is an
+  -- isomorphism and classes are determined by their local images.
+  exact hc.existsUnique_forall_eq_of_compl_collarPart I.range_subtypeVal_interior
+    (fun x ↦ L.twistedHomologyComplRestriction (singleton_subset_iff.2 x.property) n)
+    (fun t ht ↦ L.twistedHomologyComplRestriction (hKI ht) n)
+    (fun t x hx ↦ L.twistedHomologyComplRestriction (singleton_subset_iff.2 hx) n)
+    (fun t ht x hx γ ↦ twistedHomologyComplRestriction_comp_apply ..)
+    (fun t ht ↦ by
+      have := hc.isIso_twistedHomologyComplRestriction_compl_collarPart hbd ht L n
+      exact ConcreteCategory.bijective_of_isIso _)
+    (fun t ht _ _ h ↦ twistedLocalHomology_ext_of_subset_interior I L hn
+      (hc.isOpen_collarPart t).isClosed_compl.isCompact (hKI ht) fun y hy ↦ h ⟨y, hKI ht hy⟩ hy)
+    _ fun t ht ↦ (exists_twistedHomologyComplRestriction_compl_collarPart_eq I L hn hc hs
+      (hKI ht)).imp fun _ hβ x hx ↦ hβ x hx
 
 end Gluing
 
