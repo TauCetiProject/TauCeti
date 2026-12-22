@@ -283,16 +283,6 @@ theorem padicTwoOddity_mul (a b : ℚ_[2]ˣ) :
 
 /-! ### Square classes and isometries of diagonal forms -/
 
-/-- A function on a commutative group that is unchanged by multiplying by squares is constant on
-square classes: if `ab` is a square, then `f a = f b`. -/
-private theorem eq_of_isSquare_mul_of_mul_mul_self {G M : Type*} [CommGroup G] {f : G → M}
-    (hf : ∀ a s, f (a * (s * s)) = f a) {a b : G} (h : IsSquare (a * b)) : f a = f b := by
-  obtain ⟨c, hc⟩ := h
-  have hb : b = a * (c / a * (c / a)) := by
-    rw [div_mul_div_comm, ← hc]
-    simp
-  rw [hb, hf]
-
 /-- The decomposition `a s² = p ^ (α + 2β) (u v²)` of `a s²`, for `a = p ^ α u` and `s = p ^ β v`
 with `u` and `v` units of `ℤ_p`. -/
 private theorem coe_mul_mul_self_eq (a s : ℚ_[p]ˣ) :
@@ -320,7 +310,7 @@ private theorem padicExcess_mul_mul_self (a s : ℚ_[p]ˣ) :
 the same `p`-excess. -/
 theorem padicExcess_eq_of_isSquare_mul {a b : ℚ_[p]ˣ} (h : IsSquare (a * b)) :
     padicExcess p a = padicExcess p b :=
-  eq_of_isSquare_mul_of_mul_mul_self padicExcess_mul_mul_self h
+  h.apply_eq_of_mul_mul_self padicExcess_mul_mul_self
 
 /-- Multiplying by a square does not change the oddity: a unit of `ℤ_2` has square `1` modulo
 eight. -/
@@ -338,7 +328,7 @@ private theorem padicTwoOddity_mul_mul_self (a s : ℚ_[2]ˣ) :
 same oddity. -/
 theorem padicTwoOddity_eq_of_isSquare_mul {a b : ℚ_[2]ˣ} (h : IsSquare (a * b)) :
     padicTwoOddity a = padicTwoOddity b :=
-  eq_of_isSquare_mul_of_mul_mul_self padicTwoOddity_mul_mul_self h
+  h.apply_eq_of_mul_mul_self padicTwoOddity_mul_mul_self
 
 /-- **The `p`-excess of a diagonal form is an isometry invariant.** At an odd prime `p`, if the
 diagonal forms `⟨w i⟩` and `⟨w' k⟩` over `ℚ_p` are isometric, then
