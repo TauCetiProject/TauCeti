@@ -19,6 +19,9 @@ Mathlib indexes rows by roots, whereas `TauCeti.CartanRealization` indexes rows 
 Every minimal realization of a finite Cartan matrix `A` in our coroot-row convention agrees
 uniquely with the conversion of Mathlib's canonical realization of `A.transpose`.
 
+`Matrix.IsFiniteCartan.rowRealisation` is a realization over any commutative ring, for instance over
+`ℤ`, without the invertibility of the matrix that `Matrix.IsFiniteCartan.toRealisation` needs.
+
 The mathematical source is V. G. Kac, *Infinite-dimensional Lie algebras*, third edition,
 §1.1, Proposition 1.1, specialized to nonsingular matrices. The finite-type comparison uses
 Mathlib's `CartanMatrix.Realisation` and `Matrix.IsFiniteCartan.toRealisation`.
@@ -102,6 +105,38 @@ theorem toRealisation_pairing_apply (hAI : Invertible (A.map (Int.cast : ℤ →
     (hA.toRealisation hAI).pairing x y = (A.map (Int.cast : ℤ → K) *ᵥ y) ⬝ᵥ x := (rfl)
 
 end Projections
+
+section RowRealisation
+
+variable (R : Type*) [CommRing R] (hA : A.IsFiniteCartan)
+
+/-- The realisation of a finite Cartan matrix over any commutative ring `R` whose simple roots are
+the rows of the matrix and whose simple coroots are the standard coordinate vectors, paired by the
+dot product. Unlike `Matrix.IsFiniteCartan.toRealisation`, it does not need the matrix to be
+invertible over `R`; over `ℤ` this allows every finite type. -/
+noncomputable def rowRealisation : CartanMatrix.Realisation I R (I → R) (I → R) where
+  matrix := A
+  isCartan := hA
+  pairing := dotProductEquiv R I
+  isPerfPair := LinearEquiv.instIsPerfPair _
+  sRoot i j := A i j
+  sCoroot i := Pi.single i 1
+  pairingMatrix i j := by simp
+
+@[simp]
+theorem rowRealisation_matrix : (hA.rowRealisation R).matrix = A := (rfl)
+
+@[simp]
+theorem rowRealisation_sRoot (i j : I) : (hA.rowRealisation R).sRoot i j = A i j := (rfl)
+
+@[simp]
+theorem rowRealisation_sCoroot (i : I) : (hA.rowRealisation R).sCoroot i = Pi.single i 1 := (rfl)
+
+@[simp]
+theorem rowRealisation_pairing_apply (x y : I → R) :
+    (hA.rowRealisation R).pairing x y = x ⬝ᵥ y := (rfl)
+
+end RowRealisation
 
 variable [Field K] [CharZero K] (hA : A.IsFiniteCartan)
 

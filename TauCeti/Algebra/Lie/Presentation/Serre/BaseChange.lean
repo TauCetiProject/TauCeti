@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre
-import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
-import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 
 /-!
 # Base change of Serre's presentation
@@ -51,23 +49,10 @@ theorem one_tmul {L : Type*} [LieRing L] [LieAlgebra R L] {H E F : B → L}
     (hs : IsSerreSystem R CM H E F) (A : Type*) [CommRing A] [Algebra R A] :
     IsSerreSystem A CM (fun i ↦ (1 : A) ⊗ₜ[R] H i) (fun i ↦ (1 : A) ⊗ₜ[R] E i)
       (fun i ↦ (1 : A) ⊗ₜ[R] F i) := by
-  constructor
-  · intro i j
-    rw [ExtendScalars.bracket_tmul, hs.lie_H_H, tmul_zero]
-  · intro i
-    rw [ExtendScalars.bracket_tmul, hs.lie_E_F_self, mul_one]
-  · intro i j hij
-    rw [ExtendScalars.bracket_tmul, hs.lie_E_F_of_ne i j hij, tmul_zero]
-  · intro i j
-    rw [ExtendScalars.bracket_tmul, hs.lie_H_E, mul_one, tmul_zsmul]
-  · intro i j
-    rw [ExtendScalars.bracket_tmul, hs.lie_H_F, mul_one, tmul_neg, tmul_zsmul]
-  · intro i j
-    rw [ExtendScalars.bracket_tmul, mul_one, ExtendScalars.ad_pow_tmul, one_pow, mul_one,
-      hs.ad_pow_lie_E_E, tmul_zero]
-  · intro i j
-    rw [ExtendScalars.bracket_tmul, mul_one, ExtendScalars.ad_pow_tmul, one_pow, mul_one,
-      hs.ad_pow_lie_F_F, tmul_zero]
+  let ι : L →ₗ⁅R⁆ A ⊗[R] L :=
+    { TensorProduct.mk R A L 1 with
+      map_lie' := by simp [ExtendScalars.bracket_tmul] }
+  exact (hs.map ι).changeScalars
 
 end IsSerreSystem
 
