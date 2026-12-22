@@ -132,11 +132,18 @@ theorem isDPMorphism_map (f : A →+* B) (hf : I ≤ J.comap f) :
   isDPMorphism_mapOfMem p f (I := I)
     (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx))
 
+/-- The identity on the base induces the identity on the completed envelope. -/
+@[simp]
+theorem mapOfMem_id
+    (h : ∀ x ∈ I, algebraMap A D (RingHom.id A x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p I) :
+    mapOfMem p (RingHom.id A) (I := I) (J := I) h = RingHom.id Dhat := by
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p (isSMulRegular_natCast p I)
+  simp
+
 @[simp]
 theorem map_id :
     map p (RingHom.id A) (I := I) (J := I) (by simp) = RingHom.id Dhat := by
-  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p (isSMulRegular_natCast p I)
-  simp
+  rw [map, mapOfMem_id]
 
 /-- Maps carrying the source ideal into the target PD ideal compose after completion. -/
 theorem mapOfMem_comp (f : A →+* B) (g : B →+* C)
