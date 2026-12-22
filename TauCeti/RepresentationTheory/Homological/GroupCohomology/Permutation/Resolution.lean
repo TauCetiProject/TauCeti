@@ -50,12 +50,16 @@ theorem isZero_H1_kernel_of_surjective_invariantsFunctor_map [Finite G] [IsAddTo
     (hf : ∀ H : Subgroup G,
       Function.Surjective ((invariantsFunctor k H).map ((resFunctor H.subtype).map f)))
     (H : Subgroup G) : IsZero (groupCohomology (res H.subtype (kernel f)) 1) := by
-  have := epi_of_surjective_invariantsFunctor_map f (hf ⊥)
+  have := epi_of_surjective_invariantsFunctor_bot_map f (hf ⊥)
   have hS : (ShortComplex.mk (kernel.ι f) f (kernel.condition f)).ShortExact :=
     { exact := ShortComplex.exact_kernel f }
+  have h₂ : IsZero (groupCohomology (res H.subtype (ofMulAction k G X)) 1) := by
+    have h : res H.subtype (ofMulAction k G X) = ofMulAction k H X :=
+      congrArg Rep.of (Representation.ofMulAction_comp_subtype H)
+    rw [h]
+    exact TauCeti.groupCohomology.isZero_H1_ofMulAction
   exact TauCeti.groupCohomology.isZero_H1_of_surjective_invariantsFunctor_map
-    ((shortExact_res H.subtype).2 hS) (hf H)
-    (TauCeti.groupCohomology.isZero_H1_ofMulAction (G := H))
+    ((shortExact_res H.subtype).2 hS) (hf H) h₂
 
 variable [Finite G]
 
