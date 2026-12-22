@@ -75,9 +75,13 @@ universe t
 /-- Objects `Δ(λ)` with simple head `L(λ)` and `∇(λ)` with simple socle `L(λ)`, all of whose other
 composition factors are `L(ν)` with `ν < λ`.
 
-This is weaker than a highest weight category in the sense of Cline, Parshall and Scott: the
-vanishing of `Ext¹(Δ(λ), ∇(μ))` and the existence of projective or injective objects are not
-assumed, and there can be simple objects that are not isomorphic to any `L(λ)`. -/
+This differs from a highest weight category in the sense of Cline, Parshall and Scott, and neither
+notion contains the other. Their definition asks that every simple object is isomorphic to some
+`L(λ)`, that the poset is interval-finite, and that `L(λ)` has an injective envelope with a
+filtration by `∇(λ)` and objects `∇(μ)` with `μ > λ`. None of this is assumed here, and neither is
+the vanishing of `Ext¹(Δ(λ), ∇(μ))`. On the other hand, here `Δ(λ)` is part of the data, and `Δ(λ)`
+and `∇(λ)` have finite length. Their definition gives only the objects `∇(λ)`, which can have
+infinite length. -/
 structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
     [PartialOrder Λ] where
   /-- The simple object `L(λ)`. -/
@@ -150,11 +154,13 @@ noncomputable def ofSimple (L : Λ → C) [∀ lam, Simple (L lam)]
 
 /-! ### Labels -/
 
+/-- An object with labels in `S` has labels in every larger set `T`. -/
 theorem hasLabelsIn_mono (h : S ⊆ T) : H.HasLabelsIn S ≤ H.HasLabelsIn T :=
   ExactStructure.hasFiniteFlag_monotone _ fun _ hX => by
     obtain ⟨nu, hnu, e⟩ := (ObjectProperty.isoClosure_ofObj_subtype_iff _).mp hX
     exact (ObjectProperty.isoClosure_ofObj_subtype_iff _).mpr ⟨nu, h hnu, e⟩
 
+/-- The object `L(λ)` has labels in every set that contains `λ`. -/
 theorem hasLabelsIn_simple (h : lam ∈ S) : H.HasLabelsIn S (H.simple lam) :=
   ExactStructure.hasFiniteFlag.of_label _ (fun nu : S => H.simple nu) ⟨lam, h⟩
 
