@@ -9,6 +9,9 @@ public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
 # Framed continuous representations
@@ -49,6 +52,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
 * `TauCeti.ContinuousRep.det_ofFramed`: `det (ofFramed ρ) = det ∘ ρ`.
+* `TauCeti.ContinuousRep.charpoly_ofFramed_framedMap_apply`: the characteristic polynomials of a
+  coefficient change are the images of those of the matrices.
 
 ## References
 
@@ -216,6 +221,14 @@ theorem framedMap_framedMap {C : Type*} [CommRing C] [TopologicalSpace C]
     framedMap f' hf' (framedMap f hf ρ) = framedMap (f'.comp f) (hf'.comp hf) ρ :=
   ContinuousMonoidHom.ext fun g =>
     (DFunLike.congr_fun (Matrix.GeneralLinearGroup.map_comp f f') (ρ g)).symm
+
+omit [IsTopologicalRing A] in
+/-- The characteristic polynomial of `g` on a coefficient change of a framed representation is the
+image of the characteristic polynomial of the matrix `ρ g`. -/
+theorem charpoly_ofFramed_framedMap_apply (f : A →+* B) (hf : Continuous f) (ρ : Γ →ₜ* GL n A)
+    (g : Γ) : (ofFramed (framedMap f hf ρ) g).charpoly = (ρ g : Matrix n n A).charpoly.map f := by
+  rw [ofFramed_apply_eq_toLin', coe_framedMap_apply, Matrix.toLin'_apply',
+    Matrix.charpoly_mulVecLin, Matrix.charpoly_map]
 
 end Map
 

@@ -28,8 +28,6 @@ The semisimplification is needed: `(1 a; 0 1)` on `ℚ_ℓ²` has the models `�
 
 ## Main results
 
-* `TauCeti.GaloisLattice.IntegralModel.charpoly_toContinuousRep_apply`: `g` has the same
-  characteristic polynomial on `Λ` and on the representation.
 * `TauCeti.GaloisLattice.IntegralModel.charpoly_residualSS_apply`,
   `TauCeti.GaloisLattice.IntegralModel.det_residualSS_apply`: characteristic polynomials and
   determinants.
@@ -52,28 +50,6 @@ open IsLocalRing Polynomial
 open scoped MonoidAlgebra TensorProduct
 
 namespace TauCeti.GaloisLattice.IntegralModel
-
-section Charpoly
-
-variable {Γ O E V : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing O] [Field E] [Algebra O E]
-  [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V] [TopologicalSpace V]
-  [FiniteDimensional E V] {ρ : ContinuousRep Γ E V} (Λ : IntegralModel O ρ)
-  [Module.Free O Λ.lattice]
-
-/-- The characteristic polynomial of `ρ g` is the image of that of the action of `g` on an
-integral model. -/
-theorem charpoly_toContinuousRep_apply (g : Γ) :
-    (Λ.toContinuousRep g).charpoly.map (algebraMap O E) = (ρ g).charpoly := by
-  rw [← LinearMap.charpoly_baseChange,
-    ← LinearEquiv.charpoly_conj (Submodule.rationalizationEquiv (K := E) Λ.lattice)]
-  congr 1
-  refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨x, rfl⟩ := (Submodule.rationalizationEquiv (K := E) Λ.lattice).surjective v
-  induction x using TensorProduct.inductionOn with
-  | tmul a x => simp [LinearEquiv.conj_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
-
-end Charpoly
 
 variable {Γ O E V : Type*} [Monoid Γ] [TopologicalSpace Γ] [CommRing O] [IsLocalRing O]
   [TopologicalSpace O] [Field E] [Algebra O E]
@@ -163,7 +139,7 @@ theorem nonempty_iso_residualSS_of_charpoly_eq {V' : Type*} [AddCommGroup V'] [M
   rw [ContinuousRep.charpoly_reduction_apply, ContinuousRep.charpoly_reduction_apply]
   congr 1
   refine map_injective _ (FaithfulSMul.algebraMap_injective O E) ?_
-  rw [charpoly_toContinuousRep_apply, charpoly_toContinuousRep_apply, h]
+  rw [map_charpoly_toContinuousRep_apply, map_charpoly_toContinuousRep_apply, h]
 
 /-- **The semisimplified reduction does not depend on the lattice.** Two integral models over `O`
 of one representation have isomorphic semisimplified reductions. -/

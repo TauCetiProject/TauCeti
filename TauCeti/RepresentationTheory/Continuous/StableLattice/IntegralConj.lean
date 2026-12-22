@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRingAlgebra
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Framed
 public import TauCeti.RepresentationTheory.Continuous.StableLattice.CoeffRing
 

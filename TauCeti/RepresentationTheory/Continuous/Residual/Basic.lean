@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRingAlgebra
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.Reduction
 public import TauCeti.RepresentationTheory.Continuous.StableLattice.IntegralConj
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
+import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly
-import TauCeti.RepresentationTheory.Continuous.ResidualDescent
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Charpoly.Twist
+import TauCeti.RepresentationTheory.Continuous.Residual.Descent
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -69,7 +69,7 @@ public section
 noncomputable section
 
 open Filter IsLocalRing Module Polynomial Valued
-open scoped Kronecker TensorProduct
+open scoped TensorProduct
 
 namespace TauCeti.ContinuousRep
 
@@ -77,47 +77,6 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {ℓ : ℕ} [Fact ℓ.Pri
   [TopologicalSpace 𝓀[PadicAlgCl ℓ]] [DiscreteTopology 𝓀[PadicAlgCl ℓ]]
   {V : Type*} [AddCommGroup V] [Module (PadicAlgCl ℓ) V] [FiniteDimensional (PadicAlgCl ℓ) V]
   [TopologicalSpace V] [IsModuleTopology (PadicAlgCl ℓ) V]
-
-/-- The characteristic polynomials of a coefficient change of a framed representation. -/
-private theorem charpoly_ofFramed_framedMap_apply {A B n : Type*} [Fintype n] [DecidableEq n]
-    [CommRing A] [TopologicalSpace A] [CommRing B] [TopologicalSpace B]
-    [IsTopologicalRing B] {f : A →+* B} (hf : Continuous f) (u : Γ →ₜ* GL n A) (g : Γ) :
-    (ofFramed (framedMap f hf u) g).charpoly = (u g).val.charpoly.map f := by
-  rw [ofFramed_apply_eq_toLin', coe_framedMap_apply, Matrix.toLin'_apply',
-    Matrix.charpoly_mulVecLin, Matrix.charpoly_map]
-
-/-- The characteristic polynomials of a tensor product, from polynomials over `S` lifting those of
-the two factors. -/
-private theorem charpoly_tprod_apply_eq_map {S A M N : Type*} [CommRing S] [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [AddCommGroup M] [Module A M] [Module.Free A M]
-    [Module.Finite A M] [TopologicalSpace M] [IsModuleTopology A M] [AddCommGroup N] [Module A N]
-    [Module.Free A N] [Module.Finite A N] [TopologicalSpace N] [IsModuleTopology A N]
-    [TopologicalSpace (M ⊗[A] N)] [IsModuleTopology A (M ⊗[A] N)] {ρ : ContinuousRep Γ A M}
-    {σ : ContinuousRep Γ A N} {g : Γ} {f : S →+* A} {p q : S[X]} (hp : p.Monic) (hq : q.Monic)
-    (hρ : (ρ g).charpoly = p.map f) (hσ : (σ g).charpoly = q.map f) :
-    (ρ.tprod σ g).charpoly = (p.companion ⊗ₖ q.companion).charpoly.map f := by
-  classical
-  let b := Module.Free.chooseBasis A M
-  let c := Module.Free.chooseBasis A N
-  rw [← LinearMap.charpoly_toMatrix _ b] at hρ
-  rw [← LinearMap.charpoly_toMatrix _ c] at hσ
-  rw [← coe_toRepresentation, toRepresentation_tprod, Representation.tprod_apply,
-    ← LinearMap.charpoly_toMatrix _ (b.tensorProduct c), TensorProduct.toMatrix_map]
-  exact Matrix.charpoly_kronecker_eq_map_companion f hp hq hρ hσ
-
-/-- The characteristic polynomials of a twist, from a polynomial `p` over `S` lifting that of the
-representation and a lift `a` of the value of the character. -/
-private theorem charpoly_twist_apply_eq_map {S A M : Type*} [CommRing S] [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [AddCommGroup M] [Module A M] [Module.Free A M]
-    [Module.Finite A M] [TopologicalSpace M] [IsModuleTopology A M] [ContinuousSMul A M]
-    {ρ : ContinuousRep Γ A M} {χ : Γ →ₜ* Aˣ} {g : Γ} {f : S →+* A} {p : S[X]} {a : S}
-    (hp : p.Monic) (hρ : (ρ g).charpoly = p.map f) (ha : f a = χ g) :
-    (ρ.twist χ g).charpoly = (p.companion ⊗ₖ (X - C a).companion).charpoly.map f := by
-  let _ : TopologicalSpace (M ⊗[A] A) := moduleTopology A _
-  have : IsModuleTopology A (M ⊗[A] A) := ⟨rfl⟩
-  rw [← (tprodOfCharacterIsoTwist ρ χ).charpoly_apply_eq]
-  exact charpoly_tprod_apply_eq_map hp (monic_X_sub_C a) hρ
-    (by rw [charpoly_ofCharacter_apply, ← ha, Polynomial.map_sub, map_X, map_C])
 
 section Definition
 
@@ -182,18 +141,6 @@ end Definition
 
 section Charpoly
 
-omit [TopologicalSpace 𝓀[PadicAlgCl ℓ]] [DiscreteTopology 𝓀[PadicAlgCl ℓ]] in
-/-- If a polynomial `r` over a coefficient ring and a polynomial `q` over the valuation ring of
-`PadicAlgCl ℓ` agree over `PadicAlgCl ℓ`, then they have the same reduction. -/
-private theorem map_residueField_eq_map_residue {O : PadicAlgCl.CoeffRing ℓ} {r : O.val[X]}
-    {q : 𝒪[PadicAlgCl ℓ][X]} (h : q.map (algebraMap 𝒪[PadicAlgCl ℓ] (PadicAlgCl ℓ)) =
-      r.map (algebraMap O.val (PadicAlgCl ℓ))) :
-    r.map (algebraMap O.val 𝓀[PadicAlgCl ℓ]) = q.map (residue 𝒪[PadicAlgCl ℓ]) := by
-  have h : q = r.map (algebraMap O.val 𝒪[PadicAlgCl ℓ]) := by
-    refine map_injective _ (IsFractionRing.injective 𝒪[PadicAlgCl ℓ] (PadicAlgCl ℓ)) ?_
-    rw [h, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
-  rw [h, Polynomial.map_map, ← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
-
 variable [IsTopologicalGroup Γ] [CompactSpace Γ]
 
 omit [TopologicalSpace 𝓀[PadicAlgCl ℓ]] [DiscreteTopology 𝓀[PadicAlgCl ℓ]] in
@@ -219,7 +166,7 @@ theorem charpoly_residual_apply (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) {g : 
   obtain ⟨O, u, ⟨e⟩, ⟨e'⟩⟩ := ρ.exists_iso_residual
   rw [← e.charpoly_apply_eq, charpoly_ofFramed_framedMap_apply] at hq
   rw [e'.charpoly_apply_eq, charpoly_semisimplification_apply, charpoly_ofFramed_framedMap_apply,
-    map_residueField_eq_map_residue hq]
+    PadicAlgCl.CoeffRing.map_residueField_eq_map_residue hq]
 
 /-- **Determinants of the residual representation.** If `a` in the valuation ring of `PadicAlgCl ℓ`
 is the determinant of `ρ g`, then the determinant of `ρ.residual g` is the residue of `a`. -/
@@ -230,8 +177,7 @@ theorem det_residual_apply (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) {g : Γ} {
   have h : a = (-1) ^ finrank (PadicAlgCl ℓ) V * q.coeff 0 := by
     refine Subtype.ext (ha.trans ?_)
     rw [LinearMap.det_eq_sign_charpoly_coeff, ← hq, coeff_map]
-    push_cast
-    rfl
+    simp [Algebra.algebraMap_ofSubsemiring_apply]
   rw [LinearMap.det_eq_sign_charpoly_coeff, ρ.charpoly_residual_apply hq, coeff_map, h,
     finrank_fin_fun, map_mul, map_pow, map_neg, map_one]
 
@@ -276,7 +222,7 @@ theorem nonempty_iso_residual_of_iso_baseChange (ρ : ContinuousRep Γ (PadicAlg
     Nonempty (Iso ρ.residual (τ.baseChange 𝓀[PadicAlgCl ℓ]).semisimplification) := by
   refine (nonempty_iso_residual_semisimplification_iff _ _).2 fun g q hq ↦ ?_
   rw [← e.charpoly_apply_eq, charpoly_baseChange_apply] at hq
-  rw [charpoly_baseChange_apply, map_residueField_eq_map_residue hq]
+  rw [charpoly_baseChange_apply, PadicAlgCl.CoeffRing.map_residueField_eq_map_residue hq]
 
 /-- **The residual representation through the finite residue field.** If `ρ` is the extension of
 scalars of a representation `τ` over a coefficient ring `O` with residue field `k`, then
@@ -300,7 +246,7 @@ theorem nonempty_iso_residual_semisimplification_baseChange_reduction
   refine (nonempty_iso_residual_semisimplification_iff _ _).2 fun g q hq ↦ ?_
   rw [← e.charpoly_apply_eq, charpoly_baseChange_apply] at hq
   rw [charpoly_baseChange_apply, charpoly_baseChange_apply, Polynomial.map_map,
-    ← IsScalarTower.algebraMap_eq, map_residueField_eq_map_residue hq]
+    ← IsScalarTower.algebraMap_eq, PadicAlgCl.CoeffRing.map_residueField_eq_map_residue hq]
 
 end Charpoly
 
@@ -348,9 +294,8 @@ theorem nonempty_iso_residual_ofCharacter {χ : Γ →ₜ* (PadicAlgCl ℓ)ˣ}
   obtain ⟨a, ha, ha'⟩ := h g
   rw [charpoly_residual_apply (q := X - C a) _ ?_, charpoly_ofCharacter_apply, ← ha']
   · simp
-  · rw [charpoly_ofCharacter_apply, ← ha, Polynomial.map_sub, map_X, map_C]
-    -- The structure map of the subring `𝒪[PadicAlgCl ℓ]` is the coercion.
-    rfl
+  · rw [charpoly_ofCharacter_apply, ← ha, Polynomial.map_sub, map_X, map_C,
+      Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- **Direct sums.** `residual (V ⊕ W) ≅ residual V ⊕ residual W`. -/
 theorem nonempty_iso_residual_prod (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
@@ -398,15 +343,16 @@ theorem nonempty_iso_residual_tprod [TopologicalSpace (V ⊗[PadicAlgCl ℓ] W)]
   refine nonempty_iso_of_charpoly_eq _ _ fun g ↦ ?_
   obtain ⟨p, hpm, hp⟩ := ρ.exists_map_eq_charpoly g
   obtain ⟨q, hqm, hq⟩ := σ.exists_map_eq_charpoly g
-  rw [charpoly_semisimplification_apply, charpoly_tprod_apply_eq_map hpm hqm
-    (ρ.charpoly_residual_apply hp) (σ.charpoly_residual_apply hq)]
-  exact charpoly_residual_apply _ (charpoly_tprod_apply_eq_map hpm hqm hp.symm hq.symm).symm
+  rw [charpoly_semisimplification_apply, tprod_apply,
+    LinearMap.charpoly_tensorProduct_eq_map_companion _ hpm hqm (ρ.charpoly_residual_apply hp)
+      (σ.charpoly_residual_apply hq)]
+  exact charpoly_residual_apply _ (by
+    rw [tprod_apply, LinearMap.charpoly_tensorProduct_eq_map_companion _ hpm hqm hp.symm hq.symm])
 
 /-- **Twists.** `residual (V(χ)) ≅ (residual V)(ψ)` for the character `ψ` such that `ψ g` is the
 residue of `χ g`. -/
-theorem nonempty_iso_residual_twist [ContinuousSMul (PadicAlgCl ℓ) V]
-    (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) {χ : Γ →ₜ* (PadicAlgCl ℓ)ˣ}
-    {ψ : Γ →ₜ* 𝓀[PadicAlgCl ℓ]ˣ} (h : ∀ g, ∃ a : 𝒪[PadicAlgCl ℓ],
+theorem nonempty_iso_residual_twist (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
+    {χ : Γ →ₜ* (PadicAlgCl ℓ)ˣ} {ψ : Γ →ₜ* 𝓀[PadicAlgCl ℓ]ˣ} (h : ∀ g, ∃ a : 𝒪[PadicAlgCl ℓ],
       (a : PadicAlgCl ℓ) = χ g ∧ residue 𝒪[PadicAlgCl ℓ] a = ψ g) :
     Nonempty (Iso (ρ.twist χ).residual (ρ.residual.twist ψ)) := by
   have : (ρ.residual.twist ψ).toRepresentation.IsSemisimpleRepresentation := by
@@ -415,8 +361,11 @@ theorem nonempty_iso_residual_twist [ContinuousSMul (PadicAlgCl ℓ) V]
   refine nonempty_iso_of_charpoly_eq _ _ fun g ↦ ?_
   obtain ⟨p, hpm, hp⟩ := ρ.exists_map_eq_charpoly g
   obtain ⟨a, ha, ha'⟩ := h g
-  rw [charpoly_twist_apply_eq_map hpm (ρ.charpoly_residual_apply hp) ha']
-  exact charpoly_residual_apply _ (charpoly_twist_apply_eq_map hpm hp.symm ha).symm
+  rw [charpoly_twist_apply, ρ.charpoly_residual_apply hp, ← ha',
+    ← map_scaleRoots _ _ _ (by simp [hpm.leadingCoeff])]
+  refine charpoly_residual_apply _ ?_
+  rw [charpoly_twist_apply, ← hp, ← ha, ← Algebra.algebraMap_ofSubsemiring_apply,
+    map_scaleRoots _ _ _ (by simp [hpm.leadingCoeff])]
 
 /-- **Restriction.** `residual (Res V) ≅ (Res (residual V))^ss` along a continuous homomorphism of
 compact groups, for instance the inclusion of a closed subgroup. The outer semisimplification is
