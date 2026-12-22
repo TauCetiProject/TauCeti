@@ -398,6 +398,51 @@ noncomputable def append (g : dgCycles R (x.obj (Fin.last n)) Z) : Simplex R C (
   (x.map (σ (Fin.last n)).toOrderHom).postcompLast
     (dgNerve.cycleOfEq x.last_obj_map_σ g)
 
+/-- The last object of an appended simplex is the target of the closed morphism. -/
+@[simp]
+theorem append_obj_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
+    (x.append g).obj (Fin.last (n + 1)) = Z := by
+  rw [append, postcompLast_obj_last]
+
+/-- The earlier objects of an appended simplex are those of the original simplex. -/
+@[simp]
+theorem append_obj_castSucc (g : dgCycles R (x.obj (Fin.last n)) Z) (i : Fin (n + 1)) :
+    (x.append g).obj i.castSucc = x.obj i := by
+  rw [append, postcompLast_obj_of_ne _ _ (Fin.castSucc_ne_last i), map_obj, Function.comp_apply]
+  -- The toOrderHom of a codegeneracy is predAbove.
+  exact congrArg x.obj Fin.predAbove_last_castSucc
+
+-- Coherences of the last degeneracy whose interior avoids the repeated vertex.
+private theorem map_σ_last_coh {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
+    (hS : S ⊆ Ioo i (Fin.last n)) (hd : d + #S = 0)
+    (hS' : S.map Fin.castSuccEmb ⊆ Ioo i.castSucc (Fin.last (n + 1)))
+    (hd' : d + #(S.map Fin.castSuccEmb) = 0) :
+    (x.map (σ (Fin.last n)).toOrderHom).coh i.castSucc (Fin.last (n + 1))
+      (S.map Fin.castSuccEmb) d (Fin.le_last _) hS' hd' ≍
+        x.coh i (Fin.last n) S d (Fin.le_last _) hS hd := by
+  let α := (σ (Fin.last n)).toOrderHom
+  -- The toOrderHom of a codegeneracy is predAbove.
+  have hα (j : Fin (n + 1)) : α j.castSucc = j := Fin.predAbove_last_castSucc
+  have hl : α (Fin.last (n + 1)) = Fin.last n := Fin.predAbove_right_last
+  have himg : (S.map Fin.castSuccEmb).image α = S := by
+    rw [map_eq_image, image_image]
+    exact (image_congr fun j _ ↦ hα j).trans image_id
+  rw [map_coh, mapCoh_eq_coh _ _ ⟨by rw [himg, card_map], by rwa [himg, hα, hl]⟩]
+  exact x.coh_heq (hα i) hl himg
+
+/-- Coherences of an appended simplex ending at the new vertex, whose interior avoids the old last
+vertex, are the coherences ending at the old last vertex composed with the closed morphism. -/
+theorem append_coh_last (g : dgCycles R (x.obj (Fin.last n)) Z)
+    {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
+    (hS : S ⊆ Ioo i (Fin.last n)) (hd : d + #S = 0) :
+    (x.append g).coh i.castSucc (Fin.last (n + 1)) (S.map Fin.castSuccEmb) d (Fin.le_last _)
+        (Fin.map_castSuccEmb_Ioi i ▸ map_subset_map.2 (hS.trans Ioo_subset_Ioi_self))
+        (by rwa [card_map]) ≍
+      dgComp R (x.coh i (Fin.last n) S d (Fin.le_last _) hS hd) g.val (add_zero d) :=
+  (postcompLast_coh_last _ _ (Fin.castSucc_lt_last i) _ _).trans
+    (dgComp_heq (congrArg x.obj Fin.predAbove_last_castSucc) x.last_obj_map_σ rfl
+      (x.map_σ_last_coh hS hd _ _) (dgNerve.cycleOfEq_val_heq _ g) (add_zero d))
+
 /-- An appended simplex has zero coherence whenever the old last vertex is interior and
 the new vertex is the endpoint. -/
 theorem append_coh_eq_zero (g : dgCycles R (x.obj (Fin.last n)) Z)
@@ -479,14 +524,6 @@ theorem append_map {m : ℕ} (g : dgCycles R (x.obj (Fin.last n)) Z)
     (postcompLast_congr _ h ((dgNerve.cycleOfEq_val_heq _ g').trans
       (dgNerve.cycleOfEq_val_heq _ g').symm))
 
--- Repeating the last vertex contributes an identity coherence on the final edge.
-private theorem lastDegeneracy_coh (x : Simplex R C n) :
-    (x.map (σ (Fin.last n)).toOrderHom).coh (Fin.last n).castSucc (Fin.last (n + 1)) ∅ 0
-      (Fin.le_last _) (empty_subset _) (by simp) ≍ dgId R (x.obj (Fin.last n)) := by
-  rw [map_coh, mapCoh_eq_coh _ _ (by simp)]
-  exact (x.coh_heq (d := 0) Fin.predAbove_last_castSucc Fin.predAbove_right_last
-    (image_empty (⇑(σ (Fin.last n)).toOrderHom))).trans (heq_of_eq (x.coh_self _))
-
 /-- The final edge of an appended simplex is the given closed morphism. -/
 @[simp]
 theorem append_map_lastEdge (g : dgCycles R (x.obj (Fin.last n)) Z) :
@@ -495,19 +532,16 @@ theorem append_map_lastEdge (g : dgCycles R (x.obj (Fin.last n)) Z) :
   have ha : α 0 = (Fin.last n).castSucc := mkOfSucc_homToOrderHom_zero _
   have hb : α 1 = Fin.last (n + 1) :=
     (mkOfSucc_homToOrderHom_one _).trans (Fin.succ_last _)
-  let y := x.map (σ (Fin.last n)).toOrderHom
-  let g' := dgNerve.cycleOfEq x.last_obj_map_σ g
   have hobj : ((x.append g).map α).obj = (edge g).obj := by
     funext i
     fin_cases i
     · -- The first object of the restricted edge is the old last vertex.
       change (x.append g).obj (α 0) = (edge g).obj 0
-      rw [ha, append, postcompLast_obj_of_ne _ _
-        (Fin.castSucc_ne_last _), map_obj, Function.comp_apply, edge_obj]
-      exact congrArg x.obj Fin.predAbove_last_castSucc
+      rw [ha, append_obj_castSucc, edge_obj]
+      rfl
     · -- The second object of the restricted edge is the appended vertex.
       change (x.append g).obj (α 1) = (edge g).obj 1
-      rw [hb, append, postcompLast_obj_last, edge_obj]
+      rw [hb, append_obj_last, edge_obj]
       rfl
   obtain ⟨f, hf⟩ := Simplex.exists_edge_eq ((x.append g).map α)
     (by rw [congrFun hobj 0, edge_obj]) (by rw [congrFun hobj 1, edge_obj])
@@ -523,15 +557,10 @@ theorem append_map_lastEdge (g : dgCycles R (x.obj (Fin.last n)) Z) :
     (h₁ := α.monotone (by decide)) (h₂ := by simp) (h₃ := by simp)
     (h₁' := Fin.le_last _) (h₂' := empty_subset _) (h₃' := by simp)
   refine hcoh.trans ?_
-  have hp := y.postcompLast_coh_last g' (Fin.castSucc_lt_last (Fin.last n))
-    (empty_subset _) (by simp : (0 : ℤ) + #(∅ : Finset (Fin (n + 2))) = 0)
-  apply hp.trans
-  have hy₀ : y.obj (Fin.last n).castSucc = x.obj (Fin.last n) :=
-    congrArg x.obj Fin.predAbove_last_castSucc
-  have hy₁ : y.obj (Fin.last (n + 1)) = x.obj (Fin.last n) := x.last_obj_map_σ
-  have hc := lastDegeneracy_coh x
-  exact (dgComp_heq hy₀ hy₁ rfl hc (dgNerve.cycleOfEq_val_heq _ g) (add_zero 0)).trans
-    (heq_of_eq (dgId_dgComp R _))
+  -- This is the last-column formula for the identity coherence at the old last vertex.
+  have hp := x.append_coh_last g (i := Fin.last n) (S := ∅) (d := 0) (empty_subset _) (by simp)
+  rw [coh_self, dgId_dgComp] at hp
+  exact hp
 
 end TauCeti.DGNerve.Simplex
 

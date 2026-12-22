@@ -47,6 +47,7 @@ theorem dgHom_zero_heq_zero {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y'
   rfl
 
 /-- Transport along object equalities commutes with the dg differential. -/
+@[simp]
 theorem dgDifferential_dgCast {X X' Y Y' : C} {d : ℤ} (hX : X = X') (hY : Y = Y')
     (f : DGHom R d X Y) :
     dgDifferential R d (dgCast hX hY rfl f) = dgCast hX hY rfl (dgDifferential R d f) := by
@@ -59,6 +60,7 @@ theorem dgCast_rfl {X Y : C} {d : ℤ} (f : DGHom R d X Y) : dgCast rfl rfl rfl 
   (rfl)
 
 /-- Transport of the objects commutes with composition of homogeneous morphisms. -/
+@[simp]
 theorem dgComp_dgCast {X X' Y Y' Z Z' : C} {p q r : ℤ} (hX : X = X') (hY : Y = Y')
     (hZ : Z = Z') (f : DGHom R p X Y) (g : DGHom R q Y Z) (h : p + q = r) :
     dgComp R (dgCast hX hY rfl f) (dgCast hY hZ rfl g) h =
@@ -75,6 +77,7 @@ theorem dgComp_heq {X X' Y Y' Z Z' : C} {p q r : ℤ} (hX : X = X') (hY : Y = Y'
   rw [eq_of_heq hf, eq_of_heq hg]
 
 /-- Two successive transports are the transport along the composite equalities. -/
+@[simp]
 theorem dgCast_dgCast {X X' X'' Y Y' Y'' : C} {d d' d'' : ℤ} (hX : X = X')
     (hY : Y = Y') (hd : d = d') (hX' : X' = X'') (hY' : Y' = Y'') (hd' : d' = d'')
     (f : DGHom R d X Y) :
