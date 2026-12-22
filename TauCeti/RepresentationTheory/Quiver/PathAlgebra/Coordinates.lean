@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
-import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 
 /-!
 # Restricting path coordinates
@@ -62,18 +62,33 @@ end Coordinates
 variable {k : Type w} [Ring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
   {s : Set (Quiver.TotalPath Q)} (h : LinearMap.ker (pathCoords k s) = I.restrictScalars k)
 
+include h in
+private theorem span_image_compl_eq :
+    Submodule.span k (pathAlgebraBasis k Q '' sᶜ) = I.restrictScalars k := by
+  rw [← h]
+  ext x
+  rw [Module.Basis.mem_span_image, mem_ker_pathCoords_iff]
+  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
+
 /-- The selected paths give a basis of the quotient by the kernel of coordinate restriction. -/
 noncomputable def pathQuotientBasis : Module.Basis s k (pathAlgebra k Q ⧸ I) :=
-  Module.Basis.ofRepr <|
-    (I.mkQ.restrictScalars k).equivOfSurjectiveOfKerEq (pathCoords k s)
-      I.mkQ_surjective (pathCoords_surjective k s)
-      (by rw [LinearMap.ker_restrictScalars, Submodule.ker_mkQ, h])
+  (((pathAlgebraBasis k Q).quotientSpanImage sᶜ).reindex (Set.equivOfEq (compl_compl s))).map
+    (Submodule.quotEquivOfEq _ _ (span_image_compl_eq h) ≪≫ₗ
+      Submodule.Quotient.restrictScalarsEquiv k I)
 
 /-- The coordinates of a quotient representative are its restricted path coordinates. -/
 @[simp]
 theorem pathQuotientBasis_repr_mk (x : pathAlgebra k Q) :
-    (pathQuotientBasis h).repr (Submodule.Quotient.mk x) = pathCoords k s x :=
-  LinearMap.equivOfSurjectiveOfKerEq_apply (I.mkQ.restrictScalars k) _ _ _ _ x
+    (pathQuotientBasis h).repr (Submodule.Quotient.mk x) = pathCoords k s x := by
+  have hx : (Submodule.quotEquivOfEq _ _ (span_image_compl_eq h) ≪≫ₗ
+      Submodule.Quotient.restrictScalarsEquiv k I).symm (Submodule.Quotient.mk x) =
+        Submodule.Quotient.mk x := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      Submodule.Quotient.restrictScalarsEquiv_mk]
+  ext p
+  rw [pathQuotientBasis, Module.Basis.map_repr, LinearEquiv.trans_apply, hx,
+    Module.Basis.repr_reindex_apply, Module.Basis.quotientSpanImage_repr_mk, pathCoords_apply,
+    Finsupp.subtypeDomain_apply, Set.equivOfEq_symm_apply]
 
 /-- The same coordinates are obtained using the ring quotient map for a two-sided ideal. -/
 @[simp]

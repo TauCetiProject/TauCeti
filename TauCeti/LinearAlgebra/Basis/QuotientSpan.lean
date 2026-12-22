@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.LinearAlgebra.Basis.RangeSpan
+import TauCeti.LinearAlgebra.Span.ComplementaryImage
 
 /-!
 # The quotient of a module by the span of part of a basis
@@ -17,9 +18,9 @@ classes of the `b i` with `i ∉ s` form a basis of the quotient of `M` by the s
 `i ∈ s`, and the coordinates of the class of `x` are those of `x` at the indices outside `s`.
 
 Suppose that `R` is an algebra over a commutative semiring `A`, and let `L` be the `A`-span of `b`.
-Then the `A`-span of the `b i` with `i ∈ s` is the intersection of `L` with their `R`-span. It is a
-direct summand of `L`, with the `A`-span of the other `b i` as a complement, and the image of `L` in
-the quotient is the `A`-span of the quotient basis.
+Then the `A`-span of the `b i` with `i ∈ s` is the intersection of `L` with their `R`-span, and the
+image of `L` in the quotient is the `A`-span of the quotient basis. The `A`-span of the `b i` with
+`i ∈ s` is a direct summand of `L` by `LinearIndependent.isCompl_submoduleOf_span_image`.
 
 These are the statements on lattices behind the quotient of a based module of a quantum group by a
 based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the integral form of the module.
@@ -32,10 +33,10 @@ based submodule: there `R = ℚ(v)`, `A` is `ℤ[v, v⁻¹]`, and `L` is the int
 
 * `Module.Basis.quotientSpanImage_apply`, `Module.Basis.quotientSpanImage_repr_mk`: its vectors and
   its coordinates.
+* `Module.Basis.mem_span_image_iff_forall_repr_mem`: the `A`-span of part of a basis in coordinates.
 * `Module.Basis.span_range_inf_span_image`: the `A`-span of part of a basis is the intersection of
   `L` with the `R`-span.
 * `Module.Basis.map_mkQ_span_range`: the image of `L` in the quotient.
-* `Module.Basis.isCompl_submoduleOf_span_image`: the two complementary summands of `L`.
 
 ## References
 
@@ -75,8 +76,12 @@ noncomputable def quotientSpanImage : Basis (sᶜ : Set ι) R (M ⧸ span R (b '
 /-- The coordinates of the class of `x` are the coordinates of `x` at the indices outside `s`. -/
 @[simp]
 theorem quotientSpanImage_repr_mk (x : M) (i : (sᶜ : Set ι)) :
-    (b.quotientSpanImage s).repr (Submodule.Quotient.mk x) i = b.repr x i :=
-  (rfl)
+    (b.quotientSpanImage s).repr (Submodule.Quotient.mk x) i = b.repr x i := by
+  rw [quotientSpanImage, quotientSpanImageRepr, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk]
+  refine (DFunLike.congr_fun (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x) i).trans ?_
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsubtypeDomain_apply,
+    Finsupp.subtypeDomain_apply]
 
 @[simp]
 theorem quotientSpanImage_apply (i : (sᶜ : Set ι)) :
@@ -86,52 +91,52 @@ theorem quotientSpanImage_apply (i : (sᶜ : Set ι)) :
   rw [repr_self, quotientSpanImage_repr_mk, repr_self, Finsupp.single_apply, Finsupp.single_apply]
   simp only [Subtype.ext_iff]
 
+end Module.Basis
+
 /-! ### Lattices -/
 
-/-- The spans of the `b i` with `i ∈ s` and with `i ∉ s` together are the span of `b`, over every
-semiring that acts on the module. -/
-theorem span_image_sup_span_image_compl {A : Type*} [Semiring A] [Module A M] :
-    span A (b '' s) ⊔ span A (b '' sᶜ) = span A (Set.range b) := by
-  rw [← span_union, ← Set.image_union, Set.union_compl_self, Set.image_univ]
+namespace Module.Basis
 
-variable {A : Type*} [CommSemiring A] [Algebra A R] [Module A M] [IsScalarTower A R M]
+section Semiring
 
-/-- The `A`-spans of the `b i` with `i ∈ s` and with `i ∉ s` meet in `0`. -/
-theorem disjoint_span_image_compl : Disjoint (span A (b '' s)) (span A (b '' sᶜ)) := by
-  refine disjoint_def.2 fun x hx hx' ↦ ?_
-  exact disjoint_def.1 (b.linearIndependent.disjoint_span_image disjoint_compl_right) x
-    (span_le_restrictScalars A R _ hx) (span_le_restrictScalars A R _ hx')
+variable {A R M ι : Type*} [CommSemiring A] [Semiring R] [Algebra A R] [AddCommMonoid M]
+  [Module R M] [Module A M] [IsScalarTower A R M] (b : Basis ι R M) (s : Set ι)
 
-/-- **The span of part of a basis is a direct summand of the lattice.** Inside the `A`-span of `b`,
-the `A`-spans of the `b i` with `i ∈ s` and with `i ∉ s` are complementary submodules. -/
-theorem isCompl_submoduleOf_span_image :
-    IsCompl ((span A (b '' s)).submoduleOf (span A (Set.range b)))
-      ((span A (b '' sᶜ)).submoduleOf (span A (Set.range b))) := by
-  refine ⟨disjoint_def.2 fun x hx hx' ↦
-    Subtype.ext (disjoint_def.1 (b.disjoint_span_image_compl s) x hx hx'), ?_⟩
-  rw [codisjoint_iff, ← submoduleOf_sup_of_le (span_mono (Set.image_subset_range b s))
-    (span_mono (Set.image_subset_range b sᶜ)), span_image_sup_span_image_compl, submoduleOf_self]
+/-- A vector is in the `A`-span of the `b i` with `i ∈ s` if and only if its coordinates are in the
+image of `A` and those outside `s` are `0`. -/
+theorem mem_span_image_iff_forall_repr_mem {x : M} :
+    x ∈ span A (b '' s) ↔
+      ∀ i, b.repr x i ∈ Set.range (algebraMap A R) ∧ (i ∉ s → b.repr x i = 0) := by
+  have hsupp {t : Set ι} {y : M} (hy : y ∈ span A (b '' t)) : ∀ i ∉ t, b.repr y i = 0 :=
+    Finsupp.support_subset_iff.1 (b.mem_span_image.1 (span_le_restrictScalars A R _ hy))
+  rw [forall_and, ← b.mem_span_range_iff_forall_repr_mem, ← span_image_sup_span_image_compl b s]
+  refine ⟨fun hx ↦ ⟨mem_sup_left hx, hsupp hx⟩, fun ⟨hx, h0⟩ ↦ ?_⟩
+  obtain ⟨y, hy, z, hz, rfl⟩ := mem_sup.1 hx
+  have hz0 : z = 0 := b.repr.map_eq_zero_iff.1 <| Finsupp.ext fun i ↦ by
+    by_cases hi : i ∈ s
+    · simpa using hsupp hz i (not_not.2 hi)
+    · simpa [hsupp hy i hi] using h0 i hi
+  rwa [hz0, add_zero]
 
 /-- The `A`-span of part of a basis `b` is the intersection of the `A`-span of `b` with the `R`-span
 of that part. -/
 theorem span_range_inf_span_image :
     span A (Set.range b) ⊓ (span R (b '' s)).restrictScalars A = span A (b '' s) := by
-  refine le_antisymm (fun x ⟨hx, hxs⟩ ↦ ?_)
-    (le_inf (span_mono (Set.image_subset_range b s)) (span_le_restrictScalars A R _))
-  have hxA := (b.mem_span_range_iff_forall_repr_mem x).1 hx
-  rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]
-  refine sum_mem fun i hi ↦ ?_
-  obtain ⟨a, ha⟩ := hxA i
-  beta_reduce
-  rw [← ha, algebraMap_smul]
-  exact smul_mem _ _ (subset_span ⟨i, b.mem_span_image.1 hxs hi, rfl⟩)
+  ext x
+  rw [mem_inf, restrictScalars_mem, b.mem_span_range_iff_forall_repr_mem, b.mem_span_image,
+    Finsupp.support_subset_iff, mem_span_image_iff_forall_repr_mem, forall_and]
+
+end Semiring
+
+variable {A R M ι : Type*} [CommSemiring A] [Ring R] [Algebra A R] [AddCommGroup M] [Module R M]
+  [Module A M] [IsScalarTower A R M] (b : Basis ι R M) (s : Set ι)
 
 /-- The image of the `A`-span of `b` in the quotient by the `R`-span of the `b i` with `i ∈ s` is
 the `A`-span of the quotient basis. -/
 theorem map_mkQ_span_range :
     (span A (Set.range b)).map ((span R (b '' s)).mkQ.restrictScalars A) =
       span A (Set.range (b.quotientSpanImage s)) := by
-  rw [← b.span_image_sup_span_image_compl s, Submodule.map_sup, map_span, map_span]
+  rw [← span_image_sup_span_image_compl b s, Submodule.map_sup, map_span, map_span]
   have h : ((span R (b '' s)).mkQ.restrictScalars A) '' (b '' sᶜ) =
       Set.range (b.quotientSpanImage s) := by
     ext y
