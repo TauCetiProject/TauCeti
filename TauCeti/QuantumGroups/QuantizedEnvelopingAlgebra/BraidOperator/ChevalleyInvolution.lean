@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RootLattice
 
 /-!
 # Lusztig's braid operators and the Chevalley involution
