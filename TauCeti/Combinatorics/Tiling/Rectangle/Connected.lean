@@ -37,25 +37,20 @@ namespace RectTiling
 
 variable {ι : Type*} (D : RectTiling ι) [Fintype ι]
 
-/-- Every segment is joined in the Smith network to the bottom segment of any tile touching the
-bottom edge of the rectangle. -/
-theorem smithNetwork_reachable_bottomOf {j₀ : ι} (hj₀ : D.y j₀ = 0) (p : D.SmithVertex) :
-    D.smithNetwork.graph.Reachable p (D.bottomOf j₀) := by
-  -- Strong induction on the level, which takes finitely many values.
+/-- The Smith network of a finite tiling is connected. -/
+theorem smithNetwork_connected : D.smithNetwork.graph.Connected := by
+  obtain ⟨j₀, hj₀⟩ := D.exists_y_eq_zero
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨D.bottomOf j₀, fun p => ?_⟩
+  -- Join every segment to the bottom edge, by strong induction on the level, which takes
+  -- finitely many values.
   induction p using
     (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) D.level)).induction with | _ p ih
   rcases (D.level_nonneg p).lt_or_eq with hp | hp
   · obtain ⟨j, rfl⟩ := D.exists_topOf_eq_of_level_pos hp
-    refine (D.smithNetwork_adj_topOf_bottomOf j).reachable.trans (ih _ ?_)
+    refine (ih _ ?_).trans (D.smithNetwork_adj_bottomOf_topOf j).reachable
     rw [InvImage, level_topOf, level_bottomOf]
     exact lt_add_of_pos_right _ (D.b_pos j)
   · rw [(D.level_eq_zero_iff hj₀).1 hp.symm]
-
-/-- The Smith network of a finite tiling is connected. -/
-theorem smithNetwork_connected : D.smithNetwork.graph.Connected := by
-  obtain ⟨j₀, hj₀⟩ := D.exists_y_eq_zero
-  exact (SimpleGraph.connected_iff_exists_forall_reachable _).2
-    ⟨D.bottomOf j₀, fun p => (D.smithNetwork_reachable_bottomOf hj₀ p).symm⟩
 
 end RectTiling
 
