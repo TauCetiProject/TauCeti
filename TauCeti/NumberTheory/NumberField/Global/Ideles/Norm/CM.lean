@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
@@ -16,6 +17,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
@@ -48,6 +50,10 @@ The kernel of the idele norm to the maximal real subfield consists of the ideles
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
 and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
 characters of the ideles trivial on its kernel descend to the torus.
+On finite ideles, division by the conjugate `y ↦ y / star y`
+(`TauCeti.GlobalNumberFields.finiteIdeleDivConj`) maps onto the norm-one finite ideles, the
+`unitarySubgroup` of the finite ideles (`TauCeti.GlobalNumberFields.finiteIdeleDivConj_surjective`,
+Hilbert's Theorem 90).
 Principal norm-one ideles are quotients of principal ideles by their conjugates
 (`TauCeti.GlobalNumberFields.exists_ideleDivConj_unitEmbedding_eq`, Hilbert's Theorem 90).
 Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
@@ -76,7 +82,10 @@ The applications are those of `New.divStar_surjective`,
 `New.exists_snd_div_divStar_finIdeleIncl_eq_one` and `New.AutChar.baseChange_injective` in
 `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`); the
 statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_unitary` in
-`Lib/Adelic/Adeles/IdeleModulus.lean` there.
+`Lib/Adelic/Adeles/IdeleModulus.lean` there. The surjectivity of `finiteIdeleDivConj` is adapted
+from `finIdele_divStar_surjective` in `src/Lib/ClassField/HeckeCharacter/Basic.lean` of
+leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from lsernau/grh-lean,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -146,6 +155,31 @@ theorem ofFiniteIdele_mem_ker_ideleNormMap {a : (FiniteAdeleRing (𝓞 E) E)ˣ}
   refine MonoidHom.mem_ker.2
     ((ideleNormMap_eq_one_iff_mul_smul_eq_one (complexConj_ne_one E) _).2 ?_)
   rw [← ofFiniteIdele_star, ← map_mul, ha, map_one]
+
+variable (E) in
+/-- Division by the complex conjugate, `y ↦ y / star y`, from the finite ideles of a CM field to
+its norm-one finite ideles: the finite part of `ideleDivConj`. -/
+noncomputable def finiteIdeleDivConj :
+    (FiniteAdeleRing (𝓞 E) E)ˣ →* unitarySubgroup (FiniteAdeleRing (𝓞 E) E)ˣ :=
+  (MonoidHom.id _).mulStarInv fun _ _ ↦ Commute.all _ _
+
+/-- The norm-one finite idele `finiteIdeleDivConj E y` is `y / star y`. -/
+@[simp]
+theorem coe_finiteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (finiteIdeleDivConj E y : (FiniteAdeleRing (𝓞 E) E)ˣ) = y / star y := by
+  simp [finiteIdeleDivConj, div_eq_mul_inv]
+
+/-- **Hilbert 90 for the finite ideles of a CM field.** Every finite idele `u` with
+`star u * u = 1` is `y / star y` for a finite idele `y`. -/
+theorem finiteIdeleDivConj_surjective : Function.Surjective (finiteIdeleDivConj E) := by
+  intro u
+  have hu : (u : (FiniteAdeleRing (𝓞 E) E)ˣ) * star (u : (FiniteAdeleRing (𝓞 E) E)ˣ) = 1 :=
+    (Unitary.mem_iff.1 (mem_unitarySubgroup_iff.1 u.property)).2
+  obtain ⟨y, hy⟩ := (exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff
+    (complexConj_ne_one E) (u : (FiniteAdeleRing (𝓞 E) E)ˣ)).2
+      (by rwa [units_map_finiteAdeleGaloisAction_complexConj])
+  rw [units_map_finiteAdeleGaloisAction_complexConj] at hy
+  exact ⟨y, Subtype.ext (by rw [coe_finiteIdeleDivConj_apply, hy])⟩
 
 end FiniteIdele
 
