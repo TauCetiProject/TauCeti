@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
+public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
