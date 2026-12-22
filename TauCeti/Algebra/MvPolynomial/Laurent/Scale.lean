@@ -62,6 +62,8 @@ the `q`-shifts.
 * `TauCeti.LaurentRing.torusScale_exists_unique`: `torusScale q a` is the only algebra
   automorphism with this formula on monomials.
 * `TauCeti.LaurentRing.torusScale_eq_one_iff`: the stabilizer of the action.
+* `TauCeti.LaurentRing.mapRingHom_scale`, `TauCeti.LaurentRing.mapRingHom_torusScale`,
+  `TauCeti.LaurentRing.mapRingHom_qShift`: scalings commute with change of coefficients.
 * `TauCeti.LaurentRing.ScalingLattice.of_smul`: the standard generator indexed by `i` acts by the
   `q`-shift of the `i`-th coordinate.
 * `TauCeti.LaurentRing.ScalingLattice.closure_range_of`,
@@ -149,6 +151,17 @@ theorem scale_rename (f : K → K') (t : K' → Rˣ) (p : LaurentRing R K) :
     algHom_ext fun i ↦ by simp
   exact DFunLike.congr_fun h p
 
+/-- Scaling commutes with change of coefficients: along a homomorphism `φ` of coefficient rings, the
+scaling by `t` becomes the scaling by the image of `t`. -/
+theorem mapRingHom_scale {S : Type*} [CommSemiring S] (φ : R →+* S) (t : K → Rˣ)
+    (p : LaurentRing R K) :
+    mapRingHom (K →₀ ℤ) φ (scale t p) =
+      scale (fun i ↦ Units.map (φ : R →* S) (t i)) (mapRingHom (K →₀ ℤ) φ p) := by
+  ext m
+  have h : φ (m.prod fun i n ↦ t i ^ n : Rˣ) = Units.map (φ : R →* S) (m.prod fun i n ↦ t i ^ n) :=
+    (Units.coe_map _ _).symm
+  simp only [coeff_mapRingHom, coeff_scale, map_mul, h, map_finsuppProd, map_zpow]
+
 /-! ### Integer coordinate scaling -/
 
 /-- The **integer coordinate scaling** of the Laurent ring by a unit `q` and an integer vector
@@ -230,6 +243,14 @@ theorem torusScale_inv_left (q : Rˣ) (a : K → ℤ) :
     torusScale q⁻¹ a = (torusScale q (-a) : LaurentRing R K ≃ₐ[R] _) := by
   simp only [torusScale_def, inv_zpow', Pi.neg_apply]
 
+/-- The integer coordinate scalings commute with change of coefficients: along `φ : R →+* S`, the
+scaling with parameter `q` becomes the scaling with parameter `φ q`. -/
+theorem mapRingHom_torusScale {S : Type*} [CommSemiring S] (φ : R →+* S) (q : Rˣ) (a : K → ℤ)
+    (p : LaurentRing R K) :
+    mapRingHom (K →₀ ℤ) φ (torusScale q a p) =
+      torusScale (Units.map (φ : R →* S) q) a (mapRingHom (K →₀ ℤ) φ p) := by
+  simp only [torusScale_def, mapRingHom_scale, map_zpow]
+
 /-- **Uniqueness of the integer coordinate scaling**: `torusScale q a` is the only algebra
 automorphism of the Laurent ring multiplying each monomial `x^m` by `q ^ ⟨a, m⟩`. -/
 theorem torusScale_exists_unique (q : Rˣ) (a : K → ℤ) :
@@ -301,6 +322,14 @@ theorem qShift_X_of_ne (q : Rˣ) {i j : K} (h : j ≠ i) :
 theorem qShift_inv_unitX_of_ne (q : Rˣ) {i j : K} (h : j ≠ i) :
     qShift q i ((unitX j)⁻¹ : (LaurentRing R K)ˣ) = ((unitX j)⁻¹ : (LaurentRing R K)ˣ) := by
   simp [h]
+
+/-- The coordinate `q`-shifts commute with change of coefficients: along `φ : R →+* S`, the
+`q`-shift becomes the `φ q`-shift. -/
+theorem mapRingHom_qShift {S : Type*} [CommSemiring S] (φ : R →+* S) (q : Rˣ) (i : K)
+    (p : LaurentRing R K) :
+    mapRingHom (K →₀ ℤ) φ (qShift q i p) =
+      qShift (Units.map (φ : R →* S) q) i (mapRingHom (K →₀ ℤ) φ p) := by
+  simp only [qShift_apply, mapRingHom_torusScale]
 
 /-- The `q`-shifts of two coordinates commute. -/
 theorem qShift_qShift_comm (q : Rˣ) (i j : K) (f : LaurentRing R K) :

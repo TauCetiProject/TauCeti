@@ -189,6 +189,12 @@ def unit (K : Type*) [DecidableEq K] (q : Bˣ) : ModifiedQConnection K q (Lauren
 theorem unit_gamma (q : Bˣ) (i : K) (f : LaurentRing B K) : (unit K q).gamma i f = qShift q i f :=
   (rfl)
 
+/-- The inverse operators of the unit are the coordinate `q⁻¹`-shifts. -/
+@[simp]
+theorem unit_gamma_symm (q : Bˣ) (i : K) (f : LaurentRing B K) :
+    ((unit K q).gamma i).symm f = qShift q⁻¹ i f := by
+  rw [LinearEquiv.symm_apply_eq, unit_gamma, ← qShift_symm, RingEquiv.apply_symm_apply]
+
 /-- The modified derivatives of the unit are `∇'_i f = x_i⁻¹ (σ_i f - f)`. -/
 theorem unit_nabla (q : Bˣ) (i : K) (f : LaurentRing B K) :
     (unit K q).nabla i f =

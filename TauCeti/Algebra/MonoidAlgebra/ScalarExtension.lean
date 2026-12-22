@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Basis
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+public import Mathlib.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Scalar extension of a free module on a set
@@ -16,6 +17,10 @@ without requiring a multiplication on `X`. It preserves the coefficient sum, so 
 maps the sum-zero submodules used in permutation representations into one another.
 
 The construction uses Mathlib's `Finsupp.mapRange.linearMap` and `IsBaseChange.finsuppPow`.
+
+For a commutative monoid `M` and a tower `R → S → T` of commutative coefficient semirings, the
+algebra structures `R[M] → S[M] → T[M]` given by the coefficient maps form a tower again
+(`MonoidAlgebra.isScalarTower_coefficients`, `AddMonoidAlgebra.isScalarTower_coefficients`).
 -/
 
 public noncomputable section
@@ -73,3 +78,23 @@ theorem isBaseChange_monoidAlgebraScalarMap : IsBaseChange S (monoidAlgebraScala
     (LinearMap.ext fun v => by simp [monoidAlgebraScalarMap])).mp h
 
 end TauCeti
+
+section Tower
+
+open scoped AlgebraMonoidAlgebra
+
+variable {R S T M : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] [Algebra R S]
+  [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` of coefficient semirings, the monoid algebras `R[M] → S[M] → T[M]`,
+with the algebra structures given by the coefficient maps, form a tower. -/
+@[to_additive (dont_translate := R S T) AddMonoidAlgebra.isScalarTower_coefficients
+/-- For a tower `R → S → T` of coefficient semirings, the additive monoid algebras
+`R[M] → S[M] → T[M]`, with the algebra structures given by the coefficient maps, form a tower. -/]
+theorem MonoidAlgebra.isScalarTower_coefficients [CommMonoid M] :
+    IsScalarTower (MonoidAlgebra R M) (MonoidAlgebra S M) (MonoidAlgebra T M) :=
+  .of_algebraMap_eq' <| by
+    simp only [MonoidAlgebra.algebraMap_def, ← MonoidAlgebra.mapRingHom_comp,
+      IsScalarTower.algebraMap_eq R S T]
+
+end Tower
