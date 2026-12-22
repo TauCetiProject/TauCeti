@@ -114,6 +114,15 @@ theorem comapPullbackFstIso_hom_snd (I : X.IdealSheafData) (f : X ⟶ S)
       (I.comap (pullback.fst f g)).subschemeι ≫ pullback.snd f g := by
   simp [comapPullbackFstIso, Category.assoc]
 
+/-- The base change along `g` of a closed subscheme `V(I)` of `X` over `S`, seen as a closed
+subscheme of `X ×[S] T`, has any property of morphisms respecting isomorphisms exactly when the
+projection `V(I) ×[S] T ⟶ T` has it. -/
+theorem morphismProperty_comap_subschemeι_comp_snd_iff (P : MorphismProperty Scheme.{u})
+    [P.RespectsIso] (I : X.IdealSheafData) (f : X ⟶ S) (g : T ⟶ S) :
+    P ((I.comap (pullback.fst f g)).subschemeι ≫ pullback.snd f g) ↔
+      P (pullback.snd (I.subschemeι ≫ f) g) := by
+  rw [← comapPullbackFstIso_hom_snd, P.cancel_left_of_respectsIso]
+
 /-- Flatness of the closed subscheme over the base is preserved by arbitrary base change. -/
 theorem flat_comap_subschemeι_comp_snd (I : X.IdealSheafData) (f : X ⟶ S)
     (g : T ⟶ S) [Flat (I.subschemeι ≫ f)] :
