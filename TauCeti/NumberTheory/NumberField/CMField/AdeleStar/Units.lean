@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Unitary
-public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.Data.Set.Image
-import TauCeti.NumberTheory.NumberField.CMField.Different
-import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -28,6 +25,11 @@ its conjugate (`TauCeti.exists_unitary_mul_unit`). Place by place: at a place `w
 pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a = 1` on `T`,
 `a = b conj b` on `conj T` and `a = b` at the fixed places has `a conj a = b conj b`.
 
+The same pairing of places writes a conjugation-invariant invertible fractional ideal whose orders
+at the fixed places are even as the fractional ideal of `β conj β` for a finite idele `β`
+(`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`): halve the order at a fixed
+place, and put the whole order at one place of each pair `{w, conj w}`.
+
 ## Main results
 
 * `TauCeti.exists_unitary_integralAdeles_of_integralUnits`: a norm-one integral finite idele is a
@@ -37,9 +39,6 @@ pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a =
 * `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: by the same pairing of
   places, a conjugation-invariant invertible fractional ideal with even orders at the places fixed
   by conjugation is the fractional ideal of `β conj β` for a finite idele `β`.
-* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq_dual_one`: for an extension
-  `L / E` of CM fields whose relative different has even order at the places fixed by conjugation,
-  `β conj β` generates the relative inverse different for some finite idele `β`.
 
 ## References
 
@@ -185,23 +184,5 @@ theorem exists_toFractionalIdeal_mul_star_eq {I : (FractionalIdeal (𝓞 L)⁰ L
     · exact absurd heq.symm hw
     · simp only [hr, asymm hr, ↓reduceIte, zero_add]
 
-
-variable (E : Type*) [Field E] [NumberField E] [IsCMField E] [Algebra E L]
-
-/-- If the relative different of an extension `L / E` of CM fields has even order at every place
-of `L` fixed by conjugation, some finite idele `β` of `L` has `β (conj β)` generating the relative
-inverse different `𝔇_{L/E}⁻¹`. -/
-theorem exists_toFractionalIdeal_mul_star_eq_dual_one
-    (h : ∀ u : HeightOneSpectrum (𝓞 L), u.conjPlace = u →
-      Even (FractionalIdeal.count L u (differentIdeal (𝓞 E) (𝓞 L) : FractionalIdeal (𝓞 L)⁰ L))) :
-    ∃ β : 𝔸ᶠ[L]ˣ, (toFractionalIdeal (β * star β) : FractionalIdeal (𝓞 L)⁰ L) =
-      FractionalIdeal.dual (𝓞 E) E 1 := by
-  have hne : FractionalIdeal.dual (𝓞 E) E (1 : FractionalIdeal (𝓞 L)⁰ L) ≠ 0 :=
-    FractionalIdeal.dual_ne_zero (𝓞 E) E one_ne_zero
-  obtain ⟨β, hβ⟩ := exists_toFractionalIdeal_mul_star_eq (I := Units.mk0 _ hne)
-    (conjugateFractionalIdeal_dual_one E) fun u hu ↦ by
-      rw [Units.val_mk0, FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal (𝓞 E) E]
-      exact (h u hu).neg
-  exact ⟨β, by rw [hβ, Units.val_mk0]⟩
 
 end TauCeti.NumberField.IsCMField

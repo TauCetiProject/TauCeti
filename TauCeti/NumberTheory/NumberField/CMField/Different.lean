@@ -20,6 +20,9 @@ Specializes the quadratic-extension relative different and discriminant results 
 maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
 `ringOfIntegersComplexConj E`.
 
+The file also proves that for an arbitrary extension `L / E` of CM fields the relative inverse
+different `𝔇_{L/E}⁻¹` is invariant under conjugation.
+
 ## Main results
 
 * `NumberField.RingOfIntegers.sub_ringOfIntegersComplexConj_mem_differentIdeal`: for every

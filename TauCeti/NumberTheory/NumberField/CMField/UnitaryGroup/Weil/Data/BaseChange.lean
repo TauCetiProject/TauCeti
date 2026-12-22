@@ -11,10 +11,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.BaseChange
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealExtension
 import TauCeti.RingTheory.Localization.FractionRing
 
@@ -34,13 +36,17 @@ Such a `β` exists because `𝔇_{L/E}` is invariant under conjugation
 (`TauCeti.NumberField.IsCMField.conjugateFractionalIdeal_dual_one`) and has even order at the
 places fixed by conjugation: a conjugation-invariant fractional ideal of a CM field whose orders at
 the places fixed by conjugation are even has the form `J (conj J)`, with `J` the fractional ideal of
-a finite idele (`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq_dual_one`). If a
+a finite idele (`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`), which gives
+`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq_dual_one`. If a
 place `u = conj u` divides `𝔇_{L/E}` to an odd power, the order at `u` of `j⁻¹ 𝔇_L⁻¹` is odd
 while that of every `γ (conj γ)` is even, so no finite idele `γ` of `L` completes `j` to Weil
 data: the hypothesis is necessary for keeping `j`.
 
 ## Main results
 
+* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq_dual_one`: a finite idele
+  `β` of `L` with `β (conj β)` generating `𝔇_{L/E}⁻¹`, when `𝔇_{L/E}` has even order at the places
+  fixed by conjugation.
 * `TauCeti.WeilData.baseChange`: the Weil data of `L` for the induced CM type built from Weil data
   of `E` and a finite idele `β` with `β (conj β)` generating `𝔇_{L/E}⁻¹`, with
   `TauCeti.WeilData.baseChange_j`, `TauCeti.WeilData.baseChange_α` and
@@ -65,6 +71,29 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing nonZeroDivisors
+
+namespace TauCeti.NumberField.IsCMField
+
+variable (E : Type*) {L : Type*} [Field E] [NumberField E] [IsCMField E] [Field L] [NumberField L]
+  [IsCMField L] [Algebra E L]
+
+/-- If the relative different of an extension `L / E` of CM fields has even order at every place
+of `L` fixed by conjugation, some finite idele `β` of `L` has `β (conj β)` generating the relative
+inverse different `𝔇_{L/E}⁻¹`. -/
+theorem exists_toFractionalIdeal_mul_star_eq_dual_one
+    (h : ∀ u : HeightOneSpectrum (𝓞 L), u.conjPlace = u →
+      Even (FractionalIdeal.count L u (differentIdeal (𝓞 E) (𝓞 L) : FractionalIdeal (𝓞 L)⁰ L))) :
+    ∃ β : 𝔸ᶠ[L]ˣ, (toFractionalIdeal (β * star β) : FractionalIdeal (𝓞 L)⁰ L) =
+      FractionalIdeal.dual (𝓞 E) E 1 := by
+  have hne : FractionalIdeal.dual (𝓞 E) E (1 : FractionalIdeal (𝓞 L)⁰ L) ≠ 0 :=
+    FractionalIdeal.dual_ne_zero (𝓞 E) E one_ne_zero
+  obtain ⟨β, hβ⟩ := exists_toFractionalIdeal_mul_star_eq (I := Units.mk0 _ hne)
+    (conjugateFractionalIdeal_dual_one E) fun u hu ↦ by
+      rw [Units.val_mk0, FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal (𝓞 E) E]
+      exact (h u hu).neg
+  exact ⟨β, by rw [hβ, Units.val_mk0]⟩
+
+end TauCeti.NumberField.IsCMField
 
 namespace TauCeti.WeilData
 
