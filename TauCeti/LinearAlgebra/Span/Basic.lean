@@ -539,4 +539,19 @@ theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [DivisionRi
   exact ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
     fun hvt ↦ hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩
 
+variable {O E : Type*} [CommRing O] [Field E] [Algebra O E]
+
+/-- The powers of a nonzero nonunit generate a strictly descending chain of lattices. -/
+theorem strictAnti_span_singleton_zpow [FaithfulSMul O E] {a : O} (ha : a ≠ 0) (hu : ¬ IsUnit a) :
+    StrictAnti fun n : ℤ ↦ O ∙ (algebraMap O E a ^ n) := by
+  have hinj := FaithfulSMul.algebraMap_injective O E
+  have := IsDomain.of_faithfulSMul O E
+  have h : algebraMap O E a ≠ 0 := (map_ne_zero_iff _ hinj).mpr ha
+  refine strictAnti_int_of_succ_lt fun n ↦ ?_
+  rw [zpow_add₀ h, zpow_one, mul_comm, ← Algebra.smul_def]
+  refine lt_of_le_of_ne (span_singleton_smul_le O a _) ?_
+  refine mt (span_singleton_smul_eq_iff_isUnit ?_ a).mp hu
+  intro b hb
+  exact smul_left_injective O (zpow_ne_zero n h) (hb.trans (one_smul O _).symm)
+
 end Submodule
