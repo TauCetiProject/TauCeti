@@ -36,7 +36,9 @@ colimits, because then they preserve surjections.
   forgetful functor to `k`-modules.
 * `TauCeti.ComoduleCat.preservesColimitsOfSize_fixedFunctor`: the functor of invariants preserves
   colimits.
-* `TauCeti.ComoduleCat.isLinearlyReductive_iff_preservesFiniteColimits_fixedFunctor`: linear
+* `TauCeti.ComoduleCat.preservesFiniteColimits_fixedFunctor`: it preserves finite colimits, for
+  comodules in every universe.
+* `TauCeti.Coalgebra.isLinearlyReductive_iff_preservesFiniteColimits_fixedFunctor`: linear
   reductivity of a commutative Hopf algebra as right exactness of the functor of invariants.
 
 ## References
@@ -70,15 +72,13 @@ noncomputable def fixedFunctorRetract :
       naturality := fun _ _ f ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
         coe_fixedFunctor_map_hom_apply k H f m }
   r :=
-    { app := fun M ↦ (ModuleCat.homLinearEquiv (S := k)).symm <|
-        (hH.reynolds M).toLinearMap.codRestrict (Comodule.fixedSubcomodule k H M).toSubmodule
-          hH.reynolds_mem_fixedSubcomodule
+    { app := fun M ↦ (ModuleCat.homLinearEquiv (S := k)).symm (hH.isProj_reynolds M).codRestrict
       naturality := fun M _ f ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
         Subtype.ext <| (hH.map_reynolds f m).symm.trans (coe_fixedFunctor_map_hom_apply k H f
           ⟨hH.reynolds M m, hH.reynolds_mem_fixedSubcomodule (M := M) m⟩).symm }
   retract := by
     ext M m
-    exact Subtype.ext (hH.reynolds_apply_of_mem_fixedSubcomodule m.property)
+    exact (hH.isProj_reynolds M).codRestrict_apply_cod m
 
 /-- The inclusion of `fixedFunctorRetract` is the inclusion of the invariant vectors. -/
 @[simp]
@@ -103,22 +103,35 @@ theorem preservesColimitsOfSize_fixedFunctor :
       (inferInstanceAs (PreservesColimitsOfShape J
         (forget₂ (ComoduleCat.{u, v, max v w} k H) (ModuleCat.{max v w} k))))
 
+include hH in
+/-- The invariants of a linearly reductive bialgebra preserve finite colimits, for comodules in
+every universe. -/
+theorem preservesFiniteColimits_fixedFunctor :
+    PreservesFiniteColimits (fixedFunctor.{u, v, w} k H) :=
+  ObjectProperty.preservesFiniteColimits.prop_of_retract (fixedFunctorRetract hH)
+    (inferInstanceAs (PreservesFiniteColimits
+      (forget₂ (ComoduleCat.{u, v, w} k H) (ModuleCat.{w} k))))
+
 end Bialgebra
+
+end TauCeti.ComoduleCat
+
+namespace TauCeti.Coalgebra
+
+open ComoduleCat
 
 /-- A commutative Hopf algebra over a field is linearly reductive exactly when the functor of
 invariants preserves finite colimits. It is enough to test comodules in the universe of the
 field. -/
 theorem isLinearlyReductive_iff_preservesFiniteColimits_fixedFunctor {k : Type u} [Field k]
     {H : Type v} [CommRing H] [HopfAlgebra k H] :
-    Coalgebra.IsLinearlyReductive.{u, v, u} k H ↔
+    IsLinearlyReductive.{u, v, u} k H ↔
       PreservesFiniteColimits (fixedFunctor.{u, v, u} k H) := by
-  refine ⟨fun hH ↦ ObjectProperty.preservesFiniteColimits.prop_of_retract
-    (fixedFunctorRetract hH) (inferInstanceAs (PreservesFiniteColimits
-      (forget₂ (ComoduleCat.{u, v, u} k H) (ModuleCat.{u} k)))), fun _ ↦ ?_⟩
-  refine Coalgebra.isLinearlyReductive_iff_forall_fixedMap_surjective_of_surjective.2
+  refine ⟨fun hH ↦ preservesFiniteColimits_fixedFunctor hH, fun _ ↦ ?_⟩
+  refine isLinearlyReductive_iff_forall_fixedMap_surjective_of_surjective.2
     fun M N f hf ↦ ?_
   let g : ComoduleCat.of k H M ⟶ ComoduleCat.of k H N := f.hom
   have : Epi g := ConcreteCategory.epi_of_surjective g hf
   exact (ModuleCat.epi_iff_surjective ((fixedFunctor k H).map g)).1 inferInstance
 
-end TauCeti.ComoduleCat
+end TauCeti.Coalgebra
