@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.Realized
+public import TauCeti.Data.ENNReal.Finrank
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
@@ -122,16 +123,14 @@ variable (F φ) in
 `s < n / p`, the Riesz derivative is a linear isometric equivalence of `\dot W^{s,p}` with `Lᵖ`. -/
 def equivLp [Nontrivial E] (hp : p ≠ ∞) (hs : s < Module.finrank ℝ E * p.toReal⁻¹) :
     HomogeneousSobolevSpace F φ s p ≃ₗᵢ[ℂ] Lp F p (volume : Measure E) :=
-  LinearIsometryEquiv.ofSurjective (rieszDerivₗᵢ F φ s p) fun g ↦ by
-    obtain ⟨u, hu, -⟩ := exists_rieszDeriv_eq (φ := φ) hs
-      (g := g) (vanishingAtLowFrequenciesLp_eq_top (F := F) φ hp ▸ Submodule.mem_top)
-    exact ⟨u, (rieszDerivₗᵢ_apply u).trans hu⟩
+  (rieszDerivEquiv F φ hs).trans
+    (LinearIsometryEquiv.ofTop _ _ (vanishingAtLowFrequenciesLp_eq_top φ hp))
 
 @[simp]
 theorem equivLp_apply [Nontrivial E] (hp : p ≠ ∞) (hs : s < Module.finrank ℝ E * p.toReal⁻¹)
     (u : HomogeneousSobolevSpace F φ s p) :
     equivLp F φ hp hs u = u.rieszDeriv :=
-  rieszDerivₗᵢ_apply u
+  coe_rieszDerivEquiv_apply hs u
 
 @[simp]
 theorem rieszDeriv_equivLp_symm [Nontrivial E] (hp : p ≠ ∞)
@@ -144,7 +143,8 @@ theorem rieszDeriv_equivLp_symm [Nontrivial E] (hp : p ≠ ∞)
 @[simp]
 theorem toDistr_equivLp_symm_of_orderZero [Nontrivial E] (hp : p ≠ ∞)
     (g : Lp F p (volume : Measure E)) :
-    ((equivLp F φ hp (finrank_mul_inv_toReal_pos hp)).symm g).toDistr = g := by
+    ((equivLp F φ hp (finrank_mul_inv_toReal_pos ℝ E
+      (zero_lt_one.trans_le Fact.out).ne' hp)).symm g).toDistr = g := by
   rw [← toTemperedDistribution_rieszDeriv_eq_toDistr_of_orderZero, rieszDeriv_equivLp_symm]
 
 end TauCeti.HomogeneousSobolevSpace

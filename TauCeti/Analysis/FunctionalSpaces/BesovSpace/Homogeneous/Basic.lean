@@ -390,6 +390,42 @@ theorem MemBesov.memHomogeneousBesov {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q
     exact (hG j hj').2
   · omega
 
+/-- **Operators localised in frequency act on weighted `Lᵖ` blocks.** Let `Tⱼ`, `j ∈ ℤ`, be
+operators on tempered distributions that only see the blocks `Pₖ`, `j - L ≤ k < j + L`, of their
+argument, and that are bounded on `Lᵖ` with norm at most `C 2^{jt}`. If the blocks `Pₖ u` are `Lᵖ`
+functions `fₖ`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
+`2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
+theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (φ : ContDiffBump (0 : E)) (s : ℝ)
+    {t C : ℝ} {L : ℕ} {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)}
+    (hL : ∀ (j : ℤ) (u : 𝓢'(E, F)), T j u =
+      ∑ k ∈ Finset.Ico (j - L) (j + L), T j (homogeneousLittlewoodPaleyBlock F φ k u))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hC : ∀ (j : ℤ) (f : Lp F p (volume : Measure E)),
+      ∃ g : Lp F p (volume : Measure E), T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
+    {u : 𝓢'(E, F)} (f : ℤ → Lp F p (volume : Measure E))
+    (hf : ∀ k, homogeneousLittlewoodPaleyBlock F φ k u = f k) :
+    ∃ f' : ℤ → Lp F p (volume : Measure E), (∀ j, T j u = f' j) ∧
+      ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
+        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
+  choose g hg hgC using fun j k ↦ hC j (f k)
+  refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
+  · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
+      congr 1 <;> ring
+    rw [hL j u, hI, ← Finset.sum_Ico_add]
+    simp_rw [hf, hg]
+    exact (map_sum (Lp.toTemperedDistributionCLM F volume p) _ _).symm
+  · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
+    set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
+    have hc : ‖c‖ = 2 ^ (-(t * j)) := Complex.norm_of_nonneg (by positivity)
+    have hbound (k : ℤ) : ‖c • g j k‖ ≤ C * ‖f k‖ := by
+      rw [norm_smul, hc]
+      calc _ ≤ 2 ^ (-(t * j)) * (C * 2 ^ (t * j) * ‖f k‖) := by gcongr; exact hgC j k
+        _ = 2 ^ (-(t * j)) * 2 ^ (t * j) * (C * ‖f k‖) := by ring
+        _ = C * ‖f k‖ := by
+          rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_mul]
+    refine le_of_eq_of_le ?_ (TauCeti.two_rpow_mul_norm_sum_Ico_add_le s hbound j L)
+    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos,
+      show (s - t) * (j : ℝ) = s * j + -(t * j) by ring]
+
 /-- **The blocks of another bump function.** If the homogeneous blocks `Pₖ u` built from `φ` are
 `Lᵖ` functions `fₖ`, then the homogeneous blocks `P'ⱼ u` built from `φ'` are `Lᵖ` functions `f'ⱼ`,
 with `2^{js} ‖f'ⱼ‖_p ≤ K ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. The constants `K` and `L`
@@ -404,15 +440,9 @@ private theorem exists_homogeneousLittlewoodPaleyBlock_eq_and_le (φ φ' : ContD
           K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
   obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := F) φ φ'
   obtain ⟨C, hC⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ'
-  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun {p} _ {u} f hf ↦ ?_⟩
-  choose g hg hgC using fun j k ↦ hC (p := p) j (f k)
-  refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
-  · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
-      congr 1 <;> ring
-    rw [hL j u, hI, ← Finset.sum_Ico_add]
-    simp_rw [hf, hg]
-    exact (map_sum (Lp.toTemperedDistributionCLM F volume p) _ _).symm
-  · exact TauCeti.two_rpow_mul_norm_sum_Ico_add_le s (hgC j) j L
+  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun f hf ↦ ?_⟩
+  simpa only [sub_zero] using exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico φ s (t := 0) hL
+    (fun j f ↦ by simpa only [zero_mul, Real.rpow_zero, mul_one] using hC j f) f hf
 
 /-- **Independence of the bump function.** A tempered distribution in the homogeneous Besov
 space `\dot B^s_{p,q}` built from the Littlewood–Paley partition of `φ` lies in the homogeneous

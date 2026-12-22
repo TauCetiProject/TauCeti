@@ -15,6 +15,8 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # Riesz derivatives of the homogeneous Littlewood–Paley blocks
@@ -70,6 +72,10 @@ geometric series as `j → -∞` because `s < n/p`. At high frequencies, `|D|^{-
   `Pⱼ g = |D|^s Pⱼ u` for every `j`, then `Pⱼ u = |D|^{-s} Pⱼ g` for every `j`.
 * `TemperedDistribution.eq_of_forall_rieszDerivBlock_eq`: two distributions vanishing at low
   frequencies with the same blocks `|D|^s Pⱼ`, `j ∈ ℤ`, are equal.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock`: if
+  `∑ⱼ |D|^s Pⱼ v = w` in `𝓢'`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`.
+* `TemperedDistribution.exists_inner_eq_zero_of_eq_rieszDerivBlock`: for functions with values in a
+  Hilbert space, the pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.
 * `TemperedDistribution.exists_hasSum_rieszDerivBlock_neg`: for `g ∈ Lᵖ` and `s < n / p`, `n` the
   dimension of `E`, the series `∑ⱼ |D|^{-s} Pⱼ g` converges in `𝓢'` to an element of `𝓢'_h`.
 
@@ -312,6 +318,18 @@ theorem rieszDerivBlock_neg_eq_homogeneousLittlewoodPaleyBlock {s : ℝ} {u g : 
   rw [← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm, h,
     rieszDerivBlock_neg_rieszDerivBlock, homogeneousLittlewoodPaleyBlock_comm φ φ]
 
+/-- **The blocks of a sum of Riesz derivatives of blocks.** If the series `∑ⱼ |D|^s Pⱼ v` converges
+in the tempered distributions to `w`, then `Pᵢ w = |D|^s Pᵢ v` for every `i`. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock {s : ℝ} {v w : 𝓢'(E, F)}
+    (h : HasSum (fun j ↦ rieszDerivBlock F φ s j v) w) (i : ℤ) :
+    homogeneousLittlewoodPaleyBlock F φ i w = rieszDerivBlock F φ s i v := by
+  -- `Pᵢ w = ∑ⱼ Pᵢ (|D|^s Pⱼ v) = ∑ⱼ |D|^s Pᵢ (Pⱼ v) = |D|^s Pᵢ v`.
+  refine (h.map (homogeneousLittlewoodPaleyBlock F φ i)
+    (ContinuousLinearMap.continuous _)).unique ?_
+  refine (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ s i v).congr_fun fun j ↦ ?_
+  rw [Function.comp_apply, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
+    rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq]
+
 /-- **The spectrum of `|D|^s Pⱼ u`** lies in the closed ball of radius `2^j φ.rOut`. -/
 theorem isVanishingOn_fourier_rieszDerivBlock (s : ℝ) (j : ℤ) (u : 𝓢'(E, F)) :
     IsVanishingOn (𝓕 (rieszDerivBlock F φ s j u) : 𝓢'(E, F))
@@ -424,18 +442,58 @@ theorem exists_hasSum_rieszDerivBlock_neg {s : ℝ} (hs : s < Module.finrank ℝ
   obtain ⟨b, hb⟩ := summable_rieszDerivBlock_neg_neg_natCast φ hs g
   have hsum : HasSum (fun j : ℤ ↦ rieszDerivBlock F φ (-s) j (g : 𝓢'(E, F))) (a + b) :=
     HasSum.of_nat_of_neg_add_one ha hb
-  have hblock (i : ℤ) : homogeneousLittlewoodPaleyBlock F φ i (a + b) =
-      rieszDerivBlock F φ (-s) i g := by
-    refine (hsum.map (homogeneousLittlewoodPaleyBlock F φ i)
-      (ContinuousLinearMap.continuous _)).unique ?_
-    refine (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ (-s) i
-      (g : 𝓢'(E, F))).congr_fun fun j ↦ ?_
-    rw [Function.comp_apply, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-      rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq]
+  have hblock := homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock φ hsum
   refine ⟨a + b, hsum, (mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).2 ?_, hblock⟩
   simp only [hblock]
   exact hsum.comp Finset.tendsto_Ioc_atBot_prod_atTop
 
 end Lp
+
+section L2
+
+open MeasureTheory
+open scoped InnerProductSpace
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
+
+/-- **The pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.** There is `N`, depending only on `φ`,
+such that `⟪|D|^s Pⱼ u, |D|^s Pₖ u⟫ = 0` whenever `j + N ≤ k` and the pieces are `L²` functions. -/
+theorem exists_inner_eq_zero_of_eq_rieszDerivBlock :
+    ∃ N : ℕ, ∀ (s : ℝ) (u : 𝓢'(E, G)) (f : ℤ → Lp G 2 (volume : Measure E)),
+      (∀ j, (f j : 𝓢'(E, G)) = rieszDerivBlock G φ s j u) →
+        ∀ j k : ℤ, j + N ≤ k → ⟪f j, f k⟫_ℂ = 0 := by
+  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := G) φ
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
+  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
+  refine ⟨2 * L, fun s u f hf j k hjk ↦ ?_⟩
+  -- The block `Pᵢ` of the piece of index `l` is `|D|^s Pₗ (Pᵢ u)`.
+  have hblock (i l : ℤ) : (Lp.fourierMultiplierCLM G (m i) (f l) : 𝓢'(E, G)) =
+      rieszDerivBlock G φ s l (homogeneousLittlewoodPaleyBlock G φ i u) := by
+    rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm i), hf,
+      rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
+  -- So the piece of index `j` is the sum of its blocks `Pᵢ` with `|i - j| < L`.
+  have hsum : f j = ∑ i ∈ Finset.Ioo (j - L) (j + L), Lp.fourierMultiplierCLM G (m i) (f j) := by
+    refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [Lp.toTemperedDistribution_sum, hf]
+    simp_rw [hblock]
+    exact (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ s j u).unique
+      (hasSum_sum_of_ne_finset_zero fun i hi ↦ hL s j i hi u)
+  rw [hsum, sum_inner]
+  refine Finset.sum_eq_zero fun i hi ↦ ?_
+  have h0 : Lp.fourierMultiplierCLM G (m i) (f k) = 0 := by
+    refine Lp.toTemperedDistribution_injective ?_
+    dsimp only
+    rw [hblock, Lp.toTemperedDistribution_zero]
+    refine hL s k i (fun hi' ↦ ?_) u
+    rw [Finset.mem_Ioo] at hi hi'
+    push_cast at hjk
+    omega
+  rw [← ContinuousLinearMap.adjoint_inner_right, (Lp.isSelfAdjoint_fourierMultiplierCLM
+    (Lp.star_eq_self_of_ae_eq_ofReal (hm i))).adjoint_eq, h0, inner_zero_right]
+
+end L2
 
 end TemperedDistribution

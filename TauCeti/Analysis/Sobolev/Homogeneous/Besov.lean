@@ -8,12 +8,10 @@ module
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Realization
 public import TauCeti.Analysis.Sobolev.Homogeneous.Realized
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.RieszDeriv
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Normed.Operator.CodRestrict
-import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
 # The realised homogeneous Sobolev spaces between homogeneous Besov spaces
@@ -148,14 +146,11 @@ theorem exists_toDistr_eq_and_rieszDeriv_eq_of_hasSum {v : 𝓢'(E, F)}
       sum_mem fun j _ ↦ by
         rw [mem_vanishingAtLowFrequenciesLp, ← hf j]
         exact rieszDerivBlock_mem_vanishingAtLowFrequencies φ s j v
-  refine ⟨⟨v, hv, g, (mem_vanishingAtLowFrequenciesLp φ).1 hgmem, fun i ↦ ?_⟩, rfl, rfl⟩
-  -- `Pᵢ g = ∑ⱼ Pᵢ (|D|^s Pⱼ v) = ∑ⱼ |D|^s Pᵢ (Pⱼ v) = |D|^s Pᵢ v`.
-  refine (hg.map (homogeneousLittlewoodPaleyBlock F φ i ∘L Lp.toTemperedDistributionCLM F volume p)
-    (ContinuousLinearMap.continuous _)).unique ?_
-  refine (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ s i v).congr_fun fun j ↦ ?_
-  rw [Function.comp_apply, ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply,
-    ← hf, ← rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm,
-    rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq]
+  have hsum : HasSum (fun j ↦ rieszDerivBlock F φ s j v) (g : 𝓢'(E, F)) := by
+    simpa only [hf, Function.comp_def, Lp.toTemperedDistributionCLM_apply] using
+      hg.map (Lp.toTemperedDistributionCLM F volume p) (ContinuousLinearMap.continuous _)
+  exact ⟨⟨v, hv, g, (mem_vanishingAtLowFrequenciesLp φ).1 hgmem, fun i ↦
+    homogeneousLittlewoodPaleyBlock_eq_of_hasSum_rieszDerivBlock φ hsum i⟩, rfl, rfl⟩
 
 /-- **Summing the Riesz derivatives of the blocks of a Besov class.** For a Besov class
 `u ∈ \dot B^s_{p,q}` below the critical regularity, the pieces `|D|^s Pⱼ u` form an `ℓ^q` sequence
@@ -253,44 +248,6 @@ theorem memHomogeneousBesov_toDistr_two (u : HomogeneousSobolevSpace G φ s 2) :
     u.toDistr.MemHomogeneousBesov φ s 2 2 :=
   toDistr_toHomogeneousBesovSpaceTwo u ▸ HomogeneousBesovSpace.memHomogeneousBesov_toDistr _
 
-/-- **The pieces `|D|^s Pⱼ u` are almost orthogonal in `L²`.** There is `N`, depending only on `φ`,
-such that `⟪|D|^s Pⱼ u, |D|^s Pₖ u⟫ = 0` whenever `j + N ≤ k` and the pieces are `L²` functions. -/
-private theorem exists_inner_eq_zero_of_eq_rieszDerivBlock (φ : ContDiffBump (0 : E)) :
-    ∃ N : ℕ, ∀ (s : ℝ) (u : 𝓢'(E, G)) (f : ℤ → Lp G 2 (volume : Measure E)),
-      (∀ j, (f j : 𝓢'(E, G)) = rieszDerivBlock G φ s j u) →
-        ∀ j k : ℤ, j + N ≤ k → ⟪f j, f k⟫_ℂ = 0 := by
-  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := G) φ
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
-    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
-  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
-  refine ⟨2 * L, fun s u f hf j k hjk ↦ ?_⟩
-  -- The block `Pᵢ` of the piece of index `l` is `|D|^s Pₗ (Pᵢ u)`.
-  have hblock (i l : ℤ) : (Lp.fourierMultiplierCLM G (m i) (f l) : 𝓢'(E, G)) =
-      rieszDerivBlock G φ s l (homogeneousLittlewoodPaleyBlock G φ i u) := by
-    rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm i), hf,
-      rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
-  -- So the piece of index `j` is the sum of its blocks `Pᵢ` with `|i - j| < L`.
-  have hsum : f j = ∑ i ∈ Finset.Ioo (j - L) (j + L), Lp.fourierMultiplierCLM G (m i) (f j) := by
-    refine Lp.toTemperedDistribution_injective ?_
-    dsimp only
-    rw [Lp.toTemperedDistribution_sum, hf]
-    simp_rw [hblock]
-    exact (hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ s j u).unique
-      (hasSum_sum_of_ne_finset_zero fun i hi ↦ hL s j i hi u)
-  rw [hsum, sum_inner]
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have h0 : Lp.fourierMultiplierCLM G (m i) (f k) = 0 := by
-    refine Lp.toTemperedDistribution_injective ?_
-    dsimp only
-    rw [hblock, Lp.toTemperedDistribution_zero]
-    refine hL s k i (fun hi' ↦ ?_) u
-    rw [Finset.mem_Ioo] at hi hi'
-    push_cast at hjk
-    omega
-  rw [← ContinuousLinearMap.adjoint_inner_right, (Lp.isSelfAdjoint_fourierMultiplierCLM
-    (Lp.star_eq_self_of_ae_eq_ofReal (hm i))).adjoint_eq, h0, inner_zero_right]
-
 /-- `\dot B^s_{2,2} ⊆ \dot W^{s,2}` for `s < n / 2`, through the realisation of Besov classes. -/
 private theorem exists_toDistr_eq_realization_and_norm_le_two (φ : ContDiffBump (0 : E)) (s : ℝ) :
     ∃ C : ℝ, ∀ (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
@@ -335,7 +292,8 @@ theorem toDistr_ofHomogeneousBesovSpaceTwo
 
 /-- The realisation of a class in `\dot B^s_{2,2}`, as an element of `\dot W^{s,2}`, represents the
 same class. -/
-private theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
+@[simp]
+theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :
     SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s (ofHomogeneousBesovSpaceTwo G φ hs u)) =
@@ -347,7 +305,8 @@ private theorem mk_toHomogeneousBesovSpaceTwo_ofHomogeneousBesovSpaceTwo
       HomogeneousBesovSpace.realization_mem]
 
 /-- An element of `\dot W^{s,2}` is the realisation of its own Besov class. -/
-private theorem ofHomogeneousBesovSpaceTwo_toHomogeneousBesovSpaceTwo
+@[simp]
+theorem ofHomogeneousBesovSpaceTwo_toHomogeneousBesovSpaceTwo
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousSobolevSpace G φ s 2) :
     ofHomogeneousBesovSpaceTwo G φ hs (toHomogeneousBesovSpaceTwo G φ s u) = u := by
@@ -390,6 +349,12 @@ theorem equivHomogeneousBesovSpace_apply
       SeparationQuotient.mk (toHomogeneousBesovSpaceTwo G φ s u) := (rfl)
 
 @[simp]
+theorem equivHomogeneousBesovSpace_symm_mk
+    (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
+    (u : HomogeneousBesovSpace G φ s 2 2) :
+    (equivHomogeneousBesovSpace G φ hs).symm (SeparationQuotient.mk u) =
+      ofHomogeneousBesovSpaceTwo G φ hs u := (rfl)
+
 theorem toDistr_equivHomogeneousBesovSpace_symm_mk
     (hs : HomogeneousBesovSpace.RealizationCondition E s 2 2)
     (u : HomogeneousBesovSpace G φ s 2 2) :

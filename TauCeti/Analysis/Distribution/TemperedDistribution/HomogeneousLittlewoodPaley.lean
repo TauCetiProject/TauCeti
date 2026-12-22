@@ -22,6 +22,7 @@ import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
+import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -831,14 +832,6 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow {p : ℝ≥
           (Real.rpow_nonneg φ.rOut_pos.le _)))
     _ = B * φ.rOut ^ e * K * R ^ e * ‖f‖ := by ring
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- On a nontrivial space of dimension `n`, and for `1 ≤ p < ∞`, the exponent `n / p` of
-Bernstein's inequality from `Lᵖ` to `L^∞` is positive. -/
-theorem finrank_mul_inv_toReal_pos [Nontrivial E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) :
-    0 < (Module.finrank ℝ E : ℝ) * p.toReal⁻¹ :=
-  mul_pos (Nat.cast_pos.2 Module.finrank_pos)
-    (inv_pos.2 (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp))
-
 /-- **Low-frequency vanishing of `Lᵖ` functions.** On a nontrivial space, for `1 ≤ p < ∞` and
 `f ∈ Lᵖ`, the low-pass truncations `𝓕⁻ (φ (2^{-a} ·) • 𝓕 f)` converge to `0` as `a → -∞`. -/
 theorem tendsto_fourierMultiplierCLM_two_zpow_atBot [Nontrivial E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -848,7 +841,8 @@ theorem tendsto_fourierMultiplierCLM_two_zpow_atBot [Nontrivial E] {p : ℝ≥0�
   obtain ⟨C, -, hC⟩ := exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le_mul_rpow φ (F := F)
     (p := p)
   choose g hg hgn using fun a : ℤ ↦ hC (zpow_pos two_pos a) f
-  have he : 0 < (Module.finrank ℝ E : ℝ) * p.toReal⁻¹ := finrank_mul_inv_toReal_pos hp
+  have he : 0 < (Module.finrank ℝ E : ℝ) * p.toReal⁻¹ :=
+    TauCeti.finrank_mul_inv_toReal_pos ℝ E (zero_lt_one.trans_le Fact.out).ne' hp
   -- The `L^∞` norms of the truncations tend to `0`.
   have hbound : Tendsto (fun a : ℤ ↦ C * ((2 : ℝ) ^ a) ^ ((Module.finrank ℝ E : ℝ) * p.toReal⁻¹)
       * ‖f‖) atBot (𝓝 0) := by
