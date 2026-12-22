@@ -48,18 +48,6 @@ variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] {HG : Type*}
   [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
 
 variable {IB IG} in
-omit [Group G] [PrincipalBundle G P] [PrincipalBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (P b)]
-  [∀ b, MulAction Gᵐᵒᵖ (Q b)] in
-/-- A fibrewise map which is `C^n` for the charts through the fibre is continuous. -/
-private theorem continuous_totalSpace_of_contMDiff {n : ℕ∞ω} {φ : ∀ b, P b → Q b}
-    (h : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) φ)) :
-    Continuous fun p : TotalSpace G P ↦ (⟨p.proj, φ p.proj p.snd⟩ : TotalSpace G Q) :=
-  ((homeomorph G Q).symm.continuous.comp (h.continuous.comp (homeomorph G P).continuous)).congr
-    fun p ↦ by
-      rw [Function.comp_apply, Function.comp_apply, fiberwiseMap_homeomorph,
-        Homeomorph.symm_apply_apply]
-
-variable {IB IG} in
 /-- **An equivariant isomorphism of principal bundles which is `C^n` for the charts through the
 fibre is an equivalence of topological principal bundles.** -/
 noncomputable def Equiv.ofContMDiff {n : ℕ∞ω} [LieGroup IG n G] (φ : ∀ b, P b ≃ Q b)
@@ -67,8 +55,9 @@ noncomputable def Equiv.ofContMDiff {n : ℕ∞ω} [LieGroup IG n G] (φ : ∀ b
     (h : ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ φ b)) :
     PrincipalBundle.Equiv G P Q where
   toEquiv := φ
-  continuous_toFun := continuous_totalSpace_of_contMDiff h
-  continuous_invFun := continuous_totalSpace_of_contMDiff (contMDiff_symm_of_equivariant φ hφ h)
+  continuous_toFun := continuous_fiberwiseMap_iff.1 h.continuous
+  continuous_invFun :=
+    continuous_fiberwiseMap_iff.1 (contMDiff_symm_of_equivariant φ hφ h).continuous
   map_smul b p g := hφ b g p
 
 variable {IB IG} in
@@ -87,14 +76,10 @@ theorem nonempty_equiv_iff_exists_contMDiff_zero [IsTopologicalGroup G] :
     Nonempty (PrincipalBundle.Equiv G P Q) ↔
       ∃ φ : ∀ b, P b ≃ Q b, (∀ b (g : G) (p : P b), φ b (op g • p) = op g • φ b p) ∧
         ContMDiff (IB.prod IG) (IB.prod IG) 0
-          (fiberwiseMap (F := G) (F' := G) fun b ↦ φ b) := by
-  refine ⟨fun ⟨ψ⟩ ↦ ⟨ψ.toEquiv, fun b g p ↦ ψ.map_smul b p g, contMDiff_zero_iff.2 ?_⟩,
+          (fiberwiseMap (F := G) (F' := G) fun b ↦ φ b) :=
+  ⟨fun ⟨ψ⟩ ↦ ⟨ψ.toEquiv, fun b g p ↦ ψ.map_smul b p g,
+      contMDiff_zero_fiberwiseMap_iff.2 ψ.continuous_toFun⟩,
     fun ⟨φ, hφ, h⟩ ↦ ⟨.ofContMDiff φ hφ h⟩⟩
-  refine ((homeomorph G Q).continuous.comp
-    (ψ.continuous_toFun.comp (homeomorph G P).symm.continuous)).congr fun x ↦ ?_
-  obtain ⟨p, rfl⟩ := (homeomorph G P).surjective x
-  rw [Function.comp_apply, Function.comp_apply, Homeomorph.symm_apply_apply,
-    fiberwiseMap_homeomorph]
 
 end PrincipalBundle
 
