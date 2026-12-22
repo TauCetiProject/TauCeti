@@ -70,7 +70,8 @@ private abbrev SpinFun (R : Type*) : Type _ := Stream' Bool → R
 private def shift : End R (SpinFun R) →ₐ[R] End R (SpinFun R) where
   toFun T :=
     { toFun := fun f s ↦ T (fun t ↦ f (Stream'.cons s.head t)) s.tail
-      map_add' := fun f g ↦ funext fun s ↦ congrFun (map_add T (fun t ↦ f (Stream'.cons s.head t)) _) s.tail
+      map_add' := fun f g ↦ funext fun s ↦
+        congrFun (map_add T (fun t ↦ f (Stream'.cons s.head t)) _) s.tail
       map_smul' := fun r f ↦ funext fun s ↦
         congrFun (map_smul T r (fun t ↦ f (Stream'.cons s.head t))) s.tail }
   map_one' := by
