@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
@@ -648,6 +650,13 @@ pullback of its valuation subring. -/
 theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuation L Γ₀) :
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
+
+/-- The extension of valuation rings inside a field extension is torsion-free. -/
+instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    Module.IsTorsionFree v.valuationSubring w.valuationSubring :=
+  inferInstanceAs (Module.IsTorsionFree v.integer w.integer)
 
 /-- Two elements of the valuation subring of `v` have the same reduction in its residue field
 exactly when their difference has valuation `< 1`. -/

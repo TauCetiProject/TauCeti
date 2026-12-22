@@ -76,6 +76,8 @@ symplectic map is moved into place by complex-linear automorphisms in
 * `ContinuousLinearMap.continuous_complexLinearPart`: continuity in the operator.
 * `ContinuousLinearMap.complexLinearPartL`: the complex-linear part as a continuous real-linear
   retraction of scalar restriction.
+* `ContinuousLinearMap.norm_complexLinearPart_le`,
+  `ContinuousLinearMap.norm_complexAntilinearPart_le`: neither part increases the operator norm.
 * `Submodule.ClosedComplemented.of_restrictScalars`: a complex submodule with a continuous
   real-linear projection onto it has a continuous complex-linear one.
 * `ContinuousLinearMap.complexAntilinearPart_add`, `ContinuousLinearMap.complexAntilinearPart_smul`,
@@ -351,6 +353,13 @@ def complexLinearPartL : (E →L[ℝ] F) →L[ℝ] E →L[ℂ] F where
 theorem complexLinearPartL_apply (f : E →L[ℝ] F) : complexLinearPartL f = f.complexLinearPart := by
   simp [complexLinearPartL]
 
+/-- **The complex-linear part does not increase the operator norm.** -/
+theorem norm_complexLinearPart_le (Ψ : E →L[ℝ] F) : ‖Ψ.complexLinearPart‖ ≤ ‖Ψ‖ := by
+  refine opNorm_le_bound _ (norm_nonneg Ψ) fun v ↦ ?_
+  rw [complexLinearPart_apply, sub_eq_add_neg]
+  have h := Ψ.le_opNorm_of_le (x := Complex.I • v) (c := ‖v‖) (by simp [norm_smul])
+  exact TauCeti.norm_two_inv_smul_add_le (𝕜 := ℝ) (Ψ.le_opNorm v) (by simpa [norm_smul] using h)
+
 variable (E F)
 
 /-- The complex-linear part is a left inverse to scalar restriction. -/
@@ -363,16 +372,20 @@ theorem complexLinearPartL_comp_restrictScalarsL :
 
 end CompatibleRealStructure
 
-/-- **The complex-antilinear part depends continuously on the operator.** -/
-theorem continuous_complexAntilinearPart :
-    Continuous (complexAntilinearPart : (E →L[ℝ] F) → E →L⋆[ℂ] F) := by
-  -- The complex-antilinear part is additive in the operator and bounded by its norm.
-  refine AddMonoidHomClass.continuous_of_bound
-    (AddMonoidHom.mk' complexAntilinearPart complexAntilinearPart_add) 1 fun Ψ => ?_
-  rw [one_mul]
+/-- **The complex-antilinear part does not increase the operator norm.** -/
+theorem norm_complexAntilinearPart_le (Ψ : E →L[ℝ] F) : ‖Ψ.complexAntilinearPart‖ ≤ ‖Ψ‖ := by
   refine opNorm_le_bound _ (norm_nonneg Ψ) fun v => ?_
   have h := Ψ.le_opNorm_of_le (x := Complex.I • v) (c := ‖v‖) (by simp [norm_smul])
   exact TauCeti.norm_two_inv_smul_add_le (𝕜 := ℝ) (Ψ.le_opNorm v) (by simpa [norm_smul] using h)
+
+/-- **The complex-antilinear part depends continuously on the operator.** -/
+theorem continuous_complexAntilinearPart :
+    Continuous (complexAntilinearPart : (E →L[ℝ] F) → E →L⋆[ℂ] F) :=
+  -- The complex-antilinear part is additive in the operator and bounded by its norm.
+  AddMonoidHomClass.continuous_of_bound
+    (AddMonoidHom.mk' complexAntilinearPart complexAntilinearPart_add) 1 fun Ψ => by
+      rw [one_mul]
+      exact norm_complexAntilinearPart_le Ψ
 
 end Normed
 

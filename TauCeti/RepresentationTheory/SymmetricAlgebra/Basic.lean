@@ -68,6 +68,10 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   part is `M^G` and has rank `finrank R ρ.invariants`.
 * `Representation.map_symmetricAlgebraInvariants_of_leftInverse`: an intertwining map with an
   intertwining right inverse carries the invariant subalgebra onto the invariant subalgebra.
+* `Representation.map_symmetricAlgebraInvariants_of_surjective`: so does a linear equivalence
+  that is equivariant along a surjective homomorphism of the acting monoids.
+* `Representation.map_symmetricAlgebraInvariants_of_equivOp`: the case of a subgroup acting on one
+  module and, through its opposite, on the other, with the opposite of `w` matched to `w⁻¹`.
 * `Representation.mem_invariants_symmetricAlgebraOverInvariants_iff`: the invariants of the
   action over the invariant subalgebra are the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous_apply`: on `Symⁿ M`, `g` acts by the map
@@ -313,6 +317,37 @@ theorem symmetricAlgebraInvariants_comp_of_surjective {H : Type*} [Monoid H]
       obtain ⟨h, rfl⟩ := hf g; simpa [symmetricAlgebra_comp_apply] using
         (mem_symmetricAlgebraInvariants (ρ.comp f) p).1 hp h)
     (ρ.symmetricAlgebraInvariants_le_comp f)
+
+variable {ρ} in
+/-- **Invariants under an isomorphism equivariant along a surjection.** If a linear equivalence
+`e : N ≃ M` carries the action of each `h` on `N` to the action of `f h` on `M`, for a surjective
+homomorphism `f : H →* G`, the induced map `Sym N → Sym M` carries the invariant subalgebra of `N`
+onto that of `M`. -/
+theorem map_symmetricAlgebraInvariants_of_surjective {H N : Type*} [Monoid H] [AddCommMonoid N]
+    [Module R N] {σ : Representation R H N} (f : H →* G) (hf : Function.Surjective f)
+    (e : N ≃ₗ[R] M) (he : ∀ h y, e (σ h y) = ρ (f h) (e y)) :
+    σ.symmetricAlgebraInvariants.map (SymmetricAlgebra.map R (e : N →ₗ[R] M)) =
+      ρ.symmetricAlgebraInvariants := by
+  rw [← ρ.symmetricAlgebraInvariants_comp_of_surjective f hf]
+  refine map_symmetricAlgebraInvariants_of_leftInverse (s := e.symm.toLinearMap) ⟨he⟩
+    ⟨fun h x ↦ e.injective ?_⟩ e.apply_symm_apply
+  simp only [LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply, he, LinearEquiv.apply_symm_apply]
+
+/-- **Invariants under an isomorphism matching an opposite action with inverses.** Let `S` be a
+subgroup of a group, acting on `M` and, through its opposite `S.op`, on `N`. If a linear
+equivalence `e : N ≃ M` carries the action of the opposite of `w` on `N` to the action of `w⁻¹` on
+`M`, the induced map `Sym N → Sym M` carries the invariant subalgebra of `N` onto that of `M`. -/
+theorem map_symmetricAlgebraInvariants_of_equivOp {A N : Type*} [Group A] {S : Subgroup A}
+    [AddCommMonoid N] [Module R N] {σ : Representation R S.op N} {τ : Representation R S M}
+    (e : N ≃ₗ[R] M) (he : ∀ w y, e (σ (S.equivOp w) y) = τ w⁻¹ (e y)) :
+    σ.symmetricAlgebraInvariants.map (SymmetricAlgebra.map R (e : N →ₗ[R] M)) =
+      τ.symmetricAlgebraInvariants := by
+  -- `S.op ≃* S` sending the opposite of `w` to `w⁻¹`
+  let f := ((MulEquiv.inv' S).trans (Subgroup.mopMulEquivOp S)).symm
+  have hf (w : S) : f (S.equivOp w) = w⁻¹ := by simp [f]
+  refine map_symmetricAlgebraInvariants_of_surjective f.toMonoidHom f.surjective e fun g y ↦ ?_
+  obtain ⟨w, rfl⟩ := S.equivOp.surjective g
+  rw [MulEquiv.coe_toMonoidHom, hf, he]
 
 /-- The action of `G` on `Sym M` induced by `ρ`, as a representation by linear maps over the
 invariant subalgebra `Sym(M)^G`: each `ρ g` fixes the invariants, so it is linear over them. Its

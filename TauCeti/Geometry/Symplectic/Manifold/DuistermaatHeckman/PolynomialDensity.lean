@@ -9,18 +9,22 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedVolume
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.Connection
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Presentation
 
 /-!
 # The Duistermaat–Heckman density is polynomial over a star-shaped set of free values
 
 Let a torus `G` of dimension `n` act on a symplectic manifold `(M, σ)` of dimension `2N`, with
-moment map `μ : M → 𝔤*` proper (`TauCeti.SmoothTwoForm.HamiltonianTorusData`), let `B` be a basis
-of `𝔤*` dual to generators `R` of the period lattice of the exponential map, and let `C ⊆ 𝔤*` be
-an open set of values over which the action is free, star-shaped about a value `c₀ ∈ C` whose level
-`μ⁻¹(c₀)` is connected. The theorem of Duistermaat and Heckman says that over `C` the
-Duistermaat–Heckman measure `μ_* |σᴺ / N!|` is absolutely continuous with respect to the
+momentum map `μ : M → 𝔤*` proper (`TauCeti.SmoothTwoForm.HamiltonianTorusData`), let `B` be a
+basis of `𝔤*` dual to generators `R` of the period lattice of the exponential map, and let
+`C ⊆ 𝔤*` be an open set of values over which the action is free, star-shaped about a value `c₀`
+whose level `μ⁻¹(c₀)` is connected, such as a convex open subset containing `c₀` of a chamber of
+regular values over which `G` acts freely. The theorem of Duistermaat and Heckman says that over
+`C` the Duistermaat–Heckman measure `μ_* |σᴺ / N!|` is absolutely continuous with respect to the
 lattice-normalised Lebesgue measure, with a density that is a polynomial of degree at most
 `r = N - n` in the lattice coordinates:
 
@@ -39,18 +43,27 @@ degree at most `r` in the coordinates `c (R i)` of `c`
 for `c = ∑ⱼ aⱼ Bⱼ` these coordinates are the `aᵢ`. Freeness supplies regularity: where `σ` is
 nondegenerate, a point with trivial stabilizer is a regular point of `μ`.
 
-The levels are presented by equivariant smooth embeddings `i c : P c → M` with image `μ⁻¹(c)`, on
-which `G` acts freely and properly; the reduced spaces are the orbit manifolds `P c ⧸ G` with
-their reduced forms `τ c`, and the variation is computed with a connection form `A` of
-`P c₀ → P c₀ ⧸ G` and closed two-forms `F j` on `P c₀ ⧸ G` whose pullbacks are the components
-`⟨Bⱼ, F_A⟩` of its curvature.
+Both results read the reduced spaces through presentations of the levels, and the variation
+through the curvature of a connection; this file constructs them. The level `L₀ = μ⁻¹(c₀)`
+presents itself
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq`), and
+the equivariant transport of levels along the segment `[c₀, c]` gives a `G`-equivariant smooth
+embedding of `L₀` onto each level `μ⁻¹(c)` over `C`, whose reduced form is a symplectic form `τ_c`
+on the one orbit space `L₀ ⧸ G`
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`).
+The principal bundle `L₀ → L₀ ⧸ G` has a connection form `A` whose curvature components
+`⟨Bⱼ, F_A⟩` descend to closed two-forms on `L₀ ⧸ G`
+(`TauCeti.ProperSMul.exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`).
+
+The connectedness of the level over `c₀` is a hypothesis; that the critical values of `μ` form a
+null set is not part of this file.
 
 ## Main results
 
 * `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: over a star-shaped open set of free values, the
   Duistermaat–Heckman measure is lattice-normalised Lebesgue measure with a polynomial density of
-  degree at most `N - n`.
+  degree at most `N - n = dim M / 2 - n`.
 
 ## References
 
@@ -58,6 +71,8 @@ their reduced forms `τ c`, and the variation is computed with a connection form
   of the reduced phase space*, Invent. Math. 69 (1982), 259–268.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 30 (Theorem 30.3 and Section 30.3).
+* V. Guillemin, *Moment Maps and Combinatorial Invariants of Hamiltonian `T^n`-spaces*,
+  Birkhäuser, 1994, Chapter 2.
 -/
 
 public section
@@ -99,20 +114,14 @@ private theorem isProperMap_apply_dualBases_basis (B : Basis (Fin n) ℝ (Strong
   rw [Module.DualBases.coe_basis]
   exact (B.repr_apply_of_dual hRB (LinearMap.toContinuousLinearMap (μ x)) i).symm
 
-/-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
-`μ` be the moment map of Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold
-`M` of dimension `2N`, proper when read in the continuous dual `𝔤*`, `B` a basis of `𝔤*` dual to
-generators `R` of the period lattice, and `C` an open set of values over which the action is free,
-star-shaped about `c₀ ∈ C` with connected level `μ⁻¹(c₀)`. For `c ∈ C` let `i c : P c → M` be a
-`G`-equivariant smooth embedding onto the level `μ⁻¹(c)`, on which `G` acts freely and properly, and
-let `τ c` be a symplectic reduced form on `P c ⧸ G`, of dimension `2r = 2N - 2n`. Let `A` be a
-connection form of `P c₀ → P c₀ ⧸ G`, and `F j` closed two-forms on `P c₀ ⧸ G` whose pullbacks are
-the components `⟨Bⱼ, F_A⟩` of its curvature.
-
-Then there is a polynomial `Q` of total degree at most `r` such that the Duistermaat–Heckman
-measure restricted to `C` is the image under `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density
-`(2π)ⁿ Q(a)` on `{a | ∑ⱼ aⱼ Bⱼ ∈ C}`. -/
-theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
+/-- **The Duistermaat–Heckman density is polynomial, given presentations of the levels.** This is
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`
+with the presentations of the levels, their reduced forms and the connection given. For `c ∈ C` let
+`i c : P c → M` be a `G`-equivariant smooth embedding onto the level `μ⁻¹(c)`, on which `G` acts
+freely and properly, and let `τ c` be a symplectic reduced form on `P c ⧸ G`, of dimension
+`2r = 2N - 2n`. Let `A` be a connection form of `P c₀ → P c₀ ⧸ G`, and `F j` closed two-forms on
+`P c₀ ⧸ G` whose pullbacks are the components `⟨Bⱼ, F_A⟩` of its curvature. -/
+private theorem exists_totalDegree_le_restrict_eq_withDensity_of_presentation
     [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
     {N r : ℕ} [Fact (finrank ℝ E' = 2 * N)]
     [Fact (finrank ℝ (QuotientModelSpace E EP) = 2 * r)]
@@ -226,6 +235,95 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
     rw [← hd, hQc d (by rwa [mem_preimage, hd])]
     exact congrArg (fun v ↦ ENNReal.ofReal (MvPolynomial.eval v Q)) hda
   · rw [indicator_of_notMem ha, indicator_of_notMem (show a ∉ {a | ∑ j, a j • B j ∈ C} from ha)]
+
+/-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
+`μ` be the momentum map of Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold
+`M` of dimension `2N`, proper when read in the continuous dual `𝔤*`, `B` a basis of `𝔤*` dual to
+generators `R` of the period lattice, and `C` an open set of values over which the action is free,
+star-shaped about `c₀` with connected level `μ⁻¹(c₀)`, such as a convex open subset containing `c₀`
+of a chamber of regular values over which `G` acts freely. Then there is a polynomial `Q` of total
+degree at most `r = N - n` such that the Duistermaat–Heckman measure restricted to `C` is the image
+under `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density `(2π)ⁿ Q(a)` on `{a | ∑ⱼ aⱼ Bⱼ ∈ C}`: the
+density `(2π)ⁿ vol(μ⁻¹(c) / G)` is a polynomial in the coordinates `c (Rᵢ)` of `c ∈ C`. -/
+theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {N r : ℕ} [Fact (finrank ℝ E' = 2 * N)]
+    [MeasurableSpace (StrongDual ℝ E)] [BorelSpace (StrongDual ℝ E)]
+    (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
+    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
+    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
+    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
+    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
+      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N)
+    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
+    {C : Set (StrongDual ℝ E)} {c₀ : StrongDual ℝ E} (hC : IsOpen C) (hCc₀ : StarConvex ℝ c₀ C)
+    (hfree : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
+      MulAction.stabilizer G x = ⊥)
+    (hlevel : IsPreconnected
+      ((fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c₀})) :
+    ∃ Q : MvPolynomial (Fin n) ℝ, Q.totalDegree ≤ r ∧
+      (σ.duistermaatHeckmanMeasure N
+          fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
+        ENNReal.ofReal (2 * Real.pi) ^ n •
+          (volume.withDensity fun a : Fin n → ℝ ↦
+            {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
+              (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a).map
+            fun a ↦ ∑ j, a j • B j := by
+  rcases C.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, by simp, by simp⟩
+  have hc₀ := hCc₀.mem hne
+  let b := (B.dualBases_of_dual hRB).basis
+  have hE : finrank ℝ E = n := (finrank_eq_card_basis b).trans (Fintype.card_fin n)
+  have := compactSpace_of_dual_of_mulInvariantExp_two_pi_smul_eq_one B hexp hRB hper
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, E')) ∞
+  have : ProperSMul G M := properSMul_of_compactSpace G M
+  have hm : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = 2 * r + n := by
+    rw [Fact.out (p := finrank ℝ E' = 2 * N), ← hN, finrank_tangentSpace (I := I) (1 : G), hE]
+    omega
+  -- Read the values in `𝔤^*` through `T : 𝔤^* ≃ 𝔤*`: `T⁻¹ C` is star-shaped about `T⁻¹ c₀`.
+  let T : Module.Dual ℝ (GroupLieAlgebra I G) ≃ₗ[ℝ] StrongDual ℝ E :=
+    LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)
+  have hlev (c : StrongDual ℝ E) : μ ⁻¹' {T.symm c} =
+      (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ⁻¹' {c} :=
+    ext fun x ↦ T.eq_symm_apply
+  have hCT := (by simpa using hCc₀ : StarConvex ℝ (T (T.symm c₀)) C).linear_preimage T.toLinearMap
+  have hmem (c : StrongDual ℝ E) (hc : c ∈ C) : T.symm c ∈ T ⁻¹' C := by
+    rwa [mem_preimage, T.apply_symm_apply]
+  have hreg (x : M) (hx : μ x ∈ T ⁻¹' C) : Surjective (h.differential x) :=
+    h.differential_surjective_of_stabilizer_eq_bot (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
+      (hfree x hx)
+  -- The level `L₀ = μ⁻¹(c₀)` presents every level over `C`, with reduced forms on `L₀ ⧸ G`.
+  obtain ⟨L₀, _, _, _, _, _, _, _, i₀, hi₀, hi₀G, hi₀μ⟩ :=
+    h.exists_equivariant_isSmoothEmbedding_range_eq hσ.isNondegenerate (c := T.symm c₀)
+      (fun x hx ↦ hfree x (hx ▸ hmem c₀ hc₀)) hm
+  have : CompactSpace L₀ :=
+    hμp.compactSpace_of_isInducing_of_range_eq hi₀.isEmbedding.isInducing (hi₀μ.trans (hlev c₀))
+  let _ := orbitRelQuotientChartedSpace I G 𝓘(ℝ, Fin (2 * r + n) → ℝ) L₀
+  have : Nonempty (L₀ → M) := ⟨i₀⟩
+  choose! i hi hiG hiμ τ hτ hτσ using fun c (hc : c ∈ C) ↦
+    h.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic hσ b
+      (isProperMap_apply_dualBases_basis B hRB hμp) (c := T.symm c)
+      (fun x hx ↦ hreg x (hCT.segment_subset (hmem c hc) hx)) hm hi₀ hi₀G hi₀μ
+  -- A connection form on `L₀ → L₀ ⧸ G`, and the components `⟨Bⱼ, F_A⟩` of its curvature.
+  have hβ (a b : GroupLieAlgebra I G) :
+      (0 : GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G) a b =
+        ⁅a, b⁆ := by
+    simp only [trivial_lie_zero, zero_apply]
+  obtain ⟨A, hA, hF⟩ := exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
+    hβ (M := L₀) (I' := 𝓘(ℝ, Fin (2 * r + n) → ℝ))
+  choose F hFc hFA using fun j ↦ hF (T.symm (B j)) fun g ↦ by
+    rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
+  let _ : MeasurableSpace (MulAction.orbitRel.Quotient G L₀) := borel _
+  have : BorelSpace (MulAction.orbitRel.Quotient G L₀) := ⟨rfl⟩
+  have : Fact (finrank ℝ (QuotientModelSpace E (Fin (2 * r + n) → ℝ)) = 2 * r) :=
+    ⟨by rw [finrank_quotientModelSpace, finrank_fin_fun, hE]; omega⟩
+  exact exists_totalDegree_le_restrict_eq_withDensity_of_presentation h hσ B hexp hRB hper hlat hN
+    hμp hC hCc₀ hc₀ hfree hlevel (P := fun _ ↦ L₀) hi hiG (fun c hc ↦ (hiμ c hc).trans (hlev c))
+    hA hβ (fun j ↦ SmoothForm.mem_closedForms_iff_isClosed.2 (hFc j))
+    -- `T` reads functionals on `𝔤` as functionals on its model space `E`, the same type.
+    (fun j ↦ (hFA j).trans (congrArg (SmoothForm.mapCoeff (F := E) · _) (T.apply_symm_apply (B j))))
+    hτ hτσ
 
 end SmoothTwoForm.HamiltonianTorusData
 

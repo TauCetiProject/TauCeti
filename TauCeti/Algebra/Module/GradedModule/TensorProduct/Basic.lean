@@ -368,6 +368,15 @@ theorem rTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
   simpa only [LinearMap.rTensor_def, add_zero] using
     hf.tensorProduct (LinearMap.isHomogeneous_id (R := R) H.piece)
 
+/-- Tensoring a homogeneous map with the identity on the left preserves its degree. -/
+theorem lTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
+    {H : InternalGrading R N ι} {H' : InternalGrading R N' ι} {g : N →ₗ[R] N'}
+    {b : ι} (hg : LinearMap.IsHomogeneous g H.piece H'.piece b) (G : InternalGrading R M ι) :
+    LinearMap.IsHomogeneous (g.lTensor M) (G.tensorProduct H).piece
+      (G.tensorProduct H').piece b := by
+  simpa only [LinearMap.lTensor_def, zero_add] using
+    (LinearMap.isHomogeneous_id (R := R) G.piece).tensorProduct hg
+
 end LinearMap.IsHomogeneous
 
 namespace TauCeti

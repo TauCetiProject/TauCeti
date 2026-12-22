@@ -116,6 +116,8 @@ The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` belo
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
 `holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
 `src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
+`det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
+`src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
 
 ## References
 
@@ -844,6 +846,10 @@ theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : �
     ext i j
     simp
   rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of `uᵀ` has the determinant of that of `u`. -/
+theorem det_negBlock_transpose (u : Matrix ι ι ℂ) : (negBlock ε uᵀ).det = (negBlock ε u).det := by
+  rw [negBlock, negBlock, ← transpose_submatrix, det_transpose]
 
 /-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
 concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Initial velocities in a closed linear subgroup
@@ -22,7 +21,9 @@ The application to the expanding factor is part of the argument for opposite lea
 in G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
 groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
 Proposition 8.3 and Corollary 8.4, pp. 378–380. The proof below works in a real
-Banach algebra.
+Banach algebra. It adapts the power limit in `tendsto_pow_div_of_hasDerivAt_mulInvariantLog`.
+Instead of a manifold chart in finite dimension, it uses a local inverse of the algebra
+exponential and `HasDerivAt.tendsto_nsmul_sub_add_div` for the rescaled increments.
 -/
 
 public section
@@ -34,25 +35,8 @@ namespace Subgroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-private theorem tendsto_nsmul_div_of_hasDerivAt {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {x : E} {f : ℝ → E}
-    (hf : HasDerivAt f x 0) (h0 : f 0 = 0) (r : ℝ) :
-    Tendsto (fun n : ℕ ↦ n • f (r / n)) atTop (𝓝 (r • x)) := by
-  by_cases hr : r = 0
-  · simp [hr, h0]
-  have hh : ∀ᶠ n : ℕ in atTop, (n : ℝ) ≠ 0 :=
-    (eventually_gt_atTop 0).mono fun n hn ↦ (Nat.cast_pos.mpr hn).ne'
-  have ht : Tendsto (fun n : ℕ ↦ r / n) atTop (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨tendsto_const_div_atTop_nhds_zero_nat r,
-      hh.mono fun _ hn ↦ div_ne_zero hr hn⟩
-  have h := (hasDerivAt_iff_tendsto_slope_zero.mp hf).comp ht
-  refine (h.const_smul r).congr' ?_
-  filter_upwards [hh] with n hn
-  rw [Function.comp_apply, zero_add, h0, sub_zero, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ]
-  congr 1
-  field_simp
-
-/-- The initial velocity of a curve through the identity is in the linear Lie algebra. -/
+/-- If a curve passes through the identity and lies locally in a closed subgroup of units,
+its velocity at zero belongs to the linear Lie algebra of the subgroup. -/
 theorem mem_linearLieAlgebra_of_hasDerivAt {E : Type*}
     [NormedRing E] [NormedAlgebra ℝ E] [CompleteSpace E] {H : Subgroup Eˣ}
     (hc : IsClosed (H : Set Eˣ)) {x : E} {f : ℝ → E}
@@ -75,7 +59,8 @@ theorem mem_linearLieAlgebra_of_hasDerivAt {E : Type*}
   rw [Subgroup.mem_linearLieAlgebra_iff]
   intro r
   have hd : HasDerivAt (L ∘ f) x 0 := hl.comp_hasDerivAt 0 hf
-  have ht := tendsto_nsmul_div_of_hasDerivAt hd hz r
+  have ht := hd.tendsto_nsmul_sub_add_div r
+  simp only [zero_add, hz, sub_zero] at ht
   refine hc.mem_of_tendsto (TauCeti.continuous_expUnit.continuousAt.tendsto.comp ht) ?_
   filter_upwards [(tendsto_const_div_atTop_nhds_zero_nat r).eventually (hm.and hi)]
     with n hn

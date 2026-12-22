@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.Semicontinuity.Defs
-public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Filling.Basic
 public import TauCeti.Geometry.Sphere.Circle
 public import TauCeti.Topology.MappingSpace.FreeLoop
 import Mathlib.Topology.Semicontinuity.Basic
