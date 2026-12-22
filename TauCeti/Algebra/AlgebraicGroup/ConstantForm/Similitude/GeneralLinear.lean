@@ -243,11 +243,8 @@ private theorem similitudeHopfIdeal_le_conjugate {G : Matrix (Fin n) (Fin n) k}
   let ψ := π.comp (HopfAlgebra.pointConjugationAlgHom
     ((pointsMulEquiv (R := k) (A := k) n).symm P))
   let Q := Matrix.GeneralLinearGroup.map (algebraMap k (coordinateHopfAlgebra k n ⧸ I)) P
-  have hψ : (genericMatrix k n).map ψ = Q.val * (genericMatrix k n).map π * (Q⁻¹).val := by
-    have h := congrArg Units.val (pointsMulEquiv_toConv_comp_pointConjugationAlgHom P _ (toConv π))
-    rwa [pointsMulEquiv_apply, pointsMulEquiv_apply, Units.val_mul, Units.val_mul,
-      ← map_genericMatrix_eq_coe_pointToGeneralLinear,
-      ← map_genericMatrix_eq_coe_pointToGeneralLinear] at h
+  have hψ : (genericMatrix k n).map ψ = Q.val * (genericMatrix k n).map π * (Q⁻¹).val :=
+    map_genericMatrix_comp_pointConjugationAlgHom P π
   have hle : (similitudeHopfIdeal G).toIdeal ≤ RingHom.ker
       (ψ : coordinateHopfAlgebra k n →+* coordinateHopfAlgebra k n ⧸ I) := by
     refine (similitudeHopfIdeal_toIdeal_le_ker_iff hG ψ).mpr ⟨r, ?_⟩

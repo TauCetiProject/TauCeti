@@ -85,7 +85,7 @@ theorem hom_ext_complexPoint {H : _root_.CommHopfAlgCat.{0} ℚ}
   induction y using TensorProduct.inductionOn with
   | add y y' hy hy' => rw [map_add, map_add, hy, hy']
   | tmul r x =>
-    rw [← mul_one r, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul,
+    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul,
       ext_complexPoint fun g ↦ hh g x]
 
 /-- Two homomorphisms `S → GL_{d,ℝ}` are equal when they have the same matrix at every complex point

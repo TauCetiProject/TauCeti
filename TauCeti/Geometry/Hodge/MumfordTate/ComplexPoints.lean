@@ -147,12 +147,8 @@ theorem mumfordTateHopfIdeal_eq_conjugate
   rw [← comapOfSurjective_conjCoordinateIso_eq_conjugate]
   refine mumfordTateHopfIdeal_eq_comapOfSurjective hℚ b h'ℚ b' (conjCoordinateIso P) fun g ↦ ?_
   refine coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix ℚ d ?_
-  have hconj := congrArg Units.val (pointsMulEquiv_toConv_comp_conjCoordinateIso P ℂ
-    (toConv (hs.complexDelignePoint hℚ b g)))
-  rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, pointsMulEquiv_apply,
-    Units.val_mul, Units.val_mul, ← map_genericMatrix_eq_coe_pointToGeneralLinear, ofConv_toConv,
-    map_genericMatrix_complexDelignePoint] at hconj
-  rw [hconj, map_genericMatrix_complexDelignePoint, Units.eq_mul_inv_iff_mul_eq]
+  rw [map_genericMatrix_comp_conjCoordinateIso, map_genericMatrix_complexDelignePoint,
+    map_genericMatrix_complexDelignePoint, Units.eq_mul_inv_iff_mul_eq]
   have hP' : (Matrix.GeneralLinearGroup.map (algebraMap ℚ ℂ) P).val =
       LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis h'ℚ h'ℂ b')
         (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f.toLinearMap) := by
@@ -194,20 +190,16 @@ theorem mumfordTateHopfIdeal_dual (hs : HodgeStructure hℂ n) :
   refine mumfordTateHopfIdeal_eq_comapOfSurjective hℚ b
     (isBaseChange_dualLatticeMap hℚ) b.dualBasis _ fun g ↦ ?_
   refine coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix ℚ d ?_
-  have hinv := congrArg Units.val (pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso ℂ
-    (toConv (hs.complexDelignePoint hℚ b g)))
-  rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, ofConv_toConv,
-    Matrix.GeneralLinearGroup.coe_inverseTranspose] at hinv
-  have hinverse : ((pointToGeneralLinear d (toConv (hs.complexDelignePoint hℚ b g)))⁻¹).val =
-      LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis hℚ hℂ b)
-        (hs.complexDeligneAction g⁻¹) := by
-    refine Units.inv_eq_of_mul_eq_one_right ?_
-    rw [← map_genericMatrix_eq_coe_pointToGeneralLinear, map_genericMatrix_complexDelignePoint,
-      ← LinearMap.toMatrix_mul, ← map_mul]
-    exact congrArg _ ((congrArg _ (mul_inv_cancel g)).trans (map_one _)) |>.trans
-      (LinearMap.toMatrix_one _)
-  rw [hinv, map_genericMatrix_complexDelignePoint, rationalBasis_dualBasis,
-    HodgeStructure.dual_complexDeligneAction, pointsMulEquiv_apply, hinverse]
+  have hinv : (LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis hℚ hℂ b)
+      (hs.complexDeligneAction g))⁻¹ =
+        LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis hℚ hℂ b)
+          (hs.complexDeligneAction g⁻¹) := by
+    have hg : g * g⁻¹ = 1 := mul_inv_cancel g
+    refine Matrix.inv_eq_right_inv ?_
+    rw [← LinearMap.toMatrix_mul, ← map_mul, hg, map_one, LinearMap.toMatrix_one]
+  rw [map_genericMatrix_comp_inverseTransposeCoordinateIso, map_genericMatrix_complexDelignePoint,
+    map_genericMatrix_complexDelignePoint, hinv, rationalBasis_dualBasis,
+    HodgeStructure.dual_complexDeligneAction]
   exact LinearMap.toMatrix_transpose _
 
 end Dual
