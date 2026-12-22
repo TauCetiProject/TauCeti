@@ -215,18 +215,8 @@ theorem hasDerivAt_movingMetric_boundaryPairing {t h : ℝ}
     (variationField I F z.2) (curveVelocity I (F 0) z.2)
   have hK : DifferentiableAt ℝ K (t, t) :=
     (contDiffAt_moving_boundary hg hF).differentiableAt one_ne_zero
-  have htime : fderiv ℝ K (t, t) (1, 0) = h := by
-    simpa only [timeFDeriv_apply] using (hasDerivAt_parameterCurve hK).unique ht
   have hfixed := hasDerivAt_inner_variationField_curveVelocity hF
-  have hspace : fderiv ℝ K (t, t) (0, 1) =
-      inner ℝ (alongCurve (leviCivitaConnection I M) (F 0) (variationField I F) t)
-        (curveVelocity I (F 0) t) + inner ℝ (variationField I F t)
-        (acceleration (leviCivitaConnection I M) (F 0) t) :=
-    -- The abbreviation `K` selects the frozen spatial slice for the native chain rule.
-    (show HasDerivAt (fun r ↦ K (t, r)) (fderiv ℝ K (t, t) (0, 1)) t by
-      simpa only [spatialFDeriv_apply] using (hasFDerivAt_timeSlice hK).hasDerivAt).unique hfixed
-  have hdiag := TauCeti.hasDerivAt_comp_prodMk hK (hasDerivAt_id t)
-  simpa only [id_eq, timeFDeriv_apply, spatialFDeriv_apply, htime, hspace, add_assoc] using hdiag
+  simpa only [add_assoc] using hK.hasDerivAt_comp_diag ht hfixed
 
 /-- The transverse density derivative combines the frozen kinetic and potential terms. -/
 private theorem action_density_derivative {t : ℝ} {U : ℝ → M → ℝ}

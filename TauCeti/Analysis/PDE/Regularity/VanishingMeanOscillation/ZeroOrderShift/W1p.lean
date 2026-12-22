@@ -1150,13 +1150,7 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le_of_le_mu
     (lam⁻¹ • G) (lam⁻¹ • f) (hG.const_smul lam⁻¹) (hf.const_smul lam⁻¹)
   refine ⟨(existsUnique_congr fun u => isWeakSolution_smul_iff hlam').1 hex, fun u hu => ?_⟩
   have key := hest u ((isWeakSolution_smul_iff hlam').2 hu)
-  rw [eLpNorm_const_smul, eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le,
-    ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg _))] at key
-  -- `(κ / λ)^{-1/2} λ⁻¹ = (κ λ)^{-1/2}`.
-  have hsqrt : (√(lam⁻¹ * κ))⁻¹ * lam⁻¹ = (√(κ * lam))⁻¹ := by
-    rw [← mul_inv, show κ * lam = lam⁻¹ * κ * lam ^ 2 by field_simp,
-      Real.sqrt_mul' _ (sq_nonneg lam), Real.sqrt_sq hlam.le]
-  rwa [hsqrt, ← div_eq_inv_mul] at key
+  rwa [eLpNorm_inv_smul_add_mul_eLpNorm_inv_smul_eq hlam, ← div_eq_inv_mul] at key
 
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of vanishing
 mean oscillation, normalized by the ellipticity constant.** Let `1 < p < ∞`. There is a constant

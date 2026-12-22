@@ -38,10 +38,19 @@ resulting identity expresses the energy defect `2 I(μ, ν) - I(μ, μ) - I(ν, 
 superposition, with positive weights, of these Gaussian energies. It vanishes only if the
 characteristic functions agree, which forces `μ = ν`.
 
+The superposition itself, with the Gaussian energies written as double integrals of the kernels
+`exp (-u² ‖x - y‖²)`, and the integrability of `‖x - y‖ ^ α` use neither the inner product nor the
+finite dimension: they are stated on second-countable seminormed groups.
+
 ## Main results
 
 * `TauCeti.integrable_norm_sub_rpow_prod`: `‖x - y‖ ^ α` is integrable against `μ ⊗ ν` when `μ`
   and `ν` have moments of order `α`.
+* `TauCeti.integrableOn_and_integral_rpow_mul_sub_integral_exp`: the power energy of a finite
+  measure on `E × E` as a superposition of Gaussian kernel integrals.
+* `TauCeti.integrableOn_and_integral_rpow_mul_gaussianEnergy`: the same for the energy defect
+  `2 I(μ, ν) - I(μ, μ) - I(ν, ν)`, and `TauCeti.exists_pos_gaussianEnergy_eq_zero`: if the defect
+  vanishes, so does one of the Gaussian energies.
 * `TauCeti.two_mul_integral_norm_sub_rpow_sub_sub`: the energy defect as a superposition of
   Gaussian kernel energies.
 * `TauCeti.integral_norm_sub_rpow_add_le` and `TauCeti.integral_norm_sub_rpow_add_eq_iff`:
@@ -68,11 +77,10 @@ open scoped ComplexConjugate ENNReal
 
 namespace TauCeti
 
-section Moment
+section Superposition
 
-variable {E : Type*} [NormedAddCommGroup E] {α : ℝ}
-
-variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {μ ν : Measure E}
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [SecondCountableTopology E] {μ ν : Measure E} {α : ℝ}
 
 /-- For `0 ≤ α` and finite measures `μ` and `ν` with moments of order `α`, the kernel
 `‖x - y‖ ^ α` is integrable against `μ ⊗ ν`. -/
@@ -86,16 +94,13 @@ theorem integrable_norm_sub_rpow_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν] 
   exact (rpow_le_rpow (norm_nonneg _) (norm_sub_le z.1 z.2) hα).trans
     (rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hα)
 
-end Moment
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E} {α : ℝ}
-
 /-! ### Gaussian superposition of the power kernel -/
 
-/-- The Gaussian superposition of the power energy of a finite measure `ρ` on `E × E`, with its
-integrability. -/
-private theorem integrableOn_and_integral_rpow_mul_sub_integral_exp (hα0 : 0 < α) (hα2 : α < 2)
+/-- **Gaussian superposition of a power energy.** For `0 < α < 2` and a finite measure `ρ` on
+`E × E` against which `‖x - y‖ ^ α` is integrable, the function
+`u ↦ u ^ (-(α + 1)) (ρ(E × E) - ∫ exp (-u² ‖x - y‖²) dρ)` is integrable on `(0, ∞)`, with integral
+`C_α ∫ ‖x - y‖ ^ α dρ`, where `C_α = Γ(1 - α/2) / α`. -/
+theorem integrableOn_and_integral_rpow_mul_sub_integral_exp (hα0 : 0 < α) (hα2 : α < 2)
     {ρ : Measure (E × E)} [IsFiniteMeasure ρ]
     (hρ : Integrable (fun z : E × E ↦ ‖z.1 - z.2‖ ^ α) ρ) :
     IntegrableOn (fun u ↦ u ^ (-(α + 1)) *
@@ -138,18 +143,20 @@ private theorem integrableOn_and_integral_rpow_mul_sub_integral_exp (hα0 : 0 < 
     exact integral_congr_ae (Eventually.of_forall fun z ↦ by
       simp only [F]; rw [(hsec z).2, mul_comm])
 
-/-- The Gaussian kernel energy of `μ - ν` at width `u²`, as a function of `u`. -/
-private abbrev gaussianEnergy (μ ν : Measure E) (u : ℝ) : ℝ :=
-  ∫ ξ, ‖charFun μ (√(2 * u ^ 2) • ξ) - charFun ν (√(2 * u ^ 2) • ξ)‖ ^ 2 ∂stdGaussian E
-
-/-- The Gaussian superposition of the power energy defect: the weighted Gaussian kernel energies
-of `μ - ν` are nonnegative and integrable on `(0, ∞)` and integrate to `C_α` times the defect. -/
-private theorem integrableOn_and_integral_rpow_mul_gaussianEnergy [IsFiniteMeasure μ]
+/-- **Gaussian superposition of the power energy defect.** Let `0 < α < 2`, let `μ` and `ν` be
+finite measures of equal mass with moments of order `α`, and for `u > 0` let `G u` be the energy
+`∫∫ k dμ dμ + ∫∫ k dν dν - 2 ∫∫ k dμ dν` of the Gaussian kernel `k(x, y) = exp (-u² ‖x - y‖²)`. Then
+`u ↦ u ^ (-(α + 1)) G u` is integrable on `(0, ∞)`, with integral `C_α` times the defect
+`2 ∫∫ ‖x - y‖ ^ α dμ dν - ∫∫ ‖x - y‖ ^ α dμ dμ - ∫∫ ‖x - y‖ ^ α dν dν`, where
+`C_α = Γ(1 - α/2) / α`. -/
+theorem integrableOn_and_integral_rpow_mul_gaussianEnergy [IsFiniteMeasure μ]
     (hmass : μ univ = ν univ) (hα0 : 0 < α) (hα2 : α < 2)
-    (hμ : Integrable (fun x ↦ ‖x‖ ^ α) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ α) ν) :
-    IntegrableOn (fun u ↦ u ^ (-(α + 1)) * gaussianEnergy μ ν u) (Ioi 0) ∧
-      (∀ u ∈ Ioi (0 : ℝ), 0 ≤ u ^ (-(α + 1)) * gaussianEnergy μ ν u) ∧
-      ∫ u in Ioi 0, u ^ (-(α + 1)) * gaussianEnergy μ ν u =
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ α) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ α) ν) {G : ℝ → ℝ}
+    (hG : ∀ u ∈ Ioi (0 : ℝ), G u = (∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod μ) +
+      (∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂ν.prod ν) -
+        2 * ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν) :
+    IntegrableOn (fun u ↦ u ^ (-(α + 1)) * G u) (Ioi 0) ∧
+      ∫ u in Ioi 0, u ^ (-(α + 1)) * G u =
         Real.Gamma (1 - α / 2) / α * (2 * (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod ν) -
           (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod μ) - ∫ z, ‖z.1 - z.2‖ ^ α ∂ν.prod ν) := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
@@ -166,23 +173,77 @@ private theorem integrableOn_and_integral_rpow_mul_gaussianEnergy [IsFiniteMeasu
   rw [hpm, hm] at e₂ e₃ i₂ i₃
   rw [hpm] at e₁ i₁
   set m := μ.real univ
-  have hcongr : EqOn (fun u ↦ u ^ (-(α + 1)) * gaussianEnergy μ ν u)
+  have hcongr : EqOn (fun u ↦ u ^ (-(α + 1)) * G u)
       ((fun u ↦ 2 * (u ^ (-(α + 1)) *
           (m * m - ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν))) -
         (fun u ↦ u ^ (-(α + 1)) *
           (m * m - ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod μ)) -
         fun u ↦ u ^ (-(α + 1)) *
           (m * m - ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂ν.prod ν)) (Ioi 0) := by
-    intro u _
-    simp only [gaussianEnergy, Pi.sub_apply]
-    rw [integral_norm_charFun_sub_sq_stdGaussian (sq_nonneg u)]
+    intro u hu
+    simp only [hG u hu, Pi.sub_apply]
     ring
-  have hint := ((i₃.const_mul 2).sub i₁).sub i₂
-  refine ⟨IntegrableOn.congr_fun hint hcongr.symm measurableSet_Ioi,
-    fun u hu ↦ mul_nonneg (rpow_nonneg (le_of_lt hu) _) (integral_nonneg fun ξ ↦ sq_nonneg _), ?_⟩
+  refine ⟨IntegrableOn.congr_fun (((i₃.const_mul 2).sub i₁).sub i₂) hcongr.symm measurableSet_Ioi,
+    ?_⟩
   rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_sub' ((i₃.const_mul 2).sub i₁) i₂,
     integral_sub' (i₃.const_mul 2) i₁, integral_const_mul, e₁, e₂, e₃]
   ring
+
+/-- **A vanishing power energy defect forces a vanishing Gaussian energy.** Let `0 < α < 2`, let
+`μ` and `ν` be finite measures of equal mass with moments of order `α`, and let `G u` be the
+Gaussian kernel energies of `μ - ν`, as in
+`TauCeti.integrableOn_and_integral_rpow_mul_gaussianEnergy`. If
+`∫∫ ‖x - y‖ ^ α dμ dμ + ∫∫ ‖x - y‖ ^ α dν dν = 2 ∫∫ ‖x - y‖ ^ α dμ dν`, then `G u = 0` for some
+`u > 0`. -/
+theorem exists_pos_gaussianEnergy_eq_zero [IsFiniteMeasure μ]
+    (hmass : μ univ = ν univ) (hα0 : 0 < α) (hα2 : α < 2)
+    (hμ : Integrable (fun x ↦ ‖x‖ ^ α) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ α) ν) {G : ℝ → ℝ}
+    (hG : ∀ u ∈ Ioi (0 : ℝ), G u = (∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod μ) +
+      (∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂ν.prod ν) -
+        2 * ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν)
+    (h : (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod μ) + ∫ z, ‖z.1 - z.2‖ ^ α ∂ν.prod ν =
+      2 * ∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod ν) :
+    ∃ u > 0, G u = 0 := by
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  obtain ⟨hint, heq⟩ := integrableOn_and_integral_rpow_mul_gaussianEnergy hmass hα0 hα2 hμ hν hG
+  have h0 : ∫ u in Ioi 0, u ^ (-(α + 1)) * G u = 0 := by
+    rw [heq, ← h]
+    ring
+  -- A function whose weighted integral is zero is not positive everywhere.
+  have key {H : ℝ → ℝ} (hH : IntegrableOn (fun u ↦ u ^ (-(α + 1)) * H u) (Ioi 0))
+      (hH0 : ∫ u in Ioi 0, u ^ (-(α + 1)) * H u = 0) : ∃ u ∈ Ioi (0 : ℝ), H u ≤ 0 := by
+    by_contra! hpos
+    have hw (u : ℝ) (hu : u ∈ Ioi (0 : ℝ)) : 0 < u ^ (-(α + 1)) * H u :=
+      mul_pos (rpow_pos_of_pos hu _) (hpos u hu)
+    have hae := (setIntegral_eq_zero_iff_of_nonneg_ae
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun u hu ↦ (hw u hu).le) hH).1 hH0
+    have : (ae (volume.restrict (Ioi (0 : ℝ)))).NeBot :=
+      ae_neBot.2 (by simp [Measure.restrict_eq_zero, Real.volume_Ioi])
+    obtain ⟨u, hu0, hu⟩ := (hae.and (ae_restrict_mem measurableSet_Ioi)).exists
+    exact (hw u hu).ne' hu0
+  obtain ⟨u, hu, hGu⟩ := key hint h0
+  obtain ⟨v, hv, hGv⟩ := key (H := fun u ↦ -G u) (by simpa only [mul_neg] using hint.fun_neg)
+    (by simp only [mul_neg, integral_neg, h0, neg_zero])
+  -- `G` is continuous, so it vanishes between a point where it is `≤ 0` and one where it is `≥ 0`.
+  have hE (ρ : Measure (E × E)) [IsFiniteMeasure ρ] :
+      Continuous fun u : ℝ ↦ ∫ z, Real.exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2)) ∂ρ :=
+    continuous_of_dominated (bound := fun _ ↦ 1)
+      (fun u ↦ (integrable_exp_neg_mul_sq_norm_sub ρ (sq_nonneg u)).aestronglyMeasurable)
+      (fun u ↦ ae_of_all _ fun z ↦ by
+        rw [Real.norm_of_nonneg (Real.exp_nonneg _)]
+        exact Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+      (integrable_const 1) (ae_of_all _ fun z ↦ by fun_prop)
+  have hcont : ContinuousOn G (Ioi 0) :=
+    (((hE (μ.prod μ)).add (hE (ν.prod ν))).sub
+      ((hE (μ.prod ν)).const_mul 2)).continuousOn.congr hG
+  obtain ⟨w, hw, hGw⟩ := isPreconnected_Ioi.intermediate_value hu hv hcont
+    ⟨hGu, neg_nonpos.1 hGv⟩
+  exact ⟨w, hw, hGw⟩
+
+end Superposition
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E} {α : ℝ}
 
 /-! ### Conditional strict negative definiteness -/
 
@@ -199,7 +260,9 @@ theorem two_mul_integral_norm_sub_rpow_sub_sub [IsFiniteMeasure μ] (hmass : μ 
       (Real.Gamma (1 - α / 2) / α)⁻¹ * ∫ u in Ioi 0, u ^ (-(α + 1)) *
         ∫ ξ, ‖charFun μ (√(2 * u ^ 2) • ξ) - charFun ν (√(2 * u ^ 2) • ξ)‖ ^ 2
           ∂stdGaussian E := by
-  rw [(integrableOn_and_integral_rpow_mul_gaussianEnergy hmass hα0 hα2 hμ hν).2.2,
+  have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
+  rw [(integrableOn_and_integral_rpow_mul_gaussianEnergy hmass hα0 hα2 hμ hν
+    fun u _ ↦ integral_norm_charFun_sub_sq_stdGaussian (sq_nonneg u)).2,
     inv_mul_cancel_left₀ (gamma_one_sub_div_div_pos hα0 hα2).ne']
 
 /-- **Conditional negative definiteness of `‖x - y‖ ^ α`.** For `0 < α < 2` and finite measures
@@ -210,9 +273,12 @@ theorem integral_norm_sub_rpow_add_le [IsFiniteMeasure μ] (hmass : μ univ = ν
     (hμ : Integrable (fun x ↦ ‖x‖ ^ α) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ α) ν) :
     (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod μ) + ∫ z, ‖z.1 - z.2‖ ^ α ∂ν.prod ν ≤
       2 * ∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod ν := by
-  obtain ⟨-, hnn, h⟩ := integrableOn_and_integral_rpow_mul_gaussianEnergy hmass hα0 hα2 hμ hν
-  have hnonneg := setIntegral_nonneg (μ := volume) measurableSet_Ioi hnn
-  rw [h, mul_nonneg_iff_of_pos_left (gamma_one_sub_div_div_pos hα0 hα2)] at hnonneg
+  have hnonneg : 0 ≤ 2 * (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod ν) - (∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod μ) -
+      ∫ z, ‖z.1 - z.2‖ ^ α ∂ν.prod ν := by
+    rw [two_mul_integral_norm_sub_rpow_sub_sub hmass hα0 hα2 hμ hν]
+    exact mul_nonneg (inv_nonneg.2 (gamma_one_sub_div_div_pos hα0 hα2).le)
+      (setIntegral_nonneg measurableSet_Ioi fun u hu ↦
+        mul_nonneg (rpow_nonneg (le_of_lt hu) _) (integral_nonneg fun ξ ↦ sq_nonneg _))
   linarith
 
 /-- **Conditional strict negative definiteness of `‖x - y‖ ^ α`.** For `0 < α < 2` and finite
@@ -225,20 +291,8 @@ theorem integral_norm_sub_rpow_add_eq_iff [IsFiniteMeasure μ] (hmass : μ univ 
       2 * ∫ z, ‖z.1 - z.2‖ ^ α ∂μ.prod ν ↔ μ = ν := by
   refine ⟨fun heq ↦ ?_, fun h ↦ by subst h; ring⟩
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
-  obtain ⟨hDint, hDnn, h⟩ := integrableOn_and_integral_rpow_mul_gaussianEnergy hmass hα0 hα2 hμ hν
-  have hzero : ∫ u in Ioi 0, u ^ (-(α + 1)) * gaussianEnergy μ ν u = 0 := by
-    rw [h, ← heq]
-    ring
-  -- The weighted Gaussian energies vanish almost everywhere on `(0, ∞)`, so at some `u > 0`.
-  have hae : (fun u ↦ u ^ (-(α + 1)) * gaussianEnergy μ ν u) =ᵐ[volume.restrict (Ioi 0)] 0 :=
-    (integral_eq_zero_iff_of_nonneg_ae
-      ((ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall hDnn)) hDint).1 hzero
-  have : (ae (volume.restrict (Ioi (0 : ℝ)))).NeBot :=
-    ae_neBot.2 (by simp [Measure.restrict_eq_zero, Real.volume_Ioi])
-  obtain ⟨u, hu0, hu⟩ := (hae.and (ae_restrict_mem measurableSet_Ioi)).exists
-  have hu : (0 : ℝ) < u := hu
-  have hDu : gaussianEnergy μ ν u = 0 := by
-    simpa [(rpow_pos_of_pos hu _).ne'] using hu0
+  obtain ⟨u, hu, hDu⟩ := exists_pos_gaussianEnergy_eq_zero hmass hα0 hα2 hμ hν
+    (fun u _ ↦ integral_norm_charFun_sub_sq_stdGaussian (sq_nonneg u)) heq
   -- At that `u`, the characteristic functions agree at `r • ξ` for almost every, hence (by
   -- continuity and the full support of the standard Gaussian) every, `ξ`.
   set r := √(2 * u ^ 2)

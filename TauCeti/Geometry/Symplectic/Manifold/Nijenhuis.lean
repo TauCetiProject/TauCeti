@@ -555,15 +555,7 @@ a vector space is integrable. -/
 @[simp]
 theorem AlmostComplexStructure.nijenhuis_constSmooth (J : AlmostComplexStructure V) :
     J.constSmooth.nijenhuis = 0 := by
-  -- `constSmooth` is `SmoothAlmostComplexStructure.const` by definition, but its body is not
-  -- exposed outside its module, so the equation is proved pointwise.
-  have h : J.constSmooth = SmoothAlmostComplexStructure.const
-      (LinearMap.toContinuousLinearMap J.toLinearMap) J.apply_apply := by
-    ext x v
-    exact (J.constSmooth_apply x v).trans
-      (SmoothAlmostComplexStructure.const_apply (LinearMap.toContinuousLinearMap J.toLinearMap)
-        J.apply_apply x v).symm
-  rw [h]
+  rw [J.constSmooth_eq_const]
   exact SmoothAlmostComplexStructure.nijenhuis_const _ _
 
 end Const

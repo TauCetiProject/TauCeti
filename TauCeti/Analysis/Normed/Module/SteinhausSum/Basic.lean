@@ -10,14 +10,15 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 /-!
 # Steinhaus moments and Rademacher bounds for families of operators
@@ -26,6 +27,10 @@ For a finite family `x : Fin n → E` in a complex normed space, the Steinhaus `
 `TauCeti.steinhausMoment p x` is the `Lᵖ` norm of the random sum
 `ω ↦ ∑ j, AddCircle.fourier 1 (ω j) • x j` over the torus `Fin n → AddCircle (1 : ℝ)`
 equipped with its product Haar probability measure.
+
+All finite families of independent phases have the same joint law, the normalized Haar measure of
+the torus, so on every realization the `Lᵖ` norm of a phase sum is the Steinhaus moment of its
+coefficients (`TauCeti.IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment`).
 
 A family `S : Set (X →L[ℂ] Y)` of continuous linear operators has Rademacher `p`-bound `C`
 (`TauCeti.RadBound p S C`) when `steinhausMoment p (fun j => T j (x j)) ≤ C * steinhausMoment p x`
@@ -47,6 +52,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 
 * `TauCeti.steinhausMoment`, `TauCeti.steinhausMoment_def`: the `Lᵖ` moment of a finite sum with
   independent uniform unit-circle phases and its defining equation.
+* `TauCeti.IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment`: the same moment
+  identity on every realization of independent phases.
 * `TauCeti.steinhausMoment_single`, `TauCeti.norm_le_steinhausMoment`,
   `TauCeti.steinhausMoment_eq_zero_iff`: single-vector evaluation, coordinate lower bound, and
   definiteness for `0 < p` / `1 ≤ p`.
@@ -66,6 +73,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
   preserve a uniform Rademacher `p`-bound for `1 ≤ p`.
 * `TauCeti.RadBound.closedBall_smul`, `TauCeti.RadBound.finsetSum`: the contraction principle
   and the sum rule for finitely many families, for `1 ≤ p`.
+* `TauCeti.radBound_closedBall_smul_singleton`: the multiples of one operator `T` by scalars of
+  modulus at most `K` have Rademacher `p`-bound `K ‖T‖₊`, for `1 ≤ p`.
 
 ## References
 
@@ -143,6 +152,50 @@ private lemma eLpNorm_steinhausSum_ne_top {p : ℝ} {n : ℕ} (x : Fin n → E) 
 theorem steinhausMoment_nonneg {p : ℝ} {n : ℕ} (x : Fin n → E) :
     0 ≤ steinhausMoment p x :=
   ENNReal.toReal_nonneg
+
+/-- Two finite families of independent phases, possibly defined on different probability spaces,
+have the same joint law, namely the normalized Haar measure of the torus `ι → Circle`. -/
+private theorem IndependentPhases.map_eq_map {Ω Ω' ι : Type*} [Finite ι] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {μ : Measure Ω} {μ' : Measure Ω'} {r : ι → Ω → Circle}
+    {s : ι → Ω' → Circle}
+    (hr : IndependentPhases μ r) (hs : IndependentPhases μ' s) :
+    μ.map (fun ω i => r i ω) = μ'.map (fun ω i => s i ω) := by
+  have := hr.independent.isProbabilityMeasure
+  have := hs.independent.isProbabilityMeasure
+  have hrm : Measurable fun ω i => r i ω := Measurable.of_eval hr.measurable
+  have hsm : Measurable fun ω i => s i ω := Measurable.of_eval hs.measurable
+  -- Both laws are invariant probability measures on the compact group `ι → Circle`; the
+  -- composite `(a * ·) ∘ _` is the coordinatewise rotation of `map_mul_eq`.
+  have : (μ.map fun ω i => r i ω).IsMulLeftInvariant :=
+    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hrm]; exact hr.map_mul_eq a⟩
+  have : (μ'.map fun ω i => s i ω).IsMulLeftInvariant :=
+    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hsm]; exact hs.map_mul_eq a⟩
+  exact Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
+
+/-- **Moments of independent phase sums.** On every realization of a finite family of
+independent phases, the `Lᵖ` norm of a phase sum is the Steinhaus moment of its coefficients,
+listed along any enumeration `e` of the index type. -/
+theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X]
+    [MeasurableSpace Ω] [Fintype ι] {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) {n : ℕ} (e : ι ≃ Fin n) (x : ι → X) (p : ℝ) :
+    eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal p) μ =
+      ENNReal.ofReal (steinhausMoment p (x ∘ e.symm)) := by
+  -- The torus coordinates, listed along `e`, form a second realization of the same phases.
+  have ht := (independentPhases_addCircle (ι := Fin n)).precomp e.injective
+  have hc : Continuous fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i := by fun_prop
+  have hlaw := hr.map_eq_map ht
+  rw [← Function.comp_def (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) (fun ω i ↦ r i ω),
+    ← eLpNorm_map_measure hc.aestronglyMeasurable (Measurable.of_eval hr.measurable).aemeasurable,
+    hlaw, eLpNorm_map_measure hc.aestronglyMeasurable
+      (Measurable.of_eval ht.measurable).aemeasurable]
+  have hsum : ((fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) ∘
+      fun (ω : Fin n → AddCircle (1 : ℝ)) i ↦ (ω (e i)).toCircle) =
+      fun ω ↦ ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x ∘ e.symm) j := by
+    funext ω
+    rw [Function.comp_apply, ← e.symm.sum_comp]
+    simp
+  rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal (eLpNorm_steinhausSum_ne_top _)]
 
 /-- The Steinhaus moment of the zero family vanishes. -/
 @[simp]
@@ -556,6 +609,23 @@ theorem RadBound.closedBall_smul {p : ℝ} (hp : 1 ≤ p) {S : Set (X →L[ℂ] 
   rintro _ ⟨c, hc, T, hT, rfl⟩ x
   exact (absConvex_convexClosedHull (𝕜 := ℂ)).1.smul_mem (mem_closedBall_zero_iff.mp hc)
     (subset_closedAbsConvexHull ⟨T, hT, rfl⟩)
+
+/-- Complex multiples of a single operator `T` by scalars of modulus at most `K` have
+Rademacher `p`-bound `K ‖T‖₊`, for `1 ≤ p`. -/
+theorem radBound_closedBall_smul_singleton {p : ℝ} (hp : 1 ≤ p) (K : ℝ≥0) (T : X →L[ℂ] Y) :
+    RadBound p (Metric.closedBall (0 : ℂ) K • {T}) (K * ‖T‖₊) := by
+  refine ((radBound_singleton p ((K : ℂ) • T)).closedBall_smul hp).mono ?_
+    (by simp [nnNorm_smul])
+  rintro _ ⟨c, hc, _, rfl, rfl⟩
+  rw [mem_closedBall_zero_iff] at hc
+  rcases eq_or_ne K 0 with rfl | hK
+  · obtain rfl : c = 0 := by simpa using hc
+    exact ⟨0, by simp, _, rfl, by simp⟩
+  · have hK' : (K : ℂ) ≠ 0 := by exact_mod_cast hK
+    refine ⟨c / K, mem_closedBall_zero_iff.mpr ?_, _, rfl, ?_⟩
+    · rw [norm_div, Complex.norm_real, NNReal.norm_eq]
+      exact div_le_one_of_le₀ hc K.coe_nonneg
+    · simp only [smul_smul, div_mul_cancel₀ c hK']
 
 /-- Sum rule for finitely many families: the pointwise sum of finitely many families has
 Rademacher `p`-bound the sum of their bounds, for `1 ≤ p`. -/

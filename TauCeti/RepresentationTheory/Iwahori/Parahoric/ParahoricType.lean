@@ -122,7 +122,7 @@ theorem hasParahoricType_one_iff_forall_mem_parahoricSubgroup
   refine ⟨fun h k hk ↦ (h.apply_eq_of_mem k ((hmem k).2 hk)).trans ?_,
     fun h ↦ ⟨he, fun k x hk _ ↦ (h k ((hmem k).1 hk)).trans ?_⟩⟩
   all_goals simp only [MulChar.toUnitHom_one, detProdCharOn_one, MulChar.one_apply_coe,
-    MonoidHom.one_apply, Units.val_one, one_smul]
+    one_apply, Units.val_one, one_smul]
 
 /-- `v` has the trivial parahoric type `(1, 1, fun _ ↦ v)` for the one-block decomposition of the
 indices exactly when `GL_ι(R)` fixes `v`. -/

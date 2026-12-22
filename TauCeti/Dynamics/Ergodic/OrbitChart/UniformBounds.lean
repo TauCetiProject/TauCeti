@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
-public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
+public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume.Basic
 import TauCeti.Geometry.Lie.Subgroup.LogProduct
 public import TauCeti.Analysis.Normed.Algebra.Basic
 
