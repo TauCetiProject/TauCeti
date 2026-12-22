@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Reduction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TameModulus
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Residue.MatrixLift
 
 /-!
@@ -19,12 +17,10 @@ divide it. A function of matrices over `Ô ⧸ 𝔪Ô` lifts to a function of ma
 `∏_{v ∈ S} E_v` along the reduction `∏_{v ∈ S} 𝒪_v → Ô ⧸ 𝔪Ô` (`TauCeti.piIntegersQuotientLift`).
 
 The theta datum attached to a function modulo a conjugation-free modulus is the datum attached to
-its lift (`TauCeti.WeilData.modDatum_eq_localDatum`). Let a character `ν` of the norm-one ideles
-be tame for `(𝔪, χ)`, and let `S` contain no place together with its conjugate. Then the lifts of
-functions matched modulo `𝔪` for `χ` are matched over `∏_{v ∈ S} 𝒪_v` for the local character of
-`ν` (`TauCeti.CMType.IsTameFor.areMatrixPartners_piIntegersQuotientLift`). So an identity for
-matched functions on the completions at `S` gives the same identity for matched functions modulo
-`𝔪`.
+its lift (`TauCeti.WeilData.modDatum_eq_localDatum`). Together with
+`TauCeti.CMType.IsTameFor.areMatrixPartners_piIntegersQuotientLift`, which lifts matched functions
+modulo `𝔪`, an identity for matched functions on the completions at `S` gives the same identity
+for matched functions modulo `𝔪`.
 
 ## References
 
@@ -64,32 +60,5 @@ theorem WeilData.modDatum_eq_localDatum (W : WeilData Φ) {m n : Type*} [Fintype
   refine Subtype.ext (funext fun x ↦ ?_)
   exact (integralBoxResidueLift_eq_matrixLift _ Ψ x).trans
     (piIntegersQuotientLift_apply _ _ 𝔪.finitePart_ne_bot Ψ (restrictAt E _ ∘ x)).symm
-
-variable {𝔪 : Ideal (𝓞 E)} {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
-  {d : InfinitePlace E → ℤ} {χ : (𝓞 E ⧸ 𝔪)ˣ →* Circle}
-
-/-- **Matched functions lift from the modulus to the completions.** Let `ν` be tame for `(𝔪, χ)`,
-and let `S`, the set of places dividing `𝔪`, contain no place together with its conjugate. If `Φ₀`
-and `Ψ₀` are matched modulo `𝔪` for `χ`, then their lifts are matched over `∏_{v ∈ S} 𝒪_v` for the
-local character of `ν`. -/
-theorem CMType.IsTameFor.areMatrixPartners_piIntegersQuotientLift (h : Φ.IsTameFor 𝔪 ν d χ)
-    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ v, v ∈ S ↔ 𝔪 ≤ v.asIdeal)
-    (hconj : ∀ v ∈ S, v.conjPlace ∉ S) {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a]
-    [DecidableEq b]
-    {Φ₀ : Matrix a (b ⊕ a) (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪) → ℂ}
-    {Ψ₀ : Matrix (b ⊕ a) b (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪) → ℂ}
-    (hm : (⊤ : Subring (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪)).AreMatrixPartners
-      ((quotientCompletedIdealMulChar E h.ne_bot χ).domRestrict ⊤) Φ₀ Ψ₀) :
-    (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
-      (semilocalIntegerCharacter S.finite_toSet ν)
-      (fun x ↦ (piIntegersQuotientLift S.finite_toSet (fun v hv ↦ (hS v).2 hv) h.ne_bot Φ₀).val
-        fun i ↦ x i.1 i.2)
-      (fun y ↦ (piIntegersQuotientLift S.finite_toSet (fun v hv ↦ (hS v).2 hv) h.ne_bot Ψ₀).val
-        fun i ↦ y i.1 i.2) := by
-  have := isLocalHom_piIntegersQuotient (K := E) (S := S) (fun v hv ↦ (hS v).2 hv)
-    fun v hv ↦ (hS v).1 hv
-  rw [h.semilocalIntegerCharacter_eq_compLocalHom hS hconj]
-  simp only [piIntegersQuotientLift_apply]
-  exact hm.matrixLift_of_top _ (piIntegersQuotient_surjective _)
 
 end TauCeti
