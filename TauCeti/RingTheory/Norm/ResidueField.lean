@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Norm.Basic
-import TauCeti.RingTheory.Artinian.EquivPi
+import Mathlib.RingTheory.Artinian.Ring
+import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.RingTheory.LocalProperties.Reduced
+import TauCeti.RingTheory.Norm.FiniteAlgebra
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
@@ -43,24 +46,12 @@ theorem algebraMap_norm_eq_finprod_norm_residueField [IsReduced A] [Module.Finit
   · have : Algebra.IsPushout F L K A := Algebra.IsPushout.symm inferInstance
     have : Module.Finite L A := Module.Finite.equiv (Algebra.IsPushout.equiv F L K A).toLinearEquiv
     have : IsArtinianRing A := IsArtinianRing.of_finite L A
-    let := Fintype.ofFinite (PrimeSpectrum A)
-    let := Fintype.ofFinite (MaximalSpectrum A)
     rw [Algebra.algebraMap_norm_eq_norm_of_isPushout (S' := A) a,
-      IsArtinianRing.norm_eq_prod_norm_quotient L,
-      finprod_eq_prod_of_fintype]
-    refine (Fintype.prod_equiv (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := A)) _ _
-      ?_).symm
-    intro p
-    have : p.asIdeal.IsMaximal := IsArtinianRing.isMaximal_of_isPrime p.asIdeal
-    rw [IsArtinianRing.primeSpectrumEquivMaximalSpectrum_apply_asIdeal,
-      ← Ideal.algebraMap_quotient_residueField_mk]
-    let e := AlgEquiv.ofBijective
-      (IsScalarTower.toAlgHom L (A ⧸ p.asIdeal) p.asIdeal.ResidueField)
-      p.asIdeal.bijective_algebraMap_quotient_residueField
-    -- The quotient equivalence is induced by the algebra map to the residue field.
-    have he (x : A ⧸ p.asIdeal) : e x = algebraMap (A ⧸ p.asIdeal) p.asIdeal.ResidueField x := rfl
-    rw [← he]
-    exact Algebra.norm_eq_of_algEquiv e _
+      Algebra.norm_eq_finprod_norm_residue_pow_length]
+    refine finprod_congr fun p ↦ ?_
+    let B := Localization.AtPrime p.asIdeal
+    let _ : Field B := (IsArtinianRing.isField_of_isReduced_of_isLocalRing B).toField
+    rw [Module.length_eq_one B B, ENat.toNat_one, pow_one]
   · rw [Algebra.norm_eq_one_of_not_module_finite hK, map_one]
     symm
     refine finprod_eq_one_of_forall_eq_one fun p ↦ Algebra.norm_eq_one_of_not_module_finite ?_ _

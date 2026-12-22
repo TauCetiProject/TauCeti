@@ -30,8 +30,9 @@ noncommutative algebras.
 * `TauCeti.Algebra.norm_baseChange_tmul`, `TauCeti.Algebra.trace_baseChange_tmul`, and
   `TauCeti.Algebra.trace_tmul`: the norm and trace of pure tensors in `A ⊗[K] B` over `A` are
   computed from those in `B` over `K`.
-* `TauCeti.Algebra.algebraMap_norm_eq_norm_of_isPushout`: the norm formula for an arbitrary algebra
-  pushout.
+* `TauCeti.Algebra.algebraMap_norm_eq_norm_of_isPushout`: for a free commutative
+  `R`-algebra `S` and its pushout `S'` along `R → R'`, the image of the norm of `s` is the
+  norm over `R'` of its image in `S'`.
 * `TauCeti.Algebra.trace_tmul_mul_smul` and `TauCeti.Algebra.sum_trace_mul_smul_tmul_eq`:
   trace-pairing scalar multiplication and trace-dual expansions pass from `B / K` to the scalar
   extension `A ⊗[K] B / A`.
