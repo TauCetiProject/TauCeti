@@ -16,7 +16,8 @@ In a length space, the distance from a point `x ∈ closure s` to `frontier s` e
 to `sᶜ`, both in `ℝ≥0∞` (`TauCeti.IsLengthSpace.infEDist_frontier_eq_infEDist_compl`) and in `ℝ`
 (`TauCeti.IsLengthSpace.infDist_frontier_eq_infDist_compl`). One inequality holds in any
 pseudometric space because `frontier s ⊆ closure sᶜ`. For the other, open balls of a length space
-are preconnected, so a ball about `x ∈ closure s` containing a point of `sᶜ` meets `frontier s`. In a
+are preconnected, so a ball about `x ∈ closure s` containing a point of `sᶜ` meets
+`frontier s`. In a
 proper length space the distance from `x` to a nonempty `sᶜ` is therefore attained at a point of
 `frontier s` (`TauCeti.IsLengthSpace.exists_mem_frontier_infDist_compl_eq_dist`).
 
