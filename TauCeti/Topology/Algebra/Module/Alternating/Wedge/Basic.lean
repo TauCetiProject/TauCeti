@@ -192,7 +192,6 @@ theorem pairedWedge_apply_one_one {μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃}
 
 /-- The underlying alternating map of the paired wedge is the alternatization of its unalternated
 multilinear pairing, divided by `k! l!`. -/
-@[simp]
 theorem pairedWedge_toAlternatingMap {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hmu : Continuous (Function.uncurry fun x y ↦ mu x y))
     (phi : E [⋀^Fin k]→L[ℝ] F₁) (psi : E [⋀^Fin l]→L[ℝ] F₂) :
@@ -208,6 +207,7 @@ theorem pairedWedge_toAlternatingMap {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[
 `AlternatingMap.pairedWedge` of the underlying alternating maps along the underlying bilinear map
 of `μ`: alternatizing the unalternated pairing counts each shuffle `k! l!` times, which cancels the
 normalization. -/
+@[simp]
 theorem pairedWedge_toAlternatingMap_eq_pairedWedge {k l : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hμ : Continuous (Function.uncurry fun x y ↦ μ x y))
     (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
@@ -646,8 +646,11 @@ theorem curryLeftTopological_pairedWedge
   rw [← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu,
     ← toAlternatingMap_curryLeftTopological phi, ← toAlternatingMap_curryLeftTopological psi,
     ← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu,
-    ← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu] at h
-  simpa [← Int.cast_smul_eq_zsmul ℝ, Function.comp_def, -pairedWedge_toAlternatingMap] using h
+    ← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu,
+    ← toAlternatingMap_curryLeftTopological (n := k + 1 + l)] at h
+  simp only [coe_toAlternatingMap, _root_.add_apply, _root_.smul_apply,
+    AlternatingMap.domDomCongr_apply] at h
+  simpa [← Int.cast_smul_eq_zsmul ℝ, Function.comp_def] using h
 
 /-- Expanding a wedge `α ∧ ψ` with a one-form `α` along its first argument `u`: when `α` kills the
 remaining arguments `w`, the wedge is `μ (α u) (ψ w)`. -/
