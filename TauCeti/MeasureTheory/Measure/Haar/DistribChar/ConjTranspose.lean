@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StarAction
 public import TauCeti.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StarAction
 import TauCeti.Topology.Algebra.Star.SelfAdjoint
 import TauCeti.Topology.Algebra.Star.SelfAdjoint.SkewUnit
 
@@ -31,6 +31,9 @@ radical of a parabolic subgroup of a unitary group.
 
 ## Main results
 
+* `MeasureTheory.distribHaarChar_mulConjTranspose`: the factor of `(g, a)` acting on rectangular
+  matrices.
+* `MeasureTheory.distribHaarChar_selfAdjointConj`: the factor of `a` acting on hermitian matrices.
 * `MeasureTheory.Measure.map_mul_mul_conjTranspose_addHaar`: the scaling of Haar measure on
   rectangular matrices.
 * `MeasureTheory.Measure.map_conj_selfAdjoint_addHaar`: the scaling of Haar measure on hermitian
@@ -53,7 +56,7 @@ public section
 open Matrix MeasureTheory Measure
 open scoped NNReal
 
-namespace MeasureTheory.Measure
+namespace MeasureTheory
 
 variable {R m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
 
@@ -66,7 +69,7 @@ attribute [local instance] GeneralLinearGroup.mulConjTransposeAction
   GeneralLinearGroup.continuousConstSMul_mulConjTransposeAction
 
 /-- The action of `(g, a)` on the `m × p` matrices scales Haar measure by `|g| ^ |p| |a| ^ |m|`. -/
-private theorem distribHaarChar_mulConjTranspose (g : GL m R) (a : GL p R) :
+theorem distribHaarChar_mulConjTranspose (g : GL m R) (a : GL p R) :
     distribHaarChar (Matrix m p R) (g, a) =
       distribHaarChar (m → R) g ^ Fintype.card p * distribHaarChar (p → R) a ^ Fintype.card m := by
   -- `g` acts on the columns of `X`, and `a` on the columns of `Xᴴ`.
@@ -99,7 +102,7 @@ variable [MeasurableSpace R] [BorelSpace R]
 measure on the `m × p` matrices over `R` forward along `X ↦ g X aᴴ`, for `g ∈ GL_m(R)` and
 `a ∈ GL_p(R)`, divides it by `|g| ^ |p| |a| ^ |m|`, where `|g|` and `|a|` are the factors by which
 `g` and `a` scale Haar measure on column vectors. -/
-theorem map_mul_mul_conjTranspose_addHaar (μ : Measure (Matrix m p R)) [μ.IsAddHaarMeasure]
+theorem Measure.map_mul_mul_conjTranspose_addHaar (μ : Measure (Matrix m p R)) [μ.IsAddHaarMeasure]
     (g : GL m R) (a : GL p R) :
     μ.map (fun X ↦ (g : Matrix m m R) * X * (a : Matrix p p R)ᴴ) =
       (distribHaarChar (m → R) g ^ Fintype.card p *
@@ -119,9 +122,10 @@ attribute [local instance] GeneralLinearGroup.mulConjTransposeAction
   GeneralLinearGroup.selfAdjointConjAction
   GeneralLinearGroup.continuousConstSMul_selfAdjointConjAction
 
-/-- The action `h ↦ a h aᴴ` on the hermitian `p × p` matrices scales Haar measure by
+/-- Let `R` be commutative, let `2` be invertible in `R` and let `j` be a unit of `R` with
+`star j = -j`. The action `h ↦ a h aᴴ` on the hermitian `p × p` matrices scales Haar measure by
 `|a| ^ |p|`. -/
-private theorem distribHaarChar_selfAdjointConj [LocallyCompactSpace (selfAdjoint (Matrix p p R))]
+theorem distribHaarChar_selfAdjointConj [LocallyCompactSpace (selfAdjoint (Matrix p p R))]
     [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j) (a : GL p R) :
     distribHaarChar (selfAdjoint (Matrix p p R)) a =
       distribHaarChar (p → R) a ^ Fintype.card p := by
@@ -139,16 +143,16 @@ let `2` be invertible in `R` and let `j` be a unit of `R` with `star j = -j`. Pu
 Haar measure on the hermitian `p × p` matrices over `R` forward along `h ↦ a h aᴴ`, for
 `a ∈ GL_p(R)`, divides it by `|a| ^ |p|`, where `|a|` is the factor by which `a` scales Haar measure
 on column vectors. -/
-theorem map_conj_selfAdjoint_addHaar [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
+theorem Measure.map_conj_selfAdjoint_addHaar [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
     (μ : Measure (selfAdjoint (Matrix p p R))) [μ.IsAddHaarMeasure] (a : GL p R) :
     μ.map (fun h : selfAdjoint (Matrix p p R) ↦ (⟨(a : Matrix p p R) * h * (a : Matrix p p R)ᴴ,
         h.property.conjugate (a : Matrix p p R)⟩ : selfAdjoint (Matrix p p R))) =
       (distribHaarChar (p → R) a ^ Fintype.card p)⁻¹ • μ := by
   have : LocallyCompactSpace (selfAdjoint (Matrix p p R)) :=
-    TauCeti.locallyCompactSpace_selfAdjoint_of_mem_skewAdjoint R (skewAdjoint.mem_iff.2 hj)
+    TauCeti.locallyCompactSpace_selfAdjoint R
   rw [← distribHaarChar_selfAdjointConj hj]
   exact map_smul_eq_inv_distribHaarChar_smul μ a
 
 end Hermitian
 
-end MeasureTheory.Measure
+end MeasureTheory

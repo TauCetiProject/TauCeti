@@ -36,21 +36,19 @@ variable (R : Type*) {A : Type*} [Ring R] [StarRing R] [Invertible (2 : R)] [Add
 `(h, k) ↦ h + t • k` from pairs of self-adjoint elements. -/
 def selfAdjointProdAddEquiv (ht : (t : R) ∈ skewAdjoint R) :
     selfAdjoint A × selfAdjoint A ≃+ A :=
-  let f : selfAdjoint A × selfAdjoint A →+ A :=
-    { toFun x := (x.1 : A) + (t : R) • (x.2 : A)
-      map_zero' := by simp
-      map_add' x y := by
-        simp only [Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add, smul_add]
-        rw [add_add_add_comm] }
+  let i : selfAdjoint A →+ A := (selfAdjoint A).subtype
+  let f : selfAdjoint A × selfAdjoint A →+ A := i.coprod ((t : R) • i)
   have h_right : Function.RightInverse
       (fun x ↦ (hermitianPart R x, hermitianPart R (((t⁻¹ : Rˣ) : R) • x))) f := fun x ↦ by
     have h_inv := skewAdjoint.mem_iff.1 (Units.inv_mem_skewAdjoint ht)
     have h_comm : (t : R) * ⅟2 = ⅟2 * t := ((Commute.ofNat_right (t : R) 2).invOf_right).eq
     have h_skew : (t : R) • (⅟2 : R) • (((t⁻¹ : Rˣ) : R) • x + star (((t⁻¹ : Rˣ) : R) • x)) =
         (⅟2 : R) • (x - star x) := by
-      rw [star_smul, h_inv, ← mul_smul, h_comm, mul_smul, smul_add, ← mul_smul, ← mul_smul, mul_neg,
-        Units.mul_inv, neg_smul, one_smul, one_smul, sub_eq_add_neg]
-    simp only [f, AddMonoidHom.coe_mk, ZeroHom.coe_mk, coe_hermitianPart]
+      rw [← mul_smul, h_comm, mul_smul]
+      congr 1
+      simp [star_smul, h_inv, smul_add, ← mul_smul, sub_eq_add_neg]
+    simp only [f, i, AddMonoidHom.coprod_apply, AddMonoidHom.smul_apply, AddSubgroup.subtype_apply,
+      hermitianPart_apply_coe]
     rw [h_skew, ← smul_add, add_add_sub_cancel, smul_add, invOf_two_smul_add_invOf_two_smul]
   { f with
     invFun x := (hermitianPart R x, hermitianPart R (((t⁻¹ : Rˣ) : R) • x))

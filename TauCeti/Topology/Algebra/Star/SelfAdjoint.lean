@@ -24,6 +24,9 @@ approximate unit this turns a right approximate unit for `z` into a left approxi
 `star z`, and conversely.
 
 The hermitian part `x ↦ (x + star x) / 2` is continuous (`TauCeti.continuous_hermitianPart`).
+It retracts the space onto its self-adjoint part, so with scalars containing `1 / 2` the
+self-adjoint part of a locally compact space is locally compact without a separation hypothesis
+(`TauCeti.locallyCompactSpace_selfAdjoint`).
 -/
 
 public section
@@ -52,13 +55,29 @@ namespace TauCeti
 
 /-- The hermitian part `(x + star x) / 2` depends continuously on `x`. -/
 @[continuity, fun_prop]
-theorem continuous_hermitianPart (R : Type*) {A : Type*} [Ring R] [StarRing R] [Invertible (2 : R)]
-    [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A] [TopologicalSpace A]
-    [ContinuousAdd A] [ContinuousStar A] [ContinuousConstSMul R A] :
+theorem continuous_hermitianPart (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)]
+    [AddCommGroup A] [StarAddMonoid A] [Module R A] [TopologicalSpace A] [ContinuousAdd A]
+    [ContinuousStar A] [ContinuousConstSMul R A] :
     Continuous (hermitianPart R : A → selfAdjoint A) :=
   continuous_induced_rng.2 <| by
-    simp only [Function.comp_def, coe_hermitianPart]
+    simp only [Function.comp_def, hermitianPart_apply_coe]
     fun_prop
+
+/-- If the scalars contain `1 / 2`, the self-adjoint part of a locally compact module with
+continuous star is locally compact. No separation hypothesis is needed. -/
+theorem locallyCompactSpace_selfAdjoint (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)]
+    [AddCommGroup A] [StarAddMonoid A] [Module R A] [TopologicalSpace A] [ContinuousAdd A]
+    [ContinuousStar A] [ContinuousConstSMul R A] [LocallyCompactSpace A] :
+    LocallyCompactSpace (selfAdjoint A) := by
+  -- The hermitian part is a continuous retraction: images of compact neighbourhoods are again
+  -- compact neighbourhoods.
+  have h_cont : Continuous (hermitianPart R : A → selfAdjoint A) := continuous_hermitianPart R
+  refine ⟨fun x U hU ↦ ?_⟩
+  obtain ⟨K, hK, hKU, hK_compact⟩ := local_compact_nhds (x := (x : A))
+    (h_cont.continuousAt.preimage_mem_nhds (by rwa [hermitianPart_coe]))
+  refine ⟨hermitianPart R '' K, ?_, Set.image_subset_iff.2 hKU, hK_compact.image h_cont⟩
+  exact Filter.mem_of_superset (continuous_subtypeVal.continuousAt.preimage_mem_nhds hK)
+    fun y hy ↦ ⟨y, hy, hermitianPart_coe R y⟩
 
 /-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
 star, `e i * star z` tends to `star w` if and only if `z * e i` tends to `w`. -/

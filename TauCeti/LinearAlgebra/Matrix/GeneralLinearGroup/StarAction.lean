@@ -12,8 +12,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 /-!
 # General linear groups acting through the conjugate transpose
 
-Over a ring `R` with involution, `GL_m(R) × GL_p(R)` acts on the `m × p` matrices by
-`(g, a) • X = g X aᴴ`, and `GL_p(R)` acts on the hermitian `p × p` matrices by `a • h = a h aᴴ`.
+Over a semiring `R` with involution, `GL_m(R) × GL_p(R)` acts on the `m × p` matrices by
+`(g, a) • X = g X aᴴ`. Over a ring, `GL_p(R)` acts on the hermitian `p × p` matrices by
+`a • h = a h aᴴ`.
 These are the actions by which a Levi subgroup of a unitary group conjugates the unipotent radical
 of its parabolic subgroup. Both are additive.
 
@@ -31,8 +32,11 @@ public section
 
 namespace Matrix.GeneralLinearGroup
 
-variable {R m p : Type*} [Ring R] [StarRing R] [Fintype m] [DecidableEq m] [Fintype p]
-  [DecidableEq p]
+variable {R m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
+
+section Rectangular
+
+variable [Semiring R] [StarRing R]
 
 /-- `GL_m(R) × GL_p(R)` acts on the `m × p` matrices by `(g, a) • X = g X aᴴ`. -/
 abbrev mulConjTransposeAction : DistribMulAction (GL m R × GL p R) (Matrix m p R) where
@@ -49,6 +53,12 @@ theorem mulConjTransposeAction_smul (x : GL m R × GL p R) (X : Matrix m p R) :
     x • X = (x.1 : Matrix m m R) * X * (x.2 : Matrix p p R)ᴴ :=
   (rfl)
 
+end Rectangular
+
+section Hermitian
+
+variable [Ring R] [StarRing R]
+
 /-- `GL_p(R)` acts on the hermitian `p × p` matrices by `a • h = a h aᴴ`. -/
 abbrev selfAdjointConjAction : DistribMulAction (GL p R) (selfAdjoint (Matrix p p R)) where
   smul a h := ⟨(a : Matrix p p R) * h * (a : Matrix p p R)ᴴ, h.property.conjugate _⟩
@@ -64,5 +74,7 @@ theorem coe_selfAdjointConjAction_smul (a : GL p R) (h : selfAdjoint (Matrix p p
     ((a • h : selfAdjoint (Matrix p p R)) : Matrix p p R) =
       (a : Matrix p p R) * h * (a : Matrix p p R)ᴴ :=
   (rfl)
+
+end Hermitian
 
 end Matrix.GeneralLinearGroup

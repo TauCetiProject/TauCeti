@@ -17,18 +17,11 @@ import TauCeti.Topology.Algebra.Star.SelfAdjoint
 Let `R` be a ring with involution in which `2` is invertible, with a unit `t` such that
 `star t = -t`, and let `A` be a topological `R`-module with a continuous compatible involution on
 which the elements of `R` act continuously. The coordinates `(h, k) ↦ h + t • k` of
-`TauCeti.selfAdjointProdAddEquiv` form a homeomorphism. It follows that the self-adjoint elements
-are locally compact when `A` is, without a separation hypothesis; for Hausdorff `A` they are closed,
-and `R` is not needed (`selfAdjoint.instLocallyCompactSpace`).
+`TauCeti.selfAdjointProdAddEquiv` form a homeomorphism.
 
 ## Main definitions
 
 * `TauCeti.selfAdjointProdContinuousAddEquiv`: the additive homeomorphism `(h, k) ↦ h + t • k`.
-
-## Main results
-
-* `TauCeti.locallyCompactSpace_selfAdjoint_of_mem_skewAdjoint`: the self-adjoint elements of a
-  locally compact `A` are locally compact.
 -/
 
 public section
@@ -66,13 +59,5 @@ theorem selfAdjointProdContinuousAddEquiv_symm_apply (ht : (t : R) ∈ skewAdjoi
     (selfAdjointProdContinuousAddEquiv R ht).symm x =
       (hermitianPart R x, hermitianPart R (((t⁻¹ : Rˣ) : R) • x)) :=
   selfAdjointProdAddEquiv_symm_apply R ht x
-
-/-- If the scalars contain `1 / 2` and a skew-adjoint unit, the self-adjoint elements of a locally
-compact module are locally compact. No separation hypothesis is needed. -/
-theorem locallyCompactSpace_selfAdjoint_of_mem_skewAdjoint [LocallyCompactSpace A]
-    (ht : (t : R) ∈ skewAdjoint R) : LocallyCompactSpace (selfAdjoint A) := by
-  have : LocallyCompactSpace (selfAdjoint A × selfAdjoint A) :=
-    (selfAdjointProdContinuousAddEquiv R ht).toHomeomorph.isOpenEmbedding.locallyCompactSpace
-  exact (isOpenQuotientMap_fst (X := selfAdjoint A) (Y := selfAdjoint A)).locallyCompactSpace
 
 end TauCeti
