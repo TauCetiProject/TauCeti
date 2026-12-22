@@ -27,10 +27,7 @@ with integer coefficients `c_μ`, where `c_λ = 1` if `d` lists the parts of `λ
 and `c_λ = 0` otherwise (`TauCeti.exists_alternant_eq_sum_zsmul_msymm_mul`). Summing over all
 monomials of `m_λ`, with any weights `E(d)`, gives a dominance-triangular combination of the `m_μ`
 whose diagonal coefficient is the weight of the first `N` row lengths of `λ`
-(`Nat.Partition.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`). Reversing the variables
-passes between this staircase and the increasing staircase `(0, 1, …, N - 1)`
-(`TauCeti.alternant_val_add_eq_sign_smul`), the form in which the alternants appear in
-Macdonald's difference operators.
+(`Nat.Partition.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`).
 
 Indeed `a_{d + δ}` vanishes when two shifted exponents agree. Otherwise sorting them into
 decreasing order gives the beta-numbers of a partition `ν`, which `λ` dominates
@@ -109,18 +106,6 @@ theorem exists_alternant_eq_sum_zsmul_msymm_mul {lam : n.Partition} (hlam : lam.
     congr 1
     simp only [smul_sum, Units.smul_def, smul_smul, ← mul_assoc, Int.units_coe_mul_self, one_mul,
       Nat.cast_smul_eq_nsmul]
-
-/-- **Reversing the variables** carries the alternant with exponents `j + d j`, on the increasing
-staircase, to the one with exponents `d (N - 1 - i) + (N - 1 - i)`, on the decreasing staircase, up
-to the sign of the reversal. -/
-theorem alternant_val_add_eq_sign_smul (d : Fin N → ℕ) :
-    alternant (Fin N) R (fun j ↦ j + d j) = Equiv.Perm.sign (Fin.revPerm (n := N)) •
-      alternant (Fin N) R (fun i ↦ d (Fin.rev i) + (N - 1 - i)) := by
-  rw [← alternant_comp_perm]
-  congr 1
-  funext j
-  simp only [Function.comp_apply, Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
-  omega
 
 /-- **Weighted sums of the quotients `a_{d + δ} / a_δ` over the monomials of `m_λ`.** Let
 `δ = (N - 1, …, 0)` and let `E` be any function on exponent vectors. Then
