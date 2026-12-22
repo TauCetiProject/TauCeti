@@ -39,8 +39,7 @@ the adelic unitary group `G(s)`:
   `u* J₀ v = 1` to `v + k a*`.
 
 For an adele `e`, `TauCeti.IsotropicSplitting.frameStabilizer` is the group of the adelic points
-fixing the multiple `e k` of the adelic frame `k`. For an idempotent `e` these are the points fixing
-`k` at the places where `e` is `1`.
+`g` fixing the multiple `e k` of the adelic frame `k`, that is with `e (g k) = e k`.
 
 Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and finite components.
 
@@ -58,8 +57,10 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
-* `TauCeti.IsotropicSplitting.adelicUnipotent_mem_frameStabilizer`: the adelic unipotent elements
-  fix `e k` for every adele `e`.
+* `TauCeti.IsotropicSplitting.adelicLevi_mem_frameStabilizer_iff`: `m(a, g₀)` fixes `e k` exactly
+  when `e a = e 1`. The elements `n(c, b)` and `z_D(M)` always fix it
+  (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_frameStabilizer`,
+  `TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer`).
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
 * `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
@@ -465,7 +466,7 @@ theorem adelicUnipotent_mem_rationalPoints (c : Matrix n₀ p E) (b : Matrix p p
 /-! ### The stabiliser of a multiple of the frame -/
 
 /-- For an adele `e`, the group of the `g ∈ G(V)` with `g (e k) = e k`, for the adelic frame `k` of
-`D`. If `e` is idempotent, it consists of the `g` fixing `k` at the places where `e` is `1`. -/
+`D`. -/
 def frameStabilizer (e : 𝔸[E]) :
     Subgroup (adelicUnitaryGroup E s) :=
   ((MulAction.stabilizer (GL n (InfiniteAdeleRing E)) (e.1 • D.infiniteSplitting.k)).prod
@@ -482,6 +483,17 @@ theorem mem_frameStabilizer_iff {e : 𝔸[E]} {g : adelicUnitaryGroup E s} :
   simp only [frameStabilizer, Subgroup.mem_subgroupOf, Subgroup.mem_prod,
     MulAction.mem_stabilizer_iff, GeneralLinearGroup.smul_def]
 
+/-- `g` lies in the stabiliser of `e k` when `g k` and `k` become equal after multiplication by `e`,
+at the infinite and at the finite places. If `e` is `1` at some places and `0` at the others, this
+is the condition that `g` fixes `k` at the former. -/
+theorem mem_frameStabilizer_iff_smul_mul_eq {e : 𝔸[E]} {g : adelicUnitaryGroup E s} :
+    g ∈ D.frameStabilizer e ↔
+      e.1 • (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+          D.infiniteSplitting.k) = e.1 • D.infiniteSplitting.k ∧
+        e.2 • (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]) *
+          D.finiteSplitting.k) = e.2 • D.finiteSplitting.k := by
+  rw [mem_frameStabilizer_iff, Matrix.mul_smul, Matrix.mul_smul]
+
 /-- An element fixing the adelic frame `k` fixes `e k` for every adele `e`. -/
 theorem mem_frameStabilizer_of_mul_k {g : adelicUnitaryGroup E s}
     (h₁ : ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
@@ -490,6 +502,23 @@ theorem mem_frameStabilizer_of_mul_k {g : adelicUnitaryGroup E s}
       D.finiteSplitting.k = D.finiteSplitting.k) (e : 𝔸[E]) : g ∈ D.frameStabilizer e := by
   rw [mem_frameStabilizer_iff, Matrix.mul_smul, Matrix.mul_smul, h₁, h₂]
   exact ⟨rfl, rfl⟩
+
+/-- An adelic Levi element `m(a, g₀)` acts on `k` by `a`, so it fixes `e k` exactly when
+`e a = e 1`. -/
+theorem adelicLevi_mem_frameStabilizer_iff {e : 𝔸[E]}
+    {x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀} :
+    D.adelicLevi x ∈ D.frameStabilizer e ↔
+      e.1 • (x.1.1 : Matrix p p (InfiniteAdeleRing E)) = e.1 • 1 ∧
+        e.2 • (x.1.2 : Matrix p p 𝔸ᶠ[E]) = e.2 • 1 := by
+  rw [mem_frameStabilizer_iff_smul_mul_eq, adelicLevi_fst, adelicLevi_snd, levi_mul_k, levi_mul_k]
+  -- `k` can be cancelled on the left, since `k` has the left inverse `kCoord`
+  refine and_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [Matrix.mul_smul, kCoord_mul_k_mul, kCoord_mul_k] using
+      congrArg (D.infiniteSplitting.kCoord * ·) h
+  · rw [← Matrix.mul_smul, h, Matrix.mul_smul, Matrix.mul_one]
+  · simpa only [Matrix.mul_smul, kCoord_mul_k_mul, kCoord_mul_k] using
+      congrArg (D.finiteSplitting.kCoord * ·) h
+  · rw [← Matrix.mul_smul, h, Matrix.mul_smul, Matrix.mul_one]
 
 /-- The adelic unipotent elements of `D` fix its frame `k`, so they fix `e k` for every adele
 `e`. -/
@@ -528,6 +557,14 @@ theorem adelicCenter_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p �
     (D.adelicCenter M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 =
       D.finiteSplitting.shear (M.2 - M.2ᴴ) (by simp [neg_sub]) :=
   (rfl)
+
+/-- The elements `z_D(M)` fix the frame `k`, so they fix `e k` for every adele `e`. -/
+@[simp]
+theorem adelicCenter_mem_frameStabilizer (e : 𝔸[E])
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicCenter M ∈ D.frameStabilizer e :=
+  D.mem_frameStabilizer_of_mul_k (by rw [adelicCenter_fst, shear_mul_k])
+    (by rw [adelicCenter_snd, shear_mul_k]) e
 
 /-- `z_D(0)` is the identity. -/
 @[simp]

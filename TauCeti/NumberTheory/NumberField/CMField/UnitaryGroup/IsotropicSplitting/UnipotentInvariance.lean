@@ -32,11 +32,11 @@ Applied to `D` and `D.swap` along one hyperbolic plane, this gives the hypothese
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul`: if `f` is
-  left invariant under the rational unipotent elements of `D`, and left translation by the adelic
-  unipotent elements of `D` with parameters supported on `S`, for a nonempty set `S` of finite
-  places, does not change `f` at one point `g`, then no adelic unipotent element of `D` changes `f`
-  at `g`.
+* `TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul`: let `f` be
+  continuous with values in a `T1` space and left invariant under the rational unipotent elements of
+  `D`. If left translation by the adelic unipotent elements of `D` with parameters supported on `S`,
+  for a nonempty set `S` of finite places, does not change `f` at one point `g`, then no adelic
+  unipotent element of `D` changes `f` at `g`.
 * `TauCeti.IsotropicSplitting.apply_adelicUnipotent_mul_eq`: left translation by every adelic
   unipotent element of `D` fixes `f`.
 * `TauCeti.IsotropicSplitting.exists_forall_apply_cut_rationalEmbedding_levi_mul_eq_of_supportedOn`:
