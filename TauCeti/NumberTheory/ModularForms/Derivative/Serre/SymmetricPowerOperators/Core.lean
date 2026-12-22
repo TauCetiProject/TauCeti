@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Fintype.Perm
@@ -60,8 +60,7 @@ private theorem serreDerivative_pow (r : ℕ) (k : ℂ) {f : ℍ → ℂ} (hf : 
 theorem symmetricPowerMonomial_mdifferentiable {n j : ℕ} {k : ℤ} {y : ℍ → ℂ}
     (hy : MDiff y) : MDiff (symmetricPowerMonomial n k y j) := by
   exact (hy.pow (n - j)).mul ((serreDerivative_mdifferentiable k hy).pow j)
-/-- The exact three-band recursion. The factors `n - j` and `j` make the boundary terms vanish
-at `j = n` and `j = 0`, respectively. -/
+/-- The three-band recursion has vanishing boundary terms at `j = 0` and `j = n`. -/
 theorem serreDerivative_symmetricPowerMonomial {n j : ℕ} {k : ℤ} {b₁ b₀ y : ℍ → ℂ}
     (hjn : j ≤ n) (hy : MDiff y) (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivative ((n : ℂ) * k + 2 * j) (symmetricPowerMonomial n k y j) =
@@ -143,10 +142,7 @@ def ChangingSerreOperator.apply {s : ℕ} (L : ChangingSerreOperator s) (k : ℂ
 /-- A changing-weight operator is monic when its top coefficient is identically one. -/
 def ChangingSerreOperator.IsMonic {s : ℕ} (L : ChangingSerreOperator s) : Prop :=
   L ⟨s, Nat.lt_add_one s⟩ = 1
-/--
-The universal coefficient array obtained by repeatedly applying the symmetric-power three-band
-recursion. Its `(r,j)` entry is the coefficient of the monomial `m_j` after `r` derivatives.
--/
+/-- The universal three-band recursion array; entry `(r,j)` records `m_j` after `r` derivatives. -/
 @[expose]
 def symmetricPowerRecursionCoeff (n : ℕ) (b₁ b₀ : ℍ → ℂ) : ℕ → ℕ → (ℍ → ℂ)
   | 0, j => if j = 0 then 1 else 0
@@ -165,30 +161,6 @@ theorem symmetricPowerRecursionCoeff_zero_zero (n : ℕ) (b₁ b₀ : ℍ → �
 theorem symmetricPowerRecursionCoeff_zero_succ (n j : ℕ) (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerRecursionCoeff n b₁ b₀ 0 (j + 1) = 0 := by
   simp [symmetricPowerRecursionCoeff]
-/-- Every weighted Serre derivative sends the zero function to zero. -/
-theorem serreDerivative_zero (k : ℂ) : serreDerivative k (0 : ℍ → ℂ) = 0 := by
-  rw [show (0 : ℍ → ℂ) = fun _ ↦ (0 : ℂ) by rfl, serreDerivative_eq,
-    normalizedDerivOfComplex_const]
-  ext z
-  simp
-private theorem serreDerivative_zero_const : serreDerivative 0 (1 : ℍ → ℂ) = 0 := by
-  rw [show (1 : ℍ → ℂ) = fun _ ↦ (1 : ℂ) by rfl, serreDerivative_eq,
-    normalizedDerivOfComplex_const]
-  ext z
-  simp
-private theorem normalizedDerivOfComplex_zero : D (0 : ℍ → ℂ) = 0 := by
-  change D (fun _ : ℍ ↦ (0 : ℂ)) = 0
-  exact normalizedDerivOfComplex_const 0
-private theorem normalizedDerivOfComplex_one : D (1 : ℍ → ℂ) = 0 := by
-  change D (fun _ : ℍ ↦ (1 : ℂ)) = 0
-  exact normalizedDerivOfComplex_const 1
-private theorem normalizedDerivOfComplex_two : D (2 : ℍ → ℂ) = 0 := by
-  change D (fun _ : ℍ ↦ (2 : ℂ)) = 0
-  exact normalizedDerivOfComplex_const 2
-private theorem normalizedDerivOfComplex_zero_add_one :
-    D ((fun _ : ℍ ↦ (0 : ℂ)) + 1) = 0 := by
-  rw [show (fun _ : ℍ ↦ (0 : ℂ)) + 1 = (1 : ℍ → ℂ) by ext; simp,
-    normalizedDerivOfComplex_one]
 /-- Every universal recursion coefficient is holomorphic when `b₁` and `b₀` are. -/
 theorem symmetricPowerRecursionCoeff_mdifferentiable {n r j : ℕ} {b₁ b₀ : ℍ → ℂ}
     (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) :
@@ -210,19 +182,19 @@ theorem symmetricPowerRecursionCoeff_mdifferentiable {n r j : ℕ} {b₁ b₀ : 
             · exact mdifferentiable_const
         · exact MDifferentiable.const_smul _ (hb₁.mul (ih (j := j)))
       · exact MDifferentiable.const_smul _ (hb₀.mul (ih (j := j + 1)))
-/-- A function is a weak modular coefficient when it is represented by a modular form; this
-bundles holomorphy, the stated weight, and bounded (hence weak) growth at every cusp. -/
+/-- A modular form supplies holomorphy, weight, and bounded growth at every cusp. -/
 @[expose]
 def IsWeakModularCoefficient (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)
     (f : ℍ → ℂ) : Prop := ∃ F : ModularForm Γ k, (F : ℍ → ℂ) = f
 /-- Every universal recursion coefficient has its predicted modular weight and weak cusp growth. -/
 theorem symmetricPowerRecursionCoeff_isWeakModularCoefficient
-    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] (hΓ : Γ ≤ 𝒮ℒ)
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n r j : ℕ) {b₁ b₀ : ℍ → ℂ}
     (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
     (hb₀ : IsWeakModularCoefficient Γ 4 b₀) :
     IsWeakModularCoefficient Γ (2 * ((r : ℤ) - j))
       (symmetricPowerRecursionCoeff n b₁ b₀ r j) := by
+  let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   obtain ⟨B₁, rfl⟩ := hb₁
   obtain ⟨B₀, rfl⟩ := hb₀
   induction r generalizing j with
@@ -266,23 +238,34 @@ theorem symmetricPowerRecursionCoeff_eq_zero_of_lt {n r j : ℕ} {b₁ b₀ : �
       have hrjprev : r < j - 1 := by omega
       have hrjnext : r < j + 1 := by omega
       rw [symmetricPowerRecursionCoeff, ih hrj', ih hrjprev, ih hrjnext]
-      rw [serreDerivative_zero]
+      rw [TauCeti.serreDerivative_zero_fun]
       simp [hj]
+/-- Recursion never creates a monomial exponent above the symmetric-power degree. -/
+theorem symmetricPowerRecursionCoeff_eq_zero_of_degree_lt {n r j : ℕ}
+    {b₁ b₀ : ℍ → ℂ} (hnj : n < j) :
+    symmetricPowerRecursionCoeff n b₁ b₀ r j = 0 := by
+  induction r generalizing j with
+  | zero => simp [symmetricPowerRecursionCoeff, show j ≠ 0 by omega]
+  | succ r ih =>
+      have hnext : n < j + 1 := by omega
+      have hsub : n - (j - 1) = 0 := by omega
+      simp [symmetricPowerRecursionCoeff, ih hnj, ih hnext, hsub,
+        normalizedDerivOfComplex, Function.comp_def]
+      rfl
 /-- The diagonal recursion coefficient is the descending factorial `n(n-1)…(n-r+1)`. -/
-theorem symmetricPowerRecursionCoeff_diagonal {n r : ℕ} {b₁ b₀ : ℍ → ℂ} (hrn : r ≤ n) :
+theorem symmetricPowerRecursionCoeff_diagonal {n r : ℕ} {b₁ b₀ : ℍ → ℂ} :
     symmetricPowerRecursionCoeff n b₁ b₀ r r = fun _ ↦ (n.descFactorial r : ℂ) := by
   induction r with
   | zero =>
       ext z
       simp [symmetricPowerRecursionCoeff]
   | succ r ih =>
-      have hrn' : r ≤ n := le_trans (Nat.le_succ r) hrn
       have hz₁ : symmetricPowerRecursionCoeff n b₁ b₀ r (r + 1) = 0 :=
         symmetricPowerRecursionCoeff_eq_zero_of_lt (Nat.lt_succ_self r)
       have hz₂ : symmetricPowerRecursionCoeff n b₁ b₀ r (r + 1 + 1) = 0 :=
         symmetricPowerRecursionCoeff_eq_zero_of_lt (by omega)
-      rw [symmetricPowerRecursionCoeff, hz₁, hz₂, show r + 1 - 1 = r by omega, ih hrn']
-      rw [serreDerivative_zero]
+      rw [symmetricPowerRecursionCoeff, hz₁, hz₂, show r + 1 - 1 = r by omega, ih]
+      rw [TauCeti.serreDerivative_zero_fun]
       ext z
       simp [Nat.descFactorial_succ]
 /-- The finite triangular coefficient matrix of the first `n + 1` symmetric-power iterates. -/
@@ -305,7 +288,7 @@ theorem symmetricPowerRecursionMatrix_det (n : ℕ) (b₁ b₀ : ℍ → ℂ) :
   apply Finset.prod_congr rfl
   intro r _
   simpa using congrFun
-    (symmetricPowerRecursionCoeff_diagonal (Nat.lt_succ_iff.mp r.isLt)) z
+    (symmetricPowerRecursionCoeff_diagonal (n := n) (r := (r : ℕ))) z
 /-- The determinant is a unit, so triangular elimination is canonical over holomorphic functions. -/
 theorem symmetricPowerRecursionMatrix_isUnit_det (n : ℕ) (b₁ b₀ : ℍ → ℂ) :
     IsUnit (symmetricPowerRecursionMatrix n b₁ b₀).det := by
@@ -345,8 +328,30 @@ theorem symmetricPowerEliminationCoeff_row (n : ℕ) (b₁ b₀ : ℍ → ℂ)
     simpa [Matrix.mulVec, dotProduct, symmetricPowerRecursionMatrix, mul_comm] using h
   rw [hsum, neg_add_cancel]
 
-/-- The canonical elimination coefficients are holomorphic whenever the two original
-second-order coefficients are holomorphic. -/
+/-- The diagonal row isolates each elimination coefficient by a finite reciprocal factor. -/
+theorem symmetricPowerEliminationCoeff_eq_neg_inv_smul
+    (n : ℕ) (b₁ b₀ : ℍ → ℂ) (i : Fin (n + 1)) :
+    symmetricPowerEliminationCoeff n b₁ b₀ i =
+      -((n.descFactorial (i : ℕ) : ℂ)⁻¹) •
+        (symmetricPowerRecursionCoeff n b₁ b₀ (n + 1) i +
+          ∑ r ∈ Finset.univ.erase i, symmetricPowerEliminationCoeff n b₁ b₀ r *
+            symmetricPowerRecursionCoeff n b₁ b₀ r i) := by
+  classical
+  have hfac : (n.descFactorial (i : ℕ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.descFactorial_pos.mpr (Nat.lt_succ_iff.mp i.isLt)).ne'
+  funext z
+  have hrow := symmetricPowerEliminationCoeff_row n b₁ b₀ i
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hrow
+  rw [symmetricPowerRecursionCoeff_diagonal] at hrow
+  have hrowz := congrFun hrow z
+  simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul,
+    Finset.sum_apply] at hrowz ⊢
+  simp only [Pi.zero_apply] at hrowz
+  field_simp [hfac]
+  ring_nf at hrowz ⊢
+  linear_combination hrowz
+
+/-- Elimination coefficients are holomorphic if both original coefficients are holomorphic. -/
 theorem symmetricPowerEliminationCoeff_mdifferentiable
     {n : ℕ} {b₁ b₀ : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (l : Fin (n + 1)) : MDiff (symmetricPowerEliminationCoeff n b₁ b₀ l) := by
@@ -372,26 +377,7 @@ theorem symmetricPowerEliminationCoeff_mdifferentiable
         symmetricPowerEliminationCoeff n b₁ b₀ r *
           symmetricPowerRecursionCoeff n b₁ b₀ r i) :=
       MDifferentiable.sum fun r hr ↦ hterm r (Finset.ne_of_mem_erase hr)
-    have hfac : (n.descFactorial (i : ℕ) : ℂ) ≠ 0 := by
-      exact_mod_cast (Nat.descFactorial_pos.mpr (Nat.lt_succ_iff.mp i.isLt)).ne'
-    have heq : symmetricPowerEliminationCoeff n b₁ b₀ i =
-        (-((n.descFactorial (i : ℕ) : ℂ)⁻¹) •
-          (symmetricPowerRecursionCoeff n b₁ b₀ (n + 1) i +
-            ∑ r ∈ Finset.univ.erase i,
-              symmetricPowerEliminationCoeff n b₁ b₀ r *
-                symmetricPowerRecursionCoeff n b₁ b₀ r i)) := by
-      funext z
-      have hrow := symmetricPowerEliminationCoeff_row n b₁ b₀ i
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hrow
-      rw [symmetricPowerRecursionCoeff_diagonal (Nat.lt_succ_iff.mp i.isLt)] at hrow
-      have hrowz := congrFun hrow z
-      simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul,
-        Finset.sum_apply] at hrowz ⊢
-      simp only [Pi.zero_apply] at hrowz
-      field_simp [hfac]
-      ring_nf at hrowz ⊢
-      linear_combination hrowz
-    rw [heq]
+    rw [symmetricPowerEliminationCoeff_eq_neg_inv_smul]
     exact MDifferentiable.const_smul _ (htop.add htail)
   generalize hd : n - (l : ℕ) = d
   induction d using Nat.strong_induction_on generalizing l with
@@ -401,72 +387,72 @@ theorem symmetricPowerEliminationCoeff_mdifferentiable
       apply ih (n - (r : ℕ))
       · omega
       · rfl
-/-- Every lower-order coefficient of the canonical operator has weight `2(n + 1 - l)` and weak
-growth at every cusp. -/
+/-- Higher weak coefficients and the solved diagonal row give the next coefficient. -/
+private theorem symmetricPowerEliminationCoeff_weak_step
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
+    (n : ℕ) {b₁ b₀ : ℍ → ℂ}
+    (hb₁ : IsWeakModularCoefficient Γ 2 b₁) (hb₀ : IsWeakModularCoefficient Γ 4 b₀)
+    (i : Fin (n + 1))
+    (higher : ∀ r : Fin (n + 1), i < r →
+      IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - r))
+        (symmetricPowerEliminationCoeff n b₁ b₀ r)) :
+    IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - i))
+      (symmetricPowerEliminationCoeff n b₁ b₀ i) := by
+  let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
+  classical
+  obtain ⟨top, htop⟩ :=
+    symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n (n + 1) i hb₁ hb₀
+  let eForm (r : Fin (n + 1)) (hir : i < r) := Classical.choose (higher r hir)
+  have heForm (r : Fin (n + 1)) (hir : i < r) :
+      (eForm r hir : ℍ → ℂ) = symmetricPowerEliminationCoeff n b₁ b₀ r :=
+    Classical.choose_spec (higher r hir)
+  let cForm (r : Fin (n + 1)) := Classical.choose
+    (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
+  have hcForm (r : Fin (n + 1)) :
+      (cForm r : ℍ → ℂ) = symmetricPowerRecursionCoeff n b₁ b₀ r i :=
+    Classical.choose_spec
+      (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
+  let term (r : Fin (n + 1)) : ModularForm Γ (2 * (((n + 1 : ℕ) : ℤ) - i)) :=
+    if _hri : r < i then 0 else if hir : i < r then
+      ModularForm.mcast (by push_cast; ring) ((eForm r hir).mul (cForm r)) else 0
+  let tail : ModularForm Γ (2 * (((n + 1 : ℕ) : ℤ) - i)) :=
+    ∑ r ∈ Finset.univ.erase i, term r
+  refine ⟨(-((n.descFactorial (i : ℕ) : ℂ)⁻¹)) • (top + tail), ?_⟩
+  funext z
+  have hterm (r : Fin (n + 1)) (hri : r ≠ i) :
+      term r z = symmetricPowerEliminationCoeff n b₁ b₀ r z *
+        symmetricPowerRecursionCoeff n b₁ b₀ r i z := by
+    by_cases hrlt : r < i
+    · rw [symmetricPowerRecursionCoeff_eq_zero_of_lt hrlt]
+      simp [term, hrlt]
+    · have hilt : i < r := lt_of_le_of_ne (le_of_not_gt hrlt) hri.symm
+      simp [term, hrlt, hilt, heForm, hcForm]
+  have htail : tail z = ∑ r ∈ Finset.univ.erase i,
+      symmetricPowerEliminationCoeff n b₁ b₀ r z *
+        symmetricPowerRecursionCoeff n b₁ b₀ r i z := by
+    simp only [tail, FunLike.coe_sum, Finset.sum_apply]
+    apply Finset.sum_congr rfl
+    intro r hr
+    exact hterm r (Finset.ne_of_mem_erase hr)
+  change -((n.descFactorial (i : ℕ) : ℂ)⁻¹) * (top z + tail z) = _
+  rw [congrFun htop z, htail]
+  simpa only [Pi.smul_apply, smul_eq_mul, Pi.add_apply, Finset.sum_apply, Pi.mul_apply]
+    using (congrFun (symmetricPowerEliminationCoeff_eq_neg_inv_smul n b₁ b₀ i) z).symm
+
+/-- Lower coefficients have weight `2(n + 1 - l)` and weak growth at every cusp. -/
 theorem symmetricPowerEliminationCoeff_isWeakModularCoefficient
-    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] (hΓ : Γ ≤ 𝒮ℒ)
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
     (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
     (hb₀ : IsWeakModularCoefficient Γ 4 b₀) (l : Fin (n + 1)) :
     IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
       (symmetricPowerEliminationCoeff n b₁ b₀ l) := by
+  let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   classical
-  have solve (i : Fin (n + 1))
-      (higher : ∀ r : Fin (n + 1), i < r →
-        IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - r))
-          (symmetricPowerEliminationCoeff n b₁ b₀ r)) :
-      IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - i))
-        (symmetricPowerEliminationCoeff n b₁ b₀ i) := by
-    obtain ⟨top, htop⟩ :=
-      symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n (n + 1) i hb₁ hb₀
-    let eForm (r : Fin (n + 1)) (hir : i < r) := Classical.choose (higher r hir)
-    have heForm (r : Fin (n + 1)) (hir : i < r) :
-        (eForm r hir : ℍ → ℂ) = symmetricPowerEliminationCoeff n b₁ b₀ r :=
-      Classical.choose_spec (higher r hir)
-    let cForm (r : Fin (n + 1)) := Classical.choose
-      (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
-    have hcForm (r : Fin (n + 1)) :
-        (cForm r : ℍ → ℂ) = symmetricPowerRecursionCoeff n b₁ b₀ r i :=
-      Classical.choose_spec
-        (symmetricPowerRecursionCoeff_isWeakModularCoefficient hΓ n r i hb₁ hb₀)
-    let term (r : Fin (n + 1)) : ModularForm Γ (2 * (((n + 1 : ℕ) : ℤ) - i)) :=
-      if _hri : r < i then 0 else if hir : i < r then
-        ModularForm.mcast (by push_cast; ring) ((eForm r hir).mul (cForm r)) else 0
-    let tail : ModularForm Γ (2 * (((n + 1 : ℕ) : ℤ) - i)) :=
-      ∑ r ∈ Finset.univ.erase i, term r
-    refine ⟨(-((n.descFactorial (i : ℕ) : ℂ)⁻¹)) • (top + tail), ?_⟩
-    funext z
-    have hterm (r : Fin (n + 1)) (hri : r ≠ i) :
-        term r z = symmetricPowerEliminationCoeff n b₁ b₀ r z *
-          symmetricPowerRecursionCoeff n b₁ b₀ r i z := by
-      by_cases hrlt : r < i
-      · rw [symmetricPowerRecursionCoeff_eq_zero_of_lt hrlt]
-        simp [term, hrlt]
-      · have hilt : i < r := lt_of_le_of_ne (le_of_not_gt hrlt) hri.symm
-        simp [term, hrlt, hilt, heForm, hcForm]
-    have htail : tail z = ∑ r ∈ Finset.univ.erase i,
-        symmetricPowerEliminationCoeff n b₁ b₀ r z *
-          symmetricPowerRecursionCoeff n b₁ b₀ r i z := by
-      simp only [tail, FunLike.coe_sum, Finset.sum_apply]
-      apply Finset.sum_congr rfl
-      intro r hr
-      exact hterm r (Finset.ne_of_mem_erase hr)
-    have hrow := symmetricPowerEliminationCoeff_row n b₁ b₀ i
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hrow
-    rw [symmetricPowerRecursionCoeff_diagonal (Nat.lt_succ_iff.mp i.isLt)] at hrow
-    have hrowz := congrFun hrow z
-    simp only [Pi.add_apply, Pi.mul_apply, Pi.zero_apply, Finset.sum_apply] at hrowz
-    change -((n.descFactorial (i : ℕ) : ℂ)⁻¹) * (top z + tail z) = _
-    rw [congrFun htop z, htail]
-    have hfac : (n.descFactorial (i : ℕ) : ℂ) ≠ 0 := by
-      exact_mod_cast (Nat.descFactorial_pos.mpr (Nat.lt_succ_iff.mp i.isLt)).ne'
-    field_simp [hfac]
-    ring_nf at hrowz ⊢
-    linear_combination -hrowz
   generalize hd : n - (l : ℕ) = d
   induction d using Nat.strong_induction_on generalizing l with
   | ind d ih =>
-      apply solve l
+      apply symmetricPowerEliminationCoeff_weak_step hΓ n hb₁ hb₀ l
       intro r hlr
       apply ih (n - (r : ℕ))
       · omega
@@ -492,12 +478,13 @@ theorem canonicalSymmetricPowerOperator_mdifferentiable
     exact mdifferentiable_const
 /-- Every coefficient of the full monic operator has the prescribed weight and weak cusp growth. -/
 theorem canonicalSymmetricPowerOperator_isWeakModularCoefficient
-    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] (hΓ : Γ ≤ 𝒮ℒ)
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     (n : ℕ) {b₁ b₀ : ℍ → ℂ}
     (hb₁ : IsWeakModularCoefficient Γ 2 b₁)
     (hb₀ : IsWeakModularCoefficient Γ 4 b₀) (l : Fin (n + 2)) :
     IsWeakModularCoefficient Γ (2 * (((n + 1 : ℕ) : ℤ) - l))
       (canonicalSymmetricPowerOperator n b₁ b₀ l) := by
+  let : Γ.HasDetOne := ⟨fun hg ↦ Subgroup.HasDetOne.det_eq (hΓ hg)⟩
   by_cases hl : (l : ℕ) < n + 1
   · simpa [canonicalSymmetricPowerOperator, hl] using
       symmetricPowerEliminationCoeff_isWeakModularCoefficient hΓ n hb₁ hb₀ ⟨l, hl⟩
@@ -506,18 +493,6 @@ theorem canonicalSymmetricPowerOperator_isWeakModularCoefficient
     ext z
     simp [canonicalSymmetricPowerOperator, hl]
 
-private theorem serreDerivative_finset_sum {ι : Type*} (s : Finset ι) (k : ℂ)
-    (f : ι → ℍ → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) :
-    serreDerivative k (∑ i ∈ s, f i) = ∑ i ∈ s, serreDerivative k (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa only [Finset.sum_empty] using serreDerivative_zero k
-  | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, serreDerivative_add k (hf a (by simp))]
-      · rw [Finset.sum_insert ha, ih]
-        intro i hi
-        exact hf i (by simp [hi])
-      · exact MDifferentiable.sum fun i hi ↦ hf i (by simp [hi])
 /-- The finite monomial expansion encoded by the universal recursion coefficients. -/
 @[expose]
 def symmetricPowerExpansion (n r : ℕ) (k : ℤ) (b₁ b₀ y : ℍ → ℂ) : ℍ → ℂ :=
@@ -544,7 +519,7 @@ theorem serreDerivative_symmetricPowerExpansion {n r : ℕ} {k : ℤ} {b₁ b₀
             (fun z ↦ ((n - (j : ℕ) : ℕ) : ℂ) * symmetricPowerMonomial n k y (j + 1) z -
               (j : ℂ) * b₁ z * symmetricPowerMonomial n k y j z -
                 (j : ℂ) * b₀ z * symmetricPowerMonomial n k y (j - 1) z)) := by
-  rw [symmetricPowerExpansion, serreDerivative_finset_sum Finset.univ]
+  rw [symmetricPowerExpansion, TauCeti.serreDerivative_sum]
   · apply Finset.sum_congr rfl
     intro j _
     have hw : 2 * ((r : ℤ) - (j : ℤ)) + ((n : ℂ) * k + 2 * j) =
@@ -631,14 +606,14 @@ private theorem fin_sum_reorder_middle (n : ℕ) (c m : ℕ → ℂ) (b : ℂ) :
   ring
 /-- One Serre derivative advances the universal finite expansion by one recursion row. -/
 theorem serreDerivative_symmetricPowerExpansion_eq_succ {n r : ℕ} {k : ℤ}
-    {b₁ b₀ y : ℍ → ℂ} (hrn : r ≤ n) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hy : MDiff y)
+    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hy : MDiff y)
     (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivative ((n : ℂ) * k + 2 * r) (symmetricPowerExpansion n r k b₁ b₀ y) =
       symmetricPowerExpansion n (r + 1) k b₁ b₀ y := by
   rw [serreDerivative_symmetricPowerExpansion hb₁ hb₀ hy hsol]
   ext z
   have hlast : symmetricPowerRecursionCoeff n b₁ b₀ r (n + 1) z = 0 :=
-    congrFun (symmetricPowerRecursionCoeff_eq_zero_of_lt (by omega : r < n + 1)) z
+    congrFun (symmetricPowerRecursionCoeff_eq_zero_of_degree_lt (Nat.lt_succ_self n)) z
   have hup := fin_sum_shift_up n
     (fun j ↦ symmetricPowerRecursionCoeff n b₁ b₀ r j z)
     (fun j ↦ symmetricPowerMonomial n k y j z)
@@ -669,18 +644,17 @@ theorem symmetricPowerExpansion_zero (n : ℕ) (k : ℤ) (b₁ b₀ y : ℍ → 
     symmetricPowerExpansion n 0 k b₁ b₀ y = y ^ n := by
   rw [symmetricPowerExpansion, Fin.sum_univ_succ]
   simp [symmetricPowerRecursionCoeff, symmetricPowerMonomial]
-/-- Every changing-weight iterate through order `n + 1` has the universal finite expansion. -/
+/-- Every changing-weight iterate has the universal finite expansion. -/
 theorem serreDerivativeIterate_pow_eq_symmetricPowerExpansion {n r : ℕ} {k : ℤ}
-    {b₁ b₀ y : ℍ → ℂ} (hr : r ≤ n + 1) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
+    {b₁ b₀ y : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     (hy : MDiff y) (hsol : IsSerreSecondOrderSolution k b₁ b₀ y) :
     serreDerivativeIterate ((n : ℂ) * k) r (y ^ n) =
       symmetricPowerExpansion n r k b₁ b₀ y := by
   induction r with
   | zero => exact (symmetricPowerExpansion_zero n k b₁ b₀ y).symm
   | succ r ih =>
-      have hrn : r ≤ n := by omega
-      rw [serreDerivativeIterate_succ, ih (by omega)]
-      exact serreDerivative_symmetricPowerExpansion_eq_succ hrn hb₁ hb₀ hy hsol
+      rw [serreDerivativeIterate_succ, ih]
+      exact serreDerivative_symmetricPowerExpansion_eq_succ hb₁ hb₀ hy hsol
 @[simp]
 theorem canonicalSymmetricPowerOperator_castSucc (n : ℕ) (b₁ b₀ : ℍ → ℂ)
     (r : Fin (n + 1)) :
@@ -699,13 +673,12 @@ theorem symmetricPowerEliminationCoeff_one (b₁ b₀ : ℍ → ℂ) :
   fin_cases i
   · have h := congrFun (symmetricPowerEliminationCoeff_row 1 b₁ b₀ (0 : Fin 2)) z
     simp [Fin.sum_univ_succ, symmetricPowerRecursionCoeff,
-      serreDerivative_eq, normalizedDerivOfComplex_zero,
-      normalizedDerivOfComplex_one] at h ⊢
+      serreDerivative_eq, normalizedDerivOfComplex, Function.comp_def] at h ⊢
     linear_combination h
   · have h := congrFun (symmetricPowerEliminationCoeff_row 1 b₁ b₀ (1 : Fin 2)) z
+    -- Normalize the constant function before applying the native constant-derivative fact.
     simp [Fin.sum_univ_succ, symmetricPowerRecursionCoeff,
-      serreDerivative_eq, normalizedDerivOfComplex_zero,
-      normalizedDerivOfComplex_one, normalizedDerivOfComplex_zero_add_one] at h ⊢
+      serreDerivative_eq, normalizedDerivOfComplex, Function.comp_def] at h ⊢
     linear_combination h
 
 /-- Degree two recovers the published symmetric-square normalization. -/
@@ -713,21 +686,21 @@ private theorem symmetricPowerRecursionCoeff_two_one_zero (b₁ b₀ : ℍ → �
     symmetricPowerRecursionCoeff 2 b₁ b₀ 1 0 = 0 := by
   ext z
   simp [symmetricPowerRecursionCoeff, serreDerivative_eq,
-    normalizedDerivOfComplex_one]
+    normalizedDerivOfComplex, Function.comp_def]
 private theorem symmetricPowerRecursionCoeff_two_one_one (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerRecursionCoeff 2 b₁ b₀ 1 1 = 2 := by
   ext z
   simp [symmetricPowerRecursionCoeff, serreDerivative_eq,
-    normalizedDerivOfComplex_zero]
+    normalizedDerivOfComplex, Function.comp_def]
 private theorem symmetricPowerRecursionCoeff_two_one_two (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerRecursionCoeff 2 b₁ b₀ 1 2 = 0 := by
   ext z
   simp [symmetricPowerRecursionCoeff, serreDerivative_eq,
-    normalizedDerivOfComplex_zero]
+    normalizedDerivOfComplex, Function.comp_def]
 private theorem symmetricPowerRecursionCoeff_two_two_zero (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerRecursionCoeff 2 b₁ b₀ 2 0 = -2 • b₀ := by
   rw [symmetricPowerRecursionCoeff, symmetricPowerRecursionCoeff_two_one_zero,
-    symmetricPowerRecursionCoeff_two_one_one, serreDerivative_zero]
+    symmetricPowerRecursionCoeff_two_one_one, TauCeti.serreDerivative_zero_fun]
   ext z
   simp
   ring
@@ -736,7 +709,7 @@ private theorem symmetricPowerRecursionCoeff_two_two_one (b₁ b₀ : ℍ → �
   rw [symmetricPowerRecursionCoeff, symmetricPowerRecursionCoeff_two_one_zero,
     symmetricPowerRecursionCoeff_two_one_one, symmetricPowerRecursionCoeff_two_one_two]
   ext z
-  simp [serreDerivative_eq, normalizedDerivOfComplex_two]
+  simp [serreDerivative_eq, normalizedDerivOfComplex, Function.comp_def]
   ring
 private theorem symmetricPowerRecursionCoeff_two_two_two (b₁ b₀ : ℍ → ℂ) :
     symmetricPowerRecursionCoeff 2 b₁ b₀ 2 2 = 2 := by
@@ -745,7 +718,7 @@ private theorem symmetricPowerRecursionCoeff_two_two_two (b₁ b₀ : ℍ → �
   rw [symmetricPowerRecursionCoeff, symmetricPowerRecursionCoeff_two_one_one,
     symmetricPowerRecursionCoeff_two_one_two, hz]
   ext z
-  simp [serreDerivative_eq, normalizedDerivOfComplex_zero]
+  simp [serreDerivative_eq, normalizedDerivOfComplex, Function.comp_def]
 private theorem symmetricPowerRecursionCoeff_two_three_zero {b₁ b₀ : ℍ → ℂ}
     (hb₀ : MDiff b₀) :
     symmetricPowerRecursionCoeff 2 b₁ b₀ 3 0 =
@@ -786,7 +759,7 @@ private theorem symmetricPowerRecursionCoeff_two_three_two (b₁ b₀ : ℍ → 
     symmetricPowerRecursionCoeff_eq_zero_of_lt (by omega)
   rw [hz]
   ext z
-  simp [serreDerivative_eq, normalizedDerivOfComplex_two]
+  simp [serreDerivative_eq, normalizedDerivOfComplex, Function.comp_def]
   ring
 theorem symmetricPowerEliminationCoeff_two {b₁ b₀ : ℍ → ℂ}
     (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) :
@@ -827,7 +800,7 @@ theorem canonicalSymmetricPowerOperator_annihilates_pow {n : ℕ} {k : ℤ}
       serreDerivativeIterate ((n : ℂ) * k) l (y ^ n) =
         symmetricPowerExpansion n l k b₁ b₀ y :=
     serreDerivativeIterate_pow_eq_symmetricPowerExpansion
-      (Nat.le_of_lt_succ l.isLt) hb₁ hb₀ hy hsol
+      hb₁ hb₀ hy hsol
   simp_rw [hit]
   rw [Fin.sum_univ_castSucc]
   simp only [canonicalSymmetricPowerOperator_castSucc,
@@ -868,13 +841,13 @@ theorem serreDerivativeIterate_add {k : ℂ} {f g : ℍ → ℂ} (hf : MDiff f) 
       exact serreDerivative_add _ (serreDerivativeIterate_mdifferentiable hf r)
         (serreDerivativeIterate_mdifferentiable hg r)
 /-- Changing-weight Serre iteration commutes with constant scalar multiplication. -/
-theorem serreDerivativeIterate_smul {k c : ℂ} {f : ℍ → ℂ} (hf : MDiff f) (r : ℕ) :
+theorem serreDerivativeIterate_smul {k c : ℂ} {f : ℍ → ℂ} (r : ℕ) :
     serreDerivativeIterate k r (c • f) = c • serreDerivativeIterate k r f := by
   induction r with
   | zero => rfl
   | succ r ih =>
       rw [serreDerivativeIterate_succ, serreDerivativeIterate_succ, ih]
-      exact serreDerivative_smul _ _ (serreDerivativeIterate_mdifferentiable hf r)
+      exact TauCeti.serreDerivative_smul' _ _ _
 /-- A changing-weight Serre operator is additive on holomorphic inputs. -/
 theorem ChangingSerreOperator.apply_add {s : ℕ} (L : ChangingSerreOperator s) {k : ℂ}
     {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
@@ -883,9 +856,9 @@ theorem ChangingSerreOperator.apply_add {s : ℕ} (L : ChangingSerreOperator s) 
     Finset.sum_add_distrib]
 /-- A changing-weight Serre operator commutes with constant scalar multiplication. -/
 theorem ChangingSerreOperator.apply_smul {s : ℕ} (L : ChangingSerreOperator s) {k c : ℂ}
-    {f : ℍ → ℂ} (hf : MDiff f) : L.apply k (c • f) = c • L.apply k f := by
+    {f : ℍ → ℂ} : L.apply k (c • f) = c • L.apply k f := by
   ext z
-  simp only [ChangingSerreOperator.apply, serreDerivativeIterate_smul hf, Finset.sum_apply,
+  simp only [ChangingSerreOperator.apply, serreDerivativeIterate_smul, Finset.sum_apply,
     Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
@@ -906,10 +879,10 @@ theorem IsSerreSecondOrderSolution.add {k : ℤ} {b₁ b₀ f g : ℍ → ℂ}
   linear_combination hfz + hgz
 /-- Constant scalar multiples of a solution remain solutions. -/
 theorem IsSerreSecondOrderSolution.smul {k : ℤ} {b₁ b₀ f : ℍ → ℂ} (c : ℂ)
-    (hfhol : MDiff f) (hf : IsSerreSecondOrderSolution k b₁ b₀ f) :
+    (hf : IsSerreSecondOrderSolution k b₁ b₀ f) :
     IsSerreSecondOrderSolution k b₁ b₀ (c • f) := by
-  rw [IsSerreSecondOrderSolution, serreDerivative_smul k c hfhol,
-    serreDerivative_smul (k + 2) c (serreDerivative_mdifferentiable k hfhol)]
+  rw [IsSerreSecondOrderSolution, TauCeti.serreDerivative_smul' k c f,
+    TauCeti.serreDerivative_smul' (k + 2) c (serreDerivative k f)]
   ext z
   have hfz := congrFun hf z
   simp only [Pi.add_apply, Pi.mul_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at hfz ⊢
@@ -917,7 +890,8 @@ theorem IsSerreSecondOrderSolution.smul {k : ℤ} {b₁ b₀ f : ℍ → ℂ} (c
 /-- The zero function solves every homogeneous second-order Serre equation. -/
 theorem isSerreSecondOrderSolution_zero (k : ℤ) (b₁ b₀ : ℍ → ℂ) :
     IsSerreSecondOrderSolution k b₁ b₀ 0 := by
-  rw [IsSerreSecondOrderSolution, serreDerivative_zero, serreDerivative_zero]
+  rw [IsSerreSecondOrderSolution, TauCeti.serreDerivative_zero_fun,
+    TauCeti.serreDerivative_zero_fun]
   simp
 /-- A finite sum of holomorphic solutions is again a solution. -/
 theorem isSerreSecondOrderSolution_finset_sum {ι : Type*} (s : Finset ι) {k : ℤ}
@@ -941,7 +915,8 @@ theorem serreDerivativeIterate_zero_function (k : ℂ) (r : ℕ) :
     serreDerivativeIterate k r (0 : ℍ → ℂ) = 0 := by
   induction r with
   | zero => rfl
-  | succ r ih => rw [serreDerivativeIterate_succ, ih, serreDerivative_zero]
+  | succ r ih =>
+      rw [serreDerivativeIterate_succ, ih, TauCeti.serreDerivative_zero_fun]
 /-- A changing-weight operator distributes over a finite sum of holomorphic inputs. -/
 theorem ChangingSerreOperator.apply_finset_sum {ι : Type*} {s : ℕ}
     (L : ChangingSerreOperator s) (t : Finset ι) {k : ℂ} {f : ι → ℍ → ℂ}
@@ -962,53 +937,61 @@ theorem ChangingSerreOperator.apply_finset_sum {ι : Type*} {s : ℕ}
         intro i hi
         exact hf i (by simp [hi])
       · exact MDifferentiable.sum fun i hi ↦ hf i (by simp [hi])
+/-- Reindexing an interval factors its complementary-cardinality sign on a powerset. -/
+private theorem sum_powerset_interval_complement_sign {α : Type*} [DecidableEq α]
+    {a u : Finset α} (hau : a ⊆ u) :
+    (∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ (u.card - (a ∪ s).card)) =
+      (-1 : ℂ) ^ (u \ a).card * ∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ s.card := by
+  classical
+  have hcard (s : Finset α) (hs : s ∈ (u \ a).powerset) :
+      u.card - (a ∪ s).card = (u \ a).card - s.card := by
+    have hsa : Disjoint a s :=
+      Finset.disjoint_of_subset_right (Finset.mem_powerset.mp hs)
+        Finset.disjoint_sdiff
+    rw [Finset.card_union_of_disjoint hsa, Finset.card_sdiff_of_subset hau]
+    omega
+  have hsum :
+      (∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ (u.card - (a ∪ s).card)) =
+        ∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ ((u \ a).card - s.card) := by
+    apply Finset.sum_congr rfl
+    intro s hs
+    rw [hcard s hs]
+  rw [hsum]
+  have hsign (s : Finset α) (hs : s ∈ (u \ a).powerset) :
+      (-1 : ℂ) ^ ((u \ a).card - s.card) =
+        (-1 : ℂ) ^ (u \ a).card * (-1 : ℂ) ^ s.card := by
+    have hle := Finset.card_le_card (Finset.mem_powerset.mp hs)
+    have hmul :
+        (-1 : ℂ) ^ ((u \ a).card - s.card) * (-1 : ℂ) ^ s.card =
+          (-1 : ℂ) ^ (u \ a).card := by
+      rw [← pow_add, Nat.sub_add_cancel hle]
+    have hsquare : ((-1 : ℂ) ^ s.card) * ((-1 : ℂ) ^ s.card) = 1 := by
+      rw [← pow_add, ← two_mul, pow_mul]
+      norm_num
+    calc
+      _ = (-1 : ℂ) ^ ((u \ a).card - s.card) * 1 := by rw [mul_one]
+      _ = (-1 : ℂ) ^ ((u \ a).card - s.card) *
+          (((-1 : ℂ) ^ s.card) * ((-1 : ℂ) ^ s.card)) := by rw [hsquare]
+      _ = ((-1 : ℂ) ^ ((u \ a).card - s.card) * (-1 : ℂ) ^ s.card) *
+          (-1 : ℂ) ^ s.card := by ring
+      _ = _ := by rw [hmul]
+  have hsum' :
+      (∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ ((u \ a).card - s.card)) =
+        ∑ s ∈ (u \ a).powerset,
+          (-1 : ℂ) ^ (u \ a).card * (-1 : ℂ) ^ s.card := by
+    apply Finset.sum_congr rfl
+    intro s hs
+    rw [hsign s hs]
+  rw [hsum']
+  rw [← Finset.mul_sum]
+
 private theorem sum_Icc_neg_one_pow_card {α : Type*} [DecidableEq α]
     {a u : Finset α} (hau : a ⊆ u) :
     (∑ s ∈ Finset.Icc a u, (-1 : ℂ) ^ (u.card - s.card)) =
       if a = u then 1 else 0 := by
   classical
   rw [Finset.Icc_eq_image_powerset hau, Finset.sum_image]
-  · have hcard (s : Finset α) (hs : s ∈ (u \ a).powerset) :
-        u.card - (a ∪ s).card = (u \ a).card - s.card := by
-      have hsa : Disjoint a s :=
-        Finset.disjoint_of_subset_right (Finset.mem_powerset.mp hs)
-          Finset.disjoint_sdiff
-      rw [Finset.card_union_of_disjoint hsa, Finset.card_sdiff_of_subset hau]
-      omega
-    have hsum :
-        (∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ (u.card - (a ∪ s).card)) =
-          ∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ ((u \ a).card - s.card) := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      rw [hcard s hs]
-    rw [hsum]
-    have hsign (s : Finset α) (hs : s ∈ (u \ a).powerset) :
-        (-1 : ℂ) ^ ((u \ a).card - s.card) =
-          (-1 : ℂ) ^ (u \ a).card * (-1 : ℂ) ^ s.card := by
-      have hle := Finset.card_le_card (Finset.mem_powerset.mp hs)
-      have hmul :
-          (-1 : ℂ) ^ ((u \ a).card - s.card) * (-1 : ℂ) ^ s.card =
-            (-1 : ℂ) ^ (u \ a).card := by
-        rw [← pow_add, Nat.sub_add_cancel hle]
-      have hsquare : ((-1 : ℂ) ^ s.card) * ((-1 : ℂ) ^ s.card) = 1 := by
-        rw [← pow_add, ← two_mul, pow_mul]
-        norm_num
-      calc
-        _ = (-1 : ℂ) ^ ((u \ a).card - s.card) * 1 := by rw [mul_one]
-        _ = (-1 : ℂ) ^ ((u \ a).card - s.card) *
-            (((-1 : ℂ) ^ s.card) * ((-1 : ℂ) ^ s.card)) := by rw [hsquare]
-        _ = ((-1 : ℂ) ^ ((u \ a).card - s.card) * (-1 : ℂ) ^ s.card) *
-            (-1 : ℂ) ^ s.card := by ring
-        _ = _ := by rw [hmul]
-    have hsum' :
-        (∑ s ∈ (u \ a).powerset, (-1 : ℂ) ^ ((u \ a).card - s.card)) =
-          ∑ s ∈ (u \ a).powerset,
-            (-1 : ℂ) ^ (u \ a).card * (-1 : ℂ) ^ s.card := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      rw [hsign s hs]
-    rw [hsum']
-    rw [← Finset.mul_sum]
+  · rw [sum_powerset_interval_complement_sign hau]
     have hcast := congrArg (fun z : ℤ ↦ (z : ℂ))
       (Finset.sum_powerset_neg_one_pow_card (x := u \ a))
     simp only [Int.cast_sum, Int.cast_pow, Int.cast_neg, Int.cast_one] at hcast
@@ -1076,8 +1059,7 @@ private theorem prod_ite_mem_eq_indicator_image_subset (n : ℕ) (p : Fin n → 
 def symmetricPowerPolarization (n : ℕ) (y : Fin n → ℍ → ℂ) : ℍ → ℂ :=
   ∑ s ∈ Finset.univ.powerset,
     ((-1 : ℂ) ^ (n - s.card)) • (∑ i ∈ s, y i) ^ n
-/-- Pointwise expansion of polarization: inclusion-exclusion retains exactly the maps whose image
-is the whole indexing set. -/
+/-- Polarization inclusion-exclusion retains precisely maps with full image. -/
 theorem symmetricPowerPolarization_apply_eq_sum_range (n : ℕ) (y : Fin n → ℍ → ℂ) (z : ℍ) :
     symmetricPowerPolarization n y z =
       ∑ p : Fin n → Fin n,
@@ -1166,7 +1148,7 @@ theorem canonicalSymmetricPowerOperator_annihilates_polarization {n : ℕ} {k : 
       MDifferentiable.const_smul _ ((hsumHol s).pow n))]
   apply Finset.sum_eq_zero
   intro s _
-  rw [L.apply_smul ((hsumHol s).pow n),
+  rw [L.apply_smul,
     canonicalSymmetricPowerOperator_annihilates_pow hb₁ hb₀ (hsumHol s) (hsumSol s)]
   simp
 /-- The canonical operator annihilates every product of independently supplied solutions. -/
@@ -1175,9 +1157,8 @@ theorem canonicalSymmetricPowerOperator_annihilates_product_of_polarization {n :
     (hy : ∀ i, MDiff (y i)) (hsol : ∀ i, IsSerreSecondOrderSolution k b₁ b₀ (y i)) :
     (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) (∏ i, y i) = 0 := by
   let L := canonicalSymmetricPowerOperator n b₁ b₀
-  have hprod : MDiff (∏ i, y i) := MDifferentiable.prod fun i _ ↦ hy i
   have hp := canonicalSymmetricPowerOperator_annihilates_polarization hb₁ hb₀ hy hsol
-  rw [symmetricPowerPolarization_eq_factorial_smul_prod, L.apply_smul hprod] at hp
+  rw [symmetricPowerPolarization_eq_factorial_smul_prod, L.apply_smul] at hp
   ext z
   have hz := congrFun hp z
   simp only [Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at hz ⊢

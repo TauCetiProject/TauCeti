@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.SymmetricPowerOperators.Completion
-public import TauCeti.NumberTheory.ModularForms.Terry.SymmetricPowerOperators.Indicial
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.SymmetricPowerOperators.Completion
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.SymmetricPowerOperators.Indicial
 
 /-!
 # Symmetric-power Serre operators

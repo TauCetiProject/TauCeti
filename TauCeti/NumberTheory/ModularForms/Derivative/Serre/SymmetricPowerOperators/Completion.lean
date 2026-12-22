@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Terry.SymmetricPowerOperators.Core
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.SymmetricPowerOperators.Core
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
 public import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
@@ -60,9 +60,7 @@ def symmetricPowerJetState (n : ℕ) (k : ℤ) (u : ℍ → ℂ) (z : ℂ) :
     Fin (n + 1) → ℂ :=
   fun r ↦ serreDerivativeIterate ((n : ℂ) * k) r u (ofComplex z)
 
-/-- The ordinary first-order companion system attached to the canonical changing-weight
-operator. The diagonal term converts the Serre derivative back to the normalized ordinary
-derivative, and the last row is the canonical monic equation. -/
+/-- The analytic first-order companion system of the canonical changing-weight Serre equation. -/
 private def symmetricPowerCompanionLinearMapLinear (n : ℕ) (k : ℤ)
     (b₁ b₀ : ℍ → ℂ) (z : ℂ) :
     (Fin (n + 1) → ℂ) →ₗ[ℂ] (Fin (n + 1) → ℂ) where
@@ -97,8 +95,7 @@ private def symmetricPowerCompanionLinearMapLinear (n : ℕ) (k : ℤ)
       simp only [RingHom.id_apply]
       ring
 
-/-- The continuous companion endomorphism. Continuity is automatic in the finite-dimensional
-jet space; spelling out this conversion keeps the analytic ODE interface honest. -/
+/-- The companion endomorphism is continuous on the finite-dimensional jet space. -/
 def symmetricPowerCompanionLinearMap (n : ℕ) (k : ℤ) (b₁ b₀ : ℍ → ℂ) (z : ℂ) :
     (Fin (n + 1) → ℂ) →L[ℂ] (Fin (n + 1) → ℂ) :=
   LinearMap.toContinuousLinearMap (symmetricPowerCompanionLinearMapLinear n k b₁ b₀ z)
@@ -112,8 +109,7 @@ theorem symmetricPowerCompanionLinearMap_apply (n : ℕ) (k : ℤ)
         (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹) * EisensteinSeries.E2 (ofComplex z) * v r) :=
   (rfl)
 
-/-- Holomorphy of `b₁,b₀` makes the actual finite-dimensional companion system analytic at
-every point of the upper half-plane. -/
+/-- Holomorphic original coefficients give an analytic companion system throughout `ℍ`. -/
 theorem symmetricPowerCompanionLinearMap_analyticAt {n : ℕ} {k : ℤ}
     {b₁ b₀ : ℍ → ℂ} (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
     {z : ℂ} (hz : 0 < z.im) :
@@ -157,8 +153,7 @@ theorem symmetricPowerCompanionLinearMap_analyticAt {n : ℕ} {k : ℤ}
     · exact (hE₂.const_mul _).mul_const _
   exact hdiff.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
 
-/-- A holomorphic solution of the canonical scalar equation gives a solution of its actual
-first-order analytic companion system. -/
+/-- A holomorphic scalar solution gives a solution of the analytic companion system. -/
 theorem symmetricPowerJetState_hasDerivAt {n : ℕ} {k : ℤ} {b₁ b₀ u : ℍ → ℂ}
     (hu : MDiff u)
     (hL : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) u = 0)
@@ -206,8 +201,7 @@ theorem symmetricPowerJetState_hasDerivAt {n : ℕ} {k : ℤ} {b₁ b₀ u : ℍ
     simp only [Finset.sum_apply, Pi.mul_apply] at hLz
     simp only [Fin.val_castSucc, Fin.val_last] at hLz
     linear_combination hLz
-/-- Covariant jet matrix of the ordered symmetric-power product basis; rows are derivative orders
-and columns are monomial exponents. -/
+/-- The covariant jet matrix: rows are derivative orders; columns are monomial exponents. -/
 def symmetricPowerJetMatrix (n : ℕ) (k : ℤ) (f g : ℍ → ℂ) (z : ℍ) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
   fun r j ↦ serreDerivativeIterate ((n : ℂ) * k) r
@@ -264,7 +258,7 @@ theorem symmetricPowerRecursionMatrixAt_det (n : ℕ) (b₁ b₀ : ℍ → ℂ) 
   · apply Finset.prod_congr rfl
     intro r _
     simpa [symmetricPowerRecursionMatrixAt] using congrFun
-      (symmetricPowerRecursionCoeff_diagonal (Nat.lt_succ_iff.mp r.isLt)) z
+      (symmetricPowerRecursionCoeff_diagonal (n := n) (r := (r : ℕ))) z
   · intro i j hij
     exact congrFun (symmetricPowerRecursionCoeff_eq_zero_of_lt (by simpa using hij)) z
 /-- The fixed affine sampling matrix used to recover degree-`n` binary forms. -/
@@ -339,7 +333,7 @@ private theorem symmetricPower_jet_factorization {n : ℕ} {k : ℤ} {b₁ b₀ 
   have hyhol : MDiff y := hfhol.add (MDifferentiable.const_smul c hghol)
   have hysol : IsSerreSecondOrderSolution k b₁ b₀ y :=
     IsSerreSecondOrderSolution.add hfhol (MDifferentiable.const_smul c hghol) hf
-      (IsSerreSecondOrderSolution.smul c hghol hg)
+      (IsSerreSecondOrderSolution.smul c hg)
   have hdy : serreDerivative k y = serreDerivative k f + c • serreDerivative k g := by
     change serreDerivative k (f + c • g) = serreDerivative k f + c • serreDerivative k g
     rw [serreDerivative_add k hfhol (MDifferentiable.const_smul c hghol),
@@ -350,9 +344,9 @@ private theorem symmetricPower_jet_factorization {n : ℕ} {k : ℤ} {b₁ b₀ 
   have hiter := congrArg (serreDerivativeIterate ((n : ℂ) * k) r) hbin
   rw [serreDerivativeIterate_finset_sum (Finset.range (n + 1))
     (fun j _ ↦ MDifferentiable.const_smul _ (hterm j)) r] at hiter
-  simp_rw [serreDerivativeIterate_smul (hterm _) r] at hiter
+  simp_rw [serreDerivativeIterate_smul r] at hiter
   have hexp := serreDerivativeIterate_pow_eq_symmetricPowerExpansion
-    (r := (r : ℕ)) (Nat.le_trans (Nat.lt_succ_iff.mp r.isLt) (Nat.le_succ n))
+    (n := n) (r := (r : ℕ))
     hb₁ hb₀ hyhol hysol
   have hleft := congrFun hiter.symm z
   have hright := congrFun hexp z
@@ -418,9 +412,56 @@ noncomputable def symmetricPowerSolutionJetBasis {n : ℕ} {k : ℤ} {b₁ b₀ 
   exact basisOfPiSpaceOfLinearIndependent <|
     Matrix.linearIndependent_cols_of_det_ne_zero <|
       symmetricPowerJetMatrix_det_ne_zero hb₁ hb₀ hfhol hghol hf hg z hW
-/-- On an open connected regular domain in the upper half-plane, every solution is a linear
-combination of the mixed products. Initial-jet uniqueness is derived from the actual analytic
-first-order companion system, rather than assumed as an abstract comparison principle. -/
+/-- Initial covariant jets determine equality through the actual analytic companion system. -/
+private theorem symmetricPowerJetState_eqOn_of_initial
+    {n : ℕ} {k : ℤ} {b₁ b₀ h q : ℍ → ℂ} {V : Set ℂ} {z : ℂ}
+    (hb₁ : MDiff b₁) (hb₀ : MDiff b₀)
+    (hVopen : IsOpen V) (hVconn : IsPreconnected V) (hzV : z ∈ V)
+    (hVupper : V ⊆ {w : ℂ | 0 < w.im}) (hhhol : MDiff h) (hqhol : MDiff q)
+    (hh : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) h = 0)
+    (hq : (canonicalSymmetricPowerOperator n b₁ b₀).apply ((n : ℂ) * k) q = 0)
+    (hinitial : symmetricPowerJetState n k h z = symmetricPowerJetState n k q z) :
+    Set.EqOn (symmetricPowerJetState n k h) (symmetricPowerJetState n k q) V := by
+  have hhstate : DifferentiableOn ℂ (symmetricPowerJetState n k h) V := by
+    intro w hw
+    apply DifferentiableAt.differentiableWithinAt
+    apply differentiableAt_pi.mpr
+    intro r
+    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+      (serreDerivativeIterate_mdifferentiable hhhol r)
+      (hVupper hw)).differentiableAt
+  have hqstate : DifferentiableOn ℂ (symmetricPowerJetState n k q) V := by
+    intro w hw
+    apply DifferentiableAt.differentiableWithinAt
+    apply differentiableAt_pi.mpr
+    intro r
+    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
+      (serreDerivativeIterate_mdifferentiable hqhol r)
+      (hVupper hw)).differentiableAt
+  have hVnhds : V ∈ nhds z := hVopen.mem_nhds hzV
+  have hhodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k h)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w
+        (symmetricPowerJetState n k h w)) w :=
+    Filter.eventually_of_mem hVnhds fun w hw ↦
+      symmetricPowerJetState_hasDerivAt hhhol hh (hVupper hw)
+  have hqodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k q)
+      (symmetricPowerCompanionLinearMap n k b₁ b₀ w
+        (symmetricPowerJetState n k q w)) w :=
+    Filter.eventually_of_mem hVnhds fun w hw ↦
+      symmetricPowerJetState_hasDerivAt hqhol hq (hVupper hw)
+  have hA := symmetricPowerCompanionLinearMap_analyticAt (n := n) (k := k)
+    hb₁ hb₀ (hVupper hzV)
+  exact (show Set.EqOn (symmetricPowerJetState n k h)
+      (symmetricPowerJetState n k q) V from
+    TauCeti.eqOn_of_hasDerivAt_clm_apply_add
+      (A := symmetricPowerCompanionLinearMap n k b₁ b₀)
+      (b := fun _ ↦ 0) (v₁ := symmetricPowerJetState n k h)
+      (v₂ := symmetricPowerJetState n k q) (U := V) (z₀ := z)
+      hVopen hVconn hzV hA hhstate hqstate
+      (by simpa only [add_zero] using hhodestate)
+      (by simpa only [add_zero] using hqodestate) hinitial)
+
+/-- Analytic initial-jet uniqueness gives the mixed-product basis on a regular connected domain. -/
 theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
     {b₁ b₀ f g h : ℍ → ℂ} {V : Set ℂ} {z : ℂ}
     (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hfhol : MDiff f) (hghol : MDiff g)
@@ -457,36 +498,9 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
     rw [ChangingSerreOperator.apply_finset_sum _ _ fun j _ ↦
       MDifferentiable.const_smul _ (hterm j)]
     apply Finset.sum_eq_zero; intro j _
-    rw [ChangingSerreOperator.apply_smul _ (hterm j),
+    rw [ChangingSerreOperator.apply_smul _,
       canonicalSymmetricPowerOperator_annihilates_basisProduct j hb₁ hb₀ hfhol hghol hf hg]
     simp
-  have hhstate : DifferentiableOn ℂ (symmetricPowerJetState n k h) V := by
-    intro w hw
-    apply DifferentiableAt.differentiableWithinAt
-    apply differentiableAt_pi.mpr
-    intro r
-    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-      (serreDerivativeIterate_mdifferentiable hhhol r)
-      (hVupper hw)).differentiableAt
-  have hqstate : DifferentiableOn ℂ (symmetricPowerJetState n k q) V := by
-    intro w hw
-    apply DifferentiableAt.differentiableWithinAt
-    apply differentiableAt_pi.mpr
-    intro r
-    exact (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex
-      (serreDerivativeIterate_mdifferentiable hqhol r)
-      (hVupper hw)).differentiableAt
-  have hVnhds : V ∈ nhds z := hVopen.mem_nhds hzV
-  have hhodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k h)
-      (symmetricPowerCompanionLinearMap n k b₁ b₀ w
-        (symmetricPowerJetState n k h w)) w :=
-    Filter.eventually_of_mem hVnhds fun w hw ↦
-      symmetricPowerJetState_hasDerivAt hhhol hh (hVupper hw)
-  have hqodestate : ∀ᶠ w in nhds z, HasDerivAt (symmetricPowerJetState n k q)
-      (symmetricPowerCompanionLinearMap n k b₁ b₀ w
-        (symmetricPowerJetState n k q w)) w :=
-    Filter.eventually_of_mem hVnhds fun w hw ↦
-      symmetricPowerJetState_hasDerivAt hqhol hq (hVupper hw)
   have hinitial : symmetricPowerJetState n k h z = symmetricPowerJetState n k q z := by
     funext r
     change serreDerivativeIterate ((n : ℂ) * k) r h (ofComplex z) =
@@ -494,7 +508,7 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
     symm
     have hifun := serreDerivativeIterate_finset_sum (k := (n : ℂ) * k) Finset.univ
       (fun j _ ↦ MDifferentiable.const_smul (c j) (hterm j)) r
-    simp_rw [serreDerivativeIterate_smul (hterm _) r] at hifun
+    simp_rw [serreDerivativeIterate_smul r] at hifun
     have hi := congrFun hifun (ofComplex z)
     have hcr := congrFun hc r
     have hi' : serreDerivativeIterate ((n : ℂ) * k) r q (ofComplex z) =
@@ -506,17 +520,8 @@ theorem symmetricPowerBasisProduct_spans_regularDomain {n : ℕ} {k : ℤ}
           serreDerivativeIterate ((n : ℂ) * k) r h (ofComplex z) := by
       simpa [J, v, Matrix.mulVec, dotProduct, symmetricPowerJetMatrix, mul_comm] using hcr
     exact hi'.trans hcr'
-  have hA := symmetricPowerCompanionLinearMap_analyticAt (n := n) (k := k)
-    hb₁ hb₀ (hVupper hzV)
-  have hstate : Set.EqOn (symmetricPowerJetState n k h)
-      (symmetricPowerJetState n k q) V :=
-    TauCeti.eqOn_of_hasDerivAt_clm_apply_add
-      (A := symmetricPowerCompanionLinearMap n k b₁ b₀)
-      (b := fun _ ↦ 0) (v₁ := symmetricPowerJetState n k h)
-      (v₂ := symmetricPowerJetState n k q) (U := V) (z₀ := z)
-      hVopen hVconn hzV hA hhstate hqstate
-      (by simpa only [add_zero] using hhodestate)
-      (by simpa only [add_zero] using hqodestate) hinitial
+  have hstate := symmetricPowerJetState_eqOn_of_initial
+    hb₁ hb₀ hVopen hVconn hzV hVupper hhhol hqhol hh hq hinitial
   refine ⟨c, fun w hw ↦ ?_⟩
   have hwstate := congrFun (hstate hw) (0 : Fin (n + 1))
   simpa [symmetricPowerJetState, q] using hwstate
