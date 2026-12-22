@@ -22,7 +22,8 @@ algebra homomorphism characterized by its projections to the sequence idempotent
 Invariant families `Z(ν) = TauCeti.KLR.contentPolynomialInvariants ν k` evaluate to central
 elements, so `R(ν)` is a `Z(ν)`-algebra. For finitely many colours the evaluation agrees, along
 `TauCeti.KLR.ContentQuiverHeckeAlgebra.algEquivCorner`, with the evaluation
-`TauCeti.KLR.QuiverHeckeAlgebra.contentPolynomialFamilyMap` in the corner `e(ν) Rₙ e(ν)`.
+`TauCeti.KLR.QuiverHeckeAlgebra.contentPolynomialFamilyMap` in the corner `e(ν) Rₙ e(ν)`, so
+the comparison is linear over `Z(ν)`.
 
 This file adapts the finite-colour development of
 `TauCeti.RepresentationTheory.KLR.Content.Scalars` (`contentPolynomialFamilyMap` and its
@@ -34,6 +35,8 @@ lemmas) to arbitrary colour sets.
   polynomial families at the dots of `R(ν)`.
 * `TauCeti.KLR.ContentQuiverHeckeAlgebra.algebraContentPolynomialInvariants`: the central
   `Z(ν)`-algebra structure of `R(ν)`.
+* `TauCeti.KLR.ContentQuiverHeckeAlgebra.linearEquivCorner`: for finitely many colours, the
+  `Z(ν)`-linear comparison of `R(ν)` with the corner `e(ν) Rₙ e(ν)`.
 
 ## References
 
@@ -216,5 +219,26 @@ theorem algEquivCorner_polynomialFamilyMap [Fintype I]
     simp only [g, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
   rw [polynomialFamilyMap_single, contentPolynomialFamilyMap_single, hg, map_mul, he,
     g.map_orderedProdEval, hy, ← AlgHom.map_orderedProdEval, ← map_mul]
+
+
+variable [Fintype I]
+
+/-- For finitely many colours, the comparison `R(ν) ≃ e(ν) Rₙ e(ν)` is linear over the invariant
+fixed-content polynomial families. -/
+def linearEquivCorner :
+    ContentQuiverHeckeAlgebra P ν ≃ₗ[contentPolynomialInvariants ν k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
+  { (algEquivCorner P ν).toLinearEquiv with
+    map_smul' f a := by
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+        AlgEquiv.toLinearEquiv_apply, RingHom.id_apply]
+      rw [Algebra.smul_def, Algebra.smul_def, map_mul,
+        algebraMap_contentPolynomialInvariants_apply, algEquivCorner_polynomialFamilyMap,
+        QuiverHeckeAlgebra.algebraMap_contentPolynomialInvariants_apply] }
+
+/-- The linear comparison `R(ν) ≃ e(ν) Rₙ e(ν)` is the algebra comparison. -/
+@[simp]
+theorem linearEquivCorner_apply (a : ContentQuiverHeckeAlgebra P ν) :
+    linearEquivCorner P ν a = algEquivCorner P ν a := (rfl)
 
 end TauCeti.KLR.ContentQuiverHeckeAlgebra

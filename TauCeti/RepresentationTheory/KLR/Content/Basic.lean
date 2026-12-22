@@ -279,6 +279,7 @@ theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
     Function.comp_apply]
 
 /-- A sequence of content `ν`, read in the support of `ν`, has the restricted content. -/
+@[simp]
 theorem content_toSupport {ν : I →₀ ℕ} (i : Seq ν) :
     content i.toSupport = ν.subtypeDomain (· ∈ ν.support) :=
   (supportSeqEquiv ν i).property

@@ -52,20 +52,6 @@ open Module
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
-/-- The comparison `R(ν) ≃ e(ν) Rₙ e(ν)` with the arbitrary-colour presentation is linear over
-the invariant fixed-content polynomial families. -/
-private def algEquivCornerLinearEquiv :
-    ContentQuiverHeckeAlgebra P ν ≃ₗ[contentPolynomialInvariants ν k]
-      (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  { (ContentQuiverHeckeAlgebra.algEquivCorner P ν).toLinearEquiv with
-    map_smul' f a := by
-      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
-        AlgEquiv.toLinearEquiv_apply, RingHom.id_apply]
-      rw [Algebra.smul_def, Algebra.smul_def, map_mul,
-        ContentQuiverHeckeAlgebra.algebraMap_contentPolynomialInvariants_apply,
-        ContentQuiverHeckeAlgebra.algEquivCorner_polynomialFamilyMap,
-        algebraMap_contentPolynomialInvariants_apply] }
-
 /-- Every central element of the fixed-content quiver Hecke algebra is the evaluation of an
 invariant fixed-content polynomial family. -/
 theorem exists_contentPolynomialFamilyMap_eq_of_mem_center
@@ -110,7 +96,13 @@ theorem center_eq_map_contentPolynomialInvariants :
 fixed-content polynomial families. -/
 instance : Module.Free (contentPolynomialInvariants ν k)
     (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  .of_equiv (algEquivCornerLinearEquiv P ν)
+  .of_equiv (ContentQuiverHeckeAlgebra.linearEquivCorner P ν)
+
+/-- The fixed-content quiver Hecke algebra is a finite module over its centre, the invariant
+fixed-content polynomial families. -/
+instance : Module.Finite (contentPolynomialInvariants ν k)
+    (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
+  .equiv (ContentQuiverHeckeAlgebra.linearEquivCorner P ν)
 
 /-- **The rank of the fixed-content quiver Hecke algebra over its centre** is `(n!)²`, `n` the
 height of `ν`, over every nonzero commutative ring. -/
@@ -119,7 +111,7 @@ theorem finrank_contentPolynomialInvariants [Nontrivial k] :
     finrank (contentPolynomialInvariants ν k)
         (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner =
       ν.degree.factorial ^ 2 := by
-  rw [← (algEquivCornerLinearEquiv P ν).finrank_eq,
+  rw [← (ContentQuiverHeckeAlgebra.linearEquivCorner P ν).finrank_eq,
     ContentQuiverHeckeAlgebra.finrank_contentPolynomialInvariants]
 
 end TauCeti.KLR.QuiverHeckeAlgebra

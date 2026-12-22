@@ -165,6 +165,29 @@ theorem polynomialRepresentation_crossingFactor_injective [LinearOrder I] :
       (fun _ => (permCoxeterSystem n).isReduced_reducedWord)
       (fun _ => (permCoxeterSystem n).wordProd_reducedWord))
 
+omit [Fintype I] [DecidableEq I] in
+/-- A linear map out of families of polynomial families is bijective once it sends each
+single-monomial family, supported at `(w, s)` with monomial `a`, to the basis vector at
+`(w, a, s)`. Both crossing expansions, over all sequences and at a fixed content, are read off
+from their basis theorems this way. -/
+theorem bijective_of_apply_single_monomial {W S σ M : Type*} [Finite W] [Finite S]
+    [DecidableEq W] [DecidableEq S] [AddCommGroup M] [Module k M]
+    (B : Module.Basis (W × (σ →₀ ℕ) × S) k M) (Φ : (W → S → MvPolynomial σ k) →ₗ[k] M)
+    (hΦ : ∀ w a s, Φ (Pi.single w (Pi.single s (MvPolynomial.monomial a 1))) = B (w, a, s)) :
+    Function.Bijective Φ := by
+  have := Fintype.ofFinite W
+  have := Fintype.ofFinite S
+  -- `Φ` sends the product of the monomial bases to `B`, reindexed.
+  let b := Pi.basis fun _ : W => Pi.basis fun _ : S => MvPolynomial.basisMonomials σ k
+  let e : (Σ _ : W, Σ _ : S, σ →₀ ℕ) ≃ W × (σ →₀ ℕ) × S :=
+    (Equiv.sigmaEquivProd _ _).trans
+      (Equiv.prodCongr (.refl _) ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)))
+  have h : Φ = (b.equiv B e).toLinearMap := b.ext fun x => by
+    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+    simp [b, e, Pi.basis_apply, hΦ]
+  rw [h]
+  exact (b.equiv B e).bijective
+
 variable {n} (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
 
 /-- The map sending a family `f` of polynomial families indexed by permutations to
@@ -193,24 +216,12 @@ variable (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
 include hω hprod in
 private theorem crossingPolynomialFamilyMap_bijective :
     Function.Bijective (crossingPolynomialFamilyMap P ω) := by
-  classical
-  -- The map sends the product of the monomial bases to the basis of the basis theorem.
-  let b := Pi.basis fun _ : Equiv.Perm (Fin n) =>
-    Pi.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) k
-  let e : (Σ _ : Equiv.Perm (Fin n), Σ _ : Fin n → I, Fin n →₀ ℕ) ≃
-      Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) :=
-    (Equiv.sigmaEquivProd _ _).trans
-      (Equiv.prodCongr (.refl _) ((Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _)))
-  have h : (crossingPolynomialFamilyMap P ω).restrictScalars k =
-      (b.equiv (basisOfReducedWords P n ω hω hprod) e).toLinearMap := by
-    refine b.ext fun x => ?_
-    rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, basisOfReducedWords_apply,
-      LinearMap.restrictScalars_apply]
-    simp only [b, Pi.basis_apply]
-    rw [crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-    simp [e, polynomialFamilyMap_single, mul_assoc]
-  rw [← LinearMap.coe_restrictScalars k, h]
-  exact (b.equiv (basisOfReducedWords P n ω hω hprod) e).bijective
+  rw [← LinearMap.coe_restrictScalars k]
+  refine bijective_of_apply_single_monomial (basisOfReducedWords P n ω hω hprod) _
+    fun w a i => ?_
+  rw [basisOfReducedWords_apply, LinearMap.restrictScalars_apply, crossingPolynomialFamilyMap,
+    LinearMap.lsum_piSingle]
+  simp [polynomialFamilyMap_single, mul_assoc]
 
 /-- **Expansion along crossings with polynomial-family coefficients.** For any
 reduced word `ω w` of each permutation `w`, every element of `Rₙ` is uniquely
