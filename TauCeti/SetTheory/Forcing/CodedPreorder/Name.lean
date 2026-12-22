@@ -115,7 +115,7 @@ set of elements of `M`, as the definability of forcing over the ground requires.
   names.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem`:
   over a transitive model of ZF, the section `{z | ∃ p ∈ G, ⟨p, z⟩ ∈ X}` of an element `X` of the
-  model over a nonempty set `G` of conditions is the valuation at `G` of a ground name.
+  model over a set `G` of conditions is the valuation at `G` of a ground name.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`: over a transitive model of
   ZF, the extension has the same ordinals as the ground.
 
@@ -626,13 +626,19 @@ private theorem definable_exists_eq_pair_checkCode_and_pair_mem (hoM : o ∈ M) 
     ⟨_, checkCode_mem hM hoM (hM.mem_of_pair_mem_right hpzM)⟩, rfl, hv, hpz⟩
 
 /-- In a transitive model `M` of ZF, the **section** `{z | ⟨p, z⟩ ∈ X for some p ∈ G}` of an
-element `X` of `M` over a nonempty set `G` of conditions, such as a filter, is the valuation at `G`
-of a ground name: the name with a child, the canonical name of `z` built from a member of `G`,
-carrying the condition `p` for each `⟨p, z⟩ ∈ X`. Hence it belongs to the generic extension. -/
+element `X` of `M` over a set `G` of conditions, such as a filter, is the valuation at `G` of a
+ground name. For nonempty `G` this is the name with a child, the canonical name of `z` built from a
+member of `G`, carrying the condition `p` for each `⟨p, z⟩ ∈ X`; for empty `G` both sides are
+empty. Hence it belongs to the generic extension. -/
 theorem exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem {G : Set P.Cond}
-    (hG : G.Nonempty) {X : ZFSet.{u}} (hX : X ∈ M) :
+    {X : ZFSet.{u}} (hX : X ∈ M) :
     ∃ τ ∈ P.groundNames, ∀ z, z ∈ ZFSet.mk (τ.val G) ↔ ∃ p ∈ G, pair p.val z ∈ X := by
-  obtain ⟨o, ho⟩ := hG
+  obtain rfl | ⟨o, ho⟩ := G.eq_empty_or_nonempty
+  · -- At the empty set of conditions, every name has empty valuation.
+    have h₀ : (∅ : ZFSet.{u}) ∈ M :=
+      hM.realize_emptySet_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp))
+    exact ⟨_, decodeName_mem_groundNames h₀ isNameCode_empty, fun z ↦ by
+      simp [mem_mk_val_decodeName_iff]⟩
   have hoM := o.val_mem hM
   -- The check codes of the second entries of the pairs in `X`.
   set Ch := range fun z : ⋃₀ ⋃₀ X ↦ checkCode o.val z.val

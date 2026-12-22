@@ -187,14 +187,16 @@ order-isomorphic to the product of their condition types, a pair `(p, q)` of con
 to the ordered pair `⟨p, q⟩`. -/
 noncomputable def prodOrderIso : P.Cond × Q.Cond ≃o (P.prod Q hM).Cond where
   toEquiv := Equiv.ofBijective
-    (fun x ↦ ⟨pair x.1.val x.2.val, pair_mem_prod.2 ⟨x.1.mem_carrier, x.2.mem_carrier⟩⟩)
+    (fun x ↦ ⟨pair x.1.val x.2.val,
+      coe_prod_carrier P Q hM ▸ pair_mem_prod.2 ⟨x.1.mem_carrier, x.2.mem_carrier⟩⟩)
     ⟨fun x y h ↦ by
       obtain ⟨h₁, h₂⟩ := pair_inj.1 (congrArg Cond.val h)
       exact Prod.ext (Cond.ext h₁) (Cond.ext h₂),
     fun c ↦ by
       obtain ⟨a, ha, b, hb, he⟩ := mem_prod.1 (coe_prod_carrier P Q hM ▸ c.mem_carrier)
       exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), Cond.ext he.symm⟩⟩
-  map_rel_iff' := pair_pair_mem_prod_rel_iff P Q hM
+  map_rel_iff' := Cond.le_def.trans <| (pair_pair_mem_prod_rel_iff P Q hM).trans <|
+    (and_congr Cond.le_def Cond.le_def).symm.trans Prod.le_def.symm
 
 /-- The image of a pair of conditions in the product is their ordered pair. -/
 @[simp]
@@ -224,6 +226,7 @@ conditions `p` of `P` with `⟨p, q'⟩ ∈ X` for some `q'` stronger than `q` f
 ground. -/
 theorem isCoded_setOf_exists_le_pair_mem (P Q : CodedPreorder M) (q : Q.Cond) (X : M) :
     P.IsCoded {p | ∃ q' ≤ q, pair p.val q'.val ∈ (X : ZFSet.{u})} := by
+  simp only [Cond.le_def]
   refine isCoded_setOf_of_definable hM
     (R := fun x y p ↦ ∃ q' : Q.Cond, pair q'.val x ∈ (Q.rel : ZFSet.{u}) ∧ pair p.val q'.val ∈ y)
     ?_ (q.val_mem hM) X.prop
@@ -279,22 +282,20 @@ theorem codedDenseSets_subset_extensionDenseSets {G : Set P.Cond} (hG : G.Nonemp
 variable {K : PFilter (P.Cond × Q.Cond)}
 
 /-- If a filter `K` of `P.Cond × Q.Cond` is carried by `TauCeti.Forcing.CodedPreorder.prodOrderIso`
-to a filter of the product meeting every dense set coded in the ground, then `K` has a member below
-a member of each dense set of pairs whose image in the product is coded by an element of the
-ground. -/
-private theorem exists_mem_le_of_isGeneric_map_prodOrderIso
+to a filter of the product meeting every dense set coded in the ground, then `K` meets each dense
+set of pairs whose image in the product is coded by an element of the ground. -/
+private theorem exists_mem_of_isGeneric_map_prodOrderIso
     (hK : (K.map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets) (Z : M)
     (hZ : IsCoinitial (P.prodOrderIso Q hM ⁻¹' (P.prod Q hM).decode Z)) :
-    ∃ x ∈ K, ∃ y ∈ P.prodOrderIso Q hM ⁻¹' (P.prod Q hM).decode Z, x ≤ y := by
+    ∃ y ∈ K, y ∈ P.prodOrderIso Q hM ⁻¹' (P.prod Q hM).decode Z := by
   set e := P.prodOrderIso Q hM
   have hD : (P.prod Q hM).decode Z ∈ (P.prod Q hM).codedDenseSets := by
     refine mem_codedDenseSets.2 ⟨isCoded_decode Z, ?_⟩
     rw [← e.image_preimage ((P.prod Q hM).decode Z)]
     exact hZ.image e.monotone (e.surjective.range_eq ▸ IsCoinitial.univ)
   obtain ⟨c, hc, hcZ⟩ := hK.exists_mem hD
-  obtain ⟨x, hx, hxc⟩ := (PFilter.mem_map _).1 hc
   obtain ⟨y, rfl⟩ := e.surjective c
-  exact ⟨x, hx, y, hcZ, e.le_iff_le.1 hxc⟩
+  exact ⟨y, (PFilter.apply_mem_map_iff e fun _ _ ↦ e.le_iff_le.1).1 hc, hcZ⟩
 
 /-- **The first coordinate of a generic filter of the product is generic.** If a filter `K` of
 `P.Cond × Q.Cond` is carried by `TauCeti.Forcing.CodedPreorder.prodOrderIso` to a filter of the
@@ -302,16 +303,16 @@ product meeting every dense set coded in the ground, then its projection to `P` 
 set coded in the ground. -/
 theorem isGeneric_map_fst_of_isGeneric_map_prodOrderIso
     (hK : (K.map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets) :
-    (K.map OrderHom.fst).IsGeneric P.codedDenseSets := PFilter.isGeneric_iff.2 fun D hD ↦ by
-  obtain ⟨hDc, hDd⟩ := mem_codedDenseSets.1 hD
-  obtain ⟨X, rfl⟩ := isCoded_iff.1 hDc
-  -- `K` meets the dense set `X × Q` of the product, coded in the ground.
-  obtain ⟨x, hx, y, hy, hxy⟩ := exists_mem_le_of_isGeneric_map_prodOrderIso hM hK
-    ⟨_, hM.prod_mem X.prop Q.carrier.prop⟩ <| by
-      rw [preimage_prodOrderIso_decode_prod, decode_carrier, Set.prod_univ]
-      exact hDd.preimage_fst
-  rw [preimage_prodOrderIso_decode_prod] at hy
-  exact ⟨y.1, (K.map OrderHom.fst).mem_of_le hxy.1 (PFilter.apply_mem_map OrderHom.fst hx), hy.1⟩
+    (K.map OrderHom.fst).IsGeneric P.codedDenseSets :=
+  PFilter.isGeneric_map_fst_iff.2 <| PFilter.isGeneric_iff.2 <| Set.forall_mem_image.2 fun D hD ↦ by
+    obtain ⟨hDc, hDd⟩ := mem_codedDenseSets.1 hD
+    obtain ⟨X, rfl⟩ := isCoded_iff.1 hDc
+    -- `K` meets the dense set `X × Q` of the product, coded in the ground.
+    have h := exists_mem_of_isGeneric_map_prodOrderIso hM hK
+      ⟨_, hM.prod_mem X.prop Q.carrier.prop⟩ <| by
+        rw [preimage_prodOrderIso_decode_prod, decode_carrier, Set.prod_univ]
+        exact hDd.preimage_fst
+    rwa [preimage_prodOrderIso_decode_prod, decode_carrier, Set.prod_univ] at h
 
 /-- **The second coordinate of a generic filter of the product is generic.** If a filter `K` of
 `P.Cond × Q.Cond` is carried by `TauCeti.Forcing.CodedPreorder.prodOrderIso` to a filter of the
@@ -319,16 +320,16 @@ product meeting every dense set coded in the ground, then its projection to `Q` 
 set coded in the ground. -/
 theorem isGeneric_map_snd_of_isGeneric_map_prodOrderIso
     (hK : (K.map (P.prodOrderIso Q hM)).IsGeneric (P.prod Q hM).codedDenseSets) :
-    (K.map OrderHom.snd).IsGeneric Q.codedDenseSets := PFilter.isGeneric_iff.2 fun D hD ↦ by
-  obtain ⟨hDc, hDd⟩ := mem_codedDenseSets.1 hD
-  obtain ⟨Y, rfl⟩ := isCoded_iff.1 hDc
-  -- `K` meets the dense set `P × Y` of the product, coded in the ground.
-  obtain ⟨x, hx, y, hy, hxy⟩ := exists_mem_le_of_isGeneric_map_prodOrderIso hM hK
-    ⟨_, hM.prod_mem P.carrier.prop Y.prop⟩ <| by
-      rw [preimage_prodOrderIso_decode_prod, decode_carrier, Set.univ_prod]
-      exact hDd.preimage_snd
-  rw [preimage_prodOrderIso_decode_prod] at hy
-  exact ⟨y.2, (K.map OrderHom.snd).mem_of_le hxy.2 (PFilter.apply_mem_map OrderHom.snd hx), hy.2⟩
+    (K.map OrderHom.snd).IsGeneric Q.codedDenseSets :=
+  PFilter.isGeneric_map_snd_iff.2 <| PFilter.isGeneric_iff.2 <| Set.forall_mem_image.2 fun D hD ↦ by
+    obtain ⟨hDc, hDd⟩ := mem_codedDenseSets.1 hD
+    obtain ⟨Y, rfl⟩ := isCoded_iff.1 hDc
+    -- `K` meets the dense set `P × Y` of the product, coded in the ground.
+    have h := exists_mem_of_isGeneric_map_prodOrderIso hM hK
+      ⟨_, hM.prod_mem P.carrier.prop Y.prop⟩ <| by
+        rw [preimage_prodOrderIso_decode_prod, decode_carrier, Set.univ_prod]
+        exact hDd.preimage_snd
+    rwa [preimage_prodOrderIso_decode_prod, decode_carrier, Set.univ_prod] at h
 
 variable {G : PFilter P.Cond} {H : PFilter Q.Cond}
 
@@ -360,7 +361,7 @@ theorem isGeneric_map_prodOrderIso_prod (hG : G.IsGeneric P.codedDenseSets)
     obtain ⟨hDc, -⟩ := mem_codedDenseSets.1 hD
     obtain ⟨X, hXC, hX⟩ := (hDc.lowerClosure hM).exists_subset_decode_eq hM
     obtain ⟨τ, hτ, hτX⟩ :=
-      exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM G.nonempty X.prop
+      exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem hM X.prop
     refine ⟨_, PName.mem_extension_iff.2 ⟨τ, hτ, rfl⟩, fun z hz ↦ ?_, Set.ext fun q ↦ ?_⟩
     · obtain ⟨p, -, hpz⟩ := (hτX z).1 hz
       exact (pair_mem_prod.1 (hXC hpz)).2
