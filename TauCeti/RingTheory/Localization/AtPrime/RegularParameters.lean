@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import TauCeti.RingTheory.Localization.Ideal
-import TauCeti.RingTheory.Regular.Localization
+import TauCeti.RingTheory.Regular.Localization.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!

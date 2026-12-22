@@ -101,6 +101,28 @@ theorem rationalFrameCoords_snd (X : Matrix ι p E) :
     (V.rationalFrameCoords X).2 = (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * X.map (algebraMap E _) := by
   simp only [rationalFrameCoords]
 
+/-- The signed Gram matrix of the archimedean frame coordinates `x_∞⁻¹ X`, `x_∞⁻¹ Y` of two families
+of rational columns is the image of their rational pairing `Xᴴ V.gram Y`. -/
+theorem pairing_rationalFrameCoords_fst (X : Matrix ι p E) (Y : Matrix ι q E) :
+    (((V.frame.1⁻¹ : GL ι _) : Matrix ι ι _) * X.map (algebraMap E _) :
+        Matrix ι p (InfiniteAdeleRing E))ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+          (((V.frame.1⁻¹ : GL ι _) : Matrix ι ι _) * Y.map (algebraMap E _) :
+            Matrix ι q (InfiniteAdeleRing E)) =
+      (Xᴴ * V.gram * Y).map (algebraMap E (InfiniteAdeleRing E)) := by
+  simp only [coe_units_inv]
+  exact (conjTranspose_inv_mul_mul_mul_inv_mul V.star_mul_gram_mul_fst _ _).trans
+    (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
+
+/-- The Gram matrix of the finite frame coordinates `x_f⁻¹ X`, `x_f⁻¹ Y` of two families of rational
+columns is the image of their rational pairing `Xᴴ V.gram Y`. -/
+theorem pairing_rationalFrameCoords_snd (X : Matrix ι p E) (Y : Matrix ι q E) :
+    (((V.frame.2⁻¹ : GL ι _) : Matrix ι ι _) * X.map (algebraMap E 𝔸ᶠ[E]))ᴴ *
+        (((V.frame.2⁻¹ : GL ι _) : Matrix ι ι _) * Y.map (algebraMap E 𝔸ᶠ[E])) =
+      (Xᴴ * V.gram * Y).map (algebraMap E 𝔸ᶠ[E]) := by
+  rw [coe_units_inv]
+  simpa only [Matrix.mul_one] using (conjTranspose_inv_mul_mul_mul_inv_mul
+    V.star_mul_gram_mul_snd _ _).trans (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
+
 /-- The two local matrix pairings of families of rational columns assemble to the adelic
 image of their rational pairing. The families may have different numbers of columns. -/
 theorem pairing_rationalFrameCoords (X : Matrix ι p E) (Y : Matrix ι q E) :
@@ -109,12 +131,8 @@ theorem pairing_rationalFrameCoords (X : Matrix ι p E) (Y : Matrix ι q E) :
         (V.rationalFrameCoords Y).1, (V.rationalFrameCoords X).2ᴴ * (V.rationalFrameCoords Y).2) =
       (Xᴴ * V.gram * Y).map (algebraMap E 𝔸[E]) := by
   rw [Equiv.symm_apply_eq, GlobalNumberFields.prodEquiv_map_algebraMap]
-  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd]
-  refine Prod.ext ?_ ?_
-  · exact (conjTranspose_inv_mul_mul_mul_inv_mul V.star_mul_gram_mul_fst _ _).trans
-      (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
-  · simpa only [Matrix.mul_one] using (conjTranspose_inv_mul_mul_mul_inv_mul
-      V.star_mul_gram_mul_snd _ _).trans (conjTranspose_map_mul_mul algebraMap_star_comm _ _ _)
+  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, ← coe_units_inv]
+  exact Prod.ext (V.pairing_rationalFrameCoords_fst X Y) (V.pairing_rationalFrameCoords_snd X Y)
 
 /-- The frame coordinates of a rational matrix `X` with `X* J X = 0` are isotropic at both kinds of
 places: `X_∞* diag(s) X_∞ = 0` and `X_f* X_f = 0`. -/

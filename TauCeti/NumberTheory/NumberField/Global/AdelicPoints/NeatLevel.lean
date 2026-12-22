@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint
+public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence

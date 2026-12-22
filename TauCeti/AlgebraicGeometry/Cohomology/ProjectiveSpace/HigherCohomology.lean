@@ -478,11 +478,11 @@ private lemma chartCover_apply (i : κ) : chartCover b i = Proj.basicOpen 𝒜 (
 
 private lemma isAffineOpen_inf_chartCover (s : Finset κ) (hs : s.Nonempty) :
     IsAffineOpen (s.inf (chartCover b)) := by
-  have : s.inf (chartCover b) = Proj.basicOpen 𝒜 (coordProd b s) := by
-    rw [basicOpen_coordProd]
-    exact Finset.inf_congr rfl fun i _ ↦ chartCover_apply b i
-  rw [this]
-  exact Proj.isAffineOpen_basicOpen 𝒜 _ (coordProd_mem b s) (Finset.card_pos.2 hs)
+  have hchart : s.inf (chartCover b) =
+      s.inf (fun i ↦ Proj.basicOpen 𝒜 (ι R M (b i))) :=
+    Finset.inf_congr rfl fun i _ ↦ chartCover_apply b i
+  rw [hchart]
+  exact isAffineOpen_finset_inf_basicOpen_ι R M b s hs
 
 private lemma iSup_chartCover : ⨆ i, chartCover b i = ⊤ := by
   simp_rw [chartCover_apply]
