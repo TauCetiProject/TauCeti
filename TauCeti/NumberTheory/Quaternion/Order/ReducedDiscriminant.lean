@@ -101,7 +101,7 @@ theorem mem_latticeCubic_iff {t : K} :
   rw [latticeCubic_def, mem_span_set']
   constructor
   · rintro ⟨n, r, g, rfl⟩
-    have hg (i : Fin n) : ∃ x ∈ I, ∃ y ∈ I, ∃ z ∈ I, cubicForm x y z = g i := (g i).2
+    have hg (i : Fin n) : ∃ x ∈ I, ∃ y ∈ I, ∃ z ∈ I, cubicForm x y z = g i := (g i).property
     choose x hx y hy z hz hxyz using hg
     exact ⟨n, r, x, y, z, fun i => ⟨hx i, hy i, hz i⟩, by simp only [hxyz]⟩
   · rintro ⟨n, r, x, y, z, hI, rfl⟩
