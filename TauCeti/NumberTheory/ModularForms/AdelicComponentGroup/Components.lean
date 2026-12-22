@@ -29,7 +29,7 @@ contains the everywhere-integral units `Ô^×`.
 
 ## Main definitions
 
-* `TauCeti.AdelicExamples.GL2.ratPos`: the subgroup `GL₂(ℚ)^+` of `GL₂(𝔸_f)`.
+* `TauCeti.AdelicExamples.GL2.glPosRat`: the subgroup `GL₂(ℚ)^+` of `GL₂(𝔸_f)`.
 * `TauCeti.AdelicExamples.GL2.Components U`: the double cosets `GL₂(ℚ)^+\GL₂(𝔸_f)/U`.
 * `TauCeti.AdelicExamples.GL2.componentsEquiv`: the bijection `Components U ≃ 𝔸_f^×/ℚ_{>0} det U`
   induced by the determinant, for open `U`.
@@ -61,21 +61,21 @@ namespace AdelicExamples.GL2
 
 /-- The group `GL₂(ℚ)^+` of rational matrices of positive determinant, embedded diagonally in
 `GL₂(𝔸_f)`. -/
-def ratPos : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
+def glPosRat : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
   (GLPos (Fin 2) ℚ).map (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)))
 
-/-- An element of `GL₂(𝔸_f)` lies in `ratPos` exactly when it is the diagonal image of a rational
+/-- An element of `GL₂(𝔸_f)` lies in `glPosRat` exactly when it is the diagonal image of a rational
 matrix of positive determinant. -/
 @[simp]
-theorem mem_ratPos_iff {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
-    g ∈ ratPos ↔ ∃ q ∈ GLPos (Fin 2) ℚ,
+theorem mem_glPosRat_iff {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
+    g ∈ glPosRat ↔ ∃ q ∈ GLPos (Fin 2) ℚ,
       GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) q = g :=
   Subgroup.mem_map
 
 /-- The components of the adelic quotient of level `U`: the double cosets
 `GL₂(ℚ)^+\GL₂(𝔸_f)/U`. -/
 abbrev Components (U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) : Type :=
-  DoubleCoset.Quotient (ratPos : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) U
+  DoubleCoset.Quotient (glPosRat : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) U
 
 variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 
@@ -84,13 +84,13 @@ the same double coset of `GL₂(ℚ)^+` and `U` exactly when their determinants 
 `ℚ_{>0} det U`. -/
 theorem mk_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     {g h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
-    DoubleCoset.mk ratPos U g = DoubleCoset.mk ratPos U h ↔
+    DoubleCoset.mk glPosRat U g = DoubleCoset.mk glPosRat U h ↔
       (GeneralLinearGroup.det g)⁻¹ * GeneralLinearGroup.det h ∈
         ideleRatPos ⊔ U.map GeneralLinearGroup.det := by
   rw [DoubleCoset.eq]
   constructor
   · rintro ⟨_, hq', u, hu, rfl⟩
-    obtain ⟨q, hq, rfl⟩ := mem_ratPos_iff.1 hq'
+    obtain ⟨q, hq, rfl⟩ := mem_glPosRat_iff.1 hq'
     -- `(det g)⁻¹ det(q g u) = det q · det u`.
     rw [map_mul, map_mul, mul_right_comm _ (GeneralLinearGroup.det g),
       mul_comm (GeneralLinearGroup.det g)⁻¹, mul_inv_cancel_right]
@@ -113,7 +113,8 @@ theorem mk_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ 
         -- `det(d g u) = q · det g · det u = det g · (det g)⁻¹ det h`.
         rw [map_mul, map_mul, hd', mul_right_comm _ (GeneralLinearGroup.det g), hqu,
           mul_comm _ (GeneralLinearGroup.det g), mul_inv_cancel_left]
-    refine ⟨_, mem_ratPos_iff.2 ⟨SpecialLinearGroup.toGL γ * d, ?_, rfl⟩, u * w, mul_mem hu hw, ?_⟩
+    refine ⟨_, mem_glPosRat_iff.2 ⟨SpecialLinearGroup.toGL γ * d, ?_, rfl⟩, u * w, mul_mem hu hw,
+      ?_⟩
     · rw [mem_glpos, map_mul, hd]
       simpa using hq
     · rw [← hγw, map_mul]
@@ -126,19 +127,19 @@ def componentsEquiv (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     Components U ≃ (FiniteAdeleRing ℤ ℚ)ˣ ⧸ (ideleRatPos ⊔ U.map GeneralLinearGroup.det) :=
   Equiv.ofBijective
     (Quotient.lift (fun g ↦ (GeneralLinearGroup.det g : _ ⧸ (ideleRatPos ⊔ U.map _)))
-      fun _ _ h ↦ QuotientGroup.eq.2 ((mk_eq_mk_iff_det hU).1 (Quotient.sound h))) <| by
+      fun _ _ h ↦ QuotientGroup.eq.2 ((mk_eq_mk_iff_det hU).1 (DoubleCoset.eq''.2 h))) <| by
     constructor
     · rintro ⟨g⟩ ⟨h⟩ hgh
       exact (mk_eq_mk_iff_det hU).2 (QuotientGroup.eq.1 hgh)
     · rintro ⟨x⟩
       obtain ⟨g, rfl⟩ := GeneralLinearGroup.det_surjective (n := Fin 2) x
-      exact ⟨DoubleCoset.mk ratPos U g, rfl⟩
+      exact ⟨DoubleCoset.mk glPosRat U g, rfl⟩
 
 /-- The bijection `componentsEquiv` sends the double coset of `g` to the class of `det g`. -/
 @[simp]
 theorem componentsEquiv_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    componentsEquiv hU (DoubleCoset.mk ratPos U g) = (GeneralLinearGroup.det g : _ ⧸ _) :=
+    componentsEquiv hU (DoubleCoset.mk glPosRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) :=
   (rfl)
 
 /-- **A single component.** If `U` is open and `det U` contains the everywhere-integral units, then
@@ -148,7 +149,7 @@ theorem subsingleton_components (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRi
   refine ⟨?_⟩
   rintro ⟨g⟩ ⟨h⟩
   refine (mk_eq_mk_iff_det hU).2 ?_
-  rw [eq_top_iff.2 (ideleRatPos_sup_integralUnits.symm.le.trans (sup_le_sup_left hdet _))]
+  rw [eq_top_iff.2 (ideleRatPos_sup_integralUnits_eq_top.symm.le.trans (sup_le_sup_left hdet _))]
   exact Subgroup.mem_top _
 
 /-- **`GL₂(𝔸_f) = GL₂(ℚ)^+ U`** for every open subgroup `U` whose determinants contain the
@@ -160,8 +161,8 @@ theorem exists_glpos_mul_eq (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing �
       GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) q * u = g := by
   have := subsingleton_components hU hdet
   obtain ⟨_, hq', u, hu, h⟩ := DoubleCoset.eq.1
-    (Subsingleton.elim (DoubleCoset.mk ratPos U 1) (DoubleCoset.mk ratPos U g))
-  obtain ⟨q, hq, rfl⟩ := mem_ratPos_iff.1 hq'
+    (Subsingleton.elim (DoubleCoset.mk glPosRat U 1) (DoubleCoset.mk glPosRat U g))
+  obtain ⟨q, hq, rfl⟩ := mem_glPosRat_iff.1 hq'
   exact ⟨q, hq, u, hu, by rw [h, mul_one]⟩
 
 /-- At level `K₀(N)`, `N ≠ 0`, there is a single component. -/

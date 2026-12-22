@@ -110,11 +110,11 @@ theorem mk_eq_mk_of_componentMap_eq {g h : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     {x : orbitRel.Quotient (componentGroupReal U g) ℍ}
     {y : orbitRel.Quotient (componentGroupReal U h) ℍ}
     (hxy : componentMap U g x = componentMap U h y) :
-    DoubleCoset.mk ratPos U g = DoubleCoset.mk ratPos U h := by
+    DoubleCoset.mk glPosRat U g = DoubleCoset.mk glPosRat U h := by
   induction x using Quotient.inductionOn with | _ z
   induction y using Quotient.inductionOn with | _ w
   obtain ⟨q, hq, u, hu, -, h₂⟩ := (levelSetoid_def U).1 (Quotient.exact hxy)
-  exact DoubleCoset.eq.2 ⟨_, mem_ratPos_iff.2 ⟨q, hq, rfl⟩, u, hu, h₂⟩
+  exact DoubleCoset.eq.2 ⟨_, mem_glPosRat_iff.2 ⟨q, hq, rfl⟩, u, hu, h₂⟩
 
 /-- `componentMap U g` is injective. -/
 theorem componentMap_injective (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
@@ -131,10 +131,10 @@ theorem componentMap_injective (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
 /-- The class of `(z, a)` lies in the image of `componentMap U g` when `a` and `g` lie in the same
 double coset. -/
 theorem mk_mem_range_componentMap {g a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-    (h : DoubleCoset.mk ratPos U g = DoubleCoset.mk ratPos U a) (z : ℍ) :
+    (h : DoubleCoset.mk glPosRat U g = DoubleCoset.mk glPosRat U a) (z : ℍ) :
     Quotient.mk (levelSetoid U) (z, a) ∈ Set.range (componentMap U g) := by
   obtain ⟨_, hq', u, hu, ha⟩ := DoubleCoset.eq.1 h
-  obtain ⟨q, hq, rfl⟩ := mem_ratPos_iff.1 hq'
+  obtain ⟨q, hq, rfl⟩ := mem_glPosRat_iff.1 hq'
   refine ⟨Quotient.mk _ ((GeneralLinearGroup.map (algebraMap ℚ ℝ) q)⁻¹ • z), Quotient.sound ?_⟩
   exact (levelSetoid_def U).2 ⟨q, hq, u, hu, by simp, ha⟩
 
@@ -187,7 +187,7 @@ subgroup `U` of `GL₂(𝔸_f)` and representatives `rep c` of the double cosets
 of the quotients `Γ_{rep c,U}\ℍ` onto the level space `X_U`. -/
 def componentHomeomorph (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
-    (hrep : ∀ c, DoubleCoset.mk ratPos U (rep c) = c) :
+    (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) :
     (Σ c : Components U, orbitRel.Quotient (componentGroupReal U (rep c)) ℍ) ≃ₜ LevelSpace U :=
   Equiv.toHomeomorphOfContinuousOpen
     (.ofBijective (fun x ↦ componentMap U (rep x.1) x.2) <| by
@@ -198,7 +198,7 @@ def componentHomeomorph (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ �
           exact mk_eq_mk_of_componentMap_eq U hxy
         exact congrArg _ (componentMap_injective U _ hxy)
       · rintro ⟨z, a⟩
-        obtain ⟨x, hx⟩ := mk_mem_range_componentMap U (hrep (DoubleCoset.mk ratPos U a)) z
+        obtain ⟨x, hx⟩ := mk_mem_range_componentMap U (hrep (DoubleCoset.mk glPosRat U a)) z
         exact ⟨⟨_, x⟩, hx⟩)
     (continuous_sigma fun c ↦ continuous_componentMap U (rep c))
     (isOpenMap_sigma.2 fun c ↦ isOpenMap_componentMap hU (rep c))
@@ -208,7 +208,7 @@ def componentHomeomorph (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ �
 @[simp]
 theorem componentHomeomorph_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
-    (hrep : ∀ c, DoubleCoset.mk ratPos U (rep c) = c) (c : Components U) (z : ℍ) :
+    (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) (c : Components U) (z : ℍ) :
     componentHomeomorph hU rep hrep ⟨c, Quotient.mk _ z⟩ =
       Quotient.mk (levelSetoid U) (z, rep c) :=
   (rfl)
@@ -219,7 +219,7 @@ subgroups `H c` equal to the congruence groups `Γ_{rep c,U}`. -/
 theorem exists_componentHomeomorph
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
-    (hrep : ∀ c, DoubleCoset.mk ratPos U (rep c) = c) {H : Components U → Subgroup (GL (Fin 2) ℝ)}
+    (hrep : ∀ c, DoubleCoset.mk glPosRat U (rep c) = c) {H : Components U → Subgroup (GL (Fin 2) ℝ)}
     (hH : ∀ c, componentGroupReal U (rep c) = H c) :
     ∃ e : (Σ c : Components U, orbitRel.Quotient (H c) ℍ) ≃ₜ LevelSpace U,
       ∀ (c : Components U) (z : ℍ),
@@ -252,7 +252,7 @@ theorem t2Space_levelSpace (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing �
   have (c : Components U) :
       T2Space (orbitRel.Quotient (componentGroupReal U (Quotient.out c)) ℍ) :=
     t2Space_quotient_componentGroupReal hU' hU
-  exact (componentHomeomorph hU Quotient.out Quotient.out_eq).t2Space
+  exact (componentHomeomorph hU Quotient.out DoubleCoset.out_eq').t2Space
 
 end AdelicExamples.GL2
 

@@ -54,7 +54,7 @@ theorem exists_homeomorph_levelSpace_principalLevel (N : ℕ) [NeZero N] :
     ∃ rep : Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) →
         GL (Fin 2) (FiniteAdeleRing ℤ ℚ),
       (∀ c, rep c ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) ∧
-      (∀ c, DoubleCoset.mk ratPos _ (rep c) = c) ∧
+      (∀ c, DoubleCoset.mk glPosRat _ (rep c) = c) ∧
       ∃ e : (Σ _ : Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})),
           orbitRel.Quotient ((CongruenceSubgroup.Gamma N).map
             (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) ℍ) ≃ₜ

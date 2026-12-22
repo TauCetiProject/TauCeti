@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
@@ -61,17 +62,10 @@ namespace AdelicExamples.GL2
 
 variable (N : ℕ) [NeZero N]
 
-/-- The inclusion `Ôˣ → 𝔸_f^×`. -/
-private def unitsVal : (integralAdeles ℤ ℚ)ˣ →* (FiniteAdeleRing ℤ ℚ)ˣ :=
-  Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)
-
-omit [NeZero N] in
-private theorem range_unitsVal : unitsVal.range = integralUnits ℤ ℚ :=
-  range_units_map_val_eq_integralUnits ℤ ℚ
-
 /-- An element of `Ôˣ` lies in `ℚ_{>0} det K(N)` exactly when it is `1` modulo `N`. -/
-private theorem unitsVal_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
-    unitsVal ε ∈ ideleRatPos ⊔
+private theorem units_map_val_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
+    Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ) ε ∈
+      ideleRatPos ⊔
         (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})).map GeneralLinearGroup.det ↔
       Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε = 1 := by
   have hker (δ : (integralAdeles ℤ ℚ)ˣ) :
@@ -83,7 +77,9 @@ private theorem unitsVal_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
     rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk _), ← map_sub, Ideal.Quotient.eq_zero_iff_mem,
       ← ker_integralAdelesToZMod, RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
-  have hinj : Function.Injective unitsVal := Units.map_injective Subtype.val_injective
+  have hinj : Function.Injective (Units.map
+      ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)) :=
+    Units.map_injective Subtype.val_injective
   rw [map_det_principalLevel]
   constructor
   · intro h
@@ -93,7 +89,7 @@ private theorem unitsVal_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
     have hq1 : q = 1 := by
       refine eq_one_of_pos_of_mem_integralUnits hq ?_
       rw [← range_units_map_val_eq_integralUnits, eq_mul_inv_of_mul_eq hqδ]
-      exact ⟨ε * δ⁻¹, by rw [map_mul, map_inv]; rfl⟩
+      exact ⟨ε * δ⁻¹, by rw [map_mul, map_inv]⟩
     rw [hq1, map_one, one_mul] at hqδ
     rw [← hinj hqδ]
     exact (hker δ).1 hδ
@@ -102,14 +98,15 @@ private theorem unitsVal_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
 /-- The map `Ôˣ → 𝔸_f^×/ℚ_{>0} det K(N)`. -/
 private def unitsToComponents : (integralAdeles ℤ ℚ)ˣ →* (FiniteAdeleRing ℤ ℚ)ˣ ⧸ (ideleRatPos ⊔
     (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})).map GeneralLinearGroup.det) :=
-  (QuotientGroup.mk' _).comp unitsVal
+  (QuotientGroup.mk' _).comp <|
+    Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)
 
 omit [NeZero N] in
 private theorem unitsToComponents_surjective : Function.Surjective (unitsToComponents N) := by
   rintro ⟨x⟩
   obtain ⟨y, hy, z, hz, rfl⟩ :=
-    Subgroup.mem_sup.1 (ideleRatPos_sup_integralUnits ▸ Subgroup.mem_top x)
-  rw [← range_unitsVal] at hz
+    Subgroup.mem_sup.1 (ideleRatPos_sup_integralUnits_eq_top ▸ Subgroup.mem_top x)
+  rw [← range_units_map_val_eq_integralUnits] at hz
   obtain ⟨ε, rfl⟩ := hz
   refine ⟨ε, QuotientGroup.eq.2 ?_⟩
   rw [mul_comm y, inv_mul_cancel_left]
@@ -118,7 +115,7 @@ private theorem unitsToComponents_surjective : Function.Surjective (unitsToCompo
 private theorem ker_unitsToComponents : (unitsToComponents N).ker =
     (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)).ker := by
   ext ε
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← unitsVal_mem_iff]
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← units_map_val_mem_iff]
   exact QuotientGroup.eq_one_iff _
 
 /-- **The components at principal level `N` are indexed by `(ℤ/N)^×`.** The bijection sends the
@@ -138,20 +135,16 @@ theorem componentsPrincipalLevelEquiv_mk {g : GL (Fin 2) (FiniteAdeleRing ℤ �
     {ε : (integralAdeles ℤ ℚ)ˣ}
     (h : GeneralLinearGroup.det g =
       Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* _) ε) :
-    componentsPrincipalLevelEquiv N (DoubleCoset.mk ratPos _ g) =
+    componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _ g) =
       Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε := by
   have hdet : (GeneralLinearGroup.det g : _ ⧸ _) = unitsToComponents N ε := by
-    rw [unitsToComponents, MonoidHom.comp_apply, QuotientGroup.mk'_apply, unitsVal, h]
-  rw [componentsPrincipalLevelEquiv, Equiv.trans_apply, componentsEquiv_mk, MulEquiv.toEquiv_eq_coe,
-    MulEquiv.coe_toEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, hdet,
-    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply,
-    QuotientGroup.quotientMulEquivOfEq_mk,
-    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
+    rw [unitsToComponents, MonoidHom.comp_apply, QuotientGroup.mk'_apply, h]
+  simp [componentsPrincipalLevelEquiv, hdet]
 
 /-- Every component at principal level `N` has a representative in `GL₂(Ô)`. -/
 theorem exists_mem_range_integralGL_mk_eq
     (c : Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}))) :
-    ∃ g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range, DoubleCoset.mk ratPos _ g = c := by
+    ∃ g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range, DoubleCoset.mk glPosRat _ g = c := by
   obtain ⟨ε, hε⟩ := units_map_integralAdelesToZMod_surjective N (componentsPrincipalLevelEquiv N c)
   obtain ⟨k, rfl⟩ := GeneralLinearGroup.det_surjective (n := Fin 2) ε
   refine ⟨_, ⟨k, rfl⟩, (componentsPrincipalLevelEquiv N).injective ?_⟩
@@ -178,13 +171,7 @@ theorem finite_components {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
     exact hMU
   have : Finite (Components (principalLevel ℚ (Fin 2) (Ideal.span {(M : ℤ)}))) :=
     .of_equiv _ (componentsPrincipalLevelEquiv M).symm
-  let f : Components (principalLevel ℚ (Fin 2) (Ideal.span {(M : ℤ)})) → Components U :=
-    Quotient.lift (DoubleCoset.mk ratPos U) fun g h hgh ↦ by
-      obtain ⟨q, hq, u, hu, rfl⟩ := DoubleCoset.rel_iff.1 hgh
-      exact DoubleCoset.eq.2 ⟨q, hq, u, hMU' hu, rfl⟩
-  refine Finite.of_surjective f ?_
-  rintro ⟨g⟩
-  exact ⟨DoubleCoset.mk ratPos _ g, rfl⟩
+  exact Finite.of_surjective _ (DoubleCoset.quotientMapOfLERight_surjective glPosRat hMU')
 
 /-- **The congruence groups at principal level are `Γ(N)`.** For `g ∈ GL₂(Ô)`, the group
 `Γ_{g,K(N)}` is the image in `GL₂(ℚ)` of the principal congruence subgroup `Γ(N)` of `SL₂(ℤ)`. -/
