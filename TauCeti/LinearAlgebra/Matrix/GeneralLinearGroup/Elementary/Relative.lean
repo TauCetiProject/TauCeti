@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
@@ -39,6 +40,12 @@ in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal`.
   identity.
 * `TauCeti.relativeElementarySubgroupGL_le_iff`: the universal property of `Eₙ(R, I)`.
 * `TauCeti.conj_mem_relativeElementarySubgroupGL`: `Eₙ(R)` normalizes `Eₙ(R, I)`.
+* `TauCeti.relativeElementarySubgroupGL_eq_map_normalClosure`: `Eₙ(R, I)` is the normal closure in
+  `Eₙ(R)` of the elementary matrices with parameter in `I`.
+* `RingHom.ker_unitsMap_mapMatrix`: the kernel of `GLₙ(R) → GLₙ(S)` along any ring homomorphism
+  `f` is `GLₙ(R, ker f)`.
+* `RingHom.map_congruenceSubgroupGL_le`, `RingHom.map_relativeElementarySubgroupGL_le`: a morphism
+  of pairs `(R, I) → (S, J)` carries `GLₙ(R, I)` into `GLₙ(S, J)` and `Eₙ(R, I)` into `Eₙ(S, J)`.
 * `Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le`: extension by the identity
   along an embedding of index types preserves relatively elementary matrices.
 * `TauCeti.fromBlocksGL_inv_mem_relativeElementarySubgroupGL`: the relative Whitehead lemma,
@@ -59,6 +66,16 @@ noncomputable section
 
 open Matrix TwoSidedIdeal
 
+/-- An invertible matrix is sent to the identity by entrywise application of a ring homomorphism
+`f` exactly when every entry of its difference with the identity matrix lies in the kernel of
+`f`. -/
+theorem RingHom.mem_ker_unitsMap_mapMatrix_iff {n R S : Type*} [DecidableEq n] [Fintype n]
+    [Ring R] [Ring S] (f : R →+* S) {u : GL n R} :
+    u ∈ (Units.map (f.mapMatrix (m := n)).toMonoidHom).ker ↔
+      ∀ i j, (u : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ TwoSidedIdeal.ker f := by
+  rw [MonoidHom.mem_ker, Units.ext_iff, ← Matrix.ext_iff]
+  simp [TwoSidedIdeal.mem_ker, sub_eq_zero, Matrix.one_apply, apply_ite f]
+
 namespace TauCeti
 
 /-! ## Finite-size congruence and relative elementary subgroups -/
@@ -66,7 +83,7 @@ namespace TauCeti
 section Finite
 
 variable {n m : Type*} [DecidableEq n] [Fintype n] [DecidableEq m] [Fintype m] {R : Type*}
-  [Ring R] {I : TwoSidedIdeal R}
+  [Ring R] {S : Type*} [Ring S] {I J : TwoSidedIdeal R}
 
 variable (n I) in
 /-- The **congruence subgroup** `GLₙ(R, I)` of `GL n R` for a two-sided ideal `I`: the kernel of
@@ -74,22 +91,53 @@ reduction modulo `I`, that is the invertible matrices congruent to the identity 
 def congruenceSubgroupGL : Subgroup (GL n R) :=
   (Units.map (I.ringCon.mk'.mapMatrix (m := n)).toMonoidHom).ker
 
+variable (n I) in
+/-- The congruence subgroup is the kernel of reduction modulo `I`. -/
+theorem congruenceSubgroupGL_def :
+    congruenceSubgroupGL n I = (Units.map (I.ringCon.mk'.mapMatrix (m := n)).toMonoidHom).ker :=
+  (rfl)
+
+/-- The congruence subgroup is normal in `GL n R`. -/
+instance congruenceSubgroupGL_normal : (congruenceSubgroupGL n I).Normal :=
+  MonoidHom.normal_ker _
+
 /-- An invertible matrix lies in the congruence subgroup of `I` exactly when its reduction
 modulo `I` is the identity. -/
 theorem mem_congruenceSubgroupGL_iff_map_eq_one {u : GL n R} :
     u ∈ congruenceSubgroupGL n I ↔
-      Units.map (I.ringCon.mk'.mapMatrix (m := n)).toMonoidHom u = 1 :=
-  MonoidHom.mem_ker
+      Units.map (I.ringCon.mk'.mapMatrix (m := n)).toMonoidHom u = 1 := by
+  rw [congruenceSubgroupGL_def, MonoidHom.mem_ker]
 
 /-- An invertible matrix lies in the congruence subgroup of `I` exactly when every entry of its
 difference with the identity matrix lies in `I`. -/
 theorem mem_congruenceSubgroupGL_iff {u : GL n R} :
     u ∈ congruenceSubgroupGL n I ↔
       ∀ i j, (u : Matrix n n R) i j - (1 : Matrix n n R) i j ∈ I := by
-  rw [mem_congruenceSubgroupGL_iff_map_eq_one, Units.ext_iff, ← Matrix.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  conv_rhs => rw [← ker_ringCon_mk' I, mem_ker, map_sub, sub_eq_zero]
-  simp [Matrix.one_apply, apply_ite I.ringCon.mk']
+  rw [congruenceSubgroupGL_def, RingHom.mem_ker_unitsMap_mapMatrix_iff, ker_ringCon_mk']
+
+/-- The congruence subgroup grows with the ideal. -/
+theorem congruenceSubgroupGL_mono (h : I ≤ J) :
+    congruenceSubgroupGL n I ≤ congruenceSubgroupGL n J := fun _ hu ↦
+  mem_congruenceSubgroupGL_iff.2 fun i j ↦ h (mem_congruenceSubgroupGL_iff.1 hu i j)
+
+/-- Only the identity matrix is congruent to the identity modulo the zero ideal. -/
+@[simp]
+theorem congruenceSubgroupGL_bot : congruenceSubgroupGL n (⊥ : TwoSidedIdeal R) = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun u hu ↦ Units.ext (Matrix.ext fun i j ↦ ?_)
+  simpa [mem_bot, sub_eq_zero] using mem_congruenceSubgroupGL_iff.1 hu i j
+
+/-- Every invertible matrix is congruent to the identity modulo the unit ideal. -/
+@[simp]
+theorem congruenceSubgroupGL_top : congruenceSubgroupGL n (⊤ : TwoSidedIdeal R) = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_congruenceSubgroupGL_iff.2 fun _ _ ↦ trivial
+
+/-- A block diagonal matrix `u ⊕ v` is congruent to the identity modulo `I` exactly when both `u`
+and `v` are. -/
+@[simp]
+theorem fromBlocksGL_mem_congruenceSubgroupGL_iff {u : GL n R} {v : GL m R} :
+    fromBlocksGL (u, v) ∈ congruenceSubgroupGL (n ⊕ m) I ↔
+      u ∈ congruenceSubgroupGL n I ∧ v ∈ congruenceSubgroupGL m I := by
+  simp [mem_congruenceSubgroupGL_iff, Matrix.one_apply]
 
 variable (n I) in
 /-- The **relative elementary subgroup** `Eₙ(R, I)` of `GL n R`: the subgroup generated by the
@@ -99,6 +147,15 @@ matrices `e`, that is the normal closure in `Eₙ(R)` of the elementary matrices
 def relativeElementarySubgroupGL : Subgroup (GL n R) :=
   Subgroup.closure {g | ∃ e ∈ elementarySubgroup n R, ∃ (i j : n) (hij : i ≠ j), ∃ x ∈ I,
     e * transvectionUnit hij x * e⁻¹ = g}
+
+variable (n I) in
+/-- The relative elementary subgroup is the subgroup generated by the conjugates of the elementary
+matrices with parameter in `I` by elementary matrices. -/
+theorem relativeElementarySubgroupGL_def :
+    relativeElementarySubgroupGL n I =
+      Subgroup.closure {g | ∃ e ∈ elementarySubgroup n R, ∃ (i j : n) (hij : i ≠ j), ∃ x ∈ I,
+        e * transvectionUnit hij x * e⁻¹ = g} :=
+  (rfl)
 
 /-- The conjugate of an elementary matrix with parameter in `I` by an elementary matrix is
 relatively elementary. -/
@@ -135,6 +192,36 @@ theorem conj_mem_relativeElementarySubgroupGL {e g : GL n R} (he : e ∈ element
       mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL (mul_mem he hf) hij hx
   simpa using h hg
 
+/-- The relative elementary subgroup is normal in the elementary subgroup. -/
+instance relativeElementarySubgroupGL_subgroupOf_normal :
+    ((relativeElementarySubgroupGL n I).subgroupOf (elementarySubgroup n R)).Normal where
+  conj_mem _ hg e := conj_mem_relativeElementarySubgroupGL e.property hg
+
+variable (n I) in
+/-- The relative elementary subgroup is the normal closure, inside the elementary subgroup, of the
+elementary matrices with parameter in `I`. -/
+theorem relativeElementarySubgroupGL_eq_map_normalClosure :
+    relativeElementarySubgroupGL n I =
+      (Subgroup.normalClosure ((elementarySubgroup n R).subtype ⁻¹'
+        {g | ∃ (i j : n) (hij : i ≠ j), ∃ x ∈ I, transvectionUnit hij x = g})).map
+          (elementarySubgroup n R).subtype := by
+  refine le_antisymm (relativeElementarySubgroupGL_le_iff.2 fun e he i j hij x hx ↦ ?_)
+    (Subgroup.map_le_iff_le_comap.2 (Subgroup.normalClosure_le_normal
+      (N := (relativeElementarySubgroupGL n I).subgroupOf (elementarySubgroup n R)) ?_))
+  · have ht : (⟨_, transvectionUnit_mem_elementarySubgroup hij x⟩ : elementarySubgroup n R) ∈
+        Subgroup.normalClosure ((elementarySubgroup n R).subtype ⁻¹'
+          {g | ∃ (i j : n) (hij : i ≠ j), ∃ x ∈ I, transvectionUnit hij x = g}) :=
+      Subgroup.subset_normalClosure ⟨i, j, hij, x, hx, rfl⟩
+    exact ⟨_, Subgroup.normalClosure_normal.conj_mem _ ht ⟨e, he⟩, rfl⟩
+  · rintro ⟨_, _⟩ ⟨i, j, hij, x, hx, rfl⟩
+    exact transvectionUnit_mem_relativeElementarySubgroupGL hij hx
+
+/-- The relative elementary subgroup grows with the ideal. -/
+theorem relativeElementarySubgroupGL_mono (h : I ≤ J) :
+    relativeElementarySubgroupGL n I ≤ relativeElementarySubgroupGL n J :=
+  relativeElementarySubgroupGL_le_iff.2 fun _ he _ _ hij _ hx ↦
+    mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL he hij (h hx)
+
 /-- Relatively elementary matrices are elementary. -/
 theorem relativeElementarySubgroupGL_le_elementarySubgroup :
     relativeElementarySubgroupGL n I ≤ elementarySubgroup n R :=
@@ -150,14 +237,30 @@ theorem relativeElementarySubgroupGL_le_congruenceSubgroupGL :
     RingHom.toMonoidHom_eq_coe, RingHom.unitsMap_mapMatrix_transvectionUnit, hx',
     transvectionUnit_zero, mul_one, mul_inv_cancel]
 
-/-- A homomorphism of general linear groups that maps elementary matrices to elementary matrices,
-and elementary matrices with parameter in `I` to relatively elementary matrices, maps the
-relative elementary subgroup into the relative elementary subgroup. -/
-theorem map_relativeElementarySubgroupGL_le_of_map_elementarySubgroup_le {φ : GL n R →* GL m R}
-    (hE : (elementarySubgroup n R).map φ ≤ elementarySubgroup m R)
+/-- For the zero ideal, the relative elementary subgroup is trivial. -/
+@[simp]
+theorem relativeElementarySubgroupGL_bot :
+    relativeElementarySubgroupGL n (⊥ : TwoSidedIdeal R) = ⊥ :=
+  eq_bot_iff.2 <| relativeElementarySubgroupGL_le_congruenceSubgroupGL.trans
+    congruenceSubgroupGL_bot.le
+
+/-- For the unit ideal, the relative elementary subgroup is the elementary subgroup. -/
+@[simp]
+theorem relativeElementarySubgroupGL_top :
+    relativeElementarySubgroupGL n (⊤ : TwoSidedIdeal R) = elementarySubgroup n R :=
+  le_antisymm relativeElementarySubgroupGL_le_elementarySubgroup <|
+    elementarySubgroup_le_iff.2 fun _ _ hij _ ↦
+      transvectionUnit_mem_relativeElementarySubgroupGL hij trivial
+
+/-- A homomorphism of general linear groups, possibly over different rings, that maps elementary
+matrices to elementary matrices, and elementary matrices with parameter in `I` to matrices which
+are relatively elementary for `K`, maps the relative elementary subgroup of `I` into that of
+`K`. -/
+theorem map_relativeElementarySubgroupGL_le_of_map_elementarySubgroup_le {K : TwoSidedIdeal S}
+    {φ : GL n R →* GL m S} (hE : (elementarySubgroup n R).map φ ≤ elementarySubgroup m S)
     (ht : ∀ (i j : n) (hij : i ≠ j), ∀ x ∈ I,
-      φ (transvectionUnit hij x) ∈ relativeElementarySubgroupGL m I) :
-    (relativeElementarySubgroupGL n I).map φ ≤ relativeElementarySubgroupGL m I := by
+      φ (transvectionUnit hij x) ∈ relativeElementarySubgroupGL m K) :
+    (relativeElementarySubgroupGL n I).map φ ≤ relativeElementarySubgroupGL m K := by
   refine Subgroup.map_le_iff_le_comap.2 (relativeElementarySubgroupGL_le_iff.2 ?_)
   intro e he i j hij x hx
   rw [Subgroup.mem_comap, map_mul, map_mul, map_inv]
@@ -167,12 +270,53 @@ end Finite
 
 end TauCeti
 
+namespace RingHom
+
+open TauCeti
+
+variable {n R S : Type*} [DecidableEq n] [Fintype n] [Ring R] [Ring S] {I : TwoSidedIdeal R}
+  {J : TwoSidedIdeal S}
+
+/-- The kernel of entrywise application of a ring homomorphism `f` to invertible matrices is the
+congruence subgroup of the kernel of `f`. -/
+theorem ker_unitsMap_mapMatrix (f : R →+* S) :
+    (Units.map (f.mapMatrix (m := n)).toMonoidHom).ker =
+      congruenceSubgroupGL n (TwoSidedIdeal.ker f) :=
+  Subgroup.ext fun _ ↦ f.mem_ker_unitsMap_mapMatrix_iff.trans mem_congruenceSubgroupGL_iff.symm
+
+/-- A morphism of pairs `(R, I) → (S, J)` carries `GLₙ(R, I)` into `GLₙ(S, J)`. -/
+theorem map_congruenceSubgroupGL_le (f : R →+* S) (h : I ≤ J.comap f) :
+    (congruenceSubgroupGL n I).map (Units.map (f.mapMatrix (m := n)).toMonoidHom) ≤
+      congruenceSubgroupGL n J := by
+  refine Subgroup.map_le_iff_le_comap.2 fun u hu ↦ mem_congruenceSubgroupGL_iff.2 fun i j ↦ ?_
+  simpa [Matrix.one_apply, apply_ite f] using
+    (mem_comap f).1 (h (mem_congruenceSubgroupGL_iff.1 hu i j))
+
+/-- A morphism of pairs `(R, I) → (S, J)` carries `Eₙ(R, I)` into `Eₙ(S, J)`. -/
+theorem map_relativeElementarySubgroupGL_le (f : R →+* S) (h : I ≤ J.comap f) :
+    (relativeElementarySubgroupGL n I).map (Units.map (f.mapMatrix (m := n)).toMonoidHom) ≤
+      relativeElementarySubgroupGL n J :=
+  map_relativeElementarySubgroupGL_le_of_map_elementarySubgroup_le f.map_elementarySubgroup_le
+    fun i j hij x hx ↦ by
+      rw [toMonoidHom_eq_coe, unitsMap_mapMatrix_transvectionUnit]
+      exact transvectionUnit_mem_relativeElementarySubgroupGL hij ((mem_comap f).1 (h hx))
+
+end RingHom
+
 namespace Function.Embedding
 
 open TauCeti
 
 variable {n m : Type*} [DecidableEq n] [Fintype n] [DecidableEq m] [Fintype m] {R : Type*}
   [Ring R] {I : TwoSidedIdeal R}
+
+/-- Extension by the identity along an embedding of index types is congruent to the identity
+modulo `I` exactly when the original matrix is. -/
+@[simp]
+theorem extendGL_mem_congruenceSubgroupGL_iff (e : n ↪ m) {u : GL n R} :
+    e.extendGL R u ∈ congruenceSubgroupGL m I ↔ u ∈ congruenceSubgroupGL n I := by
+  rw [mem_congruenceSubgroupGL_iff_map_eq_one, ← extendGL_map,
+    (extendGL_injective e _).eq_iff' (map_one _), mem_congruenceSubgroupGL_iff_map_eq_one]
 
 /-- Extension by the identity along an embedding of index types maps the relative elementary
 subgroup into the relative elementary subgroup. -/
@@ -199,6 +343,26 @@ theorem map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL :
   rw [← Function.Embedding.extendGL_inl]
   exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
 
+/-- Placing a relatively elementary matrix in the lower right block, with the identity in the upper
+left block, gives a relatively elementary matrix. -/
+theorem map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL_inr :
+    (relativeElementarySubgroupGL k I).map
+        (fromBlocksGL.comp (MonoidHom.inr (GL m R) (GL k R))) ≤
+      relativeElementarySubgroupGL (m ⊕ k) I := by
+  rw [← Function.Embedding.extendGL_inr]
+  exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
+
+/-- The block diagonal matrix `u ⊕ v` of relatively elementary matrices is relatively
+elementary. -/
+theorem fromBlocksGL_mem_relativeElementarySubgroupGL {u : GL m R} {v : GL k R}
+    (hu : u ∈ relativeElementarySubgroupGL m I) (hv : v ∈ relativeElementarySubgroupGL k I) :
+    fromBlocksGL (u, v) ∈ relativeElementarySubgroupGL (m ⊕ k) I := by
+  have h : fromBlocksGL (u, v) = fromBlocksGL (u, 1) * fromBlocksGL (1, v) := by
+    simp [← map_mul]
+  rw [h]
+  exact mul_mem (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL ⟨u, hu, rfl⟩)
+    (map_relativeElementarySubgroupGL_le_relativeElementarySubgroupGL_inr ⟨v, hv, rfl⟩)
+
 end TauCeti
 
 namespace Equiv
@@ -208,13 +372,32 @@ open TauCeti
 variable {n m : Type*} [DecidableEq n] [Fintype n] [DecidableEq m] [Fintype m] {R : Type*}
   [Ring R] {I : TwoSidedIdeal R}
 
-/-- Relabelling the indices along an equivalence maps the relative elementary subgroup into the
+/-- Relabelling the indices along an equivalence does not change whether an invertible matrix is
+congruent to the identity modulo `I`. -/
+@[simp]
+theorem reindexGL_mem_congruenceSubgroupGL_iff (e : n ≃ m) {u : GL n R} :
+    e.reindexGL R u ∈ congruenceSubgroupGL m I ↔ u ∈ congruenceSubgroupGL n I := by
+  simpa using e.toEmbedding.extendGL_mem_congruenceSubgroupGL_iff (u := u) (I := I)
+
+/-- Relabelling the indices along an equivalence maps the relative elementary subgroup onto the
 relative elementary subgroup. -/
-theorem map_reindexGL_relativeElementarySubgroupGL_le (e : n ≃ m) :
-    (relativeElementarySubgroupGL n I).map (e.reindexGL R).toMonoidHom ≤
+theorem map_reindexGL_relativeElementarySubgroupGL (e : n ≃ m) :
+    (relativeElementarySubgroupGL n I).map (e.reindexGL R).toMonoidHom =
       relativeElementarySubgroupGL m I := by
-  rw [← Function.Embedding.extendGL_toEmbedding]
-  exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
+  refine le_antisymm ?_ fun u hu ↦ ⟨e.symm.reindexGL R u, ?_, by simp⟩
+  · rw [← Function.Embedding.extendGL_toEmbedding]
+    exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
+  · simpa using
+      e.symm.toEmbedding.map_extendGL_relativeElementarySubgroupGL_le (R := R) ⟨u, hu, rfl⟩
+
+/-- Relabelling the indices along an equivalence preserves membership in the relative elementary
+subgroup. -/
+@[simp]
+theorem reindexGL_mem_relativeElementarySubgroupGL_iff (e : n ≃ m) {u : GL n R} :
+    e.reindexGL R u ∈ relativeElementarySubgroupGL m I ↔
+      u ∈ relativeElementarySubgroupGL n I := by
+  rw [← e.map_reindexGL_relativeElementarySubgroupGL]
+  exact ⟨fun ⟨v, hv, hvu⟩ ↦ by rwa [← (e.reindexGL R).injective hvu], fun hu ↦ ⟨u, hu, rfl⟩⟩
 
 end Equiv
 

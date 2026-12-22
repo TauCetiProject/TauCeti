@@ -66,7 +66,9 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
 * `StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`:
   the relative Whitehead lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
 * `TauCeti.StableGeneralLinearGroup.mem_relativeElementarySubgroup_iff`: `E_∞(R, I)` is the union
-  of the images of the finite relative elementary subgroups `Eₙ(R, I)`.
+  of the images of the finite relative elementary subgroups `Eₙ(R, I)`, and
+  `TauCeti.StableGeneralLinearGroup.of_mem_relativeElementarySubgroup_iff`: a finite matrix lies in
+  it exactly when some stabilization is relative elementary.
 * `StableGeneralLinearGroup.commutator_elementarySubgroup_relativeElementarySubgroup`:
   `⁅E_∞(R), E_∞(R, I)⁆ = E_∞(R, I)`.
 * `TauCeti.idealAlgebraicK1.mk_mul_mul_inv`, `TauCeti.idealAlgebraicK1.mk_reindexGL`,
@@ -108,9 +110,8 @@ the kernel of `f`. -/
 theorem of_mem_ker_map_iff (f : R →+* S) {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ (map f).ker ↔
       ∀ i j, (u : Matrix (Fin n) (Fin n) R) i j - (1 : Matrix (Fin n) (Fin n) R) i j ∈ ker f := by
-  rw [MonoidHom.mem_ker, map_of, (of_injective n).eq_iff' (map_one _), Units.ext_iff,
-    ← Matrix.ext_iff]
-  simp [mem_ker, sub_eq_zero, Matrix.one_apply, apply_ite f]
+  rw [MonoidHom.mem_ker, map_of, (of_injective n).eq_iff' (map_one _), ← MonoidHom.mem_ker,
+    f.mem_ker_unitsMap_mapMatrix_iff]
 
 /-- The **congruence subgroup** `GL_∞(R, I)` of a two-sided ideal `I`: the kernel of the reduction
 `GL_∞(R) → GL_∞(R ⧸ I)`. -/
@@ -147,8 +148,8 @@ theorem of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL {n : ℕ} {u : GL
 theorem _root_.TauCeti.stabilizeGL_mem_congruenceSubgroupGL_iff {m n : ℕ} (h : m ≤ n)
     {u : GL (Fin m) R} :
     stabilizeGL R h u ∈ congruenceSubgroupGL (Fin n) I ↔ u ∈ congruenceSubgroupGL (Fin m) I := by
-  rw [← of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL, of_stabilizeGL,
-    of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL]
+  rw [← Function.Embedding.extendGL_castLEEmb,
+    Function.Embedding.extendGL_mem_congruenceSubgroupGL_iff]
 
 /-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
 exactly when it is entrywise congruent to the identity modulo `I`. -/
@@ -156,9 +157,8 @@ theorem ofEquiv_mem_congruenceSubgroup_iff {ι : Type*} [Fintype ι] [DecidableE
     (e : ι ≃ Fin k) {u : GL ι R} :
     ofEquiv R e u ∈ congruenceSubgroup I ↔
       ∀ i j, (u : Matrix ι ι R) i j - (1 : Matrix ι ι R) i j ∈ I := by
-  rw [ofEquiv_apply, of_mem_congruenceSubgroup_iff]
-  exact ⟨fun h i j ↦ by simpa [Matrix.one_apply] using h (e i) (e j),
-    fun h i j ↦ by simpa [Matrix.one_apply] using h (e.symm i) (e.symm j)⟩
+  rw [ofEquiv_apply, of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL,
+    Equiv.reindexGL_mem_congruenceSubgroupGL_iff, mem_congruenceSubgroupGL_iff]
 
 /-- Relabelling the indices along `e : Fin m ≃ Fin n` does not change whether an invertible
 matrix lies in `GL_∞(R, I)`. -/
@@ -410,6 +410,18 @@ theorem mem_relativeElementarySubgroup_iff {x : StableGeneralLinearGroup R} :
   | inv y _ hy =>
     obtain ⟨n, u, hu, hy⟩ := hy
     exact ⟨n, u⁻¹, inv_mem hu, by rw [map_inv, hy, map_inv]⟩
+
+/-- An invertible matrix lies in `E_∞(R, I)` exactly when some stabilization of it is relative
+elementary. -/
+theorem of_mem_relativeElementarySubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
+    of R n u ∈ relativeElementarySubgroup I ↔
+      ∃ k, ∃ h : n ≤ k, stabilizeGL R h u ∈ relativeElementarySubgroupGL (Fin k) I := by
+  refine ⟨fun hu ↦ ?_, fun ⟨k, h, hu⟩ ↦ of_stabilizeGL h u ▸ of_mem_relativeElementarySubgroup hu⟩
+  obtain ⟨m, v, hv, hvu⟩ := mem_relativeElementarySubgroup_iff.1 hu
+  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
+  rw [← of_stabilizeGL hmk, ← of_stabilizeGL hnk] at hvu
+  exact ⟨k, hnk, of_injective k hvu ▸
+    map_stabilizeGL_relativeElementarySubgroupGL_le hmk ⟨v, hv, rfl⟩⟩
 
 /-- An upper block unipotent matrix whose block has entries in `I` is relative elementary
 after reindexing and stabilization. -/
