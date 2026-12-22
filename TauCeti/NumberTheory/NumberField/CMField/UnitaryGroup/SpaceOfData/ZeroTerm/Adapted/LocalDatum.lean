@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.MeasureTheory.Integral.Pi
@@ -329,22 +328,10 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
           (LocallyConstant.mem_compactlySupported.1 Ψ₀.property))⟩ :=
     Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous
       (fun y ↦ Ψ₀.val y) f z h_prod)
-  -- The moved vacuum at the index `z − e_U z = e_{Uᶜ} z`, `U = A ∪ conj A`, is `c vac₀` exactly
-  -- when `z` is integral outside `U`.
-  have h_vac : T ((adelicInvStar t).adelicMulVec
-      (W.finVec (z - projectPlaces (A ∪ conjPlace ⁻¹' A) z)))
-        (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
-      (if z ∈ integralBox (K := E) (A ∪ conjPlace ⁻¹' A)ᶜ then c else 0) • W.dataVacuum s₀ := by
-    have h_sub : z - projectPlaces (A ∪ conjPlace ⁻¹' A) z =
-        projectPlaces (A ∪ conjPlace ⁻¹' A)ᶜ z := by
-      rw [projectPlaces_eq_smul, projectPlaces_eq_smul, ← one_sub_indicatorOne, sub_smul,
-        one_smul]
-    rw [h_sub, hg.apply_dataWeilRep_dataVacuum_finVec W h₄ h₇ hT hcD,
-      mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles]
   -- The real mixed model splits off `v[a]`; the named vacuum then has slice `k` times that of
-  -- `Ψ₀`, at the moved vacuum.
+  -- `Ψ₀`.
   rw [localDatum_def, hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h_re, h_fin, h_idx,
-    hg.apply_dataWeilRep_schrodingerOp W A h₄ h₇ hT hc hΨ, projOn_dataVacuum, h_slice, h_vac]
+    hg.apply_dataWeilRep_schrodingerOp_dataVacuum W h₄ h₇ hT hc hcD hΨ, h_slice]
   simp only [map_smul, _root_.smul_apply, smul_smul, localDatum_def]
 
 end IsotropicSplitting

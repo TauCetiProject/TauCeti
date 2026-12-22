@@ -128,6 +128,19 @@ theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P �
     (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i) : i'.ker = i.ker.comap f := by
   rw [← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso, ker_fst_of_isClosedImmersion]
 
+/-- A morphism between two closed immersions over the same base is an isomorphism
+over any open where the two defining ideal sheaves agree. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_comap_eq
+    {Y Z : Scheme.{u}}
+    (f : Y ⟶ Z) (g : Y ⟶ X) (i : Z ⟶ X) [IsClosedImmersion g] [IsClosedImmersion i]
+    (he : f ≫ i = g) (U : X.Opens) (hU : i.ker.comap U.ι = g.ker.comap U.ι) :
+    IsIso (f ∣_ i ⁻¹ᵁ U) := by
+  have hc : IsClosedImmersion (f ≫ i) := by rw [he]; infer_instance
+  refine IsClosedImmersion.isIso_of_ker_eq ((f ≫ i) ∣_ U)
+    (i ∣_ U) _ (morphismRestrict_comp f i U).symm ?_
+  rw [he, ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict g U),
+    ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict i U), hU]
+
 /-- The defining ideal of a nilpotent closed immersion remains nilpotent after base change. -/
 theorem isNilpotent_ker_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P ⟶ Z}
     {f : X ⟶ Y} (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i)
