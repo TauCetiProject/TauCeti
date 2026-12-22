@@ -380,13 +380,6 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
           X)⟦(Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E⟧' := by
     rintro b rfl h X
     rw [shiftFunctorAdd'_zero_add_hom_app, shiftFunctorZero'_eq_shiftFunctorZero]
-  have hshiftMap : ∀ {A B : CochainComplex (ModuleCat.{uM} R) ℤ} (u v : A ⟶ B) (n : ℤ),
-      (∀ j, homologyMap u j = homologyMap v j) → homologyMap (u⟦n⟧') k = homologyMap (v⟦n⟧') k := by
-    intro A B u v n h
-    rw [← cancel_mono
-        (((HomologicalComplex.homologyFunctor _ _ 0).shiftIso n k (n + k) rfl).hom.app B),
-      CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app,
-      CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app, h]
   -- Compose both sides with the identifications of coefficients and shifts of the composition law;
   -- `φ ∘ id` and `g ∘ id` are `φ` and `g` by definition.
   refine homologyMap_eq_of_homologyMap_comp_eq _ (he := ?_) (hcomp.trans ?_)
@@ -397,7 +390,8 @@ theorem homologyMap_dgMorseComplexUmkehrHom_eq_comp_dgMorseComplexContinuationHo
     exact Functor.map_isIso _ _
   -- `erw`: the identification lands in `id^* g^* 𝓕` from `(g ∘ id)^* 𝓕`, read as `g^* 𝓕`.
   erw [DGLocalSystem.pullbackComp_id_right_hom_app]
-  rw [hshift _ (sub_self _), homologyMap_comp, hshiftMap _ _ _ hid]
+  rw [hshift _ (sub_self _), homologyMap_comp,
+    (CochainComplex.homologyMap_shift_eq_iff _ _ _ _ k _ rfl).2 (hid _)]
   refine (homologyMap_comp _ _ k).symm.trans (congrArg (fun f ↦ homologyMap f k) ?_)
   exact (whisker_eq _ ((Functor.map_comp _ _ _).trans
     (whisker_eq _ (Functor.map_comp _ _ _)))).trans (Category.assoc _ _ _).symm

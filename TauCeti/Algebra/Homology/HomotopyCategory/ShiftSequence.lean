@@ -16,7 +16,8 @@ The shift `K⟦n⟧` of a cochain complex `K` has `K.X (i + n)` in degree `i` an
 consequences used for degreewise arguments: exactness at `i` of `K⟦n⟧` is exactness at `n + i` of
 `K`, so that shifting preserves and reflects acyclicity, and the cycles of `K⟦n⟧` in degree `i`
 are the cycles of `K` in degree `n + i`. It also states the naturality of Mathlib's identification
-`(K⟦n⟧).homology i ≅ K.homology (n + i)` in terms of `HomologicalComplex.homologyMap`.
+`(K⟦n⟧).homology i ≅ K.homology (n + i)` in terms of `HomologicalComplex.homologyMap`, and deduces
+that shifting preserves and reflects equality of induced maps on homology.
 
 ## Main results
 
@@ -27,6 +28,8 @@ are the cycles of `K` in degree `n + i`. It also states the naturality of Mathli
   `(K⟦n⟧).homology i ≅ K.homology (n + i)` on homology classes of cycles.
 * `CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app`: naturality of
   `(K⟦n⟧).homology i ≅ K.homology (n + i)` in `K`.
+* `CochainComplex.homologyMap_shift_eq_iff`: two morphisms induce equal maps on the homology of
+  the shifts in degree `i` iff they induce equal maps on homology in degree `n + i`.
 -/
 
 public section
@@ -114,5 +117,16 @@ lemma homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app {L : CochainComple
       ((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n i i' hi).hom.app
           K ≫ HomologicalComplex.homologyMap φ i' :=
   (HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso_hom_naturality n i i' hi φ
+
+/-- Two morphisms of cochain complexes induce the same map on homology in degree `i` after shifting
+by `n` exactly when they induce the same map on homology in degree `i' = n + i`. -/
+lemma homologyMap_shift_eq_iff {L : CochainComplex C ℤ} (u v : K ⟶ L) (n i i' : ℤ)
+    (hi : n + i = i') :
+    HomologicalComplex.homologyMap (u⟦n⟧') i = HomologicalComplex.homologyMap (v⟦n⟧') i ↔
+      HomologicalComplex.homologyMap u i' = HomologicalComplex.homologyMap v i' := by
+  rw [← cancel_mono
+      (((HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n i i' hi).hom.app L),
+    homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app,
+    homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app, cancel_epi]
 
 end CochainComplex
