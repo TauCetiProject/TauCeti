@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Perfectoid.AMax.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
+import TauCeti.RingTheory.Perfectoid.ACris.Basic
+
 /-!
 # Group actions on `A_max` and `B⁺_max`
 
@@ -49,8 +51,10 @@ definitions and not instances.
 
 The actions correspond to `New.Period.actAmax` and `New.Period.actBPlus` in
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
-stated here for a monoid acting on any perfect ring instead of the Galois group acting on `O_C♭`.
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
+They are stated here for a monoid acting on any perfect ring instead of the Galois group acting on
+`O_C♭`.
 
 ## References
 
@@ -77,10 +81,8 @@ include hker
 /-- When `ξ` generates the kernel of Fontaine's map `θ : W(A♭) → A`, every element `g` of a monoid
 acting on `A` carries `ξ` to a multiple of `ξ`, since `θ` is equivariant. -/
 theorem smul_xi_mem_span_singleton (g : G) : g • xi p ε ∈ Ideal.span {xi p ε} := by
-  have hθ : fontaineTheta A p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
-  rw [← hker, RingHom.mem_ker, fontaineTheta_smul, hθ, smul_zero]
+  rw [WittVector.smul_def, PreTilt.toRingHom_eq_map]
+  exact Ideal.mem_span_singleton.mpr (ACris.dvd_map_generator p hker hker _)
 
 /-- When `ξ` generates the kernel of Fontaine's map `θ : W(A♭) → A`, every element `g` of a monoid
 acting on `A` satisfies `g • ξ ∈ (p, ξ)`, the condition under which `g` acts on `A_max`. -/
@@ -99,9 +101,17 @@ namespace AMax
 `A_max`: `g` goes to the extension `AMax.map` of its action on `W(S)`. -/
 noncomputable def mapMonoidHom : G →* (AMax p ε →+* AMax p ε) where
   toFun g := map (MulSemiringAction.toRingHom G (WittVector p S) g) (by simpa using hG g)
-  map_one' := ringHom_ext_of_isSMulRegular p ε (isSMulRegular_natCast p ε) fun a ↦ by simp
-  map_mul' g h := ringHom_ext_of_isSMulRegular p ε (isSMulRegular_natCast p ε) fun a ↦ by
-    simp [mul_smul]
+  map_one' := by
+    have h₁ : MulSemiringAction.toRingHom G (WittVector p S) 1 = RingHom.id _ :=
+      RingHom.ext (one_smul G)
+    simp only [h₁]
+    exact map_id _
+  map_mul' g h := by
+    have hgh : MulSemiringAction.toRingHom G (WittVector p S) (g * h) =
+        (MulSemiringAction.toRingHom G _ g).comp (MulSemiringAction.toRingHom G _ h) :=
+      RingHom.ext (mul_smul g h)
+    simp only [hgh]
+    exact map_comp _ (by simpa using hG h) _ (by simpa using hG g)
 
 theorem mapMonoidHom_apply (g : G) :
     mapMonoidHom hG g =
@@ -165,12 +175,16 @@ namespace BMaxPlus
 noncomputable def mapMonoidHom : G →* (BMaxPlus p ε →+* BMaxPlus p ε) where
   toFun g := map (MulSemiringAction.toRingHom G (WittVector p S) g) (by simpa using hG g)
   map_one' := by
-    rw [map_def, ← AMax.mapMonoidHom_apply hG, map_one, RingHom.one_def, RingHom.one_def,
-      Localization.awayNatCastMap_id]
+    have h₁ : MulSemiringAction.toRingHom G (WittVector p S) 1 = RingHom.id _ :=
+      RingHom.ext (one_smul G)
+    simp only [h₁]
+    exact map_id _
   map_mul' g h := by
-    rw [map_def, map_def, map_def, ← AMax.mapMonoidHom_apply hG, ← AMax.mapMonoidHom_apply hG,
-      ← AMax.mapMonoidHom_apply hG, map_mul, RingHom.mul_def, RingHom.mul_def,
-      Localization.awayNatCastMap_comp]
+    have hgh : MulSemiringAction.toRingHom G (WittVector p S) (g * h) =
+        (MulSemiringAction.toRingHom G _ g).comp (MulSemiringAction.toRingHom G _ h) :=
+      RingHom.ext (mul_smul g h)
+    simp only [hgh]
+    exact map_comp _ (by simpa using hG h) _ (by simpa using hG g)
 
 theorem mapMonoidHom_apply (g : G) :
     mapMonoidHom hG g =
