@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 
 /-!
@@ -228,7 +227,8 @@ private theorem reflection_weightCoxeterHom_root_mem_closure (w : D.coxeterMatri
     exact ⟨R.weylCoxeterHom D.cartan_apply_self D.cartan_eq_zero_iff w, j, by
       rw [CartanRealization.weylGroup_smul_def, CartanRealization.coe_weylCoxeterHom]⟩
   · have : c = Finsupp.single i 1 :=
-      R.root_linearIndependent.restrict_scalars' ℤ (by simpa using hc)
+      (R.root_linearIndependent.restrict_scalars' ℤ).finsuppLinearCombination_injective
+        (by simpa using hc)
     simp [this]
 
 /-- **The Coxeter group acts faithfully on the weight lattice**: the only element of the Coxeter

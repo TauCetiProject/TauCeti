@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RealRoot
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 
 /-!
@@ -24,15 +24,10 @@ Nothing is assumed of the type of the Cartan matrix or of the index type. This i
 of positive roots along which the root vectors `E_{β_k} = T_{i₁} ⋯ T_{i_{k-1}} E_{i_k}` of a
 quantized enveloping algebra are defined.
 
-The corresponding sequence of reflections is Mathlib's `CoxeterSystem.leftInvSeq`. Real roots and
-inversion sets of a realization over a field are in
-`TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot`; here they live in the weight
-lattice `X` of the datum.
+The corresponding sequence of reflections is Mathlib's `CoxeterSystem.leftInvSeq`.
 
 ## Main definitions
 
-* `TauCeti.CartanDatum.realRoots`: the Weyl group translates of the simple roots.
-* `TauCeti.CartanDatum.inversionSet`: the positive real roots made negative by `w`.
 * `TauCeti.CartanDatum.rootSeq`: the root sequence of a word.
 
 ## Main results
@@ -57,75 +52,6 @@ namespace TauCeti.CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
   [DecidableEq ι]
-
-/-! ### Real roots and inversion sets -/
-
-/-- The real roots of a Cartan datum: the Weyl group translates `w αᵢ` of the simple roots. -/
-def realRoots : Set X := {β | ∃ (w : D.weylGroup) (i : ι), D.weightAction w (D.root i) = β}
-
-/-- The inversion set of `w`: the positive real roots `β` such that `w β` is negative. -/
-def inversionSet (w : D.weylGroup) : Set X :=
-  {β | β ∈ D.realRoots ∧ β ∈ AddSubmonoid.closure (range D.root) ∧
-    -D.weightAction w β ∈ AddSubmonoid.closure (range D.root)}
-
-theorem realRoots_def :
-    D.realRoots = {β | ∃ (w : D.weylGroup) (i : ι), D.weightAction w (D.root i) = β} := (rfl)
-
-theorem inversionSet_def (w : D.weylGroup) :
-    D.inversionSet w = {β | β ∈ D.realRoots ∧ β ∈ AddSubmonoid.closure (range D.root) ∧
-      -D.weightAction w β ∈ AddSubmonoid.closure (range D.root)} := (rfl)
-
-variable {D}
-
-theorem mem_realRoots_iff {β : X} :
-    β ∈ D.realRoots ↔ ∃ (w : D.weylGroup) (i : ι), D.weightAction w (D.root i) = β := Iff.rfl
-
-theorem mem_inversionSet_iff {w : D.weylGroup} {β : X} :
-    β ∈ D.inversionSet w ↔ β ∈ D.realRoots ∧ β ∈ AddSubmonoid.closure (range D.root) ∧
-      -D.weightAction w β ∈ AddSubmonoid.closure (range D.root) := Iff.rfl
-
-variable (D)
-
-@[simp]
-theorem root_mem_realRoots (i : ι) : D.root i ∈ D.realRoots := ⟨1, i, by simp⟩
-
-/-- The real roots are stable under the Weyl group. -/
-@[simp]
-theorem weightAction_mem_realRoots_iff (w : D.weylGroup) {β : X} :
-    D.weightAction w β ∈ D.realRoots ↔ β ∈ D.realRoots := by
-  exact ⟨fun ⟨v, i, h⟩ ↦ ⟨w⁻¹ * v, i, by simp [h]⟩, fun ⟨v, i, h⟩ ↦ ⟨w * v, i, by simp [h]⟩⟩
-
-/-- The real roots are stable under the simple reflections. -/
-@[simp]
-theorem reflection_mem_realRoots_iff (i : ι) {β : X} :
-    D.reflection i β ∈ D.realRoots ↔ β ∈ D.realRoots := by
-  rw [← D.weightAction_weylCoxeterSystem_simple, weightAction_mem_realRoots_iff]
-
-/-- The negative of a real root is a real root. -/
-@[simp]
-theorem neg_mem_realRoots_iff {β : X} : -β ∈ D.realRoots ↔ β ∈ D.realRoots := by
-  have h {β : X} (hβ : β ∈ D.realRoots) : -β ∈ D.realRoots := by
-    obtain ⟨w, i, rfl⟩ := hβ
-    exact ⟨_, i, D.weightAction_mul_simple_root w i⟩
-  exact ⟨fun hβ ↦ neg_neg β ▸ h hβ, h⟩
-
-/-- A real root is nonzero. -/
-theorem ne_zero_of_mem_realRoots {β : X} (hβ : β ∈ D.realRoots) : β ≠ 0 := by
-  obtain ⟨w, i, rfl⟩ := hβ
-  exact (LinearEquiv.map_ne_zero_iff _).mpr (D.linearIndependent_root.ne_zero i)
-
-/-- **Sign dichotomy of real roots**: a real root is positive or negative. -/
-theorem mem_closure_or_neg_mem_closure_of_mem_realRoots {β : X} (hβ : β ∈ D.realRoots) :
-    β ∈ AddSubmonoid.closure (range D.root) ∨ -β ∈ AddSubmonoid.closure (range D.root) := by
-  obtain ⟨w, i, rfl⟩ := hβ
-  rw [weightAction_root_mem_closure_iff, neg_weightAction_root_mem_closure_iff]
-  exact (em _).symm
-
-/-- The identity has no inversions. -/
-@[simp]
-theorem inversionSet_one : D.inversionSet 1 = ∅ :=
-  eq_empty_of_forall_notMem fun _ hβ ↦ D.ne_zero_of_mem_realRoots hβ.1
-    (D.eq_zero_of_mem_closure_of_neg_mem hβ.2.1 (by simpa using hβ.2.2))
 
 /-! ### The root sequence of a word -/
 
@@ -186,7 +112,7 @@ theorem mem_rootSeq {ω : List ι} {β : X} : β ∈ D.rootSeq ω ↔ ∃ ω₁ 
 theorem mem_realRoots_of_mem_rootSeq {ω : List ι} {β : X} (h : β ∈ D.rootSeq ω) :
     β ∈ D.realRoots := by
   obtain ⟨ω₁, j, _, _, h⟩ := D.mem_rootSeq.mp h
-  exact ⟨_, j, h⟩
+  exact mem_realRoots_iff.mpr ⟨_, j, h⟩
 
 /-! ### Reduced words -/
 
@@ -236,11 +162,13 @@ theorem mem_rootSeq_of_mem_inversionSet (ω : List ι) {β : X}
   induction ω generalizing β with
   | nil => simp at h
   | cons i ω ih =>
-    obtain ⟨⟨w, j, rfl⟩, hpos, hneg⟩ := h
+    obtain ⟨hβ, hpos, hneg⟩ := mem_inversionSet_iff.mp h
+    obtain ⟨w, j, rfl⟩ := mem_realRoots_iff.mp hβ
     rw [rootSeq_cons, List.mem_cons]
     refine or_iff_not_imp_left.mpr fun hne ↦ List.mem_map.mpr
-      ⟨D.reflection i (D.weightAction w (D.root j)), ih ⟨?_, ?_, ?_⟩, D.reflection_reflection i _⟩
-    · exact (D.reflection_mem_realRoots_iff i).mpr ⟨w, j, rfl⟩
+      ⟨D.reflection i (D.weightAction w (D.root j)), ih (mem_inversionSet_iff.mpr ⟨?_, ?_, ?_⟩),
+        D.reflection_reflection i _⟩
+    · exact (D.reflection_mem_realRoots_iff i).mpr hβ
     · exact D.reflection_weightAction_root_mem_closure hpos hne
     · simpa [CoxeterSystem.wordProd_cons, mul_inv_rev] using hneg
 
@@ -248,8 +176,9 @@ theorem mem_rootSeq_of_mem_inversionSet (ω : List ι) {β : X}
 roots `β_k` are exactly the positive real roots `β` with `w⁻¹ β` negative. -/
 theorem mem_rootSeq_iff {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) {β : X} :
     β ∈ D.rootSeq ω ↔ β ∈ D.inversionSet (D.weylCoxeterSystem.wordProd ω)⁻¹ :=
-  ⟨fun h ↦ ⟨D.mem_realRoots_of_mem_rootSeq h, D.mem_closure_of_mem_rootSeq hω h,
-    D.neg_weightAction_inv_mem_closure_of_mem_rootSeq hω h⟩, D.mem_rootSeq_of_mem_inversionSet ω⟩
+  ⟨fun h ↦ mem_inversionSet_iff.mpr ⟨D.mem_realRoots_of_mem_rootSeq h,
+    D.mem_closure_of_mem_rootSeq hω h, D.neg_weightAction_inv_mem_closure_of_mem_rootSeq hω h⟩,
+    D.mem_rootSeq_of_mem_inversionSet ω⟩
 
 /-- The inversion set of a Weyl group element is finite, and its cardinality is the length. -/
 private theorem finite_inversionSet_and_ncard_eq (w : D.weylGroup) :
