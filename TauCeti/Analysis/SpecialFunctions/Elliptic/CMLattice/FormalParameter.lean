@@ -24,9 +24,9 @@ in `y` with coefficients in `𝒪` (`PowerSeries.substSubring`).
 
 For `ζ ^ (q - 1) = 1` the pair `(ζ, ζ ^ (p + 1))` is a limit of pairs `(ι α, ι (α conj α))` with `α`
 in the integers of `ℚ(√-d)`, so the multiplication `z ↦ ζ z` acts integrally on `y` and `Θ`. The
-**formal parameter** `T` is the part of `y` in the degrees `≡ 1 mod q - 1`. It is the mean of the
-series `ζ⁻¹ y (ζ z)` over the `(q - 1)`-th roots of unity, so it lies in `𝒪⟦y⟧`; as
-`T = z + O(z²)`, it generates the same ring.
+**formal parameter** `T` is the part of `y` in the degrees `≡ 1 mod q - 1`. When `K` contains the
+`(q - 1)`-th roots of unity, `T` is the mean of the series `ζ⁻¹ y (ζ z)` over these roots `ζ`, so it
+lies in `𝒪⟦y⟧`; as `T = z + O(z²)`, it then generates the same ring.
 
 In the namespace `PeriodPair.IsCMLattice`, for `ζ ^ (q - 1) = 1`:
 * `rescale_map_taylorSeries_translatedY_mem_substSubring_of_pow_eq_one`: `y (ζ z) ∈ 𝒪⟦y⟧`.
@@ -36,8 +36,10 @@ In the namespace `PeriodPair.IsCMLattice`, for `ζ ^ (q - 1) = 1`:
 
 The formal parameter:
 * `PeriodPair.formalParameter`: the formal parameter `T`.
-* `PeriodPair.rescale_formalParameter`: `T (ζ z) = ζ T (z)`.
-* `PeriodPair.IsCMLattice.substSubring_formalParameter_eq`: `𝒪⟦T⟧ = 𝒪⟦y⟧`.
+* `PeriodPair.coeff_formalParameter`: the coefficients of `T`.
+* `PeriodPair.rescale_formalParameter`: `T (ζ z) = ζ T (z)` for `ζ ^ (q - 1) = 1`.
+* `PeriodPair.IsCMLattice.substSubring_formalParameter_eq`: `𝒪⟦T⟧ = 𝒪⟦y⟧`, when `K` contains the
+  `(q - 1)`-th roots of unity.
 
 ## Provenance
 
@@ -116,8 +118,9 @@ end IsCMLattice
 variable (L d p t a₁) in
 /-- The **formal parameter** `T` of `(L, t, a₁)` at `p`: the part of the Taylor series at `0` of
 `L.translatedY t a₁`, read through `ι`, in the degrees `≡ 1 mod q_p - 1`, for
-`q_p = primeNorm d p`. For a CM lattice and `‖p‖ < 1` it generates the same ring of integral series
-as `y` (`PeriodPair.IsCMLattice.substSubring_formalParameter_eq`). -/
+`q_p = primeNorm d p`. For a CM lattice with `d ≡ 7 mod 8`, a prime `p`, and `K` ultrametric with
+`‖p‖ < 1` and containing the `(q_p - 1)`-th roots of unity, it generates the same ring of integral
+series as `y` (`PeriodPair.IsCMLattice.substSubring_formalParameter_eq`). -/
 noncomputable def formalParameter (ι : ℂ →+* K) : K⟦X⟧ :=
   congruencePart (primeNorm d p - 1) 1 ((taylorSeries (L.translatedY t a₁) 0).map ι)
 
@@ -125,6 +128,24 @@ variable (L d p t a₁) in
 /-- Unfolding lemma for `PeriodPair.formalParameter`. -/
 theorem formalParameter_def (ι : ℂ →+* K) : L.formalParameter d p t a₁ ι =
     congruencePart (primeNorm d p - 1) 1 ((taylorSeries (L.translatedY t a₁) 0).map ι) := (rfl)
+
+/-- The coefficient of the formal parameter in degree `n` is that of `y` when `n ≡ 1 mod q_p - 1`,
+and `0` otherwise. -/
+@[simp]
+theorem coeff_formalParameter (ι : ℂ →+* K) (n : ℕ) :
+    coeff n (L.formalParameter d p t a₁ ι) =
+      if n ≡ 1 [MOD primeNorm d p - 1] then
+        coeff n ((taylorSeries (L.translatedY t a₁) 0).map ι) else 0 := by
+  rw [formalParameter_def, coeff_congruencePart]
+
+theorem coeff_formalParameter_of_modEq {n : ℕ} (hn : n ≡ 1 [MOD primeNorm d p - 1])
+    (ι : ℂ →+* K) : coeff n (L.formalParameter d p t a₁ ι) =
+      coeff n ((taylorSeries (L.translatedY t a₁) 0).map ι) := by
+  simp [hn]
+
+theorem coeff_formalParameter_of_not_modEq {n : ℕ} (hn : ¬n ≡ 1 [MOD primeNorm d p - 1])
+    (ι : ℂ →+* K) : coeff n (L.formalParameter d p t a₁ ι) = 0 := by
+  simp [hn]
 
 /-- The formal parameter has only terms in degrees `≡ 1 mod q_p - 1`. -/
 @[simp]
@@ -141,13 +162,13 @@ theorem rescale_formalParameter (ι : ℂ →+* K) {ζ : K} (hζ : ζ ^ (primeNo
 /-- The formal parameter has no constant term. -/
 theorem IsNormalizedPointed.constantCoeff_formalParameter (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) : constantCoeff (L.formalParameter d p t a₁ ι) = 0 := by
-  simp [formalParameter_def,
-    (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y]
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_formalParameter, coeff_zero_eq_constantCoeff_apply,
+    (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y, ite_self]
 
 /-- The linear coefficient of the formal parameter is `1`. -/
 theorem IsNormalizedPointed.coeff_one_formalParameter (h : L.IsNormalizedPointed t a₁)
     (ι : ℂ →+* K) : coeff 1 (L.formalParameter d p t a₁ ι) = 1 := by
-  rw [formalParameter_def, coeff_congruencePart_of_modEq (Nat.ModEq.refl 1),
+  rw [coeff_formalParameter_of_modEq (Nat.ModEq.refl 1),
     (h.isNormalizedCubicParametrization_taylorSeries.map ι).coeff_one_y]
 
 namespace IsCMLattice

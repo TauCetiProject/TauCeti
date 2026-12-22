@@ -49,8 +49,8 @@ parameter in which multiplication by a uniformiser has only terms in degrees `�
 * `PowerSeries.natCast_smul_congruencePart_eq_sum` and `PowerSeries.congruencePart_eq_sum`: the
   average over the `m`-th roots of unity.
 * `PowerSeries.rescale_congruencePart_of_pow_eq_one`: `f_[r](ζ z) = ζ^r f_[r](z)` for `ζ^m = 1`.
-* `PowerSeries.congruencePart_mem_of_forall_rescale_mem`: a subring that contains `m⁻¹`, `ζ⁻¹` and
-  the series `f(ζ^a z)` contains `f_[r]`.
+* `PowerSeries.congruencePart_mem_of_forall_rescale_mem`: for a primitive `m`-th root of unity `ζ`,
+  a subring that contains `m⁻¹`, `ζ⁻¹` and the series `f(ζ^a z)` contains `f_[r]`.
 
 ## References
 

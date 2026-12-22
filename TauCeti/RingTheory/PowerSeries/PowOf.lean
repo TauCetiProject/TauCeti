@@ -172,7 +172,8 @@ theorem subst_powOf {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g
   rw [powOf_def, powOf_def, subst_comp_subst_apply (hasSubst_smul_logOf hf a) hg,
     subst_smul hg, logOf_subst hf hg]
 
-/-- Powers commute with rescaling the variable: `(f(b z)) ^ a = (f ^ a)(b z)`. -/
+/-- Powers of a series with constant coefficient `1` commute with rescaling the variable:
+`(f(b z)) ^ a = (f ^ a)(b z)`. -/
 theorem rescale_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a b : A) :
     rescale b (powOf f a) = powOf (rescale b f) a := by
   rw [rescale_eq_subst, rescale_eq_subst, subst_powOf hf (HasSubst.smul_X' b)]
