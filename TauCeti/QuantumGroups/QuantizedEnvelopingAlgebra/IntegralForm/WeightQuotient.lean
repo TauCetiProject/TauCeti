@@ -196,7 +196,8 @@ instance gradedSMul_weightQuotientGrading (μ : X) :
     SetLike.GradedSMul (specializedGrading D R).piece (weightQuotientGrading D R μ).piece where
   smul_mem {ν ν'} u x hu hx := by
     obtain ⟨u', hu', rfl⟩ := mem_weightQuotientGrading_piece.1 hx
-    refine mem_weightQuotientGrading_piece.2 ⟨u * u', ?_, mul_smul _ _ _⟩
+    refine mem_weightQuotientGrading_piece.2 ⟨u * u', ?_, by
+      rw [smul_weightGenerator, smul_weightGenerator, ← Submodule.Quotient.mk_smul, smul_eq_mul]⟩
     rw [vadd_eq_add, add_sub_assoc]
     exact SetLike.mul_mem_graded hu hu'
 
@@ -212,9 +213,10 @@ theorem satisfiesWeightLaws_weightQuotientGrading {k : Type*} [Field k] [Algebra
     (μ : X) :
     SatisfiesWeightLaws D (WeightQuotient D k μ) (weightQuotientGrading D k μ).piece where
   k_smul hm y := by
-    rw [(weightQuotientGrading_piece_le_toralWeightSpace μ _ hm).1,
+    rw [(mem_toralWeightSpace.1 (weightQuotientGrading_piece_le_toralWeightSpace μ _ hm)).1,
       algebraMap_T_eq_laurentParameter_zpow]
-  toralBinomial_smul hm := (weightQuotientGrading_piece_le_toralWeightSpace μ _ hm).2
+  toralBinomial_smul hm :=
+    (mem_toralWeightSpace.1 (weightQuotientGrading_piece_le_toralWeightSpace μ _ hm)).2
   simpleToralBinomial_smul hm i n := by
     rw [specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace
       (weightQuotientGrading_piece_le_toralWeightSpace μ _ hm), algebraMap_laurentEval_T]

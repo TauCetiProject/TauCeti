@@ -118,8 +118,11 @@ private theorem toSubmodule_integralForm_eq_span :
     Subalgebra.toSubmodule (integralForm D K) = Submodule.span ℤ[T;T⁻¹]
       {x | x ∈ integralForm D K ∧ ∃ c, x ∈ gradedPiece D (laurentParameter K) c} := by
   refine le_antisymm (fun x hx => ?_) (Submodule.span_le.2 fun x hx => hx.1)
-  exact iSup_le (fun c x hx => Submodule.subset_span ⟨hx.2, c, hx.1⟩)
-    (mem_iSup_inf_of_mem_integralForm hx)
+  have hle : (⨆ c, (gradedPiece D (laurentParameter K) c).restrictScalars ℤ[T;T⁻¹] ⊓
+      Subalgebra.toSubmodule (integralForm D K)) ≤ Submodule.span ℤ[T;T⁻¹]
+        {x | x ∈ integralForm D K ∧ ∃ c, x ∈ gradedPiece D (laurentParameter K) c} :=
+    iSup_le fun c x hx => Submodule.subset_span ⟨hx.2, c, hx.1⟩
+  exact hle (mem_iSup_inf_of_mem_integralForm hx)
 
 private theorem isHomogeneous_integralForm :
     DirectSum.SetLike.IsHomogeneous (laurentGrading D K).piece

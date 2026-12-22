@@ -121,7 +121,7 @@ theorem smul_mem_toralWeightSpace {u : IntegralFormBaseChange D R} {ν : X}
     (hm : m ∈ toralWeightSpace D R M μ) : u • m ∈ toralWeightSpace D R M (μ + ν) :=
   (specializedGrading_piece_le_iff (N := (toralWeightSpace D R M (μ + ν)).comap
     ((LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m).restrictScalars R))).2
-      (fun _ _ hc hx => hc ▸ one_tmul_smul_mem_toralWeightSpace hx hm) hu
+      (fun _ _ hc hx => by subst hc; exact one_tmul_smul_mem_toralWeightSpace hx hm) hu
 
 /-- A toral element of `U_A` acts on vectors of weight `μ` by its value at the character `μ`. -/
 private theorem exists_smul_eq_of_mem_integralToralSubalgebra (μ : X) {f : AddMonoidAlgebra K₀ Y}
