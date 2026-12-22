@@ -124,8 +124,7 @@ theorem isRepresentableBySpace_ofPresheaf_iff (F : SchemePresheaf.{u}) :
   refine ⟨fun h ↦ ?_, fun hF ↦ ?_⟩
   · obtain ⟨G, φ, hG, hφ⟩ := (isRepresentableBySpace_iff_exists_ofPresheaf _).1 h
     obtain ⟨β, rfl⟩ := Pseudofunctor.exists_eq_ofPresheafMap φ
-    have : ∀ S, ((Pseudofunctor.ofPresheafMap.{u + 1} β).app S).toFunctor.IsEquivalence := hφ
-    have : IsIso β := NatTrans.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β
+    have := (Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app β).2 hφ
     exact hG.of_iso (asIso β)
   · let G : Sheaf Scheme.fppfTopology (Type u) := ⟨F, hF.isSheaf⟩
     have hG := isRepresentableBySpace_ofSheaf G hF
@@ -166,10 +165,7 @@ lemma IsRepresentableBySpace.of_isEquivalence {P Q : SchPseudofunctor.{u}} (ψ :
     [∀ S, (ψ.app S).toFunctor.IsEquivalence] (hP : IsRepresentableBySpace P) :
     IsRepresentableBySpace Q := by
   obtain ⟨F, φ, hF, hφ⟩ := hP
-  refine ⟨F, φ ≫ ψ, hF, fun S ↦ ?_⟩
-  have := hφ S
-  rw [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
-  infer_instance
+  exact ⟨F, φ ≫ ψ, hF, fun S ↦ inferInstance⟩
 
 /-- Being representable by an algebraic space is invariant under strong transformations whose
 components are equivalences. -/

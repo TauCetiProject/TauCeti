@@ -13,8 +13,10 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -73,6 +75,9 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
   `IsDedekindDomain.FiniteAdeleRing.map_det_map_integralGL`: compatibility with determinants.
 * `Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of_forall_mem`: the determinant
   of a saturating matrix of `g` is a local unit at every place where `g` is integral.
+* `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
+  a matrix of size one over `K_v` lies in the image of `GL_1(𝒪_v)` exactly when its determinant has
+  valuation `1`.
 
 ## Attribution
 
@@ -83,6 +88,12 @@ These are the cases `Ô ⊆ 𝔸_f` of the general statements for a subalgebra
 `src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 [grh-lean at `72fead1`](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026
 Anthropic, PBC).
+
+`IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one` is
+adapted from `New.mem_localIntGL_unit_iff` in `src/Lib/SiegelWeil/RallisInner/SharpData.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0), which
+descends from grh-lean.
 -/
 
 public section
@@ -363,3 +374,19 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
   exact HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one.1 (k.det.isUnit.map e)
 
 end IsDedekindDomain.FiniteAdeleRing
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A matrix `x ∈ GL_1(K_v)` lies in `GL_1(𝒪_v)` exactly when its determinant has valuation `1`. -/
+theorem mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one
+    {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Fintype ι] [DecidableEq ι] [Unique ι] {v : HeightOneSpectrum R}
+    {x : GL ι (v.adicCompletion K)} :
+    x ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range ↔
+      Valued.v (GeneralLinearGroup.det x : v.adicCompletion K) = 1 := by
+  rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
+  exact (SetLike.ext_iff.1 (Submonoid.range_units_map_subtype
+    (v.adicCompletionIntegers K).toSubmonoid) _).trans
+      adicCompletionIntegers.mem_units_iff_valued_eq_one
+
+end IsDedekindDomain.HeightOneSpectrum

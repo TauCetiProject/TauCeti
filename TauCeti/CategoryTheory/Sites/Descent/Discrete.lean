@@ -41,6 +41,9 @@ in setoids.
   composites.
 * `CategoryTheory.Pseudofunctor.exists_eq_ofPresheafMap`: every strong transformation between
   discrete pseudofunctors of presheaves of types is induced by a morphism of presheaves.
+* `CategoryTheory.Pseudofunctor.isIso_iff_isEquivalence_ofPresheafMap_app`: a morphism of
+  presheaves is an isomorphism exactly when the strong transformation it induces has equivalence
+  components.
 * `CategoryTheory.Pseudofunctor.ofPresheafMapCompIsoOfEq`,
   `CategoryTheory.Pseudofunctor.eq_of_ofPresheafMap_modification`: a commutative square of
   presheaves gives an invertible modification between the composites of the induced strong
@@ -203,31 +206,34 @@ lemma full_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : Lo
     exact eq_of_hom φ
   · exact ⟨homMk (h (eq_of_hom (X := X.as) φ)), Subsingleton.elim _ _⟩
 
-/-- If the component over `X` of the strong transformation induced by `α` is an equivalence,
-then `α.app X` is bijective. -/
-lemma bijective_app_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
-    (X : LocallyDiscrete Cᵒᵖ) [((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] :
-    Function.Bijective (α.app X.as) := by
-  refine ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance, fun y ↦ ?_⟩
+/-- The component over `X` of the strong transformation induced by `α` is essentially surjective
+exactly when `α.app X` is surjective. -/
+lemma essSurj_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.EssSurj ↔ Function.Surjective (α.app X.as) := by
   let F := ((ofPresheafMap.{w'} α).app X).toFunctor
-  exact ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as, eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩
+  refine ⟨fun _ y ↦ ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as,
+    eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩, fun h ↦ ⟨fun M ↦ ?_⟩⟩
+  obtain ⟨x, hx⟩ := h (objEquiv X.as M)
+  exact ⟨(objEquiv X.as).symm x, ⟨isoMk (X := X.as) hx⟩⟩
 
-/-- A morphism of presheaves of types is an isomorphism if the components of the induced
-strong transformation of discrete pseudofunctors are equivalences. -/
-lemma _root_.CategoryTheory.NatTrans.isIso_of_isEquivalence_ofPresheafMap_app
-    {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
-    [∀ X, ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] : IsIso α :=
-  (FunctorToTypes.isIso_iff_bijective α).2 fun X ↦
-    bijective_app_of_isEquivalence_ofPresheafMap_app.{w'} α (.mk X)
+/-- The component over `X` of the strong transformation induced by `α` is an equivalence exactly
+when `α.app X` is bijective. -/
+lemma isEquivalence_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence ↔ Function.Bijective (α.app X.as) :=
+  ⟨fun _ ↦ ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance,
+      (essSurj_ofPresheafMap_app_iff α X).1 inferInstance⟩,
+    fun h ↦
+      { full := (full_ofPresheafMap_app_iff α X).2 h.1
+        essSurj := (essSurj_ofPresheafMap_app_iff α X).2 h.2 }⟩
 
-/-- If `α.app X` is bijective, then the component over `X` of the strong transformation induced
-by `α` is an equivalence. -/
-lemma isEquivalence_ofPresheafMap_app_of_bijective {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
-    (X : LocallyDiscrete Cᵒᵖ) (h : Function.Bijective (α.app X.as)) :
-    ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence where
-  full := (full_ofPresheafMap_app_iff α X).2 h.1
-  essSurj := ⟨fun N ↦ ⟨⟨⟨(h.2 N.down.as).choose⟩⟩,
-    ⟨isoMk (X := X.as) (h.2 N.down.as).choose_spec⟩⟩⟩
+/-- A morphism of presheaves of types is an isomorphism exactly when the components of the strong
+transformation of discrete pseudofunctors it induces are equivalences. -/
+lemma isIso_iff_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) :
+    IsIso α ↔ ∀ X, ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence :=
+  (FunctorToTypes.isIso_iff_bijective α).trans
+    ⟨fun h X ↦ (isEquivalence_ofPresheafMap_app_iff α X).2 (h X.as),
+      fun h X ↦ (isEquivalence_ofPresheafMap_app_iff α (.mk X)).1 (h _)⟩
 
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
