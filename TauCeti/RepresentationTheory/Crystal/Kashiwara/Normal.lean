@@ -22,8 +22,8 @@ notion is the seminormal case of the first, whenever both make sense.
 They both make sense when the simple roots, simple coroots and pairing of `D` are those of
 `(P, b)`. This is recorded by `TauCeti.CartanDatum.BaseEquiv D b`, a bijection from the index type
 of `D` to the simple roots of `b` compatible with these data. The main example is a datum `D` of
-finite type with the root datum and base that Mathlib attaches to its Cartan matrix
-(`TauCeti.CartanDatum.IsFiniteType.baseEquiv`).
+finite type with the root datum and base of Mathlib's realization of its transposed Cartan matrix on
+the given lattices `X` and `Y` (`TauCeti.CartanDatum.IsFiniteType.baseEquiv`).
 
 For such a bijection, `TauCeti.NormalCrystal.equivSeminormal` is a bijection between the normal
 crystals over `(P, b)` and the seminormal crystals over `D` on a type `B`. It keeps the weight map
@@ -176,6 +176,7 @@ theorem toNormalCrystal_f :
 @[simp]
 theorem coe_toNormalCrystal_ε :
     (((hc.toNormalCrystal σ).ε j x : ℤ) : WithBot ℤ) = c.ε (σ.toEquiv.symm j) x :=
+  -- by definition, the string length on the left is `((c.ε _ x).unbotD 0).toNat`
   WithBot.coe_toNat_unbotD (hc.zero_le_ε _ x)
 
 /-- The string length `φ` of the normal crystal of a seminormal crystal is its string function
@@ -183,6 +184,7 @@ theorem coe_toNormalCrystal_ε :
 @[simp]
 theorem coe_toNormalCrystal_φ :
     (((hc.toNormalCrystal σ).φ j x : ℤ) : WithBot ℤ) = c.φ (σ.toEquiv.symm j) x :=
+  -- by definition, the string length on the left is `((c.φ _ x).unbotD 0).toNat`
   WithBot.coe_toNat_unbotD (hc.zero_le_φ _ x)
 
 @[simp]
@@ -344,6 +346,7 @@ theorem StrictHom.some_equivKashiwaraHom_symm_apply
     (ψ : {ψ : KashiwaraCrystal.Hom (c.toKashiwaraCrystal σ) (d.toKashiwaraCrystal σ) //
       ∀ x, ψ x ≠ none})
     (x : B₁) : some ((StrictHom.equivKashiwaraHom σ).symm ψ x) = ψ.val x :=
+  -- by definition, the inverse bijection takes the value `(ψ.val x).get _` at `x`
   Option.some_get _
 
 /-- **Strict isomorphisms of normal crystals are the strict isomorphisms of their Kashiwara
@@ -351,6 +354,7 @@ crystals**, with the same underlying bijection. -/
 def StrictIso.equivKashiwaraStrictIso :
     StrictIso c d ≃
       KashiwaraCrystal.StrictIso (c.toKashiwaraCrystal σ) (d.toKashiwaraCrystal σ) where
+  -- by definition, `toKashiwaraCrystal σ` keeps `wt`, and its operator `e i` is `e (σ i)`
   toFun ψ :=
     { toEquiv := ψ.toEquiv
       wt_toFun := ψ.wt_toFun

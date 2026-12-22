@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
 A Cartan datum `D` on lattices `X` and `Y` and a root datum `P` with a base `b` on the same lattices
 both have simple roots, simple coroots and a pairing of `X` and `Y`. An identification of the two is
 a bijection from the index type of `D` to the simple roots of `b` under which these data agree. A
-Cartan datum of finite type has one with the root datum and base that Mathlib attaches to its Cartan
-matrix.
+Cartan datum of finite type has one with the root datum and base of Mathlib's realization of its
+transposed Cartan matrix on the given lattices `X` and `Y`.
 
 Constructions for Cartan data and for based root data, such as the two notions of crystal, are
 compared along such an identification.
