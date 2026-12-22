@@ -186,6 +186,14 @@ theorem scale_mul {c : ℕ × ℕ → K} (hc : ∀ p p', c (p + p') = c p * c p'
       congr 1
       ring) a b
 
+/-- The operator scaling a monomial of exponents `p` by `c ^ w p`, for an additive weight `w`, is
+multiplicative. -/
+theorem scale_zpow_mul {c : K} (hc : c ≠ 0) {w : ℕ × ℕ → ℤ} (hw : ∀ p p', w (p + p') = w p + w p')
+    (a b : QuantumPlane t) :
+    (basis t).scale (fun p => c ^ w p) id (a * b) =
+      (basis t).scale (fun p => c ^ w p) id a * (basis t).scale (fun p => c ^ w p) id b :=
+  scale_mul (fun p p' => by rw [hw, zpow_add₀ hc]) a b
+
 /-- Multiples of monomials agree when their coefficients and exponents do. -/
 private theorem smul_basis_congr {c c' : K} {j k j' k' : ℕ} (hc : c = c') (hj : j = j')
     (hk : k = k') : c • basis t (j, k) = c' • basis t (j', k') := by

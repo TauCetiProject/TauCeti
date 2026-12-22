@@ -184,21 +184,13 @@ theorem f_smul_mul (a b : QuantumPlane q) :
 /-- `K` acts on the quantum plane by algebra automorphisms: `K (a b) = K(a) K(b)`. -/
 theorem k_smul_mul (a b : QuantumPlane q) : k q • (a * b) = (k q • a) * (k q • b) := by
   simp only [smul_def, rep_k]
-  refine scale_mul (fun p p' => ?_) a b
-  rw [← zpow_add₀ Fact.out]
-  congr 1
-  push_cast [Prod.fst_add, Prod.snd_add]
-  ring
+  exact scale_zpow_mul Fact.out (fun _ _ => by push_cast [Prod.fst_add, Prod.snd_add]; ring) a b
 
 /-- `K⁻¹` acts on the quantum plane by algebra automorphisms: `K⁻¹ (a b) = K⁻¹(a) K⁻¹(b)`. -/
 theorem kInv_smul_mul (a b : QuantumPlane q) :
     kInv q • (a * b) = (kInv q • a) * (kInv q • b) := by
   simp only [smul_def, rep_kInv]
-  refine scale_mul (fun p p' => ?_) a b
-  rw [← zpow_add₀ Fact.out]
-  congr 1
-  push_cast [Prod.fst_add, Prod.snd_add]
-  ring
+  exact scale_zpow_mul Fact.out (fun _ _ => by push_cast [Prod.fst_add, Prod.snd_add]; ring) a b
 
 /-- Every element of `UqSl2 q` acts on the unit of the quantum plane through the counit. -/
 theorem smul_one_eq_counit_smul (u : UqSl2 q) :

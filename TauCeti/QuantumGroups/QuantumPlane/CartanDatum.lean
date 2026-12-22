@@ -106,8 +106,7 @@ private theorem torusOp_basis (μ : Y) (p : ℕ × ℕ) :
 
 private theorem torusOp_mul (hq : q ≠ 0) (μ : Y) (a b : QuantumPlane (q ^ D.symmetrizer i)) :
     torusOp D q i ω μ (a * b) = torusOp D q i ω μ a * torusOp D q i ω μ b :=
-  scale_mul (fun p p' => by
-    rw [monomialWeight_add, map_add, LinearMap.add_apply, zpow_add₀ hq]) a b
+  scale_zpow_mul hq (fun p p' => by rw [monomialWeight_add, map_add, LinearMap.add_apply]) a b
 
 private theorem zpow_pairing_simpleTorus (hω : D.coweight ω i = 1) (j k : ℕ) :
     q ^ D.pairing (monomialWeight D i ω (j, k)) (D.simpleTorus i) =
@@ -152,6 +151,18 @@ private theorem torusOp_conj_lower (hq : q ≠ 0) (μ : Y) :
       rw [hw, map_add, map_neg, LinearMap.add_apply, LinearMap.neg_apply, zpow_add₀ hq], ← torusOp,
     smul_mul_assoc, mul_assoc, torusOp_mul_torusOp_neg hq, mul_one]
 
+/-- The twisted Leibniz rule for `E`, in terms of the operator of `Kᵢ`. -/
+private theorem raise_mul_torusOp (hq : q ≠ 0) (hω : D.coweight ω i = 1)
+    (a b : QuantumPlane (q ^ D.symmetrizer i)) :
+    raise _ (a * b) = raise _ a * b + torusOp D q i ω (D.simpleTorus i) a * raise _ b :=
+  raise_mul (pow_ne_zero _ hq) (zpow_pairing_simpleTorus hω) a b
+
+/-- The twisted Leibniz rule for `F`, in terms of the operator of `Kᵢ⁻¹`. -/
+private theorem lower_mul_torusOp (hq : q ≠ 0) (hω : D.coweight ω i = 1)
+    (a b : QuantumPlane (q ^ D.symmetrizer i)) :
+    lower _ (a * b) = lower _ a * torusOp D q i ω (-D.simpleTorus i) b + a * lower _ b :=
+  lower_mul (pow_ne_zero _ hq) (zpow_pairing_neg_simpleTorus hω) a b
+
 variable [DecidableEq ι] [Subsingleton ι]
 
 /-- The operators satisfy the relations of the quantized enveloping algebra. -/
@@ -176,6 +187,15 @@ private def datumTuple (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
     lower_pow_eq_zero (Subsingleton.elim j i ▸
       quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D (pow_ne_zero _ hq) hn)) hx
 
+private theorem datumTuple_e (hq : q ≠ 0) (hω : D.coweight ω i = 1) (j : ι) :
+    (datumTuple hq hω).e j = raise _ := (rfl)
+
+private theorem datumTuple_f (hq : q ≠ 0) (hω : D.coweight ω i = 1) (j : ι) :
+    (datumTuple hq hω).f j = lower _ := (rfl)
+
+private theorem datumTuple_k (hq : q ≠ 0) (hω : D.coweight ω i = 1) (μ : Y) :
+    (datumTuple hq hω).k μ = torusOp D q i ω μ := (rfl)
+
 /-- **The quantum plane as a module algebra**: for a Cartan datum with one simple root `αᵢ`, a
 weight `ω` with `⟨ω, hᵢ⟩ = 1` and `q ≠ 0`, the algebra `U = QuantizedEnvelopingAlgebra D q` acts on
 the quantum plane with parameter `q^(dᵢ)`, with `x` of weight `ω` and `y` of weight `ω - αᵢ`, by
@@ -185,34 +205,34 @@ def datumModuleAlgebra (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
   .ofAdjoinEqTop (QuantizedEnvelopingAlgebra.lift (datumTuple hq hω)) (adjoin_range_generator D q)
     (by
       rintro _ ⟨j | j | μ, rfl⟩
-      · simp [datumTuple, ← basis_zero_zero, raise_basis]
-      · simp [datumTuple, ← basis_zero_zero, lower_basis]
-      · simp [datumTuple, ← basis_zero_zero, torusOp_basis, monomialWeight_def])
+      · simp [datumTuple_e, ← basis_zero_zero, raise_basis]
+      · simp [datumTuple_f, ← basis_zero_zero, lower_basis]
+      · simp [datumTuple_k, ← basis_zero_zero, torusOp_basis, monomialWeight_def])
     (by
-      have ht : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
       rintro _ ⟨j | j | μ, rfl⟩ a b
       · obtain rfl := Subsingleton.elim i j
-        simpa [datumTuple, torusOp, Module.endTensorEndAlgHom_apply] using
-          raise_mul ht (zpow_pairing_simpleTorus hω) a b
+        simpa [datumTuple_e, datumTuple_k, Module.endTensorEndAlgHom_apply] using
+          raise_mul_torusOp hq hω a b
       · obtain rfl := Subsingleton.elim i j
-        have h := lower_mul ht (c := fun p => q ^ D.pairing (monomialWeight D i ω p)
-          (-D.simpleTorus i)) (zpow_pairing_neg_simpleTorus hω) a b
-        simpa [datumTuple, torusOp, Module.endTensorEndAlgHom_apply] using h
-      · simpa [datumTuple, Module.endTensorEndAlgHom_apply] using torusOp_mul hq μ a b)
+        simpa [datumTuple_f, datumTuple_k, Module.endTensorEndAlgHom_apply] using
+          lower_mul_torusOp hq hω a b
+      · simpa [datumTuple_k, Module.endTensorEndAlgHom_apply] using torusOp_mul hq μ a b)
 
 variable (hq : q ≠ 0) (hω : D.coweight ω i = 1)
 
-private theorem datumModuleAlgebra_e (j : ι) :
+/-- `E` acts by the operator `raise`. -/
+theorem datumModuleAlgebra_e (j : ι) :
     (datumModuleAlgebra hq hω).action (e D q j) = raise _ := by
-  simp [datumModuleAlgebra, datumTuple]
+  simp [datumModuleAlgebra, datumTuple_e]
 
-private theorem datumModuleAlgebra_f (j : ι) :
+/-- `F` acts by the operator `lower`. -/
+theorem datumModuleAlgebra_f (j : ι) :
     (datumModuleAlgebra hq hω).action (f D q j) = lower _ := by
-  simp [datumModuleAlgebra, datumTuple]
+  simp [datumModuleAlgebra, datumTuple_f]
 
 private theorem datumModuleAlgebra_k (μ : Y) :
     (datumModuleAlgebra hq hω).action (k D q μ) = torusOp D q i ω μ := by
-  simp [datumModuleAlgebra, datumTuple]
+  simp [datumModuleAlgebra, datumTuple_k]
 
 /-- `K_μ` scales `y^j x^k` by `q^⟨kω + j(ω - αᵢ), μ⟩`. -/
 @[simp]
@@ -227,6 +247,14 @@ theorem datumModuleAlgebra_simpleK_basis (l : ι) (j k : ℕ) :
     (datumModuleAlgebra hq hω).action (simpleK D q l) (basis _ (j, k)) =
       (q ^ D.symmetrizer i) ^ ((k : ℤ) - j) • basis _ (j, k) := by
   rw [Subsingleton.elim l i, simpleK_def, datumModuleAlgebra_k_basis, zpow_pairing_simpleTorus hω]
+
+/-- `Kᵢ⁻¹ (y^j x^k) = qᵢ^(j - k) y^j x^k`. -/
+@[simp]
+theorem datumModuleAlgebra_simpleKInv_basis (l : ι) (j k : ℕ) :
+    (datumModuleAlgebra hq hω).action (simpleKInv D q l) (basis _ (j, k)) =
+      (q ^ D.symmetrizer i) ^ ((j : ℤ) - k) • basis _ (j, k) := by
+  rw [Subsingleton.elim l i, simpleKInv_def, datumModuleAlgebra_k_basis,
+    zpow_pairing_neg_simpleTorus hω]
 
 /-- `E (y^j x^k) = [j] y^(j - 1) x^(k + 1)`; this vanishes when `j = 0`. -/
 @[simp]
