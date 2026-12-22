@@ -62,8 +62,8 @@ no vertices is vacuously simple and has empty boundary, so the results about the
 * `Polygon.IsSimple.insertVertex`: an intersection criterion for insertion to preserve simplicity.
 * `Polygon.IsSimple.three_le`: a nonempty simple polygon over a densely ordered ring acting
   torsion freely has at least three vertices.
-* `Polygon.IsSimple.subsingleton_edgeSet_inter`: two distinct edges of such a simple polygon have
-  at most one common point.
+* `Polygon.IsSimple.subsingleton_edgeSet_inter`: two distinct edges of a simple polygon with at
+  least three vertices have at most one common point.
 * `Polygon.boundaryParamCircle_insertVertex_lineMap`: affine dependence on an inserted vertex.
 * `Polygon.range_boundaryParam` and `Polygon.boundaryParam_mem_boundary`: the parametrization runs
   over the whole boundary, and stays on it.
@@ -206,6 +206,30 @@ theorem IsSimple.map (h : poly.IsSimple R) (hf : Injective f) :
 
 end Map
 
+section Subsingleton
+
+variable [Ring R] [PartialOrder R] [AddCommGroup V] [Module R V] [AddTorsor V P]
+  {poly : Polygon P n}
+
+/-- **Two distinct edges of a simple polygon share at most one point**, the common vertex when
+they are consecutive. A simple polygon with at least three vertices has no two edges that are
+consecutive in both orders. -/
+theorem IsSimple.subsingleton_edgeSet_inter (h : poly.IsSimple R) (hn : 3 ≤ n) {i j : Fin n}
+    (hij : i ≠ j) : (poly.edgeSet R i ∩ poly.edgeSet R j).Subsingleton := by
+  have hrot : finRotate n (finRotate n i) ≠ i := by
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+    rw [finRotate_apply, finRotate_apply, add_assoc, ne_eq, add_eq_left, Fin.ext_iff]
+    simp [Fin.val_add, Nat.mod_eq_of_lt (show 2 < m + 3 by omega)]
+  rintro x ⟨hxi, hxj⟩ y ⟨hyi, hyj⟩
+  rcases h.eq_vertex_of_mem_edgeSet hij hxi hxj with ⟨hji, rfl⟩ | ⟨hij', rfl⟩ <;>
+    rcases h.eq_vertex_of_mem_edgeSet hij hyi hyj with ⟨hji', rfl⟩ | ⟨hij'', rfl⟩
+  · rfl
+  · exact (hrot (hji ▸ hij''.symm)).elim
+  · exact (hrot (hji' ▸ hij'.symm)).elim
+  · rfl
+
+end Subsingleton
+
 section ThreeLE
 
 variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] [DenselyOrdered R]
@@ -236,29 +260,11 @@ theorem IsSimple.three_le [NeZero n] (h : poly.IsSimple R) : 3 ≤ n := by
     · exact h01 h'
     · exact hs0.ne' h'
 
-/-- **Two distinct edges of a simple polygon share at most one point**, the common vertex when
-they are consecutive. Over a densely ordered ring acting torsion freely, a simple polygon has at
-least three vertices, so two edges cannot be consecutive in both orders. -/
-theorem IsSimple.subsingleton_edgeSet_inter (h : poly.IsSimple R) {i j : Fin n} (hij : i ≠ j) :
-    (poly.edgeSet R i ∩ poly.edgeSet R j).Subsingleton := by
-  have : NeZero n := ⟨i.pos.ne'⟩
-  have hrot : finRotate n (finRotate n i) ≠ i := by
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by have := h.three_le; omega⟩
-    rw [finRotate_apply, finRotate_apply, add_assoc, ne_eq, add_eq_left, Fin.ext_iff]
-    simp [Fin.val_add, Nat.mod_eq_of_lt (show 2 < m + 3 by omega)]
-  rintro x ⟨hxi, hxj⟩ y ⟨hyi, hyj⟩
-  rcases h.eq_vertex_of_mem_edgeSet hij hxi hxj with ⟨hji, rfl⟩ | ⟨hij', rfl⟩ <;>
-    rcases h.eq_vertex_of_mem_edgeSet hij hyi hyj with ⟨hji', rfl⟩ | ⟨hij'', rfl⟩
-  · rfl
-  · exact (hrot (hji ▸ hij''.symm)).elim
-  · exact (hrot (hji' ▸ hij'.symm)).elim
-  · rfl
-
 end ThreeLE
 
 section InsertVertex
 
-variable [Ring R] [PartialOrder R] [IsOrderedRing R] [AddCommGroup V] [Module R V]
+variable [Ring R] [PartialOrder R] [AddCommGroup V] [Module R V]
   [AddTorsor V P] {poly : Polygon P n} {i : Fin n} {c : P}
 
 /-- The first replacement segment meets an old edge only at the old initial vertex. -/
@@ -273,8 +279,11 @@ private theorem eq_vertex_of_mem_affineSegment_left
         x = poly.insertVertex i c i.castSucc) ∨
       (i.succ.succAbove k = finRotate (n + 1) i.castSucc ∧
         x = poly.insertVertex i c (i.succ.succAbove k)) := by
+  have : ZeroLEOneClass R := by
+    obtain ⟨s, ⟨hs₀, hs₁⟩, -⟩ := hx
+    exact ⟨hs₀.trans hs₁⟩
   rcases hother hk ⟨hxk, Or.inl hx⟩ with rfl | rfl
-  · rcases hp.eq_vertex_of_mem_edgeSet hk hxk (left_mem_affineSegment _ _ _) with
+  · rcases hp.eq_vertex_of_mem_edgeSet hk hxk (apply_mem_edgeSet_self R poly _) with
       ⟨e, -⟩ | ⟨e₁, e₂⟩
     · refine .inl ⟨?_, (insertVertex_apply_castSucc_self _ _ _).symm⟩
       rw [Fin.finRotate_succ_succAbove_of_ne hk, ← e, Fin.succAbove_succ_self]
@@ -294,9 +303,12 @@ private theorem eq_vertex_of_mem_affineSegment_right
     (i.succ = finRotate (n + 1) (i.succ.succAbove k) ∧ x = poly.insertVertex i c i.succ) ∨
       (i.succ.succAbove k = finRotate (n + 1) i.succ ∧
         x = poly.insertVertex i c (i.succ.succAbove k)) := by
+  have : ZeroLEOneClass R := by
+    obtain ⟨s, ⟨hs₀, hs₁⟩, -⟩ := hx
+    exact ⟨hs₀.trans hs₁⟩
   rcases hother hk ⟨hxk, Or.inr hx⟩ with rfl | rfl
   · exact absurd hx hright
-  · rcases hp.eq_vertex_of_mem_edgeSet hk hxk (right_mem_affineSegment _ _ _) with
+  · rcases hp.eq_vertex_of_mem_edgeSet hk hxk (apply_finRotate_mem_edgeSet R poly _) with
       ⟨-, e⟩ | ⟨e, -⟩
     · exact absurd e.symm (hp.hasNondegenerateEdges i)
     · subst e
@@ -313,10 +325,13 @@ theorem IsSimple.insertVertex (hp : poly.IsSimple R)
       poly.edgeSet R k ∩ (affineSegment R (poly i) c ∪
         affineSegment R c (poly (finRotate n i))) ⊆ {poly i, poly (finRotate n i)}) :
     (poly.insertVertex i c).IsSimple R := by
+  have : ZeroLEOneClass R := by
+    obtain ⟨⟨s, ⟨hs₀, hs₁⟩, -⟩, -⟩ := hinter.symm.subset rfl
+    exact ⟨hs₀.trans hs₁⟩
   have hleft : poly (finRotate n i) ∉ affineSegment R (poly i) c := fun hx ↦
-    hcb (hinter.subset ⟨hx, right_mem_affineSegment _ _ _⟩).symm
+    hcb (hinter.subset ⟨hx, ⟨1, ⟨zero_le_one, le_rfl⟩, AffineMap.lineMap_apply_one _ _⟩⟩).symm
   have hright : poly i ∉ affineSegment R c (poly (finRotate n i)) := fun hx ↦
-    hac (hinter.subset ⟨left_mem_affineSegment _ _ _, hx⟩)
+    hac (hinter.subset ⟨⟨0, ⟨le_rfl, zero_le_one⟩, AffineMap.lineMap_apply_zero _ _⟩, hx⟩)
   refine ⟨fun j => ?_, fun j₁ j₂ x hne hx₁ hx₂ => ?_⟩
   · exact poly.hasNondegenerateEdges_insertVertex i c hp.hasNondegenerateEdges hac hcb j
   -- The two new edges meet only at the new vertex.
@@ -568,7 +583,8 @@ private theorem IsSimple.exists_segments_of_vertex (h : poly.IsSimple ℝ) (k : 
     (hnd k).symm, ?_, fun j hj => ?_, ?_⟩
   · refine Subset.antisymm (fun y ⟨hy₁, hy₂⟩ => ?_) (by simp [left_mem_affineSegment])
     rw [← hedge'] at hy₁
-    exact h.subsingleton_edgeSet_inter hne ⟨hy₁, hy₂⟩
+    have : NeZero n := ⟨k.pos.ne'⟩
+    exact h.subsingleton_edgeSet_inter h.three_le hne ⟨hy₁, hy₂⟩
       ⟨by rw [hedge']; exact left_mem_affineSegment _ _ _, poly.apply_mem_edgeSet_self ℝ k⟩
   · by_cases hjk : j = k
     · subst hjk
