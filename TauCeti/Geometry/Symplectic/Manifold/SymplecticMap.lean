@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.TwoForm.Pullback
 
 /-!
 # Symplectic maps and symplectomorphisms
@@ -29,9 +28,7 @@ The condition can also be imposed only at the points of a set `s`
 The identity is a symplectic map, composites of differentiable symplectic maps are symplectic
 maps, and out of a nondegenerate form the differential of a symplectic map is injective at every
 point, since a vector in its kernel pairs to zero with every vector; likewise for a symplectic map
-on a set, at the points of the set. Where its differential is bijective, a symplectic map on a
-set preserves nondegeneracy in both directions
-(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.nondegenerate_bilinFormAt_iff`).
+on a set, at the points of the set.
 
 A **symplectomorphism** is a diffeomorphism, of any order of differentiability, that is a
 symplectic map (`TauCeti.SmoothTwoForm.IsSymplectomorphism`). The identity is one, and for
@@ -50,15 +47,13 @@ dynamics are transported, and the maps whose fixed points fixed-point Floer theo
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.comp`: composites of differentiable symplectic maps.
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.mfderiv_injective`: the differential of a symplectic map
   out of a nondegenerate form is injective.
-* `TauCeti.SmoothTwoForm.IsSymplecticMap.flat_apply`,
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.flat_apply`: the flat map of `σ` is that of `σ'` read
+* `TauCeti.SmoothTwoForm.IsSymplecticMap.flat_apply`: the flat map of `σ` is that of `σ'` read
   through the differential.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn`: maps whose differential preserves the forms at the
   points of a set, such as partial diffeomorphisms pulling one form back to the other on their
   sources, with `TauCeti.SmoothTwoForm.IsSymplecticMapOn.comp`,
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.congr`,
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_injective` and
-  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.nondegenerate_bilinFormAt_iff`.
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.congr` and
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_injective`.
 * `TauCeti.SmoothTwoForm.IsSymplectomorphism`: diffeomorphisms that are symplectic maps, with
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.symm` and
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.trans`.
@@ -135,6 +130,14 @@ theorem isSymplecticMap_id (σ : SmoothTwoForm I M) : σ.IsSymplecticMap σ id :
   rw [mfderiv_id]
   rfl
 
+/-- **The flat map through a symplectic map.** For a symplectic map `φ`, the flat map of `σ` at
+`x` sends `v` to the flat of `dφ v` for `σ'`, precomposed with `dφ`. -/
+theorem IsSymplecticMap.flat_apply (h : σ.IsSymplecticMap σ' φ) (x : M) (v : TangentSpace I x) :
+    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
+  ContinuousLinearMap.ext fun w ↦ by
+    rw [SmoothTwoForm.flat_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply,
+      h x v w]
+
 /-! ### Symplectic maps on a set -/
 
 /-- A map `φ : M → M'` is a **symplectic map on `s`** from `σ` to `σ'` when its differential
@@ -170,22 +173,6 @@ theorem IsSymplecticMap.isSymplecticMapOn (h : σ.IsSymplecticMap σ' φ) (s : S
     σ.IsSymplecticMapOn σ' φ s :=
   fun x _ ↦ h x
 
-/-- **The flat map through a symplectic map on a set.** For a symplectic map `φ` on `s` and a
-point `x` of `s`, the flat map of `σ` at `x` sends `v` to the flat of `dφ v` for `σ'`, precomposed
-with `dφ`. -/
-theorem IsSymplecticMapOn.flat_apply {s : Set M} (h : σ.IsSymplecticMapOn σ' φ s) {x : M}
-    (hx : x ∈ s) (v : TangentSpace I x) :
-    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
-  ContinuousLinearMap.ext fun w ↦ by
-    rw [SmoothTwoForm.flat_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_apply,
-      h.apply hx v w]
-
-/-- **The flat map through a symplectic map.** For a symplectic map `φ`, the flat map of `σ` at
-`x` sends `v` to the flat of `dφ v` for `σ'`, precomposed with `dφ`. -/
-theorem IsSymplecticMap.flat_apply (h : σ.IsSymplecticMap σ' φ) (x : M) (v : TangentSpace I x) :
-    σ.flat x v = (σ'.flat (φ x) (mfderiv I I' φ x v)).comp (mfderiv I I' φ x) :=
-  (h.isSymplecticMapOn Set.univ).flat_apply (Set.mem_univ x) v
-
 /-- **Symplectic maps on a set have injective differentials there.** Out of a nondegenerate form,
 the differential of a symplectic map on `s` is injective at every point of `s`: a vector in its
 kernel pairs to zero with every tangent vector. -/
@@ -200,16 +187,6 @@ differential of a symplectic map is injective at every point. -/
 theorem IsSymplecticMap.mfderiv_injective (h : σ.IsSymplecticMap σ' φ) (hσ : σ.IsNondegenerate)
     (x : M) : Function.Injective (mfderiv I I' φ x) :=
   (h.isSymplecticMapOn Set.univ).mfderiv_injective hσ (Set.mem_univ x)
-
-/-- **Symplectic maps with bijective differential preserve nondegeneracy.** At a point `x` of `s`
-where the differential of a symplectic map on `s` is bijective, `σ` is nondegenerate at `x`
-exactly when `σ'` is nondegenerate at `φ x`. This applies to a partial diffeomorphism of nonzero
-order that is a symplectic map on its source, at every point of the source. -/
-theorem IsSymplecticMapOn.nondegenerate_bilinFormAt_iff {s : Set M}
-    (h : σ.IsSymplecticMapOn σ' φ s) {x : M} (hx : x ∈ s)
-    (hd : Function.Bijective (mfderiv I I' φ x)) :
-    (σ.bilinFormAt x).Nondegenerate ↔ (σ'.bilinFormAt (φ x)).Nondegenerate :=
-  nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq hd (h.apply hx)
 
 /-- A symplectic map on `s` is a symplectic map on every subset of `s`. -/
 theorem IsSymplecticMapOn.mono {s t : Set M} (h : σ.IsSymplecticMapOn σ' φ s) (hts : t ⊆ s) :

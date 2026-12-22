@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Logic.Equiv.PartialEquiv
@@ -438,7 +439,8 @@ private theorem exists_restrOpen_nondegenerate {σ : SmoothTwoForm IM M}
   -- source exactly when `τ` is at `Φ₀ x`. Restrict `Φ₀` to the preimage of the open `G`-invariant
   -- set `W` where `τ` is nondegenerate, which contains `Φ₀ p`.
   have hnd_iff (x : M) (hx : x ∈ Φ₀.source) :=
-    hΦσ₀.nondegenerate_bilinFormAt_iff hx (Φ₀.isInvertible_mfderiv (by simp) hx).bijective
+    SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
+      (Φ₀.isInvertible_mfderiv (by simp) hx).bijective (hΦσ₀.apply hx)
   obtain ⟨W, hWo, hWG, hW1, hWτ⟩ :=
     exists_isOpen_nondegenerate_bilinFormAt_balancedProductInducedForm (n := 0)
       (hΦp ▸ (hnd_iff p hp₀).1 hnd)
