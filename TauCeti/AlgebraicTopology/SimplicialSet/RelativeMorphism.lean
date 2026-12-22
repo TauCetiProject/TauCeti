@@ -236,8 +236,10 @@ lemma homotopyClassEquivπ₀_precomp {Z : SSet.{u}} {C : Z.Subcomplex} {b : (B 
   apply Subtype.ext
   rw [vertexEquiv_val]
   have hv : ((fixedRestriction.precomp f.map a f.comm w).app _ (vertexEquiv g)).val =
-      ((pre f.map).app Z).app _ (vertexEquiv g).val :=
-    congr($(fixedRestriction.precomp_ι f.map a f.comm w).app (op ⦋0⦌) (vertexEquiv g))
+      ((pre f.map).app Z).app _ (vertexEquiv g).val := by
+    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app,
+      TypeCat.ofHom_apply] using
+      congr($(fixedRestriction.precomp_ι f.map a f.comm w).app (op ⦋0⦌) (vertexEquiv g))
   rw [hv, vertexEquiv_val, pre_app_app_ihomObj₀Equiv_symm, comp_map]
 
 /-- Precomposition by a weak homotopy equivalence of simplicial pairs induces a bijection

@@ -119,11 +119,14 @@ lemma map_comp {X'' Y'' : SSet.{u}} {g : X' ⟶ Y'} {k : X'' ⟶ Y''}
       map f (a ≫ c) (b ≫ d) (by simp only [Category.assoc, reassoc_of% w, w']) := by
   apply pushout.hom_ext <;> simp
 
-/-- In each degree, a simplex of the mapping cylinder is either a simplex of the target or
-an unglued simplex of the cylinder of the source. -/
-noncomputable def objEquiv (n : SimplexCategoryᵒᵖ) :
-    ({x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n) ≃
-      (mappingCylinder f).obj n := by
+/-- The simplices of the target and the unglued simplices of the cylinder of the source, as
+simplices of the mapping cylinder. -/
+private noncomputable def ofSum (n : SimplexCategoryᵒᵖ) :
+    ({x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n) →
+      (mappingCylinder f).obj n :=
+  Sum.elim (fun x ↦ (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val) ((target f).app n)
+
+private lemma ofSum_bijective (n : SimplexCategoryᵒᵖ) : Function.Bijective (ofSum f n) := by
   classical
   let sq := (IsPushout.of_hasPushout (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n
   let S := {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n
@@ -134,32 +137,38 @@ noncomputable def objEquiv (n : SimplexCategoryᵒᵖ) :
   have w : (ι₁ : X ⟶ X ⊗ Δ[1]).app n ≫ l = f.app n ≫ r := by
     ext x
     simp [l, r]
-  let d := sq.desc l r w
-  let e : S → (mappingCylinder f).obj n :=
-    Sum.elim (fun x ↦ (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val) ((target f).app n)
-  have he : Function.LeftInverse d e := by
-    intro x
-    rcases x with x | y
-    · dsimp only [e, Sum.elim_inl, d]
-      rw [← ConcreteCategory.comp_apply, sq.inl_desc]
-      simp only [l, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, dite_eq_right x.property]
-    · exact ConcreteCategory.congr_hom (sq.inr_desc l r w) y
-  refine Equiv.ofBijective e ⟨he.injective, fun z ↦ ?_⟩
+  have hl (x : (X ⊗ Δ[1]).obj n) (h : x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)) :
+      l x = Sum.inl ⟨x, h⟩ := by
+    simp only [l, TypeCat.ofHom_apply, dite_eq_right h]
+  have he : Function.LeftInverse (sq.desc l r w) (ofSum f n) := by
+    rintro (x | y)
+    · rw [ofSum, Sum.elim_inl, ← hl x.val x.property]
+      exact ConcreteCategory.congr_hom (sq.inl_desc l r w) x.val
+    · rw [ofSum, Sum.elim_inr]
+      exact ConcreteCategory.congr_hom (sq.inr_desc l r w) y
+  refine ⟨he.injective, fun z ↦ ?_⟩
   obtain ⟨y, rfl⟩ | ⟨x, rfl, hx⟩ := Types.eq_or_eq_of_isPushout' sq.flip z
-  · exact ⟨Sum.inr y, rfl⟩
-  · exact ⟨Sum.inl ⟨x, hx⟩, rfl⟩
+  · exact ⟨Sum.inr y, by rw [ofSum, Sum.elim_inr]⟩
+  · exact ⟨Sum.inl ⟨x, hx⟩, by rw [ofSum, Sum.elim_inl]⟩
+
+/-- In each degree, a simplex of the mapping cylinder is either a simplex of the target or
+an unglued simplex of the cylinder of the source. -/
+noncomputable def objEquiv (n : SimplexCategoryᵒᵖ) :
+    ({x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n) ≃
+      (mappingCylinder f).obj n :=
+  Equiv.ofBijective (ofSum f n) (ofSum_bijective f n)
 
 @[simp]
 lemma objEquiv_inl (n : SimplexCategoryᵒᵖ)
     (x : {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)}) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inl x)) =
       (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val := by
-  rfl
+  rw [objEquiv, Equiv.ofBijective_apply, ofSum, Sum.elim_inl]
 
 @[simp]
 lemma objEquiv_inr (n : SimplexCategoryᵒᵖ) (y : Y.obj n) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inr y)) = (target f).app n y := by
-  rfl
+  rw [objEquiv, Equiv.ofBijective_apply, ofSum, Sum.elim_inr]
 
 instance : Mono (source f) := by
   rw [NatTrans.mono_iff_mono_app]

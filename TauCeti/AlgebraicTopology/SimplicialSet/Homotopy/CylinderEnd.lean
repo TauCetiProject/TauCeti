@@ -39,8 +39,7 @@ lemma ι₀_app_notMem_range_ι₁_app {n : SimplexCategoryᵒᵖ} (x : X.obj n)
   have h' : (ι₀ : X ⟶ X ⊗ Δ[1]).app n x ∈
       ((Subcomplex.range (ι₀ : X ⟶ X ⊗ Δ[1])) ⊓ Subcomplex.range ι₁).obj n :=
     ⟨⟨x, rfl⟩, h⟩
-  rw [range_ι₀_inf_range_ι₁] at h'
-  exact h'
+  simp only [range_ι₀_inf_range_ι₁, Subfunctor.bot_obj, Set.mem_empty_iff_false] at h'
 
 /-- A simplex is at the final end of a cylinder exactly when its image under the cylinder
 map induced by `a` is at the final end. -/
