@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
@@ -553,15 +554,12 @@ theorem contDiff_uncurry_endStructure_of_eq {V : Type*} [NormedAddCommGroup V]
     {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ} {n : WithTop ℕ∞}
     (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
     (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
-    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
-  have h : (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) =
-      (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∘
-        fun q : ℝ × V ↦ (realChart positive.cylindricalEndLift (r + 1, q.1), q.2) := by
-    ext1 ⟨t, y⟩
-    simp [hJeq (r + 1, t) (lt_add_one r)]
-  rw [h]
-  exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
-    (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd)
+    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_comp_eq (U := univ) hJ.contDiffOn
+    ((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+      (contDiff_const.prodMk contDiff_id)) (fun _ ↦ trivial)
+    fun t ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap)
+      (hJeq (r + 1, t) (lt_add_one r))
 
 /-- **The energy density of a lift on a band of the end is integrable.** If, in end coordinates,
 the lift of a `C¹` section `ξ` vanishes near every point `(s, t)` with `s ∈ P` and `s ∉ [a, b]`,

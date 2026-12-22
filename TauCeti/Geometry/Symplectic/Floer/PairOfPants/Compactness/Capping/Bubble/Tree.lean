@@ -48,11 +48,11 @@ neck lengths near `L₀`, possibly outside `C`, so, as for the bubbles of the fa
 are assumed tamed by `ω` on the open set `W` of data over `S₀`, and uniformly tame over its compact
 subsets over `S₀`.
 
-The Floer cylinders breaking off along the two ends are read along one subsequence with these
-trees in `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_capping`, in
+The Floer cylinders breaking off along the two ends, with bubble trees at the bubbling points of
+those cylinders, are read along one subsequence with these trees in
+`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_capping`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.BrokenLimit`. Not treated here
-are the bubble trees at the bubbling points of those cylinders, the energy carried by the necks, and
-the long-neck end `L → ∞`.
+are the energy carried by the necks and the long-neck end `L → ∞`.
 
 ## References
 

@@ -57,6 +57,8 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   `LinearPMap.hermitianDilation_apply_hermitianDilation`: `D_T² = T†T ⊕ TT†`, with domain
   `dom (T†T) × dom (TT†)`.
 * `LinearPMap.hasCore_hermitianDilation`: cores of `T` and of `T†` give a core of `D_T`.
+* `LinearPMap.HasCore.fst_of_hermitianDilation`: a core of a closed `D_T` projects to a core
+  of `T` on the first summand.
 * `LinearPMap.withLpProdMap_id_neg_mem_graph_hermitianDilation`: `D_T` anticommutes with the
   grading `Γ = 1 ⊕ -1`, so it exchanges the even summand `E` and the odd summand `F`;
   `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
@@ -369,6 +371,42 @@ theorem hasCore_hermitianDilation (hT : T.IsClosed) (hd : Dense (T.domain : Set 
     rw [closure_prod_eq]
     exact ⟨hgT hp₁, hgT' hp₂⟩
   exact _root_.closure_mono himage (image_closure_subset_closure_image hΦ ⟨_, hmem, rfl⟩)
+
+omit [CompleteSpace F] in
+/-- Projection onto the first summand carries a core of the closed Hermitian dilation
+to a core of the original operator. -/
+theorem HasCore.fst_of_hermitianDilation {S : Submodule 𝕜 (WithLp 2 (E × F))}
+    (hS : T.hermitianDilation.HasCore S) (hD : T.hermitianDilation.IsClosed) :
+    T.HasCore (S.map (WithLp.fstₗ 2 𝕜 E F)) := by
+  let ι : E × F → WithLp 2 (E × F) × WithLp 2 (E × F) :=
+    fun p ↦ (WithLp.toLp 2 (p.1, 0), WithLp.toLp 2 (0, p.2))
+  have hι : Continuous ι :=
+    ((WithLp.prod_continuous_toLp 2 E F).comp (by fun_prop)).prodMk
+      ((WithLp.prod_continuous_toLp 2 E F).comp (by fun_prop))
+  have hgraph : (T.graph : Set (E × F)) = ι ⁻¹' T.hermitianDilation.graph := by
+    ext p
+    rw [Set.mem_preimage, SetLike.mem_coe, SetLike.mem_coe, mem_graph_hermitianDilation_iff]
+    simp [ι]
+  have hT : T.IsClosed := by
+    rw [LinearPMap.IsClosed, hgraph]
+    exact hD.preimage hι
+  have hle : S.map (WithLp.fstₗ 2 𝕜 E F) ≤ T.domain := by
+    rintro _ ⟨u, hu, rfl⟩
+    exact (mem_hermitianDilation_domain.mp (hS.le_domain hu)).1
+  refine (hT.hasCore_iff_graph_subset_closure hle).mpr ?_
+  let π : WithLp 2 (E × F) × WithLp 2 (E × F) → E × F := fun p ↦ (p.1.fst, p.2.snd)
+  have hπ : Continuous π := by unfold π; fun_prop
+  intro p hp
+  have hm : ι p ∈ T.hermitianDilation.graph := by rwa [hgraph] at hp
+  refine hS.graph_subset_of_isClosed (isClosed_closure.preimage hπ) ?_ hm
+  intro z hz
+  have hz' := le_graph_of_le domRestrict_le hz
+  have hx := (mem_graph_hermitianDilation_iff.mp hz').1
+  have hs : z.1.fst ∈ S.map (WithLp.fstₗ 2 𝕜 E F) :=
+    ⟨z.1, (mem_domain_of_mem_graph hz).1, rfl⟩
+  obtain ⟨x, hxe, hTx⟩ := (mem_graph_iff T).mp hx
+  exact subset_closure ((mem_graph_iff _).mpr
+    ⟨⟨z.1.fst, hs, mem_domain_of_mem_graph hx⟩, rfl, (domRestrict_apply hxe.symm).trans hTx⟩)
 
 /-! ### The grading `1 ⊕ -1` -/
 

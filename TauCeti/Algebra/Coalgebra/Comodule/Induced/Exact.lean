@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
+public import Mathlib.CategoryTheory.Abelian.Exact
+
+/-!
+# Exactness of induction
+
+Induction is a right adjoint, so it preserves kernels. It preserves homology when it also
+preserves epimorphisms.
+-/
+
+public section
+
+open CategoryTheory Limits TauCeti.ComoduleCat
+
+section
+
+universe u v w y
+
+namespace CoalgHom
+
+variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C]
+  [Coalgebra R C] [Module.Flat R C]
+variable {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] (f : C →ₗc[R] D)
+
+variable [Module.Flat R D]
+
+/-- Induction is exact if it preserves epimorphisms. -/
+instance preservesHomology_inducedFunctor
+    [(TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesEpimorphisms] :
+    (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f).PreservesHomology := by
+  have : PreservesLimitsOfSize.{0, 0} (TauCeti.ComoduleCat.inducedFunctor.{u, v, w, max v y} f) :=
+    (TauCeti.ComoduleCat.inducedAdjunction f).rightAdjoint_preservesLimits
+  exact Functor.preservesHomology_of_preservesEpis_and_kernels _
+
+end CoalgHom
+
+end

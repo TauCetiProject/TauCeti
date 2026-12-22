@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Tactic.Linarith
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Int.Interval
@@ -118,7 +119,7 @@ theorem isNegativeDefinite_iff_forall_dotProduct_map_intCast_mulVec_neg :
   have hH : (-P.intersectionMatrix.map (Int.cast : ℤ → ℚ)).IsHermitian := by
     refine Matrix.IsHermitian.neg (Matrix.isHermitian_iff_isSymm.mpr ?_)
     exact P.intersectionMatrix_isSymm.map _
-  rw [isNegativeDefinite_iff, ← TauCeti.Matrix.posDef_map_intCast_iff,
+  rw [isNegativeDefinite_iff, ← Matrix.posDef_map_intCast_iff (K := ℚ),
     Matrix.map_neg _ fun a => Int.cast_neg a, Matrix.posDef_iff_dotProduct_mulVec]
   simp only [hH, true_and, Matrix.neg_mulVec, dotProduct_neg, star_trivial, neg_pos]
 
