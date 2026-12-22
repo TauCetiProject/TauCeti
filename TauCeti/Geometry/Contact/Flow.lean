@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Contact.Hamiltonian
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
+import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -216,15 +218,55 @@ theorem isStrictContactomorphism_globalFlowDiffeomorph_iff (hα : α.IsContactFo
 
 end IsContactHamiltonianVectorField
 
+omit [I.Boundaryless] in
 /-- **The local Reeb flow is strict.** Wherever the maximal flow of the Reeb vector field of a
 contact form `α` through `x` is defined at time `t`, the time-`t` map pulls `α` back at `x` to
-`α x`. -/
-theorem IsContactForm.mpullback_flowOf_reebVectorField_apply (hα : α.IsContactForm) {t : ℝ}
-    {x : M} (hx : (t, x) ∈ flowDomain α.reebVectorField) :
+`α x`. The manifold has no boundary points, but its model may have boundary. -/
+theorem IsContactForm.mpullback_flowOf_reebVectorField_apply [BoundarylessManifold I M]
+    (hα : α.IsContactForm) {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain α.reebVectorField) :
     TauCeti.mpullback I I (flowOf α.reebVectorField t) α.val x = α.val x := by
-  have h := hα.isStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply
-    (characteristicVectorField_mextDerivₗ α ▸ hx)
-  rwa [characteristicVectorField_mextDerivₗ] at h
+  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
+  -- Charted in `E`, the manifold `M` has a boundaryless model; the identity map `ψ` from this copy
+  -- is a diffeomorphism, and the Reeb vector field of `β = ψ^* α` is `ψ`-related to that of `α`.
+  let := BoundarylessModel.interiorChartedSpace I (M := M)
+  let ψ := (BoundarylessModel.interiorDiffeomorph I (M := M) ∞).symm
+  have : T2Space (BoundarylessModel I M) := ψ.symm.toHomeomorph.t2Space
+  let β := SmoothForm.mpullback ψ ψ.contMDiff α
+  have hβ : β.IsContactForm := (ψ.isContactForm_mpullback_iff α).2 hα
+  have hR := hα.mfderiv_reebVectorField_mpullback ψ ψ.contMDiff
+    fun _ ↦ (ψ.isInvertible_mfderiv (by simp)).bijective
+  have hα1 : ContMDiff I I.tangent 1 fun z ↦ (⟨z, α.reebVectorField z⟩ : TangentBundle I M) :=
+    hα.contMDiff_reebVectorField.of_le (by simp)
+  have hβ1 : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+      fun z ↦ (⟨z, β.reebVectorField z⟩ : TangentBundle 𝓘(ℝ, E) (BoundarylessModel I M)) :=
+    hβ.contMDiff_reebVectorField.of_le (by simp)
+  -- So `ψ` intertwines the two Reeb flows.
+  have hflow : ψ ∘ flowOf β.reebVectorField t = flowOf α.reebVectorField t ∘ ψ :=
+    funext fun z ↦ ψ.apply_flowOf (by simp) hα1 hR t z
+  obtain ⟨y, hy⟩ : ∃ y, ψ y = x := ψ.surjective x
+  subst hy
+  have hy : (t, y) ∈ flowDomain β.reebVectorField :=
+    (ψ.mem_flowDomain_apply_iff (by simp) hR).1 hx
+  have hψ := ψ.mdifferentiable (by simp)
+  have hdα : MDifferentiableAt I I (flowOf α.reebVectorField t) (ψ y) :=
+    (contMDiffAt_flowOf_comp (n := 1) le_rfl hα1 contMDiffAt_const contMDiffAt_id
+      hx).mdifferentiableAt one_ne_zero
+  have hdβ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (flowOf β.reebVectorField t) y :=
+    (contMDiffAt_flowOf_comp (n := 1) le_rfl hβ1 contMDiffAt_const contMDiffAt_id
+      hy).mdifferentiableAt one_ne_zero
+  -- The model of the copy is boundaryless, so the Reeb flow of `β` preserves `β`.
+  have hβflow := hβ.isStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply
+    (characteristicVectorField_mextDerivₗ β ▸ hy)
+  rw [characteristicVectorField_mextDerivₗ] at hβflow
+  refine ContinuousAlternatingMap.ext fun v ↦ ?_
+  obtain ⟨w, hw⟩ := (ψ.isInvertible_mfderiv (by simp) (x := y)).bijective.surjective (v 0)
+  obtain rfl : v = ![mfderiv 𝓘(ℝ, E) I ψ y w] := by
+    funext i
+    fin_cases i
+    exact hw.symm
+  rw [← TauCeti.mpullback_apply_one, ← mpullback_comp_at (hψ y) hdα, ← hflow,
+    mpullback_comp_at hdβ (hψ _), ← SmoothForm.coe_mpullback ψ ψ.contMDiff α, hβflow]
+  exact SmoothForm.mpullback_apply_one ψ ψ.contMDiff α y w
 
 /-- **The Reeb flow is strict.** The flow of the Reeb vector field of a contact form, when it is
 complete, consists of strict contactomorphisms. -/
@@ -264,25 +306,24 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {α : SmoothForm I M ℝ 1}
 
+omit [I.Boundaryless] in
 /-- Wherever the local Reeb flow is defined, its differential preserves `α` pointwise. -/
 @[simp]
-theorem IsContactForm.apply_mfderiv_flowOf_reebVectorField (hα : α.IsContactForm) {t : ℝ}
-    {x : M} (hx : (t, x) ∈ flowDomain α.reebVectorField) (v : TangentSpace I x) :
-    α.val (flowOf α.reebVectorField t x) ![mfderiv I I (flowOf α.reebVectorField t) x v] =
-      α.val x ![v] := by
-  have h := hα.isStableHamiltonian.apply_mfderiv_flowOf_characteristicVectorField
-    (characteristicVectorField_mextDerivₗ α ▸ hx) v
-  rwa [characteristicVectorField_mextDerivₗ] at h
-
-/-- The differential of the local Reeb flow preserves and reflects membership in `ker α`. -/
-theorem IsContactForm.mfderiv_flowOf_reebVectorField_mem_kerDistribution_iff
+theorem IsContactForm.apply_mfderiv_flowOf_reebVectorField [BoundarylessManifold I M]
     (hα : α.IsContactForm) {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain α.reebVectorField)
     (v : TangentSpace I x) :
+    α.val (flowOf α.reebVectorField t x) ![mfderiv I I (flowOf α.reebVectorField t) x v] =
+      α.val x ![v] := by
+  rw [← TauCeti.mpullback_apply_one, hα.mpullback_flowOf_reebVectorField_apply hx]
+
+omit [I.Boundaryless] in
+/-- The differential of the local Reeb flow preserves and reflects membership in `ker α`. -/
+theorem IsContactForm.mfderiv_flowOf_reebVectorField_mem_kerDistribution_iff
+    [BoundarylessManifold I M] (hα : α.IsContactForm) {t : ℝ} {x : M}
+    (hx : (t, x) ∈ flowDomain α.reebVectorField) (v : TangentSpace I x) :
     mfderiv I I (flowOf α.reebVectorField t) x v ∈
       α.kerDistribution (flowOf α.reebVectorField t x) ↔ v ∈ α.kerDistribution x := by
-  have h := hα.isStableHamiltonian.mfderiv_flowOf_characteristicVectorField_mem_kerDistribution_iff
-    (characteristicVectorField_mextDerivₗ α ▸ hx) v
-  rwa [characteristicVectorField_mextDerivₗ] at h
+  rw [mem_kerDistribution, mem_kerDistribution, hα.apply_mfderiv_flowOf_reebVectorField hx]
 
 /-- Wherever the local Reeb flow is defined, its differential preserves `dα` pointwise. -/
 @[simp]

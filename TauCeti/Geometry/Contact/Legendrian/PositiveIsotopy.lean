@@ -295,21 +295,19 @@ end Diffeotopy
 
 namespace SmoothForm.IsContactForm
 
-variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] {f : C^∞⟮J, N; I, M⟯}
-  {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
+variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [BoundarylessManifold I M]
+  {f : C^∞⟮J, N; I, M⟯} {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
   (hc : IsCompleteVectorField α.reebVectorField)
 
 /-- The contact velocity of the Reeb flow restricted to any embedded submanifold is its
 duration, since the contact form takes the value one on the Reeb vector field. -/
 @[simp high]
-theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy [BoundarylessManifold I M]
+theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy
     (hf : Manifold.IsSmoothEmbedding J I ∞ f) (a : ℝ) (t : unitInterval) (x : N) :
     ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
       f hf).contactVelocity α t x = a := by
   rw [Diffeotopy.contactVelocity_smoothIsotopy (by simp), Diffeotopy.velocity_globalFlowDiffeotopy,
     ContinuousAlternatingMap.vecCons_smul, hα.apply_reebVectorField, smul_eq_mul, mul_one]
-
-variable [I.Boundaryless]
 
 /-- Every time slice of an isotopy induced by a complete Reeb flow on a Legendrian embedding
 is again Legendrian. -/
