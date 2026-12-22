@@ -30,6 +30,8 @@ The arrow comparisons also identify successive base changes and base-changed dia
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
+* `CategoryTheory.MorphismProperty.pullback_fst_comp`: `P (pullback.fst k f)` implies
+  `P (pullback.fst (e ≫ k) f)`, the same with the factors of the pullback swapped.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_comp`: the base change of `f` along
   `Y ×_S T ⟶ Y` passes its property to the base change along `Y ×_S T' ⟶ Y` for any `T' ⟶ T`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd`: `P (pullback.snd f k)` implies
@@ -168,6 +170,15 @@ inherits every property stable under base change. -/
 theorem pullback_snd_comp (f : X ⟶ Y) (k : W ⟶ Y) (e : W' ⟶ W) [HasPullback f k]
     [HasPullback f (e ≫ k)] (h : P (pullback.snd f k)) : P (pullback.snd f (e ≫ k)) :=
   P.of_isPullback ((IsPullback.of_hasPullback f (e ≫ k)).of_right' (.of_hasPullback f k)) h
+
+/-- A base change of `pullback.fst k f` along `e` is the base change of `f` along `e ≫ k`, so it
+inherits every property stable under base change. This is `pullback_snd_comp` with the factors of
+the pullback swapped: for a point `k` of the base, the fibre of `f` over `e ≫ k` inherits the
+properties of the fibre over `k`. -/
+theorem pullback_fst_comp (f : X ⟶ Y) (k : W ⟶ Y) (e : W' ⟶ W) [HasPullback k f]
+    [HasPullback (e ≫ k) f] (h : P (pullback.fst k f)) : P (pullback.fst (e ≫ k) f) :=
+  P.of_isPullback ((IsPullback.of_hasPullback (e ≫ k) f).flip.of_right'
+    (IsPullback.of_hasPullback k f).flip) h
 
 /-- A form of `pullback_snd_comp` for a morphism `a` known to factor as `e ≫ k`. Its conclusion
 does not mention the composite, so it can be applied where rewriting with the factorisation inside

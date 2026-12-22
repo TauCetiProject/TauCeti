@@ -45,7 +45,10 @@ and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`).
 
 For a compactly supported `C¹` map `u` on a real normed space, integrating its derivative along a
-ray from `w` recovers `-u w` (`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). For a compactly
+ray from `w` in a nonzero direction recovers `-u w`
+(`HasCompactSupport.integral_Ioi_fderiv_apply_ray`). The integral of the norm of this derivative
+on a ray from the origin is uniformly bounded over all directions
+(`HasCompactSupport.exists_integral_Ioi_norm_fderiv_apply_ray_le`). For a compactly
 supported `C¹` function `ψ` on `ℝ`, the function `x ↦ x ψ' x` is integrable
 (`HasCompactSupport.integrable_id_mul_deriv`) and integration by parts gives `∫ x ψ' x = -∫ ψ`
 (`HasCompactSupport.integral_id_mul_deriv_eq_neg_integral`). Such a `ψ`, with values in a normed
@@ -339,6 +342,8 @@ end MeasureTheory
 
 section Ray
 
+open MeasureTheory
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
@@ -359,6 +364,51 @@ theorem HasCompactSupport.integral_Ioi_fderiv_apply_ray {u : E → F}
   have h := hline.integral_Ioi_deriv_eq (f := fun r : ℝ => u (w + r • e))
     (hu.comp (by fun_prop : ContDiff ℝ 1 fun r : ℝ => w + r • e)) 0
   simpa only [hderiv, zero_smul, add_zero] using h
+
+omit [CompleteSpace F] in
+/-- For a compactly supported `C¹` map, the integral of the norm of the derivative
+along a ray from the origin is uniformly bounded over all directions. -/
+theorem HasCompactSupport.exists_integral_Ioi_norm_fderiv_apply_ray_le {φ : E → F}
+    (hc : HasCompactSupport φ) (hφ : ContDiff ℝ 1 φ) :
+    ∃ C : ℝ, ∀ z : E,
+      IntegrableOn (fun t : ℝ ↦ fderiv ℝ φ (t • z) z) (Ioi 0) ∧
+      (∫ t in Ioi (0 : ℝ), ‖fderiv ℝ φ (t • z) z‖) ≤ C := by
+  have hd := hφ.continuous_fderiv (by decide)
+  obtain ⟨B, hB⟩ := (hc.fderiv ℝ).exists_bound_of_continuous hd
+  obtain ⟨R, hR, hball⟩ := hc.isCompact.isBounded.subset_closedBall_lt 0 0
+  refine ⟨B * R, fun z ↦ ?_⟩
+  rcases eq_or_ne z 0 with rfl | hz
+  · have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0)
+    simp [mul_nonneg hB₀ hR.le]
+  have hz' := norm_pos_iff.mpr hz
+  let T := R / ‖z‖
+  have hT : 0 ≤ T := div_nonneg hR.le hz'.le
+  have hout {t : ℝ} (ht : T < t) : t • z ∉ tsupport φ := by
+    intro hm
+    have h := Metric.mem_closedBall.mp (hball hm)
+    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (hT.trans ht.le)] at h
+    exact (not_lt_of_ge h) ((div_lt_iff₀ hz').mp ht)
+  let f (t : ℝ) := fderiv ℝ φ (t • z) z
+  have hF : Continuous f :=
+    (hd.comp (continuous_id.smul continuous_const)).clm_apply continuous_const
+  let G := (Ioc 0 T).indicator (fun _ : ℝ ↦ B * ‖z‖)
+  have hG : Integrable G :=
+    (integrableOn_const (measure_Ioc_lt_top (a := 0) (b := T)).ne).integrable_indicator
+      measurableSet_Ioc
+  have hle : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖f t‖ ≤ G t := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
+    by_cases h : t ≤ T
+    · rw [show G t = B * ‖z‖ from indicator_of_mem (show t ∈ Ioc 0 T from ⟨ht, h⟩) _]
+      exact ((fderiv ℝ φ (t • z)).le_opNorm z).trans (mul_le_mul_of_nonneg_right (hB _) hz'.le)
+    · simp [G, f, fderiv_of_notMem_tsupport ℝ (hout (lt_of_not_ge h)), h]
+  have hi : IntegrableOn f (Ioi 0) := hG.integrableOn.mono' hF.aestronglyMeasurable hle
+  refine ⟨hi, (integral_mono_ae hi.norm hG.integrableOn hle).trans ?_⟩
+  rw [MeasureTheory.integral_indicator measurableSet_Ioc,
+    Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.mpr Ioc_subset_Ioi_self,
+    setIntegral_const, smul_eq_mul, Real.volume_real_Ioc_of_le hT, sub_zero]
+  dsimp [T]
+  apply le_of_eq
+  field_simp
 
 end Ray
 
