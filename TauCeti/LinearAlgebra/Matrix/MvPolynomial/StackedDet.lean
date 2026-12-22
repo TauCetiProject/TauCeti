@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
-import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 
 /-!
 # Stacked determinants under two-sided matrix substitutions
@@ -40,8 +39,6 @@ Across a family of variable matrices indexed by `τ : Φ`, for `e : a ⊕ N ≃ 
   `TauCeti.aeval_stackedDetProd`, `TauCeti.familyMvPolynomialSubst_stackedDetProd`:
   coefficient maps, evaluation, and determinant scaling for families and products of stacked
   determinants.
-* `TauCeti.exists_aeval_stackedDetAt_eq_mul_det`: over a field, evaluating the stacked determinant
-  of `B` at a fixed family of matrices gives `γ * det (B * Z)`, with `γ` and `Z` independent of `B`.
 
 ## Provenance
 
@@ -50,11 +47,6 @@ Adapted from `New.Rows.stackedDet` in `src/New/OneLift/ComparisonOperator/Exchan
 `src/New/OneLift/ComparisonOperator/DeterminantProducts.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
-
-`TauCeti.exists_aeval_stackedDetAt_eq_mul_det` is adapted from `New.Rows.exists_eval_stackedDet_eq`
-in `src/New/Determinant/Exchange/ExplicitMatching.lean` of
-<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
-which descends from `grh-lean`. There the columns are ordered by a bijection.
 -/
 
 public section
@@ -216,18 +208,6 @@ theorem familyMvPolynomialSubst_stackedDetAt [Fintype a] [DecidableEq a] [Fintyp
       ((A τ).det * (G τ).det) • stackedDetAt τ B e := by
   rw [stackedDetAt_def, familyMvPolynomialSubst_rename, mvPolynomialSubst_stackedDet, map_smul,
     ← stackedDetAt_def]
-
-/-- The values at a fixed family `Y` of matrices over a field `K` of the stacked determinants of all
-matrices `B` over `X_τ` are `γ * det (B * Z)`, for one scalar `γ` and one matrix `Z` over `K`
-independent of `B`. The entries of `B` lie in a commutative ring `R` of which `K` is an algebra. -/
-theorem exists_aeval_stackedDetAt_eq_mul_det {K : Type*} [Field K] [Algebra R K] [Fintype a]
-    [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L] (τ : Φ) (j : a ⊕ N → L)
-    (Y : Φ → Matrix N L K) :
-    ∃ (γ : K) (Z : Matrix L a K), ∀ B : Matrix a L R,
-      aeval (fun v : Φ × N × L ↦ Y v.1 v.2.1 v.2.2) (stackedDetAt τ B j) =
-        γ * (B.map (algebraMap R K) * Z).det := by
-  obtain ⟨γ, Z, h⟩ := exists_det_fromRows_submatrix_eq_mul_det j (Y τ)
-  exact ⟨γ, Z, fun B ↦ by rw [aeval_stackedDetAt, h]⟩
 
 /-- The product over `τ : Φ` and `k : ι τ` of the stacked determinants of `M τ k` over `X_τ`. -/
 noncomputable def stackedDetProd [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]

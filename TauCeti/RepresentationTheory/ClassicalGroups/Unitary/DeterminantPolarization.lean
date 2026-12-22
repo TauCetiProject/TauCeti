@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Combinatorics.Young.Rect.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
@@ -184,13 +185,11 @@ theorem _root_.Function.Embedding.exists_stackedDetProd_matchedPoly_eq_sum_unita
   refine ⟨c, MvPolynomial.funext fun x ↦ ?_, ?_⟩
   · -- At a point `x`, both sides are the same multiple of the polarized pairing with `Y`.
     choose γ Y hY using fun τ ↦
-      exists_aeval_stackedDetAt_eq_mul_det (R := ℂ) τ e fun τ i k ↦ x (τ, i, k)
+      Matrix.exists_det_fromRows_submatrix_eq_mul_det e (Matrix.of fun i k ↦ x (τ, i, k))
     have h_eval (ξ : (τ : Φ) → ι τ → Matrix p m ℂ) : (stackedDetProd e ξ).eval x =
         (∏ τ, γ τ ^ Fintype.card (ι τ)) * ∏ τ, ∏ k, (ξ τ k * Y τ).det := by
-      have h_factor (τ : Φ) (B : Matrix p m ℂ) :
-          (stackedDetAt τ B e).eval x = γ τ * (B * Y τ).det := by
-        simpa [aeval_eq_eval] using hY τ B
-      simp [stackedDetProd_def, h_factor, Finset.prod_mul_distrib]
+      have h := aeval_stackedDetProd e ξ fun τ ↦ Matrix.of fun i k ↦ x (τ, i, k)
+      simpa [aeval_eq_eval, hY, Finset.prod_mul_distrib] using h
     simp [h_eval, h_pair Y, Finsupp.sum, Finset.mul_sum, mul_left_comm]
   · -- The matched polynomial is a fixed polynomial times the pairing with variable matrices.
     simp only [matchedPoly_def]
