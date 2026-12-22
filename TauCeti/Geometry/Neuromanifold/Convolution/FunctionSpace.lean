@@ -118,9 +118,7 @@ private theorem evenFilterCount_eq_card_filter_odd {R : Type*} (A : ConvolutionS
   rw [evenFilterCount_def]
   congr 1
   refine filter_congr fun i _ ↦ ?_
-  have := hk i
-  rw [Nat.even_iff, Nat.odd_iff]
-  omega
+  simpa only [odd_one, true_iff] using (Nat.odd_sub' (show 1 ≤ A.filterLength i from hk i)).symm
 
 variable [Field K] [IsRealClosed K]
 

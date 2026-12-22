@@ -510,8 +510,7 @@ theorem card_roots_prod_add_sub_eq_sum {ι : Type*} {s : Finset ι} {d : ι → 
     (∏ i ∈ s, p i).roots.card + (∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree) =
       ∑ i ∈ s, ((p i).roots.card + (d i - (p i).natDegree)) := by
   have hroots : (∏ i ∈ s, p i).roots.card = ∑ i ∈ s, (p i).roots.card := by
-    rw [roots_prod _ _ h0, Multiset.card_bind, ← Finset.sum_eq_multiset_sum]
-    rfl
+    simpa using sum_map_roots_prod s p (Finset.prod_ne_zero_iff.mp h0) (fun _ ↦ (1 : ℕ))
   have hdeg : ∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree = ∑ i ∈ s, (d i - (p i).natDegree) := by
     rw [natDegree_prod _ _ (Finset.prod_ne_zero_iff.mp h0), Finset.sum_tsub_distrib _ hp]
   rw [hroots, hdeg, Finset.sum_add_distrib]
