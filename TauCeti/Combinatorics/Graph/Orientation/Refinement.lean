@@ -96,12 +96,15 @@ theorem subdivideRefineOffset_strictMono (e : G.edgeSet) :
     StrictMono (subdivideRefineOffset m e) :=
   strictMono_nat_of_lt_succ fun i ↦ by rw [subdivideRefineOffset_succ]; omega
 
-/-- A refined piece of the `i`-th piece comes before the `i'`-th piece, for `i < i'`. -/
-theorem subdivideRefineOffset_add_lt {e : G.edgeSet} {i i' j : ℕ} (hii' : i < i')
-    (hj : j ≤ m e i) : subdivideRefineOffset m e i + j < subdivideRefineOffset m e i' := by
-  have := (subdivideRefineOffset_strictMono m e).monotone (Nat.succ_le_of_lt hii')
-  rw [subdivideRefineOffset_succ] at this
-  omega
+/-- The position of the pair `⟨i, j⟩` in the concatenation of blocks of lengths `m e i + 1` is
+`subdivideRefineOffset m e i + j`: the positions of the refined pieces are the positions given by
+`finSigmaFinEquiv`. -/
+theorem val_finSigmaFinEquiv_eq_subdivideRefineOffset_add {e : G.edgeSet} {N : ℕ}
+    (x : (i : Fin N) × Fin (m e i + 1)) :
+    (finSigmaFinEquiv x : ℕ) = subdivideRefineOffset m e x.1 + x.2 := by
+  rw [finSigmaFinEquiv_apply, subdivideRefineOffset,
+    ← Fin.sum_univ_eq_sum_range (fun i ↦ m e i + 1)]
+  rfl
 
 /-- The refined pieces of distinct pieces, or distinct refined pieces of one piece, are at
 distinct positions. -/
@@ -109,38 +112,17 @@ theorem subdivideRefineOffset_add_inj {e : G.edgeSet} {i i' j j' : ℕ} (hj : j 
     (hj' : j' ≤ m e i') :
     subdivideRefineOffset m e i + j = subdivideRefineOffset m e i' + j' ↔ i = i' ∧ j = j' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
-  rcases lt_trichotomy i i' with hlt | rfl | hgt
-  · have := subdivideRefineOffset_add_lt m hlt hj
-    omega
-  · exact ⟨rfl, by omega⟩
-  · have := subdivideRefineOffset_add_lt m hgt hj'
-    omega
-
-/-- Every position before the `N`-th piece is the position of a refined piece of an earlier
-piece. -/
-theorem exists_subdivideRefineOffset_add_eq {e : G.edgeSet} {N n : ℕ}
-    (hn : n < subdivideRefineOffset m e N) :
-    ∃ i < N, ∃ j ≤ m e i, subdivideRefineOffset m e i + j = n := by
-  induction N with
-  | zero => simp at hn
-  | succ N ih =>
-    by_cases h : n < subdivideRefineOffset m e N
-    · obtain ⟨i, hi, j, hj, rfl⟩ := ih h
-      exact ⟨i, by omega, j, hj, rfl⟩
-    · rw [subdivideRefineOffset_succ] at hn
-      exact ⟨N, by omega, n - subdivideRefineOffset m e N, by omega, by omega⟩
-
-/-- A sum over the positions before the `N`-th piece is a sum over the refined pieces of the
-first `N` pieces. -/
-theorem sum_range_subdivideRefineOffset {M : Type*} [AddCommMonoid M] (e : G.edgeSet)
-    (f : ℕ → M) (N : ℕ) :
-    ∑ n ∈ range (subdivideRefineOffset m e N), f n =
-      ∑ i ∈ range N, ∑ j ∈ range (m e i + 1), f (subdivideRefineOffset m e i + j) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [sum_range_succ, ← ih, subdivideRefineOffset_succ, add_assoc,
-      sum_range_add f (subdivideRefineOffset m e N) (m e N + 1)]
+  let x : (l : Fin (max i i' + 1)) × Fin (m e l + 1) :=
+    ⟨⟨i, by omega⟩, ⟨j, Nat.lt_succ_of_le hj⟩⟩
+  let x' : (l : Fin (max i i' + 1)) × Fin (m e l + 1) :=
+    ⟨⟨i', by omega⟩, ⟨j', Nat.lt_succ_of_le hj'⟩⟩
+  have hx : x = x' := finSigmaFinEquiv.injective <| Fin.ext <| by
+    rw [val_finSigmaFinEquiv_eq_subdivideRefineOffset_add,
+      val_finSigmaFinEquiv_eq_subdivideRefineOffset_add]
+    exact h
+  have hi : i = i' := congrArg (fun y ↦ (y.1 : ℕ)) hx
+  subst hi
+  exact ⟨rfl, by omega⟩
 
 end Offset
 
@@ -162,12 +144,21 @@ theorem subdivideRefineOffset_self_add_one (e : G.edgeSet) :
     smul_eq_mul, mul_one]
   omega
 
+/-- The blocks of lengths `m e i + 1`, for the `k e + 1` pieces `(e, i)`, fill the chain of `e`
+in the common refinement. -/
+private theorem sum_fin_eq_subdivideRefineCount_add_one (e : G.edgeSet) :
+    ∑ i : Fin (k e + 1), (m e i + 1) = subdivideRefineCount k m e + 1 := by
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ m e i + 1), ← subdivideRefineOffset_self_add_one]
+  rfl
+
 /-- The refined pieces of the pieces of `e` are pieces of `e` in the common refinement. -/
 theorem subdivideRefineOffset_add_le {e : G.edgeSet} {i j : ℕ} (hi : i ≤ k e) (hj : j ≤ m e i) :
     subdivideRefineOffset m e i + j ≤ subdivideRefineCount k m e := by
-  have := subdivideRefineOffset_add_lt m (Nat.lt_succ_of_le hi) hj
-  rw [subdivideRefineOffset_self_add_one] at this
-  omega
+  have := (finSigmaFinEquiv (n := fun l : Fin (k e + 1) ↦ m e l + 1)
+    ⟨⟨i, Nat.lt_succ_of_le hi⟩, ⟨j, Nat.lt_succ_of_le hj⟩⟩).isLt
+  rw [val_finSigmaFinEquiv_eq_subdivideRefineOffset_add,
+    sum_fin_eq_subdivideRefineCount_add_one] at this
+  exact Nat.le_of_lt_succ this
 
 /-- The vertices of the twice subdivided graph as vertices of the common refinement: old vertices
 stay, the vertex `Sum.inr (e, i)` of the first subdivision is the refined node
@@ -307,9 +298,10 @@ private theorem subdivideRefineVertex_injOn :
 theorem exists_subdivideRefineOffset_add_eq_of_le {e : G.edgeSet} {n : ℕ}
     (hn : n ≤ subdivideRefineCount k m e) :
     ∃ i ≤ k e, ∃ j ≤ m e i, subdivideRefineOffset m e i + j = n := by
-  obtain ⟨i, hi, h⟩ := exists_subdivideRefineOffset_add_eq m (e := e) (N := k e + 1) (n := n)
-    (by rw [subdivideRefineOffset_self_add_one]; omega)
-  exact ⟨i, Nat.le_of_lt_succ hi, h⟩
+  let x : (l : Fin (k e + 1)) × Fin (m e l + 1) := finSigmaFinEquiv.symm
+    ⟨n, (sum_fin_eq_subdivideRefineCount_add_one k m e).symm ▸ Nat.lt_succ_of_le hn⟩
+  refine ⟨x.1, Nat.le_of_lt_succ x.1.isLt, x.2, Nat.le_of_lt_succ x.2.isLt, ?_⟩
+  rw [← val_finSigmaFinEquiv_eq_subdivideRefineOffset_add, Equiv.apply_symm_apply]
 
 variable {tail head k m} in
 /-- Every vertex of the common refinement comes from a vertex of the twice subdivided graph. -/
@@ -607,19 +599,16 @@ theorem subdivideLength_subdivideRefineIso_edgeEquiv (subpiece : G.edgeSet → �
 
 /-- A sum over the pieces of `e` in the common refinement is a sum over the refined pieces of the
 pieces of `e`. -/
-theorem sum_subdivideRefineCount {M : Type*} [AddCommMonoid M] (e : G.edgeSet)
+theorem sum_fin_subdivideRefineCount_add_one {M : Type*} [AddCommMonoid M] (e : G.edgeSet)
     (f : Fin (subdivideRefineCount k m e + 1) → M) :
     ∑ n, f n = ∑ i : Fin (k e + 1), ∑ j : Fin (m e i + 1),
       f ⟨subdivideRefineOffset m e i + j, Nat.lt_succ_of_le (subdivideRefineOffset_add_le k m
         (Nat.le_of_lt_succ i.isLt) (Nat.le_of_lt_succ j.isLt))⟩ := by
-  let F : ℕ → M := fun n ↦ if h : n < subdivideRefineCount k m e + 1 then f ⟨n, h⟩ else 0
-  have hf : ∑ n, f n = ∑ n ∈ range (subdivideRefineOffset m e (k e + 1)), F n := by
-    rw [subdivideRefineOffset_self_add_one, ← Fin.sum_univ_eq_sum_range F]
-    exact sum_congr rfl fun n _ ↦ by simp only [F, n.isLt, ↓reduceDIte]
-  rw [hf, sum_range_subdivideRefineOffset, ← Fin.sum_univ_eq_sum_range]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← Fin.sum_univ_eq_sum_range (fun j ↦ F (subdivideRefineOffset m e i + j))]
-  exact sum_congr rfl fun j _ ↦ dite_eq_left _
+  rw [← (finSigmaFinEquiv.trans
+    (finCongr (sum_fin_eq_subdivideRefineCount_add_one k m e))).sum_comp, Fintype.sum_sigma]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ congrArg f (Fin.ext ?_)
+  rw [Equiv.trans_apply, finCongr_apply, Fin.val_cast,
+    val_finSigmaFinEquiv_eq_subdivideRefineOffset_add]
 
 /-- The refined lengths of every edge add up to its length, when the pieces of every edge add up
 to its length and the refined pieces of every piece add up to the length of the piece. -/
@@ -630,7 +619,7 @@ theorem sum_subdivideRefinePiece {length : G.edgeSet → ℚ} {piece : G.edgeSet
     (e : G.edgeSet) :
     ∑ n : Fin (subdivideRefineCount k m e + 1), subdivideRefinePiece k m subpiece e n =
       length e := by
-  rw [sum_subdivideRefineCount k m e, ← hsum e]
+  rw [sum_fin_subdivideRefineCount_add_one k m e, ← hsum e]
   refine sum_congr rfl fun i _ ↦ ?_
   simp_rw [subdivideRefinePiece_subdivideRefineOffset_add k m subpiece (Nat.le_of_lt_succ i.isLt)
     (Nat.le_of_lt_succ (Fin.isLt _))]
@@ -679,7 +668,7 @@ theorem subdivideRestrict_subdivideRestrict [Semiring R]
       subdivideRestrict R tail head (subdivideRefineCount k m) c := by
   ext e
   simp only [subdivideRestrict_apply, Function.comp_apply, subdivideRefineIso_edgeEquiv]
-  rw [sum_subdivideRefineCount k m e]
+  rw [sum_fin_subdivideRefineCount_add_one k m e]
   refine sum_congr rfl fun i _ ↦ Fintype.sum_equiv (finCongr (by simp)) _ _ fun j ↦ ?_
   exact congrArg c (Subtype.ext (by simp))
 
