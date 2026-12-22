@@ -64,8 +64,10 @@ strongly measurable.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
   measurable in the parameter when almost every member is differentiable at that point.
-* `TauCeti.aestronglyMeasurable_fderiv_uncurry_of_ae_differentiableAt`: the derivative of a
-  jointly measurable family is jointly measurable in the parameter and the point.
+* `TauCeti.aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt`: the derivative
+  `(t, x) ↦ fderiv 𝕜 (f t) x` of a strongly measurable family of functions on a
+  finite-dimensional space is almost everywhere strongly measurable for every measure on the
+  product under which `f t` is almost everywhere differentiable at `x`.
 * `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
   constant bounds the derivative and its evaluation in a fixed direction almost everywhere
   on an open set.
@@ -164,7 +166,7 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
 space is almost everywhere strongly measurable jointly in the parameter and the point, for every
 measure on the product, when `(t, x) ↦ f t x` is strongly measurable and `f t` is differentiable
 at `x` for almost every `(t, x)`. No regularity in the parameter is assumed. -/
-theorem aestronglyMeasurable_fderiv_uncurry_of_ae_differentiableAt {𝕜 α E F : Type*}
+theorem aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [FiniteDimensional 𝕜 E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure (α × E)} {f : α → E → F}

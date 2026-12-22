@@ -78,7 +78,7 @@ private theorem aemeasurable_bump_integrand {P : Measure Ω} {ν : Measure E} {F
         B.indicator (fun _ ↦ (1 : ℝ≥0∞)) (g t ω)) (P.prod ν) := by
   have hF' : Measurable fun p : Ω × E ↦ F p.2 p.1 := hFm.comp measurable_swap
   have hg' : Measurable fun p : Ω × E ↦ g p.2 p.1 := hgm.comp measurable_swap
-  have hD := aestronglyMeasurable_fderiv_uncurry_of_ae_differentiableAt (μ := P.prod ν)
+  have hD := aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt (μ := P.prod ν)
     (f := fun ω s ↦ F s ω) hF'.stronglyMeasurable (.of_forall fun p ↦ (hF p.1).differentiableAt)
   exact ((hφ.comp hF').aemeasurable.mul
     ((continuous_abs.comp ContinuousLinearMap.continuous_det).comp_aestronglyMeasurable

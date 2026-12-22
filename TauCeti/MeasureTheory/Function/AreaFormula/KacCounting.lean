@@ -37,11 +37,12 @@ respectively outside, the set `B`.
 
 * `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet`: Kac's counting formula, for a
   self-map of a finite-dimensional real inner product space.
-* `TauCeti.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`: the same for a `C¹` map and a
-  continuous mark with an open set of marks, as a lower integral equal to the `Set.encard` of the
-  marked solutions, the form used by the Kac–Rice formula.
 * `TauCeti.integral_bump_eq_ncard_levelSet`: the same for maps of `ℝⁿ`, with the determinant of
   the matrix `TauCeti.derivMatrix F t` of partial derivatives.
+* `TauCeti.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`: the lower-integral form of
+  `TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet` for a `C¹` map and a continuous mark
+  with an open set of marks, equal to the `Set.encard` of the marked solutions, the form used by
+  the Kac–Rice formula.
 
 ## References
 
