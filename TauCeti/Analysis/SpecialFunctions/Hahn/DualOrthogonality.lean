@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hahn.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hahn.Orthogonality
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
-import TauCeti.Analysis.SpecialFunctions.Hahn.Orthogonality
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Dual orthogonality of the Hahn polynomials
 
-The Hahn polynomials `Q_n(x; α, β, N)`, `n ≤ N` (`TauCeti.hahn`), are orthogonal on the points
+For `α, β > -1`, the Hahn polynomials `Q_n(x; α, β, N)`, `n ≤ N` (`TauCeti.hahn`), are orthogonal on
 `x = 0, …, N` for the weight `w_x = (α + 1)ₓ (β + 1)_{N-x} / (x! (N - x)!)`, with the squared norms
 `h_n = ∑ₓ w_x Q_n(x)²`. There are as many degrees as points, so the square matrix of their values
 is orthogonal after normalization, and its rows are orthogonal as well as its columns:
@@ -23,6 +22,10 @@ is orthogonal after normalization, and its rows are orthogonal as well as its co
 
 Read as a statement about functions of the degree `n`, this is the orthogonality of the dual Hahn
 polynomials (DLMF 18.25; Vilenkin–Klimyk, §8.5.2).
+
+For signed weights, the same identity holds whenever all weights and norms are nonzero.
+The proof reverses a product of two square matrices equal to the identity, so it needs no
+square roots of weights or norms.
 
 ## Main results
 
@@ -47,38 +50,6 @@ public section
 open Finset Polynomial
 
 namespace TauCeti
-
-/-- The squared norm of `Q_n`, `n ≤ N`, does not vanish if `(α + 1)_N`, `(β + 1)_N` and
-`(α + β + 2)_{2N-1}` do not. -/
-private theorem sum_hahn_mul_hahn_self_ne_zero {N n : ℕ} (hn : n ≤ N) {α β : ℝ}
-    (hα : (ascPochhammer ℝ N).eval (α + 1) ≠ 0) (hβ : (ascPochhammer ℝ N).eval (β + 1) ≠ 0)
-    (hαβ : (ascPochhammer ℝ (2 * N - 1)).eval (α + β + 2) ≠ 0) :
-    ∑ x ∈ range (N + 1),
-        (ascPochhammer ℝ x).eval (α + 1) * (ascPochhammer ℝ (N - x)).eval (β + 1) /
-          (x.factorial * (N - x).factorial) * hahn N n α β x * hahn N n α β x ≠ 0 := by
-  have hαn := ascPochhammer_eval_ne_zero_of_le hn hα
-  -- a shorter product starting later in `(α + β + 2)_{2N-1}` does not vanish either
-  have hshift {i k : ℕ} (h : i + k ≤ 2 * N - 1) :
-      (ascPochhammer ℝ k).eval (α + β + 2 + i) ≠ 0 := by
-    have := ascPochhammer_eval_ne_zero_of_le h hαβ
-    rw [ascPochhammer_add_eval] at this
-    exact right_ne_zero_of_mul this
-  have h₁ : (ascPochhammer ℝ n).eval (n + α + β + 1) ≠ 0 := by
-    rcases n with _ | n
-    · simp
-    · convert hshift (i := n) (k := n + 1) (by omega) using 2
-      push_cast
-      ring
-  have h₂ : (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2) ≠ 0 := by
-    rcases hn.eq_or_lt with rfl | hlt
-    · simp
-    · convert hshift (i := 2 * n) (k := N - n) (by omega) using 2
-      push_cast
-      ring
-  rw [sum_hahn_mul_hahn_self hn hαn]
-  have hN := ascPochhammer_eval_neg_natCast_ne_zero (R := ℝ) hn
-  have hβn := ascPochhammer_eval_ne_zero_of_le hn hβ
-  simp [h₁, h₂, hαn, hβn, hN, Nat.factorial_ne_zero]
 
 /-- **Dual orthogonality of the Hahn polynomials**, multiplied by the weight. Let `(α + 1)_N`,
 `(β + 1)_N` and `(α + β + 2)_{2N-1}` be nonzero, which says that no weight
