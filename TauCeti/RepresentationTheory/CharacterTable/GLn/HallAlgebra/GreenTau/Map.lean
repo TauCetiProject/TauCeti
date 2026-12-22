@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenT
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Map
 
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.FieldTheory.Finite.RingAut
 import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 
 /-!
@@ -22,11 +23,11 @@ attached to the polynomial with `σ` applied to its coefficients:
 * `TauCeti.HallAlgebra.map_symm_greenTau`: if `P` is irreducible with `P.coeff 0 ≠ 0` and a root
   in `K`, then `map σ.symm τ_P = τ_{P.map σ}`.
 
-The proof writes `σ` as a power `a ↦ a ^ p ^ n` of the Frobenius, extends it to the iterated
-Frobenius endomorphism `φ` of `K`, transports the Green cuspidal function along `φ`
-(`TauCeti.HallAlgebra.map_greenCuspidal`), and moves `φ` across the root pairing
-(`MulChar.thetaChar_map_apply_eq_apply_map`). No automorphism of `K` is needed. The hypothesis
-`P.coeff 0 ≠ 0` excludes `P = X`, whose root `0` is no root of unity.
+The proof extends `σ`, a power `a ↦ a ^ p ^ n` of the Frobenius, to the iterated Frobenius
+endomorphism `φ` of `K` (`TauCeti.FiniteField.exists_ringHom_extend_ringEquiv`), transports the
+Green cuspidal function along `φ` (`TauCeti.HallAlgebra.map_greenCuspidal`), and moves `φ` across
+the root pairing (`MulChar.thetaChar_map_apply_eq_apply_map`). No automorphism of `K` is needed.
+The hypothesis `P.coeff 0 ≠ 0` excludes `P = X`, whose root `0` is no root of unity.
 
 ## References
 
@@ -58,25 +59,9 @@ is irreducible with nonzero constant coefficient and a root in `K`, then transpo
 theorem map_symm_greenTau (σ : k ≃+* k) {P : k[X]} (hP : Irreducible P)
     (hP0 : P.coeff 0 ≠ 0) {x : K} (hx : aeval x P = 0) :
     map σ.symm (greenTau T P) = greenTau T (P.map (σ : k →+* k)) := by
-  -- Every automorphism `τ` of `k` is a Frobenius power `a ↦ a ^ p ^ n`, so the iterated
-  -- Frobenius endomorphism of `K` extends it.
-  have h_ext (τ : k ≃+* k) : ∃ ψ : K →+* K, ∀ a, ψ (algebraMap k K a) = algebraMap k K (τ a) := by
-    have := Fintype.ofFinite k
-    obtain ⟨p, _⟩ := CharP.exists k
-    have : Fact p.Prime := ⟨CharP.char_is_prime k p⟩
-    let := ZMod.algebra k p
-    have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-    let τ' : k ≃ₐ[ZMod p] k :=
-      AlgEquiv.ofCommutes τ fun r ↦ RingHom.congr_fun
-        (Subsingleton.elim ((τ : k →+* k).comp (algebraMap (ZMod p) k)) (algebraMap (ZMod p) k)) r
-    obtain ⟨n, hn⟩ := (_root_.FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) k).2 τ'.toAlgHom
-    refine ⟨iterateFrobenius K p n, fun a ↦ ?_⟩
-    have h := congr($hn a)
-    simp only [AlgHom.coe_pow, _root_.FiniteField.coe_frobeniusAlgHom, pow_iterate,
-      ZMod.card] at h
-    simp [iterateFrobenius_def, ← map_pow, h, τ']
-  obtain ⟨φ, hφ⟩ := h_ext σ
-  obtain ⟨ψ, hψ⟩ := h_ext σ.symm
+  -- `σ` and `σ⁻¹` are Frobenius powers, so iterated Frobenius endomorphisms of `K` extend them.
+  obtain ⟨φ, hφ⟩ := FiniteField.exists_ringHom_extend_ringEquiv K σ
+  obtain ⟨ψ, hψ⟩ := FiniteField.exists_ringHom_extend_ringEquiv K σ.symm
   have hPσ : Irreducible (P.map (σ : k →+* k)) := by simpa using hP.map (mapEquiv σ)
   have hφx : aeval (φ x) (P.map (σ : k →+* k)) = 0 := by
     have h_comp : (algebraMap k K).comp (σ : k →+* k) = φ.comp (algebraMap k K) :=

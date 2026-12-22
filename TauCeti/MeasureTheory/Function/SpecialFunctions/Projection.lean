@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
@@ -20,6 +22,14 @@ Use normalized Gram–Schmidt vectors and sum their rank-one operators. Mathlib'
 that zero vectors stay zero makes this formula valid across rank changes. No choice of a
 basis of each varying range is needed. These projections encode measurable plane fields,
 for example the ranges of derivatives of rectifiable parametrizations.
+
+The projection onto a subspace chosen measurably from a countable family, applied to a
+measurable point, is measurable (`Submodule.measurable_starProjection_comp`).
+
+The projection of an almost everywhere strongly measurable section onto the lines spanned by an
+almost everywhere strongly measurable curve is almost everywhere strongly measurable
+(`MeasureTheory.AEStronglyMeasurable.starProjection_span_singleton_apply`). No measurable
+structure on the space is needed, since the projection onto `𝕜 ∙ v` is `w ↦ (⟪v, w⟫ / ‖v‖ ^ 2) v`.
 -/
 
 public section
@@ -70,3 +80,34 @@ theorem Measurable.starProjection_range {F : Type*} [NormedAddCommGroup F]
   simpa only [Function.comp_def, ContinuousLinearMap.coe_coe] using
     (by rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top] :
       Submodule.span 𝕜 (range ((A x).toLinearMap ∘ b)) = (A x).range)
+
+omit [SecondCountableTopology E] in
+/-- The orthogonal projection onto a subspace chosen measurably from a countable family, applied
+to a measurable point, depends measurably on the parameter. -/
+theorem Submodule.measurable_starProjection_comp {M : Type*} [Countable M] [MeasurableSpace M]
+    [MeasurableSingletonClass M] (S : M → Submodule 𝕜 E) [∀ m, (S m).HasOrthogonalProjection]
+    {mh : X → M} (hmh : Measurable mh) {g : X → E} (hg : Measurable g) :
+    Measurable fun x ↦ (S (mh x)).starProjection (g x) := by
+  have h : Measurable fun p : E × M ↦ (S p.2).starProjection p.1 :=
+    measurable_from_prod_countable_left (f := fun p : E × M ↦ (S p.2).starProjection p.1)
+      fun m ↦ (S m).starProjection.continuous.measurable
+  exact Measurable.comp (g := fun p : E × M ↦ (S p.2).starProjection p.1)
+    (f := fun x ↦ (g x, mh x)) h (hg.prodMk hmh)
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+variable {μ : Measure X} {v w : X → E}
+
+omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- The projection of an almost everywhere strongly measurable section `w` onto the lines
+`𝕜 ∙ v x` spanned by an almost everywhere strongly measurable curve `v` is almost everywhere
+strongly measurable. -/
+@[fun_prop]
+theorem starProjection_span_singleton_apply (hv : AEStronglyMeasurable v μ)
+    (hw : AEStronglyMeasurable w μ) :
+    AEStronglyMeasurable (fun x ↦ (𝕜 ∙ v x).starProjection (w x)) μ := by
+  simp_rw [Submodule.starProjection_singleton]
+  exact ((hv.inner hw).div₀ ((RCLike.continuous_ofReal (K := 𝕜)).comp_aestronglyMeasurable
+    (hv.norm.pow 2))).smul hv
+
+end MeasureTheory.AEStronglyMeasurable

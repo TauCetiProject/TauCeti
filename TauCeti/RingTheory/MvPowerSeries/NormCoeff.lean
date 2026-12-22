@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
 # Geometric coefficient bounds for multivariate power series
@@ -57,6 +57,8 @@ families of automorphic forms.
   multiplication by a finite product of powers of integral series, using `Submonoid.prod_mem`.
 * `MvPowerSeries.norm_coeff_mul_le_mul`, `MvPowerSeries.norm_coeff_pow_le_one`: uniform
   coefficient bounds multiply.
+* `MvPowerSeries.norm_coeff_map_le_of_C_dvd`: divisibility by a constant gives a uniform bound
+  after mapping coefficients into the closed unit ball of a seminormed ring.
 * `MvPowerSeries.norm_coeff_X_le_one` and `MvPowerSeries.norm_coeff_pderiv_le`: the variables have
   coefficients in the closed unit ball, and a partial derivative keeps a uniform bound.
 * `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod`: for a nonempty finite product, a
@@ -95,6 +97,15 @@ theorem prod_pow_add {c : σ → ℝ} (s t : σ →₀ ℕ) :
 theorem prod_pow_single {s : σ → ℝ} (i : σ) (n : ℕ) :
     (Finsupp.single i n).prod (s · ^ ·) = s i ^ n :=
   Finsupp.prod_single_index (pow_zero _)
+
+/-- Divisibility by `C π` bounds the coefficients after mapping to a seminormed ring,
+provided the coefficient homomorphism takes values in the closed unit ball. -/
+theorem norm_coeff_map_le_of_C_dvd {η R K : Type*} [Semiring R] [SeminormedRing K]
+    (f : R →+* K) (hf : ∀ u, ‖f u‖ ≤ 1) {π : R} {F : MvPowerSeries η R}
+    (h : C π ∣ F) (d : η →₀ ℕ) : ‖coeff d (map f F)‖ ≤ ‖f π‖ := by
+  obtain ⟨u, hu⟩ := (C_dvd_iff_dvd_coeff _ _).mp h d
+  rw [coeff_map, hu, map_mul]
+  exact (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (hf u))
 
 section Ring
 
@@ -320,7 +331,7 @@ theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod {σ R ι : Type*} [S
       ⟨_, t.single_mem_finsuppAntidiag hi₀ γ⟩ fun β ↦ ∏ i ∈ t, coeff (β i) (G i)
   -- That term is bounded by the product of the norms of its factors.
   have h_prod : ‖∏ i ∈ t, coeff (β i) (G i)‖ ≤ ∏ i ∈ t, ‖coeff (β i) (G i)‖ :=
-    norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
+    Finset.norm_prod_le' t ⟨i₀, hi₀⟩ fun i ↦ coeff (β i) (G i)
   refine ⟨β, (mem_finsuppAntidiag.1 hβ).1, NNReal.coe_le_coe.mp ?_⟩
   rw [← NNReal.coe_le_coe, coe_nnNorm] at h
   rw [NNReal.coe_prod]

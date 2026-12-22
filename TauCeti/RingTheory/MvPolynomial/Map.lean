@@ -5,11 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Basic
 
+import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
+
 /-!
-# Subalgebras of polynomial rings under extension of scalars
+# Polynomial subobjects under extension of scalars
 
 Let `k` be a commutative semiring, `K` a `k`-algebra and `A` a `k`-subalgebra of
 `MvPolynomial σ k`. Its *extension* to `K` is the `K`-subalgebra
@@ -21,8 +28,19 @@ coefficient of a polynomial in the `K`-span of `map (algebraMap k K) '' V`, for 
 `V` of `MvPolynomial σ k`, gives an element of `V`. Over a field `k` and for a nontrivial `K`,
 choosing `ℓ` with `ℓ 1 = 1` shows that the extension of `A` contracts back to `A`.
 
+Linear independence survives extension of scalars along a flat algebra: a family of polynomials
+linearly independent over `k` stays linearly independent over `K` once its coefficients are mapped
+to `K`, since `MvPolynomial σ K` is the base change `K ⊗[k] MvPolynomial σ k`. For instance
+integer polynomials independent over `ℤ` are independent over `ℂ`.
+
+For a projective scalar extension, an ideal defined by a possibly infinite family of linear
+coefficient equations extends to the ideal defined by the extended equations.
+
 ## Main results
 
+* `MvPolynomial.map_ideal_of_linear_equations`: scalar extension of such an ideal.
+* `LinearIndependent.mvPolynomial_map_algebraMap`: linear independence is preserved by mapping
+  coefficients along a flat algebra.
 * `MvPolynomial.exists_mem_forall_coeff_eq_of_mem_span_image_map`: the coordinate argument.
 * `MvPolynomial.toSubmodule_adjoin_image_map`: as a `K`-module, the extension of `A` is spanned
   by the images of the elements of `A`.
@@ -36,6 +54,20 @@ public section
 namespace MvPolynomial
 
 variable {σ k K : Type*}
+
+/-- **Linear independence under flat extension of scalars.** Polynomials over `k` that are linearly
+independent over `k` stay linearly independent over a flat `k`-algebra `K` once their coefficients
+are mapped to `K`. -/
+theorem _root_.LinearIndependent.mvPolynomial_map_algebraMap {ι : Type*} [CommSemiring k]
+    [CommSemiring K] [Algebra k K] [Module.Flat k K] {F : ι → MvPolynomial σ k}
+    (hF : LinearIndependent k F) :
+    LinearIndependent K fun i ↦ map (algebraMap k K) (F i) := by
+  -- The base change `K ⊗[k] MvPolynomial σ k ≃ MvPolynomial σ K` sends `1 ⊗ f` to
+  -- `map (algebraMap k K) f`.
+  simpa [Function.comp_def, algebraTensorAlgEquiv_tmul] using
+    (Module.Flat.linearIndependent_one_tmul (S := K) hF).map_injOn
+      (algebraTensorAlgEquiv k K).toLinearEquiv.toLinearMap
+      (algebraTensorAlgEquiv k K).injective.injOn
 
 section CommSemiring
 
@@ -92,5 +124,48 @@ theorem map_mem_adjoin_image_map_iff [Nontrivial K] {A : Subalgebra k (MvPolynom
     ext e
     simp [hgf, coeff_map, Algebra.algebraMap_eq_smul_one, hℓ]
   exact (Subalgebra.mem_toSubmodule A).1 (hgf' ▸ hg)
+
+end MvPolynomial
+
+open TensorProduct
+
+namespace MvPolynomial
+
+variable {R S σ δ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  (f : MvPolynomial σ R →ₗ[R] (δ → R)) (g : MvPolynomial σ S →ₗ[S] (δ → S))
+  (h : ∀ p i, g (map (algebraMap R S) p) i = algebraMap R S (f p i))
+include h
+
+/-- Under a projective scalar extension, the ideal cut out by a possibly infinite
+family of linear coefficient equations `f` extends to the ideal cut out by the
+scalar extensions `g` of those same equations, with compatibility given by `h`. -/
+theorem map_ideal_of_linear_equations [Module.Projective R S]
+    {I : Ideal (MvPolynomial σ R)} {J : Ideal (MvPolynomial σ S)}
+    (hI : ∀ p, p ∈ I ↔ f p = 0) (hJ : ∀ p, p ∈ J ↔ g p = 0) :
+    I.map (map (algebraMap R S)) = J := by
+  apply le_antisymm
+  · rw [Ideal.map_le_iff_le_comap]
+    intro p hp
+    rw [Ideal.mem_comap, hJ]
+    ext i
+    simp only [h, (hI _).mp hp, Pi.zero_apply, map_zero]
+  · intro p hp
+    obtain ⟨x, rfl⟩ := (algebraTensorAlgEquiv R S).surjective p
+    have hx : x ∈ (LinearMap.ker f).baseChange S := by
+      rw [← LinearMap.ker_baseChange, LinearMap.mem_ker]
+      apply piRightHom_injective (R := R) (M := fun _ : δ ↦ R) S
+      ext i
+      apply (TensorProduct.rid R S).injective
+      rw [← apply_algebraTensorAlgEquiv_eq f g h, (hJ _).mp hp]
+      simp only [map_zero, Pi.zero_apply]
+    have hle : (LinearMap.ker f).baseChange S ≤
+        ((I.map (map (algebraMap R S))).restrictScalars S).comap
+          (algebraTensorAlgEquiv R S).toLinearMap := by
+      rw [Submodule.baseChange_le_iff_le_comap]
+      intro q hq
+      simp only [Submodule.mem_comap, Submodule.restrictScalars_mem, AlgEquiv.toLinearMap_apply]
+      rw [TensorProduct.mk_apply, algebraTensorAlgEquiv_tmul, one_smul]
+      exact Ideal.mem_map_of_mem _ ((hI _).mpr (LinearMap.mem_ker.mp hq))
+    exact hle hx
 
 end MvPolynomial

@@ -29,6 +29,7 @@ element of a two-coloured Coxeter graph (`TauCeti/GroupTheory/Coxeter/Bipartite.
 
 ## Main results
 
+* `CoxeterSystem.diagramAut_apply`: the automorphism is `CoxeterSystem.parabolicHom` along `e`.
 * `CoxeterSystem.diagramAut_simple`, `CoxeterSystem.diagramAut_symm_simple`: the automorphism and
   its inverse on simple reflections.
 * `CoxeterSystem.diagramAut_wordProd`, `CoxeterSystem.diagramAut_symm_wordProd`: the automorphism
@@ -36,6 +37,8 @@ element of a two-coloured Coxeter graph (`TauCeti/GroupTheory/Coxeter/Bipartite.
   sends it to the element spelled by `l.map e.symm`.
 * `CoxeterSystem.diagramAut_refl`, `CoxeterSystem.diagramAut_symm`,
   `CoxeterSystem.diagramAut_trans`: functoriality in the diagram automorphism.
+* `CoxeterSystem.eq_diagramAut_of_forall_apply_simple_eq`: an endomorphism of `W` that permutes
+  the simple reflections along a diagram automorphism is the automorphism induced by it.
 
 ## References
 
@@ -63,6 +66,12 @@ noncomputable def diagramAut : W ≃* W :=
   MonoidHom.toMulEquiv (cs.parabolicHom cs fun i i' ↦ (he i i').symm)
     (cs.parabolicHom cs fun i i' ↦ (symm_apply_symm_apply e he i i').symm)
     (cs.ext_simple fun i ↦ by simp) (cs.ext_simple fun i ↦ by simp)
+
+/-- The automorphism induced by a diagram automorphism `e` is `CoxeterSystem.parabolicHom` along
+`e`, so the statements about that homomorphism apply to it. -/
+theorem diagramAut_apply (w : W) :
+    cs.diagramAut e he w = cs.parabolicHom cs (fun i i' ↦ (he i i').symm) w :=
+  (rfl)
 
 /-- The automorphism induced by a diagram automorphism `e` sends the simple reflection `s i` to
 `s (e i)`. -/
@@ -115,5 +124,12 @@ theorem diagramAut_apply_diagramAut (e' : B ≃ B) (he' : ∀ i i', M (e' i) (e'
     (hee' : ∀ i i', M ((e.trans e') i) ((e.trans e') i') = M i i') (w : W) :
     cs.diagramAut e' he' (cs.diagramAut e he w) = cs.diagramAut (e.trans e') hee' w := by
   rw [← diagramAut_trans cs e he e' he' hee', MulEquiv.trans_apply]
+
+/-- **An endomorphism of a Coxeter group that permutes the simple reflections along a diagram
+automorphism is the automorphism induced by it**: if `ψ (s i) = s (e i)` for every `i`, then `ψ` is
+`CoxeterSystem.diagramAut cs e he`. -/
+theorem eq_diagramAut_of_forall_apply_simple_eq (ψ : W →* W)
+    (h : ∀ i, ψ (cs.simple i) = cs.simple (e i)) : ψ = (cs.diagramAut e he : W →* W) :=
+  cs.ext_simple fun i ↦ by simpa using h i
 
 end CoxeterSystem

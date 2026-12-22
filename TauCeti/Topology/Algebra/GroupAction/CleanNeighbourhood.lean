@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
+public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Separation.Hausdorff
 
@@ -54,7 +55,12 @@ set `U`, means that `U` is disjoint from its translates by the elements not fixi
 * `TauCeti.MulAction.IsGClean.smul_mem_iff`: for `y ∈ U`, `g • y ∈ U` exactly when `g • x = x`.
 * `TauCeti.MulAction.IsGClean.inter`, `TauCeti.MulAction.IsGClean.smul`: clean neighbourhoods of
   `x` are closed under intersection, and translating one by `g` gives a clean neighbourhood of
-  `g • x`.
+  `g • x`. More generally, intersecting a clean neighbourhood with an open neighbourhood stable
+  under the stabiliser keeps it clean (`TauCeti.MulAction.IsGClean.inter_of_isOpen`).
+* `TauCeti.MulAction.IsGClean.preimage`: clean neighbourhoods pull back along continuous
+  equivariant maps that do not enlarge the stabiliser of `x`.
+* `TauCeti.MulAction.IsGClean.preimage_inter`: the intersection of such a preimage with an open
+  neighbourhood stable under the stabiliser of `x` is a clean neighbourhood of `x`.
 * `TauCeti.MulAction.injective_cleanContractedMap_iff`: `[g, u] ↦ g • u` is injective exactly when
   `U` is disjoint from its translates by the elements not fixing `x`.
 * `TauCeti.MulAction.isGClean_iff_injective`: the injectivity criterion through the contracted
@@ -108,13 +114,45 @@ theorem smul_mem_iff (hU : IsGClean G x U) (hy : y ∈ U) {g : G} : g • y ∈ 
   by_contra hg
   exact Set.disjoint_left.mp (hU.disjoint_smul g hg) hgy (smul_mem_smul_set hy)
 
-/-- The intersection of two `G`-clean neighbourhoods of `x` is `G`-clean. -/
-theorem inter (hU : IsGClean G x U) (hV : IsGClean G x V) : IsGClean G x (U ∩ V) where
-  isOpen := hU.isOpen.inter hV.isOpen
-  mem := ⟨hU.mem, hV.mem⟩
-  smul_eq g hg := by rw [smul_set_inter, hU.smul_eq g hg, hV.smul_eq g hg]
+/-- The intersection of a `G`-clean neighbourhood of `x` with an open neighbourhood of `x` that is
+stable under the stabiliser of `x` is `G`-clean. -/
+theorem inter_of_isOpen (hU : IsGClean G x U) (hV : IsOpen V) (hxV : x ∈ V)
+    (hVs : ∀ g : G, g • x = x → g • V = V) : IsGClean G x (U ∩ V) where
+  isOpen := hU.isOpen.inter hV
+  mem := ⟨hU.mem, hxV⟩
+  smul_eq g hg := by rw [smul_set_inter, hU.smul_eq g hg, hVs g hg]
   disjoint_smul g hg :=
     (hU.disjoint_smul g hg).mono inter_subset_left (smul_set_mono inter_subset_left)
+
+/-- The intersection of two `G`-clean neighbourhoods of `x` is `G`-clean. -/
+theorem inter (hU : IsGClean G x U) (hV : IsGClean G x V) : IsGClean G x (U ∩ V) :=
+  hU.inter_of_isOpen hV.isOpen hV.mem hV.smul_eq
+
+/-- Let `f : X → Y` be a continuous equivariant map such that every element of `G` fixing `f x`
+fixes `x`, so that `x` and `f x` have the same stabiliser. Then the preimage of a `G`-clean
+neighbourhood of `f x` is a `G`-clean neighbourhood of `x`. Without the hypothesis on stabilisers
+the preimage can be stable under elements moving `x`, and then it is not clean at `x`. -/
+theorem preimage {Y : Type*} [TopologicalSpace Y] [MulAction G Y] {W : Set Y} (f : X →[G] Y)
+    (hf : Continuous f) (hstab : ∀ g : G, g • f x = f x → g • x = x)
+    (hW : IsGClean G (f x) W) : IsGClean G x (f ⁻¹' W) where
+  isOpen := hW.isOpen.preimage hf
+  mem := hW.mem
+  smul_eq g hg := by
+    rw [← Group.preimage_smul_set, hW.smul_eq g (by rw [← map_smul, hg])]
+  disjoint_smul g hg := by
+    rw [← Group.preimage_smul_set]
+    exact (hW.disjoint_smul g (mt (hstab g) hg)).preimage f
+
+/-- Let `f : X → Y` be a continuous equivariant map such that every element of `G` fixing `f x`
+fixes `x`, let `W` be a `G`-clean neighbourhood of `f x`, and let `V` be an open neighbourhood of
+`x` stable under the stabiliser of `x`. Then `f ⁻¹' W ∩ V` is a `G`-clean neighbourhood of `x`
+(Hansen–Johansson, proof of Theorem 5.3, where `f` is the projection to a maximal Hausdorff
+quotient). -/
+theorem preimage_inter {Y : Type*} [TopologicalSpace Y] [MulAction G Y] {W : Set Y}
+    (f : X →[G] Y) (hf : Continuous f) (hstab : ∀ g : G, g • f x = f x → g • x = x)
+    (hW : IsGClean G (f x) W) (hV : IsOpen V) (hxV : x ∈ V)
+    (hVs : ∀ g : G, g • x = x → g • V = V) : IsGClean G x (f ⁻¹' W ∩ V) :=
+  (hW.preimage f hf hstab).inter_of_isOpen hV hxV hVs
 
 /-- Translating a `G`-clean neighbourhood of `x` by `g` gives a `G`-clean neighbourhood of
 `g • x`: the stabiliser of `g • x` is the conjugate `g H_x g⁻¹`. -/

@@ -27,7 +27,8 @@ applying the formula to the ratio of two curves compares their angular integrals
 
 ## Main results
 
-The argument identities are in the namespace `AbsolutelyContinuousOnInterval`.
+The general argument identities are in `AbsolutelyContinuousOnInterval`. The positive-real
+and upper-half-plane identities for continuously differentiable curves are in `Complex`.
 
 * `ContinuousOn.intervalIntegrable_realWindingIntegrand`: a continuous nonvanishing position
   and an interval-integrable velocity have interval-integrable real winding integrand.
@@ -40,7 +41,12 @@ The argument identities are in the namespace `AbsolutelyContinuousOnInterval`.
   ratio stays in the slit plane, the difference of their angular integrals is the change of the
   argument of the ratio.
 
-All four results apply to piecewise `C¹` curves via
+* `Complex.integral_im_div_eq_zero_of_pos_real`: the integral of
+  `im (deriv γ t / γ t)` vanishes for a `C¹` curve on the positive real axis.
+* `Complex.integral_im_div_eq_arg_sub_arg_of_im_pos`: the same integral is the difference of
+  the endpoint arguments for a `C¹` curve in the open upper half-plane.
+
+The general identities and integrability result apply to piecewise `C¹` curves via
 `TauCeti.IsPiecewiseC1On.absolutelyContinuousOnInterval` and its continuity and derivative
 integrability consequences. The identities `integral_realWindingIntegrand_eq_arg_sub_arg` and
 `integral_realWindingIntegrand_eq_arg_mul_sub_arg_mul` are exact, real-valued counterparts at
@@ -115,3 +121,32 @@ theorem integral_realWindingIntegrand_eq_arg_mul_sub_arg_mul
   simpa only [smul_eq_mul, deriv_const_mul_field', realWindingIntegrand_mul_mul hc] using h
 
 end AbsolutelyContinuousOnInterval
+
+namespace Complex
+
+open scoped Interval
+
+/-- A curve of positive real directions has zero angular increment. -/
+theorem integral_im_div_eq_zero_of_pos_real {z : ℝ → ℂ} {a b : ℝ}
+    (hz : ContDiffOn ℝ 1 z (uIcc a b))
+    (hreal : ∀ t ∈ uIcc a b, (z t).im = 0)
+    (hpos : ∀ t ∈ uIcc a b, 0 < (z t).re) :
+    (∫ t in a..b, (deriv z t / z t).im) = 0 := by
+  have hslit : MapsTo z (uIcc a b) slitPlane := fun t ht ↦
+    mem_slitPlane_iff.mpr (Or.inl (hpos t ht))
+  have harg (t : ℝ) (ht : t ∈ uIcc a b) : (z t).arg = 0 :=
+    arg_eq_zero_iff.mpr ⟨(hpos t ht).le, hreal t ht⟩
+  simpa only [realWindingIntegrand_def, RCLike.im_to_complex, inv_mul_eq_div,
+    harg a left_mem_uIcc, harg b right_mem_uIcc, sub_zero] using
+      hz.absolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_arg_sub_arg hslit
+
+/-- For a curve in the open upper half-plane, the angular integral is the change in argument. -/
+theorem integral_im_div_eq_arg_sub_arg_of_im_pos {z : ℝ → ℂ} {a b : ℝ}
+    (hz : ContDiffOn ℝ 1 z (uIcc a b))
+    (hi : ∀ t ∈ uIcc a b, 0 < (z t).im) :
+    (∫ t in a..b, (deriv z t / z t).im) = (z b).arg - (z a).arg := by
+  simpa only [realWindingIntegrand_def, RCLike.im_to_complex, inv_mul_eq_div] using
+    hz.absolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_arg_sub_arg
+      (fun t ht ↦ mem_slitPlane_iff.mpr (Or.inr (hi t ht).ne'))
+
+end Complex

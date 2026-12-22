@@ -15,6 +15,11 @@ For a profile `Ψ : E → F`, a fixed point `x : E`, and real exponents `a` and 
 and its derivative is `s^(-(a + 1)) (-a Ψ(y) + b DΨ(y) y)`. The derivative is again of the same
 form with a new profile, so iterated time derivatives of self-similar expressions, such as the
 derivatives of the heat kernel under parabolic scaling, can be computed by induction.
+
+Rescaling the variable of a profile `φ : ℝ → F` by `s`, the function `s ↦ φ(r / s)` has derivative
+`-s⁻¹ (r / s) φ'(r / s)` at each `s ≠ 0` where `φ` is differentiable at `r / s`
+(`DifferentiableAt.hasDerivAt_comp_const_div`). This is the derivative in the radius of a radial
+cut-off `φ(‖y - x‖ / s)`.
 -/
 
 public section
@@ -51,5 +56,17 @@ theorem hasDerivAt_rpow_smul_comp_rpow_smul {Ψ : E → F} (a b : ℝ) (x : E) {
     linear_combination b * hpow
   rw [hcoeff]
   module
+
+/-- The derivative in `s` of `φ(r / s)` is `-s⁻¹ (r / s) φ'(r / s)`, for `s ≠ 0` and `φ`
+differentiable at `r / s`. -/
+theorem _root_.DifferentiableAt.hasDerivAt_comp_const_div {φ : ℝ → F} {r s : ℝ}
+    (hφ : DifferentiableAt ℝ φ (r / s)) (hs : s ≠ 0) :
+    HasDerivAt (fun s ↦ φ (r / s)) ((-(s⁻¹ * (r / s))) • deriv φ (r / s)) s := by
+  have h := hφ.hasDerivAt.scomp s ((hasDerivAt_inv hs).const_mul r)
+  convert h using 1
+  · ext s
+    simp [div_eq_mul_inv]
+  · congr 1
+    field_simp
 
 end TauCeti

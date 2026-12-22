@@ -202,7 +202,7 @@ theorem pointsMulEquiv_kostantRootSubgroupCoordinateMap_apply
           (fun _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem
             e h ρ hM i x hv) (b s)) •
           (SymmetricAlgebra.ι ℤ ℤ 1) ^ x)) =
-      (Finsupp.lapply r : (Fin n →₀ A) →ₗ[A] A)
+      FunLike.evalLinearMap A (Fin n →₀ A) r
         (∑ x ∈ Finset.range
           (nilpotencyClass (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)))),
           (b.baseChange A).repr
@@ -211,8 +211,8 @@ theorem pointsMulEquiv_kostantRootSubgroupCoordinateMap_apply
                 (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))) M x
                 (fun _ hv => dividedPower_apply_mem_of_kostantForm_apply_mem
                   e h ρ hM i x hv) (b s)))
-  rw [map_sum (Finsupp.lapply r : (Fin n →₀ A) →ₗ[A] A)]
-  simp only [Finsupp.lapply_apply]
+  rw [map_sum (FunLike.evalLinearMap A (Fin n →₀ A) r)]
+  simp only [FunLike.evalLinearMap_apply]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Algebra.smul_def, map_mul, AlgHom.commutes, map_pow,
     Module.Basis.baseChange_repr_tmul]

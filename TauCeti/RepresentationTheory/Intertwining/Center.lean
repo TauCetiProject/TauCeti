@@ -53,6 +53,10 @@ public section
 
 namespace Representation.IntertwiningMap
 
+/-- Equivariant endomorphisms form a ring under composition and pointwise addition. -/
+instance instRing {A G V : Type*} [CommSemiring A] [Monoid G] [AddCommGroup V] [Module A V]
+    (ρ : Representation A G V) : Ring (IntertwiningMap ρ ρ) where
+
 variable {A G V W : Type*} [CommSemiring A] [Monoid G] [AddCommMonoid V] [Module A V]
   [AddCommMonoid W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
 

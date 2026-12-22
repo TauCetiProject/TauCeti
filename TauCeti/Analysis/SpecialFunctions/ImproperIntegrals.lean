@@ -44,6 +44,8 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: the same closed form, term by term, for a
+  finite sum `∑_{m < N} x^-(m+2) b m` with vector coefficients.
 * `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
   `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
   and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
@@ -70,6 +72,10 @@ zero and one.
   for `y < 0`.
 * `TauCeti.integrableOn_rpow_mul_sqrt_div_sub_one`: `w ↦ w ^ a √(w / (w - 1))` is integrable
   on `(1, ∞)` for `a < -1`.
+* `TauCeti.lintegral_Ici_ofReal_inv_eq_top`, `TauCeti.lintegral_Ioi_ofReal_inv_eq_top`, and
+  `TauCeti.lintegral_Ici_ofReal_mul_inv_eq_top`: divergence of
+  `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹`, `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹`, and
+  `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `0 < a` and any `b : ℝ`.
 -/
 
 public section
@@ -345,6 +351,22 @@ theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0
   exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
     measurableSet_Ioi
 
+/-- **The improper integral of a finite inverse-power sum**: for `0 < c` and vectors `b m`,
+`∫_c^∞ ∑_{m < N} x^-(m+2) b m dx = ∑_{m < N} ((m + 1) c^(m+1))⁻¹ b m`, by
+`TauCeti.integral_Ioi_inv_pow_succ` term by term. -/
+theorem integral_Ioi_sum_inv_pow_add_two_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] (b : ℕ → E) (N : ℕ) {c : ℝ} (hc : 0 < c) :
+    ∫ x in Ioi c, ∑ m ∈ Finset.range N, (x ^ (m + 2))⁻¹ • b m =
+      ∑ m ∈ Finset.range N, (((m : ℝ) + 1) * c ^ (m + 1))⁻¹ • b m := by
+  have hint (m : ℕ) : IntegrableOn (fun x : ℝ ↦ (x ^ (m + 2))⁻¹ • b m) (Ioi c) :=
+    (integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hc).smul_const _
+  rw [integral_finsetSum _ fun m _ ↦ hint m]
+  refine Finset.sum_congr rfl fun m _ ↦ ?_
+  rw [integral_smul_const]
+  have h := integral_Ioi_inv_pow_succ (Nat.succ_pos m) hc
+  push_cast at h
+  rw [h]
+
 /-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
 `TauCeti.integrableOn_Ioi_inv_pow_succ`. -/
 theorem integrableOn_Ioi_inv_sq {c : ℝ} (hc : 0 < c) :
@@ -495,5 +517,31 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
     gcongr
     rw [div_le_iff₀ (by linarith)]
     linarith
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ici_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal t⁻¹ = ⊤ := by
+  set c : ℝ := max b 1
+  have hc : 0 < c := zero_lt_one.trans_le (le_max_right b 1)
+  have htop : ∫⁻ t in Ici c, ENNReal.ofReal t⁻¹ = ⊤ := by
+    by_contra hne
+    have hnonneg : ∀ᵐ t ∂volume.restrict (Ici c), 0 ≤ t⁻¹ :=
+      ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ inv_nonneg.2 (hc.le.trans ht)
+    exact not_integrableOn_Ici_inv
+      ((lintegral_ofReal_ne_top_iff_integrable measurable_inv.aestronglyMeasurable hnonneg).1 hne)
+  exact top_unique (htop ▸ lintegral_mono_set (Ici_subset_Ici.2 (le_max_left b 1)))
+
+/-- Divergence of `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ioi_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹ = ⊤ :=
+  (setLIntegral_congr Ioi_ae_eq_Ici).trans (lintegral_Ici_ofReal_inv_eq_top b)
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `a > 0` and any real `b`. -/
+theorem lintegral_Ici_ofReal_mul_inv_eq_top {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) = ⊤ := by
+  simp_rw [ENNReal.ofReal_mul ha.le, lintegral_const_mul _ measurable_inv.ennreal_ofReal,
+    lintegral_Ici_ofReal_inv_eq_top, ENNReal.mul_top (ENNReal.ofReal_pos.2 ha).ne']
 
 end TauCeti

@@ -10,10 +10,12 @@ public import Mathlib.NumberTheory.LSeries.Basic
 /-!
 # Basic identities and norm bounds for `LSeries.term`
 
-This file records lightweight finite-sum identities and real-shift norm comparisons for
-`LSeries.term` that do not require analytic continuation or limit theory.
+This file records coefficient restrictions, finite-sum identities and real-shift norm comparisons
+for `LSeries.term`.
 
 ## Main results
+
+* `LSeriesSummable.ite_zero`: restricting coefficients to any set preserves absolute convergence.
 
 * `TauCeti.LSeries.sum_range_add_one_LSeries_term_one`: partial sums of `LSeries.term a 1` over
   `Finset.range (N + 1)` equal the ordered harmonic partial sums over `Finset.Icc 1 N`.
@@ -24,6 +26,13 @@ This file records lightweight finite-sum identities and real-shift norm comparis
 -/
 
 public section
+
+/-- Restricting the coefficients of an absolutely convergent Dirichlet series to any
+set of indices preserves absolute convergence. -/
+theorem LSeriesSummable.ite_zero {a : ℕ → ℂ} {s : ℂ} (ha : LSeriesSummable a s)
+    (P : ℕ → Prop) [DecidablePred P] : LSeriesSummable (fun n ↦ if P n then a n else 0) s := by
+  refine (Summable.indicator ha {n | P n}).congr fun n ↦ ?_
+  by_cases hn : P n <;> simp [LSeries.term, Set.indicator, hn]
 
 namespace TauCeti.LSeries
 

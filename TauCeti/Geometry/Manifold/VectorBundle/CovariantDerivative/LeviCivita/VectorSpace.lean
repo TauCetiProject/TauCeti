@@ -364,10 +364,12 @@ theorem alongMap_leviCivitaConnection_model_space {f : M → F}
       (fun y ↦ TotalSpace.mk' F (E := TangentSpace 𝓘(ℝ, F)) (f y) (V y)) x := by
     rw [mdifferentiableAt_totalSpace_iff]
     exact ⟨hf, by simpa [trivializationAt_model_space_apply] using hV⟩
-  rw [alongMap_apply_of_mem_baseSet _ hT (FiberBundle.mem_baseSet_trivializationAt' (f x))]
+  rw [alongMap_apply_of_mem_baseSet _ hT (FiberBundle.mem_baseSet_trivializationAt' (f x))
+    (FiberBundle.mem_baseSet_trivializationAt' (f x)), ← christoffelMap_eq_bundleChristoffelMap]
   simp only [christoffelMap_leviCivita_model_space, TangentBundle.symmL_model_space,
     sectionCoord_model_space]
-  refine Eq.trans ?_ (mvfderiv_apply_eq_mfderiv_apply (I := I) (fun y ↦ (V y : F)) x v)
+  refine Eq.trans ?_ ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := I)
+    (fun y ↦ (V y : F)) x v).trans (NormedSpace.fromTangentSpace_apply _ _))
   -- The goal is well typed only after unfolding `TangentSpace 𝓘(ℝ, F) (f x)` to `F`, so the
   -- zero Christoffel term must be rewritten up to that unfolding.
   erw [zero_apply, add_zero]

@@ -211,7 +211,7 @@ theorem mem_smoothVanishingIdeal_pow_succ_smul_top_of_iteratedFDeriv_eq_zero
     simp [ContinuousLinearMap.compContinuousMultilinearMap_coe]
   -- Near `x`, `s` is the sum of the `c i s • fr i`; the difference vanishes near `x`.
   have hsum : ∀ᶠ y in 𝓝 x, (s - ∑ i, c i s • fr i) y = 0 := by
-    filter_upwards [ρ.eventuallyEq_one, eventually_all.2 hfreq] with y hy hfry
+    filter_upwards [ρ.eventuallyEq_one, hfreq] with y hy hfry
     rw [ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero]
     exact e.apply_eq_sum_cutoffLocalFrameCoeff_smul b ⟨ρ, ρ.contMDiff⟩ hρ fr s hy hfry
   rw [← sub_add_cancel s (∑ i, c i s • fr i)]

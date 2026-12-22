@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Contact.Hamiltonian.TimeDependent
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedHessian
-import TauCeti.Analysis.ODE.Caratheodory
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Symplectic.Manifold.Flat
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.LinearEquation
+import TauCeti.Geometry.Symplectic.Manifold.Flat.Apply
+import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
 # Contact flows with a prescribed linearization along a submanifold
@@ -49,7 +49,9 @@ the Hessian of `G_u`
 (`hasDerivAt_mfderiv_timeDependentFlowOf_contactHamiltonianVectorField_iff`, in the namespace
 `TauCeti.SmoothForm.IsContactForm`);
 for these Hessians the velocity is `L u q`, and uniqueness of solutions of linear equations
-identifies the differentials with `A`.
+identifies the differentials with `A`
+(`TauCeti.Manifold.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`, which uses that
+`L u q` is continuous in `u`, `TauCeti.Manifold.continuous_of_continuousAt_inTangentCoordinates`).
 
 This is the correcting flow of the isotropic neighbourhood theorem of contact geometry: there `L`
 is a path of infinitesimally symplectic endomorphisms of the conformal symplectic normal bundle,
@@ -79,7 +81,9 @@ noncomputable section
 open Bundle Filter Function Set
 open scoped ContDiff Manifold Topology
 
-namespace TauCeti.SmoothForm.IsContactForm
+namespace TauCeti
+
+namespace SmoothForm.IsContactForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -108,13 +112,7 @@ private theorem exists_contMDiffAt_neg_flat_comp
   have hb : ContMDiffAt (𝓘(ℝ, ℝ).prod J) I ∞ (fun p : ℝ × Q ↦ i p.2) p₀ :=
     i.contMDiff.contMDiffAt.comp p₀ contMDiffAt_snd
   -- The flat maps of `dα` along `i`, read in the coordinates of `i p₀.2`, are smooth.
-  have hσ := (contMDiffAt_hom_bundle _).1
-    (SmoothTwoForm.contMDiffAt_sectionAlong_flat (b := fun p : ℝ × Q ↦ i p.2)
-      (σ := fun _ ↦ mextDerivₗ I 1 α) (((mextDerivₗ I 1 α).contMDiff.contMDiffAt).comp p₀ hb))
-  have hΩ : ContMDiffAt (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞
-      (fun p : ℝ × Q ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) (E →L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M ℝ x) (i p₀.2) (i p.2) (i p₀.2) (i p.2)
-        (SmoothTwoForm.flat (mextDerivₗ I 1 α) (i p.2))) p₀ := hσ.2
+  have hΩ := SmoothTwoForm.contMDiffAt_inCoordinates_flat (mextDerivₗ I 1 α) hb
   refine ⟨fun p ↦ -(ContinuousLinearMap.inCoordinates E (TangentSpace I) (E →L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x →L[ℝ] Trivial M ℝ x) (i p₀.2) (i p.2) (i p₀.2) (i p.2)
       (SmoothTwoForm.flat (mextDerivₗ I 1 α) (i p.2))).comp
@@ -126,16 +124,10 @@ private theorem exists_contMDiffAt_neg_flat_comp
   -- In coordinates, `L` is `e ∘ L ∘ e⁻¹`, and the flat map is `dα (e⁻¹ ·, e⁻¹ ·)`.
   have hLa : L p.1 p.2 (e.symm (i p.2) a) = e.symm (i p.2)
       (inTangentCoordinates I I (fun p : ℝ × Q ↦ i p.2) (fun p ↦ i p.2)
-        (fun p ↦ L p.1 p.2) p₀ p a) := by
-    rw [← e.symmL_apply (R := ℝ) hp, ← e.symmL_apply (R := ℝ) hp]
-    exact (e.symmL_continuousLinearMapAt hp _).symm
+        (fun p ↦ L p.1 p.2) p₀ p a) :=
+    (ContinuousLinearMap.symm_inCoordinates_apply hp hp _ a).symm
   simp only [neg_apply, ContinuousLinearMap.comp_apply]
-  rw [hLa, inCoordinates_apply_eq₂ (E₃ := Trivial M ℝ)
-      (ϕ := SmoothTwoForm.flat (mextDerivₗ I 1 α) (i p.2)) hp hp (mem_univ _)]
-  simp only [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-    LinearMap.id_coe, id_eq]
-  -- The two sides differ only in writing the trivialization as its local name `e`.
-  rfl
+  rw [hLa, SmoothTwoForm.inCoordinates_flat_apply _ hp]
 
 variable [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless]
   [IsManifold J ∞ Q]
@@ -172,7 +164,7 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq [SecondCountableT
     fun u q ↦ -(SmoothTwoForm.flat (mextDerivₗ I 1 α) (i q)).comp (L u q)
   have hS (u : ℝ) (q : Q) (v w : TangentSpace I (i q)) :
       S u q v w = -mextDeriv α.val (i q) ![L u q v, w] := by
-    simp [S, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
+    simp only [S, neg_apply, ContinuousLinearMap.comp_apply, SmoothTwoForm.flat_mextDerivₗ_apply]
   obtain ⟨G, hG, hGi⟩ := i.exists_contMDiff_uncurry_criticalHessian_eq (IT := 𝓘(ℝ, ℝ)) hi S
     (fun t₀ q₀ ↦ exists_contMDiffAt_neg_flat_comp hL (t₀, q₀))
     (fun u q v w ↦ by rw [hS, hS, hLsymm])
@@ -197,20 +189,14 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq [SecondCountableT
         fun v _ ↦ by
           rw [(hGi u q).2.2]
           exact (neg_neg _).symm.trans (congrArg Neg.neg (hS u q _ v).symm)⟩
-  -- `L u q` is continuous in `u`: at points with the same `q`, reading in the tangent coordinates
-  -- of `(u₀, q)` changes nothing.
-  have hLc : Continuous fun u ↦ (L u q : E →L[ℝ] E) := continuous_iff_continuousAt.2 fun u₀ ↦
-    ((hL (u₀, q)).continuousAt.comp (f := fun u : ℝ ↦ (u, q))
-      (continuous_id.prodMk continuous_const).continuousAt).congr
-      (Eventually.of_forall fun u ↦
-        TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
   -- Both solve the same linear equation with value `1` at time `s`.
-  have hAeq := ((ContinuousLinearMap.compL ℝ E E E).continuous.comp hLc).eq_of_hasDerivAt_clm_apply
-    (t₀ := s) hd hA (by
+  rw [hφ]
+  exact Manifold.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates
+    (fun p ↦ (hL p).continuousAt) q hd hA (by
       rw [hAs]
       simp only [Af, mfderiv_timeDependentFlowOf_self]
-      exact ContinuousLinearMap.one_def.symm)
-  rw [hφ]
-  exact congrFun hAeq t
+      exact ContinuousLinearMap.one_def.symm) t
 
-end TauCeti.SmoothForm.IsContactForm
+end SmoothForm.IsContactForm
+
+end TauCeti

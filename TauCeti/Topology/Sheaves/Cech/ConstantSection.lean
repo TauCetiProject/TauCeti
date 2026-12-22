@@ -76,6 +76,8 @@ suffice.
   prescribed coordinates.
 * `TauCeti.Topology.cechComplexFunctor_obj_d_cechConstantCochain`: the Čech differential in these
   coordinates is the alternating sum over the faces of a tuple.
+* `TauCeti.Topology.cechComplexMap_f_cechConstantCochain`: a refinement of families acts on these
+  coordinates by reindexing tuples.
 * `TauCeti.Topology.cechConstantCochain_eq_zero_iff`, `TauCeti.Topology.cechConstantCochain_eq_iff`,
   `TauCeti.Topology.cechConstantCochain_surjective`: the kernel, equality of coordinate cochains,
   and surjectivity for preconnected tuple intersections.
@@ -242,6 +244,23 @@ theorem cechComplexFunctor_obj_d_cechConstantCochain {n : ℕ} (c : (Fin (n + 1)
   simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply] at hc
   refine hc.trans (congrArg _ (funext fun k ↦ ?_))
   simp [δ]
+
+/-- Refinements act on coordinates by reindexing: the map of Čech complexes of the constant sheaf
+induced by a morphism `φ` from a family `V` to the family `U` sends the cochain with coordinates
+`c` to the cochain with coordinates `a ↦ c (φ.f ∘ a)`. -/
+@[simp]
+theorem cechComplexMap_f_cechConstantCochain {κ : Type u} {V : κ → Opens X}
+    (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U) {n : ℕ} (c : (Fin (n + 1) → ι) → A) :
+    ((cechComplexMap ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
+        φ).f n).hom (cechConstantCochain U A n c) =
+      cechConstantCochain V A n fun a ↦ c (φ.f ∘ a) := by
+  refine cechComplexFunctor_obj_X_ext V _ fun a ↦ ?_
+  have h := congr($(cechComplexMap_f_comp_cechXIso_hom_π
+    ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj φ n a).hom
+      (cechConstantCochain U A n c))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [h, cechXIso_hom_π_cechConstantCochain, cechXIso_hom_π_cechConstantCochain]
+  exact congr($(cechTupleConstantSection_comp_map U V A (φ.f ∘ a) a _).hom (c (φ.f ∘ a)))
 
 /-- Over a tuple with empty intersection, any two sections of the constant sheaf agree: they lie in
 the zero module. -/

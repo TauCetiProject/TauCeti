@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Calculus.IteratedFDeriv.IntegrationByParts
 public import TauCeti.Analysis.Calculus.Taylor.Pairing.Basic
 public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
+public import TauCeti.MeasureTheory.Function.Lp.Exponent
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Function.Holder
@@ -82,6 +83,8 @@ whenever `∫ y, φ y ∂μ = 1` (in particular for `(ballBump 0 hρ).normed μ`
   `TauCeti.averagedTaylorPolynomialLp_restrict_eq_sum_setIntegral_iteratedFDeriv`,
   `TauCeti.averagedTaylorPolynomialLp_one`: weighted `iteratedFDeriv` pairing identities and `p = 1`
   specialization.
+* `TauCeti.averagedTaylorPolynomialLp_ofExponentLEL`: lowering the exponent does not change the
+  averaged Taylor polynomial.
 * `TauCeti.integral_mul_averagedTaylorKernel_eq_integral_taylorPolynomial`,
   `TauCeti.averagedTaylorPolynomial_eq_integral_taylorPolynomial`,
   `TauCeti.averagedTaylorPolynomial_restrict_eq_integral_taylorPolynomial`,
@@ -791,6 +794,18 @@ theorem averagedTaylorPolynomialLp_one (μ : Measure (EuclideanSpace ℝ ι))
     (hφ : ContDiff ℝ m φ) (hsupp : HasCompactSupport φ) :
     averagedTaylorPolynomialLp μ 1 m φ hφ hsupp = averagedTaylorPolynomial μ m φ hφ hsupp := by
   ext f x; simp [averagedTaylorPolynomialLp_apply, averagedTaylorPolynomial_apply]
+
+/-- Lowering the integrability exponent of an `L^q` class does not change its averaged Taylor
+polynomial. -/
+@[simp]
+theorem averagedTaylorPolynomialLp_ofExponentLEL {μ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasure μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] (hpq : p ≤ q) (m : ℕ) (φ : EuclideanSpace ℝ ι → ℝ) (hφ : ContDiff ℝ m φ)
+    (hsupp : HasCompactSupport φ) (f : Lp ℝ q μ) :
+    averagedTaylorPolynomialLp μ p m φ hφ hsupp (Lp.ofExponentLEL ℝ ℝ hpq f) =
+      averagedTaylorPolynomialLp μ q m φ hφ hsupp f := by
+  ext x
+  simp [averagedTaylorPolynomialLp_apply]
 
 /-- Factoring `averagedTaylorPolynomialLp` on `Lᵖ(μ)` through `Set.LpToL1RestrictCLM` onto any
 finite-measure set `s` containing `tsupport φ`. -/

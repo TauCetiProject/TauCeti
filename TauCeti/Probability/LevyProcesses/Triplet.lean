@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.LevyProcesses.CharFun
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # The law at time `t` of a Lévy process in law, in triplet form
@@ -46,11 +47,7 @@ variable {T : LevyTriplet}
 exponent `ψ`, then the characteristic function of `X t` is `exp (t ψ)`. -/
 theorem charFun_map (hX : IsLevyProcessInLaw X P) (hT : HasLevyTriplet (P.map (X 1)) T)
     (t : ℝ≥0) (u : ℝ) : charFun (P.map (X t)) u = cexp (t * T.exponent u) := by
-  -- The distinguished logarithm of `exp ∘ ψ` is `ψ`, since `ψ` is continuous with `ψ 0 = 0`.
-  have hL : distLog (charFun (P.map (X 1))) = T.exponent := by
-    rw [funext hT.charFun_eq]
-    exact distLog_cexp T.continuous_exponent T.exponent_zero
-  rw [hX.charFun_map_eq_cexp_mul_distLog, hL]
+  rw [hX.charFun_map_eq_cexp_mul_distLog, hT.distLog_charFun]
 
 /-- **The law at time `t`, as a triplet.** If the law of `X 1` has the triplet `T`, then the law
 of `X t` has the triplet `t • T`. -/

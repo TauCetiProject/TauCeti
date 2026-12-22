@@ -181,7 +181,7 @@ theorem uniformity_eq_frechetSeminorm [UniformSpace E] [IsUniformAddGroup E]
     𝓤 E = @uniformity E p.frechetSeminorm.toSeminormedAddCommGroup.toUniformSpace := by
   refine hp.hasBasis_uniformity_frechetSeminorm.eq_of_same_basis ?_
   let := p.frechetSeminorm.toSeminormedAddCommGroup
-  convert Metric.uniformity_basis_dist (α := E) using 3 with ε
+  convert Metric.uniformity_basis_dist (X := E) using 3 with ε
   ext xy
   -- The norm of `AddGroupSeminorm.toSeminormedAddCommGroup` is the seminorm itself.
   rw [dist_eq_norm]
