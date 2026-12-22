@@ -22,7 +22,7 @@ Ramsey number `ramseyNumber f` is the infimum in `ℕ` of the `n` with this prop
 two-colour Ramsey number `R(s, t)` is `ramseyNumber ![s, t]`.
 
 Sets of zero or one vertex count as monochromatic, so the degenerate values are fixed by the
-definition: for finitely many colours the number is `0` exactly when some demand is `0`
+definition: the number is `0` exactly when some demand is `0`, for finitely many colours
 (`TauCeti.ramseyNumber_eq_zero_iff`), `1` exactly when every demand is positive and one of them is
 `1` (`TauCeti.ramseyNumber_eq_one_iff`), `2` when there are no colours
 (`TauCeti.ramseyNumber_of_isEmpty`), the demand itself for one colour
@@ -253,20 +253,23 @@ most `1`. -/
 theorem ramseyNumber_le_one_iff [Finite K] : ramseyNumber f ≤ 1 ↔ ∃ k, f k ≤ 1 := by
   rw [← ramseyProp_iff_ramseyNumber_le, ramseyProp_one_iff]
 
-/-- For finitely many colours, the Ramsey number is `1` exactly when every demand is positive and
-some demand is `1`. -/
-theorem ramseyNumber_eq_one_iff [Finite K] :
-    ramseyNumber f = 1 ↔ (∀ k, f k ≠ 0) ∧ ∃ k, f k = 1 := by
+/-- The Ramsey number is `1` exactly when every demand is positive and some demand is `1`. -/
+theorem ramseyNumber_eq_one_iff : ramseyNumber f = 1 ↔ (∀ k, f k ≠ 0) ∧ ∃ k, f k = 1 := by
   constructor
   · intro h
-    have h0 (k : K) : f k ≠ 0 := fun hk ↦ by simpa [h] using ramseyNumber_eq_zero_iff.2 ⟨k, hk⟩
-    obtain ⟨k, hk⟩ := ramseyNumber_le_one_iff.1 h.le
+    have h0 (k : K) : f k ≠ 0 := fun hk ↦ by
+      simpa [h] using (ramseyProp_of_eq_zero (n := 0) hk).ramseyNumber_le
+    -- a positive infimum is attained, so the property holds on one vertex
+    have h1 : RamseyProp f 1 :=
+      h ▸ Nat.sInf_mem (s := {n | RamseyProp f n}) (Nat.nonempty_of_sInf_eq_succ h)
+    obtain ⟨k, hk⟩ := ramseyProp_one_iff.1 h1
     exact ⟨h0, k, by have := h0 k; omega⟩
   · rintro ⟨h0, k, hk⟩
-    have h1 := ramseyNumber_le_one_iff.2 ⟨k, hk.le⟩
+    have h1 : RamseyProp f 1 := ramseyProp_one_iff.2 ⟨k, hk.le⟩
     have h2 : ramseyNumber f ≠ 0 := fun h ↦
-      let ⟨j, hj⟩ := ramseyNumber_eq_zero_iff.1 h
+      let ⟨j, hj⟩ := ramseyProp_zero_iff.1 (h ▸ Nat.sInf_mem (s := {n | RamseyProp f n}) ⟨1, h1⟩)
       h0 j hj
+    have := h1.ramseyNumber_le
     omega
 
 /-- With no colours the Ramsey number is `2`. -/
