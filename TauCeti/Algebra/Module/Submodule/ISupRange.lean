@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 import Mathlib.LinearAlgebra.Span.Basic
-import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 
 /-!
 # Modules spanned by the ranges of a family of linear maps
@@ -51,10 +51,6 @@ theorem exists_pow_smul_eq_zero_of_iSup_range (hg : ⨆ a, LinearMap.range (g a)
     obtain ⟨n, hn⟩ := hP a x
     exact ⟨n, by rw [← map_smul, hn, map_zero]⟩
   | zero => exact ⟨0, smul_zero _⟩
-  | add x y hx hy =>
-    obtain ⟨n, hn⟩ := hx
-    obtain ⟨n', hn'⟩ := hy
-    exact ⟨n + n', by rw [smul_add, pow_smul_eq_zero_of_le (by omega) hn,
-      pow_smul_eq_zero_of_le (by omega) hn', add_zero]⟩
+  | add x y hx hy => exact exists_pow_smul_add_eq_zero hx hy
 
 end TauCeti
