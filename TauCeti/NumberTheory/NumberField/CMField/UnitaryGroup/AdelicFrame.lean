@@ -110,6 +110,10 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
   `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
   u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_sum`: the Gram pairing as a double sum.
+* `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_forall_apply_eq_zero`,
+  `TauCeti.FramedHermitianSpace.forall_gramForm_eq_zero_iff_of_support`: orthogonality for the Gram
+  pairing read off the supports of the vectors.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -306,6 +310,23 @@ theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x 
 theorem isRefl_gramForm : V.gramForm.IsRefl := fun x y h ↦ by
   rw [← V.star_gramForm x y, h, star_zero]
 
+/-- The Gram pairing as a double sum over the entries of `J`. -/
+theorem gramForm_eq_sum (x y : ι → E) :
+    V.gramForm x y = ∑ r, ∑ r', star (x r) * (V.gram r r' * y r') := by
+  simp only [gramForm_apply, dotProduct, mulVec, Finset.mul_sum, Pi.star_apply]
+
+/-- If for every nonzero entry `J r r'` the coordinate `r` of `x` or the coordinate `r'` of `y`
+vanishes, then `x` and `y` are orthogonal. -/
+theorem gramForm_eq_zero_of_forall_apply_eq_zero {x y : ι → E}
+    (h : ∀ r r', V.gram r r' ≠ 0 → x r = 0 ∨ y r' = 0) : V.gramForm x y = 0 := by
+  rw [gramForm_eq_sum]
+  refine Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun r' _ ↦ ?_
+  by_cases h0 : V.gram r r' = 0
+  · rw [h0, zero_mul, mul_zero]
+  · rcases h r r' h0 with hx | hy
+    · rw [hx, star_zero, zero_mul]
+    · rw [hy, mul_zero, mul_zero]
+
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   have hd : V.gram.Nondegenerate :=
@@ -314,6 +335,33 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
+
+/-- **Orthogonality to the vectors supported on a set of coordinates.** Suppose `J` pairs the
+coordinates in `P` only with those in `Q`, and those outside `P` only with those outside `Q`. Then a
+vector is orthogonal to all vectors supported on `Q` exactly when it vanishes on `P`. -/
+theorem forall_gramForm_eq_zero_iff_of_support {P Q : Set ι}
+    (hPQ : ∀ r r', V.gram r r' ≠ 0 → (r ∈ P ↔ r' ∈ Q)) {γ : ι → E} :
+    (∀ z : ι → E, (∀ r ∉ Q, z r = 0) → V.gramForm γ z = 0) ↔ ∀ r ∈ P, γ r = 0 := by
+  classical
+  constructor
+  · intro h
+    -- The part of `γ` on `P` is orthogonal to every vector, so it vanishes.
+    have h0 : P.indicator γ = 0 := V.nondegenerate_gramForm.1 _ fun z ↦ by
+      -- Its pairing with `z` is the pairing of `γ` with the part of `z` on `Q`.
+      refine Eq.trans ?_ (h (Q.indicator z) (by simp +contextual))
+      rw [gramForm_eq_sum, gramForm_eq_sum]
+      refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
+      by_cases h0 : V.gram r r' = 0
+      · simp [h0]
+      · by_cases hr : r ∈ P
+        · simp [hr, (hPQ r r' h0).1 hr]
+        · simp [hr, mt (hPQ r r' h0).2 hr]
+    intro r hr
+    simpa [hr] using congrFun h0 r
+  · refine fun h z hz ↦ V.gramForm_eq_zero_of_forall_apply_eq_zero fun r r' h0 ↦ ?_
+    by_cases hr : r ∈ P
+    · exact .inl (h r hr)
+    · exact .inr (hz r' (mt (hPQ r r' h0).2 hr))
 
 /-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
 (`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
