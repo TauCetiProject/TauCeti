@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weight
 public import TauCeti.Combinatorics.PlanarMatching.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 public import Mathlib.Order.PiLex
@@ -27,9 +28,10 @@ over the arcs of `D` of the cups of the spin model of the Temperley–Lieb algeb
   determined by their values at the words that have `true` where an arc opens and `false` where it
   closes, and these values are arbitrary
   (`TauCeti.TemperleyLieb.bijective_sum_mul_matchingVector_openingWord`).
-* At `q = 1` the cup is the invariant tensor of `SL₂`, so the vector of every perfect matching,
-  planar or not, is fixed by the matrices of determinant one
-  (`TauCeti.TemperleyLieb.kroneckerPower_mulVec_matchingVector`).
+* At `q = 1` the cup is the invariant tensor of `SL₂`. A matrix `g` multiplies the vector of every
+  perfect matching, planar or not, by `det g ^ (k / 2)`
+  (`TauCeti.TemperleyLieb.kroneckerPower_mulVec_matchingVector`), so the matrices of determinant one
+  fix it (`TauCeti.TemperleyLieb.kroneckerPower_mulVec_matchingVector_of_det_eq_one`).
 
 ## Main definitions
 
@@ -55,11 +57,13 @@ variable {R : Type*} [CommRing R] {k : ℕ}
 /-- The vector of a perfect matching of `k` points in the `k`-th tensor power of `R²`: the product
 of the cups over the arcs. -/
 def matchingVector (q : Rˣ) (D : PerfectMatching (Fin k)) (s : Fin k → Bool) : R :=
-  ∏ i with i < D.val i, spinCup q (s i) (s (D.val i))
+  D.weight fun i j ↦ spinCup q (s i) (s j)
 
-/-- The definition of `matchingVector`. -/
+/-- The entry of the vector of a perfect matching at a word is the product of the cups over the
+arcs. -/
 theorem matchingVector_apply (q : Rˣ) (D : PerfectMatching (Fin k)) (s : Fin k → Bool) :
-    matchingVector q D s = ∏ i with i < D.val i, spinCup q (s i) (s (D.val i)) := (rfl)
+    matchingVector q D s = ∏ i with i < D.val i, spinCup q (s i) (s (D.val i)) := by
+  rw [matchingVector, PerfectMatching.weight_def, prod_filter]
 
 /-- The word of a perfect matching, with `true` at the points where an arc opens. -/
 def openingWord (D : PerfectMatching (Fin k)) (i : Fin k) : Bool := decide (i < D.val i)
@@ -108,10 +112,12 @@ theorem toLex_le_toLex_openingWord {q : Rˣ} {D : PerfectMatching (Fin k)} {s : 
   obtain ⟨hf, ht⟩ := Bool.lt_iff.1 hsi
   have hclose : D.val i < i := openingWord_eq_false_iff.1 hf
   have hopen : D.val i < D.val (D.val i) := by rwa [D.apply_apply]
-  refine h (prod_eq_zero (mem_filter.2 ⟨mem_univ (D.val i), hopen⟩) ?_)
+  refine h ((matchingVector_apply q D s).trans
+    (prod_eq_zero (mem_filter.2 ⟨mem_univ (D.val i), hopen⟩) ?_))
   rw [D.apply_apply, ht, ← hi _ hclose, openingWord_eq_true_iff.2 hopen, spinCup_self]
 
-/-- **The vectors of the planar matchings are unitriangular at the words of the planar matchings.**
+/-- **The vectors of the planar matchings are triangular at the words of the planar matchings**,
+with units on the diagonal.
 A linear combination of the vectors of the planar matchings is determined by its values at these
 words, and the values are arbitrary. -/
 theorem bijective_sum_mul_matchingVector_openingWord (q : Rˣ) :
@@ -161,16 +167,9 @@ theorem linearIndependent_matchingVector (q : Rˣ) :
 /-- A product over the points is a product over the arcs, one factor for each end. -/
 private theorem prod_eq_prod_openings {M : Type*} [CommMonoid M] (D : PerfectMatching (Fin k))
     (f : Fin k → M) : ∏ i, f i = ∏ i : {i // i < D.val i}, f i * f (D.val i) := by
-  rw [prod_mul_distrib, ← prod_filter_mul_prod_filter_not univ (fun i ↦ i < D.val i) f]
-  congr 1
-  · exact (prod_subtype _ (fun i ↦ by simp) f)
-  · rw [← prod_subtype (univ.filter fun i ↦ i < D.val i) (fun i ↦ by simp) fun i ↦ f (D.val i)]
-    refine prod_nbij' D.val D.val (fun i hi ↦ ?_) (fun i hi ↦ ?_) (fun i _ ↦ D.apply_apply i)
-      (fun i _ ↦ D.apply_apply i) fun i _ ↦ by rw [D.apply_apply]
-    · simp only [mem_filter, mem_univ, true_and, not_lt, D.apply_apply] at hi ⊢
-      exact hi.lt_of_ne (D.apply_ne i)
-    · simp only [mem_filter, mem_univ, true_and, not_lt, D.apply_apply] at hi ⊢
-      exact hi.le
+  refine (D.weight_apply_mul_apply f).symm.trans ?_
+  rw [PerfectMatching.weight_def, ← prod_filter]
+  exact prod_subtype _ (fun i ↦ by simp) _
 
 /-- The spins at the two ends of each arc of a perfect matching determine all spins. -/
 private theorem bijective_openings (D : PerfectMatching (Fin k)) :
@@ -185,11 +184,11 @@ private theorem bijective_openings (D : PerfectMatching (Fin k)) :
     funext ⟨i, hi⟩
     simp [hi, D.apply_apply, hi.not_gt]
 
-/-- The cup at `q = 1` is fixed by the matrices of determinant one. -/
-private theorem sum_mul_mul_spinCup_one {g : Matrix Bool Bool R} (hg : g.det = 1) (a b : Bool) :
-    ∑ p : Bool × Bool, g a p.1 * g b p.2 * spinCup 1 p.1 p.2 = spinCup 1 a b := by
-  have hdet : g false false * g true true - g false true * g true false = 1 := by
-    rw [← hg, ← Matrix.det_reindex_self finTwoEquiv.symm, Matrix.det_fin_two]
+/-- At `q = 1`, a matrix multiplies the cup by its determinant. -/
+private theorem sum_mul_mul_spinCup_one (g : Matrix Bool Bool R) (a b : Bool) :
+    ∑ p : Bool × Bool, g a p.1 * g b p.2 * spinCup 1 p.1 p.2 = g.det * spinCup 1 a b := by
+  have hdet : g false false * g true true - g false true * g true false = g.det := by
+    rw [← Matrix.det_reindex_self finTwoEquiv.symm g, Matrix.det_fin_two]
     rfl
   rw [Fintype.sum_prod_type]
   cases a <;> cases b <;>
@@ -197,21 +196,35 @@ private theorem sum_mul_mul_spinCup_one {g : Matrix Bool Bool R} (hg : g.det = 1
       spinCup_false_true, zero_add, add_zero] <;>
     first | linear_combination hdet | linear_combination -hdet | ring1
 
-/-- **The vectors of perfect matchings are invariants of `SL₂`.** At `q = 1`, the vector of every
-perfect matching of `k` points is fixed by the `k`-th Kronecker power of every matrix of determinant
-one. -/
-theorem kroneckerPower_mulVec_matchingVector {g : Matrix Bool Bool R} (hg : g.det = 1)
+/-- At `q = 1`, a matrix `g` acting on every factor of the `k`-th tensor power multiplies the vector
+of every perfect matching of `k` points by `det g ^ (k / 2)`, one factor for each arc. -/
+theorem kroneckerPower_mulVec_matchingVector (g : Matrix Bool Bool R)
     (D : PerfectMatching (Fin k)) :
-    (g.kroneckerPower (Fin k)).mulVec (matchingVector 1 D) = matchingVector 1 D := by
+    (g.kroneckerPower (Fin k)).mulVec (matchingVector 1 D) =
+      g.det ^ (k / 2) • matchingVector 1 D := by
   have harc (h : Fin k → R) : ∏ i with i < D.val i, h i = ∏ i : {i // i < D.val i}, h i :=
     prod_subtype _ (fun i ↦ by simp) h
+  have hdet : ∏ _i : {i // i < D.val i}, g.det = g.det ^ (k / 2) := by
+    refine (harc fun _ ↦ g.det).symm.trans ((prod_filter _ _).trans ?_)
+    refine (D.weight_def fun _ _ ↦ g.det).symm.trans ?_
+    rw [PerfectMatching.weight_const, Fintype.card_fin]
   funext s
   simp only [Matrix.mulVec, dotProduct, kroneckerPower_apply, matchingVector_apply, harc,
-    prod_eq_prod_openings D fun i ↦ g (s i) _, ← prod_mul_distrib]
+    Pi.smul_apply, smul_eq_mul, prod_eq_prod_openings D fun i ↦ g (s i) _, ← prod_mul_distrib]
   rw [(bijective_openings D).sum_comp fun f : {i // i < D.val i} → Bool × Bool ↦
     ∏ i : {i // i < D.val i}, g (s i) (f i).1 * g (s (D.val i)) (f i).2 * spinCup 1 (f i).1 (f i).2]
   rw [← Fintype.prod_sum fun (i : {i // i < D.val i}) (p : Bool × Bool) ↦
     g (s i) p.1 * g (s (D.val i)) p.2 * spinCup 1 p.1 p.2]
-  exact prod_congr rfl fun i _ ↦ sum_mul_mul_spinCup_one hg _ _
+  refine (prod_congr rfl fun (i : {i // i < D.val i}) _ ↦
+    sum_mul_mul_spinCup_one g (s i) (s (D.val i))).trans ?_
+  rw [prod_mul_distrib, hdet]
+
+/-- **The vectors of perfect matchings are invariants of `SL₂`.** At `q = 1`, the vector of every
+perfect matching of `k` points is fixed by the `k`-th Kronecker power of every matrix of determinant
+one. -/
+theorem kroneckerPower_mulVec_matchingVector_of_det_eq_one {g : Matrix Bool Bool R}
+    (hg : g.det = 1) (D : PerfectMatching (Fin k)) :
+    (g.kroneckerPower (Fin k)).mulVec (matchingVector 1 D) = matchingVector 1 D := by
+  rw [kroneckerPower_mulVec_matchingVector, hg, one_pow, one_smul]
 
 end TauCeti.TemperleyLieb
