@@ -14,9 +14,10 @@ public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
 For a real càdlàg path `x`, a time `t` and `ε`, the *occupation approximation*
 `TauCeti.heightApprox ε x t = ε⁻¹ Leb {s ∈ [0, t] | x s < inf_{[s,t]} x + ε}` measures the times
 `s ≤ t` at which the path is within `ε` of its future infimum `inf_{[s,t]} x`
-(`TauCeti.Cadlag.pathInf`). For a spectrally positive Lévy process of infinite variation, the
-height process `H_t` is its limit in probability as `ε → 0`: `H_t` measures the set of `s ≤ t`
-with `x (s-) < inf_{[s,t]} x`, the ancestors of `t` in the genealogy coded by the path.
+(`TauCeti.Cadlag.pathInf`). For a spectrally positive Lévy process of finite variation, the
+height `H_t = #{s ≤ t | x (s-) < inf_{[s,t]} x}` counts the jump-time ancestors of `t`. In the
+infinite-variation case there is no such formula, and the height process `H_t` is defined as the
+limit in probability of `heightApprox ε x t` as `ε → 0` (Duquesne–Le Gall (1.8)).
 
 This file proves the deterministic properties of the approximation, valid on every path:
 
