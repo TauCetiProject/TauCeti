@@ -33,6 +33,9 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.evalEval_eq_zero_iff_exists_eq_of_map_eq_prod`: if `Q(x, Y)` splits into linear
+  factors after an injective ring homomorphism `f`, its roots are the `y` with `f y` among the roots
+  of the factors.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
@@ -198,6 +201,18 @@ theorem aevalAeval_algHom_apply {R A B : Type*} [CommSemiring R] [CommSemiring A
   suffices h : aevalAeval (g x) (g y) = g.comp (aevalAeval x y) from DFunLike.congr_fun h p
   apply (aevalAevalEquiv R B).symm.injective
   simp [aevalAevalEquiv_symm_apply]
+
+/-- If a specialization `Q(x, Y)` becomes a product of linear factors `Y - r i` after applying an
+injective ring homomorphism `f` to a domain, then `Q(x, y) = 0` exactly when `f y` is one of the
+`r i`. -/
+theorem evalEval_eq_zero_iff_exists_eq_of_map_eq_prod {R S ι : Type*} [CommSemiring R] [CommRing S]
+    [IsDomain S] {f : R →+* S} (hf : Function.Injective f) {Q : R[X][Y]} {x : R} {s : Finset ι}
+    {r : ι → S}
+    (h : (Q.map (mapRingHom f)).map (evalRingHom (f x)) = ∏ i ∈ s, (X - C (r i))) (y : R) :
+    Q.evalEval x y = 0 ↔ ∃ i ∈ s, r i = f y := by
+  rw [← map_eq_zero_iff f hf, ← map_mapRingHom_evalEval, ← map_evalRingHom_eval, h, ← IsRoot.def,
+    isRoot_prod]
+  simp only [root_X_sub_C]
 
 /-- The bivariate-to-multivariate equivalence commutes with coefficient maps. -/
 @[simp]
