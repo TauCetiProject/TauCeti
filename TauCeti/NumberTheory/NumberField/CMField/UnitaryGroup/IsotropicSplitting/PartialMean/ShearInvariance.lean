@@ -27,10 +27,6 @@ unipotent radical. First `f⁺` agrees with the Fourier coefficient of `f` along
 at the block matrix `0 ⊕ T`. That coefficient is invariant under the rational unipotent elements of
 the splitting along `ι u` and under those supported on `U`, and together these are dense.
 
-The file is named after the *singular* partial means, which here means the shear invariant ones.
-This is not the usual notion of a singular form, one whose nondegenerate Fourier coefficients
-vanish: nothing is proved about the vanishing of coefficients.
-
 ## Main results
 
 * `TauCeti.IsotropicSplitting.partialMean_adelicCenter_mul_of_shearInvariant` and
