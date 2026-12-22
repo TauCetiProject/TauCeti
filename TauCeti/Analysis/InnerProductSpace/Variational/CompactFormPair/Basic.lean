@@ -145,11 +145,9 @@ theorem norm_inclusion_pos {u : V} (hu : u ≠ 0) : 0 < ‖P.inclusion u‖ :=
 include P in
 /-- **The target space of a compact form pair is separable**, since the range of the compact map
 `j` is separable and dense. -/
-theorem separableSpace : TopologicalSpace.SeparableSpace H := by
-  have h := (IsCompactOperator.isSeparable_range (f := (P.inclusion : V →ₗ[𝕜] H))
-    P.isCompactOperator).closure
-  rw [ContinuousLinearMap.coe_coe, P.denseRange.closure_range] at h
-  exact TopologicalSpace.isSeparable_univ_iff.1 h
+theorem separableSpace : TopologicalSpace.SeparableSpace H :=
+  IsCompactOperator.separableSpace_of_denseRange (f := (P.inclusion : V →ₗ[𝕜] H))
+    P.isCompactOperator P.denseRange
 
 /-! ### Constrained spheres -/
 

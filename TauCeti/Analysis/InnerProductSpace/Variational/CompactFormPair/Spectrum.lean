@@ -144,7 +144,8 @@ only finitely many of them lie below any bound. -/
 private theorem exists_pos_le_norm_sub (z : 𝕜) :
     ∃ δ > 0, ∀ k, (lam k : 𝕜) ≠ z → δ ≤ ‖z - lam k‖ := by
   have : Northcott fun k ↦ ‖z - lam k‖ := ⟨fun t ↦
-    (finite_setOf_eigenvalue_le (by simpa only [hb] using b.orthonormal) heq (re z + t)).subset
+    (finite_setOf_eigenvalue_le (linearIndependent_of_orthonormal_inclusion (P := P)
+      (by simpa only [hb] using b.orthonormal)) heq (re z + t)).subset
       fun k (hk : ‖z - lam k‖ ≤ t) ↦ by
         have h := (abs_re_le_norm (z - lam k)).trans hk
         rw [map_sub, ofReal_re] at h

@@ -48,11 +48,11 @@ says that every `uₙ` is such a minimizer.
 In finite dimension the `dim H` orthonormal vectors `j uᵢ` form a basis
 (`TauCeti.CompactFormPair.IsSuccessiveMinima.orthonormalBasis`).
 
-Together these give the ordered eigenbasis
-(`TauCeti.CompactFormPair.exists_ordered_eigenbasis` and
-`TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin`), which discharges the eigenbasis hypothesis
-of Courant–Fischer: the successive minima are the min–max values
-(`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`, for `ℕ`-indexed families).
+Together these give the ordered eigenbasis: `TauCeti.CompactFormPair.exists_ordered_eigenbasis`
+when `H` is infinite dimensional and `TauCeti.CompactFormPair.exists_ordered_eigenbasis_fin` when it
+is finite dimensional. The first, indexed by `ℕ`, discharges the eigenbasis hypothesis of
+Courant–Fischer: the successive minima are the min–max values
+(`TauCeti.CompactFormPair.IsSuccessiveMinima.energy_eq_rayleighMinMax`).
 
 ## References
 
@@ -321,7 +321,8 @@ include hu
 
 /-- **The successive minima tend to `+∞`.** -/
 theorem tendsto_energy_atTop : Tendsto (fun n ↦ P.energy (u n)) atTop atTop :=
-  Nat.cofinite_eq_atTop ▸ tendsto_eigenvalue_cofinite_atTop hu.orthonormal hu.mem_formEigenspace
+  Nat.cofinite_eq_atTop ▸ tendsto_eigenvalue_cofinite_atTop
+    (linearIndependent_of_orthonormal_inclusion hu.orthonormal) hu.mem_formEigenspace
 
 /-- A form-domain vector `v` with `j v` orthogonal to every `j uₙ` is zero. -/
 theorem eq_zero_of_forall_inner_eq_zero {v : V}

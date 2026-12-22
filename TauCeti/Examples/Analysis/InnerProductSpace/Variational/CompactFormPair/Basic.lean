@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
-import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
+public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Constructions
+public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
@@ -14,10 +14,11 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 /-!
 # Checks for compact form pairs and the restricted Euler–Lagrange equation
 
-* **The pairs `(id, a)` on `𝕜²`.** For a Hermitian form `a` on `𝕜²` with
-  `‖u‖² ≤ re a(u, u) + ω ‖u‖²`, `TauCeti.CompactFormPairExamples.idPair` is the compact form pair
-  with `V = H = 𝕜²` and `j = id`; it is shared with the checks of
-  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.Form.Kernel`.
+* **The diagonal pairs on `𝕜ⁿ`.** For real `d₀, …, d_{n-1}`,
+  `TauCeti.CompactFormPairExamples.diagPair d` is the compact form pair with `V = H = 𝕜ⁿ`, `j = id`
+  and form `diag(d₀, …, d_{n-1})`; it is shared with the checks of
+  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.Form.Kernel` and
+  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Multiplicity`.
 * **Non-examples of compact form pairs.** The identity of `ℓ²(ℕ, 𝕜)` is not compact
   (`TauCeti.CompactFormPairExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
   does not have dense range (`TauCeti.CompactFormPairExamples.not_denseRange_zero`), and neither
@@ -47,38 +48,21 @@ open VariationalExamples
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-! ### The pairs `(id, a)` on `𝕜²` -/
+/-! ### The diagonal pairs on `𝕜ⁿ` -/
 
-/-- The compact form pair on `𝕜²` with `j = id`, for a Hermitian form `a` with
-`‖u‖² ≤ re a(u, u) + ω ‖u‖²`. -/
-def idPair (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-    (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ)
-    (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2) :
-    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) where
-  inclusion := ContinuousLinearMap.id 𝕜 _
-  injective := Function.injective_id
-  denseRange := Function.Surjective.denseRange Function.surjective_id
-  isCompactOperator := (isCompactOperator_id_iff_finiteDimensional (𝕜 := 𝕜)).2 inferInstance
-  form := a
-  hermitian := ha
-  exists_shifted_coercive := ⟨1, one_pos, ω, fun u ↦ by simpa using hω u⟩
+/-- The compact form pair on `𝕜ⁿ` with `j = id` and the diagonal form `diag(d₀, …, d_{n-1})`. -/
+def diagPair {n : ℕ} (d : Fin n → ℝ) :
+    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin n)) :=
+  .ofFiniteDimensional (diagForm d) (diagForm_hermitian d)
 
-section idPair
-
-variable (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-  (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ) (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2)
-
-/-- The inclusion of `idPair` is the identity. -/
 @[simp]
-theorem idPair_inclusion : (idPair a ha ω hω).inclusion = ContinuousLinearMap.id 𝕜 _ :=
-  (rfl)
+theorem diagPair_inclusion {n : ℕ} (d : Fin n → ℝ) :
+    (diagPair (𝕜 := 𝕜) d).inclusion = ContinuousLinearMap.id 𝕜 _ :=
+  CompactFormPair.ofFiniteDimensional_inclusion _ _
 
-/-- The form of `idPair a` is `a`. -/
 @[simp]
-theorem idPair_form : (idPair a ha ω hω).form = a :=
-  (rfl)
-
-end idPair
+theorem diagPair_form {n : ℕ} (d : Fin n → ℝ) : (diagPair (𝕜 := 𝕜) d).form = diagForm d :=
+  CompactFormPair.ofFiniteDimensional_form _ _
 
 /-! ### Non-examples -/
 
@@ -120,17 +104,14 @@ theorem not_denseRange_toSpanSingleton_single :
 
 /-! ### The pair `(id, diag(1, 2))` on `𝕜²` -/
 
-/-- The compact form pair `(id, diag(1, 2))` on `𝕜²`, with shift `ω = 0`. -/
+/-- The compact form pair `(id, diag(1, 2))` on `𝕜²`. -/
 def diagOneTwoPair : CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair (diagForm ![1, 2]) (diagForm_hermitian _) 0 fun u ↦ by
-    rw [re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
+  diagPair ![1, 2]
 
 /-- The energy of `diag(1, 2)` is `|u₀|² + 2 |u₁|²`. -/
 theorem energy_diagOneTwoPair (u : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneTwoPair.energy u = ‖u 0‖ ^ 2 + 2 * ‖u 1‖ ^ 2 := by
-  rw [CompactFormPair.energy_def, diagOneTwoPair, idPair_form, re_diagForm_self]
+  rw [CompactFormPair.energy_def, diagOneTwoPair, diagPair_form, re_diagForm_self]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
 
 /-- The coordinate vector `e₀` of `𝕜²`. -/
@@ -149,7 +130,7 @@ theorem isMinOn_energy_e_zero :
     IsMinOn (diagOneTwoPair (𝕜 := 𝕜)).energy ((diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤) e₀ := by
   refine isMinOn_iff.2 fun u hu ↦ ?_
   have h1 := (CompactFormPair.mem_unitConstraint.1 hu).2
-  simp only [diagOneTwoPair, idPair_inclusion, ContinuousLinearMap.id_apply] at h1
+  simp only [diagOneTwoPair, diagPair_inclusion, ContinuousLinearMap.id_apply] at h1
   have hn := EuclideanSpace.norm_sq_eq u
   rw [Fin.sum_univ_two, h1] at hn
   have he₀ : (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ = 1 := by simp [energy_diagOneTwoPair]
@@ -189,7 +170,7 @@ theorem energy_invSqrtTwoVec : (diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwo
 theorem invSqrtTwoVec_mem_unitConstraint : (invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2)) ∈
     (diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤ := by
   refine CompactFormPair.mem_unitConstraint.2 ⟨Submodule.mem_top, ?_⟩
-  simp only [diagOneTwoPair, idPair_inclusion, ContinuousLinearMap.id_apply]
+  simp only [diagOneTwoPair, diagPair_inclusion, ContinuousLinearMap.id_apply]
   refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, norm_invSqrtTwoVec_apply_sq,
     norm_invSqrtTwoVec_apply_sq]
@@ -214,7 +195,7 @@ theorem form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner :
         ⟪(diagOneTwoPair (𝕜 := 𝕜)).inclusion invSqrtTwoVec,
           (diagOneTwoPair (𝕜 := 𝕜)).inclusion e₁⟫_𝕜 := by
   rw [energy_invSqrtTwoVec]
-  simp only [diagOneTwoPair, idPair_form, idPair_inclusion, ContinuousLinearMap.id_apply,
+  simp only [diagOneTwoPair, diagPair_form, diagPair_inclusion, ContinuousLinearMap.id_apply,
     diagForm_apply, EuclideanSpace.inner_single_right, invSqrtTwoVec_apply, RCLike.conj_ofReal]
   have he0 : (e₁ : EuclideanSpace 𝕜 (Fin 2)) 0 = 0 := by simp [e₁]
   have he1 : (e₁ : EuclideanSpace 𝕜 (Fin 2)) 1 = 1 := by simp [e₁]

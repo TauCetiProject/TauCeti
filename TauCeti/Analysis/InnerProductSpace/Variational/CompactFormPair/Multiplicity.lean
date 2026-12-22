@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Constructions
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
@@ -35,13 +34,14 @@ eigenvalues.
 
 Let `𝕜 = ℝ` and let `α` be a shift for which `a_α(u, v) = a(u, v) + α ⟪j u, j v⟫` is coercive. The
 solution operator `S = IsCoercive.formSolutionOperator` of `a_α` and `j` is the compact self-adjoint
-operator of `H` whose eigenbases are given by
-`IsCoercive.exists_hilbertBasis_forall_apply_eq_smul_inner`. Its eigenspace at `(μ + α)⁻¹` is the
+operator of `H` that solves `a_α(w, v) = ⟪x, j v⟫`. Its eigenspace at `(μ + α)⁻¹` is the
 image under `j` of the variational eigenspace at `μ`
 (`TauCeti.CompactFormPair.eigenspace_formSolutionOperator_shift`). So the eigenvalues `κ` of `S` in
 any of its eigenbases are the numbers `(λ k + α)⁻¹`, up to reindexing and an orthonormal change of
 basis inside each block of equal eigenvalues
-(`TauCeti.CompactFormPair.exists_equiv_add_eq_inv_eigenvalue_formSolutionOperator`).
+(`TauCeti.CompactFormPair.exists_equiv_add_eq_inv_eigenvalue_formSolutionOperator`). One eigenbasis
+of `S` is that of `IsCoercive.exists_hilbertBasis_forall_apply_eq_smul_inner`, where the number
+`kappa x` is the eigenvalue of the form `a_α`, so that `S` acts on `b x` by `(kappa x)⁻¹`.
 
 ## References
 
@@ -60,21 +60,18 @@ namespace CompactFormPair
 variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- Shifting the form of a compact form pair by `α` shifts its eigenvalues by `α`: the eigenspace
-of the shifted pair at `μ` is the eigenspace of the pair at `μ - α`. -/
-@[simp]
-theorem formEigenspace_shift (P : CompactFormPair 𝕜 V H) (α mu : ℝ) :
-    (P.shift α).formEigenspace mu = P.formEigenspace (mu - α) := by
-  ext u
-  simp only [mem_formEigenspace, shift_form_apply, shift_inclusion, ofReal_sub, sub_mul,
-    eq_sub_iff_add_eq]
-
 /-! ### Exhaustion of the eigenspaces -/
 
 section Eigenbasis
 
 variable {P : CompactFormPair 𝕜 V H} {ι : Type*} {b : HilbertBasis ι 𝕜 H} {u : ι → V} {lam : ι → ℝ}
   (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
+
+include hb in
+/-- The vectors of `V` that `j` maps to a Hilbert basis are linearly independent. -/
+private theorem linearIndependent_of_hilbertBasis : LinearIndependent 𝕜 u :=
+  linearIndependent_of_orthonormal_inclusion (P := P) (by simpa only [hb] using b.orthonormal)
+
 include hb heq
 
 /-- **The variational eigenspaces are exhausted by an eigenbasis**: the eigenspace at `μ` is the
@@ -82,7 +79,7 @@ span of the vectors `u k` of the eigenbasis with eigenvalue `λ k = μ`. -/
 theorem formEigenspace_eq_span (mu : ℝ) :
     P.formEigenspace mu = span 𝕜 (u '' {k | lam k = mu}) := by
   refine le_antisymm (fun w hw ↦ ?_) (span_le.2 ?_)
-  · have hS := finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu
+  · have hS := finite_setOf_eigenvalue_eq (linearIndependent_of_hilbertBasis hb) heq mu
     -- The coordinates of `j w` vanish off the eigenvalue `μ`.
     have hj : P.inclusion w ∈ span 𝕜 (b '' {k | lam k = mu}) :=
       (b.mem_span_image_iff hS).2 fun k hk ↦ by
@@ -119,7 +116,7 @@ theorem setOf_formEigenspace_ne_bot_eq_range : {mu | P.formEigenspace mu ≠ ⊥
   ext mu
   rw [mem_ofPred_eq, ne_eq, ← Submodule.finrank_eq_zero (R := 𝕜),
     finrank_formEigenspace_eq_ncard hb heq, ncard_eq_zero
-      (finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu),
+      (finite_setOf_eigenvalue_eq (linearIndependent_of_hilbertBasis hb) heq mu),
     ← ne_eq, ne_empty_iff_nonempty]
   simp only [Set.Nonempty, mem_ofPred_eq, mem_range]
 
@@ -133,13 +130,11 @@ theorem exists_equiv_eigenvalue_eq {ι' : Type*} {b' : HilbertBasis ι' 𝕜 H} 
     ∃ e : ι ≃ ι', ∀ k, lam' (e k) = lam k := by
   have h (mu : ℝ) : Nonempty ({k // lam k = mu} ≃ {k // lam' k = mu}) := by
     have : Finite {k // lam k = mu} :=
-      finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu
+      (finite_setOf_eigenvalue_eq (linearIndependent_of_hilbertBasis hb) heq mu).to_subtype
     have : Finite {k // lam' k = mu} :=
-      finite_setOf_eigenvalue_eq (by simpa only [hb'] using b'.orthonormal) heq' mu
-    refine Finite.card_eq.1 ?_
-    have h1 := finrank_formEigenspace_eq_ncard hb heq mu
-    rw [finrank_formEigenspace_eq_ncard hb' heq' mu] at h1
-    exact h1.symm
+      (finite_setOf_eigenvalue_eq (linearIndependent_of_hilbertBasis hb') heq' mu).to_subtype
+    rw [← Finite.card_eq, ← ncard_ofPred, ← ncard_ofPred, ← finrank_formEigenspace_eq_ncard hb heq,
+      finrank_formEigenspace_eq_ncard hb' heq']
   exact ⟨Equiv.ofFiberEquiv fun mu ↦ (h mu).some, Equiv.ofFiberEquiv_map _⟩
 
 end Eigenbasis
@@ -191,10 +186,9 @@ theorem eigenspace_formSolutionOperator_shift (mu : ℝ) :
 /-- **Comparison with the solution operator**: let `𝕜 = ℝ` and let the shifted form
 `a_α = a + α ⟪j ·, j ·⟫` be coercive. Let `b` be an eigenbasis of the pair, with eigenvalues `λ k`,
 and let `b'` be any Hilbert basis of eigenvectors of the solution operator of `a_α` and `j`, with
-eigenvalues `κ i`; such bases are given by
-`IsCoercive.exists_hilbertBasis_forall_apply_eq_smul_inner`. Then, up to a bijection `e` of the
-index types, `λ k + α = κ⁻¹`, and for every `μ` the vectors of `b` with `λ k = μ` and the vectors of
-`b'` with `κ i = (μ + α)⁻¹` are orthonormal bases of the same subspace. -/
+eigenvalues `κ i`. Then, up to a bijection `e` of the index types, `λ k + α = κ⁻¹`, and for every
+`μ` the vectors of `b` with `λ k = μ` and the vectors of `b'` with `κ i = (μ + α)⁻¹` are orthonormal
+bases of the same subspace. -/
 theorem exists_equiv_add_eq_inv_eigenvalue_formSolutionOperator {ι ι' : Type*}
     {b : HilbertBasis ι ℝ H} {u : ι → V} {lam : ι → ℝ} (hb : ∀ k, P.inclusion (u k) = b k)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {b' : HilbertBasis ι' ℝ H} {kappa : ι' → ℝ}

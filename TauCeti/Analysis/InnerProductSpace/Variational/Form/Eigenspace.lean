@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
+public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Constructions
 import Mathlib.Order.Northcott
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
@@ -23,6 +23,8 @@ bounded Hermitian form `a` on `V` with `c ‖u‖² ≤ re a(u, u) + ω ‖j u�
 the weak solutions of the eigenvalue problem `A u = λ u` of the operator of `a`. This file proves
 the properties of these spaces that need no successive minimization:
 
+* shifting the form by `α` shifts the eigenvalues by `α`
+  (`TauCeti.CompactFormPair.formEigenspace_shift`);
 * every variational eigenspace is finite dimensional
   (`TauCeti.CompactFormPair.finiteDimensional_formEigenspace`): on it the shifted bound reads
   `c ‖u‖² ≤ (λ + ω) ‖j u‖²`, so `j` is bounded below there, and a compact operator bounded below
@@ -34,8 +36,8 @@ the properties of these spaces that need no successive minimization:
   (`TauCeti.CompactFormPair.finite_setOf_formEigenspace_ne_bot_le`): normalized eigenvectors of
   distinct eigenvalues below `M` form a bounded family in `V` whose images are orthonormal in `H`,
   and a compact operator maps no infinite such family to an orthonormal family. Since
-  eigenspaces are also finite dimensional, a family of variational eigenvectors with orthonormal
-  images has only finitely many members of each eigenvalue
+  eigenspaces are also finite dimensional, a linearly independent family of variational
+  eigenvectors has only finitely many members of each eigenvalue
   (`TauCeti.CompactFormPair.finite_setOf_eigenvalue_eq`) and of eigenvalue at most `t`
   (`TauCeti.CompactFormPair.finite_setOf_eigenvalue_le`), and their eigenvalues tend to `+∞`
   along the cofinite filter (`TauCeti.CompactFormPair.tendsto_eigenvalue_cofinite_atTop`).
@@ -79,6 +81,15 @@ theorem mem_formEigenspace :
     u ∈ P.formEigenspace lam ↔
       ∀ v, P.form u v = (lam : 𝕜) * inner 𝕜 (P.inclusion u) (P.inclusion v) :=
   Iff.rfl
+
+/-- Shifting the form of a compact form pair by `α` shifts its eigenvalues by `α`: the eigenspace
+of the shifted pair at `μ` is the eigenspace of the pair at `μ - α`. -/
+@[simp]
+theorem formEigenspace_shift (P : CompactFormPair 𝕜 V H) (α mu : ℝ) :
+    (P.shift α).formEigenspace mu = P.formEigenspace (mu - α) := by
+  ext u
+  simp only [mem_formEigenspace, shift_form_apply, shift_inclusion, ofReal_sub, sub_mul,
+    eq_sub_iff_add_eq]
 
 /-- On a variational eigenspace the energy is `q(u) = λ ‖j u‖²`. -/
 theorem energy_eq_of_mem_formEigenspace (hu : u ∈ P.formEigenspace lam) :
@@ -166,35 +177,38 @@ theorem finite_setOf_formEigenspace_ne_bot_le (M : ℝ) :
   simp only [norm_one, le_refl, Set.ofPred_true] at hfin
   exact Set.finite_coe_iff.1 (Set.finite_univ_iff.1 hfin)
 
-/-- **Each eigenvalue occurs finitely often.** For variational eigenvectors `uₖ` with orthonormal
-images `j uₖ` and eigenvalues `λₖ`, only finitely many indices `k` have `λₖ = μ`, since the
-eigenspace at `μ` is finite dimensional. -/
+/-- A family in `V` whose images `j uₖ` are orthonormal is linearly independent. -/
+theorem linearIndependent_of_orthonormal_inclusion {ι : Type*} {u : ι → V}
+    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) : LinearIndependent 𝕜 u :=
+  .of_comp (P.inclusion : V →ₗ[𝕜] H) hu.linearIndependent
+
+/-- **Each eigenvalue occurs finitely often.** For linearly independent variational eigenvectors
+`uₖ` with eigenvalues `λₖ`, only finitely many indices `k` have `λₖ = μ`, since the eigenspace at
+`μ` is finite dimensional. -/
 theorem finite_setOf_eigenvalue_eq {ι : Type*} {u : ι → V} {lam : ι → ℝ}
-    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
-    (μ : ℝ) : {k | lam k = μ}.Finite := by
-  have hli : LinearIndependent 𝕜 u :=
-    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) hu.linearIndependent
+    (hu : LinearIndependent 𝕜 u) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (μ : ℝ) :
+    {k | lam k = μ}.Finite := by
   let w : {k | lam k = μ} → P.formEigenspace μ := fun k ↦ ⟨u k, by
     have h := heq k.val
     rwa [show lam k.val = μ from k.property] at h⟩
   have hw : LinearIndependent 𝕜 w :=
-    LinearIndependent.of_comp (P.formEigenspace μ).subtype (hli.comp _ Subtype.val_injective)
+    LinearIndependent.of_comp (P.formEigenspace μ).subtype (hu.comp _ Subtype.val_injective)
   exact Set.finite_coe_iff.1 hw.finite
 
-/-- **Finite multiplicities.** For variational eigenvectors `uₖ` with orthonormal images `j uₖ`
-and eigenvalues `λₖ`, only finitely many indices `k` have `λₖ ≤ t`. -/
+/-- **Finite multiplicities.** For linearly independent variational eigenvectors `uₖ` with
+eigenvalues `λₖ`, only finitely many indices `k` have `λₖ ≤ t`. -/
 theorem finite_setOf_eigenvalue_le {ι : Type*} {u : ι → V} {lam : ι → ℝ}
-    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
-    (t : ℝ) : {k | lam k ≤ t}.Finite := by
+    (hu : LinearIndependent 𝕜 u) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (t : ℝ) :
+    {k | lam k ≤ t}.Finite := by
   refine ((P.finite_setOf_formEigenspace_ne_bot_le t).biUnion fun μ _ ↦
     finite_setOf_eigenvalue_eq hu heq μ).subset
     fun k hk ↦ Set.mem_biUnion (x := lam k) ⟨fun h ↦ ?_, hk⟩ rfl
-  exact hu.ne_zero k (by simp [(Submodule.eq_bot_iff _).1 h (u k) (heq k)])
+  exact hu.ne_zero k ((Submodule.eq_bot_iff _).1 h (u k) (heq k))
 
-/-- **Eigenvalues tend to `+∞`.** For variational eigenvectors `uₖ` with orthonormal images `j uₖ`
-and eigenvalues `λₖ`, the eigenvalues tend to `+∞` along the cofinite filter. -/
+/-- **Eigenvalues tend to `+∞`.** For linearly independent variational eigenvectors `uₖ` with
+eigenvalues `λₖ`, the eigenvalues tend to `+∞` along the cofinite filter. -/
 theorem tendsto_eigenvalue_cofinite_atTop {ι : Type*} {u : ι → V} {lam : ι → ℝ}
-    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) :
+    (hu : LinearIndependent 𝕜 u) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) :
     Tendsto lam cofinite atTop :=
   (northcott_iff_tendsto lam).1 ⟨finite_setOf_eigenvalue_le hu heq⟩
 

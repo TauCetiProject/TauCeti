@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Multiplicity
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SuccessiveMinima
-public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
+public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair.Sum
 
 /-!
 # Checks for the ordered eigenbasis in finite dimension
 
-For real `d₀, …, d_{n-1}`, `TauCeti.CompactFormPairExamples.diagPair d` is the compact form pair on
-`𝕜ⁿ` with `j = id` and form `a = diag(d₀, …, d_{n-1})`
-(`TauCeti.VariationalExamples.diagForm`). The coordinate vector `eᵢ` is a variational
-eigenvector with eigenvalue `dᵢ`, and the coordinate vectors, listed so that the `dᵢ` are
-nondecreasing, are successive Rayleigh minimizers
+For real `d₀, …, d_{n-1}`, let `TauCeti.CompactFormPairExamples.diagPair d` be the compact form pair
+on `𝕜ⁿ` with `j = id` and form `a = diag(d₀, …, d_{n-1})`. The coordinate vector `eᵢ` is a
+variational eigenvector with eigenvalue `dᵢ`, and the coordinate vectors, listed so that the `dᵢ`
+are nondecreasing, are successive Rayleigh minimizers
 (`TauCeti.CompactFormPairExamples.isSuccessiveMinima_diagPair`).
 
 * `diag(1, 1, 3)` on `𝕜³` (`TauCeti.CompactFormPairExamples.diagPair_one_one_three`): the
@@ -39,20 +38,6 @@ open scoped ComplexConjugate InnerProductSpace
 namespace TauCeti.CompactFormPairExamples
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
-
-/-- The compact form pair on `𝕜ⁿ` with `j = id` and the diagonal form `diag(d₀, …, d_{n-1})`. -/
-def diagPair (d : Fin n → ℝ) :
-    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin n)) (EuclideanSpace 𝕜 (Fin n)) :=
-  .ofFiniteDimensional (diagForm d) (diagForm_hermitian d)
-
-@[simp]
-theorem diagPair_inclusion (d : Fin n → ℝ) :
-    (diagPair (𝕜 := 𝕜) d).inclusion = ContinuousLinearMap.id 𝕜 _ :=
-  CompactFormPair.ofFiniteDimensional_inclusion _ _
-
-@[simp]
-theorem diagPair_form (d : Fin n → ℝ) : (diagPair (𝕜 := 𝕜) d).form = diagForm d :=
-  CompactFormPair.ofFiniteDimensional_form _ _
 
 /-- The coordinate vector `eᵢ` is a variational eigenvector with eigenvalue `dᵢ`. -/
 theorem single_mem_formEigenspace_diagPair (d : Fin n → ℝ) (i : Fin n) :
