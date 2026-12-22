@@ -71,6 +71,22 @@ variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Comple
   {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℕ m₀}
   {f : E → ℝ} {K : ℝ≥0} {η : ℕ → ℝ} {σ : ℝ} {x g : ℕ → Ω → E}
 
+/-- The Robbins–Siegmund theorem with deterministic nonnegative summable `a` and `β`: almost
+surely `∑ n, ζ n ω < ∞` and `V n ω` converges. -/
+private theorem ae_summable_and_tendsto_of_robbinsSiegmund_of_summable {V ζ : ℕ → Ω → ℝ}
+    {a β : ℕ → ℝ} (hV : StronglyAdapted ℱ V) (hζ : StronglyAdapted ℱ ζ)
+    (hV0 : ∀ n ω, 0 ≤ V n ω) (hζ0 : ∀ n ω, 0 ≤ ζ n ω) (hVi : ∀ n, Integrable (V n) P)
+    (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a) (hβ0 : ∀ n, 0 ≤ β n) (hβ : Summable β)
+    (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n - ζ n ω) :
+    ∀ᵐ ω ∂P, Summable (ζ · ω) ∧ ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
+  filter_upwards [hV.ae_summable_of_robbinsSiegmund (a := fun n _ ↦ a n) (β := fun n _ ↦ β n)
+      (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ stronglyMeasurable_const) hζ hV0
+      (fun n _ ↦ ha0 n) (fun n _ ↦ hβ0 n) hζ0 hVi hrec,
+    hV.ae_tendsto_of_robbinsSiegmund (a := fun n _ ↦ a n) (β := fun n _ ↦ β n)
+      (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ stronglyMeasurable_const) hζ hV0
+      (fun n _ ↦ ha0 n) (fun n _ ↦ hβ0 n) hζ0 hVi hrec] with ω hs ht
+  exact ⟨hs ha hβ, ht ha hβ⟩
+
 namespace IsSGD
 
 /-! ### Nonconvex smooth functions -/
@@ -111,14 +127,10 @@ private theorem ae_summable_and_tendsto_of_lipschitzSmooth (h : IsSGD ℱ P f η
   have hVi (n : ℕ) : Integrable (V n) P :=
     (h.integrable_apply_iterate hf hx n).sub (integrable_const m)
   have hζ0 (n : ℕ) (ω : Ω) : 0 ≤ ζ n ω := mul_nonneg (hη n) (sq_nonneg _)
-  filter_upwards [hV.ae_summable_of_robbinsSiegmund (fun _ ↦ stronglyMeasurable_const)
-      (fun _ ↦ stronglyMeasurable_const) hζ hV0 (fun n _ ↦ by positivity)
-      (fun n _ ↦ by positivity) hζ0 hVi hrec,
-    hV.ae_tendsto_of_robbinsSiegmund (fun _ ↦ stronglyMeasurable_const)
-      (fun _ ↦ stronglyMeasurable_const) hζ hV0 (fun n _ ↦ by positivity)
-      (fun n _ ↦ by positivity) hζ0 hVi hrec, ae_all_iff.2 h.unbiased] with ω hs ht hu
-  obtain ⟨l, hl⟩ := ht ha hβ
-  exact ⟨(hs ha hβ).congr fun n ↦ by simp only [hζdef, hu n],
+  filter_upwards [ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hV hζ hV0 hζ0 hVi
+      (fun n ↦ by positivity) ha (fun n ↦ by positivity) hβ hrec,
+    ae_all_iff.2 h.unbiased] with ω ⟨hs, l, hl⟩ hu
+  exact ⟨hs.congr fun n ↦ by simp only [hζdef, hu n],
     ⟨l + m, by simpa only [hVdef, sub_add_cancel] using hl.add_const m⟩⟩
 
 /-- **Summable descent for nonconvex smooth functions.** Let `f` be `K`-smooth and bounded below,
@@ -200,14 +212,9 @@ private theorem ae_summable_and_tendsto_of_convex (h : IsSGD ℱ P f η σ x g)
     ((h.memLp_iterate hx n).sub (memLp_const xstar)).integrable_norm_pow two_ne_zero
   have hζ0 (n : ℕ) (ω : Ω) : 0 ≤ ζ n ω :=
     mul_nonneg zero_le_two (mul_nonneg (hη n) (sub_nonneg.2 (hmin _)))
-  filter_upwards [hV.ae_summable_of_robbinsSiegmund (fun _ ↦ stronglyMeasurable_const)
-      (fun _ ↦ stronglyMeasurable_const) hζ hV0 (fun n _ ↦ by positivity)
-      (fun n _ ↦ by positivity) hζ0 hVi hrec,
-    hV.ae_tendsto_of_robbinsSiegmund (fun _ ↦ stronglyMeasurable_const)
-      (fun _ ↦ stronglyMeasurable_const) hζ hV0 (fun n _ ↦ by positivity)
-      (fun n _ ↦ by positivity) hζ0 hVi hrec] with ω hs ht
-  obtain ⟨l, hl⟩ := ht ha hβ
-  refine ⟨(summable_mul_left_iff two_ne_zero).1 (hs ha hβ), ⟨√l, ?_⟩⟩
+  filter_upwards [ae_summable_and_tendsto_of_robbinsSiegmund_of_summable hV hζ hV0 hζ0 hVi
+    (fun n ↦ by positivity) ha (fun n ↦ by positivity) hβ hrec] with ω ⟨hs, l, hl⟩
+  refine ⟨(summable_mul_left_iff two_ne_zero).1 hs, ⟨√l, ?_⟩⟩
   simpa only [hVdef, Real.sqrt_sq (norm_nonneg _)] using hl.sqrt
 
 /-- **Summable step-size-weighted optimality gaps for convex smooth functions.** Let `f` be
@@ -253,7 +260,8 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
   -- `f xstar` is a cluster point of `f (x n ω)`.
   have hcl : MapClusterPt (f xstar) atTop (f ∘ fun n ↦ x n ω) :=
     Metric.nhds_basis_ball.mapClusterPt_iff_frequently.2 fun ε hε ↦
-      (Nat.cofinite_eq_atTop ▸ hs.frequently_abs_lt_of_mul hdiv hε).mono fun _ hn ↦ hn
+      (Nat.cofinite_eq_atTop ▸ hs.frequently_abs_lt_of_mul hdiv hε).mono fun _ hn ↦ by
+        rwa [Function.comp_apply, Metric.mem_ball, Real.dist_eq]
   -- The iterates are bounded, so it lifts to a cluster point `z` of the iterates, which is a
   -- minimizer; the iterates converge to it.
   obtain ⟨l, hl⟩ := hdist
