@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -68,6 +69,10 @@ under pushforward (`TauCeti.map_mulVec_addHaar_eq_smul`). The corresponding chan
 variables for nonnegative integrals is `TauCeti.lintegral_eq_norm_det_sq_mul_lintegral_mulVec`.
 These formulas adapt the change of variables in grh-lean,
 `src/Lib/General/Analysis/GaussianIntegral.lean`.
+More generally, a complex-linear map `L` of a finite-dimensional complex normed space multiplies
+every additive Haar measure by `|det L|²` (`MeasureTheory.Measure.addHaar_image_complexLinearMap`),
+and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` times the measure
+(`MeasureTheory.Measure.map_complexLinearMap_addHaar_eq_smul_addHaar`).
 
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
@@ -153,6 +158,29 @@ end ComplexMatrix
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+section ComplexLinear
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- A complex-linear map `L` multiplies additive Haar measure by `|det L|²`. -/
+theorem addHaar_image_complexLinearMap (L : E →ₗ[ℂ] E) (s : Set E) :
+    μ (L '' s) = ENNReal.ofReal (Complex.normSq L.det) * μ s := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  have h := addHaar_image_linearMap μ (L.restrictScalars ℝ) s
+  rwa [LinearMap.abs_det_restrictScalars_eq_normSq] at h
+
+/-- The pushforward of additive Haar measure under a complex-linear map `L` with nonzero determinant
+is `|det L|⁻² • μ`. -/
+theorem map_complexLinearMap_addHaar_eq_smul_addHaar {L : E →ₗ[ℂ] E} (hL : L.det ≠ 0) :
+    μ.map L = ENNReal.ofReal (Complex.normSq L.det)⁻¹ • μ := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  have h := map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
+    (LinearMap.det_restrictScalars_pos hL).ne'
+  rwa [abs_inv, LinearMap.abs_det_restrictScalars_eq_normSq] at h
+
+end ComplexLinear
 
 section Affine
 
