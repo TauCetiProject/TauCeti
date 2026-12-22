@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.InvariantsAction
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LevelForms.Basic
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
 
 /-!
@@ -23,7 +24,7 @@ such that `(J, Δ)` is a Hecke pair (`IsHeckeTriple Δ J J`): every double coset
 The **slash operator** `(f ∣ δ) g = f (g * δ⁻¹) ∣ δ` is a right action of `Δ` on all functions
 `G → M` (`Representation.levelSlash`). It preserves left `Γ`-invariance, and the level forms are
 exactly the left `Γ`-invariant functions fixed by the slash operators of the elements of `J`
-(`Representation.mem_levelForms_restrictLevel_iff`).
+(`Representation.mem_levelForms_restrictLevel_iff_levelSlash`).
 
 For `J η J = ⊔ₜ J xₜ` the **Hecke operator** `T_η f = ∑ₜ f ∣ xₜ` preserves `S_Γ(J, M)` and does not
 depend on the representatives `xₜ` (`Representation.coe_levelFormsHecke_eq_sum_of_rightCosets`).
@@ -43,8 +44,8 @@ homomorphism `(𝕋 Δ J R)ᵐᵒᵖ →ₐ[R] Module.End R S_Γ(J, M)`
 
 ## Main results
 
-* `Representation.mem_levelForms_restrictLevel_iff`: level forms are the left `Γ`-invariant
-  functions fixed by the slash operators of `J`.
+* `Representation.mem_levelForms_restrictLevel_iff_levelSlash`: level forms are the left
+  `Γ`-invariant functions fixed by the slash operators of `J`.
 * `Representation.coe_levelFormsHecke_eq_sum_of_rightCosets`: `T_η f = ∑ₜ f ∣ xₜ` for any
   decomposition `J η J = ⊔ₜ J xₜ`.
 * `Representation.levelFormsHecke_one`: the identity double coset acts as the identity.
@@ -89,7 +90,7 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- The restriction of a right action of a submonoid `Δ` to a subgroup `J` contained in `Δ`, as a
 right action of `J`: `m ∣ u` for `u ∈ J` is `m ∣ u` for `u` viewed in `Δ`. -/
-abbrev restrictLevel (hJ : J.toSubmonoid ≤ Δ) : Representation R Jᵐᵒᵖ M :=
+def restrictLevel (hJ : J.toSubmonoid ≤ Δ) : Representation R Jᵐᵒᵖ M :=
   ρ.comp (MonoidHom.op (J.subtype.codRestrict Δ fun u ↦ hJ u.property))
 
 @[simp]
@@ -129,7 +130,8 @@ theorem levelSlash_apply_mul_left {f : G → M} {γ : G} (hf : ∀ g, f (γ * g)
 /-- **Level forms through the slash operators.** For `J ≤ Δ`, a function is a level form for the
 restriction of `ρ` to `J` exactly when it is invariant under left multiplication by `Γ` and fixed
 by the slash operator of every element of `J`. -/
-theorem mem_levelForms_restrictLevel_iff (hJ : J.toSubmonoid ≤ Δ) (Γ : Subgroup G) {f : G → M} :
+theorem mem_levelForms_restrictLevel_iff_levelSlash (hJ : J.toSubmonoid ≤ Δ) (Γ : Subgroup G)
+    {f : G → M} :
     f ∈ levelForms (restrictLevel ρ hJ) Γ ↔
       (∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) ∧
         ∀ u : J, levelSlash ρ (op ⟨u, hJ u.property⟩) f = f := by
@@ -139,10 +141,10 @@ theorem mem_levelForms_restrictLevel_iff (hJ : J.toSubmonoid ≤ Δ) (Γ : Subgr
   · simpa using (congrFun (h u) (g * u)).symm
 
 /-- The slash operator of an element of the level fixes every level form. -/
-theorem levelSlash_apply_of_mem_levelForms (hJ : J.toSubmonoid ≤ Δ) {Γ : Subgroup G} {f : G → M}
-    (hf : f ∈ levelForms (restrictLevel ρ hJ) Γ) (u : J) :
+theorem levelSlash_apply_eq_self_of_mem_levelForms (hJ : J.toSubmonoid ≤ Δ) {Γ : Subgroup G}
+    {f : G → M} (hf : f ∈ levelForms (restrictLevel ρ hJ) Γ) (u : J) :
     levelSlash ρ (op ⟨u, hJ u.property⟩) f = f :=
-  ((mem_levelForms_restrictLevel_iff ρ hJ Γ).mp hf).2 u
+  ((mem_levelForms_restrictLevel_iff_levelSlash ρ hJ Γ).mp hf).2 u
 
 end Slash
 
@@ -173,24 +175,20 @@ private theorem slashLift_of_mem (f : G → M) {y : G} (hy : y ∈ Δ) :
 private theorem slashLift_of_notMem (f : G → M) {y : G} (hy : y ∉ Δ) : slashLift ρ f y = 0 := by
   simp [slashLift, hy]
 
-/-- Left multiplication by an element `u` of `J` preserves `Δ` in both directions. -/
-private theorem level_mul_mem_iff (hJ : J.toSubmonoid ≤ Δ) (u : J) (y : G) :
-    (u : G) * y ∈ Δ ↔ y ∈ Δ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem (hJ u.property) h⟩
-  simpa using mul_mem (hJ (show (u : G)⁻¹ ∈ J from inv_mem u.property)) h
-
 /-- The lift of a level form is invariant under left translation by `J`. -/
 private theorem slashLift_mem_invariants {f : G → M} (hf : f ∈ levelForms (restrictLevel ρ hJ) Γ) :
     slashLift ρ f ∈ invariants (((trivial R G (G → M)).funLeft G).comp J.subtype) := by
   refine (mem_invariants _ _).mpr fun u ↦ funLeft_trivial_comp_apply_eq_self R J.subtype
     fun y ↦ ?_
   rw [Subgroup.subtype_apply, smul_eq_mul]
+  have hu := Submonoid.mul_mem_cancel_left_of_inv_mem (y := y) (hJ u.property)
+    (hJ (J.inv_mem u.property))
   by_cases hy : y ∈ Δ
-  · have huy : (u : G) * y ∈ Δ := (level_mul_mem_iff hJ u y).mpr hy
-    rw [slashLift_of_mem ρ f huy, slashLift_of_mem ρ f hy]
-    have hprod : (⟨(u : G) * y, huy⟩ : Δ) = ⟨u, hJ u.property⟩ * ⟨y, hy⟩ := rfl
-    rw [hprod, ← apply_op_apply_op, levelSlash_apply_of_mem_levelForms ρ hJ hf]
-  · rw [slashLift_of_notMem ρ f hy, slashLift_of_notMem ρ f (by rwa [level_mul_mem_iff hJ u y])]
+  · have huy : (u : G) * y ∈ Δ := hu.mpr hy
+    rw [slashLift_of_mem ρ f huy, slashLift_of_mem ρ f hy,
+      ← Submonoid.mk_mul_mk Δ _ _ (hJ u.property) hy, ← apply_op_apply_op,
+      levelSlash_apply_eq_self_of_mem_levelForms ρ hJ hf]
+  · rw [slashLift_of_notMem ρ f hy, slashLift_of_notMem ρ f (by rwa [hu])]
 
 /-- The lift of a level form, as an invariant vector of the left translations by `J`. -/
 private noncomputable def slashLiftInvariants :
@@ -217,8 +215,7 @@ private theorem invariantsHeckeOpposite_slashLiftInvariants_apply (D : HeckeCose
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hmem : (a i : G) * z ∈ Δ := mul_mem (a i).property hz
   simp only [funLeft_trivial_apply, inv_inv, smul_eq_mul, coe_slashLiftInvariants]
-  rw [slashLift_of_mem ρ _ hmem, apply_op_apply_op]
-  rfl
+  rw [slashLift_of_mem ρ _ hmem, apply_op_apply_op, Submonoid.mk_mul_mk]
 
 end Lift
 
@@ -261,7 +258,7 @@ private theorem sum_levelSlash_rightCosetRepΔ_mem (D : HeckeCoset Δ J J)
     (f : levelForms (restrictLevel ρ (IsHeckeTriple.left_le (H₁ := J) J)) Γ) :
     ∑ w, levelSlash ρ (op (rightCosetRepΔ D w)) (f : G → M) ∈
       levelForms (restrictLevel ρ (IsHeckeTriple.left_le (H₁ := J) J)) Γ := by
-  rw [mem_levelForms_restrictLevel_iff]
+  rw [mem_levelForms_restrictLevel_iff_levelSlash]
   refine ⟨fun γ hγ g ↦ ?_, fun u ↦ ?_⟩
   · simp only [Finset.sum_apply]
     exact Finset.sum_congr rfl fun w _ ↦
@@ -276,7 +273,7 @@ private theorem sum_levelSlash_rightCosetRepΔ_mem (D : HeckeCoset Δ J J)
     rw [invariantsHeckeOpposite_slashLiftInvariants_apply_rightCosetRep ρ Γ D f
         (IsHeckeTriple.left_le J u.property),
       invariantsHeckeOpposite_slashLiftInvariants_apply_rightCosetRep ρ Γ D f Δ.one_mem] at hinv
-    simpa [show (⟨1, Δ.one_mem⟩ : Δ) = 1 from rfl] using hinv
+    simpa [← Submonoid.one_def] using hinv
 
 /-- **The Hecke operator of a double coset on level forms.** For a double coset
 `D = J η J = ⊔ₜ J xₜ` of the Hecke pair `(J, Δ)`, the operator `T_η f = ∑ₜ f ∣ xₜ` on the level
@@ -316,7 +313,7 @@ theorem coe_levelFormsHecke_eq_sum_of_rightCosets (D : HeckeCoset Δ J J) {ι : 
     (levelFormsHecke ρ Γ D f : G → M) = ∑ i, levelSlash ρ (op (a i)) (f : G → M) := by
   have h := (invariantsHeckeOpposite_slashLiftInvariants_apply_eq ρ Γ D f Δ.one_mem).symm.trans
     (invariantsHeckeOpposite_slashLiftInvariants_apply ρ _ Γ D a hcover hinj f Δ.one_mem)
-  simpa [show (⟨1, Δ.one_mem⟩ : Δ) = 1 from rfl] using h
+  simpa [← Submonoid.one_def] using h
 
 /-- The Hecke operator at the chosen right-coset representatives
 `DoubleCoset.rightCosetRep D w` of `D`. -/
@@ -336,7 +333,7 @@ private theorem coe_levelFormsHecke_eq_invariantsHeckeOpposite (D : HeckeCoset �
       (D.invariantsHeckeOpposite ((trivial R G (G → M)).funLeft G)
         (slashLiftInvariants ρ (IsHeckeTriple.left_le (H₁ := J) J) Γ f) : G → G → M) 1 := by
   rw [invariantsHeckeOpposite_slashLiftInvariants_apply_eq ρ Γ D f Δ.one_mem]
-  simp [show (⟨1, Δ.one_mem⟩ : Δ) = 1 from rfl]
+  simp [← Submonoid.one_def]
 
 /-- **The identity double coset acts as the identity.** -/
 @[simp]
@@ -344,21 +341,7 @@ theorem levelFormsHecke_one : levelFormsHecke ρ Γ (1 : HeckeCoset Δ J J) = Li
   ext f : 1
   apply Subtype.ext
   rw [coe_levelFormsHecke_eq_invariantsHeckeOpposite, HeckeCoset.invariantsHeckeOpposite_one]
-  simp [coe_slashLiftInvariants, slashLift_of_mem ρ _ Δ.one_mem,
-    show (⟨1, Δ.one_mem⟩ : Δ) = 1 from rfl]
-
-/-- The Hecke operator of left translations evaluated at `1` sees an invariant function only
-through its values on `Δ`: at the right-coset representatives of the double coset. -/
-private theorem invariantsHeckeOpposite_funLeft_apply_one_congr {V : Type*} [AddCommGroup V]
-    [Module R V] (D : HeckeCoset Δ J J)
-    {Φ Φ' : invariants (((trivial R G V).funLeft G).comp J.subtype)}
-    (h : ∀ z ∈ Δ, (Φ : G → V) z = (Φ' : G → V) z) :
-    (D.invariantsHeckeOpposite ((trivial R G V).funLeft G) Φ : G → V) 1 =
-      (D.invariantsHeckeOpposite ((trivial R G V).funLeft G) Φ' : G → V) 1 := by
-  let := Fintype.ofFinite (DecompQuotient J J (D.out : G)⁻¹)
-  simp only [HeckeCoset.invariantsHeckeOpposite_apply, Finset.sum_apply, funLeft_trivial_apply,
-    inv_inv, smul_eq_mul, mul_one]
-  exact Finset.sum_congr rfl fun w _ ↦ h _ (rightCosetRepΔ D w).property
+  simp [coe_slashLiftInvariants, slashLift_of_mem ρ _ Δ.one_mem, ← Submonoid.one_def]
 
 /-- **The composition law.** The Hecke operators of level forms compose in the reverse order of the
 convolution product: applying `T_{D₁}` and then `T_{D₂}` is the operator of `[D₁] * [D₂]`, weighted
@@ -369,23 +352,32 @@ theorem levelFormsHecke_comp (D₁ D₂ : HeckeCoset Δ J J) :
         (HeckeCosetModule.single R D₂ 1)).sum fun E c ↦ c • levelFormsHecke ρ Γ E := by
   ext f : 1
   apply Subtype.ext
-  set Φ := slashLiftInvariants ρ (IsHeckeTriple.left_le (H₁ := J) J) Γ f
+  set Φ := slashLiftInvariants ρ (IsHeckeTriple.left_le (H₁ := J) J) Γ f with hΦ
   -- The lift of `T_{D₁} f` agrees on `Δ` with the Hecke operator of left translations applied to
-  -- the lift of `f`, and the outer operator only sees values on `Δ`.
+  -- the lift of `f`.
   have hagree : ∀ z ∈ Δ,
       (slashLiftInvariants ρ (IsHeckeTriple.left_le (H₁ := J) J) Γ (levelFormsHecke ρ Γ D₁ f) :
         G → G → M) z = (D₁.invariantsHeckeOpposite ((trivial R G (G → M)).funLeft G) Φ :
           G → G → M) z := fun z hz ↦ by
     rw [invariantsHeckeOpposite_slashLiftInvariants_apply_eq ρ Γ D₁ f hz, coe_slashLiftInvariants,
       slashLift_of_mem ρ _ hz]
-  rw [LinearMap.comp_apply, coe_levelFormsHecke_eq_invariantsHeckeOpposite,
-    invariantsHeckeOpposite_funLeft_apply_one_congr D₂ hagree, ← LinearMap.comp_apply,
-    HeckeCoset.invariantsHeckeOpposite_comp, HeckeCosetModule.sum_def,
-    HeckeCosetModule.sum_def, LinearMap.sum_apply, LinearMap.sum_apply, Submodule.coe_sum,
-    Submodule.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun E _ ↦ ?_
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, Submodule.coe_smul, Submodule.coe_smul,
-    Pi.smul_apply, coe_levelFormsHecke_eq_invariantsHeckeOpposite]
+  -- The outer operator, evaluated at `1`, only sees values at right-coset representatives,
+  -- which lie in `Δ`.
+  have hcongr :
+      (D₂.invariantsHeckeOpposite ((trivial R G (G → M)).funLeft G)
+          (slashLiftInvariants ρ (IsHeckeTriple.left_le (H₁ := J) J) Γ (levelFormsHecke ρ Γ D₁ f)) :
+        G → G → M) 1 =
+      (D₂.invariantsHeckeOpposite ((trivial R G (G → M)).funLeft G)
+          (D₁.invariantsHeckeOpposite ((trivial R G (G → M)).funLeft G) Φ) : G → G → M) 1 := by
+    let := Fintype.ofFinite (DecompQuotient J J (D₂.out : G)⁻¹)
+    simp only [HeckeCoset.invariantsHeckeOpposite_funLeft_apply_one]
+    exact Finset.sum_congr rfl fun w _ ↦
+      hagree _ (rightCosetRep_mem D₂ (D₂.out).property (IsHeckeTriple.right_le J) w)
+  rw [LinearMap.comp_apply, coe_levelFormsHecke_eq_invariantsHeckeOpposite, hcongr,
+    ← LinearMap.comp_apply, HeckeCoset.invariantsHeckeOpposite_comp]
+  simp only [HeckeCosetModule.sum_def, LinearMap.sum_apply, Submodule.coe_sum, Finset.sum_apply,
+    LinearMap.smul_apply, Submodule.coe_smul, Pi.smul_apply,
+    coe_levelFormsHecke_eq_invariantsHeckeOpposite, ← hΦ]
 
 /-- The linear extension of the Hecke operators of the double cosets to the Hecke ring. -/
 private noncomputable def levelFormsHeckeLinearMap :
