@@ -77,12 +77,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 variable [MeasurableSpace E] [BorelSpace E] {W : Opens E} {V : Measure (W × grassmannian ℝ E k)}
 
-/-- The weight of an open ball whose closure lies in `W` is finite. -/
-private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] {s : ℝ}
-    (hsW : closedBall x s ⊆ W) : weight V (ball x s) ≠ ∞ :=
-  ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
-
 /-- A continuous radial profile vanishing on `[1, ∞)` and rescaled to a closed ball in `W` is
 integrable against the weight: the case `c = 1` of `integrable_comp_norm_sub_div_mul`, pushed
 forward to the weight. -/
