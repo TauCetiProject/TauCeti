@@ -60,6 +60,8 @@ injective and preserves this subspace.
 * `TauCeti.besselUFreeEntries_mul`: right multiplication by `G` acts on the free entries of block
   unitriangular matrices by `c ↦ Matrix.besselUFreeCoordsMulRight G c + c(G)`.
 * `TauCeti.besselUFreeEntries_coe_mul`: the same for a product `u v` in `U`.
+* `TauCeti.blockUnitriangular_besselUFreeMulRightMatrix`: the matrix of its complex part is block
+  unitriangular.
 * `TauCeti.measurePreserving_besselUFreeCoordsMulRight`: that linear map preserves Lebesgue
   measure.
 * `TauCeti.eq_one_of_besselUFreeEntries_eq_zero`, `TauCeti.injective_besselUFreeEntries`: the free
@@ -260,26 +262,36 @@ namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
+omit [Fintype κ] in
+/-- **The matrix `Matrix.besselUFreeMulRightMatrix G` is block unitriangular**, for the levels of
+the columns of the free positions in decreasing order, when `G` is block unitriangular for the
+levels. -/
+theorem blockUnitriangular_besselUFreeMulRightMatrix
+    {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ} (hG : G.BlockUnitriangular splitLevel) :
+    (besselUFreeMulRightMatrix G).BlockUnitriangular fun x ↦ -(splitLevel x.val.2 : ℤ) :=
+  blockUnitriangular_iff_forall_le.2 fun x y hxy ↦ by
+    simp [besselUFreeMulRightMatrix,
+      blockUnitriangular_iff_forall_le.1 hG y.val.2 x.val.2 (by simpa using hxy)]
+
 /-- **The matrix `Matrix.besselUFreeMulRightMatrix G` has determinant one** when `G` is block
 unitriangular for the levels. -/
 theorem det_besselUFreeMulRightMatrix {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ}
     (hG : G.BlockUnitriangular splitLevel) : (besselUFreeMulRightMatrix G).det = 1 :=
-  BlockUnitriangular.det_eq_one (b := fun x ↦ -(splitLevel x.val.2 : ℤ)) <|
-    blockUnitriangular_iff_forall_le.2 fun x y hxy ↦ by
-      simp [besselUFreeMulRightMatrix,
-        blockUnitriangular_iff_forall_le.1 hG y.val.2 x.val.2 (by simpa using hxy)]
+  (blockUnitriangular_besselUFreeMulRightMatrix hG).det_eq_one
 
 /-- **The linear map `Matrix.besselUFreeCoordsMulRight G` preserves Lebesgue measure** when `G` is
 block unitriangular for the levels. -/
 theorem measurePreserving_besselUFreeCoordsMulRight
     {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ} (hG : G.BlockUnitriangular splitLevel) :
-    MeasurePreserving (besselUFreeCoordsMulRight G) :=
-  MeasurePreserving.skew_product (μa := volume) (μc := volume)
-    (f := (besselUFreeMulRightMatrix G *ᵥ ·))
-    ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul, det_besselUFreeMulRightMatrix hG]⟩
-    (g := fun v w ↦ w + fun a ↦
+    MeasurePreserving (besselUFreeCoordsMulRight G) := by
+  have h := measurePreserving_mulVec_add_prod_add (μ := volume) (ν := volume)
+    (u := besselUFreeMulRightMatrix G) (by rw [det_besselUFreeMulRightMatrix hG, norm_one]) 0
+    (f := fun v a ↦
       ((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ⬝ᵥ v).im)
-    (by fun_prop) (.of_forall fun v ↦ map_add_right_eq_self _ _)
+    (by fun_prop)
+  simp only [add_zero] at h
+  -- the map in `h` is the definition of `besselUFreeCoordsMulRight G`
+  exact h
 
 open Finset in
 /-- For block unitriangular `M` and `G`, the entry of `(M - 1) (G - 1)` in row `e_a` and a column
