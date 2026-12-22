@@ -337,6 +337,14 @@ theorem not_isNondegenerate_of_subsingleton_domain [Subsingleton A] [Nontrivial 
   exact hξ <| (isNondegenerate_iff_forall_apply_eq_zero.1 hπ) ξ fun a => by
     rw [Subsingleton.elim a 0, map_zero, _root_.zero_apply]
 
+/-- Some operator of a nondegenerate representation on a nonzero Hilbert space is nonzero. -/
+theorem IsNondegenerate.exists_apply_ne_zero [Nontrivial H] (hπ : π.IsNondegenerate) :
+    ∃ a, π a ≠ 0 := by
+  by_contra! h
+  obtain ⟨ξ, hξ⟩ := exists_ne (0 : H)
+  exact hξ <| isNondegenerate_iff_forall_apply_eq_zero.1 hπ ξ fun a => by
+    rw [h a, _root_.zero_apply]
+
 /-- Conjugating a representation by a linear isometric equivalence preserves nondegeneracy. -/
 @[simp]
 theorem isNondegenerate_conjStarAlgEquiv_comp_iff {K : Type*}
