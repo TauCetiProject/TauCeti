@@ -49,8 +49,8 @@ namespace LogarithmicTensorCusp
 
 noncomputable section
 
--- Restrict the scalar action on endomorphisms for Mathlib's rational exponential.
-local instance {E : Type*} [AddCommGroup E] [Module ℂ E] :
+/-- The rational scalar action on complex-linear endomorphisms used by `IsNilpotent.exp`. -/
+local instance moduleRatEndComplexTauCeti {E : Type*} [AddCommGroup E] [Module ℂ E] :
     Module ℚ (Module.End ℂ E) :=
   Module.compHom (Module.End ℂ E) (algebraMap ℚ ℂ)
 
