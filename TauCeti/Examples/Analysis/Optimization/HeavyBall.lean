@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Optimization.HeavyBall
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -57,32 +56,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Diagonal operators -/
 
-/-- A real diagonal operator is symmetric. -/
-theorem isSymmetric_toEuclideanCLM_diagonal (d : ι → ℝ) :
-    (Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) :
-      EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric :=
-  Matrix.isSymmetric_toEuclideanLin_iff.2 (Matrix.isHermitian_diagonal d)
-
-/-- A diagonal operator whose entries are at least `μ` has quadratic form at least `μ ‖v‖²`. -/
-theorem mul_norm_sq_le_inner_toEuclideanCLM_diagonal {d : ι → ℝ} {μ : ℝ} (h : ∀ i, μ ≤ d i)
-    (v : EuclideanSpace ℝ ι) :
-    μ * ‖v‖ ^ 2 ≤ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v, v⟫_ℝ := by
-  rw [real_inner_comm, ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
-    TauCeti.inner_self_toEuclideanLin_diagonal_apply, EuclideanSpace.real_norm_sq_eq,
-    Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ by
-    rw [Real.norm_eq_abs, RCLike.ofReal_real_eq_id, id, sq_abs, mul_comm]; gcongr; exact h i
-
-/-- A diagonal operator whose entries are at most `K` has quadratic form at most `K ‖v‖²`. -/
-theorem inner_toEuclideanCLM_diagonal_le_mul_norm_sq {d : ι → ℝ} {K : ℝ} (h : ∀ i, d i ≤ K)
-    (v : EuclideanSpace ℝ ι) :
-    ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) v, v⟫_ℝ ≤ K * ‖v‖ ^ 2 := by
-  rw [real_inner_comm, ← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
-    TauCeti.inner_self_toEuclideanLin_diagonal_apply, EuclideanSpace.real_norm_sq_eq,
-    Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ by
-    rw [Real.norm_eq_abs, RCLike.ofReal_real_eq_id, id, sq_abs, mul_comm]; gcongr; exact h i
-
 /-- **The heavy-ball method on a diagonal quadratic, coordinate by coordinate.** Let `f` be the
 quadratic function of the diagonal operator `A = diag d`, with `A x⋆ = b`. If `u` solves the scalar
 recursion `u (k + 2) = (1 + β - α d i) u (k + 1) - β u k` with `u 0 = 1` and `u 1 = 1 - α d i`,
@@ -97,7 +70,7 @@ theorem heavyBall_diagonal_sub_apply {d : ι → ℝ} {b xstar : EuclideanSpace 
       gradientStep (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) x, x⟫_ℝ / 2 -
         ⟪b, x⟫_ℝ) α x j = x j - α * (d j * x j - d j * xstar j) := by
     rw [gradientStep_def, LinearMap.IsSymmetric.gradient_inner_apply_self_div_two_sub_inner
-      (isSymmetric_toEuclideanCLM_diagonal d), ← hstar]
+      (Matrix.isSymmetric_toEuclideanCLM_diagonal d), ← hstar]
     simp [Matrix.mulVec_diagonal]
   induction k using Nat.twoStepInduction with
   | zero => simp [h₀]
@@ -109,6 +82,19 @@ theorem heavyBall_diagonal_sub_apply {d : ι → ℝ} {b xstar : EuclideanSpace 
     rw [heavyBall_add_two, PiLp.add_apply, hgrad, PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul,
       h₂]
     linear_combination (1 + β - α * d i) * e₁ - β * e₀
+
+/-- Polyak's rate `TauCeti.heavyBall_quadratic_rate` for a real diagonal operator whose entries
+lie between `μ` and `K`. -/
+private theorem norm_heavyBall_diagonal_sub_le {d : ι → ℝ} {μ K : ℝ} (hμ : 0 < μ)
+    (hlow : ∀ i, μ ≤ d i) (hup : ∀ i, d i ≤ K) {b xstar : EuclideanSpace ℝ ι}
+    (hstar : Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) xstar = b)
+    (x₀ : EuclideanSpace ℝ ι) (k : ℕ) :
+    ‖heavyBall (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) x, x⟫_ℝ / 2 -
+        ⟪b, x⟫_ℝ) (4 / (√K + √μ) ^ 2) (((√K - √μ) / (√K + √μ)) ^ 2) x₀ k - xstar‖ ≤
+      2 * (k + 1) * ((√K - √μ) / (√K + √μ)) ^ k * ‖x₀ - xstar‖ :=
+  heavyBall_quadratic_rate (Matrix.isSymmetric_toEuclideanCLM_diagonal d) hμ
+    (Matrix.mul_norm_sq_le_inner_toEuclideanCLM_diagonal hlow)
+    (Matrix.inner_toEuclideanCLM_diagonal_le_mul_norm_sq hup) hstar x₀ k
 
 /-! ### Condition number one -/
 
@@ -130,18 +116,19 @@ example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSp
 /-! ### The diagonal operator `diag (1, 100)` -/
 
 /-- With `μ = 1` and `K = 100`, Polyak's parameters are the step size `4 / 121` and the momentum
-`81 / 121`, and the rate factor is `q = 9 / 11`. -/
+`81 / 121`, and the rate factor is `q = 9 / 11`: the error after `k` steps is at most
+`2 (k + 1) (9 / 11) ^ k ‖x₀ - x⋆‖`. -/
 theorem norm_heavyBall_diagonal_one_hundred_sub_le {b xstar : EuclideanSpace ℝ (Fin 2)}
     (hstar : Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 100]) xstar = b)
     (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
     ‖heavyBall (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 100]) x, x⟫_ℝ / 2 -
         ⟪b, x⟫_ℝ) (4 / 121) (81 / 121) x₀ k - xstar‖ ≤
       2 * (k + 1) * (9 / 11) ^ k * ‖x₀ - xstar‖ := by
-  have h := heavyBall_quadratic_rate (μ := 1) (K := 100) (isSymmetric_toEuclideanCLM_diagonal _)
-    one_pos (mul_norm_sq_le_inner_toEuclideanCLM_diagonal fun i ↦ by fin_cases i <;> norm_num)
-    (inner_toEuclideanCLM_diagonal_le_mul_norm_sq fun i ↦ by fin_cases i <;> norm_num) hstar x₀ k
-  norm_num at h
-  exact h
+  have h10 : √(100 : ℝ) = 10 := by
+    rw [show (100 : ℝ) = 10 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  convert norm_heavyBall_diagonal_sub_le (μ := 1) (K := 100) one_pos
+    (fun i ↦ by fin_cases i <;> norm_num) (fun i ↦ by fin_cases i <;> norm_num) hstar x₀ k
+    using 3 <;> norm_num [h10]
 
 /-- Gradient descent on `diag (1, 100)` with its best step size `2 / (μ + K) = 2 / 101` multiplies
 the two coordinates of the error by `99 / 101` and `-99 / 101`, so its error is exactly
@@ -165,9 +152,9 @@ theorem norm_gradientDescent_diagonal_one_hundred_sub {b xstar : EuclideanSpace 
   · rw [h₁]
     simp [norm_mul]
 
-/-- From some step on, the heavy-ball method with Polyak's parameters on `diag (1, 100)` is closer
-to the minimizer than gradient descent with its best step size, whatever the starting point: the
-heavy-ball factor `9 / 11` beats the gradient descent factor `99 / 101`. -/
+/-- From some step on, the heavy-ball method with Polyak's parameters on `diag (1, 100)` is at
+least as close to the minimizer as gradient descent with its best step size, whatever the starting
+point: the heavy-ball factor `9 / 11` beats the gradient descent factor `99 / 101`. -/
 example {b xstar : EuclideanSpace ℝ (Fin 2)}
     (hstar : Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 100]) xstar = b) :
     ∀ᶠ k in atTop, ∀ x₀ : EuclideanSpace ℝ (Fin 2),
@@ -225,11 +212,11 @@ example {b xstar : EuclideanSpace ℝ (Fin 2)}
     (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
     ‖heavyBall (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 4]) x, x⟫_ℝ / 2 -
         ⟪b, x⟫_ℝ) (4 / 9) (1 / 9) x₀ k - xstar‖ ≤ 2 * (k + 1) * (1 / 3) ^ k * ‖x₀ - xstar‖ := by
-  have h := heavyBall_quadratic_rate (μ := 1) (K := 4) (isSymmetric_toEuclideanCLM_diagonal _)
-    one_pos (mul_norm_sq_le_inner_toEuclideanCLM_diagonal fun i ↦ by fin_cases i <;> norm_num)
-    (inner_toEuclideanCLM_diagonal_le_mul_norm_sq fun i ↦ by fin_cases i <;> norm_num) hstar x₀ k
-  norm_num at h
-  exact h
+  have h4 : √(4 : ℝ) = 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  convert norm_heavyBall_diagonal_sub_le (μ := 1) (K := 4) one_pos
+    (fun i ↦ by fin_cases i <;> norm_num) (fun i ↦ by fin_cases i <;> norm_num) hstar x₀ k
+    using 3 <;> norm_num [h4]
 
 /-- On `diag (1, 4)` the rate `2 (k + 1) (1 / 3) ^ k` is attained up to the constant: the error
 after `k` steps is at least `2 / 3 (k + 1) (1 / 3) ^ k` times the initial error, for every
@@ -241,11 +228,24 @@ example {b xstar : EuclideanSpace ℝ (Fin 2)}
       ‖heavyBall (fun x ↦ ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![1, 4]) x,
         x⟫_ℝ / 2 - ⟪b, x⟫_ℝ) (4 / 9) (1 / 9) x₀ k - xstar‖ := by
   rw [← norm_smul_of_nonneg (by positivity), heavyBall_diagonal_one_four_sub hstar]
-  refine PiLp.norm_mono (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-    simp only [PiLp.smul_apply, smul_eq_mul, norm_mul, norm_pow, norm_neg,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] <;>
-    gcongr <;>
-    rw [← norm_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)] <;>
-    linarith [k.cast_nonneg (α := ℝ)]
+  have hc : (0 : ℝ) ≤ 2 / 3 * (k + 1) * (1 / 3) ^ k := by positivity
+  refine PiLp.norm_mono (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · -- The first coordinate: `2 / 3 (k + 1) ≤ 1 + 2 k / 3`.
+    have h₀ : 2 / 3 * ((k : ℝ) + 1) ≤ 1 + 2 * k / 3 := by
+      linarith [k.cast_nonneg (α := ℝ)]
+    have e₀ : ‖(1 + 2 * k / 3) * (1 / 3 : ℝ) ^ k‖ = (1 + 2 * k / 3) * (1 / 3) ^ k :=
+      Real.norm_of_nonneg (by positivity)
+    simp only [PiLp.smul_apply, smul_eq_mul, Matrix.cons_val_zero]
+    rw [norm_mul _ ((x₀ - xstar) 0), norm_mul _ ((x₀ - xstar) 0), e₀, Real.norm_of_nonneg hc]
+    gcongr
+  · -- The second coordinate: `2 / 3 (k + 1) ≤ 1 + 4 k / 3`.
+    have h₁ : 2 / 3 * ((k : ℝ) + 1) ≤ 1 + 4 * k / 3 := by
+      linarith [k.cast_nonneg (α := ℝ)]
+    have e₁ : ‖(1 + 4 * k / 3) * (-(1 / 3) : ℝ) ^ k‖ = (1 + 4 * k / 3) * (1 / 3) ^ k := by
+      rw [norm_mul, norm_pow, norm_neg, Real.norm_of_nonneg (by positivity),
+        Real.norm_of_nonneg (by positivity)]
+    simp only [PiLp.smul_apply, smul_eq_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    rw [norm_mul _ ((x₀ - xstar) 1), norm_mul _ ((x₀ - xstar) 1), e₁, Real.norm_of_nonneg hc]
+    gcongr
 
 end TauCeti.Examples.HeavyBall

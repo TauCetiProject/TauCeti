@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -68,6 +69,9 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `TauCeti.inner_self_toEuclideanLin_diagonal_apply` — the quadratic form `⟪x, diag(w) x⟫` of
   `diag(w)` is `∑ᵢ |xᵢ|² wᵢ`; for real weights the real part of `⟪diag(w) x, x⟫` is the same sum
   (`Matrix.re_inner_toEuclideanLin_diagonal_apply_self`);
+* `Matrix.mul_norm_sq_le_inner_toEuclideanCLM_diagonal`,
+  `Matrix.inner_toEuclideanCLM_diagonal_le_mul_norm_sq` — a real diagonal operator whose entries
+  lie in `[μ, K]` has quadratic form between `μ ‖v‖²` and `K ‖v‖²`;
 * `Matrix.inner_toEuclideanLin_smul_one_inv` — the quadratic form of `(c I)⁻¹` is `‖x‖² / c`;
 * `Matrix.inner_toEuclideanLin_toLp_eq_dotProduct_mulVec` — for a real matrix `A`, the form
   `⟪A x, x⟫` on Euclidean space is the coordinate dot product `xᵀAx`;
@@ -89,6 +93,7 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`, `Matrix.trace_toEuclideanCLM`:
   the adjoint, the determinant and the trace of the induced continuous linear map are those of
   the conjugate transpose and of the matrix;
+* `Matrix.isSymmetric_toEuclideanCLM_diagonal` — a real diagonal operator is symmetric;
 * `Matrix.adjoint_toContinuousLinearMap_toEuclideanLin` — the same adjoint for a rectangular `A`,
   and `Matrix.smul_one_add_adjoint_comp_eq_toEuclideanCLM` — `α • 1 + A† A` as a matrix map;
 * `Matrix.inner_toEuclideanCLM_mul_mul_conjTranspose` — the sesquilinear form of `A * B * Aᴴ`
@@ -324,6 +329,30 @@ theorem re_inner_toEuclideanLin_diagonal_apply_self (w : ι → ℝ) (x : Euclid
   rw [inner_re_symm]
   simp only [TauCeti.inner_self_toEuclideanLin_diagonal_apply, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re]
+
+/-- The real quadratic form `⟪diag(d) v, v⟫` of a real diagonal operator is `∑ᵢ dᵢ vᵢ²`. -/
+private theorem real_inner_toEuclideanCLM_diagonal_apply_self (d : ι → ℝ)
+    (v : EuclideanSpace ℝ ι) :
+    ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ = ∑ i, d i * v i ^ 2 := by
+  rw [← ContinuousLinearMap.coe_coe, coe_toEuclideanCLM_eq_toEuclideanLin]
+  simpa [mul_comm] using re_inner_toEuclideanLin_diagonal_apply_self (𝕜 := ℝ) d v
+
+/-- A real diagonal operator whose entries are at least `μ` has quadratic form at least
+`μ ‖v‖²`. -/
+theorem mul_norm_sq_le_inner_toEuclideanCLM_diagonal {d : ι → ℝ} {μ : ℝ} (h : ∀ i, μ ≤ d i)
+    (v : EuclideanSpace ℝ ι) :
+    μ * ‖v‖ ^ 2 ≤ ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ := by
+  rw [real_inner_toEuclideanCLM_diagonal_apply_self, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  gcongr with i; exact h i
+
+/-- A real diagonal operator whose entries are at most `K` has quadratic form at most `K ‖v‖²`. -/
+theorem inner_toEuclideanCLM_diagonal_le_mul_norm_sq {d : ι → ℝ} {K : ℝ} (h : ∀ i, d i ≤ K)
+    (v : EuclideanSpace ℝ ι) :
+    ⟪toEuclideanCLM (𝕜 := ℝ) (diagonal d) v, v⟫_ℝ ≤ K * ‖v‖ ^ 2 := by
+  rw [real_inner_toEuclideanCLM_diagonal_apply_self, EuclideanSpace.real_norm_sq_eq,
+    Finset.mul_sum]
+  gcongr with i; exact h i
 
 /-- The real quadratic form `⟪A x, x⟫` of a real square matrix `A` on Euclidean space, read on
 coordinates, is the dot product `xᵀAx`. -/
@@ -904,6 +933,12 @@ theorem det_toEuclideanCLM (A : Matrix ι ι 𝕜) : (toEuclideanCLM (𝕜 := �
 theorem det_toEuclideanCLM_diagonal (d : ι → 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) (diagonal d)).det = ∏ i, d i := by
   rw [det_toEuclideanCLM, det_diagonal]
+
+/-- A real diagonal operator on Euclidean space is symmetric. -/
+theorem isSymmetric_toEuclideanCLM_diagonal (d : ι → ℝ) :
+    (toEuclideanCLM (𝕜 := ℝ) (diagonal d) :
+      EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι).IsSymmetric :=
+  isSymmetric_toEuclideanLin_iff.2 (isHermitian_diagonal d)
 
 /-- The trace of the continuous linear map of a square matrix is the trace of the matrix. -/
 @[simp]
