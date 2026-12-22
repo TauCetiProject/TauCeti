@@ -7,107 +7,98 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Functor.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Monoidal
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Pivotal structures along fully faithful functors
 
 Let `F : C ⥤ D` be a fully faithful strong monoidal functor between rigid categories. A pivotal
-structure on `D` restricts to a pivotal structure on `C` for which `F` is pivotal. Its
-component at `X` is the preimage of the component at `F X`, followed by the inverse of the
-comparison `F Xᘁᘁ ≅ (F X)ᘁᘁ`. In particular, a pivotal structure restricts to every full monoidal
-subcategory closed under duals.
+structure on `D` restricts to a pivotal structure on `C` for which `F` is pivotal, and this is the
+only pivotal structure on `C` with that property. Its component at `X` is the preimage of the
+component at `F X`, followed by the inverse of the comparison `F Xᘁᘁ ≅ (F X)ᘁᘁ`. In particular, a
+pivotal structure restricts to every full monoidal subcategory closed under duals.
 
 ## Main definitions
 
-* `TauCeti.PivotalCategory.ofFullyFaithful`: the restricted pivotal structure.
+* `CategoryTheory.Functor.pivotalCategoryOfFullyFaithful`: the restricted pivotal structure.
 
 ## Main results
 
-* `TauCeti.PivotalCategory.isPivotal_ofFullyFaithful`: the functor `F` is pivotal for it.
+* `CategoryTheory.Functor.isPivotal_pivotalCategoryOfFullyFaithful`: the functor `F` is pivotal
+  for it.
+* `CategoryTheory.Functor.isPivotal_iff_eq_pivotalCategoryOfFullyFaithful`: it is the only pivotal
+  structure for which `F` is pivotal.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
+open CategoryTheory MonoidalCategory TauCeti
 
-namespace TauCeti.PivotalCategory
+namespace CategoryTheory.Functor
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RigidCategory C]
   {D : Type*} [Category* D] [MonoidalCategory D] [RigidCategory D] [PivotalCategory D]
-  (F : C ⥤ D) [F.Monoidal] [F.Full] [F.Faithful]
+  (F : C ⥤ D) [F.Monoidal]
 
-/-- The component of the restricted pivotal structure. -/
-private noncomputable def restrictIso (X : C) : X ≅ (doubleRightDualFunctor C).obj X :=
-  F.preimageIso (pivotalIso.app (F.obj X) ≪≫ (F.mapDoubleRightDualNatIso.app X).symm)
+/-- The pivotal structure of `D` at the values of `F`, followed by the inverse of the comparison
+`F Xᘁᘁ ≅ (F X)ᘁᘁ`. -/
+private noncomputable def pivotalIsoComp : 𝟭 C ⋙ F ≅ doubleRightDualFunctor C ⋙ F :=
+  F.leftUnitor ≪≫ F.rightUnitor.symm ≪≫ isoWhiskerLeft F PivotalCategory.pivotalIso ≪≫
+    F.mapDoubleRightDualNatIso.symm
 
-private theorem map_restrictIso_hom (X : C) :
-    F.map (restrictIso F X).hom ≫ F.mapDoubleRightDualNatIso.hom.app X =
-      pivotalIso.hom.app (F.obj X) := by
-  simp only [restrictIso, Functor.preimageIso_hom, Functor.map_preimage, Iso.trans_hom,
-    Iso.symm_hom, Iso.app_hom, Iso.app_inv, Category.assoc, Iso.inv_hom_id_app]
-  exact Category.comp_id _
+private theorem pivotalIsoComp_hom_app (X : C) : F.pivotalIsoComp.hom.app X =
+    (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
+  rw [← pivotalIso_hom_app, ← mapDoubleRightDualNatIso_inv_app]
+  exact (Category.id_comp _).trans (Category.id_comp _)
 
-private theorem restrictIso_naturality {X Y : C} (f : X ⟶ Y) :
-    f ≫ (restrictIso F Y).hom = (restrictIso F X).hom ≫ (doubleRightDualFunctor C).map f := by
-  refine F.map_injective ((cancel_mono (F.mapDoubleRightDualNatIso.hom.app Y)).mp ?_)
-  have h := F.mapDoubleRightDualNatIso.hom.naturality f
-  rw [Functor.comp_map, Functor.comp_map] at h
-  rw [F.map_comp, F.map_comp, Category.assoc, Category.assoc, map_restrictIso_hom]
-  refine Eq.trans ?_ (congrArg (F.map (restrictIso F X).hom ≫ ·) h).symm
-  refine Eq.trans ?_ (Category.assoc _ _ _)
-  rw [map_restrictIso_hom]
-  exact pivotalIso.hom.naturality (F.map f)
+private instance isMonoidal_pivotalIsoComp_hom : NatTrans.IsMonoidal F.pivotalIsoComp.hom := by
+  dsimp only [pivotalIsoComp, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom]
+  infer_instance
 
-private theorem restrictIso_unit :
-    (restrictIso F (𝟙_ C)).hom = ε (doubleRightDualFunctor C) := by
-  refine F.map_injective ((cancel_epi (ε F)).mp
-    ((cancel_mono (F.mapDoubleRightDualNatIso.hom.app (𝟙_ C))).mp ?_))
-  have hκ := NatTrans.IsMonoidal.unit (τ := F.mapDoubleRightDualNatIso.hom)
-  rw [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.comp_ε] at hκ
-  have hφ := NatTrans.IsMonoidal.unit (τ := (pivotalIso (C := D)).hom)
-  rw [Functor.LaxMonoidal.id_ε] at hφ
-  rw [Category.assoc, map_restrictIso_hom]
-  refine ((pivotalIso (C := D)).hom.naturality (ε F)).trans (Eq.trans ?_ hκ.symm)
-  exact congrArg (· ≫ (doubleRightDualFunctor D).map (ε F)) ((Category.id_comp _).symm.trans hφ)
-
-private theorem restrictIso_tensor (X Y : C) :
-    (restrictIso F (X ⊗ Y)).hom =
-      ((restrictIso F X).hom ⊗ₘ (restrictIso F Y).hom) ≫ μ (doubleRightDualFunctor C) X Y := by
-  refine F.map_injective ((cancel_epi (μ F X Y)).mp
-    ((cancel_mono (F.mapDoubleRightDualNatIso.hom.app (X ⊗ Y))).mp ?_))
-  have hκ := NatTrans.IsMonoidal.tensor (τ := F.mapDoubleRightDualNatIso.hom) X Y
-  rw [Functor.LaxMonoidal.comp_μ, Functor.LaxMonoidal.comp_μ] at hκ
-  have hφ := NatTrans.IsMonoidal.tensor (τ := (pivotalIso (C := D)).hom) (F.obj X) (F.obj Y)
-  rw [Functor.LaxMonoidal.id_μ] at hφ
-  have hμ := Functor.LaxMonoidal.μ_natural F (restrictIso F X).hom (restrictIso F Y).hom
-  have hXY := congrArg₂ (· ⊗ₘ ·) (map_restrictIso_hom F X) (map_restrictIso_hom F Y)
-  rw [← tensorHom_comp_tensorHom] at hXY
-  rw [Category.assoc, map_restrictIso_hom, F.map_comp, ← Category.assoc, ← hμ, Category.assoc,
-    Category.assoc]
-  refine ((pivotalIso (C := D)).hom.naturality (μ F X Y)).trans ?_
-  refine (congrArg (· ≫ (doubleRightDualFunctor D).map (μ F X Y))
-    ((Category.id_comp _).symm.trans hφ)).trans ?_
-  refine Eq.trans ?_ (congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans hκ)).symm
-  refine Eq.trans ?_ (Category.assoc _ _ _)
-  refine Eq.trans ?_ (congrArg (· ≫ _) hXY).symm
-  exact Category.assoc _ _ _
+variable [F.Full] [F.Faithful]
 
 /-- A pivotal structure restricts along a fully faithful strong monoidal functor. This is not an
 instance, because it depends on the functor. -/
 @[instance_reducible]
-noncomputable def ofFullyFaithful : PivotalCategory C where
-  pivotalIso := NatIso.ofComponents (restrictIso F) (restrictIso_naturality F)
-  pivotalIso_isMonoidal :=
-    { unit := (Category.id_comp _).trans (restrictIso_unit F)
-      tensor := fun X Y => (Category.id_comp _).trans (restrictIso_tensor F X Y) }
+noncomputable def pivotalCategoryOfFullyFaithful : PivotalCategory C where
+  pivotalIso := fullyFaithfulCancelRight F F.pivotalIsoComp
+  pivotalIso_isMonoidal := by
+    have h : whiskerRight (fullyFaithfulCancelRight F F.pivotalIsoComp).hom F =
+        F.pivotalIsoComp.hom := by
+      ext X
+      simp
+    have : NatTrans.IsMonoidal
+        (whiskerRight (fullyFaithfulCancelRight F F.pivotalIsoComp).hom F) :=
+      h ▸ F.isMonoidal_pivotalIsoComp_hom
+    exact .of_whiskerRight _ F
+
+private theorem map_pivotalIsoApp_hom_pivotalCategoryOfFullyFaithful (X : C) :
+    letI := F.pivotalCategoryOfFullyFaithful
+    F.map (pivotalIsoApp X).hom =
+      (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
+  let := F.pivotalCategoryOfFullyFaithful
+  rw [← pivotalIsoComp_hom_app, ← pivotalIso_hom_app]
+  exact F.map_preimage _
+
+/-- A fully faithful functor `F` is pivotal for a pivotal structure `P` on its source if and only
+if `P` is the restricted pivotal structure. The simp priority is low so that
+`CategoryTheory.Functor.isPivotal_id_iff_eq` applies first to the identity functor. -/
+@[simp low]
+theorem isPivotal_iff_eq_pivotalCategoryOfFullyFaithful (P : PivotalCategory C) :
+    F.IsPivotal ↔ P = F.pivotalCategoryOfFullyFaithful := by
+  rw [isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom]
+  refine ⟨fun h => PivotalCategory.ext (Iso.ext (NatTrans.ext (funext fun X => ?_))), ?_⟩
+  · rw [pivotalIso_hom_app, @pivotalIso_hom_app C _ _ _ F.pivotalCategoryOfFullyFaithful]
+    exact F.map_injective (((Iso.eq_comp_inv _).mpr (h X)).trans
+      (F.map_pivotalIsoApp_hom_pivotalCategoryOfFullyFaithful X).symm)
+  · rintro rfl X
+    exact (Iso.eq_comp_inv _).mp (F.map_pivotalIsoApp_hom_pivotalCategoryOfFullyFaithful X)
 
 /-- A fully faithful functor is pivotal for the restricted pivotal structure. -/
-theorem isPivotal_ofFullyFaithful :
-    letI := ofFullyFaithful F
+theorem isPivotal_pivotalCategoryOfFullyFaithful :
+    letI := F.pivotalCategoryOfFullyFaithful
     F.IsPivotal :=
-  letI := ofFullyFaithful F
-  F.isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom.mpr fun X => by
-    rw [← pivotalIso_hom_app, ← pivotalIso_hom_app, ← F.mapDoubleRightDualNatIso_hom_app]
-    exact map_restrictIso_hom F X
+  letI := F.pivotalCategoryOfFullyFaithful
+  (F.isPivotal_iff_eq_pivotalCategoryOfFullyFaithful _).mpr rfl
 
-end TauCeti.PivotalCategory
+end CategoryTheory.Functor
