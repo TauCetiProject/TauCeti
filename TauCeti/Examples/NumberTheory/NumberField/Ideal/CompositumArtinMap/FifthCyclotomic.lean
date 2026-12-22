@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.FiveSplitting
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.WorkedExamples.FifthCyclotomic.Invariants
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.RamificationInertia.Tower
@@ -80,18 +81,8 @@ omit [IsGalois ℚ E] in
 /-- `E` has degree `2` over a quadratic subfield. -/
 private lemma finrank_eq_two (hK : Module.finrank ℚ K = 2) : Module.finrank K E = 2 := by
   have h := Module.finrank_mul_finrank ℚ K E
-  rw [hK, IsCyclotomicExtension.finrank (n := 5) E
-    (Polynomial.cyclotomic.irreducible_rat (by norm_num))] at h
-  have : Nat.totient 5 = 4 := by decide
+  rw [hK, TauCeti.NumberField.FifthCyclotomic.finrank_eq_four E] at h
   omega
-
-/-- A prime of `𝓞 ℚ` containing `2` has absolute norm `2`. -/
-private lemma absNorm_eq_two {v : HeightOneSpectrum (𝓞 ℚ)} (hv : (2 : 𝓞 ℚ) ∈ v.asIdeal) :
-    Ideal.absNorm v.asIdeal = 2 := by
-  have h2 : ((2 : ℕ) : 𝓞 ℚ) ∈ v.asIdeal := by exact_mod_cast hv
-  rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd] at h2
-  exact (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal _)
-    Nat.prime_two).mp h2
 
 /-- The prime of `𝓞 ℚ` below a prime of `𝓞 K` containing `2` contains `2`. -/
 private lemma two_mem_under {w : HeightOneSpectrum (𝓞 K)} (hw : (2 : 𝓞 K) ∈ w.asIdeal) :
@@ -108,24 +99,16 @@ private lemma artinHomAway_apply_eq_sq (hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commu
     (J : idealsAway ℚ S) (v : HeightOneSpectrum (𝓞 ℚ))
     (hJ : ((J : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) = v.asIdeal)
     (hv : (2 : 𝓞 ℚ) ∈ v.asIdeal) {ζ : E} (hζ : ζ ^ 5 = 1) :
-    artinHomAway hab S hur J ζ = ζ ^ 2 := by
-  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 E)))
-  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  have h5 : ((5 : ℕ) : 𝓞 ℚ) ∉ v.asIdeal := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, absNorm_eq_two hv]
-    decide
-  rw [artinHomAway_apply_prime hab S hur J v hJ Q τ hτ,
-    hτ.apply_eq_pow_absNorm_of_pow_eq_one hζ v h5 Q, absNorm_eq_two hv]
+    artinHomAway hab S hur J ζ = ζ ^ 2 :=
+  artinHomAway_apply_eq_pow_of_pow_eq_one hab hur J v hJ Nat.prime_two (by exact_mod_cast hv)
+    (by decide) hζ
 
 omit [IsGalois ℚ E] in
 /-- A primitive fifth root of unity is not fixed by `ζ ↦ ζ ^ 4`. -/
 private lemma zeta_pow_four_ne : IsCyclotomicExtension.zeta 5 ℚ E ^ 4 ≠
-    IsCyclotomicExtension.zeta 5 ℚ E := fun h ↦ by
-  have hζ := IsCyclotomicExtension.zeta_spec 5 ℚ E
-  have h3 : IsCyclotomicExtension.zeta 5 ℚ E ^ 3 = 1 :=
-    mul_left_cancel₀ (hζ.ne_zero (by norm_num)) (by rw [← pow_succ', mul_one]; exact h)
-  exact absurd ((hζ.pow_eq_one_iff_dvd 3).mp h3) (by decide)
+    IsCyclotomicExtension.zeta 5 ℚ E := fun h ↦
+  absurd ((IsCyclotomicExtension.zeta_spec 5 ℚ E).pow_inj (i := 4) (j := 1) (by decide) (by decide)
+    (h.trans (pow_one _).symm)) (by decide)
 
 section Norm
 
@@ -176,7 +159,8 @@ theorem coe_relNorm_unitOfPrime_eq_spanSingleton_four :
         FractionalIdeal (𝓞 ℚ)⁰ ℚ) = FractionalIdeal.spanSingleton _ (4 : ℚ) := by
   rw [relNorm_unitOfPrime_eq_sq E hK hw, Units.val_pow_eq_pow_val, coe_unitOfPrime,
     Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, ← Rat.HeightOneSpectrum.absNorm_asIdeal,
-    absNorm_eq_two (two_mem_under hw), FractionalIdeal.coeIdeal_span_singleton, Nat.cast_ofNat,
+    absNorm_asIdeal_eq_of_natCast_mem (p := 2) Nat.prime_two
+      (by exact_mod_cast two_mem_under hw), FractionalIdeal.coeIdeal_span_singleton, Nat.cast_ofNat,
     map_ofNat, ← map_pow]
   norm_num
 

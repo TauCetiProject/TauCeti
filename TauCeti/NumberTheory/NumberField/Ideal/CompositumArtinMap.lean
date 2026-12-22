@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # Change of base field for the ideal-theoretic Artin map
@@ -153,5 +155,35 @@ theorem restrictRestrictAlgEquivMapHom_artinHomAway (I : idealsAway K T) :
           (isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur hST) I) =
       artinHomAway (L := H) hab S hur (idealsAwayRelNorm F hST I) :=
   DFunLike.congr_fun (restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj hab hur hST) I
+
+section Rat
+
+variable {E : Type*} [Field E] [NumberField E] [IsGalois ℚ E]
+
+/-- A height-one prime of `𝓞 ℚ` containing a prime number `p` has absolute norm `p`. -/
+theorem absNorm_asIdeal_eq_of_natCast_mem {v : HeightOneSpectrum (𝓞 ℚ)} {p : ℕ} (hp : p.Prime)
+    (hv : (p : 𝓞 ℚ) ∈ v.asIdeal) : Ideal.absNorm v.asIdeal = p :=
+  (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v) hp).mp
+    ((Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).mp hv)
+
+/-- **The Artin map over `ℚ` on roots of unity.** At a prime `v` of `𝓞 ℚ` outside `S` containing a
+prime number `p`, the Artin symbol of `E / ℚ` raises every `m`-th root of unity to the power `p`,
+provided `p ∤ m`. -/
+theorem artinHomAway_apply_eq_pow_of_pow_eq_one (hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commute σ τ)
+    {S : Finset (HeightOneSpectrum (𝓞 ℚ))}
+    (hur : ∀ v : HeightOneSpectrum (𝓞 ℚ), v ∉ S →
+      ∀ (Q : Ideal (𝓞 E)) [Q.IsPrime] [Q.LiesOver v.asIdeal], Algebra.IsUnramifiedAt (𝓞 ℚ) Q)
+    (J : idealsAway ℚ S) (v : HeightOneSpectrum (𝓞 ℚ))
+    (hJ : ((J : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) = v.asIdeal)
+    {p m : ℕ} (hp : p.Prime) (hpv : (p : 𝓞 ℚ) ∈ v.asIdeal) (hpm : ¬ p ∣ m) {ζ : E}
+    (hζ : ζ ^ m = 1) : artinHomAway hab S hur J ζ = ζ ^ p := by
+  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 E)))
+  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ Q
+    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  have hN := absNorm_asIdeal_eq_of_natCast_mem hp hpv
+  rw [artinHomAway_apply_prime hab S hur J v hJ Q τ hτ, hτ.apply_eq_pow_absNorm_of_pow_eq_one hζ v
+    (Rat.HeightOneSpectrum.natCast_notMem_asIdeal_of_absNorm_eq m hN hpm) Q, hN]
+
+end Rat
 
 end TauCeti.NumberFieldArithmetic

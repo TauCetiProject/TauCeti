@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Ideal.CompositumArtinMap
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification.CubeRootTwo
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
@@ -36,8 +37,8 @@ the compositum `K(i)`. This file checks the change of base field formula
 * `3` is totally ramified in `K`: `(x + 1)³ = 3 (x² + x + 1)` with `x² + x + 1` a unit, so
   `3 𝓞_K = 𝔓³` and `𝔓` has ramification index `3` (`ramificationIdx_eq_three`) and residue degree
   `1` (`inertiaDeg_eq_one`). Hence `N_{K/ℚ} 𝔓 = (3)`
-  (`coe_relNorm_unitOfPrime_eq_spanSingleton_three`). The factorization of `3` is the one used in
-  `TauCeti.Examples.RestrictedRamification.not_isUnramifiedIn_three_of_pow_three_eq_two`.
+  (`coe_relNorm_unitOfPrime_eq_spanSingleton_three`). The membership `3 ∈ 𝔓³` is
+  `TauCeti.Examples.RestrictedRamification.three_mem_pow_three_of_pow_three_eq_two`.
 * The right side is complex conjugation `i ↦ -i`, since `3 ≡ 3 mod 4`
   (`artinHomAway_idealsAwayRelNorm_apply_eq_neg`).
 * So a Frobenius of `L / K` at any prime above `𝔓` sends `i` to `-i`
@@ -62,12 +63,6 @@ open scoped NumberField nonZeroDivisors
 
 namespace TauCeti.Examples.CompositumArtinMap.CubeRootTwo
 
-/-- A prime of `𝓞 ℚ` containing `3` has absolute norm `3`. -/
-private lemma absNorm_eq_three {v : HeightOneSpectrum (𝓞 ℚ)} (hv : (3 : 𝓞 ℚ) ∈ v.asIdeal) :
-    Ideal.absNorm v.asIdeal = 3 :=
-  (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v) Nat.prime_three).mp
-    ((Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).mp (by exact_mod_cast hv))
-
 section Norm
 
 variable {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 3) {x : K}
@@ -80,25 +75,14 @@ include hK hx hw
 private lemma ramificationIdx_eq_three_and_inertiaDeg_eq_one :
     w.asIdeal.ramificationIdx (𝓞 ℚ) = 3 ∧ w.asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  -- `x` as an integer of `K`, with `3 = (z + 1) ^ 3 * (z - 1)` and `z - 1` a unit.
-  have h2 : IsIntegral ℤ (2 : K) := by simpa using isIntegral_algebraMap (R := ℤ) (A := K) (x := 2)
-  let z : 𝓞 K := ⟨x, IsIntegral.of_pow three_pos (hx ▸ h2)⟩
-  have hz : z ^ 3 = 2 := NumberField.RingOfIntegers.ext <| by push_cast [z]; exact hx
-  have h3 : (3 : 𝓞 K) = (z + 1) ^ 3 * (z - 1) := by linear_combination (-(z + 2)) * hz
-  have hunit : IsUnit (z - 1) :=
-    isUnit_iff_exists_inv.2 ⟨z ^ 2 + z + 1, by linear_combination hz⟩
-  have hz1 : z + 1 ∈ w.asIdeal := by
-    rw [h3] at hw
-    rcases w.isPrime.mem_or_mem hw with h | h
-    · exact w.isPrime.mem_of_pow_mem 3 h
-    · exact absurd (w.asIdeal.eq_top_of_isUnit_mem h hunit) w.isPrime.ne_top
+  have hw3 := TauCeti.Examples.RestrictedRamification.three_mem_pow_three_of_pow_three_eq_two hx
+    w.isPrime hw
   -- `3 ∈ 𝔓 ^ 3`, so the ramification index over `ℤ` is at least `3`.
   have : w.asIdeal.LiesOver (Ideal.span {((3 : ℕ) : ℤ)}) :=
     (TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top).mpr (by exact_mod_cast hw)
   have he : 3 ≤ w.asIdeal.ramificationIdx (𝓞 ℚ) := by
     have hv := (w.intValuation_le_pow_iff_mem ((3 : ℕ) : 𝓞 K) 3).mpr <| by
-      rw [Nat.cast_ofNat, h3]
-      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hz1 3)
+      rwa [Nat.cast_ofNat]
     rwa [w.intValuation_natCast_eq_exp_neg_ramificationIdx, WithZero.exp_le_exp, neg_le_neg_iff,
       Int.ofNat_le, ← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int] at hv
   -- The contribution `e f` of `𝔓` is at most the degree `3`.
@@ -124,7 +108,8 @@ theorem coe_relNorm_unitOfPrime_eq_spanSingleton_three :
     rwa [under_asIdeal, Ideal.mem_comap, map_ofNat]
   rw [FractionalIdeal.relNorm_unitOfPrime_eq_pow, inertiaDeg_eq_one hK hx hw, pow_one,
     coe_unitOfPrime, Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator,
-    ← Rat.HeightOneSpectrum.absNorm_asIdeal, absNorm_eq_three hv,
+    ← Rat.HeightOneSpectrum.absNorm_asIdeal,
+    absNorm_asIdeal_eq_of_natCast_mem (p := 3) Nat.prime_three (by exact_mod_cast hv),
     FractionalIdeal.coeIdeal_span_singleton, Nat.cast_ofNat, map_ofNat]
 
 end Norm
@@ -146,16 +131,9 @@ private lemma artinHomAway_apply_eq_neg (hab : ∀ σ τ : H ≃ₐ[ℚ] H, Comm
     (hJ : ((J : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) = v.asIdeal)
     (hv : (3 : 𝓞 ℚ) ∈ v.asIdeal) {i : H} (hi : i ^ 2 = -1) :
     artinHomAway hab S hur J i = -i := by
-  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 H)))
-  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  have h4 : ((4 : ℕ) : 𝓞 ℚ) ∉ v.asIdeal := by
-    rw [Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, absNorm_eq_three hv]
-    decide
   have hi4 : i ^ 4 = 1 := by rw [show 4 = 2 * 2 by rfl, pow_mul, hi]; norm_num
-  rw [artinHomAway_apply_prime hab S hur J v hJ Q τ hτ,
-    hτ.apply_eq_pow_absNorm_of_pow_eq_one hi4 v h4 Q, absNorm_eq_three hv, pow_succ, hi,
-    neg_one_mul]
+  rw [artinHomAway_apply_eq_pow_of_pow_eq_one hab hur J v hJ Nat.prime_three
+    (by exact_mod_cast hv) (by decide) hi4, pow_succ, hi, neg_one_mul]
 
 omit [IsCyclotomicExtension {4} ℚ H] in
 /-- **The right-hand side of the change of base field.** For the prime `𝔓` of `K = ℚ(∛2)` above
@@ -215,13 +193,7 @@ variable (hK : Module.finrank ℚ K = 3) {x : K} (hx : x ^ 3 = 2) {w : HeightOne
 /-- The primes of `ℚ` above `2`, outside which `ℚ(i) / ℚ` is unramified. -/
 private noncomputable abbrev primesOverTwo (F : Type*) [Field F] [NumberField F] :
     Finset (HeightOneSpectrum (𝓞 F)) :=
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   TauCeti.NumberField.heightOneSpectrumPrimesOverFinset F 2
-
-private lemma mem_primesOverTwo_iff {F : Type*} [Field F] [NumberField F]
-    {v : HeightOneSpectrum (𝓞 F)} : v ∈ primesOverTwo F ↔ (2 : 𝓞 F) ∈ v.asIdeal := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.trans (by norm_cast)
 
 omit [IsGalois ℚ H] in
 private lemma isUnramifiedAt_of_notMem_primesOverTwo (v : HeightOneSpectrum (𝓞 ℚ))
@@ -229,20 +201,21 @@ private lemma isUnramifiedAt_of_notMem_primesOverTwo (v : HeightOneSpectrum (�
     Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
   refine IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem H 4 (p := v.asIdeal)
     (fun h ↦ hv ?_) Q
-  rw [mem_primesOverTwo_iff]
+  rw [TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff (p := 2)]
   rw [show ((4 : ℕ) : 𝓞 ℚ) = 2 * 2 by norm_num] at h
-  exact (v.isPrime.mem_or_mem h).elim id id
+  exact_mod_cast (v.isPrime.mem_or_mem h).elim id id
 
 private lemma mem_primesOverTwo_of_under_mem (w : HeightOneSpectrum (𝓞 K))
     (h : w.under (𝓞 ℚ) ∈ primesOverTwo ℚ) : w ∈ primesOverTwo K := by
-  rw [mem_primesOverTwo_iff, under_asIdeal, Ideal.mem_comap, map_ofNat] at h
-  exact mem_primesOverTwo_iff.mpr h
+  rw [TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff (p := 2), under_asIdeal,
+    Ideal.mem_comap, map_natCast] at h
+  exact TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mpr h
 
 include hw in
 private lemma notMem_primesOverTwo : w ∉ primesOverTwo K := fun h ↦ by
   have hc : IsCoprime ((3 : ℕ) : 𝓞 K) ((2 : ℕ) : 𝓞 K) := (by decide : Nat.Coprime 3 2).cast
   exact w.isPrime.notMem_of_isCoprime_of_mem (by exact_mod_cast hc : IsCoprime (3 : 𝓞 K) 2) hw
-    (mem_primesOverTwo_iff.mp h)
+    (by exact_mod_cast TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mp h)
 
 omit [IsGalois ℚ H] in
 include hK hx hw in
