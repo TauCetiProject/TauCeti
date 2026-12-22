@@ -22,7 +22,8 @@ whose value `ρ y` depends only on `‖y‖`. In polar coordinates the mollifica
 at least `a`, then `a ≤ (ρ ⋆ f) x`.
 
 The dilations `ρ_ε y = ε⁻ⁿ ρ (ε⁻¹ y)`, `ε > 0`, of an even kernel `ρ` mollify at scale `ε`:
-`(ρ_ε ⋆ f) x = ∫ ρ z f (x + ε z) dz`. For radial `ρ`, polar coordinates turn the right side into
+`(ρ_ε ⋆ f) x = ∫ ρ z f (x + ε z) dz` (`Function.Even.convolution_dilation_eq_integral`, in
+`TauCeti.Analysis.Convolution.Basic`). For radial `ρ`, polar coordinates turn the right side into
 an average of the integrals of `f` over the spheres `sphere x (ε r)`, weighted by the radial
 profile of `ρ`. So if the sphere integrals of `f` about `x` do not decrease with the radius,
 neither do the mollifications `(ρ_ε ⋆ f) x` as functions of `ε`.
@@ -35,10 +36,6 @@ neither do the mollifications `(ρ_ε ⋆ f) x` as functions of `ε`.
 * `Function.IsRadial.le_convolution_lsmul_of_mul_le_integral_toSphere`: a lower bound for the
   means of `f` over the spheres about `x` of radius less than `R` bounds the mollification
   `(ρ ⋆ f) x` by a radial mollifier supported in `ball 0 R`.
-* `Function.Even.convolution_dilation_eq_integral` and
-  `Function.Even.convolutionExistsAt_dilation_iff`: the mollification by the dilation `ρ_ε`
-  of an even kernel is the average `∫ ρ z • f (x + ε z) dz`, and exists exactly when that
-  integral does.
 -/
 
 public section
@@ -48,35 +45,6 @@ open scoped Convolution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : E → ℝ} {x : E}
-
-namespace Function.Even
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Mollifying with a dilated even kernel.** For `ε > 0`, the convolution of `f` with the
-dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` is the average of `z ↦ f (x + ε • z)`
-against `ρ`. This is `MeasureTheory.convolution_dilation_eq_integral` after `z ↦ -z`. -/
-theorem convolution_dilation_eq_integral (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
-    (x : E) :
-    ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ, μ] f) x =
-      ∫ z, ρ z • f (x + ε • z) ∂μ := by
-  rw [MeasureTheory.convolution_dilation_eq_integral hε, ← integral_neg_eq_self]
-  simp [hρ _, sub_eq_add_neg]
-
-/-- **Existence of mollifications by a dilated even kernel.** For `ε > 0`, the convolution of `f`
-with the dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` exists at `x` exactly when
-`z ↦ ρ z • f (x + ε • z)` is integrable. This is `MeasureTheory.convolutionExistsAt_dilation_iff`
-after `z ↦ -z`. -/
-theorem convolutionExistsAt_dilation_iff (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
-    (x : E) :
-    ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) f x (lsmul ℝ ℝ) μ ↔
-      Integrable (fun z ↦ ρ z • f (x + ε • z)) μ := by
-  -- Substitute `z ↦ -z` and use that `ρ` is even.
-  rw [MeasureTheory.convolutionExistsAt_dilation_iff hε, ← integrable_comp_smul_iff μ _
-    (neg_ne_zero.2 one_ne_zero)]
-  simp [hρ _, sub_eq_add_neg]
-
-end Function.Even
 
 namespace Function.IsRadial
 
