@@ -18,9 +18,8 @@ principal block `Q_{AA}` is invertible. Splitting the rows `Q_{A,·}` of `Q` int
 vector through its precision matrix.
 
 It also records the covariance and cross-product identities for these normalized rows, and, for
-a selection `e : r → n` of rows of an `n × r` matrix `x` with square block
-`x' = x.submatrix e id`, that the rows `e` of `x * x'⁻¹` form the identity matrix when `x'` is
-invertible, and that `x'` is invertible as soon as `x * x'⁻¹` has independent columns.
+a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
+`x' = x.submatrix e id` is invertible, that the rows `e` of `x * x'⁻¹` form the identity matrix.
 
 ## Main results
 
@@ -30,8 +29,6 @@ invertible, and that `x'` is invertible as soon as `x * x'⁻¹` has independent
   coordinate selectors outside the block vanishes.
 * `Matrix.submatrix_mul_nonsing_inv_submatrix`: the rows `e` of `x * x'⁻¹` form the identity
   matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply`.
-* `Matrix.isUnit_det_of_mul_nonsing_inv_mulVec_injective`: `A` is invertible if `B * A⁻¹` has
-  independent columns.
 
 The statement is adapted from `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -129,20 +126,5 @@ theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
 end RowSelection
-
-/-- If `B * A⁻¹` has independent columns, then `A` is invertible. -/
-theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m r : Type*} [Fintype r] [DecidableEq r]
-    {A : Matrix r r α} {B : Matrix m r α} (h : Function.Injective (B * A⁻¹).mulVec) :
-    IsUnit A.det := by
-  -- Otherwise `A⁻¹ = 0`, and the zero matrix has independent columns only for empty `r`, where
-  -- `det A = 1`.
-  cases isEmpty_or_nonempty r
-  · simp [det_isEmpty]
-  by_contra h0
-  rw [nonsing_inv_apply_not_isUnit _ h0, Matrix.mul_zero] at h
-  obtain ⟨a⟩ := ‹Nonempty r›
-  have h1 : (1 : α) = 0 := by
-    simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
-  exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
 
 end Matrix

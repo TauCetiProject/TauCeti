@@ -83,7 +83,9 @@ products of the frame with its image under `γ`.
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`.
+  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -637,6 +639,15 @@ theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- Away from the middle block, that is, at an index `i` of floor below `ϱ`, the entry of `J w` is
+the entry of `w` at the opposite index, for the Gram matrix `J` of the split form. -/
+theorem splitGram_mulVec_apply_of_splitFloor_lt {i : SplitIndex ϱ μ} (hi : splitFloor i < ϱ)
+    (w : SplitIndex ϱ μ → R) : (splitGram ϱ T *ᵥ w) i = w (oppositeSplitIndex i) := by
+  rcases i with a | j | a
+  · simp
+  · simp at hi
+  · simp
+
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
@@ -782,8 +793,7 @@ theorem frameColumns_gram_self :
 frame indices: `Eᴴ M` is the matrix of rows of `M` at `besselFrame`. -/
 theorem conjTranspose_submatrix_one_besselFrame_mul {n : Type*}
     (M : Matrix (BesselIndex ϱ κ) n R) :
-    ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame)ᴴ * M =
-      M.submatrix besselFrame id := by
+    Eᴴ * M = M.submatrix besselFrame id := by
   rw [conjTranspose_submatrix, conjTranspose_one]
   simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
 
@@ -874,16 +884,15 @@ section FrameSelfGramForm
 
 variable {R : Type*} [Ring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
+local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+  (Equiv.refl _) (besselFrame (ϱ := ϱ) (κ := κ))
+
 /-- The form of the Gram matrix `Eᴴ J E` of the frame, `J` the split form of `middleGram N`, at
 `v` is `-(star v_z * N * v_z)`. -/
 theorem star_dotProduct_besselFrame_selfGram_mulVec {N : R} (v : Fin (ϱ + 1) → R) :
-    star v ⬝ᵥ (((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame)ᴴ *
-      splitGram ϱ (middleGram N) *
-        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame) *ᵥ v =
+    star v ⬝ᵥ (Eᴴ * splitGram ϱ (middleGram N) * E) *ᵥ v =
       -(star (v (Fin.last ϱ)) * N * v (Fin.last ϱ)) := by
-  have h := besselFrame_selfGram (R := R) (ϱ := ϱ) (κ := κ) (N := N)
-  simp only [Equiv.coe_refl] at h
-  rw [h, single_mulVec]
+  rw [besselFrame_selfGram, single_mulVec]
   simp [dotProduct, Function.update_apply, mul_assoc]
 
 end FrameSelfGramForm

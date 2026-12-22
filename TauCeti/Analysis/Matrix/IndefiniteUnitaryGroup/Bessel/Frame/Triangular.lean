@@ -263,14 +263,14 @@ end IsBesselTriangularFrame
 
 /-- If the rows of `P` at `e` form the identity, then the products of `ω` with the frame vectors at
 `e` form `Lᴴ`. -/
-theorem IsBesselTriangularFrame.submatrix_conjTranspose_mul_splitGram {y : G}
+theorem IsBesselTriangularFrame.conjTranspose_mul_splitGram_submatrix {y : G}
     {P : Matrix (Fin (r + 1)) m ℂ} {ω : Matrix (BesselIndex r κ) m ℂ} {L : Matrix m m ℂ}
     (h : IsBesselTriangularFrame y P ω L) {e : m → Fin (r + 1)} (he : P.submatrix e id = 1) :
     (ωᴴ * J).submatrix id (besselFrame ∘ e) = Lᴴ := by
   have h_rows : (J * ω).submatrix (besselFrame ∘ e) id = L := by
     rw [← Function.comp_id (id : m → m), ← submatrix_submatrix, h.products_eq,
       submatrix_mul _ _ e id id Function.bijective_id, he, submatrix_id_id, Matrix.one_mul]
-  rw [conjTranspose_mul_splitGram_submatrix, h_rows]
+  rw [TauCeti.conjTranspose_mul_splitGram_submatrix, h_rows]
 
 /-- Triangular frames with products `P` exist exactly when `P` has independent columns. -/
 theorem exists_isBesselTriangularFrame_iff (y : G) {P : Matrix (Fin (r + 1)) m ℂ} :
@@ -282,20 +282,8 @@ section Subframe
 
 variable {i : ℕ}
 
-local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
-  (besselFrame (ϱ := r) (κ := κ))
-
-/-- The frame products `frameGram γ = fᴴ J γ f` are the products of the columns of `F` with
-those of `γ F`. -/
-private theorem frameGram_eq (γ : G) :
-    frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val = Fᴴ * J * (γ.val.val * F) := by
-  simpa only [Equiv.coe_refl] using
-    (frameColumns_gram (ϱ := r) (middleGram (κ := κ) (1 : ℂ)) γ.val.val).symm
-
-/-- The Gram matrix `Fᴴ J F` of the frame is `-1` at the corner of `z` and `0` elsewhere. -/
-private theorem frame_selfGram :
-    Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
-  simpa only [Equiv.coe_refl] using besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1)
+local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
+  (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
 
 /-- **A triangular frame for the dual products is a negative frame.** Let `Z = fᴴ J γ f` be the
 matrix of products of the frame `f` with its image under `γ`, with block `B` at the subframe
@@ -317,25 +305,27 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
   -- The products of `ω` with the frame, read as rows.
   have h_rows : (ωᴴ * J).submatrix id besselFrame =
       Lᴴ * (B⁻¹)ᴴ * ((Z.submatrix id (besselSubframe hi))ᴴ) := by
-    rw [conjTranspose_mul_splitGram_submatrix, h.products_eq, conjTranspose_mul, conjTranspose_mul,
-      Matrix.mul_assoc]
+    rw [TauCeti.conjTranspose_mul_splitGram_submatrix, h.products_eq, conjTranspose_mul,
+      conjTranspose_mul, Matrix.mul_assoc]
   refine ⟨h.splitGram_mul, fun x x' hx hshare ↦ ?_, ?_⟩
   · -- `Zᴴ x` is the product of `γ f` with `f x = γ f x'`, that is `(fᴴ J f) x' = 0`.
     rw [← Matrix.mul_one γ.val.val, ← mul_submatrix_id_left] at hshare
     have hx' := apply_last_eq_zero_of_besselFrame_mulVec_eq hx hshare
+    have hshare' : F *ᵥ x = (γ.val.val * F) *ᵥ x' := by
+      simpa only [Equiv.coe_refl] using hshare
     have hZx : Zᴴ *ᵥ x = 0 := by
       have hZc : Zᴴ = (γ.val.val * F)ᴴ * J * F := by
-        rw [hZ_def, frameGram_eq]
+        rw [hZ_def, ← frameColumns_gram]
         simp [Matrix.mul_assoc]
-      rw [hZc, ← mulVec_mulVec, hshare, mulVec_mulVec,
-        unitaryGroupOf.conjTranspose_mul_mul_mul_self, frame_selfGram, single_mulVec, hx',
+      rw [hZc, ← mulVec_mulVec, hshare', mulVec_mulVec,
+        unitaryGroupOf.conjTranspose_mul_mul_mul_self, besselFrame_selfGram, single_mulVec, hx',
         mul_zero]
       simp
     have hZsub : (Z.submatrix id (besselSubframe hi))ᴴ *ᵥ x = 0 := by
       rw [conjTranspose_submatrix, submatrix_id_mulVec, hZx, Pi.zero_comp]
     rw [h_rows, ← mulVec_mulVec, hZsub, mulVec_zero]
   · -- The rows of the products at the subframe form the identity.
-    rw [h.submatrix_conjTranspose_mul_splitGram (submatrix_mul_nonsing_inv_submatrix hB),
+    rw [h.conjTranspose_mul_splitGram_submatrix (submatrix_mul_nonsing_inv_submatrix hB),
       det_conjTranspose]
     exact star_ne_zero.2 h.det_ne_zero
 
@@ -373,12 +363,12 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   have hFE : (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id
       (besselFrame ∘ besselSubframe hi) = F * E := by
     rw [mul_submatrix_id_left F 1 (besselSubframe hi), Matrix.mul_one, submatrix_submatrix,
-      Function.comp_id]
+      Function.comp_id, Equiv.coe_refl]
   have hV : V = γ.val.val * F * E := by rw [Matrix.mul_assoc, ← hFE]
   -- The image of the subframe is nonpositive: its Gram matrix is `-1` at `z` and `0` elsewhere.
   have hV_neg : (-(Vᴴ * J * V)).PosSemidef := by
     have h_gram : Vᴴ * J * V = Eᴴ * single (Fin.last r) (Fin.last r) (-1 : ℂ) * E := by
-      rw [hV, ← frame_selfGram (r := r) (κ := κ),
+      rw [hV, ← besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1),
         ← unitaryGroupOf.conjTranspose_mul_mul_mul_self γ F]
       simp only [conjTranspose_mul, Matrix.mul_assoc]
     rw [h_gram, ← single_neg, Matrix.mul_neg, Matrix.neg_mul, neg_neg, ← diagonal_single]
@@ -387,7 +377,7 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   have hVB : (J * V).submatrix besselFrame id = Z.submatrix id (besselSubframe hi) * B⁻¹ * B := by
     rw [Matrix.mul_assoc, nonsing_inv_mul _ hB, Matrix.mul_one, ← Matrix.mul_one Z,
       ← mul_submatrix_id_left, ← conjTranspose_submatrix_one_besselFrame_mul, hZ_def,
-      frameGram_eq, hV]
+      ← frameColumns_gram, hV]
     simp only [Matrix.mul_assoc, E]
   have key := Matrix.norm_det_mul_le_of_besselFrame_pairing (N := 1) ω V B L
     (C := Z.submatrix id (besselSubframe hi) * B⁻¹)
@@ -398,7 +388,7 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   have h_num : (ωᴴ * J * γ.val.val).submatrix id (besselFrame ∘ besselSubframe hi) =
       ωᴴ * J * V := by
     simp only [V, mul_submatrix_id_left, Matrix.mul_one]
-  have h_den := h.submatrix_conjTranspose_mul_splitGram (submatrix_mul_nonsing_inv_submatrix hB)
+  have h_den := h.conjTranspose_mul_splitGram_submatrix (submatrix_mul_nonsing_inv_submatrix hB)
   rw [h_num, h_den, det_conjTranspose, norm_star] at h_ratio
   have hL : 0 < ‖L.det‖ := norm_pos_iff.2 h.det_ne_zero
   have h_det : ‖(ωᴴ * J * V).det‖ = besselFrameVolumeRatio γ y * ‖L.det‖ := by

@@ -180,10 +180,11 @@ theorem apply_last_eq_zero_of_besselFrame_mulVec_eq {γ : G} {x x' : Fin (r + 1)
         x') :
     x' (Fin.last r) = 0 := by
   have h := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x
+  have h' := star_dotProduct_besselFrame_selfGram_mulVec (R := ℂ) (ϱ := r) (κ := κ) (N := 1) x'
+  simp only [Equiv.coe_refl] at h h'
   rw [Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hshare,
     ← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
-    unitaryGroupOf.conjTranspose_mul_mul_mul_self,
-    star_dotProduct_besselFrame_selfGram_mulVec] at h
+    unitaryGroupOf.conjTranspose_mul_mul_mul_self, h'] at h
   simpa [hx] using h
 
 /-- **The products of `ω` with a frame `g f`.** Let `y` be an isometry of `J` and let
@@ -214,8 +215,9 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
         rw [hω, conjTranspose_mul, Matrix.mul_assoc _ (y.val.val)ᴴ, hyJ, hc]
         simp [Matrix.mul_assoc, h1J]
     _ = -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
-        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id,
-          conjTranspose_submatrix_one_besselFrame_mul]
+        have hF := conjTranspose_submatrix_one_besselFrame_mul ((1 - J) * y⁻¹.val.val * g)
+        simp only [Equiv.coe_refl] at hF
+        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id, hF]
         simp
 
 /-- The products of the columns of `ω` with the vectors at `g`, read as rows, are the conjugate
