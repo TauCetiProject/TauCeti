@@ -112,6 +112,14 @@ theorem X_mem_multiWeightFiltration (i : σ) :
 theorem multiWeightFiltration_mono : Monotone (multiWeightFiltration R w) :=
   fun _ _ h ↦ iInf_mono fun k ↦ weightFiltration_mono (h k)
 
+variable (w) in
+/-- Every polynomial has multidegree at most `D` for some `D`: the largest weights of its
+monomials. -/
+theorem exists_mem_multiWeightFiltration (p : MvPolynomial σ R) :
+    ∃ D : κ → ℕ, p ∈ multiWeightFiltration R w D :=
+  ⟨fun k ↦ p.support.sup (Finsupp.weight (w k)),
+    mem_multiWeightFiltration_iff.mpr fun _ hu k ↦ Finset.le_sup (f := Finsupp.weight (w k)) hu⟩
+
 namespace multiWeightFiltration
 
 /-- Multidegrees add under multiplication. -/
