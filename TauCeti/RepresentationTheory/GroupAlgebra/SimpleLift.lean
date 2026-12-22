@@ -15,11 +15,9 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.BaseChange.FractionRing
 import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
-import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Simple modules over groups of order prime to `p` lift to simple lattices
