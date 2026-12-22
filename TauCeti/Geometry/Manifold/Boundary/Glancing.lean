@@ -33,8 +33,10 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalf
   {z : TangentBundle (𝓡∂ (n + 1)) M}
 
 /-- A vector is glancing if it lies over the boundary and is tangent to the boundary there. -/
-def IsGlancing (z : TangentBundle (𝓡∂ (n + 1)) M) : Prop :=
+def _root_.TangentBundle.IsGlancing (z : TangentBundle (𝓡∂ (n + 1)) M) : Prop :=
   ∃ h : z.proj ∈ (𝓡∂ (n + 1)).boundary M, z.snd ∈ boundaryTangentSpace ⟨z.proj, h⟩
+
+open TangentBundle (IsGlancing)
 
 /-- The base point and velocity conditions for glancing. -/
 theorem isGlancing_iff :
@@ -43,11 +45,13 @@ theorem isGlancing_iff :
   Iff.rfl
 
 /-- The base point of a glancing vector lies on the boundary. -/
-theorem IsGlancing.mem_boundary (h : IsGlancing z) : z.proj ∈ (𝓡∂ (n + 1)).boundary M :=
+theorem _root_.TangentBundle.IsGlancing.mem_boundary (h : IsGlancing z) :
+    z.proj ∈ (𝓡∂ (n + 1)).boundary M :=
   h.fst
 
 /-- At a known boundary point only tangency needs to be tested. -/
-theorem isGlancing_iff_mem_boundaryTangentSpace (z : TangentBundle (𝓡∂ (n + 1)) M)
+theorem _root_.TangentBundle.isGlancing_iff_mem_boundaryTangentSpace
+    (z : TangentBundle (𝓡∂ (n + 1)) M)
     (h : z.proj ∈ (𝓡∂ (n + 1)).boundary M) :
     IsGlancing z ↔ z.snd ∈ boundaryTangentSpace ⟨z.proj, h⟩ :=
   ⟨fun hz ↦ hz.snd, fun hv ↦ ⟨h, hv⟩⟩
@@ -69,7 +73,7 @@ theorem isGlancing_mk_smul_iff {x : M} {a : ℝ} (ha : a ≠ 0)
 
 /-- Reversing a velocity preserves glancing. -/
 @[simp]
-theorem isGlancing_mk_neg_iff {x : M} (v : TangentSpace (𝓡∂ (n + 1)) x) :
+theorem _root_.TangentSpace.isGlancing_mk_neg_iff {x : M} (v : TangentSpace (𝓡∂ (n + 1)) x) :
     IsGlancing (TotalSpace.mk' _ x (-v)) ↔ IsGlancing (TotalSpace.mk' _ x v) := by
   simp [isGlancing_iff]
 
@@ -122,7 +126,7 @@ theorem isClosed_setOf_isGlancing :
       (hw : w.proj ∈ (𝓡∂ (n + 1)).boundary M)
       (hs : w.proj ∈ (extChartAt (𝓡∂ (n + 1)) z.proj).source) :
       IsGlancing w ↔ f w = 0 := by
-    rw [isGlancing_iff_mem_boundaryTangentSpace w hw,
+    rw [w.isGlancing_iff_mem_boundaryTangentSpace hw,
       mem_boundaryTangentSpace_iff_tangentCoordChange hs]
     cases w
     simp only [f, e, TangentBundle.trivializationAt_snd_eq_tangentCoordChange]
