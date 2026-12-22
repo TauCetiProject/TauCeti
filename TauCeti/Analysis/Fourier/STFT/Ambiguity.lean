@@ -63,10 +63,6 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
   ext f : 1
   exact (centeredShift z).symm_apply_eq.mpr (centeredShift_centeredShift_neg z f).symm
 
-/-- Every centered shift is surjective. -/
-theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShift z) :=
-  (centeredShift z).surjective
-
 /-- The adjoint of a centered shift is the shift at the opposite point. -/
 theorem adjoint_centeredShift (z : E × E) :
     (centeredShift z : H →L[ℂ] H).adjoint = (centeredShift (-z) : H →L[ℂ] H) := by
