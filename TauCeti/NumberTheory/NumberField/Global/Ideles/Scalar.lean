@@ -68,7 +68,7 @@ theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar
     refine Units.ext ?_
     rw [Units.val_mul, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofFiniteIdele,
       IdeleGroup.coe_toFiniteIdele]
-    exact Prod.ext (mul_one _) (one_mul _)
+    exact Prod.fst_mul_snd (x : AdeleRing (𝓞 K) K)
   simp only [ideleScalar, MonoidHom.prod_apply, MonoidHom.comp_apply,
     GeneralLinearGroup.det_scalar, map_pow, ← mul_pow, h]
 

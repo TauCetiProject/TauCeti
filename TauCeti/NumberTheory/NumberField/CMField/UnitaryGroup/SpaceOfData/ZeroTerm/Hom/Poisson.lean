@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Line
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Scalar
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.GaloisAction
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
@@ -281,16 +282,12 @@ private theorem rankTwist_eq_inv_ofNormOneHom (ν : normOneAutomorphicCharacters
   rw [ofNormOneHom_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_ite
     W.isSplitting.apply_conj, ite_eq_left hk, map_inv]
 
-/-- Powers of square roots as real powers. -/
-private theorem sqrt_pow_eq_rpow {y : ℝ} (hy : 0 ≤ y) (k : ℕ) : √y ^ k = y ^ ((k : ℝ) / 2) := by
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hy, one_div_mul_eq_div]
-
 /-- The powers of the norms in the Levi equivariance on both sides of Poisson's formula, for
 `e = 1` and `e = 0`. -/
 private theorem pow_mul_sqrt_pow_mul_sqrt_inv_pow {x u : ℝ} (hx : 0 < x) (hu : 0 < u) {k r i j : ℕ}
     {e : ℝ} (hi : (i : ℝ) = r + 2 * e) (hj : (j : ℝ) = k + 2 * (1 - e)) (h : u = 1 ∨ r = k) :
     x ^ (r + 1) * (√u ^ i * √x⁻¹ ^ j) = (x * u) ^ ((r : ℝ) - k / 2 + e) := by
-  rw [sqrt_pow_eq_rpow hu.le, sqrt_pow_eq_rpow (inv_pos.2 hx).le, Real.inv_rpow hx.le,
+  rw [Real.pow_sqrt_eq_rpow hu.le, Real.pow_sqrt_eq_rpow (inv_pos.2 hx).le, Real.inv_rpow hx.le,
     ← Real.rpow_neg hx.le, ← Real.rpow_natCast x (r + 1), mul_left_comm, ← Real.rpow_add hx,
     Real.mul_rpow hx.le hu.le, mul_comm, hi, hj]
   congr 1
@@ -322,8 +319,7 @@ private theorem ideleNorm_pow_mul_levi_scalars (ν : normOneAutomorphicCharacter
     · rw [QuotientGroup.mk_one, map_one, map_one, inv_one]
     · rw [rankTwist_eq_inv_ofNormOneHom W ν hk, _root_.inv_apply]
   have h_norm := pow_mul_sqrt_pow_mul_sqrt_inv_pow (x := ((ideleNorm x : ℝ≥0) : ℝ))
-    (u := ((ideleNorm u : ℝ≥0) : ℝ)) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (Units.ne_zero _)))
-    (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (Units.ne_zero _))) hi hj
+    (u := ((ideleNorm u : ℝ≥0) : ℝ)) (coe_ideleNorm_pos x) (coe_ideleNorm_pos u) hi hj
     (hu.imp_left fun h ↦ by rw [h, map_one, Units.val_one, NNReal.coe_one])
   rw [h_char, rankTwist_eq_inv_ofNormOneHom W ν hk, map_mul ideleNorm,
     Units.val_mul (ideleNorm x), NNReal.coe_mul, ← h_norm]
@@ -532,8 +528,7 @@ theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
             ℝ) ^ r : ℝ) : ℂ) *
         A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h
           (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹ : IdeleGroup (𝓞 E) E) := by
-  have h_pos : 0 < ((ideleNorm x : ℝ≥0) : ℝ) :=
-    NNReal.coe_pos.2 (pos_iff_ne_zero.2 (Units.ne_zero _))
+  have h_pos : 0 < ((ideleNorm x : ℝ≥0) : ℝ) := coe_ideleNorm_pos x
   -- The base change and the norm at `(conj x)⁻¹` are those at `x` and its inverse.
   have h_char : ofNormOneHom ν (QuotientGroup.mk (complexConj E • x)⁻¹) =
       ofNormOneHom ν (QuotientGroup.mk x) := by
@@ -542,8 +537,9 @@ theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
   -- The base change and the norm are trivial on principal ideles.
   have h_mk (ξ : Eˣ) (y : IdeleGroup (𝓞 E) E) :
       (QuotientGroup.mk (IdeleGroup.unitEmbedding (𝓞 E) E ξ * y) : IdeleClassGroup (𝓞 E) E) =
-        QuotientGroup.mk y :=
-    QuotientGroup.eq.2 ⟨ξ⁻¹, by rw [map_inv, _root_.mul_inv_rev, inv_mul_cancel_comm]⟩
+        QuotientGroup.mk y := by
+    rw [mul_comm]
+    exact QuotientGroup.mk_mul_of_mem y ⟨ξ, rfl⟩
   simp only [h_mk, map_mul ideleNorm, ideleNorm_unitEmbedding, one_mul, tsum_mul_left]
   rw [← A.ideleNorm_mul_tsum_units_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ h_zero
       h_zero' x,
