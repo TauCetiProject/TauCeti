@@ -28,6 +28,10 @@ approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
 by a function holomorphic on a strictly larger open disc `ball c R₁` (`R < R₁`)
 (`ContinuousOn.exists_differentiableOn_ball_norm_sub_lt`).
 
+A boundary norm bound gives an explicit geometric bound for the Taylor truncation error on
+a smaller closed disc (`TauCeti.norm_sub_taylor_partialSum_le`), including the empty sum and
+radius zero. This turns polynomial truncation into a certified uniform approximation.
+
 This is the disc case of Runge's approximation theorem. It is the correction step in the
 solution of the inhomogeneous Cauchy–Riemann equation on a disc by exhaustion, where local
 solutions on an increasing sequence of discs are made to converge by subtracting entire
