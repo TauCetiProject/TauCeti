@@ -20,9 +20,11 @@ import TauCeti.Data.Sym.Basic
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
+import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.SMulTop
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!
 # Elementary divisors of torsion modules over a discrete valuation ring
@@ -140,7 +142,7 @@ public section
 
 namespace TauCeti.IsDiscreteValuationRing
 
-open Finset IsLocalRing _root_.Module _root_.Submodule
+open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
@@ -336,7 +338,7 @@ end TauCeti.IsDiscreteValuationRing
 
 namespace TauCeti.IsDiscreteValuationRing
 
-open Finset IsLocalRing _root_.Module _root_.Submodule
+open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 section Def
 
@@ -661,16 +663,11 @@ theorem spanFinrank_pow_maximalIdeal_smul_top_le_add_spanFinrank_ker (f : M →�
 theorem exists_injective_quotient_pow_of_le {a b : ℕ} (hab : a ≤ b) :
     ∃ g : (R ⧸ maximalIdeal R ^ a) →ₗ[R] R ⧸ maximalIdeal R ^ b, Function.Injective g := by
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
-  -- multiplication by `ϖ ^ (b - a)` carries `𝔪 ^ a` exactly into `𝔪 ^ b`
-  have key (x : R) : ϖ ^ (b - a) * x ∈ maximalIdeal R ^ b ↔ x ∈ maximalIdeal R ^ a := by
-    rw [← hϖ.span_pow_eq_maximalIdeal_pow, ← hϖ.span_pow_eq_maximalIdeal_pow,
-      Ideal.mem_span_singleton, Ideal.mem_span_singleton, ← pow_sub_mul_pow ϖ hab,
-      mul_dvd_mul_iff_left (pow_ne_zero _ hϖ.ne_zero)]
-  let μ : R →ₗ[R] R := LinearMap.mulLeft R (ϖ ^ (b - a))
-  have hle : maximalIdeal R ^ a ≤ Submodule.comap μ (maximalIdeal R ^ b) := fun x hx ↦ (key x).2 hx
-  refine ⟨(maximalIdeal R ^ a).mapQ (maximalIdeal R ^ b) μ hle, ?_⟩
-  rw [← LinearMap.ker_eq_bot, ker_mapQ, eq_bot_iff, map_le_iff_le_comap, comap_bot, ker_mkQ]
-  exact fun x hx ↦ (key x).1 hx
+  -- `𝔪 ^ a` is the colon ideal `(𝔪 ^ b : ϖ ^ (b - a))`, the domain of multiplication by
+  -- `ϖ ^ (b - a)` into `R ⧸ 𝔪 ^ b`
+  rw [← TauCeti.IsLocalRing.maximalIdeal_pow_colon_pow hϖ.maximalIdeal_eq hab
+    (pow_ne_zero _ hϖ.ne_zero)]
+  exact ⟨TauCeti.ColonQuotient.mulColon R _ _, TauCeti.ColonQuotient.mulColon_injective R _ _⟩
 
 /-- **Dominated products embed.** If an injection `σ` of index types satisfies `e i ≤ e' (σ i)`,
 then `∏ i, R ⧸ 𝔪 ^ e i` embeds in `∏ j, R ⧸ 𝔪 ^ e' j`, each factor going into the factor of index
