@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import Mathlib.Probability.IdentDistrib
 
 /-!
 # Coset measures from orbit cutoffs
@@ -20,17 +21,37 @@ both measurable spaces Borel, `MeasureTheory.Measure.measurePreserving_cosetMeas
 `(μ.cosetMeasure ν i).prod ν` to `μ` under `(g, a) ↦ i(a) * g`. Here `μ` and `ν` are left Haar
 measures and `ν` is also right invariant.
 
+A weight `w` on `G` need not integrate to `1` along every orbit `i(H) g`: if its orbit integrals
+are the indicator of a set `U`, then integrating a left `i(H)`-invariant function against `μ`
+weighted by `w` is integrating it over `U` for the coset measure
+(`MeasureTheory.Measure.integral_withDensity_eq_setIntegral_cosetMeasure`). Such weights arise
+from finite sets of cosets weighted by inverse multiplicities.
+
+## Main results
+
+* `MeasureTheory.Measure.measurePreserving_cosetMeasure`: the unfolding `(g, a) ↦ i(a) g`.
+* `MeasureTheory.Measure.lintegral_withDensity_eq_setLIntegral_cosetMeasure`,
+  `MeasureTheory.Measure.integral_withDensity_eq_setIntegral_cosetMeasure`: integrals against a
+  weight whose orbit integrals are the indicator of `U` are coset integrals over `U`.
+
 ## References
 
 * N. Bourbaki, *Intégration*, chapitre VII, Hermann, 1963.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
-PBC), `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean` (`New.cosetMeasure`).
+PBC), `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean` (`New.cosetMeasure`). The
+integrals against a weight with given orbit integrals are adapted from
+`New.Seesaw.integral_quotMeasure_eq_integral_withDensity` in
+`src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean), where `H` is a Bessel subgroup of an adelic unitary group and the
+quotient is by its rational points; here they are stated for the coset measure of any closed
+embedding.
 -/
 
 public section
 
-open MeasureTheory Topology
+open MeasureTheory Set Topology
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -93,5 +114,60 @@ theorem measurePreserving_cosetMeasure [TopologicalSpace G] [IsTopologicalGroup 
   have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
   rw [cosetMeasure_def]
   exact measurePreserving_cutoffMeasure
+
+section Weight
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [SecondCountableTopology G] [T2Space G] [BorelSpace G] [TopologicalSpace H] [IsTopologicalGroup H]
+  [LocallyCompactSpace H] [SecondCountableTopology H] [BorelSpace H] (μ : Measure G)
+  [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : H →* G}
+  {w : G → ℝ≥0∞} {U : Set G}
+
+/-- **Integrals against a weight with given orbit integrals.** Let `i : H → G` be a closed
+embedding, `μ` and `ν` left Haar measures with `ν` also right invariant, and `w` a measurable
+weight on `G` whose integral along every orbit `i(H) g` is `1` for `g ∈ U` and `0` for `g ∉ U`.
+Then a measurable left `i(H)`-invariant `F ≥ 0` has `∫ F w dμ = ∫_U F` for the coset measure. -/
+theorem lintegral_withDensity_eq_setLIntegral_cosetMeasure (hi : IsClosedEmbedding i)
+    (hw : Measurable w) (hU : MeasurableSet U) (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g)
+    {F : G → ℝ≥0∞} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
+    ∫⁻ g, F g ∂μ.withDensity w = ∫⁻ g in U, F g ∂μ.cosetMeasure ν i := by
+  have hP := measurePreserving_cosetMeasure μ ν hi
+  rw [lintegral_withDensity_eq_lintegral_mul μ hw hF, ← hP.lintegral_comp (hw.mul hF),
+    lintegral_prod (fun p : G × H ↦ (w * F) (i p.2 * p.1))
+      ((hw.mul hF).comp hP.measurable).aemeasurable, ← lintegral_indicator hU]
+  refine lintegral_congr fun g ↦ ?_
+  simp only [Pi.mul_apply, hF_inv]
+  rw [lintegral_mul_const _ (show Measurable fun a : H ↦ w (i a * g) from
+    hw.comp (hi.continuous.measurable.mul_const g)), hwU]
+  by_cases hg : g ∈ U <;> simp [hg]
+
+/-- **Integrals against a weight with given orbit integrals.** Let `i : H → G` be a closed
+embedding, `μ` and `ν` left Haar measures with `ν` also right invariant, and `w` a measurable
+weight on `G` whose integral along every orbit `i(H) g` is `1` for `g ∈ U` and `0` for `g ∉ U`.
+Then a measurable left `i(H)`-invariant function `F` has the same integral against `μ` weighted by
+`w` as over `U` for the coset measure. -/
+theorem integral_withDensity_eq_setIntegral_cosetMeasure {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V] (hi : IsClosedEmbedding i)
+    (hw : Measurable w) (hU : MeasurableSet U) (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g)
+    {F : G → V} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
+    ∫ g, F g ∂μ.withDensity w = ∫ g in U, F g ∂μ.cosetMeasure ν i := by
+  -- `F` has the same distribution for both measures, since the preimages of measurable sets are
+  -- left `i(H)`-invariant.
+  have h : ProbabilityTheory.IdentDistrib F F (μ.withDensity w)
+      ((μ.cosetMeasure ν i).restrict U) := by
+    refine ⟨hF.aemeasurable, hF.aemeasurable, ext fun B hB ↦ ?_⟩
+    rw [map_apply hF hB, map_apply hF hB, ← lintegral_indicator_one (hF hB),
+      ← lintegral_indicator_one (hF hB)]
+    have hinv (a : H) (g : G) : (F ⁻¹' B).indicator (1 : G → ℝ≥0∞) (i a * g) =
+        (F ⁻¹' B).indicator 1 g := by
+      have hmem : i a * g ∈ F ⁻¹' B ↔ g ∈ F ⁻¹' B := by rw [mem_preimage, mem_preimage, hF_inv]
+      by_cases hg : g ∈ F ⁻¹' B
+      · rw [indicator_of_mem (hmem.2 hg), indicator_of_mem hg, Pi.one_apply, Pi.one_apply]
+      · rw [indicator_of_notMem (mt hmem.1 hg), indicator_of_notMem hg]
+    exact lintegral_withDensity_eq_setLIntegral_cosetMeasure μ ν hi hw hU hwU
+      (measurable_one.indicator (hF hB)) hinv
+  exact h.integral_eq
+
+end Weight
 
 end MeasureTheory.Measure
