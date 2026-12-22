@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.ConjugateSubgroups
 
 /-!
@@ -21,10 +22,6 @@ This file proves that they are compatible with the norm of `L_u/K_v`.
 
 ## Main results
 
-* `RingHom.liesOver_padicPrime_comp_algebraMap`: for `σ : Ω →+* F` and `K ⊆ L ⊆ Ω`, the prime of `L`
-  induced by `σ` lies over the prime of `K` induced by `σ`.
-* `RingHom.adicCompletionAlgHom_adicCompletionExtension`: the extension of `σ` to `L_u`, restricted
-  to `K_v` along `K_v → L_u`, is the extension of `σ` to `K_v`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt_normUnits_eq_mk`: if `τ ∈ G_{L_u}` represents the
   geometric local Artin symbol of `y`, then `Art^K_A(N_{L_u/K_v}(y))` is the class of the image of
   `τ` in `D_A ∩ G_L`.
@@ -35,9 +32,6 @@ This file proves that they are compatible with the norm of `L_u/K_v`.
 
 * `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/ClassField/Local/ArtinMap.lean`
   (declaration `New.IsPlaceOver.localArtin_localNorm`); Apache 2.0, Copyright 2026 Anthropic, PBC.
-  The ShortGRH roadmap cites that declaration for this result. The proof here does not follow it:
-  it transports the norm functoriality of the geometric local Artin map along
-  `TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup`.
 -/
 
 public section
@@ -46,44 +40,6 @@ noncomputable section
 
 open IsDedekindDomain NumberField PadicAlgCl
 open scoped AdicCompletionExtension
-
-namespace RingHom
-
-attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
-
-variable {p : ℕ} [Fact p.Prime] {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
-  [Algebra K L] {Ω F : Type*} [Semiring Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω]
-  [NormedDivisionRing F] [NormedAlgebra ℚ_[p] F] (σ : Ω →+* F)
-
-/-- For number fields `K ⊆ L` in `Ω` and `σ : Ω →+* F`, the prime of `L` induced by `σ` lies over
-the prime of `K` induced by `σ`. -/
-instance liesOver_padicPrime_comp_algebraMap :
-    ((σ.comp (algebraMap L Ω)).padicPrime p).asIdeal.LiesOver
-      ((σ.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
-  refine ⟨?_⟩
-  rw [IsScalarTower.algebraMap_eq K L Ω, ← RingHom.comp_assoc, asIdeal_padicPrime_comp,
-    Ideal.under_def, NumberField.inst_ringOfIntegersAlgebra, RingHom.algebraMap_toAlgebra]
-
-/-- The extension of `σ` to the completion `L_u`, restricted to `K_v` along the extension of
-completions `K_v → L_u`, is the extension of `σ` to `K_v`. -/
-theorem adicCompletionAlgHom_adicCompletionExtension
-    (x : ((σ.comp (algebraMap K Ω)).padicPrime p).adicCompletion K) :
-    (σ.comp (algebraMap L Ω)).adicCompletionAlgHom p
-        (HeightOneSpectrum.adicCompletionExtension K L _ _ x) =
-      (σ.comp (algebraMap K Ω)).adicCompletionAlgHom p x := by
-  have h := (σ.comp (algebraMap K Ω)).eq_adicCompletionExtension_of_continuous p
-    (f := ((σ.comp (algebraMap L Ω)).adicCompletionAlgHom p :
-      ((σ.comp (algebraMap L Ω)).padicPrime p).adicCompletion L →+* F).comp
-        (HeightOneSpectrum.adicCompletionExtension K L _ _))
-    (((σ.comp (algebraMap L Ω)).continuous_adicCompletionAlgHom p).comp
-      (HeightOneSpectrum.continuous_adicCompletionExtension K L _ _))
-    fun x ↦ by
-      rw [RingHom.comp_apply, HeightOneSpectrum.adicCompletionExtension_coe]
-      exact ((σ.comp (algebraMap L Ω)).adicCompletionAlgHom_algebraMap p _).trans
-        (congrArg σ (IsScalarTower.algebraMap_apply K L Ω x).symm)
-  exact (DFunLike.congr_fun h x).trans (by rw [RingHom.coe_adicCompletionAlgHom])
-
-end RingHom
 
 namespace TauCeti.PadicAlgCl
 
@@ -105,11 +61,7 @@ variable [IsAlgClosed Ω] [Normal K Ω] [Normal L Ω]
 and let `u` and `v` be the primes of `L` and `K` below the place `A` of `Ω` induced by `e`. If
 `τ ∈ G_{L_u}` represents the geometric local Artin symbol of `y ∈ L_uˣ`, then
 `Art^K_A(N_{L_u/K_v}(y))` is the class of the image of `τ` in `D_A ∩ G_L`, read in the decomposition
-group of `A` over `K` as `g'`.
-
-It is the norm functoriality `TauCeti.ClassFieldTheory.geometricArtinMap_norm` of the geometric
-local Artin maps, transported along
-`TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup` for `K` and for `L`. -/
+group of `A` over `K` as `g'`. -/
 theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteGaloisGroup Lᵤ}
     (hτ : (τ : Field.absoluteGaloisGroupAbelianization Lᵤ) =
       ClassFieldTheory.geometricArtinMap Lᵤ y)
@@ -121,21 +73,19 @@ theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteG
   -- `iota` of `L_u` in `K_vˢ`, and conjugating `τ` by `φ` gives `τ' ∈ G_{K_v}`.
   let φ : AlgebraicClosure Lᵤ ≃+* AlgebraicClosure Kᵥ :=
     (algebraicClosureEquiv L e).toRingEquiv.trans (algebraicClosureEquiv K e).symm.toRingEquiv
-  have hφ (c : Kᵥ) : φ (algebraMap Lᵤ _ (algebraMap Kᵥ Lᵤ c)) =
-      algebraMap Kᵥ (AlgebraicClosure Kᵥ) c := by
+  have hφ (c : Kᵥ) : φ (algebraMap Kᵥ (AlgebraicClosure Lᵤ) c) =
+      algebraMap Kᵥ (AlgebraicClosure Kᵥ) (RingEquiv.refl Kᵥ c) := by
     apply (algebraicClosureEquiv K e).injective
-    simp [φ, RingHom.adicCompletionAlgHom_adicCompletionExtension]
+    simp [φ, IsScalarTower.algebraMap_apply Kᵥ Lᵤ (AlgebraicClosure Lᵤ)]
   let iota : Lᵤ →ₐ[Kᵥ] SeparableClosure Kᵥ :=
     { toRingHom := (φ.toRingHom.comp (algebraMap Lᵤ _)).codRestrict
         (separableClosure Kᵥ (AlgebraicClosure Kᵥ)) fun _ ↦
           mem_separableClosure_iff.mpr (Algebra.IsSeparable.isSeparable Kᵥ _)
       commutes' := fun c ↦ Subtype.ext (hφ c) }
   let τ' : Field.absoluteGaloisGroup Kᵥ :=
-    AlgEquiv.ofCommutes (φ.symm.trans (τ.toRingEquiv.trans φ)) fun c ↦ by
-      rw [RingEquiv.trans_apply, RingEquiv.trans_apply, ← hφ c, φ.symm_apply_apply]
-      exact congrArg φ (τ.commutes _)
+    RingEquiv.algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ)
   have hττ' (z : AlgebraicClosure Lᵤ) : φ (τ.toRingEquiv z) = τ'.toRingEquiv (φ z) :=
-    congrArg (fun w ↦ φ (τ.toRingEquiv w)) (φ.symm_apply_apply z).symm
+    RingEquiv.semiconj_algAutCongr (RingEquiv.refl Kᵥ) φ hφ (τ.restrictScalars Kᵥ) z
   -- The image of `τ` in `G_{K_v}` along `iota` is `τ'` up to conjugation, which is invisible in
   -- `G_{K_v}^ab`; so `τ'` represents the geometric Artin symbol of the norm of `y`.
   obtain ⟨γ, hγ⟩ := exists_absoluteGaloisGroupExtend_eq_conj Kᵥ Lᵤ iota φ fun _ ↦ rfl
