@@ -75,7 +75,6 @@ private theorem coe_zsmul_derivedRoot (n : ℤ) (i : ι) :
   map_zsmul (derivedSeries ℚ A₀ 1).incl n (c.derivedRoot i)
 
 /-- The coroots commute. -/
-@[simp]
 theorem lie_derivedCoroot_derivedCoroot (i j : ι) : ⁅c.derivedCoroot i, c.derivedCoroot j⁆ = 0 :=
   Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)
 
