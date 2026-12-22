@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -81,6 +82,7 @@ theorem IsHardyAtom.memLp (ha : IsHardyAtom a q μ) : MemLp a q μ := by
     exact (memLp_const _).ae_eq hae.symm
 
 /-- Every `(1, q)`-atom is a.e. strongly measurable. -/
+@[fun_prop]
 theorem IsHardyAtom.aestronglyMeasurable (ha : IsHardyAtom a q μ) :
     AEStronglyMeasurable a μ :=
   ha.memLp.aestronglyMeasurable
@@ -110,18 +112,14 @@ theorem IsHardyAtom.mono_exponent {q₁ q₂ : ℝ≥0∞}
   have hmeas := ha.aestronglyMeasurable
   rcases ha with @⟨x, r, _, hr, hμ, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · refine IsHardyAtom.of_ball hq₂ hr hμ hsupp ?_ hmean
-    by_cases hμ0 : μ (ball x r) = 0
-    · rw [← eLpNorm_restrict_eq_of_ae_compl_eq_zero hsupp, Measure.restrict_eq_zero.mpr hμ0,
-        eLpNorm_measure_zero]
-      exact bot_le
-    · calc eLpNorm a q₂ μ
-          ≤ eLpNorm a q₁ μ * μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) :=
-            eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero hq hmeas hsupp
-        _ ≤ μ (ball x r) ^ (1 / q₁.toReal - 1) *
-              μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) := by gcongr
-        _ = μ (ball x r) ^ ((1 / q₁.toReal - 1) + (1 / q₂.toReal - 1 / q₁.toReal)) :=
-            (ENNReal.rpow_add _ _ hμ0 hμ.ne).symm
-        _ = μ (ball x r) ^ (1 / q₂.toReal - 1) := by congr 1; ring
+    calc eLpNorm a q₂ μ
+        ≤ eLpNorm a q₁ μ * μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) :=
+          eLpNorm_le_eLpNorm_mul_rpow_measure_of_ae_compl_eq_zero hq hmeas hsupp
+      _ ≤ μ (ball x r) ^ (1 / q₁.toReal - 1) *
+            μ (ball x r) ^ (1 / q₂.toReal - 1 / q₁.toReal) := by gcongr
+      _ ≤ μ (ball x r) ^ ((1 / q₁.toReal - 1) + (1 / q₂.toReal - 1 / q₁.toReal)) :=
+          ENNReal.le_rpow_add _ _ _
+      _ = μ (ball x r) ^ (1 / q₂.toReal - 1) := by congr 1; ring
   · exact IsHardyAtom.of_const hq₂ hμ hae
 
 /-- Every `(1, q)`-atom has `L¹` seminorm at most `1`. -/
