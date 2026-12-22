@@ -30,7 +30,9 @@ only span after extension from `ℤ` to `ℚ`.
 
 ## Main results
 
-* `LinearMap.BilinForm.toMatrixAux_mulVec_apply`: `(ε *ᵥ x) i = ω (v i) (V x)`.
+* `LinearMap.BilinForm.toMatrixAux_mulVec_apply`: `(ε *ᵥ x) i = ω (v i) (V x)`, and
+  `LinearMap.BilinForm.toMatrix_mulVec_equivFun_apply`, the same for the Gram matrix in a basis
+  `b` and the coordinates of a vector `x`, which computes `ω (b i) x`.
 * `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination` and
   `LinearMap.BilinForm.rank_toMatrixAux_eq_finrank`: kernel over a commutative semiring and rank
   over a commutative ring.
@@ -57,6 +59,15 @@ theorem toMatrixAux_mulVec_apply {R N ι : Type*} [CommSemiring R] [AddCommMonoi
     (BilinForm.toMatrixAux v ω *ᵥ x) i =
       ω (v i) (Fintype.linearCombination R v x) := by
   simp [Matrix.mulVec, dotProduct, Fintype.linearCombination_apply, mul_comm]
+
+/-- Multiplying the Gram matrix `ω (b i) (b j)` of `ω` in a basis `b` by the coordinates of `x`
+computes `ω (b i) x`. -/
+theorem toMatrix_mulVec_equivFun_apply {R N ι : Type*} [CommSemiring R] [AddCommMonoid N]
+    [Module R N] [Fintype ι] [DecidableEq ι] (ω : LinearMap.BilinForm R N) (b : Basis ι R N)
+    (x : N) (i : ι) :
+    (BilinForm.toMatrix b ω *ᵥ b.equivFun x) i = ω (b i) x := by
+  rw [← BilinForm.toMatrixAux_eq, toMatrixAux_mulVec_apply, Fintype.linearCombination_apply,
+    Basis.sum_equivFun]
 
 /-- If `ω` is right-separating and `v` spans `N`, then the kernel of the Gram matrix `ε`
 equals `ker V`. -/

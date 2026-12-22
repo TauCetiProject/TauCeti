@@ -111,6 +111,14 @@ theorem apply_ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) →
   obtain ⟨k, s, -, hint, -⟩ := hξ
   exact apply_ne_zero_of_mem_interior_dyadicCube hint i
 
+/-- A regular frequency is nonzero, including when the coordinate type is empty. -/
+theorem ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {ξ : EuclideanSpace ℝ ι} (hξ : ξ ∈ mihlinRegularSet cuts) : ξ ≠ 0 := by
+  obtain ⟨k, s, hs, -, -⟩ := mem_mihlinRegularSet.mp hξ
+  obtain ⟨i, -⟩ := mem_dyadicWhitneyShapes.mp hs
+  intro hzero
+  exact apply_ne_zero_of_mem_mihlinRegularSet hξ i (by simp [hzero])
+
 /-! ### Mihlin families -/
 
 /-- A family `D A`, indexed by the sets `A` of coordinates, of piecewise mixed coordinate

@@ -172,7 +172,7 @@ theorem summable_norm_smul_sub_pow_of_le_radius {A : Type*} [NormedRing A] [Norm
   rcases subsingleton_or_nontrivial A with hsub | hnt
   · exact summable_zero.congr fun n => by
       rw [Subsingleton.elim (p.coeff n • b ^ n) 0, norm_zero]
-  · obtain ⟨w, hw, hw_eq⟩ := spectrum.exists_eNorm_eq_spectralRadius b
+  · obtain ⟨w, hw, hw_eq⟩ := exists_eNorm_spectrum_eq_spectralRadius b
     have hzw : z₀ + w ∈ spectrum ℂ a :=
       (add_comm z₀ w).symm ▸ spectrum.add_mem_iff.mpr (by simpa [b, neg_add_eq_sub] using hw)
     have hw_lt : (‖w‖₊ : ℝ≥0∞) < r := by
@@ -180,7 +180,7 @@ theorem summable_norm_smul_sub_pow_of_le_radius {A : Type*} [NormedRing A] [Norm
       rwa [Metric.mem_eball, eDist_nnDist, nnDist_eq_nnNorm, add_sub_cancel_left] at hmem
     have hspec : spectralRadius ℂ b < r := hw_eq ▸ hw_lt
     obtain ⟨ρ, hρ_gt, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hspec
-    rw [spectrum.spectralRadius_eq_gelfandRadius,
+    rw [spectralRadius_eq_gelfandRadius,
       ENNReal.ofReal_lt_coe_iff (gelfandRadius_nonneg b)] at hρ_gt
     obtain ⟨C, _, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt b hρ_gt
     have hpsum : Summable fun n => ‖p.coeff n‖ * (ρ : ℝ) ^ n := by
@@ -197,7 +197,7 @@ radius zero. -/
 theorem spectralRadius_eq_zero_iff_gelfandRadius_eq_zero {A : Type*} [NormedRing A]
     [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} :
     spectralRadius ℂ a = 0 ↔ gelfandRadius a = 0 := by
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero,
+  rw [spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero,
     (gelfandRadius_nonneg a).ge_iff_eq']
 
 /-- In a seminormed ring, the powers of `a` tend to zero exactly when the Gelfand radius of `a`,
@@ -220,7 +220,7 @@ is less than one. -/
 theorem isTopologicallyNilpotent_iff_spectralRadius_lt_one {A : Type*} [NormedRing A]
     [NormedAlgebra ℂ A] [CompleteSpace A] {a : A} :
     IsTopologicallyNilpotent a ↔ spectralRadius ℂ a < 1 := by
-  rw [isTopologicallyNilpotent_iff_gelfandRadius_lt_one, spectrum.spectralRadius_eq_gelfandRadius,
+  rw [isTopologicallyNilpotent_iff_gelfandRadius_lt_one, spectralRadius_eq_gelfandRadius,
     ENNReal.ofReal_lt_one]
 
 /-- **Gelfand's formula** through a strict upper bound: in a complex Banach algebra, if the
@@ -229,7 +229,7 @@ theorem eventually_norm_pow_one_div_lt_of_spectralRadius_lt {A : Type*} [NormedR
     [NormedAlgebra ℂ A] [CompleteSpace A] (a : A) {r : ℝ}
     (hr : spectralRadius ℂ a < ENNReal.ofReal r) :
     ∀ᶠ m : ℕ in atTop, ‖a ^ m‖ ^ (1 / (m : ℝ)) < r :=
-  ((spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
+  ((pow_norm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
     (gt_mem_nhds hr)).mono fun _ hm ↦ (ENNReal.ofReal_lt_ofReal_iff'.1 hm).1
 
 /-- **Gelfand's formula** through a bound on the spectrum: in a complex Banach algebra, if every
@@ -288,7 +288,7 @@ variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower 
 computed from its quasispectrum, is the Gelfand radius of its image in the ℓ¹ unitization. -/
 theorem spectralRadius_eq_gelfandRadius_toLp_inr (a : A) :
     spectralRadius ℂ a = ENNReal.ofReal (gelfandRadius (WithLp.toLp 1 (a : Unitization ℂ A))) := by
-  rw [← spectrum.spectralRadius_eq_gelfandRadius, spectralRadius_eq_of_unital,
+  rw [← spectralRadius_eq_gelfandRadius, spectralRadius_eq_of_unital,
     ← AlgEquiv.spectrum_eq (WithLp.unitizationAlgEquiv (𝕜 := ℂ) (A := A) ℂ),
     WithLp.unitizationAlgEquiv_apply,
     WithLp.ofLp_toLp, ← Unitization.quasispectrum_eq_spectrum_inr, spectralRadius]

@@ -136,12 +136,6 @@ theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
   rw [sum_univ_succ, Finset.sum_mul]
   simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ, mul_assoc]
 
-/-- In the product over unordered pairs of indices, every entry occurs `n - 1` times. -/
-theorem prod_prod_Ioi_mul {M : Type*} [CommMonoid M] {n : ℕ} (a : Fin n → M) :
-    (∏ i, ∏ j ∈ Finset.Ioi i, a i * a j) = (∏ i, a i) ^ (n - 1) := by
-  rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
-  simp [Finset.card_compl, ← Finset.prod_pow]
-
 /-- A product over the increasing pairs `i < j` of `Fin n` of a function of the underlying natural
 numbers, as a product over `i ∈ range n` and `j ∈ Ico (i + 1) n`. -/
 @[to_additive /-- A sum over the increasing pairs `i < j` of `Fin n` of a function of the
