@@ -119,9 +119,13 @@ instance instContinuousMul {G : Type*} [Group G] [TopologicalSpace G] [Continuou
     rw [← (isOpenQuotientMap_mk.prodMap isOpenQuotientMap_mk).continuous_comp_iff]
     exact continuous_mk.comp continuous_mul
 
-/-- A normal quotient inherits separately continuous multiplication. -/
-@[to_additive /-- An additive quotient inherits separately continuous addition. -/]
-instance instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
+/-- A normal quotient inherits separately continuous multiplication. The priority is low so that
+instance search first derives this from jointly continuous multiplication, when there is some, which
+keeps the synthesised instances small for quotients of large products such as adele groups. -/
+@[to_additive /-- An additive quotient inherits separately continuous addition. The priority is
+low so that instance search first derives this from jointly continuous addition, when there is
+some. -/]
+instance (priority := low) instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] :
     SeparatelyContinuousMul (G ⧸ N) where
   continuous_const_mul {a} := by

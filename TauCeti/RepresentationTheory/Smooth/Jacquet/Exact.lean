@@ -62,10 +62,10 @@ theorem jacquetMk_eq_zero_iff_exists_smoothAverage_eq_zero [Nonempty ι]
 /-- **The Jacquet functor is left exact** if `N` is the union of a directed family of compact
 subgroups of invertible pro-order. -/
 theorem preservesFiniteLimits_jacquetFunctor (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i)
-    (hA : ∀ i, HasUnitProOrder A (K i)) : PreservesFiniteLimits (jacquetFunctor.{w} A N φ) :=
+    (hA : ∀ i, HasUnitProOrder A (K i)) : PreservesFiniteLimits (jacquetFunctor.{w} A N φ) := by
   have := preservesFiniteLimits_quotientToCoinvariantsFunctor.{w} hK hN hA
-  -- By definition, `jacquetFunctor` is this composite.
-  inferInstanceAs (PreservesFiniteLimits (quotientToCoinvariantsFunctor A N ⋙ resFunctor A _))
+  rw [jacquetFunctor_eq]
+  infer_instance
 
 /-- **The Jacquet functor is exact** if `N` is the union of a directed family of compact subgroups
 of invertible pro-order: it preserves homology. -/

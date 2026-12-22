@@ -65,9 +65,16 @@ noncomputable def jacquetMk (V : SmoothRep.{w} A P) :
     (resFunctor A φ).obj V ⟶ (jacquetFunctor A N φ).obj V :=
   (resFunctor A φ).map (quotientToCoinvariantsMkQ A N V)
 
+/-- The Jacquet functor is the composite of the functor of `N`-coinvariants and of restriction along
+`M → P → P ⧸ N`. -/
+theorem jacquetFunctor_eq : jacquetFunctor.{w} A N φ =
+    quotientToCoinvariantsFunctor A N ⋙ resFunctor A ((QuotientTopGroup.mk N).comp φ) :=
+  rfl
+
 variable {A}
 
-/-- The projection onto the Jacquet module sends a vector to its class. -/
+/-- The projection onto the Jacquet module sends a vector to its class. This is not a `simp`
+lemma, because `simp` first rewrites the restricted representation in the type of its left side. -/
 theorem jacquetMk_hom_hom_apply (V : SmoothRep.{w} A P) (v : V.obj) :
     (jacquetMk A N φ V).hom.hom v = Coinvariants.mk (V.obj.ρ.comp N.subtype) v :=
   quotientToCoinvariantsMkQ_hom_hom_apply A N V v
