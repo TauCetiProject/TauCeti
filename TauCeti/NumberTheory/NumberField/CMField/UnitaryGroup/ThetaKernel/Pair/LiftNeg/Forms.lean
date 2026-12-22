@@ -8,16 +8,25 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Neg
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Arrow
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LiftNeg
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LiftNeg.Basic
 
 /-!
 # The adjoint of a lift of forms is a lift to the negated source
 
-Let `V` and `T` be framed hermitian spaces over a CM field and `V⁻` the negative of `V`. If a datum
-`f` is an arrow for the lift `L_f` from `V` to `T`, and its transport `D f` is an arrow for the lift
-`L^{-,t}_{D f}` from `T` to `V⁻`, then `⟨x, L_f y⟩ = c · ⟨L^{-,t}_{D f} x, y⁻⟩` for forms `y` on `V`
-and `x` on `T`, where `y⁻(g⁻) = y(g)` and `c` has modulus one. The product on the right is over the
-quotient of `G(-s)` by the rational points of `V⁻`.
+Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity, `V` and
+`T` hermitian spaces over `E` with adelic frames, of signs `s` and `s′` on `n` and `n′`, and `u` a
+unit of `Ô` with `conj u · u = -1`. Let `V⁻` be the negative of `V`, with the frame of signs `-s`
+obtained from that of `V` through `u`, and let `θ` and `θ⁻` be theta functionals of `Hom(V, T)` and
+`Hom(V⁻, T)`. Let `D` be the antilinear transport of data along `x ↦ (x_∞, u⁻¹ x_f)`, from the data
+for `Hom(V, T)` to those for `Hom(V⁻, T)` (`TauCeti.WeilData.negSource`), and `g ↦ g⁻` the
+identification of `G(s)` with `G(-s)`.
+
+If a datum `f` is an arrow for the lift `L_f` from `V` to `T` made with `θ`, and `D f` is an arrow
+for the lift `L^{-,t}_{D f}` from `T` to `V⁻` made with `θ⁻`, then
+`⟨x, L_f y⟩ = c · ⟨L^{-,t}_{D f} x, y⁻⟩` for forms `y` on `V` and `x` on `T`, where `y⁻(g⁻) = y(g)`
+and `c` has modulus one. The product on the right is over the quotient of `G(-s)` by the rational
+points of `V⁻`. The formula for functions of rapid decay is
+`TauCeti.WeilData.exists_norm_eq_one_petersson_lift_eq_mul_petersson_swap_lift_neg`.
 
 ## Main results
 
@@ -59,13 +68,18 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   (hθ' : IsThetaFunctional ((V.neg (coe_star_mul_self_eq_neg_one hu)).hom T).rationalVectors ν' θ')
   [MeasurableSpace (adelicUnitaryGroup E s')]
 
-/-- **The adjoint of a lift of forms is a lift to the negated source.** There is `c` of modulus one
-with `⟨x, L_f y⟩ = c · ⟨L^{-,t}_{D f} x, y⁻⟩` for all characters `a`, `b`, invariant measures `μ` on
-`G(s)` with a quotient of finite volume, finite measures `μ'` on `G(s′)`, and data `f` such that `f`
-is an arrow from `V` to `T` for `θ` and `(a, b)`, and `D f` is an arrow from `T` to `V⁻` for `θ⁻`
-and `(a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|})`. -/
+/-- **The adjoint of a lift of forms is a lift to the negated source.** Let `E` contain a primitive
+fourth and a primitive seventh root of unity, and let `u` be a unit of `Ô` with `conj u · u = -1`,
+which gives the adelic frame of the negative `V⁻` of `V`. Let `θ` and `θ⁻` (in Lean `θ'`) be theta
+functionals of `Hom(V, T)` and `Hom(V⁻, T)`, and `D` the antilinear transport of data along
+`x ↦ (x_∞, u⁻¹ x_f)` (`TauCeti.WeilData.negSource`). There is `c` of modulus one with
+`⟨x, L_f y⟩ = c · ⟨L^{-,t}_{D f} x, y⁻⟩`, where `y⁻(g⁻) = y(g)`, for all characters `a`, `b`,
+invariant measures `μ` on `G(s)` with a quotient of finite volume, finite measures `μ'` on `G(s′)`,
+forms `y` on `V` and `x` on `T`, and data `f` such that `f` is an arrow from `V` to `T` for `θ` and
+`(a, b)`, and `D f` is an arrow from `T` to `V⁻` for `θ⁻` and `(a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|})`. Here
+`υ₁` is the restriction of `υ` to the norm-one ideles. -/
 theorem exists_norm_eq_one_petersson_formLift_eq_mul_petersson_formLift_neg
-    [BorelSpace (adelicUnitaryGroup E s')]
+    [OpensMeasurableSpace (adelicUnitaryGroup E s')]
     [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
     [MeasurableSpace (adelicUnitaryGroup E (-s))] [BorelSpace (adelicUnitaryGroup E (-s))]
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
