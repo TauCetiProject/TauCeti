@@ -56,13 +56,12 @@ private theorem bddBelow_support_nonnegResidueProduct (n : ℕ) (A B : VertexOpe
     exact (tendsto_atTop_add_const_right atTop (ij.2 : ℤ) tendsto_id).eventually
       ((hB v).and (hB ((A[[(ij.1 : ℤ)]]) v)))
   obtain ⟨N, hN⟩ := eventually_atTop.mp h
-  refine ⟨-N, fun k hk ↦ ?_⟩
-  by_contra! hlt
-  apply hk
-  simp only [LinearMap.sum_apply]
+  apply Function.bddBelow_support_of_eventually_mode_eq_zero (N := N)
+  intro m hm
+  simp only [LinearMap.sum_apply, neg_sub, sub_neg_eq_add, add_sub_cancel_left]
   apply sum_eq_zero
   intro ij hij
-  obtain ⟨h₁, h₂⟩ := hN (-k - 1) (by omega) ij hij
+  obtain ⟨h₁, h₂⟩ := hN m hm ij hij
   simp [h₁, h₂]
 
 /-- The bilinear nonnegative residue product

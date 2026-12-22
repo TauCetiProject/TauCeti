@@ -115,7 +115,7 @@ theorem exists_lift_restrict_eq_iff :
       simp [← hℓ]
     · ext n
       simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.prod_apply,
-        MonoidHom.id_apply, MonoidHom.noncommCoprod_apply, MonoidHom.inv_apply,
+        MonoidHom.id_apply, MonoidHom.noncommCoprod_apply, inv_apply,
         Subgroup.coe_subtype, hψ, restrictionCharacter_spec hS hρ hℓ n]
       rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
 
