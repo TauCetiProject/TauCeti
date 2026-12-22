@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Int
 public import TauCeti.GroupTheory.Index.Indicator
-public import TauCeti.RingTheory.Norm.Complex
-import TauCeti.Algebra.Order.Ring.Units
+public import TauCeti.RingTheory.Norm.Equiv
+import Mathlib.Topology.Algebra.Group.Neighborhood
 import TauCeti.RingTheory.NormTrace.Prod
 
 /-!
@@ -30,15 +30,11 @@ This keeps the character a total function of `L`, so that a family of local norm
 one at each place of a global field, needs no accompanying family of proofs.
 
 The characteristic facts are that its kernel is `N_{L/K}(Lˣ)` (`TauCeti.ker_normCharacter`), that
-it is onto exactly when this subgroup has index two, that it depends on `L` only up to
-`K`-isomorphism (`TauCeti.normCharacter_congr`), and that it is continuous as soon as the norm
-group is open (`TauCeti.continuous_normCharacter`). Two cases are computed here.
-
-* **Split.** For `K × K` the norm `(x, y) ↦ x y` is onto, so `η_{K × K / K} = 1`
-  (`TauCeti.normCharacter_prod_self`).
-* **Archimedean.** For `ℂ/ℝ` the norms are the positive reals, so `η_{ℂ/ℝ}` is the sign
-  (`TauCeti.normCharacter_real_complex_eq_one_iff`,
-  `TauCeti.normCharacter_real_complex_eq_neg_one_iff`).
+it is onto when this subgroup has index two (`TauCeti.normCharacter_surjective_of_index_eq_two`),
+that it depends on `L` only up to `K`-isomorphism (`TauCeti.normCharacter_congr`), and that it is
+continuous as soon as the norm group is open (`TauCeti.continuous_normCharacter`). The split case
+is computed here: for `K × K` the norm `(x, y) ↦ x y` is onto, so `η_{K × K / K} = 1`
+(`TauCeti.normCharacter_prod_self`).
 
 ## Main definitions
 
@@ -185,29 +181,5 @@ theorem normCharacter_prod_self : normCharacter K (K × K) = 1 :=
   normCharacter_eq_one_of_range_eq_top (range_normUnits_prod_self K)
 
 end Split
-
-section Real
-
-/-- **The norm character of `ℂ/ℝ` is the sign**: it is `1` exactly at the positive reals, which
-are the norms `|z|²` of nonzero complex numbers. -/
-theorem normCharacter_real_complex_eq_one_iff (a : ℝˣ) :
-    normCharacter ℝ ℂ a = 1 ↔ 0 < (a : ℝ) := by
-  have h : (Algebra.normUnits ℝ : ℂˣ →* ℝˣ).range.index ∣ 2 := by
-    rw [← normGroup_def, normGroup_real_complex, Units.index_posSubgroup]
-  rw [normCharacter_eq_one_iff h, ← normGroup_def, normGroup_real_complex, Units.mem_posSubgroup]
-
-/-- The norm character of `ℂ/ℝ` is `-1` exactly at the negative reals. -/
-theorem normCharacter_real_complex_eq_neg_one_iff (a : ℝˣ) :
-    normCharacter ℝ ℂ a = -1 ↔ (a : ℝ) < 0 := by
-  rw [← Int.units_ne_iff_eq_neg, ne_eq, normCharacter_real_complex_eq_one_iff, not_lt,
-    a.ne_zero.le_iff_lt]
-
-/-- The norm character of `ℂ/ℝ` is continuous: its kernel, the positive reals, is open. -/
-theorem continuous_normCharacter_real_complex : Continuous (normCharacter ℝ ℂ) := by
-  refine continuous_normCharacter ?_
-  rw [← normGroup_def, normGroup_real_complex, Units.coe_posSubgroup]
-  exact isOpen_Ioi.preimage Units.continuous_val
-
-end Real
 
 end TauCeti

@@ -8,11 +8,8 @@ module
 public import TauCeti.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Conductor.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Quadratic
-public import TauCeti.NumberTheory.HilbertSymbol.NormCharacter
-public import TauCeti.NumberTheory.LocalField.NormalizedValuation
-import TauCeti.NumberTheory.LocalField.Norm.Unramified.Basic
-import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
-import TauCeti.RingTheory.NormTrace.Pi
+public import TauCeti.RingTheory.Norm.Character
+import TauCeti.RingTheory.Norm.RationalPoint
 
 /-!
 # The norm character of a quadratic extension of a nonarchimedean local field
@@ -26,21 +23,20 @@ extension. By local reciprocity the norm group `N_{L/K}(Lˣ)` has index `[L : K]
 * **Reciprocity.** `η_{L/K}(a) = -1` exactly when the local Artin symbol of `a` is the nontrivial
   automorphism of `L/K`, so `η_{L/K}` is the local Artin map followed by the isomorphism
   `Gal(L/K) ≅ {±1}` (`TauCeti.ClassFieldTheory.normCharacter_apply_eq_lift_localArtinMap`).
-* **Continuity and conductor.** The norm group is open, so `η_{L/K}` is continuous; it is trivial
-  on the step `U(K,n)` of the unit filtration exactly when `n` is at least the conductor exponent
-  of `L/K` (`TauCeti.ClassFieldTheory.unitFiltration_le_ker_normCharacter_iff`).
+* **Conductor.** `η_{L/K}` is trivial on the step `U(K,n)` of the unit filtration exactly when `n`
+  is at least the conductor exponent of `L/K`
+  (`TauCeti.ClassFieldTheory.unitFiltration_le_ker_normCharacter_iff`).
 * **Field or split.** A quadratic étale `K`-algebra has nontrivial norm character exactly when it
   is a field (`TauCeti.ClassFieldTheory.normCharacter_ne_one_iff_isField`).
-* **Unramified case.** If `L/K` is unramified, `η_{L/K}(a) = (-1) ^ v(a)` for the normalized
-  valuation `v` of `K`: the norms are the elements of even valuation.
-* **Hilbert symbol.** If `2 ≠ 0` in `K`, the norm character of `K[√d] = QuadraticAlgebra K d 0`,
-  a field when `d` is not a square and split otherwise, is the Hilbert symbol `a ↦ (d, a)`.
+
+The descriptions that need no class field theory are in
+`TauCeti.NumberTheory.LocalField.Norm.Character` (continuity, and the unramified case
+`η_{L/K}(a) = (-1) ^ v(a)`) and `TauCeti.NumberTheory.LocalField.QuadraticForm.NormCharacter`
+(the norm character of `K[√d]` is the Hilbert symbol `a ↦ (d, a)`).
 
 ## References
 
-* J. S. Milne, *Class Field Theory*, Chapter III, Theorem 3.1 (the case `r = -2`), and, for the
-  Hilbert symbol, Chapter III, Theorem 4.4(d) and Remark 4.5.
-* J.-P. Serre, *Local Fields*, Chapter XIV, §§1–2.
+* J. S. Milne, *Class Field Theory*, Chapter III, Theorem 3.1 (the case `r = -2`).
 -/
 
 public section
@@ -53,12 +49,6 @@ open Module
 
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- **The norm character of a finite separable extension is continuous**, because the norm group
-of a finite separable extension of a nonarchimedean local field is open (`isOpen_normGroup`). -/
-theorem continuous_normCharacter_of_isSeparable (L : Type*) [Field L] [Algebra K L]
-    [FiniteDimensional K L] [Algebra.IsSeparable K L] : Continuous (normCharacter K L) :=
-  continuous_normCharacter (normGroup_def K L ▸ isOpen_normGroup)
 
 section Quadratic
 
@@ -171,79 +161,27 @@ theorem normCharacter_ne_one_iff_isField (L : Type*) [CommRing L] [Algebra K L]
     rw [normCharacter_congr e']
     exact iff_of_true (normCharacter_ne_one K (A default))
       (e'.toMulEquiv.isField (Field.toIsField _))
-  · -- two factors of degree one: every unit is a norm, and `L` has zero divisors
+  · -- two factors of degree one: projecting to one of them is a `K`-point of `L`, so every unit
+    -- is a norm (`AlgHom.normUnits_surjective`), and `L` has zero divisors
     obtain ⟨i, j, hij, huniv⟩ :=
       (Finset.card_eq_two (s := Finset.univ (α := I))).1 (by rwa [Finset.card_univ])
-    have hone (k : I) : finrank K (A k) = 1 := by
+    have hone : finrank K (A i) = 1 := by
       have := hpos i
       have := hpos j
       rw [huniv, Finset.sum_pair hij] at hsum
-      rcases Finset.mem_insert.1 (huniv ▸ Finset.mem_univ k) with rfl | hk
-      · omega
-      · rw [Finset.mem_singleton.1 hk]
-        omega
+      omega
+    let q : A i ≃ₐ[K] K := (AlgEquiv.ofBijective (Algebra.ofId K (A i))
+      (Module.Free.bijective_algebraMap_of_finrank_eq_one hone)).symm
+    let f : L →ₐ[K] K := (q : A i →ₐ[K] K).comp ((Pi.evalAlgHom K A i).comp e.toAlgHom)
+    have : Module.Finite K L :=
+      Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
+    have : IsReduced L := Algebra.FormallyUnramified.isReduced_of_field K L
     refine iff_of_false (not_not.2 (normCharacter_eq_one_of_range_eq_top
-      (eq_top_iff.2 fun a _ ↦ ?_))) fun hL ↦ ?_
-    · refine (Algebra.mem_range_normUnits_iff_of_algEquiv e a).2
-        ⟨Pi.mulSingle i (Units.map (algebraMap K (A i) : K →* A i) a), ?_⟩
-      rw [finprod_eq_single _ i fun k hk ↦ by simp [Pi.mulSingle_eq_of_ne hk], Pi.mulSingle_eq_same,
-        Algebra.normUnits_unitsMap_algebraMap, hone, pow_one]
-    · obtain ⟨y, hy⟩ := (e.toMulEquiv.symm.isField hL).mul_inv_cancel
-        (a := Pi.single i (1 : A i)) (by simp)
-      simpa [Pi.single_apply, hij.symm] using congrFun hy j
+      (MonoidHom.range_eq_top.2 f.normUnits_surjective))) fun hL ↦ ?_
+    obtain ⟨y, hy⟩ := (e.toMulEquiv.symm.isField hL).mul_inv_cancel
+      (a := Pi.single i (1 : A i)) (by simp)
+    simpa [Pi.single_apply, hij.symm] using congrFun hy j
 
 end Etale
-
-section Unramified
-
-variable {K} (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
-  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
-  [Algebra.IsQuadraticExtension K L] [IsUnramified K L]
-
-/-- **The norm character of an unramified quadratic extension** is `a ↦ (-1) ^ v(a)` for the
-normalized valuation `v` of `K`: the norms are exactly the elements of even valuation
-(`mem_normGroup_iff_dvd_normalizedValuation`), so `η_{L/K}` is trivial on the units and `-1` on a
-uniformizer. -/
-theorem normCharacter_eq_neg_one_zpow_normalizedValuation (a : Kˣ) :
-    normCharacter K L a = (-1) ^ (normalizedValuation K a).toAdd := by
-  have : FiniteDimensional K L :=
-    Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two K L)
-  -- the norm group is the kernel of `a ↦ (-1) ^ v(a)`, whose index divides `#ℤˣ = 2`
-  let χ : Kˣ →* ℤˣ := (zpowersHom ℤˣ (-1)).comp (normalizedValuation K)
-  have hmem (b : Kˣ) : b ∈ normGroup K L ↔ χ b = 1 := by
-    rw [mem_normGroup_iff_dvd_normalizedValuation, IsUnramified.inertiaDegree_eq_finrank,
-      Algebra.IsQuadraticExtension.finrank_eq_two, Nat.cast_ofNat, ← even_iff_two_dvd]
-    obtain he | ho := Int.even_or_odd (normalizedValuation K b).toAdd
-    · simp [χ, he, he.neg_one_zpow]
-    · simp [χ, Int.not_even_iff_odd.2 ho, ho.neg_one_zpow]
-  have hker : normGroup K L = χ.ker := Subgroup.ext fun b ↦ (hmem b).trans MonoidHom.mem_ker.symm
-  have hindex : (Algebra.normUnits K : Lˣ →* Kˣ).range.index ∣ 2 := by
-    rw [← normGroup_def, hker, Subgroup.index_ker, ← Fintype.card_units_int,
-      ← Nat.card_eq_fintype_card]
-    exact Subgroup.card_subgroup_dvd_card _
-  have hiff : normCharacter K L a = 1 ↔ χ a = 1 := by
-    rw [normCharacter_eq_one_iff hindex, ← normGroup_def, hmem]
-  rcases Int.units_eq_one_or (normCharacter K L a) with h | h <;>
-    rcases Int.units_eq_one_or (χ a) with h' | h' <;> simp_all [χ]
-
-end Unramified
-
-section Hilbert
-
-variable {K}
-
-/-- **The norm character of `K[√d]` is the Hilbert symbol** `a ↦ (d, a)`, when `2 ≠ 0` in `K`. If
-`d` is a square, `K[√d]` is split and both sides are trivial; otherwise the norm group has index
-two (`quadraticNormSubgroup_index_eq_two_of_not_isSquare`). -/
-theorem normCharacter_quadraticAlgebra_eq_hilbertSymbol (h2 : (2 : K) ≠ 0) (d a : Kˣ) :
-    normCharacter K (QuadraticAlgebra K (d : K) 0) a = hilbertSymbol d a := by
-  refine normCharacter_quadraticAlgebra_apply d ?_ a
-  by_cases hd : IsSquare d
-  · have : Invertible (2 : K) := invertibleOfNonzero h2
-    rw [quadraticNormSubgroup_eq_top_of_isSquare hd, Subgroup.index_top]
-    exact one_dvd 2
-  · rw [quadraticNormSubgroup_index_eq_two_of_not_isSquare h2 hd]
-
-end Hilbert
 
 end TauCeti.ClassFieldTheory
