@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
 public import TauCeti.RingTheory.PowerSeries.PowOf
-import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.LogDeriv
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.PiTopology
@@ -24,7 +23,6 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 of `L.lattice.leftOrder` (those with `α Λ ⊆ Λ`). For `g = -log Θ` and `s ∈ K`, the power
 `Θ ^ (-s) = exp (s g)` is `PowerSeries.powOf Θ (-s)`.
 
-* `PeriodPair.constantCoeff_map_taylorSeries_translatedTheta`: `Θ` has constant coefficient `1`.
 * `PeriodPair.IsNormalizedPointed.isClosed_substSubring`: `𝒪⟦y⟧` is closed for the topology of
   coefficientwise convergence.
 
@@ -62,16 +60,33 @@ public section
 open Complex PowerSeries TauCeti
 open scoped ComplexConjugate Pointwise PowerSeries.WithPiTopology
 
-namespace PeriodPair
+namespace PowerSeries
 
-/-- For `t ∉ Λ`, the Taylor series of `θ` at `0`, read through any ring homomorphism, has constant
-coefficient `θ(0) = 1`. -/
-theorem constantCoeff_map_taylorSeries_translatedTheta {L : PeriodPair} {t : ℂ}
-    (ht : t ∉ L.lattice) {R : Type*} [Semiring R] (ι : ℂ →+* R) :
-    constantCoeff ((taylorSeries (L.translatedTheta t) 0).map ι) = 1 := by
-  rw [constantCoeff_map, constantCoeff_taylorSeries, L.translatedTheta_zero ht, map_one]
+variable {A : Type*} [CommRing A] [Algebra ℚ A] {f : A⟦X⟧}
 
-end PeriodPair
+/-- The linear coefficient of `f ^ a = exp (a log f)` is `a` times that of `log f`. -/
+private theorem coeff_one_powOf (hf : constantCoeff f = 1) (a : A) :
+    coeff 1 (powOf f a) = a * coeff 1 (logOf f) := by
+  rw [powOf_def, coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
+  simp
+
+/-- The series `log f` has the same linear coefficient as `f`. -/
+private theorem coeff_one_logOf (hf : constantCoeff f = 1) : coeff 1 (logOf f) = coeff 1 f := by
+  simpa [powOf_one hf] using (coeff_one_powOf hf 1).symm
+
+/-- If `f` has no linear term, the quadratic coefficient of `f ^ a = exp (a log f)` is `a` times
+that of `log f`. -/
+private theorem coeff_two_powOf (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) (a : A) :
+    coeff 2 (powOf f a) = a * coeff 2 (logOf f) := by
+  rw [powOf_def, coeff_two_subst (by simp [constantCoeff_logOf hf]), coeff_exp, coeff_exp]
+  simp [coeff_one_logOf hf, hf₁]
+
+/-- If `f` has no linear term, `log f` has the same quadratic coefficient as `f`. -/
+private theorem coeff_two_logOf (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) :
+    coeff 2 (logOf f) = coeff 2 f := by
+  simpa [powOf_one hf] using (coeff_two_powOf hf hf₁ 1).symm
+
+end PowerSeries
 
 namespace PeriodPair.IsNormalizedPointed
 
@@ -83,11 +98,8 @@ theorem isClosed_substSubring (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+*
     IsClosed (PowerSeries.substSubring (Subring.unitClosedBall K)
       ((taylorSeries (L.translatedY t a₁) 0).map ι)
       (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y : Set K⟦X⟧) := by
-  have hball : (Subring.unitClosedBall K : Set K) = {x | ‖x‖ ≤ 1} := by
-    ext x
-    simp
-  refine PowerSeries.isClosed_substSubring (hball ▸ isClosed_le continuous_norm continuous_const)
-    ?_
+  refine PowerSeries.isClosed_substSubring
+    (Subring.coe_unitClosedBall K ▸ Metric.isClosed_closedBall) ?_
   rw [(h.isNormalizedCubicParametrization_taylorSeries.map ι).coeff_one_y]
   exact isUnit_one
 
@@ -111,7 +123,7 @@ theorem rescale_map_taylorSeries_translatedTheta_mul_powOf_mem_substSubring [Alg
           ι).constantCoeff_y := by
   set Θ := (taylorSeries (L.translatedTheta t) 0).map ι
   have hΘ : constantCoeff Θ = 1 :=
-    constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
+    L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
   have hle : α • L.lattice ≤ L.lattice := fun _ hx ↦ by
     obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
     exact Submodule.mem_leftOrder_iff.1 hα l hl
@@ -144,7 +156,7 @@ theorem rescale_map_taylorSeries_translatedTheta_mul_powOf_mem_substSubring_of_m
           ι).constantCoeff_y := by
   set Θ := (taylorSeries (L.translatedTheta t) 0).map ι
   have hΘ : constantCoeff Θ = 1 :=
-    constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
+    L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
   have hℓ : HasSubst (logOf Θ) := .of_constantCoeff_zero' (constantCoeff_logOf hΘ)
   -- `Θ ^ (-s) = exp (-s log Θ)` is `exp (-s X)` evaluated at `log Θ`.
   have hpow (s : K) : powOf Θ (-s) = ((exp K).rescale (-s)).subst (logOf Θ) := by
@@ -190,52 +202,30 @@ theorem norm_map_mul_sub_mul_weierstrassP_add_sigmaCorrection_le_one (h : L.IsCM
   let : Algebra ℚ K := DivisionRing.toRatAlgebra
   have ht := h.isNormalizedPointed.notMem
   set Θ := (taylorSeries (L.translatedTheta t) 0).map ι
-  have hΘ : constantCoeff Θ = 1 := constantCoeff_map_taylorSeries_translatedTheta ht ι
-  have hℓ₀ : constantCoeff (logOf Θ) = 0 := constantCoeff_logOf hΘ
-  have hsℓ₀ (a : K) : constantCoeff (a • logOf Θ) = 0 := by simp [hℓ₀]
-  -- The linear and quadratic coefficients of `Θ ^ a = exp (a log Θ)`.
-  have hc₁ (a : K) : coeff 1 (powOf Θ a) = a * coeff 1 (logOf Θ) := by
-    rw [powOf_def, coeff_one_subst (hsℓ₀ a), coeff_exp]
-    simp
-  -- `θ` is even, so `Θ` and `log Θ` have no linear term.
+  have hΘ : constantCoeff Θ = 1 := L.constantCoeff_map_taylorSeries_translatedTheta ht ι
+  -- `θ` is even, so `Θ` has no linear term.
   have hΘ₁ : coeff 1 Θ = 0 := by
-    have hθ := (L.differentiable_translatedTheta t).analyticAt (0 : ℂ)
-    have h0 := congrArg constantCoeff (derivative_taylorSeries hθ)
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_derivative, constantCoeff_taylorSeries,
-      Function.Even.deriv_zero (L.translatedTheta_even h.isNormalizedPointed.two_mul_mem)] at h0
-    rw [coeff_map, show coeff 1 (taylorSeries (L.translatedTheta t) 0) = 0 by simpa using h0,
+    rw [coeff_map, L.coeff_one_taylorSeries_translatedTheta h.isNormalizedPointed.two_mul_mem,
       map_zero]
-  have hℓ₁ : coeff 1 (logOf Θ) = 0 := by
-    have h1 := hc₁ 1
-    rw [powOf_one hΘ, hΘ₁, one_mul] at h1
-    exact h1.symm
-  have hc₂ (a : K) : coeff 2 (powOf Θ a) = a * coeff 2 (logOf Θ) := by
-    rw [powOf_def, coeff_two_subst (hsℓ₀ a), coeff_exp, coeff_exp]
-    simp [hℓ₁]
-  have hΘ₂ : coeff 2 Θ = coeff 2 (logOf Θ) := by
-    have h2 := hc₂ 1
-    rwa [powOf_one hΘ, one_mul] at h2
-  -- `g''(0) = 2 coeff 2 g = ℘(t) + s₂` for `g = -log Θ`.
-  have hg := congrArg (coeff 0)
-    (L.derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta ι ht)
-  rw [coeff_derivative, coeff_derivative, map_add, coeff_zero_C, coeff_map,
-    coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries, L.translatedX_zero, map_zero,
-    add_zero, map_neg] at hg
-  have hℓ₂ : coeff 2 (logOf Θ) = -ι (℘[L] t + L.sigmaCorrection) / 2 := by
-    norm_num at hg
-    rw [map_add]
-    linear_combination (-1 / 2 : K) * hg
+  -- `g''(0) = 2 coeff 2 g = ℘(t) + s₂` for `g = -log Θ`, and `coeff 2 g = -coeff 2 Θ`.
+  have hΘ₂ : coeff 2 Θ = -(ι (℘[L] t) + ι L.sigmaCorrection) / 2 := by
+    have hg := congrArg (coeff 0)
+      (L.derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta ι ht)
+    simp only [coeff_derivative, coeff_zero_eq_constantCoeff_apply, map_neg, map_add,
+      constantCoeff_C, constantCoeff_map, constantCoeff_taylorSeries, L.translatedX_zero, map_zero,
+      add_zero, zero_add, Nat.cast_zero, Nat.cast_one, Nat.reduceAdd] at hg
+    linear_combination (-1 / 2 : K) * hg - coeff_two_logOf hΘ hΘ₁
   -- The coefficients of `f = Θ(ι α X) Θ ^ (-ι (α conj α))`.
   set f := Θ.rescale (ι α) * powOf Θ (-ι (α * conj α))
   have hf := h.rescale_map_taylorSeries_translatedTheta_mul_powOf_mem_substSubring hd hsq ι hα
   have hf₁ : coeff 1 f = 0 := by
-    simp [f, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_rescale, hΘ, hΘ₁, hc₁, hℓ₁]
-  have hc₀ (a : K) : coeff 0 (powOf Θ a) = 1 := by
-    rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_powOf hΘ]
+    simp [f, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_rescale, hΘ, hΘ₁, coeff_one_powOf hΘ,
+      coeff_one_logOf hΘ]
   have hf₂ : coeff 2 f = ι (α * (conj α - α) * (℘[L] t + L.sigmaCorrection) / 2) := by
     simp only [f, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-      Finset.sum_range_succ, Finset.sum_range_zero, zero_add, coeff_rescale,
-      coeff_zero_eq_constantCoeff_apply, hΘ, hΘ₁, hΘ₂, hc₀, hc₁, hc₂, hℓ₁, hℓ₂]
+      Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceSub, coeff_rescale,
+      coeff_zero_eq_constantCoeff_apply, hΘ, hΘ₁, hΘ₂, constantCoeff_powOf hΘ, coeff_one_powOf hΘ,
+      coeff_one_logOf hΘ, coeff_two_powOf hΘ hΘ₁, coeff_two_logOf hΘ hΘ₁]
     simp only [map_div₀, map_mul, map_sub, map_add, map_ofNat]
     ring
   rw [← hf₂, ← Subring.mem_unitClosedBall]

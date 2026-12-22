@@ -102,8 +102,8 @@ theorem rescale_taylorSeries_translatedTheta_mul_inv_map_eq_pow (hC : L.IsCMLatt
   have h := hB_ser
   rw [hc, hcomp, hcomp, ← PowerSeries.rescale_map, hQ, map_mul] at h
   refine mul_right_cancel₀ (fun h0 ↦ ?_) h
-  simpa [Θ, PowerSeries.constantCoeff_rescale, PowerSeries.constantCoeff_map,
-    constantCoeff_taylorSeries, L.translatedTheta_zero hC.isNormalizedPointed.notMem] using
+  simpa [Θ, PowerSeries.constantCoeff_rescale,
+    L.constantCoeff_map_taylorSeries_translatedTheta hC.isNormalizedPointed.notMem] using
     congrArg PowerSeries.constantCoeff h0
 
 /-- **The theta function of a conjugate CM lattice.** Let `(L, t, a₁)` and `(L', t', σ a₁)` be
