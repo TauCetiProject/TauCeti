@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.MonoidAlgebra.Torsion
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -191,27 +192,17 @@ theorem eigenvalueSubgroupAlgHom_injective (γ : WithConv (H →ₐ[k] k)) :
     Function.Injective (eigenvalueSubgroupAlgHom γ) := by
   rw [injective_iff_map_eq_zero]
   intro p hp
-  -- The characters `n ↦ zⁿ` of `ℤ` attached to distinct `z` are linearly independent.
-  -- The character `ofAdd n ↦ zⁿ` of `Multiplicative ℤ` attached to `z`.
-  let χ : eigenvalueSubgroup γ → Multiplicative ℤ →* k := fun z ↦
-    (Units.coeHom k).comp (zpowersHom kˣ (z : kˣ))
-  have hχ_apply (z : eigenvalueSubgroup γ) (x : Multiplicative ℤ) :
-      χ z x = (((z : kˣ) ^ Multiplicative.toAdd x : kˣ) : k) := by
-    rw [MonoidHom.comp_apply, zpowersHom_apply, Units.coeHom_apply]
-  have hχ : Function.Injective χ := by
-    intro z w h
-    have h1 := DFunLike.congr_fun h (Multiplicative.ofAdd 1)
-    rw [hχ_apply, hχ_apply, toAdd_ofAdd, zpow_one, zpow_one] at h1
-    exact Subtype.ext (Units.ext h1)
-  have hli := (linearIndependent_monoidHom (Multiplicative ℤ) k).comp χ hχ
+  -- The geometric sequences `n ↦ zⁿ` attached to distinct `z` are linearly independent.
+  have hli := TauCeti.linearIndependent_geometric (a := fun z : eigenvalueSubgroup γ ↦
+    ((z : kˣ) : k)) (Units.val_injective.comp Subtype.val_injective)
   rw [← MonoidAlgebra.coeff_inj, MonoidAlgebra.coeff_zero]
-  refine linearIndependent_iff.mp hli p.coeff (funext fun x ↦ ?_)
+  refine linearIndependent_iff.mp hli p.coeff (funext fun n ↦ ?_)
   have h := congrArg (CommHopfAlgCat.liftQuotientPoint (CommHopfAlgCat.of k H)
     (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ)) (CommAlgCat.of k k)
-    (γ ^ Multiplicative.toAdd x) fun f hf ↦
+    (γ ^ (n : ℤ)) fun f hf ↦
       (HopfIdeal.mem_vanishingIdeal_zpowers_iff γ f).mp hf _).ofConv hp
   rw [liftQuotientPoint_eigenvalueSubgroupAlgHom, map_zero] at h
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum, hχ_apply] using h
+  simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h
 
 end Closure
 
