@@ -46,11 +46,6 @@ namespace PadicInt
 
 variable {p : ℕ} [Fact p.Prime]
 
-private theorem modEq_of_sub_mem_span {m n j : ℕ}
-    (h : (m : ℤ_[p]) - n ∈ Ideal.span {(p : ℤ_[p]) ^ j}) : m ≡ n [MOD p ^ j] := by
-  rw [← ker_toZModPow, RingHom.sub_mem_ker_iff, map_natCast, map_natCast] at h
-  exact (ZMod.natCast_eq_natCast_iff _ _ _).1 h
-
 /-- **Lucas' theorem for a `p`-adic integer.** If `x ≡ n` modulo `p ^ (k + 1)` for a natural number
 `n`, then `binom(x, p ^ k)` is congruent to `⌊n / p ^ k⌋` modulo `p`, and so to the digit of `x` in
 position `k`. -/
@@ -66,7 +61,7 @@ theorem toZMod_choose_pow {x : ℤ_[p]} {n k : ℕ}
     rw [← norm_le_pow_iff_mem_span_pow, ← dist_eq_norm]
     exact (hm.trans_le (min_le_right _ _)).le
   have hmn : m ≡ n [MOD p ^ (k + 1)] :=
-    modEq_of_sub_mem_span (by simpa using sub_mem h hxm)
+    (ZMod.natCast_eq_natCast_iff _ _ _).1 (zmod_congr_of_sub_mem_span _ x m n hxm h)
   have hchoose : toZMod (Ring.choose x (p ^ k)) = toZMod (Ring.choose (m : ℤ_[p]) (p ^ k)) := by
     rw [← RingHom.sub_mem_ker_iff, ker_toZMod, IsLocalRing.mem_maximalIdeal, mem_nonunits,
       ← dist_eq_norm, dist_comm]
@@ -91,9 +86,8 @@ theorem forall_toZMod_choose_pow_eq_iff {x y : ℤ_[p]} :
       set n := appr y (k + 1)
       have hle : Ideal.span {(p : ℤ_[p]) ^ (k + 1)} ≤ Ideal.span {(p : ℤ_[p]) ^ k} :=
         Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow _ k.le_succ)
-      have hlow : m ≡ n [MOD p ^ k] := modEq_of_sub_mem_span (p := p) (by
-        have := add_mem (sub_mem ih (hle hx)) (hle hy)
-        rwa [show x - y - (x - m) + (y - n) = (m : ℤ_[p]) - n by ring] at this)
+      have hlow : m ≡ n [MOD p ^ k] := (ZMod.natCast_eq_natCast_iff _ _ _).1 <|
+        zmod_congr_of_sub_mem_span k x m n (hle hx) (by simpa using add_mem ih (hle hy))
       have hdigit : m / p ^ k ≡ n / p ^ k [MOD p] := by
         rw [← ZMod.natCast_eq_natCast_iff, ← toZMod_choose_pow hx, ← toZMod_choose_pow hy, h k]
       have hmn : m ≡ n [MOD p ^ (k + 1)] := by
@@ -120,19 +114,21 @@ noncomputable def evalChooseRing (x : ℤ_[p]) :
       (subring p).comap (aeval (R := ℚ) (x : ℚ_[p])).toRingHom := by
     rw [Subring.closure_le]
     rintro _ ⟨n, rfl⟩
-    change aeval (x : ℚ_[p]) (Ring.choose (X : ℚ[X]) n) ∈ subring p
-    rw [aeval_choose_X]
+    rw [SetLike.mem_coe, Subring.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      aeval_choose_X]
     exact (Ring.choose x n).property
   ((aeval (R := ℚ) (x : ℚ_[p])).toRingHom.comp (Subring.subtype _)).codRestrict (subring p)
     fun f ↦ h f.property
 
 /-- `evalChooseRing x` is evaluation of polynomials at `x`. -/
+@[simp]
 theorem coe_evalChooseRing (x : ℤ_[p])
     (f : Subring.closure (Set.range (Ring.choose (X : ℚ[X])))) :
     (evalChooseRing x f : ℚ_[p]) = aeval (x : ℚ_[p]) (f : ℚ[X]) :=
   (rfl)
 
 /-- Evaluation at `x` sends the polynomial `binom(X, n)` to `binom(x, n)`. -/
+@[simp]
 theorem evalChooseRing_choose (x : ℤ_[p]) (n : ℕ) :
     evalChooseRing x ⟨Ring.choose X n, Subring.subset_closure ⟨n, rfl⟩⟩ = Ring.choose x n :=
   Subtype.ext ((coe_evalChooseRing x _).trans (aeval_choose_X x n))
