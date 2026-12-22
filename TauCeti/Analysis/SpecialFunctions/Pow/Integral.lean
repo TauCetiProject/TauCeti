@@ -549,8 +549,7 @@ good-`λ` inequality `K γ m s + σ (γ s)`, with `2^p K γ = 1 / 2` and `σ` me
 substituting `t = 2 s` bounds `∫₀ᴺ m(t) t^(p-1) dt` by half of itself plus `2^p γ^(-p) J`,
 where `J` is the layer cake integral of `σ`. -/
 theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
-    {m σ : ℝ → ℝ≥0∞} {p γ N : ℝ} (hγ : 0 < γ)
-    (hN : 0 ≤ N) {K J : ℝ≥0∞} (hσ : Measurable σ)
+    {m σ : ℝ → ℝ≥0∞} {p γ N : ℝ} {K J : ℝ≥0∞} (hσ : Measurable σ)
     (hlevel : ∀ s : ℝ, 0 < s → m (2 * s) ≤ K * ENNReal.ofReal γ * m s + σ (γ * s))
     (hJ : ∫⁻ s in Ioi (0 : ℝ), σ (γ * s) * ENNReal.ofReal (s ^ (p - 1)) =
       ENNReal.ofReal (γ ^ (-p)) * J)
@@ -558,6 +557,8 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
     ∫⁻ t in Ioo 0 N, m t * ENNReal.ofReal (t ^ (p - 1)) ≤
       2⁻¹ * (∫⁻ t in Ioo 0 N, m t * ENNReal.ofReal (t ^ (p - 1))) +
         ENNReal.ofReal (2 ^ p) * (ENNReal.ofReal (γ ^ (-p)) * J) := by
+  rcases le_or_gt N 0 with hN | hN
+  · simp [Ioo_eq_empty hN.not_gt]
   set w : ℝ → ℝ≥0∞ := fun t => ENNReal.ofReal (t ^ (p - 1))
   set I : ℝ → ℝ≥0∞ := fun N => ∫⁻ t in Ioo 0 N, m t * w t
   have hw : Measurable w := ENNReal.measurable_ofReal.comp (measurable_id.pow_const _)
@@ -572,7 +573,9 @@ theorem setLIntegral_Ioo_mul_rpow_le_inv_two_mul_add
     simp
   have hK : K ≠ ∞ := by
     rintro rfl
-    rw [ENNReal.top_mul (ENNReal.ofReal_pos.2 hγ).ne',
+    have hγ : ENNReal.ofReal γ ≠ 0 := fun h0 =>
+      ENNReal.inv_ne_zero.2 (ENNReal.ofNat_ne_top (n := 2)) (by simpa [h0] using hconst.symm)
+    rw [ENNReal.top_mul hγ,
       ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne'] at hconst
     exact ENNReal.inv_ne_top.2 two_ne_zero hconst.symm
   have hσw : Measurable fun s => σ (γ * s) * w s :=
@@ -653,6 +656,29 @@ theorem lintegral_rpow_restrict_pos (hf : Measurable f) {r : ℝ} (hr : 0 < r) :
     ∫⁻ x, f x ^ r ∂(μ.restrict {x | 0 < f x}) = ∫⁻ x, f x ^ r ∂μ := by
   simpa using setLIntegral_rpow_restrict_pos hf hr univ
 
+/-- The case of `TauCeti.lintegral_lintegral_comp_eq_mul_lintegral_rpow` in which a superlevel set
+`{g > c}` with `c ^ p ≠ 0` has infinite measure: both sides are infinite. -/
+private theorem lintegral_lintegral_comp_eq_mul_lintegral_rpow_of_measure_eq_top
+    {K : ℝ → ℝ≥0∞ → ℝ≥0∞} (hK : Measurable (Function.uncurry K)) (hmono : ∀ t, Monotone (K t))
+    {C : ℝ≥0∞} (hC : C ≠ 0) (hp : 0 < p) (hKy : ∀ y, ∫⁻ t in Ioi (0 : ℝ), K t y = C * y ^ p)
+    {g : α → ℝ≥0∞} (hg : Measurable g) {c : ℝ≥0∞} (hcp : c ^ p ≠ 0) (hn : μ {x | c < g x} = ∞) :
+    ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (g x) ∂μ = C * ∫⁻ x, g x ^ p ∂μ := by
+  have hlower : ∀ F : ℝ≥0∞ → ℝ≥0∞, Monotone F → F c * ∞ ≤ ∫⁻ x, F (g x) ∂μ := fun F hF =>
+    calc F c * ∞ = ∫⁻ _ in {x | c < g x}, F c ∂μ := by rw [setLIntegral_const, hn]
+      _ ≤ ∫⁻ x in {x | c < g x}, F (g x) ∂μ :=
+        setLIntegral_mono' (measurableSet_lt measurable_const hg) fun x hx => hF hx.le
+      _ ≤ ∫⁻ x, F (g x) ∂μ := setLIntegral_le_lintegral _ _
+  have hR : ∫⁻ x, g x ^ p ∂μ = ∞ :=
+    top_le_iff.1 <| (ENNReal.mul_top hcp).symm.le.trans
+      (hlower (· ^ p) fun _ _ hab => ENNReal.rpow_le_rpow hab hp.le)
+  have hL : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (g x) ∂μ = ∞ := by
+    refine top_le_iff.1 ?_
+    calc ∞ = C * c ^ p * ∞ := (ENNReal.mul_top (mul_ne_zero hC hcp)).symm
+      _ = ∫⁻ t in Ioi (0 : ℝ), K t c * ∞ := by
+        rw [lintegral_mul_const _ hK.of_uncurry_right, hKy]
+      _ ≤ _ := lintegral_mono fun t => hlower (K t) (hmono t)
+  rw [hL, hR, ENNReal.mul_top hC]
+
 /-- Integrating a monotone kernel `K t` of `f` in the height `t`: if
 `∫₀^∞ K t y dt = C y ^ p` for every `y` and `K t 0 = 0`, then
 `∫₀^∞ ∫ K t (f x) dμ dt = C ∫ f ^ p dμ` for every measure `μ`. Only the part of `μ` carried by
@@ -660,9 +686,20 @@ theorem lintegral_rpow_restrict_pos (hf : Measurable f) {r : ℝ} (hr : 0 < r) :
 `{f > c}` with `c > 0` has infinite measure, which makes both sides infinite. -/
 theorem lintegral_lintegral_comp_eq_mul_lintegral_rpow {K : ℝ → ℝ≥0∞ → ℝ≥0∞}
     (hK : Measurable (Function.uncurry K)) (hmono : ∀ t, Monotone (K t)) (hK0 : ∀ t, K t 0 = 0)
-    {C : ℝ≥0∞} (hC : C ≠ 0) (hp : 0 < p) (hKy : ∀ y, ∫⁻ t in Ioi (0 : ℝ), K t y = C * y ^ p)
+    {C : ℝ≥0∞} (hKy : ∀ y, ∫⁻ t in Ioi (0 : ℝ), K t y = C * y ^ p)
     (hf : AEMeasurable f μ) :
     ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (f x) ∂μ = C * ∫⁻ x, f x ^ p ∂μ := by
+  rcases eq_or_ne C 0 with rfl | hC
+  · -- For almost every `t`, `K t ∞ = 0`, so `K t` vanishes by monotonicity.
+    have h0 : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), K t ∞ = 0 :=
+      (lintegral_eq_zero_iff hK.of_uncurry_right).1 (by simpa using hKy ∞)
+    rw [zero_mul, lintegral_congr_ae (g := 0) (h0.mono fun t ht => ?_)]
+    · simp
+    · simp [fun y => nonpos_iff_eq_zero.1 ((hmono t (le_top : y ≤ ∞)).trans_eq ht)]
+  -- At `y = 0` the hypotheses give `0 = C * 0 ^ p`, so `p` is positive.
+  have hp : 0 < p := by
+    have h0 : (0 : ℝ≥0∞) ^ p = 0 := by simpa [hK0, hC] using (hKy 0).symm
+    simpa [ENNReal.rpow_eq_zero_iff] using h0
   have hae := hf.ae_eq_mk
   have h₁ : ∀ t, ∫⁻ x, K t (f x) ∂μ = ∫⁻ x, K t (hf.mk f x) ∂μ := fun t =>
     lintegral_congr_ae (hae.mono fun x hx => by simp only [hx])
@@ -685,26 +722,9 @@ theorem lintegral_lintegral_comp_eq_mul_lintegral_rpow {K : ℝ → ℝ≥0∞ �
     rw [lintegral_lintegral_swap hKg.aemeasurable]
     simp_rw [hKy]
     exact lintegral_const_mul _ (hg.pow_const p)
-  · -- A superlevel set of infinite measure makes both sides infinite.
-    obtain ⟨n, hn⟩ := not_forall.1 hlev
-    rw [not_not] at hn
-    set c : ℝ≥0∞ := ((n : ℝ≥0∞) + 1)⁻¹
-    have hcp : c ^ p ≠ 0 := (ENNReal.rpow_pos (by simp [c]) (by simp [c])).ne'
-    have hlower : ∀ F : ℝ≥0∞ → ℝ≥0∞, Monotone F → F c * ∞ ≤ ∫⁻ x, F (g x) ∂μ := fun F hF =>
-      calc F c * ∞ = ∫⁻ _ in {x | c < g x}, F c ∂μ := by rw [setLIntegral_const, hn]
-        _ ≤ ∫⁻ x in {x | c < g x}, F (g x) ∂μ :=
-          setLIntegral_mono' (measurableSet_lt measurable_const hg) fun x hx => hF hx.le
-        _ ≤ ∫⁻ x, F (g x) ∂μ := setLIntegral_le_lintegral _ _
-    have hR : ∫⁻ x, g x ^ p ∂μ = ∞ :=
-      top_le_iff.1 <| (ENNReal.mul_top hcp).symm.le.trans
-        (hlower (· ^ p) fun _ _ hab => ENNReal.rpow_le_rpow hab hp.le)
-    have hL : ∫⁻ t in Ioi (0 : ℝ), ∫⁻ x, K t (g x) ∂μ = ∞ := by
-      refine top_le_iff.1 ?_
-      calc ∞ = C * c ^ p * ∞ := (ENNReal.mul_top (mul_ne_zero hC hcp)).symm
-        _ = ∫⁻ t in Ioi (0 : ℝ), K t c * ∞ := by
-          rw [lintegral_mul_const _ hK.of_uncurry_right, hKy]
-        _ ≤ _ := lintegral_mono fun t => hlower (K t) (hmono t)
-    rw [hL, hR, ENNReal.mul_top hC]
+  · obtain ⟨n, hn⟩ := not_forall.1 hlev
+    exact lintegral_lintegral_comp_eq_mul_lintegral_rpow_of_measure_eq_top hK hmono hC hp hKy hg
+      (ENNReal.rpow_pos (by simp) (by simp)).ne' (not_not.1 hn)
 
 variable {β : Type*} [MeasurableSpace β]
 
