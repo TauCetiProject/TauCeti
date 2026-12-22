@@ -33,12 +33,12 @@ variable {M : Arrow.{u}} (h : M.FiniteLeft) (hf : Finite (M.IndecomposableClasse
 /-- The position of an indecomposable class in determinant order, starting at zero. -/
 noncomputable def indecomposableIndexEquiv :
     M.IndecomposableClasses h ≃ Fin (Nat.card (M.IndecomposableClasses h)) := by
-  let seq := isReflectionSequence_rightDimensions h hf (card_indecomposable_pos h hf)
+  let seq := isReflectionSequence_rightDualLeftDimensions h hf (card_indecomposable_pos h hf)
   have hl : (indecomposableVectors (M.tensorFunctor h)).ncard ≤
-      (M.rightDimensions (Nat.card (M.IndecomposableClasses h))).length := by
-    rw [length_rightDimensions]
+      (M.rightDualLeftDimensions (Nat.card (M.IndecomposableClasses h))).length := by
+    rw [length_rightDualLeftDimensions]
     exact ncard_indecomposableVectors_le_card hf
-  exact (seq.branchEquiv (isDimensionSequence_rightDimensions h hf)).trans
+  exact (seq.branchEquiv (isDimensionSequence_rightDualLeftDimensions h hf)).trans
     ((Set.equivOfEq (indecomposableVectors_eq_branchSystem h hf).symm).trans
       ((Equiv.ofBijective _ (seq.branchIndex_bijective (finite_indecomposableVectors hf) hl)).trans
         (finCongr (seq.card_indecomposable_eq_ncard hl).symm)))
@@ -70,9 +70,9 @@ theorem indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source
     (hX : Indecomposable X) (hv : X.dimensionVector = (1, 0)) :
     (indecomposableIndexEquiv h hf (toSkeleton ⟨X, hX⟩)).val + 1 =
       Nat.card (M.IndecomposableClasses h) := by
-  have seq := isReflectionSequence_rightDimensions h hf (card_indecomposable_pos h hf)
+  have seq := isReflectionSequence_rightDualLeftDimensions h hf (card_indecomposable_pos h hf)
   rw [indecomposableIndexEquiv_toSkeleton, seq.card_indecomposable_eq_ncard (by
-    rw [length_rightDimensions]
+    rw [length_rightDualLeftDimensions]
     exact ncard_indecomposableVectors_le_card hf)]
   exact hv.symm ▸ branchIndex_source_indecomposableVectors (finite_indecomposableVectors hf)
 
