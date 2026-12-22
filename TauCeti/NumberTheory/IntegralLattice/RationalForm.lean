@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Genus
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.IntegralLattice.Examples
-import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
+import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.NumberTheory.QuadraticForm.Global.Rat
 
@@ -77,7 +77,8 @@ theorem SameGenus.form_equivalent [L.IsNondegenerate] (h : L.SameGenus M) :
   refine ⟨fun p _ ↦ ?_, h.sigPos_eq, h.sigNeg_eq⟩
   -- Over `ℚ_p` the completed rational forms are isometric; their quadratic forms are the base
   -- changes of the quadratic forms of `L.form` and `M.form`.
-  rw [← QuadraticForm.freeBaseChange_eq_baseChange, ← QuadraticForm.freeBaseChange_eq_baseChange,
+  rw [← QuadraticForm.scalarExtension_eq_baseChange,
+    ← QuadraticForm.scalarExtension_eq_baseChange,
     ← LinearMap.BilinForm.toQuadraticMap_baseChange,
     ← LinearMap.BilinForm.toQuadraticMap_baseChange]
   have hp := (h.completedRationalForm_equivalent p).toQuadraticMap

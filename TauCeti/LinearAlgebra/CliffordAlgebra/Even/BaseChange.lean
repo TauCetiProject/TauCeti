@@ -26,8 +26,8 @@ When `N = S ⊗[R] M` and `Q' (1 ⊗ m) = Q m`, the induced `S`-algebra map
 algebra commutes with base change, again with no hypothesis on `2` and none on `M`. The inverse
 sends `ι x ι y` to the base change of `(m₁, m₂) ↦ ι m₁ ι m₂` at `(x, y)`; the relations of the
 even Clifford algebra of `Q'` hold for it because both sides of each are quadratic in one variable
-and agree on the elements `1 ⊗ m` (`baseChange_ext`). Such a `Q'` is unique by the same lemma; for
-a free `M` it is `QuadraticForm.freeBaseChange`, and when `2` is invertible it is Mathlib's
+and agree on the elements `1 ⊗ m` (`baseChange_ext`). Such a `Q'` is unique by the same lemma.
+It is `QuadraticForm.scalarExtension`, and for invertible `2` it is Mathlib's
 `QuadraticForm.baseChange`, for which `CliffordAlgebra.equivBaseChange` is the corresponding
 isomorphism of whole Clifford algebras.
 
