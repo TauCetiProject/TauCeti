@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Data.ENat.Monoid
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -220,15 +221,9 @@ for `X = Y` of infinite Krull dimension, the additive bound holds and the strict
 theorem topologicalKrullDim_lt_of_add_one_le {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [Nonempty Y] (hX : topologicalKrullDim X ≠ ⊤)
     (h : topologicalKrullDim X + 1 ≤ topologicalKrullDim Y) :
-    topologicalKrullDim X < topologicalKrullDim Y := by
-  have hY : (⊥ : WithBot ℕ∞) < topologicalKrullDim Y :=
-    (WithBot.bot_lt_coe 0).trans_le (topologicalKrullDim_nonneg_iff.mpr ‹_›)
-  cases hX' : topologicalKrullDim X with
-  | bot => exact hY
-  | coe n =>
-    cases n with
-    | top => exact absurd hX' hX
-    | coe n => exact ENat.WithBot.add_one_le_iff.mp (by simpa [hX'] using h)
+    topologicalKrullDim X < topologicalKrullDim Y :=
+  (ENat.WithBot.add_one_le_iff_of_ne_top hX
+    (topologicalKrullDim_eq_bot_iff.not.mpr (not_isEmpty_of_nonempty Y))).mp h
 
 /-- A one-point topological space has Krull dimension zero. -/
 @[simp]

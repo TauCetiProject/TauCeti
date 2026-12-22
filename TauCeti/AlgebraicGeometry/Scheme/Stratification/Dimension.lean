@@ -16,36 +16,39 @@ import TauCeti.Topology.KrullDimension.Basic
 /-!
 # Dimension of the smooth closed filtration
 
-Let `S` be a closed subset of a scheme `X`. The smooth closed filtration of `S`
+Let `f : X ⟶ Y` be a morphism of schemes locally of finite presentation, with `X` locally
+Noetherian, and let `S` be a closed subset of `X`. The smooth closed filtration of `S`
 (`AlgebraicGeometry.Scheme.Hom.smoothClosedFiltration`) repeatedly removes the smooth locus of
-the reduced induced closed subscheme. Every term and every smooth stratum has dimension at most
-`dim S`.
+the reduced induced closed subscheme over `Y`. Every term and every smooth stratum has dimension
+at most `dim S`.
 
-Over a perfect field `K`, the reduced induced closed subscheme on `S` is geometrically reduced,
-so the singular locus `S_sing` satisfies `dim S_sing + 1 ≤ dim S`
+Now let `X` be locally of finite type over a perfect field `K`, and take the filtration with
+respect to the structure morphism. The reduced induced closed subscheme on `S` is then
+geometrically reduced, so the singular locus `S_sing` satisfies `dim S_sing + 1 ≤ dim S`
 (`Scheme.Hom.topologicalKrullDim_compl_smoothLocus_add_one_le`). Hence the `n`-th term `S_n`
 satisfies `dim S_n + n ≤ dim S`, and the filtration is empty from step `n` on whenever
 `dim S < n`. This termination bound needs no quasi-compactness, unlike
 `Scheme.Hom.exists_smoothClosedFiltration_eq_bot`, but its hypothesis `dim S < n` requires `dim S`
 to be less than `⊤`. No irreducibility or pure dimensionality is assumed.
 
-For a point `x`, let `Z` be the closure of `x` with its reduced structure, an integral closed
-subscheme. The singular locus `Z_sing` satisfies `dim Z_sing + coheight x + 1 ≤ dim_x X`, where
-`coheight x` is the Krull dimension of the local ring at `x`. If `X` is pure of dimension `d`,
-the right side is `d`.
+For a point `x` of such an `X`, let `Z` be the closure of `x` with its reduced structure, an
+integral closed subscheme. The singular locus `Z_sing` satisfies
+`dim Z_sing + coheight x + 1 ≤ dim_x X`, where `coheight x` is the Krull dimension of the local
+ring at `x`. If `X` is pure of dimension `d`, the right side is `d`.
 
 ## Main results
 
-All declarations are in the namespace `AlgebraicGeometry.Scheme.Hom`.
+All declarations are in the namespace `AlgebraicGeometry.Scheme.Hom`. The first item assumes
+that `f` is locally of finite presentation and `X` is locally Noetherian; the others assume that
+`X` is locally of finite type over a perfect field.
 
 * `topologicalKrullDim_smoothStratum_le` and `topologicalKrullDim_smoothClosedFiltration_le`:
   strata and terms have dimension at most `dim S`.
-* `topologicalKrullDim_reducedNonsmoothRemainder_add_one_le`: over a perfect field,
-  `dim S_sing + 1 ≤ dim S`.
-* `topologicalKrullDim_smoothClosedFiltration_add_le`: over a perfect field, the `n`-th term
-  `S_n` satisfies `dim S_n + n ≤ dim S`.
-* `smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt`: over a perfect field, the
-  filtration is empty from step `n` on whenever `dim S < n`.
+* `topologicalKrullDim_reducedNonsmoothRemainder_add_one_le`: `dim S_sing + 1 ≤ dim S`.
+* `topologicalKrullDim_smoothClosedFiltration_add_le`: the `n`-th term `S_n` satisfies
+  `dim S_n + n ≤ dim S`.
+* `smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt`: the filtration is empty from step
+  `n` on whenever `dim S < n`.
 * `topologicalKrullDim_reducedNonsmoothRemainder_closure_add_coheight_add_one_le`: the singular
   locus `Z_sing` of the closure `Z` of `x` satisfies `dim Z_sing + coheight x + 1 ≤ dim_x X`.
 
@@ -72,13 +75,15 @@ section
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsLocallyNoetherian X] [LocallyOfFinitePresentation f]
 
-/-- A smooth stratum of a closed support `S` has dimension at most that of `S`. -/
+/-- For `f` locally of finite presentation on a locally Noetherian scheme, a smooth stratum of a
+closed support `S` has dimension at most that of `S`. -/
 theorem topologicalKrullDim_smoothStratum_le (S : Closeds X) :
     topologicalKrullDim (f.smoothStratum S) ≤ topologicalKrullDim (S : Set X) :=
   ((f.smoothStratumι S).isEmbedding.codRestrict _ fun x ↦
     ((f.range_smoothStratumι S).le ⟨x, rfl⟩).1).isInducing.topologicalKrullDim_le
 
-/-- Every term of the smooth closed filtration of `S` has dimension at most that of `S`. -/
+/-- For `f` locally of finite presentation on a locally Noetherian scheme, every term of the smooth
+closed filtration of `S` has dimension at most that of `S`. -/
 theorem topologicalKrullDim_smoothClosedFiltration_le (S : Closeds X) (n : ℕ) :
     topologicalKrullDim (f.smoothClosedFiltration S n : Set X) ≤ topologicalKrullDim (S : Set X) :=
   (IsEmbedding.inclusion (SetLike.coe_subset_coe.mpr
@@ -90,8 +95,9 @@ end
 variable {K : Type u} [Field K] [PerfectField K] {X : Scheme.{u}} (g : X ⟶ Spec (.of K))
   [LocallyOfFiniteType g]
 
-/-- **Dimension drop across the singular locus.** Over a perfect field, the singular locus of
-the reduced induced closed subscheme on `S` satisfies `dim S_sing + 1 ≤ dim S`. -/
+/-- **Dimension drop across the singular locus.** For a scheme locally of finite type over a
+perfect field, the singular locus of the reduced induced closed subscheme on `S` satisfies
+`dim S_sing + 1 ≤ dim S`. -/
 theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     topologicalKrullDim (g.reducedNonsmoothRemainder S : Set X) + 1 ≤
@@ -107,8 +113,9 @@ theorem topologicalKrullDim_reducedNonsmoothRemainder_add_one_le (S : Closeds X)
     topologicalKrullDim_range_of_isPreimmersion]
   exact topologicalKrullDim_compl_smoothLocus_add_one_le _
 
-/-- **Dimension drop along the smooth closed filtration.** Over a perfect field, the `n`-th term
-`S_n` of the smooth closed filtration of `S` satisfies `dim S_n + n ≤ dim S`. -/
+/-- **Dimension drop along the smooth closed filtration.** For a scheme locally of finite type over
+a perfect field, the `n`-th term `S_n` of the smooth closed filtration of `S` satisfies
+`dim S_n + n ≤ dim S`. -/
 theorem topologicalKrullDim_smoothClosedFiltration_add_le (S : Closeds X) (n : ℕ) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     topologicalKrullDim (g.smoothClosedFiltration S n : Set X) + n ≤
@@ -121,8 +128,8 @@ theorem topologicalKrullDim_smoothClosedFiltration_add_le (S : Closeds X) (n : �
     exact (add_le_add (g.topologicalKrullDim_reducedNonsmoothRemainder_add_one_le _) le_rfl).trans
       ih
 
-/-- **Termination by dimension.** Over a perfect field, the smooth closed filtration of `S` is
-empty from step `n` on whenever `dim S < n`. -/
+/-- **Termination by dimension.** For a scheme locally of finite type over a perfect field, the
+smooth closed filtration of `S` is empty from step `n` on whenever `dim S < n`. -/
 theorem smoothClosedFiltration_eq_bot_of_topologicalKrullDim_lt {S : Closeds X} {n : ℕ}
     (h : topologicalKrullDim (S : Set X) < n) :
     letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g

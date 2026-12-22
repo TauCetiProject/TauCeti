@@ -505,18 +505,15 @@ theorem topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed {K : Type u} [Fi
       (topologicalKrullDim_subspace_le X (closure s)))
 
 /-- In a locally Noetherian scheme, the complement of a dense open `U` satisfies
-`dim (X ∖ U) + 1 ≤ dim X`. The open `U` contains the generic point of every irreducible
-component, so every point of `X ∖ U` specializes from a point of `U`. -/
+`dim (X ∖ U) + 1 ≤ dim X`. Every irreducible component has nonempty interior, so the dense open
+`U` meets it. -/
 theorem _root_.AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense
     {X : Scheme.{u}} [IsLocallyNoetherian X] (U : X.Opens) (hU : Dense (U : Set X)) :
-    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X := by
-  have hgen := U.genericPoints_subset_of_dense hU
-  refine IsClosed.topologicalKrullDim_add_one_le_of_forall_exists_specializes
-    U.isOpen.isClosed_compl fun z _ ↦ ?_
-  let C : irreducibleComponents X :=
-    ⟨irreducibleComponent z, irreducibleComponent_mem_irreducibleComponents z⟩
-  exact ⟨_, not_not_intro (hgen (genericPoints.ofComponent C).property),
-    (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent⟩
+    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X :=
+  U.isOpen.topologicalKrullDim_compl_add_one_le fun _ hC ↦
+    (hU.inter_open_nonempty _ isOpen_interior
+      (nonempty_interior_of_mem_irreducibleComponents hC)).mono
+      (Set.inter_subset_inter_left _ interior_subset)
 
 end AlgebraicGeometry
 
