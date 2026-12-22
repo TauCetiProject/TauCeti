@@ -126,7 +126,8 @@ coefficients in the orientation local system. -/
 theorem span_singleton_twistedFundamentalClassAt (hd : finrank ℝ E = d) (x : M) :
     Submodule.span ℤ {twistedFundamentalClassAt hd x} = ⊤ := by
   -- The class is the image of `1` under the inverse of the trivialization at `x`, an
-  -- isomorphism from `ULift ℤ`, in which `1` generates.
+  -- isomorphism from `ULift ℤ`, in which `ULift.up 1 = ULift.moduleEquiv.symm 1` generates.
+  rw [twistedFundamentalClassAt_def, ← ULift.moduleEquiv_symm_apply (R := ℤ)]
   exact (ModuleCat.span_singleton_apply_eq_top_iff
     ((orientationTwistedLocalHomologySystemIso hd).inv.app (FundamentalGroupoid.mk x))).2
     (ULift.moduleEquiv.symm.span_singleton_apply_eq_top_iff.2 Ideal.span_singleton_one)
@@ -144,6 +145,9 @@ theorem twistedLocalHomologyTransport_twistedFundamentalClassAt (hd : finrank �
     ((orientationTwistedLocalHomologySystemIso hd).inv.naturality f) (ULift.up 1)
   simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp,
     twistedLocalHomologySystem_map] at h
+  rw [twistedFundamentalClassAt_def, twistedFundamentalClassAt_def]
+  -- `h` is stated at the objects `x` and `y`, the goal at `FundamentalGroupoid.mk x.as` and
+  -- `FundamentalGroupoid.mk y.as`; these agree by structure eta.
   exact h.symm
 
 /-- **The twisted fundamental classes form a locally represented section** over every open set
