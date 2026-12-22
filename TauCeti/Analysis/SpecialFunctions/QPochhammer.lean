@@ -112,6 +112,8 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
   (`TauCeti.qPochhammer_ne_zero_of_norm_lt_one`).
 * `TauCeti.tprod_one_sub_mul_pow_eq_qPochhammer_mul`: for `‖q‖ < 1` the infinite product splits
   as `(z; q)_∞ = (z; q)_N (z q^N; q)_∞`.
+* `TauCeti.tprod_one_sub_mul_pow_eq_prod_range`: for `‖q‖ < 1` and `d ≠ 0`, the factors sorted by
+  exponent modulo `d`, `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`.
 * `TauCeti.multipliable_one_add_mul_pow`, `TauCeti.tprod_one_add_inv_pow_mul_pow`: for `‖q‖ < 1`
   the product `∏_{n ≥ 0} (1 + z qⁿ)` converges, and for `q ≠ 0` splitting off its first `m`
   factors at `z = q^{-m}` gives
@@ -678,6 +680,17 @@ theorem tprod_one_sub_mul_pow_eq_qPochhammer_mul {q : 𝕜} (hq : ‖q‖ < 1) (
   rw [← Multipliable.prod_mul_tprod_nat_mul' (f := fun n : ℕ ↦ 1 - z * q ^ n) hm,
     qPochhammer_def]
   exact congrArg _ (tprod_congr fun n ↦ by ring)
+
+/-- For `‖q‖ < 1` and `d ≠ 0`, sorting the factors by exponent modulo `d` splits the infinite
+q-Pochhammer product as `(z; q)_∞ = ∏_{r < d} (z q^r; q^d)_∞`. -/
+theorem tprod_one_sub_mul_pow_eq_prod_range {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) {d : ℕ} (hd : d ≠ 0) :
+    ∏' n : ℕ, (1 - z * q ^ n) =
+      ∏ r ∈ Finset.range d, ∏' n : ℕ, (1 - z * q ^ r * (q ^ d) ^ n) := by
+  refine tendsto_nhds_unique ((tendsto_qPochhammer_atTop hq z).comp
+    (tendsto_id.const_mul_atTop' (Nat.pos_of_ne_zero hd))) ?_
+  exact (tendsto_finsetProd _ fun r _ ↦
+    tendsto_qPochhammer_atTop (norm_pow_lt_one hq hd) (z * q ^ r)).congr fun N ↦
+      (qPochhammer_mul_eq_prod_range z q d N).symm
 
 /-- For `‖q‖ < 1` the product `∏_{n ≥ 0} (1 + z qⁿ) = (-z; q)_∞` converges. -/
 theorem multipliable_one_add_mul_pow {q : 𝕜} (hq : ‖q‖ < 1) (z : 𝕜) :

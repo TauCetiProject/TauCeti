@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # q-factorials and q-Pochhammer products
@@ -57,6 +58,8 @@ factorial.
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
+* `TauCeti.qPochhammer_mul_eq_prod_range`: the factors sorted by exponent modulo `d`,
+  `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
 * `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
@@ -243,20 +246,20 @@ theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
 
+/-- Grouping the factors of `(x; q)_{d N}` by exponent modulo `d` gives `d` products of length `N`
+with common base `q ^ d`: `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`. -/
+theorem qPochhammer_mul_eq_prod_range (x q : R) (d N : ℕ) :
+    qPochhammer x q (d * N) = ∏ r ∈ range d, qPochhammer (x * q ^ r) (q ^ d) N := by
+  simp only [qPochhammer_def, prod_range_mul_eq_prod_prod]
+  rw [prod_comm]
+  exact prod_congr rfl fun r _ ↦ prod_congr rfl fun j _ ↦ by ring
+
 /-- Grouping the factors of `(q; q)_{d*N}` by exponent modulo `d` gives `d` products
 of length `N` with common base `q ^ d`. -/
 theorem prod_qPochhammer_progressions (q : R) (d N : ℕ) :
     (∏ r ∈ range d, qPochhammer (q ^ (r + 1)) (q ^ d) N) =
       qPochhammer q q (d * N) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-      simp only [qPochhammer_succ, prod_mul_distrib, ih]
-      rw [Nat.mul_succ, qPochhammer_self q (d * N + d), prod_range_add,
-        qPochhammer_self q (d * N)]
-      congr 1
-      refine prod_congr rfl fun r _ ↦ ?_
-      rw [← pow_mul, ← pow_add, add_comm (r + 1), add_assoc]
+  simp only [qPochhammer_mul_eq_prod_range, pow_succ']
 
 /-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
 theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
