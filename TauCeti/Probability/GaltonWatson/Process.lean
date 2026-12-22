@@ -42,8 +42,7 @@ probability of extinction by generation `n`.
 * `MeasureTheory.Measure.integral_pow_gwKernel_pow_apply`,
   `MeasureTheory.Measure.IsGaltonWatson.integral_pow_eq_iterate`: on the closed unit disc of `ℝ`
   or `ℂ`, the generating function of generation `n` is the `n`-fold iterate of the offspring
-  generating function; over `ℂ`, the generating function at `exp (i t)` is a characteristic
-  function.
+  generating function.
 * `MeasureTheory.Measure.pgf_gwKernel_pow_apply`,
   `MeasureTheory.Measure.IsGaltonWatson.pgf_eq_iterate`: the real case, for `pgf` on `[-1, 1]`.
 * `MeasureTheory.Measure.lintegral_gwKernel_pow_apply`,
