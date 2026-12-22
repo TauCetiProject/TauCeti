@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
 /-!
@@ -27,7 +28,10 @@ Weil `q`-polynomials are closed under products (`IsWeilPolynomial.mul`,
 `P.natDegree` copies of `√q` (`IsWeilPolynomial.map_norm_roots_map`). Hence the modulus is
 recovered from the constant term, `(P.coeff 0) ^ 2 = q ^ P.natDegree`
 (`IsWeilPolynomial.coeff_zero_sq`), so a Weil polynomial of positive degree determines `q`
-(`IsWeilPolynomial.unique`). The Mahler measure is computed in
+(`IsWeilPolynomial.unique`). More generally, the coefficient of `X ^ j` is bounded by
+`binomial(n, j) * √q ^ (n - j)`, where `n = P.natDegree` (`IsWeilPolynomial.abs_coeff_le`), and
+in integers `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`
+(`IsWeilPolynomial.coeff_sq_le`). The Mahler measure is computed in
 `TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`.
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
@@ -133,6 +137,35 @@ theorem IsWeilPolynomial.coeff_zero_sq {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolyno
     rw [← sq_abs, ← Complex.norm_intCast, hnorm, pow_right_comm]
     simp
   exact_mod_cast hsq
+
+/-- **Coefficient bounds for Weil polynomials.** The coefficient of `X ^ j` in a Weil
+`q`-polynomial `P` of degree `n` has absolute value at most `√q ^ (n - j) * binomial(n, j)`.
+Up to sign it is the elementary symmetric function of degree `n - j` in the `n` complex roots,
+which all have modulus `√q`. -/
+theorem IsWeilPolynomial.abs_coeff_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    |(P.coeff j : ℝ)| ≤ Real.sqrt q ^ (P.natDegree - j) * P.natDegree.choose j := by
+  have h := coeff_le_of_roots_le (f := Int.castRingHom ℂ) j hP.monic (IsAlgClosed.splits _)
+    fun z hz ↦ (hP.norm_eq_of_mem_aroots (by rwa [aroots_def, algebraMap_int_eq])).le
+  rwa [coeff_map, eq_intCast, Complex.norm_intCast] at h
+
+/-- **Coefficient bounds for Weil polynomials, in integers.** The coefficients of a Weil
+`q`-polynomial `P` of degree `n` satisfy `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`.
+For `j = 0` this is an equality (`IsWeilPolynomial.coeff_zero_sq`). -/
+theorem IsWeilPolynomial.coeff_sq_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    P.coeff j ^ 2 ≤ (P.natDegree.choose j : ℤ) ^ 2 * (q : ℤ) ^ (P.natDegree - j) := by
+  have hsq : (Real.sqrt q ^ (P.natDegree - j)) ^ 2 = (q : ℝ) ^ (P.natDegree - j) := by
+    rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (Nat.cast_nonneg q)]
+  have h : ((P.coeff j : ℤ) : ℝ) ^ 2 ≤
+      ((P.natDegree.choose j : ℤ) : ℝ) ^ 2 * ((q : ℤ) : ℝ) ^ (P.natDegree - j) := by
+    rw [← sq_abs]
+    calc |(P.coeff j : ℝ)| ^ 2
+        ≤ (Real.sqrt q ^ (P.natDegree - j) * P.natDegree.choose j) ^ 2 :=
+          pow_le_pow_left₀ (abs_nonneg _) (hP.abs_coeff_le j) 2
+      _ = ((P.natDegree.choose j : ℤ) : ℝ) ^ 2 * ((q : ℤ) : ℝ) ^ (P.natDegree - j) := by
+          rw [mul_pow, hsq]
+          push_cast
+          ring
+  exact_mod_cast h
 
 /-- A Weil polynomial of positive degree determines its modulus `q`. -/
 theorem IsWeilPolynomial.unique {q q' : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
