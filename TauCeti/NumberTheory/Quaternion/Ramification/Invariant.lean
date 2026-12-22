@@ -64,7 +64,7 @@ theorem brBaseChange_quaternionClass_eq_zero_iff {K : Type*} [Field K] [Invertib
     map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero,
     BrauerGroup.quaternionClass_eq_one_iff, hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix]
 
-open QuaternionAlgebra
+open TauCeti.QuaternionAlgebra
 
 variable {F : Type} [Field F] [Invertible (2 : F)]
 
