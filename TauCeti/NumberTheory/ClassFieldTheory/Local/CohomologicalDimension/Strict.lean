@@ -107,8 +107,8 @@ private theorem nsmul_H0_internalHom_eq_zero [NeZero n] (he : ∀ ζ : Kˣ, ζ ^
   -- an additive map out of `ℤ/n` killing `e • 1` is killed by `e`
   refine Subtype.ext (InternalHom.ext (AddMonoidHom.ext fun m ↦ ?_))
   obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective m
-  simp only [AddSubgroup.coe_nsmul, InternalHom.toAddMonoidHom_nsmul, AddMonoidHom.nsmul_apply,
-    ZeroMemClass.coe_zero, InternalHom.toAddMonoidHom_zero, AddMonoidHom.zero_apply]
+  simp only [AddSubgroup.coe_nsmul, InternalHom.toAddMonoidHom_nsmul, smul_apply,
+    ZeroMemClass.coe_zero, InternalHom.toAddMonoidHom_zero, zero_apply]
   rw [← nsmul_one, map_nsmul, smul_comm, hze, smul_zero]
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
@@ -123,8 +123,8 @@ theorem nsmul_H2_zmod_eq_zero (hn : IsUnit (n : K)) (he : ∀ ζ : Kˣ, ζ ^ n =
   refine (dualityMap2_kummerCoeff_bijective hn (ZMod n) fun a ↦ ?_).1 ?_
   · rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
   · ext φ
-    rw [map_nsmul, AddMonoidHom.nsmul_apply, ← map_nsmul, nsmul_H0_internalHom_eq_zero htriv he,
-      _root_.map_zero, _root_.map_zero, AddMonoidHom.zero_apply]
+    rw [map_nsmul, smul_apply, ← map_nsmul, nsmul_H0_internalHom_eq_zero htriv he,
+      _root_.map_zero, _root_.map_zero, zero_apply]
 
 end TrivialZMod
 

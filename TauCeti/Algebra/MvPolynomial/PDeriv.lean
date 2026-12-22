@@ -85,6 +85,7 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
+* `MvPolynomial.X_pow_succ_mul_pderiv_monomial`: `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`.
 * `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
   `P`.
 * `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`,
@@ -273,6 +274,11 @@ theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
     simp
   rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
+
+/-- `Xᵢ ^ (k + 1) ∂/∂Xᵢ (r X^m) = mᵢ r X^(m + k eᵢ)`. -/
+theorem X_pow_succ_mul_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (r : R) :
+    X i ^ (k + 1) * pderiv i (monomial m r) = m i • monomial (Finsupp.single i k + m) r := by
+  rw [pow_succ, mul_assoc, X_mul_pderiv_monomial, mul_smul_comm, monomial_single_add]
 
 /-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
 theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :

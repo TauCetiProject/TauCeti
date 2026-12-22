@@ -21,7 +21,9 @@ A variable `Xᵢ` has total degree at most `1` over every commutative semiring. 
 
 A ring homomorphism `f : R →+* S` applied to the coefficients of a multivariate polynomial `P`
 can only remove monomials, so it does not raise any partial degree. This is the partial-degree
-form of Mathlib's `MvPolynomial.degrees_map_le`.
+form of Mathlib's `MvPolynomial.degrees_map_le`. When `f` is injective it keeps every monomial,
+so it preserves the total degree. Likewise an injective renaming of the variables preserves the
+total degree, the equality case of Mathlib's `MvPolynomial.totalDegree_rename_le`.
 
 Every element in the `R`-linear span of a family `x : σ → S` in an `R`-algebra `S` is the value at
 `x` of a polynomial over `R` of total degree at most `1`, obtained by replacing each generator `xᵢ`
@@ -44,6 +46,9 @@ polynomials.
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
 * `MvPolynomial.degreeOf_map_le`: `degreeOf i (P.map f) ≤ degreeOf i P`.
+* `MvPolynomial.totalDegree_map_of_injective`: an injective `f` preserves the total degree.
+* `MvPolynomial.totalDegree_rename_of_injective`: an injective renaming of the variables preserves
+  the total degree.
 * `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
   form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
   variable outside the `f k`.
@@ -85,6 +90,20 @@ namespace MvPolynomial
 theorem degreeOf_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
     (P : MvPolynomial σ R) (i : σ) : (P.map f).degreeOf i ≤ P.degreeOf i :=
   degreeOf_le_iff.2 fun _ hs ↦ monomial_le_degreeOf i (support_map_subset f P hs)
+
+/-- Mapping the coefficients of `p` along an injective ring homomorphism preserves its total
+degree. -/
+theorem totalDegree_map_of_injective {σ R S : Type*} [CommSemiring R] [CommSemiring S]
+    (p : MvPolynomial σ R) {f : R →+* S} (hf : Function.Injective f) :
+    (p.map f).totalDegree = p.totalDegree := by
+  simp only [totalDegree, support_map_of_injective p hf]
+
+/-- Renaming the variables of `p` along an injective map preserves its total degree. -/
+theorem totalDegree_rename_of_injective {σ τ R : Type*} [CommSemiring R] {f : σ → τ}
+    (hf : Function.Injective f) (p : MvPolynomial σ R) :
+    (rename f p).totalDegree = p.totalDegree := by
+  rw [← weightedTotalDegree_one, weightedTotalDegree_rename_of_injective hf, Pi.one_comp,
+    weightedTotalDegree_one]
 
 /-- Every element in the `R`-linear span of a family `x : σ → S` is the value at `x` of a
 multivariate polynomial over `R` of total degree at most `1`. -/

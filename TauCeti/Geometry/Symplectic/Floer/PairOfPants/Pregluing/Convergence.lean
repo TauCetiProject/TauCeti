@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 
 /-!
 # Near a broken pair of pants, the orthonormal jets of `w_k - w_{R_k}` tend to zero
@@ -44,15 +44,20 @@ height `1`.
   (`TauCeti.ConformalSobolev.IsWeight.tendsto_eLpNorm_indicator_orthonormalJet_sub`).
 * **The ends.** Beyond the height `1` of an end, the `Lᵖ(S)` norm of an orthonormal jet is bounded
   by the `Lᵖ` norm on the strip of the jet read in the end chart
-  (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le`). On the two ends other than `q` the
-  pre-glued pair of pants is `u`, and both `w_k` and `u` are exponentially close to the end loop
-  of `u`. On the glued end the pre-glued pair of pants read in `φ'_q` is the pre-glued cylinder
+  (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). On the two ends other than
+  `q` the pre-glued pair of pants is `u`, and both `w_k` and `u` are exponentially close to the end
+  loop of `u`. On the glued end the pre-glued pair of pants read in `φ'_q` is the pre-glued cylinder
   `TauCeti.Floer.preglue x (u ∘ φ'_q) v R_k` translated by `R_k`, and the pointwise bounds of the
   cylinder case (`TauCeti.Floer.norm_jet_sub_preglue_le_of_neck` and its companions) bound the jet
   of the difference at `(s, t)` by `δ (e^{-κ |s| / 2} + e^{-κ |s - 2R_k| / 2})` for large `k`. The
   `Lᵖ` norm of these bumps on the strip does not depend on `R_k`
   (`TauCeti.Floer.tendsto_eLpNorm_indicator_jet_sub_preglue`, and on the other ends
   `TauCeti.Floer.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEndChart`).
+  Both end steps are the statements for any conformal band chart
+  (`TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq` and
+  `TauCeti.ConformalBandChart.`
+  `tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue`), applied to the positive
+  end chart as a band chart (`TauCeti.Floer.positiveEndBandChart`).
 
 The exponential bounds are assumed here; for Floer solutions they are the decay estimates of
 half-cylinders of small energy near a nondegenerate orbit. The target is a normed space `V`.
@@ -117,45 +122,21 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq_positiveEnd
     Tendsto (fun k ↦ eLpNorm ({z | T₀ < (positiveEndCoord r z).1}.indicator
       (orthonormalJet cylindricalWeight (w k - g k))) p
       (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hdS {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : T₀ < ζ.1) : DifferentiableAt ℝ f (positiveEndChart r ζ) :=
-    (contDiffAt_positiveEndChart_of_contDiffOn hf (hT₀.trans hζ)).differentiableAt one_ne_zero
-  have hdφ {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 1 f thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : T₀ < ζ.1) : DifferentiableAt ℝ (f ∘ positiveEndChart r) ζ :=
-    (hdS hf ζ hζ).comp ζ ((contDiff_positiveEndChart r 1).differentiable one_ne_zero ζ)
-  -- Read in the end chart beyond the height `T₀`, the maps `g_k` are `u`.
-  have he : ∀ᶠ k in l, {ζ : ℝ × ℝ | T₀ < ζ.1}.indicator (jet ((w k - g k) ∘ positiveEndChart r)) =
-      {ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
-        (jet ((w k ∘ positiveEndChart r) - u ∘ positiveEndChart r)) := by
-    filter_upwards [hg] with k hk
-    refine indicator_congr fun ζ hζ ↦ ?_
-    have h : (w k - g k) ∘ positiveEndChart r =ᶠ[𝓝 ζ]
-        (w k ∘ positiveEndChart r) - u ∘ positiveEndChart r :=
-      (EventuallyEq.refl (𝓝 ζ) (w k ∘ positiveEndChart r)).sub
-        ((hk _ (positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans hζ))
-          (by rwa [fst_positiveEndCoord_positiveEndChart])).comp_tendsto
-          (contDiff_positiveEndChart r 0).continuous.continuousAt)
-    rw [jet_apply, jet_apply, h.eq_of_nhds, h.fderiv_eq]
-  have hfφ : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
-      (jet ((w k - g k) ∘ positiveEndChart r))) stripMeasure :=
-    hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet
-      (isOpen_lt continuous_const continuous_fst)
-      (hk.comp (contDiff_positiveEndChart r 1).contDiffOn
-        fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans hζ))
-  have hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T₀ < ζ.1}.indicator
-      (jet ((w k - g k) ∘ positiveEndChart r))) p stripMeasure) l (𝓝 0) :=
-    (tendsto_eLpNorm_indicator_jet_sub p hp₀ hκ hT₀.le (fun ζ hζ ↦ hdφ hu ζ hζ)
-      (fun k ζ hζ ↦ hdφ (hw k) ζ hζ) (hfφ.congr (he.mono fun k hk ↦ by rw [hk]))
-      (fun T ε hε ↦ eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le r hu hw hwu
-        hdwu hT₀ T hε) huy hwy).congr' (he.mono fun k hk ↦ by simp only [hk])
-  have hM := ENNReal.Tendsto.const_mul hlim
-    (Or.inr (ENNReal.ofReal_ne_top (r := 5 * π * (5 * π + 2))))
-  rw [mul_zero] at hM
-  refine tendsto_nhds_bot_mono hM ?_
-  filter_upwards [hfc] with k hk
-  exact eLpNorm_indicator_orthonormalJet_le r hp hT₀.le
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hk) (hdS hk)
+  have hΦ := positiveEndBandChart_chart r
+  have hΦU (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :
+      (positiveEndBandChart r).chart ζ ∈ thricePuncturedSphereReal := by
+    rw [hΦ]; exact positiveEndChart_mem_thricePuncturedSphereReal (hT₀.trans_le hζ)
+  -- Read the end in its band chart, where the conformal factor lies between `1` and `5π`.
+  refine (positiveEndBandChart r).tendsto_eLpNorm_indicator_orthonormalJet_sub_of_eventuallyEq
+    isWeight_cylindricalWeight hp (measurableSet_lt measurable_const
+      (measurable_positiveEndCoord r).fst) hT₀.le
+    (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, fst_positiveEndCoord_positiveEndChart]) hΦU
+    (fun ζ hζ ↦ ⟨one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight r ζ,
+      positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi r
+        (hT₀.le.trans hζ.le)⟩)
+    hκ hu hw hfc ?_ hwu hdwu (by rwa [hΦ]) (by rwa [hΦ])
+  filter_upwards [hg] with k hk ζ hζ
+  exact hk _ (hΦU ζ hζ.le) (by rwa [hΦ, fst_positiveEndCoord_positiveEndChart])
 
 end EndAgree
 
@@ -198,43 +179,23 @@ private theorem tendsto_eLpNorm_indicator_orthonormalJet_sub_preglueEnd_self {ι
     Tendsto (fun k ↦ eLpNorm ({z | 1 < (positiveEndCoord q z).1}.indicator
       (orthonormalJet cylindricalWeight (w k - preglueEnd q x u v (R k)))) p
       (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hdS {g : ℝ × ℝ → V} (hg : ContDiffOn ℝ 1 g thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 1 < ζ.1) : DifferentiableAt ℝ g (positiveEndChart q ζ) :=
-    (contDiffAt_positiveEndChart_of_contDiffOn hg (one_pos.trans hζ)).differentiableAt one_ne_zero
-  have hdφ {g : ℝ × ℝ → V} (hg : ContDiffOn ℝ 1 g thricePuncturedSphereReal) (ζ : ℝ × ℝ)
-      (hζ : 1 < ζ.1) : DifferentiableAt ℝ (g ∘ positiveEndChart q) ζ :=
-    (hdS hg ζ hζ).comp ζ ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
-  -- Read in the end chart, the differences are `C¹` beyond the height `1`.
-  have hfφ : ∀ᶠ k in l, AEStronglyMeasurable ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator
-      (jet ((w k - preglueEnd q x u v (R k)) ∘ positiveEndChart q))) stripMeasure :=
-    hfc.mono fun k hk ↦ aestronglyMeasurable_indicator_jet
-      (isOpen_lt continuous_const continuous_fst)
-      (hk.comp (contDiff_positiveEndChart q 1).contDiffOn
-        fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (one_pos.trans hζ))
-  -- On the glued end the differences are `w_k` minus the translated pre-glued cylinders.
-  have he : ∀ᶠ k in l, (w k - preglueEnd q x u v (R k)) ∘ positiveEndChart q =
-      (w k ∘ positiveEndChart q) -
-        fun z ↦ preglue x (u ∘ positiveEndChart q) v (R k) (z - (R k, 0)) :=
-    (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ by
-      funext ζ
-      simp only [comp_apply, Pi.sub_apply, ← preglueEnd_comp_positiveEndChart hxp hvp hk]
-  have hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | 1 < ζ.1}.indicator
-      (jet ((w k - preglueEnd q x u v (R k)) ∘ positiveEndChart q))) p stripMeasure) l (𝓝 0) :=
-    (tendsto_eLpNorm_indicator_jet_sub_preglue p hp₀ hκ zero_le_one hR
-      (hx.differentiable one_ne_zero) (fun ζ hζ ↦ hdφ hu ζ hζ)
-      (hv.differentiable one_ne_zero) (fun k ζ hζ ↦ hdφ (hw k) ζ hζ)
-      (hfφ.congr (he.mono fun k hk ↦ by rw [hk]))
-      (fun T ε hε ↦ eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le q hu hw hwu
-        hdwu one_pos T hε) hwv hdwv hux hvx hvxp hwx hwxp).congr' (he.mono fun k hk ↦ by
-          simp only [hk])
-  have hM := ENNReal.Tendsto.const_mul hlim
-    (Or.inr (ENNReal.ofReal_ne_top (r := 5 * π * (5 * π + 2))))
-  rw [mul_zero] at hM
-  refine tendsto_nhds_bot_mono hM ?_
-  filter_upwards [hfc] with k hk
-  exact eLpNorm_indicator_orthonormalJet_le q hp zero_le_one
-    (ConformalSobolev.aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hk) (hdS hk)
+  have hΦ := positiveEndBandChart_chart q
+  rw [← hΦ] at hwv hdwv hux hwx hwxp
+  -- Read in the band chart of `q`, the pre-glued pair of pants is the translated pre-glued
+  -- cylinder, and the conformal factor lies between `1` and `5π`.
+  exact ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_sub_of_comp_chart_eq_preglue
+    (positiveEndBandChart q) isWeight_cylindricalWeight hp (measurableSet_lt measurable_const
+      (measurable_positiveEndCoord q).fst) zero_le_one
+    (fun ζ ↦ by rw [hΦ, mem_ofPred_eq, fst_positiveEndCoord_positiveEndChart])
+    (fun ζ (hζ : 1 ≤ ζ.1) ↦ hΦ ▸ positiveEndChart_mem_thricePuncturedSphereReal
+      (one_pos.trans_le hζ))
+    (fun ζ hζ ↦ ⟨one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ,
+      positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q
+        (zero_le_one.trans hζ.le)⟩)
+    hκ hR (hx.differentiable one_ne_zero) hu (hv.differentiable one_ne_zero) hw hfc
+    ((hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦ by
+      rw [hΦ]; exact preglueEnd_comp_positiveEndChart hxp hvp hk)
+    hwu hdwu hwv hdwv hux hvx hvxp hwx hwxp
 
 /-- **Near a broken pair of pants, the orthonormal jets of `w_k - w_{R_k}` tend to zero in
 `Lᵖ(S, ρ ds dt)`.** Let `u` be a map `C¹` on the pair of pants `S = ℂ ∖ {0, 1}`, converging
