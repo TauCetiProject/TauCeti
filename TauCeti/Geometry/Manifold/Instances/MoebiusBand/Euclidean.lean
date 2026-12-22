@@ -22,7 +22,8 @@ The classical strip
 `f(θ, s) = ((2 + s cos (θ/2)) cos θ, (2 + s cos (θ/2)) sin θ, s sin (θ/2))`, written here with
 the parameter `θ = 2πt`, satisfies `f(t + 1, s) = f(t, -s)`
 (`TauCeti.MoebiusBand.stripMap_add_one`). One turn reverses the width coordinate, so
-the first coordinate has period two for fixed width. Composed with `tanh`, which identifies the fibre `ℝ` of
+the first coordinate has period two for fixed width. Composed with `tanh`, which identifies
+the fibre `ℝ` of
 `TauCeti.MoebiusBand` with `(-1, 1)` and commutes with `s ↦ -s`, it descends to a smooth injective
 map `TauCeti.MoebiusBand.toEuclidean` of the open Möbius band into `ℝ³`.
 
