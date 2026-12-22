@@ -45,16 +45,15 @@ power inequality.
 * `TauCeti.locationFisherInformation_const_mul`: `J(k p) = k J(p)` for `k ≥ 0`.
 * `TauCeti.locationFisherInformation_comp_smul`: `J(p(a • ·)) = a² |a|⁻ⁿ J(p)` on a space of
   dimension `n` with an additive Haar measure.
-* `TauCeti.integrable_gradient_of_locationFisherInformation_ne_top`: for an almost everywhere
-  positive integrable `p` with `J(p) < ∞`, the gradient `∇p` is integrable.
-* `Differentiable.integral_gradient_eq_zero_of_integrable`: on a finite-dimensional space with an
-  additive Haar measure, `∫ ∇p = 0` for a differentiable `p` with `p` and `∇p` integrable. With
-  the previous result, the score of a positive density with `J(p) < ∞` has mean zero.
+* `TauCeti.integrable_gradient_of_locationFisherInformation_ne_top`: for a nonnegative integrable
+  `p` with `J(p) < ∞`, the gradient `∇p` is integrable. With
+  `Differentiable.integral_gradient_eq_zero_of_integrable`, the score of a positive differentiable
+  density with `J(p) < ∞` therefore has mean zero.
 * `Differentiable.lintegral_norm_smul_add_smul_gradient_sq_div`: on a finite-dimensional space
-  with an additive Haar measure, `∫⁻ ‖p a + t ∇p‖² / p = ‖a‖² ∫⁻ p + t² J(p)` for a positive,
-  differentiable, integrable `p`; when `J(p) < ∞` this is the second moment
-  `𝔼‖a + t ∇ log p‖²` of a shifted, scaled score, and when `J(p) = ∞` both sides are infinite
-  unless `t = 0`.
+  with an additive Haar measure, `∫⁻ ‖p a + t ∇p‖² / p = ‖a‖² ∫⁻ p + t² J(p)` for a nonnegative,
+  differentiable, integrable `p`; when `p` is a positive probability density with `J(p) < ∞` this
+  is the second moment `𝔼‖a + t ∇ log p‖²` of a shifted, scaled score, and when `J(p) = ∞` both
+  sides are infinite unless `t = 0`.
 
 ## References
 
@@ -136,53 +135,60 @@ theorem integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
     (hasFiniteIntegral_iff_ofReal (hp.mono fun y hy ↦ by have : 0 ≤ p y := hy; positivity)).2
       (lt_top_iff_ne_top.2 hJ)⟩
 
-/-- **A finite Fisher information makes the gradient integrable.** If `p` is almost everywhere
-positive and integrable and `J(p) = ∫⁻ ‖∇p‖² / p` is finite, then `∇p` is integrable, since
-`‖∇p‖ ≤ (p + ‖∇p‖² / p) / 2` wherever `p > 0`. -/
+omit [MeasureSpace F] in
+/-- At a zero of a nonnegative function `p`, a global minimum, the gradient of `p` vanishes. -/
+private theorem gradient_eq_zero_of_eq_zero {p : F → ℝ} (hp : ∀ y, 0 ≤ p y) {y : F}
+    (hy : p y = 0) : ∇ p y = 0 :=
+  gradient_eq_zero_iff.2 (IsLocalMin.fderiv_eq_zero (.of_forall fun z ↦ hy ▸ hp z))
+
+/-- **A finite Fisher information makes the gradient integrable.** If `p` is nonnegative and
+integrable and `J(p) = ∫⁻ ‖∇p‖² / p` is finite, then `∇p` is integrable, since
+`‖∇p‖ ≤ (p + ‖∇p‖² / p) / 2`: where `p > 0` this is the AM–GM inequality, and at a zero of `p`,
+a minimum, the gradient vanishes. -/
 theorem integrable_gradient_of_locationFisherInformation_ne_top [SecondCountableTopology F]
-    [BorelSpace F] {p : F → ℝ} (hp : ∀ᵐ y, 0 < p y) (hpi : Integrable p)
+    [BorelSpace F] {p : F → ℝ} (hp : ∀ y, 0 ≤ p y) (hpi : Integrable p)
     (hJ : locationFisherInformation p ≠ ∞) : Integrable (∇ p) := by
   refine ((hpi.add (integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
-    (hp.mono fun y hy ↦ hy.le) hpi.aemeasurable hJ)).div_const 2).mono'
-    (measurable_gradient p).aestronglyMeasurable (hp.mono fun y hy ↦ ?_)
+    (.of_forall hp) hpi.aemeasurable hJ)).div_const 2).mono'
+    (measurable_gradient p).aestronglyMeasurable (.of_forall fun y ↦ ?_)
+  rcases (hp y).eq_or_lt with hy | hy
+  · simp [← hy, gradient_eq_zero_of_eq_zero hp hy.symm]
   -- `2 ‖∇p‖ ≤ p + p⁻¹ ‖∇p‖²`, the weighted AM–GM inequality with weight `p`.
   have h := two_mul_le_add_mul_sq (a := 1) (b := ‖∇ p y‖) hy
   rw [Pi.add_apply, le_div_iff₀ zero_lt_two, div_eq_inv_mul]
   linarith
 
-/-- **The integral of a gradient vanishes.** If `p` is differentiable on a finite-dimensional
-space with an additive Haar measure, and `p` and `∇p` are integrable, then `∫ ∇p = 0`. With
-`TauCeti.integrable_gradient_of_locationFisherInformation_ne_top`, this applies to a positive
-integrable `p` with `J(p) < ∞`, and says that the score `∇ log p` of the law with density `p` has
-mean zero. -/
-theorem _root_.Differentiable.integral_gradient_eq_zero_of_integrable [FiniteDimensional ℝ F]
-    [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure] {p : F → ℝ} (hd : Differentiable ℝ p)
-    (hpi : Integrable p) (hg : Integrable (∇ p)) : ∫ y, ∇ p y = 0 := by
-  refine integral_eq_zero_of_forall_integral_inner_eq_zero ℝ _ hg fun v ↦ ?_
-  -- `⟪v, ∇p y⟫ = Dp(y) v`, whose integral vanishes by integration by parts against `1`.
-  simp only [inner_gradient_right, conj_trivial]
-  exact integral_fderiv_apply_eq_zero_of_integrable hd hpi
-    (by simpa only [inner_gradient_right, conj_trivial] using hg.const_inner (𝕜 := ℝ) v)
+omit [MeasureSpace F] in
+/-- For a nonnegative `p`, pointwise
+`‖p a + t ∇p‖² / p = p ‖a‖² + 2 t ⟪a, ∇p⟫ + t² ‖∇p‖² / p`. At a zero of `p` both sides vanish,
+because the gradient vanishes there. -/
+private theorem norm_smul_add_smul_gradient_sq_div {p : F → ℝ} (hp : ∀ y, 0 ≤ p y) (a : F)
+    (t : ℝ) (y : F) : ‖p y • a + t • ∇ p y‖ ^ 2 / p y =
+      p y * ‖a‖ ^ 2 + 2 * t * ⟪a, ∇ p y⟫ + t ^ 2 * (‖∇ p y‖ ^ 2 / p y) := by
+  rcases (hp y).eq_or_lt with h | h
+  · simp [← h, gradient_eq_zero_of_eq_zero hp h.symm]
+  · exact norm_smul_add_smul_sq_div h.ne' a _ t
 
 /-- If `J(p) = ∞` and `t ≠ 0`, then `∫⁻ ‖p a + t ∇p‖² / p = ∞`, since pointwise
 `t² ‖∇p‖² / p ≤ 2 ‖p a + t ∇p‖² / p + 2 p ‖a‖²` and `∫ p < ∞`. -/
 private theorem lintegral_norm_smul_add_smul_gradient_sq_div_eq_top {p : F → ℝ}
-    (hp : ∀ y, 0 < p y) (hpi : Integrable p) (hJ : locationFisherInformation p = ∞) (a : F)
+    (hp : ∀ y, 0 ≤ p y) (hpi : Integrable p) (hJ : locationFisherInformation p = ∞) (a : F)
     {t : ℝ} (ht : t ≠ 0) : ∫⁻ y, ENNReal.ofReal (‖p y • a + t • ∇ p y‖ ^ 2 / p y) = ∞ := by
   by_contra hne
   have hle : ∫⁻ y, ENNReal.ofReal (t ^ 2) * ENNReal.ofReal (‖∇ p y‖ ^ 2 / p y) ≤
       ∫⁻ y, (2 * ENNReal.ofReal (‖p y • a + t • ∇ p y‖ ^ 2 / p y) +
         2 * ENNReal.ofReal (‖a‖ ^ 2 * p y)) := by
     refine lintegral_mono fun y ↦ ?_
-    have h2 := norm_smul_add_smul_sq_div (hp y).ne' ((2 : ℝ) • a) (∇ p y) t
-    have hnn : 0 ≤ ‖p y • (2 : ℝ) • a + t • ∇ p y‖ ^ 2 / p y := by have := hp y; positivity
-    simp only [norm_smul, inner_smul_left, Real.norm_ofNat, conj_trivial, mul_pow] at h2
+    have := hp y
+    -- `‖t ∇p‖² ≤ 2 ‖p a + t ∇p‖² + 2 ‖p a‖²`, divided by `p`.
+    have h := div_le_div_of_nonneg_right ((pow_le_pow_left₀ (norm_nonneg _)
+      (norm_sub_le (p y • a + t • ∇ p y) (p y • a)) 2).trans add_sq_le) this
+    rw [add_sub_cancel_left, mul_add, add_div, mul_div_assoc, mul_div_assoc,
+      norm_smul_sq_div this, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, mul_div_assoc] at h
     rw [← ENNReal.ofReal_mul (sq_nonneg t), ← ENNReal.ofReal_ofNat 2,
       ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_mul (by norm_num),
-      ← ENNReal.ofReal_add (by have := hp y; positivity) (by have := hp y; positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [norm_smul_add_smul_sq_div (hp y).ne']
-    nlinarith
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    exact ENNReal.ofReal_le_ofReal (h.trans_eq (by ring))
   simp_rw [ENNReal.ofReal_mul (sq_nonneg _)] at hle
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← locationFisherInformation_def, hJ,
     ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne',
@@ -190,20 +196,20 @@ private theorem lintegral_norm_smul_add_smul_gradient_sq_div_eq_top {p : F → �
     lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at hle
   have hp1 : ∫⁻ y, ENNReal.ofReal (p y) ≠ ∞ :=
-    ((hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ (hp y).le)).1 hpi.2).ne
+    ((hasFiniteIntegral_iff_ofReal (.of_forall hp)).1 hpi.2).ne
   exact (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top hne,
     ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hp1)⟩)
     (top_le_iff.1 hle)
 
-/-- **Second moment of a shifted score.** For a positive, differentiable, integrable `p` on a
+/-- **Second moment of a shifted score.** For a nonnegative, differentiable, integrable `p` on a
 finite-dimensional space with an additive Haar measure,
-`∫⁻ ‖p a + t ∇p‖² / p = ‖a‖² ∫⁻ p + t² J(p)`. For a probability density `p` with `J(p) < ∞`
-this says `𝔼‖a + t ∇ log p‖² = ‖a‖² + t² J(p)`, because the score is then integrable with mean
-zero (`Differentiable.integral_gradient_eq_zero_of_integrable`). If `J(p) = ∞`, both sides are
-infinite unless `t = 0`. -/
+`∫⁻ ‖p a + t ∇p‖² / p = ‖a‖² ∫⁻ p + t² J(p)`. For a positive probability density `p` with
+`J(p) < ∞` this says `𝔼‖a + t ∇ log p‖² = ‖a‖² + t² J(p)`, because the score is then integrable
+with mean zero (`Differentiable.integral_gradient_eq_zero_of_integrable`). If `J(p) = ∞`, both
+sides are infinite unless `t = 0`. -/
 theorem _root_.Differentiable.lintegral_norm_smul_add_smul_gradient_sq_div [FiniteDimensional ℝ F]
     [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure] {p : F → ℝ} (hd : Differentiable ℝ p)
-    (hp : ∀ y, 0 < p y) (hpi : Integrable p) (a : F) (t : ℝ) :
+    (hp : ∀ y, 0 ≤ p y) (hpi : Integrable p) (a : F) (t : ℝ) :
     ∫⁻ y, ENNReal.ofReal (‖p y • a + t • ∇ p y‖ ^ 2 / p y) =
       ENNReal.ofReal (‖a‖ ^ 2) * (∫⁻ y, ENNReal.ofReal (p y)) +
         ENNReal.ofReal (t ^ 2) * locationFisherInformation p := by
@@ -217,22 +223,20 @@ theorem _root_.Differentiable.lintegral_norm_smul_add_smul_gradient_sq_div [Fini
     exact lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
   by_cases hJ : locationFisherInformation p = ∞
   · rcases eq_or_ne t 0 with rfl | ht
-    · simp only [zero_smul, add_zero, ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, ← hpa]
-      refine lintegral_congr fun y ↦ ?_
-      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (hp y), mul_pow, sq, mul_assoc,
-        mul_div_cancel_left₀ _ (hp y).ne']
+    · simp only [zero_smul, add_zero, ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, ← hpa,
+        norm_smul_sq_div (hp _)]
     rw [lintegral_norm_smul_add_smul_gradient_sq_div_eq_top hp hpi hJ a ht, hJ,
       ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne', add_top]
   -- With `J(p) < ∞` all terms are integrable, and the cross term `2 t ⟪a, ∫ ∇p⟫` vanishes.
-  have hg := integrable_gradient_of_locationFisherInformation_ne_top (.of_forall hp) hpi hJ
+  have hg := integrable_gradient_of_locationFisherInformation_ne_top hp hpi hJ
   have hgi := integrable_norm_gradient_sq_div_of_locationFisherInformation_ne_top
-    (.of_forall fun y ↦ (hp y).le) hpi.aemeasurable hJ
+    (.of_forall hp) hpi.aemeasurable hJ
   have hI1 : Integrable fun y ↦ p y * ‖a‖ ^ 2 + t ^ 2 * (‖∇ p y‖ ^ 2 / p y) :=
     (hpi.mul_const _).add (hgi.const_mul _)
   have hI2 : Integrable fun y ↦ 2 * t * ⟪a, ∇ p y⟫ := (hg.const_inner (𝕜 := ℝ) a).const_mul _
   have hsplit (y : F) : ‖p y • a + t • ∇ p y‖ ^ 2 / p y =
       (p y * ‖a‖ ^ 2 + t ^ 2 * (‖∇ p y‖ ^ 2 / p y)) + 2 * t * ⟪a, ∇ p y⟫ := by
-    rw [norm_smul_add_smul_sq_div (hp y).ne']; ring
+    rw [norm_smul_add_smul_gradient_sq_div hp]; ring
   have hsum : (∫⁻ y, ENNReal.ofReal (p y * ‖a‖ ^ 2)) +
       ∫⁻ y, ENNReal.ofReal (t ^ 2 * (‖∇ p y‖ ^ 2 / p y)) =
         ENNReal.ofReal (∫ y, (p y * ‖a‖ ^ 2 + t ^ 2 * (‖∇ p y‖ ^ 2 / p y))) := by

@@ -15,6 +15,8 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Topology.Algebra.Support
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.Analysis.Calculus.Gradient.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Integration by parts for directional derivatives
@@ -82,6 +84,9 @@ Lipschitz test function.
   derivative, and `TauCeti.setIntegral_fderiv_apply_sub_fderiv_apply_eq_zero` its form for a
   difference of two directional derivatives over a set containing both supports.
   `TauCeti.integrable_fderiv_apply_of_hasCompactSupport` records the integrability.
+* `Differentiable.integral_gradient_eq_zero_of_integrable`: the integral `∫ ∇u` of the gradient
+  of a differentiable function `u` on a finite-dimensional inner product space vanishes when `u`
+  and `∇u` are integrable.
 * `TauCeti.abs_mul_integral_bilinear_le_integral_bilinear_fderiv_apply_add`: the uncertainty
   inequality, with `TauCeti.integral_mul_bilinear_fderiv_apply_eq_neg_integral_div_two` the
   integration by parts behind it, and
@@ -525,6 +530,28 @@ theorem integral_lineDeriv_mul_eq_neg_of_contDiffOn {U : Set E} (hU : IsOpen U) 
   linarith
 
 end Lipschitz
+
+section Gradient
+
+open scoped Gradient RealInnerProductSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [FiniteDimensional ℝ F] {ν : Measure F}
+  [ν.IsAddHaarMeasure]
+
+/-- **The integral of a gradient vanishes.** If `p` is differentiable on a finite-dimensional
+real inner product space with an additive Haar measure, and `p` and `∇p` are integrable, then
+`∫ ∇p = 0`. -/
+theorem _root_.Differentiable.integral_gradient_eq_zero_of_integrable {p : F → ℝ}
+    (hd : Differentiable ℝ p) (hpi : Integrable p ν) (hg : Integrable (∇ p) ν) :
+    ∫ y, ∇ p y ∂ν = 0 := by
+  refine integral_eq_zero_of_forall_integral_inner_eq_zero ℝ _ hg fun v ↦ ?_
+  -- `⟪v, ∇p y⟫ = Dp(y) v`, whose integral vanishes by integration by parts against `1`.
+  simp only [inner_gradient_right, conj_trivial]
+  exact integral_fderiv_apply_eq_zero_of_integrable hd hpi
+    (by simpa only [inner_gradient_right, conj_trivial] using hg.const_inner (𝕜 := ℝ) v)
+
+end Gradient
 
 end TauCeti
 

@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -42,7 +44,7 @@ consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
 
 Against an almost everywhere nonnegative weight `k` of positive mass, for a function `w` with
-values in a real normed space and `k • w` integrable, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
+values in a real normed space, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
 (`TauCeti.ofReal_norm_integral_smul_sq_div_le_lintegral`).
 -/
 
@@ -165,38 +167,27 @@ theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [N
   exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
 
 /-- **Cauchy–Schwarz against a weight.** For an almost everywhere nonnegative weight `k` of
-positive total mass `R = ∫ k` and a function `w` with values in a real normed space such that
-`k • w` is integrable, `‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. Since `‖∫ k • w‖ ≤ m = ∫ k ‖w‖`, it follows
-with `c = m / R` by integrating `k (2 c ‖w‖ - c²) ≤ k ‖w‖²`. -/
+positive total mass `R = ∫ k` and a function `w` with values in a real normed space,
+`‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. This is the bound `‖∫ w dν‖² ≤ ν(univ) ∫⁻ ‖w‖² dν` of
+`TauCeti.enorm_integral_rpow_le_measure_univ_rpow_mul` for the measure `ν` with density `k`. -/
 theorem ofReal_norm_integral_smul_sq_div_le_lintegral {α E : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : α → ℝ} {w : α → E}
-    (hk : 0 ≤ᵐ[μ] k) (hkw : Integrable (fun a ↦ k a • w a) μ) (hR : 0 < ∫ a, k a ∂μ) :
+    (hk : 0 ≤ᵐ[μ] k) (hR : 0 < ∫ a, k a ∂μ) :
     ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / ∫ a, k a ∂μ) ≤
       ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
-  set R := ∫ a, k a ∂μ
   have hki : Integrable k μ := Integrable.of_integral_ne_zero hR.ne'
-  have hnorm : (fun a ↦ ‖k a • w a‖) =ᵐ[μ] fun a ↦ k a * ‖w a‖ :=
-    hk.mono fun a ha ↦ by simp only [norm_smul, Real.norm_of_nonneg ha]
-  have hkn : Integrable (fun a ↦ k a * ‖w a‖) μ := hkw.norm.congr hnorm
-  set m := ∫ a, k a * ‖w a‖ ∂μ
-  set c := m / R
-  have hV : ‖∫ a, k a • w a ∂μ‖ ≤ m :=
-    (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae hnorm)
-  have hint : ∫ a, (2 * c * (k a * ‖w a‖) - k a * c ^ 2) ∂μ = m ^ 2 / R := by
-    rw [integral_sub (hkn.const_mul _) (hki.mul_const _), integral_const_mul, integral_mul_const]
-    change 2 * c * m - R * c ^ 2 = _
-    simp only [c]
-    field_simp
-    ring
-  calc ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / R) ≤ ENNReal.ofReal (m ^ 2 / R) :=
-        ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
-          (pow_le_pow_left₀ (norm_nonneg _) hV 2) hR.le)
-    _ ≤ ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
-      rw [← hint]
-      refine MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
-        (lintegral_mono_ae (hk.mono fun a ha ↦ ENNReal.ofReal_le_ofReal ?_))
-      -- `2 c ‖w‖ - c² ≤ ‖w‖²` since `(‖w‖ - c)² ≥ 0`.
-      nlinarith [mul_nonneg ha (sq_nonneg (‖w a‖ - c))]
+  have h := enorm_integral_rpow_le_measure_univ_rpow_mul
+    (μ := μ.withDensity fun a ↦ ENNReal.ofReal (k a)) w one_le_two
+  rw [MeasureTheory.integral_withDensity_ofReal hki.aemeasurable hk,
+    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ← ofReal_integral_eq_lintegral_ofReal hki hk,
+    lintegral_withDensity_eq_lintegral_mul_non_measurable₀ _ hki.aemeasurable.ennreal_ofReal
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
+  norm_num only [ENNReal.rpow_ofNat, ENNReal.rpow_one] at h
+  rw [ENNReal.ofReal_div_of_pos hR, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  refine ENNReal.div_le_of_le_mul' (h.trans_eq (congrArg _ (lintegral_congr fun a ↦ ?_)))
+  rw [Pi.mul_apply, ENNReal.ofReal_mul' (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm]
 
 end TauCeti
 
