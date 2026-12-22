@@ -70,8 +70,9 @@ theorem halfRemoveRight_quantumDividedPower_succ {i : I} {t : K} (ht : χ i i = 
     halfRemoveRight χ hχ i (quantumDividedPower t (halfGenerator χ hχ i) (n + 1)) =
       t ^ n • quantumDividedPower t (halfGenerator χ hχ i) n := by
   rw [quantumDividedPower_halfGenerator, halfRemoveRight_halfMk, freeRemoveRight_eq_star,
-    star_quantumDividedPower, star_ι, freeRemove_quantumDividedPower_succ χ ht hn, FreeAlgebra.star_smul,
-    star_quantumDividedPower, star_ι, map_smul, quantumDividedPower_halfGenerator]
+    star_quantumDividedPower, star_ι, freeRemove_quantumDividedPower_succ χ ht hn,
+    FreeAlgebra.star_smul, star_quantumDividedPower, star_ι, map_smul,
+    quantumDividedPower_halfGenerator]
 
 /-- `Lᵢ θⱼ^(n) = 0` for `i ≠ j`. -/
 @[simp]
@@ -85,7 +86,7 @@ theorem halfRemove_quantumDividedPower_of_ne {i j : I} (hij : i ≠ j) (t : K) (
 theorem halfRemoveRight_quantumDividedPower_of_ne {i j : I} (hij : i ≠ j) (t : K) (n : ℕ) :
     halfRemoveRight χ hχ i (quantumDividedPower t (halfGenerator χ hχ j) n) = 0 := by
   rw [quantumDividedPower_halfGenerator, halfRemoveRight_halfMk, freeRemoveRight_eq_star,
-    star_quantumDividedPower, star_ι, quantumDividedPower_def, map_smul, freeRemove_ι_pow_of_ne _ hij,
-    smul_zero, star_zero, map_zero]
+    star_quantumDividedPower, star_ι, quantumDividedPower_def, map_smul,
+    freeRemove_ι_pow_of_ne _ hij, smul_zero, star_zero, map_zero]
 
 end TauCeti

@@ -132,12 +132,14 @@ private theorem skew_mem (i : ι) {x : H}
       add_mem (mul_mem hσx hLy) (mul_mem hLx hy)⟩
 
 /-- **The right skew derivative `Rᵢ` preserves `U_A^+`.** -/
-theorem positiveHalf_halfRemoveRight_mem_integralFormPositive (i : ι) {x : H} (hx : φ x ∈ integralFormPositive D K) :
+theorem positiveHalf_halfRemoveRight_mem_integralFormPositive (i : ι) {x : H}
+    (hx : φ x ∈ integralFormPositive D K) :
     φ (halfRemoveRight χ hχ i x) ∈ integralFormPositive D K :=
   (skew_mem i hx).2.1
 
 /-- **The left skew derivative `Lᵢ` preserves `U_A^+`.** -/
-theorem positiveHalf_halfRemove_mem_integralFormPositive (i : ι) {x : H} (hx : φ x ∈ integralFormPositive D K) :
+theorem positiveHalf_halfRemove_mem_integralFormPositive (i : ι) {x : H}
+    (hx : φ x ∈ integralFormPositive D K) :
     φ (halfRemove χ hχ i x) ∈ integralFormPositive D K :=
   (skew_mem i hx).2.2
 
@@ -180,8 +182,8 @@ private theorem coeff_mem {δ : H →ₗ[K] H} {P : ℕ → H →ₗ[K] H} {i : 
       exact (add_mem_cancel_left (sum_mem fun m hm => hP _ _ (key m (mem_range.1 hm)))).1 h
 
 /-- **Coefficients of integral elements are integral.** Suppose `[N - 1]! ≠ 0` in the parameter
-`vᵢ`. If `∑_{n < N} sₙ θᵢ^(n)` has image in `U_A^+` and `Rᵢ sₙ = 0` for every `n < N`, then each `sₙ`
-has image in `U_A^+`. -/
+`vᵢ`. If `∑_{n < N} sₙ θᵢ^(n)` has image in `U_A^+` and `Rᵢ sₙ = 0` for every `n < N`, then each
+`sₙ` has image in `U_A^+`. -/
 theorem positiveHalf_mem_integralFormPositive_of_sum_mul_mem (i : ι) {N : ℕ}
     (hN : quantumFactorial (v ^ D.symmetrizer i) (N - 1) ≠ 0) {s : ℕ → H}
     (hs : ∀ n < N, halfRemoveRight χ hχ i (s n) = 0)
