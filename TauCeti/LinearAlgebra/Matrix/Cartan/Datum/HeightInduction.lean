@@ -79,13 +79,15 @@ theorem rootLattice_induction (hD : D.IsFiniteType) {P : (ι →₀ ℤ) → Pro
     exact ih _ (by lia) _ rfl
   · exact hneg _ hγ
 
-variable {A U : Type*} [CommRing A] [AddCommGroup U] [Module A U]
+variable {A U : Type*} [Ring A] [AddCommGroup U] [Module A U]
 
-/-- A family of modules indexed by the root lattice is projective in finite type, if for every `i`
-every `M β` is a direct sum of the `S i (β - n αᵢ)` and also of the `S' i (β - n αᵢ)`, over `n : ℕ`,
-and `S i β` is isomorphic to `S' i (sᵢ β)`. For the positive part of the integral form of a
-quantized enveloping algebra, `S i` and `S' i` are the kernels of the two skew derivatives at `i`,
-and the isomorphism is a braid operator. -/
+/-- A criterion for projectivity in finite type. Let `M β`, for `β` in the root lattice, and
+`S i β`, `S' i β`, for a simple root `i`, be submodules of a module `U`. Suppose that `M 0` is
+projective, that `M β = 0` for `β ∉ Q⁺`, that every `M β` is isomorphic to the direct sum over
+`n : ℕ` of the `S i (β - n αᵢ)`, and also to that of the `S' i (β - n αᵢ)`, for every `i`, and that
+`S i β` is isomorphic to `S' i (sᵢ β)`. Then every `M β` is projective. For the positive part of the
+integral form of a quantized enveloping algebra, `S i` and `S' i` are the kernels of the two skew
+derivatives at `i`, and the last isomorphism is a braid operator. -/
 theorem projective_of_reflection (hD : D.IsFiniteType)
     {M : (ι →₀ ℤ) → Submodule A U} {S S' : ι → (ι →₀ ℤ) → Submodule A U}
     (hzero : Module.Projective A (M 0)) (hneg : ∀ β, ¬ 0 ≤ β → M β = ⊥)
