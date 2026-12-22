@@ -34,10 +34,13 @@ variable {A : Type*} [Ring A] [StarRing A]
 /-- A ring with involution acts on its self-adjoint elements by `a • h = a * h * star a`. -/
 abbrev conjAction : DistribMulAction A (selfAdjoint A) where
   smul a h := ⟨a * h * star a, h.property.conjugate a⟩
-  one_smul h := Subtype.ext (by simp [HSMul.hSMul])
-  mul_smul a b h := Subtype.ext (by simp [HSMul.hSMul, mul_assoc])
-  smul_zero a := Subtype.ext (by simp [HSMul.hSMul])
-  smul_add a h h' := Subtype.ext (by simp [HSMul.hSMul, mul_add, add_mul])
+  -- Each law is stated for the underlying elements, by the formula for `smul`.
+  one_smul h := Subtype.ext (by simp : 1 * (h : A) * star 1 = h)
+  mul_smul a b h := Subtype.ext
+    (by simp [mul_assoc] : a * b * (h : A) * star (a * b) = a * (b * h * star b) * star a)
+  smul_zero a := Subtype.ext (by simp : a * 0 * star a = 0)
+  smul_add a h h' := Subtype.ext
+    (by simp [mul_add, add_mul] : a * (h + h' : A) * star a = a * h * star a + a * h' * star a)
 
 attribute [local instance] conjAction in
 /-- `a` acts on the self-adjoint elements by `h ↦ a * h * star a`. -/

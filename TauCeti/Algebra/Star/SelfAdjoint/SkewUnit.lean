@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 import TauCeti.Algebra.Star.SelfAdjoint
+import all TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 
 /-!
 # Self-adjoint coordinates along a skew-adjoint unit
@@ -46,8 +47,7 @@ theorem selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul
   have h_inv := skewAdjoint.mem_iff.1 (Units.inv_mem_skewAdjoint ht)
   -- Halving commutes with every additive map, so the two actions need not be assumed to commute.
   have h_half (y : A) : (t : E) • (⅟2 : S) • y = (⅟2 : S) • (t : E) • y := by
-    conv_rhs => rw [← invOf_two_smul_add_invOf_two_smul S y, smul_add, smul_add,
-      invOf_two_smul_add_invOf_two_smul]
+    simpa using map_invOf_two_smul S (DistribSMul.toAddMonoidHom A (t : E)) y
   have h_skew : (t : E) • (((t⁻¹ : Eˣ) : E) • x + star (((t⁻¹ : Eˣ) : E) • x)) = x - star x := by
     simp [star_smul, h_inv, smul_add, ← mul_smul, sub_eq_add_neg]
   rw [selfAdjointPartAddHom_apply_coe, selfAdjointPartAddHom_apply_coe, h_half, h_skew, ← smul_add,
@@ -61,11 +61,12 @@ def selfAdjointProdAddEquiv (ht : (t : E) ∈ skewAdjoint E) :
   let f : selfAdjoint A × selfAdjoint A →+ A := i.coprod ((t : E) • i)
   have h_apply (x : selfAdjoint A × selfAdjoint A) : f x = (x.1 : A) + (t : E) • (x.2 : A) := by
     simp [f, i]
-  have h_right : Function.RightInverse
-      (fun x ↦ (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x))) f :=
-    fun x ↦ by rw [h_apply, selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul S ht]
+  let g (x : A) : selfAdjoint A × selfAdjoint A :=
+    (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x))
+  have h_right : Function.RightInverse g f := fun x ↦ by
+    rw [h_apply, selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul S ht]
   { f with
-    invFun x := (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x))
+    invFun := g
     left_inv := h_right.leftInverse_of_injective <| (injective_iff_map_eq_zero f).2 fun x hx ↦ by
       obtain ⟨h₁, h₂⟩ := IsSelfAdjoint.eq_zero_of_add_smul_eq_zero S x.1.property x.2.property ht
         ((h_apply x).symm.trans hx)

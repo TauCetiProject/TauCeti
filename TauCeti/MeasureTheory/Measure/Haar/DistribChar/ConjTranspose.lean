@@ -61,6 +61,42 @@ namespace MeasureTheory
 
 variable {R m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
 
+/-- The unit of `M × N` with components `u` and `v` has underlying element `(u, v)`. -/
+private theorem coe_prodUnits_symm {M N : Type*} [Monoid M] [Monoid N] (u : Mˣ) (v : Nˣ) :
+    ((MulEquiv.prodUnits.symm (u, v) : (M × N)ˣ) : M × N) = (↑u, ↑v) :=
+  rfl -- By the definition of `MulEquiv.prodUnits`, which has no evaluation lemma in Mathlib.
+
+section Columns
+
+variable (m p R : Type*) [TopologicalSpace R]
+
+/-- A matrix is the family of its columns, as an additive homeomorphism. -/
+private def colContinuousAddEquiv [Add R] : Matrix m p R ≃ₜ+ (p → m → R) where
+  __ := colAddEquiv m p R
+  continuous_toFun := continuous_pi fun j ↦ continuous_pi fun i ↦ by
+    simpa using continuous_id.matrix_elem i j
+  continuous_invFun := continuous_matrix fun i j ↦ by
+    have h_symm (f : p → m → R) : (colEquiv m p R).symm f = (of f)ᵀ :=
+      (Equiv.symm_apply_eq _).2 (by simp)
+    simpa [h_symm] using continuous_apply_apply j i
+
+private theorem colContinuousAddEquiv_apply [Add R] (X : Matrix m p R) (j : p) :
+    colContinuousAddEquiv m p R X j = X.col j := by
+  simp [colContinuousAddEquiv]
+
+/-- Conjugate transposition as an additive homeomorphism. -/
+private def conjTransposeContinuousAddEquiv [AddMonoid R] [StarAddMonoid R] [ContinuousStar R] :
+    Matrix m p R ≃ₜ+ Matrix p m R where
+  __ := conjTransposeAddEquiv m p R
+  continuous_toFun := continuous_id.matrix_conjTranspose.congr fun X ↦ by simp
+  continuous_invFun := continuous_id.matrix_conjTranspose.congr fun X ↦ by simp
+
+private theorem conjTransposeContinuousAddEquiv_apply [AddMonoid R] [StarAddMonoid R]
+    [ContinuousStar R] (X : Matrix m p R) : conjTransposeContinuousAddEquiv m p R X = Xᴴ := by
+  simp [conjTransposeContinuousAddEquiv]
+
+end Columns
+
 section Rectangular
 
 variable [Ring R] [StarRing R] [TopologicalSpace R] [IsTopologicalRing R] [ContinuousStar R]
@@ -77,32 +113,20 @@ theorem distribHaarChar_mulConjTranspose (g : GL m R) (a : GL p R) :
   -- `g` acts on the columns of `X`, and `a` on the columns of `Xᴴ`.
   have h_mul : MulEquiv.prodUnits.symm (g, a) =
       MulEquiv.prodUnits.symm (g, 1) * MulEquiv.prodUnits.symm (1, a) := by simp [← map_mul]
-  have h_symm (f : p → m → R) : (colEquiv m p R).symm f = (of f)ᵀ :=
-    (Equiv.symm_apply_eq _).2 (by simp)
-  have h_symm' (f : m → p → R) : (colAddEquiv p m R).symm f = (of f)ᵀ :=
-    (AddEquiv.symm_apply_eq _).2 (by simp)
-  let e : Matrix m p R ≃ₜ+ (p → m → R) :=
-    { toAddEquiv := colAddEquiv m p R
-      continuous_toFun := continuous_pi fun j ↦ continuous_pi fun i ↦ by
-        simpa using continuous_id.matrix_elem i j
-      continuous_invFun := continuous_matrix fun i j ↦ by
-        simpa [h_symm] using continuous_apply_apply j i }
+  let e : Matrix m p R ≃ₜ+ (p → m → R) := colContinuousAddEquiv m p R
   let e' : Matrix m p R ≃ₜ+ (m → p → R) :=
-    { toAddEquiv := (conjTransposeAddEquiv m p R).trans (colAddEquiv p m R)
-      continuous_toFun := continuous_pi fun i ↦ continuous_pi fun j ↦ by
-        simpa using continuous_id.matrix_elem i j
-      continuous_invFun := continuous_matrix fun i j ↦ by
-        simpa [h_symm'] using continuous_apply_apply i j }
-  have he (X : Matrix m p R) (i : p) : e X i = X.col i := by simp [e]
-  have he' (X : Matrix m p R) (i : m) : e' X i = Xᴴ.col i := by simp [e']
+    (conjTransposeContinuousAddEquiv m p R).trans (colContinuousAddEquiv p m R)
+  have he (X : Matrix m p R) (i : p) : e X i = X.col i := colContinuousAddEquiv_apply m p R X i
+  have he' (X : Matrix m p R) (i : m) : e' X i = Xᴴ.col i := by
+    simp [e', colContinuousAddEquiv_apply, conjTransposeContinuousAddEquiv_apply]
   have h₁ : distribHaarChar (Matrix m p R) (MulEquiv.prodUnits.symm (g, (1 : GL p R))) =
       distribHaarChar (p → m → R) g :=
     e.distribHaarChar_eq _ _ fun X ↦ funext fun i ↦ by
-      simp [he, Units.smul_def, MulEquiv.prodUnits, col_mul_eq_mulVec_col]
+      simp [he, Units.smul_def, coe_prodUnits_symm, col_mul_eq_mulVec_col]
   have h₂ : distribHaarChar (Matrix m p R) (MulEquiv.prodUnits.symm ((1 : GL m R), a)) =
       distribHaarChar (m → p → R) a :=
     e'.distribHaarChar_eq _ _ fun X ↦ funext fun i ↦ by
-      simp [he', Units.smul_def, MulEquiv.prodUnits, conjTranspose_mul, col_mul_eq_mulVec_col]
+      simp [he', Units.smul_def, coe_prodUnits_symm, conjTranspose_mul, col_mul_eq_mulVec_col]
   rw [h_mul, map_mul, h₁, h₂, distribHaarChar_pi, distribHaarChar_pi]
   simp
 
@@ -119,7 +143,7 @@ theorem Measure.map_mul_mul_conjTranspose_addHaar_eq_smul (μ : Measure (Matrix 
         distribHaarChar (p → R) a ^ Fintype.card m)⁻¹ • μ := by
   have h_map : (fun X : Matrix m p R ↦ (g : Matrix m m R) * X * (a : Matrix p p R)ᴴ) =
       (MulEquiv.prodUnits.symm (g, a) • ·) :=
-    funext fun X ↦ by simp [Units.smul_def, MulEquiv.prodUnits]
+    funext fun X ↦ by simp [Units.smul_def, coe_prodUnits_symm]
   rw [h_map, ← distribHaarChar_mulConjTranspose]
   exact map_smul_eq_inv_distribHaarChar_smul μ (MulEquiv.prodUnits.symm (g, a))
 
@@ -144,7 +168,7 @@ theorem distribHaarChar_selfAdjointConj [LocallyCompactSpace (selfAdjoint (Matri
   -- A matrix is `h + j k` for unique hermitian `h`, `k`, and `X ↦ a X aᴴ` acts on both.
   have h := (TauCeti.selfAdjointProdContinuousAddEquiv (A := Matrix p p R) R
     (skewAdjoint.mem_iff.2 hj)).distribHaarChar_eq a (MulEquiv.prodUnits.symm (a, a)) fun x ↦ by
-      simp [Units.smul_def, MulEquiv.prodUnits, star_eq_conjTranspose]
+      simp [Units.smul_def, coe_prodUnits_symm, star_eq_conjTranspose]
   rw [distribHaarChar_prod, distribHaarChar_mulConjTranspose, ← sq, ← sq] at h
   exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h
 

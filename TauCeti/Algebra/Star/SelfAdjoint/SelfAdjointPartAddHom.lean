@@ -35,16 +35,21 @@ namespace TauCeti
 variable (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)] [AddCommGroup A]
   [StarAddMonoid A] [Module R A]
 
+omit [StarAddMonoid A] in
+/-- Halving commutes with every additive map, whether or not the map is compatible with the
+scalars: half of `f x` is the only element whose double is `f x`. -/
+private theorem map_invOf_two_smul {B : Type*} [AddCommGroup B] [Module R B] (f : A →+ B) (x : A) :
+    f ((⅟2 : R) • x) = (⅟2 : R) • f x :=
+  (invOf_smul_eq_iff.2 <| by
+    rw [two_smul, ← map_add, invOf_two_smul_add_invOf_two_smul]).symm
+
 /-- Half of `x + star x` is self-adjoint, whether or not the involution is compatible with the
-scalars: it is the only element whose double is `x + star x`. -/
+scalars. -/
 private theorem invOf_two_smul_add_star_mem_selfAdjoint (x : A) :
     (⅟2 : R) • (x + star x) ∈ selfAdjoint A := by
-  have h_half (y : A) : (⅟2 : R) • (y + y) = y := by
-    rw [smul_add, invOf_two_smul_add_invOf_two_smul]
-  have h_double : (⅟2 : R) • (x + star x) + (⅟2 : R) • (x + star x) = x + star x :=
-    invOf_two_smul_add_invOf_two_smul R _
-  rw [selfAdjoint.mem_iff, ← h_half (star _), ← star_add, h_double, star_add, star_star,
-    add_comm (star x)]
+  have h_star (y : A) : star ((⅟2 : R) • y) = (⅟2 : R) • star y := by
+    simpa using map_invOf_two_smul R (starAddEquiv : A ≃+ A).toAddMonoidHom y
+  rw [selfAdjoint.mem_iff, h_star, star_add, star_star, add_comm]
 
 /-- The **self-adjoint part** `(x + star x) / 2` of an element of a module with involution, as an
 additive map, over any scalars that contain `1 / 2`. -/

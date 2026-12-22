@@ -36,10 +36,13 @@ variable {R m p : Type*} [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p]
 abbrev mulConjTransposeAction :
     DistribMulAction (Matrix m m R × Matrix p p R) (Matrix m p R) where
   smul x X := x.1 * X * x.2ᴴ
-  one_smul X := by simp [HSMul.hSMul]
-  mul_smul x y X := by simp [HSMul.hSMul, Matrix.mul_assoc]
-  smul_zero x := by simp [HSMul.hSMul]
-  smul_add x X Y := by simp [HSMul.hSMul, Matrix.mul_add, Matrix.add_mul]
+  -- Each law is stated by the formula for `smul`.
+  one_smul X := (by simp : (1 : Matrix m m R) * X * (1 : Matrix p p R)ᴴ = X)
+  mul_smul x y X := (by simp [Matrix.mul_assoc] :
+    x.1 * y.1 * X * (x.2 * y.2)ᴴ = x.1 * (y.1 * X * y.2ᴴ) * x.2ᴴ)
+  smul_zero x := (by simp : x.1 * (0 : Matrix m p R) * x.2ᴴ = 0)
+  smul_add x X Y := (by simp [Matrix.mul_add, Matrix.add_mul] :
+    x.1 * (X + Y) * x.2ᴴ = x.1 * X * x.2ᴴ + x.1 * Y * x.2ᴴ)
 
 attribute [local instance] mulConjTransposeAction in
 /-- `(g, a)` acts on the `m × p` matrices by `X ↦ g X aᴴ`. -/
