@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Negligible
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Additive
 public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Linear.Nilpotent
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
@@ -17,7 +18,8 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 Let `C` be a Krull–Schmidt `k`-linear pivotal category over a field `k`, in which every endomorphism
 of an indecomposable object is a scalar plus a nilpotent endomorphism and the left trace vanishes on
 nilpotent endomorphisms. This file proves that the quotient of `C` by its left negligible morphisms
-is semisimple, with one simple object for each indecomposable object of nonzero left dimension.
+is semisimple, with one simple class for each isomorphism class of indecomposable objects of nonzero
+left dimension.
 
 Let `X` be indecomposable. If `leftDim X = 0`, then every morphism out of `X` is left negligible, so
 `X` becomes zero in the quotient. If `leftDim X ≠ 0`, then a morphism out of `X` is left negligible
@@ -35,19 +37,24 @@ is then the *semisimplification* of `C`, and it is again a pivotal category.
 
 ## Main results
 
-* `TauCeti.isLeftNegligible_iff_not_isSplitMono`: the negligible morphisms out of an indecomposable
-  object of nonzero dimension.
-* `TauCeti.isLeftNegligible_iff_not_isIso`: the same between two indecomposable objects.
-* `TauCeti.isZero_quotientFunctor_obj_iff_leftDim_eq_zero`: the indecomposable objects that become
-  zero are those of dimension zero.
-* `TauCeti.isSplitSimpleFamily_semisimplification`: the indecomposable objects of nonzero dimension
-  form a split simple family of the quotient. By `TauCeti.IsSplitSimpleFamily.abelian`,
+The first results are about an object `X` whose endomorphisms are scalars plus nilpotents, in a
+category in which the left trace vanishes on nilpotent endomorphisms.
+
+* `TauCeti.isLeftNegligible_iff_not_isSplitMono`: if `leftDim X ≠ 0`, a morphism out of `X` is left
+  negligible exactly when it is not a split monomorphism.
+* `TauCeti.isLeftNegligible_iff_not_isIso`: if `leftDim X ≠ 0` and `C` is idempotent complete, a
+  morphism from `X` to an indecomposable object is left negligible exactly when it is not an
+  isomorphism.
+* `TauCeti.isZero_quotientFunctor_obj_iff_leftDim_eq_zero` and
+  `TauCeti.simple_quotientFunctor_obj_iff_leftDim_ne_zero`: the image of `X` in the quotient is zero
+  if `leftDim X = 0`, and simple otherwise.
+* `TauCeti.isSplitSimpleFamily_quotientFunctor_obj`: if `C` is Krull–Schmidt and every
+  indecomposable object is of this kind, the indecomposable objects of nonzero dimension, one from
+  each isomorphism class, form a split simple family of the quotient. By
+  `TauCeti.IsSplitSimpleFamily.abelian`,
   `TauCeti.IsSplitSimpleFamily.isFiniteSemisimpleCategory` and
-  `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`, the quotient is abelian and semisimple, and its
-  simple classes are the classes of these objects.
-* `TauCeti.isIdempotentComplete_semisimplification`: the quotient is idempotent complete.
-* `TauCeti.simple_quotientFunctor_obj_iff`: the image of an indecomposable object is simple exactly
-  when its dimension is not zero.
+  `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`, the quotient is abelian, and so idempotent
+  complete, it is semisimple, and its simple classes are the classes of these objects.
 
 ## References
 
@@ -70,35 +77,29 @@ variable {k : Type w} {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCat
 
 section Negligible
 
-variable [DivisionRing k] [Linear k C] [MonoidalLinear k C] {X Y : C}
+variable [Field k] [Linear k C] [MonoidalLinear k C] {X Y : C}
 
-omit [MonoidalCategory C] [MonoidalPreadditive C] [RigidCategory C] [PivotalCategory C]
-  [MonoidalLinear k C] in
-/-- A nonzero scalar plus a nilpotent endomorphism is invertible. -/
-private theorem isIso_of_isNilpotent_sub_smul
-    {e : X ⟶ X} {c : k} (hc : IsNilpotent (End.of (e - c • 𝟙 X))) (hc0 : c ≠ 0) : IsIso e := by
-  rw [← isUnit_iff_isIso (End.of e)]
-  have hunit : IsUnit (End.of (c • 𝟙 X)) :=
-    (isUnit_iff_isIso _).mpr ⟨c⁻¹ • 𝟙 X, by simp [smul_smul, hc0], by simp [smul_smul, hc0]⟩
-  have hcomm : Commute (End.of (e - c • 𝟙 X)) (End.of (c • 𝟙 X)) :=
-    End.ext (by simp [smul_sub])
-  have h := hc.isUnit_add_left_of_commute hunit hcomm
-  rwa [show End.of (c • 𝟙 X) + End.of (e - c • 𝟙 X) = End.of e from End.ext (by simp)] at h
+omit [MonoidalPreadditive C] in
+/-- An object of nonzero left dimension has a nonzero endomorphism ring. -/
+private theorem nontrivial_end_of_leftDim_ne_zero (hX : leftDim X ≠ 0) : Nontrivial (End X) :=
+  ⟨1, 0, fun h ↦ hX (by
+    rw [← leftTrace_id, show 𝟙 X = 0 from congrArg End.asHom h, leftTrace_zero])⟩
 
 variable (hnil : ∀ (Z : C) (f : Z ⟶ Z), IsNilpotent (End.of f) → leftTrace f = 0)
   (hres : ∀ e : X ⟶ X, ∃ c : k, IsNilpotent (End.of (e - c • 𝟙 X)))
 include hnil hres
 
 /-- Every morphism out of an object of left dimension zero is left negligible, if the endomorphisms
-of the object are scalars plus nilpotents. -/
+of the object are scalars plus nilpotents and the left trace vanishes on nilpotent
+endomorphisms. -/
 theorem isLeftNegligible_of_leftDim_eq_zero (hX : leftDim X = 0) (f : X ⟶ Y) :
     IsLeftNegligible f := isLeftNegligible_iff.mpr fun g ↦ by
   obtain ⟨c, hc⟩ := hres (f ≫ g)
   rw [leftTrace_eq_smul_leftDim_of_isNilpotent_sub_smul hnil hc, hX, smul_zero]
 
 /-- **Negligible morphisms out of an object of nonzero dimension.** If the endomorphisms of `X` are
-scalars plus nilpotents and `leftDim X ≠ 0`, then a morphism out of `X` is left negligible exactly
-when it is not a split monomorphism. -/
+scalars plus nilpotents, the left trace vanishes on nilpotent endomorphisms and `leftDim X ≠ 0`,
+then a morphism out of `X` is left negligible exactly when it is not a split monomorphism. -/
 theorem isLeftNegligible_iff_not_isSplitMono (hX : leftDim X ≠ 0) (f : X ⟶ Y) :
     IsLeftNegligible f ↔ ¬ IsSplitMono f := by
   refine ⟨fun hf _ ↦ hX ?_, fun hf ↦ isLeftNegligible_iff.mpr fun g ↦ ?_⟩
@@ -107,48 +108,73 @@ theorem isLeftNegligible_iff_not_isSplitMono (hX : leftDim X ≠ 0) (f : X ⟶ Y
     rw [leftTrace_eq_smul_leftDim_of_isNilpotent_sub_smul hnil hc]
     by_cases hc0 : c = 0
     · rw [hc0, zero_smul]
-    · have := isIso_of_isNilpotent_sub_smul hc hc0
+    · have := Linear.isIso_of_isNilpotent_sub_smul hc (IsUnit.mk0 c hc0)
       exact absurd (IsSplitMono.mk'
         ⟨g ≫ inv (f ≫ g), by rw [← Category.assoc, IsIso.hom_inv_id]⟩) hf
 
-/-- **Negligible morphisms between indecomposable objects.** A morphism from `X` to an
-indecomposable object is left negligible exactly when it is not an isomorphism, if `leftDim X ≠ 0`
-and the endomorphisms of `X` are scalars plus nilpotents. -/
+/-- **Negligible morphisms to an indecomposable object.** Let `C` be idempotent complete, let the
+left trace vanish on nilpotent endomorphisms, and let the endomorphisms of `X` be scalars plus
+nilpotents. If `leftDim X ≠ 0`, then a morphism from `X` to an indecomposable object is left
+negligible exactly when it is not an isomorphism. -/
 theorem isLeftNegligible_iff_not_isIso [HasBinaryBiproducts C] [IsIdempotentComplete C]
-    (hX : leftDim X ≠ 0)
-    (hY : Indecomposable Y) (f : X ⟶ Y) : IsLeftNegligible f ↔ ¬ IsIso f := by
+    (hX : leftDim X ≠ 0) (hY : Indecomposable Y) (f : X ⟶ Y) :
+    IsLeftNegligible f ↔ ¬ IsIso f := by
   rw [isLeftNegligible_iff_not_isSplitMono hnil hres hX, not_iff_not]
   refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
   rcases idempotent_eq_zero_or_id_of_indecomposable hY (e := retraction f ≫ f) (by simp) with h | h
-  · refine absurd ?_ hX
-    have h0 : 𝟙 X = 0 := by
-      calc 𝟙 X = (f ≫ retraction f) ≫ f ≫ retraction f := by simp
-        _ = f ≫ (retraction f ≫ f) ≫ retraction f := by simp only [Category.assoc]
-        _ = 0 := by rw [h, zero_comp, comp_zero]
-    rw [← leftTrace_id, h0, leftTrace_zero]
+  · have := nontrivial_end_of_leftDim_ne_zero hX
+    refine absurd (End.ext ?_ : (1 : End X) = 0) one_ne_zero
+    calc 𝟙 X = (f ≫ retraction f) ≫ f ≫ retraction f := by simp
+      _ = f ≫ (retraction f ≫ f) ≫ retraction f := by simp only [Category.assoc]
+      _ = 0 := by rw [h, zero_comp, comp_zero]
   · exact ⟨retraction f, IsSplitMono.id f, h⟩
 
 end Negligible
 
 section Semisimplification
 
-variable [Field k] [Linear k C] [MonoidalLinear k C] [HasFiniteBiproducts C]
-
-attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
+variable [Field k] [Linear k C] [MonoidalLinear k C]
 
 variable {I : MorphismIdeal C} (hI : ∀ {X Y : C} (f : X ⟶ Y), f ∈ I.hom X Y ↔ IsLeftNegligible f)
   (hnil : ∀ (X : C) (f : X ⟶ X), IsNilpotent (End.of f) → leftTrace f = 0)
 include hI hnil
 
-omit [HasFiniteBiproducts C] in
-/-- If the endomorphisms of `X` are scalars plus nilpotents, then `X` becomes zero in the quotient
-by the left negligible morphisms exactly when its left dimension is zero. -/
+/-- If the endomorphisms of `X` are scalars plus nilpotents and the left trace vanishes on nilpotent
+endomorphisms, then `X` becomes zero in the quotient by the left negligible morphisms exactly when
+its left dimension is zero. -/
 theorem isZero_quotientFunctor_obj_iff_leftDim_eq_zero {X : C}
     (hres : ∀ e : X ⟶ X, ∃ c : k, IsNilpotent (End.of (e - c • 𝟙 X))) :
     IsZero (I.quotientFunctor.obj X) ↔ leftDim X = 0 := by
   rw [I.isZero_quotientFunctor_obj_iff, hI]
   exact ⟨fun h ↦ by simpa using h.leftTrace_eq_zero,
     fun h ↦ isLeftNegligible_of_leftDim_eq_zero hnil hres h _⟩
+
+/-- **Simple objects of the quotient.** If the endomorphisms of `X` are scalars plus nilpotents and
+the left trace vanishes on nilpotent endomorphisms, then the image of `X` in the quotient by the
+left negligible morphisms is simple exactly when its left dimension is not zero. -/
+theorem simple_quotientFunctor_obj_iff_leftDim_ne_zero {X : C}
+    (hres : ∀ e : X ⟶ X, ∃ c : k, IsNilpotent (End.of (e - c • 𝟙 X))) :
+    Simple (I.quotientFunctor.obj X) ↔ leftDim X ≠ 0 := by
+  have hzero := isZero_quotientFunctor_obj_iff_leftDim_eq_zero hI hnil hres
+  refine ⟨fun h h0 ↦ Simple.not_isZero _ (hzero.mpr h0), fun hX ↦ ⟨fun {Z} g _ ↦ ⟨?_, fun hg ↦ ?_⟩⟩⟩
+  · rintro _ rfl
+    exact hX (hzero.mp (IsZero.of_epi_eq_zero (0 : Z ⟶ I.quotientFunctor.obj X) rfl))
+  · -- A nonzero `g` lifts to a morphism `Z ⟶ X` with a map back whose trace is not zero. The
+    -- composite endomorphism of `X` is then invertible, so `g` is a split epimorphism.
+    obtain ⟨g, rfl⟩ := I.quotientFunctor.map_surjective (X := Z.as) g
+    rw [Ne, I.quotientFunctor_map_eq_zero_iff, hI, isLeftNegligible_iff, not_forall] at hg
+    obtain ⟨h, hh⟩ := hg
+    obtain ⟨c, hc⟩ := hres (h ≫ g)
+    rw [leftTrace_comm, leftTrace_eq_smul_leftDim_of_isNilpotent_sub_smul hnil hc] at hh
+    have := Linear.isIso_of_isNilpotent_sub_smul hc (IsUnit.mk0 c (left_ne_zero_of_smul hh))
+    have : IsSplitEpi (I.quotientFunctor.map g) := IsSplitEpi.mk'
+      ⟨I.quotientFunctor.map (inv (h ≫ g) ≫ h), by
+        rw [← Functor.map_comp, Category.assoc, IsIso.inv_hom_id, CategoryTheory.Functor.map_id]⟩
+    exact isIso_of_mono_of_isSplitEpi _
+
+variable [HasFiniteBiproducts C]
+
+attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
 
 variable [IsKrullSchmidt C] (hres : ∀ X : C, Indecomposable X → ∀ e : X ⟶ X,
   ∃ c : k, IsNilpotent (End.of (e - c • 𝟙 X)))
@@ -168,12 +194,8 @@ private theorem bijective_algebraMap_quotient {X : C} (hX : Indecomposable X)
     eq_comm, I.quotientFunctor_map_eq_iff, hI,
     isLeftNegligible_iff_not_isIso hnil (hres X hX) hX0 hX]
   intro h
-  exact hX0 (by
-    have hu := (isUnit_iff_isIso (End.of (f - c • 𝟙 X))).mpr h
-    have h1 : IsNilpotent (1 : End X) := by
-      obtain ⟨n, hn⟩ := hc
-      exact ⟨1, by simpa using (isUnit_zero_iff.mp (hn ▸ hu.pow n)).symm⟩
-    simpa using hnil X (𝟙 X) h1)
+  have := nontrivial_end_of_leftDim_ne_zero hX0
+  exact hc.not_isUnit ((isUnit_iff_isIso (End.of (f - c • 𝟙 X))).mpr h)
 
 /-- **The semisimplification of a pivotal category.** Let `C` be a Krull–Schmidt pivotal category
 over a field `k` in which every endomorphism of an indecomposable object is a scalar plus a
@@ -181,7 +203,7 @@ nilpotent endomorphism and the left trace vanishes on nilpotent endomorphisms. T
 indecomposable objects of nonzero left dimension, one from each isomorphism class, form a split
 simple family of the quotient of `C` by the left negligible morphisms
 (Barrett–Westbury; Etingof–Ostrik, §2.3). -/
-theorem isSplitSimpleFamily_semisimplification :
+theorem isSplitSimpleFamily_quotientFunctor_obj :
     IsSplitSimpleFamily k fun i : Skeleton (ObjectProperty.FullSubcategory
       fun X : C ↦ Indecomposable X ∧ leftDim X ≠ 0) ↦
         I.quotientFunctor.obj ((fromSkeleton _).obj i).obj where
@@ -215,24 +237,6 @@ theorem isSplitSimpleFamily_semisimplification :
         ((ObjectProperty.ι _).mapIso (fromSkeletonToSkeletonIso (Z i)).symm)
     exact (isZero_quotientFunctor_obj_iff_leftDim_eq_zero hI hnil (hres _ (hP' i))).mpr
       (not_not.mp hi)
-
-/-- The semisimplification of a pivotal category is idempotent complete. -/
-theorem isIdempotentComplete_semisimplification : IsIdempotentComplete I.Quotient :=
-  let := (isSplitSimpleFamily_semisimplification hI hnil hres).abelian
-  inferInstance
-
-/-- **The simple objects of the semisimplification.** The image of an indecomposable object is
-simple exactly when its left dimension is not zero. -/
-theorem simple_quotientFunctor_obj_iff {X : C} (hX : Indecomposable X) :
-    Simple (I.quotientFunctor.obj X) ↔ leftDim X ≠ 0 := by
-  refine ⟨fun h h0 ↦ Simple.not_isZero _
-    ((isZero_quotientFunctor_obj_iff_leftDim_eq_zero hI hnil (hres X hX)).mpr h0), fun h ↦ ?_⟩
-  let Z : ObjectProperty.FullSubcategory fun X : C ↦ Indecomposable X ∧ leftDim X ≠ 0 := ⟨X, hX, h⟩
-  have : Simple (I.quotientFunctor.obj ((ObjectProperty.ι _).obj
-      ((fromSkeleton _).obj (toSkeleton Z)))) :=
-    (isSplitSimpleFamily_semisimplification hI hnil hres).simple (toSkeleton Z)
-  exact Simple.of_iso (I.quotientFunctor.mapIso
-    ((ObjectProperty.ι _).mapIso (fromSkeletonToSkeletonIso Z).symm))
 
 end Semisimplification
 
