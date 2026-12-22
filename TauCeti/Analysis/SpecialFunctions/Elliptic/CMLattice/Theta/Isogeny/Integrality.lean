@@ -256,17 +256,16 @@ theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d 
   have hpick (i : σ) : MvPowerSeries.subst
       (fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i))
         (PowerSeries.subst (MvPowerSeries.X (R := Subring.unitClosedBall K) i) (G i)) =
-      (G i).subst (((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i)) :=
-    (MvPowerSeries.subst_comp_subst_apply (hX i).const ha (G i)).trans
-      -- `PowerSeries.subst` is `MvPowerSeries.subst` along the constant family.
-      (by simp only [MvPowerSeries.subst_X ha]; rfl)
+      (G i).subst (((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i)) := by
+    rw [PowerSeries.subst_def (MvPowerSeries.X i),
+      MvPowerSeries.subst_comp_subst_apply (hX i).const ha, PowerSeries.subst_def]
+    simp only [MvPowerSeries.subst_X ha]
   rw [← MvPowerSeries.coe_substAlgHom ha, map_prod, ← Finset.prod_pow,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  -- The coefficients of `G i` enter through the inclusion `𝒪 → K`, which is `algebraMap`.
   rw [MvPowerSeries.coe_substAlgHom, subst_smul_eq_subst_rescale (hbs i), heq i,
     subst_mul (hbs i), subst_pow (hbs i), ← hG i,
-    show (Subring.unitClosedBall K).subtype = algebraMap (Subring.unitClosedBall K) K from rfl,
-    subst_map_algebraMap hYs, subst_comp_subst_apply hYs (hbs i), hpick i]
+    ← Algebra.algebraMap_ofSubring, subst_map_algebraMap hYs, subst_comp_subst_apply hYs (hbs i),
+    hpick i]
 
 end PeriodPair.IsCMLattice
