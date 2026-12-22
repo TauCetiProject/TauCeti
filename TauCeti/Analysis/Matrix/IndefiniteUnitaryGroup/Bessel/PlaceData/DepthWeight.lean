@@ -28,7 +28,7 @@ every `g` the integral of `c(σ g)` over the `σ` of floor `j` with `σ g` near 
 ## Main definitions
 
 * `TauCeti.PlaceData.depth`: the depth of `e_a` at two points, for the close pairs of a place datum.
-* `TauCeti.depthExponent`: the exponent `s`.
+* `TauCeti.volumeExponent`: the volume exponent `s`.
 * `TauCeti.PlaceData.depthWeight`: the depth weight.
 * `TauCeti.PlaceData.FloorMassLe`: a bound for the mass of a function on a floor.
 
@@ -64,14 +64,14 @@ variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologic
 
 /-! ### The depth weight -/
 
-/-- The exponent `s = (#ι - 2 p) - (3 n + 1 + m)` of the depths in the depth weight, `n = ϱ + 1`,
-where `#ι - 2 p` is the number of free orthonormal vectors (`TauCeti.FreeIndex`). -/
-def depthExponent (ϱ : ℕ) (ι : Type*) [Fintype ι] (m : ℕ) : ℕ :=
+/-- The volume exponent `s = (#ι - 2 p) - (3 n + 1 + m)` of the depths in the depth weight,
+`n = ϱ + 1`, where `#ι - 2 p` is the number of free orthonormal vectors (`TauCeti.FreeIndex`). -/
+def volumeExponent (ϱ : ℕ) (ι : Type*) [Fintype ι] (m : ℕ) : ℕ :=
   Fintype.card (FreeIndex ι m) - (3 * (ϱ + 1) + 1 + m)
 
-theorem depthExponent_eq (ϱ : ℕ) (ι : Type*) [Fintype ι] (m : ℕ) : depthExponent ϱ ι m =
+theorem volumeExponent_eq (ϱ : ℕ) (ι : Type*) [Fintype ι] (m : ℕ) : volumeExponent ϱ ι m =
     Fintype.card ι - 2 * hyperbolicBlockRank m - (3 * (ϱ + 1) + 1 + m) := by
-  rw [depthExponent, Fintype.card_fin]
+  rw [volumeExponent, Fintype.card_fin]
 
 namespace PlaceData
 
@@ -98,19 +98,19 @@ theorem depth_mul_left {a : Fin ϱ} (ha : (a : ℕ) < j) {ξ : unitaryGroupOf (s
       (hb.trans_lt ha)) _ _
 
 /-- The **depth weight** of length `j` at the points `x` and `x y`: the product of the powers
-`depth_a(x, y)^{-s}` over the `e_a` with `a < j`, for `s = depthExponent ϱ ι m`. -/
+`depth_a(x, y)^{-s}` over the `e_a` with `a < j`, for `s = volumeExponent ϱ ι m`. -/
 noncomputable def depthWeight (j : ℕ) (x y : unitaryGroupOf (splitGram ϱ T)) : ℝ≥0∞ :=
-  ∏ a : Fin ϱ with a.val < j, (F.depth a x y)⁻¹ ^ depthExponent ϱ ι m
+  ∏ a : Fin ϱ with a.val < j, (F.depth a x y)⁻¹ ^ volumeExponent ϱ ι m
 
 theorem depthWeight_def (j : ℕ) (x y : unitaryGroupOf (splitGram ϱ T)) : F.depthWeight j x y =
-    ∏ a : Fin ϱ with a.val < j, (F.depth a x y)⁻¹ ^ depthExponent ϱ ι m := (rfl)
+    ∏ a : Fin ϱ with a.val < j, (F.depth a x y)⁻¹ ^ volumeExponent ϱ ι m := (rfl)
 
 /-- The depth weight is the product of the `s`-th powers of the volumes of the sets of stable
 products. -/
 theorem depthWeight_eq_prod_volume (j : ℕ) (x y : unitaryGroupOf (splitGram ϱ T)) :
     F.depthWeight j x y = ∏ a : Fin ϱ with a.val < j,
       volume (stableProducts (splitGram ϱ T) (GramSize.splitFrameVec A ϱ κ) F.closePairs a
-        (x : GL (BesselIndex ϱ κ) A) y) ^ depthExponent ϱ ι m := by
+        (x : GL (BesselIndex ϱ κ) A) y) ^ volumeExponent ϱ ι m := by
   simp [depthWeight_def, depth_def, stableDepth_def]
 
 @[simp]
@@ -120,7 +120,7 @@ theorem depthWeight_zero (x y : unitaryGroupOf (splitGram ϱ T)) : F.depthWeight
 /-- The weight of length `a + 1` is that of length `a` times `depth_a^{-s}`. -/
 theorem depthWeight_succ (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
     F.depthWeight (a + 1) x y =
-      F.depthWeight a x y * (F.depth a x y)⁻¹ ^ depthExponent ϱ ι m := by
+      F.depthWeight a x y * (F.depth a x y)⁻¹ ^ volumeExponent ϱ ι m := by
   have h : (Finset.univ.filter fun b : Fin ϱ ↦ (b : ℕ) < a + 1) =
       insert a (Finset.univ.filter fun b : Fin ϱ ↦ (b : ℕ) < a) := by
     ext b
@@ -130,7 +130,7 @@ theorem depthWeight_succ (a : Fin ϱ) (x y : unitaryGroupOf (splitGram ϱ T)) :
 
 /-- From length `ϱ` on, the depth weight is the product over all the `e_a`. -/
 theorem depthWeight_of_le (hj : ϱ ≤ j) (x y : unitaryGroupOf (splitGram ϱ T)) :
-    F.depthWeight j x y = ∏ a : Fin ϱ, (F.depth a x y)⁻¹ ^ depthExponent ϱ ι m := by
+    F.depthWeight j x y = ∏ a : Fin ϱ, (F.depth a x y)⁻¹ ^ volumeExponent ϱ ι m := by
   rw [depthWeight_def, Finset.filter_true_of_mem fun a _ ↦ a.is_lt.trans_le hj]
 
 /-- The depth weight of length `j` at `x` and `x y` depends only on the coset `Q_j x`. -/
