@@ -7,31 +7,32 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
+import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Dilation
 
 /-!
 # Continuity of projective dilations
 
-`Matrix.ProjectiveSpecialLinearGroup.continuous_dilationHom` gives continuity of the projective
-dilation homomorphism in its signed real parameter. The matrix coefficients are continuous, and
-the projection from `SL(2, ℝ)` to `PSL(2, ℝ)` is continuous.
+The continuous projection from `SL(2, ℝ)` to `PSL(2, ℝ)` transports continuity of the dilation
+family to the quotient. This gives `Matrix.ProjectiveSpecialLinearGroup.continuous_dilation` and its
+homomorphism form `Matrix.ProjectiveSpecialLinearGroup.continuous_dilationHom`.
 -/
 
 public section
 
-open Matrix.SpecialLinearGroup (coe_dilation dilation)
+open Matrix.SpecialLinearGroup (dilation)
 open scoped MatrixGroups
 
 namespace Matrix.ProjectiveSpecialLinearGroup
+
+/-- The class of the dilation matrix depends continuously on its signed real parameter. -/
+@[fun_prop]
+theorem continuous_dilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
+  QuotientGroup.continuous_mk.comp SpecialLinearGroup.continuous_dilation
 
 /-- The projective dilation homomorphism depends continuously on the real dilation parameter. -/
 @[fun_prop]
 theorem continuous_dilationHom :
     Continuous fun s : ℝ ↦ dilationHom (Multiplicative.ofAdd s) := by
-  have hmatrix : Continuous fun s : ℝ ↦ (dilation s : Matrix (Fin 2) (Fin 2) ℝ) := by
-    simp only [coe_dilation]
-    fun_prop
-  simp only [dilationHom_apply, toAdd_ofAdd]
-  exact QuotientGroup.continuous_mk.comp
-    (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr hmatrix)
+  simpa only [dilationHom_apply, toAdd_ofAdd] using continuous_dilation
 
 end Matrix.ProjectiveSpecialLinearGroup

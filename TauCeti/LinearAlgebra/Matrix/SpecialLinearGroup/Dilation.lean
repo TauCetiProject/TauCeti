@@ -335,6 +335,7 @@ theorem dilationHom_apply (s : Multiplicative ℝ) :
   (rfl)
 
 /-- An integer power of a projective dilation multiplies its signed parameter by the exponent. -/
+@[simp]
 theorem mk_dilation_zpow (s : ℝ) (n : ℤ) :
     (dilation s : PSL(2, ℝ)) ^ n = ↑(dilation (n * s)) := by
   simpa only [dilationHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using
