@@ -126,12 +126,12 @@ end Trace
 
 section InvariantTensors
 
-variable {A B G : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] [Group G]
+variable {A B G : Type*} [CommSemiring A] [Semiring B] [Algebra A B] [Group G]
   [MulSemiringAction G B] [SMulCommClass A G B]
 
 /-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, with an element of
 trace `1`. Then every invariant of `B ⊗[A] M`, with `G` acting on the left factor, has the form
-`1 ⊗ m`. The map `A → B` need not be injective. -/
+`1 ⊗ m`. The map `A → B` need not be injective, and `B` need not be commutative. -/
 theorem exists_one_tmul_eq_of_forall_smul_eq [Fintype G]
     [Algebra.IsInvariant A B G] {M : Type*} [AddCommMonoid M] [Module A M]
     (hc : ∃ c : B, ∑ g : G, g • c = 1) {z : B ⊗[A] M} (hz : ∀ g : G, g • z = z) :
