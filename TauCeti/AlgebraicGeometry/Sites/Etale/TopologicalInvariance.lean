@@ -21,7 +21,8 @@ morphisms into an étale `Y`-scheme
 (`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.overPullback_map_bijective`), because universal
 homeomorphisms have the unique left lifting property with respect to étale morphisms. Together,
 these give the full faithfulness half of the topological invariance of the small étale site
-(Stacks, Theorem 04DZ); essential surjectivity is not proved here.
+(Stacks, Theorem 04DZ). Essential surjectivity is proved, for schemes on which a prime `p` vanishes,
+in `TauCeti/AlgebraicGeometry/Sites/Etale/TopologicalInvariance/CharP.lean`.
 
 For counterexamples showing that fullness fails when `f` is merely a homeomorphism rather than a
 universal homeomorphism (such as `Spec.algebraMap K L` for a nontrivial separable field extension),
