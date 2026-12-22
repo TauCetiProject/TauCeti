@@ -321,11 +321,8 @@ theorem map_range_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g 
 /-- A surjection intertwining `U` and `U''` maps the ordinary part of `M` onto that of `P`. -/
 theorem map_range_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
     (h : U'' ∘ₗ g = g ∘ₗ U) :
-    (range U.ordinaryProjection).map g = range U''.ordinaryProjection := by
-  refine le_antisymm (map_range_ordinaryProjection_le h) ?_
-  rintro _ ⟨z, rfl⟩
-  obtain ⟨y, rfl⟩ := hg z
-  exact ⟨U.ordinaryProjection y, mem_range_self _ y, (ordinaryProjection_apply_comm h y).symm⟩
+    (range U.ordinaryProjection).map g = range U''.ordinaryProjection :=
+  map_range_of_surjective hg (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 end Semiring
 

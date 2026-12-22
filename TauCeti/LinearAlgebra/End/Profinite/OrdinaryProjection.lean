@@ -375,9 +375,8 @@ theorem map_ker_ordinaryProjection_of_exact {f : N →ₗ[R] M} {g : M →ₗ[R]
 of `M` onto the ordinary part of `P`. -/
 theorem map_range_ordinaryProjection_of_surjective {g : M →ₗ[R] P} (hg : Surjective g)
     (hgU : W ∘ₗ g = g ∘ₗ U) (hgc : ∀ k, ∃ i, h.submodule i ≤ (h''.submodule k).comap g) :
-    (range h.ordinaryProjection).map g = range h''.ordinaryProjection := by
-  rw [← range_comp, ← h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc,
-    range_comp_of_range_eq_top _ (range_eq_top.2 hg)]
+    (range h.ordinaryProjection).map g = range h''.ordinaryProjection :=
+  map_range_of_surjective hg (h.ordinaryProjection_comp_eq_comp_ordinaryProjection h'' hgU hgc)
 
 /-- A surjection intertwining `U` and `W`, continuous for the two systems, maps the non-ordinary
 part of `M` onto the non-ordinary part of `P`. -/

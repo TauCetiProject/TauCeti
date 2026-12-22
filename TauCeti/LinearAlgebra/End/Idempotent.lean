@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
+import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
 # Idempotent endomorphisms and idempotents in a finrank-one ring
@@ -29,7 +30,9 @@ Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out
 ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
 meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
 idempotent on `N`. This is how a natural projector, such as Hida's ordinary projector, is shown to
-be an exact functor.
+be an exact functor. A surjection intertwining two endomorphisms maps range onto range, so the
+range of the endomorphism of a cokernel is the cokernel of the map of ranges; for an idempotent,
+reducing its range modulo an ideal `J` gives the range of the induced endomorphism modulo `J`.
 
 Two idempotent endomorphisms `e` and `f` such that `f e f - f` and `e f e - e` are nilpotent have
 isomorphic ranges: `e` maps the range of `f` bijectively onto the range of `e`. This holds, for
@@ -66,6 +69,12 @@ applied to endomorphism rings.
 * `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
   `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
   idempotents intertwined along an exact sequence.
+* `LinearMap.map_range_of_surjective`, `LinearMap.quotEquivOfComp`: a surjection `g : M → P`
+  intertwining endomorphisms `e` and `e''` maps the range of `e` onto the range of `e''`, and
+  identifies `range e ⧸ (ker g ∩ range e)` with `range e''`.
+* `LinearMap.IsIdempotentElem.quotSMulTopEquiv`: for an idempotent `e` and an ideal `J`, reduction
+  modulo `J` identifies `range e ⧸ J • range e` with the range of the induced endomorphism of
+  `M ⧸ J • M`.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
@@ -203,6 +212,87 @@ theorem map_ker_of_surjective (he : IsIdempotentElem e) (hg : Function.Surjectiv
     · simp [← hy, mem_ker.mp hz]
 
 end AddCommGroup
+
+end LinearMap.IsIdempotentElem
+
+/-! ### Ranges of endomorphisms intertwined by a surjection -/
+
+namespace LinearMap
+
+section Semiring
+
+variable {R M P : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
+  [Module R P] {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
+
+/-- A surjection `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
+of `P` maps the range of `e` onto the range of `e''`. -/
+theorem map_range_of_surjective (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e) :
+    (range e).map g = range e'' := by
+  rw [← range_comp, ← h, range_comp_of_range_eq_top _ (range_eq_top.2 hg)]
+
+end Semiring
+
+section Ring
+
+variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
+  {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
+
+/-- A surjection `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
+of `P` identifies the quotient of the range of `e` by its intersection with the kernel of `g`
+with the range of `e''`: the cokernel of `ker g ∩ range e → range e` is `range e''`. -/
+noncomputable def quotEquivOfComp (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e) :
+    (range e ⧸ (ker g).comap (range e).subtype) ≃ₗ[R] range e'' :=
+  (Submodule.quotEquivOfEq _ _ (ker_restrict _).symm).trans
+    ((g.restrict (p := range e) (q := range e'') fun x hx ↦
+      map_range_of_surjective hg h ▸ Submodule.mem_map_of_mem hx).quotKerEquivOfSurjective
+      -- `show` keeps `Function.Surjective` folded in the type of the abstracted proof, so that
+      -- unfolding `quotEquivOfComp` in `coe_quotEquivOfComp_mk` stays type-correct.
+      (show Function.Surjective _ by
+        rintro ⟨y, hy⟩
+        rw [← map_range_of_surjective hg h] at hy
+        obtain ⟨x, hx, rfl⟩ := hy
+        exact ⟨⟨x, hx⟩, rfl⟩))
+
+/-- The equivalence `LinearMap.quotEquivOfComp` sends the class of `x` in the range of `e` to
+`g x`. -/
+@[simp]
+theorem coe_quotEquivOfComp_mk (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e)
+    (x : range e) : (quotEquivOfComp hg h (Submodule.Quotient.mk x) : P) = g x := by
+  simp [quotEquivOfComp]
+
+end Ring
+
+end LinearMap
+
+namespace LinearMap.IsIdempotentElem
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {e : Module.End R M}
+  {J : Ideal R} {e'' : Module.End R (M ⧸ (J • ⊤ : Submodule R M))}
+
+/-- **Reduction of the range of an idempotent modulo an ideal.** Let `e` be an idempotent
+endomorphism of `M` and `J` an ideal of `R`, and let `e''` be an endomorphism of `M ⧸ J • M`
+intertwined with `e` by reduction modulo `J`. Then reduction modulo `J` identifies
+`range e ⧸ J • range e` with the range of `e''`. This is `LinearMap.quotEquivOfComp`, since the
+direct summand `range e` meets `J • M` in `J • range e`
+(`LinearMap.IsProj.smul_top_inf_eq_smul`). -/
+noncomputable def quotSMulTopEquiv (he : IsIdempotentElem e)
+    (h : e'' ∘ₗ (J • ⊤ : Submodule R M).mkQ = (J • ⊤ : Submodule R M).mkQ ∘ₗ e) :
+    (range e ⧸ (J • ⊤ : Submodule R (range e))) ≃ₗ[R] range e'' :=
+  (Submodule.quotEquivOfEq _ _ (by
+    refine Submodule.map_injective_of_injective (range e).injective_subtype ?_
+    rw [Submodule.ker_mkQ, Submodule.map_comap_subtype, Submodule.map_smul'',
+      Submodule.map_subtype_top, inf_comm, (isProj_range e he).smul_top_inf_eq_smul J])).trans
+    (quotEquivOfComp (Submodule.mkQ_surjective _) h)
+
+/-- The equivalence `LinearMap.IsIdempotentElem.quotSMulTopEquiv` sends the class of `x` in the
+range of `e` to the class of `x` modulo `J • ⊤`. -/
+@[simp]
+theorem coe_quotSMulTopEquiv_mk (he : IsIdempotentElem e)
+    (h : e'' ∘ₗ (J • ⊤ : Submodule R M).mkQ = (J • ⊤ : Submodule R M).mkQ ∘ₗ e) (x : range e) :
+    (quotSMulTopEquiv he h (Submodule.Quotient.mk x) : M ⧸ (J • ⊤ : Submodule R M)) =
+      Submodule.Quotient.mk (x : M) := by
+  rw [quotSMulTopEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    coe_quotEquivOfComp_mk, Submodule.mkQ_apply]
 
 end LinearMap.IsIdempotentElem
 
