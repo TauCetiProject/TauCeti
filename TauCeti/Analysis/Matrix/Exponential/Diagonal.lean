@@ -8,17 +8,20 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.Matrix.Normed
 
 /-!
-# Real diagonal matrices in the image of the exponential
+# Diagonal matrices and the exponential
 
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
 The distinctness assumption matters: repeated negative entries can have real matrix logarithms.
+The exponential of a complex scalar matrix is the scalar exponential times the identity.
 
 ## Main results
 
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
+* `Matrix.exp_smul_scalar`: `exp (z • scalar n β) = Complex.exp (z * β) • 1`.
 
 ## References
 
@@ -47,5 +50,16 @@ theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
   simp only [diagonal_apply_eq, Pi.coe_exp, diag_apply] at hi
   rw [← hi, ← Real.exp_eq_exp_ℝ]
   exact Real.exp_pos (A i i)
+
+/-- The exponential of a complex scalar matrix is the corresponding scalar exponential. -/
+theorem exp_smul_scalar (β z : ℂ) :
+    NormedSpace.exp (z • scalar n β) = Complex.exp (z * β) • (1 : Matrix n n ℂ) := by
+  open scoped Matrix.Norms.Operator in
+  have h : z • scalar n β = algebraMap ℂ (Matrix n n ℂ) (z * β) := by
+    rw [Algebra.algebraMap_eq_smul_one, ← smul_smul, scalar_apply, ← smul_one_eq_diagonal]
+  have hcomm := NormedSpace.algebraMap_exp_comm (𝕂 := ℂ) (𝔸 := Matrix n n ℂ) (z * β)
+  rw [Algebra.algebraMap_eq_smul_one, ← Complex.exp_eq_exp_ℂ] at hcomm
+  rw [h]
+  exact hcomm.symm
 
 end Matrix
