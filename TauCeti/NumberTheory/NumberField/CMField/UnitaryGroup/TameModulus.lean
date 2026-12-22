@@ -26,8 +26,8 @@ If `ν : U → S¹` has weight `e` and tame part `ψ` on a finite set `Q` of pla
 
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
 * `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`.
-* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_of_mem_principalUnitaryLevel`,
-  `TauCeti.CMType.HasWeightTamePart.apply_det_ofFinite_of_mem_principalUnitaryLevel`:
+* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel`,
+  `TauCeti.CMType.HasWeightTamePart.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel`:
   `ν(det k) = 1` for `k` in the principal level `K(N)`, if `ψ` is trivial at the places not dividing
   `N`.
 
@@ -83,7 +83,7 @@ theorem HasWeightTamePart.apply_detNormOne {Q : Finset (HeightOneSpectrum (𝓞 
 /-- **Characters on determinants of a principal level.** If `ν` has weight `e` and a tame part `ψ`
 that is trivial at the places not dividing `N`, then `ν(det k) = 1` for `k` in the principal level
 `K(N)`: such a `k` reduces to `1` at every place dividing `N`. -/
-theorem HasWeightTamePart.apply_detNormOne_of_mem_principalUnitaryLevel
+theorem HasWeightTamePart.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel
     {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
     {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : U →ₜ* Circle}
@@ -94,17 +94,12 @@ theorem HasWeightTamePart.apply_detNormOne_of_mem_principalUnitaryLevel
   refine (h.apply_detNormOne ⟨k, hk₀⟩).trans (Finset.prod_eq_one fun v _ ↦ ?_)
   by_cases hv : ψ v = 1
   · rw [hv, _root_.one_apply]
-  obtain ⟨_, hred⟩ := mem_residueLevel_iff.1 <|
-    principalUnitaryLevel_le_residueLevel (H := ⊥) (w := fun _ : Unit ↦ v.val)
-      (fun _ ↦ hQ v hv) hk
-  have hres : residueProj E ι v.val ⟨k, hk₀⟩ = 1 := by
-    simpa using congrFun (Subgroup.mem_bot.1 hred) ()
-  rw [hres, map_one, map_one]
+  rw [residueProj_eq_one_of_mem_principalUnitaryLevel (hQ v hv) hk, map_one, map_one]
 
 /-- If `ν` has weight `e` and a tame part `ψ` that is trivial at the places not dividing `N`, then
 `ν(det (1, k)) = 1` for the point `(1, k)` of the adelic unitary group of any signs with finite
 part `k ∈ K(N)`. -/
-theorem HasWeightTamePart.apply_det_ofFinite_of_mem_principalUnitaryLevel
+theorem HasWeightTamePart.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel
     {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
     {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : U →ₜ* Circle}
@@ -112,7 +107,7 @@ theorem HasWeightTamePart.apply_det_ofFinite_of_mem_principalUnitaryLevel
     (hQ : ∀ v : Q, ψ v ≠ 1 → N ≤ v.val.asIdeal) {k : finiteAdelicUnitaryGroup E ι}
     (hk : k ∈ principalUnitaryLevel E ι N) :
     ν (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) = 1 := by
-  rw [← h.apply_detNormOne_of_mem_principalUnitaryLevel hQ hk]
+  rw [← h.apply_detNormOne_eq_one_of_mem_principalUnitaryLevel hQ hk]
   exact congrArg ν (Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite _))
 
 namespace IsTameFor

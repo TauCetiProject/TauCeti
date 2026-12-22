@@ -22,18 +22,19 @@ automorphic functions.
 
 ## Main definitions
 
-* `TauCeti.FramedHermitianSpace.rapidFunctionsOfLevel V K`: the rapidly decreasing automorphic
-  functions of level `K`.
+* `TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel V K`: the rapidly decreasing
+  automorphic functions of level `K`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.mem_rapidFunctionsOfLevel_iff`: the characterisation of membership.
-* `TauCeti.FramedHermitianSpace.rapidFunctionsOfLevel_antitone`: a smaller level allows more
-  functions.
-* `TauCeti.FramedHermitianSpace.star_mem_rapidFunctionsOfLevel`: stability under complex
-  conjugation.
-* `TauCeti.FramedHermitianSpace.mul_mem_rapidFunctionsOfLevel`: stability under products with
-  automorphic functions of moderate growth and level `K`.
+* `TauCeti.FramedHermitianSpace.mem_rapidDecayAutomorphicFunctionsOfLevel_iff`: the characterisation
+  of membership.
+* `TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel_antitone`: a smaller level
+  allows more functions.
+* `TauCeti.FramedHermitianSpace.star_mem_rapidDecayAutomorphicFunctionsOfLevel`: stability under
+  complex conjugation.
+* `TauCeti.FramedHermitianSpace.mul_mem_rapidDecayAutomorphicFunctionsOfLevel`: stability under
+  products with automorphic functions of moderate growth and level `K`.
 
 ## Attribution
 
@@ -62,7 +63,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 /-- The space of **rapidly decreasing automorphic functions of level `K`** on `G(s)`, for a subgroup
 `K` of the finite adelic unitary group: the continuous functions that are left invariant under the
 rational points `Γ_V`, decay rapidly for the height of `V`, and are right invariant under `K`. -/
-def rapidFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+def rapidDecayAutomorphicFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ (adelicUnitaryGroup E s → ℂ) where
   carrier := {F | V.IsAutomorphicFunction F ∧ V.HasRapidDecay F ∧
     ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g}
@@ -79,19 +80,22 @@ variable {V} {K : Subgroup (finiteAdelicUnitaryGroup E ι)} {F F' : adelicUnitar
 /-- `F` is a rapidly decreasing automorphic function of level `K` exactly when it is automorphic,
 decays rapidly, and is right invariant under `K`. -/
 @[simp]
-theorem mem_rapidFunctionsOfLevel_iff :
-    F ∈ V.rapidFunctionsOfLevel K ↔ V.IsAutomorphicFunction F ∧ V.HasRapidDecay F ∧
-      ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g :=
+theorem mem_rapidDecayAutomorphicFunctionsOfLevel_iff :
+    F ∈ V.rapidDecayAutomorphicFunctionsOfLevel K ↔
+      V.IsAutomorphicFunction F ∧ V.HasRapidDecay F ∧
+        ∀ k ∈ K, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g :=
   Iff.rfl
 
 variable (V) in
 /-- A smaller level allows more functions. -/
-theorem rapidFunctionsOfLevel_antitone : Antitone V.rapidFunctionsOfLevel :=
+theorem rapidDecayAutomorphicFunctionsOfLevel_antitone :
+    Antitone V.rapidDecayAutomorphicFunctionsOfLevel :=
   fun _ _ hK _ ⟨hF, hF', hFK⟩ ↦ ⟨hF, hF', fun k hk ↦ hFK k (hK hk)⟩
 
 /-- The complex conjugate of a rapidly decreasing automorphic function of level `K` is one too. -/
-theorem star_mem_rapidFunctionsOfLevel (hF : F ∈ V.rapidFunctionsOfLevel K) :
-    star F ∈ V.rapidFunctionsOfLevel K := by
+theorem star_mem_rapidDecayAutomorphicFunctionsOfLevel
+    (hF : F ∈ V.rapidDecayAutomorphicFunctionsOfLevel K) :
+    star F ∈ V.rapidDecayAutomorphicFunctionsOfLevel K := by
   obtain ⟨hF, hF', hFK⟩ := hF
   exact ⟨hF.map continuous_star, hF'.of_norm_le fun g ↦ (norm_star (F g)).le, fun k hk g ↦ by
     simp only [Pi.star_apply, hFK k hk g]⟩
@@ -99,10 +103,11 @@ theorem star_mem_rapidFunctionsOfLevel (hF : F ∈ V.rapidFunctionsOfLevel K) :
 /-- **Level multipliers.** The product of a rapidly decreasing automorphic function of level `K`
 with an automorphic function of moderate growth that is right invariant under `K` is a rapidly
 decreasing automorphic function of level `K`. -/
-theorem mul_mem_rapidFunctionsOfLevel (hF : F ∈ V.rapidFunctionsOfLevel K)
+theorem mul_mem_rapidDecayAutomorphicFunctionsOfLevel
+    (hF : F ∈ V.rapidDecayAutomorphicFunctionsOfLevel K)
     (h_aut : V.IsAutomorphicFunction F') (h_mod : V.HasModerateGrowth F')
     (hK : ∀ k ∈ K, ∀ g, F' (g * adelicUnitaryGroup.ofFinite E s k) = F' g) :
-    F * F' ∈ V.rapidFunctionsOfLevel K := by
+    F * F' ∈ V.rapidDecayAutomorphicFunctionsOfLevel K := by
   obtain ⟨hF, hF', hFK⟩ := hF
   exact ⟨hF.map₂ h_aut continuous_mul, hF'.mul h_mod, fun k hk g ↦ by
     simp only [Pi.mul_apply, hFK k hk g, hK k hk g]⟩

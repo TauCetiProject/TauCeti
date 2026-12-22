@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.RapidDecay
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Level.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
 /-!
@@ -22,18 +22,19 @@ For fixed `h ∈ G(s′)`, the function `g ↦ θ^{a,b}[Ψ, P](g, h)` is automor
 moderate growth. It is right invariant under the `k` in the principal level `K(𝔪)` with
 `b(det k) = 1`, which is all of `K(𝔪)` when `b` has a weight and a tame part trivial off `𝔪`.
 So multiplication by it preserves the rapidly decreasing automorphic functions of level `K(N)`
-(`TauCeti.FramedHermitianSpace.rapidFunctionsOfLevel`) for every ideal `N ⊆ 𝔪`.
+(`TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel`) for every ideal `N ⊆ 𝔪`.
 
 ## Main results
 
 * `TauCeti.WeilData.isAutomorphicFunction_modKernel`,
   `TauCeti.WeilData.hasModerateGrowth_modKernel`: the kernel in its first variable is automorphic
   and has moderate growth.
-* `TauCeti.WeilData.mul_modKernel_mem_rapidFunctionsOfLevel`: the product of the kernel with a
-  rapidly decreasing automorphic function of level `K ⊆ K(𝔪)` is again one, if `b(det k) = 1` for
-  `k ∈ K`.
-* `TauCeti.WeilData.mul_modKernel_mem_rapidFunctionsOfLevel_of_hasWeightTamePart`: the case of the
-  level `K(N)` with `N ⊆ 𝔪`, for a character `b` with a weight and a tame part trivial off `𝔪`.
+* `TauCeti.WeilData.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel`: the product of the
+  kernel with a rapidly decreasing automorphic function of level `K ⊆ K(𝔪)` is again one, if
+  `b(det k) = 1` for `k ∈ K`.
+* `TauCeti.WeilData.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel_of_hasWeightTamePart`:
+  the case of the level `K(N)` with `N ⊆ 𝔪`, for a character `b` with a weight and a tame part
+  trivial off `𝔪`.
 
 ## Attribution
 
@@ -88,13 +89,15 @@ theorem hasModerateGrowth_modKernel (h : adelicUnitaryGroup E s') :
 `K(𝔪)`, with `b(det k) = 1` for `k ∈ K`. If `F` is a rapidly decreasing automorphic function of
 level `K` on `G(s)`, then so is `g ↦ F(g) θ^{a,b}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. For
 `K = 1` this says that the product with the kernel stays automorphic and rapidly decreasing. -/
-theorem mul_modKernel_mem_rapidFunctionsOfLevel {K : Subgroup (finiteAdelicUnitaryGroup E n)}
+theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel
+    {K : Subgroup (finiteAdelicUnitaryGroup E n)}
     (hK : K ≤ principalUnitaryLevel E n 𝔪.finitePart)
     (hb : ∀ k ∈ K, b.val (det E s (ofFinite E s k)) = 1)
-    {F : adelicUnitaryGroup E s → ℂ} (hF : F ∈ S.rapidFunctionsOfLevel K)
+    {F : adelicUnitaryGroup E s → ℂ} (hF : F ∈ S.rapidDecayAutomorphicFunctionsOfLevel K)
     (h : adelicUnitaryGroup E s') :
-    (F * fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) ∈ S.rapidFunctionsOfLevel K := by
-  refine FramedHermitianSpace.mul_mem_rapidFunctionsOfLevel hF
+    (F * fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h)) ∈
+      S.rapidDecayAutomorphicFunctionsOfLevel K := by
+  refine FramedHermitianSpace.mul_mem_rapidDecayAutomorphicFunctionsOfLevel hF
     (W.isAutomorphicFunction_modKernel a b h₄ h₇ hθ h𝔪 Ψ P h)
     (W.hasModerateGrowth_modKernel a b h₄ h₇ hθ h𝔪 Ψ P h) fun k hk g ↦ ?_
   simpa only [Prod.mk_mul_mk, mul_one] using
@@ -105,7 +108,7 @@ theorem mul_modKernel_mem_rapidFunctionsOfLevel {K : Subgroup (finiteAdelicUnita
 `U(1)` with a weight and a tame part that is trivial off `𝔪`, and take `b = ν`. If `F` is a rapidly
 decreasing automorphic function of level `K(N)` on `G(s)`, with `N ⊆ 𝔪`, then so is
 `g ↦ F(g) θ^{a,ν}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. -/
-theorem mul_modKernel_mem_rapidFunctionsOfLevel_of_hasWeightTamePart
+theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel_of_hasWeightTamePart
     {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
     {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (hν : Φ.HasWeightTamePart e ψ ν)
@@ -113,13 +116,13 @@ theorem mul_modKernel_mem_rapidFunctionsOfLevel_of_hasWeightTamePart
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
     (hQ : ∀ v : Q, ψ v ≠ 1 → 𝔪.finitePart ≤ v.val.asIdeal) {N : Ideal (𝓞 E)} (hN : N ≤ 𝔪.finitePart)
     {F : adelicUnitaryGroup E s → ℂ}
-    (hF : F ∈ S.rapidFunctionsOfLevel (principalUnitaryLevel E n N))
+    (hF : F ∈ S.rapidDecayAutomorphicFunctionsOfLevel (principalUnitaryLevel E n N))
     (h : adelicUnitaryGroup E s') :
     (F * fun g ↦ W.modKernel a (circleNormOneAutomorphicCharacter ν hν') h₄ h₇ θ h𝔪 Ψ P (g, h)) ∈
-      S.rapidFunctionsOfLevel (principalUnitaryLevel E n N) := by
-  refine W.mul_modKernel_mem_rapidFunctionsOfLevel a _ h₄ h₇ hθ h𝔪 Ψ P
+      S.rapidDecayAutomorphicFunctionsOfLevel (principalUnitaryLevel E n N) := by
+  refine W.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel a _ h₄ h₇ hθ h𝔪 Ψ P
     (principalUnitaryLevel_mono E n hN) (fun k hk ↦ ?_) hF h
-  have hk' := hν.apply_det_ofFinite_of_mem_principalUnitaryLevel s
+  have hk' := hν.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel s
     (fun v hv ↦ hN.trans (hQ v hv)) hk
   rw [circleNormOneAutomorphicCharacter_apply, hk', map_one]
 
