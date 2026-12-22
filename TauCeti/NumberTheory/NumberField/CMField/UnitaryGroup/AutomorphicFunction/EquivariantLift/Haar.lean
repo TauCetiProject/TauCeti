@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.EquivariantLift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Haar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
+import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
@@ -25,8 +27,6 @@ constant functions on `U(X)(𝔸)`, is an equivariant lift for the character `|�
 
 ## Main results
 
-* `TauCeti.exists_support_mem_unimodularFrames_and_integral_ne_zero`: for `#b ≤ #m`, some function
-  supported on the left invertible matrices has nonzero integral.
 * `TauCeti.FramedHermitianSpace.isEquivariantLift_of_eq_integral`: integration is an equivariant
   lift for `|·|^{#b}`.
 * `TauCeti.FramedHermitianSpace.exists_isEquivariantLift_normPow_ne_zero`: for `#b ≤ #m` there is
@@ -44,49 +44,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E]
   {m b : Type*} [Fintype m] [DecidableEq m] [Fintype b] [DecidableEq b]
-
-omit [DecidableEq m] in
-/-- If `#b ≤ #m`, some locally constant function with compact support on the `m × b` matrices over
-`E_S`, supported on the left invertible matrices, has nonzero integral for a Haar measure. -/
-theorem exists_support_mem_unimodularFrames_and_integral_ne_zero (S : Set (HeightOneSpectrum (𝓞 E)))
-    [Finite S] (hbm : Fintype.card b ≤ Fintype.card m)
-    [MeasurableSpace (m × b → ∀ w : S, w.val.adicCompletion E)]
-    [BorelSpace (m × b → ∀ w : S, w.val.adicCompletion E)]
-    (μ : Measure (m × b → ∀ w : S, w.val.adicCompletion E)) [μ.IsAddHaarMeasure] :
-    ∃ Ψ : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ,
-      (∀ y, Ψ.val y ≠ 0 →
-        of (Function.curry y) ∈ unimodularFrames (∀ w : S, w.val.adicCompletion E) m b) ∧
-      ∫ y, Ψ.val y ∂μ ≠ 0 := by
-  classical
-  -- The frames form an open set, which therefore contains a nonempty compact open set.
-  have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
-    simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
-  let U : Set (m × b → ∀ w : S, w.val.adicCompletion E) :=
-    {y | of (Function.curry y) ∈ unimodularFrames (∀ w : S, w.val.adicCompletion E) m b}
-  have hU : IsOpen U := (isOpen_unimodularFrames hunits).preimage
-    (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
-  obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
-  let y₀ : m × b → ∀ w : S, w.val.adicCompletion E :=
-    fun p ↦ (1 : Matrix m m (∀ w : S, w.val.adicCompletion E)).submatrix id f p.1 p.2
-  have hy₀ : y₀ ∈ U := submatrix_one_mem_unimodularFrames f.injective
-  obtain ⟨C, hC, hy₀C⟩ := exists_compact_mem_nhds y₀
-  obtain ⟨K, hK, hyK, hKU⟩ :=
-    (isTopologicalBasis_isClopen (X := m × b → ∀ w : S, w.val.adicCompletion E)).mem_nhds_iff.1
-      (Filter.inter_mem hy₀C (hU.mem_nhds hy₀))
-  let K' : TopologicalSpace.CompactOpens (m × b → ∀ w : S, w.val.adicCompletion E) :=
-    ⟨⟨K, hC.of_isClosed_subset hK.isClosed fun _ h ↦ (hKU h).1⟩, hK.isOpen⟩
-  refine ⟨⟨LocallyConstant.compactOpenIndicator K' 1,
-    LocallyConstant.compactOpenIndicator_mem_compactlySupported K' 1⟩, fun y hy ↦ ?_, ?_⟩
-  · by_contra h
-    exact hy (LocallyConstant.compactOpenIndicator_of_notMem (fun hyK ↦ h (hKU hyK).2) 1)
-  · -- The integral of the indicator of `K'` is its measure, positive as `K'` is open and nonempty.
-    dsimp only
-    rw [LocallyConstant.coe_compactOpenIndicator, integral_indicator K'.isOpen.measurableSet]
-    simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply, Set.univ_inter,
-      Complex.real_smul, mul_one, ne_eq, Complex.ofReal_eq_zero]
-    exact (ENNReal.toReal_pos (hK.isOpen.measure_pos μ ⟨y₀, hyK⟩).ne'
-      K'.isCompact.measure_ne_top).ne'
 
 variable [IsCMField E] {s : m → ℤˣ}
 
@@ -158,28 +115,34 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
       (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   let U : Set (m × b → ∀ w : S, w.val.adicCompletion E) :=
     {y | of (Function.curry y) ∈ unimodularFrames (∀ w : S, w.val.adicCompletion E) m b}
+  -- The compactly supported functions vanishing off the frames.
   let M : Submodule ℂ
       (LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ) :=
-    { carrier := {Ψ | ∀ y, Ψ.val y ≠ 0 → y ∈ U}
-      zero_mem' y hy := by simp at hy
-      add_mem' {Ψ Φ} hΨ hΦ y hy := by
-        by_cases h : Ψ.val y = 0
-        · exact hΦ y fun h' ↦ hy (by simp [h, h'])
-        · exact hΨ y h
-      smul_mem' c Ψ hΨ y hy := hΨ y fun h ↦ hy (by simp [h]) }
+    (LocallyConstant.compactlySupportedIn ℂ ℂ U).comap
+      (LocallyConstant.compactlySupported ℂ _ ℂ).subtype
+  have hM (Ψ : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
+      Ψ ∈ M ↔ ∀ y, Ψ.val y ≠ 0 → y ∈ U := by
+    rw [Submodule.mem_comap, Submodule.subtype_apply, LocallyConstant.mem_compactlySupportedIn]
+    exact ⟨fun h y hy ↦ by_contra fun hyU ↦ hy (h.2 y hyU), fun h ↦
+      ⟨LocallyConstant.mem_compactlySupported.1 Ψ.property,
+        fun y hyU ↦ by_contra fun hy ↦ hyU (h y hy)⟩⟩
   let 𝒟 : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
       adelicUnitaryGroup E s → ℂ :=
     LinearMap.pi fun _ ↦
       { toFun Ψ := ∫ y, Ψ.val y ∂μ
         map_add' Ψ Φ := integral_add (hint Ψ) (hint Φ)
         map_smul' c Ψ := integral_const_mul c _ }
-  obtain ⟨Ψ, hΨU, hΨ⟩ := exists_support_mem_unimodularFrames_and_integral_ne_zero S hbm μ
-  refine ⟨M, 𝒟, X.isEquivariantLift_of_eq_integral μ (fun Ψ hΨ ↦ hΨ) (fun Ψ hΨ g _ y hy ↦ ?_)
-    (fun _ _ _ ↦ rfl), Ψ, hΨU, fun _ ↦ hΨ⟩
+  have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
+    simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
+  obtain ⟨Ψ, hΨU, hΨ⟩ := exists_support_mem_unimodularFrames_and_integral_ne_zero hunits hbm μ
+  refine ⟨M, 𝒟, X.isEquivariantLift_of_eq_integral μ (fun Ψ hΨ ↦ (hM Ψ).1 hΨ)
+    (fun Ψ hΨ g _ ↦ (hM _).2 fun y hy ↦ ?_) (fun _ _ _ ↦ rfl), Ψ, (hM Ψ).2 hΨU, fun _ ↦ hΨ⟩
   -- A left inverse of `g_S⁻¹ y` gives one of `y`.
   rw [compactlySupportedRep_apply_coe] at hy
   have h := mul_mem_unimodularFrames
-    (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E])) (hΨ _ hy)
+    (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]))
+    ((hM Ψ).1 hΨ _ hy)
   rwa [← of_curry_kroneckerHom_one_right_smul, smul_inv_smul] at h
 
 end FramedHermitianSpace
