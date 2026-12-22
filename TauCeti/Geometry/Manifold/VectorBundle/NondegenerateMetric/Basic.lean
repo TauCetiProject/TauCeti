@@ -127,18 +127,32 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
+with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function
+continuous there. -/
+theorem continuousWithinAt_apply_along (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {X : Type*} [TopologicalSpace X] {F : X → M} {Y Z : (y : X) → TangentSpace I (F y)}
+    {s : Set X} {y : X}
+    (hY : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Y y)) s y)
+    (hZ : ContinuousWithinAt (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (Z y)) s y) :
+    ContinuousWithinAt (fun y ↦ g (F y) (Y y) (Z y)) s y := by
+  have hF : ContinuousWithinAt F s y :=
+    (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp_continuousWithinAt hY
+  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp_continuousWithinAt <|
+    ContinuousWithinAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
+      (g.contMDiff.continuous.continuousAt.comp_continuousWithinAt hF) hY hZ
+  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
+    continuous_snd.continuousAt.comp_continuousWithinAt h
+
 /-- Pairing two vector fields continuous at a point with a nondegenerate metric of any class
 `C^k`, continuous metrics included, gives a function continuous at that point. -/
 protected theorem continuousAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     {Y Z : Π x : M, TangentSpace I x} {x : M}
     (hY : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Y x)) x)
     (hZ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (Z x)) x) :
-    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x := by
-  have h := (Trivial.homeomorphProd M ℝ).continuous.continuousAt.comp <|
-    ContinuousAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (E₃ := Trivial M ℝ)
-      g.contMDiff.continuous.continuousAt hY hZ
-  simpa only [Function.comp_def, Trivial.homeomorphProd_apply] using
-    continuous_snd.continuousAt.comp h
+    ContinuousAt (fun x ↦ g x (Y x) (Z x)) x :=
+  continuousWithinAt_univ _ _ |>.mp <| g.continuousWithinAt_apply_along (F := id)
+    (continuousWithinAt_univ _ _ |>.mpr hY) (continuousWithinAt_univ _ _ |>.mpr hZ)
 
 /-- Pairing two continuous vector fields with a nondegenerate metric of any class `C^k`,
 continuous metrics included, gives a continuous function. -/
