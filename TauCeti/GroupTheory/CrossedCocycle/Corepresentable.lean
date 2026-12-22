@@ -62,8 +62,10 @@ variable {C : Type u} [Category.{v} C] {Γ : Type w} [Monoid Γ] (P : C ⥤ _roo
   {A : C} (e : (P ⋙ forget _root_.GrpCat).CorepresentableBy A)
   (c : Cofan fun _ : Γ ↦ A) (d : Cofan fun _ : Γ × Γ ↦ A) (hd : IsColimit d)
 
-/-- The morphism between coproducts of copies of `A` that sends the copy indexed by `(γ, δ)` to
-the copy indexed by `γ * δ`. It expresses the left side `x (γ * δ)` of the cocycle identity. -/
+/-- The morphism from the coproduct of the copies of `A` indexed by `Γ × Γ` to the point of the
+cofan `c` that is the injection of `c` at `γ * δ` on the copy indexed by `(γ, δ)`. If `c` is a
+colimit, it is a morphism between coproducts. It expresses the left side `x (γ * δ)` of the cocycle
+identity. -/
 def relationLeft : d.pt ⟶ c.pt :=
   Cofan.IsColimit.desc hd fun g ↦ c.inj (g.1 * g.2)
 
@@ -72,9 +74,10 @@ def relationLeft : d.pt ⟶ c.pt :=
 theorem inj_relationLeft (γ δ : Γ) : d.inj (γ, δ) ≫ relationLeft c d hd = c.inj (γ * δ) :=
   Cofan.IsColimit.fac hd _ _
 
-/-- The morphism between coproducts of copies of `A` that expresses the right side
-`x γ * γ (x δ)` of the cocycle identity: on the copy indexed by `(γ, δ)` it classifies the product
-of the point at `γ` with the action of `γ` on the point at `δ`. -/
+/-- The morphism from the coproduct of the copies of `A` indexed by `Γ × Γ` to the point of the
+cofan `c` that expresses the right side `x γ * γ (x δ)` of the cocycle identity: on the copy indexed
+by `(γ, δ)` it classifies the product of the point at `γ` with the action of `γ` on the point at
+`δ`. If `c` is a colimit, it is a morphism between coproducts. -/
 def relationRight : d.pt ⟶ c.pt :=
   Cofan.IsColimit.desc hd fun g ↦ e.homEquiv.symm
     (id (α := P.obj c.pt) (e.homEquiv (c.inj g.1)) * φ c.pt g.1 (e.homEquiv (c.inj g.2)))
@@ -86,13 +89,6 @@ theorem inj_relationRight (γ δ : Γ) :
     d.inj (γ, δ) ≫ relationRight P φ e c d hd = e.homEquiv.symm
       (id (α := P.obj c.pt) (e.homEquiv (c.inj γ)) * φ c.pt γ (e.homEquiv (c.inj δ))) :=
   Cofan.IsColimit.fac hd _ _
-
-/-- The `(γ, δ)`-th injection followed by `relationRight` classifies the product of the point at
-`γ` with the action of `γ` on the point at `δ`. -/
-theorem homEquiv_inj_relationRight (γ δ : Γ) :
-    e.homEquiv (d.inj (γ, δ) ≫ relationRight P φ e c d hd) =
-      id (α := P.obj c.pt) (e.homEquiv (c.inj γ)) * φ c.pt γ (e.homEquiv (c.inj δ)) := by
-  rw [inj_relationRight, Equiv.apply_symm_apply]
 
 /-- The left side `x ↦ (x (γ * δ))` of the cocycle identity, as a natural transformation between
 functors of tuples of points. -/
@@ -140,23 +136,20 @@ def corepresentableByCofork : (crossedCocycleFunctor P φ hφ).CorepresentableBy
       (rhs P φ hφ).app c.pt (E.homEquiv (𝟙 c.pt)) :=
     funext fun ⟨γ, δ⟩ ↦ by
       simp only [E, E', Functor.CorepresentableBy.cofan_homEquiv_apply, rhs_app_apply,
-        homEquiv_inj_relationRight, Category.comp_id]
+        inj_relationRight, Equiv.apply_symm_apply, Category.comp_id]
   let K := Functor.CorepresentableBy.equalizerOfIsColimit E E' hp hq hκ
-  { homEquiv {B} := K.homEquiv.trans
-      { toFun x := (⟨fun γ ↦ x.val γ, fun γ δ ↦
-          congrFun ((Subfunctor.mem_equalizer_top_iff _).1 x.property) (γ, δ)⟩ :
-            CrossedCocycle (φ B))
-        invFun := fun z : CrossedCocycle (φ B) ↦
-          ⟨⇑z, (Subfunctor.mem_equalizer_top_iff _).2
-            (funext fun (g : Γ × Γ) ↦ CrossedCocycle.apply_mul z g.1 g.2)⟩
-        left_inv _ := rfl
-        right_inv _ := rfl }
-    homEquiv_comp g f := by
-      refine Eq.trans ?_ (crossedCocycleFunctor_map_eq_map P φ hφ g _).symm
-      refine CrossedCocycle.ext fun γ ↦ ?_
-      refine Eq.trans ?_ (CrossedCocycle.map_apply _ _ _ γ).symm
+  let i (B : C) : (Subfunctor.equalizer ((⊤ : Subfunctor _).ι ≫ lhs P)
+      ((⊤ : Subfunctor _).ι ≫ rhs P φ hφ)).toFunctor.obj B ≃ CrossedCocycle (φ B) :=
+    { toFun x := ⟨fun γ ↦ x.val γ, fun γ δ ↦
+        congrFun ((Subfunctor.mem_equalizer_top_iff _).1 x.property) (γ, δ)⟩
+      invFun z := ⟨⇑z, (Subfunctor.mem_equalizer_top_iff _).2
+        (funext fun (g : Γ × Γ) ↦ CrossedCocycle.apply_mul z g.1 g.2)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  K.ofIso <| NatIso.ofComponents (fun B ↦ (i B).toIso) fun {X _} g ↦
+    ConcreteCategory.hom_ext _ _ fun x ↦ CrossedCocycle.ext fun γ ↦
       -- The subfunctor of the equalizer maps tuples entrywise by `P.map g`.
-      exact congrFun (congrArg Subtype.val (K.homEquiv_comp g f)) γ }
+      (CrossedCocycle.map_apply (P.map g).hom (hφ g) (i X x) γ).symm
 
 /-- The cocycle that a morphism `f` classifies takes at `γ` the point classified by the `γ`-th
 injection, followed by the cofork map and by `f`. -/
@@ -255,11 +248,10 @@ theorem ι_π_comp_corepresentableByCoequalizer_homEquiv_symm {B : C}
     (z : CrossedCocycle (φ B)) (γ : Γ) :
     Sigma.ι (fun _ : Γ ↦ A) γ ≫ coequalizer.π _ _ ≫
         (corepresentableByCoequalizer P φ hφ e).homEquiv.symm z =
-      e.homEquiv.symm (z γ) := by
-  rw [Equiv.eq_symm_apply]
-  -- The points of `crossedCocycleFunctor P φ hφ` at `B` are the crossed cocycles of `φ B`.
-  exact (corepresentableByCoequalizer_homEquiv_apply P φ hφ e _ γ).symm.trans
-    (congrArg (fun w : CrossedCocycle (φ B) ↦ w γ) (Equiv.apply_symm_apply _ z))
+      e.homEquiv.symm (z γ) :=
+  inj_π_comp_corepresentableByCofork_homEquiv_symm P φ hφ e _ _ _ (coproductIsCoproduct _)
+    (κ := Cofork.ofπ (coequalizer.π _ _) (coequalizer.condition _ _))
+    (coequalizerIsCoequalizer _ _) z γ
 
 /-- The universal crossed cocycle with values in `P` at the coequalizer: the cocycle that the
 identity classifies. -/
