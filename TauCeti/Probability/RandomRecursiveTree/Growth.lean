@@ -375,7 +375,7 @@ private theorem map_frestrictLe_apply_singleton (μ : Measure History) (g : Hist
 /-- The composition-product of a prefix law with the growth kernel, on a singleton. -/
 private theorem compProd_growthKernel_apply_singleton
     (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i) (hθ₁ : -1 < θ)
-    (μ : Measure History) [IsFiniteMeasure μ] (g : History) (n : ℕ) :
+    (μ : Measure History) (g : History) (n : ℕ) :
     (μ.map (frestrictLe n) ⊗ₘ growthKernel hc hθ₁ n) {(frestrictLe n g, g (n + 1))} =
       μ (stem (n + 1) g) * ENNReal.ofReal (g.chance α θ (n + 1) (g (n + 1))) := by
   rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod (measurableSet_singleton _)
