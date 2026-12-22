@@ -27,8 +27,8 @@ subdiagonal entry is nonzero, `TauCeti.symmJacobi a b` is a classical Jacobi mat
 eigenvalues are simple, so the decreasingly ordered spectrum `TauCeti.jacobiEigenvalues a b` is
 strictly antitone, and every eigenvector has nonzero first coordinate.
 
-For the sequence-indexed, not necessarily symmetric tridiagonal construction, see
-`TauCeti.jacobiMatrix` in `TauCeti.RingTheory.Polynomial.ThreeTermRecurrence`.
+See `TauCeti.LinearAlgebra.Matrix.SymmJacobi` for the matrix, its entries, trace and Krylov
+determinant, and `TauCeti.RingTheory.Polynomial.ThreeTermRecurrence` for `TauCeti.jacobiMatrix`.
 
 The spectral weights `q k = (v k 0) ^ 2` — the squared first coordinates of unit eigenvectors for
 the ordered eigenvalues `λ k` — are independent of eigenvector sign choices and sum to `1`. We
@@ -39,21 +39,14 @@ there.
 
 ## Main definitions
 
-* `TauCeti.symmJacobi`: the symmetric tridiagonal matrix with diagonal `a` and subdiagonal `b`.
-* `TauCeti.jacobiKrylovMatrix`: the `(n + 1) × (n + 1)` matrix with columns `(J ^ m) · 0`.
 * `TauCeti.jacobiEigenvalues`: the decreasingly ordered eigenvalues of a real Jacobi matrix,
   indexed directly by `Fin (n + 1)`.
 * `TauCeti.jacobiSpectralWeight`: the canonical spectral weights of a real Jacobi matrix.
 
 ## Main results
 
-* `TauCeti.trace_symmJacobi_sq`:
-  `((symmJacobi a b) ^ 2).trace = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`.
-* `TauCeti.symmJacobi_apply`, `TauCeti.jacobiEigenvalues_apply`,
-  `TauCeti.charpoly_symmJacobi`, and `TauCeti.exists_mulVec_eq_smul_jacobiEigenvalues`:
-  entrywise and spectral descriptions of the Jacobi matrix.
-* `TauCeti.det_jacobiKrylovMatrix`: the Krylov matrix is upper triangular with determinant
-  `∏ j : Fin n, b j ^ (n - j.val)`.
+* `TauCeti.jacobiEigenvalues_apply`, `TauCeti.charpoly_symmJacobi`, and
+  `TauCeti.exists_mulVec_eq_smul_jacobiEigenvalues`: spectral descriptions of the Jacobi matrix.
 * `TauCeti.strictAnti_jacobiEigenvalues`: a real Jacobi matrix with nonzero subdiagonal entries
   has strictly decreasing eigenvalues.
 * `TauCeti.jacobiSpectralWeight_eq_sq_eigenvector`: on the nonvanishing-subdiagonal locus, the

@@ -24,6 +24,14 @@ first-coordinate properties of its eigenvectors over a domain.
 * `TauCeti.trace_symmJacobi_sq`: the trace of the square in terms of the entries.
 * `TauCeti.apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul`: a nonzero eigenvector has nonzero
   first coordinate when the subdiagonal is nonzero.
+
+This module extracts and adapts the formalization from
+[TauCetiProject/TauCeti#43456](https://github.com/TauCetiProject/TauCeti/pull/43456).
+
+## References
+
+* I. Dumitriu, A. Edelman, *Matrix models for beta ensembles*, J. Math. Phys. 43 (2002),
+  5830–5847.
 -/
 
 public section
