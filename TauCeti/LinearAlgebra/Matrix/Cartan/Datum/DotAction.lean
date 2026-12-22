@@ -85,10 +85,14 @@ theorem coweight_dotReflection_self (i : ι) (μ : X) :
   simp only [smul_eq_mul]
   ring
 
-/-- `sᵢ ∘ μ = μ` when `⟨μ, hᵢ⟩ = -1`. -/
-theorem dotReflection_eq_self {i : ι} {μ : X} (h : D.coweight μ i = -1) :
-    D.dotReflection i μ = μ := by
-  rw [dotReflection_apply, h, neg_add_cancel, zero_smul, sub_zero]
+/-- `sᵢ ∘ μ = μ` exactly when `⟨μ, hᵢ⟩ = -1`. -/
+theorem dotReflection_eq_self_iff {i : ι} {μ : X} :
+    D.dotReflection i μ = μ ↔ D.coweight μ i = -1 := by
+  refine ⟨fun h => ?_, fun h => by
+    rw [dotReflection_apply, h, neg_add_cancel, zero_smul, sub_zero]⟩
+  have h' := D.coweight_dotReflection_self i μ
+  rw [h] at h'
+  omega
 
 /-- The functional `(μ, n) ↦ ⟨μ, hᵢ⟩ + n` on `X × ℤ`. -/
 private def extCoroot (i : ι) : Dual ℤ (X × ℤ) :=
@@ -169,7 +173,8 @@ theorem dotAction_eq_weightAction_add_sub {ρ : X} (hρ : ∀ i, D.coweight ρ i
   have h : D.dotAction w (-ρ) = -ρ := by
     induction w using D.weylCoxeterSystem.simple_induction with
     | simple i =>
-      rw [dotAction_weylCoxeterSystem_simple, D.dotReflection_eq_self (by rw [coweight_neg, hρ])]
+      rw [dotAction_weylCoxeterSystem_simple,
+        D.dotReflection_eq_self_iff.mpr (by rw [coweight_neg, hρ])]
     | one => simp
     | mul u v hu hv => rw [map_mul, Equiv.Perm.mul_apply, hv, hu]
   rw [← sub_neg_eq_add μ ρ, ← dotAction_sub_dotAction, h]

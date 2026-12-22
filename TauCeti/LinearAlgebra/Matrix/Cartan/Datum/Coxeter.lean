@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
+import TauCeti.GroupTheory.Coxeter.DescentMap
 import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
@@ -276,8 +277,7 @@ theorem weylCoxeterEquiv_simple (i : ι) :
 theorem isRightDescent_weylCoxeterEquiv (w : D.coxeterMatrix.Group) (i : ι) :
     D.weylCoxeterSystem.IsRightDescent (D.weylCoxeterEquiv w) i ↔
       D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by
-  rw [CoxeterSystem.IsRightDescent, CoxeterSystem.IsRightDescent, weylCoxeterSystem_def,
-    CoxeterSystem.map_simple, ← map_mul, CoxeterSystem.length_map, CoxeterSystem.length_map]
+  rw [weylCoxeterSystem_def, CoxeterSystem.isRightDescent_map]
 
 /-- **The order of `sᵢ sⱼ` is `mᵢⱼ`**: `2, 3, 4, 6` for a Cartan product `aᵢⱼ aⱼᵢ = 0, 1, 2, 3`,
 and infinite when it is at least `4`. -/
