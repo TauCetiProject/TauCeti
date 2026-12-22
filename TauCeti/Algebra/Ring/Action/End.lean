@@ -20,8 +20,8 @@ acts faithfully by `R`-algebra maps, the action is already determined by where i
 
 ## Main results
 
-* `MulSemiringAction.mapAlgEnd` transports an action through a functorial construction on
-  ring endomorphisms that fixes the scalars in the target algebra.
+* `TauCeti.MulSemiringAction.mapAlgEnd` transports an action through a functorial construction
+  on ring endomorphisms when the transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
 * `TauCeti.MulSemiringAction.ker_toRingAut_eq_bot`: a faithful action is a faithful
@@ -34,7 +34,7 @@ acts faithfully by `R`-algebra maps, the action is already determined by where i
 
 public section
 
-namespace MulSemiringAction
+namespace TauCeti.MulSemiringAction
 
 variable {O A B : Type*} [Semiring O] [CommSemiring A] [Semiring B] [Algebra A B]
 
@@ -44,9 +44,10 @@ def mapAlgEnd (G : Type*) [Monoid G] [MulSemiringAction G O]
     (f : (O →+* O) → (B →+* B))
     (hid : f (RingHom.id O) = RingHom.id B)
     (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
-    (hscalar : ∀ g a, f g (algebraMap A B a) = algebraMap A B a) :
+    (hscalar : ∀ (g : G) a,
+      f (MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a) :
     G →* (B →ₐ[A] B) where
-  toFun g := { f (MulSemiringAction.toRingHom G O g) with commutes' := hscalar _ }
+  toFun g := { f (MulSemiringAction.toRingHom G O g) with commutes' := hscalar g }
   map_one' := by
     have h : MulSemiringAction.toRingHom G O 1 = RingHom.id O := RingHom.ext (one_smul G)
     ext x
@@ -63,13 +64,11 @@ theorem mapAlgEnd_apply_apply (G : Type*) [Monoid G] [MulSemiringAction G O]
     (f : (O →+* O) → (B →+* B))
     (hid : f (RingHom.id O) = RingHom.id B)
     (hcomp : ∀ g k, f (g.comp k) = (f g).comp (f k))
-    (hscalar : ∀ g a, f g (algebraMap A B a) = algebraMap A B a) (g : G) (x : B) :
+    (hscalar : ∀ (g : G) a,
+      f (MulSemiringAction.toRingHom G O g) (algebraMap A B a) = algebraMap A B a)
+    (g : G) (x : B) :
     mapAlgEnd G f hid hcomp hscalar g x = f (MulSemiringAction.toRingHom G O g) x :=
   (rfl)
-
-end MulSemiringAction
-
-namespace TauCeti.MulSemiringAction
 
 variable {G : Type*} [Group G] {S : Type*} [Semiring S] [MulSemiringAction G S]
 
