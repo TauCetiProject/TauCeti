@@ -54,6 +54,8 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Equiv.componentEquiv_one`, `RootPairing.Equiv.componentEquiv_mul`: automorphisms
   permute the components by a group action, and `RootPairing.Equiv.componentEquiv_pow`: the
   permutation induced by a power is the corresponding power.
+* `RootPairing.componentOf_flip_eq_iff`, `RootPairing.supp_componentOf_flip`: the flipped pairing
+  has the same components.
 * `RootPairing.componentOf_eq_of_isIrreducible`: an irreducible root pairing has at most one
   component.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
@@ -133,6 +135,16 @@ theorem isOrthogonal_of_connectedComponentMk_comap_ne {V : Type*} {f : V → ι}
     exact h rfl
   refine h (SimpleGraph.ConnectedComponent.sound (SimpleGraph.Adj.reachable ?_))
   exact SimpleGraph.comap_adj.mpr (P.nonorthogonalGraph_adj.mpr ⟨hf.ne hne, huv⟩)
+
+/-- Two roots lie in the same component of the flipped pairing exactly when they lie in the same
+component. -/
+theorem componentOf_flip_eq_iff {i j : ι} :
+    P.flip.componentOf i = P.flip.componentOf j ↔ P.componentOf i = P.componentOf j := by
+  simp only [SimpleGraph.ConnectedComponent.eq, nonorthogonalGraph_flip]
+
+/-- The component of a root contains the same roots in the flipped pairing. -/
+theorem supp_componentOf_flip (i : ι) : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
+  Set.ext fun _ ↦ componentOf_flip_eq_iff
 
 /-- Roots in different irreducible components are orthogonal. -/
 theorem isOrthogonal_of_componentOf_ne {i j : ι} (h : P.componentOf i ≠ P.componentOf j) :
@@ -303,11 +315,9 @@ theorem mem_closure_coroot_inter_supp [P.IsRootSystem] {C : P.Component} {s : Se
     (hx : x ∈ AddSubmonoid.closure (P.coroot '' s)) (hxC : x ∈ P.corootComponentSpace C) :
     x ∈ AddSubmonoid.closure (P.coroot '' (s ∩ C.supp)) := by
   obtain ⟨i, rfl⟩ : ∃ i, P.componentOf i = C := C.exists_rep
-  have hsupp : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
-    congrArg (fun G : SimpleGraph ι ↦ (G.connectedComponentMk i).supp) P.nonorthogonalGraph_flip
-  rw [← hsupp]
+  rw [← supp_componentOf_flip]
   refine P.flip.mem_closure_root_inter_supp hx ?_
-  rwa [componentSpace_def, hsupp, flip_root, ← corootComponentSpace_def]
+  rwa [componentSpace_def, supp_componentOf_flip, flip_root, ← corootComponentSpace_def]
 
 /-- **Component spaces are invariant under every reflection.** The reflection at a root of the
 component preserves its span; the reflection at any other root fixes it pointwise. -/

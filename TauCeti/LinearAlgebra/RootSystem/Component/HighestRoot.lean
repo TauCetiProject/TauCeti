@@ -97,19 +97,12 @@ private theorem choose_exists_max_congr {s t : Set ι} [Nonempty s] [Nonempty t]
   subst h
   rfl
 
-omit [CharZero R] [Finite ι] in
-/-- Two roots lie in the same component of the flipped pairing exactly when they lie in the same
-component. -/
-private theorem componentOf_flip_eq_iff {i j : ι} :
-    P.flip.componentOf i = P.flip.componentOf j ↔ P.componentOf i = P.componentOf j := by
-  simp only [SimpleGraph.ConnectedComponent.eq, nonorthogonalGraph_flip]
-
 /-- **The highest short root of a component is the highest root of the same component of the flipped
 pairing.** -/
 theorem componentHighestShortRoot_componentOf (i : ι) :
     b.componentHighestShortRoot (P.componentOf i) =
       b.flip.componentHighestRoot (P.flip.componentOf i) :=
-  choose_exists_max_congr (Set.ext fun _ ↦ componentOf_flip_eq_iff.symm) b.flip.height
+  choose_exists_max_congr (supp_componentOf_flip i).symm b.flip.height
 
 /-- The highest root of `C` is a root of `C`. -/
 @[simp]
@@ -219,10 +212,8 @@ theorem coroot_componentHighestShortRoot_sub_mem_closure {j : ι} (hj : P.compon
       AddSubmonoid.closure (P.coroot '' (b.support ∩ C.supp)) := by
   have := P.flip_isReduced
   induction C using SimpleGraph.ConnectedComponent.ind with | _ i
-  have hC : (P.flip.componentOf i).supp = (P.componentOf i).supp :=
-    Set.ext fun _ ↦ componentOf_flip_eq_iff
   have h := b.flip.root_componentHighestRoot_sub_mem_closure (componentOf_flip_eq_iff.mpr hj)
-  rwa [hC, flip_support, flip_root, ← componentHighestShortRoot_componentOf] at h
+  rwa [supp_componentOf_flip, flip_support, flip_root, ← componentHighestShortRoot_componentOf] at h
 
 /-- **Every root of `C` lies below the highest root of `C`**: for every root `α` of `C`, `θ_C - α`
 is a nonnegative integer combination of the simple roots. -/
