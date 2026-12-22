@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Holder.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.ExtChartAt.CompactSpace
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -30,10 +31,11 @@ Both directions compare the Riemannian distance with the norm distance of the mo
   Riemannian distance gives one on each piece.
 * The charts are locally Lipschitz for the Riemannian distance
   (`TauCeti.Manifold.locallyLipschitzOn_extChartAt`), and the relative interiors of the finitely
-  many pieces cover `M`. By a Lebesgue-number argument, two points at small distance have
-  coordinates in a common piece, whose distance is at most a constant times the Riemannian one. So
-  Hölder bounds on the pieces give a Hölder bound for the Riemannian distance between nearby
-  points, and the supremum norm controls distant ones.
+  many pieces cover `M`. So every point has a ball whose points have coordinates in one piece, at
+  distance at most a constant times the Riemannian one, and Hölder bounds on the pieces give
+  Hölder bounds for the Riemannian distance on these balls. As `M` is compact
+  (`TauCeti.CompactChartAtlas.compactSpace`), these local bounds combine into a global one
+  (`IsCompact.exists_holderOnWith_of_forall_holderOnWith_ball_inter`).
 
 ## Main definitions
 
@@ -49,9 +51,6 @@ Both directions compare the Riemannian distance with the norm distance of the mo
 
 * `TauCeti.CompactChartAtlas.lipschitzOnWith_chartSymmLipschitzConst`: the inverse chart of the
   atlas is Lipschitz on each piece with constant `chartSymmLipschitzConst`.
-* `TauCeti.CompactChartAtlas.compactSpace`: a manifold with a compact chart atlas is compact.
-* `TauCeti.CompactChartAtlas.exists_mem_piece_of_dist_lt`: points at small Riemannian distance have
-  coordinates in a common piece, at distance at most a constant times the Riemannian one.
 * `TauCeti.CompactChartAtlas.forall_memChartHolder_iff_memHolder`: a `C⁰` map is `α`-Hölder on the
   pieces of the atlas exactly when it is `α`-Hölder for the Riemannian distance.
 -/
@@ -64,17 +63,6 @@ open scoped Manifold NNReal Topology
 noncomputable section
 
 namespace TauCeti
-
-/-- A manifold with a compact chart atlas is compact: it is the union of the images of the finitely
-many compact pieces under the inverse charts. -/
-theorem CompactChartAtlas.compactSpace {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-    [TopologicalSpace M] [ChartedSpace H M] (A : CompactChartAtlas I M) : CompactSpace M := by
-  refine ⟨(isCompact_iUnion fun i ↦ (A.piece i).isCompact.image
-    (continuousOn_extChartAt_symm (A.center i)).domRestrict).of_isClosed_subset isClosed_univ
-      fun y _ ↦ ?_⟩
-  obtain ⟨i, hy, hyi⟩ := A.interior_cover y
-  exact mem_iUnion.2 ⟨i, _, interior_subset hyi, (extChartAt I (A.center i)).left_inv hy⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -105,45 +93,6 @@ theorem lipschitzOnWith_chartSymmLipschitzConst (i : A.ι) :
     LipschitzOnWith (A.chartSymmLipschitzConst i) (extChartAt I (A.center i)).symm
       (Subtype.val '' (A.piece i : Set (extChartAt I (A.center i)).target)) :=
   (A.exists_lipschitzOnWith_piece i).choose_spec
-
-/-- **Nearby points lie in a common piece.** For a compact chart atlas there are `δ > 0` and `L`
-such that two points at Riemannian distance less than `δ` have coordinates in a common piece of the
-atlas, at distance at most `L` times the Riemannian distance of the points. -/
-theorem exists_mem_piece_of_dist_lt :
-    ∃ δ L : ℝ≥0, 0 < δ ∧ ∀ x y : M, dist x y < δ → ∃ i, ∃ z ∈ A.piece i, ∃ w ∈ A.piece i,
-      (extChartAt I (A.center i)).symm z = x ∧ (extChartAt I (A.center i)).symm w = y ∧
-        dist z w ≤ L * dist x y := by
-  have := A.compactSpace
-  -- Each point has an open neighbourhood with coordinates in one piece, on which that chart is
-  -- Lipschitz.
-  have hloc (p : M) : ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ ∃ (i : A.ι) (K : ℝ≥0),
-      LipschitzOnWith K (extChartAt I (A.center i)) U ∧
-        ∀ y ∈ U, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
-          (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
-            (extChartAt I (A.center i)).target) ∈ A.piece i := by
-    obtain ⟨i, hp, hpi⟩ := A.interior_cover p
-    obtain ⟨K, t, ht, hK⟩ := Manifold.locallyLipschitzOn_extChartAt (A.center i) hp
-    rw [(isOpen_extChartAt_source (A.center i)).nhdsWithin_eq hp] at ht
-    obtain ⟨U, hU, hUo, hpU⟩ := mem_nhds_iff.1 (Filter.inter_mem ht
-      ((isOpen_setOf_extChartAt_mem (A.center i) isOpen_interior).mem_nhds ⟨hp, hpi⟩))
-    exact ⟨U, hUo, hpU, i, K, hK.mono fun _ hy ↦ (hU hy).1,
-      fun y hy ↦ (hU hy).2.imp fun _ h ↦ interior_subset h⟩
-  choose U hUo hpU i K hK hU using hloc
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hUo
-    fun p _ ↦ mem_iUnion.2 ⟨p, hpU p⟩
-  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric (c := fun p : t ↦ U p)
-    isCompact_univ (fun p ↦ hUo p) (by simpa only [iUnion_subtype, biUnion_eq_iUnion] using ht)
-  refine ⟨δ.toNNReal, t.sup K, Real.toNNReal_pos.2 hδ, fun x y hxy ↦ ?_⟩
-  rw [Real.coe_toNNReal δ hδ.le] at hxy
-  obtain ⟨p, hp⟩ := hball x (mem_univ x)
-  have hxU : x ∈ U p := hp (Metric.mem_ball_self hδ)
-  have hyU : y ∈ U p := hp (Metric.mem_ball'.2 hxy)
-  obtain ⟨hx, hxp⟩ := hU p x hxU
-  obtain ⟨hy, hyp⟩ := hU p y hyU
-  refine ⟨i p, _, hxp, _, hyp, (extChartAt I (A.center (i p))).left_inv hx,
-    (extChartAt I (A.center (i p))).left_inv hy, ((hK p).dist_le_mul x hxU y hyU).trans ?_⟩
-  gcongr
-  exact Finset.le_sup (f := K) p.property
 
 end Lipschitz
 
@@ -248,22 +197,37 @@ constant multiple of its atlas norm. -/
 private theorem exists_holderWith_mul_nnnorm (A : CompactChartAtlas I M) (α : ℝ≥0) (F : Type*)
     [NormedAddCommGroup F] [NormedSpace ℝ F] :
     ∃ C : ℝ≥0, ∀ f : A.CkHolderSpace 0 α F, HolderWith (C * ‖f‖₊) α f := by
-  obtain ⟨δ, L, hδ, hL⟩ := A.exists_mem_piece_of_dist_lt
-  refine ⟨L ^ (α : ℝ) + 2 * δ ^ (-(α : ℝ)), fun f ↦ holderOnWith_univ.1 ?_⟩
-  have h := HolderOnWith.of_dist_lt_of_dist_le (f := f) (s := univ) (r := α)
-    (K := ‖f‖₊ * L ^ (α : ℝ)) (D := 2 * ‖f‖₊) hδ (fun x _ y _ hxy ↦ ?_) fun x _ y _ ↦ ?_
-  · convert h using 1
-    ring
-  · obtain ⟨i, z, hz, w, hw, rfl, rfl, hzw⟩ := hL x y hxy
-    have hf := norm_chartIteratedFDeriv_sub_le f i hz hw
-    rw [ContMDiffMap.norm_chartIteratedFDeriv_zero_sub, coe_toContMDiffMap, ← dist_eq_norm] at hf
-    refine hf.trans ?_
-    rw [NNReal.coe_mul, NNReal.coe_rpow, mul_assoc, ← Real.mul_rpow L.coe_nonneg dist_nonneg,
-      coe_nnNorm]
-    gcongr
-  · refine (dist_le_norm_add_norm _ _).trans ?_
-    push_cast
-    linarith [norm_apply_le f x, norm_apply_le f y]
+  have := A.compactSpace
+  -- Each point has a ball whose points have coordinates in one piece, on which that chart is
+  -- Lipschitz.
+  have hloc (p : M) : ∃ ρ > 0, ∃ (i : A.ι) (K : ℝ≥0),
+      LipschitzOnWith K (extChartAt I (A.center i)) (Metric.ball p ρ) ∧
+        ∀ y ∈ Metric.ball p ρ, ∃ hy : y ∈ (extChartAt I (A.center i)).source,
+          (⟨extChartAt I (A.center i) y, (extChartAt I (A.center i)).map_source hy⟩ :
+            (extChartAt I (A.center i)).target) ∈ A.piece i := by
+    obtain ⟨i, hp, hpi⟩ := A.interior_cover p
+    obtain ⟨K, t, ht, hK⟩ := Manifold.locallyLipschitzOn_extChartAt (A.center i) hp
+    rw [(isOpen_extChartAt_source (A.center i)).nhdsWithin_eq hp] at ht
+    obtain ⟨ρ, hρ, hU⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem ht
+      ((isOpen_setOf_extChartAt_mem (A.center i) isOpen_interior).mem_nhds ⟨hp, hpi⟩))
+    exact ⟨ρ, hρ, i, K, hK.mono fun _ hy ↦ (hU hy).1,
+      fun y hy ↦ (hU hy).2.imp fun _ h ↦ interior_subset h⟩
+  choose ρ hρ i K hK hU using hloc
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_holderOnWith_of_forall_holderOnWith_ball_inter
+    (Y := F) (α := α) (fun p _ ↦ hρ p) fun p ↦ K p ^ (α : ℝ)
+  refine ⟨C, fun f ↦ holderOnWith_univ.1 (hC (fun x _ ↦ norm_apply_le f x) fun p _ ↦
+    HolderOnWith.of_dist_le fun x hx y hy ↦ ?_)⟩
+  obtain ⟨hxs, hxp⟩ := hU p x hx.1
+  obtain ⟨hys, hyp⟩ := hU p y hy.1
+  have hf := norm_chartIteratedFDeriv_sub_le f (i p) hxp hyp
+  rw [ContMDiffMap.norm_chartIteratedFDeriv_zero_sub, coe_toContMDiffMap,
+    (extChartAt I (A.center (i p))).left_inv hxs, (extChartAt I (A.center (i p))).left_inv hys,
+    ← dist_eq_norm] at hf
+  refine hf.trans ?_
+  rw [NNReal.coe_mul, NNReal.coe_rpow, coe_nnNorm, mul_comm ((K p : ℝ) ^ (α : ℝ)) ‖f‖, mul_assoc,
+    ← Real.mul_rpow (K p).coe_nonneg dist_nonneg]
+  gcongr
+  exact (hK p).dist_le_mul x hx.1 y hy.1
 
 /-- An element of the atlas Hölder space `C^{0,α}(M, F)` is `α`-Hölder for the Riemannian
 distance. -/
