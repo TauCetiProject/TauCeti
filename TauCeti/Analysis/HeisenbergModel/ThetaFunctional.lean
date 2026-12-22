@@ -163,6 +163,16 @@ theorem isThetaFunctional_evalCLM_zero [Subsingleton W] (ν : Measure (W ⧸ φ.
       HeisenbergDatum.Representation.zero_apply, evalCLM_apply, vacuum_apply_zero, norm_one,
       one_pow, integral_const, probReal_univ, one_smul]
 
+/-- On a trivial group, a theta functional for a probability measure on the quotient has modulus
+one at the vacuum vector. -/
+theorem IsThetaFunctional.norm_apply_vacuum [Subsingleton W] {ν : Measure (W ⧸ φ.range)}
+    [IsProbabilityMeasure ν] {θ : ReproducingModel β μ e →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional φ ν θ) : ‖θ vacuum‖ = 1 := by
+  have h := hθ.integral_norm_sq_eq_one
+  simp only [Subsingleton.elim (Quotient.out _) (0 : W), HeisenbergDatum.Representation.zero_apply,
+    integral_const, probReal_univ, one_smul] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
+
 namespace IsLatticeInvariant
 
 variable {ℓ ℓ' : ReproducingModel β μ e →L[ℂ] ℂ}
