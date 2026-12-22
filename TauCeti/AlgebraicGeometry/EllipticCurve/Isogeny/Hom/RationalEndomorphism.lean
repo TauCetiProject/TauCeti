@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Integrality
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
@@ -14,7 +14,7 @@ import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 The differential scalar embeds the endomorphism ring of an elliptic curve over `ℚ` into `ℚ`,
 and each scalar in its image is integral over the integers. Thus every endomorphism defined
 over `ℚ` is multiplication by a unique integer, including for curves with geometric complex
-multiplication.
+multiplication (`WeierstrassCurve.rat_intCastRingHom_bijective`).
 
 ## References
 
@@ -29,7 +29,7 @@ namespace WeierstrassCurve
 
 /-- Every endomorphism defined over `ℚ` of an elliptic curve over `ℚ` is multiplication by a
 unique integer. This includes curves with geometric complex multiplication. -/
-theorem intCast_hom_bijective (E : WeierstrassCurve ℚ) [E.IsElliptic] :
+theorem rat_intCastRingHom_bijective (E : WeierstrassCurve ℚ) [E.IsElliptic] :
     Function.Bijective (Int.castRingHom (Hom E.toAffine E.toAffine)) := by
   refine ⟨Int.cast_injective, fun f ↦ ?_⟩
   obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.mp (isIntegral_endDifferentialRingHom E f)
