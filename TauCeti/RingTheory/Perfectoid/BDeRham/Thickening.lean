@@ -160,15 +160,15 @@ theorem map_ker_fontaineThetaInvertP_ringEquiv (e : R ≃+* S) :
         (Localization.awayNatCastMap p (WittVector.map (PreTilt.map p e.toRingHom))) =
       RingHom.ker (fontaineThetaInvertP S p) := by
   refine le_antisymm (Ideal.map_le_iff_le_comap.mpr
-    (ker_fontaineThetaInvertP_le_comap (R := R) (S := S) p e.toRingHom)) fun x hx ↦ ?_
+    (ker_fontaineThetaInvertP_le_comap (R := R) (S := S) p e.toRingHom)) ?_
   have h : (Localization.awayNatCastMap p (WittVector.map (p := p)
       (PreTilt.map p e.toRingHom))).comp (Localization.awayNatCastMap p
         (WittVector.map (p := p) (PreTilt.map p e.symm.toRingHom))) = RingHom.id _ := by
     rw [← Localization.awayNatCastMap_comp, ← WittVector.map_comp, ← PreTilt.map_comp,
       RingEquiv.toRingHom_comp_symm_toRingHom, PreTilt.map_id, WittVector.map_id,
       Localization.awayNatCastMap_id]
-  rw [← RingHom.id_apply x, ← h, RingHom.comp_apply]
-  exact mem_map_of_mem _ (ker_fontaineThetaInvertP_le_comap p e.symm.toRingHom hx)
+  exact (ker_fontaineThetaInvertP_le_comap p e.symm.toRingHom).trans
+    (Ideal.comap_le_map_of_inverse _ _ _ (RingHom.congr_fun h))
 
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :

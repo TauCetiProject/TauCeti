@@ -146,19 +146,15 @@ kernel of `θ` on `B_dR⁺(S)`. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap (e : R ≃+* S) {t : BDeRhamPlus R p}
     (ht : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) :
     RingHom.ker (fontaineThetaBDeRhamPlus S p) = span {bDeRhamPlusMap p e.toRingHom t} := by
-  refine le_antisymm (fun x hx ↦ ?_) (span_le.mpr (Set.singleton_subset_iff.mpr ?_))
-  · have hy : bDeRhamPlusMap p e.symm.toRingHom x ∈ span {t} := by
-      rw [← ht, RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap, RingHom.mem_ker.mp hx,
-        map_zero]
-    obtain ⟨c, hc⟩ := mem_span_singleton'.mp hy
-    have hx' : x = bDeRhamPlusMap p e.toRingHom (bDeRhamPlusMap p e.symm.toRingHom x) := by
-      rw [← RingHom.comp_apply, ← bDeRhamPlusMap_comp, RingEquiv.toRingHom_comp_symm_toRingHom,
-        bDeRhamPlusMap_id, RingHom.id_apply]
-    rw [hx', ← hc, map_mul]
-    exact mul_mem_left _ _ (mem_span_singleton_self _)
-  · have h0 : t ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) := ht ▸ mem_span_singleton_self t
-    rw [SetLike.mem_coe, RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap,
-      RingHom.mem_ker.mp h0, map_zero]
+  have hinv : Function.LeftInverse (bDeRhamPlusMap p e.toRingHom)
+      (bDeRhamPlusMap p e.symm.toRingHom) := fun x ↦ by
+    rw [← RingHom.comp_apply, ← bDeRhamPlusMap_comp, RingEquiv.toRingHom_comp_symm_toRingHom,
+      bDeRhamPlusMap_id, RingHom.id_apply]
+  rw [← Set.image_singleton, ← map_span, ← ht]
+  refine le_antisymm (le_trans (fun x hx ↦ ?_) (comap_le_map_of_inverse _ _ _ hinv))
+    (map_le_iff_le_comap.mpr fun x hx ↦ ?_) <;>
+  rw [mem_comap, RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap,
+    RingHom.mem_ker.mp hx, map_zero]
 
 section BDeRhamMap
 

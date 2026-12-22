@@ -89,45 +89,17 @@ theorem mem_bDeRhamFil_iff {n : ℤ} {x : BDeRham R p} :
           ((ht.unit ^ n : (BDeRham R p)ˣ) : BDeRham R p) = x := by
   simp only [bDeRhamFil, Submodule.mem_span_singleton, Algebra.smul_def]
 
-/-- If `t` and `t'` generate the same ideal of `BDeRhamPlus R p`, then every integer power of
-`t / t'` in `BDeRham R p` comes from `BDeRhamPlus R p`. -/
-private theorem exists_val_zpow_eq_algebraMap {t' : BDeRhamPlus R p}
-    (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
-    (h : span {t} = span {t'}) (n : ℤ) :
-    ∃ e : BDeRhamPlus R p, (((ht.unit * ht'.unit⁻¹) ^ n : (BDeRham R p)ˣ) : BDeRham R p) =
-      algebraMap (BDeRhamPlus R p) (BDeRham R p) e := by
-  obtain ⟨c, hc⟩ := mem_span_singleton'.mp (h ▸ mem_span_singleton_self t : t ∈ span {t'})
-  obtain ⟨d, hd⟩ := mem_span_singleton'.mp (h.symm ▸ mem_span_singleton_self t' : t' ∈ span {t})
-  have hw : ((ht.unit * ht'.unit⁻¹ : (BDeRham R p)ˣ) : BDeRham R p) =
-      algebraMap (BDeRhamPlus R p) (BDeRham R p) c := by
-    rw [Units.val_mul, IsUnit.unit_spec, ← hc, map_mul, mul_assoc,
-      ht'.mul_val_inv, mul_one]
-  have hw' : (((ht.unit * ht'.unit⁻¹)⁻¹ : (BDeRham R p)ˣ) : BDeRham R p) =
-      algebraMap (BDeRhamPlus R p) (BDeRham R p) d := by
-    rw [mul_inv_rev, inv_inv, Units.val_mul, IsUnit.unit_spec, ← hd, map_mul, mul_assoc,
-      ht.mul_val_inv, mul_one]
-  cases n with
-  | ofNat m =>
-    exact ⟨c ^ m, by rw [Int.ofNat_eq_natCast, zpow_natCast, Units.val_pow_eq_pow_val, hw, map_pow]⟩
-  | negSucc m =>
-    exact ⟨d ^ (m + 1), by rw [zpow_negSucc, ← inv_pow, Units.val_pow_eq_pow_val, hw', map_pow]⟩
-
-private theorem bDeRhamFil_le_of_span_eq {t' : BDeRhamPlus R p}
-    (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
-    (h : span {t} = span {t'}) (n : ℤ) : bDeRhamFil ht n ≤ bDeRhamFil ht' n := by
-  intro x hx
-  obtain ⟨y, rfl⟩ := (mem_bDeRhamFil_iff ht).mp hx
-  obtain ⟨e, he⟩ := exists_val_zpow_eq_algebraMap ht ht' h n
-  refine (mem_bDeRhamFil_iff ht').mpr ⟨y * e, ?_⟩
-  conv_rhs => rw [← inv_mul_cancel_right ht.unit ht'.unit]
-  rw [mul_zpow, Units.val_mul, he, map_mul, mul_assoc]
-
 /-- Elements `t` and `t'` that generate the same ideal define the same filtration on
 `BDeRham R p`. -/
 theorem bDeRhamFil_eq_of_span_eq {t' : BDeRhamPlus R p}
     (ht' : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t'))
-    (h : span {t} = span {t'}) (n : ℤ) : bDeRhamFil ht n = bDeRhamFil ht' n :=
-  le_antisymm (bDeRhamFil_le_of_span_eq ht ht' h n) (bDeRhamFil_le_of_span_eq ht' ht h.symm n)
+    (h : span {t} = span {t'}) (n : ℤ) : bDeRhamFil ht n = bDeRhamFil ht' n := by
+  let φ := Units.map
+    (Submodule.spanSingleton (BDeRhamPlus R p) (A := BDeRham R p)).toMonoidHom
+  have hφ : φ ht.unit = φ ht'.unit := Units.ext <| by
+    simpa [φ, Submodule.map_span, Set.image_singleton] using
+      congrArg (Submodule.map (Algebra.linearMap (BDeRhamPlus R p) (BDeRham R p))) h
+  simpa [φ, bDeRhamFil, ← map_zpow] using congrArg (fun u ↦ Units.val (u ^ n)) hφ
 
 /-- Associated elements `t` and `t'` define the same filtration on `BDeRham R p`. -/
 theorem bDeRhamFil_eq_of_associated {t' : BDeRhamPlus R p}

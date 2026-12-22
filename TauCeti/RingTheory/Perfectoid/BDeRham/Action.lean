@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Localization.Action
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
@@ -124,23 +125,22 @@ theorem map_ker_fontaineThetaInvertP_toRingHom (g : G) :
 
 variable (G R) in
 /-- A group acting on `R` by ring automorphisms maps to the ring endomorphisms of
-`B_dR = BDeRham R p`: `g` goes to the map `bDeRhamMap p g` induced by `g`. -/
-noncomputable def bDeRhamMapMonoidHom : G →* (BDeRham R p →+* BDeRham R p) where
-  toFun g := bDeRhamMap p (MulSemiringAction.toRingHom G R g)
-    (map_ker_fontaineThetaInvertP_toRingHom p g)
-  map_one' := IsLocalization.ringHom_ext (bDeRhamSubmonoid R p) <| RingHom.ext fun x ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, bDeRhamMap_algebraMap, ← BDeRhamPlus.smul_def,
-      one_smul, RingHom.one_def, RingHom.id_apply]
-  map_mul' g h := IsLocalization.ringHom_ext (bDeRhamSubmonoid R p) <| RingHom.ext fun x ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.mul_def, RingHom.comp_apply,
-      bDeRhamMap_algebraMap, bDeRhamMap_algebraMap, bDeRhamMap_algebraMap,
-      ← BDeRhamPlus.smul_def, ← BDeRhamPlus.smul_def, ← BDeRhamPlus.smul_def, mul_smul]
+`B_dR = BDeRham R p`, extending its action on `B_dR⁺` to the localization `B_dR`
+(`TauCeti.IsLocalization.localizationRingEnd`): `g` goes to the map `bDeRhamMap p g` induced
+by `g` (`bDeRhamMapMonoidHom_apply`). -/
+noncomputable def bDeRhamMapMonoidHom : G →* (BDeRham R p →+* BDeRham R p) :=
+  IsLocalization.localizationRingEnd (S := bDeRhamSubmonoid R p) (BDeRham R p) fun g s ↦
+    IsLocalization.map_units (M := bDeRhamSubmonoid R p) (BDeRham R p)
+      ⟨_, bDeRhamSubmonoid_le_comap_bDeRhamPlusMap p _
+        (map_ker_fontaineThetaInvertP_toRingHom p g) s.property⟩
 
 @[simp]
 theorem bDeRhamMapMonoidHom_apply (g : G) :
     bDeRhamMapMonoidHom p G R g = bDeRhamMap p (MulSemiringAction.toRingHom G R g)
       (map_ker_fontaineThetaInvertP_toRingHom p g) :=
-  (rfl)
+  IsLocalization.ringHom_ext (bDeRhamSubmonoid R p) <| RingHom.ext fun x ↦
+    (IsLocalization.localizationRingEnd_algebraMap _ _ g x).trans
+      (bDeRhamMap_algebraMap p _ _ x).symm
 
 /-- A group acting on `R` by ring automorphisms acts on `B_dR = BDeRham R p` by ring
 endomorphisms: `g` acts by the map `bDeRhamMap p g` induced by `g`. -/
@@ -150,14 +150,14 @@ noncomputable instance _root_.BDeRham.instMulSemiringAction : MulSemiringAction 
 theorem _root_.BDeRham.smul_def (g : G) (x : BDeRham R p) :
     g • x = bDeRhamMap p (MulSemiringAction.toRingHom G R g)
       (map_ker_fontaineThetaInvertP_toRingHom p g) x :=
-  (rfl)
+  RingHom.congr_fun (bDeRhamMapMonoidHom_apply p g) x
 
 /-- The map `B_dR⁺ → B_dR` is equivariant. -/
 @[simp]
 theorem _root_.BDeRham.smul_algebraMap_eq_algebraMap_smul (g : G) (x : BDeRhamPlus R p) :
     g • algebraMap (BDeRhamPlus R p) (BDeRham R p) x =
       algebraMap (BDeRhamPlus R p) (BDeRham R p) (g • x) :=
-  bDeRhamMap_algebraMap p _ _ x
+  IsLocalization.localizationRingEnd_algebraMap _ _ g x
 
 /-- `G` carries a generator `t` of the kernel of `θ` on `B_dR⁺` to a generator. -/
 theorem ker_fontaineThetaBDeRhamPlus_eq_span_smul {t : BDeRhamPlus R p}
@@ -179,7 +179,7 @@ theorem smul_mem_bDeRhamFil {t : BDeRhamPlus R p}
     (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
     (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g : G) {n : ℤ}
     {x : BDeRham R p} (hx : x ∈ bDeRhamFil ht n) : g • x ∈ bDeRhamFil ht n :=
-  bDeRhamMap_mem_bDeRhamFil p _ _ ht ht
+  BDeRham.smul_def p g x ▸ bDeRhamMap_mem_bDeRhamFil p _ _ ht ht
     ((ker_fontaineThetaBDeRhamPlus_eq_span_smul p hker g).symm.trans hker) hx
 
 end Group
