@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Lie.Orthogonal.Split
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Complex.Basic
 
+import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
+
 /-!
 # Checks: `𝔰𝔩_n(ℝ)` and `𝔰𝔬(2, 3)` are split; standard `𝔞` in `𝔰𝔩_n(ℂ)`, `𝔰𝔬(2, 4)` are not Cartan
 
@@ -40,7 +42,7 @@ namespace TauCeti.Examples.RestrictedRootSplit
 example (r : ℕ) :
     (specialLinearDiagonalCartan r ℝ).IsCartanSubalgebra :=
   (LieEquiv.IsMaximalAbelianInP.isCartanSubalgebra_iff
-    (isCartanInvolution_specialLinearNegTranspose r)
+    SpecialLinear.isCartanInvolution_cartanInvolution
     (by rw [specialLinearDiagonalCartan_toSubmodule]
         exact isMaximalAbelianInP_specialLinearDiagonal)).mpr
     (by rw [specialLinearDiagonalCartan_toSubmodule]

@@ -307,7 +307,7 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_const (omega : Symplect
   have h : LipschitzWith K (fun p : ℝ × V ↦
       ((1 : ℝ), omega.hamiltonianVectorField H p.2)) := by
     simpa only [max_eq_right hK, Function.comp_apply, mul_one] using
-      (LipschitzWith.const (α := ℝ × V) (1 : ℝ)).prodMk
+      (LipschitzWith.const (X := ℝ × V) (1 : ℝ)).prodMk
         (hX.comp LipschitzWith.prod_snd)
   convert h using 1
   funext ⟨t, x⟩
