@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.SumCongr
+import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount.CutPairs
 
@@ -304,6 +305,18 @@ noncomputable def minimalCosetRepProdFinSumPermEquiv (k l : ℕ) :
       (MulEquiv.subgroupCongr
         (permCoxeterSystem_parabolic_blockParabolicSet k l).symm)).toEquiv).trans
     ((permCoxeterSystem (k + l)).minimalCosetRepProdParabolicEquiv (blockParabolicSet k l))
+
+/-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
+equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
+theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
+    Nat.card {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u} =
+      (k + l).choose k := by
+  have h := Nat.card_congr (minimalCosetRepProdFinSumPermEquiv k l)
+  simp only [Nat.card_prod, Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_perm,
+    Fintype.card_fin] at h
+  apply Nat.eq_of_mul_eq_mul_right (Nat.mul_pos k.factorial_pos l.factorial_pos)
+  rw [h, ← Nat.mul_assoc]
+  simpa using (Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right k l)).symm
 
 /-- `TauCeti.minimalCosetRepProdFinSumPermEquiv` multiplies the shuffle by the block sum. -/
 @[simp]

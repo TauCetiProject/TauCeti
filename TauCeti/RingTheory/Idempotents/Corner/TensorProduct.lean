@@ -47,11 +47,6 @@ theorem map_cornerValLinearMap_injective :
     Function.Injective (TensorProduct.map (R := R) he.cornerValLinearMap hf.cornerValLinearMap) :=
   Function.LeftInverse.injective (map_compressLinearMap_map_cornerValLinearMap he hf)
 
-end NonUnital
-
-variable [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-  {e : A} {f : B} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
-
 /-- Compressing an element `t` of `A ⊗ B` onto the corners of `e` and `f` and including it again
 gives `(e ⊗ f) t (e ⊗ f)`. -/
 theorem map_cornerValLinearMap_map_compressLinearMap (t : A ⊗[R] B) :
@@ -62,5 +57,7 @@ theorem map_cornerValLinearMap_map_compressLinearMap (t : A ⊗[R] B) :
   | tmul x y =>
     simp [val_compress, Algebra.TensorProduct.tmul_mul_tmul]
   | add s t hs ht => rw [map_add, map_add, hs, ht, mul_add, add_mul]
+
+end NonUnital
 
 end IsIdempotentElem

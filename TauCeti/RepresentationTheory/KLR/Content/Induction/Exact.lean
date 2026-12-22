@@ -117,11 +117,15 @@ private theorem val_val_sum_smul_shuffleVector
   rw [shuffleConcatMap_apply, ← IsIdempotentElem.InductionBimodule.coe_toIdeal, map_sum,
     Submodule.coe_sum, IsIdempotentElem.Corner.val_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
+  have habs := congrArg Subtype.val
+    ((isIdempotentElem_contentConcatIdempotent P n m β ν).mul_corner_val
+      (contentConcat P n m β ν (g u).unop))
+  simp only [IsIdempotentElem.Corner.val_mul, val_contentConcatIdempotent,
+    val_val_contentConcat] at habs
   rw [IsIdempotentElem.InductionBimodule.coe_toIdeal, ← op_unop (g u),
-    IsIdempotentElem.InductionBimodule.val_op_smul,
-    IsIdempotentElem.Corner.val_mul, val_val_shuffleVector, mul_assoc,
-    ← val_contentConcatIdempotent, ← IsIdempotentElem.Corner.val_mul,
-    IsIdempotentElem.mul_corner_val, val_val_contentConcat, unop_op]
+    IsIdempotentElem.InductionBimodule.val_op_smul, IsIdempotentElem.Corner.val_mul,
+    val_val_shuffleVector, unop_op]
+  simp only [mul_assoc, habs, val_val_contentConcat]
 
 variable (P β ν)
 variable (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →

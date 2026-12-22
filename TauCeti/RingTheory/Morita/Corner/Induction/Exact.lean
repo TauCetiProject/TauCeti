@@ -48,14 +48,6 @@ variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] {e : B} {he : IsIdemp
   {N N' N'' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N'] [Module A N']
   [AddCommGroup N''] [Module A N'']
 
-/-- The map induced by `g` is the map `Be ⊗_A g` of balanced tensor products. -/
-theorem coe_map (g : N →ₗ[A] N') :
-    ⇑(map he φ g) = TauCeti.BalancedTensorProduct.lTensor ℤ (he.InductionBimodule φ) g := by
-  funext x
-  induction x using induction_on with
-  | tmul b n => rw [map_tmul, tmul_def, tmul_def, TauCeti.BalancedTensorProduct.lTensor_tmul]
-  | add x y hx hy => rw [LinearMap.map_add, LinearMap.map_add, hx, hy]
-
 variable [Module.Projective Aᵐᵒᵖ (he.InductionBimodule φ)]
 
 /-- **Induction along a projective corner bimodule is exact.** If `Be` is a projective right
@@ -87,5 +79,10 @@ private theorem functor_preservesFiniteLimitsAndColimits :
 /-- If `Be` is a projective right `A`-module through `φ`, then induction is left exact. -/
 instance : Limits.PreservesFiniteLimits (functor.{u₁, u₂, v} he φ) :=
   functor_preservesFiniteLimitsAndColimits.1
+
+/-- If `Be` is a projective right `A`-module through `φ`, then induction is right exact
+at every source module universe. -/
+instance : Limits.PreservesFiniteColimits (functor.{u₁, u₂, v} he φ) :=
+  functor_preservesFiniteLimitsAndColimits.2
 
 end IsIdempotentElem.Induction

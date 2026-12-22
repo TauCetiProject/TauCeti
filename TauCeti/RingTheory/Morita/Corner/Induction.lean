@@ -384,6 +384,14 @@ theorem map_tmul (g : N →ₗ[A] N') (b : B) (n : N) :
     map he φ g (tmul he φ b n) = tmul he φ b (g n) := by
   simp [map, smul_tmul]
 
+/-- The map induced by `g` is the map `Be ⊗_A g` of balanced tensor products. -/
+theorem coe_map (g : N →ₗ[A] N') :
+    ⇑(map he φ g) = TauCeti.BalancedTensorProduct.lTensor ℤ (he.InductionBimodule φ) g := by
+  funext x
+  induction x using induction_on with
+  | tmul b n => rw [map_tmul, tmul_def, tmul_def, TauCeti.BalancedTensorProduct.lTensor_tmul]
+  | add x y hx hy => rw [LinearMap.map_add, LinearMap.map_add, hx, hy]
+
 @[simp]
 theorem map_id : map he φ (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
   hom_ext fun n ↦ by simp
