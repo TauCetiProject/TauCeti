@@ -63,6 +63,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.infinitePi_preimage_comp_finVal`: over a countable alphabet, the mass of an event of the
+  first `m` coordinates of a sequence, as a sum over the words of length `m`.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
   `s` and taking those of an independent sample off `s` preserves `Measure.infinitePi P`.
 * `TauCeti.measurePreserving_finset_piecewise_infinitePi`: the same for a finite set of indices,
@@ -254,6 +256,21 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- Over a countable alphabet, an event of the first `m` coordinates of a sequence of independent
+letters of law `P` has the total mass of the words of length `m` in it, where a word `x` has mass
+`∏ i, P {x i}`. -/
+theorem infinitePi_preimage_comp_finVal {α : Type*} [Countable α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (P : Measure α) [IsProbabilityMeasure P] {m : ℕ}
+    (S : Set (Fin m → α)) :
+    Measure.infinitePi (fun _ : ℕ ↦ P) ((fun x (i : Fin m) ↦ x i) ⁻¹' S) =
+      ∑' x : S, ∏ i, P {x.val i} := by
+  have hS : MeasurableSet S := (Set.to_countable S).measurableSet
+  rw [(measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ P)
+      Fin.val_injective).measure_preimage hS.nullMeasurableSet, Measure.infinitePi_eq_pi,
+    ← Measure.tsum_indicator_apply_singleton _ _ hS]
+  simp only [Measure.pi_singleton]
+  exact (tsum_subtype S fun x ↦ ∏ i, P {x i}).symm
 
 /-- **Resampling the coordinates off a set preserves product measures.** For probability measures
 `P i` and a set `s` of indices, if `x` and `y` are independent with law `∏ i, P i`, then the

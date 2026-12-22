@@ -176,6 +176,17 @@ theorem truncate_succ (h : ℕ) (T : LocallyFiniteTree) :
       .node () (List.ofFn fun j : Fin T.rootDegree ↦ (T.child ((j : ℕ) + 1)).truncate h) := by
   rw [truncate]
 
+/-- The truncation at height `h + 1` of a finite plane tree is the root with the truncations at
+height `h` of its children. -/
+@[simp] theorem truncate_toLocallyFinite_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
+    (PlaneTree.node a ts).toLocallyFinite.truncate (h + 1) =
+      .node () (ts.map fun s ↦ s.toLocallyFinite.truncate h) := by
+  rw [truncate_succ]
+  congr 1
+  refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
+  rw [List.getElem_ofFn, List.getElem_map,
+    PlaneTree.child_toLocallyFinite_node a (by simpa using hi)]
+
 /-- The truncation at height `h` has the degrees of `T` at the addresses of length less than `h`,
 and no children elsewhere. -/
 @[simp] theorem degreeAt_truncate (h : ℕ) (T : LocallyFiniteTree) (u : List ℕ) :

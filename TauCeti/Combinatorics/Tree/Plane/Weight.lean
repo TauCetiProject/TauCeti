@@ -10,20 +10,21 @@ public import TauCeti.Combinatorics.Tree.Plane.Mirror
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.List.Permutation
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.Vervaat
 
 /-!
 # Product weights of plane trees
 
 The product weight of a plane tree multiplies a weight indexed by the number of children over
 all vertices. The partition function sums these weights over the unlabelled trees of a fixed
-size. The marked-tree form of the discrete Vervaat transform identifies the partition function
-multiplied by the tree size with a sum over degree words. Tilting the weights by `a * b ^ k`
-multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has weight one for the constant weight
-sequence one, whose partition function at positive size `n` is `catalan (n - 1)`. Mirroring
+size. Kemperman's formula `TauCeti.PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod` identifies
+the total weight of the forests of `r` trees with `n` vertices, multiplied by `n`, with `r` times a
+sum over degree words; for `r = 1` it computes the partition function. Tilting the weights by
+`a * b ^ k` multiplies `Z_n` by `a ^ n * b ^ (n - 1)`. Every tree has weight one for the constant
+weight sequence one, whose partition function at positive size `n` is `catalan (n - 1)`. Mirroring
 a tree permutes its degrees and so preserves every product weight.
 
 ## References
@@ -31,12 +32,16 @@ a tree permutes its degrees and so preserves every product weight.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), equations (2.3)–(2.5), p. 6, (4.1)–(4.3), p. 9,
   and the proof of Theorem 14.5, pp. 63–64.
+* J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
+  (6.14), p. 128: Kemperman's formula for forests.
 * I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.Weight`, theorems
   `BGW.PlaneTree.weight_node` and `BGW.PlaneTree.weight_mirror`: an earlier Lean formalization, in
   a W-type encoding of plane trees, of product weights, their node recursion and their invariance
   under mirroring (proved there by induction on the tree, here from the permutation of the
   degrees); and module `BGW.Tree.Tilting`, theorem
-  `BGW.PlaneTree.weight_tilt`, whose statement and proof `weight_tilt` follows.
+  `BGW.PlaneTree.weight_tilt`, whose statement and proof `weight_tilt` follows. Its module
+  `BGW.Tree.ForestCycle`, theorem `BGW.natCast_mul_forestWeight`, has the weighted formula for
+  forests; the proof here is not adapted from it.
 -/
 
 public section
@@ -140,9 +145,9 @@ theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
     _ = _ := by rw [card_planeTree_size hn]
 
 /-- Reindex a weighted sum over admissible degree lists as one over finite degree words. -/
-private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
-    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, (x.val.map w).prod) =
-      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
+private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (r n : ℕ) :
+    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + r = n}, (x.val.map w).prod) =
+      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + r = n}, ∏ i, w (x.val i) := by
   have hlist (x : Fin n → ℕ) :
       ((Equiv.vectorEquivFin ℕ n).symm x).val = List.ofFn x := by
     -- This pin has no `vectorEquivFin_symm_apply`; the inverse is definitionally `ofFn`.
@@ -150,19 +155,19 @@ private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : �
     rw [hvec]
     exact List.Vector.toList_ofFn x
   let toVector := (Equiv.vectorEquivFin ℕ n).symm.subtypeEquiv
-    (p := fun x => (∑ i, x i) + 1 = n) (q := fun x => x.val.sum + 1 = n)
+    (p := fun x => (∑ i, x i) + r = n) (q := fun x => x.val.sum + r = n)
     (fun x => by rw [hlist, List.sum_ofFn])
   let toList := Equiv.subtypeSubtypeEquivSubtypeInter
-    (fun x : List ℕ => x.length = n) (fun x => x.sum + 1 = n)
+    (fun x : List ℕ => x.length = n) (fun x => x.sum + r = n)
   let degreeWordEquiv := toVector.trans toList
-  have degreeWordEquiv_apply (x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}) :
+  have degreeWordEquiv_apply (x : {x : Fin n → ℕ // (∑ i, x i) + r = n}) :
       (degreeWordEquiv x).val = List.ofFn x.val := by
     calc
       _ = (toList (toVector x)).val :=
         congrArg Subtype.val (Equiv.trans_apply toVector toList x)
       _ = (toVector x).val.val :=
         Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe
-          (fun l : List ℕ => l.length = n) (fun l => l.sum + 1 = n) (toVector x)
+          (fun l : List ℕ => l.length = n) (fun l => l.sum + r = n) (toVector x)
       _ = List.ofFn x.val := by
         have hv : (toVector x).val = (Equiv.vectorEquivFin ℕ n).symm x.val := by
           rw [Equiv.subtypeEquiv_apply]
@@ -172,6 +177,64 @@ private theorem tsum_list_prod_eq_tsum_fin_prod (w : ℕ → ℝ≥0∞) (n : �
     Function.comp_apply] using
     (Equiv.tsum_eq degreeWordEquiv (fun x => (x.val.map w).prod))
 
+/-- A sum of product weights over words read off injectively from the elements satisfying `p`,
+grouped by the multiset of letters. -/
+private theorem tsum_prod_map_eq_tsum_natCard_mul {β : Type*} (w : ℕ → ℝ≥0∞) (p : β → Prop)
+    {g : β → List ℕ} (hg : Function.Injective g) :
+    ∑' b : {b // p b}, ((g b.val).map w).prod =
+      ∑' M : Multiset ℕ, Nat.card {b // p b ∧ (g b : Multiset ℕ) = M} * (M.map w).prod := by
+  rw [← tsum_fiberwise _ fun b : {b // p b} ↦ (g b.val : Multiset ℕ)]
+  refine tsum_congr fun M ↦ ?_
+  have hword (b : (fun b : {b // p b} ↦ (g b.val : Multiset ℕ)) ⁻¹' {M}) :
+      ((g b.val.val).map w).prod = (M.map w).prod := by
+    have hb : (g b.val.val : Multiset ℕ) = M := b.property
+    simpa using congrArg (fun N : Multiset ℕ ↦ (N.map w).prod) hb
+  -- There are finitely many orderings of `M`.
+  have hfin : Finite {x : List ℕ // (x : Multiset ℕ) = M} := by
+    induction M using Quotient.inductionOn with
+    | _ l =>
+      exact Finite.of_injective (β := {x // x ∈ l.permutations})
+        (fun x ↦ ⟨x.val, List.mem_permutations.2 (Multiset.coe_eq_coe.1 x.property)⟩)
+        fun x y hxy ↦ Subtype.ext (congrArg (·.val) hxy)
+  have : Finite {b // p b ∧ (g b : Multiset ℕ) = M} :=
+    Finite.of_injective (β := {x : List ℕ // (x : Multiset ℕ) = M})
+      (fun b ↦ ⟨g b.val, b.property.2⟩) fun b c hbc ↦
+        Subtype.ext (hg (congrArg Subtype.val hbc))
+  rw [tsum_congr hword, ENNReal.tsum_const, ← ENat.toENNReal_coe, ← ENat.card_eq_coe_natCard]
+  congr 2
+  exact ENat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p fun b ↦ (g b : Multiset ℕ) = M)
+
+end TauCeti.PlaneTree
+
+namespace TauCeti.PlaneForest
+
+/-- **Kemperman's formula with weights.** The total weight of the plane forests of `r` trees with
+`n` vertices, multiplied by `n`, is `r` times the total weight of the words `x` of length `n` with
+`(∑ i, x i) + r = n`, where a vertex with `k` children and a letter `k` both have weight `w k`
+(Pitman, (6.14)). It holds for arbitrary weights in `[0, ∞]`. For `n = 0` both sides
+vanish, and for `n < r` both sums are empty. -/
+theorem mul_tsum_prod_degrees_eq_mul_tsum_prod (w : ℕ → ℝ≥0∞) (r n : ℕ) :
+    (n : ℝ≥0∞) * ∑' f : {f : PlaneForest Unit // f.length = r ∧ f.size = n},
+        (f.val.degrees.map w).prod =
+      r * ∑' x : {x : Fin n → ℕ // (∑ i, x i) + r = n}, ∏ i, w (x.val i) := by
+  rw [← PlaneTree.tsum_list_prod_eq_tsum_fin_prod,
+    PlaneTree.tsum_prod_map_eq_tsum_natCard_mul w _ degrees_injective,
+    show (∑' x : {x : List ℕ // x.length = n ∧ x.sum + r = n}, (x.val.map w).prod) = _ from
+      PlaneTree.tsum_prod_map_eq_tsum_natCard_mul w _ Function.injective_id,
+    ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
+  refine tsum_congr fun M ↦ ?_
+  -- Being an ordering of `M` is invariant under rotation, so the unweighted count applies.
+  have hcard := mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
+    (fun x ↦ (x : Multiset ℕ) = M)
+    fun x i hx ↦ (Multiset.coe_eq_coe.2 (x.rotate_perm i)).trans hx
+  simp only [← and_assoc, id_eq] at hcard ⊢
+  rw [← mul_assoc, ← mul_assoc]
+  exact_mod_cast congrArg (fun k : ℕ ↦ (k : ℝ≥0∞) * (M.map w).prod) hcard
+
+end TauCeti.PlaneForest
+
+namespace TauCeti.PlaneTree
+
 /-- `(n : ℝ≥0∞) * partitionFunction w n` equals
 `∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i)`.
 When `n = 0`, the admissible degree-word subtype is empty. The conclusion applies to arbitrary
@@ -179,20 +242,20 @@ When `n = 0`, the admissible degree-word subtype is empty. The conclusion applie
 theorem mul_partitionFunction_eq_tsum_prod (w : ℕ → ℝ≥0∞) (n : ℕ) :
     (n : ℝ≥0∞) * partitionFunction w n =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) := by
-  calc
-    (n : ℝ≥0∞) * partitionFunction w n =
-        ∑' p : {t : PlaneTree Unit // t.size = n} × Fin n, p.1.val.weight w := by
-      rw [partitionFunction_def, tsum_prod', ← ENNReal.tsum_mul_left]
-      congr 1
-      funext t
-      rw [tsum_fintype]
-      simp [nsmul_eq_mul]
-    _ = ∑' x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n}, (x.val.map w).prod := by
-      simpa only [weight_def, markedTreeEquivRotatedDegrees_apply, List.map_rotate,
-        List.prod_rotate] using
-        (Equiv.tsum_eq (markedTreeEquivRotatedDegrees n)
-          (fun x : {x : List ℕ // x.length = n ∧ x.sum + 1 = n} => (x.val.map w).prod))
-    _ = ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, ∏ i, w (x.val i) :=
-      tsum_list_prod_eq_tsum_fin_prod w n
+  have h := PlaneForest.mul_tsum_prod_degrees_eq_mul_tsum_prod w 1 n
+  rw [Nat.cast_one, one_mul] at h
+  rw [← h, partitionFunction_def]
+  congr 1
+  -- A tree with `n` vertices is a forest of one tree with `n` vertices.
+  have hmem (t : {t : PlaneTree Unit // t.size = n}) :
+      [t.val].length = 1 ∧ PlaneForest.size [t.val] = n := by simp [t.property]
+  have hbij : Function.Bijective fun t : {t : PlaneTree Unit // t.size = n} ↦
+      (⟨[t.val], hmem t⟩ : {f : PlaneForest Unit // f.length = 1 ∧ f.size = n}) := by
+    refine ⟨fun t s hts ↦ by simpa [Subtype.ext_iff] using hts, fun ⟨f, hf, hn⟩ ↦ ?_⟩
+    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
+    exact ⟨⟨t, by simpa using hn⟩, rfl⟩
+  rw [← (Equiv.ofBijective _ hbij).tsum_eq]
+  exact tsum_congr fun t ↦ by
+    rw [Equiv.ofBijective_apply, PlaneForest.degrees_singleton, weight_def]
 
 end TauCeti.PlaneTree
