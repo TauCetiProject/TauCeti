@@ -28,6 +28,8 @@ modules preserves weight spaces (`SatisfiesWeightLaws.map_mem_piece`,
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.mem_piece_iff`: `M_μ` is the joint
   eigenspace of the toral binomials.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous_submodule`: every
+  `U_k`-submodule of a type-1 module is homogeneous.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.unique`: a `U_k`-module has at most one
   type-1 grading.
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isHomogeneous`: a `U_k`-linear map
@@ -98,6 +100,31 @@ theorem SatisfiesWeightLaws.mem_piece_iff {G : InternalGrading k M X}
   · by_contra hne
     obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D k hne
     exact hy (congrFun hν (y, c, n))
+
+/-- Every `U_k`-submodule of a type-1 module is homogeneous: it contains the weight components of
+its elements. -/
+theorem SatisfiesWeightLaws.isHomogeneous_submodule {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (N : Submodule (IntegralFormBaseChange D k) M) :
+    DirectSum.SetLike.IsHomogeneous G.piece N := by
+  classical
+  intro μ m hm
+  by_cases hμ : μ ∈ (DirectSum.decompose G.piece m).support
+  · refine Submodule.mem_of_sum_mem_iInf_eigenspace (N.restrictScalars k)
+      (f := fun t : Y × ℤ × ℕ => (DistribSMul.toLinearMap k M
+        (specializedToralBinomial D k t.1 t.2.1 t.2.2) : Module.End k M))
+      (g := fun ν t => algebraMap ℤ[T;T⁻¹] k
+        (signedLaurentQuantumBinomial (D.pairing ν t.1 + t.2.1) t.2.2))
+      (v := fun ν => (DirectSum.decompose G.piece m ν : M))
+      (fun t x hx => N.smul_mem _ hx) (fun ν _ ν' _ hν => ?_) (fun ν _ => ?_) ?_ hμ
+    · by_contra hne
+      obtain ⟨y, c, n, hy⟩ := exists_toralBinomial_eigenvalue_ne D k hne
+      exact hy (congrFun hν (y, c, n))
+    · exact (Submodule.mem_iInf _).mpr fun t => Module.End.mem_eigenspace_iff.mpr
+        (h.toralBinomial_smul (SetLike.coe_mem _) t.1 t.2.1 t.2.2)
+    · rw [DirectSum.sum_support_decompose]
+      exact hm
+  · rw [DFinsupp.notMem_support_iff.mp hμ]
+    exact N.zero_mem
 
 /-- A `U_k`-module carries at most one type-1 grading. -/
 theorem SatisfiesWeightLaws.unique {G H : InternalGrading k M X}
