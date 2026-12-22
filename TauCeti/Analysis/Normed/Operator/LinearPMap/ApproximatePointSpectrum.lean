@@ -47,6 +47,8 @@ open Filter Topology
 
 namespace LinearPMap
 
+section RCLike
+
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- The **approximate point spectrum** of a partial linear map `A`: the scalars `z` for which there
@@ -116,22 +118,32 @@ theorem approximatePointSpectrum_subset_spectrum : A.approximatePointSpectrum �
   simp only [Function.comp_def, hx', _root_.map_zero, norm_zero, tendsto_const_nhds_iff] at h
   exact one_ne_zero h
 
-/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x n` of its domain
-converge to `y` with `A (x n) - z • x n → 0`, then `y` lies in the domain and `A y = z • y`. -/
-theorem IsClosed.apply_eq_smul_of_tendsto (hA : A.IsClosed) {x : ℕ → A.domain} {y : E}
-    (hx : Tendsto (fun n ↦ (x n : E)) atTop (𝓝 y))
-    (hlim : Tendsto (fun n ↦ A (x n) - z • (x n : E)) atTop (𝓝 0)) :
+end RCLike
+
+section IsClosed
+
+variable {𝕜 E ι : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [ContinuousAdd E] [ContinuousConstSMul 𝕜 E] {A : E →ₗ.[𝕜] E} {z : 𝕜}
+  {l : Filter ι} [l.NeBot]
+
+/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x i` of its domain
+converge to `y` with `A (x i) - z • x i → 0`, then `y` lies in the domain and `A y = z • y`. -/
+theorem IsClosed.apply_eq_smul_of_tendsto (hA : A.IsClosed) {x : ι → A.domain} {y : E}
+    (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) :
     ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
-  have hAx : Tendsto (fun n ↦ A (x n)) atTop (𝓝 (z • y)) := by
+  have hAx : Tendsto (fun i ↦ A (x i)) l (𝓝 (z • y)) := by
     simpa using hlim.add (hx.const_smul z)
-  exact hA.mem_domain_of_tendsto (fun n ↦ (x n).property) hx hAx
+  exact hA.mem_domain_of_tendsto (fun i ↦ (x i).property) hx hAx
 
 /-- If `A` is closed and approximate eigenvectors for `z` converge to a nonzero vector, then `z` is
 an eigenvalue. -/
-theorem IsClosed.mem_pointSpectrum_of_tendsto (hA : A.IsClosed) {x : ℕ → A.domain} {y : E}
-    (hy : y ≠ 0) (hx : Tendsto (fun n ↦ (x n : E)) atTop (𝓝 y))
-    (hlim : Tendsto (fun n ↦ A (x n) - z • (x n : E)) atTop (𝓝 0)) : z ∈ A.pointSpectrum := by
+theorem IsClosed.mem_pointSpectrum_of_tendsto (hA : A.IsClosed) {x : ι → A.domain} {y : E}
+    (hy : y ≠ 0) (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) : z ∈ A.pointSpectrum := by
   obtain ⟨hyA, hAy⟩ := hA.apply_eq_smul_of_tendsto hx hlim
   exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyA⟩, hy, hAy⟩
+
+end IsClosed
 
 end LinearPMap
