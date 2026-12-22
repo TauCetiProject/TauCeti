@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Fintype.Fin
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.List.Prime
 import Mathlib.Data.Nat.Digits.Lemmas
@@ -49,6 +51,9 @@ how a table of `n` fields is packed in one natural number and read again.
   otherwise.
 * `Nat.div_pow_pow_mod_pow_div_pow_mod`: when the digits of `M` are split into blocks of `n`
   digits, digit `k < n` of block `i` is digit `n * i + k` of `M`.
+* `Nat.sumMapDigits`, `Nat.sumMapDigits_eq_sum`, `Nat.sumMapDigits_sum_mul_pow`: the sum of a
+  function of the lowest `N` digits of a number, in a form the kernel evaluates quickly, and its
+  value on a packed word `∑_k d k * b ^ k`.
 
 * `Nat.exists_length_eq_ofDigits_eq_of_le_two_mul_pow`: for `n ≥ 1`, every `z ≤ 2 b ^ n` is the
   value of a word of length `n` with digits at most `2b`.
@@ -341,6 +346,56 @@ theorem div_pow_pow_mod_pow_div_pow_mod (b M i : ℕ) {n k : ℕ} (hk : k < n) :
   -- the quotient by `b ^ k` modulo `b ^ (d + 1)`, and `b` divides `b ^ (d + 1)`.
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hk
   simp [pow_add, pow_mul, mul_assoc, Nat.mod_mul_right_div_self, Nat.div_div_eq_div_mul]
+
+/-! ### Summing a function of the digits -/
+
+/-- **A function of the lowest `N` base-`b` digits of `V`, summed.** `Nat.sumMapDigits b g V i N` is
+`∑_{k < N} g (i + k) (V / b ^ k % b)` (`Nat.sumMapDigits_eq_sum`): digit `k` of `V` is read with the
+label `i + k`. It peels off one digit at a time with `Nat.mod` and `Nat.div`, as a structural
+recursion on `N` written with these operations themselves, so that the kernel evaluates it in few
+reduction steps. -/
+@[expose]
+def sumMapDigits (b : ℕ) (g : ℕ → ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+  | _, _, 0 => 0
+  | V, i, N + 1 => Nat.add (g i (Nat.mod V b)) (sumMapDigits b g (Nat.div V b) (i + 1) N)
+
+@[simp]
+theorem sumMapDigits_zero (b : ℕ) (g : ℕ → ℕ → ℕ) (V i : ℕ) : sumMapDigits b g V i 0 = 0 := by
+  rw [sumMapDigits]
+
+theorem sumMapDigits_succ (b : ℕ) (g : ℕ → ℕ → ℕ) (V i N : ℕ) :
+    sumMapDigits b g V i (N + 1) = g i (V % b) + sumMapDigits b g (V / b) (i + 1) N := by
+  rw [sumMapDigits]
+  rfl
+
+/-- `Nat.sumMapDigits b g V i N` is the sum of `g (i + k)` of the base-`b` digit `k` of `V`, over
+`k < N`. -/
+theorem sumMapDigits_eq_sum (b : ℕ) (g : ℕ → ℕ → ℕ) (V i N : ℕ) :
+    sumMapDigits b g V i N = ∑ k ∈ Finset.range N, g (i + k) (V / b ^ k % b) := by
+  induction N generalizing V i with
+  | zero => simp
+  | succ N ih =>
+    rw [sumMapDigits_succ, ih, Finset.sum_range_succ', add_comm]
+    simp [Nat.div_div_eq_div_mul, pow_succ', add_assoc, add_comm 1]
+
+/-- **The digits of a packed word, summed.** If every `d k` is less than `b`, then the base-`b`
+digit `k` of `∑_k d k * b ^ k` is `d k`, so `Nat.sumMapDigits` applied to this word sums
+`g (i + k) (d k)`. -/
+theorem sumMapDigits_sum_mul_pow {b n : ℕ} (g : ℕ → ℕ → ℕ) (i : ℕ) {d : Fin n → ℕ}
+    (hd : ∀ k, d k < b) :
+    sumMapDigits b g (∑ k : Fin n, d k * b ^ (k : ℕ)) i n = ∑ k : Fin n, g (i + k) (d k) := by
+  induction n generalizing i with
+  | zero => simp
+  | succ n ih =>
+    have hb : 0 < b := (Nat.zero_le _).trans_lt (hd 0)
+    -- The word is its lowest digit `d 0` plus `b` times the word of the remaining digits.
+    have hsplit : ∑ k : Fin (n + 1), d k * b ^ (k : ℕ) =
+        d 0 + b * ∑ k : Fin n, d k.succ * b ^ (k : ℕ) := by
+      simp [Fin.sum_univ_succ, pow_succ', Finset.mul_sum, mul_left_comm]
+    rw [sumMapDigits_succ, hsplit, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hd 0),
+      Nat.add_mul_div_left _ _ hb, Nat.div_eq_of_lt (hd 0), zero_add,
+      ih (i + 1) fun k ↦ hd k.succ, Fin.sum_univ_succ]
+    simp [add_assoc, add_comm 1]
 
 -- The endpoint has a redundant most-significant-first representation [4, 0].
 example : ofDigits 2 (([4, 0] : List ℕ).reverse) = 2 * 2 ^ 2 := by decide
