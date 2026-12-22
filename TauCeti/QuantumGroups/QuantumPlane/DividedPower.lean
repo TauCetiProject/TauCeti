@@ -30,6 +30,11 @@ At `v = 1` the quantum plane is the polynomial ring `R[x, y]`, and the operators
 The case `v = 1` is not visible for the quantized enveloping algebra over a field, whose relations
 divide by `v - v⁻¹`.
 
+The construction generalizes the operators of `E` and `F` in
+`TauCeti/QuantumGroups/QuantumPlane/ModuleAlgebra.lean`, which act on the quantum plane over `ℂ`
+with quantum integers of the field as coefficients. Here the coefficients are the values of Laurent
+Gaussian binomials, over any commutative ring, and all divided powers are included.
+
 ## Main definitions
 
 * `TauCeti.QuantumPlane.dividedE`, `TauCeti.QuantumPlane.dividedF`: the operators.

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.QuantumGroups.QuantumPlane.Grading
 
 import Mathlib.Algebra.MvPolynomial.Coeff
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The quantum plane with parameter one
@@ -99,19 +100,13 @@ theorem map_equivMvPolynomial_homogeneousSubmodule (n : ℕ) :
   · rw [homogeneousSubmodule_eq_span, Submodule.map_span, Submodule.span_le]
     rintro _ ⟨_, ⟨⟨j, k⟩, rfl, rfl⟩, rfl⟩
     simpa using (isHomogeneous_X_pow (R := R) (1 : Fin 2) j).mul (isHomogeneous_X_pow 0 k)
-  · intro p hp
-    rw [p.as_sum]
-    refine Submodule.sum_mem _ fun d hd => ?_
-    have hdeg : d.degree = n := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hp (mem_support_iff.mp hd)
+  · refine MvPolynomial.homogeneousSubmodule_le_iff.mpr fun d hdeg => ?_
     obtain ⟨⟨j, k⟩, rfl⟩ := exponentEquiv.surjective d
     have hjk : j + k = n := by
       rw [← hdeg, Finsupp.degree_eq_sum]
       simp [exponentEquiv, add_comm]
-    rw [show ∀ c : R, monomial (exponentEquiv (j, k)) c = c • monomial (exponentEquiv (j, k)) 1 from
-      fun c => by rw [smul_monomial, smul_eq_mul, mul_one], monomial_exponentEquiv]
-    refine Submodule.smul_mem _ _ ⟨basis q (j, k), hjk ▸ basis_mem_homogeneousSubmodule q j k, ?_⟩
+    rw [monomial_exponentEquiv]
+    refine ⟨basis q (j, k), hjk ▸ basis_mem_homogeneousSubmodule q j k, ?_⟩
     simp
 
 end TauCeti.QuantumPlane
