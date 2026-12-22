@@ -34,6 +34,8 @@ even when the coroots do not span `Y`.
   in `A`.
 * `TauCeti.integralToralMap f`: the map of toral parts `e_y ↦ e_(f y)`, for an additive map `f`.
 * `TauCeti.ToralAtOne K Y R`: the quotient at `v = 1`.
+* `TauCeti.ToralAtOne.ofToral`, `TauCeti.ToralAtOne.lift`: the map from the toral part to the
+  quotient, and the universal property.
 * `TauCeti.ToralAtOne.binomial`: the image of `[e_y; c choose m]`.
 * `TauCeti.ToralAtOne.map`: the map of quotients attached to an additive map `Y → Z`.
 * `TauCeti.ToralAtOne.character`: the character attached to `s : Y → ℤ`.
@@ -42,6 +44,9 @@ even when the coroots do not span `Y`.
 ## Main results
 
 * `TauCeti.ToralAtOne.character_binomial`: the values of the characters.
+* `TauCeti.ToralAtOne.algHom_ext`: maps out of the quotient are determined on the toral part.
+* `TauCeti.ToralAtOne.map_id`, `TauCeti.ToralAtOne.map_comp`, `TauCeti.ToralAtOne.character_map`:
+  functoriality in the lattice.
 * `TauCeti.ToralAtOne.ext_character`: the characters separate the elements, for free `Y`.
 * `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`.
 
@@ -141,12 +146,10 @@ private theorem mapDomainAlgHom_mem (x : integralToralSubalgebra K Y) :
     rw [integralToralSubalgebra_def K Y]
     refine Algebra.adjoin_le ?_
     rintro _ (⟨y, rfl⟩ | ⟨⟨y, c, m⟩, rfl⟩)
-    · change AddMonoidAlgebra.mapDomainAlgHom K K f (AddMonoidAlgebra.single y 1) ∈
-        integralToralSubalgebra K Z
+    · rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
       simpa using single_mem_integralToralSubalgebra (f y)
-    · change AddMonoidAlgebra.mapDomainAlgHom K K f (groupAlgebraEval K y _) ∈
-        integralToralSubalgebra K Z
-      rw [← groupAlgebraEval_map]
+    · rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply,
+        ← groupAlgebraEval_map]
       exact groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (f y) c m
   exact h x.property
 
@@ -156,6 +159,10 @@ noncomputable def integralToralMap :
     integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] integralToralSubalgebra K Z :=
   (((AddMonoidAlgebra.mapDomainAlgHom K K f).restrictScalars ℤ[T;T⁻¹]).comp
     (integralToralSubalgebra K Y).val).codRestrict _ (mapDomainAlgHom_mem f)
+
+theorem coe_integralToralMap (x : integralToralSubalgebra K Y) :
+    (integralToralMap f x : AddMonoidAlgebra K Z) = AddMonoidAlgebra.mapDomainAlgHom K K f x :=
+  (rfl)
 
 @[simp] theorem integralToralMap_single (y : Y) :
     integralToralMap (K := K) f ⟨_, single_mem_integralToralSubalgebra y⟩ =
@@ -167,6 +174,25 @@ noncomputable def integralToralMap :
       ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ =
         ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (f y) c m⟩ :=
   Subtype.ext (groupAlgebraEval_map K f y _).symm
+
+@[simp] theorem integralToralMap_id :
+    integralToralMap (K := K) (AddMonoidHom.id Y) = AlgHom.id ℤ[T;T⁻¹] _ :=
+  AlgHom.ext fun x => Subtype.ext <| by
+    rw [coe_integralToralMap, AddMonoidAlgebra.mapDomainAlgHom_id, AlgHom.id_apply, AlgHom.id_apply]
+
+theorem integralToralMap_comp {W : Type*} [AddCommGroup W] (g : Z →+ W) :
+    integralToralMap (K := K) (g.comp f) = (integralToralMap g).comp (integralToralMap f) :=
+  AlgHom.ext fun x => Subtype.ext <| by
+    rw [AlgHom.comp_apply, coe_integralToralMap, coe_integralToralMap, coe_integralToralMap,
+      AddMonoidAlgebra.mapDomainAlgHom_comp, AlgHom.comp_apply]
+
+theorem integralToralCharacter_integralToralMap [FaithfulSMul ℤ[T;T⁻¹] K] (s : Z →+ ℤ)
+    (x : integralToralSubalgebra K Y) :
+    integralToralCharacter s (integralToralMap f x) = integralToralCharacter (s.comp f) x :=
+  FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K <| by
+    rw [algebraMap_integralToralCharacter, algebraMap_integralToralCharacter, coe_integralToralMap,
+      groupAlgebraCharacter, groupAlgebraCharacter, AddMonoidAlgebra.mapDomainAlgHom_comp,
+      AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply]
 
 end Map
 
@@ -185,21 +211,65 @@ namespace ToralAtOne
 
 variable {Y}
 
+variable {K} in
+/-- The map from the toral part of the integral form to its quotient at `v = 1`. -/
+noncomputable def ofToral : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] ToralAtOne K Y R :=
+  ((Ideal.Quotient.mkₐ R _).restrictScalars ℤ[T;T⁻¹]).comp Algebra.TensorProduct.includeRight
+
+variable {K} in
+@[simp] theorem ofToral_single (y : Y) :
+    ofToral R (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y) = 1 :=
+  Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨y, rfl⟩)
+
 /-- The image of the binomial `[e_y; c choose m]` in the quotient at `v = 1`. -/
 noncomputable def binomial (y : Y) (c : ℤ) (m : ℕ) : ToralAtOne K Y R :=
-  Ideal.Quotient.mk _ (1 ⊗ₜ
-    ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩)
+  ofToral R ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩
 
 theorem binomial_def (y : Y) (c : ℤ) (m : ℕ) :
-    binomial K R y c m = Ideal.Quotient.mk _ (1 ⊗ₜ
-      ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩) := (rfl)
+    binomial K R y c m = ofToral R
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ := (rfl)
 
 variable {R}
 
-theorem mk_single (y : Y) : (Ideal.Quotient.mk _ ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]]
-    (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y)) :
-      ToralAtOne K Y R) = 1 :=
-  Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨y, rfl⟩)
+section Lift
+
+variable {K} {B : Type*} [Ring B] [Algebra R B] [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] R B]
+
+/-- The `R`-linear extension of an algebra map out of the toral part of the integral form. -/
+private noncomputable def liftAux (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B) :
+    R ⊗[ℤ[T;T⁻¹]] integralToralSubalgebra K Y →ₐ[R] B :=
+  Algebra.TensorProduct.lift (Algebra.ofId R B) φ fun r t => by
+    rw [Algebra.ofId_apply]
+    exact Algebra.commutes r (φ t)
+
+private theorem liftAux_one_tmul (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
+    (t : integralToralSubalgebra K Y) : liftAux φ ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] t) = φ t := by
+  rw [liftAux, Algebra.TensorProduct.lift_tmul, map_one, one_mul]
+
+/-- The universal property of the quotient at `v = 1`: an algebra map `φ` out of the toral part of
+the integral form with `φ(e_y) = 1` for all `y` extends to the quotient. -/
+noncomputable def lift (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
+    (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) : ToralAtOne K Y R →ₐ[R] B :=
+  Ideal.Quotient.liftₐ _ (liftAux φ) fun a ha => by
+    refine (Ideal.span_le (I := RingHom.ker (liftAux (R := R) φ).toRingHom)).mpr ?_ ha
+    rintro _ ⟨y, rfl⟩
+    change liftAux φ (_ - 1) = 0
+    rw [map_sub, map_one, liftAux_one_tmul, h, sub_self]
+
+@[simp] theorem lift_ofToral (φ : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] B)
+    (h : ∀ y, φ ⟨_, single_mem_integralToralSubalgebra y⟩ = 1) (t : integralToralSubalgebra K Y) :
+    lift φ h (ofToral R t) = φ t :=
+  -- `ofToral R t` is by definition the class of `1 ⊗ t`
+  (Ideal.Quotient.lift_mk _ _ _).trans (liftAux_one_tmul (R := R) φ t)
+
+/-- Algebra maps out of the quotient at `v = 1` agree if they agree on the image of the toral part
+of the integral form. -/
+theorem algHom_ext {φ ψ : ToralAtOne K Y R →ₐ[R] B}
+    (h : ∀ t : integralToralSubalgebra K Y, φ (ofToral R t) = ψ (ofToral R t)) : φ = ψ :=
+  Ideal.Quotient.algHom_ext R <|
+    Algebra.TensorProduct.ext (Subsingleton.elim _ _) (AlgHom.ext fun t => h t)
+
+end Lift
 
 /-- The map of quotients at `v = 1` attached to an additive map `f : Y → Z`. It sends
 `[e_y; c choose m]` to `[e_(f y); c choose m]`. -/
@@ -214,17 +284,24 @@ noncomputable def map {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) :
       rw [map_sub, map_one, Algebra.TensorProduct.map_tmul, integralToralMap_single, map_one]
     exact Ideal.subset_span ⟨f y, h.symm⟩
 
+@[simp] theorem map_ofToral {Z : Type*} [AddCommGroup Z] (f : Y →+ Z)
+    (t : integralToralSubalgebra K Y) :
+    map K f (ofToral R t) = ofToral R (integralToralMap f t) := by
+  simp [map, ofToral]
+
 @[simp] theorem map_binomial {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) (y : Y) (c : ℤ) (m : ℕ) :
     map K f (binomial K R y c m) = binomial K R (f y) c m := by
-  rw [binomial_def, binomial_def, map]
-  change Ideal.Quotient.mk _
-    (Algebra.TensorProduct.map (AlgHom.id R R) (integralToralMap (K := K) f) _) = _
-  rw [Algebra.TensorProduct.map_tmul, integralToralMap_toralBinomial, map_one]
+  rw [binomial_def, map_ofToral, integralToralMap_toralBinomial, binomial_def]
 
-variable {K} in
-/-- The map from the toral part of the integral form to its quotient at `v = 1`. -/
-private noncomputable def ofToral : integralToralSubalgebra K Y →ₐ[ℤ[T;T⁻¹]] ToralAtOne K Y R :=
-  ((Ideal.Quotient.mkₐ R _).restrictScalars ℤ[T;T⁻¹]).comp Algebra.TensorProduct.includeRight
+@[simp] theorem map_id : map K (AddMonoidHom.id Y) = AlgHom.id R (ToralAtOne K Y R) :=
+  algHom_ext fun t => by
+    rw [map_ofToral, integralToralMap_id, AlgHom.id_apply, AlgHom.id_apply]
+
+theorem map_comp {Z W : Type*} [AddCommGroup Z] [AddCommGroup W] (g : Z →+ W) (f : Y →+ Z) :
+    map K (R := R) (g.comp f) = (map K g).comp (map K f) :=
+  algHom_ext fun t => by
+    rw [AlgHom.comp_apply, map_ofToral, map_ofToral, map_ofToral, integralToralMap_comp,
+      AlgHom.comp_apply]
 
 variable {κ : Type*} (b : Module.Basis κ ℤ Y)
 
@@ -234,16 +311,14 @@ private noncomputable def monomial (n : κ →₀ ℕ) : ToralAtOne K Y R :=
 
 private theorem ofToral_integralToralFamily (p : Finset κ × (κ →₀ ℕ))
     (h : integralToralFamily (K := K) b p ∈ integralToralSubalgebra K Y) :
-    ofToral (R := R) ⟨_, h⟩ = monomial K b p.2 := by
+    ofToral R ⟨_, h⟩ = monomial K b p.2 := by
   have h' : (⟨_, h⟩ : integralToralSubalgebra K Y) =
       ⟨_, single_mem_integralToralSubalgebra (∑ j ∈ p.1, b j)⟩ * p.2.prod fun j m =>
         ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (b j) 0 m⟩ := by
     refine Subtype.ext ?_
     simp [integralToralFamily_apply, Finsupp.prod]
-  have h₁ (y : Y) : ofToral (R := R)
-      (⟨_, single_mem_integralToralSubalgebra y⟩ : integralToralSubalgebra K Y) = 1 :=
-    mk_single K y
-  rw [h', map_mul, map_finsuppProd, h₁]
+  rw [h', map_mul, map_finsuppProd, ofToral_single]
+  -- `binomial` is by definition the image under `ofToral`
   exact one_mul (monomial K b p.2)
 
 variable [FaithfulSMul ℤ[T;T⁻¹] K]
@@ -254,7 +329,7 @@ private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R)
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
   | tmul r t =>
-    have hr : (Ideal.Quotient.mk _ (r ⊗ₜ t) : ToralAtOne K Y R) = r • ofToral t := by
+    have hr : (Ideal.Quotient.mk _ (r ⊗ₜ t) : ToralAtOne K Y R) = r • ofToral R t := by
       rw [← mul_one r, ← smul_eq_mul, ← TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       exact map_smul (Ideal.Quotient.mkₐ R _) r _
     rw [hr]
@@ -263,25 +338,26 @@ private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R)
       (isGenericQuantumParameter_laurentParameter K) b
     have key (x : AddMonoidAlgebra K Y) (hx : x ∈ integralToralSpan K b) :
         ∀ h : x ∈ integralToralSubalgebra K Y,
-          ofToral (R := R) ⟨x, h⟩ ∈ Submodule.span R (Set.range (monomial K (R := R) b)) := by
+          ofToral R ⟨x, h⟩ ∈ Submodule.span R (Set.range (monomial K (R := R) b)) := by
       induction hx using Submodule.span_induction with
       | mem x hx =>
         obtain ⟨p, rfl⟩ := hx
         intro h
         rw [ofToral_integralToralFamily]
         exact Submodule.subset_span ⟨_, rfl⟩
-      | zero => exact fun _ => (map_zero (ofToral (K := K) (Y := Y) (R := R))).symm ▸ zero_mem _
+      | zero => exact fun _ => (map_zero (ofToral (K := K) (Y := Y) R)).symm ▸ zero_mem _
       | add x y hx hy ihx ihy =>
         intro h
         have hx' := (Subalgebra.mem_toSubmodule _).mp (hspan.ge hx)
         have hy' := (Subalgebra.mem_toSubmodule _).mp (hspan.ge hy)
-        rw [show (⟨x + y, h⟩ : integralToralSubalgebra K Y) = ⟨x, hx'⟩ + ⟨y, hy'⟩ from rfl, map_add]
+        rw [show (⟨x + y, h⟩ : integralToralSubalgebra K Y) = ⟨x, hx'⟩ + ⟨y, hy'⟩ from
+          Subtype.ext (by rw [Subalgebra.coe_add]), map_add]
         exact add_mem (ihx hx') (ihy hy')
       | smul a x hx ih =>
         intro h
         have hx' := (Subalgebra.mem_toSubmodule _).mp (hspan.ge hx)
-        rw [show (⟨a • x, h⟩ : integralToralSubalgebra K Y) = a • ⟨x, hx'⟩ from rfl, map_smul,
-          ← algebraMap_smul R a]
+        rw [show (⟨a • x, h⟩ : integralToralSubalgebra K Y) = a • ⟨x, hx'⟩ from
+          Subtype.ext (by rw [Subalgebra.coe_smul]), map_smul, ← algebraMap_smul R a]
         exact Submodule.smul_mem _ _ (ih hx')
     exact key t.val (hspan.le ((Subalgebra.mem_toSubmodule _).mpr t.property)) t.property
 
@@ -289,32 +365,33 @@ private theorem span_monomial : Submodule.span R (Set.range (monomial K (R := R)
 
 variable {K}
 
-/-- The value of a Laurent polynomial at `v = 1`. -/
-private theorem algebraMap_eq_laurentEval_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
-    (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p = laurentEval (1 : Rˣ) p :=
-  DFunLike.congr_fun (laurentEval_unique (1 : Rˣ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom hR) p
-
 variable (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
 
 /-- The character of the quotient at `v = 1` attached to an additive map `s : Y → ℤ`, when `v = 1`
 in `R`. It sends `[e_y; c choose m]` to `binom(s(y) + c, m)`. -/
 noncomputable def character (s : Y →+ ℤ) : ToralAtOne K Y R →ₐ[R] R :=
-  Ideal.Quotient.liftₐ _ (Algebra.TensorProduct.lift (Algebra.ofId R R)
-    ((Algebra.ofId ℤ[T;T⁻¹] R).comp (integralToralCharacter s)) fun _ _ => Commute.all _ _) <| by
-    intro a ha
-    refine (Ideal.span_le (I := RingHom.ker _)).mpr ?_ ha
-    rintro _ ⟨y, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
-    simp [Algebra.ofId_apply, algebraMap_eq_laurentEval_one hR]
+  lift ((Algebra.ofId ℤ[T;T⁻¹] R).comp (integralToralCharacter s)) fun y => by
+    rw [AlgHom.comp_apply, integralToralCharacter_single, Algebra.ofId_apply,
+      algebraMap_eq_laurentEval 1 hR, laurentEval_T, one_zpow, Units.val_one]
+
+@[simp] theorem character_ofToral (s : Y →+ ℤ) (t : integralToralSubalgebra K Y) :
+    character hR s (ofToral R t) = algebraMap ℤ[T;T⁻¹] R (integralToralCharacter s t) := by
+  rw [character, lift_ofToral, AlgHom.comp_apply, Algebra.ofId_apply]
 
 @[simp] theorem character_binomial (s : Y →+ ℤ) (y : Y) (c : ℤ) (m : ℕ) :
     character (K := K) hR s (binomial K R y c m) = (Ring.choose (s y + c) m : ℤ) := by
-  have h : character (K := K) hR s (binomial K R y c m) = Algebra.TensorProduct.lift
-      (Algebra.ofId R R) ((Algebra.ofId ℤ[T;T⁻¹] R).comp (integralToralCharacter s))
-      (fun _ _ => Commute.all _ _) (1 ⊗ₜ
-        ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩) := rfl
-  rw [h]
-  simp [Algebra.ofId_apply, algebraMap_eq_laurentEval_one hR]
+  rw [binomial_def, character_ofToral, integralToralCharacter_toralBinomial,
+    algebraMap_eq_laurentEval 1 hR]
+  simp
+
+/-- The characters are natural in the lattice. -/
+theorem character_map {Z : Type*} [AddCommGroup Z] (f : Y →+ Z) (s : Z →+ ℤ)
+    (x : ToralAtOne K Y R) : character hR s (map K f x) = character hR (s.comp f) x := by
+  have h : (character (K := K) hR s).comp (map K f) = character hR (s.comp f) :=
+    algHom_ext fun t => by
+      rw [AlgHom.comp_apply, map_ofToral, character_ofToral, character_ofToral,
+        integralToralCharacter_integralToralMap]
+  exact DFunLike.congr_fun h x
 
 /-! ### The basis -/
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
+import TauCeti.Algebra.MonoidAlgebra.LaurentEval
+
 /-!
 # The toral generators of the specialized integral form at `v = 1`
 
@@ -41,9 +43,7 @@ local notation "v" => laurentParameter 𝕂
 /-- If `v = 1` in `R`, then every power of `v` is `1` in `R`. -/
 private theorem algebraMap_T_eq_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (n : ℤ) :
     algebraMap ℤ[T;T⁻¹] R (T n) = 1 := by
-  have h := DFunLike.congr_fun
-    (laurentEval_unique (1 : Rˣ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom hR) (T n)
-  exact h.trans (by simp)
+  rw [algebraMap_eq_laurentEval 1 hR, laurentEval_T, one_zpow, Units.val_one]
 
 /-- When `v = 1` in `R`, if `K_y` commutes with `x ∈ U_A` up to a power of `v`, then it commutes
 with `1 ⊗ x` in `U_R`. -/
