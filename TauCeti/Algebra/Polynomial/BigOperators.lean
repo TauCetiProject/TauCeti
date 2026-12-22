@@ -48,6 +48,9 @@ of geometric sums of mixed powers of equal-degree monic polynomials.
 The product of a list of monic polynomials is monic, of degree the sum of the degrees
 (`Polynomial.monic_prod_map`, `Polynomial.natDegree_prod_map`).
 
+A product of linear factors `X + C x` over a multiset `m` has degree at most the cardinality of
+`m` (`Polynomial.natDegree_multiset_prod_X_add_C_le`).
+
 A finite product of powers `(X - a i) ^ m i` of linear factors is monic of degree `∑ i, m i`, and
 a power of a linear factor splits off a product of linear factors over a multiset in which its
 root occurs often enough, and `∏_{a ∈ D} (X - a)` evaluates to `∏_{a ∈ D} (z - a)`. Moving the
@@ -263,6 +266,17 @@ theorem coeff_prod [DecidableEq ι] (f : ι → R[X]) (n : ℕ) (s : Finset ι) 
   -- Read the product as a power series, where `PowerSeries.coeff_prod` computes the coefficient.
   rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_prod]
   simp only [coeToPowerSeries.ringHom_apply, coeff_coe]
+
+/-- A product of linear factors `X + C x` over a multiset `m` has degree at most the cardinality
+of `m`. -/
+theorem natDegree_multiset_prod_X_add_C_le (m : Multiset R) :
+    (m.map fun x ↦ X + C x).prod.natDegree ≤ m.card := by
+  refine (natDegree_multiset_prod_le _).trans <|
+    (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
+  obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
+  obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+  rw [natDegree_add_C]
+  exact natDegree_X_le
 
 section ProductGrouping
 

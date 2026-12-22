@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -42,6 +43,9 @@ by `g`.
   are the images of its roots in `A` under any algebra homomorphism `A →ₐ B`.
 * `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
   same roots and leading coefficient are equal.
+* `Polynomial.Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree`: over a
+  commutative semiring, a split polynomial is its leading coefficient times `natDegree` linear
+  factors `X + C x`.
 * `Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`: over a commutative semiring, a split
   polynomial of degree at most `Σ_{i ∈ s} d_i`, with `s` nonempty, is a product of split
   polynomials of degrees at most `d_i`.
@@ -142,27 +146,24 @@ the cardinality of `m`. -/
 private theorem splits_prod_X_add_C_and_natDegree_le {R : Type*} [CommSemiring R]
     (m : Multiset R) : ((m.map fun x ↦ X + C x).prod).Splits ∧
       ((m.map fun x ↦ X + C x).prod).natDegree ≤ m.card := by
-  refine ⟨Splits.multisetProd fun f hf ↦ ?_, (natDegree_multiset_prod_le _).trans ?_⟩
-  · obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-    exact Splits.X_add_C x
-  · refine (Multiset.sum_le_card_nsmul _ 1 fun n hn ↦ ?_).trans (by simp)
-    obtain ⟨f, hf, rfl⟩ := Multiset.mem_map.mp hn
-    obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
-    rw [natDegree_add_C]
-    exact natDegree_X_le
+  refine ⟨Splits.multisetProd fun f hf ↦ ?_, natDegree_multiset_prod_X_add_C_le m⟩
+  obtain ⟨x, -, rfl⟩ := Multiset.mem_map.mp hf
+  exact Splits.X_add_C x
 
-/-- A split polynomial over a commutative semiring is a constant times a product of at most
-`P.natDegree` linear factors `X + C x`. -/
-private theorem Splits.exists_eq_C_mul_prod_X_add_C {R : Type*} [CommSemiring R] {P : R[X]}
-    (hP : P.Splits) : ∃ (c : R) (m : Multiset R),
-      m.card ≤ P.natDegree ∧ P = C c * (m.map fun x ↦ X + C x).prod := by
+/-- **A split polynomial is its leading coefficient times `natDegree` linear factors.** Over a
+commutative semiring, a split polynomial `P` is `C P.leadingCoeff` times a product of factors
+`X + C x` over a multiset with `P.natDegree` elements. This is Mathlib's
+`Polynomial.splits_iff_exists_multiset'` with the number of linear factors recorded. -/
+theorem Splits.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree {R : Type*}
+    [CommSemiring R] {P : R[X]} (hP : P.Splits) : ∃ m : Multiset R,
+      P = C P.leadingCoeff * (m.map fun x ↦ X + C x).prod ∧ m.card = P.natDegree := by
   rcases eq_or_ne P 0 with rfl | hP0
-  · exact ⟨0, 0, by simp, by simp⟩
+  · exact ⟨0, by simp, by simp⟩
   have : Nontrivial R := nontrivial_iff.mp (nontrivial_of_ne P 0 hP0)
   obtain ⟨m, hm⟩ := splits_iff_exists_multiset'.mp hP
   have hmon : (m.map fun x ↦ X + C x).prod.Monic :=
     monic_multiset_prod_of_monic _ _ fun x _ ↦ monic_X_add_C x
-  refine ⟨_, m, ?_, hm⟩
+  refine ⟨m, hm, ?_⟩
   have hc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP0
   conv_rhs => rw [hm, mul_comm, hmon.natDegree_mul' (by simpa using hc), natDegree_C, add_zero,
     natDegree_multiset_prod_of_monic _ fun f hf ↦ by
@@ -183,9 +184,11 @@ theorem Splits.exists_splits_natDegree_le_and_prod_eq {R ι : Type*} [CommSemiri
   -- goes with the remaining ones. The distribution of the linear factors follows that of the
   -- roots in the proof of `Polynomial.exists_natDegree_le_and_prod_eq_iff` and its private helper
   -- `exists_mul_eq`.
-  obtain ⟨c, m, hm, rfl⟩ := hP.exists_eq_C_mul_prod_X_add_C
-  replace hm := hm.trans hdeg
-  clear hP hdeg
+  obtain ⟨m, hPm, hm⟩ := hP.exists_eq_C_leadingCoeff_mul_prod_and_card_eq_natDegree
+  replace hm := hm.le.trans hdeg
+  rw [hPm]
+  generalize P.leadingCoeff = c
+  clear hP hdeg hPm
   induction hs using Finset.Nonempty.cons_induction generalizing m with
   | singleton a =>
     refine ⟨fun _ ↦ C c * (m.map fun x ↦ X + C x).prod, fun i hi ↦ ?_, by simp⟩
