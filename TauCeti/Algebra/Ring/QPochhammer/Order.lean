@@ -137,9 +137,9 @@ end OrderedField
 
 section StrictOrderedSemiring
 
-/-- In a strictly ordered commutative semiring, for `x > 1` and positive `p`, `k`, the product of
-`∏ j < k, (1 + (x * x) ^ j * x ^ (2 * p))` and `∏ j < 2 * p, (1 + (x * x) ^ j * x ^ k)` is less
-than `∏ j < 2 * p + k, (1 + (x * x) ^ j)`. -/
+/-- In a strictly ordered commutative semiring with `ExistsAddOfLE`, for `x > 1` and positive
+`p`, `k`, the product of `∏ j < k, (1 + (x * x) ^ j * x ^ (2 * p))` and
+`∏ j < 2 * p, (1 + (x * x) ^ j * x ^ k)` is less than `∏ j < 2 * p + k, (1 + (x * x) ^ j)`. -/
 theorem prod_mul_prod_lt_prod_one_add_pow {R : Type*} [CommSemiring R] [PartialOrder R]
     [IsStrictOrderedRing R] [ExistsAddOfLE R] {x : R} (hx : 1 < x) {p k : ℕ} (hp : 0 < p)
     (hk : 0 < k) :

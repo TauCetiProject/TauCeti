@@ -21,10 +21,10 @@ of these weights is strictly less than `‖(-1; q)_(2 * p + k)‖ = ∏ j < 2 * 
 (`TauCeti.sum_submodule_norm_qPochhammer_mul_neg_pow_mul_pow_choose_lt`). This is the hypothesis
 on the total weight in the maximum principle `TauCeti.nonpos_of_mul_le_sum`.
 
-It suffices to take `‖y‖ ^ 2 = q ^ k`, as each weight is monotone in `‖y‖`. By the `q`-binomial
-theorem over subspaces, the total norm is then a product, and with `x = √q` the bound reduces to
-an inequality of products of factors `1 + x ^ n` (`TauCeti.prod_mul_prod_lt_prod_one_add_pow`, in
-`TauCeti.Algebra.Ring.QPochhammer.Order`).
+It suffices to take `‖y‖ ^ 2 = q ^ k`, as the norm of each weight is monotone in `‖y‖`. By the
+`q`-binomial theorem over subspaces, the total norm is then a product, and with `x = √q` the
+bound reduces to an inequality of products of factors `1 + x ^ n`
+(`TauCeti.prod_mul_prod_lt_prod_one_add_pow`, in `TauCeti.Algebra.Ring.QPochhammer.Order`).
 
 ## Main results
 
