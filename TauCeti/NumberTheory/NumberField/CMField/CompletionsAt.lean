@@ -238,6 +238,7 @@ def continuousAddEquivPi :
   continuous_toFun := continuous_equivPi S
   continuous_invFun := continuous_equivPi_symm S
 
+/-- As a function, `continuousAddEquivPi S` is the ring isomorphism `equivPi S`. -/
 theorem coe_continuousAddEquivPi : ⇑(continuousAddEquivPi (E := E) S) = equivPi S :=
   (rfl)
 
@@ -246,10 +247,12 @@ theorem continuousAddEquivPi_apply (y : CompletionsAt E S) (w : ↥(conjClosure 
     continuousAddEquivPi S y w = y w :=
   equivPi_apply y w
 
+/-- `E_T` is locally compact, being a finite product of locally compact fields. -/
 instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
   have := (finite_conjClosure S).to_subtype
   (continuousAddEquivPi S).toHomeomorph.isClosedEmbedding.locallyCompactSpace
 
+/-- `E_T` is second countable, being a finite product of second countable fields. -/
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
   have := (finite_conjClosure S).to_subtype
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology

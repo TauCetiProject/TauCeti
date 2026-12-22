@@ -84,9 +84,7 @@ noncomputable def skewAdjoint.prodEquiv : skewAdjoint A × skewAdjoint A ≃ₜ+
       linear_combination -(x + star x) * hτ⟩)
   left_inv := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
     rw [skewAdjoint.mem_iff] at ha hb
-    have h_inv : star (↑δ⁻¹ : A) = -↑δ⁻¹ := by
-      rw [← Units.coe_star_inv, inv_eq_of_mul_eq_one_right (b := -δ⁻¹)
-        (Units.ext (by simp [hδ])), Units.val_neg]
+    have h_inv := skewAdjoint.mem_iff.1 (Units.inv_mem_skewAdjoint (skewAdjoint.mem_iff.2 hδ))
     have hsum : (τ * ↑δ⁻¹ * a + b) + star (τ * ↑δ⁻¹ * a + b) = ↑δ⁻¹ * a := by
       rw [star_add, star_mul', star_mul', ha, hb, h_inv]
       linear_combination ↑δ⁻¹ * a * hτ

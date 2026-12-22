@@ -9,11 +9,12 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
+public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
-# Reduction of the integers at a set of places
+# The integers at a set of places and their reduction
 
 Let `R` be a Dedekind domain with fraction field `K` and `S` a set of height one primes of `R`.
 The integers `∏_{v ∈ S} 𝒪_v` of `∏_{v ∈ S} K_v`
@@ -21,6 +22,9 @@ The integers `∏_{v ∈ S} 𝒪_v` of `∏_{v ∈ S} K_v`
 (`IsDedekindDomain.FiniteAdeleRing.piIntegersEval`) and, by reduction at every place, to the
 product of the residue fields `∏_{v ∈ S} k_v`
 (`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`).
+
+For a finite set `S` the subring `∏_{v ∈ S} 𝒪_v` is open. It is compact when every `𝒪_v` is, and it
+is a valuation pair in `∏_{v ∈ S} K_v` for every `S`.
 
 An element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its reduction is, since each `𝒪_v` is
 local. For a finite set `S` the reduction is locally constant, the maximal ideals of the `𝒪_v`
@@ -37,6 +41,10 @@ finite idele.
 
 ## Main results
 
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegers`,
+  `IsDedekindDomain.FiniteAdeleRing.isCompact_piIntegers`,
+  `IsDedekindDomain.FiniteAdeleRing.isValuationPair_piIntegers`: `∏_{v ∈ S} 𝒪_v` is open for finite
+  `S`, compact when every `𝒪_v` is, and a valuation pair.
 * `IsDedekindDomain.FiniteAdeleRing.isUnit_of_isUnit_piIntegersResidue`: an element whose
   reduction is invertible is invertible.
 * `IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_piIntegersResidue`: for finite `S` the
@@ -66,6 +74,35 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] (K : Type*) [Field K] [Algebra R K]
   [IsFractionRing R K] (S : Set (HeightOneSpectrum R))
+
+/-- The integers `∏_{v ∈ S} 𝒪_v` as a product of sets. -/
+theorem coe_piIntegers : (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) =
+    Set.univ.pi fun v : S ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)) := by
+  ext y
+  simp
+
+variable {S} in
+/-- For a finite set `S` of places, `∏_{v ∈ S} 𝒪_v` is open in `∏_{v ∈ S} K_v`. -/
+theorem isOpen_piIntegers (hS : S.Finite) :
+    IsOpen (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) := by
+  have := hS.to_subtype
+  rw [coe_piIntegers]
+  exact isOpen_set_pi Set.finite_univ fun v _ ↦ Valued.isOpen_valuationSubring _
+
+/-- If the integers `𝒪_v` are compact for `v ∈ S`, then so is `∏_{v ∈ S} 𝒪_v`. -/
+theorem isCompact_piIntegers [∀ v : S, CompactSpace (v.val.adicCompletionIntegers K)] :
+    IsCompact (piIntegers K S : Set (∀ v : S, v.val.adicCompletion K)) := by
+  rw [coe_piIntegers]
+  exact isCompact_univ_pi fun v ↦ isCompact_iff_compactSpace.2 inferInstance
+
+/-- The integers `∏_{v ∈ S} 𝒪_v` are a valuation pair in `∏_{v ∈ S} K_v`. -/
+theorem isValuationPair_piIntegers : (piIntegers K S).IsValuationPair := by
+  have h : piIntegers K S = ⨅ v : S, (v.val.adicCompletionIntegers K).toSubring.comap
+      (Pi.evalRingHom (fun v : S ↦ v.val.adicCompletion K) v) := by
+    ext y
+    simp [Subring.mem_iInf]
+  rw [h]
+  exact .pi fun v ↦ (v.val.adicCompletionIntegers K).isValuationPair_toSubring
 
 /-- The component `∏_{v ∈ S} 𝒪_v → 𝒪_v` at a place `v ∈ S`. -/
 def piIntegersEval (v : S) : piIntegers K S →+* v.val.adicCompletionIntegers K :=

@@ -8,12 +8,15 @@ module
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The completions of a CM field at finitely many places as a finite place
@@ -32,7 +35,10 @@ adeles for which the integral finite adeles are self-dual gives a character of `
 is self-dual: extend an element of `E_T` by zero and apply `ψ`. For Weil data of `E`
 (`TauCeti.WeilData`) there is such a character, and the algebraic integer `(1 - j⁻¹)/2` is an
 element of trace one. The remaining data are an integral element of norm `-1` and an integral
-skew square root of `-1`; the latter also serves as the skew unit of the place.
+skew square root of `-1`. They exist when `E` contains a primitive fourth root of unity `ζ₄` and a
+primitive seventh one, for instance when it contains a primitive `5040`-th root of unity: `-1` is
+then a norm from the integral finite adeles, and `ζ₄` is the square root, which also serves as the
+skew unit of the place.
 
 ## Main definitions
 
@@ -77,9 +83,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- The ring of integers `O_T = ∏_{w ∈ T} 𝒪_w` of `E_T`. -/
 def integers : Subring (CompletionsAt E S) :=
-  (⨅ w : ↥(conjClosure S), (w.val.adicCompletionIntegers E).toSubring.comap
-    (Pi.evalRingHom (fun w : ↥(conjClosure S) ↦ w.val.adicCompletion E) w)).comap
-      (equivPi S).toRingHom
+  (FiniteAdeleRing.piIntegers E (conjClosure S)).comap (equivPi S).toRingHom
 
 variable {S}
 
@@ -87,7 +91,7 @@ variable {S}
 @[simp]
 theorem mem_integers {y : CompletionsAt E S} :
     y ∈ integers S ↔ ∀ w, y w ∈ w.val.adicCompletionIntegers E := by
-  simp [integers, Subring.mem_iInf]
+  simp [integers]
 
 /-- The extension by zero of `y` is an integral finite adele exactly when `y` is integral. -/
 theorem extendByZero_mem_integralAdeles_iff {y : CompletionsAt E S} :
@@ -111,37 +115,39 @@ theorem star_mem_integers {y : CompletionsAt E S} (hy : y ∈ integers S) : star
 
 variable (S)
 
-/-- The integers of `E_T` as a product of sets. -/
+/-- The integers of `E_T` are the preimage of the integers of the product of the completions. -/
 theorem coe_integers : (integers S : Set (CompletionsAt E S)) = continuousAddEquivPi S ⁻¹'
-    Set.univ.pi fun w ↦ (w.val.adicCompletionIntegers E : Set (w.val.adicCompletion E)) := by
+    (FiniteAdeleRing.piIntegers E (conjClosure S) :
+      Set (∀ w : ↥(conjClosure S), w.val.adicCompletion E)) := by
   ext y
   simp
 
 /-- The integers of `E_T` are open. -/
 theorem isOpen_integers : IsOpen (integers S : Set (CompletionsAt E S)) := by
-  have := (finite_conjClosure S).to_subtype
   rw [coe_integers]
-  exact (isOpen_set_pi Set.finite_univ fun w _ ↦ Valued.isOpen_valuationSubring _).preimage
+  exact (FiniteAdeleRing.isOpen_piIntegers E (finite_conjClosure S)).preimage
     (continuousAddEquivPi S).continuous
 
 /-- The integers of `E_T` are compact. -/
 theorem isCompact_integers : IsCompact (integers S : Set (CompletionsAt E S)) := by
+  have (w : ↥(conjClosure S)) : CompactSpace (w.val.adicCompletionIntegers E) :=
+    w.val.compactSpace_adicCompletionIntegers
   rw [coe_integers]
   exact (continuousAddEquivPi S).toHomeomorph.isCompact_preimage.2
-    (isCompact_univ_pi fun w ↦ isCompact_iff_compactSpace.2
-      (w.val.compactSpace_adicCompletionIntegers (K := E)))
+    (FiniteAdeleRing.isCompact_piIntegers E (conjClosure S))
 
 /-- The integers of `E_T` are a valuation pair. -/
 theorem isValuationPair_integers : (integers S).IsValuationPair :=
-  (Subring.IsValuationPair.pi fun w : ↥(conjClosure S) ↦
-    (w.val.adicCompletionIntegers E).isValuationPair_toSubring).comap (equivPi S).injective
-      fun x _ ↦ (equivPi S).surjective x
+  (FiniteAdeleRing.isValuationPair_piIntegers E (conjClosure S)).comap (equivPi S).injective
+    fun x _ ↦ (equivPi S).surjective x
 
 /-- Some topologically nilpotent integer of `E_T` is a unit. -/
 theorem exists_unit_mem_integers_isTopologicallyNilpotent :
     ∃ ϖ : (CompletionsAt E S)ˣ, (ϖ : CompletionsAt E S) ∈ integers S ∧
       IsTopologicallyNilpotent (ϖ : CompletionsAt E S) := by
-  choose x hx using fun w : ↥(conjClosure S) ↦ w.val.exists_one_lt_norm_adicCompletion
+  choose x hx using fun w : ↥(conjClosure S) ↦
+    @NormedField.exists_one_lt_norm _
+      (Valued.toNontriviallyNormedField (w.val.adicCompletion E) (WithZero (Multiplicative ℤ)))
   have hx₀ (w) : x w ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans (hx w))
   let u : (∀ w : ↥(conjClosure S), w.val.adicCompletion E)ˣ :=
     MulEquiv.piUnits.symm fun w ↦ (Units.mk0 (x w) (hx₀ w))⁻¹
@@ -236,33 +242,46 @@ theorem exists_isFinitePlace (hvol : volume (integers S : Set (CompletionsAt E S
     (exists_unit_mem_integers_isTopologicallyNilpotent S) hc hi
 
 /-- **Weil data make the completions at `T` a finite place.** Let `W` be Weil data for the CM field
-`E`, and let the integral finite adeles contain an element `c` of norm `-1` and a skew square root
-`i` of `-1`. If Haar measure gives `O_T` volume one, then `E_T` is a finite place with integers
-`O_T`. Its character is the self-dual character of `W` on the extension by zero, its element of
-trace one is the image of `W.traceOne`, and its skew unit is the restriction of `i`. -/
-theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ)
-    (hvol : volume (integers S : Set (CompletionsAt E S)) = 1) {c i : 𝔸ᶠ[E]}
-    (hcO : c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (hc : star c * c = -1)
-    (hiO : i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (hi : star i = -i) (hi' : i * i = -1) :
+`E`, and let `E` contain a primitive fourth root of unity `ζ₄` and a primitive seventh one, for
+instance a primitive `5040`-th root of unity. If Haar measure gives `O_T` volume one, then `E_T` is
+a finite place with integers `O_T`. Its character is the self-dual character of `W` on the extension
+by zero, its element of trace one is the image of `W.traceOne`, and its skew unit is the image of
+`ζ₄`. -/
+theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+    (hvol : volume (integers S : Set (CompletionsAt E S)) = 1) :
     ∃ P : HermitianPlace (CompletionsAt E S), P.IsFinitePlace (integers S) ∧
       (∀ y, P.ψ y = W.selfDualAddChar (extendByZero S y)) ∧
-      P.τ = algebraMap E _ W.traceOne ∧ (P.δ : CompletionsAt E S) = restrict S i := by
-  have hs : star (restrict S i) = -restrict S i := by rw [← restrict_star, hi, map_neg]
-  have hq : restrict S i * restrict S i = -1 := by rw [← map_mul, hi', map_neg, map_one]
-  have hO : restrict S i ∈ integers S := restrict_mem_integers hiO
+      P.τ = algebraMap E _ W.traceOne ∧ (P.δ : CompletionsAt E S) = algebraMap E _ ζ₄ := by
+  -- `ζ₄` is an integral skew square root of `-1`, as conjugation inverts roots of unity
+  let i := algebraMap E (CompletionsAt E S) ζ₄
+  have hζ : star ζ₄ = -ζ₄ := by
+    rw [star_eq_complexConj, complexConj_eq_inv_of_pow_eq_one four_ne_zero h₄.pow_eq_one]
+    exact inv_eq_of_mul_eq_one_right (by rw [mul_neg, ← sq, h₄.sq_eq_neg_one, neg_neg])
+  have hi : star i = -i := by rw [← algebraMap_star_comm, hζ, map_neg]
+  have hi' : i * i = -1 := by rw [← map_mul, ← sq, h₄.sq_eq_neg_one, map_neg, map_one]
+  have hiO : i ∈ integers S := restrict_mem_integers <|
+    (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).2
+      ⟨⟨ζ₄, h₄.isIntegral four_pos⟩, rfl⟩
+  -- `-1` is the norm of an integral finite adele
+  obtain ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
+  let c : CompletionsAt E S := restrict S (ν : FiniteAdeleRing.integralAdeles (𝓞 E) E)
+  have hc : star c * c = -1 := by
+    rw [← restrict_star, ← map_mul, coe_star_mul_self_eq_neg_one hν, map_neg, map_one]
+  have hcO : c ∈ integers S :=
+    restrict_mem_integers (ν : FiniteAdeleRing.integralAdeles (𝓞 E) E).property
   let δ : (CompletionsAt E S)ˣ :=
-    ⟨restrict S i, -restrict S i, by rw [mul_neg, hq, neg_neg], by rw [neg_mul, hq, neg_neg]⟩
+    ⟨i, -i, by rw [mul_neg, hi', neg_neg], by rw [neg_mul, hi', neg_neg]⟩
   let ψ : AddChar (CompletionsAt E S) Circle :=
     W.selfDualAddChar.compAddMonoidHom (extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E])
   obtain ⟨P, hP, hPψ, hPτ, hPδ⟩ := exists_isFinitePlace hvol (δ := δ) (ψ := ψ)
     (τ := algebraMap E _ W.traceOne)
     (by rw [← algebraMap_star_comm, ← map_add, W.traceOne_add_star, map_one])
     (by rw [algebraMap_def]; exact restrict_mem_integers W.algebraMap_traceOne_mem_integralAdeles)
-    hs hO (neg_mem hO)
+    hi hiO (neg_mem hiO)
     (forall_extendByZero_mul_eq_one_iff W.forall_selfDualAddChar_mul_eq_one_iff)
-    ⟨restrict S c, restrict_mem_integers hcO, by
-      rw [← restrict_star, ← map_mul, hc, map_neg, map_one]⟩ ⟨restrict S i, hO, hs, hq⟩
-  exact ⟨P, hP, fun y ↦ by rw [hPψ]; rfl, hPτ, by rw [hPδ]⟩
+    ⟨c, hcO, hc⟩ ⟨i, hiO, hi, hi'⟩
+  exact ⟨P, hP, fun y ↦ by simp [hPψ, ψ], hPτ, by rw [hPδ]⟩
 
 end Place
 

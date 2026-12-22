@@ -44,8 +44,7 @@ place.
 
 The residue field at a finite place has nonzero cardinality,
 `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
-`Ideal.one_lt_absNorm`. The completion has an element of norm greater than `1`,
-`IsDedekindDomain.HeightOneSpectrum.exists_one_lt_norm_adicCompletion`.
+`Ideal.one_lt_absNorm`.
 
 When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
@@ -114,20 +113,6 @@ theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
     (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
   rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
   exact Nat.ne_zero_of_lt (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
-
-section Norm
-
-variable {K : Type*} [Field K] [NumberField K] (v : HeightOneSpectrum (𝓞 K))
-
-/-- Some element of a completion has norm greater than `1`, the inverse of a uniformizer. -/
-theorem exists_one_lt_norm_adicCompletion :
-    ∃ x : v.adicCompletion K, 1 < ‖x‖ := by
-  obtain ⟨ϖ, hϖ⟩ := v.valuation_exists_uniformizer K
-  refine ⟨((ϖ⁻¹ : K) : v.adicCompletion K), Valued.toNormedField.one_lt_norm_iff.2 ?_⟩
-  rw [valuedAdicCompletion_eq_valuation', map_inv₀, hϖ, ← WithZero.exp_neg]
-  simp [← WithZero.exp_zero]
-
-end Norm
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))

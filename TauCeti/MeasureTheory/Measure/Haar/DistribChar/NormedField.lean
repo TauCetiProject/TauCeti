@@ -141,7 +141,7 @@ theorem distribHaarChar_pi_units [Fintype ι]
   rw [h₁]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [distribHaarChar_compHom (coord i), h]
-  rfl
+  simp [coord]
 
 variable [∀ i, MeasurableSpace (K i)] [∀ i, BorelSpace (K i)]
 
