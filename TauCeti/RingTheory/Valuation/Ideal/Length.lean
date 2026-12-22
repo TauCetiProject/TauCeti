@@ -91,12 +91,17 @@ private theorem height_top_Ici_le_encard :
     rintro h
     exact hz' i (h ▸ Submodule.zero_mem _)
   let g : Fin p.length → v.valueGroup := fun i ↦ ⟨Units.mk0 _ (hz0 i), mem_valueGroup _ ⟨z i, rfl⟩⟩
+  have hgv (i : Fin p.length) : ((g i : Γˣ) : Γ) = v (z i : L) := Units.val_mk0 (hz0 i)
   have hg : StrictMono g := fun i j hij ↦ by
     by_contra! h
+    rw [← Subtype.coe_le_coe, ← Units.val_le_val, hgv, hgv] at h
     exact hz' j (p.monotone (Fin.succ_le_castSucc_iff.2 hij) (hmem (hz i) h))
   have hgS : Set.MapsTo g Set.univ
       {γ : v.valueGroup | γ ≤ 1 ∧ ∀ x ∈ I, v (x : L) < ((γ : Γˣ) : Γ)} := fun i _ ↦ by
-    refine ⟨(z i).property, fun x hx ↦ ?_⟩
+    refine ⟨?_, fun x hx ↦ ?_⟩
+    · rw [← Subtype.coe_le_coe, OneMemClass.coe_one, ← Units.val_le_val, Units.val_one, hgv]
+      exact (v.mem_valuationSubring_iff _).1 (z i).property
+    rw [hgv]
     by_contra! h
     exact hz' i ((p i.castSucc).property (hmem hx h))
   simpa using Set.encard_le_encard_of_injOn hgS hg.injective.injOn
@@ -116,7 +121,9 @@ private theorem encard_le_height_top_Ici :
     Ideal.mem_span_singleton.trans (valuationSubring.integers v).dvd_iff_le
   have hy (γ : S) : ∃ y : v.valuationSubring, v (y : L) = ((γ : v.valueGroup) : Γˣ) := by
     obtain ⟨y, hy⟩ := mem_valueGroup_iff.1 (γ : v.valueGroup).property
-    exact ⟨⟨y, (v.mem_valuationSubring_iff y).2 (hy ▸ γ.property.1)⟩, hy⟩
+    have hγ1 := γ.property.1
+    rw [← Subtype.coe_le_coe, OneMemClass.coe_one, ← Units.val_le_val, Units.val_one, ← hy] at hγ1
+    exact ⟨⟨y, (v.mem_valuationSubring_iff y).2 hγ1⟩, hy⟩
   choose y hy using hy
   have hIy (γ : S) : I < Ideal.span {y γ} :=
     lt_iff_le_and_exists_mem_notMem.2
@@ -126,7 +133,7 @@ private theorem encard_le_height_top_Ici :
   have hφ : StrictMono φ := fun γ δ hγδ ↦ by
     have hγδ' : v (y γ : L) < v (y δ : L) := by
       rw [hy, hy]
-      exact Units.val_lt_val.2 hγδ
+      exact Units.val_lt_val.2 (Subtype.coe_lt_coe.2 (Subtype.coe_lt_coe.2 hγδ))
     refine Subtype.mk_lt_mk.2 (lt_iff_le_and_exists_mem_notMem.2 ⟨fun x hx ↦ ?_, y δ,
       Ideal.mem_span_singleton_self _, fun h ↦ ((hmem _ _).1 h).not_gt hγδ'⟩)
     exact (hmem _ _).2 (((hmem _ _).1 hx).trans hγδ'.le)

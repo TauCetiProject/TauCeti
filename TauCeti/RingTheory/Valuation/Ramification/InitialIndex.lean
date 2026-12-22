@@ -209,9 +209,14 @@ theorem length_quotient_map_maximalIdeal :
     · simp
     have hv0 : vL (algebraMap K L a) ≠ 0 := by simpa using ha0
     let α : vL.valueGroup := ⟨Units.mk0 _ hv0, mem_valueGroup _ ⟨_, rfl⟩⟩
+    have hαv : ((α : Γ₁ˣ) : Γ₁) = vL (algebraMap K L a) := Units.val_mk0 hv0
     have hα : α ∈ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup :=
       Subgroup.mem_subgroupOf.2 (mem_valueGroup _ ⟨a, rfl⟩)
-    exact h α hα (Units.val_lt_val.1 ha)
+    have hα1 : α < 1 := by
+      rw [← Subtype.coe_lt_coe, OneMemClass.coe_one, ← Units.val_lt_val, Units.val_one, hαv]
+      exact ha
+    have hαγ := h α hα hα1
+    rwa [← Subtype.coe_lt_coe, ← Units.val_lt_val, hαv] at hαγ
 
 /-- **Mathlib's ramification index at a valuation ring is the initial index.** For a valuation
 `vL` on a field `L` extending a valuation `vK` on a field `K`, the ramification index
