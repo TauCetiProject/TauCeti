@@ -68,6 +68,9 @@ whose coordinates are `T` applied to its coordinates (`TauCeti.hom_trivializatio
 Read in the trivializations of a fibrewise product bundle `E₂ ×ᵇ E₃`, a linear map into the
 product is the `prod` of the readings of its two components, at every point of both base sets
 (`ContinuousLinearMap.inCoordinates_prod_eq`, `ContinuousLinearMap.inCoordinates_prod`).
+Precomposition with a linear map between fibres, acting on functionals with values in a fixed space,
+is read as precomposition with the reading of that map
+(`ContinuousLinearMap.inCoordinates_precomp`).
 
 The coordinate argument uses `ContinuousLinearMap.inCoordinates_inverse` and parallels
 the smooth inverse argument in `TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic`.
@@ -872,5 +875,37 @@ theorem ContinuousLinearMap.inCoordinates_prod {x₀ x : B} {y₀ y : B'}
         (ϕ.prod ψ : E₁ x →L[𝕜] (E₂ ×ᵇ E₃) y) =
       (inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y ϕ).prod (inCoordinates F₁ E₁ F₃ E₃ x₀ x y₀ y ψ) :=
   by rw [inCoordinates_prod_eq hy₂ hy₃, fst_comp_prod, snd_comp_prod]
+
+/-- Precomposition with a linear map `A : E₁ x → E₂ y` sends functionals on `E₂ y` with values in a
+fixed space `F₃` to functionals on `E₁ x`. Read in the trivializations of the Hom bundles, it is
+precomposition with the reading of `A`. At points outside the base sets both sides vanish. -/
+theorem ContinuousLinearMap.inCoordinates_precomp (x₀ x : B) (y₀ y : B') (A : E₁ x →L[𝕜] E₂ y) :
+    inCoordinates (F₂ →L[𝕜] F₃) (fun y ↦ E₂ y →L[𝕜] Trivial B' F₃ y)
+        (F₁ →L[𝕜] F₃) (fun x ↦ E₁ x →L[𝕜] Trivial B F₃ x) y₀ y x₀ x (precomp F₃ A) =
+      precomp F₃ (inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y A) := by
+  ext p v
+  -- The preferred trivialization of the Hom bundle is induced by those of its two factors, by the
+  -- definition of its fibre bundle structure.
+  have hp : (trivializationAt (F₂ →L[𝕜] F₃) (fun y ↦ E₂ y →L[𝕜] Trivial B' F₃ y) y₀).symmL 𝕜 y p =
+      ((trivializationAt F₃ (Trivial B' F₃) y₀).symmL 𝕜 y).comp
+        (p.comp ((trivializationAt F₂ E₂ y₀).continuousLinearMapAt 𝕜 y)) :=
+    Trivialization.continuousLinearMap_symmL _ _ y p
+  have hb : (trivializationAt (F₁ →L[𝕜] F₃) (fun x ↦ E₁ x →L[𝕜] Trivial B F₃ x) x₀).baseSet =
+      (trivializationAt F₁ E₁ x₀).baseSet := by
+    simp [hom_trivializationAt_baseSet]
+  by_cases hx : x ∈ (trivializationAt F₁ E₁ x₀).baseSet
+  · rw [inCoordinates, comp_apply, comp_apply, hp,
+      Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ (hb ▸ hx), hom_trivializationAt_apply]
+    simp only [inCoordinates, comp_apply, precomp_apply,
+      Bundle.Trivial.eq_trivialization B F₃ (trivializationAt F₃ (Trivial B F₃) _),
+      Bundle.Trivial.eq_trivialization B' F₃ (trivializationAt F₃ (Trivial B' F₃) _),
+      Bundle.Trivial.continuousLinearMapAt_trivialization, Bundle.Trivial.symmL_trivialization,
+      id_apply]
+  · have h₀ : inCoordinates F₁ E₁ F₂ E₂ x₀ x y₀ y A v = 0 := by
+      rw [inCoordinates, comp_apply, comp_apply, Trivialization.symmL_apply_of_notMem _ hx,
+        map_zero, map_zero]
+    rw [precomp_apply, comp_apply, h₀, map_zero, inCoordinates, comp_apply, comp_apply,
+      Trivialization.continuousLinearMapAt_apply,
+      Trivialization.linearMapAt_def_of_notMem _ (hb ▸ hx), LinearMap.zero_apply, zero_apply]
 
 end InCoordinates
