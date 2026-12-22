@@ -56,6 +56,8 @@ The main declarations are:
   spacing `κ` and the generator `L` of the level sets, with derivatives taken within a set;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`:
   `L u = 0`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.of_fderivWithin_eq_smul`: a function whose
+  differential is a positive multiple of that of an acoustical function is acoustical;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.comp_smul_add`: the pullback of an acoustical
   function along `q ↦ k q + b`, `k > 0`, is an acoustical function of the pulled back field;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
@@ -227,19 +229,32 @@ theorem IsAcousticalFunction.fderivWithin_apply_nonneg (hu : IsAcousticalFunctio
   rw [hsplit, hu.fderivWithin_apply_eq p hp]
   nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 hw)]
 
+/-- The eikonal equation is invariant under positive rescaling of the differential: if `u` is an
+acoustical function of `κ` on `W`, and a `C¹` function `u'` on `W'` has `du'(p) = a(p) du(f p)`
+with `a(p) > 0`, `f p ∈ W` and `κ' p = κ (f p)` at every `p ∈ W'`, then `u'` is an acoustical
+function of `κ'` on `W'`. -/
+theorem IsAcousticalFunction.of_fderivWithin_eq_smul {κ' : ℝ × E → ℝ × E} {W' : Set (ℝ × E)}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction κ W u) (hu' : ContDiffOn ℝ 1 u' W')
+    {f : ℝ × E → ℝ × E} (hf : MapsTo f W' W) {a : ℝ × E → ℝ} (ha : ∀ p ∈ W', 0 < a p)
+    (hκ : ∀ p ∈ W', κ' p = κ (f p))
+    (h : ∀ p ∈ W', fderivWithin ℝ u' W' p = a p • fderivWithin ℝ u W (f p)) :
+    IsAcousticalFunction κ' W' u' := by
+  refine ⟨hu', fun p hp ↦ ?_, fun p hp ↦ ?_⟩
+  · rw [h p hp, ContinuousLinearMap.smul_comp]
+    exact smul_ne_zero (ha p hp).ne' (hu.fderivWithin_comp_inr_ne_zero _ (hf hp))
+  · rw [h p hp, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg (ha p hp).le,
+      smul_apply, hκ p hp, hu.fderivWithin_apply_eq _ (hf hp), smul_eq_mul]
+    ring
+
 /-- The pullback `q ↦ u (k q + b)`, `k > 0`, of an acoustical function on `W` is an acoustical
 function of the pulled back cone field on the preimage of `W`. -/
 theorem IsAcousticalFunction.comp_smul_add (hu : IsAcousticalFunction κ W u)
     (hW : UniqueDiffOn ℝ W) {k : ℝ} (hk : 0 < k) (b : ℝ × E) :
     IsAcousticalFunction (fun q ↦ κ (k • q + b)) ((fun q ↦ k • q + b) ⁻¹' W)
-      (fun q ↦ u (k • q + b)) := by
-  have hdu (q) (hq : k • q + b ∈ W) := fderivWithin_comp_smul_add (f := u) (hW _ hq) hk.ne'
-  refine ⟨hu.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ ?_, fun q hq ↦ ?_⟩
-  · rw [hdu q hq, ContinuousLinearMap.smul_comp]
-    exact smul_ne_zero hk.ne' (hu.fderivWithin_comp_inr_ne_zero _ hq)
-  · rw [hdu q hq, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg hk.le, smul_apply,
-      hu.fderivWithin_apply_eq _ hq, smul_eq_mul]
-    ring
+      (fun q ↦ u (k • q + b)) :=
+  hu.of_fderivWithin_eq_smul (hu.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _))
+    (mapsTo_preimage _ _) (a := fun _ ↦ k) (fun _ _ ↦ hk) (fun _ _ ↦ rfl)
+    fun _ hq ↦ fderivWithin_comp_smul_add (f := u) (hW _ hq) hk.ne'
 
 section Transport
 

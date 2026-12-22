@@ -428,13 +428,9 @@ private theorem isAcousticalFunction_primitive_comp
     simpa using TauCeti.intervalIntegral.contDiffOn_primitive_Icc (n := 0) h.ustar_pos
       (contDiffOn_zero.2 ha.continuousOn)
   have hu := h.isAcousticalFunction
-  have hap (p) (hp : p ∈ W) : 0 < a (Y p).2.1 := hpos _ (h.mapsTo_symm hp).2.1
-  refine ⟨hA₁.comp hu.contDiffOn fun p hp ↦ (h.mapsTo_symm hp).2.1, fun p hp ↦ ?_, fun p hp ↦ ?_⟩
-  · rw [fderivWithin_primitive_comp h ha.continuousOn hp, ContinuousLinearMap.smul_comp]
-    exact smul_ne_zero (hap p hp).ne' (hu.fderivWithin_comp_inr_ne_zero p hp)
-  · rw [fderivWithin_primitive_comp h ha.continuousOn hp, ContinuousLinearMap.smul_comp, norm_smul,
-      Real.norm_of_nonneg (hap p hp).le, smul_apply, hu.fderivWithin_apply_eq p hp, smul_eq_mul]
-    ring
+  exact hu.of_fderivWithin_eq_smul (hA₁.comp hu.contDiffOn fun p hp ↦ (h.mapsTo_symm hp).2.1)
+    (f := fun p ↦ p) (fun _ hp ↦ hp) (fun p hp ↦ hpos _ (h.mapsTo_symm hp).2.1) (fun _ _ ↦ rfl)
+    fun p hp ↦ fderivWithin_primitive_comp h ha.continuousOn hp
 
 /-- The change of parameters `(t, w, ϑ) ↦ (t, ψ w, ϑ)` for an inverse `ψ` of `A` on `[0, b]`. -/
 private theorem bijOn_reparam (I : Set ℝ) {A ψ : ℝ → ℝ} {b b' : ℝ}
