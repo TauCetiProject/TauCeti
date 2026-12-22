@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-import Mathlib.Geometry.Manifold.Algebra.Monoid
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -34,18 +34,21 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H}
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'}
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H'']
+  {I'' : ModelWithCorners 𝕜 E'' H''}
   {M N : Type*} [TopologicalSpace M] [ChartedSpace H' M] [TopologicalSpace N] [ChartedSpace H N]
   [T2Space M] [T2Space N] [WeaklyLocallyCompactSpace N] {n : ℕ∞ω}
+  {G : Type*} [AddCommMonoid G] [TopologicalSpace G] [ChartedSpace H'' G] [ContMDiffAdd I'' n G]
 
 /-- **Sums over the fibres of a local diffeomorphism are `C^n`.** Let `p` be a `C^n` local
 diffeomorphism of Hausdorff manifolds with weakly locally compact base, and let `f` be a function
 whose topological support meets the preimage of each compact set in a compact set. If `f` is `C^n`
-at every point of the fibre over `x₀`, then its sum over the fibres of `p` is `C^n` at `x₀`. -/
+at every point of the fibre over `x₀`, then its sum over the fibres of `p` is `C^n` at `x₀`. The
+values lie in any additive monoid with `C^n` addition. -/
 theorem contMDiffAt_finsum_mem_preimage_singleton {p : M → N} (hp : IsLocalDiffeomorph J I n p)
-    {f : M → F} (hf : ∀ ⦃K : Set N⦄, IsCompact K → IsCompact (p ⁻¹' K ∩ tsupport f)) {x₀ : N}
-    (hfx : ∀ a, p a = x₀ → ContMDiffAt J 𝓘(𝕜, F) n f a) :
-    ContMDiffAt I 𝓘(𝕜, F) n (fun y ↦ ∑ᶠ a ∈ p ⁻¹' {y}, f a) x₀ := by
+    {f : M → G} (hf : ∀ ⦃K : Set N⦄, IsCompact K → IsCompact (p ⁻¹' K ∩ tsupport f)) {x₀ : N}
+    (hfx : ∀ a, p a = x₀ → ContMDiffAt J I'' n f a) :
+    ContMDiffAt I I'' n (fun y ↦ ∑ᶠ a ∈ p ⁻¹' {y}, f a) x₀ := by
   -- Near `x₀`, the fibre sum is a fixed finite sum of `f` composed with local inverses of `p`.
   obtain ⟨S, hS, hev⟩ := hp.isLocalHomeomorph.eventually_finsum_mem_preimage_singleton_eq_sum hf
     (σ := fun a ↦ (hp a).localInverse) (fun a ↦ (hp a).continuousAt_localInverse)
