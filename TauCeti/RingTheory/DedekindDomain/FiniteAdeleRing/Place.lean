@@ -443,6 +443,12 @@ theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)
     (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
   rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
 
+/-- An adelic vector is the sum of its projections onto `S` and onto the complement of `S`. -/
+@[simp]
+theorem projectPlaces_add_projectPlaces_compl (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S x + projectPlaces Sᶜ x = x := by
+  simp only [projectPlaces_eq_smul, ← one_sub_indicatorOne, smul_add_one_sub_smul]
+
 /-- Projection commutes with multiplication by a finite idele. -/
 @[simp]
 theorem projectPlaces_smul (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ)

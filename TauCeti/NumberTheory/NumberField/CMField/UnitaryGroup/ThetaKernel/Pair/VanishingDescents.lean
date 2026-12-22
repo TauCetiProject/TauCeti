@@ -33,7 +33,7 @@ for all data that are vacua above `A`, that is, with `P^A f = f` for the vacuum 
 
 * `TauCeti.WeilData.DescentsVanish.mono`: vanishing descents above `A` vanish above every larger
   set of places.
-* `TauCeti.WeilData.descentsVanish_iff_of_source_character`: the condition does not depend on the
+* `TauCeti.WeilData.descentsVanish_congr_source_character`: the condition does not depend on the
   character `b` of `S`.
 * `TauCeti.WeilData.descentsVanish_compl_iff`: for `Y` of rapid decay and `A` disjoint from its
   conjugate, `Y` has vanishing descents above the complement of `A ∪ conj A` exactly when its
@@ -107,7 +107,7 @@ theorem DescentsVanish.mono (hY : W.DescentsVanish a b h₄ h₇ hθ ν A Y)
 
 /-- **The character of `S` does not matter**: whether the descents of `Y` vanish does not depend on
 `b`, which multiplies the descent at `g` by the nonzero number `b(det g)⁻¹`. -/
-theorem descentsVanish_iff_of_source_character (b' : normOneAutomorphicCharacters E) :
+theorem descentsVanish_congr_source_character (b' : normOneAutomorphicCharacters E) :
     W.DescentsVanish a b h₄ h₇ hθ ν A Y ↔ W.DescentsVanish a b' h₄ h₇ hθ ν A Y := by
   suffices h : ∀ b b' : normOneAutomorphicCharacters E, W.DescentsVanish a b h₄ h₇ hθ ν A Y →
       W.DescentsVanish a b' h₄ h₇ hθ ν A Y from ⟨h b b', h b' b⟩
@@ -154,13 +154,7 @@ theorem descentsVanish_compl_iff [DecidableEq (InfinitePlace E)]
     rw [hL, Pi.zero_apply]
     refine W.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero hf fun P y hy ↦ ?_
     have hyB : projectPlaces B y = y := by
-      rw [hBc] at hy
-      ext i w
-      by_cases hwB : w ∈ B
-      · rw [projectPlaces_apply, ite_eq_left hwB]
-      · have hw := congrArg (fun z : n' × n → 𝔸ᶠ[E] ↦ z i w) hy
-        rw [projectPlaces_apply, ite_eq_left (Set.mem_compl hwB)] at hw
-        rw [projectPlaces_apply, ite_eq_right hwB, hw, Pi.zero_apply, FiniteAdeleRing.zero_apply]
+      simpa [hBc ▸ hy] using projectPlaces_add_projectPlaces_compl B y
     have hbox : IsSchwartzBruhatAbove A
         ((integralBox (K := E) (ι := n' × n) A : Set (n' × n → 𝔸ᶠ[E])).indicator
           fun _ ↦ (1 : ℂ)) := by
