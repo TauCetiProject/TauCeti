@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.CutoffPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.BoxCurrent
+public import TauCeti.Geometry.Euclidean.CubicalGrid.Basic
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import Mathlib.Topology.Instances.ZMultiples
 import TauCeti.Algebra.Group.ZMultiples
@@ -74,10 +75,8 @@ file supplies their boundary formula, supports and mass bounds.
 * `TauCeti.gridCubeCurrent ε I z Ω`: the oriented grid cube with corner `εz`, `z ∈ ℤⁿ`.
 * `TauCeti.gridCubeCurrent_comp_extDerivCLM`: the boundary of a grid cube is an alternating sum of
   grid cubes.
-* `TauCeti.gridSkeleton ε j`: the `j`-skeleton of the cubical grid of side `ε`, the points with at
-  least `n - j` coordinates in `εℤ`, with `TauCeti.gridCoords ε y`, the coordinates of `y` in
-  `εℤ`, `TauCeti.mem_gridSkeleton_iff_le_card_gridCoords`, `TauCeti.gridSkeleton_mono` and
-  `TauCeti.dsupport_gridCubeCurrent_subset_gridSkeleton`.
+* `TauCeti.dsupport_gridCubeCurrent_subset_gridSkeleton`: a grid cube of dimension `k` is supported
+  in the `k`-skeleton `TauCeti.gridSkeleton ε k` of the grid.
 * `TauCeti.exists_isOpen_forall_eq_of_mem_zmultiples`: near every point, the coordinates that are
   multiples of `ε` are frozen.
 * `TauCeti.cubicalGridChains ε Ω k`: the integral cubical grid `k`-chains of side `ε`, with the
@@ -519,50 +518,6 @@ theorem dsupport_gridCubeCurrent_subset (ε : ℝ) (I : Fin k ↪ Fin n) (z : Fi
       coordPlaneMap I (toLp 2 fun m ↦ ε * z m) '' (ofLp ⁻¹' Icc 0 fun _ ↦ ε) :=
   dsupport_coordBoxCurrent_subset _ _ _ Ω
 
-/-- The **`j`-skeleton of the cubical grid of side `ε`** in `ℝⁿ`: the points at least `n - j` of
-whose coordinates are multiples of `ε`. It contains every closed grid cube of dimension `j`
-(`TauCeti.dsupport_gridCubeCurrent_subset_gridSkeleton`). -/
-def gridSkeleton (ε : ℝ) (j : ℕ) : Set (EuclideanSpace ℝ (Fin n)) :=
-  {y | ∃ S : Finset (Fin n), n ≤ j + S.card ∧ ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε}
-
-@[simp]
-theorem mem_gridSkeleton {ε : ℝ} {j : ℕ} {y : EuclideanSpace ℝ (Fin n)} :
-    y ∈ gridSkeleton ε j ↔
-      ∃ S : Finset (Fin n), n ≤ j + S.card ∧ ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε :=
-  Iff.rfl
-
-open Classical in
-/-- The **grid coordinates** of `y`: the coordinates of `y` that are multiples of `ε`. They are
-the canonical witness for membership of `y` in the skeleta of the grid of side `ε`
-(`TauCeti.mem_gridSkeleton_iff_le_card_gridCoords`). -/
-noncomputable def gridCoords (ε : ℝ) (y : EuclideanSpace ℝ (Fin n)) : Finset (Fin n) :=
-  Finset.univ.filter fun i ↦ y i ∈ AddSubgroup.zmultiples ε
-
-@[simp]
-theorem mem_gridCoords {ε : ℝ} {y : EuclideanSpace ℝ (Fin n)} {i : Fin n} :
-    i ∈ gridCoords ε y ↔ y i ∈ AddSubgroup.zmultiples ε := by
-  simp [gridCoords]
-
-/-- Every set of coordinates of `y` that are multiples of `ε` is contained in the grid coordinates
-of `y`. -/
-theorem subset_gridCoords {ε : ℝ} {y : EuclideanSpace ℝ (Fin n)} {S : Finset (Fin n)}
-    (hS : ∀ i ∈ S, y i ∈ AddSubgroup.zmultiples ε) : S ⊆ gridCoords ε y :=
-  fun i hi ↦ mem_gridCoords.2 (hS i hi)
-
-/-- A point lies in the `j`-skeleton exactly when at least `n - j` of its coordinates are
-multiples of `ε`: its grid coordinates are the canonical witness. -/
-theorem mem_gridSkeleton_iff_le_card_gridCoords {ε : ℝ} {j : ℕ} {y : EuclideanSpace ℝ (Fin n)} :
-    y ∈ gridSkeleton ε j ↔ n ≤ j + (gridCoords ε y).card :=
-  ⟨fun ⟨_, hS, hSy⟩ ↦ hS.trans (Nat.add_le_add_left (Finset.card_le_card (subset_gridCoords hSy))
-      j),
-    fun h ↦ ⟨_, h, fun _ ↦ mem_gridCoords.1⟩⟩
-
-/-- The skeleta of a grid increase with the dimension. -/
-theorem gridSkeleton_mono (ε : ℝ) :
-    Monotone (gridSkeleton ε : ℕ → Set (EuclideanSpace ℝ (Fin n))) := by
-  rintro j j' h y ⟨S, hS, hy⟩
-  exact ⟨S, by omega, hy⟩
-
 /-- The support of a grid cube of dimension `k` lies in the `k`-skeleton. -/
 theorem dsupport_gridCubeCurrent_subset_gridSkeleton (ε : ℝ) (I : Fin k ↪ Fin n) (z : Fin n → ℤ)
     (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
@@ -571,7 +526,8 @@ theorem dsupport_gridCubeCurrent_subset_gridSkeleton (ε : ℝ) (I : Fin k ↪ F
   refine (dsupport_gridCubeCurrent_subset ε I z Ω).trans ?_
   rintro _ ⟨s, -, rfl⟩
   have hk : k ≤ n := by simpa using Fintype.card_le_of_embedding I
-  refine ⟨(Finset.univ.map I)ᶜ, by simp only [card_compl_map_univ, Fintype.card_fin]; omega,
+  refine mem_gridSkeleton.2 ⟨(Finset.univ.map I)ᶜ,
+    by simp only [card_compl_map_univ, Fintype.card_fin]; omega,
     fun m hm ↦ ?_⟩
   rw [coordPlaneMap_apply_of_notMem_range (mem_compl_map_univ_iff.1 hm), PiLp.toLp_apply]
   exact AddSubgroup.mul_intCast_mem_zmultiples ε (z m)

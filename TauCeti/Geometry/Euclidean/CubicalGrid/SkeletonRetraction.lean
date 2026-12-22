@@ -5,46 +5,55 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
+public import TauCeti.Geometry.Euclidean.CubicalGrid.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Order.Interval.Set.ProjIcc
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The retraction onto the skeleton of a cubical grid
 
 The deformation theorem of Federer and Fleming pushes a current onto the `j`-skeleton of the
 cubical grid of side `ε` in `ℝⁿ` (`TauCeti.gridSkeleton ε j`, the points at least `n - j` of whose
-coordinates lie in `εℤ`). The map that does this is singular along the `(n - 1 - j)`-skeleton of
-the dual grid, the points at least `j + 1` of whose coordinates are midpoints of intervals of `εℤ`.
-This file constructs such a map by one explicit formula for all cubes and proves the estimate for
-its differential.
+coordinates lie in `εℤ`). The map that does this is discontinuous along the `(n - 1 - j)`-skeleton
+of the dual grid, the points at least `j + 1` of whose coordinates are midpoints of intervals of
+`εℤ`. Elsewhere it is only locally Lipschitz, so it is differentiable almost everywhere for Lebesgue
+measure but not everywhere. This file constructs such a map by one explicit formula for all cubes
+and proves the Lipschitz estimate for it, which also bounds its differential.
 
 For `t ∈ ℝ` let `d(t)` be the distance to the nearest midpoint (`TauCeti.gridMidpointDist`), so
-`0 ≤ d ≤ ε / 2`, with `d(t) = ε / 2` exactly on `εℤ`. For `x ∈ ℝⁿ` let `ρ(x)` be the
-`(j + 1)`-st smallest of the numbers `d(x₁), …, d(xₙ)` (`TauCeti.gridDualDist`). It is a
-`1`-Lipschitz function, zero exactly on the dual skeleton and `ε / 2` exactly on the
-`j`-skeleton. The retraction (`TauCeti.gridRetraction`) changes each coordinate `xᵢ = c + u`, where
-`c` is the midpoint of its cell, to `c + (ε / 2) max(-1, min(1, u / ρ(x)))`. The coordinates with
-`d(xᵢ) ≥ ρ(x)`, of which there are at least `n - j`, go to `εℤ`, so the image lies in the
-`j`-skeleton. On the `j`-skeleton `ρ = ε / 2` and nothing moves. The formula preserves all closed
-cells of the grid, and it is Lipschitz with constant `√n ε / m` where `ρ ≥ m`. So its differential
-is at most `√n ε / ρ(x)`: the average of the `p`-th power of this bound over the translates of the
-grid is finite for `p < j + 1`, see `TauCeti.Geometry.Euclidean.CubicalGrid.Averaging`.
+`0 ≤ d ≤ ε / 2`, with `d(t) = ε / 2` exactly on `εℤ`. For `x ∈ ℝⁿ` let `ρ(x)` be the `(j + 1)`-st
+smallest of the numbers `d(x₁), …, d(xₙ)` (`TauCeti.gridDualDist`). This is the distance from `x` to
+the dual skeleton in the sup norm of `ℝⁿ`; the Euclidean distance lies between `ρ(x)` and
+`√(j + 1) ρ(x)`. The function `ρ` is `1`-Lipschitz, zero exactly on the dual skeleton and `ε / 2`
+exactly on the `j`-skeleton. The retraction (`TauCeti.gridRetraction`) changes each coordinate `xᵢ =
+c + u`, where `c` is the midpoint of its cell, to `c + (ε / 2) max(-1, min(1, u / ρ(x)))`. The
+coordinates with `d(xᵢ) ≥ ρ(x)`, of which there are at least `n - j`, go to `εℤ`, so the image lies
+in the `j`-skeleton. On the `j`-skeleton `ρ = ε / 2` and nothing moves. The formula preserves all
+closed cells of the grid, and it is Lipschitz with constant `√n ε / m` where `ρ ≥ m`. So its
+differential is at most `√n ε / ρ(x)`: the average of the `p`-th power of this bound over the
+translates of the grid is finite for `p < j + 1`, see
+`TauCeti.Geometry.Euclidean.CubicalGrid.Averaging`.
 
 For `j ≥ n` the `j`-skeleton is all of `ℝⁿ` and there is nothing to construct, so `j : Fin n`.
 
 ## Main declarations
 
 * `TauCeti.gridDualDist ε j`, with `TauCeti.lipschitzWith_gridDualDist`,
-  `TauCeti.gridDualDist_eq_half_iff` and `TauCeti.gridDualDist_eq_zero_iff`: the distance to the
-  dual skeleton, its maximum set and its zero set.
+  `TauCeti.gridDualDist_eq_half_iff` and `TauCeti.gridDualDist_eq_zero_iff`: the sup-norm
+  distance to the dual skeleton, its maximum set and its zero set.
 * `TauCeti.gridRetraction ε j`, with `TauCeti.gridRetraction_mem_gridSkeleton` and
   `TauCeti.gridRetraction_of_mem_gridSkeleton`: the retraction onto the `j`-skeleton.
 * `TauCeti.gridRetraction_apply_mem_Icc`, `TauCeti.lineMap_gridRetraction_mem_gridSkeleton`,
   `TauCeti.norm_gridRetraction_sub_self_le`: it preserves the closed cells, the straight-line
   homotopy to it preserves all skeleta, and it moves points by at most `√n ε / 2`.
-* `TauCeti.lipschitzOnWith_gridRetraction`, `TauCeti.norm_fderiv_gridRetraction_le`: the Lipschitz
+* `TauCeti.lipschitzOnWith_gridRetraction`, `TauCeti.locallyLipschitzOn_gridRetraction`,
+  `TauCeti.norm_fderiv_gridRetraction_le`: the Lipschitz
   estimate and the bound `√n ε / ρ(x)` for the differential.
 
 ## References
@@ -64,7 +73,7 @@ namespace TauCeti
 /-! ### Distance to the midpoints of the grid of the line -/
 
 /-- The distance from `t` to the nearest midpoint `ε z + ε / 2`, `z ∈ ℤ`, of an interval of the
-grid `εℤ`, as the norm of `t - ε / 2` in the circle `ℝ / εℤ`. For `ε > 0` it is
+grid `εℤ`, as the norm of `t - ε / 2` in the circle `ℝ / εℤ`. It is
 `|t - (ε z + ε / 2)|` when `ε z ≤ t ≤ ε (z + 1)` (`TauCeti.gridMidpointDist_eq_abs_sub`). -/
 noncomputable def gridMidpointDist (ε t : ℝ) : ℝ := ‖((t - ε / 2 : ℝ) : AddCircle ε)‖
 
@@ -81,13 +90,20 @@ theorem gridMidpointDist_le (hε : 0 < ε) (t : ℝ) : gridMidpointDist ε t ≤
   have h := AddCircle.norm_le_half_period ε hε.ne' (x := ((t - ε / 2 : ℝ) : AddCircle ε))
   rwa [abs_of_pos hε] at h
 
+/-- The nearest-midpoint distance measured from the midpoint of any interval of the grid. -/
+private theorem gridMidpointDist_eq_norm_coe_sub (ε t : ℝ) (z : ℤ) :
+    gridMidpointDist ε t = ‖((t - (ε * z + ε / 2) : ℝ) : AddCircle ε)‖ := by
+  have h : t - ε / 2 = t - (ε * z + ε / 2) + z • ε := by rw [zsmul_eq_mul]; ring
+  rw [gridMidpointDist, h, AddCircle.coe_add, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero,
+    add_zero]
+
 /-- On the interval `[ε z, ε (z + 1)]` the nearest midpoint is `ε z + ε / 2`. -/
-theorem gridMidpointDist_eq_abs_sub {z : ℤ} (hε : 0 < ε) (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
+theorem gridMidpointDist_eq_abs_sub {z : ℤ} (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
     gridMidpointDist ε t = |t - (ε * z + ε / 2)| := by
-  have h : ((t - ε / 2 : ℝ) : AddCircle ε) = ((t - (ε * z + ε / 2) : ℝ) : AddCircle ε) := by
-    rw [QuotientAddGroup.eq]
-    exact AddSubgroup.mem_zmultiples_iff.2 ⟨-z, by simp; ring⟩
-  rw [gridMidpointDist, h, (AddCircle.norm_coe_eq_abs_iff ε hε.ne').2]
+  have hε : 0 ≤ ε := by linarith [ht.1.trans ht.2]
+  rcases hε.eq_or_lt with rfl | hε
+  · simp [gridMidpointDist]
+  rw [gridMidpointDist_eq_norm_coe_sub ε t z, (AddCircle.norm_coe_eq_abs_iff ε hε.ne').2]
   rw [abs_of_pos hε, abs_le]
   constructor <;> nlinarith [ht.1, ht.2]
 
@@ -103,36 +119,29 @@ theorem gridMidpointDist_eq_abs_sub_floor (ε t : ℝ) :
     gridMidpointDist ε t = |t - (ε * ⌊t / ε⌋ + ε / 2)| := by
   rcases eq_or_ne ε 0 with rfl | hε
   · simp [gridMidpointDist]
-  have h : ((t - ε / 2 : ℝ) : AddCircle ε) =
-      ((t - (ε * ⌊t / ε⌋ + ε / 2) : ℝ) : AddCircle ε) := by
-    rw [QuotientAddGroup.eq]
-    exact AddSubgroup.mem_zmultiples_iff.2 ⟨-⌊t / ε⌋, by simp; ring⟩
-  rw [gridMidpointDist, h, (AddCircle.norm_coe_eq_abs_iff ε hε).2]
+  rw [gridMidpointDist_eq_norm_coe_sub ε t ⌊t / ε⌋, (AddCircle.norm_coe_eq_abs_iff ε hε).2]
   have h1 : t - (ε * ⌊t / ε⌋ + ε / 2) = ε * (Int.fract (t / ε) - 1 / 2) := by
-    rw [Int.fract]; field
+    rw [← Int.self_sub_floor]; field
   have h2 : |Int.fract (t / ε) - 1 / 2| ≤ 1 / 2 :=
     abs_le.2 ⟨by linarith [Int.fract_nonneg (t / ε)], by linarith [Int.fract_lt_one (t / ε)]⟩
   rw [h1, abs_mul]
   linarith [mul_le_mul_of_nonneg_left h2 (abs_nonneg ε)]
 
-private theorem mem_Icc_mul_floor (hε : 0 < ε) (t : ℝ) :
-    t ∈ Icc (ε * ⌊t / ε⌋) (ε * (⌊t / ε⌋ + 1)) := by
-  constructor
-  · rw [← le_div_iff₀' hε]; exact Int.floor_le _
-  · rw [← div_le_iff₀' hε]; exact (Int.lt_floor_add_one _).le
+/-- The distance to the nearest grid midpoint is a `1`-Lipschitz function. -/
+theorem lipschitzWith_gridMidpointDist (ε : ℝ) : LipschitzWith 1 (gridMidpointDist ε) :=
+  LipschitzWith.of_dist_le_mul fun s t ↦ by
+    simpa [Real.dist_eq] using abs_gridMidpointDist_sub_le ε s t
 
 /-- The distance to the nearest grid midpoint is continuous. -/
 @[fun_prop]
 theorem continuous_gridMidpointDist (ε : ℝ) : Continuous (gridMidpointDist ε) :=
-  (LipschitzWith.of_le_add_mul 1 fun s t ↦ by
-    simpa [Real.dist_eq, sub_le_iff_le_add, add_comm] using
-      (le_abs_self _).trans (abs_gridMidpointDist_sub_le ε s t)).continuous
+  (lipschitzWith_gridMidpointDist ε).continuous
 
 /-- The points farthest from the midpoints are the grid points. -/
 theorem gridMidpointDist_eq_half_iff (hε : 0 < ε) :
     gridMidpointDist ε t = ε / 2 ↔ t ∈ AddSubgroup.zmultiples ε := by
-  have ht := mem_Icc_mul_floor hε t
-  rw [gridMidpointDist_eq_abs_sub hε ht, abs_eq (by positivity)]
+  have ht := mem_Icc_mul_floor_div hε t
+  rw [gridMidpointDist_eq_abs_sub ht, abs_eq (by positivity)]
   constructor
   · rintro (h | h)
     · exact AddSubgroup.mem_zmultiples_iff.2 ⟨⌊t / ε⌋ + 1, by push_cast [zsmul_eq_mul]; linarith⟩
@@ -154,12 +163,16 @@ sends the two remaining pieces to the endpoints. -/
 noncomputable def gridStretch (ε r t : ℝ) : ℝ :=
   ε * ⌊t / ε⌋ + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r))
 
+theorem gridStretch_def (ε r t : ℝ) : gridStretch ε r t =
+    ε * ⌊t / ε⌋ + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * ⌊t / ε⌋ + ε / 2)) / r)) := (rfl)
+
 /-- The stretch in terms of any closed cell of the grid containing the point. In particular the
 formulas on two adjacent cells agree at their common endpoint. -/
-theorem gridStretch_eq {z : ℤ} (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε / 2)
+theorem gridStretch_eq {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
     gridStretch ε r t =
       ε * z + ε / 2 + ε / 2 * max (-1) (min 1 ((t - (ε * z + ε / 2)) / r)) := by
+  have hε : 0 < ε := by linarith
   rcases ht.2.lt_or_eq with h | h
   · have hz : ⌊t / ε⌋ = z := by
       rw [Int.floor_eq_iff, le_div_iff₀' hε, div_lt_iff₀' hε]
@@ -172,26 +185,28 @@ theorem gridStretch_eq {z : ℤ} (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε / 
       rw [div_le_iff₀ hr, h]; push_cast; linarith
     have h2 : 1 ≤ (t - (ε * z + ε / 2)) / r := by
       rw [le_div_iff₀ hr, h]; linarith
-    rw [gridStretch, hz, min_eq_right (by linarith), max_eq_left h1, min_eq_left h2]
+    rw [gridStretch, hz, min_eq_right (by linarith), max_eq_left h1, min_eq_left h2,
+      max_eq_right (by norm_num : (-1 : ℝ) ≤ 1)]
     push_cast
-    norm_num
     ring
 
-private theorem abs_clamp_le (a : ℝ) : |max (-1) (min 1 a)| ≤ 1 :=
-  abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+/-- The clamp in `TauCeti.gridStretch` is the projection to `[-1, 1]`. -/
+private theorem clamp_mem_Icc (a : ℝ) : max (-1) (min 1 a) ∈ Icc (-1 : ℝ) 1 :=
+  (projIcc (-1 : ℝ) 1 (by norm_num) a).property
 
 /-- The stretch preserves every closed cell of the grid. -/
-theorem gridStretch_mem_Icc {z : ℤ} (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε / 2)
+theorem gridStretch_mem_Icc {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
     gridStretch ε r t ∈ Icc (ε * z) (ε * (z + 1)) := by
-  rw [gridStretch_eq hε hr hrε ht]
-  obtain ⟨h1, h2⟩ := abs_le.1 (abs_clamp_le ((t - (ε * z + ε / 2)) / r))
+  have : 0 < ε := by linarith
+  rw [gridStretch_eq hr hrε ht]
+  obtain ⟨h1, h2⟩ := clamp_mem_Icc ((t - (ε * z + ε / 2)) / r)
   constructor <;> nlinarith
 
 /-- The stretch of the largest radius `ε / 2` is the identity. -/
 @[simp]
 theorem gridStretch_half (hε : 0 < ε) (t : ℝ) : gridStretch ε (ε / 2) t = t := by
-  have ht := mem_Icc_mul_floor hε t
+  have ht := mem_Icc_mul_floor_div hε t
   have h1 : (t - (ε * ⌊t / ε⌋ + ε / 2)) / (ε / 2) ≤ 1 := by
     rw [div_le_iff₀ (by positivity)]; linarith [ht.2]
   have h2 : -1 ≤ (t - (ε * ⌊t / ε⌋ + ε / 2)) / (ε / 2) := by
@@ -200,12 +215,13 @@ theorem gridStretch_half (hε : 0 < ε) (t : ℝ) : gridStretch ε (ε / 2) t = 
   field
 
 /-- The stretch fixes the grid points. -/
-theorem gridStretch_of_mem_zmultiples (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε / 2)
+theorem gridStretch_of_mem_zmultiples (hr : 0 < r) (hrε : r ≤ ε / 2)
     (ht : t ∈ AddSubgroup.zmultiples ε) : gridStretch ε r t = t := by
   obtain ⟨z, rfl⟩ := ht
   have h1 : (ε * z - (ε * z + ε / 2)) / r ≤ -1 := by rw [div_le_iff₀ hr]; linarith
   simp only [zsmul_eq_mul, mul_comm (z : ℝ)]
-  rw [gridStretch_eq (z := z) hε hr hrε ⟨le_rfl, by nlinarith⟩, min_eq_right (by linarith),
+  have : 0 < ε := by linarith
+  rw [gridStretch_eq (z := z) hr hrε ⟨le_rfl, by nlinarith⟩, min_eq_right (by linarith),
     max_eq_left h1]
   ring
 
@@ -227,12 +243,12 @@ theorem gridStretch_mem_zmultiples (hr : 0 < r) (h : r ≤ gridMidpointDist ε t
 /-- The stretch moves points by at most half a side. -/
 theorem abs_gridStretch_sub_self_le (hε : 0 < ε) (hr : 0 ≤ r) (t : ℝ) :
     |gridStretch ε r t - t| ≤ ε / 2 := by
-  have ht := mem_Icc_mul_floor hε t
+  have ht := mem_Icc_mul_floor_div hε t
   rw [gridStretch]
   set u := t - (ε * ⌊t / ε⌋ + ε / 2) with hu
   have hu' : |u| ≤ ε / 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have key : |ε / 2 * max (-1) (min 1 (u / r)) - u| ≤ ε / 2 := by
-    obtain ⟨h1, h2⟩ := abs_le.1 (abs_clamp_le (u / r))
+    obtain ⟨h1, h2⟩ := clamp_mem_Icc (u / r)
     obtain ⟨h3, h4⟩ := abs_le.1 hu'
     rcases le_total 0 u with h | h
     · have : 0 ≤ max (-1) (min 1 (u / r)) := le_max_of_le_right (le_min zero_le_one (by positivity))
@@ -243,24 +259,22 @@ theorem abs_gridStretch_sub_self_le (hε : 0 < ε) (hr : 0 ≤ r) (t : ℝ) :
   convert key using 2
   rw [hu]; ring
 
-private theorem abs_clamp_sub_clamp_le (a b : ℝ) :
-    |max (-1) (min 1 a) - max (-1) (min 1 b)| ≤ |a - b| :=
-  (abs_max_sub_max_le_max _ _ _ _).trans <| by
-    simpa using abs_min_sub_min_le_max 1 a 1 b
-
 /-- For a fixed radius the stretch is Lipschitz, also across the cells of the grid. -/
-private theorem gridStretch_sub_le (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε / 2) (hst : s ≤ t) :
+private theorem gridStretch_sub_le (hr : 0 < r) (hrε : r ≤ ε / 2) (hst : s ≤ t) :
     |gridStretch ε r t - gridStretch ε r s| ≤ ε / (2 * r) * (t - s) := by
+  have hε : 0 < ε := by linarith
   have cell {z : ℤ} {s t : ℝ} (hs : s ∈ Icc (ε * z) (ε * (z + 1)))
       (ht : t ∈ Icc (ε * z) (ε * (z + 1))) :
       |gridStretch ε r t - gridStretch ε r s| ≤ ε / (2 * r) * |t - s| := by
-    rw [gridStretch_eq hε hr hrε hs, gridStretch_eq hε hr hrε ht, add_sub_add_left_eq_sub,
+    rw [gridStretch_eq hr hrε hs, gridStretch_eq hr hrε ht, add_sub_add_left_eq_sub,
       ← mul_sub, abs_mul, abs_of_pos (by positivity : 0 < ε / 2)]
-    refine (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _) (by positivity)).trans_eq ?_
+    -- The projection to `[-1, 1]` is `1`-Lipschitz.
+    refine (mul_le_mul_of_nonneg_left (abs_projIcc_sub_projIcc (a := (-1 : ℝ)) (b := 1)
+      (by norm_num)) (by positivity)).trans_eq ?_
     rw [← sub_div, abs_div, abs_of_pos hr, sub_sub_sub_cancel_right]
     field
-  have hs := mem_Icc_mul_floor hε s
-  have ht := mem_Icc_mul_floor hε t
+  have hs := mem_Icc_mul_floor_div hε s
+  have ht := mem_Icc_mul_floor_div hε t
   rcases (Int.floor_mono (div_le_div_of_nonneg_right hst hε.le)).eq_or_lt with h | h
   · rw [← h] at ht
     simpa [abs_of_nonneg (sub_nonneg.2 hst)] using cell hs ht
@@ -269,9 +283,9 @@ private theorem gridStretch_sub_le (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε 
     set m' := ε * (⌊t / ε⌋ : ℝ) with hm'
     have hmm' : m ≤ m' := mul_le_mul_of_nonneg_left (by exact_mod_cast h) hε.le
     have hfm : gridStretch ε r m = m :=
-      gridStretch_of_mem_zmultiples hε hr hrε ⟨⌊s / ε⌋ + 1, by simp [hm, mul_comm]⟩
+      gridStretch_of_mem_zmultiples hr hrε ⟨⌊s / ε⌋ + 1, by simp [hm, mul_comm]⟩
     have hfm' : gridStretch ε r m' = m' :=
-      gridStretch_of_mem_zmultiples hε hr hrε ⟨⌊t / ε⌋, by simp [hm', mul_comm]⟩
+      gridStretch_of_mem_zmultiples hr hrε ⟨⌊t / ε⌋, by simp [hm', mul_comm]⟩
     have h1 := cell hs ⟨hs.1.trans hs.2, le_rfl⟩
     have h2 := cell ⟨le_rfl, ht.1.trans ht.2⟩ ht
     rw [hfm, abs_of_nonneg (sub_nonneg.2 hs.2)] at h1
@@ -279,36 +293,16 @@ private theorem gridStretch_sub_le (hε : 0 < ε) (hr : 0 < r) (hrε : r ≤ ε 
     have h3 : m' - m ≤ ε / (2 * r) * (m' - m) :=
       le_mul_of_one_le_left (sub_nonneg.2 hmm') ((one_le_div (by positivity)).2 (by linarith))
     calc |gridStretch ε r t - gridStretch ε r s|
-        = |(gridStretch ε r t - m') + (m' - m) + (m - gridStretch ε r s)| := by ring_nf
+        = |(gridStretch ε r t - m') + (m' - m) + (m - gridStretch ε r s)| := by
+          congr 1; ring
       _ ≤ |gridStretch ε r t - m'| + |m' - m| + |m - gridStretch ε r s| := abs_add_three _ _ _
       _ ≤ ε / (2 * r) * (t - m') + ε / (2 * r) * (m' - m) + ε / (2 * r) * (m - s) := by
           rw [abs_of_nonneg (sub_nonneg.2 hmm')]; gcongr
       _ = _ := by ring
 
-private theorem abs_clamp_mul_sub_clamp_le {c : ℝ} (hc : 0 ≤ c) (hc1 : c ≤ 1) (a : ℝ) :
-    |max (-1) (min 1 a) - max (-1) (min 1 (c * a))| ≤ 1 - c := by
-  have h0 {a : ℝ} (ha : 0 ≤ a) : |max (-1) (min 1 a) - max (-1) (min 1 (c * a))| ≤ 1 - c := by
-    have hca : 0 ≤ c * a := mul_nonneg hc ha
-    rw [max_eq_right (le_min (by norm_num) (by linarith)),
-      max_eq_right (le_min (by norm_num) (by linarith))]
-    have hle : c * a ≤ a := mul_le_of_le_one_left ha hc1
-    rw [abs_of_nonneg (sub_nonneg.2 (min_le_min_left _ hle))]
-    rcases le_total 1 a with h | h
-    · rw [min_eq_left h]
-      have : c ≤ min 1 (c * a) := le_min hc1 (le_mul_of_one_le_right hc h)
-      linarith
-    · rw [min_eq_right h, min_eq_right (hle.trans h)]
-      nlinarith
-  rcases le_total 0 a with ha | ha
-  · exact h0 ha
-  · have hodd (b : ℝ) : max (-1) (min 1 (-b)) = -max (-1) (min 1 b) := by
-      rw [max_def, max_def, min_def, min_def]; split_ifs <;> linarith
-    have := h0 (neg_nonneg.2 ha)
-    rwa [mul_neg, hodd, hodd, neg_sub_neg, abs_sub_comm] at this
-
 /-- At a fixed point the stretch is Lipschitz in the radius. -/
 private theorem abs_gridStretch_sub_radius_le (hε : 0 < ε) (hr : 0 < r) (hrr' : r ≤ r') (t : ℝ) :
-    |gridStretch ε r t - gridStretch ε r' t| ≤ ε / (2 * r) * (r' - r) := by
+    |gridStretch ε r t - gridStretch ε r' t| ≤ ε / (2 * r') * (r' - r) := by
   have hr' := hr.trans_le hrr'
   rw [gridStretch, gridStretch, add_sub_add_left_eq_sub, ← mul_sub, abs_mul,
     abs_of_pos (by positivity : 0 < ε / 2)]
@@ -317,66 +311,79 @@ private theorem abs_gridStretch_sub_radius_le (hε : 0 < ε) (hr : 0 < r) (hrr' 
   rw [h]
   calc _ ≤ ε / 2 * (1 - r / r') := by
         gcongr
-        exact abs_clamp_mul_sub_clamp_le (by positivity) ((div_le_one hr').2 hrr') _
+        exact abs_projIcc_sub_projIcc_mul_le (by positivity) ((div_le_one hr').2 hrr') _
     _ = ε / (2 * r') * (r' - r) := by field
-    _ ≤ _ := by gcongr
 
-/-- The stretch is jointly Lipschitz in the radius and the point, with constant `ε / (2 m)` as long
-as the radii are at least `m`. -/
-theorem abs_gridStretch_sub_le {m : ℝ} (hε : 0 < ε) (hm : 0 < m) (hr : m ≤ r) (hr' : m ≤ r')
-    (hrε : r ≤ ε / 2) (hrε' : r' ≤ ε / 2) (s t : ℝ) :
-    |gridStretch ε r s - gridStretch ε r' t| ≤ ε / (2 * m) * (|s - t| + |r - r'|) := by
+/-- The stretch is jointly Lipschitz in the radius and the point, with constant `ε / (2 r)` for the
+larger radius `r`. -/
+theorem abs_gridStretch_sub_le (hr : 0 < r) (hr' : 0 < r') (hrε : r ≤ ε / 2) (hrε' : r' ≤ ε / 2)
+    (s t : ℝ) :
+    |gridStretch ε r s - gridStretch ε r' t| ≤ ε / (2 * max r r') * (|s - t| + |r - r'|) := by
   wlog h : r ≤ r' generalizing r r' s t
-  · rw [abs_sub_comm, abs_sub_comm s, abs_sub_comm r]
+  · rw [abs_sub_comm, abs_sub_comm s, abs_sub_comm r, max_comm]
     exact this hr' hr hrε' hrε t s (le_of_not_ge h)
-  have hr0 := hm.trans_le hr
-  have h1 : |gridStretch ε r s - gridStretch ε r t| ≤ ε / (2 * r) * |s - t| := by
+  have h1 : |gridStretch ε r' s - gridStretch ε r' t| ≤ ε / (2 * r') * |s - t| := by
     rcases le_total s t with hst | hst
     · rw [abs_sub_comm, abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 hst)]
-      exact gridStretch_sub_le hε hr0 hrε hst
+      exact gridStretch_sub_le hr' hrε' hst
     · rw [abs_of_nonneg (sub_nonneg.2 hst)]
-      exact gridStretch_sub_le hε hr0 hrε hst
-  have h2 := abs_gridStretch_sub_radius_le hε hr0 h t
+      exact gridStretch_sub_le hr' hrε' hst
+  have h2 := abs_gridStretch_sub_radius_le (by linarith : 0 < ε) hr h s
   rw [← abs_of_nonneg (sub_nonneg.2 h), abs_sub_comm r'] at h2
-  calc _ ≤ _ := abs_sub_le _ (gridStretch ε r t) _
-    _ ≤ ε / (2 * r) * |s - t| + ε / (2 * r) * |r - r'| := add_le_add h1 h2
-    _ = ε / (2 * r) * (|s - t| + |r - r'|) := by ring
-    _ ≤ _ := by gcongr
+  rw [max_eq_right h]
+  linarith [abs_sub_le (gridStretch ε r s) (gridStretch ε r' s) (gridStretch ε r' t)]
 
 /-! ### The distance to the dual skeleton -/
 
 variable {n : ℕ} {j : Fin n} {x y : EuclideanSpace ℝ (Fin n)}
 
-/-- The **distance to the dual skeleton** of the cubical grid of side `ε`: the `j`-th order
-statistic, counted from `0`, of the distances of the coordinates of `x` to the midpoints of the
-grid `εℤ`. It vanishes exactly on the `(n - 1 - j)`-skeleton of the dual grid, the points at least
-`j + 1` of whose coordinates are midpoints (`TauCeti.gridDualDist_eq_zero_iff`), and is maximal,
-equal to `ε / 2`, exactly on the `j`-skeleton (`TauCeti.gridDualDist_eq_half_iff`). -/
+/-- The **sup-norm distance to the dual skeleton** of the cubical grid of side `ε`: the `j`-th order
+statistic, counted from `0`, of the distances of the coordinates of `x` to the midpoints of the grid
+`εℤ`. It is not the Euclidean distance `Metric.infDist`, which lies between `gridDualDist ε j x` and
+`√(j + 1) * gridDualDist ε j x`. It vanishes exactly on the `(n - 1 - j)`-skeleton of the dual grid,
+the points at least `j + 1` of whose coordinates are midpoints (`TauCeti.gridDualDist_eq_zero_iff`),
+and is maximal, equal to `ε / 2`, exactly on the `j`-skeleton (`TauCeti.gridDualDist_eq_half_iff`).
+-/
 noncomputable def gridDualDist (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
   orderStatistic j fun i ↦ gridMidpointDist ε (x i)
 
 theorem gridDualDist_def (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     gridDualDist ε j x = orderStatistic j fun i ↦ gridMidpointDist ε (x i) := (rfl)
 
-/-- The counting characterization of the distance to the dual skeleton. -/
+/-- `r ≤ gridDualDist ε j x` exactly when at most `j` coordinates of `x` are at distance less than
+`r` from the midpoints of the grid. -/
 theorem le_gridDualDist_iff :
     r ≤ gridDualDist ε j x ↔
       (Finset.univ.filter fun i ↦ gridMidpointDist ε (x i) < r).card ≤ j := by
-  rw [← not_lt, gridDualDist, orderStatistic_lt_iff, not_lt]
+  rw [gridDualDist, ← not_lt, orderStatistic_lt_iff, not_lt]
 
-/-- The distance to the dual skeleton is nonnegative. -/
+/-- `gridDualDist ε j x < r` exactly when more than `j` coordinates of `x` are at distance less than
+`r` from the midpoints of the grid. -/
+theorem gridDualDist_lt_iff :
+    gridDualDist ε j x < r ↔
+      (j : ℕ) < (Finset.univ.filter fun i ↦ gridMidpointDist ε (x i) < r).card := by
+  rw [gridDualDist, orderStatistic_lt_iff]
+
+/-- `gridDualDist ε j x ≤ r` exactly when more than `j` coordinates of `x` are at distance at most
+`r` from the midpoints of the grid. -/
+theorem gridDualDist_le_iff :
+    gridDualDist ε j x ≤ r ↔
+      (j : ℕ) < (Finset.univ.filter fun i ↦ gridMidpointDist ε (x i) ≤ r).card := by
+  rw [gridDualDist, orderStatistic_le_iff]
+
+/-- The sup-norm distance to the dual skeleton is nonnegative. -/
 theorem gridDualDist_nonneg (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     0 ≤ gridDualDist ε j x := by
   rw [gridDualDist, orderStatistic_def]
   exact gridMidpointDist_nonneg _ _
 
-/-- The distance to the dual skeleton is at most half a side. -/
+/-- The sup-norm distance to the dual skeleton is at most half a side. -/
 theorem gridDualDist_le (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     gridDualDist ε j x ≤ ε / 2 := by
   rw [gridDualDist, orderStatistic_def]
   exact gridMidpointDist_le hε _
 
-/-- The distance to the dual skeleton is `1`-Lipschitz. -/
+/-- The sup-norm distance to the dual skeleton is `1`-Lipschitz. -/
 theorem lipschitzWith_gridDualDist (ε : ℝ) (j : Fin n) : LipschitzWith 1 (gridDualDist ε j) := by
   refine LipschitzWith.of_le_add fun x y ↦ ?_
   rw [← sub_le_iff_le_add, le_gridDualDist_iff]
@@ -388,12 +395,12 @@ theorem lipschitzWith_gridDualDist (ε : ℝ) (j : Fin n) : LipschitzWith 1 (gri
   intro hi
   linarith [le_abs_self (gridMidpointDist ε (x i) - gridMidpointDist ε (y i))]
 
-/-- The distance to the dual skeleton is continuous. -/
+/-- The sup-norm distance to the dual skeleton is continuous. -/
 @[fun_prop]
 theorem continuous_gridDualDist (ε : ℝ) (j : Fin n) : Continuous (gridDualDist ε j) :=
   (lipschitzWith_gridDualDist ε j).continuous
 
-/-- The distance to the dual skeleton is maximal exactly on the `j`-skeleton. -/
+/-- The sup-norm distance to the dual skeleton is maximal exactly on the `j`-skeleton. -/
 theorem gridDualDist_eq_half_iff (hε : 0 < ε) :
     gridDualDist ε j x = ε / 2 ↔ x ∈ gridSkeleton ε j := by
   classical
@@ -404,13 +411,13 @@ theorem gridDualDist_eq_half_iff (hε : 0 < ε) :
     Fintype.card_fin, mem_gridSkeleton_iff_le_card_gridCoords]
   omega
 
-/-- The distance to the dual skeleton vanishes exactly on the `(n - 1 - j)`-skeleton of the grid
-translated by `(ε / 2, …, ε / 2)`. -/
+/-- The sup-norm distance to the dual skeleton vanishes exactly on the `(n - 1 - j)`-skeleton of the
+grid translated by `(ε / 2, …, ε / 2)`. -/
 theorem gridDualDist_eq_zero_iff :
     gridDualDist ε j x = 0 ↔
       x - WithLp.toLp 2 (fun _ ↦ ε / 2) ∈ gridSkeleton ε (n - 1 - j) := by
   classical
-  rw [← (gridDualDist_nonneg ε j x).ge_iff_eq', gridDualDist, orderStatistic_le_iff,
+  rw [← (gridDualDist_nonneg ε j x).ge_iff_eq', gridDualDist_le_iff,
     mem_gridSkeleton_iff_le_card_gridCoords]
   have h : (Finset.univ.filter fun i ↦ gridMidpointDist ε (x i) ≤ 0) =
       gridCoords ε (x - WithLp.toLp 2 (fun _ ↦ ε / 2)) := by
@@ -423,9 +430,9 @@ theorem gridDualDist_eq_zero_iff :
 /-! ### The retraction onto the skeleton -/
 
 /-- The **retraction onto the `j`-skeleton** of the cubical grid of side `ε` in `ℝⁿ`, away from the
-dual skeleton: every coordinate of `x` is stretched within its cell with radius the distance
-`TauCeti.gridDualDist ε j x` of `x` to the dual skeleton. At a point of the dual skeleton its value
-is irrelevant. -/
+dual skeleton: every coordinate of `x` is stretched within its cell with radius the sup-norm
+distance `TauCeti.gridDualDist ε j x` of `x` to the dual skeleton. At a point of the dual skeleton
+its value is irrelevant. -/
 noncomputable def gridRetraction (ε : ℝ) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 fun i ↦ gridStretch ε (gridDualDist ε j x) (x i)
@@ -454,15 +461,18 @@ theorem gridRetraction_of_mem_gridSkeleton (hε : 0 < ε) (hx : x ∈ gridSkelet
 
 /-- The retraction preserves every closed cell of the grid, of any dimension: if the `i`-th
 coordinate of `x` lies in `[ε z, ε (z + 1)]`, so does that of its image. -/
-theorem gridRetraction_apply_mem_Icc (hε : 0 < ε) (hx : 0 < gridDualDist ε j x) {i : Fin n} {z : ℤ}
+theorem gridRetraction_apply_mem_Icc (hx : 0 < gridDualDist ε j x) {i : Fin n} {z : ℤ}
     (hi : x i ∈ Icc (ε * z) (ε * (z + 1))) :
-    gridRetraction ε j x i ∈ Icc (ε * z) (ε * (z + 1)) :=
-  gridStretch_mem_Icc hε hx (gridDualDist_le hε j x) hi
+    gridRetraction ε j x i ∈ Icc (ε * z) (ε * (z + 1)) := by
+  have hε : 0 ≤ ε := by linarith [hi.1.trans hi.2]
+  rcases hε.eq_or_lt with rfl | hε
+  · simp [gridStretch]
+  · exact gridStretch_mem_Icc hx (gridDualDist_le hε j x) hi
 
 /-- The retraction fixes the coordinates that are multiples of `ε`. -/
 theorem gridRetraction_apply_of_mem_zmultiples (hε : 0 < ε) (hx : 0 < gridDualDist ε j x)
     {i : Fin n} (hi : x i ∈ AddSubgroup.zmultiples ε) : gridRetraction ε j x i = x i :=
-  gridStretch_of_mem_zmultiples hε hx (gridDualDist_le hε j x) hi
+  gridStretch_of_mem_zmultiples hx (gridDualDist_le hε j x) hi
 
 /-- The retraction, and the straight-line homotopy to it, preserve every skeleton of the grid. -/
 theorem lineMap_gridRetraction_mem_gridSkeleton (hε : 0 < ε) (hx : 0 < gridDualDist ε j x) {m : ℕ}
@@ -477,12 +487,13 @@ theorem lineMap_gridRetraction_mem_gridSkeleton (hε : 0 < ε) (hx : 0 < gridDua
   rw [h]
   exact hxS i hi
 
+/-- The coordinatewise form of `PiLp.norm_le_sqrt_card_mul_norm_ofLp`. -/
 private theorem norm_le_sqrt_mul {c : ℝ} (hc : 0 ≤ c) (v : EuclideanSpace ℝ (Fin n))
     (hv : ∀ i, |v i| ≤ c) : ‖v‖ ≤ √n * c := by
-  rw [EuclideanSpace.norm_eq, ← Real.sqrt_sq hc, ← Real.sqrt_mul (Nat.cast_nonneg n)]
-  refine Real.sqrt_le_sqrt ?_
-  calc ∑ i, ‖v i‖ ^ 2 ≤ ∑ _i : Fin n, c ^ 2 := by gcongr with i; exact hv i
-    _ = n * c ^ 2 := by simp
+  refine (PiLp.norm_le_sqrt_card_mul_norm_ofLp v).trans ?_
+  rw [Fintype.card_fin]
+  gcongr
+  exact (pi_norm_le_iff_of_nonneg hc).2 hv
 
 /-- The retraction moves points by at most `√n ε / 2`, half the diameter of a cube of the grid. -/
 theorem norm_gridRetraction_sub_self_le (hε : 0 < ε) (j : Fin n) (x : EuclideanSpace ℝ (Fin n)) :
@@ -490,33 +501,39 @@ theorem norm_gridRetraction_sub_self_le (hε : 0 < ε) (j : Fin n) (x : Euclidea
   norm_le_sqrt_mul (by positivity) _ fun i ↦ by
     simpa using abs_gridStretch_sub_self_le hε (gridDualDist_nonneg ε j x) (x i)
 
-/-- **The Lipschitz estimate for the retraction**: on the points at distance at least `m > 0` from
-the dual skeleton its Lipschitz constant is at most `√n ε / m`. -/
+/-- **The Lipschitz estimate for the retraction**: on the points at sup-norm distance at
+least `m > 0` from the dual skeleton its Lipschitz constant is at most `√n ε / m`. -/
 theorem lipschitzOnWith_gridRetraction (hε : 0 < ε) (j : Fin n) {m : ℝ} (hm : 0 < m) :
     LipschitzOnWith (√n * (ε / m)).toNNReal (gridRetraction ε j) {x | m ≤ gridDualDist ε j x} := by
   refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
   rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, mul_assoc]
   refine norm_le_sqrt_mul (by positivity) _ fun i ↦ ?_
   rw [PiLp.sub_apply, gridRetraction_apply, gridRetraction_apply]
-  refine (abs_gridStretch_sub_le hε hm hx hy (gridDualDist_le hε j x) (gridDualDist_le hε j y)
-    (x i) (y i)).trans ?_
+  refine (abs_gridStretch_sub_le (hm.trans_le hx) (hm.trans_le hy) (gridDualDist_le hε j x)
+    (gridDualDist_le hε j y) (x i) (y i)).trans ?_
   have h1 : |x i - y i| ≤ dist x y := (Real.dist_eq _ _).symm.trans_le (PiLp.dist_apply_le x y i)
   have h2 : |gridDualDist ε j x - gridDualDist ε j y| ≤ dist x y := by
     simpa [Real.dist_eq] using (lipschitzWith_gridDualDist ε j).dist_le_mul x y
-  calc ε / (2 * m) * (|x i - y i| + |gridDualDist ε j x - gridDualDist ε j y|)
-      ≤ ε / (2 * m) * (dist x y + dist x y) := by gcongr
+  calc _ ≤ ε / (2 * m) * (dist x y + dist x y) := by
+        gcongr
+        exact le_max_of_le_left hx
     _ = ε / m * dist x y := by field
+
+/-- The retraction is locally Lipschitz off the dual skeleton. -/
+theorem locallyLipschitzOn_gridRetraction (hε : 0 < ε) (j : Fin n) :
+    LocallyLipschitzOn {x | 0 < gridDualDist ε j x} (gridRetraction ε j) := fun _ hx ↦
+  ⟨_, _, mem_nhdsWithin_of_mem_nhds
+    ((continuous_gridDualDist ε j).continuousAt.eventually_const_le (half_lt_self hx)),
+    lipschitzOnWith_gridRetraction hε j (half_pos hx)⟩
 
 /-- The retraction is continuous off the dual skeleton. -/
 theorem continuousOn_gridRetraction (hε : 0 < ε) (j : Fin n) :
-    ContinuousOn (gridRetraction ε j) {x | 0 < gridDualDist ε j x} := fun x hx ↦ by
-  have h : {y | gridDualDist ε j x / 2 ≤ gridDualDist ε j y} ∈ 𝓝 x :=
-    (continuous_gridDualDist ε j).continuousAt.eventually_const_le (half_lt_self hx)
-  exact ((lipschitzOnWith_gridRetraction hε j (half_pos hx)).continuousOn.continuousAt
-    h).continuousWithinAt
+    ContinuousOn (gridRetraction ε j) {x | 0 < gridDualDist ε j x} :=
+  (locallyLipschitzOn_gridRetraction hε j).continuousOn
 
-/-- **The differential of the retraction** is bounded by `√n ε / ρ(x)`, where `ρ(x)` is the distance
-of `x` to the dual skeleton. -/
+/-- **The differential of the retraction** is bounded by `√n ε / ρ(x)`, where `ρ(x)` is
+`TauCeti.gridDualDist ε j x`. This is a bound on Mathlib's `fderiv`, which is `0` at the points off
+the dual skeleton at which the retraction is not differentiable. -/
 theorem norm_fderiv_gridRetraction_le (hε : 0 < ε) (hx : 0 < gridDualDist ε j x) :
     ‖fderiv ℝ (gridRetraction ε j) x‖ ≤ √n * (ε / gridDualDist ε j x) := by
   have h : ∀ᶠ m in 𝓝[<] gridDualDist ε j x,
