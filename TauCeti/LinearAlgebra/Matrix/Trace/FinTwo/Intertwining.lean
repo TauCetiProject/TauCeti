@@ -32,6 +32,7 @@ represents arithmetic Frobenius. Tame conjugation gives the displayed relation w
 
 ## Main results
 
+* `Matrix.upperUnitriangular_sub_one_sq_fin_two`: `(!![1, b; 0, 1] - 1) ^ 2 = 0`.
 * `Matrix.exists_conj_eq_of_mul_eq_smul_mul_fin_two`: the normal form.
 * `Matrix.mul_trace_sq_eq_of_mul_eq_smul_mul_fin_two`: the trace identity.
 * `Matrix.intertwiningPairsFinTwoEquiv_map`: the coordinates are natural in the ring.
@@ -45,6 +46,13 @@ field is modular* (v1.0.0, 2026), Lemma 3.1 and its proof, to arbitrary commutat
 public section
 
 namespace Matrix
+
+/-- An upper unitriangular `2 × 2` matrix minus the identity has square zero. -/
+theorem upperUnitriangular_sub_one_sq_fin_two {R : Type*} [Ring R] (b : R) :
+    (!![1, b; 0, 1] - 1) ^ 2 = 0 := by
+  rw [one_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two]
 
 /-- If `N ^ 2 = 0`, `N 0 1` is a unit and `Φ * N = q • (N * Φ)`, then `(N e₂, e₂)` is a
 basis in which `N` is the upper matrix unit and `Φ` is upper triangular with diagonal

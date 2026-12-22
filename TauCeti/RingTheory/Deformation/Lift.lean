@@ -13,7 +13,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
+import Mathlib.RingTheory.KrullDimension.Zero
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.RingTheory.Nilpotent.NatCast
@@ -146,11 +148,9 @@ theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm
     rw [← augmentation_eq_zero_iff, Matrix.sub_apply, map_sub, ha, Matrix.one_apply,
       Matrix.one_apply]
     split_ifs <;> simp
-  have hmA : IsNilpotent (m : A.obj.left) := by
-    obtain ⟨s, hs⟩ := hI
-    have hmem : (m : A.obj.left) ∈ IsLocalRing.maximalIdeal A.obj.left := by
-      rw [← augmentation_eq_zero_iff, map_natCast, hm]
-    exact ⟨s, by simpa [hs] using Ideal.pow_mem_pow hmem s⟩
+  have hmA : IsNilpotent (m : A.obj.left) :=
+    Ring.KrullDimLE.isNilpotent_iff_mem_maximalIdeal.mpr
+      (by rw [← augmentation_eq_zero_iff, map_natCast, hm])
   have hfin := hX.isOfFinOrder_one_add hm₀ (by simpa using hmA.map (Matrix.scalar n))
   rw [add_sub_cancel, Units.isOfFinOrder_val] at hfin
   exact hfin.of_pow hr.ne'
@@ -286,6 +286,7 @@ theorem map_augmentation_apply (ρ : Lift ρbar A) (g : G) :
   DFunLike.congr_fun ρ.map_augmentation_comp' g
 
 /-- The entries of a lift reduce to those of the residual representation. -/
+@[simp]
 theorem augmentation_apply_apply (ρ : Lift ρbar A) (g : G) (i j : n) :
     A.augmentation (ρ g i j) = ρbar g i j := by
   rw [← ρ.map_augmentation_apply g, GeneralLinearGroup.map_apply, RingHom.coe_coe]

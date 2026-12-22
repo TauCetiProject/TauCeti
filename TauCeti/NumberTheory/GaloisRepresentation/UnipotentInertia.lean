@@ -46,6 +46,9 @@ The residual representation is taken on the presented group `TauCeti.IwasawaGrou
 
 * `TauCeti.Deformation.exists_isUnipotentInertiaNormalForm`: over a Henselian local coefficient
   ring, suitable `δ` and `z` exist.
+* `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaTau`,
+  `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma`: the matrices `ρ(τ)` and
+  `ρ(σ)` of the lift with given coordinates.
 * `TauCeti.Deformation.coe_unipotentInertiaEquiv_map_apply`: the coordinates are natural.
 * `TauCeti.Deformation.exists_map_eq_of_mem_unipotentInertiaProblem`: lifts satisfying the problem
   lift along surjections of coefficient algebras.
@@ -85,26 +88,19 @@ structure IsUnipotentInertiaNormalForm (ρbar : IwasawaGroup K →* GL (Fin 2) k
   /-- The residual representation is continuous for the discrete topology on `k`. -/
   isLocallyConstant : IsLocallyConstant ρbar
   /-- The residual representation sends `τ` to the standard transvection. -/
-  coe_tau : (ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) = !![1, 1; 0, 1]
+  coe_apply_iwasawaTau : (ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) = !![1, 1; 0, 1]
   /-- The residual representation sends `σ` to an upper triangular matrix with entries lifted by
   `δ` and `z`. -/
-  coe_sigma : (ρbar (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) k) =
+  coe_apply_iwasawaSigma : (ρbar (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) k) =
     !![Nat.card 𝓀[K] * algebraMap Λ k δ, algebraMap Λ k z; 0, algebraMap Λ k δ]
   /-- The character `χ` is continuous for the discrete topology on every Artinian coefficient
   algebra. -/
   isLocallyConstant_char (A : ArtinLocalAlg Λ k) :
     IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ)
   /-- The character `χ` is trivial at `τ`. -/
-  char_tau : χ (iwasawaTau K) = 1
+  char_iwasawaTau : χ (iwasawaTau K) = 1
   /-- The element `δ` is a square root of `χ(σ) / q`. -/
-  coe_char_sigma : (χ (iwasawaSigma K) : Λ) = Nat.card 𝓀[K] * δ ^ 2
-
-/-- The standard transvection minus the identity has square zero. -/
-private theorem sub_one_sq_eq_zero {R : Type*} [CommRing R] {M : Matrix (Fin 2) (Fin 2) R}
-    (hM : M = !![1, 1; 0, 1]) : (M - 1) ^ 2 = 0 := by
-  rw [hM, one_fin_two]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [pow_two]
+  coe_char_iwasawaSigma : (χ (iwasawaSigma K) : Λ) = Nat.card 𝓀[K] * δ ^ 2
 
 /-- If `r(τ) - 1` has square zero and unit upper right entry, then `(r(τ) - 1, r(σ))` is an
 intertwining pair, by the relation `σ τ σ⁻¹ = τ ^ q`. -/
@@ -128,15 +124,15 @@ variable (h : IsUnipotentInertiaNormalForm ρbar χ δ z)
 include h
 
 /-- The matrix `ρbar(τ) - 1` has square zero. -/
-theorem coe_tau_sub_one_sq :
-    ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0 :=
-  sub_one_sq_eq_zero h.coe_tau
+theorem coe_apply_iwasawaTau_sub_one_sq :
+    ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0 := by
+  rw [h.coe_apply_iwasawaTau, upperUnitriangular_sub_one_sq_fin_two]
 
 /-- The determinant `q * δ ^ 2` of `ρbar(σ)` is nonzero in `k`; in particular `q` is invertible in
 `k`. -/
 theorem natCard_mul_sq_ne_zero : (Nat.card 𝓀[K] : k) * algebraMap Λ k δ ^ 2 ≠ 0 := by
   have hdet := (isUnit_iff_isUnit_det _).mp (ρbar (iwasawaSigma K)).isUnit
-  rw [h.coe_sigma, det_fin_two_of] at hdet
+  rw [h.coe_apply_iwasawaSigma, det_fin_two_of] at hdet
   convert hdet.ne_zero using 1
   ring
 
@@ -149,10 +145,10 @@ theorem det_residual_eq (g : IwasawaGroup K) :
     (h.isLocallyConstant.comp GeneralLinearGroup.det) (h.isLocallyConstant_char (residue Λ k))
     ?_ ?_) g
   · ext
-    simp [h.coe_sigma, h.coe_char_sigma]
+    simp [h.coe_apply_iwasawaSigma, h.coe_char_iwasawaSigma]
     ring
   · ext
-    simp [h.coe_tau, h.char_tau]
+    simp [h.coe_apply_iwasawaTau, h.char_iwasawaTau]
 
 /-- The values of `ρbar` have finite order, as its source is compact. -/
 theorem isOfFinOrder_apply (g : IwasawaGroup K) : IsOfFinOrder (ρbar g) :=
@@ -162,8 +158,8 @@ theorem isOfFinOrder_apply (g : IwasawaGroup K) : IsOfFinOrder (ρbar g) :=
 theorem exists_natCast_eq_zero : ∃ m : ℕ, m ≠ 0 ∧ (m : k) = 0 := by
   obtain ⟨m, hm, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp (h.isOfFinOrder_apply (iwasawaTau K))
   refine ⟨m, hm.ne', ?_⟩
-  have hpow := one_add_pow_of_sq_eq_zero h.coe_tau_sub_one_sq m
-  rw [add_sub_cancel, ← Units.val_pow_eq_pow_val, h1, h.coe_tau] at hpow
+  have hpow := one_add_pow_of_sq_eq_zero h.coe_apply_iwasawaTau_sub_one_sq m
+  rw [add_sub_cancel, ← Units.val_pow_eq_pow_val, h1, h.coe_apply_iwasawaTau] at hpow
   simpa [-nsmul_eq_mul] using congrFun (congrFun hpow.symm 0) 1
 
 end IsUnipotentInertiaNormalForm
@@ -172,7 +168,7 @@ end IsUnipotentInertiaNormalForm
 determinant `χ`. -/
 noncomputable def unipotentInertiaProblem (h : IsUnipotentInertiaNormalForm ρbar χ δ z) :
     DeformationProblem Λ ρbar :=
-  .unipotentAt Λ (iwasawaTau K) 2 h.coe_tau_sub_one_sq ⊓ .fixedDet χ h.det_residual_eq
+  .unipotentAt Λ (iwasawaTau K) 2 h.coe_apply_iwasawaTau_sub_one_sq ⊓ .fixedDet χ h.det_residual_eq
 
 /-- A lift satisfies the unipotent-inertia problem exactly when `(ρ(τ) - 1) ^ 2 = 0` and it has
 determinant `χ`. -/
@@ -192,9 +188,9 @@ variable {ρ ρ' : Lift ρbar A} (hρ : ρ ∈ (unipotentInertiaProblem h).obj A
   (hρ' : ρ' ∈ (unipotentInertiaProblem h).obj A)
 
 include h in
-private theorem isUnit_tau_apply (ρ : Lift ρbar A) :
+private theorem isUnit_apply_iwasawaTau_apply (ρ : Lift ρbar A) :
     IsUnit ((ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1) := by
-  rw [isUnit_iff_augmentation_ne_zero, Lift.augmentation_apply_apply, h.coe_tau]
+  rw [isUnit_iff_augmentation_ne_zero, Lift.augmentation_apply_apply, h.coe_apply_iwasawaTau]
   simp
 
 include h hρ in
@@ -203,7 +199,7 @@ private theorem pair_mem : ((ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.le
     (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left)) ∈
       intertwiningPairsFinTwo (Nat.card 𝓀[K] : A.obj.left) :=
   mem_intertwiningPairs ρ.toMonoidHom (mem_unipotentInertiaProblem_obj_iff.mp hρ).1
-    (isUnit_tau_apply h ρ)
+    (isUnit_apply_iwasawaTau_apply h ρ)
 
 /-- The coordinates `(a, b, δ, z)` of the intertwining pair `(ρ(τ) - 1, ρ(σ))` attached to a lift
 satisfying the unipotent-inertia problem. -/
@@ -229,7 +225,7 @@ private theorem mul_pairCoords_snd_snd_snd :
 
 private theorem augmentation_pairCoords_snd_snd_snd :
     A.augmentation (pairCoords h hρ).2.2.2 = algebraMap Λ k z := by
-  simpa [Lift.augmentation_apply_apply, h.coe_tau, h.coe_sigma] using
+  simpa [h.coe_apply_iwasawaTau, h.coe_apply_iwasawaSigma] using
     congrArg A.augmentation (mul_pairCoords_snd_snd_snd h hρ)
 
 /-- The coordinate `δ` of a lift with determinant `χ` is the image of `δ`. -/
@@ -237,7 +233,7 @@ private theorem pairCoords_snd_snd_fst :
     (pairCoords h hρ).2.2.1 = algebraMap Λ A.obj.left δ := by
   have hd : A.augmentation (pairCoords h hρ).2.2.1 = algebraMap Λ k δ := by
     rw [pairCoords, intertwiningPairsFinTwoEquiv_apply_snd_snd_fst]
-    simp [Lift.augmentation_apply_apply, h.coe_tau, h.coe_sigma]
+    simp [h.coe_apply_iwasawaTau, h.coe_apply_iwasawaSigma]
   have hdet : (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left).det =
       Nat.card 𝓀[K] * (pairCoords h hρ).2.2.1 ^ 2 := by
     rw [pairCoords, ← det_snd_eq_mul_intertwiningPairsFinTwoEquiv_sq]
@@ -248,7 +244,7 @@ private theorem pairCoords_snd_snd_fst :
       Nat.card 𝓀[K] * algebraMap Λ A.obj.left δ ^ 2 := by
     have := congrArg Units.val (mem_fixedDetLifts_iff.mp
       (mem_unipotentInertiaProblem_obj_iff.mp hρ).2 (iwasawaSigma K))
-    simpa [h.coe_char_sigma] using this
+    simpa [h.coe_char_iwasawaSigma] using this
   -- The two square roots agree modulo the maximal ideal, and twice either of them is a unit.
   have hsum : IsUnit ((pairCoords h hρ).2.2.1 + algebraMap Λ A.obj.left δ) := by
     rw [isUnit_iff_augmentation_ne_zero, map_add, hd, AlgHom.commutes, ← two_mul]
@@ -309,7 +305,7 @@ private theorem exists_lift_of_intertwiningPair
     IwasawaGroup.monoidHom_ext_of_isLocallyConstant
       (hφ.comp GeneralLinearGroup.det) (h.isLocallyConstant_char A)
       (Units.ext (by simp [hφσ, hF, hdet]))
-      (Units.ext (by simp [hφτ, hT, h.char_tau, det_one_add_fst_of_intertwiningPairsFinTwo]))
+      (Units.ext (by simp [hφτ, hT, h.char_iwasawaTau, det_one_add_fst_of_intertwiningPairsFinTwo]))
   refine ⟨⟨φ, hφ, hred⟩, mem_unipotentInertiaProblem_obj_iff.mpr
     ⟨?_, mem_fixedDetLifts_iff_comp_eq.mpr hχ⟩, ?_, ?_⟩
   · rw [Lift.coe_mk, hφτ, hT, add_sub_cancel_left, hN]
@@ -333,15 +329,15 @@ private theorem exists_pairCoords_eq (a : A.obj.left) (b : A.obj.leftˣ)
     rwa [map_mul, hb, one_mul, map_one] at this
   obtain ⟨ρ, hρ, hτ, hσ⟩ := exists_lift_of_intertwiningPair h p
     (by
-      rw [h.coe_tau, hN, one_fin_two]
+      rw [h.coe_apply_iwasawaTau, hN, one_fin_two]
       ext i j
       fin_cases i <;> fin_cases j <;> simp [ha, hb, -augmentation_eq_zero_iff])
     (by
-      rw [h.coe_sigma, hΦ]
+      rw [h.coe_apply_iwasawaSigma, hΦ]
       ext i j
       fin_cases i <;> fin_cases j <;> simp [ha, hb, hb', hc, -augmentation_eq_zero_iff])
     (by
-      rw [det_snd_eq_mul_intertwiningPairsFinTwoEquiv_sq, hp, h.coe_char_sigma]
+      rw [det_snd_eq_mul_intertwiningPairsFinTwoEquiv_sq, hp, h.coe_char_iwasawaSigma]
       simp)
   refine ⟨ρ, hρ, hp ▸ congrArg _ (Subtype.ext (Prod.ext ?_ hσ))⟩
   exact (congrArg (· - 1) hτ).trans (add_sub_cancel_left _ _)
@@ -351,9 +347,9 @@ private noncomputable def coords
     (ρ : {ρ : Lift ρbar A // ρ ∈ (unipotentInertiaProblem h).obj A}) :
     Fin 3 → maximalIdeal A.obj.left :=
   ![⟨(pairCoords h ρ.property).1, augmentation_eq_zero_iff.mp (by
-      rw [pairCoords_fst, map_sub, Lift.augmentation_apply_apply, h.coe_tau]; simp)⟩,
+      simp [pairCoords_fst, h.coe_apply_iwasawaTau, -augmentation_eq_zero_iff])⟩,
     ⟨(pairCoords h ρ.property).2.1 - 1, augmentation_eq_zero_iff.mp (by
-      rw [coe_pairCoords_snd_fst, map_sub, Lift.augmentation_apply_apply, h.coe_tau]; simp)⟩,
+      simp [coe_pairCoords_snd_fst, h.coe_apply_iwasawaTau, -augmentation_eq_zero_iff])⟩,
     ⟨(pairCoords h ρ.property).2.2.2 - algebraMap Λ A.obj.left z, augmentation_eq_zero_iff.mp (by
       rw [map_sub, augmentation_pairCoords_snd_snd_snd, AlgHom.commutes, sub_self])⟩]
 
@@ -414,6 +410,54 @@ theorem mul_unipotentInertiaEquiv_apply_two_add :
   rw [← mul_pairCoords_snd_snd_snd h ρ.property]
   exact congrArg _ (sub_add_cancel _ _)
 
+omit ρ in
+/-- The pair `(ρ(τ) - 1, ρ(σ))` of the lift with coordinates `x`. -/
+private theorem coe_unipotentInertiaEquiv_symm_pair (x : Fin 3 → maximalIdeal A.obj.left) :
+    ∃ b : A.obj.leftˣ, (b : A.obj.left) = 1 + x 1 ∧
+      ((((unipotentInertiaEquiv h A).symm x).val (iwasawaTau K) :
+            Matrix (Fin 2) (Fin 2) A.obj.left) - 1,
+          (((unipotentInertiaEquiv h A).symm x).val (iwasawaSigma K) :
+            Matrix (Fin 2) (Fin 2) A.obj.left)) =
+        ((intertwiningPairsFinTwoEquiv (Nat.card 𝓀[K] : A.obj.left)).symm
+          (x 0, b, algebraMap Λ A.obj.left δ, x 2 + algebraMap Λ A.obj.left z)).val := by
+  obtain ⟨ρ, rfl⟩ := (unipotentInertiaEquiv h A).surjective x
+  rw [Equiv.symm_apply_apply]
+  refine ⟨(pairCoords h ρ.property).2.1, (add_sub_cancel _ _).symm,
+    congrArg Subtype.val (a₁ := ⟨_, pair_mem h ρ.property⟩) ((Equiv.eq_symm_apply _).mpr ?_)⟩
+  exact Prod.ext rfl (Prod.ext rfl (Prod.ext (pairCoords_snd_snd_fst h ρ.property)
+    (sub_add_cancel _ _).symm))
+
+omit ρ in
+/-- The value at `τ` of the lift with coordinates `x`. Here `1 + x 1` is a unit. -/
+@[simp]
+theorem coe_unipotentInertiaEquiv_symm_apply_iwasawaTau (x : Fin 3 → maximalIdeal A.obj.left) :
+    (((unipotentInertiaEquiv h A).symm x).val (iwasawaTau K) :
+        Matrix (Fin 2) (Fin 2) A.obj.left) =
+      !![1 + (x 0 : A.obj.left), 1 + x 1;
+        -((x 0 : A.obj.left) ^ 2 * Ring.inverse (1 + x 1 : A.obj.left)), 1 - x 0] := by
+  obtain ⟨b, hb, hp⟩ := coe_unipotentInertiaEquiv_symm_pair h x
+  rw [coe_intertwiningPairsFinTwoEquiv_symm_apply, Prod.mk.injEq, sub_eq_iff_eq_add] at hp
+  rw [hp.1, ← hb, Ring.inverse_unit, one_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [add_comm, sub_eq_add_neg]
+
+omit ρ in
+/-- The value at `σ` of the lift with coordinates `x`. In the basis `((ρ(τ) - 1) e₂, e₂)` it is the
+matrix `!![q * δ, x 2 + z; 0, δ]`. -/
+@[simp]
+theorem coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma (x : Fin 3 → maximalIdeal A.obj.left) :
+    letI a : A.obj.left := x 0
+    letI c : A.obj.left := x 2 + algebraMap Λ A.obj.left z
+    letI d : A.obj.left := algebraMap Λ A.obj.left δ
+    (((unipotentInertiaEquiv h A).symm x).val (iwasawaSigma K) :
+        Matrix (Fin 2) (Fin 2) A.obj.left) =
+      !![Nat.card 𝓀[K] * d + a * c, (1 + x 1) * c;
+        Ring.inverse (1 + x 1 : A.obj.left) * (a * (1 - Nat.card 𝓀[K]) * d - a ^ 2 * c),
+          d - a * c] := by
+  obtain ⟨b, hb, hp⟩ := coe_unipotentInertiaEquiv_symm_pair h x
+  rw [coe_intertwiningPairsFinTwoEquiv_symm_apply, Prod.mk.injEq] at hp
+  rw [hp.2, ← hb, Ring.inverse_unit]
+
 /-- The coordinates are natural in the coefficient algebra. -/
 theorem coe_unipotentInertiaEquiv_map_apply (f : A ⟶ B) (i : Fin 3) :
     (unipotentInertiaEquiv h B ⟨ρ.val.map f, (unipotentInertiaProblem h).map_mem f ρ.property⟩ i :
@@ -425,7 +469,8 @@ theorem coe_unipotentInertiaEquiv_map_apply (f : A ⟶ B) (i : Fin 3) :
       ⟨ρ.val.map f, (unipotentInertiaProblem h).map_mem f ρ.property⟩
     have hA := congrArg f.hom.left.hom (mul_unipotentInertiaEquiv_apply_two_add h ρ)
     rw [map_mul, map_add, AlgHom.commutes] at hA
-    refine add_right_cancel ((isUnit_tau_apply h (ρ.val.map f)).mul_left_cancel (hB.trans ?_))
+    refine add_right_cancel
+      ((isUnit_apply_iwasawaTau_apply h (ρ.val.map f)).mul_left_cancel (hB.trans ?_))
     simpa using hA.symm
 
 omit ρ in
@@ -482,7 +527,8 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   obtain ⟨p, hp⟩ : ∃ p : intertwiningPairsFinTwo (Nat.card 𝓀[K] : k),
       p.val = ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1,
         (ρbar (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) k)) :=
-    ⟨⟨_, mem_intertwiningPairs ρbar (sub_one_sq_eq_zero hτ) (by simp [hτ])⟩, rfl⟩
+    ⟨⟨_, mem_intertwiningPairs ρbar (by rw [hτ, upperUnitriangular_sub_one_sq_fin_two])
+      (by simp [hτ])⟩, rfl⟩
   obtain ⟨⟨a, b, d, c⟩, rfl⟩ := (intertwiningPairsFinTwoEquiv _).symm.surjective p
   rw [coe_intertwiningPairsFinTwoEquiv_symm_apply, hτ, Prod.mk.injEq] at hp
   obtain ⟨hN, hσ⟩ := hp
@@ -501,14 +547,16 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   have hres {x y : Λ} : residue Λ x = residue Λ y ↔ algebraMap Λ k x = algebraMap Λ k y := by
     rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← ker_eq_maximalIdeal _ hk,
       RingHom.mem_ker, map_sub, sub_eq_zero]
+  have hd2 : algebraMap Λ k (↑q⁻¹ * χ (iwasawaSigma K)) = d ^ 2 := by
+    have hqk : algebraMap Λ k q = Nat.card 𝓀[K] := by rw [hq, map_natCast]
+    refine mul_left_cancel₀ (left_ne_zero_of_mul hne) ?_
+    rw [hqd, ← hqk, ← map_mul, q.mul_inv_cancel_left]
   obtain ⟨δ, hδ, hδd⟩ := TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq (R := Λ)
     (n := 2) (x₀ := d') (u := ↑q⁻¹ * χ (iwasawaSigma K))
     (isUnit_of_map_unit (algebraMap Λ k) _ (by rw [Nat.cast_ofNat, map_ofNat]; exact h2.isUnit))
     (isUnit_of_map_unit (algebraMap Λ k) _ (by
       simpa [hd'] using (pow_ne_zero_iff two_ne_zero).mp (right_ne_zero_of_mul hne)))
-    (by
-      rw [← map_pow, hres, map_mul, ← hqd, map_pow, hd', ← map_natCast (algebraMap Λ k), ← hq,
-        ← mul_assoc, ← map_mul, q.inv_mul, map_one, one_mul])
+    (by rw [← map_pow, hres, map_pow, hd', hd2])
   refine ⟨δ, z, h2, hρ, hτ, ?_, hχ, hχτ, ?_⟩
   · rw [hres.mp hδd, hd', hz, ← hσ]
   · rw [hδ, ← hq, q.mul_inv_cancel_left]
