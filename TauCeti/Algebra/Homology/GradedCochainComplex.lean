@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-import Mathlib.Algebra.Category.ModuleCat.Ulift
+import TauCeti.Algebra.Category.ModuleCat.ULift
 public import Mathlib.Algebra.Homology.Homotopy
 import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -763,17 +763,6 @@ section ULiftIndependence
 
 universe uW
 
-/-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
-private noncomputable def uliftFunctorCompIso :
-    ModuleCat.uliftFunctor.{uExtra, uM} R ⋙ ModuleCat.uliftFunctor.{uW, max uM uExtra} R ≅
-      ModuleCat.uliftFunctor.{max uExtra uW, uM} R :=
-  NatIso.ofComponents (fun X ↦ LinearEquiv.toModuleIso
-    ((ULift.moduleEquiv.trans ULift.moduleEquiv).trans ULift.moduleEquiv.symm)) (by
-    intro X Y g
-    ext x
-    -- Both composites lower `x` through the two lifts, apply `g`, and lift once.
-    rfl)
-
 /-- Lifting the universe of the lifted graded cochain complex once more is the lifted complex in
 the larger universe. -/
 private noncomputable def gradedCochainComplexLiftULiftIso :
@@ -782,7 +771,7 @@ private noncomputable def gradedCochainComplexLiftULiftIso :
       gradedCochainComplexLift.{uR, uM, max uExtra uW} ℳ dM hdeg hsq := by
   unfold gradedCochainComplexLift
   exact (Functor.mapHomologicalComplexCompIso
-    (uliftFunctorCompIso.{uR, uM, uExtra, uW} (R := R)) (ComplexShape.up ℤ)).app
+    (ModuleCat.uliftFunctorCompIso (R := R)) (ComplexShape.up ℤ)).app
       (gradedCochainComplex ℳ dM hdeg hsq)
 
 variable {N : Type uN} [AddCommGroup N] [Module R N]
