@@ -359,6 +359,6 @@ theorem hermitianEmbeddingCount_toMatrix₂ (G : W →ₗ⋆[R] W →ₗ[R] R)
   symm
   exact Nat.card_congr ((toMatrix b c).toEquiv.subtypeEquiv fun f ↦
     and_congr (G.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff B b c f).symm
-      (f.injective_toMatrix_mulVecLin_iff b c).symm)
+      (f.toMatrix_mulVecLin_injective_iff b c).symm)
 
 end LinearMap

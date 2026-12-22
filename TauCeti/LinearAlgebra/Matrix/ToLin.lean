@@ -474,7 +474,7 @@ theorem toLin'_toMatrix_comp_equivFun {R V M ι κ : Type*} [CommSemiring R] [Ad
 /-- The matrix of a linear map acts injectively on coordinate vectors exactly when the
 original map is injective. -/
 @[simp]
-theorem injective_toMatrix_mulVecLin_iff {R V M ι κ : Type*} [CommSemiring R] [AddCommMonoid V]
+theorem toMatrix_mulVecLin_injective_iff {R V M ι κ : Type*} [CommSemiring R] [AddCommMonoid V]
     [Module R V] [AddCommMonoid M] [Module R M] [Fintype κ] [DecidableEq κ] [Finite ι]
     (φ : V →ₗ[R] M) (v : Module.Basis κ R V) (b : Module.Basis ι R M) :
     Function.Injective (toMatrix v b φ).mulVecLin ↔ Function.Injective φ := by
