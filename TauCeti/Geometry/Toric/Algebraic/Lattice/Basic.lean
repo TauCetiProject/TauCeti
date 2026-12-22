@@ -334,19 +334,26 @@ theorem IsIntegralLattice.extend_comp (h : IsIntegralLattice i) (h' : IsIntegral
     (h'.extend i'' f').comp (h.extend i' f) = h.extend i'' (f'.comp f) :=
   h.eq_extend (i' := i'') (f := f'.comp f) fun n ↦ by simp
 
-/-- An injection of integral lattices stays injective after real extension. -/
-theorem IsIntegralLattice.extend_injective (h : IsIntegralLattice i)
-    (h' : IsIntegralLattice i') {f : N →+ N'} (hf : Function.Injective f) :
+/-- Real extension preserves injectivity even if the target lattice does not span,
+provided its scalar extension is injective. -/
+theorem IsIntegralLattice.extend_injective_of_liftBaseChange_injective (h : IsIntegralLattice i)
+    (h' : Function.Injective (i'.toIntLinearMap.liftBaseChange ℝ))
+    {f : N →+ N'} (hf : Function.Injective f) :
     Function.Injective (h.extend i' f) := by
   have := h.free
   let b := Module.Free.chooseBasis ℤ N
   have hli : LinearIndependent ℝ (i' ∘ (f ∘ b)) :=
-    (linearIndependent_comp_iff_of_liftBaseChange_injective
-      h'.isBaseChange.liftBaseChange_injective).2
+    (linearIndependent_comp_iff_of_liftBaseChange_injective h').2
       (b.linearIndependent.map' f.toIntLinearMap (LinearMap.ker_eq_bot.2 hf))
   apply LinearMap.injective_of_linearIndependent (h.isBaseChange.basis b).span_eq
   simpa only [Function.comp_def, IsBaseChange.basis_apply,
     AddMonoidHom.coe_toIntLinearMap, extend_apply] using hli
+
+/-- An injection of integral lattices stays injective after real extension. -/
+theorem IsIntegralLattice.extend_injective (h : IsIntegralLattice i)
+    (h' : IsIntegralLattice i') {f : N →+ N'} (hf : Function.Injective f) :
+    Function.Injective (h.extend i' f) :=
+  h.extend_injective_of_liftBaseChange_injective h'.isBaseChange.liftBaseChange_injective hf
 
 /-- The real-linear extension of an integral character. Extension is additive in the character,
 so this is bundled as an additive homomorphism into the real dual space. -/
