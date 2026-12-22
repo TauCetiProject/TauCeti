@@ -34,6 +34,8 @@ If moreover `det U` contains the everywhere-integral units, there is one compone
 ## Main results
 
 * `TauCeti.AdelicExamples.GL2.isOpenEmbedding_componentMap`: each component is an open subspace.
+* `TauCeti.AdelicExamples.GL2.exists_componentHomeomorph`: the homeomorphism `⊔_c Γ_{g_c,U}\ℍ ≃ X_U`
+  in existential form, with the groups `Γ_{g_c,U}` given up to equality.
 * `TauCeti.AdelicExamples.GL2.t2Space_levelSpace`: for compact open `U`, `X_U` is Hausdorff.
 
 ## References
@@ -147,8 +149,7 @@ theorem isOpenMap_componentMap (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRin
   have hV : IsOpen V := hW.preimage continuous_quotient_mk'
   let φ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ ℝ)
   let ψ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-  rw [← isQuotientMap_quotient_mk'.isOpen_preimage]
-  have key : Quotient.mk (levelSetoid U) ⁻¹' (componentMap U g '' W) =
+  have key : @Quotient.mk' _ (levelSetoid U) ⁻¹' (componentMap U g '' W) =
       ⋃ q ∈ GLPos (Fin 2) ℚ, ((fun w : ℍ ↦ (φ q)⁻¹ • w) ⁻¹' V) ×ˢ
         ((fun a ↦ (ψ q * g)⁻¹ * a) ⁻¹' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) := by
     ext ⟨w, a⟩
@@ -167,7 +168,7 @@ theorem isOpenMap_componentMap (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRin
       refine ⟨_, hw, Quotient.sound ((levelSetoid_def U).2 ⟨q, hq, _, ha, ?_, ?_⟩)⟩
       · exact (smul_inv_smul (φ q) w).symm
       · exact (mul_inv_cancel_left (ψ q * g) a).symm
-  change IsOpen (Quotient.mk (levelSetoid U) ⁻¹' (componentMap U g '' W))
+  refine isQuotientMap_quotient_mk'.isOpen_preimage.1 ?_
   rw [key]
   exact isOpen_biUnion fun q _ ↦ (hV.preimage (continuous_const_smul _)).prod
     (hU.preimage (continuous_const_mul _))
@@ -212,9 +213,10 @@ theorem componentHomeomorph_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRin
       Quotient.mk (levelSetoid U) (z, rep c) :=
   (rfl)
 
-/-- `componentHomeomorph`, with the congruence groups `Γ_{rep c,U}` replaced by subgroups `H c`
-equal to them. -/
-theorem exists_componentHomeomorph_of_eq
+/-- **The upper half-plane decomposition**, in existential form: for open `U` and representatives
+`rep c` of the double cosets, `[z] ↦ [(z, rep c)]` is a homeomorphism `⊔_c H c\ℍ ≃ X_U`, for any
+subgroups `H c` equal to the congruence groups `Γ_{rep c,U}`. -/
+theorem exists_componentHomeomorph
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (rep : Components U → GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
     (hrep : ∀ c, DoubleCoset.mk ratPos U (rep c) = c) {H : Components U → Subgroup (GL (Fin 2) ℝ)}

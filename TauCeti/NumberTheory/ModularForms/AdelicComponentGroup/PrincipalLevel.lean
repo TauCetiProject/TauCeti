@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 
@@ -29,7 +31,6 @@ Every open subgroup `U` contains some `K(N)`, so it has finitely many components
 
 ## Main definitions
 
-* `TauCeti.AdelicExamples.GL2.integralAdelesToZMod N`: the reduction `Ô → ℤ/N`.
 * `TauCeti.AdelicExamples.GL2.componentsPrincipalLevelEquiv N`: the bijection from the components at
   level `K(N)` to `(ℤ/N)^×`.
 
@@ -40,6 +41,7 @@ Every open subgroup `U` contains some `K(N)`, so it has finitely many components
 * `TauCeti.AdelicExamples.GL2.exists_mem_range_integralGL_mk_eq`: each has a representative in
   `GL₂(Ô)`.
 * `TauCeti.AdelicExamples.GL2.componentGroup_principalLevel`: `Γ_{g,K(N)} = Γ(N)` for `g ∈ GL₂(Ô)`.
+* `TauCeti.AdelicExamples.GL2.componentGroupReal_principalLevel`: the same in `GL₂(ℝ)`.
 * `TauCeti.AdelicExamples.GL2.finite_components`: finitely many components at every open level.
 
 ## References
@@ -59,36 +61,13 @@ namespace AdelicExamples.GL2
 
 variable (N : ℕ) [NeZero N]
 
-private theorem span_natCast_ne_bot : Ideal.span {(N : ℤ)} ≠ ⊥ := by
-  simp [NeZero.ne N]
-
-/-- The reduction `Ô → ℤ/N` of the integral finite adeles of `ℚ` modulo `N`. -/
-def integralAdelesToZMod : integralAdeles ℤ ℚ →+* ZMod N :=
-  (Int.quotientSpanNatEquivZMod N).toRingHom.comp
-    (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
-
-/-- The kernel of the reduction `Ô → ℤ/N` is `NÔ`. -/
-theorem ker_integralAdelesToZMod :
-    RingHom.ker (integralAdelesToZMod N) = completedIdeal ℚ (Ideal.span {(N : ℤ)}) := by
-  rw [integralAdelesToZMod, ← ker_integralAdelesToQuotient (span_natCast_ne_bot N)]
-  exact RingHom.ker_equiv_comp (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
-    (Int.quotientSpanNatEquivZMod N)
-
-/-- The reduction `Ôˣ → (ℤ/N)ˣ` is surjective. -/
-theorem units_map_integralAdelesToZMod_surjective :
-    Function.Surjective (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)) := by
-  intro u
-  obtain ⟨ε, hε⟩ := units_map_integralAdelesToQuotient_surjective ℚ (span_natCast_ne_bot N)
-    (Units.map (Int.quotientSpanNatEquivZMod N).symm.toMonoidHom u)
-  refine ⟨ε, Units.ext ?_⟩
-  have h := congrArg Units.val hε
-  simp only [Units.coe_map, MonoidHom.coe_ofClass] at h ⊢
-  rw [integralAdelesToZMod, RingHom.comp_apply, h]
-  exact (Int.quotientSpanNatEquivZMod N).apply_symm_apply _
-
 /-- The inclusion `Ôˣ → 𝔸_f^×`. -/
 private def unitsVal : (integralAdeles ℤ ℚ)ˣ →* (FiniteAdeleRing ℤ ℚ)ˣ :=
   Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)
+
+omit [NeZero N] in
+private theorem range_unitsVal : unitsVal.range = integralUnits ℤ ℚ :=
+  range_units_map_val_eq_integralUnits ℤ ℚ
 
 /-- An element of `Ôˣ` lies in `ℚ_{>0} det K(N)` exactly when it is `1` modulo `N`. -/
 private theorem unitsVal_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
@@ -130,11 +109,11 @@ private theorem unitsToComponents_surjective : Function.Surjective (unitsToCompo
   rintro ⟨x⟩
   obtain ⟨y, hy, z, hz, rfl⟩ :=
     Subgroup.mem_sup.1 (ideleRatPos_sup_integralUnits ▸ Subgroup.mem_top x)
-  rw [← range_units_map_val_eq_integralUnits] at hz
+  rw [← range_unitsVal] at hz
   obtain ⟨ε, rfl⟩ := hz
   refine ⟨ε, QuotientGroup.eq.2 ?_⟩
-  rw [mul_comm y]
-  exact (inv_mul_cancel_left (unitsVal ε) y).symm ▸ Subgroup.mem_sup_left hy
+  rw [mul_comm y, inv_mul_cancel_left]
+  exact Subgroup.mem_sup_left hy
 
 private theorem ker_unitsToComponents : (unitsToComponents N).ker =
     (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)).ker := by
@@ -147,7 +126,7 @@ double coset of `g` to `ε` modulo `N` when `det g = ε ∈ Ôˣ`; see
 `componentsPrincipalLevelEquiv_mk`. -/
 def componentsPrincipalLevelEquiv :
     Components (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) ≃ (ZMod N)ˣ :=
-  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2) (span_natCast_ne_bot N))).trans <|
+  (componentsEquiv (isOpen_principalLevel ℚ (Fin 2) (by simp [NeZero.ne N]))).trans <|
     ((QuotientGroup.quotientKerEquivOfSurjective _ (unitsToComponents_surjective N)).symm.trans <|
       (QuotientGroup.quotientMulEquivOfEq (ker_unitsToComponents N)).trans <|
         QuotientGroup.quotientKerEquivOfSurjective _
@@ -161,14 +140,13 @@ theorem componentsPrincipalLevelEquiv_mk {g : GL (Fin 2) (FiniteAdeleRing ℤ �
       Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* _) ε) :
     componentsPrincipalLevelEquiv N (DoubleCoset.mk ratPos _ g) =
       Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε := by
-  have h1 : (QuotientGroup.quotientKerEquivOfSurjective _ (unitsToComponents_surjective N)).symm
-      (GeneralLinearGroup.det g : _ ⧸ _) = QuotientGroup.mk ε := by
-    rw [MulEquiv.symm_apply_eq, h]
-    rfl
-  rw [componentsPrincipalLevelEquiv, Equiv.trans_apply, componentsEquiv_mk]
-  exact congrArg (fun x ↦ QuotientGroup.quotientKerEquivOfSurjective _
-    (units_map_integralAdelesToZMod_surjective N)
-      (QuotientGroup.quotientMulEquivOfEq (ker_unitsToComponents N) x)) h1
+  have hdet : (GeneralLinearGroup.det g : _ ⧸ _) = unitsToComponents N ε := by
+    rw [unitsToComponents, MonoidHom.comp_apply, QuotientGroup.mk'_apply, unitsVal, h]
+  rw [componentsPrincipalLevelEquiv, Equiv.trans_apply, componentsEquiv_mk, MulEquiv.toEquiv_eq_coe,
+    MulEquiv.coe_toEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply, hdet,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_symm_apply,
+    QuotientGroup.quotientMulEquivOfEq_mk,
+    TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
 /-- Every component at principal level `N` has a representative in `GL₂(Ô)`. -/
 theorem exists_mem_range_integralGL_mk_eq
@@ -243,6 +221,14 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     exact ⟨δ, mapGL_mem_componentGroup_principalLevel_one_iff.1 hγ, rfl⟩
   · rintro _ ⟨δ, hδ, rfl⟩
     exact mapGL_mem_componentGroup_principalLevel_one_iff.2 hδ
+
+/-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
+theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+    (hg : g ∈ (integralGL ℚ (Fin 2) (R := ℤ)).range) :
+    componentGroupReal (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) g =
+      (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
+  rw [componentGroupReal_def, componentGroup_principalLevel N hg, Subgroup.map_map,
+    SpecialLinearGroup.map_comp_mapGL_int]
 
 end AdelicExamples.GL2
 

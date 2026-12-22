@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.QuotientRing
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Support
@@ -18,10 +19,20 @@ units. A unit of `R ⧸ N` is the class of some `r ∈ R`, which is a local unit
 `N` and at almost all others; replacing its components at the remaining finitely many places by `1`
 gives a unit of `Ô` with the same reduction. In contrast `Rˣ → (R ⧸ N)ˣ` is rarely surjective.
 
+For `ℚ` and `N ≥ 1` the quotient `ℤ ⧸ Nℤ` is `ℤ/N`, and the reduction is the ring homomorphism
+`Ô → ℤ/N`.
+
+## Main definitions
+
+* `IsDedekindDomain.FiniteAdeleRing.integralAdelesToZMod N`: the reduction `Ô → ℤ/N` for `ℚ`.
+
 ## Main results
 
 * `IsDedekindDomain.FiniteAdeleRing.units_map_integralAdelesToQuotient_surjective`: the map
   `Ôˣ → (R ⧸ N)ˣ` is surjective.
+* `IsDedekindDomain.FiniteAdeleRing.ker_integralAdelesToZMod`: the kernel of `Ô → ℤ/N` is `NÔ`.
+* `IsDedekindDomain.FiniteAdeleRing.units_map_integralAdelesToZMod_surjective`: the map
+  `Ôˣ → (ℤ/N)ˣ` is surjective.
 -/
 
 public section
@@ -102,7 +113,47 @@ theorem units_map_integralAdelesToQuotient_surjective {N : Ideal R} (hN : N ≠ 
   refine mem_completedIdeal_of_forall_notMem_eq_zero (S := hfin.toFinset)
     (fun v hv ↦ hNv v (by simpa using hv)) fun v hv ↦ ?_
   have hv' : r ∉ v.asIdeal := by simpa using hv
-  rw [AddSubgroupClass.coe_sub, sub_apply, hε v hv', sub_eq_zero]
-  rfl
+  rw [AddSubgroupClass.coe_sub, sub_apply, hε v hv', sub_eq_zero, coe_algebraMap_integralAdeles,
+    algebraMap_apply]
+
+/-! ### Reduction modulo `N` for `ℚ` -/
+
+section ZMod
+
+variable (N : ℕ) [NeZero N]
+
+private theorem span_natCast_ne_bot : Ideal.span {(N : ℤ)} ≠ ⊥ := by
+  simp [NeZero.ne N]
+
+/-- The reduction `Ô → ℤ/N` of the integral finite adeles of `ℚ` modulo `N`. -/
+noncomputable def integralAdelesToZMod : integralAdeles ℤ ℚ →+* ZMod N :=
+  (Int.quotientSpanNatEquivZMod N).toRingHom.comp
+    (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
+
+/-- The reduction `Ô → ℤ/N` is surjective. -/
+theorem integralAdelesToZMod_surjective : Function.Surjective (integralAdelesToZMod N) :=
+  (Int.quotientSpanNatEquivZMod N).surjective.comp
+    (integralAdelesToQuotient_surjective (K := ℚ) (span_natCast_ne_bot N))
+
+/-- The kernel of the reduction `Ô → ℤ/N` is `NÔ`. -/
+theorem ker_integralAdelesToZMod :
+    RingHom.ker (integralAdelesToZMod N) = completedIdeal ℚ (Ideal.span {(N : ℤ)}) := by
+  rw [integralAdelesToZMod, ← ker_integralAdelesToQuotient (span_natCast_ne_bot N)]
+  exact RingHom.ker_equiv_comp (integralAdelesToQuotient ℚ (span_natCast_ne_bot N))
+    (Int.quotientSpanNatEquivZMod N)
+
+/-- The reduction `Ôˣ → (ℤ/N)ˣ` is surjective. -/
+theorem units_map_integralAdelesToZMod_surjective :
+    Function.Surjective (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N)) := by
+  intro u
+  obtain ⟨ε, hε⟩ := units_map_integralAdelesToQuotient_surjective ℚ (span_natCast_ne_bot N)
+    (Units.map (Int.quotientSpanNatEquivZMod N).symm.toMonoidHom u)
+  refine ⟨ε, Units.ext ?_⟩
+  have h := congrArg Units.val hε
+  simp only [Units.coe_map, MonoidHom.coe_ofClass] at h ⊢
+  rw [integralAdelesToZMod, RingHom.comp_apply, h]
+  exact (Int.quotientSpanNatEquivZMod N).apply_symm_apply _
+
+end ZMod
 
 end IsDedekindDomain.FiniteAdeleRing

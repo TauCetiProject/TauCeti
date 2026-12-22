@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Strong approximation for `SLₙ` over the finite adeles
@@ -32,6 +35,9 @@ and component `1` elsewhere. For `T` large enough it lies in a given neighbourho
   `SLₙ(𝔸_f)`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_specialLinearGroup_map_mul_eq`: `SLₙ(𝔸_f) = SLₙ(K) U`
   for every open subgroup `U`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_specialLinearGroup_mul_mul_eq`: for an open subgroup `U`
+  of `GLₙ(𝔸_f)`, two elements with the same determinant differ by an element of `SLₙ(K)` on the
+  left and one of `U` on the right.
 
 ## References
 
@@ -61,8 +67,8 @@ private theorem exists_mem_elementary_map_proj_eq (v : HeightOneSpectrum R)
   | mem _ hx =>
     obtain ⟨⟨i, j, hij, c⟩, rfl⟩ := hx
     refine ⟨transvection hij (single K v c), transvection_mem_elementary hij _, ?_, fun w hw ↦ ?_⟩
-    · rw [map_transvection, RingHom.coe_coe, proj_apply, single_apply_self]
-      rfl
+    · rw [map_transvection, RingHom.coe_coe, proj_apply, single_apply_self,
+        TransvectionStruct.toSpecialLinearGroup_mk]
     · rw [map_transvection, RingHom.coe_coe, proj_apply, single_apply_of_ne hw,
         transvection_coeff_zero]
   | one => exact ⟨1, one_mem _, map_one _, fun _ _ ↦ map_one _⟩
@@ -126,7 +132,7 @@ private theorem exists_mem_elementary_inv_mul_mem_principalLevel {N : Ideal R} (
       v.adicCompletionIntegers K := by
     by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
   rw [← map_inv, sub_apply]
-  change ((h⁻¹ * g) i j) v ∈ _ ∧ ((h⁻¹ * g)⁻¹ i j) v ∈ _ ∧ _ * (((h⁻¹ * g) i j) v - _) ∈ _
+  simp only [coe_GL_coe_matrix]
   by_cases hv : v ∈ (Filter.eventually_cofinite.1 hfin).toFinset
   · have hx : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) (h⁻¹ * g) =
         map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
@@ -166,6 +172,7 @@ theorem denseRange_specialLinearGroup_map :
     rintro _ ⟨a, rfl⟩
     exact ⟨transvection hij a, map_transvection _ hij a⟩
   intro g
+  -- `DenseRange` asks for `g` in the closure of the range, which is the carrier of `C`.
   change g ∈ C
   have hC : IsClosed (C : Set (SpecialLinearGroup ι (FiniteAdeleRing R K))) :=
     Subgroup.isClosed_topologicalClosure _
@@ -188,5 +195,27 @@ theorem exists_specialLinearGroup_map_mul_eq
   obtain ⟨γ, hγ⟩ := (denseRange_specialLinearGroup_map R K ι).exists_mem_open
     (hU.preimage (continuous_inv.mul (continuous_const (y := g)))) ⟨g, by simp⟩
   exact ⟨γ, _, hγ, mul_inv_cancel_left _ _⟩
+
+/-- **Strong approximation in a double coset.** For an open subgroup `U` of `GLₙ(𝔸_f)`, two elements
+of `GLₙ(𝔸_f)` with the same determinant differ by an element of `SLₙ(K)` on the left and one of `U`
+on the right. -/
+theorem exists_specialLinearGroup_mul_mul_eq {U : Subgroup (GL ι (FiniteAdeleRing R K))}
+    (hU : IsOpen (U : Set (GL ι (FiniteAdeleRing R K)))) {g h : GL ι (FiniteAdeleRing R K)}
+    (hgh : GeneralLinearGroup.det g = GeneralLinearGroup.det h) :
+    ∃ γ : SpecialLinearGroup ι K, ∃ u ∈ U,
+      GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) (toGL γ) * g * u = h := by
+  -- `h g⁻¹` has determinant `1`; approximate it modulo the open subgroup `gUg⁻¹`.
+  obtain ⟨s, hs⟩ : h * g⁻¹ ∈
+      (toGL : SpecialLinearGroup ι (FiniteAdeleRing R K) →* GL ι (FiniteAdeleRing R K)).range := by
+    rw [range_toGL_eq_ker_det, MonoidHom.mem_ker, map_mul, map_inv, hgh, mul_inv_cancel]
+  have hV : IsOpen ((U.map (MulAut.conj g).toMonoidHom).comap
+      (toGL : SpecialLinearGroup ι (FiniteAdeleRing R K) →* GL ι (FiniteAdeleRing R K)) :
+        Set (SpecialLinearGroup ι (FiniteAdeleRing R K))) :=
+    ((Subgroup.isOpen_map_conj_iff g).2 hU).preimage continuous_toGL
+  obtain ⟨γ, v, hv, hγv⟩ := exists_specialLinearGroup_map_mul_eq hV s
+  obtain ⟨u, hu, huv⟩ := Subgroup.mem_comap.1 hv
+  refine ⟨γ, u, hu, ?_⟩
+  rw [← mul_left_inj g⁻¹, ← hs, ← hγv, map_mul, ← huv, ← toGL_map]
+  simp [mul_assoc]
 
 end IsDedekindDomain.FiniteAdeleRing
