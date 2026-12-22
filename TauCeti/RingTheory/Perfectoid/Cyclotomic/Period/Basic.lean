@@ -52,6 +52,7 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
 * `PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero`: `θ(φ^(-1)(μ)) ≠ 0` when the sharp `ζ`
   of `ε^(1/p)` is not `1`, since `θ(φ^(-1)(μ)) = ζ - 1` by `PreTilt.fontaineThetaShifted_one_mu`.
+* `PreTilt.untilt_frobeniusEquiv_symm_ne_one`: `ζ ≠ 1` when `θ(ξ) = 0` and `p ≠ 0` in the base ring.
 * `PreTilt.ker_fontaineTheta_eq_span_xi`: `ξ` generates Fontaine's kernel on the valuation ring
   of a complete perfectoid field, and `PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi`: the
   generators of that kernel are the unit multiples of `ξ`.
@@ -277,6 +278,13 @@ theorem fontaineTheta_xi_eq_zero [IsDomain A] (ε : PreTilt A p)
     fontaineTheta A p (xi p ε) = 0 := by
   rw [fontaineTheta_xi]
   exact hε.geom_sum_eq_zero (Fact.out : p.Prime).one_lt
+
+/-- If Fontaine's map kills `ξ` and `p ≠ 0` in `A`, then the sharp of `ε ^ (1 / p)` is not `1`. -/
+theorem untilt_frobeniusEquiv_symm_ne_one {ε : PreTilt A p} (hp : (p : A) ≠ 0)
+    (hξ : fontaineTheta A p (xi p ε) = 0) :
+    PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1 := by
+  rintro h
+  exact hp (by simpa [fontaineTheta_xi, h] using hξ)
 
 /-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then `ε♯ = 1`. -/
 theorem untilt_eq_one_of_isPrimitiveRoot (ε : PreTilt A p)

@@ -35,7 +35,8 @@ that a generator of `ker (fontaineTheta R p)` maps to a generator of
 in `BDeRham R p` (`isUnit_algebraMap_toBDeRhamPlus`).
 
 For a `p`-adically complete valuation ring of an algebraically closed characteristic-zero field,
-Mathlib's `BDeRhamPlus` is a discrete valuation domain and `BDeRham` is a field. In particular,
+Mathlib's `BDeRhamPlus` is a discrete valuation domain whose maximal ideal is the kernel of `θ`
+(`maximalIdeal_bDeRhamPlus_eq_ker`), and `BDeRham` is a field. In particular,
 this applies to the valuation ring of any complete algebraically closed field over `ℚ_p`.
 The residue
 map is obtained by extending the localized Fontaine map through its kernel-adic completion.
@@ -526,6 +527,26 @@ theorem surjective_bDeRhamPlusResidue : Function.Surjective (bDeRhamPlusResidue 
     exact ⟨AdicCompletion.of _ _ y, rfl⟩
   exact (IsLocalization.algEquiv (Submonoid.powers (p : R))
     (Localization.Away (p : R)) C).surjective.comp hs'
+
+/-- The native de Rham plus ring of an algebraically closed characteristic-zero field with
+`p`-adically complete valuation ring is a domain. -/
+noncomputable instance bDeRhamPlusIsDomain_of_isAlgClosed : IsDomain (BDeRhamPlus R p) :=
+  (bDeRhamPlus_isDiscreteValuationRing p C R).choose
+
+/-- The native de Rham plus ring of an algebraically closed characteristic-zero field with
+`p`-adically complete valuation ring is a discrete valuation ring. -/
+noncomputable instance bDeRhamPlusIsDiscreteValuationRing_of_isAlgClosed :
+    IsDiscreteValuationRing (BDeRhamPlus R p) :=
+  (bDeRhamPlus_isDiscreteValuationRing p C R).choose_spec
+
+/-- The maximal ideal of the native de Rham plus ring of an algebraically closed
+characteristic-zero field with `p`-adically complete valuation ring is the kernel of Fontaine's
+map. -/
+theorem maximalIdeal_bDeRhamPlus_eq_ker [IsLocalRing (BDeRhamPlus R p)] :
+    IsLocalRing.maximalIdeal (BDeRhamPlus R p) = RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
+  rw [← ker_bDeRhamPlusResidue p C R]
+  exact (IsLocalRing.eq_maximalIdeal
+    (RingHom.ker_isMaximal_of_surjective _ (surjective_bDeRhamPlusResidue p C R))).symm
 
 end AlgebraicallyClosed
 
