@@ -197,8 +197,9 @@ private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
   have hi := sub_le_sub (abs_le.mp (hdiag t)).2 (abs_le.mp (hdiag (-t))).1
   have he : T (h + t • d) (h + t • d) (h + t • d) -
       T (h + -t • d) (h + -t • d) (h + -t • d) = 6 * t * T d h h := by
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      hr h h d, hl h d h, hddd]
+    have hcub (s : ℝ) := apply_smul_add_smul hl hr h d 1 s
+    simp only [one_smul] at hcub
+    rw [hcub, hcub, hddd, cubic, cubic]
     ring
   rw [he, show 6 * t * T d h h = 2 * (M * √(Q h h) ^ 3) + 1 by rw [ht]; field_simp] at hi
   linarith
@@ -235,6 +236,21 @@ private theorem abs_apply_le_of_apply_self_eq_one (hQ : Q.IsPosSemidef)
     exact hdiag h hh
   exact abs_apply_le_of_abs_lt_one hQ.isSymm hl hr hdiag hd hh (by linarith) (by linarith)
 
+/-- Rescaling: a bound at `Q`-unit vectors for a function of degree one in its first argument and
+degree `k` in its second gives the homogeneous bound at all vectors of positive `Q`-value. -/
+private theorem abs_le_of_forall_unit {F : E → E → ℝ} {N : ℝ} {k : ℕ}
+    (hF : ∀ (a b : ℝ) u v, F (a • u) (b • v) = a * b ^ k * F u v)
+    (h : ∀ u v, Q u u = 1 → Q v v = 1 → |F u v| ≤ N) {u v : E} (hu : 0 < Q u u)
+    (hv : 0 < Q v v) : |F u v| ≤ N * √(Q u u) * √(Q v v) ^ k := by
+  have ha := Real.sqrt_pos.mpr hu
+  have hb := Real.sqrt_pos.mpr hv
+  have hi : |F ((√(Q u u))⁻¹ • u) ((√(Q v v))⁻¹ • v)| ≤ N :=
+    h _ _ (QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu)
+      (QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hv)
+  rw [hF, abs_mul, abs_of_pos (mul_pos (inv_pos.mpr ha) (pow_pos (inv_pos.mpr hb) k)), inv_pow,
+    ← mul_inv, inv_mul_le_iff₀ (mul_pos ha (pow_pos hb k))] at hi
+  exact hi.trans_eq (by ring)
+
 /-- The mixed bound `|T d u u| ≤ M * √(Q d d) * Q u u`. -/
 private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
@@ -247,18 +263,10 @@ private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
       rw [hl d u u]
       simp [apply_eq_zero_of_apply_self_eq_zero hQ hl hr diag hu.symm]
     simp [hz, ← hu]
-  have ha := Real.sqrt_pos.mpr hd
-  have hb := Real.sqrt_pos.mpr hu
-  have hd1 : Q ((√(Q d d))⁻¹ • d) ((√(Q d d))⁻¹ • d) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hd
-  have hu1 : Q ((√(Q u u))⁻¹ • u) ((√(Q u u))⁻¹ • u) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu
-  have hi := abs_apply_le_of_apply_self_eq_one hQ hl hr diag hd1 hu1
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
-    abs_of_pos hb] at hi
-  field_simp at hi
-  rw [Real.sq_sqrt hu.le] at hi
-  linarith
+  have hi := abs_le_of_forall_unit (F := fun a b ↦ T a b b) (N := M) (k := 2)
+    (fun a b x y ↦ by simp [sq, mul_assoc, mul_left_comm])
+    (fun _ _ hx hy ↦ abs_apply_le_of_apply_self_eq_one hQ hl hr diag hx hy) hd hu
+  rwa [Real.sq_sqrt hu.le] at hi
 
 /-- The bound for a positive semidefinite symmetric `Q`. -/
 private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
@@ -280,17 +288,8 @@ private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
     rw [← four_mul_apply hr, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4), ← mul_add,
       hp] at hi
     linarith
-  have ha := Real.sqrt_pos.mpr hu
-  have hb := Real.sqrt_pos.mpr hv
-  have hu1 : Q ((√(Q u u))⁻¹ • u) ((√(Q u u))⁻¹ • u) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu
-  have hv1 : Q ((√(Q v v))⁻¹ • v) ((√(Q v v))⁻¹ • v) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hv
-  have hi := bound _ _ hu1 hv1
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
-    abs_of_pos hb] at hi
-  field_simp at hi
-  linarith
+  simpa using abs_le_of_forall_unit (F := fun a b ↦ T d a b) (k := 1)
+    (fun a b x y ↦ by simp [mul_assoc, mul_left_comm]) bound hu hv
 
 /-- If `T` is controlled on the diagonal by a bilinear form `Q` with `Q u₀ u₀ < 0` for some `u₀`,
 then `T = 0`: on the line `u₀ + s w`, `Q (u₀ + s w) (u₀ + s w) < 0` for `s` in a nonempty open

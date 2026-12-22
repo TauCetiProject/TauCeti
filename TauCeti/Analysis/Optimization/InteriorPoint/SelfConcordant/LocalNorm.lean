@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.SquareRootSeminorm
+import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.BilinearForm.TrilinearBound
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
 # The local norm and the basic inequality for self-concordant functions
@@ -49,7 +51,9 @@ public section
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The *local norm* of a direction `h` at a point `x` for a function `f`, namely
 `|h|ₓ = √(D²f(x)[h, h])`, the length of `h` for the Hessian of `f` at `x`. It is a seminorm when
@@ -69,16 +73,10 @@ theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h :=
 theorem localNorm_zero (f : E → ℝ) (x : E) : localNorm f x 0 = 0 := by
   simp [localNorm_def]
 
-/-- Along a ray, the quadratic form `h ↦ D²f(x)[h, h]` is homogeneous of degree two. -/
-theorem fderiv_fderiv_smul_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
-    fderiv ℝ (fderiv ℝ f) x (c • h) (c • h) = c ^ 2 * fderiv ℝ (fderiv ℝ f) x h h := by
-  simp [sq, mul_assoc]
-
 @[simp]
 theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
-    localNorm f x (c • h) = |c| * localNorm f x h := by
-  rw [localNorm_def, localNorm_def, fderiv_fderiv_smul_smul, Real.sqrt_mul (sq_nonneg c),
-    Real.sqrt_sq_eq_abs]
+    localNorm f x (c • h) = |c| * localNorm f x h :=
+  QuadraticMap.sqrt_map_smul (fderiv ℝ (fderiv ℝ f) x).toBilinForm.toQuadraticMap c h
 
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
 theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ (fderiv ℝ f) x h h) :
@@ -88,18 +86,17 @@ theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ
 /-- **The triangle inequality for the local norm.** If `D²f(x)[h, h] ≥ 0` for every `h`, then
 `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`. -/
 theorem localNorm_add_le {f : E → ℝ} {x : E} (hnn : ∀ h, 0 ≤ fderiv ℝ (fderiv ℝ f) x h h)
-    (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v := by
-  refine sqrt_add_le_of_convexOn_smul_sq (Q := fun h ↦ fderiv ℝ (fderiv ℝ f) x h h)
-    ⟨convex_univ, fun a _ b _ s t hs ht hst ↦ ?_⟩ (fderiv_fderiv_smul_smul f x) u v
-  -- `Q (s a + t b) = s Q a + t Q b - s t Q (a - b)` for `s + t = 1`
-  obtain rfl : s = 1 - t := by linarith
-  have h := mul_nonneg (mul_nonneg hs ht) (hnn (a - b))
-  simp only [map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply, smul_eq_mul] at h ⊢
-  nlinarith [h]
+    (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v :=
+  sqrt_add_le_of_convexOn_smul_sq (Q := fun h ↦ fderiv ℝ (fderiv ℝ f) x h h)
+    (LinearMap.convexOn_re_apply_self (𝕜 := ℝ)
+      (a := (fderiv ℝ (fderiv ℝ f) x).toBilinForm) hnn)
+    (fun c h ↦ by simp [sq, mul_assoc]) u v
+
+end Seminormed
 
 namespace SelfConcordantOn
 
-variable {f : E → ℝ} {U : Set E}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {U : Set E}
 
 /-- The square of the local norm of a self-concordant function is its second derivative:
 the radicand `D²f(x)[h, h]` is nonnegative by convexity. -/
