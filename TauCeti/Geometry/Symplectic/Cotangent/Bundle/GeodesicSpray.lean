@@ -348,7 +348,7 @@ end Manifold.ContMDiffNondegenerateMetric
 
 section Riemannian
 
-open _root_.TauCeti.Manifold
+open _root_.TauCeti.Manifold CovariantDerivative
 
 variable [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]

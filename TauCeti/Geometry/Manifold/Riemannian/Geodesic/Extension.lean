@@ -91,7 +91,7 @@ assumption is needed.
 
 public section
 
-open Bundle Filter Manifold Set
+open Bundle CovariantDerivative Filter Manifold Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold

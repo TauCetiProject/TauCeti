@@ -48,7 +48,7 @@ results.
 
 public section
 
-open Bundle Filter Function Manifold Set
+open Bundle CovariantDerivative Filter Function Manifold Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
