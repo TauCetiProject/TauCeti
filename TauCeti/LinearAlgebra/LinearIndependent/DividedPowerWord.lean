@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+public import TauCeti.Data.Finsupp.DividedPowerWord
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.Data.Finsupp.DividedPowerWord
 import TauCeti.Data.List.Finite
 
 /-!
@@ -15,8 +15,10 @@ import TauCeti.Data.List.Finite
 
 For a family `v` of vectors, a word `[(i₁, n₁), …, (iₖ, nₖ)]` with exponents `nⱼ ∈ ℕ` has the
 weighted sum `n₁ v_(i₁) + ⋯ + nₖ v_(iₖ)`. If `v` is linearly independent over a semiring of
-characteristic zero, this sum determines the total exponent of each index. So, among the words
-with positive exponents,
+characteristic zero, this sum determines the total exponent of each index, that is, the content
+`TauCeti.dividedPowerWordContent` of the word
+(`LinearIndependent.dividedPowerWordContent_eq_of_sum_map_nsmul_eq`). So, among the words with
+positive exponents,
 
 * only finitely many have a given weighted sum
   (`LinearIndependent.finite_setOf_sum_map_nsmul_eq`);
@@ -36,14 +38,9 @@ namespace LinearIndependent
 
 variable {ι R M : Type*} [Semiring R] [CharZero R] [AddCommMonoid M] [Module R M] {v : ι → M}
 
-omit [CharZero R] [Module R M] in
-private theorem linearCombination_dividedPowerWordContent (l : List (ι × ℕ)) :
-    Finsupp.linearCombination ℕ v (dividedPowerWordContent l) =
-      (l.map fun p => p.2 • v p.1).sum := by
-  simp [dividedPowerWordContent_def, map_list_sum, Function.comp_def]
-
-/-- Words of the same weighted sum have the same content. -/
-private theorem dividedPowerWordContent_eq_of_sum_eq (hv : LinearIndependent R v)
+/-- For a family linearly independent over a semiring of characteristic zero, two words with
+exponents which have the same weighted sum have the same content. -/
+theorem dividedPowerWordContent_eq_of_sum_map_nsmul_eq (hv : LinearIndependent R v)
     {l l' : List (ι × ℕ)}
     (h : (l.map fun p => p.2 • v p.1).sum = (l'.map fun p => p.2 • v p.1).sum) :
     dividedPowerWordContent l = dividedPowerWordContent l' :=
@@ -64,7 +61,7 @@ theorem finite_setOf_sum_map_nsmul_eq (hv : LinearIndependent R v) (x : M) :
       fun p hp => ?_)).subset fun l hl => ?_
   · simpa [Nat.lt_succ_iff] using And.intro (Finsupp.mem_support_iff.mp hp.1.1) hp.2
   · have hc : dividedPowerWordContent l = c :=
-      hv.dividedPowerWordContent_eq_of_sum_eq (hl.2.trans hl₀.symm)
+      hv.dividedPowerWordContent_eq_of_sum_map_nsmul_eq (hl.2.trans hl₀.symm)
     refine ⟨fun p hp => ⟨?_, hl.1 p hp⟩, by
       rw [← dividedPowerWordLength_def, ← degree_dividedPowerWordContent, hc]⟩
     have h1 : Finsupp.single p.1 p.2 ≤ c := by
@@ -81,7 +78,7 @@ theorem sum_map_nsmul_eq_zero_iff (hv : LinearIndependent R v) {l : List (ι × 
   refine ⟨fun h => ?_, by rintro rfl; simp⟩
   have hs : (l.map Prod.snd).sum = 0 := by
     rw [← dividedPowerWordLength_def, ← degree_dividedPowerWordContent,
-      hv.dividedPowerWordContent_eq_of_sum_eq (l' := []) (by simpa using h)]
+      hv.dividedPowerWordContent_eq_of_sum_map_nsmul_eq (l' := []) (by simpa using h)]
     simp
   refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => (hl p hp).ne' ?_
   exact List.sum_eq_zero_iff.mp hs _ (List.mem_map_of_mem hp)

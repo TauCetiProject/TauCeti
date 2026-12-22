@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
 public import TauCeti.Algebra.Module.GradedModule.Internal
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
@@ -242,8 +241,7 @@ theorem toralBinomial_smul_of_mem_weylLatticeWeight {mu : X} {w : IrreducibleInt
     (hw : w ∈ weylLatticeWeight D K lam mu) (y : Y) (c : ℤ) {m : ℕ}
     (hm : quantumFactorial v m ≠ 0) :
     toralBinomial D v v y c m • w = signedLaurentQuantumBinomial (D.pairing mu y + c) m • w := by
-  rw [toralBinomial_smul_of_k_smul_zpow (D := D) (mem_weightSpace.mp hw.2 y) c hm,
-    algebraMap_smul]
+  rw [toralBinomial_smul_of_mem_weightSpace (mem_weylLatticeWeight.mp hw).2 y c hm, algebraMap_smul]
 
 /-! ### Words in the divided powers and finite generation -/
 
@@ -328,6 +326,8 @@ theorem mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) {mu : X}
     w ∈ (weylLatticeGrading D lam hv).piece mu ↔
       (w : IrreducibleIntegrable D v lam) ∈ weightSpace D v (IrreducibleIntegrable D v lam) mu := by
   rw [weylLatticeGrading, InternalGrading.mem_map_piece_iff]
+  simp only [LinearEquiv.restrictScalars_symm_apply, Submodule.restrictScalarsEquiv_symm_apply,
+    Submodule.mem_comap, Submodule.subtype_apply, mem_weylLatticeWeight]
   exact and_iff_right w.property
 
 theorem highestVector_mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) :

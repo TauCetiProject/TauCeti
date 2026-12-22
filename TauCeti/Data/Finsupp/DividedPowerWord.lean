@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Words with divided powers
@@ -14,7 +15,9 @@ A word with divided powers `i₁^(m₁) ⋯ i_s^(m_s)` is recorded as the list
 `[(i₁, m₁), …, (i_s, m_s)] : List (I × ℕ)`. It has length `m₁ + ⋯ + m_s`
 (`TauCeti.dividedPowerWordLength`) and content `m₁α_(i₁) + ⋯ + m_sα_(i_s)`
 (`TauCeti.dividedPowerWordContent`), an element of `I →₀ ℕ` whose degree is the length
-(`TauCeti.degree_dividedPowerWordContent`).
+(`TauCeti.degree_dividedPowerWordContent`). The linear combination of a family `v` with coefficients
+the content is the weighted sum `m₁ v_(i₁) + ⋯ + m_s v_(i_s)` along the word
+(`TauCeti.linearCombination_dividedPowerWordContent`).
 
 These words index the products of divided powers in the quantized enveloping algebras, and the
 divided-power idempotents of the quiver Hecke algebras.
@@ -63,5 +66,13 @@ theorem dividedPowerWordContent_cons (c : I) (m : ℕ) (w : List (I × ℕ)) :
 theorem degree_dividedPowerWordContent (w : List (I × ℕ)) :
     (dividedPowerWordContent w).degree = dividedPowerWordLength w := by
   simp [dividedPowerWordContent_def, dividedPowerWordLength_def, map_list_sum, Function.comp_def]
+
+/-- The linear combination of a family `v` whose coefficients are the content of a word with
+divided powers is the weighted sum `m₁ v_(i₁) + ⋯ + m_s v_(i_s)` along the word. -/
+theorem linearCombination_dividedPowerWordContent {M : Type*} [AddCommMonoid M] (v : I → M)
+    (w : List (I × ℕ)) :
+    Finsupp.linearCombination ℕ v (dividedPowerWordContent w) =
+      (w.map fun p => p.2 • v p.1).sum := by
+  simp [dividedPowerWordContent_def, map_list_sum, Function.comp_def]
 
 end TauCeti

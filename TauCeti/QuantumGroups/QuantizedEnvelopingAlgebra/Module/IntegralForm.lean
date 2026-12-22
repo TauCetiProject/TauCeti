@@ -18,6 +18,8 @@ the divided powers `Fᵢ^(n)` lowers the weight by the weight of the word
 
 For `q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Lusztig's integral form `U_A`:
 
+* `[K_y; c choose m]` acts on a vector of weight `μ` by the Laurent Gaussian
+  `[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0` (`toralBinomial_smul_of_mem_weightSpace`);
 * the toral part `U_A^0` acts on a weight vector by scalars from `A`
   (`exists_smul_eq_of_mem_integralFormTorus`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
@@ -86,6 +88,14 @@ private def scalarSubalgebra (m : M) : Subalgebra ℤ[T;T⁻¹] U where
   algebraMap_mem' a := ⟨a, by
     rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K U, algebraMap_smul]⟩
 
+/-- The toral binomial `[K_y; c choose m]` acts on a vector of weight `μ` by the Laurent Gaussian
+`[⟨μ, y⟩ + c choose m]_v`, when `[m]_v! ≠ 0`. -/
+theorem toralBinomial_smul_of_mem_weightSpace {mu : X} {w : M} (hw : w ∈ weightSpace D v M mu)
+    (y : Y) (c : ℤ) {m : ℕ} (hm : quantumFactorial v m ≠ 0) :
+    toralBinomial D v v y c m • w =
+      algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (D.pairing mu y + c) m) • w :=
+  toralBinomial_smul_of_k_smul_zpow (D := D) (mem_weightSpace.mp hw y) c hm
+
 /-- On a weight vector, the toral part `U_A^0` of the integral form acts by scalars from
 `ℤ[v, v⁻¹]`. -/
 theorem exists_smul_eq_of_mem_integralFormTorus {mu : X} {m : M}
@@ -98,7 +108,7 @@ theorem exists_smul_eq_of_mem_integralFormTorus {mu : X} {m : M}
     rw [algebraMap_T_eq_laurentParameter_zpow]; exact mem_weightSpace.mp hm y⟩
   · by_cases hn : quantumFactorial v n = 0
     · exact ⟨0, by simp [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D v hn]⟩
-    · exact ⟨_, toralBinomial_smul_of_k_smul_zpow (D := D) (mem_weightSpace.mp hm y) c hn⟩
+    · exact ⟨_, toralBinomial_smul_of_mem_weightSpace hm y c hn⟩
 
 /-- On a vector killed by every `Eᵢ`, the positive part `U_A^+` of the integral form acts by
 scalars from `ℤ[v, v⁻¹]`. -/
