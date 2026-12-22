@@ -15,10 +15,12 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 A real diagonal matrix with pairwise distinct entries can be an exponential only if every
 entry is positive.
 The distinctness assumption matters: repeated negative entries can have real matrix logarithms.
+The exponential of a real scalar matrix `t • 1` is the scalar matrix `e^t • 1`.
 
 ## Main results
 
 * `Matrix.diag_pos_of_exp_eq_diagonal`: positivity of a diagonal exponential with distinct entries.
+* `Matrix.exp_real_smul_one`: the exponential of a real scalar matrix.
 
 ## References
 
@@ -47,5 +49,11 @@ theorem diag_pos_of_exp_eq_diagonal (A : Matrix n n ℝ) {d : n → ℝ}
   simp only [diagonal_apply_eq, Pi.coe_exp, diag_apply] at hi
   rw [← hi, ← Real.exp_eq_exp_ℝ]
   exact Real.exp_pos (A i i)
+
+/-- **The exponential of a real scalar matrix** `t • 1` is the scalar matrix `e^t • 1`. -/
+theorem exp_real_smul_one (t : ℝ) :
+    NormedSpace.exp (t • (1 : Matrix n n ℝ)) = Real.exp t • 1 := by
+  rw [smul_one_eq_diagonal, exp_diagonal, smul_one_eq_diagonal, Real.exp_eq_exp_ℝ]
+  exact congrArg diagonal (Pi.exp_def _)
 
 end Matrix
