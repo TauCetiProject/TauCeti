@@ -50,13 +50,6 @@ private theorem cpow_neg_natCast_add_one_mul_pow (x : ℝ) (h : ℂ) (n : ℕ) :
   rw [cpow_neg, ← Nat.cast_add_one, cpow_natCast, div_pow, pow_succ, mul_inv]
   ring
 
-/-- For `-1 ≤ t ≤ 1` the integrand of `Complex.legendreQ` is constant, so the integral takes the
-value `0` by convention. -/
-private theorem legendreQ_eq_zero_of_le_one (ht₀ : -1 ≤ t) (ht : t ≤ 1) (ν : ℂ) :
-    legendreQ ν t = 0 := by
-  simp [legendreQ_def, Real.sqrt_eq_zero_of_nonpos (by nlinarith : t ^ 2 - 1 ≤ 0),
-    measureReal_def]
-
 /-- **The generating function of the `Qₙ` as an integral.** For complex `h` with
 `‖h‖ < t + √(t² - 1)`, `∑ₙ Qₙ(t) hⁿ = ∫₀^∞ (t + √(t² - 1) cosh u - h)⁻¹ du`. The statement has
 content for `t > 1`; for `t ≤ 1` the integrals diverge and both sides are `0` by convention. -/
