@@ -80,6 +80,12 @@ theorem kantorovichOuterRadius_def (L b : ℝ) :
 
 variable {L b : ℝ}
 
+/-- When `2 b L = 1` the majorant has the double root `1 / L`, which is the Kantorovich
+radius. -/
+theorem kantorovichRadius_eq_inv_of_two_mul_mul_eq_one (h : 2 * b * L = 1) :
+    kantorovichRadius L b = L⁻¹ := by
+  rw [kantorovichRadius_def, h, sub_self, Real.sqrt_zero, sub_zero, one_div]
+
 /-- A positive residual bound gives a positive radius for every nonzero `L`. -/
 theorem kantorovichRadius_pos (hL : L ≠ 0) (hb : 0 < b) : 0 < kantorovichRadius L b := by
   rw [kantorovichRadius_def]
