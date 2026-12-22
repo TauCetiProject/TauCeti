@@ -9,14 +9,16 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
-import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Order.Sym2
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.DiscreteWirtinger
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
+import TauCeti.Data.Fintype.Sort
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.Sym.Sym2
 
 /-!
 # Fiedler's lower bound for the algebraic connectivity
@@ -88,21 +90,15 @@ theorem edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix {R : Type*} [
         (pow_nonneg (sub_nonneg.2 (hu k.castSucc_le_succ)) 2)
     _ ≤ u ⬝ᵥ (G.lapMatrix R *ᵥ u) := by
       rw [sum_comm, dotProduct_mulVec_lapMatrix_self]
-      refine sum_le_sum fun e he ↦ ?_
-      clear he
-      induction e using Sym2.ind with | _ x y => ?_
-      obtain ⟨i, rfl⟩ := σ.surjective x
-      obtain ⟨j, rfl⟩ := σ.surjective y
-      wlog hij : i ≤ j generalizing i j
-      · have hswap (a b : R) : (a - b) ^ 2 = (b - a) ^ 2 := by rw [← neg_sub, neg_sq]
-        simpa only [Sym2.eq_swap (a := σ i), Sym2.lift_mk, hswap (u (σ i))] using
-          this j i (le_of_not_ge hij)
+      refine sum_le_sum fun e _ ↦ ?_
+      obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := (Sym2.sortEquiv.symm.trans (Sym2.equivCongr σ)).surjective e
+      rw [Equiv.trans_apply, Sym2.equivCongr_apply, Sym2.sortEquiv_symm_apply, Sym2.map_mk]
       refine le_trans ?_ (hu.sum_sq_succ_sub_castSucc_le i j)
       rw [sum_filter]
       refine sum_le_sum fun k _ ↦ ?_
       have hiff : s(σ i, σ j).Crosses (S k : Set V) ↔ i ≤ k.castSucc ∧ k.succ ≤ j := by
         simp only [Sym2.crosses_mk_iff, mem_coe, hS, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
-        have := Fin.le_def.1 hij
+        have : i.val ≤ j.val := Fin.le_def.1 hij
         omega
       simp only [hiff, Function.comp_apply, le_refl]
 
@@ -115,10 +111,10 @@ theorem two_mul_edgeConnectivity_mul_le_algebraicConnectivity :
     simp [G.algebraicConnectivity_of_lt_two hn]
   obtain ⟨x, hx0, hx, hle⟩ := G.exists_dotProduct_mulVec_le_algebraicConnectivity_mul hn
   obtain ⟨m, hm⟩ : ∃ m, Fintype.card V = m + 1 := ⟨Fintype.card V - 1, by omega⟩
-  let e : Fin (m + 1) ≃ V := (Fintype.equivFinOfCardEq hm).symm
-  -- Number the vertices so that `x` is nondecreasing.
-  let σ : Fin (m + 1) ≃ V := (Tuple.sort (x ∘ e)).trans e
-  have hσ : Monotone (x ∘ σ) := Tuple.monotone_sort (x ∘ e)
+  have h := Fintype.exists_equiv_fin_monotone_comp_symm x
+  rw [hm] at h
+  obtain ⟨e, hσ⟩ := h
+  let σ := e.symm
   have hsum : ∑ k, (x ∘ σ) k = 0 := (Equiv.sum_comp σ x).trans hx
   have hW := TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub hsum
   rw [← dotProduct_self_eq_sum_sq, comp_equiv_dotProduct_comp_equiv] at hW

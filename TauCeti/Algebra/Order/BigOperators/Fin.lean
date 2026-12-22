@@ -13,7 +13,7 @@ public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Order.Interval.Set.ProjIcc
+import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
@@ -294,28 +294,13 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
     {m : ℕ} {g : Fin (m + 1) → R} (hg : Monotone g) (i j : Fin (m + 1)) :
     ∑ k : Fin m with i ≤ k.castSucc ∧ k.succ ≤ j, (g k.succ - g k.castSucc) ^ 2 ≤
       (g i - g j) ^ 2 := by
-  rw [sum_filter]
-  rcases lt_or_ge j i with hij | hij
-  · refine (sum_eq_zero fun k _ ↦ ite_eq_right ?_).trans_le
-      (pow_nonneg (sub_nonneg.2 (hg hij.le)) 2)
-    rintro ⟨h₁, h₂⟩
-    exact (h₁.trans (k.castSucc_le_succ.trans h₂)).not_gt hij
-  -- Clamp the index between `i` and `j`: the differences that remain telescope to `g j - g i`.
-  let c : Fin (m + 1) → R := Set.IccExtend hij (fun k ↦ g k.val)
-  have hc : Monotone c := Monotone.IccExtend hij (fun _ _ h ↦ hg h)
-  have htel : ∑ k : Fin m, (c k.succ - c k.castSucc) = g j - g i := by
-    rw [Fin.sum_univ_succ_sub_castSucc]
-    unfold c
-    rw [Set.IccExtend_of_right_le hij _ (Fin.le_last _),
-      Set.IccExtend_of_le_left hij _ (Fin.zero_le _)]
-  calc
-    _ ≤ ∑ k : Fin m, (c k.succ - c k.castSucc) ^ 2 := by
-      refine sum_le_sum fun k _ ↦ ?_
-      split_ifs with h
-      · unfold c
-        rw [Set.IccExtend_of_mem hij _ (Set.mem_Icc.mpr ⟨h.1.trans k.castSucc_le_succ, h.2⟩),
-          Set.IccExtend_of_mem hij _ (Set.mem_Icc.mpr ⟨h.1, k.castSucc_le_succ.trans h.2⟩)]
-      · exact pow_nonneg (sub_nonneg.2 (hc k.castSucc_le_succ)) 2
-    _ ≤ (∑ k : Fin m, (c k.succ - c k.castSucc)) ^ 2 :=
-      sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hc k.castSucc_le_succ)
-    _ = (g i - g j) ^ 2 := by rw [htel, ← neg_sub, neg_sq]
+  rcases lt_or_ge i j with hij | hij
+  · obtain ⟨a, rfl⟩ := Fin.exists_castSucc_eq.mpr (hij.trans_le (Fin.le_last _)).ne
+    obtain ⟨b, rfl⟩ := Fin.exists_succ_eq.mpr ((Fin.zero_le _).trans_lt hij).ne'
+    have hab := Fin.castSucc_lt_succ_iff.mp hij
+    simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
+    refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
+    rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
+  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
+    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
+    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim
