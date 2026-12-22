@@ -14,9 +14,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Splitting
 Let `D` be an operator on the sections of a complex vector bundle `W`, let `i : V → W` be a
 fibrewise complex linear map of bundles, and let `r x : W x → V x` be complex linear maps. The
 *compression* of `D` to `V` is the operator `σ ↦ r ∘ D (i σ)` on the sections of `V`
-(`TauCeti.operatorCompression`). If `r i = 1` and `D` is a real Cauchy–Riemann operator, then so is
-its compression (`TauCeti.IsRealCauchyRiemannOperator.compression`); no regularity of `r` in `x` is
-needed, because `r x` is applied after differentiating.
+(`TauCeti.operatorCompression`, in
+`TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions`). If `r i = 1` and `D` is a
+real Cauchy–Riemann operator, then so is its compression
+(`TauCeti.IsRealCauchyRiemannOperator.compression`); no regularity of `r` in `x` is needed, because
+`r x` is applied after differentiating.
 
 When `D` maps a section `i σ` to a one-form with values in the image of `i`, the compression does
 not depend on `r`, and `i ∘ (r ∘ D (i σ)) = D (i σ)`
@@ -45,20 +47,8 @@ variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup 
   [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
   {W : M → Type*} [∀ x, TopologicalSpace (W x)] [∀ x, AddCommGroup (W x)]
   [∀ x, Module ℂ (W x)] [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
-  (i : Π x : M, V x →L[ℂ] W x) (r : Π x : M, W x →L[ℂ] V x)
-  (D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x)
-
-/-- The **compression** `σ ↦ r ∘ D (i σ)` of an operator `D` on the sections of `W` to the sections
-of `V`, for fibrewise complex linear maps `i : V → W` and `r : W → V`. -/
-def operatorCompression (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
-  ((r x).restrictScalars ℝ).comp (D (fun y ↦ i y (σ y)) x)
-
-@[simp]
-theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
-    operatorCompression i r D σ x v = r x (D (fun y ↦ i y (σ y)) x v) :=
-  (rfl)
-
-variable {i r D}
+  {i : Π x : M, V x →L[ℂ] W x} {r : Π x : M, W x →L[ℂ] V x}
+  {D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
 
 /-- Where `D (i σ)` takes values in the image of `i`, the compression of `D` along a left inverse
 `r` of `i` is the restriction of `D`: it is the one-form whose image under `i` is `D (i σ)`. -/
@@ -85,33 +75,6 @@ variable [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
   {i : Π x : M, V x →L[ℂ] W x} {r : Π x : M, W x →L[ℂ] V x}
   {D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
-
-/-- **Compressions of real Cauchy–Riemann operators.** Let `D` be a real Cauchy–Riemann operator on
-`W`, let `i : V → W` be fibrewise complex linear and preserve differentiability of sections at
-points, and let `r x` be a complex linear left inverse of `i x` at every `x`. Then `σ ↦ r ∘ D (i σ)`
-is a real Cauchy–Riemann operator on `V`. -/
-theorem IsRealCauchyRiemannOperator.compression (hD : IsRealCauchyRiemannOperator G j D)
-    (hi : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x)
-    (hr : ∀ x v, r x (i x v) = v) :
-    IsRealCauchyRiemannOperator F j (operatorCompression i r D) where
-  isZeroOneForm σ x := (hD.isZeroOneForm _ x).restrictScalars_comp (r x)
-  add {σ σ' x} hσ hσ' := by
-    have h := hD.add (hi hσ) (hi hσ')
-    ext v
-    have hsum : (fun y ↦ i y ((σ + σ') y)) = (fun y ↦ i y (σ y)) + fun y ↦ i y (σ' y) :=
-      funext fun y ↦ map_add _ _ _
-    rw [operatorCompression_apply, hsum, h]
-    simp
-  leibniz {σ g x} hσ hg := by
-    have h := hD.leibniz (hi hσ) hg
-    have hsmul : (fun y ↦ i y ((g • σ) y)) = g • fun y ↦ i y (σ y) :=
-      funext fun y ↦ (i y).map_smul_of_tower (g y) (σ y)
-    have hL := restrictScalars_comp_dbarSMulRight (j := j) r g (fun y ↦ i y (σ y)) x
-    simp only [hr] at hL
-    rw [← hL]
-    ext v
-    rw [operatorCompression_apply, hsmul, h]
-    simp
 
 variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M]
   [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]

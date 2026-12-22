@@ -122,39 +122,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (A : FiniteBundleAtlas ℂ M F V)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet)
 
-include hΦ in
-/-- A complex linear smooth bundle isomorphism sends Sobolev `(0,1)`-forms to `(0,1)`-forms. -/
-theorem tangentHomEquivL_mem_zeroOneSobolevSections {w : SobolevSection A.tangentHom μ p k}
-    (hw : w ∈ zeroOneSobolevSections A μ p k) :
-    SobolevSection.tangentHomEquivL A h μ p k hΦ w ∈
-      zeroOneSobolevSections (A.ofBaseSet h) μ p k := by
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord w
-  have h01 := (mem_zeroOneSobolevSections_iff_isZeroOneForm hθ).1 hw
-  refine mem_zeroOneSobolevSections_of_comp μ p k (fun x ↦ (Φ x : V x →L[ℂ] W x))
-    (θ := θ) (fun i ↦ ?_) fun (i : Fin A.n) ↦ ?_
-  · rw [SobolevSection.tangentHomEquivL_apply]
-    simpa [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
-      SobolevSection.chartValueL_tangentHomMapL_ae_coord (h := h) (hΦ := hΦ) hθ i
-  · have := (ae_image_tangentHom_iff A μ i).1 (h01 i)
-    rwa [← image_ofBaseSet (h := h)] at this
-
-include hΦ in
-/-- The inverse of a complex linear smooth bundle isomorphism sends Sobolev `(0,1)`-forms to
-`(0,1)`-forms. -/
-theorem tangentHomEquivL_symm_mem_zeroOneSobolevSections
-    {w : SobolevSection (A.ofBaseSet h).tangentHom μ p k}
-    (hw : w ∈ zeroOneSobolevSections (A.ofBaseSet h) μ p k) :
-    (SobolevSection.tangentHomEquivL A h μ p k hΦ).symm w ∈ zeroOneSobolevSections A μ p k := by
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord w
-  have h01 := (mem_zeroOneSobolevSections_iff_isZeroOneForm hθ).1 hw
-  refine mem_zeroOneSobolevSections_of_comp μ p k (fun x ↦ ((Φ x).symm : W x →L[ℂ] V x))
-    (θ := θ) (fun i ↦ ?_) fun i ↦ ?_
-  · simpa [ContinuousLinearEquiv.restrictScalars'_symm,
-      ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
-      SobolevSection.chartValueL_tangentHomEquivL_symm_ae_coord (hΦ := hΦ) hθ i
-  · have := (ae_image_tangentHom_iff (A.ofBaseSet h) μ i).1 (h01 i)
-    rwa [image_ofBaseSet] at this
-
 /-- **Bundle isomorphisms act on Sobolev `(0,1)`-forms.** The isomorphism of Banach spaces
 `W^{k,p}(Λ^{0,1} ⊗ V) ≃ W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle isomorphism `Φ`,
 sending a `(0,1)`-form `θ` to `Φ ∘ θ`. It is the restriction of
@@ -165,13 +132,21 @@ def zeroOneTransportEquivL :
     ((((SobolevSection.tangentHomEquivL A h μ p k hΦ :
         SobolevSection A.tangentHom μ p k →L[ℝ]
           SobolevSection (A.ofBaseSet h).tangentHom μ p k)).comp
-      (zeroOneSobolevSections A μ p k).subtypeL).codRestrict _ fun w ↦
-        tangentHomEquivL_mem_zeroOneSobolevSections μ p k hΦ A h w.property)
+      (zeroOneSobolevSections A μ p k).subtypeL).codRestrict _ fun w ↦ by
+        simpa [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
+          tangentHomMapL_mem_zeroOneSobolevSections A h (Φ := fun x ↦ (Φ x : V x →L[ℂ] W x))
+            (by simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ)
+            μ p k w.property)
     ((((SobolevSection.tangentHomEquivL A h μ p k hΦ).symm :
         SobolevSection (A.ofBaseSet h).tangentHom μ p k →L[ℝ]
           SobolevSection A.tangentHom μ p k).comp
-      (zeroOneSobolevSections (A.ofBaseSet h) μ p k).subtypeL).codRestrict _ fun w ↦
-        tangentHomEquivL_symm_mem_zeroOneSobolevSections μ p k hΦ A h w.property)
+      (zeroOneSobolevSections (A.ofBaseSet h) μ p k).subtypeL).codRestrict _ fun w ↦ by
+        simpa [ContinuousLinearEquiv.restrictScalars'_symm,
+          ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
+          mapL_mem_zeroOneSobolevSections A h μ p k (Ψ := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x))
+            (by simpa only [ContinuousLinearEquiv.restrictScalars'_symm,
+              ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
+                hΦ.clm_bundle_equiv_symm) w.property)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
       (SobolevSection.tangentHomEquivL A h μ p k hΦ).apply_symm_apply _)
     (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|

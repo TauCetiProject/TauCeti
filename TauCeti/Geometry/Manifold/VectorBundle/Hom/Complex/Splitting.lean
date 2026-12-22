@@ -149,5 +149,6 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_complexSplitting {n : ℕ∞}
     simp
   · simp [(hexact x).apply_apply_eq_zero, hri]
   · obtain ⟨v, hv⟩ := (hexact x (w - s x (p x w))).1 (by rw [map_sub, hps, sub_self])
-    rw [ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply,
-      ContinuousLinearMap.comp_apply, ← hv, hri, hv, sub_add_cancel]
+    have hrv : r x (w - s x (p x w)) = v := by rw [← hv, hri]
+    simp only [ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply, hrv, hv,
+      sub_add_cancel]

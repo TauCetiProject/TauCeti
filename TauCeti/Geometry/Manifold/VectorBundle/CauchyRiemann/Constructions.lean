@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Prod
 /-!
 # Constructions of real Cauchy–Riemann operators
 
-Three constructions of real Cauchy–Riemann operators. In McDuff–Salamon (proof of Theorem C.1.10,
+Four constructions of real Cauchy–Riemann operators. In McDuff–Salamon (proof of Theorem C.1.10,
 step 1) they are used, for operators which are Fredholm between suitable Sobolev completions, to
 show that the Fredholm index is invariant and additive. This file only constructs the operators
 and proves that they are again real Cauchy–Riemann operators; it contains no Fredholm or index
@@ -23,8 +23,11 @@ statements.
 
 * The direct sum `D₁ ⊕ D₂ : σ ↦ (D₁ σ.1, D₂ σ.2)` of operators on `V` and `W` is an operator on
   `V ×ᵇ W`.
+* An operator `D` on `W` is compressed along fibrewise complex linear maps `i x : V x →L[ℂ] W x`
+  and `r x : W x →L[ℂ] V x` to the operator `σ ↦ r ∘ D (i σ)` on `V`.
 * An operator `D` on `V` is transported along a fibrewise complex linear isomorphism
-  `Φ x : V x ≃L[ℂ] W x` to the operator `σ ↦ Φ ∘ D (Φ⁻¹ σ)` on `W`.
+  `Φ x : V x ≃L[ℂ] W x` to the operator `σ ↦ Φ ∘ D (Φ⁻¹ σ)` on `W`; this is its compression
+  along `Φ⁻¹` and `Φ`.
 * Two operators `D₀`, `D₁` on `V` are joined by the straight-line path
   `t ↦ (1 - t) • D₀ + t • D₁`.
 
@@ -38,6 +41,9 @@ statements.
   `TauCeti.IsRealCauchyRiemannOperator.difference_prod`,
   `TauCeti.IsRealCauchyRiemannOperator.antilinearPart_prod`), and it is `Cⁿ` when both summands
   are (`ContMDiffCovariantDerivativeOn.sectionProdMap`).
+* `TauCeti.IsRealCauchyRiemannOperator.compression`: the compression `σ ↦ r ∘ D (i σ)`
+  (`TauCeti.operatorCompression`) of a real Cauchy–Riemann operator along a left inverse `r` of a
+  map `i` preserving differentiability of sections is a real Cauchy–Riemann operator.
 * `TauCeti.IsRealCauchyRiemannOperator.transport`: the transport of a real Cauchy–Riemann operator
   along a fibrewise complex linear isomorphism `Φ` whose inverse preserves differentiability of
   sections is a real Cauchy–Riemann operator. When both `Φ` and `Φ⁻¹` preserve differentiability
@@ -361,6 +367,72 @@ end Bundles
 
 end Prod
 
+/-! ### Compression along fibrewise complex linear maps -/
+
+section Compression
+
+section Pointwise
+
+variable {V : M → Type*} [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  {W : M → Type*} [∀ x, TopologicalSpace (W x)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℂ (W x)] [∀ x, Module ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  (i : Π x : M, V x →L[ℂ] W x) (r : Π x : M, W x →L[ℂ] V x)
+  (D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x)
+
+/-- The **compression** `σ ↦ r ∘ D (i σ)` of an operator `D` on the sections of `W` to the sections
+of `V`, for fibrewise complex linear maps `i : V → W` and `r : W → V`. -/
+def operatorCompression (σ : Π x : M, V x) (x : M) : TangentSpace I x →L[ℝ] V x :=
+  ((r x).restrictScalars ℝ).comp (D (fun y ↦ i y (σ y)) x)
+
+@[simp]
+theorem operatorCompression_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
+    operatorCompression i r D σ x v = r x (D (fun y ↦ i y (σ y)) x v) :=
+  (rfl)
+
+end Pointwise
+
+variable [IsManifold I ∞ M] {j : SmoothAlmostComplexStructure I M}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle G W] [∀ x, AddCommGroup (W x)] [∀ x, Module ℂ (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+  {i : Π x : M, V x →L[ℂ] W x} {r : Π x : M, W x →L[ℂ] V x}
+  {D : (Π x : M, W x) → Π x : M, TangentSpace I x →L[ℝ] W x}
+
+/-- **Compressions of real Cauchy–Riemann operators.** Let `D` be a real Cauchy–Riemann operator on
+`W`, let `i : V → W` be fibrewise complex linear and preserve differentiability of sections at
+points, and let `r x` be a complex linear left inverse of `i x` at every `x`. Then `σ ↦ r ∘ D (i σ)`
+is a real Cauchy–Riemann operator on `V`. -/
+theorem IsRealCauchyRiemannOperator.compression (hD : IsRealCauchyRiemannOperator G j D)
+    (hi : ∀ ⦃σ : Π x : M, V x⦄ ⦃x : M⦄, MDiffAt (T% σ) x → MDiffAt (T% fun y ↦ i y (σ y)) x)
+    (hr : ∀ x v, r x (i x v) = v) :
+    IsRealCauchyRiemannOperator F j (operatorCompression i r D) where
+  isZeroOneForm σ x := (hD.isZeroOneForm _ x).restrictScalars_comp (r x)
+  add {σ σ' x} hσ hσ' := by
+    have h := hD.add (hi hσ) (hi hσ')
+    ext v
+    have hsum : (fun y ↦ i y ((σ + σ') y)) = (fun y ↦ i y (σ y)) + fun y ↦ i y (σ' y) :=
+      funext fun y ↦ map_add _ _ _
+    rw [operatorCompression_apply, hsum, h]
+    simp
+  leibniz {σ g x} hσ hg := by
+    have h := hD.leibniz (hi hσ) hg
+    have hsmul : (fun y ↦ i y ((g • σ) y)) = g • fun y ↦ i y (σ y) :=
+      funext fun y ↦ (i y).map_smul_of_tower (g y) (σ y)
+    have hL := restrictScalars_comp_dbarSMulRight (j := j) r g (fun y ↦ i y (σ y)) x
+    simp only [hr] at hL
+    rw [← hL]
+    ext v
+    rw [operatorCompression_apply, hsmul, h]
+    simp
+
+end Compression
+
 /-! ### Transport along fibrewise complex linear isomorphisms -/
 
 section Transport
@@ -550,14 +622,9 @@ whose inverse preserves differentiability of sections is a real Cauchy–Riemann
 theorem transport (hD : IsRealCauchyRiemannOperator F j D)
     (hΦ : ∀ ⦃σ : Π x : M, W x⦄ ⦃x : M⦄, MDiffAt (T% σ) x →
       MDiffAt (T% fun y ↦ (Φ y).symm (σ y)) x) :
-    IsRealCauchyRiemannOperator G j (sectionTransport Φ D) where
-  isZeroOneForm σ x := (hD.isZeroOneForm _ x).restrictScalars_comp _
-  add hσ hσ' := sectionTransport_add (fun _ h ↦ hΦ h) hD.add hσ hσ'
-  leibniz {σ g x} hσ hg := by
-    rw [sectionTransport_smul', hD.leibniz (hΦ hσ) hg, sectionTransport_apply,
-      ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul,
-      restrictScalars_comp_dbarSMulRight (fun x ↦ (Φ x : V x →L[ℂ] W x))]
-    simp
+    IsRealCauchyRiemannOperator G j (sectionTransport Φ D) :=
+  hD.compression (i := fun x ↦ ((Φ x).symm : W x →L[ℂ] V x)) (r := fun x ↦ (Φ x : V x →L[ℂ] W x))
+    hΦ fun x v ↦ (Φ x).apply_symm_apply v
 
 section Difference
 

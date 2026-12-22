@@ -126,7 +126,7 @@ theorem fiberEquiv_generalizedTangentInclusion (x : S)
     (fun x v ↦ (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
       (pullbackComplexStructure_apply_apply J u x v).symm) x v
 
-theorem injective_generalizedTangentInclusion (x : S) :
+theorem generalizedTangentInclusion_injective (x : S) :
     Function.Injective (generalizedTangentInclusion hJu hne x) := by
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
@@ -196,7 +196,7 @@ private theorem hasLeftInverse_generalizedTangentInclusion (x : S) :
     ⟨J.finrank_eq_two_mul_finrank_fin_fun (u x)⟩
   have := VectorBundle.finiteDimensional ℂ (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
   have := FiberBundle.t2Space (Fin (finrank ℝ E / 2) → ℂ) (P).Fiber x
-  exact .of_injective_of_finiteDimensional (injective_generalizedTangentInclusion hJu hne x)
+  exact .of_injective_of_finiteDimensional (generalizedTangentInclusion_injective hJu hne x)
 
 /-- **The tangential Cauchy–Riemann operator** `D_u^T ξ = D_u ξ` of a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface: the restriction of the linearized
@@ -322,7 +322,7 @@ private theorem generalizedTangentCauchyRiemannOperator_complex_I_smul
     funext y
     rw [Pi.smul_apply, map_smul, (P).fiberEquiv_I_smul, pullbackComplexStructure_apply_apply]
   refine ContinuousLinearMap.ext fun v ↦
-    injective_generalizedTangentInclusion hJu hne x (((P).fiberEquiv x).injective ?_)
+    generalizedTangentInclusion_injective hJu hne x (((P).fiberEquiv x).injective ?_)
   have h₁' := congrArg ((P).fiberEquiv x) (DFunLike.congr_fun h₁ v)
   have h₂' := congrArg ((P).fiberEquiv x) (DFunLike.congr_fun h₂ v)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
