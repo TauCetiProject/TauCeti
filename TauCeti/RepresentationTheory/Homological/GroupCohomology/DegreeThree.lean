@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Range
 
 /-!
 # Group `3`-cocycles
@@ -233,16 +234,11 @@ theorem H3π_eq_zero_iff (f : cocycles₃ A) : H3π A f = 0 ↔ f.val ∈ coboun
     (CochainComplex.next ℕ 3) ((cochainsIso₃ A).inv.hom ∘ₗ (cocycles₃ A).subtype)
     (fun z => (mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero A _).mp z.property)
     (by simp : (ComplexShape.up ℕ).prev 3 = 2) f).trans ?_
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply]
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨(cochainsIso₂ A).hom y, ?_⟩
-    have h := eq_d₂₃_comp_inv_apply A ((cochainsIso₂ A).hom y)
-    rw [Iso.hom_inv_id_apply, hy] at h
-    exact (ModuleCat.mono_iff_injective (cochainsIso₃ A).inv).mp inferInstance h.symm
-  · rintro ⟨y, hy⟩
-    refine ⟨(cochainsIso₂ A).inv y, ?_⟩
-    exact (eq_d₂₃_comp_inv_apply A y).trans (congrArg (cochainsIso₃ A).inv hy)
+  change (cochainsIso₃ A).inv.hom f.val ∈
+    LinearMap.range ((inhomogeneousCochains A).d 2 3).hom ↔ _
+  rw [← ModuleCat.mem_range_comp_iso_hom, ← comp_d₂₃_eq, ModuleCat.hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (ModuleCat.range_eq_top_of_epi _)]
+  rfl
 
 /-- Equality of classes on triples is gauge equivalence by a two-cochain. -/
 theorem H3π_eq_iff (f g : cocycles₃ A) :

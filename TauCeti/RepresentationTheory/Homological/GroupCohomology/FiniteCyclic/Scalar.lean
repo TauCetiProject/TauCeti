@@ -22,8 +22,8 @@ of square roots of unity with ordinary third cohomology by this explicit cocycle
 Even an unnormalized change of gauge cannot identify two distinct signs.
 
 For the obstruction in degree four we use the periodic resolution. In positive even
-degrees the cohomology with trivial unit coefficients vanishes exactly when every
-unit is an `n`-th power, where `n` is the order of the finite cyclic group.
+degrees the cohomology with trivial coefficients vanishes exactly when every
+element is an `n`-th power, where `n` is the order of the finite cyclic group.
 This holds for units of an algebraically closed field with the instance
 from `TauCeti.FieldTheory.IsAlgClosed.Units`.
 
@@ -37,20 +37,20 @@ public section
 
 open Rep.FiniteCyclicGroup
 
-/-- For a finite cyclic group the positive even scalar cohomology vanishes precisely
-when raising a unit to the order of the group is surjective. -/
-theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_units_iff
-    (G R : Type) [Group G] [Finite G] [IsCyclic G] [CommMonoid R]
+/-- For a finite cyclic group the positive even cohomology vanishes precisely
+when raising an element to the order of the group is surjective. -/
+theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_pow
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M]
     (i : ℕ) [NeZero i] (hi : Even i) :
-    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive Rˣ)) i) ↔
-      Function.Surjective (fun u : Rˣ => u ^ Nat.card G) := by
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) ↔
+      Function.Surjective (fun u : M => u ^ Nat.card G) := by
   let := Fintype.ofFinite G
   let : CommGroup G := IsCyclic.commGroup
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  let e := groupCohomologyTrivialLinearEquivEven ℤ g hg (Additive Rˣ) i hi
+  let e := groupCohomologyTrivialLinearEquivEven ℤ g hg (Additive M) i hi
   refine e.toEquiv.subsingleton_congr.trans
     (QuotSMulTop.subsingleton_iff_smul_right_surjective.trans ?_)
-  -- On Additive Rˣ, natural scalar multiplication reduces to powering.
+  -- On Additive M, natural scalar multiplication reduces to powering.
   simp only [natCast_zsmul]
   constructor
   · intro h u
@@ -60,12 +60,12 @@ theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_units_iff
     obtain ⟨v, hv⟩ := h u.toMul
     exact ⟨Additive.ofMul v, congrArg Additive.ofMul hv⟩
 
-/-- In particular, divisible units give zero scalar obstruction group in degree four. -/
-theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_units_four
-    (G R : Type) [Group G] [Finite G] [IsCyclic G] [CommMonoid R] [IsRootableBy Rˣ ℕ] :
-    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive Rˣ)) 4) :=
-  (subsingleton_groupCohomology_units_iff G R 4 (by decide)).mpr
-    (IsRootableBy.surjective_pow Rˣ ℕ (Nat.card_pos (α := G)).ne')
+/-- In particular, divisible coefficients give zero cohomology in degree four. -/
+theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_four_of_isRootableBy
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ] :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) 4) :=
+  (subsingleton_groupCohomology_even_iff_surjective_pow G M 4 (by decide)).mpr
+    (IsRootableBy.surjective_pow M ℕ (Nat.card_pos (α := G)).ne')
 
 namespace TauCeti.groupCohomology
 
@@ -73,20 +73,14 @@ noncomputable section
 
 variable {G R : Type} [Group G] [CommMonoid R] [DecidableEq G] (hG : Nat.card G = 2)
 
-private def signCochain : Additive (rootsOfUnity 2 R) →+ (G × G × G → Additive Rˣ) where
-  toFun ζ p := if p.1 = 1 ∨ p.2.1 = 1 ∨ p.2.2 = 1 then 0 else Additive.ofMul (ζ.toMul : Rˣ)
-  map_zero' := by
-    funext p
-    simp
-  map_add' x y := by
-    funext p
-    simp only [Pi.add_apply, toMul_add, Subgroup.coe_mul, ofMul_mul]
-    split <;> simp
+private def signCochain : Additive (rootsOfUnity 2 R) →+ (G × G × G → Additive Rˣ) :=
+  AddMonoidHom.pi fun p =>
+    if p.1 = 1 ∨ p.2.1 = 1 ∨ p.2.2 = 1 then 0 else (rootsOfUnity 2 R).subtype.toAdditive
 
 /-- The normalized associator cocycle with value `ζ` on the unique nonidentity triple. -/
 def cyclicTwoCocycle : Additive (rootsOfUnity 2 R) →+
-    cocycles₃ (Rep.trivial ℤ G (Additive Rˣ)) where
-  toFun ζ := ⟨signCochain ζ, by
+    cocycles₃ (Rep.trivial ℤ G (Additive Rˣ)) :=
+  signCochain.codRestrict _ fun ζ => by
     rw [mem_cocycles₃_iff]
     intro a b c d
     rw [Rep.trivial_ρ_apply]
@@ -98,16 +92,14 @@ def cyclicTwoCocycle : Additive (rootsOfUnity 2 R) →+
     have casesG (x : G) : x = 1 ∨ x = g := or_iff_not_imp_left.mpr (hu x)
     rcases casesG a with rfl | rfl <;> rcases casesG b with rfl | rfl <;>
       rcases casesG c with rfl | rfl <;> rcases casesG d with rfl | rfl <;>
-      simp [signCochain, gg, hg, hz]⟩
-  map_zero' := Subtype.ext (map_zero signCochain)
-  map_add' x y := Subtype.ext (map_add signCochain x y)
+      simp [signCochain, gg, hg, hz]
 
 /-- Evaluation includes all three normalization conditions. -/
 @[simp]
 theorem cyclicTwoCocycle_apply (ζ : Additive (rootsOfUnity 2 R)) (a b c : G) :
     (cyclicTwoCocycle hG ζ).val (a, b, c) =
-      if a = 1 ∨ b = 1 ∨ c = 1 then 0 else Additive.ofMul (ζ.toMul : Rˣ) :=
-  (rfl)
+      if a = 1 ∨ b = 1 ∨ c = 1 then 0 else Additive.ofMul (ζ.toMul : Rˣ) := by
+  simp [cyclicTwoCocycle, signCochain, DFunLike.ite_apply]
 
 /-- The gauge-invariant value at the nonidentity triple includes a correction term
 for a representative which need not be normalized. -/
@@ -134,7 +126,7 @@ attribute [local instance] trivialMulDistribMulAction
 private theorem exists_cyclicTwoCocycle (f : cocycles₃ (Rep.trivial ℤ G (Additive Rˣ))) :
     ∃ ζ : Additive (rootsOfUnity 2 R), H3π _ (cyclicTwoCocycle hG ζ) = H3π _ f := by
   have hf : IsMulCocycle₃ ((Additive.toMul (α := Rˣ)) ∘ f.val) :=
-    (isMulCocycle₃_iff _).mpr ((mem_cocycles₃_iff _).mp f.property)
+    (mem_cocycles₃_ofMulDistribMulAction_iff _).mp f.property
   obtain ⟨w, hw, hb, hn⟩ := exists_normalized_of_isMulCocycle₃ hf
   obtain ⟨g, _, hu⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
   have gg : g * g = 1 := by rw [← sq, ← hG, pow_card_eq_one']
@@ -154,9 +146,9 @@ private theorem exists_cyclicTwoCocycle (f : cocycles₃ (Rep.trivial ℤ G (Add
       rw [hu a h.1, hu b h.2.1, hu c h.2.2]
       rfl
   refine ⟨ζ, Eq.symm ?_⟩
-  rw [H3π_eq_iff, he, mem_coboundaries₃_iff]
-  obtain ⟨x, hx⟩ := (isMulCoboundary₃_iff _).mp hb
-  exact ⟨Additive.ofMul ∘ x, hx⟩
+  rw [H3π_eq_iff, he]
+  exact (mem_coboundaries₃_ofMulDistribMulAction_iff
+    (((Additive.toMul (α := Rˣ)) ∘ f.val) / w)).mpr hb
 
 /-- Square roots of unity parametrize third cohomology via normalized associator cocycles. -/
 def cyclicTwoH3Equiv : Additive (rootsOfUnity 2 R) ≃+
@@ -175,6 +167,7 @@ def cyclicTwoH3Equiv : Additive (rootsOfUnity 2 R) ≃+
       exact exists_cyclicTwoCocycle hG f
 
 /-- The forward map takes the class of the normalized cocycle. -/
+@[simp ←]
 theorem cyclicTwoH3Equiv_apply (ζ : Additive (rootsOfUnity 2 R)) :
     cyclicTwoH3Equiv hG ζ = H3π _ (cyclicTwoCocycle hG ζ) :=
   (rfl)
