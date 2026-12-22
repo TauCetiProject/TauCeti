@@ -30,11 +30,10 @@ nonempty, densely ordered and without endpoints, so Cantor's back-and-forth theo
 `Order.iso_of_countable_dense` makes the two remainders order isomorphic. An order isomorphism
 between order-dense subsets of complete linear orders extends to the orders
 (`TauCeti.existsUnique_orderIso_extending`). For orders without endpoints, a least and a greatest
-element are adjoined: `WithBot (WithTop α)` has all least upper bounds
+element are adjoined: `WithBotTop α = WithBot (WithTop α)` has all least upper bounds
 (`WithBot.WithTop.exists_isLUB`), the image of an order-dense subset is order-dense in it
-(`WithBot.WithTop.forall_lt_exists_mem_image_coe`), and an order isomorphism of the extended
-orders carries the old elements onto the old elements
-(`OrderIso.nonempty_orderIso_of_withBot_withTop`).
+(`WithBotTop.forall_lt_exists_mem_image_coe`), and an order isomorphism of the extended orders
+carries the old elements onto the old elements (`OrderIso.nonempty_orderIso_of_withBotTop`).
 
 ## Main results
 
@@ -136,9 +135,9 @@ theorem nonempty_orderIso_of_isLUB_of_bddAbove_of_countable [Nonempty α] [NoMin
     Nonempty (α ≃o β) := by
   obtain ⟨F⟩ := nonempty_orderIso_of_isLUB_of_countable (WithBot.WithTop.exists_isLUB hα)
     (WithBot.WithTop.exists_isLUB hβ) (hDc.image _)
-    (WithBot.WithTop.forall_lt_exists_mem_image_coe hD) (hEc.image _)
-    (WithBot.WithTop.forall_lt_exists_mem_image_coe hE)
-  exact F.nonempty_orderIso_of_withBot_withTop
+    (WithBotTop.forall_lt_exists_mem_image_coe hD) (hEc.image _)
+    (WithBotTop.forall_lt_exists_mem_image_coe hE)
+  exact F.nonempty_orderIso_of_withBotTop
 
 end LinearOrder
 
