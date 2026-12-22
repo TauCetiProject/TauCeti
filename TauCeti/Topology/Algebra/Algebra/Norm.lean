@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
 # Continuity of the algebra norm
@@ -17,9 +18,11 @@ topological base ring. This applies to finite extensions of completed fields and
 the local continuity input for adelic norm maps.
 
 The topology on the algebra is specified by `IsModuleTopology R S`; no freeness, finiteness or
-nontriviality assumption is needed. Alternatively, the algebra may be a finite-dimensional
-Hausdorff vector space over a complete normed field `𝕜` acting through the base, as for a finite
-extension of intermediate fields of a normed field over `ℚ_p`.
+nontriviality assumption is needed. For a compact base ring,
+`TauCeti.continuous_algebraNorm_of_compactSpace` only requires a Hausdorff topology on the
+algebra with continuous addition and scalar action. Alternatively, the algebra may be a
+finite-dimensional Hausdorff vector space over a complete normed field `𝕜` acting through the
+base, as for a finite extension of intermediate fields of a normed field over `ℚ_p`.
 -/
 
 public section
@@ -42,6 +45,17 @@ theorem continuous_algebraNorm (R S : Type*) [CommRing R] [Ring S] [Algebra R S]
       (Algebra.leftMulMatrix b).toLinearMap).matrix_det.congr fun x ↦
         (Algebra.norm_eq_matrix_det b x).symm
   · exact continuous_const.congr fun x ↦ (Algebra.norm_eq_one_of_not_exists_basis R h x).symm
+
+/-- Over a compact topological ring the algebra norm is continuous on a Hausdorff
+topological module, including when the module is not finite. -/
+theorem continuous_algebraNorm_of_compactSpace (R S : Type*) [CommRing R] [Ring S]
+    [Algebra R S] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
+    [TopologicalSpace S] [T2Space S] [ContinuousAdd S] [ContinuousSMul R S] :
+    Continuous (Algebra.norm R : S → R) := by
+  by_cases h : Module.Finite R S
+  · have := isModuleTopology_of_finite_of_compactSpace (R := R) (M := S)
+    exact continuous_algebraNorm R S
+  · exact continuous_const.congr fun x ↦ (Algebra.norm_eq_one_of_not_module_finite h x).symm
 
 /-- The norm of an `R`-algebra `S` is continuous when `S` is a finite-dimensional Hausdorff
 topological vector space over a complete nontrivially normed field `𝕜` acting through `R`.

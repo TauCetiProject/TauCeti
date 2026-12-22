@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.NumberTheory.DedekindDomain.RelNorm
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.NormTrace.Evaluation
 
 /-!
 # Norms on a Kummer cover as products of conjugates
@@ -80,15 +81,6 @@ theorem algebraMap_norm_standardTameCover_eq_prod [IsDomain A] [NeZero e]
   -- `V i j = σ ^ i (y ^ j)`
   have hV : ∀ i j, V i j = (σ ^ (i : ℕ)) (b j) := fun i j ↦ by
     simp [V, b, y, map_pow, pow_apply_root hσ, Algebra.smul_def]
-  -- applying `σ ^ i` to `r y ^ j = ∑ₖ M k j y ^ k` gives `V M = diag(σ ^ i r) V`
-  have hVM : V * (Algebra.leftMulMatrix b r).map (algebraMap A _) =
-      Matrix.diagonal (fun i : Fin e ↦ (σ ^ (i : ℕ)) r) * V := by
-    ext i j
-    rw [Matrix.mul_apply, Matrix.diagonal_mul, hV]
-    conv_rhs => rw [← map_mul, ← b.sum_repr (r * b j), map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hV, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def,
-      map_mul (σ ^ (i : ℕ)), AlgEquiv.commutes, mul_comm]
   -- `det V = ∏_{i < j} (ζ ^ j - ζ ^ i) y` is a nonzerodivisor; the cover is free, hence flat,
   -- so the nonzero scalars `ζ ^ j - ζ ^ i` stay nonzerodivisors in it
   have := (monic_X_pow_sub_C f (NeZero.ne e)).free_adjoinRoot
@@ -101,13 +93,9 @@ theorem algebraMap_norm_standardTameCover_eq_prod [IsDomain A] [NeZero e]
       ((standardTameCover_root_mem_nonZeroDivisors_iff (NeZero.ne e)).mpr
         (mem_nonZeroDivisors_of_ne_zero hf))
     exact (Finset.mem_Ioi.mp hj).ne' (Fin.ext (hζ.pow_inj j.isLt i.isLt h))
-  have hM : ((Algebra.leftMulMatrix b r).map (algebraMap A (standardTameCover A f e))).det =
-      algebraMap A (standardTameCover A f e) (Algebra.leftMulMatrix b r).det :=
-    (RingHom.map_det _ _).symm
-  have h := congrArg Matrix.det hVM
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, hM, ← Algebra.norm_eq_matrix_det,
-    mul_comm _ V.det, mul_cancel_left_mem_nonZeroDivisors hdet] at h
-  rw [h, Fin.prod_univ_eq_prod_range (fun i ↦ (σ ^ i) r)]
+  rw [← Fin.prod_univ_eq_prod_range]
+  exact b.map_norm_eq_prod_of_det_mem_nonZeroDivisors (algebraMap A _)
+    (fun i : Fin e ↦ (σ ^ (i : ℕ)).toRingHom) (fun i a ↦ AlgEquiv.commutes _ a) hV hdet r
 
 /-- **The product of the conjugates of an ideal is its extended norm.** If `ζ` is a primitive
 `e`-th root of unity, `f ≠ 0`, `A` and `S = A[y] ⧸ (y ^ e - f)` are Dedekind domains and `σ` is

@@ -24,6 +24,7 @@ import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Normalization of the p-adic absolute value
@@ -68,6 +69,8 @@ concrete p-adic norm and valuation APIs.
   with an integer prime to `p`. `TauCeti.padicPrimeUnit p` is `p` as a unit of `ℚ_[p]`,
   `TauCeti.isUniformizer_padicPrimeUnit` shows that it is a uniformizer of `ℚ_[p]`, and
   `TauCeti.normalizedValuation_padicPrimeUnit` records that its normalized valuation is one.
+* `TauCeti.Padic.isAdicComplete_span_natCast` gives p-adic completeness of the integers
+  of any local field extending `ℚ_[p]` with compatible valuation.
 * `TauCeti.Padic.mem_maximalIdeal_pow_iff_norm_le`: `𝓂 ^ i` is the disc `‖x‖ ≤ p ^ (-i)`.
 * `TauCeti.Padic.valuation_eq_one_of_coe_eq`: a unit of `ℤ_[p]` has valuation one in `ℚ_[p]`.
 * `TauCeti.Padic.spanSingleton_natCast_pow_eq_maximalIdeal_zpow`: `p ^ n 𝒪[ℚ_[p]] = 𝓂 ^ n`.
@@ -354,6 +357,15 @@ namespace TauCeti.Padic
 theorem irreducible_natCast_self : Irreducible (p : 𝒪[ℚ_[p]]) := by
   simpa only [map_natCast] using
     (PadicInt.irreducible_p (p := p)).map (_root_.Padic.integerRingEquiv p).symm
+
+/-- The integers of a local extension of the p-adic field are complete at p,
+even when the extension is ramified. -/
+instance isAdicComplete_span_natCast (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
+    [IsNonarchimedeanLocalField E] [Algebra ℚ_[p] E] [ValuativeExtension ℚ_[p] E] :
+    IsAdicComplete (Ideal.span {(p : 𝒪[E])}) 𝒪[E] := by
+  apply IsLocalRing.isAdicComplete_span_singleton_of_compactSpace
+  rw [← map_natCast (algebraMap 𝒪[ℚ_[p]] 𝒪[E]), isUnit_map_iff]
+  exact (irreducible_natCast_self p).not_isUnit
 
 variable {p} in
 /-- An element of the integer ring of `ℚ_[p]` lies in `𝓂 ^ i` exactly when its norm is at most

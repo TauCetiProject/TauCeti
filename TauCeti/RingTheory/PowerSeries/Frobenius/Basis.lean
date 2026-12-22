@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
 import Mathlib.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -57,8 +56,6 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
-* `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
-  `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
   coefficients.
 * `PowerSeries.exists_frobeniusAssembly_add_pow_mul`: every series is a Frobenius assembly up to a
@@ -145,27 +142,6 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
   have hp' : (p : S⟦X⟧) = 0 := by rw [← map_natCast (C (R := S)), hpS, map_zero]
   rw [frobeniusSubst_apply, expand_apply, hr, hp']
   simp
-
-/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
-Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
-theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
-    (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  have hp := (Fact.out : p.Prime).ne_zero
-  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
-  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
-    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
-      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
-    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
-    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
-    exact h
-  -- Modulo `p`, `φ` is the expansion by `p`.
-  have hpS : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
-  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
-    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
-      frobeniusSubst_eq_expand p hpS, map_expand, sub_self]
-  simpa using dvd_add h₁ h₂
 
 /-! ### The Frobenius scalar algebra -/
 
@@ -489,6 +465,17 @@ theorem frobeniusBasis_repr_frobeniusAssembly (a : Fin p → R⟦X⟧) (i : Fin 
   let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
   rw [← Module.Basis.equivFun_apply, ← frobeniusBasis_equivFun_symm_apply p hp,
     LinearEquiv.apply_symm_apply]
+
+/-- Every Frobenius coordinate commutes with change of coefficients between
+`p`-adically complete rings on which `p` acts regularly. -/
+theorem map_frobeniusBasis_repr {S : Type*} [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
+    (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) (i : Fin p) :
+    map ι (@Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra R p).toModule
+      (frobeniusBasis R p hp) f i) =
+      @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra S p).toModule
+        (frobeniusBasis S p hp') (map ι f) i := by
+  conv_rhs => rw [← frobeniusAssembly_frobeniusBasis_repr p hp f,
+    map_frobeniusAssembly, frobeniusBasis_repr_frobeniusAssembly]
 
 /-- The Frobenius coordinates are linear over the Frobenius scalars: the coordinates of
 `φ a * f` are `a` times the coordinates of `f`. -/

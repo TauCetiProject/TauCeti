@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Measure.RootAveraging.Polynomial
-public import TauCeti.NumberTheory.Padics.Measure.RootTranslation
-import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
+public import TauCeti.NumberTheory.Padics.Measure.FrobeniusTrace
 
 /-!
 # Integral root averaging and descent
@@ -19,8 +17,8 @@ terms. All series carry the coefficientwise p-adic topology.
 
 The average descends uniquely to an integral series before Frobenius, namely `psiSeries p F`.
 Thus neither division by `p` in the receiving integer ring nor an inverse substitution is
-needed to recover psi. The identity follows from polynomial root averaging by continuity and
-density of polynomials.
+needed to recover psi. The trace splits as the sum of translates after Frobenius
+substitution and coefficient extension. Before substitution the trace is `p` times psi.
 
 ## References
 
@@ -44,21 +42,8 @@ theorem sum_rootTranslation (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
     ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F =
       (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         ((psiSeries p F).subst ((1 + X) ^ p - 1)) := by
-  have hmap : Continuous (PowerSeries.map (integralCoefficientMap p)) :=
-    continuous_pi fun d ↦ (PadicComplex.continuous_integralCoefficientMap p).comp
-      (continuous_apply d)
-  have hsum : Continuous fun F : ℤ_[p]⟦X⟧ ↦
-      ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F :=
-    continuous_finsetSum _ fun i _ ↦ continuous_rootTranslation p ζ hζ.pow_eq_one i
-  have havg : Continuous fun F : ℤ_[p]⟦X⟧ ↦
-      (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
-        ((psiSeries p F).subst ((1 + X) ^ p - 1)) :=
-    continuous_const.mul (hmap.comp continuous_subst_psiSeries)
-  refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries ℤ_[p]).equalizer
-    hsum havg ?_) F
-  funext P
-  simpa only [Function.comp_apply, rootTranslation_coe] using
-    hζ.sum_eval₂_mul_one_add_X_sub_one (integralCoefficientMap p) P
+  rw [← hζ.map_frobeniusSubst_trace_eq_sum_rootTranslation, trace_frobeniusAlgebra_eq_mul_psiSeries,
+    map_mul, map_natCast, map_mul, map_natCast, frobeniusSubst_apply]
 
 /-- A series descends the integral root average before Frobenius if and only if it is psi
 of the original series. This characterizes both the existence and uniqueness of descent. -/

@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 
 import TauCeti.RingTheory.MvPowerSeries.Adic.Complete
+import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
@@ -37,6 +39,8 @@ algebra `O⟦T⟧` over a complete discrete valuation ring is complete for its m
   `coeff k f ∈ I ^ (N - k)` for every `k`.
 * `PowerSeries.WithPiTopology.isAdic_comap_constantCoeff`: for an `I`-adic coefficient ring,
   the coefficientwise topology coincides with the adic topology for this ideal.
+* `PowerSeries.eq_of_forall_C_pow_dvd_sub` tests equality at all positive precisions
+  when the coefficient ring is separated for the corresponding adic topology.
 * `PowerSeries.isHausdorff_comap_constantCoeff`, `PowerSeries.isPrecomplete_comap_constantCoeff`,
   `PowerSeries.isAdicComplete_comap_constantCoeff`: `R⟦X⟧` inherits `I`-adic Hausdorffness,
   precompleteness and completeness from `R`.
@@ -98,6 +102,18 @@ theorem WithPiTopology.isAdic_comap_constantCoeff [TopologicalSpace R] (hI : IsA
         Filter.principal_mono.mpr (Ideal.pow_le_pow_right (le_max_right _ _))⟩
     intro s hs
     simpa only [U, Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+
+/-- Equality of series can be tested at all positive powers of a constant. -/
+theorem eq_of_forall_C_pow_dvd_sub (π : R)
+    [IsHausdorff (Ideal.span {π}) R]
+    {a b : R⟦X⟧} (h : ∀ n : ℕ, C π ^ (n + 1) ∣ a - b) : a = b := by
+  apply sub_eq_zero.mp
+  rw [← forall_coeff_eq_zero]
+  intro i
+  refine IsHausdorff.eq_zero_of_forall_pow_dvd π fun n ↦ ?_
+  have hd := (pow_dvd_pow (C π) n.le_succ).trans (h n)
+  rw [← map_pow, C_dvd_iff_dvd_coeff] at hd
+  exact hd i
 
 /-- If `R` is `I`-adically Hausdorff, then `R⟦X⟧` is Hausdorff for the ideal of series with
 constant coefficient in `I`. -/

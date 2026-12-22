@@ -44,6 +44,7 @@ coefficients `map f` acts on the constant coefficient.
   inclusion of constants.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse changes of coefficients.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -216,6 +217,19 @@ theorem map_eq_mvPowerSeries_map (f : R →+* S) :
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
+
+/-- Changing coefficients by an equivalence and then by its inverse restores the series. -/
+@[simp]
+theorem map_symm_map (σ : R ≃+* S) (f : R⟦X⟧) :
+    map (σ.symm : S →+* R) (map (σ : R →+* S) f) = f := by
+  ext
+  simp
+
+/-- Inverse changes of coefficients also cancel in the opposite order. -/
+@[simp]
+theorem map_map_symm (σ : R ≃+* S) (f : S⟦X⟧) :
+    map (σ : R →+* S) (map (σ.symm : S →+* R) f) = f :=
+  map_symm_map σ.symm f
 
 /-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
 @[simp]

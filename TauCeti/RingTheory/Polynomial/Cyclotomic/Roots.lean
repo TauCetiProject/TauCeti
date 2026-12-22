@@ -65,6 +65,12 @@ theorem aeval_cyclotomic {e : ℕ} {S R : Type*} [CommRing S] [CommRing R] [IsDo
   rw [aeval_def]
   exact hr.eval₂_cyclotomic (algebraMap S R)
 
+/-- A primitive root minus one is a zero of the translated cyclotomic polynomial. -/
+theorem aeval_cyclotomic_comp_X_add_one {e : ℕ} {S R : Type*} [CommRing S] [CommRing R]
+    [IsDomain R] [NeZero e] [Algebra S R] {r : R} (hr : IsPrimitiveRoot r e) :
+    aeval (r - 1) ((cyclotomic e S).comp (X + 1)) = 0 := by
+  rw [aeval_comp, map_add, aeval_X, map_one, sub_add_cancel, hr.aeval_cyclotomic]
+
 end IsPrimitiveRoot
 
 namespace Polynomial

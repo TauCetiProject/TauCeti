@@ -210,6 +210,19 @@ theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A)
       Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) :=
   (isFrobeniusLift_iff_mk_eq f).mp hf x
 
+/-- If an automorphism lifts the `p`-th power map, this power map is injective modulo `p`. -/
+theorem IsFrobeniusLift.pow_quotient_injective {σ : A ≃+* A}
+    (hσ : IsFrobeniusLift p σ.toRingHom) :
+    Function.Injective fun x : A ⧸ Ideal.span {(p : A)} ↦ x ^ p := by
+  intro x y h
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  dsimp only at h
+  rw [← map_pow, ← map_pow, ← hσ.mk_eq, ← hσ.mk_eq, Ideal.Quotient.eq,
+    Ideal.mem_span_singleton] at h
+  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
+  simpa using map_dvd σ.symm h
+
 /-- Every ring homomorphism `g : A →+* B` intertwines a Frobenius lift `f` on `A` with a Frobenius
 lift `f'` on `B` modulo `p`: both `g (f x)` and `f' (g x)` are congruent to `g x ^ p`. -/
 theorem IsFrobeniusLift.natCast_dvd_map_sub_map {B : Type*} [CommRing B] {f : A →+* A}

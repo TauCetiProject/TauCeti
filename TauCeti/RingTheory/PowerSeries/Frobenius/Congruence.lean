@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
+public import TauCeti.RingTheory.DeltaRing.PowerSeries
 
 import Mathlib.RingTheory.NormTrace
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
 # Congruences for Coleman's norm
@@ -19,14 +24,12 @@ Write `Y = 1 + X`, let `φ` substitute `Y ^ p - 1` for `X`, and let `N` be Colem
 (`PowerSeries.frobeniusAlgebra`). Most results assume that `R` is `p`-adically complete and that
 `p` is a nonzerodivisor of `R`, as for `ℤ_[p]` or the integers of a finite unramified extension of
 `ℚ_[p]`, so that `PowerSeries.frobeniusBasis` is available.
-This file proves the `p`-adic congruences behind Coleman's norm-limit construction: the iterates
-`N^[k] u` of a unit `u` converge coefficientwise, since consecutive iterates become congruent
-modulo ever higher powers of `p`.
+When the residue Frobenius is trivial, the norm iterates of a unit converge coefficientwise
+because consecutive iterates agree modulo increasing powers of `p`.
 
 * `N` preserves congruences modulo `p ^ k`, although it is not additive.
 * If the Frobenius of `R ⧸ p` is the identity, that is `p ∣ r ^ p - r` for all `r : R`, then
-  `N f ≡ f` modulo `p`. The proof combines `p ∣ g ^ p - φ g` with the reflection
-  `p ^ k ∣ φ f ↔ p ^ k ∣ f` of divisibility through `φ`, both from `Frobenius/Basis.lean`.
+  `N f ≡ f` modulo `p`. The identity is then a coefficient Frobenius lift.
   This hypothesis holds for `ℤ_[p]` by Fermat's little theorem (`PadicInt.dvd_pow_sub_self`). It
   fails for the integers of a nontrivial finite unramified extension of `ℚ_[p]`, and so does the
   conclusion: a Teichmüller constant `c` with `c ^ p ≠ c` has `N (C c) = C (c ^ p)`, which is not
@@ -35,20 +38,24 @@ modulo ever higher powers of `p`.
   `p ^ (k + r) ∣ N^[r] f - 1`. The proof expands the determinant to first order,
   `N (1 + p ^ k g) ≡ 1 + p ^ k τ g` modulo `p ^ (2 k)`, and uses that the trace `τ g` is divisible
   by `p`.
-* For a unit `u` and `k₁ ≤ k₂`, `p ^ (k₁ + 1) ∣ N^[k₂] u - N^[k₁] u`.
 
 ## Main results
 
 * `PowerSeries.natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm`: `p ^ k ∣ f - g` implies
   `p ^ k ∣ N f - N g`.
+* `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` for trivial residue Frobenius.
 * `PowerSeries.natCast_dvd_norm_frobeniusAlgebra_sub_self`: `p ∣ N f - f` when the Frobenius
   of `R ⧸ p` is the identity.
 * `PowerSeries.natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_one`: `p ^ k ∣ f - 1` with `k ≠ 0`
   implies `p ^ (k + 1) ∣ N f - 1`.
 * `PowerSeries.natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one`: `p ^ k ∣ f - 1` with
   `k ≠ 0` implies `p ^ (k + r) ∣ N^[r] f - 1`.
-* `PowerSeries.natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate`: for a unit `u` and
-  `k₁ ≤ k₂`, `p ^ (k₁ + 1) ∣ N^[k₂] u - N^[k₁] u`.
+* `PowerSeries.natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate`: for trivial residue
+  Frobenius, a unit `u` and `k₁ ≤ k₂`, `p ^ (k₁ + 1) ∣ N^[k₂] u - N^[k₁] u`.
+
+For an automorphism lifting Frobenius, the norm reduces modulo `p` to its coefficientwise
+action. The corrected norm applies the inverse automorphism after the norm. Its iterates
+on units at indices `a ≥ b` agree modulo `p^(b+1)`, and reduction modulo `p` separates fixed points.
 
 ## References
 
@@ -78,9 +85,7 @@ theorem natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm {k : ℕ} {f g : R⟦X⟧
   Ideal.mem_span_singleton.mp (Algebra.norm_sub_norm_mem_of_sub_mem_map
     (by simpa [Ideal.map_span, Ideal.mem_span_singleton] using h))
 
-section Basis
-
-variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
+variable (σ : R ≃+* R) [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R]
   (hp : IsSMulRegular R (p : R))
 
 include hp
@@ -115,24 +120,128 @@ theorem natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one {k : ℕ} (hk 
     rw [Function.iterate_succ_apply', ← add_assoc]
     exact natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_one p hp (by lia) ih
 
+/-! ### Congruences with a coefficient Frobenius lift -/
+
+/-- A series congruent to a unit to positive precision gains a digit under the norm. -/
+theorem natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_norm {k : ℕ} (hk : k ≠ 0) {f : R⟦X⟧}
+    {u : R⟦X⟧ˣ} (h : (p : R⟦X⟧) ^ k ∣ f - ↑u) :
+    (p : R⟦X⟧) ^ (k + 1) ∣ N f - N u := by
+  have h' : (p : R⟦X⟧) ^ k ∣ f * ↑u⁻¹ - 1 := by
+    simpa only [sub_mul, Units.mul_inv] using dvd_mul_of_dvd_left h (↑u⁻¹ : R⟦X⟧)
+  have hd := natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_one p hp hk h'
+  simpa only [sub_mul, one_mul, ← map_mul, mul_assoc, Units.inv_mul, mul_one] using
+    dvd_mul_of_dvd_left hd (N u)
+
+/-- When Frobenius is injective modulo `p`, Coleman's norm reduces to coefficient Frobenius. -/
+theorem natCast_dvd_norm_frobeniusAlgebra_sub_map
+    (hinj : Function.Injective fun x : R ⧸ Ideal.span {(p : R)} ↦ x ^ p)
+    (σ : R →+* R) (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ) (f : R⟦X⟧) :
+    (p : R⟦X⟧) ∣ N f - map σ f := by
+  by_cases hu : IsUnit (p : R)
+  · rw [← map_natCast C]
+    exact (hu.map C).dvd
+  have := CharP.quotient R p hu
+  have h := natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm p (k := 1)
+    (by simpa only [pow_one] using natCast_dvd_frobeniusSubst_map_sub_pow p σ hσ f)
+  rw [pow_one, norm_frobeniusAlgebra_frobeniusSubst p hp, map_pow] at h
+  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, sub_eq_zero] at h ⊢
+  simp only [map_pow] at h
+  apply expand_injective p (Fact.out : p.Prime).ne_zero
+  apply map_injective (frobenius _ p) hinj
+  rwa [map_frobenius_expand, map_frobenius_expand, eq_comm]
+
+open Function
+
+omit hp
+
+variable (hσ : TauCeti.DeltaRing.IsFrobeniusLift p σ.toRingHom)
+
+include hp hσ in
+/-- The corrected norm preserves every residue class modulo p. -/
+theorem natCast_dvd_correctedNorm_sub_self (u : R⟦X⟧ˣ) :
+    (p : R⟦X⟧) ∣ ↑(correctedNorm p σ u) - (u : R⟦X⟧) := by
+  have h := map_dvd (map σ.symm.toRingHom)
+    (natCast_dvd_norm_frobeniusAlgebra_sub_map p hp hσ.pow_quotient_injective σ.toRingHom hσ u)
+  simpa only [map_natCast, map_sub, coe_correctedNorm, RingEquiv.toRingHom_eq_coe,
+    map_symm_map] using h
+
+/-- Iterating the corrected norm gains one digit per step on congruent units. -/
+theorem natCast_pow_add_dvd_iterate_correctedNorm_sub_iterate
+    (hp : IsSMulRegular R (p : R)) {u v : R⟦X⟧ˣ}
+    {k : ℕ} (hk : k ≠ 0) (h : (p : R⟦X⟧) ^ k ∣ (u : R⟦X⟧) - v) (n : ℕ) :
+    (p : R⟦X⟧) ^ (k + n) ∣
+      ↑((correctedNorm p σ)^[n] u) - (↑((correctedNorm p σ)^[n] v) : R⟦X⟧) := by
+  induction n with
+  | zero => simpa
+  | succ n ih =>
+    have hd := map_dvd (map σ.symm.toRingHom)
+      (natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_norm p hp (by omega) ih)
+    simpa only [map_pow, map_natCast, map_sub, iterate_succ_apply', Nat.add_succ,
+      coe_correctedNorm] using hd
+
+include hp hσ in
+/-- Two corrected norm iterates agree to one more digit than the smaller index. -/
+theorem natCast_pow_succ_dvd_iterate_correctedNorm_sub_iterate (u : R⟦X⟧ˣ) {a b : ℕ} (hab : b ≤ a) :
+    (p : R⟦X⟧) ^ (b + 1) ∣
+      ↑((correctedNorm p σ)^[a] u) - (↑((correctedNorm p σ)^[b] u) : R⟦X⟧) := by
+  induction a, hab using Nat.le_induction with
+  | base => simp
+  | succ a ha ih =>
+    rw [← sub_add_sub_cancel _ (↑((correctedNorm p σ)^[a] u) : R⟦X⟧)]
+    refine dvd_add ((pow_dvd_pow _ (Nat.succ_le_succ ha)).trans ?_) ih
+    rw [iterate_succ_apply, ← Nat.one_add]
+    exact natCast_pow_add_dvd_iterate_correctedNorm_sub_iterate p σ hp one_ne_zero
+      (by rw [pow_one]; exact natCast_dvd_correctedNorm_sub_self p σ hp hσ u) a
+
+/-- Reduction modulo p separates corrected norm fixed points. -/
+theorem eq_of_correctedNorm_eq_self_of_dvd_sub (hp : IsSMulRegular R (p : R))
+    {u v : R⟦X⟧ˣ}
+    (hu : correctedNorm p σ u = u) (hv : correctedNorm p σ v = v)
+    (h : (p : R⟦X⟧) ∣ (u : R⟦X⟧) - v) : u = v := by
+  apply Units.ext
+  refine eq_of_forall_C_pow_dvd_sub (p : R) fun n ↦ ?_
+  simpa only [map_natCast, Nat.one_add, iterate_fixed hu, iterate_fixed hv] using
+    natCast_pow_add_dvd_iterate_correctedNorm_sub_iterate p σ hp (u := u) (v := v) one_ne_zero
+      (by rwa [pow_one]) n
+
+/-- Among constants congruent to 1 modulo p, only 1 is fixed by the corrected norm. -/
+theorem units_map_C_mem_twistedNormFixedUnits_iff_of_dvd_sub_one
+    (hp : IsSMulRegular R (p : R)) (c : Rˣ) (hc : (p : R) ∣ (c : R) - 1) :
+    Units.map (C : R →+* R⟦X⟧).toMonoidHom c ∈ twistedNormFixedUnits p σ ↔
+      c = 1 := by
+  rw [mem_twistedNormFixedUnits]
+  refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
+  have e := eq_of_correctedNorm_eq_self_of_dvd_sub p σ hp h (map_one _)
+    (by simpa using map_dvd (C : R →+* R⟦X⟧) hc)
+  exact Units.ext (by simpa using congrArg (fun u : R⟦X⟧ˣ ↦ constantCoeff u.val) e)
+
 /-! ### Congruences when the Frobenius of `R ⧸ p` is trivial -/
+
+omit [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R] in
+private theorem isFrobeniusLift_id (hF : ∀ r : R, (p : R) ∣ r ^ p - r) :
+    TauCeti.DeltaRing.IsFrobeniusLift p (RingHom.id R) :=
+  ⟨fun r ↦ dvd_sub_comm.mp (hF r)⟩
+
+omit [IsAdicComplete (Ideal.span {(p : R)}) R] in
+/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
+Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
+theorem natCast_dvd_pow_sub_frobeniusSubst (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
+    (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
+  rw [dvd_sub_comm]
+  simpa only [map_id, id_eq] using
+    natCast_dvd_frobeniusSubst_map_sub_pow p (RingHom.id R) (isFrobeniusLift_id p hF) g
+
+include hp
 
 /-- **Coleman's norm modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, as for `R = ℤ_[p]`,
 then `p` divides `N f - f` for every series `f`. -/
 theorem natCast_dvd_norm_frobeniusAlgebra_sub_self (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
     (f : R⟦X⟧) : (p : R⟦X⟧) ∣ N f - f := by
-  -- `N f ^ p = N (f ^ p) ≡ N (φ f) = f ^ p`, so `φ (N f) ≡ (N f) ^ p ≡ f ^ p ≡ φ f`.
-  have hpow : (p : R⟦X⟧) ∣ N f ^ p - f ^ p := by
-    have h := natCast_pow_dvd_norm_frobeniusAlgebra_sub_norm p (k := 1)
-      (by simpa using natCast_dvd_pow_sub_frobeniusSubst p hF f)
-    rwa [pow_one, map_pow, norm_frobeniusAlgebra_frobeniusSubst p hp] at h
-  have hφ : (p : R⟦X⟧) ∣ frobeniusSubst R p (N f - f) := by
-    have h₁ := natCast_dvd_pow_sub_frobeniusSubst p hF (N f)
-    have h₂ := natCast_dvd_pow_sub_frobeniusSubst p hF f
-    rw [map_sub]
-    convert dvd_add (dvd_sub hpow h₁) h₂ using 1
-    ring
-  simpa using (natCast_pow_dvd_frobeniusSubst_iff p hp (k := 1)).mp (by simpa using hφ)
+  have hσ : TauCeti.DeltaRing.IsFrobeniusLift p (RingEquiv.refl R).toRingHom :=
+    isFrobeniusLift_id p hF
+  simpa only [map_id, id_eq] using
+    natCast_dvd_norm_frobeniusAlgebra_sub_map p hp hσ.pow_quotient_injective
+      (RingHom.id R) hσ f
 
 /-- **Iterated norms are congruent modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, then `p`
 divides `N^[d] f - f`. -/
@@ -151,19 +260,8 @@ iterated norms of `u`. -/
 theorem natCast_pow_succ_dvd_iterate_norm_frobeniusAlgebra_sub_iterate
     (hF : ∀ r : R, (p : R) ∣ r ^ p - r) (u : R⟦X⟧ˣ) {k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) :
     (p : R⟦X⟧) ^ (k₁ + 1) ∣ (⇑N)^[k₂] u - (⇑N)^[k₁] u := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
-  -- The quotient `h = N^[d] u / u` is congruent to `1` modulo `p`, and
-  -- `N^[k₁ + d] u = N^[k₁] h * N^[k₁] u`.
-  set h := (⇑N)^[d] u * ↑u⁻¹ with hh
-  have h₁ : (p : R⟦X⟧) ^ 1 ∣ h - 1 := by
-    rw [pow_one, hh, ← u.mul_inv, ← sub_mul]
-    exact dvd_mul_of_dvd_left (natCast_dvd_iterate_norm_frobeniusAlgebra_sub_self p hp hF _ d) _
-  have hmul : (⇑N)^[k₁ + d] u = (⇑N)^[k₁] h * (⇑N)^[k₁] u := by
-    rw [Function.iterate_add_apply, ← iterate_map_mul, hh, mul_assoc, u.inv_mul, mul_one]
-  rw [hmul, ← sub_one_mul, add_comm k₁]
-  exact dvd_mul_of_dvd_left
-    (natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one p hp one_ne_zero h₁ k₁) _
-
-end Basis
+  simpa [coe_iterate_correctedNorm p _ hp] using
+    natCast_pow_succ_dvd_iterate_correctedNorm_sub_iterate p (RingEquiv.refl R) hp
+      (isFrobeniusLift_id p hF) u hk
 
 end PowerSeries

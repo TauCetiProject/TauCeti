@@ -11,6 +11,10 @@ public import Mathlib.RingTheory.Polynomial.Quotient
 public import TauCeti.RingTheory.Polynomial.Distinguished
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
+public import TauCeti.RingTheory.PowerSeries.PiTopology
+import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
+import TauCeti.Topology.Algebra.Module.AutomaticContinuity
+import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
 # Evaluating power series at a root of a distinguished polynomial
@@ -20,7 +24,9 @@ distinguished at `I`. Weierstrass division identifies `A⟦X⟧ ⧸ (g)` with `A
 (`Polynomial.IsDistinguishedAt.algEquivQuotient`). Consequently a root `s` of `g` in any
 commutative `A`-algebra `B` determines an `A`-algebra homomorphism
 `Polynomial.IsDistinguishedAt.aevalRoot : A⟦X⟧ →ₐ[A] B` sending `X` to `s`: a power series is
-evaluated through its Weierstrass remainder modulo `g`. No topology on `B` is involved.
+evaluated through its Weierstrass remainder modulo `g`. The construction uses no topology on `B`.
+Over compact Hausdorff coefficients, this evaluation is continuous for the coefficient
+topology and any topology on `B` with continuous addition and scalar action.
 
 This is how power series over the integers `O` of a local field are evaluated at the torsion
 points of a Lubin–Tate formal group: such a point is a root of an iterate of a Lubin–Tate
@@ -37,6 +43,10 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 
 * `Polynomial.IsDistinguishedAt.algEquivQuotient_mk`: the identification of `A[X] ⧸ (g)` with
   `A⟦X⟧ ⧸ (g)` on classes of polynomials.
+* `Polynomial.IsDistinguishedAt.continuous_aevalRoot`: over compact Hausdorff coefficients,
+  evaluation is continuous for any topology on `B` with continuous addition and scalar action.
+* `Polynomial.IsDistinguishedAt.hasEval`: under the same hypotheses, every root of `g` is
+  topologically nilpotent.
 * `Polynomial.IsDistinguishedAt.aevalRoot_coe`: on polynomials it is `Polynomial.aeval s`.
 * `Polynomial.IsDistinguishedAt.eq_aevalRoot`: it is the only `A`-algebra homomorphism
   `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g`.
@@ -73,6 +83,21 @@ def aevalRoot : A⟦X⟧ →ₐ[A] B :=
     (by rwa [Algebra.toRingHom_ofId, ← aeval_def])).comp H.algEquivQuotient.symm.toAlgHom).comp
       (Ideal.Quotient.mkₐ A _)
 
+open scoped PowerSeries.WithPiTopology in
+/-- Over a compact Hausdorff topological ring, evaluation at a root of a distinguished
+polynomial is continuous whenever the target is a topological module. -/
+theorem continuous_aevalRoot [TopologicalSpace A] [IsTopologicalRing A] [CompactSpace A]
+    [T2Space A] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul A B] :
+    Continuous (H.aevalRoot hs) := by
+  let J : Ideal A⟦X⟧ := Ideal.span {(g : A⟦X⟧)}
+  have : IsClosed (J : Set A⟦X⟧) := Ideal.isClosed_span_singleton_of_compactSpace _
+  have := H.isWeierstrassFactorizationAt.finite_quotient
+  have : ContinuousSMul A (A⟦X⟧ ⧸ J) := continuousSMul_of_algebraMap A _ (by
+    rw [IsScalarTower.algebraMap_eq A A⟦X⟧ (A⟦X⟧ ⧸ J), RingHom.coe_comp]
+    exact continuous_quotient_mk'.comp (continuous_algebraMap A A⟦X⟧))
+  rw [aevalRoot, AlgHom.coe_comp, ← AlgHom.coe_toLinearMap, Ideal.Quotient.coe_mkₐ]
+  exact (LinearMap.continuous_of_finite_of_compactSpace _).comp continuous_quotient_mk'
+
 private theorem aevalRoot_apply (φ : A⟦X⟧) :
     H.aevalRoot hs φ = AdjoinRoot.liftAlgHom g (Algebra.ofId A B) s
       (by rwa [Algebra.toRingHom_ofId, ← aeval_def])
@@ -89,6 +114,16 @@ theorem aevalRoot_coe (p : A[X]) : H.aevalRoot hs (p : A⟦X⟧) = aeval s p := 
 @[simp]
 theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
   simpa using H.aevalRoot_coe hs Polynomial.X
+
+open scoped PowerSeries.WithPiTopology in
+include H hs in
+/-- Over compact Hausdorff coefficients, a root of a distinguished polynomial in a
+topological module is topologically nilpotent. -/
+theorem hasEval [TopologicalSpace A] [IsTopologicalRing A] [CompactSpace A]
+    [T2Space A] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul A B] :
+    PowerSeries.HasEval s := by
+  rw [← H.aevalRoot_X hs]
+  exact PowerSeries.HasEval.X.map (H.continuous_aevalRoot hs)
 
 /-- Equal roots give the same value of every power series. -/
 theorem aevalRoot_congr {s' : B} (hs' : aeval s' g = 0) (h : s = s') (φ : A⟦X⟧) :

@@ -111,6 +111,20 @@ theorem integralNorm_integralRoot (n : ℕ) :
   ext1
   simp [coe_integralRoot, norm_root_succ]
 
+section Dyadic
+
+variable (Ω : Type*) [Field Ω] [Algebra ℚ_[2] Ω]
+  [IsAlgClosed Ω] [Algebra ℤ_[2] Ω] [IsScalarTower ℤ_[2] ℚ_[2] Ω]
+
+/-- The unsigned sequence already fails the first norm condition at 2. -/
+theorem integralNorm_integralRoot_two_ne :
+    integralNorm 2 Ω 0 (integralRoot 2 Ω 1) ≠ integralRoot 2 Ω 0 := by
+  have h : IsPrimitiveRoot (integralRoot 2 Ω 0) 2 := isPrimitiveRoot_integralRoot 2 Ω 0
+  rw [integralNorm_integralRoot, h.eq_neg_one_of_two_right]
+  norm_num
+
+end Dyadic
+
 /-- The relative norm `N(ζ (n + 1) - 1) = (-1) ^ (p + 1) * (ζ n - 1)` on the integers of the tower.
 For `p = 2` and `n = 0` it is `2`, while `ζ 0 - 1 = -2`. -/
 theorem integralNorm_integralRoot_sub_one (n : ℕ) :

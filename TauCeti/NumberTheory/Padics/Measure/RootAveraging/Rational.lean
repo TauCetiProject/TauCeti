@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.RootAveraging.Integral
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Analysis.Normed.Ring.Finite
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Root averaging for integral rational series

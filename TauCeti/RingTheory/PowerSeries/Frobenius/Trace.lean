@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import TauCeti.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -22,7 +22,9 @@ Multiplication by `Y ^ k` shifts each basis index by `k` modulo `p`. Each time t
 wraps around, the relation `Y ^ p = φ Y` contributes one factor of `Y` in the base ring.
 In particular every diagonal entry of the multiplication matrix of a series is its zeroth
 coordinate. Thus the native algebra trace is `p` times that coordinate, integrally, even
-at `p = 2`. Continuity of the coordinates lets us compare the trace with bounded averaging
+at `p = 2`. On Frobenius scalars the trace satisfies `τ (φ a) = p * a`.
+In particular the trace of a constant `C c` is `p * C c` (`trace_frobeniusAlgebra_C`).
+Continuity of the coordinates lets us compare the trace with bounded averaging
 by testing on powers of `Y`.
 
 ## References
@@ -116,6 +118,22 @@ theorem trace_frobeniusAlgebra_one_add_X_pow (n : ℕ) :
   rw [trace_frobeniusAlgebra_eq_mul_repr_zero p hp, frobeniusBasis_repr_one_add_X_pow]
   simp [mul_ite]
 
+include hp in
+/-- The trace of a Frobenius scalar is the rank times the original series. -/
+@[simp]
+theorem trace_frobeniusAlgebra_frobeniusSubst (a : R⟦X⟧) :
+    τ (frobeniusSubst R p a) = p * a := by
+  let := frobeniusAlgebra R p
+  simpa only [algebraMap_frobeniusAlgebra_apply, Fintype.card_fin, nsmul_eq_mul] using
+    Algebra.trace_algebraMap_of_basis (frobeniusBasis R p hp) a
+
+include hp in
+/-- The trace of a constant is the rank times that constant. -/
+@[simp]
+theorem trace_frobeniusAlgebra_C (c : R) :
+    τ (C c) = p * C c := by
+  simpa only [frobeniusSubst_C] using trace_frobeniusAlgebra_frobeniusSubst p hp (C c)
+
 section Topology
 
 variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
@@ -123,8 +141,6 @@ variable [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
 /-- Extracting the tuple of Frobenius coordinates is continuous for coefficientwise convergence. -/
 theorem continuous_frobeniusBasis_repr :
     Continuous fun f i ↦ coords f i := by
-  -- The coefficient topology is the product topology on the underlying multivariate series.
-  have : CompactSpace R⟦X⟧ := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
   have he : IsHomeomorph (frobeniusAssembly R p) :=
     isHomeomorph_iff_continuous_bijective.mpr
       ⟨continuous_frobeniusAssembly p, frobeniusAssembly_bijective p hp⟩

@@ -99,6 +99,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
 * `Matrix.mulVecBilin_mul` and `IsIdempotentElem.mulVecBilin`: over a possibly noncommutative
   semiring, the action of matrices on column vectors is multiplicative, so idempotent matrices act
   by idempotent endomorphisms.
+* `Module.Basis.mul_leftMulMatrix_map` relates left multiplication to diagonal multiplication
+  by the values under ring maps agreeing on scalars.
 * `Algebra.toLin_leftMulMatrix`: the linear map of the left multiplication matrix of `x` is left
   multiplication by `x`.
 * `Algebra.leftMulMatrix_algebraMap`: the left multiplication matrix of an element of the base ring
@@ -696,8 +698,30 @@ lemma leftMulMatrix_map {R B R' B' : Type*} [CommSemiring R] [Semiring B]
   rw [Matrix.map_apply, leftMulMatrix_eq_repr_mul, leftMulMatrix_eq_repr_mul, hb, ← map_mul,
     hrepr, Finsupp.mapRange_apply]
 
-
 end Algebra
+
+namespace Module.Basis
+
+open Matrix
+
+variable {R A S ι : Type*} [Fintype ι] [DecidableEq ι]
+
+-- The evaluation argument comes from TauCeti.algebraMap_norm_standardTameCover_eq_prod.
+/-- Evaluating the columns of left multiplication gives diagonal multiplication
+on the rows of the evaluation matrix. -/
+theorem mul_leftMulMatrix_map [CommSemiring R] [Semiring A] [Algebra R A] [CommSemiring S]
+    (b : Basis ι R A) (g : R →+* S) (t : ι → A →+* S)
+    (ht : ∀ i a, t i (algebraMap R A a) = g a) {V : Matrix ι ι S}
+    (hV : ∀ i j, V i j = t i (b j)) (x : A) :
+    V * (Algebra.leftMulMatrix b x).map g = diagonal (fun i ↦ t i x) * V := by
+  ext i j
+  rw [Matrix.mul_apply, diagonal_mul, hV]
+  conv_rhs => rw [← map_mul, ← b.sum_repr (x * b j), map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [hV, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul, Algebra.smul_def,
+    map_mul (t i), ht, mul_comm]
+
+end Module.Basis
 
 namespace TauCeti.Algebra
 

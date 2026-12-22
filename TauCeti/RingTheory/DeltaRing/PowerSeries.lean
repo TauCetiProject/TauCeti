@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
+public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
 import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
@@ -117,16 +118,28 @@ theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ
     _ = PowerSeries.map q f ^ p := by
       rw [PowerSeries.map_expand, PowerSeries.map_frobenius_expand]
 
+open PowerSeries in
+/-- Substituting after a lift of coefficient Frobenius agrees with p-th power modulo p. -/
+theorem _root_.PowerSeries.natCast_dvd_frobeniusSubst_map_sub_pow {R : Type*} [CommRing R]
+    (p : ℕ) [Fact p.Prime] (σ : R →+* R) (hσ : IsFrobeniusLift p σ)
+    (f : R⟦X⟧) : (p : R⟦X⟧) ∣ frobeniusSubst R p (map σ f) - f ^ p := by
+  by_cases hu : IsUnit (p : R)
+  · rw [← map_natCast C]
+    exact (hu.map C).dvd
+  have := CharP.quotient R p hu
+  have hd := hσ.powerSeries.dvd_sub_pow f
+  rw [RingHom.comp_apply, AlgHom.coe_toRingHom, map_expand] at hd
+  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub] at hd ⊢
+  rwa [map_frobeniusSubst, frobeniusSubst_eq_expand p (CharP.cast_eq_zero _ p), ← map_expand]
+
 /-- If `σ` is a Frobenius lift on a `ℤ_[p]`-algebra `O`, then the cyclotomic Frobenius
 `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on `O⟦X⟧`. -/
 theorem IsFrobeniusLift.cyclotomicFrobenius {O : Type*} [CommRing O] [Algebra ℤ_[p] O]
     {σ : O →ₐ[ℤ_[p]] O} (hσ : IsFrobeniusLift p (σ : O →+* O)) :
     IsFrobeniusLift p (TauCeti.cyclotomicFrobenius p σ) := by
-  by_cases hu : IsUnit (p : O)
-  · exact ⟨fun f ↦ (map_natCast (PowerSeries.C (R := O)) p ▸ hu.map PowerSeries.C).dvd⟩
-  have := CharP.quotient O p hu
-  exact isFrobeniusLift_of_map_mk_eq_pow
-    (map_cyclotomicFrobenius σ _ fun a ↦ by simpa [frobenius_def] using hσ.mk_eq a)
+  refine ⟨fun f ↦ ?_⟩
+  rw [cyclotomicFrobenius_apply, ← PowerSeries.frobeniusSubst_apply]
+  exact PowerSeries.natCast_dvd_frobeniusSubst_map_sub_pow p _ hσ f
 
 variable [DeltaRing p A]
 

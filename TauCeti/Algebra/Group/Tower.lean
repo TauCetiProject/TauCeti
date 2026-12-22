@@ -128,6 +128,21 @@ lemma proj_apply (n : ℕ) (g : r.lim) : r.proj n g = (g : ∀ n, G n) n :=
 lemma map_coe_succ (n : ℕ) (g : r.lim) : r n ((g : ∀ n, G n) (n + 1)) = (g : ∀ n, G n) n :=
   g.property n
 
+/-- If evaluation intertwines `F` with the transitions, iterating `F` on a lift of the
+coordinate at level `n + k` recovers the coordinate at level `k`. -/
+theorem apply_iterate_eq_proj {M : Type*} (F : M → M) (e : ∀ n, M → G n)
+    (he : ∀ n u, r n (e (n + 1) u) = e n (F u)) (x : r.lim) (k n : ℕ) {g : M}
+    (hg : e (n + k) g = r.proj (n + k) x) :
+    e k (F^[n] g) = r.proj k x := by
+  induction n generalizing k with
+  | zero =>
+    rw [Nat.zero_add] at hg
+    simpa only [Function.iterate_zero_apply] using hg
+  | succ n ih =>
+    rw [Nat.succ_add, ← Nat.add_succ] at hg
+    rw [Function.iterate_succ_apply', ← he, ih _ hg]
+    simp
+
 /-- Two compatible families are equal when all their coordinates agree. -/
 @[ext]
 lemma lim_ext {g g' : r.lim} (h : ∀ n, r.proj n g = r.proj n g') : g = g' :=

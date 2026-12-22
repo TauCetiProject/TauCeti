@@ -30,8 +30,13 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
 
 * `PowerSeries.HasEval.X_add_C`: adding a topologically nilpotent constant to `X` gives an
   admissible evaluation point in the coefficientwise topology.
+* `PowerSeries.HasEval.mul_one_add_X_sub_one`: when `ζ - 1` is topologically nilpotent,
+  the multiplicative translate `C (ζ ^ i) * (1 + X) - 1` is an admissible evaluation point.
 * `PowerSeries.WithPiTopology.hasSum_pow_succ_invOfUnit_one_sub`: positive powers converge
   to `(1 - f).invOfUnit 1 - 1` for every coefficient topology when `f` has zero constant term.
+* `PowerSeries.ringHom_ext` determines continuous ring maps into a Hausdorff
+  semiring by their values on constants and `X`.
+* `PowerSeries.WithPiTopology.compactSpace` gives compactness for compact coefficients.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
@@ -113,9 +118,38 @@ theorem HasEval.X_add_C {R : Type*} [CommRing R] [TopologicalSpace R]
   apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
   simpa only [← constantCoeff_eq, map_add, constantCoeff_X, constantCoeff_C, zero_add] using hc
 
+/-- Multiplicative translation by a power of `ζ` gives an admissible evaluation point
+when `ζ - 1` is topologically nilpotent. -/
+theorem HasEval.mul_one_add_X_sub_one {S : Type*} [CommRing S] [TopologicalSpace S]
+    [IsLinearTopology S S] {ζ : S} (hz : HasEval (ζ - 1)) (i : ℕ) :
+    HasEval (C (ζ ^ i) * (1 + X) - 1 : S⟦X⟧) := by
+  obtain ⟨c, hc⟩ := sub_one_dvd_pow_sub_one ζ i
+  apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
+  simpa only [← PowerSeries.constantCoeff_eq, map_sub, map_mul, constantCoeff_C,
+    map_add, map_one, constantCoeff_X, add_zero, mul_one, hc] using hz.mul_right c
+
+variable {R : Type*} [CommSemiring R] [TopologicalSpace R] {S : Type*} [Semiring S]
+
+/-- Continuous ring maps from a series ring to a Hausdorff semiring agree if they agree
+on constants and `X`. -/
+theorem ringHom_ext [TopologicalSpace S] [T2Space S] {φ ψ : R⟦X⟧ →+* S}
+    (hφ : Continuous φ) (hψ : Continuous ψ) (hC : ∀ a, φ (C a) = ψ (C a))
+    (hX : φ X = ψ X) : φ = ψ := by
+  refine DFunLike.coe_injective ((WithPiTopology.denseRange_toPowerSeries R).equalizer hφ hψ ?_)
+  funext f
+  exact DFunLike.congr_fun (Polynomial.ringHom_ext
+    (f := φ.comp Polynomial.coeToPowerSeries.ringHom)
+    (g := ψ.comp Polynomial.coeToPowerSeries.ringHom)
+    (by simpa using hC) (by simpa using hX)) f
+
 end PowerSeries
 
 namespace PowerSeries.WithPiTopology
+
+/-- Power series over a compact coefficient space form a compact space
+in the coefficientwise topology. -/
+scoped instance compactSpace {R : Type*} [TopologicalSpace R] [CompactSpace R] :
+    CompactSpace R⟦X⟧ := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
 
 /-- A continuous coefficient homomorphism induces a continuous map of formal power series
 for the coefficientwise topologies. -/

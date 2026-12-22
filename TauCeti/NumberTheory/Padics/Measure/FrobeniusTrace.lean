@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Measure.RootAveraging.Integral
+public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
+public import TauCeti.NumberTheory.Padics.Measure.RootTranslation
 public import TauCeti.NumberTheory.Padics.PadicInt.Basic
-public import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
+public import TauCeti.RingTheory.PowerSeries.Frobenius.Psi
 import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.NumberTheory.Padics.Measure.Topology.Amice
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Frobenius.Roots
 
 /-!
 # The Frobenius trace and bounded averaging
@@ -19,15 +21,16 @@ On integral `p`-adic power series, the algebra trace for Frobenius substitution 
 `p` times `TauCeti.psiSeries`, the averaging operator transported from measures by the
 Amice transform. In particular the zeroth coordinate in `PowerSeries.frobeniusBasis`
 recovers bounded averaging without inverting `p`. Both operators take values in the base
-power series ring, before applying Frobenius substitution.
+power series ring, before applying Frobenius substitution. For any p-adically complete
+coefficient ring in which p acts regularly, `PowerSeries.map_psiSeries` identifies
+the extension of this average with the zeroth coordinate of the extended series.
 
-The comparison on polynomials uses the powers of `1 + X`, as in the polynomial root
-average `IsPrimitiveRoot.sum_eval₂_mul_one_add_X_sub_one`. Continuity for the coefficient
+The comparison on polynomials uses the powers of `1 + X`. Continuity for the coefficient
 topology then gives the identity on all series. Since the trace is linear over Frobenius
 substitution, so is `TauCeti.psiSeries`: this is the projection formula
 `TauCeti.psiSeries_phi_mul`. After applying Frobenius and extending
 coefficients to the integers of `ℂ_p`, the trace becomes a sum of root translates by
-`IsPrimitiveRoot.sum_rootTranslation`.
+`IsPrimitiveRoot.map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate`.
 
 ## References
 
@@ -71,13 +74,18 @@ theorem trace_frobeniusAlgebra_eq_mul_psiSeries (f : ℤ_[p]⟦X⟧) :
     (continuous_const.mul continuous_psiSeries)
     (funext Polynomial.trace_frobeniusAlgebra_coe_eq_mul_psiSeries)) f
 
-/-- The zeroth Frobenius coordinate is the integral averaging operator on Amice transforms. -/
-theorem frobeniusBasis_repr_zero_eq_psiSeries (f : ℤ_[p]⟦X⟧) :
-    @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra ℤ_[p] p).toModule
-      (frobeniusBasis ℤ_[p] p PadicInt.isSMulRegular_natCast_p) f 0 = psiSeries p f := by
-  exact (existsUnique_trace_frobeniusAlgebra_eq_mul p PadicInt.isSMulRegular_natCast_p f).unique
-    (trace_frobeniusAlgebra_eq_mul_repr_zero p PadicInt.isSMulRegular_natCast_p f)
+/-- Over the p-adic integers, the Frobenius coordinate operator agrees with averaging
+on Amice transforms. -/
+theorem frobeniusPsi_eq_psiSeries (f : ℤ_[p]⟦X⟧) :
+    frobeniusPsi p PadicInt.isSMulRegular_natCast_p f = psiSeries p f :=
+  (frobeniusPsi_eq_iff p PadicInt.isSMulRegular_natCast_p f _).mpr
     (trace_frobeniusAlgebra_eq_mul_psiSeries f)
+
+/-- The integral ψ on Amice transforms is compatible with change of coefficients. -/
+theorem map_psiSeries {R : Type*} [CommRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
+    (hp : IsSMulRegular R (p : R)) (ι : ℤ_[p] →+* R) (f : ℤ_[p]⟦X⟧) :
+    map ι (psiSeries p f) = frobeniusPsi p hp (map ι f) := by
+  rw [← frobeniusPsi_eq_psiSeries, map_frobeniusPsi p _ hp]
 
 end PowerSeries
 
@@ -85,10 +93,8 @@ end PowerSeries
 `ψ (G((1 + T) ^ p - 1) F) = G ψ F`. -/
 theorem TauCeti.psiSeries_phi_mul (G F : ℤ_[p]⟦X⟧) :
     psiSeries p (G.subst ((1 + X : ℤ_[p]⟦X⟧) ^ p - 1) * F) = G * psiSeries p F := by
-  have h := trace_frobeniusAlgebra_frobeniusSubst_mul (R := ℤ_[p]) p G F
-  rw [trace_frobeniusAlgebra_eq_mul_psiSeries, trace_frobeniusAlgebra_eq_mul_psiSeries,
-    frobeniusSubst_apply, mul_left_comm] at h
-  exact mul_left_cancel₀ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero) h
+  rw [← frobeniusSubst_apply, ← frobeniusPsi_eq_psiSeries, ← frobeniusPsi_eq_psiSeries,
+    frobeniusPsi_frobeniusSubst_mul]
 
 open TauCeti.IwasawaAveraging
 open PadicComplex (integralCoefficientMap)
@@ -99,5 +105,7 @@ theorem IsPrimitiveRoot.map_frobeniusSubst_trace_eq_sum_rootTranslation
     {ζ : 𝓞_ℂ_[p]} (hζ : IsPrimitiveRoot ζ p) (f : ℤ_[p]⟦X⟧) :
     PowerSeries.map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p (τ f)) =
       ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) f := by
-  rw [trace_frobeniusAlgebra_eq_mul_psiSeries, hζ.sum_rootTranslation]
-  simp only [map_mul, map_natCast, frobeniusSubst_apply]
+  simp_rw [rootTranslation_def]
+  exact hζ.map_frobeniusSubst_trace_eq_sum_cyclotomicTranslate
+    PadicInt.isSMulRegular_natCast_p (PadicComplex.continuous_integralCoefficientMap p)
+    (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) f
