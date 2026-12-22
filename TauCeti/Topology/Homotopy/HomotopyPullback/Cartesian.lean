@@ -29,6 +29,10 @@ equivalences and strict-vs.-homotopy pullback comparisons along Hurewicz and Ser
 
 * `ContinuousMap.Homotopy.IsHomotopyCartesian`, `TauCeti.IsHomotopyCartesian`,
   `CategoryTheory.CommSq.IsHomotopyCartesian`: homotopy-cartesian squares.
+* `ContinuousMap.Homotopy.Homotopic.isHomotopyCartesian_iff`: independence of the choice of
+  homotopy within its homotopy class relative to the ends.
+* `ContinuousMap.Homotopy.isHomotopyCartesian_homotopy`: the universal square of a homotopy
+  pullback is homotopy-cartesian.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_forall_mappingPathFiber`,
   `TauCeti.isHomotopyCartesian_fiber_iff_ofFiber`: mapping-path fibre criteria.
@@ -145,6 +149,19 @@ theorem IsHomotopyCartesian.symm {H : (p.comp α).Homotopy (h.comp p')}
 theorem isHomotopyCartesian_symm_iff (H : (p.comp α).Homotopy (h.comp p')) :
     H.symm.IsHomotopyCartesian ↔ H.IsHomotopyCartesian :=
   ⟨fun hH ↦ by simpa using hH.symm, IsHomotopyCartesian.symm⟩
+
+/-- Whether a square is homotopy-cartesian depends on the homotopy filling it only up to homotopy
+relative to the ends. -/
+theorem Homotopic.isHomotopyCartesian_iff {H H' : (p.comp α).Homotopy (h.comp p')}
+    (hH : H.Homotopic H') : H.IsHomotopyCartesian ↔ H'.IsHomotopyCartesian :=
+  ⟨fun hc ↦ hc.of_homotopic (HomotopyPullback.lift_homotopic_lift hH),
+    fun hc ↦ hc.of_homotopic (HomotopyPullback.lift_homotopic_lift hH.symm)⟩
+
+/-- The universal square of a homotopy pullback is homotopy-cartesian. -/
+theorem isHomotopyCartesian_homotopy (p : C(E, B)) (h : C(B', B)) :
+    (HomotopyPullback.homotopy p h).IsHomotopyCartesian := by
+  rw [isHomotopyCartesian_iff, HomotopyPullback.lift_fst_snd_homotopy]
+  exact .id
 
 /-! ### Mapping-path fibre characterization -/
 
