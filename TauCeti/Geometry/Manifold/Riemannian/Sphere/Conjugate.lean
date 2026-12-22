@@ -91,7 +91,8 @@ theorem not_injective_mfderiv_riemannianExp_sphere_iff (hn : 2 ≤ n) (p : spher
       ∃ k : ℤ, k ≠ 0 ∧ ‖v‖ = k * Real.pi := by
   rcases eq_or_ne v 0 with rfl | hv
   · refine iff_of_false
-      (not_not.2 (injective_mfderiv_riemannianExp_sphere_of_norm_lt_pi (by simpa using Real.pi_pos)))
+      (not_not.2 (injective_mfderiv_riemannianExp_sphere_of_norm_lt_pi
+        (by simpa using Real.pi_pos)))
       ?_
     rintro ⟨k, hk, h⟩
     exact mul_ne_zero (Int.cast_ne_zero.2 hk) Real.pi_ne_zero (h.symm.trans norm_zero)
