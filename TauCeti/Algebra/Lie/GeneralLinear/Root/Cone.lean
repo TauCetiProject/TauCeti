@@ -140,28 +140,18 @@ theorem sum_filter_sub_single_sub_single [DecidableEq ι] [LE α] [DecidableLE �
   simp only [Pi.sub_apply, sum_sub_distrib, sum_pi_single', mem_filter, mem_univ, true_and]
   omega
 
-/-- If `b` is the index right below `a`, subtracting `e_a - e_b` lowers the upper partial sum of
-`β` at `a` by `1` and keeps the others, so it lowers the sum of the upper partial sums. -/
-private theorem sum_sum_filter_sub_single_sub_single_lt [DecidableEq ι] [LinearOrder α]
-    {l : ι → α} (hl : l.Injective) (β : ι → ℤ) {a b : ι} (hb : l b < l a)
-    (hbmax : ∀ c, l c < l a → l c ≤ l b) :
+/-- Subtracting a positive root `e_a - e_b` from `β` lowers the sum of its upper partial sums. The
+upper partial sum at `c` changes by `1_{l c ≤ l b} - 1_{l c ≤ l a}`, and there are more `c` with
+`l c ≤ l a` than with `l c ≤ l b`, as `a` is one of them. -/
+private theorem sum_sum_filter_sub_single_sub_single_lt [DecidableEq ι] [Preorder α]
+    [DecidableLE α] (l : ι → α) (β : ι → ℤ) {a b : ι} (hb : l b < l a) :
     ∑ c, ∑ d with l c ≤ l d, (β - (Pi.single a 1 - Pi.single b 1) : ι → ℤ) d <
       ∑ c, ∑ d with l c ≤ l d, β d := by
-  have hle (c : ι) : ∑ d with l c ≤ l d, (β - (Pi.single a 1 - Pi.single b 1) : ι → ℤ) d +
-      (if c = a then 1 else 0) ≤ ∑ d with l c ≤ l d, β d := by
-    rw [sum_filter_sub_single_sub_single]
-    by_cases hca : c = a
-    · subst hca
-      simp [hb.not_ge]
-    by_cases hcb : l c ≤ l b
-    · simp [hca, hcb, hcb.trans hb.le]
-    · have : ¬ l c ≤ l a := fun h ↦ hcb (hbmax c (lt_of_le_of_ne h fun h ↦ hca (hl h)))
-      simp [hca, hcb, this]
-  calc _ < ∑ c, (∑ d with l c ≤ l d, (β - (Pi.single a 1 - Pi.single b 1) : ι → ℤ) d +
-          if c = a then 1 else 0) := by
-        rw [sum_add_distrib]
-        simp
-    _ ≤ _ := sum_le_sum fun c _ ↦ hle c
+  have hcard : #{c | l c ≤ l b} < #{c | l c ≤ l a} :=
+    card_lt_card <| (ssubset_iff_of_subset
+      (monotone_filter_right _ fun _ _ h ↦ le_trans h hb.le)).2 ⟨a, by simp, by simp [hb.not_ge]⟩
+  simp only [sum_filter_sub_single_sub_single, sum_add_distrib, sum_sub_distrib, sum_boole]
+  omega
 
 /-- A nonzero `β` with coordinate sum zero and nonnegative upper partial sums is
 `β' + (e_a - e_b)` for a positive root `e_a - e_b` and a `β'` with nonnegative upper partial sums
@@ -190,7 +180,7 @@ private theorem exists_sub_single_sub_single [DecidableEq ι] [LinearOrder α] {
   -- `b`: the index right below `a`.
   obtain ⟨b, hb, hbmax⟩ := (univ.filter fun d ↦ l d < l a).exists_max_image l hne
   simp only [mem_filter, mem_univ, true_and] at hb hbmax
-  refine ⟨a, b, hb, fun c ↦ ?_, sum_sum_filter_sub_single_sub_single_lt hl β hb hbmax⟩
+  refine ⟨a, b, hb, fun c ↦ ?_, sum_sum_filter_sub_single_sub_single_lt l β hb⟩
   rw [sum_filter_sub_single_sub_single]
   by_cases hcb : l c ≤ l b
   · simp only [hcb, hcb.trans hb.le, ↓reduceIte]
