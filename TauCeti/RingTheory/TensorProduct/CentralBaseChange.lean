@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Submodule.Invariant
+public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.TensorProduct.BaseChange
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.TensorProduct.Prod
@@ -308,6 +308,12 @@ theorem map_surjective {φ : M →ₗ[Λ] N} (hφ : Function.Surjective φ) :
   rw [coe_map]
   exact LinearMap.lTensor_surjective S hφ
 
+/-- For flat `S`, `map` preserves injective maps. -/
+theorem map_injective [Module.Flat A S] {φ : M →ₗ[Λ] N} (hφ : Function.Injective φ) :
+    Function.Injective (map S φ : S ⊗[A] M →ₗ[S ⊗[A] Λ] S ⊗[A] N) := by
+  rw [coe_map]
+  exact Module.Flat.lTensor_preserves_injective_linearMap (φ.restrictScalars A) hφ
+
 variable (S) in
 /-- `map` preserves exact sequences `M → N → P → 0`, since `S ⊗[A] -` is right exact. -/
 theorem map_exact {φ : M →ₗ[Λ] N} {ψ : N →ₗ[Λ] P} (h : Function.Exact φ ψ)
@@ -377,13 +383,19 @@ noncomputable def finsuppRight (ι : Type*) [DecidableEq ι] :
     S ⊗[A] (ι →₀ M) ≃ₗ[S ⊗[A] Λ] ι →₀ S ⊗[A] M :=
   (TensorProduct.finsuppRight A S S M ι).toAddEquiv.toLinearEquiv finsuppRight_smul
 
-private theorem finsuppRight_apply {ι : Type*} [DecidableEq ι] (x : S ⊗[A] (ι →₀ M)) :
-    finsuppRight A S Λ M ι x = TensorProduct.finsuppRight A S S M ι x := (rfl)
+/-- As a function, `finsuppRight` is `TensorProduct.finsuppRight`. -/
+theorem coe_finsuppRight {ι : Type*} [DecidableEq ι] :
+    ⇑(finsuppRight A S Λ M ι) = TensorProduct.finsuppRight A S S M ι := (rfl)
+
+@[simp]
+theorem finsuppRight_tmul_apply {ι : Type*} [DecidableEq ι] (s : S) (p : ι →₀ M) (i : ι) :
+    finsuppRight A S Λ M ι (s ⊗ₜ[A] p) i = s ⊗ₜ p i := by
+  rw [coe_finsuppRight, TensorProduct.finsuppRight_apply_tmul_apply]
 
 @[simp]
 theorem finsuppRight_tmul_single {ι : Type*} [DecidableEq ι] (s : S) (i : ι) (m : M) :
-    finsuppRight A S Λ M ι (s ⊗ₜ[A] Finsupp.single i m) = Finsupp.single i (s ⊗ₜ m) :=
-  (finsuppRight_apply _).trans (TensorProduct.finsuppRight_tmul_single ..)
+    finsuppRight A S Λ M ι (s ⊗ₜ[A] Finsupp.single i m) = Finsupp.single i (s ⊗ₜ m) := by
+  rw [coe_finsuppRight, TensorProduct.finsuppRight_tmul_single]
 
 @[simp]
 theorem finsuppRight_symm_single_tmul {ι : Type*} [DecidableEq ι] (s : S) (i : ι) (m : M) :
