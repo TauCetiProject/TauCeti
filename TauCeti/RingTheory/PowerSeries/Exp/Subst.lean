@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
 
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Nat.Choose.Cast
@@ -63,25 +64,39 @@ namespace PowerSeries
 
 variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
 
+/-- Substituted into a multivariate series over an algebra, the exponential may be
+computed after mapping its coefficients to that algebra. -/
+theorem subst_exp_algebraMap {S : Type*} [CommRing S] [Algebra A S] [Algebra ℚ S]
+    {g : MvPowerSeries σ S} (hg : HasSubst g) :
+    (exp A).subst g = (exp S).subst g := by
+  have hm : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
+    rw [← PowerSeries.coe_substAlgHom hg]
+    exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const (exp A)
+  rw [hm, map_exp]
+
 /-- **The functional equation of the exponential.** For multivariate series `a` and `b` that can
 be substituted (their constant terms are nilpotent), `exp (a + b) = exp a * exp b`. -/
-theorem subst_exp_add {a b : MvPowerSeries σ A} (ha : HasSubst a) (hb : HasSubst b) :
+theorem subst_exp_add {S : Type*} [CommRing S] [Algebra A S]
+    {a b : MvPowerSeries σ S} (ha : HasSubst a) (hb : HasSubst b) :
     (exp A).subst (a + b) = (exp A).subst a * (exp A).subst b := by
+  let : Algebra ℚ S := ((algebraMap A S).comp (algebraMap ℚ A)).toAlgebra
+  rw [subst_exp_algebraMap ((HasSubst.ideal (S := S)).add_mem ha hb),
+    subst_exp_algebraMap ha, subst_exp_algebraMap hb]
   -- The universal case in two variables, compared coefficient by coefficient.
-  have h_univ : (exp A).subst (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) A) =
-      (exp A).subst (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) A) *
-        (exp A).subst (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) A) := by
+  have h_univ : (exp S).subst (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) S) =
+      (exp S).subst (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) S) *
+        (exp S).subst (MvPowerSeries.X 1 : MvPowerSeries (Fin 2) S) := by
     ext e
     rw [coeff_subst_X_zero_add_X_one, coeff_subst_X_zero_subst_mul_X_one]
-    simp only [coeff_exp, ← map_natCast (algebraMap ℚ A), ← map_mul]
+    simp only [coeff_exp, ← map_natCast (algebraMap ℚ S), ← map_mul]
     congr 1
     rw [Nat.cast_add_choose ℚ]
     field_simp
   have hab : MvPowerSeries.HasSubst ![a, b] :=
     MvPowerSeries.hasSubst_of_constantCoeff_nilpotent fun s ↦ by fin_cases s; exacts [ha, hb]
   -- Substituting `a` for `X₀` and `b` for `X₁` commutes with the exponential.
-  have h_comm (F : MvPowerSeries (Fin 2) A) (hF : MvPowerSeries.constantCoeff F = 0) :
-      ((exp A).subst F).subst ![a, b] = (exp A).subst (F.subst ![a, b]) :=
+  have h_comm (F : MvPowerSeries (Fin 2) S) (hF : MvPowerSeries.constantCoeff F = 0) :
+      ((exp S).subst F).subst ![a, b] = (exp S).subst (F.subst ![a, b]) :=
     MvPowerSeries.subst_comp_subst_apply (HasSubst.of_constantCoeff_zero hF).const hab _
   simpa [MvPowerSeries.subst_add hab, MvPowerSeries.subst_mul hab, h_comm,
     MvPowerSeries.subst_X hab] using congrArg (MvPowerSeries.subst ![a, b]) h_univ
@@ -111,15 +126,20 @@ theorem subst_exp_sum {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ 
 
 /-- The exponential of a natural multiple of a substitutable series is the corresponding
 power of its exponential. -/
-theorem subst_exp_nsmul {E : MvPowerSeries σ A} (hE : HasSubst E) (n : ℕ) :
+theorem subst_exp_nsmul {S : Type*} [CommRing S] [Algebra A S] {E : MvPowerSeries σ S}
+    (hE : HasSubst E) (n : ℕ) :
     (exp A).subst (n • E) = ((exp A).subst E) ^ n := by
+  let : Algebra ℚ S := ((algebraMap A S).comp (algebraMap ℚ A)).toAlgebra
+  have hn : HasSubst (n • E) := by
+    simpa only [Nat.cast_smul_eq_nsmul] using hE.smul' (n : S)
+  rw [subst_exp_algebraMap hn, subst_exp_algebraMap hE]
   symm
   calc
-    ((exp A).subst E) ^ n = ((exp A ^ n).subst E) := (subst_pow hE _ n).symm
-    _ = ((exp A).rescale (n : A)).subst E :=
+    ((exp S).subst E) ^ n = ((exp S ^ n).subst E) := (subst_pow hE _ n).symm
+    _ = ((exp S).rescale (n : S)).subst E :=
       congrArg (subst E) (exp_pow_eq_rescale_exp n)
-    _ = (exp A).subst (n • E) := by
-      rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' (n : A)) hE, subst_smul hE]
+    _ = (exp S).subst (n • E) := by
+      rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X' (n : S)) hE, subst_smul hE]
       simp only [subst_X hE, Nat.cast_smul_eq_nsmul]
 
 end TauCeti
@@ -190,12 +210,6 @@ section Derivative
 
 variable {S : Type*} [CommRing S] [Algebra A S]
 
-/-- Substituted into a series over an algebra `S` over the `ℚ`-algebra `A`, the exponential over
-`A` is the exponential over `S`. -/
-theorem subst_exp_algebraMap [Algebra ℚ S] {g : S⟦X⟧} (hg : HasSubst g) :
-    (exp A).subst g = (exp S).subst g := by
-  rw [← subst_map_algebraMap hg, map_exp]
-
 /-- The exponential of a power series without constant term has constant coefficient one. The
 coefficients lie in any algebra `S` over the `ℚ`-algebra `A`. -/
 @[simp]
@@ -220,6 +234,40 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
   refine eq_of_mul_derivative_eq_mul (u := 1) (w := d⁄dX g) (by rw [map_one]; exact one_mem _)
     (by rw [hf, constantCoeff_subst_exp hg]) (by rw [one_mul, h])
     (by rw [one_mul, derivative_subst_exp hsub])
+
+/-- A coefficient derivation differentiates a substituted exponential by the chain rule. -/
+theorem mapCoeffsPowerSeries_subst_exp {R : Type*} [CommSemiring R] [Algebra R S]
+    (D : Derivation R S S) {g : S⟦X⟧} (hg : constantCoeff g = 0) :
+    D.mapCoeffsPowerSeries ((exp A).subst g) =
+      D.mapCoeffsPowerSeries g * (exp A).subst g := by
+  let : Module ℚ S :=
+    Module.compHom S ((algebraMap A S).comp (algebraMap ℚ A))
+  let : HasUniqueDiv S := .of_module_rat _
+  let q := D.mapCoeffsPowerSeries ((exp A).subst g) -
+    D.mapCoeffsPowerSeries g * (exp A).subst g
+  have hDE : derivative (D.mapCoeffsPowerSeries ((exp A).subst g)) =
+      D.mapCoeffsPowerSeries (derivative g) * (exp A).subst g +
+        derivative g * D.mapCoeffsPowerSeries ((exp A).subst g) := by
+    rw [← Derivation.mapCoeffsPowerSeries_derivative,
+      derivative_subst_exp (HasSubst.of_constantCoeff_zero' hg),
+      Derivation.leibniz]
+    simp only [smul_eq_mul]
+    ring
+  have hq : derivative q = derivative g * q := by
+    dsimp only [q]
+    rw [map_sub, hDE, Derivation.leibniz, derivative_subst_exp (HasSubst.of_constantCoeff_zero' hg),
+      ← Derivation.mapCoeffsPowerSeries_derivative]
+    simp only [smul_eq_mul]
+    ring
+  have hq0 : constantCoeff q = 0 := by
+    simp [q, Derivation.constantCoeff_mapCoeffsPowerSeries,
+      hg, constantCoeff_subst_exp hg]
+  have hz : q = 0 := eq_of_mul_derivative_eq_mul (u := 1)
+    (by rw [map_one]; exact one_mem _) (by simpa using hq0)
+    (by rw [one_mul]; exact hq) (by simp)
+  exact sub_eq_zero.mp hz
+
+
 
 end Derivative
 

@@ -48,6 +48,10 @@ needs `TauCeti.hahnSeries_smulCommClass` for the coefficientwise action of `R`, 
 `TauCeti.hahnSeries_isScalarTower` moves that action across products:
 `r • (x * y) = (r • x) * y`.
 
+`HahnModule.instModuleCoefficients` supplies the coefficientwise module structure for any
+scalar semiring acting on the coefficients, independently of the Hahn-module base. Its lower
+priority preserves the existing module structure when the scalar ring is the base.
+
 Finally, `HahnModule.of_symm_smul'` reads the coefficientwise action of `R` on `HahnModule Γ R V`
 through `HahnModule.of`, for the action instance underlying the `R`-module structure.
 `HahnModule.ofLinearEquiv` bundles this coefficient-preserving comparison as an `R`-linear
@@ -177,6 +181,13 @@ theorem leadingCoeffHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (x : H
 end HahnSeries
 
 namespace HahnModule
+
+/-- The coefficientwise scalar module structure on a Hahn module. The lower priority
+preserves the existing base module structure when the scalar ring is the alias base. -/
+instance (priority := 100) instModuleCoefficients {R A M Γ : Type*}
+    [Semiring R] [AddCommMonoid M] [Module R M] [SMul A M] [PartialOrder Γ] :
+    Module R (HahnModule Γ A M) :=
+  inferInstanceAs (Module R (HahnSeries Γ M))
 
 /-- The coefficientwise scalar action underlying the `R`-module structure, read through `of`.
 Mathlib's `HahnModule.of_symm_smul` is stated for a different, though propositionally equal,

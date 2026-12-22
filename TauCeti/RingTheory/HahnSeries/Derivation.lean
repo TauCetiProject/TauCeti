@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.HahnSeries.PowerSeries
+public import Mathlib.RingTheory.LaurentSeries
+public import TauCeti.RingTheory.PowerSeries.Derivation.MapCoeffs
+public import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
 # Derivations of Hahn series
@@ -29,12 +32,22 @@ through `HahnSeries.powerSeriesAlgebra`, which agrees with it only propositional
 `TauCeti.ratHahnSeriesDerivation R` is stated for the latter, so that it restricts to `K`-algebras
 of rational-exponent series such as the Puiseux field.
 
+A coefficient derivation `D : Derivation R A M` also acts on every coefficient of a Hahn series,
+with values in `HahnModule Γ A M`. Its Hahn-series scalar action is convolution. This extension
+satisfies the Leibniz rule and introduces no new exponents. It applies to Laurent series and
+iterated Hahn series without requiring finitely many nonzero coefficients.
+
 ## Main definitions
 
 * `HahnSeries.weightDerivation w`: the derivation scaling the coefficient of `t ^ g` by `w g`.
 * `TauCeti.ratHahnSeriesDerivation R`: the derivative `d/dt` on `HahnSeries ℚ R`.
+* `Derivation.mapCoeffsHahnSeries D`: coefficient differentiation with values in a Hahn module.
+* `Derivation.mapCoeffsHahnSeriesSelf D`: the self-valued specialization.
 
 ## Main results
+
+* `Derivation.coeff_mapCoeffsHahnSeries`, `Derivation.mapCoeffsHahnSeries_single`,
+  `Derivation.support_mapCoeffsHahnSeries_subset`: the coefficient, monomial and support laws.
 
 * `HahnSeries.coeff_weightDerivation`, `TauCeti.coeff_ratHahnSeriesDerivation`: the coefficient
   formulas.
@@ -205,3 +218,117 @@ theorem ratHahnSeriesDerivation_eq_zero_iff {x : HahnSeries ℚ R} :
     rw [C_apply, ratHahnSeriesDerivation_single, zero_smul, single_eq_zero]
 
 end TauCeti
+
+noncomputable section
+
+namespace Derivation
+
+variable {R A M Γ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M]
+  [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
+
+/-- Apply a module-valued coefficient derivation to every coefficient of a Hahn series.
+The coefficient at exponent `k` is `D (f.coeff k)`. This is an `R`-derivation from
+`HahnSeries Γ A` to `HahnModule Γ A M`, with convolution as its Hahn-series scalar action. -/
+def mapCoeffsHahnSeries (D : Derivation R A M) :
+    Derivation R (HahnSeries Γ A) (HahnModule Γ A M) :=
+  let d : ZeroHom A M := ⟨D, map_zero D⟩
+  -- The ZeroHom and D.toLinearMap have the same coefficient function, so the map laws apply.
+  { toFun f := HahnModule.of A (f.map d)
+    map_add' f g := congrArg (HahnModule.of A)
+      (HahnSeries.map_add D.toLinearMap.toAddMonoidHom (x := f) (y := g))
+    map_smul' r f := congrArg (HahnModule.of A)
+      (HahnSeries.map_smul D.toLinearMap (r := r) (x := f))
+    map_one_eq_zero' :=
+      (congrArg (HahnModule.of A)
+        (HahnSeries.map_single (a := (0 : Γ)) (r := (1 : A)) d)).trans
+        (by simp [d])
+    leibniz' f g := by
+      classical
+      apply HahnModule.ext
+      funext k
+      -- Expose the structure literal's function projection; no named projection rewrite matches it.
+      change ((HahnModule.of A).symm (HahnModule.of A ((f * g).map d))).coeff k =
+        ((HahnModule.of A).symm (f • HahnModule.of A (g.map d) +
+          g • HahnModule.of A (f.map d))).coeff k
+      rw [HahnModule.of_symm_add, HahnSeries.coeff_add]
+      have hs (x : HahnSeries Γ A) : (x.map d).support ⊆ x.support :=
+        HahnSeries.support_map_subset x d
+      simp only [Equiv.symm_apply_apply, HahnSeries.map_coeff, ZeroHom.coe_mk, d]
+      rw [HahnSeries.coeff_mul, map_sum,
+        HahnModule.coeff_smul_right (x := f) (y := HahnModule.of A (g.map d))
+          (a := k) (s := g.support) g.isPWO_support (hs g),
+        HahnModule.coeff_smul_right (x := g) (y := HahnModule.of A (f.map d))
+          (a := k) (s := f.support) f.isPWO_support (hs f)]
+      have hswap :
+          (∑ ij ∈ Finset.antidiagonal g.isPWO_support f.isPWO_support k,
+            g.coeff ij.1 • D (f.coeff ij.2)) =
+          ∑ ij ∈ Finset.antidiagonal f.isPWO_support g.isPWO_support k,
+            g.coeff ij.2 • D (f.coeff ij.1) := by
+        exact Finset.sum_equiv (Equiv.prodComm _ _)
+          (fun _ ↦ Finset.swap_mem_antidiagonal.symm) (by intro ij _; rfl)
+      simp only [Equiv.symm_apply_apply, HahnSeries.map_coeff, ZeroHom.coe_mk, d]
+      have had (x y : HahnSeries Γ A) :
+          Finset.VAddAntidiagonal k
+            (Set.VAddAntidiagonal.finite_of_isPWO x.isPWO_support y.isPWO_support k) =
+          Finset.antidiagonal x.isPWO_support y.isPWO_support k := rfl
+      rw [had, had, hswap, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun ij _ ↦ D.leibniz (f.coeff ij.1) (g.coeff ij.2) }
+
+/-- The coefficient formula for the module-valued derivation on the entire Hahn series. -/
+@[simp] theorem coeff_mapCoeffsHahnSeries (D : Derivation R A M)
+    (f : HahnSeries Γ A) (k : Γ) :
+    ((HahnModule.of A).symm (D.mapCoeffsHahnSeries (Γ := Γ) f)).coeff k = D (f.coeff k) :=
+  (rfl)
+
+/-- A module-valued coefficient derivation preserves the exponent of every monomial. -/
+@[simp] theorem mapCoeffsHahnSeries_single (D : Derivation R A M) (k : Γ) (a : A) :
+    D.mapCoeffsHahnSeries (Γ := Γ) (HahnSeries.single k a) =
+      HahnModule.of A (HahnSeries.single k (D a)) :=
+  congrArg (HahnModule.of A)
+    (HahnSeries.map_single (a := k) (r := a) (⟨D, map_zero D⟩ : ZeroHom A M))
+
+/-- Module-valued coefficient differentiation introduces no new Hahn exponents. -/
+theorem support_mapCoeffsHahnSeries_subset (D : Derivation R A M) (f : HahnSeries Γ A) :
+    ((HahnModule.of A).symm (D.mapCoeffsHahnSeries (Γ := Γ) f)).support ⊆ f.support :=
+  HahnSeries.support_map_subset f (⟨D, map_zero D⟩ : ZeroHom A M)
+
+/-- Specialize module-valued coefficient differentiation to the original self-valued case. -/
+abbrev mapCoeffsHahnSeriesSelf (D : Derivation R A A) :
+    Derivation R (HahnSeries Γ A) (HahnSeries Γ A) :=
+  D.mapCoeffsHahnSeries (Γ := Γ)
+
+
+/-- The self-valued coefficient derivation is the ordinary coefficientwise linear map. -/
+@[simp]
+theorem mapCoeffsHahnSeriesSelf_apply (D : Derivation R A A) (f : HahnSeries Γ A) :
+    D.mapCoeffsHahnSeriesSelf f = f.map D.toLinearMap := by
+  ext k
+  rw [HahnSeries.map_coeff]
+  exact coeff_mapCoeffsHahnSeries D f k
+
+/-- Coefficient differentiation of a Hahn product satisfies the self-valued Leibniz formula. -/
+theorem map_mul_derivation (D : Derivation R A A) (f g : HahnSeries Γ A) :
+    (f * g).map D.toLinearMap = f.map D.toLinearMap * g + f * g.map D.toLinearMap := by
+  rw [← mapCoeffsHahnSeriesSelf_apply, Derivation.leibniz]
+  simp only [smul_eq_mul, mapCoeffsHahnSeriesSelf_apply]
+  rw [add_comm, mul_comm g]
+
+end Derivation
+
+namespace Derivation
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- Coefficient differentiation commutes with embedding power series into integer Hahn series. -/
+theorem ofPowerSeries_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeries A) :
+    (HahnSeries.ofPowerSeries ℤ A f).map D.toLinearMap =
+      HahnSeries.ofPowerSeries ℤ A (D.mapCoeffsPowerSeries f) := by
+  ext k
+  -- The ofPowerSeries embedding is the Laurent coercion; both use the same coefficient function.
+  change D ((f : LaurentSeries A).coeff k) =
+    ((D.mapCoeffsPowerSeries f : PowerSeries A) : LaurentSeries A).coeff k
+  simp only [PowerSeries.coeff_coe, coeff_mapCoeffsPowerSeries]
+  split_ifs <;> simp
+
+end Derivation
