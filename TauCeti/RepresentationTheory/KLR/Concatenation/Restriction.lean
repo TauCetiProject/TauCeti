@@ -50,6 +50,8 @@ theorem projective_restrictScalars_concat (M : Type*) [AddCommMonoid M]
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup (QuiverHeckeAlgebra P (n + m))
   let := (concat P n m).toRingHom.toModule
   have := free_concat P n m
+  -- Restricting `ModuleCat.of _ M` along f is definitionally M with `Module.compHom M f`;
+  -- `addCommMonoidToAddCommGroup` above preserves the original addition.
   exact (concat P n m).toRingHom.projective_restrictScalars_of_projective
     (Module.Projective.of_free) (ModuleCat.of _ M)
 
@@ -60,6 +62,8 @@ theorem finite_restrictScalars_concat (M : Type*) [AddCommMonoid M]
     letI := Module.compHom M (concat P n m).toRingHom
     Module.Finite (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) M := by
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup (QuiverHeckeAlgebra P (n + m))
+  -- Restricting `ModuleCat.of _ M` along f is definitionally M with `Module.compHom M f`;
+  -- `addCommMonoidToAddCommGroup` above preserves the original addition.
   exact ((concat P n m).toRingHom.finite_restrictScalars_iff_of_finite
     (finite_concat P n m) (ModuleCat.of _ M)).mpr inferInstance
 
