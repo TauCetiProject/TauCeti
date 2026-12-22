@@ -58,6 +58,14 @@ theorem besselFrameMatrix_selfGram {R : Type*} [Ring R] [StarRing R] [Fintype κ
       single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
   rw [besselFrameMatrix_eq_submatrix, besselFrame_selfGram]
 
+/-- Multiplying by the conjugate transpose of the frame matrix selects the rows at the frame
+vectors `e₀, …, e_{ϱ-1}, z`. -/
+theorem besselFrameMatrix_conjTranspose_mul {R : Type*} [NonAssocSemiring R] [StarRing R]
+    [Fintype κ] {p : Type*} (M : Matrix (BesselIndex ϱ κ) p R) :
+    (besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R))ᴴ * M = M.submatrix besselFrame id := by
+  rw [besselFrameMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one,
+    Matrix.one_submatrix_mul _ (Equiv.refl _), Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
 @[simp] theorem besselFrameMatrix_mulVec {K : Type*} [NonAssocSemiring K] (a : Fin (ϱ + 1) → K) :
