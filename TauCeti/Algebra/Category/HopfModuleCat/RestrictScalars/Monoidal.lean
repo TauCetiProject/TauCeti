@@ -230,7 +230,7 @@ theorem trivialEquiv_restrictScalarsEquiv_ε
 
 /-- The inverse of the comparison of unit objects is the identity of `k`. -/
 @[simp]
-theorem trivialEquiv_η (y : (𝓕).obj (𝟙_ (HopfModuleCat k H'))) :
+theorem trivialEquiv_restrictScalars_η (y : (𝓕).obj (𝟙_ (HopfModuleCat k H'))) :
     trivialEquiv k H ((Functor.OplaxMonoidal.η 𝓕).hom y) =
       trivialEquiv k H' (𝓮 (𝟙_ (HopfModuleCat k H')) y) := by
   rw [← trivialEquiv_restrictScalarsEquiv_ε g, ← LinearMap.comp_apply, ← hom_comp,
