@@ -17,7 +17,9 @@ import TauCeti.Algebra.Divisibility.PowCancel
 says that `g` is regular on `R ⧸ (f)`. In a domain this applies when `f` is prime and
 does not divide `g` (`RingTheory.Sequence.isWeaklyRegular_pair_of_prime`).
 
-Conversely, if `r` is left-regular and `x` is regular on `R ⧸ (r)`, then `x ∣ r c` forces `x ∣ c`
+Conversely, if `x` is regular on `R ⧸ (r)`, then `r ∣ x c` forces `r ∣ c`
+(`TauCeti.dvd_of_dvd_mul_left_of_isSMulRegular_quotient`). If moreover `r` is left-regular, then
+`x ∣ r c` forces `x ∣ c`
 (`TauCeti.dvd_of_dvd_mul_of_isSMulRegular_quotient`), and so does `x ∣ r ^ k c`
 (`TauCeti.dvd_of_dvd_pow_mul_of_isSMulRegular_quotient`); moreover `r ^ k ∣ x c` forces
 `r ^ k ∣ c` (`TauCeti.pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient`).
@@ -56,17 +58,18 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
+/-- If `x` is regular on `R ⧸ (r)`, then `r ∣ x c` implies `r ∣ c`. -/
+theorem dvd_of_dvd_mul_left_of_isSMulRegular_quotient {r x c : R}
+    (hx : IsSMulRegular (R ⧸ Ideal.span {r}) x) (h : r ∣ x * c) : r ∣ c := by
+  rw [← Ideal.mem_span_singleton] at h ⊢
+  exact (isSMulRegular_quotient_iff_mem_of_smul_mem _ _).mp hx c h
+
 /-- If `r` is left-regular and `x` is regular on `R ⧸ (r)`, then `x ∣ r c` implies `x ∣ c`. -/
 theorem dvd_of_dvd_mul_of_isSMulRegular_quotient {r x c : R} (hr : IsLeftRegular r)
     (hx : IsSMulRegular (R ⧸ Ideal.span {r}) x) (h : x ∣ r * c) : x ∣ c := by
   obtain ⟨d, hd⟩ := h
-  -- `x d ∈ (r)`, so `d = r d'` by `hx`, and `r` cancels
-  have hd₀ : Ideal.Quotient.mk (Ideal.span {r}) d = 0 := hx (by
-    dsimp only
-    rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, ← hd,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
-  obtain ⟨d', rfl⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hd₀)
+  -- `r ∣ x d`, so `d = r d'` by `hx`, and `r` cancels
+  obtain ⟨d', rfl⟩ := dvd_of_dvd_mul_left_of_isSMulRegular_quotient hx ⟨c, hd.symm⟩
   rw [mul_left_comm] at hd
   exact ⟨d', hr hd⟩
 
@@ -84,12 +87,8 @@ theorem pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient {r x c : R} {k : ℕ}
   | zero => simp
   | succ k ih =>
     -- `r ∣ x c`, so `c = r c'` by `hx`, and `r` cancels
-    have hc : Ideal.Quotient.mk (Ideal.span {r}) c = 0 := hx (by
-      dsimp only
-      rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
-        Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-      exact (dvd_pow_self r k.succ_ne_zero).trans h)
-    obtain ⟨c', rfl⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc)
+    obtain ⟨c', rfl⟩ := dvd_of_dvd_mul_left_of_isSMulRegular_quotient hx
+      ((dvd_pow_self r k.succ_ne_zero).trans h)
     obtain ⟨d, hd⟩ := h
     rw [mul_left_comm, pow_succ', mul_assoc] at hd
     rw [pow_succ']

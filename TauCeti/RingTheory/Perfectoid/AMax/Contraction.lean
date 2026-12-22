@@ -42,7 +42,8 @@ image of `W(S)`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius`: the contraction
   principle, when `W(S)` is `(p, ξ)`-adically precomplete, and
   `TauCeti.Perfectoid.BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one`, its
-  case `S = O_C♭` for a nonarchimedean field `C`, where `ε ≠ 1` suffices.
+  case `S = O_C♭` for a nonarchimedean field `C` in which `p ≠ 0`, with `p` not a unit of `O_C` and
+  `O_C` `p`-adically complete, where `ε ≠ 1` is the only condition on `ε`.
 * `TauCeti.Perfectoid.BMaxPlus.natCast_pow_mul_mem_range_of_dvd_mu`: if `e ∣ μ` and `e ^ n y` lies
   in `A_max`, then so does `p ^ (2 n) y`.
 
@@ -234,10 +235,10 @@ variable {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
   [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
 
 /-- **Contraction over a nonarchimedean field.** Let `C` be a nonarchimedean field with `p ≠ 0` in
-`C` and `O_C` `p`-adically complete, and let `ε ≠ 1` in `O_C♭`. Let `V` be a subset of `B⁺_max`
-contained in the image of `A_max`, and `u ∈ A_inf`, such that every `v ∈ V` satisfies
-`ξ ^ n v = u φ(w)` for some `w ∈ V`. Then `p ^ (n + 1) v` lies in the image of `A_inf` for every
-`v ∈ V`. -/
+`C`, `p` not a unit of `O_C` and `O_C` `p`-adically complete, and let `ε ≠ 1` in `O_C♭`. Let `V` be
+a subset of `B⁺_max` contained in the image of `A_max`, and `u ∈ A_inf`, such that every `v ∈ V`
+satisfies `ξ ^ n v = u φ(w)` for some `w ∈ V`. Then `p ^ (n + 1) v` lies in the image of `A_inf` for
+every `v ∈ V`. -/
 theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one (hpC : (p : C) ≠ 0)
     {ε : PreTilt (𝒪[C]) p} (hε : ε ≠ 1)
     {n : ℕ} {u : WittVector p (PreTilt (𝒪[C]) p)} {V : Set (BMaxPlus p ε)}

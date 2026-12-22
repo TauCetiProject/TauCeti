@@ -69,15 +69,16 @@ theorem mem_span_pair_pow_iff {R : Type*} [CommSemiring R] {a b x : R} {n : ℕ}
         simp only [add_mul, Finset.sum_add_distrib]
         congr 1
         · rw [Finset.sum_range_succ, Finset.mul_sum]
-          simp only [Nat.not_succ_le_self, ite_false, zero_mul, add_zero]
+          simp only [show ¬n + 1 ≤ n by omega, ite_false, zero_mul, add_zero]
           refine Finset.sum_congr rfl fun i hi ↦ ?_
-          have hin : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-          rw [ite_eq_left hin, Nat.succ_sub hin, pow_succ]
+          have hin : i ≤ n := by simpa [Nat.lt_succ_iff] using hi
+          simp only [hin, ite_true, show n + 1 - i = n - i + 1 by omega]
           ring
         · rw [Finset.sum_range_succ', Finset.mul_sum]
           simp only [ite_true, zero_mul, add_zero]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [ite_eq_right i.succ_ne_zero, Nat.add_sub_cancel, Nat.add_sub_add_right, pow_succ b]
+          simp only [show i + 1 ≠ 0 by omega, ite_false, show i + 1 - 1 = i by omega,
+            show n + 1 - (i + 1) = n - i by omega]
           ring
       | add r _ s _ hr hs =>
         obtain ⟨c, rfl⟩ := hr
