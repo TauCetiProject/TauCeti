@@ -34,6 +34,8 @@ coefficients and the convergence rate of polynomial approximation (Trefethen, Ch
 `Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle. The
 ellipse of parameter `1` is empty (`bernsteinEllipse_one`), and the ellipse of parameter `ρ ≥ 1`
 is the union of the ellipses of smaller parameters `s > 1` (`exists_lt_mem_bernsteinEllipse`).
+As the parameter decreases to `1` the closed ellipses shrink to `[-1, 1]`, so every open set
+containing `[-1, 1]` contains one of them (`exists_closure_bernsteinEllipse_subset`).
 
 ## References
 
@@ -280,5 +282,50 @@ theorem exists_lt_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {z : ℂ}
   obtain ⟨s, hs, hs1, hsρ⟩ := ((hcont.tendsto.mono_left nhdsWithin_le_nhds).eventually
     (lt_mem_nhds hz)).and (Ioo_mem_nhdsLT hρ1) |>.exists
   exact ⟨s, hs1, hsρ, hs⟩
+
+/-- A point whose focal distances sum to at most `2`, the distance between the foci, is a real
+point of `[-1, 1]`. -/
+private theorem exists_mem_Icc_ofReal_eq_of_norm_sub_one_add_norm_add_one_le_two {z : ℂ}
+    (hz : ‖z - 1‖ + ‖z + 1‖ ≤ 2) : ∃ x ∈ Set.Icc (-1 : ℝ) 1, (x : ℂ) = z := by
+  have h₁ : |z.re - 1| ≤ ‖z - 1‖ := by simpa using Complex.abs_re_le_norm (z - 1)
+  have h₂ : |z.re + 1| ≤ ‖z + 1‖ := by simpa using Complex.abs_re_le_norm (z + 1)
+  have ha := le_abs_self (z.re - 1)
+  have hb := neg_abs_le (z.re - 1)
+  have hc := le_abs_self (z.re + 1)
+  have hd := neg_abs_le (z.re + 1)
+  -- Off the real axis the first focal distance exceeds `|re z - 1|`, and the sum exceeds `2`.
+  have him : z.im = 0 := by
+    by_contra him
+    have h₃ : |z.re - 1| < ‖z - 1‖ := by
+      simpa using (Complex.abs_re_lt_norm (z := z - 1)).2 (by simpa)
+    linarith
+  exact ⟨z.re, ⟨by linarith, by linarith⟩, Complex.ext (by simp) (by simp [him])⟩
+
+/-- Every open set containing `[-1, 1]` contains the closure of a Bernstein ellipse of some
+parameter `ρ > 1`: these closures are compact and shrink to `[-1, 1]` as `ρ` decreases to `1`. -/
+theorem exists_closure_bernsteinEllipse_subset {U : Set ℂ} (hU : IsOpen U)
+    (hIcc : ∀ x ∈ Set.Icc (-1 : ℝ) 1, (x : ℂ) ∈ U) :
+    ∃ ρ > 1, closure (bernsteinEllipse ρ) ⊆ U := by
+  set V : ℕ → Set ℂ := fun n ↦ closure (bernsteinEllipse (1 + 1 / (n + 1)))
+  have hV₁ (n : ℕ) : 1 ≤ 1 + 1 / ((n : ℝ) + 1) := le_add_of_nonneg_right (by positivity)
+  -- On the closure of the ellipse of parameter `1 + t` the focal distances sum to at most `2 + t`.
+  have hle {n : ℕ} {z : ℂ} (hz : z ∈ V n) : ‖z - 1‖ + ‖z + 1‖ ≤ 2 + 1 / ((n : ℝ) + 1) := by
+    have h : ‖z - 1‖ + ‖z + 1‖ ≤ (1 + 1 / ((n : ℝ) + 1)) + (1 + 1 / ((n : ℝ) + 1))⁻¹ :=
+      le_on_closure (fun w hw ↦ (mem_bernsteinEllipse_iff.1 hw).le) (by fun_prop)
+        continuousOn_const hz
+    have h' : (1 + 1 / ((n : ℝ) + 1))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (hV₁ n)
+    linarith
+  have hdir : Directed (· ⊇ ·) V := Antitone.directed_ge fun m n hmn ↦ closure_mono <|
+    bernsteinEllipse_mono (hV₁ n) (by gcongr)
+  -- The closures meet in `[-1, 1]`, so they eventually lie in `U`.
+  have hU' : U ∈ nhdsSet (⋂ n, V n) := hU.mem_nhdsSet.2 fun z hz ↦ by
+    have h2 : ‖z - 1‖ + ‖z + 1‖ ≤ 2 := le_of_forall_pos_lt_add fun ε hε ↦ by
+      obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
+      exact (hle (Set.mem_iInter.1 hz n)).trans_lt (by linarith)
+    obtain ⟨x, hx, rfl⟩ := exists_mem_Icc_ofReal_eq_of_norm_sub_one_add_norm_add_one_le_two h2
+    exact hIcc x hx
+  obtain ⟨n, hn⟩ := exists_subset_nhds_of_isCompact' hdir
+    (fun n ↦ isCompact_closure_bernsteinEllipse _) (fun n ↦ isClosed_closure) hU'
+  exact ⟨1 + 1 / (n + 1), lt_add_of_pos_right _ (by positivity), hn⟩
 
 end TauCeti
