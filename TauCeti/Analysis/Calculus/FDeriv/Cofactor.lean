@@ -17,8 +17,13 @@ import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 
 For `u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)`, this file defines the `i`-th
 cofactor row `TauCeti.fderivCofactorRow u i x` of `TauCeti.derivMatrix u x` (column `i` of
-`Matrix.adjugate`) and proves Laplace expansion along row `i` and the pointwise Piola identity
-at every point where `u` is differentiable in a neighborhood and `fderiv ℝ u` is differentiable.
+`Matrix.adjugate`). Laplace expansion along row `i` holds for every `u` and `x`, with no
+hypotheses. Only the pointwise Piola identity needs regularity: `u` differentiable in a
+neighborhood of `x` and `fderiv ℝ u` differentiable at `x`.
+
+The Piola identity says each cofactor row is divergence free, so the Jacobian determinant is in
+divergence form, `det Du = div (uᵢ · cofᵢ Du)`. This is what makes integration by parts and
+estimates for Jacobians possible.
 
 ## Main declarations
 

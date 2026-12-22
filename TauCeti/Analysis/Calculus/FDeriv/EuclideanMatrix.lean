@@ -35,8 +35,10 @@ Jacobian enters coefficient formulas after a change of variables.
 
 ## Main results
 
-* `TauCeti.fderiv_derivMatrix_symm`: symmetry of mixed partial derivatives of `u`.
-* `TauCeti.det_derivMatrix`: its determinant equals `(fderiv ℝ F t).det`.
+* `TauCeti.det_derivMatrix`: the determinant of `derivMatrix F t` equals `(fderiv ℝ F t).det`.
+* `TauCeti.fderiv_derivMatrix_symm`: symmetry of the mixed partials of `F`: the derivative of
+  `fun y => derivMatrix F y r j₁` in direction `j₂` equals that of
+  `fun y => derivMatrix F y r j₂` in direction `j₁`.
 * `TauCeti.toEuclideanCLM_inv_fderiv_of_invOn`: the operator of the inverse Jacobian matrix
   `DΦ(y)⁻¹` is `DΨ(Φ y)`.
 -/
