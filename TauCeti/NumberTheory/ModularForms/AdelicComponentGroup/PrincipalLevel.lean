@@ -188,24 +188,12 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     componentGroup (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) g =
       (CongruenceSubgroup.Gamma N).map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
   -- `K(N)` is normal in `GL₂(Ô)`, so `g` may be replaced by `1`.
-  have hconj (x : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-      g⁻¹ * x * g ∈ principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) ↔
-        x ∈ principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) := by
-    obtain ⟨k, rfl⟩ := hg
-    have (k : GL (Fin 2) (integralAdeles ℤ ℚ)) {x : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
-        (hx : x ∈ principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) :
-        (integralGL ℚ (Fin 2) k)⁻¹ * x * integralGL ℚ (Fin 2) k ∈
-          principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) := by
-      rw [principalLevel_eq_map_ker] at hx ⊢
-      obtain ⟨y, hy, rfl⟩ := hx
-      refine ⟨k⁻¹ * y * k, ?_, by simp⟩
-      simpa using (MonoidHom.normal_ker _).conj_mem y hy k⁻¹
-    refine ⟨fun h ↦ ?_, this k⟩
-    simpa [mul_assoc] using this k⁻¹ h
   have h1 : componentGroup (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) g =
       componentGroup (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)})) 1 := by
+    obtain ⟨k, rfl⟩ := hg
     ext γ
-    rw [mem_componentGroup_iff, mem_componentGroup_iff, hconj, inv_one, one_mul, mul_one]
+    rw [mem_componentGroup_iff, mem_componentGroup_iff, conj_mem_principalLevel_iff, inv_one,
+      one_mul, mul_one]
   rw [h1]
   refine le_antisymm (fun γ hγ ↦ ?_) ?_
   · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
