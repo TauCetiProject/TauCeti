@@ -217,7 +217,7 @@ theorem rootCoefficients_almostPosRootReflection_apply (s : Finset b.support)
       (b.almostPosRootReflection s hs r)).val =
       b.cartanMatrix.truncatedColumnReflections s (b.rootCoefficients r) by
     simpa only [Equiv.Set.image_apply] using h
-  simp only [almostPosRootReflection, Equiv.permCongr_apply, Equiv.symm_symm,
+  simp only [almostPosRootReflection, Equiv.permCongr_apply, _root_.Equiv.symm_symm,
     Equiv.apply_symm_apply, Function.Involutive.coe_toPerm, Subtype.map_coe,
     Equiv.Set.image_apply]
 
