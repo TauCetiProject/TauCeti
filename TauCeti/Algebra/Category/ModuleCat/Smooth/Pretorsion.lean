@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Coinduction
 
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import Mathlib.Algebra.Module.Torsion.Basic
+
 /-!
 # Hereditary pretorsion classes of modules
 
@@ -34,7 +37,10 @@ largest submodule in `P`, namely `TauCeti.pretorsionPart P M`.
 * `TauCeti.isHereditaryPretorsion_smoothModules`: the converse.
 * `TauCeti.le_pretorsionPart_iff`: a submodule lies in `pretorsionPart P M` exactly when it is
   in `P`.
-* `TauCeti.enoughInjectives_fullSubcategory`: a hereditary pretorsion class has enough injectives.
+* `TauCeti.mem_pretorsionPart_iff`: a vector lies in `pretorsionPart P M` exactly when it is
+  killed by a left ideal `I` with `A ⧸ I` in `P`.
+* `TauCeti.IsHereditaryPretorsion.enoughInjectives`: a hereditary pretorsion class has enough
+  injectives.
 
 ## References
 
@@ -70,11 +76,14 @@ theorem IsHereditaryPretorsion.prop_of_iSup_range_eq_top {P : ObjectProperty (Mo
     exact ⟨Sigma.ι M i m, by rw [← ModuleCat.comp_apply, Sigma.ι_comp_desc]⟩
   exact P.prop_of_epi (Sigma.desc f) (P.prop_colimit _ fun i => hM i.as)
 
+instance (P : ObjectProperty (ModuleCat.{v} A)) [IsHereditaryPretorsion P] :
+    P.IsClosedUnderFiniteCoproducts :=
+  .of_isClosedUnderColimitsOfShape fun κ _ => IsHereditaryPretorsion.isClosedUnderCoproducts P κ
+
 /-- A hereditary pretorsion class contains the zero module, the empty direct sum. -/
 instance (P : ObjectProperty (ModuleCat.{v} A)) [IsHereditaryPretorsion P] : P.ContainsZero where
   exists_zero := ⟨ModuleCat.of A PUnit, ModuleCat.isZero_of_subsingleton _,
-    IsHereditaryPretorsion.prop_of_iSup_range_eq_top (κ := PEmpty) (M := PEmpty.elim)
-      (fun i => i.elim) (Subsingleton.elim _ _) fun i => i.elim⟩
+    P.prop_of_isInitial _ (ModuleCat.isZero_of_subsingleton (ModuleCat.of A PUnit)).isInitial⟩
 
 /-- The smooth modules for a nonempty family of left ideals that is directed downwards form a
 hereditary pretorsion class. -/
@@ -100,14 +109,12 @@ left ideals of `P`. -/
 theorem ker_toSpanSingleton_mem_quotientLeftIdeals [P.IsClosedUnderSubobjects]
     {M : ModuleCat.{max u w} A} (hM : P M) (m : M) :
     LinearMap.ker (LinearMap.toSpanSingleton A M m) ∈ quotientLeftIdeals.{w} P := by
-  let g₀ := Submodule.liftQ _ (LinearMap.toSpanSingleton A M m) le_rfl
-  have hg₀ : Function.Injective g₀ :=
-    LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ le_rfl le_rfl)
-  let g : ULift.{w} (A ⧸ LinearMap.ker (LinearMap.toSpanSingleton A M m)) →ₗ[A] M :=
-    g₀.comp ULift.moduleEquiv.toLinearMap
-  have hg : Function.Injective g := hg₀.comp ULift.moduleEquiv.injective
-  have : Mono (ModuleCat.ofHom g) := (ModuleCat.mono_iff_injective _).2 hg
-  exact P.prop_of_mono (ModuleCat.ofHom g) hM
+  have : Mono (ModuleCat.ofHom (A ∙ m).subtype) :=
+    (ModuleCat.mono_iff_injective _).2 (A ∙ m).injective_subtype
+  -- The quotient of `A` by the annihilator of `m` is isomorphic to the span of `m`.
+  exact P.prop_of_iso (ULift.moduleEquiv.trans
+    (Ideal.quotTorsionOfEquivSpanSingleton A M m)).symm.toModuleIso
+      (P.prop_of_mono (ModuleCat.ofHom (A ∙ m).subtype) hM)
 
 variable [IsHereditaryPretorsion P]
 
@@ -116,17 +123,11 @@ theorem directed_quotientLeftIdeals :
     Directed (· ≥ ·) (Subtype.val : quotientLeftIdeals.{w} P → Submodule A A) := by
   rintro ⟨I, hI⟩ ⟨K, hK⟩
   refine ⟨⟨I ⊓ K, ?_⟩, inf_le_left, inf_le_right⟩
-  -- The product of `A ⧸ I` and `A ⧸ K` is spanned by the images of its two factors.
-  have hprod : P (ModuleCat.of A (ULift.{w} (A ⧸ I) × ULift.{w} (A ⧸ K))) := by
-    refine IsHereditaryPretorsion.prop_of_iSup_range_eq_top (κ := ULift.{max u w} Bool)
-      (M := fun i => bif i.down then ModuleCat.of A (ULift.{w} (A ⧸ I))
-        else ModuleCat.of A (ULift.{w} (A ⧸ K)))
-      (fun | ⟨true⟩ => ModuleCat.ofHom (LinearMap.inl A _ _)
-           | ⟨false⟩ => ModuleCat.ofHom (LinearMap.inr A _ _)) ?_
-      (fun | ⟨true⟩ => hI | ⟨false⟩ => hK)
-    rw [← top_le_iff, ← Submodule.fst_sup_snd, ← LinearMap.range_inl, ← LinearMap.range_inr]
-    exact sup_le (le_iSup_of_le ⟨true⟩ le_rfl) (le_iSup_of_le ⟨false⟩ le_rfl)
-  -- `A ⧸ (I ⊓ K)` embeds in that product.
+  have hprod : P (ModuleCat.of A (ULift.{w} (A ⧸ I) × ULift.{w} (A ⧸ K))) :=
+    P.prop_of_iso ((biprod.isoCoprod _ _).symm ≪≫ ModuleCat.biprodIsoProd _ _)
+      (P.prop_coprod (ModuleCat.of A (ULift.{w} (A ⧸ I))) (ModuleCat.of A (ULift.{w} (A ⧸ K)))
+        hI hK)
+  -- `A ⧸ (I ⊓ K)` embeds in the product of `A ⧸ I` and `A ⧸ K`.
   let g : ULift.{w} (A ⧸ I ⊓ K) →ₗ[A] ULift.{w} (A ⧸ I) × ULift.{w} (A ⧸ K) :=
     (LinearMap.prod (ULift.moduleEquiv.symm.toLinearMap ∘ₗ Submodule.factor inf_le_left)
       (ULift.moduleEquiv.symm.toLinearMap ∘ₗ Submodule.factor inf_le_right)) ∘ₗ
@@ -144,8 +145,8 @@ theorem directed_quotientLeftIdeals :
 
 /-- A hereditary pretorsion class has a left ideal, the unit ideal. -/
 instance : Nonempty (quotientLeftIdeals.{w} P) :=
-  ⟨⟨⊤, IsHereditaryPretorsion.prop_of_iSup_range_eq_top (κ := PEmpty) (M := PEmpty.elim)
-    (fun i => i.elim) (Subsingleton.elim _ _) fun i => i.elim⟩⟩
+  ⟨⟨⊤, P.prop_of_isInitial _ (ModuleCat.isZero_of_subsingleton
+    (ModuleCat.of A (ULift.{w} (A ⧸ (⊤ : Submodule A A))))).isInitial⟩⟩
 
 variable (P) in
 /-- **A hereditary pretorsion class is a class of smooth modules.** A module lies in `P` exactly
@@ -180,7 +181,7 @@ example : Abelian P.FullSubcategory :=
 
 variable (P) in
 /-- The modules in a hereditary pretorsion class have enough injectives. -/
-theorem enoughInjectives_fullSubcategory : EnoughInjectives P.FullSubcategory := by
+theorem IsHereditaryPretorsion.enoughInjectives : EnoughInjectives P.FullSubcategory := by
   rw [← smoothModules_quotientLeftIdeals P]
   exact enoughInjectives_smoothModules.{w} directed_quotientLeftIdeals
 
@@ -201,6 +202,16 @@ theorem le_pretorsionPart_iff {M : Type (max u w)} [AddCommGroup M] [Module A M]
   conv_rhs => rw [← smoothModules_quotientLeftIdeals P, smoothModules_iff]
   refine ⟨fun h m => (h m m.property).imp fun i hi a ha => Subtype.ext (hi a ha), fun h m hm =>
     (h ⟨m, hm⟩).imp fun i hi a ha => congrArg Subtype.val (hi a ha)⟩
+
+/-- A vector lies in `pretorsionPart P M` exactly when it is killed by a left ideal `I` with `A ⧸ I`
+in `P`. -/
+theorem mem_pretorsionPart_iff {M : Type*} [AddCommGroup M] [Module A M] {m : M} :
+    m ∈ pretorsionPart.{w} P M ↔ ∃ I ∈ quotientLeftIdeals.{w} P, ∀ a ∈ I, a • m = 0 := by
+  refine (mem_smoothPart_iff_of_mul_mem directed_quotientLeftIdeals fun b I => ?_).trans (by simp)
+  -- The `a` with `a * b ∈ I` form the annihilator of the class of `b` in `A ⧸ I`.
+  refine ⟨⟨_, ker_toSpanSingleton_mem_quotientLeftIdeals I.property
+    (ULift.up (Submodule.Quotient.mk b) : ULift.{w} (A ⧸ I.val))⟩, fun a ha => ?_⟩
+  exact (Submodule.Quotient.mk_eq_zero I.val).1 (congrArg ULift.down (LinearMap.mem_ker.1 ha))
 
 /-- `M` is in `P` exactly when its largest submodule in `P` is `M`. -/
 theorem pretorsionPart_eq_top_iff {M : Type (max u w)} [AddCommGroup M] [Module A M] :
