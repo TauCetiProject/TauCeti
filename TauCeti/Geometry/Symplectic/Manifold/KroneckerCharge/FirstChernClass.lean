@@ -479,9 +479,7 @@ such that, with `c₁(E)` read in unit coefficients,
 
 `PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ`,
 
-where `wᵢ` is the winding number of `s` around the core of `Φ i`. The proof takes for `εᵢ` the
-sign with `i^![Y]_ℤ = εᵢ • [S i]_ℤ` (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), for
-the shriek map `i^!` of the tube `Φ i`. -/
+where `wᵢ` is the winding number of `s` around the core of `Φ i`. -/
 theorem exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum
     {G : ι → Type} [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace ℝ (G i)]
     [∀ i, FiniteDimensional ℝ (G i)] [∀ i, ChartedSpace (G i) (S i)] [∀ i, T2Space (S i)]
