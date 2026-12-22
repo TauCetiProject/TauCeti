@@ -125,15 +125,9 @@ theorem contMDiffAt_sectionAlong_ofSubsingleton_iff {EN HN N : Type*} [NormedAdd
           (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I (b m)) (V (b m)) (0 : Fin 1)
             (α m))) m₀ ↔
       ContMDiffAt J (I.prod 𝓘(ℝ, E →L[ℝ] F)) n (fun m ↦ TotalSpace.mk' (E →L[ℝ] F)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] V x) (b m) (α m)) m₀ := by
-  let L := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F)
-    (ι := Fin 1) 0).toContinuousLinearEquiv
-  rw [contMDiffAt_continuousAlternatingMap_bundle, contMDiffAt_hom_bundle]
-  refine and_congr Iff.rfl ?_
-  simp only [ContinuousAlternatingMap.inCoordinates_ofSubsingleton]
-  refine ⟨fun h ↦ ?_, fun h ↦ L.contDiff.comp_contMDiffAt h⟩
-  exact (L.symm.contDiff.comp_contMDiffAt h).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun x ↦ by simp [L])
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] V x) (b m) (α m)) m₀ :=
+  contMDiffAt_continuousAlternatingMap_bundle_ofSubsingleton_iff (E₁ := TangentSpace I) (E₂ := V)
+    (0 : Fin 1)
 
 /-- A family of fibrewise linear maps is `C^n` at `x₀` as a section of the bundle of linear maps
 `TangentSpace I x →L[ℝ] V x` exactly when the degree-one form it defines is `C^n` at `x₀`. -/

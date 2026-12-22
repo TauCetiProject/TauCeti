@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CompositionSeries
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Normalizer
 import TauCeti.GroupTheory.QuotientGroup.Subquotient
+import TauCeti.GroupTheory.Solvable.Composition.Series
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.ModPrime
 import TauCeti.RepresentationTheory.CharacterTable.Glauberman.PGroup
 import TauCeti.RepresentationTheory.CharacterTable.ModPrime
@@ -19,7 +20,8 @@ import TauCeti.RingTheory.IntegralClosure.ModPrime
 Let `S` act on a finite group `Γ`, and let `U ≤ T` be subgroups of `S` with `U` normal in `T`, `T`
 finite of order coprime to `|Γ|` and `T ⧸ U` cyclic. The step `TauCeti.glaubermanStep U T` of
 Glauberman's construction takes irreducible characters of `C_Γ(T)` to irreducible characters of
-`C_Γ(U)`. This file describes its image, its equivariance and the composite of two steps.
+`C_Γ(U)`. This file describes its image, its equivariance and the composite of two steps, and
+derives the invariance of the stages of the construction along a series of normal subgroups.
 
 ## Main results
 
@@ -37,6 +39,10 @@ Glauberman's construction takes irreducible characters of `C_Γ(T)` to irreducib
 * `TauCeti.glaubermanStep_glaubermanStep`: for `V ≤ U ≤ T` with `T ⧸ V` cyclic and `|T : U|` a
   power of a prime, the steps from `T` to `U` and from `U` to `V` compose to the step from `T` to
   `V`.
+* `TauCeti.GroupCompositionSeries.glaubermanStage_smul`: if every series term is normal in `S`,
+  every stage is `S`-invariant (Glauberman 1968, Lemma 5, p. 1477).
+* `TauCeti.GroupCompositionSeries.glaubermanLift_mem_invariantIrreducibleCharacters`: for such a
+  series, Glauberman's lift takes values in the `S`-invariant irreducible characters.
 
 ## References
 
@@ -348,5 +354,52 @@ theorem glaubermanStep_glaubermanStep [(V.subgroupOf T).Normal] [(V.subgroupOf U
     (fun x ↦ isIntegral_apply_of_mem_irreducibleCharacters hη
       ⟨x, fixedPoints_subgroup_antitone S Γ hUT x.property⟩) _ _ hε'
     fun x u v hu hv ↦ map_eq_mul_of_sub_smul_eq_nsmul_character φ hW (g := x) hu hv
+
+namespace GroupCompositionSeries
+
+variable [Finite S] [Group.IsSolvable S] (s : GroupCompositionSeries S)
+
+/-- If every term of a composition series is normal in the acting group, every stage of
+Glauberman's construction is invariant under that group (Glauberman 1968, Lemma 5, p. 1477).
+This includes the zero extension off the fixed subgroup of the corresponding term. -/
+theorem glaubermanStage_smul (hnormal : ∀ i, (s i).Normal)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    {θ : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ))
+    (i : Fin (s.length + 1)) (b : S) (x : Γ) :
+    s.glaubermanStage θ i (b • x) = s.glaubermanStage θ i x := by
+  induction i using Fin.reverseInduction generalizing b x with
+  | last =>
+    by_cases hx : x ∈ FixedPoints.subgroup S Γ
+    · rw [(FixedPoints.mem_subgroup S Γ x).1 hx b]
+    · have hbx : b • x ∉ FixedPoints.subgroup S Γ := by
+        have hfixed := FixedPoints.smul_mem_subgroup_iff_of_normal
+          (H := (⊤ : Subgroup S)) b x
+        rw [FixedPoints.subgroup_top] at hfixed
+        exact hfixed.not.2 hx
+      rw [s.glaubermanStage_last_apply_of_notMem θ hx,
+        s.glaubermanStage_last_apply_of_notMem θ hbx]
+  | cast i ih =>
+    have := s.isCyclic_quotient i
+    rw [glaubermanStage_castSucc]
+    exact glaubermanStep_smul_of_mem_normalizer (s.step i).lt.le
+      (hcop.coprime_dvd_right (s i.succ).card_subgroup_dvd_card)
+      (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ)
+      (normalizer_eq_top_iff.2 (hnormal _) ▸ mem_top b)
+      (normalizer_eq_top_iff.2 (hnormal _) ▸ mem_top b) (fun y _ => ih b y) x
+
+/-- For a composition series all of whose terms are ambient-normal, Glauberman's lift is an
+invariant irreducible character, rather than merely an irreducible character. -/
+theorem glaubermanLift_mem_invariantIrreducibleCharacters (hnormal : ∀ i, (s i).Normal)
+    (hcop : (Nat.card Γ).Coprime (Nat.card S))
+    {θ : FixedPoints.subgroup S Γ → k}
+    (hθ : θ ∈ irreducibleCharacters k (FixedPoints.subgroup S Γ)) :
+    s.glaubermanLift θ ∈ invariantIrreducibleCharacters k S Γ := by
+  refine mem_invariantIrreducibleCharacters_iff.2
+    ⟨s.glaubermanLift_mem_irreducibleCharacters hcop hθ, ?_⟩
+  rw [← glaubermanStage_zero]
+  exact s.glaubermanStage_smul hnormal hcop hθ 0
+
+end GroupCompositionSeries
 
 end TauCeti
