@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.Deformation.CompleteLocalAlg
 public import TauCeti.RingTheory.Deformation.Smooth
 public import TauCeti.RingTheory.Deformation.TangentMap
-import TauCeti.RingTheory.Derivation.Finite
+public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.RingTheory.Kaehler.Finite
 
 /-!
 # Versal formal elements and hulls of predeformation functors
@@ -26,7 +27,8 @@ Schlessinger's theorem characterises the functors with a hull by the conditions 
 with finite-dimensional tangent space. The conditions are necessary: (H1) descends along any
 versal formal element, and a hull also gives (H2), since `h_R` satisfies it and the hull is
 injective on tangent spaces, and (H3), since the tangent space `Der_Λ(R, k)` of `h_R` is
-finite-dimensional when `R` is Noetherian and `k` is of finite type over `Λ`.
+finite-dimensional when `R` is Noetherian and `Ω[k⁄Λ]` is finite over `k`, for instance when `k`
+is of finite type over `Λ`.
 
 ## Main declarations
 
@@ -41,7 +43,7 @@ finite-dimensional when `R` is Noetherian and `k` is of finite type over `Λ`.
 * `TauCeti.Deformation.IsProrepresentable`: prorepresentability by a complete local algebra.
 * `TauCeti.Deformation.IsProrepresentable.exists_isHull`: a prorepresentable functor has a hull.
 * `TauCeti.Deformation.CompleteLocalAlg.finiteDimensional_tangentSpace_prorep`: the tangent space
-  `Der_Λ(R, k)` of `h_R` is finite-dimensional when `k` is of finite type over `Λ`.
+  `Der_Λ(R, k)` of `h_R` is finite-dimensional when `Ω[k⁄Λ]` is finite over `k`.
 * `TauCeti.Deformation.IsHull.satisfiesH2`,
   `TauCeti.Deformation.IsHull.finiteDimensional_tangentSpace`: a functor with a hull satisfies
   Schlessinger's conditions (H2) and (H3); (H1) holds already for a versal formal element.
@@ -286,9 +288,9 @@ section Conditions
 open PredeformationFunctor
 
 /-- The tangent space `T_{h_R} = Der_Λ(R, k)` of the functor `h_R` of a complete local coefficient
-algebra `R` is finite-dimensional when `k` is of finite type over `Λ`, for instance when `Λ → k` is
-surjective or finite. -/
-instance CompleteLocalAlg.finiteDimensional_tangentSpace_prorep [Algebra.FiniteType Λ k]
+algebra `R` is finite-dimensional when `Ω[k⁄Λ]` is finite over `k`, for instance when `k` is
+essentially of finite type over `Λ`, such as when `Λ → k` is surjective or finite. -/
+instance CompleteLocalAlg.finiteDimensional_tangentSpace_prorep [Module.Finite k Ω[k⁄Λ]]
     (R : CompleteLocalAlg Λ k) : FiniteDimensional k (prorep R.obj).TangentSpace := by
   let : Algebra R.obj.left k := R.augmentation.toRingHom.toAlgebra
   have : IsScalarTower Λ R.obj.left k :=
@@ -345,11 +347,11 @@ theorem IsHull.satisfiesH2 {ξ : FormalElement F R} (h : IsHull ξ) : F.Satisfie
   rw [(SatisfiesH2.bijective_fiberProductMap A').injective huv]
 
 /-- **A predeformation functor with a hull satisfies (H3)**: its tangent space is
-finite-dimensional when `k` is of finite type over `Λ`, as it is isomorphic to the tangent space
+finite-dimensional when `Ω[k⁄Λ]` is finite over `k`, as it is isomorphic to the tangent space
 `Der_Λ(R, k)` of `h_R`. The instance argument `[F.SatisfiesH2]`, which provides the vector space
 structure, always holds by `IsHull.satisfiesH2`. This is part of Stacks Project, Lemma 90.15.2
 (06IV). -/
-theorem IsHull.finiteDimensional_tangentSpace [Algebra.FiniteType Λ k] [F.SatisfiesH2]
+theorem IsHull.finiteDimensional_tangentSpace [Module.Finite k Ω[k⁄Λ]] [F.SatisfiesH2]
     {ξ : FormalElement F R} (h : IsHull ξ) : FiniteDimensional k F.TangentSpace :=
   h.tangentEquiv.finiteDimensional
 
@@ -360,10 +362,10 @@ theorem IsProrepresentable.isDeformationFunctor (h : IsProrepresentable F) :
   obtain ⟨R, ⟨e⟩⟩ := h
   exact .of_iso e
 
-/-- A prorepresentable predeformation functor has a finite-dimensional tangent space when `k` is of
-finite type over `Λ`. The instance argument `[F.SatisfiesH2]`, which provides the vector space
+/-- A prorepresentable predeformation functor has a finite-dimensional tangent space when `Ω[k⁄Λ]`
+is finite over `k`. The instance argument `[F.SatisfiesH2]`, which provides the vector space
 structure, always holds by `IsProrepresentable.isDeformationFunctor`. -/
-theorem IsProrepresentable.finiteDimensional_tangentSpace [Algebra.FiniteType Λ k]
+theorem IsProrepresentable.finiteDimensional_tangentSpace [Module.Finite k Ω[k⁄Λ]]
     [F.SatisfiesH2] (h : IsProrepresentable F) : FiniteDimensional k F.TangentSpace := by
   obtain ⟨R, ξ, hξ⟩ := h.exists_isHull
   exact hξ.finiteDimensional_tangentSpace

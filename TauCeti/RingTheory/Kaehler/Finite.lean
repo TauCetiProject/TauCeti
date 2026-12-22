@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
-public import Mathlib.RingTheory.FiniteType
 import Mathlib.LinearAlgebra.TensorProduct.Lift
-import Mathlib.RingTheory.EssentialFiniteness
 import Mathlib.RingTheory.Finiteness.Finsupp
 import Mathlib.RingTheory.Ideal.Cotangent
 
@@ -25,12 +23,12 @@ even though `Ω[P⁄R]` itself is usually far from finite, for instance for a po
 
 For a field `k` this bounds the derivations `P → k`: they are the `k`-linear forms on
 `k ⊗[P] Ω[P⁄R]`, so they form a finite-dimensional `k`-vector space whenever `P → k` is surjective
-with finitely generated kernel and `k` is of finite type over `R`. For a Noetherian local
-`R`-algebra `P` with residue field `k` this is the finite-dimensionality of the space
-`Der_R(P, k)` of tangent vectors, which sits in the exact sequence
-`0 → Der_R(k, k) → Der_R(P, k) → Hom_k(𝔪/𝔪², k)`; it is the finiteness of the tangent space of
-the functor `h_P` of a complete local coefficient algebra in deformation theory (Stacks, Example
-90.11.11 (06IC)).
+with finitely generated kernel and `Ω[k⁄R]` is finite over `k`, for instance when `k` is
+essentially of finite type over `R`. For a Noetherian local `R`-algebra `P` with residue field
+`k` this is the finite-dimensionality of the space `Der_R(P, k)` of tangent vectors, which sits
+in the exact sequence `0 → Der_R(k, k) → Der_R(P, k) → Hom_k(𝔪/𝔪², k)`; it is the finiteness of
+the tangent space of the functor `h_P` of a complete local coefficient algebra in deformation
+theory (Stacks, Example 90.11.11 (06IC)).
 
 ## Main results
 
@@ -38,7 +36,7 @@ the functor `h_P` of a complete local coefficient algebra in deformation theory 
   a surjection `P → S` with finitely generated kernel and `Ω[S⁄R]` finite over `S`.
 * `KaehlerDifferential.finiteDimensional_derivation_of_surjective`: `Derivation R P k` is
   finite-dimensional over a field `k` for a surjection `P → k` with finitely generated kernel and
-  `k` of finite type over `R`.
+  `Ω[k⁄R]` finite over `k`.
 -/
 
 public section
@@ -66,12 +64,13 @@ theorem finite_tensorProduct_of_surjective {S : Type*} [CommRing S] [Algebra P S
       (exact_kerCotangentToTensor_mapBaseChange R P S h) (mapBaseChange_surjective R P S h)
   exact .of_restrictScalars_finite P S _
 
-/-- For a surjection `P → k` of `R`-algebras onto a field `k` of finite type over `R`, with
-finitely generated kernel, the `R`-derivations `P → k` form a finite-dimensional `k`-vector space.
+/-- For a surjection `P → k` of `R`-algebras onto a field `k` with `Ω[k⁄R]` finite over `k`, for
+instance `k` essentially of finite type over `R`, and with finitely generated kernel, the
+`R`-derivations `P → k` form a finite-dimensional `k`-vector space.
 For a Noetherian local `R`-algebra `P` with residue field `k` these are the tangent vectors of `P`
 over `R`. -/
 theorem finiteDimensional_derivation_of_surjective {k : Type*} [Field k] [Algebra P k]
-    [Algebra R k] [IsScalarTower R P k] [Algebra.FiniteType R k]
+    [Algebra R k] [IsScalarTower R P k] [Module.Finite k Ω[k⁄R]]
     (h : Function.Surjective (algebraMap P k)) (hI : (RingHom.ker (algebraMap P k)).FG) :
     FiniteDimensional k (Derivation R P k) := by
   have := finite_tensorProduct_of_surjective (R := R) h hI
