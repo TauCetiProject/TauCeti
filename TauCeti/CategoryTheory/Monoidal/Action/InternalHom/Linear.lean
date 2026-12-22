@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorIso
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
 public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 /-!

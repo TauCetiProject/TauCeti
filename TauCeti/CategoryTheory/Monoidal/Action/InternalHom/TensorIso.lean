@@ -6,14 +6,13 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
-public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 /-!
 # Tensor isomorphisms for represented internal Homs
 
 The canonical comparison `internalHomTensorStrength adj X n : X ⊗ R.obj n ⟶ R.obj (X ⊙ₗ n)` is the
 lineator of the lax left-linear functor `R`. It is invertible if `X` has a right dual
-(`Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing`), and it is natural in `n`. So it gives a natural
+(`internalHomTensorStrength_isIso`), and it is natural in `n`. So it gives a natural
 isomorphism `R ⋙ tensorLeft X ≅ actionLeft M X ⋙ R`. This is the tensor isomorphism of EGNO
 Lemma 7.9.4, equation (7.25), for any supplied representing adjunction and exact pairing.
 -/
@@ -30,18 +29,6 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
   {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
-
-/-- The canonical comparison is invertible whenever its acting object has a paired dual. -/
-theorem internalHomTensorStrength_isIso_of_exactPairing (X Y : C) [ExactPairing X Y] (n : M) :
-    IsIso (internalHomTensorStrength adj X n) := by
-  let := internalHomLaxLeftLinear adj
-  rw [← internalHomLaxLeftLinear_μₗ]
-  exact Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing R X Y n
-
-/-- A right dual makes the canonical internal-Hom tensor comparison invertible. -/
-instance internalHomTensorStrength_isIso (X : C) [HasRightDual X] (n : M) :
-    IsIso (internalHomTensorStrength adj X n) :=
-  internalHomTensorStrength_isIso_of_exactPairing adj X Xᘁ n
 
 /-- For an exact pairing of `X` and `Y`, the canonical comparison `internalHomTensorStrength adj X`
 as a natural isomorphism. -/
