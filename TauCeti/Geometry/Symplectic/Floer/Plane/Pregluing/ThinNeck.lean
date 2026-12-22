@@ -62,6 +62,12 @@ side of `u` it follows from the convergence on the plane read through `φ`
 and on the side of `v` from the convergence of the translates
 (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_add`).
 
+The hypothesis that the readings solve the Floer equation of a cylinder holds far out on the end
+for solutions of the Floer equation of the data of a PSS plane, or of a PSS plane with a
+continuation neck, since there the data are those of the end
+(`TauCeti.Floer.PSSPlane.`
+`isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`).
+
 ## References
 
 * S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum

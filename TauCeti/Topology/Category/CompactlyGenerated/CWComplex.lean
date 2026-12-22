@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
+public import TauCeti.Topology.CWComplex.Classical.Map
 public import TauCeti.Topology.CWComplex.Classical.Product
 public import TauCeti.Topology.Category.CompactlyGenerated.Coreflection
 import TauCeti.Topology.CWComplex.Classical.CompactSupport
@@ -32,22 +33,38 @@ since its projections meet only finitely many cells of `C` and of `D`
 (`TauCeti.finite_setOf_nonempty_inter_openCell_of_isCompact`). The characteristic maps remain
 continuous for the finer topology because closed balls are compact Hausdorff.
 
+The diagonal `x ↦ (x, x)` of a compactly generated subset `C`, in particular of a Hausdorff CW
+complex, is continuous as a map `C → k(C × C)` (`TauCeti.kelleyProdDiag`). It is in general not
+cellular, but by the cellular approximation theorem (`TauCeti.exists_isCellular_homotopic`) it is
+homotopic to a cellular map. A cellular map into the Kelley product sends the `(< n)`-skeleton of
+its domain into the product-cell filtration `⋃_{p + q < n} skeleton C p ×ˢ skeleton D q`
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT`), and its `m`-skeleton into
+`⋃_{p + q ≤ m} skeleton C p ×ˢ skeleton D q`
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`).
+
 ## Main declarations
 
 * `CompactlyGenerated.isIso_counit_app_of_cwComplex`: the coreflection counit `kC ⟶ C` is an
   isomorphism for every Hausdorff CW complex `C : Set X`.
 * `CompactlyGenerated.isIso_counit_app_of_cwComplex_univ`: the coreflection counit `kX ⟶ X` is an
   isomorphism for every Hausdorff space `X` carrying a CW structure on `Set.univ`.
-* `TauCeti.kelleyProd`: the product `C ×ˢ D` as a subset of `k(X × Y)`.
+* `TauCeti.kelleyProd`: the product `C ×ˢ D` as a subset of `k(X × Y)`, whose inclusion into
+  `X × Y` is continuous (`TauCeti.continuous_subtypeVal_kelleyProd`).
+* `TauCeti.kelleyProdDiag`: the diagonal of `C` as a map into the Kelley product `k(C × C)`.
 * `TauCeti.cwComplexKelleyProd`: **the Kelley product of two CW complexes**, the product CW
   structure on `TauCeti.kelleyProd C D`, an instance, with cells `TauCeti.cellKelleyProdEquiv` and
   the descriptions `TauCeti.map_cellKelleyProdEquiv_symm_apply`,
   `TauCeti.openCell_cellKelleyProdEquiv_symm`, `TauCeti.closedCell_cellKelleyProdEquiv_symm` and
   `TauCeti.cellFrontier_cellKelleyProdEquiv_symm` of its characteristic maps, open cells, closed
-  cells and cell frontiers.
+  cells and cell frontiers; read forwards, `TauCeti.openCell_kelleyProd` and
+  `TauCeti.closedCell_kelleyProd`.
 * `TauCeti.skeletonLT_cwComplexKelleyProd`, `TauCeti.skeleton_cwComplexKelleyProd`: the skeleta of
   the Kelley product are the unions of the products `skeleton C p ×ˢ skeleton D q` with `p + q < n`
   (`p + q ≤ m`).
+* `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT`: a cellular map into a Kelley product
+  sends the `(< n)`-skeleton into the union of the products of skeleta of dimensions summing to
+  less than `n`, and `TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton` sends the
+  `m`-skeleton into the union of those with `p + q ≤ m`.
 
 ## References
 
@@ -140,6 +157,42 @@ theorem mem_kelleyProd {p : TopCat.toCompactlyGenerated.{u, max uX uY}.obj (TopC
     p ∈ kelleyProd.{u} C D ↔ p.1 ∈ C ∧ p.2 ∈ D :=
   Iff.rfl
 
+omit [T2Space X] in
+/-- The diagonal `x ↦ (x, x)` of a subset `C` of `X`, as a map into the product `C ×ˢ C` in the
+compactly generated product `k(X × X)` (`TauCeti.kelleyProd`). It is continuous for the finer
+topology of `k(X × X)` because `C` is compactly generated, as every Hausdorff CW complex is.
+
+For a CW complex `C`, the product carries the product CW structure `TauCeti.cwComplexKelleyProd`,
+and the diagonal is in general not cellular: it carries an open `n`-cell `e` with `n ≥ 1` into the
+open `2n`-cell `e × e`, which does not meet the `n`-skeleton. By the cellular approximation theorem
+`TauCeti.exists_isCellular_homotopic`, applied to `TopCat.ofHom (kelleyProdDiag C)`, it is
+homotopic to a cellular map `D`, which respects the product-cell filtration
+(`TauCeti.IsCellular.mapsTo_iUnion_kelleyProd_skeleton`). -/
+def kelleyProdDiag (C : Set X) [UCompactlyGeneratedSpace.{u} C] : C(C, kelleyProd.{u} C C) where
+  toFun x := ⟨((x : X), (x : X)), mem_kelleyProd.2 ⟨x.property, x.property⟩⟩
+  continuous_toFun := by
+    -- The carrier of `k(X × X)` is `X × X` with the topology `compactlyGenerated (X × X)`.
+    have h : Continuous[_, TopologicalSpace.compactlyGenerated.{u} (X × X)]
+        fun x : C ↦ ((x : X), (x : X)) :=
+      TopologicalSpace.continuous_to_compactlyGenerated_of_uCompactlyGeneratedSpace.{u}
+        (by fun_prop)
+    exact continuous_induced_rng.2 h
+
+omit [T2Space X] in
+/-- The diagonal sends `x` to `(x, x)`. -/
+@[simp]
+theorem coe_kelleyProdDiag_apply (C : Set X) [UCompactlyGeneratedSpace.{u} C] (x : C) :
+    (kelleyProdDiag.{u} C x).val = ((x : X), (x : X)) :=
+  (rfl)
+
+omit [CWComplex C] [CWComplex D] [T2Space X] [T2Space Y] in
+/-- The inclusion of `TauCeti.kelleyProd C D` into `X × Y` is continuous for the product topology,
+which is coarser than the topology of `k(X × Y)`. -/
+theorem continuous_subtypeVal_kelleyProd :
+    Continuous (X := kelleyProd.{u} C D) (Y := X × Y) Subtype.val :=
+  -- The carrier of `k(X × Y)` is `X × Y` with the topology `compactlyGenerated (X × Y)`.
+  continuous_le_rng (TopologicalSpace.compactlyGenerated_le.{u} (X × Y)) continuous_induced_dom
+
 /-- **The Kelley product of two CW complexes** (Hatcher, Theorem A.6). For CW complexes `C` in a
 Hausdorff space `X` and `D` in a Hausdorff space `Y`, the product `C ×ˢ D` in the compactly
 generated product `k(X × Y)` (`TauCeti.kelleyProd`) is a CW complex whose `n`-cells are the pairs of
@@ -223,6 +276,22 @@ theorem cellFrontier_cellKelleyProdEquiv_symm :
   exact cellFrontier_prodCellMap c
 
 omit c in
+/-- The open cell of a cell of the Kelley product is the product of the open cells of its factors,
+read through `TauCeti.cellKelleyProdEquiv`. -/
+theorem openCell_kelleyProd (c : cell (kelleyProd.{u} C D) n) :
+    openCell n c = kelleyProd.{u} (openCell _ (cellKelleyProdEquiv.{u} n c).2.1)
+      (openCell _ (cellKelleyProdEquiv.{u} n c).2.2) := by
+  rw [← openCell_cellKelleyProdEquiv_symm, Equiv.symm_apply_apply]
+
+omit c in
+/-- The closed cell of a cell of the Kelley product is the product of the closed cells of its
+factors, read through `TauCeti.cellKelleyProdEquiv`. -/
+theorem closedCell_kelleyProd (c : cell (kelleyProd.{u} C D) n) :
+    closedCell n c = kelleyProd.{u} (closedCell _ (cellKelleyProdEquiv.{u} n c).2.1)
+      (closedCell _ (cellKelleyProdEquiv.{u} n c).2.2) := by
+  rw [← closedCell_cellKelleyProdEquiv_symm, Equiv.symm_apply_apply]
+
+omit c in
 /-- The skeleta of the Kelley product are the product-cell skeleta: a point lies in the
 `(< n)`-skeleton of `C ×ˢ D` iff it lies in `skeleton C p ×ˢ skeleton D q` for some `p + q < n`. -/
 theorem skeletonLT_cwComplexKelleyProd (n : ℕ∞) :
@@ -244,6 +313,49 @@ theorem skeleton_cwComplexKelleyProd (m : ℕ∞) :
       ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) ≤ m),
         kelleyProd.{u} (skeleton C p : Set X) (skeleton D q : Set Y) := by
   simp_rw [skeleton, skeletonLT_cwComplexKelleyProd, ENat.natCast_lt_add_one_iff]
+
+end TauCeti
+
+namespace TauCeti
+
+open Set Topology.RelCWComplex
+
+variable {X : Type w} [TopologicalSpace X] [T2Space X]
+
+/-- **A cellular map into a Kelley product respects the product-cell filtration.** Let `g` be a
+cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of two CW complexes,
+with its product CW structure. Then `g` sends the `(< n)`-skeleton of `C` into the union of the
+products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q < n`. -/
+theorem IsCellular.mapsTo_iUnion_kelleyProd_skeletonLT {D C : Set X} [RelCWComplex C D]
+    {Y Z : Type w} [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y}
+    {C₂ : Set Z} [CWComplex C₁] [CWComplex C₂] {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
+    (hg : IsCellular C (kelleyProd.{u} C₁ C₂) g) (n : ℕ) :
+    MapsTo g {x : C | (x : X) ∈ skeletonLT C n}
+      {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q < n),
+        kelleyProd.{u} (skeleton C₁ p : Set Y) (skeleton C₂ q : Set Z)} := by
+  intro x hx
+  have h : (g x).val ∈ (skeletonLT (kelleyProd.{u} C₁ C₂) n : Set _) := hg n hx
+  rw [skeletonLT_cwComplexKelleyProd] at h
+  simp only [Nat.cast_lt] at h
+  exact h
+
+/-- **A cellular map into a Kelley product respects the product-cell filtration**, `m`-skeleton
+form. Let `g` be a cellular map from a relative CW complex `C` to the Kelley product `k(C₁ × C₂)` of
+two CW complexes, with its product CW structure. Then `g` sends the `m`-skeleton of `C` into the
+union of the products `skeleton C₁ p ×ˢ skeleton C₂ q` with `p + q ≤ m`. -/
+theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton {D C : Set X} [RelCWComplex C D]
+    {Y Z : Type w} [TopologicalSpace Y] [T2Space Y] [TopologicalSpace Z] [T2Space Z] {C₁ : Set Y}
+    {C₂ : Set Z} [CWComplex C₁] [CWComplex C₂]
+    {g : TopCat.of C ⟶ TopCat.of (kelleyProd.{u} C₁ C₂)}
+    (hg : IsCellular C (kelleyProd.{u} C₁ C₂) g) (m : ℕ) :
+    MapsTo g {x : C | (x : X) ∈ skeleton C m}
+      {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q ≤ m),
+        kelleyProd.{u} (skeleton C₁ p : Set Y) (skeleton C₂ q : Set Z)} := by
+  intro x hx
+  have h : (g x).val ∈ (skeleton (kelleyProd.{u} C₁ C₂) m : Set _) := hg.mapsTo_skeleton m hx
+  rw [skeleton_cwComplexKelleyProd] at h
+  simp only [Nat.cast_le] at h
+  exact h
 
 end TauCeti
 

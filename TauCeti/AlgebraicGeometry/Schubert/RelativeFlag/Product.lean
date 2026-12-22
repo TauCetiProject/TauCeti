@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Product
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Pi
 
 /-!
 # The flag bundle in the product of relative Grassmannians
@@ -83,32 +84,11 @@ theorem grassmannianProductι_grassmannianProductπ (i : Fin n) :
 of `Γ(E, U)`, with no incidence conditions imposed. -/
 theorem isPullback_grassmannianProductι_fromSpec :
     IsPullback (flagGrassmannianProduct Γ(X, U.val) Γ(E, U.val) q).hom
-      (E.grassmannianProductι q U) U.property.fromSpec (E.grassmannianProduct q).hom := by
-  refine IsPullback.mk' (E.grassmannianProductι_hom q U).symm ?_ ?_
-  · intro T a b h hι
-    let P := flagGrassmannianProduct Γ(X, U.val) Γ(E, U.val) q
-    let T' := Over.mk (b ≫ P.hom)
-    let a' : T' ⟶ P := Over.homMk a h
-    let b' : T' ⟶ P := Over.homMk b rfl
-    have he : a' = b' := by
-      apply flagGrassmannianProduct_hom_ext
-      intro i
-      apply (cancel_mono (E.grassmannianι (q i) U)).mp
-      simpa only [a', b', Over.homMk_left, Category.assoc,
-        grassmannianProductι_grassmannianProductπ] using
-          congrArg (· ≫ E.grassmannianProductπ q i) hι
-    simpa only [a', b', Over.homMk_left] using congrArg Over.Hom.left he
-  · intro T p g h
-    have H (i : Fin n) := E.isPullback_grassmannianι_fromSpec (q i) U
-    let f := fun i ↦ (H i).lift p (g ≫ E.grassmannianProductπ q i) (by simpa using h)
-    let l := flagGrassmannianProductLift Γ(X, U.val) Γ(E, U.val) q (X := Over.mk p)
-      f (fun i ↦ (H i).lift_fst _ _ _)
-    refine ⟨l.left, Over.w l, grassmannianProduct_hom_ext ?_ ?_⟩
-    · rw [Category.assoc, grassmannianProductι_hom, Over.w_assoc]
-      exact h
-    · intro i
-      simp only [l, f, Category.assoc, grassmannianProductι_grassmannianProductπ,
-        flagGrassmannianProductLift_π_assoc, IsPullback.lift_snd]
+      (E.grassmannianProductι q U) U.property.fromSpec (E.grassmannianProduct q).hom :=
+  .of_isLimit_fan_over (E.grassmannianProductIsLimit q)
+    (flagGrassmannianProductIsLimit Γ(X, U.val) Γ(E, U.val) q)
+    (fun i ↦ E.isPullback_grassmannianι_fromSpec (q i) U) (E.grassmannianProductι_hom q U)
+    (E.grassmannianProductι_grassmannianProductπ q U)
 
 /-- The inclusion of the part over an affine open is an open immersion. -/
 instance isOpenImmersion_grassmannianProductι :

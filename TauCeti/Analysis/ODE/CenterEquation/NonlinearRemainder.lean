@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.CenterEquation.WeightedSpace
+public import TauCeti.Analysis.ODE.CenterEquation.LpSection
 
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
@@ -29,10 +29,13 @@ remainder on test functions, in the two weighted `L^q` norms that define `L_u`:
 
 `‖σ^{1/2} (N(ξ₁) - N(ξ₂))‖_{L^q} + ‖σ P (N(ξ₁) - N(ξ₂))‖_{L^q} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
 
-for the test functions `ξ₁, ξ₂` in a ball of `W_u`, which form a dense subset of that ball. This
-file does not show that `s ↦ N s (ξ s)` lies in `L_u`, nor extend `N` to a map on a ball of `W_u`,
-as a quadratic correction argument (`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic`)
-requires; the estimate here is the analytic input for that extension.
+for the test functions `ξ₁, ξ₂` in a ball of `W_u`, which form a dense subset of that ball. When
+`N s 0 = 0`, `q < ∞` and `E` is complete, the remainder `s ↦ N s (ξ s)` of such a test function is
+an element of `L_u`, and the estimate is a quadratic estimate for the remainder as a map from these
+test functions into `L_u`.
+This file does not extend `N` to a map on the whole ball of `W_u`, as a quadratic correction
+argument (`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic`) requires; the estimate here
+is the analytic input for that extension.
 
 The weights make this a genuine estimate. The weight of `L_u` on the longitudinal component is `σ`,
 which grows like `s²` along a degenerate tail, while `W_u` only controls `σ^{1/2} ξ`. A quadratic
@@ -62,6 +65,13 @@ term supplies the missing factor `σ^{1/2}`: `W_u` controls `σ^{1/2} ξ` unifor
   (`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_remainder_sub_le`),
   by the quadratic mean value inequality
   (`Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`).
+* **The remainder in `L_u`.** If moreover `N s 0 = 0`, the quadratic estimate against `0` puts
+  `σ^{1/2} N(ξ)` and `σ P N(ξ)` in `L^q`
+  (`TauCeti.DegenerateEndWeight.memLp_sqrt_weight_smul_apply`,
+  `TauCeti.DegenerateEndWeight.memLp_weight_smul_proj_apply`). So for `q < ∞` and `E` complete,
+  `N(ξ)` is an element of `L_u` (`TauCeti.DegenerateEndWeight.ofMemLp`), and
+  `‖N(ξ₁) - N(ξ₂)‖_{L_u} ≤ (L' / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`
+  (`TauCeti.DegenerateEndWeight.norm_ofMemLp_apply_sub_ofMemLp_apply_le`).
 
 The model is that of `TauCeti.Analysis.ODE.CenterEquation.WeightedSpace`: sections are maps from
 the line into a fixed space `E`, and the remainder acts on values, so it is measured by the two
@@ -211,9 +221,7 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le {σ₀ M K : �
     w.contDiff_sqrt_weight.continuous.aestronglyMeasurable
   have hm₁ : AEStronglyMeasurable (fun s ↦ √(w.weight s) • g s) volume := hsq.smul hg
   have hm₂ : AEStronglyMeasurable (fun s ↦ w.weight s • w.proj s (g s)) volume :=
-    w.contDiff_weight.continuous.aestronglyMeasurable.smul <| by
-      simpa using (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).aestronglyMeasurable_comp₂
-        w.contDiff_proj.continuous.aestronglyMeasurable hg
+    w.aestronglyMeasurable_weight_smul_proj hg
   have hη := w.eLpNorm_sqrt_weight_smul_le q η
   have hc₁ : 0 ≤ K * (√σ₀)⁻¹ * (W₁ + W₂) := by positivity
   have hc₂ : 0 ≤ K * M * (W₁ + W₂) := by positivity
@@ -231,6 +239,23 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le {σ₀ M K : �
         ring_nf
 
 /-! ### The quadratic remainder -/
+
+/-- A test function in the ball of radius `σ₀^{1/2} r` of `W_u` takes values in the ball of
+radius `r`. -/
+private theorem norm_apply_le_of_norm_toWeightedSobolev_le {σ₀ r : ℝ} (hσ₀ : 0 < σ₀)
+    (hσ : ∀ s, σ₀ ≤ w.weight s) {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) (s : ℝ) :
+    ‖ξ s‖ ≤ r :=
+  (w.norm_le_inv_sqrt_mul_norm_toWeightedSobolev q hσ₀ hσ ξ s).trans <| by
+    rwa [inv_mul_le_iff₀ (Real.sqrt_pos.2 hσ₀)]
+
+/-- For `N` jointly continuous on `ℝ × closedBall 0 r` and a test function `ξ` in the ball of
+radius `σ₀^{1/2} r` of `W_u`, the section `s ↦ N s (ξ s)` is continuous. -/
+private theorem continuous_apply_apply {σ₀ r : ℝ} (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s)
+    {N : ℝ → E → E} (hNc : ContinuousOn (Function.uncurry N) (univ ×ˢ closedBall 0 r)) {ξ : 𝓓ℝ}
+    (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) : Continuous fun s ↦ N s (ξ s) :=
+  hNc.comp_continuous (continuous_id.prodMk ξ.continuous) fun s ↦
+    ⟨mem_univ _,
+      mem_closedBall_zero_iff.2 (w.norm_apply_le_of_norm_toWeightedSobolev_le q hσ₀ hσ hξ s)⟩
 
 /-- **The quadratic remainder estimate on test functions of `W_u`, in the weighted norms of
 `L_u`.** Let the weight be at least `σ₀ > 0`
@@ -251,19 +276,12 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le {σ₀ M L 
       ENNReal.ofReal (L * ((√σ₀)⁻¹ + M) / 2 *
         (‖w.toWeightedSobolev q ξ₁‖ + ‖w.toWeightedSobolev q ξ₂‖) *
           ‖w.toWeightedSobolev q (ξ₁ - ξ₂)‖) := by
-  have hσ₀' : 0 < √σ₀ := Real.sqrt_pos.2 hσ₀
-  -- Test functions in the ball of radius `σ₀^{1/2} r` of `W_u` take values in the ball of
-  -- radius `r`.
-  have hr {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) (s : ℝ) : ‖ξ s‖ ≤ r :=
-    (w.norm_le_inv_sqrt_mul_norm_toWeightedSobolev q hσ₀ hσ ξ s).trans <| by
-      rwa [inv_mul_le_iff₀ hσ₀']
-  have hcont {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :
-      Continuous fun s ↦ N s (ξ s) :=
-    hNc.comp_continuous (continuous_id.prodMk ξ.continuous)
-      fun s ↦ ⟨mem_univ _, mem_closedBall_zero_iff.2 (hr hξ s)⟩
+  have hr {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :=
+    w.norm_apply_le_of_norm_toWeightedSobolev_le q hσ₀ hσ hξ
   have h := w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_le q hσ₀ hσ hP
-    ((hcont hξ₁).sub (hcont hξ₂)).aestronglyMeasurable (ξ₁ := ξ₁) (ξ₂ := ξ₂) (η := ξ₁ - ξ₂)
-    (K := L / 2) fun s ↦ by
+    ((w.continuous_apply_apply q hσ₀ hσ hNc hξ₁).sub
+      (w.continuous_apply_apply q hσ₀ hσ hNc hξ₂)).aestronglyMeasurable (ξ₁ := ξ₁) (ξ₂ := ξ₂)
+    (η := ξ₁ - ξ₂) (K := L / 2) fun s ↦ by
       simpa using hN s (ξ₁ s) (ξ₂ s) (hr hξ₁ s) (hr hξ₂ s)
   refine h.trans_eq (congrArg ENNReal.ofReal ?_)
   ring
@@ -329,6 +347,93 @@ theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_remainder_sub_le {
           rw [map_sub]; congr 1; abel
       _ ≤ L / 2 * (‖y‖ + ‖x‖) * ‖x - y‖ := key
       _ = L / 2 * (‖x‖ + ‖y‖) * ‖x - y‖ := by rw [add_comm ‖y‖]
+
+/-! ### The remainder as a map into `L_u` -/
+
+section Target
+
+variable {σ₀ M L r : ℝ} (hσ₀ : 0 < σ₀) (hσ : ∀ s, σ₀ ≤ w.weight s) (hP : ∀ s, ‖w.proj s‖ ≤ M)
+  {N : ℝ → E → E} (hNc : ContinuousOn (Function.uncurry N) (univ ×ˢ closedBall 0 r))
+  (hN : ∀ s x y, ‖x‖ ≤ r → ‖y‖ ≤ r → ‖N s x - N s y‖ ≤ L / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
+  (hN0 : ∀ s, N s 0 = 0)
+include hσ₀ hσ hP hNc hN hN0
+
+/-- The weighted `L^q` expression of the norm of `L_u` is finite on the remainder `N s (ξ s)` of a
+test function `ξ` in the ball of radius `σ₀^{1/2} r` of `W_u`, when `N s 0 = 0`: this is the
+quadratic estimate against `0`. -/
+private theorem eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_apply_ne_top {ξ : 𝓓ℝ}
+    (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :
+    eLpNorm (fun s ↦ √(w.weight s) • N s (ξ s)) q volume +
+      eLpNorm (fun s ↦ w.weight s • w.proj s (N s (ξ s))) q volume ≠ ⊤ := by
+  have h0 : ‖w.toWeightedSobolev q 0‖ ≤ √σ₀ * r := by
+    rw [map_zero, norm_zero]
+    exact (norm_nonneg _).trans hξ
+  have h := w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le q hσ₀ hσ hP hNc hN hξ h0
+  simp only [FunLike.coe_zero, Pi.zero_apply, hN0, sub_zero] at h
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
+
+/-- **The remainder weighted by `σ^{1/2}` lies in `L^q`.** Under the hypotheses of
+`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le`, if
+moreover `N s 0 = 0`, then `σ^{1/2} N(ξ)` lies in `L^q` for every test function `ξ` in the ball of
+radius `σ₀^{1/2} r` of `W_u`. -/
+theorem memLp_sqrt_weight_smul_apply {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :
+    MemLp (fun s ↦ √(w.weight s) • N s (ξ s)) q volume :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 <| lt_top_iff_ne_top.2
+    (ENNReal.add_ne_top.1 (w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_apply_ne_top q
+      hσ₀ hσ hP hNc hN hN0 hξ)).1
+
+/-- **The longitudinal component of the remainder lies in `L^q`.** Under the hypotheses of
+`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le`, if
+moreover `N s 0 = 0`, then `σ P N(ξ)` lies in `L^q` for every test function `ξ` in the ball of
+radius `σ₀^{1/2} r` of `W_u`. -/
+theorem memLp_weight_smul_proj_apply {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :
+    MemLp (fun s ↦ w.weight s • w.proj s (N s (ξ s))) q volume :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 <| lt_top_iff_ne_top.2
+    (ENNReal.add_ne_top.1 (w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_apply_ne_top q
+      hσ₀ hσ hP hNc hN hN0 hξ)).2
+
+/-- **The remainder is quadratic as a map into `L_u`.** Let `E` be complete and `q < ∞`. Under the
+hypotheses of
+`TauCeti.DegenerateEndWeight.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le`, if
+moreover `N s 0 = 0`, then the remainders `N(ξ₁)` and `N(ξ₂)` of test functions `ξ₁, ξ₂` in the
+ball of radius `σ₀^{1/2} r` of `W_u` are elements of `L_u`
+(`TauCeti.DegenerateEndWeight.ofMemLp`), and
+`‖N(ξ₁) - N(ξ₂)‖_{L_u} ≤ (L (σ₀^{-1/2} + M) / 2) (‖ξ₁‖_{W_u} + ‖ξ₂‖_{W_u}) ‖ξ₁ - ξ₂‖_{W_u}`. -/
+theorem norm_ofMemLp_apply_sub_ofMemLp_apply_le [CompleteSpace E] (hq : q ≠ ⊤) {ξ₁ ξ₂ : 𝓓ℝ}
+    (hξ₁ : ‖w.toWeightedSobolev q ξ₁‖ ≤ √σ₀ * r) (hξ₂ : ‖w.toWeightedSobolev q ξ₂‖ ≤ √σ₀ * r) :
+    ‖w.ofMemLp q hq (w.memLp_sqrt_weight_smul_apply q hσ₀ hσ hP hNc hN hN0 hξ₁)
+        (w.memLp_weight_smul_proj_apply q hσ₀ hσ hP hNc hN hN0 hξ₁) -
+      w.ofMemLp q hq (w.memLp_sqrt_weight_smul_apply q hσ₀ hσ hP hNc hN hN0 hξ₂)
+        (w.memLp_weight_smul_proj_apply q hσ₀ hσ hP hNc hN hN0 hξ₂)‖ ≤
+      L * ((√σ₀)⁻¹ + M) / 2 * (‖w.toWeightedSobolev q ξ₁‖ + ‖w.toWeightedSobolev q ξ₂‖) *
+        ‖w.toWeightedSobolev q (ξ₁ - ξ₂)‖ := by
+  have h := w.eLpNorm_sqrt_weight_smul_add_eLpNorm_weight_smul_proj_sub_le q hσ₀ hσ hP hNc hN hξ₁
+    hξ₂
+  rw [norm_ofMemLp_sub, ← ENNReal.toReal_add (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (le_add_right le_rfl |>.trans h)) (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+    (le_add_left le_rfl |>.trans h))]
+  refine (ENNReal.toReal_mono ENNReal.ofReal_ne_top h).trans_eq (ENNReal.toReal_ofReal ?_)
+  -- The bound is nonnegative: it vanishes if `ξ₁ = ξ₂`, and otherwise `L ≥ 0`.
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hP 0)
+  by_cases h₁₂ : ξ₁ = ξ₂
+  · simp [h₁₂]
+  obtain ⟨s, hs⟩ : ∃ s, ξ₁ s ≠ ξ₂ s := by
+    by_contra! h'
+    exact h₁₂ (TestFunction.ext h')
+  have hr {ξ : 𝓓ℝ} (hξ : ‖w.toWeightedSobolev q ξ‖ ≤ √σ₀ * r) :=
+    w.norm_apply_le_of_norm_toWeightedSobolev_le q hσ₀ hσ hξ s
+  have hpos : 0 < (‖ξ₁ s‖ + ‖ξ₂ s‖) * ‖ξ₁ s - ξ₂ s‖ := by
+    have h₁ : 0 < ‖ξ₁ s - ξ₂ s‖ := norm_pos_iff.2 (sub_ne_zero.2 hs)
+    have h₂ : 0 < ‖ξ₁ s‖ + ‖ξ₂ s‖ := lt_of_lt_of_le h₁ (norm_sub_le _ _)
+    positivity
+  have hL : 0 ≤ L := by
+    have h' := (norm_nonneg _).trans (hN s (ξ₁ s) (ξ₂ s) (hr hξ₁) (hr hξ₂))
+    rw [mul_assoc] at h'
+    have := nonneg_of_mul_nonneg_left h' hpos
+    linarith
+  positivity
+
+end Target
 
 end DegenerateEndWeight
 

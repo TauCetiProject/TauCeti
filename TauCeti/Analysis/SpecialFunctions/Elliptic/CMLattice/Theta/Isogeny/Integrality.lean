@@ -26,6 +26,8 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 * `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring`: if `L'` is also
   a CM lattice (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, rescaling `y'` lies in
   `𝒪⟦y⟧`.
+* `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder`:
+  rescaling `y` by a multiplier of `L` lies in `𝒪⟦y⟧`.
 * `PeriodPair.IsCMLattice.norm_map_le_one_of_smul_le`: if `L'` is also a CM lattice
   (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, then `‖ι a‖ ≤ 1`.
 
@@ -152,6 +154,19 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
     (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
+
+/-- For a multiplier `α` of a CM lattice `L` (squarefree `d ≡ 7 mod 8`), the rescaled series of `y`
+lies in `𝒪⟦y⟧`: this is the pullback of `y` from `L` to itself. -/
+theorem rescale_map_taylorSeries_translatedY_mem_substSubring_of_mem_leftOrder
+    (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d) (ι : ℂ →+* K) {α : ℂ}
+    (hα : α ∈ L.lattice.leftOrder) :
+    ((taylorSeries (L.translatedY t a₁) 0).map ι).rescale (ι α) ∈
+      substSubring (Subring.unitClosedBall K) ((taylorSeries (L.translatedY t a₁) 0).map ι)
+        (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
+          ι).constantCoeff_y := by
+  refine h.rescale_map_taylorSeries_translatedY_mem_substSubring h hd hsq ι fun _ hx ↦ ?_
+  obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+  exact Submodule.mem_leftOrder_iff.1 hα l hl
 
 /-- **Isogeny multipliers between CM lattices are integral.** If `L` and `L'` are CM lattices for
 squarefree `d ≡ 7 mod 8` and `a • L.lattice ≤ L'.lattice`, then `‖ι a‖ ≤ 1` for every ring
