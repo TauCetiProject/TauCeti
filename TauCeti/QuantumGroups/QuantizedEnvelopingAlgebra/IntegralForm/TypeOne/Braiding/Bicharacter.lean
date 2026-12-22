@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
+public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
@@ -181,21 +181,16 @@ def ofRoot (s : kˣ) (L : ℤ) (hs : s ^ L = laurentParameterUnit k) (B : X →+
     (hl : ∀ i μ, B (D.root i) μ = L * D.pairing μ (D.simpleTorus i))
     (hr : ∀ i μ, B μ (D.root i) = L * D.pairing μ (D.simpleTorus i)) :
     BraidingBicharacter D k where
-  toBichar :=
-    { toFun := fun μ =>
-        { toFun := fun ν => s ^ B μ ν
-          map_zero_eq_one' := by simp
-          map_add_eq_mul' := fun ν ν' => by rw [map_add, zpow_add] }
-      map_zero_eq_one' := by ext; simp
-      map_add_eq_mul' := fun μ μ' => by ext; simp [zpow_add] }
-  map_root_left i μ := (congrArg (s ^ ·) (hl i μ)).trans (by rw [zpow_mul, hs])
-  map_root_right i μ := (congrArg (s ^ ·) (hr i μ)).trans (by rw [zpow_mul, hs])
+  toBichar := AddChar.zpowBichar B (toUnits s)
+  map_root_left i μ := by simp [hl, zpow_mul, hs]
+  map_root_right i μ := by simp [hr, zpow_mul, hs]
 
 @[simp]
 theorem ofRoot_apply (s : kˣ) (L : ℤ) (hs : s ^ L = laurentParameterUnit k) (B : X →+ X →+ ℤ)
     (hl : ∀ i μ, B (D.root i) μ = L * D.pairing μ (D.simpleTorus i))
     (hr : ∀ i μ, B μ (D.root i) = L * D.pairing μ (D.simpleTorus i)) (μ ν : X) :
-    ofRoot s L hs B hl hr μ ν = s ^ B μ ν := (rfl)
+    ofRoot s L hs B hl hr μ ν = s ^ B μ ν :=
+  (AddChar.zpowBichar_apply B (toUnits s) μ ν).trans (by simp)
 
 end BraidingBicharacter
 
