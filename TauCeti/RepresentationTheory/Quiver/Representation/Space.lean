@@ -42,7 +42,9 @@ representations of `Q` with underlying spaces `V`, and the nilpotent representat
   finite-dimensional `V` of dimension vector `ν`, `dim G_V − dim E_V = ⟨ν, ν⟩`, the Euler form.
 * `TauCeti.RepresentationSpace.mem_orbit_iff_nonempty_iso`: two points lie in the same
   `G_V`-orbit exactly when the representations they define are isomorphic.
-* `TauCeti.RepresentationSpace.smul_mem_nilpotentLocus_iff`: the nilpotent locus is `G_V`-stable.
+* `TauCeti.RepresentationSpace.smul_mem_nilpotentLocus_iff`: the nilpotent locus is `G_V`-stable;
+  `TauCeti.RepresentationSpace.smul_mem_nilpotentLocus`: it is a cone, since the path action is
+  homogeneous (`TauCeti.RepresentationSpace.pathMap_smul'`).
 * `TauCeti.RepresentationSpace.mem_nilpotentLocus_iff_forall_length_eq`: over a field, with
   finitely many vertices and `n = Σᵢ dim V i`, a point is nilpotent exactly when every path of
   length `n` acts by zero. Each map `x ↦ x.pathMap p` composes `n` coordinates of `x`, so these
@@ -177,21 +179,9 @@ variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 
 /-- An isomorphism `φ : V ≃ W` of vertex families induces an isomorphism of representation
 spaces, `x ↦ (e ↦ φ b ∘ x e ∘ (φ a)⁻¹)` for an arrow `e : a ⟶ b`. -/
-def congr (φ : ∀ i, V i ≃ₗ[k] W i) : RepresentationSpace k V ≃ₗ[k] RepresentationSpace k W where
-  toFun x a b e := (φ a).arrowCongr (φ b) (x a b e)
-  invFun y a b e := (φ a).symm.arrowCongr (φ b).symm (y a b e)
-  map_add' x y := by
-    ext a b e v
-    exact map_add (φ b) _ _
-  map_smul' c x := by
-    ext a b e v
-    exact map_smul (φ b) _ _
-  left_inv x := by
-    ext a b e v
-    simp
-  right_inv y := by
-    ext a b e v
-    simp
+def congr (φ : ∀ i, V i ≃ₗ[k] W i) : RepresentationSpace k V ≃ₗ[k] RepresentationSpace k W :=
+  LinearEquiv.piCongrRight fun a ↦ LinearEquiv.piCongrRight fun b ↦
+    LinearEquiv.piCongrRight fun _ ↦ (φ a).arrowCongr (φ b)
 
 @[simp]
 theorem congr_apply (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k V) {a b : Q}
@@ -207,11 +197,12 @@ theorem congr_refl : congr (fun i ↦ LinearEquiv.refl k (V i)) = LinearEquiv.re
   ext x a b e v
   rfl
 
-/-- Transport along a composite of isomorphisms of vertex families is the composite of the
-transports. -/
+/-- The composite of two transports is the transport along the composite of the isomorphisms of
+vertex families. -/
+@[simp]
 theorem congr_trans {X : Q → Type t''} [∀ i, AddCommGroup (X i)] [∀ i, Module k (X i)]
     (φ : ∀ i, V i ≃ₗ[k] W i) (ψ : ∀ i, W i ≃ₗ[k] X i) :
-    congr (fun i ↦ (φ i).trans (ψ i)) = (congr φ).trans (congr ψ) := by
+    (congr φ).trans (congr ψ) = congr fun i ↦ (φ i).trans (ψ i) := by
   ext x a b e v
   rfl
 
@@ -260,6 +251,17 @@ theorem pathMap_comp (x : RepresentationSpace k V) {a b c : Q} (p : Quiver.Path 
   induction q with
   | nil => rfl
   | cons q e ih => simp [Quiver.Path.comp_cons, ih, LinearMap.comp_assoc]
+
+/-- Along a path, the action of the scalar multiple `c • x` is `c ^ p.length` times that of `x`:
+the path action is homogeneous of degree the length of the path. -/
+@[simp]
+theorem pathMap_smul' (c : k) (x : RepresentationSpace k V) {a b : Q} (p : Quiver.Path a b) :
+    (c • x).pathMap p = c ^ p.length • x.pathMap p := by
+  induction p with
+  | nil => simp
+  | cons p e ih =>
+    rw [pathMap_cons, pathMap_cons, ih, smul_apply', LinearMap.smul_comp, LinearMap.comp_smul,
+      smul_smul, Quiver.Path.length_cons, pow_succ']
 
 variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 
@@ -477,6 +479,19 @@ theorem mem_nilpotentLocus_iff {x : RepresentationSpace k V} :
     x ∈ nilpotentLocus k V ↔
       ∃ N : ℕ, ∀ (a b : Q) (p : Quiver.Path a b), N ≤ p.length → x.pathMap p = 0 :=
   Iff.rfl
+
+/-- The zero representation is nilpotent: every path of positive length acts by zero. -/
+@[simp]
+theorem zero_mem_nilpotentLocus : (0 : RepresentationSpace k V) ∈ nilpotentLocus k V := by
+  refine ⟨1, fun a b p hp ↦ ?_⟩
+  rw [← zero_smul k (0 : RepresentationSpace k V), pathMap_smul',
+    zero_pow (Nat.one_le_iff_ne_zero.1 hp), zero_smul]
+
+/-- **The nilpotent locus is a cone**: it is stable under scalar multiplication. -/
+theorem smul_mem_nilpotentLocus (c : k) {x : RepresentationSpace k V}
+    (hx : x ∈ nilpotentLocus k V) : c • x ∈ nilpotentLocus k V := by
+  obtain ⟨N, hN⟩ := hx
+  exact ⟨N, fun a b p hp ↦ by rw [pathMap_smul', hN a b p hp, smul_zero]⟩
 
 section Congr
 
