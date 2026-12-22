@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Derivative
+public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.HahnSeries.Addition
@@ -46,6 +47,8 @@ polynomials.
 
 * `LaurentPolynomial.toLaurentSeries_T`: `Tⁿ` is sent to `Xⁿ`, for every integer `n`.
 * `LaurentPolynomial.coeff_toLaurentSeries`: the inclusion preserves coefficients.
+* `LaurentPolynomial.mapRingHom_toLaurentSeries`: the inclusion commutes with maps of coefficient
+  rings.
 * `LaurentPolynomial.toLaurentSeries_injective`: the inclusion is injective.
 * `LaurentPolynomial.toLaurentSeries_toLaurent`: the polynomial embedding commutes with the
   inclusions into Laurent polynomials and power series.
@@ -133,6 +136,15 @@ theorem coeff_toLaurentSeries (p : R[T;T⁻¹]) (n : ℤ) :
     rw [map_mul, toLaurentSeries_T, toLaurentSeries_C, ← single_eq_C_mul_T]
     simp [-single_eq_C_mul_T, HahnSeries.C_apply, HahnSeries.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+
+/-- The inclusion of Laurent polynomials into Laurent series commutes with maps of coefficient
+rings. -/
+@[simp]
+theorem mapRingHom_toLaurentSeries {S : Type*} [Semiring S] (f : R →+* S) (p : R[T;T⁻¹]) :
+    HahnSeries.mapRingHom f (toLaurentSeries p) =
+      toLaurentSeries (AddMonoidAlgebra.mapRingHom ℤ f p) := by
+  ext n
+  simp only [HahnSeries.coeff_mapRingHom, coeff_toLaurentSeries, AddMonoidAlgebra.coeff_mapRingHom]
 
 /-- The inclusion of Laurent polynomials into Laurent series is injective. -/
 theorem toLaurentSeries_injective : Function.Injective (toLaurentSeries (R := R)) :=

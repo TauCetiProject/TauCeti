@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.LaurentSeries.Basic
+public import TauCeti.RingTheory.LaurentSeries.BaseChange
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.Patching.Lattice
 public import TauCeti.RingTheory.Patching.Polynomial
@@ -28,6 +29,9 @@ from the finite projective `R[X]`-lattices in `R[T;T⁻¹]^ι` to the finite pro
 `R` with a trivialization off the zero section, so an `R`-point of the loop Grassmannian is such a
 bundle.
 
+The bijection and its inverse commute with arbitrary extension of the coefficient ring,
+including nonflat maps.
+
 This is the Beauville–Laszlo theorem for lattices along a glueing pair,
 `TauCeti.GlueingPair.latticeEquiv`, applied to the glueing pair `(R[X] → R⟦X⟧, X)`
 (`TauCeti.glueingPair_powerSeries_X`), whose localizations away from `X` are `R[T;T⁻¹]` and `R⸨X⸩`.
@@ -43,7 +47,8 @@ field `F` and for `ι = Fin 1`, the lattices on both sides are exactly the diago
 
 The Laurent series carry Mathlib's `R⟦X⟧`-algebra structure, which makes `R⸨X⸩` the localization of
 `R⟦X⟧` away from `X`, and the `R[T;T⁻¹]`-algebra structure of
-`LaurentPolynomial.toLaurentSeries`.
+`LaurentPolynomial.toLaurentSeries`. Between coefficient rings we use the coefficientwise
+algebra structures on polynomials and series, with no flatness condition on the scalar map.
 
 ## Main declarations
 
@@ -51,6 +56,9 @@ The Laurent series carry Mathlib's `R⟦X⟧`-algebra structure, which makes `R�
   lattices over `R⟦X⟧` is a bijection.
 * `TauCeti.ProjectiveLattice.mem_beauvilleLaszloEquiv_symm_apply`: the inverse is the intersection
   with `R[T;T⁻¹]^ι`.
+* `TauCeti.ProjectiveLattice.beauvilleLaszloEquiv_baseChange` and
+  `TauCeti.ProjectiveLattice.beauvilleLaszloEquiv_symm_baseChange`: naturality under coefficient
+  extension.
 * `TauCeti.ProjectiveLattice.beauvilleLaszloEquiv_standard`,
   `TauCeti.ProjectiveLattice.beauvilleLaszloEquiv_diagonal`,
   `TauCeti.ProjectiveLattice.beauvilleLaszloEquiv_GL_smul`: compatibility with the standard
@@ -127,6 +135,62 @@ theorem beauvilleLaszloEquiv_symm_standard :
   (glueingPair_powerSeries_X R).latticeEquiv_symm_standard _ _ ι
 
 end Equiv
+
+section BaseChange
+
+noncomputable section
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+attribute [local instance] Polynomial.algebra AddMonoidAlgebra.algebraAddMonoidAlgebra
+attribute [local instance low] LaurentPolynomial.algebraPolynomialBaseChange
+attribute [local instance] LaurentPolynomial.isScalarTower_polynomial_baseChange
+  LaurentPolynomial.isScalarTower_laurentPolynomial_baseChange
+  LaurentPolynomial.isLocalization_algebraMapSubmonoid_powers_X
+
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
+
+variable {ι : Type v} [Finite ι]
+
+/-- The Beauville–Laszlo correspondence commutes with arbitrary extension of the coefficient
+ring. Both coefficient changes are the native lattice base change, using the coefficient maps
+on polynomials, Laurent polynomials, power series and Laurent series. -/
+theorem beauvilleLaszloEquiv_baseChange
+    (L : ProjectiveLattice R[X] R[T;T⁻¹] (ι → R[T;T⁻¹])) :
+    beauvilleLaszloEquiv A ι
+        (L.baseChange A[X] (Submonoid.powers (X : R[X]))
+          (.finitePow ι (.linearMap R[T;T⁻¹] A[T;T⁻¹]))) =
+      (beauvilleLaszloEquiv R ι L).baseChange A⟦X⟧
+        (Submonoid.powers (PowerSeries.X : R⟦X⟧))
+        (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩)) := by
+  rw [beauvilleLaszloEquiv_apply, beauvilleLaszloEquiv_apply, ← toSubmodule_inj,
+    toSubmodule_baseChange_baseChange, toSubmodule_baseChange_baseChange]
+  congr 1
+  apply Set.image_congr
+  intro x _
+  funext i
+  simp only [Function.comp_apply, LinearMap.compLeft_apply, Algebra.linearMap_apply,
+    LaurentPolynomial.algebraMap_eq_toLaurentSeries, AddMonoidAlgebra.algebraMap_def,
+    HahnSeries.algebraMap_coefficientAlgebra, LaurentPolynomial.mapRingHom_toLaurentSeries]
+
+/-- The inverse Beauville–Laszlo construction (intersection with Laurent polynomials)
+commutes with arbitrary extension of the coefficient ring. -/
+theorem beauvilleLaszloEquiv_symm_baseChange
+    (L : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)) :
+    (beauvilleLaszloEquiv A ι).symm
+        (L.baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
+          (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩))) =
+      ((beauvilleLaszloEquiv R ι).symm L).baseChange A[X]
+        (Submonoid.powers (X : R[X]))
+        (.finitePow ι (.linearMap R[T;T⁻¹] A[T;T⁻¹])) := by
+  apply (beauvilleLaszloEquiv A ι).injective
+  rw [Equiv.apply_symm_apply, beauvilleLaszloEquiv_baseChange, Equiv.apply_symm_apply]
+
+end
+
+end BaseChange
 
 section GeneralLinearGroup
 

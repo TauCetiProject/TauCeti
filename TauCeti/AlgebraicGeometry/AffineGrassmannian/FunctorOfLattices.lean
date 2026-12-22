@@ -43,10 +43,9 @@ universe u
 
 variable {R : Type u} [CommRing R] (n : ℕ)
 
-attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
-  ProjectiveLattice.instAlgebraLaurentSeries
-  ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
-  ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 /-- Base change of a Laurent-series lattice along a morphism of coefficient algebras. -/
 noncomputable def latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
