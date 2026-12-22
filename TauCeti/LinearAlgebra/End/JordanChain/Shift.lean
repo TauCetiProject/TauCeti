@@ -30,7 +30,8 @@ bijection from conjugacy classes of nilpotent endomorphisms of `V` onto the part
 For the standard basis of `Fin n → R` there is the single-block form `TauCeti.finShift R n`,
 `eᵢ ↦ e_(i+1)` and `e_(n-1) ↦ 0`, given coordinatewise by `(finShift R n v) j = v (j - 1)` for
 `j ≥ 1`; it is the chain shift of the standard basis viewed as a single chain, so it is
-nilpotent (`TauCeti.isNilpotent_finShift`).
+nilpotent (`TauCeti.isNilpotent_finShift`). Its powers move coordinates up
+(`TauCeti.finShift_pow_apply`).
 
 ## References
 
@@ -247,5 +248,25 @@ theorem finShift_apply {n : ℕ} (v : Fin n → R) (j : Fin n) :
 /-- The shift on `Fin n → R` is nilpotent. -/
 theorem isNilpotent_finShift (n : ℕ) : IsNilpotent (finShift R n) :=
   Basis.isNilpotent_chainShift _
+
+/-- The `k`-th power of the shift moves coordinates up by `k`:
+`(finShift R n ^ k v) j = v (j - k)` for `j ≥ k`, and `0` for `j < k`. -/
+theorem finShift_pow_apply {n : ℕ} (k : ℕ) (v : Fin n → R) (j : Fin n) :
+    (finShift R n ^ k) v j = if h : k ≤ (j : ℕ) then v ⟨j - k, by omega⟩ else 0 := by
+  induction k generalizing j with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, finShift_apply]
+    by_cases hj : (j : ℕ) = 0
+    · simp [hj]
+    · simp only [hj, ↓reduceDIte, ih]
+      split_ifs with h₁ h₂ h₂
+      · congr 1
+        ext
+        simp only
+        omega
+      · omega
+      · omega
+      · rfl
 
 end TauCeti
