@@ -92,13 +92,24 @@ theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring 
 
 /-- The entry `a` of `Z c`, for the frame Gram matrix `Z` of `γ`, is the entry at the frame index
 `f_a` of `J (γ f c)`: the product of `f_a` with the combination of `γ f` with coefficients `c`. -/
-theorem frameGram_mulVec_apply {K : Type*} [CommRing K] [Fintype κ]
+theorem frameGram_mulVec_apply {K : Type*} [Semiring K] [Fintype κ]
     (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K)
     (c : Fin (ϱ + 1) → K) (a : Fin (ϱ + 1)) :
     (frameGram T γ *ᵥ c) a =
       (splitGram ϱ T *ᵥ (γ *ᵥ (besselFrameMatrix *ᵥ c))) (besselFrame a) := by
   rw [mulVec_mulVec, mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
   simp [mulVec, dotProduct]
+
+/-- If `Z c = (0, …, 0, c')` for the frame Gram matrix `Z` of `γ`, the vector `γ f c` has no
+`e*`-coordinates: its products with the `e_a` are the first `ϱ` entries of `Z c`. -/
+theorem apply_eStar_eq_zero_of_frameGram_mulVec_eq_single {K : Type*} [Semiring K] [Fintype κ]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    {c : Fin (ϱ + 1) → K} {c' : K} (hc : frameGram T γ *ᵥ c = Pi.single (Fin.last ϱ) c')
+    (a : Fin ϱ) : (γ *ᵥ (besselFrameMatrix *ᵥ c)) (.inr (.inr a)) = 0 := by
+  have h := frameGram_mulVec_apply T γ c a.castSucc
+  rw [hc, Pi.single_eq_of_ne (Fin.castSucc_ne_last a), besselFrame_castSucc,
+    splitGram_mulVec_apply_inl] at h
+  exact h.symm
 
 /-- The norm of a vector without `e*`-coordinates, for the split form of `diag(1_κ, -N)`, is
 the norm of its part in `X₀` minus `N` times the norm of its `z`-coordinate. -/
@@ -296,13 +307,10 @@ theorem besselFramePerpToMiddle_injective {N : K}
   intro y hy
   let a : Fin (ϱ + 1) → K := y.val ∘ besselFrame
   -- With the middle coordinates zero, only indices of the first frame can contribute.
-  have hFa : besselFrameMatrix *ᵥ a = y.val := by
-    ext (i | (i | ⟨⟩) | i)
-    · simp [a]
-    · simpa only [besselFrameMatrix_mulVec, Sum.elim_inr, Sum.elim_inl, Pi.zero_apply,
-        besselFramePerpToMiddle_apply] using (congr_fun hy i).symm
-    · simp [a, BesselIndex.z]
-    · simp [apply_eStar_eq_zero_of_mem_besselFramePerp y.property i]
+  have hFa : besselFrameMatrix *ᵥ a = y.val :=
+    besselFrameMatrix_mulVec_comp_besselFrame
+      (apply_eStar_eq_zero_of_mem_besselFramePerp y.property) fun i ↦ by
+        simpa only [besselFramePerpToMiddle_apply, Pi.zero_apply] using congr_fun hy i
   have hC : C *ᵥ Sum.elim a 0 = y.val := by
     dsimp only [C]
     rw [besselFramePairMatrix_def, fromCols_mulVec_sumElim, mulVec_zero, add_zero, hFa]

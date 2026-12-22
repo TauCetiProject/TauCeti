@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The frame discriminant as a norm
@@ -21,17 +22,23 @@ of `Z` writes the frame discriminant `|det Z|² - N² |D_ϱ|²` (`TauCeti.bessel
 where `D_ϱ` is the leading principal minor of order `ϱ`) as `N` times the norm of a vector of
 `X₀`.
 
-When the form `diag(1_κ, N) = middleGram (-N)` of the positive space `X₀ ⊥ K z⁺` is anisotropic
-(as over a CM field for a positive rational `N`), it follows that the frame discriminant
-vanishes when `Z` is singular, and that it vanishes exactly when the spans of `f` and of `γ f`
-meet in a nonzero vector. That a nonzero discriminant makes the spans disjoint is
-`TauCeti.disjoint_range_besselFrameMatrix` with `TauCeti.det_besselFramePairGram_ne_zero_iff`.
+Let `z⁺` be the basis vector of `κ ⊕ Unit` at `.inr ()`, so that `X₀ ⊥ K z⁺` carries the form
+`diag(1_κ, N) = middleGram (-N)` and `z⁺` has norm `N`. When this form is anisotropic (as over a
+CM field for a positive rational `N`), `N` is left-regular and the split form is nondegenerate.
+It follows, over any commutative ring with involution and for self-adjoint `N`, that the frame
+discriminant vanishes when `Z` is singular, and, over an integral domain, that it vanishes exactly
+when the spans of `f` and of `γ f` meet in a nonzero vector. That a nonzero discriminant makes the
+spans disjoint is `TauCeti.disjoint_range_besselFrameMatrix` with
+`TauCeti.det_besselFramePairGram_ne_zero_iff`.
 
 ## Main results
 
 * `TauCeti.mul_star_dotProduct_eq_of_frameGram_mulVec_eq_single`: the norm identity.
 * `TauCeti.besselFrameDiscriminant_eq_mul_star_dotProduct`: the frame discriminant is
   `N ⟨y₀, y₀⟩` for the vector `y = γ f c` given by the last column `c` of the adjugate of `Z`.
+* `TauCeti.isLeftRegular_of_anisotropic_middleGram_neg`,
+  `TauCeti.mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq`: under anisotropy,
+  `N` is left-regular and an isometry `γ` is injective.
 * `TauCeti.besselFrameDiscriminant_eq_zero_of_det_eq_zero`: the frame discriminant vanishes when
   `Z` is singular.
 * `TauCeti.besselFrameDiscriminant_eq_zero_iff_not_disjoint`: the frame discriminant vanishes
@@ -81,23 +88,15 @@ theorem mul_star_dotProduct_eq_of_frameGram_mulVec_eq_single (hN : star N = N)
   have h_entry (a : Fin (ϱ + 1)) :
       (J *ᵥ y) (besselFrame a) = (Pi.single (Fin.last ϱ) c' : Fin (ϱ + 1) → K) a := by
     rw [← frameGram_mulVec_apply, hc]
-  have h_eStar (a : Fin ϱ) : y (.inr (.inr a)) = 0 := by
-    simpa [J, splitGram_mulVec_apply_inl, Fin.castSucc_ne_last] using h_entry a.castSucc
+  have h_eStar := apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hc
   have h_z : -(N * y (BesselIndex.z ϱ κ)) = c' := by
     simpa [J, mulVec, dotProduct, Fintype.sum_sum_type, BesselIndex.z] using h_entry (Fin.last ϱ)
   -- `γ` preserves the norm of `f c`, which is `-N * star c_z * c_z`.
   have h_form : star y ⬝ᵥ J *ᵥ y = -(N * (star (c (Fin.last ϱ)) * c (Fin.last ϱ))) := by
-    have h_self := besselFrameMatrix_selfGram (ϱ := ϱ) (κ := κ) (N := N)
-    calc star y ⬝ᵥ J *ᵥ y
-        = star (besselFrameMatrix *ᵥ c) ⬝ᵥ (γᴴ * J * γ) *ᵥ (besselFrameMatrix *ᵥ c) := by
-          simp only [y, star_mulVec, dotProduct_mulVec, vecMul_vecMul, Matrix.mul_assoc]
-      _ = star c ⬝ᵥ ((besselFrameMatrix)ᴴ * J * besselFrameMatrix) *ᵥ c := by
-          rw [hγ]
-          simp only [star_mulVec, dotProduct_mulVec, vecMul_vecMul, Matrix.mul_assoc]
-      _ = -(N * (star (c (Fin.last ϱ)) * c (Fin.last ϱ))) := by
-          rw [h_self]
-          simp [dotProduct, mulVec, Matrix.single_apply, ite_and, mul_ite]
-          ring
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ,
+      ← star_dotProduct_conjTranspose_mul_mul_mulVec, besselFrameMatrix_selfGram]
+    simp [dotProduct, mulVec, Matrix.single_apply, ite_and, mul_ite]
+    ring
   rw [star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero h_eStar] at h_form
   rw [← h_z, star_neg, star_mul', hN]
   linear_combination N * h_form
@@ -131,9 +130,42 @@ theorem ne_zero_of_anisotropic_middleGram_neg {N : K} [Nontrivial K]
     Fintype.sum_sum_type])) (.inr ())
   simp at h
 
+/-- If the form `diag(1_κ, N)` is anisotropic, then `N` is left-regular: if `N * m = 0`, the
+vector `m z⁺` is isotropic, so `m = 0`. -/
+theorem isLeftRegular_of_anisotropic_middleGram_neg {N : K}
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0) :
+    IsLeftRegular N := by
+  refine isLeftRegular_iff_right_eq_zero_of_mul.2 fun m hm ↦ ?_
+  have h := congr_fun (hpos (Pi.single (.inr ()) m) (by simp [mulVec, dotProduct,
+    Fintype.sum_sum_type, hm])) (.inr ())
+  simpa using h
+
+omit [StarRing K] in
+/-- The split form of `diag(1_κ, -N)` is nondegenerate when `N` is left-regular. -/
+theorem eq_zero_of_splitGram_middleGram_mulVec_eq_zero {N : K} (hN : IsLeftRegular N)
+    {v : BesselIndex ϱ κ → K} (hv : splitGram ϱ (middleGram N) *ᵥ v = 0) : v = 0 := by
+  ext (a | (i | ⟨⟩) | a)
+  · simpa [splitGram_mulVec_apply_eStar] using congr_fun hv (.inr (.inr a))
+  · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply] using
+      congr_fun hv (.inr (.inl (.inl i)))
+  · refine hN ?_
+    simpa [mulVec, dotProduct, Fintype.sum_sum_type] using congr_fun hv (.inr (.inl (.inr ())))
+  · simpa [splitGram_mulVec_apply_inl] using congr_fun hv (.inl a)
+
+/-- An isometry `γ` of the split form of `diag(1_κ, -N)`, `N` left-regular, is injective: if
+`γ v = 0`, then `J v = γᴴ J γ v = 0`. -/
+theorem mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq {N : K}
+    (hN : IsLeftRegular N) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) :
+    Function.Injective γ.mulVec := by
+  refine (injective_iff_map_eq_zero γ.mulVecLin).2 fun v hv ↦
+    eq_zero_of_splitGram_middleGram_mulVec_eq_zero hN ?_
+  rw [mulVecLin_apply] at hv
+  rw [← hγ, ← mulVec_mulVec, hv, mulVec_zero]
+
 section Anisotropic
 
-variable [NoZeroDivisors K] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+variable {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
 
 /-- If `diag(1_κ, N)` is anisotropic and `N ⟨y₀, y₀⟩ + N² * t * star t = 0`, then `y₀ = 0` and
 `t = 0`. -/
@@ -141,20 +173,17 @@ private theorem eq_zero_of_mul_add_eq_zero
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     {y₀ : κ → K} {t : K} (h : N * (star y₀ ⬝ᵥ y₀) + N ^ 2 * (t * star t) = 0) :
     y₀ = 0 ∧ t = 0 := by
-  nontriviality K
-  have hN := ne_zero_of_anisotropic_middleGram_neg hpos
-  have h' : star y₀ ⬝ᵥ y₀ + N * (star t * t) = 0 := by
-    refine (mul_eq_zero.mp ?_).resolve_left hN
-    linear_combination h
+  have h' : star y₀ ⬝ᵥ y₀ + N * (star t * t) = 0 :=
+    isLeftRegular_of_anisotropic_middleGram_neg hpos (by linear_combination h)
   have hv := hpos (Sum.elim y₀ fun _ ↦ t) (by
     rw [← h']
     simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
     ring)
   exact ⟨funext fun i ↦ congr_fun hv (.inl i), congr_fun hv (.inr ())⟩
 
-/-- If the form `diag(1_κ, N)` of the positive space is anisotropic and `γ` preserves the split
-form of `diag(1_κ, -N)`, then the frame discriminant of `γ` vanishes when the frame Gram matrix
-of `γ` is singular. -/
+/-- If the form `diag(1_κ, N)` of the positive space is anisotropic, `N` is self-adjoint and `γ`
+preserves the split form of `diag(1_κ, -N)`, then the frame discriminant of `γ` vanishes when the
+frame Gram matrix of `γ` is singular. -/
 theorem besselFrameDiscriminant_eq_zero_of_det_eq_zero (hN : star N = N)
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
@@ -169,20 +198,11 @@ theorem besselFrameDiscriminant_eq_zero_of_det_eq_zero (hN : star N = N)
   rw [h_def, hd]
   ring
 
-end Anisotropic
-
-end CommRing
-
-section Field
-
-variable {K : Type*} [Field K] [StarRing K] {N : K}
-  {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-
-/-- **The frame discriminant vanishes exactly on meeting spans.** Over a field with involution, let
-`diag(1_κ, N)` be anisotropic, `N` self-adjoint, and let `γ` preserve the split form of
-`diag(1_κ, -N)`. Then `besselFrameDiscriminant N γ = 0` if and only if the span of the frame
-`f = (e₀, …, e_{ϱ-1}, z)` and the span of `γ f` meet in a nonzero vector. -/
-theorem besselFrameDiscriminant_eq_zero_iff_not_disjoint (hN : star N = N)
+/-- **The frame discriminant vanishes exactly on meeting spans.** Over an integral domain with
+involution, let `diag(1_κ, N)` be anisotropic, `N` self-adjoint, and let `γ` preserve the split
+form of `diag(1_κ, -N)`. Then `besselFrameDiscriminant N γ = 0` if and only if the span of the
+frame `f = (e₀, …, e_{ϱ-1}, z)` and the span of `γ f` meet in a nonzero vector. -/
+theorem besselFrameDiscriminant_eq_zero_iff_not_disjoint [IsDomain K] (hN : star N = N)
     (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) :
     besselFrameDiscriminant N γ = 0 ↔
@@ -210,33 +230,18 @@ theorem besselFrameDiscriminant_eq_zero_iff_not_disjoint (hN : star N = N)
         (t := 0) (by rw [← h]; ring)).1 i⟩
       simpa [h0] using (congr_fun hc (Fin.last ϱ)).symm
   set y := γ *ᵥ (besselFrameMatrix *ᵥ c)
-  have h_eStar (a : Fin ϱ) : y (.inr (.inr a)) = 0 := by
-    have h := frameGram_mulVec_apply (middleGram N) γ c a.castSucc
-    rw [hc, Pi.single_eq_of_ne (Fin.castSucc_ne_last a), besselFrame_castSucc,
-      splitGram_mulVec_apply_inl] at h
-    exact h.symm
-  -- `γ` is injective, as it preserves the nondegenerate form.
-  have hγinj : Function.Injective γ.mulVec := by
-    have hJ : IsUnit (splitGram ϱ (middleGram (κ := κ) N)) :=
-      isUnit_splitGram ϱ (isUnit_middleGram (isUnit_iff_ne_zero.2
-        (ne_zero_of_anisotropic_middleGram_neg hpos)))
-    have h : Function.Injective (γᴴ * splitGram ϱ (middleGram N) * γ).mulVec := by
-      rw [hγ]
-      exact mulVec_injective_of_isUnit hJ
-    refine Function.Injective.of_comp (f := (γᴴ * splitGram ϱ (middleGram N)).mulVec) ?_
-    intro x x' hx
-    apply h
-    simpa only [Function.comp_apply, mulVec_mulVec] using hx
-  have hy : y ≠ 0 := by
-    intro h0
-    apply hc0
-    ext b
-    have h := congr_fun (hγinj (h0.trans (mulVec_zero γ).symm)) (besselFrame b)
+  have hy : y ≠ 0 := fun h0 ↦ hc0 <| funext fun b ↦ by
+    have h := congr_fun (mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq
+      (isLeftRegular_of_anisotropic_middleGram_neg hpos) hγ (h0.trans (mulVec_zero γ).symm))
+      (besselFrame b)
     rwa [besselFrameMatrix_mulVec_apply_besselFrame] at h
   refine hy (Submodule.disjoint_def.1 hdisj y ⟨y ∘ besselFrame,
-    besselFrameMatrix_mulVec_comp_besselFrame h_eStar hy₀⟩ ⟨c, ?_⟩)
+    besselFrameMatrix_mulVec_comp_besselFrame
+      (apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hc) hy₀⟩ ⟨c, ?_⟩)
   rw [mulVecLin_apply, ← mulVec_mulVec]
 
-end Field
+end Anisotropic
+
+end CommRing
 
 end TauCeti
