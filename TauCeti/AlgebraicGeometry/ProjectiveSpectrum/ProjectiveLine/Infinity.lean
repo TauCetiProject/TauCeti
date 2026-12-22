@@ -27,6 +27,9 @@ the point at infinity is nonempty, hence not open.
 The coordinate power `[x₀ : x₁] ↦ [x₀ ^ n : x₁ ^ n]` pulls `I∞` back to `I∞ ^ n`: on `D₊(X₁)` it
 is `X ↦ X ^ n`, which sends the ideal `(X)` to `(X ^ n)`.
 
+Over a local ring, the infinity section is a closed embedding, so it sends the closed point of
+`Spec R` to a closed point of `ℙ¹_R`, the point at infinity of the special fibre.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.projectiveLine.compl_support_ker_infinitySection`: the complement of
@@ -39,6 +42,8 @@ is `X ↦ X ^ n`, which sends the ideal `(X)` to `(X ^ n)`.
   `I∞` strictly decrease.
 * `TauCeti.AlgebraicGeometry.projectiveLine.comap_coordinatePower_ker_infinitySection`: the
   coordinate power of exponent `n` pulls `I∞` back to `I∞ ^ n`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.isClosed_singleton_infinitySection_closedPoint`: over a
+  local ring, the point at infinity of the special fibre is a closed point of `ℙ¹_R`.
 -/
 
 public section
@@ -135,5 +140,13 @@ theorem comap_coordinatePower_ker_infinitySection (n : ℕ) :
     rw [comap_polynomialChartι_one_ker_infinitySection, comap_ofIdealSpec,
       comap_polynomialChartι_one_ker_infinitySection_pow, Ideal.map_span, Set.image_singleton]
     simp
+
+/-- The point at infinity of the special fibre, the image of the closed point under the infinity
+section, is a closed point of `ℙ¹_R`. -/
+theorem isClosed_singleton_infinitySection_closedPoint [IsLocalRing R] :
+    IsClosed {infinitySection R (IsLocalRing.closedPoint R)} := by
+  convert (infinitySection R).isClosedEmbedding.isClosedMap _
+    (IsLocalRing.isClosed_singleton_closedPoint R)
+  exact Set.image_singleton.symm
 
 end TauCeti.AlgebraicGeometry.projectiveLine
