@@ -207,7 +207,7 @@ theorem mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero (f : G × G × G → A)
   exact (map_eq_zero_iff _ ((ModuleCat.mono_iff_injective _).1 inferInstance)).symm
 
 /-- The class in ordinary group cohomology of a cocycle written on triples. -/
-def H3π : cocycles₃ A →ₗ[k] groupCohomology A 3 :=
+def H3π : ModuleCat.of k (cocycles₃ A) ⟶ groupCohomology A 3 := ModuleCat.ofHom <|
   (inhomogeneousCochains A).moduleCatHomologyClass (CochainComplex.next ℕ 3)
     ((cochainsIso₃ A).inv.hom ∘ₗ (cocycles₃ A).subtype)
     fun f => (mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero A _).mp f.property
@@ -227,6 +227,8 @@ theorem H3π_surjective : Function.Surjective (H3π A) := by
   · rw [mem_cocycles₃_iff_d_cochainsIso₃_inv_eq_zero, Iso.hom_inv_id_apply]
     exact hx
   · exact Iso.hom_inv_id_apply (cochainsIso₃ A) x
+
+instance : Epi (H3π A) := (ModuleCat.epi_iff_surjective _).mpr (H3π_surjective A)
 
 /-- A cocycle on triples has zero class exactly when it is a coboundary. -/
 theorem H3π_eq_zero_iff (f : cocycles₃ A) : H3π A f = 0 ↔ f.val ∈ coboundaries₃ A := by

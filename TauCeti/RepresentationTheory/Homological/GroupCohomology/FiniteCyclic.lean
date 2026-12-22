@@ -80,6 +80,8 @@ Frobenius.
 
 * `Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivOdd`: `Hⁱ(G, M) ≃ₗ[k] M[|G|]` for odd
   `i` and trivial coefficients.
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_smul`:
+  positive even cohomology vanishes iff multiplication by the group order is surjective.
 * `Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivEven`: `Hⁱ(G, M) ≃ₗ[k] M / |G| M` for
   positive even `i` and trivial coefficients.
 * `Rep.FiniteCyclicGroup.carryCocycle`: the carry cocycle of a `g`-fixed element, as a
@@ -851,6 +853,17 @@ namespace Rep.FiniteCyclicGroup
 
 variable (k : Type u) {G : Type u} [CommRing k] [Group G] [Finite G] [IsCyclic G]
   (M : Type u) [AddCommGroup M] [Module k M]
+
+/-- For trivial coefficients, positive even cohomology of a finite cyclic group vanishes
+exactly when multiplication by the group order is surjective. -/
+theorem subsingleton_groupCohomology_even_iff_surjective_smul (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial k G M) i) ↔
+      Function.Surjective (fun m : M => (Nat.card G : k) • m) := by
+  let := Fintype.ofFinite G
+  let : CommGroup G := IsCyclic.commGroup
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  let e := groupCohomologyTrivialLinearEquivEven k g hg M i hi
+  exact e.toEquiv.subsingleton_congr.trans QuotSMulTop.subsingleton_iff_smul_right_surjective
 
 /-- **The cohomology of a finite cyclic group with coefficients killed by its order.** If `G` is
 a finite cyclic group and `M` is a `k`-module with the trivial action on which multiplication by

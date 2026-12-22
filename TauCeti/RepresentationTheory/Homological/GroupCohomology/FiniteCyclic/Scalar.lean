@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThr
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.GroupAction.Trivial
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
-import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Scalar associator classes for a group of order two
@@ -44,12 +43,7 @@ theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_p
     (i : ℕ) [NeZero i] (hi : Even i) :
     Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) ↔
       Function.Surjective (fun u : M => u ^ Nat.card G) := by
-  let := Fintype.ofFinite G
-  let : CommGroup G := IsCyclic.commGroup
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  let e := groupCohomologyTrivialLinearEquivEven ℤ g hg (Additive M) i hi
-  refine e.toEquiv.subsingleton_congr.trans
-    (QuotSMulTop.subsingleton_iff_smul_right_surjective.trans ?_)
+  rw [subsingleton_groupCohomology_even_iff_surjective_smul ℤ (Additive M) i hi]
   -- On Additive M, natural scalar multiplication reduces to powering.
   simp only [natCast_zsmul]
   constructor
@@ -60,11 +54,12 @@ theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_iff_surjective_p
     obtain ⟨v, hv⟩ := h u.toMul
     exact ⟨Additive.ofMul v, congrArg Additive.ofMul hv⟩
 
-/-- In particular, divisible coefficients give zero cohomology in degree four. -/
-theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_four_of_isRootableBy
-    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ] :
-    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) 4) :=
-  (subsingleton_groupCohomology_even_iff_surjective_pow G M 4 (by decide)).mpr
+/-- In particular, divisible coefficients give zero cohomology in every positive even degree. -/
+theorem Rep.FiniteCyclicGroup.subsingleton_groupCohomology_even_of_isRootableBy
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ]
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) :=
+  (subsingleton_groupCohomology_even_iff_surjective_pow G M i hi).mpr
     (IsRootableBy.surjective_pow M ℕ (Nat.card_pos (α := G)).ne')
 
 namespace TauCeti.groupCohomology
@@ -153,7 +148,7 @@ private theorem exists_cyclicTwoCocycle (f : cocycles₃ (Rep.trivial ℤ G (Add
 /-- Square roots of unity parametrize third cohomology via normalized associator cocycles. -/
 def cyclicTwoH3Equiv : Additive (rootsOfUnity 2 R) ≃+
     groupCohomology (Rep.trivial ℤ G (Additive Rˣ)) 3 :=
-  AddEquiv.ofBijective ((H3π _).toAddMonoidHom.comp (cyclicTwoCocycle hG)) <| by
+  AddEquiv.ofBijective ((H3π _).hom.toAddMonoidHom.comp (cyclicTwoCocycle hG)) <| by
     constructor
     · intro ζ ξ h
       obtain ⟨g, hg, _⟩ := (Nat.card_eq_two_iff' (1 : G)).mp hG
@@ -167,7 +162,7 @@ def cyclicTwoH3Equiv : Additive (rootsOfUnity 2 R) ≃+
       exact exists_cyclicTwoCocycle hG f
 
 /-- The forward map takes the class of the normalized cocycle. -/
-@[simp ←]
+@[simp↓ ←]
 theorem cyclicTwoH3Equiv_apply (ζ : Additive (rootsOfUnity 2 R)) :
     cyclicTwoH3Equiv hG ζ = H3π _ (cyclicTwoCocycle hG ζ) :=
   (rfl)
