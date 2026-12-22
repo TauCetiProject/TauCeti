@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Represented globular paths in a bicategory
@@ -193,18 +194,16 @@ def pathEvaluation : StrictPseudofunctor
     map_comp _ _ := rfl
     map₂_whisker_left p _ _ α := by
       rw [HorizontalBicategory.whiskerLeft_cell]
-      erw [pathCellEquiv_hComp, pathCellEquiv_vId]
-      simp only [Quiver.Path.id_whiskerRightEval, Category.id_comp,
-        eqToHom_refl, Category.comp_id]
-      -- The target whiskering is the existing path whiskering, with the same endpoints.
-      rfl
+      exact (pathCellEquiv_hComp ((implicitDoubleCategory B).vId p.edge) α.cell).trans (by
+        rw [pathCellEquiv_vId, Quiver.Path.id_whiskerRightEval, Category.id_comp]
+        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        exact (whiskerLeft_def (B := B) (a := ⟨_⟩) (b := ⟨_⟩) (c := ⟨_⟩) p.edge _).symm)
     map₂_whisker_right α q := by
       rw [HorizontalBicategory.whiskerRight_cell]
-      erw [pathCellEquiv_hComp, pathCellEquiv_vId]
-      simp only [Quiver.Path.whiskerLeftEval_id, Category.comp_id,
-        eqToHom_refl, Category.id_comp]
-      -- The target whiskering is the existing path whiskering, with the same endpoints.
-      rfl }
+      exact (pathCellEquiv_hComp α.cell ((implicitDoubleCategory B).vId q.edge)).trans (by
+        rw [pathCellEquiv_vId, Quiver.Path.whiskerLeftEval_id, Category.comp_id]
+        simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+        exact (whiskerRight_def (B := B) (a := ⟨_⟩) (b := ⟨_⟩) (c := ⟨_⟩) _ q.edge).symm) }
 
 @[simp]
 theorem pathEvaluation_obj (x : (implicitDoubleCategory B).HorizontalBicategory) :
@@ -408,12 +407,9 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
     (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (horizontalEvaluation B a d).mapIso
         ((horizontalRepresentation B).rightReductionIso f g h) =
-      α_ f g h := by
-  have he := (horizontalPathEvaluation B).map_rightReductionIso f g h
-  -- Chosen composites are ambient composites, so the final equality is reflexive.
-  change (horizontalEvaluation B a d).mapIso
-    ((horizontalRepresentation B).rightReductionIso f g h) = (α_ f g h) ≪≫ Iso.refl _ at he
-  simpa only [Iso.trans_refl] using he
+      α_ f g h :=
+  Iso.ext (((horizontalPathEvaluation B).map_rightReductionIso_hom f g h).trans
+    ((congrArg ((α_ f g h).hom ≫ ·) (eqToHom_refl _ _)).trans (Category.comp_id _)))
 
 variable (B)
 
@@ -426,33 +422,33 @@ private theorem generatorEvaluationAux_mapId
     (a : (horizontalRepresentation B).GeneratorBicategory) :
     (generatorEvaluationAux B).mapId a = Iso.refl (𝟙 a.obj) := by
   apply Iso.ext
-  -- Both intervening constraints are identities; the remaining map evaluates the comparison.
-  change ((horizontalEvaluation B a.obj a.obj).map
-    ((horizontalRepresentation B).unitIso a.obj).inv ≫ 𝟙 _) ≫ 𝟙 _ = 𝟙 _
-  rw [horizontalRepresentation_unitIso_inv]
-  dsimp only [horizontalEvaluation]
-  -- Reduce the chosen unit and evaluated empty path to the same original identity arrow.
-  change (𝟙 (𝟙 a.obj) ≫ 𝟙 (𝟙 a.obj)) ≫ 𝟙 (𝟙 a.obj) = 𝟙 (𝟙 a.obj)
-  simp only [Category.id_comp]
+  rw [Pseudofunctor.comp_mapId_hom, evaluation_map₂, evaluation_mapId,
+    Pseudofunctor.comp_mapId_hom, pathEvaluation_map₂, pathEvaluation_mapId_hom,
+    ← horizontalEvaluation_map]
+  have h1 : (horizontalEvaluation B a.obj a.obj).map
+      ((horizontalRepresentation B).unitIso a.obj).inv ≫ 𝟙 (𝟙 a.obj) = 𝟙 (𝟙 a.obj) := by
+    rw [horizontalRepresentation_unitIso_inv]
+    exact Category.id_comp _
+  exact (congrArg (· ≫ (Iso.refl (𝟙 a.obj)).hom) h1).trans (Category.id_comp _)
 
 private theorem generatorEvaluationAux_mapComp
     {a b c : (horizontalRepresentation B).GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
     (generatorEvaluationAux B).mapComp f g = Iso.refl (f ≫ g : a.obj ⟶ c.obj) := by
   apply Iso.ext
-  -- The double-to-path constraint is an identity; the last constraint splits two singletons.
-  change ((horizontalEvaluation B a.obj c.obj).map
-    ((horizontalRepresentation B).mulIso f g).inv ≫ 𝟙 _) ≫
-      (@Quiver.Path.evalComp B bicB a.obj b.obj
-        (@Quiver.Hom.toPath B bicB.toCategoryStruct.toQuiver a.obj b.obj f) c.obj
-        (@Quiver.Hom.toPath B bicB.toCategoryStruct.toQuiver b.obj c.obj g)).hom = 𝟙 _
-  rw [horizontalRepresentation_mulIso_inv]
-  dsimp only [horizontalEvaluation]
-  erw [Quiver.Path.evalComp_toPath]
-  dsimp only [edgeComp, pathCategory, Quiver.Hom.toPath]
-  erw [Quiver.Path.evalCons_cons]
-  -- Both singleton evaluations and the binary evaluation comparison now compute.
-  change (𝟙 (f ≫ g : a.obj ⟶ c.obj) ≫ 𝟙 _) ≫ 𝟙 _ = 𝟙 _
-  simp only [Category.id_comp]
+  rw [Pseudofunctor.comp_mapComp_hom, evaluation_map₂, evaluation_mapComp,
+    Pseudofunctor.comp_mapComp_hom, pathEvaluation_map₂, pathEvaluation_mapComp_hom,
+    ← horizontalEvaluation_map]
+  have h1 : (horizontalEvaluation B a.obj c.obj).map
+      ((horizontalRepresentation B).mulIso f g).inv ≫ 𝟙 (f ≫ g : a.obj ⟶ c.obj) =
+      𝟙 (f ≫ g : a.obj ⟶ c.obj) := by
+    rw [horizontalRepresentation_mulIso_inv]
+    exact Category.id_comp _
+  have h2 : (Quiver.Path.evalComp
+      (@Quiver.Hom.toPath B bicB.toCategoryStruct.toQuiver a.obj b.obj f)
+      (@Quiver.Hom.toPath B bicB.toCategoryStruct.toQuiver b.obj c.obj g)).hom =
+      𝟙 (f ≫ g : a.obj ⟶ c.obj) := by
+    rw [Quiver.Path.evalComp_toPath_toPath, Iso.refl_hom]
+  exact (congrArg₂ (· ≫ ·) h1 h2).trans (Category.id_comp _)
 
 /-- Evaluate the bicategory recovered from the canonical horizontal representation in `B`.
 This strictly preserves identities and composition, including their comparison 2-cells.
@@ -551,23 +547,17 @@ def generatorHomEquivalence (x y : (horizontalRepresentation B).GeneratorBicateg
       (fullyFaithfulGeneratorEvaluation B x y).preimage_comp (X := f) (Y := g) (Z := h) α β }
   unitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
     intro f g α
-    -- Compute the identity comparison and the inverse functor's cell map.
-    change α ≫ 𝟙 _ = 𝟙 _ ≫ (fullyFaithfulGeneratorEvaluation B x y).preimage
-      (((generatorEvaluation B).mapFunctor x y).map α)
-    rw [Functor.FullyFaithful.preimage_map]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm)
+    simp only [Functor.id_obj, Functor.id_map, Iso.refl_hom]
+    refine (Category.comp_id α).trans ((Category.id_comp α).symm.trans ?_)
+    exact congrArg (𝟙 f ≫ ·) ((fullyFaithfulGeneratorEvaluation B x y).preimage_map α).symm)
   counitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
     intro f g α
-    -- Compute the identity comparison and the inverse functor's cell map.
-    change ((generatorEvaluation B).mapFunctor x y).map
-      ((fullyFaithfulGeneratorEvaluation B x y).preimage (X := f) (Y := g) α) ≫ 𝟙 _ = 𝟙 _ ≫ α
-    erw [Functor.FullyFaithful.map_preimage]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm)
-  functor_unitIso_comp f := by
-    -- The two comparison components are identity morphisms.
-    change ((generatorEvaluation B).mapFunctor x y).map (𝟙 f) ≫ 𝟙 _ = 𝟙 _
-    rw [CategoryTheory.Functor.map_id]
-    exact Category.id_comp _
+    simp only [Functor.id_obj, Functor.id_map, Iso.refl_hom]
+    refine ((Category.comp_id _).trans ?_).trans (Category.id_comp α).symm
+    exact (fullyFaithfulGeneratorEvaluation B x y).map_preimage (X := f) (Y := g) α)
+  functor_unitIso_comp f :=
+    (congrArg (· ≫ 𝟙 _) (((generatorEvaluation B).mapFunctor x y).map_id f)).trans
+      (Category.comp_id _)
 
 @[simp]
 theorem generatorHomEquivalence_functor :
