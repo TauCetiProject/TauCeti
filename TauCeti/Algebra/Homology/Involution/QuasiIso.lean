@@ -254,7 +254,8 @@ private lemma exists_lift_below_forall {i l m n : ℤ} (him : i + 1 = m) (hmn : 
   choose B π hπ u v h using fun k ↦
     exists_lift_below hT hT' f hf him hmn hnl he hm k (x k) (y k)
       (hm₀.imp_right fun h ↦ h k) (hx k) (hxy k)
-  obtain ⟨A', ρ, _, p, hp⟩ := exists_common_refinement π
+  obtain ⟨A', ρ, _, p, hp⟩ := exists_common_refinement π (𝟙 A)
+  simp only [Category.comp_id] at hp
   refine ⟨A', ρ, inferInstance, fun k ↦ p k ≫ u k, fun k ↦ p k ≫ v k, fun k s hs ↦ ⟨?_, ?_⟩⟩
   · simpa [Preadditive.comp_sub, Preadditive.sub_comp, reassoc_of% (hp k)]
       using p k ≫= (h k s hs).1

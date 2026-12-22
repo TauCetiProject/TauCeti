@@ -271,18 +271,6 @@ private lemma epi_kernelTower_map (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ 
 
 variable [HasCountableProducts C]
 
-/-- With exact countable products, a map `a` to `F₀` lifts, up to refinement, to a map to `∏ₙ Fₙ`
-whose components all map to `a`. -/
-private lemma exists_lift_toZero [CountableAB4Star C]
-    (hF : ∀ n, Epi (F.map (homOfLE (Nat.le_succ n)).op)) {A : C} (a : A ⟶ F.obj (op 0)) :
-    ∃ (A' : C) (π : A' ⟶ A) (_ : Epi π) (z : A' ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)),
-      ∀ n, z ≫ Pi.π _ n ≫ toZero F n = π ≫ a := by
-  have (n : ℕ) : Epi (toZero F n) := Functor.epi_map_homOfLE_op hF (Nat.zero_le n)
-  have := epi_piMap_of_hasExactLimitsOfShape (toZero F)
-  obtain ⟨A', π, _, z, hz⟩ :=
-    surjective_up_to_refinements_of_epi (Limits.Pi.map (toZero F)) (Pi.lift fun _ ↦ a)
-  exact ⟨A', π, inferInstance, z, fun n ↦ by simpa using (hz =≫ Pi.π _ n).symm⟩
-
 /-- **Converse to `CategoryTheory.Functor.epi_towerDifference`.** An abelian category with exact
 countable products, in which the product–difference map of every tower with epimorphic
 transitions is an epimorphism, is replete. -/
@@ -293,7 +281,10 @@ theorem isReplete_of_epi_towerDifference [CountableAB4Star C]
     rw [epi_iff_surjective_up_to_refinements]
     intro A a
     -- Lift `a` to `z : A' ⟶ ∏ₙ Fₙ` whose components all map to `a` in `F₀`.
-    obtain ⟨A', π, _, z, hz'⟩ := exists_lift_toZero F hF a
+    have (n : ℕ) : Epi (toZero F n) := Functor.epi_map_homOfLE_op hF (Nat.zero_le n)
+    obtain ⟨A', π, _, p, hp⟩ := exists_common_refinement (toZero F) a
+    obtain ⟨z, hz'⟩ : ∃ z : A' ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n),
+        ∀ n, z ≫ Pi.π _ n ≫ toZero F n = π ≫ a := ⟨Pi.lift p, by simpa using hp⟩
     -- The image of `z` under `1 - s` lies in `∏ₙ Kₙ`; lift it along `1 - s` for `K`.
     let u : A' ⟶ ∏ᶜ fun n : ℕ ↦ (kernelTower F).obj (op n) :=
       Pi.lift fun n ↦ kernel.lift (toZero F n) (z ≫ F.towerDifference ≫ Pi.π _ n) (by
