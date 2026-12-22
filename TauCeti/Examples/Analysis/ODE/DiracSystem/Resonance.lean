@@ -16,18 +16,18 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 * **Free case.** For the zero potential, `E(t, z) = e^{-itz}` and `E~(t, z) = -i e^{-itz}` have no
   zeros, so `T₀(s, C) = ∅`, `T₁(s, C) = (0, ∞)`, and every real point is resonance-free.
 * **Heights.** A zero at `s - i / (2t)` puts `t` in `T₀(s, 1)` and outside `T₁(s, 1)`
-  (`mem_resonanceTimes_diff_of_zero`); for the family `z - (s - 2i / t)`, whose only zero is
-  `s - 2i / t`, every `t > 0` is in `T₀(s, 3) ∩ T₁(s, 3)`
+  (`mem_resonanceTimes_diff_lowResonanceTimes_of_eq_zero`); for the family `z - (s - 2i / t)`,
+  whose only zero is `s - 2i / t`, every `t > 0` is in `T₀(s, 3) ∩ T₁(s, 3)`
   (`resonanceTimes_inter_lowResonanceTimes_eq_Ioi`).
 * **The factor `γ`.** `γ(1) = √2 / √(sinh 2) ≈ 0.7426` (`abs_resonanceFactor_one_sub_lt`).
 * **Compactly supported potentials.** For `q = c 1_{[0, T]}` every real point is resonance-free
   (`isDiracResonanceFree_indicator_const`).
 * **Constant potentials.** For `q = c > 0`, which is not square-integrable, the points `s` with
-  `0 < |s| < c` are resonance-free (`isDiracResonanceFree_const`). At `s = 0` the sets `T₀(0, C)`
-  of `E` are bounded (`bddAbove_resonanceTimes_diracHermiteBiehler_const`), but `E~(t, ·)` has a
-  zero in `Q(0, 1 / t)` for all `t ≥ 2 / c`
-  (`mem_resonanceTimes_diracHermiteBiehlerDirichlet_const`), so `0` is not resonance-free
-  (`not_isDiracResonanceFree_const_zero`): a definition through `E` alone would admit `0`.
+  `0 < |s| < c` are resonance-free (`isDiracResonanceFree_ofReal_const`). At `s = 0` the sets
+  `T₀(0, C)` of `E` are bounded (`bddAbove_resonanceTimes_diracHermiteBiehler_ofReal_const`), but
+  `E~(t, ·)` has a zero in `Q(0, 1 / t)` for all `t ≥ 2 / c`
+  (`mem_resonanceTimes_diracHermiteBiehlerDirichlet_ofReal_const`), so `0` is not resonance-free
+  (`not_isDiracResonanceFree_ofReal_const_zero`): a definition through `E` alone would admit `0`.
 
 ## References
 
@@ -66,7 +66,7 @@ private theorem re_ofReal_sub_ofReal_mul_I (x y : ℝ) : ((x : ℂ) - (y : ℂ) 
 private theorem im_ofReal_sub_ofReal_mul_I (x y : ℝ) : ((x : ℂ) - (y : ℂ) * I).im = -y := by simp
 
 /-- A zero of `F(t, ·)` at `s - i / (2t)` puts `t` in `T₀(s, 1)` and outside `T₁(s, 1)`. -/
-theorem mem_resonanceTimes_diff_of_zero {F : ℝ → ℂ → ℂ} (ht : 0 < t)
+theorem mem_resonanceTimes_diff_lowResonanceTimes_of_eq_zero {F : ℝ → ℂ → ℂ} (ht : 0 < t)
     (h : F t (s - (1 / (2 * t) : ℝ) * I) = 0) :
     t ∈ resonanceTimes F s (fun _ ↦ 1) \ lowResonanceTimes F s (fun _ ↦ 1) := by
   have hle : 1 / (2 * t) ≤ 1 / t := one_div_le_one_div_of_le ht (by linarith)
@@ -217,7 +217,7 @@ private theorem bddAbove_resonanceTimes_of_eq_cosh_add {F : ℝ → ℂ → ℂ}
 
 /-- For the constant potential `c > 0` and `|s| < c`, the set `T₀(s, C)` of `E` is bounded for
 every `C`. This includes `s = 0`. -/
-theorem bddAbove_resonanceTimes_diracHermiteBiehler_const (hs : |s| < c) (C : ℝ) :
+theorem bddAbove_resonanceTimes_diracHermiteBiehler_ofReal_const (hs : |s| < c) (C : ℝ) :
     BddAbove (resonanceTimes (diracHermiteBiehler fun _ ↦ (c : ℂ)) s fun _ ↦ C) := by
   refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ c - I * z) hs one_ne_zero
     (by fun_prop) (fun h ↦ ?_)
@@ -227,8 +227,8 @@ theorem bddAbove_resonanceTimes_diracHermiteBiehler_const (hs : |s| < c) (C : �
 
 /-- For the constant potential `c > 0` and `0 < |s| < c`, the set `T~₀(s, C)` of `E~` is bounded
 for every `C`. -/
-theorem bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const (hs0 : s ≠ 0) (hs : |s| < c)
-    (C : ℝ) :
+theorem bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_ofReal_const (hs0 : s ≠ 0)
+    (hs : |s| < c) (C : ℝ) :
     BddAbove (resonanceTimes (diracHermiteBiehlerDirichlet fun _ ↦ (c : ℂ)) s fun _ ↦ C) := by
   refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ -(c + I * z)) hs
     (neg_ne_zero.2 I_ne_zero) (by fun_prop) (fun h ↦ hs0 ?_)
@@ -238,10 +238,11 @@ theorem bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const (hs0 : s ≠ 
   simpa using congrArg im h
 
 /-- For the constant potential `c > 0`, the points `s` with `0 < |s| < c` are resonance-free. -/
-theorem isDiracResonanceFree_const (hs0 : s ≠ 0) (hs : |s| < c) :
+theorem isDiracResonanceFree_ofReal_const (hs0 : s ≠ 0) (hs : |s| < c) :
     IsDiracResonanceFree (fun _ ↦ (c : ℂ)) s :=
-  isDiracResonanceFree_def.2 fun C _ ↦ ⟨bddAbove_resonanceTimes_diracHermiteBiehler_const hs C,
-    bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const hs0 hs C⟩
+  isDiracResonanceFree_def.2 fun C _ ↦
+    ⟨bddAbove_resonanceTimes_diracHermiteBiehler_ofReal_const hs C,
+      bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_ofReal_const hs0 hs C⟩
 
 /-- If `k = √(c² + y²)` with `c, y > 0`, `t y = 1` and `t c ≥ 2`, then
 `cosh (tk) ≤ (c + y) sinh (tk) / k`. -/
@@ -284,7 +285,7 @@ private theorem cosh_sub_mul_sinh_div_nonpos {k y : ℝ} (hc : 0 < c) (hy0 : 0 <
 
 /-- For the constant potential `c > 0` and `t ≥ 2 / c`, the function `E~(t, ·)` has a zero in
 `Q(0, 1 / t)`, so `t` belongs to the set `T~₀(0, 1)` of `E~`. -/
-theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht : 2 / c ≤ t) :
+theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_ofReal_const (hc : 0 < c) (ht : 2 / c ≤ t) :
     t ∈ resonanceTimes (diracHermiteBiehlerDirichlet fun _ ↦ (c : ℂ)) 0 fun _ ↦ 1 := by
   have ht0 : 0 < t := (by positivity : 0 < 2 / c).trans_le ht
   have htc : 2 ≤ t * c := (div_le_iff₀ hc).1 ht
@@ -320,11 +321,11 @@ theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht :
     linear_combination -I * this
 
 /-- For the constant potential `c > 0`, the point `0` is not resonance-free. -/
-theorem not_isDiracResonanceFree_const_zero (hc : 0 < c) :
+theorem not_isDiracResonanceFree_ofReal_const_zero (hc : 0 < c) :
     ¬ IsDiracResonanceFree (fun _ ↦ (c : ℂ)) 0 := by
   intro h
   obtain ⟨T, hT⟩ := (isDiracResonanceFree_def.1 h 1 one_pos).2
-  have := hT (mem_resonanceTimes_diracHermiteBiehlerDirichlet_const hc
+  have := hT (mem_resonanceTimes_diracHermiteBiehlerDirichlet_ofReal_const hc
     (le_max_right (T + 1) (2 / c)))
   linarith [le_max_left (T + 1) (2 / c)]
 
