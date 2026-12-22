@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.StochasticOrder.IncreasingConvex
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
-import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.StopLoss
 
 /-!

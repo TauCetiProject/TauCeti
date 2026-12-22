@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.CDF
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -437,7 +438,7 @@ theorem integrable_of_integral_max_sub_zero_le [IsProbabilityMeasure μ] [IsProb
     (hmean : ∀ t, derivWithin φ (Ioi t) t * ∫ x, x ∂μ ≤ derivWithin φ (Ioi t) t * ∫ x, x ∂ν)
     (hφν : Integrable φ ν) : Integrable φ μ := by
   -- The approximants minus the tangent line `ℓ` at `0` are nonnegative, lie below `φ - ℓ` and
-  -- converge to it; their `μ`-integrals are bounded, so Fatou's lemma bounds `∫⁻ (φ - ℓ) dμ`.
+  -- converge to it; their `μ`-integrals are bounded, so by Fatou's lemma `φ - ℓ` is integrable.
   set g : ℕ → ℝ → ℝ := fun N y ↦ approx φ (grid N) (2 * N * (N + 1)) y - tangent φ 0 y
   have hg₀ (N : ℕ) (y : ℝ) : 0 ≤ g N y := sub_nonneg.2 (tangent_zero_le_approx_grid hφ N y)
   have hgint (N : ℕ) : Integrable (g N) μ :=
@@ -448,25 +449,11 @@ theorem integrable_of_integral_max_sub_zero_le [IsProbabilityMeasure μ] [IsProb
     refine (integral_approx_le hφ hμ hν hstop hmean (monotone_grid N) _).trans ?_
     exact integral_mono (integrable_approx hν _ _) hφν fun y ↦
       (approx_spec hφ (monotone_grid N) y _).2.1
-  have hlim (y : ℝ) : Tendsto (fun N ↦ ENNReal.ofReal (g N y)) atTop
-      (𝓝 (ENNReal.ofReal (φ y - tangent φ 0 y))) :=
-    (ENNReal.continuous_ofReal.tendsto _).comp ((tendsto_approx_grid hφ y).sub_const _)
-  have hfin : ∫⁻ y, ENNReal.ofReal (φ y - tangent φ 0 y) ∂μ < ⊤ := by
-    calc ∫⁻ y, ENNReal.ofReal (φ y - tangent φ 0 y) ∂μ
-        = ∫⁻ y, liminf (fun N ↦ ENNReal.ofReal (g N y)) atTop ∂μ :=
-          lintegral_congr fun y ↦ (hlim y).liminf_eq.symm
-      _ ≤ liminf (fun N ↦ ∫⁻ y, ENNReal.ofReal (g N y) ∂μ) atTop :=
-          lintegral_liminf_le' fun N ↦ (hgint N).aemeasurable.ennreal_ofReal
-      _ ≤ ENNReal.ofReal (∫ y, φ y ∂ν - ∫ y, tangent φ 0 y ∂μ) :=
-          liminf_le_of_frequently_le' (Frequently.of_forall fun N ↦ by
-            rw [← ofReal_integral_eq_lintegral_ofReal (hgint N) (ae_of_all _ (hg₀ N))]
-            exact ENNReal.ofReal_le_ofReal (hgle N))
-      _ < ⊤ := ENNReal.ofReal_lt_top
-  have hcont : Continuous φ := continuousOn_univ.1 (ConvexOn.continuousOn isOpen_univ hφ)
   have hdiff : Integrable (fun y ↦ φ y - tangent φ 0 y) μ :=
-    ⟨(hcont.aestronglyMeasurable).sub (integrable_tangent hμ φ 0).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun y ↦ sub_nonneg.2 (hφ.tangent_le 0 y))).2
-        hfin⟩
+    integrable_of_tendsto_of_integral_le (l := atTop) (F := g)
+      (D := ∫ y, φ y ∂ν - ∫ y, tangent φ 0 y ∂μ) (.of_forall hgint)
+      (.of_forall fun N ↦ ae_of_all _ (hg₀ N))
+      (ae_of_all _ fun y ↦ (tendsto_approx_grid hφ y).sub_const _) (.of_forall hgle)
   exact (hdiff.add (integrable_tangent hμ φ 0)).congr
     (ae_of_all _ fun y ↦ by simp only [Pi.add_apply, sub_add_cancel])
 
