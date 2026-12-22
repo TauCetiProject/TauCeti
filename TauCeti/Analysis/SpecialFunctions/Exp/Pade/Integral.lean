@@ -42,7 +42,7 @@ error of best rational approximation of `eˣ`.
 
 The integrals for `p` and `q` expand `(t + z)ᵐ` by the binomial theorem and use Euler's integral
 `∫₀^∞ tᵏ e^{-t} dt = k!`, summed term by term
-(`TauCeti.integral_finsetSum_mul_pow_mul_exp_neg_Ioi`). For real `z` the remainder follows from
+(`Finset.integral_finsetSum_mul_pow_mul_exp_neg_Ioi`). For real `z` the remainder follows from
 these by the substitution `t ↦ t + z` in the integral for `q`; for complex `z` that substitution
 would move the path of integration, so the proof goes through algebra instead.
 With `g(w) = wᵐ (z - w)ⁿ`, Hermite's integral (`Polynomial.hermiteIntegral_eq_sumIDeriv`) gives
@@ -86,7 +86,7 @@ theorem factorial_mul_eval_padeNum_eq_integral (m n : ℕ) (z : ℂ) :
         rw [hjm, pow_add]
         ring
     _ = ∑ j ∈ Finset.range (m + 1), z ^ j * (m.choose j : ℂ) * (m + n - j)! :=
-        integral_finsetSum_mul_pow_mul_exp_neg_Ioi _ _ _
+        Finset.integral_finsetSum_mul_pow_mul_exp_neg_Ioi _ _ _
     _ = ((m + n)! : ℂ) * (padeNum m n).eval z := by
         rw [padeNum_def, eval_finsetSum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun j hj ↦ ?_

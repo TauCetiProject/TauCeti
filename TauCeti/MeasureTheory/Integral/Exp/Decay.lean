@@ -47,6 +47,8 @@ inclusion.
 * `TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow`: integrability of
   `exp (-(b * t)) * t ^ s * (1 + t) ^ m` on `(0, ∞)` when `0 < b` and `-1 < s`, for every real `m`.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
+* `Finset.integral_finsetSum_mul_pow_mul_exp_neg_Ioi`: the same at rate `1`, summed with complex
+  coefficients, `∫₀^∞ ∑_{i ∈ s} cᵢ t^{f(i)} e^{-t} dt = ∑_{i ∈ s} cᵢ f(i)!`.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
 * `TauCeti.integrableOn_exp_mul_Ioi_iff`: `exp (a * ·)` is integrable on `(c, ∞)` exactly when
@@ -225,6 +227,32 @@ theorem integral_pow_mul_exp_neg_mul_Ioi (n : ℕ) {a : ℝ} (ha : 0 < a) :
     rw [Real.rpow_natCast t n]
   rw [h', one_div, div_eq_mul_inv, inv_pow]
   ring
+
+end TauCeti
+
+namespace Finset
+
+/-- Euler's integral `∫₀^∞ tᵏ e^{-t} dt = k!`, summed with complex coefficients:
+`∫₀^∞ ∑_{i ∈ s} cᵢ t^{f(i)} e^{-t} dt = ∑_{i ∈ s} cᵢ f(i)!`. -/
+theorem integral_finsetSum_mul_pow_mul_exp_neg_Ioi {ι : Type*} (s : Finset ι) (c : ι → ℂ)
+    (f : ι → ℕ) :
+    ∫ t in Set.Ioi (0 : ℝ), ∑ i ∈ s, c i * (t : ℂ) ^ f i * (Real.exp (-t) : ℂ) =
+      ∑ i ∈ s, c i * ((f i).factorial : ℂ) := by
+  have hterm (i : ι) (t : ℝ) : c i * (t : ℂ) ^ f i * (Real.exp (-t) : ℂ) =
+      c i * ((t ^ f i * Real.exp (-(1 * t)) : ℝ) : ℂ) := by
+    push_cast
+    rw [one_mul, mul_assoc]
+  simp only [hterm]
+  rw [integral_finsetSum _ fun i _ ↦
+    (TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi (f i) one_pos).ofReal.const_mul _]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_const_mul, integral_complex_ofReal,
+    TauCeti.integral_pow_mul_exp_neg_mul_Ioi _ one_pos]
+  simp
+
+end Finset
+
+namespace TauCeti
 
 /-- **The Stieltjes kernel is an iterated exponential integral.** Swapping the two integrations
 turns the outer Laplace integral of the inner one into the Stieltjes integral of `ν`. -/
