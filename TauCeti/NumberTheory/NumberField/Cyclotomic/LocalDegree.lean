@@ -45,6 +45,10 @@ locally by a cyclic cyclotomic extension (Milne, Lemma VII.7.3). For `ℓ` odd t
   degree `[F_w : K_v]` of the completions.
 * `IsCyclotomicExtension.eventually_pow_dvd_finrank_adicCompletion_of_finrank_le`: the same for
   the local degrees of the intermediate fields `E` of `F/K` of bounded relative degree `[F : E]`.
+* `IsCyclotomicExtension.exists_forall_dvd_ramificationIdx_mul_inertiaDeg` and
+  `IsCyclotomicExtension.exists_forall_dvd_finrank_adicCompletion`: for any `n ≠ 0` and finitely
+  many places of `K` there is one level `m` such that `n` divides all local degrees above these
+  places in every cyclotomic extension whose level is a nonzero multiple of `m`.
 
 ## References
 
@@ -176,5 +180,54 @@ theorem eventually_pow_dvd_finrank_adicCompletion_of_finrank_le {ℓ : ℕ} (h�
       (Nat.le_of_dvd ha (pow_multiplicity_dvd ℓ a)).trans_lt
         (had.trans_lt (Nat.lt_pow_self hℓ.one_lt))
   omega
+
+/-- **One cyclotomic level for all local degrees.** Let `K` be a number field, `n ≠ 0` and `S` a
+finite set of finite places of `K`. There is `m ≠ 0` such that, for every nonzero multiple `N` of
+`m`, the integer `n` divides `e(w ∣ v) f(w ∣ v)` at every prime `w` above a place `v` in `S` of
+every cyclotomic extension `F/K` of level `N`. -/
+theorem exists_forall_dvd_ramificationIdx_mul_inertiaDeg {n : ℕ} (hn : n ≠ 0)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    ∃ m ≠ 0, ∀ N ≠ 0, m ∣ N → ∀ (F : Type u) [Field F] [NumberField F] [Algebra K F]
+      [IsCyclotomicExtension {N} K F], ∀ v ∈ S, ∀ (w : Ideal (𝓞 F)) [w.IsPrime]
+      [w.LiesOver v.asIdeal], n ∣ w.ramificationIdx (𝓞 K) * w.inertiaDeg (𝓞 K) := by
+  induction n using Nat.recOnPosPrimePosCoprime with
+  | zero => exact absurd rfl hn
+  | one => exact ⟨1, one_ne_zero, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => one_dvd _⟩
+  | prime_pow ℓ j hℓ _ =>
+    obtain ⟨r, hr⟩ := ((Filter.eventually_all_finset S).2 fun v _ =>
+      eventually_pow_dvd_ramificationIdx_mul_inertiaDeg.{u} hℓ j v).exists
+    refine ⟨ℓ ^ r, pow_ne_zero _ hℓ.ne_zero, fun N hN hdvd F _ _ _ _ v hv w _ _ => ?_⟩
+    have : NeZero N := ⟨hN⟩
+    have : NeZero (ℓ ^ r) := ⟨pow_ne_zero _ hℓ.ne_zero⟩
+    -- The subfield `E = K(ζ)` of level `ℓ ^ r` and the prime of its integers below `w`.
+    have hξ := (zeta_spec N K F).pow (Nat.pos_of_ne_zero hN) (Nat.div_mul_cancel hdvd).symm
+    let E := K⟮zeta N K F ^ (N / ℓ ^ r)⟯
+    have : IsCyclotomicExtension {ℓ ^ r} K E := hξ.intermediateField_adjoin_isCyclotomicExtension K
+    let u := w.under (𝓞 E)
+    have : u.LiesOver v.asIdeal := ⟨by rw [Ideal.under_under]; exact Ideal.over_def w v.asIdeal⟩
+    exact (hr v hv E u).trans (mul_dvd_mul (Ideal.ramificationIdx_below_dvd u w)
+      (Ideal.inertiaDeg_below_dvd u w))
+  | coprime a b ha hb hab iha ihb =>
+    obtain ⟨m₁, hm₁, h₁⟩ := iha (by omega)
+    obtain ⟨m₂, hm₂, h₂⟩ := ihb (by omega)
+    refine ⟨m₁ * m₂, mul_ne_zero hm₁ hm₂, fun N hN hdvd F _ _ _ _ v hv w _ _ => ?_⟩
+    exact hab.mul_dvd_of_dvd_of_dvd (h₁ N hN (dvd_of_mul_right_dvd hdvd) F v hv w)
+      (h₂ N hN (dvd_of_mul_left_dvd hdvd) F v hv w)
+
+/-- Let `K` be a number field, `n ≠ 0` and `S` a finite set of finite places of `K`. There is
+`m ≠ 0` such that, for every nonzero multiple `N` of `m`, the integer `n` divides the local degree
+`[F_w : K_v]` at every place `w` above a place `v` in `S` of every cyclotomic extension `F/K` of
+level `N`. -/
+theorem exists_forall_dvd_finrank_adicCompletion {n : ℕ} (hn : n ≠ 0)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    ∃ m ≠ 0, ∀ N ≠ 0, m ∣ N → ∀ (F : Type u) [Field F] [NumberField F] [Algebra K F]
+      [IsCyclotomicExtension {N} K F], ∀ v ∈ S, ∀ (w : HeightOneSpectrum (𝓞 F))
+      [w.asIdeal.LiesOver v.asIdeal],
+      n ∣ Module.finrank (v.adicCompletion K) (w.adicCompletion F) := by
+  obtain ⟨m, hm, h⟩ := exists_forall_dvd_ramificationIdx_mul_inertiaDeg.{u} hn S
+  refine ⟨m, hm, fun N hN hdvd F _ _ _ _ v hv w _ => ?_⟩
+  have : Finite (𝓞 F ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
+  rw [HeightOneSpectrum.finrank_adicCompletion]
+  exact h N hN hdvd F v hv w.asIdeal
 
 end IsCyclotomicExtension
