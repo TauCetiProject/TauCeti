@@ -17,7 +17,7 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 
 This file records how list rotations act on their finite index types and interact with filtering,
 with powers of words and with prefix products, and how the permutation formed by a list interacts
-with mapping by an equivalence.
+with mapping by an injective function.
 
 These lemmas transport a cyclic order, and the successor permutation it induces, across a
 renaming of indices. They are needed when comparing a combinatorial construction built from a
@@ -39,6 +39,8 @@ cycle of digits is compared with the same construction for a rotated cycle.
 * `List.formPerm_map_equiv`: mapping a list by an equivalence conjugates its formed permutation.
 * `List.formPerm_map_apply`: mapping a list by an injective function intertwines the formed
   permutations on the image.
+* `List.formPerm_map_subtypeVal`: mapping a list of subtype elements by `Subtype.val` forms the
+  extension by the identity of `List.formPerm`.
 * `List.formPerm_append_apply_of_mem_right` and `List.formPerm_append_apply_getLast_left`: the
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
 * `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
@@ -146,6 +148,21 @@ theorem formPerm_map_apply {α β : Type*} [DecidableEq α] [DecidableEq β] {f 
     | cons z l =>
       rw [map_cons, map_cons, formPerm_cons_cons, formPerm_cons_cons,
         Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, ← map_cons, ih, hf.swap_apply]
+
+/-- Mapping a list of elements of a subtype by `Subtype.val` forms the permutation obtained by
+extending `l.formPerm` by the identity outside the subtype. -/
+theorem formPerm_map_subtypeVal {α : Type*} [DecidableEq α] {P : α → Prop} [DecidablePred P]
+    (l : List (Subtype P)) :
+    (l.map Subtype.val).formPerm = Equiv.Perm.ofSubtype l.formPerm := by
+  ext x
+  by_cases hx : P x
+  · rw [Equiv.Perm.ofSubtype_apply_of_mem _ hx]
+    exact formPerm_map_apply Subtype.val_injective l ⟨x, hx⟩
+  · rw [Equiv.Perm.ofSubtype_apply_of_not_mem _ hx]
+    apply formPerm_apply_of_notMem
+    intro h
+    obtain ⟨y, _, rfl⟩ := mem_map.mp h
+    exact hx y.property
 
 /-- On an entry `x` of `V`, the permutation formed by `T ++ V` agrees with the one formed by `V`,
 except that the last entry of `V`, which `V.formPerm` sends back to the head of `V`, is sent to

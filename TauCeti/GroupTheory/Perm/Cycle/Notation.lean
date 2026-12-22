@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
+import TauCeti.Data.List.Rotate
 
 /-!
 # Disjoint cycle notation
@@ -33,8 +34,6 @@ the lengths with one part equal to one for each point not listed.
 
 * `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
   when the cyclic predecessor of each nonfirst entry is related to that entry.
-* `List.formPerm_map_subtypeVal`: mapping a list of subtype elements by `Subtype.val` forms the
-  extension by the identity of `List.formPerm`.
 * `Equiv.Perm.cycleOf_eq_self_iff`: the cycle of `k` in `σ` equals `σ` exactly when every moved
   point lies in the cycle of `k`.
 * `Equiv.Perm.IsCycleOn.cycleOf_eq` and `Equiv.Perm.IsCycleOn.formPerm_toList`: for a permutation
@@ -84,19 +83,6 @@ theorem Nodup.isChain_iff_forall_formPerm_inv {r : α → α → Prop} {a : α} 
     have hne : (a :: l)[i + 1] ≠ a := fun heq ↦ (nodup_cons.mp hl).1 (heq ▸ getElem_mem _)
     simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using
       h (a :: l)[i + 1] (getElem_mem _) hne
-
-/-- Mapping a list of elements of a subtype by `Subtype.val` forms the permutation obtained by
-extending `l.formPerm` by the identity outside the subtype. -/
-theorem formPerm_map_subtypeVal {P : α → Prop} [DecidablePred P] (l : List (Subtype P)) :
-    (l.map Subtype.val).formPerm = Equiv.Perm.ofSubtype l.formPerm := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    cases l with
-    | nil => simp
-    | cons y l =>
-      simp only [map_cons, formPerm_cons_cons, map_mul, Equiv.Perm.ofSubtype_swap_eq]
-      rw [← map_cons, ih]
 
 end List
 
