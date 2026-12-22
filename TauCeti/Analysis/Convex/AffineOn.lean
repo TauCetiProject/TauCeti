@@ -34,7 +34,8 @@ in `E`, for `x, y ∈ K` and `a, b ≥ 0` with `a + b = 1`, is an *affine self-m
 assumed to be the restriction of an affine map of `E`. It preserves every finite convex
 combination of points of `K` (`TauCeti.apply_eq_sum_smul_of_affine`), and the common fixed points
 of a family of affine self-maps of `K` form a convex subset of `E`
-(`TauCeti.convex_image_biInter_fixedPoints`).
+(`TauCeti.convex_image_biInter_fixedPoints`); in particular so do the points fixed by a monoid
+acting on `K` by affine self-maps (`TauCeti.convex_image_fixedPoints`).
 -/
 
 public section
@@ -137,6 +138,21 @@ theorem convex_image_biInter_fixedPoints {ι : Type*} {T : ι → K → K}
   simp only [mem_iInter₂, mem_fixedPoints] at hx hy ⊢
   exact fun i hi ↦ Subtype.ext <| by
     simp only [haff i x y a b ha hb hab, (hx i hi).eq, (hy i hi).eq]
+
+/-- If a monoid `M` acts on a convex set `K` by affine self-maps, the points of `K` fixed by every
+element of `M` form a convex subset of `E`. Applied to the action of a subgroup, this gives the
+convexity of the fixed points of a normal subgroup on which the solvable form of the
+Markov–Kakutani theorem rests. -/
+theorem convex_image_fixedPoints {M : Type*} [Monoid M] [MulAction M K]
+    (haff : ∀ (g : M) (x y : K) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      ((g • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
+        a • ((g • x : K) : E) + b • ((g • y : K) : E)) :
+    Convex 𝕜 (Subtype.val '' MulAction.fixedPoints M K) := by
+  have h : MulAction.fixedPoints M K = ⋂ g ∈ (univ : Set M), fixedPoints (g • · : K → K) := by
+    ext x
+    simp [MulAction.mem_fixedPoints, IsFixedPt]
+  rw [h]
+  exact convex_image_biInter_fixedPoints haff univ
 
 end FixedPoints
 
