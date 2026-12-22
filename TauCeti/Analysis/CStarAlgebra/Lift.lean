@@ -20,8 +20,8 @@ range of `φ` the bound is attained, and that order-theoretic properties of `b` 
 with its norm:
 
 * `NonUnitalStarAlgHom.exists_apply_eq_zero_norm_compress_le`: for `s ≥ 0`, a self-adjoint `u` in
-  the kernel of `φ` such that the compression of `s` by `1 - u` has norm at most `‖φ s‖`, or any
-  given larger number;
+  the kernel of `φ` such that the compression of `s` by `1 - u` has norm at most any given
+  `r > 0` with `‖φ s‖ ≤ r`;
 * `NonUnitalStarAlgHom.exists_apply_eq_norm_eq`: every `b` in the range of `φ` has a preimage of
   the same norm;
 * `NonUnitalStarAlgHom.exists_isSelfAdjoint_apply_eq_norm_eq`: every self-adjoint `b` in the

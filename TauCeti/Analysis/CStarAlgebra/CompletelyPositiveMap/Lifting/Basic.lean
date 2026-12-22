@@ -58,11 +58,7 @@ theorem exists_unital_lift [Nontrivial A] (ψ : A →CP B) (q : F) (hq : q (ψ 1
     rw [hψ₁]
     noncomm_ring
   -- Add `θ a = ω(a) (1 - ψ₁ 1)` for a state `ω` of `A`.
-  obtain ⟨f, hf⟩ := TauCeti.stateSpace_nonempty (A := A)
-  obtain ⟨ω, -, hω⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hf
-  have hω1 : ω 1 = 1 := by
-    rw [← (TauCeti.mem_stateSpace_iff_map_one.mp hf).2, ← hω]
-    simp
+  obtain ⟨ω, hω1⟩ := TauCeti.exists_positiveLinearMap_map_one (A := A)
   let θ : A →CP B := (conj (CFC.sqrt (1 - ψ₁ 1))).comp (ω.toCompletelyPositiveMapOfId B)
   have hθ (a : A) : θ a = ω a • (1 - ψ₁ 1) := by
     simp [θ, (CFC.sqrt_nonneg (1 - ψ₁ 1)).isSelfAdjoint.star_eq, CFC.sqrt_mul_sqrt_self _ h1]
