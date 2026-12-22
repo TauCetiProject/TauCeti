@@ -36,7 +36,9 @@ section Orders
 
 variable {L : Type*} [Field L] [NumberField L] {Ψ : CMType L} {f : ℕ} [NeZero f]
 
-private theorem exists_apply_sub_apply_eq_mul_of_le {x : Ψ → ℂ}
+/-- Two coordinates of the reflex order of `ℤ + f 𝓞 L` agree modulo `f 𝓞 k'` in any
+field `k'` containing the scalar field and the images of both embeddings. -/
+theorem exists_apply_sub_apply_eq_mul_of_mem_reflexOrder_intAddMulOrder {x : Ψ → ℂ}
     (hx : x ∈ Ψ.reflexOrder k (intAddMulOrder L f).toSubalgebra)
     {k' : IntermediateField ℚ ℂ} (hle : k ≤ k') (φ ψ : Ψ)
     (hφ : ∀ a, φ.val a ∈ k') (hψ : ∀ a, ψ.val a ∈ k') :
@@ -46,11 +48,11 @@ private theorem exists_apply_sub_apply_eq_mul_of_le {x : Ψ → ℂ}
   | mem y hy =>
     obtain ⟨a, ha, rfl⟩ := hy
     obtain ⟨m, z, rfl⟩ := NumberFieldOrder.mem_intAddMulOrder.mp ha
-    have hd : IsIntegral ℤ (φ.val z - ψ.val z) :=
-      (z.isIntegral_coe.map φ.val.toIntAlgHom).sub (z.isIntegral_coe.map ψ.val.toIntAlgHom)
-    obtain ⟨r, hr⟩ := (IsIntegralClosure.mem_range_algebraMap (𝓞 k') (B := k') hd).mp
-      ⟨⟨_, k'.sub_mem (hφ z) (hψ z)⟩, rfl⟩
-    exact ⟨r, by simp [hr, mul_sub]⟩
+    let u := RingOfIntegers.mapRingHom (φ.val.codRestrict k' hφ) z
+    let v := RingOfIntegers.mapRingHom (ψ.val.codRestrict k' hψ) z
+    have hu : algebraMap (𝓞 k') ℂ u = φ.val z := rfl
+    have hv : algebraMap (𝓞 k') ℂ v = ψ.val z := rfl
+    exact ⟨u - v, by simp [hu, hv, mul_sub]⟩
   | zero => exact ⟨0, by simp⟩
   | add y z _ _ hy hz =>
     obtain ⟨r, hr⟩ := hy
@@ -60,21 +62,11 @@ private theorem exists_apply_sub_apply_eq_mul_of_le {x : Ψ → ℂ}
     abel
   | smul a y _ hy =>
     obtain ⟨r, hr⟩ := hy
-    have ha : IsIntegral ℤ (algebraMap (𝓞 k) ℂ a) :=
-      isIntegral_trans (R := ℤ) _ (isIntegral_algebraMap (x := a))
-    obtain ⟨b, hb⟩ := (IsIntegralClosure.mem_range_algebraMap (𝓞 k') (B := k') ha).mp
-      ⟨⟨_, hle (a : k).property⟩, rfl⟩
+    let b := RingOfIntegers.mapRingHom (IntermediateField.inclusion hle).toRingHom a
+    have hb : algebraMap (𝓞 k') ℂ b = algebraMap (𝓞 k) ℂ a := rfl
     refine ⟨b * r, ?_⟩
     rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, hr, Algebra.smul_def, map_mul, hb,
       mul_left_comm]
-
-/-- Every pair of coordinates of the reflex order of `ℤ + f 𝓞 L` agrees modulo `f 𝓞 k`
-when the two corresponding embeddings take values in `k`. -/
-theorem exists_apply_sub_apply_eq_mul_of_mem_reflexOrder_intAddMulOrder {x : Ψ → ℂ}
-    (hx : x ∈ Ψ.reflexOrder k (intAddMulOrder L f).toSubalgebra)
-    (φ ψ : Ψ) (hφ : ∀ a, φ.val a ∈ k) (hψ : ∀ a, ψ.val a ∈ k) :
-    ∃ r : 𝓞 k, x φ - x ψ = f * algebraMap (𝓞 k) ℂ r :=
-  exists_apply_sub_apply_eq_mul_of_le hx le_rfl φ ψ hφ hψ
 
 /-- A coordinate idempotent distinguishing two embeddings cannot come from the integral
 tensor image of `ℤ + f 𝓞 L` for `f > 1`. -/
@@ -82,7 +74,8 @@ theorem single_one_notMem_reflexOrder_intAddMulOrder [DecidableEq Ψ]
     (hf : 1 < f) {φ ψ : Ψ} (hne : ψ ≠ φ) :
     Pi.single φ (1 : ℂ) ∉ Ψ.reflexOrder k (intAddMulOrder L f).toSubalgebra := by
   intro hx
-  obtain ⟨r, hr⟩ := exists_apply_sub_apply_eq_mul_of_le hx le_top φ ψ
+  obtain ⟨r, hr⟩ := exists_apply_sub_apply_eq_mul_of_mem_reflexOrder_intAddMulOrder
+    hx le_top φ ψ
     (fun _ => IntermediateField.mem_top) (fun _ => IntermediateField.mem_top)
   rw [Pi.single_eq_same, Pi.single_eq_of_ne hne, sub_zero] at hr
   have hu : IsUnit (f : 𝓞 (⊤ : IntermediateField ℚ ℂ)) := by

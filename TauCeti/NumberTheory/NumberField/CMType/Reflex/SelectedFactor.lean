@@ -97,16 +97,14 @@ theorem mem_typeFactor_iff_of_forall_mem [Finite Φ]
   · intro hx
     let ι : (Φ → k) →ₐ[k] (Φ → ℂ) :=
       (Algebra.ofId k ℂ).compLeft Φ
-    have hι (y : Φ → k) (φ : Φ) : ι y φ = (y φ : ℂ) := rfl
     have htop : (Φ.typeFactor k).comap ι = ⊤ := by
       apply Subalgebra.eq_top_of_separatesPoints
       intro φ ψ h
       obtain ⟨a, ha⟩ := DFunLike.exists_ne (Subtype.coe_ne_coe.mpr h)
       refine ⟨fun χ => ⟨χ.val a, hk χ a⟩, ?_, fun e => ha (congrArg Subtype.val e)⟩
       rw [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.mem_range]
-      refine ⟨1 ⊗ₜ a, ?_⟩
-      funext χ
-      simp [hι]
+      refine ⟨1 ⊗ₜ a, (Φ.typeEvaluation_one_tmul k a).trans ?_⟩
+      exact funext (Φ.evaluation_apply a)
     have hy : (fun φ => (⟨x φ, hx φ⟩ : k)) ∈ (Φ.typeFactor k).comap ι := by
       rw [htop]
       exact Algebra.mem_top
