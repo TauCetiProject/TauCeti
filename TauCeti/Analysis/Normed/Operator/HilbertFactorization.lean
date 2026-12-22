@@ -290,43 +290,28 @@ theorem factorsThroughHilbert_id_iff (C : ℝ≥0∞) :
   constructor
   · intro h
     obtain ⟨H, _, _, _, R, S, hSR, hcost⟩ := factorsThroughHilbert_def.mp h
-    have hleft : Function.LeftInverse S R := fun x ↦ by
-      simpa only [comp_apply, id_apply] using congrArg (fun T : E →L[𝕜] E ↦ T x) hSR
+    have hleft : Function.LeftInverse S R := ContinuousLinearMap.leftInverse_of_comp hSR
     have hclosed : IsClosed (R.range : Set H) :=
       (R.closedComplemented_range_of_leftInverse S hleft).isClosed
     let : CompleteSpace R.range := hclosed.completeSpace_coe
     have h₁ : R.rangeRestrict.comp (S.comp R.range.subtypeL) =
-        ContinuousLinearMap.id 𝕜 R.range := by
-      apply ContinuousLinearMap.ext
-      intro y
-      apply Subtype.ext
-      obtain ⟨x, hx⟩ := y.property
-      have hx' : R x = (y : H) := by simpa only [coe_coe] using hx
-      simpa only [comp_apply, coe_codRestrict_apply, Submodule.subtypeL_apply, id_apply,
-        Subtype.coe_mk, ← hx'] using congrArg R (hleft x)
-    have h₂ : (S.comp R.range.subtypeL).comp R.rangeRestrict = ContinuousLinearMap.id 𝕜 E := by
-      ext x
-      simpa only [comp_apply, coe_codRestrict_apply, Submodule.subtypeL_apply, id_apply]
-        using hleft x
+        ContinuousLinearMap.id 𝕜 R.range :=
+      ContinuousLinearMap.ext fun y ↦ Subtype.ext (hleft.rightInvOn_range y.property)
+    have h₂ : (S.comp R.range.subtypeL).comp R.rangeRestrict = ContinuousLinearMap.id 𝕜 E := hSR
     let e := ContinuousLinearEquiv.ofContinuousLinearMap R.rangeRestrict
       (S.comp R.range.subtypeL) h₁ h₂
-    have hR : ‖R.rangeRestrict‖ ≤ ‖R‖ := by
-      exact R.rangeRestrict.opNorm_le_bound (norm_nonneg _) fun x ↦ by
-        rw [← Submodule.norm_coe, coe_codRestrict_apply]
-        exact R.le_opNorm x
+    have hR : ‖R.rangeRestrict‖ ≤ ‖R‖ := (R.rangeRestrict.opNorm_ext R (fun _ ↦ rfl)).le
     have hS : ‖S.comp R.range.subtypeL‖ ≤ ‖S‖ := by
       refine (S.opNorm_comp_le _).trans ?_
       simpa using mul_le_mul_of_nonneg_left R.range.norm_subtypeL_le (norm_nonneg S)
     refine ⟨R.range, inferInstance, inferInstance, inferInstance, e, ?_⟩
     simp only [e, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap,
       ContinuousLinearEquiv.symm_ofContinuousLinearMap]
-    exact (mul_le_mul'
-      (by simpa only [ofReal_norm] using ENNReal.ofReal_le_ofReal hR)
-      (by simpa only [ofReal_norm] using ENNReal.ofReal_le_ofReal hS)).trans
+    exact (mul_le_mul' (eNorm_le_iff_norm_le.mpr hR) (eNorm_le_iff_norm_le.mpr hS)).trans
       (by simpa only [mul_comm] using hcost)
   · rintro ⟨H, _, _, _, e, hcost⟩
     exact .intro e.toContinuousLinearMap e.symm.toContinuousLinearMap
-      (by ext x; exact e.symm_apply_apply x) (by simpa only [mul_comm] using hcost)
+      e.coe_symm_comp_coe (by simpa only [mul_comm] using hcost)
 
 end Identity
 
