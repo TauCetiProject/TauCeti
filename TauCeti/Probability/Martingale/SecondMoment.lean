@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Martingale.Basic
 
@@ -144,13 +145,6 @@ end Bilinear
 section Hilbert
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E}
-
-omit [CompleteSpace E] in
-/-- The evaluation of `innerSL ℝ` used as a bilinear map. The coercion is written out because
-`innerSL ℝ` is by definition semilinear for the conjugation of `ℝ`, not for the identity. -/
-private theorem innerSL_real_apply_apply (x y : E) :
-    DFunLike.coe (F := E →L[ℝ] E →L[ℝ] ℝ) (innerSL ℝ) x y = inner ℝ x y :=
-  innerSL_apply_apply (𝕜 := ℝ) x y
 
 /-- For a Hilbert-valued martingale that is square integrable at time `j` and `i ≤ j`,
 `E[⟪X i, X j⟫ | ℱ i] = ‖X i‖²`. -/

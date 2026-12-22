@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -96,11 +95,8 @@ theorem integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint [NormedSpace ℝ F] 
         (ContinuousLinearMap.compL ℝ F G ℝ).continuous₂.comp_aestronglyMeasurable₂
           ((innerSL ℝ).continuous.comp_aestronglyMeasurable hZi)
           (B.continuous.comp_aestronglyMeasurable (hv j hj))
-      rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp (.id ℝ (F →L[ℝ] ℝ)) (ℱ.le (s j)) hφ
-        (hM.integrable (t j))]
-      refine integral_congr_ae ?_
-      filter_upwards [hM.condExp_ae_eq (hst j hj)] with ω hω
-      simp [Z, hω, inner_sub_left]
+      simpa [Z, inner_sub_left] using
+        hM.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] ℝ)) (hst j hj) hφ
     · have ht : ¬SigmaFinite (P.trim (ℱ.le (t i))) := fun _ ↦
         hσ (sigmaFiniteTrim_mono (ℱ.le (s j)) (ℱ.mono hij))
       have hs : ¬SigmaFinite (P.trim (ℱ.le (s i))) := fun _ ↦
