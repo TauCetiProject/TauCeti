@@ -12,14 +12,14 @@ public import TauCeti.Topology.MetricSpace.Length
 
 A geodesic triangle is `δ`-slim if each of its sides lies in the closed `δ`-neighbourhood of the
 union of the other two. A space is Rips `δ`-hyperbolic if all of its geodesic triangles are
-`δ`-slim. For geodesic spaces this is equivalent to Gromov's inequality, up to a factor `3` in the
-constant in each direction.
+`δ`-slim. For geodesic spaces and `0 ≤ δ` this is equivalent to Gromov's inequality, up to a factor
+`3` in the constant in each direction.
 
 Both directions compare the Gromov product `(x | y)_p` with the distance from `p` to a geodesic
 segment `[x, y]`. In every space `(x | y)_p ≤ d(p, [x, y])`. If the space is `δ`-hyperbolic, or if
-the triangle `p, x, y` is `δ`-slim, then some point of `[x, y]` is at distance at most
-`(x | y)_p + 2δ` from `p`. In each case the point is found by the intermediate value theorem along
-`[x, y]`.
+it is geodesic, `0 ≤ δ` and the triangle `p, x, y` is `δ`-slim, then some point of `[x, y]` is at
+distance at most `(x | y)_p + 2δ` from `p`. In each case the point is found by the intermediate
+value theorem along `[x, y]`.
 
 ## Main definitions
 

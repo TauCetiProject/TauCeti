@@ -9,14 +9,14 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.MetricSpace.Hyperbolic.Basic
 
 /-!
-# Euclidean spaces are not Gromov hyperbolic
+# Euclidean spaces of dimension at least two are not Gromov hyperbolic
 
 In a rectangle with sides `a` and `b` the two diagonals have total length `2√(a² + b²)`, while the
 two sums of opposite sides are `2a` and `2b`. Under rescaling the difference between the first
 number and the maximum of the other two grows without bound, so the four-point inequality fails for
-every constant. Hence a real inner product space with two nonzero orthogonal vectors is not Gromov
-hyperbolic. In particular the Euclidean plane is not, in contrast with the real line, which is
-`0`-hyperbolic by `Metric.isHyperbolicWith_real`.
+every constant. Hence a real inner product space with two orthogonal vectors of nonzero norm is not
+Gromov hyperbolic. In particular the Euclidean plane is not, in contrast with the real line, which
+is `0`-hyperbolic by `Metric.isHyperbolicWith_real`.
 
 ## Main results
 
