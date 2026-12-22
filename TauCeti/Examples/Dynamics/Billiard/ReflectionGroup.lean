@@ -33,10 +33,11 @@ sides of a polygon (`TauCeti.Billiard.natCard_reflectionGroup_range`):
   (`natCard_reflectionGroup_rightTriangle`).
 * **L-shaped hexagon**: the sides turn by `π/2` five times and by `-π/2` once, so `N = 2` and the
   group has order `4` (`natCard_reflectionGroup_lShape`).
-* **Square with a square hole rotated by `θ ∉ πℚ`**: the four side directions generate an infinite
-  group (`infinite_reflectionGroup_squareWithHole`), by the angle criterion in its direction form
-  `TauCeti.Billiard.finite_reflectionGroup_iff`. Informally, every interior angle of this table is
-  `π/2` or `3π/2`, so the interior-angle criterion holds for simple polygons only.
+* **Square with a square hole rotated by `θ ∉ πℚ`**: the side directions up to sign, one per pair
+  of opposite sides, generate an infinite group (`infinite_reflectionGroup_squareWithHole`), by the
+  angle criterion in its direction form `TauCeti.Billiard.finite_reflectionGroup_iff`. Informally,
+  every interior angle of this table is `π/2` or `3π/2`, so the interior-angle criterion holds for
+  simple polygons only.
 -/
 
 open Real Set
@@ -132,13 +133,15 @@ theorem natCard_reflectionGroup_lShape :
     exacts [⟨0, by push_cast; ring⟩, ⟨0, by push_cast; ring⟩, ⟨0, by push_cast; ring⟩,
       ⟨0, by push_cast; ring⟩, ⟨0, by push_cast; ring⟩, ⟨-1, by push_cast; ring⟩]
 
-/-- The directions of the sides of the square with a square hole rotated by `θ`. -/
+/-- The directions of the sides of the square with a square hole rotated by `θ`, up to sign: one
+per pair of opposite sides. The reflection in a line only depends on its direction up to sign, so
+these generate the same reflection group as all eight side directions. -/
 def squareWithHoleDirections (θ : ℝ) : Set Circle :=
   {Circle.exp 0, Circle.exp (π / 2), Circle.exp θ, Circle.exp (θ + π / 2)}
 
 /-- **The interior-angle criterion needs simple polygons.** For an angle `θ` that is not a rational
-multiple of `π`, the four side directions of a square with a square hole rotated by `θ` generate an
-infinite group: the sides of the hole make the angle `θ` with those of the outer square.
+multiple of `π`, the side directions up to sign of a square with a square hole rotated by `θ`
+generate an infinite group: the sides of the hole make the angle `θ` with those of the outer square.
 Informally, every interior angle of that table is `π/2` or `3π/2`, so for tables with holes the
 interior angles do not decide finiteness. -/
 theorem infinite_reflectionGroup_squareWithHole {θ : ℝ} (hθ : ∀ q : ℚ, θ ≠ q * π) :
