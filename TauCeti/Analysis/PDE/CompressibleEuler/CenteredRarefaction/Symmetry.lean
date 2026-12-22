@@ -512,8 +512,7 @@ private theorem IsRarefactionFoliation.reparam
 conditions 1–3 and `κ′ / t → a(u)` as `t → 0`, for a positive function `a` of `u` alone, of class
 `Cᴺ` on `[0, u*]`. Replacing `u` by `∫₀ᵘ a` gives a family of centered rarefaction waves with the
 same solution on the same set: with `ψ` the inverse of `u ↦ ∫₀ᵘ a`, its chart is
-`(t, w, ϑ) ↦ X(t, ψ(w), ϑ)`. On the compact interval `[0, u*]` a positive continuous function is
-bounded above and below by positive constants. -/
+`(t, w, ϑ) ↦ X(t, ψ(w), ϑ)`. -/
 theorem IsRarefactionFoliation.exists_isCenteredRarefaction_reparam
     (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) (ha : ContDiffOn ℝ N a (Icc 0 ustar))
     (hpos : ∀ u ∈ Icc 0 ustar, 0 < a u)

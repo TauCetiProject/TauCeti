@@ -38,7 +38,8 @@ The main results are:
   domain of dependence. Let `E` be finite-dimensional, `(c, v)` a `C¹` cone field with `c > 0` on
   a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on every closed subslab `[t₀, t₂] × E`, and `u`
   a `C²` acoustical function of this field on the slab. Then the domain of dependence of
-  `{t₀} × {u(t₀, ·) < 0}` is `{u < 0}`, and its characteristic boundary is the front `{u = 0}`;
+  `{t₀} × {u(t₀, ·) < 0}` is `{u < 0}`, and its characteristic boundary within `{t < t₁}` is the
+  front `{u = 0}` in `{t₀ < t < t₁}`;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_comp_smul_add`: domains of dependence are
   covariant under the maps `q ↦ k q + b`, `k > 0`, of spacetime.
 
