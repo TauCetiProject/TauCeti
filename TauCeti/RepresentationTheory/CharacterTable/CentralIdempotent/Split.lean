@@ -132,14 +132,18 @@ theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
   let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := L) (Nat.card G)
   have := hρ.finiteDimensional
   have := hσ.finiteDimensional
+  have := hρ.isIrreducible
+  have := hσ.isIrreducible
   have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hρ).isIrreducible
   have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hσ).isIrreducible
   -- Over `L` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
   -- extension is injective on endomorphisms and isomorphy descends by Noether–Deuring.
+  have hmap : MonoidAlgebra.mapAlgHom G (Algebra.ofId k L) (primitiveCentralIdempotent ρ) =
+      primitiveCentralIdempotent (ρ.baseChange L) :=
+    (DFunLike.congr_fun (MonoidAlgebra.toRingHom_mapAlgHom G (Algebra.ofId k L)) _).trans
+      (mapRingHom_primitiveCentralIdempotent ρ L)
   have h := asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange L) (σ.baseChange L)
-  rw [← mapRingHom_primitiveCentralIdempotent, ← Algebra.toRingHom_ofId,
-    ← MonoidAlgebra.toRingHom_mapAlgHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    asAlgebraHom_baseChange_mapAlgHom, nonempty_equiv_baseChange_iff] at h
+  rw [← hmap, asAlgebraHom_baseChange_mapAlgHom, nonempty_equiv_baseChange_iff] at h
   refine LinearMap.ext fun v ↦
     Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := L) W ?_
   have hv := LinearMap.congr_fun h (1 ⊗ₜ v)
