@@ -36,6 +36,9 @@ isomorphism (`SSet.InfinityOperad.functors.eq_top_of_leftFibration`,
   inner fibration.
 * `SSet.InfinityOperad.commAlgebras.forget q`: the forgetful functor `CAlg(C) ⟶ C`, evaluation at
   the unique color `⟨1⟩` of the commutative `∞`-operad.
+  A map of `∞`-operads `F` from `q` to `r` induces the map
+  `SSet.InfinityOperad.functors.map (𝟙 _) F : CAlg(C) ⟶ CAlg(D)`, compatible with the forgetful
+  functors (`SSet.InfinityOperad.commAlgebras.map_forget`).
 * `SSet.InfinityOperad.commAlgebras.restrict q g`: for any `g : O^⊗ ⟶ N(Fin_*)`, the restriction
   `CAlg(C) ⟶ Fun_{N(Fin_*)}(O^⊗, C^⊗)` of commutative algebra objects to maps of `∞`-operads
   from `g` to `q`, precomposition with `g`. Through `SSet.InfinityOperad.algebras.ofIsPullback` it
@@ -154,6 +157,15 @@ lemma forget_ι :
       lift (const (FinPointed.mk 1).vertex) (𝟙 _) ≫
         (ihomOver.homEquiv (commAlgebras q).ι).val :=
   functorsOver.evalVertex_basePoint_ι _
+
+variable {q} in
+/-- The map of commutative algebra objects induced by a map of `∞`-operads `F`, such as a lax
+symmetric monoidal functor, commutes with the forgetful functors: on underlying objects it is the
+underlying functor of `F`. -/
+@[reassoc (attr := simp)]
+lemma map_forget {Z : SSet.{u}} {r : Z ⟶ nerve FinPointed.{u}} (F : Hom q r) :
+    functors.map (𝟙 _) F ≫ forget r = forget q ≫ F.underlying := by
+  rw [forget_def, forget_def, functors.map_evalColor]
 
 variable {O : SSet.{u}} (g : O ⟶ nerve FinPointed.{u})
 

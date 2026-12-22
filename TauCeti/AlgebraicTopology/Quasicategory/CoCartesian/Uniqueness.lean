@@ -161,9 +161,11 @@ namespace CoCartesianTransport
 variable {X S : SSet.{u}} {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
 
 /-- A coCartesian transport along `e` supplies, for every vertex `x` of the source fiber, a
-`p`-coCartesian edge over `e` from `x` to its transported value. -/
+`p`-coCartesian edge over `e` from `x` to its transported value: the restriction of the homotopy
+to `x`. -/
 lemma exists_isCoCartesian (T : CoCartesianTransport p e) (x : (fiber p s : SSet) _⦋0⦌) :
-    ∃ f : Edge x.val (T.functor.app _ x).val, f.IsCoCartesian p ∧ (f.map p).edge = e.edge := by
+    ∃ f : Edge x.val (T.functor.app _ x).val, f.IsCoCartesian p ∧ (f.map p).edge = e.edge ∧
+      f.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) := by
   let H := Homotopy.mk' T.homotopy T.ι₀_homotopy T.ι₁_homotopy
   let f := ((ihomEdgeEquiv _ _).symm H).map (evalAt x X)
   have h₀ : (evalAt x X).app _ ((ihomObj₀Equiv _ _).symm (fiber p s).ι) = x.val := by simp
@@ -172,7 +174,7 @@ lemma exists_isCoCartesian (T : CoCartesianTransport p e) (x : (fiber p s : SSet
   let g : Edge x.val (T.functor.app _ x).val := f.ofEq h₀ h₁
   have hg : g.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) :=
     (Edge.ofEq_edge f h₀ h₁).trans (ihomEdgeEquiv_symm_map_evalAt_edge _ H x)
-  refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_⟩
+  refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_, hg⟩
   rw [Edge.map_edge, hg, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp,
     lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]
 
@@ -235,43 +237,19 @@ private lemma isEquivalence_of_lift (T T' : CoCartesianTransport p e)
   have hlc {n m : ℕ} (v : Δ[m] ⟶ Δ[n]) :
       v ≫ lift (const x) (𝟙 Δ[n]) = lift (const x) (𝟙 Δ[m]) ≫ (fiber p s : SSet) ◁ v := by
     rw [comp_lift, comp_const, Category.comp_id, lift_whiskerLeft, Category.id_comp]
-  -- The coCartesian edges of `T` and `T'` at `x`, with their endpoints in the fibers.
-  have hsrc (U : CoCartesianTransport p e) :
-      X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.homotopy)) = x.val := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc,
-      whiskerLeft_stdSimplex_δ_one, Category.assoc, ι₀_homotopy, lift_fst_assoc, const_comp,
-      yonedaEquiv_const]
-    -- The inclusion `(fiber p s).ι` sends `x` to its underlying vertex, by definition.
-    rfl
-  have htgt (U : CoCartesianTransport p e) :
-      X.δ 0 (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ U.homotopy)) = (U.functor.app _ x).val := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc,
-      whiskerLeft_stdSimplex_δ_zero, Category.assoc, ι₁_homotopy, lift_fst_assoc,
-      ← Category.assoc, const_comp, const_comp,
-      yonedaEquiv_const]
-    -- The inclusion `(fiber p t).ι` sends a vertex to its underlying vertex, by definition.
-    rfl
-  let F : Edge x.val (T.functor.app _ x).val := Edge.mk _ (hsrc T) (htgt T)
-  let F' : Edge x.val (T'.functor.app _ x).val := Edge.mk _ (hsrc T') (htgt T')
+  -- The coCartesian edges of `T` and `T'` at `x`.
+  obtain ⟨F, hF, hFe, hFh⟩ := T.exists_isCoCartesian x
+  obtain ⟨F', hF', -, hFh'⟩ := T'.exists_isCoCartesian x
   -- The `2`-simplex of `l` at `x` exhibits `F'` as a composite of `F` and `g`.
   have hc₂ : X.δ 2 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = F.edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₂]
-    -- `F.edge` is this simplex, by definition of `Edge.mk`.
-    rfl
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₂, hFh]
   have hc₁ : X.δ 1 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = F'.edge := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₁]
-    -- `F'.edge` is this simplex, by definition of `Edge.mk`.
-    rfl
+    rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hl₁, hFh']
   have hc₀ : X.δ 0 (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = (g.map (fiber p t).ι).edge := by
     rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, hlc, Category.assoc, hg]
   have hc : p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[2]) ≫ l)) = S.σ 1 (p.app _ F.edge) := by
-    -- The edge `F` is by definition the image of `(x, 𝟙)` under the homotopy of `T`.
-    change _ = S.σ 1 (p.app _ (yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy)))
-    rw [← yonedaEquiv_comp, ← yonedaEquiv_comp, Category.assoc, Category.assoc, hlp,
-      homotopy_comp, lift_snd_assoc, lift_snd_assoc, Category.id_comp, Category.id_comp,
-      Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-  have hF : F.IsCoCartesian p := (T.isCoCartesian x).of_edge_eq rfl
-  have hF' : F'.IsCoCartesian p := (T'.isCoCartesian x).of_edge_eq rfl
+    rw [← Edge.map_edge, hFe, ← yonedaEquiv_comp, Category.assoc, hlp, lift_snd_assoc,
+      Category.id_comp, Equiv.apply_symm_apply]
   exact hF.isEquivalence_of_compStruct hF' (Edge.CompStruct.mk _ hc₂ hc₀ hc₁) hc
 
 /-- **Two coCartesian transports along an edge are equivalent**: the functor of fibers associated
