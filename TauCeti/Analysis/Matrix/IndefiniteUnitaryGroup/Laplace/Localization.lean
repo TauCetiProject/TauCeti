@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Laplace.Datum
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NoncompactPart
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubmatrixGram
 import TauCeti.Analysis.Matrix.Polar.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -22,8 +23,8 @@ coordinates of opposite sign) are small: `‖y‖² + ‖y'‖² ≤ r²` with `
 Then `s` can be multiplied by an element that lies over the diagonal copy of `U(X)`, on which the
 phase vanishes, so that both components of `j` come within `4 r` of `1`
 (`TauCeti.DiscreteSeries.IsLaplaceDatum.exists_norm_subOnePair_mul_le`). The unitary element has to
-be removed because the integrand of Laplace's method does not decay along `U(X)`. That integrand is
-built from the discrete series coefficients of Flensted-Jensen, which do not occur in this file.
+be removed because the integrand of Laplace's method, built from the discrete series coefficients of
+Flensted-Jensen, does not decay along `U(X)`.
 
 The proof has three steps. The weights are at most `-B` off `X`, and the phase is imaginary, so the
 rows and the columns of `g - 1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. So the block
@@ -65,106 +66,33 @@ open scoped Matrix.Norms.Frobenius MatrixOrder ComplexOrder
 
 namespace TauCeti.DiscreteSeries
 
-/-! ### Rows, columns and block of a matrix -/
-
-section Block
-
-variable {n X Y : Type*} [Fintype n] [Fintype X] [Fintype Y]
-
-/-- For a splitting `e : X ⊕ Y ≃ n` of the coordinates, the square of the norm of `A` is at most the
-sum of the squares of the norms of its rows in `Y`, its columns in `Y` and its block on `X`. -/
-private theorem frobenius_norm_sq_le_rows_add_cols_add_block (e : X ⊕ Y ≃ n) (A : Matrix n n ℂ) :
-    ‖A‖ ^ 2 ≤ ‖A.submatrix (e ∘ .inr) id‖ ^ 2 + ‖A.submatrix id (e ∘ .inr)‖ ^ 2 +
-      ‖A.submatrix (e ∘ .inl) (e ∘ .inl)‖ ^ 2 := by
-  simp only [frobenius_norm_sq_eq_sum_norm_sq, submatrix_apply, Function.comp_apply, id_eq,
-    ← e.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
-  have h : 0 ≤ ∑ y : Y, ∑ y' : Y, ‖A (e (.inr y)) (e (.inr y'))‖ ^ 2 := by positivity
-  linarith
-
-/-- Let `A` preserve the diagonal form with signs `ε`, which are `+1` on `X`. The block `a` of `A`
-on `X` satisfies `‖aᴴ a - 1‖ ≤ ‖c‖²`, for the block `c` of `A` with rows in `Y` and columns in
-`X`. -/
-private theorem frobenius_norm_block_gram_sub_one_le [DecidableEq n] [DecidableEq X]
-    {ε : n → ℤˣ} {A : Matrix n n ℂ}
-    (hA : Aᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * A = diagonal fun i ↦ ((ε i : ℤ) : ℂ))
-    (e : X ⊕ Y ≃ n) (hε : ∀ x, ε (e (.inl x)) = 1) :
-    ‖(A.submatrix (e ∘ .inl) (e ∘ .inl))ᴴ * A.submatrix (e ∘ .inl) (e ∘ .inl) - 1‖ ≤
-      ‖A.submatrix (e ∘ .inr) (e ∘ .inl)‖ ^ 2 := by
-  classical
-  set a := A.submatrix (e ∘ .inl) (e ∘ .inl)
-  set c := A.submatrix (e ∘ .inr) (e ∘ .inl)
-  let d : Y → ℂ := fun y ↦ ((ε (e (.inr y)) : ℤ) : ℂ)
-  have h_block : aᴴ * a + cᴴ * diagonal d * c = 1 := by
-    ext x x'
-    have h := congrFun (congrFun hA (e (.inl x))) (e (.inl x'))
-    simpa [Matrix.mul_apply, diagonal_apply, ← e.sum_comp, hε, a, c, d, Matrix.one_apply] using h
-  rw [← h_block, sub_add_cancel_left, norm_neg]
-  exact frobenius_norm_conjTranspose_mul_diagonal_mul_self_le (fun y z ↦ by
-    rcases Int.units_eq_one_or (ε (e (.inr y))) with h | h <;> simp [d, h]) c
-
-end Block
-
-/-! ### Near isometries, and multiplication by the copy of `U(X)` -/
+/-! ### Multiplication by the copy of `U(X)` -/
 
 section Copy
 
-variable {n X : Type*} [Fintype n] [DecidableEq n] [Fintype X]
+variable {n X : Type*} [DecidableEq n] [Fintype X]
 
-/-- A matrix `a` with `‖aᴴ a - 1‖ ≤ r < 1` is invertible, and dividing it by its polar unitary
-factor `w` brings it within `r` of `1`. -/
-private theorem exists_norm_star_mul_sub_one_le [DecidableEq X] {a : Matrix X X ℂ} {r : ℝ}
-    (h_gram : ‖aᴴ * a - 1‖ ≤ r) (hr : r < 1) :
-    ∃ w : unitaryGroup X ℂ, ‖star w.val * a - 1‖ ≤ r := by
-  have ha : IsUnit a := by
-    refine isUnit_of_mul_isUnit_right (x := aᴴ) ?_
-    have h_lt : ‖1 - aᴴ * a‖ < 1 := by
-      rw [norm_sub_rev]
-      exact h_gram.trans_lt hr
-    simpa using isUnit_one_sub_of_norm_lt_one h_lt
-  obtain ⟨A, rfl⟩ := ha
-  let w : unitaryGroup X ℂ := A.polarUnitary
-  have h_star : star w.val * w.val = 1 := Unitary.star_mul_self_of_mem w.property
-  refine ⟨w, ?_⟩
-  calc ‖star w.val * A.val - 1‖ = ‖((star w : unitaryGroup X ℂ) : Matrix X X ℂ) * (A - w.val)‖ := by
-        rw [Unitary.coe_star, Matrix.mul_sub, h_star]
-    _ = ‖A.val - w.val‖ := UnitaryGroup.frobenius_norm_mul_left _ _
-    _ ≤ r :=
-        (GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one A).trans
-          h_gram
-
-/-- Let `K` preserve the diagonal form with signs `ε`, and let `K - 1` be supported on a block of
-coordinates `σ` of sign `+1`. Then multiplication by `K` keeps the norm of the noncompact part:
-`K` is block diagonal for `ε`, hence unitary. -/
-private theorem frobenius_norm_noncompactPart_mul_of_sub_one_eq {ε : n → ℤˣ} {K : Matrix n n ℂ}
-    (hK : Kᴴ * diagonal (fun i ↦ ((ε i : ℤ) : ℂ)) * K = diagonal fun i ↦ ((ε i : ℤ) : ℂ))
+/-- If `K - 1` is supported on a block of coordinates `σ` of sign `+1`, then the noncompact part of
+`K` is zero. -/
+private theorem noncompactPart_eq_zero_of_sub_one_eq {ε : n → ℤˣ} {K : Matrix n n ℂ}
     {σ : X → n} (hσ : ∀ x, ε (σ x) = 1) {M : Matrix X X ℂ}
-    (hKM : K - 1 = (1 : Matrix n n ℂ).submatrix id σ * M * ((1 : Matrix n n ℂ).submatrix id σ)ᴴ)
-    (A : Matrix n n ℂ) : ‖noncompactPart ε (K * A)‖ = ‖noncompactPart ε A‖ := by
-  have h_nc : noncompactPart ε K = 0 := by
-    rw [sub_eq_iff_eq_add.1 hKM, noncompactPart_add, noncompactPart_one, add_zero]
-    ext i j
-    rw [noncompactPart_apply]
-    split_ifs with hij
-    · -- one of `i`, `j` has sign `-1`, so it is not of the form `σ x`
-      by_cases hi : ε i = 1
-      · have hj (x : X) : σ x ≠ j := fun h ↦ hij (by rw [hi, ← h, hσ])
-        simp [Matrix.mul_apply, Matrix.one_apply, hj]
-      · have hi' (x : X) : i ≠ σ x := fun h ↦ hi (by rw [h, hσ])
-        simp [Matrix.mul_apply, Matrix.one_apply, hi']
-    · rfl
-  have h_c : compactPart ε K = K := by
-    simpa [h_nc] using compactPart_add_noncompactPart ε K
-  have h_unit : K ∈ unitaryGroup n ℂ := by
-    have h := conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hK
-    rw [h_c, h_nc, Matrix.mul_zero, add_zero] at h
-    exact mem_unitaryGroup_iff'.2 h
-  rw [noncompactPart_mul_of_compactPart_eq_left h_c]
-  exact UnitaryGroup.frobenius_norm_mul_left ⟨K, h_unit⟩ _
+    (hKM : K - 1 = (1 : Matrix n n ℂ).submatrix id σ * M * ((1 : Matrix n n ℂ).submatrix id σ)ᴴ) :
+    noncompactPart ε K = 0 := by
+  rw [conjTranspose_submatrix, conjTranspose_one, Matrix.mul_assoc] at hKM
+  ext i j
+  rw [noncompactPart_apply]
+  split_ifs with hij
+  · -- one of `i`, `j` has sign `-1`, so it is not of the form `σ x`
+    refine apply_eq_zero_of_sub_one_eq_submatrix_one_mul hKM (fun h ↦ hij (by rw [h])) ?_
+    by_contra! h
+    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := h
+    exact hij (by rw [hσ, hσ])
+  · rfl
 
 /-- If `K - 1` is `u - 1` placed on the coordinates `σ`, then the block of `K A - 1` on these
 coordinates is `u a - 1`, for the block `a` of `A`. -/
-private theorem submatrix_mul_sub_one_eq [DecidableEq X] {σ : X → n} (hσ : Function.Injective σ)
-    {K : Matrix n n ℂ} {u : Matrix X X ℂ} (hKu : K - 1 =
+private theorem submatrix_mul_sub_one_eq [Fintype n] [DecidableEq X] {σ : X → n}
+    (hσ : Function.Injective σ) {K : Matrix n n ℂ} {u : Matrix X X ℂ} (hKu : K - 1 =
       (1 : Matrix n n ℂ).submatrix id σ * (u - 1) * ((1 : Matrix n n ℂ).submatrix id σ)ᴴ)
     (A : Matrix n n ℂ) : (K * A - 1).submatrix σ σ = u * A.submatrix σ σ - 1 := by
   rw [sub_eq_iff_eq_add.1 hKu]
@@ -226,14 +154,6 @@ theorem frobenius_norm_subOnePair_rows_sq_le (h : IsLaplaceDatum ε l η k j τ 
   simp only [subOnePair_fst, subOnePair_snd] at h_phase h_fst ⊢
   exact le_of_mul_le_mul_left (by linarith) hB₀
 
-/-- For `g` in `U(ε)`, the noncompact parts of `g⁻¹` and of `g` have the same norm. -/
-private theorem frobenius_norm_noncompactPart_inv (g : unitaryGroupOf
-    (diagonal fun i ↦ ((ε i : ℤ) : ℂ))) :
-    ‖noncompactPart ε ((g⁻¹ : unitaryGroupOf (diagonal fun i ↦ ((ε i : ℤ) : ℂ))) : GL n ℂ).val‖ =
-      ‖noncompactPart ε (g : GL n ℂ).val‖ :=
-  frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
-    (mem_unitaryGroupOf_iff.1 g.property) (by simp)
-
 /-- **Columns off `X`.** For `(g, g') = j s` with noncompact parts `y`, `y'`, the columns of `g - 1`
 off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. They are, up to signs, the conjugates of the
 rows of `g⁻¹ - 1`. -/
@@ -246,9 +166,10 @@ theorem frobenius_norm_subOnePair_cols_sq_le (h : IsLaplaceDatum ε l η k j τ 
   have h_inv : (subOnePair j s⁻¹).1 = J * (subOnePair j s).1ᴴ * J := by
     have h₁ : J * (((j s).1⁻¹ : unitaryGroupOf J) : GL n ℂ).val = ((j s).1 : GL n ℂ).valᴴ * J :=
       mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (j s).1.property
-    rw [subOnePair_fst, subOnePair_fst, map_inv, Prod.fst_inv, conjTranspose_sub,
-      conjTranspose_one, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, ← h₁,
-      ← Matrix.mul_assoc, hJ, Matrix.one_mul, Matrix.mul_one, hJ]
+    have h₂ : (((j s).1⁻¹ : unitaryGroupOf J) : GL n ℂ).val = J * ((j s).1 : GL n ℂ).valᴴ * J := by
+      rw [Matrix.mul_assoc, ← h₁, ← Matrix.mul_assoc, hJ, Matrix.one_mul]
+    simp only [subOnePair_fst, map_inv, Prod.fst_inv, h₂, conjTranspose_sub, conjTranspose_one,
+      Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hJ]
   have h_norm : ‖(subOnePair j s⁻¹).1.submatrix (e ∘ .inr) id‖ =
       ‖(subOnePair j s).1.submatrix id (e ∘ .inr)‖ := by
     rw [← frobenius_norm_conjTranspose ((subOnePair j s).1.submatrix id (e ∘ .inr)), h_inv,
@@ -258,9 +179,16 @@ theorem frobenius_norm_subOnePair_cols_sq_le (h : IsLaplaceDatum ε l η k j τ 
       rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
     simp only [J, submatrix_apply, mul_diagonal, diagonal_mul, norm_mul, h_sign, one_mul, mul_one,
       conjTranspose_apply]
-  have h_le := h.frobenius_norm_subOnePair_rows_sq_le hB s⁻¹
-  rwa [h_norm, map_inv, Prod.fst_inv, Prod.snd_inv, frobenius_norm_noncompactPart_inv,
-    frobenius_norm_noncompactPart_inv] at h_le
+  -- inversion keeps the norms of the noncompact parts
+  have h_fst : ‖noncompactPart ε ((j s⁻¹).1 : GL n ℂ).val‖ =
+      ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ :=
+    frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
+      (mem_unitaryGroupOf_iff.1 (j s).1.property) (by simp)
+  have h_snd : ‖noncompactPart η ((j s⁻¹).2 : GL m ℂ).val‖ =
+      ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ :=
+    frobenius_norm_noncompactPart_eq_of_conjTranspose_mul_diagonal_mul_eq
+      (mem_unitaryGroupOf_iff.1 (j s).2.property) (by simp)
+  simpa only [h_norm, h_fst, h_snd] using h.frobenius_norm_subOnePair_rows_sq_le hB s⁻¹
 
 /-- For `(g, g') = j s` with noncompact parts `y`, `y'`, one has
 `‖g' - 1‖² = ‖g - 1‖² - 2 ‖y‖² + 2 ‖y'‖²`, because `g - 1` and `g' - 1` have the same trace. -/
@@ -286,7 +214,7 @@ private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ 
   -- the rows and the columns off `X` contribute `6 r²` each, the block on `X` contributes `r²`
   have h_fst : ‖(subOnePair j t).1‖ ^ 2 ≤ 13 * r ^ 2 := by
     have h_sq := pow_le_pow_left₀ (norm_nonneg _) h_block 2
-    linarith [frobenius_norm_sq_le_rows_add_cols_add_block e (subOnePair j t).1,
+    linarith [frobenius_norm_sq_le_norm_submatrix_sq_add e e (subOnePair j t).1,
       h.frobenius_norm_subOnePair_rows_sq_le hB t, h.frobenius_norm_subOnePair_cols_sq_le hB t]
   have h_snd : ‖(subOnePair j t).2‖ ^ 2 ≤ 15 * r ^ 2 := by
     linarith [h.frobenius_norm_subOnePair_snd_sq t,
@@ -317,15 +245,16 @@ theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
       ext; simp
     calc ‖aᴴ * a - 1‖
         ≤ ‖((j s).1 : GL n ℂ).val.submatrix (e ∘ .inr) (e ∘ .inl)‖ ^ 2 :=
-          frobenius_norm_block_gram_sub_one_le (mem_unitaryGroupOf_iff.1 (j s).1.property) e
-            h.sign_inl
+          frobenius_norm_conjTranspose_submatrix_mul_self_sub_one_le h.sign_inl
+            (mem_unitaryGroupOf_iff.1 (j s).1.property)
       _ ≤ ‖(subOnePair j s).1.submatrix (e ∘ .inr) id‖ ^ 2 := by
           rw [h_off]
           gcongr
           exact frobenius_norm_submatrix_le _ Function.injective_id h_inl
       _ ≤ 6 * r ^ 2 := (h.frobenius_norm_subOnePair_rows_sq_le hB s).trans (by gcongr)
       _ ≤ r := by nlinarith
-  obtain ⟨w, h_near⟩ := exists_norm_star_mul_sub_one_le h_gram (hr'.trans_lt (by norm_num))
+  obtain ⟨w, h_near⟩ := exists_unitary_frobenius_norm_star_mul_sub_one_le
+    (h_gram.trans_lt (hr'.trans_lt (by norm_num)))
   -- multiplication by the copy of `w⁻¹` changes neither noncompact part in norm
   obtain ⟨s₀, hs₀, hφ⟩ := h.exists_subOnePair_eq_and_phase_eq_zero (star w.val)
     (Unitary.star_mem w.property)
@@ -335,15 +264,18 @@ theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
   rw [subOnePair_snd] at hs₀_snd
   refine ⟨star w.val, Unitary.star_mem w.property, s₀, hs₀, hφ,
     h.frobenius_norm_subOnePair_le hB hr ?_ ?_⟩
-  · rw [map_mul, Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul,
-      Units.val_mul, frobenius_norm_noncompactPart_mul_of_sub_one_eq
-        (mem_unitaryGroupOf_iff.1 (j s₀).1.property) h.sign_inl hs₀_fst,
-      frobenius_norm_noncompactPart_mul_of_sub_one_eq (mem_unitaryGroupOf_iff.1 (j s₀).2.property)
-        (fun x ↦ (h.sign_weight_right x).1) hs₀_snd]
-    exact hs
-  · rw [subOnePair_fst, map_mul, Prod.fst_mul, Subgroup.coe_mul, Units.val_mul,
-      submatrix_mul_sub_one_eq h_inl hs₀_fst]
-    exact h_near
+  · have h_fst := frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero
+      (mem_unitaryGroupOf_iff.1 (j s₀).1.property)
+      (noncompactPart_eq_zero_of_sub_one_eq h.sign_inl hs₀_fst) ((j s).1 : GL n ℂ).val
+    have h_snd := frobenius_norm_noncompactPart_mul_of_noncompactPart_eq_zero
+      (mem_unitaryGroupOf_iff.1 (j s₀).2.property)
+      (noncompactPart_eq_zero_of_sub_one_eq (fun x ↦ (h.sign_weight_right x).1) hs₀_snd)
+      ((j s).2 : GL m ℂ).val
+    simpa only [map_mul, Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul, Units.val_mul, h_fst,
+      h_snd] using hs
+  · have h_eq := submatrix_mul_sub_one_eq h_inl hs₀_fst ((j s).1 : GL n ℂ).val
+    simpa only [subOnePair_fst, map_mul, Prod.fst_mul, Subgroup.coe_mul, Units.val_mul, h_eq] using
+      h_near.trans h_gram
 
 /-- Let `1 ≤ B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the components of
 `j s` satisfy `‖y‖² + ‖y'‖² ≤ r²`. Some `t` has the same phase as `s`, and both components of

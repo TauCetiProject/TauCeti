@@ -22,10 +22,12 @@ unitary.
   the displacement `‖g - (g⁻¹)ᴴ‖`.
 * `Matrix.GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one`: the
   bound by `‖gᴴ g - 1‖`.
+* `Matrix.exists_unitary_frobenius_norm_star_mul_sub_one_le`: if `‖aᴴ a - 1‖ < 1`, then `w* a` is
+  within `‖aᴴ a - 1‖` of `1` for some unitary `w`.
 
 ## Attribution
 
-The second bound is adapted from https://github.com/leanprover-community/riemann-hypothesis at
+The last two results are adapted from https://github.com/leanprover-community/riemann-hypothesis at
 commit bc0e48a9c6 (Apache 2.0), file `src/New/Appendix/DiscreteSeries/Localization.lean`,
 declaration `New.DiscreteSeries.exists_unitary_mul_norm_sub_one_le`. That project descends from
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -81,3 +83,28 @@ theorem frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one
   exact hz.frobenius_norm_sub_one_le_norm_mul_self_sub_one
 
 end Matrix.GeneralLinearGroup
+
+namespace Matrix
+
+/-- A square matrix `a` with `‖aᴴ a - 1‖ < 1` is within `‖aᴴ a - 1‖` of the identity in Frobenius
+norm, after multiplication by a unitary matrix. -/
+theorem exists_unitary_frobenius_norm_star_mul_sub_one_le
+    {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] {a : Matrix n n 𝕜}
+    (ha : ‖aᴴ * a - 1‖ < 1) :
+    ∃ w : unitaryGroup n 𝕜, ‖star w.val * a - 1‖ ≤ ‖aᴴ * a - 1‖ := by
+  have h_unit : IsUnit a := by
+    refine isUnit_of_mul_isUnit_right (x := aᴴ) ?_
+    rw [← sub_sub_cancel 1 (aᴴ * a)]
+    exact isUnit_one_sub_of_norm_lt_one (by rwa [norm_sub_rev])
+  obtain ⟨g, rfl⟩ : ∃ g : GL n 𝕜, g.val = a := h_unit
+  -- `w` is the polar unitary factor of `a`
+  let w : unitaryGroup n 𝕜 := g.polarUnitary
+  have h_star : star w.val * w.val = 1 := Unitary.star_mul_self_of_mem w.property
+  refine ⟨w, ?_⟩
+  calc ‖star w.val * g.val - 1‖ = ‖((star w : unitaryGroup n 𝕜) : Matrix n n 𝕜) * (g - w.val)‖ := by
+        rw [Unitary.coe_star, Matrix.mul_sub, h_star]
+    _ = ‖g.val - w.val‖ := UnitaryGroup.frobenius_norm_mul_left _ _
+    _ ≤ ‖g.valᴴ * g.val - 1‖ :=
+        GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le_norm_star_mul_self_sub_one g
+
+end Matrix
