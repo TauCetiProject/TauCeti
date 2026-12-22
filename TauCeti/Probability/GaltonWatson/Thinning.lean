@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.GaltonWatson.Kernel
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
 # The binomial thinning of an offspring law
@@ -91,15 +92,17 @@ theorem thinLaw_dirac (n : ℕ) : thinLaw p (Measure.dirac n) = binomial n p := 
   rw [thinLaw_def, Measure.dirac_bind (measurable_of_countable _)]
 
 /-- The thinning is additive in the offspring law. -/
+@[simp]
 theorem thinLaw_add (μ₁ μ₂ : Measure ℕ) :
     thinLaw p (μ₁ + μ₂) = thinLaw p μ₁ + thinLaw p μ₂ := by
-  ext s
-  simp [thinLaw_apply, add_mul, tsum_add]
+  simp only [thinLaw_def]
+  exact Measure.bind_add (measurable_of_countable _).aemeasurable
 
 /-- The thinning commutes with scaling the offspring law. -/
+@[simp]
 theorem thinLaw_smul (c : ℝ≥0∞) : thinLaw p (c • ν) = c • thinLaw p ν := by
-  ext s
-  simp [thinLaw_apply, mul_assoc, ENNReal.tsum_mul_left]
+  simp only [thinLaw_def]
+  exact Measure.bind_smul c ν (measurable_of_countable _).aemeasurable
 
 /-- Keeping every individual does not change the law: `thinLaw 1 ν = ν`. -/
 @[simp]
@@ -125,6 +128,7 @@ theorem offspringMean_binomial (n : ℕ) :
 /-- The mean of the thinned law is `p m`, in `[0, ∞]`, where `m` is the mean of `ν`. No moment
 assumption is needed: when `m = ∞` the mean of the thinned law is `∞` for `p > 0` and `0` for
 `p = 0`. -/
+@[simp]
 theorem offspringMean_thinLaw :
     (thinLaw p ν).offspringMean = ENNReal.ofReal p * ν.offspringMean := by
   rw [Measure.offspringMean_def, thinLaw_def,
@@ -136,22 +140,16 @@ theorem offspringMean_thinLaw :
 the generating function of `ν`. -/
 theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
     pgf id (thinLaw p ν) s = pgf id ν (1 - p + p * s) := by
-  let κ : Kernel ℕ ℕ := Kernel.ofFunOfCountable fun k ↦ binomial k p
-  have : IsMarkovKernel κ := ⟨fun k ↦ isProbabilityMeasure_binomial⟩
-  -- The coercion of `Kernel.ofFunOfCountable f` is `f` by definition; Mathlib states no lemma
-  -- for it.
-  have hκ : ⇑κ = fun k ↦ binomial k p := rfl
-  have hsnd : thinLaw p ν = (ν ⊗ₘ κ).snd := by
-    rw [Measure.snd_compProd, hκ, thinLaw_def]
-  have hint : Integrable (fun x : ℕ × ℕ ↦ s ^ x.2) (ν ⊗ₘ κ) := by
-    refine Integrable.of_bound (C := 1) (by fun_prop) (Filter.Eventually.of_forall fun x ↦ ?_)
+  have hint : Integrable (fun k : ℕ ↦ s ^ k) (thinLaw p ν) := by
+    refine Integrable.of_bound (C := 1) (by fun_prop) (Filter.Eventually.of_forall fun k ↦ ?_)
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_one₀ (abs_nonneg _) hs
-  rw [pgf_def, pgf_def, hsnd, Measure.snd, integral_map (by fun_prop) (by fun_prop)]
+  rw [pgf_def, pgf_def]
   simp only [id_eq]
-  rw [Measure.integral_compProd hint]
+  rw [thinLaw_def] at hint ⊢
+  rw [Measure.integral_bind (measurable_of_countable _).aemeasurable hint]
   refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
-  simpa [hκ, pgf_def] using pgf_binomial k p s
+  simpa [pgf_def] using pgf_binomial k p s
 
 end TauCeti.Probability
 
