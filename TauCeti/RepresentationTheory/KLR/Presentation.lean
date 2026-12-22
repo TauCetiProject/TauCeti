@@ -927,18 +927,6 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
 
-/-- A representation commutes with an element as soon as its values on the generators do. -/
-theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
-    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
-    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
-    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
-  have hz : f z ∈ Algebra.adjoin k (f '' (Set.range e ∪ Set.range y ∪ Set.range psi)) := by
-    rw [Algebra.adjoin_image, adjoin_range_e_union_range_y_union_range_psi]
-    exact ⟨z, trivial, rfl⟩
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm
-  rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
-  exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
-
 /-- Two representations are intertwined by `X`, `f z * X = X * g z`, as soon as they are on the
 generators `e(i)`, `yᵣ` and `ψᵣ`. -/
 theorem map_mul_eq_mul_map_of_generators {B : Type*} [Ring B] [Algebra k B]
@@ -955,6 +943,14 @@ theorem map_mul_eq_mul_map_of_generators {B : Type*} [Ring B] [Algebra k B]
   | algebraMap a => simp [Algebra.commutes]
   | add a b _ _ ha hb => rw [map_add, map_add, add_mul, mul_add, ha, hb]
   | mul a b _ _ ha hb => rw [map_mul, map_mul, mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+
+/-- A representation commutes with an element as soon as its values on the generators do. -/
+theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
+    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
+    (z : QuiverHeckeAlgebra P n) : Commute (f z) c :=
+  map_mul_eq_mul_map_of_generators f f c (fun i ↦ (he i).eq) (fun r ↦ (hy r).eq)
+    (fun r ↦ (hpsi r).eq) z
 
 /-- A diagonal element whose weights are invariant under permuting the colour sequence is
 central, since it commutes with every sequence idempotent, dot and crossing. -/

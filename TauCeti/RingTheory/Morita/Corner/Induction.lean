@@ -209,6 +209,11 @@ theorem tmul_mul_self (b : B) (n : N) : tmul he φ (b * e) n = tmul he φ b n :=
   congr 1
   exact InductionBimodule.ext (by simp [mul_assoc, he.eq])
 
+/-- Left factors with the same product with the corner idempotent give the same tensor. -/
+theorem tmul_eq_tmul_of_mul_eq {X Y : B} (n : N) (h : X * e = Y * e) :
+    tmul he φ X n = tmul he φ Y n := by
+  rw [← tmul_mul_self X, h, tmul_mul_self]
+
 @[simp]
 theorem tmul_self (n : N) : tmul he φ e n = tmul he φ 1 n := by
   simpa using tmul_mul_self (he := he) (φ := φ) 1 n

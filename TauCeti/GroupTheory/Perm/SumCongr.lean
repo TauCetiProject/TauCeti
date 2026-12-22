@@ -654,6 +654,30 @@ theorem not_sameCycle_finSumPerm_castAdd_natAdd (σ : Perm (Fin m)) (τ : Perm (
   rw [← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right, finSumPerm, sameCycle_permCongr]
   exact not_sameCycle_sumCongr_inl_inr σ τ i j
 
+/-- Below the cut, a block permutation acts by its first factor. -/
+theorem finSumPerm_apply_of_lt (σ : Perm (Fin m)) (τ : Perm (Fin n))
+    (y : Fin (m + n)) (hy : (y : ℕ) < m) :
+    finSumPerm σ τ y = Fin.castAdd n (σ ⟨y, hy⟩) := by
+  rw [← finSumPerm_apply_castAdd]
+  rfl
+
+/-- Adjoining a single fixed point fixes the last letter. -/
+theorem finSumPerm_one_apply_last (σ : Perm (Fin m)) :
+    finSumPerm σ (1 : Perm (Fin 1)) (Fin.last m) = Fin.last m := by
+  have h : Fin.natAdd m (0 : Fin 1) = Fin.last m := Fin.ext (by simp)
+  rw [← h, finSumPerm_apply_natAdd, Perm.one_apply]
+
+/-- A permutation fixing the last letter preserves the split into the first block and that
+letter. -/
+theorem mem_range_finSumPermHom_of_apply_last {σ : Perm (Fin (m + 1))}
+    (hfix : σ (Fin.last m) = Fin.last m) : σ ∈ (finSumPermHom m 1).range := by
+  rw [mem_range_finSumPermHom_iff]
+  intro y
+  have h (z : Fin (m + 1)) : (z : ℕ) < m ↔ z ≠ Fin.last m := by
+    rw [Ne, Fin.ext_iff, Fin.val_last]; have := z.isLt; omega
+  rw [h, h]
+  exact not_congr (σ.injective.eq_iff' hfix)
+
 /-- **Rotating a split ordinal.** For nonempty blocks, the cyclic rotation of `Fin (m + n)` is the
 rotation of each block separately followed by the exchange of the first points of the two blocks,
 which joins the two rotations into one cycle. -/

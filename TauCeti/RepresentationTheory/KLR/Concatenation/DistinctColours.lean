@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Perm.Parabolic.LastLetter
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
-public import TauCeti.RingTheory.Idempotents.Corner.Commuting
-public import TauCeti.RingTheory.Morita.Corner.Induction
+public import TauCeti.RepresentationTheory.KLR.Concatenation.LastColor
 
 /-!
 # The Mackey isomorphism `FⱼEᵢ ≅ EᵢFⱼ` for distinct colours
@@ -48,8 +47,8 @@ crossing word can be chosen as that of `x` followed by `ψₙ`. An element of
 `e(n + 1, i) Rₙ₊₂ e(n + 1, j)` has zero coordinate at the identity, and its coordinate `r ⊗ p` at
 `(x ⊕ 1) s_n` is sent to `ψ_x̂ pₙ ⊗ e(n, i) r v`. A one-strand element `p` on strand `n` passes
 through the crossing `ψₙ` of two distinct colours to strand `n + 1`
-(`TauCeti.KLR.QuiverHeckeAlgebra.blockMap_mul_psi_mul_concat`), which identifies the two
-composites with the identity.
+(`TauCeti.KLR.QuiverHeckeAlgebra.blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e`),
+which identifies the two composites with the identity.
 
 ## References
 
@@ -75,110 +74,11 @@ open BraidGroup Equiv Equiv.Perm
 variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k}
 
-/-! ### The last-strand idempotents and the first-block map -/
-
-section LastColor
-
-variable (P) (n : ℕ)
-
-/-- The idempotent `e(n, i)` of `Rₙ₊₁` selecting the colour sequences whose last colour is `i`:
-the one-strand idempotent `e(i)` placed on the last strand. -/
-def lastColorIdempotent (i : I) : QuiverHeckeAlgebra P (n + 1) :=
-  blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i)
-
-/-- Unfolds `lastColorIdempotent` to the placement of `e(i)` on the last strand. -/
-theorem lastColorIdempotent_def (i : I) :
-    lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
-
-/-- The last-strand idempotent `e(n, i)` is idempotent. -/
-theorem isIdempotentElem_lastColorIdempotent (i : I) :
-    IsIdempotentElem (lastColorIdempotent P n i) :=
-  (isIdempotentElem_e P 1 _).map _
-
-variable {P n}
-
-/-- The placement of `Rₙ` on the first `n` strands commutes with the last-strand idempotents. -/
-theorem commute_blockMap_lastColorIdempotent (z : QuiverHeckeAlgebra P n) (i : I) :
-    Commute (blockMap P 0 n (n + 1) (by omega) z) (lastColorIdempotent P n i) :=
-  commute_blockMap _ _ (by omega) z _
-
-variable (P n)
-
-/-- The unital algebra map `Rₙ → e(n, i) Rₙ₊₁ e(n, i)` placing `Rₙ` on the first `n` strands and
-cutting by the last-strand idempotent `e(n, i)`. Restriction and induction along it are the
-functors `Eᵢ` and `Fᵢ` on all colour sequences. -/
-def lastColorMap (i : I) :
-    QuiverHeckeAlgebra P n →ₐ[k] (isIdempotentElem_lastColorIdempotent P n i).Corner :=
-  (isIdempotentElem_lastColorIdempotent P n i).algHomMul _
-    (fun z ↦ commute_blockMap_lastColorIdempotent z i)
-
-/-- `lastColorMap` places `z` on the first `n` strands and multiplies by `e(n, i)`. -/
-@[simp]
-theorem val_lastColorMap_apply (i : I) (z : QuiverHeckeAlgebra P n) :
-    (lastColorMap P n i z).val = blockMap P 0 n (n + 1) (by omega) z * lastColorIdempotent P n i :=
-  IsIdempotentElem.val_algHomMul_apply _ _ _ z
-
-/-- **Restriction to the last colour `i`**, `M ↦ e(n, i)M`, from `Rₙ₊₁`-modules to `Rₙ`-modules,
-`Rₙ` acting on the first `n` strands. This is the functor `Eᵢ` on all colour sequences, without
-grading shift. -/
-def colorRestrictionFunctor (i : I) :
-    ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1)) ⥤ ModuleCat.{v} (QuiverHeckeAlgebra P n) :=
-  (isIdempotentElem_lastColorIdempotent P n i).cornerFunctor ⋙
-    ModuleCat.restrictScalars (lastColorMap P n i).toRingHom
-
-/-- Unfolds `colorRestrictionFunctor` to the corner functor followed by restriction of scalars. -/
-theorem colorRestrictionFunctor_def (i : I) :
-    colorRestrictionFunctor.{u₁, u₂, v} P n i =
-      (isIdempotentElem_lastColorIdempotent P n i).cornerFunctor ⋙
-        ModuleCat.restrictScalars (lastColorMap P n i).toRingHom :=
-  (rfl)
-
-/-- **Induction with last colour `i`**, `N ↦ Rₙ₊₁ e(n, i) ⊗_{Rₙ} N`, from `Rₙ`-modules to
-`Rₙ₊₁`-modules. This is the functor `Fᵢ` on all colour sequences. -/
-abbrev colorInductionFunctor (i : I) :
-    ModuleCat.{v} (QuiverHeckeAlgebra P n) ⥤
-      ModuleCat.{max u₁ u₂ v} (QuiverHeckeAlgebra P (n + 1)) :=
-  IsIdempotentElem.Induction.functor (isIdempotentElem_lastColorIdempotent P n i)
-    (lastColorMap P n i).toRingHom
-
-end LastColor
-
 /-! ### Moving the last two strands through the last crossing -/
 
 section Crossing
 
 variable {n : ℕ}
-
-/-- A one-strand idempotent moves through `ψₙ` between the strands `n` and `n + 1` that it
-exchanges. -/
-private theorem blockMap_e_mul_psi_of_swap {a b : ℕ} (ha : a + 1 ≤ n + 1 + 1)
-    (hb : b + 1 ≤ n + 1 + 1)
-    (hab : Equiv.swap (⟨n, by omega⟩ : Fin (n + 1 + 1)) ⟨n + 1, by omega⟩ ⟨b, by omega⟩ =
-      ⟨a, by omega⟩) (l : Fin 1 → I) :
-    blockMap P a 1 (n + 1 + 1) ha (e l) * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ * blockMap P b 1 (n + 1 + 1) hb (e l) := by
-  refine eq_of_forall_e_mul_eq fun s ↦ ?_
-  rw [← mul_assoc, e_mul_blockMap_e, ← mul_assoc, e_mul_psi, mul_assoc, e_mul_blockMap_e]
-  have hs : (fun r : Fin 1 ↦ (s ∘ Equiv.swap (⟨n, by omega⟩ : Fin (n + 1 + 1)) ⟨n + 1, by omega⟩)
-      ⟨b + r, by omega⟩) = fun r : Fin 1 ↦ s ⟨a + r, by omega⟩ := funext fun r ↦ by
-    rw [Fin.fin_one_eq_zero r]
-    simpa using congrArg s hab
-  rw [hs]
-  split_ifs <;> simp [e_mul_psi]
-
-/-- A one-strand idempotent on strand `n` moves through `ψₙ` to strand `n + 1`. -/
-theorem blockMap_e_mul_psi (l : Fin 1 → I) :
-    blockMap P n 1 (n + 1 + 1) (by omega) (e l) * psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-        blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l) :=
-  blockMap_e_mul_psi_of_swap _ _ (Equiv.swap_apply_right _ _) l
-
-/-- A one-strand idempotent on strand `n + 1` moves through `ψₙ` to strand `n`. -/
-theorem blockMap_last_e_mul_psi (l : Fin 1 → I) :
-    blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l) *
-        psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ * blockMap P n 1 (n + 1 + 1) (by omega) (e l) :=
-  blockMap_e_mul_psi_of_swap _ _ (Equiv.swap_apply_left _ _) l
 
 /-- The idempotent `e(n, i) ⊗ e(j)` of `Rₙ₊₂`, as a product of one-strand idempotents on the last
 two strands. -/
@@ -201,7 +101,7 @@ theorem lastColorIdempotent_mul_psi_mul_lastColorIdempotent (i j : I) :
 
 /-- Cutting a sequence idempotent by `e(n, i) ⊗ e(j)` keeps it exactly when the sequence reads
 `i` and `j` on the last two strands. -/
-private theorem concat_lastColorIdempotent_tmul_e_mul_e (i j : I) (s : Fin (n + 1 + 1) → I) :
+theorem concat_lastColorIdempotent_tmul_e_mul_e (i j : I) (s : Fin (n + 1 + 1) → I) :
     concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) * e s =
       if s ⟨n, by omega⟩ = i ∧ s ⟨n + 1, by omega⟩ = j then e s else 0 := by
   have h (a : ℕ) (ha : a + 1 ≤ n + 1 + 1) (l : I) :
@@ -234,7 +134,8 @@ private theorem y_mul_psi_mul_concat {i j : I} (hij : i ≠ j) :
 /-- **One strand of colour `j` passes through the crossing from a strand of colour `i ≠ j`.**
 Placing `p ∈ R₁` on strand `n` before the cut crossing `ψₙ (e(n, i) ⊗ e(j))` is placing it on
 strand `n + 1` after it. -/
-theorem blockMap_mul_psi_mul_concat {i j : I} (hij : i ≠ j) (p : QuiverHeckeAlgebra P 1) :
+theorem blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e {i j : I} (hij : i ≠ j)
+    (p : QuiverHeckeAlgebra P 1) :
     blockMap P n 1 (n + 1 + 1) (by omega) p * (psi ⟨n, by omega⟩ *
         concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j)) =
       psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
@@ -246,7 +147,7 @@ theorem blockMap_mul_psi_mul_concat {i j : I} (hij : i ≠ j) (p : QuiverHeckeAl
       rw [concat_lastColorIdempotent_tmul_e]
       refine Commute.mul_left (commute_blockMap _ _ (by omega) _ _) ?_
       rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
-    rw [← mul_assoc, blockMap_e_mul_psi, mul_assoc, ← hc.eq, mul_assoc]
+    rw [← mul_assoc, blockMap_e_mul_psi_last, mul_assoc, ← hc.eq, mul_assoc]
   · rw [Fin.fin_one_eq_zero r, blockMap_y, blockMap_y]
     exact y_mul_psi_mul_concat hij
 
@@ -256,16 +157,6 @@ theorem blockMap_lastColorIdempotent (j : I) :
       blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ j) := by
   rw [lastColorIdempotent_def, blockMap_blockMap]
   simp only [Nat.zero_add]
-
-/-- The placement of `Rₙ` on the first `n` strands of `Rₙ₊₂` commutes with the last crossing. -/
-theorem commute_blockMap_psi (z : QuiverHeckeAlgebra P n) :
-    Commute (blockMap P 0 n (n + 1 + 1) (by omega) z) (psi ⟨n, by omega⟩) := by
-  have h : psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ =
-      blockMap P n 2 (n + 1 + 1) (by omega) (psi ⟨0, by omega⟩) := by
-    rw [blockMap_psi]
-    rfl
-  rw [h]
-  exact commute_blockMap _ _ (by omega) z _
 
 /-- Moving a one-strand element and an element of the first `n + 1` strands across the cut
 crossing assembles them into the image of concatenation. -/
@@ -280,7 +171,8 @@ private theorem blockMap_mul_psi_mul_concat_mul_blockMap {i j : I} (hij : i ≠ 
     rw [concat_tmul, map_one, one_mul]
   have hY : blockMap P 0 (n + 1) (n + 1 + 1) (by omega) Y = concat P (n + 1) 1 (Y ⊗ₜ[k] 1) := by
     rw [concat_tmul, map_one, mul_one]
-  rw [blockMap_mul_psi_mul_concat hij, hp, hY, mul_assoc, mul_assoc, ← map_mul, ← map_mul,
+  rw [blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e hij, hp, hY, mul_assoc, mul_assoc,
+    ← map_mul, ← map_mul,
     Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
 
 /-- The algebraic identity behind `Ψ ∘ Φ = id`. -/
@@ -297,7 +189,7 @@ private theorem lastColorIdempotent_mul_blockMap_mul_concat {i j : I} (hij : i �
       (blockMap P n 1 (n + 1 + 1) (by omega) p * (psi ⟨n, by omega⟩ *
         concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j))) := by
     refine (commute_blockMap _ _ (by omega) _ _).mul_right
-      ((commute_blockMap_psi r).mul_right ?_)
+      ((commute_blockMap_psi_last r).mul_right ?_)
     rw [concat_lastColorIdempotent_tmul_e]
     exact (commute_blockMap _ _ (by omega) _ _).mul_right (commute_blockMap _ _ (by omega) _ _)
   calc _ = blockMap P 0 (n + 1) (n + 1 + 1) (by omega) (X * concat P n 1 (r ⊗ₜ[k] p)) *
@@ -370,7 +262,8 @@ private theorem isReduced_mackeyWord (u : Perm (Fin (n + 1 + 1))) :
     (permCoxeterSystem (n + 1 + 1)).IsReduced (mackeyWord n u) := by
   unfold mackeyWord
   split_ifs with h
-  · exact ((permCoxeterSystem (n + 1)).isReduced_reducedWord _).map_append_singleton
+  · exact isReduced_permCoxeterSystem_map_append_singleton
+      ((permCoxeterSystem (n + 1)).isReduced_reducedWord _)
   · exact (permCoxeterSystem _).isReduced_reducedWord u
 
 private theorem wordProd_mackeyWord (u : Perm (Fin (n + 1 + 1))) :
@@ -418,72 +311,6 @@ section Mackey
 
 variable {n : ℕ} {i j : I}
 
-section Restriction
-
-variable (P n i) (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1)))
-
-/-- The additive inclusion of `e(n, i)M` into `M`. -/
-def colorRestrictionInclusion : (colorRestrictionFunctor P n i).obj M →+ M where
-  toFun x := x.val
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
-/-- Elements of `e(n, i)M` are determined by their image in `M`. -/
-theorem colorRestrictionInclusion_injective :
-    Function.Injective (colorRestrictionInclusion P n i M) :=
-  Subtype.val_injective
-
-variable {P n i M}
-
-/-- Two elements of `e(n, i)M` with the same image in `M` are equal. -/
-@[ext]
-theorem colorRestriction_ext {x y : (colorRestrictionFunctor P n i).obj M}
-    (h : colorRestrictionInclusion P n i M x = colorRestrictionInclusion P n i M y) : x = y :=
-  colorRestrictionInclusion_injective P n i M h
-
-/-- The element of `e(n, i)M` given by a vector of `M` fixed by `e(n, i)`. -/
-def colorRestrictionMk (x : M) (hx : lastColorIdempotent P n i • x = x) :
-    (colorRestrictionFunctor P n i).obj M :=
-  -- Restricting scalars keeps the carrier, which is the piece `e(n, i) • M` of the corner functor.
-  ⟨x, (isIdempotentElem_lastColorIdempotent P n i).mem_smul_top_iff_smul_eq_self.mpr hx⟩
-
-/-- The inclusion of a constructed element of `e(n, i)M` is the original vector. -/
-@[simp]
-theorem colorRestrictionInclusion_colorRestrictionMk (x : M)
-    (hx : lastColorIdempotent P n i • x = x) :
-    colorRestrictionInclusion P n i M (colorRestrictionMk x hx) = x :=
-  (rfl)
-
-/-- The vectors of `e(n, i)M` are fixed by `e(n, i)`. -/
-@[simp]
-theorem lastColorIdempotent_smul_colorRestrictionInclusion
-    (x : (colorRestrictionFunctor P n i).obj M) :
-    lastColorIdempotent P n i • colorRestrictionInclusion P n i M x =
-      colorRestrictionInclusion P n i M x :=
-  -- The carrier of `e(n, i)M` is the piece `e(n, i) • M`.
-  (isIdempotentElem_lastColorIdempotent P n i).smul_eq_self_of_mem_smul_top x.property
-
-/-- `Rₙ` acts on `e(n, i)M` through its placement on the first `n` strands. -/
-@[simp]
-theorem colorRestrictionInclusion_smul (a : QuiverHeckeAlgebra P n)
-    (x : (colorRestrictionFunctor P n i).obj M) :
-    colorRestrictionInclusion P n i M (a • x) =
-      blockMap P 0 n (n + 1) (by omega) a • colorRestrictionInclusion P n i M x := by
-  -- `Rₙ` acts on `e(n, i)M` through the corner ring, by restriction of scalars.
-  have h : colorRestrictionInclusion P n i M (a • x) =
-      (lastColorMap P n i a).val • colorRestrictionInclusion P n i M x := rfl
-  rw [h, val_lastColorMap_apply, mul_smul, lastColorIdempotent_smul_colorRestrictionInclusion]
-
-/-- Restriction to the last colour acts on homomorphisms by restricting them. -/
-@[simp]
-theorem colorRestrictionInclusion_map {N : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1))}
-    (f : M ⟶ N) (x : (colorRestrictionFunctor P n i).obj M) :
-    colorRestrictionInclusion P n i N ((colorRestrictionFunctor P n i).map f x) =
-      f (colorRestrictionInclusion P n i M x) :=
-  IsIdempotentElem.coe_cornerFunctor_map_hom_apply (isIdempotentElem_lastColorIdempotent P n i) _ x
-
-end Restriction
-
 section Forward
 
 /-- The algebraic identity behind the semilinearity of the Mackey map. -/
@@ -497,9 +324,10 @@ private theorem lastColorIdempotent_mul_psi_mul_blockMap (a : QuiverHeckeAlgebra
           lastColorIdempotent P (n + 1) j := by
   have hc := commute_blockMap_lastColorIdempotent (n := n + 1)
     (blockMap P 0 n (n + 1) (by omega) a) i
-  rw [map_mul, blockMap_lastColorIdempotent, blockMap_blockMap] at *
-  simp only [Nat.zero_add] at *
-  rw [mul_assoc (lastColorIdempotent P (n + 1) i), ← (commute_blockMap_psi a).eq, ← mul_assoc,
+  rw [map_mul, blockMap_lastColorIdempotent, blockMap_blockMap]
+  rw [blockMap_blockMap] at hc
+  simp only [Nat.zero_add] at hc ⊢
+  rw [mul_assoc (lastColorIdempotent P (n + 1) i), ← (commute_blockMap_psi_last a).eq, ← mul_assoc,
     ← hc.eq]
   have h₁ : Commute (blockMap P n 1 (n + 1 + 1) (by omega) (e fun _ ↦ j))
       (lastColorIdempotent P (n + 1) i) := by
@@ -507,8 +335,8 @@ private theorem lastColorIdempotent_mul_psi_mul_blockMap (a : QuiverHeckeAlgebra
     exact commute_blockMap (a := n) (b := n + 1) (n := 1) (n' := 1) (by omega) (by omega)
       (by omega) _ _
   simp only [mul_assoc]
-  rw [h₁.left_comm, ← mul_assoc (blockMap P n 1 (n + 1 + 1) _ _), blockMap_e_mul_psi, mul_assoc,
-    ← lastColorIdempotent_def, (isIdempotentElem_lastColorIdempotent P (n + 1) j).eq]
+  rw [h₁.left_comm, ← mul_assoc (blockMap P n 1 (n + 1 + 1) _ _), blockMap_e_mul_psi_last,
+    mul_assoc, ← lastColorIdempotent_def, (isIdempotentElem_lastColorIdempotent P (n + 1) j).eq]
 
 variable (M : ModuleCat.{v} (QuiverHeckeAlgebra P (n + 1)))
 
@@ -539,16 +367,6 @@ private theorem colorRestrictionInclusion_mackeyMapAux
         (colorRestrictionInclusion P n i M v) :=
   colorRestrictionInclusion_colorRestrictionMk _ _
 
-/-- Two left factors with the same product with `e(l, j)` give the same tensor. -/
-private theorem tmul_eq_tmul_of_mul_eq {l : ℕ} {N : Type*} [AddCommGroup N]
-    [Module (QuiverHeckeAlgebra P l) N] {X Y : QuiverHeckeAlgebra P (l + 1)} (m : N)
-    (h : X * lastColorIdempotent P l j = Y * lastColorIdempotent P l j) :
-    IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P l j)
-        (lastColorMap P l j).toRingHom X m =
-      IsIdempotentElem.Induction.tmul (isIdempotentElem_lastColorIdempotent P l j)
-        (lastColorMap P l j).toRingHom Y m := by
-  rw [← IsIdempotentElem.Induction.tmul_mul_self X, h, IsIdempotentElem.Induction.tmul_mul_self]
-
 variable (i j) in
 /-- The `Rₙ`-semilinear map `v ↦ e(n + 1, i) ψₙ ⊗ v` from `EᵢM` into the piece `e(n, j)EᵢFⱼM`. -/
 private def mackeyMapGen :
@@ -560,7 +378,7 @@ private def mackeyMapGen :
       ext
       rw [colorRestrictionInclusion_smul, colorRestrictionInclusion_mackeyMapAux,
         IsIdempotentElem.Induction.smul_tmul]
-      refine tmul_eq_tmul_of_mul_eq _ ?_
+      refine IsIdempotentElem.Induction.tmul_eq_tmul_of_mul_eq _ ?_
       have h := lastColorIdempotent_mul_psi_mul_blockMap (P := P) (n := n) (i := i) (j := j) 1
       rw [map_one, map_one, one_mul, mul_one] at h
       rw [h])⟩
@@ -579,7 +397,7 @@ private def mackeyMapGen :
       colorRestrictionInclusion_smul, IsIdempotentElem.Induction.tmul_smul,
       IsIdempotentElem.Induction.smul_tmul]
     simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, val_lastColorMap_apply]
-    refine tmul_eq_tmul_of_mul_eq _ ?_
+    refine IsIdempotentElem.Induction.tmul_eq_tmul_of_mul_eq _ ?_
     simpa only [mul_assoc, (isIdempotentElem_lastColorIdempotent P (n + 1) j).eq] using
       lastColorIdempotent_mul_psi_mul_blockMap (i := i) (j := j) a)
 
@@ -658,16 +476,6 @@ private theorem mackeyCoords_lastColorIdempotent_mul (z : QuiverHeckeAlgebra P (
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
   rw [map_mul, ← mul_assoc, ← mul_assoc, lastColorIdempotent_mul_psi_prod_mackeyWord u.property]
-
-/-- Elements `1 ⊗ q` commute with `Rₙ₊₁ ⊗ R₁`, since `R₁` is commutative. -/
-private theorem commute_one_tmul (q : QuiverHeckeAlgebra P 1)
-    (c : QuiverHeckeAlgebra P (n + 1) ⊗[k] QuiverHeckeAlgebra P 1) :
-    Commute ((1 : QuiverHeckeAlgebra P (n + 1)) ⊗ₜ[k] q) c := by
-  induction c using TensorProduct.inductionOn with
-  | tmul r p =>
-    rw [commute_iff_eq, Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-      one_mul, mul_one, (commute_oneStrand q p).eq]
-  | add c c' hc hc' => exact hc.add_right hc'
 
 /-- The shuffle coordinates of an element of the corner `e(n + 1, i) Rₙ₊₂ e(n + 1, j)`: at a
 crossing shuffle they are fixed by `e(n, i) ⊗ e(j)`, and at the identity they vanish. -/
@@ -928,7 +736,7 @@ private theorem mackeyInv_mackeyHom_tmul_psi_prod_mul_concat (hij : i ≠ j)
       blockMap P 0 n (n + 1) (by omega) r * lastColorIdempotent P n j :=
     val_lastColorMap_apply P n j r
   rw [hw, IsIdempotentElem.Induction.tmul_smul, hφ]
-  exact tmul_eq_tmul_of_mul_eq _
+  exact IsIdempotentElem.Induction.tmul_eq_tmul_of_mul_eq _
     (psi_prod_mul_blockMap_mul_blockMap_mul_lastColorIdempotent _ r p)
 
 open scoped Classical in

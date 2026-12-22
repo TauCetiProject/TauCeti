@@ -28,8 +28,8 @@ Hecke algebra on `n + 2` strands between two last-strand idempotents.
   `(n + 1, 1)`-shuffle when `x` is an `(n, 1)`-shuffle.
 * `TauCeti.exists_eq_finSumPerm_mul_transposition_of_isMinimalCosetRep_blockParabolicSet`: every
   `(n + 1, 1)`-shuffle other than the identity is of this form.
-* `CoxeterSystem.IsReduced.map_append_singleton`: a reduced word of `x` followed by `s_n` is a
-  reduced word of `(x ⊕ 1) s_n`.
+* `TauCeti.isReduced_permCoxeterSystem_map_append_singleton`: a reduced word of `x` followed by
+  `s_n` is a reduced word of `(x ⊕ 1) s_n`.
 
 ## References
 
@@ -45,19 +45,6 @@ open BraidGroup Equiv Equiv.Perm
 
 variable {n : ℕ}
 
-/-- On the first `n + 1` letters, `x ⊕ 1` acts as `x`. -/
-private theorem finSumPerm_one_apply_of_lt (x : Perm (Fin (n + 1))) (y : Fin (n + 1 + 1))
-    (hy : (y : ℕ) < n + 1) :
-    finSumPerm x (1 : Perm (Fin 1)) y = Fin.castAdd 1 (x ⟨y, hy⟩) := by
-  rw [← finSumPerm_apply_castAdd]
-  rfl
-
-/-- The last letter is fixed by `x ⊕ 1`. -/
-private theorem finSumPerm_one_apply_last (x : Perm (Fin (n + 1))) :
-    finSumPerm x (1 : Perm (Fin 1)) (Fin.last (n + 1)) = Fin.last (n + 1) := by
-  have h : Fin.natAdd (n + 1) (0 : Fin 1) = Fin.last (n + 1) := Fin.ext (by simp)
-  rw [← h, finSumPerm_apply_natAdd, Perm.one_apply]
-
 /-- **Crossing the last two letters after a permutation of the first `n + 1` letters adds one
 to the length**: `ℓ((x ⊕ 1) s_n) = ℓ(x) + 1`. -/
 theorem permCoxeterSystem_length_finSumPerm_mul_transposition (x : Perm (Fin (n + 1))) :
@@ -69,7 +56,7 @@ theorem permCoxeterSystem_length_finSumPerm_mul_transposition (x : Perm (Fin (n 
     rw [isRightDescent_permCoxeterSystem_iff, not_lt, Fin.le_def]
     have hlast : (strandSucc (⟨n, by omega⟩ : Fin (n + 1 + 1 - 1)) : Fin (n + 1 + 1)) =
         Fin.last (n + 1) := Fin.ext (by simp)
-    rw [hlast, finSumPerm_one_apply_last, finSumPerm_one_apply_of_lt x _ (by simp)]
+    rw [hlast, finSumPerm_one_apply_last, finSumPerm_apply_of_lt x 1 _ (by simp)]
     simp only [Fin.val_last, Fin.val_castAdd]
     exact (x _).isLt.le
   rw [← permCoxeterSystem_simple, (permCoxeterSystem _).not_isRightDescent_iff.mp hnd,
@@ -85,7 +72,7 @@ private theorem val_finSumPerm_mul_transposition_castAdd (x : Perm (Fin (n + 1))
   rw [transposition_eq_swap]
   split_ifs with h
   · rw [swap_apply_of_ne_of_ne (Fin.ne_of_val_ne (by simp; omega))
-      (Fin.ne_of_val_ne (by simp; omega)), finSumPerm_one_apply_of_lt x _ (by simp; omega)]
+      (Fin.ne_of_val_ne (by simp; omega)), finSumPerm_apply_of_lt x 1 _ (by simp; omega)]
     rfl
   · have hi : Fin.castAdd 1 i = strand (⟨n, by omega⟩ : Fin (n + 1 + 1 - 1)) :=
       Fin.ext (by simp; omega)
@@ -112,6 +99,31 @@ theorem isMinimalCosetRep_blockParabolicSet_finSumPerm_mul_transposition
   · omega
   · omega
 
+/-- A nonidentity shuffle sends the last letter of its first block to the last position. -/
+private theorem apply_castAdd_last_of_isMinimalCosetRep_blockParabolicSet
+    {u : Perm (Fin (n + 1 + 1))}
+    (hu : (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u)
+    (hne : u ≠ 1) : u (Fin.castAdd 1 (Fin.last n)) = Fin.last (n + 1) := by
+  have hmono := (isMinimalCosetRep_blockParabolicSet_iff.mp hu).1
+  set a := u.symm (Fin.last (n + 1))
+  have hua : u a = Fin.last (n + 1) := u.apply_symm_apply _
+  by_cases hal : (a : ℕ) < n + 1
+  · rcases (Nat.le_of_lt_succ hal).lt_or_eq with hlt | heq
+    · have : u (Fin.castAdd 1 ⟨a, hal⟩) < u (Fin.castAdd 1 (Fin.last n)) :=
+        hmono (a := ⟨a, hal⟩) (b := Fin.last n) (Fin.lt_def.mpr (by simpa using hlt))
+      have hcast : Fin.castAdd 1 (⟨a, hal⟩ : Fin (n + 1)) = a := Fin.ext rfl
+      rw [hcast, hua] at this
+      exact absurd this (not_lt.mpr (Fin.le_last _))
+    · have hcast : Fin.castAdd 1 (Fin.last n) = a := Fin.ext (by simp [heq])
+      rw [hcast, hua]
+  · have hal' : a = Fin.last (n + 1) := Fin.ext (by have := a.isLt; simp; omega)
+    refine absurd ?_ hne
+    have hmem : u ∈ (permCoxeterSystem (n + 1 + 1)).parabolic (blockParabolicSet (n + 1) 1) := by
+      rw [permCoxeterSystem_parabolic_blockParabolicSet]
+      exact mem_range_finSumPermHom_of_apply_last (hal' ▸ hua)
+    exact CoxeterSystem.IsMinimalCosetRep.eq_of_inv_mul_mem (permCoxeterSystem _) hu
+      ((permCoxeterSystem _).isMinimalCosetRep_one _) (by simpa using inv_mem hmem)
+
 /-- **Every `(n + 1, 1)`-shuffle other than the identity crosses the last two letters first.**
 It is `(x ⊕ 1) s_n` for an `(n, 1)`-shuffle `x`. -/
 theorem exists_eq_finSumPerm_mul_transposition_of_isMinimalCosetRep_blockParabolicSet
@@ -126,45 +138,11 @@ theorem exists_eq_finSumPerm_mul_transposition_of_isMinimalCosetRep_blockParabol
       Fin.last (n + 1) := Fin.ext (by simp)
   have hstrand : (strand (⟨n, by omega⟩ : Fin (n + 1 + 1 - 1)) : Fin (n + 1 + 1)) =
       Fin.castAdd 1 (Fin.last n) := Fin.ext (by simp)
-  -- The letter sent to the last position is the letter `n`: otherwise `u` would fix the last
-  -- letter and lie in `S_(n+1) × S_1`, where the only minimal representative is the identity.
-  have hn : u (Fin.castAdd 1 (Fin.last n)) = Fin.last (n + 1) := by
-    set a := u.symm (Fin.last (n + 1))
-    have hua : u a = Fin.last (n + 1) := u.apply_symm_apply _
-    by_cases hal : (a : ℕ) < n + 1
-    · rcases (Nat.le_of_lt_succ hal).lt_or_eq with hlt | heq
-      · have : u (Fin.castAdd 1 ⟨a, hal⟩) < u (Fin.castAdd 1 (Fin.last n)) :=
-          hmono (a := ⟨a, hal⟩) (b := Fin.last n) (Fin.lt_def.mpr (by simpa using hlt))
-        have hcast : Fin.castAdd 1 (⟨a, hal⟩ : Fin (n + 1)) = a := Fin.ext rfl
-        rw [hcast, hua] at this
-        exact absurd this (not_lt.mpr (Fin.le_last _))
-      · have hcast : Fin.castAdd 1 (Fin.last n) = a := Fin.ext (by simp [heq])
-        rw [hcast, hua]
-    · have hal' : a = Fin.last (n + 1) := Fin.ext (by have := a.isLt; simp; omega)
-      refine absurd ?_ hne
-      have hmem : u ∈ (permCoxeterSystem (n + 1 + 1)).parabolic (blockParabolicSet (n + 1) 1) := by
-        rw [permCoxeterSystem_parabolic_blockParabolicSet, mem_range_finSumPermHom_iff]
-        intro y
-        have h₁ : (y : ℕ) < n + 1 ↔ y ≠ Fin.last (n + 1) := by
-          rw [Ne, Fin.ext_iff, Fin.val_last]; have := y.isLt; omega
-        have h₂ : (u y : ℕ) < n + 1 ↔ u y ≠ Fin.last (n + 1) := by
-          rw [Ne, Fin.ext_iff, Fin.val_last]; have := (u y).isLt; omega
-        rw [h₁, h₂]
-        exact not_congr (u.injective.eq_iff' (hal' ▸ hua))
-      exact CoxeterSystem.IsMinimalCosetRep.eq_of_inv_mul_mem (permCoxeterSystem _) hu
-        ((permCoxeterSystem _).isMinimalCosetRep_one _) (by simpa using inv_mem hmem)
+  have hn := apply_castAdd_last_of_isMinimalCosetRep_blockParabolicSet hu hne
   -- So `u s_n` fixes the last letter and is a block permutation `x ⊕ 1`.
   have hfix : (u * t) (Fin.last (n + 1)) = Fin.last (n + 1) := by
     rw [Perm.mul_apply, ht, transposition_eq_swap, ← hlast, swap_apply_right, hstrand, hn, hlast]
-  have hrange : u * t ∈ (finSumPermHom (n + 1) 1).range := by
-    rw [mem_range_finSumPermHom_iff]
-    intro y
-    have h₁ : (y : ℕ) < n + 1 ↔ y ≠ Fin.last (n + 1) := by
-      rw [Ne, Fin.ext_iff, Fin.val_last]; have := y.isLt; omega
-    have h₂ : ((u * t) y : ℕ) < n + 1 ↔ (u * t) y ≠ Fin.last (n + 1) := by
-      rw [Ne, Fin.ext_iff, Fin.val_last]; have := ((u * t) y).isLt; omega
-    rw [h₁, h₂]
-    exact not_congr ((u * t).injective.eq_iff' hfix)
+  have hrange := mem_range_finSumPermHom_of_apply_last hfix
   obtain ⟨⟨x, τ⟩, hxτ⟩ := hrange
   rw [finSumPermHom_apply, Subsingleton.elim τ 1] at hxτ
   have hut : u = finSumPerm x 1 * t := by
@@ -193,7 +171,7 @@ theorem permCoxeterSystem_wordProd_map_append_singleton (ω : List (Fin (n + 1 -
 
 /-- A reduced word of `S_(n+1)` placed on the first `n + 1` letters and followed by `s_n` is
 reduced. -/
-theorem _root_.CoxeterSystem.IsReduced.map_append_singleton {ω : List (Fin (n + 1 - 1))}
+theorem isReduced_permCoxeterSystem_map_append_singleton {ω : List (Fin (n + 1 - 1))}
     (hω : (permCoxeterSystem (n + 1)).IsReduced ω) :
     (permCoxeterSystem (n + 1 + 1)).IsReduced
       (ω.map (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++

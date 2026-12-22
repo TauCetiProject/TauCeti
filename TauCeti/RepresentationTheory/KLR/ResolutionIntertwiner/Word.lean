@@ -149,33 +149,24 @@ theorem blockMap_mul_resolutionIntertwinerWord_of_finRotate (t a b l : ℕ) (ha 
     (z : QuiverHeckeAlgebra P l) :
     blockMap P a l (t + 1) ha z * resolutionIntertwinerWord P t (by omega) =
       resolutionIntertwinerWord P t (by omega) * blockMap P b l (t + 1) hb z := by
-  have hz : z ∈ Algebra.adjoin k
-      (Set.range (e (P := P) (n := l)) ∪ Set.range y ∪ Set.range psi) := by
-    rw [adjoin_range_e_union_range_y_union_range_psi]
-    trivial
-  induction hz using Algebra.adjoin_induction with
-  | mem z hz =>
-    rcases hz with (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩
-    · apply eq_of_forall_e_mul_eq
-      intro j
-      have hs : (fun r : Fin l =>
-          (j ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨b + r, by omega⟩) =
-          (fun r : Fin l => j ⟨a + r, by omega⟩) :=
-        funext fun r ↦ congrArg j (hab r)
-      rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
-        e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e, hs]
-      split_ifs <;> simp
-    · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
-        (MvPolynomial.X ⟨b + r, by omega⟩)
-      simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, hab r] using he.symm
-    · have h := Equiv.Perm.inv_eq_iff_eq.mp (hab ⟨r, by omega⟩)
-      simp only [Fin.finRotate_mk (k := a + r) (n := t + 1) (by omega)] at h
-      have hba : b + (r : ℕ) = a + r + 1 := congrArg Fin.val h
-      simpa only [blockMap_psi, hba] using
-        psi_mul_resolutionIntertwinerWord (P := P) (n := t + 1) t (by omega) (a + r) (by omega)
-  | algebraMap a => simp [Algebra.commutes]
-  | add a b _ha _hb ia ib => simp [add_mul, mul_add, ia, ib]
-  | mul a b _ha _hb ia ib => rw [map_mul, map_mul, mul_assoc, ib, ← mul_assoc, ia, mul_assoc]
+  refine map_mul_eq_mul_map_of_generators _ _ _ (fun i ↦ ?_) (fun r ↦ ?_) (fun r ↦ ?_) z
+  · apply eq_of_forall_e_mul_eq
+    intro j
+    have hs : (fun r : Fin l =>
+        (j ∘ ((finRotate (t + 1))⁻¹ : Equiv.Perm (Fin (t + 1)))) ⟨b + r, by omega⟩) =
+        (fun r : Fin l => j ⟨a + r, by omega⟩) :=
+      funext fun r ↦ congrArg j (hab r)
+    rw [← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, ← mul_assoc,
+      e_mul_resolutionIntertwinerWord, mul_assoc, e_mul_blockMap_e, hs]
+    split_ifs <;> simp
+  · have he := resolutionIntertwinerWord_mul_orderedProdEval (P := P) t
+      (MvPolynomial.X ⟨b + r, by omega⟩)
+    simpa only [blockMap_y, MvPolynomial.rename_X, orderedProdEval_X, hab r] using he.symm
+  · have h := Equiv.Perm.inv_eq_iff_eq.mp (hab ⟨r, by omega⟩)
+    simp only [Fin.finRotate_mk (k := a + r) (n := t + 1) (by omega)] at h
+    have hba : b + (r : ℕ) = a + r + 1 := congrArg Fin.val h
+    simpa only [blockMap_psi, hba] using
+      psi_mul_resolutionIntertwinerWord (P := P) (n := t + 1) t (by omega) (a + r) (by omega)
 
 /-- Right multiplication by the full resolution word intertwines the two block actions.
 This is the block-linearity identity for the reverse cyclotomic resolution map. -/
