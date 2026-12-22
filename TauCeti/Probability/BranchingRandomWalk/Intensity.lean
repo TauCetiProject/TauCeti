@@ -8,8 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.BranchingRandomWalk.Basic
 public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
+public import TauCeti.Probability.RandomMeasure.Intensity
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -21,8 +23,8 @@ displacements: it is the sum over slots `i` of the law of the displacement in sl
 to the event that the slot is occupied. Campbell's formula
 `∫ g dλ = E[∑ᵢ g(Xᵢ)]` (`TauCeti.BranchingRandomWalk.lintegral_intensity`) turns sums over
 the children of a family into integrals against `λ`; siblings at a common displacement are all
-counted. Equivalently, `λ` is the mean of the first population measure of the branching random
-walk (`TauCeti.BranchingRandomWalk.lintegral_lintegral_population_one`).
+counted. Equivalently, `λ` is the intensity, that is the mean, of the first population measure
+of the branching random walk (`TauCeti.BranchingRandomWalk.intensity_population_one`).
 
 Integrating `e^{-tx}` against `λ` gives the Laplace transform
 `m(t) = E[∑ᵢ e^{-tXᵢ}] ∈ [0, ∞]` of the intensity, in the convention adapted to the leftmost
@@ -58,6 +60,8 @@ zero by convention, so both sides vanish.
 * `TauCeti.BranchingRandomWalk.lintegral_intensity`: Campbell's formula.
 * `TauCeti.BranchingRandomWalk.intensity_univ`: the total mass of the intensity is the mean
   number of children.
+* `TauCeti.BranchingRandomWalk.intensity_population_one`: the offspring intensity is the intensity
+  of the first population measure.
 * `TauCeti.BranchingRandomWalk.integral_intensity`: Campbell's formula for integrable functions.
 * `TauCeti.BranchingRandomWalk.logLaplace_intensity`: the Laplace exponent of the intensity is
   `log m(t)`.
@@ -145,24 +149,35 @@ theorem intensity_apply {s : Set ℝ} (hs : MeasurableSet s) :
 theorem intensity_univ : intensity L univ = ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L := by
   simp [intensity_apply, numChildren_def, Option.ne_none_iff_exists']
 
-/-- The offspring intensity is the mean of the first population measure of the branching random
-walk. -/
-theorem lintegral_lintegral_population_one [IsProbabilityMeasure L] {g : ℝ → ℝ≥0∞}
-    (hg : AEMeasurable g (intensity L)) :
-    ∫⁻ ω, ∫⁻ x, g x ∂population 1 ω ∂fieldLaw L = ∫⁻ x, g x ∂intensity L := by
+/-- The offspring intensity is the intensity, that is the mean, of the first population measure
+of the branching random walk. -/
+theorem intensity_population_one [IsProbabilityMeasure L] :
+    Measure.intensity (fieldLaw L) (population 1) = intensity L := by
+  ext s hs
+  set g : ℝ → ℝ≥0∞ := s.indicator 1
+  have hg : Measurable g := measurable_one.indicator hs
   have hF : AEMeasurable (fun f : Family ↦ ∑' i, (f i).elim 0 g)
       ((fieldLaw L).map fun ω ↦ ω []) := by
     rw [fieldLaw_map_eval]
-    exact AEMeasurable.tsum (aemeasurable_elim_slot hg)
-  have h (ω : Environment) : ∫⁻ x, g x ∂population 1 ω = ∑' i, (ω [] i).elim 0 g := by
-    rw [population_one, lintegral_sum_measure]
+    exact AEMeasurable.tsum (aemeasurable_elim_slot hg.aemeasurable)
+  have h (ω : Environment) : population 1 ω s = ∑' i, (ω [] i).elim 0 g := by
+    rw [population_one, Measure.sum_apply _ hs]
     congr 1 with i
-    cases ω [] i <;> simp [lintegral_dirac]
-  simp_rw [h]
+    cases ω [] i <;> simp [g, Measure.dirac_apply' _ hs]
   have hmap := lintegral_map' hF
     (measurable_pi_apply (X := fun _ : Address ↦ Family) []).aemeasurable
   rw [fieldLaw_map_eval] at hmap
-  rw [lintegral_intensity hg, hmap]
+  rw [Measure.intensity_apply (measurable_population 1).aemeasurable hs,
+    ← lintegral_indicator_one hs, lintegral_intensity hg.aemeasurable, hmap]
+  simp_rw [h]
+
+/-- Integrals against the offspring intensity are means of integrals against the first population
+measure of the branching random walk. -/
+theorem lintegral_lintegral_population_one [IsProbabilityMeasure L] {g : ℝ → ℝ≥0∞}
+    (hg : AEMeasurable g (intensity L)) :
+    ∫⁻ ω, ∫⁻ x, g x ∂population 1 ω ∂fieldLaw L = ∫⁻ x, g x ∂intensity L := by
+  rw [← intensity_population_one] at hg ⊢
+  exact (Measure.lintegral_intensity (measurable_population 1).aemeasurable hg).symm
 
 /-- A property that holds at almost every point of the offspring intensity holds, for almost
 every family, at the displacements of all its children. -/
@@ -381,24 +396,13 @@ theorem isProbabilityMeasure_stepLaw {t : ℝ} (ht : Admissible L t) :
   have : NeZero (intensity L) := ⟨fun h ↦ ht.1 (laplace_eq_zero_iff.2 h)⟩
   isProbabilityMeasure_tilted (integrable_exp_neg_mul_iff.2 ht.2)
 
-/-- A function that is almost everywhere measurable for the tilted step law, multiplied by the
-weight, is almost everywhere measurable for the offspring intensity. -/
-private theorem aemeasurable_weight_mul {t : ℝ} {g : ℝ → ℝ≥0∞}
-    (hg : AEMeasurable g ((intensity L).withDensity (weight L t 1))) :
-    AEMeasurable (fun x ↦ weight L t 1 x * g x) (intensity L) := by
-  refine ((measurable_weight (L := L) t 1).mul hg.measurable_mk).aemeasurable.congr ?_
-  filter_upwards [(ae_withDensity_iff (measurable_weight t 1)).1 hg.ae_eq_mk] with x hx
-  by_cases h : weight L t 1 x = 0
-  · simp [h]
-  · simp [hx h]
-
 /-- Integration against the tilted step law is the expected weighted sum over the children of a
 family. -/
 theorem lintegral_stepLaw (t : ℝ) {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g (stepLaw L t)) :
     ∫⁻ x, g x ∂stepLaw L t = ∫⁻ f, ∑' i, (f i).elim 0 (fun x ↦ weight L t 1 x * g x) ∂L := by
   rw [stepLaw_eq_withDensity] at hg ⊢
   rw [lintegral_withDensity_eq_lintegral_mul₀' (measurable_weight t 1).aemeasurable hg]
-  exact lintegral_intensity (aemeasurable_weight_mul hg)
+  exact lintegral_intensity ((measurable_weight t 1).aemeasurable.mul_of_withDensity hg)
 
 /-- A function is integrable against the tilted step law exactly when its product with the weight
 is integrable against the offspring intensity. -/
