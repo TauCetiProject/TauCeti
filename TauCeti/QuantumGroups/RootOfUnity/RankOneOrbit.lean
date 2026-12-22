@@ -17,8 +17,8 @@ level-`ℓ` affine Weyl group is
 
 `W_ℓ ⬝ x = {x + m ℓ_α α} ∪ {x - (⟨x, α^∨⟩ + 1) α + m ℓ_α α}`, for `m` an integer.
 
-For `SL₂`, where a weight is the integer `n = ⟨x, α^∨⟩`, `α` is the weight `2` and `ℓ_α = ℓ`, this
-is `W_ℓ ⬝ n = {n + 2ℓm} ∪ {-n - 2 + 2ℓm}`
+For `SL₂` with `d = 1`, where a weight is the integer `n = ⟨x, α^∨⟩`, `α` is the weight `2` and
+`ℓ_α = ℓ`, this is `W_ℓ ⬝ n = {n + 2ℓm} ∪ {-n - 2 + 2ℓm}`
 (`RootPairing.Base.exists_dotAction_eq_iff_of_coroot'_eq_intCast`). That form needs a weight to be
 determined by its value on `α^∨`. It fails for `GL₂`, where `n` and `n'` do not see the determinant;
 the first form still holds.
