@@ -21,13 +21,14 @@ import TauCeti.RingTheory.SerreCondition.Normal
 # Hartogs' principle along a section of a smooth morphism
 
 Let `p : Y ⟶ X` be a smooth morphism of integral schemes with `X` locally Noetherian and normal,
-and let `s : X ⟶ Y` be a section of `p`. A rational function on `Y` which is regular at `s y` for
-every generization `y` of `x` of codimension at most one is regular at `s x`
+and let `s : X ⟶ Y` be a quasi-compact section of `p`. A rational function on `Y` which is regular
+at `s y` for every generization `y` of `x` of codimension at most one is regular at `s x`
 (`AlgebraicGeometry.Scheme.Hom.exists_algebraMap_stalk_section_eq`). Hence a rational map from `Y`
 to an affine scheme which is defined at `s y` for every point `y` of `X` of codimension at most one
 is defined along the whole of `s`
 (`AlgebraicGeometry.Scheme.RationalMap.section_mem_domain_of_isAffine`), and likewise for a partial
-map to a separated scheme whose values at these points lie in one affine open
+map to a separated scheme whose values at these points lie in one affine open, lying over an affine
+open of the base that contains the image of `x`
 (`AlgebraicGeometry.Scheme.PartialMap.section_mem_domainOver_toRationalMap`).
 
 This is the way in which the smooth diagonal of `X ×_S X` enters the proof of Weil's theorem on
@@ -81,9 +82,9 @@ private theorem Hom.exists_stalkMap_notMem_and_algebraMap_eq [IsIntegral Y] (s :
     exact this.symm
 
 /-- **Hartogs' principle along a section of a smooth morphism.** Let `p : Y ⟶ X` be a smooth
-morphism of integral schemes with a section `s`, and `x` a point of `X` whose local ring is
-Noetherian and integrally closed. A rational function on `Y` which is regular at `s y` for every
-generization `y` of `x` of codimension at most one is regular at `s x`. -/
+morphism of integral schemes with a quasi-compact section `s` and `X` locally Noetherian, and `x` a
+point of `X` whose local ring is integrally closed. A rational function on `Y` which is regular at
+`s y` for every generization `y` of `x` of codimension at most one is regular at `s x`. -/
 theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetherian X]
     [IsIntegral Y] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y) [QuasiCompact s] (hs : s ≫ p = 𝟙 X)
     {x : X} [IsIntegrallyClosed (X.presheaf.stalk x)] {f : Y.functionField}
@@ -123,10 +124,11 @@ theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetheri
   rw [← map_mul, hc, hab, mul_comm]
 
 /-- **A rational map into an affine scheme defined in codimension one of a section is defined along
-the section.** Let `p : Y ⟶ X` be a smooth morphism of integral schemes with a section `s`, `Z` an
-affine scheme locally of finite type over a separated scheme `S`, and `f : Y ⤏ Z` an `S`-rational
-map. If `f` is defined at `s y` for every generization `y` of `x` of codimension at most one, then
-it is defined at `s x`. The codimension is that of `y` in `X`, not of `s y` in `Y`. -/
+the section.** Let `p : Y ⟶ X` be a smooth morphism of integral schemes with a quasi-compact
+section `s` and `X` locally Noetherian, `Z` an affine scheme locally of finite type over a separated
+scheme `S`, and `f : Y ⤏ Z` an `S`-rational map. If `f` is defined at `s y` for every generization
+`y` of `x` of codimension at most one, then it is defined at `s x`. The codimension is that of `y`
+in `X`, not of `s y` in `Y`. -/
 theorem RationalMap.section_mem_domain_of_isAffine {Z : Scheme.{u}} [IsIntegral X]
     [IsLocallyNoetherian X] [IsIntegral Y] [IsAffine Z] [S.IsSeparated] (p : Y ⟶ X) [Smooth p]
     (s : X ⟶ Y) [QuasiCompact s] (hs : s ≫ p = 𝟙 X) (sY : Y ⟶ S) (sZ : Z ⟶ S)
@@ -203,8 +205,9 @@ private theorem Hom.exists_isIntegral_opens_of_section [IsLocallyNoetherian X] [
 /-- **A partial map defined in codimension one of a section is defined along the section.** Let
 `p : Y ⟶ X` be a smooth morphism to a locally Noetherian normal `S`-scheme with a section `s`, and
 `v` an `S`-partial map from `Y` to an `S`-scheme `Z` separated and locally of finite type. If `v`
-is defined at `s y`, with value in a fixed affine open `Z₀` of `Z`, for every generization `y` of
-`x` of codimension at most one, then the rational map of `v` is defined at `s x`. -/
+is defined at `s y`, with value in a fixed affine open `Z₀` of `Z` lying over an affine open `S₀`
+of `S` that contains the image of `x`, for every generization `y` of `x` of codimension at most one,
+then the rational map of `v` is defined at `s x`. -/
 theorem PartialMap.section_mem_domainOver_toRationalMap [IsLocallyNoetherian X]
     [IsNormalScheme X] (p : Y ⟶ X) [Smooth p] (s : X ⟶ Y) (hs : s ≫ p = 𝟙 X) (sX : X ⟶ S)
     {Z : Scheme.{u}} (sZ : Z ⟶ S) [IsSeparated sZ] [LocallyOfFiniteType sZ]

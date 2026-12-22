@@ -7,14 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 
 /-!
 # Descent of the domain of definition of a rational map
 
-Let `q : N ⟶ X` be a smooth surjective morphism to a normal scheme, and `u` an `S`-partial map
+Let `q : N ⟶ X` be a smooth surjective morphism to a reduced scheme, and `u` an `S`-partial map
 from `X` to a separated `S`-scheme `Y`. If the composite of `q` with `u` extends to a morphism on
 all of `N`, then `u` extends to a morphism on all of `X`
 (`AlgebraicGeometry.Scheme.PartialMap.exists_hom_of_smooth_of_surjective`): the extension to `N`
@@ -34,17 +33,17 @@ namespace AlgebraicGeometry.Scheme
 variable {X Y S N : Scheme.{u}}
 
 /-- **Domains of definition descend along smooth surjections.** Let `q : N ⟶ X` be smooth and
-surjective, with `X` normal, and let `u` be a partial map from the `S`-scheme `X` to a separated
+surjective, with `X` reduced, and let `u` be a partial map from the `S`-scheme `X` to a separated
 `S`-scheme. If `u ∘ q` extends to an `S`-morphism `w` on `N`, then `u` extends to an `S`-morphism
 on `X`, through which `w` factors. -/
-theorem PartialMap.exists_hom_of_smooth_of_surjective [IsNormalScheme X] (sX : X ⟶ S) (sY : Y ⟶ S)
+theorem PartialMap.exists_hom_of_smooth_of_surjective [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
     [IsSeparated sY] (u : X.PartialMap Y) (q : N ⟶ X) [Smooth q] [Surjective q]
     (w : N ⟶ Y) (hw : w ≫ sY = q ≫ sX)
     (h : (q ⁻¹ᵁ u.domain).ι ≫ w = q ∣_ u.domain ≫ u.hom) :
     ∃ g : X ⟶ Y, g ≫ sY = sX ∧ u.domain.ι ≫ g = u.hom ∧ q ≫ g = w := by
   have hq : pullback.fst q q ≫ w = pullback.snd q q ≫ w := by
     have : Smooth (pullback.fst q q ≫ q) := inferInstance
-    have : IsNormalScheme (pullback q q) := .of_smooth (pullback.fst q q ≫ q)
+    have : IsReduced (pullback q q) := (pullback.fst q q ≫ q).isReduced_of_smooth
     let V := (pullback.fst q q ≫ q) ⁻¹ᵁ u.domain
     have : IsDominant V.ι := Opens.isDominant_ι
       (u.dense_domain.preimage (pullback.fst q q ≫ q).isOpenMap)

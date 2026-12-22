@@ -26,8 +26,8 @@ extension of rational maps into group schemes
   through a point `x` of `X`, then every neighbourhood of the diagonal of `X ×_S X` has a point over
   `x` whose second projection lies in `U`.
 * `AlgebraicGeometry.Scheme.Hom.dense_fiberι_preimage_of_coheight_le`: an open containing the points
-  of codimension at most `n` of a flat `S`-scheme is dense in the fibres over the points of `S` of
-  codimension at most `n`.
+  of codimension at most `n` of a locally Noetherian flat `S`-scheme is dense in the fibres over the
+  points of `S` of codimension at most `n`.
 -/
 
 public section
@@ -68,9 +68,9 @@ theorem Hom.exists_mem_of_diagonal_mem (f : X ⟶ S) {U : X.Opens} {x : X}
   · rw [← Scheme.Hom.comp_apply, pullback.lift_snd, Scheme.Hom.comp_apply]
     exact hzU
 
-/-- If `f : X ⟶ S` lifts generizations (for instance is flat), then an open of `X` containing all
-points of codimension at most `n` is dense in the fibre over every point `s` of codimension at most
-`n`: by the dimension formula, a generic point of the fibre has the codimension of `s`. -/
+/-- Let `X` be locally Noetherian and let `f : X ⟶ S` lift generizations (for instance be flat).
+Then an open of `X` containing all points of codimension at most `n` is dense in the fibre over
+every point `s` of codimension at most `n`. -/
 theorem Hom.dense_fiberι_preimage_of_coheight_le [IsLocallyNoetherian X] (f : X ⟶ S)
     (hf : GeneralizingMap f) {n : ℕ∞} {s : S} (hs : Order.coheight s ≤ n) {U : X.Opens}
     (hU : ∀ x : X, Order.coheight x ≤ n → x ∈ U) :
