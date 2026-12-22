@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 Let `M` be a module graded by the weight lattice `X` of a Cartan datum. An element `y` of the
 coweight lattice `Y` acts on `M` by the sign `(-1)^⟨μ, y⟩` in degree `μ`. These operators form an
-action of `Y`, and an operator that shifts the degrees by `ν` commutes with the operator of `y` up to
-`(-1)^⟨ν, y⟩`. They compare the quantized enveloping algebras at the parameters `v` and `-v`.
+action of `Y`, and an operator that shifts the degrees by `ν` commutes with the operator of `y` up
+to `(-1)^⟨ν, y⟩`. They compare the quantized enveloping algebras at the parameters `v` and `-v`.
 
 ## Main definitions
 
