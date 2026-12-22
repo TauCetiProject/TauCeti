@@ -303,7 +303,7 @@ theorem weightTorusPoints_mulVec_single (A : Type v) [CommRing A]
     ((weightTorusPoints A s : Matrix.GeneralLinearGroup (Fin 54) A) :
         Matrix (Fin 54) (Fin 54) A) *ᵥ Pi.single k x =
       Pi.single k ((torusCharacter s (matrixWeight k) : A) * x) := by
-  rw [coe_weightTorusPoints, kostantTorusMatrix_apply, diagGL_coe,
+  rw [coe_weightTorusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
     Matrix.diagonal_mulVec_single]
 
 /-! ## The pinning equation -/

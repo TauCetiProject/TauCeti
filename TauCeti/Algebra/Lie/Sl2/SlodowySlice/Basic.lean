@@ -204,7 +204,7 @@ noncomputable def contractingAction (t : IsSl2Triple h e f) : Kˣ →* Module.En
     simp
   map_mul' c d := by
     ext x
-    simp only [mul_inv_rev, Units.val_mul, LinearMap.smul_apply, LinearEquiv.coe_coe,
+    simp only [mul_inv_rev, Units.val_mul, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
       LieEquiv.coe_toLinearEquiv, mul_apply_eq_comp, map_smul]
     rw [mul_comm d⁻¹, gradingAut_mul_apply, smul_smul]
     ring_nf
@@ -221,7 +221,7 @@ theorem contractingAction_apply_of_mem (t : IsSl2Triple h e f) (c : Kˣ) {j : �
     (hx : x ∈ (ad K L h).eigenspace (j : K)) :
     t.contractingAction c x = (c : K) ^ (2 - j) • x := by
   simp only [contractingAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.smul_apply,
-    LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
   rw [gradingAut_apply_of_mem _ _ hx, smul_smul]
   simp [zpow_sub₀ (Units.ne_zero c), div_eq_mul_inv]
 

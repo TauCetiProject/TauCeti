@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
@@ -96,6 +97,11 @@ existence, compactness and counting of continuation cylinders are not treated he
 * `TauCeti.Floer.fderiv_continuationHomotopy_stdComplexLineReal`,
   `SymplecticForm.hamiltonianCurvature_continuationHomotopy`: the `s`-derivative and the curvature
   of the continuation homotopy are `β'(s) (H₁ - H₀)`.
+* `SymplecticForm.eqOn_floerOperator_of_continuationHomotopy`: a solution of the Floer equation of
+  the continuation homotopy solves the Floer equation of `H₀(t) dt` where `s ≤ 0`.
+* `SymplecticForm.floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq`: a map that is near
+  `ζ` a translate of such a solution by `c` solves at `ζ` the Floer equation of the continuation
+  homotopy frozen at the height `ζ.1 - c`.
 * `SymplecticForm.integral_abs_hamiltonianCurvature_continuationHomotopy_le`: its integrated
   curvature is at most `∫₀¹ h` for `|H₁ - H₀| ≤ h`, uniformly in the rectangle.
 * `SymplecticForm.integral_floerEnergyDensity_continuationHomotopy_le`,
@@ -134,6 +140,12 @@ theorem linearHomotopy_def (β : ℝ → ℝ) (z : ℝ × ℝ) (x : V) :
     linearHomotopy β H₀ H₁ z x = H₀ z.2 x + β z.1 * (H₁ z.2 x - H₀ z.2 x) :=
   (rfl)
 
+/-- The linear homotopy from `0` to `H₁` with profile `β` is `β(s) H₁(t)`. -/
+@[simp]
+theorem linearHomotopy_zero_left (β : ℝ → ℝ) (H₁ : ℝ → V → ℝ) (z : ℝ × ℝ) (x : V) :
+    linearHomotopy β 0 H₁ z x = β z.1 * H₁ z.2 x := by
+  simp [linearHomotopy_def]
+
 /-- The linear homotopy is `H₀` where the profile vanishes. -/
 @[simp]
 theorem linearHomotopy_of_eq_zero {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1 = 0) (x : V) :
@@ -146,15 +158,37 @@ theorem linearHomotopy_of_eq_one {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1
     linearHomotopy β H₀ H₁ z x = H₁ z.2 x := by
   simp [linearHomotopy_def, h]
 
+/-- At a parameter `s` where the profile vanishes, the linear homotopy is the Hamiltonian `H₀`
+at every time `t`. -/
+theorem linearHomotopy_eq_left_of_eq_zero {β : ℝ → ℝ} {s : ℝ} (h : β s = 0) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₀ t :=
+  funext (linearHomotopy_of_eq_zero (z := (s, t)) h)
+
+/-- At a parameter `s` where the profile equals `1`, the linear homotopy is the Hamiltonian `H₁`
+at every time `t`. -/
+theorem linearHomotopy_eq_right_of_eq_one {β : ℝ → ℝ} {s : ℝ} (h : β s = 1) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
+  funext (linearHomotopy_of_eq_one (z := (s, t)) h)
+
+/-- The linear homotopy of two time-dependent Hamiltonians which are `Cⁿ` at `(t, x)`, with a
+profile which is `Cⁿ` at `s`, is `Cⁿ` at `((s, t), x)`. -/
+theorem contDiffAt_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
+    {β : ℝ → ℝ} {p : (ℝ × ℝ) × V} (hβ : ContDiffAt ℝ n β p.1.1)
+    (hH₀ : ContDiffAt ℝ n (uncurry H₀) (p.1.2, p.2))
+    (hH₁ : ContDiffAt ℝ n (uncurry H₁) (p.1.2, p.2)) :
+    ContDiffAt ℝ n (uncurry (linearHomotopy β H₀ H₁)) p := by
+  have hp : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2)) p :=
+    ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
+  exact (hH₀.comp p hp).add ((hβ.comp p (contDiff_fst.comp contDiff_fst).contDiffAt).mul
+    ((hH₁.comp p hp).sub (hH₀.comp p hp)))
+
 /-- The linear homotopy of two `Cⁿ` time-dependent Hamiltonians with a `Cⁿ` profile is `Cⁿ`. -/
 theorem contDiff_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
     {β : ℝ → ℝ} (hβ : ContDiff ℝ n β) (hH₀ : ContDiff ℝ n (uncurry H₀))
     (hH₁ : ContDiff ℝ n (uncurry H₁)) :
-    ContDiff ℝ n (uncurry (linearHomotopy β H₀ H₁)) := by
-  have hp : ContDiff ℝ n fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) :=
-    (contDiff_snd.comp contDiff_fst).prodMk contDiff_snd
-  exact (hH₀.comp hp).add ((hβ.comp (contDiff_fst.comp contDiff_fst)).mul
-    ((hH₁.comp hp).sub (hH₀.comp hp)))
+    ContDiff ℝ n (uncurry (linearHomotopy β H₀ H₁)) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    contDiffAt_uncurry_linearHomotopy hβ.contDiffAt hH₀.contDiffAt hH₁.contDiffAt
 
 /-- Where the linear homotopy is differentiable, its `s`-derivative, its derivative along the
 direction `1` of the domain, is `β'(s) (H₁ - H₀)(t)`. -/
@@ -213,6 +247,15 @@ theorem continuationHomotopy_self (H : ℝ → V → ℝ) :
   ext z x
   simp [continuationHomotopy_def]
 
+/-- The continuation homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²` is the quadratic Hamiltonian
+of the coefficient `a + β(s) (b - a)`. -/
+theorem continuationHomotopy_div_two_mul_norm_sq [Norm V] (a b : ℝ) :
+    continuationHomotopy (fun (_ : ℝ) (y : V) ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2) =
+      fun z y ↦ (a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
+  funext z y
+  rw [continuationHomotopy_def]
+  ring
+
 /-- The continuation homotopy is `H₀` for `s ≤ 0`. -/
 @[simp]
 theorem continuationHomotopy_of_nonpos {z : ℝ × ℝ} (hz : z.1 ≤ 0) (x : V) :
@@ -234,6 +277,25 @@ theorem continuationHomotopy_eq_left_of_nonpos {s : ℝ} (hs : s ≤ 0) :
 theorem continuationHomotopy_eq_right_of_one_le {s : ℝ} (hs : 1 ≤ s) :
     (fun t ↦ continuationHomotopy H₀ H₁ (s, t)) = H₁ :=
   funext fun t ↦ funext (continuationHomotopy_of_one_le (z := (s, t)) hs)
+
+/-- At a parameter `s ≤ 0` the continuation homotopy is its value at `s = 0`. -/
+theorem continuationHomotopy_eq_of_nonpos {s : ℝ} (hs : s ≤ 0) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (0, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_nonpos (z := (s, t)) hs,
+      continuationHomotopy_of_nonpos (z := (0, t)) le_rfl]
+
+/-- At a parameter `s ≥ 1` the continuation homotopy is its value at `s = 1`. -/
+theorem continuationHomotopy_eq_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t) = continuationHomotopy H₀ H₁ (1, t) :=
+  funext fun x ↦ by
+    rw [continuationHomotopy_of_one_le (z := (s, t)) hs,
+      continuationHomotopy_of_one_le (z := (1, t)) le_rfl]
+
+/-- The continuation homotopy of two Hamiltonians of period one in time has period one in `t`. -/
+theorem continuationHomotopy_add_one (hH₀ : Periodic H₀ 1) (hH₁ : Periodic H₁ 1) (s t : ℝ) :
+    continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
+  funext fun x ↦ by simp [continuationHomotopy_def, hH₀ t, hH₁ t]
 
 /-- The continuation homotopy is a convex combination of `H₀` and `H₁`, so a common bound
 `|H₀|, |H₁| ≤ B` bounds it. -/
@@ -303,6 +365,35 @@ theorem hamiltonianCurvature_continuationHomotopy (ω : SymplecticForm V) {z : �
     ω.hamiltonianCurvature (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) z x =
       deriv smoothTransition z.1 * (H₁ z.2 x - H₀ z.2 x) := by
   rw [hamiltonianCurvature_zero_left, fderiv_continuationHomotopy_stdComplexLineReal hH₀ hH₁]
+
+/-- **Below the height `0` a continuation cylinder solves the equation of `H₀`.** A solution of
+the Floer equation of the continuation homotopy from `H₀` to `H₁` solves, at the points `z` with
+`z.1 ≤ 0`, the Floer equation of the cylindrical datum `H₀(t) dt`. -/
+theorem eqOn_floerOperator_of_continuationHomotopy (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {v : ℝ × ℝ → V}
+    (hvF : ∀ z, ω.floerOperator J (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v z = 0) :
+    EqOn (ω.floerOperator J (fun _ _ ↦ 0) (fun p ↦ H₀ p.2) v) 0 (Iic 0 ×ˢ univ) := fun z hz ↦ by
+  rw [Pi.zero_apply, ← hvF z]
+  exact ω.floerOperator_congr_data v rfl rfl
+    (funext fun y ↦ (continuationHomotopy_of_nonpos hz.1 y).symm)
+
+/-- **A translate of a continuation cylinder solves the frozen continuation equation.** Let `v`
+solve the Floer equation of the continuation homotopy from `H₀` to `H₁` for structures `J_t`
+independent of `s`. If `f` agrees near `ζ` with the translate `y ↦ v (y - (c, 0))`, then at `ζ` the
+Floer operator of `f` vanishes for the cylindrical datum of the continuation homotopy frozen at the
+height `ζ.1 - c`. -/
+theorem floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {v f : ℝ × ℝ → V}
+    (hvF : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) v z = 0)
+    {c : ℝ} {ζ : ℝ × ℝ} (hev : f =ᶠ[𝓝 ζ] fun y ↦ v (y - (c, 0))) :
+    ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun q ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, q.2)) f ζ = 0 := by
+  have hζ : ζ - (c, 0) = (ζ.1 - c, ζ.2) := by ext <;> simp
+  rw [ω.floerOperator_congr_of_eventuallyEq _ _ _ hev,
+    ω.floerOperator_comp_sub J (fun t ↦ continuationHomotopy H₀ H₁ (ζ.1 - c, t)) v c ζ, hζ,
+    ← hvF (ζ.1 - c, ζ.2)]
+  -- At `(ζ.1 - c, ζ.2)` the frozen datum is the continuation datum.
+  exact ω.floerOperator_congr_data v rfl rfl rfl
 
 /-- **Uniform curvature bound for the continuation homotopy.** Let `h` bound `|H₁ - H₀|` on
 `[c, d]`, uniformly on the target. Over any rectangle `[a, b] × [c, d]`, the integrated curvature of
@@ -553,9 +644,6 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (continuationHomotopy H₀ H₁) u z) ≤
       ENNReal.ofReal (A₂ - A₁ + ∫ t in Icc 0 1, h t) := by
   -- The continuation homotopy, like `u`, has period one in `t`, hence so does the energy density.
-  have hKper (s t : ℝ) :
-      continuationHomotopy H₀ H₁ (s, t + 1) = continuationHomotopy H₀ H₁ (s, t) :=
-    funext fun x ↦ by simp [continuationHomotopy_def, hH₀p t, hH₁p t]
   have hcont := ω.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
     (Kt := continuationHomotopy H₀ H₁) isOpen_univ (hu.of_le one_le_two).contDiffOn
     contDiffOn_const (contDiff_uncurry_continuationHomotopy hH₀ hH₁).contDiffOn
@@ -565,7 +653,8 @@ theorem setLIntegral_univ_prod_Icc_floerEnergyDensity_continuationHomotopy_le
     (ENNReal.measurable_ofReal.comp (continuousOn_univ.1 hcont).measurable)
     (fun s t ↦ by
       have h := ω.periodic_floerEnergyDensity (Ks := fun _ _ ↦ 0) (v := ((0 : ℝ), (1 : ℝ)))
-        (fun _ ↦ rfl) (fun z ↦ by rw [Prod.add_def, add_zero]; exact hKper z.1 z.2)
+        (fun _ ↦ rfl) (fun z ↦ by
+          rw [Prod.add_def, add_zero]; exact continuationHomotopy_add_one hH₀p hH₁p z.1 z.2)
         (fun z ↦ by rw [Prod.add_def, add_zero]; exact hper z.1 z.2) (s, t)
       rw [Prod.mk_add_mk, add_zero] at h
       rw [h]) c]

@@ -54,6 +54,12 @@ category of crossed modules, with the kernel and cokernel functors, is in
 * `TauCeti.CrossedModule.ker_le_center`: the kernel of `∂` is central.
 * `TauCeti.CrossedModule.act_mem_ker`: the kernel of `∂` is stable under `H`.
 * `TauCeti.CrossedModule.normal_range_boundary`: the range of `∂` is normal.
+* `TauCeti.CrossedModule.Hom.kerMap_injective_iff`,
+  `TauCeti.CrossedModule.Hom.cokerMap_surjective_iff`: a morphism is injective on kernels exactly
+  when an element `t` of the source is determined by `(∂ t, left t)`, and surjective on cokernels
+  exactly when every element of the target is a boundary times an image under `right`.
+* `TauCeti.CrossedModule.Hom.exists_boundary_eq_and_left_eq`: for a morphism surjective on kernels
+  and injective on cokernels, every pair `(h, t')` with `∂' t' = right h` is `(∂ t, left t)`.
 
 ## References
 
@@ -208,6 +214,13 @@ theorem id_right : (Hom.id M).right = MonoidHom.id H :=
 variable {M} {M' : CrossedModule T' H'} {M'' : CrossedModule T'' H''}
   {M''' : CrossedModule T''' H'''}
 
+/-- The homomorphism `left` of a morphism of crossed modules is equivariant along `right` for the
+inverse actions. -/
+@[simp]
+theorem left_act_symm (f : Hom M M') (h : H) (x : T) :
+    f.left ((M.act h).symm x) = (M'.act (f.right h)).symm (f.left x) := by
+  rw [eq_comm, MulEquiv.symm_apply_eq, ← f.left_act, MulEquiv.apply_symm_apply]
+
 /-- The composite of two morphisms of crossed modules. -/
 def comp (g : Hom M' M'') (f : Hom M M') : Hom M M'' where
   left := g.left.comp f.left
@@ -283,6 +296,47 @@ theorem cokerMap_comp (g : Hom M' M'') (f : Hom M M') :
     (g.comp f).cokerMap = g.cokerMap.comp f.cokerMap := by
   ext
   simp
+
+/-- The kernel map of a morphism of crossed modules is injective exactly when an element of the
+source is determined by its boundary together with its image under `left`. -/
+theorem kerMap_injective_iff (f : Hom M M') :
+    Function.Injective f.kerMap ↔ Function.Injective (M.boundary.prod f.left) := by
+  rw [injective_iff_map_eq_one, injective_iff_map_eq_one]
+  refine ⟨fun h t ht ↦ ?_, fun h x hx ↦ ?_⟩
+  · rw [MonoidHom.prod_apply, Prod.mk_eq_one] at ht
+    exact congrArg Subtype.val (h ⟨t, ht.1⟩ (Subtype.ext ht.2))
+  · exact Subtype.ext (h x (Prod.ext (MonoidHom.mem_ker.mp x.property) (congrArg Subtype.val hx)))
+
+/-- The cokernel map of a morphism of crossed modules is surjective exactly when every element of
+`H'` is a boundary times the image of an element of `H`. -/
+theorem cokerMap_surjective_iff (f : Hom M M') :
+    Function.Surjective f.cokerMap ↔
+      ∀ h' : H', ∃ (t' : T') (h : H), M'.boundary t' * f.right h = h' := by
+  refine ⟨fun hf h' ↦ ?_, fun hf y ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := hf (h' : H' ⧸ M'.boundary.range)
+    obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective y
+    obtain ⟨t', ht'⟩ := QuotientGroup.eq_iff_div_mem.mp hy.symm
+    exact ⟨t', h, by rw [ht', div_mul_cancel]⟩
+  · obtain ⟨h', rfl⟩ := QuotientGroup.mk_surjective y
+    obtain ⟨t', h, rfl⟩ := hf h'
+    refine ⟨h, ?_⟩
+    rw [cokerMap_mk, QuotientGroup.eq_iff_div_mem]
+    exact ⟨t'⁻¹, by simp [div_eq_mul_inv]⟩
+
+/-- If the kernel map of `f` is surjective and its cokernel map is injective, an element `h` of `H`
+whose image under `right` is a boundary `∂' t'` is itself the boundary of an element of `T` with
+image `t'` under `left`. -/
+theorem exists_boundary_eq_and_left_eq (f : Hom M M') (hk : Function.Surjective f.kerMap)
+    (hc : Function.Injective f.cokerMap) {h : H} {t' : T'} (ht : M'.boundary t' = f.right h) :
+    ∃ t : T, M.boundary t = h ∧ f.left t = t' := by
+  obtain ⟨s, rfl⟩ : h ∈ M.boundary.range := by
+    rw [← QuotientGroup.eq_one_iff]
+    exact (injective_iff_map_eq_one _).mp hc _ <| by
+      rw [cokerMap_mk, QuotientGroup.eq_one_iff]
+      exact ⟨t', ht⟩
+  obtain ⟨k, hk⟩ := hk ⟨(f.left s)⁻¹ * t', by simp [ht]⟩
+  refine ⟨s * k, by simp [MonoidHom.mem_ker.mp k.property], ?_⟩
+  rw [map_mul, ← coe_kerMap_apply, hk, mul_inv_cancel_left]
 
 end Hom
 

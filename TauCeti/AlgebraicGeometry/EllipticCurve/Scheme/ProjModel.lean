@@ -61,6 +61,8 @@ homogeneous coordinate rings `WeierstrassCurve.Projective.variableChangeEquiv W 
 * `WeierstrassCurve.projModelVariableChangeIso_one` and
   `WeierstrassCurve.projModelVariableChangeIso_mul`: the isomorphisms induced by changes of
   variables are compatible with the identity and with products.
+* `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_mul_hom`: relations by changes of
+  variables between morphisms into projective models compose.
 * `WeierstrassCurve.projModelVariableChangeIso_hom_projModelOver` and
   `WeierstrassCurve.projModelZero_projModelVariableChangeIso_hom`: the isomorphism induced by a
   change of variables lies over `Spec R` and preserves the zero section.
@@ -294,6 +296,23 @@ theorem projModelVariableChangeIso_mul (C' : VariableChange R) :
   exact ProjMap_eq_eqToHom_comp_ProjMap W (mul_smul C C' W) _ _ (linearSubst (C * C').toMatrix)
     (fun p ↦ by simp [variableChangeGradedHom_apply, linearSubst_mul_apply])
     (fun p ↦ by simp [variableChangeGradedHom_apply, linearSubst_mul_apply]) _ _
+
+/-- Relations by changes of variables between morphisms into projective models compose: if `j₂` is
+`j₁` followed by the isomorphism induced by `C₁`, and `j₃` is `j₂` followed by the one induced by
+`C₂`, then `j₃` is `j₁` followed by the isomorphism induced by `C₁ * C₂`. -/
+theorem exists_eq_comp_projModelVariableChangeIso_mul_hom {V₁ V₂ V₃ : WeierstrassCurve R}
+    {Z : Scheme.{u}} {j₁ : Z ⟶ V₁.projModel} {j₂ : Z ⟶ V₂.projModel} {j₃ : Z ⟶ V₃.projModel}
+    {C₁ C₂ : VariableChange R} (h₁ : C₁ • V₂ = V₁) (h₂ : C₂ • V₃ = V₂)
+    (hj₂ : j₂ = j₁ ≫ eqToHom (congrArg projModel h₁.symm) ≫
+      (V₂.projModelVariableChangeIso C₁).hom)
+    (hj₃ : j₃ = j₂ ≫ eqToHom (congrArg projModel h₂.symm) ≫
+      (V₃.projModelVariableChangeIso C₂).hom) :
+    ∃ h : (C₁ * C₂) • V₃ = V₁, j₃ = j₁ ≫ eqToHom (congrArg projModel h.symm) ≫
+      (V₃.projModelVariableChangeIso (C₁ * C₂)).hom := by
+  subst h₁ h₂
+  refine ⟨mul_smul C₁ C₂ V₃, ?_⟩
+  rw [hj₃, hj₂, projModelVariableChangeIso_mul]
+  simp
 
 /-- The isomorphism induced by a change of variables lies over the base. -/
 @[reassoc (attr := simp)]

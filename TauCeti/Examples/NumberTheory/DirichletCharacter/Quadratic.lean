@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conrey
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Classification
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.OddPrimePower.Quadratic
 
 /-!
@@ -67,7 +68,8 @@ example :
   have hn : changeLevel (by decide : 3 ∣ 9)
       ((quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ)) ≠ 1 := by
     simpa only [ne_eq, changeLevel_eq_one_iff] using
-      quadraticChar_ringHomComp_ne_one (R := ℂ) (by norm_num) (by decide : 3 ≠ 2)
+      TauCeti.quadraticChar_ringHomComp_ne_one (R := ℂ) (by rw [ZMod.ringChar_zmod_n]; decide)
+        (by norm_num)
   simp only [exists_prop_of_true (by decide : 3 ∣ 3 ^ 2), or_and_right, and_not_self,
     false_or, and_iff_left_iff_imp]
   exact fun h ↦ h.symm ▸ hn

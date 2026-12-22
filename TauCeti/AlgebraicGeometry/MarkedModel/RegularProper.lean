@@ -1,0 +1,673 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Noetherian
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import TauCeti.AlgebraicGeometry.MarkedModel.DVR
+
+/-!
+# Regular proper models with a marked generic fibre
+
+Let `O` be a commutative ring, `F` a field which is an `O`-algebra, and `C` a scheme over
+`Spec F`. A **regular proper model** of `C` over `O` (`TauCeti.RegularProperModel O F C toField`)
+is a proper flat morphism `X ⟶ Spec O` all of whose local rings are regular, together with an
+isomorphism of its generic fibre `X ×_{Spec O} Spec F` with `C` over `Spec F`. For `O` the ring
+of integers or of `S`-integers of a number field and `C` an elliptic curve over it, these are the
+arithmetic surfaces on which the integral part of `K₂` of `C` is defined. The fibres of `X` over
+the closed points of `Spec O` may be singular, reducible and non-reduced; regularity is a
+condition on the total space.
+
+A morphism of regular proper models (`TauCeti.RegularProperModel.Hom`) is a morphism of total
+spaces over `Spec O` restricting to the identity of `C` along the inclusions of the generic fibres
+(`TauCeti.RegularProperModel.genericFibreInclusion`). The marking is data: composing it with a
+nontrivial automorphism of `C` gives another model on the same total space, and the identity of
+the total space is not a morphism between the two. A model is **minimal**
+(`TauCeti.RegularProperModel.IsMinimal`) if every morphism out of it is an isomorphism of total
+spaces.
+
+When `O` is a domain with fraction field `F`, flatness makes the generic fibre
+scheme-theoretically dense in the total space, so there is at most one morphism between two
+models (`TauCeti.RegularProperModel.subsingleton_hom`). When moreover `O` is noetherian, a
+regular proper model is the same thing as a marked model of `C` over the scheme `Spec O`
+(`TauCeti.MarkedModel`) which is proper and has regular total space: the category of regular
+proper models is equivalent to that full subcategory of marked models
+(`TauCeti.RegularProperModel.regularProperModelEquivalence`). Through it, a regular proper model is
+minimal exactly when the corresponding marked model is minimal among proper marked models with
+regular total space, that is, every morphism out of it to such a marked model is an isomorphism
+(`TauCeti.RegularProperModel.isMinimal_iff_isMinimalRegularProper`). The comparison follows
+`TauCeti.Model.markedModelEquivalence` in `TauCeti.AlgebraicGeometry.MarkedModel.DVR` and reuses
+`TauCeti.MarkedModel.isPullback_specMap`.
+
+## Main definitions
+
+* `TauCeti.RegularProperModel`: regular proper models of `C` over `O`, with marked generic fibre.
+* `TauCeti.RegularProperModel.Hom`: morphisms of regular proper models; they form a category.
+* `TauCeti.RegularProperModel.IsMinimal`: every morphism out of the model is an isomorphism.
+* `TauCeti.MarkedModel.IsRegularProper`: the marked models which are proper with regular total
+  space.
+* `TauCeti.MarkedModel.IsMinimalRegularProper`: every morphism out of a proper marked model with
+  regular total space to another such marked model is an isomorphism.
+* `TauCeti.RegularProperModel.regularProperModelEquivalence`: over a noetherian domain with
+  fraction field `F`, regular proper models are the proper marked models with regular total space.
+
+## Main results
+
+* `TauCeti.RegularProperModel.subsingleton_hom`: over a domain with fraction field `F`, there is
+  at most one morphism between two regular proper models.
+* `TauCeti.RegularProperModel.isMinimal_iff_forall_isIso`: a model is minimal exactly when every
+  morphism out of it is an isomorphism of models; `TauCeti.RegularProperModel.IsMinimal.of_iso`:
+  minimality is invariant under isomorphism of models.
+* `TauCeti.RegularProperModel.isMinimal_of_isIso_specMap`: when `Spec F ⟶ Spec O` is an
+  isomorphism, for instance `O = F`, every regular proper model is minimal.
+* `TauCeti.RegularProperModel.isMinimal_iff_isMinimalRegularProper`: a regular proper model is
+  minimal exactly when the corresponding marked model is minimal among proper marked models with
+  regular total space; `TauCeti.RegularProperModel.isMinimalRegularProper_iff_isMinimal` is the
+  same statement starting from a proper marked model with regular total space.
+* `TauCeti.MarkedModel.IsMinimalRegularProper.of_iso`: minimality among proper marked models with
+  regular total space is invariant under isomorphism.
+
+## References
+
+* B. Conrad, *Minimal models for elliptic curves*, Definitions 3.1 and 3.8.
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, §§9.3, 10.1.
+* A. J. Scholl, *Integral elements in K-theory and products of modular curves*, 1.1.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits
+open AlgebraicGeometry
+
+namespace TauCeti
+
+universe u
+
+/-- A regular proper model of a scheme `C` over `Spec F`, over a ring `O` with an `O`-algebra
+structure on the field `F`: a proper flat morphism `toBase : X ⟶ Spec O` whose local rings are all
+regular, together with an isomorphism `genericIso` of its generic fibre `X ×_{Spec O} Spec F` with
+`C` over `Spec F`. -/
+structure RegularProperModel (O F : Type u) [CommRing O] [Field F] [Algebra O F]
+    (C : Scheme.{u}) (toField : C ⟶ Spec (.of F)) where
+  /-- The total space of the model. -/
+  X : Scheme.{u}
+  /-- The structure morphism of the model. -/
+  toBase : X ⟶ Spec (.of O)
+  /-- The structure morphism is proper. -/
+  isProper : IsProper toBase
+  /-- The structure morphism is flat. -/
+  flat : Flat toBase
+  /-- Every local ring of the total space is regular, including those on singular fibres. -/
+  regular : ∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)
+  /-- The identification of the generic fibre with `C`. -/
+  genericIso : pullback toBase (Spec.map (CommRingCat.ofHom (algebraMap O F))) ≅ C
+  /-- The identification of the generic fibre with `C` is an isomorphism over `Spec F`. -/
+  genericIso_over : genericIso.hom ≫ toField = pullback.snd _ _
+
+namespace RegularProperModel
+
+attribute [instance] RegularProperModel.isProper RegularProperModel.flat
+  RegularProperModel.regular
+attribute [reassoc (attr := simp)] genericIso_over
+
+variable {O F : Type u} [CommRing O] [Field F] [Algebra O F]
+  {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
+/-- The inclusion `C ⟶ X` of the marked generic fibre of a regular proper model into its total
+space. -/
+def genericFibreInclusion (M : RegularProperModel O F C toField) : C ⟶ M.X :=
+  M.genericIso.inv ≫ pullback.fst _ _
+
+lemma genericFibreInclusion_def (M : RegularProperModel O F C toField) :
+    M.genericFibreInclusion = M.genericIso.inv ≫ pullback.fst _ _ :=
+  (rfl)
+
+/-- The inverse marking is an isomorphism over `Spec F`. -/
+@[reassoc (attr := simp)]
+lemma genericIso_inv_snd (M : RegularProperModel O F C toField) :
+    M.genericIso.inv ≫ pullback.snd _ _ = toField := by
+  rw [Iso.inv_comp_eq, genericIso_over]
+
+/-- The marked scheme `C` is the generic fibre of a regular proper model: the square formed by the
+inclusion of `C`, the structure morphisms and `Spec F ⟶ Spec O` is a pullback. -/
+theorem isPullback_genericFibreInclusion (M : RegularProperModel O F C toField) :
+    IsPullback M.genericFibreInclusion toField M.toBase
+      (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+  (IsPullback.of_hasPullback _ _).of_iso M.genericIso (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by simp [genericFibreInclusion_def]) (by simp) (by simp) (by simp)
+
+/-- The inclusion of the marked generic fibre lies over `Spec F ⟶ Spec O`. -/
+@[reassoc (attr := simp)]
+lemma genericFibreInclusion_toBase (M : RegularProperModel O F C toField) :
+    M.genericFibreInclusion ≫ M.toBase =
+      toField ≫ Spec.map (CommRingCat.ofHom (algebraMap O F)) :=
+  M.isPullback_genericFibreInclusion.w
+
+section OfIsPullback
+
+variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of O)) [IsProper toBase] [Flat toBase]
+  [∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)] {ι : C ⟶ X}
+  (h : IsPullback ι toField toBase (Spec.map (CommRingCat.ofHom (algebraMap O F))))
+
+/-- The regular proper model given by a proper flat morphism `toBase : X ⟶ Spec O` with regular
+total space and a morphism `ι : C ⟶ X` exhibiting `C` as its generic fibre. Its total space is `X`,
+and its generic-fibre inclusion is `ι`
+(`TauCeti.RegularProperModel.genericFibreInclusion_ofIsPullback`). -/
+-- The body is exposed so that the total space is `X` by definition.
+@[expose] def ofIsPullback : RegularProperModel O F C toField where
+  X := X
+  toBase := toBase
+  isProper := ‹_›
+  flat := ‹_›
+  regular := ‹_›
+  genericIso := h.isoPullback.symm
+  genericIso_over := h.isoPullback_inv_snd
+
+@[simp]
+lemma ofIsPullback_X : (ofIsPullback toBase h).X = X :=
+  (rfl)
+
+@[simp]
+lemma ofIsPullback_toBase : (ofIsPullback toBase h).toBase = toBase :=
+  (rfl)
+
+@[simp]
+lemma genericFibreInclusion_ofIsPullback : (ofIsPullback toBase h).genericFibreInclusion = ι :=
+  h.isoPullback_hom_fst
+
+end OfIsPullback
+
+/-- A morphism of regular proper models is a morphism of total spaces over `Spec O` which restricts
+to the identity of the marked generic fibre. -/
+structure Hom (M N : RegularProperModel O F C toField) where
+  /-- The morphism of total spaces. -/
+  hom : M.X ⟶ N.X
+  /-- The morphism commutes with the structure maps to `Spec O`. -/
+  hom_toBase : hom ≫ N.toBase = M.toBase
+  /-- The morphism restricts to the identity of the marked generic fibre. -/
+  generic : M.genericFibreInclusion ≫ hom = N.genericFibreInclusion
+
+attribute [reassoc (attr := simp)] Hom.hom_toBase Hom.generic
+
+/-- Morphisms of regular proper models are determined by their maps on total spaces. -/
+@[ext]
+lemma Hom.ext {M N : RegularProperModel O F C toField} {f g : Hom M N} (h : f.hom = g.hom) :
+    f = g := by
+  cases f
+  cases g
+  cases h
+  rfl
+
+/-- Regular proper models of a fixed scheme over `Spec F` form a category. -/
+instance : Category (RegularProperModel O F C toField) where
+  Hom := Hom
+  id M :=
+    { hom := 𝟙 M.X
+      hom_toBase := Category.id_comp _
+      generic := Category.comp_id _ }
+  comp f g :=
+    { hom := f.hom ≫ g.hom
+      hom_toBase := by rw [Category.assoc, g.hom_toBase, f.hom_toBase]
+      generic := by rw [f.generic_assoc, g.generic] }
+  id_comp f := by ext; exact Category.id_comp _
+  comp_id f := by ext; exact Category.comp_id _
+  assoc f g h := by ext; exact Category.assoc _ _ _
+
+@[simp]
+lemma id_hom (M : RegularProperModel O F C toField) : Hom.hom (𝟙 M) = 𝟙 M.X :=
+  (rfl)
+
+@[simp]
+lemma comp_hom {M N P : RegularProperModel O F C toField} (f : M ⟶ N) (g : N ⟶ P) :
+    Hom.hom (f ≫ g) = f.hom ≫ g.hom :=
+  (rfl)
+
+/-- Morphisms of regular proper models are determined by their maps on total spaces, stated for
+morphisms in the category of regular proper models. -/
+@[ext]
+lemma hom_ext {M N : RegularProperModel O F C toField} {f g : M ⟶ N} (h : f.hom = g.hom) :
+    f = g :=
+  Hom.ext h
+
+/-- An isomorphism of regular proper models built from an isomorphism of total spaces over
+`Spec O` which restricts to the identity of the marked generic fibre. -/
+def isoMk {M N : RegularProperModel O F C toField} (e : M.X ≅ N.X)
+    (hom_toBase : e.hom ≫ N.toBase = M.toBase)
+    (generic : M.genericFibreInclusion ≫ e.hom = N.genericFibreInclusion) : M ≅ N where
+  hom := ⟨e.hom, hom_toBase, generic⟩
+  inv := ⟨e.inv, by rw [← hom_toBase, e.inv_hom_id_assoc],
+    by rw [← generic, Category.assoc, e.hom_inv_id, Category.comp_id]⟩
+
+@[simp]
+lemma isoMk_hom_hom {M N : RegularProperModel O F C toField} (e : M.X ≅ N.X)
+    (hom_toBase : e.hom ≫ N.toBase = M.toBase)
+    (generic : M.genericFibreInclusion ≫ e.hom = N.genericFibreInclusion) :
+    (isoMk e hom_toBase generic).hom.hom = e.hom :=
+  (rfl)
+
+@[simp]
+lemma isoMk_inv_hom {M N : RegularProperModel O F C toField} (e : M.X ≅ N.X)
+    (hom_toBase : e.hom ≫ N.toBase = M.toBase)
+    (generic : M.genericFibreInclusion ≫ e.hom = N.genericFibreInclusion) :
+    (isoMk e hom_toBase generic).inv.hom = e.inv :=
+  (rfl)
+
+/-- A morphism of regular proper models is an isomorphism exactly when its map of total spaces
+is. -/
+theorem isIso_iff_isIso_hom {M N : RegularProperModel O F C toField} (f : M ⟶ N) :
+    IsIso f ↔ IsIso f.hom := by
+  refine ⟨fun _ ↦ ⟨(inv f).hom, ?_, ?_⟩,
+    fun _ ↦ (isoMk (asIso f.hom) f.hom_toBase f.generic).isIso_hom⟩
+  · rw [← comp_hom, IsIso.hom_inv_id, id_hom]
+  · rw [← comp_hom, IsIso.inv_hom_id, id_hom]
+
+/-- **Minimality** of a regular proper model: every morphism to another regular proper model of
+the same marked scheme is an isomorphism of total spaces. -/
+def IsMinimal (M : RegularProperModel O F C toField) : Prop :=
+  ∀ (N : RegularProperModel O F C toField) (f : Hom M N), IsIso f.hom
+
+lemma isMinimal_iff (M : RegularProperModel O F C toField) :
+    M.IsMinimal ↔ ∀ (N : RegularProperModel O F C toField) (f : Hom M N), IsIso f.hom :=
+  Iff.rfl
+
+/-- A regular proper model is minimal exactly when every morphism out of it is an isomorphism of
+regular proper models. -/
+theorem isMinimal_iff_forall_isIso (M : RegularProperModel O F C toField) :
+    M.IsMinimal ↔ ∀ (N : RegularProperModel O F C toField) (f : M ⟶ N), IsIso f := by
+  simp only [isMinimal_iff, isIso_iff_isIso_hom]
+  -- The two sides differ only in writing `Hom M N` for the category's hom-type `M ⟶ N`, which is
+  -- `Hom M N` by definition of the category instance.
+  exact Iff.rfl
+
+/-- Minimality is invariant under isomorphism of regular proper models. -/
+theorem IsMinimal.of_iso {M N : RegularProperModel O F C toField} (e : M ≅ N)
+    (hM : M.IsMinimal) : N.IsMinimal := by
+  rw [isMinimal_iff_forall_isIso] at hM ⊢
+  intro P f
+  have := hM P (e.hom ≫ f)
+  exact IsIso.of_isIso_comp_left e.hom f
+
+section FieldBase
+
+variable [IsIso (Spec.map (CommRingCat.ofHom (algebraMap O F)))]
+
+/-- When `Spec F ⟶ Spec O` is an isomorphism, for instance when `O = F`, the inclusion of the
+marked generic fibre of a regular proper model is an isomorphism: the total space is `C` itself. -/
+instance isIso_genericFibreInclusion (M : RegularProperModel O F C toField) :
+    IsIso M.genericFibreInclusion :=
+  M.isPullback_genericFibreInclusion.isIso_fst_of_isIso
+
+/-- When `Spec F ⟶ Spec O` is an isomorphism, for instance when `O = F`, every regular proper
+model is minimal: a morphism of models restricts to the identity on the generic fibres, which are
+the total spaces. -/
+theorem isMinimal_of_isIso_specMap (M : RegularProperModel O F C toField) : M.IsMinimal :=
+  fun N f ↦ by
+    have : IsIso (M.genericFibreInclusion ≫ f.hom) := by rw [f.generic]; infer_instance
+    exact IsIso.of_isIso_comp_left M.genericFibreInclusion f.hom
+
+end FieldBase
+
+section Domain
+
+variable [IsFractionRing O F]
+
+/-- Over a domain `O` with fraction field `F`, the generic fibre of a regular proper model is its
+fibre over the generic point of `Spec O`, for the marking `toField` followed by the canonical
+isomorphism `Spec F ≅ Spec K(Spec O)`. -/
+theorem isPullback_genericFibreInclusion_fromSpecStalk [IsDomain O]
+    (M : RegularProperModel O F C toField) :
+    IsPullback M.genericFibreInclusion (toField ≫ (specFractionRingIsoFunctionField O F).hom)
+      M.toBase ((Spec (.of O)).fromSpecStalk (genericPoint (Spec (.of O)))) :=
+  M.isPullback_genericFibreInclusion.of_iso (Iso.refl _) (Iso.refl _)
+    (specFractionRingIsoFunctionField O F) (Iso.refl _) (by simp) (by simp) (by simp) (by simp)
+
+/-- Over a domain `O` with fraction field `F`, the marked generic fibre of a regular proper model is
+scheme-theoretically dense in its total space, because the total space is flat over `Spec O`. -/
+instance isSchemeTheoreticallyDominant_genericFibreInclusion
+    (M : RegularProperModel O F C toField) :
+    IsSchemeTheoreticallyDominant M.genericFibreInclusion := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain (algebraMap O F)
+  have : IsSchemeTheoreticallyDominant
+      ((Spec (.of O)).fromSpecStalk (genericPoint (Spec (.of O)))) :=
+    .of_isDominant _
+  exact .of_isPullback M.isPullback_genericFibreInclusion_fromSpecStalk.flip
+
+/-- Over a domain `O` with fraction field `F`, there is at most one morphism between two regular
+proper models: the generic fibre is scheme-theoretically dense in the source, and the target is
+separated over `Spec O`. In particular the identity is the only endomorphism of a model. -/
+instance subsingleton_hom {M N : RegularProperModel O F C toField} : Subsingleton (M ⟶ N) where
+  allEq f g :=
+    hom_ext (ext_of_isSchemeTheoreticallyDominant M.genericFibreInclusion N.toBase (by simp)
+      (by simp))
+
+end Domain
+
+end RegularProperModel
+
+namespace MarkedModel
+
+variable {S : Scheme.{u}} [IrreducibleSpace S] {C : Scheme.{u}} {toK : C ⟶ Spec S.functionField}
+
+/-- The marked models which are proper over the base and whose total space has regular local
+rings. -/
+def IsRegularProper : ObjectProperty (MarkedModel S C toK) :=
+  fun M ↦ M.IsProper ∧ ∀ x : M.total, IsRegularLocalRing (M.total.presheaf.stalk x)
+
+lemma isRegularProper_iff (M : MarkedModel S C toK) :
+    IsRegularProper M ↔
+      M.IsProper ∧ ∀ x : M.total, IsRegularLocalRing (M.total.presheaf.stalk x) :=
+  Iff.rfl
+
+/-- **Minimality** of a proper marked model with regular total space: every morphism to another
+proper marked model with regular total space is an isomorphism. -/
+def IsMinimalRegularProper
+    (M : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) : Prop :=
+  ∀ (N : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) (f : M ⟶ N), IsIso f
+
+lemma isMinimalRegularProper_iff
+    (M : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) :
+    IsMinimalRegularProper M ↔
+      ∀ (N : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory) (f : M ⟶ N),
+        IsIso f :=
+  Iff.rfl
+
+/-- Minimality among proper marked models with regular total space is invariant under
+isomorphism. -/
+theorem IsMinimalRegularProper.of_iso
+    {M N : (IsRegularProper (S := S) (C := C) (toK := toK)).FullSubcategory} (e : M ≅ N)
+    (hM : IsMinimalRegularProper M) : IsMinimalRegularProper N := by
+  intro P f
+  have := hM P (e.hom ≫ f)
+  exact IsIso.of_isIso_comp_left e.hom f
+
+end MarkedModel
+
+namespace RegularProperModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [IsNoetherianRing O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
+/-- Over a noetherian domain `O` with fraction field `F`, a regular proper model regarded as a
+marked model over the scheme `Spec O`, with marking `toField` followed by the canonical isomorphism
+`Spec F ≅ Spec K(Spec O)`. The total space, structure morphism and generic-fibre inclusion are
+unchanged; the structure morphism is of finite presentation since it is proper over a noetherian
+base. -/
+-- The body is exposed so that the total spaces agree by definition, as the comparison of morphisms
+-- requires.
+@[expose] def toMarkedModel (M : RegularProperModel O F C toField) :
+    MarkedModel (Spec (.of O)) C (toField ≫ (specFractionRingIsoFunctionField O F).hom) where
+  total := M.X
+  toBase := M.toBase
+  flat := M.flat
+  locallyOfFinitePresentation := inferInstance
+  quasiCompact := inferInstance
+  quasiSeparated := inferInstance
+  genericι := M.genericFibreInclusion
+  isPullback := M.isPullback_genericFibreInclusion_fromSpecStalk
+
+@[simp]
+lemma toMarkedModel_total (M : RegularProperModel O F C toField) : M.toMarkedModel.total = M.X :=
+  (rfl)
+
+@[simp]
+lemma toMarkedModel_toBase (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.toBase = M.toBase :=
+  (rfl)
+
+@[simp]
+lemma toMarkedModel_genericι (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.genericι = M.genericFibreInclusion :=
+  (rfl)
+
+/-- A regular proper model is a proper marked model with regular total space. -/
+lemma isRegularProper_toMarkedModel (M : RegularProperModel O F C toField) :
+    MarkedModel.IsRegularProper M.toMarkedModel :=
+  ⟨M.isProper, M.regular⟩
+
+instance isProper_toMarkedModel (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.IsProper :=
+  M.isProper
+
+end RegularProperModel
+
+namespace MarkedModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
+/-- A proper marked model over `Spec O` with regular total space, regarded as a regular proper
+model over `O`, with generic fibre computed along `O → F`. The total space, structure morphism and
+generic-fibre inclusion are unchanged. -/
+-- The body is exposed so that the total spaces agree by definition, as the comparison of morphisms
+-- requires.
+@[expose] def toRegularProperModel
+    (M : MarkedModel (Spec (.of O)) C (toField ≫ (specFractionRingIsoFunctionField O F).hom))
+    (hM : IsRegularProper M) : RegularProperModel O F C toField :=
+  have := ((isRegularProper_iff M).mp hM).1
+  have := ((isRegularProper_iff M).mp hM).2
+  RegularProperModel.ofIsPullback M.toBase M.isPullback_specMap
+
+variable (M : MarkedModel (Spec (.of O)) C (toField ≫ (specFractionRingIsoFunctionField O F).hom))
+  (hM : IsRegularProper M)
+
+@[simp]
+lemma toRegularProperModel_X : (M.toRegularProperModel hM).X = M.total :=
+  (rfl)
+
+@[simp]
+lemma toRegularProperModel_toBase : (M.toRegularProperModel hM).toBase = M.toBase :=
+  (rfl)
+
+@[simp]
+lemma toRegularProperModel_genericFibreInclusion :
+    (M.toRegularProperModel hM).genericFibreInclusion = M.genericι := by
+  have := ((isRegularProper_iff M).mp hM).1
+  have := ((isRegularProper_iff M).mp hM).2
+  exact RegularProperModel.genericFibreInclusion_ofIsPullback M.toBase M.isPullback_specMap
+
+end MarkedModel
+
+namespace RegularProperModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
+/-- Regarding proper marked models with regular total space as regular proper models, as a
+functor. It acts as the identity on maps of total spaces. -/
+-- The body is exposed so that its objects compute to `TauCeti.MarkedModel.toRegularProperModel`.
+@[expose] def ofMarkedModelFunctor :
+    (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+        (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory ⥤
+      RegularProperModel O F C toField where
+  obj M := M.obj.toRegularProperModel M.property
+  map {M N} f := ⟨f.hom.hom, f.hom.overBase, by
+    rw [MarkedModel.toRegularProperModel_genericFibreInclusion,
+      MarkedModel.toRegularProperModel_genericFibreInclusion]
+    exact f.hom.genericι_hom⟩
+
+@[simp]
+lemma ofMarkedModelFunctor_obj (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+    (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
+    ofMarkedModelFunctor.obj M = M.obj.toRegularProperModel M.property :=
+  (rfl)
+
+@[simp]
+lemma ofMarkedModelFunctor_map_hom {M N : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+    (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory}
+    (f : M ⟶ N) : (ofMarkedModelFunctor.map f).hom = f.hom.hom :=
+  (rfl)
+
+variable [IsNoetherianRing O]
+
+/-- Regarding regular proper models as proper marked models with regular total space, as a functor.
+It acts as the identity on maps of total spaces. -/
+-- The body is exposed so that its objects compute to `TauCeti.RegularProperModel.toMarkedModel`.
+@[expose] def toMarkedModelFunctor :
+    RegularProperModel O F C toField ⥤
+      (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+        (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory where
+  obj M := ⟨M.toMarkedModel, M.isRegularProper_toMarkedModel⟩
+  map f := ObjectProperty.homMk ⟨f.hom, f.hom_toBase, f.generic⟩
+
+@[simp]
+lemma toMarkedModelFunctor_obj_obj (M : RegularProperModel O F C toField) :
+    (toMarkedModelFunctor.obj M).obj = M.toMarkedModel :=
+  (rfl)
+
+@[simp]
+lemma toMarkedModelFunctor_map_hom_hom {M N : RegularProperModel O F C toField} (f : M ⟶ N) :
+    (toMarkedModelFunctor.map f).hom.hom = f.hom :=
+  (rfl)
+
+/-- A regular proper model is isomorphic to the regular proper model obtained by regarding it as a
+marked model and back, through the identity of its total space. -/
+def toMarkedModelToRegularProperModelIso (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel ≅ M :=
+  isoMk (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
+    (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
+      M.isRegularProper_toMarkedModel))
+
+@[simp]
+lemma toMarkedModelToRegularProperModelIso_hom_hom (M : RegularProperModel O F C toField) :
+    M.toMarkedModelToRegularProperModelIso.hom.hom = 𝟙 M.X :=
+  isoMk_hom_hom _ _ _
+
+@[simp]
+lemma toMarkedModelToRegularProperModelIso_inv_hom (M : RegularProperModel O F C toField) :
+    M.toMarkedModelToRegularProperModelIso.inv.hom = 𝟙 M.X :=
+  isoMk_inv_hom _ _ _
+
+end RegularProperModel
+
+namespace MarkedModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [IsNoetherianRing O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+  (M : MarkedModel (Spec (.of O)) C (toField ≫ (specFractionRingIsoFunctionField O F).hom))
+  (hM : IsRegularProper M)
+
+/-- A proper marked model with regular total space is isomorphic to the marked model obtained by
+regarding it as a regular proper model and back, through the identity of its total space. -/
+def toRegularProperModelToMarkedModelIso : (M.toRegularProperModel hM).toMarkedModel ≅ M :=
+  isoMk (Iso.refl M.total) (Category.id_comp _)
+    ((Category.comp_id _).trans (toRegularProperModel_genericFibreInclusion M hM))
+
+@[simp]
+lemma toRegularProperModelToMarkedModelIso_hom_hom :
+    (M.toRegularProperModelToMarkedModelIso hM).hom.hom = 𝟙 M.total :=
+  isoMk_hom_hom _ _ _
+
+@[simp]
+lemma toRegularProperModelToMarkedModelIso_inv_hom :
+    (M.toRegularProperModelToMarkedModelIso hM).inv.hom = 𝟙 M.total :=
+  isoMk_inv_hom _ _ _
+
+end MarkedModel
+
+namespace RegularProperModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [IsNoetherianRing O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
+/-- **Regular proper models are proper marked models with regular total space.** Over a noetherian
+domain `O` with fraction field `F`, the category of regular proper models of `C` over `O` is
+equivalent to the full subcategory of marked models of `C` over the scheme `Spec O`, with marking
+`toField` followed by `Spec F ≅ Spec K(Spec O)`, which are proper and have regular total space.
+Both functors preserve total spaces, structure morphisms and generic-fibre inclusions, and act as
+the identity on maps of total spaces; the components of the unit and counit are identities of total
+spaces. -/
+-- The body is exposed so that the components of its unit and counit are stated between total
+-- spaces that agree by definition.
+@[expose] def regularProperModelEquivalence :
+    RegularProperModel O F C toField ≌
+      (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+        (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory where
+  functor := toMarkedModelFunctor
+  inverse := ofMarkedModelFunctor
+  unitIso := NatIso.ofComponents (fun M ↦ M.toMarkedModelToRegularProperModelIso.symm)
+    -- There is at most one morphism between two regular proper models (`subsingleton_hom`).
+    fun _ ↦ Subsingleton.elim _ _
+  counitIso := NatIso.ofComponents
+    (fun M ↦ ObjectProperty.isoMk _ (M.obj.toRegularProperModelToMarkedModelIso M.property))
+    -- There is at most one morphism into a separated marked model (`MarkedModel.subsingleton_hom`).
+    fun {_ N} _ ↦
+      have : N.obj.IsProper := ((MarkedModel.isRegularProper_iff _).mp N.property).1
+      ObjectProperty.hom_ext _
+        (@Subsingleton.elim _ (MarkedModel.subsingleton_hom (N := N.obj)) _ _)
+  functor_unitIso_comp M := ObjectProperty.hom_ext _
+    (@Subsingleton.elim _ (MarkedModel.subsingleton_hom (N := M.toMarkedModel)) _ _)
+
+@[simp]
+lemma regularProperModelEquivalence_functor :
+    regularProperModelEquivalence.functor =
+      toMarkedModelFunctor (O := O) (F := F) (toField := toField) :=
+  (rfl)
+
+@[simp]
+lemma regularProperModelEquivalence_inverse :
+    regularProperModelEquivalence.inverse =
+      ofMarkedModelFunctor (O := O) (F := F) (toField := toField) :=
+  (rfl)
+
+@[simp]
+lemma regularProperModelEquivalence_unitIso_hom_app_hom (M : RegularProperModel O F C toField) :
+    (regularProperModelEquivalence.unitIso.hom.app M).hom = 𝟙 M.X :=
+  M.toMarkedModelToRegularProperModelIso_inv_hom
+
+@[simp]
+lemma regularProperModelEquivalence_unitIso_inv_app_hom (M : RegularProperModel O F C toField) :
+    (regularProperModelEquivalence.unitIso.inv.app M).hom = 𝟙 M.X :=
+  M.toMarkedModelToRegularProperModelIso_hom_hom
+
+@[simp]
+lemma regularProperModelEquivalence_counitIso_hom_app_hom_hom
+    (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+      (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
+    (regularProperModelEquivalence.counitIso.hom.app M).hom.hom = 𝟙 M.obj.total :=
+  M.obj.toRegularProperModelToMarkedModelIso_hom_hom M.property
+
+@[simp]
+lemma regularProperModelEquivalence_counitIso_inv_app_hom_hom
+    (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+      (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
+    (regularProperModelEquivalence.counitIso.inv.app M).hom.hom = 𝟙 M.obj.total :=
+  M.obj.toRegularProperModelToMarkedModelIso_inv_hom M.property
+
+/-- **Minimality through the equivalence with marked models.** A regular proper model is minimal
+exactly when the corresponding marked model is minimal among proper marked models with regular total
+space: every morphism from it to such a marked model is an isomorphism. -/
+theorem isMinimal_iff_isMinimalRegularProper (M : RegularProperModel O F C toField) :
+    M.IsMinimal ↔
+      MarkedModel.IsMinimalRegularProper (regularProperModelEquivalence.functor.obj M) := by
+  rw [MarkedModel.isMinimalRegularProper_iff, isMinimal_iff_forall_isIso]
+  refine ⟨fun h N f ↦ ?_, fun h N f ↦ ?_⟩
+  · -- `f` corresponds under the equivalence to a morphism `M ⟶ inverse.obj N`, which is an
+    -- isomorphism by minimality of `M`.
+    have := h _ (regularProperModelEquivalence.toAdjunction.homEquiv M N f)
+    rw [← (regularProperModelEquivalence.toAdjunction.homEquiv M N).symm_apply_apply f,
+      Adjunction.homEquiv_counit]
+    infer_instance
+  · -- The image of `f` is an isomorphism by minimality, and an equivalence reflects isomorphisms.
+    have := h _ (regularProperModelEquivalence.functor.map f)
+    exact isIso_of_reflects_iso f regularProperModelEquivalence.functor
+
+/-- **Minimality through the equivalence with marked models**, from the side of marked models. A
+proper marked model with regular total space is minimal among such marked models exactly when the
+corresponding regular proper model is minimal. -/
+theorem isMinimalRegularProper_iff_isMinimal
+    (N : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
+      (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
+    MarkedModel.IsMinimalRegularProper N ↔
+      (regularProperModelEquivalence.inverse.obj N).IsMinimal := by
+  rw [isMinimal_iff_isMinimalRegularProper]
+  exact ⟨.of_iso (regularProperModelEquivalence.counitIso.app N).symm,
+    .of_iso (regularProperModelEquivalence.counitIso.app N)⟩
+
+end RegularProperModel
+
+end TauCeti

@@ -11,7 +11,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Real
 public import TauCeti.Analysis.Calculus.Morse.Basic
 public import TauCeti.LinearAlgebra.Matrix.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
-import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+import TauCeti.Analysis.Calculus.FDeriv.QuadraticMap
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -52,8 +53,14 @@ Morse complex.
 
 * `TauCeti.hessianQuadraticForm`: the quadratic form defined by the Hessian at a point.
 * `TauCeti.morseIndex`: the negative index of inertia of the Hessian quadratic form.
-* `TauCeti.morseIndex_comp`: invariance under a change of coordinates.
-* `TauCeti.morseIndex_slice_right`: along a critical zero section of a function on a product, the
+* `TauCeti.morseIndex_comp`, `TauCeti.morseIndex_comp_of_surjective`: invariance under a change of
+  coordinates, and more generally under precomposition with a submersion at a critical point.
+* `TauCeti.hessianQuadraticForm_sum_mul_of_eq_zero`: the Hessian of `Σ i, u i * v i` at a common
+  zero of the `u i` and `v i` is `w ↦ 2 Σ i, du_i(w) dv_i(w)`.
+* `TauCeti.finrank_add_morseIndex_le`: a subspace on which the Hessian is positive semidefinite has
+  dimension at most the dimension of the space minus the Morse index.
+* `TauCeti.hessianQuadraticForm_eq_prod_slice_right`, `TauCeti.morseIndex_slice_right`: along a
+  critical zero section of a function on a product, the Hessian is the vertical Hessian and the
   Morse index is the index of the restriction to the fibre.
 * `TauCeti.eventually_morseIndex_le`: the Morse index of a `C²` function is lower
   semicontinuous, also at degenerate and noncritical points.
@@ -62,6 +69,12 @@ Morse complex.
   space spanned by the Hessians of the functions `ℓ ∘ φ`, for `ℓ` a continuous linear functional,
   computed from a spanning family of functionals, from the components of `φ`, and after composing
   `φ` at a critical point with a map whose differential is injective.
+* `TauCeti.hessianQuadraticForm_quadraticForm`: the Hessian of a quadratic form `Q` is `2 Q` at
+  every point.
+* `TauCeti.span_range_hessianQuadraticForm_comp_quadraticForm`,
+  `TauCeti.span_range_hessianQuadraticForm_prod_quadraticForm`: the Hessians of the functions
+  `ℓ ∘ Q` span the line of a quadratic form `Q`, and those of the functions `ℓ ∘ (Q₀, Q₁)` span
+  the plane of `Q₀` and `Q₁`.
 * `TauCeti.IsNondegenerateCriticalPoint.hessianQuadraticForm_nondegenerate`: the Hessian
   quadratic form at a nondegenerate critical point is nondegenerate.
 * `TauCeti.isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate`: in finite
@@ -170,6 +183,42 @@ theorem hessianQuadraticForm_smul (a : ℝ) (f : E → ℝ) (x : E) :
   ext v
   simp [fderiv_fderiv_const_smul]
 
+/-- **The Hessian of a sum of products at a common zero.** If the functions `u i` and `v i` are
+`C²` at `x` and vanish there, the Hessian of `Σ i, u i * v i` at `x` is
+`w ↦ 2 Σ i, du_i(w) dv_i(w)`. -/
+theorem hessianQuadraticForm_sum_mul_of_eq_zero {ι : Type*} {s : Finset ι} {u v : ι → E → ℝ}
+    (hu : ∀ i ∈ s, ContDiffAt ℝ 2 (u i) x) (hv : ∀ i ∈ s, ContDiffAt ℝ 2 (v i) x)
+    (hu0 : ∀ i ∈ s, u i x = 0) (hv0 : ∀ i ∈ s, v i x = 0) (w : E) :
+    hessianQuadraticForm (fun y ↦ ∑ i ∈ s, u i y * v i y) x w =
+      2 * ∑ i ∈ s, fderiv ℝ (u i) x w * fderiv ℝ (v i) x w := by
+  have hfun : (fun y ↦ ∑ i ∈ s, u i y * v i y) = ∑ i ∈ s, (u i * v i) := by
+    funext y
+    simp
+  rw [hessianQuadraticForm_apply, hfun,
+    fderiv_fderiv_sum (u := fun i ↦ u i * v i) fun i hi ↦ (hu i hi).mul (hv i hi),
+    Finset.mul_sum]
+  simp only [_root_.sum_apply]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [fderiv_fderiv_mul_apply (hu i hi) (hv i hi), hu0 i hi, hv0 i hi]
+  ring
+
+/-- **The Hessian of a sum of products of centred components.** For a map `m` from `E` into the
+continuous dual of `F`, `C²` at `x`, the Hessian at `x` of
+`y ↦ Σ i, (m y - m x)(X i) (m y - m x)(Y i)` is `w ↦ 2 Σ i, dm_x(w)(X i) dm_x(w)(Y i)`. -/
+theorem hessianQuadraticForm_sum_mul_apply_sub {ι : Type*} [Fintype ι] {m : E → StrongDual ℝ F}
+    (hm : ContDiffAt ℝ 2 m x) (X Y : ι → F) (w : E) :
+    hessianQuadraticForm (fun y ↦ ∑ i, (m y (X i) - m x (X i)) * (m y (Y i) - m x (Y i))) x w =
+      2 * ∑ i, fderiv ℝ m x w (X i) * fderiv ℝ m x w (Y i) := by
+  have hderiv (A : F) : HasFDerivAt (fun y ↦ m y A - m x A)
+      ((ContinuousLinearMap.apply ℝ ℝ A).comp (fderiv ℝ m x)) x :=
+    ((ContinuousLinearMap.apply ℝ ℝ A).hasFDerivAt.comp _
+      (hm.differentiableAt (by simp)).hasFDerivAt).sub_const _
+  have hC (A : F) : ContDiffAt ℝ 2 (fun y ↦ m y A - m x A) x :=
+    (hm.clm_apply contDiffAt_const).sub contDiffAt_const
+  rw [hessianQuadraticForm_sum_mul_of_eq_zero (s := Finset.univ) (fun i _ ↦ hC (X i))
+    (fun i _ ↦ hC (Y i)) (fun i _ ↦ sub_self _) (fun i _ ↦ sub_self _)]
+  simp only [(hderiv _).fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
+
 /-- At a critical point the Hessian quadratic form pulls back along the derivative of a `C²`
 change of variables. -/
 theorem hessianQuadraticForm_comp {φ : F → E} {b : F} (hf : ContDiffAt ℝ 2 f (φ b))
@@ -246,6 +295,18 @@ theorem _root_.ContinuousLinearMap.hessianQuadraticForm_comp_comp_apply_of_fderi
     (ℓ.contDiff.contDiffAt.comp _ hg) hφ hv, fderiv_comp _ ℓ.differentiableAt
     (hg.differentiableAt (by norm_num)), ℓ.fderiv]
 
+/-- At a point `φ x` where `ℓ ∘ g` is critical, for a `C²` map `g` and a continuous linear
+functional `ℓ` with `ℓ ∘ Dg(φ x) = 0`, the Hessian of `ℓ ∘ g ∘ φ` at `x` is the Hessian of `ℓ ∘ g`
+at `φ x` pulled back along `Dφ(x)`. -/
+theorem _root_.ContinuousLinearMap.hessianQuadraticForm_comp_comp_of_comp_fderiv_eq_zero
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (ℓ : G →L[ℝ] ℝ) {g : F → G} {φ : E → F}
+    (hg : ContDiffAt ℝ 2 g (φ x)) (hφ : ContDiffAt ℝ 2 φ x) (hℓ : ℓ.comp (fderiv ℝ g (φ x)) = 0) :
+    hessianQuadraticForm (ℓ ∘ g ∘ φ) x =
+      (hessianQuadraticForm (ℓ ∘ g) (φ x)).comp (fderiv ℝ φ x).toLinearMap := by
+  rw [← Function.comp_assoc, hessianQuadraticForm_comp (ℓ.contDiff.contDiffAt.comp _ hg) hφ]
+  -- `ℓ ∘ g` is critical at `φ x`, since its differential there is `ℓ ∘ Dg(φ x) = 0`.
+  rw [fderiv_comp _ ℓ.differentiableAt (hg.differentiableAt two_ne_zero), ℓ.fderiv, hℓ]
+
 /-- At a critical point `x` of a `C²` map `φ`, the Hessian of `h ∘ φ` only involves the
 differential of `h` at `φ x`: it is the Hessian of `Dh(φ x) ∘ φ`. -/
 theorem hessianQuadraticForm_comp_eq_fderiv_comp {h : F → ℝ} {φ : E → F}
@@ -311,6 +372,49 @@ theorem span_range_hessianQuadraticForm_prod {φ : E → ℝ × ℝ} (hφ : Cont
   funext i
   fin_cases i <;> simp [Function.comp_def]
 
+section QuadraticForm
+
+variable [FiniteDimensional ℝ E]
+
+/-- The Hessian of a quadratic form `Q` is `2 Q` at every point, so that `Q` is the quadratic
+Taylor term `½ Hess Q(x)` of the function `Q`. -/
+@[simp]
+theorem hessianQuadraticForm_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
+    hessianQuadraticForm Q x = (2 : ℝ) • Q := by
+  ext v
+  simp [Q.fderiv_fderiv_apply, QuadraticMap.polar_self, two_mul]
+
+/-- The Hessians of the functions `ℓ ∘ Q`, for `ℓ` a functional on `ℝ`, span the line of the
+quadratic form `Q`. -/
+theorem span_range_hessianQuadraticForm_comp_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
+    Submodule.span ℝ (range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) =
+      Submodule.span ℝ (range fun _ : Unit ↦ Q) := by
+  -- Every functional on `ℝ` is a multiple of the identity.
+  have hL : Submodule.span ℝ (range fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = ⊤ := by
+    rw [range_const, eq_top_iff]
+    exact fun ℓ _ ↦ Submodule.mem_span_singleton.2 ⟨ℓ 1, ContinuousLinearMap.ext_ring (by simp)⟩
+  have hQ : (fun _ : Unit ↦ hessianQuadraticForm (ContinuousLinearMap.id ℝ ℝ ∘ Q) x) =
+      fun _ ↦ (2 : ℝ) • Q :=
+    funext fun _ ↦ hessianQuadraticForm_quadraticForm Q x
+  rw [span_range_hessianQuadraticForm_comp_left (by fun_prop) hL, hQ, range_const, range_const]
+  exact Submodule.span_singleton_smul_eq (IsUnit.mk0 (2 : ℝ) two_ne_zero) Q
+
+/-- The Hessians of the functions `ℓ ∘ (Q₀, Q₁)`, for `ℓ` a functional on `ℝ × ℝ`, span the plane
+of the quadratic forms `Q₀` and `Q₁`. -/
+theorem span_range_hessianQuadraticForm_prod_quadraticForm (Q : Fin 2 → QuadraticForm ℝ E)
+    (x : E) :
+    Submodule.span ℝ
+        (range fun ℓ : ℝ × ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ fun y ↦ (Q 0 y, Q 1 y)) x) =
+      Submodule.span ℝ (range Q) := by
+  have hQ : ![hessianQuadraticForm (Q 0) x, hessianQuadraticForm (Q 1) x] = (2 : ℝ) • Q := by
+    ext i : 1
+    fin_cases i <;> simp
+  rw [span_range_hessianQuadraticForm_prod (by fun_prop)]
+  rw [hQ, Pi.smul_def, range_smul,
+    Submodule.span_smul_eq_of_isUnit _ _ (IsUnit.mk0 (2 : ℝ) two_ne_zero)]
+
+end QuadraticForm
+
 /-- At a critical point of `φ`, the Hessians of the functions `ℓ ∘ g ∘ φ` are the Hessians of the
 functions `ℓ ∘ φ`, provided the differential of `g` at `φ x` is injective. -/
 theorem range_hessianQuadraticForm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -346,6 +450,36 @@ theorem morseIndex_congr_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g) :
     morseIndex f x = morseIndex g x := by
   rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_congr_of_eventuallyEq hfg]
 
+/-- Adding a constant to a function does not change its Morse index. -/
+@[simp]
+theorem morseIndex_const_add (c : ℝ) (f : E → ℝ) (x : E) :
+    morseIndex (fun y ↦ c + f y) x = morseIndex f x := by
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_const_add]
+
+/-- Scaling a function by a positive constant does not change its Morse index. -/
+theorem morseIndex_smul_of_pos {a : ℝ} (ha : 0 < a) (f : E → ℝ) (x : E) :
+    morseIndex (a • f) x = morseIndex f x := by
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_smul,
+    QuadraticForm.sigNeg_smul_of_pos _ ha]
+
+/-- Scaling a function by a negative constant gives the Morse index of its negation. -/
+theorem morseIndex_smul_of_neg {a : ℝ} (ha : a < 0) (f : E → ℝ) (x : E) :
+    morseIndex (a • f) x = morseIndex (-f) x := by
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_smul, hessianQuadraticForm_neg,
+    QuadraticForm.sigNeg_smul_of_neg _ ha, sigNeg_neg]
+
+/-- The Morse index is invariant under precomposition with a `C²` map whose derivative is
+surjective, such as a submersion onto the variables of a local model. At a critical point the
+Hessian of `f ∘ φ` is that of `f` pulled back along the derivative of `φ`, and pulling a quadratic
+form back along a surjective linear map preserves its negative index. -/
+theorem morseIndex_comp_of_surjective [FiniteDimensional ℝ F] {φ : F → E} {b : F}
+    (hf : ContDiffAt ℝ 2 f (φ b))
+    (hφ : ContDiffAt ℝ 2 φ b) (hcrit : fderiv ℝ f (φ b) = 0)
+    (hsurj : Surjective (fderiv ℝ φ b)) :
+    morseIndex (f ∘ φ) b = morseIndex f (φ b) := by
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_comp hf hφ hcrit]
+  exact QuadraticForm.sigNeg_comp_of_surjective _ hsurj
+
 /-- The Morse index is invariant under a `C²` change of coordinates with invertible derivative.
 Criticality is needed because it removes the first-order term from the second-order chain rule. -/
 theorem morseIndex_comp {φ : F → E} {b : F} (hf : ContDiffAt ℝ 2 f (φ b))
@@ -358,6 +492,29 @@ theorem morseIndex_comp {φ : F → E} {b : F} (hf : ContDiffAt ℝ 2 f (φ b))
     ⟨QuadraticMap.isometryEquivOfCompLinearEquiv
       (hessianQuadraticForm f (φ b)) e.toLinearEquiv⟩).symm
 
+/-- **The Hessian along a critical zero section is the vertical Hessian.** If `f` is `C²` at
+`(a, 0)` and every point `(b, 0)` with `b` near `a` is critical, then the Hessian quadratic form of
+`f` at `(a, 0)` is that of the fibre restriction `v ↦ f (a, v)` at `0`, read on the second
+component: the base directions are null for the Hessian and orthogonal to the fibre directions. -/
+theorem hessianQuadraticForm_eq_prod_slice_right {f : E × F → ℝ} {a : E}
+    (hf : ContDiffAt ℝ 2 f (a, 0)) (hcrit : ∀ᶠ b in 𝓝 a, fderiv ℝ f (b, 0) = 0) :
+    hessianQuadraticForm f (a, 0) =
+      (0 : QuadraticForm ℝ E).prod (hessianQuadraticForm (fun v ↦ f (a, v)) 0) := by
+  ext ⟨u, v⟩
+  have hu : fderiv ℝ (fderiv ℝ f) (a, 0) (u, 0) = 0 := fderiv_fderiv_apply_inl_eq_zero hf hcrit u
+  have hvu : fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (u, 0) = 0 := by
+    rw [hf.isSymmSndFDerivAt (by simp) (0, v) (u, 0), hu]
+    rfl
+  have hsplit : ((u, v) : E × F) = (u, 0) + (0, v) := by simp
+  have h1 : fderiv ℝ (fderiv ℝ f) (a, 0) (u, v) = fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) := by
+    rw [hsplit, map_add, hu, zero_add]
+  have h2 : fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (u, v) =
+      fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (0, v) := by
+    rw [hsplit, map_add, hvu, zero_add]
+  simp only [hessianQuadraticForm_apply, QuadraticMap.prod_apply, h1, h2]
+  rw [fderiv_fderiv_slice_right_apply hf]
+  simp
+
 /-- **The Morse index along a critical zero section is the index of the vertical Hessian.** If
 `f` is `C²` at `(a, 0)` and every point `(b, 0)` with `b` near `a` is critical, then the Morse
 index of `f` at `(a, 0)` is the Morse index at `0` of the fibre restriction `v ↦ f (a, v)`: the
@@ -366,25 +523,8 @@ theorem morseIndex_slice_right [FiniteDimensional ℝ E] [FiniteDimensional ℝ 
     {a : E} (hf : ContDiffAt ℝ 2 f (a, 0))
     (hcrit : ∀ᶠ b in 𝓝 a, fderiv ℝ f (b, 0) = 0) :
     morseIndex (fun v ↦ f (a, v)) 0 = morseIndex f (a, 0) := by
-  -- The Hessian quadratic form at `(a, 0)` is the vertical one, pulled back along `Prod.snd`.
-  have hQ : hessianQuadraticForm f (a, 0) =
-      (0 : QuadraticForm ℝ E).prod (hessianQuadraticForm (fun v ↦ f (a, v)) 0) := by
-    ext ⟨u, v⟩
-    have hu : fderiv ℝ (fderiv ℝ f) (a, 0) (u, 0) = 0 := fderiv_fderiv_apply_inl_eq_zero hf hcrit u
-    have hvu : fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (u, 0) = 0 := by
-      rw [hf.isSymmSndFDerivAt (by simp) (0, v) (u, 0), hu]
-      rfl
-    have hsplit : ((u, v) : E × F) = (u, 0) + (0, v) := by simp
-    have h1 : fderiv ℝ (fderiv ℝ f) (a, 0) (u, v) = fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) := by
-      rw [hsplit, map_add, hu, zero_add]
-    have h2 : fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (u, v) =
-        fderiv ℝ (fderiv ℝ f) (a, 0) (0, v) (0, v) := by
-      rw [hsplit, map_add, hvu, zero_add]
-    simp only [hessianQuadraticForm_apply, QuadraticMap.prod_apply, h1, h2]
-    rw [fderiv_fderiv_slice_right_apply hf]
-    simp
-  rw [morseIndex_def, morseIndex_def, hQ, QuadraticForm.sigNeg_prod, QuadraticForm.sigNeg_zero,
-    zero_add]
+  rw [morseIndex_def, morseIndex_def, hessianQuadraticForm_eq_prod_slice_right hf hcrit,
+    QuadraticForm.sigNeg_prod, QuadraticForm.sigNeg_zero, zero_add]
 
 /-- **The Morse index on a complement of a null line of the Hessian.** If the Hessian of `φ` at `x`
 has kernel `ℝ v` and `ℓ v = 1`, then the Morse index of `φ` at `x` is the Morse index at `0` of the
@@ -418,7 +558,7 @@ theorem morseIndex_comp_add_coe_ker [FiniteDimensional ℝ E] {φ : E → ℝ} {
       (0 : QuadraticForm ℝ ℝ).prod ((hessianQuadraticForm φ x).comp K.subtype) := by
     ext ⟨a, w⟩
     simp only [QuadraticMap.comp_apply, QuadraticMap.prod_apply, hessianQuadraticForm_apply,
-      zero_apply, zero_add, Submodule.subtype_apply, LinearEquiv.coe_coe, e,
+      zero_apply, zero_add, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, e,
       LinearEquiv.coe_ofLinearMap, LinearMap.coprod_apply, LinearMap.toSpanSingleton_apply]
     have hHa : H (a • v + w) = H w := by rw [map_add, map_smul, hv, smul_zero, zero_add]
     rw [hHa, map_add, map_smul, hsymm (w : E) v, hv]
@@ -478,6 +618,19 @@ theorem isNondegenerateCriticalPoint_iff_hessianQuadraticForm_nondegenerate
 /-- The Morse index is at most the dimension of the ambient space. -/
 theorem morseIndex_le_finrank : morseIndex f x ≤ Module.finrank ℝ E := by
   simpa only [morseIndex_def, sigPos_neg] using sigPos_le_finrank (-hessianQuadraticForm f x)
+
+/-- **Subspaces on which the Hessian is positive semidefinite.** Such a subspace meets every
+subspace on which the Hessian is negative definite only in `0`, so its dimension is at most the
+dimension of the space minus the Morse index. A subspace attaining this bound is a maximal one on
+which the Hessian is positive semidefinite. -/
+theorem finrank_add_morseIndex_le [FiniteDimensional ℝ E] {V : Submodule ℝ E}
+    (hV : ∀ v ∈ V, 0 ≤ hessianQuadraticForm f x v) :
+    Module.finrank ℝ V + morseIndex f x ≤ Module.finrank ℝ E := by
+  have h := QuadraticForm.sigPos_add_finrank_le_of_nonpos
+    (Q := -hessianQuadraticForm f x) (V := V) fun v hv ↦ by simpa using hV v hv
+  rw [sigPos_neg] at h
+  rw [morseIndex_def]
+  omega
 
 /-- In an infinite-dimensional space the Morse index is `0`, by the convention `finrank = 0`. -/
 theorem morseIndex_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :

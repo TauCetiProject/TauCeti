@@ -70,7 +70,7 @@ module `TrivialLieModule 𝕜 L N`, transported along `TrivialLieModule.equiv`. 
 theorem trivialD_apply {n : ℕ} (ω : L [⋀^Fin n]→L[𝕜] N) (v : Fin (n + 1) → L) :
     trivialD 𝕜 L N n ω v = TrivialLieModule.equiv 𝕜 L N (d 𝕜 L (TrivialLieModule 𝕜 L N) n
       ((TrivialLieModule.equiv 𝕜 L N).alternatingMapCongrRight.symm ω.toAlternatingMap) v) := by
-  simp only [trivialD, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [trivialD, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     AlternatingMap.toContinuousAlternatingMap_symm_apply,
     AlternatingMap.coe_toContinuousAlternatingMap, LinearEquiv.alternatingMapCongrRight_apply_apply]
 

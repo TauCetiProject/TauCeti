@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.GroupTheory.GroupAlgGeom.Lift.Basic
-import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Solutions
 
 /-!
 # Lifts to the generic point of the genus-two equation

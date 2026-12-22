@@ -67,9 +67,9 @@ variable {c M} [IsScalarTower k D M]
 /-- Extend semilinear operators to an algebra action by the crossed-product universal property. -/
 noncomputable def toAlgHom (s : SemilinearAction c M) :
     Algebra c →ₐ[k] Module.End k M :=
-  Algebra.lift (_root_.Algebra.lsmul k k M) s.operator
-    (fun g d ↦ LinearMap.ext (s.operator_smul g d))
-    (fun g h ↦ LinearMap.ext (s.operator_mul g h)) s.operator_one
+  Algebra.lift ⟨(_root_.Algebra.lsmul k k M, s.operator),
+    fun g d ↦ LinearMap.ext (s.operator_smul g d),
+    fun g h ↦ LinearMap.ext (s.operator_mul g h), s.operator_one⟩
 
 /-- A coefficient multiple of a basis element acts by the corresponding operator followed by
 coefficient multiplication. -/

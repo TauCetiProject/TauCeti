@@ -85,15 +85,9 @@ private lemma sqrt_defect_pos (hz : ‖z‖ < 1) (hw : ‖w‖ < 1) :
 divided by the squared Moebius denominator. -/
 theorem one_sub_pseudoHyperbolicExpr_sq (hz : ‖z‖ < 1) (hw : ‖w‖ < 1) :
     1 - pseudoHyperbolicExpr z w ^ 2 =
-      (1 - ‖z‖ ^ 2) * (1 - ‖w‖ ^ 2) / ‖1 - (starRingEnd ℂ) w * z‖ ^ 2 := by
-  have hD : 0 < ‖1 - (starRingEnd ℂ) w * z‖ :=
-    norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hz.le hw
-  have hid := norm_sq_one_sub_conj_mul_sub_norm_sq_sub z w
-  rw [pseudoHyperbolicExpr_def, norm_div, div_pow]
-  set D := ‖1 - (starRingEnd ℂ) w * z‖
-  have hD0 : D ≠ 0 := hD.ne'
-  field_simp
-  linear_combination hid
+      (1 - ‖z‖ ^ 2) * (1 - ‖w‖ ^ 2) / ‖1 - (starRingEnd ℂ) w * z‖ ^ 2 :=
+  one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz.le hw)
 
 /-- **The defect identity, square-root form.** The square root of `1 - p ^ 2` occurring in the
 closed forms of `Real.sinh` and `Real.cosh` at `Real.artanh p`. -/

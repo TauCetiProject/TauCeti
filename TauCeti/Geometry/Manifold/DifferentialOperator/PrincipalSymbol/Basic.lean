@@ -73,6 +73,8 @@ conjugation with the pullback of functions, pulls its principal symbol back by t
 * `TauCeti.smoothPrincipalSymbol_eq_apply_one`: an operator `D` of order zero has principal symbol
   `(D 1)(x)`.
 * `TauCeti.smoothPrincipalSymbol_comp`: principal symbols multiply under composition.
+* `TauCeti.smoothPrincipalSymbol_list_prod`: the principal symbol of an ordered product of
+  operators is the product of their principal symbols.
 * `TauCeti.smoothPrincipalSymbol_derivation_mvfderiv`: a derivation `δ` has principal symbol
   `df_x ↦ (δ f)(x)`.
 * `TauCeti.smoothPrincipalSymbol_vectorFieldDerivation`, `TauCeti.smoothPrincipalSymbol_derivation`:
@@ -446,6 +448,32 @@ theorem smoothPrincipalSymbol_comp (hx : I.IsInteriorPoint x) {m k : ℕ}
     smoothCommutatorSymbol_mvfderiv hx P fun _ ↦ f, smoothCommutatorSymbol_mvfderiv hx Q fun _ ↦ f,
     key, Nat.cast_add_choose]
   field_simp
+
+/-- **Principal symbols of ordered products.** For operators `F a` of orders at most `k a`, the
+principal symbol of the composition of the `F a` along a list `L`, as an operator of order at most
+`∑_{a ∈ L} k a`, is the product of their principal symbols. The composition depends on the order of
+`L`, its principal symbol does not. -/
+theorem smoothPrincipalSymbol_list_prod (hx : I.IsInteriorPoint x) {κ : Type*} (L : List κ)
+    {F : κ → C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯} {k : κ → ℕ}
+    (hF : ∀ a, F a ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ (k a))
+    (ξ : TangentSpace I x →L[ℝ] ℝ) :
+    smoothPrincipalSymbol I hx
+        ⟨(L.map F).prod, SetLike.list_prod_map_mem_graded L k F fun a _ ↦ hF a⟩ ξ =
+      (L.map fun a ↦ smoothPrincipalSymbol I hx ⟨F a, hF a⟩ ξ).prod := by
+  induction L with
+  | nil =>
+    refine (smoothPrincipalSymbol_congr hx (m' := 0) (D' := ⟨1, SetLike.GradedOne.one_mem⟩)
+      (by simp) rfl ξ).trans ?_
+    rw [smoothPrincipalSymbol_eq_apply_one]
+    simp
+  | cons a L ih =>
+    calc _ = smoothPrincipalSymbol I hx ⟨F a ∘ₗ (L.map F).prod, comp_mem_differentialOperators
+          (hF a) (SetLike.list_prod_map_mem_graded L k F fun b _ ↦ hF b)⟩ ξ :=
+          smoothPrincipalSymbol_congr hx (by simp) (by simp [Module.End.mul_eq_comp]) ξ
+      _ = _ := by
+        rw [smoothPrincipalSymbol_comp hx ⟨F a, hF a⟩
+          ⟨_, SetLike.list_prod_map_mem_graded L k F fun b _ ↦ hF b⟩, ih, List.map_cons,
+          List.prod_cons]
 
 /-! ### Naturality under diffeomorphisms -/
 

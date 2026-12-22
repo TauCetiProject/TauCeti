@@ -28,8 +28,9 @@ define the `k`-current on `Ω`
 (`Distribution.frameCurrent`), integrating a test `k`-form over the set where `θ ≠ 0`, weighted by
 `θ`, in the orientation of the frames. When the set where `θ ≠ 0` is countably `k`-rectifiable, `θ`
 is integer-valued and the frames span its approximate tangent planes, these are the
-integer-rectifiable currents of Federer and Fleming (`TauCeti.Analysis.Distribution.Rectifiable.
-IntegerRectifiable`). Pairing with a frame is the evaluation of forms at the simple unit `k`-vector
+integer-rectifiable currents of Federer and Fleming
+(`TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic`). Pairing with a frame is the evaluation
+of forms at the simple unit `k`-vector
 `τ₁ ∧ ⋯ ∧ τₖ`, so this is the current `θ μHE[k] ∧ ξ` with orientation `ξ = τ₁ ∧ ⋯ ∧ τₖ`.
 
 The current is the integral of the field of `k`-vectors `x ↦ θ(x) τ₁(x) ∧ ⋯ ∧ τₖ(x)` against
@@ -213,12 +214,46 @@ theorem frameCurrent_neg (θ : V → ℝ) (τ : V → Fin k → V) :
       h (by simpa [hd] using h'.neg)
     simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
 
+variable {Ω' : Opens V}
+
+/-- Restriction to a smaller open set acts on a frame current by keeping its multiplicity and
+frame and changing the domain of its test forms. -/
+theorem frameCurrent_comp_monoCLM {θ : V → ℝ} {τ : V → Fin k → V}
+    (h : Ω' ≤ Ω) (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) ∘L
+      (monoCLM ℝ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) =
+      (frameCurrent θ τ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  ext ω
+  rw [ContinuousLinearMap.comp_apply, frameCurrent_apply hθ hτ hτo,
+    frameCurrent_apply (hθ.mono_set h) hτ hτo]
+  simp [monoCLM_apply, h]
+
 /-- The frame current of the zero multiplicity is zero. -/
 @[simp]
 theorem frameCurrent_zero (τ : V → Fin k → V) :
     (frameCurrent 0 τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = 0 := by
   ext ω
   simp [frameCurrent, frameDensity]
+
+/-- Scaling the multiplicity scales its frame current, including the convention of zero
+for a nonintegrable frame density. -/
+@[simp]
+theorem frameCurrent_smul (θ : V → ℝ) (τ : V → Fin k → V) (a : ℝ) :
+    (frameCurrent (a • θ) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      a • frameCurrent θ τ := by
+  by_cases ha : a = 0
+  · simp [ha]
+  have hd : frameDensity (a • θ) τ = a • frameDensity θ τ := by
+    funext x
+    simp [frameDensity, smul_smul]
+  ext ω
+  by_cases h : LocallyIntegrableOn (frameDensity θ τ) Ω μHE[k]
+  · simp [frameCurrent, hd, integralAgainstBilinCLM_eq_integral h,
+      integralAgainstBilinCLM_eq_integral (h.smul a), integral_const_mul]
+  · have h' : ¬LocallyIntegrableOn (frameDensity (a • θ) τ) Ω μHE[k] := by
+      simpa only [hd, locallyIntegrableOn_smul_iff, ha, false_or] using h
+    simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
 
 /-- **The frame current depends only on the pairings on `Ω`.** If the pairings
 `θ(x) ω(τ(x))` and `θ'(x) ω(τ'(x))` agree for almost every `x ∈ Ω` and every form `ω`, the two

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Basic
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Dimension
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Algebra.ArraySymmetry
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.InnerProductSpace.Parseval
@@ -161,14 +162,33 @@ section Reaction
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
+/-- The curvature reaction on an array of components in an orthonormal frame. -/
+def reactionComponentOfArray {ι K : Type*} [Fintype ι] [CommRing K] (R : ι → ι → ι → ι → K)
+    (i j k l : ι) : K :=
+  (∑ p, ∑ q, R i j p q * R k l p q) +
+    2 * (∑ p, ∑ q, R i p k q * R j p l q) -
+    2 * (∑ p, ∑ q, R i p l q * R j p k q)
+
+/-- The array reaction is the sum of the square and the two crossed contractions. -/
+theorem reactionComponentOfArray_def {ι K : Type*} [Fintype ι] [CommRing K]
+    (R : ι → ι → ι → ι → K)
+    (i j k l : ι) : reactionComponentOfArray R i j k l =
+      (∑ p, ∑ q, R i j p q * R k l p q) +
+        2 * (∑ p, ∑ q, R i p k q * R j p l q) -
+        2 * (∑ p, ∑ q, R i p l q * R j p k q) := (rfl)
+
 /-- The components of the reaction tensor `Q(r)` in an orthonormal basis `b`, with
 `r_ijpq = r(b i, b j, b p, b q)`:
 `Q(r)_ijkl = ∑_pq r_ijpq r_klpq + 2 ∑_pq r_ipkq r_jplq - 2 ∑_pq r_iplq r_jpkq`. -/
 def reactionComponent {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
     (r : FourTensor V) (i j k l : ι) : ℝ :=
-  (∑ p, ∑ q, r ![b i, b j, b p, b q] * r ![b k, b l, b p, b q]) +
-  2 * (∑ p, ∑ q, r ![b i, b p, b k, b q] * r ![b j, b p, b l, b q]) -
-  2 * (∑ p, ∑ q, r ![b i, b p, b l, b q] * r ![b j, b p, b k, b q])
+  reactionComponentOfArray (fun a b' c d ↦ r ![b a, b b', b c, b d]) i j k l
+
+/-- In an orthonormal frame the tensor reaction uses the array of curvature components. -/
+theorem reactionComponent_eq_reactionComponentOfArray {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (r : FourTensor V) (i j k l : ι) :
+    reactionComponent b r i j k l =
+      reactionComponentOfArray (fun a b' c d ↦ r ![b a, b b', b c, b d]) i j k l := (rfl)
 
 /-- Explicit sum formula for `reactionComponent b r i j k l`. -/
 theorem reactionComponent_def {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
@@ -232,7 +252,7 @@ private theorem reactionTensor_eq_contraction (r : FourTensor V) :
     reactionTensor r = reactionBilinearContraction (stdOrthonormalBasis ℝ V) r r := by
   rw [← sum_coordFourTensor_eq (stdOrthonormalBasis ℝ V)
     (reactionBilinearContraction (stdOrthonormalBasis ℝ V) r r)]
-  simp only [reactionTensor, reactionBilinearContraction_apply, reactionComponent]
+  simp only [reactionTensor, reactionBilinearContraction_apply, reactionComponent_def]
 
 private theorem reactionBilinearContraction_apply_orthonormalBasis {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ V) (r s : FourTensor V) (u v z w : V) :
@@ -753,21 +773,11 @@ private theorem two_mul_reactionS₂_sub_eq_neg_reactionS₁ {r : FourTensor V}
     have hcyc := hr.cyclic_eq_zero u v (b p) (b q)
     rw [hr.antisymm_first (b p) u v (b q)] at hcyc
     linear_combination hcyc * r ![z, b p, w, b q]
-  have hskew : (∑ p, ∑ q, r ![u, v, b p, b q] * r ![z, b p, w, b q]) =
-      ∑ p, ∑ q, r ![u, v, b p, b q] * r ![b p, w, z, b q] := by
-    conv_lhs => rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [hr.antisymm_last u v (b q) (b p), hr.swap_pairs z (b q) w (b p),
-      hr.antisymm_first w (b p) z (b q)]
-    ring
   have hsum : 2 * (∑ p, ∑ q, r ![u, v, b p, b q] * r ![z, b p, w, b q]) = reactionS₁ r u v z w := by
-    rw [two_mul]
-    conv_lhs => rhs; rw [hskew]
-    simp only [reactionS₁, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
-    have hcyc := hr.cyclic_eq_zero z (b p) w (b q)
-    rw [hr.antisymm_first w z (b p) (b q)] at hcyc
-    linear_combination r ![u, v, b p, b q] * hcyc
+    simpa only [mul_comm, reactionS₁] using
+      two_mul_sum_crossed_mul_eq_sum_mul_of_skew (fun a b' c d ↦ r ![a, b', c, d])
+        (fun p ↦ b p) (fun p q ↦ r ![u, v, b p, b q]) hr.antisymm_first hr.swap_pairs
+        hr.cyclic_eq_zero (fun p q ↦ hr.antisymm_last u v (b p) (b q)) z w
   rw [hdiff]
   linear_combination -hsum
 
@@ -895,6 +905,20 @@ theorem IsAlgebraicCurvature.ricci_reactionTensor {r : FourTensor V}
     LinearMap.smul_apply, LinearMap.smul_apply,
     curvatureAction_apply_orthonormalBasis (stdOrthonormalBasis ℝ V), smul_eq_mul]
 
+/-- In a Ricci-diagonal orthonormal basis, the Ricci contraction of the reaction
+is twice the curvature tensor contracted against the diagonal entries. -/
+theorem IsAlgebraicCurvature.ricci_reactionTensor_of_ricci_diagonal
+    {ι : Type*} [Fintype ι] {r : FourTensor V} (hr : IsAlgebraicCurvature r)
+    (e : OrthonormalBasis ι ℝ V)
+    (hdiag : ∀ i j, i ≠ j → ricci r (e i) (e j) = 0) (u v : V) :
+    ricci (FourTensor.reactionTensor r) u v =
+      2 * ∑ i, ricci r (e i) (e i) * r ![e i, u, e i, v] := by
+  classical
+  rw [hr.ricci_reactionTensor_apply_orthonormalBasis e]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact Finset.sum_eq_single i (fun j _ hj ↦ by simp [hdiag i j hj.symm]) (by simp)
+
 /-- If an algebraic curvature tensor `r` is Ricci-flat (`ricci r = 0`), then `reactionTensor r` is
 also Ricci-flat. -/
 theorem IsAlgebraicCurvature.ricci_reactionTensor_eq_zero_of_ricci_eq_zero {r : FourTensor V}
@@ -939,6 +963,19 @@ theorem IsAlgebraicCurvature.scalar_reactionTensor_apply_orthonormalBasis {ι : 
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [hr.antisymm_first (b p) (b j), hr.antisymm_last (b j) (b p) (b q) (b j), neg_neg]
 
+/-- In a Ricci-diagonal orthonormal basis, the scalar contraction of the reaction
+is twice the sum of squares of the diagonal Ricci entries. -/
+theorem IsAlgebraicCurvature.scalar_reactionTensor_of_ricci_diagonal
+    {ι : Type*} [Fintype ι] {r : FourTensor V} (hr : IsAlgebraicCurvature r)
+    (e : OrthonormalBasis ι ℝ V)
+    (hdiag : ∀ i j, i ≠ j → ricci r (e i) (e j) = 0) :
+    scalar (FourTensor.reactionTensor r) = 2 * ∑ i, ricci r (e i) (e i) ^ 2 := by
+  classical
+  rw [hr.scalar_reactionTensor_apply_orthonormalBasis e]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact Finset.sum_eq_single i (fun j _ hj ↦ by simp [hdiag i j hj.symm]) (by simp)
+
 /-- The scalar contraction of the reaction tensor of an algebraic curvature tensor is twice the
 squared norm of its Ricci tensor: `Scal(Q(r)) = 2 tr(Ric♯ ∘ Ric♯)`, with
 `Ric♯ = bilinFormToEnd (ricci r)`. -/
@@ -947,8 +984,8 @@ theorem IsAlgebraicCurvature.scalar_reactionTensor {r : FourTensor V}
     scalar (FourTensor.reactionTensor r) =
       2 * LinearMap.trace ℝ V (bilinFormToEnd (ricci r) ∘ₗ bilinFormToEnd (ricci r)) := by
   rw [hr.scalar_reactionTensor_apply_orthonormalBasis (stdOrthonormalBasis ℝ V),
-    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd
-      (stdOrthonormalBasis ℝ V) hr.isSymm_ricci]
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm
+      (stdOrthonormalBasis ℝ V) (ricci r) hr.isSymm_ricci]
   simp only [sq]
 
 /-- For an algebraic curvature tensor `r`, the scalar contraction of `reactionTensor r` is

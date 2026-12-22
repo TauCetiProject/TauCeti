@@ -124,6 +124,12 @@ theorem im_leviForm_apply (v w : V) :
   simp
   ring
 
+/-- On the diagonal, the real part of the Levi form is quadratic under real scaling. -/
+theorem re_leviForm_smul_smul (c : ℝ) (v : V) :
+    (B.leviForm (c • v) (c • v)).re = c ^ 2 * (B.leviForm v v).re := by
+  simp only [re_leviForm_apply, smul_comm I c, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
 /-- The diagonal of the Levi form of a symmetric form is the real number
 `(B v v + B (I • v) (I • v)) / 4`. -/
 theorem leviForm_apply_self {B : LinearMap.BilinForm ℝ V} (hB : IsSymm B) (v : V) :

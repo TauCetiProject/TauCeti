@@ -86,6 +86,11 @@ makes the slices charts of `A_m^k / G_(k+1)`; that slice theorem is not proved h
   and the field coordinates, the differential at `(0, y)` is `(G, η) ↦ d₀ G + η`.
 * `TauCeti.Vortex.SobolevFieldSpace.coeFn_inclusionLp_gaugeDirectionCoord_ae_eq`: `d₀` computes the
   classical infinitesimal gauge action of the continuous representative of a real phase.
+* `TauCeti.Vortex.SobolevFieldSpace.exists_pos_forall_abs_norm_sectionValue_sub_le`: fields close
+  in the real coordinates to a gauge transform of `y` have sections close in norm to that of `y`,
+  uniformly in the gauge.
+* `TauCeti.Vortex.SobolevFieldSpace.abs_norm_sectionValue_sub_le_of_forall_norm_sub_le`: the same
+  for fields pointwise close to a gauge transform of `y`.
 
 ## References
 
@@ -263,7 +268,7 @@ private theorem hasFDerivAt_connectionCoord {E : Type*} [NormedAddCommGroup E] [
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
   set D : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hDJ : HasFDerivAt (fun F ↦ D (J F)) (D.restrictScalars ℝ ∘L J') e :=
     (D.restrictScalars ℝ).hasFDerivAt.comp e hJ
   refine ((hasFDerivAt_const (y a) e).sub ((hDJ.add (B.hasFDerivAt_of_bilinear
@@ -284,7 +289,7 @@ private theorem hasFDerivAt_smulCoord_comp {E : Type*} [NormedAddCommGroup E] [N
       ((gaugeDirectionCoord f m y).restrictScalars ℝ ∘L J') e := by
   have hk := finrank_lt (k := k)
   set ι : H^{(k : ℝ) + 1}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) := inclusion (lt_add_one _).le
-  set B := (mulCLM hk).bilinearRestrictScalars ℝ
+  set B := (mulCLM hk).bilinearRestrictScalars ℝ ℝ
   have hιR : HasFDerivAt (fun F ↦ ι (R F)) (ι.restrictScalars ℝ ∘L 0) e :=
     (ι.restrictScalars ℝ).hasFDerivAt.comp e hR
   have hιJ : HasFDerivAt (fun F ↦ ι (J F)) (ι.restrictScalars ℝ ∘L J') e :=
@@ -361,7 +366,7 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
   have hrefR (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιR
   have hrefJ (a : Fin 4) := ((referenceMulCLM f m k a).restrictScalars ℝ).hasFDerivAt.comp _ hιJ
   -- The product of `H^k(ℂ)`, as a real bilinear map.
-  set M := (mulCLM hk).bilinearRestrictScalars ℝ with hM
+  set M := (mulCLM hk).bilinearRestrictScalars ℝ ℝ with hM
   rw [hasFDerivAt_pi']
   intro j
   -- Assemble the derivative of each coordinate from the pieces above.
@@ -383,7 +388,8 @@ theorem hasFDerivAt_smulCoord_expGauge_prod_zero (y : Fin 4 → H^{(k : ℝ)}(�
       sub_zero, sub_apply, add_apply, neg_add_rev, ContinuousLinearMap.zero_comp,
       ContinuousLinearMap.comp_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
+      ContinuousLinearMap.precompL_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars',
       Submodule.coe_subtypeL, Submodule.subtype_apply, gaugeDirectionCoord_apply hk,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     abel
@@ -429,9 +435,9 @@ theorem coeFn_inclusionLp_gaugeDirectionCoord_ae_eq (x : SobolevFieldSpace f m k
     linarith
   have hd (v : ℂ) := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two
     ENNReal.ofNat_ne_top k.cast_nonneg hC1 hG v
-  have hy (a : Fin 4) := coeFn_toLp_inclusion_subRef k.cast_nonneg x a
+  have hy (a : Fin 4) := coeFn_inclusionLp_subRef k.cast_nonneg x a
   have hM (a b : H^{(k : ℝ)}(ℂ)) := coeFn_toLp_inclusion_mulCLM hk k.cast_nonneg a b
-  simp only [toLp_inclusion] at hy hM
+  simp only [toLp_inclusion] at hM
   have href (a : Fin 4) := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) a
     (inclusion (lt_add_one (k : ℝ)).le (G : H^{(k : ℝ) + 1}(ℂ)))
   rw [gaugeDirectionCoord_apply hk]
@@ -461,6 +467,37 @@ theorem coeFn_inclusionLp_gaugeDirectionCoord_ae_eq (x : SobolevFieldSpace f m k
     rw [h₁, h₂, h₃, gaugeDirection_apply_three]
     push_cast
     ring
+
+/-- **Fields close to a gauge orbit have sections close in norm, uniformly in the gauge.** For
+`k ≥ 2` and every `δ > 0` there is `ε > 0` such that, for all continuous fields `x` and `y` of
+`A_m^k` and every gauge `g ∈ G_(k+1)`, if the real coordinates of `x` are within `ε` of those of
+`g · y`, then the norms of the sections of `x` and `y` differ by at most `δ` everywhere. -/
+theorem exists_pos_forall_abs_norm_sectionValue_sub_le {δ : ℝ} (hδ : 0 < δ) :
+    ∃ ε > 0, ∀ (x y : SobolevFieldSpace f m k) (g : SobolevTopologicalGaugeGroup hs),
+      ‖x.realSubRef (Nat.cast_nonneg k) - (g • y).realSubRef (Nat.cast_nonneg k)‖ < ε →
+        ∀ z, |‖sectionValue x z‖ - ‖sectionValue y z‖| ≤ δ := by
+  obtain ⟨C, hC0, hC⟩ := exists_forall_norm_sectionValue_sub_le_mul (f := f) (m := m)
+    (h := Nat.cast_nonneg k) (by exact_mod_cast (Fact.out : 1 < k))
+  refine ⟨δ / (C + 1), by positivity, fun x y g hxy z ↦ ?_⟩
+  rw [← norm_sectionValue_smul g y z]
+  refine (abs_norm_sub_norm_le _ _).trans ((hC x (g • y) z).trans ?_)
+  rw [lt_div_iff₀ (by positivity)] at hxy
+  nlinarith [norm_nonneg (x.realSubRef _ - (g • y).realSubRef (Nat.cast_nonneg k))]
+
+/-- **Fields pointwise close to a gauge orbit have sections close in norm.** If a continuous field
+`x` of `A_m^k` is within `δ` of a gauge transform `g · y` at every point, then the norms of the
+sections of `x` and `y` differ by at most `2 δ` everywhere. This is the form of
+`exists_pos_forall_abs_norm_sectionValue_sub_le` for pointwise (`C⁰`) closeness of the fields. -/
+theorem abs_norm_sectionValue_sub_le_of_forall_norm_sub_le {δ : ℝ}
+    {x y : SobolevFieldSpace f m k} {g : SobolevTopologicalGaugeGroup hs}
+    (h : ∀ z, ‖x z - (g • y) z‖ ≤ δ) (z : ℂ) :
+    |‖sectionValue x z‖ - ‖sectionValue y z‖| ≤ 2 * δ := by
+  rw [← norm_sectionValue_smul g y z]
+  calc |‖sectionValue x z‖ - ‖sectionValue ⇑(g • y) z‖|
+      ≤ ‖sectionValue (⇑x - ⇑(g • y)) z‖ := by
+        rw [sectionValue_sub]
+        exact abs_norm_sub_norm_le _ _
+    _ ≤ 2 * δ := (norm_sectionValue_le _ z).trans (by gcongr; exact h z)
 
 end SobolevFieldSpace
 

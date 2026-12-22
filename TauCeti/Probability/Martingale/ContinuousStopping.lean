@@ -62,8 +62,8 @@ private theorem Martingale.stoppedProcess_dyadicCeilTime_ae_eq_condExp
       μ[M T | ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)).measurableSpace] := by
   have hc : (range (fun ω ↦ min (T : WithTop ℝ≥0)
       (TauCeti.dyadicCeilTime n (τ ω)))).Countable :=
-    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_min
-      (TauCeti.countable_range_dyadicCeilTime τ n)
+    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_comp₂
+      (TauCeti.countable_range_dyadicCeilTime τ n) min
   exact hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
     ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)) (fun _ ↦ min_le_left _ _) hc
 
@@ -89,7 +89,7 @@ theorem Martingale.tendsto_eLpNorm_stoppedProcess_dyadicCeilTime
         atTop (𝓝 (stoppedProcess M τ T ω)) :=
     hcont.mono fun ω hω ↦ TauCeti.tendsto_stoppedProcess_dyadicCeilTime M τ T ω
       (continuousWithinAt_Ioi_iff_Ici.1 (hω _))
-  have hmem := hui.memLp_of_ae_tendsto hlim
+  have hmem := hui.memLp_of_ae_tendsto hlim (zero_lt_one.trans_le hp).ne'
   exact tendsto_Lp_finite_of_tendsto_ae hp hp_top
     (fun n ↦ hui.aestronglyMeasurable n) hmem hui.unifIntegrable hlim
 
@@ -109,15 +109,15 @@ theorem Martingale.stoppedProcess_of_ae_isRightContinuous
 
 /-- The indicator-stopped martingale used by native localization: a zero stopping time
 suppresses the entire path, including a possibly nonzero initial value. -/
-theorem Martingale.stoppedProcess_indicator_of_ae_isRightContinuous
+theorem Martingale.stopIndicator_of_ae_isRightContinuous
     (hM : Martingale M ℱ μ) (hprog : IsStronglyProgressive ℱ M)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω))
     (hτ : IsStoppingTime ℱ τ) :
-    Martingale (stoppedProcess (fun t ↦ {ω | 0 < τ ω}.indicator (M t)) τ) ℱ μ := by
-  rw [stoppedProcess_indicator_comm']
+    Martingale (stopIndicator τ M) ℱ μ := by
+  rw [stopIndicator_eq_indicator']
   refine (hM.stoppedProcess_of_ae_isRightContinuous hprog hcont hτ).indicator
     (fun t ↦ ℱ.mono bot_le _ ?_)
-  simpa only [compl_ofPred, not_le, WithTop.coe_zero] using (hτ 0).compl
+  simpa only [WithTop.coe_bot] using hτ.measurableSet_gt ⊥
 
 /-- For a strongly progressive martingale with almost surely right-continuous paths and a
 bounded stopping time τ ≤ T of arbitrary range, `stoppedValue M τ` equals M T conditioned on

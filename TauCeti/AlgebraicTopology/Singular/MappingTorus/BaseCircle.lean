@@ -524,7 +524,7 @@ def basisBaseClass
         (ModuleCat.of ℤ ℤ) 1) :=
   .mk (v := ![baseClass φ])
     (LinearIndependent.of_comp (cohomologyOneEquiv φ (ModuleCat.of ℤ ℤ) hdet).toLinearMap (by
-      simp only [Function.comp_def, Matrix.cons_val_fin_one, LinearEquiv.coe_coe,
+      simp only [Function.comp_def, Matrix.cons_val_fin_one, LinearEquiv.coe_toLinearMap,
         linearIndependent_unique_iff]
       rw [cohomologyOneEquiv_baseClass]
       exact neg_ne_zero.2 one_ne_zero))

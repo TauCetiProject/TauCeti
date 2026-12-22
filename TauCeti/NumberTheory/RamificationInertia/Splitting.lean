@@ -30,6 +30,8 @@ the fundamental identity alone forces each summand `e * f` down to `1`.
 * `Ideal.ncard_primesOver_eq_finrank_tower_bot` — in a tower `R → S → T`, a maximal count of
   primes of `T` above `P` forces a maximal count of primes of `S` above `P`: complete splitting
   descends to subextensions.
+* `Ideal.ncard_primesOver_eq_finrank_tower_top` — in the same tower, it also forces a maximal
+  count of primes of `T` above each prime of `S` above `P`.
 
 ## Provenance
 
@@ -40,7 +42,7 @@ Mathlib's identification of the inertia degree with the rank of the residue exte
 (`Algebra.finrank_eq_one_iff_bijective_algebraMap`). The descent to subextensions uses the
 multiplicativity of ramification indices and inertia degrees in towers
 (`Ideal.ramificationIdx_tower`, `Ideal.inertiaDeg_tower`) and lying over
-(`Ideal.nonempty_primesOver`).
+(`Ideal.nonempty_primesOver`); the passage to the top of a tower uses the same multiplicativity.
 -/
 
 public section
@@ -117,5 +119,24 @@ theorem ncard_primesOver_eq_finrank_tower_bot {R S T : Type*} [CommRing R] [IsDo
   rw [ramificationIdx_tower (q := q)] at he
   rw [inertiaDeg_tower (q := q)] at hf
   exact ⟨Nat.eq_one_of_mul_eq_one_right he, Nat.eq_one_of_mul_eq_one_right hf⟩
+
+/-- **Complete splitting passes to the top of a tower.** In a tower `R → S → T` of finite flat
+extensions of domains, if a prime `P` of `R` has as many primes above it in `T` as the rank of `T`
+allows, then so does every prime `p` of `S` above `P`, relative to `S`. Each prime of `T` above
+`p` lies over `P`, and `e` and `f` are multiplicative in the tower. -/
+theorem ncard_primesOver_eq_finrank_tower_top {R S T : Type*} [CommRing R] [IsDomain R]
+    [CommRing S] [IsDomain S] [CommRing T] [Algebra R S] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] [Module.Finite R T] [Module.Flat R T] [Module.Flat S T] (P : Ideal R)
+    (p : Ideal S) [p.IsPrime] [p.LiesOver P] (hsplit : (P.primesOver T).ncard = finrank R T) :
+    (p.primesOver T).ncard = finrank S T := by
+  have : Module.Finite S T := .of_restrictScalars_finite R S T
+  rw [ncard_primesOver_eq_finrank_iff_forall_ramificationIdx_eq_one_and_inertiaDeg_eq_one]
+  rintro Q ⟨_, _⟩
+  have : Q.LiesOver P := .trans Q p P
+  obtain ⟨he, hf⟩ := ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    P Q hsplit
+  rw [ramificationIdx_tower (q := p)] at he
+  rw [inertiaDeg_tower (q := p)] at hf
+  exact ⟨Nat.eq_one_of_mul_eq_one_left he, Nat.eq_one_of_mul_eq_one_left hf⟩
 
 end Ideal

@@ -181,7 +181,7 @@ instance residueFormQuotientPairing.instIsPerfPair (a b : ℤ) :
   have hk : -1 - (j : ℤ) ∈ Finset.Ico a b := Finset.mem_Ico.mpr ⟨by omega, by omega⟩
   have hsmul : (⟨single (j : ℤ) r, single_mem_lattice hj.1 r⟩ : lattice R R (-b)) =
       r • ⟨_, hmem ⟨_, hk⟩⟩ := Subtype.ext <| by ext n; simp [coeff_single]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     latticeQuotientEquiv_symm_single, residueFormQuotientPairing_mk_mk,
     residueForm_sum_single_right R a b (j : ℤ) _ hk, hsmul, Submodule.Quotient.mk_smul,
     map_smul, smul_eq_mul, mul_comm]

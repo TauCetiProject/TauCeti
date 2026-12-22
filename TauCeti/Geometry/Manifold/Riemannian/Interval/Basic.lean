@@ -48,9 +48,8 @@ reflection.
   their images in `ℝ`.
 * `TauCeti.norm_tangentSpace_Icc`: the norm of a tangent vector is the absolute value of its image
   in `ℝ`.
-* `TauCeti.eq_mvfderiv_subtypeVal_smul_one_Icc`: every tangent vector is a multiple of the unit
-  tangent vector `1`; `TauCeti.norm_mvfderiv_Icc`: so the norm of the differential of a function is
-  the absolute value of its value on `1`.
+* `TauCeti.norm_mvfderiv_Icc`: the norm of the differential of a function is the absolute value
+  of its value on `1`.
 * `TauCeti.IccZeroAddOne.inner_tangentSpace`, `TauCeti.IccZeroAddOne.norm_tangentSpace`,
   `TauCeti.IccZeroAddOne.norm_mvfderiv`: the same statements for the charts in the successor
   dimension `0 + 1`.
@@ -68,13 +67,6 @@ noncomputable section
 namespace TauCeti
 
 variable {a b : ℝ} [Fact (a < b)]
-
-/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, is injective at every
-point, including both endpoints. -/
-theorem injective_mvfderiv_subtypeVal_Icc (x : Icc a b) :
-    Function.Injective (mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x) := by
-  obtain ⟨e, he⟩ := isInvertible_mfderiv_subtypeVal_Icc x
-  exact injective_mvfderiv_iff.2 (he ▸ e.injective)
 
 /-- The **Euclidean metric** on the closed interval `[a, b]`: the analytic Riemannian metric
 induced by the inclusion into `ℝ`. -/
@@ -130,28 +122,9 @@ theorem norm_tangentSpace_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
     ‖v‖ = |mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v| := by
   rw [norm_eq_sqrt_real_inner, inner_tangentSpace_Icc, Real.sqrt_mul_self_eq_abs]
 
-/-- The differential of the inclusion of `[a, b]` into `ℝ`, read in `ℝ`, sends the unit tangent
-vector `1` to `1 ∈ ℝ`. -/
--- Priority `high` so that `simp` evaluates this before reading `mvfderiv` as `mfderiv`
--- (`mvfderiv_apply_eq_mfderiv_apply`), whose value `1` lies in a tangent space of `ℝ` rather than
--- in `ℝ`.
-@[simp high]
-theorem mvfderiv_subtypeVal_Icc_one (x : Icc a b) :
-    mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x 1 = 1 := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_subtypeVal_Icc_one]
-  -- The tangent space `TangentSpace 𝓘(ℝ, ℝ) _` is `ℝ` by definition, and its `1` is `1 : ℝ`.
-  rfl
-
 /-- The unit tangent vector `1` of `[a, b]`, the image of `1 ∈ ℝ`, has norm one. -/
 theorem norm_one_tangentSpace_Icc (x : Icc a b) : ‖(1 : TangentSpace (𝓡∂ 1) x)‖ = 1 := by
   simp
-
-/-- Every tangent vector `v` of `[a, b]` is the multiple `v = ι'(v) • 1` of the unit tangent
-vector, where `ι'` is the differential of the inclusion into `ℝ`. -/
-theorem eq_mvfderiv_subtypeVal_smul_one_Icc (x : Icc a b) (v : TangentSpace (𝓡∂ 1) x) :
-    v = mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) x v • (1 : TangentSpace (𝓡∂ 1) x) := by
-  apply injective_mvfderiv_subtypeVal_Icc x
-  rw [map_smul, mvfderiv_subtypeVal_Icc_one, smul_eq_mul, mul_one]
 
 /-- For the Euclidean metric of `[a, b]`, the differential of a function at `x` has norm the
 absolute value of its value on the unit tangent vector `1`. -/
@@ -211,7 +184,6 @@ theorem norm_tangentSpace (x : Icc a b) (v : TangentSpace (𝓡∂ (0 + 1)) x) :
 
 /-- The differential of the inclusion of `[a, b]` into `ℝ`, for the charts
 `instChartedSpaceIccZeroAddOne`, sends the unit tangent vector `1` to `1 ∈ ℝ`. -/
--- Priority `high` for the same reason as `mvfderiv_subtypeVal_Icc_one`.
 @[scoped simp high]
 theorem mvfderiv_subtypeVal_one (x : Icc a b) :
     mvfderiv (𝓡∂ (0 + 1)) (Subtype.val : Icc a b → ℝ) x 1 = 1 :=

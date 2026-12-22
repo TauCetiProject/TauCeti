@@ -166,7 +166,25 @@ to `T`; this is the fraction-field extension of
 `TauCeti.Place.completionIntegersEquivPowerSeriesResidueField`. -/
 noncomputable def completionEquivLaurentSeriesResidueField :
     P.Completion ≃ₐ[k] LaurentSeries P.ResidueField :=
-  IsFractionRing.algEquivOfAlgEquiv (P.completionIntegersEquivPowerSeriesResidueField ht)
+  -- The `k`-action on `F_P((T))` in the statement is the one instance search finds, while the
+  -- fraction-ring extension is linear for the `k`-algebra structure inherited from `F_P[[T]]`.
+  let e := IsFractionRing.algEquivOfAlgEquiv (K := P.Completion)
+    (L := LaurentSeries P.ResidueField) (P.completionIntegersEquivPowerSeriesResidueField ht)
+  { e with
+    map_smul' r x := by
+      have hr : algebraMap k (LaurentSeries P.ResidueField) r =
+          HahnSeries.C (algebraMap k P.ResidueField r) := by
+        rw [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply, HahnSeries.ofPowerSeries_C]
+      rw [Algebra.smul_def, ← algebraMap_smul P.ResidueField r, ← HahnSeries.C_mul_eq_smul, ← hr]
+      exact (map_mul e _ _).trans (congrArg (· * e x) (e.commutes r)) }
+
+/-- Laurent-series expansion over the residue field fixes the constants. -/
+@[simp]
+theorem completionEquivLaurentSeriesResidueField_algebraMap (r : k) :
+    P.completionEquivLaurentSeriesResidueField ht (algebraMap k P.Completion r) =
+      algebraMap k (LaurentSeries P.ResidueField) r :=
+  (IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries P.ResidueField)
+    (P.completionIntegersEquivPowerSeriesResidueField ht)).commutes r
 
 /-- Laurent-series expansion restricts to power-series expansion on the completed valuation
 ring. -/
@@ -304,9 +322,15 @@ theorem exists_trunc_powerSeriesExpansionResidueField_eq (g : PowerSeries P.Resi
 uniformizer `t`, with coefficients in the residue field: the image of the function under
 completion and `TauCeti.Place.completionEquivLaurentSeriesResidueField`. -/
 noncomputable def laurentSeriesExpansionResidueField : F →ₐ[k] LaurentSeries P.ResidueField :=
-  (P.completionEquivLaurentSeriesResidueField
-    (t := P.completionEmbedding t) (by rwa [ord_completionEmbedding])).toAlgHom.comp
-    P.completionEmbedding
+  -- `completionEquivLaurentSeriesResidueField` is linear for the `k`-action found by instance
+  -- search on `F_P((T))`, so it is not an `AlgHom` without a proof.
+  { (P.completionEquivLaurentSeriesResidueField (t := P.completionEmbedding t)
+        (by rwa [ord_completionEmbedding]) : P.Completion →+* LaurentSeries P.ResidueField).comp
+      (P.completionEmbedding : F →+* P.Completion) with
+    commutes' r := by
+      change P.completionEquivLaurentSeriesResidueField (t := P.completionEmbedding t)
+        (by rwa [ord_completionEmbedding]) (P.completionEmbedding (algebraMap k F r)) = _
+      rw [AlgHom.commutes, completionEquivLaurentSeriesResidueField_algebraMap] }
 
 /-- The Laurent expansion of a function is the Laurent expansion of its image in the
 completion. -/

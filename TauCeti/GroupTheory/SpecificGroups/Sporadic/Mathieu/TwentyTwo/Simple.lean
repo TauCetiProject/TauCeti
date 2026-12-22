@@ -62,18 +62,9 @@ theorem normalClosure_a_mul_b_eq_top :
   have hb : (⟨b, b_mem⟩ : M22) ∈ N := by
     convert mul_mem (inv_mem ha) hr using 1
     exact Subtype.ext (by simp)
-  -- The two generators of the ambient subgroup generate their copies in its carrier.
-  have hgen : Subgroup.closure (M22.subtype ⁻¹' {a, b}) = ⊤ := by
-    rw [M22_def]
-    exact Subgroup.closure_preimage_eq_top _
-  apply top_unique
-  rw [← hgen]
-  apply (Subgroup.closure_le N).mpr
-  rintro ⟨x, hx⟩ hx'
-  simp only [Set.mem_preimage, Subgroup.coe_subtype, Set.mem_insert_iff,
-    Set.mem_singleton_iff] at hx'
-  rcases hx' with rfl | rfl
-  exacts [ha, hb]
+  rw [eq_top_iff, ← Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M22_def,
+    Subgroup.closure_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨ha, hb⟩
 
 end M22
 

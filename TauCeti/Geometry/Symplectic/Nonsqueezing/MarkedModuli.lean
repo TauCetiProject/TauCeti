@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.ContinuousSMul
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
+public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Moduli
 public import TauCeti.Geometry.Symplectic.Nonsqueezing.ProductCurve
 public import TauCeti.Topology.ContinuousMap.UnparametrizedMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -24,7 +25,10 @@ unparametrized spheres `[u, z]` (`TauCeti.MarkedUnparametrizedMap`, the quotient
 nonconstant sphere and a point by the Möbius group `PSL(2, ℂ)`) represented by a smooth
 `J`-holomorphic sphere `u` whose sphere component has degree one. The defining conditions do not
 depend on the representative (`TauCeti.mk_mem_degreeOneMarkedSphereModuli_iff`): a Möbius
-reparametrization is a holomorphic diffeomorphism of degree one.
+reparametrization is a holomorphic diffeomorphism of degree one. On `S² × S²` the moduli space is
+the union of the one-marked moduli spaces `TauCeti.bidegreeMarkedSphereModuli J 1 n` of the
+bidegrees `(1, n)`
+(`TauCeti.degreeOneMarkedSphereModuli_eq_iUnion_bidegreeMarkedSphereModuli`).
 
 For the product `J = i × K` of the complex structure of the sphere and an `ω_T`-tame almost
 complex structure `K` on a torus `T`, such as the standard one, the class-`A` spheres are the
@@ -50,6 +54,8 @@ moduli space, which is not constructed here.
 
 * `TauCeti.mk_mem_degreeOneMarkedSphereModuli_iff`: membership of a class is a condition on any of
   its representatives.
+* `TauCeti.degreeOneMarkedSphereModuli_eq_iUnion_bidegreeMarkedSphereModuli`: on `S² × S²` the
+  moduli space is the union of the moduli spaces of the bidegrees `(1, n)`.
 * `TauCeti.degreeOneMarkedSphereModuli_prod_eq_range_horizontalLeaf`: for a product structure the
   moduli space consists of the marked horizontal leaves.
 * `TauCeti.isCompact_degreeOneMarkedSphereModuli_prod`: for a product structure the moduli space
@@ -97,37 +103,6 @@ def degreeOneMarkedSphereModuli
           (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (Prod.fst ∘ u) = 1}
 
-/-- Precomposing a smooth `J`-holomorphic sphere whose sphere component has degree one with a
-Möbius transformation gives another such sphere. -/
-private theorem comp_smul_of_degree_eq_one
-    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod I) (OnePoint ℂ × M)}
-    {u : OnePoint ℂ → OnePoint ℂ × M} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod I) ∞ u)
-    (hhol : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      J u)
-    (hdeg : degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        (Prod.fst ∘ u) = 1)
-    (g : PSL(2, ℂ)) :
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod I) ∞ (u ∘ (g • ·)) ∧
-      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
-        (u ∘ (g • ·)) ∧
-      degree ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-          (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-        (Prod.fst ∘ (u ∘ (g • ·))) = 1 := by
-  have hg : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (g • · : OnePoint ℂ → OnePoint ℂ) :=
-    contMDiff_const_smul g
-  have hfst : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (Prod.fst ∘ u) := contMDiff_fst.comp hu
-  refine ⟨hu.comp hg, hhol.comp (isPseudoholomorphic_ofComplexManifold_iff.2
-    ((contMDiff_const_smul (I := 𝓘(ℂ)) (n := ω) g).mdifferentiable (by simp))), ?_⟩
-  -- The degree is multiplicative, and the Möbius transformation has degree one.
-  rw [← comp_assoc, degree_comp _ _ _ hg hfst hg.continuous.isProperMap
-    hfst.continuous.isProperMap, hdeg,
-    ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_smul, mul_one]
-
 /-- **Membership in the moduli space is a condition on any representative.** The class of a marked
 sphere `(u, z)` lies in `degreeOneMarkedSphereModuli J` exactly when `u` itself is smooth,
 `J`-holomorphic and has sphere component of degree one. -/
@@ -144,13 +119,22 @@ theorem mk_mem_degreeOneMarkedSphereModuli_iff
         (Prod.fst ∘ u) = 1 := by
   refine ⟨?_, fun h ↦ ⟨u, z, rfl, h⟩⟩
   rintro ⟨v, w, hvw, hv, hhol, hdeg⟩
-  -- The representative `(v, w)` is `g • (u, z)`, so `u = v ∘ (g • ·)`.
-  obtain ⟨g, hg⟩ : (v, w) ∈ MulAction.orbit PSL(2, ℂ) (u, z) := Quotient.exact hvw
-  have hgu : g • u = v := congrArg Prod.fst hg
-  have hu : ⇑u = v ∘ (g • ·) := funext fun y ↦ by
-    rw [Function.comp_apply, ← hgu, NonconstantMap.smul_apply_smul]
-  rw [hu]
-  exact comp_smul_of_degree_eq_one hv hhol hdeg g
+  obtain ⟨g, hu⟩ := MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk hvw
+  rw [hu, ← comp_assoc,
+    ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul _
+      (contMDiff_fst.comp hv)]
+  exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp_smul g, hdeg⟩
+
+/-- **The moduli space of spheres whose first component has degree one** in `S² × S²` is the union
+of the moduli spaces of the bidegrees `(1, n)`. -/
+theorem degreeOneMarkedSphereModuli_eq_iUnion_bidegreeMarkedSphereModuli
+    {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)} :
+    degreeOneMarkedSphereModuli J = ⋃ n, bidegreeMarkedSphereModuli J 1 n := by
+  ext x
+  induction x using Quotient.inductionOn with | h x =>
+  obtain ⟨u, z⟩ := x
+  simp only [Set.mem_iUnion, mk_mem_degreeOneMarkedSphereModuli_iff,
+    mk_mem_bidegreeMarkedSphereModuli_iff, exists_and_left, exists_eq', and_true]
 
 end Moduli
 

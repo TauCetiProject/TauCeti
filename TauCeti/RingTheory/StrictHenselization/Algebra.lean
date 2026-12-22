@@ -35,8 +35,6 @@ universe u v w
 
 namespace TauCeti.StrictHenselization
 
-section Points
-
 variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- Forget the point but retain the étale algebra. -/
@@ -59,20 +57,16 @@ theorem pointCocone_pt : (pointCocone R Ω).pt = CommAlgCat.of R (ULift.{u} Ω) 
 theorem pointCocone_ι_app (B : Neighbourhood R Ω) : (pointCocone R Ω).ι.app B = B.obj.hom :=
   (rfl)
 
-end Points
-
-variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
-
 /-- The restriction of the pointed étale algebras to a small model of the neighbourhood category.
 Its colimit is identified with `algebra R Ω` by `algebraIsoColimitDiagram`. -/
 noncomputable abbrev diagram :
-    SmallModel (Neighbourhood R Ω) ⥤ CommAlgCat.{u} R :=
+    SmallModel (Neighbourhood R Ω) ⥤ CommAlgCat.{max u v} R :=
   SmallFilteredAlgebraColimit.diagram (algebraFunctor R Ω)
 
 /-- The colimit of pointed étale algebras. For a local base ring and a separable closure of its
 residue field as target, this is the strict henselization. -/
 @[stacks 04GQ "strict henselization, colimit form"]
-noncomputable def algebra : CommAlgCat.{u} R :=
+noncomputable def algebra : CommAlgCat.{max u v} R :=
   SmallFilteredAlgebraColimit.algebra (algebraFunctor R Ω)
 
 /-- The canonical map from a pointed étale algebra to the colimit. -/
@@ -189,6 +183,18 @@ theorem hom_ext {S : Type w} [Semiring S] [Algebra R S]
     (h : ∀ (B : Neighbourhood R Ω), f.comp (stage R Ω B) = g.comp (stage R Ω B)) :
     f = g :=
   SmallFilteredAlgebraColimit.hom_ext (algebraFunctor R Ω) h
+
+/-- The strict-henselization algebra is the chosen colimit of all its pointed
+étale neighbourhoods. -/
+theorem algebra_eq_colimit : algebra R Ω = colimit (algebraFunctor R Ω) :=
+  SmallFilteredAlgebraColimit.algebra_eq_colimit (algebraFunctor R Ω)
+
+/-- The colimit injection is the stage map under the chosen-colimit identification. -/
+@[reassoc]
+theorem colimit_ι_comp_eqToHom_algebra_eq_colimit (B : Neighbourhood R Ω) :
+    colimit.ι (algebraFunctor R Ω) B ≫ eqToHom (algebra_eq_colimit R Ω).symm =
+      CommAlgCat.ofHom (stage R Ω B) :=
+  SmallFilteredAlgebraColimit.colimit_ι_comp_eqToHom_algebra_eq_colimit (algebraFunctor R Ω) B
 
 /-- The pointings induce a map from the colimit to the chosen algebra. -/
 noncomputable def toTarget : algebra R Ω →ₐ[R] Ω :=

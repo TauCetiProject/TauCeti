@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.CovariancePseudoInverse
 public import TauCeti.LinearAlgebra.Matrix.Block
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 public import TauCeti.Analysis.Matrix.PosSemidef.Block
 
 /-!

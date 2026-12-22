@@ -163,7 +163,7 @@ theorem typeBSpinLieRep_lieSpan_range_simpleRootGenerator_le_lieAnnihilator
   let _ : LieModule K (LieAlgebra.Orthogonal.typeB (Fin (n + 1)) K)
       (ExteriorAlgebra K P.W) :=
     LieModule.compLieHom _ (P.typeBSpinLieRep b z hz)
-  refine TauCeti.lieSpan_le_lieAnnihilator K _ ?_
+  refine (TauCeti.lieSpan_le_lieAnnihilator_iff K _).mpr ?_
   rintro - ⟨i, rfl⟩
   simpa [LieRingModule.compLieHom_apply] using hv i
 

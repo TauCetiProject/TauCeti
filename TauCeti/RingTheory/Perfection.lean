@@ -22,6 +22,8 @@ terms is, since the inverses of its terms are again compatible.
 ## Main definitions
 
 * `PreTilt.equivPerfection`: the ring isomorphism `PreTilt O p ≃+* Perfection (ModP O p) p`.
+* `Perfection.powIndexEquiv`: resampling at multiples of a positive index identifies compatible
+  `p`-power systems with compatible `p^f`-power systems.
 
 ## Main results
 
@@ -36,7 +38,7 @@ terms is, since the inverses of its terms are again compatible.
   `φ` at the `p ^ n`-th roots of `x`.
 * `Perfection.coeff_eq_zero_iff`: in the perfection of a reduced ring of characteristic `p`, an
   element vanishes as soon as one of its coordinates does.
-* `ModP.mk_bijective`: in characteristic `p`, reduction `O → O ⧸ p` is bijective.
+* `ModP.mk_bijective`: if `p = 0` in `O`, reduction `O → O ⧸ p` is bijective.
 * `ModP.isReduced`: in characteristic `p`, `O ⧸ p` is reduced when `O` is.
 * `PreTilt.ext`, `PreTilt.coeff_equivPerfection`, `PreTilt.coeff_equivPerfection_symm`: coordinate
   extensionality and coordinate formulas for `PreTilt.equivPerfection`.
@@ -56,6 +58,48 @@ public section
 namespace Perfection
 
 variable {M : Type*} [CommMonoid M] {p : ℕ}
+
+/-- Restrict a compatible system of `p`-power roots to every `f`-th coordinate. For positive `f`,
+the omitted coordinates are recovered by taking powers of later coordinates. -/
+def powIndexEquiv {f : ℕ} (hf : f ≠ 0) : Perfection M p ≃* Perfection M (p ^ f) := by
+  have hidx (n : ℕ) : n * f = n + n * (f - 1) := by
+    calc
+      n * f = n * (1 + (f - 1)) := by rw [Nat.add_sub_cancel' (Nat.pos_of_ne_zero hf)]
+      _ = n + n * (f - 1) := by rw [Nat.mul_add, mul_one]
+  exact
+    { toFun := fun x ↦ ⟨fun n ↦ coeffMonoidHom M p (n * f) x, fun n ↦ by
+        simp only [Nat.add_mul, one_mul, coeffMonoidHom_pow_p_pow']⟩
+      invFun := fun y ↦ ⟨fun n ↦ coeffMonoidHom M (p ^ f) n y ^ p ^ (n * (f - 1)), fun n ↦ by
+        have h : (n + 1) * (f - 1) + 1 = f + n * (f - 1) := by
+          have hf' : f - 1 + 1 = f := Nat.sub_add_cancel (Nat.pos_of_ne_zero hf)
+          rw [Nat.add_mul, one_mul, add_assoc, hf', add_comm]
+        calc
+          (coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ ((n + 1) * (f - 1))) ^ p =
+              coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ (f + n * (f - 1)) := by
+            rw [← pow_mul, ← pow_succ, h]
+          _ = (coeffMonoidHom M (p ^ f) (n + 1) y ^ p ^ f) ^ p ^ (n * (f - 1)) := by
+            rw [← pow_mul, ← pow_add]
+          _ = _ := by rw [coeffMonoidHom_pow_p']⟩
+      left_inv := fun x ↦ extMonoid fun n ↦ by
+        simp only [coeffMonoidHom_mk, hidx, coeffMonoidHom_pow_p_pow']
+      right_inv := fun y ↦ extMonoid fun n ↦ by
+        have hexp : (n * f) * (f - 1) = f * (n * (f - 1)) := by ac_rfl
+        simp only [coeffMonoidHom_mk]
+        rw [hexp, pow_mul p f, hidx n, coeffMonoidHom_pow_p_pow']
+      map_mul' := fun x y ↦ extMonoid fun n ↦ map_mul (coeffMonoidHom M p (n * f)) x y }
+
+@[simp]
+theorem coeffMonoidHom_powIndexEquiv {f : ℕ} (hf : f ≠ 0) (x : Perfection M p) (n : ℕ) :
+    coeffMonoidHom M (p ^ f) n (powIndexEquiv hf x) = coeffMonoidHom M p (n * f) x :=
+  (rfl)
+
+/-- The inverse resampling map recovers each coordinate as a power of a retained coordinate. -/
+@[simp]
+theorem coeffMonoidHom_powIndexEquiv_symm {f : ℕ} (hf : f ≠ 0)
+    (x : Perfection M (p ^ f)) (n : ℕ) :
+    coeffMonoidHom M p n ((powIndexEquiv hf).symm x) =
+      coeffMonoidHom M (p ^ f) n x ^ p ^ (n * (f - 1)) :=
+  (rfl)
 
 /-- **If every element of `M` has a `p`-th root, every coordinate of `Perfection M p` is
 surjective.** -/
@@ -85,6 +129,7 @@ theorem coeffMonoidHom_eq_coeffMonoidHom_zero_of_isIdempotentElem {e : Perfectio
     · -- for `p = 0` every coordinate is `x ^ 0 = 1`
       rw [pow_zero, ← coeffMonoidHom_pow_p' e (n + 1), pow_zero]
     · exact ((he.map (coeffMonoidHom M p (n + 1))).pow_eq hp).symm
+
 /-- **An element of the perfection is a unit as soon as one of its coordinates is.** Every
 coordinate of `x` is a `p`-power root of its zeroth coordinate, hence a unit, and the inverses of
 the coordinates form a compatible system, which is the inverse of `x`. -/
@@ -146,18 +191,19 @@ end Perfection
 
 namespace ModP
 
-variable {O : Type*} [CommRing O] {p : ℕ} [CharP O p]
+variable {O : Type*} [CommRing O] {p : ℕ}
 
-/-- **In characteristic `p`, reduction modulo `p` is bijective**, since `p = 0` and so
-`O ⧸ p = O ⧸ ⊥`. -/
-theorem mk_bijective : Function.Bijective (Ideal.Quotient.mk (Ideal.span {(p : O)})) :=
-  (Ideal.Quotient.mk_bijective_iff_eq_bot _).mpr (by simp)
+/-- **If `p = 0` in `O`, reduction modulo `p` is bijective**, since then `O ⧸ p = O ⧸ ⊥`. This
+applies for instance in characteristic `p`, through `CharP.cast_eq_zero`. -/
+theorem mk_bijective (hp : (p : O) = 0) :
+    Function.Bijective (Ideal.Quotient.mk (Ideal.span {(p : O)})) :=
+  (Ideal.Quotient.mk_bijective_iff_eq_bot _).mpr (by simp [hp])
 
 /-- **In characteristic `p`, `O ⧸ p` is reduced when `O` is**, since reduction modulo `p` is an
 isomorphism `O ≃+* O ⧸ p`. -/
-instance isReduced [IsReduced O] : IsReduced (ModP O p) :=
+instance isReduced [CharP O p] [IsReduced O] : IsReduced (ModP O p) :=
   isReduced_of_injective
-    (RingEquiv.ofBijective _ mk_bijective).symm
+    (RingEquiv.ofBijective _ (mk_bijective (CharP.cast_eq_zero O p))).symm
     (RingEquiv.injective _)
 
 end ModP
@@ -210,6 +256,7 @@ theorem coeff_eq_coeff_zero_of_isIdempotentElem {e : PreTilt O p} (he : IsIdempo
     (n : ℕ) : coeff n e = coeff 0 e :=
   -- `PreTilt O p` is by definition `Perfection (ModP O p) p`, with `coeff` its coordinate maps
   Perfection.coeffMonoidHom_eq_coeffMonoidHom_zero_of_isIdempotentElem (M := ModP O p) he n
+
 /-- **An element of the tilt is a unit as soon as one of its coordinates in `O ⧸ p` is.** -/
 instance isLocalHom_coeff (n : ℕ) : IsLocalHom (coeff (O := O) (p := p) n) :=
   ⟨fun x hx ↦ (isUnit_map_iff equivPerfection x).mp <|
@@ -227,13 +274,9 @@ theorem pow_pow_of_succ_pow_eq {M : Type*} [Monoid M] {p : ℕ} {t : ℕ → M}
   | zero => simp
   | succ k ih => rw [← ih, ← add_assoc, ← ht (j + k), ← pow_mul, pow_succ']
 
-section CommMonoid
-
-variable {R : Type*} [CommMonoid R] {p : ℕ} {r : ℕ → R}
-
 /-- In a compatible root sequence, every later root divides every earlier root. -/
-theorem dvd_of_compatible_roots (hr : ∀ n, r (n + 1) ^ p = r n)
-    {m n : ℕ} (hmn : m ≤ n) : r n ∣ r m := by
+theorem dvd_of_compatible_roots {M : Type*} [Monoid M] {p : ℕ} {r : ℕ → M}
+    (hr : ∀ n, r (n + 1) ^ p = r n) {m n : ℕ} (hmn : m ≤ n) : r n ∣ r m := by
   by_cases hp : p = 0
   · have hone (n : ℕ) : r n = 1 := by
       simpa only [hp, pow_zero] using (hr n).symm
@@ -241,7 +284,5 @@ theorem dvd_of_compatible_roots (hr : ∀ n, r (n + 1) ^ p = r n)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
   rw [← pow_pow_of_succ_pow_eq hr m k]
   exact dvd_pow_self _ (pow_ne_zero k hp)
-
-end CommMonoid
 
 end TauCeti

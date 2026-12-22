@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 -- Identify the homogeneous components and their multiplication in the comparison proofs.
 import all TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 import all TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
@@ -31,7 +32,7 @@ multiplication, not just the underlying module. It is natural in `F` and compati
 restriction between affine opens. No finiteness, freeness or flatness is required.
 
 The construction combines `Scheme.Modules.symmetricPowerSectionsIso` with the internal
-grading of `TauCeti.SymmetricAlgebra.gradedAlgebra`.
+grading of `SymmetricAlgebra.gradedAlgebra`.
 
 Through this comparison, degree-one generation and finite-type generation over affine opens
 transfer from symmetric algebras of modules to `Sym F`: the graded symmetric algebra is generated
@@ -159,10 +160,7 @@ def gradedSymmetricAlgebraSectionsEquiv (hU : IsAffineOpen U) :
   (DirectSum.decomposeAlgEquiv
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
       ((Scheme.Modules.sectionsFunctor U).obj F.obj))).trans <|
-    AlgEquiv.ofLinearEquiv (sectionsLinearEquiv F hU)
-      (MulEquiv.map_one
-        { (sectionsLinearEquiv F hU).toEquiv with map_mul' := sectionsLinearEquiv_mul F hU })
-      (sectionsLinearEquiv_mul F hU)
+    AlgEquiv.ofLinearEquiv (sectionsLinearEquiv F hU) (sectionsLinearEquiv_mul F hU)
 
 /-- The affine comparison sends a homogeneous tensor of degree `n` to the corresponding section
 of the degree-`n` summand, via the canonical symmetric-power comparison. -/
@@ -213,6 +211,81 @@ lemma gradedSymmetricAlgebraSectionsEquiv_mem_grade_iff (hU : IsAffineOpen U) (n
   · intro ha
     rw [gradedSymmetricAlgebraSectionsEquiv_homogeneous F hU n ⟨a, ha⟩]
     exact CommMon.of_mem_gradedSectionsGrading _ n _
+
+/-- The affine symmetric-algebra comparison as a graded ring homomorphism. -/
+def gradedSymmetricAlgebraSectionsGradedHom (hU : IsAffineOpen U) :
+    TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+        ((Scheme.Modules.sectionsFunctor U).obj F.obj) →+*ᵍ
+      ((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U where
+  toRingHom := (gradedSymmetricAlgebraSectionsEquiv F hU).toRingHom
+  map_mem {n x} := (gradedSymmetricAlgebraSectionsEquiv_mem_grade_iff F hU n x).mpr
+
+/-- The inverse of the affine symmetric-algebra comparison as a graded ring homomorphism. -/
+def gradedSymmetricAlgebraSectionsGradedHomInv (hU : IsAffineOpen U) :
+    ((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U →+*ᵍ
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+        ((Scheme.Modules.sectionsFunctor U).obj F.obj) where
+  toRingHom := (gradedSymmetricAlgebraSectionsEquiv F hU).symm.toRingHom
+  map_mem {n x} hx := by
+    refine (gradedSymmetricAlgebraSectionsEquiv_mem_grade_iff F hU n _).mp ?_
+    exact ((gradedSymmetricAlgebraSectionsEquiv F hU).apply_symm_apply x).symm ▸ hx
+
+@[simp]
+lemma gradedSymmetricAlgebraSectionsGradedHom_apply (hU : IsAffineOpen U)
+    (x : SymmetricAlgebra Γ(X, U) ((Scheme.Modules.sectionsFunctor U).obj F.obj)) :
+    gradedSymmetricAlgebraSectionsGradedHom F hU x = gradedSymmetricAlgebraSectionsEquiv F hU x :=
+  (rfl)
+
+@[simp]
+lemma gradedSymmetricAlgebraSectionsGradedHomInv_apply (hU : IsAffineOpen U)
+    (x : ⨁ n, Γ(((gradedSymmetricAlgebra X).obj F).obj.X n, U)) :
+    gradedSymmetricAlgebraSectionsGradedHomInv F hU x =
+      (gradedSymmetricAlgebraSectionsEquiv F hU).symm x :=
+  (rfl)
+
+/-- The inverse graded sections comparison is a left inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse (hU : IsAffineOpen U) :
+    Function.LeftInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The inverse graded sections comparison is a right inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse (hU : IsAffineOpen U) :
+    Function.RightInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
+
+/-- The inverse graded sections comparison is surjective. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_surjective (hU : IsAffineOpen U) :
+    Function.Surjective (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective
+
+/-- The image of the source irrelevant ideal under the inverse graded sections comparison
+contains the target irrelevant ideal. -/
+theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv (hU : IsAffineOpen U) :
+    HomogeneousIdeal.irrelevant (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+      ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
+      (HomogeneousIdeal.irrelevant
+        (((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U)).map
+          (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (gradedSymmetricAlgebraSectionsGradedHomInv_surjective F hU)
+
+/-- The affine symmetric-algebra comparison preserves scalars on the degree-zero rings. -/
+@[simp]
+lemma gradedSymmetricAlgebraSectionsGradedHom_algebraMap (hU : IsAffineOpen U) (r : Γ(X, U)) :
+    (gradedSymmetricAlgebraSectionsGradedHom F hU).gradedZeroRingHom (algebraMap Γ(X, U)
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+          ((Scheme.Modules.sectionsFunctor U).obj F.obj) 0) r) =
+      algebraMap Γ(X, U) (((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U 0) r :=
+  Subtype.ext <| by
+    rw [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
+      SetLike.GradeZero.coe_algebraMap, gradedSymmetricAlgebraSectionsGradedHom_apply]
+    exact (gradedSymmetricAlgebraSectionsEquiv F hU).commutes r
 
 /-- Naturality of the degreewise affine comparisons. -/
 private lemma sectionsDegreeIso_naturality {G : QuasicoherentSheaf X} (φ : F ⟶ G)

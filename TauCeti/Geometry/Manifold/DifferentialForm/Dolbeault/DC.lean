@@ -55,7 +55,7 @@ theorem dC_apply (φ : SmoothForm I M F k) :
 theorem dC_apply_apply (f : SmoothForm I M F 0) (x : M) (v : TangentSpace I x) :
     (J.dC f).val x ![v] = -mvfderiv I (fun y ↦ f.val y 0) x (J x v) := by
   simp only [dC_apply, SmoothForm.smul_toRoughForm, AddSubgroupClass.coe_sub, Pi.smul_apply,
-    Pi.sub_apply, ContinuousAlternatingMap.coe_smul, ContinuousAlternatingMap.coe_sub,
+    Pi.sub_apply, FunLike.coe_smul, FunLike.coe_sub,
     J.del_apply_apply, J.delBar_apply_apply]
   match_scalars
   · ring

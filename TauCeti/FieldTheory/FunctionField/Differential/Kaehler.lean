@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.RingTheory.Kaehler.FormallyEtale
 public import TauCeti.RingTheory.Kaehler.Separable
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
+import TauCeti.FieldTheory.RatFunc.Kaehler
 
 /-!
 # One-dimensionality of the Kähler differentials of a function field
@@ -43,9 +44,10 @@ differentials are free of rank one on `d X`, and `F/k(x)` is separable, hence fo
 
 ## Main results
 
-* `TauCeti.kaehlerBasisRatFunc`: `d X` is a basis of `Ω[k(X)⁄k]`.
 * `TauCeti.finrank_kaehlerDifferential_eq_one_of_separating`: `dim_F Ω[F⁄k] = 1`.
 * `TauCeti.kaehlerBasisOfSeparating`: `d x` is a basis of `Ω[F⁄k]`.
+* `TauCeti.kaehlerBasisOfSeparating_coord_change`: changing from `d x` to `d y` multiplies
+  the coordinate of a differential by `dx/dy`.
 * `TauCeti.derivativeOfSeparating`: differentiation `y ↦ dy/dx` with respect to `x`, as a
   `k`-derivation of `F`, with `TauCeti.derivativeOfSeparating_smul_D` the identity
   `d y = (dy/dx) · dx` and `TauCeti.eq_derivativeOfSeparating` its uniqueness.
@@ -90,30 +92,7 @@ open Module Polynomial KaehlerDifferential
 
 open scoped IntermediateField nonZeroDivisors
 
-variable (k : Type*) [Field k]
-
-/-- `d X` is a basis of the module of Kähler differentials of the rational function field
-`k(X)` over `k`. -/
-def kaehlerBasisRatFunc : Basis Unit (RatFunc k) Ω[RatFunc k⁄k] :=
-  haveI : Algebra.FormallyEtale k[X] (RatFunc k) :=
-    Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc k) (k[X])⁰
-  kaehlerBasisOfFormallyEtale k k[X] (RatFunc k)
-    ((Basis.singleton Unit k[X]).map (KaehlerDifferential.polynomialEquiv k).symm)
-
-@[simp]
-theorem kaehlerBasisRatFunc_apply (i : Unit) :
-    kaehlerBasisRatFunc k i = D k (RatFunc k) RatFunc.X := by
-  have : Algebra.FormallyEtale k[X] (RatFunc k) :=
-    Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc k) (k[X])⁰
-  rw [kaehlerBasisRatFunc, kaehlerBasisOfFormallyEtale_apply]
-  simp [KaehlerDifferential.map_D, RatFunc.algebraMap_X]
-
-/-- The differential of the variable of a rational function field is nonzero. -/
-@[simp]
-theorem _root_.RatFunc.D_X_ne_zero : D k (RatFunc k) RatFunc.X ≠ 0 := by
-  simpa only [kaehlerBasisRatFunc_apply] using (kaehlerBasisRatFunc k).ne_zero ()
-
-variable {k} {F : Type*} [Field F] [Algebra k F] {x : F}
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] {x : F}
 
 /-- The differentials of `F` over `k` are free of rank one on `d x`, for `x` a separating
 element. This is the whole content of the file; the public statements below are read off it. -/
@@ -178,6 +157,21 @@ theorem derivativeOfSeparating_smul_D (y : F) :
 theorem kaehlerBasisOfSeparating_repr_D (y : F) :
     (kaehlerBasisOfSeparating hx).repr (D k F y) () = derivativeOfSeparating hx y := by
   simp [derivativeOfSeparating]
+
+/-- The coordinate of a differential in the basis `d y` is its coordinate in the basis
+`d x` times `dx/dy`. -/
+theorem kaehlerBasisOfSeparating_coord_change {y : F} [Algebra.IsSeparable k⟮y⟯ F]
+    (hy : Transcendental k y) (η : Ω[F⁄k]) :
+    (kaehlerBasisOfSeparating hy).coord () η =
+      (kaehlerBasisOfSeparating hx).coord () η * derivativeOfSeparating hy x := by
+  have hη : (kaehlerBasisOfSeparating hx).coord () η • D k F x = η := by
+    simpa only [Fintype.sum_unique, kaehlerBasisOfSeparating_apply, Basis.coord_apply] using
+      (kaehlerBasisOfSeparating hx).sum_repr η
+  calc
+    _ = (kaehlerBasisOfSeparating hy).coord ()
+        ((kaehlerBasisOfSeparating hx).coord () η • D k F x) := congrArg _ hη.symm
+    _ = _ := by
+      simp only [map_smul, Basis.coord_apply, kaehlerBasisOfSeparating_repr_D, smul_eq_mul]
 
 /-- `dy/dx` is the only scalar taking `d x` to `d y`. -/
 theorem eq_derivativeOfSeparating (y c : F) (hc : c • D k F x = D k F y) :

@@ -164,6 +164,20 @@ theorem StronglyContinuousSemigroup.generator_eq_of_tendsto
       exact hx⟩ = y :=
   tendsto_nhds_unique (S.generator_tendsto ⟨x, hx⟩) h
 
+/-- **The graph of the generator**: `(x, y)` lies in it iff the difference quotient
+`(S t x - x)/t` converges to `y` as `t → 0⁺` ([EN] Def. II.1.2). -/
+theorem StronglyContinuousSemigroup.mem_graph_generator_iff_tendsto
+    (S : StronglyContinuousSemigroup X) {x y : X} :
+    (x, y) ∈ S.generator.graph ↔ Filter.Tendsto
+      (fun t => (1 / t) • (S.realOperator t x - x)) (nhdsWithin 0 (Set.Ioi 0)) (nhds y) := by
+  rw [LinearPMap.mem_graph_iff]
+  constructor
+  · rintro ⟨z, rfl, rfl⟩
+    exact S.generator_tendsto ⟨z, by rw [← S.generator_domain]; exact z.property⟩
+  · intro h
+    have hx : x ∈ S.domain := (S.mem_domain_iff_tendsto x).2 ⟨y, h⟩
+    exact ⟨⟨x, by rw [S.generator_domain]; exact hx⟩, rfl, S.generator_eq_of_tendsto hx h⟩
+
 /-- If the generator difference quotient of every vector of `A.domain` converges to `A x`, then
 `A` is a restriction of the generator. -/
 theorem StronglyContinuousSemigroup.le_generator_of_forall_tendsto

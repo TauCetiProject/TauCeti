@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
+public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 
 /-!
@@ -21,6 +22,10 @@ disc automorphisms: the map sends `a` to `0`, its norm is the
 pseudo-hyperbolic expression from `z` to `a`, and the inverse is the factor with center
 `-a`.  The same map is also bundled as an equivalence and as a homeomorphism of the
 unit disc.
+
+Composed with the Moebius formula of a centre `a` with `‖a‖ ≤ 1`, a Hölder function with values in
+a closed disc of radius `R < 1` stays Hölder, with the same exponent
+(`TauCeti.holderOnWith_unitDiscMoebiusFormula_comp`): the formula is Lipschitz on that disc.
 -/
 
 public section
@@ -177,6 +182,19 @@ lemma lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one {a : ℂ} (ha : ‖a
       ≤ 1 * ‖s - t‖ / ((1 - R) * (1 - R)) := by gcongr
     _ = ((1 - R) * (1 - R))⁻¹ * ‖s - t‖ := by rw [one_mul, div_eq_inv_mul]
 
+/-- If `g` is `α`-Hölder with constant `C` on `s` and bounded there by `R < 1`, then for `‖a‖ ≤ 1`
+the map `x ↦ (g x - a) / (1 - conj a * g x)` is `α`-Hölder on `s`, with constant `(1 - R)⁻² C`:
+the Moebius formula is Lipschitz with constant `(1 - R)⁻²` on the closed disc of radius `R`. -/
+lemma holderOnWith_unitDiscMoebiusFormula_comp {X : Type*} [PseudoEMetricSpace X] {g : X → ℂ}
+    {C α : NNReal} {s : Set X} {a : ℂ} {R : ℝ} (hg : HolderOnWith C α g s) (hR : R < 1)
+    (ha : ‖a‖ ≤ 1) (hgR : ∀ x ∈ s, ‖g x‖ ≤ R) :
+    HolderOnWith (((1 - R) ^ 2)⁻¹.toNNReal * C) α
+      (fun x ↦ (g x - a) / (1 - (starRingEnd ℂ) a * g x)) s := by
+  have h := (holderOnWith_one.mpr (lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one ha
+    hR)).comp hg fun x hx ↦ mem_closedBall_zero_iff.mpr (hgR x hx)
+  rw [NNReal.coe_one, NNReal.rpow_one, one_mul] at h
+  exact h
+
 /-- The scalar formula of the unit-disc Moebius factor is holomorphic on the unit disc. -/
 lemma differentiableOn_unitDiscMoebiusFormula (a : Complex.UnitDisc) :
     DifferentiableOn ℂ
@@ -184,7 +202,9 @@ lemma differentiableOn_unitDiscMoebiusFormula (a : Complex.UnitDisc) :
       (ball (0 : ℂ) 1) :=
   differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one a.norm_lt_one
 
-private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply_scalar {a z : ℂ}
+/-- The scalar Moebius formula centred at `-a` inverts the one centred at `a` at every point `z`
+where the denominators `1 - conj a * z` and `1 - conj a * a` do not vanish. -/
+lemma unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula {a z : ℂ}
     (hden : 1 - (starRingEnd ℂ) a * z ≠ 0)
     (hnorm : 1 - (starRingEnd ℂ) a * a ≠ 0) :
     (((z - a) / (1 - (starRingEnd ℂ) a * z) + a) /
@@ -202,6 +222,21 @@ private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply_scalar {a z : ℂ}
   field_simp [hden_comm, hnorm_comm]
   ring_nf
 
+/-- For the scalar Moebius formula `φ(x) = (x - c) / (1 - conj c * x)`, the defect
+`1 - φ(x) * conj (φ(y))` equals `(1 - c * conj c) * (1 - x * conj y)` divided by
+`(1 - conj c * x) * conj (1 - conj c * y)`, where these denominators do not vanish. -/
+lemma one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula {c x y : ℂ}
+    (hx : 1 - (starRingEnd ℂ) c * x ≠ 0) (hy : 1 - (starRingEnd ℂ) c * y ≠ 0) :
+    1 - (x - c) / (1 - (starRingEnd ℂ) c * x) *
+        (starRingEnd ℂ) ((y - c) / (1 - (starRingEnd ℂ) c * y)) =
+      (1 - c * (starRingEnd ℂ) c) * (1 - x * (starRingEnd ℂ) y) /
+        ((1 - (starRingEnd ℂ) c * x) * (starRingEnd ℂ) (1 - (starRingEnd ℂ) c * y)) := by
+  have hy' : (starRingEnd ℂ) (1 - (starRingEnd ℂ) c * y) ≠ 0 := (map_ne_zero _).mpr hy
+  simp only [map_div₀, map_sub, map_mul, map_one, Complex.conj_conj] at hy' ⊢
+  have hx' : 1 - x * (starRingEnd ℂ) c ≠ 0 := by rwa [mul_comm]
+  field_simp
+  ring
+
 private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply (a z : Complex.UnitDisc) :
     unitDiscMoebius (-a) (unitDiscMoebius a z) = z := by
   ext
@@ -213,7 +248,7 @@ private lemma unitDiscMoebius_neg_apply_unitDiscMoebius_apply (a z : Complex.Uni
     one_sub_conj_mul_ne_zero_unitDisc a a
   simp only [coe_unitDiscMoebius, Complex.UnitDisc.coe_neg, map_neg]
   simpa [sub_neg_eq_add] using
-    unitDiscMoebius_neg_apply_unitDiscMoebius_apply_scalar hden₁ hnorm
+    unitDiscMoebiusFormula_neg_apply_unitDiscMoebiusFormula hden₁ hnorm
 
 /-- The inverse of the unit-disc Moebius factor centered at `a` is the factor centered at `-a`. -/
 @[simp]

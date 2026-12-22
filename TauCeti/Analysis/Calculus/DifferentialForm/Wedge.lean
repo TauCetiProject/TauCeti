@@ -283,7 +283,7 @@ theorem extDerivWithin_pairedWedge (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (hs
     rw [fderivWithin_pairedWedge_apply (μ := fun _ ↦ μ) hs
       (differentiableWithinAt_const μ) hφ hψ w]
     simp
-  rw [extDerivWithin, hderiv, alternatizeUncurryFin_add, ContinuousAlternatingMap.add_apply,
+  rw [extDerivWithin, hderiv, alternatizeUncurryFin_add, add_apply,
     alternatizeUncurryFin_pairedWedgeCLM_flip_comp_apply,
     alternatizeUncurryFin_pairedWedgeCLM_comp_apply, extDerivWithin, extDerivWithin]
 

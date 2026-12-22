@@ -138,8 +138,8 @@ theorem circleCoord_zero_sq_add_circleCoord_one_sq :
     circleCoord A 0 ^ 2 + circleCoord A 1 ^ 2 = 1 := by
   ext x
   induction x using QuotientAddGroup.induction_on with | H t => ?_
-  simpa only [map_add, map_pow, map_one, ContinuousMap.add_apply, ContinuousMap.pow_apply,
-    ContinuousMap.one_apply, circleCoord_zero_apply_mk, circleCoord_one_apply_mk] using
+  simpa only [map_add, map_pow, map_one, add_apply, pow_apply,
+    one_apply, circleCoord_zero_apply_mk, circleCoord_one_apply_mk] using
     congrArg (algebraMap ℝ A) (cos_sq_add_sin_sq (2 * π * t))
 
 variable (A) in
@@ -295,7 +295,7 @@ instance : Module.Finite C(AddCircle (1 : ℝ), A) (mobiusSections A) :=
 instance : Module.Projective C(AddCircle (1 : ℝ), A) (mobiusSections A) :=
   .of_split ((mobiusSectionsProdEquiv A).toLinearMap ∘ₗ LinearMap.inl _ _ _)
     (LinearMap.fst _ _ _ ∘ₗ (mobiusSectionsProdEquiv A).symm.toLinearMap) <|
-      LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearMap.ext fun _ ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.inl_apply, LinearEquiv.symm_apply_apply, LinearMap.fst_apply, LinearMap.id_apply]
 
 /-! ### The Möbius module as the image of an idempotent -/
@@ -465,7 +465,8 @@ private theorem apply_section (a : mobiusSections ℝ) :
     LinearMap.inl 𝓒 _ _ ∘ₗ LinearMap.fst 𝓒 _ _ ∘ₗ (mobiusSectionsProdEquiv ℝ).symm.toLinearMap
   have h : φ (a, 0) = L a := by simp [L]
   rw [h, LinearMap.pi_apply_eq_sum_univ L]
-  simp only [L, sectionImage, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.fst_apply,
+  simp only [L, sectionImage, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.fst_apply,
     LinearMap.inl_apply]
 
 private theorem apply_free (r : Fin N → 𝓒) : φ (0, r) = ∑ l, r l • freeImage φ l := by
@@ -482,12 +483,12 @@ private theorem coframeMatrix_mul_frameMatrix (t : ℝ) :
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
   obtain ⟨ha₀, ha₁⟩ := apply_eq_mobiusSectionCoeff_mul a.property t
   simp only [hk, hs, apply_section, apply_free, Fin.sum_univ_two] at h
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, ContinuousMap.add_apply,
-    ContinuousMap.mul_apply, ContinuousMap.coe_sum, ContinuousMap.coe_mul, Pi.mul_apply,
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, add_apply,
+    mul_apply, FunLike.coe_sum, FunLike.coe_mul, Pi.mul_apply,
     Pi.single_apply, coframeMatrix, frameMatrix, Matrix.mul_apply, of_apply, hk, Fin.sum_univ_succ,
     Fin.cases_zero, Fin.cases_succ, Matrix.one_apply] at h ⊢
-  rw [ha₀, ha₁, apply_ite (fun f : 𝓒 ↦ f t), ContinuousMap.one_apply,
-    ContinuousMap.zero_apply] at h
+  rw [ha₀, ha₁, apply_ite (fun f : 𝓒 ↦ f t), one_apply,
+    zero_apply] at h
   simp only [mul_comm (freeImage φ _ j _)]
   linear_combination h
 

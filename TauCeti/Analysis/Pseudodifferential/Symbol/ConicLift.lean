@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.ExternalProduct
 public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Quantization
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
 /-!
 # Lifting a symbol to a product, cut off near an axis
@@ -37,6 +40,11 @@ The cutoff changes `p(P x, P ξ)` only where `‖ξ‖ > R` and `‖P ξ‖ < ε
 `O(ε ^ m ⟨ξ⟩ ^ m)`, uniformly in `ε` and `R`
 (`TauCeti.Symbol.exists_norm_mixedDeriv_sub_conicLift_le`). No frequency derivatives of the
 difference are controlled, and none are claimed: the difference is not a symbol uniformly in `ε`.
+These position bounds are what the weighted Fourier–Schur estimate needs, so after localization by
+a compactly supported cutoff `ψ` the two quantizations are `O(ε ^ m)` apart as operators
+`H^s → H^{s - m}`, for every real `s`
+(`TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`);
+for `m = 1` this is the bound `C ε` from `H¹` to `L²`.
 
 The full symbols of the external product of two elliptic operators on the factors of a product
 have entries of the form `p(P x, P ξ)`, singular along an axis; their lifts are symbols of order
@@ -44,8 +52,11 @@ have entries of the form `p(P x, P ξ)`, singular along an axis; their lifts are
 of a classical symbol is classical (`TauCeti.ClassicalSymbol.conicLift`, in
 `TauCeti.Analysis.Pseudodifferential.Symbol.Classical.ConicLift`), and its homogeneous terms are
 the homogeneous counterpart of the construction, `TauCeti.HomogeneousSymbol.conicLift`, with the
-same `P`, `χ` and `ε`. The product-specific variant `TauCeti.HomogeneousSymbol.conicCutoffFst`
-uses the ratio `‖ξ‖² / (‖ξ‖² + ‖η‖²)` instead.
+same `P`, `χ` and `ε`. The product-specific variants `TauCeti.HomogeneousSymbol.smallConeCutoffFst`
+and `TauCeti.HomogeneousSymbol.smallConeCutoffSnd`, combined in
+`TauCeti.HomogeneousSymbol.smallConeExternalProduct`, use the same `χ` and `ε` with the ratio
+`‖ξ‖² / (ρ² ε²)`, where `ρ² = ‖ξ‖² + ‖η‖²`; `TauCeti.HomogeneousSymbol.conicCutoffFst` is their
+`ε = 1` case.
 
 ## Main declarations
 
@@ -62,6 +73,11 @@ uses the ratio `‖ξ‖² / (‖ξ‖² + ‖η‖²)` instead.
   frequencies (`TauCeti.Symbol.coefficient_conicLift_eventuallyEq_zero`).
 * `TauCeti.Symbol.exists_norm_mixedDeriv_sub_conicLift_le`: the bound `C ε ^ m ⟨ξ⟩ ^ m` on the
   position derivatives of `p(P x, P ξ) - c(ξ) p(P x, P ξ)`, uniform in `ε` and `R ≥ max 1 ε⁻¹`.
+* `TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`:
+  the bound `‖ψ (Op(p ∘ P) u - Op(c p) u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`, with the same
+  uniformity.
+* `Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le`:
+  the same bound after an input cutoff `θ`, for `Op(p ∘ P) (θ u) - Op(c p) (θ u)`.
 
 ## References
 
@@ -272,7 +288,7 @@ theorem exists_norm_iteratedFDeriv_conicLiftCutoff_le (hε : ε ≠ 0) (hR : 1 �
     have hzero : q =ᶠ[𝓝 ξ] fun _ ↦ 0 := by
       filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hξ)] with η hη
       simp [hq_def, φ.apply_inv_smul_eq_zero hR0 hη.le]
-    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, norm_zero]
     positivity
   · exact hC ξ hξ
 
@@ -522,6 +538,126 @@ theorem exists_norm_mixedDeriv_sub_conicLift_le (hm : 0 ≤ m) (p : Symbol n V W
         gcongr
         exact one_add_norm_sq_rpow_le_of_sq_lt P hm hε hεξ hPξ
     _ = D * 2 ^ (m / 2) * ε ^ m * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by ring
+
+/-! ### The Sobolev estimate of the cutoff error -/
+
+section Sobolev
+
+open MeasureTheory FourierTransform
+open scoped SchwartzMap
+
+/-- For `m ≥ 0` the slices `ξ ↦ p(P x, P ξ)` of the uncut lift are bounded by `C ⟨ξ⟩ ^ m`. -/
+theorem exists_norm_coefficient_comp_prodMap_le (hm : 0 ≤ m) (p : Symbol n V W m)
+    (x : CoordinateSpace N) :
+    ∃ C, 0 ≤ C ∧ ∀ ξ, ‖p.coefficient (P x, P ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
+  obtain ⟨D, hD0, hD⟩ :=
+    exists_bound_mixedDeriv_comp_prodMap_of_isCompact P p isCompact_singleton [] []
+  refine ⟨D * (1 + ‖P‖ ^ 2) ^ (m / 2), by positivity, fun ξ ↦ ?_⟩
+  calc ‖p.coefficient (P x, P ξ)‖ ≤ D * (1 + ‖P ξ‖ ^ 2) ^ (m / 2) := by
+        simpa using hD x rfl ξ
+    _ ≤ D * ((1 + ‖P‖ ^ 2) ^ (m / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) := by
+        gcongr
+        exact one_add_norm_sq_rpow_le_mul_of_norm_le_mul hm (P.le_opNorm ξ)
+    _ = D * (1 + ‖P‖ ^ 2) ^ (m / 2) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by rw [mul_assoc]
+
+/-- **The Sobolev estimate of the cutoff error.** Let `p` be a symbol of order `m ≥ 0` on `ℝⁿ`,
+`P : ℝᴺ → ℝⁿ` linear and `ψ` a smooth compactly supported function on `ℝᴺ`. For every real `s`
+there is a constant `C` such that
+
+`‖ψ (Op(p ∘ P) u - Op(c p) u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+
+for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff `φ`, and all
+`ε > 0` and `R ≥ max 1 ε⁻¹`, where `p ∘ P` is the uncut lift `(x, ξ) ↦ p(P x, P ξ)` and `c p` is
+the lift `TauCeti.Symbol.conicLift` cut off near the axis `P ξ = 0`. The Sobolev norms are the
+weighted `L²` norms of the Fourier transforms. So, after localization in the position, the
+quantizations of the cut-off and the uncut lift are `O(ε ^ m)` apart in the operator norm
+`H^s → H^{s - m}`. For `m > 0` the first converges to the second as `ε → 0`, at the rate `ε ^ m`;
+for `m = 1` and `s = 1` this is the bound `C ε` from `H¹` to `L²`. -/
+theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le (hm : 0 ≤ m)
+    (p : Symbol n V W m) {ψ : CoordinateSpace N → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hψc : HasCompactSupport ψ) (s : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
+      (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R → ∀ u : 𝓢(CoordinateSpace N, V),
+        eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
+            𝓕 (fun x ↦ ψ x • (quantizeSchwartzValue (p.coefficient ∘ P.prodMap P) u x -
+              quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient u x)) ξ)
+            2 volume ≤
+          ENNReal.ofReal (C * ε ^ m) *
+            eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+  -- The position derivatives of the cutoff error are `O(ε ^ m ⟨ξ⟩ ^ m)`, and the weighted
+  -- Fourier–Schur estimate needs no frequency derivatives, which are not bounded uniformly in `ε`.
+  choose D _ hD using fun α : List (Fin N) ↦
+    exists_norm_mixedDeriv_sub_conicLift_le P hm p (hψc : IsCompact (tsupport ψ)) α
+  obtain ⟨C, hC, hFS⟩ :=
+    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_le_of_norm_mixedDeriv_le
+      (V := V) (W := W) hψ hψc m s D
+  refine ⟨C, hC, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
+  set g : CoordinateSpace N × CoordinateSpace N → V →L[ℂ] W := fun q ↦
+    p.coefficient (P q.1, P q.2) - (p.conicLift P χ φ hε.ne' hR₁).coefficient q
+  have hg : ContDiff ℝ ∞ g := (p.contDiff_coefficient.comp (P.prodMap P).contDiff).sub
+    (p.conicLift P χ φ hε.ne' hR₁).contDiff_coefficient
+  -- The difference of the two quantizations is the quantization of the cutoff error.
+  have hOp (x : CoordinateSpace N) :
+      quantizeSchwartzValue (p.coefficient ∘ P.prodMap P) u x -
+        quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient u x =
+      quantizeSchwartzValue g u x := by
+    obtain ⟨C₁, -, hC₁⟩ := exists_norm_coefficient_comp_prodMap_le P hm p x
+    obtain ⟨C₂, -, hC₂⟩ := (p.conicLift P χ φ hε.ne' hR₁).exists_bound_coefficient_slice x
+    exact (quantizeSchwartzValue_sub_left (a := p.coefficient ∘ P.prodMap P)
+      (p.contDiff_coefficient.continuous.comp
+        ((P.prodMap P).continuous.comp (Continuous.prodMk_right x))).aestronglyMeasurable hC₁
+      ((p.conicLift P χ φ hε.ne' hR₁).continuous_coefficient_slice x).aestronglyMeasurable hC₂
+      u).symm
+  simp_rw [hOp]
+  exact hFS g (ε ^ m) hg (by positivity) (fun α x hx ξ ↦ hD α χ φ hε hR₁ hR x hx ξ) u
+
+/-- **The cutoff error with an input cutoff.** Under the hypotheses of
+`TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`, and for a
+second smooth compactly supported function `θ` on `ℝᴺ`, there is for every real `s` a constant
+`C` such that
+
+`‖ψ (Op(p ∘ P) (θ u) - Op(c p) (θ u))‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+
+for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff `φ`, and all
+`ε > 0` and `R ≥ max 1 ε⁻¹`. Multiplication by the Schwartz function `θ` is bounded on `H^s`
+(`SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le`), so the input cutoff costs only a
+constant. Cutting off the input as well as the output localizes both quantizations in the position,
+as in a chart. -/
+theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le
+    (hm : 0 ≤ m) (p : Symbol n V W m) {ψ θ : CoordinateSpace N → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hθ : ContDiff ℝ ∞ θ)
+    (hθc : HasCompactSupport θ) (s : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
+      (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R → ∀ u : 𝓢(CoordinateSpace N, V),
+        eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
+            𝓕 (fun x ↦ ψ x • (quantizeSchwartzValue (p.coefficient ∘ P.prodMap P)
+                (SchwartzMap.smulLeftCLM V θ u) x -
+              quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient
+                (SchwartzMap.smulLeftCLM V θ u) x)) ξ) 2 volume ≤
+          ENNReal.ofReal (C * ε ^ m) *
+            eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+  obtain ⟨C₁, hC₁, h₁⟩ :=
+    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le P hm p hψ hψc s
+  -- Multiplication by `θ`, a Schwartz function, is bounded on `H^s`.
+  let θ' : 𝓢(CoordinateSpace N, ℂ) :=
+    (hθc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hθ)
+  set C₂ := 2 ^ (|s| / 2) * ∫ ζ, (1 + ‖ζ‖ ^ 2) ^ (|s| / 2) * ‖𝓕 θ' ζ‖
+  have hC₂ : 0 ≤ C₂ := mul_nonneg (by positivity) (integral_nonneg fun ζ ↦ by positivity)
+  have h₂ (u : 𝓢(CoordinateSpace N, V)) :
+      eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+          𝓕 (SchwartzMap.smulLeftCLM V θ u) ξ) 2 volume ≤
+        ENNReal.ofReal C₂ *
+          eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+    have hθ' : ⇑θ' = fun x ↦ (θ x : ℂ) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+    rw [← SchwartzMap.smulLeftCLM_ofReal ℂ (hθc.hasTemperateGrowth hθ)]
+    simp_rw [RCLike.ofReal_eq_complex_ofReal, ← hθ']
+    exact SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le s θ' u
+  refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
+  calc _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * _ := h₁ χ φ hε hR₁ hR _
+    _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * (ENNReal.ofReal C₂ * _) := mul_le_mul_right (h₂ u) _
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_right_comm]
+
+end Sobolev
 
 end Symbol
 

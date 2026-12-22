@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.CategoryTheory.Quotient
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 public import TauCeti.Topology.Category.BasedTopologicalSpace
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
 public import TauCeti.Topology.Homotopy.Homotopic.Rel

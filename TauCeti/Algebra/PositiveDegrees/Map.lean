@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Order.PartialSups
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 /-!
 # Maps of positive degree data
@@ -22,7 +23,8 @@ order to the underlying maps. We construct maps from arbitrary cutoff bounds,
 linear degree bounds and injectivity on the allowed monoid.
 In the last case, the modulus is the maximum source degree over the inverse
 image of a target cutoff. In particular, changing the positive degree function
-on a fixed monoid admits cutoff bounds in both directions.
+on a fixed monoid admits cutoff bounds in both directions, and so does an additive
+isomorphism carrying one allowed monoid onto the other.
 
 Adapted from `Mei/Algebra/PositiveDegrees/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -71,6 +73,11 @@ theorem map_add (T : PositiveDegreeMap d e) (a b : N) :
 /-- The image of the source positive monoid lies in the target positive monoid. -/
 theorem map_monoid_le (T : PositiveDegreeMap d e) : d.monoid.map T.toAddMonoidHom ≤ e.monoid :=
   AddSubmonoid.map_le_iff_le_comap.mpr fun _ => T.map_mem
+
+/-- The additive map of a positive degree map sends the source positive monoid into the target
+positive monoid. -/
+theorem mapsTo (T : PositiveDegreeMap d e) : Set.MapsTo T.toAddMonoidHom d.monoid e.monoid :=
+  fun _ => T.map_mem
 
 /-- A positive degree map is determined by its additive map and its cutoff modulus. -/
 @[ext]
@@ -144,6 +151,21 @@ theorem comp_id (T : PositiveDegreeMap d e) : T.comp (id d) = T := by
 theorem comp_assoc (V : PositiveDegreeMap f g) (U : PositiveDegreeMap e f)
     (T : PositiveDegreeMap d e) : (V.comp U).comp T = V.comp (U.comp T) := by
   ext <;> rfl
+
+/-- The cutoff modulus as an order homomorphism: the reindexing of truncation towers along
+which a positive degree map induces maps of their inverse limits. -/
+@[expose] def modulusHom (T : PositiveDegreeMap d e) : ℕ →o ℕ :=
+  ⟨T.modulus, T.monotone_modulus⟩
+
+@[simp]
+theorem coe_modulusHom (T : PositiveDegreeMap d e) : ⇑T.modulusHom = T.modulus := (rfl)
+
+@[simp]
+theorem id_modulusHom : (id d).modulusHom = OrderHom.id := (rfl)
+
+@[simp]
+theorem comp_modulusHom (U : PositiveDegreeMap e f) (T : PositiveDegreeMap d e) :
+    (U.comp T).modulusHom = T.modulusHom.comp U.modulusHom := (rfl)
 
 /-- Replace the cutoff modulus by any larger monotone modulus. -/
 def enlarge (T : PositiveDegreeMap d e) (μ : ℕ → ℕ) (hμ : Monotone μ)
@@ -302,6 +324,24 @@ theorem changeDegree_apply (d e : PositiveDegrees N) (hP) (n : N) :
 theorem changeDegree_modulus_le_iff (d e : PositiveDegrees N) (hP) (k l : ℕ) :
     (changeDegree d e hP).modulus k ≤ l ↔
       ∀ n ∈ d.monoid, e.degree n ≤ k → d.degree n ≤ l :=
+  ofInjectiveOn_modulus_le_iff _ _ _ _ _
+
+/-- An additive isomorphism carrying the source allowed monoid into the target allowed monoid
+is a positive degree map. Its modulus is the maximum source degree over each inverse target
+cutoff, as for `ofInjectiveOn`. When the isomorphism carries one allowed monoid onto the other,
+`ofAddEquiv T.symm` gives the positive degree map in the reverse direction. -/
+noncomputable def ofAddEquiv (T : N ≃+ M) (hT : d.monoid.map T ≤ e.monoid) :
+    PositiveDegreeMap d e :=
+  ofInjectiveOn T (fun _ hn => hT (AddSubmonoid.mem_map_of_mem T hn)) T.injective.injOn
+
+@[simp]
+theorem ofAddEquiv_apply (T : N ≃+ M) (hT) (n : N) :
+    ofAddEquiv (d := d) (e := e) T hT n = T n := (rfl)
+
+/-- The modulus of an isomorphism is the maximum source degree at bounded target degree. -/
+theorem ofAddEquiv_modulus_le_iff (T : N ≃+ M) (hT) (k l : ℕ) :
+    (ofAddEquiv (d := d) (e := e) T hT).modulus k ≤ l ↔
+      ∀ n ∈ d.monoid, e.degree (T n) ≤ k → d.degree n ≤ l :=
   ofInjectiveOn_modulus_le_iff _ _ _ _ _
 
 end PositiveDegreeMap

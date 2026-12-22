@@ -66,7 +66,7 @@ theorem hankel_apply (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
 theorem inner_negativeHardyBasis_hankel_hardyBasis
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (i j : ℕ) :
     ⟪negativeHardyBasis i, hankel a (hardyBasis j)⟫_ℂ =
-      fourierCoeff a (-(i : ℤ) - 1 - j) := by
+      AddCircle.fourierCoeff a (-(i : ℤ) - 1 - j) := by
   simp only [hankel_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     coe_hardyBasis, Lp.multiplicationOperator_apply]
   rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left, coe_negativeHardyBasis,
@@ -140,7 +140,7 @@ theorem toeplitz_comp_sub_toeplitz
 
 /-- A Hankel operator vanishes exactly when its symbol has no negative Fourier coefficients. -/
 theorem hankel_eq_zero_iff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    hankel a = 0 ↔ ∀ n : ℤ, n < 0 → fourierCoeff a n = 0 := by
+    hankel a = 0 ↔ ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff a n = 0 := by
   constructor
   · intro ha n hn
     have hzero := congrArg (fun H => H (hardyBasis 0)) ha
@@ -170,7 +170,7 @@ theorem hankel_eq_zero_iff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
 /-- Toeplitz multiplication is exact when the right symbol has no negative Fourier modes. -/
 theorem toeplitz_comp_of_analytic
     (a b : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
-    (hb : ∀ n : ℤ, n < 0 → fourierCoeff b n = 0) :
+    (hb : ∀ n : ℤ, n < 0 → AddCircle.fourierCoeff b n = 0) :
     toeplitz a ∘L toeplitz b =
       toeplitz (a * b) := by
   have h := toeplitz_comp_sub_toeplitz a b
@@ -184,7 +184,7 @@ when the left symbol is coanalytic. -/
 theorem toeplitz_comp_of_coanalytic
     (a b : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (ha : ∀ n : ℤ, n < 0 →
-      fourierCoeff (star a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n = 0) :
+      AddCircle.fourierCoeff (star a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) n = 0) :
     toeplitz a ∘L toeplitz b =
       toeplitz (a * b) := by
   have h := toeplitz_comp_sub_toeplitz a b

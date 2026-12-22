@@ -40,9 +40,11 @@ separately continuous. Each operation is functorial on morphisms and isomorphism
 (the dual contravariantly), compatibly with inverses of isomorphisms, and the sum and the twist
 commute with transport. The direct sum comes with its inclusions, projections, the pairing of
 two morphisms into it and the copairing of two morphisms out of it, and twisting by characters
-is an action of the character group. For finite-dimensional `V` the double dual is isomorphic
-to the parameter through the canonical evaluation map
-(`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
+is an action of the character group. These statements allow parameters on spaces in different
+universes; `TauCeti.RepresentationTheory.WeilDeligne.Category.Operations` repackages them in the
+category of parameters as a binary biproduct and a twist auto-equivalence.
+For finite-dimensional `V` the double dual is isomorphic to the parameter through the canonical
+evaluation map (`TauCeti.WeilDeligneParameter.dualDualIso`), so double duality recovers `N`.
 
 ## References
 
@@ -170,6 +172,12 @@ theorem Hom.fst_apply (x : V × V') : Hom.fst D D' x = x.1 :=
 theorem Hom.snd_apply (x : V × V') : Hom.snd D D' x = x.2 :=
   (rfl)
 
+/-- The projections of a direct sum of parameters followed by the inclusions sum to the
+identity. -/
+theorem Hom.inl_comp_fst_add_inr_comp_snd :
+    (Hom.inl D D').comp (Hom.fst D D') + (Hom.inr D D').comp (Hom.snd D D') = Hom.id (D.prod D') :=
+  Hom.ext (LinearMap.ext fun x ↦ by simp)
+
 @[simp]
 theorem Hom.prod_apply (f : Hom D₃ D₁) (g : Hom D₃ D₁') (x : V₃) : f.prod g x = (f x, g x) :=
   (rfl)
@@ -218,6 +226,18 @@ summands. -/
 theorem Hom.coprod_unique (h : Hom (D₁.prod D₁') D₃) :
     (h.comp (Hom.inl D₁ D₁')).coprod (h.comp (Hom.inr D₁ D₁')) = h :=
   Hom.ext (LinearMap.ext fun x ↦ by simp [← map_add])
+
+/-- Precomposing a pairing precomposes both components. -/
+theorem Hom.prod_comp {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₃ D₁) (g : Hom D₃ D₁') (h : Hom D₄ D₃) :
+    (f.prod g).comp h = (f.comp h).prod (g.comp h) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
+
+/-- Postcomposing a copairing postcomposes both components. -/
+theorem Hom.comp_coprod {V₄ : Type*} [AddCommGroup V₄] [Module E V₄]
+    {D₄ : WeilDeligneParameter E W V₄ deg q} (f : Hom D₁ D₃) (g : Hom D₁' D₃) (h : Hom D₃ D₄) :
+    h.comp (f.coprod g) = (h.comp f).coprod (h.comp g) :=
+  Hom.ext (LinearMap.ext fun _ ↦ by simp)
 
 /-- The direct sum of two isomorphisms of parameters. -/
 def Iso.prodCongr (f : Iso D₁ D₂) (g : Iso D₁' D₂') : Iso (D₁.prod D₁') (D₂.prod D₂') :=
@@ -388,12 +408,30 @@ theorem twist_twist (ψ : W →* Eˣ) (hψ : IsOpen (ψ.ker : Set W)) :
       D.twist (ψ * χ) (Subgroup.isOpen_mono (ψ.ker_inf_ker_le_ker_mul χ) (hψ.inter hχ)) := by
   ext w v <;> simp [Representation.charTwist_charTwist]
 
+/-- The twist depends only on the character, not on the proof that its kernel is open. -/
+theorem twist_congr {ψ : W →* Eˣ} (h : χ = ψ) (hψ : IsOpen (ψ.ker : Set W)) :
+    D.twist χ hχ = D.twist ψ hψ := by
+  subst h
+  rfl
+
+/-- Twisting by `χ` and then by `χ⁻¹` recovers the parameter. Its priority is high so that simp
+uses it before `twist_twist`, after which `twist_one` cannot fire on `χ⁻¹ * χ`. -/
+@[simp high]
+theorem twist_twist_inv (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ hχ).twist χ⁻¹ hχ' = D := by
+  rw [twist_twist, twist_congr (h := inv_mul_cancel χ) (hψ := by simp), twist_one]
+
+/-- Twisting by `χ⁻¹` and then by `χ` recovers the parameter (high priority, as for
+`twist_twist_inv`). -/
+@[simp high]
+theorem twist_inv_twist (hχ' : IsOpen ((χ⁻¹).ker : Set W)) : (D.twist χ⁻¹ hχ').twist χ hχ = D := by
+  rw [twist_twist, twist_congr (h := mul_inv_cancel χ) (hψ := by simp), twist_one]
+
 /-- The twist of a morphism of parameters by a common character. -/
 def Hom.twist (f : Hom D₁ D₂) : Hom (D₁.twist χ hχ) (D₂.twist χ hχ) where
   toLinearMap := f.toLinearMap
   isIntertwining' w := LinearMap.ext fun v ↦ by
     simp [f.map_r_apply]
-  comp_N := f.comp_N
+  comp_N := by simpa only [twist_N] using f.comp_N
 
 @[simp]
 theorem Hom.twist_apply (f : Hom D₁ D₂) (v : V₁) : f.twist χ hχ v = f v :=

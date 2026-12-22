@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import TauCeti.Geometry.Symplectic.Floer.Graph.Manifold
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -113,8 +113,8 @@ theorem floerGraphPrimitive_apply (Ks Kt : C^(⊤ : ℕ∞)⟮𝓘(ℝ, ℝ × �
     (c : ℝ) (p : (ℝ × ℝ) × M) (ζ : TangentSpace (𝓘(ℝ, ℝ × ℝ).prod I) p) :
     (floerGraphPrimitive Ks Kt c).val p ![ζ] = Ks p * ζ.1.1 + (Kt p + c * p.1.1) * ζ.1.2 := by
   simp only [floerGraphPrimitive, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
-    Pi.smul_apply, coe_funSMulₗ, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mextDerivₗ_zero_apply, ofFunction_apply_zero]
+    Pi.smul_apply, coe_funSMulₗ, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul, mextDerivₗ_zero_apply, ofFunction_apply_zero]
   rw [mvfderiv_coordS, mvfderiv_coordT]
   simp only [coordS, ContMDiffMap.coeFn_mk]
   ring
@@ -150,8 +150,8 @@ theorem mextDerivₗ_floerGraphPrimitive_apply
         c * (ζ.1.1 * ζ'.1.2 - ζ.1.2 * ζ'.1.1) := by
   -- `simp` matches the Leibniz lemma in `λ_c` only once its manifold is fixed to `(ℝ × ℝ) × M`.
   simp only [floerGraphPrimitive, map_add, map_smul, Submodule.coe_add, Submodule.coe_smul,
-    Pi.add_apply, Pi.smul_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    Pi.add_apply, Pi.smul_apply, _root_.add_apply,
+    _root_.smul_apply, smul_eq_mul,
     mextDerivₗ_funSMulₗ_mextDerivₗ_ofFunction_apply (I := 𝓘(ℝ, ℝ × ℝ).prod I) (M := (ℝ × ℝ) × M),
     mvfderiv_coordS, mvfderiv_coordT]
   ring

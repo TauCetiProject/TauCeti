@@ -28,7 +28,7 @@ Every cell `j` of a summand `X i`, including its base cell, gives the cell
 `TauCeti.WedgeSum.inclCell x i j` of the wedge sum, whose open and closed cells are the images of
 those of `j`. These cells make each summand a subcomplex (`TauCeti.WedgeSum.summandSubcomplex`).
 
-The summands are closed in the wedge sum (`TauCeti.WedgeSum.isClosedEmbedding_incl`), so the
+The summands are closed in the wedge sum (`TauCeti.WedgeSum.isClosedEmbedding_incl_iff`), so the
 characteristic maps of the summand cells, followed by the inclusions, keep their continuity
 properties. The weak topology of the wedge sum is its quotient topology, in which a set is closed
 as soon as its trace on every summand is (`TauCeti.WedgeSum.isClosed_iff`).
@@ -89,12 +89,13 @@ variable [∀ i, T2Space (X i)] {x : ∀ i, X i}
 /-- The CW structure of a summand, carried to its image in the wedge sum. -/
 private abbrev summandCW (x : ∀ i, X i) (i : ι) :
     RelCWComplex (incl x i '' univ) (incl x i '' ∅) :=
-  (isClosedEmbedding_incl (fun _ => isClosed_singleton) i).relCWComplex rfl rfl
+  ((isClosedEmbedding_incl_iff i).2 fun _ _ => isClosed_singleton).relCWComplex rfl rfl
 
 /-- A cell of a summand, as a cell of its image in the wedge sum. -/
 private def summandCell (x : ∀ i, X i) (i : ι) {n : ℕ} (j : cell (univ : Set (X i)) n) :
     @cell _ _ _ _ (summandCW x i) n :=
-  ((isClosedEmbedding_incl (fun _ => isClosed_singleton) i).relCWComplexCellEquiv rfl rfl n).symm j
+  (((isClosedEmbedding_incl_iff i).2 fun _ _ => isClosed_singleton).relCWComplexCellEquiv
+    rfl rfl n).symm j
 
 /-- The characteristic map of a cell of the wedge sum. -/
 private def cellMap (x : ∀ i, X i) : ∀ {n : ℕ}, Cell x n → PartialEquiv (Fin n → ℝ) (WedgeSum x)

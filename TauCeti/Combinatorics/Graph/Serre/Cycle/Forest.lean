@@ -205,9 +205,7 @@ theorem card_connectedComponent_supportGraph_of_forall_src_eq_tgt
     (h : ∀ e ∈ O, Γ.src e = Γ.tgt e) :
     Nat.card (Γ.supportGraph O).ConnectedComponent = Nat.card Γ.V := by
   rw [(Γ.supportGraph_eq_bot_iff O).mpr h]
-  exact (Nat.card_congr (Equiv.ofBijective _ ⟨fun _ _ hab =>
-    SimpleGraph.reachable_bot.mp (SimpleGraph.ConnectedComponent.exact hab),
-    Quot.mk_surjective⟩)).symm
+  exact SimpleGraph.natCard_connectedComponent_bot
 
 /-! ### Reachability in the simple support -/
 

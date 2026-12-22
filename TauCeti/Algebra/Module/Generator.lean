@@ -323,7 +323,7 @@ commutative base ring `K` acting on `M` compatibly with `R`. -/
 noncomputable def algEquivEndEndOfIsGenerator (K : Type*) [CommSemiring K] [Algebra K R]
     [Module K M] [IsScalarTower K R M] [IsGenerator R M] :
     R ≃ₐ[K] Module.End (Module.End R M) M :=
-  AlgEquiv.ofRingEquiv (f := ringEquivEndEndOfIsGenerator R M) fun k ↦ by
+  AlgEquiv.ofCommutes (e := ringEquivEndEndOfIsGenerator R M) fun k ↦ by
     ext m
     rw [ringEquivEndEndOfIsGenerator_apply, algebraMap_smul, Module.algebraMap_end_apply]
 

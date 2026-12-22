@@ -226,16 +226,15 @@ noncomputable def fiberHomotopyEquivMappingPathBetween (A B : Set K) :
 @[simp]
 theorem fiberHomotopyEquivMappingPathBetween_toFun (A B : Set K) :
     (fiberHomotopyEquivMappingPathBetween A B).toFun =
-      ((MappingPathBetween.homeomorphUnitPathsBetween A B).symm :
-        C(unitPathsBetween A B, MappingPathBetween A B)).comp (toUnitPathBetween A B) := by
+      (MappingPathBetween.homeomorphUnitPathsBetween A B).symm.toContinuousMap.comp
+        (toUnitPathBetween A B) := by
   simp [fiberHomotopyEquivMappingPathBetween]
 
 @[simp]
 theorem fiberHomotopyEquivMappingPathBetween_invFun (A B : Set K) :
     (fiberHomotopyEquivMappingPathBetween A B).invFun =
       (ofUnitPathBetween A B).comp
-        (MappingPathBetween.homeomorphUnitPathsBetween A B :
-          C(MappingPathBetween A B, unitPathsBetween A B)) := by
+        (MappingPathBetween.homeomorphUnitPathsBetween A B).toContinuousMap := by
   simp [fiberHomotopyEquivMappingPathBetween]
 
 end MoorePath

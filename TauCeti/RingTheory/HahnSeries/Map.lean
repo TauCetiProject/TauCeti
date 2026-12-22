@@ -52,6 +52,9 @@ constructions on Laurent series are natural.
   flat `R → S` this describes `R⟦Γ⟧` inside `S⟦Γ⟧` by the two maps to `(S ⊗[R] S)⟦Γ⟧`.
 * `HahnSeries.coeff_mem_of_coeff_pow_mem`: if a prime ideal contains every coefficient of `yⁿ`,
   then it contains every coefficient of `y`, by reduction modulo the prime ideal.
+* `HahnSeries.orderTop_le_orderTop_map` and `HahnSeries.orderTop_le_orderTop_mapRingHom`:
+  when the exponents are linearly ordered, a coefficient map preserving zero cannot decrease
+  the order.
 * `HahnSeries.support_map_eq`, `HahnSeries.orderTop_map_eq`, `HahnSeries.order_map_eq`: a
   coefficient map sending only `0` to `0` preserves the support and the order; the
   `_of_injective` versions, also for `mapRingHom` and `mapAlgHom`, are the simp lemmas for
@@ -104,6 +107,14 @@ theorem support_map_eq (x : R⟦Γ⟧) {g : F} (hg : ∀ r, g r = 0 → r = 0) :
 theorem support_map_of_injective (x : R⟦Γ⟧) {g : F} (hg : Function.Injective g) :
     (x.map g).support = x.support :=
   support_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
+
+/-- Applying a zero-preserving map to the coefficients cannot decrease the order.
+The order can increase if the leading coefficient maps to zero. -/
+theorem orderTop_le_orderTop_map {Γ : Type*} [LinearOrder Γ] (x : R⟦Γ⟧) (g : F) :
+    x.orderTop ≤ (x.map g).orderTop := by
+  apply le_orderTop_iff_forall.mpr
+  intro i hi
+  simp [coeff_eq_zero_of_lt_orderTop hi]
 
 /-- A coefficient map that sends only `0` to `0` preserves `orderTop`. -/
 theorem orderTop_map_eq (x : R⟦Γ⟧) {g : F} (hg : ∀ r, g r = 0 → r = 0) :
@@ -197,6 +208,13 @@ theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :
 theorem support_mapRingHom_of_injective (x : R⟦Γ⟧) {f : R →+* S} (hf : Function.Injective f) :
     (mapRingHom f x).support = x.support :=
   support_map_of_injective x hf
+
+/-- A change of coefficient ring cannot decrease the order of a Hahn series. -/
+theorem orderTop_le_orderTop_mapRingHom {Γ : Type*} [LinearOrder Γ] [AddCommMonoid Γ]
+    [IsOrderedCancelAddMonoid Γ] (x : R⟦Γ⟧) (f : R →+* S) :
+    x.orderTop ≤ (mapRingHom f x).orderTop := by
+  rw [mapRingHom_apply]
+  exact orderTop_le_orderTop_map x f
 
 @[simp]
 theorem orderTop_mapRingHom_of_injective (x : R⟦Γ⟧) {f : R →+* S} (hf : Function.Injective f) :
@@ -363,9 +381,7 @@ noncomputable def piAlgEquiv : (∀ i, A i)⟦Γ⟧ ≃ₐ[R] ∀ i, (A i)⟦Γ�
   right_inv _ := rfl
   map_mul' x y := funext fun i ↦ map_mul (mapRingHom (Pi.evalRingHom A i)) x y
   map_add' x y := funext fun i ↦ map_add (mapRingHom (Pi.evalRingHom A i)) x y
-  commutes' r := funext fun i ↦ by
-    rw [algebraMap_apply, Pi.algebraMap_apply, algebraMap_apply]
-    exact map_C _ (Pi.evalRingHom A i)
+  map_smul' r x := funext fun i ↦ by ext g; simp
 
 @[simp]
 theorem piAlgEquiv_apply (x : (∀ i, A i)⟦Γ⟧) (i : ι) :
@@ -378,7 +394,7 @@ theorem coeff_piAlgEquiv_apply (x : (∀ i, A i)⟦Γ⟧) (i : ι) (g : Γ) :
 
 @[simp]
 theorem coeff_piAlgEquiv_symm_apply (y : ∀ i, (A i)⟦Γ⟧) (g : Γ) (i : ι) :
-    ((piAlgEquiv R).symm y).coeff g i = (y i).coeff g :=
+    ((piAlgEquiv R (A := A)).symm y).coeff g i = (y i).coeff g :=
   (rfl)
 
 end Pi

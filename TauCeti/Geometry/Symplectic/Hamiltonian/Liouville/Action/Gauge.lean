@@ -26,8 +26,13 @@ the choice of the section, which contributes the second ambiguity, the **angle g
 `(θ, I) ↦ (θ + ∂S/∂I, I)` for a function `S` of the actions alone.
 
 This file takes a second section through the same orbits as `s` in the form `h • s` for a given
-differentiable map `h : (ι → ℝ) → (ι → ℝ)`; constructing such a lift `h` from an arbitrary second
-section is not done here. Moving `s` by `h` changes `s^* σ` by `∑ᵢ dhᵢ ∧ dcᵢ`
+differentiable map `h : (ι → ℝ) → (ι → ℝ)`. This loses nothing in the following situation: `M`
+has dimension `2 |ι|`, `s` is smooth over a simply connected open set `U` of values, and a
+continuous, injectively parametrized family of lattices over `U` is exactly the group of periods of
+`s c` at each `c`. Then every `Cⁿ` section through the same orbits is `h • s` for a `Cⁿ` map `h`
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_contDiffOn_hamiltonianFlowAction_section_eq`, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.SectionLift`). Moving `s` by `h` changes
+`s^* σ` by `∑ᵢ dhᵢ ∧ dcᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`). So for an
 isotropic `s`, the moved section is isotropic exactly when the one-form `∑ᵢ hᵢ dcᵢ` is closed
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero_iff`). On

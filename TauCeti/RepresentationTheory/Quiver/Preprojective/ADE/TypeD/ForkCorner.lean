@@ -10,11 +10,12 @@ public import TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeD.Normal
 /-!
 # Reduced spanning words at the type-`D` fork
 
-For the signless preprojective algebra of the Bourbaki-labelled `Dₙ` diagram, let `c = n - 3`
-be the fork vertex and let `x, y` be its two leaf backtracks. The corner `e_c Π e_c` is spanned
-by its unit, the two alternating words of each length `1, …, c`, and just one alternating word
-of length `c + 1`. Here length counts backtracks, not arrows. The two longest words sum to
-zero, because `(x + y)^(c + 1) = 0`. Thus there are `2 n - 4` spanning indices.
+For the signless preprojective algebra of the `Dₙ` diagram numbered as in `CartanMatrix.D`, let
+`2` be the fork vertex, put `c = n - 3`, and let `x, y` be the two leaf backtracks at the fork. The
+corner `e_2 Π e_2` is spanned by its unit, the two alternating words of each length `1, …, c`,
+and just one alternating word of length `c + 1`. Here length counts backtracks, not arrows. The
+two longest words sum to zero, because `(x + y)^(c + 1) = 0`. Thus there are `2 n - 4` spanning
+indices.
 
 These are the fork-corner coordinates for the Frobenius pairing. This file proves spanning and
 the resulting dimension upper bound. Linear independence over a field is proved in
@@ -46,13 +47,13 @@ local notation "π" => signlessPreprojectiveMk k (DoubledQuiver DG)
 local notation "c" => n - 3
 local notation "e" => fun a : Fin (DynkinType.D n).rank => π (vertexIdempotent k (vertex DG a))
 
-/-- The fork vertex of the Bourbaki-labelled `Dₙ` diagram. -/
+/-- The fork vertex of the `Dₙ` diagram, numbered as in `CartanMatrix.D`. -/
 def preprojectiveDForkVertex (n : ℕ) (hn : 3 ≤ n) : Fin (DynkinType.D n).rank :=
-  ⟨n - 3, by rw [DynkinType.rank_D]; omega⟩
+  ⟨2, by rw [DynkinType.rank_D]; omega⟩
 
 @[simp]
 theorem preprojectiveDForkVertex_val (hn : 3 ≤ n) :
-    (preprojectiveDForkVertex n hn).val = n - 3 := (rfl)
+    (preprojectiveDForkVertex n hn).val = 2 := (rfl)
 
 /-- The reduced family of fork-corner words: the empty word, two alternating words for each
 backtrack length `1, …, n - 3`, and one word of length `n - 2`. Over a field they are linearly

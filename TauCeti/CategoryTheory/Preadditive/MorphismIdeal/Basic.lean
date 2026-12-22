@@ -235,6 +235,11 @@ abbrev Quotient : Type u :=
 abbrev quotientFunctor : C ⥤ I.Quotient :=
   CategoryTheory.Quotient.functor I.rel
 
+/-- The representative of the class of an object is the object itself. -/
+@[simp]
+theorem as_quotientFunctor_obj (X : C) : (I.quotientFunctor.obj X).as = X :=
+  (rfl)
+
 /-- Every object of the quotient category is the class of its representative. -/
 theorem quotientFunctor_obj_as (X : I.Quotient) : I.quotientFunctor.obj X.as = X :=
   (rfl)

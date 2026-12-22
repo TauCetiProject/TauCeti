@@ -126,6 +126,23 @@ theorem IsMetricCompatible.inner_curvatureTensor_swap_pairs
   dsimp only [R] at h₁ h₂ h₃ h₄ ⊢
   linarith
 
+/-- Contracting curvature with a symmetric bilinear form leaves a symmetric two-tensor. -/
+theorem IsMetricCompatible.sum_mul_inner_curvatureTensor_comm
+    (hcov : CovariantDerivative.IsMetricCompatible (V := (TangentSpace I : M → Type _)) cov)
+    (ht : cov.torsion = 0) (x : M) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ)
+    (hB : ∀ p q, B p q = B q p) (u v : TangentSpace I x) :
+    (∑ i, ∑ j, B (b i) (b j) * inner ℝ (cov.curvatureTensor x u (b i) (b j)) v) =
+      ∑ i, ∑ j, B (b i) (b j) * inner ℝ (cov.curvatureTensor x v (b i) (b j)) u := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hB (b j) (b i), hcov.inner_curvatureTensor_swap_pairs ht,
+    cov.curvatureTensor_antisymm x (b i) v]
+  simp only [LinearMap.neg_apply, inner_neg_left]
+  rw [hcov.inner_curvatureTensor_eq_neg]
+  simp only [neg_neg, real_inner_comm]
+
 end Riemannian
 
 end CovariantDerivative

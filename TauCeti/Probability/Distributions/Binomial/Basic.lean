@@ -10,7 +10,9 @@ public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -35,8 +37,20 @@ characterization of Mathlib's binomial measure.  The native law remains
   functions;
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
+* `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
+  give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
+  and of `Bin(n, p)` with weight `1 - p`;
 * `TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli` identifies a finite sum of independent
   Bernoulli variables with a binomial law.
+* `TauCeti.Probability.map_sum_range_infinitePi_bernoulliMeasure` gives the law `Bin(n, p)` of the
+  sum of the first `n` coordinates of the product of countably many Bernoulli laws.
+* `ProbabilityTheory.HasLaw.pgf_binomial` computes the probability-generating function of a
+  natural-valued binomial random variable;
+* `ProbabilityTheory.HasLaw.integral_sq_map_cast_binomial` gives the second raw moment;
+* `ProbabilityTheory.HasLaw.integrableExpSet_map_cast_binomial` gives the exact exponential
+  domain;
+* `ProbabilityTheory.HasLaw.mgf_map_cast_binomial` and
+  `ProbabilityTheory.HasLaw.cgf_map_cast_binomial` compute the real exponential transforms.
 
 ## References
 
@@ -143,6 +157,23 @@ theorem binomial_conv_binomial (n m : ℕ) (p : unitInterval) :
   rw [← Nat.coe_castAddMonoidHom, Measure.map_conv_addMonoidHom _ (by fun_prop)]
   exact map_cast_binomial_conv_real n m p
 
+open unitInterval in
+/-- **Pascal's rule** for the binomial law: `Bin(n + 1, p)` is the mixture of the law of
+`1 + B` with weight `p` and of the law of `B` with weight `1 - p`, for `B ~ Bin(n, p)`. -/
+theorem binomial_add_one (n : ℕ) (p : unitInterval) :
+    Bin(n + 1, p) = toNNReal p • Bin(n, p).map (· + 1) + toNNReal (σ p) • Bin(n, p) := by
+  rw [← binomial_conv_binomial n 1 p, binomial_one_eq_bernoulliMeasure, bernoulliMeasure_def,
+    Measure.conv_add]
+  simp only [ENNReal.smul_def, Measure.conv_smul_right, Measure.conv_dirac, add_zero,
+    Measure.map_id']
+
+/-- **Pascal's rule** for the mass of a set `s` under the binomial law. -/
+theorem binomial_add_one_real_apply (n : ℕ) (p : unitInterval) (s : Set ℕ) :
+    Bin(n + 1, p).real s =
+      p * Bin(n, p).real ((· + 1) ⁻¹' s) + (1 - p) * Bin(n, p).real s := by
+  rw [binomial_add_one, measureReal_add_apply]
+  simp [measureReal_nnreal_smul_apply, map_measureReal_apply, Measurable.of_discrete]
+
 /-- A finite sum of independent Bernoulli variables with common success probability `p` has the
 native binomial law, with as many trials as the index type has elements. -/
 theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterval} {X : ι → Ω → ℕ}
@@ -191,6 +222,18 @@ theorem iIndepFun.hasLaw_sum_bernoulli {ι : Type*} [Fintype ι] {p : unitInterv
   rw [hcomp]
   exact hsumCast
 
+/-- On the product of countably many Bernoulli laws `Ber(p)` on `ℕ`, the sum of the first `n`
+coordinates has the binomial law `Bin(n, p)`. -/
+theorem map_sum_range_infinitePi_bernoulliMeasure (p : unitInterval) (n : ℕ) :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)).map
+      (fun ω ↦ ∑ i ∈ Finset.range n, ω i) = Bin(n, p) := by
+  have hindep : iIndepFun (fun (i : Fin n) (ω : ℕ → ℕ) ↦ ω i)
+      (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) :=
+    (iIndepFun_infinitePi (X := fun _ b ↦ b) fun _ ↦ measurable_id).precomp Fin.val_injective
+  have hlaw := iIndepFun.hasLaw_sum_bernoulli hindep fun i ↦
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
+  simpa only [Fintype.card_fin, Fin.sum_univ_eq_sum_range] using hlaw.map_eq
+
 /-! ### Variance -/
 
 /-- The variance of the real-valued binomial measure itself. -/
@@ -237,3 +280,53 @@ theorem integral_sq_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The probability-generating function of a natural-valued binomial random variable. -/
+theorem pgf_binomial {X : Ω → ℕ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(n, p) P) (t : ℝ) :
+    pgf X P t = (1 - (p : ℝ) + (p : ℝ) * t) ^ n :=
+  (TauCeti.Probability.HasLaw.pgf_eq hX t).trans
+    (TauCeti.Probability.pgf_binomial n p t)
+
+/-- Every real exponential moment of a real-valued binomial random variable is integrable. -/
+theorem integrable_exp_mul_map_cast_binomial {X : Ω → ℝ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(ℝ, n, p) P) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
+  simpa only [Function.comp_def] using
+    hX.integrable_fun_comp (integrable_map_cast_binomial fun x : ℝ ↦ Real.exp (t * x))
+
+/-- The exact exponential-integrability domain of a real-valued binomial random variable is all
+of `ℝ`. -/
+theorem integrableExpSet_map_cast_binomial {X : Ω → ℝ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(ℝ, n, p) P) : integrableExpSet X P = Set.univ := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true] using
+    hX.integrable_exp_mul_map_cast_binomial t
+
+/-- The second raw moment of a real-valued binomial random variable. -/
+theorem integral_sq_map_cast_binomial {X : Ω → ℝ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(ℝ, n, p) P) :
+    ∫ ω, X ω ^ 2 ∂P = (p : ℝ) * (1 - p) * n + ((p : ℝ) * n) ^ 2 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_id_map_cast_binomial]
+
+/-- The moment-generating function of a real-valued binomial random variable. -/
+theorem mgf_map_cast_binomial {X : Ω → ℝ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(ℝ, n, p) P) (t : ℝ) :
+    mgf X P t = (1 - (p : ℝ) + (p : ℝ) * Real.exp t) ^ n := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+  exact TauCeti.Probability.mgf_id_map_cast_binomial n p t
+
+/-- The cumulant-generating function of a real-valued binomial random variable. -/
+theorem cgf_map_cast_binomial {X : Ω → ℝ} {n : ℕ} {p : unitInterval}
+    (hX : HasLaw X Bin(ℝ, n, p) P) (t : ℝ) :
+    cgf X P t = Real.log ((1 - (p : ℝ) + (p : ℝ) * Real.exp t) ^ n) := by
+  rw [cgf, hX.mgf_map_cast_binomial]
+
+end ProbabilityTheory.HasLaw

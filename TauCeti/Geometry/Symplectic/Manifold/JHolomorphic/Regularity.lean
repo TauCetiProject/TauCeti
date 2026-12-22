@@ -29,9 +29,13 @@ regularity (`TauCeti.IsWeakPseudoholomorphicOn.contMDiffOn`), then composing bac
 
 * `TauCeti.IsPseudoholomorphicOn.contMDiffOn`, `TauCeti.IsPseudoholomorphic.contMDiff`: a `C¹`
   pseudoholomorphic map from an open subset (or all) of an almost complex surface `(M, j)` into a
-  finite-dimensional smooth almost complex manifold without boundary is smooth.
+  finite-dimensional smooth almost complex manifold without boundary is smooth. In particular it
+  is `C²` (`TauCeti.IsPseudoholomorphic.contMDiff_two`).
 * `TauCeti.IsPseudoholomorphicOn.contDiffOn`, `TauCeti.IsPseudoholomorphic.contDiff`: the planar
   specializations for maps `ℂ → V` into a finite-dimensional real normed space `V`.
+* `TauCeti.contMDiffOn_of_mfderiv_stdComplexLineImag_eq`,
+  `TauCeti.contMDiff_of_mfderiv_stdComplexLineImag_eq`: the same for a map of the plane `ℝ × ℝ`
+  solving `∂ₜu = J(u) ∂ₛu`, the form in which bubbles of Floer solutions arise.
 
 ## References
 
@@ -97,6 +101,21 @@ theorem IsPseudoholomorphic.contMDiff
   contMDiffOn_univ.1 <|
     (h.isPseudoholomorphicOn univ).contMDiffOn isOpen_univ hu.contMDiffOn
 
+/-- A global `C¹` pseudoholomorphic curve from an almost complex surface is `C²`. This is the
+form of `TauCeti.IsPseudoholomorphic.contMDiff` used by constructions that require `C²`
+regularity. -/
+theorem IsPseudoholomorphic.contMDiff_two
+    {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℝ, ℂ) ∞ M]
+    {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M}
+    {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+    [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' ∞ M']
+    {J : SmoothAlmostComplexStructure I' M'}
+    {u : M → M'}
+    (h : IsPseudoholomorphic j J u) (hu : ContMDiff 𝓘(ℝ, ℂ) I' 1 u) :
+    ContMDiff 𝓘(ℝ, ℂ) I' 2 u :=
+  (h.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
+
 section Planar
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -123,5 +142,50 @@ theorem IsPseudoholomorphic.contDiff [FiniteDimensional ℝ V]
   contMDiff_iff_contDiff.1 (h.contMDiff (contMDiff_iff_contDiff.2 hu))
 
 end Planar
+
+section RealPlane
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- **`C¹` pseudoholomorphic maps of the plane are smooth.** Let `J₀` be a smooth almost complex
+structure on `M`. A map `u : ℝ × ℝ → M` of class `C¹` on an open set `U` which solves the
+Cauchy–Riemann equation `∂ₜu = J₀(u) ∂ₛu` on `U` is smooth on `U`. This is
+`TauCeti.IsPseudoholomorphicOn.contMDiffOn` for the Riemann surface `ℂ`, read in the real
+coordinates `Complex.equivRealProdCLM`. -/
+theorem contMDiffOn_of_mfderiv_stdComplexLineImag_eq {J₀ : SmoothAlmostComplexStructure I M}
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hCR : ∀ z ∈ U, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag =
+      J₀ (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ∞ u U := by
+  set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
+  have he : MapsTo e (e ⁻¹' U) U := fun _ hz ↦ hz
+  -- Read `u` on the Riemann surface `ℂ`, where it is pseudoholomorphic.
+  have hhol : IsPseudoholomorphicOn (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ) J₀
+      (u ∘ e) (e ⁻¹' U) := by
+    refine isPseudoholomorphicOn_iff.2 fun z hz ↦ ?_
+    have hdiff : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (e z) :=
+      ((hu _ hz).contMDiffAt (hU.mem_nhds hz)).mdifferentiableAt one_ne_zero
+    have hez := isPseudoholomorphic_iff.1 isPseudoholomorphic_equivRealProdCLM z
+    exact (((isPseudoholomorphicAt_stdComplexLine_iff J₀ u (e z)).2
+      ⟨_, hdiff.hasMFDerivAt, hCR _ hz⟩).comp hez).isPseudoholomorphicWithinAt
+  have hsmooth := hhol.contMDiffOn (hU.preimage e.continuous)
+    (hu.comp e.contDiff.contMDiff.contMDiffOn he)
+  exact (hsmooth.comp e.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ by simpa using hy).congr
+    fun y _ ↦ by simp
+
+/-- **`C¹` pseudoholomorphic planes are smooth.** Let `J₀` be a smooth almost complex structure
+on `M`. A `C¹` map `u : ℝ × ℝ → M` solving the Cauchy–Riemann equation `∂ₜu = J₀(u) ∂ₛu` is
+smooth. -/
+theorem contMDiff_of_mfderiv_stdComplexLineImag_eq {J₀ : SmoothAlmostComplexStructure I M}
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hCR : ∀ z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag =
+      J₀ (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u :=
+  contMDiffOn_univ.1 <|
+    contMDiffOn_of_mfderiv_stdComplexLineImag_eq isOpen_univ hu.contMDiffOn fun z _ ↦ hCR z
+
+end RealPlane
 
 end TauCeti

@@ -195,6 +195,13 @@ theorem singularValueMeasure_mul_unitary (A : Matrix m n 𝕜) (U : unitaryGroup
     (A * (U : Matrix n n 𝕜)).singularValueMeasure = A.singularValueMeasure := by
   simp only [singularValueMeasure_def, singularValues_toEuclideanLin_mul_unitary]
 
+/-- A square matrix and its conjugate transpose have the same singular-value measure. -/
+@[simp]
+theorem singularValueMeasure_conjTranspose (A : Matrix n n 𝕜) :
+    Aᴴ.singularValueMeasure = A.singularValueMeasure := by
+  simp only [singularValueMeasure_def, toEuclideanLin_conjTranspose_eq_adjoint,
+    LinearMap.singularValues_adjoint]
+
 /-- For a `K`-Lipschitz test, the squared change in its singular-value statistic is at most
 `K ^ 2 * ‖A - B‖ ^ 2 / card n`, with the Frobenius norm and domain-size normalization. -/
 theorem sq_norm_integral_singularValueMeasure_sub_le

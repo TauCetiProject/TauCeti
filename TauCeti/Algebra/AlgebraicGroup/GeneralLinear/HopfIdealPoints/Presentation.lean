@@ -109,6 +109,16 @@ theorem map_comp (P : IntegralPointsPresentation n I A)
   exact mapHopfIdealPointsSubgroupCongr_comp n I
     P.property Q.property S.property f.toIntAlgHom g.toIntAlgHom
 
+/-- If two ring homomorphisms agree after composition with `f`, their induced point maps
+agree on every point in the image of the map induced by `f`. -/
+theorem map_map_eq_of_comp_eq (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C)
+    {f : A →+* B} {i j : B →+* C} (h : i.comp f = j.comp f) (x : P.val) :
+    Q.map S i (P.map Q f x) = Q.map S j (P.map Q f x) := by
+  have he := congrArg (P.map S) h
+  rw [P.map_comp Q, P.map_comp Q] at he
+  exact DFunLike.congr_fun he x
+
 /-- An injective homomorphism of value rings induces an injective map of presented points. -/
 theorem map_injective (P : IntegralPointsPresentation n I A)
     (Q : IntegralPointsPresentation n I B) {f : A →+* B} (hf : Function.Injective f) :
@@ -190,20 +200,6 @@ theorem coe_mapEquiv_comp_coe_mapEquiv_symm (P : IntegralPointsPresentation n I 
     ⇑(P.mapEquiv Q e) ∘ ⇑(Q.mapEquiv P e.symm) = id := by
   funext g
   simp only [Function.comp_apply, mapEquiv_apply, map_map_symm, id_eq]
-
-/-- The inverse induced point equivalence cancels the forward equivalence. -/
-@[simp↓]
-theorem mapEquiv_symm_apply_apply (P : IntegralPointsPresentation n I A)
-    (Q : IntegralPointsPresentation n I B) (e : A ≃+* B) (g : P.val) :
-    (P.mapEquiv Q e).symm (P.mapEquiv Q e g) = g :=
-  (P.mapEquiv Q e).symm_apply_apply g
-
-/-- The forward induced point equivalence cancels the inverse equivalence. -/
-@[simp↓]
-theorem mapEquiv_apply_symm_apply (P : IntegralPointsPresentation n I A)
-    (Q : IntegralPointsPresentation n I B) (e : A ≃+* B) (g : Q.val) :
-    P.mapEquiv Q e ((P.mapEquiv Q e).symm g) = g :=
-  (P.mapEquiv Q e).apply_symm_apply g
 
 /-- The identity ring equivalence induces the identity on points. -/
 @[simp]

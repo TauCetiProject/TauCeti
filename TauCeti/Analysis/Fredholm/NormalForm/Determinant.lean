@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Basic.Sign.Basic
 import Mathlib.Topology.Instances.Sign
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Signs of zeros under the Lyapunov–Schmidt reduction

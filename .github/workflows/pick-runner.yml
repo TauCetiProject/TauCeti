@@ -160,7 +160,9 @@ jobs:
       contents: read
     steps:
       - name: Check fresh reserved control capacity
+        env:
+          SLOT: ${{ matrix.slot }}
         run: |
-          printf 'Queue control runner=%s slot=%s\n' "$RUNNER_NAME" '${{ matrix.slot }}'
+          printf 'Queue control runner=%s slot=%s\n' "$RUNNER_NAME" "$SLOT"
           test ! -e .lake
           ! mountpoint -q /cache

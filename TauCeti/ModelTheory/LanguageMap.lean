@@ -18,6 +18,9 @@ the `L`-structure along `g`; the `L'`-structure can be taken to be the reduct.
 
 ## Main results
 
+* `FirstOrder.Language.Equiv.liftWithConstants` lifts a structure equivalence to a language with
+  new constants whose interpretations are carried across by the equivalence.
+
 * `FirstOrder.Language.LHom.comp_isExpansionOn`: expansions along `g` and along `h` compose to an
   expansion along `h.comp g`.
 * `FirstOrder.Language.LHom.isExpansionOn_reduct_of_comp`: the reduct along `h` of an expansion
@@ -439,5 +442,32 @@ instance countable_relations_ulift.{u₁, v₁, u₂, v₂} (L : Language.{u₂,
   Countable.of_equiv _ (Equiv.sigmaCongrRight fun _ => Equiv.ulift.symm)
 
 end ULift
+
+/-- An `L`-equivalence lifts to the language with constants indexed by `ι` when the
+target interprets each new constant as the image of its interpretation in the source.
+Adapted from Mathlib's `FirstOrder.Language.Embedding.liftWithConstants`,
+for equivalences in place of embeddings. -/
+def Equiv.liftWithConstants {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
+    (e : M ≃[L] N) (a : ι → M) :
+    @Language.Equiv L[[ι]] M N
+      (@withConstantsStructure L M _ ι (constantsOn.structure a))
+      (@withConstantsStructure L N _ ι (constantsOn.structure (e ∘ a))) :=
+  letI : (constantsOn ι).Structure M := constantsOn.structure a
+  letI : (constantsOn ι).Structure N := constantsOn.structure (e ∘ a)
+  { e.toEquiv with
+    map_fun' := fun {n} f x =>
+      match n, f with
+      | _, .inl f => e.map_fun' f x
+      | 0, .inr _ => rfl
+      | _ + 1, .inr i => isEmptyElim i
+    map_rel' := fun R x =>
+      match R with
+      | .inl R => e.map_rel' R x
+      | .inr R => isEmptyElim R }
+
+/-- Lifting `e` to a language with new constants does not change its underlying map. -/
+@[simp]
+theorem Equiv.liftWithConstants_apply {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
+    (e : M ≃[L] N) (a : ι → M) (x : M) : e.liftWithConstants a x = e x := by rfl
 
 end FirstOrder.Language

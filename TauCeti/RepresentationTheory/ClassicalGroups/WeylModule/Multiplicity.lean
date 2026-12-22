@@ -110,7 +110,7 @@ noncomputable def intertwiningMapEquivWeylModule (t : YoungTableau μ) :
       (LinearEquiv.ofEq _ _ (range_asAlgebraHom_youngSymmetrizerOver t)))
     fun g => by
       ext f
-      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, weylRep_apply_coe,
         Representation.coe_spanSingletonHomEquivRange_apply, tensorPowerIntertwiningRep_apply_apply]
 

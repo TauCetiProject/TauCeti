@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 import TauCeti.Algebra.Module.StablyFree.Semilocal
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Transitivity on unimodular frames over semilocal rings
@@ -42,6 +44,12 @@ being stably free and not free.
   is the set `TauCeti.unimodularFrames R n k` of all `k`-frames.
 * `TauCeti.orbit_submatrix_one`: over a semilocal ring, the orbit of the standard frame of an
   injective `f : k → n` consists of exactly the `n × k` matrices with a left inverse.
+* `Matrix.exists_toCols₁_eq_iff`: a matrix over a semilocal ring is the first columns of an
+  invertible matrix if and only if it has a left inverse.
+* `Matrix.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames`: a matrix over a semilocal
+  ring whose transpose is a frame is the last rows of the inverse of an invertible matrix.
+* `Matrix.exists_toRows₂_inv_eq_iff`: a matrix over a semilocal ring is the last rows of the
+  inverse of an invertible matrix if and only if it has a right inverse.
 
 ## References
 
@@ -128,7 +136,8 @@ theorem exists_smul_eq_of_mul_eq_one [Finite (MaximalSpectrum R)] {A A' : Matrix
     rw [← mulVecLin_apply, ← GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply]
     simp
   refine ⟨g, toLin'.injective (LinearMap.ext fun x ↦ ?_)⟩
-  rw [GeneralLinearGroup.smul_def, toLin'_apply, toLin'_apply, ← mulVec_mulVec, hg]
+  rw [GeneralLinearGroup.smul_def, Matrix.toLin'_apply', Matrix.toLin'_apply', mulVecLin_apply,
+    mulVecLin_apply, ← mulVec_mulVec, hg]
   simp [L, e, e', frameComplEquiv_symm_mulVec, frameComplEquiv_apply]
 
 /-- Over a commutative semilocal ring, the orbit under `GL n R` of a unimodular `k`-frame of `Rⁿ`
@@ -152,3 +161,61 @@ theorem orbit_submatrix_one [Finite (MaximalSpectrum R)] {f : k → n}
   orbit_eq_unimodularFrames (submatrix_one_mem_unimodularFrames hf)
 
 end TauCeti
+
+namespace Matrix
+
+variable {R b a : Type*} [CommRing R] [Fintype b] [Fintype a]
+  [DecidableEq b] [DecidableEq a]
+
+/-- Over a commutative semilocal ring, a matrix is the first columns of an invertible
+matrix if and only if it has a left inverse.
+
+This is the integral-ring counterpart of [ShortProof], `lsernau/grh-lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`,
+[grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean)
+(`New.IsValuationPair.exists_firstCols_iff`). The proof here is independent. -/
+theorem exists_toCols₁_eq_iff [Finite (MaximalSpectrum R)] (y : Matrix (b ⊕ a) b R) :
+    (∃ k : GL (b ⊕ a) R, (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = y) ↔
+      ∃ t : Matrix b (b ⊕ a) R, t * y = 1 := by
+  have hcols (k : GL (b ⊕ a) R) :
+      k • (1 : Matrix (b ⊕ a) (b ⊕ a) R).submatrix id Sum.inl =
+        (k : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ := by
+    rw [GeneralLinearGroup.smul_def, ← @Equiv.coe_refl (b ⊕ a), mul_submatrix_one]
+    ext i j
+    simp only [submatrix_apply, toCols₁_apply, Equiv.refl_symm, Equiv.refl_apply,
+      Function.comp_apply, id_eq]
+  rw [← TauCeti.mem_unimodularFrames_iff, ← TauCeti.orbit_submatrix_one Sum.inl_injective]
+  constructor
+  · rintro ⟨k, hk⟩
+    exact ⟨k, (hcols k).trans hk⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨k, (hcols k).symm.trans hk⟩
+
+/-- Over a commutative semilocal ring, a matrix whose transpose is a frame is the last rows of the
+inverse of an invertible matrix. -/
+theorem exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames [Finite (MaximalSpectrum R)]
+    (x : Matrix a (b ⊕ a) R) (hx : xᵀ ∈ TauCeti.unimodularFrames R (b ⊕ a) a) :
+    ∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x := by
+  -- `xᵀ` is the last columns of some `g`, so `x` is the last rows of `gᵀ`.
+  rw [← TauCeti.orbit_submatrix_one Sum.inr_injective] at hx
+  obtain ⟨g, hg⟩ := hx
+  refine ⟨((GeneralLinearGroup.transposeMulEquiv _ g).unop)⁻¹, ?_⟩
+  rw [inv_inv, ← transpose_transpose x, ← hg]
+  ext i j
+  simp [GeneralLinearGroup.smul_def, Matrix.mul_apply, Matrix.one_apply]
+
+/-- Over a commutative semilocal ring, a matrix is the last rows of the inverse of an invertible
+matrix if and only if it has a right inverse. -/
+theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (b ⊕ a) R) :
+    (∃ k : GL (b ⊕ a) R, (↑k⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x) ↔
+      ∃ t : Matrix (b ⊕ a) a R, x * t = 1 := by
+  constructor
+  · -- The last columns of `k` are a right inverse of the last rows of `k⁻¹`.
+    rintro ⟨k, rfl⟩
+    exact ⟨k.val.toCols₂, submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)⟩
+  · -- A right inverse `t` of `x` gives the left inverse `tᵀ` of `xᵀ`.
+    rintro ⟨t, ht⟩
+    exact x.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames
+      (TauCeti.mem_unimodularFrames_iff.mpr ⟨tᵀ, by rw [← transpose_mul, ht, transpose_one]⟩)
+
+end Matrix

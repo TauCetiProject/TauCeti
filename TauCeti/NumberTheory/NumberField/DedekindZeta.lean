@@ -133,12 +133,7 @@ private theorem isBigO_sum_Icc_dedekindZetaCoeff_sub :
   -- The partial sums of the coefficients of `ζ_K` count the ideals of norm at most `n`.
   have hcount (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) =
       ((idealsLE K n).card : ℂ) := by
-    have h := idealSummatory_eq_sum_Icc_normCoeff K 1 n
-    rw [idealSummatory_apply, Nat.floor_natCast] at h
-    simp only [Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one] at h
-    rw [h]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [normCoeff_one_apply, ite_eq_right (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hk).1)]
+    rw [card_idealsLE_eq_sum_Icc_dedekindZetaCoeff, Nat.floor_natCast, Nat.cast_sum]
   have hsum (n : ℕ) : ∑ k ∈ Finset.Icc 1 n, (dedekindZetaCoeff K k : ℂ) -
       (dedekindZeta_residue K : ℂ) * n =
       (((idealsLE K n).card : ℝ) - dedekindZeta_residue K * n : ℝ) := by

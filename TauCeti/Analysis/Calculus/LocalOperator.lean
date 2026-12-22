@@ -296,8 +296,10 @@ private theorem coe_cutoff (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘
 private theorem tsupport_cutoff_subset_closedBall {y : E} {ε : ℝ} (hε : 0 < ε)
     (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) : tsupport (cutoff y ε u : E → F) ⊆ closedBall y ε := by
   rw [coe_cutoff]
-  exact (tsupport_smul_subset_left _ _).trans
-    (TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall unitBump.tsupport_eq.subset hε y)
+  have h := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall (r := 1)
+    (unitBump : ContDiffBump (0 : E)).tsupport_eq.subset hε y
+  rw [mul_one] at h
+  exact (tsupport_smul_subset_left _ _).trans h
 
 private theorem tsupport_cutoff_subset (y : E) (ε : ℝ) (u : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) :
     tsupport (cutoff y ε u : E → F) ⊆ tsupport (u : E → F) := by
@@ -615,7 +617,7 @@ theorem contDiffOn_jetCoeff_apply {n : WithTop ℕ∞} {s : Set E}
     rw [← smul_apply, hyx, ContinuousMultilinearMap.map_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     rw [ContinuousMultilinearMap.map_smul_univ]
-    simp_rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, sub_eq_add_neg, Finset.prod_add,
+    simp_rw [map_sub, FunLike.coe_sub, Pi.sub_apply, sub_eq_add_neg, Finset.prod_add,
       Finset.sum_smul, smul_smul, mul_comm]
   have hjet (x : E) : P.jetCoeff k x A = ∑ w, ∑ t ∈ Finset.univ.powerset,
       (∏ j ∈ Finset.univ \ t, -b.repr x (w j)) • P (g w t) x := by

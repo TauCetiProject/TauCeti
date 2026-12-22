@@ -233,6 +233,15 @@ theorem _root_.IsCoveringMap.joined_monodromy (hp : IsCoveringMap p) {x y : X}
   obtain ⟨Γ⟩ := hp.liftPathQuotient γ e
   exact ⟨Γ⟩
 
+/-- Every connected component of a covering space over a path-connected base projects onto
+the whole base. -/
+theorem _root_.IsCoveringMap.comp_subtypeVal_connectedComponent_surjective
+    (hp : IsCoveringMap p) (e₀ : E) [PathConnectedSpace X] :
+    Function.Surjective (fun e : connectedComponent e₀ ↦ p e) := by
+  intro x
+  obtain ⟨e, he⟩ := hp.comp_subtypeVal_pathComponent_surjective e₀ x
+  exact ⟨⟨e, pathComponent_subset_component e₀ e.property⟩, he⟩
+
 /-- **A cover of a path-connected space is path connected exactly when monodromy is transitive on
 a nonempty fibre.** Every point of the total space is joined to the fibre over `x` by lifting a
 path to `x`, and two points of that fibre are joined by lifting a loop. -/

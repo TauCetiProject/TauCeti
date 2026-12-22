@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped
 
 /-!
 # Almost complex structures on the capped pair of pants in a manifold
@@ -33,7 +35,13 @@ coordinate relative to `J₀` is `β(r) • ∑ q, β(σ_q - 1) β(L + 3 - σ_q)
 * For `r ≥ 1` and period-one end structures, it is `J q t` along the neck `2 ≤ σ_q ≤ L + 2`, it
   is the structure for `L = 0` translated by `L` beyond the neck, and it is the pair-of-pants
   structure `TauCeti.SmoothTwoForm.Compatible.pairOfPantsAlmostComplex` wherever every
-  `σ_q ≤ L + 2`.
+  `σ_q ≤ L + 2`, so on the truncation `S_T` the pair-of-pants structure is the capped structure
+  with `r = 1` and `L = T`
+  (`Compatible.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation`). From the neck
+  onwards, at end coordinates `±(z + L + 4)`, it is the negative plane structure
+  `TauCeti.SmoothTwoForm.Compatible.negativePlaneAlmostComplex` of the end family `t ↦ J q (±t)`
+  at the point with coordinates `z` of the end at `∞`
+  (`TauCeti.SmoothTwoForm.Compatible.cappedAlmostComplex_cylindricalEndLift_endSign_mul_add`).
 * For period-one end structures which are jointly `C^n` on `ℝ × M`, it is jointly `C^n` along
   `C^n` families of cutoff parameters, neck lengths, points of `ℂ`, including the poles `0` and
   `1`, and points of `M`
@@ -46,7 +54,10 @@ the domain-independent `J₀`, has no necks on the collar `2/3 ≤ R ≤ 3/2`, h
 (`Compatible.cappedComparisonAlmostComplex_eq_pairOfPantsAlmostComplex`) and on the truncation
 `S_T` with `T ≤ R + 1` it is the structure with neck length `T`
 (`Compatible.cappedComparisonAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation`), and is
-smooth in `R`.
+smooth in `R`. After the translation by the neck length along the output end, the structure and
+the perturbation `TauCeti.Floer.cappedComparisonPerturbation` of the comparison family are
+standard beyond the radius `2 exp (6π)`, which does not depend on `R`
+(`Compatible.cappedComparison_endShift_eq_of_lt_norm`).
 
 The structure is the end-weighted structure
 `TauCeti.SmoothTwoForm.Compatible.endWeightedAlmostComplex` with the weights above, so tameness
@@ -210,6 +221,21 @@ theorem cappedAlmostComplex_endShift (hJp : Function.Periodic (J q) 1) (r : ℝ)
     exact Floer.cappedAlmostComplex_endShift (h₀.compatibleAt x) (fun t => by simp only [hJp t])
       r hL hw ()
 
+/-- **The PSS plane pieces are negative planes.** If `J q` has period one in `t` and `r ≥ 1`, then
+at the point of the end `q` with end coordinates `±(z + L + 4)`, where `Re z + L ≥ -2`, the capped
+structure is the negative plane structure of the end family `t ↦ J q (±t)` at the point with end
+coordinates `z` of the end at `∞`, which does not depend on `L`. -/
+theorem cappedAlmostComplex_cylindricalEndLift_endSign_mul_add (hJp : Function.Periodic (J q) 1)
+    (hr : 1 ≤ r) {z : ℂ} (hz : -2 ≤ z.re + L) :
+    h₀.cappedAlmostComplex J hJ r L (q.cylindricalEndLift (q.endSign * (z + ↑(L + 4)))) =
+      h₀.negativePlaneAlmostComplex (fun t => J q (q.endSign * t)) (fun _ => hJ q _)
+        (inf.cylindricalEndLift z) :=
+  SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
+    rw [almostComplexStructureAt_cappedAlmostComplex,
+      almostComplexStructureAt_negativePlaneAlmostComplex]
+    exact Floer.cappedAlmostComplex_cylindricalEndLift_endSign_mul_add (h₀.compatibleAt x)
+      (fun t => by simp only [hJp t]) hr hz ()
+
 /-- **The structure is the pair-of-pants structure up to the necks.** For `r ≥ 1`, at points of
 the pair of pants where the signed longitudinal coordinate of every end is at most `L + 2`, the
 capped structure is the pair-of-pants structure. -/
@@ -220,6 +246,14 @@ theorem cappedAlmostComplex_eq_pairOfPantsAlmostComplex (hr : 1 ≤ r) {w : Thri
     rw [almostComplexStructureAt_cappedAlmostComplex,
       almostComplexStructureAt_pairOfPantsAlmostComplex]
     exact Floer.cappedAlmostComplex_eq_pairOfPantsAlmostComplex (h₀.compatibleAt x) hr hw ()
+
+/-- On the truncation `S_T`, the pair-of-pants structure is the capped structure with cutoff
+parameter `1` and neck length `T`. -/
+theorem pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation {T : ℝ}
+    {w : ThricePuncturedSphere} (hw : (w : ℂ) ∈ truncation T) :
+    h₀.pairOfPantsAlmostComplex J hJ w = h₀.cappedAlmostComplex J hJ 1 T w :=
+  (cappedAlmostComplex_eq_pairOfPantsAlmostComplex h₀ J hJ le_rfl
+    fun q ↦ ((mem_truncation.1 hw).2.2 q).trans (by linarith)).symm
 
 /-! ### Smoothness -/
 
@@ -277,6 +311,33 @@ theorem cappedComparisonAlmostComplex_def (R : ℝ) :
     h₀.cappedComparisonAlmostComplex J hJ R =
       h₀.cappedAlmostComplex J hJ (3 * R - 1) (Floer.comparisonNeckLength R) :=
   (rfl)
+
+/-- **The data of the capped comparison family are standard beyond a fixed radius after the
+translation by the neck length.** For every `R`, let `χ_R` be the translation
+`TauCeti.ThricePuncturedSphere.Puncture.endShift ∞ (L(R))` by the neck length
+`L(R) = TauCeti.Floer.comparisonNeckLength R` along the output end. At every point `χ_R(w)` with
+`‖w‖ > 2 exp (6π)`, the perturbation `K_R = TauCeti.Floer.cappedComparisonPerturbation Hb R`
+vanishes and the structure `J_R` is the base structure `J₀`. -/
+theorem cappedComparison_endShift_eq_of_lt_norm {Hb : Puncture → ℝ → M → ℝ} (R : ℝ) {w : ℂ}
+    (hw : 2 * Real.exp (6 * π) < ‖w‖) :
+    (∀ x, Floer.cappedComparisonPerturbation Hb R
+        (Puncture.inf.endShift (Floer.comparisonNeckLength R) w) x = 0) ∧
+      h₀.cappedComparisonAlmostComplex J hJ R
+        (Puncture.inf.endShift (Floer.comparisonNeckLength R) w) = J₀ := by
+  set L := Floer.comparisonNeckLength R
+  -- The translation along the output end is the dilation by `exp (2π L)`.
+  have hχ : ‖Puncture.inf.endShift L w‖ = Real.exp (2 * π * L) * ‖w‖ := by
+    simp [Puncture.endShift_apply, Complex.norm_exp]
+  have hL : 2 * π * (L + 3) = 2 * π * L + 6 * π := by ring
+  have hT : Puncture.inf.endShift L w ∉ truncation (L + 3) := by
+    refine notMem_truncation_of_lt_norm le_rfl ?_
+    calc 2 * Real.exp (2 * π * (L + 3)) = Real.exp (2 * π * L) * (2 * Real.exp (6 * π)) := by
+          rw [hL, Real.exp_add]; ring
+      _ < Real.exp (2 * π * L) * ‖w‖ := mul_lt_mul_of_pos_left hw (Real.exp_pos _)
+      _ = ‖Puncture.inf.endShift L w‖ := hχ.symm
+  rw [Floer.cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
+  exact ⟨Floer.cappedPerturbation_eq_zero_of_notMem_truncation hT,
+    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _ hT⟩
 
 /-- The structures of the comparison family are tamed by `σ` at every point. -/
 theorem tames_almostComplexStructureAt_cappedComparisonAlmostComplex (R : ℝ) (w : ℂ) (x : M) :

@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+
 /-!
 # Finite local freeness of smooth relative differentials
 
@@ -73,12 +75,8 @@ theorem isFiniteLocallyFree_relativeDifferentials [Smooth (X ↘ Spec (.of R))] 
   let : U.property.fromSpec.IsOver (Spec (.of R)) := isOver_fromSpec R X U
   have : IsOpenImmersion U.property.fromSpec :=
     IsAffineOpen.isOpenImmersion_fromSpec U.property
-  have hs : Smooth (Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, U)))) := by
-    have hc : Smooth (U.property.fromSpec ≫ X ↘ Spec (.of R)) := inferInstance
-    rw [HomIsOver.comp_over (f := U.property.fromSpec) (S := Spec (.of R))] at hc
-    exact hc
   have : Algebra.Smooth R Γ(X, U) :=
-    RingHom.smooth_algebraMap.mp (HasRingHomProperty.Spec_iff.mp hs)
+    RingHom.smooth_algebraMap.mp (smooth_baseRingToStructurePresheaf_app R U.property)
   let e := ((Scheme.Modules.restrictFunctorIsoPullback U.property.fromSpec).app
     (X.relativeDifferentials R)).symm ≪≫
       relativeDifferentialsRestrictIso R U.property.fromSpec

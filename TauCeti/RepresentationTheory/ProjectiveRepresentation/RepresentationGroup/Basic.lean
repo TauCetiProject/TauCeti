@@ -39,7 +39,7 @@ even when the characteristic divides the order of the original group.
 * The torsion representative theorem:
   `TauCeti.FactorSet.nsmul_eq_zero_iff_exists_factorSet_pow_eq_one`.
 * The stem criterion:
-  `TauCeti.FactorSet.characterTransgression_injective_iff_range_inl_le_commutator_of_rootableBy`.
+  `TauCeti.FactorSet.characterTransgression_injective_iff_range_inl_le_commutator_of_isRootableBy`.
 -/
 
 public section
@@ -65,7 +65,7 @@ theorem exists_finite_stem_factorSet_bijective_characterTransgression :
   have hnroot (i : ι) : NeZero (n i : k) := ⟨hncast i⟩
   have hne (i : ι) : NeZero (n i) := .of_neZero_natCast k
   have : NeZero (Monoid.exponent (∀ i, rootsOfUnity (n i) k) : k) :=
-    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n hncast⟩
+    ⟨exponent_pi_rootsOfUnity_cast_ne_zero n fun i ↦ NeZero.ne (n i)⟩
   obtain ⟨α, hsurj⟩ := exists_factorSet_surjective_characterTransgression k G n x hx hgen
   have : NeZero ((∏ i, n i : ℕ) : k) :=
     ⟨by simpa using Finset.prod_ne_zero_iff.mpr fun i _ ↦ hncast i⟩
@@ -77,7 +77,7 @@ theorem exists_finite_stem_factorSet_bijective_characterTransgression :
   · rw [← FactorSet.range_inl_eq_ker_rightHom]
     exact α.range_inl_le_center_iff.2 trivialMulDistribMulAction_smul
   · rw [← FactorSet.range_inl_eq_ker_rightHom]
-    exact (α.characterTransgression_injective_iff_range_inl_le_commutator_of_rootableBy
+    exact (α.characterTransgression_injective_iff_range_inl_le_commutator_of_isRootableBy
       trivialMulDistribMulAction_smul).mp hbij.injective
 
 end TauCeti

@@ -20,7 +20,7 @@ public import TauCeti.Topology.MetricSpace.Length
 Let `M` be a metric-measure space (`TauCeti.MetricMeasureSpace`): a complete separable metric
 space `X` with its Borel structure and a reference measure `m` finite on bounded sets. For a
 curvature bound `K : ℝ` and a dimension bound `N`, Sturm's *curvature-dimension condition*
-`CD(K, N)` compares the Rényi entropy `S_N(μ | m) = -∫ ρ^{1-1/N} dm`
+`CD(K, N)` compares the Rényi entropy `S_N(μ | m) = -∫⁻ ρ · ρ^{-1/N} dm`
 (`TauCeti.renyiEntropy`) along Wasserstein geodesics with the model space of curvature
 `K / (N - 1)` and dimension `N`. For a plan `q` on `X × X` whose marginals have densities `ρ₀`,
 `ρ₁` with respect to `m`, and a family `β^{(s)}(θ)` of distortion coefficients, write

@@ -29,7 +29,7 @@ degree. For such a nonzero scalar `c` with `c - A` invertible, `1 - A / c` is a 
 (`ContinuousLinearMap.isUnit_one_add_neg_inv_smul`). Scaling the identity by a nonzero scalar `c`
 from a group with zero acting on the space, such as complex multiplication on `ℂ` viewed as a
 real-linear map, is invertible (`ContinuousLinearMap.isUnit_smul_id_of_ne_zero`). On a
-topological semifield, `a ↦ a • c` is invertible exactly when `c ≠ 0`
+topological division semiring, `a ↦ a • c` is invertible exactly when `c ≠ 0`
 (`ContinuousLinearMap.isInvertible_toSpanSingleton_iff`).
 
 A one-sided inverse of an invertible map is its inverse
@@ -39,20 +39,29 @@ A one-sided inverse of an invertible map is its inverse
 completeness assumption; this is how invertibility of a derivative of a composite passes to
 the factors.
 
-An endomorphism is invertible exactly when it is a unit of the endomorphism ring
-(`ContinuousLinearMap.isInvertible_iff_isUnit`). A map is invertible exactly when its negation is
-(`ContinuousLinearMap.isInvertible_neg_iff`).
+An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
+(`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
+continuous linear equivalences, such as Schur complements of block operators.
 
-A map agreeing pointwise with an equality cast is invertible
-(`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero modules.
+An endomorphism is invertible exactly when it is a unit of the endomorphism ring
+(`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
+unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible exactly when its
+negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
+exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`).
+
+The identity map is invertible (`ContinuousLinearMap.isInvertible_id`), and so is a map agreeing
+pointwise with an equality cast (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero
+modules.
 
 The file also records that the product `f.prodMap g` of two continuous linear maps is invertible
 exactly when both factors are, which is how block-diagonal second derivatives on a product space
 are shown to be invertible. More generally, a map `M₁ × M₂ → M₁ × M₃` which preserves the first
 coordinate is block lower triangular, and it is invertible exactly when its diagonal block
 `M₂ → M₃` is. This is the shape of the differential of a fibre-preserving map between vector
-bundles over the same base, read in bundle charts. Two invertible maps on `M₁ × M₂` which agree
-on `M₁` have mutually inverse diagonal blocks `M₂ → M₂`
+bundles over the same base, read in bundle charts. Symmetrically, a map `M₁ × M₂ → M₃ × M₂` which
+preserves the second coordinate is invertible exactly when its diagonal block `M₁ → M₃` is
+(`ContinuousLinearMap.isInvertible_iff_of_snd_comp_eq`). Two invertible maps on `M₁ × M₂` which
+agree on `M₁` have mutually inverse diagonal blocks `M₂ → M₂`
 (`ContinuousLinearMap.IsInvertible.snd_comp_inverse_comp_inr_comp_snd_comp_inverse_comp_inr`).
 Pairing a map with the zero map into a one-point module does not change its invertibility
 (`ContinuousLinearMap.isInvertible_zero_prod_iff`).
@@ -83,6 +92,14 @@ open scoped Topology
 
 namespace ContinuousLinearMap
 
+/-- The identity map is invertible: it is the coercion of the identity equivalence
+`ContinuousLinearEquiv.refl`. -/
+@[simp]
+theorem isInvertible_id {R M : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M]
+    [Module R M] : (ContinuousLinearMap.id R M).IsInvertible := by
+  rw [← ContinuousLinearEquiv.coe_refl]
+  exact isInvertible_equiv
+
 /-- A continuous linear map equal to the equality cast between its fibres is invertible. -/
 theorem isInvertible_of_eq_cast {R M : Type*} [Semiring R] {V : M → Type*}
     [∀ x, AddCommMonoid (V x)] [∀ x, Module R (V x)] [∀ x, TopologicalSpace (V x)]
@@ -103,6 +120,27 @@ theorem isInvertible_iff_isUnit {f : M →L[R] M} : f.IsInvertible ↔ IsUnit f 
     fun ⟨u, hu⟩ ↦ ⟨ContinuousLinearEquiv.unitsEquiv R M u, hu ▸ rfl⟩⟩
 
 end IsUnit
+
+section TransitionUnit
+
+variable {R E F : Type*} [Semiring R]
+  [TopologicalSpace E] [AddCommMonoid E] [Module R E]
+  [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+
+/-- The transition automorphism `S.inverse ∘L T` in `(E →L[R] E)ˣ` between two invertible
+continuous linear maps `S, T : E →L[R] F`. -/
+noncomputable def IsInvertible.transitionUnit {S T : E →L[R] F}
+    (hS : S.IsInvertible) (hT : T.IsInvertible) : (E →L[R] E)ˣ :=
+  (isInvertible_iff_isUnit.1 (hS.inverse.comp hT)).unit
+
+/-- Coercing `hS.transitionUnit hT` to `E →L[R] E` gives `S.inverse ∘L T`. -/
+@[simp]
+theorem IsInvertible.val_transitionUnit {S T : E →L[R] F}
+    (hS : S.IsInvertible) (hT : T.IsInvertible) :
+    ((hS.transitionUnit hT : (E →L[R] E)ˣ) : E →L[R] E) = S.inverse ∘L T :=
+  IsUnit.unit_spec _
+
+end TransitionUnit
 
 section Sub
 
@@ -130,6 +168,10 @@ variable {R E F : Type*} [Ring R] [TopologicalSpace E] [AddCommGroup E] [Module 
 theorem isInvertible_neg_iff {f : E →L[R] F} : (-f).IsInvertible ↔ f.IsInvertible := by
   have h : -f = (ContinuousLinearEquiv.neg R : F ≃L[R] F) ∘L f := by ext; simp
   rw [h, isInvertible_equiv_comp]
+
+/-- A difference `f - g` is invertible exactly when `g - f` is. -/
+theorem isInvertible_sub_comm {f g : E →L[R] F} : (f - g).IsInvertible ↔ (g - f).IsInvertible := by
+  rw [← isInvertible_neg_iff, neg_sub]
 
 end Neg
 
@@ -217,6 +259,38 @@ theorem IsInvertible.eq_inverse_of_comp_eq_id_right (hf : f.IsInvertible)
   rw [← id_comp g, ← hf.inverse_comp_self, comp_assoc, h, comp_id]
 
 end OneSided
+
+section ToContinuousLinearEquiv
+
+variable {R M M₂ : Type*} [Semiring R] [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂] {f : M →L[R] M₂}
+
+/-- An invertible continuous linear map `f` as a continuous linear equivalence, with inverse
+`ContinuousLinearMap.inverse f`. -/
+noncomputable def IsInvertible.toContinuousLinearEquiv (hf : f.IsInvertible) : M ≃L[R] M₂ :=
+  .ofContinuousLinearMap f f.inverse hf.self_comp_inverse hf.inverse_comp_self
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv : M →L[R] M₂) = f :=
+  ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap _ _ _ _
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_apply (hf : f.IsInvertible) (x : M) :
+    hf.toContinuousLinearEquiv x = f x :=
+  (rfl)
+
+@[simp]
+theorem IsInvertible.coe_toContinuousLinearEquiv_symm (hf : f.IsInvertible) :
+    (hf.toContinuousLinearEquiv.symm : M₂ →L[R] M) = f.inverse := by
+  rw [← inverse_equiv, coe_toContinuousLinearEquiv]
+
+@[simp]
+theorem IsInvertible.toContinuousLinearEquiv_symm_apply (hf : f.IsInvertible) (y : M₂) :
+    hf.toContinuousLinearEquiv.symm y = f.inverse y :=
+  DFunLike.congr_fun hf.coe_toContinuousLinearEquiv_symm y
+
+end ToContinuousLinearEquiv
 
 section Comp
 
@@ -380,10 +454,10 @@ end SMulId
 
 section ToSpanSingleton
 
-variable {𝕜 : Type*} [Semifield 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
+variable {𝕜 : Type*} [DivisionSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
 
-/-- On a topological semifield, the continuous linear map `a ↦ a • c` is invertible exactly when
-`c ≠ 0`. -/
+/-- On a topological division semiring, the continuous linear map `a ↦ a • c` is invertible
+exactly when `c ≠ 0`. -/
 @[simp]
 theorem isInvertible_toSpanSingleton_iff {c : 𝕜} :
     (toSpanSingleton 𝕜 c).IsInvertible ↔ c ≠ 0 := by
@@ -393,12 +467,18 @@ theorem isInvertible_toSpanSingleton_iff {c : 𝕜} :
     exact not_subsingleton 𝕜 h.1
   all_goals ext; simp [hc]
 
-/-- On a topological semifield, a continuous linear map `𝕜 → 𝕜` is invertible exactly when it is
-nonzero, since it is `a ↦ a • f 1`. -/
+/-- On a topological division semiring, a continuous linear map `𝕜 → 𝕜` is invertible exactly
+when it is nonzero, since it is `a ↦ a • f 1`. -/
 theorem isInvertible_iff_ne_zero {f : 𝕜 →L[𝕜] 𝕜} : f.IsInvertible ↔ f ≠ 0 := by
   have hf : f = toSpanSingleton 𝕜 (f 1) := ext_ring (by simp)
   rw [hf, isInvertible_toSpanSingleton_iff, ← hf]
   exact not_congr ⟨fun h ↦ ext_ring (by simp [h]), fun h ↦ by simp [h]⟩
+
+end ToSpanSingleton
+
+section SMulIdSemifield
+
+variable {𝕜 : Type*} [Semifield 𝕜] [TopologicalSpace 𝕜] [ContinuousMul 𝕜]
 
 /-- On a topological semifield, `c • id` is invertible exactly when `c ≠ 0`. -/
 @[simp]
@@ -407,7 +487,7 @@ theorem isInvertible_smul_id_iff {c : 𝕜} :
   rw [show c • ContinuousLinearMap.id 𝕜 𝕜 = toSpanSingleton 𝕜 c from ext_ring (by simp),
     isInvertible_toSpanSingleton_iff]
 
-end ToSpanSingleton
+end SMulIdSemifield
 
 section ProdMap
 
@@ -493,6 +573,23 @@ theorem isInvertible_iff_of_fst_comp_eq {T : M₁ × M₂ →L[R] M₁ × M₃}
       have hKp : K p.2 = (T (0, p.2)).2 := DFunLike.congr_fun hK p.2
       conv_rhs => rw [hp, map_add]
       simp [hKp, add_comm]
+
+/-- A continuous linear map `T : M₁ × M₂ → M₃ × M₂` which preserves the second coordinate is block
+upper triangular, `T (a, b) = (K a + C b, b)`, so it is invertible exactly when its diagonal block
+`K = fst ∘ T ∘ inl : M₁ → M₃` is. Swapping the factors reduces this to
+`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq`. -/
+theorem isInvertible_iff_of_snd_comp_eq {T : M₁ × M₂ →L[R] M₃ × M₂}
+    (hT : snd R M₃ M₂ ∘L T = snd R M₁ M₂) :
+    T.IsInvertible ↔ (fst R M₃ M₂ ∘L T ∘L inl R M₁ M₂).IsInvertible := by
+  have hsnd (p : M₁ × M₂) : (T p).2 = p.2 := DFunLike.congr_fun hT p
+  have h := isInvertible_iff_of_fst_comp_eq
+    (T := (ContinuousLinearEquiv.prodComm R M₃ M₂ : M₃ × M₂ →L[R] M₂ × M₃) ∘L T ∘L
+      (ContinuousLinearEquiv.prodComm R M₂ M₁ : M₂ × M₁ →L[R] M₁ × M₂))
+    (ContinuousLinearMap.ext fun p ↦ by simp [hsnd])
+  rw [isInvertible_equiv_comp, isInvertible_comp_equiv] at h
+  rw [h]
+  -- Both diagonal blocks are `a ↦ (T (a, 0)).1`.
+  exact Iff.of_eq (congrArg _ (ContinuousLinearMap.ext fun a ↦ by simp))
 
 /-- Two invertible maps `d₀, d₁ : M₁ × M₂ → N` which agree on the first factor have mutually
 inverse diagonal blocks `snd ∘ d₀⁻¹ ∘ d₁ ∘ inr` and `snd ∘ d₁⁻¹ ∘ d₀ ∘ inr : M₂ → M₂`, since

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
+import TauCeti.Analysis.Convex.Function.Topology
 
 /-!
 # The de la Vallée Poussin criterion
@@ -78,18 +79,10 @@ private theorem monotone_tsum_max_sub_zero (ht : ∀ k : ℕ, (k : ℝ) ≤ t k)
     (summable_max_sub_zero ht y)
 
 private theorem convexOn_tsum_max_sub_zero (ht : ∀ k : ℕ, (k : ℝ) ≤ t k) :
-    ConvexOn ℝ univ fun x ↦ ∑' k, max (x - t k) 0 := by
-  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  simp only [smul_eq_mul]
-  rw [← tsum_mul_left, ← tsum_mul_left,
-    ← ((summable_max_sub_zero ht x).mul_left a).tsum_add ((summable_max_sub_zero ht y).mul_left b)]
-  refine (summable_max_sub_zero ht _).tsum_le_tsum (fun k ↦ max_le ?_ (by positivity))
-    (((summable_max_sub_zero ht x).mul_left a).add ((summable_max_sub_zero ht y).mul_left b))
-  have hx := mul_le_mul_of_nonneg_left (le_max_left (x - t k) 0) ha
-  have hy := mul_le_mul_of_nonneg_left (le_max_left (y - t k) 0) hb
-  have : a * x + b * y - t k = a * (x - t k) + b * (y - t k) := by
-    linear_combination t k * hab
-  linarith
+    ConvexOn ℝ univ fun x ↦ ∑' k, max (x - t k) 0 :=
+  convexOn_tsum convex_univ (fun k ↦ ((convexOn_id convex_univ).sub
+    (concaveOn_const (t k) convex_univ)).sup (convexOn_const 0 convex_univ))
+    fun x _ ↦ summable_max_sub_zero ht x
 
 private theorem tendsto_tsum_max_sub_zero_div (ht : ∀ k : ℕ, (k : ℝ) ≤ t k) :
     Tendsto (fun x ↦ (∑' k, max (x - t k) 0) / x) atTop atTop := by
@@ -269,9 +262,9 @@ theorem tendsto_integral_of_lintegral_ofReal_le [NormedSpace ℝ F] [IsFiniteMea
     hlim₀.comp (hu.comp (tendsto_add_atTop_nat N))
   have hUI' := uniformIntegrable_of_lintegral_ofReal_le hΦ hm hC hb
   have hL1 := tendsto_Lp_finite_of_tendstoInMeasure le_rfl ENNReal.one_ne_top
-    hm (hUI'.memLp_of_tendstoInMeasure hlim') hUI'.unifIntegrable hlim'
+    hm (hUI'.memLp_of_tendstoInMeasure hlim' one_ne_zero) hUI'.unifIntegrable hlim'
   exact (tendsto_add_atTop_iff_nat N).1 (tendsto_integral_of_L1' g
-    (Eventually.of_forall fun k ↦ memLp_one_iff_integrable.mp (hUI'.memLp k)) hL1)
+    (Eventually.of_forall fun k ↦ memLp_one_iff_integrable.mp (hUI'.memLp one_ne_zero k)) hL1)
 
 /-- On a finite measure space, convergence in measure of eventually square-integrable
 (`MemLp · 2 μ`) functions with eventually uniformly bounded integrals of squared norms

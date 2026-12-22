@@ -52,30 +52,27 @@ variable {R G X M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
 
 theorem translate_mem_compactlySupportedIn (U : SubMulAction G X) (g : G)
     {f : LocallyConstant X M} (hf : f ∈ LocallyConstant.compactlySupportedIn R M (U : Set X)) :
-    LocallyConstant.comapₗ R ⟨(g⁻¹ • ·), continuous_const_smul _⟩ f ∈
-      LocallyConstant.compactlySupportedIn R M (U : Set X) := by
+    locallyConstantRep R G X M g f ∈ LocallyConstant.compactlySupportedIn R M (U : Set X) := by
   rw [LocallyConstant.mem_compactlySupportedIn] at hf ⊢
+  rw [coe_locallyConstantRep]
   refine ⟨hf.1.comp_homeomorph (Homeomorph.smul g⁻¹), fun x hx => ?_⟩
   have hx' : g⁻¹ • x ∉ U := fun h => hx (by simpa using U.smul_mem g h)
   simpa using hf.2 _ hx'
 
 variable (R G M) in
 /-- **The translation representation on the functions vanishing off a `G`-stable subset `U`**:
-`(g • f)(x) = f(g⁻¹ • x)` on `C_c^∞(X, M)_U`. -/
+`(g • f)(x) = f(g⁻¹ • x)` on `C_c^∞(X, M)_U`, the restriction of `TauCeti.locallyConstantRep`. -/
 def compactlySupportedInRep (U : SubMulAction G X) :
-    Representation R G (LocallyConstant.compactlySupportedIn R M (U : Set X)) where
-  toFun g := (LocallyConstant.comapₗ R ⟨(g⁻¹ • ·), continuous_const_smul _⟩).restrict
-    fun _ hf => translate_mem_compactlySupportedIn U g hf
-  map_one' := LinearMap.ext fun _ => Subtype.ext <| LocallyConstant.ext fun x => by simp
-  map_mul' g h := LinearMap.ext fun f => Subtype.ext <| LocallyConstant.ext fun x => by
-    simp [mul_smul]
+    Representation R G (LocallyConstant.compactlySupportedIn R M (U : Set X)) :=
+  (locallyConstantRep R G X M).subrepresentation _ fun g _ hf =>
+    translate_mem_compactlySupportedIn U g hf
 
 @[simp]
 theorem compactlySupportedInRep_apply_coe (U : SubMulAction G X) (g : G)
     (f : LocallyConstant.compactlySupportedIn R M (U : Set X)) (x : X) :
     (compactlySupportedInRep R G M U g f : LocallyConstant X M) x =
       (f : LocallyConstant X M) (g⁻¹ • x) :=
-  (rfl)
+  locallyConstantRep_apply g f.val x
 
 /-- The inclusion of the functions vanishing off a `G`-stable subset `U` into `C_c^∞(X, M)`, as an
 intertwining map. -/
@@ -157,7 +154,7 @@ def compactlySupportedStratumEquiv (V W : SubMulAction G X) (hV : IsOpen (V : Se
   .mk (LocallyConstant.stratumEquiv R M hV hW (SubMulAction.coe_inf_compl W V)) fun g =>
     Submodule.linearMap_qext _ <| LinearMap.ext fun f =>
       LocallyConstant.compactlySupported.ext fun z => by
-        simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap,
           compactlySupportedStratumRep_mk]
         rw [LocallyConstant.stratumEquiv_mk, LocallyConstant.stratumEquiv_mk]
         simp [LocallyConstant.restrictStratum_apply hV (SubMulAction.coe_inf_compl W V)]

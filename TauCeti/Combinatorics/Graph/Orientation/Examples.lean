@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Orientation.Hakimi
+public import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FinCases
 
 /-!
 # Examples of prescribed and bounded indegree orientations
@@ -14,7 +16,9 @@ These examples exercise the boundary cases of the prescribed- and bounded-indegr
 finite multigraphs.  A loop contributes one unit of indegree, while parallel edges retain
 independent choices of head.  The examples also exhibit unequal feasible bounds, each of the two
 possible subset obstructions, failure of the total-balance condition despite all internal-edge
-inequalities, and the empty and isolated-vertex cases.
+inequalities, and the empty and isolated-vertex cases. On a triangle, cyclic and transitive
+orientations realize the indegree vectors `(1, 1, 1)` and `(2, 1, 0)`, while `(3, 0, 0)` fails the
+internal-edge inequality on the last two vertices.
 
 The orientation criteria are due to S. L. Hakimi, *On the degrees of the vertices of a directed
 graph*, J. Franklin Inst. 279 (1965), 290--308.
@@ -100,6 +104,128 @@ theorem oppositeParallelOrientation_indegree (v : V(twoParallel)) :
   refine ⟨⟨v.val, by simp [twoParallel]⟩, ?_⟩
   ext e
   simp [oppositeParallelOrientation, Subtype.ext_iff]
+
+/-! ### The triangle -/
+
+/-- The triangle as the complete simple graph on three vertices. -/
+abbrev triangle : Graph (Fin 3) (Sym2 (Fin 3)) :=
+  Graph.ofSimpleGraph ⊤
+
+/-- The finite edge type of `triangle`. -/
+noncomputable local instance : Fintype E(triangle) := Fintype.ofFinite _
+
+/-- A vertex of the triangle, regarded as an actual vertex. -/
+abbrev triangleVertex (v : Fin 3) : V(triangle) := ⟨v, Set.mem_univ v⟩
+
+/-- The three edges of the triangle, listed in cyclic order. -/
+abbrev triangleEdge (e : Fin 3) : E(triangle) :=
+  ⟨![s(0, 1), s(1, 2), s(0, 2)] e, by fin_cases e <;> simp [triangle]⟩
+
+private theorem triangleEdge_bijective : Function.Bijective triangleEdge := by
+  constructor
+  · intro i j hij
+    fin_cases i <;> fin_cases j <;>
+      simp [triangleEdge, Subtype.ext_iff] at hij ⊢
+  · rintro ⟨e, he⟩
+    induction e using Sym2.inductionOn with
+    | _ x y =>
+      fin_cases x <;> fin_cases y
+      · simp [triangle] at he
+      · exact ⟨0, by simp [triangleEdge]⟩
+      · exact ⟨2, by simp [triangleEdge]⟩
+      · exact ⟨0, by simp [triangleEdge]⟩
+      · simp [triangle] at he
+      · exact ⟨1, by simp [triangleEdge]⟩
+      · exact ⟨2, by simp [triangleEdge]⟩
+      · exact ⟨1, by simp [triangleEdge]⟩
+      · simp [triangle] at he
+
+private noncomputable def triangleEdgeEquiv : Fin 3 ≃ E(triangle) :=
+  Equiv.ofBijective triangleEdge triangleEdge_bijective
+
+private theorem triangle_indegree_eq_card_filter (o : triangle.Orientation)
+    (f : Fin 3 → Fin 3) (hhead : ∀ i, o.head (triangleEdge i) = triangleVertex (f i))
+    (v : V(triangle)) : o.indegree v = #{i | f i = v.val} := by
+  rw [Orientation.indegree_def]
+  exact (Finset.card_bijective triangleEdge triangleEdge_bijective fun i ↦ by
+    simp [hhead, Subtype.ext_iff]).symm
+
+private noncomputable def triangleOrientationOfHead (f : Fin 3 → Fin 3)
+    (hf : ∀ i, triangle.Inc (triangleEdge i).val (f i)) : triangle.Orientation :=
+  Orientation.ofHead
+    (fun e ↦ triangleVertex (f (triangleEdgeEquiv.symm e))) fun e ↦ by
+      obtain ⟨i, rfl⟩ := triangleEdgeEquiv.surjective e
+      simpa [triangleEdgeEquiv] using hf i
+
+private theorem triangleOrientationOfHead_head (f : Fin 3 → Fin 3)
+    (hf : ∀ i, triangle.Inc (triangleEdge i).val (f i)) (i : Fin 3) :
+    (triangleOrientationOfHead f hf).head (triangleEdge i) = triangleVertex (f i) := by
+  rw [triangleOrientationOfHead, Orientation.ofHead_head, triangleEdgeEquiv,
+    Equiv.ofBijective_symm_apply_apply]
+
+/-- Orient the triangle cyclically: `0 → 1 → 2 → 0`. -/
+noncomputable def cyclicTriangleOrientation : triangle.Orientation :=
+  triangleOrientationOfHead ![1, 2, 0] fun i ↦ by
+    fin_cases i <;> simp [Graph.Inc, triangle]
+
+/-- The head chosen for each cyclically oriented triangle edge. -/
+@[simp]
+theorem cyclicTriangleOrientation_head (i : Fin 3) :
+    cyclicTriangleOrientation.head (triangleEdge i) = triangleVertex (![1, 2, 0] i) := by
+  exact triangleOrientationOfHead_head ![1, 2, 0] _ i
+
+/-- The cyclic orientation gives every vertex of the triangle indegree one. -/
+theorem cyclicTriangleOrientation_indegree (v : V(triangle)) :
+    cyclicTriangleOrientation.indegree v = 1 := by
+  calc
+    cyclicTriangleOrientation.indegree v = #{i | ![1, 2, 0] i = v.val} :=
+      triangle_indegree_eq_card_filter cyclicTriangleOrientation ![1, 2, 0]
+        cyclicTriangleOrientation_head v
+    _ = 1 := by
+      have hcard (w : Fin 3) : #{i | ![1, 2, 0] i = w} = 1 := by
+        fin_cases w <;> decide
+      exact hcard v.val
+
+/-- Orient every edge of the triangle towards its lower-numbered endpoint. -/
+noncomputable def transitiveTriangleOrientation : triangle.Orientation :=
+  triangleOrientationOfHead ![0, 1, 0] fun i ↦ by
+    fin_cases i <;> simp [Graph.Inc, triangle]
+
+/-- The head chosen for each transitively oriented triangle edge. -/
+@[simp]
+theorem transitiveTriangleOrientation_head (i : Fin 3) :
+    transitiveTriangleOrientation.head (triangleEdge i) = triangleVertex (![0, 1, 0] i) := by
+  exact triangleOrientationOfHead_head ![0, 1, 0] _ i
+
+/-- The transitive orientation realizes the indegree vector `(2, 1, 0)`. -/
+theorem transitiveTriangleOrientation_indegree (v : V(triangle)) :
+    transitiveTriangleOrientation.indegree v = ![2, 1, 0] v.val := by
+  calc
+    transitiveTriangleOrientation.indegree v = #{i | ![0, 1, 0] i = v.val} :=
+      triangle_indegree_eq_card_filter transitiveTriangleOrientation ![0, 1, 0]
+        transitiveTriangleOrientation_head v
+    _ = ![2, 1, 0] v.val := by
+      have hcard (w : Fin 3) : #{i | ![0, 1, 0] i = w} = ![2, 1, 0] w := by
+        fin_cases w <;> decide
+      exact hcard v.val
+
+/-- No orientation of the triangle has indegree vector `(3, 0, 0)`. The vertices `1` and `2`
+span an edge, so their total indegree cannot be zero. -/
+theorem not_exists_triangleOrientation_indegree_three_zero_zero :
+    ¬∃ o : triangle.Orientation, ∀ v, o.indegree v = ![3, 0, 0] v.val := by
+  rintro ⟨o, ho⟩
+  let S : Finset V(triangle) := {triangleVertex 1, triangleVertex 2}
+  have hedge : triangleEdge 1 ∈ triangle.internalEdges S := by
+    rw [Graph.mem_internalEdges]
+    exact ⟨triangleVertex 1, by simp [S], triangleVertex 2, by simp [S], by
+      simp [triangle]⟩
+  have hpos : 0 < #(triangle.internalEdges S) := Finset.card_pos.mpr ⟨_, hedge⟩
+  have h := o.card_internalEdges_le_sum_indegree
+    S
+  simp_rw [ho] at h
+  have hzero : ∑ v ∈ S, ![3, 0, 0] v.val = 0 := by simp [S, Subtype.ext_iff]
+  rw [hzero] at h
+  omega
 
 /-! ### Feasible unequal bounds -/
 

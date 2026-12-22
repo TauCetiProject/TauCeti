@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.GroupTheory.Index.Exact
 
 /-!
@@ -48,10 +49,10 @@ instance finite_tateCohomology (M : Rep R G) [Finite M] (n : ℤ) : Finite (tate
       infer_instance
     · change Finite ((Fin n → G) →₀ M)
       exact Finite.of_injective _ DFunLike.coe_injective
-  have : Finite ((tateComplex M).cycles n) :=
-    .of_injective _ <| (ModuleCat.mono_iff_injective ((tateComplex M).iCycles n)).1 inferInstance
-  exact .of_surjective _ <| (ModuleCat.epi_iff_surjective ((tateComplex M).homologyπ n)).1
-    inferInstance
+  -- Mathlib's `tateCohomologyFunctor n` is by definition `tateComplexFunctor ⋙ homologyFunctor`,
+  -- so `tateCohomology M n` unfolds to `(tateComplex M).homology n`, which is finite by
+  -- `HomologicalComplex.finite_homology`.
+  exact inferInstanceAs (Finite ((tateComplex M).homology n))
 
 /-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations and `m = n + 1`, if
 `tateCohomology X₃ n` and `tateCohomology X₂ m` are finite, then so is `tateCohomology X₁ m`. -/
@@ -59,12 +60,8 @@ theorem finite_tateCohomology_X₁_of_shortExact {S : ShortComplex (Rep R G)}
     (hS : S.ShortExact) (n m : ℤ) (hnm : n + 1 = m) [Finite (tateCohomology S.X₃ n)]
     [Finite (tateCohomology S.X₂ m)] : Finite (tateCohomology S.X₁ m) := by
   subst hnm
-  have := Fintype.ofFinite (tateCohomology S.X₃ n)
-  have := Fintype.ofFinite (tateCohomology S.X₂ (n + 1))
-  have := AddGroup.fintypeOfKerLeRange (_root_.TateCohomology.δ hS n).hom.toAddMonoidHom
-    ((tateCohomologyFunctor (n + 1)).map S.f).hom.toAddMonoidHom
-    ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1 (_root_.TateCohomology.exact₁ hS n))
-  infer_instance
+  have h := (_root_.TateCohomology.exact₁ hS n).moduleCat_range_eq_ker
+  exact Function.Exact.finite (LinearMap.exact_iff.2 h.symm)
 
 /-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations of a finite group, if the
 degree `n + 1` Tate cohomology of `X₁` and the degree `n` Tate cohomology of `X₂` are finite, then

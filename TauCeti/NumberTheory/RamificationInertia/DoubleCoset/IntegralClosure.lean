@@ -156,7 +156,7 @@ theorem doubleCosetQuotientEquivPrimesOverOfIsIntegralClosure_natural
     (Q.doubleCosetQuotientEquivPrimesOverOfIsIntegralClosure p H' C'
         (DoubleCoset.quotientMapOfLELeft h (stabilizer Gal(M/K) Q) q)).val =
       (Q.doubleCosetQuotientEquivPrimesOverOfIsIntegralClosure p H C q).val.under C' := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h σ =>
     simp only [DoubleCoset.quotientMapOfLELeft_apply_mk,
       doubleCosetQuotientEquivPrimesOverOfIsIntegralClosure_mk, under_under]

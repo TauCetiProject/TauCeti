@@ -117,7 +117,7 @@ private theorem factorial_mul_sum_interlacing_prod {n : ℕ} (l : Fin (n + 1) �
       omega
   · intro y hy
     rw [Finset.mem_Icc] at hy
-    rw [mem_interlacingFinset, interlaces_iff]
+    rw [mem_interlacingFinset, interlaces_succ_iff]
     intro k
     have h1 := hy.1 k
     have h2 := hy.2 k

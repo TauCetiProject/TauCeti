@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.RegularValue
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Calculus.Sard.LowDimension
 import TauCeti.Analysis.Calculus.Sard.OutermostStratum
+import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # Sard's theorem for maps between manifolds of arbitrary dimensions
@@ -44,6 +46,10 @@ case, which needs only first derivatives and allows boundary in the source, is
 
 * `TauCeti.isNullSet_image_of_finrank_lt_finrank`: the image of a differentiable map from a
   manifold of smaller dimension is null.
+* `MDifferentiable.finrank_le_finrank_of_surjective`: a differentiable surjection from a Lindelöf
+  manifold onto a nonempty manifold forces `dim N ≤ dim M`.
+* `ContMDiff.finrank_sub_le_finrank_of_isRegularValue_of_surjOn_fiber`: a `C¹` map from a
+  Lindelöf manifold onto a nonempty regular fibre forces `dim P - dim B ≤ dim M`.
 * `MDifferentiableOn.isNullSet_image_of_dimH_lt_finrank`: the image of a subset of a normed space
   of Hausdorff dimension below `dim N`, under a map to `N` differentiable within it, is null.
 * `TauCeti.isNullSet_image_of_not_isRegularPoint_of_isInteriorPoint`: Sard's theorem on a set
@@ -105,6 +111,18 @@ theorem _root_.MDifferentiable.isNullSet_range_of_finrank_lt_finrank
     IsNullSet J (range f) := by
   rw [← image_univ]
   exact isNullSet_image_of_finrank_lt_finrank hdim fun x _ ↦ hf x
+
+omit [MeasurableSpace E'] [BorelSpace E'] in
+/-- A differentiable surjection from a Lindelöf manifold onto a nonempty manifold forces the
+dimension of the target to be at most that of the source. -/
+theorem _root_.MDifferentiable.finrank_le_finrank_of_surjective [Nonempty N]
+    (hf : MDifferentiable I J f) (hsurj : Surjective f) :
+    finrank ℝ E' ≤ finrank ℝ E := by
+  borelize E'
+  by_contra hlt
+  have hnull := hf.isNullSet_range_of_finrank_lt_finrank (not_le.1 hlt)
+  have hdense : Dense (∅ : Set N) := by simpa [hsurj.range_eq] using hnull.dense_compl
+  exact Set.not_nonempty_empty hdense.nonempty
 
 omit [FiniteDimensional ℝ E'] in
 /-- A map from a real normed space to a manifold modelled on `E'` that is differentiable within a
@@ -224,5 +242,67 @@ theorem _root_.ContMDiff.dense_isRegularValue (hf : ContMDiff I J n f)
   exact (hf.isNullSet_image_criticalPoints hk).dense_compl
 
 end Boundaryless
+
+section Restriction
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {K : ModelWithCorners ℝ F G}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace G P] [BoundarylessManifold K P] [LindelofSpace P]
+  {n : ℕ∞ω} [IsManifold K n P] [IsManifold J n N] {ι : P → M}
+
+omit [FiniteDimensional ℝ E] [LindelofSpace M] in
+/-- **Sard's theorem along a boundaryless submanifold.** Let `ι : P → M` be a `C^k` map from a
+boundaryless Lindelöf manifold `P` of dimension at most `p`, and `f` a map that is `C^k` and
+critical at every point of `s`. Then `f ∘ ι` maps `ι ⁻¹' s` to a null set when `k > p - dim N` and
+`k ≥ 1`. -/
+theorem isNullSet_image_comp_of_not_isRegularPoint (hι : ContMDiff K I n ι) {p : ℕ}
+    (hp : finrank ℝ F ≤ p) (hk : ((p - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ s, ContMDiffAt I J n f x) (hs : ∀ x ∈ s, ¬ IsRegularPoint I J f x) :
+    IsNullSet J ((f ∘ ι) '' (ι ⁻¹' s)) := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hk
+  refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt (le_trans (by gcongr) hk)
+    (fun x hx ↦ (hf _ hx).comp x (hι x)) fun x hx hreg ↦ hs _ hx ?_
+  exact hreg.of_comp ((hf _ hx).mdifferentiableAt hn) ((hι x).mdifferentiableAt hn)
+
+end Restriction
+
+section RegularFiber
+
+/-- **Dimension lower bound for a smooth surjection onto a nonempty regular fibre.** If `p : P → B`
+is `C¹` from a finite-dimensional real manifold `P` modelled on a boundaryless model with corners
+to a finite-dimensional real manifold `B`, `c : B` is a regular value of `p` with nonempty fibre,
+and `θ : M → P` is a `C¹` map from a Lindelöf manifold surjecting onto `p ⁻¹' {c}`, then
+`finrank ℝ EP - finrank ℝ EB ≤ finrank ℝ EM`. -/
+theorem _root_.ContMDiff.finrank_sub_le_finrank_of_isRegularValue_of_surjOn_fiber
+    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
+    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [IP.Boundaryless]
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP 1 P]
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB 1 B]
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+    {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M] [LindelofSpace M]
+    {p : P → B} (hp : ContMDiff IP IB 1 p) {c : B} (hne : (p ⁻¹' {c}).Nonempty)
+    (hreg : IsRegularValue IP IB p c) {θ : M → P} (hθ : ContMDiff IM IP 1 θ)
+    (hmem : ∀ m : M, p (θ m) = c) (hsurj : ∀ y : P, p y = c → ∃ m : M, θ m = y) :
+    finrank ℝ EP - finrank ℝ EB ≤ finrank ℝ EM := by
+  obtain ⟨x, rfl⟩ := hne
+  have hc : IB.IsInteriorPoint (p x) :=
+    ((hp x).mdifferentiableAt one_ne_zero).isInteriorPoint_of_surjective_mfderiv
+      (isRegularPoint_iff.1 (hreg.isRegularPoint rfl)) BoundarylessManifold.isInteriorPoint
+  let := regularFiberChartedSpace (le_refl 1) hp hc hreg
+  have := isManifold_regularFiber (le_refl 1) hp hc hreg
+  let θ' : M → {y : P // p y = p x} := fun m ↦ ⟨θ m, hmem m⟩
+  have hθ' : ContMDiff IM 𝓘(ℝ, Fin (finrank ℝ EP - finrank ℝ EB) → ℝ) 1 θ' :=
+    (isSmoothEmbedding_coe_regularFiber (le_refl 1) hp hc hreg).contMDiff_iff_comp.2 hθ
+  have hθ'_surj : Surjective θ' := fun ⟨y, hy⟩ ↦ by
+    obtain ⟨m, hm⟩ := hsurj y hy
+    exact ⟨m, Subtype.ext hm⟩
+  have : Nonempty {y : P // p y = p x} := ⟨⟨x, rfl⟩⟩
+  simpa [Module.finrank_fin_fun] using
+    (hθ'.mdifferentiable one_ne_zero).finrank_le_finrank_of_surjective hθ'_surj
+
+end RegularFiber
 
 end TauCeti

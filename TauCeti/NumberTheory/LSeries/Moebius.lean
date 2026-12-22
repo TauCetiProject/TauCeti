@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LSeries.Convergence
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.LSeries.Positivity
@@ -27,6 +28,9 @@ The argument is adapted from `zeta_alt` and its Möbius-square Euler-product sta
 [Arend Mellendijk and the PNT+ contributors, Prime Number Theorem and More][PNT].
 Specializing to real `σ > 1`
 gives the real identity `∑ |μ(n)| n^(-σ) = ζ(σ)/ζ(2σ)`.
+
+For a positive integer `N`, `TauCeti.tsum_coprime_nat_rpow_eq` expresses the real zeta series
+restricted to indices coprime to `N` by a finite Möbius sum times the unrestricted series.
 
 Comparing it termwise with `1/L(χ,s) = ∑ χ(n) μ(n) n^(-s)` gives, for every Dirichlet character
 `χ`, the lower bound `ζ(2σ)/ζ(σ) ≤ |L(χ,s)|` for `σ = Re s > 1`. For `ζ` itself this is
@@ -131,6 +135,38 @@ theorem riemannZeta_eq_mul_LSeries_moebius_sq {s : ℂ} (hs : 1 < s.re) :
         _root_.LSeries (fun n ↦ (ArithmeticFunction.moebius n : ℂ) ^ 2) s) := by
     simpa only [hfactor] using hprod
   exact (riemannZeta_eulerProduct_hasProd hs).unique H
+
+/-- Removing multiples of the primes dividing `N` from the real zeta series multiplies
+its sum by the finite Möbius divisor sum. -/
+theorem tsum_coprime_nat_rpow_eq {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 1 < s) :
+    (∑' m : {m : ℕ // 0 < m ∧ m.Coprime N}, (m.val : ℝ) ^ (-s)) =
+      (∑ r ∈ N.divisors, (μ r : ℝ) * (r : ℝ) ^ (-s)) * ∑' n : ℕ, (n : ℝ) ^ (-s) := by
+  classical
+  let f (m : ℕ) := (m : ℝ) ^ (-s)
+  have hsum : Summable f := Real.summable_nat_rpow.mpr (by linarith)
+  have hmem (r m : ℕ) : m ∈ Set.range (r * ·) ↔ (r : ℤ) ∣ (m : ℤ) := by
+    rw [Int.natCast_dvd_natCast]
+    exact exists_congr fun _ ↦ eq_comm
+  calc
+    _ = ∑' m : ℕ, ∑ r ∈ N.divisors, (μ r : ℝ) * (Set.range (r * ·)).indicator f m := by
+      refine (tsum_subtype {m : ℕ | 0 < m ∧ m.Coprime N} f).trans (tsum_congr fun m ↦ ?_)
+      -- Positivity excludes only the zero index, whose summand already vanishes.
+      rcases eq_or_ne m 0 with rfl | hm
+      · simp [f, Real.zero_rpow (by linarith : -s ≠ 0)]
+      · simpa only [Set.indicator_apply, hmem, Set.mem_ofPred_eq, Nat.pos_of_ne_zero hm, true_and,
+          Nat.isCoprime_iff_coprime, Nat.coprime_comm, Finset.sum_mul, mul_ite, ite_mul,
+          mul_zero, zero_mul, one_mul] using
+          congrArg (· * f m)
+            (ArithmeticFunction.sum_moebius_divisors_ite_dvd (K := ℝ) hN (m : ℤ)).symm
+    _ = _ := by
+      rw [Summable.tsum_finsetSum fun r _ ↦ (hsum.indicator (Set.range (r * ·))).mul_left _,
+        Finset.sum_mul]
+      refine Finset.sum_congr rfl fun r hr ↦ ?_
+      -- The multiples of each positive divisor are indexed by multiplication by that divisor.
+      rw [tsum_mul_left, ← tsum_subtype _ f, tsum_range f
+        (mul_right_injective₀ (Nat.pos_of_mem_divisors hr).ne')]
+      simp only [f, Nat.cast_mul, Real.mul_rpow (Nat.cast_nonneg _) (Nat.cast_nonneg _),
+        tsum_mul_left, mul_assoc]
 
 end TauCeti
 

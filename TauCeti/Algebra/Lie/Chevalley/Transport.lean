@@ -132,6 +132,36 @@ theorem twist_structConst_of_root_eq_add (c : P.ChevalleyConstants) (s : ι → 
         ac_rfl]
     simp [Int.units_mul_self]
 
+/-- **Two sign twists of one table are equal** exactly when the product of the two sign functions
+is multiplicative on every root that is a sum of two roots. -/
+theorem twist_eq_twist_iff (c : P.ChevalleyConstants) {s s' : ι → ℤˣ}
+    (hs : ∀ i, s (P.reflectionPerm i i) = s i) (hs' : ∀ i, s' (P.reflectionPerm i i) = s' i) :
+    c.twist s hs = c.twist s' hs' ↔
+      ∀ i j k, P.root k = P.root i + P.root j → (s * s') k = (s * s') i * (s * s') j := by
+  have key {i j k : ι} (hk : P.root k = P.root i + P.root j) :
+      (c.twist s hs).structConst i j = (c.twist s' hs').structConst i j ↔
+        (s * s') k = (s * s') i * (s * s') j := by
+    rw [twist_structConst_of_root_eq_add c s hs hk, twist_structConst_of_root_eq_add c s' hs' hk,
+      mul_left_inj' (c.structConst_ne_zero hk), Units.val_inj]
+    simp only [Pi.mul_apply]
+    generalize s i = a, s j = b, s k = d, s' i = a', s' j = b', s' k = d'
+    revert a b d a' b' d'
+    decide
+  exact ⟨fun h i j k hk ↦ (key hk).mp (by rw [h]),
+    fun h ↦ ext_of_mem_range fun i j ⟨k, hk⟩ ↦ (key hk).mpr (h i j k hk)⟩
+
+/-- The trivial sign twist does not change the table. -/
+@[simp] theorem twist_one (c : P.ChevalleyConstants) :
+    c.twist 1 (fun _ ↦ rfl) = c :=
+  ext_of_mem_range fun i j ⟨k, hk⟩ ↦ by simp [twist_structConst_of_root_eq_add c 1 _ hk]
+
+/-- A sign twist leaves the table unchanged exactly when the sign function is multiplicative on
+every root that is a sum of two roots. -/
+theorem twist_eq_self_iff (c : P.ChevalleyConstants) {s : ι → ℤˣ}
+    (hs : ∀ i, s (P.reflectionPerm i i) = s i) :
+    c.twist s hs = c ↔ ∀ i j k, P.root k = P.root i + P.root j → s k = s i * s j := by
+  simpa using c.twist_eq_twist_iff hs (s' := 1) fun _ ↦ rfl
+
 end Twist
 
 section Reindex

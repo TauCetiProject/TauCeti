@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local.ChangeOfVariables
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 
 /-!
 # Local Besov regularity of distributions on manifolds
@@ -44,6 +45,8 @@ gives the local Sobolev spaces on bundles (`TauCeti.BundleTest.IsLocallySobolevA
 * `TauCeti.BundleTest.exists_forall_isLocallyMemBesovAt`: on a manifold without boundary and for
   `1 < p` and `1 ≤ q`, every functional on bundle tests has a finite Besov order near every compact
   set.
+* `TauCeti.BundleTest.isLocallyMemBesovAt_of_notMem_singularSupport`: on a manifold without
+  boundary, a functional smooth near `x` is `B^s_{p,q}` near `x` for every `s`.
 
 ## References
 
@@ -185,6 +188,16 @@ theorem exists_forall_isLocallyMemBesovAt (hp : 1 < p) (T : BundleTest I F V →
     (fun S _ hy ↦ (Distribution.exists_forall_isLocallyMemBesovAt φ hp S isCompact_singleton
       (singleton_subset_iff.2 hy)).imp fun _ h ↦ h _ rfl)
     T hK
+
+/-- **Smooth functionals are Besov of every order.** On a manifold without boundary, a real
+functional on bundle tests that is smooth near `x`, that is `x` lies outside its singular support,
+is `B^s_{p,q}` near `x` for every real `s` and `1 ≤ p, q ≤ ∞`. -/
+theorem isLocallyMemBesovAt_of_notMem_singularSupport (hx : x ∉ singularSupport I T) :
+    IsLocallyMemBesovAt φ s p q T x := by
+  obtain ⟨c, hc, hcs, hct, hxc⟩ := exists_chart_source_subset_baseSet F I V (n := ∞) x
+  exact (isLocallyMemBesovAt_iff T hc hcs hct hxc).2 fun v ↦
+    Distribution.isLocallyMemBesovAt_of_notMem_singularSupport (c.map_source hxc)
+      ((notMem_singularSupport_iff T hc hcs hct hxc).1 hx v)
 
 end Boundaryless
 

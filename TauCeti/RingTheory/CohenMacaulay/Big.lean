@@ -46,6 +46,9 @@ system of parameters, for a balanced one) satisfies the monomial property of reg
   weakly `M`-regular.
 * `TauCeti.IsSystemOfParameters.isRegular_iff`: a system of parameters is `M`-regular if and only
   if it is weakly `M`-regular and `M ≠ 𝔪 M`.
+* `Module.IsBigCohenMacaulay.quotient_of_isRegular_quotient`: if the mapped tail of a system
+  of parameters is regular on the module modulo the first parameter, the quotient module is
+  big Cohen–Macaulay over the quotient ring.
 * `Module.IsBalancedBigCohenMacaulay.isRegular`: over a balanced big Cohen–Macaulay module every
   system of parameters is a regular sequence, and
   `Module.isBalancedBigCohenMacaulay_iff_forall_isRegular` is the converse.
@@ -95,6 +98,13 @@ theorem isRegular_iff (h : IsSystemOfParameters R xs) :
   (RingTheory.Sequence.isRegular_iff M xs).trans
     (and_congr_right' (not_congr (eq_comm.trans ((h.smul_top_eq_top_iff M).trans eq_comm))))
 
+/-- A system of parameters `x₁, …, x_d` of a Noetherian local ring `(R, 𝔪)` is a regular sequence
+on an `R`-algebra `B` if and only if it is weakly `B`-regular and `𝔪 B ≠ B`. -/
+theorem isRegular_iff_map_ne_top (h : IsSystemOfParameters R xs) {B : Type v} [CommRing B]
+    [Algebra R B] :
+    IsRegular B xs ↔ IsWeaklyRegular B xs ∧ (maximalIdeal R).map (algebraMap R B) ≠ ⊤ := by
+  rw [h.isRegular_iff, Ideal.smul_top_eq_map, ne_comm, Ne, Submodule.restrictScalars_eq_top_iff]
+
 end TauCeti.IsSystemOfParameters
 
 namespace Module
@@ -132,6 +142,16 @@ theorem isBigCohenMacaulay_iff :
 theorem IsBigCohenMacaulay.of_isRegular {xs : List R} (hxs : IsSystemOfParameters R xs)
     (h : IsRegular M xs) : IsBigCohenMacaulay R M :=
   ⟨xs, hxs, h⟩
+
+/-- If `x :: xs` is a system of parameters of a Noetherian local ring `R` and the images of
+`xs` are regular on `M ⧸ xM`, then `M ⧸ xM` is big Cohen–Macaulay over `R ⧸ (x)`.
+The conclusion supplies the local-ring instance on `R ⧸ (x)`. -/
+theorem IsBigCohenMacaulay.quotient_of_isRegular_quotient [IsNoetherianRing R]
+    {x : R} {xs : List R} (hxs : IsSystemOfParameters R (x :: xs))
+    (h : IsRegular (QuotSMulTop x M) (xs.map (Ideal.Quotient.mk (span {x})))) :
+    ∃ _ : IsLocalRing (R ⧸ span {x}), IsBigCohenMacaulay (R ⧸ span {x}) (QuotSMulTop x M) := by
+  obtain ⟨hlocal, htail⟩ := hxs.quotient
+  exact ⟨hlocal, IsBigCohenMacaulay.of_isRegular htail h⟩
 
 /-- Unfolds `Module.IsBalancedBigCohenMacaulay`. -/
 theorem isBalancedBigCohenMacaulay_iff : IsBalancedBigCohenMacaulay R M ↔

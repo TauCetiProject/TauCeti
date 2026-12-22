@@ -39,7 +39,7 @@ removed, `(1 - χ(x - y)) K_b(x, y)`, vanishes near the diagonal, where all the 
 
 So every pseudodifferential operator is a properly supported one, with kernel supported within
 any prescribed distance `ε > 0` of the diagonal, up to an operator with a smoothing symbol
-(`TauCeti.Symbol.exists_isSmoothing_sub_and_hasPropagationLE`). Properly supported
+(`TauCeti.Symbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`). Properly supported
 operators preserve compact supports, so they can be composed when the symbols have no compact
 spatial support, and they are the pieces that are patched together on manifolds.
 
@@ -49,8 +49,12 @@ spatial support, and they are the pieces that are patched together on manifolds.
   `TauCeti.Symbol.spatialDeriv_kernelCutoff` and `TauCeti.Symbol.frequencyDeriv_kernelCutoff`;
   it keeps compact spatial support (`TauCeti.Symbol.HasCompactSpatialSupport.kernelCutoff`).
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff`: `Op(c) u (x) = Op(b)(χ(x - ·) u)(x)`.
+  The weight `χ(x - ·)` is the Schwartz function `TauCeti.Symbol.kernelCutoffWeight χ x`, with
+  Fourier transform `𝐞(-⟪x, t⟫) 𝓕χ(-t)` (`TauCeti.Symbol.fourier_kernelCutoffWeight_apply`).
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_congr`: `Op(c) u (x)` only depends on `u`
   on the set of `y` with `χ(x - y) ≠ 0`.
+* `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_smulLeft`: the kernel cutoff of `φ b`
+  quantizes at `x` to `φ(x) Op(b) u (x)` if `χ(x - ·) = 1` on the support of `u`.
 * `TauCeti.Symbol.support_quantizeSchwartzValue_kernelCutoff_subset` and
   `TauCeti.Symbol.hasCompactSupport_quantizeSchwartzValue_kernelCutoff`: the support of
   `Op(c) u` lies in the sum of the supports of `u` and `χ`, so for compactly supported `χ` the
@@ -63,20 +67,19 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`TauCeti.Symbol.HasNearDiagonalKernel.tsupport_quantizeSchwartzValue_subset`). The kernel
   cutoff by a `χ` supported in that ball has this property
   (`TauCeti.Symbol.hasNearDiagonalKernel_kernelCutoff`), and so has `L ∘ a ∘ K` for constant
-  maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`).
+  maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`). For compact sets `K`,
+  `L` there is such a `χ` equal to `1` on `K - L`
+  (`IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`).
 * `TauCeti.Symbol.isSmoothing_kernelCutoff_sub`: if `χ = 1` near `0`, then `c - b` is smoothing.
 * `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq`: a cutoff
-  equal to one on the full propagation ball preserves quantization.
-* `TauCeti.Symbol.HasPropagationLE a ε`: `Op(a) u (x) = 0` whenever `u` vanishes on the ball of
-  radius `ε` about `x`. Then `Op(a) u (x)` only depends on `u` near `x`
-  (`TauCeti.Symbol.HasPropagationLE.quantizeSchwartzValue_congr`) and `Op(a)` preserves compact
-  supports (`TauCeti.Symbol.HasPropagationLE.hasCompactSupport_quantizeSchwartzValue`). The kernel
-  cutoff by a `χ` supported in the ball of radius `ε` has propagation at most `ε`
-  (`TauCeti.Symbol.hasPropagationLE_kernelCutoff`), and multiplication operators have
-  propagation at most every `ε > 0` (`TauCeti.Symbol.hasPropagationLE_ofSpatial`,
-  `TauCeti.Symbol.hasPropagationLE_const`).
-* `TauCeti.Symbol.exists_isSmoothing_sub_and_hasPropagationLE`: for every `ε > 0`, every symbol is,
-  up to a smoothing symbol, a symbol of propagation at most `ε`.
+  equal to one on the full propagation ball preserves quantization, and hence the symbol
+  (`TauCeti.Symbol.HasNearDiagonalKernel.kernelCutoff_eq`).
+* `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_congr`: if the kernel of `Op(a)` is
+  supported within distance `ε` of the diagonal, then `Op(a) u (x)` only depends on `u` near `x`,
+  and `Op(a)` preserves compact supports
+  (`TauCeti.Symbol.HasNearDiagonalKernel.hasCompactSupport_quantizeSchwartzValue`). Multiplication
+  operators have kernel supported within every distance `ε > 0` of the diagonal
+  (`TauCeti.Symbol.hasNearDiagonalKernel_ofSpatial`, `TauCeti.Symbol.hasNearDiagonalKernel_const`).
 * `TauCeti.Symbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`: for every `ε > 0`, every
   symbol is, up to a smoothing symbol, a symbol whose kernel is supported within distance `ε` of
   the diagonal.
@@ -299,8 +302,8 @@ private theorem contDiff_cutoffCoeff (s : ℝ) :
         (differentiableAt_cutoffCoeff_and_fderiv_apply χ b s p).1]
       simp only [coordinateDeriv_fst_cutoffCoeff, coordinateDeriv_snd_cutoffCoeff]
     rw [h]
-    exact (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul _).add
-      (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul _)
+    exact (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul (v.1 j)).add
+      (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul (v.2 j))
 
 /-- The coefficient `c_s` grows at most like `⟨ξ⟩ ^ m`, uniformly for scales `|s| ≤ R` and
 positions in a compact set. -/
@@ -382,6 +385,15 @@ theorem coefficient_kernelCutoff (b : Symbol n V W m) (x ξ : CoordinateSpace n)
     (kernelCutoff χ b).coefficient (x, ξ) = ∫ θ, 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ) :=
   (rfl)
 
+/-- The kernel cutoff applied to a vector: `c(x, ξ) v = ∫ 𝓕χ(θ) b(x, ξ - 2πθ) v dθ`. -/
+theorem coefficient_kernelCutoff_apply (b : Symbol n V W m) (x ξ : CoordinateSpace n) (v : V) :
+    (kernelCutoff χ b).coefficient (x, ξ) v =
+      ∫ θ, 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ) v := by
+  rw [coefficient_kernelCutoff, ContinuousLinearMap.integral_apply
+    (φ := fun θ ↦ 𝓕 χ θ • b.coefficient (x, ξ - (2 * π) • θ))
+    (integrable_cutoffIntegrand χ b (2 * π) (x, ξ))]
+  simp only [smul_apply]
+
 /-- The kernel cutoff of a spatial multiplier depends only on the cutoff value at zero.
 Completeness is needed only for the actual operator-valued integral. -/
 theorem coefficient_kernelCutoff_ofSpatial [CompleteSpace (V →L[ℂ] W)]
@@ -436,7 +448,7 @@ that is, vanishes for `‖x - y‖ > R`. For `R ≤ 0` the ball is empty, so the
 `Op(a) = 0`: a differential operator, whose kernel lives on the diagonal, satisfies it for every
 `R > 0` but not for `R = 0` unless it is zero. Such an operator is properly supported: it sends a
 function supported in a closed set `K` to one supported in the closed `R`-neighbourhood of `K`, and
-its formal adjoint does the same. -/
+its formal adjoint does the same; in other words, `Op(a)` has propagation at most `R`. -/
 def HasNearDiagonalKernel (a : Symbol n V W m) (R : ℝ) : Prop :=
   ∀ (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n), (∀ y ∈ Metric.ball x R, u y = 0) →
     quantizeSchwartzValue a.coefficient u x = 0
@@ -554,6 +566,25 @@ private theorem integrable_cutoffConvolutionIntegrand (u : 𝓢(CoordinateSpace 
     gcongr
     exact (𝓕 χ).norm_le_seminorm ℂ _
 
+/-- The weight `y ↦ χ(x - y)` of the kernel cutoff at the output point `x`, the reflection of `χ`
+translated by `x`: the kernel of `Op(c)` is `χ(x - y) K_b(x, y)`. -/
+def kernelCutoffWeight (x : CoordinateSpace n) : 𝓢(CoordinateSpace n, ℂ) :=
+  SchwartzMap.compSubConstCLM ℂ x
+    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv χ)
+
+@[simp]
+theorem kernelCutoffWeight_apply (x y : CoordinateSpace n) :
+    kernelCutoffWeight χ x y = χ (x - y) := by
+  simp [kernelCutoffWeight, neg_sub]
+
+/-- The Fourier transform of the weight `χ(x - ·)` is `𝐞(-⟪x, t⟫) 𝓕χ(-t)`. -/
+theorem fourier_kernelCutoffWeight_apply (x t : CoordinateSpace n) :
+    𝓕 (kernelCutoffWeight χ x) t = (𝐞 (-⟪x, t⟫) : ℂ) * 𝓕 χ (-t) := by
+  rw [kernelCutoffWeight, SchwartzMap.fourier_compSubConstCLM_apply,
+    SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg,
+    Circle.smul_def, smul_eq_mul]
+
 variable [CompleteSpace V] [CompleteSpace W]
 
 /-- **The quantization of the kernel cutoff.** For a Schwartz function `u`,
@@ -570,28 +601,20 @@ theorem quantizeSchwartzValue_kernelCutoff (b : Symbol n V W m) (u : 𝓢(Coordi
     𝓕 χ (η - ζ) • b.coefficient (x, (2 * π) • ζ) (𝓕 u η) with hHdef
   have hH : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ H q.1 q.2)
       (volume.prod volume) := integrable_cutoffQuantizeIntegrand χ b u x
-  -- The Schwartz function `y ↦ χ(x - y)` and its Fourier transform `𝐞(-⟪x, t⟫) 𝓕χ(-t)`.
-  set ρ : 𝓢(CoordinateSpace n, ℂ) := SchwartzMap.compSubConstCLM ℂ x
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv χ) with hρ
-  have hfρ (t : CoordinateSpace n) : 𝓕 ρ t = (𝐞 (-⟪x, t⟫) : ℂ) * 𝓕 χ (-t) := by
-    rw [hρ, SchwartzMap.fourier_compSubConstCLM_apply,
-      SchwartzMap.fourier_compCLMOfContinuousLinearEquiv_apply, LinearIsometryEquiv.coe_neg,
-      Circle.smul_def, smul_eq_mul]
   -- Insert the convolution formula for `𝓕(χ(x - ·) u)` and change variables to `η = ζ - t`.
   have hR : quantizeSchwartzValue b.coefficient
       (SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u) x = ∫ ζ, ∫ η, H ζ η := by
     rw [quantizeSchwartzValue_def]
     refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
     have hsl : SchwartzMap.smulLeftCLM V (fun y ↦ χ (x - y)) u =
-        SchwartzMap.smulLeftCLM V (ρ : CoordinateSpace n → ℂ) u := by
+        SchwartzMap.smulLeftCLM V (kernelCutoffWeight χ x : CoordinateSpace n → ℂ) u := by
       congr
       ext y
-      simp [ρ]
+      simp
     beta_reduce
     rw [hsl, SchwartzMap.fourier_smulLeftCLM_apply,
-      ← integral_sub_left_eq_self (fun t ↦ 𝓕 ρ t • 𝓕 u (ζ - t)) volume ζ]
-    simp only [hfρ, sub_sub_cancel, neg_sub]
+      ← integral_sub_left_eq_self (fun t ↦ 𝓕 (kernelCutoffWeight χ x) t • 𝓕 u (ζ - t)) volume ζ]
+    simp only [fourier_kernelCutoffWeight_apply, sub_sub_cancel, neg_sub]
     rw [← ContinuousLinearMap.integral_comp_comm _ (integrable_cutoffConvolutionIntegrand χ u x ζ),
       Circle.smul_def, ← integral_smul]
     refine integral_congr_ae (.of_forall fun η ↦ ?_)
@@ -659,6 +682,25 @@ theorem hasCompactSupport_quantizeSchwartzValue_kernelCutoff (hχ : HasCompactSu
   exact hx (Set.add_subset_add (subset_tsupport _) (subset_tsupport _)
     (support_quantizeSchwartzValue_kernelCutoff_subset χ b u h))
 
+open scoped ContDiff in
+/-- **Kernel cutoff of a multiple of a symbol.** The kernel cutoff by `χ` of `φ b` quantizes at `x`
+to `φ(x) Op(b) u (x)`, if `χ(x - y) = 1` wherever `u(y) ≠ 0`. -/
+theorem quantizeSchwartzValue_kernelCutoff_smulLeft {φ : CoordinateSpace n → ℂ}
+    (hφ : ContDiff ℝ ∞ φ) (b : Symbol n V W m) (u : 𝓢(CoordinateSpace n, V))
+    {x : CoordinateSpace n} (h : φ x ≠ 0 → ∀ y, u y ≠ 0 → χ (x - y) = 1) :
+    quantizeSchwartzValue (kernelCutoff χ (smulLeft hφ b)).coefficient u x =
+      φ x • quantizeSchwartzValue b.coefficient u x := by
+  rw [quantizeSchwartzValue_kernelCutoff, quantizeSchwartzValue_smulLeft]
+  rcases eq_or_ne (φ x) 0 with hx | hx
+  · simp [hx]
+  congr 2
+  ext y
+  have hχx : (fun y ↦ χ (x - y)).HasTemperateGrowth := χ.hasTemperateGrowth.comp (by fun_prop)
+  rw [SchwartzMap.smulLeftCLM_apply_apply hχx]
+  rcases eq_or_ne (u y) 0 with hy | hy
+  · simp [hy]
+  · rw [h hx y hy, one_smul]
+
 /-- If `χ` is supported in the ball of radius `R` about `0`, the kernel `χ(x - y) K_b(x, y)` of the
 kernel cutoff is supported within distance `R` of the diagonal. -/
 theorem hasNearDiagonalKernel_kernelCutoff {R : ℝ} (hχ : Function.support χ ⊆ Metric.ball 0 R)
@@ -674,31 +716,11 @@ end Quantization
 
 section Propagation
 
-variable {m' : ℝ} {a b : Symbol n V W m} {ε ε' : ℝ}
+variable {m' : ℝ} {a b : Symbol n V W m} {ε : ℝ}
 
-/-- A symbol `a` has **propagation at most `ε`** if `Op(a) u (x) = 0` whenever the Schwartz
-function `u` vanishes on the open ball of radius `ε` about `x`. Then the value of `Op(a) u` at `x`
-only depends on `u` near `x` (`TauCeti.Symbol.HasPropagationLE.quantizeSchwartzValue_congr`), and
-`Op(a) u` is supported within distance `ε` of the support of `u`
-(`TauCeti.Symbol.HasPropagationLE.tsupport_quantizeSchwartzValue_subset`): the distribution kernel
-of `Op(a)` is supported in the closed `ε`-neighbourhood of the diagonal, so `Op(a)` is properly
-supported. -/
-def HasPropagationLE (a : Symbol n V W m) (ε : ℝ) : Prop :=
-  ∀ (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n), (∀ y ∈ Metric.ball x ε, u y = 0) →
-    quantizeSchwartzValue a.coefficient u x = 0
-
-theorem hasPropagationLE_iff : a.HasPropagationLE ε ↔
-    ∀ (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n), (∀ y ∈ Metric.ball x ε, u y = 0) →
-      quantizeSchwartzValue a.coefficient u x = 0 :=
-  Iff.rfl
-
-theorem HasPropagationLE.mono (ha : a.HasPropagationLE ε) (h : ε ≤ ε') :
-    a.HasPropagationLE ε' :=
-  fun u x hu ↦ ha u x fun y hy ↦ hu y (Metric.ball_subset_ball h hy)
-
-/-- **Locality.** If `a` has propagation at most `ε`, then `Op(a) u (x)` only depends on the values
-of `u` on the ball of radius `ε` about `x`. -/
-theorem HasPropagationLE.quantizeSchwartzValue_congr (ha : a.HasPropagationLE ε)
+/-- **Locality.** If the kernel of `Op(a)` is supported within distance `ε` of the diagonal, then
+`Op(a) u (x)` only depends on the values of `u` on the ball of radius `ε` about `x`. -/
+theorem HasNearDiagonalKernel.quantizeSchwartzValue_congr (ha : a.HasNearDiagonalKernel ε)
     {u v : 𝓢(CoordinateSpace n, V)} {x : CoordinateSpace n}
     (h : ∀ y ∈ Metric.ball x ε, u y = v y) :
     quantizeSchwartzValue a.coefficient u x = quantizeSchwartzValue a.coefficient v x := by
@@ -717,9 +739,7 @@ theorem HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq
     quantizeSchwartzValue (Symbol.kernelCutoff χ a).coefficient u x =
       quantizeSchwartzValue a.coefficient u x := by
   rw [Symbol.quantizeSchwartzValue_kernelCutoff]
-  have hp : a.HasPropagationLE R :=
-    Symbol.hasPropagationLE_iff.mpr (Symbol.hasNearDiagonalKernel_iff.mp ha)
-  apply hp.quantizeSchwartzValue_congr
+  apply ha.quantizeSchwartzValue_congr
   intro y hy
   have hg : (fun z ↦ χ (x - z)).HasTemperateGrowth :=
     χ.hasTemperateGrowth.comp ((Function.HasTemperateGrowth.const x).sub
@@ -728,68 +748,61 @@ theorem HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq
     simpa only [Metric.mem_ball, dist_eq_norm, sub_zero, norm_sub_rev] using hy
   simp only [SchwartzMap.smulLeftCLM_apply_apply hg, hχ₁ hmem, Pi.one_apply, one_smul]
 
-/-- If `a` has propagation at most `ε`, then `Op(a) u` is supported within distance `ε` of the
-support of `u`. -/
-theorem HasPropagationLE.tsupport_quantizeSchwartzValue_subset (ha : a.HasPropagationLE ε)
-    (u : 𝓢(CoordinateSpace n, V)) :
-    tsupport (quantizeSchwartzValue a.coefficient u) ⊆ Metric.cthickening ε (tsupport u) := by
-  refine (closure_mono fun x hx ↦ ?_).trans (Metric.closure_thickening_subset_cthickening ε _)
-  by_contra hns
-  refine hx (ha u x fun y hy ↦ image_eq_zero_of_notMem_tsupport fun hyu ↦ hns ?_)
-  exact Metric.mem_thickening_iff.2 ⟨y, hyu, Metric.mem_ball'.1 hy⟩
+/-- A kernel cutoff that is one on the full propagation ball leaves the symbol unchanged: if the
+kernel of `Op(a)` is supported within distance `R` of the diagonal and `χ = 1` on the ball of
+radius `R` about `0`, then the kernel cutoff of `a` by `χ` is `a`. -/
+theorem HasNearDiagonalKernel.kernelCutoff_eq [CompleteSpace V] [CompleteSpace W] {R : ℝ}
+    {a : Symbol n V W m} (ha : a.HasNearDiagonalKernel R) (χ : 𝓢(CoordinateSpace n, ℂ))
+    (hχ₁ : Set.EqOn (χ : CoordinateSpace n → ℂ) 1 (Metric.ball 0 R)) :
+    kernelCutoff χ a = a := by
+  ext1
+  exact coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
+    funext (ha.quantizeSchwartzValue_kernelCutoff_eq χ hχ₁ u)
 
-/-- An operator of finite propagation preserves compact supports. -/
-theorem HasPropagationLE.hasCompactSupport_quantizeSchwartzValue (ha : a.HasPropagationLE ε)
-    {u : 𝓢(CoordinateSpace n, V)} (hu : HasCompactSupport u) :
+/-- An operator with kernel supported near the diagonal preserves compact supports. -/
+theorem HasNearDiagonalKernel.hasCompactSupport_quantizeSchwartzValue
+    (ha : a.HasNearDiagonalKernel ε) {u : 𝓢(CoordinateSpace n, V)} (hu : HasCompactSupport u) :
     HasCompactSupport (quantizeSchwartzValue a.coefficient u) :=
   hu.isCompact.cthickening.of_isClosed_subset (isClosed_tsupport _)
     (ha.tsupport_quantizeSchwartzValue_subset u)
 
-theorem hasPropagationLE_zero (ε : ℝ) : (0 : Symbol n V W m).HasPropagationLE ε :=
+theorem hasNearDiagonalKernel_zero (ε : ℝ) : (0 : Symbol n V W m).HasNearDiagonalKernel ε :=
   fun u x _ ↦ by rw [coefficient_zero, quantizeSchwartzValue_zero_left]
 
-/-- The symbol `f(x)` of multiplication by `f` has propagation at most every `ε > 0`: the kernel
-of a multiplication operator is supported on the diagonal. -/
-theorem hasPropagationLE_ofSpatial [CompleteSpace V] [CompleteSpace W]
+/-- The symbol `f(x)` of multiplication by `f` has kernel supported within every distance `ε > 0`
+of the diagonal: the kernel of a multiplication operator is supported on the diagonal. -/
+theorem hasNearDiagonalKernel_ofSpatial [CompleteSpace V] [CompleteSpace W]
     (f : CoordinateSpace n → V →L[ℂ] W) (hf : ContDiff ℝ ∞ f) (hε : 0 < ε) :
-    (ofSpatial f hf).HasPropagationLE ε := fun u x hu ↦ by
+    (ofSpatial f hf).HasNearDiagonalKernel ε := fun u x hu ↦ by
   rw [funext (coefficient_ofSpatial f hf), quantizeSchwartzValue_comp_fst,
     hu x (Metric.mem_ball_self hε), map_zero]
 
-/-- A constant symbol has propagation at most every `ε > 0`. -/
-theorem hasPropagationLE_const [CompleteSpace V] [CompleteSpace W] (T : V →L[ℂ] W) (hε : 0 < ε) :
-    (const T : Symbol n V W 0).HasPropagationLE ε := by
-  convert hasPropagationLE_ofSpatial (fun _ ↦ T) contDiff_const hε using 1
+/-- A constant symbol has kernel supported within every distance `ε > 0` of the diagonal. -/
+theorem hasNearDiagonalKernel_const [CompleteSpace V] [CompleteSpace W] (T : V →L[ℂ] W)
+    (hε : 0 < ε) : (const T : Symbol n V W 0).HasNearDiagonalKernel ε := by
+  convert hasNearDiagonalKernel_ofSpatial (fun _ ↦ T) contDiff_const hε using 1
   exact Symbol.ext <| funext fun p ↦ by rw [coefficient_const, coefficient_ofSpatial]
 
-theorem HasPropagationLE.add (ha : a.HasPropagationLE ε) (hb : b.HasPropagationLE ε) :
-    (a + b).HasPropagationLE ε := fun u x hu ↦ by
+theorem HasNearDiagonalKernel.add (ha : a.HasNearDiagonalKernel ε)
+    (hb : b.HasNearDiagonalKernel ε) : (a + b).HasNearDiagonalKernel ε := fun u x hu ↦ by
   rw [coefficient_add, quantizeSchwartzValue_coefficient_add, ha u x hu, hb u x hu, add_zero]
 
-theorem HasPropagationLE.smul (ha : a.HasPropagationLE ε) (c : ℂ) :
-    (c • a).HasPropagationLE ε := fun u x hu ↦ by
+theorem HasNearDiagonalKernel.smul (ha : a.HasNearDiagonalKernel ε) (c : ℂ) :
+    (c • a).HasNearDiagonalKernel ε := fun u x hu ↦ by
   rw [coefficient_smul, quantizeSchwartzValue_smul_left, ha u x hu, smul_zero]
 
-theorem HasPropagationLE.neg (ha : a.HasPropagationLE ε) : (-a).HasPropagationLE ε := by
+theorem HasNearDiagonalKernel.neg (ha : a.HasNearDiagonalKernel ε) :
+    (-a).HasNearDiagonalKernel ε := by
   simpa using ha.smul (-1)
 
-theorem HasPropagationLE.sub (ha : a.HasPropagationLE ε) (hb : b.HasPropagationLE ε) :
-    (a - b).HasPropagationLE ε := by
+theorem HasNearDiagonalKernel.sub (ha : a.HasNearDiagonalKernel ε)
+    (hb : b.HasNearDiagonalKernel ε) : (a - b).HasNearDiagonalKernel ε := by
   simpa [sub_eq_add_neg] using ha.add hb.neg
 
-theorem HasPropagationLE.inclusion (ha : a.HasPropagationLE ε) (h : m ≤ m') :
-    (inclusion h a).HasPropagationLE ε := fun u x hu ↦ by
+theorem HasNearDiagonalKernel.inclusion (ha : a.HasNearDiagonalKernel ε) (h : m ≤ m') :
+    (inclusion h a).HasNearDiagonalKernel ε := fun u x hu ↦ by
   rw [coefficient_inclusion]
   exact ha u x hu
-
-/-- If `χ` vanishes outside the ball of radius `ε` about the origin, the kernel cutoff
-`kernelCutoff χ b`, with kernel `χ(x - y) K_b(x, y)`, has propagation at most `ε`. -/
-theorem hasPropagationLE_kernelCutoff [CompleteSpace V] [CompleteSpace W]
-    (χ : 𝓢(CoordinateSpace n, ℂ)) (b : Symbol n V W m)
-    (hχ : Function.support χ ⊆ Metric.ball 0 ε) : (kernelCutoff χ b).HasPropagationLE ε :=
-  fun u x hu ↦ quantizeSchwartzValue_kernelCutoff_eq_zero χ b fun y hy ↦ hu y <| by
-    have h := hχ hy
-    rwa [Metric.mem_ball, dist_zero_right, ← dist_eq_norm, dist_comm] at h
 
 end Propagation
 
@@ -989,35 +1002,14 @@ theorem isSmoothing_kernelCutoff_sub (hχ : ⇑χ =ᶠ[𝓝 0] 1) (b : Symbol n 
   refine ⟨C, hC0, fun x hx ξ ↦ ?_⟩
   have hd : mixedDeriv α β (kernelCutoff χ b - b).coefficient x ξ =
       cutoffCoeff χ b' (2 * π) (x, ξ) - b'.coefficient (x, ξ) := by
-    rw [coefficient_sub, sub_eq_add_neg, mixedDeriv_add (a := (kernelCutoff χ b).coefficient)
-      (b := -b.coefficient) (kernelCutoff χ b).contDiff_coefficient b.contDiff_coefficient.neg,
-      mixedDeriv_neg, ← sub_eq_add_neg, ← hb, ← hc, coefficient_kernelCutoff_eq_cutoffCoeff]
+    rw [coefficient_sub, mixedDeriv_sub (kernelCutoff χ b).contDiff_coefficient
+      b.contDiff_coefficient, ← hb, ← hc, coefficient_kernelCutoff_eq_cutoffCoeff]
   have h := hC (2 * π) ⟨Real.two_pi_pos.le, le_rfl⟩ x hx ξ
   rw [h0, one_smul] at h
   rw [hd]
   refine h.trans (mul_le_mul_of_nonneg_left (rpow_weight_le_rpow_weight ξ ?_) hC0)
   rw [hm'']
   linarith [Nat.le_ceil (m - m')]
-
-/-- **Every pseudodifferential operator is properly supported up to a smoothing operator.** For
-every `ε > 0`, every symbol `b` differs by a smoothing symbol from a symbol `c` of propagation at
-most `ε`: `Op(c) u (x) = 0` whenever `u` vanishes on the ball of radius `ε` about `x`, so the kernel
-of `Op(c)` is supported within distance `ε` of the diagonal. -/
-theorem exists_isSmoothing_sub_and_hasPropagationLE [CompleteSpace V] (b : Symbol n V W m)
-    {ε : ℝ} (hε : 0 < ε) : ∃ c : Symbol n V W m, (c - b).IsSmoothing ∧ c.HasPropagationLE ε := by
-  let φ : ContDiffBump (0 : CoordinateSpace n) := ⟨ε / 2, ε, half_pos hε, half_lt_self hε⟩
-  have hsmooth : ContDiff ℝ ∞ fun y ↦ (φ y : ℂ) := Complex.ofRealCLM.contDiff.comp φ.contDiff
-  have hsupp : HasCompactSupport fun y ↦ (φ y : ℂ) :=
-    φ.hasCompactSupport.comp_left Complex.ofReal_zero
-  set χ := hsupp.toSchwartzMap hsmooth
-  have hχ : ∀ y, χ y = (φ y : ℂ) := fun y ↦ rfl
-  refine ⟨kernelCutoff χ b, isSmoothing_kernelCutoff_sub χ ?_ b,
-    hasPropagationLE_kernelCutoff χ b fun z hz ↦ ?_⟩
-  · filter_upwards [Metric.ball_mem_nhds (0 : CoordinateSpace n) (half_pos hε)] with y hy
-    rw [hχ, φ.one_of_mem_closedBall (Metric.ball_subset_closedBall hy), Complex.ofReal_one,
-      Pi.one_apply]
-  · have hmem : z ∈ Function.support φ := fun h ↦ hz (by rw [hχ, h, Complex.ofReal_zero])
-    rwa [φ.support_eq] at hmem
 
 /-- **Every pseudodifferential operator is properly supported up to a smoothing operator.** For
 every `ε > 0`, every symbol `b` differs by a smoothing symbol from a symbol `c` whose

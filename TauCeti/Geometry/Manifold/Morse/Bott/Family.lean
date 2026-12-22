@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
+public import TauCeti.Topology.Connected.ComponentFamily
 public import TauCeti.Topology.ConnectedComponents
+import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 import TauCeti.Geometry.Manifold.Morse.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
@@ -36,7 +38,9 @@ The index set is what the Morse–Bott inequalities sum over: each critical comp
 the Poincaré polynomial of its piece, with coefficients twisted by the orientation of its negative
 normal bundle, multiplied by `t` to the power of its index.
 
-So the pieces are pairwise disjoint and cover the critical set
+So the images of the pieces are the family of connected components of the critical set
+(`TauCeti.IsMorseBottFamily.isComponentFamily`, see `TauCeti.IsComponentFamily`): the pieces are
+pairwise disjoint and cover the critical set
 (`TauCeti.IsMorseBottFamily.pairwise_disjoint_range`, `TauCeti.IsMorseBottFamily.iUnion_range`),
 each critical point lies on exactly one of them
 (`TauCeti.IsMorseBottFamily.existsUnique_mem_range`), so pieces through a common point have the
@@ -69,6 +73,10 @@ preconnected sources are pairwise disjoint and cover the critical set, each imag
 a connected component of the critical set, and the family is locally finite
 (`TauCeti.IsMorseBottFamily.of_pairwise_disjoint`). This is how a Morse–Bott family is built from
 a description of the critical set as a disjoint union of nondegenerate critical submanifolds.
+When the pieces are the orbits of a connected group, distinct orbits are disjoint and each orbit is
+connected, so it suffices that distinct indices give distinct orbits and that the orbits cover the
+critical set (`TauCeti.IsMorseBottFamily.of_forall_eq_orbit`); this is the case of the critical
+orbits of a height on a coadjoint orbit under the adjoint stabilizer of the height.
 
 Morse functions are the zero-dimensional case. On a boundaryless finite-dimensional manifold, a
 critical point is nondegenerate exactly when the piece through it is modelled on a trivial space
@@ -145,18 +153,18 @@ namespace IsMorseBottFamily
 variable (h : IsMorseBottFamily i f)
 include h
 
+/-- Each piece of a Morse–Bott family in a finite-dimensional manifold has finite-dimensional
+model space. An immersion chart at any point exhibits it as a summand of the ambient model. -/
+theorem finiteDimensional_pieceModel [FiniteDimensional ℝ E] (a : ι) :
+    FiniteDimensional ℝ (E' a) := by
+  have hi := (i a).isImmersion.isImmersionAt (h.nonempty a).some
+  have := hi.equiv.symm.toLinearEquiv.finiteDimensional
+  exact Module.Finite.of_surjective (LinearMap.fst ℝ (E' a) hi.complement) LinearMap.fst_surjective
+
 /-- Every point of a piece is a critical point. -/
 theorem range_subset_criticalPoints (a : ι) : range (i a) ⊆ criticalPoints I f := by
   rintro _ ⟨s, rfl⟩
   exact (h.isNondegenerateCriticalSubmanifold a).mem_criticalPoints s
-
-/-- The pieces cover exactly the critical set. -/
-theorem iUnion_range : ⋃ a, range (i a) = criticalPoints I f :=
-  (iUnion_subset h.range_subset_criticalPoints).antisymm h.criticalPoints_subset_iUnion_range
-
-/-- A point is critical exactly when it lies on some piece. -/
-theorem mem_criticalPoints_iff : x ∈ criticalPoints I f ↔ ∃ a, x ∈ range (i a) := by
-  rw [← h.iUnion_range, mem_iUnion]
 
 /-- The image of a piece is the connected component of the critical set through any of its
 points. -/
@@ -165,6 +173,21 @@ theorem range_eq_connectedComponentIn_of_mem (a : ι) (hx : x ∈ range (i a)) :
   obtain ⟨s, rfl⟩ := hx
   exact h.range_eq_connectedComponentIn a s
 
+/-- The images of the pieces are the family of connected components of the critical set. -/
+theorem isComponentFamily : IsComponentFamily (criticalPoints I f) fun a ↦ range (i a) where
+  nonempty a := have := h.nonempty a; range_nonempty (i a)
+  eq_connectedComponentIn a _ hx := h.range_eq_connectedComponentIn_of_mem a hx
+  injective := h.range_injective
+  subset_iUnion := h.criticalPoints_subset_iUnion_range
+
+/-- The pieces cover exactly the critical set. -/
+theorem iUnion_range : ⋃ a, range (i a) = criticalPoints I f :=
+  h.isComponentFamily.iUnion_eq
+
+/-- A point is critical exactly when it lies on some piece. -/
+theorem mem_criticalPoints_iff : x ∈ criticalPoints I f ↔ ∃ a, x ∈ range (i a) := by
+  rw [← h.iUnion_range, mem_iUnion]
+
 /-- Every connected component of the critical set is the image of a piece. -/
 theorem exists_range_eq_connectedComponentIn (hx : x ∈ criticalPoints I f) :
     ∃ a, range (i a) = connectedComponentIn (criticalPoints I f) x := by
@@ -172,23 +195,16 @@ theorem exists_range_eq_connectedComponentIn (hx : x ∈ criticalPoints I f) :
   exact ⟨a, h.range_eq_connectedComponentIn_of_mem a ha⟩
 
 /-- Distinct pieces are disjoint. -/
-theorem pairwise_disjoint_range : Pairwise (Disjoint on fun a ↦ range (i a)) := by
-  intro a b hab
-  exact disjoint_left.2 fun x hxa hxb ↦ hab (h.range_injective
-    ((h.range_eq_connectedComponentIn_of_mem a hxa).trans
-      (h.range_eq_connectedComponentIn_of_mem b hxb).symm))
+theorem pairwise_disjoint_range : Pairwise (Disjoint on fun a ↦ range (i a)) :=
+  h.isComponentFamily.pairwise_disjoint
 
 /-- Each critical point lies on exactly one piece. -/
-theorem existsUnique_mem_range (hx : x ∈ criticalPoints I f) : ∃! a, x ∈ range (i a) := by
-  obtain ⟨a, ha⟩ := h.mem_criticalPoints_iff.1 hx
-  refine ⟨a, ha, fun b hb ↦ ?_⟩
-  by_contra hba
-  exact disjoint_left.1 (h.pairwise_disjoint_range hba) hb ha
+theorem existsUnique_mem_range (hx : x ∈ criticalPoints I f) : ∃! a, x ∈ range (i a) :=
+  h.isComponentFamily.existsUnique_mem hx
 
 /-- Two pieces passing through the same point have the same index. -/
-theorem eq_of_apply_eq {a b : ι} {s : S a} {s' : S b} (hss' : i a s = i b s') : a = b := by
-  by_contra hab
-  exact disjoint_left.1 (h.pairwise_disjoint_range hab) (mem_range_self s) ⟨s', hss'.symm⟩
+theorem eq_of_apply_eq {a b : ι} {s : S a} {s' : S b} (hss' : i a s = i b s') : a = b :=
+  h.isComponentFamily.eq_of_mem (mem_range_self s) ⟨s', hss'.symm⟩
 
 /-- On a compact manifold a Morse–Bott family has finitely many pieces. -/
 theorem finite [CompactSpace M] : Finite ι :=
@@ -197,10 +213,8 @@ theorem finite [CompactSpace M] : Finite ι :=
     range_nonempty (i a)
 
 /-- Each piece is closed, as a connected component of the closed critical set. -/
-theorem isClosed_range [IsManifold I 1 M] (a : ι) : IsClosed (range (i a)) := by
-  obtain ⟨s⟩ := h.nonempty a
-  rw [h.range_eq_connectedComponentIn a s]
-  exact (isClosed_criticalPoints (h.contMDiff.of_le (by simp))).connectedComponentIn
+theorem isClosed_range [IsManifold I 1 M] (a : ι) : IsClosed (range (i a)) :=
+  h.isComponentFamily.isClosed (isClosed_criticalPoints (h.contMDiff.of_le (by simp))) a
 
 /-- Each piece is preconnected, since its image is a connected component of the critical set. -/
 theorem preconnectedSpace (a : ι) : PreconnectedSpace (S a) := by
@@ -223,13 +237,19 @@ theorem finite_setOf_range_subset {K : Set M} (hK : IsCompact K) :
     have := h.nonempty a
     (range_nonempty (i a)).mono (subset_inter subset_rfl ha)
 
+/-- Only finitely many pieces lie inside a compact band `f⁻¹[a, b]`. So only finitely many indices
+satisfy a condition `p` which puts the piece in that band. -/
+theorem finite_subtype_of_forall_mem_Icc {a b : ℝ} (hK : IsCompact (f ⁻¹' Icc a b))
+    {p : ι → Prop} (hp : ∀ j, p j → ∀ s, f (i j s) ∈ Icc a b) : Finite {j // p j} :=
+  ((h.finite_setOf_range_subset hK).subset (t := {j | p j}) fun j hj ↦
+    range_subset_iff.2 (hp j hj)).to_subtype
+
 /-- Only finitely many pieces lie on a level `f = c` inside a compact band `f⁻¹[a, b]`, since they
 all lie in the band. So only finitely many indices satisfy a condition `p` which puts the piece on
 that level. -/
 theorem finite_subtype_of_forall_apply_eq {a b c : ℝ} (hK : IsCompact (f ⁻¹' Icc a b))
     (hc : c ∈ Icc a b) {p : ι → Prop} (hp : ∀ j, p j → ∀ s, f (i j s) = c) : Finite {j // p j} :=
-  ((h.finite_setOf_range_subset hK).subset (t := {j | p j}) fun j hj ↦
-    range_subset_iff.2 fun s ↦ by rw [mem_preimage, hp j hj s]; exact hc).to_subtype
+  h.finite_subtype_of_forall_mem_Icc hK fun j hj s ↦ hp j hj s ▸ hc
 
 /-- A piece on a level `f = c` inside a compact band `f⁻¹[a, b]` is compact, since it lies in the
 band. -/
@@ -418,6 +438,32 @@ theorem IsMorseBottFamily.of_pairwise_disjoint [I.Boundaryless] [FiniteDimension
         (finite_singleton a).subset fun b ⟨_, hyb, hyU⟩ ↦ hindex hyb hyU⟩
     · exact ⟨(criticalPoints I f)ᶜ, hcrit.isOpen_compl.mem_nhds hx,
         finite_empty.subset fun b ⟨_, hyb, hy⟩ ↦ hy (hrange b hyb)⟩
+
+/-- **Orbits of a connected group partitioning the critical set form a Morse–Bott family.** Let a
+connected group `Z` act on `M` with continuous orbit maps `k ↦ k • x`, and let `f` be smooth. Let
+each `ψ a` be the inclusion of a set `P a` that is the `Z`-orbit of a point `x a`, a `C²`
+nondegenerate critical submanifold of `f` with source modelled without boundary. If distinct
+indices give distinct orbits and the orbits cover the critical set, then the family exhibits `f` as
+a Morse–Bott function: the orbits are connected and pairwise disjoint, so
+`TauCeti.IsMorseBottFamily.of_pairwise_disjoint` applies. -/
+theorem IsMorseBottFamily.of_forall_eq_orbit [I.Boundaryless] [FiniteDimensional ℝ E]
+    [IsManifold I 2 M] [∀ a, (J a).Boundaryless] {Z : Type*} [Group Z] [TopologicalSpace Z]
+    [ConnectedSpace Z] [MulAction Z M] (hZ : ∀ x : M, Continuous fun k : Z ↦ k • x)
+    {P : ι → Set M} [∀ a, ChartedSpace (H' a) (P a)]
+    {ψ : ∀ a, SmoothEmbedding (J a) I n (P a) M} (hn : 2 ≤ n) (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hψ : ∀ a, ⇑(ψ a) = Subtype.val) (hnd : ∀ a, (ψ a).IsNondegenerateCriticalSubmanifold f)
+    (x : ι → M) (hP : ∀ a, P a = MulAction.orbit Z (x a)) (hinj : Injective P)
+    (hcover : criticalPoints I f ⊆ ⋃ a, P a) : IsMorseBottFamily ψ f := by
+  have hrange (a : ι) : range (ψ a) = P a := by rw [hψ, Subtype.range_coe]
+  have (a : ι) : Nonempty (P a) := ⟨⟨x a, by rw [hP]; exact MulAction.mem_orbit_self (x a)⟩⟩
+  have (a : ι) : PreconnectedSpace (P a) := by
+    rw [← isPreconnected_iff_preconnectedSpace, hP]
+    exact (isConnected_range (hZ (x a))).isPreconnected
+  refine IsMorseBottFamily.of_pairwise_disjoint hn hf hnd (fun a b hab ↦ ?_)
+    (by rwa [iUnion_congr hrange])
+  simp only [onFun, hrange, hP]
+  exact (MulAction.orbit.eq_or_disjoint (x a) (x b)).resolve_left fun h ↦
+    hab (hinj (by rw [hP, hP, h]))
 
 /-- **Morse functions are Morse–Bott.** On a boundaryless finite-dimensional manifold, the
 critical points of a Morse function, each included as a point from a trivial model space, form a

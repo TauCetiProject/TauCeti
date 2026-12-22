@@ -51,8 +51,9 @@ between Banach spaces, and from the approximation property of a Banach space.
 * `TauCeti.CStarAlgebra.IsNuclear.of_retract`: a retract of a nuclear C⋆-algebra through
   completely positive contractions is nuclear.
 * `TauCeti.CStarAlgebra.IsNuclear.of_starAlgEquiv`: nuclearity is invariant under star
-  isomorphism, and the matrix algebras `M_n(ℂ)` (`TauCeti.CStarAlgebra.isNuclear_cstarMatrix`)
-  and `ℂ` (`TauCeti.CStarAlgebra.isNuclear_complex`) are nuclear.
+  isomorphism, and the matrix algebras `M_n(ℂ)` (`TauCeti.CStarAlgebra.isNuclear_cstarMatrix`),
+  `M_n(M_m(ℂ))` (`TauCeti.CStarAlgebra.isNuclear_cstarMatrix_cstarMatrix`) and `ℂ`
+  (`TauCeti.CStarAlgebra.isNuclear_complex`) are nuclear.
 * `TauCeti.CStarAlgebra.isNuclear_pi_cstarMatrix`: a finite direct sum `⊕_i M_{n_i}` of full
   matrix algebras is nuclear. It embeds unitally in `M_N`, `N = Σ n_i`, through
   `CompletelyPositiveMap.blockDiagonal`, and the compression to the diagonal blocks
@@ -260,8 +261,8 @@ theorem IsNuclear.of_retract [IsNuclear B] (σ : A →CP B) (ρ : B →CP A)
 
 /-- Nuclearity is invariant under star isomorphism. -/
 theorem IsNuclear.of_starAlgEquiv (e : A ≃⋆ₐ[ℂ] B) [IsNuclear B] : IsNuclear A :=
-  .of_retract (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e)
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap e.symm)
+  .of_retract (CompletelyPositiveMap.ofClass e)
+    (CompletelyPositiveMap.ofClass e.symm)
     (NonUnitalStarAlgHom.norm_apply_le e) (NonUnitalStarAlgHom.norm_apply_le e.symm)
     (by simp)
 
@@ -277,6 +278,11 @@ instance isNuclear_cstarMatrix (m : Type*) [Fintype m] :
   have := isNuclear_cstarMatrix_fin (Fintype.card m)
   .of_starAlgEquiv (CStarMatrix.reindexₐ ℂ ℂ (Fintype.equivFin m))
 
+/-- The matrix algebras `M_n(M_m(ℂ))` are nuclear, through `M_n(M_m(ℂ)) ≃ M_{n × m}(ℂ)`. -/
+instance isNuclear_cstarMatrix_cstarMatrix (n m : Type*) [Fintype n] [Fintype m] :
+    IsNuclear (CStarMatrix n n (CStarMatrix m m ℂ)) :=
+  .of_starAlgEquiv (CStarMatrix.compStarAlgEquiv ℂ n m ℂ)
+
 /-- The complex numbers form a nuclear C⋆-algebra, through `ℂ ≃ M_1(ℂ)`. -/
 instance isNuclear_complex : IsNuclear ℂ :=
   .of_starAlgEquiv (CStarMatrix.toOneByOne (Fin 1) ℂ ℂ)
@@ -288,7 +294,7 @@ instance isNuclear_pi_cstarMatrix {ι : Type*} [Fintype ι] (n : ι → Type*) [
     IsNuclear (∀ i, CStarMatrix (n i) (n i) ℂ) := by
   classical
   let σ : (∀ i, CStarMatrix (n i) (n i) ℂ) →CP CStarMatrix (Σ i, n i) (Σ i, n i) ℂ :=
-    blockDiagonal fun i ↦ CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+    blockDiagonal fun i ↦ CompletelyPositiveMap.ofClass
       (Pi.evalStarAlgHom ℂ (fun i ↦ CStarMatrix (n i) (n i) ℂ) i)
   let ρ : CStarMatrix (Σ i, n i) (Σ i, n i) ℂ →CP ∀ i, CStarMatrix (n i) (n i) ℂ :=
     pi fun i ↦ submatrix (Sigma.mk i)

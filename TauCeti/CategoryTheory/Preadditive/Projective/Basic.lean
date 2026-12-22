@@ -26,6 +26,9 @@ instance for the chosen coproduct `∐ X` requires the index type to live in the
 morphisms of the category; the version here accepts any colimit cofan with any index type, for
 instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`.
 
+In a category with enough projectives, a class containing every projective gives an epimorphism
+onto each object.
+
 Objects that are both projective and injective are closed under binary biproducts
 (`CategoryTheory.projective_and_injective_biprod`).
 -/
@@ -37,6 +40,18 @@ open CategoryTheory Limits ZeroObject
 namespace CategoryTheory
 
 variable {C : Type*} [Category* C]
+
+namespace ObjectProperty
+
+/-- In a category with enough projectives, a property containing every projective object provides
+an epimorphism onto every object. -/
+theorem exists_epi_of_contains_projectives (P : ObjectProperty C) [EnoughProjectives C]
+    (h : ∀ (X : C) [Projective X], P X) (X : C) :
+    ∃ (Y : C) (f : Y ⟶ X), P Y ∧ Epi f := by
+  obtain ⟨p⟩ := EnoughProjectives.presentation X
+  exact ⟨p.p, p.f, h p.p, p.epi⟩
+
+end ObjectProperty
 
 /-- Being projective is invariant under isomorphism. -/
 instance isClosedUnderIsomorphisms_isProjective : (isProjective C).IsClosedUnderIsomorphisms :=

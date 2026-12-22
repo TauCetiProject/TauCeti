@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Examples.DensePeriod
+public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
 
 /-!
 # The joint kernel and the orientation of the product class on `S² × S²`
@@ -28,6 +29,14 @@ area `ω(a, b) = a + 2 b` (`JointKernelExample.area`) and first Chern number
   (`JointKernelExample.not_exists_degree_quotient_ker_area`, from
   `TauCeti.Floer.PeriodGroup.exists_degree_quotient_ker_area_iff`): the monomial `e^B = e^0`
   would have the two degrees `-4` and `0`.
+* **The Novikov ring is not a field.** Since the nonzero class `B` has area `0`, the valuation
+  `-ω` is not injective on the period group, so the Floer Novikov ring is not a field, even over
+  a field of coefficients (`JointKernelExample.not_isField_novikovRing`, from
+  `TauCeti.Floer.NovikovRing.isField_iff`): a nonzero series need not have a single term of least
+  valuation to factor out. Monotonicity with a nonzero constant, or a first Chern number
+  vanishing on spheres, would make the area injective on the period group
+  (`TauCeti.Floer.PeriodGroup.area_injective_of_area_eq_mul_chern`,
+  `TauCeti.Floer.PeriodGroup.area_injective_of_chern_eq_zero`); this target has neither.
 * **The orientation of the product class.** The class of a pair of pants `u` with input caps `D₁`,
   `D₂` and output cap `D₀` is `A = D₀ + u − D₁ − D₂` (`TauCeti.Floer.productClass`), and with it
   the index `μ₁ + μ₂ − μ₀ − n + 2 c₁(A)` does not depend on the caps
@@ -151,6 +160,13 @@ there, with the different degrees `-4` and `0`. -/
 theorem not_exists_degree_quotient_ker_area :
     ¬∃ d : (ℤ × ℤ) ⧸ area.ker → ℤ, ∀ s : ℤ × ℤ, d s = 2 * chernSphereProduct s := fun h =>
   not_ker_area_le_ker_chern (PeriodGroup.exists_degree_quotient_ker_area_iff.1 h)
+
+/-- **The Floer Novikov ring of `S² × S²` with areas `1` and `2` is not a field**, for any
+coefficient ring: the class `B = (-2, 1)` is nonzero in the period group and has area `0`, so the
+valuation `-ω` is not injective. -/
+theorem not_isField_novikovRing (R : Type*) [CommRing R] :
+    ¬IsField (NovikovRing R area chernSphereProduct) := fun h ↦
+  not_area_injective (NovikovRing.isField_iff.1 h).2
 
 /-! ### The orientation of the product class -/
 

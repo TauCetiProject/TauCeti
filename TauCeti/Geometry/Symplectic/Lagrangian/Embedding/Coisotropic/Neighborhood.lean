@@ -8,13 +8,13 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative
 public import TauCeti.Geometry.Symplectic.Lagrangian.Presymplectic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Riemannian
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
@@ -22,12 +22,12 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 # The coisotropic embedding theorem
 
 Let `θ` and `σ` be symplectic forms on manifolds `M` and `N`, and let `i : Q → M` and
-`j : Q → N` be embeddings of a compact manifold `Q` with coisotropic tangent images, inducing the
-same presymplectic form `i^* θ = j^* σ` on `Q`. The **coisotropic embedding theorem**
+`j : Q → N` be embeddings of a manifold `Q`, compact or not, with coisotropic tangent images,
+inducing the same presymplectic form `i^* θ = j^* σ` on `Q`. The **coisotropic embedding theorem**
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`) says that the germs of
 `θ` along `i(Q)` and of `σ` along `j(Q)` are symplectomorphic: there are open neighbourhoods `U₀`
 of `i(Q)` and `U₁` of `j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with
-`φ (i q) = j q` for every `q`. So a neighbourhood of a compact coisotropic submanifold is
+`φ (i q) = j q` for every `q`. So a neighbourhood of a coisotropic submanifold is
 determined, up to symplectomorphism, by the presymplectic form it inherits. For a Lagrangian
 submanifold this form is zero, and the theorem compares any two Lagrangian embeddings of `Q`.
 
@@ -58,12 +58,13 @@ diffeomorphism `Ψ` with `Ψ ∘ i = j` and differential `A` along `i(Q)`
 form with the same pullback to `Q` as `θ`, joined to `θ` by a path nondegenerate along `i(Q)`. The
 relative Moser theorem for such forms
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_eq_of_eval₂_mfderiv_eq`) corrects `Ψ` to the
-required symplectomorphism. Neither closedness of the forms nor compactness of `Q` is used before
-this last step.
+required symplectomorphism. Closedness of the forms is not used before this last step, and
+compactness of `Q` is not used at all: the Moser correction is the time-one map of the uncut Moser
+flow, defined near `i(Q)`.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`: two compact coisotropic
+* `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_of_isCoisotropicMap`: two coisotropic
   embeddings inducing the same presymplectic form have symplectomorphic neighbourhoods.
 
 ## References
@@ -101,54 +102,6 @@ variable {E V F H G G' Q M N : Type*}
 
 section Extension
 
-/-- The Riemannian metric induced on `Q` by a metric on `M` along an embedding `i`. -/
-private abbrev inducedMetric (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) :
-    ContMDiffRiemannianMetric I ∞ E (fun q : Q ↦ TangentSpace I q) :=
-  g.pullback i (i.contMDiff.of_le (by simp)) fun q ↦ i.isImmersion.mfderiv_injective (by simp) q
-
-omit [FiniteDimensional ℝ V] in
-private theorem inducedMetric_inner_apply
-    (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) (q : Q) (u w : TangentSpace I q) :
-    (inducedMetric g i).inner q u w = g.inner (i q) (mfderiv I J i q u) (mfderiv I J i q w) :=
-  ContMDiffRiemannianMetric.pullback_inner _ _ _ _ q u w
-
-omit [FiniteDimensional ℝ V] in
-private theorem isInvertible_inducedMetric_inner
-    (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) (q : Q) : ((inducedMetric g i).inner q).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_pos ((inducedMetric g i).pos q)
-
-/-- The tangential part `P v` of an ambient tangent vector `v` along `i`: the tangent vector of
-`Q` whose image under `di_q` is the `g`-orthogonal projection of `v` onto the tangent image. -/
-private def tangentialPart (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) (q : Q) : TangentSpace J (i q) →L[ℝ] TangentSpace I q :=
-  ((inducedMetric g i).inner q).inverse.comp
-    (((ContinuousLinearMap.compL ℝ E V ℝ).flip (mfderiv I J i q)).comp (g.inner (i q)))
-
-omit [FiniteDimensional ℝ V] in
-private theorem tangentialPart_apply
-    (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) (q : Q) (v : TangentSpace J (i q)) :
-    tangentialPart g i q v =
-      ((inducedMetric g i).inner q).inverse ((g.inner (i q) v).comp (mfderiv I J i q)) :=
-  -- `comp_apply`, `flip_apply` and `compL_apply` hold by `rfl` but cannot be applied here: the
-  -- tangent-space instances do not unify with the model-space instances they expect.
-  rfl
-
-omit [FiniteDimensional ℝ V] in
-private theorem tangentialPart_mfderiv
-    (g : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
-    (i : SmoothEmbedding I J ∞ Q M) (q : Q) (u : TangentSpace I q) :
-    tangentialPart g i q (mfderiv I J i q u) = u := by
-  rw [tangentialPart_apply]
-  -- The `g`-pairings of `di_q u` with the tangent image are the induced pairings of `u`.
-  have h : (g.inner (i q) (mfderiv I J i q u)).comp (mfderiv I J i q) =
-      (inducedMetric g i).inner q u :=
-    ContinuousLinearMap.ext fun w ↦ (inducedMetric_inner_apply g i q u w).symm
-  rw [h, (isInvertible_inducedMetric_inner g i q).inverse_apply_self]
-
 variable (θ : SmoothTwoForm J M) (σ : SmoothTwoForm K N)
   (gM : ContMDiffRiemannianMetric J ∞ V (fun x : M ↦ TangentSpace J x))
   (gN : ContMDiffRiemannianMetric K ∞ F (fun y : N ↦ TangentSpace K y))
@@ -158,27 +111,25 @@ variable (θ : SmoothTwoForm J M) (σ : SmoothTwoForm K N)
 `A q v = dj_q (P v) + (σ♭)⁻¹ (g_N(dj_q x, ·))`, where `P v` is the tangential part of `v` and
 `x` is the tangent vector of `Q` with `g_N(dj_q x, dj_q ·) = θ(v - di_q (P v), di_q ·)`. -/
 private def coisotropicExtension (q : Q) : TangentSpace J (i q) →L[ℝ] TangentSpace K (j q) :=
-  (mfderiv I K j q).comp (tangentialPart gM i q) +
+  (mfderiv I K j q).comp (i.tangentialPart gM q) +
     (σ.flat (j q)).inverse.comp ((gN.inner (j q)).comp ((mfderiv I K j q).comp
-      (((inducedMetric gN j).inner q).inverse.comp ((i.tangentPairing θ q).comp
-        (ContinuousLinearMap.id ℝ (TangentSpace J (i q)) -
-          (mfderiv I J i q).comp (tangentialPart gM i q))))))
+      (((j.inducedMetric gN).inner q).inverse.comp ((i.tangentPairing θ q).comp
+        (i.normalPart gM q)))))
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] in
 private theorem coisotropicExtension_apply (q : Q) (v : TangentSpace J (i q)) :
     coisotropicExtension θ σ gM gN i j q v =
-      mfderiv I K j q (tangentialPart gM i q v) + (σ.flat (j q)).inverse (gN.inner (j q)
-        (mfderiv I K j q (((inducedMetric gN j).inner q).inverse
-          ((θ.flat (i q) (v - mfderiv I J i q (tangentialPart gM i q v))).comp
-            (mfderiv I J i q))))) := by
+      mfderiv I K j q (i.tangentialPart gM q v) + (σ.flat (j q)).inverse (gN.inner (j q)
+        (mfderiv I K j q (((j.inducedMetric gN).inner q).inverse
+          ((θ.flat (i q) (i.normalPart gM q v)).comp (mfderiv I J i q))))) := by
   rw [coisotropicExtension, add_apply, ← tangentPairing_apply]
-  simp only [ContinuousLinearMap.comp_apply, sub_apply, ContinuousLinearMap.id_apply]
+  simp only [ContinuousLinearMap.comp_apply]
 
 omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] in
 /-- The ambient extension extends `dj_q ∘ di_q⁻¹`. -/
 private theorem coisotropicExtension_mfderiv (q : Q) (u : TangentSpace I q) :
     coisotropicExtension θ σ gM gN i j q (mfderiv I J i q u) = mfderiv I K j q u := by
-  simp only [coisotropicExtension_apply, tangentialPart_mfderiv, sub_self, map_zero,
+  simp only [coisotropicExtension_apply, tangentialPart_mfderiv, normalPart_mfderiv, map_zero,
     ContinuousLinearMap.zero_comp, add_zero]
 
 omit [FiniteDimensional ℝ V] in
@@ -195,9 +146,9 @@ private theorem eval₂_coisotropicExtension_mfderiv {σ : SmoothTwoForm K N}
   rw [coisotropicExtension_apply, SmoothBundleForm.eval₂_add_left, hpull, ← flat_apply σ,
     (hσ.isInvertible_flat (j q)).self_apply_inverse]
   -- `g_N(dj_q x, dj_q w)` is the induced metric on `x` and `w`.
-  rw [← inducedMetric_inner_apply gN j,
-    (isInvertible_inducedMetric_inner gN j q).self_apply_inverse, ContinuousLinearMap.comp_apply,
-    flat_apply, SmoothBundleForm.eval₂_sub_left, add_sub_cancel]
+  rw [← j.inducedMetric_inner_apply gN,
+    (j.isInvertible_inducedMetric_inner gN q).self_apply_inverse, ContinuousLinearMap.comp_apply,
+    flat_apply, normalPart_apply, SmoothBundleForm.eval₂_sub_left, add_sub_cancel]
 
 variable {θ σ} {hθ : θ.IsNondegenerate}
 
@@ -261,23 +212,12 @@ private theorem contMDiff_coisotropicExtension (hσ : σ.IsNondegenerate) :
       (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦ j p.proj) :=
     j.contMDiff.comp hbase
   -- The tangential part `P v`, in `T Q`.
-  have hP : ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
-        (⟨p.proj, tangentialPart gM i p.proj p.snd⟩ : TangentBundle I Q)) :=
-    i.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (inducedMetric gM i).contMDiff
-      (isInvertible_inducedMetric_inner gM i) gM.contMDiff
+  have hP := i.contMDiff_tangentialPart gM
   -- The normal part `v - di_q (P v)`, as a vector of the pulled-back bundle.
-  let c (q : Q) (v : TangentSpace J (i q)) : TangentSpace J (i q) :=
-    v - mfderiv I J i q (tangentialPart gM i q v)
-  have hc : ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, V)) ∞
-      (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
-        (⟨p.proj, c p.proj p.snd⟩ : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)))) :=
-    (Bundle.Pullback.contMDiff_iff i i.contMDiff).2 ⟨hbase,
-      i.contMDiff_of_eq_sub_mfderiv_inverse (m := ∞) (by simp) (inducedMetric gM i).contMDiff
-        (isInvertible_inducedMetric_inner gM i) gM.contMDiff _ fun _ _ ↦ rfl⟩
+  have hc := i.contMDiff_normalPart gM
   -- The vector `x` of `Q` with `g_N(dj_q x, dj_q ·) = θ(v - di_q (P v), di_q ·)`.
-  have hx := (i.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (inducedMetric gN j).contMDiff
-    (isInvertible_inducedMetric_inner gN j) (contMDiff_flat θ)).comp hc
+  have hx := (i.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp) (j.inducedMetric gN).contMDiff
+    (j.isInvertible_inducedMetric_inner gN) (contMDiff_flat θ)).comp hc
   -- Push `x` forward by `dj`, take its `g_N`-dual and invert `σ♭`.
   have hη := (gN.contMDiff.comp hjb).clm_bundle_apply (F₂ := F →L[ℝ] ℝ)
     (E₂ := fun y : N ↦ TangentSpace K y →L[ℝ] ℝ)
@@ -311,12 +251,12 @@ private theorem finrank_eq_of_isCoisotropicMap [Nonempty Q] {θ : SmoothTwoForm 
 
 /-- **The coisotropic embedding theorem.** Let `θ` and `σ` be symplectic forms on boundaryless,
 Hausdorff, second-countable manifolds `M` and `N`, and let `i : Q → M` and `j : Q → N` be
-embeddings of a compact boundaryless manifold `Q` with coisotropic tangent images, inducing the
-same form on `Q`: `j^* σ = i^* θ`. Then there are open neighbourhoods `U₀` of `i(Q)` and `U₁` of
-`j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with `φ (i q) = j q` for every
-`q`. -/
+embeddings of a boundaryless manifold `Q`, compact or not, with coisotropic tangent images,
+inducing the same form on `Q`: `j^* σ = i^* θ`. Then there are open neighbourhoods `U₀` of `i(Q)`
+and `U₁` of `j(Q)` and a diffeomorphism `φ : U₀ → U₁` pulling `σ` back to `θ`, with
+`φ (i q) = j q` for every `q`. -/
 theorem exists_diffeomorph_opens_of_isCoisotropicMap [I.Boundaryless] [J.Boundaryless]
-    [K.Boundaryless] [CompactSpace Q] [T2Space M] [SecondCountableTopology M] [T2Space N]
+    [K.Boundaryless] [T2Space M] [SecondCountableTopology M] [T2Space N]
     [SecondCountableTopology N] {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate}
     {σ : SmoothTwoForm K N} {hσ : σ.IsNondegenerate} (hθc : θ.IsClosed) (hσc : σ.IsClosed)
     (i : SmoothEmbedding I J ∞ Q M) (hi : hθ.IsCoisotropicMap I i)

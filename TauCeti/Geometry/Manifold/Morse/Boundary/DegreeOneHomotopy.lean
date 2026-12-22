@@ -175,7 +175,7 @@ theorem morseDegreeOneMap_eq_zero_of_slice_eq_empty (hf₁ : IsMorse 𝓘(ℝ, E
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 → S p q = ∅) :
     morseDegreeOneMap f₀ hf₁ S = 0 := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  rw [morseDegreeOneMap_single_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [morseDegreeOneMap_single_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
   by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1
   · rw [morseDegreeOneCoeff_eq_ncard hind, hS p q hind, ncard_empty, Nat.cast_zero, mul_zero]
   · rw [morseDegreeOneCoeff_eq_zero_of_manifoldMorseIndex_ne_add_one hind, mul_zero]
@@ -228,6 +228,18 @@ theorem mem_morseTargetBrokenDegreeOneSet {p q : M} {x : criticalPoints 𝓘(ℝ
         manifoldMorseIndex 𝓘(ℝ, E) f₁ x.1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
           x.2.1 ∈ S p x.1 ∧ x.2.2 ∈ hX₁.morseTrajectorySlice x.1 q :=
   Iff.rfl
+
+/-- Between points of different Morse index there are no trajectories broken at the source. -/
+theorem morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne {p q : M}
+    (h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    morseSourceBrokenDegreeOneSet f₁ S hX₀ p q = ∅ :=
+  eq_empty_of_forall_notMem fun x hx ↦ h (by rw [mem_morseSourceBrokenDegreeOneSet] at hx; omega)
+
+/-- Between points of different Morse index there are no trajectories broken at the target. -/
+theorem morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne {p q : M}
+    (h : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≠ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    morseTargetBrokenDegreeOneSet f₀ S hX₁ p q = ∅ :=
+  eq_empty_of_forall_notMem fun x hx ↦ h (by rw [mem_morseTargetBrokenDegreeOneSet] at hx; omega)
 
 variable {β : Type*} {S' : M → M → Set β} {g : α → β}
 
@@ -382,7 +394,7 @@ private theorem morseDegreeOne_single_apply_eq_iff
     (manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
       Even ((morseSourceBrokenDegreeOneSet f₁ S hX₀ p q).ncard +
         (morseTargetBrokenDegreeOneSet f₀ S hX₁ p q).ncard + N p q)) := by
-  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.add_apply,
+  rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, add_apply,
     morseBoundary_morseDegreeOneMap_single_apply h₁ hf₁ p q
       (finite_morseTargetBrokenDegreeOneSet h₁ hf₁ p q (hS p)),
     morseDegreeOneMap_morseBoundary_single_apply h₀ hf₀ hf₁ p q
@@ -394,13 +406,8 @@ private theorem morseDegreeOne_single_apply_eq_iff
     convert Iff.rfl using 2
     ring
   · -- Between critical points of different index both counts vanish.
-    have hsrc : morseSourceBrokenDegreeOneSet f₁ S hX₀ p q = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hind (by
-        rw [mem_morseSourceBrokenDegreeOneSet] at hx; omega)
-    have htgt : morseTargetBrokenDegreeOneSet f₀ S hX₁ p q = ∅ :=
-      eq_empty_of_forall_notMem fun x hx ↦ hind (by
-        rw [mem_morseTargetBrokenDegreeOneSet] at hx; omega)
-    simp [hsrc, htgt, hind]
+    simp [morseSourceBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₀ hind,
+      morseTargetBrokenDegreeOneSet_eq_empty_of_morseIndex_ne hX₁ hind, hind]
 
 include h₀ hf₀ h₁ in
 /-- **The degree-one identity holds exactly when the ends come in pairs.** Let `G` be a map whose
@@ -481,7 +488,7 @@ theorem morseDegreeOneMapAt_eq_zero {i j : ℕ} (hij : j ≠ i + 1) :
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   rw [morseDegreeOneMapAt_single_apply, morseDegreeOneCoeff_eq_zero_of_manifoldMorseIndex_ne_add_one
     (by rw [p.property, q.property]; exact hij), mul_zero, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- **The graded and total degree-one maps agree.** Including the chains of index `i` and of index

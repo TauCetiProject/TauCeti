@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Right
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The promoted pentagons of a common-terminal-side overlap carry no new marking

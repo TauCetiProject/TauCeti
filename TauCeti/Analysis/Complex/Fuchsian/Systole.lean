@@ -65,6 +65,7 @@ and this bounds `s₀` below.
 public section
 
 open Filter Metric TauCeti UpperHalfPlane Topology
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
 open Matrix.SpecialLinearGroup (abs_le_dist_conj_dilation_smul dilation dilation_inv

@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Relative
-public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 
 /-!
@@ -40,7 +41,10 @@ smooth map of open pairs `(M, W) → (M', W')` acts componentwise by pullback
 (`TauCeti.relativeDeRhamComplex.map_inl`, `TauCeti.relativeDeRhamComplex.map_inr`), functorially
 (`TauCeti.relativeDeRhamComplex.map_id`, `TauCeti.relativeDeRhamComplex.map_comp`).
 
-The class of a relative cocycle `(α, β)` is `TauCeti.relativeDeRhamCohomology.mk`. The connecting
+The class of a relative cocycle `(α, β)` is `TauCeti.relativeDeRhamCohomology.mk`. The first
+projection of the cocone induces the map `π : H^n(M, W) → H^n_dR(M)` to absolute cohomology,
+`π [(α, β)] = [α]` (`TauCeti.relativeDeRhamCohomology.π_mk`), and in degree `0`,
+`π [α] = [α]` (`TauCeti.relativeDeRhamCohomology.π_classZero`). The connecting
 map `δ : H^k(W) → H^(k+1)(M, W)` is `δ [b] = -[(0, b)]`
 (`TauCeti.relativeDeRhamCohomology.δ_mk`). When `b` is the restriction of a `k`-form `b'` on `M`,
 it is the class of `(db', 0)` (`TauCeti.relativeDeRhamCohomology.δ_mk_of_mpullback_eq`), since
@@ -56,6 +60,13 @@ For empty `W` the first projection of the cocone is an isomorphism onto the exte
 complex of `M` (`TauCeti.relativeDeRhamComplex.isIso_fst_of_isEmpty`), so it identifies
 `H^k(M, ∅)` with the de Rham cohomology of `M`.
 
+A smooth map `f : M → M'` carrying `W` into `W'` induces `TauCeti.relativeDeRhamCohomology.map`,
+from `H^n(M', W')` to `H^n(M, W)`. It sends the class of `(α, β)` to the class of `(f^* α, g^* β)`,
+where `g : W → W'` is the restriction of `f` (`TauCeti.relativeDeRhamCohomology.map_mk`). It is
+functorial, commutes with `π` (`TauCeti.relativeDeRhamCohomology.π_map`), and commutes with `δ`
+once the class on `W'` is pulled back along `g` (`TauCeti.relativeDeRhamCohomology.map_δ`). For
+open `W ⊆ W'` the identity of `M` gives the map `H^n(M, W') → H^n(M, W)` that enlarges `W`.
+
 The construction needs no finite dimensionality, separation or countability of `M`.
 
 ## Main definitions
@@ -68,7 +79,10 @@ The construction needs no finite dimensionality, separation or countability of `
 * `TauCeti.relativeDeRhamComplex.map`: the cochain map induced by a smooth map of open pairs.
 * `TauCeti.relativeDeRhamCohomology.cocycles`, `TauCeti.relativeDeRhamCohomology.mk`: relative
   cocycles of positive degree and their classes.
+* `TauCeti.relativeDeRhamCohomology.π`: the map `H^n(M, W) → H^n_dR(M)` to absolute cohomology.
 * `TauCeti.relativeDeRhamCohomology.δ`: the connecting map `H^k(W) → H^(k+1)(M, W)`.
+* `TauCeti.relativeDeRhamCohomology.map`: the map on relative de Rham cohomology induced by a
+  smooth map of open pairs.
 
 ## References
 
@@ -236,7 +250,7 @@ theorem relativeCoordinates_inr (k : ℕ) (hpk : ((k + 1 : ℕ) : ℤ) + -1 = k)
     ((deRhamComplexExtendXEquiv I W k k rfl).symm β)
   simp only [ModuleCat.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply, ModuleCat.id_apply]
     at h₁ h₂
-  simp only [inr, LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
+  simp only [inr, LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, map_neg,
     neg_neg]
   refine Prod.ext ?_ h₂
   -- The goal applies `inr` through the `ModuleCat.Hom.hom` abbreviation, while `h₁` uses
@@ -272,6 +286,25 @@ theorem coord_symm_apply (k : ℕ) (α : SmoothForm I M ℝ (k + 1)) (β : Smoot
     (coord I W k).symm (α, β) = inl I W (k + 1) α + inr I W k β := by
   apply (coord I W k).injective
   rw [LinearEquiv.apply_symm_apply, map_add, coord_inl, coord_inr]
+  simp
+
+/-- The first projection of the relative de Rham complex sends `inl α = (α, 0)` to `α`. -/
+@[simp]
+theorem fst_f_inl (k : ℕ) (α : SmoothForm I M ℝ k) :
+    (fst (deRhamRestriction I W)).f k (inl I W k α) =
+      (deRhamComplexExtendXEquiv I M k k rfl).symm α := by
+  have h := congrArg Prod.fst (relativeCoordinates_inl I W k _ rfl α)
+  rwa [relativeCoordinates_apply] at h
+
+/-- The first projection of the relative de Rham complex reads the first coordinate:
+it sends the relative cochain with coordinates `(α, β)` to `α`. -/
+theorem fst_f_coord_symm (k : ℕ) (x : SmoothForm I M ℝ (k + 1) × SmoothForm I W ℝ k) :
+    (fst (deRhamRestriction I W)).f (k + 1 : ℕ) ((coord I W k).symm x) =
+      (deRhamComplexExtendXEquiv I M (k + 1) _ rfl).symm x.1 := by
+  have h := congrArg Prod.fst (relativeCoordinates_apply (deRhamRestriction I W) (k + 1 : ℕ) k
+    (by push_cast; lia) ((coord I W k).symm x))
+  dsimp only at h
+  rw [← h, coord, LinearEquiv.symm_trans_apply, LinearEquiv.apply_symm_apply]
   simp
 
 /-- In degree `0` a relative cochain is a smooth function on `M`: `inl` is bijective there. -/
@@ -383,15 +416,10 @@ variable {E' : Type u} {H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M' : Type v} [TopologicalSpace M']
   [ChartedSpace H' M'] [IsManifold I' 2 M'] {W' : Opens M'} {f : M → M'} {g : W → W'}
 
-omit [IsManifold I 2 M] [IsManifold I' 2 M'] in
-/-- The restriction `g : W → W'` of a smooth map `f : M → M'` is smooth. -/
-private theorem contMDiff_of_val_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
-    ContMDiff I I' ∞ g :=
-  (ContMDiff.subtypeVal_comp_iff W' g).mp (by
-    convert hf.comp contMDiff_subtypeVal using 1
-    exact funext hfg)
-
-private theorem deRhamRestriction_comm (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+/-- Restriction of forms to open subsets is natural in smooth maps of open pairs: restricting to
+`W'` and pulling back along `g : W → W'` is pulling back along `f` and restricting to `W`. -/
+@[reassoc]
+theorem deRhamRestriction_naturality (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
     (hfg : ∀ x, (g x : M') = f x) :
     deRhamRestriction I' W' ≫ extendMap (deRhamComplex.map g hg) _ =
       extendMap (deRhamComplex.map f hf) _ ≫ deRhamRestriction I W := by
@@ -404,8 +432,16 @@ private theorem deRhamRestriction_comm (hf : ContMDiff I I' ∞ f) (hg : ContMDi
 components. -/
 def map (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
     relativeDeRhamComplex I' W' ⟶ relativeDeRhamComplex I W :=
-  (CochainComplex.mappingCone.map _ _ _ _
-    (deRhamRestriction_comm I W hf (contMDiff_of_val_comp I W hf hfg) hfg))⟦(-1 : ℤ)⟧'
+  CochainComplex.mappingCocone.map _ _ _ _
+    (deRhamRestriction_naturality I W hf (hf.restrict_of_val_eq hfg) hfg)
+
+/-- The induced cochain map is the map of mapping cocones induced by pullback along `f` and along
+its restriction `g`. -/
+theorem map_def (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) :
+    map I W hf hfg = CochainComplex.mappingCocone.map _ _ _ _
+      (deRhamRestriction_naturality I W hf hg hfg) :=
+  (rfl)
 
 /-- In relative coordinates the induced map acts by pullback on both components. -/
 private theorem relativeCoordinates_map_f (hf : ContMDiff I I' ∞ f)
@@ -414,10 +450,8 @@ private theorem relativeCoordinates_map_f (hf : ContMDiff I I' ∞ f)
     relativeCoordinates (deRhamRestriction I W) p q hpq ((map I W hf hfg).f p x) =
       ((extendMap (deRhamComplex.map f hf) _).f p
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).1,
-        (extendMap (deRhamComplex.map g (contMDiff_of_val_comp I W hf hfg)) _).f q
+        (extendMap (deRhamComplex.map g (hf.restrict_of_val_eq hfg)) _).f q
           (relativeCoordinates (deRhamRestriction I' W') p q hpq x).2) :=
-  -- `map` is typed between the mapping cocones, while `relativeCoordinates_map` is stated for the
-  -- shifted cone map; the two hom types agree only after unfolding `mappingCocone`.
   relativeCoordinates_map _ _ _ _ _ p q hpq x
 
 /-- The induced map sends `inl α` to `inl (f^* α)`. -/
@@ -439,15 +473,37 @@ theorem map_inr (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
   rw [relativeCoordinates_map_f, relativeCoordinates_inr, relativeCoordinates_inr]
   rw [extendMap_deRhamComplexMap_f_symm_apply, map_zero]
 
+/-- The induced cochain map is compatible with the first projections of the two cocones: the first
+component of the pullback of `(α, β)` is `f^* α`. -/
+@[reassoc]
+theorem map_fst (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x) :
+    map I W hf hfg ≫ CochainComplex.mappingCocone.fst (deRhamRestriction I W) =
+      CochainComplex.mappingCocone.fst (deRhamRestriction I' W') ≫
+        extendMap (deRhamComplex.map f hf) ComplexShape.embeddingUpNat :=
+  CochainComplex.mappingCocone.map_fst _ _ _ _ _
+
+/-- The induced cochain map depends only on `f`, which determines its restriction `g`. -/
+private theorem map_congr_restrict (hf : ContMDiff I I' ∞ f) {g₁ g₂ : W → W'}
+    (h₁ : ∀ x, (g₁ x : M') = f x) (h₂ : ∀ x, (g₂ x : M') = f x) :
+    map I W hf (g := g₁) h₁ = map I W hf (g := g₂) h₂ := by
+  obtain rfl : g₁ = g₂ := funext fun x ↦ Subtype.ext ((h₁ x).trans (h₂ x).symm)
+  rfl
+
+/-- In coordinates, the induced map pulls back both components: it sends the relative cochain
+`(α, β)` of degree `k + 1` to `(f^* α, g^* β)`. -/
+theorem coord_map_f_coord_symm (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) (k : ℕ)
+    (x : SmoothForm I' M' ℝ (k + 1) × SmoothForm I' W' ℝ k) :
+    coord I W k ((map I W hf hfg).f (k + 1 : ℕ) ((coord I' W' k).symm x)) =
+      (SmoothForm.mpullback f hf x.1, SmoothForm.mpullback g hg x.2) := by
+  rw [coord_symm_apply, map_add, map_inl, map_inr I W hf hg, map_add, coord_inl, coord_inr]
+  simp
+
 /-- The identity of the pair `(M, W)` induces the identity cochain map. -/
 @[simp]
 theorem map_id :
     map I W (I' := I) (W' := W) (f := id) (g := id) contMDiff_id (fun _ ↦ rfl) = 𝟙 _ := by
-  -- `map` is the `⟦-1⟧` shift of `mappingCone.map`, between the cocones
-  -- `mappingCocone _ = (mappingCone _)⟦-1⟧`.
-  unfold map relativeDeRhamComplex CochainComplex.mappingCocone
-  simp only [deRhamComplex.map_id, extendMap_id, CochainComplex.mappingCone.map_id,
-    CategoryTheory.Functor.map_id]
+  simp only [map, deRhamComplex.map_id, extendMap_id, CochainComplex.mappingCocone.map_id]
 
 variable {E'' : Type u} {H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} {M'' : Type v} [TopologicalSpace M'']
@@ -460,9 +516,8 @@ theorem map_comp (hf : ContMDiff I I' ∞ f) (hfg : ∀ x, (g x : M') = f x)
     map I W (f := f' ∘ f) (g := g' ∘ g) (hf'.comp hf)
         (fun x ↦ (hfg' (g x)).trans (congrArg f' (hfg x))) =
       map I' W' hf' hfg' ≫ map I W hf hfg := by
-  -- As in `map_id`, unfold `map` to the shift of `mappingCone.map` between mapping cones.
-  unfold map relativeDeRhamComplex CochainComplex.mappingCocone
-  rw [← CategoryTheory.Functor.map_comp, ← CochainComplex.mappingCone.map_comp]
+  unfold map
+  rw [← CochainComplex.mappingCocone.map_comp]
   -- Fold the composite pullbacks back into pullbacks along the composites on both sides.
   simp only [← extendMap_comp, ← deRhamComplex.map_comp]
 
@@ -526,7 +581,7 @@ def mk (k : ℕ) : cocycles I W k →ₗ[ℝ] relativeDeRhamCohomology I W (k + 
   (relativeDeRhamComplex I W).moduleCatHomologyClass (Z := cocycles I W k) (next_natCast (k + 1))
     ((coord I W k).symm.toLinearMap ∘ₗ (cocycles I W k).subtype)
     fun z ↦ by
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe]
+      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
       exact (d_coord_symm_eq_zero_iff I W k z.val).mpr ((mem_cocycles_iff I W z.val).mp z.property)
 
 /-- The class of a relative cocycle `(α, β)` is the homology class of the cochain with
@@ -642,6 +697,55 @@ theorem δ_mk_of_mpullback_eq (k : ℕ) (b : closedForms I W k) (b' : SmoothForm
   rw [map_add, coord_inl, coord_inr, LinearEquiv.apply_symm_apply]
   simp
 
+/-- The map `H^n(M, W) → H^n_dR(M)` from relative to absolute de Rham cohomology, induced by the
+first projection of the relative de Rham complex: it sends the class of a relative cocycle `(α, β)`
+to the class of `α` (`π_mk`). -/
+def π (n : ℕ) : relativeDeRhamCohomology I W n →ₗ[ℝ] deRhamCohomology I M n :=
+  (homologyMap (CochainComplex.mappingCocone.fst (deRhamRestriction I W)) n ≫
+    ((deRhamComplex I M).extendHomologyIso ComplexShape.embeddingUpNat (j' := (n : ℤ)) rfl).hom).hom
+
+/-- The map to absolute cohomology is the map on cohomology of the first projection of the
+relative de Rham complex, read through the identification of the cohomology of the extended de Rham
+complex of `M` with its de Rham cohomology. -/
+theorem ofHom_π (n : ℕ) :
+    ModuleCat.ofHom (π I W n) =
+      homologyMap (CochainComplex.mappingCocone.fst (deRhamRestriction I W)) n ≫
+        ((deRhamComplex I M).extendHomologyIso ComplexShape.embeddingUpNat (j' := (n : ℤ))
+          rfl).hom :=
+  (rfl)
+
+/-- The first component `α` of a relative cocycle `(α, β)` is a closed form. -/
+theorem fst_mem_closedForms {k : ℕ} (z : cocycles I W k) : z.val.1 ∈ closedForms I M (k + 1) :=
+  (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mpr ((mem_cocycles_iff I W z.val).mp z.property).1
+
+/-- The map to absolute cohomology sends the class of a cycle `x` of the relative de Rham complex
+to the class of the closed form `α` that the first projection of the relative de Rham complex reads
+off `x`. -/
+theorem π_homologyπ_moduleCatCyclesMk (n : ℕ) (x : (relativeDeRhamComplex I W).X n) {j : ℤ}
+    (hj : (ComplexShape.up ℤ).next n = j) (hx : (relativeDeRhamComplex I W).d n j x = 0)
+    (α : closedForms I M n)
+    (hxα : (CochainComplex.mappingCocone.fst (deRhamRestriction I W)).f n x =
+      (deRhamComplexExtendXEquiv I M n n rfl).symm α) :
+    π I W n ((relativeDeRhamComplex I W).homologyπ n
+        ((relativeDeRhamComplex I W).moduleCatCyclesMk x j hj hx)) =
+      deRhamCohomology.mk I n α := by
+  rw [π, ModuleCat.hom_comp, LinearMap.comp_apply, homologyMap_homologyπ_moduleCatCyclesMk,
+    ← ModuleCat.comp_apply, homologyπ_extendHomologyIso_hom, ModuleCat.comp_apply,
+    deRhamCohomology.mk_eq_moduleCatHomologyClass, moduleCatHomologyClass_apply]
+  congr 1
+  apply moduleCat_iCycles_injective
+  rw [← ModuleCat.comp_apply, extendCyclesIso_hom_iCycles, ModuleCat.comp_apply,
+    iCycles_moduleCatCyclesMk, iCycles_moduleCatCyclesMk, hxα]
+  simp [deRhamComplexExtendXEquiv_symm_apply]
+
+/-- The map to absolute cohomology sends the class of a relative cocycle `(α, β)` to the class of
+the closed form `α`. -/
+theorem π_mk (k : ℕ) (z : cocycles I W k) :
+    π I W (k + 1) (mk I W k z) =
+      deRhamCohomology.mk I (k + 1) ⟨z.val.1, fst_mem_closedForms I W z⟩ := by
+  rw [mk_apply]
+  exact π_homologyπ_moduleCatCyclesMk I W (k + 1) _ _ _ _ (fst_f_coord_symm I W k z.val)
+
 /-- The relative cocycles of degree `0`: the smooth functions on `M` with zero differential and
 zero restriction to `W`. -/
 def cocyclesZero : Submodule ℝ (SmoothForm I M ℝ 0) :=
@@ -693,6 +797,15 @@ theorem classZero_apply (α : cocyclesZero I W) :
           (d_inl_eq_zero_of_mem_cocyclesZero I W α.property)) :=
   moduleCatHomologyClass_apply _ _ _ _ α
 
+/-- The map to absolute cohomology sends the class of a relative cocycle `α` of degree `0` to the
+class of `α`, which is closed. -/
+theorem π_classZero (α : cocyclesZero I W) :
+    π I W 0 (classZero I W α) =
+      deRhamCohomology.mk I 0 ⟨α, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mpr
+        ((mem_cocyclesZero_iff I W α).mp α.property).1⟩ := by
+  rw [classZero_apply]
+  exact π_homologyπ_moduleCatCyclesMk I W 0 _ _ _ _ (fst_f_inl I W 0 α)
+
 /-- In degree `0` the relative de Rham cohomology is the space of smooth functions on `M` with zero
 differential and zero restriction to `W`. -/
 theorem classZero_bijective : Function.Bijective (classZero I W) := by
@@ -714,6 +827,98 @@ theorem classZero_bijective : Function.Bijective (classZero I W) := by
     rw [d_inl I W 0, map_add, coord_inl, coord_inr, map_zero] at h
     simp only [Prod.mk_add_mk, zero_add, add_zero, Prod.mk_eq_zero] at h
     exact ⟨⟨α, (mem_cocyclesZero_iff I W α).mpr h⟩, rfl⟩
+
+section Map
+
+variable {E' : Type u} {H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M' : Type v} [TopologicalSpace M']
+  [ChartedSpace H' M'] [IsManifold I' 2 M'] {W' : Opens M'} {f : M → M'} {g : W → W'}
+
+/-- The map `H^n(M', W') → H^n(M, W)` on relative de Rham cohomology induced by a smooth map
+`f : M → M'` carrying `W` into `W'`. It pulls back both components of a relative cocycle, along `f`
+and along its restriction `W → W'` (`map_mk`). -/
+def map (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (n : ℕ) :
+    relativeDeRhamCohomology I' W' n →ₗ[ℝ] relativeDeRhamCohomology I W n :=
+  (homologyMap
+    (relativeDeRhamComplex.map I W hf (g := hW.restrict f W W') hW.val_restrict_apply) n).hom
+
+/-- The induced map on relative de Rham cohomology is the map on cohomology of the induced cochain
+map `TauCeti.relativeDeRhamComplex.map`. -/
+theorem ofHom_map (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (n : ℕ) :
+    ModuleCat.ofHom (map I W hf hW n) =
+      homologyMap
+        (relativeDeRhamComplex.map I W hf (g := hW.restrict f W W') hW.val_restrict_apply) n :=
+  (rfl)
+
+/-- The pullback `(f^* α, g^* β)` of a relative cocycle `(α, β)` of `(M', W')` along a smooth map
+`f` of open pairs, with restriction `g : W → W'`, is a relative cocycle of `(M, W)`. -/
+theorem mpullback_prod_mpullback_mem_cocycles (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) {k : ℕ} (z : cocycles I' W' k) :
+    (SmoothForm.mpullback f hf z.val.1, SmoothForm.mpullback g hg z.val.2) ∈ cocycles I W k := by
+  refine (mem_cocycles_iff I W _).mpr ((d_coord_symm_eq_zero_iff I W k _).mp ?_)
+  rw [← coord_map_f_coord_symm I W hf hg hfg, LinearEquiv.symm_apply_apply]
+  exact HomologicalComplex.Hom.d_apply_eq_zero_of_d_apply_eq_zero _ _ _ _
+    ((d_coord_symm_eq_zero_iff I' W' k z.val).mpr ((mem_cocycles_iff I' W' z.val).mp z.property))
+
+/-- The induced map sends the class of a relative cocycle `(α, β)` to the class of its pullback
+`(f^* α, g^* β)`, where `g : W → W'` is the restriction of `f`. -/
+theorem map_mk (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) (k : ℕ) (z : cocycles I' W' k) :
+    map I W hf hW (k + 1) (mk I' W' k z) =
+      mk I W k ⟨_, mpullback_prod_mpullback_mem_cocycles I W hf hg hfg z⟩ := by
+  rw [map, relativeDeRhamComplex.map_congr_restrict I W hf _ hfg, mk_apply, mk_apply,
+    homologyMap_homologyπ_moduleCatCyclesMk]
+  congr 1
+  apply moduleCat_iCycles_injective
+  rw [iCycles_moduleCatCyclesMk, iCycles_moduleCatCyclesMk, LinearEquiv.eq_symm_apply,
+    coord_map_f_coord_symm I W hf hg hfg]
+
+/-- The identity of the pair `(M, W)` induces the identity on relative de Rham cohomology. -/
+@[simp]
+theorem map_id (n : ℕ) :
+    map I W (I' := I) (W' := W) contMDiff_id (Set.mapsTo_id _) n = LinearMap.id := by
+  rw [map, relativeDeRhamComplex.map_congr_restrict I W contMDiff_id _ (g₂ := id) (fun _ ↦ rfl),
+    relativeDeRhamComplex.map_id, homologyMap_id, ModuleCat.hom_id]
+
+variable {E'' : Type u} {H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''} {M'' : Type v} [TopologicalSpace M'']
+  [ChartedSpace H'' M''] [IsManifold I'' 2 M''] {W'' : Opens M''} {f' : M' → M''}
+
+/-- The maps on relative de Rham cohomology induced by smooth maps of open pairs reverse
+composition. -/
+theorem map_comp (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W')
+    (hf' : ContMDiff I' I'' ∞ f') (hW' : Set.MapsTo f' W' W'') (n : ℕ) :
+    map I W (hf'.comp hf) (hW'.comp hW) n = map I W hf hW n ∘ₗ map I' W' hf' hW' n := by
+  rw [map, map, map, ← ModuleCat.hom_comp, ← homologyMap_comp, ← relativeDeRhamComplex.map_comp]
+  exact congrArg (fun φ : relativeDeRhamComplex I'' W'' ⟶ relativeDeRhamComplex I W ↦
+    (homologyMap φ (n : ℤ)).hom) (relativeDeRhamComplex.map_congr_restrict I W _ _ _)
+
+/-- The induced map on relative de Rham cohomology is compatible with the maps to absolute
+cohomology: the image in `H^n_dR(M)` of the pullback of a class is the pullback of its image in
+`H^n_dR(M')`. -/
+theorem π_map (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (n : ℕ)
+    (x : relativeDeRhamCohomology I' W' n) :
+    π I W n (map I W hf hW n x) = deRhamCohomology.map f hf n (π I' W' n x) := by
+  suffices h : ModuleCat.ofHom (map I W hf hW n) ≫ ModuleCat.ofHom (π I W n) =
+      ModuleCat.ofHom (π I' W' n) ≫ ModuleCat.ofHom (deRhamCohomology.map f hf n) from
+    ConcreteCategory.congr_hom h x
+  have h := congrArg (homologyMap · (n : ℤ))
+    (relativeDeRhamComplex.map_fst I W hf (g := hW.restrict f W W') hW.val_restrict_apply)
+  simp only [homologyMap_comp] at h
+  rw [ofHom_map, ofHom_π, ofHom_π, ← deRhamComplex.homologyMap_map, reassoc_of% h,
+    Category.assoc, extendHomologyIso_hom_naturality]
+
+/-- The induced map on relative de Rham cohomology is compatible with the connecting maps: pulling
+back `δ c` along `f` is `δ` of the pullback of `c` along the restriction `g : W → W'` of `f`. -/
+theorem map_δ (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) (k : ℕ) (c : deRhamCohomology I' W' k) :
+    map I W hf hW (k + 1) (δ I' W' k c) = δ I W k (deRhamCohomology.map g hg k c) := by
+  obtain ⟨b, rfl⟩ := deRhamCohomology.mk_surjective I' k c
+  rw [δ_mk, map_neg, map_mk I W hf hW hg hfg, deRhamCohomology.map_mk, δ_mk]
+  congr 2
+  exact Subtype.ext (Prod.ext (map_zero _) (closedForms.coe_mpullback g hg k b).symm)
+
+end Map
 
 end relativeDeRhamCohomology
 

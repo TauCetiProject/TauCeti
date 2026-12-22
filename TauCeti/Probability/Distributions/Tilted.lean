@@ -29,7 +29,10 @@ operation, and the tilt acts on the parameters as follows.
   `N(m + v t, v)`, including the point mass at variance zero, with the pointwise density identity
   `TauCeti.Probability.gaussianPDFReal_mul_exp_div_mgf`, and
   `TauCeti.Probability.setIntegral_exp_mul_gaussianReal` reads this off as a weighted set
-  integral;
+  integral. With the density normalized by the moment-generating function this is the
+  one-dimensional Cameron–Martin formula `TauCeti.Probability.withDensity_exp_mul_sub_gaussianReal`;
+  translating back by `v t` recovers `N(m, v)`
+  (`TauCeti.Probability.lintegral_ofReal_exp_mul_comp_sub_gaussianReal`);
 * `TauCeti.Probability.gammaMeasure_tilted_mul`: the gamma law of shape `a` and rate `r` tilts
   to rate `r - t`, for `t < r`, which is exactly the range where the tilt is a probability law;
 * `TauCeti.Probability.poissonMeasure_tilted_mul`: the native Poisson law of rate `r` tilts to
@@ -96,6 +99,33 @@ theorem setIntegral_exp_mul_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) (s : 
   simp only [smul_eq_mul, mul_one, integral_div] at h
   rw [h]
   field_simp
+
+/-- **One-dimensional Cameron–Martin formula.** Weighting `N(m, v)` by the normalized density
+`exp (t * x - (m * t + v * t ^ 2 / 2))` gives `N(m + v t, v)`. -/
+theorem withDensity_exp_mul_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ) :
+    (gaussianReal m v).withDensity
+        (fun x ↦ ENNReal.ofReal (exp (t * x - (m * t + v * t ^ 2 / 2)))) =
+      gaussianReal (m + v * t) v := by
+  have h := gaussianReal_tilted_mul m v t
+  simp only [Measure.tilted, integral_exp_mul_gaussianReal, exp_sub] at h ⊢
+  exact h
+
+/-- Weighting `N(m, v)` by the normalized density `exp (t * x - (m * t + v * t ^ 2 / 2))` and
+translating back by `v * t` preserves the law: for every `g`, measurable or not, the weighted
+lower integral of `g (x - v * t)` is the lower integral of `g`. -/
+theorem lintegral_ofReal_exp_mul_comp_sub_gaussianReal (m : ℝ) (v : ℝ≥0) (t : ℝ)
+    (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal (exp (t * x - (m * t + v * t ^ 2 / 2))) * g (x - v * t)
+        ∂gaussianReal m v =
+      ∫⁻ x, g x ∂gaussianReal m v := by
+  calc
+    _ = ∫⁻ x, g (x - v * t) ∂gaussianReal (m + v * t) v := by
+      rw [← withDensity_exp_mul_sub_gaussianReal]
+      exact (lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
+        (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) _).symm
+    _ = ∫⁻ x, g x ∂(gaussianReal (m + v * t) v).map (· - v * t) :=
+      ((measurableEmbedding_subRight _).lintegral_map g).symm
+    _ = _ := by rw [gaussianReal_map_sub_const, add_sub_cancel_right]
 
 /-- **Exponential tilting of a gamma law lowers its rate.** For `t < r`, tilting the gamma law of
 shape `a` and rate `r` by `exp (t * x)` gives the gamma law of shape `a` and rate `r - t`. -/

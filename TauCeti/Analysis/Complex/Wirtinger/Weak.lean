@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Weak conjugate Wirtinger derivatives

@@ -196,6 +196,13 @@ theorem coe_toContMDiffMonoidMorphism (f : G →ₜ* G') :
     ⇑(f.toContMDiffMonoidMorphism I I') = f :=
   (rfl)
 
+/-- A continuous homomorphism, made smooth by automatic smoothness, has itself as its underlying
+continuous homomorphism. -/
+@[simp]
+theorem toContinuousMonoidHom_toContMDiffMonoidMorphism (f : G →ₜ* G') :
+    ContinuousMonoidHom.ofClass (f.toContMDiffMonoidMorphism I I') = f :=
+  ContinuousMonoidHom.ext fun _ ↦ rfl
+
 end ContinuousMonoidHom
 
 namespace ContinuousMulEquiv

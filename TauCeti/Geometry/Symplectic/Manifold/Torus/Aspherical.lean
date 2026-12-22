@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Torus.HigherHomotopy
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Covering
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Covering
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern
+public import TauCeti.Geometry.Symplectic.Manifold.Aspherical
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 
@@ -36,8 +37,13 @@ of symplectic atoroidality:
   has area `p_(inl j) p_(inr j) ≠ 0`
   (`TauCeti.rectangleIntegral_torusSymplecticForm_coordinateTorus`).
   For the square torus `T² = ℝ² / ℤ²` with `ω = dx ∧ dy` this is the identity map, of area `1`.
+  Since exact two-forms vanish on tori, `ω_T` is not exact
+  (`TauCeti.torusSymplecticForm_notMem_exactForms`).
 
-So the two area conditions on a symplectic manifold, asphericity and atoroidality, are different:
+So `ω_T` is symplectically aspherical (`TauCeti.isSymplecticallyAspherical_torusSymplecticForm`)
+but, for nonempty `ι`, not symplectically atoroidal
+(`TauCeti.not_isSymplecticallyAtoroidal_torusSymplecticForm`). The two area conditions on a
+symplectic manifold, asphericity and atoroidality, are different:
 the results on the action of contractible loops that assume vanishing on spheres apply to `T`, and
 those on the action of all free loops that assume vanishing on tori do not.
 
@@ -47,8 +53,12 @@ those on the action of all free loops that assume vanishing on tori do not.
   the area condition of symplectic asphericity.
 * `TauCeti.firstChernHom_torusSymplecticForm_eq_zero`: the Chern condition of symplectic
   asphericity.
+* `TauCeti.isSymplecticallyAspherical_torusSymplecticForm`: `ω_T` is symplectically aspherical.
 * `TauCeti.rectangleIntegral_torusSymplecticForm_coordinateTorus`: the area of a coordinate torus.
-* `TauCeti.not_vanishesOnTori_torusSymplecticForm`: `ω_T` is not atoroidal.
+* `TauCeti.not_vanishesOnTori_torusSymplecticForm`: `ω_T` does not vanish on tori.
+* `TauCeti.not_isSymplecticallyAtoroidal_torusSymplecticForm`: `ω_T` is not symplectically
+  atoroidal.
+* `TauCeti.torusSymplecticForm_notMem_exactForms`: in particular `ω_T` is not exact.
 
 ## References
 
@@ -108,6 +118,13 @@ zero at every point, since `π₂(T, x)` is trivial. -/
 theorem firstChernHom_torusSymplecticForm_eq_zero (x : ∀ i, AddCircle (p i)) :
     (isSymplectic_torusSymplecticForm p).isNondegenerate.firstChernHom x = 0 :=
   AddMonoidHom.ext fun a ↦ by rw [Subsingleton.elim a 0, map_zero, map_zero]
+
+/-- **The standard symplectic torus is symplectically aspherical**: the symplectic area and the
+first Chern number of every sphere vanish. -/
+theorem isSymplecticallyAspherical_torusSymplecticForm :
+    (torusSymplecticForm p).IsSymplecticallyAspherical :=
+  ⟨(isSymplectic_torusSymplecticForm p).isNondegenerate, vanishesOnSpheres_torusSymplecticForm p,
+    firstChernHom_torusSymplecticForm_eq_zero p⟩
 
 end Aspherical
 
@@ -215,6 +232,25 @@ theorem not_vanishesOnTori_torusSymplecticForm [Nonempty ι] :
     (fun t _ ↦ coordinateTorus_one_fst p j t) (fun s _ ↦ coordinateTorus_one_snd p j s)
   rw [rectangleIntegral_torusSymplecticForm_coordinateTorus] at h₀
   exact (mul_pos (Fact.out : 0 < p (.inl j)) (Fact.out : 0 < p (.inr j))).ne' h₀
+
+omit [DecidableEq ι] in
+/-- **The standard symplectic torus is not symplectically atoroidal**: for nonempty `ι`, a
+coordinate torus has positive area. -/
+theorem not_isSymplecticallyAtoroidal_torusSymplecticForm [Nonempty ι] :
+    ¬(torusSymplecticForm p).IsSymplecticallyAtoroidal :=
+  fun h ↦ not_vanishesOnTori_torusSymplecticForm p h.vanishesOnTori
+
+omit [DecidableEq ι] in
+/-- **The standard symplectic form of a torus is not exact**: for nonempty `ι`, `ω_T` is not the
+exterior derivative of a smooth one-form, since exact two-forms vanish on tori. -/
+theorem torusSymplecticForm_notMem_exactForms [Nonempty ι] :
+    torusSymplecticForm p ∉
+      exactForms (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 2 := by
+  rw [exactForms_succ]
+  rintro ⟨β, hβ⟩
+  apply not_vanishesOnTori_torusSymplecticForm p
+  rw [← hβ, mextDerivₗ_apply]
+  exact vanishesOnTori_mextDeriv (β.isSmoothForm.of_le (by simp))
 
 end CoordinateTorus
 

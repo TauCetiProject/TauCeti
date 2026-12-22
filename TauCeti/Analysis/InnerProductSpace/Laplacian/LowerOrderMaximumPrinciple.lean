@@ -59,11 +59,7 @@ theorem le_of_mul_le_laplacian_add_fderiv_le_frontier {K : Set E} (hK : IsCompac
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
     ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
   intro x hxK
-  obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  let u : E := ‖v‖⁻¹ • v
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hv
-  let w : E → ℝ := fun y => Real.exp ((β + 1) * ⟪u, y⟫)
-  have hwcd : ContDiff ℝ 2 w := (contDiff_exp_inner _ u).of_le (by norm_cast)
+  obtain ⟨w, hwcd, -, hw⟩ := exists_barrier_laplacian_add_fderiv_pos (E := E) β
   refine BddAbove.le_of_forall_pos_exists_add_mul_le
     (hK.bddAbove_image hwcd.continuous.continuousOn) fun ε hε => ?_
   obtain ⟨z, hzK, hzmax⟩ := hK.exists_isMaxOn ⟨x, hxK⟩
@@ -72,7 +68,7 @@ theorem le_of_mul_le_laplacian_add_fderiv_le_frontier {K : Set E} (hK : IsCompac
     le_of_isMaxOn_add_smul (v := b z) hε (fun h => hcd h)
       (fun h hlt => (mul_nonneg (hc h) (hm.trans hlt.le)).trans (hsub h)) (fun hz => hbdry hz) hzK
       (fun _ => hwcd.contDiffAt)
-      (fun hz => laplacian_add_fderiv_exp_inner_pos_of_norm_le hu (hb hz) z) hzmax
+      (fun hz => hw (hb hz) z) hzmax
   refine ⟨z, hzK, ?_, hfz⟩
   simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] using isMaxOn_iff.mp hzmax x hxK
 

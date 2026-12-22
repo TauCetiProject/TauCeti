@@ -19,7 +19,9 @@ projection `ι × κ → ι` with `κ` finite (`LocallyFinite.comp_fst`), and mo
 `LocallyFinite.subset`, this makes a family indexed by `ι × κ` whose `(i, k)`-th member lies in
 the `i`-th member of a locally finite family locally finite. Dually, the pointwise union of
 finitely many locally finite families is locally finite (`LocallyFinite.iUnion`), as is the family
-of all pairwise intersections of two locally finite families (`LocallyFinite.inter`). A compact set
+of all pairwise intersections of two locally finite families (`LocallyFinite.inter`). If each
+index is related to only finitely many others on either side, the unions of the members over the
+related pairs form a locally finite family (`LocallyFinite.setOf_mem_union_and`). A compact set
 has a neighbourhood meeting only finitely many members of a locally finite family
 (`LocallyFinite.exists_mem_nhdsSet_finite`), so the images of the members under a closed map with
 compact fibres, such as a proper map, again form a locally finite family
@@ -74,6 +76,21 @@ protected theorem inter {s : ι → Set X} {t : κ → Set X}
   refine ⟨U ∩ V, Filter.inter_mem hU hV, (hsU.prod htV).subset ?_⟩
   rintro ⟨i, j⟩ ⟨y, ⟨hys, hyt⟩, hyU, hyV⟩
   exact ⟨⟨y, hys, hyU⟩, ⟨y, hyt, hyV⟩⟩
+
+/-- If each index is related by `T` to only finitely many indices on either side, the unions
+`f i ∪ f j` over the related pairs `(i, j)` form a locally finite family. -/
+theorem setOf_mem_union_and {T : ι → ι → Prop} (hf : LocallyFinite f)
+    (hl : ∀ i, {j | T i j}.Finite) (hr : ∀ j, {i | T i j}.Finite) :
+    LocallyFinite fun p : ι × ι ↦ {x | x ∈ f p.1 ∪ f p.2 ∧ T p.1 p.2} := by
+  intro x
+  obtain ⟨U, hU, hUf⟩ := hf x
+  -- A pair whose set meets `U` has a first or second index among the finitely many with `f i`
+  -- meeting `U`, and then finitely many choices of the other index.
+  refine ⟨U, hU, ((hUf.biUnion fun i _ ↦ (hl i).image fun j ↦ (i, j)).union
+    (hUf.biUnion fun j _ ↦ (hr j).image fun i ↦ (i, j))).subset ?_⟩
+  rintro ⟨i, j⟩ ⟨y, ⟨hyf | hyf, hT⟩, hyU⟩
+  · exact Or.inl (mem_biUnion ⟨y, hyf, hyU⟩ ⟨j, hT, rfl⟩)
+  · exact Or.inr (mem_biUnion ⟨y, hyf, hyU⟩ ⟨i, hT, rfl⟩)
 
 /-- Positive continuous tolerances on a locally finite family of closed sets admit a positive
 continuous strict minorant on the whole space. No covering or compactness assumption is needed. -/

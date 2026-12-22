@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.Basic
 public import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Convex.Contractible
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Almost existence for the harmonic oscillator

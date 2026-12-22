@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.SimpleGraph.ComponentRoot
-
-public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Holonomy
 
 /-!
 # Changing the coefficients of the first cohomology of a graph
@@ -21,10 +19,9 @@ coefficient rings and the parameters being recorded by unit-valued ratios.
 
 The map on cohomology is injective as soon as the homomorphism of coefficient groups is. The
 injectivity is the statement that a cochain whose image is a coboundary is itself a coboundary, and
-this is a statement about paths: the product of the values of a cochain along a path from a
-representative of the connected component of a vertex to that vertex is a vertex value whose image
-is, by the hypothesis, a coboundary of a vertex function, and injectivity then makes the coboundary
-of the path product the original cochain.
+this is a statement about holonomy: the image of the holonomy of a cochain along a closed walk is
+the holonomy of its image, which is trivial for a coboundary, and injectivity then makes the
+holonomy of the cochain along every closed walk trivial.
 
 No surjectivity statement is developed in this file: the classification results which follow from
 the injectivity below are the reason the map is introduced.
@@ -41,6 +38,8 @@ the injectivity below are the reason the map is introduced.
   homomorphism.
 * `SimpleGraph.oneCochainsMap_coboundary`: a coboundary is sent to the coboundary of the composed
   vertex function.
+* `SimpleGraph.Walk.holonomy_oneCochainsMap`: the holonomy of an image cochain is the image of the
+  holonomy.
 * `SimpleGraph.oneCochainsMap_injective`: an injective homomorphism of coefficient groups induces
   an injective map on `1`-cochains.
 * `SimpleGraph.oneCochainsMap_id`, `SimpleGraph.oneCochainsMap_comp`: mapping cochains is
@@ -124,46 +123,24 @@ theorem oneCochainsMap_comp {C : Type t} [CommGroup C] (f : A →* B) (g : B →
   ext σ
   rfl
 
-/-- **The product of the values of a cochain along a walk telescopes.** If the image of the
-cochain is the coboundary of `ψ`, the value of the cochain on a dart is the quotient of the values
-of `ψ` at the two ends of the dart, and these quotients telescope along a walk. -/
-private theorem prod_eq_div (f : A →* B) (σ : G.oneCochains A) (ψ : V → B)
-    (hψ : ∀ d : G.Dart, f ((σ : G.Dart → A) d) = ψ d.snd / ψ d.fst) :
-    ∀ {v w : V} (q : G.Walk v w),
-      f ((q.darts.map fun d ↦ (σ : G.Dart → A) d).prod) = ψ w / ψ v := by
-  intro v w q
-  induction q with
-  | nil => rw [Walk.darts_nil, List.map_nil, List.prod_nil, div_self', map_one]
-  | @cons u v w h p ih =>
-    calc f (((Walk.cons h p).darts.map fun d ↦ (σ : G.Dart → A) d).prod)
-        = f (((σ : G.Dart → A) (Dart.mk (u, v) h)))
-            * f ((p.darts.map fun d ↦ (σ : G.Dart → A) d).prod) := by
-            rw [Walk.darts_cons, List.map_cons, List.prod_cons, map_mul]
-      _ = (ψ v / ψ u) * (ψ w / ψ v) := by rw [hψ _, ih]
-      _ = ψ w / ψ u := by rw [div_mul_div_cancel']
+variable {G} in
+/-- The holonomy of an image cochain is the image of the holonomy. -/
+@[simp]
+theorem Walk.holonomy_oneCochainsMap {u w : V} (p : G.Walk u w) (f : A →* B)
+    (σ : G.oneCochains A) : p.holonomy (G.oneCochainsMap f σ) = f (p.holonomy σ) := by
+  induction p with
+  | nil => simp
+  | cons h p ih => simp [ih]
 
 /-- **A cochain whose image is a coboundary is a coboundary**, for an injective homomorphism of
-coefficient groups. The product of the values of the cochain along the walk from the representative
-of the connected component of a vertex to that vertex is a vertex value whose image is a coboundary
-of a vertex function, and injectivity makes its coboundary the cochain itself. -/
+coefficient groups: the holonomy of the image along a closed walk is trivial, hence so is the
+holonomy of the cochain. -/
 private theorem exists_coboundary_of_eq_coboundary_map (f : A →* B) (hf : Function.Injective f)
     {σ : G.oneCochains A} {ψ : V → B} (hψ : G.oneCochainsMap f σ = G.coboundary B ψ) :
     ∃ φ : V → A, G.coboundary A φ = σ := by
-  have hψ' : ∀ d : G.Dart, f ((σ : G.Dart → A) d) = ψ d.snd / ψ d.fst := by
-    intro d
-    have h := congrFun (congrArg Subtype.val hψ) d
-    rwa [oneCochainsMap_apply, coboundary_apply] at h
-  have hprod : ∀ v : V,
-      f (((componentPath G v).darts.map fun d ↦ (σ : G.Dart → A) d).prod)
-        = ψ v / ψ (componentRoot G v) :=
-    fun v => prod_eq_div G f σ ψ hψ' (componentPath G v)
-  refine ⟨fun v => ((componentPath G v).darts.map fun d ↦ (σ : G.Dart → A) d).prod, ?_⟩
-  apply Subtype.ext
-  funext d
-  have hroot : componentRoot G d.snd = componentRoot G d.fst :=
-    (componentRoot_eq_componentRoot_iff G).2 d.adj.reachable.symm
-  refine hf (by
-    rw [coboundary_apply, map_div, hprod, hprod, hroot, hψ' d, div_div, mul_div_cancel])
+  refine FirstCohomology.mk_eq_one_iff.mp (FirstCohomology.mk_eq_one_iff_forall_holonomy.mpr
+    fun u p ↦ hf ?_)
+  rw [← Walk.holonomy_oneCochainsMap, hψ, Walk.holonomy_coboundary, div_self', map_one]
 
 /-- **The map on the first cohomology induced by a homomorphism of coefficient groups.** -/
 def firstCohomologyMap (f : A →* B) : G.FirstCohomology A →* G.FirstCohomology B :=

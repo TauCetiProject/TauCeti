@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.Analysis.Matrix.Cayley
-public import TauCeti.Analysis.Matrix.HermitianSignature.Basic
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Basic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -51,9 +51,12 @@ The general case reduces to it in three steps.
 
 * `Matrix.UnitaryGroup.souriau_eq_cayley_of_coe_eq_mul`: the frames `(1 + i A) M` of the graph
   of `A` have Souriau map `cayley A`.
-* `Matrix.UnitaryGroup.exists_path_realImage_eq_and_souriau_eq_cayley`: a continuous path of real
-  symmetric matrices has a continuous path of unitary frames of their graphs whose Souriau maps
-  are the Cayley transforms, as the localization axiom requires.
+* `Matrix.UnitaryGroup.exists_realImage_eq_and_souriau_eq_cayley`: the graph of a real symmetric
+  matrix `A` has a unitary frame whose Souriau map is `cayley A`.
+* `Matrix.UnitaryGroup.exists_continuousMap_realImage_eq_and_souriau_eq_cayley`,
+  `Matrix.UnitaryGroup.exists_path_realImage_eq_and_souriau_eq_cayley`: a continuous family, or
+  path, of real symmetric matrices has a continuous family, or path, of unitary frames of their
+  graphs whose Souriau maps are the Cayley transforms, as the localization axiom requires.
 * `Matrix.UnitaryGroup.maslovIndex_eq_signature_sub_of_souriau_eq_cayley`: the localization
   axiom.
 
@@ -133,37 +136,74 @@ theorem souriau_eq_cayley_of_coe_eq_mul {U : unitaryGroup n ℂ} {A M : Matrix n
     _ = Y⁻¹ * X := by rw [mul_nonsing_inv_cancel_left _ _ hX]
     _ = cayley (A.map (↑)) := (cayley_eq_inv_mul _).symm
 
+/-- A unitary frame `V` given by the real orthonormalization of `F = 1 + i A`, for a real symmetric
+matrix `A`, frames the graph `{x + i A x}` and has Souriau map the Cayley transform of `A`. -/
+private theorem realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize
+    {A : Matrix n n ℝ} (hA : A.IsHermitian) {F : GL n ℂ}
+    (hF : (F : Matrix n n ℂ) = 1 + Complex.I • A.map ((↑) : ℝ → ℂ)) {V : unitaryGroup n ℂ}
+    (hV : (V : Matrix n n ℂ) = realOrthonormalize F) :
+    (V : Matrix n n ℂ).realImage = (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ∧
+      (souriau V : Matrix n n ℂ) = cayley (A.map ((↑) : ℝ → ℂ)) := by
+  have h := coe_realOrthonormalize F
+  rw [hF] at h
+  exact ⟨by rw [hV, realImage_realOrthonormalize, hF],
+    souriau_eq_cayley_of_coe_eq_mul hA (hV.trans h)⟩
+
+/-- **Frames of a graph.** The graph `{x + i A x}` of a real symmetric matrix `A` has a unitary
+frame whose Souriau map is the Cayley transform of `A`: the real orthonormalization of
+`1 + i A`. -/
+theorem exists_realImage_eq_and_souriau_eq_cayley {A : Matrix n n ℝ} (hA : A.IsHermitian) :
+    ∃ V : unitaryGroup n ℂ,
+      (V : Matrix n n ℂ).realImage = (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ∧
+      (souriau V : Matrix n n ℂ) = cayley (A.map ((↑) : ℝ → ℂ)) := by
+  have hdet : IsUnit (1 + Complex.I • A.map ((↑) : ℝ → ℂ)) :=
+    (isUnit_iff_isUnit_det _).2 hA.map_ofReal.isUnit_det_one_add_I_smul
+  exact ⟨⟨_, realOrthonormalize_mem_unitaryGroup (M := hdet.unit) (by
+    rw [hdet.unit_spec]
+    exact hA.map_im_conjTranspose_mul_self_one_add_I_smul)⟩,
+    realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize hA hdet.unit_spec rfl⟩
+
 open scoped Matrix.Norms.L2Operator in
+/-- **Frames of a continuous family of graphs.** A continuous family `x ↦ A x` of real symmetric
+matrices, over any topological space, has a continuous family of unitary frames of the graphs
+`{v + i A x v}`, whose Souriau maps are the Cayley transforms of `A x`. The frames are the real
+orthonormalizations of `1 + i A x`. Over the unit square this frames homotopies of paths of
+graphs. -/
+theorem exists_continuousMap_realImage_eq_and_souriau_eq_cayley {X : Type*} [TopologicalSpace X]
+    {A : X → Matrix n n ℝ} (hAc : Continuous A) (hA : ∀ x, (A x).IsHermitian) :
+    ∃ δ : C(X, unitaryGroup n ℂ), ∀ x,
+      (δ x : Matrix n n ℂ).realImage = (1 + Complex.I • (A x).map ((↑) : ℝ → ℂ)).realImage ∧
+      (souriau (δ x) : Matrix n n ℂ) = cayley ((A x).map ((↑) : ℝ → ℂ)) := by
+  have hdet (x : X) : IsUnit (1 + Complex.I • (A x).map ((↑) : ℝ → ℂ)) :=
+    (isUnit_iff_isUnit_det _).2 (hA x).map_ofReal.isUnit_det_one_add_I_smul
+  let F : X → GL n ℂ := fun x ↦ (hdet x).unit
+  have hF (x : X) : (F x : Matrix n n ℂ) = 1 + Complex.I • (A x).map ((↑) : ℝ → ℂ) :=
+    IsUnit.unit_spec _
+  have hG : Continuous fun x ↦ (1 + Complex.I • (A x).map ((↑) : ℝ → ℂ)) :=
+    continuous_const.add ((hAc.matrix_map continuous_ofReal).const_smul Complex.I)
+  have hFc : Continuous F :=
+    Units.isOpenEmbedding_val.continuous_iff.2 (hG.congr fun x ↦ (hF x).symm)
+  let δ : X → unitaryGroup n ℂ := fun x ↦
+    ⟨realOrthonormalize (F x), realOrthonormalize_mem_unitaryGroup (by
+      rw [hF]
+      exact (hA x).map_im_conjTranspose_mul_self_one_add_I_smul)⟩
+  have hδc : Continuous δ :=
+    (Units.continuous_val.comp (continuous_realOrthonormalize hFc)).subtype_mk _
+  have hδ (x : X) : (δ x : Matrix n n ℂ) = realOrthonormalize (F x) := (rfl)
+  exact ⟨⟨δ, hδc⟩, fun x ↦
+    realImage_eq_and_souriau_eq_cayley_of_coe_eq_realOrthonormalize (hA x) (hF x) (hδ x)⟩
+
 /-- **Frames of a path of graphs.** A continuous path `t ↦ A t` of real symmetric matrices has a
 continuous path of unitary frames of the graphs `{x + i A t x}`, whose Souriau maps are the Cayley
-transforms of `A t`. The frames are the real orthonormalizations of `1 + i A t`. This supplies the
-path of frames in `Matrix.UnitaryGroup.maslovIndex_eq_signature_sub_of_souriau_eq_cayley`. -/
+transforms of `A t`. This supplies the path of frames in
+`Matrix.UnitaryGroup.maslovIndex_eq_signature_sub_of_souriau_eq_cayley`. -/
 theorem exists_path_realImage_eq_and_souriau_eq_cayley
     {A : I → Matrix n n ℝ} (hAc : Continuous A) (hA : ∀ t, (A t).IsHermitian) :
     ∃ (U V : unitaryGroup n ℂ) (δ : Path U V), ∀ t,
       (δ t : Matrix n n ℂ).realImage = (1 + Complex.I • (A t).map ((↑) : ℝ → ℂ)).realImage ∧
       (souriau (δ t) : Matrix n n ℂ) = cayley ((A t).map ((↑) : ℝ → ℂ)) := by
-  have hdet (t : I) : IsUnit (1 + Complex.I • (A t).map ((↑) : ℝ → ℂ)) :=
-    (isUnit_iff_isUnit_det _).2 (hA t).map_ofReal.isUnit_det_one_add_I_smul
-  let F : I → GL n ℂ := fun t ↦ (hdet t).unit
-  have hF (t : I) : (F t : Matrix n n ℂ) = 1 + Complex.I • (A t).map ((↑) : ℝ → ℂ) :=
-    IsUnit.unit_spec _
-  have hG : Continuous fun t ↦ (1 + Complex.I • (A t).map ((↑) : ℝ → ℂ)) :=
-    continuous_const.add ((hAc.matrix_map continuous_ofReal).const_smul Complex.I)
-  have hFc : Continuous F :=
-    Units.isOpenEmbedding_val.continuous_iff.2 (hG.congr fun t ↦ (hF t).symm)
-  let δ' : I → unitaryGroup n ℂ := fun t ↦
-    ⟨realOrthonormalize (F t), realOrthonormalize_mem_unitaryGroup (by
-      rw [hF]
-      exact (hA t).map_im_conjTranspose_mul_self_one_add_I_smul)⟩
-  have hδc : Continuous δ' :=
-    (Units.continuous_val.comp (continuous_realOrthonormalize hFc)).subtype_mk _
-  have hδ (t : I) : (δ' t : Matrix n n ℂ) = realOrthonormalize (F t) := (rfl)
-  refine ⟨δ' 0, δ' 1, ⟨⟨δ', hδc⟩, rfl, rfl⟩, fun t ↦ ⟨?_, ?_⟩⟩
-  · simp only [Path.coe_mk_mk, hδ, realImage_realOrthonormalize, hF]
-  · have h := coe_realOrthonormalize (F t)
-    rw [hF] at h
-    exact souriau_eq_cayley_of_coe_eq_mul (hA t) ((hδ t).trans h)
+  obtain ⟨δ, hδ⟩ := exists_continuousMap_realImage_eq_and_souriau_eq_cayley hAc hA
+  exact ⟨δ 0, δ 1, ⟨δ, rfl, rfl⟩, hδ⟩
 
 /-- The determinant of the Cayley transform of a real symmetric matrix, as a point of the
 circle. -/

@@ -160,7 +160,7 @@ theorem geometricNormalSubgroupFreeCommHopfAlgProperty_of_geometricFiber_iso
   intro I hI hconn hP
   let f : G →ₐc[AlgebraicClosure k]
       FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H :=
-    CommHopfAlgCat.ofIso e.symm
+    (CommHopfAlgCat.ofIso e.symm).toBialgHom
   have hf : Function.Bijective f := ConcreteCategory.bijective_of_isIso e.inv
   let J := I.comapOfSurjective f hf.2
   let qIso := CommHopfAlgCat.quotientIsoOfIso e.symm I

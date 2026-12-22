@@ -59,11 +59,7 @@ private theorem cyclicDifference_quotient_smul (s : G)
     QuotientGroup.mk' (cyclicDifference p V s).range (q • a) =
       QuotientGroup.mk' (cyclicDifference p V s).range a := by
   let D := (cyclicDifference p V s).range
-  let : MulAction.QuotientAction (G ⧸ V) D :=
-    { inv_mul_mem := fun q x y h => by
-        obtain ⟨b, hb⟩ := h
-        refine ⟨q • b, ?_⟩
-        rw [cyclicDifference_smul p V s hs, hb, smul_mul', smul_inv'] }
+  let := MonoidHom.quotientAction_range (cyclicDifference p V s) (cyclicDifference_smul p V s hs)
   have hfixed : (s : G ⧸ V) • (a : abelianizationProP p G V ⧸ D) = a := by
     rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
     have hmem : cyclicDifference p V s a ∈ D := ⟨a, rfl⟩
@@ -196,7 +192,7 @@ theorem exists_abelianizationProPMk_eq_smul_div_of_mk_eq_one
   let : CommGroup (G ⧸ K) :=
     { mul_comm := (cyclicKernel_quotient_commutative p V s hs).is_comm.comm }
   have hpro := cyclicKernel_quotient_isProP p V hV hpV s
-  let π : G →ₜ* G ⧸ K := ⟨QuotientGroup.mk' K, QuotientGroup.continuous_mk⟩
+  let π : G →ₜ* G ⧸ K := QuotientTopGroup.mk K
   have hπ : π v.val = 1 := eq_one_of_maximalProPQuotient_mk_eq_one hpro π hv
   have hvK : v.val ∈ K := (QuotientGroup.eq_one_iff _).mp hπ
   obtain ⟨w, hw, hwv⟩ := hvK

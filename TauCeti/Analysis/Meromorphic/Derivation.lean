@@ -100,9 +100,7 @@ is nonzero. -/
 @[simp]
 theorem derivation_coordinate :
     derivation (coordinate a) = 1 := by
-  have hcoord : coordinate a = mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a)) :=
-    Subtype.ext (coe_coordinate.trans (coe_mk _ _).symm)
-  rw [hcoord, derivation_mk, ← mk_one, mk_eq_mk_iff]
+  rw [coordinate_eq_mk a, derivation_mk, ← mk_one, mk_eq_mk_iff]
   exact .of_forall fun z ↦ by simp
 
 /-- The chain rule on meromorphic germ fields. Pullback by an analytic coordinate map

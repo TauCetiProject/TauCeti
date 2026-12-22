@@ -59,7 +59,7 @@ adic valuations. -/
     Valuation.vle_iff_le (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰),
     valued_adicCompletionExtension, valued_adicCompletionExtension]
   exact pow_le_pow_iff_left₀ zero_le zero_le
-    (Ideal.IsDedekindDomain.ramificationIdx'_ne_zero_of_liesOver w.asIdeal v.ne_bot)
+    (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
 
 /-- The completion `L_w` of `L` above `v` is a valuative extension of `K_v`, for the canonical
 algebra structure given by `adicCompletionExtension`. -/

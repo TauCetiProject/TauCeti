@@ -27,6 +27,13 @@ The same coordinate transport realizes a `PLHomeomorphic` relation inside arbitr
 complexes, or as a homeomorphism to the full realization of its target complex. These forms are
 the interface used to transport standard PL charts to a subpolyhedron.
 
+A simplicial isomorphism is a relabeling along a vertex bijection, so it is PL
+(`PreAbstractSimplicialComplex.SimplicialMap.plHomeomorphic_of_comp_eq_id`). In barycentric
+coordinates its realization homeomorphism is precomposition with the inverse vertex map
+(`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`), a continuous linear map,
+so it and its inverse are piecewise affine on the realized polyhedra
+(`PreAbstractSimplicialComplex.SimplicialMap.exists_isPiecewiseAffineOn_realizationHomeomorph`).
+
 The coordinate transport uses `relabelingHomeomorph` and its extension and restriction
 formulas, together with `TauCeti.IsPLOn.comp`.
 
@@ -159,13 +166,13 @@ theorem PLHomeomorphic.exists_homeomorph_ambient
         ∀ y, g (y.val.val : δ → ℝ) = (e.symm y).val.val := by
   classical
   obtain ⟨e, f, g, hf, hg, he, heinv⟩ := plHomeomorphic_iff.mp h
-  let rP := topRealizationHomeomorph P hP
-  let rQ := topRealizationHomeomorph Q hQ
+  let rP := P.ambientHomeomorph (le_top P) hP
+  let rQ := Q.ambientHomeomorph (le_top Q) hQ
   let ψ := rP.symm.trans (e.trans rQ)
   have hrP (x) : ((rP x).val.val : γ → ℝ) = (x.val.val : γ → ℝ) := by
-    exact topRealizationHomeomorph_val P hP x
+    exact congrArg _ (P.ambientHomeomorph_val (le_top P) hP x)
   have hrQ (y) : ((rQ y).val.val : δ → ℝ) = (y.val.val : δ → ℝ) := by
-    exact topRealizationHomeomorph_val Q hQ y
+    exact congrArg _ (Q.ambientHomeomorph_val (le_top Q) hQ y)
   have hrangeP :
       range (fun x : {x : Realization C // x.val.support ∈ P} => (x.val.val : γ → ℝ)) =
         realizedCoords P := by
@@ -231,5 +238,58 @@ theorem PLHomeomorphic.exists_homeomorph_realization
       rw [← hu (u.symm y), u.apply_symm_apply]
     rw [← hy, heinv]
     rfl
+
+/-! ### Simplicial isomorphisms -/
+
+namespace SimplicialMap
+
+variable {S : PreAbstractSimplicialComplex α} {T : PreAbstractSimplicialComplex β}
+  [DecidableEq α] [DecidableEq β]
+
+/-- **Simplicial isomorphisms are PL.** Mutually inverse simplicial maps identify the weak
+polyhedra of their complexes by a PL homeomorphism: the first complex relabeled along the vertex
+map is the second. No finiteness is assumed. For the coordinate formula of the realization
+homeomorphism itself, see `realizationHomeomorph_val`. -/
+theorem plHomeomorphic_of_comp_eq_id (f : SimplicialMap S T) (g : SimplicialMap T S)
+    (hgf : g.comp f = id S) (hfg : f.comp g = id T) : PLHomeomorphic S T := by
+  let e : α ↪ β := ⟨f, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id
+    f g hgf⟩
+  have hmap : S.map e = T := by
+    rw [Function.Embedding.coeFn_mk]
+    exact map_eq_of_comp_eq_id f g hfg
+  exact hmap ▸ PLHomeomorphic.relabeling S e
+
+end SimplicialMap
+
+namespace SimplicialMap
+
+variable [DecidableEq α] [DecidableEq β] (f : SimplicialMap K.toPreAbstractSimplicialComplex
+    L.toPreAbstractSimplicialComplex)
+  (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+  (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+  (hfg : f.comp g = id L.toPreAbstractSimplicialComplex)
+
+/-- **Simplicial isomorphisms are PL.** Read in the coordinates of the vertex types, the
+realization of a simplicial isomorphism and its inverse have coordinate formulas that are
+piecewise affine on the realized polyhedra. The complexes need not be finite. The formulas used
+are precomposition with the inverse vertex maps (`realizationHomeomorph_val`). -/
+theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
+    ∃ F : (α → ℝ) → (β → ℝ), ∃ G : (β → ℝ) → (α → ℝ),
+      IsPiecewiseAffineOn F (range fun x : Realization K => (x.val : α → ℝ)) ∧
+      IsPiecewiseAffineOn G (range fun y : Realization L => (y.val : β → ℝ)) ∧
+      (∀ x, F (x.val : α → ℝ) = (f.realizationHomeomorph g hgf hfg x).val) ∧
+      ∀ y, G (y.val : β → ℝ) = ((f.realizationHomeomorph g hgf hfg).symm y).val :=
+  ⟨_, _, isPiecewiseAffineOn_continuousAffineMap
+      (Pi.compRightL ℝ (fun _ : α ↦ ℝ) g).toContinuousAffineMap _,
+    isPiecewiseAffineOn_continuousAffineMap
+      (Pi.compRightL ℝ (fun _ : β ↦ ℝ) f).toContinuousAffineMap _,
+    fun x => by
+      rw [ContinuousLinearMap.coe_toContinuousAffineMap]
+      exact (realizationHomeomorph_val f g hgf hfg x).symm,
+    fun y => by
+      rw [ContinuousLinearMap.coe_toContinuousAffineMap, realizationHomeomorph_symm]
+      exact (realizationHomeomorph_val g f hfg hgf y).symm⟩
+
+end SimplicialMap
 
 end PreAbstractSimplicialComplex

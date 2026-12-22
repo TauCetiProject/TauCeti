@@ -48,18 +48,19 @@ zero, and does not require equal endpoint values. -/
 theorem fourierCoeffOn_ae_derivative (hab : a < b)
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t) (n : ℤ) :
-    fourierCoeffOn hab f' n =
-      ((b - a)⁻¹ : ℝ) • (fourier (-n) (a : AddCircle (b - a)) • (f b - f a)) +
-        (2 * π * I * n / (b - a)) • fourierCoeffOn hab f n := by
+    AddCircle.fourierCoeffOn hab f' n =
+      ((b - a)⁻¹ : ℝ) • (AddCircle.fourier (-n) (a : AddCircle (b - a)) • (f b - f a)) +
+        (2 * π * I * n / (b - a)) • AddCircle.fourierCoeffOn hab f n := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   -- Reduce to the scalar integration-by-parts identity using the separating complex dual.
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun L ↦ ?_
   have hcoeff (g : ℝ → E) (hg : IntervalIntegrable g volume a b) :
-      L (fourierCoeffOn hab g n) = fourierCoeffOn hab (fun t ↦ L (g t)) n := by
-    have hi : IntervalIntegrable (fun t : ℝ ↦ fourier (-n) (t : AddCircle (b - a)) • g t)
-        volume a b := hg.continuousOn_smul ((fourier (-n)).continuous.comp
+      L (AddCircle.fourierCoeffOn hab g n) = AddCircle.fourierCoeffOn hab (fun t ↦ L (g t)) n := by
+    have hi : IntervalIntegrable (fun t : ℝ ↦ AddCircle.fourier (-n) (t : AddCircle (b - a)) • g t)
+        volume a b := hg.continuousOn_smul ((AddCircle.fourier (-n)).continuous.comp
           (AddCircle.continuous_mk' (b - a))).continuousOn
-    rw [fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, L.map_smul_of_tower,
+    rw [AddCircle.fourierCoeffOn_eq_integral, AddCircle.fourierCoeffOn_eq_integral,
+        L.map_smul_of_tower,
       ← L.intervalIntegral_comp_comm hi]
     simp only [map_smul]
   simp only [map_add, L.map_smul_of_tower, map_sub]
@@ -69,17 +70,17 @@ theorem fourierCoeffOn_ae_derivative (hab : a < b)
   have hLff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt (fun t ↦ L (f t)) (L (f' t)) t := by
     filter_upwards [hff'] with t ht hmem
     exact ((L.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (ht hmem))
-  let e : ℝ → ℂ := fun t ↦ fourier (-n) (t : AddCircle (b - a))
+  let e : ℝ → ℂ := fun t ↦ AddCircle.fourier (-n) (t : AddCircle (b - a))
   let k : ℂ := 2 * π * I * n / (b - a)
   have he : AbsolutelyContinuousOnInterval e a b := by
     apply ContDiffOn.absolutelyContinuousOnInterval
     apply ContDiff.contDiffOn (𝕜 := ℝ) (n := 1)
-    simp only [e, fourier_coe_apply]
+    simp only [e, AddCircle.fourier_coe_apply]
     have hcoe : ContDiff ℝ 1 (fun t : ℝ ↦ (t : ℂ)) := ofRealCLM.contDiff
     fun_prop
   have hed : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt e (-k * e t) t := by
     filter_upwards with t _
-    simpa [e, k, neg_div] using hasDerivAt_fourier_neg (b - a) n t
+    simpa [e, k, neg_div] using AddCircle.hasDerivAt_fourier_neg (b - a) n t
   have heb : e b = e a := by
     have h : (b : AddCircle (b - a)) = (a : AddCircle (b - a)) := by
       simpa using AddCircle.coe_add_period (b - a) a
@@ -87,7 +88,7 @@ theorem fourierCoeffOn_ae_derivative (hab : a < b)
   have h := he.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hLf hed hLff'
   simp only [mul_assoc] at h
   rw [intervalIntegral.integral_const_mul, heb] at h
-  simp only [fourierCoeffOn_eq_integral, smul_eq_mul, real_smul, ofReal_inv]
+  simp only [AddCircle.fourierCoeffOn_eq_integral, smul_eq_mul, real_smul, ofReal_inv]
   rw [h]
   simp only [e, k, Function.comp_apply]
   push_cast
@@ -98,8 +99,8 @@ coefficient by `2πin / (b - a)`. In particular, the derivative has zero mean. -
 theorem fourierCoeffOn_ae_derivative_of_eq_endpoints (hab : a < b)
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t) (hfab : f a = f b) (n : ℤ) :
-    fourierCoeffOn hab f' n =
-      (2 * π * I * n / (b - a)) • fourierCoeffOn hab f n := by
+    AddCircle.fourierCoeffOn hab f' n =
+      (2 * π * I * n / (b - a)) • AddCircle.fourierCoeffOn hab f n := by
   simpa [hfab] using fourierCoeffOn_ae_derivative hab hf hff' n
 
 end VectorValued
@@ -111,10 +112,10 @@ of `f' - i k f` are `i (2πn / (b - a) - k)` times those of `f`, at the same fre
 differentiation multiplies the `n`-th coefficient by `2πin / (b - a)`. -/
 theorem fourierCoeffOn_sub_mul_I_mul (hab : a < b) (hf : AbsolutelyContinuousOnInterval f a b)
     (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t) (hfab : f a = f b) (k : ℝ) (n : ℤ) :
-    fourierCoeffOn hab (fun t ↦ f' t - (k * I) * f t) n =
-      ((2 * π * n / (b - a) - k : ℝ) : ℂ) * I * fourierCoeffOn hab f n := by
+    AddCircle.fourierCoeffOn hab (fun t ↦ f' t - (k * I) * f t) n =
+      ((2 * π * n / (b - a) - k : ℝ) : ℂ) * I * AddCircle.fourierCoeffOn hab f n := by
   rw [fourierCoeffOn_sub hab (hf.intervalIntegrable_of_ae_hasDerivAt hff')
-    (hf.continuousOn.intervalIntegrable.const_mul _), fourierCoeffOn.const_mul,
+    (hf.continuousOn.intervalIntegrable.const_mul _), AddCircle.fourierCoeffOn_const_mul,
     fourierCoeffOn_ae_derivative_of_eq_endpoints hab hf hff' hfab, smul_eq_mul]
   push_cast
   ring
@@ -126,13 +127,13 @@ theorem hasSum_sq_frequency_mul_sq_fourierCoeffOn (hab : a < b)
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t) (hfab : f a = f b)
     (hf' : MemLp f' 2 (volume.restrict (Ioc a b))) :
-    HasSum (fun n : ℤ ↦ (2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖fourierCoeffOn hab f n‖ ^ 2)
+    HasSum (fun n : ℤ ↦ (2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖AddCircle.fourierCoeffOn hab f n‖ ^ 2)
       ((b - a)⁻¹ * ∫ t in a..b, ‖f' t‖ ^ 2) := by
-  have hnorm (n : ℤ) : ‖fourierCoeffOn hab f' n‖ ^ 2 =
-      (2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖fourierCoeffOn hab f n‖ ^ 2 := by
+  have hnorm (n : ℤ) : ‖AddCircle.fourierCoeffOn hab f' n‖ ^ 2 =
+      (2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖AddCircle.fourierCoeffOn hab f n‖ ^ 2 := by
     rw [fourierCoeffOn_ae_derivative_of_eq_endpoints hab hf hff' hfab n, norm_smul, mul_pow]
     simp [← ofReal_sub, abs_of_pos (sub_pos.2 hab), abs_of_pos Real.pi_pos,
       div_pow, mul_pow, sq_abs]
-  simpa only [hnorm, smul_eq_mul] using hasSum_sq_fourierCoeffOn hab hf'
+  simpa only [hnorm, smul_eq_mul] using AddCircle.hasSum_sq_fourierCoeffOn hab hf'
 
 end TauCeti

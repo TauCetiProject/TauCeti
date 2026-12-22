@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 public import TauCeti.RingTheory.LaurentSeries.Level.Adjoin
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # The Kummer action on ramified Laurent levels
@@ -99,8 +100,8 @@ variable (K) (d : ℕ+)
 attached to the `d`-th roots of unity `η` of the coefficient field. On underlying Laurent series
 the automorphism attached to `η` is the rescaling `f (u) ↦ f (η u)`. -/
 noncomputable def kummer : rootsOfUnity d K →* Gal(Level K d/K⸨X⸩) where
-  toFun η := AlgEquiv.ofRingEquiv
-    (f := ((ringEquivLaurentSeries K d).trans (rescale (η : Kˣ)).toRingEquiv).trans
+  toFun η := AlgEquiv.ofCommutes
+    (e := ((ringEquivLaurentSeries K d).trans (rescale (η : Kˣ)).toRingEquiv).trans
       (ringEquivLaurentSeries K d).symm)
     fun f ↦ (ringEquivLaurentSeries K d).injective <| by
       have hη : (η : Kˣ) ^ (d : ℕ) = 1 := (mem_rootsOfUnity _ _).mp η.prop
@@ -144,7 +145,7 @@ theorem kummer_surjective : Function.Surjective (kummer K d) := by
   have hw : w ^ (d : ℕ) = 1 := by
     rw [hw_def, ← map_pow, div_pow, ← map_pow, parameter_pow, AlgEquiv.commutes, ← parameter_pow,
       div_self (pow_ne_zero _ hu), map_one]
-  obtain ⟨η, hη⟩ := exists_rootsOfUnity_algebraMap_eq hw
+  obtain ⟨η, hη⟩ := TauCeti.exists_rootsOfUnity_algebraMap_eq (R := K) hw
   refine ⟨η, ?_⟩
   -- both automorphisms are determined by their value on the generator `u`
   apply AlgEquiv.coe_toAlgHom_injective
@@ -442,7 +443,7 @@ theorem eq_restrict_level_of_finrank_eq {e : ℕ+} {E : IntermediateField K⸨X�
   have : FiniteDimensional K⸨X⸩ (level K d) := (levelPowerBasis K d).finite
   have : IsCyclic Gal(level K d/K⸨X⸩) :=
     (levelGalEquivRootsOfUnity K d).isCyclic.mpr inferInstance
-  refine IntermediateField.eq_of_finrank_eq_of_isCyclic ?_
+  refine IntermediateField.eq_iff_finrank_eq_of_isCyclic.2 ?_
   rw [h, ← (IntermediateField.restrictAlgEquiv _).toLinearEquiv.finrank_eq, level_finrank]
 
 end Galois

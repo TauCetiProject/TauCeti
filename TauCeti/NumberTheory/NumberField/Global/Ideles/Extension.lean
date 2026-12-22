@@ -15,7 +15,12 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Norm
 
 Extension of adeles induces a continuous homomorphism on units, with the units topology,
 and carries principal ideles to principal ideles. It therefore descends to idele classes.
-Both maps compose in towers and raise the global norm to the field degree. This is extension
+For integral extensions of Dedekind domains, `IdeleGroup.toFiniteIdele_unitsMap_adeleExtension`
+shows that taking the finite component commutes with extension on units, using
+`NumberField.adeleExtension_snd`.
+
+The number-field maps on ideles and idele classes compose in towers and raise the global norm
+to the field degree. This is extension
 of scalars, not the norm map in the opposite direction.
 
 The norm formula combines the local degree formulas for finite and infinite completions,
@@ -38,6 +43,26 @@ noncomputable section
 open IsDedekindDomain NumberField NumberField.InfinitePlace
 open scoped AdicCompletionExtension
 attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
+
+namespace NumberField.IdeleGroup
+
+variable {R K B L : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra.IsIntegral R B]
+  [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L] [Algebra B L] [IsFractionRing B L]
+  [IsScalarTower R B L]
+
+/-- Taking the finite component of an idele commutes with extension along an integral extension
+of Dedekind domains with fraction fields `K` and `L`. -/
+@[simp]
+theorem toFiniteIdele_unitsMap_adeleExtension (x : IdeleGroup R K) :
+    toFiniteIdele B L (Units.map (NumberField.adeleExtension R K B L : _ →* _) x) =
+      Units.map (finiteAdeleExtension R K B L : FiniteAdeleRing R K →* FiniteAdeleRing B L)
+        (toFiniteIdele R K x) := by
+  apply Units.ext
+  simp only [coe_toFiniteIdele, Units.coe_map, MonoidHom.coe_ofClass,
+    NumberField.adeleExtension_snd]
+
+end NumberField.IdeleGroup
 
 namespace TauCeti.GlobalNumberFields
 
@@ -121,37 +146,23 @@ theorem toFiniteIdele_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     IdeleGroup.toFiniteIdele (𝓞 L) L (ideleExtension K L x) =
       Units.map (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).toMonoidHom
         (IdeleGroup.toFiniteIdele (𝓞 K) K x) := by
-  apply Units.ext
-  ext w
-  simp [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord]
+  exact IdeleGroup.toFiniteIdele_unitsMap_adeleExtension x
 
 private theorem prod_infiniteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     (∏ w, completionNormalizedAbsValue w (w.ideleInfiniteCoord (ideleExtension K L x))) =
       (∏ v, completionNormalizedAbsValue v (v.ideleInfiniteCoord x)) ^
         Module.finrank K L := by
   classical
-  rw [← Fintype.prod_fiberwise (fun w : InfinitePlace L ↦ w.comap (algebraMap K L))]
-  have h (v : InfinitePlace K) :
-      (∏ w : {w : InfinitePlace L // w.comap (algebraMap K L) = v},
-        completionNormalizedAbsValue w.val
-          (w.val.ideleInfiniteCoord (ideleExtension K L x))) =
-        completionNormalizedAbsValue v (v.ideleInfiniteCoord x) ^
-          Module.finrank K L := by
-    let e : {w : InfinitePlace L // w.comap (algebraMap K L) = v} ≃
-        {w : InfinitePlace L // w.LiesOver v} := Equiv.subtypeEquivRight fun w ↦
-      ⟨fun hw ↦ hw ▸ inferInstance, fun _ ↦ InfinitePlace.LiesOver.comap_eq w v⟩
-    rw [← prod_completionNormalizedAbsValue_completionMap v (v.ideleInfiniteCoord x)]
-    apply Fintype.prod_equiv e
-    rintro ⟨w, hw⟩
-    simp only [e, Equiv.subtypeEquivRight_apply]
-    have hw' : w.comap (algebraMap K L) = v := hw
-    subst v
-    rw [ideleInfiniteCoord_ideleExtension, Units.coe_map,
-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-    -- The subtype equivalence preserves the place; its lies-over witnesses are proof-irrelevant.
-    rfl
-  simp_rw [h]
-  exact Finset.prod_pow _ _ _
+  rw [prod_eq_prod_finprod_liesOver (K := L) K, ← Finset.prod_pow]
+  refine Finset.prod_congr rfl fun v _ ↦ ?_
+  rw [finprod_eq_prod_of_fintype,
+    ← prod_completionNormalizedAbsValue_completionMap v (v.ideleInfiniteCoord x)]
+  refine Fintype.prod_congr _ _ ?_
+  rintro ⟨w, hw⟩
+  have hw' : w.comap (algebraMap K L) = v := InfinitePlace.LiesOver.comap_eq w v
+  subst v
+  rw [ideleInfiniteCoord_ideleExtension, Units.coe_map,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 private theorem prod_finiteFactors_ideleExtension (x : IdeleGroup (𝓞 K) K) :
     (∏ᶠ w : HeightOneSpectrum (𝓞 L),

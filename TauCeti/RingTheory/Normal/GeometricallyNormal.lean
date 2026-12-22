@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.LocalProperties.Reduced
 import TauCeti.RingTheory.Localization.Normal
 
 /-!
@@ -33,6 +34,8 @@ every field extension, but is not normal after adjoining `t ^ (1 / p)`.
 
 * `Ideal.isDomain_and_isIntegrallyClosed_atPrime_of_isGeometricallyNormal`: a geometrically
   normal algebra is a normal ring.
+* `Algebra.IsGeometricallyNormal.isReduced_tensorProduct`: every `K ⊗[k] A` is reduced.
+* `Algebra.IsGeometricallyNormal.of_subsingleton`: the zero ring is geometrically normal.
 
 ## References
 
@@ -72,6 +75,20 @@ theorem _root_.Ideal.isDomain_and_isIntegrallyClosed_atPrime_of_isGeometricallyN
     IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q) :=
   (TensorProduct.lid k A).toRingEquiv.forall_isDomain_and_isIntegrallyClosed
     (fun P _ ↦ forall_isDomain_and_isIntegrallyClosed (A := A) k P) q
+
+/-- If `A` is geometrically normal over `k`, then for every field extension `K / k` (in the
+universe of `k`), `K ⊗[k] A` is reduced. -/
+theorem isReduced_tensorProduct [IsGeometricallyNormal k A] (K : Type u) [Field K] [Algebra k K] :
+    IsReduced (K ⊗[k] A) :=
+  isReduced_ofLocalizationMaximal _ fun P _ ↦
+    have := (forall_isDomain_and_isIntegrallyClosed (A := A) K P).1
+    inferInstance
+
+/-- **The zero ring is geometrically normal**: every `K ⊗[k] A` is the zero ring, which has no
+prime ideals. -/
+theorem of_subsingleton [Subsingleton A] : IsGeometricallyNormal k A where
+  forall_isDomain_and_isIntegrallyClosed _ _ _ P hP :=
+    absurd (Subsingleton.elim (⊤ : Ideal _) P) hP.ne_top.symm
 
 end IsGeometricallyNormal
 

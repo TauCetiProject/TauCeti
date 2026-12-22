@@ -54,7 +54,7 @@ theorem exists_graded_retraction (hU : DirectSum.SetLike.IsHomogeneous 𝒱 U) :
     (((𝒱 i).subtype ∘ₗ (W i).subtype).codRestrict U (fun x ↦ x.property)) ∘ₗ q i
   let p := DirectSum.toModule k ι U r ∘ₗ (DirectSum.decomposeLinearEquiv 𝒱).toLinearMap
   have hp (i : ι) (x : 𝒱 i) : p x = r i x := by
-    simp only [p, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [p, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       DirectSum.decomposeLinearEquiv_apply_coe, DirectSum.toModule_lof]
   have hr (i : ι) (x : 𝒱 i) (hx : (x : V) ∈ U) : (r i x : V) = x := by
     have h := LinearMap.leftInverse_apply_of_inj (W i).ker_subtype (⟨x, hx⟩ : W i)

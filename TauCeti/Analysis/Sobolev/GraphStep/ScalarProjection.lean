@@ -15,7 +15,9 @@ Applying a continuous linear functional to an `F`-valued Sobolev field gives a s
 function. `TauCeti.WeakDerivStep.toW1pL` bundles this operation as a bounded linear map into
 `W1p`, using the Riesz correspondence to turn the projected derivative into a gradient.
 Its value is the projected field, and its gradient pairs with a direction as the functional
-applied to the original weak derivative.
+applied to the original weak derivative. For a field given by representatives rather than as a
+graph element, `TauCeti.W1p.exists_value_inner_gradient_ae_eq_clm_of_hasWeakFDerivOn` gives the
+scalar Sobolev function directly.
 
 For finite-dimensional `F`, applying a scalar embedding `W^{1,p}(Ω) → L^{p⋆}(U)`, `U ⊆ Ω`, to
 every coordinate in a basis embeds the selected field into `L^{p⋆}(U; F)`
@@ -126,11 +128,11 @@ def toW1pL (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (ℓ : F →L[ℝ] �
         ((scalarGradientL ℓ).compLpL p (mu.restrict Omega) (weakFDeriv base u))
         (hasWeakFDerivOn_compLpL_base_prev base ℓ u)
       map_add' := fun u v ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_add]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_add])
+        simp only [map_add]
+        simp only [W1p.value_mk, ← prevL_apply, map_add])
       map_smul' := fun c u ↦ W1p.ext_value (by
-        simp only [← W1p.valueL_apply, map_smul]
-        simp only [W1p.valueL_apply, W1p.value_mk, ← prevL_apply, map_smul,
+        simp only [map_smul]
+        simp only [W1p.value_mk, ← prevL_apply, map_smul,
           RingHom.id_apply]) }
     (‖ℓ‖ * (‖base‖ + 1)) (norm_mk_scalarProjection_le base ℓ)
 
@@ -163,6 +165,25 @@ theorem inner_gradient_toW1pL_ae (base : X →L[ℝ] Lp F p (mu.restrict Omega))
   intro h
   rw [hx]
   exact inner_scalarGradientL_apply ℓ _ h
+
+/-- **Scalar projections of Sobolev fields are Sobolev functions.** If `u ∈ Lᵖ(Ω; F)` has a weak
+derivative `D ∈ Lᵖ` on `Ω` and `ℓ` is a continuous linear functional on `F`, then `ℓ ∘ u` is
+represented by an element of `W^{1,p}(Ω)` whose weak gradient pairs with `w` to `ℓ (D w)`. -/
+theorem _root_.TauCeti.W1p.exists_value_inner_gradient_ae_eq_clm_of_hasWeakFDerivOn
+    {u : E → F} {D : E → E →L[ℝ] F} (hu : MemLp u p (mu.restrict Omega))
+    (hD : MemLp D p (mu.restrict Omega)) (h : HasWeakFDerivOn mu Omega u D) (ℓ : F →L[ℝ] ℝ) :
+    ∃ v : W1p mu Omega p, W1p.value v =ᵐ[mu.restrict Omega] (fun x ↦ ℓ (u x)) ∧
+      ∀ᵐ x ∂mu.restrict Omega, ∀ w : E, ⟪W1p.gradient v x, w⟫_ℝ = ℓ (D x w) := by
+  let base := ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))
+  have hmk : HasWeakFDerivOn mu Omega (base (hu.toLp u)) (hD.toLp D) :=
+    (h.congr_ae hu.coeFn_toLp.symm).congr_ae_deriv hD.coeFn_toLp.symm
+  refine ⟨toW1pL base ℓ (mk base (hu.toLp u) (hD.toLp D) hmk), ?_, ?_⟩
+  · rw [value_toW1pL, prev_mk, ContinuousLinearMap.id_apply]
+    filter_upwards [ℓ.coeFn_compLpL (hu.toLp u), hu.coeFn_toLp] with x hx hux
+    rw [hx, hux]
+  · filter_upwards [inner_gradient_toW1pL_ae base ℓ (mk base (hu.toLp u) (hD.toLp D) hmk),
+      hD.coeFn_toLp] with x hx hDx w
+    rw [hx, weakFDeriv_mk, hDx]
 
 /-- The scalar projection has an explicit operator-norm bound. -/
 theorem norm_toW1pL_le (base : X →L[ℝ] Lp F p (mu.restrict Omega)) (ℓ : F →L[ℝ] ℝ) :

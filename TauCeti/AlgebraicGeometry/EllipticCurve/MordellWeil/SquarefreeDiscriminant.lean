@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.SelmerGroupA
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.FieldNorm
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Step 6 of weak Mordell–Weil at primes where `disc f` is squarefree

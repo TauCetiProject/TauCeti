@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Pi
 import TauCeti.Geometry.Manifold.Morse.Perfect
 
 /-!
@@ -44,6 +45,8 @@ below the bound `4` of the nondegenerate Arnold conjecture, the sum of the Betti
 * `TauCeti.not_isMorse_torusSineSum`: it is not a Morse function.
 * `TauCeti.minCriticalCount_torus_fin_two`: the minimal number of critical points of a smooth
   function on the two-torus is `3`.
+* `TauCeti.minCriticalCount_torus_of_card_eq_two`: the same for the torus indexed by any type with
+  two elements, through the reindexing diffeomorphism `Diffeomorph.piCongrLeft`.
 
 ## References
 
@@ -287,6 +290,18 @@ theorem minCriticalCount_torus_fin_two :
   · refine le_of_eq_of_le ?_ (card_add_one_le_minCriticalCount_torus p)
     rw [Fintype.card_fin]
     norm_num
+
+/-- **Every two-dimensional torus has `c = 3`.** For any index type `ι` with two elements, such as
+`Unit ⊕ Unit` for the standard symplectic two-torus, the minimal number of critical points of a
+smooth function on the torus `∀ i : ι, AddCircle (q i)` is `3`. -/
+theorem minCriticalCount_torus_of_card_eq_two {ι : Type*} [Fintype ι] (hι : Fintype.card ι = 2)
+    (q : ι → ℝ) [∀ i, Fact (0 < q i)] :
+    minCriticalCount (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (q i)) = 3 := by
+  -- Reindexing the factors along `Fin 2 ≃ ι` is a diffeomorphism from a torus indexed by `Fin 2`.
+  let e : Fin 2 ≃ ι := (Fintype.equivFinOfCardEq hι).symm
+  rw [← (Diffeomorph.piCongrLeft (fun _ : ι ↦ 𝓘(ℝ)) (fun i ↦ AddCircle (q i)) ∞
+    e).minCriticalCount_eq]
+  exact minCriticalCount_torus_fin_two fun j ↦ q (e j)
 
 end TauCeti
 

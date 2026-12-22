@@ -15,7 +15,7 @@ public import Mathlib.Tactic.ComputeDegree
 public import Mathlib.Tactic.Field
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Group.MapMulMulEqOne
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Algebra.Group.PowMonoidHom
@@ -802,7 +802,7 @@ private lemma μX_mul_mul_eq_one_of_eval_f_eq_zero_of_ne_of_ne (h : W.f.eval xP 
   obtain ⟨γ, rfl⟩ : ∃ γ, pol = C γ * (X - C xP) := by
     apply_fun (·.eval xP) at hpol
     rw [eval_sub, h] at hpol
-    exact exists_eq_C_mul_X_sub_C_of_natDegree_le_one hpol₁ (by simpa using hpol)
+    exact (isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one hpol₁).1 (by simpa using hpol)
   replace hpol : (X - C xQ) * (X - C xR) =
       W.fCofactor xP - (C γ) ^ 2 * (X - C xP) := by
     apply (monic_X_sub_C xP).isRegular.left

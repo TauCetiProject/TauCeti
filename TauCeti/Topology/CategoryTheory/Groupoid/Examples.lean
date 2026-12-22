@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
 public import TauCeti.CategoryTheory.Codiscrete
+public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -227,6 +228,16 @@ theorem arrowHomeomorph_apply (a : Quiver.Total (Codiscrete X)) :
 theorem arrowHomeomorph_symm_apply (p : X × X) :
     (arrowHomeomorph X).symm p = ⟨⟨p.2⟩, ⟨p.1⟩, default⟩ := (rfl)
 
+/-- Continuity of a prefunctor's arrow map into a pair groupoid is continuity of
+its target and source coordinates. -/
+theorem continuous_mapTotal_iff {C : Type*} [Quiver C] [TopologicalSpace (Quiver.Total C)]
+    (F : C ⥤q Codiscrete X) :
+    Continuous F.mapTotal ↔ Continuous (fun a : Quiver.Total C ↦
+      ((F.obj a.right).as, (F.obj a.left).as)) := by
+  simpa only [Function.comp_def, arrowHomeomorph_apply, Prefunctor.mapTotal_left,
+    Prefunctor.mapTotal_right] using
+    (arrowHomeomorph X).isInducing.continuous_iff (f := F.mapTotal)
+
 /-- The pair groupoid on any topological space is a topological groupoid. -/
 instance isTopologicalGroupoid : IsTopologicalGroupoid (Codiscrete X) where
   continuous_source := (objectHomeomorph X).symm.continuous.comp
@@ -292,6 +303,41 @@ theorem composablePairsHomeomorph_symm_apply (p : X × X × X) :
     (composablePairsHomeomorph X).symm p =
       ⟨(⟨⟨p.2.2⟩, ⟨p.2.1⟩, default⟩, ⟨⟨p.2.1⟩, ⟨p.1⟩, default⟩), rfl⟩ := (rfl)
 
+/-- A source fibre of the pair groupoid is homeomorphic to the object space, by taking the
+target of an arrow. -/
+def sourceFiberHomeomorph (x : Codiscrete X) :
+    {a : Quiver.Total (Codiscrete X) // a.left = x} ≃ₜ X where
+  toFun a := a.val.right.as
+  invFun y := ⟨⟨x, ⟨y⟩, default⟩, rfl⟩
+  left_inv a := by
+    rcases a with ⟨⟨y, z, f⟩, h⟩
+    dsimp only at h
+    subst y
+    rfl
+  right_inv _ := rfl
+  continuous_toFun := by
+    simpa only [Function.comp_def, arrowHomeomorph_apply] using
+      continuous_fst.comp ((arrowHomeomorph X).continuous.comp continuous_subtypeVal)
+  continuous_invFun := by
+    rcases x with ⟨x⟩
+    have h : Continuous (fun y : X ↦
+        (⟨⟨x⟩, ⟨y⟩, default⟩ : Quiver.Total (Codiscrete X))) := by
+      simpa only [Function.comp_def, arrowHomeomorph_symm_apply, id_eq] using
+        (arrowHomeomorph X).symm.continuous.comp
+          (continuous_id.prodMk (continuous_const (y := x)))
+    exact h.subtype_mk _
+
+@[simp]
+theorem sourceFiberHomeomorph_apply (x : Codiscrete X)
+    (a : {a : Quiver.Total (Codiscrete X) // a.left = x}) :
+    sourceFiberHomeomorph X x a = a.val.right.as :=
+  (rfl)
+
+@[simp]
+theorem coe_sourceFiberHomeomorph_symm_apply (x : Codiscrete X) (y : X) :
+    ((sourceFiberHomeomorph X x).symm y).val = ⟨x, ⟨y⟩, default⟩ :=
+  (rfl)
+
 end PairGroupoid
 
 namespace OneObjectGroupoid
@@ -322,6 +368,14 @@ theorem arrowHomeomorph_apply (a : Quiver.Total (SingleObj G)) :
 @[simp]
 theorem arrowHomeomorph_symm_apply (g : G) :
     (arrowHomeomorph G).symm g = ⟨SingleObj.star G, SingleObj.star G, g⟩ := (rfl)
+
+/-- Continuity of a prefunctor's arrow map into a one-object quiver is continuity of
+its arrow labels. -/
+theorem continuous_mapTotal_iff {C : Type*} [Quiver C] [TopologicalSpace (Quiver.Total C)]
+    (F : C ⥤q SingleObj G) :
+    Continuous F.mapTotal ↔ Continuous (fun a : Quiver.Total C ↦ (F.map a.hom : G)) := by
+  simpa only [Function.comp_def, arrowHomeomorph_apply, Prefunctor.mapTotal_hom] using
+    (arrowHomeomorph G).isInducing.continuous_iff (f := F.mapTotal)
 
 /-- All pairs of labels are composable over the single object. The order here is
 categorical: the first label is traversed first. -/

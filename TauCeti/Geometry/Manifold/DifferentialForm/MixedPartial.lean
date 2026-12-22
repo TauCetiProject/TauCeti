@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Manifold.VectorField.ModelChart
+import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
@@ -258,7 +258,7 @@ theorem fderiv_apply_sub_fderiv_apply_eq_mvfderiv_apply
         fderiv ℝ (fun q ↦ η.val (q, x) ![(b, 0), (0, v)]) p a =
       mvfderiv I (fun y ↦ η.val (p, y) ![(a, 0), (b, 0)]) x v := by
   have h := mextDeriv_apply_eq_fderiv_sub_fderiv_add_mvfderiv η p x a b v
-  rw [hη, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h
+  rw [hη, FunLike.coe_zero, Pi.zero_apply] at h
   rw [← sub_eq_zero, ← neg_eq_zero]
   convert h.symm using 1
   abel

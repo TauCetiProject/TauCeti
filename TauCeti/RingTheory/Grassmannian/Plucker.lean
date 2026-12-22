@@ -95,7 +95,7 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k
 /-- **The Plücker point over an `R`-algebra `A`.** The Plücker point of `N ∈ G(k, A ⊗[R] M; A)`,
 read in `A ⊗[R] ⋀ᵏ M` through the base change isomorphism `⋀ᵏ_A (A ⊗[R] M) ≃ A ⊗[R] ⋀ᵏ M`. -/
 noncomputable def pluckerBaseChange (N : G(k, A ⊗[R] M; A)) : G(1, A ⊗[R] ⋀[R]^k M; A) :=
-  (TauCeti.exteriorPower.equivBaseChange A k).grassmannianCongr (plucker N)
+  (exteriorPower.baseChangeEquiv R M A k).symm.grassmannianCongr (plucker N)
 
 /-- The Plücker point over `A` is the image of the kernel of
 `⋀ᵏ_A (A ⊗[R] M) → ⋀ᵏ_A ((A ⊗[R] M) ⧸ N)` in `A ⊗[R] ⋀ᵏ M`. -/
@@ -103,21 +103,21 @@ noncomputable def pluckerBaseChange (N : G(k, A ⊗[R] M; A)) : G(1, A ⊗[R] �
 theorem toSubmodule_pluckerBaseChange (N : G(k, A ⊗[R] M; A)) :
     (pluckerBaseChange N).toSubmodule =
       (LinearMap.ker (exteriorPower.map k N.toSubmodule.mkQ)).map
-        (TauCeti.exteriorPower.equivBaseChange A k).toLinearMap := by
+        (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap := by
   simp [pluckerBaseChange]
 
 /-- The value of `⋀ᵏ (B ⊗[R] M) → ⋀ᵏ ((B ⊗[R] M) ⧸ map f N)` on the image of
 `(1 ⊗ m₁) ∧ ⋯ ∧ (1 ⊗ mₖ)` under `⋀ᵏ_A (A ⊗[R] M) ≃ A ⊗[R] ⋀ᵏ M → B ⊗[R] ⋀ᵏ M ≃ ⋀ᵏ_B (B ⊗[R] M)`. -/
 private theorem map_mkQ_rTensor_ιMulti (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (m : Fin k → M) :
     exteriorPower.map k (map f N).toSubmodule.mkQ
-      ((TauCeti.exteriorPower.equivBaseChange B k).symm
-        (f.toLinearMap.rTensor (⋀[R]^k M) (TauCeti.exteriorPower.equivBaseChange A k
+      (exteriorPower.baseChangeEquiv R M B k
+        (f.toLinearMap.rTensor (⋀[R]^k M) ((exteriorPower.baseChangeEquiv R M A k).symm
           (exteriorPower.ιMulti A k fun i ↦ (1 : A) ⊗ₜ[R] m i)))) =
       exteriorPower.ιMulti B k fun i ↦ (map f N).toSubmodule.mkQ ((1 : B) ⊗ₜ[R] m i) := by
-  have hA := TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul (R := R) A (fun _ ↦ (1 : A)) m
+  have hA := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := A) (fun _ ↦ (1 : A)) m
   simp only [Finset.prod_const_one] at hA
   rw [hA, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
-    TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul,
+    exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
     exteriorPower.map_apply_ιMulti, Function.comp_def]
 
 /-- The key step of `pluckerBaseChange_map`: the image under `f` of a vector of the Plücker point of
@@ -125,8 +125,9 @@ private theorem map_mkQ_rTensor_ιMulti (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M
 private theorem map_mkQ_rTensor_eq_zero (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A))
     {x : ⋀[A]^k (A ⊗[R] M)} (hx : exteriorPower.map k N.toSubmodule.mkQ x = 0) :
     exteriorPower.map k (map f N).toSubmodule.mkQ
-      ((TauCeti.exteriorPower.equivBaseChange B k).symm
-        (f.toLinearMap.rTensor (⋀[R]^k M) (TauCeti.exteriorPower.equivBaseChange A k x))) = 0 := by
+      (exteriorPower.baseChangeEquiv R M B k
+        (f.toLinearMap.rTensor (⋀[R]^k M)
+          ((exteriorPower.baseChangeEquiv R M A k).symm x))) = 0 := by
   algebraize [f.toRingHom]
   set Q := (B ⊗[R] M) ⧸ (map f N).toSubmodule
   -- after `algebraize`, `algebraMap A B` is `f` by definition
@@ -141,9 +142,9 @@ private theorem map_mkQ_rTensor_eq_zero (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M
   -- the composite is `A`-linear and factors through `⋀ᵏ (A ⊗[R] M) → ⋀ᵏ ((A ⊗[R] M) ⧸ N)`
   let T : ⋀[A]^k (A ⊗[R] M) →ₗ[A] ⋀[B]^k Q :=
     ((exteriorPower.map k (map f N).toSubmodule.mkQ).restrictScalars A) ∘ₗ
-      ((TauCeti.exteriorPower.equivBaseChange B k).symm.toLinearMap.restrictScalars A) ∘ₗ
+      ((exteriorPower.baseChangeEquiv R M B k).toLinearMap.restrictScalars A) ∘ₗ
       (AlgebraTensorModule.rTensor R (⋀[R]^k M) (Algebra.linearMap A B)) ∘ₗ
-      (TauCeti.exteriorPower.equivBaseChange A k).toLinearMap
+      (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap
   let S : ⋀[A]^k ((A ⊗[R] M) ⧸ N.toSubmodule) →ₗ[A] ⋀[B]^k Q :=
     exteriorPower.alternatingMapLinearEquiv
       { toMultilinearMap :=
@@ -152,10 +153,10 @@ private theorem map_mkQ_rTensor_eq_zero (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M
         map_eq_zero_of_eq' := fun v i j hv hij ↦
           (exteriorPower.ιMulti B k).map_eq_zero_of_eq (fun l ↦ g (v l)) (by simp [hv]) hij }
   have hT (y) : T y = exteriorPower.map k (map f N).toSubmodule.mkQ
-      ((TauCeti.exteriorPower.equivBaseChange B k).symm
-        (f.toLinearMap.rTensor (⋀[R]^k M) (TauCeti.exteriorPower.equivBaseChange A k y))) := by
+      (exteriorPower.baseChangeEquiv R M B k
+        (f.toLinearMap.rTensor (⋀[R]^k M) ((exteriorPower.baseChangeEquiv R M A k).symm y))) := by
     simp only [T, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_restrictScalars,
-      LinearEquiv.coe_coe, AlgebraTensorModule.coe_rTensor, hf]
+      LinearEquiv.coe_toLinearMap, AlgebraTensorModule.coe_rTensor, hf]
   -- the vectors `1 ⊗ m` span `A ⊗[R] M` over `A`: it is the base change of `⊤`
   have hspan : Submodule.span A (Set.range (TensorProduct.mk R A M 1)) = ⊤ := by
     rw [← LinearMap.coe_range, LinearMap.range_eq_map, ← Submodule.baseChange_eq_span,

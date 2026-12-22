@@ -122,8 +122,7 @@ are compared. -/
 @[irreducible]
 def sobolevGaugeFixedComplexOperator (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℂ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
-  { (isComplexLinearMap_sobolevGaugeFixedOperator a).toComplexLinearMap with
-    cont := (sobolevGaugeFixedOperator a).continuous }
+  (isComplexLinearMap_sobolevGaugeFixedOperator a).toComplexContinuousLinearMap
 
 /-- The complex-linear operator `TauCeti.Vortex.sobolevGaugeFixedComplexOperator a` is the Sobolev
 realization of `L_a` with its real scalars. -/
@@ -132,7 +131,8 @@ theorem restrictScalars_sobolevGaugeFixedComplexOperator
     (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) :
     (sobolevGaugeFixedComplexOperator a).restrictScalars ℝ = sobolevGaugeFixedOperator a := by
   unfold sobolevGaugeFixedComplexOperator
-  exact ContinuousLinearMap.ext fun _ ↦ rfl
+  exact
+    (isComplexLinearMap_sobolevGaugeFixedOperator a).restrictScalars_toComplexContinuousLinearMap
 
 /-- The complex-linear operator `TauCeti.Vortex.sobolevGaugeFixedComplexOperator a` acts as the
 Sobolev realization of `L_a`. This is not a `simp` lemma: the carrier types mention

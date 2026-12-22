@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
-public import Mathlib.Topology.FiberBundle.Constructions
+public import TauCeti.Topology.FiberBundle.Principal.Extension
+public import TauCeti.Topology.FiberBundle.Prod
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 /-!
 # The fibre product of principal bundles
@@ -35,6 +37,10 @@ Equivalences `φ : P ≃ P'` and `ψ : Q ≃ Q'` of principal bundles (`TauCeti.
 induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
 (`TauCeti.PrincipalBundle.Equiv.fiberProd`), compatible with identities, inverses and composites.
 
+Extending the fibre product along the second projection `G × H → H` gives back `Q`
+(`TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`): the projection `(p, q) ↦ q` is equivariant
+along it, so it induces `[(p, q), h] ↦ q • h`.
+
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.FiberProd`: the fibre product of two bundles over the same base.
@@ -42,6 +48,8 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
   components.
 * `TauCeti.PrincipalBundle.Equiv.fiberProd`: the equivalence of fibre products induced by
   equivalences of the factors.
+* `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv`: the equivalence `(P ×_B Q) ×_{pr₂} H ≃ Q`
+  of principal `H`-bundles.
 
 ## Main results
 
@@ -50,6 +58,18 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
 * `TauCeti.PrincipalBundle.FiberProd.continuous_iff`: a map into the total space is continuous
   exactly when its two components are.
 * `TauCeti.PrincipalBundle.FiberProd.division_mk`: the division map is componentwise.
+* `TauCeti.PrincipalBundle.FiberProd.baseSet_trivializationAt` and
+  `TauCeti.PrincipalBundle.FiberProd.coordChange_trivializationAt`: the preferred trivializations
+  have the intersections of base sets and the pairs of transition functions of the factors.
+* `TauCeti.PrincipalBundle.FiberProd.division_mk_eq_prod_division`,
+  `TauCeti.PrincipalBundle.FiberProd.mk_eq_mk_iff_division_mem_ker` and
+  `TauCeti.PrincipalBundle.FiberProd.mk_surjective_of_surjective`: for maps `φ : R → P` and
+  `ψ : R → Q` from a principal `K`-bundle, equivariant along `ρ : K →* G` and `χ : K →* H`, the
+  pair `r ↦ (φ r, ψ r)` carries divisions to their images under `(ρ, χ) : K →* G × H`; so it
+  identifies two points exactly when their division lies in the kernel of `(ρ, χ)`, and it is
+  onto every fibre when `(ρ, χ)` is onto.
+* `TauCeti.PrincipalBundle.FiberProd.extendSndEquiv_toEquiv_inl`: the equivalence
+  `(P ×_B Q) ×_{pr₂} H ≃ Q` sends `[(p, q), 1]` to `q`.
 
 ## References
 
@@ -204,14 +224,44 @@ variable [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H]
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
   [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
 
-/-- The fibre product of two fibre bundles with model fibres `G` and `H` is a fibre bundle with
-model fibre `G × H`: Mathlib's fibrewise product `FiberBundle.prod`, whose trivializations are
-the products of trivializations of `P` and `Q`. The junk values of the inverse trivializations
-outside their base sets are the points with coordinate `1` in the preferred trivializations. -/
+/-- Use the point with coordinate `1` in `FiberBundle.homeomorphAt` as the off-domain
+value for inverse trivializations. This is not a global `Zero` instance. -/
+@[instance_reducible] noncomputable def zeroFromOne [One G] (b : B) : Zero (P b) :=
+  ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+
+/-- The point chosen by `zeroFromOne` has coordinate `1` in the preferred trivialization. -/
+@[simp]
+theorem zeroFromOne_apply [One G] (b : B) :
+    (zeroFromOne (G := G) (P := P) b).zero = (FiberBundle.homeomorphAt G P b).symm 1 := by rfl
+
+/-- The fibre product is a fibre bundle via `FiberBundle.prod`, using `zeroFromOne`
+for the off-domain values of inverse trivializations. -/
 noncomputable instance instFiberBundle [One G] [One H] : FiberBundle (G × H) (FiberProd P Q) :=
-  letI : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  letI : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
+  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
   FiberBundle.prod G P H Q
+
+/-- The base set of the preferred trivialization of the fibre product at `b` is the intersection
+of the base sets of the preferred trivializations of `P` and `Q` at `b`. -/
+@[simp]
+theorem baseSet_trivializationAt [One G] [One H] (b : B) :
+    (trivializationAt (G × H) (FiberProd P Q) b).baseSet =
+      (trivializationAt G P b).baseSet ∩ (trivializationAt H Q b).baseSet :=
+  rfl
+
+variable {G H} in
+/-- On overlaps of preferred charts, the transition function of the fibre product is the pair of
+the transition functions of `P` and `Q`. -/
+theorem coordChange_trivializationAt [One G] [One H] {b b' x : B}
+    (hP : x ∈ (trivializationAt G P b).baseSet) (hQ : x ∈ (trivializationAt H Q b).baseSet)
+    (v : G × H) :
+    (trivializationAt (G × H) (FiberProd P Q) b).coordChange
+        (trivializationAt (G × H) (FiberProd P Q) b') x v =
+      ((trivializationAt G P b).coordChange (trivializationAt G P b') x v.1,
+        (trivializationAt H Q b).coordChange (trivializationAt H Q b') x v.2) :=
+  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  Trivialization.coordChange_prod _ _ _ _ hP hQ v
 
 variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
 
@@ -233,6 +283,83 @@ instance instPrincipalBundle [PrincipalBundle G P] [PrincipalBundle H Q] :
 theorem division_mk [PrincipalBundle G P] [PrincipalBundle H Q] (p p' : P b) (q q' : Q b) :
     division (G × H) (mk p q) (mk p' q') = (division G p p', division H q q') :=
   division_eq_iff.2 (by rw [op_smul_mk, smul_division, smul_division])
+
+section Pair
+
+variable {G H} [PrincipalBundle G P] [PrincipalBundle H Q] {K : Type*} [Group K] {R : B → Type*}
+  [∀ b, MulAction Kᵐᵒᵖ (R b)] {ρ : K →* G} {χ : K →* H} {φ : ∀ b, R b → P b}
+  {ψ : ∀ b, R b → Q b}
+
+/-- **A pair of equivariant maps is onto the fibres of the fibre product** when the pair of
+homomorphisms `(ρ, χ) : K →* G × H` is onto: if `φ : R → P` is equivariant along `ρ : K →* G` and
+`ψ : R → Q` along `χ : K →* H`, every point `(p, q)` over `b` is `(φ r, ψ r)` for some `r` over
+`b`. -/
+theorem mk_surjective_of_surjective [Nonempty (R b)]
+    (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r)
+    (hsurj : Function.Surjective (ρ.prod χ)) :
+    Function.Surjective fun r : R b ↦ mk (φ b r) (ψ b r) := by
+  intro z
+  obtain ⟨r⟩ := ‹Nonempty (R b)›
+  obtain ⟨k, hk⟩ := hsurj (division (G × H) (mk (φ b r) (ψ b r)) z)
+  refine ⟨op k • r, ?_⟩
+  dsimp only
+  rw [hφ, hψ, ← op_smul_mk, ← MonoidHom.prod_apply, hk, smul_division]
+
+variable [TopologicalSpace K] [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
+  [FiberBundle K R] [PrincipalBundle K R]
+
+/-- **The division map of a pair of equivariant maps.** If `φ : R → P` is equivariant along
+`ρ : K →* G` and `ψ : R → Q` along `χ : K →* H`, the element of `G × H` carrying
+`(φ r, ψ r)` to `(φ r', ψ r')` is the image under `(ρ, χ)` of the element of `K` carrying `r`
+to `r'`. -/
+theorem division_mk_eq_prod_division (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
+    division (G × H) (mk (φ b r) (ψ b r)) (mk (φ b r') (ψ b r')) =
+      ρ.prod χ (division K r r') := by
+  obtain ⟨k, rfl⟩ : ∃ k : K, op k • r = r' := ⟨division K r r', smul_division r r'⟩
+  simp [hφ, hψ, division_mk]
+
+/-- **Fibres of a pair of equivariant maps.** If `φ : R → P` is equivariant along `ρ : K →* G`
+and `ψ : R → Q` along `χ : K →* H`, two points `r` and `r'` of a fibre of `R` have the same image
+`(φ r, ψ r) = (φ r', ψ r')` exactly when the element of `K` carrying `r` to `r'` lies in the
+kernel of `(ρ, χ) : K →* G × H`. -/
+theorem mk_eq_mk_iff_division_mem_ker
+    (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
+    mk (φ b r) (ψ b r) = mk (φ b r') (ψ b r') ↔ division K r r' ∈ (ρ.prod χ).ker := by
+  rw [MonoidHom.mem_ker, ← division_mk_eq_prod_division hφ hψ, division_eq_iff, op_one, one_smul]
+
+end Pair
+
+section ExtendSnd
+
+variable {G H} [IsTopologicalGroup H] [PrincipalBundle G P] [PrincipalBundle H Q]
+
+variable (P Q) in
+/-- **Extending the fibre product along the second projection gives back the second factor**:
+the equivalence of principal `H`-bundles `(P ×_B Q) ×_{pr₂} H ≃ Q`, `[(p, q), h] ↦ q • h`, induced
+by the projection `(p, q) ↦ q`, which is equivariant along the second projection `G × H → H`. -/
+noncomputable def extendSndEquiv :
+    Equiv H (Extend (FiberProd P Q) (ContinuousMonoidHom.snd G H : G × H →* H)
+      (map_continuous (ContinuousMonoidHom.snd G H))) Q :=
+  Extend.principalEquivOfEquivariant (P := FiberProd P Q) _ _ (fun _ z ↦ z.snd)
+    (fun _ z g ↦ by
+      rw [snd_smul, unop_op]
+      simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.snd_toFun])
+    continuous_totalSpaceMk_snd
+
+/-- **The equivalence `(P ×_B Q) ×_{pr₂} H ≃ Q` at `[(p, q), 1]`**: it sends `[(p, q), 1]` to
+`q`. Not `@[simp]`: `ContinuousMonoidHom.coe_snd` rewrites the coerced projection in its
+left-hand side to `MonoidHom.snd`. -/
+theorem extendSndEquiv_toEquiv_inl (p : P b) (q : Q b) :
+    (extendSndEquiv P Q).toEquiv b
+        (Extend.inl (ContinuousMonoidHom.snd G H : G × H →* H)
+          (map_continuous (ContinuousMonoidHom.snd G H)) (mk p q)) = q := by
+  rw [extendSndEquiv, Extend.principalEquivOfEquivariant_toEquiv, Extend.equivOfEquivariant_inl,
+    snd_mk]
+
+end ExtendSnd
 
 end Bundle
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.Algebra.Algebra.Hom
+import Mathlib.RingTheory.Localization.Algebra
+import Mathlib.RingTheory.SurjectiveOnStalks
 
 /-!
 # Algebra homomorphisms out of a presented algebra
@@ -36,6 +39,9 @@ by its values on the generators (`Algebra.Generators.algHom_ext`, in
   `R[ι] → S` is the kernel of the corresponding map `B[ι] → B ⊗[R] S`.
 * `Algebra.Presentation.ker_baseChange_eq_map`: the kernel of the base change of a presentation is
   the extension of its kernel.
+* `Algebra.Presentation.localAlgHom_surjective`, `Algebra.Presentation.ker_localAlgHom` and
+  `Algebra.Presentation.exists_algHom_localization_atPrime`: the local ring of `S` at a prime
+  is the quotient of a local ring of the polynomial ring by the relations.
 -/
 
 public section
@@ -77,7 +83,7 @@ family `x` that satisfies the relations of `P`. -/
 noncomputable def lift (x : ι → T) (hx : ∀ r, aeval x (P.relation r) = 0) : S →ₐ[R] T :=
   (aeval P.val).liftOfSurjective P.aeval_val_surjective (aeval x) <| by
     -- the kernel of `aeval P.val` is spanned by the relations, which `aeval x` kills
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.ker_coe_toRingHom]
+    simp only [AlgHom.toRingHom_eq_coe]
     rw [← P.ker_eq_ker_aeval_val, ← P.span_range_relation_eq_ker, Ideal.span_le]
     exact Set.range_subset_iff.2 hx
 
@@ -116,8 +122,9 @@ theorem range_points_coordinates :
     simp
   · intro hz
     let f := (aeval (R := R) P.val).restrictScalars k
-    have hker : RingHom.ker f ≤ RingHom.ker (aevalTower z.1 z.2) := by
-      have hfker : RingHom.ker f = P.ker := by
+    have hker : RingHom.ker (f : MvPolynomial ι R →+* S) ≤
+        RingHom.ker (aevalTower z.1 z.2 : MvPolynomial ι R →+* E) := by
+      have hfker : RingHom.ker (f : MvPolynomial ι R →+* S) = P.ker := by
         rw [P.ker_eq_ker_aeval_val]
         exact congrArg RingHom.ker (AlgHom.coe_restrictScalars k (aeval P.val))
       rw [hfker, ← P.span_range_relation_eq_ker]
@@ -165,6 +172,68 @@ theorem ker_baseChange_eq_map (K : Type*) [CommRing K] [Algebra R K] :
 
 end BaseChange
 
+section Localization
+
+/-- The local ring of `S` at a prime `m` is a quotient of the local ring of the polynomial ring of
+the presentation at the preimage of `m`. -/
+theorem localAlgHom_surjective (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
+    Function.Surjective (Localization.localAlgHom (m.under P.Ring) m
+      (IsScalarTower.toAlgHom R P.Ring S) rfl) := by
+  rw [funext (Localization.localAlgHom_apply (m.under P.Ring) m _ rfl)]
+  -- By definition, `algebraMap P.Ring S` is the ring map of `IsScalarTower.toAlgHom R P.Ring S`.
+  exact RingHom.surjectiveOnStalks_of_surjective P.algebraMap_surjective m inferInstance
+
+/-- The local ring of `S` at a prime `m` is cut out in the local ring of the polynomial ring of the
+presentation by the images of the relations. -/
+theorem ker_localAlgHom (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
+    RingHom.ker (Localization.localAlgHom (m.under P.Ring) m (IsScalarTower.toAlgHom R P.Ring S)
+      rfl : Localization.AtPrime (m.under P.Ring) →+* Localization.AtPrime m) =
+      Ideal.span (Set.range
+        (algebraMap P.Ring (Localization.AtPrime (m.under P.Ring)) ∘ P.relation)) := by
+  have hT : (m.under P.Ring).primeCompl.map (algebraMap P.Ring S) = m.primeCompl :=
+    Ideal.map_primeCompl_comap_of_surjective _ P.algebraMap_surjective m
+  -- `Localization.localAlgHom` is by definition the map of localizations that `algebraMap` induces.
+  have hφ : (Localization.localAlgHom (m.under P.Ring) m (IsScalarTower.toAlgHom R P.Ring S) rfl :
+      Localization.AtPrime (m.under P.Ring) →+* Localization.AtPrime m) =
+      IsLocalization.map (Localization.AtPrime m) (algebraMap P.Ring S)
+        (hT.symm ▸ (m.under P.Ring).primeCompl.le_comap_map) := rfl
+  refine (congrArg RingHom.ker hφ).trans ((IsLocalization.ker_map _ _ hT).trans ?_)
+  rw [Set.range_comp, ← Ideal.map_span, P.span_range_relation_eq_ker]
+  -- By definition, `P.ker` is the kernel of `algebraMap P.Ring S`.
+  rfl
+
+/-- Let `Q` be a localization of the polynomial ring of a presentation at the inverse image of a
+prime `q`. Then the localization of `S` at `q` is the quotient of `Q` by the relations. -/
+theorem exists_algHom_localization_atPrime (P : Presentation R S ι σ) (q : Ideal S)
+    [q.IsPrime] (Q : Type*) [CommRing Q] [Algebra P.Ring Q] [Algebra R Q] [IsScalarTower R P.Ring Q]
+    [IsLocalization.AtPrime Q (q.comap (algebraMap P.Ring S))] :
+    ∃ π : Q →ₐ[R] Localization.AtPrime q, Function.Surjective π ∧
+      RingHom.ker (π : Q →+* Localization.AtPrime q) =
+        Ideal.span (Set.range (algebraMap P.Ring Q ∘ P.relation)) ∧
+      ∀ r : P.Ring, π (algebraMap P.Ring Q r) =
+        algebraMap S (Localization.AtPrime q) (algebraMap P.Ring S r) := by
+  obtain ⟨φ, hφ, hker, hmap⟩ : ∃ φ : Localization.AtPrime (q.under P.Ring) →ₐ[R]
+      Localization.AtPrime q, Function.Surjective φ ∧
+        RingHom.ker (φ : Localization.AtPrime (q.under P.Ring) →+* Localization.AtPrime q) =
+          Ideal.span (Set.range
+            (algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation)) ∧
+        ∀ r : P.Ring, φ (algebraMap P.Ring _ r) = algebraMap S _ (algebraMap P.Ring S r) :=
+    ⟨Localization.localAlgHom (q.under P.Ring) q (IsScalarTower.toAlgHom R P.Ring S) rfl,
+      P.localAlgHom_surjective q, P.ker_localAlgHom q,
+      Localization.localRingHom_to_map (q.under P.Ring) q _ rfl⟩
+  obtain ⟨e⟩ : Nonempty (Q ≃ₐ[P.Ring] Localization.AtPrime (q.under P.Ring)) :=
+    ⟨IsLocalization.algEquiv (q.under P.Ring).primeCompl _ _⟩
+  refine ⟨φ.comp (e.restrictScalars R).toAlgHom, hφ.comp e.surjective, ?_, fun r ↦ ?_⟩
+  · have h : algebraMap P.Ring (Localization.AtPrime (q.under P.Ring)) ∘ P.relation =
+        (e.restrictScalars R).toAlgHom.toRingHom ∘ algebraMap P.Ring Q ∘ P.relation :=
+      funext fun s ↦ (e.commutes (P.relation s)).symm
+    rw [← AlgHom.comap_ker, hker, h, Set.range_comp, ← Ideal.map_span]
+    exact Ideal.comap_map_of_bijective (e.restrictScalars R).toAlgHom.toRingHom
+      (e.restrictScalars R).bijective
+  · exact (congrArg φ (e.commutes r)).trans (hmap r)
+
+end Localization
+
 end Presentation
 
 /-- Base change of the kernel of a surjection from a polynomial ring onto `S`: if `ϕ : R[ι] → S`
@@ -172,9 +241,9 @@ sends the variables to `val`, then for every commutative `R`-algebra `B` the ker
 `B[ι] → B ⊗[R] S` sending the variables to `1 ⊗ val i` is the extension of `ker ϕ` to `B[ι]`. -/
 theorem _root_.MvPolynomial.map_ker_aeval_eq_ker_aeval_tmul {ι : Type*} {val : ι → S}
     (B : Type*) [CommRing B] [Algebra R B] (hϕ : Function.Surjective (aeval (R := R) val)) :
-    (RingHom.ker (aeval (R := R) val)).map (map (algebraMap R B)) =
+    (RingHom.ker (aeval (R := R) val : MvPolynomial ι R →+* S)).map (map (algebraMap R B)) =
       RingHom.ker (aeval (R := B) fun v ↦ (1 : B) ⊗ₜ[R] val v :
-        MvPolynomial ι B →ₐ[B] B ⊗[R] S) := by
+        MvPolynomial ι B →+* B ⊗[R] S) := by
   let PA := (Generators.ofSurjective val hϕ).kerPresentation
   have hval : PA.val = val := by
     rw [Generators.kerPresentation_toGenerators]

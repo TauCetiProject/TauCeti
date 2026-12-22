@@ -118,9 +118,8 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_trivial_or_standard_p
     have hz := DFunLike.congr_fun hF (e x)
     simpa [F] using hz
   rcases hab with ha | hb
-  · exact Or.inl ⟨(a.ofBijective ((IsIrreducible.bijective_or_eq_zero a).resolve_right ha)).symm⟩
-  · have hbije := (IsIrreducible.bijective_or_eq_zero b).resolve_right hb
-    simpa only [toRepresentation_augmentationSubrepresentation] using
-      Or.inr (Nonempty.intro (b.ofBijective hbije).symm)
+  · exact Or.inl ((IsIrreducible.nonempty_equiv_of_ne_zero a ha).map (·.symm))
+  · simpa only [toRepresentation_augmentationSubrepresentation] using
+      Or.inr ((IsIrreducible.nonempty_equiv_of_ne_zero b hb).map (·.symm))
 
 end TauCeti

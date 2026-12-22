@@ -17,12 +17,11 @@ import TauCeti.Algebra.Homology.AInfinity.Algebra.Limit
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Strictification.UnitKilling
 
 /-!
-# Keller's unit strictification for `A∞` algebras
+# Unit strictification for `A∞` algebras
 
 Every strict unit of an `A∞` algebra is a cohomological unit, and cohomological unitality is
-invariant under `A∞` quasi-isomorphism. Over a field the converse holds up to quasi-isomorphism
-(**Keller's unit strictification**): every cohomologically unital `A∞` algebra is quasi-isomorphic
-to a strictly unital minimal `A∞` algebra on its cohomology.
+invariant under `A∞` quasi-isomorphism. Over a field, every cohomologically unital `A∞` algebra
+is quasi-isomorphic to a strictly unital minimal `A∞` algebra on its cohomology.
 
 1. **Minimal unit strictification along a degree-zero retraction**
    (`IsMinimal.exists_strictUnit_isIso_of_mem_dualPiece`), over any commutative ring `R`. Given a
@@ -45,8 +44,8 @@ to a strictly unital minimal `A∞` algebra on its cohomology.
   algebra, strict units are cohomological units killed by `taylor` in arities `k ≠ 2`.
 * `TauCeti.AInfinityAlgebra.IsMinimal.exists_strictUnit_isIso_of_mem_dualPiece` and
   `TauCeti.AInfinityAlgebra.IsMinimal.exists_strictUnit_isIso`: minimal unit strictification.
-* `TauCeti.AInfinityAlgebra.CohomologicalUnit.exists_strictUnit_minimalModel`: Keller's unit
-  strictification theorem on cohomology.
+* `TauCeti.AInfinityAlgebra.CohomologicalUnit.exists_strictUnit_minimalModel`: unit strictification
+  on cohomology.
 * `TauCeti.AInfinityAlgebra.cohomologicallyUnital_iff_exists_strictUnit_isQuasiIso` and
   `TauCeti.AInfinityAlgebra.cohomologicallyUnital_iff_exists_strictUnit_isQuasiIso_to`: equivalence
   of cohomological unitality with existence of a quasi-isomorphism from or to a strictly unital
@@ -56,7 +55,11 @@ to a strictly unital minimal `A∞` algebra on its cohomology.
 
 * B. Keller, *Introduction to A-infinity algebras and modules*, Homology Homotopy Appl. 3 (2001),
   1--35, Sections 3.1, 3.3, and 3.6.
-* K. Lefèvre-Hasegawa, *Sur les `A∞`-catégories*, Ph.D. thesis, Université Paris 7 (2003), Ch. 3.
+* K. Lefèvre-Hasegawa, *Sur les `A∞`-catégories*, Ph.D. thesis, Université Paris 7 (2003),
+  Theorem 3.2.1.1 and Corollary 3.2.1.2. The theorem credits A. Lazarev and P. Seidel with
+  independent proofs of strictification for minimal algebras.
+* B. Keller, *A-infinity algebras, modules and functor categories*, Proposition 2.4, cites
+  Lefèvre-Hasegawa, §3.2.1.
 * P. Seidel, *Fukaya Categories and Picard--Lefschetz Theory* (2008), Chapter I, Section 2.
 -/
 
@@ -187,7 +190,7 @@ theorem IsMinimal.exists_strictUnit_isIso_of_mem_dualPiece {𝒜 : AInfinityAlge
 
 end CommRing
 
-/-! ### Keller's unit strictification over a field -/
+/-! ### Unit strictification over a field -/
 
 section Field
 
@@ -223,7 +226,7 @@ theorem IsMinimal.exists_strictUnit_isIso_of_cohomologicallyUnital {𝒜 : AInfi
   let ⟨𝒜', f, h⟩ := h𝒜.exists_strictUnit_isIso he
   ⟨e, 𝒜', f, h⟩
 
-/-- **Keller's unit strictification theorem.** For an `A∞` algebra `𝒜` over a field `K` with a
+/-- **Unit strictification on cohomology.** For an `A∞` algebra `𝒜` over a field `K` with a
 cohomological unit `e`, `𝒜.Cohomology` carries a minimal `A∞` structure `ℋ` with the cohomology
 grading and product, strict unit `𝒜.cohomologyClass he.cycle`, and `A∞` quasi-isomorphisms
 `i : ℋ ⟶ 𝒜` and `p : 𝒜 ⟶ ℋ` satisfying `p.comp i = id` and `p.linearPart e = [e]`. -/

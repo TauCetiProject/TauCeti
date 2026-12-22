@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Injective
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.LieModule
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 import TauCeti.Algebra.BigOperators.Ring.List
 
@@ -220,7 +220,7 @@ theorem mk_pbwHomogeneousSymmetrization (n : ℕ) (hn : IsUnit (n.factorial : R)
         pbwHomogeneousSymmetrization_mem_wordFiltration R L n hn p⟩ :
         TauCeti.Algebra.wordFiltration (ι).toLinearMap n) =
       pbwHomogeneousComponentMap R L n p := by
-  simpa only [← SymmetricPower.toLinearMap_equivHomogeneous, LinearEquiv.coe_coe,
+  simpa only [← SymmetricPower.toLinearMap_equivHomogeneous, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, pbwHomogeneousSymmetrization_apply] using
     mk_pbwSymmetrization R L n hn ((SymmetricPower.equivHomogeneous n).symm p)
 
@@ -333,11 +333,11 @@ theorem lie_ι_pbwHomogeneousSymmetrization (n : ℕ) (hn : IsUnit (n.factorial 
       rcases eq_or_ne i k with rfl | hik
       · simp
       · simp [hik]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieAlgebra.ad_apply, hDm, map_sum,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieAlgebra.ad_apply, hDm, map_sum,
       LinearEquiv.symm_apply_apply, lie_ι_pbwSymmetrization_tprod]
   have hq : q = D p := Subtype.ext hpq.symm
   have h := LinearMap.congr_fun hD (e.symm p)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieAlgebra.ad_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieAlgebra.ad_apply,
     LinearEquiv.apply_symm_apply] at h
   rw [pbwHomogeneousSymmetrization_apply, pbwHomogeneousSymmetrization_apply, hq]
   exact h

@@ -67,23 +67,12 @@ theorem asAlgebraHom_eq_zero_of_brauerProjection_eq_zero (hQ : IsPGroup p Q)
   have hq (g : G) (hg : g ∈ Q) : ρ g = 1 := by
     ext v
     simpa [Representation.trivial_apply] using congrArg (fun σ => σ ⟨g, hg⟩ v) htriv
-  let : MulAction Q G := MulAction.compHom G (MulAut.conj.comp Q.subtype)
-  have hsmul (q : Q) (a : G) : q • a = q * a * (q : G)⁻¹ := by
-    rw [MulAction.compHom_smul_def]
-    simp
   rw [ρ.asAlgebraHom_eq_sum z,
-    IsPGroup.sum_eq_sum_fixedPoints_of_nsmul_eq_zero hQ (fun x => ?_) _ fun q a => ?_]
+    IsPGroup.sum_eq_sum_centralizer_of_nsmul_eq_zero hQ (fun x => ?_) _ fun q hqQ a => ?_]
   · refine Finset.sum_eq_zero fun g hg => ?_
-    have hg' : g ∈ Subgroup.centralizer (Q : Set G) := by
-      rw [Subgroup.mem_centralizer_iff]
-      intro q hqQ
-      have := (Finset.mem_filter.1 hg).2 ⟨q, hqQ⟩
-      rw [hsmul, mul_inv_eq_iff_eq_mul] at this
-      exact this
-    have := (brauerProjection_eq_zero_iff.1 hBr) g hg'
-    rw [this, zero_smul]
+    rw [(brauerProjection_eq_zero_iff.1 hBr) g (Finset.mem_filter.1 hg).2, zero_smul]
   · rw [← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
-  · simp [hsmul, (mem_conjInvariants_iff_coeff.1 hz) q q.property a, hq]
+  · simp [(mem_conjInvariants_iff_coeff.1 hz) q hqQ a, hq q hqQ, hq q⁻¹ (Q.inv_mem hqQ)]
 
 /-- **A nonzero idempotent fixed by a normal `p`-subgroup has nonzero Brauer projection there.**
 Let `Q` be a normal `p`-subgroup of a finite group `G` and `k` a field of characteristic `p`.

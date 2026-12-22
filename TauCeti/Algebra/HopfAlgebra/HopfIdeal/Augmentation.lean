@@ -36,6 +36,8 @@ induced morphism of affine group schemes (`TauCeti.CommHopfAlgCat.kernelHopfIdea
   pullback along a surjective bialgebra morphism.
 * `TauCeti.HopfIdeal.counitBialgEquivOfAugmentationEqBot`: a Hopf algebra with zero
   augmentation ideal is bialgebra-equivalent to its base ring via the counit.
+* `TauCeti.HopfIdeal.augmentation_quotient_eq_bot_iff`: the quotient by a Hopf ideal has zero
+  augmentation ideal exactly when the Hopf ideal is the augmentation ideal.
 
 ## References
 
@@ -90,7 +92,8 @@ theorem apply_eq_counit_of_augmentation_le_ker
     {k : Type u} {A : Type v} {B : Type w}
     [CommRing k] [Ring A] [Ring B] [HopfAlgebra k A] [Algebra k B]
     (f : A →ₐ[k] B)
-    (hf : (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker f) (x : A) :
+    (hf : (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker (f : A →+* B))
+    (x : A) :
     f x = algebraMap k B (Coalgebra.counit x) := by
   have hmem : x - algebraMap k A (Coalgebra.counit x) ∈
       TauCeti.HopfIdeal.augmentation k A := by
@@ -101,6 +104,19 @@ theorem apply_eq_counit_of_augmentation_le_ker
   rw [map_sub, sub_eq_zero] at hzero
   rw [hzero]
   exact f.commutes (Coalgebra.counit x)
+
+/-- Any two algebra homomorphisms from a Hopf algebra with zero augmentation ideal agree. -/
+theorem ext_of_augmentation_eq_bot
+    {k : Type u} {A : Type v} {B : Type w}
+    [CommRing k] [Ring A] [Ring B] [HopfAlgebra k A] [Algebra k B]
+    (f g : A →ₐ[k] B) (h : TauCeti.HopfIdeal.augmentation k A = ⊥) : f = g := by
+  have hker (p : A →ₐ[k] B) :
+      (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker (p : A →+* B) := by
+    rw [h, TauCeti.HopfIdeal.bot_toIdeal]
+    exact bot_le
+  ext x
+  rw [f.apply_eq_counit_of_augmentation_le_ker (hker f),
+    g.apply_eq_counit_of_augmentation_le_ker (hker g)]
 
 end AlgHom
 
@@ -114,7 +130,7 @@ variable (R : Type u) (H : Type v) [CommRing R] [Ring H] [HopfAlgebra R H]
 algebra homomorphism. -/
 @[simp]
 theorem augmentation_toIdeal :
-    (augmentation R H).toIdeal = RingHom.ker (Bialgebra.counitAlgHom R H) := by
+    (augmentation R H).toIdeal = RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R) := by
   ext x
   rw [mem_toIdeal, mem_augmentation, RingHom.mem_ker]
   exact Iff.rfl
@@ -250,6 +266,16 @@ theorem counitBialgEquivOfAugmentationEqBot_symm_apply
     r = Bialgebra.counitBialgHom S K (algebraMap S K r) := by simp
     _ = e (algebraMap S K r) :=
       (counitBialgEquivOfAugmentationEqBot_apply h (algebraMap S K r)).symm
+
+/-- The coordinate Hopf algebra `H ⧸ I` of the closed subgroup cut out by a Hopf ideal `I` has
+zero augmentation ideal, so that the subgroup is trivial, exactly when `I` is the augmentation
+ideal of `H`. -/
+theorem augmentation_quotient_eq_bot_iff {k : Type u} {H : Type v} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] (I : HopfIdeal k H) :
+    augmentation k (H ⧸ I.toIdeal) = ⊥ ↔ I = augmentation k H := by
+  rw [← comapOfSurjective_eq_comapOfSurjective_iff (Bialgebra.Quotient.mkBialgHom I.toIdeal)
+    (Bialgebra.Quotient.mkBialgHom_surjective _), comapOfSurjective_augmentation,
+    comapOfSurjective_bot, kerOfSurjective_mkBialgHom, eq_comm]
 
 end HopfIdeal
 

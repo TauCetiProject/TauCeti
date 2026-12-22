@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.SubgroupFiberOrbit.QuotientGroup
 
 /-!
@@ -74,7 +74,7 @@ lemma normalizerQuotientEquivQuotientOfNormal_subgroupFiberOrbitQuotientEquiv
     Subgroup.normalizerQuotientEquivQuotientOfNormal H
         (subgroupFiberOrbitQuotientEquivNormalizerQuotientOfNormal H e x) =
       subgroupFiberOrbitQuotientEquivQuotientGroup H e x := by
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ]
@@ -103,7 +103,7 @@ lemma normalizerQuotientEquivQuotientOfNormal_regularSubgroupFiberOrbitQuotientE
       regularSubgroupFiberOrbitQuotientEquivQuotientGroup hp hreg H e x := by
   let := hreg.fiber_isPretransitive b
   let := fiber_isCancelSMul (b := b) hp
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e'
   obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (deck p) e e'
   rw [← hφ]

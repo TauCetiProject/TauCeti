@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import Mathlib.Probability.Kernel.Composition.Prod
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
+import TauCeti.Probability.Kernel.Randomization
+
+/-!
+# Gaussian location kernels
+
+`TauCeti.gaussianLocationKernel E σ` is the Gaussian location experiment on a finite-dimensional
+real inner product space: at `θ`, it is the law of `θ + σ Z` for standard Gaussian noise `Z`.
+On Euclidean space this is `multivariateGaussian θ (σ ^ 2 • 1)`, including at `σ = 0`.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory
+
+namespace TauCeti
+
+section LocationKernel
+
+variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The **Gaussian location experiment** `θ ↦ N(θ, σ² I)` on a finite-dimensional real inner
+product space: the law of `θ + σ Z` for a standard Gaussian `Z`. -/
+def gaussianLocationKernel (σ : ℝ) : Kernel E E :=
+  (Kernel.deterministic id measurable_id ×ₖ Kernel.const E (stdGaussian E)).map
+    (fun q ↦ q.1 + σ • q.2)
+
+variable {E}
+
+/-- The Gaussian location experiment at `θ` is the image of the standard Gaussian under
+`z ↦ θ + σ • z`. -/
+theorem gaussianLocationKernel_apply (σ : ℝ) (θ : E) :
+    gaussianLocationKernel E σ θ = (stdGaussian E).map (fun z ↦ θ + σ • z) :=
+  Kernel.map_id_prod_const_apply (stdGaussian E) _ (by fun_prop) θ
+
+instance (σ : ℝ) : IsMarkovKernel (gaussianLocationKernel E σ) := by
+  rw [gaussianLocationKernel]
+  exact Kernel.IsMarkovKernel.map _ (by fun_prop)
+
+/-- On `EuclideanSpace ℝ ι`, the Gaussian location experiment at `θ` is the multivariate Gaussian
+law with mean `θ` and covariance matrix `σ² I`. -/
+theorem gaussianLocationKernel_eq_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : ℝ) (θ : EuclideanSpace ℝ ι) :
+    gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ = multivariateGaussian θ (σ ^ 2 • 1) := by
+  rw [gaussianLocationKernel_apply,
+    EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian]
+
+end LocationKernel
+
+end TauCeti

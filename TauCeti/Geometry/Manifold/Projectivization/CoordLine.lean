@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import TauCeti.Geometry.Manifold.Projectivization.Map
+public import TauCeti.LinearAlgebra.Projectivization.CoordinateHyperplane
 
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
@@ -16,7 +17,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 The coordinate line `ℓ : ℙ¹ → ℙᵐ⁺¹`, `[v₀ : v₁] ↦ [v₀ : v₁ : 0 : ⋯ : 0]`
 (`Projectivization.coordLine`), is induced by the inclusion of the first two coordinates
 (`Projectivization.coordLineEmbedding`). It is analytic (`Projectivization.contMDiff_coordLine`),
-and this file computes it in the standard affine charts of `ℙᵐ⁺¹` that contain it.
+over `ℝ` or `ℂ` it is a smooth embedding (`Projectivization.isSmoothEmbedding_coordLine`), and this
+file computes it in the standard affine charts of `ℙᵐ⁺¹` that contain it. In `ℙ²` it is the
+coordinate hyperplane `[v₀ : v₁] ↦ [v₀ : v₁ : 0]` (`Projectivization.coordLine_one_eq_map`), whose
+image is the set of points orthogonal to `[e₂]` (`Projectivization.range_coordLine_one`).
 
 For `a ∈ {0, 1}`, the standard affine chart `a` of `ℙᵐ⁺¹` has the coordinates `vⱼ / vₐ` for
 `j ≠ a`, enumerated by `Fin.succAbove a`. Its first coordinate is `v_b / vₐ` for the other index
@@ -37,6 +41,10 @@ points of the line in the affine open `a` of `ℙ¹`.
 * `Projectivization.coordLineEmbedding`, `Projectivization.coordLine`: the coordinate line in
   `ℙᵐ⁺¹`.
 * `Projectivization.contMDiff_coordLine`: the coordinate line is analytic.
+* `Projectivization.isSmoothEmbedding_coordLine`: over `ℝ` or `ℂ`, the coordinate line is a smooth
+  embedding.
+* `Projectivization.range_coordLine_one`: the coordinate line of `ℙ²` consists of the points
+  orthogonal to `[e₂]`.
 * `Projectivization.affineChart_castLE_coordLine`: the coordinate line in the charts `0` and `1`.
 * `Projectivization.hasFDerivAt_affineChart_castLE_symm_trans`: the derivative of the changes
   between the charts `0` and `1`, at the points of the line.
@@ -65,6 +73,11 @@ section Line
 /-- The inclusion `𝕜² → 𝕜ᵐ⁺²` of the first two coordinates, extending by zero. -/
 def coordLineEmbedding : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (m + 2) → 𝕜 :=
   Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE (Nat.le_add_left 2 m))
+
+theorem coordLineEmbedding_def :
+    coordLineEmbedding (𝕜 := 𝕜) m =
+      Function.ExtendByZero.linearMap 𝕜 𝕜 (Fin.castLE (Nat.le_add_left 2 m)) :=
+  (rfl)
 
 variable {m}
 
@@ -95,6 +108,11 @@ def coordLine : ℙ 𝕜 (Fin 2 → 𝕜) → ℙ 𝕜 (Fin (m + 2) → 𝕜) :=
   map (coordLineEmbedding m) (coordLineEmbedding_injective m)
 
 variable (m) in
+theorem coordLine_def :
+    coordLine (𝕜 := 𝕜) m = map (coordLineEmbedding m) (coordLineEmbedding_injective m) :=
+  (rfl)
+
+variable (m) in
 /-- The coordinate line is analytic, and so `C^r` for every `r`. -/
 theorem contMDiff_coordLine (r : ℕ∞ω) :
     ContMDiff 𝓘(𝕜, Fin 1 → 𝕜) 𝓘(𝕜, Fin (m + 1) → 𝕜) r (coordLine (𝕜 := 𝕜) m) :=
@@ -105,6 +123,21 @@ theorem coordLine_mk (v : Fin 2 → 𝕜) (hv : v ≠ 0) :
     coordLine m (mk 𝕜 v hv) =
       mk 𝕜 (coordLineEmbedding m v) ((map_ne_zero_iff _ (coordLineEmbedding_injective m)).2 hv) :=
   map_mk _ _ _ _
+
+/-- The coordinate line `[v₀ : v₁] ↦ [v₀ : v₁ : 0]` of `ℙ²` is induced by extension by zero along
+`Fin.castSucc`, the inclusion of the first two coordinates. -/
+theorem coordLine_one_eq_map :
+    coordLine (𝕜 := 𝕜) 1 =
+      map (Function.ExtendByZero.linearMap 𝕜 𝕜 Fin.castSucc)
+        (Function.ExtendByZero.linearMap_injective 𝕜 (Fin.castSucc_injective 2)) :=
+  -- `Fin.castLE` along `2 ≤ 1 + 2` is `Fin.castSucc` by definition.
+  (rfl)
+
+/-- **The coordinate line of `ℙ²` is the coordinate hyperplane** `ker e₂`: its image consists of
+the points orthogonal to `[e₂]`. -/
+theorem range_coordLine_one :
+    Set.range (coordLine (𝕜 := 𝕜) 1) = {x | x.orthogonal (mk 𝕜 (Pi.single 2 1) (by simp))} :=
+  coordLine_one_eq_map (𝕜 := 𝕜) ▸ range_map_extendByZero_castSucc
 
 /-- The point `ℓ x`, in the homogeneous coordinates of the chosen representative of `x`. -/
 theorem coordLine_eq_mk (x : ℙ 𝕜 (Fin 2 → 𝕜)) :
@@ -121,6 +154,19 @@ theorem coordLine_mem_affineOpen_castLE_iff (x : ℙ 𝕜 (Fin 2 → 𝕜)) (a :
   rw [coordLine_eq_mk, mk_mem_affineOpen_iff, coordLineEmbedding_apply_castLE, mem_affineOpen_iff]
 
 end Line
+
+section Embedding
+
+variable {𝕜 𝕜' : Type*} [RCLike 𝕜] [RCLike 𝕜'] [NormedAlgebra 𝕜' 𝕜] [FiniteDimensional 𝕜' 𝕜]
+
+/-- Over `ℝ` or `ℂ`, the coordinate line is a `C^r` embedding for every `r ≥ 1`, for the manifold
+structures over `𝕜` as well as for the underlying ones over a subfield `𝕜'` such as `ℝ`. -/
+theorem isSmoothEmbedding_coordLine {r : ℕ∞ω} (hr : 1 ≤ r) :
+    Manifold.IsSmoothEmbedding 𝓘(𝕜', Fin 1 → 𝕜) 𝓘(𝕜', Fin (m + 1) → 𝕜) r
+      (coordLine (𝕜 := 𝕜) m) :=
+  isSmoothEmbedding_map _ _ hr
+
+end Embedding
 
 /-! ### The charts along the line -/
 

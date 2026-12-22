@@ -8,11 +8,14 @@ module
 public import TauCeti.Algebra.Order.Field.OrbifoldDeficit
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.EulerCharacteristic
 public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
+import TauCeti.Analysis.Complex.Fuchsian.Compactification.LevelOne
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Finite
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.VertexCycle
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Cofinite
+import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Polygon.Area
 import TauCeti.Analysis.Complex.Fuchsian.Polygon.LocallyFinite
+import TauCeti.Analysis.Complex.Fuchsian.TriangleOrder.Group
 
 /-!
 # The minimal areas of cofinite Fuchsian groups
@@ -36,8 +39,12 @@ the ideal vertex cycles of the polygon are the cusps of `Γ`, and the cell count
 `π / 21` bound there is no cusp, so `Γ` is cocompact and its covolume is
 `2π (2g - 2 + ∑ₑ (1 - 1 / mₑ))` for the topological genus `g` of `X(Γ)`
 (`Subgroup.covolume_eq_two_pi_mul_two_mul_genus_sub_two_add`). The equality case of the `π / 3`
-bound, signature `(0; 2, 3; 1)`, needs the identification of the cell count of a polygon with
-cusps with `χ(X(Γ))`, and is not proved here.
+bound, signature `(0; 2, 3; 1)`, is `Subgroup.IsCofinite.covolume_eq_pi_div_three_iff`.
+
+Both bounds are attained, so they are the least covolumes: `π / 21` by the `(2, 3, 7)` triangle
+group, whose covolume is `2π (1 - 1 / 2 - 1 / 3 - 1 / 7)`
+(`TauCeti.UpperHalfPlane.ConvexPolygon.covolume_triangleGroup`), and `π / 3` by the image of
+`PSL(2, ℤ)` (`TauCeti.ModularGroup.covolume_psl2zToPSL2RRange`).
 
 ## Main results
 
@@ -47,6 +54,9 @@ cusps with `χ(X(Γ))`, and is not proved here.
   genus zero, no cusp, and one elliptic orbit of each order `2`, `3` and `7`.
 * `Subgroup.pi_div_three_le_covolume`: a discrete group with a cusp has covolume at least
   `π / 3`.
+* `TauCeti.isLeast_covolume` and `TauCeti.isLeast_covolume_of_nonempty_cuspOrbit`: `π / 21` is
+  the least covolume of a discrete subgroup of `PSL(2, ℝ)`, and `π / 3` the least covolume of one
+  with a cusp.
 
 ## References
 
@@ -162,3 +172,34 @@ theorem IsCofinite.covolume_eq_pi_div_twentyOne_iff [DiscreteTopology Γ] (hΓ :
   exact ⟨((hcocompact hC).mp h).1, hC, hδ.2.2⟩
 
 end Subgroup
+
+namespace TauCeti
+
+/-- **Siegel's minimum.** `π / 21` is the least covolume of a discrete subgroup of `PSL(2, ℝ)`.
+It is attained by the `(2, 3, 7)` triangle group, the triangle group of a hyperbolic triangle with
+angles `π / 2`, `π / 3` and `π / 7`. -/
+theorem isLeast_covolume :
+    IsLeast {v | ∃ Γ : Subgroup PSL(2, ℝ), DiscreteTopology Γ ∧ covolume Γ ℍ = v}
+      (ENNReal.ofReal (π / 21)) := by
+  refine ⟨?_, fun _ ⟨_, _, hv⟩ ↦ hv ▸ Subgroup.pi_div_twentyOne_le_covolume⟩
+  have h : TriangleOrder.IsHyperbolic (.elliptic 2 le_rfl) (.elliptic 3 (by norm_num))
+      (.elliptic 7 (by norm_num)) := by
+    rw [TriangleOrder.isHyperbolic_iff]
+    norm_num [TriangleOrder.reciprocal_elliptic]
+  obtain ⟨P, hp, hq, hr⟩ := TriangleOrder.isHyperbolic_iff_exists_interiorAngle_eq.1 h
+  refine ⟨P.triangleGroup, (ConvexPolygon.isCofinite_triangleGroup hp hq hr).discreteTopology, ?_⟩
+  rw [ConvexPolygon.covolume_triangleGroup hp hq hr]
+  congr 1
+  simp only [TriangleOrder.reciprocal_elliptic]
+  ring
+
+/-- **The minimal covolume with a cusp.** `π / 3` is the least covolume of a discrete subgroup of
+`PSL(2, ℝ)` with a cusp. It is attained by the image of `PSL(2, ℤ)`. -/
+theorem isLeast_covolume_of_nonempty_cuspOrbit :
+    IsLeast
+      {v | ∃ Γ : Subgroup PSL(2, ℝ), DiscreteTopology Γ ∧ Nonempty Γ.CuspOrbit ∧ covolume Γ ℍ = v}
+      (ENNReal.ofReal (π / 3)) :=
+  ⟨⟨psl2zToPSL2R.range, inferInstance, inferInstance, ModularGroup.covolume_psl2zToPSL2RRange⟩,
+    fun _ ⟨_, _, _, hv⟩ ↦ hv ▸ Subgroup.pi_div_three_le_covolume⟩
+
+end TauCeti

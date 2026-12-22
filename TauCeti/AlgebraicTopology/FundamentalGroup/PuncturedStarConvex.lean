@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.NotSimplyConnected
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
-public import TauCeti.Topology.Homotopy.PuncturedStarConvex
+public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 public import TauCeti.Topology.JordanCurve.Basic
 
 import Mathlib.Analysis.Normed.Module.Convex
@@ -23,9 +23,10 @@ import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 Let `V` be star-convex about `p` in a real normed space, and let `sphere p r ⊆ V` with `r > 0`.
 Since the inclusion of the sphere into `V \ {p}` is a homotopy equivalence
 (`StarConvex.sphereHomotopyEquiv`), it induces an isomorphism of fundamental groups at every
-point of the sphere. The isomorphism is the map `FundamentalGroup.map` of the inclusion itself,
-so a loop on the sphere represents the same class in `V \ {p}` as on the sphere, and every loop of
-`V \ {p}` based on the sphere is homotopic to one on the sphere.
+point `x` of the sphere. For `hV : StarConvex ℝ p V`, `hr : 0 < r` and `hS : sphere p r ⊆ V`,
+this isomorphism is `(hV.sphereHomotopyEquiv hr hS).fundamentalGroupMulEquiv x`. It sends
+a loop class to its image under the inclusion, so every loop of `V \ {p}` based on the sphere
+is homotopic to one on the sphere.
 
 In `ℂ` the sphere is a circle, so the fundamental group of `V \ {p}` is infinite cyclic. This is
 the computation that identifies the fundamental group of a punctured convex domain in the plane,
@@ -34,8 +35,6 @@ puncture.
 
 ## Main declarations
 
-* `StarConvex.sphereFundamentalGroupMulEquiv`: the isomorphism
-  `π₁(sphere p r, x) ≃* π₁(V \ {p}, x)` induced by the inclusion.
 * `StarConvex.isSimplyConnected_sdiff_singleton` and
   `TauCeti.isSimplyConnected_ball_sdiff_singleton`: in dimension greater than two the sphere is
   simply connected, so `V \ {p}`, and in particular a punctured ball, is simply connected.
@@ -49,6 +48,8 @@ puncture.
   fundamental groups at every point of `V \ {p}`, on the circle or off it. Composed with
   `Circle.fundamentalGroupMulEquiv`, it identifies `π₁(V \ {p}, z)` with `ℤ` by the degree of the
   direction of a loop.
+* `Complex.degree_map_directionFrom_of_eq_circleMap`: a loop of `V \ {p}` going once
+  counterclockwise around a circle about `p` has direction of degree one.
 * `StarConvex.not_simplyConnectedSpace_diff_singleton` and
   `Complex.not_simplyConnectedSpace_units`: so `V \ {p}`, and in particular `ℂˣ`, is not simply
   connected.
@@ -81,26 +82,6 @@ section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {V : Set E} {p : E} {r : ℝ}
 
-/-- **The fundamental group of a punctured star-convex set is that of a sphere about the
-puncture.** If `V` is star-convex about `p` and contains `sphere p r` with `r > 0`, the inclusion
-of the sphere into `V \ {p}` induces an isomorphism of fundamental groups at every point `x` of the
-sphere. -/
-def _root_.StarConvex.sphereFundamentalGroupMulEquiv (hV : StarConvex ℝ p V) (hr : 0 < r)
-    (hS : sphere p r ⊆ V) (x : sphere p r) :
-    FundamentalGroup (sphere p r) x ≃*
-      FundamentalGroup ↥(V \ {p}) (hV.sphereHomotopyEquiv hr hS x) :=
-  MulEquiv.ofBijective (FundamentalGroup.map (hV.sphereHomotopyEquiv hr hS).toFun x)
-    ((hV.sphereHomotopyEquiv hr hS).fundamentalGroup_map_bijective x)
-
-/-- The isomorphism `StarConvex.sphereFundamentalGroupMulEquiv` is the map induced on fundamental
-groups by the inclusion of the sphere. -/
-@[simp]
-theorem _root_.StarConvex.sphereFundamentalGroupMulEquiv_apply (hV : StarConvex ℝ p V)
-    (hr : 0 < r) (hS : sphere p r ⊆ V) (x : sphere p r) (γ : FundamentalGroup (sphere p r) x) :
-    hV.sphereFundamentalGroupMulEquiv hr hS x γ =
-      FundamentalGroup.map (hV.sphereHomotopyEquiv hr hS).toFun x γ :=
-  (rfl)
-
 /-- **A punctured star-convex set is simply connected in dimension at least three.** If `V` is
 star-convex about `p` and contains `sphere p r` with `r > 0`, and `E` has dimension greater than
 two, then `V \ {p}` is simply connected, being homotopy equivalent to that sphere. -/
@@ -130,7 +111,7 @@ circle by `Circle` and the computation `Circle.fundamentalGroupMulEquiv`. -/
 def _root_.StarConvex.fundamentalGroupMulEquivInt (hV : StarConvex ℝ p V) (hr : 0 < r)
     (hS : sphere p r ⊆ V) (x : sphere p r) :
     FundamentalGroup ↥(V \ {p}) (hV.sphereHomotopyEquiv hr hS x) ≃* Multiplicative ℤ :=
-  (hV.sphereFundamentalGroupMulEquiv hr hS x).symm.trans
+  ((hV.sphereHomotopyEquiv hr hS).fundamentalGroupMulEquiv x).symm.trans
     ((FundamentalGroup.homeomorphMulEquiv (sphereCircleHomeomorph p hr) x).trans
       (Circle.fundamentalGroupMulEquiv _))
 
@@ -138,7 +119,7 @@ def _root_.StarConvex.fundamentalGroupMulEquivInt (hV : StarConvex ℝ p V) (hr 
 theorem _root_.StarConvex.fundamentalGroupMulEquivInt_def (hV : StarConvex ℝ p V) (hr : 0 < r)
     (hS : sphere p r ⊆ V) (x : sphere p r) :
     hV.fundamentalGroupMulEquivInt hr hS x =
-      (hV.sphereFundamentalGroupMulEquiv hr hS x).symm.trans
+      ((hV.sphereHomotopyEquiv hr hS).fundamentalGroupMulEquiv x).symm.trans
         ((FundamentalGroup.homeomorphMulEquiv (sphereCircleHomeomorph p hr) x).trans
           (Circle.fundamentalGroupMulEquiv _)) :=
   (rfl)
@@ -164,21 +145,15 @@ theorem _root_.StarConvex.fundamentalGroupMulEquivInt_sphereLoop (hV : StarConve
       (FundamentalGroup.map (hV.sphereHomotopyEquiv hr hS).toFun _
         (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (p.sphereLoop hr)))) =
       Multiplicative.ofAdd 1 := by
-  rw [StarConvex.fundamentalGroupMulEquivInt_def, MulEquiv.trans_apply,
-    ← StarConvex.sphereFundamentalGroupMulEquiv_apply, MulEquiv.symm_apply_apply,
-    MulEquiv.trans_apply, FundamentalGroup.homeomorphMulEquiv_apply,
-    FundamentalGroup.mapOfEq_apply, ← Path.Homotopic.Quotient.mk_map,
-    ← Path.Homotopic.Quotient.mk_cast]
-  -- Transported to `Circle`, the loop is `Circle.expLoop`, up to the basepoint equation
-  -- `sphereCircleHomeomorph p hr ((sphereCircleHomeomorph p hr).symm 1) = 1`.
-  have key : ∀ (y : Circle) (_ : y = 1) (γ : Path y y), (∀ t, γ t = Circle.expLoop t) →
-      Circle.fundamentalGroupMulEquiv y
-        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = Multiplicative.ofAdd 1 := by
-    rintro y rfl γ hγ
-    obtain rfl : γ = Circle.expLoop := Path.ext (funext hγ)
-    exact Circle.fundamentalGroupMulEquiv_expLoop
-  exact key _ ((sphereCircleHomeomorph p hr).apply_symm_apply 1) _ fun t => by
-    simp [Complex.sphereLoop]
+  simp only [StarConvex.fundamentalGroupMulEquivInt_def, MulEquiv.trans_apply,
+    ← ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_apply, MulEquiv.symm_apply_apply]
+  rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl,
+    FundamentalGroup.map_fromPath]
+  -- The homeomorphism and its underlying continuous map give the same base point.
+  refine (Circle.fundamentalGroupMulEquiv_fromPath _).trans (congrArg Multiplicative.ofAdd ?_)
+  refine (Circle.degree_congr _ Circle.expLoop ?_).trans Circle.degree_expLoop
+  -- By definition `sphereLoop` maps `expLoop` by the inverse homeomorphism.
+  exact fun t ↦ (sphereCircleHomeomorph p hr).apply_symm_apply (Circle.expLoop t)
 
 /-- A punctured star-convex subset of `ℂ` containing a circle about the puncture is not simply
 connected. -/
@@ -223,6 +198,35 @@ theorem _root_.StarConvex.isCyclic_fundamentalGroup_diff_singleton (hV : StarCon
     isCyclic_of_injective (Circle.fundamentalGroupMulEquiv _).toMonoidHom
       (Circle.fundamentalGroupMulEquiv _).injective
   isCyclic_of_injective _ (hV.fundamentalGroup_map_directionFrom_bijective hr hS z).injective
+
+/-- **A circle about `p` has winding number one around `p`.** A loop `ℓ` of `V \ {p}` tracing
+`s ↦ p + r e^{i(φ + 2πs)}` (`circleMap p r (φ + 2πs)`), once counterclockwise around the circle
+of radius `|r|` about `p`, has direction `Complex.directionFrom p` of degree one. The radius is
+not zero, since the loop avoids `p`. -/
+theorem _root_.Complex.degree_map_directionFrom_of_eq_circleMap {φ : ℝ} {x₀ : ↥(V \ {p})}
+    (ℓ : Path x₀ x₀) (hℓ : ∀ s : unitInterval, (ℓ s : ℂ) = circleMap p r (φ + 2 * Real.pi * s)) :
+    Circle.degree (ℓ.map (p.directionFrom V).continuous) = 1 := by
+  -- The radius is not zero, since `p` is not on the loop.
+  have hr : r ≠ 0 := by
+    rintro rfl
+    exact (ℓ 0).property.2 ((hℓ 0).trans (congrFun (circleMap_zero_radius p) _))
+  -- The unit complex number `r / |r|` is `e^{iψ}`.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ, (r : ℂ) / ‖(r : ℂ)‖ = Complex.exp (ψ * Complex.I) := by
+    rcases hr.lt_or_gt with h | h
+    · refine ⟨Real.pi, ?_⟩
+      rw [Complex.exp_pi_mul_I, Complex.norm_real, Real.norm_of_nonpos h.le, Complex.ofReal_neg,
+        div_neg, div_self (Complex.ofReal_ne_zero.2 hr)]
+    · refine ⟨0, ?_⟩
+      rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, Complex.norm_real,
+        Real.norm_of_nonneg h.le, div_self (Complex.ofReal_ne_zero.2 hr)]
+  refine Circle.degree_eq_of_sub_eq _ (θ := fun s ↦ ψ + (φ + 2 * Real.pi * s)) (by fun_prop)
+    (fun s ↦ ?_) (by simp)
+  apply Circle.ext
+  rw [Path.map_coe, Function.comp_apply, Complex.coe_directionFrom_apply, hℓ, circleMap,
+    add_sub_cancel_left, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, mul_div_right_comm, hψ,
+    ← Complex.exp_add, Circle.coe_exp]
+  push_cast
+  ring_nf
 
 end Complex
 

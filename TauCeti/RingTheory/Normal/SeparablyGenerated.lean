@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.TranscendentalSeparable
 public import Mathlib.RingTheory.EssentialFiniteness
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange

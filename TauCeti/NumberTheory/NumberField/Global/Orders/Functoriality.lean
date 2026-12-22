@@ -76,7 +76,7 @@ theorem coe_mapFractionalIdeal (f : Hom O O')
     (f.mapFractionalIdeal I : Submodule O'.toSubalgebra L) =
       Submodule.span O'.toSubalgebra (f '' I) := by
   rw [mapFractionalIdeal, FractionalIdeal.extendedHom'_apply,
-    FractionalIdeal.coeToSubmodule_extended_eq_span, isLocalization_map_toOrderHom]
+    FractionalIdeal.coeToSubmodule_extended_eq_span, isLocalization_map_toOrderHom, coe_fieldHom]
 
 /-- An element of the extension is an `O'`-linear combination of images of elements of `I`. -/
 theorem mem_mapFractionalIdeal_iff (f : Hom O O')
@@ -96,7 +96,7 @@ theorem mapFractionalIdeal_spanSingleton (f : Hom O O') (x : K) :
     f.mapFractionalIdeal (FractionalIdeal.spanSingleton _ x) =
       FractionalIdeal.spanSingleton _ (f x) := by
   rw [mapFractionalIdeal, FractionalIdeal.extendedHom'_apply,
-    FractionalIdeal.extended_spanSingleton, isLocalization_map_toOrderHom]
+    FractionalIdeal.extended_spanSingleton, isLocalization_map_toOrderHom, coe_fieldHom]
 
 /-- Extension along the identity morphism is the identity. -/
 @[simp]

@@ -41,7 +41,7 @@ theorem exists_countable_totalVariationOn_eq_iSup :
   let F (φ : {φ : 𝓓(Ω, E) // ∀ x, ‖φ x‖ ≤ 1}) (u : E →₁[μ] ℝ) :=
     ENNReal.ofReal (∫ x, divergenceCLM φ.val x * u x ∂μ)
   have hF (φ) : Continuous (F φ) := by
-    let c : E →ᵇ ℝ := divergenceCLM φ.val
+    let c : E →ᵇ ℝ := (divergenceCLM φ.val).toBoundedContinuousFunction
     have hc : MemLp c ∞ μ := memLp_top_of_bound c.continuous.aestronglyMeasurable ‖c‖
       (.of_forall c.norm_coe_le_norm)
     let B := ContinuousLinearMap.mul ℝ ℝ

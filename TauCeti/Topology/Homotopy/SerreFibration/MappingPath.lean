@@ -59,12 +59,11 @@ theorem isWeakHomotopyEquivalence_ofFiber {E B : _root_.TopCat.{u}} {p : E ⟶ B
       (_root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)).fiber ((𝟙 B) b) :=
     (MappingPathFiber.endpointHomeomorph p.hom b).trans ((Homeomorph.refl _).subtype (by simp))
   have hcomp :
-      (eEnd : C(MappingPathFiber p.hom b,
-        (_root_.TopCat.ofHom (MappingPathSpace.endpoint p.hom)).fiber ((𝟙 B) b))).comp
+      eEnd.toContinuousMap.comp
         (MappingPathFiber.ofFiber p.hom b) = (sq.fiberMap b).hom := by
     ext x : 1; apply Subtype.ext
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_apply, eEnd, Homeomorph.trans_apply,
-      Homeomorph.subtype_apply_coe, Homeomorph.refl_apply,
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap, eEnd,
+      Homeomorph.trans_apply, Homeomorph.subtype_apply_coe, Homeomorph.refl_apply,
       MappingPathFiber.endpointHomeomorph_ofFiber_val]
     exact (sq.fiberMap_apply_coe b x).symm
   exact eEnd.isWeakHomotopyEquivalence.of_postcomp

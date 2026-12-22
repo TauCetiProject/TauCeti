@@ -13,8 +13,10 @@ public import TauCeti.Analysis.Normed.Module.Bases.TOrthogonal
 public import TauCeti.Analysis.Normed.Group.RieszLemma
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Closedness
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # `t`-orthogonal bases and subspaces of normed spaces of countable type
@@ -118,7 +120,6 @@ theorem exists_isTOrthogonalFamily_span_image_Iio_eq (w : ℕ → E) {t : ℝ≥
   have hT' (n : ℕ) : 0 < T n ∧ t ≤ T n ∧ T n ≤ 1 :=
     ⟨zero_le.trans_lt (hTt n).1, (hTt n).1.le, (hTt n).2.le⟩
   have hF (n : ℕ) : IsClosed (span K ((q ∘ w) '' Iio n) : Set (SeparationQuotient E)) :=
-    have := FiniteDimensional.span_of_finite K ((finite_Iio n).image (q ∘ w))
     (span K ((q ∘ w) '' Iio n)).isClosed_of_finiteDimensional'
   -- Approximate `q (w n)` in the previous image span with ratio `T (n + 1) / T n < 1`.
   choose z hzF hz using fun n ↦
@@ -135,13 +136,8 @@ theorem exists_isTOrthogonalFamily_span_image_Iio_eq (w : ℕ → E) {t : ℝ≥
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [← Order.succ_eq_add_one, Order.Iio_succ_eq_insert, image_insert_eq, image_insert_eq,
-        span_insert, span_insert, ih]
-      refine le_antisymm (sup_le ?_ le_sup_right) (sup_le ?_ le_sup_right)
-      · exact span_singleton_le_iff_mem _ _ |>.2 <|
-          sub_mem (mem_sup_left (mem_span_singleton_self _)) (mem_sup_right (hyF n))
-      · rw [span_singleton_le_iff_mem, ← sub_add_cancel (w n) (y n)]
-        exact add_mem (mem_sup_left (mem_span_singleton_self _)) (mem_sup_right (hyF n))
+      rw [span_image_Iio_succ, span_image_Iio_succ, ih]
+      exact sup_span_singleton_eq_of_sub_mem (by simpa [e] using neg_mem (hyF n))
   -- Pull back the one-step approximation bound along `q`, so the first `N` terms of `e` are
   -- `T N`-orthogonal, with `t ≤ T N`.
   have key := isTOrthogonalFamily_Iio_of_mul_nnnorm_le_nnnorm_sub (K := K) (e := e) hT.antitone
@@ -475,8 +471,6 @@ private theorem exists_countable_subset_closure_span_of_isClosed {v : ℕ → E}
   -- For each initial span `G n` of `v`, a finite-dimensional `W n ≤ D` approximating the points
   -- of `G n` as well as `D` does, up to the factor `2`; `s n` is a finite spanning set of `W n`.
   set G : ℕ → Submodule K E := fun n ↦ span K (v '' Iio n)
-  have (n : ℕ) : FiniteDimensional K (G n) :=
-    FiniteDimensional.span_of_finite K ((finite_Iio n).image v)
   choose W hWD hWfin hW using fun n ↦ D.exists_finiteDimensional_le_infDist_le (G n) hD one_lt_two
   choose s hs using fun n ↦ (fg_iff_finiteDimensional (W n)).2 (hWfin n)
   have hsW (n : ℕ) : (s n : Set E) ⊆ span K (⋃ n, (s n : Set E)) :=

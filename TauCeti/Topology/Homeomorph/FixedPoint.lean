@@ -33,10 +33,10 @@ theorem forall_exists_isFixedPt_iff (h : X ≃ₜ Y) :
     (∀ f : C(X, X), ∃ x, IsFixedPt f x) ↔ ∀ g : C(Y, Y), ∃ y, IsFixedPt g y := by
   constructor
   · intro hX g
-    obtain ⟨x, hx⟩ := hX ((h.symm : C(Y, X)).comp (g.comp h))
+    obtain ⟨x, hx⟩ := hX (h.symm.toContinuousMap.comp (g.comp h.toContinuousMap))
     exact ⟨h x, h.symm_apply_eq.1 hx⟩
   · intro hY f
-    obtain ⟨y, hy⟩ := hY ((h : C(X, Y)).comp (f.comp h.symm))
+    obtain ⟨y, hy⟩ := hY (h.toContinuousMap.comp (f.comp h.symm.toContinuousMap))
     exact ⟨h.symm y, h.eq_symm_apply.2 hy⟩
 
 end Homeomorph

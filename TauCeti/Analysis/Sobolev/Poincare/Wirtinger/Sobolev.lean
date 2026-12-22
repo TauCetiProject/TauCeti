@@ -166,11 +166,11 @@ theorem W1p.isClosed_setOf_eLpNorm_value_sub_setAverage_le (hS : S ⊆ (Omega : 
         C * ‖W1p.gradient u‖ₑ} := by
   refine IsSeqClosed.isClosed fun v u hv hvu => ?_
   have hvalue : Tendsto (fun k => W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+    simpa only [Function.comp_def] using
+      ((map_continuous (W1p.value (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   have hgradient : Tendsto (fun k => W1p.gradient (v k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [W1p.gradientL_apply, Function.comp_def] using
-      ((map_continuous (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
+    simpa only [Function.comp_def] using
+      ((map_continuous (W1p.gradient (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   have havg : Tendsto (fun k => ⨍ y in S, W1p.value (v k) y ∂mu) atTop
       (𝓝 (⨍ y in S, W1p.value u y ∂mu)) :=
     ((W1p.continuous_setAverage_value hS).tendsto u).comp hvu
@@ -270,7 +270,7 @@ theorem W1p.memLp_value_of_subcritical_gain_of_convex [Nontrivial E] {p : ℝ≥
     exact hzero _
   let m : ℝ := ⨍ x in Omega, W1p.value w x ∂mu
   have hmem : MemLp (fun x ↦ W1p.value w x - m) q ν := by
-    apply memLp_iff.2
+    apply memLp_iff_eLpNorm_of_isFiniteMeasure.2
     refine (W1p.eLpNorm_value_sub_setAverage_le_mul_measure_rpow_of_convex hp hc hb
       subset_rfl h0 hpq rfl hδ w).trans_lt ?_
     apply ENNReal.mul_lt_top

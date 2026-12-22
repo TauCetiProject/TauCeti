@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.DefiningEquation
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.DefiningFunctions
+public import TauCeti.Geometry.Manifold.VectorBundle.HypersurfaceLineBundle
 import TauCeti.Geometry.Manifold.Immersion.NormalSpace.AlmostComplexStructure
 
 /-!
@@ -35,7 +36,9 @@ This file upgrades the transition cocycle `DefiningFunctions.core` of any comple
 complex-analytic (`C^ω`) regularity (`DefiningFunctions.contMDiffOn_omega_coordChange`,
 `DefiningFunctions.isContMDiff_omega_core`), characterizes closedness of complex hypersurfaces by
 holomorphic local defining equations (`isClosed_range_iff_forall_exists_mdifferentiableOn_eq_zero`),
-and specializes the pointwise almost-complex obstructions of
+deduces that closed complex hypersurfaces have an atlas of holomorphic local equations
+(`TauCeti.SmoothEmbedding.nonempty_localEquations`), and specializes the pointwise almost-complex
+obstructions of
 `TauCeti.Geometry.Manifold.Immersion.NormalSpace.AlmostComplexStructure` to complex ambient
 manifolds (`Manifold.IsImmersion.not_forall_ofComplexManifold_mem_tangentRange`) and the closed real
 axis `TauCeti.realAxisEmbedding` (`one_mem_and_I_notMem_tangentRange_realAxisEmbedding`,
@@ -119,6 +122,26 @@ theorem isClosed_range_iff_forall_exists_mdifferentiableOn_eq_zero
       (TauCeti.contMDiffOn_iff_mdifferentiableOn (by simp : (∞ : ℕ∞ω) ≠ 0) hS)
       (and_congr_right fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun _ ↦
         TauCeti.isRegularPoint_iff_mvfderiv_ne_zero)
+
+/-- **Closed complex hypersurfaces have holomorphic local equations.** The image of a closed
+embedding of complex codimension one into a complex manifold admits an atlas of local equations,
+each extended by `0` outside its base set. -/
+theorem nonempty_localEquations (hclosed : IsClosed (Set.range i))
+    (hcodim : Module.finrank ℂ EZ + 1 = Module.finrank ℂ EM) :
+    Nonempty (LocalEquations 𝓘(ℂ, EM) (Set.range i)) := by
+  choose U hU hyU g hg hzero hreg using
+    (i.isClosed_range_iff_forall_exists_mdifferentiableOn_eq_zero hcodim).1 hclosed
+  -- on its base set, the extension by `0` of an equation agrees with the equation near each point
+  have heq (x : M) {y : M} (hy : y ∈ U x) : (U x).indicator (g x) =ᶠ[𝓝 y] g x :=
+    Filter.eventuallyEq_of_mem ((hU x).mem_nhds hy) fun _ hz ↦ indicator_of_mem hz _
+  exact ⟨{ baseSet := U, isOpen_baseSet := hU, mem_baseSet := hyU
+           toFun x := (U x).indicator (g x)
+           contMDiffOn x := ((TauCeti.contMDiffOn_iff_mdifferentiableOn (by simp) (hU x)).2
+             (hg x)).congr fun _ hy ↦ indicator_of_mem hy _
+           eq_zero_iff x _ hy := by rw [indicator_of_mem hy]; exact (hzero x _ hy).symm
+           isRegularPoint x _ hy hyS := TauCeti.isRegularPoint_iff_mvfderiv_ne_zero.2 <| by
+             rw [(heq x hy).mvfderiv_eq]; exact hreg x _ ⟨hy, hyS⟩
+           eq_zero_of_notMem_baseSet _ _ hy := indicator_of_notMem hy _ }⟩
 
 end ComplexHypersurface
 

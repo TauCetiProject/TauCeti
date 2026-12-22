@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Instances.Sign
-public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Graph coordinates for negative subspaces

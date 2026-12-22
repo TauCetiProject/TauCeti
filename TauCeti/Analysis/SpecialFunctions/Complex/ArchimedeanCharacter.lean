@@ -54,6 +54,8 @@ angular frequency `k` of a character of `ℂˣ` from its restriction to the unit
   classification of the continuous characters of `ℂˣ`.
 * `TauCeti.realUnitsCharacter_map_normSq`, `TauCeti.complexUnitsCharacter_map_conj`: the
   pullbacks of these characters along the norm `ℂˣ → ℝˣ` and along complex conjugation.
+* `TauCeti.complexUnitsCharacter_comp_starMulAut_ne_iff`: `complexUnitsCharacter s k` is fixed
+  by complex conjugation exactly when `k = 0`.
 * `TauCeti.existsUnique_norm_coe_realUnits_eq_rpow`,
   `TauCeti.existsUnique_norm_coe_complexUnits_eq_rpow`: every quasi-character has a unique real
   exponent `σ` with `‖ω(x)‖ = |x| ^ σ`, for the normalized absolute values `|x|` of `ℝ` and
@@ -130,11 +132,16 @@ theorem coe_realUnitsCharacter_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ) :
       ((|(x : ℝ)| : ℝ) : ℂ) ^ s * (SignType.sign (x : ℝ) : ℂ) ^ ε.val := by
   simp [realUnitsCharacter]
 
+/-- At a positive unit `x`, `realUnitsCharacter s ε` evaluates to `x ^ s`. -/
+theorem coe_realUnitsCharacter_apply_of_pos (s : ℂ) (ε : ZMod 2) {x : ℝˣ} (hx : 0 < (x : ℝ)) :
+    (realUnitsCharacter s ε x : ℂ) = ((x : ℝ) : ℂ) ^ s := by
+  simp [abs_of_pos hx, hx]
+
 /-- The absolute value of `realUnitsCharacter s ε` at `x` is `|x| ^ re s`; the sign character
 contributes absolute value `1`. -/
 theorem norm_coe_realUnitsCharacter_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ) :
     ‖(realUnitsCharacter s ε x : ℂ)‖ = |(x : ℝ)| ^ s.re := by
-  rw [realUnitsCharacter, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [realUnitsCharacter, mul_apply, Units.val_mul, norm_mul,
     norm_coe_normCpowCharacter_apply]
   rcases lt_or_gt_of_ne x.ne_zero with h | h <;> simp [h]
 
@@ -276,11 +283,16 @@ theorem coe_complexUnitsCharacter_apply (s : ℂ) (k : ℤ) (z : ℂˣ) :
     (complexUnitsCharacter s k z : ℂ) = (‖(z : ℂ)‖ : ℂ) ^ s * ((z : ℂ) / ‖(z : ℂ)‖) ^ k := by
   simp [complexUnitsCharacter]
 
+/-- At a positive real `r`, `complexUnitsCharacter s k` evaluates to `r ^ s`. -/
+theorem coe_complexUnitsCharacter_apply_of_pos_of_coe_eq_ofReal (s : ℂ) (k : ℤ) {z : ℂˣ}
+    {r : ℝ} (hr : 0 < r) (hz : (z : ℂ) = r) : (complexUnitsCharacter s k z : ℂ) = (r : ℂ) ^ s := by
+  simp [hz, abs_of_pos hr, hr.ne']
+
 /-- The absolute value of `complexUnitsCharacter s k` at `z` is `|z| ^ re s`; the angular
 character contributes absolute value `1`. -/
 theorem norm_coe_complexUnitsCharacter_apply (s : ℂ) (k : ℤ) (z : ℂˣ) :
     ‖(complexUnitsCharacter s k z : ℂ)‖ = ‖(z : ℂ)‖ ^ s.re := by
-  rw [complexUnitsCharacter, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [complexUnitsCharacter, mul_apply, Units.val_mul, norm_mul,
     norm_coe_normCpowCharacter_apply]
   simp [z.ne_zero]
 
@@ -425,6 +437,32 @@ theorem complexUnitsCharacter_inj {s t : ℂ} {k l : ℤ} :
     complexUnitsCharacter s k = complexUnitsCharacter t l ↔ s = t ∧ k = l := by
   exact complexUnitsCharacter_injective2.eq_iff
 
+/-- Precomposing `complexUnitsCharacter s k` with complex conjugation gives
+`complexUnitsCharacter s (-k)`. -/
+theorem complexUnitsCharacter_comp_starMulAut (s : ℂ) (k : ℤ) :
+    (complexUnitsCharacter s k : ℂˣ →* ℂˣ).comp (starMulAut : MulAut ℂˣ).toMonoidHom =
+      (complexUnitsCharacter s (-k) : ℂˣ →* ℂˣ) := by
+  ext z
+  have h := complexUnitsCharacter_map_conj s k z
+  have hz : Units.map (starRingEnd ℂ : ℂ →* ℂ) z = star z := Units.ext (by simp)
+  rw [hz] at h
+  simp [h]
+
+/-- The character `complexUnitsCharacter s k` is fixed by complex conjugation exactly when
+`k = 0`. -/
+theorem complexUnitsCharacter_comp_starMulAut_ne_iff (s : ℂ) (k : ℤ) :
+    (complexUnitsCharacter s k : ℂˣ →* ℂˣ).comp (starMulAut : MulAut ℂˣ).toMonoidHom ≠
+      (complexUnitsCharacter s k : ℂˣ →* ℂˣ) ↔ k ≠ 0 := by
+  rw [complexUnitsCharacter_comp_starMulAut, Ne, Ne, not_iff_not]
+  constructor
+  · intro h
+    have h' : complexUnitsCharacter s (-k) = complexUnitsCharacter s k :=
+      ContinuousMonoidHom.toMonoidHom_injective h
+    rw [complexUnitsCharacter_inj] at h'
+    omega
+  · intro h
+    simp [h]
+
 /-- **Classification of the continuous characters of `ℂˣ`.** The continuous characters of `ℂˣ`
 are exactly the characters `z ↦ |z| ^ s * (z / |z|) ^ k`, for unique `s : ℂ` and `k : ℤ`, and
 multiplying characters adds their parameters. -/
@@ -474,13 +512,11 @@ there is a unique real `σ` with `‖χ(z)‖ = |z|_ℂ ^ σ`, for the normalize
 `|z|_ℂ = z conj(z) = normSq z`. -/
 theorem existsUnique_norm_coe_complexUnits_eq_rpow (χ : ℂˣ →ₜ* ℂˣ) :
     ∃! σ : ℝ, ∀ z : ℂˣ, ‖(χ z : ℂ)‖ = normSq (z : ℂ) ^ σ := by
-  have hnormSq (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) := by
-    rw [normSq_eq_norm_sq, Real.rpow_mul (norm_nonneg z), Real.rpow_two]
   obtain ⟨s, k, rfl⟩ := exists_eq_complexUnitsCharacter χ
   refine ⟨s.re / 2, fun z ↦ ?_, fun σ hσ ↦ ?_⟩
-  · rw [norm_coe_complexUnitsCharacter_apply, hnormSq, mul_div_cancel₀ _ two_ne_zero]
+  · rw [norm_coe_complexUnitsCharacter_apply, normSq_rpow, mul_div_cancel₀ _ two_ne_zero]
   · have h := (hσ (Units.mk0 2 two_ne_zero)).symm
-    rw [norm_coe_complexUnitsCharacter_apply, hnormSq, Units.val_mk0, norm_ofNat] at h
+    rw [norm_coe_complexUnitsCharacter_apply, normSq_rpow, Units.val_mk0, norm_ofNat] at h
     linarith [(Real.rpow_right_inj two_pos (by norm_num)).1 h]
 
 /-- In Kudla's normal form, `realUnitsCharacter (s - a) a` is `x ↦ x ^ (-a) |x| ^ s` with
@@ -491,7 +527,7 @@ theorem coe_realUnitsCharacter_sub_val_apply (s : ℂ) (ε : ZMod 2) (x : ℝˣ)
   have hε : ε = ((-(ε.val : ℤ) : ℤ) : ZMod 2) + 0 := by
     rw [add_zero, Int.cast_neg, Int.cast_natCast, ZMod.natCast_zmod_val, ZMod.neg_eq_self_mod_two]
   have hs : s - ε.val = ((-(ε.val : ℤ) : ℤ) : ℂ) + s := by push_cast; ring
-  rw [hs, hε, realUnitsCharacter_add, ← hε, ContinuousMonoidHom.mul_apply, Units.val_mul,
+  rw [hs, hε, realUnitsCharacter_add, ← hε, mul_apply, Units.val_mul,
     coe_realUnitsCharacter_intCast]
   simp
 
@@ -531,7 +567,7 @@ theorem coe_complexUnitsCharacter_two_mul_sub_apply (a b : ℕ) (s : ℂ) (z : �
   have hs : 2 * s - (a + b) = ((-(a : ℤ) + -(b : ℤ) : ℤ) : ℂ) + 2 * s := by push_cast; ring
   have hk : (b : ℤ) - a = (-(a : ℤ) - -(b : ℤ)) + 0 := by ring
   have hz : 0 < normSq (z : ℂ) := normSq_pos.2 z.ne_zero
-  rw [hs, hk, complexUnitsCharacter_add, ContinuousMonoidHom.mul_apply, Units.val_mul,
+  rw [hs, hk, complexUnitsCharacter_add, mul_apply, Units.val_mul,
     coe_complexUnitsCharacter_intCast, ← realUnitsCharacter_map_normSq s 0,
     coe_realUnitsCharacter_apply]
   simp [abs_of_pos hz]

@@ -41,7 +41,8 @@ lemma map_mem_spanSubmonoid_nonZeroDivisors_away
   · apply mem_nonZeroDivisors_iff_left.mpr
     simpa only [smul_eq_mul] using
       (isSMulRegular_iff_right_eq_zero_of_smul.mp
-        (IsLocalization.Away.isSMulRegular_algebraMap (B := B) h2))
+        (IsLocalization.Away.isSMulRegular_algebraMap_iff (B := B).mpr
+          fun b hb ↦ ⟨1, by simpa using h2 b hb⟩))
   · apply map_algebraMap_away_eq_span_singleton (r := g) hπ
     intro x hx
     obtain ⟨a, ha, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx

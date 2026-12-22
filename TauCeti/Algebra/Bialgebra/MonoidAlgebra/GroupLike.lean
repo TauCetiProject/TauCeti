@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
-import TauCeti.Algebra.Coalgebra.MonoidAlgebra
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 
 /-!
 # Group-like elements of monoid algebras
@@ -33,6 +33,7 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   `AddMonoidAlgebra.isGroupLikeElem_iff_eq_single`).
 * `TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top`: the group-like elements span every monoid
   algebra.
+* `TauCeti.MonoidAlgebra.groupLikeOf`: the standard basis elements as group-like elements.
 * `TauCeti.MonoidAlgebra.groupLikeEquiv`: the group-like elements are multiplicatively equivalent
   to the index monoid.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHomPreimage`: recover the monoid homomorphism inducing a
@@ -62,13 +63,7 @@ theorem isGroupLikeElem_iff_eq_single {R : Type u} [CommRing R]
   let : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   constructor
   · intro hx
-    have hcoeff (g h : H) :
-        (if g = h then x.coeff g else 0) = x.coeff g * x.coeff h := by
-      have hcomul := congrArg
-        (fun y : TensorProduct R (MonoidAlgebra R H) (MonoidAlgebra R H) =>
-          (tensorEquiv R y).coeff (g, h)) hx.comul_eq_tmul_self
-      rw [tensorEquiv_comul_apply] at hcomul
-      simpa using hcomul
+    have hcoeff (g h : H) := (coeff_mul_coeff_of_isGroupLikeElem hx g h).symm
     have hcoeff_zero_or_one (g : H) : x.coeff g = 0 ∨ x.coeff g = 1 := by
       apply IsIdempotentElem.eq_zero_or_eq_one_of_preconnectedSpace
       exact isIdempotentElem_iff.mpr (by simpa using (hcoeff g g).symm)
@@ -119,6 +114,20 @@ theorem groupLikeSetSpan_eq_top [CommSemiring R] (G : Type v) :
       ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.isGroupLikeElem_val, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   rw [hrange]
   exact span_isGroupLikeElem
+
+/-- The standard basis elements `[g]` of a monoid algebra, as a monoid homomorphism into its
+group-like elements. -/
+noncomputable def groupLikeOf [CommSemiring R] (G : Type v) [Monoid G] :
+    G →* GroupLike R (MonoidAlgebra R G) where
+  toFun g := ⟨of R G g, isGroupLikeElem_of g⟩
+  map_one' := GroupLike.val_injective (map_one (of R G))
+  map_mul' g h := GroupLike.val_injective (map_mul (of R G) g h)
+
+/-- The group-like element `groupLikeOf R G g` is the standard basis element `[g]`. -/
+@[simp]
+theorem val_groupLikeOf [CommSemiring R] {G : Type v} [Monoid G] (g : G) :
+    (groupLikeOf R G g).val = of R G g :=
+  (rfl)
 
 /-- The group-like elements of a monoid algebra over a connected base are its standard basis
 elements, multiplicatively identified with the index monoid. -/

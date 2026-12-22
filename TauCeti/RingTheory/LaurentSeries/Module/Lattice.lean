@@ -245,6 +245,67 @@ theorem X_pow_smul_latticeQuotient_eq_zero (a b : ℤ) (n : ℕ) (h : b ≤ a + 
       ((X_pow_smul_mem_powerSeriesLattice_iff a n f.val).2
         ((mem_powerSeriesLattice R V).mpr f.property))
 
+/-- Truncated multiplication by the central series `X` on a finite Laurent window
+over an arbitrary coefficient ring. -/
+noncomputable def latticeQuotientShift (a b : ℤ) : Module.End R (latticeQuotient R V a b) :=
+  (Module.End.smulLeft (M := latticeQuotient R V a b) (PowerSeries.X : R⟦X⟧)
+    (Semigroup.mem_center_iff.mpr fun p ↦ (PowerSeries.commute_X p).eq)).restrictScalars R
+
+/-- The truncated shift is the inherited power-series action. -/
+theorem latticeQuotientShift_apply (a b : ℤ) (q : latticeQuotient R V a b) :
+    latticeQuotientShift R V a b q = (PowerSeries.X : R⟦X⟧) • q := (rfl)
+
+/-- The coefficient of the truncated shift is the preceding coefficient, or zero at the
+bottom of the window. -/
+@[simp]
+theorem latticeQuotientEquiv_shift (q : latticeQuotient R V a b) (k : Finset.Ico a b) :
+    latticeQuotientEquiv R V a b (latticeQuotientShift R V a b q) k =
+      if hk : a ≤ (k : ℤ) - 1 then
+        latticeQuotientEquiv R V a b q
+          ⟨(k : ℤ) - 1, Finset.mem_Ico.mpr
+            ⟨hk, by have := (Finset.mem_Ico.mp k.property).2; omega⟩⟩
+      else 0 := by
+  induction q using Submodule.Quotient.induction_on with
+  | _ f =>
+    simp only [latticeQuotientShift_apply, smul_latticeQuotient_mk, latticeQuotientEquiv_mk]
+    rw [_root_.HahnModule.powerSeries_smul, HahnSeries.ofPowerSeries_X]
+    have hc := coeff_single_smul_vadd (r := (1 : R)) (x := f.val)
+      (b := (1 : ℤ)) (a := (k : ℤ) - 1)
+    simp only [vadd_eq_add, one_smul] at hc
+    have hkadd : (1 : ℤ) + ((k : ℤ) - 1) = k := by omega
+    rw [hkadd] at hc
+    rw [hc]
+    split_ifs with hk
+    · rfl
+    · exact (mem_lattice_iff R V).mp f.property _ (by omega)
+
+/-- Multiplication by `X` takes the class of `v Xᵏ` to the class of `v X^(k+1)`,
+including when the latter monomial lies beyond the upper cut. -/
+@[simp]
+theorem latticeQuotientShift_mk_single {k : ℤ} (h : a ≤ k) (v : V) :
+    latticeQuotientShift R V a b
+        (Submodule.Quotient.mk ⟨of R (HahnSeries.single k v), of_single_mem_lattice R V h v⟩) =
+      Submodule.Quotient.mk ⟨of R (HahnSeries.single (k + 1) v),
+        of_single_mem_lattice R V (by omega : a ≤ k + 1) v⟩ := by
+  rw [latticeQuotientShift_apply, smul_latticeQuotient_mk]
+  congr 1
+  apply Subtype.ext
+  simpa using _root_.HahnModule.X_pow_smul_single (R := R) 1 k v
+
+/-- A window of width at most one has zero truncated shift. -/
+theorem latticeQuotientShift_eq_zero_of_le {a b : ℤ} (h : b ≤ a + 1) :
+    latticeQuotientShift R V a b = 0 := by
+  apply LinearMap.ext
+  intro q
+  simpa only [latticeQuotientShift_apply, pow_one, LinearMap.zero_apply] using
+    X_pow_smul_latticeQuotient_eq_zero R V a b 1 h q
+
+/-- A one-degree window has zero truncated shift. -/
+@[simp]
+theorem latticeQuotientShift_add_one_eq_zero (a : ℤ) :
+    latticeQuotientShift R V a (a + 1) = 0 :=
+  latticeQuotientShift_eq_zero_of_le R V le_rfl
+
 end Ring
 
 end TauCeti.HahnModule

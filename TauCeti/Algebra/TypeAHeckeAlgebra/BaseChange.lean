@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Finite
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
+import TauCeti.GroupTheory.Perm.Coxeter
 
 /-!
 # Change of coefficients for the type-A Hecke algebra
@@ -148,6 +150,42 @@ def map (h : algebraMap R S q = q') : TypeAHeckeAlgebra R q n →ₐ[R] TypeAHec
 theorem map_T (h : algebraMap R S q = q') (i : Fin (n - 1)) : map n h (T q i) = T q' i := by
   rw [map, lift_T]
 
+/-- Coefficient change preserves the reduced-word elements of the Hecke algebra. -/
+@[simp]
+theorem map_Tw {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (h : algebraMap R S q = q') (w : W) :
+    map n h (Tw q cs w) = Tw q' cs w := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  rw [Tw_wordProd cs hω, Tw_wordProd cs hω, map_list_prod, List.map_map]
+  simp only [Function.comp_def, map_T]
+
+/-- Coefficient change acts coefficientwise on the PBW coordinates. -/
+@[simp]
+theorem basisTw_repr_map {W : Type*} [Group W]
+    (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
+    (h : algebraMap R S q = q') (x : TypeAHeckeAlgebra R q n) (w : W) :
+    (basisTw q' cs).repr (map n h x) w = algebraMap R S ((basisTw q cs).repr x w) := by
+  classical
+  have hl : (((basisTw q' cs).coord w).restrictScalars R).comp (map n h).toLinearMap =
+      (Algebra.linearMap R S).comp ((basisTw q cs).coord w) := by
+    apply (basisTw q cs).ext
+    intro v
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Module.Basis.coord_apply,
+      AlgHom.toLinearMap_apply, Algebra.linearMap_apply, coe_basisTw, map_Tw]
+    simp [← coe_basisTw, Finsupp.single_apply]
+  exact LinearMap.congr_fun hl x
+
+/-- An injective coefficient homomorphism induces an injective map of Hecke algebras. -/
+theorem map_injective (h : algebraMap R S q = q')
+    (hinj : Function.Injective (algebraMap R S)) : Function.Injective (map n h) := by
+  intro x y hxy
+  apply (basisTw q (permCoxeterSystem n)).repr.injective
+  ext w
+  apply hinj
+  simpa only [basisTw_repr_map] using
+    congrArg (fun z => (basisTw q' (permCoxeterSystem n)).repr z w) hxy
+
 /-- Changing coefficients along the identity of `R` is the identity. -/
 @[simp]
 theorem map_id (h : algebraMap R R q = q) : map n h = AlgHom.id R _ :=
@@ -165,6 +203,15 @@ theorem map_map {S' : Type*} [CommRing S'] [Algebra R S'] [Algebra S S'] [IsScal
       map n (by rw [IsScalarTower.algebraMap_apply R S S', h, h']) :=
     hom_ext fun i ↦ by simp
   exact DFunLike.congr_fun hcomp x
+
+/-- Coefficient change commutes with the transport `AlgEquiv.cast` along an equality of strand
+counts. -/
+theorem map_cast {m : ℕ} (h : algebraMap R S q = q') (hmn : m = n)
+    (x : TypeAHeckeAlgebra R q m) :
+    map n h (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) hmn x) =
+      AlgEquiv.cast (R := S) (A := TypeAHeckeAlgebra S q') hmn (map m h x) := by
+  subst hmn
+  rfl
 
 /-- The coefficient-change maps intertwine the braid homomorphisms. -/
 @[simp]

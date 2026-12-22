@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 import TauCeti.Geometry.Lie.Adjoint.Compact
 import TauCeti.Geometry.Manifold.Morse.EulerCharacteristic
 import TauCeti.Geometry.Manifold.Morse.FundamentalGroup
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Betti numbers of coadjoint orbits of compact Lie groups
@@ -47,7 +48,9 @@ Hence, for every coadjoint orbit `O` of a compact Lie group and every division r
   (`Module.Dual.sum_bettiNumber_quotient_stabilizer_coadjointRepresentation_eq_ncard`), for
   instance the number of points of `O` lying over `t` for a regular `X ∈ t`;
 * so is the Euler characteristic of `O`, since no index is odd
-  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`);
+  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`), and it is
+  therefore positive, a height having at least one critical point
+  (`Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_pos`);
 * if `G` is connected, `O` is simply connected
   (`Module.Dual.simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation`), since no
   height has a critical point of index one.
@@ -60,8 +63,6 @@ is shown to be free and concentrated in even degrees in
 
 ## Main results
 
-* `TauCeti.IsRootPlaneDecomposition.isMorse_orbitMap_coadjointRepresentation_apply`: the height of
-  a regular element of `t` is a Morse function on every coadjoint orbit.
 * `Module.Dual.exists_isMorse_orbitMap_coadjointRepresentation_apply`: a coadjoint orbit of a
   compact Lie group carries a Morse height.
 * `Module.Dual.isPerfectMorse_orbitMap_coadjointRepresentation_apply`: Morse heights are perfect.
@@ -71,6 +72,8 @@ is shown to be free and concentrated in even degrees in
   Betti number is the number of critical points of a Morse height.
 * `Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard`: so is the Euler
   characteristic.
+* `Module.Dual.eulerChar_quotient_stabilizer_coadjointRepresentation_pos`: the Euler
+  characteristic is positive.
 * `Module.Dual.simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation`: coadjoint orbits
   of compact connected Lie groups are simply connected.
 
@@ -98,26 +101,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Morse heights -/
 
-namespace TauCeti.IsRootPlaneDecomposition
-
-variable {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
-  {ι : Type*} {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
-  {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)} {X : t}
-
-/-- **The height of a regular element of `t` is a Morse function.** In a root-plane decomposition of
-`𝔤` for a separating invariant form `B`, if no root vanishes at `X ∈ t`, the height `f_X` is a
-Morse function on every coadjoint orbit. -/
-theorem isMorse_orbitMap_coadjointRepresentation_apply [Finite ι]
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hX : ∀ i, α i X ≠ 0) :
-    IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
-      fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X :=
-  isMorseOn_univ.1 <| isMorseOn_iff_criticalPoints.2
-    ⟨(ν.isEquivariantMomentMap_coadjointOrbitForm.contMDiff X).contMDiffOn, fun _ _ hx ↦
-      hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply hB hsep hX hx⟩
-
-end TauCeti.IsRootPlaneDecomposition
-
 namespace Module.Dual
 
 variable (ν : Module.Dual ℝ (GroupLieAlgebra I G))
@@ -130,9 +113,9 @@ theorem exists_isMorse_orbitMap_coadjointRepresentation_apply [CompactSpace G] :
     ∃ X : GroupLieAlgebra I G,
       IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X := by
-  obtain ⟨B, t, r, α, F, J, hD, -, hB, hsep, X, hX⟩ :=
+  obtain ⟨B, t, r, α, F, J, hD, -, -, -, X, hX⟩ :=
     TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra (I := I) (G := G)
-  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX⟩
+  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)⟩
 
 /-! ### Perfection and Betti numbers -/
 
@@ -224,12 +207,20 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_ncard
   hX.eulerChar_eq_ncard_criticalPoints_of_even fun _ ↦
     ν.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply
 
+/-- **Coadjoint orbits have positive Euler characteristic.** A coadjoint orbit `O` of a compact Lie
+group carries a Morse height, all of whose critical points have even index, so `χ(O)` is the
+number of critical points of that height, and this number is positive. -/
+theorem eulerChar_quotient_stabilizer_coadjointRepresentation_pos
+    [FiniteCWType (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)] :
+    0 < eulerChar (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
+  obtain ⟨X, hX⟩ := ν.exists_isMorse_orbitMap_coadjointRepresentation_apply
+  exact hX.eulerChar_pos_of_even fun _ ↦
+    ν.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply
+
 /-- **Coadjoint orbits of compact connected Lie groups are simply connected.** For a compact
 connected Lie group `G` and `ν ∈ 𝔤*`, the coadjoint orbit `G ⧸ G_ν` is simply connected. -/
 theorem simplyConnectedSpace_quotient_stabilizer_coadjointRepresentation [ConnectedSpace G] :
     SimplyConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
   -- A Morse height has no critical point of index one, as its indices are even, so it attaches
   -- no one-cell.
   obtain ⟨X, hX⟩ := ν.exists_isMorse_orbitMap_coadjointRepresentation_apply

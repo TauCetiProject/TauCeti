@@ -9,6 +9,8 @@ public import TauCeti.Data.Setoid.Basic
 public import TauCeti.ModelTheory.RelationalConfiguration.BackAndForth
 public import TauCeti.ModelTheory.RelationalConfiguration.ModelsOf
 public import TauCeti.ModelTheory.Scott.Formula
+public import TauCeti.ModelTheory.Scott.Sentence
+import TauCeti.ModelTheory.Scott.Isomorphism
 
 /-!
 # Back-and-forth levels are model classes
@@ -25,6 +27,10 @@ So below `ω₁` every back-and-forth class of configurations is cut out by a si
 what lets counting arguments split a class of countable models along a back-and-forth level using
 only sentences, as in the analysis of minimal counterexamples to Vaught's conjecture.
 
+The same holds for isomorphism itself: the canonical Scott sentence `TauCeti.scottSentence` of the
+structure decoded from `c` cuts out the isomorphism class of `c`, which is its orbit under
+relabelling by the permutations of `V`.
+
 ## Main definitions
 
 * `TauCeti.RelationalConfiguration.scottSentenceAtLevel c α`: the Scott formula at level `α` of
@@ -39,6 +45,10 @@ only sentences, as in the analysis of minimal counterexamples to Vaught's conjec
   `c.scottSentenceAtLevel α` on the carrier of `c` is the `bfEquivSetoid L V α`-class of `c`.
 * `TauCeti.RelationalConfiguration.modelsOf_scottSentenceAtLevel_eq_iff`: two configurations have
   the same level-`α` model class exactly when they are `α`-equivalent.
+* `TauCeti.RelationalConfiguration.modelsOf_scottSentence` and
+  `TauCeti.RelationalConfiguration.orbit_eq_modelsOf_scottSentence`: the isomorphism class of `c`,
+  which is its orbit under relabelling, is the model class of the canonical Scott sentence of the
+  decoded structure.
 
 ## References
 
@@ -123,5 +133,29 @@ theorem modelsOf_scottSentenceAtLevel_eq_iff {c d : RelationalConfiguration L V}
     Set.ext fun _ => Setoid.comm' _
   rw [modelsOf_scottSentenceAtLevel c hα, modelsOf_scottSentenceAtLevel d hα, hclass, hclass]
   exact Setoid.ofPred_rel_eq_iff
+
+/-! ### Orbits are model classes of Scott sentences -/
+
+/-- A configuration on any countable carrier lies in the model class of the canonical Scott
+sentence of the structure decoded from `c` exactly when the two decoded structures are
+isomorphic. -/
+theorem mem_modelsOf_scottSentence (c : RelationalConfiguration L V) {W : Type w'} [Countable W]
+    {d : RelationalConfiguration L W} :
+    d ∈ modelsOf (@scottSentence L _ V c.toStructure _ _) ↔
+      Nonempty (@Language.Equiv L V W c.toStructure d.toStructure) :=
+  mem_modelsOf.trans (@realize_scottSentence_iff L _ _ V c.toStructure _ W d.toStructure _)
+
+/-- The configurations on `V` satisfying the canonical Scott sentence of the structure decoded
+from `c` are exactly those isomorphic to `c`. -/
+theorem modelsOf_scottSentence (c : RelationalConfiguration L V) :
+    modelsOf (@scottSentence L _ V c.toStructure _ _) = {d | isoSetoid L V c d} := by
+  ext d
+  exact (mem_modelsOf_scottSentence c).trans isoSetoid_apply.symm
+
+/-- **Orbits are model classes.** The orbit of a configuration under relabelling is the model
+class of the canonical Scott sentence of its decoded structure. -/
+theorem orbit_eq_modelsOf_scottSentence (c : RelationalConfiguration L V) :
+    MulAction.orbit (Equiv.Perm V) c = modelsOf (@scottSentence L _ V c.toStructure _ _) := by
+  rw [orbit_eq_setOf_isoSetoid, modelsOf_scottSentence]
 
 end TauCeti.RelationalConfiguration

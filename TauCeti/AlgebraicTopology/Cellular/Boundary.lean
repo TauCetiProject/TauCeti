@@ -23,8 +23,9 @@ spheres, rather than choosing singular chains representing each cell.
 
 The attaching maps here are restrictions of the characteristic maps, read on Euclidean disks
 through the same radial rescaling as the cellular generators.  As a continuous map to `X`, the
-characteristic map of one cell is `TauCeti.characteristicCellMap`; on the `1`-disk it reads a point
-through its coordinate (`TauCeti.characteristicCellMap_one_apply`).  The sphere class uses reduced
+characteristic map of one cell is `TauCeti.characteristicCellMap`, and as a map to the complex
+`TauCeti.characteristicCellMapIn`; on the `1`-disk it reads a point through its coordinate
+(`TauCeti.characteristicCellMap_one_apply`).  The sphere class uses reduced
 homology: for a one-cell its boundary is the difference of the two endpoints, not their sum.
 Coefficients are objects in an abelian category with coproducts; only the coproduct indexed by
 the source cells needs to be exact.
@@ -88,17 +89,27 @@ lemma coe_characteristicCellPairMap_fst_apply {n : ℕ} (j : cell C n)
   unfold characteristicCellPairMap
   erw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
     ConcreteCategory.comp_apply, characteristicPairMap_fst_apply,
-    sigmaDiskBoundaryPairIso_hom_fst_apply_fst,
-    coe_sigmaDiskBoundaryPairIso_hom_fst_apply_snd]
-  rfl
+    sigmaDiskBoundaryPairIso_hom_fst_apply, TopPair.sigmaι_fst_apply]
+  rw [coe_diskHomeomorphClosedBall_apply]
+
+/-- The ambient component of the single-cell pair map is the characteristic map of the cell in the
+sup-norm coordinates `TauCeti.diskHomeomorphClosedBall` of the disk. -/
+lemma coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall {n : ℕ}
+    (j : cell C n) (x : TopCat.disk.{w} n) :
+    (ConcreteCategory.hom (X := TopCat.disk.{w} n)
+      (Y := TopCat.of (skeletonLT C ((n + 1 : ℕ) : ℕ∞)))
+      (TopPair.Hom.fst (characteristicCellPairMap C j)) x).val =
+      map n j (diskHomeomorphClosedBall n x) :=
+  (coe_characteristicCellPairMap_fst_apply C j x).trans
+    (congrArg (map n j) (coe_diskHomeomorphClosedBall_apply x).symm)
 
 /-- The ambient component of the single-cell pair map is the characteristic map
 `TauCeti.cellDiskHom` of the cell. -/
 lemma characteristicCellPairMap_fst {n : ℕ} (j : cell C n) :
     TopPair.Hom.fst (characteristicCellPairMap C j) = cellDiskHom j := by
   ext x
-  exact Subtype.ext <| (coe_characteristicCellPairMap_fst_apply C j x).trans <|
-    (congrArg (map n j) (coe_diskHomeomorphClosedBall_apply x).symm).trans
+  exact Subtype.ext <|
+    (coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall C j x).trans
       (coe_cellDiskHom_apply j x).symm
 
 /-- The characteristic map of a `0`-cell sends the centre of the disk to the centre of the cell. -/
@@ -113,9 +124,8 @@ lemma coe_characteristicCellPairMap_fst_diskCenter {n : ℕ} (j : cell C n) :
     (ConcreteCategory.hom (X := TopCat.disk.{w} n)
       (Y := TopCat.of (skeletonLT C ((n + 1 : ℕ) : ℕ∞)))
       (TopPair.Hom.fst (characteristicCellPairMap C j)) (diskCenter n)).val = map n j 0 := by
-  rw [coe_characteristicCellPairMap_fst_apply, ContinuousLinearEquiv.unitBallHomeomorph_apply]
-  -- The centre of `TopCat.disk n` is `0` only after unfolding its `ULift`, so `erw` is used.
-  erw [coe_diskCenter_down, map_zero, gaugeRescale_zero]
+  rw [coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall,
+    coe_diskHomeomorphClosedBall_diskCenter]
 
 /-- The subspace component of the single-cell pair map is the attaching map
 `TauCeti.cellAttachingMap` of the cell. -/
@@ -164,6 +174,41 @@ lemma characteristicCellMap_spherePlus (j : cell C 1) :
     characteristicCellMap C j ((diskBoundaryPair.{w} 1).map spherePlus) = map 1 j fun _ ↦ 1 :=
   (characteristicCellMap_one_apply C j _).trans
     (congrArg (fun a ↦ map 1 j fun _ ↦ a) spherePlus_coord)
+
+/-- The characteristic map of one cell, as a continuous map from the Euclidean disk to the complex
+`C`: the ambient component of `TauCeti.characteristicCellPairMap`, followed by the inclusion of the
+skeleton into `C`. Its composite with the inclusion of `C` is `TauCeti.characteristicCellMap`
+(`TauCeti.coe_characteristicCellMapIn_apply`). -/
+@[expose] def characteristicCellMapIn {n : ℕ} (j : cell C n) :
+    C(TopCat.disk.{w} n, TopCat.of C) :=
+  (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).comp
+    (TopPair.Hom.fst (characteristicCellPairMap C j)).hom
+
+lemma characteristicCellMapIn_def {n : ℕ} (j : cell C n) :
+    characteristicCellMapIn C j =
+      (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).comp
+        (TopPair.Hom.fst (characteristicCellPairMap C j)).hom :=
+  (rfl)
+
+/-- The characteristic map into `C`, read in the ambient space, is
+`TauCeti.characteristicCellMap`. -/
+@[simp]
+lemma coe_characteristicCellMapIn_apply {n : ℕ} (j : cell C n) (x : TopCat.disk.{w} n) :
+    (characteristicCellMapIn C j x : X) = characteristicCellMap C j x :=
+  (rfl)
+
+/-- The characteristic map of a `1`-cell into `C` sends the pole `-e₀` to the end point
+`χⱼ(-1)`. -/
+lemma characteristicCellMapIn_sphereMinus (j : cell C 1) :
+    characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map sphereMinus) =
+      ⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩ :=
+  Subtype.ext (characteristicCellMap_sphereMinus C j)
+
+/-- The characteristic map of a `1`-cell into `C` sends the pole `e₀` to the end point `χⱼ(1)`. -/
+lemma characteristicCellMapIn_spherePlus (j : cell C 1) :
+    characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map spherePlus) =
+      ⟨map 1 j fun _ ↦ 1, map_const_mem_complex C j 1 (by norm_num)⟩ :=
+  Subtype.ext (characteristicCellMap_spherePlus C j)
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
 

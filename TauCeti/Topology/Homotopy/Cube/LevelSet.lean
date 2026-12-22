@@ -333,6 +333,16 @@ def cubeLevelSetProj (G : X → (ι → I) → ℝ) : C(cubeLevelSet G, X) :=
 lemma cubeLevelSetProj_apply (p : cubeLevelSet G) : cubeLevelSetProj G p = p.val.1 :=
   (rfl)
 
+/-- The zero level set of a jointly continuous family is closed. -/
+theorem isClosed_cubeLevelSet (hG : Continuous (uncurry G)) : IsClosed (cubeLevelSet G) :=
+  isClosed_eq hG continuous_const
+
+/-- The zero level set of a jointly continuous family over a compact parameter space is
+compact. -/
+theorem isCompact_cubeLevelSet [CompactSpace X] (hG : Continuous (uncurry G)) :
+    IsCompact (cubeLevelSet G) :=
+  (isClosed_cubeLevelSet hG).isCompact
+
 variable (hG : Continuous (uncurry G)) (hmono : ∀ x, StrictMono (G x)) (h₀ : ∀ x, G x 0 ≤ 0)
   (h₁ : ∀ x, 0 ≤ G x 1)
 

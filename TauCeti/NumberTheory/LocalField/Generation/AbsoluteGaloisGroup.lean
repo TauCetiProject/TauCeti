@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Generation.FiniteQuotient
 public import TauCeti.NumberTheory.LocalField.GeneratorRank
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.Generation
 
 /-!

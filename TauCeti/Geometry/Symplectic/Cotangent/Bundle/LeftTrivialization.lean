@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Prod
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.MomentMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorField.ModelChart
+import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
 # The left trivialization of the cotangent bundle of a Lie group
@@ -399,7 +399,7 @@ private theorem mlieBracket_prodVectorField_mulInvariantVectorField (ξ η : Gro
   rw [mlieBracket_prodVectorField (mdifferentiable_mulInvariantVectorField ξ _)
     (mdifferentiable_mulInvariantVectorField η _) (mdifferentiable_constVectorField α _)
     (mdifferentiable_constVectorField β _), mlieBracket_constVectorField,
-    ← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def]
+    ← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def]
 
 /-- **The canonical symplectic form in the left trivialization.** At `(g, a)` it pairs the tangent
 vectors `(v, α)` and `(w, β)` to `β (θ v) - α (θ w) + a ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`
@@ -448,7 +448,7 @@ theorem eval₂_mpullback_leftTrivialization_symplecticForm (p : G × (E →L[�
       (symplecticForm I G)).eval₂ p (X p) (Y p) = -(mextDeriv lam.val p ![X p, Y p]) := by
     rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
       SmoothBundleForm.eval₂_apply, NegMemClass.coe_neg, Pi.neg_apply, mextDerivₗ_apply,
-      ContinuousAlternatingMap.neg_apply]
+      _root_.neg_apply]
   rw [← hv, ← hw, hω, SmoothForm.mextDeriv_apply_one hX hY, hlam, hlam,
     mlieBracket_prodVectorField_mulInvariantVectorField, liouville_prodVectorField,
     mvfderiv_comp_snd_apply, mvfderiv_comp_snd_apply, mvfderiv_apply_eval, mvfderiv_apply_eval]

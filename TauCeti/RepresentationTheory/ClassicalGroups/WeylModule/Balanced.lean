@@ -166,7 +166,7 @@ theorem balancedSchurPresentation :
     have hW := LinearMap.congr_fun (W.symm.toIntertwiningMap.isIntertwining' g)
       (LinearEquiv.ofEq _ _ hrange (F.rangeRestrict (v ⊗ₜ s)))
     simp only [LinearMap.coe_comp, Function.comp_apply] at hW
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, e,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, e,
       LinearEquiv.trans_apply, hr, Representation.Equiv.toLinearEquiv_apply, FDRep.of_ρ']
     exact hW
 

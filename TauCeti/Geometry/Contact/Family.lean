@@ -33,10 +33,15 @@ For `N = ℝ` this is the form in which time-dependent vector fields enter the t
 
 Being contact is an open condition on the slices: the pairs `(t, y)` such that `α_t` is contact
 at `y` form an open subset of `N × M`
-(`TauCeti.SmoothForm.isOpen_setOf_isContactFormAt_mpullback_prodMk`), so on a compact `M` the
-parameters `t` with `α_t` a contact form form an open subset of `N`
+(`TauCeti.SmoothForm.isOpen_setOf_isContactFormAt_mpullback_prodMk`); for a single form, its
+contact points form an open subset of `M` (`TauCeti.SmoothForm.isOpen_setOf_isContactFormAt`). On a
+compact `M` the parameters `t` with `α_t` a contact form form an open subset of `N`
 (`TauCeti.SmoothForm.isOpen_setOf_isContactForm_mpullback_prodMk`). A family which is contact
 for the parameters of a compact set is therefore contact for the parameters of a neighbourhood.
+In particular, for one-forms `α` and `β` on a compact `M`, the parameters `t` with `α + t β` a
+contact form form an open subset of `ℝ` (`TauCeti.SmoothForm.isOpen_setOf_isContactForm_add_smul`),
+so small perturbations of a contact form along a line are contact
+(`TauCeti.SmoothForm.IsContactForm.eventually_isContactForm_add_smul`).
 
 The proofs read the slices as families of forms along the projection `N × M → M`. The slices of a
 smooth form are jointly smooth (`TauCeti.SmoothForm.contMDiff_mpullback_prodMk`), and so are their
@@ -50,6 +55,10 @@ constructions then depend smoothly on the parameter
 * `TauCeti.SmoothForm.isOpen_setOf_isContactFormAt_mpullback_prodMk`: the contact points of the
   slices form an open set; `TauCeti.SmoothForm.isOpen_setOf_isContactForm_mpullback_prodMk`: on a
   compact manifold, so do the parameters of the contact slices.
+* `TauCeti.SmoothForm.isOpen_setOf_isContactFormAt`: the contact points of a single form are open.
+* `TauCeti.SmoothForm.isOpen_setOf_isContactForm_add_smul`: on a compact manifold, the contact
+  parameters of a line of one-forms form an open set, so small perturbations of a contact form
+  along a line are contact (`TauCeti.SmoothForm.IsContactForm.eventually_isContactForm_add_smul`).
 * `TauCeti.SmoothForm.contMDiffOn_reebVectorField_mpullback_prodMk`: the Reeb vector fields of the
   slices depend smoothly on the parameter in an open set where the slices are contact.
 * `TauCeti.SmoothForm.contMDiffOn_contactMoserVectorField_mpullback_prodMk`: the contact-Moser
@@ -106,6 +115,16 @@ theorem isOpen_setOf_isContactFormAt_mpullback_prodMk (α : SmoothForm (J.prod I
     refine Set.eq_empty_of_forall_notMem fun p hp ↦ hodd ?_
     exact (isContactFormAt_iff_isContact.1 hp).odd_finrank (isAlt_bilinFormAt _ p.2)
 
+/-- **The contact points of a form are open.** For a smooth one-form `α` on `M`, the set of points
+at which `α` is contact is open. It is the set of contact points of the constant family
+`(t, y) ↦ α_y` on `ℝ × M`, at the parameter `0`. -/
+theorem isOpen_setOf_isContactFormAt (α : SmoothForm I M ℝ 1) :
+    IsOpen {x | IsContactFormAt α.val x} := by
+  have h := (isOpen_setOf_isContactFormAt_mpullback_prodMk
+    (mpullback (Prod.snd : ℝ × M → M) (contMDiff_snd (I := 𝓘(ℝ, ℝ))) α)).preimage
+      (continuous_const.prodMk continuous_id : Continuous fun x : M ↦ ((0 : ℝ), x))
+  simpa only [mpullback_prodMk_mpullback_snd, Set.preimage_ofPred_eq] using h
+
 /-- **Contact slices form an open set of parameters on a compact manifold.** If `M` is compact,
 the set of parameters `t ∈ N` such that the slice `α_t = ι_t^* α` of a smooth one-form `α` on
 `N × M` is a contact form is open. -/
@@ -123,6 +142,21 @@ theorem isOpen_setOf_isContactForm_mpullback_prodMk [CompactSpace M]
         (isContactForm_iff_forall_isContactFormAt.1 ht y)
   filter_upwards [h] with s hs
   exact isContactForm_iff_forall_isContactFormAt.2 fun y ↦ hs y (Set.mem_univ y)
+
+/-- **Being contact is open along a line.** On a compact manifold, the parameters `t` for which
+`α + t β` is a contact form form an open subset of `ℝ`. -/
+theorem isOpen_setOf_isContactForm_add_smul [CompactSpace M] (α β : SmoothForm I M ℝ 1) :
+    IsOpen {t : ℝ | (α + t • β).IsContactForm} := by
+  -- The slices of the family `lineMapFamily α (α + β)` with time function `id` are `α + t β`.
+  simpa only [mpullback_prodMk_lineMapFamily, add_sub_cancel_left, id] using
+    isOpen_setOf_isContactForm_mpullback_prodMk (lineMapFamily α (α + β) contDiff_id)
+
+/-- **Small perturbations of a contact form are contact.** On a compact manifold, if `α` is a
+contact form then so is `α + t β` for every small enough `t`, whatever the one-form `β`. -/
+theorem IsContactForm.eventually_isContactForm_add_smul [CompactSpace M]
+    {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm) (β : SmoothForm I M ℝ 1) :
+    ∀ᶠ t in 𝓝 (0 : ℝ), (α + t • β).IsContactForm :=
+  (isOpen_setOf_isContactForm_add_smul α β).mem_nhds (by simpa using hα)
 
 /-- **Reeb vector fields of a smooth family of contact forms.** If the slices `α_t = ι_t^* α` of a
 smooth one-form `α` on `N × M` are contact forms for all `t` in an open set `U ⊆ N`, then the Reeb

@@ -8,11 +8,12 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.HilbertClassPolynomial
 public import TauCeti.NumberTheory.ModularForms.LevelOne.CyclicIsogenyPolynomial
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
+public import TauCeti.NumberTheory.ModularForms.LevelOne.IsogenyQExpansion
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.IsIntegral
+import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
-import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 
 /-!
 # Singular moduli are algebraic integers
@@ -27,7 +28,7 @@ It discharges the hypothesis `IsIntegral ℤ (j τ)` for modular functions integ
 such as the Siegel-function norms used in the class number one problem.
 
 The proof is the classical one through the modular equation. For a positive integer `n`, let
-`Φ_n(X, j(τ)) = ∏ (X - j(A τ))` be the polynomial over the cyclic `n`-isogenies
+`Φ_n(j(τ), X) = ∏ (X - j(A τ))` be the polynomial over the cyclic `n`-isogenies
 (`TauCeti.ModularForm.cyclicIsogenyPolynomial`), the product over the primitive upper-triangular
 representatives `A = (a b; 0 d)` of determinant `n`.
 
@@ -44,7 +45,7 @@ representatives `A = (a b; 0 d)` of determinant `n`.
    integers (`TauCeti.ModularForm.isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial`).
 3. If `a τ² + b τ + c = 0` with `a > 0`, then for `x = 1 + a (|b| + 4ac - b²)` the primitive
    matrix `(x - b, -c; a, x)` fixes `τ` and has a nonsquare determinant `n = x² - b x + a c`. So
-   `j(τ)` is a root of `Φ_n(X, j(τ))`, hence of `P`, and it is integral over the algebraic integers
+   `j(τ)` is a root of `Φ_n(j(τ), X)`, hence of `P`, and it is integral over the algebraic integers
    (`TauCeti.ModularForm.isIntegral_j_of_isPrimitive`).
 
 ## References
@@ -71,48 +72,25 @@ variable {n : ℕ} [NeZero n]
 
 /-! ### Laurent series with algebraic integer coefficients -/
 
-/-- The Laurent series with algebraic integer coefficients. -/
-private noncomputable def integralLaurentSeries : Subring (LaurentSeries ℂ) :=
-  (HahnSeries.mapRingHom (Γ := ℤ) (algebraMap (integralClosure ℤ ℂ) ℂ)).range
-
-private theorem mem_integralLaurentSeries_iff {x : LaurentSeries ℂ} :
-    x ∈ integralLaurentSeries ↔ ∀ k, IsIntegral ℤ (x.coeff k) := by
-  have := HahnSeries.mem_map_rangeS (f := algebraMap (integralClosure ℤ ℂ) ℂ) (x := x)
-  simp only [RingHom.mem_rangeS] at this
-  rw [integralLaurentSeries, RingHom.mem_range, this]
-  refine forall_congr' fun k ↦ ⟨?_, fun hk ↦ ⟨⟨_, hk⟩, rfl⟩⟩
-  rintro ⟨y, hy⟩
-  rw [← hy]
-  exact y.property
-
 /-- The Laurent `q`-expansion of `j` has algebraic integer coefficients. -/
-private theorem laurentQExpansion_j_mem_integralLaurentSeries :
-    laurentQExpansion 1 j ∈ integralLaurentSeries :=
-  mem_integralLaurentSeries_iff.2 fun k ↦ by
-    obtain ⟨z, hz⟩ := exists_laurentQExpansion_j_coeff_eq_intCast k
-    rw [hz]
-    exact isIntegral_intCast z
+private theorem laurentQExpansion_j_mem_coeffSubring :
+    laurentQExpansion 1 j ∈ TauCeti.LaurentSeries.coeffSubring (integralClosure ℤ ℂ).toSubring :=
+  TauCeti.LaurentSeries.mem_coeffSubring.2 fun k ↦ by
+    obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast k
+    rw [hm]
+    exact intCast_mem _ m
 
-/-- Expanding by `X ↦ X ^ d` preserves algebraic integer coefficients. -/
-private theorem expand_mem_integralLaurentSeries {x : LaurentSeries ℂ}
-    (hx : x ∈ integralLaurentSeries) (d : ℕ+) :
-    LaurentSeries.expand ℂ d x ∈ integralLaurentSeries := by
-  refine mem_integralLaurentSeries_iff.2 fun k ↦ ?_
-  by_cases hk : ((d : ℕ) : ℤ) ∣ k
-  · obtain ⟨m, rfl⟩ := hk
-    rw [LaurentSeries.coeff_expand_mul]
-    exact mem_integralLaurentSeries_iff.1 hx m
-  · rw [LaurentSeries.coeff_expand_of_not_dvd _ _ hk]
-    exact isIntegral_zero
-
-/-- Rescaling by a unit of the algebraic integers preserves algebraic integer coefficients. -/
-private theorem rescale_mem_integralLaurentSeries {x : LaurentSeries ℂ}
-    (hx : x ∈ integralLaurentSeries) (u : (integralClosure ℤ ℂ)ˣ) :
-    LaurentSeries.rescale (Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u) x ∈
-      integralLaurentSeries := by
-  refine mem_integralLaurentSeries_iff.2 fun k ↦ ?_
-  rw [LaurentSeries.coeff_rescale, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-  exact (integralClosure.isIntegral _).algebraMap.mul (mem_integralLaurentSeries_iff.1 hx k)
+/-- A unit of the algebraic integers and its inverse are algebraic integers in `ℂ`, as needed to
+rescale Laurent series with algebraic integer coefficients
+(`TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff`). -/
+private theorem units_map_mem_toSubring (u : (integralClosure ℤ ℂ)ˣ) :
+    ((Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u : ℂˣ) : ℂ) ∈
+        (integralClosure ℤ ℂ).toSubring ∧
+      (((Units.map (algebraMap (integralClosure ℤ ℂ) ℂ) u)⁻¹ : ℂˣ) : ℂ) ∈
+        (integralClosure ℤ ℂ).toSubring := by
+  simp only [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.algebraMap_def,
+    Algebra.algebraMap_self_apply]
+  exact ⟨SetLike.coe_mem _, SetLike.coe_mem _⟩
 
 /-! ### The modular invariant along a cyclic isogeny -/
 
@@ -130,20 +108,6 @@ private noncomputable abbrev repsTwist (A : FixedDetMatrix (Fin 2) ℤ n) : ℂ�
 
 private theorem natCast_pos : (0 : ℤ) < n := by exact_mod_cast NeZero.pos n
 
-/-- The function `τ ↦ j ((a τ + b) / d)` has a meromorphic cusp function at period `n`. -/
-private theorem meromorphicAt_cuspFunction_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) :
-    MeromorphicAt (cuspFunction n fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) 0 :=
-  meromorphicAt_cuspFunction_comp_toGLReal_smul natCast_pos hA
-    periodic_j_comp_ofComplex meromorphicAt_cuspFunction_j
-
-/-- The Laurent expansion of `τ ↦ j ((a τ + b) / d)` at period `n`. -/
-private theorem laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) :
-    laurentQExpansion n (fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) =
-      LaurentSeries.expand ℂ (repsExponent A)
-        (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) :=
-  laurentQExpansion_comp_toGLReal_smul natCast_pos hA
-    periodic_j_comp_ofComplex meromorphicAt_cuspFunction_j
-
 /-- The entry `d` of a representative `(a b; 0 d)` is positive. -/
 private theorem toNat_val_one_one_pos (hA : A ∈ reps (n : ℤ)) : 0 < (A.val 1 1).toNat := by
   have := pos_val_one_one_of_mem_reps natCast_pos hA
@@ -152,15 +116,12 @@ private theorem toNat_val_one_one_pos (hA : A ∈ reps (n : ℤ)) : 0 < (A.val 1
 /-- The twist `exp (2 π i b / d)` of a representative `(a b; 0 d)` is a `d`-th root of unity. -/
 private theorem repsTwist_pow (hA : A ∈ reps (n : ℤ)) :
     (repsTwist A : ℂ) ^ (A.val 1 1).toNat = 1 := by
-  have hd : (0 : ℤ) < A.val 1 1 := pos_val_one_one_of_mem_reps natCast_pos hA
-  have hd' : ((A.val 1 1 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hd.ne'
-  rw [Units.val_mk0, Function.Periodic.qParam, ← Complex.exp_natCast_mul,
-    ← Complex.exp_int_mul_two_pi_mul_I (A.val 0 1)]
-  congr 1
-  rw [show (((A.val 1 1).toNat : ℕ) : ℂ) = ((A.val 1 1 : ℝ) : ℂ) by
-    rw [Complex.ofReal_intCast, ← Int.cast_natCast, Int.toNat_of_nonneg hd.le]]
-  push_cast at hd' ⊢
-  field_simp
+  have hd := pos_val_one_one_of_mem_reps natCast_pos hA
+  have hd' : (A.val 1 1).toNat = (A.val 1 1).natAbs := by omega
+  have had := (natAbs_apply_zero_zero_mul_natAbs_apply_one_one hA.1).trans (Int.natAbs_natCast n)
+  rw [Units.val_mk0, qParam_one_div_eq_exp_pow_of_mem_reps hA, hd', ← pow_mul,
+    Nat.mul_right_comm, had, pow_mul, (Complex.isPrimitiveRoot_exp n (NeZero.ne n)).pow_eq_one,
+    one_pow]
 
 /-- The twist `exp (2 π i b / d)` of a representative `(a b; 0 d)`, a root of unity, as a unit
 of the algebraic integers. -/
@@ -179,9 +140,14 @@ coefficients**: they are integers times roots of unity. -/
 theorem isIntegral_coeff_laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) (k : ℤ) :
     IsIntegral ℤ
       ((laurentQExpansion n fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)).coeff k) := by
-  rw [laurentQExpansion_j_toGLReal_smul hA, ← map_repsTwistUnit hA]
-  exact mem_integralLaurentSeries_iff.1 (expand_mem_integralLaurentSeries
-    (rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries _) _) k
+  rw [laurentQExpansion_j_toGLReal_smul hA]
+  have h := (TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff
+    (units_map_mem_toSubring (repsTwistUnit hA)).1 (units_map_mem_toSubring _).2).2
+    laurentQExpansion_j_mem_coeffSubring
+  rw [map_repsTwistUnit hA] at h
+  exact (mem_integralClosure_iff ℤ ℂ).1 (Subalgebra.mem_toSubring.1
+    (TauCeti.LaurentSeries.mem_coeffSubring.1
+      ((TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _).2 h) k))
 
 end Reps
 
@@ -220,8 +186,7 @@ private theorem laurentQExpansion_sub_j_toGLReal_smul
       LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j) -
         LaurentSeries.expand ℂ (repsExponent A)
           (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) := by
-  rw [← laurentQExpansion_j_nat,
-    ← laurentQExpansion_j_toGLReal_smul hA]
+  rw [← laurentQExpansion_j_nat, ← laurentQExpansion_j_toGLReal_smul hA]
   exact laurentQExpansion_sub meromorphicAt_cuspFunction_j_nat
     (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
 
@@ -251,15 +216,17 @@ coefficients: it is the product over the cyclic `n`-isogenies `A` of the expansi
 `j(τ) - j(A τ)`, which have algebraic integer coefficients. -/
 private theorem laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_mem :
     laurentQExpansion n (fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)) ∈
-      integralLaurentSeries := by
+      TauCeti.LaurentSeries.coeffSubring (integralClosure ℤ ℂ).toSubring := by
   rw [eval_cyclicIsogenyPolynomial_j_eq_prod, laurentQExpansion_prod fun A hA ↦
     meromorphicAt_cuspFunction_sub_j_toGLReal_smul ((mem_primitiveReps.1 hA).1)]
   refine prod_mem fun A hA ↦ ?_
   have hA' := (mem_primitiveReps.1 hA).1
   rw [laurentQExpansion_sub_j_toGLReal_smul hA', ← map_repsTwistUnit hA']
-  exact sub_mem (expand_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries _)
-    (expand_mem_integralLaurentSeries
-      (rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries _) _)
+  exact sub_mem
+    (TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _ |>.2 laurentQExpansion_j_mem_coeffSubring)
+    (TauCeti.LaurentSeries.expand_mem_coeffSubring_iff _ |>.2
+      (TauCeti.LaurentSeries.rescale_mem_coeffSubring_iff (units_map_mem_toSubring _).1
+        (units_map_mem_toSubring _).2 |>.2 laurentQExpansion_j_mem_coeffSubring))
 
 /-- `Φ_n(j(τ), j(τ))` is `1`-periodic, read on `ℂ` through `ofComplex`. -/
 private theorem periodic_eval_cyclicIsogenyPolynomial_j :
@@ -295,10 +262,11 @@ theorem exists_aeval_j_eq_eval_cyclicIsogenyPolynomial :
   refine exists_aeval_j_eq mdifferentiable_eval_cyclicIsogenyPolynomial_j
     eval_cyclicIsogenyPolynomial_j_smul meromorphicAt_cuspFunction_eval_cyclicIsogenyPolynomial_j
     fun m _ ↦ ?_
-  have hm := mem_integralLaurentSeries_iff.1
-    (laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_mem (n := n)) ((nPNat n : ℕ) * m)
-  rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j, LaurentSeries.coeff_expand_mul] at hm
-  exact ⟨⟨_, hm⟩, rfl⟩
+  have hm := laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j_mem (n := n)
+  rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j,
+    TauCeti.LaurentSeries.expand_mem_coeffSubring_iff] at hm
+  rw [Subalgebra.range_algebraMap]
+  exact TauCeti.LaurentSeries.mem_coeffSubring.1 hm m
 
 /-! ### The leading coefficient for a nonsquare `n` -/
 

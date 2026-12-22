@@ -31,7 +31,9 @@ sets, remains a colimit after extension to `ℤ`.
 ## Main definitions
 
 * `HomologicalComplex.mapExtendIso`: the isomorphism
-  `F(K.extend e) ≅ (F K).extend e` of complexes of shape `c'`.
+  `F(K.extend e) ≅ (F K).extend e` of complexes of shape `c'`, natural in `K`
+  (`HomologicalComplex.mapExtendIso_hom_naturality`), with components given by
+  `HomologicalComplex.mapExtendIso_hom_f` and `HomologicalComplex.mapExtendIso_inv_f`.
 
 ## Main results
 
@@ -101,6 +103,34 @@ lemma mapExtendIso_hom_f {j : ι} {j' : ι'} (h : e.f j = j') :
         (((F.mapHomologicalComplex c).obj K).extendXIso e h).inv := by
   subst h
   exact extend.mapXIso_hom_of_eq_some F K (e.r_f j)
+
+/-- In a degree `e.f j`, the component of the inverse of `mapExtendIso` is the identity of
+`F (K.X j)`, up to the identifications `HomologicalComplex.extendXIso` of the terms of both
+extensions. -/
+lemma mapExtendIso_inv_f {j : ι} {j' : ι'} (h : e.f j = j') :
+    (mapExtendIso F K e).inv.f j' =
+      (((F.mapHomologicalComplex c).obj K).extendXIso e h).hom ≫
+        F.map (K.extendXIso e h).inv := by
+  rw [← cancel_epi ((mapExtendIso F K e).hom.f j'), ← comp_f, Iso.hom_inv_id, id_f,
+    mapExtendIso_hom_f F K e h]
+  simp [← F.map_comp]
+
+variable {K} {L : HomologicalComplex C c}
+
+/-- The isomorphism `mapExtendIso` is natural in the complex: for a chain map `φ : K ⟶ L`, applying
+`F` to the extension of `φ` corresponds to extending the image of `φ` under `F`. -/
+@[reassoc]
+lemma mapExtendIso_hom_naturality (φ : K ⟶ L) :
+    (F.mapHomologicalComplex c').map (extendMap φ e) ≫ (mapExtendIso F L e).hom =
+      (mapExtendIso F K e).hom ≫ extendMap ((F.mapHomologicalComplex c).map φ) e := by
+  ext i'
+  by_cases hi' : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := hi'
+    simp only [comp_f, Functor.mapHomologicalComplex_map_f, extendMap_f _ e hi,
+      mapExtendIso_hom_f F _ e hi, Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc,
+      Iso.inv_hom_id_assoc]
+  · exact (((F.mapHomologicalComplex c).obj L).isZero_extend_X e i'
+      fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
 
 end HomologicalComplex
 

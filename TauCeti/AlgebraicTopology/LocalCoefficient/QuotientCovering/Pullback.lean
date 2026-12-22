@@ -56,6 +56,9 @@ For general `ξ : A ⟶ Rep.res φ D`, the morphism `associatedLocalSystemMapOve
 * `IsQuotientCoveringMap.associatedLocalSystemMapOver_id`,
   `IsQuotientCoveringMap.associatedLocalSystemMapOver_comp`: identity and composition laws for
   maps of quotient covers.
+* `IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso`: along a map of
+  quotient covers of the same base over its identity, the change of coefficients commutes with
+  identifications of associated local systems with local systems on the base.
 
 ## References
 
@@ -520,6 +523,35 @@ theorem associatedLocalSystemBaseChangeIso_hom_comp
     (𝟙 (Rep.res (φ'.comp φ) V)) (𝟙 (Rep.res φ' V))
   rw [(Rep.resFunctor φ).map_id, Category.id_comp] at h
   exact h
+
+/-- Along an equivariant map `f` of quotient covers of the same base `B` lying over its identity,
+the change of coefficients `f^*` on associated local systems commutes with identifications `σ`,
+`σ'` of the local systems of a representation `D` with local systems `L`, `L'` on `B`, once these
+are compared by an isomorphism `s : L ≅ L'` compatible with `f^*`, and with any isomorphism
+`β : A ≅ D` of representations. -/
+@[reassoc]
+theorem associatedLocalSystemMapOver_comp_map_comp_pullbackIdIso
+    {F : TopCat.{u}} {q : F ⟶ B} [MulAction G F] (hG' : IsQuotientCoveringMap q G)
+    (f : E ⟶ F) (hf : ∀ g e, f (g • e) = g • f e) (hb : p ≫ 𝟙 B = f ≫ q)
+    {A D : Rep.{u} k G} (β : A ≅ D) {L L' : LocalCoefficientSystem.{u, u, u} k B}
+    (σ : hG'.associatedLocalSystem k D ≅ L) (σ' : hG.associatedLocalSystem k D ≅ L') (s : L ≅ L')
+    (h : (hG.associatedLocalSystemBaseChangeIso k hG' f (φ := MonoidHom.id G) hf (𝟙 B) hb D).hom ≫
+      (LocalCoefficientSystem.pullback (ContinuousMap.id B)).map σ.hom ≫
+      (LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).hom.app L ≫ s.hom = σ'.hom) :
+    hG.associatedLocalSystemMapOver k hG' f (φ := MonoidHom.id G) hf (𝟙 B) hb
+        (𝟙 (Rep.res (MonoidHom.id G) A)) ≫
+      (LocalCoefficientSystem.pullback (TopCat.Hom.hom (𝟙 B))).map
+        (((hG'.associatedLocalSystemFunctor k).mapIso β) ≪≫ σ).hom ≫
+      (LocalCoefficientSystem.pullbackIdIso.{u, u, u} B).hom.app L =
+    (((hG.associatedLocalSystemFunctor k).mapIso β) ≪≫ σ').hom ≫ s.inv := by
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Functor.map_comp, Category.assoc]
+  rw [associatedLocalSystemMapOver_comp_pullback_map_assoc, Category.id_comp,
+    ← Category.comp_id (Rep.resMap (MonoidHom.id G) β.hom),
+    ← associatedLocalSystemMap_comp_mapOver, ← h, associatedLocalSystemBaseChangeIso_hom]
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, TopCat.hom_id]
+  -- `rfl`: restriction of representations along the identity of `G` is the identity only up to
+  -- unfolding `Rep.res`, which cannot be rewritten inside the morphisms
+  rfl
 
 end Functoriality
 

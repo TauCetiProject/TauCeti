@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.FrobeniusPrimeSet
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
+import TauCeti.NumberTheory.NumberField.Frobenius
+import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
+import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 
@@ -43,6 +46,9 @@ completely split primes on the nose, with no finite exceptional set to discard.
 * `NumberField.Chebotarev.ncard_primesOver_eq_finrank_of_mem_frobeniusPrimeSet`: over `ℚ`,
   complete splitting in a subfield `F` of a Galois extension `N` passes from a rational prime `p`
   to every prime of the Frobenius fibre of a Frobenius element of `N` above `p`.
+* `NumberField.Chebotarev.inertia_eq_bot_and_exists_isArithFrobAt_of_mem_frobeniusPrimeSet`: in
+  that situation, the Frobenius elements of a Galois extension `E / F` inside `N` at the primes
+  above the new prime are Frobenius elements at primes above `p`.
 
 ## References
 
@@ -148,6 +154,86 @@ theorem ncard_primesOver_eq_finrank_of_mem_frobeniusPrimeSet {F N : Type*} [Fiel
   obtain ⟨γ, hγ⟩ := exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk hv Q
   rw [← zpowers_eq_stabilizer_of_isArithFrobAt Q hγ, Subgroup.zpowers_le]
   exact hfix (γ • Q₀) ⟨inferInstance, inferInstance⟩ (hσ.conj γ).mem_stabilizer
+
+open scoped Pointwise in
+/-- **Frobenius elements along a Frobenius fibre above a completely split prime.** Let `N / ℚ` be
+a finite Galois extension containing a Galois extension `E / F` of number fields, let `σ` be an
+arithmetic Frobenius element at a prime `Q₀` of `𝓞 N` above a rational prime `p` that splits
+completely in `F`, and let `v` be a prime in the Frobenius fibre of `σ`. At every prime `Q` of
+`𝓞 E` above `v` the inertia group of `E / F` is trivial, and every arithmetic Frobenius element of
+`Gal(E/F)` at `Q` is an arithmetic Frobenius element at a prime of `𝓞 E` above `p`, namely the
+prime below a conjugate of `Q₀`. Local conditions on Frobenius elements above `p` thus pass to
+every prime of the Frobenius fibre. -/
+theorem inertia_eq_bot_and_exists_isArithFrobAt_of_mem_frobeniusPrimeSet {F E N : Type*}
+    [Field F] [NumberField F] [Field E] [Algebra F E] [IsGalois F E] [Field N] [NumberField N]
+    [IsGalois ℚ N] [Algebra F N] [Algebra E N] [IsScalarTower F E N] (p : ℕ) [Fact p.Prime]
+    (hp : ((span {(p : ℤ)}).primesOver (𝓞 F)).ncard = Module.finrank ℚ F)
+    (Q₀ : Ideal (𝓞 N)) [Q₀.IsPrime] [Q₀.LiesOver (span {(p : ℤ)})] {σ : N ≃ₐ[ℚ] N}
+    (hσ : IsArithFrobAt ℤ σ Q₀) {v : HeightOneSpectrum (𝓞 ℚ)}
+    (hv : v ∈ frobeniusPrimeSet ℚ N (ConjClasses.mk σ)) (Q : Ideal (𝓞 E))
+    [Q.IsPrime] [Q.LiesOver (span {((absNorm v.asIdeal : ℕ) : ℤ)})] {τ : E ≃ₐ[F] E}
+    (hτ : IsArithFrobAt (𝓞 F) τ Q) :
+    Q.inertia (E ≃ₐ[F] E) = ⊥ ∧
+      ∃ γ : N ≃ₐ[ℚ] N, IsArithFrobAt (𝓞 F) τ ((γ • Q₀).under (𝓞 E)) := by
+  have : NumberField E := NumberField.of_tower F N E
+  have hsplit := ncard_primesOver_eq_finrank_of_mem_frobeniusPrimeSet p hp Q₀ hσ hv
+  have hv' := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
+  have : Fact (absNorm v.asIdeal).Prime := ⟨hv'⟩
+  have : IsGalois F N := IsGalois.tower_top_of_isGalois ℚ F N
+  obtain ⟨𝔔, h𝔔⟩ : (Q.primesOver (𝓞 N)).Nonempty := Set.nonempty_coe_sort.mp inferInstance
+  have := h𝔔.1
+  have := h𝔔.2
+  have : 𝔔.LiesOver (span {((absNorm v.asIdeal : ℕ) : ℤ)}) := LiesOver.trans 𝔔 Q _
+  have := Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v 𝔔
+  have hur := isUnramifiedAt_of_mem_frobeniusPrimeSet hv 𝔔
+  obtain ⟨γ, hγ⟩ := exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk hv 𝔔
+  -- A Frobenius element `ψ` of `N / F` at `𝔔` is the conjugate `γ σ γ⁻¹`: residue degree one
+  -- makes it a Frobenius over `ℤ`, and `𝔔` is unramified.
+  obtain ⟨ψ, hψ⟩ := NumberField.exists_isArithFrobAt F 𝔔
+    (ne_bot_of_liesOver_of_ne_bot (p := span {((absNorm v.asIdeal : ℕ) : ℤ)})
+      (by simpa using hv'.ne_zero) 𝔔)
+  have hψℤ := isArithFrobAt_int_of_absNorm_eq (𝔔.under (𝓞 F))
+    (absNorm_eq_of_ncard_primesOver_eq_finrank _ hsplit) 𝔔 hψ
+  have heq : ψ.restrictScalars ℚ = γ * σ * γ⁻¹ := by
+    have := hψℤ.mul_inv_mem_inertia ((isArithFrobAt_ringOfIntegers_rat_iff _ 𝔔).mp hγ)
+    rwa [(isUnramifiedAt_iff_inertia_eq_bot (K := ℚ) 𝔔).mp hur, Subgroup.mem_bot,
+      mul_inv_eq_one] at this
+  -- Read over `F`, `ψ` is a Frobenius element at `γ • Q₀`, a prime above `p`.
+  have hψF : IsArithFrobAt (𝓞 F) ψ (γ • Q₀) :=
+    isArithFrobAt_of_isArithFrobAt_int_of_absNorm_eq ((γ • Q₀).under (𝓞 F))
+      (absNorm_eq_of_ncard_primesOver_eq_finrank _ hp) (γ • Q₀) (heq ▸ hσ.conj γ)
+  -- `Q` is unramified over `F`, so `τ` is the restriction of `ψ` and inertia is trivial.
+  have : Algebra.IsUnramifiedAt (𝓞 F) 𝔔 := Algebra.IsUnramifiedAt.of_restrictScalars (𝓞 ℚ) 𝔔
+  have : Algebra.IsUnramifiedAt (𝓞 F) Q := Algebra.IsUnramifiedAt.of_liesOver (𝓞 F) Q 𝔔
+  have hbot := (isUnramifiedAt_iff_inertia_eq_bot (K := F) Q).mp inferInstance
+  have hres : IsArithFrobAt (𝓞 F) (ψ.restrictNormal E) Q := by
+    rw [𝔔.over_def Q]
+    exact hψ.restrictNormal
+  have hτψ : τ = ψ.restrictNormal E := by
+    have := hτ.mul_inv_mem_inertia hres
+    rwa [hbot, Subgroup.mem_bot, mul_inv_eq_one] at this
+  exact ⟨hbot, γ, hτψ ▸ hψF.restrictNormal⟩
+
+/-- A prime in a Frobenius fibre splits completely in an intermediate field exactly when
+every member of its Frobenius class fixes that field pointwise. -/
+theorem ncard_primesOver_eq_finrank_iff_carrier_subset_fixingSubgroup_of_mem_frobeniusPrimeSet
+    {E : IntermediateField K L} {v : HeightOneSpectrum (𝓞 K)} {C : ConjClasses (L ≃ₐ[K] L)}
+    (hv : v ∈ frobeniusPrimeSet K L C) :
+    (v.asIdeal.primesOver (𝓞 E)).ncard = Module.finrank K E ↔ C.carrier ⊆ E.fixingSubgroup := by
+  rw [Ideal.ncard_primesOver_eq_finrank_iff_forall_stabilizer_le]
+  constructor
+  · intro h σ hσ
+    obtain ⟨Q, hQ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk
+      ((ConjClasses.mem_carrier_iff_mk_eq.mp hσ).symm ▸ hv)
+    exact h Q.val Q.property hQ.mem_stabilizer
+  · obtain ⟨σ, rfl⟩ := ConjClasses.mk_surjective C
+    intro h Q hQ
+    have := hQ.1
+    have := hQ.2
+    have := isUnramifiedAt_of_mem_frobeniusPrimeSet hv Q
+    obtain ⟨γ, hγ⟩ := exists_isArithFrobAt_conj_of_mem_frobeniusPrimeSet_mk hv Q
+    rw [← Ideal.zpowers_eq_stabilizer_of_isArithFrobAt Q hγ, Subgroup.zpowers_le]
+    exact h (isConj_iff.mpr ⟨γ, rfl⟩)
 
 end Chebotarev
 

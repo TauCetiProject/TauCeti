@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.InternalHom.Quasicoherent
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
@@ -27,7 +27,8 @@ the ideal sheaf of an effective Cartier divisor the multiplication is an isomorp
 
 For a finite locally free module sheaf `M`, a section of `M` lifting through `M ⊗ I` has its
 corresponding dual functional's image ideal contained in `I`. If the support of `I` meets the
-nonvanishing locus of that functional, `M ⊗ I → M` is not surjective on global sections.
+nonvanishing locus of that functional, the inclusion `M ⊗ I ⟶ M`
+(`Scheme.IdealSheafData.tensorSheafι`) is not surjective on global sections.
 
 ## Main declarations
 
@@ -44,6 +45,8 @@ nonvanishing locus of that functional, `M ⊗ I → M` is not surjective on glob
   (`Scheme.IdealSheafData.isLocallySurjective_tensorPresheafHom`);
 * `Scheme.IdealSheafData.sheafιUnit`: the inclusion `I ⟶ 𝒪_X` read as a morphism to the monoidal
   unit of `X.Modules`, with its transport rule `Scheme.IdealSheafData.eqToHom_sheafιUnit`;
+* `Scheme.IdealSheafData.tensorSheafι`: the inclusion `E ⊗ I ⟶ E` of the tensor product of a
+  sheaf of modules `E` with `I`;
 * `Scheme.Modules.imageIdealSheaf_le_of_tensorLift`: a tensor lift places the functional's
   image ideal in the given ideal sheaf;
 * `Scheme.Modules.not_surjective_app_tensorIdeal`: an ideal meeting the nonvanishing locus of
@@ -83,6 +86,11 @@ theorem mul_mem_sections_mul {I J : X.IdealSheafData} {U : X.Opens} {s t : Γ(X,
   exact Ideal.mul_mem_mul hsW htW
 
 variable (I J : X.IdealSheafData) (U : X.Opens)
+
+/-- The product of the ideals of sections is contained in the sections of the product ideal
+sheaf. -/
+lemma sections_mul_sections_le : I.sections U * J.sections U ≤ (I * J).sections U :=
+  Ideal.mul_le.mpr fun _ hs _ ht ↦ mul_mem_sections_mul hs ht
 
 /-- Multiplication of local functions, as a map from sections of `I` and `J` to sections of
 `I * J`. -/
@@ -177,23 +185,26 @@ of `I * J` form the ideal `I(V) J(V)`, the range of multiplication `I(V) ⊗ J(V
 private lemma tensorPresheafHom_app_surjective {V : X.Opens} (hV : IsAffineOpen V) :
     Function.Surjective ((tensorPresheafHom I J).app (op V)) := by
   -- The inclusion `K ⟶ 𝒪_X` identifies the sections of `K` over `V` with the ideal `K(V)`.
-  let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) :=
-    { toFun := Scheme.Modules.Hom.app K.sheafι V, map_add' := map_add _,
-      map_smul' := Scheme.Modules.Hom.app_smul K.sheafι }
+  let ι (K : X.IdealSheafData) : Γ(K.sheaf, V) →ₗ[Γ(X, V)] Γ(X, V) := K.sheafι.appₗ V
+  have hι (K : X.IdealSheafData) : ⇑(ι K) = ⇑(K.sheafι.app V) := Modules.Hom.coe_appₗ _ _
   let e (K : X.IdealSheafData) : Γ(K.sheaf, V) ≃ₗ[Γ(X, V)] K.ideal ⟨V, hV⟩ :=
-    (LinearEquiv.ofInjective (ι K) (K.sheafι_app_injective V)).trans
-      (LinearEquiv.ofEq _ _ (SetLike.coe_injective
-        ((K.range_sheafι_app V).trans (by rw [K.sections_eq_ideal ⟨V, hV⟩]; rfl))))
+    (K.sheafSectionsEquiv V).trans (LinearEquiv.ofEq _ _ (K.sections_eq_ideal ⟨V, hV⟩))
+  have he (K : X.IdealSheafData) (s : Γ(K.sheaf, V)) :
+      (e K s : Γ(X, V)) = Scheme.Modules.Hom.app K.sheafι V s :=
+    (LinearEquiv.coe_ofEq_apply (K.sections_eq_ideal ⟨V, hV⟩) (K.sheafSectionsEquiv V s)).trans
+      (coe_sheafSectionsEquiv_apply K V s)
   -- Under these identifications, multiplication of sections is `Submodule.mulMap`.
   have h : ι (I * J) ∘ₗ ((tensorPresheafHom I J).app (op V)).hom =
       Submodule.mulMap _ _ ∘ₗ (TensorProduct.congr (e I) (e J)).toLinearMap :=
-    TensorProduct.ext' fun s t ↦ sheafι_app_sectionsMul I J V s t
+    TensorProduct.ext' fun s t ↦ (congrFun (hι (I * J)) _).trans <|
+      (sheafι_app_sectionsMul I J V s t).trans (congrArg₂ (· * ·) (he I s).symm (he J t).symm)
   intro z
   have hz := (I * J).sheafι_app_mem V z
   rw [(I * J).sections_eq_ideal ⟨V, hV⟩, ideal_mul, Pi.mul_apply, ← Submodule.mulMap_range] at hz
   obtain ⟨w, hw⟩ := hz
   refine ⟨(TensorProduct.congr (e I) (e J)).symm w, (I * J).sheafι_app_injective V ?_⟩
-  exact (LinearMap.congr_fun h _).trans ((congrArg _ (LinearEquiv.apply_symm_apply _ _)).trans hw)
+  rw [← hw, ← hι (I * J)]
+  exact (LinearMap.congr_fun h _).trans (congrArg _ (LinearEquiv.apply_symm_apply _ _))
 
 /-- **Multiplication of ideal sheaves is locally surjective**, being surjective on sections over
 affine opens. -/
@@ -323,6 +334,16 @@ lemma eqToHom_sheafιUnit {J K : X.IdealSheafData} (h : J = K) :
   subst h
   exact Category.id_comp _
 
+/-- The inclusion `E ⊗ I ⟶ E ⊗ 𝒪_X ≅ E` of the tensor product of a sheaf of modules `E` with the
+ideal sheaf `I`. -/
+def tensorSheafι (I : X.IdealSheafData) (E : X.Modules) : E ⊗ I.sheaf ⟶ E :=
+  E ◁ I.sheafι ≫ (ρ_ E).hom
+
+/-- The inclusion `E ⊗ I ⟶ E` is `E ◁ I.sheafι` followed by the right unitor. -/
+theorem tensorSheafι_def (I : X.IdealSheafData) (E : X.Modules) :
+    I.tensorSheafι E = E ◁ I.sheafι ≫ (ρ_ E).hom :=
+  (rfl)
+
 end SheafιUnit
 
 end
@@ -344,7 +365,7 @@ theorem imageIdealSheaf_le_of_tensorLift (M : X.Modules)
     (I : X.IdealSheafData)
     (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules)
     (t : 𝟙_ X.Modules ⟶ M ⊗ I.sheaf)
-    (ht : t ≫ M ◁ I.sheafι ≫ (ρ_ M).hom = dualHomUnitEquiv M φ) :
+    (ht : t ≫ I.tensorSheafι M = dualHomUnitEquiv M φ) :
     φ.imageIdealSheaf ≤ I := by
   let D := (ihom M).obj (𝟙_ X.Modules)
   let : ExactPairing D M := exactPairingOfIsIsoDualTensorIhom
@@ -374,15 +395,9 @@ theorem not_surjective_app_tensorIdeal (M : X.Modules)
     [M.IsLocallyFree] [M.IsFiniteType]
     (I : X.IdealSheafData) (φ : (ihom M).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules)
     (x : X) (hxI : x ∈ I.support) (hxφ : x ∉ φ.imageIdealSheaf.support) :
-    ¬Function.Surjective ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤) := by
+    ¬Function.Surjective ((I.tensorSheafι M).app ⊤) := by
   intro hsurj
-  obtain ⟨s, hs⟩ := hsurj (M.unitHomEquivTop (dualHomUnitEquiv M φ))
-  let t : 𝟙_ X.Modules ⟶ M ⊗ I.sheaf := (M ⊗ I.sheaf).unitHomEquivTop.symm s
-  have ht : t ≫ M ◁ I.sheafι ≫ (ρ_ M).hom = dualHomUnitEquiv M φ := by
-    apply M.unitHomEquivTop.injective
-    exact (unitHomEquivTop_comp (M ⊗ I.sheaf) t (M ◁ I.sheafι ≫ (ρ_ M).hom)).trans
-      ((congrArg ((M ◁ I.sheafι ≫ (ρ_ M).hom).app ⊤)
-        ((M ⊗ I.sheaf).unitHomEquivTop.apply_symm_apply s)).trans hs)
+  obtain ⟨t, ht⟩ := exists_unitHom_comp_eq_of_surjective_app_top hsurj (dualHomUnitEquiv M φ)
   exact hxφ (IdealSheafData.support_antitone
     (imageIdealSheaf_le_of_tensorLift M I φ t ht) hxI)
 

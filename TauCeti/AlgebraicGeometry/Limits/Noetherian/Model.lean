@@ -40,7 +40,7 @@ theorem Scheme.Hom.exists_isPullback_over_noetherian_of_isAffine
   let := hI
   let := hcof
   have (i : I) : IsAffine (D.obj i) := (hstage i).1
-  have (i : I) : IsNoetherian (D.obj i) := (hstage i).2
+  have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
   obtain ⟨i, X₀, haff, f₀, hfp, a, hsquare⟩ :=
     CategoryTheory.Functor.exists_isPullback_of_locallyOfFinitePresentation_of_isAffine D _ hc f
   have := haff
@@ -63,9 +63,9 @@ theorem Scheme.Hom.exists_isPullback_over_noetherian_of_finitePresentation
   let := hcof
   let := htrans
   have (i : I) : IsAffine (D.obj i) := (hstage i).1
-  have (i : I) : IsNoetherian (D.obj i) := (hstage i).2
+  have (i : I) : IsNoetherian (D.obj i) := (hstage i).2.1
   obtain ⟨baseStage⟩ : Nonempty I := IsCofiltered.nonempty
-  obtain ⟨i, X₀, f₀, hfp, hqc, hqs, a, hsquare⟩ :=
+  obtain ⟨i, _, X₀, f₀, hfp, hqc, hqs, a, hsquare⟩ :=
     CategoryTheory.Limits.IsLimit.exists_isPullback_of_finitePresentation hc baseStage f
   have := hfp
   have := hqc

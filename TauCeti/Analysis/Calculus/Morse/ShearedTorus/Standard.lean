@@ -401,14 +401,14 @@ theorem shearedTorusMaxCoord_eq_exp_mul_of_hasDerivAt
     (hγ : ∀ t, HasDerivAt γ (shearedTorusField shearedTorusCoeff a (γ t)) t) {t : ℝ}
     (hθ : ∀ s ∈ uIcc 0 t, 9 / 10 ≤ cos (γ s).1) :
     shearedTorusMaxCoord (γ t).1 = exp (2 * t) * shearedTorusMaxCoord (γ 0).1 := by
-  have h := eq_exp_smul_of_hasDerivAt_smul (v := fun s ↦ shearedTorusMaxCoord (γ s).1) (c := 2)
-    (s := 0) (t := t) fun s hs ↦ by
+  have h := eq_exp_smul_of_hasDerivWithinAt_smul (v := fun s ↦ shearedTorusMaxCoord (γ s).1)
+    (c := 2) (s := 0) (t := t) fun s hs ↦ by
     have hd := (hasDerivAt_shearedTorusMaxCoord (γ s).1).comp s
       (hasDerivAt_fst_of_hasDerivAt_shearedTorusField hγ s)
-    exact hd.congr_deriv (by
-      rw [smul_eq_mul]
-      simpa only [shearedTorusField_apply] using
-        mul_shearedTorusField_fst_of_le_cos (a := a) (hθ s hs) (γ s) rfl)
+    refine (hd.congr_deriv ?_).hasDerivWithinAt
+    rw [smul_eq_mul]
+    simpa only [shearedTorusField_apply] using
+      mul_shearedTorusField_fst_of_le_cos (a := a) (hθ s hs) (γ s) rfl
   rwa [sub_zero, smul_eq_mul] at h
 
 /-- **The linear flow near the minimum circle.** If an integral curve of the negative gradient
@@ -418,14 +418,14 @@ theorem shearedTorusMinCoord_eq_exp_neg_mul_of_hasDerivAt
     (hγ : ∀ t, HasDerivAt γ (shearedTorusField shearedTorusCoeff a (γ t)) t) {t : ℝ}
     (hθ : ∀ s ∈ uIcc 0 t, cos (γ s).1 ≤ -(9 / 10)) :
     shearedTorusMinCoord (γ t).1 = exp (-2 * t) * shearedTorusMinCoord (γ 0).1 := by
-  have h := eq_exp_smul_of_hasDerivAt_smul (v := fun s ↦ shearedTorusMinCoord (γ s).1) (c := -2)
-    (s := 0) (t := t) fun s hs ↦ by
+  have h := eq_exp_smul_of_hasDerivWithinAt_smul (v := fun s ↦ shearedTorusMinCoord (γ s).1)
+    (c := -2) (s := 0) (t := t) fun s hs ↦ by
     have hd := (hasDerivAt_shearedTorusMinCoord (γ s).1).comp s
       (hasDerivAt_fst_of_hasDerivAt_shearedTorusField hγ s)
-    exact hd.congr_deriv (by
-      rw [smul_eq_mul, neg_mul (2 : ℝ)]
-      simpa only [shearedTorusField_apply] using
-        mul_shearedTorusField_fst_of_cos_le (a := a) (hθ s hs) (γ s) rfl)
+    refine (hd.congr_deriv ?_).hasDerivWithinAt
+    rw [smul_eq_mul, neg_mul (2 : ℝ)]
+    simpa only [shearedTorusField_apply] using
+      mul_shearedTorusField_fst_of_cos_le (a := a) (hθ s hs) (γ s) rfl
   rwa [sub_zero, smul_eq_mul] at h
 
 /-! ### The endpoint maps of the two families of trajectories -/

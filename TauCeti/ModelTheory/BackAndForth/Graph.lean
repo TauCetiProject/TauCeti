@@ -12,10 +12,12 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 /-!
 # Simple graphs as relational structures
 
-A simple graph `G` is a structure in the language of graphs through Mathlib's `G.structure`.
-A graph isomorphism is then an isomorphism of these structures, and two tuples of vertices have
-the same atomic type exactly when they have the same pattern of equalities and the same pattern
-of adjacencies. These two facts reduce back-and-forth computations on concrete graphs to
+A simple graph `G` is a structure in the language of graphs through Mathlib's `G.structure`; the
+language has a single relation symbol (`FirstOrder.Language.finite_sigma_relations_graph`).
+A graph isomorphism is then an isomorphism of these structures, two graphs are isomorphic exactly
+when their structures are (`SimpleGraph.nonempty_languageEquiv_iff`), and two tuples of vertices
+have the same atomic type exactly when they have the same pattern of equalities and the same pattern
+of adjacencies. These facts reduce back-and-forth computations on concrete graphs to
 statements about vertices and edges.
 
 An equivalence relation `r` is presented as the graph `SimpleGraph.fromRel r`, and
@@ -31,6 +33,11 @@ universe u u'
 open FirstOrder FirstOrder.Language FirstOrder.Language.Structure
 
 variable {V : Type u} {W : Type u'}
+
+/-- The language of graphs has a single relation symbol, the adjacency symbol. -/
+instance FirstOrder.Language.finite_sigma_relations_graph :
+    Finite (Σ n, Language.graph.Relations n) :=
+  Finite.of_surjective (fun _ : Unit => ⟨2, .adj⟩) fun ⟨_, r⟩ => by cases r; exact ⟨(), rfl⟩
 
 namespace SimpleGraph
 
@@ -49,12 +56,12 @@ def Iso.toLanguageEquiv (e : G ≃g H) :
     map_rel' := fun
       | .adj, _ => e.map_rel_iff }
 
-/-- In the structure of a simple graph, the adjacency symbol holds of a pair exactly when its
-entries are adjacent. -/
+/-- In the structure of a simple graph, the adjacency symbol holds of a pair `xs` exactly when its
+entries `xs 0` and `xs 1` are adjacent. -/
 @[simp]
-theorem relMap_adj (G : SimpleGraph V) (x y : V) :
+theorem relMap_adj (G : SimpleGraph V) (xs : Fin 2 → V) :
     letI := G.structure
-    RelMap Language.adj ![x, y] ↔ G.Adj x y :=
+    RelMap Language.adj xs ↔ G.Adj (xs 0) (xs 1) :=
   Iff.rfl
 
 /-- The isomorphism of structures induced by a graph isomorphism acts as the graph isomorphism. -/
@@ -63,6 +70,17 @@ theorem Iso.toLanguageEquiv_apply (e : G ≃g H) (v : V) :
     letI := G.structure
     letI := H.structure
     e.toLanguageEquiv v = e v := (rfl)
+
+/-- Two simple graphs are isomorphic as structures in the language of graphs exactly when they are
+isomorphic as graphs. -/
+theorem nonempty_languageEquiv_iff :
+    (letI := G.structure; letI := H.structure; Nonempty (V ≃[Language.graph] W)) ↔
+      Nonempty (G ≃g H) :=
+  letI := G.structure
+  letI := H.structure
+  -- In `SimpleGraph.structure` the adjacency symbol on `![a, b]` is interpreted as `Adj a b`.
+  ⟨fun ⟨e⟩ => ⟨⟨e.toEquiv, fun {a b} => e.map_rel Language.adj ![a, b]⟩⟩,
+    fun ⟨e⟩ => ⟨e.toLanguageEquiv⟩⟩
 
 variable (G H) in
 /-- Two tuples of vertices have the same atomic type in the language of graphs exactly when they

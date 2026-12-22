@@ -85,14 +85,6 @@ theorem coefficient_action (M : CovariantMultiplierHom α B) (r : G) (a : A) :
   rw [M.group_mul_coefficient, mul_assoc, ← Submonoid.coe_mul, ← map_mul, mul_inv_cancel, map_one,
     OneMemClass.coe_one, mul_one]
 
-/-- Every unitary multiplier in `M.group` has norm at most `1`, without assuming `B` nontrivial. -/
-theorem norm_group_le_one (M : CovariantMultiplierHom α B) (r : G) :
-    ‖(M.group r : 𝓜(ℂ, B))‖ ≤ 1 := by
-  by_cases h : Nontrivial 𝓜(ℂ, B)
-  · exact (CStarRing.norm_coe_unitary (M.group r)).le
-  · have := not_nontrivial_iff_subsingleton.1 h
-    simp [Subsingleton.elim (M.group r : 𝓜(ℂ, B)) 0]
-
 /-- On a topological group, `r ↦ (M.group r : 𝓜(ℂ, B)).snd b` is norm continuous. -/
 theorem continuous_group_snd [IsTopologicalGroup G] (M : CovariantMultiplierHom α B) (b : B) :
     Continuous fun r => (M.group r : 𝓜(ℂ, B)).snd b := by
@@ -111,7 +103,8 @@ def toCovariantRepresentation (M : CovariantMultiplierHom α B) {H : Type*}
   isUnitary := (ContRepresentation.isUnitary_iff_mem_unitary _).2 fun r =>
     Unitary.map_mem (ρ.multiplierExtension hρ) (M.group r).prop
   continuous_orbit :=
-    ρ.continuous_multiplierExtension_apply hρ M.continuous_group_fst M.norm_group_le_one
+    ρ.continuous_multiplierExtension_apply hρ M.continuous_group_fst
+      fun r ↦ DoubleCentralizer.norm_coe_unitary_le_one (M.group r)
   covariance r a v := by
     have hcov := congr($(congrArg (ρ.multiplierExtension hρ) (M.covariance r a)) v)
     rwa [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp] at hcov
@@ -135,7 +128,8 @@ def map (M : CovariantMultiplierHom α B) {ψ : B →⋆ₙₐ[ℂ] 𝓜(ℂ, C)
   coefficient := (ψ.extendToMultiplier hψ).toNonUnitalStarAlgHom.comp M.coefficient
   group := (Unitary.map (StarMonoidHom.ofClass (ψ.extendToMultiplier hψ))).toMonoidHom.comp M.group
   continuous_group_fst :=
-    ψ.continuous_extendToMultiplier_fst_apply hψ M.continuous_group_fst M.norm_group_le_one
+    ψ.continuous_extendToMultiplier_fst_apply hψ M.continuous_group_fst
+      fun r ↦ DoubleCentralizer.norm_coe_unitary_le_one (M.group r)
   covariance r a := by
     have hcov := congrArg (ψ.extendToMultiplier hψ) (M.covariance r a)
     rwa [map_mul, map_mul] at hcov
@@ -440,7 +434,7 @@ theorem exists_norm_integratedMultiplier_fst_sub_le (r₀ : G) (a : A) (b : B) {
     (continuous_norm.comp (hψ.sub continuous_const)).continuousAt.preimage_mem_nhds
       (ge_mem_nhds (by simpa [ψ] using hε))
   obtain ⟨φ, hφ0, hφU, hφ1⟩ := exists_nonneg_tsupport_subset_integral_eq_one μ hU
-  let f : C_c(G, A) := φ.compLeft (ContinuousLinearMap.toSpanSingleton ℝ a)
+  let f : C_c(G, A) := φ.compLeft (.ofClass (ContinuousLinearMap.toSpanSingleton ℝ a))
   have hf_int : (M.integratedMultiplier μ f).fst b = ∫ r, φ r • ψ r ∂μ := by
     rw [integratedMultiplier_fst_apply]
     refine integral_congr_ae (.of_forall fun r => ?_)

@@ -100,7 +100,7 @@ theorem exists_heisenberg_detect {i j : X} (hij : i ≠ j) :
     (HeisenbergGroup.isProP_padicInt p).of_equiv e.symm
   let m : X → HeisenbergGroup ℤ_[p] := fun k ↦
     if k = i then ⟨1, 0, 0⟩ else if k = j then ⟨0, 1, 0⟩ else 1
-  let f := (ContinuousMonoidHom.toContinuousMonoidHom e).comp (lift hP (e.symm ∘ m))
+  let f := (ContinuousMonoidHom.ofClass e).comp (lift hP (e.symm ∘ m))
   refine ⟨f.toMonoidHom, f.continuous, ?_, ?_, ?_⟩
   · simp [f, lift_of, m]
   · simp [f, lift_of, m, hij.symm]
@@ -362,7 +362,7 @@ private noncomputable def lcsBracketLinear :
     lcsGradedPiece (freeProP p X) 0 →ₗ[ℤ_[p]] lcsGradedPiece (freeProP p X) 0 →ₗ[ℤ_[p]]
       lcsGradedPiece (freeProP p X) 1 :=
   LinearMap.mk₂ ℤ_[p] (fun x y ↦ lcsBracket (freeProP p X) 0 0 x y)
-    (fun x₁ x₂ y ↦ by rw [map_add, AddMonoidHom.add_apply])
+    (fun x₁ x₂ y ↦ by rw [map_add, add_apply])
     (fun u x y ↦ (isProP_freeProP p X).gradedBracket_smul_left u x y)
     (fun x y₁ y₂ ↦ map_add _ y₁ y₂)
     (fun u x y ↦ (isProP_freeProP p X).gradedBracket_smul_right u x y)

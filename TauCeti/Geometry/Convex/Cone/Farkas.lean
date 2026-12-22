@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Farkas certificates for finite systems of linear inequalities and equations
@@ -31,7 +31,9 @@ lemma says that all consequences of the system arise in this way:
   (`Matrix.forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq`), with the homogeneous special
   case `Matrix.forall_dotProduct_nonpos_iff_exists_vecMul_add_vecMul_eq`;
 * the system has no solution exactly when some certificate has `y ᵥ* A + z ᵥ* E = 0` and
-  `y ⬝ᵥ b + z ⬝ᵥ d < 0` (`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff`).
+  `y ⬝ᵥ b + z ⬝ᵥ d < 0` (`Matrix.not_exists_mulVec_le_and_mulVec_eq_iff`); for the standard
+  system `A *ᵥ x = b`, `0 ≤ x` this reads: there is a solution exactly when no `y` has
+  `0 ≤ Aᵀ *ᵥ y` and `b ⬝ᵥ y < 0` (`Matrix.exists_nonneg_mulVec_eq_iff`);
 * an inequality `c ⬝ᵥ x ≤ δ` that no certificate implies is separated from the system by a
   vector `(u, s)` with `0 ≤ s`, even when the system has no solution
   (`Matrix.exists_dual_of_not_exists_vecMul_add_vecMul_eq_and_le`).
@@ -44,9 +46,11 @@ The statements hold over every linearly ordered field, in particular over `ℚ`.
 certificates are finite data, feasibility of a system with coefficients in `K` does not change
 under an order-preserving ring homomorphism `K → L`
 (`Matrix.exists_mulVec_le_and_mulVec_eq_map_iff`): a system with rational data that is solvable
-over `ℝ` has a rational solution. Clearing the denominators of such a solution shows that a system
-with integer data is solvable over `K` exactly when some dilation `A *ᵥ x ≤ N • b`, `E *ᵥ x = N • d`
-with `0 < N` has an integer solution
+over `ℝ` has a rational solution. In the same way, the inequalities that hold on the solution set
+over `K` hold on the solution set over `L` (`Matrix.forall_dotProduct_le_map_iff`), so a rational
+optimum of a linear program with rational data is optimal among the real points. Clearing the
+denominators of a rational solution shows that a system with integer data is solvable over `K`
+exactly when some dilation `A *ᵥ x ≤ N • b`, `E *ᵥ x = N • d` with `0 < N` has an integer solution
 (`Matrix.exists_mulVec_le_and_mulVec_eq_intCast_iff_exists_nsmul`).
 
 Systems `A *ᵥ x ≤ b` without equality rows are the case `E := (0 : Matrix (Fin 0) ι K)`,
@@ -65,6 +69,10 @@ violates `c ⬝ᵥ x ≤ δ`. No topology or separation theorem is used.
 * J. Farkas, *Theorie der einfachen Ungleichungen*, J. Reine Angew. Math. **124** (1902), 1–27.
 * A. Schrijver, *Theory of Linear and Integer Programming*, Wiley, 1986, §7.3, Corollaries 7.1e
   and 7.1h.
+* J. M. Borwein, A. S. Lewis, *Convex Analysis and Nonlinear Optimization*, 2nd ed., Springer,
+  2006, Lemma 2.2.7 (the standard form `Matrix.exists_nonneg_mulVec_eq_iff`).
+* S. Boyd, L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004, §5.8 (the
+  standard form `Matrix.exists_nonneg_mulVec_eq_iff`).
 -/
 
 public section
@@ -239,6 +247,18 @@ theorem not_exists_mulVec_le_and_mulVec_eq_iff [Fintype I] [Fintype J] (A : Matr
     rw [h0, zero_dotProduct] at h
     exact (h.trans_lt hlt).false
 
+/-- **Farkas' lemma** for the standard system `A *ᵥ x = b`, `0 ≤ x`: it has a solution exactly
+when no `y` has `0 ≤ Aᵀ *ᵥ y` and `b ⬝ᵥ y < 0` (Borwein–Lewis, Lemma 2.2.7; Boyd–Vandenberghe,
+§5.8). -/
+theorem exists_nonneg_mulVec_eq_iff [Fintype I] (A : Matrix I ι K) (b : I → K) :
+    (∃ x, 0 ≤ x ∧ A *ᵥ x = b) ↔ ¬∃ y, 0 ≤ Aᵀ *ᵥ y ∧ b ⬝ᵥ y < 0 := by
+  classical
+  -- Write `0 ≤ x` as the inequality rows `-1 *ᵥ x ≤ 0`; a certificate `(w, y)` of infeasibility
+  -- has `y ᵥ* A = w`, which is nonnegative, and `y ⬝ᵥ b < 0`.
+  rw [← not_iff_not, not_not]
+  simpa [neg_mulVec, vecMul_neg, mulVec_transpose, neg_add_eq_zero, dotProduct_comm b] using
+    not_exists_mulVec_le_and_mulVec_eq_iff (-1 : Matrix ι ι K) 0 A b
+
 /-- Feasibility of a finite system of linear inequalities and equations does not change under an
 order-preserving ring homomorphism out of a linearly ordered field: a Farkas certificate of
 infeasibility over `K` maps to one over `L`. For instance, a system with rational coefficients
@@ -315,5 +335,32 @@ theorem forall_dotProduct_nonpos_iff_exists_vecMul_eq [Fintype I] (A : Matrix I 
     (c : ι → K) : (∀ x, A *ᵥ x ≤ 0 → c ⬝ᵥ x ≤ 0) ↔ ∃ y, 0 ≤ y ∧ y ᵥ* A = c := by
   simpa using forall_dotProduct_nonpos_iff_exists_vecMul_add_vecMul_eq A
     (0 : Matrix (Fin 0) ι K) c
+
+/-- The consequences `c ⬝ᵥ x ≤ δ` of a finite system of linear inequalities and equations do not
+change under an order-preserving ring homomorphism out of a linearly ordered field: a Farkas
+certificate over `K` maps to one over `L`. For instance, an inequality with rational coefficients
+that holds at all rational points of a system with rational data holds at all its real points. -/
+theorem forall_dotProduct_le_map_iff [Finite I] [Finite J] {L : Type*} [Semiring L]
+    [PartialOrder L] [IsOrderedRing L] [Nontrivial L] (f : K →+* L) (hf : Monotone f)
+    (A : Matrix I ι K) (b : I → K) (E : Matrix J ι K) (d : J → K) (c : ι → K) (δ : K) :
+    (∀ x, A.map f *ᵥ x ≤ f ∘ b → E.map f *ᵥ x = f ∘ d → (f ∘ c) ⬝ᵥ x ≤ f δ) ↔
+      ∀ x, A *ᵥ x ≤ b → E *ᵥ x = d → c ⬝ᵥ x ≤ δ := by
+  cases nonempty_fintype I
+  cases nonempty_fintype J
+  refine ⟨fun h x hA hE => ?_, fun h x hA hE => ?_⟩
+  · have hx := h (f ∘ x) (fun i => by simpa [← RingHom.map_mulVec] using hf (hA i))
+      (funext fun j => by simpa [← RingHom.map_mulVec] using congrArg f (congrFun hE j))
+    rw [← RingHom.map_dotProduct] at hx
+    exact (hf.strictMono_of_injective f.injective).le_iff_le.mp hx
+  · have hfeas := (exists_mulVec_le_and_mulVec_eq_map_iff f hf A b E d).mp ⟨x, hA, hE⟩
+    obtain ⟨y, hy, z, heq, hle⟩ :=
+      (forall_dotProduct_le_iff_exists_vecMul_add_vecMul_eq A b E d c δ hfeas).mp h
+    have hmap : (f ∘ y) ᵥ* A.map f + (f ∘ z) ᵥ* E.map f = f ∘ c := by
+      ext k
+      simpa [← RingHom.map_vecMul] using congrArg (fun v => f (v k)) heq
+    have hx := vecMul_add_vecMul_dotProduct_le (y := f ∘ y) (f ∘ z)
+      (fun i => by simpa using hf (hy i)) hA hE
+    rw [hmap, ← RingHom.map_dotProduct, ← RingHom.map_dotProduct, ← map_add] at hx
+    exact hx.trans (hf hle)
 
 end Matrix

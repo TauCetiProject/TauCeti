@@ -125,6 +125,15 @@ theorem vecMul_simpleRootCoefficients (k : Fin t.numRoots) :
       (t.simplyConnectedRootDatum ht).root k :=
   (t.simpleRootCoefficients_eq_iff ht).mp rfl
 
+/-- The numbered coefficients of the negative of a root are the negated coefficients. -/
+@[simp]
+theorem simpleRootCoefficients_reflectionPerm_self (k : Fin t.numRoots) :
+    t.simpleRootCoefficients ht ((t.simplyConnectedRootDatum ht).reflectionPerm k k) =
+      -t.simpleRootCoefficients ht k :=
+  (t.simpleRootCoefficients_eq_iff ht).mpr <| by
+    rw [Matrix.neg_vecMul, vecMul_simpleRootCoefficients]
+    simp
+
 /-- Distinct roots have distinct numbered columns. -/
 theorem simpleRootCoefficients_injective : Injective (t.simpleRootCoefficients ht) := fun k l hkl ↦
   (t.simplyConnectedRootDatum ht).root.injective <| by

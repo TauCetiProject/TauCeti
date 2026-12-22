@@ -107,7 +107,8 @@ theorem mem_centralizer_range_weightTorusPoints_iff_isDiag_of_weightChar_basisWe
     have hmatrix := congrArg (fun x : points n A ↦
       ((x : GL (Fin (dimension n)) A) : Matrix (Fin (dimension n)) (Fin (dimension n)) A)) hcomm
     simp only [Subgroup.coe_mul, Units.val_mul, coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe] at hmatrix
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+          GeneralLinearGroup.coe_diagonal_apply] at hmatrix
     exact apply_eq_zero_of_commute_diagonal hmatrix (fun h ↦ hs (Units.ext h))
   · intro hg
     rw [Subgroup.mem_centralizer_iff]
@@ -115,7 +116,7 @@ theorem mem_centralizer_range_weightTorusPoints_iff_isDiag_of_weightChar_basisWe
     apply (points n A).subtype_injective
     apply Units.ext
     simp only [Subgroup.subtype_apply, Subgroup.coe_mul, Units.val_mul, coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, GeneralLinearGroup.coe_diagonal_apply]
     rw [← hg.diagonal_diag]
     exact (Matrix.commute_diagonal _ _).eq
 

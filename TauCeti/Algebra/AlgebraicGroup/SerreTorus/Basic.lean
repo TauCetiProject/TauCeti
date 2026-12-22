@@ -31,7 +31,7 @@ and satisfies `(σ - 1)(τ + 1) μ = 0` for all `σ`, is the image of `μ^L` und
 * `TauCeti.SerreTorus.torus L`: the coordinate Hopf algebra of the Serre torus `S^L`.
 * `TauCeti.SerreTorus.characterLatticeIso L`: its character lattice is `characterLattice L`.
 * `TauCeti.SerreTorus.homEquiv L T`: morphisms `S^L → T` are equivariant maps
-  `X^*(T) → X^*(S^L)`.
+  `X^*(T) → X^*(S^L)`; `TauCeti.SerreTorus.homEquiv_comp` computes it on composites.
 
 ## Main results
 
@@ -82,6 +82,16 @@ theorem homEquiv_apply (T : TorusCommHopfAlgCat ℚ) (f : T ⟶ torus L) :
     Iso.homCongr_apply, Iso.refl_inv, Category.id_comp]
   -- What remains is the inclusion of the full subcategory followed by `Rep.homEquiv`, which are
   -- the projections `.hom` and `.hom` of a morphism by definition.
+  rfl
+
+/-- The equivariant map attached to a composite `f ≫ g`, that is to `S^L → S → T`, is the map
+attached to `g` composed with the map `f^*` on character lattices. -/
+theorem homEquiv_comp {S T : TorusCommHopfAlgCat ℚ} (f : T ⟶ S) (g : S ⟶ torus L) :
+    homEquiv L T (f ≫ g) =
+      (homEquiv L S g).comp (TorusCommHopfAlgCat.characterLatticeFunctor.map f).hom.hom := by
+  rw [homEquiv_apply, homEquiv_apply, Functor.map_comp, Category.assoc]
+  -- Composition in the full subcategory of Galois lattices and in `Rep` is composition of the
+  -- underlying intertwining maps by definition.
   rfl
 
 variable {L}

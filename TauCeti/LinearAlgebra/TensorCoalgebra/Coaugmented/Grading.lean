@@ -184,6 +184,17 @@ theorem koszulTwist_grading (G : InternalGrading R M ℤ) (q : ℤ) :
   rw [InternalGrading.koszulTwist_apply_of_mem _ hx]
   exact (map_koszulTwist_apply_of_mem G (by simpa only [grading_piece] using hx) q).symm
 
+/-- Letterwise Koszul twists compose by adding their parameters. -/
+theorem map_koszulTwist_comp_map_koszulTwist (G : InternalGrading R M ℤ) (a b : ℤ) :
+    map (G.koszulTwist a) ∘ₗ map (G.koszulTwist b) = map (R := R) (G.koszulTwist (a + b)) := by
+  rw [← map_comp, InternalGrading.koszulTwist_comp]
+
+/-- Letterwise Koszul twists compose by adding their parameters, pointwise. -/
+theorem map_koszulTwist_map_koszulTwist (G : InternalGrading R M ℤ) (a b : ℤ)
+    (w : TensorWords R M) :
+    map (G.koszulTwist a) (map (G.koszulTwist b) w) = map (G.koszulTwist (a + b)) w := by
+  rw [← LinearMap.comp_apply, map_koszulTwist_comp_map_koszulTwist]
+
 /-- Twisting every letter of a block twists exactly that block of the ambient tuple. -/
 theorem map_koszulTwist_subword (G : InternalGrading R M ℤ) (q : ℤ) {n : ℕ} (x : Fin n → M)
     (a b : ℕ) :
@@ -259,7 +270,7 @@ theorem isHomogeneous_rid_comp_lTensor_counit (G : InternalGrading R N ℤ)
     rw [Submodule.mem_comap]
     dsimp only [K]
     rw [TensorProduct.mk_apply, LinearMap.comp_apply,
-      LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul]
+      LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
     by_cases hzero : p - r = 0
     · have hpr : p = r := sub_eq_zero.mp hzero
       rw [hpr]
@@ -286,7 +297,8 @@ theorem isHomogeneous_lid_comp_rTensor_counit (H : InternalGrading R M ℤ)
     (C := (G.piece p).comap ((TensorProduct.lid R N).toLinearMap ∘ₗ
       (Coalgebra.counit (R := R) (A := TensorWords R M)).rTensor N))
     (fun r y hy x hx ↦ ?_) hz
-  rw [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+  rw [Submodule.mem_comap, LinearMap.comp_apply, LinearMap.rTensor_tmul,
+      LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul]
   by_cases hzero : r = 0
   · subst hzero

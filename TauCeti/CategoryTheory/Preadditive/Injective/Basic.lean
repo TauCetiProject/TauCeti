@@ -26,13 +26,34 @@ epimorphisms through the maps `g ↦ f ≫ g` that precompose with a morphism `f
 This is how a map of modules is shown bijective from the bijectivity of its transposes with
 injective coefficients, for instance through the universal coefficient theorem with injective
 coefficients.
+
+In a category with enough injectives, every object embeds in an object of any class containing
+all injectives. In the opposite category the injective object property becomes the projective one.
 -/
 
 public section
 
-namespace CategoryTheory.Injective
+namespace CategoryTheory
 
-variable {C : Type*} [Category* C] [EnoughInjectives C]
+variable {C : Type*} [Category* C]
+
+/-- The injective object property becomes the projective object property in the opposite
+category. -/
+theorem op_isInjective : (isInjective C).op = isProjective Cᵒᵖ := by
+  ext X
+  exact Injective.injective_iff_projective_op (J := X.unop)
+
+/-- In a category with enough injectives, a property containing every injective object provides
+a monomorphism from every object. -/
+theorem ObjectProperty.exists_mono_of_contains_injectives (P : ObjectProperty C)
+    [EnoughInjectives C] (h : ∀ (X : C) [Injective X], P X) (X : C) :
+    ∃ (Y : C) (f : X ⟶ Y), P Y ∧ Mono f := by
+  obtain ⟨p⟩ := EnoughInjectives.presentation X
+  exact ⟨p.J, p.f, h p.J, p.mono⟩
+
+namespace Injective
+
+variable [EnoughInjectives C]
 
 /-- **The injective objects are coseparating**: in a category with enough injectives, two morphisms
 with the same composites with every morphism to an injective object are equal. -/
@@ -49,4 +70,6 @@ theorem mono_iff_forall_surjective_comp {X Y : C} (f : X ⟶ Y) :
   obtain ⟨g, hg : f ≫ g = ι X⟩ := h (under X) (ι X)
   exact mono_of_mono_fac hg
 
-end CategoryTheory.Injective
+end Injective
+
+end CategoryTheory

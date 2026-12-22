@@ -150,8 +150,6 @@ private theorem splitOct_nonneg (f : Set.powersetCard V 3 → ι) (A B C : Finse
   sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦
     sq_nonneg _
 
-variable [Nonempty ι]
-
 private theorem abs_tripleDev_le_one (f : Set.powersetCard V 3 → ι) (x y z : V) :
     |tripleDev H c i f x y z| ≤ 1 := by
   unfold tripleDev
@@ -159,7 +157,7 @@ private theorem abs_tripleDev_le_one (f : Set.powersetCard V 3 → ι) (x y z : 
   · exact Fintype.abs_labelDev_le_one ..
   · simp
 
-variable [Fintype V]
+variable [Nonempty ι] [Fintype V]
 
 /-- One octahedron `(x, x') × (y, y') × (z, z')` contributes nothing on average unless one of
 `x'`, `y'` and `z'` lies in `{x, y, z}`. -/
@@ -489,7 +487,9 @@ theorem IsTopRegularOverPolyad.split (h : H.IsTopRegularOverPolyad P δ 1)
   have : Nonempty κ := ⟨c⟩
   have hδ := h.nonneg
   obtain hδ₂ | hδ₂ := le_or_gt (1 / 2) δ
-  · exact (H.split f).abs_relDensityOn_sub_relativeDensity_le_one _ _ P |>.trans (by linarith)
+  · exact ((H.split f).abs_relDensityOn_sub_le_one _ _
+      (mod_cast (H.split f).relativeDensity_nonneg _ P)
+      (mod_cast (H.split f).relativeDensity_le_one _ P)).trans (by linarith)
   have hq : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
   -- The split densities are close to a `1 / |ι|` share of the original ones, on `Q` at scale
   -- `δ / 4` and on `P` at scale `δ ^ 2 / 2`.

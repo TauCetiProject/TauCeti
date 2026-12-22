@@ -21,7 +21,9 @@ Fix an integer `k`. This file solves the Riemann–Hilbert problem on the closed
 `u(e^{iθ}) ∈ e^{ikθ/2} ℝ` for all `θ`.
 
 The boundary condition says that `u(w)` lies on the real line `w^{k/2} ℝ`, which is well defined
-since `-ℝ = ℝ`. It is stated without square roots as `u w = w ^ k * conj (u w)` for `‖w‖ = 1`.
+since `-ℝ = ℝ`. It is stated without square roots as `u w = w ^ k * conj (u w)` for `‖w‖ = 1`;
+the two forms agree by `TauCeti.eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal`
+(in `TauCeti.Analysis.Complex.FixedLine`).
 The loop of real lines `θ ↦ e^{ikθ/2} ℝ` in `ℂ` has Maslov index `k`, and this problem is the
 one-dimensional model to which McDuff and Salamon reduce the Riemann–Roch theorem for
 Cauchy–Riemann operators on the disc with totally real boundary conditions: there, the index of
@@ -172,7 +174,7 @@ theorem _root_.DiffContOnCl.exists_mem_conjReciprocalPolynomials_eqOn
       simp only [coeff_cauchyPowerSeries u 0 one_ne_zero, smul_eq_mul]
       rw [integral_zpow_mul_eq_conj hb, hexp]
   have hvan : ∀ n : ℕ, k < n → (cauchyPowerSeries u 0 1).coeff n = 0 := fun n hn => by
-    have h := hu.intervalIntegral_circleMap_zpow_smul_eq_zero one_pos (m := n - k) (by omega)
+    have h := hu.intervalIntegral_circleMap_zpow_smul_eq_zero zero_le_one (m := n - k) (by omega)
     simp only [smul_eq_mul] at h
     rw [ha, h, map_zero, mul_zero]
   have hsym : ∀ i j : ℕ, (i + j : ℤ) = k →

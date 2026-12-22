@@ -41,10 +41,11 @@ function on all of `ℝⁿ`. The model pairs are the Laplace pair `(σ_1, Γ_1)`
 the Monge–Ampère pair `((∏_i μ_i)^{1/n}, Γ_n)` with constant `n^{-n}`.
 
 This file proves the basic theory: an admissible pair is positive on `Γ_n`, by Euler's identity
-`∑_j μ_j ∂_j f(μ) = f(μ)`; admissible pairs and their structural constants restrict to smaller
-admissible cones; and positive combinations `a f₁ + b f₂` on `Γ₁ ∩ Γ₂` are admissible pairs, with
-structural constant `(a c₁ + b c₂)ⁿ` when `f₁` and `f₂` have constants `c₁ⁿ` and `c₂ⁿ`, by the
-superadditivity of the geometric mean (`Real.prod_rpow_inv_card_add_le`). The
+`∑_j μ_j ∂_j f(μ) = f(μ)`; admissible cones and pairs survive a reindexing of the coordinates
+along an equivalence of index types; admissible pairs and their structural constants restrict to
+smaller admissible cones; and positive combinations `a f₁ + b f₂` on `Γ₁ ∩ Γ₂` are admissible
+pairs, with structural constant `(a c₁ + b c₂)ⁿ` when `f₁` and `f₂` have constants `c₁ⁿ` and
+`c₂ⁿ`, by the superadditivity of the geometric mean (`Real.prod_rpow_inv_card_add_le`). The
 structural constant of a concave pair can be read off from a lower bound on `Γ_n`: if
 `f(μ) ≥ n c (∏_i μ_i)^{1/n}` there, the pair has structural constant `cⁿ`
 (`TauCeti.IsAdmissiblePair.hasStructuralConstant_pow_of_concaveOn`). The proof evaluates the
@@ -62,8 +63,12 @@ tangent inequality `f(ν) ≤ ∑_j ν_j ∂_j f(μ)` of a concave homogeneous f
 * `TauCeti.IsAdmissibleCone.inter`, `TauCeti.IsAdmissibleCone.iInter`,
   `TauCeti.isAdmissibleCone_setOf_sum_pos`, `TauCeti.isAdmissibleCone_setOf_forall_pos`: finite
   intersections of admissible cones, `Γ_1` and `Γ_n` are admissible.
+* `TauCeti.IsAdmissibleCone.comp_equiv`, `TauCeti.IsAdmissiblePair.comp_equiv`: admissible cones
+  and pairs survive a reindexing of the coordinates.
 * `TauCeti.IsAdmissiblePair.sum_mul_fderiv_single`: Euler's identity.
 * `TauCeti.IsAdmissiblePair.pos_of_forall_pos`: an admissible pair is positive on `Γ_n`.
+* `TauCeti.IsAdmissiblePair.fderiv_one_single`: at `e = (1, …, 1)` every partial derivative is
+  `f(e) / n`, by symmetry and Euler's identity.
 * `TauCeti.IsAdmissiblePair.const_smul`, `TauCeti.IsAdmissiblePair.add`, and the corresponding
   `TauCeti.HasStructuralConstant.const_smul` and `TauCeti.HasStructuralConstant.add`: positive
   combinations of admissible pairs and their structural constants.
@@ -120,6 +125,15 @@ theorem nonempty (hΓ : IsAdmissibleCone Γ) : Nonempty ι := by
 theorem setOf_forall_pos_subset (hΓ : IsAdmissibleCone Γ) : {μ : ι → ℝ | ∀ i, 0 < μ i} ⊆ Γ :=
   fun _ ↦ hΓ.mem_of_forall_pos
 
+/-- A convex admissible cone is stable under addition of a strictly positive vector. -/
+theorem add_mem_of_convex_of_forall_pos (hΓ : IsAdmissibleCone Γ) (hconv : Convex ℝ Γ)
+    {μ d : ι → ℝ} (hμ : μ ∈ Γ) (hd : ∀ i, 0 < d i) : μ + d ∈ Γ := by
+  have hmid := hconv hμ (hΓ.mem_of_forall_pos hd)
+    (a := (1 / 2 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num) (by norm_num) (by norm_num)
+  have hsum := hΓ.smul_mem (t := 2) (by norm_num) hmid
+  have ht : (2 : ℝ) * (1 / 2) = 1 := by norm_num
+  simpa only [smul_add, smul_smul, ht, one_smul] using hsum
+
 /-- An admissible cone is contained in the half-space `Γ_1`. -/
 theorem subset_setOf_sum_pos (hΓ : IsAdmissibleCone Γ) : Γ ⊆ {μ : ι → ℝ | 0 < ∑ i, μ i} :=
   fun _ ↦ hΓ.sum_pos
@@ -141,6 +155,22 @@ theorem iInter {κ : Type*} [Finite κ] [Nonempty κ] {Γ : κ → Set (ι → �
   smul_mem ht _ hμ := Set.mem_iInter.2 fun k ↦ (hΓ k).smul_mem ht (Set.mem_iInter.1 hμ k)
   mem_of_forall_pos hμ := Set.mem_iInter.2 fun k ↦ (hΓ k).mem_of_forall_pos hμ
   sum_pos hμ := (hΓ (Classical.arbitrary κ)).sum_pos (Set.mem_iInter.1 hμ _)
+
+/-- Reindexing the coordinates along an equivalence `e` of index types preserves admissible
+cones. -/
+theorem comp_equiv {ι' : Type*} [Fintype ι'] (hΓ : IsAdmissibleCone Γ) (e : ι ≃ ι') :
+    IsAdmissibleCone {μ : ι' → ℝ | μ ∘ e ∈ Γ} where
+  isOpen := hΓ.isOpen.preimage (continuous_pi fun i ↦ continuous_apply (e i))
+  comp_perm_mem σ μ hμ := by
+    rw [Set.mem_ofPred_eq]
+    convert hΓ.comp_perm_mem ((e.trans σ).trans e.symm) hμ using 1
+    ext i
+    simp
+  smul_mem ht _ hμ := hΓ.smul_mem ht hμ
+  mem_of_forall_pos hμ := hΓ.mem_of_forall_pos fun i ↦ hμ (e i)
+  sum_pos {μ} hμ := by
+    rw [← e.sum_comp μ]
+    exact hΓ.sum_pos hμ
 
 end IsAdmissibleCone
 
@@ -188,6 +218,19 @@ namespace IsAdmissiblePair
 
 variable {Γ Γ' Γ₁ Γ₂ : Set (ι → ℝ)} {f f₁ f₂ : (ι → ℝ) → ℝ} {μ : ι → ℝ}
 
+/-- The zero extension of an admissible scalar function is permutation invariant. -/
+theorem indicator_apply_comp_perm (hf : IsAdmissiblePair Γ f)
+    (σ : Equiv.Perm ι) (μ : ι → ℝ) :
+    Γ.indicator f (μ ∘ σ) = Γ.indicator f μ := by
+  classical
+  have hmem : μ ∘ σ ∈ Γ ↔ μ ∈ Γ := by
+    refine ⟨fun h ↦ ?_, hf.isAdmissibleCone.comp_perm_mem σ⟩
+    simpa only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id] using
+      hf.isAdmissibleCone.comp_perm_mem σ.symm h
+  by_cases h : μ ∈ Γ
+  · simp only [Set.indicator_of_mem h, Set.indicator_of_mem (hmem.mpr h), hf.apply_comp_perm σ h]
+  · simp only [Set.indicator_of_notMem h, Set.indicator_of_notMem (fun h' ↦ h (hmem.mp h'))]
+
 /-- The function of an admissible pair is differentiable at every point of its cone. -/
 theorem differentiableAt (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) : DifferentiableAt ℝ f μ :=
   (h.contDiffOn.differentiableOn one_ne_zero μ hμ).differentiableAt
@@ -208,6 +251,26 @@ theorem sum_mul_fderiv_single (h : IsAdmissiblePair Γ f) (hμ : μ ∈ Γ) :
     ∑ j, μ j * fderiv ℝ f μ (Pi.single j 1) = f μ := by
   rw [← h.fderiv_apply_self hμ, ContinuousLinearMap.apply_eq_sum_smul_single]
   simp only [smul_eq_mul]
+
+/-- At the symmetric point `e = (1, …, 1)` the partial derivatives of an admissible pair are all
+equal, `∂_i f(e) = ∂_j f(e)`, by the symmetry of `f`. -/
+theorem fderiv_one_single_eq (h : IsAdmissiblePair Γ f) (i j : ι) :
+    fderiv ℝ f 1 (Pi.single i 1) = fderiv ℝ f 1 (Pi.single j 1) := by
+  have h1 : (1 : ι → ℝ) ∈ Γ := h.isAdmissibleCone.mem_of_forall_pos fun _ ↦ one_pos
+  have hf : (fun ν ↦ f (ν ∘ Equiv.swap i j)) =ᶠ[𝓝 1] f := by
+    filter_upwards [h.isAdmissibleCone.isOpen.mem_nhds h1] with μ hμ
+    exact h.apply_comp_perm _ hμ
+  simpa using (fderiv_comp_perm_apply_single (𝕜 := ℝ) hf j 1).symm
+
+/-- At the symmetric point `e = (1, …, 1)` every partial derivative of an admissible pair is
+`∂_j f(e) = f(e) / n`, by Euler's identity and the symmetry of `f`. -/
+theorem fderiv_one_single (h : IsAdmissiblePair Γ f) (j : ι) :
+    fderiv ℝ f 1 (Pi.single j 1) = f 1 / Fintype.card ι := by
+  have := h.isAdmissibleCone.nonempty
+  have h1 : (1 : ι → ℝ) ∈ Γ := h.isAdmissibleCone.mem_of_forall_pos fun _ ↦ one_pos
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  rw [eq_div_iff hn, ← h.sum_mul_fderiv_single h1]
+  simp [h.fderiv_one_single_eq _ j, mul_comm]
 
 /-- An admissible pair is positive on the positive orthant `Γ_n`. -/
 theorem pos_of_forall_pos (h : IsAdmissiblePair Γ f) (hμ : ∀ i, 0 < μ i) : 0 < f μ := by
@@ -253,6 +316,27 @@ theorem add (h₁ : IsAdmissiblePair Γ₁ f₁) (h₂ : IsAdmissiblePair Γ₂ 
   fderiv_single_pos hμ j := by
     rw [fderiv_add_apply h₁ h₂ hμ]
     exact add_pos (h₁.fderiv_single_pos hμ.1 j) (h₂.fderiv_single_pos hμ.2 j)
+
+/-- Reindexing the coordinates along an equivalence `e` of index types preserves admissible
+pairs. -/
+theorem comp_equiv {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (h : IsAdmissiblePair Γ f)
+    (e : ι ≃ ι') : IsAdmissiblePair {μ : ι' → ℝ | μ ∘ e ∈ Γ} (fun μ ↦ f (μ ∘ e)) := by
+  -- Precomposition with `e`, as a continuous linear map.
+  let L : (ι' → ℝ) →L[ℝ] ι → ℝ := ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.proj (e i)
+  refine
+    { isAdmissibleCone := h.isAdmissibleCone.comp_equiv e
+      contDiffOn := h.contDiffOn.comp L.contDiff.contDiffOn fun _ hμ ↦ hμ
+      apply_comp_perm := fun σ μ hμ ↦ ?_
+      apply_smul := fun ht _ hμ ↦ h.apply_smul ht hμ
+      fderiv_single_pos := fun {μ} hμ j ↦ ?_ }
+  · convert h.apply_comp_perm ((e.trans σ).trans e.symm) hμ using 2
+    ext i
+    simp
+  · have hd : fderiv ℝ (fun μ ↦ f (μ ∘ e)) μ = (fderiv ℝ f (μ ∘ e)).comp L :=
+      ((h.differentiableAt hμ).hasFDerivAt.comp μ L.hasFDerivAt).fderiv
+    rw [hd, ContinuousLinearMap.comp_apply]
+    convert h.fderiv_single_pos hμ (e.symm j) using 2
+    exact Pi.single_comp_equiv e j 1
 
 /-- Every admissible pair satisfies the structural condition with constant `0`. -/
 theorem hasStructuralConstant_zero (h : IsAdmissiblePair Γ f) : HasStructuralConstant Γ f 0 :=

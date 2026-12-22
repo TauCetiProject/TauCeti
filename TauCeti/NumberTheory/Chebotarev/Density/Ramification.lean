@@ -39,8 +39,7 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 /-- **The unramified primes have density one.** Only finitely many primes of `𝓞 K` ramify in
 `L`, so they carry density `0` and their complement carries all of it. -/
 theorem hasDirichletDensity_compl_ramifiedPrimes :
-    ((↑(ramifiedPrimes K L) : Set (HeightOneSpectrum (𝓞 K)))ᶜ).HasDirichletDensity 1 := by
-  simpa using (Set.hasDirichletDensity_of_finite
-    (ramifiedPrimes K L).finite_toSet).compl
+    ((↑(ramifiedPrimes K L) : Set (HeightOneSpectrum (𝓞 K)))ᶜ).HasDirichletDensity 1 :=
+  Set.hasDirichletDensity_one_of_finite_compl (by simp)
 
 end NumberField.Chebotarev

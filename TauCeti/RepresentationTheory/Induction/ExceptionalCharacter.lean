@@ -174,9 +174,9 @@ private theorem characterPairing_ofCharacter_trivial_self [Fintype G]
     (hG : IsUnit (Nat.card G : k)) :
     characterPairing (ofCharacter (Representation.trivial k G k))
       (ofCharacter (Representation.trivial k G k)) = (1 : k) := by
-  rw [characterPairing_apply]
+  rw [characterPairing_ofCharacter_trivial_left]
   simp only [ofCharacter_apply, Representation.char_trivial, Module.finrank_self, Nat.cast_one,
-    mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card]
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, ← Nat.card_eq_fintype_card]
   exact inv_mul_cancel₀ hG.ne_zero
 
 /-- The trivial character of `G` is the constant function `1`. -/
@@ -232,25 +232,25 @@ theorem indExtend_apply_one [H.FiniteIndex] (φ : ClassFunction k H) :
 
 section Restriction
 
-variable [Finite G]
+variable [H.FiniteIndex]
 
 /-- **The exceptional extension restricts back to the class function it came from**, for a
-trivial-intersection subgroup whose order is invertible in `k`.
+trivial-intersection subgroup.
 
 The correction term is what makes this work: `φ - φ(1) · 1_H` vanishes at the identity, so
 restriction undoes its induction (`Subgroup.comap_subtype_indClassFunction_eq_self`), and the
 trivial character of `G` restricts to that of `H`, returning the term that was subtracted. -/
-theorem comap_subtype_indExtend (hH : IsTISubgroup H) (hk : IsUnit (Nat.card H : k))
-    (φ : ClassFunction k H) : comap H.subtype (indExtend H φ) = φ := by
+theorem comap_subtype_indExtend (hH : IsTISubgroup H) (φ : ClassFunction k H) :
+    comap H.subtype (indExtend H φ) = φ := by
   rw [indExtend_def, map_add, map_smul,
-    H.comap_subtype_indClassFunction_eq_self hH hk _ (sub_smul_trivial_apply_one φ),
+    H.comap_subtype_indClassFunction_eq_self hH _ (sub_smul_trivial_apply_one φ),
     comap_subtype_ofCharacter_trivial, sub_add_cancel]
 
 /-- **Distinct class functions have distinct exceptional extensions**, restriction being a left
 inverse of the extension. -/
-theorem indExtend_injective (hH : IsTISubgroup H) (hk : IsUnit (Nat.card H : k)) :
+theorem indExtend_injective (hH : IsTISubgroup H) :
     Function.Injective (indExtend (k := k) H) := fun φ ψ h => by
-  rw [← comap_subtype_indExtend hH hk φ, ← comap_subtype_indExtend hH hk ψ, h]
+  rw [← comap_subtype_indExtend hH φ, ← comap_subtype_indExtend hH ψ, h]
 
 end Restriction
 

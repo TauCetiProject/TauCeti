@@ -82,7 +82,7 @@ theorem exists_flag_nilradical_radical :
         (nilradical K L : LieSubalgebra K L) ≤ LieSubalgebra.lieSpan K L (insert x (T : Set L)) ∧
           LieSubalgebra.lieSpan K L (insert x (T : Set L)) ≤ radical K L := by
     obtain ⟨hNT, hTR⟩ := hT
-    obtain ⟨x, hxR, hxT⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨x, hxR, hxT⟩ := exists_mem_notMem_of_lt hlt
     have hxnorm : x ∈ T.normalizer :=
       (T.mem_normalizer_iff x).mpr fun y hy ↦ hlie T hNT x (hTR hy)
     exact ⟨x, hxR, hxT, hxnorm, hNT.trans (T.lt_lieSpan_insert hxT).le,

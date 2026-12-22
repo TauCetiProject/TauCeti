@@ -13,7 +13,10 @@ public import Mathlib.CategoryTheory.Triangulated.Functor
 For integral shifts, a natural transformation between functors commuting with shifts is
 compatible with every shift as soon as it is compatible with the shift by one. Compatibility
 is closed under addition by Mathlib's `NatTrans.CommShiftCore.add`; cancellation of a shift
-gives compatibility with negative integers.
+gives compatibility with negative integers. Compatibility of a natural transformation between
+functors out of the target of an essentially surjective functor, such as a localization functor,
+can be checked after precomposition with that functor
+(`TauCeti.natTrans_commShift_of_whiskerLeft`).
 
 In a preadditive category with an additive shift by `ℤ`, each shift functor `⟦n⟧` commutes with
 the shifts through the isomorphisms `X⟦a⟧⟦n⟧ ≅ X⟦n⟧⟦a⟧` of `shiftFunctorComm` multiplied by the
@@ -64,6 +67,23 @@ lemma natTrans_commShift_iff_one {F G : C ⥤ D} [HasShift C ℤ] [HasShift D �
   | zero => exact CommShiftCore.zero ℤ
   | succ n ih => exact ih.add h
   | pred n ih => simpa only [sub_eq_add_neg] using ih.add hneg
+
+/-- A natural transformation between functors out of the target of an essentially surjective
+functor `L` is compatible with the shifts as soon as its precomposition with `L` is. This applies
+to localization functors. -/
+lemma natTrans_commShift_of_whiskerLeft {E : Type*} [Category* E] [HasShift E A] (L : C ⥤ D)
+    [L.EssSurj] [L.CommShift A] {G₁ G₂ : D ⥤ E} [G₁.CommShift A] [G₂.CommShift A]
+    {σ : G₁ ⟶ G₂} [CommShift (Functor.whiskerLeft L σ) A] : CommShift σ A where
+  shift_comm a := by
+    have hL (X : C) : ((G₁.commShiftIso a).hom ≫ Functor.whiskerRight σ _).app (L.obj X) =
+        (Functor.whiskerLeft _ σ ≫ (G₂.commShiftIso a).hom).app (L.obj X) := by
+      have h := shift_app_comm (Functor.whiskerLeft L σ) a X
+      simp only [Functor.whiskerLeft_app, Functor.commShiftIso_comp_hom_app, Category.assoc] at h
+      rw [← σ.naturality_assoc] at h
+      simpa using (cancel_epi _).1 h
+    ext Y
+    rw [← cancel_epi ((shiftFunctor D a ⋙ G₁).map (L.objObjPreimageIso Y).hom),
+      NatTrans.naturality, NatTrans.naturality, hL]
 
 section ShiftFunctor
 

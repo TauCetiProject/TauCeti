@@ -154,11 +154,11 @@ theorem IsHomologyConcordance.transDiffeomorph {Y₁' : Type u} [TopologicalSpac
       isIso_right k := ?_
       apply_top x := by simp [h.apply_top] }
   have hcomp : (ι₁.compDiffeomorph e.symm).toContinuousMap =
-      ι₁.toContinuousMap.comp (e.symm.toHomeomorph : C(Y₁', Y₁)) := by
+      ι₁.toContinuousMap.comp e.symm.toHomeomorph.toContinuousMap := by
     ext1 y
     simp
   have := h.isIso_right k
-  have : CategoryTheory.IsIso (TopCat.ofHom (e.symm.toHomeomorph : C(Y₁', Y₁))) :=
+  have : CategoryTheory.IsIso (TopCat.ofHom e.symm.toHomeomorph.toContinuousMap) :=
     (TopCat.isoOfHomeo (X := .of Y₁') (Y := .of Y₁) e.symm.toHomeomorph).isIso_hom
   rw [hcomp, TopCat.ofHom_comp, CategoryTheory.Functor.map_comp]
   infer_instance

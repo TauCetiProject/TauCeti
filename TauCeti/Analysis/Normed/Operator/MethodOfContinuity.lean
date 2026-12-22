@@ -44,6 +44,14 @@ solvability at the end point.
   member is invertible and the inverses depend continuously on the parameter.
 * `ContinuousLinearMap.surjective_iff_of_forall_norm_le_lineMap`: the classical statement for the
   segment `t ↦ (1 - t) L₀ + t L₁`, `t ∈ [0, 1]`.
+* `ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap`: its form on a complete
+  subspace, with estimates depending on `t`: if `L₀` maps the subspace onto `F`, then `L₁` maps it
+  bijectively onto `F`.
+* `ContinuousLinearMap.lineMap_apply_sub_lineMap_apply`: two points of the segment differ by a
+  multiple of `L₁ - L₀`.
+* `TauCeti.exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc`: estimates with a zero-order shift
+  `μ`, valid along `[0, 1]` above thresholds depending on the parameter, hold above one threshold
+  for the whole segment.
 
 ## References
 
@@ -151,6 +159,94 @@ theorem surjective_iff_of_forall_norm_le_lineMap [NormedSpace ℝ F] [SMulCommCl
     AffineMap.lineMap_continuous.continuousOn hC (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
 
+omit [CompleteSpace E] in
+/-- **The method of continuity on a complete subspace.** Let `M` be a complete subspace of `E` and
+`L₀, L₁ : E →L[𝕜] F`. If for each `t ∈ [0, 1]` the operator `L t = (1 - t) L₀ + t L₁` satisfies an
+a priori estimate `‖x‖ ≤ C * ‖L t x‖` on `M`, with `C` depending on `t`, and `L₀` maps `M` onto
+`F`, then for every `f ∈ F` there is exactly one `x ∈ M` with `L₁ x = f`. This is how boundary
+value problems are solved: `M` is the space of functions satisfying the boundary condition. -/
+theorem existsUnique_mem_apply_eq_of_forall_norm_le_lineMap [NormedSpace ℝ F]
+    [SMulCommClass 𝕜 ℝ F] {L₀ L₁ : E →L[𝕜] F} (M : Submodule 𝕜 E) [CompleteSpace M]
+    (hC : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ x ∈ M, ‖x‖ ≤ C * ‖AffineMap.lineMap L₀ L₁ t x‖)
+    (h₀ : ∀ f, ∃ x ∈ M, L₀ x = f) (f : F) : ∃! x, x ∈ M ∧ L₁ x = f := by
+  -- The family `t ↦ L t` restricted to `M`, with an estimate uniform in `t`.
+  set T : ℝ → M →L[𝕜] F := fun t => (AffineMap.lineMap L₀ L₁ t).comp M.subtypeL
+  have hT : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
+  obtain ⟨C, hC'⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hT.continuousOn
+    fun t ht => by
+      obtain ⟨C, hC⟩ := hC t ht
+      exact ⟨C, fun x => hC x x.property⟩
+  have hsurj₀ : Surjective (T 0) := fun f => by
+    obtain ⟨x, hx, rfl⟩ := h₀ f
+    exact ⟨⟨x, hx⟩, by simp [T]⟩
+  obtain ⟨x, hx⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hT.continuousOn hC'
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
+  replace hx : L₁ x = f := by simpa [T] using hx
+  refine ⟨x, ⟨x.property, hx⟩, fun y ⟨hy, hyf⟩ => ?_⟩
+  -- `y - x ∈ M` and `L₁ (y - x) = 0`.
+  have h := hC' 1 (right_mem_Icc.2 zero_le_one) ⟨y - x, M.sub_mem hy x.property⟩
+  simp only [T, AffineMap.lineMap_apply_one, comp_apply, Submodule.subtypeL_apply, map_sub, hyf,
+    hx, sub_self, norm_zero, mul_zero] at h
+  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+
+/-- Two points of the segment `t ↦ (1 - t) L₀ + t L₁` of operators differ by a multiple of
+`L₁ - L₀`: `L t x - L s x = (t - s) • (L₁ x - L₀ x)`. -/
+theorem lineMap_apply_sub_lineMap_apply {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] (L₀ L₁ : X →L[ℝ] Y) (t s : ℝ) (x : X) :
+    AffineMap.lineMap L₀ L₁ t x - AffineMap.lineMap L₀ L₁ s x = (t - s) • (L₁ x - L₀ x) := by
+  simp only [AffineMap.lineMap_apply_module, add_apply, smul_apply]
+  module
+
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- **One threshold for a segment of shifted estimates.** Let `X μ i`, `D i` and `F t μ i` be real
+numbers depending on a shift `μ`, a parameter `t` and an index `i` from an arbitrary type, with
+`0 ≤ D i ≤ X μ i` for `μ ≥ 0` and `F t μ i ≤ F s μ i + K |t - s| D i`. If for each `t ∈ [0, 1]`
+the estimate `X μ i ≤ C F t μ i` holds for every `i` once `μ` is above a threshold depending on
+`t`, then one threshold serves every `t ∈ [0, 1]`, with the constant `2 C`.
+
+This makes a priori estimates with a large zero-order shift, such as
+`μ ‖u‖ + ‖D²u‖ ≤ C ‖L u - μ u‖`, uniform along the segment of operators of the method of
+continuity: the threshold depends on the operator, but near each `t` the change of operator is
+absorbed by the highest-order term `D i`, uniformly in `μ`. -/
+theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ → ι → ℝ}
+    {D : ι → ℝ} {F : ℝ → ℝ → ι → ℝ} {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) (hD : ∀ i, 0 ≤ D i)
+    (hDX : ∀ μ, 0 ≤ μ → ∀ i, D i ≤ X μ i)
+    (hF : ∀ s t μ i, F t μ i ≤ F s μ i + K * |t - s| * D i)
+    (h : ∀ t ∈ Icc (0 : ℝ) 1, ∃ lam₀ : ℝ, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ C * F t μ i) :
+    ∃ lam₀ : ℝ, ∀ t ∈ Icc (0 : ℝ) 1, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ 2 * C * F t μ i := by
+  refine isCompact_Icc.induction_on
+    (p := fun S => ∃ lam₀ : ℝ, ∀ t ∈ S, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ 2 * C * F t μ i)
+    ⟨0, fun _ h => h.elim⟩ (fun _ _ hST ⟨lam₀, h⟩ => ⟨lam₀, fun t ht => h t (hST ht)⟩)
+    (fun _ _ ⟨lam₁, h₁⟩ ⟨lam₂, h₂⟩ => ⟨max lam₁ lam₂, fun t ht μ hμ => ht.elim
+      (fun ht => h₁ t ht μ ((le_max_left _ _).trans hμ))
+      (fun ht => h₂ t ht μ ((le_max_right _ _).trans hμ))⟩) fun t ht => ?_
+  obtain ⟨lam₀, hlam₀⟩ := h t ht
+  -- Within `1 / (2 (C K + 1))` of `t`, the change of `F` is absorbed by the term `D i ≤ X μ i`.
+  set ε := (2 * (C * K + 1))⁻¹ with hε
+  have hε0 : 0 < ε := by positivity
+  have hCKε : C * K * ε ≤ 1 / 2 := by
+    rw [hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    nlinarith [mul_nonneg hC hK]
+  refine ⟨Metric.ball t ε, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hε0), max lam₀ 0,
+    fun s hs μ hμ i => ?_⟩
+  have hDX' := hDX μ ((le_max_right _ _).trans hμ) i
+  have hst : |t - s| ≤ ε := by
+    rw [abs_sub_comm]
+    exact (Metric.mem_ball.1 hs).le
+  have hX := (hlam₀ μ ((le_max_left _ _).trans hμ) i).trans
+    (mul_le_mul_of_nonneg_left (hF s t μ i) hC)
+  have hsmall : C * (K * |t - s| * D i) ≤ X μ i / 2 := by
+    calc C * (K * |t - s| * D i)
+        ≤ C * (K * ε * X μ i) := mul_le_mul_of_nonneg_left
+          (mul_le_mul (mul_le_mul_of_nonneg_left hst hK) hDX' (hD i) (by positivity)) hC
+      _ = C * K * ε * X μ i := by ring
+      _ ≤ 1 / 2 * X μ i := mul_le_mul_of_nonneg_right hCKε ((hD i).trans hDX')
+      _ = X μ i / 2 := by ring
+  linarith
+
+end TauCeti
 
 end

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.GroupTheory.Coxeter.Matsumoto
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The regular operators of an Iwahori–Hecke algebra
@@ -193,8 +194,7 @@ theorem ext_of_commute_heckeRightMul {f g : Module.End R (W →₀ R)}
     have hsingle : single w (1 : R) = cs.heckeRightMul c j (single (w * s j) 1) := by
       rw [heckeRightMul_single_of_not_isRightDescent hj', cs.simple_mul_simple_cancel_right]
     have hlt : ℓ (w * s j) < n := hn ▸ hj
-    rw [hsingle, ← mul_apply_eq_comp, (hf j).eq, mul_apply_eq_comp, ih _ hlt _ rfl,
-      ← mul_apply_eq_comp, ← (hg j).eq, mul_apply_eq_comp]
+    rw [hsingle, (hf j).apply_apply, ih _ hlt _ rfl, ← (hg j).apply_apply]
 
 /-- Left operators along a reduced word `ω` send `e 1` to the basis vector of the element `ω`
 spells. -/

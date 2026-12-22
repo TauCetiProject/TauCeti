@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.DoubleEdge.Branchless
+import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Data.Int.MulEqTwo
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.ForkedDoubleEdge
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.TwoDoubleEdges
@@ -55,19 +56,11 @@ namespace IsFiniteType
 variable {B : Type*} [DecidableEq B] {A : Matrix B B ℤ}
 
 omit [DecidableEq B] in
-/-- Transposing a matrix does not change its unoriented diagram. -/
-private lemma diagramGraph_transpose (A : Matrix B B ℤ) :
-    diagramGraph A.transpose = diagramGraph A := by
-  ext i j
-  simp only [diagramGraph_adj, Matrix.transpose_apply]
-  tauto
-
-omit [DecidableEq B] in
 /-- Along an edge of a finite-type diagram, the corresponding Cartan entry is at most `-1`. -/
 private lemma apply_le_neg_one_of_adj (h : IsFiniteType A) {i j : B}
     (hij : (diagramGraph A).Adj i j) : A i j ≤ -1 := by
   have hij' := h.diagramGraph_adj_iff.mp hij
-  have hle := h.apply_le_zero_of_ne hij'.1
+  have hle := h.isGeneralizedCartan.offDiag_nonpos _ _ hij'.1
   omega
 
 /-- Add an off-path vertex to a path, using `none` for the extra vertex. -/
@@ -114,7 +107,7 @@ private lemma submatrix_forkedPath_le_affineBCartanMatrix
   intro i j
   rcases i with _ | i <;> rcases j with _ | j
   · simp only [Matrix.submatrix_apply, forkedPathEmbedding,
-      affineBCartanMatrix_diag, h.apply_self]
+      affineBCartanMatrix_diag, h.isGeneralizedCartan.diag]
     norm_num
   · simp only [Matrix.submatrix_apply, forkedPathEmbedding,
       affineBCartanMatrix_none_some]
@@ -123,7 +116,7 @@ private lemma submatrix_forkedPath_le_affineBCartanMatrix
       rw [this]
       exact h.apply_le_neg_one_of_adj hx1
     · have hne : x ≠ r.getVert j := fun hEq ↦ hx (hEq ▸ r.getVert_mem_support j)
-      exact h.apply_le_zero_of_ne hne
+      exact h.isGeneralizedCartan.offDiag_nonpos _ _ hne
   · simp only [Matrix.submatrix_apply, forkedPathEmbedding,
       affineBCartanMatrix_some_none]
     split_ifs with hi
@@ -131,14 +124,14 @@ private lemma submatrix_forkedPath_le_affineBCartanMatrix
       rw [this]
       exact h.apply_le_neg_one_of_adj hx1.symm
     · have hne : r.getVert i ≠ x := fun hEq ↦ hx (hEq.symm ▸ r.getVert_mem_support i)
-      exact h.apply_le_zero_of_ne hne
+      exact h.isGeneralizedCartan.offDiag_nonpos _ _ hne
   · rw [affineBCartanMatrix_some_some, ← chainBEntry_eq_cartanMatrix_B,
       chainBEntry_def]
     simp only [Matrix.submatrix_apply, forkedPathEmbedding]
     split_ifs with hij hsucc hlastIdx hpred
     · have : i = j := Fin.ext hij
       subst j
-      exact le_of_eq (h.apply_self _)
+      exact le_of_eq (h.isGeneralizedCartan.diag _)
     · have hi : (i : ℕ) = n + 1 := by omega
       have hj : (j : ℕ) = n + 2 := by omega
       simpa only [hi, hj] using le_of_eq hlast
@@ -146,7 +139,7 @@ private lemma submatrix_forkedPath_le_affineBCartanMatrix
       simpa only [hsucc] using h.apply_le_neg_one_of_adj (r.adj_getVert_succ hijLt)
     · have hijLt : (j : ℕ) < r.length := by omega
       simpa only [hpred] using h.apply_le_neg_one_of_adj (r.adj_getVert_succ hijLt).symm
-    · apply h.apply_le_zero_of_ne
+    · apply h.isGeneralizedCartan.offDiag_nonpos
       exact fun hEq ↦ hij (congrArg Fin.val (Option.some.inj (he hEq)))
 
 omit [DecidableEq B] in
@@ -171,33 +164,19 @@ private lemma false_of_forkedPath_of_apply_eq_neg_two
     exact mul_nonpos_of_nonneg_of_nonpos (affineBComark_pos n i).le hrow
   exact (affineBComark_pos n none).ne' (congrFun hzero none)
 
+omit [DecidableEq B] in
 /-- At a branch vertex `c` of the diagram, a path `q` from `c` of length `n + 1` extends, by a
 neighbour of `c` off `q`, to a path `r` of length `n + 2`; a further neighbour `x` of `c` is off
 `r` and adjacent to its second vertex, and `q` is the tail of `r`. -/
-private lemma exists_forkedPath_of_degree_eq_three [Fintype B]
-    (h : IsFiniteType A) {c far : B} (hc : (diagramGraph A).degree c = 3)
+private lemma exists_forkedPath_of_three_le_degree
+    (h : IsFiniteType A) {c far : B} [Fintype ((diagramGraph A).neighborSet c)]
+    (hc : 3 ≤ (diagramGraph A).degree c)
     {q : (diagramGraph A).Walk c far} (hq : q.IsPath) {n : ℕ} (hn : q.length = n + 1) :
     ∃ (x y : B) (r : (diagramGraph A).Walk y far), r.IsPath ∧ r.length = n + 2 ∧ x ∉ r.support ∧
       (diagramGraph A).Adj x (r.getVert 1) ∧ ∀ k, r.getVert (k + 1) = q.getVert k := by
   let G := diagramGraph A
-  have hqpos : 0 < q.length := by omega
-  have hsndMem : q.snd ∈ G.neighborFinset c :=
-    (G.mem_neighborFinset c q.snd).mpr
-      (q.adj_snd (SimpleGraph.Walk.not_nil_iff_lt_length.mpr hqpos))
-  let unused := (G.neighborFinset c).erase q.snd
-  have hunusedCard : unused.card = 2 := by
-    calc
-      unused.card = G.degree c - 1 := by
-        simp only [unused, Finset.card_erase_of_mem hsndMem, card_neighborFinset_eq_degree]
-      _ = 2 := by rw [hc]
-  let unusedEquiv : Fin 2 ≃ unused := (Finset.equivFinOfCardEq hunusedCard).symm
-  let unusedVertex : Fin 2 → B := fun i ↦ unusedEquiv i
-  have hunusedInj : Function.Injective unusedVertex := fun _ _ hij ↦
-    unusedEquiv.injective (Subtype.ext hij)
-  have hunusedAdj (i : Fin 2) : G.Adj c (unusedVertex i) :=
-    (G.mem_neighborFinset c _).mp (Finset.mem_of_mem_erase (unusedEquiv i).property)
-  have hunusedNeSnd (i : Fin 2) : unusedVertex i ≠ q.snd :=
-    (Finset.mem_erase.mp (unusedEquiv i).property).1
+  obtain ⟨unusedVertex, hunusedInj, hunusedAdj, hunusedNeSnd⟩ :=
+    G.exists_injective_adj_ne_of_lt_degree (k := 2) hc q.snd
   have hunusedOff (i : Fin 2) : unusedVertex i ∉ q.support := fun hi ↦
     hunusedNeSnd i (h.isAcyclic_diagramGraph.eq_snd_of_adj_start hq (hunusedAdj i) hi)
   let r : G.Walk (unusedVertex 1) far := q.cons (hunusedAdj 1).symm
@@ -213,12 +192,20 @@ private lemma exists_forkedPath_of_degree_eq_three [Fintype B]
     simpa [r] using (hunusedAdj 0).symm
   exact ⟨unusedVertex 0, unusedVertex 1, r, hr, hrlen, hxoff, hx1, fun k ↦ by simp [r]⟩
 
-/-- A branch vertex and a directed double edge produce a forbidden affine dominated submatrix. -/
-private lemma false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two [Fintype B]
-    (h : IsFiniteType A) {c near far : B} (hreach : (diagramGraph A).Reachable c near)
-    (hc : (diagramGraph A).degree c = 3) (hnf : (diagramGraph A).Adj near far)
+omit [DecidableEq B] in
+/-- A branch vertex and a directed double edge produce a forbidden affine dominated submatrix.
+The double edge from `near` to `far` points away from `c`; it is an edge of the diagram, and
+reachable from `c`, because `far` is one step farther from `c` than `near`. -/
+private lemma false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
+    (h : IsFiniteType A) {c near far : B} [Fintype ((diagramGraph A).neighborSet c)]
+    (hc : 3 ≤ (diagramGraph A).degree c)
     (hdist : (diagramGraph A).dist c far = (diagramGraph A).dist c near + 1)
     (hnfEntry : A near far = -2) : False := by
+  classical
+  have hnf : (diagramGraph A).Adj near far :=
+    h.diagramGraph_adj_iff.mpr ⟨fun hEq ↦ by subst hEq; omega, by omega⟩
+  have hreach : (diagramGraph A).Reachable c near :=
+    (SimpleGraph.Reachable.of_dist_ne_zero (by omega)).trans hnf.symm.reachable
   let G := diagramGraph A
   obtain ⟨p, hp, hpdist⟩ := hreach.exists_path_of_dist
   have hfar : far ∉ p.support := by
@@ -231,7 +218,7 @@ private lemma false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two [F
   have hq : q.IsPath := hp.concat hfar hnf
   have hqpos : 0 < q.length := by simp [q]
   obtain ⟨n, hn⟩ : ∃ n, q.length = n + 1 := Nat.exists_eq_succ_of_ne_zero hqpos.ne'
-  obtain ⟨x, _, r, hr, hrlen, hxoff, hx1, hget⟩ := exists_forkedPath_of_degree_eq_three h hc hq hn
+  obtain ⟨x, _, r, hr, hrlen, hxoff, hx1, hget⟩ := exists_forkedPath_of_three_le_degree h hc hq hn
   have hlast : A (r.getVert (n + 1)) (r.getVert (n + 2)) = -2 := by
     have hpen : q.penultimate = near := by simp [q]
     have hfirst : q.getVert n = near := by
@@ -251,45 +238,33 @@ theorem degree_le_two_of_reachable_of_apply_mul_apply_eq_two [Fintype B] (h : Is
     {u v c : B} (hreach : (diagramGraph A).Reachable c u) (huv : A u v * A v u = 2) :
     (diagramGraph A).degree c ≤ 2 := by
   by_contra hdeg
-  have hc : (diagramGraph A).degree c = 3 := by
-    have := h.degree_le_three c
-    omega
+  have hc : 3 ≤ (diagramGraph A).degree c := by omega
   have huvNe : u ≠ v := by
     rintro rfl
-    rw [h.apply_self] at huv
+    rw [h.isGeneralizedCartan.diag] at huv
     norm_num at huv
   have huvAdj : (diagramGraph A).Adj u v := h.diagramGraph_adj_iff.mpr
     ⟨huvNe, fun hzero ↦ by rw [hzero] at huv; norm_num at huv⟩
-  have hgraph := diagramGraph_transpose A
-  let hgraphIso : diagramGraph A.transpose ≃g diagramGraph A :=
-    ⟨Equiv.refl B, by intro a b; simp only [hgraph, Equiv.refl_apply]⟩
-  have hreachV : (diagramGraph A).Reachable c v := hreach.trans huvAdj.reachable
-  have hdegree : (diagramGraph A.transpose).degree c = (diagramGraph A).degree c := by
-    have hdegree := hgraphIso.symm.degree_eq c
-    -- The inverse of this identity graph isomorphism is definitionally the identity on vertices,
-    -- but simplification does not unfold its bundled inverse equivalence.
-    change (diagramGraph A.transpose).degree c = (diagramGraph A).degree c at hdegree
-    exact hdegree
   rcases h.isAcyclic_diagramGraph.dist_eq_dist_add_one_of_adj_of_reachable
       c huvAdj hreach with hdist | hdist
-  · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two (h.apply_le_zero_of_ne huvNe) huv with
+  · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two
+      (h.isGeneralizedCartan.offDiag_nonpos _ _ huvNe) huv with
       ⟨_, hvuEntry⟩ | ⟨huvEntry, _⟩
-    · exact false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two
-        (c := c) (near := v) (far := u) h hreachV hc huvAdj.symm hdist hvuEntry
-    · exact false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two
+    · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
+        (c := c) (near := v) (far := u) h hc hdist hvuEntry
+    · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
         (c := c) (near := v) (far := u) h.transpose
-        (by rw [hgraph]; exact hreachV) (by rw [hdegree]; exact hc)
-        (by rw [hgraph]; exact huvAdj.symm) (by rw [hgraph]; exact hdist)
+        (by convert hc using 2; simp) (by simpa using hdist)
         (by simpa using huvEntry)
-  · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two (h.apply_le_zero_of_ne huvNe) huv with
+  · rcases Int.eq_neg_one_and_eq_neg_two_or_of_mul_eq_two
+      (h.isGeneralizedCartan.offDiag_nonpos _ _ huvNe) huv with
       ⟨_, hvuEntry⟩ | ⟨huvEntry, _⟩
-    · exact false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two h.transpose
+    · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two h.transpose
         (c := c) (near := u) (far := v)
-        (by rw [hgraph]; exact hreach) (by rw [hdegree]; exact hc)
-        (by rw [hgraph]; exact huvAdj) (by rw [hgraph]; exact hdist)
+        (by convert hc using 2; simp) (by simpa using hdist)
         (by simpa using hvuEntry)
-    · exact false_of_degree_eq_three_of_dist_eq_add_one_of_apply_eq_neg_two
-        (c := c) (near := u) (far := v) h hreach hc huvAdj hdist huvEntry
+    · exact false_of_three_le_degree_of_dist_eq_add_one_of_apply_eq_neg_two
+        (c := c) (near := u) (far := v) h hc hdist huvEntry
 
 /-- **A connected finite-type diagram containing a double edge has maximum degree two.**
 

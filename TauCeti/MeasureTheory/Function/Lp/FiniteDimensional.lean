@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Pi
 
@@ -19,7 +20,9 @@ The same decomposition bounds the `Lᵖ` seminorm of a function by those of its 
 of a field of functionals by those of its values on the basis vectors
 (`Module.Basis.eLpNorm_le_sum_enorm_mul_eLpNorm_apply`). A function agrees almost everywhere with
 the sum assembled from almost-everywhere representatives of its coordinates
-(`Module.Basis.ae_eq_sum_smul_of_coord_ae_eq`).
+(`Module.Basis.ae_eq_sum_smul_of_coord_ae_eq`). Applying a field of linear maps `V` to a field
+`u` expands in the same way: in `Lᵖ`, `x ↦ V x (u x)` is the sum of the Hölder products of the
+coordinates of `u` with the fields `x ↦ V x (b i)` (`Module.Basis.eq_sum_smul_of_ae_eq_apply`).
 Consequently, an operator into `Lᵖ` with finite-dimensional target is compact as soon as each of
 its scalar projections is compact
 (`TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`).
@@ -28,6 +31,7 @@ its scalar projections is compact
 public section
 
 open MeasureTheory
+open scoped ENNReal
 
 variable {α 𝕜 F ι : Type*} [MeasurableSpace α]
   [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
@@ -118,11 +122,15 @@ theorem toReal_eLpNorm_le_mul_sum_toReal_eLpNorm_apply (b : Module.Basis ι 𝕜
     {g : α → F →L[𝕜] 𝕜} (hg : AEStronglyMeasurable g μ) :
     (eLpNorm g p μ).toReal ≤ (∑ i, ‖(b.coord i).toContinuousLinearMap‖) *
       ∑ i, (eLpNorm (fun x ↦ g x (b i)) p μ).toReal := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · rw [eLpNorm_exponent_zero hg, ENNReal.toReal_zero]
+    exact mul_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)
+      (Finset.sum_nonneg fun i _ ↦ ENNReal.toReal_nonneg)
   by_cases htop : eLpNorm g p μ = ⊤
   · rw [htop, ENNReal.toReal_top]
     exact mul_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)
       (Finset.sum_nonneg fun i _ ↦ ENNReal.toReal_nonneg)
-  have hg' : MemLp g p μ := lt_top_iff_ne_top.2 htop
+  have hg' : MemLp g p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 htop)
   have hfin (i : ι) : ‖(b.coord i).toContinuousLinearMap‖ₑ *
       eLpNorm (fun x ↦ g x (b i)) p μ ≠ ⊤ :=
     ENNReal.mul_ne_top eNorm_ne_top
@@ -144,5 +152,27 @@ theorem ae_eq_sum_smul_of_coord_ae_eq {R M : Type*} [Semiring R] [AddCommMonoid 
     u =ᵐ[μ] fun z => ∑ l, g l z • b l := by
   filter_upwards [ae_all_iff.2 h] with z hz
   simp only [← hz, Module.Basis.coord_apply, b.sum_repr]
+
+omit [Fact (1 ≤ p)] in
+/-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
+basis of `M` over `R`, and let `S` be an `R`-algebra. If `N ∈ Lᵖ` represents `x ↦ V x (u x)`, each
+`f i ∈ L^∞` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ Lᵖ`
+represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products `f i • g i`. -/
+theorem eq_sum_smul_of_ae_eq_apply {R S M H : Type*} [CommSemiring R] [NormedRing S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [NormedAddCommGroup H]
+    [Module R H] [Module S H] [IsBoundedSMul S H] [IsScalarTower R S H]
+    (b : Module.Basis ι R M) {u : α → M} {V : α → M →L[R] H}
+    {N : Lp H p μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
+    {f : ι → Lp S ∞ μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
+    {g : ι → Lp H p μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
+    N = ∑ i, (f i • g i : Lp H p μ) := by
+  refine Lp.ext ?_
+  filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H p μ),
+    ae_all_iff.2 fun i ↦ Lp.coeFn_lpSMul (r := p) (f i) (g i), ae_all_iff.2 hf,
+    ae_all_iff.2 hg] with x hNx hsum hsmul hfx hgx
+  rw [hNx, hsum, Finset.sum_apply]
+  simp only [hsmul, Pi.smul_apply', hfx, hgx, algebraMap_smul]
+  conv_lhs => rw [← b.sum_repr (u x)]
+  simp only [map_sum, map_smul, Module.Basis.coord_apply]
 
 end Module.Basis

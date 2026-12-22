@@ -57,7 +57,8 @@ critical points has the parity of `eulerChar M`
 (`TauCeti.IsMorse.toNat_totalCriticalCount_modEq_eulerChar`), and `eulerChar M` vanishes in odd
 dimension (`TauCeti.eulerChar_eq_zero_of_odd_finrank`). If all critical points have even index,
 `eulerChar M` is the number of critical points
-(`TauCeti.IsMorse.eulerChar_eq_ncard_criticalPoints_of_even`). On `Sⁿ` the
+(`TauCeti.IsMorse.eulerChar_eq_ncard_criticalPoints_of_even`), and it is positive when `M` is
+nonempty (`TauCeti.IsMorse.eulerChar_pos_of_even`). On `Sⁿ` the
 signed count of every Morse function is `1 + (-1) ^ n`
 (`TauCeti.IsMorse.sum_range_neg_one_pow_mul_toNat_criticalCount_sphere`).
 
@@ -221,6 +222,16 @@ theorem IsMorse.eulerChar_eq_ncard_criticalPoints_of_even [FiniteCWType M] (hf :
     Finset.sum_congr rfl fun x hx ↦
       (heven x (hf.finite_criticalPoints.mem_toFinset.1 hx)).neg_one_pow,
     Finset.sum_const, ncard_eq_toFinset_card _ hf.finite_criticalPoints, nsmul_one]
+
+/-- **With only even indices, the Euler characteristic is positive.** A nonempty compact
+boundaryless manifold `M` of finite CW type which carries a Morse function all of whose critical
+points have even index has positive Euler characteristic: it counts the critical points, and the
+function has at least one, where it attains its minimum. -/
+theorem IsMorse.eulerChar_pos_of_even [FiniteCWType M] [Nonempty M] (hf : IsMorse I f)
+    (heven : ∀ x ∈ criticalPoints I f, Even (manifoldMorseIndex I f x)) :
+    0 < eulerChar M := by
+  rw [hf.eulerChar_eq_ncard_criticalPoints_of_even heven, Nat.cast_pos]
+  exact (ncard_pos hf.finite_criticalPoints).2 criticalPoints_nonempty
 
 variable (I M) in
 include I in

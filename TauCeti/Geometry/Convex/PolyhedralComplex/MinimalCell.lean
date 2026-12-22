@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Map
 
 /-! # Minimal containing cells
 
@@ -95,5 +95,44 @@ theorem minimalContainingCell_mono (C : FinitePolyhedralComplex h) {A B : Set V}
     C.minimalContainingCell A hA hCA ⊆ C.minimalContainingCell B hB hCB :=
   C.minimalContainingCell_subset A hA hCA (C.minimalContainingCell_mem B hB hCB)
     (hAB.trans (C.subset_minimalContainingCell B hB hCB))
+
+section Image
+
+variable {N' W : Type*} [AddCommGroup N'] [NormedAddCommGroup W] [NormedSpace ℝ W]
+  {i' : N' →+ W} {h' : Toric.IsIntegralLattice i'}
+
+/-- An image set is contained in an image cell iff the original set is contained in a cell. -/
+theorem exists_mem_cells_image_subset_iff (C : FinitePolyhedralComplex h)
+    (e : Toric.IntegralAffineEquiv h h') {A : Set V} :
+    (∃ Q ∈ (C.image e).cells, e '' A ⊆ Q) ↔ ∃ P ∈ C.cells, A ⊆ P := by
+  constructor
+  · rintro ⟨Q, hQ, hAQ⟩
+    obtain ⟨P, hP, rfl⟩ := mem_cells_image.mp hQ
+    exact ⟨P, hP, (Set.image_subset_image_iff e.toAffineEquiv.injective).mp hAQ⟩
+  · rintro ⟨P, hP, hAP⟩
+    exact ⟨e '' P, mem_cells_image.mpr ⟨P, hP, rfl⟩, Set.image_mono hAP⟩
+
+/-- Integral affine transport carries the smallest containing cell to the smallest containing
+cell of the image set. -/
+theorem minimalContainingCell_image (C : FinitePolyhedralComplex h)
+    (e : Toric.IntegralAffineEquiv h h') {A : Set V}
+    (hne : A.Nonempty) (hcontained : ∃ P ∈ C.cells, A ⊆ P) :
+    (C.image e).minimalContainingCell (e '' A) (hne.image e)
+      ((exists_mem_cells_image_subset_iff C e).mpr hcontained) =
+        e '' C.minimalContainingCell A hne hcontained := by
+  apply Set.Subset.antisymm
+  · exact (C.image e).minimalContainingCell_subset _ _ _
+      (mem_cells_image.mpr ⟨_, C.minimalContainingCell_mem _ _ _, rfl⟩)
+      (Set.image_mono (C.subset_minimalContainingCell _ _ _))
+  · obtain ⟨P, hP, hEq⟩ := mem_cells_image.mp
+      ((C.image e).minimalContainingCell_mem (e '' A) (hne.image e)
+        ((exists_mem_cells_image_subset_iff C e).mpr hcontained))
+    rw [← hEq]
+    apply Set.image_mono (C.minimalContainingCell_subset _ _ _ hP ?_)
+    apply (Set.image_subset_image_iff e.toAffineEquiv.injective).mp
+    rw [hEq]
+    exact (C.image e).subset_minimalContainingCell _ _ _
+
+end Image
 
 end TauCeti.FinitePolyhedralComplex

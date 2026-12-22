@@ -57,6 +57,8 @@ For an ideal, adjoint nilpotence also passes back to the ambient Lie algebra
   (`TauCeti.LieAlgebra.isNilpotent_ad_add_iff_of_mem_center_left`).
 * `TauCeti.LieAlgebra.commute_ad_of_lie_eq_zero`: elements with vanishing bracket have commuting
   adjoint actions.
+* `TauCeti.LieAlgebra.lie_mem_range_ad_of_lie_eq_zero`: an element commuting with `x` preserves
+  the image of `ad x`.
 
 ## References
 
@@ -192,6 +194,12 @@ theorem isNilpotent_ad_add_iff_of_mem_center_right (y : L) {z : L} (hz : z ∈ c
 theorem commute_ad_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
     Commute (ad R L x) (ad R L y) := by
   rw [commute_iff_lie_eq, ← LieHom.map_lie, h, map_zero]
+
+/-- An element commuting with `x` preserves the image of `ad x`: `⁅y, ⁅x, w⁆⁆ = ⁅x, ⁅y, w⁆⁆`. -/
+theorem lie_mem_range_ad_of_lie_eq_zero {x y z : L} (h : ⁅x, y⁆ = 0)
+    (hz : z ∈ LinearMap.range (ad R L x)) : ⁅y, z⁆ ∈ LinearMap.range (ad R L x) := by
+  obtain ⟨w, rfl⟩ := hz
+  exact ⟨⁅y, w⁆, by rw [ad_apply, ad_apply, leibniz_lie, h, zero_lie, zero_add]⟩
 
 /-- In a center-free Lie algebra, an element whose adjoint is polynomial in `ad x` commutes
 with every element commuting with `x`. -/

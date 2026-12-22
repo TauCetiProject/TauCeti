@@ -10,6 +10,7 @@ public import Mathlib.Order.Northcott
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
 
 /-!
 # Spectral cutoffs of operators with compact resolvent
@@ -57,11 +58,17 @@ finitely many eigenvectors, up to an error controlled in the form norm.
   below `c`.
 * `LinearPMap.IsFormalAdjoint.hasSum_re_inner_of_hilbertBasis`: the quadratic form
   `re ⟪A u, u⟫` as the Parseval sum `∑ λ k ‖⟪b k, u⟫‖²`.
+* `LinearPMap.mem_pointSpectrum_of_hilbertBasis`,
+  `LinearPMap.IsFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis`: the eigenvalues of a
+  symmetric operator with an eigenbasis are the eigenvalues of the basis vectors.
 * `LinearPMap.IsFormalAdjoint.mul_norm_projection_sq_le_re_inner`,
   `LinearPMap.IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner`: the spectral
   truncation estimate above, for nonnegative eigenvalues.
-* `LinearPMap.HasCompactResolvent.hasFiniteRange_projection_setOf_le`: with compact resolvent and
-  eigenvalues bounded below, the spectral truncation `Π_R` has finite rank.
+* `LinearPMap.HasCompactResolvent.finite_setOf_le`,
+  `LinearPMap.HasCompactResolvent.exists_finset_projection_setOf_le_apply_eq_sum`,
+  `LinearPMap.HasCompactResolvent.hasFiniteRange_projection_setOf_le`: with compact resolvent and
+  eigenvalues bounded below, only finitely many eigenvalues are at most `R`, and the spectral
+  truncation `Π_R` is a finite sum of rank-one maps, so it has finite rank.
 * `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_sq_le_re_inner`,
   `LinearPMap.HasCompactResolvent.exists_pos_mul_norm_le_norm_apply`: positive spectral gaps on the
   complement of the eigenvectors with nonpositive, respectively zero, eigenvalues.
@@ -122,6 +129,29 @@ theorem HasCompactResolvent.exists_pos_forall_norm_lt_imp_eq_zero (h : A.HasComp
 section HilbertBasis
 
 variable {κ : Type*} (b : HilbertBasis κ 𝕜 E) {lam : κ → ℝ}
+
+/-- The eigenvalue `λ k` of a basis vector of a Hilbert basis `b` of eigenvectors,
+`A (b k) = λ k • b k`, is in the point spectrum of `A`. -/
+theorem mem_pointSpectrum_of_hilbertBasis
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) (k : κ) :
+    (lam k : 𝕜) ∈ A.pointSpectrum :=
+  have ⟨hk, hAk⟩ := hb k
+  mem_pointSpectrum_iff_exists.2 ⟨⟨b k, hk⟩, b.orthonormal.ne_zero k, hAk⟩
+
+/-- The eigenvalues of a symmetric operator `A` with a Hilbert basis `b` of eigenvectors,
+`A (b k) = λ k • b k` with `λ k` real, are exactly the `λ k`. -/
+theorem IsFormalAdjoint.pointSpectrum_eq_range_of_hilbertBasis (hA : A.IsFormalAdjoint A)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) :
+    A.pointSpectrum = Set.range fun k ↦ (lam k : 𝕜) := by
+  ext z
+  refine ⟨fun hz ↦ ?_, fun ⟨k, hk⟩ ↦ hk ▸ mem_pointSpectrum_of_hilbertBasis b hb k⟩
+  -- The eigenvector `x` has a nonzero coefficient `⟪b k, x⟫`, and `z ⟪b k, x⟫ = λ k ⟪b k, x⟫`.
+  obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
+  obtain ⟨k, hk⟩ := b.exists_inner_ne_zero hx0
+  obtain ⟨hk', hAk⟩ := hb k
+  have hsymm := hA ⟨b k, hk'⟩ x
+  simp only [hAk, hx, inner_smul_left, inner_smul_right, conj_ofReal] at hsymm
+  exact ⟨k, mul_right_cancel₀ hk hsymm⟩
 
 /-- **Parseval for the quadratic form.** Let `A` be symmetric with a Hilbert basis `b` of
 eigenvectors, `A (b k) = λ k • b k` with `λ k` real. For `u` in the domain, the quadratic form
@@ -239,18 +269,39 @@ theorem IsFormalAdjoint.mul_norm_apply_sub_apply_projection_sq_le_re_inner
   exact (mul_nonpos_of_nonpos_of_nonneg hR.le (sq_nonneg _)).trans
     (mul_nonneg (sq_nonneg _) (hform.nonneg fun k ↦ mul_nonneg (hlam k) (sq_nonneg _)))
 
+/-- **Spectral windows are finite.** Let `A` have compact resolvent and a Hilbert basis `b` of
+eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for every `R`
+only finitely many eigenvalues satisfy `λ k ≤ R`. -/
+theorem HasCompactResolvent.finite_setOf_le (h : A.HasCompactResolvent)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
+    (hlam : ∀ k, m ≤ lam k) (R : ℝ) : {k | lam k ≤ R}.Finite := by
+  refine ((h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le (max R (-m))).subset ?_
+  intro k (hk : lam k ≤ R)
+  simp only [Set.mem_ofPred_eq, norm_ofReal, abs_le]
+  constructor <;> linarith [hlam k, le_max_left R (-m), le_max_right R (-m)]
+
+/-- **Spectral truncations are finite sums.** Let `A` have compact resolvent and a Hilbert basis
+`b` of eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for
+every `R` there is a finite set `S` of indices, exactly those with `λ k ≤ R`, such that the
+spectral truncation is `b.projection {k | λ k ≤ R} f = ∑_{k ∈ S} ⟪b k, f⟫ b k`. -/
+theorem HasCompactResolvent.exists_finset_projection_setOf_le_apply_eq_sum
+    (h : A.HasCompactResolvent)
+    (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
+    (hlam : ∀ k, m ≤ lam k) (R : ℝ) :
+    ∃ S : Finset κ, (∀ k, k ∈ S ↔ lam k ≤ R) ∧
+      ∀ f, b.projection {k | lam k ≤ R} f = ∑ k ∈ S, ⟪b k, f⟫_𝕜 • b k := by
+  obtain ⟨S, hS⟩ : ∃ S : Finset κ, (S : Set κ) = {k | lam k ≤ R} :=
+    ⟨_, (h.finite_setOf_le b hb hlam R).coe_toFinset⟩
+  exact ⟨S, fun k ↦ by simpa using Set.ext_iff.1 hS k, fun f ↦ by rw [← hS, b.projection_eq_sum]⟩
+
 /-- **Spectral truncations have finite rank.** Let `A` have compact resolvent and a Hilbert basis
 `b` of eigenvectors, `A (b k) = λ k • b k` with real eigenvalues bounded below by `m`. Then for
 every `R` the spectral truncation `b.projection {k | λ k ≤ R}` has finite rank. -/
 theorem HasCompactResolvent.hasFiniteRange_projection_setOf_le (h : A.HasCompactResolvent)
     (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : 𝕜) • b k) {m : ℝ}
     (hlam : ∀ k, m ≤ lam k) (R : ℝ) :
-    (b.projection {k | lam k ≤ R} : E →ₗ[𝕜] E).HasFiniteRange := by
-  refine b.hasFiniteRange_projection _ <|
-    ((h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le (max R (-m))).subset ?_
-  intro k (hk : lam k ≤ R)
-  simp only [Set.mem_ofPred_eq, norm_ofReal, abs_le]
-  constructor <;> linarith [hlam k, le_max_left R (-m), le_max_right R (-m)]
+    (b.projection {k | lam k ≤ R} : E →ₗ[𝕜] E).HasFiniteRange :=
+  b.hasFiniteRange_projection _ (h.finite_setOf_le b hb hlam R)
 
 end HilbertBasis
 

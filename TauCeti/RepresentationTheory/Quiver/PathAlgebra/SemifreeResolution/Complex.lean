@@ -88,11 +88,11 @@ noncomputable def vertexTensorComplexAugmentation :
       intro n x hx
       have h := (isHomogeneous_vertexTensorMul k Q wt).map_mem hx
       simpa only [add_zero, InternalGrading.mem_map_piece_iff, LinearMap.comp_apply,
-        LinearEquiv.coe_coe, LinearMap.restrictScalars_apply] using h)
+        LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply] using h)
     (by
       intro _ x
       simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
         congrArg (Bimodule.of (AlgHom.id k A)).symm
           (vertexTensorMul_vertexTensorBimoduleDifferential hd hdε x).symm)
 
@@ -118,7 +118,7 @@ theorem vertexTensorComplexAugmentation_f_apply (n : ℤ)
         (vertexTensorMul k Q (gradedCochainComplexXEquiv n x)) := by
   simp only [vertexTensorComplexAugmentation,
     gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply, LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+    LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The universal derivation relative to the vertex subalgebra, as a map of cochain complexes.
 It has degree zero before suspending the arrow term in the small resolution. -/

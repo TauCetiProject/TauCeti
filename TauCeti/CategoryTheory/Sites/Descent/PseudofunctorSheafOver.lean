@@ -445,6 +445,14 @@ lemma val_map (φ : D ⟶ D') (s : GlueSection D T) (i : ι) (Z : Over (X i))
     (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
     (s.map φ).val i Z g hg = (φ.hom i).hom.app (op Z) (s.val i Z g hg) := (rfl)
 
+/-- Restricting a glued section along a morphism over `X i` commutes with evaluation. -/
+lemma restrictEquiv_restrict (i : ι) {Z Z' : Over (X i)} (a : Z' ⟶ Z)
+    (s : GlueSection D ((Over.map (f i)).obj Z)) :
+    restrictEquiv D i Z' (s.restrict ((Over.map (f i)).map a)) =
+      (sheafObj D i).obj.map a.op (restrictEquiv D i Z s) := by
+  rw [restrictEquiv_apply, restrictEquiv_apply, restrict_val]
+  exact (s.val_congr (by simp) _).trans (s.map_val a (𝟙 _) (by simp)).symm
+
 end GlueSection
 
 variable (J f) in
@@ -471,7 +479,7 @@ def glueRestrictIso (i : ι) :
   ObjectProperty.isoMk _ (NatIso.ofComponents (fun Z ↦ (restrictEquiv D i Z.unop).toIso)
     (fun {Z Z'} a ↦ by
       ext s
-      exact (s.val_congr (by simp) _).trans (s.map_val a.unop (𝟙 _) (by simp)).symm))
+      exact GlueSection.restrictEquiv_restrict i a.unop s))
 
 @[simp]
 lemma glueRestrictIso_hom_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
@@ -484,22 +492,55 @@ lemma glueRestrictIso_inv_hom_app_apply (i : ι) (Z : (Over (X i))ᵒᵖ)
     (glueRestrictIso D i).inv.hom.app Z d = (restrictEquiv D i Z.unop).symm d := (rfl)
 
 variable (D) in
+/-- Gluing a descent datum of locally nonempty sheaves along a covering family gives a
+locally nonempty sheaf. -/
+lemma coversTop_glue (hf : Sieve.ofArrows X f ∈ J S)
+    (hD : ∀ i, (J.over (X i)).CoversTop
+      (fun Z : {Z : Over (X i) // Nonempty ((sheafObj D i).obj.obj (op Z))} ↦ Z.val)) :
+    (J.over S).CoversTop
+      (fun T : {T : Over S // Nonempty (GlueSection D T)} ↦ T.val) := by
+  rw [coversTop_iff_of_isTerminal _ _ Over.mkIdTerminal, mem_over_iff]
+  let R (i : ι) : Sieve (X i) := Sieve.overEquiv (Over.mk (𝟙 (X i)))
+    (Sieve.ofObjects
+      (fun Z : {Z : Over (X i) // Nonempty ((sheafObj D i).obj.obj (op Z))} ↦ Z.val) _)
+  refine J.superset_covering ?_ (J.bindOfArrows (R := fun i ↦ (R i).arrows) hf (fun i ↦ ?_))
+  · apply (Sieve.generate_le_iff _ _).2
+    rintro Y _ ⟨i, g, hg⟩
+    rw [Sieve.overEquiv_iff] at hg ⊢
+    obtain ⟨⟨Z, ⟨x⟩⟩, ⟨b⟩⟩ := hg
+    let c : Over.mk g ⟶ Over.mk (g ≫ (Over.mk (𝟙 (X i))).hom) :=
+      Over.homMk (𝟙 _) (by simp)
+    exact ⟨⟨(Over.map (f i)).obj (Over.mk g),
+      ⟨(restrictEquiv D i _).symm ((sheafObj D i).obj.map (c ≫ b).op x)⟩⟩,
+      ⟨Over.homMk (𝟙 _) (by simp)⟩⟩
+  · simpa only [Sieve.generate_sieve] using!
+      (mem_over_iff _ _).mp (hD i (Over.mk (𝟙 (X i))))
+
+-- The shared calculation below is adapted from TauCetiProject/TauCeti #48796 and #63209.
+/-- The gluing morphisms of `D` carry the value at the identity of a glued section over the
+image of `W` along `f₁` to the value at the identity of its restriction to the image of `W` along
+`f₂`. -/
+lemma GlueSection.hom_app_restrictEquiv {Y : C} (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁)
+    (f₂ : Y ⟶ X i₂) (hf₁ : f₁ ≫ f i₁ = q) (hf₂ : f₂ ≫ f i₂ = q) (W : Over Y)
+    (s : GlueSection D ((Over.map (f i₁)).obj ((Over.map f₁).obj W))) :
+    (D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)
+        (restrictEquiv D i₁ ((Over.map f₁).obj W) s) =
+      restrictEquiv D i₂ ((Over.map f₂).obj W)
+        (s.restrict (Over.homMk (𝟙 W.left) (by simp [hf₁, hf₂]) :
+          (Over.map (f i₂)).obj ((Over.map f₂).obj W) ⟶
+            (Over.map (f i₁)).obj ((Over.map f₁).obj W))) := by
+  rw [restrictEquiv_apply, restrictEquiv_apply, GlueSection.restrict_val]
+  exact (s.hom_val q f₁ f₂ hf₁ hf₂ W (𝟙 _) (by simp [hf₁])).trans (s.val_congr (by simp) _)
+
+variable (D) in
 /-- The descent datum of the glued sheaf of `D` is `D`. -/
 def toDescentDataGlueIso :
     ((J.pseudofunctorOver _).toDescentData f).obj ((glue J f).obj D) ≅ D :=
   DescentData.isoMk (fun i ↦ glueRestrictIso D i) (fun Y q i₁ i₂ f₁ f₂ hf₁ hf₂ ↦ by
-    apply ObjectProperty.hom_ext
-    ext W s
-    refine (s.hom_val q f₁ f₂ hf₁ hf₂ W.unop (𝟙 _) (by simp [hf₁])).trans ?_
-    have h := congrArg (fun k ↦ k s) (pseudofunctorOver_toDescentData_obj_hom_hom_app f
-      ((glue J f).obj D) q f₁ f₂ hf₁ hf₂ W.unop)
-    have h' := (gluePresheaf_map_val D (Over.homMk (𝟙 W.unop.left) (by simp [hf₁, hf₂]) :
-      (Over.map (f i₂)).obj ((Over.map f₂).obj W.unop) ⟶
-        (Over.map (f i₁)).obj ((Over.map f₁).obj W.unop)).op s i₂ ((Over.map f₂).obj W.unop)
-      (𝟙 W.unop.left) (by simp)).trans (s.val_congr (g' := 𝟙 W.unop.left) (by simp) _)
-    exact h'.symm.trans
-      (congrArg (fun z : GlueSection D ((Over.map (f i₂)).obj ((Over.map f₂).obj W.unop)) ↦
-        z.val i₂ ((Over.map f₂).obj W.unop) (𝟙 W.unop.left) (by simp)) h).symm)
+    refine toDescentData_comm_of_app (E := D) (fun i ↦ (glueRestrictIso D i).hom)
+      q f₁ f₂ hf₁ hf₂ fun W ↦ ?_
+    ext s
+    exact s.hom_app_restrictEquiv q f₁ f₂ hf₁ hf₂ W)
 
 @[simp]
 lemma toDescentDataGlueIso_hom_hom (i : ι) :
@@ -638,6 +679,7 @@ def glueCompToDescentDataIso :
     ext i : 1
     apply ObjectProperty.hom_ext
     ext Z s
+    -- Both sides evaluate the mapped section at the identity.
     rfl)
 
 @[simp]

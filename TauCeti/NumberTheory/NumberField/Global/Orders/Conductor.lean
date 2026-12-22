@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Basic
 public import TauCeti.RingTheory.Conductor
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
 # The conductor of a number-field order
@@ -53,6 +54,22 @@ integers lie in the order. -/
 theorem mem_conductor_iff (O : NumberFieldOrder K) (x : 𝓞 K) :
     x ∈ O.conductor ↔ ∀ y : 𝓞 K, (x : K) * (y : K) ∈ O.toSubalgebra := by
   simp [conductor_eq_conductor_toRingOfIntegers]
+
+open scoped Pointwise in
+/-- An automorphism preserving an order also preserves its conductor. -/
+theorem smul_conductor_eq (O : NumberFieldOrder K) (σ : Gal(K/ℚ))
+    (hσ : ∀ x : K, σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra) :
+    σ • O.conductor = O.conductor := by
+  ext x
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, mem_conductor_iff, mem_conductor_iff]
+  constructor
+  · intro h y
+    simpa only [RingOfIntegers.coe_eq_algebraMap, algebraMap_smul_eq_apply, map_mul,
+      AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] using (hσ _).mpr (h (σ⁻¹ • y))
+  · intro h y
+    apply (hσ _).mp
+    simpa only [RingOfIntegers.coe_eq_algebraMap, algebraMap_smul_eq_apply, map_mul,
+      AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] using h (σ • y)
 
 /-- The conductor is contained in the order. -/
 theorem conductor_le_order (O : NumberFieldOrder K) {x : 𝓞 K}

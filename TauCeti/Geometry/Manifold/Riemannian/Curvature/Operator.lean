@@ -5,8 +5,11 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # Nonnegative curvature operator of a Riemannian metric
@@ -15,6 +18,9 @@ A smooth metric has nonnegative curvature operator at a point when its native Le
 curvature endomorphism has nonnegative quadratic form on all bivectors. The endomorphism is
 symmetric, so this condition is equivalent to `LinearMap.IsPositive`. This pointwise predicate
 lets geometric hypotheses be shared across arbitrary metric families.
+
+The curvature bilinear form and the metric on the exterior square have explicit formulas on
+generating wedges.
 
 ## References
 
@@ -65,5 +71,90 @@ theorem hasNonnegativeCurvatureOperatorAt_iff_isPositive (x : M) :
   exact ⟨fun h ↦ ⟨(leviCivitaConnection I M).isSymmetric_curvatureEndomorphism
       (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) x, h⟩,
     fun h ↦ h.2⟩
+
+/-- The bilinear form of the Levi-Civita curvature operator on the exterior square. -/
+def curvatureOperatorForm (x : M) :
+    LinearMap.BilinForm ℝ (⋀[ℝ]^2 (TangentSpace I x)) :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  (innerₗ (⋀[ℝ]^2 (TangentSpace I x))).comp
+    ((leviCivitaConnection I M).curvatureEndomorphism (isMetricCompatible_leviCivitaConnection I) x)
+
+/-- The inner product induced by the metric on the exterior square of the tangent space. -/
+def bivectorInner (x : M) : LinearMap.BilinForm ℝ (⋀[ℝ]^2 (TangentSpace I x)) :=
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  innerₗ (⋀[ℝ]^2 (TangentSpace I x))
+
+omit [T2Space M] in
+/-- The metric's bivector pairing is the inner product induced on exterior squares. -/
+theorem bivectorInner_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
+    g.bivectorInner x a b =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      ⟪a, b⟫ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact innerₗ_apply_apply a b
+
+/-- The curvature form pairs the image of the first bivector with the second. -/
+theorem curvatureOperatorForm_apply (x : M) (a b : ⋀[ℝ]^2 (TangentSpace I x)) :
+    g.curvatureOperatorForm x a b =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      g.bivectorInner x ((leviCivitaConnection I M).curvatureEndomorphism
+        (isMetricCompatible_leviCivitaConnection I) x a) b := by
+  simp only [curvatureOperatorForm, LinearMap.comp_apply, bivectorInner]
+
+/-- Applying the curvature form to pure wedges gives the lowered curvature tensor. -/
+theorem curvatureOperatorForm_ιMulti (x : M) (u v : Fin 2 → TangentSpace I x) :
+    g.curvatureOperatorForm x (exteriorPower.ιMulti ℝ 2 u) (exteriorPower.ιMulti ℝ 2 v) =
+      letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (leviCivitaConnection I M).riemannCurvatureTensor x (u 0) (u 1) (v 1) (v 0) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [curvatureOperatorForm, LinearMap.comp_apply, innerₗ_apply_apply,
+    inner_curvatureEndomorphism_ιMulti, riemannCurvatureTensor_apply]
+
+/-- Nonnegative curvature operator is nonnegativity of the curvature form on the diagonal. -/
+theorem hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm (x : M) :
+    g.HasNonnegativeCurvatureOperatorAt x ↔ ∀ z, 0 ≤ g.curvatureOperatorForm x z z := by
+  simp only [hasNonnegativeCurvatureOperatorAt_iff, curvatureOperatorForm, LinearMap.comp_apply,
+    innerₗ_apply_apply]
+
+omit [T2Space M] in
+/-- The diagonal of the exterior-square metric is nonnegative. -/
+theorem bivectorInner_self_nonneg (x : M) (z : ⋀[ℝ]^2 (TangentSpace I x)) :
+    0 ≤ g.bivectorInner x z z := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact real_inner_self_nonneg
+
+omit [T2Space M] in
+/-- On generating wedges, the exterior-square metric is the determinant of the pairings. -/
+@[simp]
+theorem bivectorInner_ιMulti_two (x : M) (u v w z : TangentSpace I x) :
+    g.bivectorInner x (exteriorPower.ιMulti ℝ 2 ![u, v]) (exteriorPower.ιMulti ℝ 2 ![w, z]) =
+      g.inner x u w * g.inner x v z - g.inner x u z * g.inner x v w := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  simpa only [bivectorInner, innerₗ_apply_apply, inner_riemannianBundle] using
+    exteriorPower.inner_ιMulti_two u v w z
+
+variable {g} in
+/-- At a point with prescribed sectional curvature, the curvature form is the corresponding
+scalar multiple of the exterior-square metric. -/
+theorem curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt {k : ℝ}
+    {x : M} (h : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (leviCivitaConnection I M).HasSectionalCurvatureAt
+        (isMetricCompatible_leviCivitaConnection I) x k) :
+    g.curvatureOperatorForm x = k • g.bivectorInner x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [curvatureOperatorForm, bivectorInner,
+    h.curvatureEndomorphism_eq_smul_id (torsion_leviCivitaConnection_eq_zero I),
+    LinearMap.comp_smul, LinearMap.comp_id]
+
+variable {g} in
+/-- A constant-curvature metric has curvature form equal to its exterior-square metric
+multiplied by the curvature parameter. -/
+theorem curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (x : M) :
+    g.curvatureOperatorForm x = k • g.bivectorInner x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have hsec := (g.isConstantCurvatureTensor_iff_hasConstantSectionalCurvature k).1 hk
+  exact curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt
+    (hsec.hasSectionalCurvatureAt x)
 
 end Bundle.ContMDiffRiemannianMetric

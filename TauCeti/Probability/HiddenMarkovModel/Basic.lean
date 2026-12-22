@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+public import Mathlib.Order.Fin.Clamp
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 
 /-!
@@ -42,6 +43,8 @@ its maximum over the same state sequences is the value of a most probable state 
   observations at times `≤ n`.
 * `TauCeti.HMM.measurable_jointDensity_clamp`: the joint density is a measurable function of the
   finite observation record.
+* `TauCeti.HMM.jointDensity_snoc_clamp`: extending a finite state record by one state multiplies
+  its joint density by one transition probability and one emission density.
 * `TauCeti.HMM.withDensity_ofMeasure_dens`: every family of emission laws dominated by a σ-finite
   measure is the family of emission laws of a model.
 
@@ -223,6 +226,19 @@ theorem jointDensity_succ (x : ℕ → S) (y : ℕ → Y) (n : ℕ) :
       M.jointDensity x y n * M.trans (x n) (x (n + 1)) * M.dens (x (n + 1)) (y (n + 1)) := by
   simp only [jointDensity, prod_range_succ, mul_assoc]
 
+/-- The joint density is the probability `init (x 0) * ∏ t < n, trans (x t) (x (t + 1))` of the
+state path up to time `n` times the product of the emission densities `dens (x t) (y t)` for
+`t ≤ n`. -/
+theorem jointDensity_eq_prod (x : ℕ → S) (y : ℕ → Y) (n : ℕ) :
+    M.jointDensity x y n = M.init (x 0) * (∏ t ∈ range n, M.trans (x t) (x (t + 1))) *
+      ∏ t ∈ range (n + 1), (M.dens (x t) (y t) : ℝ≥0∞) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [jointDensity_succ, ih, prod_range_succ (fun t ↦ M.trans (x t) (x (t + 1))),
+      prod_range_succ (fun t ↦ (M.dens (x t) (y t) : ℝ≥0∞)) (n + 1)]
+    ring
+
 /-- The joint density up to time `n` only depends on the states and observations at times
 `≤ n`. -/
 theorem jointDensity_congr {x x' : ℕ → S} {y y' : ℕ → Y} {n : ℕ} (hx : ∀ t ≤ n, x t = x' t)
@@ -258,6 +274,20 @@ observation record `w : Fin (n + 1) → Y`, read as the sequence `fun i ↦ w (F
 theorem measurable_jointDensity_clamp (x : ℕ → S) (n : ℕ) :
     Measurable fun w : Fin (n + 1) → Y ↦ M.jointDensity x (fun i ↦ w (Fin.clamp i n)) n := by
   fun_prop
+
+/-- Extending a state record `x` of length `t + 1` by a state `s'` at time `t + 1` multiplies its
+joint density by the transition probability from the last state of `x` to `s'` and the emission
+density of `s'` at the observation at time `t + 1`. -/
+theorem jointDensity_snoc_clamp (y : ℕ → Y) (t : ℕ) (x : Fin (t + 1) → S) (s' : S) :
+    M.jointDensity (fun i ↦ (Fin.snoc x s' : Fin (t + 1 + 1) → S) (Fin.clamp i (t + 1))) y (t + 1) =
+      M.jointDensity (fun i ↦ x (Fin.clamp i t)) y t * M.trans (x (Fin.last t)) s' *
+        M.dens s' (y (t + 1)) := by
+  have hcast : ∀ i ≤ t, Fin.clamp i (t + 1) = (Fin.clamp i t).castSucc := fun i hi ↦
+    Fin.ext (by simp [Nat.min_eq_left hi, Nat.min_eq_left (hi.trans t.le_succ)])
+  rw [jointDensity_succ, M.jointDensity_congr (x' := fun i ↦ x (Fin.clamp i t)) (y' := y)
+    (fun i hi ↦ by simp [hcast i hi]) fun _ _ ↦ rfl, hcast t le_rfl,
+    Fin.clamp_eq_last _ _ le_rfl, Fin.clamp_eq_last _ _ le_rfl]
+  simp
 
 end HMM
 

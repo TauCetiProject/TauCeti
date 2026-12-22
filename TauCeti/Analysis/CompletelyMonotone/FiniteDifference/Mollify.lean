@@ -156,6 +156,7 @@ theorem IsDifferenceCompletelyMonotone.exists_isCompletelyMonotone_between_shift
   · -- The two-sided bound, from monotonicity of `F` and the normalization of `ψ`.
     rw [← hFeq _ (by linarith : (0 : ℝ) ≤ t + ε), ← hFeq t ht]
     exact mem_Icc.mp (MeasureTheory.integral_kernel_mem_Icc_of_antitoneOn
-      (hFanti.antitoneOn _) hψ0 hψint fun s hs => ⟨(hsupp s hs).1.le, (hsupp s hs).2.le⟩)
+      (hFanti.antitoneOn _) (ae_of_all _ hψ0) hψint
+      (ae_of_all _ fun s hs => ⟨(hsupp s hs).1.le, (hsupp s hs).2.le⟩))
 
 end TauCeti

@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
-public import TauCeti.Algebra.Lie.SpecialLinear.Cartan
+public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.Character
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
 
 /-!
 # Restricted roots of `𝔰𝔩_n(ℝ)`
 
-On `𝔰𝔩_{r+1}(ℝ)` with the Cartan involution `θ X = -Xᵀ` (`TauCeti.specialLinearNegTranspose`), the
+On `𝔰𝔩_{r+1}(ℝ)` with the Cartan involution `θ X = -Xᵀ`
+(`LieAlgebra.SpecialLinear.cartanInvolution`), the
 trace-zero diagonal matrices `𝔞 = TauCeti.specialLinearDiagonal r ℝ` form a maximal abelian
 subspace of the `-1`-eigenspace `𝔭` (the symmetric matrices). For `H ∈ 𝔞` the bracket `[H, X]`
 has `(k, l)` entry `(H k k - H l l) X k l` (`TauCeti.lie_apply_of_mem_specialLinearDiagonal`), so:
@@ -70,7 +72,7 @@ theorem specialLinearRestrictedRoot_apply (i j : Fin (r + 1)) (H : specialLinear
       ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) i i -
         ((H : sl (Fin (r + 1)) A) : Matrix (Fin (r + 1)) (Fin (r + 1)) A) j j := by
   rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearMap.sub_apply,
-    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_coe,
+    specialLinearEpsilon_apply, specialLinearEpsilon_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofEq_apply]
 
 /-- On `H ∈ specialLinearDiagonalCartan r A`, the functional `e_i - e_j` is `εᵢ - εⱼ`. -/
@@ -79,7 +81,7 @@ theorem specialLinearRestrictedRoot_apply_mk (i j : Fin (r + 1))
     specialLinearRestrictedRoot r A i j
         ⟨H, mem_specialLinearDiagonalCartan_iff_mem_specialLinearDiagonal.mp H.property⟩ =
       (specialLinearEpsilon r A i - specialLinearEpsilon r A j) H := by
-  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  rw [specialLinearRestrictedRoot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact congrArg _ (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 /-- On `H ∈ specialLinearDiagonalCartan r K`, the functional `e_i - e_j` with `i ≠ j` is the root
@@ -96,6 +98,18 @@ theorem specialLinearRestrictedRoot_apply_mk_eq_specialLinearRoot {K : Type*} [F
 theorem specialLinearRestrictedRoot_self (k : Fin (r + 1)) :
     specialLinearRestrictedRoot r A k k = 0 :=
   LinearMap.ext fun H ↦ by rw [specialLinearRestrictedRoot_apply, sub_self, LinearMap.zero_apply]
+
+/-- `-(e_i - e_j) = e_j - e_i`. -/
+@[simp]
+theorem neg_specialLinearRestrictedRoot (i j : Fin (r + 1)) :
+    -specialLinearRestrictedRoot r A i j = specialLinearRestrictedRoot r A j i :=
+  LinearMap.ext fun H ↦ by simp
+
+/-- `(e_i - e_k) - (e_j - e_k) = e_i - e_j`. -/
+theorem specialLinearRestrictedRoot_sub_specialLinearRestrictedRoot (i j k : Fin (r + 1)) :
+    specialLinearRestrictedRoot r A i k - specialLinearRestrictedRoot r A j k =
+      specialLinearRestrictedRoot r A i j :=
+  LinearMap.ext fun H ↦ by simp
 
 /-- The functionals `e_k - e_l` and `e_i - e_j` with `i ≠ j` coincide exactly when
 `(k, l) = (i, j)`. -/
@@ -147,27 +161,26 @@ theorem restrictedRootSpace_zero_specialLinearDiagonal :
 
 /-- `𝔞` lies in the `-1`-eigenspace `𝔭` of `X ↦ -Xᵀ`: diagonal matrices are symmetric. -/
 theorem specialLinearDiagonal_le_cartanP :
-    specialLinearDiagonal r ℝ ≤ (specialLinearNegTranspose r).cartanP := fun _ hX ↦
-  LieEquiv.mem_cartanP.mpr (specialLinearNegTranspose_apply_of_mem_specialLinearDiagonal hX)
+    specialLinearDiagonal r A ≤ (cartanInvolution (Fin (r + 1)) A).cartanP := fun X hX ↦
+  (mem_cartanP_cartanInvolution_iff X).mpr ((mem_specialLinearDiagonal_iff r A X).mp hX).isSymm.eq
 
 /-- **The trace-zero diagonal matrices are a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_specialLinearDiagonal :
-    (specialLinearNegTranspose r).IsMaximalAbelianInP (specialLinearDiagonal r ℝ) := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨specialLinearDiagonal_le_cartanP, ?_⟩,
-    fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
+    (cartanInvolution (Fin (r + 1)) ℝ).IsMaximalAbelianInP (specialLinearDiagonal r ℝ) := by
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk specialLinearDiagonal_le_cartanP ?_ fun 𝔟 _ h𝔟ab hle Y hY ↦ ?_
   · exact fun _ hX _ hY ↦ lie_eq_zero_of_mem_specialLinearDiagonal hX hY
   · rw [← restrictedRootSpace_zero_specialLinearDiagonal, mem_restrictedRootSpace_zero]
-    exact fun H ↦ h𝔟.2 _ (hle H.property) Y hY
+    exact fun H ↦ h𝔟ab _ (hle H.property) Y hY
 
 /-- **`𝔪 = 0`**: no nonzero element of the fixed subalgebra `𝔨` (the skew-symmetric matrices)
 centralizes `𝔞`. -/
 theorem restrictedRootSpace_zero_inf_fixedSubalgebra_specialLinearDiagonal :
     (specialLinearDiagonal r ℝ).restrictedRootSpace 0 ⊓
-      (specialLinearNegTranspose r).toLieHom.fixedSubalgebra.toSubmodule = ⊥ := by
+      (cartanInvolution (Fin (r + 1)) ℝ).toLieHom.fixedSubalgebra.toSubmodule = ⊥ := by
   rw [restrictedRootSpace_zero_specialLinearDiagonal, ← disjoint_iff]
-  exact ((specialLinearNegTranspose r).isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-    (isCartanInvolution_specialLinearNegTranspose r).involutive).disjoint.symm.mono_left
-      specialLinearDiagonal_le_cartanP
+  exact ((cartanInvolution (Fin (r + 1)) ℝ).disjoint_fixedSubalgebra_cartanP
+    two_ne_zero.isUnit).symm.mono_left specialLinearDiagonal_le_cartanP
 
 /-- **The restricted root space of `e_i - e_j` is the line of the matrix unit `E_ij`.** -/
 theorem restrictedRootSpace_specialLinearRestrictedRoot {i j : Fin (r + 1)} (hij : i ≠ j) :

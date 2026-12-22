@@ -253,17 +253,25 @@ def centralTensorInv : StrictHom (c.weightTwist χ hχ) ((central χ hχ).tensor
     · simp [tensor_e, h, c.ε_eq_zero_iff.mp h]
     · simp [tensor_e, h]
 
-@[simp]
 theorem tensorCentral_apply (x : B × PUnit) : c.tensorCentral χ hχ x = x.1 := (rfl)
 
-@[simp]
 theorem tensorCentralInv_apply (x : B) : c.tensorCentralInv χ hχ x = (x, PUnit.unit) := (rfl)
 
-@[simp]
 theorem centralTensor_apply (x : PUnit × B) : c.centralTensor χ hχ x = x.2 := (rfl)
 
-@[simp]
 theorem centralTensorInv_apply (x : B) : c.centralTensorInv χ hχ x = (PUnit.unit, x) := (rfl)
+
+@[simp]
+theorem coe_tensorCentral : ⇑(c.tensorCentral χ hχ) = Prod.fst := (rfl)
+
+@[simp]
+theorem coe_tensorCentralInv : ⇑(c.tensorCentralInv χ hχ) = fun x ↦ (x, PUnit.unit) := (rfl)
+
+@[simp]
+theorem coe_centralTensor : ⇑(c.centralTensor χ hχ) = Prod.snd := (rfl)
+
+@[simp]
+theorem coe_centralTensorInv : ⇑(c.centralTensorInv χ hχ) = fun x ↦ (PUnit.unit, x) := (rfl)
 
 @[simp]
 theorem tensorCentral_comp_tensorCentralInv :

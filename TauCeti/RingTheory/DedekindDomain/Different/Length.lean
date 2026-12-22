@@ -76,7 +76,7 @@ theorem quotientDifferentIdealEquivTraceDualQuotient_mk {δ : B}
     apply IsFractionRing.injective B L
     rw [equivTraceDualOfDifferentIdealEqSpan_symm_apply, hx]
   simp only [← Ideal.Quotient.mk_eq_mk, quotientDifferentIdealEquivTraceDualQuotient,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe, he]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, he]
 
 /-- The inverse quotient comparison multiplies a complementary element by a generator of
 the different. -/

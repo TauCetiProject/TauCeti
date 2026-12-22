@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Star
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Topology.Instances.Matrix
+
+/-!
+# The positive ball of a Hermitian matrix
+
+Let `H` be a square matrix over `𝕜 = ℝ` or `ℂ`, with its form `x ↦ x ⬝ᵥ H *ᵥ star x`, the
+product of the row `x`, the matrix `H` and the conjugate of `x`. In linear coordinates
+`e : 𝕜ⁿ ≃ 𝕜 × 𝕜ᵐ`, the vectors with first coordinate `1` are parametrised by `b : 𝕜ᵐ`, and the
+**positive ball** `Matrix.positiveBall H e` is the set of `b` at which the real part of the form
+is positive. These `b` parametrise the lines on which the form is positive and which do not lie in
+the hyperplane `e⁻¹ (0 × 𝕜ᵐ)`; when the form is negative or zero on that hyperplane, these are all
+the positive lines.
+
+## Main results
+
+* `Matrix.zero_mem_positiveBall_iff_of_apply_eq`: if `e x = (1, 0)`, then `0` is in the positive
+  ball exactly when the real part of the form is positive at `x`.
+* `Matrix.isOpen_positiveBall`: the positive ball is open.
+* `Matrix.IsHermitian.starConvex_positiveBall`: for a Hermitian matrix, if the form is positive at
+  the base point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point
+  for the form of `H`, the positive ball is star-convex at `0`.
+* `Matrix.IsHermitian.exists_linearEquiv_starConvex_positiveBall`: for a Hermitian matrix `H` and
+  a vector `u` with `0 < ūᵀ H u`, and every `m` with `#n = #m + 1`, there are linear coordinates
+  `e` with `e ū = (1, 0)`, whose hyperplane `e⁻¹ (0 × 𝕜ᵐ)` is orthogonal to `ū` for the form of
+  `H`, in which the positive ball is star-convex at `0`.
+
+## References
+
+* Compare `New.Variety.positiveBall` and `New.Variety.exists_ball_chart`
+  (`Lib/Shimura/Uniformisation/BallModel`, in the folder `grh` of
+  https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open RCLike
+
+namespace Matrix
+
+variable {n m 𝕜 : Type*} [Fintype n] [RCLike 𝕜]
+
+/-- The **positive ball** of a square matrix `H` in linear coordinates `e : 𝕜ⁿ ≃ 𝕜 × 𝕜ᵐ`: the set of
+`b` such that the form `x ↦ x ⬝ᵥ H *ᵥ star x` has positive real part at the vector
+`x = e.symm (1, b)` with first coordinate `1`. -/
+def positiveBall (H : Matrix n n 𝕜) (e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)) : Set (m → 𝕜) :=
+  {b | 0 < re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)))}
+
+/-- Membership in the positive ball is positivity of the real part of the form at
+`e.symm (1, b)`. -/
+@[simp]
+theorem mem_positiveBall {H : Matrix n n 𝕜} {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)} {b : m → 𝕜} :
+    b ∈ H.positiveBall e ↔ 0 < re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) :=
+  Iff.rfl
+
+/-- If the coordinates `e` send `x` to `(1, 0)`, then `0` is in the positive ball exactly when the
+real part of the form is positive at `x`. -/
+theorem zero_mem_positiveBall_iff_of_apply_eq {H : Matrix n n 𝕜}
+    {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)} {x : n → 𝕜} (he : e x = (1, 0)) :
+    0 ∈ H.positiveBall e ↔ 0 < re (x ⬝ᵥ H *ᵥ star x) := by
+  rw [mem_positiveBall, ← he, e.symm_apply_apply]
+
+/-- The positive ball is open. -/
+theorem isOpen_positiveBall (H : Matrix n n 𝕜) (e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)) :
+    IsOpen (H.positiveBall e) := by
+  classical
+  -- The index type `m` is finite, because `𝕜ᵐ` is a quotient of the finite-dimensional `𝕜ⁿ`.
+  have : Module.Finite 𝕜 (𝕜 × (m → 𝕜)) := .equiv e
+  have : Module.Finite 𝕜 (m → 𝕜) := .of_surjective (.snd 𝕜 𝕜 (m → 𝕜)) LinearMap.snd_surjective
+  have : Finite m := (Pi.linearIndependent_single_one m 𝕜).finite
+  have he : Continuous fun b : m → 𝕜 ↦ e.symm (1, b) :=
+    (e.symm : 𝕜 × (m → 𝕜) →ₗ[𝕜] n → 𝕜).continuous_of_finiteDimensional.comp (by fun_prop)
+  exact isOpen_lt continuous_const
+    (continuous_re.comp (he.dotProduct ((continuous_const.matrix_mulVec (he.star)))))
+
+/-- For a Hermitian matrix `H` and linear coordinates `e`, if the form is positive at the base
+point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point for the
+form of `H`, the positive ball is star-convex at `0`. -/
+theorem IsHermitian.starConvex_positiveBall {H : Matrix n n 𝕜} (hH : H.IsHermitian)
+    (e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜))
+    (h₀ : 0 < re (e.symm (1, 0) ⬝ᵥ H *ᵥ star (e.symm (1, 0))))
+    (h : ∀ b, e.symm (0, b) ⬝ᵥ H *ᵥ star (e.symm (1, 0)) = 0) :
+    StarConvex ℝ 0 (H.positiveBall e) := by
+  -- The form at `e.symm (1, c • b)` is its value at the base point plus `‖c‖ ^ 2` times its value
+  -- at `e.symm (0, b)`: the cross terms vanish by orthogonality.
+  have key (b : m → 𝕜) (c : 𝕜) : re (e.symm (1, c • b) ⬝ᵥ H *ᵥ star (e.symm (1, c • b))) =
+      re (e.symm (1, 0) ⬝ᵥ H *ᵥ star (e.symm (1, 0))) +
+        ‖c‖ ^ 2 * re (e.symm (0, b) ⬝ᵥ H *ᵥ star (e.symm (0, b))) := by
+    have hsplit : e.symm (1, c • b) = e.symm (1, 0) + c • e.symm (0, b) := by
+      rw [← map_smul, ← map_add]
+      simp
+    have h' : e.symm (1, 0) ⬝ᵥ H *ᵥ star (e.symm (0, b)) = 0 := by
+      simpa [h b] using
+        (hH.star_dotProduct_mulVec_comm (star (e.symm (0, b))) (star (e.symm (1, 0)))).symm
+    have hexp : e.symm (1, c • b) ⬝ᵥ H *ᵥ star (e.symm (1, c • b)) =
+        e.symm (1, 0) ⬝ᵥ H *ᵥ star (e.symm (1, 0)) +
+          (‖c‖ : 𝕜) ^ 2 * (e.symm (0, b) ⬝ᵥ H *ᵥ star (e.symm (0, b))) := by
+      simp only [hsplit, star_add, star_smul, mulVec_add, mulVec_smul, add_dotProduct,
+        dotProduct_add, smul_dotProduct, dotProduct_smul, h b, h', smul_eq_mul, star_def,
+        ← mul_conj]
+      ring
+    rw [hexp, map_add, ← ofReal_pow, re_ofReal_mul]
+  intro b hb s t hs ht hst
+  have ht1 : t ≤ 1 := by linarith
+  have hb' : re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) =
+      re (e.symm (1, 0) ⬝ᵥ H *ᵥ star (e.symm (1, 0))) +
+        re (e.symm (0, b) ⬝ᵥ H *ᵥ star (e.symm (0, b))) := by
+    simpa using key b 1
+  rw [mem_positiveBall, hb'] at hb
+  simp only [smul_zero, zero_add, mem_positiveBall, real_smul_eq_coe_smul (K := 𝕜), key,
+    norm_ofReal, sq_abs]
+  rcases le_or_gt 0 (re (e.symm (0, b) ⬝ᵥ H *ᵥ star (e.symm (0, b)))) with hQ | hQ
+  · positivity
+  · nlinarith [sq_nonneg t, pow_le_one₀ (n := 2) ht ht1]
+
+/-- **The ball chart.** For a Hermitian matrix `H` and a vector `u` with `0 < ūᵀ H u`, there are
+linear coordinates `e : 𝕜ⁿ ≃ 𝕜 × 𝕜ᵐ`, for every `m` with `#n = #m + 1`, such that `e ū = (1, 0)`,
+the hyperplane `e⁻¹ (0 × 𝕜ᵐ)` is orthogonal to `ū` for the form of `H`, and the positive ball of
+`H` in these coordinates is star-convex at `0`. The ball contains `0`, by
+`Matrix.zero_mem_positiveBall_iff_of_apply_eq`. -/
+theorem IsHermitian.exists_linearEquiv_starConvex_positiveBall [Fintype m] {H : Matrix n n 𝕜}
+    (hH : H.IsHermitian) {u : n → 𝕜} (hu : 0 < re (star u ⬝ᵥ H *ᵥ u))
+    (hcard : Fintype.card n = Fintype.card m + 1) :
+    ∃ e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜), e (star u) = (1, 0) ∧
+      (∀ b, e.symm (0, b) ⬝ᵥ H *ᵥ u = 0) ∧ StarConvex ℝ 0 (H.positiveBall e) := by
+  -- The functional `x ↦ xᵀ H u`, whose kernel is the complement of the base point for the form.
+  let ℓ : Module.Dual 𝕜 (n → 𝕜) := (dotProductBilin 𝕜 𝕜).flip (H *ᵥ u)
+  have hℓ (x : n → 𝕜) : ℓ x = x ⬝ᵥ H *ᵥ u := by simp [ℓ]
+  have hℓu : ℓ (star u) ≠ 0 := fun h0 ↦ by simp [← hℓ, h0] at hu
+  have hℓ0 : ℓ ≠ 0 := fun h0 ↦ hℓu (by rw [h0, LinearMap.zero_apply])
+  -- Coordinates on the kernel, and the map `(c, b) ↦ c • ū + g b`.
+  have hrank : Module.finrank 𝕜 (m → 𝕜) = Module.finrank 𝕜 (LinearMap.ker ℓ) := by
+    have := ℓ.finrank_ker_add_one_of_ne_zero hℓ0
+    rw [Module.finrank_fintype_fun_eq_card] at this ⊢
+    lia
+  let g : (m → 𝕜) ≃ₗ[𝕜] LinearMap.ker ℓ := LinearEquiv.ofFinrankEq _ _ hrank
+  let f : 𝕜 × (m → 𝕜) →ₗ[𝕜] n → 𝕜 :=
+    (LinearMap.toSpanSingleton 𝕜 (n → 𝕜) (star u)).coprod ((LinearMap.ker ℓ).subtype ∘ₗ g)
+  have hf (c : 𝕜) (b : m → 𝕜) : f (c, b) = c • star u + (g b : n → 𝕜) := by simp [f]
+  have hinj : Function.Injective f := by
+    rw [injective_iff_map_eq_zero]
+    rintro ⟨c, b⟩ hcb
+    have hc : c = 0 := by
+      have := congrArg ℓ hcb
+      simpa [hf, LinearMap.mem_ker.mp (g b).property, hℓu] using this
+    rw [hf, hc, zero_smul, zero_add] at hcb
+    rw [hc, (map_eq_zero_iff g g.injective).mp (Subtype.ext hcb), Prod.mk_zero_zero]
+  have hdim : Module.finrank 𝕜 (𝕜 × (m → 𝕜)) = Module.finrank 𝕜 (n → 𝕜) := by
+    simp [hcard, add_comm]
+  let e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜) := (f.linearEquivOfInjective hinj hdim).symm
+  have he (p : 𝕜 × (m → 𝕜)) : e.symm p = f p := by
+    simp [e, LinearMap.linearEquivOfInjective_apply]
+  have he10 : e.symm (1, 0) = star u := by simp [he, hf]
+  have horth (b : m → 𝕜) : e.symm (0, b) ⬝ᵥ H *ᵥ u = 0 := by
+    simpa [he, hf, hℓ] using LinearMap.mem_ker.mp (g b).property
+  refine ⟨e, by rw [← he10, e.apply_symm_apply], horth, hH.starConvex_positiveBall e ?_ fun b ↦ ?_⟩
+  · rwa [he10, star_star]
+  · rw [he10, star_star, horth]
+
+end Matrix

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
@@ -175,6 +175,15 @@ theorem IsPrimitiveGenerator.eq_primitiveGenerator {v : N} (hv : IsPrimitiveGene
     (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
     v = primitiveGenerator hi hσ ρ :=
   ((hσ.face ρ.val).existsUnique_primitiveGenerator hi).choose_spec.2 v hv
+
+/-- The canonical generator of a ray spanned by a primitive lattice vector `v` is `v`. -/
+@[simp]
+theorem primitiveGenerator_rayConeRay (hi : IsIntegralLattice i) {v : N}
+    (hσ : IsToricCone i (rayCone i v)) {hiv : i v ≠ 0} (hv : IsPrimitive v) :
+    primitiveGenerator hi hσ (rayConeRay hiv) = v := by
+  have h : IsPrimitiveGenerator i (rayConeRay hiv) v :=
+    isPrimitiveGenerator_iff.mpr ⟨(mem_rayConeRay hiv).mpr (mem_rayCone_self i v), hv⟩
+  exact (h.eq_primitiveGenerator hi hσ).symm
 
 /-- A lattice vector is a primitive generator of a ray exactly when it is the canonical one. -/
 @[simp]

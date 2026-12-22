@@ -197,7 +197,7 @@ inertia. -/
 theorem isUnramified_ofCharacter_iff (χ : Field.absoluteGaloisGroup K →ₜ* Aˣ) :
     (ofCharacter χ).IsUnramified ↔ ∀ σ ∈ inertiaSubgroup K, χ σ = 1 := by
   rw [IsUnramified, toRepresentation_ofCharacter, Representation.ker_ofLinearCharacter]
-  exact IsConcreteLE.le_iff.trans <| forall₂_congr fun _ _ ↦ MonoidHom.mem_ker
+  exact IsMemLE.le_iff_mem_imp_mem.trans <| forall₂_congr fun _ _ ↦ MonoidHom.mem_ker
 
 omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 /-- The line of a continuous character is tamely ramified exactly when the character is trivial
@@ -205,7 +205,7 @@ on wild inertia. -/
 theorem isTamelyRamified_ofCharacter_iff (χ : Field.absoluteGaloisGroup K →ₜ* Aˣ) :
     (ofCharacter χ).IsTamelyRamified ↔ ∀ σ ∈ wildInertiaSubgroup K, χ σ = 1 := by
   rw [IsTamelyRamified, toRepresentation_ofCharacter, Representation.ker_ofLinearCharacter]
-  exact IsConcreteLE.le_iff.trans <| forall₂_congr fun _ _ ↦ MonoidHom.mem_ker
+  exact IsMemLE.le_iff_mem_imp_mem.trans <| forall₂_congr fun _ _ ↦ MonoidHom.mem_ker
 
 end Character
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 import TauCeti.RingTheory.Huber.WeightedEval.Finite
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Iterate.Pair
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.OpenIdeal
@@ -30,7 +30,7 @@ target by a finite weight family on the target, adding the unweighted variables 
 The underlying open quotient is
 `TauCeti.Huber.exists_isOpenQuotientMap_completion_weightedRestrictedSubring_append`.
 The plus-ring argument follows the generator criterion and the unweighted presentation in
-`TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair`.
+`TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic`.
 
 ## References
 

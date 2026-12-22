@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalInvariant
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.ClassFieldTheory.Local.CyclicClass
-import TauCeti.NumberTheory.ClassFieldTheory.Local.TameSymbol
+import TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.Symbol
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -245,8 +245,7 @@ theorem infiniteHilbertInvariantAt_eq_ite (w : InfinitePlace K) (a b : Kˣ)
     simp
   · rw [ite_eq_right hx]
     rw [infiniteInvMap_apply_eq_ite w]
-    simpa [realInv_apply, map_eq_zero_iff _ hinj, hx] using
-      (ZMod.toRatAddCircle_natCast 2 1).symm
+    simp [map_eq_zero_iff _ hinj, hx]
 
 /-- The Hilbert invariant at an infinite place vanishes exactly when the cup product of the
 localized Kummer classes does. -/

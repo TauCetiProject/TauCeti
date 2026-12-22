@@ -88,11 +88,8 @@ theorem totalization_differential_exact (hS : S.ShortExact) :
 /-- The ordinary DG-module cohomology of a short-exact totalization at curvature zero is
 zero. Since cohomology is internally graded, this also makes every cohomological degree zero. -/
 theorem subsingleton_cohomology_totalization (hS : S.ShortExact) :
-    Subsingleton (totalization S).toDG.isDGRightModule.Cohomology := by
-  rw [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff']
-  intro z
-  rw [IsDGRightModule.mem_boundaries]
-  exact (totalization_differential_exact S hS z).1
-    (((totalization S).toDG.isDGRightModule.mem_cycles).mp z.property)
+    Subsingleton (totalization S).toDG.isDGRightModule.Cohomology :=
+  (totalization S).toDG.isDGRightModule.subsingleton_cohomology_iff_exact.2
+    (totalization_differential_exact S hS)
 
 end TauCeti.CurvedDGRightModuleCat

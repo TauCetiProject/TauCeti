@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Wang
-public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere
+public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
@@ -95,7 +95,7 @@ theorem sphereTopCellBall_apply (v : closedBall (0 : Fin (n + 1) → ℝ) 1) :
 /-- The characteristic map of the top cell of the CW structure on the unit sphere `Sⁿ⁺¹`, read on
 the cube `Iⁿ⁺¹`. -/
 def sphereTopCellCube : C(Fin (n + 1) → I, sphere (0 : EuclideanSpace ℝ ι) 1) :=
-  (sphereTopCellBall h).comp (cubeHomeomorphClosedBall (Fin (n + 1)))
+  (sphereTopCellBall h).comp (cubeHomeomorphClosedBall (Fin (n + 1))).toContinuousMap
 
 @[simp]
 theorem sphereTopCellCube_apply (d : Fin (n + 1) → I) :
@@ -133,7 +133,7 @@ to the centre of the cell followed by the image of a radial segment, read on the
 def sphereTopCellPaths : C(Fin (n + 1) → I, MoorePath (sphere (0 : EuclideanSpace ℝ ι) 1)) :=
   (MoorePathPullback.radialPaths ((convex_closedBall 0 1).starConvex
     (mem_closedBall_self zero_le_one)) (mem_closedBall_self zero_le_one) (sphereTopCellBall h)
-      (sphereTopCellCenterPath h)).comp (cubeHomeomorphClosedBall (Fin (n + 1)))
+      (sphereTopCellCenterPath h)).comp (cubeHomeomorphClosedBall (Fin (n + 1))).toContinuousMap
 
 theorem sphereTopCellPaths_apply (d : Fin (n + 1) → I) :
     sphereTopCellPaths h d = MoorePathPullback.radialPaths ((convex_closedBall 0 1).starConvex
@@ -202,7 +202,7 @@ private def topCellPairHom :
           Cube.boundary (Fin (n + 1))) ⟶
       TopCat.cellPullbackPair (TopCat.ofHom (MoorePathFrom.endpoint _ (spherePolePoint h)))
         (univ : Set (sphere (0 : EuclideanSpace ℝ ι) 1)) (n + 1) :=
-  TopPair.ofHom (TopCat.ofHom (topCellPullbackHomeomorph h)) (TopCat.ofHom
+  TopPair.ofHom (TopCat.ofHom (topCellPullbackHomeomorph h).toContinuousMap) (TopCat.ofHom
     ⟨fun x ↦ ⟨topCellPullbackHomeomorph h x.val, (norm_cubeHomeomorphClosedBall_eq_one_iff _).2
       ((MoorePathPullback.point_def x.val) ▸ MoorePathPullback.point_mem_boundary x)⟩,
     ((topCellPullbackHomeomorph h).continuous.comp continuous_subtypeVal).subtype_mk _⟩) rfl

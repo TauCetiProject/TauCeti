@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.RingTheory.DualNumber
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.MvPolynomial.Ideal
@@ -16,7 +17,7 @@ import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
-# Tests: global dimension and localizations of regular local rings
+# Tests: global dimension, Dedekind domains and localizations of regular local rings
 
 Serre's characterization says that a Noetherian local ring is regular exactly when it has finite
 global dimension, and then the global dimension is the Krull dimension
@@ -24,9 +25,12 @@ global dimension, and then the global dimension is the Krull dimension
 prime is regular (`TauCeti.isRegularRing_of_isRegularLocalRing`). This file tests both
 statements on small examples:
 
-* a field has global dimension `0`;
+* a field has global dimension `0`, while `ℤ` is not semisimple;
 * `ℤ` has global dimension `1`, realized by the cyclic module `ℤ ⧸ 2ℤ`, so the suprema over cyclic
   and over finite modules are both `1`;
+* the ring of integers of a number field, a Dedekind domain that need not be a principal ideal
+  domain, has global dimension `1`;
+* `ℤ ⧸ 2ℤ` has a resolution of length one by finitely generated projective `ℤ`-modules;
 * the dual numbers `k[ε] = k[x] ⧸ (x²)` over a field `k` are a Noetherian local ring which is not
   regular, so they have infinite global dimension;
 * for the regular local ring `A = k[x, y]_(x, y)` and its prime `P = (x)`, the localization `A_P`
@@ -51,7 +55,7 @@ open CategoryTheory
 
 /-- *globalDimension_int*: `ℤ` has global dimension `1`. -/
 example : globalDimension.{0} ℤ = 1 :=
-  globalDimension_eq_one_of_isPrincipalIdealRing Int.not_isField
+  globalDimension_eq_one_of_isDedekindDomain Int.not_isField
 
 /-- *projectiveDimension_int_quotient_two*: the cyclic `ℤ`-module `ℤ ⧸ 2ℤ` has projective
 dimension `1`. -/
@@ -67,11 +71,30 @@ example : (⨆ I : Ideal ℤ, projectiveDimension
       (ModuleCat.of ℤ (Shrink.{0} (ℤ ⧸ I)))) = 1 ∧
     (⨆ (M : ModuleCat.{0} ℤ) (_ : Module.Finite ℤ M), projectiveDimension M) = 1 :=
   ⟨(globalDimension_eq_iSup_cyclic ℤ).symm.trans
-      (globalDimension_eq_one_of_isPrincipalIdealRing Int.not_isField),
+      (globalDimension_eq_one_of_isDedekindDomain Int.not_isField),
     (globalDimension_eq_iSup_finite ℤ).symm.trans
-      (globalDimension_eq_one_of_isPrincipalIdealRing Int.not_isField)⟩
+      (globalDimension_eq_one_of_isDedekindDomain Int.not_isField)⟩
+
+/-- *not_isSemisimpleRing_int*: `ℤ` is not a semisimple ring, since its global dimension is not
+zero. -/
+example : ¬ IsSemisimpleRing ℤ := fun h ↦ by
+  have := (globalDimension_eq_zero_iff.{0} ℤ).mpr ⟨h, inferInstance⟩
+  rw [globalDimension_eq_one_of_isDedekindDomain Int.not_isField] at this
+  exact one_ne_zero this
+
+/-- *isFPD_int_quotient_two*: the finitely presented `ℤ`-module `ℤ ⧸ 2ℤ` has a resolution of
+length one by finitely generated projective modules, `ℤ` being coherent of global dimension one. -/
+example : Module.IsFPD ℤ (ℤ ⧸ span {(2 : ℤ)}) 1 :=
+  have := Module.finitePresentation_of_finite ℤ (ℤ ⧸ span {(2 : ℤ)})
+  .of_globalDimension_le (globalDimension_le_one_of_isDedekindDomain : globalDimension.{0} ℤ ≤ 1) _
 
 end Integers
+
+/-- *globalDimension_ringOfIntegers*: the ring of integers of a number field is a Dedekind domain
+that is not a field, so it has global dimension `1`. -/
+example (K : Type) [Field K] [NumberField K] :
+    globalDimension.{0} (NumberField.RingOfIntegers K) = 1 :=
+  globalDimension_eq_one_of_isDedekindDomain (NumberField.RingOfIntegers.not_isField K)
 
 section DualNumber
 

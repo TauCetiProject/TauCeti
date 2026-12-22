@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.RingHom.Flat
+
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # Nonzerodivisors in flat algebras
@@ -31,6 +34,7 @@ nonzero scalar becomes a nonzerodivisor.
   injectively into it.
 * `Module.Flat.not_quotient_of_mem_nonZeroDivisors`: the quotient `R ⧸ I` by a proper ideal `I`
   containing a nonzerodivisor is not flat over `R`.
+* `TauCeti.not_flat_int_zmod`: `ZMod n` is not flat over `ℤ` for `n > 1`.
 -/
 
 public section
@@ -63,8 +67,8 @@ torsion-free modules are flat. -/
 theorem of_algebraMap_injective_of_isBezout [IsBezout R] [IsDomain A]
     (h : Function.Injective (algebraMap R A)) : Flat R A := by
   have : IsDomain R := h.isDomain (algebraMap R A)
-  rwa [flat_iff_torsion_eq_bot_of_isBezout, ← Submodule.isTorsionFree_iff_torsion_eq_bot,
-    isTorsionFree_iff_algebraMap_injective]
+  have : Module.IsTorsionFree R A := isTorsionFree_iff_algebraMap_injective.mpr h
+  infer_instance
 
 /-- The quotient `R ⧸ I` by a proper ideal `I` containing a nonzerodivisor `r` is not flat over
 `R`: the nonzerodivisor `r` would map to a nonzerodivisor of `R ⧸ I`, but it maps to zero in this
@@ -78,6 +82,14 @@ theorem not_quotient_of_mem_nonZeroDivisors {I : Ideal R} (hI : I ≠ ⊤) {r : 
   exact zero_notMem_nonZeroDivisors h0
 
 end Module.Flat
+
+/-- `ZMod n` is not flat over `ℤ` for `n > 1`: the nonzerodivisor `n` of `ℤ` maps to zero in the
+nonzero ring `ZMod n`. -/
+theorem TauCeti.not_flat_int_zmod {n : ℕ} (hn : 1 < n) : ¬ Module.Flat ℤ (ZMod n) := fun _ ↦ by
+  have : Fact (1 < n) := ⟨hn⟩
+  have h := Module.Flat.algebraMap_mem_nonZeroDivisors (A := ZMod n)
+    (mem_nonZeroDivisors_of_ne_zero (by omega : (n : ℤ) ≠ 0))
+  exact zero_notMem_nonZeroDivisors (by simpa using h)
 
 /-- A flat ring homomorphism sends nonzerodivisors to nonzerodivisors. -/
 theorem RingHom.Flat.map_mem_nonZeroDivisors {R S : Type*} [CommRing R] [CommRing S]

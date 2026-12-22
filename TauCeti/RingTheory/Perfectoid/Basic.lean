@@ -305,10 +305,8 @@ theorem IsPerfectoidTateRing.of_bijective_frobeniusModPow {A₀ : Subring R}
   have hA₀ (a : A₀) : IsPowerBounded (a : R) := hA₀b.isPowerBounded_of_mem a.property
   -- `π` is associated to a `p`-th power `t ^ p`, since `p` lies in the Jacobson radical of `A₀`
   obtain ⟨t, ht⟩ := hs π
-  have hp_jac : (p : A₀) ∈ (⊥ : Ideal A₀).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact IsAdicComplete.le_jacobson _
-      (Ideal.mem_span_singleton.mpr ((dvd_pow_self π hp.ne_zero).trans h))
+  have hp_jac : (p : A₀) ∈ Ring.jacobson A₀ := IsAdicComplete.le_jacobson _
+    (Ideal.mem_span_singleton.mpr ((dvd_pow_self π hp.ne_zero).trans h))
   obtain ⟨u, hu⟩ := associated_of_mul_dvd_sub_of_mem_jacobson hp_jac (dvd_sub_comm.mp ht)
   -- the pseudouniformiser `ϖ = t ^ p = u π ∈ R°` has `ϖ ^ p ∣ p`
   let ϖ : powerBoundedSubring R := ⟨(t : R) ^ p, mem_powerBoundedSubring.mpr ((hA₀ t).pow p)⟩

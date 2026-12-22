@@ -55,10 +55,8 @@ theorem contMDiffOn_symm_prodMk_left (e : Trivialization A p)
   have hcomp : ContMDiffOn J J n
       (p ∘ fun y ↦ e.toOpenPartialHomeomorph.symm (y, a)) e.baseSet :=
     contMDiffOn_id.congr fun y hy ↦ e.proj_symm_apply' hy
-  intro y hy
-  exact (hcomp y hy).of_comp_isLocalDiffeomorph
-    (hp ⟨_, e.map_target (e.mem_target.mpr hy)⟩)
-    (e.continuousOn_symm_prodMk_left y hy)
+  exact (hp.comp_contMDiffOn_iff (fun _ hy ↦ e.map_target (e.mem_target.mpr hy))
+    e.continuousOn_symm_prodMk_left).1 hcomp
 
 end Bundle.Trivialization
 
@@ -107,6 +105,6 @@ theorem exists_contMDiff_lift {E' H' N : Type*} [NormedAddCommGroup E'] [NormedS
     ∃ g : N → M, ContMDiff I' I n g ∧ p ∘ g = f ∧ g y₀ = x₀ := by
   obtain ⟨g, ⟨hg₀, hg⟩, -⟩ :=
     hcover.existsUnique_continuousMap_lifts ⟨f, hf.continuous⟩ y₀ x₀ hx₀
-  exact ⟨g, ContMDiff.of_comp_isLocalDiffeomorph hp g.continuous (by rwa [hg]), hg, hg₀⟩
+  exact ⟨g, (hp.comp_contMDiff_iff g.continuous).1 (by rwa [hg]), hg, hg₀⟩
 
 end IsCoveringMap

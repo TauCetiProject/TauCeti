@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.MeasureTheory.Function.Lp.Kernel
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Duality
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
+import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # The Wasserstein distance under Markov kernels
@@ -32,12 +34,30 @@ standard Borel and contains the open sets, for instance a Polish metric space wi
 corollary also requires an extended pseudometric on the source. Both mixtures are assumed to
 have finite `p`-moment.
 
+A Markov kernel that multiplies the Wasserstein distance between probability measures by at most
+`c` moves the law of its chain towards any probability measure `ν` up to the *one-step defect*
+`W_p (κ ∘ₘ ν, ν)` of `ν`, which vanishes when `ν` is invariant: by induction from the triangle
+inequality,
+
+`W_p ((κ ^ k) ∘ₘ μ, ν) ≤ c ^ k W_p (μ, ν) + (∑ i < k, c ^ i) W_p (κ ∘ₘ ν, ν)`.
+
+For an invariant law `π` at finite distance from `ν` the same argument gives
+`(1 - c) W_p (π, ν) ≤ W_p (κ ∘ₘ ν, ν)`, which bounds the distance from `π` to `ν` by the one-step
+defect of `ν` when `c < 1`. These two statements need only the triangle inequality, so they hold
+for every exponent `1 ≤ p` on a standard Borel extended pseudometric space with measurable distance.
+
 ## Main statements
 
 * `TauCeti.wassersteinEDist_comp_le_eLpNorm` — the Wasserstein distance of two mixtures is at most
   the `L^p (π)` seminorm of any almost-everywhere bound on the pointwise distances of the kernels;
 * `TauCeti.wassersteinEDist_comp_le_mul` — a Markov kernel with `W_p (κ x, κ y) ≤ L d(x, y)`
-  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`.
+  satisfies `W_p (κ ∘ₘ μ, κ ∘ₘ ν) ≤ L W_p (μ, ν)`;
+* `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le` — on a bounded space, iterating gives
+  `W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ L ^ t W_p (μ, ν)` for a Markov kernel `κ` on it.
+* `ProbabilityTheory.Kernel.wassersteinEDist_pow_comp_le_add` — the law after `k` steps is within
+  `c ^ k W_p (μ, ν)` plus a geometric sum times the one-step defect of `ν` from `ν`;
+* `ProbabilityTheory.Kernel.Invariant.one_sub_mul_wassersteinEDist_le` — the distance from an
+  invariant law to `ν`, multiplied by `1 - c`, is at most the one-step defect of `ν`.
 
 ## References
 
@@ -288,3 +308,86 @@ theorem wassersteinEDist_comp_le_mul [PseudoEMetricSpace X] (hp1 : 1 ≤ p) (hp 
   exact (hcoupling π hπ).not_gt hobj
 
 end TauCeti
+
+namespace ProbabilityTheory.Kernel
+
+open TauCeti
+
+section Defect
+
+variable {X : Type*} [MeasurableSpace X] [PseudoEMetricSpace X] [StandardBorelSpace X]
+  {p c : ℝ≥0∞}
+
+/-- **Contraction up to the one-step defect.** Let `κ` be a Markov kernel that multiplies the
+`p`-Wasserstein distance between any two probability measures by at most `c`, with `1 ≤ p`. For
+probability measures `μ` and `ν`, the law after `k` steps from `μ` is within
+`c ^ k * W_p (μ, ν)` of `ν`, up to the geometric sum `∑ i < k, c ^ i` times the one-step defect
+`W_p (κ ∘ₘ ν, ν)` of `ν`. -/
+theorem wassersteinEDist_pow_comp_le_add (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+    (hp : 1 ≤ p) (κ : Kernel X X) [IsMarkovKernel κ]
+    (hκ : ∀ (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν],
+      wassersteinEDist p (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ c * wassersteinEDist p μ ν)
+    (k : ℕ) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p ((κ ^ k) ∘ₘ μ) ν ≤
+      c ^ k * wassersteinEDist p μ ν +
+        (∑ i ∈ Finset.range k, c ^ i) * wassersteinEDist p (κ ∘ₘ ν) ν := by
+  induction k with
+  | zero => simp [one_def]
+  | succ k ih =>
+    calc wassersteinEDist p ((κ ^ (k + 1)) ∘ₘ μ) ν
+        ≤ wassersteinEDist p (κ ∘ₘ ((κ ^ k) ∘ₘ μ)) (κ ∘ₘ ν) +
+            wassersteinEDist p (κ ∘ₘ ν) ν := by
+          rw [pow_succ', mul_def, ← Measure.comp_assoc]
+          exact wassersteinEDist_triangle hd hp _ _ _
+      _ ≤ c * (c ^ k * wassersteinEDist p μ ν +
+            (∑ i ∈ Finset.range k, c ^ i) * wassersteinEDist p (κ ∘ₘ ν) ν) +
+            wassersteinEDist p (κ ∘ₘ ν) ν := by
+          gcongr
+          exact (hκ _ _).trans (by gcongr)
+      _ = c ^ (k + 1) * wassersteinEDist p μ ν +
+            (∑ i ∈ Finset.range (k + 1), c ^ i) * wassersteinEDist p (κ ∘ₘ ν) ν := by
+          rw [geom_sum_succ, pow_succ']
+          ring
+
+/-- **Distance from an invariant law.** Let `π` be invariant under a finite kernel `κ`, let `ν` be
+a finite measure at finite `p`-Wasserstein distance from `π`, with `1 ≤ p`, and suppose that `κ`
+multiplies this distance by at most `c`. Then `(1 - c) * W_p (π, ν)` is at most the one-step
+defect `W_p (κ ∘ₘ ν, ν)` of `ν`; for `c < 1` this bounds the distance from `π` to `ν`. -/
+theorem Invariant.one_sub_mul_wassersteinEDist_le
+    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (hp : 1 ≤ p) {κ : Kernel X X}
+    [IsFiniteKernel κ] {π ν : Measure X} [IsFiniteMeasure ν] (hπ : κ.Invariant π)
+    (hκ : wassersteinEDist p (κ ∘ₘ π) (κ ∘ₘ ν) ≤ c * wassersteinEDist p π ν)
+    (hπν : wassersteinEDist p π ν ≠ ∞) :
+    (1 - c) * wassersteinEDist p π ν ≤ wassersteinEDist p (κ ∘ₘ ν) ν := by
+  have hle : wassersteinEDist p π ν ≤
+      c * wassersteinEDist p π ν + wassersteinEDist p (κ ∘ₘ ν) ν :=
+    calc wassersteinEDist p π ν = wassersteinEDist p (κ ∘ₘ π) ν := by rw [hπ.def]
+      _ ≤ _ := wassersteinEDist_triangle hd hp _ (κ ∘ₘ ν) _
+      _ ≤ _ := by gcongr
+  rw [ENNReal.sub_mul fun _ _ ↦ hπν, one_mul]
+  exact tsub_le_iff_left.2 hle
+
+end Defect
+
+variable {S : Type*} [MeasurableSpace S] [PseudoMetricSpace S] [OpensMeasurableSpace S]
+  [TopologicalSpace.SeparableSpace S] [StandardBorelSpace S] [BoundedSpace S] {p : ℝ≥0∞}
+  {c : ℝ≥0}
+
+/-- **Contraction of the `t`-step laws.** On a bounded separable pseudometric space with a standard
+Borel measurable structure containing the open sets, if the rows of a Markov kernel `κ` satisfy
+`W_p (κ x, κ y) ≤ c * edist x y` for all pairs, with `1 ≤ p < ∞`, then
+`W_p ((κ ^ t) ∘ₘ μ, (κ ^ t) ∘ₘ ν) ≤ c ^ t * W_p (μ, ν)` for all probability measures `μ` and `ν`. -/
+theorem wassersteinEDist_pow_comp_le (κ : Kernel S S) [IsMarkovKernel κ] (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) (hκ : ∀ x y, wassersteinEDist p (κ x) (κ y) ≤ c * edist x y) (t : ℕ)
+    (μ ν : Measure S) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p ((κ ^ t : Kernel S S) ∘ₘ μ) ((κ ^ t : Kernel S S) ∘ₘ ν) ≤
+      c ^ t * wassersteinEDist p μ ν := by
+  have : Nonempty S := nonempty_of_isProbabilityMeasure μ
+  induction t with
+  | zero => simp [one_def]
+  | succ t ih =>
+    rw [pow_succ', mul_def, ← Measure.comp_assoc, ← Measure.comp_assoc, pow_succ', mul_assoc]
+    exact (wassersteinEDist_comp_le_mul hp1 hp (hasFiniteMoment_of_boundedSpace _)
+      (hasFiniteMoment_of_boundedSpace _) hκ).trans (by gcongr)
+
+end ProbabilityTheory.Kernel
