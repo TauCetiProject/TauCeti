@@ -21,11 +21,10 @@ cohomology of the ideles place by place.
 
 ## Main results
 
-* `forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff`, in the namespace
-  `IsDedekindDomain.HeightOneSpectrum`: at a finite place, `H²` of the semi-local units is
-  killed by `m` exactly when the local degree divides `m`.
-* `forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff`, in the namespace
-  `NumberField.InfinitePlace`: the same at an infinite place.
+* `IsDedekindDomain.HeightOneSpectrum.exponent_groupCohomology_two_semilocalUnitsRep`: at a
+  finite place, the exponent of `H²` of the semi-local units is the local degree.
+* `NumberField.InfinitePlace.exponent_groupCohomology_two_infiniteSemilocalUnitsRep`: the same at
+  an infinite place.
 
 ## References
 
@@ -48,20 +47,22 @@ open TauCeti TauCeti.ClassFieldTheory
 variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algebra F K]
   [IsGalois F K]
 
-/-- At a finite place `v` of `F` with a place `w` of `K` above it, `H²` of the semi-local units is
-killed by `m` exactly when the local degree, the order of the decomposition group of `w`, divides
-`m`. -/
-theorem forall_nsmul_groupCohomology_two_semilocalUnitsRep_eq_zero_iff (v : HeightOneSpectrum (𝓞 F))
-    (w : HeightOneSpectrum (𝓞 K)) [w.asIdeal.LiesOver v.asIdeal] (m : ℕ) :
-    (∀ a : groupCohomology (semilocalUnitsRep K v) 2, m • a = 0) ↔
-      Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) ∣ m := by
+/-- At a finite place `v` of `F` with a place `w` of `K` above it, the exponent of `H²` of the
+semi-local units is the local degree, the order of the decomposition group of `w`. -/
+theorem exponent_groupCohomology_two_semilocalUnitsRep (v : HeightOneSpectrum (𝓞 F))
+    (w : HeightOneSpectrum (𝓞 K)) [w.asIdeal.LiesOver v.asIdeal] :
+    AddMonoid.exponent (groupCohomology (semilocalUnitsRep K v) 2) =
+      Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w.asIdeal) := by
   have := isGalois_adicCompletion v w
   have := finite_of_valuativeExtension (v.adicCompletion F) (w.adicCompletion K)
-  rw [card_stabilizer_eq_finrank_adicCompletion v w]
-  exact (localClassFormation (v.adicCompletion F)).forall_nsmul_eq_zero_iff_finrank_dvd
+  let e : groupCohomology (semilocalUnitsRep K v) 2 ≃+
+      groupCohomology (Rep.ofAlgebraAutOnUnits (v.adicCompletion F) (w.adicCompletion K)) 2 :=
     (((_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).symm ≪≫
       semilocalUnitsTateCohomologyIsoPos v w 2 ≪≫
-      (_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).toLinearEquiv.toAddEquiv m
+      (_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).toLinearEquiv.toAddEquiv
+  rw [card_stabilizer_eq_finrank_adicCompletion v w,
+    AddMonoid.exponent_eq_of_addEquiv e,
+    (localClassFormation (v.adicCompletion F)).exponent_groupCohomology_two_ofAlgebraAutOnUnits]
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -74,19 +75,21 @@ attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
 variable {F K : Type} [Field F] [NumberField F] [Field K] [NumberField K] [Algebra F K]
   [IsGalois F K]
 
-/-- At an infinite place `v` of `F` with a place `w` of `K` above it, `H²` of the semi-local units
-is killed by `m` exactly when the local degree, the order of the decomposition group of `w`,
-divides `m`. -/
-theorem forall_nsmul_groupCohomology_two_infiniteSemilocalUnitsRep_eq_zero_iff (v : InfinitePlace F)
-    (w : InfinitePlace K) [w.LiesOver v] (m : ℕ) :
-    (∀ a : groupCohomology (infiniteSemilocalUnitsRep K v) 2, m • a = 0) ↔
-      Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) ∣ m := by
+/-- At an infinite place `v` of `F` with a place `w` of `K` above it, the exponent of `H²` of the
+semi-local units is the local degree, the order of the decomposition group of `w`. -/
+theorem exponent_groupCohomology_two_infiniteSemilocalUnitsRep (v : InfinitePlace F)
+    (w : InfinitePlace K) [w.LiesOver v] :
+    AddMonoid.exponent (groupCohomology (infiniteSemilocalUnitsRep K v) 2) =
+      Nat.card (MulAction.stabilizer (K ≃ₐ[F] K) w) := by
   have := isGalois_completion v w
   have : FiniteDimensional v.Completion w.Completion := inferInstance
-  rw [card_stabilizer_eq_finrank_completion v w]
-  exact (infiniteClassFormation v).forall_nsmul_eq_zero_iff_finrank_dvd
+  let e : groupCohomology (infiniteSemilocalUnitsRep K v) 2 ≃+
+      groupCohomology (Rep.ofAlgebraAutOnUnits v.Completion w.Completion) 2 :=
     (((_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).symm ≪≫
       infiniteSemilocalUnitsTateCohomologyIsoPos v w 2 ≪≫
-      (_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).toLinearEquiv.toAddEquiv m
+      (_root_.TateCohomology.isoGroupCohomology (R := ℤ) 2).app _).toLinearEquiv.toAddEquiv
+  rw [card_stabilizer_eq_finrank_completion v w,
+    AddMonoid.exponent_eq_of_addEquiv e,
+    (infiniteClassFormation v).exponent_groupCohomology_two_ofAlgebraAutOnUnits]
 
 end NumberField.InfinitePlace

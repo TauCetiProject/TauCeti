@@ -58,9 +58,8 @@ layer is cut out by a subextension that need not be normal.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.ClassFormation.forall_nsmul_eq_zero_iff_finrank_dvd`: if the units
-  formation of `K` is a class formation, a monoid isomorphic to `H²(Gal(L/K), Lˣ)` is killed by
-  `m` exactly when `[L : K]` divides `m`.
+* `TauCeti.ClassFieldTheory.ClassFormation.exponent_groupCohomology_two_ofAlgebraAutOnUnits`: if
+  the units formation of `K` is a class formation, the exponent of `H²(Gal(L/K), Lˣ)` is `[L : K]`.
 * `TauCeti.ClassFieldTheory.fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup`: the top
   level of the layer is cut out by the image of any embedding of `L`, so that
   `TauCeti.ClassFieldTheory.unitsLevelEquiv` identifies it with `Lˣ`.
@@ -473,22 +472,20 @@ theorem layerCoefficientEquiv_groundLevel (ι : L →ₐ[K] SeparableClosure K) 
   simp only [toMul_ofMul, Units.coe_map, MonoidHom.coe_ofClass, Algebra.ofId_apply,
     AlgHom.commutes]
 
-/-- If `A` is isomorphic to `H²(Gal(L/K), Lˣ)` and the units formation of `K` is a class
-formation, then `A` is killed by `m` exactly when `[L : K]` divides `m`. -/
-theorem ClassFormation.forall_nsmul_eq_zero_iff_finrank_dvd {A : Type*} [AddMonoid A]
-    (cf : ClassFormation (unitsFormation K))
-    (e : A ≃+ groupCohomology (Rep.ofAlgebraAutOnUnits K L) 2) (m : ℕ) :
-    (∀ a : A, m • a = 0) ↔ Module.finrank K L ∣ m := by
+/-- If the units formation of `K` is a class formation, then the exponent of
+`H²(Gal(L/K), Lˣ)` is `[L : K]`. -/
+theorem ClassFormation.exponent_groupCohomology_two_ofAlgebraAutOnUnits
+    (cf : ClassFormation (unitsFormation K)) :
+    AddMonoid.exponent (groupCohomology (Rep.ofAlgebraAutOnUnits K L) 2) =
+      Module.finrank K L := by
   let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
   let V := NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)
-  let c := (layerCohomologyEquiv σ 2).symm
+  let c : groupCohomology (Rep.ofAlgebraAutOnUnits K L) 2 ≃+ V.H (unitsFormation K) 2 :=
+    (layerCohomologyEquiv σ 2).symm
   have hd : V.degree = Module.finrank K L := by
     rw [V.degree_eq_natCard_gal, Nat.card_congr (layerGalEquiv σ).toEquiv,
       IsGalois.card_aut_eq_finrank]
-  have := cf.isAddCyclic_H2 V
-  rw [← AddMonoid.exponent_dvd_iff_forall_nsmul_eq_zero,
-    AddMonoid.exponent_eq_of_addEquiv (e.trans c), IsAddCyclic.exponent_eq_card,
-    cf.natCard_H2 V, hd]
+  rw [AddMonoid.exponent_eq_of_addEquiv c, cf.exponent_H2 V, hd]
 
 end Cohomology
 
