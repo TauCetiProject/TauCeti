@@ -393,6 +393,23 @@ theorem inclusionOrderL_eq_inclusionL (hβ : β ≤ 1) (hβα : β ≤ α) :
     inclusionOrderL A F (le_refl k) hβ (by gcongr) = inclusionL A k F hβα :=
   ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
 
+/-- An inclusion of Hölder spaces of different orders followed by an inclusion lowering the exponent
+is an inclusion of Hölder spaces of different orders. -/
+theorem inclusionL_comp_inclusionOrderL {γ : ℝ≥0} (hγβ : γ ≤ β) (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + α) :
+    (inclusionL A k' F hγβ).comp (inclusionOrderL A F hk hβ h) =
+      inclusionOrderL A F hk (hγβ.trans hβ) ((add_le_add_right hγβ _).trans h) :=
+  ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
+/-- An inclusion lowering the exponent followed by an inclusion of Hölder spaces of different orders
+is an inclusion of Hölder spaces of different orders. The exponents of the first inclusion may
+exceed one. -/
+theorem inclusionOrderL_comp_inclusionL {γ : ℝ≥0} (hγα : γ ≤ α) (hk : k' ≤ k) (hβ : β ≤ 1)
+    (h : (k' : ℝ≥0) + β ≤ k + γ) :
+    (inclusionOrderL A F hk hβ h).comp (inclusionL A k F hγα) =
+      inclusionOrderL A F hk hβ (h.trans (add_le_add_right hγα _)) :=
+  ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
 /-- Inclusions between Hölder spaces of different orders compose. -/
 theorem inclusionOrderL_comp_inclusionOrderL {l : ℕ} {γ : ℝ≥0} [IsManifold I l M]
     (hl : l ≤ k') (hγ : γ ≤ 1) (h' : (l : ℝ≥0) + γ ≤ k' + β)
