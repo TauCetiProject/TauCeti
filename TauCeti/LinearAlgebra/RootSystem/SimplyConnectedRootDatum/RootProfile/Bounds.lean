@@ -41,8 +41,7 @@ theorem adjointRootProfile_eq_zero_of_bound_lt_abs {b : Fin t.rank → ℤ}
     intro h
     simp only [h, abs_zero] at hm
     exact (not_lt_of_ge (Finset.sum_nonneg fun i _ ↦ mul_nonneg (abs_nonneg _) (hb0 i))) hm
-  rw [adjointRootProfile_apply, ite_eq_right hm0, zero_add, Finset.card_eq_zero]
-  apply Finset.filter_eq_empty_iff.mpr
+  rw [adjointRootProfile_apply, ite_eq_right hm0, zero_add, Finset.card_filter_eq_zero_iff]
   intro k _ hk
   exact (not_le_of_gt hm) (hk ▸ t.abs_sum_simpleRootCoefficients_mul_le ht hb a k)
 
@@ -58,8 +57,8 @@ theorem adjointRootProfile_eq_zero_of_two_mul_sum_lt_abs {b : Fin t.rank → ℤ
   intro i _
   have hb0 := (abs_nonneg _).trans (t.abs_simpleRootCoefficients_le ht hb (t.simpleIndex ht i) i)
   have ha : |(a i : ℤ)| ≤ 2 := by
-    rw [abs_of_nonneg (by positivity)]
-    exact_mod_cast (show (a i : ℕ) ≤ 2 by omega)
+    rw [Int.abs_natCast]
+    exact_mod_cast (a i).is_le
   exact mul_le_mul_of_nonneg_right ha hb0
 
 /-- Beyond a support bound, the nonnegative-degree multiplicity inequalities are automatic.
