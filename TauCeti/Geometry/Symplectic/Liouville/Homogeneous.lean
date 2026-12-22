@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
-import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # Functions homogeneous at infinity for a Liouville field
@@ -19,10 +18,14 @@ import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 Let `Z` be a vector field on a manifold `M` and `α` a real number. A function `F : M → ℝ` is
 **homogeneous of degree `α` at infinity** for `Z` (`TauCeti.IsHomogeneousAtInfinity`) when
 `Z F = α F` outside a compact set. For the Liouville field `Z` of a Liouville manifold and
-`α > 0` these are the functions that Ganatra, Pardon and Shende call `α`-linear at infinity, the
-case `α = 1` being "linear": on the cylindrical end, in coordinates `(r, y)` with `Z = r ∂_r`, the
-equation `Z F = α F` says `F = r^α h(y)` for a function `h` on the ideal contact boundary, so the
-slope `h` may vary along the boundary. Such functions serve as defining functions of the
+`α > 0` the smooth such functions are the functions that Ganatra, Pardon and Shende call `α`-linear
+at infinity, the case `α = 1` being "linear": on the cylindrical end, in coordinates `(r, y)` with
+`Z = r ∂_r`, the equation `Z F = α F` says `F = r^α h(y)` for a function `h` on the ideal contact
+boundary, so the slope `h` may vary along the boundary. The predicate itself asks for no
+regularity: `Z F` is `mvfderiv I F x (Z x)`, which is `0` where `F` is not differentiable, so a
+function that is not differentiable outside a compact set may satisfy it without being of this
+form. Results that need regularity, such as closure under addition, the bracket identity and the
+behaviour along the flow, assume it separately. Such functions serve as defining functions of the
 boundaries of Liouville sectors and as Hamiltonians of the wrapping in partially wrapped Floer
 theory. Tau Ceti's `TauCeti.IsLinearAtInfinity` asks instead for `F = a r + b` with a constant
 slope `a`.
@@ -64,7 +67,9 @@ as the trajectory stays where the equation holds
   homogeneous at infinity only of degree `0`.
 * `TauCeti.isHomogeneousAtInfinity_zero`, `TauCeti.IsHomogeneousAtInfinity.const_smul`,
   `TauCeti.IsHomogeneousAtInfinity.neg`, `TauCeti.IsHomogeneousAtInfinity.add`,
-  `TauCeti.IsHomogeneousAtInfinity.sub`: for a fixed degree, these functions form a vector space.
+  `TauCeti.IsHomogeneousAtInfinity.sub`: for a fixed degree, the functions homogeneous at
+  infinity that are differentiable outside a compact set form a vector space; `add` and `sub`
+  assume this differentiability.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul`:
   `ι_{[Z, X]} σ = (α - 1) dF` where `Z F = α F` and `L_Z σ = σ`.
 * `TauCeti.SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible`,
@@ -100,8 +105,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 /-- A function `F` is **homogeneous of degree `α` at infinity** for the vector field `Z` when
 `Z F = α F` outside a compact set. For the Liouville field of a Liouville manifold and `α > 0`,
-these are the functions `α`-linear at infinity of Ganatra, Pardon and Shende: on the cylindrical
-end, with `Z = r ∂_r`, they are the functions `r^α h(y)`. -/
+the smooth such functions are the functions `α`-linear at infinity of Ganatra, Pardon and Shende:
+on the cylindrical end, with `Z = r ∂_r`, they are the functions `r^α h(y)`. No regularity of `F`
+is required: `mvfderiv I F x` is `0` where `F` is not differentiable, so for instance every
+function that is nowhere differentiable outside a compact set is homogeneous of degree `0`. -/
 def IsHomogeneousAtInfinity (Z : (x : M) → TangentSpace I x) (α : ℝ) (F : M → ℝ) : Prop :=
   ∀ᶠ x in cocompact M, mvfderiv I F x (Z x) = α * F x
 
