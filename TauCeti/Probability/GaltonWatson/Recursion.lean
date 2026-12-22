@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.Immigration
+public import TauCeti.Probability.Process.Filtration.Draw
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Prod
 import TauCeti.Probability.MarkovChain.Simulation
@@ -50,6 +52,8 @@ recursion realizes the Galton–Watson process itself.
 * `TauCeti.Probability.le_gwRecursion_succ`: generation `n + 1` contains the `y n` immigrants.
 * `TauCeti.Probability.gwRecursion_const`: with `c` children per individual and `b` immigrants
   per generation, generation `n` has `a c ^ n + b (1 + c + ⋯ + c ^ (n - 1))` individuals.
+* `TauCeti.Probability.setLIntegral_gwRecursion_succ`: with fixed immigration, the expected
+  population on any event determined by past offspring rows satisfies a one-step recursion.
 * `ProbabilityTheory.iIndepFun.hasLaw_gwRecursion`: for independent counts with laws `ν` and
   `ρ`, the path of the recursion has the law of the chain with kernel `ν.immigrationKernel ρ`
   started at `a`.
@@ -59,6 +63,8 @@ recursion realizes the Galton–Watson process itself.
   one individual, it is a Galton–Watson process.
 * `MeasureTheory.Measure.hasLaw_gwRecursion_prod_infinitePi`: the realization on the product of the
   space of offspring arrays and the space of immigration sequences.
+* `MeasureTheory.Measure.IsGaltonWatsonImmigration.ae_iff_gwRecursion` transfers almost sure
+  results from the recursion to a process specified by its path law.
 
 ## Implementation notes
 
@@ -145,6 +151,96 @@ theorem measurable_gwRecursion {Ω : Type*} [MeasurableSpace Ω] {L : ℕ → �
       measurable_from_prod_countable_right fun k =>
         Finset.measurable_fun_sum (range k) fun i _ => hL n i
     exact (hsum.comp (ih.prodMk measurable_id)).add (hY n)
+
+/-! ### Fixed immigration -/
+
+section FixedImmigration
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ν : Measure ℕ}
+  {L : ℕ → Ω → ℕ → ℕ} (hL : ∀ n, Measurable (L n)) (y : ℕ → ℕ) (a : ℕ)
+
+/-- With fixed immigration, generation `n` is measurable given the first `n` offspring rows. -/
+theorem measurable_gwRecursion_drawFiltration (n : ℕ) :
+    Measurable[drawFiltration L hL n] fun ω => gwRecursion (fun k => L k ω) y a n := by
+  -- Zeroing all later rows leaves generation `n` unchanged.
+  let R (k i : ℕ) (ω : Ω) := if k < n then L k ω i else 0
+  have hR (k i : ℕ) : Measurable[drawFiltration L hL n] (R k i) := by
+    by_cases hk : k < n
+    · simp only [R, hk, ↓reduceIte]
+      exact (measurable_pi_apply i).comp (measurable_drawFiltration hL hk)
+    · simp [R, hk]
+  have he (ω : Ω) : gwRecursion (fun k => L k ω) y a n =
+      gwRecursion (fun k i => R k i ω) y a n :=
+    gwRecursion_congr (fun k hk i _ => by simp [R, hk]) (fun _ _ => rfl)
+  simp_rw [he]
+  exact @measurable_gwRecursion Ω (drawFiltration L hL n) R (fun k _ => y k) hR
+    (fun _ => measurable_const) a n
+
+variable [IsProbabilityMeasure ν] (hind : iIndepFun L μ)
+  (hlaw : ∀ n, HasLaw (L n) (Measure.infinitePi fun _ : ℕ => ν) μ)
+
+include hind hlaw in
+/-- On any event determined by the previous offspring rows, the expected size of the next
+generation is obtained by multiplying by the offspring mean and adding the immigrants. The
+identity holds for the lower integral even when the offspring mean is infinite. -/
+theorem setLIntegral_gwRecursion_succ (n : ℕ) {s : Set Ω}
+    (hs : MeasurableSet[drawFiltration L hL n] s) :
+    ∫⁻ ω in s, (gwRecursion (fun k => L k ω) y a (n + 1) : ℝ≥0∞) ∂μ =
+      (∫⁻ ω in s, (gwRecursion (fun k => L k ω) y a n : ℝ≥0∞) ∂μ) * ν.offspringMean +
+        y n * μ s := by
+  have := hind.isProbabilityMeasure
+  let Z (ω : Ω) := gwRecursion (fun k => L k ω) y a n
+  have hZ : Measurable[drawFiltration L hL n] Z := measurable_gwRecursion_drawFiltration hL y a n
+  have hZm := hZ.mono ((drawFiltration L hL).le n) le_rfl
+  have hi : Indep (MeasurableSpace.pi.comap (L n)) (drawFiltration L hL n) μ := by
+    rw [drawFiltration_eq_comap]
+    exact (IndepFun_iff_Indep _ _ μ).mp (hind.indepFun_prefix hL n).symm
+  let f (p : ℕ × (ℕ → ℕ)) : ℝ≥0∞ := (∑ i ∈ range p.1, (p.2 i : ℝ≥0∞)) + y n
+  have hf : Measurable f := measurable_from_prod_countable_right fun j => by
+    dsimp [f]
+    fun_prop
+  have hrow (j : ℕ) : (∫⁻ v, f (j, v) ∂Measure.infinitePi fun _ : ℕ => ν) =
+      j * ν.offspringMean + y n := by
+    dsimp only [f]
+    rw [lintegral_add_right _ measurable_const, lintegral_finsetSum _ (by intros; fun_prop)]
+    have he (i : ℕ) : (∫⁻ v, (v i : ℝ≥0∞) ∂Measure.infinitePi fun _ : ℕ => ν) =
+        ν.offspringMean := by
+      rw [Measure.offspringMean_def]
+      exact (measurePreserving_eval_infinitePi (fun _ : ℕ => ν) i).lintegral_comp
+        (f := fun k : ℕ => (k : ℝ≥0∞)) (by fun_prop)
+    simp [he]
+  calc
+    _ = ∫⁻ p, f p ∂(μ.restrict s).map (fun ω => (Z ω, L n ω)) := by
+      rw [lintegral_map hf (hZm.prodMk (hL n))]
+      simp [f, Z]
+    _ = _ := by
+      rw [map_restrict_prodMk_eq_prod_of_indep ((drawFiltration L hL).le n) hZ (hL n) hi hs,
+        (hlaw n).map_eq, lintegral_prod _ hf.aemeasurable]
+      simp_rw [hrow]
+      rw [lintegral_map (by fun_prop) hZm, lintegral_add_right _ measurable_const,
+        lintegral_mul_const _ (by fun_prop), setLIntegral_const]
+
+include hL hind hlaw in
+/-- With fixed immigration and finite offspring mean, each generation is integrable. -/
+theorem integrable_gwRecursion (hm : ν.offspringMean ≠ ∞) (n : ℕ) :
+    Integrable (fun ω => (gwRecursion (fun k => L k ω) y a n : ℝ)) μ := by
+  have := hind.isProbabilityMeasure
+  have hZ := (measurable_gwRecursion_drawFiltration hL y a n).mono
+    ((drawFiltration L hL).le n) le_rfl
+  refine (lintegral_ofReal_ne_top_iff_integrable
+    ((measurable_of_countable (Nat.cast : ℕ → ℝ)).comp hZ).aestronglyMeasurable
+    (.of_forall fun _ => Nat.cast_nonneg _)).mp ?_
+  simp only [Function.comp_apply, ENNReal.ofReal_natCast]
+  clear hZ
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h := setLIntegral_gwRecursion_succ hL y a hind hlaw n MeasurableSet.univ
+    rw [Measure.restrict_univ, measure_univ] at h
+    rw [h]
+    finiteness
+
+end FixedImmigration
 
 /-! ### The path law -/
 
@@ -307,6 +403,26 @@ theorem _root_.MeasureTheory.Measure.hasLaw_gwRecursion_prod_infinitePi (ν ρ :
         measurePreserving_fst)).hasLaw
   · exact fun n => ((measurePreserving_eval_infinitePi (fun _ : ℕ => ρ) n).comp
       measurePreserving_snd).hasLaw
+
+/-- A measurable path property holds almost surely for the process with immigration exactly
+when, for almost every immigration sequence, it holds for almost every offspring array. -/
+theorem _root_.MeasureTheory.Measure.IsGaltonWatsonImmigration.ae_iff_gwRecursion
+    {Z : ℕ → Ω → ℕ} (h : ν.IsGaltonWatsonImmigration ρ Z μ) {p : (ℕ → ℕ) → Prop}
+    (hp : MeasurableSet {z | p z}) :
+    (∀ᵐ ω ∂μ, p (fun n => Z n ω)) ↔
+      ∀ᵐ y ∂Measure.infinitePi (fun _ : ℕ => ρ),
+        ∀ᵐ L ∂Measure.infinitePi (fun _ : ℕ => Measure.infinitePi fun _ : ℕ => ν),
+          p (gwRecursion L y 0) := by
+  have hrec : Measurable fun q : (ℕ → ℕ → ℕ) × (ℕ → ℕ) => gwRecursion q.1 q.2 0 :=
+    measurable_pi_iff.mpr fun n => measurable_gwRecursion
+      (L := fun k i (q : (ℕ → ℕ → ℕ) × (ℕ → ℕ)) => q.1 k i) (Y := fun k q => q.2 k)
+      (by fun_prop) (by fun_prop) 0 n
+  have hid := (Measure.isGaltonWatsonImmigration_iff.mp h).identDistrib
+    (Measure.hasLaw_gwRecursion_prod_infinitePi ν ρ 0)
+  have he : MeasurableSet {q : (ℕ → ℕ → ℕ) × (ℕ → ℕ) | p (gwRecursion q.1 q.2 0)} := hrec hp
+  exact Iff.trans ⟨hid.ae_snd hp, hid.symm.ae_snd hp⟩
+    ((Measure.ae_prod_iff_ae_ae he).trans
+      (Measure.ae_ae_comm (p := fun L y => p (gwRecursion L y 0)) he))
 
 end Law
 
