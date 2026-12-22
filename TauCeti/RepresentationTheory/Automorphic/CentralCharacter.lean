@@ -195,9 +195,9 @@ theorem exists_leftInvariant_hasCentralCharacter {Γ : Subgroup G}
       · rw [Pi.single_eq_of_ne hq, map_zero, smul_zero]
   have h1 := congrFun hF q₁
   rw [Representation.weightSpaceCoindEval_apply, hc₁, Pi.single_eq_same] at h1
-  refine ⟨F.val.val, h1, fun γ hγ g ↦ Representation.mem_coindV.1 F.val.property ⟨γ, hγ⟩ g,
-    fun z g ↦ ?_⟩
-  simpa using Representation.mem_weightSpace_coind_comp_subtype_iff.1 F.property z g
+  refine ⟨F.val.val, h1, fun γ hγ g ↦ ?_, fun z g ↦ ?_⟩
+  · simpa using Representation.mem_coindV.1 F.val.property ⟨γ, hγ⟩ g
+  · simpa using Representation.mem_weightSpace_coind_comp_subtype_iff.1 F.property z g
 
 end CommSemiring
 
