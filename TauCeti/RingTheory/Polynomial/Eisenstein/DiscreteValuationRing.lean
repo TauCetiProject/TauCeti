@@ -14,20 +14,21 @@ import TauCeti.RingTheory.Polynomial.Primitive
 /-!
 # Eisenstein polynomials over discrete valuation rings
 
-The Eisenstein condition over a discrete valuation ring makes the constant coefficient a
-uniformizer. Conversely, `X ^ n` minus a uniformizer is Eisenstein for positive `n`, and so is
-`X ^ n + a X` plus a uniformizer for `a` in the maximal ideal and `2 ≤ n`.
+The Eisenstein condition over a discrete valuation ring makes the constant coefficient of a
+polynomial of positive degree a uniformizer. Conversely, `X ^ n` minus a uniformizer is Eisenstein
+for every `n`, and `X ^ n + a X` plus a uniformizer is Eisenstein for `a` in the maximal ideal and
+`2 ≤ n`.
 
 ## Main results
 
-* `Polynomial.IsEisensteinAt.irreducible_coeff_zero` identifies the constant coefficient as an
-  irreducible element.
+* `Polynomial.IsEisensteinAt.irreducible_coeff_zero` identifies the constant coefficient of a
+  polynomial of positive degree as an irreducible element.
 * `Polynomial.IsEisensteinAt.one_le_addVal_coeff`: every coefficient strictly below the degree has
   additive valuation at least `1`.
 * `Polynomial.IsEisensteinAt.irreducible_map_of_isFractionRing`: an Eisenstein polynomial of
   positive degree is irreducible over the fraction field.
 * `Polynomial.IsEisensteinAt.exists_eq_X_pow_add_C_coeff_zero_mul` writes a monic Eisenstein
-  polynomial `f` as `X ^ deg f + f(0) g` with `g(0) = 1`, and
+  polynomial `f` of positive degree as `X ^ deg f + f(0) g` with `g(0) = 1`, and
   `Polynomial.IsEisensteinAt.exists_pow_natDegree_eq` gives the corresponding identity
   `x ^ deg f = -f(0) g(x)` for a root `x`.
 * `Polynomial.IsEisensteinAt.ne_zero_of_aeval_eq_zero`: such a root is nonzero in an algebra
