@@ -122,8 +122,8 @@ chain rule for the gradient of a real profile composed with a real function.
   the sum, over an orthonormal basis `(bᵢ)`, of `‖∇ (∂_{bᵢ} f) x - ∇ (∂_{bᵢ} f) y‖`.
 * `OrthonormalBasis.holderOnWith_iteratedFDeriv_two_of_dist_gradient_le`: if the gradients of the
   directional derivatives along an orthonormal basis are `α`-Hölder, so is `D²f`.
-* `ContinuousLinearMap.norm_gradient_comp_le` and
-  `ContinuousLinearMap.eLpNorm_gradient_comp_le`: composing a map `u` with
+* `ContinuousLinearMap.norm_gradient_comp_left_le` and
+  `ContinuousLinearMap.eLpNorm_gradient_comp_left_le`: composing a map `u` with
   a continuous linear functional `L` gives `‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖` when `u` is
   differentiable at `x`, and `eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ` when
   `u` is `μ`-a.e. differentiable.
@@ -698,8 +698,9 @@ theorem norm_smul_gradient_add_smul_gradient_le {E : Type*} [NormedAddCommGroup 
 
 /-- Composing a map `u` differentiable at `x` with a continuous linear functional `L` bounds the
 norm of its gradient at `x` by `‖L‖ * ‖fderiv 𝕜 u x‖`. -/
-theorem _root_.ContinuousLinearMap.norm_gradient_comp_le {G : Type*} [SeminormedAddCommGroup G]
-    [NormedSpace 𝕜 G] (L : G →L[𝕜] 𝕜) {u : F → G} (hu : DifferentiableAt 𝕜 u x) :
+theorem _root_.ContinuousLinearMap.norm_gradient_comp_left_le {G : Type*}
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] (L : G →L[𝕜] 𝕜) {u : F → G}
+    (hu : DifferentiableAt 𝕜 u x) :
     ‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := by
   rw [norm_gradient_eq_norm_fderiv, L.fderiv_comp_left hu]
   exact L.opNorm_comp_le _
@@ -712,7 +713,7 @@ theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : E
   let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
   rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
   calc ‖∇ (L ∘ u) x‖
-      ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := L.norm_gradient_comp_le hu
+      ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := L.norm_gradient_comp_left_le hu
     _ ≤ 1 * ‖fderiv 𝕜 u x‖ := by
         gcongr
         exact PiLp.norm_proj_le_one i
@@ -720,7 +721,7 @@ theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : E
 
 /-- Composing a `μ`-a.e. differentiable map `u` with a continuous linear functional `L` bounds
 the `Lᵖ` seminorm of `∇ (L ∘ u)` by `‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ`. -/
-theorem _root_.ContinuousLinearMap.eLpNorm_gradient_comp_le {G : Type*}
+theorem _root_.ContinuousLinearMap.eLpNorm_gradient_comp_left_le {G : Type*}
     [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [MeasurableSpace F] (L : G →L[𝕜] 𝕜)
     {μ : MeasureTheory.Measure F} {u : F → G} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
     (p : ENNReal) :
@@ -753,7 +754,8 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
   let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
   rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
   calc MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ
-      ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := L.eLpNorm_gradient_comp_le hu p
+      ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ :=
+          L.eLpNorm_gradient_comp_left_le hu p
     _ ≤ 1 * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
         gcongr
         exact PiLp.eNorm_proj_le_one i
