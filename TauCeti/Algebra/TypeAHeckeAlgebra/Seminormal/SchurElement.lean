@@ -57,6 +57,8 @@ a set of shapes `μ`, the image of `z_Λ` has dimension `f^Λ` or `0`.
 
 * `TauCeti.TypeAHeckeAlgebra.trace_seminormalBlockRep`: `χ^μ` is the trace of the seminormal
   block representation of shape `μ`.
+* `TauCeti.TypeAHeckeAlgebra.apply_eq_sum_mul_seminormalCharacter`: every trace form `τ` is
+  `∑_μ τ(e_μ) χ^μ`, for path idempotents `e_μ`.
 * `TauCeti.TypeAHeckeAlgebra.canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter`:
   `τ = ∑_μ c_μ⁻¹ χ^μ`.
 * `TauCeti.TypeAHeckeAlgebra.schurElement_ne_zero`: the Schur elements are nonzero.
@@ -151,6 +153,34 @@ theorem seminormalCharacter_seminormalPathIdempotent_mul {μ : n.Partition}
   rw [seminormalCharacter_apply, map_mul, seminormalPiEquiv_seminormalPathIdempotent_eq_single,
     Pi.mul_apply, Pi.single_eq_of_ne h, zero_mul, trace_zero]
 
+/-- The value of a seminormal character on a path idempotent of the same shape is `1`. -/
+@[simp]
+theorem seminormalCharacter_seminormalPathIdempotent_self (μ : n.Partition)
+    (t : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalCharacter hn μ (seminormalPathIdempotent hn ⟨μ, t⟩) = 1 := by
+  classical
+  rw [seminormalCharacter_apply, seminormalPiEquiv_seminormalPathIdempotent_eq_single,
+    Pi.single_eq_same, trace_single_eq_same]
+
+/-! ### Trace forms -/
+
+/-- **Every trace form is a combination of the seminormal characters**: a linear form `τ` with
+`τ (x * y) = τ (y * x)` is `∑_μ τ(e_μ) χ^μ`, where `e_μ` is the path idempotent of any standard
+tableau of shape `μ`. -/
+theorem apply_eq_sum_mul_seminormalCharacter {τ : TypeAHeckeAlgebra K q n →ₗ[K] K}
+    (hτ : ∀ x y, τ (x * y) = τ (y * x))
+    (t : ∀ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ))
+    (x : TypeAHeckeAlgebra K q n) :
+    τ x = ∑ μ, τ (seminormalPathIdempotent hn ⟨μ, t μ⟩) * seminormalCharacter hn μ x := by
+  classical
+  obtain ⟨c, hc, hsum⟩ := LinearMap.exists_apply_eq_sum_mul_trace_of_map_mul_comm
+    (τ ∘ₗ (seminormalPiEquiv hn).symm.toLinearMap)
+    fun x y => by simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul, hτ]
+  have hct (μ) : τ (seminormalPathIdempotent hn ⟨μ, t μ⟩) = c μ := by
+    rw [← hc μ (t μ), ← seminormalPiEquiv_seminormalPathIdempotent_eq_single hn ⟨μ, t μ⟩]
+    simp
+  simpa [seminormalCharacter_apply, hct] using hsum (seminormalPiEquiv hn x)
+
 /-! ### Schur elements -/
 
 /-- The **Schur element** `c_μ` of the shape `μ`: the inverse of the canonical trace of a
@@ -161,24 +191,6 @@ noncomputable def schurElement (μ : n.Partition) : K :=
   (canonicalTrace (permCoxeterSystem n)
     (seminormalPathIdempotent hn ⟨μ, StandardYoungTableau.rowSuperstandard _⟩))⁻¹
 
-/-- The canonical trace is a combination of the seminormal characters whose coefficient at a
-shape is the trace of every path idempotent of that shape. -/
-private theorem exists_canonicalTrace_eq_sum :
-    ∃ c : n.Partition → K,
-      (∀ t, canonicalTrace (permCoxeterSystem n) (seminormalPathIdempotent hn t) = c t.1) ∧
-      ∀ x : TypeAHeckeAlgebra K q n,
-        canonicalTrace (permCoxeterSystem n) x = ∑ μ, c μ * seminormalCharacter hn μ x := by
-  classical
-  obtain ⟨c, hc, hsum⟩ := LinearMap.exists_apply_eq_sum_mul_trace_of_map_mul_comm
-    (canonicalTrace (permCoxeterSystem n) ∘ₗ (seminormalPiEquiv hn).symm.toLinearMap)
-    fun x y => by
-      simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul,
-        canonicalTrace_mul_comm]
-  refine ⟨c, fun t => ?_, fun x => ?_⟩
-  · rw [← hc t.1 t.2, ← seminormalPiEquiv_seminormalPathIdempotent_eq_single hn t]
-    simp
-  · simpa [seminormalCharacter_apply] using hsum (seminormalPiEquiv hn x)
-
 /-- The canonical trace of a seminormal path idempotent is the inverse of the Schur element of
 its shape. -/
 @[simp]
@@ -186,18 +198,25 @@ theorem canonicalTrace_seminormalPathIdempotent
     (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     canonicalTrace (permCoxeterSystem n) (seminormalPathIdempotent hn t) =
       (schurElement hn t.1)⁻¹ := by
-  obtain ⟨c, hc, -⟩ := exists_canonicalTrace_eq_sum hn
-  rw [schurElement, inv_inv, hc, hc]
+  classical
+  rw [schurElement, inv_inv, apply_eq_sum_mul_seminormalCharacter hn
+    (canonicalTrace_mul_comm (permCoxeterSystem n))
+    (fun _ => StandardYoungTableau.rowSuperstandard _) (seminormalPathIdempotent hn t),
+    Finset.sum_eq_single t.1]
+  · rw [seminormalCharacter_seminormalPathIdempotent_self, mul_one]
+  · intro μ _ hμ
+    rw [← mul_one (seminormalPathIdempotent hn t),
+      seminormalCharacter_seminormalPathIdempotent_mul hn hμ, mul_zero]
+  · simp
 
 /-- **The canonical trace in terms of the seminormal characters**: `τ = ∑_μ c_μ⁻¹ χ^μ`. -/
 theorem canonicalTrace_eq_sum_inv_schurElement_mul_seminormalCharacter
     (x : TypeAHeckeAlgebra K q n) :
     canonicalTrace (permCoxeterSystem n) x =
       ∑ μ, (schurElement hn μ)⁻¹ * seminormalCharacter hn μ x := by
-  obtain ⟨c, hc, hsum⟩ := exists_canonicalTrace_eq_sum hn
-  rw [hsum]
-  refine Finset.sum_congr rfl fun μ _ => ?_
-  rw [schurElement, inv_inv, hc]
+  simpa only [canonicalTrace_seminormalPathIdempotent] using
+    apply_eq_sum_mul_seminormalCharacter hn (canonicalTrace_mul_comm (permCoxeterSystem n))
+      (fun _ => StandardYoungTableau.rowSuperstandard _) x
 
 /-- The canonical trace of an element times a central shape idempotent is a single character
 term. -/
