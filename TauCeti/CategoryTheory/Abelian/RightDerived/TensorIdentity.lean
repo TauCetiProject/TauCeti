@@ -9,6 +9,9 @@ public import Mathlib.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 
+import Mathlib.CategoryTheory.Abelian.Exact
+import Mathlib.CategoryTheory.Adjunction.Limits
+
 /-!
 # The tensor identity for the right derived functors of a right adjoint
 
@@ -18,8 +21,9 @@ these are morphisms `M ⟶ R (L Y ⊗ N)`. This gives the *tensor identity*
 
 `Y ⊗ R N ≅ R (L Y ⊗ N)`,
 
-natural in `N`. If the categories are abelian and the tensor products with `Y`, `L Y` and `L Y'`
-are exact, the same holds for every right derived functor of `R`: `Y ⊗ Rⁿ N ≅ Rⁿ (L Y ⊗ N)`.
+natural in `N`. Suppose that the categories are abelian, that the tensor products with `Y` and `L Y`
+preserve epimorphisms, and that the one with `L Y'` preserves monomorphisms. Then the same holds for
+every right derived functor of `R`: `Y ⊗ Rⁿ N ≅ Rⁿ (L Y ⊗ N)`.
 For the restriction functor `L` from representations of a group, or modules over a quantum group,
 to those of a subgroup, `R` is induction, and this is the tensor identity for its cohomology.
 
@@ -38,7 +42,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory.MonoidalCategory
+open CategoryTheory.MonoidalCategory CategoryTheory.Limits
 
 namespace CategoryTheory.Adjunction
 
@@ -79,16 +83,36 @@ theorem homEquiv_symm_tensorIdentity_hom_app (N : C) :
     Functor.Monoidal.μ_δ_assoc]
   exact congrArg (L.obj Y' ◁ Functor.OplaxMonoidal.δ L Y (R.obj N) ≫ ·) hn.symm
 
+include Y' in
+/-- The tensor product with an object that has a dual is a right adjoint, hence additive. -/
+private theorem additive_tensorLeft [Abelian D] : (tensorLeft Y).Additive := by
+  have := (tensorLeftAdjunction Y Y').isRightAdjoint
+  have : PreservesLimitsOfSize.{0, 0} (tensorLeft Y) :=
+    (tensorLeftAdjunction Y Y').rightAdjoint_preservesLimits
+  exact Functor.additive_of_preserves_binary_products _
+
+include Y' in
+/-- The tensor product with an object that has a dual is a right adjoint, hence left exact. So it is
+exact as soon as it preserves epimorphisms. -/
+private theorem preservesHomology_tensorLeft [Abelian D] [(tensorLeft Y).Additive]
+    [(tensorLeft Y).PreservesEpimorphisms] : (tensorLeft Y).PreservesHomology :=
+  have : PreservesLimitsOfSize.{0, 0} (tensorLeft Y) :=
+    (tensorLeftAdjunction Y Y').rightAdjoint_preservesLimits
+  (tensorLeft Y).preservesHomology_of_preservesEpis_and_kernels
+
 /-- **The tensor identity for right derived functors.** For a monoidal functor `L` with right
 adjoint `R` and an object `Y` with dual `Y'`, `Y ⊗ Rⁿ N ≅ Rⁿ (L Y ⊗ N)`, naturally in `N`, if
-the tensor products with `Y` and `L Y` are exact and the one with `L Y'` preserves
-monomorphisms. -/
+the tensor products with `Y` and `L Y` preserve epimorphisms and the one with `L Y'` preserves
+monomorphisms. The first two are then exact, since they are right adjoints. -/
 def rightDerivedTensorIdentity [Abelian C] [Abelian D] [HasInjectiveResolutions C] [R.Additive]
-    [(tensorLeft Y).Additive] [(tensorLeft Y).PreservesHomology]
-    [(tensorLeft (L.obj Y)).Additive] [(tensorLeft (L.obj Y)).PreservesHomology]
+    [(tensorLeft Y).PreservesEpimorphisms] [(tensorLeft (L.obj Y)).PreservesEpimorphisms]
     [(tensorLeft (L.obj Y')).PreservesMonomorphisms] (n : ℕ) :
     R.rightDerived n ⋙ tensorLeft Y ≅ tensorLeft (L.obj Y) ⋙ R.rightDerived n :=
   letI := L.mapExactPairing Y Y'
+  haveI := additive_tensorLeft Y Y'
+  haveI := preservesHomology_tensorLeft Y Y'
+  haveI := additive_tensorLeft (L.obj Y) (L.obj Y')
+  haveI := preservesHomology_tensorLeft (L.obj Y) (L.obj Y')
   haveI : (tensorLeft (L.obj Y)).PreservesInjectiveObjects :=
     Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
       (tensorLeftAdjunction (L.obj Y) (L.obj Y'))
