@@ -16,6 +16,7 @@ import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.PointTopology.Scheme.FiniteType
 import TauCeti.FieldTheory.IsAlgClosed.ULift
+import TauCeti.Algebra.Algebra.ULift
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -157,6 +158,12 @@ def complexPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
     refine Scheme.Hom.ext' ((Over.w ((A.pointHomEquiv.symm a).hom ≫ φ)).trans ?_)
     rw [point_obj_hom, Spec.algebraMap_self]⟩
 
+/-- The underlying morphism of `complexPoint φ a` is the composite of `φ` with the morphism from
+`Spec ℂ` with image `a`. -/
+theorem complexPoint_val_toLRSHom (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
+    (complexPoint φ a).val.toLRSHom = ((A.pointHomEquiv.symm a).hom ≫ φ).left :=
+  (rfl)
+
 /-- The image of `complexPoint φ a` is the image of `a` under `φ`. -/
 @[simp]
 theorem complexPoint_val_closedPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) (a : A.obj.left) :
@@ -177,8 +184,9 @@ theorem complexPoint_map (φ : A.obj ⟶ Over.mk f.toLRSHom) (j : X ⟶ Y) (hj :
     (ψ : A.obj ⟶ Over.mk g.toLRSHom) (hψ : ψ.left = φ.left ≫ j.toLRSHom) (a : A.obj.left) :
     complexPoint ψ a = SchemePointTopology.map j hj (complexPoint φ a) := by
   refine Subtype.ext (Scheme.Hom.ext' ?_)
-  rw [map_val, Scheme.Hom.comp_toLRSHom]
-  exact (congrArg ((A.pointHomEquiv.symm a).hom.left ≫ ·) hψ).trans (Category.assoc _ _ _).symm
+  rw [map_val, Scheme.Hom.comp_toLRSHom, complexPoint_val_toLRSHom, complexPoint_val_toLRSHom,
+    Over.comp_left, Over.comp_left, hψ]
+  exact (Category.assoc _ _ _).symm
 
 /-- **Continuity for the classical topology.** A morphism from a complex analytic space to a scheme
 `X` over `Spec ℂ` induces a continuous map to the complex points of `X`. The scheme `X` is
@@ -237,12 +245,24 @@ variable {n : ℕ} (I : Ideal (MvPolynomial (Fin n) ℂ))
 
 attribute [local instance] ULift.algebra'
 
+/-- The structure morphism of `Spec (ℂ[X] ⧸ I)` given by the algebra structure over `ULift ℂ` is the
+one in `Ideal.toSpecQuotient`. -/
+private theorem specAlgebraMap_toLRSHom :
+    (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
+      Spec.locallyRingedSpaceMap
+        (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
+  rw [Spec.algebraMap, ULift.algebraMap_ulift]
+  -- `Spec.map g` is by definition the morphism of schemes with underlying morphism
+  -- `Spec.locallyRingedSpaceMap g`.
+  rfl
+
 /-- The comparison of the affine analytic model of `I` with `Spec (ℂ[X] ⧸ I)`, with the structure
-morphism of the target written through the algebra structure over `ULift ℂ`: this structure
-morphism is by definition the one in `Ideal.toSpecQuotient`. -/
+morphism of the target written through the algebra structure over `ULift ℂ`. -/
 private def affineComparison : (I.toComplexAnalyticSpace.{u}).obj ⟶
     Over.mk (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
-  Over.homMk (I.toSpecQuotient).left (Over.w I.toSpecQuotient)
+  Over.homMk (I.toSpecQuotient).left
+    ((congrArg ((I.toSpecQuotient).left ≫ ·) (specAlgebraMap_toLRSHom I)).trans
+      (Over.w I.toSpecQuotient))
 
 private theorem affineComparison_left :
     (affineComparison.{u} I).left = (I.toSpecQuotient.{u}).left :=

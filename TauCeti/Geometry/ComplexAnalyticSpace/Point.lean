@@ -137,6 +137,16 @@ def pointIso : (point.{u}).obj ≅
     Over.mk (Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))))) :=
   Over.isoMk (Iso.refl _) ((Category.id_comp _).trans point_obj_hom.symm)
 
+/-- The underlying morphism of `pointIso.hom` is the identity of `Spec ℂ`. -/
+@[simp]
+theorem pointIso_hom_left : pointIso.{u}.hom.left = 𝟙 _ :=
+  (Over.isoMk_hom_left _ _).trans (Iso.refl_hom _)
+
+/-- The underlying morphism of `pointIso.inv` is the identity of `Spec ℂ`. -/
+@[simp]
+theorem pointIso_inv_left : pointIso.{u}.inv.left = 𝟙 _ :=
+  (Over.isoMk_inv_left _ _).trans (Iso.refl_inv _)
+
 /-- **`Spec ℂ` is its own analytification**: as an analytic space, it has the universal property of
 the analytification of the scheme `Spec ℂ`. -/
 theorem bijective_comp_pointIso_hom (A : ComplexAnalyticSpace.{u}) :
