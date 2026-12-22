@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 
 import Mathlib.Tactic
+import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 /-!
@@ -52,6 +53,8 @@ classical specialization at `v = 1` at the same time.
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
   with exponents `2j + 1 - n` for `0 ≤ j < n`.
+* `TauCeti.laurentEval_laurentQuantumInteger_of_sq_eq_one`: the value of `[m]_v` at a unit `w` with
+  `w² = 1` is `w^(1 - m) m`.
 * `TauCeti.qInt_add_inv_eq_sum`: evaluating this sum at a unit `q` gives the quantum integer
   at loop parameter `q + q⁻¹`, including at `q = ±1`.
 * `TauCeti.sub_inv_mul_qInt_add_inv`: `(u - u⁻¹) [n] = uⁿ - u⁻ⁿ` at `δ = u + u⁻¹`.
@@ -131,15 +134,6 @@ theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] [Alge
   have h := congrArg (laurentEval (R := ℤ) u) (T_sub_T_neg_mul_laurentQuantumInteger r)
   simpa only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg_one] using h
 
-/-- Evaluation at `v^n` in `ℤ[v, v⁻¹]`, followed by evaluation at `u`, is evaluation at `u^n`. -/
-theorem laurentEval_laurentEval_genericUnit_pow {S : Type*} [Ring S] (u : Sˣ) (n : ℕ)
-    (p : ℤ[T;T⁻¹]) :
-    laurentEval (R := ℤ) u (laurentEval (R := ℤ) (genericUnit ℤ ^ n) p) =
-      laurentEval (R := ℤ) (u ^ n) p := by
-  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (laurentEval (R := ℤ) u)
-    (genericUnit ℤ ^ n)) p).trans (congrArg (fun w => laurentEval (R := ℤ) w p) ?_)
-  exact Units.ext (by simp)
-
 /-- At a unit `q` of a field with `q - q⁻¹ ≠ 0`, the Laurent quantum integer `[r]_v` takes the
 value `[r]_q`. -/
 theorem laurentEval_laurentQuantumInteger {K : Type*} [Field K] {u : Kˣ}
@@ -163,6 +157,42 @@ theorem laurentQuantumInteger_natCast_eq_sum (n : ℕ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simpa only [laurentEval_laurentQuantumInteger hu, map_sum, laurentEval_T,
     Units.val_zpow_eq_zpow_val] using quantumInteger_natCast_eq_sum hu n
+
+/-- At a unit `w` of a ring with `w² = 1`, the quantum integer `[m]` is the product of the unit
+`w^(1 - m)` and `m`. -/
+theorem laurentEval_laurentQuantumInteger_of_sq_eq_one {A : Type*} [Ring A] {w : Aˣ}
+    (hw : w ^ 2 = 1) (m : ℤ) :
+    laurentEval (R := ℤ) w (laurentQuantumInteger m) = ((w ^ (1 - m) : Aˣ) : A) * m := by
+  have key (n : ℕ) : laurentEval (R := ℤ) w (laurentQuantumInteger n) =
+      ((w ^ (1 - (n : ℤ)) : Aˣ) : A) * n := by
+    have hj (j : ℕ) : laurentEval (R := ℤ) w (T (2 * (j : ℤ) + 1 - n)) =
+        ((w ^ (1 - (n : ℤ)) : Aˣ) : A) := by
+      rw [laurentEval_T, add_sub_assoc, zpow_add, zpow_mul, zpow_ofNat, hw, one_zpow, one_mul]
+    rw [laurentQuantumInteger_natCast_eq_sum, map_sum, Finset.sum_congr rfl fun j _ => hj j,
+      Finset.sum_const, Finset.card_range, nsmul_eq_mul, (Nat.cast_commute n _).eq]
+  rcases Int.eq_nat_or_neg m with ⟨n, rfl | rfl⟩
+  · rw [key, Int.cast_natCast]
+  · have h : w ^ (1 - -(n : ℤ)) = w ^ (1 - (n : ℤ)) := by
+      rw [show 1 - -(n : ℤ) = 1 - n + 2 * n by ring, zpow_add, zpow_mul, zpow_ofNat, hw, one_zpow,
+        mul_one]
+    rw [laurentQuantumInteger_neg, map_neg, key, h, Int.cast_neg, Int.cast_natCast, mul_neg]
+
+/-- If `v² = 1` in a commutative ring `R` over `ℤ[v, v⁻¹]`, and the integer `m` is zero in `R`, then
+the quantum integer `[m]` in any parameter `v^d` is zero in `R`. -/
+theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero {R : Type*} [CommRing R]
+    [Algebra ℤ[T;T⁻¹] R] (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (d : ℕ) {m : ℤ}
+    (hm : (m : R) = 0) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumInteger m)) = 0 := by
+  let u : Rˣ := Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R) (genericUnit ℤ)
+  have hu : u ^ 2 = 1 := by
+    refine Units.ext ?_
+    rw [Units.val_pow_eq_pow_val, Units.val_one]
+    exact (congrArg (fun a => algebraMap ℤ[T;T⁻¹] R a ^ 2) (genericUnit_val ℤ)).trans hq
+  -- `algebraMap ℤ[T;T⁻¹] R` after the evaluation at `v^d` is the evaluation at `u^d`.
+  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
+    (genericUnit ℤ ^ d)) (laurentQuantumInteger m)).trans ?_
+  rw [map_pow, laurentEval_laurentQuantumInteger_of_sq_eq_one
+    (by rw [← pow_mul, mul_comm, pow_mul, hu, one_pow]), hm, mul_zero]
 
 /-- At a unit of a commutative ring, the quantum integer at loop parameter `q + q⁻¹`
 is the sum of the corresponding integer powers of `q`. -/
@@ -260,13 +290,9 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 /-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → K`, is evaluation at `v^d`. -/
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
-      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
-  have h := DFunLike.congr_fun
-    (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (genericUnit ℤ ^ d)) p
-  refine h.trans (congrArg (fun u => laurentEval (R := ℤ) u p) (Units.ext ?_))
-  rw [map_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    laurentParameter_def]
-  exact congrArg (· ^ d) (congrArg (algebraMap ℤ[T;T⁻¹] K) (genericUnit_val ℤ))
+      laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p :=
+  (algebraMap_eq_laurentEval_laurentParameter _).trans
+    (laurentEval_laurentEval_genericUnit_pow _ d p)
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

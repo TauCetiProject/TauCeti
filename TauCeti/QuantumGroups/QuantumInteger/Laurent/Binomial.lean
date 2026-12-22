@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Tactic
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # Signed symmetric Laurent Gaussian coefficients
@@ -330,7 +331,7 @@ theorem laurentQuantumBinomial_succ_succ_mul (n r : ℕ) :
   ring
 
 /-- `[m n choose n]_v = [m]_(v^n) [m n - 1 choose n - 1]_v` for `n ≠ 0`. -/
-theorem laurentQuantumBinomial_mul_left (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+theorem laurentQuantumBinomial_mul_right (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
     laurentQuantumBinomial (m * n) n =
       laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger m) *
         laurentQuantumBinomial (m * n - 1) (n - 1) := by
@@ -341,16 +342,16 @@ theorem laurentQuantumBinomial_mul_left (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
   have h0 : laurentQuantumInteger ((r : ℤ) + 1) ≠ 0 := fun h =>
     laurentQuantumFactorial_ne_zero (r + 1) (by rw [laurentQuantumFactorial_succ, h, mul_zero])
   refine mul_right_cancel₀ h0 ?_
-  have hid (p : ℤ[T;T⁻¹]) : laurentEval (R := ℤ) (genericUnit ℤ) p = p :=
-    (DFunLike.congr_fun (laurentEval_unique (genericUnit ℤ) (AlgHom.id ℤ _)
-      (genericUnit_val ℤ).symm) p).symm
   have h : laurentQuantumInteger ((N + 1 : ℕ) : ℤ) =
       laurentEval (genericUnit ℤ ^ (r + 1)) (laurentQuantumInteger (m + 1 : ℕ)) *
         laurentQuantumInteger (r + 1 : ℕ) := by
     rw [← hN, mul_comm (m + 1), Nat.cast_mul, mul_comm _ (laurentQuantumInteger (r + 1 : ℕ)),
       ← zpow_natCast (genericUnit ℤ) (r + 1)]
-    exact (hid _).symm.trans (((genericUnit ℤ).laurentEval_laurentQuantumInteger_mul
-      (r + 1 : ℕ) (m + 1 : ℕ)).trans (congrArg (· * _) (hid _)))
+    -- The `ℤ`-algebra structures of `ℤ[v, v⁻¹]` as a ring and as a Laurent polynomial ring over `ℤ`
+    -- agree by definition, but `simp` does not identify them.
+    exact (laurentEval_genericUnit_apply _).symm.trans
+      (((genericUnit ℤ).laurentEval_laurentQuantumInteger_mul (r + 1 : ℕ) (m + 1 : ℕ)).trans
+        (congrArg (· * _) (laurentEval_genericUnit_apply _)))
   push_cast at h
   rw [Nat.succ_eq_add_one, hN, laurentQuantumBinomial_succ_succ_mul, h, Nat.add_sub_cancel,
     Nat.add_sub_cancel]

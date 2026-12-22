@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # Powers of divided powers in the specialized integral form
@@ -73,30 +74,8 @@ private theorem algebraMap_laurentEval_prod_eq_zero (d : ℕ) {m n : ℕ} (hm : 
     refine (congrArg _ (laurentEval_laurentEval_genericUnit_pow (genericUnit ℤ ^ d) n _)).trans ?_
     rw [← pow_mul]
     exact h
-  rw [Nat.succ_eq_add_one, prod_range_succ, laurentQuantumBinomial_mul_left _ hn, map_mul, map_mul,
+  rw [Nat.succ_eq_add_one, prod_range_succ, laurentQuantumBinomial_mul_right _ hn, map_mul, map_mul,
     map_mul, map_mul, h', zero_mul, mul_zero]
-
-variable {R} in
-/-- If `v² = 1` in `R`, then the quantum integer `[m]` in any parameter `v^d` is a unit times `m`,
-so it is zero in `R` if `m` is. -/
-private theorem algebraMap_laurentEval_laurentQuantumInteger_eq_zero
-    (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (d : ℕ) {m : ℕ} (hm : (m : R) = 0) :
-    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumInteger m)) = 0 := by
-  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R)
-      (genericUnit ℤ) ^ 2 = 1 := by
-    refine Units.ext ?_
-    rw [Units.val_pow_eq_pow_val, Units.val_one]
-    exact (congrArg (fun a => algebraMap ℤ[T;T⁻¹] R a ^ 2) (genericUnit_val ℤ)).trans hq
-  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
-    (genericUnit ℤ ^ d)) (laurentQuantumInteger m)).trans ?_
-  rw [map_pow, laurentQuantumInteger_natCast_eq_sum, map_sum]
-  generalize Units.map ((algebraMap ℤ[T;T⁻¹] R).toIntAlgHom : ℤ[T;T⁻¹] →* R) (genericUnit ℤ) = u
-    at hu ⊢
-  have hd : (u ^ d) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, hu, one_pow]
-  have hj (j : ℕ) : laurentEval (R := ℤ) (u ^ d) (T (2 * (j : ℤ) + 1 - m)) =
-      (((u ^ d) ^ (1 - m : ℤ) : Rˣ) : R) := by
-    rw [laurentEval_T, add_sub_assoc, zpow_add, zpow_mul, zpow_ofNat, hd, one_zpow, one_mul]
-  rw [sum_congr rfl fun j _ => hj j, sum_const, card_range, nsmul_eq_mul, hm, zero_mul]
 
 /-- A power of `Eᵢ^(n)` in `U_R`: `(Eᵢ^(n))^m = (∏_{j < m} [(j + 1) n choose n]) Eᵢ^(m n)`, with
 the Gaussian binomials in the parameter `v^dᵢ`. -/
@@ -107,7 +86,9 @@ theorem specializedDividedE_pow (i : ι) (m n : ℕ) :
           specializedDividedE D R i (m * n) := by
   rw [specializedDividedE_def, specializedDividedE_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_pow_laurentParameter D i _ m n))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [SubmonoidClass.coe_pow, Subalgebra.coe_smul]
+  exact quantumDividedPower_pow_laurentParameter D i _ m n
 
 /-- `(Eᵢ^(n))^m = 0` in `U_R` for `m, n ≠ 0`, when `[m]` in the parameter `v^(dᵢ n)` is zero in
 `R`. -/
@@ -124,7 +105,7 @@ theorem specializedDividedE_pow_eq_zero_of_algebraMap_T_sq_eq_one
     (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : (m : R) = 0) : specializedDividedE D R i n ^ m = 0 :=
   specializedDividedE_pow_eq_zero D R i hm hn
-    (algebraMap_laurentEval_laurentQuantumInteger_eq_zero hq _ h)
+    (algebraMap_laurentEval_laurentQuantumInteger_eq_zero hq _ (by rwa [Int.cast_natCast]))
 
 /-- A power of `Fᵢ^(n)` in `U_R`: `(Fᵢ^(n))^m = (∏_{j < m} [(j + 1) n choose n]) Fᵢ^(m n)`, with
 the Gaussian binomials in the parameter `v^dᵢ`. -/
@@ -135,7 +116,9 @@ theorem specializedDividedF_pow (i : ι) (m n : ℕ) :
           specializedDividedF D R i (m * n) := by
   rw [specializedDividedF_def, specializedDividedF_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
-  exact congrArg _ (Subtype.ext (quantumDividedPower_pow_laurentParameter D i _ m n))
+  refine congrArg _ (Subtype.ext ?_)
+  rw [SubmonoidClass.coe_pow, Subalgebra.coe_smul]
+  exact quantumDividedPower_pow_laurentParameter D i _ m n
 
 /-- `(Fᵢ^(n))^m = 0` in `U_R` for `m, n ≠ 0`, when `[m]` in the parameter `v^(dᵢ n)` is zero in
 `R`. -/
@@ -152,6 +135,6 @@ theorem specializedDividedF_pow_eq_zero_of_algebraMap_T_sq_eq_one
     (hq : algebraMap ℤ[T;T⁻¹] R (T 1) ^ 2 = 1) (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : (m : R) = 0) : specializedDividedF D R i n ^ m = 0 :=
   specializedDividedF_pow_eq_zero D R i hm hn
-    (algebraMap_laurentEval_laurentQuantumInteger_eq_zero hq _ h)
+    (algebraMap_laurentEval_laurentQuantumInteger_eq_zero hq _ (by rwa [Int.cast_natCast]))
 
 end TauCeti.QuantizedEnvelopingAlgebra
