@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Projection
 public import Mathlib.Probability.CDF
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
 # Orthogonal splitting of the standard Gaussian measure
@@ -21,6 +24,13 @@ under `stdGaussian E`, so for a unit vector `ν` the half-space `{x | ⟪x, ν�
 `Φ(s) = cdf (gaussianReal 0 1) s`, and for `ν ≠ 0` the hyperplane `{x | ⟪x, ν⟫ = 0}` is null.
 More generally, the coordinates along an orthonormal family are independent standard Gaussians.
 
+Over `𝕜 = ℝ` or `ℂ`, two vectors of equal norm are related by a `𝕜`-linear isometry, which is a
+real isometry and so preserves `stdGaussian E`. Hence the law of the scalar `⟪g, v⟫_𝕜` depends on
+`v` only through `‖v‖`; over `ℂ` this says that a circular complex Gaussian coordinate is rotation
+invariant. Consequently, for every real `r`, the integral of `‖⟪g, v⟫_𝕜‖ₑ ^ r` is `‖v‖ₑ ^ r` times
+the same integral for a unit vector, a constant that is positive and, for `r ≥ 0`, finite. These
+identities turn a norm into an average of scalar moduli.
+
 ## Main declarations
 
 * `Submodule.map_orthogonalProjectionOnto_prod_stdGaussian`: the joint law of the projections
@@ -32,8 +42,14 @@ More generally, the coordinates along an orthonormal family are independent stan
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
+* `TauCeti.Probability.stdGaussian_real`: the standard Gaussian on `ℝ` is `gaussianReal 0 1`.
+* `TauCeti.Probability.map_const_mul_stdGaussian_real`: scaling it by `c` gives
+  `gaussianReal 0 (c ^ 2)`.
 * `TauCeti.Probability.map_cdf_inner_stdGaussian_of_norm_eq_one`: for a unit vector `ν`, the
   level `Φ ⟪x, ν⟫` is uniform on `[0, 1]`.
+* `TauCeti.Probability.map_inner_stdGaussian_eq_of_norm_eq`: the law of `⟪g, v⟫_𝕜` depends only
+  on `‖v‖`, and `TauCeti.Probability.lintegral_eNorm_inner_rpow_stdGaussian` gives its absolute
+  moments as `‖v‖ₑ ^ r` times those for a unit vector.
 * `TauCeti.Probability.stdGaussian_setOf_inner_eq`: affine hyperplanes `{x | ⟪x, ν⟫ = a}` are
   null.
 * `Orthonormal.map_inner_stdGaussian`: the coordinates `⟪x, e i⟫` along an orthonormal family `e`
@@ -57,7 +73,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped RealInnerProductSpace NNReal
+open scoped RealInnerProductSpace InnerProductSpace ENNReal NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -138,6 +154,17 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (stdGaussian E).map (fun x ↦ ⟪x, ν⟫) = gaussianReal 0 1 := by
   have hν' : ‖ν‖₊ ^ 2 = 1 := by simp [← NNReal.coe_inj, hν]
   rw [map_inner_stdGaussian, hν']
+
+/-- The standard Gaussian measure on `ℝ` is the standard normal law `gaussianReal 0 1`: it is
+the law of the coordinate along the unit vector `1`. -/
+theorem stdGaussian_real : stdGaussian ℝ = gaussianReal 0 1 := by
+  simpa using map_inner_stdGaussian_of_norm_eq_one (E := ℝ) norm_one
+
+/-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
+variance `c ^ 2`. -/
+theorem map_const_mul_stdGaussian_real (c : ℝ) :
+    (stdGaussian ℝ).map (c * ·) = gaussianReal 0 (.mk (c ^ 2) (sq_nonneg c)) := by
+  rw [stdGaussian_real, gaussianReal_map_const_mul, mul_zero, mul_one]
 
 /-- **Probability integral transform along a unit vector.** Under the standard Gaussian, the
 level `Φ ⟪x, ν⟫` along a unit vector `ν` is uniformly distributed on `[0, 1]`. -/
@@ -222,5 +249,95 @@ theorem measureReal_stdGaussian_setOf_inner_add_smul_le {σ : ℝ} {ν : E} (hν
     rw [norm_smul, hν, mul_one, Real.norm_eq_abs, abs_mul, abs_inv, abs_abs,
       inv_mul_cancel₀ hσ'.ne']
   rw [hset, measureReal_stdGaussian_setOf_inner_le hnorm]
+
+
+section RCLike
+
+/-! ### Inner products over `ℝ` or `ℂ`
+
+Here `E` is also an inner product space over `𝕜 = ℝ` or `ℂ`, and its real structure is the
+restriction of scalars (`IsScalarTower ℝ 𝕜 E`). -/
+
+variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [InnerProductSpace 𝕜 E]
+  [IsScalarTower ℝ 𝕜 E]
+
+/-- Under the standard Gaussian, the law of the scalar `⟪g, v⟫_𝕜` depends on `v` only through
+its norm. -/
+theorem map_inner_stdGaussian_eq_of_norm_eq {v w : E} (h : ‖v‖ = ‖w‖) :
+    (stdGaussian E).map (fun g ↦ ⟪g, v⟫_𝕜) = (stdGaussian E).map (fun g ↦ ⟪g, w⟫_𝕜) := by
+  obtain ⟨U, rfl⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜 h
+  -- `U⁻¹` is also a real linear isometry, so it preserves the standard Gaussian measure.
+  have hU : (stdGaussian E).map U.symm = stdGaussian E :=
+    stdGaussian_map { U.symm.toLinearEquiv.restrictScalars ℝ with norm_map' := U.symm.norm_map }
+  have hcomp : (fun g ↦ ⟪g, U v⟫_𝕜) = (fun g ↦ ⟪g, v⟫_𝕜) ∘ U.symm := by
+    ext g
+    simpa using U.inner_map_map (U.symm g) v
+  rw [hcomp, ← Measure.map_map (by fun_prop) U.symm.continuous.measurable, hU]
+
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+/-- For a nonzero vector `e`, every real power of `‖⟪g, e⟫_𝕜‖ₑ` has positive integral under the
+standard Gaussian: `⟪g, e⟫_𝕜` does not vanish almost surely. -/
+theorem lintegral_eNorm_inner_rpow_stdGaussian_pos {e : E} (he : e ≠ 0) (r : ℝ) :
+    0 < ∫⁻ g, ‖⟪g, e⟫_𝕜‖ₑ ^ r ∂stdGaussian E := by
+  refine pos_iff_ne_zero.2 fun h ↦ he ?_
+  rw [lintegral_eq_zero_iff (by fun_prop)] at h
+  -- The real functional `L g = re ⟪e, g⟫_𝕜` would vanish almost surely, hence so would its
+  -- variance `‖L‖ ^ 2`. But `L e = ‖e‖ ^ 2`.
+  let L : StrongDual ℝ E := RCLike.reCLM.comp ((innerSL 𝕜 e).restrictScalars ℝ)
+  have hL : L =ᵐ[stdGaussian E] 0 := by
+    filter_upwards [h] with g hg
+    have hg' : ‖⟪g, e⟫_𝕜‖ₑ ^ r = 0 := hg
+    simp only [ENNReal.rpow_eq_zero_iff, eNorm_ne_top, false_and, or_false, eNorm_eq_zero] at hg'
+    simp [L, ← inner_conj_symm e g, hg'.1]
+  have hnorm : ‖L‖ ^ 2 = 0 := by
+    rw [← variance_dual_stdGaussian L, variance_congr hL, variance_zero]
+  have hLe : L e = ‖e‖ ^ 2 := by simp [L]
+  simpa [show L = 0 by simpa using hnorm, eq_comm] using hLe
+
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] [IsScalarTower ℝ 𝕜 E] in
+/-- Every nonnegative absolute moment of `⟪g, e⟫_𝕜` under the standard Gaussian is finite. -/
+theorem lintegral_eNorm_inner_rpow_stdGaussian_lt_top (e : E) {r : ℝ} (hr : 0 ≤ r) :
+    ∫⁻ g, ‖⟪g, e⟫_𝕜‖ₑ ^ r ∂stdGaussian E < ∞ := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp
+  have hm : MemLp (fun g : E ↦ ⟪g, e⟫_𝕜) (ENNReal.ofReal r) (stdGaussian E) :=
+    (IsGaussian.memLp_id _ _ ENNReal.ofReal_ne_top).inner_const e
+  simpa [ENNReal.toReal_ofReal hr.le] using
+    lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hr).ne'
+      ENNReal.ofReal_ne_top hm.eLpNorm_lt_top
+
+/-- Every real power of `‖⟪g, v⟫_𝕜‖ₑ` has, under the standard Gaussian, integral `‖v‖ₑ ^ r` times
+that for any fixed unit vector `e`. -/
+theorem lintegral_eNorm_inner_rpow_stdGaussian {e : E} (he : ‖e‖ = 1) (v : E) (r : ℝ) :
+    ∫⁻ g, ‖⟪g, v⟫_𝕜‖ₑ ^ r ∂stdGaussian E =
+      ‖v‖ₑ ^ r * ∫⁻ g, ‖⟪g, e⟫_𝕜‖ₑ ^ r ∂stdGaussian E := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rcases lt_trichotomy r 0 with hr | rfl | hr
+    · have he0 : e ≠ 0 := ne_zero_of_norm_ne_zero (by simp [he])
+      simp [ENNReal.zero_rpow_of_neg hr,
+        ENNReal.top_mul (lintegral_eNorm_inner_rpow_stdGaussian_pos (𝕜 := 𝕜) he0 r).ne']
+    · simp
+    · simp [ENNReal.zero_rpow_of_pos hr]
+  -- Write `v` as its norm times the unit vector `u`, which has the same law as `e`.
+  set u : E := (‖v‖⁻¹ : 𝕜) • v
+  have hu : ‖u‖ = ‖e‖ := by
+    rw [he]
+    exact norm_smul_inv_norm hv
+  have hvu : v = (‖v‖ : 𝕜) • u := by
+    rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)), one_smul]
+  have hmeas (w : E) : Measurable fun g : E ↦ ⟪g, w⟫_𝕜 := by fun_prop
+  calc ∫⁻ g, ‖⟪g, v⟫_𝕜‖ₑ ^ r ∂stdGaussian E
+      = ∫⁻ g, ‖v‖ₑ ^ r * ‖⟪g, u⟫_𝕜‖ₑ ^ r ∂stdGaussian E := by
+        refine lintegral_congr fun g ↦ ?_
+        conv_lhs => rw [hvu, inner_smul_right, eNorm_mul,
+          ENNReal.mul_rpow_of_ne_top eNorm_ne_top eNorm_ne_top]
+        simp
+    _ = ‖v‖ₑ ^ r * ∫⁻ z, ‖z‖ₑ ^ r ∂(stdGaussian E).map (fun g ↦ ⟪g, u⟫_𝕜) := by
+        rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_ne_zero (by simpa using hv)
+          eNorm_ne_top), lintegral_map (by fun_prop) (hmeas u)]
+    _ = _ := by
+        rw [map_inner_stdGaussian_eq_of_norm_eq hu, lintegral_map (by fun_prop) (hmeas e)]
+
+end RCLike
 
 end TauCeti.Probability

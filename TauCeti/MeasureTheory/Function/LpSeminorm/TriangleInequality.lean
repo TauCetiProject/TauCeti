@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
@@ -53,12 +54,40 @@ distances through `(b, g)` (`TauCeti.eLpNorm_sub_add_eLpNorm_sub_le`).
 
 Equal summands add up without loss: `‖n • f‖_{Lᵖ} ≤ n ‖f‖_{Lᵖ}` for every normed group of values
 (`TauCeti.eLpNorm_nsmul_le`).
+
+For `1 ≤ p`, convex combinations preserve bounds on the `Lᵖ` seminorm
+(`Convexity.StdSimplex.eLpNorm_sum_weights_smul_le`).
+
+For every exponent `p`, adding a function in `Lᵖ` does not change membership in `Lᵖ`: if `g` is in
+`Lᵖ`, then `f + g` and `f - g` are in `Lᵖ` exactly when `f` is
+(`MeasureTheory.memLp_add_iff_memLp_left`, `MeasureTheory.memLp_sub_iff_memLp_left`), and
+symmetrically `g + f` is in `Lᵖ` exactly when `f` is (`MeasureTheory.memLp_add_iff_memLp_right`).
 -/
 
 public section
 
 open MeasureTheory Filter Topology
 open scoped ENNReal NNReal
+
+/-- A convex combination of functions whose `Lᵖ` seminorm is at most `C`, for `1 ≤ p`, has `Lᵖ`
+seminorm at most `C`. -/
+theorem Convexity.StdSimplex.eLpNorm_sum_weights_smul_le {α E ι : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (w : Convexity.StdSimplex ℝ ι) {p : ℝ≥0∞} (hp : 1 ≤ p) {f : ι → α → E} {C : ℝ≥0∞}
+    (hf : ∀ i, w.weights i ≠ 0 → eLpNorm (f i) p μ ≤ C) :
+    eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ ≤ C := by
+  calc eLpNorm (w.weights.sum fun i c ↦ c • f i) p μ
+      ≤ ∑ i ∈ w.weights.support, eLpNorm (w.weights i • f i) p μ := eLpNorm_sum_le hp
+    _ ≤ ∑ i ∈ w.weights.support, ENNReal.ofReal (w.weights i) * C := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (w.weights_nonneg i)]
+        gcongr
+        exact hf i (Finsupp.mem_support_iff.1 hi)
+    _ = C := by
+        rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ w.weights_nonneg i]
+        have := w.total
+        rw [Finsupp.sum] at this
+        simp [this]
 
 namespace ENNReal
 
@@ -286,3 +315,54 @@ theorem eLpNorm_nsmul_le (n : ℕ) (f : α → E) : eLpNorm (n • f) p μ ≤ n
     exact le_top
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞}
+  {f g : α → E}
+
+/-- If `g` is in `Lᵖ`, then `f + g` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_add_iff_memLp_left'` for the pointwise form `fun x ↦ f x + g x`. -/
+theorem memLp_add_iff_memLp_left (hg : MemLp g p μ) : MemLp (f + g) p μ ↔ MemLp f p μ :=
+  ⟨fun h ↦ by simpa using h.sub hg, fun hf ↦ hf.add hg⟩
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ f x + g x` is in `Lᵖ` exactly when `f` is.
+See `memLp_add_iff_memLp_left` for the form `f + g`. -/
+theorem memLp_add_iff_memLp_left' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ f x + g x) p μ ↔ MemLp f p μ :=
+  memLp_add_iff_memLp_left hg
+
+/-- If `g` is in `Lᵖ`, then `g + f` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_add_iff_memLp_right'` for the pointwise form `fun x ↦ g x + f x`. -/
+theorem memLp_add_iff_memLp_right (hg : MemLp g p μ) : MemLp (g + f) p μ ↔ MemLp f p μ := by
+  rw [add_comm, memLp_add_iff_memLp_left hg]
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ g x + f x` is in `Lᵖ` exactly when `f` is.
+See `memLp_add_iff_memLp_right` for the form `g + f`. -/
+theorem memLp_add_iff_memLp_right' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ g x + f x) p μ ↔ MemLp f p μ :=
+  memLp_add_iff_memLp_right hg
+
+/-- If `g` is in `Lᵖ`, then `f - g` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_sub_iff_memLp_left'` for the pointwise form `fun x ↦ f x - g x`. -/
+theorem memLp_sub_iff_memLp_left (hg : MemLp g p μ) : MemLp (f - g) p μ ↔ MemLp f p μ := by
+  rw [sub_eq_add_neg, memLp_add_iff_memLp_left hg.neg]
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ f x - g x` is in `Lᵖ` exactly when `f` is.
+See `memLp_sub_iff_memLp_left` for the form `f - g`. -/
+theorem memLp_sub_iff_memLp_left' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ f x - g x) p μ ↔ MemLp f p μ :=
+  memLp_sub_iff_memLp_left hg
+
+/-- If `g` is in `Lᵖ`, then `g - f` is in `Lᵖ` exactly when `f` is, for every exponent `p`.
+See `memLp_sub_iff_memLp_right'` for the pointwise form `fun x ↦ g x - f x`. -/
+theorem memLp_sub_iff_memLp_right (hg : MemLp g p μ) : MemLp (g - f) p μ ↔ MemLp f p μ := by
+  rw [sub_eq_add_neg, memLp_add_iff_memLp_right hg, memLp_neg_iff]
+
+/-- If `g` is in `Lᵖ`, then `fun x ↦ g x - f x` is in `Lᵖ` exactly when `f` is.
+See `memLp_sub_iff_memLp_right` for the form `g - f`. -/
+theorem memLp_sub_iff_memLp_right' (hg : MemLp g p μ) :
+    MemLp (fun x ↦ g x - f x) p μ ↔ MemLp f p μ :=
+  memLp_sub_iff_memLp_right hg
+
+end MeasureTheory

@@ -103,7 +103,7 @@ theorem isGenericAt_one_and_not_isGenericAt_one_one_and_not_isStronglyGenericAt_
       ¬ (1 : G →* GL (Fin 2) (ZMod 3)).IsStronglyGenericAt I frob 2 := by
   have hdiag : ((1 : G →* GL (Fin 2) (ZMod 3)) frob : Matrix (Fin 2) (Fin 2) (ZMod 3)) =
       diagonal ![1, 1] := by
-    rw [one_one_eq, diagonal_one, MonoidHom.one_apply, Units.val_one]
+    rw [one_one_eq, diagonal_one, one_apply, Units.val_one]
   have hker : I ≤ (1 : G →* GL (Fin 2) (ZMod 3)).ker := by simp
   rw [MonoidHom.isGenericAt_iff_of_coe_eq_diagonal hdiag,
     MonoidHom.isGenericAt_iff_of_coe_eq_diagonal hdiag,

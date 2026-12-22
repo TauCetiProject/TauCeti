@@ -189,27 +189,29 @@ theorem exponent_eq_integral_sincLevyKernel (T : LevyTriplet) (t : ℝ) :
       (T.drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T.levyMeasure) * t * I +
         ∫ x, sincLevyKernel t x ∂T.sincMeasure := by
   have hK : Integrable (sincLevyKernel t) T.sincMeasure := (sincLevyKernelBCF t).integrable _
-  rw [sincMeasure_def] at hK ⊢
-  have hw : Measurable fun x : ℝ ↦ ENNReal.ofReal (1 - Real.sinc x) := by fun_prop
-  rw [integral_add_measure (hK.mono_measure (Measure.le_add_right le_rfl))
-      (hK.mono_measure (Measure.le_add_left le_rfl)),
-    integral_smul_nnreal_measure, integral_dirac, sincLevyKernel_zero_right,
-    integral_withDensity_eq_integral_toReal_smul hw (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-  have hjump : ∫ x, (ENNReal.ofReal (1 - Real.sinc x)).toReal • sincLevyKernel t x ∂T.levyMeasure =
+  rw [T.integral_sincMeasure hK, sincLevyKernel_zero_right]
+  have hjump : ∫ x, (1 - Real.sinc x) • sincLevyKernel t x ∂T.levyMeasure =
       ∫ x, levyIntegrand t x - t * (max (-1) (min x 1) - Real.truncate 1 x : ℝ) * I
         ∂T.levyMeasure := by
     refine integral_congr_ae ?_
     filter_upwards [compl_mem_ae_iff.mpr T.measure_zero] with x (hx : x ≠ 0)
-    rw [ENNReal.toReal_ofReal (sub_nonneg.2 (Real.sinc_le_one x)), Complex.real_smul,
-      one_sub_sinc_mul_sincLevyKernel t hx]
+    rw [Complex.real_smul, one_sub_sinc_mul_sincLevyKernel t hx]
   have hR : Integrable (fun x ↦ (t : ℂ) * ((max (-1) (min x 1) - Real.truncate 1 x : ℝ) : ℂ) * I)
       T.levyMeasure :=
     (T.integrable_max_neg_min_sub_truncate_one.ofReal.const_mul (t : ℂ)).mul_const I
   rw [hjump, integral_sub (T.integrable_levyIntegrand t) hR,
     integral_mul_const, integral_const_mul, integral_complex_ofReal, exponent_def]
-  simp only [NNReal.smul_def, NNReal.coe_div, NNReal.coe_ofNat, Complex.real_smul]
+  simp only [Complex.real_smul]
   push_cast
   ring
+
+/-- The imaginary part of the exponent minus the sinc-kernel integral at frequency `1` is
+the drift for the continuous truncation. -/
+theorem im_exponent_one_sub_integral_sincLevyKernel (T : LevyTriplet) :
+    (T.exponent 1 - ∫ x, sincLevyKernel 1 x ∂T.sincMeasure).im =
+      T.drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂T.levyMeasure := by
+  simp only [exponent_eq_integral_sincLevyKernel, add_sub_cancel_right, ofReal_one,
+    mul_one, mul_I_im, add_re, ofReal_re]
 
 /-- The triplet whose sinc measure is a given finite measure `κ` and whose drift for the
 continuous truncation is `b`. -/
@@ -302,6 +304,39 @@ theorem tendsto_charFun_sincMeasure {T : ℕ → LevyTriplet} {ψ : ℝ → ℂ}
         exact norm_add_le _ _
     _ ≤ 2 * (M + 1) := by linarith
 
+/-- Weak convergence of the sinc measures, together with convergence of the drifts for the
+continuous truncation, gives pointwise convergence of the exponents to the kernel integral
+against the limiting finite measure plus its drift term. -/
+theorem tendsto_exponent_of_tendsto_sincFiniteMeasure {T : ℕ → LevyTriplet}
+    {κ : FiniteMeasure ℝ} {b : ℝ}
+    (hκ : Tendsto (fun n ↦ (T n).sincFiniteMeasure) atTop (𝓝 κ))
+    (hβ : Tendsto (fun n ↦ (T n).drift +
+        ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure) atTop (𝓝 b))
+    (t : ℝ) : Tendsto (fun n ↦ (T n).exponent t) atTop
+      (𝓝 ((b : ℂ) * t * I + ∫ x, sincLevyKernel t x ∂(κ : Measure ℝ))) := by
+  have hK := (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hκ
+    (sincLevyKernelBCF t)
+  simp only [toMeasure_sincFiniteMeasure, sincLevyKernelBCF_apply] at hK
+  simp only [exponent_eq_integral_sincLevyKernel]
+  refine ((Tendsto.mul_const _ ?_).mul_const _).add hK
+  simpa only [Function.comp_def, ofReal_add] using (continuous_ofReal.tendsto _).comp hβ
+
+/-- If the exponents converge locally uniformly to `ψ` and the sinc measures converge weakly to
+`κ`, the drifts for the continuous truncation converge to the imaginary part of `ψ 1` minus the
+kernel integral against `κ` at frequency `1`. -/
+theorem tendsto_drift_add_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet}
+    {ψ : ℝ → ℂ} {κ : FiniteMeasure ℝ}
+    (h : TendstoLocallyUniformly (fun n ↦ (T n).exponent) ψ atTop)
+    (hκ : Tendsto (fun n ↦ (T n).sincFiniteMeasure) atTop (𝓝 κ)) :
+    Tendsto (fun n ↦ (T n).drift +
+        ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure) atTop
+      (𝓝 (ψ 1 - ∫ x, sincLevyKernel 1 x ∂(κ : Measure ℝ)).im) := by
+  have hK := (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hκ
+    (sincLevyKernelBCF 1)
+  simp only [toMeasure_sincFiniteMeasure, sincLevyKernelBCF_apply] at hK
+  exact ((continuous_im.tendsto _).comp ((h.tendsto_at 1).sub hK)).congr fun n ↦
+    (T n).im_exponent_one_sub_integral_sincLevyKernel
+
 /-- **Closure of Lévy–Khintchine exponents.** A locally uniform limit of Lévy–Khintchine
 exponents is the exponent of a triplet. -/
 theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} {ψ : ℝ → ℂ}
@@ -309,33 +344,18 @@ theorem exists_exponent_eq_of_tendstoLocallyUniformly {T : ℕ → LevyTriplet} 
     ∃ S : LevyTriplet, S.exponent = ψ := by
   have hψ : Continuous ψ :=
     h.continuous (Eventually.of_forall fun n ↦ (T n).continuous_exponent).frequently
-  have hpt (t : ℝ) := h.tendsto_at t
   -- The sinc measures converge weakly to a finite measure `κ`.
   have hχ : Continuous fun t ↦ ∫ u in (0 : ℝ)..1, ψ t - (ψ (t + u) + ψ (t - u)) / 2 :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) 0 1
   obtain ⟨κ, ⟨-, hlim⟩, -⟩ := exists_finiteMeasure_of_tendsto_charFun
-    (μ := fun n ↦ ⟨(T n).sincMeasure, inferInstance⟩) hχ.continuousAt
-    (tendsto_charFun_sincMeasure h)
-  have hint (t : ℝ) : Tendsto (fun n ↦ ∫ x, sincLevyKernel t x ∂(T n).sincMeasure) atTop
-      (𝓝 (∫ x, sincLevyKernel t x ∂(κ : Measure ℝ))) :=
-    (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hlim (sincLevyKernelBCF t)
-  -- The drifts for the continuous truncation converge.
-  set β : ℕ → ℝ := fun n ↦
-    (T n).drift + ∫ x, (max (-1) (min x 1) - Real.truncate 1 x) ∂(T n).levyMeasure
-  set w : ℂ := -((ψ 1 - ∫ x, sincLevyKernel 1 x ∂(κ : Measure ℝ)) * I)
-  have hβ : Tendsto (fun n ↦ (β n : ℂ)) atTop (𝓝 w) := by
-    refine (((hpt 1).sub (hint 1)).mul_const I).neg.congr fun n ↦ ?_
-    rw [exponent_eq_integral_sincLevyKernel]
-    simp [β, mul_assoc]
-  have hβr : Tendsto β atTop (𝓝 w.re) := by
-    simpa [Function.comp_def] using (continuous_re.tendsto _).comp hβ
-  refine ⟨ofSincMeasure w.re κ, funext fun t ↦ ?_⟩
+    (μ := fun n ↦ (T n).sincFiniteMeasure) hχ.continuousAt
+    (by simpa only [toMeasure_sincFiniteMeasure] using tendsto_charFun_sincMeasure h)
+  let b := (ψ 1 - ∫ x, sincLevyKernel 1 x ∂(κ : Measure ℝ)).im
+  have hβ := tendsto_drift_add_of_tendstoLocallyUniformly h hlim
+  refine ⟨ofSincMeasure b κ, funext fun t ↦ ?_⟩
   rw [exponent_ofSincMeasure]
-  refine tendsto_nhds_unique ?_ (hpt t)
-  simp_rw [exponent_eq_integral_sincLevyKernel]
-  refine (((((continuous_ofReal.tendsto _).comp hβr).mul_const (t : ℂ)).mul_const I).add
-    (hint t)).congr fun n ↦ ?_
-  simp [β]
+  exact tendsto_nhds_unique (tendsto_exponent_of_tendsto_sincFiniteMeasure hlim hβ t)
+    (h.tendsto_at t)
 
 end LevyTriplet
 

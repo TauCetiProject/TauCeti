@@ -281,9 +281,7 @@ noncomputable def extendScalarsComp :
     (extendScalars B ⋙ extendScalars C : Rep.{max v w} A G ⥤ Rep.{max v w} C G) ≅
       extendScalars C :=
   NatIso.ofComponents
-    (fun V ↦ mkIso <| .mk (AlgebraTensorModule.cancelBaseChange A B C C V) fun g ↦ by
-      ext v
-      simp)
+    (fun V ↦ mkIso (V.ρ.baseChangeTowerEquiv (A := B) (B := C)))
     fun f ↦ by
       refine hom_ext (IntertwiningMap.ext ?_)
       simp only [Functor.comp_obj]
@@ -294,12 +292,12 @@ noncomputable def extendScalarsComp :
 lemma extendScalarsComp_hom_app_hom_tmul_tmul (V : Rep.{max v w} A G) (c : C) (b : B)
     (v : V) :
     ((extendScalarsComp B C).hom.app V).hom (c ⊗ₜ[B] (b ⊗ₜ[A] v)) = (b • c) ⊗ₜ[A] v :=
-  (rfl)
+  V.ρ.baseChangeTowerEquiv_tmul c b v
 
 /-- The inverse of `extendScalarsComp` sends `c ⊗ v` to `c ⊗ (1 ⊗ v)`. -/
 lemma extendScalarsComp_inv_app_hom_tmul (V : Rep.{max v w} A G) (c : C) (v : V) :
     ((extendScalarsComp B C).inv.app V).hom (c ⊗ₜ[A] v) = c ⊗ₜ[B] ((1 : B) ⊗ₜ[A] v) :=
-  (rfl)
+  V.ρ.baseChangeTowerEquiv_symm_tmul c v
 
 end IdComp
 

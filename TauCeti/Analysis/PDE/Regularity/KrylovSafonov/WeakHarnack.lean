@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Sobolev
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
@@ -20,6 +19,7 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.Restrict.Chain
+import TauCeti.Topology.MetricSpace.IsometricSMul
 import TauCeti.Topology.Order.OrderClosed
 
 /-!

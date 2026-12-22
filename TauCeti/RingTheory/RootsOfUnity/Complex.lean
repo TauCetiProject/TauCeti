@@ -83,7 +83,7 @@ theorem sum_eq_zero_or_norm_sum_eq_card_of_isIntegral {n : ℕ} (hn : n ≠ 0) {
   set K : IntermediateField ℚ ℂ := IntermediateField.adjoin ℚ ({ζ} : Set ℂ)
   have : FiniteDimensional ℚ K :=
     IntermediateField.adjoin.finiteDimensional
-      ((hζ.isIntegral (Nat.pos_of_ne_zero hn)).tower_top (A := ℚ))
+      (hζ.isIntegral (A := ℚ) (Nat.pos_of_ne_zero hn))
   have : NumberField K := ⟨⟩
   -- `s`, read inside `K`
   set t : Multiset K :=

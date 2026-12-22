@@ -479,7 +479,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
-/-! ### Locality and pullback invariance of `IsLocallyConformallyFlat` -/
+/-! ### Transport along local isometries and pullback invariance of `IsLocallyConformallyFlat` -/
 
 open scoped TauCeti in
 /-- **Transporting conformal flatness along a local Riemannian isometry.** If an open neighbourhood
@@ -579,23 +579,6 @@ theorem exists_eventually_curvatureTensor_rescale_eq_zero_of_isLocalRiemannianIs
   exact ((g₁.isLocalRiemannianIsometry_restrictOpenTangentSpace W₁).curvatureTensor_eq_zero_iff
       ⟨y, hy⟩).2
     ((hf₁.curvatureTensor_eq_zero_iff ⟨y, hy⟩).1 (hUW_flat _ hyW₁))
-
-/-- **Locality of `IsLocallyConformallyFlat` on open covers.** A smooth Riemannian metric `g` is
-locally conformally flat if and only if every point belongs to an open subset `W` on which the
-restricted metric `g|_W` is locally conformally flat. -/
-theorem isLocallyConformallyFlat_iff_forall_exists_opens
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) :
-    g.IsLocallyConformallyFlat ↔
-      ∀ x : M, ∃ W : Opens M, x ∈ W ∧ (g.restrictOpenTangentSpace W).IsLocallyConformallyFlat := by
-  refine ⟨fun hg x ↦ ⟨⊤, trivial, hg.restrictOpenTangentSpace ⊤⟩, fun h ↦ ?_⟩
-  rw [g.isLocallyConformallyFlat_iff]
-  intro x
-  obtain ⟨W, hxW, hgW⟩ := h x
-  exact g.exists_eventually_curvatureTensor_rescale_eq_zero_of_isLocalRiemannianIsometry hxW
-    (g.restrictOpenTangentSpace W) hgW
-    (letI : RiemannianBundle (fun y : W ↦ TangentSpace I y) :=
-      ⟨(g.restrictOpenTangentSpace W).toRiemannianMetric⟩
-     TauCeti.IsLocalRiemannianIsometry.id I W)
 
 /-- Pulling back a locally conformally flat metric along a smooth map whose differential is
 invertible at every point yields a locally conformally flat metric. -/

@@ -809,6 +809,18 @@ theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : ∀ m : ℕ
     show (-2 : ℂ) = -1 * 2 by norm_num, mul_pow]
   field_simp
 
+/-- Hankel's partial sums in the Gamma–binomial form, for `ν + 1/2` off the poles of `Γ`:
+`∑_{k < N} a_k(ν) w^{-k} = Γ(ν + 1/2)⁻¹ ∑_{k < N} (ν - 1/2 choose k) Γ(ν + 1/2 + k) (2w)^{-k}`. -/
+theorem sum_hankelCoeff_div_pow_eq {ν : ℂ} (hν : ∀ m : ℕ, ν + 1 / 2 ≠ -m) (w : ℂ) (N : ℕ) :
+    ∑ k ∈ Finset.range N, hankelCoeff ν k / w ^ k = (Gamma (ν + 1 / 2))⁻¹ *
+      ∑ k ∈ Finset.range N, Ring.choose (ν - 1 / 2) k * Gamma (ν + 1 / 2 + k) * (2 * w)⁻¹ ^ k := by
+  have hΓ : Gamma (ν + 1 / 2) ≠ 0 := Gamma_ne_zero hν
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [ringChoose_sub_half_mul_Gamma_add_half_add hν, mul_inv, mul_pow, inv_pow, inv_pow]
+  generalize Gamma (ν + 1 / 2) = G at hΓ
+  field_simp
+
 /-- At positive half-integer orders `m + 2⁻¹`, Hankel's coefficients `hankelCoeff (m + 2⁻¹) k`
 vanish for all `k > m`, reflecting the finite termination of Hankel's expansion for half-integer
 Bessel functions. -/

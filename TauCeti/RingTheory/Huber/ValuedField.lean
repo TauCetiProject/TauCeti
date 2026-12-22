@@ -69,7 +69,7 @@ theorem completionPlus_valuationSubring :
       (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring.toSubring := by
   rw [completionPlus_def]
   apply SetLike.coe_injective
-  simp only [Subring.topologicalClosure_coe, Subring.coe_map]
+  simp only [Subring.coe_topologicalClosure, Subring.coe_map]
   have hpre : (UniformSpace.Completion.coeRingHom : K →+* UniformSpace.Completion K) ⁻¹'
       ((Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring.toSubring :
         Set (UniformSpace.Completion K)) = (hv.v.valuationSubring.toSubring : Set K) := by

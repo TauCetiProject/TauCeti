@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Paracompactness of regular Lindelöf spaces
@@ -21,7 +22,8 @@ The resulting open sets cover, and near a point in the m-th small set only the f
 can occur.
 
 The file also records that a universe lift of a paracompact space is paracompact
-(`TauCeti.paracompactSpace_ulift`).
+(`TauCeti.paracompactSpace_ulift`), and that in a weakly locally compact R₁ space every compact set
+has a paracompact open neighborhood (`IsCompact.exists_isOpen_paracompactSpace_superset`).
 
 ## References
 
@@ -82,3 +84,13 @@ instance paracompactSpace_ulift {X : Type*} [TopologicalSpace X] [ParacompactSpa
   (Homeomorph.ulift (X := X)).isClosedEmbedding.paracompactSpace
 
 end TauCeti
+
+/-- **A compact set has a paracompact open neighborhood** in a weakly locally compact R₁ space:
+a σ-compact open neighborhood is locally compact and R₁, hence regular and Lindelöf. -/
+theorem IsCompact.exists_isOpen_paracompactSpace_superset {X : Type*} [TopologicalSpace X]
+    [WeaklyLocallyCompactSpace X] [R1Space X] {K : Set X} (hK : IsCompact K) :
+    ∃ U, IsOpen U ∧ K ⊆ U ∧ ParacompactSpace U := by
+  obtain ⟨U, hU, hσ, hKU⟩ := hK.exists_isOpen_isSigmaCompact_superset
+  have : SigmaCompactSpace U := isSigmaCompact_iff_sigmaCompactSpace.1 hσ
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  exact ⟨U, hU, hKU, inferInstance⟩

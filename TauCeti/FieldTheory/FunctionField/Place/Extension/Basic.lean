@@ -96,6 +96,11 @@ a place together with the single-place bound `e(P' ∣ P) · f(P' ∣ P) ≤ [F'
 * `TauCeti.Place.algebraMap_mem_integralClosure` and
   `TauCeti.Place.algebraConstantsIntegralClosure`: for `k' / k` integral, the constants `k'` lie in
   `𝒪'_P`, which makes `𝒪'_P` a `k'`-algebra.
+* `TauCeti.Place.algebraMap_mem_integers_of_mem_integralClosure`,
+  `TauCeti.Place.algebraIntegralClosureIntegers` and
+  `TauCeti.Place.isScalarTower_integralClosure_integers`: for `F' / F` algebraic, the local
+  integral closure `𝒪'_P` lies in the valuation ring `𝒪_{P'}` of any place `P'` over `P`, which
+  makes `𝒪_{P'}` an `𝒪'_P`-algebra compatibly with `F'`.
 
 ## References
 
@@ -569,6 +574,21 @@ theorem algebraMap_mem_integers_of_mem_integralClosure
   rw [Subalgebra.algebraMap_eq]
   exact P'.mem_integers_of_isIntegral (R := ((P'.restrict k F).integers))
     (fun a ↦ (mem_integers_restrict_iff k F P' (a : F)).mp a.property) b.property
+
+/-- The local integral closure acts on the valuation ring of `P'` through its inclusion in
+`F'`. Install this algebra locally together with
+`TauCeti.Place.isScalarTower_integralClosure_integers`. -/
+@[instance_reducible]
+noncomputable def algebraIntegralClosureIntegers :
+    Algebra (integralClosure (P'.restrict k F).integers F') P'.integers :=
+  P'.integersAlgebra (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
+/-- The local integral closure action on the valuation ring is compatible with its inclusion
+into `F'`. -/
+theorem isScalarTower_integralClosure_integers :
+    letI := algebraIntegralClosureIntegers k F P'
+    IsScalarTower (integralClosure (P'.restrict k F).integers F') P'.integers F' :=
+  P'.isScalarTower_integers (algebraMap_mem_integers_of_mem_integralClosure k F P')
 
 variable {k F} in
 /-- An element of the local model `𝒪'_P` times one vanishing to order `a` at a place `Q'` over `P`

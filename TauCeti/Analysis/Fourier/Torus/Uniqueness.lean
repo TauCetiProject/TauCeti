@@ -61,7 +61,7 @@ theorem Integrable.ae_eq_zero_of_forall_mFourierCoeff_eq_zero (hf : Integrable f
     (h : ∀ n, mFourierCoeff f n = 0) : f =ᵐ[volume] 0 :=
   hf.ae_eq_zero_of_forall_integral_smul_eq_zero fun φ ↦ by
     simpa [Complex.coe_smul] using hf.integral_smul_eq_zero_of_span_closure_eq_top
-      span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
+      continuous_id span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
         simpa [mFourierCoeff_eq_integral_volume] using h (-n))
       ⟨fun t ↦ (φ t : ℂ), Complex.continuous_ofReal.comp φ.continuous⟩
 

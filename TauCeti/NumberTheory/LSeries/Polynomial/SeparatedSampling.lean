@@ -34,15 +34,10 @@ theorem sum_norm_sq_sum_term_le_integral_of_separated {ι : Type*} (s : Finset �
     ∑ i ∈ v, ‖∑ n ∈ s, term f (z + x i * I) n‖ ^ 2 ≤
       (2 / δ) * (∫ t in Icc a (b + δ), ‖∑ n ∈ s, term f (z + t * I) n‖ ^ 2) +
         (2 * δ) * (∫ t in Icc a (b + δ), ‖∑ n ∈ s, term (logMul f) (z + t * I) n‖ ^ 2) := by
-  have hD (t : ℝ) := hasDerivAt_sum_term_vertical s f z t
-  have hd : Differentiable ℝ (fun t : ℝ ↦ ∑ n ∈ s, term f (z + t * I) n) :=
-    fun t ↦ (hD t).differentiableAt
-  have hc : Continuous (fun t : ℝ ↦ ∑ n ∈ s, term (logMul f) (z + t * I) n) :=
-    Differentiable.continuous fun t ↦
-      (hasDerivAt_sum_term_vertical s (logMul f) z t).differentiableAt
-  have hC : ContDiff ℝ 1 (fun t : ℝ ↦ ∑ n ∈ s, term f (z + t * I) n) := by
-    rw [contDiff_one_iff_deriv, funext fun t ↦ (hD t).deriv]
-    exact ⟨hd, hc.const_mul (-I)⟩
+  have hD (t : ℝ) := hasDerivAt_sum_term_vertical f s z t
+  have hC : ContDiff ℝ 1 (fun t : ℝ ↦ ∑ n ∈ s, term f (z + t * I) n) :=
+    ((differentiable_sum_term f s).contDiff.restrict_scalars ℝ).comp
+      (contDiff_const.add (Complex.ofRealCLM.contDiff.mul contDiff_const))
   have h := v.sum_norm_sq_le_integral_of_separated x hδ hx hsep hC.contDiffOn
   simpa only [(hD _).deriv, norm_mul, norm_neg, norm_I, one_mul] using h
 

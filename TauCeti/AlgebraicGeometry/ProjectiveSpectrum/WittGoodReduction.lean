@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GoodReduction.Witt
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # Projective spaces over `ℚ` have everywhere Witt good reduction

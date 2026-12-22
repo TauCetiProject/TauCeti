@@ -36,6 +36,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
   measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+* `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
+  `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -259,6 +261,22 @@ theorem tendsto_measureReal_Ioi_nhdsLT [IsFiniteMeasure μ] (a : α) :
   -- of `α`, `Iio` and `Iic` of `αᵒᵈ` are `Ioi` and `Ici` of `α`, and `𝓝[>]` is `𝓝[<]`.
   have : @IsFiniteMeasure αᵒᵈ mα μ := ‹IsFiniteMeasure μ›
   exact tendsto_measureReal_Iio_nhdsGT (α := αᵒᵈ) (μ := μ) a
+
+/-- If some `μ (r, a]` with `r < a` is finite, then the measure of `(x, a]` tends to the mass of
+the point `a` as `x → a⁻`. -/
+theorem tendsto_measure_Ioc_nhdsLT (hf : ∃ r < a, μ (Ioc r a) ≠ ∞) :
+    Tendsto (fun x ↦ μ (Ioc x a)) (𝓝[<] a) (𝓝 (μ {a})) := by
+  have h : ⋂ r < a, Ioc r a = {a} := by
+    ext x
+    simp only [mem_iInter, mem_Ioc, mem_singleton_iff]
+    refine ⟨fun h ↦ ?_, fun h r hr ↦ ⟨h.symm ▸ hr, h.le⟩⟩
+    obtain ⟨r, hr, -⟩ := hf
+    exact (h r hr).2.eq_of_not_lt fun hx ↦ lt_irrefl x (h x hx).1
+  rw [← h]
+  -- The intervals `(x, a]` decrease as `x` increases, so they are monotone in `x : αᵒᵈ`, where
+  -- `𝓝[>]` and `r > a` are by definition `𝓝[<]` and `r < a` in `α`.
+  exact tendsto_measure_biInter_gt (ι := αᵒᵈ) (s := fun x ↦ Ioc (OrderDual.ofDual x) a)
+    (fun _ _ ↦ nullMeasurableSet_Ioc) (fun _ _ _ hij ↦ Ioc_subset_Ioc_left hij) hf
 
 namespace Measure
 

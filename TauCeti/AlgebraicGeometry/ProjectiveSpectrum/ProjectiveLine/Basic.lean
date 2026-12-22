@@ -16,15 +16,15 @@ public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -77,6 +77,8 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   projection `ℙ¹_S ⟶ ℙ¹_R`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv R`: over a domain `R`, the function
   field of `ℙ¹_R` is `R(X)`, as an `R`-algebra.
+* `TauCeti.AlgebraicGeometry.projectiveLine.coordinateFunction R`: over a domain `R`, the rational
+  function `X₁ / X₀`.
 
 ## Main results
 
@@ -109,6 +111,11 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   the constants restrict to the fractions `c / 1`, and
   `TauCeti.AlgebraicGeometry.projectiveLine.val_map_baseRingToGlobalSections`: on every open, the
   constant global function `r` takes the value `r` in every localization.
+* `TauCeti.AlgebraicGeometry.projectiveLine.chartSectionsEquiv_symm_X_eq_affineCoordinate`: the
+  polynomial generator corresponds to the chart's affine coordinate.
+* `TauCeti.AlgebraicGeometry.projectiveLine.nonempty_basicOpen_coord` and
+  `TauCeti.AlgebraicGeometry.projectiveLine.nonempty_basicOpen_coord_overlap`: over a nontrivial
+  ring, both standard charts and their overlap are nonempty.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isIntegral`: `ℙ¹_R` is integral over a domain.
 * `TauCeti.AlgebraicGeometry.projectiveLine.isRegularLocalRing_stalk`: its local rings are
   regular over a regular ring.
@@ -120,6 +127,11 @@ the chart `D₊(X₀)`, the function `X₁ / X₀` on that chart going to `X`.
   `D₊(X₀)`, the identification of the function field with `R(X)` is `chartSectionsEquiv`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_symm_X`: that identification sends
   the function `X₁ / X₀` to `X`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.functionFieldEquiv_coordinateFunction`: the rational
+  coordinate corresponds to `RatFunc.X`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_zero` and
+  `TauCeti.AlgebraicGeometry.projectiveLine.germToFunctionField_affineCoordinate_one`: the
+  generic germs of the two affine coordinates are `t` and `t⁻¹`, where `t = X₁ / X₀`.
 * `TauCeti.AlgebraicGeometry.projectiveLine.natDegree_dehomogenize_le` and
   `TauCeti.AlgebraicGeometry.projectiveLine.dehomogenize_eq_zero_iff`: dehomogenizing a form of
   degree `j` gives a polynomial of degree at most `j`, and is injective on such forms.
@@ -744,6 +756,28 @@ theorem SpecMap_chartSectionsEquiv_fromSpec (i : Fin 2) :
 theorem image_awayι_top (i : Fin 2) : awayι R i ''ᵁ ⊤ = Proj.basicOpen 𝒜 (coord R i) := by
   rw [Scheme.Hom.image_top_eq_opensRange, Proj.opensRange_awayι]
 
+/-- Each standard affine chart of the projective line over a nontrivial ring is nonempty. -/
+instance nonempty_basicOpen_coord [Nontrivial R] (i : Fin 2) :
+    Nonempty (Proj.basicOpen 𝒜 (coord R i)) := by
+  rw [← image_awayι_top]
+  infer_instance
+
+/-- Over a nontrivial ring, the two standard charts of the projective line intersect. -/
+instance nonempty_basicOpen_coord_overlap [Nontrivial R] :
+    Nonempty ((Proj.basicOpen 𝒜 (coord R 0) ⊓ Proj.basicOpen 𝒜 (coord R 1)) :
+      (projectiveLine R).Opens) := by
+  obtain ⟨p⟩ := PrimeSpectrum.nonempty_iff_nontrivial.mpr (show Nontrivial R from inferInstance)
+  -- Evaluation of the affine coordinate at one gives a point in both charts.
+  let q : PrimeSpectrum R[X] := PrimeSpectrum.comap (evalRingHom (1 : R)) p
+  have hq : X ∉ q.asIdeal := by
+    simp only [q, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap]
+    simpa using p.isPrime.one_notMem
+  have h₀ : polynomialChartι R 0 q ∈ Set.range (polynomialChartι R 0) := ⟨q, rfl⟩
+  have h₁ : polynomialChartι R 0 q ∈ Set.range (polynomialChartι R 1) :=
+    (polynomialChartι_mem_range_iff R 0 q).mpr hq
+  rw [← Scheme.Hom.coe_opensRange, opensRange_polynomialChartι] at h₀ h₁
+  exact ⟨⟨_, h₀, h₁⟩⟩
+
 /-- The affine coordinate of the chart `D₊(Xᵢ)`: `X₁ / X₀` on `D₊(X₀)` and `X₀ / X₁` on `D₊(X₁)`. -/
 noncomputable def affineCoordinate (i : Fin 2) :
     Γ(projectiveLine R, Proj.basicOpen 𝒜 (coord R i)) :=
@@ -815,6 +849,16 @@ theorem chartSectionsEquiv_awayToSection (i : Fin 2) (a : Away 𝒜 (coord R i))
     rw [← image_awayι_top]
     exact (Scheme.Hom.preimage_image_eq _ _).ge
   exact fun _ ↦ Proj.awayToSection_comp_awayι_appLE (coord_mem R i) one_pos
+
+/-- Transporting the standard affine coordinate to the image of the chart gives the
+preimage of the polynomial variable under the chart equivalence. -/
+theorem chartSectionsEquiv_symm_X_eq_affineCoordinate (i : Fin 2) :
+    (chartSectionsEquiv R i).symm X =
+      (projectiveLine R).presheaf.map (eqToHom (image_awayι_top R i)).op
+        (affineCoordinate R i) := by
+  apply (chartSectionsEquiv R i).injective
+  rw [RingEquiv.apply_symm_apply, affineCoordinate_def, chartSectionsEquiv_awayToSection,
+    AlgEquiv.apply_symm_apply]
 
 /-- The polynomial chart immersion takes its entire source into the standard chart. -/
 lemma top_le_polynomialChartι_preimage_basicOpen_coord (i : Fin 2) :
@@ -895,9 +939,7 @@ variable (S : Type u) [CommRing S] [Algebra R S]
 identified with `S ⊗[R] R²`, and `Proj (Sym_S (S ⊗[R] R²))` maps to `Proj (Sym_R R²)` by extension
 of scalars. -/
 noncomputable def baseChangeProjection : projectiveLine S ⟶ projectiveLine R :=
-  (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).hom ≫
-    (Proj.symmetricAlgebraScalarTensorIso R S (Fin 2 → R)).hom ≫
-      Proj.baseChangeProjection 𝒜 S
+  Proj.symmetricAlgebraPiBaseChangeMap R S (Fin 2) (Fin 2) (Equiv.refl _)
 
 /-- The base-change projection is the composite of the coordinate comparison and the graded
 coefficient-extension projection. -/
@@ -905,7 +947,8 @@ theorem baseChangeProjection_def :
     baseChangeProjection R S =
       (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).hom ≫
         (Proj.symmetricAlgebraScalarTensorIso R S (Fin 2 → R)).hom ≫
-          Proj.baseChangeProjection 𝒜 S := (rfl)
+          Proj.baseChangeProjection 𝒜 S :=
+  Proj.symmetricAlgebraPiBaseChangeMap_refl R S (Fin 2)
 
 /-- **Base change of the projective line**: for an `R`-algebra `S`, the square formed by the
 projection `ℙ¹_S ⟶ ℙ¹_R`, the structure morphisms, and `Spec S ⟶ Spec R` is a pullback, that is,
@@ -914,12 +957,7 @@ theorem isPullback_baseChangeProjection :
     IsPullback (baseChangeProjection R S) (projectiveLine S ↘ Spec (.of S))
       (projectiveLine R ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
   rw [SymmetricAlgebra.over_eq_projToSpec, SymmetricAlgebra.over_eq_projToSpec]
-  refine (Proj.isPullback_symmetricAlgebra_baseChange R S (Fin 2 → R)).of_iso
-    (Proj.symmetricAlgebraMapIso S (TensorProduct.piScalarRight R S S (Fin 2))).symm
-    (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, baseChangeProjection, Iso.inv_hom_id_assoc]
-  · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, Iso.eq_inv_comp,
-      Proj.symmetricAlgebraMapIso_hom_projToSpec]
+  exact Proj.isPullback_symmetricAlgebraPiBaseChangeMap R S (Fin 2) (Fin 2) (Equiv.refl _)
 
 end BaseChange
 
@@ -974,6 +1012,46 @@ theorem functionFieldEquiv_symm_X :
       (projectiveLine R).germToFunctionField _ ((chartSectionsEquiv R 0).symm X) := by
   rw [AlgEquiv.symm_apply_eq, functionFieldEquiv_germToFunctionField, RingEquiv.apply_symm_apply,
     RatFunc.algebraMap_X]
+
+/-- The rational function `X₁ / X₀` of the projective line, the preimage of `X` in its function
+field. -/
+noncomputable def coordinateFunction : (projectiveLine R).functionField :=
+  (functionFieldEquiv R).symm RatFunc.X
+
+/-- The identification with rational functions sends the affine coordinate to `RatFunc.X`. -/
+@[simp]
+theorem functionFieldEquiv_coordinateFunction :
+    functionFieldEquiv R (coordinateFunction R) = RatFunc.X :=
+  (functionFieldEquiv R).apply_symm_apply RatFunc.X
+
+/-- The inverse function-field equivalence takes `RatFunc.X` to the rational coordinate. -/
+@[simp]
+theorem functionFieldEquiv_symm_X_eq_coordinateFunction :
+    (functionFieldEquiv R).symm RatFunc.X = coordinateFunction R := (rfl)
+
+local notation "U(" i ")" =>
+  (Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (coord R i) :
+    Scheme.Opens (projectiveLine R))
+
+/-- The coordinate on `D₊(X₀)` has generic germ `X₁ / X₀`. -/
+@[simp]
+theorem germToFunctionField_affineCoordinate_zero :
+    (projectiveLine R).germToFunctionField U(0) (affineCoordinate R 0) = coordinateFunction R := by
+  rw [← functionFieldEquiv_symm_X_eq_coordinateFunction, functionFieldEquiv_symm_X,
+    chartSectionsEquiv_symm_X_eq_affineCoordinate]
+  exact (TopCat.Presheaf.germ_res_apply (projectiveLine R).presheaf
+    (eqToHom (image_awayι_top R 0)) _ _ _).symm
+
+/-- The coordinate on `D₊(X₁)` has generic germ `X₀ / X₁`. -/
+@[simp]
+theorem germToFunctionField_affineCoordinate_one :
+    (projectiveLine R).germToFunctionField U(1) (affineCoordinate R 1) =
+      (coordinateFunction R)⁻¹ := by
+  have h := congrArg ((projectiveLine R).germToFunctionField (U(0) ⊓ U(1)))
+    (affineCoordinate_res_mul R (U(0) ⊓ U(1)) inf_le_left inf_le_right)
+  rw [map_mul, map_one, TopCat.Presheaf.germ_res_apply,
+    TopCat.Presheaf.germ_res_apply, germToFunctionField_affineCoordinate_zero] at h
+  exact eq_inv_of_mul_eq_one_right h
 
 end projectiveLine
 

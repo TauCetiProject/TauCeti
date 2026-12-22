@@ -240,30 +240,26 @@ subscheme `(schemeSchubertLocus k b p).subscheme`. -/
 noncomputable def schubertCellToLocus :
     Spec (.of (MvPolynomial (Finset.univ.image p).echelonFreeEntries R)) ⟶
       (schemeSchubertLocus k b p).subscheme :=
-  IsClosedImmersion.lift (schemeSchubertLocus k b p).subschemeι (schubertCellι b hp hnk) <| by
-    rw [ker_subschemeι, ← schubertCellToChart_chartι, Scheme.Hom.ker_comp, le_map_iff_comap_le,
-      comap_chartι_schemeSchubertLocus]
+  chartToLocus (comap_chartι_schemeSchubertLocus b hp hnk).le
 
 /-- Composing `schubertCellToLocus` with `subschemeι` yields `schubertCellι`. -/
 @[reassoc (attr := simp)]
 theorem schubertCellToLocus_subschemeι :
     schubertCellToLocus b hp hnk ≫ (schemeSchubertLocus k b p).subschemeι =
       schubertCellι b hp hnk :=
-  IsClosedImmersion.lift_fac _ _ _
+  (chartToLocus_subschemeι (comap_chartι_schemeSchubertLocus b hp hnk).le).trans
+    (schubertCellToChart_chartι b hp hnk)
 
 /-- **The Schubert cell is the pullback of `schemeSchubertLocus` to the adapted chart.** -/
 theorem isPullback_schubertCellToChart_schubertCellToLocus :
     IsPullback (schubertCellToChart b hp hnk) (schubertCellToLocus b hp hnk)
       (chartι R (fun j ↦ schubertChartBasis b hp hnk (.inr j)))
-      (schemeSchubertLocus k b p).subschemeι := by
-  refine isPullback_of_isClosedImmersion _ _ _ _
-    (schubertCellToLocus_subschemeι b hp hnk).symm ?_
-  rw [ker_subschemeι, comap_chartι_schemeSchubertLocus]
+      (schemeSchubertLocus k b p).subschemeι :=
+  isPullback_chartToLocus (comap_chartι_schemeSchubertLocus b hp hnk)
 
 /-- **The Schubert cell embeds as an open subscheme of `(schemeSchubertLocus k b p).subscheme`.** -/
 instance isOpenImmersion_schubertCellToLocus : IsOpenImmersion (schubertCellToLocus b hp hnk) :=
-  MorphismProperty.of_isPullback
-    (isPullback_schubertCellToChart_schubertCellToLocus b hp hnk) inferInstance
+  isOpenImmersion_chartToLocus (comap_chartι_schemeSchubertLocus b hp hnk)
 
 /-- **Functor-of-points characterization of `schubertCellι`.** A morphism `Spec A ⟶ G(k, M)`
 classifying `N ∈ G(k, A ⊗[R] M; A)` factors through `schubertCellι b hp hnk` if and only if `N`
