@@ -75,7 +75,8 @@ words of length at most `|D|`, then for `0 < ε` with `ε |D| < ρ`,
 theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SFinite σ] [NormedAddCommGroup E] [NormedSpace ℝ E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype L] [Fintype D]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V] {ν : Measure V}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
+    {ν : Measure V}
     (b : Module.Basis D ℝ V) (hb : MeasurePreserving b.equivFun.symm volume ν)
     (hb_norm : ∀ d, ‖b d‖ ≤ 1) (f : List L → V → Ω → E)
     (hmeas : ∀ i : List L, i.length ≤ Fintype.card D → Measurable ↿(f i))
@@ -88,14 +89,11 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
     ∫⁻ ω, ‖f [] x₀ ω‖ₑ ^ 2 ∂σ ≤
       ENNReal.ofReal ((2 / ε * (1 + (ε * Fintype.card L * Λ) ^ 2)) ^ Fintype.card D) * K := by
   classical
-  have := b.finiteDimensional_of_finite
   let T : (D → ℝ) → V := fun z ↦ x₀ + b.equivFun.symm z
   have hT : MeasurePreserving T volume ν := by
     convert hb.comp (measurePreserving_add_left volume (b.equivFun x₀)) using 1
     ext z
     simp only [T, Function.comp_apply, map_add, LinearEquiv.symm_apply_apply]
-  have hcont : Continuous T :=
-    continuous_const.add b.equivFun.symm.toLinearMap.continuous_of_finiteDimensional
   have hcube {z : D → ℝ} (hz : z ∈ Icc (0 : D → ℝ) fun j ↦ (0 : D → ℝ) j + ε) :
       T z ∈ ball x₀ ρ :=
     add_equivFun_symm_mem_ball b hb_norm hρ x₀ (by simpa using hz)
@@ -119,7 +117,7 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
       (ht : t ∈ Icc ((0 : D → ℝ) d) ((0 : D → ℝ) d + ε)) : T (update z d t) ∈ ball x₀ ρ :=
     hcube ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hz.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hz.2 j⟩⟩
   have h := lintegral_eNorm_sq_le_ofReal_pow_mul_of_mem_Icc (σ := σ) (fun i z ω ↦ f i (T z) ω)
-    (fun i hi ↦ (hmeas i hi).comp ((hcont.measurable.comp measurable_fst).prodMk measurable_snd))
+    (fun i hi ↦ (hmeas i hi).comp ((hT.measurable.comp measurable_fst).prodMk measurable_snd))
     (x₀ := 0) (x := 0) (Λ := Λ) (K := K) hε ⟨le_rfl, fun _ ↦ by simp [hε.le]⟩ ?_ fun i hi ↦ ?_
   · simpa [T] using h
   · filter_upwards [hderiv'] with ω hω i hi d z hz
