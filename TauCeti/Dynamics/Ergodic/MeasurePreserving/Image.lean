@@ -40,7 +40,7 @@ theorem _root_.Measurable.measurePreserving_restrict_image (hf : Measurable f) {
     MeasurePreserving f (μ.restrict A) (ν.restrict (f '' A)) := by
   have hfA : Measurable (A.domRestrict f) := by
     rw [domRestrict_eq]
-    exact hf.comp measurable_subtype_coe
+    exact hf.comp measurable_subtypeVal
   have hmap := Measure.map_withDensity_eq_restrict_image (J := 1) μ ν hA hfA fun B hB hBA ↦ by
     simpa using h B hBA hB
   exact ⟨hf, by rwa [withDensity_one] at hmap⟩
