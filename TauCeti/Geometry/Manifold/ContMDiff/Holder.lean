@@ -24,20 +24,20 @@ import TauCeti.Analysis.Holder.Leibniz
 /-!
 # Hölder differentiability in manifold charts
 
-A map is `C^{k,α}` at a point when its preferred coordinate representative is `C^k` on a
-relative ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder.
-The setwise and global predicates require this local condition at each point in the set or
-manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
-A continuous `α`-Hölder map between normed spaces is `C^{0,α}`
-(`HolderWith.contMDiffHolder_zero`). For maps into a normed space the class is closed under sums,
-differences, negation, constant multiples and continuous linear maps of the values
-(`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their
-`On` and global versions). For
-`α ≤ 1` it is also closed under continuous bilinear maps of the values
-(`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
-(`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
-(`TauCeti.ContMDiffHolderAt.mul`). The bound on the relative chart ball is the Leibniz rule within
-a set, `ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
+A map is `C^{k,α}` at a point when its preferred coordinate representative is `C^k` on a relative
+ball in the domain model, and its `k`th derivative within that ball is `α`-Hölder. The setwise and
+global predicates require this local condition at each point in the set or manifold. They allow
+arbitrary exponents and impose no uniform bound over the manifold. A continuous `α`-Hölder map
+between normed spaces is `C^{0,α}` (`HolderWith.contMDiffHolder_zero`). For maps into a normed space
+the class is closed under sums, differences, negation, constant multiples and continuous linear maps
+of the values (`TauCeti.ContMDiffHolderAt.add`, `TauCeti.ContMDiffHolderAt.continuousLinearMap_comp`
+and their `On` and global versions). For `α ≤ 1` it is also closed under continuous bilinear maps of
+the values (`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real
+functions (`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
+(`TauCeti.ContMDiffHolderAt.mul`), and under congruence of fields of bilinear forms by fields of
+linear maps (`TauCeti.ContMDiffHolderAt.bilinearComp`). The bound on the relative chart ball is the
+Leibniz rule within a set,
+`ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
 
 The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitions for Tau Ceti:
 textbook versions* (22 October 2026), Definition 32.2(b) and Remark 32(3). That scalar definition
@@ -619,6 +619,27 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[�
     exact B.isBoundedBilinearMap.contDiff.comp₂_contDiffOn hu' hw'
   · rw [hrep]
     exact hC
+
+/-- **Congruence of Hölder fields of bilinear forms.** If `B` is a field of continuous bilinear
+forms and `A₁`, `A₂` are fields of continuous linear maps, all `C^{k,α}` at `x` with `α ≤ 1`, then
+the field `y ↦ B y (A₁ y ·) (A₂ y ·)` is `C^{k,α}` at `x`. -/
+theorem ContMDiffHolderAt.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
+    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
+    (hB : ContMDiffHolderAt I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B x)
+    (hA₁ : ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁ x)
+    (hA₂ : ContMDiffHolderAt I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂ x) :
+    ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
+      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) x := by
+  -- `B (A₁ ·) (A₂ ·)` is `(· ∘ A₂) ∘ B ∘ A₁`, a composite of two bilinear operations.
+  have h₁ := hB.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₁) (K := E₁ →L[ℝ] F₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₁ F₁ (F₂ →L[ℝ] F)) hα hA₁
+  have h₂ := hA₂.continuousLinearMap_comp (G := (F₂ →L[ℝ] F) →L[ℝ] E₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₂ F₂ F).flip
+  exact h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F)
+    (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁
 
 /-- The bilinear product of two maps into normed spaces that are `C^{k,α}` on `s` is `C^{k,α}` on
 `s`, for `α ≤ 1`. -/

@@ -8,16 +8,59 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 
 /-!
-# The inverse tangent trivialization
+# Trivializations of the tangent bundle
+
+The trivializations of the tangent bundle are indexed by the charts of the atlas. Mathlib names the
+trivialization of the preferred chart at a point, `trivializationAt E (TangentSpace I) x`.
+`TauCeti.tangentTrivialization I e` is the trivialization of an arbitrary chart `e` of the atlas,
+over the source of `e`, as a member of the trivialization atlas of the tangent bundle.
 
 The preferred chart determines the inverse tangent trivialization on each fibre.
-Expressing it in the model space gives a single formula valid inside and outside the chart.
+Expressing it in the model space gives a single formula valid inside and outside the chart
+(`TauCeti.Manifold.symmL_trivializationAt_eq_ite`).
 -/
 
 public section
 
 open Bundle Manifold
 open scoped Manifold
+
+namespace TauCeti
+
+section AtlasChart
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+
+/-- The trivialization of the tangent bundle given by a chart `e` of the atlas. -/
+noncomputable def tangentTrivialization (e : atlas H M) :
+    Trivialization E (π E (TangentSpace I : M → Type _)) :=
+  (tangentBundleCore I M).localTriv e
+
+theorem tangentTrivialization_def (e : atlas H M) :
+    tangentTrivialization I e = (tangentBundleCore I M).localTriv e :=
+  (rfl)
+
+/-- The trivialization of a chart of the atlas lives over the source of the chart. -/
+@[simp]
+theorem baseSet_tangentTrivialization (e : atlas H M) :
+    (tangentTrivialization I e).baseSet = e.val.source :=
+  (rfl)
+
+instance instMemTrivializationAtlasTangentTrivialization (e : atlas H M) :
+    MemTrivializationAtlas (tangentTrivialization I e) :=
+  ⟨⟨e, rfl⟩⟩
+
+/-- The trivialization of the preferred chart at `x` is the preferred trivialization at `x`. -/
+@[simp]
+theorem tangentTrivialization_achart (x : M) :
+    tangentTrivialization I (achart H x) = trivializationAt E (TangentSpace I) x :=
+  (rfl)
+
+end AtlasChart
+
+end TauCeti
 
 namespace TauCeti.Manifold
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.OpensModelSpace
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Holder
 public import TauCeti.LinearAlgebra.BilinearForm.ContinuousProd
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.Holder.MeanValue
@@ -25,14 +25,15 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 /-!
 # Hölder classes of metrics: checks
 
-* For `0 < α < 1` the metric `−dt² + (1 + t |t|^α) dx²` on the strip `(−1/2, 1/2) × ℝ` is
-  Lorentzian (`isLorentzian_strip`) and of class `C^{1,α}_loc` (`isLocallyHolder_strip`), but not of
-  class `C²` at any point with `t = 0` (`not_contMDiffAt_two_strip`). The derivative
-  `(1 + α) |t|^α` of the component is `α`-Hölder and not `β`-Hölder near `0` for any `β > α`, so the
-  metric is not `C^{1,β}` there either (`not_isHolderAt_strip`). For `α = 1/2` it is of class
-  `C^{1,1/2}` and not `C^{1,1}` (`strip_one_half`).
+* For `0 < α < 1` the metric `−dt² + (1 + t |t|^α) dx²` on the strip `(−1/2, 1/2) × ℝ` is Lorentzian
+  (`isLorentzian_strip`) and of class `C^{1,α}_loc` (`isLocallyCkHolder_strip`), but not of class
+  `C²` at any point with `t = 0` (`not_contMDiffAt_two_strip`). The derivative `(1 + α) |t|^α` of
+  the component is `α`-Hölder and not `β`-Hölder near `0` for any `β > α`, and the metric is not
+  `C^{1,β}` there for `α < β ≤ 1` (`not_isCkHolderAt_strip`). For `α = 1/2` it is of class
+  `C^{1,1/2}` and not `C^{1,1}` (`isLocallyCkHolder_strip_one_half`,
+  `not_isLocallyCkHolder_one_strip_one_half`).
 * Exponents `α > 1` are excluded: a metric on a normed space that is `C^{0,α}_loc` for some `α > 1`
-  is constant (`chartMetric_eq_of_isLocallyHolder_of_one_lt`).
+  is constant (`chartMetric_eq_of_isLocallyCkHolder_of_one_lt`).
 -/
 
 public section
@@ -77,7 +78,9 @@ theorem contMDiffHolder_oddPow {α : ℝ≥0} (hα1 : α ≤ 1) :
       (holderWith_abs_rpow_mul_sign_pow hα1 0).smul (1 + α : ℝ)
   refine contMDiffHolder_iff.2 fun t ↦ (contMDiffHolderAt_iff_exists_mem_nhds
     (contDiff_oddPow α).contMDiff.contMDiffAt).2 ⟨univ, univ_mem, 2 * ‖(1 + α : ℝ)‖₊, ?_⟩
-  simpa [iteratedFDerivWithin_univ] using hH.holderOnWith univ
+  rw [writtenInExtChartAt_model_space, modelWithCornersSelf_coe, range_id, univ_inter,
+    iteratedFDerivWithin_univ]
+  exact hH.holderOnWith univ
 
 /-- **Check.** For `0 < α < β`, the function `t |t|^α` is not `C^{1,β}` at `0`. -/
 theorem not_contMDiffHolderAt_oddPow {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : α < β) :
@@ -178,8 +181,8 @@ theorem isLorentzian_strip (α : ℝ≥0) : (strip α).IsLorentzian := by
     QuadraticForm.sigNeg_smul_of_pos _ hc]
 
 /-- **Check.** For `α ≤ 1`, the metric `−dt² + (1 + t |t|^α) dx²` is of class `C^{1,α}_loc`. -/
-theorem isLocallyHolder_strip {α : ℝ≥0} (hα1 : α ≤ 1) : (strip α).IsLocallyHolder 1 α := by
-  refine (isLocallyHolder_iff _).2 fun p ↦ (isHolderAt_ofContDiffOn_iff _ _ _ _ _ p).2 ?_
+theorem isLocallyCkHolder_strip {α : ℝ≥0} (hα1 : α ≤ 1) : (strip α).IsLocallyCkHolder 1 α := by
+  refine (isLocallyCkHolder_iff _).2 fun p ↦ (isCkHolderAt_ofContDiffOn_iff _ _ _ _ _ p).2 ?_
   rw [funext (stripForm_eq_add_smul α)]
   have h := (contMDiffHolder_iff.1 (contMDiffHolder_oddPow hα1) (p : ℝ × ℝ).1).comp_contMDiffAt
     (f := (Prod.fst : ℝ × ℝ → ℝ)) (x := (p : ℝ × ℝ)) hα1 contDiff_fst.contMDiff.contMDiffAt
@@ -188,10 +191,10 @@ theorem isLocallyHolder_strip {α : ℝ≥0} (hα1 : α ≤ 1) : (strip α).IsLo
 
 /-- **Check.** For `0 < α < β ≤ 1`, the metric `−dt² + (1 + t |t|^α) dx²` is not of class `C^{1,β}`
 near any point with `t = 0`. -/
-theorem not_isHolderAt_strip {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : α < β) (hβ1 : β ≤ 1) {p : stripDomain}
-    (hp : (p : ℝ × ℝ).1 = 0) : ¬ (strip α).IsHolderAt 1 β p := by
+theorem not_isCkHolderAt_strip {α β : ℝ≥0} (hα0 : 0 < α) (hαβ : α < β) (hβ1 : β ≤ 1)
+    {p : stripDomain} (hp : (p : ℝ × ℝ).1 = 0) : ¬ (strip α).IsCkHolderAt 1 β p := by
   intro h
-  have hb := (isHolderAt_ofContDiffOn_iff _ _ _ _ _ p).1 h
+  have hb := (isCkHolderAt_ofContDiffOn_iff _ _ _ _ _ p).1 h
   -- Evaluate the form on `(∂ₓ, ∂ₓ)` along the line `t ↦ (t, x)`: this gives `1 + t |t|^α`.
   let L : ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ) →L[ℝ] ℝ :=
     (ContinuousLinearMap.apply ℝ ℝ ((0, 1) : ℝ × ℝ)).comp
@@ -216,35 +219,30 @@ theorem not_contMDiffAt_two_strip {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
       (fun q : stripDomain ↦ Bundle.TotalSpace.mk' ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ)
         (E := fun q : stripDomain ↦
           TangentSpace 𝓘(ℝ, ℝ × ℝ) q →L[ℝ] TangentSpace 𝓘(ℝ, ℝ × ℝ) q →L[ℝ] ℝ) q (strip α q)) p :=
-  fun h ↦ not_isHolderAt_strip hα0 hα1 le_rfl hp (isHolderAt_of_contMDiffAt _ le_rfl h)
+  fun h ↦ not_isCkHolderAt_strip hα0 hα1 le_rfl hp (isCkHolderAt_of_contMDiffAt _ le_rfl h)
 
-/-- **Check.** The metric `−dt² + (1 + t |t|^{1/2}) dx²` is of class `C^{1,1/2}_loc` and not of
-class `C^{1,1}_loc`. -/
-theorem strip_one_half :
-    (strip (1 / 2)).IsLocallyHolder 1 (1 / 2) ∧ ¬ (strip (1 / 2)).IsLocallyHolder 1 1 :=
-  ⟨isLocallyHolder_strip (half_le_self zero_le_one), fun h ↦ not_isHolderAt_strip
-    (p := ⟨0, by simp⟩) (half_pos one_pos) (half_lt_self one_pos) le_rfl rfl (h.isHolderAt _)⟩
+/-- **Check.** The metric `−dt² + (1 + t |t|^{1/2}) dx²` is of class `C^{1,1/2}_loc`. -/
+theorem isLocallyCkHolder_strip_one_half : (strip (1 / 2)).IsLocallyCkHolder 1 (1 / 2) :=
+  isLocallyCkHolder_strip (half_le_self zero_le_one)
+
+/-- **Check.** The metric `−dt² + (1 + t |t|^{1/2}) dx²` is not of class `C^{1,1}_loc`. -/
+theorem not_isLocallyCkHolder_one_strip_one_half : ¬ (strip (1 / 2)).IsLocallyCkHolder 1 1 :=
+  fun h ↦ not_isCkHolderAt_strip (p := ⟨0, by simp⟩) (half_pos one_pos) (half_lt_self one_pos)
+    le_rfl rfl (h.isCkHolderAt _)
 
 /-! ### Exponents above one -/
 
 /-- **Check.** Exponents above one are excluded: for `α > 1`, a metric on a normed space that is of
 class `C^{0,α}_loc` has constant coefficients. -/
-theorem chartMetric_eq_of_isLocallyHolder_of_one_lt {E : Type*} [NormedAddCommGroup E]
+theorem chartMetric_eq_of_isLocallyCkHolder_of_one_lt {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {k : ℕ∞ω} (g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := E) k)
-    {α : ℝ≥0} (hα : 1 < α) (hg : g.IsLocallyHolder 0 α) (x y z : E) :
+    {α : ℝ≥0} (hα : 1 < α) (hg : g.IsLocallyCkHolder 0 α) (x y z : E) :
     g.chartMetric x y = g.chartMetric x z := by
-  have hchart (w : E) : g.chartMetric w = g.chartMetric x := by
-    funext p
-    ext u v
-    simp only [chartMetric_def, mfld_simps]
-    rw [← g.inTrivialization_trivializationAt (by simp),
-      ← g.inTrivialization_trivializationAt (by simp)]
-    simp only [inTrivialization_apply]
-    rw [trivializationAt_model_space_symmL, trivializationAt_model_space_symmL,
-      trivializationAt_model_space_symmL, trivializationAt_model_space_symmL]
+  have hchart (w : E) : g.chartMetric w = g.chartMetric x :=
+    funext fun p ↦ (g.chartMetric_model_space w p).trans (g.chartMetric_model_space x p).symm
   have hderiv (w : E) :
       HasFDerivAt (g.chartMetric x) (0 : E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ) w := by
-    obtain ⟨K, hK, C, hC⟩ := (g.isHolderAt_iff_exists_mem_nhds (by simp)).1 (hg.isHolderAt w)
+    obtain ⟨K, hK, C, hC⟩ := (g.isCkHolderAt_iff_exists_mem_nhds (by simp)).1 (hg.isCkHolderAt w)
     rw [hchart, holderOnWith_iteratedFDerivWithin_zero_iff] at hC
     exact HolderOnWith.hasFDerivAt_zero_of_one_lt (𝕜 := ℝ) hC hα (by simpa using hK)
   exact is_const_of_fderiv_eq_zero (𝕜 := ℝ) (fun w ↦ (hderiv w).differentiableAt)

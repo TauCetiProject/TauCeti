@@ -10,6 +10,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.MaximalAtlas
+import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -23,10 +24,6 @@ which do not depend on the neighbourhood: the `k`-th derivative within `range I`
 (`TauCeti.contMDiffHolderAt_iff_exists_mem_nhds`). For maps into a normed space and `α ≤ 1`, the
 condition may be tested in any chart of the maximal `C^{k+1}` atlas around the point
 (`TauCeti.contMDiffHolderAt_iff_exists_mem_nhds_of_mem_maximalAtlas`).
-
-The class is also preserved by congruence of bilinear forms: if `B` is a `C^{k,α}` field of
-continuous bilinear forms and `A₁`, `A₂` are `C^{k,α}` fields of continuous linear maps, then
-`y ↦ B y (A₁ y ·) (A₂ y ·)` is `C^{k,α}` (`TauCeti.ContMDiffHolderAt.bilinearComp`).
 -/
 
 public section
@@ -83,32 +80,11 @@ theorem contMDiffHolderAt_iff_exists_mem_nhds_of_mem_maximalAtlas {u : M → F} 
     (e' := OpenPartialHomeomorph.refl F) hα he
     (by simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, F)) (n := (k + 1 : ℕ)) (0 : F))
     hx (mem_univ _)
-  rw [hchart, and_iff_right hu.continuousAt]
-  change ContMDiffHolderAt I 𝓘(ℝ, F) k α (u ∘ e.symm) (e x) ↔ _
-  rw [contMDiffHolderAt_iff_exists_mem_nhds hu']
-  simp only [mfld_simps]
-  rfl
-
-/-- **Congruence of Hölder fields of bilinear forms.** If `B` is a field of continuous bilinear
-forms and `A₁`, `A₂` are fields of continuous linear maps, all `C^{k,α}` at `x` with `α ≤ 1`, then
-the field `y ↦ B y (A₁ y ·) (A₂ y ·)` is `C^{k,α}` at `x`. -/
-theorem ContMDiffHolderAt.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁]
-    [NormedSpace ℝ E₁] [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁]
-    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-    {B : M → F₁ →L[ℝ] F₂ →L[ℝ] F} {A₁ : M → E₁ →L[ℝ] F₁} {A₂ : M → E₂ →L[ℝ] F₂} (hα : α ≤ 1)
-    (hB : ContMDiffHolderAt I 𝓘(ℝ, F₁ →L[ℝ] F₂ →L[ℝ] F) k α B x)
-    (hA₁ : ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] F₁) k α A₁ x)
-    (hA₂ : ContMDiffHolderAt I 𝓘(ℝ, E₂ →L[ℝ] F₂) k α A₂ x) :
-    ContMDiffHolderAt I 𝓘(ℝ, E₁ →L[ℝ] E₂ →L[ℝ] F) k α
-      (fun y ↦ (B y).bilinearComp (A₁ y) (A₂ y)) x := by
-  -- `B (A₁ ·) (A₂ ·)` is `(· ∘ A₂) ∘ B ∘ A₁`, a composite of two bilinear operations.
-  have h₁ := hB.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₁) (K := E₁ →L[ℝ] F₂ →L[ℝ] F)
-    (ContinuousLinearMap.compL ℝ E₁ F₁ (F₂ →L[ℝ] F)) hα hA₁
-  have h₂ := hA₂.continuousLinearMap_comp (G := (F₂ →L[ℝ] F) →L[ℝ] E₂ →L[ℝ] F)
-    (ContinuousLinearMap.compL ℝ E₂ F₂ F).flip
-  exact h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F)
-    (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
-    (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁
+  have hrep : writtenInExtChartAt I 𝓘(ℝ, F) (e x) (u ∘ e.symm) = u ∘ (e.extend I).symm := by
+    simp only [mfld_simps, Function.comp_assoc]
+  simp only [mfld_simps] at hchart
+  rw [hchart, and_iff_right hu.continuousAt, contMDiffHolderAt_iff_exists_mem_nhds hu', hrep,
+    extChartAt_self_apply, OpenPartialHomeomorph.extend_coe, Function.comp_apply]
 
 end NormedSpace
 

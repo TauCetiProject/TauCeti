@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Holder
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
-import TauCeti.Geometry.Manifold.ContMDiff.Holder.Opens
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
@@ -17,21 +16,19 @@ On an open subset `U` of a real normed space `E`, viewed as a manifold modelled 
 tangent space is `E` and the tangent-bundle trivializations are the identity. A field
 `b : E → (E →L[ℝ] E →L[ℝ] ℝ)` of bilinear forms that is `C^k` on `U`, and symmetric and
 nondegenerate at every point of `U`, is therefore a nondegenerate metric of class `C^k` on `U`.
-This is how a metric is given by its components in a coordinate domain. It is `C^{n,α}` near a point
-of `U` exactly when `b` is.
+This is how a metric is given by its components in a coordinate domain.
 
 ## Main definitions and results
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofContDiffOn`: the metric on `U` with coefficient
-  field `b`, with `ofContDiffOn_apply` and `signature_ofContDiffOn`.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isHolderAt_ofContDiffOn_iff`: its Hölder class
-  near a point is that of `b`.
+  field `b`, with `ofContDiffOn_apply`, `signature_ofContDiffOn`, `inCoordinates_ofContDiffOn` and
+  `chartMetric_ofContDiffOn`.
 -/
 
 public section
 
 open Bundle TopologicalSpace
-open scoped ContDiff Manifold NNReal
+open scoped ContDiff Manifold
 
 noncomputable section
 
@@ -76,13 +73,11 @@ theorem inCoordinates_ofContDiffOn (x y : U) :
     trivializationAt_opens_model_space_symmL]
   exact ofContDiffOn_apply U b hb hsymm hnd y v w
 
-/-- The metric `ofContDiffOn U b` is `C^{n,α}` near `x ∈ U` exactly when its field `b` of
-coefficients is `C^{n,α}` at `x`. -/
-theorem isHolderAt_ofContDiffOn_iff {n : ℕ} {α : ℝ≥0} (x : U) :
-    (ofContDiffOn U b hb hsymm hnd).IsHolderAt n α x ↔
-      ContMDiffHolderAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n α b x := by
-  have hread : (ofContDiffOn U b hb hsymm hnd).inCoordinates x = b ∘ (Subtype.val : U → E) :=
-    funext fun y ↦ inCoordinates_ofContDiffOn U b hb hsymm hnd x y
-  rw [isHolderAt_def, hread, contMDiffHolderAt_comp_subtypeVal_iff]
+/-- In the chart at any point of `U`, the metric `ofContDiffOn U b` is `b` on `U`. -/
+@[simp]
+theorem chartMetric_ofContDiffOn (x₀ : U) {z : E} (hz : z ∈ U) :
+    (ofContDiffOn U b hb hsymm hnd).chartMetric x₀ z = b z := by
+  rw [chartMetric_def, inCoordinates_ofContDiffOn,
+    Opens.extChartAt_opens_model_space_symm_apply x₀ hz]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
