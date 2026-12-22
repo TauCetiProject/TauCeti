@@ -58,10 +58,11 @@ use.
   with kernel `𝕜 ∙ v` is nondegenerate on the kernel of a functional `ℓ` with `ℓ v = 1`.
 * `ContinuousLinearMap.exists_apply_self_eq_sum_mul_sq`: a weighted sum of squares of finitely
   many continuous linear functionals is the diagonal `x ↦ Q x x` of a continuous bilinear form.
-* `ContinuousLinearMap.isInvertible_of_injective` and
-  `ContinuousLinearMap.isInvertible_of_surjective`: in finite dimensions an injective, equivalently
-  a surjective, map into the dual is already invertible, the dual having the same dimension as the
-  space (`ContinuousLinearMap.dual_finrank_eq`).
+* `ContinuousLinearMap.isInvertible_of_injective`: in finite dimensions, over any normed field, an
+  injective map into the dual is already invertible, the inverse being built from a dual basis.
+* `ContinuousLinearMap.isInvertible_of_surjective`: over a complete field the same holds for a
+  surjective map, the dual having the same dimension as the space
+  (`ContinuousLinearMap.dual_finrank_eq`).
 * `ContinuousLinearMap.isInvertible_of_separatingLeft`: in finite dimensions, a map into the dual
   with left-separating bilinear form is invertible.
 * `TauCeti.isOpen_setOf_nondegenerate`: nondegeneracy is open for a family of bilinear forms
@@ -195,6 +196,14 @@ theorem _root_.ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective
   rw [LinearMap.separatingLeft_iff_ker_eq_bot, L.ker_toBilinForm]
   exact LinearMap.ker_eq_bot
 
+/-- In finite dimensions, the bilinear form of a continuous linear map into the dual is
+nondegenerate exactly when the map is injective. -/
+theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_iff_injective
+    [FiniteDimensional 𝕜 E]
+    (L : E →L[𝕜] E →L[𝕜] 𝕜) : L.toBilinForm.Nondegenerate ↔ Function.Injective L :=
+  ⟨fun h ↦ L.separatingLeft_toBilinForm_iff_injective.1 h.1, fun h ↦
+    .ofSeparatingLeft (L.separatingLeft_toBilinForm_iff_injective.2 h)⟩
+
 /-- The bilinear form of a continuous linear map into the dual space is symmetric exactly when
 the map takes symmetric values. -/
 theorem _root_.ContinuousLinearMap.isSymm_toBilinForm_iff {L : E →L[𝕜] E →L[𝕜] 𝕜} :
@@ -236,24 +245,34 @@ end
 
 section FiniteDimensional
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
-  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜}
+variable {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+  {L : E →L[𝕜] E →L[𝕜] 𝕜}
 
-/-- In finite dimensions an injective continuous linear map into the dual is invertible: injectivity
-makes it a linear equivalence onto its range, and the dual has the same finite dimension as the
-space, so that range is everything. -/
+/-- In finite dimensions an injective continuous linear map into the dual is invertible, over any
+normed field: if `d` is the dual basis of a basis `b` for the bilinear form of `L`, the
+inverse is `f ↦ ∑ i, f (b i) • d i`, a finite sum of evaluations and hence continuous. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_injective
-    (hinj : Function.Injective L) : L.IsInvertible :=
-  (L.isInvertible_iff_injective_of_finrank_eq ContinuousLinearMap.dual_finrank_eq.symm).2 hinj
-
-/-- In finite dimensions a surjective continuous linear map into the dual is invertible: the dual
-has the same finite dimension as the space, so surjectivity forces injectivity. -/
-theorem _root_.ContinuousLinearMap.isInvertible_of_surjective
-    (hsurj : Function.Surjective L) : L.IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_injective
-    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (V₂ := E →L[𝕜] 𝕜)
-      ContinuousLinearMap.dual_finrank_eq.symm (f := (L : E →ₗ[𝕜] E →L[𝕜] 𝕜))).2 hsurj)
+    (hinj : Function.Injective L) : L.IsInvertible := by
+  classical
+  have hnd := L.nondegenerate_toBilinForm_iff_injective.2 hinj
+  let b := Module.finBasis 𝕜 E
+  let d := L.toBilinForm.dualBasis hnd b
+  let g : (E →L[𝕜] 𝕜) →L[𝕜] E :=
+    { toFun f := ∑ i, f (b i) • d i
+      map_add' f f' := by simp [add_smul, Finset.sum_add_distrib]
+      map_smul' c f := by simp [mul_smul, Finset.smul_sum]
+      cont := continuous_finsetSum _ fun i _ ↦ (continuous_eval_const (b i)).smul continuous_const }
+  have hLg (f : E →L[𝕜] 𝕜) : L (g f) = f := by
+    refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
+    have hd (i) : L (d i) (b j) = if j = i then 1 else 0 :=
+      LinearMap.BilinForm.apply_dualBasis_left hnd b i j
+    simp [g, hd]
+  refine .of_inverse (g := g) ?_ ?_
+  · ext f v
+    simp [hLg]
+  · ext v
+    exact hinj (by simp [hLg])
 
 /-- In finite dimensions, a continuous linear map into the dual whose bilinear form is
 left-separating is invertible. This is the musical isomorphism of a nondegenerate metric. -/
@@ -275,13 +294,21 @@ theorem _root_.ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm :
     L.IsInvertible ↔ L.toBilinForm.Nondegenerate :=
   L.isInvertible_iff_separatingLeft.trans ⟨.ofSeparatingLeft, And.left⟩
 
-omit [CompleteSpace 𝕜] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E] in
-/-- In finite dimensions, the bilinear form of a continuous linear map into the dual is
-nondegenerate exactly when the map is injective. -/
-theorem _root_.ContinuousLinearMap.nondegenerate_toBilinForm_iff_injective
-    (L : E →L[𝕜] E →L[𝕜] 𝕜) : L.toBilinForm.Nondegenerate ↔ Function.Injective L :=
-  ⟨fun h ↦ L.separatingLeft_toBilinForm_iff_injective.1 h.1, fun h ↦
-    .ofSeparatingLeft (L.separatingLeft_toBilinForm_iff_injective.2 h)⟩
+end FiniteDimensional
+
+section Complete
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module 𝕜 E]
+  [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜}
+
+/-- In finite dimensions a surjective continuous linear map into the dual is invertible: the dual
+has the same finite dimension as the space, so surjectivity forces injectivity. -/
+theorem _root_.ContinuousLinearMap.isInvertible_of_surjective
+    (hsurj : Function.Surjective L) : L.IsInvertible :=
+  ContinuousLinearMap.isInvertible_of_injective
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (V₂ := E →L[𝕜] 𝕜)
+      ContinuousLinearMap.dual_finrank_eq.symm (f := (L : E →ₗ[𝕜] E →L[𝕜] 𝕜))).2 hsurj)
 
 /-- Contraction with a bilinear form on a finite-dimensional space is an invertible
 continuous linear map to the continuous dual exactly when the form is left-separating. -/
@@ -304,7 +331,7 @@ theorem _root_.LinearMap.SeparatingLeft.isClosedEmbedding [TopologicalSpace (Mod
   have := ModuleTopology.t2Space (Module.finBasis 𝕜 (Module.Dual 𝕜 E))
   LinearMap.isClosedEmbedding_of_injective (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
 
-end FiniteDimensional
+end Complete
 
 /-- Nondegeneracy is open for a family of bilinear forms on a finite free module over a `T₁`
 topological domain. Only continuity of each scalar evaluation is required. -/
@@ -329,18 +356,19 @@ theorem isOpen_setOf_nondegenerate
 /-- In finite dimensions, the continuous bilinear forms whose bilinear form is nondegenerate form
 an open set. -/
 theorem _root_.ContinuousLinearMap.isOpen_setOf_nondegenerate_toBilinForm
-    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [FiniteDimensional 𝕜 E] :
+    {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E] :
     IsOpen {B : E →L[𝕜] E →L[𝕜] 𝕜 | B.toBilinForm.Nondegenerate} :=
   isOpen_setOf_nondegenerate fun v w ↦ by
-    simpa only [ContinuousLinearMap.toBilinForm_apply] using
-      (continuous_id.clm_apply continuous_const).clm_apply continuous_const
+    simpa only [ContinuousLinearMap.toBilinForm_apply, Function.comp_def] using
+      (continuous_eval_const (F := E →L[𝕜] 𝕜) w).comp (continuous_eval_const v)
 
 /-- In finite dimensions, nondegeneracy of the bilinear form of a continuous family of continuous
 bilinear forms at a point persists on a neighbourhood of the point. -/
 theorem _root_.ContinuousAt.eventually_toBilinForm_nondegenerate
-    {X 𝕜 E : Type*} [TopologicalSpace X] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {g : X → E →L[𝕜] E →L[𝕜] 𝕜} {x : X}
+    {X 𝕜 E : Type*} [TopologicalSpace X] [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [ContinuousSMul 𝕜 E] [FiniteDimensional 𝕜 E]
+    {g : X → E →L[𝕜] E →L[𝕜] 𝕜} {x : X}
     (hg : ContinuousAt g x) (hnd : (g x).toBilinForm.Nondegenerate) :
     ∀ᶠ y in nhds x, (g y).toBilinForm.Nondegenerate :=
   hg.eventually (ContinuousLinearMap.isOpen_setOf_nondegenerate_toBilinForm.mem_nhds hnd)
@@ -349,7 +377,7 @@ theorem _root_.ContinuousAt.eventually_toBilinForm_nondegenerate
 diagonal vectors is invertible. This is the musical isomorphism of a Riemannian metric. -/
 theorem _root_.ContinuousLinearMap.isInvertible_of_pos
     {E : Type*} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module ℝ E]
-    [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E]
+    [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
     {L : E →L[ℝ] E →L[ℝ] ℝ} (hpos : ∀ v, v ≠ 0 → 0 < L v v) : L.IsInvertible :=
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
