@@ -446,7 +446,8 @@ theorem morseDirectCocycle_ν_eq_zero_of_mapsTo {a b : ℝ}
   rw [morseDirectCocycle_ν]
   refine Finset.sum_eq_zero fun y _ ↦ ?_
   rcases lt_or_ge (f₀ x) (f₀ y) with hxy | hyx
-  · rw [barraudCorneaCollapseCocycle_ν_eq_zero_of_lt _ _ _ _ _ _ _ _ hxy, zero_mul]
+  · rw [barraudCorneaCollapseCocycle_ν_eq_zero_of_value_le _ _ _ _ _ _ _ _ hxy.le
+      fun h ↦ hxy.ne (by rw [h]), zero_mul]
   · rw [morseContinuationCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθφ hθ _ _ T hab (hyx.trans hx) hz, mul_zero]
 

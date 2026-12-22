@@ -27,9 +27,10 @@ if `f₀ p ≤ a` and `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`, then `f₁ r
 `p` to a critical point above `b` is empty, and the entry of the continuation cocycle along `φ`
 vanishes there (`morseContinuationCocycle_ν_eq_zero_of_mapsTo`). The continuation cocycle of a
 homotopy of collapse maps does not raise `f₀`
-(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle_ν_eq_zero_of_lt`), so the same holds
-for the continuation cocycle of the direct map (`morseDirectCocycle_ν_eq_zero_of_mapsTo`) and for
-its transpose, the cochain continuation cocycle (`morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`).
+(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle_ν_eq_zero_of_value_le`), so the
+same holds for the continuation cocycle of the direct map
+(`morseDirectCocycle_ν_eq_zero_of_mapsTo`) and for its transpose, the cochain continuation cocycle
+(`morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`).
 These vanishing lemmas are stated beside the cocycles they concern, in
 `TauCeti.Geometry.Manifold.Morse.DG.Continuation`, `TauCeti.Geometry.Manifold.Morse.DG.DirectMap`
 and `TauCeti.Geometry.Manifold.Morse.DG.Cochain`.
