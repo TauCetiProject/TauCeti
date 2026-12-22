@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
 # The label sum of a vector of parahoric type
@@ -37,8 +38,6 @@ what is left is, through `L`, the idempotent of `c` applied to `y`.
 
 * `Representation.HasParahoricType.finsum_star_smul_ne_zero`: the label sum of a vector of
   parahoric type does not vanish.
-* `Representation.HasParahoricType.apply_apply_lift`: on a vector of parahoric type, lifts of
-  residue matrices act multiplicatively.
 
 ## References
 
@@ -63,63 +62,8 @@ variable {R : Type*} [CommRing R] [IsLocalRing R]
   {ψ : MulChar (ResidueField R) ℂ} {χ : Fin s → MulChar (ResidueField R) ℂ}
   {F : GL r (ResidueField R) → W}
 
-/-- On a vector with a parahoric type, lifts of residue matrices act multiplicatively. -/
-theorem HasParahoricType.apply_apply_lift (h : σ.HasParahoricType v e b ψ χ F)
-    {ℓ : GL ι (ResidueField R) → GL ι R}
-    (hℓ : ∀ x, GeneralLinearGroup.map (residue R) (ℓ x) = x) (g x : GL ι (ResidueField R)) :
-    σ (ℓ g) (σ (ℓ x) v) = σ (ℓ (g * x)) v := by
-  have hk : GeneralLinearGroup.map (residue R) ((ℓ (g * x))⁻¹ * (ℓ g * ℓ x)) = 1 := by
-    simp [hℓ]
-  rw [← mul_apply_eq_comp, ← map_mul, ← mul_inv_cancel_left (ℓ (g * x)) (ℓ g * ℓ x), map_mul,
-    mul_apply_eq_comp, h.apply_eq_self_of_map_residue_eq_one hk]
-
-/-- A multiplicative character of the determinant takes inverse values at `g⁻¹` and `g`. -/
-private theorem mulChar_det_inv_mul {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
-    (φ : MulChar k ℂ) (g : GL n k) :
-    φ ((g⁻¹ : GL n k) : Matrix n n k).det * φ (g : Matrix n n k).det = 1 := by
-  rw [← map_mul, ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, map_one]
-
-/-- If a sum over `G` of values pulled back along a surjective homomorphism `π : G →* H`
-vanishes, so does the sum over `H`: each fibre of `π` has the same size. -/
-private theorem sum_eq_zero_of_sum_comp_eq_zero {G H M : Type*} [Group G] [Group H] [Fintype G]
-    [Fintype H] [AddCommGroup M] [Module ℂ M] (π : G →* H)
-    (hπ : Function.Surjective π) (f : H → M) (h : ∑ g, f (π g) = 0) : ∑ x, f x = 0 := by
-  classical
-  have hfib : ∑ g, f (π g) = (Finset.univ.filter fun g ↦ π g = 1).card • ∑ x, f x := by
-    rw [← Finset.sum_fiberwise Finset.univ π fun g ↦ f (π g), Finset.smul_sum]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [Finset.sum_congr rfl fun g hg ↦ by rw [(Finset.mem_filter.mp hg).2], Finset.sum_const,
-      MonoidHom.card_fiber_eq_of_mem_range π (hπ x) (hπ 1)]
-  have hN : (Finset.univ.filter fun g ↦ π g = 1).card ≠ 0 := Finset.card_ne_zero.mpr ⟨1, by simp⟩
-  rwa [hfib, ← Nat.cast_smul_eq_nsmul ℂ, smul_eq_zero, Nat.cast_eq_zero, or_iff_right hN] at h
-
-/-- The block `0` of a block upper triangular matrix, numbered by `e`, is its reindexed diagonal
-block `0`. -/
-private theorem reindexGL_diagBlock_zero {k : Type*} [Field k] (he : ∀ i, b i = 0 ↔ i ∈ Set.range e)
-    (p : blockTriangularGroup k b) :
-    ((Equiv.subtypeEquivRight he).trans e.toEquivRange.symm).reindexGL k (diagBlock b 0 p) =
-      reindexDiagBlock he p := by
-  ext i j
-  simp [Equiv.coe_reindexGL, coe_diagBlock, toSquareBlock_def]
-
 variable [Finite (ResidueField R)] {K : Type*} [Field K] [IsAlgClosed K]
   [Algebra (ResidueField R) K] {V : Type*} [AddCommGroup V] [Module ℂ V]
-
-omit [IsAlgClosed K] in
-open scoped Classical in
-/-- The idempotent of a label `c` of degree `|r|` kills `y` once `∑ x, Ξ_c(x⁻¹) • τ x y = 0`. -/
-private theorem asAlgebraHom_labelIdempotent_eq_zero [Fintype (ResidueField R)]
-    (T : MulChar K ℂ) {c : (ResidueField R)[X]} (hc : SecondMoment.IsLabel c)
-    (hcr : c.natDegree = Fintype.card r) (τ : Representation ℂ (GL r (ResidueField R)) V) {y : V}
-    (h : ∑ x, ((labelChar T c).toClassFunction r).val x⁻¹ • τ x y = 0) :
-    τ.asAlgebraHom (labelIdempotent T r c) y = 0 := by
-  classical
-  rw [labelIdempotent_of_isLabel T hc hcr,
-    TauCeti.Representation.classFunctionIdempotent_eq_sum, map_sum, LinearMap.sum_apply]
-  simp only [asAlgebraHom_single, LinearMap.smul_apply, mul_smul, ← Finset.smul_sum]
-  -- What is left is `h`, for another `Fintype` instance on `GL_r(k)`.
-  convert smul_zero _
-  convert smul_zero _
 
 /-- The block characters of a product label are characters of representations: on block `0`,
 `Ξ_a` for `a = c` with its roots scaled by `u`, and `χ l ∘ det` on block `l + 1`. -/
@@ -181,11 +125,11 @@ private theorem HasParahoricType.smul_apply_lift_eq (T : MulChar K ℂ) {c : (Re
       simp [eS, GeneralLinearGroup.val_det_apply]).symm
   have hdet : ψ (GeneralLinearGroup.det (reindexDiagBlock h.eq_zero_iff_mem_range p) : _) =
       ψ (diagBlock b 0 p : Matrix {i // b i = 0} {i // b i = 0} _).det := by
-    rw [← reindexGL_diagBlock_zero, Equiv.det_reindexGL, GeneralLinearGroup.val_det_apply]
+    rw [reindexDiagBlock_apply, Equiv.det_reindexGL, GeneralLinearGroup.val_det_apply]
   have hΞc : ((labelChar T c).toClassFunction {i // b i = 0}).val (diagBlock b 0 p⁻¹) =
       ((labelChar T c).toClassFunction r).val (reindexDiagBlock h.eq_zero_iff_mem_range p)⁻¹ := by
     rw [toClassFunction_reindexGL _ ((Equiv.subtypeEquivRight h.eq_zero_iff_mem_range).trans
-      e.toEquivRange.symm), map_inv, map_inv, reindexGL_diagBlock_zero]
+      e.toEquivRange.symm), map_inv, map_inv, ← reindexDiagBlock_apply]
   rw [hprod, hdet, Fin.prod_univ_succ]
   simp only [Fin.cons_zero, Fin.cons_succ, MulChar.toClassFunction_detChar]
   rw [MulChar.toClassFunction_labelChar_scaleRoots T u ψ
@@ -195,18 +139,18 @@ private theorem HasParahoricType.smul_apply_lift_eq (T : MulChar K ℂ) {c : (Re
       ∏ l, χ l (diagBlock b l.succ p : Matrix {i // b i = l.succ} {i // b i = l.succ} _).det =
         1 := by
     rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_eq_one fun l _ ↦ by rw [map_inv]; exact mulChar_det_inv_mul _ _
+    exact Finset.prod_eq_one fun l _ ↦ by rw [map_inv]; exact (χ l).map_det_inv_mul_map_det _
   have key (X A B C D : ℂ) (h₁ : A * B = 1) (h₂ : C * D = 1) : A * X * C * D * B = X := by
     linear_combination (X * A * B) * h₂ + X * h₁
-  exact key _ _ _ _ _ (mulChar_det_inv_mul ψ (diagBlock b 0 p)) h2
+  exact key _ _ _ _ _ (ψ.map_det_inv_mul_map_det (diagBlock b 0 p)) h2
 
 open scoped Classical in
 /-- **A parahoric type gives a label sum.** Let `v` have the parahoric type
 `(ψ, χ, x ↦ L (τ x y))` with `L` injective and `y` not killed by the idempotent of `c`, let
-`ψ = θ_T(u)`, and let `T` be injective on the roots of unity of each degree of an irreducible
-factor of `c`. Then the sum over `x ∈ GL_ι(k)` of `conj (Ξ x) • σ (ℓ x) v` does not vanish, for
-`Ξ` the Hall-algebra product of `labelChar T (c.scaleRoots u)` and the `χ l ∘ det` in the sizes
-of the blocks `l + 1`, and `ℓ` any lift of residue matrices. -/
+`ψ = θ_T(u)`, and let `T` be injective on `{x : K | x ^ (|k| ^ deg P - 1) = 1}` for every
+irreducible factor `P ∣ c`. Then the sum over `x ∈ GL_ι(k)` of `conj (Ξ x) • σ (ℓ x) v` does not
+vanish, for `Ξ` the Hall-algebra product of `labelChar T (c.scaleRoots u)` and the `χ l ∘ det` in
+the sizes of the blocks `l + 1`, and `ℓ` any lift of residue matrices. -/
 theorem HasParahoricType.finsum_star_smul_ne_zero (T : MulChar K ℂ) {c : (ResidueField R)[X]}
     (hT : ∀ P : (ResidueField R)[X], Irreducible P → P ∣ c →
       Set.InjOn T {x | x ^ (Nat.card (ResidueField R) ^ P.natDegree - 1) = 1})
@@ -222,12 +166,8 @@ theorem HasParahoricType.finsum_star_smul_ne_zero (T : MulChar K ℂ) {c : (Resi
   intro hzero
   let _ : Fintype (ResidueField R) := Fintype.ofFinite _
   -- `c` is a label of degree `|r|`, since its idempotent does not vanish.
-  have hc : SecondMoment.IsLabel c := by
-    by_contra hc
-    exact hy (by simp [labelIdempotent_eq_zero_of_not_isLabel T hc])
-  have hcr : c.natDegree = Fintype.card r := by
-    by_contra hcr
-    exact hy (by simp [labelIdempotent_eq_zero_of_natDegree_ne T hcr])
+  obtain ⟨hc, hcr⟩ := isLabel_and_natDegree_eq_of_labelIdempotent_ne_zero (n := r) (c := c) T
+    fun h0 ↦ hy (by simp [h0])
   have h0 : Fintype.card {i // b i = 0} = Fintype.card r :=
     Fintype.card_congr ((Equiv.subtypeEquivRight h.eq_zero_iff_mem_range).trans
       e.toEquivRange.symm)
@@ -249,7 +189,9 @@ theorem HasParahoricType.finsum_star_smul_ne_zero (T : MulChar K ℂ) {c : (Resi
     rw [finsum_eq_sum_of_fintype, hΞ] at hzero
     simpa only [star_toClassFunction_prod_rankPart b F hs hF] using hzero
   have hD := (sum_toClassFunction_prod_rankPart_inv_smul_apply_eq_zero_iff b F hs hF
-    (fun g ↦ σ (ℓ g)) (h.apply_apply_lift hℓ)).mp hsum 1
+    (fun g ↦ σ (ℓ g))
+    (apply_apply_lift_of_forall_map_residue_eq_one
+      (fun _ hk ↦ h.apply_eq_self_of_map_residue_eq_one hk) hℓ)).mp hsum 1
   have hc0 : c.coeff 0 ≠ 0 := (SecondMoment.isLabel_iff.mp hc).2.2
   simp only [mul_one, F, h.smul_apply_lift_eq T hc0 u hψ τ L hℓ] at hD
   -- The block `0` map is onto: extend by `1` outside block `0`.
@@ -260,12 +202,14 @@ theorem HasParahoricType.finsum_star_smul_ne_zero (T : MulChar K ℂ) {c : (Resi
       ((((Equiv.subtypeEquivRight h.eq_zero_iff_mem_range).trans e.toEquivRange.symm).reindexGL
         (ResidueField R)).symm x))
     refine ⟨p, ?_⟩
-    rw [← reindexGL_diagBlock_zero, ← diagBlocks_apply, hp, Pi.mulSingle_eq_same,
+    rw [reindexDiagBlock_apply, ← diagBlocks_apply, hp, Pi.mulSingle_eq_same,
       MulEquiv.apply_symm_apply]
-  refine hy (asAlgebraHom_labelIdempotent_eq_zero T hc hcr τ (hL ?_))
+  -- Each value of the block `0` map is taken equally often, so the sum over `GL_r(k)` vanishes.
+  have hfib := (reindexDiagBlock h.eq_zero_iff_mem_range).sum_comp_of_surjective hsurj
+    fun x ↦ ((labelChar T c).toClassFunction r).val x⁻¹ • L (τ x y)
+  rw [hD, eq_comm, ← Nat.cast_smul_eq_nsmul ℂ, smul_eq_zero, Nat.cast_eq_zero] at hfib
+  refine hy (asAlgebraHom_labelIdempotent_apply_eq_zero T hc hcr τ (hL ?_))
   rw [map_zero, map_sum]
-  simp only [map_smul]
-  exact sum_eq_zero_of_sum_comp_eq_zero _ hsurj
-    (fun x ↦ ((labelChar T c).toClassFunction r).val x⁻¹ • L (τ x y)) hD
+  simpa only [map_smul] using hfib.resolve_left Nat.card_pos.ne'
 
 end Representation

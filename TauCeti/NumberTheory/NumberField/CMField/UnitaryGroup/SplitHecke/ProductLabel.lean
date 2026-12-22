@@ -21,8 +21,7 @@ product of `labelChar T c` and the characters `θ_T(x l) ∘ det` in the sizes `
 
 A vector of parahoric type at `w` has a product label: the label of the type, with its roots scaled
 by the parameter of the character `ψ` of block `0`, and the parameters of the characters of the
-other blocks (`Representation.HasParahoricType.hasSplitProductLabelAt`). This is §8.1 of the
-roadmap `ShortGRH/GaloisRepresentationsOfUnitaryEigenforms`.
+other blocks (`Representation.HasParahoricType.hasSplitProductLabelAt`).
 
 ## Main definitions
 
@@ -30,6 +29,7 @@ roadmap `ShortGRH/GaloisRepresentationsOfUnitaryEigenforms`.
 
 ## Main results
 
+* `Representation.hasSplitProductLabelAt_iff`: the five conditions of a product label.
 * `Representation.HasParahoricType.hasSplitProductLabelAt`: a parahoric type gives a product
   label.
 
@@ -71,14 +71,26 @@ def HasSplitProductLabelAt (v : W) (T : MulChar K ℂ) {s : ℕ} (d : ℕ)
     ρ.HasSplitLabelAt w hw v ((labelChar T c *
       ∏ l, rankPart (t l) (T.thetaCharHom (x l)).detChar).toClassFunction ι).val
 
+/-- The five conditions of a product label `(d, c, x, t)` at `w`. -/
+theorem hasSplitProductLabelAt_iff {v : W} {T : MulChar K ℂ} {s : ℕ} {d : ℕ}
+    {c : (ResidueField (w.adicCompletionIntegers E))[X]}
+    {x : Fin s → (ResidueField (w.adicCompletionIntegers E))ˣ} {t : Fin s → ℕ} :
+    ρ.HasSplitProductLabelAt w hw v T d c x t ↔
+      SecondMoment.IsLabel c ∧ c.natDegree = d ∧
+        (c * ∏ l, (X - C (x l : ResidueField (w.adicCompletionIntegers E)))).Separable ∧
+        d + ∑ l, t l = Fintype.card ι ∧
+        ρ.HasSplitLabelAt w hw v ((labelChar T c *
+          ∏ l, rankPart (t l) (T.thetaCharHom (x l)).detChar).toClassFunction ι).val :=
+  Iff.rfl
+
 variable [IsAlgClosed K]
 
 /-- **A parahoric type gives a product label.** Let `v` have, at the split place `w`, the
 parahoric type `(ψ, χ, g ↦ L (τ g y))` with `L` injective and `y` not killed by the idempotent of
-`c`. Let `T` be injective on the roots of unity of each degree of an irreducible factor of `c`, and
-let `ψ = θ_T(u)` and `χ l = θ_T(x l)` with the `x l` distinct and not roots of `c` with its roots
-scaled by `u`. Then `v` has the product label `(|r|, c.scaleRoots u, x, t)`, where `t l` is the
-size of the block `l + 1`. -/
+`c`. Let `T` be injective on `{z : K | z ^ (|k| ^ deg P - 1) = 1}` for every irreducible factor
+`P ∣ c`, and let `ψ = θ_T(u)` and `χ l = θ_T(x l)` with the `x l` distinct and not roots of `c`
+with its roots scaled by `u`. Then `v` has the product label `(|r|, c.scaleRoots u, x, t)`, where
+`t l` is the size of the block `l + 1`. -/
 theorem HasParahoricType.hasSplitProductLabelAt {r : Type*} [Fintype r] [DecidableEq r] {s : ℕ}
     {v : W} {e : r ↪ ι} {b : ι → Fin (s + 1)}
     {ψ : MulChar (ResidueField (w.adicCompletionIntegers E)) ℂ}
@@ -101,20 +113,17 @@ theorem HasParahoricType.hasSplitProductLabelAt {r : Type*} [Fintype r] [Decidab
     ρ.HasSplitProductLabelAt w hw v T (Fintype.card r)
       (c.scaleRoots (u : ResidueField (w.adicCompletionIntegers E))) x
       fun l ↦ Fintype.card {i // b i = l.succ} := by
-  have hc : SecondMoment.IsLabel c := by
-    by_contra hc
-    exact hy (by simp [labelIdempotent_eq_zero_of_not_isLabel T hc])
-  have hcr : c.natDegree = Fintype.card r := by
-    by_contra hcr
-    exact hy (by simp [labelIdempotent_eq_zero_of_natDegree_ne T hcr])
+  obtain ⟨hc, hcr⟩ := isLabel_and_natDegree_eq_of_labelIdempotent_ne_zero (n := r) (c := c) T
+    fun h0 ↦ hy (by simp [h0])
   obtain ⟨hmon, hsq, hc0⟩ := SecondMoment.isLabel_iff.mp hc
   have hsep : (c.scaleRoots (u : ResidueField (w.adicCompletionIntegers E))).Separable :=
     (PerfectField.separable_iff_squarefree.mpr hsq).scaleRoots u.isUnit
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : GL ι (ResidueField (w.adicCompletionIntegers E)) →
       GL ι (w.adicCompletionIntegers E), ∀ g, GeneralLinearGroup.map (residue _) (ℓ g) = g :=
     ⟨_, Function.surjInv_eq (GeneralLinearGroup.map_surjective _ residue_surjective)⟩
-  refine ⟨SecondMoment.isLabel_iff.mpr ⟨(monic_scaleRoots_iff _).mpr hmon, hsep.squarefree, ?_⟩, by
-    rw [natDegree_scaleRoots, hcr], ?_, ?_, ?_⟩
+  refine (hasSplitProductLabelAt_iff ρ w hw).mpr ⟨SecondMoment.isLabel_iff.mpr
+    ⟨(monic_scaleRoots_iff _).mpr hmon, hsep.squarefree, ?_⟩, by rw [natDegree_scaleRoots, hcr],
+    ?_, ?_, ?_⟩
   · rw [coeff_scaleRoots, Nat.sub_zero]
     exact mul_ne_zero hc0 (pow_ne_zero _ u.ne_zero)
   · refine hsep.mul (separable_prod_X_sub_C_iff.mpr (Units.val_injective.comp hx))
