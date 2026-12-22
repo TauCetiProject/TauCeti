@@ -267,13 +267,13 @@ private theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
 
 variable [WeaklyLocallyCompactSpace G]
 
-/-- A smooth vector `v` of `σ` extends to a vector of compact induction supported near
-a given coset: for `g ∈ G`, a neighbourhood `N` of `g` and an open neighbourhood `W` of the coset
+/-- A smooth vector `v` of `σ` extends to a vector of compact induction supported near a
+given coset: for `g ∈ G`, a neighbourhood `N` of `g` and an open neighbourhood `W` of the coset
 of `g⁻¹`, some `f ∈ c-Ind_H^G σ` is equal to `v` on `g K`, for an open subgroup `K` with
 `g K ⊆ N`, and is supported in the clopen image of `g K`, which lies in `W`. -/
 private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
-    (hv : IsOpen (σ.stabilizer v : Set H)) {N : Set G} (hN : N ∈ 𝓝 g) {W : Set (G ⧸ H)} (hW : IsOpen W)
-    (hg : ((g⁻¹ : G) : G ⧸ H) ∈ W) :
+    (hv : IsOpen (σ.stabilizer v : Set H)) {N : Set G} (hN : N ∈ 𝓝 g) {W : Set (G ⧸ H)}
+    (hW : IsOpen W) (hg : ((g⁻¹ : G) : G ⧸ H) ∈ W) :
     ∃ (K : OpenSubgroup G) (U : Set (G ⧸ H)), (∀ k ∈ K, g * k ∈ N) ∧
       U = (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) ∧ IsClopen U ∧ U ⊆ W ∧
       ∃ f ∈ σ.compactInduction, coindSupport f ⊆ U ∧ ∀ k ∈ K, f.val (g * k) = v := by
@@ -374,8 +374,9 @@ private theorem exists_mem_nhds_extendsOver {Z W : Set (G ⧸ H)} (hW : IsOpen W
   rw [hs.2 ⟨_, hh⟩ ⟨_, hxk⟩ y hyh, (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
   exact (congrArg f.val hyh).trans ((f.property ⟨_, hh⟩ _).trans (congrArg _ (hfK k hk)))
 
-/-- **Extension of compactly supported sections.** Let `G` be locally profinite. A compactly supported section over a subset `Z` of `G ⧸ H` is the restriction of a vector of
-compact induction, whose support may be taken inside a given open subset `W` containing `Z`. -/
+/-- **Extension of compactly supported sections.** Let `G` be locally profinite. A compactly
+supported section over a subset `Z` of `G ⧸ H` is the restriction of a vector of compact
+induction, whose support may be taken inside a given open subset `W` containing `Z`. -/
 theorem exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections
     {Z W : Set (G ⧸ H)} (hW : IsOpen W) (hZW : Z ⊆ W) {s : H.invCosetPreimage Z → V}
     (hs : s ∈ σ.compactCoindSections Z) :
