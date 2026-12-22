@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -24,7 +24,7 @@ Euclidean norm.
 The proof chooses a subset `s ⊆ Λ₀` that is a basis of the rational span of `Λ₀` and completes it
 by unit vectors to a basis `B` of `ℚ^ι`. The lattice `L` spanned by `B` has finite index
 `|det B| ≠ 0` (`Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`), which by Hadamard's
-inequality (`Matrix.abs_det_le_prod_norm_toLp`) is at most the product of the Euclidean norms
+inequality (`Matrix.natAbs_det_le_prod_norm_toLp_col`) is at most the product of the Euclidean norms
 of the members of `s`, the unit vectors having norm `1`. An element of `L` whose class in
 `ℤ^ι ⧸ ⟨Λ₀⟩` is torsion lies in the span of `s`, so the image of `L` in the cokernel meets the
 torsion trivially, and then the torsion injects into a quotient of `ℤ^ι ⧸ L`. The last step is a
@@ -159,15 +159,6 @@ private theorem disjoint_map_span_torsion {Λ₀ s B : Set (ι → ℤ)} (hsΛ :
     (disjoint_def.mp h3 _ (h1 hzN) (h2 (smul_mem _ a hz))).trans (map_zero _).symm
   exact (smul_eq_zero.mp (castQ_injective h0)).resolve_left (nonZeroDivisors.ne_zero ha)
 
-/-- **Hadamard's inequality for the columns of an integer matrix**: the absolute value of the
-determinant is at most the product of the Euclidean norms of the columns. -/
-private theorem natAbs_det_le_prod_norm_col [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℤ) :
-    (A.det.natAbs : ℝ) ≤ ∏ j, ‖WithLp.toLp 2 fun i ↦ (A i j : ℝ)‖ := by
-  have h := (A.map ((↑) : ℤ → ℝ)).transpose.abs_det_le_prod_norm_toLp
-  rw [Matrix.det_transpose, ← Int.cast_det] at h
-  rw [Nat.cast_natAbs, Int.cast_abs]
-  exact h
-
 /-- A unit vector of `ℤ^ι` has Euclidean norm `1`. -/
 private theorem norm_toLp_single_one [Fintype ι] [DecidableEq ι] (i : ι) :
     ‖WithLp.toLp 2 fun j ↦ ((Pi.single i 1 : ι → ℤ) j : ℝ)‖ = 1 := by
@@ -199,7 +190,7 @@ private theorem finite_quotient_span_and_natCard_le [Fintype ι] [DecidableEq ι
     obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
     exact hv (Matrix.mulVec_injective_iff.mpr hli (hAv.trans (Matrix.mulVec_zero A).symm))
   refine ⟨Nat.finite_of_card_ne_zero (hcard ▸ Int.natAbs_ne_zero.mpr hdet), hcard ▸ ?_⟩
-  refine (natAbs_det_le_prod_norm_col A).trans_eq ?_
+  refine A.natAbs_det_le_prod_norm_toLp_col.trans_eq ?_
   calc ∏ j, ‖WithLp.toLp 2 fun i ↦ (A i j : ℝ)‖
       = ∏ v : B, ‖WithLp.toLp 2 fun i ↦ (v.val i : ℝ)‖ :=
         Fintype.prod_equiv e _ _ fun j ↦ by
@@ -241,14 +232,6 @@ theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod_norm [Fintype ι
   · rw [← torsion_int]
     exact (Nat.cast_le.mpr ((span ℤ Λ₀).natCard_torsion_quotient_le_of_disjoint hdisj)).trans hcard
 
-/-- The Euclidean norm of an integer vector is at most its `ℓ¹` norm. -/
-private theorem norm_toLp_intCast_le_sum_natAbs [Fintype ι] (v : ι → ℤ) :
-    ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ ≤ (∑ i, (v i).natAbs : ℕ) := by
-  classical
-  simpa only [EuclideanSpace.basisFun_inner, Real.norm_eq_abs, Nat.cast_sum, Nat.cast_natAbs,
-    Int.cast_abs] using (EuclideanSpace.basisFun ι ℝ).norm_le_sum_norm_inner
-      (WithLp.toLp 2 fun i ↦ (v i : ℝ))
-
 /-- The `ℓ¹` form of `Set.exists_natCard_torsion_quotient_span_le_prod_norm`: there is a finite
 linearly independent subset `s ⊆ Λ₀` with the same rational span as `Λ₀` such that the torsion
 subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `∏ v ∈ s, ∑ i, |v i|` elements. -/
@@ -261,7 +244,7 @@ theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod [Fintype ι] (Λ
   refine ⟨s, hsΛ, hs, hspan, ?_⟩
   rw [← Nat.cast_le (α := ℝ), Nat.cast_prod]
   exact hcard.trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
-    fun v _ ↦ norm_toLp_intCast_le_sum_natAbs v)
+    fun v _ ↦ (PiLp.norm_le_sum_norm _).trans_eq (by simp [Nat.cast_natAbs]))
 
 /-- **Torsion of a cokernel with short relations, Euclidean form.** If every vector of a set
 `Λ₀ ⊆ ℤ^ι` has Euclidean norm at most `b`, the torsion subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `b ^ r`
@@ -296,7 +279,8 @@ theorem natCard_torsion_quotient_span_le_pow [Fintype ι] {Λ₀ : Set (ι → �
     (hb : 1 ≤ b) (hΛ : ∀ v ∈ Λ₀, ∑ i, (v i).natAbs ≤ b) :
     Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) ≤ b ^ Fintype.card ι := by
   have h := natCard_torsion_quotient_span_le_pow_finrank (Λ₀ := Λ₀) (b := b) fun v hv ↦
-    (norm_toLp_intCast_le_sum_natAbs v).trans (Nat.cast_le.mpr (hΛ v hv))
+    (PiLp.norm_le_sum_norm _).trans <| by
+      simpa [Nat.cast_natAbs] using Nat.cast_le (α := ℝ) |>.mpr (hΛ v hv)
   refine (by exact_mod_cast h : _ ≤ b ^ Λ₀.finrank ℤ).trans (Nat.pow_le_pow_right hb ?_)
   simpa [Set.finrank] using (span ℤ Λ₀).finrank_le
 

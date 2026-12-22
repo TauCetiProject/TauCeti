@@ -29,42 +29,46 @@ open CategoryTheory Module
 
 namespace TauCeti.Examples.TorsionBound
 
-/-- The ranks of the terms of `matrixComplex`: `m` in degrees `0` and `1`, and `0` above. -/
-private def rank (m : ℕ) : ℕ → ℕ
-  | 0 | 1 => m
-  | _ + 2 => 0
-
-/-- The differentials of `matrixComplex`: the matrix `A` from degree `1` to degree `0`, and `0`
-otherwise. -/
-private noncomputable def differential {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) :
-    ∀ i j, (Fin (rank m i) → ℤ) →ₗ[ℤ] (Fin (rank m j) → ℤ)
-  | 1, 0 => A.mulVecLin
-  | _, _ => 0
-
-/-- The chain complex `ℤ^m → ℤ^m` in degrees `1` and `0` with differential the matrix `A`. -/
+/-- The chain complex `ℤ^m → ℤ^m` in degrees `1` and `0` with differential the matrix `A`, and
+zero terms above. -/
 noncomputable def matrixComplex {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) :
-    ChainComplex (ModuleCat ℤ) ℕ where
-  X i := .of ℤ (Fin (rank m i) → ℤ)
-  d i j := ModuleCat.ofHom (differential A i j)
-  shape i j h := by
-    match i, j with
-    | 1, 0 => exact absurd rfl h
-    | 0, _ | 1, _ + 1 | _ + 2, _ => rfl
-  d_comp_d' i j k hij hjk := by
-    match i, j, k with
-    | _, 1, 0 =>
-      obtain rfl : _ = 2 := hij.symm
-      exact Limits.zero_comp
-    | _, 0, _ | _, 1, _ + 1 | _, _ + 2, _ => exact Limits.comp_zero
+    ChainComplex (ModuleCat ℤ) ℕ :=
+  .mk' (.of ℤ (Fin m → ℤ)) (.of ℤ (Fin m → ℤ)) (ModuleCat.ofHom A.mulVecLin)
+    fun _ ↦ ⟨.of ℤ PUnit, 0, Limits.zero_comp⟩
 
 variable {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ)
+
+/-- The term of `matrixComplex A` in degree `0` is `ℤ^m`. -/
+noncomputable def matrixComplexXZero : (matrixComplex A).X 0 ≃ₗ[ℤ] (Fin m → ℤ) :=
+  (eqToIso (ChainComplex.mk'_X_0 ..)).toLinearEquiv
+
+/-- The term of `matrixComplex A` in degree `1` is `ℤ^m`. -/
+noncomputable def matrixComplexXOne : (matrixComplex A).X 1 ≃ₗ[ℤ] (Fin m → ℤ) :=
+  (eqToIso (ChainComplex.mk'_X_1 ..)).toLinearEquiv
+
+/-- The differential of `matrixComplex A` from degree `1` to degree `0` is multiplication by `A`. -/
+@[simp]
+theorem matrixComplexXZero_d (v : Fin m → ℤ) :
+    matrixComplexXZero A (((matrixComplex A).d 1 0).hom ((matrixComplexXOne A).symm v)) =
+      A.mulVec v :=
+  -- both equivalences are identities, since the terms of `ChainComplex.mk'` are the given modules
+  congrArg (fun f ↦ f.hom v) (ChainComplex.mk'_d_1_0 _ _ (ModuleCat.ofHom A.mulVecLin)
+    fun _ ↦ ⟨.of ℤ PUnit, 0, Limits.zero_comp⟩)
+
+/-- The boundaries of `matrixComplex A` in degree `0` are the image of `A`. -/
+theorem map_range_d_matrixComplex :
+    (LinearMap.range ((matrixComplex A).d 1 0).hom).map
+      (matrixComplexXZero A : (matrixComplex A).X 0 →ₗ[ℤ] Fin m → ℤ) =
+        LinearMap.range A.mulVecLin := by
+  rw [← LinearMap.range_comp, ← LinearEquiv.range_comp (matrixComplexXOne A).symm]
+  exact congrArg LinearMap.range (LinearMap.ext (matrixComplexXZero_d A))
 
 /-- If `det A ≠ 0`, the torsion subgroup of `H₀` of `matrixComplex A` has order `|det A|`. -/
 theorem natCard_torsion_homology_matrixComplex (hA : A.det ≠ 0) :
     Nat.card (AddCommGroup.torsion ((matrixComplex A).homology 0)) = A.det.natAbs := by
   have e : (matrixComplex A).homology 0 ≃ₗ[ℤ] (Fin m → ℤ) ⧸ LinearMap.range A.mulVecLin :=
-    (matrixComplex A).homologyLinearEquivQuotOfOutgoingDEqZero (i := 1) (k := 0) (by simp) (by simp)
-      rfl
+    (matrixComplex A).homologyEquivQuotOfOutgoingDEqZero (i := 1) (k := 0) (by simp) (by simp)
+      (matrixComplexXZero A) ((matrixComplex A).shape 0 0 (by simp)) (map_range_d_matrixComplex A)
   have := A.finite_quotient_range_mulVecLin_of_det_ne_zero hA
   have : Finite ((matrixComplex A).homology 0) := .of_equiv _ e.symm.toEquiv
   rw [AddCommGroup.torsion_eq_top_iff.mpr isAddTorsion_of_finite, AddSubgroup.card_top,
@@ -75,15 +79,9 @@ theorem natCard_torsion_homology_matrixComplex_le {b : ℝ} (hb : 1 ≤ b)
     (hA : ∀ k, ‖WithLp.toLp 2 fun l ↦ (A l k : ℝ)‖ ≤ b) :
     (Nat.card (AddCommGroup.torsion ((matrixComplex A).homology 0)) : ℝ) ≤ b ^ m := by
   have h := (matrixComplex A).natCard_torsion_homology_le_pow (i := 1) (j := 0) (by simp)
-    (Pi.basisFun ℤ (Fin m)) (Pi.basisFun ℤ (Fin m)) hb fun k ↦ ?_
-  · simpa using h
-  · have hcol (l : Fin m) : (Pi.basisFun ℤ (Fin m)).repr
-        (((matrixComplex A).d 1 0).hom (Pi.basisFun ℤ (Fin m) k)) l = A l k := by
-      refine (Pi.basisFun_repr _ _ _ _).trans ?_
-      rw [Pi.basisFun_apply]
-      exact congrFun (A.mulVec_single_one k) l
-    exact (congrArg (fun v : Fin m → ℝ ↦ ‖WithLp.toLp 2 v‖)
-      (funext fun l ↦ congrArg Int.cast (hcol l))).trans_le (hA k)
+    ((Pi.basisFun ℤ (Fin m)).map (matrixComplexXZero A).symm)
+    ((Pi.basisFun ℤ (Fin m)).map (matrixComplexXOne A).symm) hb fun k ↦ by simpa using hA k
+  simpa using h
 
 /-- Multiplication by `b ≥ 1` on `ℤ` attains the bound: `H₀` has order `b`, which is the norm of
 the one boundary. -/
