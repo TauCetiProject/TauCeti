@@ -122,7 +122,10 @@ theorem IsDiracResonanceFree.exists_tendsto_atTop (h : IsDiracResonanceFree q s)
   obtain ⟨c, hc, hcF⟩ := exists_tendsto_atTop_forall_notMem_resonanceTimes (s := s)
     (F := fun b ↦ cond b (diracHermiteBiehler q) (diracHermiteBiehlerDirichlet q))
     (Bool.forall_bool.2 ⟨fun C hC ↦ (h C hC).2, fun C hC ↦ (h C hC).1⟩)
-  exact ⟨c, hc, hcF.mono fun t ht z hz ↦ ⟨ht true z hz, ht false z hz⟩⟩
+  refine ⟨c, hc, ?_⟩
+  filter_upwards [hcF, eventually_gt_atTop 0] with t ht ht0 z hz
+  exact ⟨fun h0 ↦ ht true (mem_resonanceTimes.2 ⟨ht0, z, hz, h0⟩),
+    fun h0 ↦ ht false (mem_resonanceTimes.2 ⟨ht0, z, hz, h0⟩)⟩
 
 /-- For `q` locally integrable on `[0, ∞)`, the potentials `q` and `-q` have the same
 resonance-free points. -/
@@ -143,16 +146,19 @@ theorem isDiracResonanceFree_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
   · refine this (T₀ := 0) (by simp) ?_ le_rfl
     filter_upwards [hq0] with r hr h using hr ((le_of_not_ge h0).trans h)
   have hqu : IntegrableOn q (uIcc 0 T₀) := by rwa [uIcc_of_le h0]
-  refine fun C _ ↦ ⟨?_, ?_⟩
-  · refine bddAbove_resonanceTimes_of_forall_eq_zero
-      (differentiable_diracHermiteBiehler hqu).continuous.continuousAt
-      (diracHermiteBiehler_ne_zero hq h0 (by simp)) ?_ C
+  -- For `t ≥ T₀`, `F(t, ·)` is a nonvanishing multiple of `F(T₀, ·)`, which is continuous and
+  -- nonzero at `s`.
+  have key (F : ℝ → ℂ → ℂ) (hF : Continuous (F T₀)) (hs : F T₀ s ≠ 0)
+      (hexp : ∀ t, T₀ ≤ t → ∀ z, F t z = exp (-I * z * (t - T₀)) * F T₀ z) (C : ℝ) :
+      BddAbove (resonanceTimes F s fun _ ↦ C) := by
+    refine bddAbove_resonanceTimes_of_forall_eq_zero hF.continuousAt hs ?_ C
     filter_upwards [eventually_ge_atTop T₀] with t ht z hz
-    simpa [diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht] using hz
-  · refine bddAbove_resonanceTimes_of_forall_eq_zero
-      (differentiable_diracHermiteBiehlerDirichlet hqu).continuous.continuousAt
-      (diracHermiteBiehlerDirichlet_ne_zero hq h0 (by simp)) ?_ C
-    filter_upwards [eventually_ge_atTop T₀] with t ht z hz
-    simpa [diracHermiteBiehlerDirichlet_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht] using hz
+    simpa [hexp t ht z] using hz
+  exact fun C _ ↦ ⟨key _ (differentiable_diracHermiteBiehler hqu).continuous
+      (diracHermiteBiehler_ne_zero hq h0 (by simp))
+      (fun _ ht ↦ diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht) C,
+    key _ (differentiable_diracHermiteBiehlerDirichlet hqu).continuous
+      (diracHermiteBiehlerDirichlet_ne_zero hq h0 (by simp))
+      (fun _ ht ↦ diracHermiteBiehlerDirichlet_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht) C⟩
 
 end TauCeti

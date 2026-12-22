@@ -243,13 +243,12 @@ theorem bddAbove_resonanceTimes_of_forall_eq_zero {H : ℂ → ℂ} (hH : Contin
   exact hsub hz (ht z h0)
 
 /-- If, for each of finitely many families `F i`, the set `T₀(s, C)` is bounded for every constant
-`C > 0`, then there is one function `C(t) → ∞` such that, for all large `t`, no `F i t` has a zero
-in `Q(s, C(t) / t)`. -/
+`C > 0`, then there is one function `C(t) → ∞` such that no large time `t` belongs to any of the
+sets `T₀(s, C(t))`: no `F i t` has a zero in `Q(s, C(t) / t)`. -/
 theorem exists_tendsto_atTop_forall_notMem_resonanceTimes {ι : Type*} [Finite ι]
     {F : ι → ℝ → ℂ → ℂ}
     (h : ∀ i, ∀ C : ℝ, 0 < C → BddAbove (resonanceTimes (F i) s fun _ ↦ C)) :
-    ∃ c : ℝ → ℝ, Tendsto c atTop atTop ∧
-      ∀ᶠ t in atTop, ∀ i, ∀ z ∈ resonanceBox s (c t / t), F i t z ≠ 0 := by
+    ∃ c : ℝ → ℝ, Tendsto c atTop atTop ∧ ∀ᶠ t in atTop, ∀ i, t ∉ resonanceTimes (F i) s c := by
   obtain ⟨κ, hκ, hκF⟩ := exists_tendsto_atTop_of_forall_eventually
     (P := fun k n ↦ ∀ t : ℝ, (n : ℝ) ≤ t → ∀ i, ∀ z ∈ resonanceBox s (k / t), F i t z ≠ 0) <| by
     intro k
@@ -262,7 +261,8 @@ theorem exists_tendsto_atTop_forall_notMem_resonanceTimes {ι : Type*} [Finite �
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn t hnt
     exact hT t (hn.trans hnt)
   refine ⟨fun t ↦ κ ⌊t⌋₊, tendsto_natCast_atTop_atTop.comp (hκ.comp tendsto_nat_floor_atTop), ?_⟩
-  filter_upwards [tendsto_nat_floor_atTop.eventually hκF, eventually_ge_atTop 0] with t ht ht0
-  exact ht t (Nat.floor_le ht0)
+  filter_upwards [tendsto_nat_floor_atTop.eventually hκF, eventually_ge_atTop 0]
+    with t ht ht0 i ⟨_, z, hz, hF⟩
+  exact ht t (Nat.floor_le ht0) i z hz hF
 
 end TauCeti

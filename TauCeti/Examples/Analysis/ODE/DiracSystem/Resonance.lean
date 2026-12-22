@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Factor
-import TauCeti.Analysis.ODE.DiracSystem.Constant
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
@@ -137,34 +136,6 @@ theorem isDiracResonanceFree_indicator_const (c : ℂ) (T s : ℝ) :
 /-! ### Constant potentials -/
 
 variable {c : ℝ}
-
-/-- For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
-`E(t, z) = cosh κt + (c - iz) sinh κt / κ`. -/
-theorem diracHermiteBiehler_const {z κ : ℂ} (hκ : κ ≠ 0)
-    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
-    diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
-      cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
-  rw [diracHermiteBiehler_def,
-    diracFundamentalMatrix_const _ _ hκ (by simpa [← ofReal_pow] using hκ2)]
-  simp only [diracCoeff_def, ofReal_re, ofReal_im, ofReal_zero, sub_zero, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq, one_ne_zero,
-    not_false_eq_true, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul]
-  ring
-
-/-- For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
-`E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`. -/
-theorem diracHermiteBiehlerDirichlet_const {z κ : ℂ} (hκ : κ ≠ 0)
-    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
-    diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
-      -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
-  rw [diracHermiteBiehlerDirichlet_def,
-    diracFundamentalMatrix_const _ _ hκ (by simpa [← ofReal_pow] using hκ2)]
-  simp only [diracCoeff_def, ofReal_re, ofReal_im, ofReal_zero, sub_zero, Matrix.add_apply,
-    Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq, zero_ne_one,
-    not_false_eq_true, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul]
-  linear_combination -(z * (sinh (t * κ) / κ)) * I_sq
 
 /-- Let `κ` and `w` be continuous at `s` with `Re κ(s) > 0` and `κ(s) + w(s) ≠ 0`. Then
 `cosh (tκ(z)) + w(z) sinh (tκ(z)) / κ(z)` has no zeros in `Q(s, C / t)` for large `t`: at a zero,

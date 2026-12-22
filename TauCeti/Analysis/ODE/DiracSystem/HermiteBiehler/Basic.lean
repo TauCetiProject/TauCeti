@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Norm
+import TauCeti.Analysis.ODE.DiracSystem.Constant
 import TauCeti.Analysis.ODE.VariationOfConstants
 
 /-!
@@ -50,6 +51,9 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
 * For the zero potential, `E(t, z) = e^{-itz}` and `E~(t, z) = -i e^{-itz}`
   (`TauCeti.diracHermiteBiehler_zero_potential`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero_potential`).
+* For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
+  `E(t, z) = cosh κt + (c - iz) sinh κt / κ` and `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`
+  (`TauCeti.diracHermiteBiehler_const`, `TauCeti.diracHermiteBiehlerDirichlet_const`).
 
 ## References
 
@@ -321,5 +325,43 @@ theorem diracHermiteBiehlerDirichlet_zero_potential (t : ℝ) (z : ℂ) :
     simp [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_zero_potential]
   rw [h, show -I * (t * z) = -(t * z) * I by ring, ← cos_sub_sin_I]
   linear_combination (-sin (t * z)) * I_sq
+
+/-- The entries of the fundamental matrix of a real constant potential `c`, for `κ ≠ 0` with
+`κ² = c² - z²`. -/
+private theorem diracFundamentalMatrix_ofReal_const_apply {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 0 = cosh (t * κ) + sinh (t * κ) / κ * c ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 0 = sinh (t * κ) / κ * z ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 0 1 = -(sinh (t * κ) / κ * z) ∧
+      diracFundamentalMatrix (fun _ ↦ (c : ℂ)) t z 1 1 = cosh (t * κ) - sinh (t * κ) / κ * c := by
+  have hc : ((‖(c : ℂ)‖ : ℝ) : ℂ) ^ 2 = (c : ℂ) ^ 2 := by
+    rw [← ofReal_pow, norm_real, Real.norm_eq_abs, sq_abs, ofReal_pow]
+  rw [diracFundamentalMatrix_const _ _ hκ (hc ▸ hκ2)]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+  · simp only [diracCoeff_def, ofReal_re, ofReal_im, ofReal_zero, sub_zero,
+      Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_eq, Matrix.one_apply_ne, ne_eq,
+      one_ne_zero, zero_ne_one, not_false_eq_true, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul]
+    ring
+
+/-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
+`κ² = c² - z²`, `E(t, z) = cosh κt + (c - iz) sinh κt / κ`. -/
+theorem diracHermiteBiehler_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
+      cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
+  obtain ⟨h00, h10, -, -⟩ := diracFundamentalMatrix_ofReal_const_apply hκ hκ2 t
+  rw [diracHermiteBiehler_def, h00, h10]
+  ring
+
+/-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
+`κ² = c² - z²`, `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`. -/
+theorem diracHermiteBiehlerDirichlet_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+    (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
+    diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
+      -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
+  obtain ⟨-, -, h01, h11⟩ := diracFundamentalMatrix_ofReal_const_apply hκ hκ2 t
+  rw [diracHermiteBiehlerDirichlet_def, h01, h11]
+  linear_combination -(z * (sinh (t * κ) / κ)) * I_sq
 
 end TauCeti

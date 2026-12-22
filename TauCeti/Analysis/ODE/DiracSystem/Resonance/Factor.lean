@@ -71,6 +71,23 @@ theorem resonanceFactor_sq_mul_sinh (hp : 0 < p) :
     resonanceFactor p ^ 2 * Real.sinh (2 * p) = 2 := by
   rw [resonanceFactor_sq hp.le, div_mul_cancel₀ _ (Real.sinh_pos_iff.2 (by positivity)).ne']
 
+/-- The closed form `γ(p) = 2 e^{-p} / √(1 - e^{-4p})` for `p > 0`. -/
+private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :
+    resonanceFactor p = 2 * Real.exp (-p) / √(1 - Real.exp (-(4 * p))) := by
+  have h1 : 0 < 1 - Real.exp (-(4 * p)) := by
+    rw [sub_pos, Real.exp_lt_one_iff]
+    linarith
+  -- Both sides are nonnegative, so it suffices to compare their squares, which are rational
+  -- functions of `e^p`.
+  rw [← sq_eq_sq₀ (resonanceFactor_nonneg p) (by positivity), resonanceFactor_sq hp.le, div_pow,
+    Real.sq_sqrt h1.le, Real.sinh_eq]
+  have h2 : Real.exp (2 * p) = Real.exp p ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
+  have h3 : Real.exp (-(2 * p)) = (Real.exp p ^ 2)⁻¹ := by rw [Real.exp_neg, h2]
+  have h4 : Real.exp (-(4 * p)) = (Real.exp p ^ 4)⁻¹ := by
+    rw [Real.exp_neg, ← Real.exp_natCast_mul]; norm_num
+  rw [h2, h3, h4, Real.exp_neg]
+  field_simp
+
 /-- `γ(p) ~ 2 e^{-p}` as `p → ∞`. -/
 theorem isEquivalent_resonanceFactor :
     resonanceFactor ~[atTop] fun p ↦ 2 * Real.exp (-p) := by
@@ -84,16 +101,7 @@ theorem isEquivalent_resonanceFactor :
     simpa using hden.inv₀ one_ne_zero
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with p hp
-  have h1 : 0 < 1 - Real.exp (-(4 * p)) := by
-    rw [sub_pos, Real.exp_lt_one_iff]
-    linarith
-  have hsinh : Real.sinh (2 * p) = Real.exp p ^ 2 * (1 - Real.exp (-(4 * p))) / 2 := by
-    rw [Real.sinh_eq, ← Real.exp_natCast_mul, mul_one_sub, ← Real.exp_add, Nat.cast_ofNat,
-      show 2 * p + -(4 * p) = -(2 * p) by ring]
-  have h2 := (Real.sqrt_pos.2 h1).ne'
-  rw [Pi.div_apply, resonanceFactor_def, hsinh, Real.sqrt_div (by positivity),
-    Real.sqrt_mul (by positivity), Real.sqrt_sq (Real.exp_pos p).le, Real.exp_neg p,
-    div_div_eq_mul_div, Real.mul_self_sqrt zero_le_two]
+  rw [Pi.div_apply, resonanceFactor_eq_exp_div hp]
   field_simp
 
 /-- For real `a` and `p ≥ 0`, `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`. -/
