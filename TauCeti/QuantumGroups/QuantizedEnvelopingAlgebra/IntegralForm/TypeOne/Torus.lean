@@ -44,14 +44,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "v₀" => laurentParameter (FractionRing ℤ[T;T⁻¹])
 
-variable (D) in
-/-- The toral binomial `[K_(d y); c choose t]` in the parameter `v^d` lies in `U_A`. -/
-theorem toralBinomial_pow_mem_integralForm (d : ℕ) (y : Y) (c : ℤ) (t : ℕ) :
-    toralBinomial D v₀ (v₀ ^ d) (d • y) c t ∈ integralForm D K₀ :=
-  integralFormTorus_le_integralForm D
-    (toralBinomial_pow_mem_integralFormTorus D (isGenericQuantumParameter_laurentParameter K₀)
-      d y c t)
-
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M] {w : X → Submodule k M}
 
@@ -119,7 +111,8 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
 makes its denominator vanish. -/
 theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M w) {μ : X}
     {m : M} (hm : m ∈ w μ) {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (t : ℕ) :
-    ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, toralBinomial_pow_mem_integralForm D d y c t⟩ : integralForm D K₀) :
+    ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, toralBinomial_pow_mem_integralForm D
+      (isGenericQuantumParameter_laurentParameter K₀) d y c t⟩ : integralForm D K₀) :
         IntegralFormBaseChange D k) • m =
       laurentEval (R := ℤ) (laurentParameterUnit k ^ d)
         (signedLaurentQuantumBinomial (D.pairing μ y + c) t) • m := by
@@ -145,7 +138,8 @@ theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M 
     rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at h1
     rw [← h1, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]
   rw [← algebraMap_laurentEval_genericUnit_pow, ← hval,
-    ← ha' (hz' ▸ toralBinomial_pow_mem_integralForm D d y c t)]
+    ← ha' (hz' ▸ toralBinomial_pow_mem_integralForm D
+      (isGenericQuantumParameter_laurentParameter K₀) d y c t)]
   exact congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
     (Subtype.ext hz'.symm))
 

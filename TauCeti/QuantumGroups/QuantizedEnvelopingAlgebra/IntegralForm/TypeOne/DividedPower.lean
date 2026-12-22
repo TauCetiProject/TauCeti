@@ -60,7 +60,8 @@ private theorem quantumFactorial_pow_symmetrizer_ne_zero (i : ι) (n : ℕ) :
 private theorem dividedE_mul_dividedF (i : ι) (a b : ℕ) :
     specializedDividedE D k i a * specializedDividedF D k i b =
       ∑ t ∈ range (min a b + 1), specializedDividedF D k i (b - t) *
-        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D (D.symmetrizer i) (D.coroot i)
+        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D
+          (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (D.coroot i)
           (2 * t - a - b) t⟩) * specializedDividedE D k i (a - t) := by
   simp only [specializedDividedE_def, specializedDividedF_def,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← TensorProduct.tmul_sum]
@@ -73,7 +74,8 @@ private theorem dividedE_mul_dividedF (i : ι) (a b : ℕ) :
 private theorem dividedF_mul_dividedE (i : ι) (a b : ℕ) :
     specializedDividedF D k i a * specializedDividedE D k i b =
       ∑ t ∈ range (min a b + 1), specializedDividedE D k i (b - t) *
-        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D (D.symmetrizer i) (-D.coroot i)
+        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D
+          (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (-D.coroot i)
           (2 * t - a - b) t⟩) * specializedDividedF D k i (a - t) := by
   simp only [specializedDividedE_def, specializedDividedF_def,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← TensorProduct.tmul_sum]

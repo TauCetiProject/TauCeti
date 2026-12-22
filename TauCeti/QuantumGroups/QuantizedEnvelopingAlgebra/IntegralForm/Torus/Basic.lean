@@ -439,6 +439,13 @@ theorem integralFormTorus_le_integralForm : integralFormTorus D K ≤ integralFo
   Algebra.adjoin_le <| Set.union_subset (Set.range_subset_iff.mpr k_mem_integralForm)
     (Set.range_subset_iff.mpr fun p => toralBinomial_mem_integralForm p.1 p.2.1 p.2.2)
 
+/-- When `v` is not a root of unity, the toral binomial `[K_(d y); c choose m]` in the parameter
+`v^d` lies in `U_A`, for every `d ∈ ℕ`. -/
+theorem toralBinomial_pow_mem_integralForm (hv : IsGenericQuantumParameter (laurentParameter K))
+    (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c m ∈ integralForm D K :=
+  integralFormTorus_le_integralForm D (toralBinomial_pow_mem_integralFormTorus D hv d y c m)
+
 /-- `integralFormTorus D K` is the image of `integralToralSubalgebra K Y` under `K[Y] → U`,
 `e_y ↦ K_y`. -/
 theorem integralFormTorus_eq_map :
