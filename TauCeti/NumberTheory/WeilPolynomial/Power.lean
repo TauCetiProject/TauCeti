@@ -27,8 +27,8 @@ For a monic polynomial `P` over a commutative ring `R` and a natural number `r`,
 `TauCeti.weilPower hP r` is the characteristic polynomial of multiplication by `root P ^ r` on
 `AdjoinRoot P`, in the power basis `AdjoinRoot.powerBasis' hP`, and `TauCeti.weilPowerSum hP r`
 is the trace of that multiplication. Both are defined over `R` without choosing roots. When `P`
-splits over a field `K`, with roots `α₁, …, αₙ` counted with multiplicity, the Weil power is
-`∏ (X - αᵢ ^ r)` and the power sum is `∑ αᵢ ^ r` (`TauCeti.map_weilPower_of_splits`,
+splits over an integral domain `K`, with roots `α₁, …, αₙ` counted with multiplicity, the Weil
+power is `∏ (X - αᵢ ^ r)` and the power sum is `∑ αᵢ ^ r` (`TauCeti.map_weilPower_of_splits`,
 `TauCeti.weilPowerSum_eq_of_splits`).
 
 If `P` is the characteristic polynomial of the Frobenius of a curve or an abelian variety over a
@@ -226,9 +226,9 @@ theorem map_weilPowerSum {S : Type*} [CommRing S] (f : R →+* S) (hP : P.Monic)
 
 section Roots
 
-variable {K : Type*} [Field K] [Algebra R K]
+variable {K : Type*} [CommRing K] [IsDomain K] [Algebra R K]
 
-/-- If `P` splits over a field `K`, the `r`-th Weil power of `P` splits over `K` as
+/-- If `P` splits over an integral domain `K`, the `r`-th Weil power of `P` splits over `K` as
 `∏ (X - α ^ r)`, the product running over the roots `α` of `P` in `K` with multiplicity. -/
 theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     (weilPower hP r).map (algebraMap R K) = ((P.aroots K).map fun α ↦ X - C (α ^ r)).prod := by
@@ -239,35 +239,41 @@ theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Sp
     aroots_def]
   simp
 
-/-- If `P` splits over a field `K`, the roots in `K` of the `r`-th Weil power of `P` are the
-`r`-th powers of the roots of `P`, with multiplicity. -/
+/-- If `P` splits over an integral domain `K`, the roots in `K` of the `r`-th Weil
+power of `P` are the `r`-th powers of the roots of `P`, with multiplicity. -/
 theorem aroots_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).aroots K = (P.aroots K).map (· ^ r) := by
   have h := roots_multiset_prod_X_sub_C ((P.aroots K).map (· ^ r))
   rw [Multiset.map_map, Function.comp_def] at h
   rw [aroots_def, map_weilPower_of_splits hP hs, h]
 
-/-- If `P` splits over a field `K`, so does its `r`-th Weil power. -/
+/-- If `P` splits over an integral domain `K`, so does its `r`-th Weil power. -/
 theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     ((weilPower hP r).map (algebraMap R K)).Splits := by
   rw [map_weilPower_of_splits hP hs]
   exact Splits.multisetProd <| Multiset.forall_mem_map_iff.2 fun α _ ↦ Splits.X_sub_C _
 
-/-- If `P` splits over a field `K`, the set of roots in `K` of the `r`-th Weil power of `P` is the
-set of the `r`-th powers of the roots of `P`. -/
+/-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th
+Weil power of `P` is the set of the `r`-th powers of the roots of `P`. -/
 theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
   ext
   simp only [mem_rootSet', Set.mem_image, ← mem_aroots', aroots_weilPower_of_splits hP hs,
     Multiset.mem_map]
 
-/-- If `P` splits over a field `K`, the `r`-th power sum of `P` is the sum in `K` of the `r`-th
-powers of the roots of `P`, with multiplicity. -/
+/-- If `P` splits over an integral domain `K`, the `r`-th power sum of `P` is the
+sum in `K` of the `r`-th powers of the roots of `P`, with multiplicity. -/
 theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : algebraMap R K (weilPowerSum hP r) = ((P.aroots K).map (· ^ r)).sum := by
   rw [weilPowerSum_eq_trace, ← AdjoinRoot.mk_X, ← map_pow,
     AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits _ hP hs, aroots_def]
   simp
+
+end Roots
+
+section FieldRoots
+
+variable {K : Type*} [Field K] [Algebra R K]
 
 /-- **The Weil power and roots of unity.** If a field `K` contains a primitive `r`-th root of
 unity, with `0 < r`, then `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over `K`, where
@@ -313,7 +319,7 @@ theorem weilPowerSum_eq (hP : P.Monic) (r : ℕ) :
     algebraMap R K (weilPowerSum hP r) = ((P.aroots K).map (· ^ r)).sum :=
   weilPowerSum_eq_of_splits hP (IsAlgClosed.splits _) r
 
-end Roots
+end FieldRoots
 
 /-- The `r`-th Weil power of a Weil `q`-polynomial is a Weil `q ^ r`-polynomial. -/
 theorem IsWeilPolynomial.weilPower {q : ℕ} {P : ℤ[X]} (h : IsWeilPolynomial q P) (r : ℕ) :
