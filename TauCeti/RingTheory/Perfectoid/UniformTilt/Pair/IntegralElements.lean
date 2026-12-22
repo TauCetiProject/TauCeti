@@ -40,6 +40,7 @@ topologically nilpotent element.
   `TauCeti.Perfectoid.uniformTilt.canonicalReductionEquiv_symm_mk_eq_mk_iff`: the class of
   `x ∈ B♭°` corresponds to the class of `b ∈ B°` exactly when `b - x♯` is topologically nilpotent.
 * `TauCeti.Perfectoid.uniformTilt.plusSubring_le_plusSubring_iff`: `B♭⁺ ⊆ B♭⁺'` iff `B⁺ ⊆ B⁺'`.
+* `TauCeti.Perfectoid.uniformTilt.plusSubring_inj`: `B♭⁺ = B♭⁺'` iff `B⁺ = B⁺'`.
 * `TauCeti.Perfectoid.uniformTilt.map_canonicalReductionEquiv_ringOfIntegralElementsOrderIso`:
   `B⁺` and `B♭⁺` have the same image in the common canonical reduction.
 * `TauCeti.Perfectoid.uniformTilt.mem_plusSubringOrderIso_symm_iff`: the inverse bijection.
@@ -82,7 +83,7 @@ private theorem exists_isTopologicallyNilpotent_sub_coeff_zero (b : powerBounded
 
 /-- **Tilting preserves and reflects inclusions of rings of integral elements** of a perfectoid
 Tate ring: `B♭⁺ ⊆ C♭⁺` exactly when `B⁺ ⊆ C⁺`. In particular a ring of integral elements is
-determined by its integral tilt. -/
+determined by its integral tilt (`TauCeti.Perfectoid.uniformTilt.plusSubring_inj`). -/
 @[simp]
 theorem plusSubring_le_plusSubring_iff {Bplus Cplus : Subring B}
     (hB : IsRingOfIntegralElements Bplus) (hC : IsRingOfIntegralElements Cplus) :
@@ -94,6 +95,16 @@ theorem plusSubring_le_plusSubring_iff {Bplus Cplus : Subring B}
   have hxB := (hB.mem_iff_of_isTopologicallyNilpotent_sub hd).mpr hb
   exact (hC.mem_iff_of_isTopologicallyNilpotent_sub hd).mp
     (mem_plusSubring_iff_coeff_zero.mp (hle (mem_plusSubring_iff_coeff_zero.mpr hxB)))
+
+/-- **A ring of integral elements of a perfectoid Tate ring is determined by its integral tilt**:
+`B♭⁺ = C♭⁺` exactly when `B⁺ = C⁺`. -/
+@[simp]
+theorem plusSubring_inj {Bplus Cplus : Subring B}
+    (hB : IsRingOfIntegralElements Bplus) (hC : IsRingOfIntegralElements Cplus) :
+    plusSubring p hB = plusSubring p hC ↔ Bplus = Cplus := by
+  refine ⟨fun h ↦ le_antisymm ?_ ?_, fun h ↦ by subst h; rfl⟩
+  · exact (plusSubring_le_plusSubring_iff hB hC).mp h.le
+  · exact (plusSubring_le_plusSubring_iff hC hB).mp h.ge
 
 end Order
 
@@ -283,7 +294,8 @@ the tilt `B♭` is the tilt of exactly one Huber pair on `B`. -/
 theorem tilt_bijective : Function.Bijective (tilt (p := p) : Pair B → Pair (uniformTilt p B)) := by
   refine ⟨fun P Q h ↦ ?_, fun C ↦ ?_⟩
   · have h := congrArg Pair.plus h
-    exact Pair.ext (le_antisymm (tilt_plus_le_iff.mp h.le) (tilt_plus_le_iff.mp h.ge))
+    rw [tilt_plus, tilt_plus] at h
+    exact Pair.ext ((uniformTilt.plusSubring_inj _ _).mp h)
   · set Bplus := (uniformTilt.plusSubringOrderIso p).symm ⟨C.plus, C.isRingOfIntegralElements⟩
     refine ⟨⟨Bplus.val, Bplus.property⟩, Pair.ext ?_⟩
     rw [tilt_plus, ← uniformTilt.coe_plusSubringOrderIso_apply, OrderIso.apply_symm_apply]
