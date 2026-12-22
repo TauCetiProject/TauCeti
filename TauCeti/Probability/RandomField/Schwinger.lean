@@ -94,7 +94,7 @@ theorem momentFunctional_comp_perm (σ : Equiv.Perm (Fin n)) (f : Fin n → F) :
 
 variable {T P} in
 /-- The products of field values depend, up to equality in law, only on the law of the family. -/
-theorem _root_.ProbabilityTheory.IdentDistrib.prod_apply {T' : F → Ω' → ℝ} {P' : Measure Ω'}
+theorem _root_.ProbabilityTheory.IdentDistrib.prod_eval {T' : F → Ω' → ℝ} {P' : Measure Ω'}
     (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') (f : Fin n → F) :
     IdentDistrib (fun ω ↦ ∏ i, T (f i) ω) (fun ω ↦ ∏ i, T' (f i) ω) P P' :=
   h.comp (u := fun ω : F → ℝ ↦ ∏ i, ω (f i)) (by fun_prop)
@@ -105,7 +105,7 @@ theorem _root_.ProbabilityTheory.IdentDistrib.momentFunctional_eq {T' : F → Ω
     {P' : Measure Ω'}
     (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') (f : Fin n → F) :
     momentFunctional T P f = momentFunctional T' P' f :=
-  (h.prod_apply f).integral_eq
+  (h.prod_eval f).integral_eq
 
 end Moment
 
@@ -155,7 +155,7 @@ theorem of_identDistrib {T' : C_c(X, ℝ) → Ω' → ℝ} {P' : Measure Ω'}
     (hS : IsSchwingerFunction T P S)
     (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') : IsSchwingerFunction T' P' S where
   locallyIntegrable := hS.locallyIntegrable
-  integrable_prod f := (h.prod_apply f).integrable_iff.mp (hS.integrable_prod f)
+  integrable_prod f := (h.prod_eval f).integrable_iff.mp (hS.integrable_prod f)
   momentFunctional_eq f := (h.momentFunctional_eq f).symm.trans (hS.momentFunctional_eq f)
 
 /-- Changing a Schwinger function on a null set gives a Schwinger function. -/
@@ -191,10 +191,8 @@ variable [SecondCountableTopology X] [BorelSpace X]
 
 /-- **Uniqueness.** Two `n`-point Schwinger functions of the same family agree almost
 everywhere. -/
-theorem ae_eq [LocallyCompactSpace X] [T2Space X]
-    [IsFiniteMeasureOnCompacts (volume : Measure X)] (hS : IsSchwingerFunction T P S)
-    (hS' : IsSchwingerFunction T P S') :
-    S =ᵐ[volume] S' :=
+theorem ae_eq [LocallyCompactSpace X] [T2Space X] (hS : IsSchwingerFunction T P S)
+    (hS' : IsSchwingerFunction T P S') : S =ᵐ[volume] S' :=
   ae_eq_of_forall_integral_mul_prod_eq hS.locallyIntegrable hS'.locallyIntegrable fun f ↦
     (hS.momentFunctional_eq f).symm.trans (hS'.momentFunctional_eq f)
 
@@ -216,8 +214,7 @@ theorem comp_perm [SigmaFinite (volume : Measure X)]
 
 /-- **Symmetry.** Schwinger functions are symmetric almost everywhere under permutations of their
 arguments. -/
-theorem ae_eq_comp_perm [LocallyCompactSpace X] [T2Space X]
-    [IsFiniteMeasureOnCompacts (volume : Measure X)]
+theorem ae_eq_comp_perm [LocallyCompactSpace X] [T2Space X] [SigmaFinite (volume : Measure X)]
     (hS : IsSchwingerFunction T P S) (σ : Equiv.Perm (Fin n)) :
     (fun x ↦ S (x ∘ σ)) =ᵐ[volume] S :=
   (hS.comp_perm σ).ae_eq hS

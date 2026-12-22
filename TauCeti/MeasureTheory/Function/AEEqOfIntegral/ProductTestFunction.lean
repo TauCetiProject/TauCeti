@@ -5,23 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosedProd
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Topology.Algebra.Support
 
 /-!
-# Locally integrable functions of several variables are determined by products of test functions
+# Functions of several variables are determined by products of test functions
 
-A locally integrable function `S` on a finite product `∀ i, X i` of locally compact spaces is
-determined almost everywhere by its integrals against the products `x ↦ ∏ i, f i (x i)` of compactly
-supported continuous functions of one variable. For a finite power `ι → X` these are the test
-functions `f₁ ⊗ ⋯ ⊗ f_n` against which the correlation functions of a field are measured.
+Let `ν` be a measure on a finite product `∀ i, X i`, not necessarily a product measure.
+
+* If closed sets of the `X i` have bounded continuous outer approximations
+  (`HasOuterApproxClosed`), for instance if the `X i` are metrizable, a `ν`-integrable function is
+  determined almost everywhere by its integrals against the products `x ↦ ∏ i, f i (x i)` of bounded
+  continuous functions of one variable
+  (`TauCeti.ae_eq_of_forall_integral_mul_prod_boundedContinuous_eq`).
+* If the `X i` are locally compact, Hausdorff and second countable, a locally `ν`-integrable
+  function is determined almost everywhere by its integrals against products of compactly supported
+  continuous functions of one variable (`TauCeti.ae_eq_of_forall_integral_mul_prod_eq`). For a
+  finite power `ι → X` these are the test functions `f₁ ⊗ ⋯ ⊗ f_n` against which the correlation
+  functions of a field are measured.
+
+In each case the products with the test functions are integrable
+(`MeasureTheory.Integrable.mul_prod_boundedContinuous`,
+`MeasureTheory.LocallyIntegrable.integrable_mul_prod`).
 -/
 
 public section
@@ -32,31 +46,36 @@ open scoped CompactlySupported BoundedContinuousFunction
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
-  [∀ i, LocallyCompactSpace (X i)] [∀ i, SecondCountableTopology (X i)] [∀ i, T2Space (X i)]
-  [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {μ : ∀ i, Measure (X i)}
-  [∀ i, IsFiniteMeasureOnCompacts (μ i)]
+  [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {ν : Measure (∀ i, X i)}
 
-omit [∀ i, IsFiniteMeasureOnCompacts (μ i)] in
+/-! ### Products of bounded continuous functions -/
+
+section BoundedContinuous
+
+/-- The product of an integrable function on `∀ i, X i` with a product of bounded continuous
+functions of one variable is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_prod_boundedContinuous {a : (∀ i, X i) → ℝ}
+    (ha : Integrable a ν) (f : ∀ i, X i →ᵇ ℝ) :
+    Integrable (fun x ↦ a x * ∏ i, f i (x i)) ν := by
+  refine ha.mul_bdd (c := ∏ i, ‖f i‖)
+    (by fun_prop : Measurable fun x : ∀ i, X i ↦ ∏ i, f i (x i)).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  rw [norm_prod]
+  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ (f i).norm_coe_le_norm _
+
+variable [∀ i, HasOuterApproxClosed (X i)]
+
 /-- An integrable function on `∀ i, X i` whose integrals against all products of bounded continuous
 functions of one variable vanish is zero almost everywhere. -/
-private theorem ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous [∀ i, SigmaFinite (μ i)]
-    {a : (∀ i, X i) → ℝ} (ha : Integrable a (Measure.pi μ))
-    (h : ∀ f : ∀ i, X i →ᵇ ℝ, ∫ x, a x * ∏ i, f i (x i) ∂Measure.pi μ = 0) :
-    a =ᵐ[Measure.pi μ] 0 := by
-  have (i : ι) : TopologicalSpace.PseudoMetrizableSpace (X i) := inferInstance
-  set ν := Measure.pi μ
+theorem ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous_eq_zero
+    {a : (∀ i, X i) → ℝ} (ha : Integrable a ν)
+    (h : ∀ f : ∀ i, X i →ᵇ ℝ, ∫ x, a x * ∏ i, f i (x i) ∂ν = 0) :
+    a =ᵐ[ν] 0 := by
   -- The positive and negative parts of `a` are densities of finite measures that agree on
   -- products of bounded continuous functions, so they are equal.
   have := isFiniteMeasure_withDensity_ofReal ha.2
   have : IsFiniteMeasure (ν.withDensity fun x ↦ ENNReal.ofReal (-a x)) :=
     isFiniteMeasure_withDensity_ofReal ha.neg.2
-  have hint (f : ∀ i, X i →ᵇ ℝ) {b : (∀ i, X i) → ℝ} (hb : Integrable b ν) :
-      Integrable (fun x ↦ b x * ∏ i, f i (x i)) ν := by
-    refine hb.mul_bdd (c := ∏ i, ‖f i‖)
-      (by fun_prop : Continuous fun x : ∀ i, X i ↦ ∏ i, f i (x i)).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ ?_)
-    rw [norm_prod]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ (f i).norm_coe_le_norm _
   have heq : ν.withDensity (fun x ↦ ENNReal.ofReal (a x)) =
       ν.withDensity fun x ↦ ENNReal.ofReal (-a x) := by
     let e : (∀ i, X i) ≃ᵐ (∀ i, X i) × PUnit := MeasurableEquiv.prodPUnit.symm
@@ -72,36 +91,51 @@ private theorem ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous [∀ i,
         ha.neg.1.aemeasurable.ennreal_ofReal
         (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top), ← sub_eq_zero]
     simp only [ENNReal.toReal_ofReal', smul_eq_mul]
-    rw [← integral_sub (hint f ha.pos_part) (hint f ha.neg_part)]
+    rw [← integral_sub (ha.pos_part.mul_prod_boundedContinuous f)
+      (ha.neg_part.mul_prod_boundedContinuous f)]
     refine (integral_congr_ae (ae_of_all _ fun x ↦ ?_)).trans (h f)
     rw [← sub_mul, max_zero_sub_max_neg_zero_eq_self]
-  have hae := (withDensity_eq_iff_of_sigmaFinite ha.1.aemeasurable.ennreal_ofReal
-    ha.neg.1.aemeasurable.ennreal_ofReal).mp heq
+  have hae := (withDensity_eq_iff ha.1.aemeasurable.ennreal_ofReal
+    ha.neg.1.aemeasurable.ennreal_ofReal ha.lintegral_lt_top.ne).mp heq
   filter_upwards [hae] with x hx
   have h' := congrArg ENNReal.toReal hx
   simp only [ENNReal.toReal_ofReal'] at h'
   simpa [h'] using (max_zero_sub_max_neg_zero_eq_self (a x)).symm
 
-omit [∀ i, LocallyCompactSpace (X i)] [∀ i, IsFiniteMeasureOnCompacts (μ i)] in
+/-- Two integrable functions on `∀ i, X i` with the same integrals against all products of bounded
+continuous functions of one variable agree almost everywhere. -/
+theorem ae_eq_of_forall_integral_mul_prod_boundedContinuous_eq {a b : (∀ i, X i) → ℝ}
+    (ha : Integrable a ν) (hb : Integrable b ν)
+    (h : ∀ f : ∀ i, X i →ᵇ ℝ, ∫ x, a x * ∏ i, f i (x i) ∂ν = ∫ x, b x * ∏ i, f i (x i) ∂ν) :
+    a =ᵐ[ν] b := by
+  refine (ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous_eq_zero (ha.sub hb)
+    fun f ↦ ?_).mono fun x hx ↦ sub_eq_zero.mp hx
+  simp_rw [Pi.sub_apply, sub_mul]
+  rw [integral_sub (ha.mul_prod_boundedContinuous f) (hb.mul_prod_boundedContinuous f), h f,
+    sub_self]
+
+end BoundedContinuous
+
+/-! ### Products of compactly supported continuous functions -/
+
+variable [∀ i, SecondCountableTopology (X i)] [∀ i, T2Space (X i)]
+
 /-- The product of a locally integrable function on `∀ i, X i` with a product of compactly supported
 continuous functions of one variable is integrable. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.integrable_mul_prod {S : (∀ i, X i) → ℝ}
-    (hS : LocallyIntegrable S (Measure.pi μ)) (f : ∀ i, C_c(X i, ℝ)) :
-    Integrable (fun x ↦ S x * ∏ i, f i (x i)) (Measure.pi μ) := by
-  have hsupp : HasCompactSupport fun x : ∀ i, X i ↦ ∏ i, f i (x i) := by
-    refine HasCompactSupport.intro
-      (isCompact_univ_pi fun i ↦ (f i).hasCompactSupport.isCompact) fun x hx ↦ ?_
-    simp only [mem_univ_pi, not_forall] at hx
-    obtain ⟨i, hi⟩ := hx
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (image_eq_zero_of_notMem_tsupport hi)
-  exact hS.integrable_smul_right_of_hasCompactSupport (by fun_prop) hsupp
+    (hS : LocallyIntegrable S ν) (f : ∀ i, C_c(X i, ℝ)) :
+    Integrable (fun x ↦ S x * ∏ i, f i (x i)) ν :=
+  hS.integrable_smul_right_of_hasCompactSupport (by fun_prop)
+    (HasCompactSupport.fintype_prod fun i ↦ (f i).hasCompactSupport)
+
+variable [∀ i, LocallyCompactSpace (X i)]
 
 /-- A locally integrable function on `∀ i, X i` whose integrals against all products of compactly
 supported continuous functions of one variable vanish is zero almost everywhere. -/
 theorem ae_eq_zero_of_forall_integral_mul_prod_eq_zero {S : (∀ i, X i) → ℝ}
-    (hS : LocallyIntegrable S (Measure.pi μ))
-    (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂Measure.pi μ = 0) :
-    S =ᵐ[Measure.pi μ] 0 := by
+    (hS : LocallyIntegrable S ν)
+    (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂ν = 0) :
+    S =ᵐ[ν] 0 := by
   let K (i : ι) := CompactExhaustion.choice (X i)
   -- Cut `S` off by the product of functions equal to `1` on the compact sets `K i n`.
   have hg (n : ℕ) (i : ι) : ∃ g : C_c(X i, ℝ), EqOn g 1 (K i n) := by
@@ -109,8 +143,8 @@ theorem ae_eq_zero_of_forall_integral_mul_prod_eq_zero {S : (∀ i, X i) → ℝ
       ((K i).isCompact n) isOpen_univ (subset_univ _)
     exact ⟨⟨g, hgc⟩, hg1⟩
   choose g hg using hg
-  have hcut (n : ℕ) : (fun x ↦ S x * ∏ i, g n i (x i)) =ᵐ[Measure.pi μ] 0 := by
-    refine ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous
+  have hcut (n : ℕ) : (fun x ↦ S x * ∏ i, g n i (x i)) =ᵐ[ν] 0 := by
+    refine ae_eq_zero_of_forall_integral_mul_prod_boundedContinuous_eq_zero
       (hS.integrable_mul_prod (g n)) fun f ↦ ?_
     rw [← h fun i ↦ ⟨(f i).toContinuousMap * (g n i).toContinuousMap,
       (g n i).hasCompactSupport.mul_left⟩]
@@ -127,11 +161,11 @@ theorem ae_eq_zero_of_forall_integral_mul_prod_eq_zero {S : (∀ i, X i) → ℝ
 /-- Two locally integrable functions on `∀ i, X i` with the same integrals against all products of
 compactly supported continuous functions of one variable agree almost everywhere. -/
 theorem ae_eq_of_forall_integral_mul_prod_eq {S S' : (∀ i, X i) → ℝ}
-    (hS : LocallyIntegrable S (Measure.pi μ))
-    (hS' : LocallyIntegrable S' (Measure.pi μ))
-    (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂Measure.pi μ =
-      ∫ x, S' x * ∏ i, f i (x i) ∂Measure.pi μ) :
-    S =ᵐ[Measure.pi μ] S' := by
+    (hS : LocallyIntegrable S ν)
+    (hS' : LocallyIntegrable S' ν)
+    (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂ν =
+      ∫ x, S' x * ∏ i, f i (x i) ∂ν) :
+    S =ᵐ[ν] S' := by
   refine (ae_eq_zero_of_forall_integral_mul_prod_eq_zero (hS.sub hS') fun f ↦ ?_).mono
     fun x hx ↦ sub_eq_zero.mp hx
   simp_rw [Pi.sub_apply, sub_mul]

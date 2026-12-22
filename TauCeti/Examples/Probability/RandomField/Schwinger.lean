@@ -76,7 +76,8 @@ private theorem not_hasOffDiagonalDecay {S : (Fin 2 → EuclideanSpace ℝ (Fin 
   rw [hS x hx.1] at this
   norm_num at this
 
-/-- In positive dimension there are pairs of points `(x, 2 x)` with `x` of any prescribed norm. -/
+/-- In positive dimension, for every `r` there is a pair of points `(x, 2 x)` with `‖x‖ > r`, whose
+distance is `‖x‖`. -/
 private theorem exists_dist_eq_norm (r : ℝ) :
     ∃ x : Fin 2 → EuclideanSpace ℝ (Fin (d + 1)), r < dist (x 0) (x 1) ∧
       dist (x 0) (x 1) = ‖x 0‖ := by
