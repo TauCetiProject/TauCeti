@@ -14,13 +14,14 @@ import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
-# The monoid `Σ₀(I)` of `2 × 2` matrices with lower left entry in `I`
+# The monoids `Σ₀(I)` and `Σ₁(I)` of `2 × 2` matrices with lower left entry in `I`
 
-Let `O` be a commutative ring and `I` an ideal of `O` inside its Jacobson radical (for instance
-the integers `𝒪_v` of a local field and a power `𝔭_vᵗ` of its maximal ideal). The matrices
-`!![a, b; c, d]` over `O` with `c ∈ I` and `d` a unit form a monoid `Σ₀(I)`: in a product, the new
-lower right entry `c b' + d d'` is a unit because `c b'` lies in the Jacobson radical. Over `ℤ_p`
-with `I = pᵗ ℤ_p`, its matrices of nonzero determinant form Jacobs's monoid `Σ_t`.
+Let `O` be a commutative ring and `I` an ideal of `O`. For `Σ₀(I)` we assume that `I` lies inside
+the Jacobson radical (for instance the integers `𝒪_v` of a local field and a power `𝔭_vᵗ` of its
+maximal ideal); `Σ₁(I)` needs no such hypothesis. The matrices `!![a, b; c, d]` over `O` with
+`c ∈ I` and `d` a unit form a monoid `Σ₀(I)`: in a product, the new lower right entry
+`c b' + d d'` is a unit because `c b'` lies in the Jacobson radical. Over `ℤ_p` with
+`I = pᵗ ℤ_p`, its matrices of nonzero determinant form Jacobs's monoid `Σ_t`.
 
 Since `c ∈ I`, the lower right entry of `γ δ` is `d d'` modulo `I`, so `γ ↦ d mod I` is a monoid
 homomorphism `Σ₀(I) →* (O ⧸ I)ˣ` (`TauCeti.Matrix.sigma0LowerRightChar`). Its kernel is the

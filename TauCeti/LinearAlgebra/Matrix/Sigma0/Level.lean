@@ -25,11 +25,14 @@ unit plus an element of the Jacobson radical, hence a unit. Without the Jacobson
 fails: over `ℤ` with `I = 2ℤ`, the matrix `!![1, 1; 2, 3]` has determinant `1` and lies in
 `K₀(2)`, but its lower right entry `3` is not a unit of `ℤ`.
 
-For an `R`-algebra `K` and `ϖ ∈ R` mapping to a unit `π` of `K`, the representatives
-`x_c = !![π, 0; c, 1]` of the right cosets of the double coset of `diag(π, 1)` at the levels
-`K₀(ρ)` and `K₁(ρ)` (`TauCeti.lowerTriRep`) are the images of the integral matrices
+For an `R`-algebra `K` and `ϖ ∈ R` mapping to a unit `π` of `K`, the matrices
+`x_c = !![π, 0; c, 1]` (`TauCeti.lowerTriRep`) are the images of the integral matrices
 `!![ϖ, 0; c, 1]`. For `c ∈ I` these lie in `Σ₁(I)`, and so in `Σ₀(I)` when `I` lies in the
-Jacobson radical.
+Jacobson radical. When `ϖ ∣ ρ` and `c = ρ α` with `α` running over representatives of the
+residues modulo `ϖ`, the `x_c` are representatives of the right cosets of the double coset of
+`diag(π, 1)` at the levels `K₀(ρ)` and `K₁(ρ)`, see
+`TauCeti.GL2K0.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep` and
+`TauCeti.GL2K1.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep`.
 
 ## Main results
 
@@ -101,10 +104,11 @@ theorem GL2K0.lowerRight_eq_sigma0LowerRightChar (hI : I ≤ Ring.jacobson O) (g
 
 variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] {ϖ : R} {π : Kˣ}
 
-/-- For `c ∈ I`, the representative `x_c = !![π, 0; c, 1]` is the image of an element of `Σ₁(I)`,
-so also of `Σ₀(I)` when `I` lies in the Jacobson radical. With `c = ρ α` and `ρ ∈ I`, these are the
-representatives of the right cosets of the double coset of `diag(π, 1)` at the levels `K₀(ρ)` and
-`K₁(ρ)`. -/
+/-- For `c ∈ I`, the matrix `x_c = !![π, 0; c, 1]` is the image of an element of `Σ₁(I)`,
+so also of `Σ₀(I)` when `I` lies in the Jacobson radical. For `ϖ ∣ ρ` and `c = ρ α` with `α`
+running over representatives of the residues modulo `ϖ`, these `x_c` are the coset
+representatives of `TauCeti.GL2K0.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep` and
+`TauCeti.GL2K1.doubleCoset_diagGL_eq_iUnion_rightCoset_lowerTriRep`. -/
 theorem coe_lowerTriRep_mem_map_sigma1Submonoid {I : Ideal R} (hπ : algebraMap R K ϖ = π) {c : R}
     (hc : c ∈ I) :
     (lowerTriRep π c : Matrix (Fin 2) (Fin 2) K) ∈
