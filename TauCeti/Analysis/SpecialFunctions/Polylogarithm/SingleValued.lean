@@ -49,11 +49,11 @@ from the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd weights do 
 identically on the real axis: `L₃(-1) = -3 ζ(3) / 4`.
 
 The functional equations of `Lₙ` under conjugation, inversion and the `m`-th power map hold at
-every point of `ℂ`. Conjugation acts on `Lₙ` by the sign `(-1)^{n - 1}`: off the cut the
-Bernoulli sum commutes with conjugation, and on the cut the even weights vanish. Inversion
-`z ↦ 1/z` acts by the same sign. Off `[0, 1]`, insert Bernoulli inversion of each `Li_{n - k}`
-into the sum, using `log |1/z| = -log |z|`; the Bernoulli-polynomial defect that remains has
-vanishing parity projection
+every point of `ℂ`, in every weight `n ≠ 1` (conjugation in every weight). Conjugation acts on
+`Lₙ` by the sign `(-1)^{n - 1}`: off the cut the Bernoulli sum commutes with conjugation, and on
+the cut the even weights vanish. Inversion `z ↦ 1/z` acts by the same sign. Off `[0, 1]`,
+insert Bernoulli inversion of each `Li_{n - k}` into the sum, using `log |1/z| = -log |z|`; the
+Bernoulli-polynomial defect that remains has vanishing parity projection
 (`TauCeti.Polylog.ite_odd_re_im_sum_bernoulliCoeff_mul_aeval_bernoulli_eq_zero`). The interval
 `(0, 1)` follows by exchanging `z` and `1/z`, and the point `1` from the endpoint values.
 Distribution `Lₙ(z^m) = m^{n - 1} ∑_j Lₙ(ζ^j z)` follows termwise from distribution of the
@@ -87,7 +87,8 @@ zero the sum is empty.
   `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)` for odd `n ≥ 2`, so `L₃(-1) = -3 ζ(3) / 4`.
 * `TauCeti.Polylog.singleValued_two_eq_blochWigner`: `L₂ = D`.
 * `TauCeti.Polylog.singleValued_conj`: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z`.
-* `TauCeti.Polylog.singleValued_inv`: `Lₙ(z) + (-1)^n Lₙ(1/z) = 0` for every `z` and `n ≠ 1`, and
+* `TauCeti.Polylog.singleValued_inv`: `Lₙ(z) + (-1)^n Lₙ(1/z) = 0` for every `z` and `n ≠ 1`, in
+  rewriting form `TauCeti.Polylog.singleValued_inv_eq`: `Lₙ(1/z) = (-1)^{n - 1} Lₙ(z)`, and
   `TauCeti.Polylog.singleValued_inv_conj`: `Lₙ(1 / conj z) = Lₙ(z)`.
 * `TauCeti.Polylog.singleValued_distribution_of_isPrimitiveRoot`,
   `TauCeti.Polylog.singleValued_distribution`: `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)` for
@@ -280,12 +281,12 @@ private theorem singleValued_eq_bernoulliSum (n : ℕ) (z : ℂ) :
     singleValued n z = if Odd n then (bernoulliSum n z).re else (bernoulliSum n z).im :=
   (rfl)
 
-/-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ`, including the
-cut `(1, ∞)`. Off the cut the Bernoulli sum commutes with conjugation; on the cut `conj z = z`, and
-even weights vanish there. -/
+/-- **Conjugation parity**: `Lₙ(conj z) = (-1)^{n - 1} Lₙ(z)` for every `z ∈ ℂ` and every weight
+`n`, including the cut `(1, ∞)`. -/
 @[simp]
 theorem singleValued_conj (n : ℕ) (z : ℂ) :
     singleValued n (conj z) = (-1) ^ (n - 1) * singleValued n z := by
+  -- Off the cut the Bernoulli sum commutes with conjugation.
   by_cases hz : z.im ≠ 0 ∨ z.re ≤ 1
   · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
       simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
@@ -296,6 +297,7 @@ theorem singleValued_conj (n : ℕ) (z : ℂ) :
     rcases Nat.even_or_odd n with hn | hn
     · simp [hn.add_one, hn.neg_one_pow]
     · simp [Nat.not_odd_iff_even.mpr hn.add_one, hn.neg_one_pow]
+  -- On the cut `conj z = z`, and even weights vanish there.
   · simp only [not_or, not_not, not_le] at hz
     rw [Complex.conj_eq_iff_im.mpr hz.1]
     rcases Nat.even_or_odd n with hn | hn
@@ -330,7 +332,7 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   have hv := ite_odd_re_im_sum_bernoulliCoeff_mul_aeval_bernoulli_eq_zero hn L
   dsimp only at hv
   rw [← key] at hv
-  have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by push_cast; rfl
+  have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
   rw [singleValued_eq_bernoulliSum, singleValued_eq_bernoulliSum]
   rw [hreal] at hv
   split_ifs at hv ⊢
@@ -338,14 +340,14 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   · rwa [Complex.add_im, Complex.im_ofReal_mul] at hv
 
 /-- **Inversion**: in every weight `n ≠ 1` and for every `z ∈ ℂ`, `Lₙ(z) + (-1)^n Lₙ(1/z) = 0`,
-so `L₂(1/z) = -L₂(z)` and `L₃(1/z) = L₃(z)`. Off `[0, 1]` this is Bernoulli inversion of the
-principal polylogarithms, whose Bernoulli-polynomial defect has vanishing parity projection; on
-`(0, 1)` it follows by exchanging `z` and `1/z`, and at `1` from the endpoint values. At `0` it
-holds with `0⁻¹ = 0`. In weight one it fails: `L₁(z) - L₁(1/z) = -log |z|` for `z ≠ 0`. -/
+so `L₂(1/z) = -L₂(z)` and `L₃(1/z) = L₃(z)`. At `0` it holds with `0⁻¹ = 0`. In weight one it
+fails: `L₁(z) - L₁(1/z) = -log |z|` for `z ≠ 0`. -/
 theorem singleValued_inv {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
     singleValued n z + (-1) ^ n * singleValued n z⁻¹ = 0 := by
   obtain rfl | hn : n = 0 ∨ 2 ≤ n := by omega
   · simp [singleValued_def]
+  -- Off `[0, 1]` this is Bernoulli inversion; on `(0, 1)` exchange `z` and `1/z`; at `0` and `1`
+  -- use the endpoint values.
   by_cases hz : z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ 1
   swap
   · exact singleValued_add_neg_one_pow_mul_inv_of_not_mem hn hz
@@ -367,27 +369,30 @@ theorem singleValued_inv {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
   have h2 : ((-1 : ℝ) ^ n) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
   linear_combination (-1 : ℝ) ^ n * h - singleValued n z * h2
 
-/-- **Reflection in the unit circle**: in every weight `n ≠ 1` and for every `z ∈ ℂ`,
-`Lₙ(1 / conj z) = Lₙ(z)`, since conjugation and inversion both act by the sign `(-1)^{n - 1}`. -/
+/-- **Inversion** in rewriting form: in every weight `n ≠ 1` and for every `z ∈ ℂ`,
+`Lₙ(1/z) = (-1)^{n - 1} Lₙ(z)`, the same sign as under conjugation. -/
 @[simp]
-theorem singleValued_inv_conj {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
-    singleValued n (conj z)⁻¹ = singleValued n z := by
+theorem singleValued_inv_eq {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
+    singleValued n z⁻¹ = (-1) ^ (n - 1) * singleValued n z := by
   obtain rfl | hn0 := eq_or_ne n 0
   · simp [singleValued_def]
-  have h := singleValued_inv hn (conj z)
-  rw [singleValued_conj] at h
+  have h := singleValued_inv hn z
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   have h2 : ((-1 : ℝ) ^ m) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
-  rw [Nat.add_sub_cancel, pow_succ] at h
-  linear_combination -(-1 : ℝ) ^ m * h + (singleValued (m + 1) z -
-    singleValued (m + 1) (conj z)⁻¹) * h2
+  rw [pow_succ] at h
+  rw [Nat.add_sub_cancel]
+  linear_combination -(-1 : ℝ) ^ m * h - singleValued (m + 1) z⁻¹ * h2
+
+/-- **Reflection in the unit circle**: in every weight `n ≠ 1` and for every `z ∈ ℂ`,
+`Lₙ(1 / conj z) = Lₙ(z)`, since conjugation and inversion both act by the sign `(-1)^{n - 1}`. -/
+theorem singleValued_inv_conj {n : ℕ} (hn : n ≠ 1) (z : ℂ) :
+    singleValued n (conj z)⁻¹ = singleValued n z := by
+  rw [singleValued_inv_eq hn, singleValued_conj, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
+    one_pow, one_mul]
 
 /-- **Distribution** over the powers of a primitive `m`-th root of unity: in every weight `n ≠ 1`,
-for `m ≠ 0` and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)`. Since
-`log |z^m| = m log |z|`, the `k`-th term of the Bernoulli sum gains the factor
-`m^k m^{n - k - 1} = m^{n - 1}` from the distribution of `Li_{n - k}`, which holds with the lower
-boundary values on the cut. At an `m`-th root of unity only the term `k = 0` survives, and `Liₙ`
-with `n ≥ 2` is finite at `1`. In weight one it fails at `z = 1`, `m = 2`. -/
+for `m ≠ 0` and every `z ∈ ℂ`, `Lₙ(z^m) = m^{n - 1} ∑_{j < m} Lₙ(ζ^j z)`. In weight one it fails
+at `z = 1`, `m = 2`. -/
 theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m : ℕ} {ζ : ℂ}
     (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) (z : ℂ) :
     singleValued n (z ^ m) = (m : ℝ) ^ (n - 1) * ∑ j ∈ range m, singleValued n (ζ ^ j * z) := by
@@ -396,6 +401,9 @@ theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m
   have hnorm (j : ℕ) : ‖ζ ^ j * z‖ = ‖z‖ := by
     rw [norm_mul, norm_pow, hζ.norm'_eq_one hm, one_pow, one_mul]
   have hlog : Real.log ‖z ^ m‖ = m * Real.log ‖z‖ := by rw [norm_pow, Real.log_pow]
+  -- Since `log |z^m| = m log |z|`, the `k`-th term of the Bernoulli sum gains the factor
+  -- `m^k m^{n - k - 1} = m^{n - 1}` from the distribution of `Li_{n - k}`. At an `m`-th root of
+  -- unity only the term `k = 0` survives, and `Liₙ` with `n ≥ 2` is finite at `1`.
   have key : bernoulliSum n (z ^ m) =
       (((m : ℝ) ^ (n - 1) : ℝ) : ℂ) * ∑ j ∈ range m, bernoulliSum n (ζ ^ j * z) := by
     simp only [bernoulliSum, hnorm, hlog]
@@ -405,8 +413,7 @@ theorem singleValued_distribution_of_isPrimitiveRoot {n : ℕ} (hn : n ≠ 1) {m
     have hpow : (m : ℂ) ^ ((n : ℤ) - k - 1) * (m : ℂ) ^ k = (((m : ℝ) ^ (n - 1) : ℝ) : ℂ) := by
       rw [show (n : ℤ) - k - 1 = ((n - k - 1 : ℕ) : ℤ) by omega, zpow_natCast, ← pow_add,
         show n - k - 1 + k = n - 1 by omega]
-      push_cast
-      rfl
+      norm_num
     have hd : (Real.log ‖z‖ : ℂ) ^ k = 0 ∨ polylog ((n : ℤ) - k) (z ^ m) =
         (m : ℂ) ^ ((n : ℤ) - k - 1) * ∑ j ∈ range m, polylog ((n : ℤ) - k) (ζ ^ j * z) := by
       rcases Nat.eq_zero_or_pos k with rfl | hk0

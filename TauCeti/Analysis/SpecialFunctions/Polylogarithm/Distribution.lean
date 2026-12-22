@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.RootsOfUnity.SlitPlane
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.SlitPlane.Rotation
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Nonpositive
@@ -41,11 +42,12 @@ of the weight-`(n + 1)` relation are holomorphic on `Ω_m`, their Euler derivati
 the two sides of the weight-`n` relation (`mul_deriv_polylog_comp_const_mul_pow`), and both vanish
 at `0`; since `Ω_m` is star-shaped about `0`, hence connected, the two sides agree.
 
-The relation then extends to the boundary rays, with Mathlib's total values: for `z ^ m ≠ 1` in
-every weight, and for every `z` when `n ≥ 2`. Where `z ^ m` or a rotate `ζ ^ j * z` lies on the
-cut `(1, ∞)`, its total value is the limit from the lower half-plane, and clockwise rotation
-`z ↦ exp (-t I) * z` (`t → 0+`) carries each such point into the lower half-plane while it
-moves `z` into `Ω_m` and the other rotates continuously
+The relation then extends to the boundary rays, with the total values of
+`TauCeti.Polylog.polylog` on the cut: for `z ^ m ≠ 1` in every weight, and for every `z` when
+`n ≥ 2`. Where `z ^ m` or a rotate `ζ ^ j * z` lies on the cut `(1, ∞)`, its total value is the
+limit from the lower half-plane, and clockwise rotation `z ↦ exp (-t I) * z` (`t → 0+`) carries
+each such point into the lower half-plane while it moves `z` into `Ω_m`
+(`Complex.eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane`) and the other rotates continuously
 (`TauCeti.Polylog.tendsto_polylog_exp_neg_mul_I_mul_nhdsGT_zero`).
 
 ## Main declarations
@@ -54,15 +56,13 @@ moves `z` into `Ω_m` and the other rotates continuously
   `n ≤ 0` over powers of any primitive `m`-th root of unity on `{z | z ^ m ≠ 1}`.
 * `TauCeti.Polylog.polylog_distribution_of_nonpos`: distribution in weight `n ≤ 0` with the
   standard roots `exp (2 * π * I * j / m)` on `{z | z ^ m ≠ 1}`.
-* `TauCeti.Polylog.polylog_sq_of_nonpos`: duplication (`m = 2`) in weight `n ≤ 0` on
-  `{z | z ^ 2 ≠ 1}`.
 * `TauCeti.Polylog.polylog_distribution_of_isPrimitiveRoot`: distribution in every integer weight
   over powers of any primitive `m`-th root of unity, for every `z` with `z ^ m ≠ 1` (every `z`
   when `n ≥ 2`), boundary rays included.
 * `TauCeti.Polylog.polylog_distribution`: distribution in every integer weight with the standard
   roots `exp (2 * π * I * j / m)`, wherever every `exp (2 * π * I * j / m) * z` avoids `[1, ∞)`.
-* `TauCeti.Polylog.polylog_sq`: duplication in every integer weight on
-  `{z | 1 - z ^ 2 ∈ Complex.slitPlane}`.
+* `TauCeti.Polylog.polylog_sq`: duplication (`m = 2`) in every integer weight, for every `z`
+  with `z ^ 2 ≠ 1` (every `z` when `n ≥ 2`).
 
 ## References
 
@@ -166,13 +166,6 @@ theorem polylog_distribution_of_nonpos (n : ℤ) (hn : n ≤ 0) (m : ℕ) {z : �
   rw [sum_polylog_exp_mul,
     polylog_distribution_of_nonpos_of_isPrimitiveRoot hn (Complex.isPrimitiveRoot_exp m hm) hz]
 
-/-- Duplication (`m = 2`) for nonpositive-weight polylogarithms away from `z = ±1`. -/
-theorem polylog_sq_of_nonpos {n : ℤ} (hn : n ≤ 0) {z : ℂ} (hz : z ^ 2 ≠ 1) :
-    polylog n (z ^ 2) = (2 : ℂ) ^ (n - 1) * (polylog n z + polylog n (-z)) := by
-  have hζ : IsPrimitiveRoot (-1 : ℂ) 2 :=
-    IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℂ) ≠ 0)
-  simpa [Finset.sum_range_succ] using polylog_distribution_of_nonpos_of_isPrimitiveRoot hn hζ hz
-
 /-- One step of the induction on the weight: if the distribution relation holds in weight `n`
 throughout `{w | 1 - w ^ m ∈ Complex.slitPlane}`, it holds there in weight `n + 1`. Both sides are
 holomorphic on this connected domain, vanish at `0`, and have Euler derivatives equal to `m` times
@@ -254,33 +247,12 @@ private theorem polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane (n : �
     rw [Nat.cast_succ]
     exact polylog_distribution_add_one hζ hm (fun w hw ↦ ih hw) hz
 
-/-- Clockwise rotation moves every point eventually into the domain `1 - w ∈ slitPlane`: off the
-cut `[1, ∞)` by openness, and from the cut into the lower half-plane. -/
-private theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
-    ∀ᶠ t : ℝ in 𝓝[>] 0, 1 - Complex.exp (-(t * Complex.I)) * w ∈ Complex.slitPlane := by
-  by_cases hw : 1 - w ∈ Complex.slitPlane
-  · have hcont : Continuous fun t : ℝ ↦ 1 - Complex.exp (-(t * Complex.I)) * w := by fun_prop
-    exact nhdsWithin_le_nhds <| hcont.continuousAt.preimage_mem_nhds
-      (Complex.isOpen_slitPlane.mem_nhds (by simpa using hw))
-  have hw' : w.im = 0 ∧ 1 ≤ w.re := by
-    simp only [Complex.mem_slitPlane_iff, Complex.sub_re, Complex.one_re, Complex.sub_im,
-      Complex.one_im, not_or, not_lt, not_not] at hw
-    exact ⟨by linarith [hw.2], by linarith [hw.1]⟩
-  filter_upwards [Ioo_mem_nhdsGT Real.pi_pos] with t ht
-  have hsin := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
-  refine Complex.mem_slitPlane_iff.mpr (Or.inr ?_)
-  have him : (1 - Complex.exp (-(t * Complex.I)) * w).im = Real.sin t * w.re := by
-    simp [Complex.mul_im, Complex.exp_re, Complex.exp_im, hw'.1]
-  rw [him]
-  nlinarith [hw'.2]
-
 /-- **Distribution in every integer weight**, including the boundary rays. For every integer
 weight `n`, every primitive `m`-th root of unity `ζ` with `m ≠ 0`, and every `z` with
 `z ^ m ≠ 1` (or every `z` when `2 ≤ n`),
 `Liₙ(z ^ m) = m ^ (n - 1) * ∑ j < m, Liₙ(ζ ^ j * z)`.
-Where `z ^ m` or a rotate `ζ ^ j * z` lies on the cut `[1, ∞)`, its total value is the lower
-boundary value, and the identity is the limit of the identity on `Ω_m` under clockwise rotation
-`z ↦ exp (-t I) * z`, `t → 0+`. -/
+Where `z ^ m` or a rotate `ζ ^ j * z` lies on the cut `(1, ∞)`, its value is the total value of
+`TauCeti.Polylog.polylog`, the lower boundary value. -/
 theorem polylog_distribution_of_isPrimitiveRoot (n : ℤ) {m : ℕ} {ζ z : ℂ}
     (hζ : IsPrimitiveRoot ζ m) (hm : m ≠ 0) (hz : z ^ m ≠ 1 ∨ 2 ≤ n) :
     polylog n (z ^ m) = (m : ℂ) ^ (n - 1) * ∑ j ∈ Finset.range m, polylog n (ζ ^ j * z) := by
@@ -289,26 +261,24 @@ theorem polylog_distribution_of_isPrimitiveRoot (n : ℤ) {m : ℕ} {ζ z : ℂ}
     rw [mul_pow, ← Complex.exp_natCast_mul]
     push_cast
     ring_nf
-  have hmt : Tendsto (fun t : ℝ ↦ m * t) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-    · have hcont : Continuous fun t : ℝ ↦ m * t := by fun_prop
-      exact tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hcont.tendsto 0)
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      exact mul_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm)) ht
+  have hmt : Tendsto (fun t : ℝ ↦ m * t) (𝓝[>] 0) (𝓝[>] 0) := tendsto_iff_comap.mpr
+    (comap_mulLeft_nhdsGT_zero (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm) : (0 : ℝ) < m)).ge
   have hL : Tendsto (fun t : ℝ ↦ polylog n ((Complex.exp (-(t * Complex.I)) * z) ^ m)) (𝓝[>] 0)
       (𝓝 (polylog n (z ^ m))) := by
     simp only [hpow]
     exact (tendsto_polylog_exp_neg_mul_I_mul_nhdsGT_zero n hz).comp hmt
-  have hrot (j : ℕ) : ζ ^ j * z ≠ 1 ∨ 2 ≤ n := hz.imp_left fun h h1 ↦ h <| by
-    rw [← one_pow m, ← h1, mul_pow, ← pow_mul, mul_comm j m, pow_mul, hζ.pow_eq_one, one_pow,
-      one_mul]
+  have hrot (j : ℕ) : ζ ^ j * z ≠ 1 ∨ 2 ≤ n := hz.imp_left fun h ↦
+    sub_ne_zero.mp <| TauCeti.mul_sub_one_ne_zero_of_pow_eq_one
+      (by simp [pow_right_comm ζ j m, hζ.pow_eq_one] : (ζ ^ j) ^ m = 1) h
   have hR : Tendsto (fun t : ℝ ↦ (m : ℂ) ^ (n - 1) *
       ∑ j ∈ Finset.range m, polylog n (ζ ^ j * (Complex.exp (-(t * Complex.I)) * z))) (𝓝[>] 0)
       (𝓝 ((m : ℂ) ^ (n - 1) * ∑ j ∈ Finset.range m, polylog n (ζ ^ j * z))) := by
     refine (tendsto_finsetSum _ fun j _ ↦ ?_).const_mul _
     simpa only [mul_left_comm] using tendsto_polylog_exp_neg_mul_I_mul_nhdsGT_zero n (hrot j)
+  -- On `Ω_m`, which clockwise rotation eventually enters, both sides agree.
   refine tendsto_nhds_unique_of_eventuallyEq hL hR ?_
-  filter_upwards [hmt.eventually (eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (z ^ m))]
+  filter_upwards
+    [hmt.eventually (Complex.eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (z ^ m))]
     with t ht
   rw [← hpow] at ht
   exact polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n hζ ht
@@ -324,15 +294,14 @@ theorem polylog_distribution (n : ℤ) (m : ℕ) (hm : 0 < m) {z : ℂ}
   rw [sum_polylog_exp_mul, polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n
     (Complex.isPrimitiveRoot_exp m hm.ne') (Complex.one_sub_pow_mem_slitPlane_of_forall_exp hm hz)]
 
-/-- **Duplication in every integer weight.** For every `z` with `1 - z ^ 2 ∈ Complex.slitPlane`
-(that is, `z` off the two rays `(-∞, -1]` and `[1, ∞)`),
-`Liₙ(z ^ 2) = 2 ^ (n - 1) * (Liₙ(z) + Liₙ(-z))`. -/
-theorem polylog_sq (n : ℤ) {z : ℂ} (hz : 1 - z ^ 2 ∈ Complex.slitPlane) :
+/-- **Duplication in every integer weight.** For every `z` with `z ^ 2 ≠ 1` (or every `z` when
+`2 ≤ n`), `Liₙ(z ^ 2) = 2 ^ (n - 1) * (Liₙ(z) + Liₙ(-z))`, with the total values of
+`TauCeti.Polylog.polylog` on the cut `(1, ∞)`. -/
+theorem polylog_sq (n : ℤ) {z : ℂ} (hz : z ^ 2 ≠ 1 ∨ 2 ≤ n) :
     polylog n (z ^ 2) = (2 : ℂ) ^ (n - 1) * (polylog n z + polylog n (-z)) := by
   have hζ : IsPrimitiveRoot (-1 : ℂ) 2 :=
     IsPrimitiveRoot.neg_one_iff.2 (by norm_num : (2 : ℂ) ≠ 0)
-  simpa [Finset.sum_range_succ] using
-    polylog_distribution_of_isPrimitiveRoot_of_mem_slitPlane n hζ hz
+  simpa [Finset.sum_range_succ] using polylog_distribution_of_isPrimitiveRoot n hζ two_ne_zero hz
 
 -- At `m = 1`, the distribution right-hand side reduces immediately to `polylog n z`.
 example (n : ℤ) (z : ℂ) :
@@ -344,13 +313,13 @@ example (n : ℤ) (z : ℂ) :
 -- In weight zero with `m = 2`, the duplication prefactor is `1 / 2`, not `2`.
 example {z : ℂ} (hz : z ^ 2 ≠ 1) :
     polylog 0 (z ^ 2) = (1 / 2 : ℂ) * (polylog 0 z + polylog 0 (-z)) := by
-  simpa [one_div] using polylog_sq_of_nonpos (n := 0) le_rfl hz
+  simpa [one_div] using polylog_sq 0 (Or.inl hz)
 
 -- On the unit circle at `z = I`, `I ^ 2 = -1 ≠ 1` and weight `-1` duplication gives `-1 / 4`.
 example : (2 : ℂ) ^ ((-1 : ℤ) - 1) * (polylog (-1) Complex.I + polylog (-1) (-Complex.I)) =
     -(1 / 4 : ℂ) := by
   have hI : Complex.I ^ 2 ≠ (1 : ℂ) := by norm_num [Complex.I_sq]
-  rw [← polylog_sq_of_nonpos (by omega) hI, Complex.I_sq]
+  rw [← polylog_sq (-1) (Or.inl hI), Complex.I_sq]
   norm_num
 
 -- At the excluded pole `z = 1`, totalised division does not satisfy weight-zero duplication.
@@ -360,14 +329,13 @@ example : polylog 0 ((1 : ℂ) ^ 2) ≠
 
 -- Weight two, `m = 2`, `z = 1 / 2`: `Li₂(1 / 4) = 2 * (Li₂(1 / 2) + Li₂(-1 / 2))`.
 example : polylog 2 (1 / 4) = 2 * (polylog 2 (1 / 2) + polylog 2 (-(1 / 2))) := by
-  have h := polylog_sq 2 (z := 1 / 2) (by norm_num [Complex.mem_slitPlane_iff])
+  have h := polylog_sq 2 (z := 1 / 2) (Or.inr le_rfl)
   norm_num at h
   simpa using h
 
--- At `z = I` on the unit circle, `1 - I ^ 2 = 2` is off the cut, so
--- `Li₂(-1) = 2 * (Li₂(I) + Li₂(-I))`.
+-- At `z = I` on the unit circle, `Li₂(-1) = 2 * (Li₂(I) + Li₂(-I))`.
 example : polylog 2 (-1) = 2 * (polylog 2 Complex.I + polylog 2 (-Complex.I)) := by
-  have h := polylog_sq 2 (z := Complex.I) (by norm_num [Complex.I_sq, Complex.mem_slitPlane_iff])
+  have h := polylog_sq 2 (z := Complex.I) (Or.inr le_rfl)
   norm_num [Complex.I_sq] at h
   exact h
 
