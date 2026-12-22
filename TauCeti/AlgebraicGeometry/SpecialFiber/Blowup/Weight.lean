@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Point.CodimensionOne
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Weight
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
-import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 
 /-!
