@@ -22,6 +22,9 @@ derivations and powers in the associative algebra `Module.End R A`.
 * `Derivation.toLinearMapLieHom`: the inclusion of derivations into linear endomorphisms, as a
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
+* `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.smul`: scaling a compatible derivation pair `P : Derivation.couple k R S`
+  by `r : R` to `(algebraMap R S r • P.val.1, r • P.val.2)`.
 -/
 
 public section
@@ -30,7 +33,11 @@ namespace Derivation
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+section
+
+variable (R A)
 
 /-- The inclusion of derivations into `R`-linear endomorphisms, as a morphism of Lie algebras for
 the commutator bracket of `Module.End R A`. -/
@@ -40,7 +47,7 @@ def toLinearMapLieHom : Derivation R A A →ₗ⁅R⁆ Module.End R A where
   map_smul' _ _ := rfl
   map_lie' := commutator_coe_linear_map
 
-variable {R A}
+end
 
 /-- `toLinearMapLieHom` sends a derivation to its underlying endomorphism. -/
 @[simp]
@@ -51,5 +58,40 @@ theorem toLinearMapLieHom_apply (D : Derivation R A A) :
 /-- A derivation is determined by its underlying endomorphism. -/
 theorem toLinearMapLieHom_injective : Function.Injective (toLinearMapLieHom R A) :=
   fun _ _ h ↦ ext fun a ↦ by simpa using LinearMap.congr_fun h a
+
+/-- The Lie bracket of two scalar multiples `a • D` and `b • D` of a derivation `D` is
+`(a * D b - b * D a) • D`. -/
+theorem lie_smul_smul (D : Derivation R A A) (a b : A) :
+    ⁅a • D, b • D⁆ = (a * D b - b * D a) • D := by
+  ext c
+  simp only [commutator_apply, smul_apply, smul_eq_mul, leibniz]
+  ring
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- Scaling a compatible derivation pair `P : Derivation.couple k R S` by `r : R` multiplies the
+upper derivation by `algebraMap R S r` and the base derivation by `r`. -/
+def Compatible.smul (r : R) (P : Derivation.couple k R S) : Derivation.couple k R S :=
+  Compatible.mk (algebraMap R S r • P.val.1) (r • P.val.2) <| funext fun x ↦ by
+    simp only [Function.comp_apply, Algebra.ofId_apply, _root_.smul_apply, smul_eq_mul, map_mul]
+    have hP : P.val.1 (algebraMap R S x) = algebraMap R S (P.val.2 x) := Compatible.apply P x
+    rw [hP]
+
+/-- The upper derivation of `Compatible.smul r P` is `algebraMap R S r • P.val.1`. -/
+@[simp]
+theorem Compatible.smul_fst (r : R) (P : Derivation.couple k R S) :
+    (Compatible.smul r P).val.1 = algebraMap R S r • P.val.1 :=
+  (rfl)
+
+/-- The base derivation of `Compatible.smul r P` is `r • P.val.2`. -/
+@[simp]
+theorem Compatible.smul_snd (r : R) (P : Derivation.couple k R S) :
+    (Compatible.smul r P).val.2 = r • P.val.2 :=
+  (rfl)
+
+end Compatible
 
 end Derivation

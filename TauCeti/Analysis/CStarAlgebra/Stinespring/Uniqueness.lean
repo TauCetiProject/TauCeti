@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
 # Unitary uniqueness of minimal Stinespring dilations
@@ -22,7 +23,7 @@ formal pattern of TauCeti's `PositiveLinearMap.gnsEquiv`
 (`TauCeti.Analysis.CStarAlgebra.GNS.Uniqueness`).
 
 We also relate scalar positive functionals (`H = ℂ`) to their GNS representation
-(`PositiveLinearMap.gnsStinespringEquiv`, using `PositiveLinearMap.toCompletelyPositiveMapCLM`) and
+(`PositiveLinearMap.gnsStinespringEquiv`, using `PositiveLinearMap.toCompletelyPositiveMapOfId`) and
 contrast the minimal dilation `(H, id, 1)` of `id_{B(H)}` with the non-minimal doubled dilation on
 `H ⊕ H`.
 
@@ -103,10 +104,8 @@ theorem inner_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π 
     induction t using TensorProduct.inductionOn with
     | tmul b η =>
       calc ⟪π a (V ξ), π b (V η)⟫_ℂ
-          = ⟪V ξ, π (star a * b) (V η)⟫_ℂ := by
-              rw [← ContinuousLinearMap.adjoint_inner_right (π a),
-                ← ContinuousLinearMap.star_eq_adjoint, ← map_star,
-                ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul]
+          = ⟪V ξ, π (star a * b) (V η)⟫_ℂ :=
+              (TauCeti.inner_star_mul_right π (V ξ) (V η) a b).symm
         _ = ⟪ξ, φ (star a * b) η⟫_ℂ := by
               rw [hφ (star a * b), ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
                 ContinuousLinearMap.adjoint_inner_right]
@@ -296,9 +295,9 @@ section Unital
 variable {D : Type u} [CStarAlgebra D] [PartialOrder D] [StarOrderedRing D] (ω : D →ₚ[ℂ] ℂ)
 
 /-- `(ω.GNS, ω.gnsStarAlgHom, toSpanSingleton ℂ ω.gnsVector)` dilates
-`ω.toCompletelyPositiveMapCLM`. -/
+`ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)`. -/
 theorem gns_dilation_eq (a : D) :
-    ω.toCompletelyPositiveMapCLM a =
+    (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)) a =
       (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector).adjoint.comp
         ((ω.gnsStarAlgHom a).comp (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector)) := by
   refine ContinuousLinearMap.ext fun z => ?_
@@ -318,23 +317,26 @@ theorem gns_dilation_minimal :
 
 /-- The canonical Stinespring dilation of `ω : D →ₚ[ℂ] ℂ` (`H = ℂ`) is unitarily equivalent to
 GNS. -/
-noncomputable def gnsStinespringEquiv : ω.toCompletelyPositiveMapCLM.Stinespring ≃ₗᵢ[ℂ] ω.GNS :=
-  ω.toCompletelyPositiveMapCLM.stinespringEquiv ω.gnsStarAlgHom.toNonUnitalStarAlgHom
-    (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector) ω.gns_dilation_eq ω.gns_dilation_minimal
+noncomputable def gnsStinespringEquiv :
+    (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).Stinespring ≃ₗᵢ[ℂ] ω.GNS :=
+  (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).stinespringEquiv
+    ω.gnsStarAlgHom.toNonUnitalStarAlgHom (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector)
+    ω.gns_dilation_eq ω.gns_dilation_minimal
 
 @[simp↓] theorem gnsStinespringEquiv_intertwines (a : D)
-    (x : ω.toCompletelyPositiveMapCLM.Stinespring) :
-    ω.gnsStinespringEquiv (ω.toCompletelyPositiveMapCLM.stinespringStarAlgHom a x) =
+    (x : (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).Stinespring) :
+    ω.gnsStinespringEquiv ((ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).stinespringStarAlgHom a x) =
       ω.gnsStarAlgHom a (ω.gnsStinespringEquiv x) := by
   simpa only [gnsStinespringEquiv, CompletelyPositiveMap.coe_stinespringStarAlgHom,
     StarAlgHom.coe_toNonUnitalStarAlgHom] using
-    ω.toCompletelyPositiveMapCLM.stinespringEquiv_intertwines
+    (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).stinespringEquiv_intertwines
       ω.gnsStarAlgHom.toNonUnitalStarAlgHom (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector)
       ω.gns_dilation_eq ω.gns_dilation_minimal a x
 
 @[simp] theorem gnsStinespringEquiv_stinespringOp (z : ℂ) :
-    ω.gnsStinespringEquiv (ω.toCompletelyPositiveMapCLM.stinespringOp z) = z • ω.gnsVector :=
-  ω.toCompletelyPositiveMapCLM.stinespringEquiv_stinespringOp
+    ω.gnsStinespringEquiv ((ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).stinespringOp z) =
+      z • ω.gnsVector :=
+  (ω.toCompletelyPositiveMapOfId (ℂ →L[ℂ] ℂ)).stinespringEquiv_stinespringOp
     ω.gnsStarAlgHom.toNonUnitalStarAlgHom (ContinuousLinearMap.toSpanSingleton ℂ ω.gnsVector)
     ω.gns_dilation_eq ω.gns_dilation_minimal z
 
@@ -374,7 +376,7 @@ noncomputable def prodDiagStarAlgHom :
   map_zero' := by simp
   map_add' _ _ := by simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]; abel
   commutes' _ := ContinuousLinearMap.ext fun _ => ext_inner_left ℂ fun _ => by
-    simp [Algebra.algebraMap_eq_smul_one, mul_add]
+    simp [Algebra.algebraMap_eq_smul_one]
   map_star' _ := by
     simp [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.comp_assoc]
 

@@ -177,7 +177,7 @@ theorem finrank_ind_eq_finrank_shapiroField_mul [IsGalois F (AlgebraicClosure F)
     (B : Rep.{max u v} R C) :
     Module.finrank R (Rep.ind C.subtype B) =
       Module.finrank F (shapiroField F V C) * Module.finrank R B := by
-  rw [Rep.finrank_ind, finrank_shapiroField]
+  rw [Representation.finrank_indV, finrank_shapiroField]
 
 /-- Over a prime field, the cardinality of an induced coefficient module is the prime raised to
 the fixed-field degree times the dimension of the original module. -/

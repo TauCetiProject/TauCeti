@@ -128,8 +128,7 @@ theorem exists_eq_levelRaise_of_mem_qSupportedOnDvdSubmodule {l : ℕ} [NeZero l
       have hz := congrFun hraise z
       simpa [hzero] using hz
     subst f
-    refine ⟨0, ?_⟩
-    rw [← CuspForm.levelRaiseₗ_apply, map_zero]
+    exact ⟨0, (CuspForm.levelRaise_zero _).symm⟩
 
 /-- **The Atkin–Lehner step at one divisor.** A cusp form of level `Γ₁(N)` with a nebentypus,
 whose period-one `q`-expansion is supported on the multiples of a divisor `l ≠ 1` of `N`, is old.

@@ -104,7 +104,7 @@ theorem of_comp {f : N ↪[L] M} {g : P ↪[L] N} (hf : AElementary A f)
 
 /-- `A`-elementarity passes to smaller fragments. -/
 theorem mono {f : N ↪[L] M} (hAB : A ≤ B) (h : AElementary B f) : AElementary A f :=
-  fun _ hφ a => h.realize_iff (IsConcreteLE.le_iff.1 hAB hφ) a
+  fun _ hφ a => h.realize_iff (IsMemLE.le_iff_mem_imp_mem.1 hAB hφ) a
 
 /-- **Sentences of `A`** hold in `N` exactly when they hold in `M`. -/
 theorem realize_sentenceInf_iff {f : N ↪[L] M} (h : AElementary A f) {φ : L.Sentenceω}

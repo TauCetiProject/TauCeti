@@ -11,7 +11,9 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Weighted bounds and integrability of Schwartz functions
@@ -27,6 +29,11 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 
 * `SchwartzMap.one_add_norm_smul_sq_rpow_mul_norm_le`: `⟨c x⟩ ^ m ‖f x‖` is bounded by a finite
   supremum of Schwartz seminorms of `f` times `(1 + ‖x‖) ^ (-k)`.
+* `SchwartzMap.exists_one_add_norm_sq_rpow_mul_norm_le`: `⟨x⟩ ^ m ‖f x‖` is bounded, and
+  `SchwartzMap.exists_ball_eq_and_norm_sub_le`: if `f = a` near `0`, then `f = a` on a ball and
+  `‖f - a‖` is bounded.
+* `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
+  `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
 * `SchwartzMap.integrable_inner`: `⟪f x, g x⟫` is integrable.
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
@@ -48,10 +55,20 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.integrable_iteratedFDeriv_comp_left`,
   `SchwartzMap.integral_norm_iteratedFDeriv_comp_left_le`: for a continuous linear map `L`, the
   derivatives of `L ∘ f` are integrable, with `∫ ‖D^k (L ∘ f)‖ ≤ ‖L‖ ∫ ‖D^k f‖`.
+* `SchwartzMap.seminorm_eq_seminorm`: the Schwartz seminorms do not depend on the scalar field.
+* `SchwartzMap.seminorm_postcompCLM_linearIsometry`: postcomposition with a linear isometry
+  preserves the Schwartz seminorms.
+* `SchwartzMap.norm_toLp_sq`: the squared `L²` norm of `f` is `∫ ‖f x‖²`.
 * `SchwartzMap.conjnegCLM`: the continuous conjugate-linear reversed-conjugation involution,
   with exact reflected-support, compact-support and near-origin cutoff laws.
+* `SchwartzMap.reflectTranslateCLM`: the reflected translate `z ↦ f (x - z)`, a continuous linear
+  map.
 * `SchwartzMap.bilinLeftCLM_apply_eq_sum`: the pointwise product of Schwartz functions with
   `A x = ∑ i ∈ s, c i x • L i` is `∑ i ∈ s, L i (c i f)`.
+* `SchwartzMap.smulLeftCLM_pow_apply`: the `k`-th power of multiplication by `g` multiplies by
+  `g ^ k`.
+* `SchwartzMap.bilinLeftCLM_eq_sum_smulLeftCLM`: the expansion of `x ↦ B (u x) (g x)` in a basis
+  of `G` as a finite sum of scalar multiplications.
 * `SchwartzMap.conjCLM`: pointwise conjugation of scalar Schwartz functions, a continuous
   conjugate-linear map.
 * `SchwartzMap.integral_norm_sq_eq_zero_iff`: a Schwartz function vanishes exactly when the
@@ -65,6 +82,12 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
   integrates to zero against every Schwartz function vanishes.
 * `SchwartzMap.closure_range_toLp_eq`: the closure of the Schwartz functions in `Lᵖ` is the
   topological closure of the range of `SchwartzMap.toLpCLM`, a closed subspace.
+* `SchwartzMap.bijective_of_apply_apply`: a map of Schwartz space whose square is composition
+  with a continuous linear automorphism is bijective, and
+  `SchwartzMap.continuousLinearEquivOfApplyApply`: such a continuous linear map is a continuous
+  linear equivalence.
+* `SchwartzMap.exists_apply_eq`: on a finite-dimensional space, every vector is the value at a
+  given point of some Schwartz function.
 * `HasCompactSupport.toSchwartzMap_toLp`: the `Lᵖ` class of a smooth compactly supported function
   is the same whether built through `HasCompactSupport.toSchwartzMap` or from `MemLp`.
 -/
@@ -81,6 +104,13 @@ section Weight
 
 variable {𝕜 E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+/-- Pointwise decay of a Schwartz function against `1 + ‖x‖ ^ k`, bounded by the sum of its
+`(0, 0)` and `(k, 0)` seminorms. -/
+theorem norm_le_add_seminorm_mul_inv_one_add_norm_pow (k : ℕ) (f : 𝓢(E, F)) (x : E) :
+    ‖f x‖ ≤ (SchwartzMap.seminorm 𝕜 0 0 f + SchwartzMap.seminorm 𝕜 k 0 f) * (1 + ‖x‖ ^ k)⁻¹ := by
+  rw [le_mul_inv_iff₀ (by positivity), mul_add, mul_one, mul_comm ‖f x‖]
+  exact add_le_add (f.norm_le_seminorm 𝕜 x) (f.norm_pow_mul_le_seminorm 𝕜 k x)
 
 /-- A Schwartz function absorbs the polynomial weight `⟨c x⟩ ^ m = (1 + ‖c x‖²) ^ (m / 2)` and
 still decays like `(1 + ‖x‖) ^ (-k)`, with a constant given by a finite supremum of Schwartz
@@ -124,7 +154,41 @@ theorem one_add_norm_smul_sq_rpow_mul_norm_le (c m : ℝ) (k : ℕ) (f : 𝓢(E,
     _ ≤ max 1 |c| ^ K * (1 + ‖x‖) ^ (-(k : ℝ)) * (2 ^ (K + k) * S) := by gcongr
     _ = _ := by ring
 
+/-- A Schwartz function absorbs every power `⟨x⟩ ^ m = (1 + ‖x‖ ^ 2) ^ (m / 2)` of the Japanese
+bracket: `⟨x⟩ ^ m ‖f x‖` is bounded. -/
+theorem exists_one_add_norm_sq_rpow_mul_norm_le (m : ℝ) (f : 𝓢(E, F)) :
+    ∃ C, ∀ x : E, (1 + ‖x‖ ^ 2) ^ (m / 2) * ‖f x‖ ≤ C := by
+  have h (x : E) := f.one_add_norm_smul_sq_rpow_mul_norm_le (𝕜 := ℝ) 1 m 0 x
+  simp only [one_smul, CharP.cast_eq_zero, neg_zero, Real.rpow_zero, mul_one] at h
+  exact ⟨_, h⟩
+
+open Topology in
+/-- If a Schwartz function equals `a` near `0`, then it equals `a` on a ball of radius `c > 0`
+around `0`, and `‖f x - a‖` is bounded. -/
+theorem exists_ball_eq_and_norm_sub_le {f : 𝓢(E, F)} {a : F} (hf : ∀ᶠ x in 𝓝 0, f x = a) :
+    ∃ c > 0, ∃ D, (∀ x : E, ‖x‖ < c → f x = a) ∧ ∀ x : E, ‖f x - a‖ ≤ D := by
+  obtain ⟨c, hc, hfc⟩ := Metric.eventually_nhds_iff.1 hf
+  refine ⟨c, hc, SchwartzMap.seminorm ℝ 0 0 f + ‖a‖, fun x hx ↦ hfc (by rwa [dist_zero_right]),
+    fun x ↦ ?_⟩
+  exact (norm_sub_le _ _).trans (add_le_add_left (f.norm_le_seminorm ℝ x) _)
+
 end Weight
+
+section SmulLeftPow
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
+/-- The `k`-th power of multiplication by a function `g` of temperate growth is multiplication
+by `g ^ k`. -/
+theorem smulLeftCLM_pow_apply {g : E → 𝕜} (hg : g.HasTemperateGrowth) (k : ℕ) (f : 𝓢(E, F))
+    (x : E) : (smulLeftCLM F g ^ k) f x = g x ^ k • f x := by
+  induction k generalizing f with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', mul_apply_eq_comp, smulLeftCLM_apply_apply hg, ih, smul_smul, ← pow_succ']
+
+end SmulLeftPow
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -157,6 +221,13 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
   gcongr
   exact f.norm_le_seminorm ℝ x
 
+omit [BorelSpace E] [SecondCountableTopology E] in
+/-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/
+theorem norm_toLp_sq [OpensMeasurableSpace E] [SecondCountableTopologyEither E F] (f : 𝓢(E, F)) :
+    ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
+  rw [f.toLp_of_ne_zero two_ne_zero]
+  exact (f.memLp 2 two_ne_zero μ).norm_toLp_sq
+
 omit [SecondCountableTopology E] in
 /-- A Schwartz function vanishes if and only if the integral of its squared norm does, against a
 measure of temperate growth that charges every nonempty open set. -/
@@ -176,7 +247,8 @@ the pointwise product `f x * g x` is integrable. -/
 theorem integrable_mul {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℝ A]
     [SecondCountableTopologyEither E A] (f g : 𝓢(E, A)) : Integrable (fun x ↦ f x * g x) μ :=
   -- `‖f x * g x‖ ≤ ‖f x‖ * sup ‖g‖`, and `f` is integrable since it lies in `L¹`.
-  ((memLp_one_iff_integrable.1 (f.memLp 1 μ)).norm.mul_const (SchwartzMap.seminorm ℝ 0 0 g)).mono'
+  ((memLp_one_iff_integrable.1 (f.memLp 1 one_ne_zero μ)).norm.mul_const
+      (SchwartzMap.seminorm ℝ 0 0 g)).mono'
     (f.continuous.mul g.continuous).aestronglyMeasurable
     (.of_forall fun x ↦ (norm_mul_le _ _).trans (by gcongr; exact g.norm_le_seminorm ℝ x))
 
@@ -297,18 +369,60 @@ theorem integral_norm_iteratedFDeriv_comp_left_le (L : F →L[ℝ] G) (f : 𝓢(
     ((f.integrable_norm_iteratedFDeriv k).const_mul ‖L‖)
     (.of_forall fun _ ↦ L.norm_iteratedFDeriv_comp_left (f.smooth ⊤).contDiffAt (mod_cast le_top))
 
-section Smul
+section Postcomp
 
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {𝕜 E F G : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G]
 
-/-- Multiplication by a function which is not of temperate growth is the zero map: Mathlib's
-`smulLeftCLM` is defined to be `0` there. -/
-theorem smulLeftCLM_of_not_hasTemperateGrowth {g : E → 𝕜} (hg : ¬g.HasTemperateGrowth) :
-    smulLeftCLM F g = 0 := by
-  simp [smulLeftCLM, hg]
+/-- The Schwartz seminorms do not depend on the scalar field: over any field, `p_{k,n}(f)` is the
+best constant `c` with `‖x‖ ^ k * ‖iteratedFDeriv ℝ n f x‖ ≤ c`. -/
+theorem seminorm_eq_seminorm (𝕜₁ 𝕜₂ : Type*) [NormedField 𝕜₁] [NormedSpace 𝕜₁ F]
+    [SMulCommClass ℝ 𝕜₁ F] [NormedField 𝕜₂] [NormedSpace 𝕜₂ F] [SMulCommClass ℝ 𝕜₂ F]
+    (k n : ℕ) (f : 𝓢(E, F)) :
+    SchwartzMap.seminorm 𝕜₁ k n f = SchwartzMap.seminorm 𝕜₂ k n f := by
+  rw [seminorm_apply, seminorm_apply]
 
-end Smul
+/-- As a function, the postcomposition of a Schwartz function `f` with a continuous linear map
+`L` is the composite `L ∘ f`. -/
+@[simp]
+theorem coe_postcompCLM (f : 𝓢(E, F)) (L : F →L[𝕜] G) : ⇑(f.postcompCLM L) = L ∘ f := by
+  ext x
+  rw [postcompCLM_apply, Function.comp_apply]
+
+/-- Postcomposition with the identity map is the identity of Schwartz space. -/
+@[simp]
+theorem postcompCLM_id (f : 𝓢(E, F)) : postcompCLM (ContinuousLinearMap.id 𝕜 F) f = f := by
+  ext x
+  rw [postcompCLM_apply, ContinuousLinearMap.id_apply]
+
+/-- Pulling back along the identity equivalence is the identity of Schwartz space. -/
+@[simp]
+theorem compCLMOfContinuousLinearEquiv_refl (f : 𝓢(E, F)) :
+    compCLMOfContinuousLinearEquiv 𝕜 (ContinuousLinearEquiv.refl ℝ E) f = f := by
+  ext x
+  rw [compCLMOfContinuousLinearEquiv_apply, Function.comp_apply, ContinuousLinearEquiv.refl_apply]
+
+/-- **Postcomposition with a linear isometry preserves the Schwartz seminorms.** The iterated
+derivatives of `L ∘ f` are those of `f` followed by `L`, with the same norms. -/
+theorem seminorm_postcompCLM_linearIsometry (L : F →ₗᵢ[𝕜] G) (f : 𝓢(E, F)) (k n : ℕ) :
+    SchwartzMap.seminorm 𝕜 k n (f.postcompCLM L.toContinuousLinearMap) =
+      SchwartzMap.seminorm 𝕜 k n f := by
+  -- The derivatives are real derivatives, so view `L` as a real-linear isometry.
+  let Lℝ : F →ₗᵢ[ℝ] G := ⟨L.toLinearMap.restrictScalars ℝ, fun x ↦ by
+    rw [LinearMap.coe_restrictScalars, LinearIsometry.coe_toLinearMap, L.norm_map]⟩
+  -- `Lℝ` and `L` have the same underlying function.
+  have hcoe : ⇑(f.postcompCLM L.toContinuousLinearMap) = Lℝ ∘ f := by
+    ext x
+    simp [Lℝ]
+  have h (x : E) :
+      ‖iteratedFDeriv ℝ n (f.postcompCLM L.toContinuousLinearMap) x‖ =
+        ‖iteratedFDeriv ℝ n f x‖ := by
+    rw [hcoe]
+    exact Lℝ.norm_iteratedFDeriv_comp_left (f.smooth ⊤).contDiffAt (mod_cast le_top)
+  simp only [seminorm_apply, h]
+
+end Postcomp
 
 open scoped ENNReal in
 /-- The closure of the Schwartz functions in `Lᵖ` is the topological closure of the range of the
@@ -357,6 +471,29 @@ theorem bilinLeftCLM_apply_eq_sum {ι : Type*} (s : Finset ι) {c : ι → E →
   rw [smulLeftCLM_apply_apply (hc i hi), map_smul]
 
 end BilinLeft
+
+section Bilin
+
+variable {𝕜 D F G K ι : Type*} [RCLike 𝕜] [NormedAddCommGroup D] [NormedSpace ℝ D]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace 𝕜 G] [IsScalarTower ℝ 𝕜 G]
+  [NormedAddCommGroup K] [NormedSpace ℝ K] [NormedSpace 𝕜 K] [Fintype ι]
+
+/-- **Expansion of a bilinear multiplier in a basis.** If `gₖ` are the coordinates of `g` in a
+basis `bₖ` of `G`, then `B (u x) (g x) = ∑ₖ gₖ x • (B.flip bₖ) (u x)`: the operator
+`u ↦ (x ↦ B (u x) (g x))` is a finite sum of scalar multiplications by the `gₖ` after the pointwise
+maps `B.flip bₖ`. -/
+theorem bilinLeftCLM_eq_sum_smulLeftCLM (b : Module.Basis ι 𝕜 G) (B : F →L[𝕜] G →L[𝕜] K)
+    {g : D → G} (hg : g.HasTemperateGrowth) (u : 𝓢(D, F)) :
+    bilinLeftCLM B hg u =
+      ∑ k, smulLeftCLM K (fun x ↦ b.repr (g x) k) (u.postcompCLM (B.flip (b k))) := by
+  ext x
+  have hx : B (u x) (g x) = ∑ k, b.repr (g x) k • B (u x) (b k) := by
+    conv_lhs => rw [← b.sum_repr (g x)]
+    simp only [map_sum, map_smul]
+  simp [smulLeftCLM_apply_apply (hg.basis_repr b _), hx]
+
+end Bilin
 
 section Conj
 
@@ -446,6 +583,31 @@ theorem conjnegCLM_eventually_one {f : 𝓢(E, 𝕜)} (hf : ⇑f =ᶠ[𝓝 0] 1)
 
 end Conj
 
+section ReflectTranslate
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
+variable (𝕜) in
+/-- The reflected translate `z ↦ f (x - z)` of a Schwartz function, as a continuous linear map:
+the reflection `z ↦ f (-z)` translated by `x`. -/
+noncomputable def reflectTranslateCLM (x : E) : 𝓢(E, F) →L[𝕜] 𝓢(E, F) :=
+  (compSubConstCLM 𝕜 x).comp
+    (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv)
+
+@[simp]
+theorem reflectTranslateCLM_apply (x : E) (f : 𝓢(E, F)) (z : E) :
+    reflectTranslateCLM 𝕜 x f z = f (x - z) := by
+  simp [reflectTranslateCLM]
+
+/-- A reflected translate is the translate by `x` of the reflection `z ↦ f (-z)`. -/
+theorem reflectTranslateCLM_apply_eq_compSubConstCLM (x : E) (f : 𝓢(E, F)) :
+    reflectTranslateCLM 𝕜 x f = compSubConstCLM 𝕜 x
+      (compCLMOfContinuousLinearEquiv 𝕜 (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv f) := by
+  rw [reflectTranslateCLM, ContinuousLinearMap.comp_apply]
+
+end ReflectTranslate
+
 section Polynomial
 
 variable {𝕜 : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
@@ -464,11 +626,104 @@ theorem integrable_smul_apply (K : 𝓢(E, 𝕜)) {n : ℕ} (A : E [×n]→L[ℝ
 
 end Polynomial
 
+/-- A map `T` of Schwartz space whose square `T ∘ T` is composition with a continuous linear
+automorphism `ρ` of the domain is bijective. -/
+theorem bijective_of_apply_apply {W Y : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] {T : 𝓢(W, Y) → 𝓢(W, Y)} (ρ : W ≃L[ℝ] W)
+    (h : ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) : Function.Bijective T := by
+  refine ⟨fun f g hfg ↦ ?_, fun g ↦ ⟨T (compCLMOfContinuousLinearEquiv ℂ ρ.symm g), ?_⟩⟩
+  · have hT := congrArg T hfg
+    rw [h, h] at hT
+    ext x
+    simpa using congrArg (fun φ : 𝓢(W, Y) ↦ φ (ρ.symm x)) hT
+  · rw [h]
+    ext x
+    simp
+
+/-- A continuous linear map `T` of Schwartz space whose square `T ∘ T` is composition with some
+continuous linear automorphism `ρ` of the domain, as a continuous linear equivalence. Its inverse
+is `f ↦ T f ∘ ρ⁻¹` (`continuousLinearEquivOfApplyApply_symm_apply`). -/
+noncomputable def continuousLinearEquivOfApplyApply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (h : ∃ ρ : W ≃L[ℝ] W, ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) :
+    𝓢(W, Y) ≃L[ℂ] 𝓢(W, Y) :=
+  .ofContinuousLinearMap T (compCLMOfContinuousLinearEquiv ℂ h.choose.symm ∘L T)
+    (ContinuousLinearMap.ext fun f ↦ (bijective_of_apply_apply _ h.choose_spec).1 <| by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [h.choose_spec]
+      ext x
+      simp)
+    (ContinuousLinearMap.ext fun f ↦ by
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      rw [h.choose_spec]
+      ext x
+      simp)
+
+/-- `continuousLinearEquivOfApplyApply T h` is `T`. -/
+@[simp]
+theorem coe_continuousLinearEquivOfApplyApply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (h : ∃ ρ : W ≃L[ℝ] W, ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) :
+    ⇑(continuousLinearEquivOfApplyApply T h) = T :=
+  (rfl)
+
+/-- The inverse of `continuousLinearEquivOfApplyApply T h` is `f ↦ T f ∘ ρ⁻¹`, for any `ρ` with
+`T ∘ T = (· ∘ ρ)`. -/
+theorem continuousLinearEquivOfApplyApply_symm_apply {W Y : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] [NormedAddCommGroup Y] [NormedSpace ℂ Y] (T : 𝓢(W, Y) →L[ℂ] 𝓢(W, Y))
+    (ρ : W ≃L[ℝ] W) (hρ : ∀ f, T (T f) = compCLMOfContinuousLinearEquiv ℂ ρ f) (f : 𝓢(W, Y)) :
+    (continuousLinearEquivOfApplyApply T ⟨ρ, hρ⟩).symm f =
+      compCLMOfContinuousLinearEquiv ℂ ρ.symm (T f) := by
+  obtain ⟨g, rfl⟩ := (continuousLinearEquivOfApplyApply T ⟨ρ, hρ⟩).surjective f
+  rw [ContinuousLinearEquiv.symm_apply_apply, coe_continuousLinearEquivOfApplyApply, hρ]
+  ext x
+  simp
+
+section ExistsApply
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- On a finite-dimensional space, every vector `v` is the value at a point `x` of some Schwartz
+function. -/
+theorem exists_apply_eq (x : E) (v : F) : ∃ ψ : 𝓢(E, F), ψ x = v := by
+  -- A bump function centred at `x`, times `v`.
+  let ρ : ContDiffBump x := ⟨1, 2, one_pos, one_lt_two⟩
+  refine ⟨(ρ.hasCompactSupport.smul_right (f' := fun _ ↦ v)).toSchwartzMap
+    (ρ.contDiff.smul contDiff_const), ?_⟩
+  simp [ρ.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)]
+
+end ExistsApply
+
 end SchwartzMap
 
 namespace TauCeti
 
 open scoped SchwartzMap
+
+section Smul
+
+open SchwartzMap
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
+/-- Multiplication by a function which is not of temperate growth is the zero map: Mathlib's
+`SchwartzMap.smulLeftCLM` is defined to be `0` there. -/
+@[simp]
+theorem smulLeftCLM_of_not_hasTemperateGrowth {g : E → 𝕜} (hg : ¬g.HasTemperateGrowth) :
+    smulLeftCLM F g = 0 := by
+  simp [smulLeftCLM, hg]
+
+/-- Multiplication by a function `g` of temperate growth is the multiplier `bilinLeftCLM` of the
+flipped scalar multiplication `(a, c) ↦ c • a`, paired with `g`. -/
+theorem smulLeftCLM_eq_bilinLeftCLM {g : E → 𝕜} (hg : g.HasTemperateGrowth) :
+    smulLeftCLM F g = bilinLeftCLM (ContinuousLinearMap.lsmul 𝕜 𝕜).flip hg := by
+  ext f x
+  simp only [smulLeftCLM_apply_apply hg, bilinLeftCLM_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply]
+
+end Smul
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsLocallyFiniteMeasure μ]
@@ -525,8 +780,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- The `Lᵖ` class of a smooth compactly supported function does not depend on whether it is
 built through `HasCompactSupport.toSchwartzMap` or from any proof of `Lᵖ` membership. -/
 theorem HasCompactSupport.toSchwartzMap_toLp {f : E → F} (hc : HasCompactSupport f)
-    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (h : MemLp f p μ) :
+    (hf : ContDiff ℝ ∞ f) {p : ℝ≥0∞} (hp : p ≠ 0) (h : MemLp f p μ) :
     (hc.toSchwartzMap hf).toLp p μ = h.toLp f :=
-  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp p μ).trans h.coeFn_toLp.symm)
+  Lp.ext (((hc.toSchwartzMap hf).coeFn_toLp hp μ).trans h.coeFn_toLp.symm)
 
 end CompactSupport

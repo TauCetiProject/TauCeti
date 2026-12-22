@@ -207,12 +207,9 @@ theorem _root_.IsCoveringMap.monodromyGroup_monodromyTriple :
 connected. -/
 theorem _root_.IsCoveringMap.isConnected_monodromyTriple_iff :
     (hp.monodromyTriple ν).IsConnected ↔ PathConnectedSpace E := by
-  rw [PermutationTriple.isConnected_iff, hp.monodromyGroup_monodromyTriple,
-    Equiv.isPretransitive_map_permCongrHom_iff, ← hp.toPermHom_eq_monodromyPerm,
-    MulAction.isPretransitive_range_toPermHom_iff]
-  have hn : n ≠ 0 ↔ Nonempty (p ⁻¹' {basePt}) := by
-    rw [ν.nonempty_congr, ← Fin.pos_iff_nonempty, Nat.pos_iff_ne_zero]
-  rw [hn, hp.pathConnectedSpace_iff basePt]
+  rw [PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map ν _
+    (hp.monodromyGroup_monodromyTriple ν), ← hp.toPermHom_eq_monodromyPerm,
+    MulAction.isPretransitive_range_toPermHom_iff, hp.pathConnectedSpace_iff basePt]
 
 /-- The monodromy triple of a cover with path-connected total space is connected. -/
 theorem _root_.IsCoveringMap.isConnected_monodromyTriple [PathConnectedSpace E] :
@@ -280,11 +277,11 @@ theorem _root_.IsCoveringMap.isoClass_monodromyTriple_eq_of_homeomorph (hq : IsC
   -- Transport the numbering of the fibre of `p` along `f`, and compare with it.
   let φ : p ⁻¹' {basePt} ≃ q ⁻¹' {basePt} :=
     (Deck.fiberMap f (fun e => congrFun hf e) basePt).toEquiv
-  have hφ : ∀ e, φ e = fiberMap (f : C(E, F)) hf basePt e := fun e =>
+  have hφ : ∀ e, φ e = fiberMap f.toContinuousMap hf basePt e := fun e =>
     Subtype.ext ((Deck.fiberMap_apply_coe f (fun e => congrFun hf e) e).trans
       (fiberMap_apply_coe _ hf basePt e).symm)
   rw [hq.isoClass_monodromyTriple_eq (φ.symm.trans ν) ν',
-    hp.monodromyTriple_eq_of_comp_eq ν hq (φ.symm.trans ν) f hf fun e => by
+    hp.monodromyTriple_eq_of_comp_eq ν hq (φ.symm.trans ν) f.toContinuousMap hf fun e => by
       rw [trans_apply, ← hφ, symm_apply_apply]]
 
 end TauCeti

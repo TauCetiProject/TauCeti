@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -21,8 +23,10 @@ import Mathlib.Tactic.Ring
 # Operator norms of matrices with independent sub-Gaussian entries
 
 If the entries of a real rectangular random matrix are independent and have sub-Gaussian
-moment-generating functions with variance proxy `K²`, then its Euclidean operator norm exceeds
-`8 K (√(card m) + √(card n) + t)` with probability at most `2 exp(-t²)`.
+moment-generating functions with variance proxy `K²`, then for every `t ≥ 0` its Euclidean
+operator norm exceeds `8 K (√(card m) + √(card n) + t)` with probability at most `2 exp(-t²)`.
+The same bound holds when the entries are coordinates of an independent sub-Gaussian array,
+reindexed by an injective map and multiplied by weights of absolute value at most one.
 
 The proof evaluates the matrix on two quarter-nets of unit spheres and applies the scalar
 sub-Gaussian tail bound and a finite union bound. The nets, their cardinality estimates, and
@@ -52,16 +56,6 @@ namespace ProbabilityTheory
 private def matrixBilinear {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℝ) (x : EuclideanSpace ℝ n) (y : EuclideanSpace ℝ m) : ℝ :=
   ∑ p : m × n, (y p.1 * x p.2) * A p.1 p.2
-
-private lemma inner_toEuclideanLin_eq_matrixBilinear {m n : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n]
-    (A : Matrix m n ℝ) (x : EuclideanSpace ℝ n) (y : EuclideanSpace ℝ m) :
-    Inner.inner ℝ y ((LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin A)) x) =
-      matrixBilinear A x y := by
-  rw [real_inner_comm]
-  simp only [matrixBilinear, Fintype.sum_prod_type, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLpLin_apply, PiLp.inner_apply, Matrix.mulVec, dotProduct,
-    RCLike.inner_apply, conj_trivial, Finset.mul_sum, mul_assoc, mul_comm]
 
 section RandomMatrix
 
@@ -160,7 +154,7 @@ private lemma matrix_l2_opNorm_gt_subset_bilinear_net_events [DecidableEq n]
       (η := (1 / 4 : ℝ≥0)) (by norm_num) hu
       (hMs.trans Metric.sphere_subset_closedBall)
       (fun x hx y hy ↦ by
-        rw [inner_toEuclideanLin_eq_matrixBilinear]
+        rw [LinearMap.coe_toContinuousLinearMap', Matrix.inner_toEuclideanLin_eq_sum_prod]
         exact (hcon x hx y hy).le) hNcover hMcover
   have hfactor : (1 - 2 * ((1 / 4 : ℝ≥0) : ℝ))⁻¹ = 2 := by norm_num
   rw [hfactor] at hbound
@@ -183,7 +177,8 @@ theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabil
   -- Zero proxy forces the matrix to vanish almost everywhere.
   by_cases hK : K = 0
   · subst K
-    have hzero := ae_matrix_eq_zero_of_hasSubgaussianMGF_zero (by simpa using hA)
+    have hzero := ae_matrix_eq_zero_of_hasSubgaussianMGF_zero
+      (by simpa only [zero_pow (by decide : (2 : ℕ) ≠ 0)] using hA)
     have hnull : μ {ω | 0 < ‖A ω‖} = 0 := by
       rw [measure_eq_zero_iff_ae_notMem]
       filter_upwards [hzero] with ω hω
@@ -233,25 +228,52 @@ theorem iIndepFun.measureReal_matrix_l2_opNorm_gt_le [DecidableEq n] [IsProbabil
         (TauCeti.net_card_mul_exp_le hNc' hMc'
           (Nat.cast_nonneg _) ht) (by norm_num)
 
-/-- For a matrix with at least as many rows as columns and independent sub-Gaussian
+/-- The operator-norm tail of `ProbabilityTheory.iIndepFun.measureReal_matrix_l2_opNorm_gt_le`
+for a matrix whose entries are reindexed and weighted coordinates of an array `G` of independent
+random variables, each sub-Gaussian with variance proxy `K²`: the `(i, j)` entry is
+`c (i, j) * G (σ (i, j))` for an injective reindexing `σ` and weights `c` of absolute value at
+most `1`. The matrix is real. For instance, a symmetric or Hermitian random matrix built from one
+independent array is assembled from real triangular matrices of this form, which carry, up to
+scaling, the real and the imaginary parts of its upper-triangular entries. -/
+theorem iIndepFun.measureReal_weighted_matrix_l2_opNorm_gt_le [DecidableEq n] {ι : Type*}
+    {G : Ω → ι → ℝ} (hind : iIndepFun (fun p ω ↦ G ω p) μ) {K : ℝ≥0}
+    (hsub : ∀ p, HasSubgaussianMGF (fun ω ↦ G ω p) (K ^ 2) μ) {σ : m × n → ι}
+    (hσ : σ.Injective) (c : m × n → ℝ) (hc : ∀ p, |c p| ≤ 1) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {ω | 8 * K * (√(Fintype.card m) + √(Fintype.card n) + t) <
+        ‖Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))‖} ≤ 2 * exp (-(t ^ 2)) := by
+  have : IsProbabilityMeasure μ := hind.isProbabilityMeasure
+  have hindA : iIndepFun (fun p : m × n ↦ fun ω ↦
+      (Matrix.of fun i j ↦ c (i, j) * G ω (σ (i, j))) p.1 p.2) μ :=
+    (hind.precomp hσ).comp (fun p x ↦ c p * x) fun p ↦ measurable_const.mul measurable_id
+  refine hindA.measureReal_matrix_l2_opNorm_gt_le (fun i j ↦ ?_) ht
+  -- The weight `c (i, j)` turns the proxy `K²` into `c (i, j)² K² ≤ K²`.
+  refine ((hsub (σ (i, j))).const_mul (c (i, j))).mono (mul_le_of_le_one_left (by positivity) ?_)
+  exact NNReal.coe_le_one.1 ((sq_le_one_iff_abs_le_one _).2 (hc (i, j)))
+
+/-- For a matrix with at least half as many rows as columns and independent sub-Gaussian
 entries of variance proxy `L²`, the probability that its Euclidean operator norm exceeds
-`24 L √(card m)` is at most `2 exp(-card m)`. -/
-theorem iIndepFun.measureReal_l2_opNorm_gt_le_of_card_le [DecidableEq n]
+`28 L √(card m)` is at most `2 exp(-card m)`. -/
+theorem iIndepFun.measureReal_l2_opNorm_gt_le_of_card_le_two_mul [DecidableEq n]
     (hind : iIndepFun (fun ij : m × n ↦ fun ω ↦ A ω ij.1 ij.2) μ)
     {L : ℝ≥0} (hA : ∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) (L ^ 2) μ)
-    (hdim : Fintype.card n ≤ Fintype.card m) :
-    μ.real {ω | 24 * (L : ℝ) * Real.sqrt (Fintype.card m) < ‖A ω‖} ≤
+    (hdim : Fintype.card n ≤ 2 * Fintype.card m) :
+    μ.real {ω | 28 * (L : ℝ) * Real.sqrt (Fintype.card m) < ‖A ω‖} ≤
       2 * Real.exp (-(Fintype.card m : ℝ)) := by
   have : IsProbabilityMeasure μ := hind.isProbabilityMeasure
   let d : ℝ := Fintype.card m
+  have hd_nonneg : 0 ≤ d := by positivity
   have hnorm := hind.measureReal_matrix_l2_opNorm_gt_le hA (t := Real.sqrt d) (by positivity)
-  rw [Real.sq_sqrt (by positivity)] at hnorm
+  rw [Real.sq_sqrt hd_nonneg] at hnorm
   refine (measureReal_mono ?_ (measure_ne_top _ _)).trans hnorm
   intro ω hω
-  have hcard : (Fintype.card n : ℝ) ≤ d := Nat.cast_le.mpr hdim
-  have hsqrt := Real.sqrt_le_sqrt hcard
+  have hcard : (Fintype.card n : ℝ) ≤ 2 * d := by dsimp only [d]; exact_mod_cast hdim
+  -- `√(card n) ≤ (3 / 2) √(card m)`, since `card n ≤ 2 card m ≤ (3 / 2)² card m`.
+  have hsqrt : Real.sqrt (Fintype.card n) ≤ 3 / 2 * Real.sqrt d := by
+    refine (Real.sqrt_le_left (by positivity)).2 ?_
+    rw [mul_pow, Real.sq_sqrt hd_nonneg]
+    linarith
   have hthreshold : 8 * (L : ℝ) * (Real.sqrt d + Real.sqrt (Fintype.card n) +
-      Real.sqrt d) ≤ 24 * (L : ℝ) * Real.sqrt d := by
+      Real.sqrt d) ≤ 28 * (L : ℝ) * Real.sqrt d := by
     have hh := mul_nonneg L.coe_nonneg (sub_nonneg.mpr hsqrt)
     nlinarith only [hh]
   exact hthreshold.trans_lt hω
@@ -259,3 +281,44 @@ theorem iIndepFun.measureReal_l2_opNorm_gt_le_of_card_le [DecidableEq n]
 end RandomMatrix
 
 end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+/-- For every positive probability tolerance, square matrices of bounded size with independent
+sub-Gaussian entries admit a uniform Euclidean operator-norm cutoff. -/
+theorem exists_measureReal_l2_opNorm_gt_le_of_card_le (K : ℝ≥0) (N : ℕ)
+    {p : ℝ} (hp : 0 < p) :
+    ∃ R : ℝ, 1 ≤ R ∧
+      ∀ {Ω n : Type*} [MeasurableSpace Ω] [Fintype n] [DecidableEq n] {P : Measure Ω}
+        {A : Ω → Matrix n n ℝ},
+        iIndepFun (fun ij : n × n ↦ fun ω ↦ A ω ij.1 ij.2) P →
+        (∀ i j, HasSubgaussianMGF (fun ω ↦ A ω i j) K P) →
+        Fintype.card n ≤ N → P.real {ω | R < ‖A ω‖} ≤ p := by
+  let q := min p 1
+  have hq : 0 < q := lt_min hp zero_lt_one
+  let t := √(log (2 / q))
+  have ht₂ : t ^ 2 = log (2 / q) := by
+    apply sq_sqrt (log_nonneg ((le_div_iff₀ hq).2 ?_))
+    rw [one_mul]
+    exact (min_le_right p 1).trans (by norm_num)
+  have htail : 2 * exp (-(t ^ 2)) = q := by
+    rw [ht₂, exp_neg, exp_log (by positivity)]
+    field_simp
+  let R := max 1 (8 * ((K : ℝ) + 1) * (√N + √N + t))
+  refine ⟨R, le_max_left _ _, ?_⟩
+  intro Ω n _ _ _ P A hind hA hN
+  have := hind.isProbabilityMeasure
+  have hKReal : (K : ℝ) ≤ ((K : ℝ) + 1) ^ 2 := by nlinarith [K.coe_nonneg]
+  have hK : K ≤ (K + 1) ^ 2 := by exact_mod_cast hKReal
+  have hdN : √(Fintype.card n : ℝ) ≤ √N := sqrt_le_sqrt (by exact_mod_cast hN)
+  have hR : 8 * ((K : ℝ) + 1) * (√(Fintype.card n) + √(Fintype.card n) + t) ≤ R := by
+    calc
+      _ ≤ 8 * ((K : ℝ) + 1) * (√N + √N + t) := by gcongr
+      _ ≤ R := le_max_right _ _
+  have hnorm := hind.measureReal_matrix_l2_opNorm_gt_le (fun i j ↦ (hA i j).mono hK)
+    (t := t) (sqrt_nonneg _)
+  rw [NNReal.coe_add, NNReal.coe_one, htail] at hnorm
+  exact ((measureReal_mono (fun _ hω ↦ hR.trans_lt hω) (measure_ne_top _ _)).trans
+    hnorm).trans (min_le_left _ _)
+
+end TauCeti.Probability

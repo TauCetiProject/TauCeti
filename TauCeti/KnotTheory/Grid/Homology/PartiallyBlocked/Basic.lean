@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
+public import TauCeti.KnotTheory.Grid.Grading.Unblocked.MonomialDegree
 public import TauCeti.KnotTheory.Grid.Homology.Basic
 public import TauCeti.KnotTheory.Grid.XHomotopy.SimplyBlocked
 public import Mathlib.Algebra.Module.ZMod
@@ -25,19 +26,22 @@ the simply blocked complex, so `partiallyBlockedHomology {i}` is the simply bloc
 blocked complex, so `partiallyBlockedHomology univ` is fully blocked grid homology `GH~`
 (`partiallyBlockedHomologyUnivEquiv`).
 
-On a knot grid the `X`-marking homotopies make every variable `V_t` chain homotopic to `V_i` on
-`GC⁻` (`IsKnot.XSmulHomotopy`). Once `i ∈ S`, the variable `V_i`
+The `X`-marking homotopies make the variables `V_t` and `V_i` of two columns on the same link
+component chain homotopic on `GC⁻` (`componentPathXHomotopy`). Once `i ∈ S`, the variable `V_i`
 is zero on the partially blocked complex, so `V_t` is null-homotopic there; and `V_t` acts freely
 on it when `t ∉ S`. Blocking `t` as well therefore doubles the homology
 (`LinearMap.quotientHomologyProdEquiv`):
 
 `H(S ∪ {t}) ≅ H(S) × H(S)`.
 
-Blocking the remaining `n - 1` columns one at a time gives the dimension formula
-`dim GH~ = 2 ^ (n - 1) · dim G-hat` for a knot grid of size `n`
-(`IsKnot.finrank_fullyBlockedHomology`). This is the dimension count of the isomorphism
-`GH~ ≅ G-hat ⊗ W ^ (n - 1)` of Ozsváth--Stipsicz--Szabó, with `W` two-dimensional; in particular
-`G-hat` is computed by the finite complex of fully blocked rectangles.
+If `S` meets every link component, blocking the remaining `n - |S|` columns one at a time gives
+the dimension formula `dim GH~ = 2 ^ (n - |S|) · dim H(S)`
+(`finrank_fullyBlockedHomology_eq_two_pow_mul`), and `H(S)` is finite-dimensional, being a direct
+factor of `GH~`. For a knot grid of size `n` and `S = {i}` this is
+`dim GH~ = 2 ^ (n - 1) · dim G-hat` (`IsKnot.finrank_fullyBlockedHomology`), the dimension count
+of the isomorphism `GH~ ≅ G-hat ⊗ W ^ (n - 1)` of Ozsváth--Stipsicz--Szabó, with `W`
+two-dimensional; in particular `G-hat` is computed by the finite complex of fully blocked
+rectangles.
 
 ## Main definitions
 
@@ -48,17 +52,24 @@ Blocking the remaining `n - 1` columns one at a time gives the dimension formula
   simply blocked grid homology when `S = {i}`.
 * `TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv`: its identification with fully blocked
   grid homology when `S` contains every column.
-* `TauCeti.GridDiagram.IsKnot.partiallyBlockedHomologyInsertEquiv`: blocking one more column
-  doubles the homology of a knot grid.
+* `TauCeti.GridDiagram.partiallyBlockedHomologyInsertEquiv`: blocking one more column `t` doubles
+  the homology, given a null-homotopy of `V_t + V_i` for a blocked column `i`.
 
 ## Main results
 
+* `TauCeti.GridDiagram.isHomogeneous_blockedChains_monomialDegreeGrading`: the blocked chains form
+  a homogeneous submodule for every grading of `GC⁻` by monomial degrees.
 * `TauCeti.GridDiagram.IsKnot.partiallyBlockedHomologySingletonEquiv_mk`,
   `TauCeti.GridDiagram.partiallyBlockedHomologyUnivEquiv_mk` and
-  `TauCeti.GridDiagram.IsKnot.partiallyBlockedHomologyInsertEquiv_mk`: the three identifications
-  on classes of chains.
-* `TauCeti.GridDiagram.IsKnot.finrank_partiallyBlockedHomology_insert`: the dimension doubles
-  when one more column is blocked.
+  `TauCeti.GridDiagram.partiallyBlockedHomologyInsertEquiv_mk`: the three identifications on
+  classes of chains.
+* `TauCeti.GridDiagram.finrank_partiallyBlockedHomology_insert`: the dimension doubles when one
+  more column is blocked on the link component of a blocked column.
+* `TauCeti.GridDiagram.finrank_partiallyBlockedHomology_eq_two_pow_mul`: blocking columns of
+  components already blocked multiplies the dimension by `2` per column.
+* `TauCeti.GridDiagram.finrank_fullyBlockedHomology_eq_two_pow_mul` and
+  `TauCeti.GridDiagram.finite_partiallyBlockedHomology`: if `S` meets every link component,
+  `dim GH~ = 2 ^ (n - |S|) · dim H(S)`, and `H(S)` is finite-dimensional.
 * `TauCeti.GridDiagram.IsKnot.finrank_fullyBlockedHomology`: the dimension of fully blocked grid
   homology of a knot grid of size `n` is `2 ^ (n - 1)` times that of simply blocked grid homology.
 
@@ -125,7 +136,7 @@ theorem map_mem_blockedChains {S : Finset (Fin n)}
     simp only [Finsupp.smul_single_one]
   rw [hsum, map_finsuppSum, Finsupp.sum_apply]
   exact Ideal.sum_mem _ fun x _ => by
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_smul, smul_apply, smul_eq_mul]
     exact Ideal.mul_mem_right _ _ (hc x)
 
 /-- A chain blocked for `insert t S` differs from a multiple of `V_t` by a chain blocked for
@@ -147,11 +158,24 @@ theorem exists_sub_X_smul_mem_blockedChains {R : Type*} [CommRing R] {S : Finset
   · rw [Finsupp.mem_support_iff]
     rintro h
     simp [h] at hx
-  · rw [Finsupp.sub_apply, Finsupp.smul_apply, Finsupp.onFinset_apply, smul_eq_mul]
+  · rw [sub_apply, smul_apply, Finsupp.onFinset_apply, smul_eq_mul]
     split_ifs with h
     · rw [h, mul_zero, sub_zero]
       exact Ideal.zero_mem _
     · exact ha _ (hc x)
+
+/-- The chains blocked for a set of columns form a homogeneous submodule of `GC⁻` for every
+grading by monomial degrees: a monomial involves a blocked variable whatever its degree. -/
+theorem isHomogeneous_blockedChains_monomialDegreeGrading (R : Type*) [CommRing R]
+    {ι : Type*} [DecidableEq ι] (deg : GridState n → (Fin n →₀ ℕ) → ι) (S : Finset (Fin n)) :
+    DirectSum.SetLike.IsHomogeneous (GridChainMinus.monomialDegreeGrading R deg).piece
+      (blockedChains R S) := by
+  intro g c hc
+  rw [mem_blockedChains_iff] at hc ⊢
+  intro x
+  rw [mem_ideal_span_X_image]
+  exact fun m hm => mem_ideal_span_X_image.mp (hc x) m
+    (GridChainMinus.support_decompose_monomialDegreeGrading_subset R deg c g x hm)
 
 /-- A chain is blocked for the single column `i` exactly when setting `V_i` to zero kills it. -/
 theorem simplyBlockedSpecialization_eq_zero_iff {i : Fin n} {c : GridChainMinus R n} :
@@ -161,16 +185,26 @@ theorem simplyBlockedSpecialization_eq_zero_iff {i : Fin n} {c : GridChainMinus 
     simp
   rw [mem_blockedChains_iff, Finsupp.ext_iff]
   refine forall_congr' fun x => ?_
-  rw [simplyBlockedSpecialization_apply, Finsupp.coe_zero, Pi.zero_apply,
+  rw [simplyBlockedSpecialization_apply, FunLike.coe_zero, Pi.zero_apply,
     killCompl_eq_zero_iff_X_dvd Subtype.val_injective hrange, Finset.coe_singleton,
     Set.image_singleton, Ideal.mem_span_singleton]
+
+variable (R) in
+/-- The kernel of the linear specialization at `V_i = 0` consists of the chains blocked for the
+single column `i`. -/
+theorem ker_simplyBlockedSpecializationLinearMap (i : Fin n) :
+    LinearMap.ker (simplyBlockedSpecializationLinearMap (n := n) R i) =
+      (blockedChains R {i}).restrictScalars R := by
+  ext c
+  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, simplyBlockedSpecializationLinearMap_apply,
+    simplyBlockedSpecialization_eq_zero_iff]
 
 /-- A chain is blocked for every column exactly when its constant coefficients vanish. -/
 theorem mapRange_constantCoeff_eq_zero_iff {c : GridChainMinus R n} :
     c.mapRange constantCoeff (map_zero _) = 0 ↔ c ∈ blockedChains R Finset.univ := by
   rw [mem_blockedChains_iff, Finsupp.ext_iff, Finset.coe_univ, Set.image_univ]
   refine forall_congr' fun x => ?_
-  rw [Finsupp.mapRange_apply, Finsupp.coe_zero, Pi.zero_apply, ← RingHom.mem_ker,
+  rw [Finsupp.mapRange_apply, FunLike.coe_zero, Pi.zero_apply, ← RingHom.mem_ker,
     ker_constantCoeff, idealOfVars]
 
 end BlockedChains
@@ -188,20 +222,14 @@ theorem mem_blockedChains_of_X_smul_mem {R : Type*} [CommSemiring R] {S : Finset
       Finsupp.single t 1 + m ∈ ((MvPolynomial.X t : MvPolynomial (Fin n) R) * c x).support := by
     rw [mem_support_iff, coeff_X_mul]
     exact mem_support_iff.mp hm
-  obtain ⟨j, hj, hne⟩ := hx _ (by simpa only [Finsupp.smul_apply, smul_eq_mul] using hm')
+  obtain ⟨j, hj, hne⟩ := hx _ (by simpa only [smul_apply, smul_eq_mul] using hm')
   refine ⟨j, hj, fun hmj => hne ?_⟩
   have hjt : j ≠ t := fun h => ht (h ▸ hj)
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hjt, hmj, add_zero]
+  rw [add_apply, Finsupp.single_eq_of_ne hjt, hmj, add_zero]
 
 /-! ### Partially blocked grid homology -/
 
 variable (G : GridDiagram n)
-
-/-- Over `𝔽₂`, the unblocked grid differential squares to zero as an `𝔽₂`-linear map. -/
-theorem restrictScalars_unblockedDifferential_comp_self_eq_zero :
-    (G.unblockedDifferential F).restrictScalars F ∘ₗ (G.unblockedDifferential F).restrictScalars F =
-      0 :=
-  LinearMap.ext fun c => congr($(G.unblockedDifferential_comp_self_eq_zero F) c)
 
 /-- The unblocked grid differential preserves the blocked chains. -/
 theorem blockedChains_le_comap_unblockedDifferential (S : Finset (Fin n)) :
@@ -210,26 +238,51 @@ theorem blockedChains_le_comap_unblockedDifferential (S : Finset (Fin n)) :
         ((G.unblockedDifferential F).restrictScalars F) :=
   fun _ hc => map_mem_blockedChains _ hc
 
+/-- The boundary of a multiple `p • c` of a chain whose boundary is blocked is blocked. -/
+theorem unblockedDifferential_smul_mem_blockedChains {S : Finset (Fin n)}
+    (p : MvPolynomial (Fin n) F) {c : GridChainMinus F n}
+    (hc : G.unblockedDifferential F c ∈ blockedChains F S) :
+    G.unblockedDifferential F (p • c) ∈ blockedChains F S := by
+  rw [map_smul]
+  exact (blockedChains F S).smul_mem p hc
+
+/-- A map `H` on `GC⁻` with `∂⁻ H + H ∂⁻ = V_t + V_i`, evaluated at a chain `c`. -/
+theorem unblockedDifferential_apply_add_apply_unblockedDifferential {R : Type*} [CommSemiring R]
+    {i t : Fin n} {H : GridChainMinus R n →ₗ[MvPolynomial (Fin n) R] GridChainMinus R n}
+    (hH : G.unblockedDifferential R ∘ₗ H + H ∘ₗ G.unblockedDifferential R =
+      (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) R) • LinearMap.id)
+    (c : GridChainMinus R n) :
+    G.unblockedDifferential R (H c) + H (G.unblockedDifferential R c) =
+      (MvPolynomial.X t : MvPolynomial (Fin n) R) • c +
+        (MvPolynomial.X i : MvPolynomial (Fin n) R) • c := by
+  rw [← add_smul]
+  exact congr($hH c)
+
 /-- The partially blocked grid homology of the columns `S`: the homology over `𝔽₂` of the
 unblocked grid complex `GC⁻` with the variables `V_s`, `s ∈ S`, set to zero, that is, of `GC⁻`
 modulo `blockedChains S`. -/
 noncomputable abbrev partiallyBlockedHomology (S : Finset (Fin n)) : Type :=
   ((G.unblockedDifferential F).restrictScalars F).quotientHomology
-    G.restrictScalars_unblockedDifferential_comp_self_eq_zero
+    (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
     ((blockedChains F S).restrictScalars F)
     (G.blockedChains_le_comap_unblockedDifferential S)
 
-/-- **Blocking one more column doubles partially blocked homology.** On a knot grid, if the
-column `i` is blocked and `t` is not, then blocking `t` as well gives two copies of the homology:
-the class of `(a, b)` goes to the class of `a + H b` for the homotopy `H = hG.XSmulHomotopy F t i`
-from `V_t` to `V_i` (`IsKnot.partiallyBlockedHomologyInsertEquiv_mk`). -/
-noncomputable def IsKnot.partiallyBlockedHomologyInsertEquiv {G : GridDiagram n} (hG : G.IsKnot)
-    {S : Finset (Fin n)} {i t : Fin n} (hi : i ∈ S) (ht : t ∉ S) :
+/-- **Blocking one more column doubles partially blocked homology.** If the column `i` is blocked,
+`t` is not, and `H` is a map on `GC⁻` with `∂⁻ H + H ∂⁻ = V_t + V_i`, a null-homotopy of
+`V_t + V_i`, then blocking `t` as well gives two copies of the homology: the class of `(a, b)` goes
+to the class of `a + H b` (`partiallyBlockedHomologyInsertEquiv_mk`). Such an `H` exists whenever
+`t` and `i` lie on the same link component, for instance the `X`-marking homotopy
+`G.componentPathXHomotopy F t m` when `(G.componentPerm ^ m) t = i`. -/
+noncomputable def partiallyBlockedHomologyInsertEquiv {S : Finset (Fin n)} {i t : Fin n}
+    {H : GridChainMinus F n →ₗ[MvPolynomial (Fin n) F] GridChainMinus F n}
+    (hH : G.unblockedDifferential F ∘ₗ H + H ∘ₗ G.unblockedDifferential F =
+      (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) F) • LinearMap.id)
+    (hi : i ∈ S) (ht : t ∉ S) :
     (G.partiallyBlockedHomology S × G.partiallyBlockedHomology S) ≃ₗ[F]
       G.partiallyBlockedHomology (insert t S) :=
-  LinearMap.quotientHomologyProdEquiv (h := (hG.XSmulHomotopy F t i).restrictScalars F)
+  LinearMap.quotientHomologyProdEquiv (h := H.restrictScalars F)
     (v := DistribSMul.toLinearMap F (GridChainMinus F n) (MvPolynomial.X t))
-    G.restrictScalars_unblockedDifferential_comp_self_eq_zero
+    (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
     (G.blockedChains_le_comap_unblockedDifferential S)
     (G.blockedChains_le_comap_unblockedDifferential (insert t S))
     (blockedChains_mono (Finset.subset_insert t S))
@@ -240,180 +293,132 @@ noncomputable def IsKnot.partiallyBlockedHomologyInsertEquiv {G : GridDiagram n}
       simp only [DistribSMul.toLinearMap_apply, Submodule.restrictScalars_mem]
       exact exists_sub_X_smul_mem_blockedChains hx)
     (fun _ hm => map_mem_blockedChains _ hm)
-    (fun m => by
-      simp only [LinearMap.restrictScalars_apply, DistribSMul.toLinearMap_apply]
-      exact (G.unblockedDifferential F).map_smul _ m)
     (fun _ hm => by
       simp only [DistribSMul.toLinearMap_apply, Submodule.restrictScalars_mem] at hm ⊢
       exact mem_blockedChains_of_X_smul_mem ht hm)
     (fun m => by
-      have hm : G.unblockedDifferential F (hG.XSmulHomotopy F t i m) +
-          hG.XSmulHomotopy F t i (G.unblockedDifferential F m) =
-          (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) F) • m :=
-        congr($(hG.unblockedDifferential_comp_XSmulHomotopy_add_XSmulHomotopy_comp F t i) m)
       simp only [LinearMap.restrictScalars_apply, DistribSMul.toLinearMap_apply,
         Submodule.restrictScalars_mem]
-      rw [hm, add_smul, add_sub_cancel_left]
+      rw [G.unblockedDifferential_apply_add_apply_unblockedDifferential hH m, add_sub_cancel_left]
       exact X_smul_mem_blockedChains hi m)
 
 /-- The splitting sends the classes of chains `a` and `b` with blocked boundaries to the class of
-`a + H b`, where `H = hG.XSmulHomotopy F t i`. -/
+`a + H b`. -/
 @[simp]
-theorem IsKnot.partiallyBlockedHomologyInsertEquiv_mk {G : GridDiagram n} (hG : G.IsKnot)
-    {S : Finset (Fin n)} {i t : Fin n} (hi : i ∈ S) (ht : t ∉ S) (a b : GridChainMinus F n)
+theorem partiallyBlockedHomologyInsertEquiv_mk {S : Finset (Fin n)} {i t : Fin n}
+    {H : GridChainMinus F n →ₗ[MvPolynomial (Fin n) F] GridChainMinus F n}
+    (hH : G.unblockedDifferential F ∘ₗ H + H ∘ₗ G.unblockedDifferential F =
+      (MvPolynomial.X t + MvPolynomial.X i : MvPolynomial (Fin n) F) • LinearMap.id)
+    (hi : i ∈ S) (ht : t ∉ S) (a b : GridChainMinus F n)
     (ha : G.unblockedDifferential F a ∈ blockedChains F S)
     (hb : G.unblockedDifferential F b ∈ blockedChains F S) :
-    hG.partiallyBlockedHomologyInsertEquiv hi ht
+    G.partiallyBlockedHomologyInsertEquiv hH hi ht
         (Submodule.Quotient.mk
             ⟨Submodule.Quotient.mk a, (Submodule.mk_mem_ker_mapQ_iff a).mpr ha⟩,
           Submodule.Quotient.mk
             ⟨Submodule.Quotient.mk b, (Submodule.mk_mem_ker_mapQ_iff b).mpr hb⟩) =
-      Submodule.Quotient.mk ⟨Submodule.Quotient.mk (a + hG.XSmulHomotopy F t i b),
+      Submodule.Quotient.mk ⟨Submodule.Quotient.mk (a + H b),
         (Submodule.mk_mem_ker_mapQ_iff _).mpr (by
-          have hH := congr($(hG.unblockedDifferential_comp_XSmulHomotopy_add_XSmulHomotopy_comp
-            F t i) b)
-          simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-            LinearMap.id_apply, add_smul] at hH
           simp only [LinearMap.restrictScalars_apply, Submodule.restrictScalars_mem, map_add,
-            eq_sub_of_add_eq hH]
+            eq_sub_of_add_eq (G.unblockedDifferential_apply_add_apply_unblockedDifferential hH b)]
           have hS := blockedChains_mono (R := F) (Finset.subset_insert t S)
           exact add_mem (hS ha) (sub_mem (add_mem
             (X_smul_mem_blockedChains (Finset.mem_insert_self t S) b)
             (hS (X_smul_mem_blockedChains hi b))) (hS (map_mem_blockedChains _ hb))))⟩ := by
   rw [partiallyBlockedHomologyInsertEquiv]
-  refine (LinearMap.quotientHomologyProdEquiv_mk _ _ _ _ _ _ _ _ _ _ a b ?_ ?_).trans rfl
+  refine (LinearMap.quotientHomologyProdEquiv_mk _ _ _ _ _ _ _ _ _ a b ?_ ?_).trans rfl
   exacts [ha, hb]
 
-/-- On a knot grid, blocking one more column doubles the dimension of partially blocked
-homology, provided some column is already blocked. -/
-theorem IsKnot.finrank_partiallyBlockedHomology_insert {G : GridDiagram n} (hG : G.IsKnot)
-    {S : Finset (Fin n)} {i t : Fin n} (hi : i ∈ S) (ht : t ∉ S) :
+/-- If `t` and the blocked column `i` lie on the same link component and `t` is not blocked, the
+partially blocked homology after blocking `t` as well is two copies of the homology before. The
+equivalence is `partiallyBlockedHomologyInsertEquiv` for an `X`-marking homotopy from `V_t` to
+`V_i`. -/
+theorem nonempty_linearEquiv_prod_partiallyBlockedHomology_insert {S : Finset (Fin n)}
+    {i t : Fin n} (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) :
+    Nonempty ((G.partiallyBlockedHomology S × G.partiallyBlockedHomology S) ≃ₗ[F]
+      G.partiallyBlockedHomology (insert t S)) := by
+  obtain ⟨m, rfl⟩ := hti.exists_nat_pow_eq
+  exact ⟨G.partiallyBlockedHomologyInsertEquiv
+    (G.unblockedDifferential_comp_componentPathXHomotopy_add_componentPathXHomotopy_comp F t m)
+    hi ht⟩
+
+/-- Blocking one more column on the link component of a blocked column doubles the dimension of
+partially blocked homology. -/
+theorem finrank_partiallyBlockedHomology_insert {S : Finset (Fin n)} {i t : Fin n}
+    (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S) :
     Module.finrank F (G.partiallyBlockedHomology (insert t S)) =
       2 * Module.finrank F (G.partiallyBlockedHomology S) := by
-  rw [← (hG.partiallyBlockedHomologyInsertEquiv hi ht).finrank_eq, Module.finrank_prod_self]
+  obtain ⟨e⟩ := G.nonempty_linearEquiv_prod_partiallyBlockedHomology_insert hti hi ht
+  rw [← e.finrank_eq, Module.finrank_prod_self]
 
-/-- On a knot grid, blocking the columns of `T` in addition to the column `i` multiplies the
-dimension of partially blocked homology by `2 ^ |T|`. -/
-theorem IsKnot.finrank_partiallyBlockedHomology_insert_eq_two_pow_mul {G : GridDiagram n}
-    (hG : G.IsKnot) {i : Fin n} {T : Finset (Fin n)} (hiT : i ∉ T) :
-    Module.finrank F (G.partiallyBlockedHomology (insert i T)) =
-      2 ^ T.card * Module.finrank F (G.partiallyBlockedHomology {i}) := by
+/-- Blocking one more column on the link component of a blocked column keeps partially blocked
+homology finite-dimensional when the result is: the homology before is a direct factor of the
+homology after. -/
+theorem finite_partiallyBlockedHomology_of_insert {S : Finset (Fin n)} {i t : Fin n}
+    (hti : G.componentPerm.SameCycle t i) (hi : i ∈ S) (ht : t ∉ S)
+    [Module.Finite F (G.partiallyBlockedHomology (insert t S))] :
+    Module.Finite F (G.partiallyBlockedHomology S) := by
+  obtain ⟨e⟩ := G.nonempty_linearEquiv_prod_partiallyBlockedHomology_insert hti hi ht
+  refine Module.Finite.of_surjective
+    (LinearMap.fst F (G.partiallyBlockedHomology S) (G.partiallyBlockedHomology S) ∘ₗ
+      e.symm.toLinearMap) fun x => ⟨e (x, 0), ?_⟩
+  simp
+
+/-- Blocking, in addition to `S`, the columns of a set `T` disjoint from `S`, each on the link
+component of some column of `S`, multiplies the dimension of partially blocked homology by
+`2 ^ |T|`. -/
+private theorem finrank_partiallyBlockedHomology_union {S T : Finset (Fin n)} (hST : Disjoint S T)
+    (hT : ∀ t ∈ T, ∃ i ∈ S, G.componentPerm.SameCycle t i) :
+    Module.finrank F (G.partiallyBlockedHomology (S ∪ T)) =
+      2 ^ T.card * Module.finrank F (G.partiallyBlockedHomology S) := by
   induction T using Finset.induction_on with
-  | empty => rw [LawfulSingleton.insert_empty_eq, Finset.card_empty, pow_zero, one_mul]
+  | empty => rw [Finset.union_empty, Finset.card_empty, pow_zero, one_mul]
   | insert t T htT ih =>
-    have hit : i ≠ t := fun h => hiT (h ▸ Finset.mem_insert_self t T)
-    rw [Finset.insert_comm, hG.finrank_partiallyBlockedHomology_insert (Finset.mem_insert_self i T)
-      (by simp [Ne.symm hit, htT]), ih (fun h => hiT (Finset.mem_insert_of_mem h)),
-      Finset.card_insert_of_notMem htT, pow_succ, mul_assoc, mul_left_comm]
+    rw [Finset.disjoint_insert_right] at hST
+    obtain ⟨i, hi, hti⟩ := hT t (Finset.mem_insert_self t T)
+    rw [Finset.union_insert, G.finrank_partiallyBlockedHomology_insert hti
+      (Finset.mem_union_left T hi) (by simp [hST.1, htT]),
+      ih hST.2 fun t ht => hT t (Finset.mem_insert_of_mem ht), Finset.card_insert_of_notMem htT,
+      pow_succ, mul_assoc, mul_left_comm]
+
+/-- **Blocking columns of components already blocked multiplies the dimension by a power of
+two.** If `S ⊆ T` and every column of `T` lies on the link component of some column of `S`, then
+the partially blocked homology of `T` has `2 ^ (|T| - |S|)` times the dimension of that of `S`. -/
+theorem finrank_partiallyBlockedHomology_eq_two_pow_mul {S T : Finset (Fin n)} (hST : S ⊆ T)
+    (hT : ∀ t ∈ T, ∃ i ∈ S, G.componentPerm.SameCycle t i) :
+    Module.finrank F (G.partiallyBlockedHomology T) =
+      2 ^ (T.card - S.card) * Module.finrank F (G.partiallyBlockedHomology S) := by
+  have h := G.finrank_partiallyBlockedHomology_union Finset.disjoint_sdiff
+    fun t ht => hT t (Finset.sdiff_subset ht)
+  rwa [Finset.union_sdiff_of_subset hST, Finset.card_sdiff_of_subset hST] at h
+
+/-- If every column of `T` lies on the link component of some column of `S ⊆ T`, and the
+partially blocked homology of `T` is finite-dimensional, so is that of `S`. -/
+theorem finite_partiallyBlockedHomology_of_subset {S T : Finset (Fin n)} (hST : S ⊆ T)
+    (hT : ∀ t ∈ T, ∃ i ∈ S, G.componentPerm.SameCycle t i)
+    [Module.Finite F (G.partiallyBlockedHomology T)] :
+    Module.Finite F (G.partiallyBlockedHomology S) := by
+  -- Remove the columns of `T \ S` one at a time.
+  suffices ∀ D : Finset (Fin n), Disjoint S D → (∀ t ∈ D, ∃ i ∈ S, G.componentPerm.SameCycle t i) →
+      Module.Finite F (G.partiallyBlockedHomology (S ∪ D)) →
+        Module.Finite F (G.partiallyBlockedHomology S) by
+    refine this (T \ S) Finset.disjoint_sdiff (fun t ht => hT t (Finset.sdiff_subset ht)) ?_
+    rwa [Finset.union_sdiff_of_subset hST]
+  intro D
+  induction D using Finset.induction_on with
+  | empty =>
+    intro _ _ h
+    rwa [Finset.union_empty] at h
+  | insert t D htD ih =>
+    intro hSD hD hfin
+    rw [Finset.disjoint_insert_right] at hSD
+    obtain ⟨i, hi, hti⟩ := hD t (Finset.mem_insert_self t D)
+    rw [Finset.union_insert] at hfin
+    exact ih hSD.2 (fun t ht => hD t (Finset.mem_insert_of_mem ht))
+      (G.finite_partiallyBlockedHomology_of_insert hti (Finset.mem_union_left D hi)
+        (by simp [hSD.1, htD]))
 
 /-! ### Simply blocked and fully blocked homology -/
-
-/-- Setting `V_i` to zero, as an `𝔽₂`-linear map `GC⁻ → GC^`. -/
-private noncomputable def specialization₂ (i : Fin n) :
-    GridChainMinus F n →ₗ[F] GridChainHat F n i :=
-  (simplyBlockedSpecialization F i).toAddMonoidHom.toZModLinearMap 2
-
-private theorem specialization₂_apply (i : Fin n) (c : GridChainMinus F n) :
-    specialization₂ i c = simplyBlockedSpecialization F i c :=
-  (rfl)
-
-private theorem specialization₂_surjective (i : Fin n) :
-    Function.Surjective (specialization₂ (n := n) i) :=
-  fun c => simplyBlockedSpecialization_surjective F i c
-
-private theorem ker_specialization₂ (i : Fin n) :
-    LinearMap.ker (specialization₂ (n := n) i) = (blockedChains F {i}).restrictScalars F := by
-  ext c
-  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, specialization₂_apply,
-    simplyBlockedSpecialization_eq_zero_iff]
-
-/-- The simply blocked differential over `𝔽₂`, as an `𝔽₂`-linear map. -/
-private noncomputable abbrev dHat₂ (i : Fin n) : GridChainHat F n i →ₗ[F] GridChainHat F n i :=
-  (G.simplyBlockedDifferential F i).restrictScalars F
-
-private theorem dHat₂_comp_self (i : Fin n) : G.dHat₂ i ∘ₗ G.dHat₂ i = 0 :=
-  LinearMap.ext fun c => congr($(G.simplyBlockedDifferential_comp_self_eq_zero F i) c)
-
-private theorem specialization₂_comp (i : Fin n) :
-    specialization₂ i ∘ₗ (G.unblockedDifferential F).restrictScalars F =
-      G.dHat₂ i ∘ₗ specialization₂ i :=
-  LinearMap.ext fun c => G.simplyBlockedSpecialization_unblockedDifferential F i c
-
-/-- A cycle of the simply blocked differential over `𝔽₂`, as a simply blocked cycle of the
-categorical simply blocked complex. -/
-private noncomputable def kerToSimplyBlockedCycles {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
-    LinearMap.ker (G.dHat₂ i) →+ hG.simplyBlockedCycles F i where
-  toFun z := ⟨(G.simplyBlockedChainEquiv F i).symm z, by
-    rw [G.mem_ker_simplyBlockedComplex_d_iff, LinearEquiv.apply_symm_apply]
-    exact z.property⟩
-  map_zero' := Subtype.ext (map_zero (G.simplyBlockedChainEquiv F i).symm)
-  map_add' z z' := Subtype.ext
-    (map_add (G.simplyBlockedChainEquiv F i).symm (z : GridChainHat F n i) z')
-
-private theorem coe_kerToSimplyBlockedCycles {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n)
-    (z : LinearMap.ker (G.dHat₂ i)) :
-    (kerToSimplyBlockedCycles hG i z : (G.simplyBlockedComplex F i).X ()) =
-      (G.simplyBlockedChainEquiv F i).symm z :=
-  (rfl)
-
-/-- The class in simply blocked grid homology of a cycle of the simply blocked differential over
-`𝔽₂`. -/
-private noncomputable def simplyBlockedClass₂ {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
-    LinearMap.ker (G.dHat₂ i) →ₗ[F]
-      (ModuleCat.restrictScalars (C : F →+* MvPolynomial {c : Fin n // c ≠ i} F)).obj
-        (hG.simplyBlockedHomology F i) where
-  toFun z := G.oneVariableSpecializationHomologyClass F i (kerToSimplyBlockedCycles hG i z)
-  map_add' z z' := by
-    rw [map_add, map_add]
-    -- The addition of the restriction of scalars is that of `G-hat` itself.
-    rfl
-  map_smul' := ZMod.map_smul (M₁ := (ModuleCat.restrictScalars
-      (C : F →+* MvPolynomial {c : Fin n // c ≠ i} F)).obj (hG.simplyBlockedHomology F i))
-    ((G.oneVariableSpecializationHomologyClass F i).toAddMonoidHom.comp
-      (kerToSimplyBlockedCycles hG i))
-
-private theorem simplyBlockedClass₂_apply {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n)
-    (z : LinearMap.ker (G.dHat₂ i)) :
-    simplyBlockedClass₂ hG i z =
-      G.oneVariableSpecializationHomologyClass F i (kerToSimplyBlockedCycles hG i z) :=
-  (rfl)
-
-private theorem simplyBlockedClass₂_eq_zero_iff {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n)
-    (z : LinearMap.ker (G.dHat₂ i)) :
-    simplyBlockedClass₂ hG i z = 0 ↔
-      G.oneVariableSpecializationHomologyClass F i (kerToSimplyBlockedCycles hG i z) = 0 :=
-  Iff.rfl
-
-private theorem simplyBlockedClass₂_surjective {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
-    Function.Surjective (simplyBlockedClass₂ hG i) := fun y => by
-  obtain ⟨c, rfl⟩ := G.oneVariableSpecializationHomologyClass_surjective F i y
-  refine ⟨⟨G.simplyBlockedChainEquiv F i c, ?_⟩, ?_⟩
-  · rw [LinearMap.mem_ker]
-    exact (G.mem_ker_simplyBlockedComplex_d_iff F i c).mp c.property
-  · rw [simplyBlockedClass₂_apply]
-    congr 1
-    ext1
-    rw [coe_kerToSimplyBlockedCycles, LinearEquiv.symm_apply_apply]
-
-private theorem boundariesInKer_eq_ker_simplyBlockedClass₂ {G : GridDiagram n} (hG : G.IsKnot)
-    (i : Fin n) : (G.dHat₂ i).boundariesInKer = LinearMap.ker (simplyBlockedClass₂ hG i) := by
-  ext z
-  rw [LinearMap.mem_ker, simplyBlockedClass₂_eq_zero_iff,
-    oneVariableSpecializationHomologyClass_eq_zero_iff,
-    G.mem_range_moduleCatToCycles_simplyBlockedComplex_iff F i,
-    coe_kerToSimplyBlockedCycles,
-    LinearEquiv.apply_symm_apply, LinearMap.mem_boundariesInKer]
-  -- The range of a restriction of scalars is the range of the original map.
-  rfl
-
-/-- The homology of the simply blocked differential, viewed over `𝔽₂`, is simply blocked grid
-homology. -/
-private noncomputable def dHat₂HomologyEquiv {G : GridDiagram n} (hG : G.IsKnot) (i : Fin n) :
-    (G.dHat₂ i).homology (G.dHat₂_comp_self i) ≃ₗ[F]
-      (ModuleCat.restrictScalars (C : F →+* MvPolynomial {c : Fin n // c ≠ i} F)).obj
-        (hG.simplyBlockedHomology F i) :=
-  (Submodule.quotEquivOfEq _ _ (boundariesInKer_eq_ker_simplyBlockedClass₂ hG i)).trans
-    ((simplyBlockedClass₂ hG i).quotKerEquivOfSurjective (simplyBlockedClass₂_surjective hG i))
 
 /-- **Blocking one column gives simply blocked grid homology.** For a knot grid, the partially
 blocked homology of a single column `i` is the simply blocked grid homology `G-hat`, viewed over
@@ -424,10 +429,13 @@ noncomputable def IsKnot.partiallyBlockedHomologySingletonEquiv {G : GridDiagram
       (ModuleCat.restrictScalars (C : F →+* MvPolynomial {c : Fin n // c ≠ i} F)).obj
         (hG.simplyBlockedHomology F i) :=
   (LinearMap.quotientHomologyEquivOfSurjective
-    G.restrictScalars_unblockedDifferential_comp_self_eq_zero
-    (G.blockedChains_le_comap_unblockedDifferential {i}) (G.dHat₂_comp_self i) (specialization₂ i)
-    (specialization₂_surjective i) (ker_specialization₂ i) (G.specialization₂_comp i)).trans
-    (dHat₂HomologyEquiv hG i)
+    (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
+    (G.blockedChains_le_comap_unblockedDifferential {i})
+    (G.restrictScalars_simplyBlockedDifferential_comp_self_eq_zero F i)
+    (simplyBlockedSpecializationLinearMap F i) (simplyBlockedSpecializationLinearMap_surjective F i)
+    (ker_simplyBlockedSpecializationLinearMap F i)
+    (G.simplyBlockedSpecializationLinearMap_comp_unblockedDifferential F i)).trans
+    (G.oneVariableSpecializationHomologyEquivLinearMapHomology F i).symm
 
 /-- The identification with `G-hat` sends the class of a chain `c` whose boundary is blocked for
 `i` to the class in `G-hat` of `c` with `V_i` set to zero. -/
@@ -445,10 +453,17 @@ theorem IsKnot.partiallyBlockedHomologySingletonEquiv_mk {G : GridDiagram n} (hG
           exact hc⟩ := by
   rw [partiallyBlockedHomologySingletonEquiv, LinearEquiv.trans_apply,
     LinearMap.quotientHomologyEquivOfSurjective_mk
-      G.restrictScalars_unblockedDifferential_comp_self_eq_zero
-      (G.blockedChains_le_comap_unblockedDifferential {i}) (G.dHat₂_comp_self i) (specialization₂ i)
-      (specialization₂_surjective i) (ker_specialization₂ i) (G.specialization₂_comp i) c hc]
-  rfl
+      (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
+      (G.blockedChains_le_comap_unblockedDifferential {i})
+      (G.restrictScalars_simplyBlockedDifferential_comp_self_eq_zero F i)
+      (simplyBlockedSpecializationLinearMap F i)
+      (simplyBlockedSpecializationLinearMap_surjective F i)
+      (ker_simplyBlockedSpecializationLinearMap F i)
+      (G.simplyBlockedSpecializationLinearMap_comp_unblockedDifferential F i) c hc,
+    oneVariableSpecializationHomologyEquivLinearMapHomology_symm_mk]
+  exact congrArg (G.oneVariableSpecializationHomologyClass F i)
+    (Subtype.ext (congrArg (G.simplyBlockedChainEquiv F i).symm
+      (simplyBlockedSpecializationLinearMap_apply F i c)))
 
 /-- Taking constant coefficients, as an `𝔽₂`-linear map `GC⁻ → GC~`. -/
 private noncomputable def constantCoeff₂ : GridChainMinus F n →ₗ[F] GridChain F n :=
@@ -481,7 +496,7 @@ of all the columns is the fully blocked grid homology `GH~`. -/
 noncomputable def partiallyBlockedHomologyUnivEquiv :
     G.partiallyBlockedHomology Finset.univ ≃ₗ[F] G.fullyBlockedHomology :=
   (LinearMap.quotientHomologyEquivOfSurjective
-    G.restrictScalars_unblockedDifferential_comp_self_eq_zero
+    (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
     (G.blockedChains_le_comap_unblockedDifferential Finset.univ)
     G.fullyBlockedDifferential_comp_self_eq_zero
     constantCoeff₂ constantCoeff₂_surjective ker_constantCoeff₂ G.constantCoeff₂_comp).trans
@@ -501,12 +516,40 @@ theorem partiallyBlockedHomologyUnivEquiv_mk (c : GridChainMinus F n)
         exact hc⟩ := by
   rw [partiallyBlockedHomologyUnivEquiv, LinearEquiv.trans_apply]
   rw [LinearMap.quotientHomologyEquivOfSurjective_mk
-      G.restrictScalars_unblockedDifferential_comp_self_eq_zero
+      (G.restrictScalars_unblockedDifferential_comp_self_eq_zero F)
       (G.blockedChains_le_comap_unblockedDifferential Finset.univ)
       G.fullyBlockedDifferential_comp_self_eq_zero constantCoeff₂ constantCoeff₂_surjective
       ker_constantCoeff₂ G.constantCoeff₂_comp c hc,
     fullyBlockedHomologyEquivLinearMapHomology_symm_mk]
   rfl
+
+/-- **The dimension of fully blocked grid homology.** If the columns `S` meet every link
+component, the fully blocked grid homology `GH~` of a grid of size `n` has `2 ^ (n - |S|)` times
+the dimension of the partially blocked homology of `S`. -/
+theorem finrank_fullyBlockedHomology_eq_two_pow_mul {S : Finset (Fin n)}
+    (hS : ∀ t, ∃ i ∈ S, G.componentPerm.SameCycle t i) :
+    Module.finrank F G.fullyBlockedHomology =
+      2 ^ (n - S.card) * Module.finrank F (G.partiallyBlockedHomology S) := by
+  rw [← G.partiallyBlockedHomologyUnivEquiv.finrank_eq,
+    G.finrank_partiallyBlockedHomology_eq_two_pow_mul (Finset.subset_univ S) fun t _ => hS t,
+    Finset.card_univ, Fintype.card_fin]
+
+/-- If the columns `S` meet every link component, the partially blocked homology of `S` is
+finite-dimensional: it is a direct factor of the finite-dimensional fully blocked homology. -/
+theorem finite_partiallyBlockedHomology {S : Finset (Fin n)}
+    (hS : ∀ t, ∃ i ∈ S, G.componentPerm.SameCycle t i) :
+    Module.Finite F (G.partiallyBlockedHomology S) := by
+  have : Module.Finite F (G.partiallyBlockedHomology Finset.univ) :=
+    Module.Finite.equiv G.partiallyBlockedHomologyUnivEquiv.symm
+  exact G.finite_partiallyBlockedHomology_of_subset (Finset.subset_univ S) fun t _ => hS t
+
+/-- If the columns `S` meet every link component, the partially blocked homology of `S` is
+finite-dimensional. This is `finite_partiallyBlockedHomology` with the hypothesis phrased through
+`componentOfColumn`. -/
+theorem finite_partiallyBlockedHomology_of_surjOn {S : Finset (Fin n)}
+    (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
+    Module.Finite F (G.partiallyBlockedHomology S) :=
+  G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
 
 /-- **Fully blocked grid homology is `2 ^ (n - 1)` copies of simply blocked grid homology.** For a
 knot grid of size `n`, the dimension of `GH~` is `2 ^ (n - 1)` times the dimension of `G-hat`
@@ -516,12 +559,9 @@ theorem IsKnot.finrank_fullyBlockedHomology {G : GridDiagram n} (hG : G.IsKnot) 
       2 ^ (n - 1) * Module.finrank F
         ((ModuleCat.restrictScalars (C : F →+* MvPolynomial {c : Fin n // c ≠ i} F)).obj
           (hG.simplyBlockedHomology F i)) := by
-  have h :=
-    hG.finrank_partiallyBlockedHomology_insert_eq_two_pow_mul (Finset.notMem_erase i Finset.univ)
-  rw [Finset.insert_erase (Finset.mem_univ i), Finset.card_erase_of_mem (Finset.mem_univ i),
-    Finset.card_univ, Fintype.card_fin] at h
-  rw [← G.partiallyBlockedHomologyUnivEquiv.finrank_eq, h,
-    (hG.partiallyBlockedHomologySingletonEquiv i).finrank_eq]
+  rw [G.finrank_fullyBlockedHomology_eq_two_pow_mul (S := {i})
+      fun t => ⟨i, Finset.mem_singleton_self i, hG.sameCycle_componentPerm t i⟩,
+    Finset.card_singleton, (hG.partiallyBlockedHomologySingletonEquiv i).finrank_eq]
 
 end GridDiagram
 

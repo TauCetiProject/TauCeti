@@ -8,12 +8,14 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
+import Mathlib.RingTheory.Adjoin.PowerBasis
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.RingTheory.Adjoin.Pow
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -26,7 +28,9 @@ with `η = ζ ^ ℓ`, a primitive `m`-th root of unity. This file computes the m
 `ζ` over `K` and the relative norm of `1 - ζ`:
 
 * if `ℓ ∣ m` (for any `ℓ`, not necessarily prime), then `[L : K] = ℓ`, the minimal polynomial
-  is `X ^ ℓ - η`, and `N_{L/K}(1 - ζ) = 1 - η`;
+  is `X ^ ℓ - η`, and `N_{L/K}(1 - ζ) = 1 - η`. More generally, for every `b` prime to `ℓ` the
+  power `ζ ^ b` generates `L` over `K`, its minimal polynomial is `X ^ ℓ - η ^ b`,
+  and `N_{L/K}(1 - ζ ^ b) = 1 - η ^ b`; finally `N_{L/K}(ζ) = (-1) ^ (ℓ + 1) * η`;
 * if `ℓ` is prime, `ℓ ∤ m` and `ℓ * ℓ' ≡ 1 [MOD m]`, then `[L : K] = ℓ - 1`, the minimal
   polynomial times `X - η ^ ℓ'` is `X ^ ℓ - η`, and `N_{L/K}(1 - ζ) * (1 - η ^ ℓ') = 1 - η`.
   Here `η ^ ℓ'` is the image of `η` under the inverse of the arithmetic Frobenius
@@ -51,8 +55,15 @@ primitive `n`-th root of unity over a field where `Φ_n` is irreducible is `Φ_n
   `F(μ_m)`.
 * `IsCyclotomicExtension.finrank_eq_of_dvd`,
   `IsCyclotomicExtension.finrank_eq_of_prime_not_dvd`: `[F(μ_{mℓ}) : F(μ_m)]`.
+* `TauCeti.irreducible_cyclotomic_of_dvd`: if `Φ_n` is irreducible over `F` with `n ≠ 0` in `F`,
+  then so is `Φ_m` for every `m ∣ n`.
 * `IsPrimitiveRoot.norm_one_sub_of_dvd`, `IsPrimitiveRoot.norm_one_sub_mul_one_sub_pow_of_not_dvd`
   and `IsPrimitiveRoot.norm_one_sub_eq_div_of_not_dvd`: the distribution relation.
+* `IsPrimitiveRoot.adjoin_pow_eq_top_of_coprime`,
+  `IsPrimitiveRoot.minpoly_pow_eq_X_pow_sub_C_of_dvd`,
+  `IsPrimitiveRoot.norm_algebraMap_sub_pow_of_dvd` and `IsPrimitiveRoot.norm_one_sub_pow_of_dvd`:
+  the powers `ζ ^ b` with `b` prime to `ℓ` when `ℓ ∣ m`, and `IsPrimitiveRoot.norm_of_dvd`, the
+  norm of `ζ` itself, with `IsPrimitiveRoot.norm_of_dvd_of_odd` for odd `ℓ`.
 * `IsPrimitiveRoot.norm_one_sub_mul_autEquivPow_symm_inv_apply`: the same relation with the
   inverse arithmetic Frobenius given by `IsCyclotomicExtension.autEquivPow`.
 
@@ -201,7 +212,7 @@ theorem minpoly_mul_X_sub_C_of_not_dvd (hirr : Irreducible (cyclotomic (m * ℓ)
     rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_X_pow_sub_C, natDegree_X_sub_C]
     exact Nat.le_of_mul_le_mul_left h (Nat.totient_pos.2 (NeZero.pos m))
   rw [← eq_of_monic_of_dvd_of_natDegree_le
-    (minpoly.monic (hζ.isIntegral (NeZero.pos _)).tower_top) hgmon (minpoly.dvd K ζ hgζ) hdeg,
+    (minpoly.monic (hζ.isIntegral (A := K) (NeZero.pos _))) hgmon (minpoly.dvd K ζ hgζ) hdeg,
     mul_comm, hg]
 
 end Prime
@@ -236,7 +247,7 @@ theorem finrank_eq_of_prime_not_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F)
     exists_isPrimitiveRoot_algebraMap_eq_pow (F := F) (K := K) (L := L) (m := m) (ℓ := ℓ)
   have h := congrArg natDegree (hζ.minpoly_mul_X_sub_C_of_not_dvd hirr hη hdvd
     (ZMod.mul_val_inv_modEq_one (hℓ.out.coprime_iff_not_dvd.2 hdvd)))
-  rw [natDegree_mul (minpoly.ne_zero (hζ.isIntegral (NeZero.pos _)).tower_top)
+  rw [natDegree_mul (minpoly.ne_zero (hζ.isIntegral (A := K) (NeZero.pos _)))
     (X_sub_C_ne_zero _), natDegree_X_sub_C, natDegree_X_pow_sub_C] at h
   rw [hζ.finrank_eq_natDegree_minpoly]
   omega
@@ -245,18 +256,142 @@ end Prime
 
 end IsCyclotomicExtension
 
+namespace TauCeti
+
+/-- The prime step of `TauCeti.irreducible_cyclotomic_of_dvd`: if `Φ_{mℓ}` is irreducible over `F`
+for a prime `ℓ` with `mℓ ≠ 0` in `F`, then so is `Φ_m`. -/
+private theorem irreducible_cyclotomic_of_mul_prime [hℓ : Fact ℓ.Prime]
+    [NeZero ((m * ℓ : ℕ) : F)] (hirr : Irreducible (cyclotomic (m * ℓ) F)) :
+    Irreducible (cyclotomic m F) := by
+  have : NeZero ℓ := ⟨hℓ.out.ne_zero⟩
+  -- Realise `F(μ_m) ⊆ F(μ_{mℓ})` as `F(ζ ^ ℓ) ⊆ CyclotomicField (m * ℓ) F`.
+  let N := CyclotomicField (m * ℓ) F
+  let ζ := IsCyclotomicExtension.zeta (m * ℓ) F N
+  let M := IntermediateField.adjoin F {ζ ^ ℓ}
+  have : IsCyclotomicExtension {m} F M :=
+    ((IsCyclotomicExtension.zeta_spec (m * ℓ) F N).pow (NeZero.pos _)
+      (mul_comm m ℓ)).intermediateField_adjoin_isCyclotomicExtension F
+  have := IsCyclotomicExtension.finiteDimensional {m} F M
+  have : IsCyclotomicExtension {m * ℓ} M N := IsCyclotomicExtension.tower_top F M N
+  have := IsCyclotomicExtension.finiteDimensional {m * ℓ} M N
+  -- The degrees `[F(μ_{mℓ}) : F] = φ(mℓ)` and `[F(μ_{mℓ}) : F(μ_m)]`, which is `ℓ` if `ℓ ∣ m`
+  -- and `ℓ - 1` otherwise, force `[F(μ_m) : F] = φ(m)`.
+  refine IsCyclotomicExtension.irreducible_cyclotomic_of_totient_le_finrank F M ?_
+  have h := IsCyclotomicExtension.finrank N hirr
+  rw [← Module.finrank_mul_finrank F M N] at h
+  by_cases hdvd : ℓ ∣ m
+  · have hφ : (m * ℓ).totient = m.totient * ℓ := by
+      rw [mul_comm m ℓ, Nat.totient_mul_of_dvd hdvd, mul_comm]
+    rw [IsCyclotomicExtension.finrank_eq_of_dvd M N hirr hdvd, hφ] at h
+    exact (Nat.eq_of_mul_eq_mul_right hℓ.out.pos h).ge
+  · rw [IsCyclotomicExtension.finrank_eq_of_prime_not_dvd M N hirr hdvd,
+      Nat.totient_mul ((hℓ.out.coprime_iff_not_dvd.2 hdvd).symm), Nat.totient_prime hℓ.out] at h
+    exact (Nat.eq_of_mul_eq_mul_right (Nat.sub_pos_of_lt hℓ.out.one_lt) h).ge
+
+/-- **Irreducibility of `Φ_m` from that of `Φ_n`.** If `Φ_n` is irreducible over `F` with `n ≠ 0`
+in `F`, then so is `Φ_m` for every `m ∣ n`. -/
+theorem irreducible_cyclotomic_of_dvd {m n : ℕ} [hn : NeZero (n : F)]
+    (hirr : Irreducible (cyclotomic n F)) (hmn : m ∣ n) : Irreducible (cyclotomic m F) := by
+  obtain ⟨k, rfl⟩ := hmn
+  -- Peel the prime factors of `k` off one at a time.
+  induction k using induction_on_primes generalizing m with
+  | zero => exact absurd (by simp) hn.out
+  | one => simpa using hirr
+  | prime_mul p a hp ih =>
+    have : Fact p.Prime := ⟨hp⟩
+    have : NeZero (((m * a) * p : ℕ) : F) := by rwa [mul_assoc, mul_comm a p]
+    have : NeZero ((m * a : ℕ) : F) :=
+      ⟨left_ne_zero_of_mul (b := (p : F)) (by exact_mod_cast NeZero.ne (((m * a) * p : ℕ) : F))⟩
+    have : NeZero (m * a) := ⟨fun h ↦ NeZero.ne ((m * a : ℕ) : F) (by simp [h])⟩
+    exact ih (irreducible_cyclotomic_of_mul_prime (by rwa [mul_assoc, mul_comm a p]))
+
+end TauCeti
+
 namespace IsPrimitiveRoot
 
 variable {ζ : L} {η : K}
+
+include F in
+omit [IsCyclotomicExtension {m} F K] in
+/-- **The powers of `ζ_{mℓ}` prime to `ℓ` generate `F(μ_{mℓ})` over `F(μ_m)`.** If
+`ζ ∈ L = F(μ_{mℓ})` is a primitive `mℓ`-th root of unity with `ζ ^ ℓ` in `K` and `b` is prime to
+`ℓ`, then `ζ ^ b` generates `L` as a `K`-algebra. -/
+theorem adjoin_pow_eq_top_of_coprime (hζ : IsPrimitiveRoot ζ (m * ℓ))
+    (hη : algebraMap K L η = ζ ^ ℓ) {b : ℕ} (hb : b.Coprime ℓ) :
+    Algebra.adjoin K {ζ ^ b} = ⊤ := by
+  have hcyc : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
+  rcases eq_or_ne ℓ 0 with rfl | hℓ
+  · -- For `ℓ = 0` the extension is trivial.
+    rw [mul_zero, IsCyclotomicExtension.isCyclotomicExtension_zero_iff] at hcyc
+    refine Algebra.eq_top_iff.2 fun x ↦ ?_
+    obtain ⟨k, rfl⟩ := hcyc x
+    exact Subalgebra.algebraMap_mem _ k
+  have : NeZero (m * ℓ) := ⟨mul_ne_zero (NeZero.ne m) hℓ⟩
+  rw [Algebra.adjoin_singleton_pow_eq_of_coprime (NeZero.ne (m * ℓ)) hζ.pow_eq_one ⟨η, hη⟩ hb,
+    IsCyclotomicExtension.adjoin_primitive_root_eq_top hζ]
+
+/-- **The minimal polynomial of a power of `ζ_{mℓ}` over `F(μ_m)` when `ℓ ∣ m`.** If `ℓ` divides
+`m` and `b` is prime to `ℓ`, the minimal polynomial of `ζ ^ b` over `K = F(μ_m)` is
+`X ^ ℓ - η ^ b`, where `η = ζ ^ ℓ`. For `b = 1` this is `minpoly_eq_X_pow_sub_C_of_dvd`. -/
+theorem minpoly_pow_eq_X_pow_sub_C_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m) {b : ℕ}
+    (hb : b.Coprime ℓ) : minpoly K (ζ ^ b) = X ^ ℓ - C (η ^ b) := by
+  have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
+  have : Algebra.IsIntegral K L := IsCyclotomicExtension.integral {m * ℓ} K L
+  have htop := hζ.adjoin_pow_eq_top_of_coprime (F := F) hη hb
+  have hint : IsIntegral K (ζ ^ b) := Algebra.IsIntegral.isIntegral _
+  refine TauCeti.Algebra.minpoly_eq_X_pow_sub_C_of_pow_eq_of_natDegree_eq
+    (Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne' ?_ ?_
+  · rw [map_pow, hη, ← pow_mul, ← pow_mul, mul_comm]
+  · rw [← PowerBasis.ofAdjoinEqTop_dim hint htop, ← PowerBasis.finrank,
+      IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd]
+
+/-- **The norm of `r - ζ_{mℓ} ^ b` when `ℓ ∣ m`.** If `ℓ` divides `m` and `b` is prime to `ℓ`, then
+`N_{L/K}(r - ζ ^ b) = r ^ ℓ - η ^ b` for every `r ∈ K = F(μ_m)`, where `η = ζ ^ ℓ`. -/
+theorem norm_algebraMap_sub_pow_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m) {b : ℕ}
+    (hb : b.Coprime ℓ) (r : K) : Algebra.norm K (algebraMap K L r - ζ ^ b) = r ^ ℓ - η ^ b := by
+  have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
+  have : Algebra.IsIntegral K L := IsCyclotomicExtension.integral {m * ℓ} K L
+  have h := (PowerBasis.ofAdjoinEqTop (Algebra.IsIntegral.isIntegral (ζ ^ b))
+    (hζ.adjoin_pow_eq_top_of_coprime (F := F) hη hb)).norm_algebraMap_sub_gen r
+  rw [PowerBasis.ofAdjoinEqTop_gen, hζ.minpoly_pow_eq_X_pow_sub_C_of_dvd hirr hη hdvd hb] at h
+  simpa using h
+
+/-- **The distribution relation for powers when `ℓ ∣ m`**: `N_{L/K}(1 - ζ_{mℓ} ^ b) = 1 - ζ_m ^ b`
+for every `b` prime to `ℓ`, where `ζ_m = ζ_{mℓ} ^ ℓ`. The exponent `b` need not be prime to `m`. -/
+theorem norm_one_sub_pow_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m) {b : ℕ}
+    (hb : b.Coprime ℓ) : Algebra.norm K (1 - ζ ^ b) = 1 - η ^ b := by
+  simpa using hζ.norm_algebraMap_sub_pow_of_dvd hirr hη hdvd hb 1
+
+/-- **The norm of `ζ_{mℓ}` when `ℓ ∣ m`**: `N_{L/K}(ζ_{mℓ}) = (-1) ^ (ℓ + 1) * ζ_m`, where
+`ζ_m = ζ_{mℓ} ^ ℓ`. For odd `ℓ` the sign is `1`. -/
+theorem norm_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m) :
+    Algebra.norm K ζ = (-1) ^ (ℓ + 1) * η := by
+  have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
+  have := IsCyclotomicExtension.finiteDimensional {m * ℓ} K L
+  -- `N(-ζ) = -η`, and `N(-ζ) = (-1) ^ ℓ * N(ζ)` with `((-1) ^ ℓ) ^ 2 = 1`.
+  have h := hζ.norm_algebraMap_sub_pow_of_dvd hirr hη hdvd (Nat.coprime_one_left ℓ) 0
+  simp only [map_zero, zero_sub, pow_one, Algebra.norm_neg,
+    IsCyclotomicExtension.finrank_eq_of_dvd K L hirr hdvd,
+    zero_pow (Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne'] at h
+  have hsq : ((-1 : K) ^ ℓ) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  linear_combination (-1 : K) ^ ℓ * h - Algebra.norm K ζ * hsq
+
+/-- **The norm of `ζ_{mℓ}` for odd `ℓ ∣ m`**: `N_{L/K}(ζ_{mℓ}) = ζ_m`, where
+`ζ_m = ζ_{mℓ} ^ ℓ`. -/
+theorem norm_of_dvd_of_odd (hirr : Irreducible (cyclotomic (m * ℓ) F))
+    (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m)
+    (hodd : Odd ℓ) : Algebra.norm K ζ = η := by
+  rw [hζ.norm_of_dvd hirr hη hdvd, hodd.add_one.neg_one_pow, one_mul]
 
 /-- **The distribution relation when `ℓ ∣ m`**: `N_{L/K}(1 - ζ_{mℓ}) = 1 - ζ_m`. -/
 theorem norm_one_sub_of_dvd (hirr : Irreducible (cyclotomic (m * ℓ) F))
     (hζ : IsPrimitiveRoot ζ (m * ℓ)) (hη : algebraMap K L η = ζ ^ ℓ) (hdvd : ℓ ∣ m) :
     Algebra.norm K (1 - ζ) = 1 - η := by
-  have : NeZero ℓ := ⟨(Nat.pos_of_dvd_of_pos hdvd (NeZero.pos m)).ne'⟩
-  have : IsCyclotomicExtension {m * ℓ} K L := IsCyclotomicExtension.tower_top F K L
-  rw [hζ.norm_one_sub_eq_eval_minpoly, hζ.minpoly_eq_X_pow_sub_C_of_dvd hirr hη hdvd]
-  simp
+  simpa using hζ.norm_one_sub_pow_of_dvd hirr hη hdvd (Nat.coprime_one_left ℓ)
 
 /-- **The distribution relation for `ζ - 1` when `ℓ ∣ m`**:
 `N_{L/K}(ζ_{mℓ} - 1) = (-1) ^ (ℓ + 1) * (ζ_m - 1)`. For odd `ℓ` this is `ζ_m - 1`; for even `ℓ`

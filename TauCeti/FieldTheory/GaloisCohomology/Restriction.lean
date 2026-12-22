@@ -68,7 +68,7 @@ def galoisF2Iso (n : ℕ) :
 @[simp]
 theorem galoisF2Iso_hom (n : ℕ) :
     (galoisF2Iso K L σ n).hom =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom
+      trivialF2Map (ContinuousMonoidHom.ofClass
         (galoisSubgroupEquiv K L σ)) n := by
   rw [galoisF2Iso, trivialF2Iso_hom]
   rfl
@@ -77,7 +77,7 @@ theorem galoisF2Iso_hom (n : ℕ) :
 @[simp]
 theorem galoisF2Iso_inv (n : ℕ) :
     (galoisF2Iso K L σ n).inv =
-      trivialF2Map (ContinuousMonoidHom.toContinuousMonoidHom
+      trivialF2Map (ContinuousMonoidHom.ofClass
         (galoisSubgroupEquiv K L σ).symm) n := by
   rw [galoisF2Iso, trivialF2Iso_inv]
 
@@ -122,7 +122,7 @@ theorem galoisRes_eq_map (n : ℕ) :
     galoisRes K L σ n =
       trivialF2Map
         ((ContinuousMonoidHom.subgroupSubtype (galoisSubgroup K L σ).toSubgroup).comp
-          (ContinuousMonoidHom.toContinuousMonoidHom (galoisSubgroupEquiv K L σ))) n := by
+          (ContinuousMonoidHom.ofClass (galoisSubgroupEquiv K L σ))) n := by
   rw [galoisRes_def, ← trivialF2Map_subgroupSubtype, galoisF2Iso_hom,
     ← trivialF2Map_comp]
 
@@ -151,7 +151,7 @@ private theorem galoisRes_eq_trivialF2Map_of_ringEquiv
     galoisRes K L σ n = trivialF2Map φ n := by
   let e := separableClosureRingEquiv K L σ
   -- `γ = E ∘ e⁻¹` fixes `K`, so it is an element of `G_K`.
-  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofRingEquiv (f := e.symm.trans E) fun c => by
+  let γ : AbsoluteGaloisGroup K := AlgEquiv.ofCommutes (e := e.symm.trans E) fun c => by
     rw [RingEquiv.trans_apply, e.symm_apply_eq.2 (separableClosureRingEquiv_algebraMap_base
       K L σ c).symm, hE]
   have hγ (w : SeparableClosure L) : γ (e w) = E w := by simp [γ]
@@ -171,7 +171,7 @@ theorem galoisRes_embedding_independent (τ : L →ₐ[K] SeparableClosure K) (n
   rw [galoisRes_eq_trivialF2Map_of_ringEquiv K L σ (separableClosureRingEquiv K L τ)
     (separableClosureRingEquiv_algebraMap_base K L τ)
     ((ContinuousMonoidHom.subgroupSubtype (galoisSubgroup K L τ).toSubgroup).comp
-      (ContinuousMonoidHom.toContinuousMonoidHom (galoisSubgroupEquiv K L τ)))
+      (ContinuousMonoidHom.ofClass (galoisSubgroupEquiv K L τ)))
     (fun x y => galoisSubgroupEquiv_apply K L τ x y), galoisRes_eq_map]
 
 variable (M : Type u) [Field M] [Algebra L M] [Algebra K M] [IsScalarTower K L M]

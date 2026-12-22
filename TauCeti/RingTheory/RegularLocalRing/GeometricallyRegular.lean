@@ -8,10 +8,13 @@ module
 public import Mathlib.Algebra.Field.Shrink
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Etale.Field
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.FieldTheory.PurelyInseparable.TensorProduct
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.RingTheory.Smooth.Regular
 
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Flat.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.Descent
@@ -37,6 +40,8 @@ is a field, hence regular, but `L ⊗[k] L` is not reduced, so `L` is not geomet
   regular ring.
 * `TauCeti.Excellence.GeometricallyRegular.isRegularRing_tensorProduct'`: the base change to a
   finite purely inseparable extension in any universe is a regular ring.
+* `TauCeti.Excellence.GeometricallyRegular.isRegularRing_tensorProduct_of_finite`: base change
+  to any finite field extension is a regular ring.
 * `AlgEquiv.geometricallyRegular`: geometric regularity is invariant under isomorphisms of
   `k`-algebras.
 * `TauCeti.Excellence.GeometricallyRegular.of_faithfullyFlat`: geometric regularity descends
@@ -55,6 +60,10 @@ is a field, hence regular, but `L ⊗[k] L` is not reduced, so `L` is not geomet
   is unchanged by base change along an isomorphism of fields `k → K`.
 * `TauCeti.Excellence.GeometricallyRegular.of_isLocalization`: a localization of a field is
   geometrically regular.
+* `TauCeti.Excellence.GeometricallyRegular.localization`: geometric regularity is preserved by
+  localizing the algebra.
+* `Ideal.geometricallyRegular_fiber_iff_of_isLocalization`: geometric regularity of the fibre
+  is unchanged by localizing the base at a submonoid disjoint from the prime.
 * `TauCeti.Excellence.not_geometricallyRegular_trivSqZeroExt`: the dual numbers `k[ε]/(ε²)` are
   not geometrically regular.
 
@@ -109,6 +118,30 @@ theorem isRegularRing_tensorProduct' [GeometricallyRegular k B] (L : Type*) [Fie
   have : IsPurelyInseparable k (Shrink.{u} L) := e.symm.isPurelyInseparable
   exact .of_ringEquiv (Algebra.TensorProduct.congr e AlgEquiv.refl).toRingEquiv
 
+/-- Base change of a geometrically regular `k`-algebra `B` along a finite field extension
+`L / k` is a regular ring (Stacks, Lemma 10.166.1). -/
+theorem isRegularRing_tensorProduct_of_finite [GeometricallyRegular k B] (L : Type*)
+    [Field L] [Algebra k L] [Module.Finite k L] : IsRegularRing (L ⊗[k] B) := by
+  -- In the normal closure, separate the purely inseparable and Galois steps.
+  let E := IntermediateField.normalClosure k L (AlgebraicClosure L)
+  let M := IntermediateField.fixedField (⊤ : Subgroup (E ≃ₐ[k] E))
+  have : IsPurelyInseparable k M := IntermediateField.isPurelyInseparable_fixedField_top k E
+  have : IsGalois M E := IsGalois.of_fixed_field E (⊤ : Subgroup (E ≃ₐ[k] E))
+  have : IsRegularRing (M ⊗[k] B) := isRegularRing_tensorProduct' M
+  have : Algebra.FormallyEtale M E := .of_isSeparable M E
+  have : Algebra.Etale M E :=
+    ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+  have : IsRegularRing (B ⊗[k] E) := by
+    let e := (Algebra.TensorProduct.comm M (M ⊗[k] B) E).trans
+      (Algebra.TensorProduct.cancelBaseChange k M M E B)
+    -- Select the ring structure for the tensor product of the two algebra modules.
+    refine @IsRegularRing.of_ringEquiv _
+      (Algebra.TensorProduct.instCommRing (R := M) (A := M ⊗[k] B) (B := E)) _ _
+      (e.toRingEquiv.trans (Algebra.TensorProduct.comm k E B).toRingEquiv) ?_
+    exact IsRegularRing.of_smooth (R := M ⊗[k] B)
+  have hDesc : IsRegularRing (B ⊗[k] L) := IsRegularRing.tensorProduct_of_faithfullyFlat B E
+  exact .of_ringEquiv (Algebra.TensorProduct.comm k B L).toRingEquiv
+
 /-- Geometric regularity is invariant under isomorphisms of `k`-algebras. -/
 theorem _root_.AlgEquiv.geometricallyRegular (e : B ≃ₐ[k] B') [GeometricallyRegular k B] :
     GeometricallyRegular k B' where
@@ -158,6 +191,19 @@ theorem surjective_algebraMap_of_algHom [GeometricallyRegular k B] [Nontrivial B
     isReduced_of_injective (Algebra.TensorProduct.map (AlgHom.id k L) f)
       (TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id f.toRingHom.injective)
   IsPurelyInseparable.surjective_algebraMap_of_isReduced_tensorProduct k L
+
+/-- Geometrically regular algebras remain geometrically regular after localization. -/
+theorem localization [Algebra B B'] [IsScalarTower k B B'] (h : GeometricallyRegular k B)
+    (M : Submonoid B) [IsLocalization M B'] : GeometricallyRegular k B' where
+  isNoetherianRing := IsLocalization.isNoetherianRing M B' h.isNoetherianRing
+  isRegularRing_tensorProduct L _ _ _ _ := by
+    let := h
+    let f := Algebra.TensorProduct.lTensor (S := L) L (IsScalarTower.toAlgHom k B B')
+    let : Algebra (L ⊗[k] B) (L ⊗[k] B') := f.toAlgebra
+    have : IsScalarTower L (L ⊗[k] B) (L ⊗[k] B') := .of_algebraMap_eq' f.comp_algebraMap.symm
+    have := IsLocalization.tensorProduct_tensorProduct_right k L M B' (by ext b; rfl)
+    exact IsRegularRing.of_isLocalization
+      (M.map (Algebra.TensorProduct.includeRight (R := k) (A := L))) _
 
 end GeometricallyRegular
 
@@ -211,6 +257,34 @@ theorem geometricallyRegular_tensorProduct_iff_of_bijective {k : Type u} {K : Ty
     have : IsPurelyInseparable k L := .trans k K L
     have := GeometricallyRegular.isRegularRing_tensorProduct' (k := k) (B := B) L
     exact .of_ringEquiv (Algebra.TensorProduct.cancelBaseChange k K K L B).symm.toRingEquiv
+
+/-- Over a localization `R'` of the base, the fibre at a prime `p'` is geometrically regular
+if and only if the fibre over its contraction to `R` is geometrically regular. -/
+theorem _root_.Ideal.geometricallyRegular_fiber_iff_of_isLocalization {R R' B : Type*}
+    [CommRing R] [CommRing R'] [CommRing B] [Algebra R R'] [Algebra R B]
+    [Algebra R' B] [IsScalarTower R R' B] (p' : Ideal R') [p'.IsPrime]
+    (M : Submonoid R) [IsLocalization M R'] :
+    GeometricallyRegular p'.ResidueField (p'.Fiber B) ↔
+      GeometricallyRegular (p'.under R).ResidueField ((p'.under R).Fiber B) := by
+  let p := p'.under R
+  let : Algebra p.ResidueField p'.ResidueField :=
+    (Ideal.ResidueField.map p p' (algebraMap R R') rfl).toAlgebra
+  have : IsScalarTower R p.ResidueField p'.ResidueField := .of_algebraMap_eq fun r ↦
+    (IsScalarTower.algebraMap_apply R R' _ r).trans
+      (Ideal.ResidueField.map_algebraMap p p' _ rfl r).symm
+  have hκ : Function.Bijective (algebraMap p.ResidueField p'.ResidueField) :=
+    (RingHom.surjectiveOnStalks_of_isLocalization M R').residueFieldMap_bijective p p' rfl
+  have : TensorProduct.CompatibleSMul R R' p'.ResidueField B :=
+    IsLocalization.tensorProduct_compatibleSMul M R' _ _
+  -- `κ(p') ⊗[κ(p)] (κ(p) ⊗[R] B) ≃ κ(p') ⊗[R] B ≃ κ(p') ⊗[R'] B`.
+  let e := (Algebra.TensorProduct.cancelBaseChange R p.ResidueField p'.ResidueField
+    p'.ResidueField B).trans (Algebra.TensorProduct.equivOfCompatibleSMul R R'
+      p'.ResidueField p'.ResidueField B).symm
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · exact (geometricallyRegular_tensorProduct_iff_of_bijective hκ _).mp
+      e.symm.geometricallyRegular
+  · have := (geometricallyRegular_tensorProduct_iff_of_bijective hκ _).mpr h
+    exact e.geometricallyRegular
 
 /-- A localization of a field `k` is geometrically regular over `k`: it is either zero or `k`
 itself, and in both cases smooth over `k`. -/

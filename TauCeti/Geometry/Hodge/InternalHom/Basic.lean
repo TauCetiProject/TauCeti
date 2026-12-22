@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Contraction
-public import TauCeti.Geometry.Hodge.Dual
+public import TauCeti.Geometry.Hodge.Dual.Basic
 public import TauCeti.Geometry.Hodge.Morphism
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 
@@ -136,7 +136,7 @@ theorem dualTensorHomEquiv_symm_map_internalHom_conj [FiniteDimensional ℂ W₁
       (ω₁.dualTensorHom_map_tensorProduct_conj ω₂ _).symm
     _ = (dualTensorHomEquiv ℂ W₁ W₂)
         ((ω₁.dual.tensorProduct ω₂).toEquiv ((dualTensorHomEquiv ℂ W₁ W₂).symm f)) := by
-      simpa only [LinearEquiv.coe_coe] using
+      simpa only [LinearEquiv.coe_toLinearMap] using
         (DFunLike.congr_fun toLinearMap_dualTensorHomEquiv
           ((ω₁.dual.tensorProduct ω₂).toEquiv
             ((dualTensorHomEquiv ℂ W₁ W₂).symm f))).symm
@@ -422,7 +422,7 @@ theorem internalHom_piece_eq_comap (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
       (ω₁.dualTensorHomEquiv_symm_map_internalHom_conj ω₂)).piece q ≤
         (hs₁.internalHom hs₂).piece q := by
     intro q f hf
-    rw [comap_piece, Submodule.mem_comap, LinearEquiv.coe_coe] at hf
+    rw [comap_piece, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hf
     rw [internalHom_piece, LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
     intro a x hx
     -- A tensor of total degree `q` sends the degree-`a` component into the degree-`a + q` one.
@@ -477,7 +477,8 @@ theorem weilOperator_internalHom (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
   refine ((hs₁.internalHom hs₂).weilOperator_unique _ fun r φ hφ ↦ ?_).symm
   refine hs₁.addHom_ext_of_piece fun a x hx ↦ ?_
   have hφx := hs₁.map_mem_piece_of_mem_internalHom_piece hs₂ hφ hx
-  simp only [LinearEquiv.coe_coe, LinearEquiv.arrowCongr_apply, weilOperatorEquiv_symm_apply,
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
+      weilOperatorEquiv_symm_apply,
     weilOperatorEquiv_apply, hs₁.weilOperator_apply_of_mem hx, map_smul,
     hs₂.weilOperator_apply_of_mem hφx, LinearMap.smul_apply, smul_smul]
   congr 1
@@ -494,7 +495,7 @@ theorem weilOperator_internalHom (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
 theorem weilOperator_internalHom_apply_weilOperator (hs₁ : HodgeStructureOn W₁ ω₁ n₁)
     (hs₂ : HodgeStructureOn W₂ ω₂ n₂) (φ : W₁ →ₗ[ℂ] W₂) (x : W₁) :
     (hs₁.internalHom hs₂).weilOperator φ (hs₁.weilOperator x) = hs₂.weilOperator (φ x) := by
-  rw [weilOperator_internalHom, LinearEquiv.coe_coe, LinearEquiv.arrowCongr_apply,
+  rw [weilOperator_internalHom, LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_apply,
     ← weilOperatorEquiv_apply, LinearEquiv.symm_apply_apply, weilOperatorEquiv_apply]
 
 /-! ### Morphisms as Hodge classes of the internal hom -/

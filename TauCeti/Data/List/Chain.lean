@@ -6,17 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Cycle
+public import TauCeti.Data.List.Zip
 
 /-!
 # Chains on extended lists
 
 A list extended by one entry is a chain exactly when the list is a chain whose last entry is related
-to the new one.
+to the new one. In particular a list followed by its first entry is a chain exactly when the list is
+a chain whose last entry is related to its first.
 
 A list followed by itself is a chain for a relation exactly when the list is a chain as a cycle:
 consecutive entries are related, and so is the last entry to the first. This cyclic condition is
 invariant under rotating the list, and it can be assembled from two chains, one leading from a
 nonempty block to another and one leading back.
+
+The chain relation also holds on every member of the list of consecutive pairs.
 -/
 
 public section
@@ -25,11 +29,37 @@ namespace List
 
 variable {α : Type*} {R : α → α → Prop}
 
+/-- The chain relation holds on every pair occurring consecutively in the list. -/
+theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
+    (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
+  induction l with
+  | nil => simp [consecutivePairs] at he
+  | cons c t ih =>
+    cases t with
+    | nil => simp [consecutivePairs] at he
+    | cons d t =>
+      rw [consecutivePairs_cons_cons, mem_cons] at he
+      rcases he with he | he
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he.symm
+        exact (isChain_cons_cons.mp hl).1
+      · exact ih (isChain_cons_cons.mp hl).2 he
+
 /-- A list extended by one entry is a chain exactly when the list is a chain whose last entry, if
 any, is related to the new entry. -/
 theorem isChain_append_singleton_iff {l : List α} {a : α} :
     (l ++ [a]).IsChain R ↔ l.IsChain R ∧ ∀ x ∈ l.getLast?, R x a := by
   simp [isChain_append]
+
+/-- A list followed by its first entry is a chain exactly when the list is a chain whose last entry,
+if the list is nonempty, is related to its first entry. -/
+theorem isChain_append_take_one_iff {l : List α} :
+    (l ++ l.take 1).IsChain R ↔ l.IsChain R ∧ ∀ h : l ≠ [], R (l.getLast h) (l.head h) := by
+  cases l with
+  | nil => simp
+  | cons a l =>
+    rw [take_one, head?_cons, Option.toList_some, isChain_append_singleton_iff,
+      getLast?_eq_some_getLast (cons_ne_nil a l)]
+    simp
 
 /-- A list followed by itself is a chain exactly when the list is a chain as a cycle. -/
 theorem isChain_append_self_iff {l : List α} :

@@ -7,6 +7,13 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
+import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.CharP.Frobenius.Fixed
+import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.FieldTheory.Finite.Card
+import TauCeti.FieldTheory.Finite.PowAddSelf
+import TauCeti.FieldTheory.Finite.PowNeOne
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The Frobenius over a finite base field
@@ -22,11 +29,15 @@ For a field extension `L` of `K` the range of the `q`-power map is a subfield ov
 purely inseparable: every `x : L` has `x ^ q` in that image, and `q` is a power of the exponential
 characteristic.
 
-On a finite field of order `p ^ 2` the Frobenius automorphism `frobeniusEquiv K p`, sending `x`
-to `x ^ p`, is an involution. This is the field automorphism behind Hermitian duality of codes
-over the field of four elements. More generally, on a field of order `p ^ (2 n)` the iterated
-Frobenius `x ↦ x ^ p ^ n` is an involution, the conjugation of the field with `q²` elements over
-the field with `q = p ^ n` elements behind the finite unitary groups.
+On a field of exponential characteristic `p` and order `p ^ 2` the Frobenius automorphism
+`frobeniusEquiv K p`, sending `x` to `x ^ p`, is an involution. This is the field automorphism
+behind Hermitian duality of codes over the field of four elements. More generally, on a field of
+order `q ^ 2` any zero-preserving map acting as `x ↦ x ^ q` is an involution
+(`involutive_of_natCard_eq_sq_of_eq_pow`), specializing on a field of exponential characteristic `p`
+and order `p ^ (2 n)` to the iterated Frobenius `x ↦ x ^ p ^ n`, the conjugation of the field with
+`q²` elements over the field with `q = p ^ n` elements behind the finite unitary groups. When
+`3 ≤ q`, this quadratic Frobenius map also admits a nonzero skew-trace element `d + σ d = 0` and a
+nonzero element `a` with `a ^ 2 ≠ σ a`.
 
 ## Main definitions
 
@@ -38,20 +49,41 @@ the field with `q = p ^ n` elements behind the finite unitary groups.
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
+* `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
+  `K`-algebra.
+* `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
+  `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
+  divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
   equation `a ^ q ^ n = a`.
 * `TauCeti.FiniteField.finite_frobeniusFixedSubalgebra`: in a domain, a positive iterate fixes
   only finitely many elements.
 * `TauCeti.FiniteField.isPurelyInseparable_fieldRange_frobeniusAlgHom`: `L` is purely
   inseparable over the field range of `FiniteField.frobeniusAlgHom K L`.
-* `TauCeti.FiniteField.frobeniusEquiv_involutive`: on a field of order `p ^ 2`, the Frobenius
+* `TauCeti.FiniteField.involutive_of_natCard_eq_sq_of_eq_pow`: on a field of order `q ^ 2`, any
+  zero-preserving map acting as `x ↦ x ^ q` is an involution.
+* `TauCeti.FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow`: on a field of
+  order `q ^ 2`, any map `σ` acting as `x ↦ x ^ q` admits a nonzero `d` with `d + σ d = 0`.
+* `TauCeti.FiniteField.exists_ne_zero_sq_ne_of_natCard_eq_sq_of_eq_pow`: on a field of order
+  `q ^ 2` with `3 ≤ q`, any map `σ` acting as `x ↦ x ^ q` admits a nonzero `a` with `a ^ 2 ≠ σ a`.
+* `TauCeti.FiniteField.iterateFrobenius_involutive`: on a field of exponential characteristic `p`
+  with `Nat.card K = p ^ (n * 2)`, the iterated Frobenius `x ↦ x ^ p ^ n` is an involution.
+* `TauCeti.FiniteField.frobeniusEquiv_involutive`: on a field of exponential characteristic `p`
+  with `Nat.card K = p ^ 2` and `[PerfectRing K p]` (automatic once `K` is finite), the Frobenius
   automorphism `x ↦ x ^ p` is an involution.
-* `TauCeti.FiniteField.iterateFrobenius_involutive`: on a field of order `p ^ (2 n)`, the iterated
-  Frobenius `x ↦ x ^ p ^ n` is an involution.
-* `TauCeti.FiniteField.exists_iterateFrobenius_ne`: on a domain with more than `p ^ n` elements,
-  finite or not, the iterated Frobenius `x ↦ x ^ p ^ n` moves some element when `1 < p ^ n`.
-* `TauCeti.FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq`: on a field of order
-  `(p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not the identity.
+* `TauCeti.FiniteField.iterateFrobeniusEquiv_symm_mul_apply`: on a field with `p ^ f` elements,
+  the inverse of the `(n * f)`-th Frobenius iterate is the identity.
+* `TauCeti.FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq`: on a field of exponential
+  characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not
+  the identity.
+* `RingHom.exists_eq_iterateFrobenius`: every ring endomorphism of a finite field of
+  exponential characteristic `p` is an iterated Frobenius `x ↦ x ^ p ^ n`.
+
+The results from `involutive_of_natCard_eq_sq_of_eq_pow` to
+`exists_iterateFrobenius_ne_of_card_eq_sq` do not assume `[Finite K]`: by
+`TauCeti.finite_of_natCard_eq_pow`, their `Nat.card` equation implies it when `q ≠ 0`, and
+`p ^ n ≠ 0` always holds.
 
 ## Mathematical context
 
@@ -63,6 +95,10 @@ same `q`-power map.
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2.
+
+`pow_natCard_sq_eq_self_of_sq_eq_algebraMap` generalizes `pow_prime_sq_eq_self_of_sq_eq` from
+B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
+(<https://github.com/bjbraams/lean-POLY>), from `ZMod p` to any finite field.
 -/
 
 public section
@@ -78,6 +114,42 @@ theorem sub_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra
   let _ := Fintype.ofFinite K
   simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
     map_sub (_root_.FiniteField.frobeniusAlgHom K A) x y
+
+/-- **Raising to the order of a finite base field commutes with negation**: in a `K`-algebra,
+not necessarily commutative, `(-x) ^ q = -x ^ q` for `q` the number of elements of `K`, since
+`(-1) ^ q = -1` in `K`. -/
+-- Not `@[simp]`, for the same reason as `sub_pow_natCard`.
+theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [Ring A] [Algebra K A] (x : A) :
+    (-x) ^ Nat.card K = -x ^ Nat.card K := by
+  let _ := Fintype.ofFinite K
+  rw [neg_pow, ← map_one (algebraMap K A), ← map_neg, ← map_pow, Nat.card_eq_fintype_card,
+    _root_.FiniteField.pow_card, map_neg, map_one, neg_one_mul]
+
+/-- In a commutative algebra `L` over a finite field `K` of cardinality `q`, raising
+`algebraMap K L m + algebraMap K L n * e` to the `q`-th power fixes `m` and `n`. -/
+theorem add_mul_pow_natCard {K L : Type*} [Field K] [Finite K] [CommRing L] [Algebra K L]
+    (m n : K) (e : L) :
+    (algebraMap K L m + algebraMap K L n * e) ^ Nat.card K =
+      algebraMap K L m + algebraMap K L n * e ^ Nat.card K := by
+  let _ := Fintype.ofFinite K
+  simpa only [map_mul, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card,
+    AlgHom.commutes] using
+    map_add (_root_.FiniteField.frobeniusAlgHom K L) (algebraMap K L m) (algebraMap K L n * e)
+
+/-- In a ring `L` without zero divisors over a finite field `K` of cardinality `q`, a square root
+of an element of `K` is fixed by the `q ^ 2`-power map: `r ^ q = r` or `r ^ q = -r`. -/
+theorem pow_natCard_sq_eq_self_of_sq_eq_algebraMap {K L : Type*} [Field K] [Finite K]
+    [Ring L] [NoZeroDivisors L] [Algebra K L] {r : L} {c : K} (hr : r ^ 2 = algebraMap K L c) :
+    r ^ Nat.card K ^ 2 = r := by
+  let _ := Fintype.ofFinite K
+  have hK (a : K) : a ^ Nat.card K = a := by
+    rw [Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  have hrq : (r ^ Nat.card K) ^ 2 = r ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul, hr, ← map_pow, hK]
+  rw [sq, pow_mul]
+  rcases ((Commute.refl r).pow_left _).sq_eq_sq_iff_eq_or_eq_neg.mp hrq with h | h
+  · rw [h, h]
+  · rw [h, neg_pow_natCard, h, neg_neg]
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 
@@ -142,52 +214,102 @@ theorem isPurelyInseparable_fieldRange_frobeniusAlgHom :
   use x
   rw [FiniteField.coe_frobeniusAlgHom, hcard]
 
-/-! ### The Frobenius of a field of order `p ^ 2` or `p ^ (2 n)` -/
+/-! ### The Frobenius of a field of order `q ^ 2`, `p ^ 2`, or `p ^ (2 n)` -/
+
+/-- In a field of order `q ^ 2`, any zero-preserving map acting as `a ↦ a ^ q` is an
+involution. -/
+theorem involutive_of_natCard_eq_sq_of_eq_pow {K F : Type*} [Field K] [FunLike F K K]
+    [ZeroHomClass F K K] {σ : F} {q : ℕ} (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
+    Function.Involutive σ := fun a ↦ by
+  have hq : q ≠ 0 := fun h ↦ by simpa [h] using hσ 0
+  have := finite_of_natCard_eq_pow hq hK
+  rw [hσ, hσ, ← pow_mul, ← sq, ← hK, pow_natCard]
+
+/-- In a field of order `q ^ 2`, any map `σ` acting as `a ↦ a ^ q` admits a nonzero element `d`
+with `d + σ d = 0`. -/
+theorem exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow {K : Type*} [Field K] {σ : K → K}
+    {q : ℕ} (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
+    ∃ d : K, d ≠ 0 ∧ d + σ d = 0 := by
+  simpa only [pow_zero, one_mul, hσ] using
+    exists_ne_zero_add_neg_one_pow_mul_pow_eq_zero hK 0
+
+/-- In a field of order `q ^ 2` with `3 ≤ q`, any map `σ` acting as `a ↦ a ^ q` admits a nonzero
+element `a` with `a ^ 2 ≠ σ a`. -/
+theorem exists_ne_zero_sq_ne_of_natCard_eq_sq_of_eq_pow {K : Type*} [Field K] {σ : K → K} {q : ℕ}
+    (hq : 3 ≤ q) (hK : Nat.card K = q ^ 2) (hσ : ∀ a, σ a = a ^ q) :
+    ∃ a : K, a ≠ 0 ∧ a ^ 2 ≠ σ a := by
+  have hq2 : 2 * q ≤ q ^ 2 := by rw [sq]; exact Nat.mul_le_mul_right q (by omega)
+  simpa only [hσ] using exists_ne_zero_pow_ne_pow
+    (F := K) (m := 2) (n := q) (by omega) (by rw [hK]; omega)
 
 variable {K : Type*} [Field K] {p : ℕ} [ExpChar K p]
 
-/-- On a field of order `p ^ (2 n)`, the iterated Frobenius `x ↦ x ^ p ^ n` is an involution. For
-the field with `q²` elements, `q = p ^ n`, this is the involution `x ↦ x ^ q`. -/
+/-- On a field of exponential characteristic `p` with `Nat.card K = p ^ (n * 2)`, the iterated
+Frobenius `x ↦ x ^ p ^ n` is an involution. For the field with `q²` elements, `q = p ^ n`, this is
+the involution `x ↦ x ^ q`. -/
 theorem iterateFrobenius_involutive {n : ℕ} (hK : Nat.card K = p ^ (n * 2)) :
-    Function.Involutive (iterateFrobenius K p n) := by
-  have : Finite K := Nat.finite_of_card_ne_zero
-    (by rw [hK]; exact (pow_pos (expChar_pos K p) _).ne')
-  let := Fintype.ofFinite K
-  intro x
-  -- Two passes of the `p ^ n`-power map make the `Nat.card K`-power map, which fixes `x`.
-  rw [← iterateFrobenius_add_apply, ← mul_two, iterateFrobenius_def, ← hK,
-    Nat.card_eq_fintype_card, FiniteField.pow_card]
+    Function.Involutive (iterateFrobenius K p n) :=
+  involutive_of_natCard_eq_sq_of_eq_pow (q := p ^ n) (by rw [hK, pow_mul]) fun _ ↦
+    iterateFrobenius_def ..
 
-/-- On a field of order `p ^ 2`, the Frobenius automorphism `x ↦ x ^ p` is an involution: the case
-`n = 1` of `iterateFrobenius_involutive`. -/
+/-- On a field of exponential characteristic `p` with `Nat.card K = p ^ 2`, the Frobenius
+automorphism `x ↦ x ^ p` is an involution: the case `n = 1` of `iterateFrobenius_involutive`.
+The instance `[PerfectRing K p]` is needed to state `frobeniusEquiv K p`. Every finite field is
+perfect, so a caller with only the `Nat.card` equation obtains it after deriving `Finite K` by
+`TauCeti.finite_of_natCard_eq_pow`. -/
 theorem frobeniusEquiv_involutive [PerfectRing K p] (hK : Nat.card K = p ^ 2) :
     Function.Involutive (frobeniusEquiv K p) := by
   have h := iterateFrobenius_involutive (K := K) (p := p) (n := 1) (by rwa [one_mul])
   rwa [iterateFrobenius_one, ← coe_frobeniusEquiv] at h
 
-/-- An iterate of Frobenius is not the identity on a domain, finite or infinite, with more than
-`p ^ n` elements, provided `1 < p ^ n`. -/
-theorem exists_iterateFrobenius_ne {K : Type*} [CommRing K] [IsDomain K] {p n : ℕ}
-    [ExpChar K p] (hq : 1 < p ^ n) (hK : (p ^ n : ℕ) < Cardinal.mk K) :
-    ∃ s : K, iterateFrobenius K p n s ≠ s := by
-  -- A point where `X ^ p ^ n - X` does not vanish is one that the iterate moves.
-  obtain ⟨s, hs⟩ := Polynomial.exists_eval_ne_zero_of_natDegree_lt_card _
-    (Polynomial.X_pow_sub_X_ne_zero (R := K) hq) (by rwa [Polynomial.natDegree_X_pow_sub_X hq])
-  refine ⟨s, fun h ↦ hs ?_⟩
-  rw [iterateFrobenius_def] at h
-  simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, h, sub_self]
+/-- On a field of exponential characteristic `p` with `p ^ f` elements, the inverse Frobenius
+iterates at multiples of `f` are trivial, since `x ^ (p ^ f) ^ n = x`
+(`TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`). -/
+theorem iterateFrobeniusEquiv_symm_mul_apply [PerfectRing K p] {f : ℕ} (hK : Nat.card K = p ^ f)
+    (n : ℕ) (a : K) : (iterateFrobeniusEquiv K p (n * f)).symm a = a := by
+  have := finite_of_natCard_eq_pow (expChar_pos K p).ne' hK
+  have hp : 1 < p :=
+    lt_of_pow_lt_pow_left₀ f p.zero_le (by rw [one_pow, ← hK]; exact Finite.one_lt_card)
+  rw [RingEquiv.symm_apply_eq, iterateFrobeniusEquiv_apply, iterateFrobenius_def]
+  exact ((forall_pow_pow_eq_self_iff_dvd hp hK).2 (dvd_mul_left f n) a).symm
 
-/-- On a field of order `(p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not the
-identity. -/
+/-- On a field of exponential characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated
+Frobenius `x ↦ x ^ p ^ n` is not the identity. -/
 theorem exists_iterateFrobenius_ne_of_card_eq_sq {n : ℕ}
     (hK : Nat.card K = (p ^ n) ^ 2) : ∃ s : K, iterateFrobenius K p n s ≠ s := by
-  have : Finite K := Nat.finite_of_card_ne_zero
-    (by rw [hK]; exact (pow_pos (pow_pos (expChar_pos K p) n) 2).ne')
-  have hq : 1 < p ^ n := (Nat.one_lt_pow_iff two_ne_zero).mp (hK ▸ Finite.one_lt_card)
+  have := finite_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hK
+  have hq := one_lt_of_natCard_eq_pow (expChar_pow_pos K p n).ne' hK
   refine exists_iterateFrobenius_ne hq ?_
   rw [← Nat.cast_card, hK]
   exact_mod_cast lt_self_pow₀ hq one_lt_two
 
 end TauCeti.FiniteField
+
+section
+
+variable {K : Type*} [Field K] {p : ℕ} [ExpChar K p]
+
+/-- **Every ring endomorphism of a finite field is an iterated Frobenius**: on a finite field of
+exponential characteristic `p` it is `x ↦ x ^ p ^ n` for some `n`. Such an endomorphism is linear
+over the prime field `ZMod p`, and the Frobenius generates these. -/
+theorem RingHom.exists_eq_iterateFrobenius [_root_.Finite K] (f : K →+* K) :
+    ∃ n : ℕ, f = iterateFrobenius K p n := by
+  obtain _ | ⟨hp⟩ := ‹ExpChar K p›
+  · exact absurd ‹_root_.Finite K›
+      (not_finite_iff_infinite.2 (.of_injective _ Nat.cast_injective))
+  have := Fact.mk hp
+  let _ : Fintype K := Fintype.ofFinite K
+  let _ : Algebra (ZMod p) K := ZMod.algebra K p
+  let g : K →ₐ[ZMod p] K :=
+    { f with commutes' := fun r ↦ DFunLike.congr_fun (Subsingleton.elim
+        (f.comp (algebraMap (ZMod p) K)) (algebraMap (ZMod p) K)) r }
+  obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgHom_pow (ZMod p) K).2 g
+  refine ⟨n, RingHom.ext fun x ↦ ?_⟩
+  have hx := congr($hn x)
+  simp only [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate, ZMod.card] at hx
+  rw [iterateFrobenius_def]
+  exact hx.symm
+
+end
 
 end

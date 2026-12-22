@@ -31,11 +31,17 @@ lower bounds behind exponents of approximation.
   `|(A y)ᵢ - xᵢ| ≤ ‖y‖∞ ^ (-n / m)`.
 * `TauCeti.simultaneous_dirichlet`: for `α ∈ ℝᵐ` and `Q > 1` there are integers `x` and
   `0 < y ≤ Q ^ m` with `|xᵢ - αᵢ y| ≤ Q⁻¹`.
+* `Matrix.exists_ne_zero_int_norm_mulVec_lt_of_exists_mulVec_eq_zero` gives nonzero integer
+  vectors with arbitrarily small images when the real kernel is nontrivial.
 * `TauCeti.dirichlet_linearForm_infinite`: the case of a single linear form.
 * `Real.infinite_setOf_mul_abs_mul_sub_round_le_one`: for every real `α`, infinitely many
   `q ≥ 1` satisfy `q ‖q α‖ ≤ 1`, where `‖x‖ = |x - round x|`.
 * `Real.infinite_setOf_mul_le_one`: for every pair of reals `α`, `β`, infinitely many `q ≥ 1`
   satisfy `q ‖q α‖ ‖q β‖ ≤ 1`.
+* `Real.exists_rat_abs_sub_lt_and_den_le`: for every real `ξ` and real `X ≥ 1` there is a
+  rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
+* `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
+  `a/q ≠ a'/q'` with positive integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
 
 ## Implementation notes
 
@@ -233,6 +239,40 @@ theorem simultaneous_dirichlet (α : ι → ℝ) {Q : ℝ} (hQ : 1 < Q) :
     · simpa [abs_of_pos (Int.cast_pos.2 hpos)] using hyQ ()
     · simpa [abs_sub_comm] using hx i
 
+open Matrix in
+/-- If the kernel of a real matrix contains a nonzero vector, the images of nonzero integer
+vectors have arbitrarily small sup norm. -/
+theorem _root_.Matrix.exists_ne_zero_int_norm_mulVec_lt_of_exists_mulVec_eq_zero
+    (A : Matrix κ ι ℝ) (hA : ∃ v ≠ 0, A *ᵥ v = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ z : ι → ℤ, z ≠ 0 ∧ ‖A *ᵥ (fun i ↦ (z i : ℝ))‖ < ε := by
+  -- Normalize one coordinate to ensure that the integer approximation is nonzero.
+  obtain ⟨v, hv, hAv⟩ := hA
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
+  simp only [Pi.zero_apply] at hj
+  let w := (v j)⁻¹ • v
+  have hw : w j = 1 := by simp [w, hj]
+  have hAw : A *ᵥ w = 0 := by simp [w, mulVec_smul, hAv]
+  have hc : Continuous (fun x ↦ A *ᵥ x) := by
+    simpa only [Matrix.coe_mulVecLin] using A.mulVecLin.continuous_of_finiteDimensional
+  obtain ⟨δ, hδ, hd⟩ := Metric.continuousAt_iff.mp (hc.continuousAt (x := 0)) ε hε
+  obtain ⟨Q, hQ, hsmall⟩ := exists_gt (max 1 δ⁻¹) |>.imp fun _ h ↦ max_lt_iff.mp h
+  obtain ⟨z, y, hy, _, hz⟩ := simultaneous_dirichlet w hQ
+  refine ⟨z, ?_, ?_⟩
+  · intro h
+    have hl : (1 : ℝ) ≤ y := Int.cast_one_le_of_pos hy
+    have hu := hz j
+    rw [h, Pi.zero_apply, Int.cast_zero, hw, one_mul, zero_sub, abs_neg,
+      abs_of_pos (zero_lt_one.trans_le hl)] at hu
+    exact hl.not_gt (hu.trans_lt (inv_lt_one_of_one_lt₀ hQ))
+  · have hdist : dist ((fun i ↦ (z i : ℝ)) - (y : ℝ) • w) 0 < δ := by
+      rw [dist_zero_right]
+      refine (pi_norm_lt_iff hδ).mpr fun i ↦ ?_
+      rw [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_comm (y : ℝ), Real.norm_eq_abs]
+      exact (hz i).trans_lt ((inv_lt_comm₀ (zero_lt_one.trans hQ) hδ).mpr hsmall)
+    have hlt := hd hdist
+    simpa only [mulVec_sub, mulVec_smul, hAw, smul_zero, sub_zero, mulVec_zero,
+      dist_zero_right] using hlt
+
 /-- **Dirichlet's theorem for one linear form, infinitely many solutions.** Let `αⱼ`, `j ∈ κ`,
 be real numbers and `n = |κ| ≥ 1`. Then infinitely many pairs `(x, y)` with `y ≠ 0` satisfy
 `|∑ⱼ αⱼ yⱼ - x| ≤ ‖y‖ ^ (-n)`, where `‖y‖` is the sup norm. -/
@@ -292,5 +332,32 @@ theorem _root_.Real.infinite_setOf_mul_le_one (α β : ℝ) :
   rintro y ⟨hy, hyα⟩
   refine ⟨hy, ?_⟩
   exact (mul_le_of_le_one_right (by positivity) ((abs_sub_round _).trans (by norm_num))).trans hyα
+
+/-- **Dirichlet's approximation theorem with a real bound.** For every real `ξ` and real `X ≥ 1`
+there is a rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`. -/
+theorem _root_.Real.exists_rat_abs_sub_lt_and_den_le (ξ : ℝ) {X : ℝ} (hX : 1 ≤ X) :
+    ∃ r : ℚ, |ξ - r| < 1 / (r.den * X) ∧ (r.den : ℝ) ≤ X := by
+  obtain ⟨r, hr, hden⟩ := Real.exists_rat_abs_sub_le_and_den_le ξ (Nat.floor_pos.2 hX)
+  refine ⟨r, hr.trans_lt ?_, (Nat.cast_le.2 hden).trans (Nat.floor_le (by linarith))⟩
+  rw [mul_comm (r.den : ℝ)]
+  gcongr
+  exact Nat.lt_floor_add_one X
+
+/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with positive integer
+denominators are at distance at least `1/(q q')`, since `a q' - q a'` is a nonzero integer. -/
+theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a a' q q' : ℤ} (hq : 0 < q) (hq' : 0 < q')
+    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
+  have hq0 : (0 : K) < q := by exact_mod_cast hq
+  have hq0' : (0 : K) < q' := by exact_mod_cast hq'
+  have hne : a * q' - q * a' ≠ 0 := by
+    refine fun h' => h ?_
+    rw [div_eq_div_iff hq0.ne' hq0'.ne', mul_comm (a' : K)]
+    exact_mod_cast sub_eq_zero.1 h'
+  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
+    exact_mod_cast Int.one_le_abs hne
+  push_cast at hone
+  rw [div_sub_div _ _ hq0.ne' hq0'.ne', abs_div, abs_of_pos (mul_pos hq0 hq0')]
+  exact div_le_div_of_nonneg_right hone (mul_pos hq0 hq0').le
 
 end TauCeti

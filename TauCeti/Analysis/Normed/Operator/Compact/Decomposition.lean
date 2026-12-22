@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
-import TauCeti.Analysis.Normed.Module.RieszLemma
+import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.LinearAlgebra.End.RangePow
 
 /-!
@@ -20,13 +21,23 @@ underlying the nilpotent and invertible parts of Riesz--Schauder theory; in part
 `Submodule.projectionL` and `Submodule.prodEquivOfIsTopCompl` supply bounded coordinate
 projections and a bounded direct-sum equivalence without choosing an arbitrary complement.
 
-The ascending-kernel argument uses Riesz's lemma: a strictly increasing chain would
-produce a bounded sequence whose images under `K` stay separated. The corresponding
-closed-range and descending-chain results come from `Compact.RieszTheory`.
+The ascending kernel chain stabilises by the ascending-chain criterion
+`IsCompactOperator.exists_succ_eq_of_ascending_chain`, and the descending range chain by
+`IsCompactOperator.exists_range_pow_succ_eq_one_sub`; both come from `Compact.RieszTheory`.
+
+The finite-dimensional stable kernel also computes the kernel and cokernel dimensions of
+`1 - K` (`IsCompactOperator.finrank_quotient_range_one_sub_eq_finrank_ker`). This gives the
+finite-rank decomposition `IsCompactOperator.exists_sub_add_eq` over any complete nontrivially
+normed field, without requiring the ambient space to be complete.
+
+For `μ ≠ 0` the stable kernel of the powers of `K - μ • 1` is the algebraic eigenspace
+`maxGenEigenspace K μ` (`IsCompactOperator.exists_forall_maxGenEigenspace_eq_ker_pow`), so this
+eigenspace is finite dimensional (`IsCompactOperator.finiteDimensional_maxGenEigenspace`).
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, proof of Theorem 4.15, pp. 53–55.
 -/
 
 public section
@@ -45,29 +56,19 @@ theorem exists_ker_pow_succ_eq_one_sub (hK : IsCompactOperator K) :
       LinearMap.ker (((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) ^ p) := by
   let A : X →L[𝕜] X := 1 - K
   let V (n : ℕ) := LinearMap.ker ((A : X →ₗ[𝕜] X) ^ n)
-  have hmono : Monotone V := (A : X →ₗ[𝕜] X).iterateKer.monotone
   have hclosed (n : ℕ) : IsClosed (V n : Set X) := by
     simpa only [ContinuousLinearMap.toLinearMap_pow] using (A ^ n).isClosed_ker
-  have hstep (n : ℕ) (x : X) (hx : x ∈ V (n + 1)) : A x ∈ V n := by
-    simpa only [V, LinearMap.mem_ker, pow_succ, _root_.mul_apply_eq_comp,
-      ContinuousLinearMap.coe_coe] using hx
-  by_contra! hcon
-  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
-  choose f hfmem hfnorm hfsep using fun n ↦
-    TauCeti.riesz_lemma_of_norm_lt_of_lt hc (lt_add_one ‖c‖) (hclosed n)
-      ((hmono (Nat.le_succ n)).lt_of_ne (hcon n).symm)
-  have hsep (m n : ℕ) (hmn : m < n) : 1 ≤ ‖K (f n) - K (f m)‖ := by
-    have hy : A (f n) + f m - A (f m) ∈ V n :=
-      (V n).sub_mem ((V n).add_mem (hstep n _ (hfmem n))
-        (hmono hmn (hfmem m))) (hmono hmn.le (hstep m _ (hfmem m)))
-    have heq : K (f n) - K (f m) = f n - (A (f n) + f m - A (f m)) := by
-      simp only [A, _root_.sub_apply, one_apply_eq_self]
-      abel
-    rw [heq]
-    exact hfsep n _ hy
-  obtain ⟨m, n, hmn, hlt⟩ := hK.exists_dist_lt_of_norm_le hfnorm one_pos
-  rw [dist_eq_norm'] at hlt
-  exact (hsep m n hmn).not_gt hlt
+  -- `K - 1 • 1 = -A` carries `V (n + 1)` into `V n`.
+  have hstep (n : ℕ) (x : X) (hx : x ∈ V (n + 1)) : K x - (1 : 𝕜) • x ∈ V n := by
+    have hAx : A x ∈ V n := by
+      simpa only [V, LinearMap.mem_ker, pow_succ, _root_.mul_apply_eq_comp,
+        ContinuousLinearMap.coe_coe] using hx
+    simpa only [A, _root_.sub_apply, one_apply_eq_self, one_smul, neg_sub] using (V n).neg_mem hAx
+  have hmono (n : ℕ) : V n ≤ V (n + 1) := by
+    simpa only [V, LinearMap.iterateKer_coe] using
+      (A : X →ₗ[𝕜] X).iterateKer.monotone (Nat.le_succ n)
+  exact hK.exists_succ_eq_of_ascending_chain (μ := fun _ ↦ (1 : 𝕜)) one_pos (fun _ ↦ norm_one.ge)
+    hmono (fun n ↦ (hclosed n).preimage continuous_subtypeVal) hstep
 
 variable [CompleteSpace 𝕜]
 
@@ -116,6 +117,51 @@ theorem exists_stable_ker_range_pow_one_sub (hK : IsCompactOperator K) :
   exact ⟨p, hstable,
     (hc.symm.isTopCompl_of_isClosed_of_finiteDimensional (hK.isClosed_range_pow_one_sub p)).symm⟩
 
+/-- A compact perturbation of the identity has kernel and cokernel of the same dimension,
+even when the ambient normed space is not complete. -/
+theorem finrank_quotient_range_one_sub_eq_finrank_ker (hK : IsCompactOperator K) :
+    finrank 𝕜 (X ⧸ LinearMap.range ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
+      finrank 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) := by
+  obtain ⟨p, hp, hc⟩ := hK.exists_stable_ker_range_pow_one_sub
+  have := hK.finiteDimensional_ker_pow_one_sub p
+  exact LinearMap.finrank_quotient_range_eq_finrank_ker_of_isCompl_pow
+    ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) hc.isCompl
+    (hp (p + 1) (Nat.le_succ p)).1 (hp (p + 1) (Nat.le_succ p)).2
+
+/-- **Kress's finite-rank modification.** Let `K` be compact, let `β` vanish on the range of
+`1 - K` with a linear right inverse `ρ`, and let `ι : ker (1 - K) →ₗ W` be injective. Then every
+`b` is `x - K x + ρ (ι φ)` for some `x` and some fixed point `φ` of `K`. The decomposition is
+from Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, proof of Theorem 4.15,
+pp. 53–55, where it is obtained by a finite-rank modification and Riesz's theorem. The proof
+here uses the stable Riesz splitting and the kernel/cokernel dimension count. -/
+theorem exists_sub_add_eq {W : Type*} [AddCommGroup W] [Module 𝕜 W] (hK : IsCompactOperator K)
+    (β : X →ₗ[𝕜] W) (hβ : ∀ x, β (x - K x) = 0) (ρ : W →ₗ[𝕜] X) (hρ : ∀ w, β (ρ w) = w)
+    (ι : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜] W) (hι : Function.Injective ι)
+    (b : X) :
+    ∃ (x : X) (φ : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)), x - K x + ρ (ι φ) = b := by
+  let Q := LinearMap.range ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  have : FiniteDimensional 𝕜 (X ⧸ Q) := hK.finiteDimensional_quotient_range_one_sub
+  have : FiniteDimensional 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
+    hK.finiteDimensional_ker_one_sub
+  let βq : X ⧸ Q →ₗ[𝕜] W := Q.liftQ β (by rintro _ ⟨x, rfl⟩; exact hβ x)
+  -- A quotient lift evaluated on Q.mkQ x is β x.
+  have hβq : Function.Surjective βq := fun w ↦ ⟨Q.mkQ (ρ w), hρ w⟩
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_surjective βq hβq
+  have hdim : finrank 𝕜 (X ⧸ Q) =
+      finrank 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
+    hK.finrank_quotient_range_one_sub_eq_finrank_ker
+  have hle := LinearMap.finrank_le_finrank_of_injective hι
+  have hge := LinearMap.finrank_le_finrank_of_surjective hβq
+  have heq : finrank 𝕜 (X ⧸ Q) = finrank 𝕜 W := by omega
+  have hβinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mpr hβq
+  have hιsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (hdim.symm.trans heq)).mp hι
+  obtain ⟨φ, hφ⟩ := hιsurj (β b)
+  have hz : Q.mkQ (b - ρ (ι φ)) = 0 := hβinj (by simpa [βq, hρ] using sub_eq_zero.mpr hφ.symm)
+  obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero _).mp hz
+  exact ⟨x, φ, by simpa only [ContinuousLinearMap.coe_coe, _root_.sub_apply,
+    one_apply_eq_self] using (eq_sub_iff_add_eq.mp hx)⟩
+
 /-- **The stable Riesz splitting at a nonzero scalar.** The kernels and ranges of powers of
 `K - μ • 1` stabilise and are topological complements. No eigenvalue hypothesis is needed:
 if `μ` lies in the resolvent, the kernel summand is zero. -/
@@ -145,6 +191,34 @@ theorem exists_stable_ker_range_pow_sub_smul (hK : IsCompactOperator K) {μ : �
   refine ⟨p, fun n hn ↦ ?_, ?_⟩
   · simpa only [hk, hr] using hp n hn
   · simpa only [hk, hr] using hc
+
+/-- **The algebraic eigenspace of a compact operator at a nonzero scalar is a stable power
+kernel.** From some power on, the generalized eigenspace `maxGenEigenspace K μ` is the kernel of
+the powers of `K - μ • 1`. -/
+theorem exists_forall_maxGenEigenspace_eq_ker_pow (hK : IsCompactOperator K) {μ : 𝕜}
+    (hμ : μ ≠ 0) :
+    ∃ p : ℕ, ∀ n, p ≤ n → End.maxGenEigenspace (K : X →ₗ[𝕜] X) μ =
+      LinearMap.ker (((K - μ • 1 : X →L[𝕜] X) : X →ₗ[𝕜] X) ^ n) := by
+  obtain ⟨p, hp, -⟩ := hK.exists_stable_ker_range_pow_sub_smul hμ
+  -- Write `↑(K - μ • 1)` as `↑K - μ • 1`, the form `End.genEigenspace_nat` uses.
+  simp only [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_smul,
+    ContinuousLinearMap.toLinearMap_one] at hp ⊢
+  refine ⟨p, fun n hn ↦ le_antisymm ?_ (End.genEigenspace_nat.ge.trans
+    (End.genEigenspace_le_maximal _ μ n))⟩
+  rw [← End.iSup_genEigenspace_eq]
+  refine iSup_le fun k ↦ ((End.genEigenspace _ μ).monotone
+    (Nat.cast_le.mpr (le_max_left k n))).trans ?_
+  rw [End.genEigenspace_nat]
+  exact ((hp _ (hn.trans (le_max_right k n))).1.trans (hp n hn).1.symm).le
+
+/-- **The algebraic eigenspace of a compact operator at a nonzero scalar is finite dimensional.**
+The generalized eigenspace `maxGenEigenspace K μ` is the stable kernel of the powers of
+`K - μ • 1`, a finite stage of the generalized eigenspace. -/
+theorem finiteDimensional_maxGenEigenspace (hK : IsCompactOperator K) {μ : 𝕜}
+    (hμ : μ ≠ 0) : FiniteDimensional 𝕜 (End.maxGenEigenspace (K : X →ₗ[𝕜] X) μ) := by
+  obtain ⟨p, hp⟩ := hK.exists_forall_maxGenEigenspace_eq_ker_pow hμ
+  rw [(hp p le_rfl).trans End.genEigenspace_nat.symm]
+  exact hK.finiteDimensional_genEigenspace_nat hμ p
 
 /-- A compact operator has a bounded idempotent commuting with it whose range is the stable
 kernel of powers of `K - μ • 1` and whose kernel is the stable range. These are the coordinate

@@ -38,7 +38,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
-variable {m n : ℝ} {l : ℝ≥0}
+variable {m n : ℝ}
 
 /-- A natural power is integrable under a valid noncentral F law exactly when twice its order
 is below the denominator degree, including order zero and zero noncentrality. -/
@@ -161,22 +161,5 @@ theorem integrableExpSet_id_noncentralFMeasure (hm : 0 < m) (hn : 0 < n) (l : �
   · intro ht
     exact integrable_exp_mul_of_ge t 0 ht measurable_id.aemeasurable
       ((ae_pos_noncentralFMeasure m n l).mono fun _ hx ↦ hx.le)
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-
-/-- A variable with noncentral F law has the stated mean when the denominator degree exceeds
-two. -/
-theorem integral_of_hasLaw_noncentralFMeasure (hm : 0 < m) (hn : 2 < n)
-    (hX : HasLaw X (noncentralFMeasure m n l) P) :
-    ∫ ω, X ω ∂P = n * (m + l) / (m * (n - 2)) := by
-  rw [hX.integral_eq, integral_id_noncentralFMeasure hm hn]
-
-/-- A variable with noncentral F law has the stated variance when the denominator degree exceeds
-four. -/
-theorem variance_of_hasLaw_noncentralFMeasure (hm : 0 < m) (hn : 4 < n)
-    (hX : HasLaw X (noncentralFMeasure m n l) P) :
-    variance X P = 2 * n ^ 2 * ((m + l) ^ 2 + (m + 2 * l) * (n - 2)) /
-      (m ^ 2 * (n - 2) ^ 2 * (n - 4)) := by
-  rw [hX.variance_eq, variance_id_noncentralFMeasure hm hn]
 
 end TauCeti.Probability

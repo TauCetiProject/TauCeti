@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.Nat.Totient
+
+import Mathlib.Algebra.Group.TypeTags.Finite
+import Mathlib.GroupTheory.SpecificGroups.Cyclic
+
+/-!
+# Automorphisms of cyclic groups modulo `m`
+
+`ZMod.natCard_addEquiv` counts the additive automorphisms of `ZMod m` for nonzero `m`
+by `m.totient`. `Nat.Prime.natCard_addEquiv_zmod_prime_pow_succ` evaluates this count
+as `p ^ (n + 1) - p ^ n`, giving the cyclic case of automorphism counts for finite
+abelian `p`-groups used in Cohen–Lenstra mass calculations.
+-/
+
+public section
+
+namespace ZMod
+
+/-- For nonzero `m`, the number of additive automorphisms of `ZMod m` is `m.totient`. -/
+theorem natCard_addEquiv (m : ℕ) [NeZero m] : Nat.card (ZMod m ≃+ ZMod m) = m.totient := by
+  calc
+    Nat.card (ZMod m ≃+ ZMod m) = Nat.card (MulAut (Multiplicative (ZMod m))) :=
+      Nat.card_congr ((MulAutMultiplicative (ZMod m)).toEquiv.trans Multiplicative.toAdd).symm
+    _ = Nat.totient (Nat.card (Multiplicative (ZMod m))) := IsCyclic.card_mulAut _
+    _ = m.totient := by rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
+
+end ZMod
+
+namespace Nat.Prime
+
+/-- For a prime `p`, the additive automorphisms of `ZMod (p ^ (n + 1))` number
+`p ^ (n + 1) - p ^ n`. -/
+theorem natCard_addEquiv_zmod_prime_pow_succ {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    Nat.card (ZMod (p ^ (n + 1)) ≃+ ZMod (p ^ (n + 1))) = p ^ (n + 1) - p ^ n := by
+  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  rw [ZMod.natCard_addEquiv, Nat.totient_prime_pow_succ hp n,
+    Nat.mul_sub_left_distrib, mul_one, pow_succ]
+
+end Nat.Prime

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 
 /-!
 # Locality and linear pullback of the exterior derivative
@@ -30,16 +31,22 @@ the domain (`TauCeti.contDiffOn_pullback_continuousLinearMap`) and at a point
 in the coefficient space, and `TauCeti.extDerivWithin_smul_field` extends `extDerivWithin_smul` to
 scalars, such as `ℂ`, that act on the coefficients but not on the domain, and
 `TauCeti.extDerivWithin_function_smul` is the Leibniz rule for multiplication by a scalar
-function. `DifferentiableAt.extDerivWithin` is the exterior-derivative version of
+function, again with values in any normed field acting on the coefficients.
+`DifferentiableAt.extDerivWithin` is the exterior-derivative version of
 `DifferentiableAt.fderivWithin`, and `TauCeti.tsupport_extDeriv_subset` and
 `HasCompactSupport.extDeriv` are the versions of `tsupport_fderiv_subset` and
 `HasCompactSupport.fderiv`. `TauCeti.extDerivWithin_of_isOpen` is the version of
 `fderivWithin_of_isOpen`. `TauCeti.extDeriv_comp_add_smul` says that precomposing the
-coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exterior derivative by `c`.
-`TauCeti.extDeriv_apply_pair` and `TauCeti.extDeriv_apply_triple`
-evaluate the exterior derivative of a one-form and of a two-form in terms of the derivative of the
-form, and `TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
-one-form `∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜` as `∑ᵢ dωᵢ ∧ dxᵢ`.
+coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exterior derivative by `c`,
+so blowing a form up to `z ↦ c • ω (x₀ + c • z)` multiplies the norm of its exterior derivative
+by `‖c‖²` (`TauCeti.norm_extDeriv_comp_add_smul`).
+`TauCeti.extDeriv_apply_pair`, `TauCeti.extDeriv_ofSubsingletonLIE_apply_pair`, and
+`TauCeti.extDeriv_apply_triple` evaluate the exterior derivative of a one-form, a covector field,
+and a two-form in terms of the derivative of the form, and
+`TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
+one-form `∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜` as `∑ᵢ dωᵢ ∧ dxᵢ`. By
+`TauCeti.fderiv_fderiv_apply_sub_add_eq_zero`, the second derivative of a two-form that is closed
+near a point satisfies the closedness relation in each direction.
 -/
 
 public section
@@ -66,9 +73,10 @@ namespace TauCeti
 
 /-- The exterior derivative of a form vanishes at a point where the form is not differentiable,
 because `fderiv` takes the junk value `0` there. -/
-lemma extDeriv_zero_of_not_differentiableAt (h : ¬ DifferentiableAt 𝕜 ω x) : extDeriv ω x = 0 := by
-  simp only [extDeriv, fderiv_zero_of_not_differentiableAt h]
-  exact map_zero _
+theorem extDeriv_zero_of_not_differentiableAt (h : ¬ DifferentiableAt 𝕜 ω x) :
+    extDeriv ω x = 0 := by
+  rw [extDeriv, fderiv_zero_of_not_differentiableAt h,
+    ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply, map_zero]
 
 /-- **The exterior derivative under an affine dilation of the domain.** Precomposing the
 coefficients of a form with `z ↦ x₀ + c • z` multiplies its exterior derivative by `c`. No
@@ -77,6 +85,14 @@ theorem extDeriv_comp_add_smul (x₀ : E) (c : 𝕜) (ω : E → E [⋀^Fin n]�
     extDeriv (fun z ↦ ω (x₀ + c • z)) y = c • extDeriv ω (x₀ + c • y) := by
   rw [extDeriv, fderiv_comp_add_smul, ContinuousAlternatingMap.alternatizeUncurryFin_smul,
     extDeriv]
+
+/-- **The size of the exterior derivative of a blown-up form.** Blowing a form `ω` up about `x₀`
+by `c`, which turns it into `z ↦ c • ω (x₀ + c • z)`, multiplies the norm of its exterior
+derivative by `‖c‖²`; for a connection form this is the scaling of its curvature. -/
+theorem norm_extDeriv_comp_add_smul (x₀ : E) (c : 𝕜) (ω : E → E [⋀^Fin n]→L[𝕜] F) (y : E) :
+    ‖extDeriv (fun z ↦ c • ω (x₀ + c • z)) y‖ = ‖c‖ ^ 2 * ‖extDeriv ω (x₀ + c • y)‖ := by
+  rw [← Pi.smul_def, extDeriv_fun_smul, extDeriv_comp_add_smul, smul_smul, ← sq, norm_smul,
+    norm_pow]
 
 /-- The exterior derivative of a one-form on an ordered pair is the alternating part of its
 Fréchet derivative. This formula also respects the derivative's junk-value convention. -/
@@ -114,6 +130,21 @@ theorem extDeriv_apply_pair_of_differentiableAt {ω : E → E [⋀^Fin 1]→L[�
       fderiv 𝕜 (fun y ↦ ω y (fun _ ↦ v)) x w := by
   simp [extDeriv_apply_pair, fderiv_continuousAlternatingMap_apply_const_apply hω]
 
+/-- **The exterior derivative of a covector field.** The one-form `β = ofSubsingletonLIE 0 ∘ L` of
+a covector field `L : E → E →L[𝕜] F` differentiable at `x` has exterior derivative
+`dβ(v, w) = dL(v)(w) - dL(w)(v)` at `x`. -/
+theorem extDeriv_ofSubsingletonLIE_apply_pair {L : E → E →L[𝕜] F}
+    (hL : DifferentiableAt 𝕜 L x) (v w : E) :
+    extDeriv (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x ![v, w] =
+      fderiv 𝕜 L x v w - fderiv 𝕜 L x w v := by
+  have hβ : DifferentiableAt 𝕜
+      (fun y ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (L y)) x :=
+    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := 𝕜) (E := E) (F := F)
+      (0 : Fin 1)).differentiableAt.comp x hL
+  rw [extDeriv_apply_pair_of_differentiableAt hβ]
+  simp [(hL.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).fderiv,
+    (hL.hasFDerivAt.clm_apply (hasFDerivAt_const v x)).fderiv]
+
 /-- The exterior derivative of a one-form `ω = ∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜`, differentiable at `x`, in
 terms of its coefficient functions `ωᵢ = ω(eᵢ)` on the standard basis: `dω = ∑ᵢ dωᵢ ∧ dxᵢ`. -/
 theorem extDeriv_apply_pair_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -138,16 +169,14 @@ theorem extDeriv_apply_pair_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
 their exterior derivatives. -/
 theorem extDeriv_sub {ω₁ ω₂ : E → E [⋀^Fin n]→L[𝕜] F} (hω₁ : DifferentiableAt 𝕜 ω₁ x)
     (hω₂ : DifferentiableAt 𝕜 ω₂ x) : extDeriv (ω₁ - ω₂) x = extDeriv ω₁ x - extDeriv ω₂ x := by
-  have h : ω₁ - ω₂ = ω₁ + (-1 : 𝕜) • ω₂ := by
-    rw [neg_one_smul, sub_eq_add_neg]
-  rw [h, extDeriv_add hω₁ (hω₂.const_smul _), extDeriv_smul, neg_one_smul, sub_eq_add_neg]
+  rw [extDeriv, fderiv_sub hω₁ hω₂, ContinuousAlternatingMap.alternatizeUncurryFin_sub,
+    extDeriv, extDeriv]
 
-/-- Where a differential form is not differentiable, its exterior derivative is `0`, by the junk
-value convention of the Fréchet derivative. -/
-theorem extDeriv_of_not_differentiableAt (h : ¬ DifferentiableAt 𝕜 ω x) : extDeriv ω x = 0 := by
-  rw [extDeriv, fderiv_zero_of_not_differentiableAt h]
-  ext v
-  simp [ContinuousAlternatingMap.alternatizeUncurryFin_apply]
+/-- The exterior derivative of the negative of a form is the negative of its exterior derivative;
+no differentiability is needed. -/
+theorem extDeriv_neg (ω : E → E [⋀^Fin n]→L[𝕜] F) :
+    extDeriv (-ω) x = -extDeriv ω x := by
+  simpa using extDeriv_smul (x := x) (-1 : 𝕜) ω
 
 /-- The exterior derivative within a set does not change when the set is modified away from a
 point `y`, as long as it is unchanged near the base point (punctured at `y`). -/
@@ -201,8 +230,11 @@ theorem extDeriv_smul_field {R : Type*} [DivisionSemiring R] [Module R F]
 
 /-- The **Leibniz rule** for the exterior derivative within a set of a form multiplied by a
 scalar function: `d (c • ω) = c • dω + dc ∧ ω`. The term `dc ∧ ω` is the alternatization of
-`v ↦ dc(v) • ω`, which evaluates as `∑ i, (-1) ^ i • dc(vᵢ) • ω(v₀, …, v̂ᵢ, …, vₙ)`. -/
-theorem extDerivWithin_function_smul {c : E → 𝕜} (hs : UniqueDiffWithinAt 𝕜 s x)
+`v ↦ dc(v) • ω`, which evaluates as `∑ i, (-1) ^ i • dc(vᵢ) • ω(v₀, …, v̂ᵢ, …, vₙ)`. The function
+`c` may take values in any normed field `𝕜'` acting on the coefficients compatibly with `𝕜`, such
+as a complex-valued function multiplying a complex-valued form on a real space. -/
+theorem extDerivWithin_function_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} (hs : UniqueDiffWithinAt 𝕜 s x)
     (hc : DifferentiableWithinAt 𝕜 c s x) (hω : DifferentiableWithinAt 𝕜 ω s x) :
     extDerivWithin (c • ω) s x = c x • extDerivWithin ω s x +
       ContinuousAlternatingMap.alternatizeUncurryFin ((fderivWithin 𝕜 c s x).smulRight (ω x)) := by
@@ -210,9 +242,11 @@ theorem extDerivWithin_function_smul {c : E → 𝕜} (hs : UniqueDiffWithinAt �
     ContinuousAlternatingMap.alternatizeUncurryFin_add,
     ContinuousAlternatingMap.alternatizeUncurryFin_smul, extDerivWithin]
 
-/-- The **Leibniz rule** for the exterior derivative of a form multiplied by a scalar function:
-`d (c • ω) = c • dω + dc ∧ ω`, where `dc ∧ ω` is the alternatization of `v ↦ dc(v) • ω`. -/
-theorem extDeriv_function_smul {c : E → 𝕜} (hc : DifferentiableAt 𝕜 c x)
+/-- The **Leibniz rule** for the exterior derivative of a form multiplied by a scalar function
+with values in a normed field `𝕜'` acting on the coefficients: `d (c • ω) = c • dω + dc ∧ ω`,
+where `dc ∧ ω` is the alternatization of `v ↦ dc(v) • ω`. -/
+theorem extDeriv_function_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} (hc : DifferentiableAt 𝕜 c x)
     (hω : DifferentiableAt 𝕜 ω x) :
     extDeriv (c • ω) x = c x • extDeriv ω x +
       ContinuousAlternatingMap.alternatizeUncurryFin ((fderiv 𝕜 c x).smulRight (ω x)) := by
@@ -241,11 +275,6 @@ protected theorem DifferentiableAt.extDerivWithin (h : DifferentiableAt 𝕜 ω 
 
 namespace ContinuousLinearMap
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {n : ℕ}
-
 /-- The exterior derivative of a continuous linear differential form is its alternatization. -/
 @[simp]
 lemma extDeriv_eq (ω : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) (x : E) :
@@ -266,12 +295,8 @@ theorem extDerivWithin_pullback {E' : Type*} [NormedAddCommGroup E'] [NormedSpac
   -- Express the flat pullback as a composite with the continuous-linear pullback operator.
   change fderivWithin 𝕜 (fun y ↦ (ω (L y)).compContinuousLinearMap L) s x =
     C.comp ((fderivWithin 𝕜 ω t (L x)).comp L) at hd
-  ext v
-  simp only [extDerivWithin, hd, ContinuousAlternatingMap.alternatizeUncurryFin_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  apply Finset.sum_congr rfl
-  intro i _
-  rfl
+  rw [extDerivWithin, hd, extDerivWithin,
+    ContinuousAlternatingMap.alternatizeUncurryFin_compContinuousLinearMap]
 
 /-- Exterior differentiation commutes with pullback along a continuous linear map `A`, for a form
 differentiable at `A x`. -/
@@ -300,7 +325,7 @@ theorem _root_.TauCeti.contDiffOn_pullback_continuousLinearMap {E' : Type*}
     {ω : E' → E' [⋀^Fin n]→L[𝕜] F} {t : Set E'} (hω : ContDiffOn 𝕜 r ω t) (A : E →L[𝕜] E') :
     ContDiffOn 𝕜 r (fun x ↦ (ω (A x)).compContinuousLinearMap A) (A ⁻¹' t) := by
   have h := (ContinuousAlternatingMap.compContinuousLinearMapCLM (ι := Fin n) (F := F)
-    A).contDiff.comp_contDiffOn (hω.comp A.contDiff.contDiffOn fun x (hx : x ∈ A ⁻¹' t) ↦ hx)
+    A).contDiff.comp_contDiffOn (hω.comp A.contDiff.contDiffOn (mapsTo_preimage A t))
   exact h.congr fun x _ ↦ (ContinuousAlternatingMap.compContinuousLinearMapCLM_apply _ _).symm
 
 /-- Pulling a form that is `C^r` at `A x` back along a continuous linear map `A` gives a form that
@@ -347,5 +372,28 @@ theorem extDeriv_compContinuousAlternatingMap {G : Type*} [NormedAddCommGroup G]
     hω.differentiableWithinAt
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- If a two-form `ω`, whose derivative is differentiable at `x`, is closed near `x`, then so is
+each directional derivative of its derivative at `x`:
+`D²ω(u, a)(p, q) - D²ω(u, p)(a, q) + D²ω(u, q)(a, p) = 0`. -/
+theorem fderiv_fderiv_apply_sub_add_eq_zero {ω : E → E [⋀^Fin 2]→L[𝕜] F}
+    (hω : DifferentiableAt 𝕜 (fderiv 𝕜 ω) x) (hdω : ∀ᶠ y in 𝓝 x, extDeriv ω y = 0)
+    (u a p q : E) :
+    fderiv 𝕜 (fderiv 𝕜 ω) x u a ![p, q] - fderiv 𝕜 (fderiv 𝕜 ω) x u p ![a, q] +
+      fderiv 𝕜 (fderiv 𝕜 ω) x u q ![a, p] = 0 := by
+  have H (a : E) (m : Fin 2 → E) :=
+    (hω.hasFDerivAt.clm_apply (hasFDerivAt_const a x)).continuousAlternatingMap_apply_const m
+  have hev : (fun y ↦ fderiv 𝕜 ω y a ![p, q] - fderiv 𝕜 ω y p ![a, q] +
+      fderiv 𝕜 ω y q ![a, p]) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    hdω.mono fun y hy ↦ by
+      dsimp only
+      rw [← extDeriv_apply_triple, hy, FunLike.coe_zero, Pi.zero_apply]
+  have h := congrArg (· u) ((((H a ![p, q]).sub (H p ![a, q])).add (H q ![a, p])).unique
+    ((hasFDerivAt_const 0 x).congr_of_eventuallyEq hev))
+  simpa using h
+
+end TauCeti
 
 end

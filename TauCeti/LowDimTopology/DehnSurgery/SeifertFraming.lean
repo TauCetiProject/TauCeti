@@ -10,8 +10,10 @@ public import TauCeti.LowDimTopology.DehnSurgery.Framing
 
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
-import TauCeti.Topology.Homotopy.HomotopyEquiv
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.LowDimTopology.SolidTorusNeighborhood.Exterior
+import TauCeti.LowDimTopology.SolidTorusNeighborhood.Meridian
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.Topology.JordanCurve.Basic
 
 /-!
@@ -168,10 +170,6 @@ private theorem radialPoint_congr {r r' : ℝ} (hrr' : r = r') (hr : r ∈ Icc (
   subst hrr'
   rfl
 
-private theorem radialPoint_zero (q : Circle × Circle) (hr : (0 : ℝ) ∈ Icc (0 : ℝ) 1) :
-    radialPoint 0 hr q = (0, q.2) :=
-  Prod.ext (Subtype.ext (by simp [radialPoint])) rfl
-
 private theorem radialPoint_one (q : Circle × Circle) (hr : (1 : ℝ) ∈ Icc (0 : ℝ) 1) :
     radialPoint 1 hr q = SolidTorus.boundaryInclusion q :=
   Prod.ext (Subtype.ext (by simp [radialPoint])) (SolidTorus.boundaryInclusion_snd q).symm
@@ -229,60 +227,46 @@ private abbrev puncturedToComplement (f : Circle → X) (Φ : SolidTorus → X) 
     C(↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1} ∩ (range f)ᶜ), ↥(range f)ᶜ) :=
   ContinuousMap.inclusion inter_subset_right
 
-/-- The core map `S¹ × S¹ → U`, `(u, z) ↦ Φ (0, z)`. -/
-private def coreMap (h : IsSolidTorusNeighborhood f Φ) :
-    C(Circle × Circle, ↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1})) :=
-  ⟨fun q ↦ ⟨Φ (0, q.2), _, by simp, rfl⟩,
-    (h.isEmbedding.continuous.comp (continuous_const.prodMk continuous_snd)).subtype_mk _⟩
+/-- The solid torus of half the radius inside the open solid torus, `p ↦ Φ (p.1 / 2, p.2)`. -/
+private def halveMap (h : IsSolidTorusNeighborhood f Φ) :
+    C(SolidTorus, ↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1})) :=
+  ⟨fun p ↦ ⟨Φ (SolidTorus.halve p), _, by
+      have := mem_closedBall_zero_iff.1 p.1.property
+      rw [mem_ofPred_eq, SolidTorus.coe_halve_fst, norm_smul, Real.norm_of_nonneg (by norm_num)]
+      linarith, rfl⟩,
+    (h.isEmbedding.continuous.comp SolidTorus.isEmbedding_halve.continuous).subtype_mk _⟩
 
-/-- The radial contraction of the torus at radius `1 / 2` onto the core, inside the open solid
-torus. -/
-private def contractHomotopy (h : IsSolidTorusNeighborhood f Φ) :
-    ((puncturedToOpen f Φ).comp h.torusHomotopyEquiv.toFun).Homotopy h.coreMap :=
-  h.radialHomotopy (s := Φ '' {p | ‖(p.1 : ℂ)‖ < 1})
-    ⟨fun t ↦ (1 - t) / 2, by fun_prop⟩
-    (fun t ↦ ⟨by dsimp; linarith [unitInterval.le_one t],
-      by dsimp; linarith [unitInterval.nonneg t]⟩)
-    (fun t q ↦ ⟨_, (norm_radialPoint _ _ _).trans_lt
-      (by dsimp; linarith [unitInterval.nonneg t]), rfl⟩)
-    (fun q ↦ by
-      simp only [ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe,
-        coe_torusHomotopyEquiv_apply]
-      exact congrArg Φ (radialPoint_congr (by simp) _ _ q))
-    (fun q ↦ by
-      simp only [coreMap, ContinuousMap.coe_mk]
-      exact congrArg Φ ((radialPoint_congr (by simp) _ ⟨le_rfl, zero_le_one⟩ q).trans
-        (radialPoint_zero q _)).symm)
+private theorem coe_halveMap_apply (h : IsSolidTorusNeighborhood f Φ) (x : SolidTorus) :
+    (h.halveMap x : X) = Φ (SolidTorus.halve x) :=
+  (rfl)
+
+/-- The torus at radius `1 / 2`, included in the open solid torus, is the boundary torus of the
+half-radius solid torus. -/
+private theorem puncturedToOpen_comp_torusHomotopyEquiv (h : IsSolidTorusNeighborhood f Φ) :
+    (puncturedToOpen f Φ).comp h.torusHomotopyEquiv.toFun =
+      h.halveMap.comp SolidTorus.boundaryInclusionContinuousMap :=
+  ContinuousMap.ext fun q ↦ Subtype.ext <| (h.coe_torusHomotopyEquiv_apply q).trans <|
+    congrArg Φ (Prod.ext (Subtype.ext (by simp [radialPoint])) (by simp [radialPoint]))
 
 /-- The projection of the open solid torus to its core, followed by `z ↦ (1, z)`. -/
 private def openToTorus (h : IsSolidTorusNeighborhood f Φ) :
     C(↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1}), Circle × Circle) :=
   ⟨fun y ↦ (1, (h.openSolidTorusHomeomorph.symm y).2), by fun_prop⟩
 
-private theorem openToTorus_puncturedToOpen (h : IsSolidTorusNeighborhood f Φ)
-    (q : Circle × Circle) :
-    h.openToTorus (puncturedToOpen f Φ (h.torusHomotopyEquiv q)) = (1, q.2) := by
-  have : h.openSolidTorusHomeomorph.symm (puncturedToOpen f Φ (h.torusHomotopyEquiv q)) =
-      (⟨(2⁻¹ : ℂ) * q.1, by simp; norm_num⟩, q.2) := by
-    rw [Homeomorph.symm_apply_eq]
-    apply Subtype.ext
-    rw [coe_openSolidTorusHomeomorph_apply]
-    simp only [ContinuousMap.inclusion_apply_coe, coe_torusHomotopyEquiv_apply,
-      openSolidTorusMap]
-    exact congrArg Φ (Prod.ext (Subtype.ext (by simp [radialPoint])) rfl)
-  simp [openToTorus, this]
+private theorem openToTorus_halveMap (h : IsSolidTorusNeighborhood f Φ) (x : SolidTorus) :
+    h.openToTorus (h.halveMap x) = (1, x.2) := by
+  have hx := congrArg Subtype.val (h.openSolidTorusHomeomorph.apply_symm_apply (h.halveMap x))
+  rw [coe_openSolidTorusHomeomorph_apply, openSolidTorusMap, coe_halveMap_apply] at hx
+  exact Prod.ext rfl ((congrArg Prod.snd (h.isEmbedding.injective hx)).trans
+    (SolidTorus.halve_snd x))
 
 /-- The meridian at radius `1 / 2` dies in the open solid torus. -/
 private theorem singularHomologyMap_puncturedToOpen_torusClass_eq_zero
     (h : IsSolidTorusNeighborhood f Φ) (p : ℤ) :
     singularHomologyMap ℤ 1 (puncturedToOpen f Φ)
       (singularHomologyMap ℤ 1 h.torusHomotopyEquiv.toFun (torusClass p 0)) = 0 := by
-  rw [← singularHomologyMap_comp, singularHomologyMap_eq_of_homotopic ℤ 1 ⟨h.contractHomotopy⟩,
-    singularHomologyMap_torusClass,
-    loopClass_eq_of_apply_eq _ (Path.refl (h.coreMap (1, 1))) fun t ↦ Subtype.ext (by
-      rw [Path.map_coe, comp_apply, Path.refl_apply, torusCurve_apply]
-      simp [coreMap]),
-    loopClass_refl, map_zero]
+  rw [← singularHomologyMap_comp, puncturedToOpen_comp_torusHomotopyEquiv, singularHomologyMap_comp,
+    (SolidTorus.singularHomologyMap_boundaryInclusion_torusClass_eq_zero_iff p 0).2 rfl, map_zero]
 
 /-- A class at radius `1 / 2` with a nonzero longitude coordinate survives in the open solid
 torus. -/
@@ -291,16 +275,9 @@ private theorem eq_zero_of_singularHomologyMap_puncturedToOpen_torusClass_eq_zer
     (hpq : singularHomologyMap ℤ 1 (puncturedToOpen f Φ)
       (singularHomologyMap ℤ 1 h.torusHomotopyEquiv.toFun (torusClass p q)) = 0) :
     q = 0 := by
-  have hprojection : (h.openToTorus.comp (puncturedToOpen f Φ)).comp
-      h.torusHomotopyEquiv.toFun = ⟨fun q ↦ (1, q.2), by fun_prop⟩ :=
-    ContinuousMap.ext h.openToTorus_puncturedToOpen
-  have hq : singularHomologyMap ℤ 1 h.openToTorus (singularHomologyMap ℤ 1 (puncturedToOpen f Φ)
-      (singularHomologyMap ℤ 1 h.torusHomotopyEquiv.toFun (torusClass p q))) = torusClass 0 q := by
-    rw [← singularHomologyMap_comp, ← singularHomologyMap_comp,
-      hprojection, singularHomologyMap_torusClass, torusClass_def]
-    exact congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ by simp)
-  rw [hpq, map_zero, eq_comm, torusClass_eq_zero_iff] at hq
-  exact hq.2
+  rw [← singularHomologyMap_comp, puncturedToOpen_comp_torusHomotopyEquiv] at hpq
+  exact SolidTorus.eq_zero_of_singularHomologyMap_comp_boundaryInclusion_torusClass_eq_zero
+    h.halveMap h.openToTorus h.openToTorus_halveMap hpq
 
 /-! ### The Mayer–Vietoris computation -/
 
@@ -404,7 +381,7 @@ exterior, parametrized by the framing and read in the knot complement. -/
 private theorem boundaryHomologyMap_basis_one (h : IsSolidTorusNeighborhood f Φ) :
     h.boundaryHomologyMap (h.framedBoundaryTorus.basis 1) =
       singularHomologyMap ℤ 1
-        (h.frontierToComplement.comp (h.exteriorFrontierHomeomorph : C(Circle × Circle, _)))
+        (h.frontierToComplement.comp h.exteriorFrontierHomeomorph.toContinuousMap)
         (torusClass 0 1) := by
   rw [singularHomologyMap_comp, FramedBoundaryTorus.ofHomeomorph_basis_one,
     FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap]
@@ -426,8 +403,8 @@ theorem boundaryHomologyMap_basis_one_eq_zero_of_map {Y : Type} [TopologicalSpac
     (hΦ : h.boundaryHomologyMap (h.framedBoundaryTorus.basis 1) = 0) :
     h'.boundaryHomologyMap (h'.framedBoundaryTorus.basis 1) = 0 := by
   -- The boundary torus of `Φ'`, read in the complement of `f'`, factors through that of `Φ`.
-  have hcomp : h'.frontierToComplement.comp (h'.exteriorFrontierHomeomorph : C(Circle × Circle, _))
-      = m.comp ((h.frontierToComplement.comp (h.exteriorFrontierHomeomorph : C(_, _))).comp
+  have hcomp : h'.frontierToComplement.comp h'.exteriorFrontierHomeomorph.toContinuousMap
+      = m.comp ((h.frontierToComplement.comp h.exteriorFrontierHomeomorph.toContinuousMap).comp
         ((ContinuousMap.id Circle).prodMap g)) := by
     refine ContinuousMap.ext fun q ↦ Subtype.ext ?_
     exact (h'.coe_exteriorFrontierHomeomorph_apply q).trans

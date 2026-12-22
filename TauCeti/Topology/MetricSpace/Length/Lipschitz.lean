@@ -23,12 +23,14 @@ paths are obtained as limits of nearly minimizing ones.
 ## References
 
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, AMS, 2001, Section 2.5.
+* Riccardo Brasca, *ColdingMinicozziTheory*,
+  [complete-ball proof](https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/afd6c6c8).
 -/
 
 public section
 
 open Set
-open scoped ENNReal unitInterval
+open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti
 

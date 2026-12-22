@@ -318,7 +318,8 @@ theorem integrable_one_sub_normSq_smul_of_isBigO {E : Type*} [NormedAddCommGroup
       isBigO_norm_pow_mul_one_sub_normSq hp hq hsol hlim k
   have hc : Continuous fun z ↦ (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) • g z :=
     (continuous_const.sub (contDiff_normSq hp hq).continuous).smul hg
-  exact memLp_one_iff_integrable.1 (hc.memLp_of_isBigO_exp_neg_mul_norm (by norm_num) hdec 1)
+  exact memLp_one_iff_integrable.1
+    (hc.memLp_of_isBigO_exp_neg_mul_norm (by norm_num) hdec 1 one_ne_zero)
 
 /-- The modulus defect `1 - |α|²` of a vortex on the whole plane with `|α| → 1` at infinity is
 integrable. -/
@@ -329,6 +330,23 @@ theorem integrable_one_sub_normSq
     Integrable (fun z ↦ 1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) μ := by
   simpa using integrable_one_sub_normSq_smul_of_isBigO μ hp hq hsol hlim continuous_const
     ((isBigO_refl (fun _ : ℂ ↦ (1 : ℝ)) _).congr_right fun z ↦ (pow_zero ‖z‖).symm)
+
+/-- The modulus defect `1 - |α|²` of a vortex on the whole plane with `|α| → 1` at infinity is
+square integrable. -/
+theorem memLp_one_sub_normSq
+    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
+    (hsol : ∀ z, equation x z = 0)
+    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
+    MemLp (fun z ↦ 1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) 2 μ := by
+  have hcont : Continuous fun z ↦ 1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2) :=
+    continuous_const.sub (continuous_const.mul ((hp.continuous.pow 2).add (hq.continuous.pow 2)))
+  refine (memLp_two_iff_integrable_sq hcont.aestronglyMeasurable).2 <|
+    (integrable_one_sub_normSq μ hp hq hsol hlim).mono (hcont.pow 2).aestronglyMeasurable
+      (.of_forall fun z ↦ ?_)
+  have h₀ : 0 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2) := by positivity
+  have h₁ := normSq_le_one_of_tendsto hp hq hsol hlim z
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), abs_of_nonneg (by linarith)]
+  nlinarith [h₀, h₁]
 
 /-- **Integrability of the curvature of a plane vortex.** A vortex on the whole plane whose
 section satisfies `|α| → 1` at infinity has integrable curvature coefficient `∂₁ b₂ - ∂₂ b₁`. -/

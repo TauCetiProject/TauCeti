@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
 public import TauCeti.Algebra.Lie.Sl2.DiagonalCartan
 public import TauCeti.Algebra.Lie.Sl2.Killing
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Lie.Sl2.Associative
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Injective
 public import TauCeti.Algebra.Polynomial.EvenComp
 
@@ -48,7 +49,11 @@ projection (`TauCeti.hcProjection_injective`).
   Harish-Chandra projections of `Ω`.
 * `TauCeti.vermaCentralCharacter_slTwoOmegaCenter`: `χ_λ(Ω) = t² + 2t`, and
   `TauCeti.vermaCentralCharacter_slTwoWeight_natCast`: `χ_n(Ω) = n (n + 2)`.
-* `TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`: linkage for `sl₂`.
+* `TauCeti.dotAction_ofIdx_slTwoWeight`: the dot action of the simple reflection is `t ↦ -t - 2`.
+* `TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`: linkage for `sl₂`, and
+  `TauCeti.subsingleton_vermaModuleHom_slTwo_of_ne`: over a field of characteristic zero, every
+  homomorphism `M(mu) → M(lam)` between Verma modules of unlinked weights is zero, for example
+  every homomorphism `M(-1) → M(1)`.
 * `TauCeti.range_hcProjection_slTwoPositiveBase` and
   `TauCeti.range_hcProjectionLinear_slTwoPositiveBase`: the images `K[t² + 2t]` and `K[t²]`.
 
@@ -106,24 +111,13 @@ variable {K : Type*} [Field K] [CharZero K]
 local notation "U" => _root_.UniversalEnvelopingAlgebra K
 local notation "ι" => _root_.UniversalEnvelopingAlgebra.ι K
 
-omit [CharZero K] in
-/-- The relation `e f = f e + h` in `U(sl₂)`. -/
-private theorem ι_mul_ι_slFinTwoBasis :
-    ι (slFinTwoBasis K 0) * ι (slFinTwoBasis K 1) =
-      ι (slFinTwoBasis K 1) * ι (slFinTwoBasis K 0) + ι (slFinTwoBasis K 2) := by
-  have := (ι : SpecialLinear.sl (Fin 2) K →ₗ⁅K⁆ U _).map_lie
-    (slFinTwoBasis K 0) (slFinTwoBasis K 1)
-  rw [lie_slFinTwoBasis_zero_one, LieRing.of_associative_ring_bracket] at this
-  rw [this]
-  abel
-
 /-- **`Ω` is eight times the Casimir element** of the Killing form. -/
 theorem slTwoOmega_eq_smul_casimirElement :
     slTwoOmega K = (8 : K) • casimirElement K (SpecialLinear.sl (Fin 2) K) := by
   rw [casimirElement_eq_sum (slFinTwoBasis K), killingDualBasis_slFinTwoBasis, Fin.sum_univ_three,
     slTwoOmega]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, map_smul, mul_smul_comm,
-    ι_mul_ι_slFinTwoBasis]
+    sub_eq_iff_eq_add'.mp (Sl2.ι_e_mul_ι_f_sub_mul K (lie_slFinTwoBasis_zero_one K))]
   module
 
 /-- `Ω` is central. -/
@@ -212,6 +206,16 @@ theorem dotAction_ofIdx_slTwoCartanGenerator (lam : Module.Dual K (slTwoDiagonal
   rw [← coroot'_slTwoRootIndex, ← coroot'_slTwoRootIndex,
     coroot'_dotAction_ofIdx _ _ slTwoRootIndex_mem_support]
 
+/-- **The dot action of the simple reflection of `sl₂`** is `t ↦ -t - 2`: it carries the weight
+`t` to `s(t + 1) - 1 = -(t + 1) - 1`. -/
+theorem dotAction_ofIdx_slTwoWeight (t : K) :
+    dotAction (IsKilling.rootSystem (slTwoDiagonalCartan K)) (slTwoPositiveBase K)
+        (RootPairing.weylGroup.ofIdx _ (slTwoRootIndex K)) (slTwoWeight t) =
+      slTwoWeight (-t - 2) :=
+  dual_ext_slTwoCartanGenerator <| by
+    rw [dotAction_ofIdx_slTwoCartanGenerator, slTwoWeight_slTwoCartanGenerator,
+      slTwoWeight_slTwoCartanGenerator]
+
 /-- **Linkage for `sl₂`**: two central characters agree exactly when the values at `h` are equal or
 exchanged by `t ↦ -t - 2`. -/
 theorem vermaCentralCharacter_eq_iff_slTwoCartanGenerator
@@ -235,6 +239,21 @@ theorem vermaCentralCharacter_eq_iff_slTwoCartanGenerator
     · rw [← vermaCentralCharacter_dotAction (slTwoPositiveBase K)
         (RootPairing.weylGroup.ofIdx _ (slTwoRootIndex K)) lam,
         dual_ext_slTwoCartanGenerator ((dotAction_ofIdx_slTwoCartanGenerator lam).trans h.symm)]
+
+/-- **Homomorphisms between `sl₂` Verma modules of unlinked weights vanish**, over a field of
+characteristic zero: if `mu(h) ≠ lam(h)` and `mu(h) ≠ -lam(h) - 2`, every homomorphism
+`M(mu) → M(lam)` is zero, because the two Verma modules have different central characters
+(`TauCeti.vermaCentralCharacter_eq_iff_slTwoCartanGenerator`). For example, every homomorphism
+`M(-1) → M(1)` is zero: with the linear action `s(1) = -1` of the Weyl group in place of the dot
+action `s·1 = -3`, the resolution of `L(1)` would need a nonzero one. -/
+theorem subsingleton_vermaModuleHom_slTwo_of_ne {lam mu : Module.Dual K (slTwoDiagonalCartan K)}
+    (h₁ : mu (slTwoCartanGenerator K) ≠ lam (slTwoCartanGenerator K))
+    (h₂ : mu (slTwoCartanGenerator K) ≠ -lam (slTwoCartanGenerator K) - 2) :
+    Subsingleton (VermaModule (slTwoPositiveBase K) mu →ₗ⁅K, SpecialLinear.sl (Fin 2) K⁆
+      VermaModule (slTwoPositiveBase K) lam) := by
+  refine subsingleton_of_forall_eq 0 fun φ ↦ by_contra fun hφ ↦ ?_
+  exact ((vermaCentralCharacter_eq_iff_slTwoCartanGenerator lam mu).mp
+    (VermaModule.vermaCentralCharacter_eq_of_ne_zero hφ).symm).elim h₁ h₂
 
 end Field
 

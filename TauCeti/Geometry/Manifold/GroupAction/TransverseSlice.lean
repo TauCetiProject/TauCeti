@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Topology.Algebra.ProperAction.TransverseSlice
 
@@ -33,6 +35,8 @@ built: properness of the action makes the slice map injective after shrinking th
 
 ## Main results
 
+* `TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul`: composing slices with an
+  equivariant local diffeomorphism gives slices.
 * `TauCeti.mfderiv_smul_slice_apply`: the differential `(ξ, v) ↦ ξ_M(σ s₀) + dσ v` of the slice
   map at `(1, s₀)`.
 * `TauCeti.isLocalDiffeomorphAt_smul_slice_iff`: the slice map is a local diffeomorphism at
@@ -40,6 +44,8 @@ built: properness of the action makes the slice map injective after shrinking th
   of `𝔤 · σ s₀`.
 * `IsLocalDiffeomorphAt.eventually_forall_smul_slice`: a slice map which is a local
   diffeomorphism at `(1, s₀)` is one at `(g, s)` for all `g` and all `s` near `s₀`.
+* `TauCeti.surjective_mfderiv_smul_slice_of_surjective_one`: if the differential of a slice map
+  is onto at `(1, s₀)`, it is onto at `(g, s₀)` for every `g`.
 * `IsLocalDiffeomorphAt.exists_isOpen_smul_slice`: for a proper action at a point with trivial
   stabilizer, a slice map which is a `C^n` local diffeomorphism at `(1, s₀)` is injective and a
   `C^n` local diffeomorphism on `G × U` for some open neighbourhood `U` of `s₀`.
@@ -81,17 +87,46 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {S : Type*} [TopologicalSpace S] [ChartedSpace K S]
   {σ : S → M} {s₀ : S}
 
+/-- A slice `σ` is `C^n` when its slice map `(g, s) ↦ g • σ s` is, being its restriction to
+`{1} × S`. -/
+theorem contMDiff_of_contMDiff_smul_slice {n : ℕ∞ω}
+    (hΦ : ContMDiff (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
+  simpa only [Function.comp_def, id, one_smul] using
+    hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
+
+/-- **Equivariant local diffeomorphisms carry slices to slices.** If the slice map
+`(h, s) ↦ h • σ s` is a `C^n` local diffeomorphism `G × S → M` and `e : M → N` is a `C^n` local
+diffeomorphism with `e (g • m) = g • e m`, then the slice map `(h, s) ↦ h • e (σ s)` of `e ∘ σ` is
+a `C^n` local diffeomorphism `G × S → N`: it is the slice map of `σ` followed by `e`. -/
+theorem isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul {n : ℕ∞ω}
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N] [MulAction G N] {e : M → N}
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2)
+    (he : IsLocalDiffeomorph I' I'' n e) (heG : ∀ (g : G) (m : M), e (g • m) = g • e m) :
+    IsLocalDiffeomorph (I.prod J) I'' n fun p : G × S ↦ p.1 • e (σ p.2) := by
+  have hcomp : (fun p : G × S ↦ p.1 • e (σ p.2)) = e ∘ fun p : G × S ↦ p.1 • σ p.2 :=
+    funext fun p ↦ (heG p.1 (σ p.2)).symm
+  rw [hcomp]
+  exact fun p ↦ (hΦ p).comp (hg := he _)
+
+/-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
+`(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/
+theorem mdifferentiableAt_smul_slice [ContMDiffSMul I I' 1 G M]
+    (hσ : MDifferentiableAt J I' σ s₀) (g : G) :
+    MDifferentiableAt (I.prod J) I' (fun p : G × S ↦ p.1 • σ p.2) (g, s₀) :=
+  ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := 1)).mdifferentiableAt
+    one_ne_zero).comp _ (mdifferentiableAt_fst.prodMk (hσ.comp _ mdifferentiableAt_snd))
+
 /-- **The differential of a slice map at the identity.** At `(1, s₀)`, the differential of
 `(g, s) ↦ g • σ s` sends `(ξ, v)` to `ξ_M(σ s₀) + dσ v`. -/
 theorem mfderiv_smul_slice_apply [ContMDiffSMul I I' 1 G M] (hσ : MDifferentiableAt J I' σ s₀)
     (ξ : GroupLieAlgebra I G) (v : TangentSpace J s₀) :
     mfderiv (I.prod J) I' (fun p : G × S ↦ p.1 • σ p.2) (1, s₀) (ξ, v) =
       fundamentalVectorField I' ξ (σ s₀) + mfderiv J I' σ s₀ v := by
-  have hf : MDifferentiableAt (I.prod J) I' (fun p : G × S ↦ p.1 • σ p.2) (1, s₀) :=
-    ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := 1)).mdifferentiableAt
-      one_ne_zero).comp _ (mdifferentiableAt_fst.prodMk (hσ.comp _ mdifferentiableAt_snd))
   rw [fundamentalVectorField_apply]
-  refine (mfderiv_prod_eq_add_apply (v := ((ξ, v) : E × F)) hf).trans ?_
+  refine (mfderiv_prod_eq_add_apply (v := ((ξ, v) : E × F))
+    (mdifferentiableAt_smul_slice hσ 1)).trans ?_
   -- `simp only [one_smul]` cannot rewrite under `mfderiv`, whose codomain `TangentSpace I' (f s₀)`
   -- depends on the function `f`, so the identity action is rewritten as a function equality.
   have hone : (fun z : S ↦ (1 : G) • σ z) = σ := funext fun z ↦ one_smul G (σ z)
@@ -115,16 +150,37 @@ theorem _root_.IsLocalDiffeomorphAt.eventually_forall_smul_slice {n : ℕ∞ω} 
   have : ContMDiffSMul I I n G G := ⟨contMDiff_mul I n⟩
   let T : (G × S) ≃ₘ^n⟮I.prod J, I.prod J⟯ (G × S) :=
     (Diffeomorph.smul I I n g).prodCongr (Diffeomorph.refl J S n)
-  -- The slice map intertwines `T` with the action of `g` on `M`.
   have hT : (fun p : G × S ↦ p.1 • σ p.2) ∘ T =
       Diffeomorph.smul I I' n g (M := M) ∘ fun p : G × S ↦ p.1 • σ p.2 :=
     funext fun p ↦ by simp [T, mul_smul]
-  have hcomp : IsLocalDiffeomorphAt (I.prod J) I' n
-      ((fun p : G × S ↦ p.1 • σ p.2) ∘ T) (1, s) := by
-    rw [hT]
-    exact IsLocalDiffeomorphAt.comp (hf := hs)
-      (hg := (Diffeomorph.smul I I' n g).isLocalDiffeomorph _)
-  simpa [T] using hcomp.of_comp_right (T.isLocalDiffeomorph _)
+  simpa [T] using hs.of_comp_diffeomorph_eq T (Diffeomorph.smul I I' n g) le_rfl hT
+
+/-- **The differential of a slice map is onto along whole orbits.** For a slice `σ`
+differentiable at `s₀`, if the differential of `(h, s) ↦ h • σ s` at `(1, s₀)` is onto, then so is
+its differential at `(g, s₀)` for every `g`. -/
+theorem surjective_mfderiv_smul_slice_of_surjective_one [LieGroup I 1 G]
+    [ContMDiffSMul I I' 1 G M] (hσ : MDifferentiableAt J I' σ s₀)
+    (hsurj : Surjective (mfderiv (I.prod J) I' (fun p : G × S ↦ p.1 • σ p.2) (1, s₀))) (g : G) :
+    Surjective (mfderiv (I.prod J) I' (fun p : G × S ↦ p.1 • σ p.2) (g, s₀)) := by
+  set f : G × S → M := fun p ↦ p.1 • σ p.2
+  have hf (h : G) : MDifferentiableAt (I.prod J) I' f (h, s₀) := mdifferentiableAt_smul_slice hσ h
+  -- Left translation `T` by `g` on the `G` factor intertwines the slice map `f` with the
+  -- diffeomorphism `g • ·` of `M`, whose differential is invertible.
+  set T : G × S → G × S := fun p ↦ (g * p.1, p.2)
+  have hT : ContMDiff (I.prod J) (I.prod J) 1 T :=
+    (contMDiff_const.mul contMDiff_fst).prodMk contMDiff_snd
+  have hT1 : T (1, s₀) = (g, s₀) := by simp [T]
+  have hcomm : f ∘ T = Diffeomorph.smul I I' 1 g ∘ f :=
+    funext fun p ↦ by simp only [Function.comp_apply, f, T, Diffeomorph.smul_apply, mul_smul]
+  have h₁ := mfderiv_comp (1, s₀) (hT1 ▸ hf g) (hT.mdifferentiableAt one_ne_zero)
+  have h₂ := mfderiv_comp (1, s₀)
+    ((Diffeomorph.smul I I' 1 g).contMDiff.mdifferentiableAt one_ne_zero) (hf 1)
+  rw [hcomm, h₂, hT1] at h₁
+  have hs : Surjective ((mfderiv I' I' (Diffeomorph.smul I I' 1 g) (f (1, s₀))).comp
+      (mfderiv (I.prod J) I' f (1, s₀))) :=
+    ((Diffeomorph.smul I I' 1 g).isInvertible_mfderiv one_ne_zero).surjective.comp hsurj
+  rw [h₁] at hs
+  exact Surjective.of_comp hs
 
 /-- **Shrinking a transverse slice of a proper action.** If the slice map `(g, s) ↦ g • σ s` is a
 `C^n` local diffeomorphism at `(1, s₀)` and `σ s₀` has trivial stabilizer under a proper action of
@@ -217,39 +273,20 @@ theorem isLocalDiffeomorphAt_smul_extChartAt_symm [FiniteDimensional ℝ E'] [I'
     (hW : IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) W) :
     IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, W)) I' ∞
       (fun p : G × W ↦ p.1 • (extChartAt I' x).symm (extChartAt I' x x + p.2)) (1, 0) := by
-  set φ := extChartAt I' x with hφ
-  -- The slice is the preimage under `φ` of the affine subspace `φ x + W`.
-  set τ : W → E' := fun w ↦ φ x + w with hτ
-  have hτd : HasFDerivAt τ W.subtypeL 0 := W.subtypeL.hasFDerivAt.const_add (φ x)
-  have hτsmooth : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, E') ∞ τ :=
-    (contDiff_const.add W.subtypeL.contDiff).contMDiff
-  have hτ0 : τ 0 = φ x := by simp [hτ]
-  have ht : IsOpen (τ ⁻¹' φ.target) :=
-    (isOpen_extChartAt_target x).preimage hτsmooth.continuous
-  have h0t : (0 : W) ∈ τ ⁻¹' φ.target := by
-    rw [mem_preimage, hτ0]
-    exact mem_extChartAt_target x
-  have hσ : ContMDiffOn 𝓘(ℝ, W) I' ∞ (φ.symm ∘ τ) (τ ⁻¹' φ.target) :=
-    (contMDiffOn_extChartAt_symm x).comp hτsmooth.contMDiffOn fun _ hw ↦ hw
-  have hx0 : (φ.symm ∘ τ) 0 = x := by rw [comp_apply, hτ0, hφ, extChartAt_to_inv]
+  -- The slice is the preimage under the chart `φ` of the affine subspace `φ x + W`, parametrised
+  -- by the inclusion of `W`.
+  set σ : W → M := fun w ↦ (extChartAt I' x).symm (extChartAt I' x x + W.subtypeL w) with hσ
+  have hx0 : σ 0 = x := by simp [hσ]
   -- The differential of the slice at `0` is the inclusion of `W`.
-  have hd : ⇑(mfderiv 𝓘(ℝ, W) I' (φ.symm ∘ τ) 0) = W.subtype := by
-    have hsymm : mfderiv 𝓘(ℝ, E') I' φ.symm (φ x) = ContinuousLinearMap.id ℝ E' := by
-      rw [← mfderivWithin_univ, ← I'.range_eq_univ, hφ]
-      exact mfderivWithin_range_extChartAt_symm
-    have hsymmd : MDifferentiableAt 𝓘(ℝ, E') I' φ.symm (τ 0) :=
-      ((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
-        ((isOpen_extChartAt_target x).mem_nhds h0t)).mdifferentiableAt (by simp)
-    rw [mfderiv_comp (0 : W) hsymmd hτd.hasMFDerivAt.mdifferentiableAt, hτd.hasMFDerivAt.mfderiv,
-      hτ0, hsymm]
-    -- `id ∘ W.subtypeL` is `W.subtype`; `simp` cannot see this through the identification of
-    -- `TangentSpace 𝓘(ℝ, E') (φ x)` with `E'`, but the two maps agree by definition.
-    rfl
-  refine (isLocalDiffeomorphAt_smul_slice_iff (G := G) hσ ht h0t).2 ⟨?_, ?_, ?_⟩
+  have hd : ⇑(mfderiv 𝓘(ℝ, W) I' σ 0) = W.subtype :=
+    congrArg DFunLike.coe (hasMFDerivAt_extChartAt_symm_add x W.subtypeL).mfderiv
+  refine (isLocalDiffeomorphAt_smul_slice_iff (G := G) (σ := σ)
+    (contMDiffOn_extChartAt_symm_add x W.subtypeL) (isOpen_setOf_extChartAt_add_mem_target x _)
+    (zero_mem_setOf_extChartAt_add_mem_target x _)).2 ⟨?_, ?_, ?_⟩
   · rwa [hx0]
   · rw [hd]
     exact W.injective_subtype
-  · have hrange : LinearMap.range (mfderiv 𝓘(ℝ, W) I' (φ.symm ∘ τ) 0).toLinearMap = W := by
+  · have hrange : LinearMap.range (mfderiv 𝓘(ℝ, W) I' σ 0).toLinearMap = W := by
       rw [LinearMap.ext (congrFun hd)]
       exact W.range_subtype
     rw [hrange, hx0]

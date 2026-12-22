@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
@@ -26,11 +28,16 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 
 ## Main results
 
+* `HasDerivAt.cexp_neg_mul_comp_const_mul`: the derivative of `x ↦ exp (-c * x) * g (a * x)`.
 * `TauCeti.hasDerivAt_mul_exp_neg_mul`: `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`, so
   it solves `x' = -k x`.
+* `TauCeti.deriv_mul_exp_comp_sq`: for `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`.
 * `TauCeti.differentiableAt_comp_exp_iff`: `f ∘ exp` is differentiable at `y` exactly when `f` is
   differentiable at `exp y`.
 * `TauCeti.deriv_comp_exp`: `(f ∘ exp)'(y) = e^y • f'(e^y)`, unconditionally.
+* `TauCeti.norm_fderiv_exp_two_mul_mul_sq_norm_le`: for a real function `v` and a function `g`
+  into a real inner product space, the derivative of `exp (2 v) |g|²` is at most
+  `2 exp v |g| (exp v |Dg| + exp v |g| |Dv|)`.
 * `TauCeti.norm_iteratedFDeriv_real_cexp`: every real iterated derivative of `Complex.exp` at `z`
   has norm `‖exp z‖`.
 * `TauCeti.norm_iteratedFDeriv_real_exp`: every iterated derivative of `Real.exp` at `y` has norm
@@ -48,6 +55,9 @@ at `exp y`, so the chain rule `(f ∘ exp)'(y) = e^y f'(e^y)` holds with no hypo
 * `ContDiffAt.norm_iteratedFDeriv_exp_comp_le`: the pointwise bound
   `‖Dⁿ (exp f) (x)‖ ≤ n! exp (f x) max ε εⁿ` when the derivatives of `f` of orders `1` to `n` at
   `x` have norm at most `ε`.
+* `ContDiffAt.norm_iteratedFDeriv_exp_sub_one_le`: for `f x ≤ 0`, the pointwise bound
+  `‖Dⁿ (exp f - 1) (x)‖ ≤ n! max 1 K ^ (n + 1) ε` when the derivatives of `f` of order at most `n`
+  at `x` have norm at most `K ε`, with `0 ≤ ε ≤ 1`.
 -/
 
 public section
@@ -72,6 +82,14 @@ theorem hasDerivAt_exp_mul (a x : ℝ) :
 
 end Real
 
+/-- Differentiate `x ↦ exp (-c * x) * g (a * x)` using the derivative of `g` at `a * x`. -/
+theorem HasDerivAt.cexp_neg_mul_comp_const_mul {g : ℂ → ℂ} {g' a c x : ℂ}
+    (hg : HasDerivAt g g' (a * x)) :
+    HasDerivAt (fun y => Complex.exp (-c * y) * g (a * y))
+      (Complex.exp (-c * x) * (a * g' - c * g (a * x))) x := by
+  exact ((hasDerivAt_const_mul (-c)).cexp.mul (hg.comp x (hasDerivAt_const_mul a))).congr_deriv
+    (by simp only [Function.comp_apply]; ring)
+
 namespace TauCeti
 
 /-- The curve `t ↦ c exp (-k t)` has derivative `-k c exp (-k t)`: it solves `x' = -k x`. -/
@@ -80,6 +98,18 @@ theorem hasDerivAt_mul_exp_neg_mul (k c t : ℝ) :
   have h : HasDerivAt (fun s : ℝ ↦ -(k * s)) (-k) t := by
     simpa using ((hasDerivAt_id t).const_mul k).fun_neg
   convert h.exp.const_mul c using 1
+  ring
+
+/-- For `b(r) = r e^{φ(r²)}`, `b′(r) = e^{φ(r²)} (1 + 2r² φ′(r²))`. -/
+theorem deriv_mul_exp_comp_sq {φ : ℝ → ℝ} {r : ℝ} (hφ : DifferentiableAt ℝ φ (r ^ 2)) :
+    deriv (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) r =
+      Real.exp (φ (r ^ 2)) * (1 + 2 * r ^ 2 * deriv φ (r ^ 2)) := by
+  have h : HasDerivAt (fun s : ℝ ↦ s * Real.exp (φ (s ^ 2))) _ r :=
+    (hasDerivAt_id' r).mul (HasDerivAt.comp (h := fun s : ℝ ↦ s ^ 2) r hφ.hasDerivAt
+      (hasDerivAt_pow 2 r)).exp
+  rw [h.deriv]
+  simp only [Function.comp_apply]
+  push_cast
   ring
 
 /-- Every real iterated derivative of the complex exponential at `z` has norm `‖exp z‖`. -/
@@ -140,6 +170,35 @@ theorem deriv_comp_exp : deriv (fun y ↦ f (exp y)) y = exp y • deriv f (exp 
       deriv_zero_of_not_differentiableAt (mt differentiableAt_comp_exp_iff.1 hf)]
 
 end ExpComp
+
+/-- The derivative of `exp (2 v) |g|²`, for a real function `v` and a function `g` into a real
+inner product space, is at most `2 exp v |g| (exp v |Dg| + exp v |g| |Dv|)`. -/
+theorem norm_fderiv_exp_two_mul_mul_sq_norm_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {v : E → ℝ} {g : E → F}
+    {z : E} (hv : DifferentiableAt ℝ v z) (hg : DifferentiableAt ℝ g z) :
+    ‖fderiv ℝ (fun w ↦ Real.exp (2 * v w) * ‖g w‖ ^ 2) z‖ ≤
+      2 * (Real.exp (v z) * ‖g z‖) *
+        (Real.exp (v z) * ‖fderiv ℝ g z‖ + Real.exp (v z) * ‖g z‖ * ‖fderiv ℝ v z‖) := by
+  have h1 := (hv.hasFDerivAt.const_mul (2 : ℝ)).exp
+  have h2 := hg.hasFDerivAt.norm_sq
+  rw [fderiv_fun_mul h1.differentiableAt h2.differentiableAt, h1.fderiv, h2.fderiv]
+  have hA : ‖2 • (innerSL ℝ (g z)).comp (fderiv ℝ g z)‖ ≤ 2 * (‖g z‖ * ‖fderiv ℝ g z‖) := by
+    refine norm_nsmul_le.trans ?_
+    push_cast
+    gcongr
+    exact ((innerSL ℝ (g z)).opNorm_comp_le _).trans (by rw [innerSL_apply_norm])
+  have hB : ‖(2 : ℝ) • fderiv ℝ v z‖ = 2 * ‖fderiv ℝ v z‖ := by
+    rw [norm_smul, Real.norm_two]
+  have hexp : Real.exp (2 * v z) = Real.exp (v z) * Real.exp (v z) := by
+    rw [two_mul, Real.exp_add]
+  calc _ ≤ Real.exp (2 * v z) * (2 * (‖g z‖ * ‖fderiv ℝ g z‖)) +
+        ‖g z‖ ^ 2 * (Real.exp (2 * v z) * (2 * ‖fderiv ℝ v z‖)) := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+          exact mul_le_mul_of_nonneg_left hA (Real.exp_pos _).le
+        · rw [norm_smul, norm_smul, Real.norm_of_nonneg (by positivity),
+            Real.norm_of_nonneg (Real.exp_pos _).le, hB]
+    _ = _ := by rw [hexp]; ring
 
 end TauCeti
 
@@ -261,3 +320,46 @@ theorem ContDiffAt.norm_iteratedFDeriv_exp_comp_le {E : Type*} [NormedAddCommGro
     (fun j _ ↦ (TauCeti.norm_iteratedFDeriv_real_exp j _).le)
     (fun i hi hin ↦ (hD i hi hin).trans (hεD i hi hin))
   exact h.trans (mul_le_mul_of_nonneg_left hDn (by positivity))
+
+open scoped Nat in
+/-- **Pointwise bound on the derivatives of `exp f - 1` for `f ≤ 0`.** Let `f` be `Cⁿ` at `x`
+with `f x ≤ 0`, and let its derivatives of order at most `n` at `x` have norm at most `K ε`, with
+`0 ≤ ε ≤ 1`. Then the derivative of order `n` of `y ↦ exp (f y) - 1` at `x` has norm at most
+`n! max 1 K ^ (n + 1) ε`. It is the pointwise counterpart of
+`ContDiff.isBigO_iteratedFDeriv_exp_sub_one`, with the constant explicit in `n` and `K`. -/
+theorem ContDiffAt.norm_iteratedFDeriv_exp_sub_one_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → ℝ} {n : ℕ} {x : E} (hf : ContDiffAt ℝ n f x) (hf₀ : f x ≤ 0)
+    {K ε : ℝ} (hε₀ : 0 ≤ ε) (hε₁ : ε ≤ 1) (hD : ∀ j ≤ n, ‖iteratedFDeriv ℝ j f x‖ ≤ K * ε) :
+    ‖iteratedFDeriv ℝ n (fun y ↦ Real.exp (f y) - 1) x‖ ≤ n ! * max 1 K ^ (n + 1) * ε := by
+  set M : ℝ := max 1 K
+  have hM : (1 : ℝ) ≤ M := le_max_left 1 K
+  -- The derivatives of `f` of order at most `n` are at most `M ε`.
+  have hD' : ∀ j ≤ n, ‖iteratedFDeriv ℝ j f x‖ ≤ M * ε := fun j hj ↦
+    (hD j hj).trans (mul_le_mul_of_nonneg_right (le_max_right 1 K) hε₀)
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- Order zero: `0 ≤ 1 - exp f ≤ -f ≤ M ε`.
+    have h₀ := hD' 0 le_rfl
+    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs, abs_of_nonpos hf₀] at h₀
+    have hexp := Real.add_one_le_exp (f x)
+    rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs,
+      abs_of_nonpos (by linarith [Real.exp_le_one_iff.2 hf₀])]
+    simp only [Nat.factorial_zero, Nat.cast_one, zero_add, pow_one, one_mul]
+    linarith
+  · -- Positive order: the Faà di Bruno bound for `exp f`, with `exp (f x) ≤ 1`.
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+    have hexp : ContDiffAt ℝ (k + 1 : ℕ) (fun y ↦ Real.exp (f y)) x :=
+      Real.contDiff_exp.contDiffAt.comp x hf
+    rw [fun_iteratedFDeriv_sub_apply hexp contDiffAt_const,
+      iteratedFDeriv_const_of_ne k.succ_ne_zero, Pi.zero_apply, sub_zero]
+    have hB := hf.norm_iteratedFDeriv_exp_comp_le (by positivity) fun i _ hi ↦ hD' i hi
+    -- `max (M ε) ((M ε)ᵏ⁺¹) ≤ Mᵏ⁺² ε`, since `1 ≤ M` and `ε ≤ 1`.
+    have hmax : max (M * ε) ((M * ε) ^ (k + 1)) ≤ M ^ (k + 2) * ε := by
+      refine max_le (mul_le_mul_of_nonneg_right (le_self_pow₀ hM (by omega)) hε₀) ?_
+      rw [mul_pow]
+      exact mul_le_mul (pow_le_pow_right₀ hM (by omega)) (pow_le_of_le_one hε₀ hε₁ (by omega))
+        (pow_nonneg hε₀ _) (by positivity)
+    calc _ ≤ (k + 1)! * Real.exp (f x) * max (M * ε) ((M * ε) ^ (k + 1)) := hB
+      _ ≤ (k + 1)! * 1 * (M ^ (k + 2) * ε) := by
+        gcongr
+        exact Real.exp_le_one_iff.2 hf₀
+      _ = _ := by ring

@@ -36,7 +36,8 @@ suffices to compare them on that loop. On `πₘ(Sᵐ)` the cubical Hurewicz map
 loop generates `Hₘ(Sᵐ; ℤ) ≅ ℤ` (`TauCeti.isIso_hurewicz_sphereGenLoop`,
 `TauCeti.isIso_hurewicz_diskBoundaryGenLoop`). An additive map `ℤ → ℤ` whose image contains a
 generator is multiplication by a unit, so the two maps differ by a unit of `ℤ` on `πₘ(Sᵐ)`, and
-hence everywhere.
+hence everywhere. The unit is `(-1)^(n(n+1)/2)` in degree `n + 1`
+(`HomotopyGroup.hurewicz_hom_one_eq_neg_one_pow_smul_cubicalHurewicz`).
 
 ## Main results
 
@@ -408,6 +409,11 @@ def hurewiczUliftAddEquiv (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin 
     convert (bijective_hurewicz_ulift hX).comp Additive.toMul.bijective using 1
     funext a
     exact hurewiczUliftIntHom_apply X x (n + 1) a
+
+/-- The forward homomorphism of the integral Hurewicz equivalence is the integral Hurewicz map. -/
+theorem hurewiczUliftAddEquiv_toAddMonoidHom
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x)) :
+    (hurewiczUliftAddEquiv hX).toAddMonoidHom = hurewiczUliftIntHom X x (n + 1) := (rfl)
 
 /-- `HomotopyGroup.hurewiczUliftAddEquiv` evaluates `hurewiczHom` at `1 : ULift.{u} ℤ`. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure.Basic
 
 /-!
 # Translations of scheme-theoretic orbit closures
@@ -14,7 +14,7 @@ Every section of an acting group induces an automorphism of the scheme-theoretic
 orbit closure. The inclusion intertwines it with ambient translation, and the
 orbit factorization intertwines it with left translation on the group. These
 identities preserve the full scheme structure, including nilpotents, and hold
-over any base when the orbit morphism is quasi-compact.
+over any base, with no quasi-compactness assumption on the orbit morphism.
 
 For a closed orbit over an algebraically closed field, these automorphisms act
 transitively on its closed points. This supplies the homogeneity needed to
@@ -38,7 +38,7 @@ namespace TauCeti.SchemeAction
 universe u
 
 variable {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G] [ModObj G X]
-  (x : 𝟙_ (Over S) ⟶ X) [QuasiCompact (orbitMap G x).left]
+  (x : 𝟙_ (Over S) ⟶ X)
 
 private theorem ker_orbitClosureι_le_translation (g : 𝟙_ (Over S) ⟶ G) :
     (orbitClosureι G x).ker ≤

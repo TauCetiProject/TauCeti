@@ -154,6 +154,12 @@ attribute [reassoc (attr := simp)] PointedWeierstrassChart.modelIso_over
   PointedWeierstrassChart.pulledZero_toBase PointedWeierstrassChart.pulledZero_toTotal
   PointedWeierstrassChart.modelIso_zero
 
+/-- On the base of a pointed Weierstrass chart, `zero` is a section of `π`. -/
+@[reassoc (attr := simp)]
+theorem PointedWeierstrassChart.baseMap_zero_comp {S X : Scheme.{u}} {π : X ⟶ S} {zero : S ⟶ X}
+    (c : PointedWeierstrassChart π zero) : c.baseMap ≫ zero ≫ π = c.baseMap := by
+  rw [← c.pulledZero_toTotal_assoc, c.isPullback.w, c.pulledZero_toBase_assoc]
+
 /-- A **pointed Weierstrass atlas** of a morphism `π : X ⟶ S` pointed by `zero : S ⟶ X`: a family
 of pointed Weierstrass charts whose images cover `S`. The images are open, so an atlas exhibits `π`
 Zariski-locally on `S` as the projective model of an elliptic Weierstrass curve with `zero` as its
@@ -622,19 +628,13 @@ theorem isProper (A : PointedWeierstrassAtlas π zero) : IsProper π :=
 /-- A morphism with a pointed Weierstrass atlas is smooth of relative dimension one. -/
 theorem smoothOfRelativeDimension (A : PointedWeierstrassAtlas π zero) :
     SmoothOfRelativeDimension 1 π :=
-  -- The `IsZariskiLocalAtTarget` instance is passed by hand: instance search does not unify
-  -- `@SmoothOfRelativeDimension 1` with the property argument of
-  -- `HasRingHomProperty.instIsZariskiLocalAtTarget`.
-  @of_projModelOver _ _ _ _ A (@SmoothOfRelativeDimension 1)
-    (HasRingHomProperty.instIsZariskiLocalAtTarget (P := @SmoothOfRelativeDimension 1))
-    fun _ ↦ inferInstance
+  A.of_projModelOver _ fun _ ↦ inferInstance
 
 /-- The point of a pointed Weierstrass atlas is a section. -/
 theorem zero_comp (A : PointedWeierstrassAtlas π zero) : zero ≫ π = 𝟙 S :=
   A.openCover.hom_ext _ _ fun i ↦ by
     dsimp only [openCover_X, openCover_f]
-    rw [← (A.chart i).pulledZero_toTotal_assoc, (A.chart i).isPullback.w,
-      (A.chart i).pulledZero_toBase_assoc, Category.comp_id]
+    rw [(A.chart i).baseMap_zero_comp, Category.comp_id]
 
 end PointedWeierstrassAtlas
 

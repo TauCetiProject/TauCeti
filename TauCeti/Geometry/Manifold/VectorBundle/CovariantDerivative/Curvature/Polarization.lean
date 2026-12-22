@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.BilinearForm.KulkarniNomizu
 For a metric-compatible torsion-free connection on a Riemannian tangent bundle, the
 metric-lowered curvature tensor `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩` is antisymmetric in each pair of
 arguments and satisfies the first Bianchi identity. By the polarization identity
-`LinearMap.six_mul_apply_eq_of_cyclic_eq_zero` it is therefore determined by the numerators
+`LinearMap.six_nsmul_apply_eq_of_cyclic_eq_zero` it is therefore determined by the numerators
 `⟨R(u, v)v, u⟩` of the sectional curvatures, and in fact by their values on linearly independent
 pairs `u, v`, which are the pairs spanning a tangent two-plane
 (`CovariantDerivative.IsMetricCompatible.riemannCurvatureTensor_eq_of_forall_linearIndependent`).
@@ -96,7 +96,7 @@ theorem HasSectionalCurvatureAt.curvatureTensor_eq_smul_inner_sub
     (w u v : TangentSpace I x) :
     curvature x w u v = κ • (⟪u, v⟫_ℝ • w - ⟪w, v⟫_ℝ • u) := by
   set g := innerₗ (TangentSpace I x)
-  have hg : LinearMap.BilinForm.IsSymm g := isSymm_iff.mpr isSymm_inner
+  have hg : LinearMap.BilinForm.IsSymm g := TauCeti.isSymm_innerₗ
   have hκg : LinearMap.BilinForm.IsSymm ((κ / 2) • g) := isSymm_def.2 fun a b ↦ by
     simp only [LinearMap.smul_apply, hg.eq a b]
   -- The constant-curvature tensor is `(κ / 2) g ⊙ g`.
@@ -215,10 +215,8 @@ theorem exists_curvatureTensor_eq_smul_inner_sub_of_finrank_eq_two
       curvature x w u v = K • (⟪u, v⟫_ℝ • w - ⟪w, v⟫_ℝ • u) := by
   let e := (stdOrthonormalBasis ℝ (TangentSpace I x)).reindex (finCongr hx)
   set K := ⟪curvature x (e 0) (e 1) (e 1), e 0⟫_ℝ with hK
-  have hzero (w : TangentSpace I x) : ⟪curvature x (e 0) (e 1) w, w⟫_ℝ = 0 := by
-    have := hcov.inner_curvatureTensor_eq_neg x (e 0) (e 1) w w
-    rw [real_inner_comm w] at this ⊢
-    linarith
+  have hzero (w : TangentSpace I x) : ⟪curvature x (e 0) (e 1) w, w⟫_ℝ = 0 :=
+    hcov.inner_curvatureTensor_self_eq_zero x (e 0) (e 1) w
   have hswap : ⟪curvature x (e 0) (e 1) (e 0), e 1⟫_ℝ = -K := by
     rw [hcov.inner_curvatureTensor_eq_neg, real_inner_comm]
   have he := e.orthonormal
@@ -284,6 +282,32 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
   (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+
+open CovariantDerivative in
+/-- A smooth metric has constant-curvature tensor `κ` exactly when its Levi-Civita connection
+has constant sectional curvature `κ`. -/
+theorem isConstantCurvatureTensor_iff_hasConstantSectionalCurvature (κ : ℝ) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    g.IsConstantCurvatureTensor κ ↔ (leviCivitaConnection I M).HasConstantSectionalCurvature
+      (isMetricCompatible_leviCivitaConnection I) κ := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [hasConstantSectionalCurvature_iff_isConstantCurvatureTensor (leviCivitaConnection I M)
+      (isMetricCompatible_leviCivitaConnection I) (torsion_leviCivitaConnection_eq_zero I) κ,
+    RiemannianMetric.isConstantCurvatureTensor_iff, g.isConstantCurvatureTensor_iff]
+
+/-- In dimension two the Ricci tensor is half of scalar curvature times the metric. -/
+theorem ricciTensor_eq_scalarCurvature_div_two_mul_inner_of_finrank_eq_two
+    (hdim : Module.finrank ℝ E = 2) (x : M) (u v : TangentSpace I x) :
+    g.ricciTensor x u v = g.scalarCurvature x / 2 * g.inner x u v := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let _ : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+    ⟨g.inner, g.contMDiff, g.inner_eq⟩
+  have hRic := CovariantDerivative.ricciTensor_eq_scalarCurvature_div_two_smul
+    (CovariantDerivative.leviCivitaConnection I M)
+    (CovariantDerivative.isMetricCompatible_leviCivitaConnection I) (x := x)
+    (by rw [TauCeti.finrank_tangentSpace, hdim])
+  rw [g.ricciTensor_def, g.scalarCurvature_def, hRic]
+  simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul, g.inner_eq]
 
 /-- **Constant curvature on a surface.** A smooth metric on a surface has constant curvature `κ`,
 in the tensor form `R(w, u)v = κ (⟨u, v⟩ w - ⟨w, v⟩ u)`, exactly when its scalar curvature is the

@@ -17,6 +17,8 @@ families realizing a compact element.
 
 ## Main declarations
 
+* `Set.exists_maximal_sSupIndep`: every set in a compactly generated lattice contains a
+  maximal independent subset.
 * `iSupIndep.finite_ne_bot_of_isCompactElement`: an independent family whose supremum
   is a compact element has only finitely many nonzero members. Compactness confines the whole
   family to a finite subfamily, and independence then forces every index outside it to be `⊥`.
@@ -29,6 +31,8 @@ families realizing a compact element.
   family meet in the supremum over the intersection of their index predicates.
 * `OrderIso.isCompactElement` and `OrderIso.isCompactElement_iff`: an order isomorphism of
   preorders preserves and reflects compactness of elements.
+* `OrderIso.isCompactlyGenerated` and `OrderIso.isCompactlyGenerated_iff`: an order isomorphism
+  of preorders transfers compact generation in both directions.
 * `IsCompactElement.exists_fin_iSup_eq_of_sSup_eq`: a compact element that is the supremum of a set
   is the supremum of an irredundant finite family of its members.
 -/
@@ -49,6 +53,30 @@ theorem OrderIso.isCompactElement {α β : Type*} [Preorder α] [Preorder β]
 theorem OrderIso.isCompactElement_iff {α β : Type*} [Preorder α] [Preorder β]
     (f : α ≃o β) {a : α} : IsCompactElement (f a) ↔ IsCompactElement a :=
   ⟨fun h ↦ by simpa using f.symm.isCompactElement h, f.isCompactElement⟩
+
+/-- An order isomorphism of preorders transfers compact generation. -/
+theorem OrderIso.isCompactlyGenerated {α β : Type*} [Preorder α] [Preorder β] (f : α ≃o β)
+    [IsCompactlyGenerated α] : IsCompactlyGenerated β where
+  exists_isLUB b := by
+    obtain ⟨s, hs, hlub⟩ := IsCompactlyGenerated.exists_isLUB (f.symm b)
+    refine ⟨f '' s, ?_, ?_⟩
+    · rintro _ ⟨a, ha, rfl⟩
+      exact f.isCompactElement (hs a ha)
+    · simpa only [f.apply_symm_apply] using f.isLUB_image'.2 hlub
+
+/-- Order-isomorphic preorders are compactly generated together. -/
+theorem OrderIso.isCompactlyGenerated_iff {α β : Type*} [Preorder α] [Preorder β] (f : α ≃o β) :
+    IsCompactlyGenerated α ↔ IsCompactlyGenerated β :=
+  ⟨fun _ ↦ f.isCompactlyGenerated, fun _ ↦ f.symm.isCompactlyGenerated⟩
+
+/-- Every set in a compactly generated lattice has a maximal independent subset. -/
+theorem Set.exists_maximal_sSupIndep {L : Type*} [CompleteLattice L] [IsCompactlyGenerated L]
+    (s : Set L) :
+    ∃ t : Set L, Maximal (fun t ↦ t ⊆ s ∧ sSupIndep t) t := by
+  refine zorn_subset {t : Set L | t ⊆ s ∧ sSupIndep t} fun c hc hchain ↦ ?_
+  exact ⟨⋃₀ c, ⟨Set.sUnion_subset fun _ ht ↦ (hc ht).1,
+    iSupIndep_sUnion_of_directed hchain.directedOn fun _ ht ↦ (hc ht).2⟩,
+    fun _ ↦ Set.subset_sUnion_of_mem⟩
 
 /-- An independent family whose supremum is a compact element has only finitely many nonzero
 members. -/

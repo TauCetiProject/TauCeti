@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.AlgebraicGeometry.LimitsOver
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
@@ -25,6 +28,13 @@ the remaining half of (G2), are not treated here.
 
 ## Main results
 
+* `TauCeti.FiniteEtaleScheme.trivialCover`: the trivial finite étale cover of `S` indexed by a
+  finite type `M`, defined as the chosen coproduct `∐ fun _ : M ↦ ofHom (𝟙 S)`.
+* `TauCeti.FiniteEtaleScheme.isColimitSpecPiCofan`,
+  `TauCeti.FiniteEtaleScheme.ofHomSpecAlgebraMapPiIso`: over an affine base `Spec A`, the
+  spectrum of the product `ι → A` of finitely many copies of `A` is the coproduct of `ι` copies of
+  `Spec A`, i.e. the trivial cover with fibre `ι`; the inclusions come from Mathlib's
+  `AlgebraicGeometry.sigmaSpec`.
 * `TauCeti.FiniteEtaleScheme.isOpenImmersion_hom_left`,
   `TauCeti.FiniteEtaleScheme.isClosedImmersion_hom_left`: the underlying morphism of a
   monomorphism of finite étale schemes is an open and closed immersion.
@@ -42,7 +52,7 @@ the remaining half of (G2), are not treated here.
   the cartesian monoidal structure of `Over S` (Mathlib's
   `CartesianMonoidalCategory.fullSubcategory`), with the fibre product over `S` as tensor product.
 
-The limit and colimit instances are deduced from Mathlib's closure results for
+The limit and colimit instances are deduced from the closure results for
 `MorphismProperty.overObj` and from Mathlib's description of coproducts of schemes by disjoint
 open covers, `AlgebraicGeometry.nonempty_isColimit_binaryCofanMk_of_isCompl`. Openness of
 monomorphisms uses `AlgebraicGeometry.IsOpenImmersion.of_flat_of_mono`. Surjective morphisms are
@@ -92,15 +102,9 @@ instance : (finiteEtaleSchemeProperty S).IsClosedUnderIsomorphisms := by
 /-- Binary products of finite étale schemes over `S` are finite étale: in `Over S` the product is
 the fibre product over the terminal object `S`. -/
 instance : (finiteEtaleSchemeProperty S).IsClosedUnderLimitsOfShape (Discrete WalkingPair) := by
-  refine .mk' ?_
-  rintro _ ⟨F, hF⟩
-  have ht : finiteEtaleSchemeProperty S (⊤_ Over S) :=
-    (finiteEtaleSchemeProperty S).prop_limit _ fun j ↦ j.as.elim
-  refine (finiteEtaleSchemeProperty S).prop_of_iso
-    ((HasLimit.isoOfNatIso (diagramIsoPair F)) ≪≫ prodIsoPullback _ _).symm
-    ((finiteEtaleSchemeProperty S).prop_limit _ ?_)
-  rintro (_ | ⟨_ | _⟩)
-  exacts [ht, hF _, hF _]
+  rw [finiteEtaleSchemeProperty_eq_overObj]
+  exact @Over.closedUnderLimitsOfShape_discrete_walkingPair _ _ _ _
+    MorphismProperty.IsMultiplicative.inf.toIsStableUnderComposition .inf
 
 /-- Finite étale schemes over `S` have all finite limits, computed in `Over S`: the terminal
 object is `S` itself and fibre products are fibre products of schemes. -/
@@ -170,9 +174,15 @@ instance isClosedImmersion_hom_left (i : X ⟶ Y) [Mono i] : IsClosedImmersion i
 étale over `S`: its inclusion is an open and closed immersion. -/
 noncomputable def clopenSubscheme (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left)) :
     FiniteEtaleScheme S :=
-  have : IsClosedImmersion U.ι := U.isClosedImmersion_ι_of_isClosed hU
+  have : IsClosedImmersion U.ι := U.isClosedImmersion_ι_iff.mpr hU
   ⟨Over.mk (U.ι ≫ Y.obj.hom), (finiteEtaleSchemeProperty_iff _).mpr
     ⟨inferInstanceAs (IsFinite (U.ι ≫ Y.obj.hom)), inferInstanceAs (Etale (U.ι ≫ Y.obj.hom))⟩⟩
+
+/-- The underlying scheme over the base of a clopen subscheme is the open restriction. -/
+@[simp]
+theorem clopenSubscheme_obj (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left)) :
+    (clopenSubscheme U hU).obj = Over.mk (U.ι ≫ Y.obj.hom) :=
+  (rfl)
 
 /-- The inclusion of an open and closed subscheme of a finite étale `S`-scheme `Y` into `Y`. -/
 noncomputable def clopenSubschemeι (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left)) :
@@ -270,6 +280,87 @@ instance : Balanced (FiniteEtaleScheme S) where
     have : IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map f) :=
       (isIso_iff_isOpenImmersion_and_surjective f.hom.left).mpr ⟨inferInstance, inferInstance⟩
     exact isIso_of_reflects_iso f ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+
+section TrivialCover
+
+/-- The trivial finite étale cover of `S` indexed by a finite type `M`: the coproduct of `M`
+copies of the identity `S ⟶ S`. -/
+noncomputable def trivialCover (S : Scheme.{u}) (M : Type u) [Finite M] : FiniteEtaleScheme S :=
+  ∐ fun _ : M ↦ ofHom (𝟙 S)
+
+/-- The canonical `m`-th component inclusion into the trivial cover `trivialCover S M`. -/
+noncomputable def trivialCover.ι (S : Scheme.{u}) (M : Type u) [Finite M] (m : M) :
+    ofHom (𝟙 S) ⟶ trivialCover S M :=
+  Sigma.ι (fun _ : M ↦ ofHom (𝟙 S)) m
+
+/-- The cofan `(trivialCover S M, trivialCover.ι S M)` exhibits `trivialCover S M` as the
+coproduct of `M` copies of `ofHom (𝟙 S)`. -/
+noncomputable def trivialCover.isColimit (S : Scheme.{u}) (M : Type u) [Finite M] :
+    IsColimit (Cofan.mk (trivialCover S M) (trivialCover.ι S M)) :=
+  coproductIsCoproduct (fun _ : M ↦ ofHom (𝟙 S))
+
+end TrivialCover
+
+section SpecPi
+
+variable (A : Type u) [CommRing A] (ι : Type u) [Finite ι]
+
+/-- The inclusion of the `i`-th copy of `Spec A` into `Spec (ι → A)`, as a morphism of finite
+étale `Spec A`-schemes: the spectrum of the `i`-th projection `(ι → A) → A`. -/
+noncomputable def specPiι (i : ι) :
+    ofHom (𝟙 (Spec (.of A))) ⟶ ofHom (Spec.algebraMap A (ι → A)) :=
+  -- `ofHom f` has underlying object `Over.mk f` only up to unfolding, so the morphism is built
+  -- in `Over (Spec A)` with that source and target.
+  ObjectProperty.homMk (show Over.mk (𝟙 (Spec (.of A))) ⟶ Over.mk (Spec.algebraMap A (ι → A)) from
+    Over.homMk (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i))) (by
+      -- Evaluating at `i` after the diagonal `A → (ι → A)` is the identity of `A`.
+      simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← Spec.map_id]
+      refine congrArg Spec.map ?_
+      ext x
+      simp))
+
+/-- The underlying morphism of schemes of `specPiι A ι i` is the spectrum of the `i`-th
+projection. -/
+@[simp]
+theorem specPiι_hom_left (i : ι) :
+    (specPiι A ι i).hom.left = Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun _ ↦ A) i)) :=
+  (rfl)
+
+/-- `Spec (ι → A)` is the coproduct of `ι` copies of `Spec A` among finite étale
+`Spec A`-schemes, with the inclusions `specPiι`. -/
+noncomputable def isColimitSpecPiCofan :
+    IsColimit (Cofan.mk (ofHom (Spec.algebraMap A (ι → A))) (specPiι A ι)) := by
+  let F := (finiteEtaleSchemeProperty (Spec (.of A))).ι ⋙ Over.forget (Spec (.of A))
+  -- The map out of the coproduct of schemes is Mathlib's `sigmaSpec`, an isomorphism since `ι`
+  -- is finite.
+  have hdesc : (Sigma.desc fun i ↦ F.map (specPiι A ι i)) =
+      sigmaSpec fun _ : ι ↦ CommRingCat.of A := by
+    ext1 i
+    rw [Sigma.ι_comp_desc]
+    simp only [F, Functor.comp_map, ObjectProperty.ι_map, Over.forget_map, specPiι_hom_left]
+    exact (ι_sigmaSpec (fun _ : ι ↦ CommRingCat.of A) i).symm
+  have hσ : IsIso (Sigma.desc fun i ↦ F.map (specPiι A ι i)) := by
+    rw [hdesc]
+    exact inferInstanceAs (IsIso (sigmaSpec fun _ : ι ↦ CommRingCat.of A))
+  have hc : IsColimit (Cofan.mk (F.obj (ofHom (Spec.algebraMap A (ι → A))))
+      fun i ↦ F.map (specPiι A ι i)) :=
+    Cofan.isColimitOfIsIsoSigmaDesc (f := fun _ : ι ↦ Spec (.of A)) _ (hc := hσ)
+  exact isColimitOfReflects F ((isColimitMapCoconeCofanMkEquiv F _ _).symm hc)
+
+/-- Over an affine scheme `Spec A`, the spectrum of the product `ι → A` of `ι` copies of `A` is
+the trivial cover of `Spec A` with fibre `ι`. -/
+noncomputable def ofHomSpecAlgebraMapPiIso :
+    ofHom (Spec.algebraMap A (ι → A)) ≅ trivialCover (Spec (.of A)) ι :=
+  (isColimitSpecPiCofan A ι).coconePointUniqueUpToIso (trivialCover.isColimit _ ι)
+
+/-- `ofHomSpecAlgebraMapPiIso` sends the `i`-th factor of `Spec (ι → A)` to the `i`-th sheet of
+the trivial cover. -/
+@[reassoc (attr := simp)]
+theorem specPiι_comp_ofHomSpecAlgebraMapPiIso_hom (i : ι) :
+    specPiι A ι i ≫ (ofHomSpecAlgebraMapPiIso A ι).hom = trivialCover.ι _ ι i :=
+  (isColimitSpecPiCofan A ι).comp_coconePointUniqueUpToIso_hom _ ⟨i⟩
+
+end SpecPi
 
 end FiniteEtaleScheme
 

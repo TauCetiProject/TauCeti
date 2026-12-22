@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.RealChart
 import Mathlib.Analysis.LocallyConvex.HahnBanach
-import TauCeti.Analysis.PDE.Vortex.SobolevScale
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.Analysis.PDE.Vortex.Sobolev.Scale
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
 import TauCeti.Analysis.PDE.Vortex.WeakKernel
 
@@ -29,8 +30,9 @@ gauge-fixed operator.
 
 `L = d₀* ⊕ d₁ : (H^(k+1)_ℝ)⁴ → H^k_ℝ × (H^k_ℝ)³`
 
-(`TauCeti.Vortex.realSobolevGaugeFixedOperator`). At the coordinates of a field `x` it is the
-classical gauge-fixed operator `L_x` on the field `continuousRepField v` of continuous
+(`TauCeti.Vortex.realSobolevGaugeFixedOperator`), real-analytic in `u`
+(`TauCeti.Vortex.contDiff_realSobolevGaugeFixedOperator`). At the coordinates of a field `x` it is
+the classical gauge-fixed operator `L_x` on the field `continuousRepField v` of continuous
 representatives of `v` (`realSobolevGaugeFixedOperator_apply_eq_iff`). At a vortex `x` lying in
 every `A_m^j`:
 
@@ -117,6 +119,20 @@ theorem realSobolevGaugeFixedOperator_apply (hk : 2 ≤ k)
     realSobolevGaugeFixedOperator f m hk u v =
       (realSobolevGaugeAdjoint f m hk u v, realSobolevLinearizedEquation f m hk u v) :=
   (rfl)
+
+/-- **The real gauge-fixed operator depends analytically on the field.** For `k ≥ 2`, as a map
+from the real coordinates `u ∈ (H^(k+1)_ℝ)⁴` of `x_m + u` to the bounded operators
+`(H^(k+1)_ℝ)⁴ → H^k_ℝ × (H^k_ℝ)³`, `realSobolevGaugeFixedOperator f m hk` is real-analytic. -/
+theorem contDiff_realSobolevGaugeFixedOperator (hk : 2 ≤ k) :
+    ContDiff ℝ ω (realSobolevGaugeFixedOperator f m hk) := by
+  have h : realSobolevGaugeFixedOperator f m hk = fun u ↦
+      (ContinuousLinearMap.inl ℝ _ _).comp (realSobolevGaugeAdjoint f m hk u) +
+        (ContinuousLinearMap.inr ℝ _ _).comp (realSobolevLinearizedEquation f m hk u) := by
+    funext u
+    ext v <;> simp
+  rw [h]
+  exact (contDiff_const.clm_comp (contDiff_realSobolevGaugeAdjoint hk)).add
+    (contDiff_const.clm_comp (contDiff_realSobolevLinearizedEquation hk))
 
 /-- **The real gauge-fixed operator computes `L_x`.** At the real coordinates of a field `x` of
 `A_m^(k+1)`, `k ≥ 2`, the real gauge-fixed operator sends `v` to `(g₀, g)` exactly when the
@@ -217,8 +233,8 @@ private theorem continuousRepField_mem_gaugeFixedKernel (hk : 2 ≤ k)
   -- Classical `L²` solutions of `L_x y = 0` are smooth.
   have hsmooth := contDiff_of_gaugeFixedOperator_eq (f := 0)
     (contDiff_of_forall_mem_framedFieldSpace x.continuous hmem)
-    (fun i n ↦ exists_norm_iteratedFDeriv_le_of_mem_framedFieldSpace x.continuous i n
-      (hmem (n + 2))) hy₁ hyL (fun _ ↦ zero_mem _) heq
+    (exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace x.continuous hmem) hy₁ hyL
+    (fun _ ↦ zero_mem _) heq
   exact mem_gaugeFixedKernel.2 ⟨hsmooth.of_le (by simp), hyL, heq⟩
 
 /-- Every element of the classical kernel of `L_x` at a vortex is the field of real coordinates
@@ -234,8 +250,9 @@ private theorem exists_continuousRepField_eq (hk : 2 ≤ k)
   -- `y` is a weak solution of `L_x y = 0`, so it lies in `H^(k+1)`.
   have hyk : y ∈ sobolevFields ((k : ℝ) + 1) := by
     refine mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedAdjoint_eq k hxs
-      (fun i n _ ↦ exists_norm_iteratedFDeriv_le_of_mem_framedFieldSpace x.continuous i n
-        (hmem (n + 2))) hyL (zero_mem _) fun η hη hηc ↦ ?_
+      (fun i n _ ↦
+        exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace x.continuous hmem i n)
+      hyL (zero_mem _) fun η hη hηc ↦ ?_
     exact (forall_integral_inner_gaugeFixedAdjoint_eq_iff (μ := volume) x.continuous
       (hy₂.of_le (by norm_num)) continuous_zero).2 heq η hη hηc
   set Y : SobolevFieldSpace f m ((k : ℝ) + 1) :=

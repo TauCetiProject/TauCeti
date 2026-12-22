@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 
@@ -19,14 +19,13 @@ characteristic `TauCeti.eulerChar M` is defined, and `o` determines a homologica
 (`TauCeti.Manifold.Orientation.toHomologicalOrientation`). The Euler--Poincaré computation for
 homologically oriented surfaces
 (`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_finrank_singularHomology_one`) then gives
-`χ(M) = 2 - b₁(M; ℚ)`, and in particular `χ(M) ≤ 2`.
+`χ(M) = 2 - b₁(M; ℚ)`, and in particular `χ(M) ≤ 2`. Since `b₁(M; ℚ)` is even by Poincaré
+duality, `χ(M) = 2 - 2 · genus M` for the topological genus `TauCeti.RiemannSurface.genus`
+(`TauCeti.HomologicalOrientation.eulerChar_eq_two_sub_two_mul_genus`).
 
 The finite CW type instance enters the statements through `FiniteCWType.of_isManifold`. Since
 `TauCeti.FiniteCWType` is a proposition, the statements apply verbatim to `eulerChar M` formed
 with any other instance.
-
-These statements do not assert that `b₁` is even, nor do they define a genus; both need the
-nondegenerate alternating cup pairing of Poincaré duality.
 
 ## Main results
 
@@ -34,6 +33,8 @@ nondegenerate alternating cup pairing of Poincaré duality.
   connected oriented smooth surface has `χ = 2 - b₁`, with rational coefficients.
 * `TauCeti.Manifold.Orientation.eulerChar_le_two`: a closed connected oriented smooth surface has
   `χ ≤ 2`.
+* `TauCeti.Manifold.Orientation.eulerChar_eq_two_sub_two_mul_genus`: a closed connected oriented
+  smooth surface has `χ = 2 - 2 · genus`.
 
 ## References
 
@@ -77,5 +78,15 @@ theorem eulerChar_le_two :
     eulerChar M ≤ 2 :=
   haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M
   (o.toHomologicalOrientation (n := 1) hn).eulerChar_le_two hn
+
+/-- **The Euler number of a closed oriented smooth surface.** A compact connected Hausdorff smooth
+surface `M` without boundary with a smooth orientation has `χ(M) = 2 - 2 · genus M`, for the
+finite-CW Euler characteristic of `TauCeti.FiniteCWType.of_isManifold` and the topological genus
+`TauCeti.RiemannSurface.genus`. -/
+theorem eulerChar_eq_two_sub_two_mul_genus :
+    haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M
+    eulerChar M = 2 - 2 * RiemannSurface.genus M :=
+  haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M
+  (o.toHomologicalOrientation (n := 1) hn).eulerChar_eq_two_sub_two_mul_genus hn
 
 end TauCeti.Manifold.Orientation

@@ -8,7 +8,7 @@ module
 public import TauCeti.ModelTheory.Infinitary.Polarity
 public import TauCeti.ModelTheory.Infinitary.Satisfiability
 import TauCeti.ModelTheory.Infinitary.GraphTranslation.Polarity
-import TauCeti.ModelTheory.Infinitary.GraphTranslation.Reconstruction
+import TauCeti.ModelTheory.Infinitary.GraphTranslation.Entailment
 import TauCeti.ModelTheory.Interpolation.ConstantElimination
 import TauCeti.ModelTheory.Interpolation.SignedInseparability
 import TauCeti.ModelTheory.ModelExistence.CountableModel
@@ -586,11 +586,8 @@ theorem lyndon_interpolation (φ ψ : L.Sentenceω) (h : φ.Entails ψ) :
   -- 1. Translate `φ ⊨ ψ` into the relational graph language and apply relational Lyndon.
   let Aφ := (graphAxioms φ.functionsIn).conjunction φ.functionsIn_countable.graphAxioms
   let Aψ := (graphAxioms ψ.functionsIn).conjunction ψ.functionsIn_countable.graphAxioms
-  have htr : (Aφ ⊓ φ.relationalize).Entails (Aψ.imp ψ.relationalize) := by
-    simpa only [Aφ, Aψ, Sentenceω.entails_iff, SentenceInf.realize_inf, SentenceInf.realize_imp,
-      realize_conjunction_graphAxioms_iff_realize_graphAxiomsSentence φ.functionsIn_countable,
-      realize_conjunction_graphAxioms_iff_realize_graphAxiomsSentence ψ.functionsIn_countable]
-      using Sentenceω.entails_iff_graphTranslation.1 h
+  have htr : (Aφ ⊓ φ.relationalize).Entails (Aψ.imp ψ.relationalize) :=
+    Sentenceω.entails_iff_graphTranslation.1 h
   obtain ⟨θ, hpos, hneg, hφθ, hθψ⟩ := lyndon_interpolation_relational _ _ htr
   -- 2. Bound the signed relation occurrences of `θ` in `L.graphLanguage`.
   have hsym (s : Bool)

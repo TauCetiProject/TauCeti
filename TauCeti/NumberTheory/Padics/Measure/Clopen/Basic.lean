@@ -11,8 +11,9 @@ public import TauCeti.Topology.ContinuousMap.Clopen
 /-!
 # Restriction of measures to clopen subsets
 
-For a compact space `X`, a clopen subset `s` and a normed commutative ring `R`, a measure on `X`
-restricts to a measure on `s` by integrating extensions by zero of test functions on `s`:
+For a topological space `X`, a clopen subset `s` and a topological commutative ring `R`,
+a measure on `X` restricts to a measure on `s` by integrating extensions by zero of test functions
+on `s`:
 `restrictClopen s μ f = μ (zeroExtendClopen R s f)`. In the other direction, pushforward along the
 inclusion `s ↪ X` (Mathlib's `AbstractMeasure.map (ContinuousMap.subtypeVal s)`) extends a measure
 on `s` to `X`. Restriction is a left inverse of this extension, and extending the restriction of
@@ -54,9 +55,9 @@ open TopologicalSpace ContinuousMap
 
 namespace AbstractMeasure
 
-variable {X Y R E : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
-  [CompactSpace Y] [NormedCommRing R] [AddCommGroup E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [Module R E] [ContinuousSMul R E]
+variable {X Y R E : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+  [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [Module R E] [ContinuousSMul R E]
 
 /-- The restriction of a measure on `X` to a clopen subset `s`: it integrates a test function on
 `s` against the original measure after extending it by zero. -/
@@ -96,7 +97,7 @@ theorem restrictClopen_map_subtype_of_disjoint {s t : Clopens X} (hst : Disjoint
     ext x
     have hx : (x : X) ∉ s := fun hx ↦ (Clopens.coe_disjoint.2 hst).notMem_of_mem_right x.property hx
     rw [comp_apply, subtypeVal_apply, zeroExtendClopen_apply_not_mem s f hx,
-      ContinuousMap.zero_apply]
+      zero_apply]
   rw [map_zero, _root_.zero_apply, coe_toCLMEquiv, restrictClopen_apply, map_apply,
     hzero, map_zero]
 
@@ -163,7 +164,7 @@ theorem map_subtype_restrictClopen_eq_self_iff (s : Clopens X) (μ : AbstractMea
   · intro hμ f hf
     have hres : f.comp (subtypeVal (s : Set X)) = 0 := by
       ext x
-      rw [comp_apply, subtypeVal_apply, ContinuousMap.zero_apply]
+      rw [comp_apply, subtypeVal_apply, zero_apply]
       exact hf x
     rw [← hμ, map_apply, hres, map_zero]
   · intro hμ

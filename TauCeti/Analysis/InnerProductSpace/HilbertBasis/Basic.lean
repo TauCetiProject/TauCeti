@@ -14,12 +14,19 @@ import TauCeti.Topology.Algebra.InfiniteSum.Defs
 
 This file transfers orthogonality to every vector of a subspace from orthogonality to each
 element of a Hilbert basis of that subspace.  In particular, this lets Hilbert bases of mutually
-orthogonal eigenspaces be assembled into a spectral basis of the ambient space.
+orthogonal eigenspaces be assembled into a spectral basis of the ambient space. For the whole
+space, only `0` is orthogonal to every vector of a Hilbert basis
+(`HilbertBasis.eq_zero_of_forall_inner_eq_zero`).
 
-A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`).
+A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`), the finite linear
+combinations of the basis vectors are dense (`HilbertBasis.denseRange_linearCombination`), and
+every nonzero vector has a nonzero inner product with at least one basis element
+(`HilbertBasis.exists_inner_ne_zero`).
 
 It also expands the value of a continuous semilinear map in a Hilbert basis: the series
-`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`). A continuous
+`∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`); in particular
+the matrix coefficient `⟪y, K x⟫` of a bounded operator `K` is `∑ᵢ ⟪bᵢ, x⟫ * ⟪y, K bᵢ⟫`
+(`HilbertBasis.hasSum_inner_mul_inner_apply`). A continuous
 semilinear map, with a surjective scalar homomorphism `σ`, into a module with a T1 topology that
 vanishes on all but finitely many vectors of a Hilbert basis has its range spanned, over the target
 scalars, by the images of the remaining ones (`HilbertBasis.range_eq_span_image_of_apply_eq_zero`),
@@ -31,12 +38,18 @@ basis (`HilbertBasis.ext_continuousLinearMap`, `HilbertBasis.ext_linearIsometry`
 `HilbertBasis.ext_linearIsometryEquiv`). Hence a continuous semilinear map between spaces with
 Hilbert bases, for a fixed `σ`, is determined by its matrix entries in those bases
 (`HilbertBasis.ext_inner_apply`).
+A continuous linear map that preserves the inner products of the vectors of a Hilbert basis
+preserves all inner products (`HilbertBasis.inner_map_map_of_inner_map_map`).
 A continuous semilinear map out of `E` also sends every vector into any closed submodule containing
 the images of the basis vectors (`HilbertBasis.apply_mem_of_forall_apply_mem`).
 
-Finally, the orthogonal complement of the span of the basis vectors indexed by a set `s` is the
+The orthogonal complement of the span of the basis vectors indexed by a set `s` is the
 closed span of the basis vectors indexed by its complement (`HilbertBasis.orthogonal_span_image`).
 This computes the cokernels of isometries that send a Hilbert basis into another one.
+
+The coordinates `⟪default i, x⟫` of a vector `x` in the standard Hilbert basis of `ℓ²(ι, 𝕜)` are
+its entries `x i` (`HilbertBasis.inner_default_apply`), and its vectors are the coordinate
+vectors `lp.single 2 i 1` (`HilbertBasis.default_apply`).
 -/
 
 public section
@@ -50,6 +63,21 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 /-- A space with a Hilbert basis is complete, being isometric to `ℓ²`. -/
 theorem completeSpace (b : HilbertBasis ι 𝕜 E) : CompleteSpace E :=
   b.repr.toIsometryEquiv.completeSpace
+
+/-- The finite linear combinations of the vectors of a Hilbert basis are dense. -/
+theorem denseRange_linearCombination (b : HilbertBasis ι 𝕜 E) :
+    DenseRange (Finsupp.linearCombination 𝕜 b) := by
+  have hd : Dense (Submodule.span 𝕜 (Set.range b) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
+  rwa [← Finsupp.range_linearCombination, LinearMap.coe_range] at hd
+
+/-- A nonzero vector has a nonzero inner product with at least one member of any Hilbert basis. -/
+theorem exists_inner_ne_zero (b : HilbertBasis ι 𝕜 E) {x : E} (hx : x ≠ 0) :
+    ∃ i, ⟪b i, x⟫_𝕜 ≠ 0 := by
+  by_contra! h
+  refine hx (b.repr.map_eq_zero_iff.1 ?_)
+  ext i
+  simp [b.repr_apply_apply, h i]
 
 /-- Two continuous semilinear maps from `E` to a module with a Hausdorff topology, with the same
 scalar homomorphism `σ`, agree when they agree on every vector of a Hilbert basis of `E`. -/
@@ -66,6 +94,13 @@ theorem inner_eq_zero_of_forall_inner_eq_zero {K : Submodule 𝕜 E} (bK : Hilbe
   have h : (innerSL 𝕜 x).comp K.subtypeL = 0 := bK.ext_continuousLinearMap fun i ↦ by
     simpa [innerSL_apply_apply] using hx i
   simpa [innerSL_apply_apply] using DFunLike.congr_fun h ⟨y, hy⟩
+
+/-- Only the zero vector is orthogonal to every vector of a Hilbert basis. -/
+theorem eq_zero_of_forall_inner_eq_zero (b : HilbertBasis ι 𝕜 E) {x : E}
+    (hx : ∀ i, ⟪x, b i⟫_𝕜 = 0) : x = 0 := by
+  have h : innerSL 𝕜 x = 0 := b.ext_continuousLinearMap fun i ↦ by
+    simpa [innerSL_apply_apply] using hx i
+  simpa [innerSL_apply_apply] using DFunLike.congr_fun h x
 
 /-- A continuous semilinear map out of `E` sends every vector into a closed submodule that contains
 the images of all vectors of a Hilbert basis of `E`. -/
@@ -108,6 +143,22 @@ theorem ext_inner_apply {𝕜' κ F : Type*} [RCLike 𝕜'] [NormedAddCommGroup 
   b.ext_continuousLinearMap fun j ↦ c.repr.injective <| lp.ext <| funext fun i ↦ by
     simp only [HilbertBasis.repr_apply_apply, h]
 
+/-- A continuous linear map that preserves the inner products `⟪b i, b j⟫` of the vectors of a
+Hilbert basis preserves all inner products. -/
+theorem inner_map_map_of_inner_map_map {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (b : HilbertBasis ι 𝕜 E) (T : E →L[𝕜] F)
+    (h : ∀ i j, ⟪T (b i), T (b j)⟫_𝕜 = ⟪b i, b j⟫_𝕜) (v w : E) : ⟪T v, T w⟫_𝕜 = ⟪v, w⟫_𝕜 := by
+  -- For fixed `x`, the continuous linear functionals `⟪T x, T ·⟫` and `⟪x, ·⟫` agreeing on the
+  -- basis are equal.
+  have ext_right (x : E) (hx : ∀ j, ⟪T x, T (b j)⟫_𝕜 = ⟪x, b j⟫_𝕜) (y : E) :
+      ⟪T x, T y⟫_𝕜 = ⟪x, y⟫_𝕜 := by
+    have := b.ext_continuousLinearMap (A := (innerSL 𝕜 (T x)).comp T) (B := innerSL 𝕜 x)
+      fun j ↦ by simpa using hx j
+    simpa using DFunLike.congr_fun this y
+  -- Extend in the second argument from the basis, then in the first by conjugate symmetry.
+  refine ext_right v (fun j ↦ ?_) w
+  rw [← inner_conj_symm, ext_right (b j) (h j) v, inner_conj_symm]
+
 /-- **Expansion of an operator in a Hilbert basis.** For a continuous semilinear map `T`, the
 series `∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x`. No separation is assumed on the target, so this
 limit need not be unique. -/
@@ -115,6 +166,13 @@ theorem hasSum_inner_smul_apply {𝕜' F : Type*} [Semiring 𝕜'] {σ : 𝕜 �
     [Module 𝕜' F] [TopologicalSpace F] (b : HilbertBasis ι 𝕜 E) (T : E →SL[σ] F) (x : E) :
     HasSum (fun i ↦ σ ⟪b i, x⟫_𝕜 • T (b i)) (T x) := by
   simpa only [map_smulₛₗ, b.repr_apply_apply] using T.hasSum (b.hasSum_repr x)
+
+/-- **Matrix coefficients in a Hilbert basis.** For a bounded operator `K`, the coefficient
+`⟪y, K x⟫` is the sum `∑ⱼ ⟪bⱼ, x⟫ * ⟪y, K bⱼ⟫` over the coordinates of `x`. -/
+theorem hasSum_inner_mul_inner_apply {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (b : HilbertBasis ι 𝕜 E) (K : E →L[𝕜] F) (y : F) (x : E) :
+    HasSum (fun j ↦ ⟪b j, x⟫_𝕜 * ⟪y, K (b j)⟫_𝕜) ⟪y, K x⟫_𝕜 := by
+  simpa using b.hasSum_inner_smul_apply ((innerSL 𝕜 y).comp K) x
 
 /-- The range of a continuous semilinear map, with a surjective scalar homomorphism `σ : 𝕜 →+* 𝕜'`,
 into a module with a T1 topology that vanishes on every vector of a Hilbert basis outside a finite
@@ -163,5 +221,20 @@ theorem orthogonal_span_image (b : HilbertBasis ι 𝕜 E) (s : Set ι) :
     rw [← Submodule.isOrtho_iff_le, Submodule.isOrtho_span]
     rintro _ ⟨j, hj, rfl⟩ _ ⟨i, hi, rfl⟩
     exact b.orthonormal.inner_eq_zero fun hji ↦ hj (hji ▸ hi)
+
+open scoped lp in
+/-- The coordinates of `x` in the standard Hilbert basis of `ℓ²(ι, 𝕜)` are its entries. -/
+@[simp]
+theorem inner_default_apply (x : ℓ²(ι, 𝕜)) (i : ι) :
+    ⟪(default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)) i, x⟫_𝕜 = x i :=
+  ((default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)).repr_apply_apply x i).symm
+
+open scoped lp in
+/-- The vectors of the standard Hilbert basis of `ℓ²(ι, 𝕜)` are the coordinate vectors
+`lp.single 2 i 1`. Not a simp lemma: it would rewrite `default i` before `inner_default_apply`
+can fire on `⟪default i, x⟫`. -/
+theorem default_apply [DecidableEq ι] (i : ι) :
+    (default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)) i = lp.single 2 i 1 :=
+  (default : HilbertBasis ι 𝕜 ℓ²(ι, 𝕜)).repr_self i
 
 end HilbertBasis

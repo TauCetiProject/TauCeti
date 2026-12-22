@@ -23,6 +23,8 @@ This is what makes the degenerate Gaussian-Gram Wishart laws singular with respe
 * `TauCeti.measurableSet_setOfPred_det_eq_zero` — the singular matrices are measurable.
 * `TauCeti.symmetricLebesgue_setOf_det_eq_zero` — the singular matrices are
   `symmetricLebesgue`-null.
+* `TauCeti.mutuallySingular_symmetricLebesgue_of_ae_det_eq_zero` — a measure carried by the
+  singular matrices is singular with respect to `symmetricLebesgue`.
 -/
 
 public section
@@ -36,9 +38,7 @@ namespace TauCeti
 /-- The determinant of a symmetric matrix, read through the upper-triangular coordinates as a
 polynomial. -/
 def symmetricDetPolynomial (p : ℕ) : MvPolynomial (upperTriangle p) ℝ :=
-  (Matrix.of fun i j : Fin p =>
-    if h : i ≤ j then MvPolynomial.X ⟨(i, j), h⟩
-    else MvPolynomial.X ⟨(j, i), le_of_not_ge h⟩).det
+  (Matrix.ofUpperEntries (MvPolynomial.X : upperTriangle p → MvPolynomial (upperTriangle p) ℝ)).det
 
 /-- Evaluating the determinant polynomial at a coordinate vector gives the determinant of the
 symmetric matrix that those coordinates reconstruct. -/
@@ -48,11 +48,12 @@ theorem eval_symmetricDetPolynomial (p : ℕ) (x : upperTriangle p → ℝ) :
   rw [symmetricDetPolynomial, RingHom.map_det]
   congr 1
   ext i j
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply]
-  by_cases h : i ≤ j
-  · rw [dite_eq_left h, MvPolynomial.eval_X, coe_symmetricCoordinates_symm_apply_of_le p x h]
-  · rw [dite_eq_right h, MvPolynomial.eval_X,
-      coe_symmetricCoordinates_symm_apply_of_ge p x (le_of_not_ge h)]
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply]
+  rcases le_total i j with h | h
+  · rw [Matrix.ofUpperEntries_apply_of_le _ h, MvPolynomial.eval_X,
+      coe_symmetricCoordinates_symm_apply_of_le p x h]
+  · rw [Matrix.ofUpperEntries_apply_of_ge _ h, MvPolynomial.eval_X,
+      coe_symmetricCoordinates_symm_apply_of_ge p x h]
 
 /-- The upper-triangular coordinates of the identity matrix reconstruct the identity matrix. -/
 private theorem coe_symmetricCoordinates_symm_one (p : ℕ) :
@@ -96,5 +97,16 @@ theorem symmetricLebesgue_setOf_det_eq_zero (p : ℕ) :
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, eval_symmetricDetPolynomial]
   rw [hpre]
   exact (symmetricDetPolynomial p).volume_setOfPred_eval_eq_zero (symmetricDetPolynomial_ne_zero p)
+
+/-- A measure carried by the singular symmetric matrices has no density: it is singular with
+respect to `symmetricLebesgue`, which does not charge them. -/
+theorem mutuallySingular_symmetricLebesgue_of_ae_det_eq_zero {p : ℕ}
+    {μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ))}
+    (h : ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ∂μ,
+      (A : Matrix (Fin p) (Fin p) ℝ).det = 0) :
+    μ.MutuallySingular (symmetricLebesgue p) :=
+  ⟨{A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
+      (A : Matrix (Fin p) (Fin p) ℝ).det = 0}ᶜ, (measurableSet_setOfPred_det_eq_zero p).compl,
+    ae_iff.1 h, by rw [compl_compl, symmetricLebesgue_setOf_det_eq_zero]⟩
 
 end TauCeti

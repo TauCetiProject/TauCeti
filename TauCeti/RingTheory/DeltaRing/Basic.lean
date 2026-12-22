@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Algebra.Ring.Regular
 public import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Ring.Frobenius.Lift
 
 /-!
 # δ-rings
@@ -29,10 +30,17 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 ## Main definitions
 
 * `TauCeti.DeltaRing.addCorrection`: the polynomial `(x ^ p + y ^ p - (x + y) ^ p) / p`.
+* `TauCeti.AddPDerivation p R`: additive `p`-derivations on `R`, maps satisfying the sum rule
+  of a `δ`-ring and `δ 1 = 0` but no product rule.
 * `TauCeti.DeltaRing`: a `δ`-structure on a commutative ring.
+* `TauCeti.DeltaRing.toAddPDerivation`: the `δ`-operation of a `δ`-ring, as an additive
+  `p`-derivation.
 * `TauCeti.DeltaRing.IsDeltaMap`: ring homomorphisms of `δ`-rings commuting with `δ`.
 * `TauCeti.DeltaRing.IsFrobeniusLift`: ring endomorphisms lifting the `p`-th power map modulo `p`.
 * `TauCeti.DeltaRing.frobenius`: the Frobenius lift `x ↦ x ^ p + p * δ x`.
+* `TauCeti.DeltaRing.IsPerfect`: the Frobenius lift of a `δ`-ring is bijective.
+* `TauCeti.DeltaRing.IsPerfect.frobeniusEquiv`: the Frobenius lift of a perfect `δ`-ring, as a
+  ring automorphism.
 * `TauCeti.DeltaRing.ofFrobeniusLift`: the `δ`-structure of a Frobenius lift on a ring in which
   `p` is a nonzerodivisor.
 * `TauCeti.DeltaRing.equivFrobeniusLift`: on a ring in which `p` is a nonzerodivisor,
@@ -40,14 +48,35 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
+  into the ideal `(p, x)`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
+  ideal `I` into `I + (p)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
+* `TauCeti.DeltaRing.IsFrobeniusLift.natCast_dvd_map_sub_map`: every ring homomorphism intertwines
+  Frobenius lifts modulo `p`.
+* `TauCeti.DeltaRing.isPerfect_int`: `ℤ` is a perfect `δ`-ring.
+* `TauCeti.DeltaRing.isDeltaMap_intCastRingHom`: the ring homomorphism `ℤ →+* A` into a
+  `δ`-ring is a `δ`-map, so `δ` of the image in `A` of an integer `n` is the image in `A` of the
+  exact integer quotient `(n - n ^ p) / p` (`delta_intCast`).
+* `TauCeti.DeltaRing.IsFrobeniusLift.of_semiconj_algebraMap`: if a Frobenius lift on an algebra
+  with a residue point is semilinear for an endomorphism of the base, then that endomorphism is a
+  Frobenius lift.
+* `TauCeti.DeltaRing.eq_of_isDeltaMap_of_surjective`: at most one `δ`-structure on the target of a
+  surjective ring homomorphism out of a `δ`-ring makes it a `δ`-map.
+* `TauCeti.DeltaRing.isEmpty_of_natCast_eq_zero`: a nonzero ring in which `p = 0` has no
+  `δ`-structure.
+* `TauCeti.DeltaRing.delta_natCast_mul_notMem`: for a radical ideal `m ∋ p` and `w ∉ m`,
+  `δ (p w) ∉ m`; consequently `p w ≠ e c` when `e, c ∈ m` (`natCast_mul_ne_mul`).
 
 ## References
 
 * B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
-  §2.1, Definition 2.1, Remarks 2.2 and 2.4.
+  §2.1, Definition 2.1, Remarks 2.2 and 2.4, Example 2.6.
+* S. Carmeli, T. M. Schlank and L. Yanovski, *Ambidexterity in chromatic homotopy theory*,
+  Invent. Math. 228 (2022), Definition 4.1.1.
 -/
 
 public section
@@ -107,6 +136,17 @@ theorem addCorrection_comm (x y : A) : addCorrection p x y = addCorrection p y x
   rw [Nat.sub_sub_self hi.2.le, Nat.choose_symm hi.2.le]
   ring
 
+/-- `addCorrection` is homogeneous of degree `p`: scaling both arguments by `z` scales it by
+`z ^ p`. -/
+theorem addCorrection_mul_right (x y z : A) :
+    addCorrection p (x * z) (y * z) = addCorrection p x y * z ^ p := by
+  rw [addCorrection_def, addCorrection_def, neg_mul, Finset.sum_mul]
+  congr 1
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have hip : i + (p - i) = p := Nat.add_sub_cancel' (Finset.mem_Ioo.mp hi).2.le
+  rw [mul_pow, mul_pow, show z ^ p = z ^ i * z ^ (p - i) by rw [← pow_add, hip]]
+  ring
+
 /-- For `p = 2` the addition correction is `-x * y`. -/
 @[simp]
 theorem addCorrection_two (x y : A) : addCorrection 2 x y = -(x * y) := by
@@ -152,11 +192,100 @@ theorem isFrobeniusLift_iff_mk_eq (f : A →+* A) :
         Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) := by
   simp only [isFrobeniusLift_iff, Ideal.Quotient.eq, Ideal.mem_span_singleton]
 
+/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
+of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
+theorem IsFrobeniusLift.of_semiconj_algebraMap {R : Type*} [CommRing R] [Algebra R A] {σ : A →+* A}
+    (hσ : IsFrobeniusLift p σ) {F : R →+* R} (hσF : Function.Semiconj (algebraMap R A) F σ)
+    (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) : IsFrobeniusLift p F := by
+  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    simpa using Ideal.Quotient.mk_singleton_self (p : R)
+  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
+  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
+  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
+  simpa [← hσF r, hp, sub_eq_zero] using h
+
 /-- A Frobenius lift `f` satisfies `f x ≡ x ^ p` modulo `p`. -/
 theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
     Ideal.Quotient.mk (Ideal.span {(p : A)}) (f x) =
       Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) :=
   (isFrobeniusLift_iff_mk_eq f).mp hf x
+
+/-- Every ring homomorphism `g : A →+* B` intertwines a Frobenius lift `f` on `A` with a Frobenius
+lift `f'` on `B` modulo `p`: both `g (f x)` and `f' (g x)` are congruent to `g x ^ p`. -/
+theorem IsFrobeniusLift.natCast_dvd_map_sub_map {B : Type*} [CommRing B] {f : A →+* A}
+    {f' : B →+* B} (hf : IsFrobeniusLift p f) (hf' : IsFrobeniusLift p f') (g : A →+* B) (x : A) :
+    (p : B) ∣ g (f x) - f' (g x) := by
+  have h := map_dvd g (hf.dvd_sub_pow x)
+  rw [map_natCast, map_sub, map_pow] at h
+  simpa using dvd_sub h (hf'.dvd_sub_pow (g x))
+
+/-- The `n`-th iterate of a Frobenius lift `f` satisfies `f^[n] x ≡ x ^ p ^ n` modulo `p`. -/
+theorem IsFrobeniusLift.mk_pow_apply {f : A →+* A} (hf : IsFrobeniusLift p f) (n : ℕ) (x : A) :
+    Ideal.Quotient.mk (Ideal.span {(p : A)}) ((f ^ n) x) =
+      Ideal.Quotient.mk (Ideal.span {(p : A)}) x ^ p ^ n := by
+  rw [← map_pow, Ideal.Quotient.eq, Ideal.mem_span_singleton]
+  exact dvd_pow_apply_sub_pow_pow hf.dvd_sub_pow n x
+
+/-- Modulo `p`, the product `x · f(x) ⋯ f^(r - 1)(x)` of the iterates of a Frobenius lift `f` is
+`x ^ (1 + p + ⋯ + p ^ (r - 1))`. -/
+theorem IsFrobeniusLift.mk_prod_pow_apply {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A)
+    (r : ℕ) :
+    Ideal.Quotient.mk (Ideal.span {(p : A)}) (∏ s ∈ Finset.range r, (f ^ s) x) =
+      Ideal.Quotient.mk (Ideal.span {(p : A)}) x ^ ∑ s ∈ Finset.range r, p ^ s := by
+  rw [map_prod, Finset.prod_congr rfl fun s _ => hf.mk_pow_apply s x, Finset.prod_pow_eq_pow_sum]
+
+/-- A Frobenius lift `f` carries every `x` into the ideal `(p, x)`: `f x ≡ x ^ p` modulo `p`, and
+`x ^ p` lies in `(x)`. No hypothesis on `p` is needed: a Frobenius lift for `p = 0` exists only on
+the zero ring, since then `0` divides `f 0 - 0 ^ 0 = -1`. -/
+theorem IsFrobeniusLift.mem_span_natCast_self {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
+    f x ∈ Ideal.span {(p : A), x} := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · have h := hf.dvd_sub_pow 0
+    rw [Nat.cast_zero, zero_dvd_iff, map_zero, pow_zero, zero_sub, neg_eq_zero] at h
+    exact (subsingleton_of_zero_eq_one h.symm).elim 0 (f x) ▸ zero_mem _
+  obtain ⟨y, hy⟩ := hf.dvd_sub_pow x
+  refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
+  rw [← pow_succ, Nat.sub_add_cancel hp]
+  linear_combination -hy
+
+/-- A Frobenius lift carries an ideal `I` into `I + (p)`, since `f x ≡ x ^ p` modulo `p`. -/
+theorem IsFrobeniusLift.map_le_sup_span_natCast {f : A →+* A} (hf : IsFrobeniusLift p f)
+    (I : Ideal A) : I.map f ≤ I ⊔ Ideal.span {(p : A)} := by
+  refine Ideal.map_le_iff_le_comap.mpr fun x hx => ?_
+  have h := hf.mem_span_natCast_self x
+  rw [Ideal.span_insert, sup_comm] at h
+  exact sup_le_sup_right ((Ideal.span_singleton_le_iff_mem _).mpr hx) _ h
+
+/-- A ring endomorphism is a Frobenius lift as soon as it lifts the `p`-th power map modulo `p`
+on a set generating its source as a ring: the elements `x` with `p ∣ f x - x ^ p` form a
+subring, by the binomial theorem modulo `p`. -/
+theorem isFrobeniusLift_of_closure_eq_top [hp : Fact p.Prime] {s : Set A}
+    (hs : Subring.closure s = ⊤) (f : A →+* A) (h : ∀ x ∈ s, (p : A) ∣ f x - x ^ p) :
+    IsFrobeniusLift p f := by
+  refine ⟨fun x => ?_⟩
+  induction (hs ▸ Subring.mem_top x : x ∈ Subring.closure s) using Subring.closure_induction with
+  | mem x hx => exact h x hx
+  | zero => simp [zero_pow hp.out.ne_zero]
+  | one => simp
+  | add x y _ _ hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    refine ⟨a + b + addCorrection p x y, ?_⟩
+    rw [map_add]
+    linear_combination ha + hb - natCast_mul_addCorrection (p := p) x y
+  | neg x _ hx =>
+    obtain ⟨a, ha⟩ := hx
+    refine ⟨-a - addCorrection p x (-x), ?_⟩
+    have h0 := natCast_mul_addCorrection (p := p) x (-x)
+    rw [add_neg_cancel, zero_pow hp.out.ne_zero, sub_zero] at h0
+    rw [map_neg]
+    linear_combination -ha + h0
+  | mul x y _ _ hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    refine ⟨a * f y + x ^ p * b, ?_⟩
+    rw [map_mul]
+    linear_combination f y * ha + x ^ p * hb
 
 /-- If `x` lies in an ideal `I`, so does `addCorrection p x y`: each of its monomials
 `x ^ i * y ^ (p - i)` has `0 < i`. -/
@@ -167,6 +296,78 @@ theorem addCorrection_mem_of_mem_left {I : Ideal A} {x : A} (y : A) (hx : x ∈ 
   exact I.mul_mem_right _ (I.mul_mem_right _ (I.pow_mem_of_mem hx i (Finset.mem_Ioo.mp hi).1))
 
 end DeltaRing
+
+/-- An *additive `p`-derivation* on a commutative ring `R` (Carmeli, Schlank and Yanovski,
+*Ambidexterity in chromatic homotopy theory*, Definition 4.1.1): a function `δ : R → R` with
+`δ 1 = 0` satisfying the sum rule `δ (x + y) = δ x + δ y + (x ^ p + y ^ p - (x + y) ^ p) / p` of a
+`δ`-ring, where the quotient is the integral polynomial `TauCeti.DeltaRing.addCorrection p x y`.
+No product rule is imposed. The `δ`-operation of a `δ`-ring is one
+(`TauCeti.DeltaRing.toAddPDerivation`), and the lemmas below that use only the sum rule are proved
+here once for both. -/
+structure AddPDerivation (p : ℕ) (R : Type*) [CommRing R] where
+  /-- The underlying function. -/
+  toFun : R → R
+  map_add' (x y : R) : toFun (x + y) = toFun x + toFun y + DeltaRing.addCorrection p x y
+  map_one_eq_zero' : toFun 1 = 0
+
+namespace AddPDerivation
+
+open DeltaRing
+
+variable {p : ℕ} {R : Type*} [CommRing R]
+
+instance : FunLike (AddPDerivation p R) R R where
+  coe := toFun
+  coe_injective := by
+    rintro ⟨f, _, _⟩ ⟨g, _, _⟩ h
+    congr
+
+@[ext]
+theorem ext {δ₁ δ₂ : AddPDerivation p R} (h : ∀ x, δ₁ x = δ₂ x) : δ₁ = δ₂ :=
+  DFunLike.ext _ _ h
+
+@[simp]
+theorem coe_mk (f : R → R) (h₁ h₂) : ⇑(⟨f, h₁, h₂⟩ : AddPDerivation p R) = f :=
+  (rfl)
+
+@[simp]
+theorem toFun_eq_coe (δ : AddPDerivation p R) : δ.toFun = ⇑δ :=
+  (rfl)
+
+variable (δ : AddPDerivation p R)
+
+/-- The sum rule of an additive `p`-derivation. -/
+protected theorem map_add (x y : R) : δ (x + y) = δ x + δ y + addCorrection p x y :=
+  δ.map_add' x y
+
+@[simp]
+theorem map_one_eq_zero : δ 1 = 0 :=
+  δ.map_one_eq_zero'
+
+@[simp]
+protected theorem map_zero : δ 0 = 0 := by
+  have h := δ.map_add 0 0
+  rw [add_zero, addCorrection_zero_left, add_zero, left_eq_add] at h
+  exact h
+
+/-- The value of an additive `p`-derivation at `-x`. -/
+protected theorem map_neg (x : R) : δ (-x) = -δ x - addCorrection p x (-x) := by
+  have h := δ.map_add x (-x)
+  rw [add_neg_cancel, δ.map_zero] at h
+  linear_combination -h
+
+/-- If `δ` maps the ideal `I` into itself, then `δ x - δ y ∈ I` whenever `x - y ∈ I`. -/
+theorem map_sub_map_mem {I : Ideal R} (hI : ∀ x ∈ I, δ x ∈ I) {x y : R} (h : x - y ∈ I) :
+    δ x - δ y ∈ I := by
+  have hx : δ x - δ y = δ (x - y) + addCorrection p (x - y) y := by
+    have h' := δ.map_add (x - y) y
+    rw [sub_add_cancel] at h'
+    rw [h']
+    ring
+  rw [hx]
+  exact I.add_mem (hI _ h) (addCorrection_mem_of_mem_left y h)
+
+end AddPDerivation
 
 /-- A `δ`-structure on a commutative ring `A` for the prime `p` (Bhatt and Scholze, *Prisms and
 prismatic cohomology*, Definition 2.1): a map
@@ -197,11 +398,26 @@ section Basic
 
 variable [DeltaRing p A]
 
+/-- For `p = 0` every `δ` vanishes: the product rule applied to `x * 0` gives `δ x = 0`. -/
+theorem delta_eq_zero_of_p_eq_zero (hp : p = 0) (x : A) : delta p x = 0 := by
+  subst hp
+  simpa using (delta_mul (p := 0) x 0).symm
+
+variable (p A) in
+/-- The `δ`-operation of a `δ`-ring is an additive `p`-derivation. -/
+def toAddPDerivation : AddPDerivation p A where
+  toFun := delta p
+  map_add' := delta_add
+  map_one_eq_zero' := delta_one
+
+variable (p A) in
+@[simp]
+theorem coe_toAddPDerivation : ⇑(toAddPDerivation p A) = delta p :=
+  (rfl)
+
 /-- `δ (-x) = -δ x - addCorrection p x (-x)`. -/
-theorem delta_neg (x : A) : delta p (-x) = -delta p x - addCorrection p x (-x) := by
-  have h := delta_add (p := p) x (-x)
-  rw [add_neg_cancel, delta_zero] at h
-  linear_combination -h
+theorem delta_neg (x : A) : delta p (-x) = -delta p x - addCorrection p x (-x) :=
+  (toAddPDerivation p A).map_neg x
 
 /-- `δ (1 + 1) = addCorrection p 1 1`. -/
 theorem delta_one_add_one : delta p (1 + 1 : A) = addCorrection p 1 1 := by
@@ -258,6 +474,39 @@ theorem IsDeltaMap.comp {g : B →+* C} {f : A →+* B} (hg : IsDeltaMap p g)
     (hf : IsDeltaMap p f) : IsDeltaMap p (g.comp f) :=
   ⟨fun x => by rw [RingHom.comp_apply, hf.map_delta, hg.map_delta, RingHom.comp_apply]⟩
 
+/-- Along a surjective `δ`-map `f`, a ring homomorphism `g` is a `δ`-map if and only if
+`g.comp f` is. -/
+theorem IsDeltaMap.comp_iff_of_surjective {f : A →+* B} (hf : IsDeltaMap p f)
+    (hs : Function.Surjective f) {g : B →+* C} : IsDeltaMap p (g.comp f) ↔ IsDeltaMap p g := by
+  refine ⟨fun h => ⟨fun y => ?_⟩, fun hg => hg.comp hf⟩
+  obtain ⟨x, rfl⟩ := hs y
+  rw [← hf.map_delta, ← RingHom.comp_apply, h.map_delta, RingHom.comp_apply]
+
+omit [DeltaRing p B] in
+/-- At most one `δ`-structure on the target of a surjective ring homomorphism out of a `δ`-ring
+makes it a `δ`-map. -/
+theorem eq_of_isDeltaMap_of_surjective {f : A →+* B} (hf : Function.Surjective f)
+    {δ₁ δ₂ : DeltaRing p B} (h₁ : @IsDeltaMap p A _ B _ _ δ₁ f)
+    (h₂ : @IsDeltaMap p A _ B _ _ δ₂ f) : δ₁ = δ₂ := by
+  ext y
+  obtain ⟨x, rfl⟩ := hf y
+  exact (@IsDeltaMap.map_delta p A _ B _ _ δ₁ f h₁ x).symm.trans
+    (@IsDeltaMap.map_delta p A _ B _ _ δ₂ f h₂ x)
+
+/-- A ring homomorphism is a `δ`-map as soon as it commutes with `δ` on a set generating its
+source as a ring: the elements on which it commutes with `δ` form a subring, by the sum and
+product rules of `δ`. -/
+theorem isDeltaMap_of_closure_eq_top {s : Set A} (hs : Subring.closure s = ⊤) (f : A →+* B)
+    (h : ∀ x ∈ s, f (delta p x) = delta p (f x)) : IsDeltaMap p f := by
+  refine ⟨fun x => ?_⟩
+  induction (hs ▸ Subring.mem_top x : x ∈ Subring.closure s) using Subring.closure_induction with
+  | mem x hx => exact h x hx
+  | zero => simp
+  | one => simp
+  | add x y _ _ hx hy => simp [delta_add, hx, hy]
+  | neg x _ hx => simp [delta_neg, hx]
+  | mul x y _ _ hx hy => simp [delta_mul, hx, hy]
+
 end IsDeltaMap
 
 section Frobenius
@@ -287,6 +536,26 @@ theorem frobenius_sub_pow (x : A) : frobenius p A x - x ^ p = p * delta p x := b
 /-- The Frobenius of a `δ`-ring lifts the `p`-th power map modulo `p`. -/
 theorem natCast_dvd_frobenius_sub_pow (x : A) : (p : A) ∣ frobenius p A x - x ^ p :=
   ⟨delta p x, frobenius_sub_pow x⟩
+
+/-- For a radical ideal `m` containing `p`, the Frobenius preserves and reflects membership in
+`m`, as `φ x ≡ x ^ p` modulo `p`. -/
+theorem frobenius_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical) (hpm : (p : A) ∈ m)
+    {x : A} : frobenius p A x ∈ m ↔ x ∈ m := by
+  have h : frobenius p A x - x ^ p ∈ m := by
+    rw [frobenius_sub_pow]
+    exact m.mul_mem_right _ hpm
+  refine ⟨fun hx ↦ hm ⟨p, by simpa using m.sub_mem hx h⟩, fun hx ↦ ?_⟩
+  simpa using m.add_mem h (m.pow_mem_of_mem hx p (Fact.out : p.Prime).pos)
+
+/-- For a radical ideal `m` containing `p`, the iterates of the Frobenius preserve and reflect
+membership in `m`. -/
+theorem frobenius_pow_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical)
+    (hpm : (p : A) ∈ m) (k : ℕ) {x : A} : (frobenius p A ^ k) x ∈ m ↔ x ∈ m := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, frobenius_mem_iff_of_natCast_mem hm hpm,
+      ih]
 
 variable (p A) in
 /-- The Frobenius of a `δ`-ring is a Frobenius lift. -/
@@ -340,6 +609,41 @@ theorem ext_of_frobenius (hA : IsRegular (p : A)) {δ₁ δ₂ : DeltaRing p A}
   have h₁ := @frobenius_sub_pow p A _ _ δ₁ x
   have h₂ := @frobenius_sub_pow p A _ _ δ₂ x
   rw [← h₁, ← h₂, h x]
+
+variable (p A) in
+/-- A `δ`-ring is **perfect** if its Frobenius lift `φ` is bijective (Bhatt and Scholze,
+*Prisms and prismatic cohomology*, §2). A prism on a perfect `δ`-ring is a perfect prism. -/
+def IsPerfect : Prop :=
+  Function.Bijective (frobenius p A)
+
+theorem isPerfect_iff : IsPerfect p A ↔ Function.Bijective (frobenius p A) :=
+  Iff.rfl
+
+/-- The Frobenius lift of a perfect `δ`-ring is bijective. -/
+theorem IsPerfect.bijective (h : IsPerfect p A) : Function.Bijective (frobenius p A) :=
+  h
+
+/-- The Frobenius lift of a perfect `δ`-ring, as a ring automorphism. -/
+noncomputable def IsPerfect.frobeniusEquiv (h : IsPerfect p A) : A ≃+* A :=
+  RingEquiv.ofBijective (frobenius p A) h.bijective
+
+/-- `IsPerfect.frobeniusEquiv` is the Frobenius lift. -/
+@[simp]
+theorem IsPerfect.frobeniusEquiv_apply (h : IsPerfect p A) (x : A) :
+    h.frobeniusEquiv x = frobenius p A x :=
+  RingEquiv.ofBijective_apply _ _ x
+
+/-- `φ (φ⁻¹ x) = x` in a perfect `δ`-ring. -/
+@[simp]
+theorem IsPerfect.frobenius_frobeniusEquiv_symm (h : IsPerfect p A) (x : A) :
+    frobenius p A (h.frobeniusEquiv.symm x) = x :=
+  h.frobeniusEquiv.apply_symm_apply x
+
+/-- `φ⁻¹ (φ x) = x` in a perfect `δ`-ring. -/
+@[simp]
+theorem IsPerfect.frobeniusEquiv_symm_frobenius (h : IsPerfect p A) (x : A) :
+    h.frobeniusEquiv.symm (frobenius p A x) = x :=
+  h.frobeniusEquiv.symm_apply_apply x
 
 end Frobenius
 
@@ -425,12 +729,17 @@ section Int
 
 variable [hp : Fact p.Prime]
 
+/-- The identity of `ℤ` is a Frobenius lift: `n ≡ n ^ p` modulo the prime `p` for every integer
+`n`. -/
+theorem isFrobeniusLift_id_int : IsFrobeniusLift p (RingHom.id ℤ) :=
+  ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
+
 /-- The `δ`-structure on `ℤ` whose Frobenius is the identity (Bhatt and Scholze, *Prisms and
 prismatic cohomology*, Remark 2.4); it is the only one (`instSubsingletonInt`). -/
 noncomputable instance instInt : DeltaRing p ℤ :=
   ofFrobeniusLift (A := ℤ)
     (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)) (RingHom.id ℤ)
-      ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
+      isFrobeniusLift_id_int
 
 /-- `ℤ` has at most one `δ`-structure, since its Frobenius, a ring endomorphism of `ℤ`, must be
 the identity. -/
@@ -442,6 +751,10 @@ instance instSubsingletonInt : Subsingleton (DeltaRing p ℤ) :=
 `simp` already proves it by `frobenius_ofFrobeniusLift`. -/
 theorem frobenius_int : frobenius p ℤ = RingHom.id ℤ :=
   frobenius_ofFrobeniusLift _ _ _
+
+/-- `ℤ` is a perfect `δ`-ring, since its Frobenius is the identity. -/
+theorem isPerfect_int : IsPerfect p ℤ := by
+  simpa [isPerfect_iff, frobenius_int] using Function.bijective_id
 
 /-- The `δ`-operation on `ℤ` is `n ↦ (n - n ^ p) / p`; the division is exact since `p` divides
 `n - n ^ p`. -/
@@ -457,6 +770,94 @@ theorem delta_int_two : delta 2 (2 : ℤ) = -1 := by
   norm_num
 
 end Int
+
+section IntCast
+
+variable [hp : Fact p.Prime] [DeltaRing p A]
+
+/-- The unital ring homomorphism `ℤ →+* A` into a `δ`-ring is a `δ`-map (Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Example 2.6). No hypothesis on `p`-torsion in `A` is
+needed. -/
+@[simp]
+theorem isDeltaMap_intCastRingHom : IsDeltaMap p (Int.castRingHom A) := by
+  have hc (m : ℤ) : ((addCorrection p m 1 : ℤ) : A) = addCorrection p (m : A) 1 := by
+    simpa only [eq_intCast, Int.cast_one] using map_addCorrection (p := p) (Int.castRingHom A) m 1
+  -- Both `δ` of the integer and `δ` in `A` satisfy `δ (m + 1) = δ m + addCorrection p m 1`, so
+  -- the defect `(δ m : A) - δ (m : A)` is the same at `m + 1` as at `m`.
+  have step (m : ℤ) : ((delta p (m + 1) : ℤ) : A) - delta p ((m + 1 : ℤ) : A) =
+      ((delta p m : ℤ) : A) - delta p (m : A) := by
+    simp only [delta_add, delta_one, Int.cast_add, Int.cast_one, hc]
+    ring
+  refine ⟨fun n => ?_⟩
+  rw [eq_intCast, eq_intCast, ← sub_eq_zero]
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih => rw [step, ih]
+  | pred n ih => rw [← ih, ← step, sub_add_cancel]
+
+/-- The structure map `ℤ → A` into a `δ`-ring is a `δ`-map. -/
+theorem isDeltaMap_algebraMap_int : IsDeltaMap p (algebraMap ℤ A) := by
+  rw [algebraMap_int_eq]
+  exact isDeltaMap_intCastRingHom
+
+/-- In a `δ`-ring, `δ` of the integer `n` is the integer `(n - n ^ p) / p` (Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Example 2.6). -/
+theorem delta_intCast (n : ℤ) : delta p (n : A) = ((n - n ^ p) / p : ℤ) := by
+  rw [← delta_int]
+  simpa using ((isDeltaMap_intCastRingHom (p := p) (A := A)).map_delta n).symm
+
+/-- In a `δ`-ring, `δ` of the natural number `n` is the integer `(n - n ^ p) / p`. -/
+theorem delta_natCast (n : ℕ) : delta p (n : A) = (((n : ℤ) - n ^ p) / p : ℤ) := by
+  rw [← delta_intCast, Int.cast_natCast]
+
+/-- In a `δ`-ring, `δ p = 1 - p ^ (p - 1)`. -/
+theorem delta_natCast_self : delta p (p : A) = 1 - (p : A) ^ (p - 1) := by
+  have hp0 : (p : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
+  have h : (p : ℤ) - (p : ℤ) ^ p = p * (1 - (p : ℤ) ^ (p - 1)) := by
+    rw [mul_sub, mul_one, ← pow_succ', Nat.sub_add_cancel hp.out.one_le]
+  rw [delta_natCast, h, Int.mul_ediv_cancel_left _ hp0]
+  simp
+
+/-- If `p` lies in a radical ideal `m` of a `δ`-ring and `w ∉ m`, then `δ (p w) ∉ m`: modulo `m`,
+`δ (p w)` is `w ^ p` (as `δ p = 1 - p ^ (p - 1)`). -/
+theorem delta_natCast_mul_notMem {m : Ideal A} (hm : m.IsRadical) (hpm : (p : A) ∈ m)
+    {w : A} (hwm : w ∉ m) : delta p ((p : A) * w) ∉ m := by
+  intro hδ
+  have hp1 : (p : A) ^ (p - 1) ∈ m := m.pow_mem_of_mem hpm _ (Nat.sub_pos_of_lt hp.out.one_lt)
+  have hL : delta p ((p : A) * w) - w ^ p ∈ m := by
+    have : delta p ((p : A) * w) - w ^ p = (p : A) ^ p * delta p w -
+        w ^ p * (p : A) ^ (p - 1) + p * (1 - (p : A) ^ (p - 1)) * delta p w := by
+      rw [delta_mul, delta_natCast_self]
+      ring
+    rw [this]
+    exact m.add_mem (m.sub_mem (m.mul_mem_right _ (m.pow_mem_of_mem hpm _ hp.out.pos))
+      (m.mul_mem_left _ hp1)) (m.mul_mem_right _ (m.mul_mem_right _ hpm))
+  exact hwm (hm ⟨p, by simpa using m.sub_mem hδ hL⟩)
+
+/-- If `p` lies in a radical ideal `m` of a `δ`-ring, then `p w ≠ e c` for `e, c ∈ m` and
+`w ∉ m`: applying `δ`, the left side lies outside `m` by `delta_natCast_mul_notMem`, while the
+right side lies in `m`. -/
+theorem natCast_mul_ne_mul {m : Ideal A} (hm : m.IsRadical) (hpm : (p : A) ∈ m)
+    {e c w : A} (hem : e ∈ m) (hcm : c ∈ m) (hwm : w ∉ m) : (p : A) * w ≠ e * c := by
+  intro hpw
+  refine delta_natCast_mul_notMem hm hpm hwm ?_
+  rw [hpw, delta_mul]
+  exact m.add_mem (m.add_mem (m.mul_mem_right _ (m.pow_mem_of_mem hem _ hp.out.pos))
+    (m.mul_mem_right _ (m.pow_mem_of_mem hcm _ hp.out.pos)))
+    (m.mul_mem_right _ (m.mul_mem_right _ hpm))
+
+omit [DeltaRing p A] in
+/-- A nonzero ring in which `p = 0`, for instance a nonzero ring of characteristic `p`, has no
+`δ`-structure: `δ p` would be both `δ 0 = 0` and `1 - p ^ (p - 1) = 1` (Bhatt and Scholze,
+*Prisms and prismatic cohomology*, Example 2.6). -/
+theorem isEmpty_of_natCast_eq_zero [Nontrivial A] (h : (p : A) = 0) :
+    IsEmpty (DeltaRing p A) := by
+  refine ⟨fun d => ?_⟩
+  have h' := @delta_natCast_self p A _ _ d
+  rw [h, @delta_zero p A _ d, zero_pow (Nat.sub_ne_zero_of_lt hp.out.one_lt), sub_zero] at h'
+  exact zero_ne_one h'
+
+end IntCast
 
 end DeltaRing
 

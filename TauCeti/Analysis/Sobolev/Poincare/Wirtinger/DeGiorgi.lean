@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 public import TauCeti.Analysis.Sobolev.W1p.LevelSet
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # De Giorgi's isoperimetric inequality
@@ -84,7 +84,7 @@ private theorem exists_w1p_one_truncation [IsFiniteMeasure (mu.restrict (Omega :
   set wl : W1p mu Omega 1 := W1p.posPartAboveOfMemLp ENNReal.one_ne_top l v (hmem l)
   refine ⟨wk - wl, ?_, ?_⟩
   · have hsub : ⇑(W1p.value (wk - wl)) =ᵐ[nu] ⇑(W1p.value wk) - ⇑(W1p.value wl) := by
-      simpa only [← W1p.valueL_apply, map_sub] using Lp.coeFn_sub _ _
+      simpa only [map_sub] using Lp.coeFn_sub _ _
     filter_upwards [hsub, hv,
       W1p.value_posPartAboveOfMemLp_ae ENNReal.one_ne_top k v (hmem k),
       W1p.value_posPartAboveOfMemLp_ae ENNReal.one_ne_top l v (hmem l)] with x h1 h2 h3 h4
@@ -301,7 +301,7 @@ theorem W1p.sq_sub_mul_measureReal_mul_measureReal_le_of_ball_subset {c : E} {R 
   -- Cauchy–Schwarz on the strip `S`, where `∇u = ∇w`.
   have hmem : MemLp (fun x => ‖W1p.gradient u x‖) 2 nu :=
     ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono_set mu hball)).norm
-  have hCS := MeasureTheory.sq_setIntegral_le_measureReal_mul_setIntegral_sq
+  have hCS := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq
     (μ := nu) (fun x => ‖W1p.gradient u x‖) S (measure_ne_top _ _)
     hmem.integrable_sq.integrableOn
   have hstrip : ∫ x in S, ‖W1p.gradient u x‖ ^ 2 ∂nu ≤

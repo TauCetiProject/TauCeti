@@ -8,7 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.CharacterSum
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 public import TauCeti.InformationTheory.Hamming
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The MacWilliams identity

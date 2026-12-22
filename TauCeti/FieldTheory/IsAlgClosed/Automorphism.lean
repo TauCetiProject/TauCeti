@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
+public import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.FieldTheory.IsSepClosed
 
 /-!
@@ -50,6 +52,11 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
 * `TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed`,
   `TauCeti.IsAlgClosed.fixedField_top_eq_bot`: the fixed field of all automorphisms of `Ω` over
   a perfect field `K` is `K`.
+* `TauCeti.IsAlgClosed.isGaloisGroup`: hence the automorphism group of `Ω` over a perfect field
+  `K` is a Galois group of `Ω / K` in the sense of `IsGaloisGroup`, also when `Ω` is
+  transcendental over `K`.
+* `TauCeti.IsAlgClosed.finsum_apply_mem_range_algebraMap`: in characteristic zero, the sum of the
+  values at a point of all ring maps into `Ω` is rational.
 
 ## References
 
@@ -121,9 +128,20 @@ theorem exists_algEquiv_apply_algebraMap {K : Type*} [CommRing K] [Algebra K R] 
     [IsScalarTower K R Ω] [FaithfulSMul R Ω] (σ : R ≃ₐ[K] R) :
     ∃ τ : Ω ≃ₐ[K] Ω, ∀ r, τ (algebraMap R Ω r) = algebraMap R Ω (σ r) := by
   obtain ⟨τ, hτ⟩ := σ.toRingEquiv.exists_ringEquiv_apply_algebraMap (Ω := Ω)
-  refine ⟨AlgEquiv.ofRingEquiv (f := τ) fun k ↦ ?_, hτ⟩
+  refine ⟨AlgEquiv.ofCommutes (e := τ) fun k ↦ ?_, hτ⟩
   rw [IsScalarTower.algebraMap_apply K R Ω, hτ]
   exact congrArg (algebraMap R Ω) (σ.commutes k)
+
+/-- Restriction onto a normal subfield is surjective when the ambient field is algebraically
+closed, including when the ambient extension is transcendental. -/
+theorem restrictNormalHom_surjective_of_isAlgClosed {F K Ω : Type*} [Field F] [Field K]
+    [Field Ω] [Algebra F K] [Algebra F Ω] [Algebra K Ω] [IsScalarTower F K Ω]
+    [Normal F K] [IsAlgClosed Ω] :
+    Function.Surjective (restrictNormalHom (F := F) (K₁ := Ω) K) := by
+  intro σ
+  obtain ⟨τ, hτ⟩ := σ.exists_algEquiv_apply_algebraMap (Ω := Ω)
+  exact ⟨τ, AlgEquiv.ext fun x ↦ (algebraMap K Ω).injective
+    ((restrictNormal_commutes τ K x).trans (hτ x))⟩
 
 end AlgEquiv
 
@@ -135,10 +153,9 @@ automorphisms of `Ω` over `R`. -/
 theorem exists_algEquiv_apply_eq_add_one {x : Ω} (hx : Transcendental R x) :
     ∃ τ : Ω ≃ₐ[R] Ω, τ x = x + 1 := by
   classical
-  -- Extend `{x}` to a transcendence basis `s`, and translate the variable at `x`.
-  obtain ⟨s, hxs, hs⟩ := exists_isTranscendenceBasis_superset (s := {x})
-    ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton x⟩).2 hx)
-  let i : s := ⟨x, hxs (Set.mem_singleton x)⟩
+  -- Take a transcendence basis `s` containing `x`, and translate the variable at `x`.
+  obtain ⟨s, hxs, hs⟩ := hx.exists_isTranscendenceBasis_mem
+  let i : s := ⟨x, hxs⟩
   let φ : MvPolynomial s R ≃ₐ[R] MvPolynomial s R :=
     AlgEquiv.ofAlgHom (MvPolynomial.aeval (Function.update X i (X i + 1)))
       (MvPolynomial.aeval (Function.update X i (X i - 1)))
@@ -147,7 +164,7 @@ theorem exists_algEquiv_apply_eq_add_one {x : Ω} (hx : Transcendental R x) :
       (algHom_ext fun j ↦ by
         rcases eq_or_ne j i with rfl | hj <;> simp [Function.update_of_ne, *])
   obtain ⟨τ, hτ⟩ := hs.exists_ringEquiv_apply_aeval hs φ.toRingEquiv
-  refine ⟨AlgEquiv.ofRingEquiv (f := τ) fun r ↦ by simpa [φ] using hτ (C r), ?_⟩
+  refine ⟨AlgEquiv.ofCommutes (e := τ) fun r ↦ by simpa [φ] using hτ (C r), ?_⟩
   simpa [φ, i] using hτ (X i)
 
 end Transcendental
@@ -182,5 +199,33 @@ theorem fixedField_top_eq_bot :
   ext x
   simpa [IntermediateField.mem_fixedField_iff, IntermediateField.mem_bot] using
     (mem_range_algebraMap_iff_fixed (K := K) x).symm
+
+/-- The automorphism group of an algebraically closed field `Ω` over a perfect field `K` is a
+Galois group of `Ω / K`: it acts faithfully with fixed field `K`. The extension `Ω / K` need not
+be algebraic, so this covers for instance `ℂ` over a subfield, and an algebraically closed field
+over an algebraically closed subfield. Statements about an extension whose automorphism group has
+fixed field the base, such as descent of subspaces of a scalar extension, therefore apply to
+`Ω / K`. -/
+instance isGaloisGroup : IsGaloisGroup (Ω ≃ₐ[K] Ω) K Ω where
+  faithful := inferInstance
+  commutes := inferInstance
+  isInvariant := ⟨fun x hx ↦ (mem_range_algebraMap_iff_fixed x).mpr hx⟩
+
+/-- For a commutative ring `E` and an algebraically closed field `Ω` of characteristic zero, the
+sum `∑ᶠ φ : E →+* Ω, φ a` of the values at `a` of all ring maps `E → Ω` is rational: every
+automorphism of `Ω` permutes these maps, so fixes the sum. For a number field `E` and `Ω = ℂ`
+this is the rationality of the trace. -/
+theorem finsum_apply_mem_range_algebraMap [CharZero Ω] {E : Type*} [CommRing E] (a : E) :
+    ∑ᶠ φ : E →+* Ω, φ a ∈ Set.range (algebraMap ℚ Ω) := by
+  refine (mem_range_algebraMap_iff_fixed _).mpr fun τ ↦ ?_
+  let e : (E →+* Ω) ≃ (E →+* Ω) :=
+    { toFun := fun φ ↦ (τ : Ω →+* Ω).comp φ
+      invFun := fun φ ↦ (τ.symm : Ω →+* Ω).comp φ
+      left_inv := fun φ ↦ RingHom.ext fun x ↦ by simp
+      right_inv := fun φ ↦ RingHom.ext fun x ↦ by simp }
+  calc τ (∑ᶠ φ : E →+* Ω, φ a) = ∑ᶠ φ : E →+* Ω, τ (φ a) :=
+        AddEquivClass.map_finsum τ _
+    _ = ∑ᶠ φ : E →+* Ω, e φ a := finsum_congr fun φ ↦ by simp [e]
+    _ = ∑ᶠ φ : E →+* Ω, φ a := finsum_comp_equiv e (f := fun φ : E →+* Ω ↦ φ a)
 
 end TauCeti.IsAlgClosed

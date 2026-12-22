@@ -61,6 +61,9 @@ particular in the preferred framing when it exists.
 * `TauCeti.IsSolidTorusNeighborhood.fillingSlope_refl`,
   `TauCeti.IsSolidTorusNeighborhood.fillingSlope_prodComm`: gluing by the identity has the
   meridian as slope, and gluing by the exchange of factors has the longitude.
+* `TauCeti.IsSolidTorusNeighborhood.coord_torusCurveClass_eq_or_eq_neg_of_value_fillingSlope`: a
+  gluing whose filling slope has value `p / q` sends the meridian of the filling solid torus to
+  `±(p μ + q λ)`.
 * `TauCeti.DehnFilling.ext`: a filling is determined by its two embeddings.
 * `TauCeti.DehnFilling.range_inter_range`: the two pieces meet exactly in the boundary torus of
   the filling solid torus.
@@ -127,15 +130,38 @@ meridian of the filling solid torus to homologous curves on the boundary torus o
 so they have the same filling slope. -/
 theorem fillingSlope_eq_of_homotopic (h : IsSolidTorusNeighborhood f Φ)
     {g g' : Circle × Circle ≃ₜ Circle × Circle}
-    (hgg' : (g : C(Circle × Circle, Circle × Circle)).Homotopic g') :
+    (hgg' : g.toContinuousMap.Homotopic g'.toContinuousMap) :
     h.fillingSlope g = h.fillingSlope g' := by
   refine Slope.mk_eq_mk _ _ (Or.inl ?_)
   have hH :=
-    (ContinuousMap.Homotopic.refl (ContinuousMap.ofClass h.exteriorFrontierHomeomorph)).comp hgg'
+    (ContinuousMap.Homotopic.refl h.exteriorFrontierHomeomorph.toContinuousMap).comp hgg'
   rw [FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
-    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.coe_trans,
-    Homeomorph.coe_trans,
+    FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.toContinuousMap_trans,
+    Homeomorph.toContinuousMap_trans,
     ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 hH]
+
+/-- **The image of the meridian from the filling slope.** If the filling slope of `g` has value
+`p / q` in the framing of `Φ`, for coprime `p` and `q`, then `g` sends the meridian of the filling
+solid torus to the class `±(p μ + q λ)` on the boundary torus of the exterior. -/
+theorem coord_torusCurveClass_eq_or_eq_neg_of_value_fillingSlope
+    (h : IsSolidTorusNeighborhood f Φ) {g : Circle × Circle ≃ₜ Circle × Circle} {p q : ℤ}
+    (hpq : IsCoprime p q)
+    (hs : h.framedBoundaryTorus.value (h.fillingSlope g) = slopeValue (p, q)) :
+    h.framedBoundaryTorus.coord
+        (FramedBoundaryTorus.torusCurveClass (g.trans h.exteriorFrontierHomeomorph) 1 0) = (p, q) ∨
+      h.framedBoundaryTorus.coord
+        (FramedBoundaryTorus.torusCurveClass (g.trans h.exteriorFrontierHomeomorph) 1 0) =
+          -(p, q) := by
+  have hprim : IsPrimitive (FramedBoundaryTorus.torusCurveClass
+      (g.trans h.exteriorFrontierHomeomorph) 1 0) :=
+    (FramedBoundaryTorus.isPrimitive_torusCurveClass_iff _ 1 0).2 isCoprime_one_left
+  have hval : h.framedBoundaryTorus.value (h.fillingSlope g) = slopeValue
+      (h.framedBoundaryTorus.coord
+        (FramedBoundaryTorus.torusCurveClass (g.trans h.exteriorFrontierHomeomorph) 1 0)) :=
+    h.framedBoundaryTorus.value_mk _ hprim
+  rw [hval] at hs
+  exact (slopeValue_eq_slopeValue_iff (h.framedBoundaryTorus.coord.isPrimitive_iff.2 hprim)
+    (isPrimitive_prod_iff.2 hpq)).1 hs
 
 /-- Gluing by the identity has the meridian of `Φ` as filling slope. -/
 @[simp]
@@ -495,6 +521,13 @@ theorem meridianDehnFilling_solidTorusEmbedding (h : IsSolidTorusNeighborhood f 
 @[simp]
 theorem meridianDehnFilling_gluing (h : IsSolidTorusNeighborhood f Φ) :
     h.meridianDehnFilling.gluing = Homeomorph.refl _ :=
+  (rfl)
+
+/-- The trivial filling fixes every `(p, q)` curve of the boundary torus; in particular it glues
+the meridian `(1, 0)` of the filling solid torus to the `(1, 0)` curve. -/
+theorem meridianDehnFilling_gluing_torusCurve (h : IsSolidTorusNeighborhood f Φ) (p q : ℤ)
+    (t : unitInterval) :
+    h.meridianDehnFilling.gluing (torusCurve p q t) = torusCurve p q t :=
   (rfl)
 
 /-- In the trivial filling the open exterior is embedded by its inclusion. -/

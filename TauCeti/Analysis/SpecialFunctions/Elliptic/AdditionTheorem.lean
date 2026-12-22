@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
 
 /-!
 # The addition theorem for `℘` and the group law on `ℂ / Λ`
@@ -38,6 +39,8 @@ surjectivity of `P` (`PeriodPair.weierstrassPoint_surjective`), it gives the gro
   map, which is surjective by `PeriodPair.weierstrassPoint_surjective`, with
   `PeriodPair.weierstrassPointEquiv_mk` and `PeriodPair.weierstrassPointEquiv_symm_weierstrassPoint`
   for the isomorphism and its inverse on the class of `z`.
+* `PeriodPair.pointHom_ext`: homomorphisms out of `E(ℂ)` are determined by their values on the
+  points `P(z)`.
 
 ## Implementation notes
 
@@ -74,6 +77,11 @@ variable (L : PeriodPair) {z w : ℂ}
 lemma hasDerivAt_weierstrassP (hz : z ∉ L.lattice) : HasDerivAt ℘[L] (℘'[L] z) z := by
   simpa using (L.analyticOnNhd_weierstrassP z hz).differentiableAt.hasDerivAt
 
+/-- For `z + t ∉ Λ`, `w ↦ ℘(w + t) - ℘(t)` has derivative `℘'(z + t)` at `z`. -/
+theorem hasDerivAt_weierstrassP_add_sub {t z : ℂ} (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (fun w ↦ ℘[L] (w + t) - ℘[L] t) (℘'[L] (z + t)) z :=
+  ((L.hasDerivAt_weierstrassP hzt).comp_add_const z t).sub_const (℘[L] t)
+
 /-- **`℘'' = 6 ℘² - g₂ / 2`.** Off the lattice, `℘'` has derivative `6 ℘² - g₂ / 2`. -/
 theorem hasDerivAt_derivWeierstrassP (hz : z ∉ L.lattice) :
     HasDerivAt ℘'[L] (6 * ℘[L] z ^ 2 - L.g₂ / 2) z := by
@@ -94,20 +102,13 @@ theorem hasDerivAt_derivWeierstrassP (hz : z ∉ L.lattice) :
     have := (L.analyticOnNhd_derivWeierstrassP.deriv z hz).continuousAt
     have := (L.analyticOnNhd_weierstrassP z hz).continuousAt
     fun_prop
+  -- `℘'` has no zeros near `z`, so the second factor vanishes on a punctured neighbourhood of `z`
   have hz' : deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 := by
-    rcases (L.analyticOnNhd_derivWeierstrassP z hz).eventually_eq_zero_or_eventually_ne_zero
-      with h | h
-    · -- `℘'` cannot vanish near `z`: it would then vanish on the connected set `Λᶜ`, but it has
-      -- no zeros near `0`.
-      have h0 := L.analyticOnNhd_derivWeierstrassP.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-        (L.countable_lattice.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected hz h
-      obtain ⟨u, hu, hul⟩ := ((L.eventually_derivWeierstrassP_ne_zero (zero_mem _)).and
-        (L.eventually_notMem_lattice 0)).exists
-      exact (hu (h0 hul)).elim
-    · refine sub_eq_zero.mp (tendsto_nhds_unique
-        (hk.tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ))) (tendsto_const_nhds.congr' ?_))
-      filter_upwards [h, L.eventually_notMem_lattice z] with u hu hul
-      exact ((mul_eq_zero.mp (hmul u hul)).resolve_left hu).symm
+    refine sub_eq_zero.mp (tendsto_nhds_unique
+      (hk.tendsto.mono_left (nhdsWithin_le_nhds (s := {z}ᶜ))) (tendsto_const_nhds.congr' ?_))
+    filter_upwards [L.eventually_derivWeierstrassP_ne_zero z, L.eventually_notMem_lattice z]
+      with u hu hul
+    exact ((mul_eq_zero.mp (hmul u hul)).resolve_left hu).symm
   exact hz' ▸ (L.analyticOnNhd_derivWeierstrassP z hz).differentiableAt.hasDerivAt
 
 /-- `℘'' = 6 ℘² - g₂ / 2` off the lattice. -/
@@ -115,6 +116,12 @@ theorem hasDerivAt_derivWeierstrassP (hz : z ∉ L.lattice) :
 lemma deriv_derivWeierstrassP (hz : z ∉ L.lattice) :
     deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 :=
   (L.hasDerivAt_derivWeierstrassP hz).deriv
+
+/-- At a regular point where `g₂ = 12 ℘(z)² - 4`, the second derivative of `℘` is `2`. -/
+theorem deriv_derivWeierstrassP_eq_two (hz : z ∉ L.lattice)
+    (hg₂ : L.g₂ = 12 * ℘[L] z ^ 2 - 4) : deriv ℘'[L] z = 2 := by
+  rw [L.deriv_derivWeierstrassP hz, hg₂]
+  ring
 
 /-! ### The addition theorem for `℘` and `℘'` -/
 
@@ -440,10 +447,44 @@ lemma weierstrassPoint_eq_weierstrassPoint_iff {z w : ℂ} :
   rw [← sub_eq_zero, ← L.weierstrassPointHom_apply, ← L.weierstrassPointHom_apply, ← map_sub,
     L.weierstrassPointHom_apply, L.weierstrassPoint_eq_zero_iff]
 
+/-- Division points depend only on their coordinates modulo `N`: if `m ≡ m'` and `n ≡ n'`
+modulo `N`, then `(m ω₁ + n ω₂) / N` and `(m' ω₁ + n' ω₂) / N` give the same point. At `N = 0`,
+both arguments are `0` by Lean’s division-by-zero convention. -/
+theorem weierstrassPoint_div_eq_of_intCast_eq (N : ℕ) {m n m' n' : ℤ}
+    (hm : (m : ZMod N) = m') (hn : (n : ZMod N) = n') :
+    L.weierstrassPoint ((m * L.ω₁ + n * L.ω₂) / N) =
+      L.weierstrassPoint ((m' * L.ω₁ + n' * L.ω₂) / N) := by
+  rw [weierstrassPoint_eq_weierstrassPoint_iff]
+  have h := L.div_mem_lattice_of_intCast_eq_zero
+    (N := N) (m := m - m') (n := n - n')
+    (by simp only [Int.cast_sub, hm, sub_self]) (by simp only [Int.cast_sub, hn, sub_self])
+  convert h using 1
+  push_cast
+  ring
+
+/-- At positive level, two division points `(m ω₁ + n ω₂) / N` and `(m' ω₁ + n' ω₂) / N` give
+the same point exactly when their coordinates agree modulo `N`. -/
+@[simp]
+theorem weierstrassPoint_div_eq_weierstrassPoint_div_iff {N : ℕ} [NeZero N] {m n m' n' : ℤ} :
+    L.weierstrassPoint ((m * L.ω₁ + n * L.ω₂) / N) =
+        L.weierstrassPoint ((m' * L.ω₁ + n' * L.ω₂) / N) ↔
+      (m : ZMod N) = m' ∧ (n : ZMod N) = n' := by
+  have h : (m * L.ω₁ + n * L.ω₂) / N - (m' * L.ω₁ + n' * L.ω₂) / N =
+      ((m - m' : ℤ) * L.ω₁ + (n - n' : ℤ) * L.ω₂) / N := by
+    push_cast
+    ring
+  rw [weierstrassPoint_eq_weierstrassPoint_iff, h, div_mem_lattice_iff_intCast_eq_zero,
+    Int.cast_sub, Int.cast_sub, sub_eq_zero, sub_eq_zero]
+
 /-- The point map commutes with multiplication by a natural number. -/
 lemma nsmul_weierstrassPoint (n : ℕ) (z : ℂ) :
     n • L.weierstrassPoint z = L.weierstrassPoint (n * z) := by
   rw [← L.weierstrassPointHom_apply, ← map_nsmul, nsmul_eq_mul, L.weierstrassPointHom_apply]
+
+/-- The point map commutes with multiplication by an integer. -/
+lemma zsmul_weierstrassPoint (n : ℤ) (z : ℂ) :
+    n • L.weierstrassPoint z = L.weierstrassPoint (n * z) := by
+  rw [← L.weierstrassPointHom_apply, ← map_zsmul, zsmul_eq_mul, L.weierstrassPointHom_apply]
 
 /-- Away from the period lattice, the Weierstrass function identifies exactly the pairs of
 points that differ by a period or whose sum is a period. -/
@@ -478,5 +519,13 @@ lemma weierstrassPointEquiv_mk (z : ℂ) :
 lemma weierstrassPointEquiv_symm_weierstrassPoint (z : ℂ) :
     L.weierstrassPointEquiv.symm (L.weierstrassPoint z) = QuotientAddGroup.mk z := by
   rw [AddEquiv.symm_apply_eq, weierstrassPointEquiv_mk]
+
+/-- Two homomorphisms out of the points of the Weierstrass curve of `L` agree if they agree on
+every `P(z)`. -/
+lemma pointHom_ext {G : Type*} [AddZero G] {f g : L.weierstrassCurve.toAffine.Point →+ G}
+    (h : ∀ z, f (L.weierstrassPoint z) = g (L.weierstrassPoint z)) : f = g := by
+  ext P
+  obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+  exact h z
 
 end PeriodPair

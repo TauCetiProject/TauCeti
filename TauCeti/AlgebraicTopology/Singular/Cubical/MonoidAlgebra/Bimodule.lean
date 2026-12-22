@@ -32,6 +32,10 @@ system.
 * `TauCeti.NormalizedCubicalChain.leftAct G Y R p q`: the action
   `C^□_p(G; R) ⊗ C^□_q(Y; R) → C^□_{p + q}(Y; R)`.
 * The `Module (normalizedCubicalChainAlgebra G R) (cubicalChainModule Y H R)` instance.
+* `TauCeti.cubicalChainModuleLeftPhantomEquiv G Y H H' R`: the change of phantom monoid, linear
+  over the chains of `G`.
+* `TauCeti.cubicalChainModuleToAlgebra R φ`: the push-forward of the chains of `Y` along a map
+  `φ : Y → G`, into the chain algebra of `G`.
 
 ## Main results
 
@@ -44,6 +48,8 @@ system.
 * `TauCeti.NormalizedCubicalChain.augment_leftAct`: the augmentation is multiplicative on the left
   action of `0`-chains.
 * `TauCeti.cubicalChainModule_isDGLeftModule`: the chains form a DG left module.
+* `TauCeti.cubicalChainModuleToAlgebra_smul`: pushing forward along a map that commutes with the
+  left actions is linear for the chains of `G` acting in front.
 * `TauCeti.cubicalChainModule_isDGBimodule`: with commuting actions, they form a DG bimodule,
   bundled as `TauCeti.cubicalChainBimoduleDG`.
 
@@ -114,6 +120,22 @@ theorem leftAct_ofCube_point (g : G) (y : Y) :
     SingularCube.crossProduct_apply]
   -- `simp` does not apply `crossProduct_apply` to cubes of dimension `0 + 0`.
   simp
+
+/-- **The left action on a point chain** is a push-forward: a chain `a` of `G` acts on the point
+chain of `y` as the push-forward of `a` along any map `f` with `f g = g • y`, such as the orbit
+map of `y`. -/
+theorem leftAct_ofCube_point_right {p : ℕ} (a : NormalizedCubicalChain G R p) (y : Y)
+    (f : C(G, Y)) (hf : ∀ g, f g = g • y) :
+    leftAct G Y R p 0 a (ofCube Y R (SingularCube.point y)) = map R f p a := by
+  have h : (leftActMap G Y).comp
+      (ContinuousMap.prodMk (ContinuousMap.id G) (ContinuousMap.const G y)) = f := by
+    ext g
+    simp [hf]
+  -- Crossing with the point `y` is the push-forward along `g ↦ (g, y)`
+  -- (`crossProduct_point_right`, up to the cast along `p + 0 = p`), so `a · [y]` is the
+  -- push-forward along the action map composed with it, which is `f`.
+  rw [← h, map_comp, LinearMap.comp_apply, ← crossProduct_point_right, map_cast, cast_rfl,
+    leftAct_def]
 
 /-- **The Leibniz rule for the left action**: for `a` of degree `p + 1` and `c` of degree `q + 1`,
 `∂ (a · c) = ∂ a · c + (-1) ^ (p + 1) • (a · ∂ c)`, in degree `p + q + 1`. -/
@@ -465,6 +487,46 @@ theorem cubicalChainModuleLinearMap_smul [MulAction G Y'] [ContinuousSMul G Y'] 
   rw [cubicalChainModuleLinearMap_smul_map f (ContinuousMap.id G) hf, cubicalChainSumMap_id,
     LinearMap.id_apply]
 
+variable (G Y H H' R) in
+/-- The change of phantom monoid `TauCeti.cubicalChainModulePhantomEquiv`, as an equivalence of
+left modules over the chains of `G`. -/
+def cubicalChainModuleLeftPhantomEquiv :
+    cubicalChainModule Y H R ≃ₗ[normalizedCubicalChainAlgebra G R] cubicalChainModule Y H' R :=
+  { cubicalChainModulePhantomEquiv Y H H' R with
+    map_smul' a x := by
+      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, cubicalChainModulePhantomEquiv_apply,
+        cubicalChainModulePhantomEquiv_apply]
+      exact cubicalChainModuleLinearMap_smul (ContinuousMap.id Y) (fun _ _ ↦ rfl) a x }
+
+/-- The change of phantom monoid over the chains of `G` is the one over `R`. -/
+theorem cubicalChainModuleLeftPhantomEquiv_apply (x : cubicalChainModule Y H R) :
+    cubicalChainModuleLeftPhantomEquiv G Y H H' R x = cubicalChainModulePhantomEquiv Y H H' R x :=
+  (rfl)
+
+/-- The inverse of the change of phantom monoid over the chains of `G` is the change back. -/
+@[simp]
+theorem cubicalChainModuleLeftPhantomEquiv_symm :
+    (cubicalChainModuleLeftPhantomEquiv G Y H H' R).symm =
+      cubicalChainModuleLeftPhantomEquiv G Y H' H R :=
+  LinearEquiv.ext fun x ↦ by
+    rw [LinearEquiv.symm_apply_eq, cubicalChainModuleLeftPhantomEquiv_apply,
+      cubicalChainModuleLeftPhantomEquiv_apply,
+      ← cubicalChainModulePhantomEquiv_symm (G := H) (G' := H'), LinearEquiv.apply_symm_apply]
+
+/-- The change of phantom monoid over the chains of `G` commutes with the differentials. -/
+theorem cubicalChainModuleDifferential_leftPhantomEquiv (x : cubicalChainModule Y H R) :
+    cubicalChainModuleDifferential Y H' R (cubicalChainModuleLeftPhantomEquiv G Y H H' R x) =
+      cubicalChainModuleLeftPhantomEquiv G Y H H' R (cubicalChainModuleDifferential Y H R x) := by
+  rw [cubicalChainModuleLeftPhantomEquiv_apply, cubicalChainModuleLeftPhantomEquiv_apply,
+    cubicalChainModuleDifferential_phantomEquiv]
+
+/-- The change of phantom monoid over the chains of `G` preserves the grading. -/
+theorem cubicalChainModuleLeftPhantomEquiv_mem {i : ℤ} {x : cubicalChainModule Y H R}
+    (hx : x ∈ cubicalChainModuleGrading Y H R i) :
+    cubicalChainModuleLeftPhantomEquiv G Y H H' R x ∈ cubicalChainModuleGrading Y H' R i := by
+  rw [cubicalChainModuleLeftPhantomEquiv_apply]
+  exact cubicalChainModulePhantomEquiv_mem hx
+
 end LeftMap
 
 section Self
@@ -480,6 +542,67 @@ theorem NormalizedCubicalChain.leftAct_eq_mul {p q : ℕ} (a : NormalizedCubical
   rw [leftAct_def, mul_def, h]
 
 end Self
+
+section ToAlgebra
+
+variable {G Y H : Type*} [TopologicalSpace G] [TopologicalSpace Y] {R : Type*} [CommRing R]
+
+variable (R) in
+/-- The push-forward `φ_* : C^□_*(Y; R) → C^□_*(G; R)` of the chains of a space `Y` along a map
+`φ : Y → G`, landing in the chain algebra of `G`. When `G` is a monoid acting on `Y` and `φ`
+commutes with the left actions, it is linear for the chains of `G` acting in front
+(`TauCeti.cubicalChainModuleToAlgebra_smul`). -/
+def cubicalChainModuleToAlgebra (φ : C(Y, G)) :
+    cubicalChainModule Y H R →ₗ[R] normalizedCubicalChainAlgebra G R :=
+  cubicalChainSumMap R φ ∘ₗ (cubicalChainModuleEquiv Y H R).toLinearMap
+
+/-- `cubicalChainModuleToAlgebra` is the push-forward of the underlying sum of chains. -/
+theorem cubicalChainModuleToAlgebra_apply (φ : C(Y, G)) (x : cubicalChainModule Y H R) :
+    cubicalChainModuleToAlgebra R φ x = cubicalChainSumMap R φ (cubicalChainModuleEquiv Y H R x) :=
+  (rfl)
+
+/-- On a homogeneous chain, `cubicalChainModuleToAlgebra` is the push-forward of the chain. -/
+@[simp]
+theorem cubicalChainModuleToAlgebra_lof (φ : C(Y, G)) {n : ℕ}
+    (c : NormalizedCubicalChain Y R n) :
+    cubicalChainModuleToAlgebra R φ (cubicalChainModuleLof Y H R n c) =
+      cubicalChainLof G R n (NormalizedCubicalChain.map R φ n c) := by
+  simp [cubicalChainModuleToAlgebra, cubicalChainSumMap_lof]
+
+/-- `cubicalChainModuleToAlgebra` preserves cohomological degree. -/
+theorem cubicalChainModuleToAlgebra_mem (φ : C(Y, G)) {i : ℤ} {x : cubicalChainModule Y H R}
+    (hx : x ∈ cubicalChainModuleGrading Y H R i) :
+    cubicalChainModuleToAlgebra R φ x ∈ cubicalChainGrading G R i := by
+  rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
+  · simp only [map_zero, Submodule.zero_mem]
+  · rw [cubicalChainModuleToAlgebra_lof]
+    exact (mem_cubicalChainGrading_iff _ _).2 (Or.inr ⟨n, _, hn, rfl⟩)
+
+/-- `cubicalChainModuleToAlgebra` commutes with the differentials. -/
+theorem cubicalChainModuleToAlgebra_differential (φ : C(Y, G)) (x : cubicalChainModule Y H R) :
+    cubicalChainModuleToAlgebra R φ (cubicalChainModuleDifferential Y H R x) =
+      cubicalChainDifferential G R (cubicalChainModuleToAlgebra R φ x) := by
+  simp only [cubicalChainModuleToAlgebra, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
+
+/-- **A map commuting with the left actions pushes chains forward linearly for the chains of `G`
+acting in front**: if `φ (g • y) = g * φ y`, then `φ_* (α • x) = α * φ_* x`. -/
+theorem cubicalChainModuleToAlgebra_smul [Monoid G] [ContinuousMul G] [MulAction G Y]
+    [ContinuousSMul G Y] (φ : C(Y, G)) (hφ : ∀ (g : G) (y : Y), φ (g • y) = g * φ y)
+    (α : normalizedCubicalChainAlgebra G R) (x : cubicalChainModule Y H R) :
+    cubicalChainModuleToAlgebra R φ (α • x) = α * cubicalChainModuleToAlgebra R φ x := by
+  induction x using cubicalChainModule.induction_on with
+  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, mul_add]
+  | lof q c =>
+    induction α using DirectSum.induction_on with
+    | zero => simp
+    | add α α' hα hα' => rw [add_smul, map_add, hα, hα', add_mul]
+    | of p y =>
+      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof, cubicalChainModuleToAlgebra_lof,
+        cubicalChainModuleToAlgebra_lof, cubicalChainLof_mul,
+        NormalizedCubicalChain.map_leftAct _ hφ, NormalizedCubicalChain.leftAct_eq_mul]
+
+end ToAlgebra
 
 section Bimodule
 

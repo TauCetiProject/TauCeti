@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 public import TauCeti.FieldTheory.Galois.Quotient
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # The absolute Galois group of a finite separable extension as an open subgroup
@@ -69,7 +70,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   fixing the normal closure of `L` in `Kˢ`, with no embedding chosen.
 * `TauCeti.absoluteGaloisGroupExtend K L σ`: the injective continuous homomorphism
   `Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K` between Mathlib's absolute Galois
-  groups, `galoisSubgroupEquiv K L σ` followed by the inclusion of `galoisSubgroup K L σ`.
+  groups, `galoisSubgroupEquiv K L σ` followed by the inclusion of `galoisSubgroup K L σ`;
+  `TauCeti.continuousAbsoluteGaloisGroupExtend K L σ` bundles it as `G_L →ₜ* G_K`.
 * `TauCeti.absoluteGaloisGroupExtendEquiv K L σ hU`: for a subgroup `U` of
   `Field.absoluteGaloisGroup K` that is the image of `absoluteGaloisGroupExtend K L σ`, the
   isomorphism of topological groups `Field.absoluteGaloisGroup L ≃ₜ* U`.
@@ -98,6 +100,11 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   `TauCeti.index_range_absoluteGaloisGroupExtend`: the image of `G_L` in Mathlib's `G_K` is the
   open subgroup `galoisSubgroup K L σ`, of index `[L : K]`; its image under the restriction
   isomorphism is the subgroup fixing `σ(L)` (`TauCeti.map_range_absoluteGaloisGroupExtend`).
+* `TauCeti.range_absoluteGaloisGroupExtend_eq_fixingSubgroup`: for a finite intermediate field `M`
+  of `Kᵃˡᵍ/K` embedded into `Kˢ` by the inclusion, the image of `G_M` in `G_K` is
+  `M.fixingSubgroup`; `IntermediateField.coe_absoluteGaloisGroupEquivFixingSubgroup_apply`: for
+  such `M` separable, the isomorphism `G_M ≃ₜ* M.fixingSubgroup` followed by the inclusion is
+  `absoluteGaloisGroupExtend`.
 * `TauCeti.quotientFixingSubgroupFieldRangeEquiv_mk`,
   `TauCeti.quotientGaloisSubgroupEquiv_mk`,
   `TauCeti.absoluteGaloisGroupExtendQuotientEquiv_mk`: the three quotient isomorphisms send the
@@ -279,6 +286,27 @@ theorem continuous_absoluteGaloisGroupExtend : Continuous (absoluteGaloisGroupEx
       (galoisSubgroupEquiv K L σ).continuous_toFun.comp
         (absoluteGaloisGroupRestrictEquiv L).continuous_toFun
 
+/-- **The absolute Galois group of a finite extension inside that of `K`**, as a continuous
+homomorphism `G_L →ₜ* G_K` along a `K`-embedding `σ : L →ₐ[K] Kˢ`
+(`TauCeti.absoluteGaloisGroupExtend`). -/
+def continuousAbsoluteGaloisGroupExtend :
+    Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K :=
+  ⟨absoluteGaloisGroupExtend K L σ, continuous_absoluteGaloisGroupExtend K L σ⟩
+
+/-- `continuousAbsoluteGaloisGroupExtend` is `absoluteGaloisGroupExtend`. -/
+@[simp]
+theorem continuousAbsoluteGaloisGroupExtend_apply (τ : Field.absoluteGaloisGroup L) :
+    continuousAbsoluteGaloisGroupExtend K L σ τ = absoluteGaloisGroupExtend K L σ τ :=
+  (rfl)
+
+/-- `continuousAbsoluteGaloisGroupExtend`, as a homomorphism, is `absoluteGaloisGroupExtend`. -/
+@[simp]
+theorem coe_continuousAbsoluteGaloisGroupExtend :
+    (continuousAbsoluteGaloisGroupExtend K L σ :
+        Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) =
+      absoluteGaloisGroupExtend K L σ :=
+  (rfl)
+
 /-- The map `G_L → G_K` induced by an embedding of a finite extension is injective. -/
 theorem injective_absoluteGaloisGroupExtend :
     Function.Injective (absoluteGaloisGroupExtend K L σ) :=
@@ -327,9 +355,9 @@ continuous injection from a compact group to a Hausdorff one. -/
 def absoluteGaloisGroupExtendEquiv {U : Subgroup (Field.absoluteGaloisGroup K)}
     (hU : (absoluteGaloisGroupExtend K L σ).range = U) : Field.absoluteGaloisGroup L ≃ₜ* U :=
   haveI : T2Space (Field.absoluteGaloisGroup K) := krullTopology_t2
-  let f : Field.absoluteGaloisGroup L →ₜ* Field.absoluteGaloisGroup K :=
-    ⟨absoluteGaloisGroupExtend K L σ, continuous_absoluteGaloisGroupExtend K L σ⟩
-  have hf : (f : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K).range = U := hU
+  let f := continuousAbsoluteGaloisGroupExtend K L σ
+  have hf : (f : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K).range = U := by
+    rw [coe_continuousAbsoluteGaloisGroupExtend, hU]
   hf ▸ f.equivRangeOfIsEmbedding ((continuous_absoluteGaloisGroupExtend K L σ).isClosedEmbedding
     (injective_absoluteGaloisGroupExtend K L σ)).isEmbedding
 
@@ -363,14 +391,9 @@ theorem map_range_absoluteGaloisGroupExtend :
 restriction isomorphism `absoluteGaloisGroupRestrictEquiv K` carries `U` onto the subgroup of
 `Gal(Kˢ/K)` fixing `σ(L)`, as topological groups. -/
 def absoluteGaloisGroupRestrictSubgroupEquiv {U : Subgroup (Field.absoluteGaloisGroup K)}
-    (hU : (absoluteGaloisGroupExtend K L σ).range = U) : U ≃ₜ* σ.fieldRange.fixingSubgroup where
-  toMulEquiv := ((absoluteGaloisGroupRestrictEquiv K : Field.absoluteGaloisGroup K ≃*
-      AbsoluteGaloisGroup K).subgroupMap U).trans
-    (MulEquiv.subgroupCongr (hU ▸ map_range_absoluteGaloisGroupExtend K L σ))
-  continuous_toFun :=
-    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun :=
-    ((absoluteGaloisGroupRestrictEquiv K).symm.continuous.comp continuous_subtypeVal).subtype_mk _
+    (hU : (absoluteGaloisGroupExtend K L σ).range = U) : U ≃ₜ* σ.fieldRange.fixingSubgroup :=
+  (absoluteGaloisGroupRestrictEquiv K).ofSubgroups U _
+    (hU ▸ map_range_absoluteGaloisGroupExtend K L σ)
 
 /-- `absoluteGaloisGroupRestrictSubgroupEquiv` is the restriction isomorphism
 `absoluteGaloisGroupRestrictEquiv K`. -/
@@ -380,7 +403,37 @@ theorem coe_absoluteGaloisGroupRestrictSubgroupEquiv_apply
     (g : U) :
     (absoluteGaloisGroupRestrictSubgroupEquiv K L σ hU g : AbsoluteGaloisGroup K) =
       absoluteGaloisGroupRestrictEquiv K g :=
-  (rfl)
+  ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
+
+variable {K} in
+/-- **The image of `G_M` in `G_K` is the fixing subgroup of `M`**, for a finite subextension `M`
+of `Kᵃˡᵍ/K` embedded into `SeparableClosure K` by a map `σ` that is the inclusion on elements. -/
+theorem range_absoluteGaloisGroupExtend_eq_fixingSubgroup
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    (σ : M →ₐ[K] SeparableClosure K) (hσ : ∀ x : M, (σ x : AlgebraicClosure K) = x) :
+    (absoluteGaloisGroupExtend K M σ).range = M.fixingSubgroup := by
+  ext g
+  refine (mem_range_absoluteGaloisGroupExtend_iff K M σ).trans <|
+    (mem_galoisSubgroup_iff K M σ).trans <| Iff.trans ?_ (mem_fixingSubgroup_iff M g).symm
+  rw [Subtype.forall]
+  refine forall₂_congr fun x hx ↦ Subtype.ext_iff.trans (Eq.congr ?_ (hσ ⟨x, hx⟩))
+  exact (coe_absoluteGaloisGroupRestrictEquiv_apply K g _).trans
+    (congrArg (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) g) (hσ ⟨x, hx⟩))
+
+variable {K} in
+/-- **The isomorphism `G_M ≃ₜ* M.fixingSubgroup` followed by the inclusion is
+`absoluteGaloisGroupExtend`** along the inclusion of the finite separable `M` into
+`SeparableClosure K`. -/
+theorem _root_.IntermediateField.coe_absoluteGaloisGroupEquivFixingSubgroup_apply
+    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
+    [Algebra.IsSeparable K M] (g : Field.absoluteGaloisGroup M) :
+    (M.absoluteGaloisGroupEquivFixingSubgroup g : Gal(AlgebraicClosure K/K)) =
+      absoluteGaloisGroupExtend K M
+        (inclusion (le_separableClosure K (AlgebraicClosure K) M)) g := by
+  refine (absoluteGaloisGroupRestrictEquiv K).injective (AlgEquiv.ext fun y ↦ Subtype.ext ?_)
+  rw [absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend, galoisSubgroupEquiv_apply,
+    coe_absoluteGaloisGroupRestrictEquiv_apply]
+  exact M.absoluteGaloisGroupEquivFixingSubgroup_apply g y
 
 /-! ### Normal extensions: the quotient by the open subgroup -/
 
@@ -500,9 +553,8 @@ variable {K} in
 /-- **The fixed field of an open subgroup of `G_K` is a finite extension of `K`**: the subgroup
 fixing it is the open subgroup itself. -/
 instance finiteDimensional_fixedField_toSubgroup (U : OpenSubgroup (AbsoluteGaloisGroup K)) :
-    FiniteDimensional K (fixedField U.toSubgroup) := by
-  rw [← InfiniteGalois.isOpen_iff_finite, ← toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl]
-  exact U.isOpen
+    FiniteDimensional K (fixedField U.toSubgroup) :=
+  IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
 
 variable {K} in
 /-- Below every open subgroup `W` of `G_K` lies an open subgroup whose fixed field contains the

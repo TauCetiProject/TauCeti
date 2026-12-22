@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.SingularCartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.IntegralNullVector
 public import TauCeti.RepresentationTheory.Quiver.FiniteRepType.AffineSubgraph
 
 /-!
@@ -78,7 +79,8 @@ theorem Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
       hG.exists_isContained_affineDynkinType_of_not_exists_dynkinType_iso hD
     -- The marks are a positive additive function on that graph, so the copy is all of `G`.
     obtain ⟨e, -⟩ := f.exists_iso_of_sum_le_two_mul hG.preconnected AffineDynkinType.marks_pos
-      (AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg) (a := fun i ↦ (a i : ℤ))
+      (fun i ↦ (AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg i).ge)
+      (a := fun i ↦ (a i : ℤ))
       (fun i ↦ by simp)
       (fun h ↦ ha (funext fun i ↦ by simpa using congrFun h i))
       (fun i ↦ by exact_mod_cast (hsum i).le)
@@ -88,12 +90,8 @@ theorem Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
     -- The marks, transported along the isomorphism.
     refine ⟨fun v ↦ (t.marks (e v)).toNat, fun h ↦ ?_, fun i ↦ ?_⟩
     · simpa using congrFun h (e.symm t.affineNode)
-    · have hsum : ∑ j ∈ G.neighborFinset i, t.marks (e j) = 2 * t.marks (e i) := by
-        rw [← AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg (e i)]
-        exact sum_equiv e.toEquiv (fun j ↦ by simp [e.map_adj_iff]) fun _ _ ↦ rfl
-      have hpos (v : V) : ((t.marks (e v)).toNat : ℤ) = t.marks (e v) :=
-        Int.toNat_of_nonneg (AffineDynkinType.marks_pos _).le
-      exact (Nat.cast_inj (R := ℤ)).1 (by push_cast [hpos]; exact hsum)
+    · exact (e.sum_neighborFinset_comp i fun j ↦ (t.marks j).toNat).trans
+        (AffineDynkinType.sum_toNat_marks_neighborFinset_eq_two_mul ht hg (e i))
 
 variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [StarRing R]
   [TrivialStar R]

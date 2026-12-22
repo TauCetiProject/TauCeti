@@ -16,6 +16,7 @@ public import TauCeti.Analysis.Calculus.Morse.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -48,13 +49,18 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.hessianOperator_eq_continuousLinearMapOfBilin`: its Riesz formula.
 * `OrthonormalBasis.toMatrix_hessianOperator_apply` and `OrthonormalBasis.det_hessianOperator`:
   its entries and its determinant in an orthonormal basis.
+* `OrthonormalBasis.isSymm_toMatrix_hessianOperator`: for a `C²` function its matrix in an
+  orthonormal basis is symmetric.
 * `TauCeti.hessianOperator_single_apply`: for a `C²` function on `ℝⁿ`, its entries in the
   standard basis are the second partial derivatives.
 * `ContDiffAt.contDiffAt_hessianOperator`: pointwise regularity of the Hessian field.
+* `ContDiffAt.exists_norm_hessianOperator_sub_le_of_norm_sub_le`: for `f` of class `C³` at `x`, a
+  bound on the distance from a curve to `x` gives one, with a larger constant, on the Hessian.
 * `ContDiffAt.fderiv_hessianOperator_apply`: its directional derivative is the Hessian of the
   directional derivative of the function.
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
+* `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
@@ -77,6 +83,8 @@ results that identify the operator as the derivative of the gradient and prove s
   `TauCeti.IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_fderiv_sq` near a nondegenerate
   critical point, which hold on any normed space and are proved in
   `TauCeti.Analysis.Calculus.Morse.Basic`.
+* `TauCeti.exists_mul_abs_sub_le_norm_gradient_sq_neg`: Łojasiewicz's gradient inequality for
+  `f` at a point gives the same inequality for `-f`.
 * `TauCeti.isNondegenerateCriticalPoint_iff_neg_gradient_linearization`: nondegenerate critical
   points are exactly the equilibria with invertible negative-gradient linearization, under `C²`
   regularity.
@@ -171,6 +179,16 @@ theorem hessianOperator_congr_of_eventuallyEq (hfg : f =ᶠ[𝓝 x] g) :
   rw [hessianOperator_eq_continuousLinearMapOfBilin, hessianOperator_eq_continuousLinearMapOfBilin,
     hfg.fderiv.fderiv_eq]
 
+/-- The Hessian operator of `-f` is the negative of the Hessian operator of `f`, with no regularity
+assumption: both sides use Mathlib's totalized derivatives. -/
+@[simp]
+theorem hessianOperator_neg (f : E → ℝ) (x : E) :
+    hessianOperator (-f) x = -hessianOperator f x := by
+  have h : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [h, fderiv_neg]
+
 end TauCeti
 
 namespace ContDiffAt
@@ -186,6 +204,22 @@ theorem contDiffAt_hessianOperator {m n : WithTop ℕ∞} (hf : ContDiffAt ℝ n
   rw [← funext (fderiv_gradient f)]
   exact (hf.gradient_right (m := m + 1) (by rwa [add_assoc, one_add_one_eq_two])).fderiv_right
     le_rfl
+
+/-- **A bound on the distance to `x` gives one on the Hessian.** For `f` of class `C³` at `x`, the
+Hessian operator is Lipschitz near `x`, so a bound `‖γ t - x‖ ≤ C * e t` along a curve converging
+to `x` carries over, with a larger constant, to `Hess f (γ t) - Hess f (x)`. -/
+theorem exists_norm_hessianOperator_sub_le_of_norm_sub_le {γ : ℝ → E} {l : Filter ℝ} {C : ℝ}
+    {e : ℝ → ℝ} (hf : ContDiffAt ℝ 3 f x) (hconv : Tendsto γ l (𝓝 x))
+    (h : ∀ᶠ t in l, ‖γ t - x‖ ≤ C * e t) :
+    ∃ K > 0, ∀ᶠ t in l, ‖hessianOperator f (γ t) - hessianOperator f x‖ ≤ K * (C * e t) := by
+  obtain ⟨K, U, hU, hK⟩ :=
+    (hf.contDiffAt_hessianOperator (m := 1) (by norm_num)).exists_lipschitzOnWith
+  refine ⟨K + 1, by positivity, ?_⟩
+  filter_upwards [h, hconv.eventually hU] with t ht htU
+  refine (hK.norm_sub_le_of_le htU (mem_of_mem_nhds hU) ht).trans ?_
+  gcongr
+  · exact (norm_nonneg _).trans ht
+  · linarith
 
 /-- For a `C³` function, differentiating the Hessian operator field in direction `v` gives the
 Hessian operator of the directional derivative in direction `v`.
@@ -228,6 +262,14 @@ theorem isSelfAdjoint_hessianOperator (hf : ContDiffAt ℝ 2 f x) :
     _ = ⟪(hessianOperator f x : E → E) w, v⟫_ℝ :=
       (inner_hessianOperator_left f x w v).symm
     _ = ⟪v, (hessianOperator f x : E → E) w⟫_ℝ := real_inner_comm _ _
+
+/-- In an orthonormal basis, the matrix of the Hessian operator of a function `C²` at `x` is
+symmetric, since the Hessian operator is self-adjoint. -/
+theorem _root_.OrthonormalBasis.isSymm_toMatrix_hessianOperator {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ E) (hf : ContDiffAt ℝ 2 f x) :
+    (LinearMap.toMatrix b.toBasis b.toBasis (hessianOperator f x).toLinearMap).IsSymm :=
+  Matrix.isHermitian_iff_isSymm.1
+    ((LinearMap.isHermitian_toMatrix_iff b).2 hf.isSelfAdjoint_hessianOperator.isSymmetric)
 
 /-- The gradient is differentiable at a twice continuously differentiable point, with derivative
 the Hessian operator. -/
@@ -441,6 +483,14 @@ theorem IsNondegenerateCriticalPoint.exists_mul_abs_sub_le_norm_gradient_sq
     (h : IsNondegenerateCriticalPoint f x) :
     ∃ lam > 0, ∀ᶠ y in 𝓝 x, lam * |f y - f x| ≤ ‖∇ f y‖ ^ 2 := by
   simpa only [norm_gradient_eq_norm_fderiv] using h.exists_mul_abs_sub_le_norm_fderiv_sq
+
+/-- Łojasiewicz's gradient inequality at `p` for `f` is the same inequality for `-f`, with the same
+constant. This is what reversing time along a negative gradient trajectory needs. -/
+theorem exists_mul_abs_sub_le_norm_gradient_sq_neg {p : E}
+    (h : ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |f y - f p| ≤ ‖∇ f y‖ ^ 2) :
+    ∃ lam > 0, ∀ᶠ y in 𝓝 p, lam * |(-f) y - (-f) p| ≤ ‖∇ (-f) y‖ ^ 2 := by
+  obtain ⟨lam, hlam, h⟩ := h
+  exact ⟨lam, hlam, h.mono fun y hy ↦ by simpa [neg_add_eq_sub, abs_sub_comm] using hy⟩
 
 /-- On a real Hilbert space, nondegeneracy can be read entirely from the gradient and its Hessian
 operator. -/

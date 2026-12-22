@@ -35,6 +35,7 @@ derivative are only real-linear.
 * `quadraticEnd_apply_self`: `Q₀(ψ) ψ = (‖ψ‖² / 2) ψ`.
 * `quadraticEnd_smul`, `quadraticEnd_smul_of_norm_eq_one`: `Q₀(c ψ) = |c|² Q₀(ψ)`; in particular
   `Q₀` is invariant under unit phases.
+* `quadraticEnd_linearIsometryEquiv_apply`: `Q₀(U ψ) = U Q₀(ψ) U⁻¹` for a unitary isomorphism `U`.
 * `quadraticEnd_add`: `Q₀(ψ + φ) = Q₀(ψ) + Q₀(φ) + B(ψ, φ)`.
 * `trace_quadraticEndPolar`, `isSelfAdjoint_quadraticEndPolar`: like `Q₀(ψ)`, every `B(ψ, φ)` is
   trace free in complex dimension two and self-adjoint.
@@ -46,6 +47,7 @@ derivative are only real-linear.
   `DQ₀|_ψ (φ) = φψ* + ψφ* - Re⟪ψ, φ⟫ Id`.
 * `quadraticEndPolar_smul_self`: `B(ψ, c ψ) = 2 Re(c) Q₀(ψ)`, so the derivative kills the
   infinitesimal gauge directions `ξ ψ` with `ξ` imaginary.
+* `quadraticEndPolar_I_smul_left`: `B(i ψ, φ) = -B(ψ, i φ)`.
 
 ## References
 
@@ -112,6 +114,14 @@ theorem quadraticEnd_smul_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (ψ : E) :
 @[simp]
 theorem quadraticEnd_neg (ψ : E) : quadraticEnd (-ψ) = quadraticEnd ψ := by
   simpa using quadraticEnd_smul_of_norm_eq_one (u := -1) (by simp) ψ
+
+/-- **`Q₀` is natural under unitary isomorphisms**: `Q₀(U ψ) = U Q₀(ψ) U⁻¹`. This is what lets
+`Q₀` be computed in any unitary frame of a Hermitian vector bundle. -/
+theorem quadraticEnd_linearIsometryEquiv_apply {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace ℂ E'] (U : E ≃ₗᵢ[ℂ] E') (ψ : E) :
+    quadraticEnd (U ψ) = U.toContinuousLinearEquiv.conjContinuousAlgEquiv (quadraticEnd ψ) := by
+  ext φ
+  simp [LinearIsometryEquiv.inner_map_eq_flip]
 
 /-- In complex dimension two, `Q₀(ψ)` is trace free. -/
 theorem trace_quadraticEnd [FiniteDimensional ℂ E] (h₂ : Module.finrank ℂ E = 2) (ψ : E) :
@@ -215,6 +225,15 @@ theorem quadraticEndPolar_self (ψ : E) : quadraticEndPolar ψ ψ = 2 • quadra
 @[simp]
 theorem quadraticEndPolar_I_smul_self (ψ : E) : quadraticEndPolar ψ (Complex.I • ψ) = 0 := by
   simp [quadraticEndPolar_smul_self]
+
+/-- `B(i ψ, φ) = -B(ψ, i φ)`: multiplication by `i` is skew for the polarization of `Q₀`. -/
+theorem quadraticEndPolar_I_smul_left (ψ φ : E) :
+    quadraticEndPolar (Complex.I • ψ) φ = -quadraticEndPolar ψ (Complex.I • φ) := by
+  ext v
+  simp only [quadraticEndPolar_apply_apply, inner_smul_left, inner_smul_right, Complex.conj_I,
+    neg_apply, Complex.mul_re, Complex.neg_re, Complex.neg_im, Complex.I_re, Complex.I_im,
+    smul_smul]
+  module
 
 /-- Real polarization of `Q₀`: `Q₀(ψ + φ) = Q₀(ψ) + Q₀(φ) + B(ψ, φ)`. -/
 theorem quadraticEnd_add (ψ φ : E) :

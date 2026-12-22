@@ -370,9 +370,9 @@ instance instT2SpaceClassifyingSpace : T2Space (classifyingSpace G) :=
 /-- The action on the cells of the countable join by which the orbit-space construction indexes
 the cells of the classifying space is the translation of simplices. -/
 private theorem cellMulAction_smul_eq (g : G) (i : cell (univ : Set (universalGSpace G)) n) :
-    (letI := cellMulAction (G := G) exists_smul_openCell_eq n; g • i) = g • i :=
+    (letI := cellMulAction (G := G) (exists_smul_openCell_eq · n); g • i) = g • i :=
   openCell_congr n <|
-    (smul_openCell (G := G) exists_smul_openCell_eq g i).symm.trans
+    (smul_openCell (G := G) (exists_smul_openCell_eq · n) g i).symm.trans
       (smul_openCell_universalGSpace g i)
 
 variable (G) in
@@ -382,7 +382,7 @@ variable (G) in
 def classifyingSpaceCellEquiv (n : ℕ) :
     cell (univ : Set (classifyingSpace G)) n ≃
       MulAction.orbitRel.Quotient G ((indexedJoin fun _ : ℕ => G).RealizationCell n) :=
-  letI := cellMulAction (G := G) exists_smul_openCell_eq n
+  letI := cellMulAction (G := G) (exists_smul_openCell_eq · n)
   ((isQuotientCoveringMap_classifyingSpaceProj G).cellQuotientEquiv
       exists_smul_openCell_eq (fun _ _ _ => eq_one_of_smul_openCell_universalGSpace_eq) n).trans <|
     MulAction.orbitRelQuotientCongr (MulEquiv.refl G) (realizationCellEquiv _ n) fun g i => by
@@ -397,7 +397,7 @@ theorem map_classifyingSpaceCellEquiv_symm_mk
     (c : (indexedJoin fun _ : ℕ => G).RealizationCell n) (x : Fin n → ℝ) :
     map n ((classifyingSpaceCellEquiv G n).symm (Quotient.mk'' c)) x =
       classifyingSpaceProj G (c.characteristicMap x) := by
-  let := cellMulAction (G := G) exists_smul_openCell_eq n
+  let := cellMulAction (G := G) (exists_smul_openCell_eq · n)
   set i := (realizationCellEquiv _ n).symm c
   have hp := isQuotientCoveringMap_classifyingSpaceProj G
   have hc : (classifyingSpaceCellEquiv G n).symm (Quotient.mk'' c) =
@@ -440,6 +440,16 @@ theorem cellFrontier_classifyingSpaceCellEquiv_symm_mk
       classifyingSpaceProj G '' {x : universalGSpace G | x.val.support ⊂ c.val.val} := by
   rw [← c.image_characteristicMap_sphere, image_image]
   exact image_congr fun x _ => map_classifyingSpaceCellEquiv_symm_mk c x
+
+variable (G) in
+/-- The base point of the classifying space is a `0`-cell, the orbit of the vertex over index zero
+labelled by the unit. -/
+theorem classifyingSpaceBasepoint_mem_skeletonLT_one :
+    classifyingSpaceBasepoint G ∈ skeletonLT (univ : Set (classifyingSpace G)) 1 := by
+  refine openCell_subset_skeletonLT 0 ((classifyingSpaceCellEquiv G 0).symm
+    (Quotient.mk'' (RealizationCell.vertex _ ⟨0, 1⟩))) ?_
+  rw [openCell_classifyingSpaceCellEquiv_symm_mk]
+  exact ⟨universalGSpaceBasepoint G, by simp, classifyingSpaceProj_universalGSpaceBasepoint G⟩
 
 end ClassifyingSpace
 

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # An `L²` bound for planar functions from the gradient and a linear-growth modular
@@ -91,10 +92,8 @@ private theorem modularRoot_sq (t : ℝ) : modularRoot t ^ 2 = √(1 + t ^ 2) - 
   nlinarith
 
 private theorem contDiff_modularRoot : ContDiff ℝ ⊤ modularRoot := by
-  have h1 : ContDiff ℝ ⊤ fun t : ℝ ↦ √(1 + t ^ 2) :=
-    (contDiff_const.add (contDiff_id.pow 2)).sqrt fun t ↦ by positivity
   have h2 : ContDiff ℝ ⊤ fun t : ℝ ↦ √(1 + √(1 + t ^ 2)) :=
-    (contDiff_const.add h1).sqrt fun t ↦ by positivity
+    (contDiff_const.add Real.contDiff_sqrt_one_add_sq).sqrt fun t ↦ by positivity
   exact contDiff_id.div h2 fun t ↦ by positivity
 
 /-- The derivative of `r³` is `(3/2) r(t) t / √(1 + t²)`; its absolute value is at most
@@ -103,17 +102,13 @@ private theorem hasDerivAt_modularRoot_pow_three (t : ℝ) :
     HasDerivAt (fun t ↦ modularRoot t ^ 3) (3 / 2 * modularRoot t * (t / √(1 + t ^ 2))) t := by
   have hd : HasDerivAt modularRoot (deriv modularRoot t) t :=
     ((contDiff_modularRoot.differentiable (by simp)) t).hasDerivAt
-  have hpos : 0 < 1 + t ^ 2 := by positivity
   -- `2 r r' = t / √(1 + t²)` is the derivative of `r² = √(1 + t²) - 1`.
   have hsq : HasDerivAt (fun t ↦ modularRoot t ^ 2) (2 * modularRoot t * deriv modularRoot t) t :=
     by simpa using hd.fun_pow 2
   have hg : HasDerivAt (fun t ↦ modularRoot t ^ 2) (t / √(1 + t ^ 2)) t := by
-    have h1 : HasDerivAt (fun t ↦ 1 + t ^ 2) (2 * t) t := by
-      simpa using (hasDerivAt_pow 2 t).const_add 1
-    have h2 := (h1.sqrt hpos.ne').sub_const 1
     rw [show (fun t ↦ modularRoot t ^ 2) = fun t ↦ √(1 + t ^ 2) - 1 from funext modularRoot_sq]
-    convert h2 using 1
-    field_simp
+    simpa only [add_comm (_ ^ 2) (1 : ℝ)] using
+      ((Real.hasDerivAt_sqrt_sq_add (p := 1) t (by positivity)).sub_const 1)
   have heq := hsq.unique hg
   convert hd.fun_pow 3 using 1
   simp only [Nat.cast_ofNat]
@@ -365,19 +360,14 @@ theorem W1p.exists_norm_value_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2) :
   refine (W1p.denseRange_ofTestFunctionₗ_top (mu := μ) (p := 2) ENNReal.ofNat_ne_top).induction_on
     u ?_ ?_
   · -- Both sides are continuous on `W^{1,2}`, so the inequality persists in the limit.
-    have hval : Continuous fun u : W1p μ ⊤ 2 ↦ W1p.value u := by
-      have h := (W1p.valueL (mu := μ) (Omega := ⊤) (p := 2)).continuous
-      rwa [show ⇑(W1p.valueL (mu := μ) (Omega := ⊤) (p := 2)) = W1p.value from
-        funext W1p.valueL_apply] at h
+    have hval : Continuous fun u : W1p μ ⊤ 2 ↦ W1p.value u :=
+      (W1p.value (mu := μ) (Omega := ⊤) (p := 2)).continuous
     have hcont : Continuous fun u : W1p μ ⊤ 2 ↦
         ∫ x in sᶜ, (√(1 + W1p.value u x ^ 2) - 1) ∂μ := by
       have h := (continuous_setIntegral_sqrt_one_add_sq_sub_one (ν := μ.restrict
         ((⊤ : TopologicalSpace.Opens E) : Set E)) sᶜ).comp hval
       simp only [Function.comp_def, TopologicalSpace.Opens.coe_top, Measure.restrict_univ] at h
       exact h
-    have hg : Continuous fun u : W1p μ ⊤ 2 ↦ ‖W1p.gradient u‖ := by
-      simpa only [W1p.gradientL_apply] using
-        (W1p.gradientL (mu := μ) (Omega := ⊤) (p := 2)).continuous.norm
     exact isClosed_le (hval.norm.pow 2) (by fun_prop)
   · intro φ
     set U := W1p.ofTestFunctionₗ μ ⊤ 2 φ
@@ -406,9 +396,9 @@ theorem W1p.exists_norm_value_sq_le_of_mul_norm_gradient_le (hE : finrank ℝ E 
   have hc0 : 0 < c := by linarith
   have h := hpl (c • u) s hs hμs
   have hn : ‖W1p.value (c • u)‖ = c * ‖W1p.value u‖ := by
-    rw [W1p.value_smul, norm_smul, Real.norm_of_nonneg hc0.le]
+    rw [map_smul, norm_smul, Real.norm_of_nonneg hc0.le]
   have hg : ‖W1p.gradient (c • u)‖ = c * ‖W1p.gradient u‖ := by
-    rw [W1p.gradient_smul, norm_smul, Real.norm_of_nonneg hc0.le]
+    rw [map_smul, norm_smul, Real.norm_of_nonneg hc0.le]
   rw [hn, hg] at h
   set I := ∫ x in sᶜ, W1p.value u x ^ 2 ∂μ
   set S := μ.real s

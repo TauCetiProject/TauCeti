@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.GenericCorestriction
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Theorem
+public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialCorestrictionTrans
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.TrivialRestrictionTrans
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Corestriction
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
@@ -38,6 +39,8 @@ law and projection formula apply to the existing finite-layer maps.
 * `TauCeti.ClassFieldTheory.LayerRestriction.cupClass_cor`,
   `TauCeti.ClassFieldTheory.ClassFormation.tateIso_cor`: compatibility with corestriction.
 * `TauCeti.ClassFieldTheory.ClassFormation.tateIso_res_trans`: compatibility with restriction
+  along a tower of ground fields.
+* `TauCeti.ClassFieldTheory.ClassFormation.tateIso_cor_trans`: compatibility with corestriction
   along a tower of ground fields.
 
 ## References
@@ -74,7 +77,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
           ((T.tateRangeIso F 2).hom ((small.tateHIsoH F 2).inv u))) := by
   have hφ := T.isIntertwiningMap_repIso_range F
   have h₀ := T.isIntertwiningMap_trivial_range
-  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map (h₀.tensor hφ) hφ
+  have hl := TauCeti.TateCohomology.tateCohomologyFunctor_map_comp_map_toRes (h₀.tensor hφ) hφ
     (λ_ (small.rep F)).hom (Rep.resMap T.galHom.range.subtype (λ_ (big.rep F)).hom)
     (TensorProduct.ext' fun n c ↦ by
       -- Restriction preserves tensor carriers, but the two representations are not syntactically
@@ -86,7 +89,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
       simp) (r + 2)
   rw [cupClass_apply, tateRangeIso_hom, ← ModuleCat.comp_apply, hl, ModuleCat.comp_apply,
     trivialTateRangeIso_hom, tateRangeIso_hom]
-  exact congrArg _ (TauCeti.TateCohomology.map_cup h₀ hφ r 2 (r + 2) rfl x _)
+  exact congrArg _ (TauCeti.TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) rfl x _)
 
 -- Degree-two Tate restriction is ordinary restriction, read through `tateHIsoH`.
 private theorem tateRes_tateHIsoH_inv (T : LayerRestriction small big) (F : Formation G)
@@ -167,6 +170,16 @@ theorem tateIso_cor (cf : ClassFormation F) (T : LayerRestriction small big) (r 
   rw [tateIso_apply, tateIso_apply, cupFundamentalClass_apply, cupFundamentalClass_apply,
     ← cf.fundamentalClass_restrict T, LayerRestriction.cupClass_cor]
 
+/-- The Tate isomorphism of a class formation commutes with the two successive corestrictions
+along a tower, from integral Tate cohomology in degree `r` to coefficient Tate cohomology in
+degree `r + 2`. -/
+theorem tateIso_cor_trans (cf : ClassFormation F) {a b c : NormalLayer G}
+    (T : LayerRestriction a b) (T' : LayerRestriction b c) (r : ℤ)
+    (x : a.TrivialTateH r) :
+    T'.tateCor F (r + 2) (T.tateCor F (r + 2) (cf.tateIso a r x)) =
+      cf.tateIso c r (T'.trivialTateCor r (T.trivialTateCor r x)) := by
+  simpa only [T.tateCor_trans T' F (r + 2), T.trivialTateCor_trans T' r,
+    ModuleCat.comp_apply] using cf.tateIso_cor (T.trans T') r x
 end ClassFormation
 
 end TauCeti.ClassFieldTheory

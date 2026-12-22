@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
+public import Mathlib.Data.Fintype.Defs
+import Mathlib.Data.Finset.BooleanAlgebra
 
 /-!
 # Images of filtered finsets
@@ -18,6 +21,11 @@ public import Mathlib.Data.Finset.Image
   set `t` mapping onto `u ∩ v`, map onto `u` when `u ⊆ f(s) ∪ v`.
 * `Finset.mem_map_subtype`: an element lies in the image of a finset of a subtype under the
   subtype embedding exactly when it satisfies the predicate and lies in the finset.
+* `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
+  surjective.
+* `Finset.subset_union_image_of_forall_mem_or_mem`,
+  `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
+  `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
 -/
 
 public section
@@ -25,6 +33,15 @@ public section
 namespace Finset
 
 variable {α β : Type*} [DecidableEq β]
+
+/-- Updating an injective enumeration at one index replaces its old value in the image. -/
+theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α) (b : β)
+    (hf : Function.Injective f) :
+    univ.image (Function.update f i b) = insert b ((univ.image f).erase (f i)) := by
+  have hrest : (univ.erase i).image (Function.update f i b) = (univ.erase i).image f :=
+    image_congr fun _ hj ↦ Function.update_of_ne (mem_erase.mp hj).1 ..
+  conv_lhs => rw [← insert_erase (mem_univ i)]
+  rw [image_insert, Function.update_self, hrest, image_erase hf]
 
 /-- The image under `f` of the elements of `s` that `f` maps into `t` lies in `t`. -/
 theorem image_filter_mem_subset (f : α → β) (s : Finset α) (t : Finset β) :
@@ -58,5 +75,28 @@ theorem mem_map_subtype {p : α → Prop} {s : Finset {a // p a}} {a : α} :
     exact ⟨hb, hs⟩
   · rintro ⟨h, hs⟩
     exact mem_map_of_mem _ hs
+
+/-- The image of `Finset.univ` under `f` is `Finset.univ` exactly when `f` is surjective. -/
+@[simp]
+theorem image_univ_eq_univ_iff [Fintype α] [Fintype β] {f : α → β} :
+    univ.image f = univ ↔ Function.Surjective f :=
+  ⟨fun h y ↦ by simpa using (Finset.ext_iff.1 h y).2 (mem_univ y), image_univ_of_surjective⟩
+
+/-- If `c` is an involution and every element `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s` lies
+in `t ∪ t.image c`. -/
+theorem subset_union_image_of_forall_mem_or_mem {c : β → β} (hc : Function.Involutive c)
+    {s t : Finset β} (h : ∀ w ∈ s, w ∈ t ∨ c w ∈ t) : s ⊆ t ∪ t.image c := fun w hw ↦
+  (h w hw).elim (mem_union_left _) fun hcw ↦ mem_union_right _ (mem_image.2 ⟨_, hcw, hc w⟩)
+
+omit [DecidableEq β] in
+/-- If `c` is an involution and every element `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s` has
+at most twice as many elements as `t`. -/
+theorem card_le_two_mul_card_of_forall_mem_or_mem {c : β → β} (hc : Function.Involutive c)
+    {s t : Finset β} (h : ∀ w ∈ s, w ∈ t ∨ c w ∈ t) : #s ≤ 2 * #t := by
+  classical
+  calc #s ≤ #(t ∪ t.image c) := card_le_card (subset_union_image_of_forall_mem_or_mem hc h)
+    _ ≤ #t + #(t.image c) := card_union_le _ _
+    _ ≤ #t + #t := Nat.add_le_add_left card_image_le _
+    _ = 2 * #t := by omega
 
 end Finset

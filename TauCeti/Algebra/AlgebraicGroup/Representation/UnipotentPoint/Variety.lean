@@ -45,6 +45,11 @@ of the unipotent variety and the morphisms between unipotent varieties on coordi
   unipotent points valued in any algebraically closed extension.
 * `TauCeti.HopfAlgebra.unipotentVarietyIdeal_le_ker_iff`: its points with values in a field
   are the unipotent points.
+* `TauCeti.HopfAlgebra.unipotenceIdeal_le_unipotentVarietyIdeal`: it contains the unipotence ideal
+  of every finite-dimensional representation.
+* `TauCeti.HopfAlgebra.endOfPoint_sub_one_pow_finrank_eq_zero_of_unipotentVarietyIdeal_le_ker`: its
+  points with values in any commutative algebra satisfy `(ρ(g) - 1) ^ dim M = 0` in every
+  finite-dimensional representation `ρ` on `M`.
 * `TauCeti.HopfAlgebra.comap_antipodeAlgHom_unipotentVarietyIdeal`: stability under inversion.
 * `TauCeti.HopfAlgebra.unipotentVarietyIdeal_le_comap`: functoriality along homomorphisms of
   affine groups.
@@ -75,7 +80,7 @@ finite-type `H` it is the radical of the unipotence ideal of any faithful repres
 any algebraically closed extension (`mem_unipotentVarietyIdeal_iff_of_isAlgClosed`). -/
 def unipotentVarietyIdeal : Ideal H :=
   ⨅ g : {g : WithConv (H →ₐ[k] AlgebraicClosure k) // IsUnipotentPoint g},
-    RingHom.ker (g : WithConv (H →ₐ[k] AlgebraicClosure k)).ofConv
+    RingHom.ker ((g : WithConv (H →ₐ[k] AlgebraicClosure k)).ofConv : H →+* AlgebraicClosure k)
 
 variable {k H}
 
@@ -104,7 +109,7 @@ instance : IsReduced (H ⧸ unipotentVarietyIdeal k H) :=
 /-- The unipotent variety contains the identity: its ideal is contained in the kernel of the
 counit. -/
 theorem unipotentVarietyIdeal_le_ker_counitAlgHom :
-    unipotentVarietyIdeal k H ≤ RingHom.ker (Bialgebra.counitAlgHom k H) := by
+    unipotentVarietyIdeal k H ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) := by
   intro x hx
   have h := (mem_unipotentVarietyIdeal_iff x).mp hx 1 isUnipotentPoint_one
   rw [AlgHom.convOne_apply] at h
@@ -130,7 +135,7 @@ theorem antipode_mem_unipotentVarietyIdeal_iff (x : H) :
 the inversion of the unipotent variety on its coordinate ring. -/
 @[simp]
 theorem comap_antipodeAlgHom_unipotentVarietyIdeal :
-    (unipotentVarietyIdeal k H).comap (_root_.HopfAlgebra.antipodeAlgHom k H) =
+    (unipotentVarietyIdeal k H).comap (_root_.HopfAlgebra.antipodeAlgHom k H : H →+* H) =
       unipotentVarietyIdeal k H := by
   ext x
   simp
@@ -141,26 +146,46 @@ variety of `Spec H'` into that of `Spec H`: on coordinate rings, `f` pulls the i
 unipotent variety of `Spec H'` back to an ideal containing that of `Spec H`. -/
 theorem unipotentVarietyIdeal_le_comap {H' : Type w} [CommRing H'] [_root_.HopfAlgebra k H']
     (f : H →ₐc[k] H') :
-    unipotentVarietyIdeal k H ≤ (unipotentVarietyIdeal k H').comap (f : H →ₐ[k] H') := by
+    unipotentVarietyIdeal k H ≤
+      (unipotentVarietyIdeal k H').comap ((f : H →ₐ[k] H') : H →+* H') := by
   intro x hx
-  rw [Ideal.mem_comap, mem_unipotentVarietyIdeal_iff]
+  rw [Ideal.mem_comap, RingHom.coe_coe, mem_unipotentVarietyIdeal_iff]
   intro g hg
   have h := (mem_unipotentVarietyIdeal_iff x).mp hx _ (hg.mapDomain f)
   rwa [BialgHom.mapDomain_apply, WithConv.ofConv_toConv, AlgHom.comp_apply] at h
 
 /-- An isomorphism of affine groups identifies their unipotent varieties. -/
-@[simp]
 theorem comap_unipotentVarietyIdeal_bialgEquiv {H' : Type w} [CommRing H']
     [_root_.HopfAlgebra k H'] (e : H ≃ₐc[k] H') :
-    (unipotentVarietyIdeal k H').comap (e : H →ₐ[k] H') = unipotentVarietyIdeal k H := by
-  refine le_antisymm (fun x hx ↦ ?_) (unipotentVarietyIdeal_le_comap (e : H →ₐc[k] H'))
-  rw [Ideal.mem_comap, mem_unipotentVarietyIdeal_iff] at hx
+    (unipotentVarietyIdeal k H').comap ((e : H →ₐ[k] H') : H →+* H') =
+      unipotentVarietyIdeal k H := by
+  refine le_antisymm (fun x hx ↦ ?_) (unipotentVarietyIdeal_le_comap e.toBialgHom)
+  rw [Ideal.mem_comap, RingHom.coe_coe, mem_unipotentVarietyIdeal_iff] at hx
   rw [mem_unipotentVarietyIdeal_iff]
   intro g hg
   obtain ⟨g', rfl⟩ := (BialgEquiv.mapDomainMulEquiv (A := AlgebraicClosure k) e).surjective g
   rw [BialgEquiv.mapDomainMulEquiv_apply] at hg ⊢
   rw [BialgHom.mapDomain_apply_apply]
   exact hx g' ((isUnipotentPoint_mapDomain_iff e g').mp hg)
+
+/-- The unipotence ideal of every finite-dimensional representation is contained in the ideal of
+the unipotent variety: unipotent points act unipotently on every representation. Unlike
+`radical_unipotenceIdeal_eq_unipotentVarietyIdeal`, the representation need not be faithful. -/
+theorem unipotenceIdeal_le_unipotentVarietyIdeal (M : FGComoduleCat.{u, v, u} k H) :
+    Comodule.unipotenceIdeal k H M ≤ unipotentVarietyIdeal k H := fun x hx ↦
+  (mem_unipotentVarietyIdeal_iff x).mpr fun g hg ↦
+    (Comodule.unipotenceIdeal_le_ker_iff_isUnipotent g).mpr ((isUnipotentPoint_def g).mp hg M) hx
+
+/-- **Points of the unipotent variety act unipotently, with a uniform bound.** Let `g` be a point
+of the unipotent variety with values in any commutative `k`-algebra `B`, possibly nonreduced: an
+algebra homomorphism `H → B` killing its ideal. Then `(ρ(g) - 1) ^ dim M = 0` for every
+finite-dimensional representation `ρ` on `M`. -/
+theorem endOfPoint_sub_one_pow_finrank_eq_zero_of_unipotentVarietyIdeal_le_ker
+    (M : FGComoduleCat.{u, v, u} k H) {B : Type w} [CommRing B] [Algebra k B] (g : H →ₐ[k] B)
+    (hg : unipotentVarietyIdeal k H ≤ RingHom.ker (g : H →+* B)) :
+    (Comodule.endOfPoint M g - 1) ^ Module.finrank k M = 0 :=
+  g.endOfPoint_sub_one_pow_finrank_eq_zero_of_unipotenceIdeal_le_ker
+    ((unipotenceIdeal_le_unipotentVarietyIdeal M).trans hg)
 
 end Field
 
@@ -192,7 +217,7 @@ theorem mem_unipotentVarietyIdeal_iff_of_isAlgClosed (K : Type u) [Field K] [Alg
 points. -/
 theorem unipotentVarietyIdeal_le_ker_iff {K : Type u} [Field K] [Algebra k K]
     (g : WithConv (H →ₐ[k] K)) :
-    unipotentVarietyIdeal k H ≤ RingHom.ker g.ofConv ↔ IsUnipotentPoint g := by
+    unipotentVarietyIdeal k H ≤ RingHom.ker (g.ofConv : H →+* K) ↔ IsUnipotentPoint g := by
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   rw [← radical_unipotenceIdeal_eq_unipotentVarietyIdeal M hM,
     Comodule.radical_unipotenceIdeal_le_ker_iff_isUnipotentPoint M hM]

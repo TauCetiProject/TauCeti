@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.DedekindSum
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Sqrt
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.Modular.Reduction
 
 /-!
 # The transformation of the Dedekind eta function under `SL(2, ℤ)`
@@ -34,12 +36,10 @@ quotient is continuous on the connected upper half-plane, because `c τ + d` is 
 For `γ = (a b; c d)` with `d > 0`, right multiplication by `S` multiplies the
 eta multiplier by `exp(-π i / 4)`. At `τ = i`, the new automorphy factor `-c + d i`
 lies in the upper half-plane, controlling the principal square root. Together with the
-translation laws, this is the inversion step in the Euclidean calculation of the multiplier, and
-also shows that negating `γ` multiplies `ε(γ)` by `i` when `c > 0` and by `-i` when `c < 0`.
-When `c > 0` and `d < 0`, right multiplication by `S` multiplies `ε` by `-exp(-π i / 4)`.
-When `c = 0` (`γ = ±T^{±b}`), `ε(γ)` is `e^{π i b / 12}` for `d > 0` and `-i e^{-π i b / 12}`
-for `d < 0`; when `c = 1`, `ε(γ) = exp(π i ((a + d) / 12 - 1/4))`; and when `c ≠ 0`, `c i + d`
-avoids the branch cut of the principal square root so `ε(γ⁻¹) = ε(γ)⁻¹`.
+translation laws, this is the inversion step in the Euclidean calculation of the multiplier. When
+`c > 0` and `d < 0`, right multiplication by `S` multiplies `ε` by `-exp(-π i / 4)`. The file also
+evaluates `ε(γ)` on upper-triangular matrices (`c = 0`) and at `c = 1`, and records its
+transformation under `γ ↦ -γ` and `γ ↦ γ⁻¹` across all of `SL(2, ℤ)`.
 
 For `c > 0` the multiplier is `ε(γ) = exp(π i ((a + d) / (12 c) - s(d, c) - 1/4))`, with the
 Dedekind sum `s(d, c)`. This is proved by strong induction on `c`, along the Euclidean
@@ -69,15 +69,12 @@ matched by the reciprocity law of Dedekind sums.
 * `TauCeti.ModularForm.etaMultiplier_mul_S`: `ε(γ S) = e^{-π i / 4} ε(γ)` when `d > 0`.
 * `TauCeti.ModularForm.etaMultiplier_mul_S_of_c_pos_of_d_neg`: `ε(γ S) = -e^{-π i / 4} ε(γ)` when
   `c > 0` and `d < 0`.
-* `TauCeti.ModularForm.etaMultiplier_neg_of_c_pos`,
-  `TauCeti.ModularForm.etaMultiplier_neg_of_c_neg`: `ε(-γ) = i ε(γ)` for `c > 0` and
-  `ε(-γ) = -i ε(γ)` for `c < 0`.
-* `TauCeti.ModularForm.etaMultiplier_of_c_eq_zero_of_d_pos`,
-  `TauCeti.ModularForm.etaMultiplier_of_c_eq_zero_of_d_neg`: explicit values when `c = 0`.
 * `TauCeti.ModularForm.etaMultiplier_of_c_eq_one`: the explicit multiplier when `c = 1`.
-* `TauCeti.ModularForm.etaMultiplier_inv_of_c_ne_zero`: `ε(γ⁻¹) = ε(γ)⁻¹` when `c ≠ 0`.
 * `TauCeti.ModularForm.etaMultiplier_of_c_pos`: the Dedekind-sum value of the multiplier when
   `c > 0`.
+* `TauCeti.ModularForm.etaMultiplier_neg`: behavior of `ε` under `γ ↦ -γ`.
+* `TauCeti.ModularForm.etaMultiplier_of_c_eq_zero`: explicit multiplier when `c = 0`.
+* `TauCeti.ModularForm.etaMultiplier_inv`: behavior of `ε` under matrix inversion.
 
 ## References
 
@@ -127,8 +124,7 @@ theorem eta_neg_one_div {τ : ℂ} (hτ : 0 < τ.im) :
 
 private theorem sqrt_denom_mul_eta_ne_zero (γ : SL(2, ℤ)) (τ : ℍ) :
     Complex.sqrt ((γ 1 0 : ℂ) * τ + γ 1 1) * η τ ≠ 0 :=
-  mul_ne_zero (Complex.sqrt_eq_zero_iff.not.2 (UpperHalfPlane.denom_ne_zero γ τ))
-    (_root_.ModularForm.eta_ne_zero τ.coe_im_pos)
+  mul_ne_zero (UpperHalfPlane.sqrt_denom_ne_zero γ τ) (_root_.ModularForm.eta_ne_zero τ.coe_im_pos)
 
 /-- `Δ(γ τ) = (c τ + d)¹² Δ(τ)` for `γ ∈ SL(2, ℤ)`, in terms of `η`. -/
 private theorem eta_smul_pow_twentyFour (γ : SL(2, ℤ)) (τ : ℍ) :
@@ -190,7 +186,7 @@ theorem eta_smul (γ : SL(2, ℤ)) (τ : ℍ) :
 theorem etaMultiplier_pow_twentyFour (γ : SL(2, ℤ)) : etaMultiplier γ ^ 24 = 1 :=
   etaQuotient_pow_twentyFour γ _
 
-/-- The eta multiplier never vanishes. -/
+/-- The eta multiplier never vanishes, as a 24th root of unity. -/
 @[simp]
 theorem etaMultiplier_ne_zero (γ : SL(2, ℤ)) : etaMultiplier γ ≠ 0 := by
   intro h
@@ -319,21 +315,27 @@ theorem etaMultiplier_of_c_eq_one (γ : SL(2, ℤ)) (hc : γ 1 0 = 1) :
 
 /-! ### The Dedekind-sum value of the eta multiplier -/
 
-/-- The Dedekind-sum formula for `ε(γ)` passes from `γ Tⁿ` to `γ`: both sides gain the factor
-`e^{π i n / 12}`, since `s(c n + d, c) = s(d, c)`. -/
-private theorem etaMultiplier_eq_of_mul_T_zpow (γ : SL(2, ℤ)) (n : ℤ) (hc : γ 1 0 ≠ 0)
-    (h : etaMultiplier (γ * T ^ n) = cexp (π * I * ((((γ * T ^ n) 0 0 : ℂ) + (γ * T ^ n) 1 1) /
-      (12 * (γ * T ^ n) 1 0) - dedekindSum ((γ * T ^ n) 1 1) ((γ * T ^ n) 1 0) - 1 / 4))) :
+/-- The Dedekind-sum formula for `ε(γ)` is preserved in both directions under `γ ↦ γ T`: both
+sides gain the factor `e^{π i / 12}`, since `s(c + d, c) = s(d, c)`. -/
+private theorem etaMultiplier_eq_iff_of_mul_T (γ : SL(2, ℤ)) (hc : γ 1 0 ≠ 0) :
+    etaMultiplier (γ * T) = cexp (π * I * ((((γ * T) 0 0 : ℂ) + (γ * T) 1 1) /
+      (12 * (γ * T) 1 0) - dedekindSum ((γ * T) 1 1) ((γ * T) 1 0) - 1 / 4)) ↔
     etaMultiplier γ = cexp (π * I * (((γ 0 0 : ℂ) + γ 1 1) / (12 * γ 1 0) -
       dedekindSum (γ 1 1) (γ 1 0) - 1 / 4)) := by
-  rw [etaMultiplier_mul_T_zpow, mul_T_zpow_apply_apply_zero, mul_T_zpow_apply_apply_zero,
-    mul_T_zpow_apply_apply_one, dedekindSum_self_mul_add] at h
-  rw [← mul_right_inj' (Complex.exp_ne_zero (π * I * n / 12)), h, ← Complex.exp_add]
-  congr 1
-  have hc'' : (γ 1 0 : ℂ) ≠ 0 := by exact_mod_cast hc
+  have h00 : (γ * T) 0 0 = γ 0 0 := by simpa using mul_T_zpow_apply_apply_zero γ 1 0
+  have h10 : (γ * T) 1 0 = γ 1 0 := by simpa using mul_T_zpow_apply_apply_zero γ 1 1
+  have h11 : (γ * T) 1 1 = γ 1 0 + γ 1 1 := by simpa using mul_T_zpow_apply_apply_one γ 1 1
+  rw [etaMultiplier_mul_T, h00, h10, h11, dedekindSum_self_add]
   push_cast
-  field_simp
-  ring
+  have hexp :
+      π * I * (((γ 0 0 : ℂ) + ((γ 1 0 : ℂ) + γ 1 1)) / (12 * γ 1 0) -
+        dedekindSum (γ 1 1) (γ 1 0) - 1 / 4) =
+      π * I / 12 + π * I * (((γ 0 0 : ℂ) + γ 1 1) / (12 * γ 1 0) -
+        dedekindSum (γ 1 1) (γ 1 0) - 1 / 4) := by
+    have hc'' : (γ 1 0 : ℂ) ≠ 0 := by exact_mod_cast hc
+    field_simp
+    ring
+  rw [hexp, Complex.exp_add, mul_right_inj' (Complex.exp_ne_zero _)]
 
 /-- The Dedekind-sum formula for `ε(γ)` passes from `γ S` to `γ` when `c, d > 0`: the inversion
 step contributes `e^{-π i / 4}`, and the change of the Dedekind sums from `s(-c, d)` to `s(d, c)`
@@ -373,84 +375,33 @@ principal root `√(c τ + d)` of `eta_smul`. -/
 theorem etaMultiplier_of_c_pos (γ : SL(2, ℤ)) (hc : 0 < γ 1 0) :
     etaMultiplier γ = cexp (π * I * (((γ 0 0 : ℂ) + γ 1 1) / (12 * γ 1 0) -
       dedekindSum (γ 1 1) (γ 1 0) - 1 / 4)) := by
-  -- Strong induction on `c`, along the Euclidean algorithm.
-  suffices H : ∀ c : ℕ, ∀ γ : SL(2, ℤ), γ 1 0 = c → 0 < c → etaMultiplier γ =
-      cexp (π * I * (((γ 0 0 : ℂ) + γ 1 1) / (12 * γ 1 0) - dedekindSum (γ 1 1) (γ 1 0) - 1 / 4))
-    from H (γ 1 0).toNat γ (by omega) (by omega)
-  intro c
-  induction c using Nat.strong_induction_on with
-  | _ c ih =>
-  intro γ hγc hc
-  obtain rfl | hc1 := eq_or_ne c 1
-  · rw [etaMultiplier_of_c_eq_one γ hγc, hγc]
+  refine Matrix.SpecialLinearGroup.induction_on_of_c_pos γ hc
+    (P := fun δ ↦ etaMultiplier δ = cexp (π * I * (((δ 0 0 : ℂ) + δ 1 1) / (12 * δ 1 0) -
+      dedekindSum (δ 1 1) (δ 1 0) - 1 / 4))) ?_ ?_ ?_
+  · intro δ h1
+    rw [etaMultiplier_of_c_eq_one δ h1, h1]
     simp
-  -- Reduce `d` modulo `c` by a translation `γ Tⁿ`, with `n = -⌊d / c⌋`.
-  set n := -(γ 1 1 / c)
-  refine etaMultiplier_eq_of_mul_T_zpow γ n (by omega) ?_
-  set γ' := γ * T ^ n
-  have hc' : γ' 1 0 = c := by
-    rw [mul_T_zpow_apply_apply_zero, hγc]
-  have hd' : γ' 1 1 = γ 1 1 % c := by
-    rw [mul_T_zpow_apply_apply_one, hγc, Int.emod_def]
-    ring
-  -- The reduced `d` is positive: `c` and `d` are coprime, so `c ∣ d` forces `c = 1`.
-  have hdpos : 0 < γ' 1 1 := by
-    refine lt_of_le_of_ne (hd' ▸ Int.emod_nonneg _ (by omega)) fun h ↦ hc1 ?_
-    have hunit := (γ'.isCoprime_row 1).isUnit_of_dvd (h ▸ dvd_zero _)
-    rcases Int.isUnit_iff.mp hunit with h1 | h1 <;> omega
-  have hdlt : γ' 1 1 < c := hd' ▸ Int.emod_lt_of_pos _ (by omega)
-  -- Invert: `γ' S` has lower-left entry `d mod c`, which lies strictly between `0` and `c`.
-  have hS : (γ' * S) 1 0 = γ' 1 1 := mul_S_apply_apply_zero γ' 1
-  exact etaMultiplier_eq_of_mul_S γ' (by omega) hdpos
-    (ih (γ' 1 1).toNat (by omega) (γ' * S) (by omega) (by omega))
+  · exact fun δ hδ ↦ etaMultiplier_eq_iff_of_mul_T δ hδ.ne'
+  · exact fun δ hδc hδd ↦ etaMultiplier_eq_of_mul_S δ hδc hδd
 
-/-- When `c > 0`, negating `γ ∈ SL(2, ℤ)` multiplies the eta multiplier by `i`:
-`ε(-γ) = i ε(γ)`. -/
-theorem etaMultiplier_neg_of_c_pos (γ : SL(2, ℤ)) (hc : 0 < γ 1 0) :
-    etaMultiplier (-γ) = I * etaMultiplier γ := by
-  -- Shift on the right by `T ^ (-n)` so the lower-right entry becomes negative; then both `-γ'`
-  -- and `(-γ') * S` have positive lower-right entry, so `etaMultiplier_mul_S` applies twice.
-  let n : ℤ := |γ 1 1| + 1
-  let γ' : SL(2, ℤ) := γ * T ^ (-n)
-  have hn_pos : 0 < n := by have := abs_nonneg (γ 1 1); omega
-  have hγ'10 : γ' 1 0 = γ 1 0 := by dsimp only [γ']; rw [γ.coe_mul_T_zpow]; simp
-  have hγ'11 : γ' 1 1 = γ 1 0 * (-n) + γ 1 1 := by dsimp only [γ']; rw [γ.coe_mul_T_zpow]; simp
-  have hγ'11_neg : γ' 1 1 < 0 := by
-    have hle : γ 1 1 ≤ |γ 1 1| := le_abs_self _
-    have hmul : n ≤ γ 1 0 * n := le_mul_of_one_le_left hn_pos.le hc
-    linarith [hγ'11, mul_neg (γ 1 0) n]
-  have hd1 : 0 < (-γ') 1 1 := by
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
-    exact hγ'11_neg
-  have hd2 : 0 < ((-γ') * S) 1 1 := by
-    rw [(-γ').coe_mul_S]
-    simpa [hγ'10] using hc
-  have hS1 := etaMultiplier_mul_S (-γ') hd1
-  have hS2 := etaMultiplier_mul_S ((-γ') * S) hd2
-  have hSS : ((-γ') * S) * S = γ' := by
-    rw [mul_assoc, ← sq, TauCeti.ModularGroup.S_sq, mul_neg_one, neg_neg]
-  rw [hSS, hS1, ← mul_assoc, ← Complex.exp_add] at hS2
-  have hexp : cexp (-(π * I / 4) + -(π * I / 4)) = -I := by
-    have harg : -(π * I / 4) + -(π * I / 4) = -(π / 2 * I) := by ring
-    rw [harg, Complex.exp_neg, exp_pi_div_two_mul_I, inv_I]
-  rw [hexp] at hS2
-  have hγ' : etaMultiplier (-γ') = I * etaMultiplier γ' := by rw [hS2, ← mul_assoc]; simp
-  have hrestore : γ' * T ^ n = γ := by simp [γ', mul_assoc]
-  have hrestore_neg : (-γ') * T ^ n = -γ := by rw [neg_mul, hrestore]
-  rw [← hrestore_neg, etaMultiplier_mul_T_zpow, hγ', ← mul_left_comm, ← etaMultiplier_mul_T_zpow,
-    hrestore]
+/-! ### Negation, triangular matrices, and inversion -/
 
-/-- When `c < 0`, negating `γ ∈ SL(2, ℤ)` multiplies the eta multiplier by `-i`:
-`ε(-γ) = -i ε(γ)`. -/
-theorem etaMultiplier_neg_of_c_neg (γ : SL(2, ℤ)) (hc : γ 1 0 < 0) :
-    etaMultiplier (-γ) = -I * etaMultiplier γ := by
-  have hc' : 0 < (-γ) 1 0 := by
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
-    exact hc
-  have h := etaMultiplier_neg_of_c_pos (-γ) hc'
-  rw [neg_neg] at h
-  rw [h, ← mul_assoc]
-  simp
+/-- Explicit negation law for `etaMultiplier` across all of `SL(2, ℤ)`: `ε(-γ) = i ε(γ)` when
+`γ 1 0 > 0` or (`γ 1 0 = 0` and `γ 1 1 < 0`), and `ε(-γ) = -i ε(γ)` otherwise. -/
+theorem etaMultiplier_neg (γ : SL(2, ℤ)) :
+    etaMultiplier (-γ) =
+      if 0 < γ 1 0 ∨ (γ 1 0 = 0 ∧ γ 1 1 < 0) then I * etaMultiplier γ
+      else -I * etaMultiplier γ := by
+  refine etaMultiplier_eq_of_eta_smul_eq (τ := UpperHalfPlane.I) ?_
+  set z : ℂ := (γ 1 0 : ℂ) * UpperHalfPlane.I + γ 1 1
+  have hdenom : ((-γ : SL(2, ℤ)) 1 0 : ℂ) * (UpperHalfPlane.I : ℂ) + (-γ : SL(2, ℤ)) 1 1 = -z := by
+    rw [← ModularGroup.denom_mapGL (-γ), Matrix.SpecialLinearGroup.mapGL_neg,
+      UpperHalfPlane.denom_neg, ModularGroup.denom_mapGL]
+  have hcond : (0 < z.im ∨ (z.im = 0 ∧ z.re < 0)) ↔ 0 < γ 1 0 ∨ (γ 1 0 = 0 ∧ γ 1 1 < 0) := by
+    simp [z]
+  rw [ModularGroup.SL_neg_smul, eta_smul, hdenom, Complex.sqrt_neg z]
+  simp_rw [hcond]
+  split_ifs <;> linear_combination (etaMultiplier γ * Complex.sqrt z * η UpperHalfPlane.I) * I_sq
 
 /-- Right inversion multiplies the eta multiplier by `-exp(-π i / 4)` when `c > 0` and `d < 0`.
 This complements `etaMultiplier_mul_S`, where `d > 0` gives the factor `exp(-π i / 4)`. -/
@@ -461,60 +412,57 @@ theorem etaMultiplier_mul_S_of_c_pos_of_d_neg (γ : SL(2, ℤ)) (hc : 0 < γ 1 0
   have hc' : (γ * S) 1 0 < 0 := by rwa [mul_S_apply_apply_zero]
   -- `-(γ S) = (-γ) S`, and `-γ` has positive lower-right entry.
   have h := etaMultiplier_mul_S (-γ) hd'
-  rw [neg_mul, etaMultiplier_neg_of_c_neg (γ * S) hc', etaMultiplier_neg_of_c_pos γ hc] at h
+  rw [neg_mul, etaMultiplier_neg (γ * S), ite_eq_right (by omega), etaMultiplier_neg γ,
+    ite_eq_left (Or.inl hc)] at h
   rw [← mul_right_inj' (neg_ne_zero.mpr I_ne_zero), h]
   ring
 
-/-- Explicit eta multiplier when `c = 0` and `d > 0`: then `γ = T ^ b` and
-`ε(γ) = e^{π i b / 12}`. -/
-theorem etaMultiplier_of_c_eq_zero_of_d_pos (γ : SL(2, ℤ)) (hc : γ 1 0 = 0) (hd : 0 < γ 1 1) :
-    etaMultiplier γ = cexp (π * I * γ 0 1 / 12) := by
-  rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with hγ | hγ
-  · rw [congrArg etaMultiplier hγ, etaMultiplier_T_zpow]
-  · exfalso
-    have hd' : γ 1 1 = -1 := by
-      simpa [coe_T_zpow] using congrArg (fun B : SL(2, ℤ) ↦ B 1 1) hγ
-    omega
+/-- Explicit formula for the eta multiplier of any upper-triangular matrix (`γ 1 0 = 0`) in
+`SL(2, ℤ)`. -/
+theorem etaMultiplier_of_c_eq_zero (γ : SL(2, ℤ)) (hc : γ 1 0 = 0) :
+    etaMultiplier γ =
+      if 0 < γ 1 1 then cexp (π * I * γ 0 1 / 12) else -I * cexp (-(π * I * γ 0 1 / 12)) := by
+  rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with hγ | hγ <;>
+    generalize γ 0 1 = b at hγ ⊢ <;> subst hγ
+  · simp [etaMultiplier_T_zpow, coe_T_zpow]
+  · rw [ite_eq_right (by simp [coe_T_zpow]), neg_eq_neg_one_mul (T ^ (-b) : SL(2, ℤ)),
+      etaMultiplier_mul_T_zpow, etaMultiplier_neg_one, Int.cast_neg, mul_comm]
+    congr 2
+    ring
 
-/-- Explicit eta multiplier when `c = 0` and `d < 0`: then `γ = -T ^ (-b)` and
-`ε(γ) = -i e^{-π i b / 12}`. -/
-theorem etaMultiplier_of_c_eq_zero_of_d_neg (γ : SL(2, ℤ)) (hc : γ 1 0 = 0) (hd : γ 1 1 < 0) :
-    etaMultiplier γ = -I * cexp (-(π * I * γ 0 1 / 12)) := by
-  rcases TauCeti.ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with hγ | hγ
-  · exfalso
-    have hd' : γ 1 1 = 1 := by
-      simpa [coe_T_zpow] using congrArg (fun B : SL(2, ℤ) ↦ B 1 1) hγ
-    omega
-  · have hγ' : γ = T ^ (-γ 0 1) * (-1 : SL(2, ℤ)) := hγ.trans (mul_neg_one _).symm
-    have harg : π * I * -(γ 0 1 : ℂ) / 12 = -(π * I * γ 0 1 / 12) := by ring
-    rw [congrArg etaMultiplier hγ', etaMultiplier_T_zpow_mul, etaMultiplier_neg_one, Int.cast_neg,
-      harg, mul_comm]
-
-/-- When `c ≠ 0`, the eta multiplier of `γ⁻¹` is the inverse of the eta multiplier of `γ`:
-`ε(γ⁻¹) = ε(γ)⁻¹`. The hypothesis `c ≠ 0` cannot be dropped altogether: when `c = 0`, the
-identity holds for `d > 0` (`γ = T ^ b`) and fails for `d < 0` (e.g. at `γ = -1`, where
-`ε(-1) = -i ≠ i = ε(-1)⁻¹`). -/
-theorem etaMultiplier_inv_of_c_ne_zero (γ : SL(2, ℤ)) (hc : γ 1 0 ≠ 0) :
-    etaMultiplier γ⁻¹ = (etaMultiplier γ)⁻¹ := by
-  let τ : ℍ := UpperHalfPlane.I
-  set w : ℂ := (γ 1 0 : ℂ) * τ + γ 1 1 with hw_def
-  set w' : ℂ := ((γ⁻¹ : SL(2, ℤ)) 1 0 : ℂ) * (γ • τ : ℍ) + (γ⁻¹ : SL(2, ℤ)) 1 1 with hw'_def
-  have hdenom (g : SL(2, ℤ)) (z : ℍ) :
-      UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z = (g 1 0 : ℂ) * z + g 1 1 := by
-    simp [UpperHalfPlane.denom]
-  have hcocycle : w' * w = 1 := by
-    have h := Matrix.SpecialLinearGroup.denom_mapGL_mul γ⁻¹ γ τ
-    rw [inv_mul_cancel, map_one, UpperHalfPlane.denom_one, hdenom, hdenom] at h
-    exact h.symm
-  have hw' : w' = w⁻¹ := eq_inv_of_mul_eq_one_left hcocycle
-  have hw_im : w.im ≠ 0 := by simpa [hw_def, τ] using hc
-  have hw_arg : w.arg ≠ π := fun harg ↦ hw_im (Complex.arg_eq_pi_iff.mp harg).2
-  have hsqrt : Complex.sqrt w' = (Complex.sqrt w)⁻¹ := by
-    rw [hw', Complex.sqrt, Complex.inv_cpow w (2⁻¹ : ℂ) hw_arg, ← Complex.sqrt]
-  refine etaMultiplier_eq_of_eta_smul_eq (τ := γ • τ) ?_
-  have hsqrt_ne : Complex.sqrt w ≠ 0 :=
-    Complex.sqrt_eq_zero_iff.not.mpr fun h ↦ hw_im (by simp [h])
-  rw [inv_smul_smul, ← hw'_def, hsqrt, eta_smul γ τ, ← hw_def]
-  field_simp [etaMultiplier_ne_zero γ, hsqrt_ne]
+/-- Explicit inversion law for `etaMultiplier` across all of `SL(2, ℤ)`: `ε(γ⁻¹) = ε(γ)⁻¹` except
+on the negative upper-triangular coset `γ = -T⁻ᵇ` (`γ 1 0 = 0` and `γ 1 1 < 0`), where the
+automorphy factor `-1` sits on the negative real branch cut and `ε(γ⁻¹) = -ε(γ)⁻¹`. -/
+theorem etaMultiplier_inv (γ : SL(2, ℤ)) :
+    etaMultiplier γ⁻¹ =
+      if γ 1 0 = 0 ∧ γ 1 1 < 0 then -(etaMultiplier γ)⁻¹ else (etaMultiplier γ)⁻¹ := by
+  -- Apply `etaMultiplier_eq_of_eta_smul_eq` at `τ = γ • i` using the cocycle `w * z = 1`
+  -- and the principal square-root product law (`√w * √z = -1` iff `z` lies on `(-∞, 0)`).
+  refine etaMultiplier_eq_of_eta_smul_eq (τ := γ • UpperHalfPlane.I) ?_
+  set z : ℂ := (γ 1 0 : ℂ) * UpperHalfPlane.I + γ 1 1 with hz_def
+  set w : ℂ := ((γ⁻¹ : SL(2, ℤ)) 1 0 : ℂ) * (γ • UpperHalfPlane.I : ℍ) + (γ⁻¹ : SL(2, ℤ)) 1 1
+  have hw : w = z⁻¹ := by
+    have hcoc := Matrix.SpecialLinearGroup.denom_mapGL_mul γ⁻¹ γ UpperHalfPlane.I
+    rw [inv_mul_cancel, map_one, UpperHalfPlane.denom_one,
+      ModularGroup.denom_mapGL, ModularGroup.denom_mapGL] at hcoc
+    exact eq_inv_of_mul_eq_one_left hcoc.symm
+  have harg : z.arg = π ↔ γ 1 0 = 0 ∧ γ 1 1 < 0 := by
+    simpa [z] using UpperHalfPlane.arg_ofReal_mul_add_eq_pi_iff (γ 1 0 : ℝ) (γ 1 1 : ℝ)
+      UpperHalfPlane.I
+  have hroot : Complex.sqrt w * Complex.sqrt z =
+      if γ 1 0 = 0 ∧ γ 1 1 < 0 then -1 else 1 := by
+    have hz : z ≠ 0 := by
+      simpa only [z, ModularGroup.denom_mapGL] using
+        UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) UpperHalfPlane.I
+    rw [hw, Complex.sqrt_inv_mul_sqrt hz]
+    simp only [harg]
+  rw [inv_smul_smul, eta_smul γ UpperHalfPlane.I, ← hz_def]
+  have hfactor :
+      (if γ 1 0 = 0 ∧ γ 1 1 < 0 then -(etaMultiplier γ)⁻¹ else (etaMultiplier γ)⁻¹) *
+        Complex.sqrt w * (etaMultiplier γ * Complex.sqrt z) = 1 := by
+    rw [mul_assoc _ (Complex.sqrt w), mul_left_comm (Complex.sqrt w) (etaMultiplier γ),
+      ← mul_assoc _ (etaMultiplier γ), hroot]
+    split_ifs <;> simp [etaMultiplier_ne_zero γ]
+  rw [← mul_assoc, hfactor, one_mul]
 
 end TauCeti.ModularForm

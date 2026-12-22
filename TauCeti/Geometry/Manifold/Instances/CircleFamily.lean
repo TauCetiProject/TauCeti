@@ -22,7 +22,8 @@ positive real axis and the unit-period circle through this explicit equivalence.
 The fixed-period circles embed smoothly with their existing smooth structures, and each has a
 smooth retraction from the total family. These maps identify each original circle with the
 subspace fiber of the period projection. The real representative map sends `(p, t)` to
-`(p, [t]_p)`; in normalized coordinates its angle is `[t/p]_1`.
+`(p, [t]_p)`; in normalized coordinates its angle is `[t/p]_1`. Two real representatives have the
+same image exactly when they differ by a deck translation `(p, t) ↦ (p, t + k p)`.
 
 The representative map is a covering and a local diffeomorphism, jointly in period and time.
 The total space is Hausdorff and second countable. No behavior at period zero is asserted.
@@ -71,6 +72,20 @@ instance : TopologicalSpace CircleFamily :=
 def normalizationHomeomorph : CircleFamily ≃ₜ PositivePeriod × AddCircle (1 : ℝ) :=
   normalizationEquiv.toHomeomorphOfIsInducing ⟨rfl⟩
 
+/-- The normalization homeomorphism keeps the period and rescales the circle point to period
+one. -/
+@[simp]
+theorem normalizationHomeomorph_apply (z : CircleFamily) :
+    normalizationHomeomorph z =
+      (z.period, AddCircle.diffeomorphAddCircle (z.period : ℝ) 1 ⊤ z.point) := (rfl)
+
+/-- The inverse normalization homeomorphism rescales the unit-period circle back to the specified
+period. -/
+@[simp]
+theorem normalizationHomeomorph_symm_apply (z : PositivePeriod × AddCircle (1 : ℝ)) :
+    normalizationHomeomorph.symm z =
+      ⟨z.1, (AddCircle.diffeomorphAddCircle (z.1 : ℝ) 1 ⊤).symm z.2⟩ := (rfl)
+
 instance : T2Space CircleFamily := normalizationHomeomorph.symm.t2Space
 
 instance : SecondCountableTopology CircleFamily :=
@@ -117,6 +132,13 @@ theorem normalization_symm_apply (n : ℕ∞ω) (z : PositivePeriod × AddCircle
       ⟨z.1, (AddCircle.diffeomorphAddCircle (z.1 : ℝ) 1 ⊤).symm z.2⟩ := by
   unfold normalization normalizationEquiv
   rfl
+
+/-- The normalizations of all orders are the same map. -/
+theorem coe_normalization (n m : ℕ∞ω) : ⇑(normalization n) = normalization m := (rfl)
+
+/-- The normalization homeomorphism is the normalization of every order. -/
+theorem coe_normalizationHomeomorph (n : ℕ∞ω) : ⇑normalizationHomeomorph = normalization n :=
+  (rfl)
 
 /-- The period projection is analytic. -/
 theorem contMDiff_period (n : ℕ∞ω) :
@@ -216,6 +238,25 @@ theorem representative_surjective : Function.Surjective representative := by
 theorem representative_add_intCast_mul (p : PositivePeriod) (t : ℝ) (k : ℤ) :
     representative (p, t + k * (p : ℝ)) = representative (p, t) := by
   simp [representative, ← zsmul_eq_mul]
+
+/-- Two real representatives have the same image in the circle family exactly when they differ
+by a deck translation `(p, t) ↦ (p, t + k p)`. -/
+theorem representative_eq_representative_iff {z w : PositivePeriod × ℝ} :
+    representative z = representative w ↔ ∃ k : ℤ, w = (z.1, z.2 + k * (z.1 : ℝ)) := by
+  constructor
+  · intro h
+    have hn := congrArg (normalization 0) h
+    simp only [normalization_representative, Prod.mk.injEq] at hn
+    obtain ⟨hp, ht⟩ := hn
+    rw [← hp, QuotientAddGroup.eq, AddSubgroup.mem_zmultiples_iff] at ht
+    obtain ⟨k, hk⟩ := ht
+    refine ⟨k, Prod.ext hp.symm ?_⟩
+    have hz : (z.1 : ℝ) ≠ 0 := z.1.property.ne'
+    field_simp at hk
+    simp only [zsmul_eq_mul, mul_one] at hk
+    linear_combination -hk
+  · rintro ⟨k, rfl⟩
+    exact (representative_add_intCast_mul z.1 z.2 k).symm
 
 /-- Normalize real representatives by dividing their time coordinate by their positive period. -/
 def realNormalization (n : ℕ∞ω) :

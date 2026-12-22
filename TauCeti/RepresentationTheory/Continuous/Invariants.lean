@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Continuous.TopRep
+public import Mathlib.CategoryTheory.Adjunction.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
-# The invariants of a normal subgroup as a representation of the quotient
+# Invariants of continuous representations
+
+The invariants functor is right adjoint to the trivial-action functor, the topological
+counterpart of Mathlib's `Rep.invariantsAdjunction`.
 
 For a continuous representation `π` of a group `G` on `V` and a normal subgroup `S ≤ G`, the
 invariants of the restricted representation `π|_S` form a `G`-stable submodule of `V`, and the
@@ -36,6 +40,8 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
 * `ContRepresentation.toInvariants`: the representation of `G` on the invariants of `π|_S`.
 * `ContRepresentation.quotientToInvariants`: the representation of `G ⧸ S` on the
   invariants of `π|_S`.
+* `TopRep.trivialFunctor`: the trivial-action functor from topological modules.
+* `TopRep.invariantsAdjunction`: the adjunction between trivial actions and invariant vectors.
 * `TopRep.quotientToInvariants`: the same construction in the category `TopRep`.
 * `TopRep.quotientToInvariantsι`: the inclusion of the invariants into the ambient object,
   as a morphism of `G`-objects.
@@ -49,6 +55,8 @@ homomorphism `G → G ⧸ S` together with the inclusion `Xˢ ↪ X`.
   morphism to invariant vectors, as a bundled morphism and as a continuous linear map.
 * `ContRepresentation.apply_mem_invariants_restrict`: the invariants of `π|_S` are a
   `G`-stable submodule when `S` is normal.
+* `ContRepresentation.Equiv.map_invariants_restrict`: an equivalence of continuous representations
+  maps the vectors fixed by a restriction onto the vectors fixed by the same restriction.
 * `ContRepresentation.invariants_restrict_bot`,
   `ContRepresentation.invariants_restrict_top`: the two degenerate subgroups.
 * `TopRep.quotientToInvariantsMap_comp_quotientToInvariantsι`: naturality of the inclusion of the
@@ -117,6 +125,35 @@ instance [UniformSpace V] [IsTopologicalAddGroup V] [CompleteSpace V] [T2Space V
   π.isClosed_invariants.completeSpace_coe
 
 end Closed
+
+section Equiv
+
+variable {R G H V W : Type*} [Ring R] [Monoid G] [Monoid H] [AddCommGroup V] [Module R V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [AddCommGroup W] [Module R W]
+  [TopologicalSpace W] [IsTopologicalAddGroup W]
+  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W}
+
+/-- An equivalence of continuous representations carries the vectors fixed by `H`, acting via
+`f : H →* G`, to vectors fixed by `H`, and only those. -/
+theorem Equiv.apply_mem_invariants_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (v : V) :
+    e v ∈ (σ.restrict f).invariants ↔ v ∈ (ρ.restrict f).invariants := by
+  simp only [mem_invariants, restrict_apply_apply]
+  refine forall_congr' fun h ↦ ?_
+  rw [← e.coe_toContIntertwiningMap, ← e.toContIntertwiningMap.isIntertwining,
+    e.coe_toContIntertwiningMap, (EquivLike.injective e).eq_iff]
+
+/-- An equivalence of continuous representations maps the vectors fixed by `H`, acting via
+`f : H →* G`, onto the vectors fixed by `H`. -/
+theorem Equiv.map_invariants_restrict (e : ρ.Equiv σ) (f : H →* G) :
+    (ρ.restrict f).invariants.map (e.toContinuousLinearEquiv : V →ₗ[R] W) =
+      (σ.restrict f).invariants := by
+  ext w
+  refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
+  · rintro ⟨v, hv, rfl⟩
+    exact (e.apply_mem_invariants_restrict_iff f v).mpr hv
+  · exact (e.apply_mem_invariants_restrict_iff f (e.symm w)).mp (by rwa [e.apply_symm_apply])
+
+end Equiv
 
 variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module R V]
@@ -199,6 +236,71 @@ end ContRepresentation
 namespace TopRep
 
 open ContRepresentation
+
+noncomputable section
+
+universe u v w
+
+variable (R : Type u) [Ring R] [TopologicalSpace R]
+
+/-- Equip a topological module with the trivial representation. -/
+@[expose, simps obj]
+def trivialFunctor (G : Type v) [Monoid G] : TopModuleCat.{w} R ⥤ TopRep.{w} R G where
+  obj X := of (ContRepresentation.trivial R G X)
+  map f := ofHom ⟨f.hom, fun _ ↦ rfl⟩
+
+/-- The trivial-action functor equips a continuous linear map with trivial equivariance. -/
+@[simp]
+theorem trivialFunctor_map_hom (G : Type v) [Monoid G]
+    {X Y : TopModuleCat.{w} R} (f : X ⟶ Y) :
+    ((trivialFunctor R G).map f).hom = ⟨f.hom, fun _ ↦ rfl⟩ := (rfl)
+
+/-- The trivial-action functor acts on maps by their original continuous linear map. -/
+@[simp↓]
+theorem trivialFunctor_map_hom_apply (G : Type v) [Monoid G]
+    {X Y : TopModuleCat.{w} R} (f : X ⟶ Y) (x : X) :
+    ((trivialFunctor R G).map f).hom x = f.hom x := (rfl)
+
+variable (G : Type v) [Group G]
+
+/-- Taking invariant vectors is right adjoint to equipping a module with the trivial action. -/
+def invariantsAdjunction : trivialFunctor.{u, v, w} R G ⊣ invariantsFunctor R G where
+  unit := { app X := TopModuleCat.ofHom <|
+      (ContinuousLinearMap.id R X).codRestrict _ fun _ _ ↦ rfl }
+  counit := { app X := ofHom ⟨X.ρ.invariants.subtypeL,
+    fun g ↦ by ext x; exact (x.property g).symm⟩ }
+
+/-- The unit includes each vector as an invariant vector for the trivial action. -/
+@[simp↓]
+theorem coe_invariantsAdjunction_unit_app_hom_apply (X : TopModuleCat.{w} R) (x : X) :
+    (((invariantsAdjunction R G).unit.app X).hom x).val = x := (rfl)
+
+/-- The counit includes invariant vectors into their ambient representation. -/
+@[simp↓]
+theorem invariantsAdjunction_counit_app_hom_apply (X : TopRep.{w} R G)
+    (x : X.ρ.invariants) :
+    ((invariantsAdjunction R G).counit.app X).hom x = (x : X) := (rfl)
+
+/-- The invariants adjunction restricts the codomain of an equivariant map to invariant vectors. -/
+@[simp↓]
+theorem coe_invariantsAdjunction_homEquiv_apply_hom_apply
+    {X : TopModuleCat.{w} R} {Y : TopRep.{w} R G}
+    (f : (trivialFunctor R G).obj X ⟶ Y) (x : X) :
+    (((invariantsAdjunction R G).homEquiv X Y f).hom x : Y) = f.hom x := (rfl)
+
+/-- The inverse invariants adjunction includes the invariant vectors into the representation. -/
+@[simp↓]
+theorem invariantsAdjunction_homEquiv_symm_apply_hom_apply
+    {X : TopModuleCat.{w} R} {Y : TopRep.{w} R G}
+    (f : X ⟶ (invariantsFunctor R G).obj Y) (x : X) :
+    (((invariantsAdjunction R G).homEquiv X Y).symm f).hom x = (f.hom x : Y) := (rfl)
+
+/-- The invariants functor preserves limits as a right adjoint. -/
+instance : (invariantsFunctor (k := R) (G := G) :
+    TopRep.{w} R G ⥤ TopModuleCat.{w} R).IsRightAdjoint :=
+  (invariantsAdjunction R G).isRightAdjoint
+
+end
 
 variable {R : Type*} [Ring R] [TopologicalSpace R] {G : Type*} [Group G]
 

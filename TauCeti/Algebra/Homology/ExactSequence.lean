@@ -21,12 +21,17 @@ Exact sequences are also carried to exact sequences by functors preserving homol
 (`CategoryTheory.ComposableArrows.Exact.map`), the composable-arrows form of Mathlib's
 `CategoryTheory.ShortComplex.Exact.map`.
 
+A composable pair whose middle object is zero is exact
+(`CategoryTheory.ComposableArrows.exact_mk₂_of_isZero`).
+
 ## Main results
 
 * `CategoryTheory.ComposableArrows.exact_mkOfObjOfMapSucc`: exactness of `mkOfObjOfMapSucc` from
   that of its consecutive short complexes.
 * `CategoryTheory.ComposableArrows.Exact.map`: a functor preserving zero morphisms and homology
   carries exact sequences to exact sequences.
+* `CategoryTheory.ComposableArrows.exact_mk₂_of_isZero`: a composable pair with zero middle object
+  is exact.
 -/
 
 public section
@@ -63,5 +68,10 @@ theorem Exact.map {D : Type*} [Category* D] [HasZeroMorphisms D] {n : ℕ}
     simpa only [Functor.mapComposableArrows_obj_map, Functor.map_comp, F.map_zero] using
       congrArg F.map (hS.zero i hi)
   exact i hi := (hS.exact i hi).map F
+
+/-- A composable pair whose middle object is zero is exact. -/
+lemma exact_mk₂_of_isZero {X₀ X₁ X₂ : C} (f : X₀ ⟶ X₁) (g : X₁ ⟶ X₂) (h : IsZero X₁) :
+    (mk₂ f g).Exact :=
+  exact₂_mk _ (by simp [h.eq_of_src g 0]) (ShortComplex.exact_of_isZero_X₂ _ h)
 
 end CategoryTheory.ComposableArrows

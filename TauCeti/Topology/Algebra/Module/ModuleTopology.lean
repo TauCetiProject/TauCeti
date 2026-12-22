@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Maps.Strict.Module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Compactness.SigmaCompact
+import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Algebra.Module.DualContinuity
 
 /-!
 # Module topology in coordinates and presentations
+
+Sets compact in the module topology remain compact in every topology making addition and
+scalar multiplication continuous (`IsCompact.of_moduleTopology`).
 
 The module topology on a module with a basis over a Hausdorff topological semiring is Hausdorff.
 Its basis coordinates give a continuous injection into a product of copies of the scalars; the
@@ -25,7 +31,8 @@ coordinate topology through that basis. This identifies the canonical topology u
 spaces and their endomorphisms with a finite product of copies of the scalars. In particular, over
 a Hausdorff locally compact division ring equipped with a topological semiring structure, the
 module topology of a finite-dimensional space is Hausdorff and locally compact; every subspace of
-a module with the module topology is closed; over σ-compact scalars it is σ-compact. No norm or
+a module with the module topology is closed; over σ-compact (respectively second-countable) scalars
+it is σ-compact (respectively second countable). No norm or
 completeness hypothesis on the scalars is needed.
 
 Separation of the scalars cannot be dropped from the Hausdorff and closed-subspace statements:
@@ -46,16 +53,35 @@ exactly when `ker q` is closed (`TauCeti.t2Space_moduleTopology_iff_isClosed_ker
 linear map out of a module with the module topology is strict whenever its range carries the module
 topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_range`).
 
+A submodule with a linear retraction carries the module topology as its subspace topology
+(`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
+(`IsModuleTopology.instSubmodule`).
+
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
+In a finite module with the module topology, the multiples `I • M` of an open ideal `I` of the
+scalars form an open submodule (`IsModuleTopology.isOpen_smul_top`).
+Over finite index types, matrices with entries in a module with the module topology carry the
+module topology (`IsModuleTopology.instMatrix`).
+
+Every `R`-linear endomorphism and automorphism acts continuously on a module carrying its
+`R`-module topology (`TauCeti.instContinuousConstSMulLinearMapOfIsModuleTopology`,
+`TauCeti.instContinuousConstSMulLinearEquivOfIsModuleTopology`).
 
 A family `f : X → (M →ₗ[R] N)` of linear maps out of a finite module `M` with its module topology,
 into a topological module `N`, is jointly continuous on `X × M` exactly when each orbit map
-`x ↦ f x m` is continuous, and it suffices to check this on a finite generating family
-(`IsModuleTopology.continuous_linearMap_apply_iff`,
-`IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top`). When `M` and `N` have finite
-bases and their module topologies, this is continuity of the matrices of the `f x`
-(`TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix`). Joint continuity
+`x ↦ f x m` is continuous, and it suffices to check this on a finite generating family or one
+equipped with dual coordinates (`IsModuleTopology.continuous_linearMap_apply_iff`,
+`IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top`,
+`IsModuleTopology.continuous_linearMap_apply_of_sum_dual_smul_eq`,
+`IsModuleTopology.continuous_linearMap_apply_iff_of_projective`). When `N` is finite projective
+with its module topology, continuity into `N` is continuity against all linear functionals
+(`IsModuleTopology.continuous_iff_forall_dual`), so joint continuity on finite projective modules is
+continuity of every matrix coefficient `x ↦ φ (f x m)`
+(`IsModuleTopology.continuous_linearMap_apply_iff_forall_dual_of_projective`). When `M` and `N` have
+finite bases and their module topologies, this is continuity of the basis coordinates or matrices of
+the `f x` (`TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_repr`,
+`TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix`). Joint continuity
 is how continuity of a Galois representation is defined.
 
 The basis-dependent API is grouped in `TauCeti.ModuleTopology`, alongside Mathlib's
@@ -63,6 +89,15 @@ organizational `ModuleTopology` namespace.
 -/
 
 public section
+
+/-- A set compact in the module topology is compact in any topology for which addition and
+scalar multiplication are continuous. -/
+theorem IsCompact.of_moduleTopology {R M : Type*} [TopologicalSpace R] [Add M] [SMul R M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M] {s : Set M}
+    (hs : @IsCompact M (moduleTopology R M) s) : IsCompact s := by
+  rw [← Set.image_id s]
+  exact @IsCompact.image M M (moduleTopology R M) _ s id hs
+    (continuous_id_of_le (moduleTopology_le R M))
 
 namespace IsModuleTopology
 
@@ -102,6 +137,13 @@ theorem restrictScalars (R S M : Type*) [CommRing R] [Ring S] [Algebra R S]
   exact @IsModuleTopology.continuous_of_linearMap S _ _ M _ _ τM hM
     M _ _ τ (ModuleTopology.continuousAdd R M) this (LinearMap.id : M →ₗ[S] M)
 
+/-- Matrices with entries in a module with the module topology carry the module topology: the
+topology on `Matrix m n A` is the product topology on `m → n → A`. -/
+instance instMatrix {R A m n : Type*} [Semiring R] [TopologicalSpace R] [AddCommMonoid A]
+    [Module R A] [TopologicalSpace A] [IsModuleTopology R A] [Finite m] [Finite n] :
+    IsModuleTopology R (Matrix m n A) :=
+  inferInstanceAs (IsModuleTopology R (m → n → A))
+
 section JointContinuity
 
 variable {R M N X ι : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalSemiring R]
@@ -140,6 +182,119 @@ theorem continuous_linearMap_apply_iff [Module.Finite R M] (f : X → M →ₗ[R
 
 end JointContinuity
 
+section ProjectiveJointContinuity
+
+/-- **Continuity into a finite projective module via linear functionals.** For a finite projective
+module `M` over a topological semiring `R` carrying its `R`-module topology, a map `f : X → M`
+from a topological space `X` is continuous if and only if `x ↦ φ (f x)` is continuous for every
+`R`-linear functional `φ : Module.Dual R M`. -/
+theorem continuous_iff_forall_dual (R : Type*) {M X : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [IsModuleTopology R M] [Module.Finite R M] [Module.Projective R M] [TopologicalSpace X]
+    {f : X → M} :
+    Continuous f ↔ ∀ φ : Module.Dual R M, Continuous fun x => φ (f x) := by
+  have := IsModuleTopology.toContinuousAdd R M
+  exact ⟨fun hf φ => (IsModuleTopology.continuous_of_linearMap φ).comp hf,
+    LinearMap.id.continuous_comp_of_forall_dual fun _ => continuous_id.smul continuous_const⟩
+
+/-- **Joint continuity from a dual-coordinate decomposition.** Over a topological semiring `R`, for
+a module `M` carrying its `R`-module topology and a topological `R`-module `N`, if `v : ι → M` and
+`φ : ι → Module.Dual R M` satisfy `∑ j, φ j m • v j = m` for every `m : M` (with `ι` finite), then a
+family `f : X → M →ₗ[R] N` is jointly continuous on `X × M` as soon as each orbit map
+`x ↦ f x (v j)` is continuous. -/
+theorem continuous_linearMap_apply_of_sum_dual_smul_eq {R M N X ι : Type*} [Semiring R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [IsModuleTopology R M] [AddCommMonoid N] [Module R N]
+    [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul R N] [TopologicalSpace X] [Fintype ι]
+    {f : X → M →ₗ[R] N} {v : ι → M} {φ : ι → Module.Dual R M}
+    (hv : ∀ m, ∑ j, φ j m • v j = m) (horb : ∀ j, Continuous fun x => f x (v j)) :
+    Continuous fun p : X × M => f p.1 p.2 := by
+  have := IsModuleTopology.toContinuousAdd R M
+  refine (continuous_finsetSum Finset.univ (f := fun j (p : X × M) => φ j p.2 • f p.1 (v j))
+    fun j _ => ((IsModuleTopology.continuous_of_linearMap (φ j)).comp continuous_snd).smul
+      ((horb j).comp continuous_fst)).congr fun p => ?_
+  simpa only [map_sum, map_smul] using congrArg (f p.1) (hv p.2)
+
+/-- **Joint continuity of a family of linear maps on a finite projective module.** Over a
+topological semiring `R`, for a finite projective module `M` with its module topology and a
+topological `R`-module `N`, a family `f : X → M →ₗ[R] N` is jointly continuous on `X × M` if and
+only if each orbit map `x ↦ f x m` is continuous. -/
+theorem continuous_linearMap_apply_iff_of_projective {R M N X : Type*} [Semiring R]
+    [TopologicalSpace R] [IsTopologicalSemiring R] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] [IsModuleTopology R M] [Module.Finite R M] [Module.Projective R M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul R N]
+    [TopologicalSpace X] (f : X → M →ₗ[R] N) :
+    (Continuous fun p : X × M => f p.1 p.2) ↔ ∀ m, Continuous fun x => f x m := by
+  refine ⟨fun hf m => hf.comp (continuous_id.prodMk continuous_const), fun h => ?_⟩
+  obtain ⟨n, b, φ, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := R) (M := M)
+  exact continuous_linearMap_apply_of_sum_dual_smul_eq hb fun j => h (b j)
+
+/-- **Joint continuity from matrix coefficients on finite projective modules.** Over a topological
+semiring `R`, for finite projective modules `M` and `N` carrying their `R`-module topologies, a
+family `f : X → M →ₗ[R] N` is jointly continuous on `X × M` if and only if every matrix coefficient
+`x ↦ φ (f x m)` (`φ : Module.Dual R N`, `m : M`) is continuous. -/
+theorem continuous_linearMap_apply_iff_forall_dual_of_projective {R M N X : Type*} [Semiring R]
+    [TopologicalSpace R] [IsTopologicalSemiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+    [Module.Finite R M] [Module.Projective R M]
+    [AddCommMonoid N] [Module R N] [TopologicalSpace N] [IsModuleTopology R N]
+    [Module.Finite R N] [Module.Projective R N] [TopologicalSpace X] (f : X → M →ₗ[R] N) :
+    (Continuous fun p : X × M => f p.1 p.2) ↔
+      ∀ (φ : Module.Dual R N) (m : M), Continuous fun x => φ (f x m) := by
+  have := IsModuleTopology.toContinuousAdd R N
+  exact (continuous_linearMap_apply_iff_of_projective f).trans
+    ((forall_congr' fun _ => continuous_iff_forall_dual R).trans forall_comm)
+
+end ProjectiveJointContinuity
+
+/-- **Ideal multiples of a finite module are open.** If `I` is an open ideal of a topological ring
+`R`, then `I • M` is open in a finite `R`-module `M` carrying the module topology. -/
+theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [TopologicalSpace M] [IsModuleTopology R M]
+    {I : Ideal R} (hI : IsOpen (I : Set R)) : IsOpen ((I • ⊤ : Submodule R M) : Set M) := by
+  have := toContinuousAdd R M
+  obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' R M
+  -- The image of the open box `Iⁿ` under the open surjection `π` is a neighbourhood of `0`
+  -- contained in `I • M`.
+  have hU : IsOpen (π '' Set.univ.pi fun _ ↦ (I : Set R)) :=
+    isOpenMap_of_surjective hπ _ (isOpen_set_pi Set.finite_univ fun _ _ ↦ hI)
+  refine (I • ⊤ : Submodule R M).toAddSubgroup.isOpen_of_mem_nhds
+    (Filter.mem_of_superset (hU.mem_nhds ⟨0, fun _ _ ↦ I.zero_mem, map_zero π⟩) ?_)
+  rintro _ ⟨v, hv, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_toAddSubgroup, ← LinearMap.sum_single_apply (φ := fun _ ↦ R) v,
+    map_sum]
+  refine Submodule.sum_mem _ fun i _ ↦ ?_
+  rw [show Pi.single i (v i) = v i • Pi.single i (1 : R) by
+    rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul]
+  exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
+
+/-- **A retract carries the module topology.** If a submodule `P` of a module with the module
+topology admits a linear retraction `p : M → P`, then its subspace topology is the module
+topology: the inclusion is continuous out of the module topology of `P`, and the identity of `P`
+from the subspace topology factors as `p` after the inclusion. -/
+theorem submodule_of_retraction {R M : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+    (P : Submodule R M) (p : M →ₗ[R] P) (hp : ∀ x : P, p x = x) : IsModuleTopology R P := by
+  have := toContinuousAdd R M
+  have : ContinuousAdd P := inferInstanceAs (ContinuousAdd P.toAddSubmonoid)
+  refine of_continuous_id ?_
+  have hp' : @Continuous M P _ (moduleTopology R P) p := by
+    let _ : TopologicalSpace P := moduleTopology R P
+    have := ModuleTopology.continuousAdd R P
+    have := ModuleTopology.continuousSMul R P
+    exact continuous_of_linearMap p
+  -- The identity from the subspace topology to the module topology is `p ∘ P.subtype`.
+  exact @Continuous.congr P P _ (moduleTopology R P) _ _
+    (@Continuous.comp P M P _ _ (moduleTopology R P) _ _ hp' continuous_subtypeVal) hp
+
+/-- **Subspaces carry the module topology.** Over a division ring, every subspace of a space with
+the module topology carries the module topology as its subspace topology, being a retract. -/
+instance instSubmodule {K V : Type*} [DivisionRing K] [TopologicalSpace K]
+    [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
+    (P : Submodule K V) : IsModuleTopology K P :=
+  have ⟨p, hp⟩ := P.exists_isCompl
+  submodule_of_retraction P (P.projectionOnto p hp) (P.projectionOnto_apply_left hp)
+
 end IsModuleTopology
 
 namespace LinearEquiv
@@ -176,6 +331,36 @@ theorem symm_toContinuousLinearEquivOfIsModuleTopology (e : M ≃ₗ[R] N) :
       e.symm.toContinuousLinearEquivOfIsModuleTopology := (rfl)
 
 end LinearEquiv
+
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [TopologicalSpace R]
+  [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A] [CompactSpace A]
+  [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
+  [T2Space B]
+
+/-- An algebra equivalence from a compact algebra with the module topology to a Hausdorff
+topological module is a continuous algebra equivalence. -/
+def toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) : A ≃A[R] B :=
+  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e.toLinearMap
+  ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2⟩
+
+/-- The continuous equivalence has the original underlying algebra equivalence. -/
+@[simp]
+theorem toAlgEquiv_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    e.toContinuousAlgEquivOfIsModuleTopology.toAlgEquiv = e := (rfl)
+
+/-- The continuous equivalence has the same forward map as `e`. -/
+@[simp]
+theorem coe_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology = e := (rfl)
+
+/-- The continuous equivalence has the same inverse map as `e`. -/
+@[simp]
+theorem coe_symm_toContinuousAlgEquivOfIsModuleTopology (e : A ≃ₐ[R] B) :
+    ⇑e.toContinuousAlgEquivOfIsModuleTopology.symm = e.symm := (rfl)
+
+end AlgEquiv
 
 namespace LinearMap
 
@@ -293,12 +478,21 @@ theorem t2Space (b : _root_.Module.Basis ι K V) [T2Space K] : T2Space V :=
 
 variable [Finite ι]
 
+/-- Coordinates through a finite basis are continuous for the module topology. -/
+theorem continuous_equivFun (b : _root_.Module.Basis ι K V) : Continuous b.equivFun :=
+  IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
+
+/-- The inverse of the coordinates through a finite basis is continuous for the module
+topology. -/
+theorem continuous_equivFun_symm (b : _root_.Module.Basis ι K V) : Continuous b.equivFun.symm :=
+  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap
+
 /-- Coordinates through a finite basis give a homeomorphism for the module topology. -/
 noncomputable def equivFunHomeomorph (b : _root_.Module.Basis ι K V) : V ≃ₜ (ι → K) :=
-  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
   { b.equivFun with
-    continuous_toFun := IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
-    continuous_invFun := IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap }
+    continuous_toFun := continuous_equivFun b
+    continuous_invFun := continuous_equivFun_symm b }
 
 @[simp]
 theorem equivFunHomeomorph_apply (b : _root_.Module.Basis ι K V) (v : V) :
@@ -322,30 +516,62 @@ theorem sigmaCompactSpace (b : _root_.Module.Basis ι K V) [SigmaCompactSpace K]
     SigmaCompactSpace V :=
   (equivFunHomeomorph b).isClosedEmbedding.sigmaCompactSpace
 
+/-- The module topology is second countable when the scalars are second countable and the module
+has a finite basis. -/
+theorem secondCountableTopology (b : _root_.Module.Basis ι K V) [SecondCountableTopology K] :
+    SecondCountableTopology V :=
+  (equivFunHomeomorph b).isEmbedding.secondCountableTopology
+
+section Repr
+
+variable {R M N X ι κ : Type*} [Semiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+  [AddCommMonoid N] [Module R N] [TopologicalSpace N] [IsModuleTopology R N]
+  [TopologicalSpace X] [Finite ι] [Finite κ]
+
+/-- **Joint continuity of a family of linear maps in basis coordinates.** For finite bases `b` of
+`M` and `c` of `N` over a topological semiring `R`, with both modules carrying their module
+topologies, a family `f` of linear maps `M → N` parametrised by a space `X` is jointly continuous
+on `X × M` if and only if every coordinate function `x ↦ c.repr (f x (b j)) i` is continuous. -/
+theorem continuous_linearMap_apply_iff_continuous_repr (b : _root_.Module.Basis ι R M)
+    (c : _root_.Module.Basis κ R N) (f : X → M →ₗ[R] N) :
+    (Continuous fun p : X × M => f p.1 p.2) ↔
+      ∀ i j, Continuous fun x => c.repr (f x (b j)) i := by
+  refine ⟨fun h i j => ?_, fun h => ?_⟩
+  · have := IsModuleTopology.toContinuousAdd R N
+    exact (IsModuleTopology.continuous_of_linearMap (c.coord i)).comp
+      (h.comp (continuous_id.prodMk continuous_const))
+  · cases nonempty_fintype ι
+    have := IsModuleTopology.toContinuousAdd R N
+    have hcol (j : ι) : Continuous fun x => f x (b j) := by
+      rw [← (equivFunHomeomorph c).comp_continuous_iff, continuous_pi_iff]
+      intro i
+      simpa only [Function.comp_def, equivFunHomeomorph_apply, Module.Basis.equivFun_apply] using
+        h i j
+    exact IsModuleTopology.continuous_linearMap_apply_of_sum_dual_smul_eq
+      (φ := b.coord) b.sum_equivFun hcol
+
+end Repr
+
 section toMatrix
 
-variable {R M N X ι κ : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
-  [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
-  [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsModuleTopology R N]
+variable {R M N X ι κ : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemiring R]
+  [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+  [AddCommMonoid N] [Module R N] [TopologicalSpace N] [IsModuleTopology R N]
   [TopologicalSpace X] [Fintype ι] [DecidableEq ι] [Finite κ]
 
 /-- **Joint continuity of a family of linear maps through its matrices.** For finite bases `b`
-of `M` and `c` of `N`, both modules carrying their module topologies, a family `f` of linear
-maps `M → N` parametrised by a space `X` is jointly continuous on `X × M` exactly when its matrix
-`x ↦ LinearMap.toMatrix b c (f x)` is continuous, that is, when every matrix entry is. -/
+of `M` and `c` of `N` over a commutative topological semiring, with both modules carrying their
+module topologies, a family `f` of linear maps `M → N` parametrised by a space `X` is jointly
+continuous on `X × M` exactly when its matrix `x ↦ LinearMap.toMatrix b c (f x)` is continuous,
+that is, when every matrix entry is. The bases may be empty. -/
 theorem continuous_linearMap_apply_iff_continuous_toMatrix (b : _root_.Module.Basis ι R M)
     (c : _root_.Module.Basis κ R N) (f : X → M →ₗ[R] N) :
     (Continuous fun p : X × M => f p.1 p.2) ↔
-      Continuous fun x => LinearMap.toMatrix b c (f x) := by
-  have := IsModuleTopology.toContinuousAdd R N
-  rw [IsModuleTopology.continuous_linearMap_apply_iff_of_span_eq_top f b.span_eq]
-  -- Read the `j`-th column `x ↦ f x (b j)` in the coordinates of `c`, a homeomorphism.
-  have hcol (j : ι) : Continuous (fun x => f x (b j)) ↔
-      ∀ i, Continuous fun x => LinearMap.toMatrix b c (f x) i j := by
-    rw [← (equivFunHomeomorph c).comp_continuous_iff, continuous_pi_iff]
-    simp [LinearMap.toMatrix_apply]
-  simp_rw [hcol]
-  exact ⟨fun h => continuous_matrix fun i j => h j i, fun h j i => h.matrix_elem i j⟩
+      Continuous fun x => LinearMap.toMatrix b c (f x) :=
+  (continuous_linearMap_apply_iff_continuous_repr b c f).trans
+    ⟨fun h => continuous_matrix fun i j => by simpa only [LinearMap.toMatrix_apply] using h i j,
+      fun h i j => by simpa only [LinearMap.toMatrix_apply] using h.matrix_elem i j⟩
 
 end toMatrix
 
@@ -425,6 +651,27 @@ instance instIsTopologicalAddGroupTensorProductOfIsModuleTopology
     [TopologicalSpace (TensorProduct 𝕜 M N)] [IsModuleTopology 𝕜 (TensorProduct 𝕜 M N)] :
     IsTopologicalAddGroup (TensorProduct 𝕜 M N) :=
   IsModuleTopology.isTopologicalAddGroup 𝕜 (TensorProduct 𝕜 M N)
+
+section ContinuousConstSMul
+
+variable {R V : Type*} [Semiring R] [TopologicalSpace R]
+  [AddCommMonoid V] [Module R V] [TopologicalSpace V] [IsModuleTopology R V]
+
+/-- Every `R`-linear endomorphism acts continuously on a module carrying its `R`-module topology;
+via `Units.continuousConstSMul`, this also equips `LinearMap.GeneralLinearGroup R V` with a
+`ContinuousConstSMul` instance on `V`. -/
+instance instContinuousConstSMulLinearMapOfIsModuleTopology :
+    ContinuousConstSMul (V →ₗ[R] V) V :=
+  have := IsModuleTopology.toContinuousAdd R V
+  ⟨fun f ↦ IsModuleTopology.continuous_of_linearMap f⟩
+
+/-- Every `R`-linear automorphism acts continuously on a module carrying its `R`-module topology. -/
+instance instContinuousConstSMulLinearEquivOfIsModuleTopology :
+    ContinuousConstSMul (V ≃ₗ[R] V) V :=
+  have := IsModuleTopology.toContinuousAdd R V
+  ⟨fun T ↦ IsModuleTopology.continuous_of_linearMap (T : V →ₗ[R] V)⟩
+
+end ContinuousConstSMul
 
 end TauCeti
 

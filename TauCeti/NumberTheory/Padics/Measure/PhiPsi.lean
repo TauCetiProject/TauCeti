@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.Padics.Measure.Moments
 public import TauCeti.NumberTheory.Padics.Measure.Multiples
 public import TauCeti.NumberTheory.Padics.Measure.Pushforward
 import TauCeti.NumberTheory.Padics.MahlerBasis.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # The operators `φ` and `ψ` on measures on `ℤ_p`
@@ -26,13 +27,19 @@ For a measure `μ` on `ℤ_p`, the measure `φ μ` is the pushforward of `μ` al
 The second test function is continuous because `pℤ_p` is clopen; it is
 `χ * (f ∘ PadicInt.divideByP p)`, where `χ` is the characteristic function of `pℤ_p`. There is no
 averaging factor `p⁻¹`. These are the operators of the Cartier decomposition of measures: `ψ` is a
-left inverse of `φ`, and `φ ψ` is restriction to `pℤ_p`, so `1 - φ ψ` is restriction to `ℤ_pˣ`.
+left inverse of `φ`, and `φ ψ` is the ambient projector onto measures supported on `pℤ_p`.
+Its complement `1 - φ ψ` is the ambient unit-support projector `unitRestriction`: its values
+remain measures on `ℤ_p`. The intrinsic restriction `restrictUnits` returns a measure
+on the unit group `ℤ_pˣ`.
 Since `φ` is injective, the second identity alone determines `ψ`. On Amice transforms `φ` is the
 substitution `T ↦ (1 + T) ^ p - 1`, the coefficientwise form of
 `(1 + T) ^ (p x) = ((1 + T) ^ p) ^ x`.
 
-The algebraic statements are made on `D(ℤ_p, R)` for a normed commutative ring `R` (and, for `φ`
-and its Amice transform, for a topological commutative ring, respectively `ℤ_p`-algebra, `R`).
+The algebraic statements are made on `D(ℤ_p, R)` for a topological commutative ring `R`.
+The Amice-transform substitution formula for `φ` also uses an `ℤ_p`-algebra structure on `R`
+with continuous scalar action. The series operator `psiSeries`, its left-inverse formula, and
+the series formula for the ambient unit-support projector use the integral Amice equivalence and
+are stated only for coefficients in `ℤ_p`.
 Over a nontrivially normed field, `φ` preserves and `ψ` does not increase the continuous-dual
 norm.
 
@@ -48,12 +55,12 @@ norm.
   substitution `T ↦ (1 + T) ^ m - 1` on Amice transforms.
 * `AbstractMeasure.amiceTransform_phiMeasure`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`.
 * `TauCeti.psiSeries_phi`: series psi is a left inverse of Frobenius substitution.
-* `AbstractMeasure.amiceTransform_unitRestriction`: restriction to the units is the series
+* `AbstractMeasure.amiceTransform_unitRestriction`: the ambient unit-support projector is the series
   projector `F ↦ F - (psiSeries p F).subst ((1 + X) ^ p - 1)`.
 * `AbstractMeasure.psiMeasure_phiMeasure`: `ψ (φ μ) = μ`.
 * `AbstractMeasure.phiMeasure_psiMeasure`: `φ (ψ μ)` is the restriction of `μ` to `pℤ_p`.
-* `AbstractMeasure.unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure`: `1 - φ ψ` is restriction
-  to `ℤ_pˣ`.
+* `AbstractMeasure.unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure`: `1 - φ ψ` is the ambient
+  unit-support projector on measures on `ℤ_p`.
 * `AbstractMeasure.existsUnique_psiMeasure`: `ψ` is the unique linear map with `φ ψ` the
   restriction to `pℤ_p`.
 * `AbstractMeasure.norm_toCLMEquiv_phiMeasure`, `AbstractMeasure.norm_toCLMEquiv_psiMeasure_le`:
@@ -103,6 +110,16 @@ theorem phiMeasure_dirac (x : ℤ_[p]) : phiMeasure (dirac R x) = dirac R ((p : 
 theorem phiMeasure_apply_one (μ : D(ℤ_[p], R)) : phiMeasure μ 1 = μ 1 := by
   rw [phiMeasure_apply, one_comp]
 
+/-- `φ` multiplies the `k`-th moment of an integral measure by `p ^ k`:
+`(φ μ) (x ^ k) = p ^ k μ (x ^ k)`. -/
+theorem phiMeasure_apply_id_pow (μ : D(ℤ_[p], ℤ_[p])) (k : ℕ) :
+    phiMeasure μ (ContinuousMap.id ℤ_[p] ^ k) =
+      (p : ℤ_[p]) ^ k * μ (ContinuousMap.id ℤ_[p] ^ k) := by
+  rw [phiMeasure_apply, ← smul_eq_mul, ← map_smul]
+  congr 1
+  ext x
+  simp [mul_pow]
+
 variable [Algebra ℤ_[p] R] [ContinuousSMul ℤ_[p] R]
 
 /-- **The Amice transform of a dilation**: the pushforward along multiplication by `m` composes
@@ -122,9 +139,9 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
         ∑ k ∈ Finset.range (n + 1), ((coeff n (G ^ k) : ℤ) : R) •
           ((mahler k : C(ℤ_[p], ℤ_[p])) • (1 : C(ℤ_[p], R))) := by
     ext x
-    simp only [comp_apply, coe_mulLeft, smul_apply', ContinuousMap.one_apply,
-      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
+    simp only [comp_apply, coe_mulLeft, smul_apply', _root_.one_apply,
+      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, FunLike.coe_sum, Finset.sum_apply,
+      _root_.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
   ext n
   rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hG),
     finsum_eq_sum_of_support_subset (s := Finset.range (n + 1)) _ fun k hk ↦ ?_]
@@ -136,8 +153,7 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
     rw [Finset.coe_range, Set.mem_Iio]
     by_contra h
     refine hk ?_
-    rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (by lia : n < k)).trans_le
-      (le_order_pow_of_constantCoeff_eq_zero k hG)), smul_zero]
+    rw [coeff_pow_eq_zero_of_lt hG (by lia : n < k), smul_zero]
 
 /-- **The Amice transform of `φ μ`** is the Amice transform of `μ` composed with
 `T ↦ (1 + T) ^ p - 1`: `A_(φ μ) (T) = A_μ ((1 + T) ^ p - 1)`. -/
@@ -149,7 +165,7 @@ end Phi
 
 section Psi
 
-variable {R : Type*} [NormedCommRing R]
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
 
 local instance : ContinuousMul C(ℤ_[p], R) :=
   ContinuousMap.instContinuousMulOfLocallyCompactSpace
@@ -167,7 +183,7 @@ theorem psiMeasure_apply (μ : D(ℤ_[p], R)) (f : C(ℤ_[p], R)) :
 
 /-- Psi on measures is continuous for the weak topologies. This statement does not
 require complete or ultrametric coefficients. -/
-theorem continuous_psiMeasure_weak :
+theorem continuous_psiMeasure_weak {R : Type*} [NormedCommRing R] :
     @Continuous _ _ (WeakTopology (X := ℤ_[p]) (R := R) (E := R))
       (WeakTopology (X := ℤ_[p]) (R := R) (E := R)) (psiMeasure (p := p) (R := R)) := by
   let : TopologicalSpace D(ℤ_[p], R) := WeakTopology
@@ -213,7 +229,12 @@ theorem phiMeasure_comp_psiMeasure :
 theorem phiMeasure_injective : Function.Injective (phiMeasure : D(ℤ_[p], R) → D(ℤ_[p], R)) :=
   Function.LeftInverse.injective psiMeasure_phiMeasure
 
-/-- `1 - φ ψ` is the restriction to `ℤ_pˣ`. -/
+/-- `ψ` is surjective, since `ψ φ = id`. -/
+theorem psiMeasure_surjective : Function.Surjective (psiMeasure : D(ℤ_[p], R) → D(ℤ_[p], R)) :=
+  Function.LeftInverse.surjective psiMeasure_phiMeasure
+
+/-- `1 - φ ψ` is the ambient unit-support projector on measures on `ℤ_p`.
+The intrinsic restriction `restrictUnits` returns measures on `ℤ_pˣ`. -/
 theorem unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure :
     unitRestriction (p := p) (R := R) = LinearMap.id - phiMeasure ∘ₗ psiMeasure := by
   rw [phiMeasure_comp_psiMeasure, unitRestriction_eq_sub]
@@ -233,6 +254,11 @@ theorem unitRestriction_eq_self_iff_psiMeasure_eq_zero (μ : D(ℤ_[p], R)) :
     unitRestriction μ = μ ↔ psiMeasure μ = 0 := by
   rw [unitRestriction_eq_self_iff_restrictMultiples_eq_zero,
     psiMeasure_eq_zero_iff_restrictMultiples_eq_zero]
+
+/-- `ψ` kills the unit restriction of every measure. -/
+@[simp]
+theorem psiMeasure_unitRestriction (μ : D(ℤ_[p], R)) : psiMeasure (unitRestriction μ) = 0 :=
+  (psiMeasure_eq_zero_iff_restrictMultiples_eq_zero _).2 (restrictMultiples_unitRestriction μ)
 
 /-- Dilation by a unit preserves the kernel of measure psi. -/
 theorem psiMeasure_map_mulLeft_unit_eq_zero
@@ -274,7 +300,7 @@ theorem norm_toCLMEquiv_psiMeasure_le (μ : D(ℤ_[p], K)) :
   rw [coe_toCLMEquiv, psiMeasure_apply, ← coe_toCLMEquiv μ]
   refine ((toCLMEquiv μ).le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  rw [ContinuousMap.mul_apply, norm_mul]
+  rw [_root_.mul_apply, norm_mul]
   by_cases hx : (p : ℤ_[p]) ∣ x
   · rw [pMultiplesIndicator_eq_one hx, norm_one, one_mul, comp_apply]
     exact ContinuousMap.norm_coe_le_norm f _
@@ -419,7 +445,9 @@ end TauCeti
 
 namespace AbstractMeasure
 
-/-- Restriction to the units is the unit projector on integral Amice transforms. -/
+/-- The ambient unit-support projector on measures on `ℤ_p` corresponds to the unit projector
+on integral Amice transforms. The intrinsic restriction `restrictUnits` takes values in measures
+on the unit group. -/
 theorem amiceTransform_unitRestriction (μ : D(ℤ_[p], ℤ_[p])) :
     (unitRestriction μ).amiceTransform =
       μ.amiceTransform - (TauCeti.psiSeries p μ.amiceTransform).subst ((1 + X) ^ p - 1) := by

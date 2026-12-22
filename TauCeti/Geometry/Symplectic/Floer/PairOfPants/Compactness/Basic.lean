@@ -95,10 +95,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
     isOpen_thricePuncturedSphereReal.prod isOpen_univ
   have hK' {n : ℕ∞} (hn : (n : WithTop ℕ∞) ≤ 3) (v : ℂ) : ContDiffOn ℝ n
       (uncurry fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) := by
-    rintro ⟨z, x⟩ ⟨hz, -⟩
-    exact (contDiffAt_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le hn) hz x
-      v).contDiffWithinAt
+      (thricePuncturedSphereReal ×ˢ univ) :=
+    contDiffOn_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le hn) v
   obtain ⟨δ, hδ, hconv⟩ := ω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset hS
     (hK' (by norm_num) 1) (hK' (by norm_num) I) hJ hD hK (prod_mono hDS (subset_univ K))
     fun z hz x _ ↦ hJt z (hDS hz) x
@@ -112,7 +110,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
     linarith [hA 0]
   -- The energy over `Ω` is at most the energy over `S`, hence at most `A + B_0 + B_1 + B_∞`.
   have hE (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le
-    isOpen_thricePuncturedSphereReal hΩ.measurableSet hΩS ((hu k).of_le (by norm_num))
+    isOpen_thricePuncturedSphereReal hΩS ((hu k).of_le (by norm_num))
     (hK' (by norm_num) 1) (hK' (by norm_num) I)
     (fun z hz ↦ ω.floerEnergyDensity_nonneg (hJt z (hΩS hz) _) (hfl k z (hΩS hz))) hE0 <|
     (lintegral_floerEnergyDensity_pairOfPantsPerturbation_le ω hH

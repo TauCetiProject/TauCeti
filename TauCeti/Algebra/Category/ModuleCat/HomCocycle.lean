@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Module.HomCocycle.Presentation
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.RingTheory.FiniteLength
+import TauCeti.Algebra.Module.LinearMap.FiniteLength
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Hom cocycles compute Ext¹
@@ -25,6 +27,8 @@ The comparison descends cocycles to `range f`, then applies
 of the Auslander–Reiten pairing to the usual extension group.
 Precomposition by a square of presentations agrees with pullback along its
 induced cokernel map; postcomposition agrees with pushforward in the coefficients.
+Hence `Ext¹(P₀ / range f, N)` has finite length over `k` when `P₁` is finitely
+generated over `A` and `N` has finite length over `k` (`LinearMap.isFiniteLength_ext_cokernel`).
 
 ## References
 
@@ -46,25 +50,49 @@ variable {k : Type u} {A : Type v} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup P₀] [Module A P₀] [Module.Projective A P₀]
   [AddCommGroup P₁] [Module A P₁]
 
+/-- Restriction to a submodule of a projective module has cokernel the first extension
+group of its quotient. -/
+noncomputable def _root_.Submodule.linearHomCokernelEquivExt (S : Submodule A P₀)
+    (N : ModuleCat.{max u v w} A) :
+    ((S →ₗ[A] N) ⧸ (S.subtype.lcomp k N).range) ≃ₗ[k]
+      Ext (ModuleCat.of A (P₀ ⧸ S)) N 1 := by
+  let e : (S →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A S ⟶ N) :=
+    (ModuleCat.homLinearEquiv (M := ModuleCat.of A S) (N := N) (S := k)).symm
+  let eAmbient : (P₀ →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A P₀ ⟶ N) :=
+    (ModuleCat.homLinearEquiv (M := ModuleCat.of A P₀) (N := N) (S := k)).symm
+  have hmap : (range (S.subtype.lcomp k N)).map e.toLinearMap =
+      (Linear.leftComp k N (ModuleCat.ofHom S.subtype)).range := by
+    refine map_range_eq_range_of_comp_eq _ eAmbient.surjective ?_
+    apply LinearMap.ext
+    intro a
+    apply ModuleCat.hom_ext
+    -- The inverse hom linear equivalences bundle a linear map with `ofHom`.
+    change (ModuleCat.ofHom S.subtype ≫ ModuleCat.ofHom a).hom =
+      (ModuleCat.ofHom ((S.subtype.lcomp k N) a)).hom
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.lcomp_apply']
+  exact (Submodule.Quotient.equiv _ _ e hmap).trans
+    (homCokernelEquivExt k S.shortExact_quotientShortComplex N)
+
+/-- The cokernel equivalence sends the class of `h` to the extension class of the submodule
+quotient sequence pushed out along `h`. -/
+@[simp]
+theorem _root_.Submodule.linearHomCokernelEquivExt_mk (S : Submodule A P₀)
+    (N : ModuleCat.{max u v w} A) (h : S →ₗ[A] N) :
+    S.linearHomCokernelEquivExt (k := k) N (Submodule.Quotient.mk h) =
+      S.shortExact_quotientShortComplex.extClass.comp
+        (Ext.mk₀ (ModuleCat.ofHom h)) (add_zero 1) := by
+  simp only [Submodule.linearHomCokernelEquivExt, LinearEquiv.trans_apply,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  exact homCokernelEquivExt_mk k _ N _
+
 /-- Hom cocycles modulo coboundaries compute the first extension group of the
 cokernel of `f`, provided its middle term is projective. -/
 noncomputable def homCocycleQuotientEquivExt (f : P₁ →ₗ[A] P₀)
     (N : ModuleCat.{max u v w} A) :
     HomCocycleQuotient (k := k) f N ≃ₗ[k]
-      Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1 := by
-  let e : (range f →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A (range f) ⟶ N) :=
-    (ModuleCat.homLinearEquiv (M := ModuleCat.of A (range f)) (N := N) (S := k)).symm
-  have hmap : (range ((range f).subtype.lcomp k N)).map e.toLinearMap =
-      (Linear.leftComp k N (ModuleCat.ofHom (range f).subtype)).range := by
-    ext h
-    constructor
-    · rintro ⟨g, ⟨a, rfl⟩, rfl⟩
-      exact ⟨ModuleCat.ofHom a, rfl⟩
-    · rintro ⟨a, rfl⟩
-      exact ⟨a.hom.comp (range f).subtype, ⟨a.hom, rfl⟩, rfl⟩
-  exact (homCocycleQuotientEquivRange (k := k) f).trans
-    ((Submodule.Quotient.equiv _ _ e hmap).trans
-      (homCokernelEquivExt k (range f).shortExact_quotientShortComplex N))
+      Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1 :=
+  (homCocycleQuotientEquivRange (k := k) f).trans
+    ((range f).linearHomCokernelEquivExt (k := k) N)
 
 /-- A map on the image represents the pushout of the image short exact sequence. -/
 @[simp]
@@ -74,9 +102,8 @@ theorem homCocycleQuotientEquivExt_mk (f : P₁ →ₗ[A] P₀)
         (Submodule.Quotient.mk (rangeHomEquivCocycles (k := k) f h)) =
       (range f).shortExact_quotientShortComplex.extClass.comp
         (Ext.mk₀ (ModuleCat.ofHom h)) (add_zero 1) := by
-  simp only [homCocycleQuotientEquivExt, LinearEquiv.trans_apply,
-    homCocycleQuotientEquivRange_mk, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  exact homCokernelEquivExt_mk k _ N _
+  rw [homCocycleQuotientEquivExt, LinearEquiv.trans_apply,
+    homCocycleQuotientEquivRange_mk, Submodule.linearHomCokernelEquivExt_mk]
 
 /-- The inverse comparison represents a pushout extension by its Hom cocycle. -/
 @[simp]
@@ -155,16 +182,18 @@ theorem homCocycleQuotientEquivExt_precomp
 
 end Presentation
 
-/-- The first extension group of a cokernel is finite-dimensional when its presenting
-source and the coefficient module are finite-dimensional. The presenting arrow need
-not be injective, and its source need not be projective. -/
-theorem finiteDimensional_ext_cokernel {K : Type u} [Field K] [Algebra K A]
-    [Module K P₁] [IsScalarTower K A P₁]
-    [Module.Finite K P₁] (f : P₁ →ₗ[A] P₀) (N : ModuleCat.{max u v w} A)
-    [Module.Finite K N] :
-    Module.Finite K (Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1) := by
-  let := Module.Finite.of_injective (restrictScalarsₗ K A P₁ N K)
-    (restrictScalars_injective K)
-  exact (homCocycleQuotientEquivExt (k := K) f N).finiteDimensional
+/-- **Derived `Ext¹` of a cokernel has finite length** over `k` when the source of the presenting
+map is finitely generated and the coefficients have finite length over `k`. The cocycles, the maps
+`P₁ →ₗ[A] N` vanishing on `ker f`, form a submodule of `Hom_A(P₁, N)`, and modulo
+coboundaries they compute `Ext¹(P₀ ⧸ range f, N)` (`LinearMap.homCocycleQuotientEquivExt`). This
+is the counterpart for Mathlib's derived `Ext` of the Yoneda statement
+`LinearMap.isFiniteLength_ext1_cokernel`. -/
+theorem isFiniteLength_ext_cokernel [Module.Finite A P₁] (f : P₁ →ₗ[A] P₀)
+    {N : ModuleCat.{max u v w} A} (hN : IsFiniteLength k N) :
+    IsFiniteLength k (Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1) := by
+  have hP : IsFiniteLength k (P₁ →ₗ[A] N) := isFiniteLength_linearMap P₁ N hN
+  have : IsFiniteLength k (HomCocycleQuotient (k := k) f N) :=
+    (hP.of_injective (Submodule.injective_subtype _)).of_surjective (Submodule.mkQ_surjective _)
+  exact (homCocycleQuotientEquivExt (k := k) f N).isFiniteLength this
 
 end LinearMap

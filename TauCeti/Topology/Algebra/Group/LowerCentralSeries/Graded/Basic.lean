@@ -54,6 +54,7 @@ finite; this is proved in `TauCeti.Topology.Algebra.Group.Profinite.ProP.LowerCe
   inherits its commutativity and its exponent.
 * `TauCeti.natCard_quotient_pLowerCentralStep_eq_natCard_gradedPiece`: for a subgroup
   `R = λ_k`, the quotient `R ⧸ Rᵖ[R, G]` has as many elements as `gr_k(G)`.
+* `TauCeti.natCard_gradedPiece`: `gr_k(G)` has `[λ_k : λ_{k+1}]` elements.
 * `TauCeti.gradedBracket_self`, `TauCeti.gradedBracket_jacobi`: the bracket is alternating and
   satisfies the Jacobi identity.
 * `TauCeti.gradedPow_add_of_one_le`: `π` is additive in every degree `k ≥ 1`.
@@ -310,6 +311,12 @@ theorem natCard_quotient_pLowerCentralStep_eq_natCard_gradedPiece {R : Subgroup 
   exact Nat.card_congr
     ((quotientPLowerCentralSeriesSuccMulEquiv p G k).symm.toEquiv.trans Additive.ofMul)
 
+/-- The graded piece `gr_k(G) = λ_k ⧸ λ_{k+1}` has `[λ_k : λ_{k+1}]` elements. -/
+theorem natCard_gradedPiece (k : ℕ) :
+    Nat.card (gradedPiece p G k) =
+      (pLowerCentralSeries p G (k + 1)).relIndex (pLowerCentralSeries p G k) := by
+  rw [Subgroup.relIndex, Subgroup.index, Nat.card_congr Additive.toMul]
+
 /-! ### The inclusion into `G ⧸ λ_{k+1}` -/
 
 variable (p G) in
@@ -519,14 +526,14 @@ private def bracketLeftAux (j k : ℕ) :
     congr 1
     refine AddMonoidHom.ext fun y => ?_
     obtain ⟨y, rfl⟩ := gradedMk_surjective k y
-    rw [bracketRight_gradedMk, AddMonoidHom.zero_apply, gradedMk_eq_zero_iff, coe_mk]
+    rw [bracketRight_gradedMk, zero_apply, gradedMk_eq_zero_iff, coe_mk]
     simp
   map_mul' x x' := by
     rw [← ofAdd_add]
     congr 1
     refine AddMonoidHom.ext fun y => ?_
     obtain ⟨y, rfl⟩ := gradedMk_surjective k y
-    rw [AddMonoidHom.add_apply, bracketRight_gradedMk, bracketRight_gradedMk,
+    rw [add_apply, bracketRight_gradedMk, bracketRight_gradedMk,
       bracketRight_gradedMk, ← gradedMk_mul, gradedMk_eq_gradedMk_iff]
     simp only [coe_mul, QuotientGroup.mk_mul]
     exact mk_commutatorElement_mul_left x'.property y.property x
@@ -543,7 +550,7 @@ private theorem subgroupOf_le_ker_bracketLeftAux (j k : ℕ) :
   congr 1
   refine AddMonoidHom.ext fun y => ?_
   obtain ⟨y, rfl⟩ := gradedMk_surjective k y
-  rw [bracketRight_gradedMk, AddMonoidHom.zero_apply, gradedMk_eq_zero_iff, coe_mk]
+  rw [bracketRight_gradedMk, zero_apply, gradedMk_eq_zero_iff, coe_mk]
   exact pLowerCentralSeries_antitone (by omega)
     (commutator_mem_pLowerCentralSeries (mem_subgroupOf.mp hx) y.property)
 
@@ -603,7 +610,7 @@ variable (p G) in
 def gradedBracketLinear (j k : ℕ) :
     gradedPiece p G j →ₗ[ZMod p] gradedPiece p G k →ₗ[ZMod p] gradedPiece p G (j + k + 1) :=
   LinearMap.mk₂ (ZMod p) (fun x y => gradedBracket p G j k x y)
-    (fun x₁ x₂ y => by rw [map_add, AddMonoidHom.add_apply])
+    (fun x₁ x₂ y => by rw [map_add, add_apply])
     (fun c x y => map_smul (((gradedBracket p G j k).flip y).toZModLinearMap p) c x)
     (fun x y₁ y₂ => map_add _ y₁ y₂)
     (fun c x y => map_smul ((gradedBracket p G j k x).toZModLinearMap p) c y)

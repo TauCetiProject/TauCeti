@@ -8,6 +8,9 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
+import TauCeti.Geometry.Euclidean.Volume.UnitBall
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Isodiametric
@@ -17,8 +20,11 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Isodiametric
 
 Mathlib's Euclidean Hausdorff measure `μHE[d]` is the raw Hausdorff measure `μH[d]` rescaled by
 the constant that makes it agree with Lebesgue measure on `d`-dimensional Euclidean space. This
-constant is positive and finite, so the two normalizations have the same null sets and the same
-sets of finite measure, and lower Lebesgue integrals pull out this finite scalar factor
+constant is positive and finite, so the two normalizations have the same null sets, the same
+almost-everywhere filters, also after restriction to a set
+(`MeasureTheory.Measure.ae_euclideanHausdorffMeasure`,
+`MeasureTheory.Measure.ae_restrict_euclideanHausdorffMeasure`), the same sets of finite measure,
+and lower Lebesgue integrals pull out this finite scalar factor
 (`TauCeti.lintegral_euclideanHausdorffMeasure`); statements of either kind may be proved with
 either normalization. Since `μHE[finrank ℝ E]` is Lebesgue volume on a finite-dimensional real
 inner product space `E` and Hausdorff measure decreases with the dimension parameter, every
@@ -27,14 +33,19 @@ Lebesgue-null set in `E` is `μH[d]`- and `μHE[d]`-null for `d ≥ finrank ℝ 
 `TauCeti.euclideanHausdorffMeasure_eq_zero_of_volume_eq_zero`); conversely, every subset of `E`
 with finite `μHE[d]` measure for `d < finrank ℝ E` has Lebesgue volume zero
 (`TauCeti.volume_eq_zero_of_euclideanHausdorffMeasure_ne_top`). In dimension zero, Hausdorff
-measure is counting measure (`TauCeti.hausdorffMeasure_zero_eq_count`). In dimension one the
+measure is counting measure (`TauCeti.hausdorffMeasure_zero_eq_count`), so `μHE[0]` gives `encard`
+on every set (`TauCeti.euclideanHausdorffMeasure_zero_apply`). In dimension one the
 normalizing constant is `1`, because `μH[1]` already agrees with Lebesgue measure on `ℝ`. Hence
 `μHE[1] = μH[1]` on every extended metric space, so length statements may be proved with either
 normalization.
 
 In every dimension `k` the normalizing constant is `ω_k / 2 ^ k`, where `ω_k` is the volume of the
 unit ball of `EuclideanSpace ℝ (Fin k)`: `μHE[k] = (ω_k / 2 ^ k) • μH[k]` on every extended metric
-space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
+space (`TauCeti.euclideanHausdorffMeasure_eq_smul_hausdorffMeasure`). This constant is `1` exactly
+for `k ≤ 1` (`EuclideanSpace.volume_ball_div_two_pow_eq_one_iff`): for `k ≥ 2` the unit ball misses
+the corners of the cube `(-1, 1) ^ k`, so `ω_k < 2 ^ k` (`TauCeti.unitBallVolume_lt_two_pow`),
+and `μHE[k]` is strictly smaller than `μH[k]` on every set of positive finite measure
+(`TauCeti.euclideanHausdorffMeasure_lt_hausdorffMeasure`). On `EuclideanSpace ℝ (Fin k)`
 itself, the density comparison of `TauCeti.MeasureTheory.Covering.HausdorffDensity` applied to
 volume gives one inequality, and the isodiametric inequality the other
 (`EuclideanSpace.volume_eq_smul_hausdorffMeasure`). In this normalization the density comparison
@@ -65,11 +76,32 @@ measure of the orthogonal complement `(ℝ ∙ ν)ᗮ` under `y ↦ c • ν + y
 (`TauCeti.euclideanHausdorffMeasure_restrict_setOf_inner_eq`), so integrals over the hyperplane
 are integrals over `(ℝ ∙ ν)ᗮ` (`TauCeti.setIntegral_setOf_inner_eq`), the disc cut from the
 hyperplane by a ball of radius `r` centred on it has measure `ω_{n-1} r ^ (n - 1)`
-(`TauCeti.euclideanHausdorffMeasure_ball_inter_setOf_inner_eq`), and the isodiametric
+(`TauCeti.euclideanHausdorffMeasure_ball_inter_setOf_inner_eq`), in dimension `n ≥ 2` the
+hyperplane itself has infinite `μHE[n - 1]` measure
+(`TauCeti.euclideanHausdorffMeasure_setOf_inner_eq_eq_top`), and the isodiametric
 inequality holds on the hyperplane (`TauCeti.euclideanHausdorffMeasure_inter_setOf_inner_eq_le`).
 
 Isometries carry restricted Euclidean Hausdorff measure to its restriction on the image
-(`Isometry.map_euclideanHausdorffMeasure_restrict`).
+(`Isometry.map_euclideanHausdorffMeasure_restrict`), and an isometric equivalence carries it
+restricted to the frontier of a preimage to its restriction to the frontier of the set
+(`IsometryEquiv.measurePreserving_euclideanHausdorffMeasure_restrict_frontier`). For an affine
+isometry of a finite-dimensional space `F` onto `ℝ × E`, the dimensions `dim F - 1` and `dim E`
+agree, which gives the form used for surface measure on domains of `F`:
+`AffineIsometryEquiv.measurePreserving_euclideanHausdorffMeasure_finrank_sub_one_restrict_frontier`.
+
+For a linear subspace `T` of dimension `k` of a finite-dimensional real inner product space,
+`μHE[k]⌞T` is the image of the Lebesgue measure of `T` under the inclusion
+(`Submodule.euclideanHausdorffMeasure_restrict_eq_map`). It is locally finite, gives balls about
+points of `T` the volume of the balls of the same radius in `EuclideanSpace ℝ (Fin k)`
+(`Submodule.euclideanHausdorffMeasure_restrict_apply_ball`,
+`Submodule.euclideanHausdorffMeasure_restrict_apply_closedBall`) and spheres of nonzero radius about
+them measure zero (`Submodule.euclideanHausdorffMeasure_restrict_apply_sphere`), and determines `T`
+(`Submodule.eq_of_euclideanHausdorffMeasure_restrict_eq`).
+
+The intrinsic Lᵖ seminorm comparisons for Lipschitz images and inverse-Lipschitz pullbacks
+use `μHE[n]` and the factor `(K ^ n) ^ (1 / p).toReal`, where `K` is the corresponding
+Lipschitz constant (`LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le`
+and `AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le`).
 
 ## References
 
@@ -80,7 +112,37 @@ Isometries carry restricted Euclidean Hausdorff measure to its restriction on th
 public section
 
 open MeasureTheory Module Set
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+section LpSeminorm
+
+variable {X Y : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {K : ℝ≥0} {f : X → Y} {s : Set X}
+  {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {g : Y → ε}
+
+/-- Pullback by a map with inverse Lipschitz constant `K` on `s` increases the
+Euclidean Hausdorff Lᵖ seminorm by at most `(K ^ n) ^ (1 / p).toReal`. -/
+theorem AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le
+    (hf : AntilipschitzWith K (s.domRestrict f)) (n : ℕ)
+    (hfm : AEMeasurable f (μH[(n : ℝ)].restrict s)) (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p (μHE[n].restrict s) ≤
+      ((K : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal * eLpNorm g p (μHE[n].restrict (f '' s)) := by
+  simpa only [Measure.euclideanHausdorffMeasure_def] using
+    hf.eLpNorm_comp_restrict_smul_hausdorffMeasure_le hfm n.cast_nonneg (g := g) p
+
+/-- The Euclidean Hausdorff Lᵖ seminorm on a `K`-Lipschitz image is at most
+`(K ^ n) ^ (1 / p).toReal` times the seminorm of the pullback. -/
+theorem LipschitzOnWith.eLpNorm_restrict_image_euclideanHausdorffMeasure_le
+    (hf : LipschitzOnWith K f s) (n : ℕ)
+    (hfm : AEMeasurable f (μH[(n : ℝ)].restrict s))
+    (hg : AEStronglyMeasurable g ((μHE[n].restrict s).map f)) (p : ℝ≥0∞) :
+    eLpNorm g p (μHE[n].restrict (f '' s)) ≤
+      ((K : ℝ≥0∞) ^ (n : ℝ)) ^ (1 / p).toReal * eLpNorm (g ∘ f) p (μHE[n].restrict s) := by
+  simpa only [Measure.euclideanHausdorffMeasure_def] using
+    hf.eLpNorm_restrict_image_smul_hausdorffMeasure_le hfm n.cast_nonneg
+      (by simpa only [Measure.euclideanHausdorffMeasure_def] using hg) p
+
+end LpSeminorm
 
 namespace MeasureTheory.Measure
 
@@ -104,6 +166,19 @@ theorem euclideanHausdorffMeasure_lt_top_iff {d : ℕ} {s : Set X} :
     μHE[d] s < ∞ ↔ μH[d] s < ∞ := by
   rw [euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul]
   simp [lt_top_iff_ne_top, ENNReal.mul_eq_top, addHaarScalarFactor_volume_hausdorffMeasure_ne_zero]
+
+/-- The Euclidean Hausdorff measure `μHE[d]` and the raw Hausdorff measure `μH[d]` have the same
+almost-everywhere filter. -/
+theorem ae_euclideanHausdorffMeasure {d : ℕ} : ae (μHE[d] : Measure X) = ae μH[d] := by
+  rw [euclideanHausdorffMeasure_def,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
+
+/-- The restrictions of the Euclidean Hausdorff measure `μHE[d]` and of the raw Hausdorff measure
+`μH[d]` to any set have the same almost-everywhere filter. -/
+theorem ae_restrict_euclideanHausdorffMeasure {d : ℕ} (s : Set X) :
+    ae ((μHE[d] : Measure X).restrict s) = ae (μH[d].restrict s) := by
+  rw [euclideanHausdorffMeasure_def, restrict_smul,
+    ae_smul_measure_eq (addHaarScalarFactor_volume_hausdorffMeasure_ne_zero d)]
 
 end Comparison
 
@@ -136,7 +211,42 @@ theorem Isometry.map_euclideanHausdorffMeasure_restrict {X Y : Type*} [EMetricSp
     Measure.restrict_apply (hf.continuous.measurable ht), Measure.restrict_apply ht,
     ← image_preimage_inter, hf.euclideanHausdorffMeasure_image]
 
+/-- An isometric equivalence `e` with `s = e⁻¹ t` carries Euclidean Hausdorff measure restricted
+to `frontier s` to Euclidean Hausdorff measure restricted to `frontier t`, in every dimension. -/
+theorem IsometryEquiv.measurePreserving_euclideanHausdorffMeasure_restrict_frontier
+    {X Y : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X] [EMetricSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] (e : X ≃ᵢ Y) {s : Set X} {t : Set Y} (hst : s = e ⁻¹' t)
+    (d : ℕ) :
+    MeasurePreserving e ((μHE[d] : Measure X).restrict (frontier s))
+      ((μHE[d] : Measure Y).restrict (frontier t)) := by
+  rw [hst, ← e.coe_toHomeomorph, ← Homeomorph.preimage_frontier]
+  exact (e.measurePreserving_euclideanHausdorffMeasure d).restrict_preimage
+    isClosed_frontier.measurableSet
+
+namespace AffineIsometryEquiv
+
+/-- An affine isometry `g` of a finite-dimensional space `F` onto `ℝ × E`, with `s = g⁻¹ t`,
+carries `(dim F - 1)`-dimensional Euclidean Hausdorff measure restricted to `frontier s` to
+`(dim E)`-dimensional Euclidean Hausdorff measure restricted to `frontier t`. -/
+theorem measurePreserving_euclideanHausdorffMeasure_finrank_sub_one_restrict_frontier
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
+    [BorelSpace F] (g : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) {s : Set F} {t : Set (WithLp 2 (ℝ × E))}
+    (hst : s = g ⁻¹' t) :
+    MeasurePreserving g ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier s))
+      ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict (frontier t)) := by
+  rw [g.linearIsometryEquiv.finrank_snd]
+  exact g.toIsometryEquiv.measurePreserving_euclideanHausdorffMeasure_restrict_frontier hst _
+
+end AffineIsometryEquiv
+
 namespace TauCeti
+
+/-- The zero-dimensional Euclidean Hausdorff measure `μHE[0]` counts the points of any set,
+measurable or not, on every extended metric space. -/
+theorem euclideanHausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] (s : Set X) : μHE[0] s = s.encard := by
+  rw [Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_apply]
 
 open Measure in
 /-- Integrating `μHE[k] (g y)` pulls out the finite Euclidean normalization factor
@@ -235,6 +345,14 @@ theorem volume_eq_smul_hausdorffMeasure (k : ℕ) :
       (eventually_mem_nhdsWithin.mono fun r (hr : 0 < r) =>
         (volume_closedBall_eq_div_mul x hr.le).ge).frequently
 
+/-- The normalizing constant `ω_k / 2 ^ k` of `μHE[k]` against `μH[k]`, where `ω_k` is the volume
+of the unit ball of `EuclideanSpace ℝ (Fin k)`, is `1` exactly in dimensions `0` and `1`. -/
+theorem volume_ball_div_two_pow_eq_one_iff {k : ℕ} :
+    volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k = 1 ↔ k ≤ 1 := by
+  rw [ENNReal.div_eq_one_iff (by simp) (by simp), ← TauCeti.unitBallVolume_def]
+  refine ⟨fun h => not_lt.1 fun hk => (TauCeti.unitBallVolume_lt_two_pow hk).ne h, fun hk => ?_⟩
+  interval_cases k <;> simp
+
 end EuclideanSpace
 
 namespace TauCeti
@@ -265,6 +383,21 @@ theorem euclideanHausdorffMeasure_eq_smul_hausdorffMeasure (k : ℕ) :
     exact measure_ball_lt_top.ne (hvol.trans (by
       rw [htop]; exact ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)))
   exact (ENNReal.mul_left_inj hB0 hBtop).1 (hdef.trans hvol)
+
+/-- In dimension `k ≥ 2`, the Euclidean Hausdorff measure `μHE[k]` of a set of positive finite
+measure is strictly smaller than its raw Hausdorff measure `μH[k]`, since the normalizing constant
+`ω_k / 2 ^ k` is less than `1` (`TauCeti.unitBallVolume_lt_two_pow`). -/
+theorem euclideanHausdorffMeasure_lt_hausdorffMeasure {k : ℕ} (hk : 2 ≤ k) {s : Set X}
+    (h0 : μHE[k] s ≠ 0) (htop : μHE[k] s ≠ ∞) : μHE[k] s < μH[k] s := by
+  rw [euclideanHausdorffMeasure_eq_smul_hausdorffMeasure, _root_.smul_apply,
+    smul_eq_mul] at h0 htop ⊢
+  have hω : volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) / 2 ^ k < 1 :=
+    (ENNReal.div_lt_iff (by simp) (by simp)).2 (by
+      simpa [unitBallVolume_def] using unitBallVolume_lt_two_pow hk)
+  have hH0 : μH[k] s ≠ 0 := right_ne_zero_of_mul h0
+  have hHtop : μH[k] s ≠ ∞ := fun h => htop (by
+    rw [h, ENNReal.mul_top (EuclideanSpace.volume_ball_div_two_pow_ne_zero k)])
+  simpa using ENNReal.mul_lt_mul_left hH0 hHtop hω
 
 end TauCeti
 
@@ -432,6 +565,86 @@ theorem euclideanHausdorffMeasure_inter_le_ediam_div_two_pow_mul (s : AffineSubs
 
 end AffineSubspace
 
+namespace Submodule
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The Euclidean Hausdorff measure of the dimension of a subspace `T`, restricted to `T`, is the
+image of the Lebesgue measure of `T` under the inclusion. -/
+theorem euclideanHausdorffMeasure_restrict_eq_map (T : Submodule ℝ E) :
+    μHE[finrank ℝ T].restrict (T : Set E) = (volume : Measure T).map Subtype.val := by
+  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
+    isometry_subtypeVal.map_euclideanHausdorffMeasure, Subtype.range_coe]
+
+/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, of a measurable set `s` is
+the volume of the part of `s` in `T`. -/
+theorem euclideanHausdorffMeasure_restrict_apply (T : Submodule ℝ E) {s : Set E}
+    (hs : MeasurableSet s) :
+    μHE[finrank ℝ T].restrict (T : Set E) s = volume (Subtype.val ⁻¹' s : Set T) := by
+  rw [T.euclideanHausdorffMeasure_restrict_eq_map, Measure.map_apply measurable_subtypeVal hs]
+
+/-- The Euclidean Hausdorff measure of the dimension of a subspace, restricted to the subspace, is
+locally finite. -/
+instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) :
+    IsLocallyFiniteMeasure (μHE[finrank ℝ T].restrict (T : Set E)) := by
+  have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap (volume : Measure T)
+    T.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isProperMap
+  rw [T.euclideanHausdorffMeasure_restrict_eq_map]
+  infer_instance
+
+/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a sphere of nonzero
+radius about a point of `T` measure zero. -/
+theorem euclideanHausdorffMeasure_restrict_apply_sphere {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
+    {r : ℝ} (hr : r ≠ 0) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.sphere x r) = 0 := by
+  rw [T.euclideanHausdorffMeasure_restrict_apply Metric.isClosed_sphere.measurableSet,
+    ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_sphere,
+    Measure.addHaar_sphere_of_ne_zero volume _ hr]
+
+/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives an open ball about a
+point of `T` the volume of the ball of the same radius in `k`-dimensional Euclidean space. -/
+theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
+    (r : ℝ) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x r) =
+      volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) r) := by
+  rw [T.euclideanHausdorffMeasure_restrict_apply measurableSet_ball,
+    ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_ball,
+    TauCeti.volume_ball_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
+
+/-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a closed ball about a
+point of `T` the volume of the closed ball of the same radius in `k`-dimensional Euclidean
+space. -/
+theorem euclideanHausdorffMeasure_restrict_apply_closedBall {T : Submodule ℝ E} {x : E} (hx : x ∈ T)
+    (r : ℝ) : μHE[finrank ℝ T].restrict (T : Set E) (Metric.closedBall x r) =
+      volume (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ T))) r) := by
+  rw [T.euclideanHausdorffMeasure_restrict_apply measurableSet_closedBall,
+    ← Subtype.coe_mk x hx, isometry_subtypeVal.preimage_closedBall,
+    TauCeti.volume_closedBall_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
+
+/-- If `μHE[k]` restricts to the same measure on a subspace `T₁` of dimension `k` and on a
+subspace `T₂`, then `T₁ ≤ T₂`: every ball about a point of `T₁` has positive mass. -/
+theorem le_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E} {k : ℕ}
+    (h : μHE[k].restrict (T₁ : Set E) = μHE[k].restrict (T₂ : Set E)) (h₁ : finrank ℝ T₁ = k) :
+    T₁ ≤ T₂ := by
+  intro v hv
+  by_contra hv₂
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 T₂.isClosed_of_finiteDimensional.isOpen_compl v hv₂
+  have h0 : μHE[k].restrict (T₂ : Set E) (Metric.ball v ε) = 0 := by
+    rw [Measure.restrict_apply measurableSet_ball, disjoint_iff_inter_eq_empty.1
+      (subset_compl_iff_disjoint_right.1 hball), measure_empty]
+  subst h₁
+  rw [← h, euclideanHausdorffMeasure_restrict_apply_ball hv] at h0
+  exact (Metric.measure_ball_pos volume _ hε).ne' h0
+
+/-- **The restricted Euclidean Hausdorff measure determines the subspace.** Two subspaces of
+dimension `k` on which `μHE[k]` restricts to the same measure are equal. -/
+theorem eq_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E} {k : ℕ}
+    (h : μHE[k].restrict (T₁ : Set E) = μHE[k].restrict (T₂ : Set E)) (h₁ : finrank ℝ T₁ = k)
+    (h₂ : finrank ℝ T₂ = k) : T₁ = T₂ :=
+  (le_of_euclideanHausdorffMeasure_restrict_eq h h₁).antisymm
+    (le_of_euclideanHausdorffMeasure_restrict_eq h.symm h₂)
+
+end Submodule
+
 namespace TauCeti
 
 open scoped RealInnerProductSpace
@@ -444,6 +657,21 @@ theorem isometry_smul_add_coe (c : ℝ) :
     Isometry fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F) :=
   (isometry_add_left (c • ν)).comp isometry_subtypeVal
 
+/-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
+distance `c` for a unit normal `ν`. -/
+theorem range_smul_add_coe_orthogonal (hν : ‖ν‖ = 1) (c : ℝ) :
+    range (fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
+  ext x
+  refine ⟨?_, fun hx => ?_⟩
+  · rintro ⟨y, rfl⟩
+    have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
+    simp [inner_add_left, real_inner_smul_left, hν, hy]
+  · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
+        real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
+      ring
+    exact ⟨⟨x - c • ν, hy⟩, by simp⟩
+
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
 /-- **Hausdorff measure on a hyperplane.** For a unit vector `ν`, the `(n - 1)`-dimensional
@@ -455,21 +683,24 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
-  have hrange : range (fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
-    ext x
-    refine ⟨?_, fun hx => ?_⟩
-    · rintro ⟨y, rfl⟩
-      have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
-      simp [inner_add_left, real_inner_smul_left, hν, hy]
-    · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
-        rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
-          real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
-        ring
-      exact ⟨⟨x - c • ν, hy⟩, by simp⟩
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
     (isometry_smul_add_coe c).map_euclideanHausdorffMeasure]
-  exact congrArg _ hrange.symm
+  exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
+
+/-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
+`n ≥ 2`, the hyperplane `{x | ⟪x, ν⟫ = c}` has infinite `μHE[n - 1]` measure. -/
+theorem euclideanHausdorffMeasure_setOf_inner_eq_eq_top (hF : 2 ≤ finrank ℝ F) (hν : ‖ν‖ = 1)
+    (c : ℝ) : μHE[finrank ℝ F - 1] {x | ⟪x, ν⟫ = c} = ∞ := by
+  have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
+  have : Nontrivial (ℝ ∙ ν)ᗮ := by
+    have h := (ℝ ∙ ν).finrank_add_finrank_orthogonal
+    rw [finrank_span_singleton hν0] at h
+    exact (Module.finrank_pos_iff (R := ℝ)).1 (by omega)
+  rw [← Measure.restrict_apply_univ, euclideanHausdorffMeasure_restrict_setOf_inner_eq hν,
+    Measure.map_apply (isometry_smul_add_coe c).continuous.measurable MeasurableSet.univ,
+    preimage_univ]
+  exact measure_univ_of_isAddLeftInvariant _
 
 /-- **Isodiametric inequality on a hyperplane.** For a unit vector `ν` of a space of dimension `n`,
 the part of a set `t` on the hyperplane `{x | ⟪x, ν⟫ = c}` has

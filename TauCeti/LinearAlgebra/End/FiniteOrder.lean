@@ -16,7 +16,12 @@ public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Analysis.RCLike.Sum
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
@@ -28,16 +33,18 @@ integral domain, and so is every root of its characteristic polynomial when the 
 finite and free; and if `n` is invertible in the coefficient field then `f` is semisimple, because
 `X ^ n - 1` is then squarefree.
 
-The roots of unity are algebraic integers, so as soon as the characteristic polynomial splits the
-trace, being the sum of those roots, is one too. Splitting is not a real hypothesis: base change to
-an algebraic closure leaves the trace alone beyond transporting it along the field embedding
-(`LinearMap.trace_baseChange`), and an element of the base field whose image is integral over `ℤ`
-was already integral over `ℤ`. So the trace of an endomorphism of finite order is an algebraic
-integer over **any** field.
+If `f ^ a = f ^ b` with `a ≠ b`, then `f` is integral over any ring `R` below `k`, and so is its
+trace. Finite order is the case `b = 0`: the trace of an endomorphism of finite order is an
+algebraic integer over **any** field.
 
 Over an algebraically closed field semisimplicity is diagonalizability, so the eigenspaces of such
 an `f` decompose the space. Every power of `f` acts on the `μ`-eigenspace as the scalar `μ ^ m`,
 which turns the trace of `f ^ m` into the sum `∑ μ, dim(V_μ) * μ ^ m` over the eigenvalues.
+
+Over an algebraically closed field in which the order `n` is invertible, the eigenvalues of `f`
+determine its order: `X ^ n - 1` is separable, so the eigenspaces span the space, in any dimension,
+and `f ^ m = 1` as soon as every eigenvalue is an `m`-th root of unity. In particular every
+prime power dividing the order of `f` divides the order of some eigenvalue.
 
 Without semisimplicity the trace of `f ^ m` is still the sum of `μ ^ m` over the roots `μ` of the
 characteristic polynomial of `f`, counted with multiplicity
@@ -54,6 +61,9 @@ on endomorphisms.
 
 ## Main results
 
+* `Module.End.exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one`: an eigenvalue
+  `exp (2 π i r)` of an endomorphism satisfying `M ^ n = 1` gives an integer `n * r`,
+  including `n = 0`, without a finite-dimensionality or semisimplicity hypothesis.
 * `Module.End.pow_eq_one_of_hasEigenvalue`: for a torsion-free module over an integral domain, the
   eigenvalues of an endomorphism of finite order `n` are `n`-th roots of unity.
 * `Module.End.pow_eq_one_of_isRoot_charpoly`: for a finite free module over an integral domain, the
@@ -61,8 +71,16 @@ on endomorphisms.
   unity.
 * `Module.End.isSemisimple_of_pow_eq_one`: an endomorphism of finite order `n`, with `n`
   invertible in the field, is semisimple.
+* `Module.End.pow_eq_one_of_forall_hasEigenvalue`: over an algebraically closed field, an
+  endomorphism of invertible finite order whose eigenvalues are all `m`-th roots of unity satisfies
+  `f ^ m = 1`.
+* `Module.End.exists_hasEigenvalue_pow_dvd_orderOf`: over an algebraically closed field, every
+  prime power dividing the invertible order of an endomorphism divides the order of one of its
+  eigenvalues.
 * `Module.End.isIntegral_trace_of_pow_eq_one`: over any field, the trace of an endomorphism of
   finite order is integral over `ℤ`.
+* `Module.End.isIntegral_trace_of_pow_eq_pow`: an endomorphism with two equal distinct powers
+  has trace integral over every ring below the field.
 * `Module.End.trace_pow_eq_sum_eigenvalue_pow`: over an algebraically closed field, the trace of
   `f ^ m` is the sum of the `m`-th powers of the eigenvalues of `f`, weighted by the dimensions of
   the eigenspaces.
@@ -117,38 +135,43 @@ theorem pow_eq_one_of_isRoot_charpoly [Module.Free R M] [Module.Finite R M] {f :
     (hf : f ^ n = 1) {μ : R} (hμ : f.charpoly.IsRoot μ) : μ ^ n = 1 :=
   pow_eq_one_of_hasEigenvalue hf ((f.hasEigenvalue_iff_isRoot_charpoly μ).2 hμ)
 
+/-- Every characteristic root of a finite-order endomorphism is a root of unity. -/
+theorem isOfFinOrder_of_isRoot_charpoly [Module.Free R M] [Module.Finite R M] {f : End R M}
+    (hf : IsOfFinOrder f) {μ : R} (hμ : f.charpoly.IsRoot μ) : IsOfFinOrder μ := by
+  obtain ⟨n, hn, h⟩ := hf.exists_pow_eq_one
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, pow_eq_one_of_isRoot_charpoly h hμ⟩
+
 end CommRing
 
 variable {k : Type u} {V : Type w} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-/-- The trace of an endomorphism of finite order is an algebraic integer once its characteristic
-polynomial splits: the trace is then the sum of the roots, and each of those is an `n`-th root of
-unity. This is the splitting case of `Module.End.isIntegral_trace_of_pow_eq_one`, which subsumes
-it, so it stays private. -/
-private theorem isIntegral_trace_of_pow_eq_one_of_splits {f : End k V} {n : ℕ} (hn : n ≠ 0)
-    (hf : f ^ n = 1) (hsplits : f.charpoly.Splits) : IsIntegral ℤ (LinearMap.trace k V f) := by
-  rw [Module.End.trace_eq_sum_roots_charpoly_of_splits hsplits]
-  refine IsIntegral.multiset_sum fun μ hμ => IsIntegral.of_pow (Nat.pos_of_ne_zero hn) ?_
-  rw [pow_eq_one_of_isRoot_charpoly hf (isRoot_of_mem_roots hμ)]
-  exact isIntegral_one
-
 omit [FiniteDimensional k V] in
-/-- **The trace of an endomorphism of finite order is an algebraic integer**, over an arbitrary
-field. For finite-dimensional `V`, the trace is a sum of eigenvalues over an algebraic closure of
-`k`, each of them a root of unity. If `V` is not finite-dimensional, `LinearMap.trace` is `0` by
-convention, so the statement holds trivially. -/
-theorem isIntegral_trace_of_pow_eq_one {f : End k V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
-    IsIntegral ℤ (LinearMap.trace k V f) := by
+/-- **An endomorphism with two equal distinct powers has integral trace**: if `f ^ a = f ^ b` with
+`a ≠ b`, then the trace of `f` is integral over every ring `R` below `k`. If `V` is not
+finite-dimensional, `LinearMap.trace` is `0` by convention, so the statement holds trivially. -/
+theorem isIntegral_trace_of_pow_eq_pow {R : Type*} [CommRing R] [Algebra R k] {f : End k V}
+    {a b : ℕ} (hab : a ≠ b) (h : f ^ a = f ^ b) : IsIntegral R (LinearMap.trace k V f) := by
   by_cases hfin : Module.Finite k V
   swap
   · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfin, LinearMap.zero_apply]
     exact isIntegral_zero
-  have hbase : f.baseChange (AlgebraicClosure k) ^ n = 1 := by
-    rw [← LinearMap.baseChange_pow, hf, LinearMap.baseChange_one]
-  have hint := isIntegral_trace_of_pow_eq_one_of_splits (k := AlgebraicClosure k) hn hbase
-    (IsAlgClosed.splits _)
-  rw [LinearMap.trace_baseChange] at hint
-  exact hint.tower_bot (algebraMap k (AlgebraicClosure k)).injective
+  wlog hlt : a < b generalizing a b
+  · exact this hab.symm h.symm (hab.lt_or_gt.resolve_left hlt)
+  -- The matrix of `f` is killed by the monic polynomial `X ^ b - X ^ a` over `R`.
+  have : Nontrivial R := (algebraMap R k).domain_nontrivial
+  let bs := Module.Free.chooseBasis k V
+  have hM : IsIntegral R (LinearMap.toMatrixAlgEquiv bs f) := by
+    refine ⟨X ^ b - X ^ a, monic_X_pow_sub (by rw [degree_X_pow]; exact_mod_cast hlt), ?_⟩
+    simp [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, ← map_pow, h]
+  rw [LinearMap.trace_eq_matrix_trace k bs]
+  exact Matrix.isIntegral_trace hM
+
+omit [FiniteDimensional k V] in
+/-- **The trace of an endomorphism of finite order is an algebraic integer**, over an arbitrary
+field: if `f ^ n = 1` with `n ≠ 0`, then the trace of `f` is integral over `ℤ`. -/
+theorem isIntegral_trace_of_pow_eq_one {f : End k V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) :
+    IsIntegral ℤ (LinearMap.trace k V f) :=
+  isIntegral_trace_of_pow_eq_pow hn (by rwa [pow_zero])
 
 omit [FiniteDimensional k V] in
 /-- An endomorphism `f` with `f ^ n = 1` for some `n` invertible in `k` is semisimple, because it
@@ -225,6 +248,46 @@ theorem map_trace_eq_trace_pow {j : ℕ} (hf : f ^ n = 1) (σ : k →+* k)
   simp [hσ μ (pow_eq_one_of_isRoot_charpoly hf (isRoot_of_mem_roots hμ))]
 
 end Eigenspace
+
+section Order
+
+variable [IsAlgClosed k]
+
+omit [FiniteDimensional k V] in
+/-- **The order is read off from the eigenvalues.** If `f ^ n = 1` with `n` invertible in an
+algebraically closed field `k`, and every eigenvalue of `f` is an `m`-th root of unity, then
+`f ^ m = 1`. The space may be infinite-dimensional. -/
+theorem pow_eq_one_of_forall_hasEigenvalue {f : End k V} {n m : ℕ} (hn : (n : k) ≠ 0)
+    (hf : f ^ n = 1) (h : ∀ μ, f.HasEigenvalue μ → μ ^ m = 1) : f ^ m = 1 := by
+  -- `X ^ n - 1` is separable and splits, so the eigenspaces span.
+  have htop : ⨆ μ : k, f.eigenspace μ = ⊤ :=
+    iSup_eigenspace_eq_top_of_aeval_eq_zero (IsAlgClosed.splits _)
+      (X_pow_sub_one_separable_iff.2 hn) (by simp [hf])
+  have hm : aeval f (X ^ m - 1 : k[X]) = 0 :=
+    (aeval_eq_zero_iff_of_iSup_eigenspace_eq_top htop).2 fun μ hμ ↦ by
+      simp [IsRoot.def, h μ hμ]
+  rwa [map_sub, map_pow, aeval_X, map_one, sub_eq_zero] at hm
+
+omit [FiniteDimensional k V] in
+/-- If an endomorphism `f` has finite order invertible in an algebraically closed field `k` and
+`p ^ j` divides that order, for a prime `p` and `j > 0`, then the order of some eigenvalue of `f`
+is divisible by `p ^ j`. The space may be infinite-dimensional. -/
+theorem exists_hasEigenvalue_pow_dvd_orderOf {f : End k V} (hn : (orderOf f : k) ≠ 0) {p j : ℕ}
+    (hp : p.Prime) (hj : 0 < j) (hpj : p ^ j ∣ orderOf f) :
+    ∃ μ, f.HasEigenvalue μ ∧ p ^ j ∣ orderOf μ := by
+  by_contra! H
+  have hn0 : orderOf f ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
+  have hpn : p ∣ orderOf f := (dvd_pow_self p hj.ne').trans hpj
+  -- Every eigenvalue is an `orderOf f / p`-th root of unity, so `f ^ (orderOf f / p) = 1`.
+  have h := pow_eq_one_of_forall_hasEigenvalue (m := orderOf f / p) hn (pow_orderOf_eq_one f)
+    fun μ hμ ↦ by
+      have hd := orderOf_dvd_of_pow_eq_one (pow_eq_one_of_hasEigenvalue (pow_orderOf_eq_one f) hμ)
+      exact orderOf_dvd_iff_pow_eq_one.1 ((hp.dvd_div_prime_iff_not_ordProj_dvd hn0 hpn hd).2
+        fun hfull ↦ H μ hμ (((hp.pow_dvd_iff_dvd_ordProj hn0).1 hpj).trans hfull))
+  exact (Nat.div_lt_self (Nat.pos_of_ne_zero hn0) hp.one_lt).not_ge (Nat.le_of_dvd
+    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hpn) hp.pos) (orderOf_dvd_of_pow_eq_one h))
+
+end Order
 
 section Complex
 
@@ -330,5 +393,22 @@ theorem trace_eq_finrank_iff {f : End ℂ V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ 
   ⟨eq_one_of_trace_eq_finrank hn hf, fun h => by rw [h, LinearMap.trace_one]⟩
 
 end Complex
+
+end Module.End
+
+namespace Module.End
+
+public section
+
+/-- If `exp (2 π i r)` is an eigenvalue of `M` and `M ^ n = 1`, then `n * r` is an
+integer. The exponent may be zero, and no finite-dimensionality or semisimplicity is needed. -/
+theorem exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one {V : Type*} [AddCommGroup V]
+    [Module ℂ V] (M : Module.End ℂ V) (n : ℕ) (r : ℝ)
+    (hμ : M.HasEigenvalue (Complex.exp (2 * Real.pi * Complex.I * r)))
+    (hMt : M ^ n = 1) : ∃ z : ℤ, (n : ℝ) * r = z :=
+  Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one n r
+    (Module.End.pow_eq_one_of_hasEigenvalue hMt hμ)
+
+end
 
 end Module.End

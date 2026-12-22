@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Orientation
-public import TauCeti.FieldTheory.GaloisCohomology.Kummer
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Prescription.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Prescription.Inflation

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 
 /-!
@@ -74,6 +75,10 @@ the invariant disc is `Subgroup.stabilizerBallQuotientChart_trans_apply`.
   the stabilizer on it, and its holomorphy on the invariant disc.
 * `Subgroup.LinearizingCoordinate.toEquiv`, `…_isOpen_target`, `…_mem_target_iff`: the open image
   of the reparametrization, the set of coordinate values.
+* `Subgroup.LinearizingCoordinate.zero_mem_target` and
+  `Subgroup.LinearizingCoordinate.zero_mem_quotientImage` locate the centre in the two
+  coordinate images. The quotient image is a neighbourhood of zero
+  (`Subgroup.LinearizingCoordinate.quotientImage_mem_nhds`).
 * `Subgroup.LinearizingCoordinate.deriv_invFun_ne_zero`: the inverse reparametrization has
   nonvanishing derivative.
 * `Subgroup.LinearizingCoordinate.transEquiv`, `…_transEquiv_coordinate`,
@@ -202,31 +207,37 @@ theorem LinearizingCoordinate.coordinate_def (ψ : Γ.LinearizingCoordinate z ε
     (τ : stabilizerBall Γ z ε) : coordinate ψ τ = ψ.toEquiv (discCoordinate z (τ : ℍ)) :=
   (rfl)
 
+/-- The centre `z` as a point of the invariant disc. -/
+private def LinearizingCoordinate.centre (ψ : Γ.LinearizingCoordinate z ε) :
+    stabilizerBall Γ z ε :=
+  ⟨z, (mem_stabilizerBall Γ z ε).2 (by rw [dist_self]; exact ψ.ε_pos)⟩
+
+private theorem LinearizingCoordinate.coordinate_centre (ψ : Γ.LinearizingCoordinate z ε) :
+    ψ.coordinate ψ.centre = 0 := by
+  simp only [coordinate, centre, discCoordinate_self]
+  exact ψ.map_zero
+
 /-- A point of the invariant disc has coordinate `0` in a local linearizing coordinate exactly
 when it is the centre: the coordinate is centred at the centre. -/
 @[simp]
 theorem LinearizingCoordinate.coordinate_eq_zero_iff
     (ψ : Γ.LinearizingCoordinate z ε) (τ : stabilizerBall Γ z ε) :
     coordinate ψ τ = 0 ↔ (τ : ℍ) = z := by
-  have hε : 0 < ε := lt_of_le_of_lt dist_nonneg ((mem_stabilizerBall Γ z ε).1 τ.property)
   constructor
   · intro h
     have h' : ψ.toEquiv (discCoordinate z (τ : ℍ)) = ψ.toEquiv 0 := by
       have h'' : ψ.toEquiv (discCoordinate z (τ : ℍ)) = 0 := h
       rw [h'', ψ.map_zero]
     have hr : 0 < Real.tanh (ε / 2) := by
-      rw [← Real.tanh_zero]; exact Real.tanh_strictMono (by linarith)
+      rw [← Real.tanh_zero]
+      exact Real.tanh_strictMono (half_pos ψ.ε_pos)
     have hinj : discCoordinate z (τ : ℍ) = 0 :=
       ψ.toFun_injOn_ball (mem_ball_discCoordinate τ)
         (Metric.mem_ball_self hr) h'
     exact discCoordinate_eq_zero_iff.mp hinj
   · intro hτ
-    have hmem : (z : ℍ) ∈ (stabilizerBall Γ z ε : Set ℍ) :=
-      (mem_stabilizerBall Γ z ε).2 (by rw [dist_self]; exact hε)
-    have hτ' : τ = ⟨z, hmem⟩ := Subtype.ext hτ
-    rw [hτ']
-    simp only [coordinate, discCoordinate_self]
-    exact ψ.map_zero
+    have hτ' : τ = ψ.centre := Subtype.ext hτ
+    rw [hτ', coordinate_centre]
 
 /-- The coordinate of a local linearizing coordinate is injective on the invariant disc. -/
 theorem LinearizingCoordinate.coordinate_injective (ψ : Γ.LinearizingCoordinate z ε) :
@@ -276,6 +287,11 @@ theorem LinearizingCoordinate.mem_target_iff (ψ : Γ.LinearizingCoordinate z ε
   · rintro ⟨τ, rfl⟩
     exact ψ.toEquiv.map_source (by rw [ψ.toEquiv_source]; exact mem_ball_discCoordinate τ)
 
+/-- The coordinate `0` of the centre lies in the image of the reparametrization. -/
+theorem LinearizingCoordinate.zero_mem_target (ψ : Γ.LinearizingCoordinate z ε) :
+    (0 : ℂ) ∈ ψ.toEquiv.target :=
+  (ψ.mem_target_iff 0).mpr ⟨ψ.centre, ψ.coordinate_centre.symm⟩
+
 /-- **The `target` of a local linearizing coordinate is open**: it is the image of the disc of
 the invariant disc, an open set, under the reparametrization, which is holomorphic and injective
 there (`TauCeti.isOpen_image_of_differentiableOn_of_injOn`). -/
@@ -294,11 +310,11 @@ theorem LinearizingCoordinate.deriv_invFun_ne_zero (ψ : Γ.LinearizingCoordinat
 
 /-- **The coordinate of a local linearizing coordinate is holomorphic on the invariant disc**:
 on the ambient upper half-plane, the invariant disc being the ball `Metric.ball z ε`
-(`Subgroup.mem_stabilizerBall`), it is the composition of the disc coordinate, which is holomorphic
+(`MulAction.mem_stabilizerBall`), it is the composition of the disc coordinate, which is holomorphic
 by `UpperHalfPlane.mdifferentiable_discCoordinate`, with the reparametrization
 `Subgroup.LinearizingCoordinate.differentiableOn`, which is holomorphic on the disc of the invariant
 disc and which the disc coordinate maps the invariant disc into. Restricted to
-`Subgroup.stabilizerBall Γ z ε` that composition is
+`MulAction.stabilizerBall Γ z ε` that composition is
 `Subgroup.LinearizingCoordinate.coordinate`, so this is the holomorphy of that coordinate. -/
 theorem LinearizingCoordinate.mdifferentiableOn_coordinate (ψ : Γ.LinearizingCoordinate z ε) :
     MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun τ : ℍ ↦ ψ.toEquiv (discCoordinate z τ))
@@ -429,10 +445,21 @@ theorem LinearizingCoordinate.isOpen_quotientImage (ψ : Γ.LinearizingCoordinat
   rw [quotientImage]
   exact (Complex.isOpenQuotientMap_pow (Nat.card (stabilizer Γ z))).isOpenMap _ ψ.isOpen_target
 
+/-- The quotient image contains the quotient coordinate `0` of the centre. -/
+theorem LinearizingCoordinate.zero_mem_quotientImage (ψ : Γ.LinearizingCoordinate z ε) :
+    (0 : ℂ) ∈ ψ.quotientImage := by
+  rw [quotientImage_def]
+  exact ⟨0, ψ.zero_mem_target, zero_pow Nat.card_pos.ne'⟩
+
+/-- The local quotient-coordinate values form a neighbourhood of zero. -/
+theorem LinearizingCoordinate.quotientImage_mem_nhds (ψ : Γ.LinearizingCoordinate z ε) :
+    ψ.quotientImage ∈ 𝓝 (0 : ℂ) :=
+  ψ.isOpen_quotientImage.mem_nhds ψ.zero_mem_quotientImage
+
 /-- **The local quotient coordinate of a local linearizing coordinate is holomorphic on the
 invariant disc**: it is the `Nat.card (stabilizer Γ z)`-th power of the holomorphic coordinate
 `Subgroup.LinearizingCoordinate.mdifferentiableOn_coordinate`. On
-`Subgroup.stabilizerBall Γ z ε` it is `Subgroup.LinearizingCoordinate.quotientCoordinate`, so this
+`MulAction.stabilizerBall Γ z ε` it is `Subgroup.LinearizingCoordinate.quotientCoordinate`, so this
 is the holomorphy of the local quotient coordinate. -/
 theorem LinearizingCoordinate.mdifferentiableOn_quotientCoordinate
     (ψ : Γ.LinearizingCoordinate z ε) :

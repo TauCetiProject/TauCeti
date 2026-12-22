@@ -9,6 +9,8 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
+import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -20,7 +22,15 @@ the chi law with degrees of freedom equal to the dimension. Multiplying that nor
 scale gives the corresponding scaled chi law. Dimension zero is included and gives a point mass
 at zero.
 
-The squared radius has the corresponding chi-squared law, also in dimension zero.
+The squared radius has the corresponding chi-squared law, also in dimension zero, so the second
+moment of a standard Gaussian vector is the dimension; in lower Lebesgue integral form,
+`lintegral_ofReal_add_mul_norm_sq_stdGaussian` averages `C + K * ‖x‖ ^ 2` for `C, K ≥ 0`. The mean
+radius of a standard Gaussian vector is at most the square root of the dimension.
+
+The mean norm is the chi mean, which in dimension `k ≥ 1` lies strictly between
+`√(k - 1)` and `√k` (`TauCeti.Probability.integral_norm_stdGaussian_mem_Ioo`). In every
+dimension, including `0`, it is at least `√k - 1`
+(`TauCeti.Probability.sqrt_sub_one_le_integral_norm_stdGaussian`).
 
 For independent centered real Gaussians with common positive variance, the Euclidean norm has
 scale equal to the square root of that variance. Dimensions one, two, and three give the
@@ -38,6 +48,8 @@ The proofs reuse `map_sum_sq_pi_gaussianReal` and Mathlib's orthonormal-basis re
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Continuous Univariate Distributions*, vol. 1,
   second edition, Wiley, 1994, chapter 18.
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, Proposition 8.1, (8.1) and (8.2), p. 202 (the strict bounds on the mean norm).
 -/
 
 public section
@@ -91,6 +103,76 @@ theorem stdGaussian_map_norm_sq (E : Type*) [NormedAddCommGroup E] [InnerProduct
   have h := congrArg (fun μ : Measure ℝ ↦ μ.map (fun x ↦ x ^ 2)) (stdGaussian_map_norm E)
   rw [Measure.map_map (by fun_prop) (by fun_prop), chiMeasure_map_sq zero_lt_one] at h
   simpa only [one_pow, one_mul, Measure.map_id', Function.comp_def] using h
+
+/-- The second moment of a standard Gaussian vector is the dimension. -/
+@[simp]
+theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
+    integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The average over a standard Gaussian vector `x` of `C + K * ‖x‖ ^ 2`, for `C, K ≥ 0`, is
+`C + K * d`, where `d` is the dimension, as a lower Lebesgue integral. -/
+theorem lintegral_ofReal_add_mul_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) :
+    ∫⁻ x, ENNReal.ofReal (C + K * ‖x‖ ^ 2) ∂stdGaussian E =
+      ENNReal.ofReal (C + K * Module.finrank ℝ E) := by
+  have hint : Integrable (fun x : E ↦ ‖x‖ ^ 2) (stdGaussian E) :=
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow two_ne_zero
+  have hf : Integrable (fun x : E ↦ C + K * ‖x‖ ^ 2) (stdGaussian E) :=
+    (integrable_const C).add (hint.const_mul K)
+  rw [← ofReal_integral_eq_lintegral_ofReal hf
+    (Filter.Eventually.of_forall fun x ↦ by positivity), integral_add (integrable_const C)
+    (hint.const_mul K), integral_const, probReal_univ, one_smul, integral_const_mul,
+    integral_norm_sq_stdGaussian]
+
+/-- The mean norm of a standard Gaussian vector is the mean of the chi law with `dim E` degrees
+of freedom. -/
+theorem integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E = ∫ x, x ∂chiMeasure (Module.finrank ℝ E) 1 := by
+  rw [← stdGaussian_map_norm E, integral_map (by fun_prop) (by fun_prop)]
+
+/-- The mean radius of a standard Gaussian vector is at most the square root of the dimension. -/
+theorem integral_norm_stdGaussian_le (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫ x, ‖x‖ ∂stdGaussian E ≤ √(Module.finrank ℝ E) := by
+  rw [integral_norm_stdGaussian]
+  simpa using integral_id_chiMeasure_le (k := Module.finrank ℝ E) zero_le_one
+
+/-- **Chi means.** The mean norm `a(k)` of a standard Gaussian vector in dimension `k ≥ 1` lies
+strictly between `√(k - 1)` and `√k`. -/
+theorem integral_norm_stdGaussian_mem_Ioo {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : 1 ≤ Module.finrank ℝ E) :
+    √((Module.finrank ℝ E : ℝ) - 1) < ∫ x, ‖x‖ ∂stdGaussian E ∧
+      ∫ x, ‖x‖ ∂stdGaussian E < √(Module.finrank ℝ E : ℝ) := by
+  have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  rw [integral_norm_stdGaussian]
+  simpa using And.intro (mul_sqrt_sub_one_lt_integral_id_chiMeasure hk one_pos)
+    (integral_id_chiMeasure_lt hk one_pos)
+
+/-- In every dimension `k`, including `0`, the mean norm of a standard Gaussian vector is at least
+`√k - 1`. -/
+theorem sqrt_sub_one_le_integral_norm_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    √(Module.finrank ℝ E : ℝ) - 1 ≤ ∫ x, ‖x‖ ∂stdGaussian E := by
+  rw [integral_norm_stdGaussian]
+  simpa using mul_sqrt_sub_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
+
+/-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
+@[simp]
+theorem lintegral_enorm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫⁻ x, ‖x‖ₑ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  have h := ofReal_integral_eq_lintegral_ofReal
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow'
+    (ae_of_all _ fun x ↦ by positivity)
+  simp only [id, integral_norm_sq_stdGaussian, ENNReal.ofReal_natCast] at h
+  rw [h]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 

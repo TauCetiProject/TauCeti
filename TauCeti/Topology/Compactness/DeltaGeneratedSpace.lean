@@ -16,7 +16,7 @@ A topological space is delta-generated (Mathlib's `DeltaGeneratedSpace`) when it
 coinduced by all continuous maps from the spaces `Fin n → ℝ`. This file shows that every closed
 ball of a delta-generated real normed space, such as `Fin n → ℝ`, is delta-generated
 (`TauCeti.instDeltaGeneratedSpaceClosedBall`). An empty ball is covered by
-`TauCeti.instIsGeneratedByOfIsEmpty`. For a nonnegative radius, the radial retraction
+`TauCeti.instIsGeneratedByOfSubsingleton`. For a nonnegative radius, the radial retraction
 `TauCeti.centeredRadialRetraction` is a continuous retraction of the space onto the ball. A
 retraction is a quotient map, and quotients of delta-generated spaces are delta-generated.
 

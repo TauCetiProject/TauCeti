@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
 public import Mathlib.RingTheory.RegularLocalRing.Polynomial
 public import Mathlib.RingTheory.Smooth.Flat
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import TauCeti.RingTheory.Kaehler.FormallyEtale
 public import TauCeti.RingTheory.RegularLocalRing.Flat
+public import TauCeti.RingTheory.RegularLocalRing.Locus
 import TauCeti.RingTheory.EssentialFiniteness
 
 /-!
@@ -32,9 +32,14 @@ regularity ascends by `TauCeti.IsRegularLocalRing.of_flat_of_formallyUnramified`
 
 * `TauCeti.isRegularLocalRing_localization_of_isSmoothAt`: the localization of a finitely
   presented algebra over a regular ring at a prime where it is smooth is a regular local ring;
-* `TauCeti.IsRegularRing.of_smooth`: a smooth algebra over a regular ring is a regular ring.
+* `TauCeti.IsRegularRing.of_smooth`: a smooth algebra over a regular ring is a regular ring, and
+  `TauCeti.isRegularRing_quotient_map_of_smooth`: so is `S ⧸ I S` when `R ⧸ I` is regular.
 * `TauCeti.IsRegularLocalRing.of_formallySmooth`: a local algebra, essentially of finite type and
   formally smooth over a regular ring, is a regular local ring.
+* `TauCeti.Excellence.mem_regularLocus_of_mem_smoothLocus`: a prime of an algebra essentially of
+  finite type, at which the algebra is smooth and whose contraction lies in the regular locus of
+  the base, lies in the regular locus; hence `TauCeti.Excellence.smoothLocus_subset_regularLocus`
+  over a regular base.
 
 ## References
 
@@ -47,6 +52,7 @@ public section
 namespace TauCeti
 
 open KaehlerDifferential
+open scoped TensorProduct
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
@@ -102,6 +108,13 @@ theorem IsRegularRing.of_smooth [IsRegularRing R] [Algebra.Smooth R S] : IsRegul
   __ := Algebra.FiniteType.isNoetherianRing R S
   isRegularLocalRing_localization q _ := isRegularLocalRing_localization_of_isSmoothAt (R := R) q
 
+/-- If `S` is smooth over `R` and `R ⧸ I` is a regular ring, then so is `S ⧸ I S`: it is the base
+change `(R ⧸ I) ⊗[R] S`, which is smooth over `R ⧸ I`. -/
+theorem isRegularRing_quotient_map_of_smooth [Algebra.Smooth R S] (I : Ideal R)
+    [IsRegularRing (R ⧸ I)] : IsRegularRing (S ⧸ I.map (algebraMap R S)) := by
+  have := IsRegularRing.of_smooth (R := R ⧸ I) (S := (R ⧸ I) ⊗[R] S)
+  exact .of_ringEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toRingEquiv.symm
+
 /-- A local algebra, essentially of finite type and formally smooth over a regular ring, is a
 regular local ring: it is the localization at a prime of a finitely presented algebra which is
 smooth at that prime. -/
@@ -116,5 +129,36 @@ theorem IsRegularLocalRing.of_formallySmooth [IsRegularRing R] [IsLocalRing S]
   have : Algebra.IsSmoothAt R q := Algebra.FormallySmooth.of_equiv (e.restrictScalars R).symm
   have := isRegularLocalRing_localization_of_isSmoothAt (R := R) q
   exact .of_ringEquiv e.toRingEquiv
+
+namespace Excellence
+
+/-- Let `B` be an `R`-algebra essentially of finite type and `q` a prime of `B` whose contraction
+`p` to `R` lies in the regular locus. If `B` is smooth over `R` at `q`, then `q` lies in the
+regular locus of `B`: the local ring `B_q` is essentially of finite type and formally smooth over
+the regular local ring `R_p`, so it is regular by `TauCeti.IsRegularLocalRing.of_formallySmooth`. -/
+theorem mem_regularLocus_of_mem_smoothLocus [Algebra.EssFiniteType R S] {q : PrimeSpectrum S}
+    (hp : PrimeSpectrum.comap (algebraMap R S) q ∈ regularLocus R)
+    (hq : q ∈ Algebra.smoothLocus R S) : q ∈ regularLocus S := by
+  rw [Algebra.smoothLocus, Set.mem_ofPred_eq] at hq
+  let p := q.asIdeal.under R
+  have : IsLocalization.AtPrime (Localization.AtPrime p)
+      (PrimeSpectrum.comap (algebraMap R S) q).asIdeal := by
+    simp only [PrimeSpectrum.comap_asIdeal]
+    infer_instance
+  have := (mem_regularLocus_iff_of_isLocalization (Localization.AtPrime p)).mp hp
+  let := Localization.AtPrime.algebraOfLiesOver p q.asIdeal
+  have : Algebra.FormallySmooth (Localization.AtPrime p) (Localization.AtPrime q.asIdeal) :=
+    .of_restrictScalars R _ _
+  have : Algebra.EssFiniteType (Localization.AtPrime p) (Localization.AtPrime q.asIdeal) :=
+    .of_comp R _ _
+  exact mem_regularLocus.mpr (IsRegularLocalRing.of_formallySmooth (R := Localization.AtPrime p))
+
+/-- Over a regular ring `R`, the smooth locus of an `R`-algebra essentially of finite type lies in
+its regular locus. -/
+theorem smoothLocus_subset_regularLocus [IsRegularRing R] [Algebra.EssFiniteType R S] :
+    Algebra.smoothLocus R S ⊆ regularLocus S :=
+  fun _ ↦ mem_regularLocus_of_mem_smoothLocus (mem_regularLocus.mpr inferInstance)
+
+end Excellence
 
 end TauCeti

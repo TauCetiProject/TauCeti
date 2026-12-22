@@ -31,6 +31,10 @@ The identity `dr(Z) = r` is the infinitesimal form of `r(ψ_s x) = e^s r(x)`.
 * `TauCeti.IsLiouvilleCompletion.contMDiffAt_liouvilleRadialCoordinate`,
   `TauCeti.IsLiouvilleCompletion.contMDiffOn_liouvilleRadialCoordinate`: the radial coordinate is
   smooth outside the Liouville domain.
+* `TauCeti.IsLiouvilleCompletion.contMDiff_of_eq_of_lt`: a map that agrees with a smooth map on
+  `{r < R}` for some `R > 1` and is smooth outside the Liouville domain is smooth.
+* `TauCeti.IsLiouvilleCompletion.contMDiff_comp_liouvilleRadialCoordinate`: a smooth function of
+  the radial coordinate that is constant for `r` near `1` is smooth on the whole completion.
 * `TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleRadialCoordinate_apply`: the Liouville field
   differentiates the radial coordinate to itself outside the Liouville domain, `dr(Z) = r`.
 
@@ -80,7 +84,7 @@ theorem contMDiffAt_log_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω 
   have hdom : (-τ₀, x) ∈ flowDomain Z := (h.isCompleteVectorField hZ).mem_flowDomain _ _
   set T := flowHittingTime Z f (-τ₀) x
   have hT : ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) T x :=
-    contMDiffAt_flowHittingTime le_top hZs hdom (hfc _ hy₀).1 (hfc _ hy₀).2.ne'
+    contMDiffAt_flowHittingTime le_top hZs (hfc _ hy₀).1
   have hTneg : ∀ᶠ x' in 𝓝 x, T x' < 0 :=
     hT.continuousAt.eventually
       (gt_mem_nhds (by simpa only [T, flowHittingTime_self] using neg_neg_of_pos hτ₀))
@@ -111,6 +115,37 @@ theorem contMDiffOn_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W
     ContMDiffOn I 𝓘(ℝ) (⊤ : ℕ∞) (liouvilleRadialCoordinate Z W) Wᶜ :=
   fun _ hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ hx).contMDiffWithinAt
 
+/-- **Gluing across the boundary of the Liouville domain.** On a completion of the Liouville domain
+`W`, a map which agrees with a `Cⁿ` map on `{r < R}`, for some `R > 1`, and is `Cⁿ` at every point
+outside `W`, is `Cⁿ`. -/
+theorem contMDiff_of_eq_of_lt (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {R : ℝ} (hR : 1 < R) {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {n : WithTop ℕ∞}
+    {f g : M → N} (hf : ∀ x ∉ W, ContMDiffAt I I' n f x) (hg : ContMDiff I I' n g)
+    (hfg : ∀ x, liouvilleRadialCoordinate Z W x < R → f x = g x) : ContMDiff I I' n f := by
+  intro x
+  by_cases hx : x ∈ W
+  · have hxR : liouvilleRadialCoordinate Z W x < R := by
+      rwa [(h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hx]
+    refine (hg x).congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
+      continuous_const).mem_nhds hxR] with y hy using hfg y hy
+  · exact hf x hx
+
+/-- **A function of the radial coordinate that is constant near `W` is smooth.** On a completion
+of the Liouville domain `W`, let `φ` be a `Cⁿ` function that is constant on `[1, c]` for some
+`c > 1`. Then `φ ∘ r` is `Cⁿ` on the whole completion, although the radial coordinate `r` is only
+continuous along the boundary of `W`. -/
+theorem contMDiff_comp_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {φ : ℝ → ℝ} {n : ℕ∞} (hφ : ContDiff ℝ n φ) {c : ℝ}
+    (hc : 1 < c) (hφc : ∀ s ∈ Icc 1 c, φ s = φ 1) :
+    ContMDiff I 𝓘(ℝ) n (φ ∘ liouvilleRadialCoordinate Z W) :=
+  h.contMDiff_of_eq_of_lt hZ hc (g := fun _ ↦ φ 1)
+    (fun x hx ↦ hφ.contMDiff.contMDiffAt.comp x
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by exact_mod_cast le_top)))
+    contMDiff_const fun x hx ↦ hφc _ ⟨one_le_liouvilleRadialCoordinate Z W x, hx.le⟩
+
 /-- **The Liouville field is `r ∂_r` on the cylindrical end.** Outside the Liouville domain, the
 Liouville field differentiates the radial coordinate to itself, `dr(Z) = r`. -/
 theorem mvfderiv_liouvilleRadialCoordinate_apply (h : IsLiouvilleCompletion ω α W)
@@ -119,20 +154,13 @@ theorem mvfderiv_liouvilleRadialCoordinate_apply (h : IsLiouvilleCompletion ω �
   -- Along the trajectory `x = ψ_t(y)` from the boundary, `r(ψ_s x) = e^{s + t} = e^s r(x)` for
   -- `s > -t`, a neighbourhood of `0`.
   obtain ⟨⟨y, t⟩, ⟨hy, ht, hyx⟩, -⟩ := h.existsUnique_flowOf_eq hZ hx
-  have hr : MDifferentiableAt I 𝓘(ℝ) (liouvilleRadialCoordinate Z W) (flowOf Z 0 x) := by
-    rw [flowOf_zero Z]
-    exact (h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)
-  have hcurve := hasDerivAt_comp_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
-    ((h.isCompleteVectorField hZ).mem_flowDomain 0 x) hr
-  rw [flowOf_zero Z] at hcurve
-  have heq : (liouvilleRadialCoordinate Z W ∘ fun s ↦ flowOf Z s x) =ᶠ[𝓝 0]
-      fun s ↦ Real.exp s * liouvilleRadialCoordinate Z W x := by
-    filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 ht)] with s hs
-    rw [Function.comp_apply, ← hyx, h.flowOf_flowOf hZ,
-      h.liouvilleRadialCoordinate_flowOf hZ hy (by linarith [mem_Ioi.1 hs]),
-      h.liouvilleRadialCoordinate_flowOf hZ hy ht.le, Real.exp_add]
-  refine hcurve.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
-  simpa using (Real.hasDerivAt_exp 0).mul_const (liouvilleRadialCoordinate Z W x)
+  refine mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
+    ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)) ?_
+  filter_upwards [Ioi_mem_nhds (neg_lt_zero.2 ht)] with s hs
+  rw [Function.comp_apply, ← hyx, h.flowOf_flowOf hZ,
+    h.liouvilleRadialCoordinate_flowOf hZ hy (by linarith [mem_Ioi.1 hs]),
+    h.liouvilleRadialCoordinate_flowOf hZ hy ht.le, Real.exp_add]
 
 end IsLiouvilleCompletion
 

@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.RingTheory.Idempotents.Connected.Components
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 
@@ -40,6 +41,8 @@ file.
   functions to the coordinate ring.
 * `TauCeti.FiniteTypeCommHopfAlgCat.componentCoordinateMap`: the same map on the canonical
   constant-group coordinate ring.
+* `TauCeti.FiniteTypeCommHopfAlgCat.mem_range_componentCoordinateMap_of_isIdempotentElem`: every
+  idempotent lies in its image.
 * `TauCeti.FiniteTypeCommHopfAlgCat.eval_componentCoordinateMap`: evaluation of the coordinate map
   at a rational point is evaluation at its connected component.
 * `TauCeti.FiniteTypeCommHopfAlgCat.componentCoordinateBialgHom`: the coordinate bialgebra
@@ -75,55 +78,13 @@ noncomputable local instance (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     DecidableEq (ConnectedComponents (PrimeSpectrum H)) :=
   Classical.decEq _
 
-/-- The idempotent-weighted algebra map underlying `componentFunctionAlgHom`. -/
-private noncomputable def componentFunctionAlgHomAux
-    (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
-    (ConnectedComponents (PrimeSpectrum H) → k) →ₐ[k] H := by
-  classical
-  let e : ConnectedComponents (PrimeSpectrum H) → H :=
-    PrimeSpectrum.connectedComponentsIdempotent
-  let he : CompleteOrthogonalIdempotents e :=
-    PrimeSpectrum.completeOrthogonalIdempotents_connectedComponentsIdempotent
-  refine
-    { toFun := fun f ↦ ∑ C, algebraMap k H (f C) * e C
-      map_zero' := by simp
-      map_add' := fun f g ↦ by
-        simp only [Pi.add_apply, map_add, add_mul, Finset.sum_add_distrib]
-      map_one' := by
-        simp only [Pi.one_apply, map_one, one_mul, he.complete]
-      map_mul' := fun f g ↦ ?_
-      commutes' := fun a ↦ ?_ }
-  · rw [Finset.sum_mul_sum]
-    symm
-    calc
-      ∑ x, ∑ y, algebraMap k H (f x) * e x * (algebraMap k H (g y) * e y) =
-          ∑ x, algebraMap k H (f x * g x) * e x := by
-        apply Finset.sum_congr rfl
-        intro x _
-        rw [Finset.sum_eq_single x]
-        · calc
-            algebraMap k H (f x) * e x * (algebraMap k H (g x) * e x) =
-                (algebraMap k H (f x) * algebraMap k H (g x)) * (e x * e x) := by
-              ring
-            _ = algebraMap k H (f x * g x) * e x := by rw [map_mul, he.idem]
-        · intro y _ hyx
-          calc
-            algebraMap k H (f x) * e x * (algebraMap k H (g y) * e y) =
-                (algebraMap k H (f x) * algebraMap k H (g y)) * (e x * e y) := by
-              ring
-            _ = 0 := by rw [he.ortho hyx.symm, mul_zero]
-        · simp
-      _ = ∑ x, algebraMap k H ((f * g) x) * e x := by rfl
-  · simp only [Pi.algebraMap_apply, Algebra.algebraMap_self_apply]
-    rw [← Finset.mul_sum, he.complete, mul_one]
-
 /-- The algebra map from functions on the connected-component group to the coordinate ring.
 
 A function `f` is sent to the sum `∑ C, f(C) e_C`, where `e_C` is the canonical idempotent
 selecting the connected component `C`. -/
 noncomputable def componentFunctionAlgHom (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     (ConnectedComponents (PrimeSpectrum H) → k) →ₐ[k] H :=
-  componentFunctionAlgHomAux H
+  PrimeSpectrum.completeOrthogonalIdempotents_connectedComponentsIdempotent.linearCombinationAlgHom
 
 omit [IsAlgClosed k] in
 /-- The component function algebra map is the idempotent-weighted sum over connected components.
@@ -132,7 +93,7 @@ theorem componentFunctionAlgHom_apply (H : FiniteTypeCommHopfAlgCat.{u, u} k)
     (f : ConnectedComponents (PrimeSpectrum H) → k) :
     componentFunctionAlgHom H f =
       ∑ C, algebraMap k H (f C) * PrimeSpectrum.connectedComponentsIdempotent C := by
-  rfl
+  simp [componentFunctionAlgHom, Algebra.smul_def]
 
 /-- A rational point evaluates the idempotent of its connected component to one. -/
 theorem map_connectedComponentsIdempotent_eq_one
@@ -261,6 +222,15 @@ theorem componentCoordinateMap_indicator (H : FiniteTypeCommHopfAlgCat.{u, u} k)
       · simp
 
 omit [IsAlgClosed k] in
+/-- Every idempotent function on the group lies in the image of the component coordinate map: it
+is pulled back from a function on the finite set of connected components. -/
+theorem mem_range_componentCoordinateMap_of_isIdempotentElem
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k) {e : H} (he : IsIdempotentElem e) :
+    e ∈ (componentCoordinateMap H).range := by
+  obtain ⟨s, rfl⟩ := he.exists_eq_sum_connectedComponentsIdempotent
+  exact Subalgebra.sum_mem _ fun C _ ↦ ⟨_, componentCoordinateMap_indicator H C⟩
+
+omit [IsAlgClosed k] in
 /-- The component coordinate map is injective. -/
 theorem componentCoordinateMap_injective (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     Function.Injective (componentCoordinateMap H) :=
@@ -327,10 +297,10 @@ private theorem algHom_comp_map_comp_comulAlgHom_componentCoordinateMap
     simp [q, h, AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeRight]
   have htarget : f.comp (Bialgebra.comulAlgHom k H) = (g * h).ofConv := by
     apply WithConv.toConv_injective
-    rw [Bialgebra.toConv_comp_comulAlgHom]
+    rw [AlgHom.toConv_comp_comulAlgHom]
   rw [htarget, eval_componentCoordinateMap, map_mul]
   apply WithConv.toConv_injective
-  rw [Bialgebra.toConv_comp_comulAlgHom, hqleft, hqright,
+  rw [AlgHom.toConv_comp_comulAlgHom, hqleft, hqright,
     eval_componentCoordinateMap, eval_componentCoordinateMap]
   exact (ConstantGroup.eval_mul k C _ _).symm
 

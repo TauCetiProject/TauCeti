@@ -89,8 +89,9 @@ theorem IsProjectiveRep.exists_rootsOfUnityExtension_linearization
   let β := (γ.isFactorSet_curry trivialMulDistribMulAction_smul).toRootsOfUnityFactorSet
     (fun g h ↦ hpow (g, h))
   let f : rootsOfUnity n k →*[G] kˣ :=
-    { (rootsOfUnity n k).subtype with map_smul' _ _ := rfl }
-  have hf (a : rootsOfUnity n k) : f a = (a : kˣ) := rfl
+    (rootsOfUnity n k).subtype.toTrivialMulDistribMulActionHom G
+  have hf (a : rootsOfUnity n k) : f a = (a : kˣ) :=
+    MonoidHom.toTrivialMulDistribMulActionHom_apply _ _ a
   have hmap : β.map f = γ := by
     apply FactorSet.ext
     intro p
@@ -134,9 +135,9 @@ theorem exists_factorSet_surjective_characterTransgression {ι : Type} [Fintype 
   have hγ (i : ι) (p : G × G) : (γ i p : kˣ) = β i p :=
     IsFactorSet.coe_toRootsOfUnityFactorSet_apply _ _ p
   let ev (i : ι) : M →*[G] kˣ :=
-    { (rootsOfUnity (n i) k).subtype.comp (Pi.evalMonoidHom _ i) with
-      map_smul' _ _ := rfl }
-  have hev (i : ι) (a : M) : ev i a = (a i : kˣ) := rfl
+    ((rootsOfUnity (n i) k).subtype.comp (Pi.evalMonoidHom _ i)).toTrivialMulDistribMulActionHom G
+  have hev (i : ι) (a : M) : ev i a = (a i : kˣ) :=
+    MonoidHom.toTrivialMulDistribMulActionHom_apply _ _ a
   let χ (i : ι) : Additive (equivariantCharacterSubgroup G M kˣ) :=
     Additive.ofMul ((equivariantCharacterEquiv G M kˣ).symm (ev i))
   have hχ (i : ι) : α.characterTransgression (χ i) = x i := by

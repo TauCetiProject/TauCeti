@@ -112,11 +112,11 @@ def cliffordReconstructionUnitModuleEquiv :
       · intro m m' h
         apply (unitLinearEquiv A s hs U).injective
         simpa only [CrossedSystem.SemilinearAction.linearMap_apply,
-          LinearEquiv.coe_coe] using h
+          LinearEquiv.coe_toLinearMap] using h
       · intro f
         obtain ⟨m, hm⟩ := (unitLinearEquiv A s hs U).surjective f
         exact ⟨m, by simpa only [CrossedSystem.SemilinearAction.linearMap_apply,
-          LinearEquiv.coe_coe] using hm⟩)
+          LinearEquiv.coe_toLinearMap] using hm⟩)
 
 /-- The crossed-product unit sends a multiplicity vector to its pure-tensor intertwiner. -/
 @[simp]

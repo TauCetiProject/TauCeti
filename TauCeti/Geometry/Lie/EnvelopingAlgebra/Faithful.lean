@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Basic
 public import TauCeti.Geometry.Lie.EnvelopingAlgebra.Basic
 public import TauCeti.Geometry.Lie.Exponential.LocalInverse
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Polarization
@@ -183,9 +184,8 @@ theorem envelopingAction_injective : Injective (envelopingAction I G) := by
       (fun P ↦ (DirectSum.decompose
         (TauCeti.SymmetricAlgebra.homogeneousSubmodule ℝ (LeftInvariantDerivation I G)) P m :
           SymmetricAlgebra ℝ (LeftInvariantDerivation I G))) hP
-    simp only [DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum,
-      DirectSum.decompose_coe, DirectSum.decompose_zero, DirectSum.zero_apply,
-      ZeroMemClass.coe_zero] at h
+    simp only [DirectSum.coe_decompose_sum, DirectSum.decompose_coe, DirectSum.decompose_zero,
+      DirectSum.zero_apply, ZeroMemClass.coe_zero] at h
     rw [Finset.sum_eq_single m (fun n _ hnm ↦ by
       rw [DirectSum.of_eq_of_ne _ _ _ hnm.symm, ZeroMemClass.coe_zero])
       (fun h' ↦ absurd hm h')] at h

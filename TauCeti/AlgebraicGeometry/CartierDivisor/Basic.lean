@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
-public import TauCeti.CategoryTheory.Sites.Units
+public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 public import Mathlib.Topology.Sheaves.Abelian
 
 /-!
@@ -24,8 +24,7 @@ unit.
 
 ## Main declarations
 
-* `Scheme.regularUnitSheaf` and `Scheme.rationalUnitSheaf` are the sheaves of units of `𝒪_X` and
-  `𝒦_X`, written additively;
+* `Scheme.rationalUnitSheaf` is the sheaf of units of `𝒦_X`, written additively;
 * `Scheme.toRationalUnitSheaf` is the monomorphism `𝒪_X^× ⟶ 𝒦_X^×`;
 * `Scheme.cartierDivisorSheaf` is its cokernel in sheaves of abelian groups;
 * `Scheme.CartierDivisor` is the additive group of global sections of that cokernel;
@@ -36,7 +35,8 @@ unit.
 * `Scheme.CartierDivisor.exists_restrict_eq_and_restrict_eq_zero` extends a local equation on
   `V` by zero across `W` when `V ⊔ W = X` and the equation is a unit on `V ⊓ W`.
 
-The rational-function sheaf is constructed in
+The sheaf `Scheme.regularUnitSheaf` of units of `𝒪_X` is defined in
+`TauCeti/AlgebraicGeometry/Scheme/RegularUnits.lean`. The rational-function sheaf is constructed in
 `TauCeti/AlgebraicGeometry/Modules/RationalFunctions.lean`; the line bundle `𝒪_X(D)` of a Cartier
 divisor is constructed in `TauCeti/AlgebraicGeometry/CartierDivisor/Sheaf.lean`.
 
@@ -61,10 +61,6 @@ namespace Scheme
 
 variable (X : Scheme.{u}) [IsIntegral X]
 
-/-- The sheaf `𝒪_X^×` of regular units, regarded as a sheaf of additive commutative groups. -/
-noncomputable abbrev regularUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
-  (CategoryTheory.Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology X)).obj X.sheaf
-
 /-- The sheaf `𝒦_X^×` of nonzero rational functions, regarded as a sheaf of additive
 commutative groups. -/
 noncomputable abbrev rationalUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
@@ -72,7 +68,7 @@ noncomputable abbrev rationalUnitSheaf : TopCat.Sheaf AddCommGrpCat.{u} X :=
     (rationalFunctionsRing X)
 
 /-- The inclusion `𝒪_X^× ⟶ 𝒦_X^×` of regular units into nonzero rational functions. -/
-def toRationalUnitSheaf : regularUnitSheaf X ⟶ rationalUnitSheaf X :=
+def toRationalUnitSheaf : X.regularUnitSheaf ⟶ rationalUnitSheaf X :=
   (CategoryTheory.Sheaf.additiveUnitsFunctor (Opens.grothendieckTopology X)).map
     (toRationalFunctionsRing X)
 
@@ -149,9 +145,6 @@ lemma toRationalUnitSheaf_app_comp_toCartierDivisor :
   have h := congrArg (fun f => f.hom) h
   exact h
 
-local instance : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice (inferInstanceAs (Nonempty X)), by simp⟩⟩
-
 /-- Over a nonempty open subset, the units of the rational-function sheaf are the units of the
 function field. -/
 def rationalUnitSectionsEquiv (U : X.Opens) [Nonempty U] :
@@ -181,6 +174,21 @@ lemma regularUnitToFunctionField_apply (U : X.Opens) [Nonempty U]
     regularUnitToFunctionField X U f =
       Units.map (X.germToFunctionField U).hom.toMonoidHom f := by
   rfl
+
+/-- Restricting a regular unit to a smaller nonempty open preserves its function-field unit. -/
+@[simp 1100]
+lemma _root_.AlgebraicGeometry.Scheme.regularUnitToFunctionField_map
+    {U V : X.Opens} [Nonempty U] [Nonempty V] (h : V ≤ U) (g : Γ(X, U)ˣ) :
+    regularUnitToFunctionField X V
+        (Units.map (X.presheaf.map (homOfLE h).op).hom g) =
+      regularUnitToFunctionField X U g := by
+  apply Units.ext
+  simp only [regularUnitToFunctionField_apply, Units.coe_map]
+  -- The units map exposes ring-hom values; the germ law uses the categorical section map.
+  change X.germToFunctionField V (X.presheaf.map (homOfLE h).op (g : Γ(X, U))) =
+    X.germToFunctionField U (g : Γ(X, U))
+  exact X.presheaf.germ_res_apply (homOfLE h) (genericPoint X)
+    (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V) g
 
 /-- The equivalence from rational units to function-field units carries the image of a regular
 unit to the unit induced by its germ in the function field. -/
@@ -336,6 +344,12 @@ def principalCartierDivisorAddHom : Additive X.functionFieldˣ →+ CartierDivis
 /-- The principal Cartier divisor of a nonzero rational function. -/
 def principalCartierDivisor (f : X.functionFieldˣ) : CartierDivisor X :=
   principalCartierDivisorAddHom X (Additive.ofMul f)
+
+/-- The principal Cartier divisor is its rational-unit class on the whole scheme. -/
+lemma _root_.AlgebraicGeometry.Scheme.principalCartierDivisor_eq_rationalUnitClass
+    (f : X.functionFieldˣ) :
+    principalCartierDivisor X f = rationalUnitClass X ⊤ (Additive.ofMul f) :=
+  (rfl)
 
 /-- The principal-divisor homomorphism sends an additively written rational unit to its
 principal Cartier divisor. -/

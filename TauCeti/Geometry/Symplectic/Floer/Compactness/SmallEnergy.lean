@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Rectangle
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
 /-!
 # Floer cylinders of small energy have uniformly bounded derivatives
@@ -60,7 +60,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- The Floer energy of a translate `(s, t) ↦ u(s + s₀, t)` of a cylinder of period one, for a
 Hamiltonian `H_t` of period one in `t`, over the window `(-1, 1) × (-1/2, 3/2)` is at most three
 times the energy of `u` over the strip `ℝ × [0, 1]`. -/
-private theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V → ℝ}
+theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V → ℝ}
     (hHper : Function.Periodic H 1) {u : ℝ × ℝ → V} (hper : ∀ s t, u (s, t + 1) = u (s, t))
     (s₀ : ℝ) :
     ∫⁻ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -91,22 +91,6 @@ private theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V →
   exact (ω.floerEnergyDensity_cylindrical_comp_add_right H u s₀ w).trans
     (ω.floerEnergyDensity_comp_add_right _ _ u _ w).symm
 
-/-- A translate `(s, t) ↦ u(s + s₀, t)` of a Floer cylinder of a Hamiltonian `H_t` for an almost
-complex structure `J_t(x)` is again one. -/
-private theorem isComplexLinearMap_perturbedFDeriv_comp_add_right {H : ℝ → V → ℝ}
-    {J : ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V}
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (s₀ : ℝ) (w : ℝ × ℝ) : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J w.2 (u (w + (s₀, 0))))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w :
-        ℝ × ℝ →ₗ[ℝ] V) := by
-  have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s₀, 0) w
-  simp only [Prod.snd_add, add_zero] at h
-  have h2 : (w + (s₀, (0 : ℝ))).2 = w.2 := by rw [Prod.snd_add, add_zero]
-  rw [h, ← h2]
-  exact hfl _
-
 /-- The energy bound on the window `(-1, 1) × (-1/2, 3/2)` in the form that the compactness
 theorems take: if a Floer cylinder `u` of period one, of a Hamiltonian `H_t` of period one in `t`
 for an almost complex structure `J_t(x)` tamed by `ω` on `ℝ × K`, has image in `K` and energy at
@@ -125,11 +109,11 @@ private theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_add_le {H :
         (fun w ↦ u (w + (s₀, 0)))) (ball ((0 : ℝ), (1 / 2 : ℝ)) 1) ∧
       ∫ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w ≤ 3 * E := by
-  refine ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_ball measurableSet_ball
+  refine ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_ball
     subset_rfl (((hu.comp (contDiff_id.add contDiff_const)).of_le (by norm_num)).contDiffOn)
     contDiffOn_const ((contDiff_uncurry_cylindrical hH).of_le (by norm_num)).contDiffOn
     (fun w _ ↦ ω.floerEnergyDensity_nonneg (hJ _ _ (huK _))
-      (isComplexLinearMap_perturbedFDeriv_comp_add_right hfl _ w)) (by positivity) ?_
+      (isComplexLinearMap_perturbedFDeriv_comp_add_right _ w (hfl _))) (by positivity) ?_
   refine (lintegral_ball_floerEnergyDensity_comp_add_le hHper hper _).trans ?_
   rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   gcongr
@@ -181,19 +165,13 @@ theorem exists_pos_forall_norm_fderiv_le_of_mem_of_setLIntegral_floerEnergyDensi
   refine ⟨δ / 4, by positivity, ?_⟩
   by_contra hM
   push Not at hM
-  -- A sequence of cylinders whose derivatives blow up at points `(sₖ, tₖ)` with `tₖ ∈ [0, 1)`.
+  -- A sequence of cylinders whose derivatives blow up at points `zₖ`. Translated by `(sₖ, 0)`, the
+  -- derivatives blow up at points `(0, tₖ)` with `tₖ ∈ [0, 1)`.
   choose p u hp hu hper hfl huK hE z hz using fun k : ℕ ↦ hM k
-  have hred (k : ℕ) : ∃ t ∈ Ico (0 : ℝ) 1, (k : ℝ) < ‖fderiv ℝ (u k) ((z k).1, t)‖ := by
-    have hpd : Function.Periodic (fun t ↦ fderiv ℝ (u k) ((z k).1, t)) 1 :=
-      fun t ↦ fderiv_add_snd_of_periodic_snd (hper k) _ t
-    obtain ⟨t, ht, heq⟩ := hpd.exists_mem_Ico₀ zero_lt_one (z k).2
-    exact ⟨t, ht, by simpa [← heq] using hz k⟩
-  choose t ht htz using hred
-  -- Translate each cylinder by `(sₖ, 0)`.
+  choose t ht htz using fun k ↦ exists_mem_Ico_fderiv_comp_add_right_eq zero_lt_one (hper k) (z k)
   set v : ℕ → ℝ × ℝ → V := fun k w ↦ u k (w + ((z k).1, 0))
-  have hvd (k : ℕ) (w : ℝ × ℝ) : fderiv ℝ (v k) w = fderiv ℝ (u k) (w + ((z k).1, 0)) :=
-    fderiv_comp_add_right _
-  have hvfl (k : ℕ) := isComplexLinearMap_perturbedFDeriv_comp_add_right (hfl k) (z k).1
+  have hvfl (k : ℕ) (w : ℝ × ℝ) :=
+    isComplexLinearMap_perturbedFDeriv_comp_add_right (z k).1 w (hfl k _)
   have hint (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_comp_add_le
     (H := Hs (p k)) (hJt _ (hp k)) (hHs.comp ((contDiff_const (c := p k)).prodMk contDiff_id))
     (hHper _ (hp k)) (hu k) (hper k) (hfl k) (huK k) (by positivity) (hE k) (z k).1
@@ -216,8 +194,8 @@ theorem exists_pos_forall_norm_fderiv_le_of_mem_of_setLIntegral_floerEnergyDensi
   have hmem : ((0 : ℝ), t (φ n)) ∈ ({0} ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) :=
     ⟨rfl, (ht (φ n)).1, (ht (φ n)).2.le⟩
   have h := hB n _ hmem
-  rw [hvd, Prod.mk_add_mk, zero_add, add_zero] at h
+  rw [htz] at h
   have hφn : (n : ℝ) ≤ φ n := by exact_mod_cast hφ.id_le n
-  linarith [htz (φ n)]
+  linarith [hz (φ n)]
 
 end TauCeti.SymplecticForm

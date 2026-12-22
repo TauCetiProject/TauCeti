@@ -11,6 +11,9 @@ public import Mathlib.RingTheory.Valuation.Integral
 public import Mathlib.RingTheory.Valuation.IsTrivialOn
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.RingTheory.Valuation.IsTrivialOn
+import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -20,18 +23,27 @@ A *place* of a field extension `F/k` is a normalized discrete valuation of `F` t
 on `k`: a valuation `v : Valuation F ℤᵐ⁰` which is surjective and satisfies `v c = 1` for every
 nonzero constant `c`. This is the object Stichtenoth introduces in
 *Algebraic Function Fields and Codes*, Definitions 1.1.4 and 1.1.9, presented here in the
-normalized form: because the value group is pinned to be all of `ℤᵐ⁰`, no quotient by valuation
-equivalence is needed and equality of places *is* equality of valuations
-(`TauCeti.Place.eq_of_isEquiv`).
+normalized form: because the valuation is pinned to be onto `ℤᵐ⁰`, so that its value group is
+all of `ℤᵐ⁰ˣ`, no quotient by valuation equivalence is needed and equality of places *is*
+equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
 
 ## Main definitions
 
 * `TauCeti.Place k F`: a place of `F/k`.
 * `TauCeti.Place.integers`: the valuation ring `𝒪_P ⊆ F` of a place.
+* `TauCeti.Place.integersAlgebra`: the `R`-algebra structure on `𝒪_P` induced by `R ⊆ 𝒪_P`, with
+  `TauCeti.Place.coe_algebraMap_integersAlgebra`, `TauCeti.Place.isScalarTower_integers`, and
+  `TauCeti.Place.isScalarTower_integers_extension`.
 * `TauCeti.Place.ord`: the additive order function `ord_P : F → ℤ`, normalized so that a prime
   element has order `1`. It has the junk value `ord_P 0 = 0`.
 * `TauCeti.Place.ResidueField`: the residue field `F_P = 𝒪_P / 𝔪_P`, a `k`-algebra.
+* `TauCeti.Place.residueFieldEquivValuationSubring`: `F_P` is the residue field of the valuation
+  subring of `v_P`, where constructions for a general valuation take values.
 * `TauCeti.Place.degree`: the degree `deg P = [F_P : k]` of a place.
+* `TauCeti.Place.IsRational`: degree one, characterized by a `k`-algebra equivalence
+  `F_P ≃ₐ[k] k` in `TauCeti.Place.isRational_iff_residueFieldEquiv`.
+* `TauCeti.Place.eval`: evaluation of regular functions by reduction into `F_P`,
+  using the scalar tower `k → 𝒪_P → F_P`.
 * `TauCeti.Place.ordAddMonoidHom`: `ord_P` bundled as an additive homomorphism on `Additive Fˣ`.
   Restricting to units is what makes it additive, since `ord_P 0 = 0` is a junk value.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`:
@@ -46,7 +58,10 @@ equivalence is needed and equality of places *is* equality of valuations
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
-  Lemma 1.1.11).
+  Lemma 1.1.11), together with the finite-sum estimates
+  `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
+  `TauCeti.Place.sum_ne_zero_of_ord_eq_mul_add_natCast`, and
+  `TauCeti.Place.ord_sum_le_of_ord_eq_mul_add_natCast`.
 * `TauCeti.Place.valuation_eq_one_of_isAlgebraic`: every nonzero element that is algebraic over
   `k` is a unit of `𝒪_P`; equivalently, an element of nonzero order is transcendental over `k`
   (`TauCeti.Place.transcendental_of_ord_ne_zero`). In particular the constant field
@@ -58,6 +73,8 @@ equivalence is needed and equality of places *is* equality of valuations
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
   another place is that place (Stichtenoth, Theorem 1.1.13(d)).
+* `TauCeti.Place.isCoatom_integers_toSubring`: the valuation ring of a place is maximal among
+  proper subrings by `ValuationSubring.isCoatom_toSubring`.
 * `TauCeti.Place.mem_integers_of_isIntegral`: the valuation ring of a place is integrally closed
   in `F`.
 * `TauCeti.Place.isTrivialOn_iff_integers_comap_eq_top`: a place is trivial on a subfield `R`
@@ -98,7 +115,8 @@ variable (k : Type u) (F : Type v) [Field k] [Field F] [Algebra k F]
 
 /-- A **place** of the field extension `F/k` is a normalized discrete valuation of `F` that is
 trivial on the constants: a `ℤᵐ⁰`-valued valuation which is surjective — so that its value
-group is exactly `ℤ` — and which takes the value `1` on every nonzero element of `k`.
+group is all of `ℤᵐ⁰ˣ`, a copy of `ℤ` — and which takes the value `1` on every nonzero element
+of `k`.
 
 Normalization removes the need to quotient by valuation equivalence: two places are equal as
 soon as their valuations are equivalent (`TauCeti.Place.eq_of_isEquiv`). -/
@@ -107,7 +125,8 @@ structure Place where
   the elements of the valuation ring are those with `valuation f ≤ 1`, and a prime element `t`
   satisfies `valuation t = WithZero.exp (-1)`. -/
   valuation : Valuation F ℤᵐ⁰
-  /-- The valuation is surjective, i.e. normalized: its value group is all of `ℤᵐ⁰`. -/
+  /-- The valuation is surjective, i.e. normalized: it is onto `ℤᵐ⁰`, so its value group is all
+  of `ℤᵐ⁰ˣ`. -/
   valuation_surjective : Function.Surjective valuation
   /-- The valuation is trivial on the constants. -/
   isTrivialOn : valuation.IsTrivialOn k
@@ -287,6 +306,24 @@ theorem ord_sum_eq_of_forall_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j :
   Valuation.ord_sum_eq_of_forall_lt P.valuation hj
     (P.valuation.ne_zero_iff.mpr hfj) fun i hi hij _ ↦ hlt i hi hij
 
+/-- **A sum with a nonzero term whose nonzero terms have orders congruent to their indices modulo
+`e` is nonzero**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for
+some `m : ℤ`, then the nonzero terms have pairwise distinct orders and cannot cancel. -/
+theorem sum_ne_zero_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : ∑ j, A j ≠ 0 :=
+  P.valuation.ne_zero_iff.mp <| Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
+
+/-- **Upper bound on the order of a sum whose nonzero terms have orders congruent to their indices
+modulo `e`**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for some
+`m : ℤ`, then `P.ord (∑ j, A j) ≤ P.ord (A j₁)`. -/
+theorem ord_sum_le_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : P.ord (∑ j, A j) ≤ P.ord (A j₁) :=
+  Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
+
 /-- **Functions of pairwise distinct orders are linearly independent over the constants**: a
 family of nonzero functions whose orders at `P` are pairwise distinct is `k`-linearly independent,
 because the summand of least order dictates the order of any nontrivial linear combination. -/
@@ -399,12 +436,12 @@ end Constants
 
 section Discrete
 
-/-- Normalization says exactly that the value group of a place is all of `ℤᵐ⁰`. -/
+/-- The valuation of a place is onto `ℤᵐ⁰`, so its value group is all of `ℤᵐ⁰ˣ`. -/
 theorem valueGroup_eq_top : P.valuation.valueGroup = ⊤ :=
-  Valuation.valueGroup_eq_top_of_surjective P.valuation P.valuation_surjective
+  P.valuation.valueGroup_eq_top_of_surjective P.valuation_surjective
 
 instance : Nontrivial P.valuation.valueGroup :=
-  Valuation.nontrivial_valueGroup_of_surjective P.valuation P.valuation_surjective
+  P.valuation.nontrivial_valueGroup_of_surjective P.valuation_surjective
 
 /-- **The valuation ring of a place is a discrete valuation ring** (Stichtenoth,
 Theorem 1.1.6). -/
@@ -422,17 +459,27 @@ theorem generator_eq_exp_neg_one : IsRankOneDiscrete.generator P.valuation =
 elements for `P`. -/
 @[simp]
 theorem isUniformizer_iff_ord_eq_one {t : F} : P.valuation.IsUniformizer t ↔ P.ord t = 1 :=
-  Valuation.isUniformizer_iff_ord_eq_one_of_surjective
-    P.valuation P.valuation_surjective
+  Valuation.isUniformizer_iff_ord_eq_one_of_valueGroup_eq_top P.valuation P.valueGroup_eq_top
 
+/-- **Every place has a uniformizer**, hence, by `isUniformizer_iff_ord_eq_one`, an element of
+order one. On a field the valuation attains the generator of its value group; for a valuation on
+a ring it need not. -/
 theorem exists_isUniformizer : ∃ t : F, P.valuation.IsUniformizer t :=
-  Valuation.exists_isUniformizer_of_surjective P.valuation P.valuation_surjective
+  let ⟨π, hπ⟩ := P.valuation.exists_isUniformizer_of_isCyclic_of_nontrivial
+  ⟨π, hπ⟩
 
 /-- A uniformizer of a place is irreducible in its valuation ring. -/
 theorem irreducible_of_isUniformizer {t : P.integers}
-    (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t := by
-  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer]
-  exact ht.is_generator
+    (ht : P.valuation.IsUniformizer (t : F)) : Irreducible t :=
+  (P.valuation.irreducible_iff_isUniformizer t).2 ht
+
+/-- A uniformizer in the field lifts to an irreducible element of the place's valuation ring. -/
+theorem exists_irreducible_algebraMap_eq_mk0_of_isUniformizer {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ ϖ : P.integers, Irreducible ϖ ∧ algebraMap P.integers F ϖ = Units.mk0 t ht.ne_zero := by
+  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
+  exact ⟨ϖ, P.irreducible_of_isUniformizer ht, by
+    rw [ValuationSubring.algebraMap_apply, Units.val_mk0]⟩
 
 theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation (x : F) = 1 :=
   Valuation.Integers.isUnit_iff_valuation_eq_one (Valuation.valuationSubring.integers P.valuation)
@@ -440,6 +487,10 @@ theorem isUnit_iff_valuation_eq_one {x : P.integers} : IsUnit x ↔ P.valuation 
 theorem isUnit_iff_ord_eq_zero {x : P.integers} (hx : (x : F) ≠ 0) :
     IsUnit x ↔ P.ord (x : F) = 0 :=
   Valuation.isUnit_iff_ord_eq_zero P.valuation hx
+
+/-- A nonzero function lies in the unit group of `𝒪_P` exactly when it has order zero at `P`. -/
+theorem mem_unitGroup_iff_ord_eq_zero (f : Fˣ) : f ∈ P.integers.unitGroup ↔ P.ord (f : F) = 0 :=
+  Valuation.mem_unitGroup_iff_ord_eq_zero P.valuation f
 
 /-- **Existence half of Stichtenoth, Theorem 1.1.6(b)**: relative to a prime element `t` for
 `P`, every nonzero `f : F` is `t ^ (ord_P f)` times a unit of `𝒪_P`. -/
@@ -516,6 +567,11 @@ the other case. -/
 theorem eq_of_integers_le {P Q : Place k F} (h : P.integers ≤ Q.integers) : P = Q :=
   integers_injective (P.integers.eq_of_le_of_ne_top h Q.integers_ne_top)
 
+/-- The valuation ring of a place is a maximal proper subring of the ambient field:
+any strict overring of `P.integers.toSubring` is all of `F` (Stichtenoth, Theorem 1.1.13(d)). -/
+theorem isCoatom_integers_toSubring (P : Place k F) : IsCoatom P.integers.toSubring :=
+  P.integers.isCoatom_toSubring P.integers_ne_top
+
 /-- The valuation ring of a place is integrally closed in `F`: an element of `F` integral over a
 `k`-algebra whose image lies in `𝒪_P` lies in `𝒪_P`. -/
 theorem mem_integers_of_isIntegral {R : Type*} [CommRing R] [Algebra R F]
@@ -547,9 +603,66 @@ theorem coe_algebraMap_constants (c : k) :
     ((algebraMap k P.integers c : P.integers) : F) = algebraMap k F c := by
   rw [IsScalarTower.algebraMap_apply k P.integers F, ValuationSubring.algebraMap_apply]
 
+/-- The `R`-algebra structure on `𝒪_P` induced by `R ⊆ 𝒪_P`. -/
+@[instance_reducible]
+noncomputable def integersAlgebra {R : Type*} [CommRing R] [Algebra R F]
+    (hR : ∀ r : R, algebraMap R F r ∈ P.integers) :
+    Algebra R P.integers :=
+  ((algebraMap R F).codRestrict P.integers hR).toAlgebra
+
+/-- The `R`-algebra `TauCeti.Place.integersAlgebra` on `𝒪_P` sends `r` to `algebraMap R F r`
+in `F`. -/
+@[simp]
+theorem coe_algebraMap_integersAlgebra {R : Type*} [CommRing R] [Algebra R F]
+    (hR : ∀ r : R, algebraMap R F r ∈ P.integers) (r : R) :
+    letI := P.integersAlgebra hR
+    ((algebraMap R P.integers r : P.integers) : F) = algebraMap R F r := by
+  rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
+
+/-- The `R`-algebra `TauCeti.Place.integersAlgebra` on `𝒪_P` is compatible with the inclusion into
+`F`. -/
+theorem isScalarTower_integers {R : Type*} [CommRing R] [Algebra R F]
+    (hR : ∀ r : R, algebraMap R F r ∈ P.integers) :
+    letI := P.integersAlgebra hR
+    IsScalarTower R P.integers F :=
+  letI := P.integersAlgebra hR
+  .of_algebraMap_eq fun r ↦ by
+    rw [ValuationSubring.algebraMap_apply, coe_algebraMap_integersAlgebra]
+
+/-- The `R`-algebra `TauCeti.Place.integersAlgebra` on `𝒪_P` is compatible with any field
+extension `F' / F` over `R` and `𝒪_P`. -/
+theorem isScalarTower_integers_extension {R F' : Type*} [CommRing R] [Field F']
+    [Algebra F F'] [Algebra R F] [Algebra R F'] [IsScalarTower R F F']
+    [Algebra P.integers F'] [IsScalarTower P.integers F F']
+    (hR : ∀ r : R, algebraMap R F r ∈ P.integers) :
+    letI := P.integersAlgebra hR
+    IsScalarTower R P.integers F' :=
+  letI := P.integersAlgebra hR
+  have := P.isScalarTower_integers hR
+  IsScalarTower.to₁₂₄ R P.integers F F'
+
 /-- The residue field `F_P = 𝒪_P / 𝔪_P` of a place (Stichtenoth, Definition 1.1.14). The
-evaluation map `f ↦ f(P)` is `IsLocalRing.residue P.integers`. -/
+evaluation map `f ↦ f(P)` is `Place.eval P`. -/
 noncomputable abbrev ResidueField : Type v := IsLocalRing.ResidueField P.integers
+
+/-- The residue field of a place is the residue field of the valuation subring of its valuation.
+Constructions attached to a general valuation `F → ℤᵐ⁰`, such as reduced unit parts, tame symbols
+and the residues and specializations of Milnor K-theory, take values in the latter. -/
+noncomputable def residueFieldEquivValuationSubring :
+    P.ResidueField ≃+* IsLocalRing.ResidueField P.valuation.valuationSubring :=
+  RingEquiv.refl _
+
+@[simp]
+theorem residueFieldEquivValuationSubring_residue (x : P.integers) :
+    P.residueFieldEquivValuationSubring (IsLocalRing.residue P.integers x) =
+      IsLocalRing.residue P.valuation.valuationSubring ⟨x, P.integers_def ▸ x.property⟩ :=
+  (rfl)
+
+@[simp]
+theorem residueFieldEquivValuationSubring_symm_residue (x : P.valuation.valuationSubring) :
+    P.residueFieldEquivValuationSubring.symm (IsLocalRing.residue P.valuation.valuationSubring x) =
+      IsLocalRing.residue P.integers ⟨x, P.integers_def.symm ▸ x.property⟩ :=
+  (rfl)
 
 /-- The canonical map from an algebra acting compatibly on the valuation ring to the residue
 field is reduction after the map to the valuation ring. -/
@@ -558,6 +671,16 @@ theorem algebraMap_residueField {R : Type*} [CommSemiring R] [Algebra R P.intege
     algebraMap R P.ResidueField r =
       IsLocalRing.residue P.integers (algebraMap R P.integers r) := by
   rw [IsScalarTower.algebraMap_apply R P.integers _, IsLocalRing.ResidueField.algebraMap_eq]
+
+/-- Evaluation `f ↦ f(P)` on the valuation ring of `P` is reduction to the residue field,
+as a `k`-algebra homomorphism (Stichtenoth, Definition 1.1.14). -/
+noncomputable def eval : P.integers →ₐ[k] P.ResidueField :=
+  IsScalarTower.toAlgHom k P.integers P.ResidueField
+
+/-- Evaluating `f` at `P` gives its residue modulo the maximal ideal of the valuation ring. -/
+@[simp]
+theorem eval_apply (f : P.integers) : P.eval f = IsLocalRing.residue P.integers f := by
+  rw [eval, IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
 /-- Evaluation at a place vanishes exactly on elements of positive valuation. -/
 theorem residue_eq_zero_iff_valuation_lt_one {f : P.integers} :
@@ -637,8 +760,7 @@ theorem degree_eq_one_iff_forall_exists_valuation_sub_lt_one :
         IsLocalRing.residue P.integers a = algebraMap k P.ResidueField c := by
     intro a c
     rw [← hsub a c, ← P.residue_eq_zero_iff_valuation_lt_one, _root_.map_sub, sub_eq_zero]
-    rw [IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
-      IsLocalRing.ResidueField.algebraMap_eq]
+    rw [P.algebraMap_residueField]
   rw [degree_eq_one_iff_algebraMap_surjective]
   constructor
   · intro h f hf
@@ -660,6 +782,23 @@ noncomputable def residueFieldEquivOfDegreeEqOne (h : P.degree = 1) : k ≃ₐ[k
 theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
+
+/-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
+def IsRational : Prop := P.degree = 1
+
+/-- Rationality of a place is equivalent to its degree being one. -/
+theorem isRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 := Iff.rfl
+
+/-- A place `P` is rational exactly when its residue field is isomorphic to `k`
+as a `k`-algebra (Stichtenoth, Remark 1.1.17). The canonical equivalence is the inverse
+of `Place.residueFieldEquivOfDegreeEqOne`. -/
+theorem isRational_iff_residueFieldEquiv : P.IsRational ↔ Nonempty (P.ResidueField ≃ₐ[k] k) := by
+  constructor
+  · intro h
+    exact ⟨(P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp h)).symm⟩
+  · rintro ⟨e⟩
+    exact P.isRational_iff_degree_eq_one.mpr <|
+      P.degree_eq_finrank.trans (e.toLinearEquiv.finrank_eq.trans (Module.finrank_self k))
 
 /-- If the residue field of a place is algebraic over an algebraically closed field of constants,
 then the place is rational (Stichtenoth, Remark 1.1.17). -/

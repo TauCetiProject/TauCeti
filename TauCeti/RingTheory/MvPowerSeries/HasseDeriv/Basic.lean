@@ -23,7 +23,8 @@ For a multi-index `d : σ →₀ ℕ`, the `d`-th Hasse derivative of a multivar
 It is defined coefficientwise over any semiring: only natural-number multiples of coefficients
 occur, so the coefficients need not commute. Unlike `(∂/∂X)^d / d!`, it needs no division by
 factorials, so it keeps its meaning in positive characteristic; in a single variable `Xᵢ`,
-`k! • ∂^(k eᵢ)` is the `k`-th iterated partial derivative. The coefficient formula, the values on
+`k! • ∂^(k eᵢ)` is the `k`-th iterated partial derivative, and in general `(∏ⱼ dⱼ!) • ∂^d` is the
+composite of the iterated partial derivatives `(∂/∂Xⱼ)^dⱼ`. The coefficient formula, the values on
 monomials, the composition rule and commutation hold over any semiring.
 
 On polynomials, `∂^d` is `MvPolynomial.hasseDeriv`, whose values are the Taylor coefficients of a
@@ -52,6 +53,15 @@ polyradius (`TauCeti.RingTheory.MvPowerSeries.HasseDeriv.GaussNorm`).
   `MvPolynomial.hasseDeriv` on polynomials and on truncations.
 * `MvPowerSeries.hasseDeriv_mul`: the Leibniz rule `∂^d (f g) = ∑_{a + b = d} ∂^a f · ∂^b g`.
 * `MvPowerSeries.factorial_smul_hasseDeriv_single`: `k! • ∂^(k eᵢ) f = (∂/∂Xᵢ)^[k] f`.
+* `MvPowerSeries.coeff_iterate_pderiv`: the coefficients of `∂ᵢᵏ f` are those of `f` shifted by
+  `k` in `X i` and multiplied by a falling factorial.
+* `MvPowerSeries.iterate_pderiv_eq_zero_iff`: over a commutative semiring without additive
+  torsion, `∂ᵢᵏ f = 0` exactly when `f` has degree less than `k` in `X i`.
+* `MvPowerSeries.prod_factorial_smul_hasseDeriv_add`: with `d! = ∏ⱼ dⱼ!`,
+  `(a + b)! • ∂^(a + b) = (a! • ∂^a) ∘ (b! • ∂^b)`.
+* `MvPowerSeries.pderiv_comm`: partial derivatives commute.
+* `MvPowerSeries.prod_factorial_smul_hasseDeriv_eq_noncommProd`: `(∏ⱼ dⱼ!) • ∂^d` is the composite
+  of the iterated partial derivatives `(∂/∂Xⱼ)^dⱼ`.
 * `PowerSeries.hasseDeriv_eq_mvPowerSeries_hasseDeriv`: on `R⟦X⟧ = MvPowerSeries Unit R`,
   `PowerSeries.hasseDeriv k` is `MvPowerSeries.hasseDeriv (single () k)`.
 
@@ -111,18 +121,18 @@ theorem hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
   · subst h
     simp only [↓reduceIte, add_tsub_cancel_right]
     rw [Finsupp.prod_congr (g2 := fun j k ↦ ((n + d) j).choose k) fun j _ ↦ by
-      rw [Finsupp.add_apply]]
+      rw [add_apply]]
   · rw [ite_eq_right_iff.2 fun h' ↦ absurd h' h, mul_zero, eq_comm, ite_eq_right_iff]
     intro hn
     by_cases hdm : d ≤ m
     · exact absurd ((tsub_eq_iff_eq_add_of_le hdm).1 hn.symm).symm h
-    · simp [prod_choose_eq_zero hdm]
+    · simp [prod_choose_eq_zero_iff.2 hdm]
 
 /-- Every Hasse derivative of positive order kills constants. -/
 @[simp]
 theorem hasseDeriv_C {d : σ →₀ ℕ} (hd : d ≠ 0) (a : R) : hasseDeriv d (C a) = 0 := by
   rw [← monomial_zero_eq_C_apply, hasseDeriv_monomial,
-    prod_choose_eq_zero (by simpa [nonpos_iff_eq_zero] using hd)]
+    prod_choose_eq_zero_iff.2 (by simpa [nonpos_iff_eq_zero] using hd)]
   simp
 
 /-- Every Hasse derivative of positive order kills the constant series `1`. -/
@@ -162,6 +172,15 @@ theorem hasseDeriv_comm (a b : σ →₀ ℕ) :
     (hasseDeriv a).comp (hasseDeriv b) =
       ((hasseDeriv b).comp (hasseDeriv a) : MvPowerSeries σ R →ₗ[R] _) := by
   rw [hasseDeriv_comp, hasseDeriv_comp, prod_choose_add_comm, add_comm]
+
+/-- Hasse derivatives weighted by the multi-index factorial `d! = ∏ⱼ dⱼ!` compose additively:
+`(a + b)! • ∂^(a + b) = (a! • ∂^a) ∘ (b! • ∂^b)`. -/
+theorem prod_factorial_smul_hasseDeriv_add (a b : σ →₀ ℕ) :
+    ((a + b).prod fun _ k ↦ k.factorial) • (hasseDeriv (a + b) : MvPowerSeries σ R →ₗ[R] _) =
+      ((a.prod fun _ k ↦ k.factorial) • hasseDeriv a).comp
+        ((b.prod fun _ k ↦ k.factorial) • hasseDeriv b) := by
+  rw [LinearMap.smul_comp, LinearMap.comp_smul, hasseDeriv_comp, smul_smul, smul_smul,
+    prod_factorial_add]
 
 end Semiring
 
@@ -228,7 +247,7 @@ theorem pderiv_hasseDeriv_single (i : σ) (k : ℕ) (f : MvPowerSeries σ R) :
     rw [show n i + 1 + k = n i + k + 1 by omega, show n i + (k + 1) = n i + k + 1 by omega]
     linarith
   rw [map_nsmul, coeff_pderiv, coeff_hasseDeriv, coeff_hasseDeriv, hidx, nsmul_eq_mul]
-  simp only [prod_single_index, Nat.choose_zero_right, Finsupp.add_apply, single_eq_same]
+  simp only [prod_single_index, Nat.choose_zero_right, add_apply, single_eq_same]
   rw [mul_right_comm, ← mul_assoc]
   congr 1
   exact_mod_cast congrArg (Nat.cast : ℕ → R) hchoose
@@ -243,11 +262,82 @@ theorem factorial_smul_hasseDeriv_single (i : σ) (k : ℕ) (f : MvPowerSeries �
     rw [Function.iterate_succ_apply', ← ih, map_nsmul, pderiv_hasseDeriv_single, smul_smul,
       Nat.factorial_succ, mul_comm]
 
+/-- The coefficients of an iterated partial derivative:
+`[Xⁿ] ∂ᵢᵏ f = (nᵢ + k)(nᵢ + k - 1)⋯(nᵢ + 1) [X^(n + k eᵢ)] f`. -/
+theorem coeff_iterate_pderiv (i : σ) (k : ℕ) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
+    coeff n ((pderiv i)^[k] f) = ((n i + k).descFactorial k : R) * coeff (n + single i k) f := by
+  rw [← factorial_smul_hasseDeriv_single, map_nsmul, coeff_hasseDeriv,
+    prod_single_index (by simp), nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul,
+    ← Nat.descFactorial_eq_factorial_mul_choose]
+
+/-- The `k`-th partial derivative in `X i` kills a series of degree less than `k` in `X i`. -/
+theorem iterate_pderiv_eq_zero {f : MvPowerSeries σ R} {i : σ} {k : ℕ}
+    (h : ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0) : (pderiv i)^[k] f = 0 :=
+  ext fun n ↦ by rw [coeff_iterate_pderiv, h _ (by simp), mul_zero, map_zero]
+
+/-- Over a commutative semiring without additive torsion, the `k`-th partial derivative in `X i`
+kills `f` exactly when `f` has degree less than `k` in `X i`: every monomial of `f` in which
+`X i` occurs with exponent at least `k` has coefficient zero. -/
+theorem iterate_pderiv_eq_zero_iff [IsAddTorsionFree R] {f : MvPowerSeries σ R} {i : σ} {k : ℕ} :
+    (pderiv i)^[k] f = 0 ↔ ∀ n : σ →₀ ℕ, k ≤ n i → coeff n f = 0 := by
+  refine ⟨fun h n hn ↦ ?_, iterate_pderiv_eq_zero⟩
+  have := congrArg (coeff (n - single i k)) h
+  rwa [map_zero, coeff_iterate_pderiv, tsub_add_cancel_of_le (single_le_iff.mpr hn),
+    ← nsmul_eq_mul, nsmul_eq_zero_iff,
+    or_iff_left (Nat.descFactorial_eq_zero_iff_lt.not.mpr (by simp))] at this
+
 /-- The first Hasse derivative in `Xᵢ` is the partial derivative in `Xᵢ`. -/
 @[simp]
 theorem hasseDeriv_single_one (i : σ) (f : MvPowerSeries σ R) :
     hasseDeriv (single i 1) f = pderiv i f := by
   simpa using factorial_smul_hasseDeriv_single i 1 f
+
+/-- Partial derivatives of multivariate power series commute:
+`∂/∂Xᵢ (∂/∂Xⱼ f) = ∂/∂Xⱼ (∂/∂Xᵢ f)`. -/
+theorem pderiv_comm (i j : σ) (f : MvPowerSeries σ R) :
+    pderiv i (pderiv j f) = pderiv j (pderiv i f) := by
+  simpa only [LinearMap.comp_apply, hasseDeriv_single_one] using
+    LinearMap.congr_fun (hasseDeriv_comm (R := R) (single i 1) (single j 1)) f
+
+/-- Partial derivatives of multivariate power series commute as linear endomorphisms. -/
+theorem commute_pderiv (i j : σ) :
+    Commute (pderiv (R := R) i : Module.End R (MvPowerSeries σ R)) (pderiv (R := R) j) :=
+  LinearMap.ext (pderiv_comm i j)
+
+/-- **Hasse derivatives as composites of partial derivatives.** For a finite set `s` of variables
+containing the support of `d`, `(∏ⱼ dⱼ!) • ∂^d` is the composite over `j ∈ s` of the iterated
+partial derivatives `(∂/∂Xⱼ)^dⱼ`. Partial derivatives commute (`MvPowerSeries.commute_pderiv`), so
+the composite does not depend on the order of the variables. -/
+theorem prod_factorial_smul_hasseDeriv_eq_noncommProd {d : σ →₀ ℕ} {s : Finset σ}
+    (hs : d.support ⊆ s) :
+    (d.prod fun _ k ↦ k.factorial) • (hasseDeriv d : Module.End R (MvPowerSeries σ R)) =
+      s.noncommProd (fun j ↦ (pderiv (R := R) j : Module.End R (MvPowerSeries σ R)) ^ d j)
+        fun i _ j _ _ ↦ (commute_pderiv i j).pow_pow _ _ := by
+  induction s using Finset.cons_induction generalizing d with
+  | empty =>
+    obtain rfl : d = 0 := support_eq_empty.mp (Finset.subset_empty.mp hs)
+    simp [Module.End.one_eq_id]
+  | cons a s ha ih =>
+    classical
+    -- Split off the variable `a`: `d = dₐ eₐ + d'` with `d'` supported in `s`.
+    have hs' : (d.erase a).support ⊆ s := fun j hj ↦ by
+      rw [support_erase, Finset.mem_erase] at hj
+      exact (Finset.mem_cons.mp (hs hj.2)).resolve_left hj.1
+    have hsingle : ((single a (d a)).prod fun _ k ↦ k.factorial) •
+        (hasseDeriv (single a (d a)) : Module.End R (MvPowerSeries σ R)) =
+          (pderiv (R := R) a : Module.End R (MvPowerSeries σ R)) ^ d a := by
+      ext1 f
+      rw [prod_single_index Nat.factorial_zero, LinearMap.smul_apply,
+        factorial_smul_hasseDeriv_single, pow_apply_eq_iterate, Derivation.coeFn_coe]
+    -- `noncommProd` carries a commutation proof in its type, so the steps are chained by
+    -- `trans` rather than by rewriting.
+    refine Eq.trans ?_ (Finset.noncommProd_cons _ _ _ ha _).symm
+    refine Eq.trans ?_ (congrArg _ (Finset.noncommProd_congr rfl
+      (f := fun j ↦ (pderiv (R := R) j : Module.End R (MvPowerSeries σ R)) ^ d.erase a j)
+      (fun j hj ↦ by rw [erase_ne (ne_of_mem_of_not_mem hj ha)])
+      fun i _ j _ _ ↦ (commute_pderiv i j).pow_pow _ _))
+    refine Eq.trans ?_ (congrArg₂ (· * ·) hsingle (ih hs'))
+    rw [Module.End.mul_eq_comp, ← prod_factorial_smul_hasseDeriv_add, single_add_erase]
 
 end CommSemiring
 

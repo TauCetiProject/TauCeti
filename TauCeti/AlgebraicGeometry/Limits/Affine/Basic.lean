@@ -7,12 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.Algebra.Category.Ring.Colimits
+import TauCeti.Order.Interval.Set.Directed
 
 /-!
 # Limits of affine schemes and colimits of global sections
 
-The comparison between an arbitrary affine limit cone and the spectrum of the
-colimit of global sections respects every component. Sections of the pullbacks of one
+Global sections of an affine limit cone form a colimit cocone of rings
+(`CategoryTheory.Functor.isColimitΓMapCoconeOfIsLimit`). The comparison between such a cone
+and the spectrum of the colimit respects every component. Sections of the pullbacks of one
 affine open in an affine-transition inverse limit give a directed ring system; its colimit
 is the ring of sections on the corresponding limit open.
 -/
@@ -25,6 +27,15 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 
 namespace CategoryTheory.Functor
 
+/-- Global sections of an affine limit cone form a colimit cocone of rings. -/
+noncomputable def isColimitΓMapCoconeOfIsLimit
+    {J : Type u} [Category.{u} J] (E : Jᵒᵖ ⥤ Scheme.{u})
+    [∀ j, IsAffine (E.obj j)] (c : Cone E) (hc : IsLimit c) :
+    IsColimit (Scheme.Γ.mapCocone (coconeRightOpOfCone c)) := by
+  have (j : J) : IsAffine (E.rightOp.obj j).unop :=
+    inferInstanceAs (IsAffine (E.obj (op j)))
+  exact isColimitOfPreserves Scheme.Γ (isColimitCoconeRightOpOfCone E hc)
+
 /-- The limit of any diagram of affine schemes is the spectrum of the colimit
 of its rings of global sections, compatibly with every cone projection. -/
 theorem exists_isoSpec_colimit_of_isLimit
@@ -34,10 +45,8 @@ theorem exists_isoSpec_colimit_of_isLimit
       c.π.app (op j) ≫ (E.obj (op j)).isoSpec.hom =
         e.hom ≫ Spec.map (colimit.ι (E.rightOp ⋙ Scheme.Γ) j) := by
   have : IsAffine c.pt := Scheme.isAffine_of_isLimit c hc
-  have (j : J) : IsAffine (E.rightOp.obj j).unop :=
-    inferInstanceAs (IsAffine (E.obj (op j)))
   let F := E.rightOp ⋙ Scheme.Γ
-  let hΓ := isColimitOfPreserves Scheme.Γ (isColimitCoconeRightOpOfCone E hc)
+  let hΓ := isColimitΓMapCoconeOfIsLimit E c hc
   let eΓ : Γ(c.pt, ⊤) ≅ colimit F :=
     hΓ.coconePointUniqueUpToIso (colimit.isColimit F)
   refine ⟨c.pt.isoSpec ≪≫ Scheme.Spec.mapIso eΓ.symm.op, fun j ↦ ?_⟩
@@ -67,9 +76,7 @@ private theorem tailOver_initial {I : Type u} [Preorder I] [IsDirected I (· ≤
     (i₀ : I) : (tailOver i₀).Initial := by
   have : Nonempty I := ⟨i₀⟩
   have : Nonempty {i : I // i₀ ≤ i} := ⟨⟨i₀, le_rfl⟩⟩
-  have : IsDirected {i : I // i₀ ≤ i} (· ≤ ·) := ⟨fun i j ↦ by
-    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i.val j.val
-    exact ⟨⟨k, i.property.trans hik⟩, hik, hjk⟩⟩
+  have : IsDirected {i : I // i₀ ≤ i} (· ≤ ·) := inferInstanceAs (IsDirectedOrder (Set.Ici i₀))
   exact Functor.initial_of_exists_of_isCofiltered (tailOver i₀)
     (fun i ↦ ⟨op ⟨i.left.unop, leOfHom i.hom.unop⟩,
       ⟨Over.homMk (𝟙 _) (Subsingleton.elim _ _)⟩⟩)
@@ -135,9 +142,7 @@ theorem exists_affineOpen_directedRingSystem
   let J := {i : I // i₀ ≤ i}
   let o : J := ⟨i₀, le_rfl⟩
   let : Nonempty J := ⟨o⟩
-  let : IsDirected J (· ≤ ·) := ⟨fun i j ↦ by
-    obtain ⟨k, hik, hjk⟩ := exists_ge_ge i.val j.val
-    exact ⟨⟨k, i.property.trans hik⟩, hik, hjk⟩⟩
+  let : IsDirected J (· ≤ ·) := inferInstanceAs (IsDirectedOrder (Set.Ici i₀))
   let K : Jᵒᵖ ⥤ Over (op i₀) := tailOver i₀
   let : K.Initial := tailOver_initial i₀
   let E := K ⋙ opensDiagram D (op i₀) W

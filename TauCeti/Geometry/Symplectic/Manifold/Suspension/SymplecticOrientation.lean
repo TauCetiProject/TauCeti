@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Orientation
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Metric
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Basic
+import TauCeti.Geometry.Symplectic.Plane
 
 /-!
 # The symplectic orientation of a symplectic suspension
@@ -24,6 +27,12 @@ of `Y_φ` (`TauCeti.SmoothMappingTorus.orientation_suspensionForm`). Informally,
 coordinates `(s, t, x)` a basis `(∂_s, ∂_t, b)` is positive for `Ω` exactly when `b` is positive
 for the symplectic orientation of `σ`: the orientation of `Ω` is `ds ∧ dt` followed by the fibre
 symplectic orientation.
+
+Consequently, when `σ` lives on a surface and `X_φ` carries the metric `g(u, w) = Ω(u, J w)` of a
+block almost complex structure `J`
+(`TauCeti.SmoothMappingTorus.suspensionAlmostComplexStructure`), the structure `J` is compatible
+with the metric and with this product orientation
+(`TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`).
 
 The proof is pointwise linear algebra. In the coordinates `(s, t, x)` the form `Ω` is
 `ds ∧ dt + σ` (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_mk`), the direct sum of the standard
@@ -42,6 +51,12 @@ orientations only relabels the index (`Orientation.map_prodAssoc_prod`); togethe
 * `TauCeti.SmoothMappingTorus.orientation_suspensionForm`: the symplectic orientation of
   `Ω = ds ∧ dt + σ_v` is the product of the orientation of the circle and the orientation of the
   mapping torus given by `dt` and the symplectic orientation of `σ`.
+* `TauCeti.SmoothMappingTorus.isCompatibleOrientation_suspensionAlmostComplexStructure`: for
+  nondegenerate `σ` on a surface and the metric of `(Ω, J)`, the block structure `J` is compatible
+  with the product orientation of `X_φ`.
+* `TauCeti.SmoothMappingTorus.pos_eval₂_of_basis_orientation`: for nondegenerate `σ` on a
+  surface, if `(∂_t, v₁, v₂)` with `v₁`, `v₂` vertical is a positively oriented basis of a tangent
+  space of `Y_φ`, then `σ(v₁, v₂) > 0`.
 
 ## References
 
@@ -56,8 +71,8 @@ public section
 
 noncomputable section
 
-open Function Module
-open scoped Manifold ContDiff
+open Bundle Function Module
+open scoped Manifold ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
@@ -144,6 +159,121 @@ theorem orientation_suspensionForm (hN : σ.IsNondegenerate) (hm : finrank ℝ E
   -- they differ only in how the point `x = (t, x).2` and its tangent spaces are written.
   exact (Orientation.map_prod _ _ _ _ (LinearEquiv.refl ℝ ℝ) D.toLinearEquiv).trans
     (by rw [Orientation.map_refl]; rfl)
+
+/-! ### The orientation of a frame of the mapping torus -/
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- Vertical vectors are linearly independent as soon as their images in the tangent space of the
+mapping torus are. -/
+private theorem linearIndependent_of_mfderiv_uncurry_mk (t : ℝ) (x : M)
+    {v₁ v₂ : TangentSpace I x}
+    (h : LinearIndependent ℝ
+      ![mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v₁)),
+        mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+          ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v₂))]) :
+    LinearIndependent ℝ ![v₁, v₂] := by
+  refine LinearIndependent.pair_iff.2 fun c d hcd ↦ LinearIndependent.pair_iff.1 h c d ?_
+  let L : TangentSpace I x →ₗ[ℝ] TangentSpace (𝓘(ℝ).prod I) (mk φ t x) :=
+    (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)).toLinearMap ∘ₗ
+      (Manifold.tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (t, x)).symm.toLinearMap ∘ₗ
+        LinearMap.inr ℝ ℝ (TangentSpace I x)
+  have hL := congrArg L hcd
+  rw [map_add, map_smul, map_smul, map_zero] at hL
+  exact hL
+
+/-- Let `(∂_t, v₁, v₂)` be a basis of the tangent space of the mapping torus at `[t, x]`, with
+`v₁` and `v₂` vertical, positively oriented for `dt` followed by the symplectic orientation of
+`σ`. Then `σ(v₁, v₂) > 0`. -/
+theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finrank ℝ E = 2)
+    (t : ℝ) (x : M) {v₁ v₂ : TangentSpace I x}
+    (b : Basis (Fin (1 + 2)) ℝ (TangentSpace (𝓘(ℝ).prod I) (mk φ t x)))
+    (hb₀ : b 0 = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((1 : ℝ), 0)))
+    (hb₁ : b 1 = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v₁)))
+    (hb₂ : b 2 = mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x)
+      ((Manifold.tangentSpaceProdEquiv (t, x)).symm ((0 : ℝ), v₂)))
+    (hb : b.orientation = (orientation φ (hσn.orientation hE)
+      (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ)).orientationAt
+        (mk φ t x)) :
+    0 < σ.eval₂ x v₁ v₂ := by
+  -- `v₁` and `v₂` are linearly independent, since their images `b 1` and `b 2` are.
+  have hb₁₂ : LinearIndependent ℝ ![b 1, b 2] := by
+    have h := b.linearIndependent.comp ![1, 2] fun i j h ↦ by
+      fin_cases i <;> fin_cases j <;> simp_all
+    convert h using 1
+    ext i
+    fin_cases i <;> rfl
+  have hli := linearIndependent_of_mfderiv_uncurry_mk t x (v₁ := v₁) (v₂ := v₂)
+    (by rwa [← hb₁, ← hb₂])
+  -- The basis `(∂_t, v₁, v₂)` of `ℝ × T_x M` is the product of `∂_t` with the basis `c = (v₁, v₂)`.
+  let c := basisOfLinearIndependentOfCardEqFinrank hli
+    (by rw [Fintype.card_fin]; exact hE.symm)
+  have hc : ⇑c = ![v₁, v₂] := coe_basisOfLinearIndependentOfCardEqFinrank _ _
+  let B : Basis (Fin (1 + 2)) ℝ (ℝ × TangentSpace I x) :=
+    ((Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv
+  have e₀ : finSumFinEquiv.symm (0 : Fin (1 + 2)) = Sum.inl 0 := by decide
+  have e₁ : finSumFinEquiv.symm (1 : Fin (1 + 2)) = Sum.inr 0 := by decide
+  have e₂ : finSumFinEquiv.symm (2 : Fin (1 + 2)) = Sum.inr 1 := by decide
+  have hB₀ : B 0 = ((1 : ℝ), (0 : TangentSpace I x)) := by
+    simp [B, Basis.reindex_apply, e₀, Basis.prod_apply]
+  have hB₁ : B 1 = ((0 : ℝ), v₁) := by
+    simp [B, Basis.reindex_apply, e₁, Basis.prod_apply, hc]
+  have hB₂ : B 2 = ((0 : ℝ), v₂) := by
+    simp [B, Basis.reindex_apply, e₂, Basis.prod_apply, hc]
+  rw [Manifold.tangentSpaceProdEquiv_symm_apply] at hb₀ hb₁ hb₂
+  have hBb : ∀ i, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x) (B i) = b i := by
+    intro i
+    fin_cases i
+    · exact (congrArg _ hB₀).trans hb₀.symm
+    · exact (congrArg _ hB₁).trans hb₁.symm
+    · exact (congrArg _ hB₂).trans hb₂.symm
+  -- The differential preserves orientation, so `B` is positive for the product orientation.
+  have hpres := isOrientationPreservingAt_uncurry_mk φ (hσn.orientation hE)
+      (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ) (t, x)
+  have hBo := ((Manifold.Orientation.isOrientationPreservingAt_iff_of_basis (f := uncurry (mk φ))
+    (x := (t, x)) B b hBb).1 hpres).2 hb
+  rw [Manifold.Orientation.orientationAt_prod, Manifold.Orientation.orientationAt_real,
+    SmoothTwoForm.IsNondegenerate.orientationAt_orientation] at hBo
+  -- So `c` is positive for the symplectic orientation of `σ_x`, that is, `σ(v₁, v₂) > 0`.
+  have hc' := (Orientation.prod_inj_right _ _ _).1
+    ((Orientation.prod_basis_orientation (Basis.singleton (Fin 1) ℝ) c (finrank_self ℝ) hE).trans
+      hBo)
+  have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hE c).1 hc'
+  rwa [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, hc] at h
+
+section Metric
+
+variable {K : ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2)}
+  {hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+    (fun p ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+      p.2 (K p).toLinearMap.toContinuousLinearMap)}
+  {hs : ∀ p : (ℝ × ℝ) × M, K (p.1 + (1, 0), p.2) = K p}
+  {ht : ∀ (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+    mfderiv I I φ.symm p.2 (K p v) = K (p.1 + (0, 1), φ.symm p.2) (mfderiv I I φ.symm p.2 v)}
+  [RiemannianBundle
+    (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod I)) q)]
+
+/-- **The block structure is compatible with the product orientation.** Let `σ` be nondegenerate
+on a surface and let the metric of `X_φ = (ℝ / ℤ) × Y_φ` be `g(u, w) = Ω(u, J w)` for the block
+structure `J`. Then `J` is compatible with the metric and with the orientation of `X_φ` given by
+the circle followed by the orientation of `Y_φ` (`dt`, then the symplectic orientation of `σ`),
+which is the symplectic orientation of `Ω = ds ∧ dt + σ_v`. -/
+theorem isCompatibleOrientation_suspensionAlmostComplexStructure (hσn : σ.IsNondegenerate)
+    (hE : finrank ℝ E = 2)
+    (hg : ∀ q u w, ⟪u, w⟫ =
+      (suspensionForm φ σ hσ).eval₂ q u (suspensionAlmostComplexStructure φ hK hs ht q w)) :
+    (suspensionAlmostComplexStructure φ hK hs ht).IsCompatibleOrientation
+      ((AddCircle.orientation 1).prod (orientation φ (hσn.orientation hE)
+        (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ))) := by
+  refine SmoothAlmostComplexStructure.isCompatibleOrientation_of_symplectic _
+    ((isNondegenerate_suspensionForm_iff (hσ := hσ)).2 hσn) hg fun q ↦ ?_
+  rw [← orientation_suspensionForm hσn hE,
+    SmoothTwoForm.IsNondegenerate.orientationAt_orientation]
+
+end Metric
 
 end SmoothMappingTorus
 

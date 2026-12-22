@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Embedding.Extend
+public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 
 /-!
 # Functors commute with the extension of complexes
@@ -22,10 +23,21 @@ This lets statements about complexes indexed by `ℕ`, such as Čech complexes, 
 their extensions to `ℤ`, which is the indexing used for bounded complexes, compatibly with
 operations applied degreewise such as extension of scalars.
 
+For the same reason, extension commutes with colimits: in a degree `e.f i` the functor
+`e.extendFunctor C` is evaluation in degree `i`, and in the other degrees it is zero. So a colimit
+of complexes indexed by `ℕ`, such as relative singular chains along a decreasing family of closed
+sets, remains a colimit after extension to `ℤ`.
+
 ## Main definitions
 
 * `HomologicalComplex.mapExtendIso`: the isomorphism
-  `F(K.extend e) ≅ (F K).extend e` of complexes of shape `c'`.
+  `F(K.extend e) ≅ (F K).extend e` of complexes of shape `c'`, natural in `K`
+  (`HomologicalComplex.mapExtendIso_hom_naturality`), with components given by
+  `HomologicalComplex.mapExtendIso_hom_f` and `HomologicalComplex.mapExtendIso_inv_f`.
+
+## Main results
+
+* An instance saying that `e.extendFunctor C` preserves colimits of every shape that `C` has.
 -/
 
 public section
@@ -92,4 +104,50 @@ lemma mapExtendIso_hom_f {j : ι} {j' : ι'} (h : e.f j = j') :
   subst h
   exact extend.mapXIso_hom_of_eq_some F K (e.r_f j)
 
+/-- In a degree `e.f j`, the component of the inverse of `mapExtendIso` is the identity of
+`F (K.X j)`, up to the identifications `HomologicalComplex.extendXIso` of the terms of both
+extensions. -/
+lemma mapExtendIso_inv_f {j : ι} {j' : ι'} (h : e.f j = j') :
+    (mapExtendIso F K e).inv.f j' =
+      (((F.mapHomologicalComplex c).obj K).extendXIso e h).hom ≫
+        F.map (K.extendXIso e h).inv := by
+  rw [← cancel_epi ((mapExtendIso F K e).hom.f j'), ← comp_f, Iso.hom_inv_id, id_f,
+    mapExtendIso_hom_f F K e h]
+  simp [← F.map_comp]
+
+variable {K} {L : HomologicalComplex C c}
+
+/-- The isomorphism `mapExtendIso` is natural in the complex: for a chain map `φ : K ⟶ L`, applying
+`F` to the extension of `φ` corresponds to extending the image of `φ` under `F`. -/
+@[reassoc]
+lemma mapExtendIso_hom_naturality (φ : K ⟶ L) :
+    (F.mapHomologicalComplex c').map (extendMap φ e) ≫ (mapExtendIso F L e).hom =
+      (mapExtendIso F K e).hom ≫ extendMap ((F.mapHomologicalComplex c).map φ) e := by
+  ext i'
+  by_cases hi' : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := hi'
+    simp only [comp_f, Functor.mapHomologicalComplex_map_f, extendMap_f _ e hi,
+      mapExtendIso_hom_f F _ e hi, Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc,
+      Iso.inv_hom_id_assoc]
+  · exact (((F.mapHomologicalComplex c).obj L).isZero_extend_X e i'
+      fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
+
 end HomologicalComplex
+
+namespace ComplexShape.Embedding
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'} (e : c.Embedding c')
+  (C : Type*) [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  {J : Type*} [Category* J] [HasColimitsOfShape J C]
+
+/-- Extension by zero along an embedding of complex shapes preserves colimits: in a degree `e.f i`
+it is evaluation in degree `i`, and in the other degrees it is zero. -/
+instance : PreservesColimitsOfShape J (e.extendFunctor C) :=
+  HomologicalComplex.preservesColimitsOfShape_of_eval _ fun i' ↦ by
+    by_cases hi' : ∃ i, e.f i = i'
+    · obtain ⟨i, hi⟩ := hi'
+      exact preservesColimitsOfShape_of_natIso (e.extendFunctorCompEvalIso C hi).symm
+    · exact Functor.preservesColimitsOfShape_of_isZero _
+        (Functor.isZero _ fun K ↦ K.isZero_extend_X e i' fun i h ↦ hi' ⟨i, h⟩) _
+
+end ComplexShape.Embedding

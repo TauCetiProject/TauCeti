@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Basic
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Exponential convergence at the end of a PSS plane
@@ -174,7 +175,7 @@ private theorem norm_fderiv_comp_realChart_negative_sub_smulRight (u : ℝ × �
     simp [realChart_apply, cylindricalEndLift_negative]
   have hX : ω.hamiltonianVectorField (fun y ↦ -H (-(-t)) y) (x (-t)) =
       -ω.hamiltonianVectorField (H t) (x (-t)) := by
-    simpa only [neg_neg, Pi.neg_def] using ω.hamiltonianVectorField_neg (H t) (x (-t))
+    rw [ω.hamiltonianVectorField_reverse, neg_neg, Pi.neg_apply]
   rw [h, fderiv_comp_smul, neg_one_smul, hX, ← norm_neg]
   congr 1
   ext <;> simp [add_comm]
@@ -235,7 +236,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePertur
         fun x hxper hx hxK _ hv ↦
           ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL hHs2 hx (hnd x hxper hx hxK) hv
     refine ⟨x, hxper, hx, κ, hκ, A, h.mono fun s hs t ↦ ?_⟩
-    rw [← realChart_positive_mk, endSign_positive, one_mul]
+    rw [endSign_positive, one_mul, ← TauCeti.Complex.realChart_mk]
     exact hs t
   -- The negative plane is the positive plane for the reversed Hamiltonian `-H(-t)`, whose
   -- angular coordinate is reversed, so that its cylindrical structure is `J_{-t}`.
@@ -252,7 +253,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePertur
   obtain ⟨x, hxper, hx, κ, hκ, A, h⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_positive (W := W')
       (H := fun t y ↦ -H (-t) y) (Jq := fun t ↦ Jq (-t)) (hH.comp_neg.comp Neg.neg)
-      ((hHs.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hu hK huK hfloer hE
+      hHs.uncurry_neg_comp_neg hu hK huK hfloer hE
       (hW.preimage hneg)
       (hJq.comp (f := fun q : ℝ × V ↦ (-q.1, q.2)) (by fun_prop : ContDiff ℝ 2 _).contDiffOn
         fun q hq ↦ hq)
@@ -265,7 +266,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePertur
   refine ⟨_, hxper.comp_neg, ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse hx,
     κ, hκ, A, h.mono fun s hs t ↦ ?_⟩
   rw [norm_fderiv_comp_realChart_negative_sub_smulRight, cylindricalEndLift_negative_endSign_mul,
-    ← realChart_positive_mk]
+    endSign_positive, one_mul, ← TauCeti.Complex.realChart_mk]
   exact hs (-t)
 
 /-- **Exponential convergence at the end of a PSS plane.** Under the hypotheses of

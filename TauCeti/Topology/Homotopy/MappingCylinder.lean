@@ -310,7 +310,7 @@ followed by the inclusion of the bottom face and the projection onto the target.
 @[simp]
 lemma proj_comp_subtypeVal_comp_inclHomeomorph :
     (proj f).comp ((ContinuousMap.subtypeVal (Set.range (incl f))).comp
-      (inclHomeomorph f : C(X, Set.range (incl f)))) = f := by
+      (inclHomeomorph f).toContinuousMap) = f := by
   ext x
   simp
 

@@ -136,6 +136,12 @@ def toDiff : Isom I M →* Diff I M ∞ where
 @[simp]
 theorem toDiff_apply (Φ : Isom I M) : toDiff Φ = Φ.toDiffeomorph := (rfl)
 
+/-- The underlying diffeomorphism preserves integer powers of isometries. -/
+@[simp]
+theorem toDiffeomorph_zpow (Φ : Isom I M) (k : ℤ) :
+    (Φ ^ k).toDiffeomorph = (Φ.toDiffeomorph ^ k : Diff I M ∞) :=
+  map_zpow toDiff Φ k
+
 /-- The forgetful homomorphism to the diffeomorphism group is injective, so the isometry group is
 a subgroup of the diffeomorphism group. -/
 theorem toDiff_injective : Function.Injective (toDiff : Isom I M → Diff I M ∞) :=

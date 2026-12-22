@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 
 /-!
@@ -16,6 +17,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 Two schemes glued along a common open have the expected intersections of charts.
 Cartesian morphisms of gluing data induce Cartesian chart squares. A quasi-compact
 overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation.
+Gluing reduced, irreducible or integral schemes along a nonempty common open gives a reduced,
+irreducible or integral scheme.
 
 Schemes over the two charts of a cartesian square of open immersions `W₁ ← W₁₂ → W₂` over `S`
 glue to a scheme over `S` once their restrictions to `W₁₂` are identified: if `X₁ ⟶ W₁` and
@@ -44,6 +47,42 @@ instance [CompactSpace X] [CompactSpace Y] : CompactSpace ↑(pushout f g) := by
   rw [← range_pushout_inl_union_range_pushout_inr f g]
   exact (isCompact_range (pushout.inl f g).continuous).union
     (isCompact_range (pushout.inr f g).continuous)
+
+section Integral
+
+/-- Gluing two reduced schemes along open immersions gives a reduced scheme: the two charts form
+an open cover of the pushout by reduced schemes. -/
+instance isReduced_pushout [IsReduced X] [IsReduced Y] : IsReduced (pushout f g) := by
+  have : ∀ b, IsReduced ((pushoutOpenCover f g).X b) := fun b ↦ by
+    cases b; exacts [inferInstanceAs (IsReduced X), inferInstanceAs (IsReduced Y)]
+  exact IsReduced.of_openCover _ (pushoutOpenCover f g)
+
+/-- Gluing two irreducible schemes along a nonempty common open gives an irreducible scheme. -/
+instance irreducibleSpace_pushout [IrreducibleSpace X] [IrreducibleSpace Y] [Nonempty U] :
+    IrreducibleSpace ↑(pushout f g) := by
+  obtain ⟨p⟩ := ‹Nonempty U›
+  -- The two charts meet at the image of a point of the common open.
+  have hmeet : ¬ Disjoint (pushout.inl f g).opensRange (pushout.inr f g).opensRange :=
+    fun h ↦ h.le_bot (show pushout.inl f g (f p) ∈ _ ⊓ _ from ⟨⟨_, rfl⟩, g p, by
+      rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, pushout.condition]⟩)
+  -- The chart images form an open cover by pairwise meeting irreducible pieces.
+  have : PreirreducibleSpace ↑(pushout f g) := by
+    refine .of_isOpenCover ?_ (pushoutOpenCover f g).isOpenCover_opensRange fun b ↦ ?_
+    · rintro (_ | _) (_ | _) h
+      exacts [(h rfl).elim, hmeet, fun h ↦ hmeet h.symm, (h rfl).elim]
+    · cases b
+      exacts [Set.rangeFactorization_surjective.preirreducibleSpace
+          (pushout.inl f g).continuous.rangeFactorization,
+        Set.rangeFactorization_surjective.preirreducibleSpace
+          (pushout.inr f g).continuous.rangeFactorization]
+  exact { toNonempty := ⟨pushout.inl f g (f p)⟩ }
+
+/-- Gluing two integral schemes along a nonempty common open gives an integral scheme. -/
+instance isIntegral_pushout [IsIntegral X] [IsIntegral Y] [Nonempty U] :
+    IsIntegral (pushout f g) :=
+  isIntegral_of_irreducibleSpace_of_isReduced _
+
+end Integral
 
 section PointsAndMap
 
@@ -146,7 +185,7 @@ include hf hg in
 /-- A cartesian overlap square makes the first chart pull back to the first chart. -/
 @[simp]
 lemma preimage_opensRange_pushout_inl_of_isPullback (square : IsPullback c g' g b) :
-    pushout.map f' g' f g a b c hf.symm hg.symm ⁻¹ᵁ (pushout.inl f g).opensRange =
+    pushout.map f' g' f g a b c hf hg ⁻¹ᵁ (pushout.inl f g).opensRange =
       (pushout.inl f' g').opensRange := by
   have overlap : b ⁻¹ᵁ g.opensRange = g'.opensRange := preimage_opensRange_of_isPullback square
   rw [pushout.map, preimage_pushout_desc]
@@ -159,7 +198,7 @@ include hf hg in
 /-- A cartesian overlap square makes the first chart square of the pushout map cartesian. -/
 lemma isPullback_pushout_map_inl_of_isPullback (square : IsPullback c g' g b) :
     IsPullback a (pushout.inl f' g') (pushout.inl f g)
-      (pushout.map f' g' f g a b c hf.symm hg.symm) :=
+      (pushout.map f' g' f g a b c hf hg) :=
   IsOpenImmersion.isPullback _ _ _ _ (pushout.inl_desc _ _ _)
     (preimage_opensRange_pushout_inl_of_isPullback f g f' g' a b c hf hg square)
 
@@ -167,7 +206,7 @@ include hf hg in
 /-- A cartesian overlap square makes the second chart pull back to the second chart. -/
 @[simp]
 lemma preimage_opensRange_pushout_inr_of_isPullback (square : IsPullback c f' f a) :
-    pushout.map f' g' f g a b c hf.symm hg.symm ⁻¹ᵁ (pushout.inr f g).opensRange =
+    pushout.map f' g' f g a b c hf hg ⁻¹ᵁ (pushout.inr f g).opensRange =
       (pushout.inr f' g').opensRange := by
   have overlap : a ⁻¹ᵁ f.opensRange = f'.opensRange := preimage_opensRange_of_isPullback square
   rw [pushout.map, preimage_pushout_desc]
@@ -180,7 +219,7 @@ include hf hg in
 /-- A cartesian overlap square makes the second chart square of the pushout map cartesian. -/
 lemma isPullback_pushout_map_inr_of_isPullback (square : IsPullback c f' f a) :
     IsPullback b (pushout.inr f' g') (pushout.inr f g)
-      (pushout.map f' g' f g a b c hf.symm hg.symm) :=
+      (pushout.map f' g' f g a b c hf hg) :=
   IsOpenImmersion.isPullback _ _ _ _ (pushout.inr_desc _ _ _)
     (preimage_opensRange_pushout_inr_of_isPullback f g f' g' a b c hf hg square)
 
@@ -192,9 +231,9 @@ lemma Hom.isPullback_pushout_map_desc_of_isPullback
     (hU : IsPullback c f' f a) (hV : IsPullback c g' g b)
     (hX : IsPullback a (pushout.inl f' g' ≫ s) p r)
     (hY : IsPullback b (pushout.inr f' g' ≫ s) q r) :
-    IsPullback (pushout.map f' g' f g a b c hU.w.symm hV.w.symm) s
+    IsPullback (pushout.map f' g' f g a b c hU.w hV.w) s
       (pushout.desc p q h) r := by
-  let m := pushout.map f' g' f g a b c hU.w.symm hV.w.symm
+  let m := pushout.map f' g' f g a b c hU.w hV.w
   have hx := isPullback_pushout_map_inl_of_isPullback f g f' g' a b c hU.w hV.w hV
   have hy := isPullback_pushout_map_inr_of_isPullback f g f' g' a b c hU.w hV.w hU
   apply Scheme.isPullback_of_openCover _ _ _ _ (Scheme.pushoutOpenCover f g)
@@ -398,7 +437,7 @@ lemma isPullback_pushout_desc_comp_inl (h : IsPullback i₁ i₂ j₁ j₂)
     (h₁ : CommSq k₁ f₁₂ f₁ i₁) (h₂ : IsPullback k₂ f₁₂ f₂ i₂)
     (w : k₁ ≫ f₁ ≫ j₁ = k₂ ≫ f₂ ≫ j₂) :
     IsPullback f₁ (pushout.inl k₁ k₂) j₁ (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) := by
-  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w h₂.w ≫ pushout.desc j₁ j₂ h.w =
+  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w.symm h₂.w.symm ≫ pushout.desc j₁ j₂ h.w =
       pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w := by
     ext <;> simp
   simpa [hmap] using (isPullback_pushout_map_inl_of_isPullback i₁ i₂ k₁ k₂ f₁ f₂ f₁₂
@@ -412,7 +451,7 @@ lemma isPullback_pushout_desc_comp_inr (h : IsPullback i₁ i₂ j₁ j₂)
     (h₁ : IsPullback k₁ f₁₂ f₁ i₁) (h₂ : CommSq k₂ f₁₂ f₂ i₂)
     (w : k₁ ≫ f₁ ≫ j₁ = k₂ ≫ f₂ ≫ j₂) :
     IsPullback f₂ (pushout.inr k₁ k₂) j₂ (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) := by
-  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w h₂.w ≫ pushout.desc j₁ j₂ h.w =
+  have hmap : pushout.map k₁ k₂ i₁ i₂ f₁ f₂ f₁₂ h₁.w.symm h₂.w.symm ≫ pushout.desc j₁ j₂ h.w =
       pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w := by
     ext <;> simp
   simpa [hmap] using (isPullback_pushout_map_inr_of_isPullback i₁ i₂ k₁ k₂ f₁ f₂ f₁₂

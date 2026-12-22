@@ -28,18 +28,16 @@ variable {A B C : Type u}
 
 /-- *isCompletedPushout_identity*: pushing out along an identity returns the other factor. -/
 example (g : Pair.Hom S U) :
-    IsCompletedPushout (Pair.Hom.id S) g g (Pair.Hom.id U) where
-  condition := by simp
-  existsUnique_desc D _ _ _ _ _ _ _ V a b hab := by
+    IsCompletedPushout (Pair.Hom.id S) g g (Pair.Hom.id U) :=
+  .of_existsUnique_desc (by simp) fun D _ _ _ _ _ _ _ V a b hab ↦ by
     refine ⟨b, ⟨by simpa using hab.symm, by simp⟩, ?_⟩
     rintro χ ⟨-, hχ⟩
     simpa using hχ
 
 /-- *isCompletedPushout_zero_factor*: a zero factor forces every target of a cocone to be zero. -/
 example [Subsingleton C] (f : Pair.Hom S T) (g : Pair.Hom S U) (i : Pair.Hom T U) :
-    IsCompletedPushout f g i (Pair.Hom.id U) where
-  condition := by ext; exact Subsingleton.elim _ _
-  existsUnique_desc D _ _ _ _ _ _ _ V a b _ := by
+    IsCompletedPushout f g i (Pair.Hom.id U) :=
+  .of_existsUnique_desc (by ext; exact Subsingleton.elim _ _) fun D _ _ _ _ _ _ _ V a b _ ↦ by
     have := b.toRingHom.codomain_trivial
     refine ⟨b, ⟨?_, by simp⟩, ?_⟩
     · ext; exact Subsingleton.elim _ _

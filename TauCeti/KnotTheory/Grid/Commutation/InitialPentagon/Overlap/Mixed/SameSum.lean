@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.Mixed.LeftRight.Basic
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.SameSum
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The mixed partners of initial-side same-sum pairs

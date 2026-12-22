@@ -9,6 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Action.Regular
 public import Mathlib.Algebra.MonoidAlgebra.Grading
 public import Mathlib.Algebra.Polynomial.Degree.Support
 public import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
+public import TauCeti.Algebra.MonoidAlgebra.Grading
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -17,22 +18,27 @@ import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 This file records the basic behavior of the action of `k[X]` on an internally `ℤ`-graded module on
 which `X` lowers degree by a fixed `d`, and equips `k[X]` itself with the internal grading that
-places `X ^ n` in degree `-n`. It also constructs polynomial-linear homogeneous parts of maps
+places `X ^ n` in degree `-n`, or, as a graded algebra, with the standard grading placing `X ^ n` in
+degree `n`. It also constructs polynomial-linear homogeneous parts of maps
 when `X` shifts both gradings by the same integer, without a sign condition on that shift.
 
 ## Main definitions
 
 * `TauCeti.InternalGrading.homogeneousPartPolynomial`: polynomial-linear components of maps.
 * `TauCeti.Polynomial.negDegreeGrading`: the grading of `k[X]` placing `X ^ n` in degree `-n`.
+* `TauCeti.Polynomial.degreeGrade`: the grading of `k[X]` placing `X ^ n` in degree `n`, for
+  which `k[X]` is a graded algebra.
 
 ## Main results
 
 * `TauCeti.InternalGrading.X_pow_smul_mem_piece`: if `X` lowers degree by `d`, then `X ^ n` lowers
-  degree by `n * d`.
+  degree by `n • d`.
 * `TauCeti.InternalGrading.bddAbove_setOf_piece_ne_bot`: a finitely generated graded `k[X]`-module
   on which `X` lowers degree has no nonzero homogeneous elements above some degree.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_mem`: when `X` lowers degree by a nonzero `d`, the
   homogeneous components of `a • x`, for `x` homogeneous, are the terms `a.coeff n • X ^ n • x`.
+* `TauCeti.InternalGrading.coe_decompose_smul_eq_sum_of_mem`: for any `d`, the component of
+  `a • x` in degree `q` is the sum of the terms `a.coeff n • X ^ n • x` lying in degree `q`.
 * `TauCeti.InternalGrading.coe_decompose_X_pow_smul`: multiplication by `X ^ n` shifts every
   homogeneous component down by `n * d`.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_support_le`: at an upper bound for the support,
@@ -46,6 +52,11 @@ when `X` shifts both gradings by the same integer, without a sign condition on t
 * `TauCeti.Polynomial.X_smul_mem_negDegreeGrading_piece`: multiplication by `X` lowers degree by
   one.
 * `TauCeti.Polynomial.X_pow_mem_negDegreeGrading_piece`: `X ^ n` has degree `-n`.
+* `TauCeti.Polynomial.mem_degreeGrade_iff`: membership in a piece of `degreeGrade` is characterized
+  coefficientwise.
+* `TauCeti.Polynomial.degreeGrade_eq_bot_of_neg` and
+  `TauCeti.Polynomial.degreeGrade_zero_eq_span_one`: the standard grading is nonnegative, and its
+  degree-zero piece is the line of constants.
 -/
 
 public section
@@ -58,21 +69,21 @@ namespace InternalGrading
 
 section Powers
 
-variable {k M : Type*} [Semiring k]
-  [AddCommMonoid M] [Module k M] [MulAction k[X] M]
-  {G : InternalGrading k M ℤ} {d : ℕ}
+variable {k M ι : Type*} [Semiring k]
+  [AddCommMonoid M] [Module k M] [MulAction k[X] M] [DecidableEq ι] [AddCommGroup ι]
+  {G : InternalGrading k M ι} {d : ι}
 
-/-- If `X` lowers degree by `d`, then `X ^ n` lowers degree by `n * d`. -/
+/-- If `X` lowers degree by `d`, then `X ^ n` lowers degree by `n • d`. The degrees lie in any
+additive commutative group, such as `ℤ` or `ℚ`. -/
 theorem X_pow_smul_mem_piece
-    (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d)) (n : ℕ)
-    {p : ℤ} {x : M} (hx : x ∈ G.piece p) : (X ^ n : k[X]) • x ∈ G.piece (p - n * d) := by
+    (hX : ∀ ⦃p : ι⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d)) (n : ℕ)
+    {p : ι} {x : M} (hx : x ∈ G.piece p) : (X ^ n : k[X]) • x ∈ G.piece (p - n • d) := by
   induction n generalizing p x with
   | zero => simpa using hx
   | succ n ih =>
     rw [pow_succ, mul_smul]
     convert ih (hX hx) using 2
-    push_cast
-    ring
+    rw [succ_nsmul, sub_sub, add_comm]
 
 end Powers
 
@@ -117,6 +128,26 @@ theorem bddAbove_setOf_piece_ne_bot [Module.Finite k[X] M]
   refine (iSup_le fun q ↦ ?_ : L ≤ ⨆ j, ⨆ (_ : j ≠ p), G.piece j) (hL x)
   exact le_iSup₂_of_le (q : ℤ) (q.property.trans_lt hDp).ne le_rfl
 
+/-- If `X` lowers degree by `d`, the component of `a • x` in degree `q`, for `x` homogeneous of
+degree `p`, is the sum of the terms `a.coeff n • X ^ n • x` with `p - n * d = q`. In particular it
+vanishes unless `q = p - n * d` for some `n`. When `d ≠ 0` at most one term survives
+(`coe_decompose_smul_of_mem`). -/
+theorem coe_decompose_smul_eq_sum_of_mem
+    (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d))
+    {p : ℤ} {x : M} (hx : x ∈ G.piece p) (a : k[X]) (q : ℤ) :
+    (DirectSum.decompose G.piece (a • x) q : M) =
+      ∑ n ∈ a.support with p - ((n : ℕ) : ℤ) * d = q, a.coeff n • (X ^ n : k[X]) • x := by
+  classical
+  have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
+    fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
+  split_ifs with h
+  · exact h ▸ DirectSum.decompose_of_mem_same _ (hmem l)
+  · exact DirectSum.decompose_of_mem_ne _ (hmem l) h
+
 /-- If `X` lowers degree by `d ≠ 0`, the terms `a.coeff n • X ^ n • x` of `a • x`, for `x`
 homogeneous of degree `p`, lie in the pairwise distinct degrees `p - n * d`; so the component of
 `a • x` in degree `p - n * d` is the `n`-th of them. -/
@@ -124,23 +155,15 @@ theorem coe_decompose_smul_of_mem (hd : d ≠ 0)
     (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d))
     {p : ℤ} {x : M} (hx : x ∈ G.piece p) (a : k[X]) (n : ℕ) :
     (DirectSum.decompose G.piece (a • x) (p - n * d) : M) = a.coeff n • (X ^ n : k[X]) • x := by
-  classical
-  have hterm : ∀ l : ℕ, (C (a.coeff l) * X ^ l) • x = a.coeff l • (X ^ l : k[X]) • x := by
-    intro l
-    rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
-  have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
-    fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
-  simp only [hterm]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single n]
-  · exact DirectSum.decompose_of_mem_same _ (hmem n)
-  · intro l _ hl
-    refine DirectSum.decompose_of_mem_ne _ (hmem l) fun h ↦ hl ?_
+  have hinj (l : ℕ) : p - (l : ℤ) * d = p - n * d ↔ l = n := by
+    refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
     have : (l : ℤ) * d = n * d := by omega
-    exact_mod_cast mul_right_cancel₀ (by exact_mod_cast hd) this
-  · intro hn
-    rw [notMem_support_iff.mp hn, zero_smul, DirectSum.decompose_zero, DirectSum.zero_apply,
-      ZeroMemClass.coe_zero]
+    exact_mod_cast mul_right_cancel₀ (by exact_mod_cast hd : (d : ℤ) ≠ 0) this
+  rw [coe_decompose_smul_eq_sum_of_mem hX hx, Finset.sum_filter]
+  simp only [hinj, Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [notMem_support_iff.mp h, zero_smul]
 
 omit [IsScalarTower k k[X] M] in
 /-- If `X` lowers degree by `d`, the component of `X ^ n • x` in degree `p` is `X ^ n` times the
@@ -154,7 +177,7 @@ theorem coe_decompose_X_pow_smul
       G.piece G.piece (-(n : ℤ) * d) := by
     apply LinearMap.isHomogeneous_def.mpr
     intro q y hy
-    simpa only [neg_mul, sub_eq_add_neg, _root_.LinearMap.lsmul_apply] using
+    simpa only [neg_mul, sub_eq_add_neg, nsmul_eq_mul, _root_.LinearMap.lsmul_apply] using
       X_pow_smul_mem_piece hX n hy
   have key := hf.map_decompose (p + n * d) x
   have hi : p + (n : ℤ) * (d : ℤ) + (-(n : ℤ)) * (d : ℤ) = p := by ring
@@ -174,9 +197,9 @@ theorem coe_decompose_smul_of_support_le (hd : d ≠ 0)
   have hterm (n : ℕ) : (C (a.coeff n) * X ^ n) • x =
       a.coeff n • (X ^ n : k[X]) • x := by
     rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.decompose_sum]
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
   simp only [hterm, DirectSum.decompose_smul]
-  rw [DFinsupp.finsetSum_apply, Submodule.coe_sum, Finset.sum_eq_single 0]
+  rw [Finset.sum_eq_single 0]
   · simp [DirectSum.smul_apply]
   · intro n _ hn
     rw [DirectSum.smul_apply, SetLike.val_smul, coe_decompose_X_pow_smul hX, hx]
@@ -413,6 +436,58 @@ theorem X_pow_mem_negDegreeGrading_piece (n : ℕ) :
   split_ifs at hm with h
   · rw [h]
   · exact absurd rfl hm
+
+/-! ### The standard grading -/
+
+variable (k) in
+/-- The standard grading of the polynomial ring `k[X]` by integer degrees: the degree-`p` piece
+consists of the polynomials all of whose monomials `X ^ n` have `n = p`, so pieces of negative
+degree vanish. It is the grading by `AddMonoidAlgebra.gradeBy` along `ℕ → ℤ`. -/
+noncomputable def degreeGrade : ℤ → Submodule k k[X] :=
+  AddMonoidAlgebra.gradeBy k ⇑(Nat.castAddMonoidHom ℤ)
+
+variable (k) in
+/-- Multiplication adds degrees in the standard grading of `k[X]`. -/
+theorem gradedMonoid_degreeGrade : SetLike.GradedMonoid (degreeGrade k) := by
+  rw [degreeGrade]
+  infer_instance
+
+variable (k) in
+/-- The polynomial ring is the internal direct sum of the pieces of its standard grading. -/
+theorem isInternal_degreeGrade : DirectSum.IsInternal (degreeGrade k) := by
+  rw [degreeGrade]
+  exact AddMonoidAlgebra.gradeBy.isInternal _
+
+/-- The polynomial ring is a graded algebra for its standard grading. -/
+noncomputable instance : GradedAlgebra (degreeGrade k) :=
+  letI := gradedMonoid_degreeGrade k
+  DirectSum.IsInternal.gradedAlgebra (isInternal_degreeGrade k)
+
+/-- A polynomial has degree `p` in `degreeGrade` exactly when each of its monomials `X ^ n` has
+`n = p`. -/
+@[simp]
+theorem mem_degreeGrade_iff {p : ℤ} {x : k[X]} :
+    x ∈ degreeGrade k p ↔ ∀ n, x.coeff n ≠ 0 → (n : ℤ) = p := by
+  rw [degreeGrade]
+  simp
+
+/-- The monomial `X ^ n` has degree `n` in `degreeGrade`. -/
+theorem X_pow_mem_degreeGrade (n : ℕ) : (X ^ n : k[X]) ∈ degreeGrade k n := by
+  rw [X_pow_eq_monomial]
+  exact AddMonoidAlgebra.single_mem_gradeBy _ n 1
+
+/-- The standard grading of `k[X]` vanishes in negative degrees. -/
+theorem degreeGrade_eq_bot_of_neg {p : ℤ} (hp : p < 0) : degreeGrade k p = ⊥ := by
+  have : ⇑(Nat.castAddMonoidHom ℤ) ⁻¹' {p} = ∅ :=
+    Set.eq_empty_iff_forall_notMem.2 fun n hn ↦ by simp at hn; omega
+  rw [degreeGrade, AddMonoidAlgebra.gradeBy_eq_supported, this,
+    AddMonoidAlgebra.supported_eq_span_single, Set.image_empty, Submodule.span_empty]
+
+/-- **The degree-zero piece of the standard grading is the line of constants.** -/
+theorem degreeGrade_zero_eq_span_one : degreeGrade k 0 = k ∙ (1 : k[X]) := by
+  have : ⇑(Nat.castAddMonoidHom ℤ) ⁻¹' {0} = {0} := by ext; simp
+  rw [degreeGrade, AddMonoidAlgebra.gradeBy_eq_supported, this,
+    AddMonoidAlgebra.supported_eq_span_single, Set.image_singleton, AddMonoidAlgebra.one_def]
 
 end Polynomial
 

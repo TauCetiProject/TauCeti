@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
+import TauCeti.Geometry.Manifold.Morse.Boundary.OrientationChange
+import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 
 /-!
 # The integral Morse complex of a product manifold
@@ -29,7 +32,13 @@ Morse boundary of the product is then
 `∂ (p ⊗ q) = ∂ p ⊗ q + (-1) ^ ind p p ⊗ ∂ q`
 
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseChainProdEquiv_comp_signedMorseBoundary`), over
-every commutative ring of coefficients.
+every commutative ring of coefficients. The boundary of the product squares to zero for every pair
+of pseudo-gradients on one-dimensional manifolds, since both factors, and hence the product, are
+then Morse–Smale (`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one` in the
+namespace `TauCeti.IsAdaptedPseudoGradient`).
+Likewise it vanishes whenever the boundaries of the factors do, and then for every choice of
+orientation data on the product, not only the product orientation data
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_prod_eq_zero`).
 
 The trajectories of index one of the product are those of `X` with a constant second component
 and those of `Y` with a constant first component
@@ -59,7 +68,9 @@ the identity of the constant one:
 
 * `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_right` and
   `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_left`: the signs of the trajectories of a
-  product.
+  product; `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_right_of_mem` and
+  `TauCeti.IsAdaptedPseudoGradient.trajectorySign_prod_left_of_mem` state them for orientation
+  data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_prod_of_morseIndex_eq_add_one`: the
   boundary coefficients of a product as sums of the signs of its trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_prod_right`,
@@ -69,8 +80,15 @@ the identity of the constant one:
   components.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_prod`: the boundary
   coefficients of a product.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeff_prod_eq_zero`: the
+  integral Morse boundary of a product vanishes when those of the factors do.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseChainProdEquiv_comp_signedMorseBoundary`: the
-  integral Morse complex of a product is the tensor product complex, with the Koszul sign.
+  integral Morse complex of a product is the tensor product complex, with the Koszul sign;
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_morseChainProdEquiv_symm_tmul`
+  states it on the chain corresponding to `c ⊗ d`.
+* `signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): the integral Morse boundary of a product of two
+  one-dimensional manifolds squares to zero, for all pseudo-gradients.
 
 ## References
 
@@ -111,9 +129,8 @@ noncomputable def prodOrientation
     Orientation ℝ ({i // (φ.prod ψ).weight i < 0} → ℝ)
       (Fin (manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (x, y))) :=
   Orientation.map _ (φ.prodNegativeEquiv ψ).symm
-    (Orientation.reindex ℝ _ (finCongr (manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-      ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-      ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))).symm)
+    (Orientation.reindex ℝ _
+      (finCongr (φ.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd ψ).symm)
       (op.prod oq φ.finrank_negativeWeight_fun ψ.finrank_negativeWeight_fun))
 
 variable {φ ψ}
@@ -124,9 +141,8 @@ variable {φ ψ}
 charts, is the product of the two orientations. -/
 theorem map_prodNegativeEquiv_prodOrientation :
     Orientation.map _ (φ.prodNegativeEquiv ψ) (φ.prodOrientation ψ op oq) =
-      Orientation.reindex ℝ _ (finCongr (manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-        ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-        ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))).symm)
+      Orientation.reindex ℝ _
+        (finCongr (φ.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd ψ).symm)
         (op.prod oq φ.finrank_negativeWeight_fun ψ.finrank_negativeWeight_fun) := by
   rw [prodOrientation, ← Orientation.map_trans, LinearEquiv.symm_trans_self, Orientation.map_refl,
     Equiv.refl_apply]
@@ -453,6 +469,51 @@ theorem signedMorseBoundaryCoeff_prod_of_morseIndex_eq_add_one {p p' : criticalP
 
 include hf hg
 
+/-- **The signs of the trajectories of the first factor, for orientation data.** For Morse–Smale
+`X` and a trajectory `y` of `X` from `p` to `p'`, the sign of the trajectory `(y, q)` of the
+product from `(p, q)` to `(p', q)`, for the products of the charts and of the orientations of `𝔬`
+and `𝔬'`, is the sign of `y`. This is `trajectorySign_prod_right` for the charts of `𝔬` and `𝔬'`. -/
+theorem trajectorySign_prod_right_of_mem (hXs : hX.IsMorseSmale)
+    {p p' : criticalPoints 𝓘(ℝ, E) f} {q : criticalPoints 𝓘(ℝ, E') g}
+    (hpp' : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f p' + 1)
+    (hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q : N)) =
+      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p' : M), (q : N)) + 1)
+    {y : M} (hy : y ∈ hX.morseTrajectorySlice p p') :
+    (hX.prod hY).trajectorySign ((𝔬.chart p).prod (𝔬'.chart q)) ((𝔬.chart p').prod (𝔬'.chart q))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q) (𝔬.orientation p) (𝔬'.orientation q))
+        ((𝔬.chart p').prodOrientation (𝔬'.chart q) (𝔬.orientation p') (𝔬'.orientation q)) hPQ
+        (y, q) =
+      hX.trajectorySign (𝔬.chart p) (𝔬.chart p') (𝔬.orientation p) (𝔬.orientation p') hpp' y := by
+  obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 hy
+  exact trajectorySign_prod_right (hY := hY) (𝔬.coord_mfderiv_chart p)
+    (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg q.property ⟨hu, hs⟩
+    (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') hXs hf
+      hpp' ⟨hu, hs⟩) hpp' hPQ
+
+/-- **The signs of the trajectories of the second factor, for orientation data.** For Morse–Smale
+`Y` and a trajectory `w` of `Y` from `q` to `q'`, the sign of the trajectory `(p, w)` of the
+product from `(p, q)` to `(p, q')`, for the products of the charts and of the orientations of `𝔬`
+and `𝔬'`, is `(-1) ^ ind p` times the sign of `w`. This is `trajectorySign_prod_left` for the
+charts of `𝔬` and `𝔬'`. -/
+theorem trajectorySign_prod_left_of_mem (hYs : hY.IsMorseSmale)
+    {p : criticalPoints 𝓘(ℝ, E) f} {q q' : criticalPoints 𝓘(ℝ, E') g}
+    (hqq' : manifoldMorseIndex 𝓘(ℝ, E') g q = manifoldMorseIndex 𝓘(ℝ, E') g q' + 1)
+    (hPQ : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q : N)) =
+      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) ((p : M), (q' : N)) + 1)
+    {w : N} (hw : w ∈ hY.morseTrajectorySlice q q') :
+    (hX.prod hY).trajectorySign ((𝔬.chart p).prod (𝔬'.chart q)) ((𝔬.chart p).prod (𝔬'.chart q'))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q) (𝔬.orientation p) (𝔬'.orientation q))
+        ((𝔬.chart p).prodOrientation (𝔬'.chart q') (𝔬.orientation p) (𝔬'.orientation q')) hPQ
+        ((p : M), w) =
+      (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p *
+        hY.trajectorySign (𝔬'.chart q) (𝔬'.chart q') (𝔬'.orientation q) (𝔬'.orientation q') hqq'
+          w := by
+  obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 hw
+  exact trajectorySign_prod_left (hX := hX) (𝔬.coord_mfderiv_chart p)
+    (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg p.property ⟨hu, hs⟩
+    (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hYs hg
+      hqq' ⟨hu, hs⟩) hqq' hPQ
+
 /-- **The boundary coefficients of a product along the second factor.** The coefficient of
 `(p, q')` in the integral Morse boundary of `(p, q)` is the coefficient of `q'` in the boundary of
 `q`, multiplied by the Koszul sign `(-1) ^ ind p`: the trajectories are those of `Y`, and the
@@ -492,12 +553,8 @@ theorem signedMorseBoundaryCoeff_prod_left (hYs : hY.IsMorseSmale) (p : critical
       (finsum_mem_image (Prod.mk_right_injective _).injOn).trans ?_
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hqq', signedTrajectoryCount_def,
     mul_finsum_mem]
-  refine finsum_mem_congr rfl fun w hw ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 hw
-  exact trajectorySign_prod_left (hX := hX) (hY := hY) (𝔬.coord_mfderiv_chart p)
-    (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg p.property ⟨hu, hs⟩
-    (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hYs
-      hg hqq' ⟨hu, hs⟩) hqq' hPQ
+  exact finsum_mem_congr rfl fun w hw ↦
+    hX.trajectorySign_prod_left_of_mem hY hf hg 𝔬 𝔬' hYs hqq' hPQ hw
 
 /-- **The boundary coefficients of a product along the first factor.** The coefficient of
 `(p', q)` in the integral Morse boundary of `(p, q)` is the coefficient of `p'` in the boundary of
@@ -537,12 +594,8 @@ theorem signedMorseBoundaryCoeff_prod_right (hXs : hX.IsMorseSmale)
     (finsum_mem_congr hS fun _ _ ↦ rfl).trans <|
       (finsum_mem_image (Prod.mk_left_injective _).injOn).trans ?_
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpp', signedTrajectoryCount_def]
-  refine finsum_mem_congr rfl fun y hy ↦ ?_
-  obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 hy
-  exact trajectorySign_prod_right (hX := hX) (hY := hY) (𝔬.coord_mfderiv_chart p)
-    (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg q.property ⟨hu, hs⟩
-    (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') hXs
-      hf hpp' ⟨hu, hs⟩) hpp' hPQ
+  exact finsum_mem_congr rfl fun y hy ↦
+    hX.trajectorySign_prod_right_of_mem hY hf hg 𝔬 𝔬' hXs hpp' hPQ hy
 
 namespace IsMorseSmale
 
@@ -607,6 +660,27 @@ theorem signedMorseBoundaryCoeff_prod (hXs : hX.IsMorseSmale) (hYs : hY.IsMorseS
   · rw [ite_eq_right hpp, ite_eq_right hqq, add_zero,
       hXs.signedMorseBoundaryCoeff_prod_eq_zero_of_ne hf hg 𝔬 𝔬' hYs hpp hqq]
 
+variable {𝔬 𝔬'} in
+/-- **The integral Morse boundary of a product vanishes when those of the factors do.** For
+Morse–Smale pseudo-gradients `X` and `Y`, if every coefficient of the integral Morse boundary of
+`(f, X)` for some orientation data `𝔬` vanishes, and likewise for `(g, Y)` and `𝔬'`, then every
+coefficient of the integral Morse boundary of the separated sum with the product field vanishes, for
+every choice `𝔬P` of orientation data on the product. -/
+theorem signedMorseBoundaryCoeff_prod_eq_zero (hXs : hX.IsMorseSmale) (hYs : hY.IsMorseSmale)
+    (h𝔬 : ∀ p p', hX.signedMorseBoundaryCoeff 𝔬 p p' = 0)
+    (h𝔬' : ∀ q q', hY.signedMorseBoundaryCoeff 𝔬' q q' = 0)
+    (𝔬P : MorseOrientation (f ∘ Prod.fst + g ∘ Prod.snd) (Manifold.prodVectorField X Y))
+    (P P' : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)) :
+    (hX.prod hY).signedMorseBoundaryCoeff 𝔬P P P' = 0 := by
+  set e := criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable
+  -- Whether a coefficient vanishes does not depend on the orientation data, so it suffices to
+  -- treat the product orientation data.
+  rw [signedMorseBoundaryCoeff_eq_zero_iff_eq_zero
+    (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable) 𝔬P
+    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg), ← e.symm_apply_apply P,
+    ← e.symm_apply_apply P', hXs.signedMorseBoundaryCoeff_prod hf hg 𝔬 𝔬' hYs]
+  simp [h𝔬, h𝔬']
+
 /-- **The integral Morse complex of a product is the tensor product complex.** For Morse–Smale
 pseudo-gradients `X` and `Y`, the product orientation data and any commutative ring `R`, under the
 identification of the Morse chains of `M × N` with the tensor product of the chains of `M` and of
@@ -638,7 +712,45 @@ theorem morseChainProdEquiv_comp_signedMorseBoundary (hXs : hX.IsMorseSmale)
   by_cases hpp : p = p' <;> by_cases hqq : q = q' <;>
     simp [hpp, hqq, signedMorseBoundary_single_apply]
 
+open scoped TensorProduct in
+/-- **The integral Morse boundary of a product on a cross product of chains.** For Morse–Smale
+pseudo-gradients `X` and `Y`, the product orientation data and any commutative ring `R`, the
+integral Morse boundary of the chain of the separated sum corresponding to `c ⊗ d` corresponds to
+`∂ c ⊗ d + ε c ⊗ ∂ d`, where `ε` multiplies each critical point `p` by the Koszul sign
+`(-1) ^ ind p`. -/
+theorem signedMorseBoundary_morseChainProdEquiv_symm_tmul (hXs : hX.IsMorseSmale)
+    (hYs : hY.IsMorseSmale) (R : Type*) [CommRing R] (c : criticalPoints 𝓘(ℝ, E) f →₀ R)
+    (d : criticalPoints 𝓘(ℝ, E') g →₀ R) :
+    (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R
+        ((morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).symm (c ⊗ₜ d)) =
+      (morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).symm
+        (hX.signedMorseBoundary 𝔬 hf R c ⊗ₜ d +
+          Finsupp.signEquiv (A := R) R (fun p : criticalPoints 𝓘(ℝ, E) f ↦
+            (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f p) c ⊗ₜ hY.signedMorseBoundary 𝔬' hg R d) := by
+  rw [LinearEquiv.eq_symm_apply]
+  simpa using LinearMap.congr_fun
+    (hXs.morseChainProdEquiv_comp_signedMorseBoundary hf hg 𝔬 𝔬' hYs R)
+    ((morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).symm (c ⊗ₜ d))
+
 end IsMorseSmale
+
+/-- **`∂² = 0` for a product of one-dimensional manifolds.** For Morse functions `f` on `M` and `g`
+on `N`, with `M` and `N` of dimension one, every pair of adapted pseudo-gradients and all
+orientation data, the integral Morse boundary of the separated sum with the product field and the
+product orientation data squares to zero, with coefficients in every commutative ring: both
+factors are Morse–Smale (`isMorseSmale_of_finrank_eq_one`), so the product is Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`) and its boundary squares to zero
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary`). -/
+theorem signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (hE' : Module.finrank ℝ E' = 1) (R : Type*) [CommRing R] :
+    (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R ∘ₗ
+      (hX.prod hY).signedMorseBoundary (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
+        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) R = 0 :=
+  ((hX.isMorseSmale_of_finrank_eq_one hf hE).prod
+    (hY.isMorseSmale_of_finrank_eq_one hg hE')).signedMorseBoundary_comp_signedMorseBoundary
+      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) _
 
 end IsAdaptedPseudoGradient
 

@@ -85,7 +85,7 @@ instance isReflexive_dual_of_isIntegrallyClosed {R : Type u} {M : Type v} [CommR
         exact WithBot.coe_le_coe.mpr (not_lt.mp fun h ↦ hp (ENat.lt_two_iff.mp h))
       have hdepth := IsLocalRing.two_le_depth_of_isIntegrallyClosed hd
       refine ⟨Ideal.le_depth_localizedModule_dual (M := M) p (n := 2) le_rfl hdepth, ?_⟩
-      apply (TauCeti.one_le_depth_localizedModule_iff (p := p)).mp
+      apply (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).mp
       exact one_le_two.trans (Ideal.le_depth_localizedModule_dual
         (M := Dual R (Dual R M)) p (n := 2) le_rfl hdepth)
   have : Small.{u} M := Module.Finite.small R M

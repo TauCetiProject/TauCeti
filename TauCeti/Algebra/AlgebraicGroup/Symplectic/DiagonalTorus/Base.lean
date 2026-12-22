@@ -37,6 +37,8 @@ supplies the positive roots underlying a Borel subgroup and the Bruhat theory of
 * `TauCeti.Symplectic.hasCartanType_diagonalRootDatum`: this base has Cartan type `Cₘ`.
 * `TauCeti.Symplectic.diagonalRootBase_isPos_positiveLong` and its companions: the positive roots
   of this base.
+* `TauCeti.soOddBase`: the dual base of the root datum `TauCeti.soOddRootDatum` of `SO_{2m+1}`,
+  on the same support.
 
 ## References
 
@@ -165,14 +167,14 @@ private lemma partialSum_coe_root_diagonalSimpleRootIndex (i : Fin m) :
   funext j
   by_cases h : (i : ℕ) + 1 < m
   · rw [diagonalSimpleRootIndex_of_lt i h, diagonalRootDatum_root_difference]
-    simp only [Finsupp.coe_sub, Finsupp.single_eq_pi_single, map_sub, Pi.sub_apply]
+    simp only [FunLike.coe_sub, Finsupp.coe_single, map_sub, Pi.sub_apply]
     rw [partialSum_cocharacter, partialSum_cocharacter]
     simp only [simpleCoefficient, h, ↓reduceIte, Pi.single_apply, Fin.le_def, Fin.ext_iff]
     split_ifs <;> omega
   · rw [diagonalSimpleRootIndex_of_not_lt i h, diagonalRootDatum_root_positiveLong]
     have h2 : (Finsupp.single (ULift.up i) (2 : ℤ) : ULift.{u} (Fin m) → ℤ) =
         cocharacter i + cocharacter i := by
-      rw [Finsupp.single_eq_pi_single, ← Pi.single_add, one_add_one_eq_two]
+      rw [Finsupp.coe_single, ← Pi.single_add, one_add_one_eq_two]
     rw [h2, map_add, Pi.add_apply, partialSum_cocharacter]
     simp only [simpleCoefficient, h, ↓reduceIte, Pi.single_apply, Fin.le_def, Fin.ext_iff]
     have := j.isLt
@@ -310,17 +312,6 @@ theorem hasCartanType_diagonalRootDatum (m : ℕ) :
 
 /-! ### The positive roots -/
 
-private lemma not_isPos_of_root_eq_neg {p q : RootSubgroupIndex m}
-    (hq : (diagonalRootBase.{u} m).IsPos q)
-    (h : (diagonalRootDatum.{u} m).root p = -(diagonalRootDatum.{u} m).root q) :
-    ¬(diagonalRootBase.{u} m).IsPos p := by
-  let _ := (diagonalRootDatum.{u} m).indexNeg
-  have hp : p = -q := (diagonalRootDatum.{u} m).root.injective (by
-    rw [h, RootPairing.indexNeg_neg, RootPairing.root_reflectionPerm,
-      RootPairing.reflection_apply_self])
-  rw [hp, RootPairing.Base.IsPos.neg_iff_not, not_not]
-  exact hq
-
 /-- The long root `2 eᵢ` is positive. -/
 @[simp]
 theorem diagonalRootBase_isPos_positiveLong (i : Fin m) :
@@ -359,10 +350,49 @@ theorem diagonalRootBase_isPos_difference_iff {i j : Fin m} (hij : i ≠ j) :
   · refine iff_of_true ((diagonalRootBase.{u} m).isPos_iff_root_mem_closure.2 ?_) h
     rw [diagonalRootDatum_root_difference]
     exact character_sub_mem h.le
-  · refine iff_of_false (not_isPos_of_root_eq_neg (q := .difference j i hij.symm)
+  · refine iff_of_false (not_isPos_of_root_eq_neg (j := .difference j i hij.symm)
       ((diagonalRootBase.{u} m).isPos_iff_root_mem_closure.2 ?_) ?_) (not_lt_of_gt h)
     · rw [diagonalRootDatum_root_difference]
       exact character_sub_mem h.le
     · rw [diagonalRootDatum_root_difference, diagonalRootDatum_root_difference, neg_sub]
 
 end TauCeti.Symplectic
+
+/-! ### The dual base of `SO_{2m+1}` -/
+
+namespace TauCeti
+
+universe u
+
+variable (m : ℕ)
+
+/-- **The base of `SO_{2m+1}`**: the dual of `TauCeti.Symplectic.diagonalRootBase`, with simple
+roots `e_i - e_(i+1)` and `e_(m-1)` and simple coroots `e_i - e_(i+1)` and `2 e_(m-1)`. -/
+noncomputable def soOddBase : (soOddRootDatum.{u} m).Base where
+  support := (Symplectic.diagonalRootBase.{u} m).support
+  linearIndepOn_root := by
+    rw [← Symplectic.flip_diagonalRootDatum]
+    exact (Symplectic.diagonalRootBase.{u} m).flip.linearIndepOn_root
+  linearIndepOn_coroot := by
+    rw [← Symplectic.flip_diagonalRootDatum]
+    exact (Symplectic.diagonalRootBase.{u} m).flip.linearIndepOn_coroot
+  root_mem_or_neg_mem := by
+    rw [← Symplectic.flip_diagonalRootDatum]
+    exact (Symplectic.diagonalRootBase.{u} m).flip.root_mem_or_neg_mem
+  coroot_mem_or_neg_mem := by
+    rw [← Symplectic.flip_diagonalRootDatum]
+    exact (Symplectic.diagonalRootBase.{u} m).flip.coroot_mem_or_neg_mem
+
+/-- The base of `SO_{2m+1}` has the support of `TauCeti.Symplectic.diagonalRootBase`. -/
+theorem soOddBase_support :
+    (soOddBase.{u} m).support = (Symplectic.diagonalRootBase.{u} m).support :=
+  (rfl)
+
+/-- The simple roots of `SO_{2m+1}` are indexed by `TauCeti.Symplectic.diagonalSimpleRootIndex`.
+-/
+@[simp]
+theorem mem_soOddBase_support {m : ℕ} (p : GLSymplecticFin.RootSubgroupIndex m) :
+    p ∈ (soOddBase.{u} m).support ↔ ∃ i, Symplectic.diagonalSimpleRootIndex m i = p := by
+  rw [soOddBase_support, Symplectic.mem_diagonalRootBase_support]
+
+end TauCeti

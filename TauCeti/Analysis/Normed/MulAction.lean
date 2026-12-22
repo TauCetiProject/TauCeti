@@ -8,19 +8,39 @@ module
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.MulAction
 
 /-!
-# Norm scaling under iterated scalar actions
+# Norm scaling under scalar actions
+
+A bounded scalar action by an element of norm at most one does not increase norms
+(`TauCeti.norm_smul_le_of_norm_le_one`), and one by an element of norm at most `Δ / ‖x‖` sends
+`x` into the closed ball of radius `Δ ≥ 0` (`TauCeti.norm_smul_le_of_norm_le_div`). Scaling a unit
+vector by a nonnegative real `r` gives a vector of norm `r` (`TauCeti.norm_smul_of_mem_sphere`):
+this is the norm of the point at radius `r` on a ray from the origin, as used in polar
+coordinates. Scaling a vector of norm `s > 0` by a real `t > 1` gives a vector of norm greater than
+`s` (`TauCeti.lt_norm_smul_of_norm_eq`).
 
 If acting by `u` turns the weighted norm `‖e‖ * r` into `‖u • e‖ * s` for every `e`, then
 acting by `u ^ n` turns `‖e‖ * r ^ n` into `‖u ^ n • e‖ * s ^ n`. Only a monoid action and a
 real-valued norm are needed. With `s = 1` and `r = ‖u‖` this is the scaling law
 `‖u ^ n • e‖ = ‖e‖ * ‖u‖ ^ n` for an element `u` by which acting scales every norm by `‖u‖`;
 the weighted form also covers `s = 0`. For a family `u i` in a commutative monoid with weights
-`s i` and `r i`, the monomial `uᵗ = ∏ᵢ u i ^ t i` scales weighted norms in the same way.
+`s i` and `r i`, the monomial `uᵗ = ∏ᵢ u i ^ t i` scales weighted norms in the same way. The
+one-step hypothesis holds for left multiplication by `u` whenever `‖u * x‖ = ‖u‖ * ‖x‖` for
+every `x` and `‖u‖ * s = r`.
 
 ## Main results
 
+* `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
+* `TauCeti.norm_smul_le_of_norm_le_mul`: `‖r • x‖ ≤ p * (q * ‖x‖)` whenever `‖r‖ ≤ p * q`.
+* `TauCeti.norm_smul_le_of_norm_le_div`: `‖r • x‖ ≤ Δ` whenever `0 ≤ Δ` and `‖r‖ ≤ Δ / ‖x‖`.
+* `TauCeti.norm_smul_of_mem_sphere`: `‖r • u‖ = r` for `0 ≤ r` and `u` on the unit sphere.
+* `TauCeti.smul_coe_sphere_eq_iff` recovers the unit direction and nonnegative radius of a
+  vector of positive norm.
+* `TauCeti.lt_norm_smul_of_norm_eq`: `s < ‖t • x‖` for `‖x‖ = s > 0` and `1 < t`.
+* `TauCeti.norm_smul_mul_of_norm_mul`: `‖u • e‖ * s = ‖e‖ * r` for left multiplication by `u`
+  whenever `‖u * x‖ = ‖u‖ * ‖x‖` for every `x` and `‖u‖ * s = r`.
 * `TauCeti.norm_pow_smul_mul_pow`: `‖u ^ n • e‖ * s ^ n = ‖e‖ * r ^ n` whenever
   `‖u • e‖ * s = ‖e‖ * r` for every `e`.
 * `TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`: `‖uᵗ • e‖ * sᵗ = ‖e‖ * rᵗ` whenever
@@ -30,6 +50,66 @@ the weighted form also covers `s = 0`. For a family `u i` in a commutative monoi
 public section
 
 namespace TauCeti
+
+/-- A bounded scalar action by an element of norm at most one does not increase norms. -/
+theorem norm_smul_le_of_norm_le_one {α β : Type*} [SeminormedRing α] [SeminormedAddGroup β]
+    [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} (hr : ‖r‖ ≤ 1) (x : β) : ‖r • x‖ ≤ ‖x‖ :=
+  (norm_smul_le r x).trans (mul_le_of_le_one_left (norm_nonneg x) hr)
+
+/-- A product bound on the norm of a scalar gives a weighted bound on its action.
+Neither factor needs a separate sign hypothesis. -/
+theorem norm_smul_le_of_norm_le_mul {α β : Type*} [SeminormedAddGroup α] [SeminormedAddGroup β]
+    [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} {p q : ℝ} (hr : ‖r‖ ≤ p * q) (x : β) :
+    ‖r • x‖ ≤ p * (q * ‖x‖) := by
+  rw [← mul_assoc]
+  exact (norm_smul_le r x).trans (mul_le_mul_of_nonneg_right hr (norm_nonneg _))
+
+/-- A bounded scalar action by an element of norm at most `Δ / ‖x‖`, for `0 ≤ Δ`, sends `x` to a
+vector of norm at most `Δ`. When `‖x‖ = 0` the conclusion holds for every `r`; with the
+convention `Δ / 0 = 0` the hypothesis then reads `‖r‖ ≤ 0`. -/
+theorem norm_smul_le_of_norm_le_div {α β : Type*} [SeminormedRing α] [SeminormedAddGroup β]
+    [SMulZeroClass α β] [IsBoundedSMul α β] {r : α} {x : β} {Δ : ℝ} (hΔ : 0 ≤ Δ)
+    (hr : ‖r‖ ≤ Δ / ‖x‖) : ‖r • x‖ ≤ Δ := by
+  refine (norm_smul_le r x).trans ?_
+  rcases (norm_nonneg x).eq_or_lt with hx | hx
+  · rwa [← hx, mul_zero]
+  · exact (le_div_iff₀ hx).1 hr
+
+/-- Scaling a unit vector by a nonnegative real `r` gives a vector of norm `r`. -/
+theorem norm_smul_of_mem_sphere {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
+    [NormSMulClass ℝ E] {r : ℝ} (hr : 0 ≤ r) (u : Metric.sphere (0 : E) 1) :
+    ‖r • (u : E)‖ = r := by
+  rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr]
+
+/-- A nonnegative multiple of a unit vector equals a vector of positive norm exactly when
+the unit vector gives its direction and the scalar gives its norm. -/
+theorem smul_coe_sphere_eq_iff {E : Type*} [SeminormedAddGroup E] [MulAction ℝ E]
+    [NormSMulClass ℝ E] {r : ℝ} (hr : 0 ≤ r) (u : Metric.sphere (0 : E) 1) {x : E}
+    (hx : 0 < ‖x‖) :
+    r • (u : E) = x ↔ (u : E) = ‖x‖⁻¹ • x ∧ r = ‖x‖ := by
+  rw [eq_inv_smul_iff₀ hx.ne']
+  constructor
+  · intro h
+    have hnorm := congrArg norm h
+    rw [norm_smul_of_mem_sphere hr] at hnorm
+    exact ⟨by rwa [← hnorm], hnorm⟩
+  · rintro ⟨hu, rfl⟩
+    exact hu
+
+/-- For `‖x‖ = s > 0` and a real `t > 1`, the vector `t • x` has norm greater than `s`. -/
+theorem lt_norm_smul_of_norm_eq {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
+    [NormSMulClass ℝ E] {x : E} {s t : ℝ} (hs : 0 < s) (hxs : ‖x‖ = s) (ht : 1 < t) :
+    s < ‖t • x‖ := by
+  rw [norm_smul, Real.norm_of_nonneg (zero_le_one.trans ht.le), hxs]
+  exact lt_mul_left hs ht
+
+/-- If left multiplication by `u` scales every norm by `‖u‖` and `‖u‖ * s = r`, then acting by `u`
+on its own type changes the weighted norm `‖e‖ * r` into `‖u • e‖ * s`. This is the one-step
+hypothesis of `TauCeti.norm_pow_smul_mul_pow`; `u` need not be a unit. -/
+theorem norm_smul_mul_of_norm_mul {R : Type*} [Mul R] [Norm R] {u : R} {r s : ℝ}
+    (hu : ∀ x : R, ‖u * x‖ = ‖u‖ * ‖x‖) (hrs : ‖u‖ * s = r) (e : R) :
+    ‖u • e‖ * s = ‖e‖ * r := by
+  rw [smul_eq_mul, hu, mul_right_comm, hrs, mul_comm]
 
 /-- If acting by `u` changes the weighted norm `‖e‖ * r` into `‖u • e‖ * s` for every `e`, then
 acting by `u ^ n` changes `‖e‖ * r ^ n` into `‖u ^ n • e‖ * s ^ n`. -/

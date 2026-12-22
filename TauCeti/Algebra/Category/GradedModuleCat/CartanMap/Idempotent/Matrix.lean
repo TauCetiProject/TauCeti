@@ -36,8 +36,8 @@ is an isomorphism in degree zero, so the division-endomorphism dimensions cancel
 The two bases are also the input of the projective/simple duality and of the relation between the
 graded Cartan matrix and the q-Euler matrix: `TauCeti.gradedIdempotentProjectiveBasis_apply`
 supplies the hypothesis, that the projective basis vectors are the classes `[A eᵢ]`, of
-`TauCeti.gradedCartanMatrix_map_invert_transpose_mul_gradedExtEulerMatrix_eq_one` and
-`TauCeti.gradedProjectiveExtEuler_basis_eq_dualBasis`.
+`TauCeti.gradedCartanMatrix_map_invert_transpose_mul_gradedExtEulerMatrix_eq_one` and rewrites
+the basis vectors into `TauCeti.gradedProjectiveExtEuler_basis_eq_dualBasis`.
 
 ## Main results
 
@@ -152,7 +152,7 @@ theorem finrank_end_mul_coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasis
         (gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem j) (hI j))⟩) i)
   rw [gradedIdempotentCoordinate_of, ← LaurentPolynomial.smul_eq_C_mul,
     GradedModuleCat.coeff_smulGradedDimension_ofIdeal_span_singleton (he₀ i) (hI j)] at h
-  simpa only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] using h.symm
+  simpa only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] using h.symm
 
 /-- Negative coefficients of the Cartan matrix in primitive-idempotent bases vanish over any
 field, not only a splitting field. -/

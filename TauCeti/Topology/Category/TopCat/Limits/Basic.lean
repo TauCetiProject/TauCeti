@@ -10,6 +10,7 @@ public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Coherent
 public import TauCeti.Topology.Coherent
+public import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
 # Basic facts about colimits in `TopCat`
@@ -21,6 +22,10 @@ sense, `TopCat.CWComplex X`, which is a relative CW complex over the map out of 
 
 A filtered colimit in `TopCat` along injective transition maps has injective colimit maps
 (`TauCeti.TopCat.injective_ι_of_isColimit`), since the forgetful functor to types preserves it.
+In a colimit of `T1` spaces in `TopCat`, any set whose preimage in every stage is finite is closed
+(`CategoryTheory.Limits.IsColimit.isClosed_of_forall_finite_preimage`); in particular, any colimit
+of `T1` spaces with injective colimit maps is `T1` (`CategoryTheory.Limits.IsColimit.t1Space`), so
+such a filtered colimit is.
 
 The ranges of the maps to the vertex of a cocone over a preorder increase
 (`TauCeti.TopCat.monotone_range_ι`). The colimit maps of any colimit in `TopCat` jointly cover it
@@ -41,7 +46,11 @@ disjoint unions, the map of coproducts `Limits.Sigma.map φ` of a family of maps
 `Sigma.map id φ` of disjoint unions (`TauCeti.TopCat.coe_sigmaMap`). Hence a coproduct of
 embeddings is an embedding (`TauCeti.TopCat.isEmbedding_sigmaMap`). Likewise a map out of a
 coproduct is the map `ContinuousMap.sigma` glued from its restrictions to the summands
-(`TauCeti.TopCat.hom_eq_sigma_comp_sigmaIsoSigma_hom`).
+(`TauCeti.TopCat.hom_eq_sigma_comp_sigmaIsoSigma_hom`), and a map out of a disjoint union is the
+map out of the coproduct glued from its restrictions
+(`TauCeti.TopCat.sigmaIsoSigma_hom_comp_eq_desc`). The coproduct of subspaces `t i` of spaces
+`Y i` is their disjoint union `univ.sigma t`, as a subspace of `Σ i, Y i`
+(`TauCeti.TopCat.sigmaIsoUnivSigma`).
 -/
 
 public section
@@ -57,6 +66,24 @@ instance initial_isEmpty : IsEmpty (⊥_ TopCat.{u}) :=
   Function.isEmpty initialIsoPEmpty.hom
 
 end TopCat
+
+namespace CategoryTheory.Limits.IsColimit
+
+/-- In the colimit of a diagram of `T1` spaces in `TopCat`, a set meeting every stage in
+finitely many points is closed. -/
+theorem isClosed_of_forall_finite_preimage {J : Type w} [Category J] {F : J ⥤ TopCat.{u}}
+    {c : Cocone F} (hc : IsColimit c) [∀ j, T1Space (F.obj j)] {S : Set c.pt}
+    (hS : ∀ j, (c.ι.app j ⁻¹' S).Finite) : IsClosed S :=
+  (TopCat.isClosed_iff_of_isColimit _ hc S).2 fun j ↦ (hS j).isClosed
+
+/-- A colimit of `T1` spaces in `TopCat` whose colimit maps are injective is `T1`. -/
+theorem t1Space {J : Type w} [Category J] {F : J ⥤ TopCat.{u}} {c : Cocone F}
+    (hc : IsColimit c) (hι : ∀ j, Function.Injective (c.ι.app j)) [∀ j, T1Space (F.obj j)] :
+    T1Space c.pt :=
+  ⟨fun _ ↦ hc.isClosed_of_forall_finite_preimage fun j ↦
+    (Set.subsingleton_singleton.preimage (hι j)).finite⟩
+
+end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti.TopCat
 
@@ -186,6 +213,47 @@ theorem hom_eq_sigma_comp_sigmaIsoSigma_hom {Y : TopCat.{u}} (χ : ∐ X ⟶ Y) 
     TopCat.ofHom (ContinuousMap.sigma fun i ↦ (Limits.Sigma.ι X i ≫ χ).hom)) fun i ↦ ?_)
   rw [TopCat.sigmaIsoSigma_hom_ι_assoc]
   exact TopCat.ext fun _ ↦ by simp
+
+/-- Read through the homeomorphism `TopCat.sigmaIsoSigma` with the disjoint union, a map `g` out
+of a disjoint union is the map `Limits.Sigma.desc` out of the coproduct glued from its restrictions
+to the summands. -/
+theorem sigmaIsoSigma_hom_comp_eq_desc {Y : TopCat.{u}} (g : TopCat.of (Σ i, X i) ⟶ Y) :
+    (TopCat.sigmaIsoSigma X).hom ≫ g =
+      Limits.Sigma.desc fun i ↦ TopCat.ofHom (g.hom.comp (ContinuousMap.sigmaMk i)) :=
+  Limits.Sigma.hom_ext _ _ fun i ↦ by
+    rw [TopCat.sigmaIsoSigma_hom_ι_assoc, Limits.Sigma.ι_comp_desc]
+    ext
+    simp
+
+variable {Y : ι → Type u} [∀ i, TopologicalSpace (Y i)]
+
+/-- The coproduct in `TopCat` of subspaces `t i` of spaces `Y i` is their disjoint union, the
+subspace `univ.sigma t` of `Σ i, Y i`. -/
+noncomputable def sigmaIsoUnivSigma (t : ∀ i, Set (Y i)) :
+    (∐ fun i ↦ TopCat.of (t i)) ≅ TopCat.of (Set.univ.sigma t) :=
+  TopCat.sigmaIsoSigma _ ≪≫ TopCat.isoOfHomeo (Homeomorph.Set.univSigma t).symm
+
+/-- `TauCeti.TopCat.sigmaIsoUnivSigma` sends the point `x` of the `i`-th summand to the point
+`⟨i, x⟩` of `Σ i, Y i`. -/
+@[simp]
+theorem coe_sigmaIsoUnivSigma_hom_ι_apply (t : ∀ i, Set (Y i)) (i : ι) (x : t i) :
+    ((sigmaIsoUnivSigma t).hom ((Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) x) : Σ i, Y i) =
+      ⟨i, x⟩ := by
+  rw [sigmaIsoUnivSigma, Iso.trans_hom, ConcreteCategory.comp_apply,
+    TopCat.sigmaIsoSigma_hom_ι_apply]
+  simp
+
+/-- The inverse of `TauCeti.TopCat.sigmaIsoUnivSigma` sends the point `⟨i, x⟩` of `univ.sigma t`
+to the point `x` of the `i`-th summand. -/
+@[simp]
+theorem sigmaIsoUnivSigma_inv_apply (t : ∀ i, Set (Y i)) (i : ι) (x : Y i)
+    (hx : (⟨i, x⟩ : Σ i, Y i) ∈ Set.univ.sigma t) :
+    (sigmaIsoUnivSigma t).inv ⟨⟨i, x⟩, hx⟩ =
+      (Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) ⟨x, (Set.mem_sigma_iff.1 hx).2⟩ := by
+  rw [← Iso.hom_inv_id_apply (sigmaIsoUnivSigma t)
+    ((Limits.Sigma.ι (fun i ↦ TopCat.of (t i)) i :) ⟨x, (Set.mem_sigma_iff.1 hx).2⟩)]
+  exact congrArg _ (Subtype.ext
+    (coe_sigmaIsoUnivSigma_hom_ι_apply t i ⟨x, (Set.mem_sigma_iff.1 hx).2⟩).symm)
 
 end Sigma
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.OddSymmetric
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Measure.Interval
 
@@ -24,11 +25,17 @@ spaces (`TauCeti.Probability.map_linearIsometryEquiv_map_smul_stdGaussian`), cen
 Gaussian laws assign equal mass to opposite half-lines (giving positive-variance half-line mass
 `2⁻¹`), and centered real Gaussian laws and their independent products are invariant under
 multiplication by deterministic scalars of unit modulus.
-In particular, integrals against the standard Gaussian measure are invariant under linear isometry
-equivalences (`LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
-coordinate sign changes `TauCeti.Probability.signFlip` of `EuclideanSpace ℝ ι`, so a standard
+For a centered Gaussian measure `μ` and `|a| ≤ 1`, the vector `a X + √(1 - a²) Y` again has law
+`μ` for independent `X` and `Y` with law `μ`
+(`ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`), since it is the first coordinate
+of a rotation of `(X, Y)`; with `a = e^{-t}` this is the invariance of a centered Gaussian law under
+the Ornstein–Uhlenbeck (Mehler) transition.
+In particular, the standard Gaussian measure of a set and integrals against it are invariant under
+linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
+`LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
+coordinate sign changes `PiLp.sign` of `EuclideanSpace ℝ ι`, so a standard
 Gaussian integral may be replaced by the integral of the average of the integrand over all sign
-changes (`TauCeti.Probability.integral_eq_integral_expect_signFlip`).
+changes (`TauCeti.Probability.integral_eq_integral_expect_sign`).
 -/
 
 public section
@@ -75,6 +82,36 @@ theorem integral_comp_sub_eq_zero_of_odd (μ : Measure E) [IsGaussian μ]
       simpa only [ν, MeasurableEquiv.coe_addRight, sub_eq_add_neg] using
         (integral_map_equiv (μ := μ) (MeasurableEquiv.addRight (-μ[id])) f).symm
     _ = 0 := integral_eq_zero_of_odd (Filter.Eventually.of_forall hf)
+
+section Mehler
+
+variable {μ : Measure E} [IsGaussian μ]
+
+/-- **Mehler's interpolation.** For a centred Gaussian measure `μ`, `|a| ≤ 1` and independent
+vectors `X` and `Y` with law `μ`, the vector `a X + √(1 - a²) Y` again has law `μ`. This is the
+first coordinate of the rotation of angle `arccos a`, under which `μ.prod μ` is invariant
+(`ProbabilityTheory.IsGaussian.map_rotation_eq_self`). -/
+theorem map_smul_add_sqrt_smul_eq_self (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) :
+    (μ.prod μ).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) = μ := by
+  have hf : (fun q : E × E ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
+      Prod.fst ∘ ContinuousLinearMap.rotation (Real.arccos a) := by
+    funext q
+    simp only [Function.comp_apply, ContinuousLinearMap.rotation_apply,
+      Real.cos_arccos (abs_le.1 ha).1 (abs_le.1 ha).2, Real.sin_arccos]
+  rw [hf, ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
+    map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- The integral form of `ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`:
+`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent vectors `X` and `Y` with the same
+centred Gaussian law `μ`. -/
+theorem integral_comp_smul_add_sqrt_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) {f : E → F} (hf : AEStronglyMeasurable f μ) :
+    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂μ.prod μ = ∫ x, f x ∂μ := by
+  have h := map_smul_add_sqrt_smul_eq_self hμ ha
+  rw [← h] at hf
+  rw [← integral_map (by fun_prop) hf, h]
+
+end Mehler
 
 end ProbabilityTheory.IsGaussian
 
@@ -128,6 +165,13 @@ theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :
   funext p
   simp [ContinuousLinearMap.rotation_apply, sub_eq_add_neg, add_comm]
 
+/-- A rotated coordinate of two independent standard Gaussians is standard Gaussian. -/
+theorem measurePreserving_rot_fst_gaussianReal (θ : ℝ) :
+    MeasurePreserving (fun p : ℝ × ℝ => cos θ * p.1 + sin θ * p.2)
+      (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) (gaussianReal 0 1) :=
+  (measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).comp
+    (measurePreserving_reflection_gaussianReal θ)
+
 /-- Every linear isometry equivalence between finite-dimensional real inner product spaces
 intertwines scaled standard Gaussian measures; in particular, a linear isometry self-equivalence
 preserves every scaled standard Gaussian measure. -/
@@ -159,6 +203,15 @@ theorem measurePreserving_stdGaussian (f : E ≃ₗᵢ[ℝ] F) :
     MeasurePreserving f (stdGaussian E) (stdGaussian F) :=
   ⟨f.continuous.measurable, stdGaussian_map f⟩
 
+/-- **Isometry invariance of the standard Gaussian measure.** For a linear isometry equivalence
+`f : E ≃ₗᵢ[ℝ] F`, `γ_F(f(U)) = γ_E(U)` for every set `U`. This is the image form of Mathlib's
+pushforward identity `ProbabilityTheory.stdGaussian_map`. -/
+@[simp]
+theorem stdGaussian_image (f : E ≃ₗᵢ[ℝ] F) (s : Set E) :
+    stdGaussian F (f '' s) = stdGaussian E s := by
+  rw [f.image_eq_preimage_symm, ← f.symm.coe_toMeasurableEquiv]
+  exact f.symm.measurePreserving_stdGaussian.measure_preimage_equiv s
+
 /-- Integrals against the standard Gaussian measure are invariant under linear isometry
 equivalences between finite-dimensional real inner product spaces. -/
 theorem integral_comp_stdGaussian {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
@@ -172,47 +225,27 @@ namespace TauCeti.Probability
 
 open ProbabilityTheory
 
-section SignFlip
+section Sign
 
 open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Changing the signs of the coordinates of `EuclideanSpace ℝ ι` according to `ε : ι → ℤˣ`, as a
-linear isometry equivalence. -/
-def signFlip (ε : ι → ℤˣ) : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
-  LinearIsometryEquiv.piLpCongrRight 2 fun i ↦
-    if ε i = 1 then LinearIsometryEquiv.refl ℝ ℝ else LinearIsometryEquiv.neg ℝ
-
-/-- The `i`-th coordinate of `signFlip ε g` is `ε i • g i`. -/
-@[simp]
-theorem signFlip_apply (ε : ι → ℤˣ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    signFlip ε g i = ε i • g i := by
-  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [signFlip, h]
-
-/-- Changing the signs of the coordinates is an involution. -/
-@[simp]
-theorem signFlip_symm (ε : ι → ℤˣ) : (signFlip ε).symm = signFlip ε := by
-  refine LinearIsometryEquiv.ext fun g ↦ ?_
-  rw [LinearIsometryEquiv.symm_apply_eq]
-  ext i
-  simp [smul_smul, Int.units_mul_self]
-
 /-- A standard Gaussian integral equals the standard Gaussian integral of the average of the
 integrand over all coordinate sign changes. -/
-theorem integral_eq_integral_expect_signFlip [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
+theorem integral_eq_integral_expect_sign [DecidableEq ι] {φ : EuclideanSpace ℝ ι → ℝ}
     (hφ : Integrable φ (stdGaussian (EuclideanSpace ℝ ι))) :
     ∫ g, φ g ∂stdGaussian (EuclideanSpace ℝ ι) =
-      ∫ g, 𝔼 ε : ι → ℤˣ, φ (signFlip ε g) ∂stdGaussian (EuclideanSpace ℝ ι) := by
+      ∫ g, 𝔼 ε : ι → ℤˣ, φ (PiLp.sign (𝕜 := ℝ) ε g) ∂stdGaussian (EuclideanSpace ℝ ι) := by
   have hint (ε : ι → ℤˣ) :
-      Integrable (fun g ↦ φ (signFlip ε g)) (stdGaussian (EuclideanSpace ℝ ι)) :=
-    ((signFlip ε).measurePreserving_stdGaussian.integrable_comp_emb
-      (signFlip ε).toHomeomorph.measurableEmbedding).2 hφ
+      Integrable (fun g ↦ φ (PiLp.sign (𝕜 := ℝ) ε g)) (stdGaussian (EuclideanSpace ℝ ι)) :=
+    ((PiLp.sign (𝕜 := ℝ) ε).measurePreserving_stdGaussian.integrable_comp_emb
+      (PiLp.sign (𝕜 := ℝ) ε).toHomeomorph.measurableEmbedding).2 hφ
   simp_rw [Finset.expect_eq_sum_div_card]
   rw [integral_div, integral_finsetSum _ fun ε _ ↦ hint ε]
   simp [LinearIsometryEquiv.integral_comp_stdGaussian]
 
-end SignFlip
+end Sign
 
 end TauCeti.Probability
 

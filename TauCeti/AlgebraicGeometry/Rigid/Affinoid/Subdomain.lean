@@ -20,11 +20,17 @@ theorems as constructors of `TauCeti.AffinoidSubdomain`, requiring only algebrai
 
 * `TauCeti.AffinoidSubdomain.ofIsIdempotentElem`: clopen Zariski domains `D(e)` for idempotents
   `e ∈ A` (over any complete ultrametric field `K`).
+  The lemma `isClopen_ofIsIdempotentElem` gives
+  Zariski clopenness, and `coe_ofIsIdempotentElem_one_sub_eq_compl` identifies the complement
+  with `D(1 - e)`.
 * `TauCeti.AffinoidSubdomain.rational`: rational domains `R(f/g)` when `(g, f₁, …, fₘ) = ⊤`.
 * `TauCeti.AffinoidSubdomain.laurent`: Laurent domains `L(f, g⁻¹)`.
 * `TauCeti.AffinoidSubdomain.eqOne`: unit-sphere loci `{x ∈ Sp A : |f(x)| = 1}`.
 * `TauCeti.AffinoidSubdomain.closedSublevelPow`: closed rational sublevel domains
   `R(fⁿ / ϖ) = {x ∈ Sp A : |f(x)|ⁿ ≤ ‖ϖ‖}` for `ϖ ≠ 0`.
+* `TauCeti.AffinoidSubdomain.closedSuperlevel`: closed rational superlevel domains
+  `R(ϖ / f) = {x ∈ Sp A : ‖ϖ‖ ≤ |f(x)|}` for `ϖ ≠ 0`, complementary to the sublevel
+  domains with `n = 1` up to their common level set.
 
 ## References
 
@@ -54,6 +60,20 @@ theorem coe_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
     (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) =
       MaximalSpectrum.basicOpen e :=
   coe_ofMap _
+
+/-- The underlying set of the idempotent affinoid subdomain `D(e)` is Zariski clopen. -/
+theorem isClopen_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
+    (he : IsIdempotentElem e) :
+    IsClopen (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) := by
+  rw [coe_ofIsIdempotentElem]
+  exact MaximalSpectrum.isClopen_basicOpen_of_isIdempotentElem he
+
+/-- The underlying set of `D(1 - e)` is the complement of `D(e)` for idempotent `e`. -/
+theorem coe_ofIsIdempotentElem_one_sub_eq_compl (hA : IsAffinoidAlgebra K A) {e : A}
+    (he : IsIdempotentElem e) :
+    (ofIsIdempotentElem hA he.one_sub : Set (MaximalSpectrum A)) =
+      (ofIsIdempotentElem hA he : Set (MaximalSpectrum A))ᶜ := by
+  simpa only [coe_ofIsIdempotentElem] using MaximalSpectrum.coe_basicOpen_one_sub he
 
 end Idempotent
 
@@ -114,6 +134,50 @@ theorem coe_closedSublevelPow (hA : IsAffinoidAlgebra K A) (f : A) {ϖ : K} (hϖ
     (closedSublevelPow hA f hϖ n : Set (MaximalSpectrum A)) =
       {x | pointNorm K x f ^ n ≤ ‖ϖ‖} := by
   ext x; simp [closedSublevelPow, hϖ, x.pointNorm_pow]
+
+/-- The closed rational superlevel subdomain `R(ϖ / f)` for a nonzero scalar `ϖ`. -/
+noncomputable def closedSuperlevel (hA : IsAffinoidAlgebra K A) (f : A) {ϖ : K} (hϖ : ϖ ≠ 0) :
+    AffinoidSubdomain K A :=
+  rational hA (g := f) (f := fun _ : Fin 1 ↦ algebraMap K A ϖ)
+    (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ ⟨0, rfl⟩))
+      ((Ne.isUnit hϖ).map (algebraMap K A)))
+
+/-- The carrier of `closedSuperlevel hA f hϖ` is the rational domain `R(ϖ / f)`. -/
+theorem coe_closedSuperlevel_eq_rationalDomain (hA : IsAffinoidAlgebra K A) (f : A) {ϖ : K}
+    (hϖ : ϖ ≠ 0) :
+    (closedSuperlevel hA f hϖ : Set (MaximalSpectrum A)) =
+      rationalDomain K f (fun _ : Fin 1 ↦ algebraMap K A ϖ) := by
+  rw [closedSuperlevel, coe_rational]
+
+/-- The carrier of `closedSuperlevel hA f hϖ` is the locus where `‖ϖ‖ ≤ |f(x)|`. -/
+@[simp]
+theorem coe_closedSuperlevel (hA : IsAffinoidAlgebra K A) (f : A) {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSuperlevel hA f hϖ : Set (MaximalSpectrum A)) = {x | ‖ϖ‖ ≤ pointNorm K x f} := by
+  rw [coe_closedSuperlevel_eq_rationalDomain]
+  ext x
+  simp only [mem_rationalDomain, pointNorm_algebraMap, forall_const, Set.mem_ofPred_eq]
+  exact ⟨And.right, fun hx ↦ ⟨ne_of_gt ((norm_pos_iff.mpr hϖ).trans_le hx), hx⟩⟩
+
+/-- The rational sublevel and superlevel domains at the same nonzero radius cover `Sp A`. -/
+theorem closedSublevelPow_one_union_closedSuperlevel (hA : IsAffinoidAlgebra K A) (f : A)
+    {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSublevelPow hA f hϖ 1 : Set (MaximalSpectrum A)) ∪
+      (closedSuperlevel hA f hϖ : Set (MaximalSpectrum A)) = Set.univ := by
+  rw [coe_closedSublevelPow, coe_closedSuperlevel]
+  ext x
+  simp only [Set.mem_union, Set.mem_ofPred_eq, pow_one, Set.mem_univ, iff_true]
+  exact le_total _ _
+
+/-- The rational sublevel and superlevel domains at the same nonzero radius meet on the level set
+`|f(x)| = ‖ϖ‖`. -/
+theorem closedSublevelPow_one_inter_closedSuperlevel (hA : IsAffinoidAlgebra K A) (f : A)
+    {ϖ : K} (hϖ : ϖ ≠ 0) :
+    (closedSublevelPow hA f hϖ 1 : Set (MaximalSpectrum A)) ∩
+      (closedSuperlevel hA f hϖ : Set (MaximalSpectrum A)) =
+      {x | pointNorm K x f = ‖ϖ‖} := by
+  rw [coe_closedSublevelPow, coe_closedSuperlevel]
+  ext x
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, pow_one, le_antisymm_iff]
 
 end RationalLaurent
 

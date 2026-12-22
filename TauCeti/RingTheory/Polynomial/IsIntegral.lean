@@ -7,65 +7,39 @@ module
 
 public import Mathlib.RingTheory.Polynomial.IsIntegral
 
-import Mathlib.Tactic.ComputeDegree
-
 /-!
-# Integrality from a monic quadratic relation
+# Integrality of scaled monomials
 
-Mathlib's `IsIntegral.of_aeval_monic_of_isIntegral_coeff` takes a monic polynomial and asks for
-each coefficient to be integral. Applying it to a quadratic means writing the polynomial out,
-discharging the degree computation, and answering the coefficient obligation index by index — the
-same half-dozen lines every time.
-
-## Main results
-
-* `IsIntegral.of_sq_add_mul_add_eq_zero`: if `y ^ 2 + b * y + c = 0` with `b` and `c` integral over
-  `R`, then `y` is integral over `R`.
-
-The relation is stated as an equation rather than through `Polynomial.aeval`, which is the form a
-caller actually holds: a change-of-variables identity or a curve equation, rearranged by
-`linear_combination`.
-
-## Applications
-
-For a Weierstrass equation over `R`, the equation is monic quadratic in `y`. When `x` is integral
-over `R`, its remaining coefficients are integral as well, so this criterion proves integrality
-of `y`. It also applies to the quadratic relations for `s` and `t` in a change of variables between
-integral Weierstrass models.
-
-## Provenance
-
-The argument comes from the proof of
-`WeierstrassCurve.isIntegral_y_of_equation_of_isIntegral_x` in
-`TauCeti/AlgebraicGeometry/EllipticCurve/Integrality.lean`.
+If `x` is a root of a monic polynomial `p = ∑ aᵢ Xⁱ` of degree `d` over `R`, then `x tⁿ` is a root
+of the monic polynomial `∑ aᵢ tⁿ⁽ᵈ⁻ⁱ⁾ Xⁱ` over `R[t]`, obtained from `p` by scaling its roots by
+`tⁿ`. Hence `x tⁿ` is integral over any ring `A` over which every coefficient `aᵢ tⁿ⁽ᵈ⁻ⁱ⁾` is
+integral (`Polynomial.isIntegral_monomial_of_eval_eq_zero`). For the Rees algebra `A = R[It]` this
+is the easy half of the description of the integral closure of `R[It]` in `R[t]`.
 -/
 
 public section
 
-open Polynomial
+namespace Polynomial
 
-/-- **An element satisfying a monic quadratic relation with integral coefficients is integral.**
-`y`, `b` and `c` live in an arbitrary commutative `R`-algebra `A`, and the relation is an equation
-in `A` rather than a statement about `Polynomial.aeval`, so a caller supplies whatever identity it
-already holds. -/
-theorem IsIntegral.of_sq_add_mul_add_eq_zero {R : Type*} [CommRing R] {A : Type*} [CommRing A]
-    [Algebra R A] {b c y : A} (hb : IsIntegral R b) (hc : IsIntegral R c)
-    (h : y ^ 2 + b * y + c = 0) : IsIntegral R y := by
-  -- `IsIntegral.of_aeval_monic_of_isIntegral_coeff` for `X ^ 2 + C b * X + C c`, with the degree
-  -- computation and the per-coefficient obligations discharged index by index.
-  nontriviality A
-  have hdeg : (X ^ 2 + (C b * X + C c) : A[X]).natDegree = 2 := by compute_degree!
-  refine IsIntegral.of_aeval_monic_of_isIntegral_coeff (p := X ^ 2 + (C b * X + C c))
-    (monic_X_pow_add (by compute_degree!)) (by omega) ?_ ?_
-  · have : Polynomial.eval y (X ^ 2 + (C b * X + C c) : A[X]) = 0 := by
-      simpa only [eval_add, eval_pow, eval_X, eval_mul, eval_C, add_assoc] using h
-    rw [this]
-    exact isIntegral_zero
-  · intro i
-    match i with
-    | 0 => simpa using hc
-    | 1 => simpa using hb
-    | 2 => simpa using (isIntegral_one : IsIntegral R (1 : A))
-    | (n + 3) => simpa using (isIntegral_zero : IsIntegral R (0 : A))
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra A R[X]]
 
-end
+/-- If `x` is a root of a monic polynomial `p` of degree `d` and each `aᵢ tⁿ⁽ᵈ⁻ⁱ⁾` is integral
+over `A`, where `aᵢ` is the coefficient of `X ^ i` in `p`, then `x tⁿ` is integral over `A`: it is
+a root of the monic polynomial obtained from `p` by scaling its roots by `tⁿ`. -/
+theorem isIntegral_monomial_of_eval_eq_zero {x : R} {n : ℕ} {p : R[X]} (hp : p.Monic)
+    (hx : p.eval x = 0)
+    (hcoeff : ∀ i, IsIntegral A (monomial (n * (p.natDegree - i)) (p.coeff i))) :
+    IsIntegral A (monomial n x : R[X]) := by
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim (0 : R[X]) (monomial n x) ▸ isIntegral_zero
+  have hdeg : ((p.map C).scaleRoots (X ^ n : R[X])).natDegree = p.natDegree := by
+    rw [natDegree_scaleRoots, hp.natDegree_map]
+  have hpos := natDegree_pos_of_eval₂_root hp.ne_zero (RingHom.id R) hx fun _ h ↦ h
+  refine IsIntegral.of_aeval_monic_of_isIntegral_coeff ((monic_scaleRoots_iff _).mpr (hp.map C))
+    (hdeg ▸ hpos.ne') ?_ fun i ↦ ?_
+  · rw [← C_mul_X_pow_eq_monomial, mul_comm, scaleRoots_eval_mul, eval_map_apply, hx]
+    simpa using isIntegral_zero
+  · rw [coeff_scaleRoots, coeff_map, hp.natDegree_map, ← pow_mul, C_mul_X_pow_eq_monomial]
+    exact hcoeff i
+
+end Polynomial

@@ -75,7 +75,7 @@ def loopSpace2ToMapCircle :
     C((X.iteratedLoopSpace 2).carrier, C(Sphere1, Path X.basepoint X.basepoint)) :=
   (⟨Subtype.val, continuous_subtypeVal⟩ :
     C(BasedMap Sphere1 X.loopSpace.carrier Sphere1.east X.loopSpace.basepoint,
-      C(Sphere1, Path X.basepoint X.basepoint))).comp (loopSpace2Homeomorph X : C(_, _))
+      C(Sphere1, Path X.basepoint X.basepoint))).comp (loopSpace2Homeomorph X).toContinuousMap
 
 /-- Along the standard parametrization of the circle, the map of a double loop is the loop of the
 loop space that it is: its value at `circleLoop t` is the value of the double loop, read as a

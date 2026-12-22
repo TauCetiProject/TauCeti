@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Evens.Class
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.IndexTwo.Basic
 
@@ -52,10 +52,6 @@ universe u
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
-
-/-- `G` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
 
 /-- Restriction of the explicit graph-cocycle class for a chosen `s ∉ U` is the `(1,1)` cup
 product of the class of `α` with its choice-free conjugate `TauCeti.ContCohomology.evensConj1`,

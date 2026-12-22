@@ -11,13 +11,16 @@ public import TauCeti.AlgebraicGeometry.Modules.Annihilator
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 /-!
 # The scheme-theoretic support of a quasi-coherent module
@@ -65,6 +68,9 @@ every pushforward `f_* G`.
   pushforward of a module along a closed immersion `i` exactly when `i.ker ≤ Ann(M)`.
 * `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_subschemeι_annihilator`: `M` is the
   pushforward of a module on `V(Ann M)`.
+* `AlgebraicGeometry.Scheme.Modules.exists_iso_pushforward_of_finite_support`: a quasi-coherent
+  module of finite type with finite support is a pushforward from a closed subscheme finite
+  over a locally Artinian base.
 * `AlgebraicGeometry.Scheme.Modules.isFinite_subschemeι_annihilator_comp`: if the support of `M`
   is finite and `f : X ⟶ S` is locally of finite type over a locally Artinian scheme, then
   `V(Ann M) ⟶ X ⟶ S` is finite.
@@ -78,13 +84,34 @@ every pushforward `f_* G`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X Z : Scheme.{u}}
+
+/-- The annihilator subscheme of a quasi-coherent module of finite type misses any open on
+which the module vanishes. -/
+theorem disjoint_support_annihilator_of_isZero_restrict (M : X.Modules) [M.IsQuasicoherent]
+    (hM : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U)) (U : X.Opens)
+    (hU : IsZero (M.restrict U.ι)) :
+    Disjoint (U : Set X) ((M.annihilator hM).support : Set X) := by
+  refine Set.disjoint_left.mpr fun x hx hsupp ↦ ?_
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
+  have : Subsingleton Γ(M, V) := (isZero_restrict_iff M U).mp hU V hVU
+  have hann : (M.annihilator hM).ideal ⟨V, hV⟩ = ⊤ := by
+    rw [M.annihilator_ideal hM, eq_top_iff]
+    intro r _
+    exact Module.mem_annihilator.mpr fun x ↦ Subsingleton.elim _ _
+  -- Express membership in the closed set to use its affine zero-locus description.
+  change x ∈ (M.annihilator hM).support at hsupp
+  rw [Scheme.IdealSheafData.mem_support_iff_of_mem (U := ⟨V, hV⟩) hxV, hann] at hsupp
+  have h1 := (Scheme.mem_zeroLocus_iff _ _ _).mp hsupp 1 Submodule.mem_top
+  rw [Scheme.basicOpen_one] at h1
+  exact h1 hxV
 
 section Support
 
@@ -100,13 +127,9 @@ theorem mem_support_annihilator_iff_nontrivial_stalk {x : X} :
   have := hM ⟨U, hU⟩
   let p := hU.primeIdealOf ⟨x, hxU⟩
   have := M.isLocalizedModule_germₗ ⟨x, hxU⟩ hU
-  have hzero : x ∈ X.zeroLocus (U := U) (Module.annihilator Γ(X, U) Γ(M, U)) ↔
-      Module.annihilator Γ(X, U) Γ(M, U) ≤ p.asIdeal := by
-    simp [Scheme.mem_zeroLocus_iff, hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, p,
-      IsConcreteLE.le_iff]
   -- Over `U`, both conditions say that `p` lies in the support of the finite module `Γ(M, U)`,
   -- whose localization at `p` is the stalk `M_x`.
-  rw [IdealSheafData.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, annihilator_ideal, hzero,
+  rw [(M.annihilator hM).mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU, annihilator_ideal,
     ← Module.mem_support_iff_of_finite, Module.mem_support_iff]
   let := M.moduleSectionStalk (U := U) ⟨x, hxU⟩
   exact (IsLocalizedModule.iso p.asIdeal.primeCompl (M.germₗ ⟨x, hxU⟩)).toEquiv.nontrivial_congr
@@ -224,5 +247,29 @@ theorem exists_iso_pushforward_subschemeι_annihilator (M : X.Modules) [M.IsQuas
     ∃ G : (M.annihilator hM).subscheme.Modules,
       Nonempty (M ≅ (pushforward (M.annihilator hM).subschemeι).obj G) :=
   (exists_iso_pushforward_iff_ker_le_annihilator hM _).mpr (IdealSheafData.ker_subschemeι _).le
+
+/-- A quasi-coherent sheaf of finite type with finite support, on a scheme locally of finite type
+over a locally Artinian scheme `S`, is the direct image of a quasi-coherent sheaf of finite type
+along a closed immersion `ι : Z ⟶ X` with `Z` finite over `S` and image the support: its
+scheme-theoretic support `V(Ann M)`, with the sheaf `ι^* M`. -/
+theorem exists_iso_pushforward_of_finite_support (M : X.Modules) [M.IsQuasicoherent]
+    [M.IsFiniteType] {S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f]
+    [IsLocallyArtinian S] (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) :
+    ∃ (Z : Scheme.{u}) (ι : Z ⟶ X) (_ : IsClosedImmersion ι) (_ : IsFinite (ι ≫ f))
+      (G : Z.Modules) (_ : G.IsQuasicoherent) (_ : G.IsFiniteType),
+      Set.range ι = {x : X | Nontrivial (M.presheaf.stalk x)} ∧
+        Nonempty (M ≅ (pushforward ι).obj G) := by
+  have hM' (U : X.affineOpens) : Module.Finite Γ(X, U) Γ(M, U) :=
+    finite_sections_of_isAffineOpen M U U.property
+  let I := M.annihilator hM'
+  have := isIso_unit_app_of_ker_ideal_le_annihilator I.subschemeι M
+    (fun U ↦ ((IdealSheafData.ker_subschemeι I).le U).trans (annihilator_ideal M hM' U).le)
+  refine ⟨I.subscheme, I.subschemeι, inferInstance,
+    isFinite_subschemeι_annihilator_comp M hM' f hM,
+    (pullback I.subschemeι).obj M, inferInstance, inferInstance, ?_,
+    ⟨asIso ((pullbackPushforwardAdjunction I.subschemeι).unit.app M)⟩⟩
+  ext x
+  rw [IdealSheafData.range_subschemeι, SetLike.mem_coe,
+    mem_support_annihilator_iff_nontrivial_stalk M hM', Set.mem_ofPred_eq]
 
 end AlgebraicGeometry.Scheme.Modules

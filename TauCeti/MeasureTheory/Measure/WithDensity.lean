@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -20,6 +21,10 @@ A weight travels with the measure it weights: along a measurable equivalence `e`
 `μ.withDensity f` is the image of `μ` weighted by `f ∘ e.symm`. Mathlib has this only for the
 special case of a Radon–Nikodym derivative, in
 `MeasurableEmbedding.map_withDensity_rnDeriv`.
+
+The lemma `MeasurableEquiv.haveLebesgueDecomposition_map` transports existence of a Lebesgue
+decomposition. The lemmas `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map`
+describe how its components transform.
 
 Combined with a rescaling law for the measure itself, such as
 `MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar` on a finite-dimensional real normed
@@ -40,12 +45,16 @@ density preserves it, and, when the reference measure is positive on nonempty op
 positive on an open set and zero off its closure gives that closure as support. A measure is
 absolutely continuous with respect to itself weighted by an almost-everywhere positive density, and
 continuous nonnegative real densities presenting the same weighted measure against a sigma-finite
-measure that is positive on nonempty open sets are equal.
+measure that is positive on nonempty open sets are equal. Two densities presenting the same
+sigma-finite weighted measure agree almost everywhere against the reference measure, without
+requiring the reference measure itself to be sigma-finite.
 
 ## Main statements
 
 * `MeasurableEquiv.map_withDensity`: the image of a weighted measure along a measurable
   equivalence is the image measure weighted by the transported weight.
+* `MeasureTheory.Measure.neg_withDensity`: reflecting a weighted measure reflects the base
+  measure and the weight.
 * `TauCeti.Probability.map_abs_withDensity`: the image of a weighted Lebesgue measure under
   absolute value has the folded density.
 * `MeasureTheory.Measure.map_withDensity_eq_withDensity`: an almost-everywhere factorization of one
@@ -54,6 +63,14 @@ measure that is positive on nonempty open sets are equal.
   weight is the image measure weighted by that weight.
 * `MeasurableEmbedding.map_withDensity_comp`: the same along a measurable embedding, with no
   measurability of the weight.
+* `MeasureTheory.Measure.quasiMeasurePreserving_of_map_eq_withDensity`: a map sending `μ` to a
+  measure with a density with respect to `ν` is quasi-measure-preserving from `μ` to `ν`.
+* `MeasureTheory.MeasurePreserving.withDensity_comp`: a measure-preserving map carries a measure
+  weighted by a pulled-back weight to the target measure weighted by that weight.
+* `MeasureTheory.Measure.withDensity_withDensity_inv_of_monoidHom` cancels a character weight
+  by evaluating the character at inverse elements.
+* `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` produces a right invariant
+  measure when a character gives the scale factors for right translations.
 * `MeasureTheory.Measure.map_add_right_withDensity`: translating a weighted right-invariant
   measure translates the weight.
 * `MeasureTheory.Measure.map_affine_withDensity`: the image of a weighted Haar measure under an
@@ -75,24 +92,46 @@ measure that is positive on nonempty open sets are equal.
   does not change the mass of that set.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
+* `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
+  density in `ℝ≥0`.
+* `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
+  principle reducing a global a.e. goal to restrictions of finite weighted mass.
+* `MeasureTheory.withDensity_eq_iff_of_sigmaFinite_withDensity`: two a.e. measurable densities
+  presenting the same sigma-finite weighted measure agree almost everywhere against the reference
+  measure.
+* `MeasureTheory.withDensity_le_withDensity_iff`: an a.e. finitely strongly measurable density
+  (a.e. measurable and vanishing almost everywhere off a measurable set on which the reference
+  measure is σ-finite) gives a weighted measure below another exactly when it is below the other
+  density almost everywhere.
+* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities presenting the same
+  weighted measure against a sigma-finite measure positive on nonempty open sets are equal.
 * `MeasureTheory.continuous_eq_of_withDensity_ofReal_eq`: continuous nonnegative real densities
   presenting the same weighted measure against a sigma-finite measure positive on nonempty open
   sets are equal pointwise.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
+* `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
+  is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
+  `ν`.
+* `MeasureTheory.eq_withDensity_div_of_eq_withDensity_mul`: if `P ≪ L` where `L` is σ-finite, and
+  `P`, `L` have `ℝ≥0∞`-densities `g * h` and `G * h` against `μ`, then `P = L.withDensity (g / G)`.
+* `MeasureTheory.Measure.restrict_withDensity_restrict`: restricting a weighted restriction
+  to the same set leaves it unchanged.
 * `MeasureTheory.withDensity_restrict_apply_compl`: a measure restricted to a measurable set and
   then weighted gives no mass to the complement of the set.
 * `TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul`: the change of variables on the real line
   along a map injective and differentiable on a measurable set.
 * `TauCeti.MeasureTheory.map_sq_withDensity_restrict_Ioi`: its instance for squaring on the
   positive half-line.
+* `MeasureTheory.integral_snd_withDensity`: integration against the second marginal after
+  weighting by a nonnegative function of the first coordinate.
 
 -/
 public section
 
 open MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasurableEmbedding
 
@@ -122,7 +161,74 @@ theorem map_withDensity (e : α ≃ᵐ β) (μ : Measure α) (f : α → ℝ≥0
     (μ.withDensity f).map e = (μ.map e).withDensity fun y => f (e.symm y) := by
   simpa [Function.comp_def] using e.measurableEmbedding.map_withDensity_comp (μ := μ) (f ∘ e.symm)
 
+/-- The transported singular part and Radon–Nikodym density witness a Lebesgue decomposition
+of `μ.map e` with respect to `ν.map e` whenever `μ` has a decomposition with respect to `ν`. -/
+theorem haveLebesgueDecomposition_map_spec (e : α ≃ᵐ β) (μ ν : Measure α)
+    [μ.HaveLebesgueDecomposition ν] :
+    Measurable (fun y ↦ μ.rnDeriv ν (e.symm y)) ∧ (μ.singularPart ν).map e ⟂ₘ ν.map e ∧
+      μ.map e = (μ.singularPart ν).map e +
+        (ν.map e).withDensity (fun y ↦ μ.rnDeriv ν (e.symm y)) := by
+  obtain ⟨hf, hs, hadd⟩ := Measure.haveLebesgueDecomposition_spec μ ν
+  refine ⟨hf.comp e.symm.measurable, e.measurableEmbedding.mutuallySingular_map hs, ?_⟩
+  rw [← e.map_withDensity, ← Measure.map_add _ _ e.measurable, ← hadd]
+
+/-- If `μ` has a Lebesgue decomposition with respect to `ν`, then `μ.map e` has one with respect
+to `ν.map e`. See `MeasurableEquiv.singularPart_map` and `MeasurableEquiv.rnDeriv_map` for the
+transport formulas. -/
+theorem haveLebesgueDecomposition_map (e : α ≃ᵐ β) {μ ν : Measure α}
+    [μ.HaveLebesgueDecomposition ν] : (μ.map e).HaveLebesgueDecomposition (ν.map e) := by
+  obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+  exact ⟨⟨⟨(μ.singularPart ν).map e, μ.rnDeriv ν ∘ e.symm⟩, hf, hs, hadd⟩⟩
+
+/-- A Lebesgue decomposition exists after mapping both measures by a measurable equivalence
+exactly when it exists before mapping. -/
+theorem haveLebesgueDecomposition_map_iff (e : α ≃ᵐ β) {μ ν : Measure α} :
+    (μ.map e).HaveLebesgueDecomposition (ν.map e) ↔ μ.HaveLebesgueDecomposition ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ e.haveLebesgueDecomposition_map⟩
+  simpa only [e.map_symm_map] using
+    (e.symm.haveLebesgueDecomposition_map (μ := μ.map e) (ν := ν.map e))
+
+/-- The singular part commutes with pushforward by a measurable equivalence. -/
+theorem singularPart_map (e : α ≃ᵐ β) (μ ν : Measure α) :
+    (μ.map e).singularPart (ν.map e) = (μ.singularPart ν).map e := by
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    exact (Measure.eq_singularPart hf hs hadd).symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.singularPart_of_not_haveLebesgueDecomposition h,
+      Measure.singularPart_of_not_haveLebesgueDecomposition hm, Measure.map_zero]
+
+/-- The Radon–Nikodym derivative after pushforward by a measurable equivalence pulls back to the
+original derivative almost everywhere against the σ-finite reference measure. -/
+theorem rnDeriv_map (e : α ≃ᵐ β) (μ ν : Measure α) [SigmaFinite ν] :
+    (fun x ↦ (μ.map e).rnDeriv (ν.map e) (e x)) =ᵐ[ν] μ.rnDeriv ν := by
+  have he : MeasurableEmbedding e := e.measurableEmbedding
+  have : SigmaFinite (ν.map e) := he.sigmaFinite_map
+  by_cases h : μ.HaveLebesgueDecomposition ν
+  · obtain ⟨hf, hs, hadd⟩ := e.haveLebesgueDecomposition_map_spec μ ν
+    have hd : (fun y ↦ μ.rnDeriv ν (e.symm y)) =ᵐ[ν.map e] (μ.map e).rnDeriv (ν.map e) :=
+      Measure.eq_rnDeriv hf hs hadd
+    simpa only [Filter.EventuallyEq, e.symm_apply_apply] using
+      he.ae_map_iff.mp hd.symm
+  · have hm := mt e.haveLebesgueDecomposition_map_iff.mp h
+    simp only [Measure.rnDeriv_of_not_haveLebesgueDecomposition h,
+      Measure.rnDeriv_of_not_haveLebesgueDecomposition hm]
+    exact Filter.EventuallyEq.rfl
+
 end MeasurableEquiv
+
+namespace MeasureTheory.Measure
+
+/-- **Reflecting a weighted measure reflects its weight.** The reflection of `μ.withDensity g`
+is the reflection of `μ` weighted by `x ↦ g (-x)`; when `μ` is invariant under negation,
+`Measure.neg_eq_self` turns the right-hand side into `μ.withDensity fun x => g (-x)`. -/
+@[simp]
+theorem neg_withDensity {G : Type*} [MeasurableSpace G] [InvolutiveNeg G] [MeasurableNeg G]
+    (μ : Measure G) (g : G → ℝ≥0∞) :
+    (μ.withDensity g).neg = μ.neg.withDensity fun x => g (-x) := by
+  simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg G) μ g
+
+end MeasureTheory.Measure
 
 namespace TauCeti.Probability
 
@@ -141,10 +247,8 @@ theorem map_abs_withDensity {f : ℝ → ℝ≥0∞} (hf : AEMeasurable f) :
     filter_upwards [hfg, hfg'] with x h h'
     simp only [Set.indicator, h, h']
   rw [withDensity_congr_ae hfg, withDensity_congr_ae hind]
-  have hneg : (volume.withDensity g).neg = volume.withDensity fun x => g (-x) := by
-    simpa [Measure.neg_def] using MeasurableEquiv.map_withDensity (MeasurableEquiv.neg ℝ) volume g
-  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, hneg,
-    restrict_withDensity measurableSet_Ici,
+  rw [(volume.withDensity g).map_abs_eq_restrict_add_restrict, Measure.neg_withDensity,
+    Measure.neg_eq_self, restrict_withDensity measurableSet_Ici,
     restrict_withDensity measurableSet_Ioi, Measure.restrict_congr_set Ioi_ae_eq_Ici.symm,
     ← withDensity_indicator measurableSet_Ioi, ← withDensity_indicator measurableSet_Ioi,
     ← withDensity_add_left (hg.indicator measurableSet_Ioi)]
@@ -267,6 +371,43 @@ theorem map_withDensity_comp {μ : Measure α} {f : α → β} {g : β → ℝ�
     (μ.withDensity (g ∘ f)).map f = (μ.map f).withDensity g :=
   map_withDensity_eq_withDensity (jac := fun _ => 1) hf aemeasurable_const hg (by simp) (by simp)
 
+/-- An almost everywhere measurable map `f` that sends `μ` to a measure with a density with
+respect to `ν` is quasi-measure-preserving from `μ` to `ν`. -/
+theorem quasiMeasurePreserving_of_map_eq_withDensity {μ : Measure α} {ν : Measure β}
+    {f : α → β} {j : β → ℝ≥0∞} (hf : AEMeasurable f μ) (hμ : μ.map f = ν.withDensity j) :
+    QuasiMeasurePreserving f μ ν := by
+  refine ⟨hf, ?_⟩
+  rw [hμ]
+  exact withDensity_absolutelyContinuous ν j
+
+/-- Weighting by a character and then by its value at the inverse restores the measure. -/
+theorem withDensity_withDensity_inv_of_monoidHom {G : Type*} [Group G] [MeasurableSpace G]
+    (μ : Measure G) {c : G →* ℝ≥0} (hc : AEMeasurable c μ) :
+    (μ.withDensity fun x ↦ (c x : ℝ≥0∞)).withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = μ := by
+  have h0 (x : G) : c x ≠ 0 := ((Group.isUnit x).map c).ne_zero
+  have hinv : (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = fun x ↦ (c x : ℝ≥0∞)⁻¹ := by
+    funext x
+    rw [map_inv, ENNReal.coe_inv (h0 x)]
+  rw [hinv]
+  exact withDensity_inv_same₀ (measurable_coe_nnreal_ennreal.comp_aemeasurable hc)
+    (.of_forall fun x ↦ ENNReal.coe_ne_zero.mpr (h0 x)) (.of_forall fun _ ↦ ENNReal.coe_ne_top)
+
+/-- If a character gives the scale factors for right translations, weighting the measure
+by this character gives a right invariant measure. The character need not be measurable. -/
+theorem isMulRightInvariant_withDensity_of_map {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) {c : G →* ℝ≥0}
+    (hμ : ∀ g : G, map (· * g) μ = c g • μ) :
+    (μ.withDensity fun x ↦ (c x : ℝ≥0∞)).IsMulRightInvariant := by
+  refine ⟨fun g ↦ ?_⟩
+  have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.mulRight g) μ
+    fun x ↦ (c x : ℝ≥0∞)
+  simp only [MeasurableEquiv.coe_mulRight, MeasurableEquiv.symm_mulRight] at h
+  rw [h, hμ g, ENNReal.smul_def, withDensity_smul_measure,
+    ← withDensity_smul' _ _ ENNReal.coe_ne_top]
+  congr with x
+  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.coe_mul]
+  rw [map_mul, mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
+
 /-- **Translating a weighted invariant measure translates its weight.** If `μ` is invariant under
 right translation, then pushing `μ.withDensity f` forward along `x ↦ x + y` gives `μ` weighted by
 `x ↦ f (x - y)`. This is how the location parameter of a location family on the line moves under
@@ -342,6 +483,30 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
+/-- **A measure-preserving map preserves pulled-back weights.** If `f` carries `μ` to `ν` and `g`
+is almost everywhere measurable for `ν`, then `f` carries `μ` weighted by `g ∘ f` to `ν` weighted
+by `g`. -/
+theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν) {g : β → ℝ≥0∞}
+    (hg : AEMeasurable g ν) :
+    MeasurePreserving f (μ.withDensity (g ∘ f)) (ν.withDensity g) :=
+  ⟨hf.measurable, by
+    rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
+
+/-- An almost everywhere measurable map remains so after weighting the source measure. -/
+theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
+    AEMeasurable f (μ.withDensity w) :=
+  hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- Weighting by a fixed density preserves domination of measures. -/
+@[gcongr]
+theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {f : α → ℝ≥0∞} (h : μ ≤ ν) : μ.withDensity f ≤ ν.withDensity f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ ht]
+  exact lintegral_mono' (Measure.restrict_mono_measure h t) le_rfl
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
@@ -356,6 +521,74 @@ theorem absolutelyContinuous_withDensity_ofReal {α : Type*} [MeasurableSpace α
     μ ≪ μ.withDensity fun x => ENNReal.ofReal (w x) :=
   withDensity_absolutelyContinuous' hwm.ennreal_ofReal (by simpa using hwpos)
 
+/-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
+positive density in `ℝ≥0`. -/
+theorem absolutelyContinuous_withDensity_coe {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {ρ : α → ℝ≥0} (hρ : AEMeasurable ρ μ) (hpos : ∀ᵐ x ∂μ, 0 < ρ x) :
+    μ ≪ μ.withDensity fun x ↦ (ρ x : ℝ≥0∞) :=
+  withDensity_absolutelyContinuous' hρ.coe_nnreal_ennreal
+    (hpos.mono fun _ hx ↦ ENNReal.coe_ne_zero.2 hx.ne')
+
+/-- **Weighted σ-finite localization principle.** To prove a property `p` holds `μ`-almost
+everywhere, it suffices to prove it on every measurable set `s` on which `w` has finite Lebesgue
+integral (`∫⁻ x, w x ∂μ.restrict s ≠ ∞`), provided `μ.withDensity w` is σ-finite. -/
+theorem ae_of_forall_lintegral_ne_top_ae_restrict {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {w : α → ℝ≥0∞} [SigmaFinite (μ.withDensity w)] {p : α → Prop}
+    (hp : ∀ s : Set α, MeasurableSet s → ∫⁻ x, w x ∂μ.restrict s ≠ ∞ → ∀ᵐ x ∂μ.restrict s, p x) :
+    ∀ᵐ x ∂μ, p x := by
+  have hae_n : ∀ n, ∀ᵐ x ∂μ.restrict (spanningSets (μ.withDensity w) n), p x := fun n ↦ by
+    have hs := measurableSet_spanningSets (μ.withDensity w) n
+    refine hp _ hs ?_
+    rw [← withDensity_apply w hs]
+    exact (measure_spanningSets_lt_top (μ.withDensity w) n).ne
+  rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets (μ.withDensity w)]
+  exact (ae_restrict_iUnion_iff _ _).2 hae_n
+
+/-- Two a.e. measurable `ℝ≥0∞`-valued densities define the same σ-finite weighted measure if and
+only if they agree almost everywhere with respect to the reference measure `μ`.
+
+Unlike Mathlib's `MeasureTheory.withDensity_eq_iff_of_sigmaFinite`, this requires σ-finiteness of
+the weighted measure `μ.withDensity f` rather than of the reference measure `μ` (for example, when
+`μ` is only s-finite and `μ.withDensity f` is finite). -/
+theorem withDensity_eq_iff_of_sigmaFinite_withDensity {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g : α → ℝ≥0∞} [SigmaFinite (μ.withDensity f)]
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    μ.withDensity f = μ.withDensity g ↔ f =ᵐ[μ] g := by
+  refine ⟨fun hfg ↦ ae_of_forall_lintegral_ne_top_ae_restrict (w := f) fun s hs hfin ↦ ?_,
+    withDensity_congr_ae⟩
+  have heq : (μ.restrict s).withDensity f = (μ.restrict s).withDensity g := by
+    rw [← restrict_withDensity hs, ← restrict_withDensity hs]
+    exact congrArg (·.restrict s) hfg
+  exact (withDensity_eq_iff hf.restrict hg.restrict hfin).mp heq
+
+/-- **Comparison of weighted measures.** If `f` is `μ`-a.e. finitely strongly measurable, so that
+it vanishes almost everywhere off a measurable set on which `μ` is σ-finite, then
+`μ.withDensity f ≤ μ.withDensity k` exactly when `f ≤ k` holds `μ`-almost everywhere. Neither `μ`
+nor `k` needs any further hypothesis. An a.e. measurable `f` with finite lintegral is
+a.e. finitely strongly measurable by `ENNReal.aefinStronglyMeasurable_of_aemeasurable`. -/
+theorem withDensity_le_withDensity_iff {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f k : α → ℝ≥0∞} (hf : AEFinStronglyMeasurable f μ) :
+    μ.withDensity f ≤ μ.withDensity k ↔ f ≤ᵐ[μ] k := by
+  refine ⟨fun h => ?_, withDensity_mono⟩
+  -- `f` vanishes almost everywhere outside a measurable set `t` on which `μ` is σ-finite, and on
+  -- `t` the bound follows by comparing set integrals.
+  obtain ⟨t, ht, hft, _⟩ := hf.exists_set_sigmaFinite
+  refine ae_of_ae_restrict_of_ae_restrict_compl t ?_ (hft.mono fun x hx => by simp [hx])
+  refine ae_le_of_forall_setLIntegral_le_of_sigmaFinite₀ hf.aemeasurable.restrict fun s hs _ => ?_
+  rw [Measure.restrict_restrict hs, ← withDensity_apply _ (hs.inter ht),
+    ← withDensity_apply _ (hs.inter ht)]
+  exact Measure.le_iff'.1 h _
+
+/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
+set, two continuous densities that define the same measure are equal. -/
+theorem withDensity_eq_iff_of_continuous {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
+    [μ.IsOpenPosMeasure]
+    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
+    μ.withDensity f = μ.withDensity g ↔ f = g := by
+  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
+    hf.ae_eq_iff_eq μ hg]
+
 /-- Continuous nonnegative real densities that present the same measure are equal pointwise, with
 respect to a σ-finite reference measure that is positive on nonempty open sets. -/
 theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
@@ -364,14 +597,22 @@ theorem continuous_eq_of_withDensity_ofReal_eq {X : Type*} [TopologicalSpace X]
     (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
     (h : ν.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ν.withDensity (fun x ↦ ENNReal.ofReal (q x))) :
-    p = q := by
-  have haeENN : (fun x ↦ ENNReal.ofReal (p x)) =ᵐ[ν] fun x ↦ ENNReal.ofReal (q x) :=
-    (withDensity_eq_iff_of_sigmaFinite hp.measurable.ennreal_ofReal.aemeasurable
-      hq.measurable.ennreal_ofReal.aemeasurable).1 h
-  have hae : p =ᵐ[ν] q := by
-    filter_upwards [haeENN] with x hx
-    exact (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).mp hx
-  exact (hp.ae_eq_iff_eq ν hq).1 hae
+    p = q :=
+  funext fun x ↦ (ENNReal.ofReal_eq_ofReal_iff (hp0 x) (hq0 x)).1 <| congrFun
+    ((withDensity_eq_iff_of_continuous (ENNReal.continuous_ofReal.comp hp)
+      (ENNReal.continuous_ofReal.comp hq)).1 h) x
+
+/-- Integrating against the second marginal after weighting by a nonnegative function of
+the first coordinate. -/
+theorem integral_snd_withDensity {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    (m : Measure (A × B)) {g : A → ℝ} (hg : Measurable g) (hg₀ : ∀ a, 0 ≤ g a)
+    {f : B → ℝ} (hf : AEStronglyMeasurable f (m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd) :
+    ∫ y, f y ∂(m.withDensity fun p ↦ ENNReal.ofReal (g p.1)).snd =
+      ∫ p, g p.1 * f p.2 ∂m := by
+  rw [Measure.snd, integral_map measurable_snd.aemeasurable hf,
+    integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal (hg₀ _), smul_eq_mul]
 
 /-- A measure with log-density bounded above almost everywhere against a finite measure is
 finite. -/
@@ -384,6 +625,79 @@ theorem isFiniteMeasure_withDensity_ofReal_exp {α : Type*} [MeasurableSpace α]
     (hgM.mono fun x hx ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 hx))) ?_
   rw [lintegral_const]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+
+/-- **Dividing a measure equation by a density**: if `f` is almost everywhere nonzero with
+respect to `μ` and almost everywhere finite with respect to `ν`, then `μ.withDensity f = ν` if and
+only if `μ = ν.withDensity f⁻¹`. -/
+theorem withDensity_eq_iff_eq_withDensity_inv {α : Type*} [MeasurableSpace α]
+    {μ ν : Measure α} {f : α → ℝ≥0∞} (hμ : AEMeasurable f μ) (hν : AEMeasurable f ν)
+    (h0 : ∀ᵐ x ∂μ, f x ≠ 0) (ht : ∀ᵐ x ∂ν, f x ≠ ∞) :
+    μ.withDensity f = ν ↔ μ = ν.withDensity fun x ↦ (f x)⁻¹ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- `f` is finite `μ`-a.e. where it is nonzero, since `ν = μ.withDensity f`.
+    have hμt : ∀ᵐ x ∂μ, f x ≠ ∞ := by
+      rw [← h, ae_withDensity_iff' hμ] at ht
+      filter_upwards [ht, h0] with x hx hx0 using hx hx0
+    rw [← h, withDensity_inv_same₀ hμ h0 hμt]
+  · -- `f` is nonzero `ν`-a.e. where it is finite, since `μ = ν.withDensity f⁻¹`.
+    have hν0 : ∀ᵐ x ∂ν, f x ≠ 0 := by
+      rw [h, ae_withDensity_iff' hν.fun_inv] at h0
+      filter_upwards [h0, ht] with x hx hxt using hx (ENNReal.inv_ne_zero.2 hxt)
+    have hinv := withDensity_inv_same₀ hν.fun_inv
+      (ht.mono fun x hx ↦ ENNReal.inv_ne_zero.2 hx) (hν0.mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
+    simpa only [inv_inv, ← h] using hinv
+
+/-- If `P ≪ L` where `L` is σ-finite, and `P`, `L` have `ℝ≥0∞`-valued densities `g * h` and
+`G * h` with respect to `μ`, then `P` has `L`-density `g / G`. -/
+theorem eq_withDensity_div_of_eq_withDensity_mul {α : Type*} [MeasurableSpace α]
+    {P L μ : Measure α} [SigmaFinite L] {g G h : α → ℝ≥0∞}
+    (hg : AEMeasurable g μ) (hG : AEMeasurable G μ) (hh : AEMeasurable h μ) (hPL : P ≪ L)
+    (hP : P = μ.withDensity fun x ↦ g x * h x)
+    (hL : L = μ.withDensity fun x ↦ G x * h x) :
+    P = L.withDensity fun x ↦ g x / G x := by
+  have hLm : AEMeasurable (fun x ↦ G x * h x) μ := hG.mul hh
+  have hPm : AEMeasurable (fun x ↦ g x * h x) μ := hg.mul hh
+  -- σ-finiteness of `L` ensures `G x * h x < ∞` `μ`-almost everywhere.
+  have : SigmaFinite (μ.withDensity fun x ↦ G x * h x) := hL ▸ inferInstance
+  have hLlt : ∀ᵐ x ∂μ, G x * h x < ∞ :=
+    ae_of_forall_lintegral_ne_top_ae_restrict (w := fun x ↦ G x * h x) fun _ _ hfin ↦
+      ae_lt_top' hLm.restrict hfin
+  -- `G` is nonzero `L`-a.e., hence `P`-a.e., so `G x = 0` forces `g x * h x = 0` `μ`-a.e.
+  have hZ : ∀ᵐ x ∂μ, G x = 0 → g x * h x = 0 := by
+    have hLG : ∀ᵐ x ∂L, G x ≠ 0 := by
+      rw [hL, ae_withDensity_iff' hLm]
+      exact ae_of_all _ fun _ hx ↦ left_ne_zero_of_mul hx
+    have hPG : ∀ᵐ x ∂P, G x ≠ 0 := hPL.ae_le hLG
+    rw [hP, ae_withDensity_iff' hPm] at hPG
+    exact hPG.mono fun _ hx hG0 ↦ not_not.mp fun hne ↦ hx hne hG0
+  rw [hP, hL, ← withDensity_mul₀ (g := fun x ↦ g x / G x) hLm (hg.div hG)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [hLlt, hZ] with x hxlt hxZ
+  simp only [Pi.mul_apply]
+  by_cases hh0 : h x = 0
+  · simp [hh0]
+  · by_cases hG0 : G x = 0
+    · rw [hxZ hG0, hG0, zero_mul, zero_mul]
+    · have hGtop : G x ≠ ∞ := by
+        intro htop
+        rw [htop, ENNReal.top_mul hh0] at hxlt
+        exact lt_irrefl _ hxlt
+      calc g x * h x
+        _ = (g x / G x) * G x * h x := by rw [ENNReal.div_mul_cancel hG0 hGtop]
+        _ = G x * h x * (g x / G x) := by ac_rfl
+
+/-- Weighting a measure restricted to `s` and restricting it again to `s` leaves the weighted
+measure unchanged. -/
+@[simp]
+theorem Measure.restrict_withDensity_restrict {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (s : Set α) (f : α → ℝ≥0∞) :
+    ((μ.restrict s).withDensity f).restrict s = (μ.restrict s).withDensity f := by
+  refine le_antisymm Measure.restrict_le_self (Measure.le_iff.2 fun t ht ↦ ?_)
+  rw [Measure.restrict_apply ht, withDensity_apply _ ht]
+  calc
+    (∫⁻ x in t, f x ∂μ.restrict s) = ∫⁻ x in t ∩ s, f x ∂μ.restrict s := by
+      rw [Measure.restrict_restrict ht, Measure.restrict_restrict_of_subset Set.inter_subset_right]
+    _ ≤ (μ.restrict s).withDensity f (t ∩ s) := withDensity_apply_le _ _
 
 /-- A measure restricted to a measurable set `s` and then weighted gives no mass to the complement
 of `s`. The weight `f` is arbitrary; no measurability of it is required. -/
@@ -417,25 +731,16 @@ theorem map_withDensity_abs_deriv_mul (hs : MeasurableSet s)
     (hφ' : ∀ x ∈ s, HasDerivWithinAt φ (φ' x) s x) (hinj : InjOn φ s) :
     ((volume.restrict s).withDensity fun t ↦ ENNReal.ofReal |φ' t| * f (φ t)).map φ =
       (volume.restrict (φ '' s)).withDensity f := by
-  classical
-  -- `φ` agrees on `s` with the measurable `ψ`, which changes neither side.
-  set ψ := s.piecewise φ 0
-  have hψ : Measurable ψ := ContinuousOn.measurable_piecewise
-    (fun x hx ↦ (hφ' x hx).continuousWithinAt) continuous_zero.continuousOn hs
-  have he : ∀ᵐ t ∂volume.restrict s, ψ t = φ t := by
-    filter_upwards [ae_restrict_mem hs] with t ht using piecewise_eq_of_mem _ _ _ ht
-  rw [← Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_eq he),
-    withDensity_congr_ae (g := fun t ↦ ENNReal.ofReal |φ' t| * f (ψ t))
-      (by filter_upwards [he] with t ht; rw [ht]),
-    ← image_congr (piecewise_eqOn s φ 0)]
-  replace hφ' x (hx : x ∈ s) : HasDerivWithinAt ψ (φ' x) s x :=
-    (hφ' x hx).congr (fun y hy ↦ piecewise_eq_of_mem _ _ _ hy) (piecewise_eq_of_mem _ _ _ hx)
-  replace hinj : InjOn ψ s := hinj.congr (piecewise_eqOn s φ 0).symm
+  have hφ : AEMeasurable φ (volume.restrict s) :=
+    ContinuousOn.aemeasurable (fun x hx ↦ (hφ' x hx).continuousWithinAt) hs
   ext A hA
-  rw [Measure.map_apply hψ hA, withDensity_apply _ (hψ hA), withDensity_apply _ hA,
-    Measure.restrict_restrict (hψ hA), Measure.restrict_restrict hA,
-    ← image_preimage_inter ψ s A, lintegral_image_eq_lintegral_abs_deriv_mul ((hψ hA).inter hs)
-    (fun x hx ↦ (hφ' x hx.2).mono inter_subset_right) (hinj.mono inter_subset_right)]
+  rw [Measure.map_apply_of_aemeasurable (hφ.mono_ac (withDensity_absolutelyContinuous _ _)) hA,
+    withDensity_apply' _ _, withDensity_apply _ hA,
+    ← lintegral_indicator₀ (hφ.nullMeasurableSet_preimage hA), ← lintegral_indicator hA,
+    lintegral_image_eq_lintegral_abs_deriv_mul hs hφ' hinj]
+  congr 1
+  funext t
+  by_cases ht : φ t ∈ A <;> simp [ht]
 
 /-- **The substitution `x = t ^ 2` on the positive half-line.** Weighting Lebesgue measure on
 `Ioi 0` by `2 * t * f (t ^ 2)` and pushing forward along squaring gives Lebesgue measure on

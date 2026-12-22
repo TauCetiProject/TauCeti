@@ -59,6 +59,8 @@ imposed on the analytic record.
 * `AnalyticLFunctionData.dual_dual`, `degree_dual`, `gammaFactor_dual`, `exists_shift_norm_le`.
 * `HasDirichletAgreement.dual`, `HasMeromorphicContinuation.dual`, `HasFunctionalEquation.dual`.
 * `HasFunctionalEquation.eventuallyEq`: the functional equation as germs at every point.
+* `HasFunctionalEquation.meromorphicOrderAt_completed_one_sub`: the functional equation reflects
+  meromorphic orders of the completed functions across the critical line.
 
 ## References
 
@@ -108,9 +110,8 @@ theorem conductor_cpow_ne_zero (z : ℂ) : ((d.conductor : ℕ) : ℂ) ^ z ≠ 0
 /-- A complex power of the positive conductor is analytic wherever its exponent is analytic. -/
 @[fun_prop]
 theorem analyticAt_conductor_cpow {g : ℂ → ℂ} {s : ℂ} (hg : AnalyticAt ℂ g s) :
-    AnalyticAt ℂ (fun z ↦ ((d.conductor : ℕ) : ℂ) ^ g z) s := by
-  simp only [Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr d.conductor.ne_zero)]
-  exact (analyticAt_const.mul hg).cexp
+    AnalyticAt ℂ (fun z ↦ ((d.conductor : ℕ) : ℂ) ^ g z) s :=
+  hg.const_cpow (Or.inl (Nat.cast_ne_zero.mpr d.conductor.ne_zero))
 
 /-- The **degree** `#μ + 2 #ν` of a card: a real gamma shift counts once and a complex gamma
 shift twice, as `Γ_ℂ(s) = Γ_ℝ(s) Γ_ℝ(s + 1)`. -/
@@ -196,6 +197,19 @@ theorem gammaFactor_dual (s : ℂ) : d.dual.gammaFactor s = conj (d.gammaFactor 
   simp [gammaFactor_def, map_multiset_prod, Multiset.map_map,
     ← Complex.Gammaℝ_conj, ← Complex.Gammaℂ_conj]
 
+/-- The Dirichlet series of the dual coefficients is the reflected Dirichlet series. No
+convergence hypothesis is needed. -/
+theorem LSeries_dual_coeff (s : ℂ) :
+    LSeries d.dual.coeff s = conj (LSeries d.coeff (conj s)) := by
+  have hc : d.dual.coeff = star d.coeff := funext fun n ↦ by simp
+  simpa [hc, Complex.star_def] using TauCeti.LSeries.LSeries_star d.coeff (conj s)
+
+/-- The conductor power `N ^ (s / 2)` at the conjugate point is the conjugate value. -/
+theorem conductor_cpow_conj_div_two (s : ℂ) :
+    ((d.conductor : ℕ) : ℂ) ^ (conj s / 2) = conj (((d.conductor : ℕ) : ℂ) ^ (s / 2)) := by
+  have hN := TauCeti.ofReal_cpow_conj (d.conductor : ℕ).cast_nonneg (s / 2)
+  rwa [Complex.ofReal_natCast, map_div₀, map_ofNat] at hN
+
 /-- **Agreement with a Dirichlet series.** The first coefficient is `1`, the degree is positive,
 and the completed function is `N^(s/2) γ(s) L(a, s)` on the half-plane `Re s > 1`. -/
 structure HasDirichletAgreement : Prop where
@@ -236,13 +250,9 @@ theorem HasDirichletAgreement.dual (h : d.HasDirichletAgreement) :
   coeff_one := by simp [h.coeff_one]
   degree_pos := by simpa using h.degree_pos
   completed_eq s hs := by
-    have hLs : LSeries d.dual.coeff s = conj (LSeries d.coeff (conj s)) := by
-      have hc : d.dual.coeff = star d.coeff := funext fun n ↦ by simp
-      simpa [hc, Complex.star_def] using TauCeti.LSeries.LSeries_star d.coeff (conj s)
-    have hN := TauCeti.ofReal_cpow_conj (d.conductor : ℕ).cast_nonneg (s / 2)
-    rw [Complex.ofReal_natCast, map_div₀, map_ofNat] at hN
-    rw [dual_completed_apply, h.completed_eq _ (by simpa using hs), map_mul, map_mul, hN,
-      Complex.conj_conj, gammaFactor_dual, dual_conductor, hLs]
+    rw [dual_completed_apply, h.completed_eq _ (by simpa using hs), map_mul, map_mul,
+      ← conductor_cpow_conj_div_two, Complex.conj_conj, gammaFactor_dual, dual_conductor,
+      LSeries_dual_coeff]
 
 /-- The dual of a meromorphically continued card is meromorphically continued, with the
 conjugate poles. -/
@@ -314,6 +324,19 @@ theorem HasFunctionalEquation.eventuallyEq (h : d.HasFunctionalEquation) (s : �
   simp only [Set.mem_sdiff, Set.mem_univ, Set.mem_union, Finset.mem_coe, Finsupp.mem_support_iff,
     Set.mem_preimage, true_and, not_or, not_not] at hz
   exact h.completed_eq z hz.1 hz.2
+
+/-- The functional equation carries the meromorphic order of the dual completed function at `s`
+to that of the completed function at `1 - s`, including at poles. -/
+theorem HasFunctionalEquation.meromorphicOrderAt_completed_one_sub
+    (h : d.HasFunctionalEquation) (s : ℂ) :
+    meromorphicOrderAt d.completed (1 - s) = meromorphicOrderAt d.dual.completed s := by
+  have hsmul : (fun z ↦ d.rootNumber * d.dual.completed (1 - z)) =
+      d.rootNumber • (d.dual.completed ∘ fun z ↦ 1 - z) := by
+    ext z
+    simp [Function.comp_def, smul_eq_mul]
+  rw [meromorphicOrderAt_congr (h.eventuallyEq (1 - s)), hsmul,
+    meromorphicOrderAt_const_smul_eq_meromorphicOrderAt h.rootNumber_ne_zero,
+    meromorphicOrderAt_comp_of_deriv_ne_zero (by fun_prop) (by simp), sub_sub_cancel]
 
 end AnalyticLFunctionData
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
-public import TauCeti.Analysis.Complex.HasPrimitives.Basic
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.Dawson
 
 /-!
 # The complex error functions
@@ -19,15 +17,25 @@ This file defines the complex error functions as entire functions, with the inte
   `TauCeti.Complex.erfc z = 1 − erf z` (DLMF 7.2.2);
 * the Faddeeva function `TauCeti.faddeeva z = e^{−z²} erfc(−iz)` (DLMF 7.2.3).
 
-The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel`.
+The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic`.
 
 ## Main results
 
 * `TauCeti.Complex.hasDerivAt_erf`, `TauCeti.Complex.deriv_erf`: `erf′ = (2/√π) e^{−z²}`, with
   value `0` at `0`; `erf`, `erfc` and `w` are entire.
 * `TauCeti.Complex.erf_ofReal`: the complex `erf` restricts to `TauCeti.Real.erf`.
+* `TauCeti.Complex.deriv_erf_ne_zero`: `erf′` never vanishes.
+* `TauCeti.Complex.erf_I_mul`: `erf(iz) = (2i/√π) e^{z²} F(z)` for complex `z`, with Dawson's
+  integral `F = TauCeti.dawson`.
+* `TauCeti.dawson_eq_erf_I_mul`, `TauCeti.dawson_eq_faddeeva`: Dawson's integral through
+  the error and Faddeeva functions (DLMF 7.5.1).
+* `TauCeti.Complex.erf_I_mul_ofReal`: `erf (iy) = (2i/√π) y ∫₀¹ e^{(sy)²} ds` for real `y`.
+* `TauCeti.Complex.norm_erf_le`: the growth bound `|erf z| ≤ (2/√π) |z| e^{|z|²}`.
 * `TauCeti.Complex.erf_conj`, `TauCeti.faddeeva_neg_conj`: the conjugation symmetries.
 * `TauCeti.Complex.erf_sqrt_pi_mul`: `2 ∫₀ʷ e^{−πt²} dt = erf(√π w)` along the segment.
+* `TauCeti.faddeeva_neg`: the reflection formula DLMF 7.4.3.
+* `TauCeti.faddeeva_I_mul`, `TauCeti.faddeeva_I_mul_ofReal`: `w(iz) = e^{z²} erfc z` and
+  its restriction to real `z`.
 * Special values and symmetry identities: `erf` is odd, `w(0) = 1`, and `w(iy) = e^{y²} erfc y`
   for real `y`.
 
@@ -41,11 +49,15 @@ differentiating under the integral sign. Oddness and the conjugation symmetry co
 
 The definitions and proofs are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/ErrorFunctions/Basic/Functions.lean` and
-`DLMF/Confluent/Basic/ErrorFunctions.lean`.
+`DLMF/Confluent/Basic/ErrorFunctions.lean`, and the erf–Dawson and Faddeeva relations from
+`DLMF/ErrorFunctions/Relations.lean`.
 
 ## References
 
-* [DLMF] *NIST Digital Library of Mathematical Functions*, §7.2, <https://dlmf.nist.gov/7.2>.
+* [DLMF] *NIST Digital Library of Mathematical Functions*, §7.2, <https://dlmf.nist.gov/7.2>,
+  §7.4, <https://dlmf.nist.gov/7.4>, and §7.5, <https://dlmf.nist.gov/7.5>.
+* N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
+  Physics*, Wiley, 1996, §11.1, p. 276.
 -/
 
 public section
@@ -88,6 +100,13 @@ theorem differentiable_erf : Differentiable ℂ erf := fun z => (hasDerivAt_erf 
 @[simp]
 theorem deriv_erf : deriv erf = fun z => 2 / (Real.sqrt π : ℂ) * cexp (-z ^ 2) :=
   funext fun z => (hasDerivAt_erf z).deriv
+
+/-- The derivative `erf′ z = (2/√π) e^{−z²}` never vanishes. -/
+theorem deriv_erf_ne_zero (z : ℂ) : deriv erf z ≠ 0 := by
+  rw [deriv_erf]
+  exact mul_ne_zero
+    (div_ne_zero two_ne_zero (ofReal_ne_zero.mpr (Real.sqrt_pos.mpr Real.pi_pos).ne'))
+    (Complex.exp_ne_zero _)
 
 /-- `erfc′(z) = −(2/√π) e^{−z²}`. -/
 theorem hasDerivAt_erfc (z : ℂ) :
@@ -142,6 +161,34 @@ theorem erf_ofReal (x : ℝ) : erf x = (TauCeti.Real.erf x : ℂ) := by
 theorem erfc_ofReal (x : ℝ) : erfc x = (TauCeti.Real.erfc x : ℂ) := by
   rw [erfc_def, erf_ofReal, Real.erfc_def, ofReal_sub, ofReal_one]
 
+/-- **The error function at `iz` in terms of Dawson's integral** (DLMF 7.5.1):
+`erf(iz) = (2i/√π) e^{z²} F(z)` for every complex `z`, with `F = TauCeti.dawson`. -/
+theorem erf_I_mul (z : ℂ) :
+    erf (I * z) = 2 * I / (Real.sqrt π : ℂ) * cexp (z ^ 2) * dawson z := by
+  have hint (s : ℝ) : I * z * cexp (-((s : ℂ) * (I * z)) ^ 2) =
+      I * (z * cexp (((s : ℂ) * z) ^ 2)) := by
+    simp only [mul_pow, I_sq, neg_one_mul, mul_neg, neg_neg, mul_assoc]
+  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by simp [Complex.exp_neg]
+  rw [erf_def, intervalIntegral.integral_congr fun s _ => hint s,
+    intervalIntegral.integral_const_mul, dawson_def]
+  linear_combination 2 * I / (Real.sqrt π : ℂ) *
+    (∫ s in (0 : ℝ)..1, z * cexp (((s : ℂ) * z) ^ 2)) * hexp.symm
+
+/-- On the imaginary axis, `erf (iy) = (2i/√π) y ∫₀¹ e^{(sy)²} ds`. -/
+theorem erf_I_mul_ofReal (y : ℝ) :
+    erf (I * y) =
+      2 / (Real.sqrt π : ℂ) * I * ((y * ∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2) : ℝ) : ℂ) := by
+  have hexp : cexp ((y : ℂ) ^ 2) * cexp (-((y : ℂ) ^ 2)) = 1 := by
+    simp [Complex.exp_neg]
+  rw [erf_I_mul, dawson_eq]
+  have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
+    rw [ofReal_exp, ofReal_pow, ofReal_mul]
+  simp_rw [hint]
+  rw [intervalIntegral.integral_ofReal]
+  push_cast
+  linear_combination 2 * I / (Real.sqrt π : ℂ) *
+    ((y : ℂ) * ((∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2)) : ℝ)) * hexp
+
 /-- `erf(conj z) = conj (erf z)`. -/
 theorem erf_conj (z : ℂ) : erf (conj z) = conj (erf z) := by
   rw [erf_def, erf_def, TauCeti.intervalIntegral.integral_mul_comp_mul_conj
@@ -170,6 +217,24 @@ theorem erf_sqrt_pi_mul (w : ℂ) :
   rw [erf_def, funext hpt, intervalIntegral.integral_const_mul (Real.sqrt π : ℂ)
     (fun s : ℝ => w * cexp (-π * ((s : ℂ) * w) ^ 2)), ← mul_assoc, div_mul_cancel₀ _ hpi]
 
+/-- The growth bound `|erf z| ≤ (2/√π) |z| e^{|z|²}`. -/
+theorem norm_erf_le (z : ℂ) :
+    ‖erf z‖ ≤ 2 / Real.sqrt π * (‖z‖ * Real.exp (‖z‖ ^ 2)) := by
+  have hb : ∀ s ∈ Set.uIoc (0 : ℝ) 1,
+      ‖z * cexp (-((s : ℂ) * z) ^ 2)‖ ≤ ‖z‖ * Real.exp (‖z‖ ^ 2) := by
+    intro s hs
+    rw [Set.uIoc_of_le zero_le_one] at hs
+    rw [norm_mul]
+    refine mul_le_mul_of_nonneg_left ((norm_exp_le_exp_norm _).trans
+      (Real.exp_le_exp.mpr ?_)) (norm_nonneg z)
+    rw [norm_neg, norm_pow, norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hs.1, mul_pow]
+    exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ hs.1.le hs.2)
+  rw [erf_def, norm_mul]
+  refine mul_le_mul (le_of_eq ?_) ((intervalIntegral.norm_integral_le_of_norm_le_const hb).trans
+    (by simp)) (norm_nonneg _) (by positivity)
+  rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos (Real.sqrt_pos.mpr Real.pi_pos)]
+  norm_num
+
 end Complex
 
 /-- The Faddeeva function `w(z) = e^{−z²} erfc(−iz)` (DLMF 7.2.3). -/
@@ -189,19 +254,44 @@ theorem differentiable_faddeeva : Differentiable ℂ faddeeva := by
 @[simp]
 theorem faddeeva_zero : faddeeva 0 = 1 := by simp [faddeeva_def]
 
+/-- `w(−z) = 2e^{−z²} − w(z)` (DLMF 7.4.3). -/
+@[simp]
+theorem faddeeva_neg (z : ℂ) : faddeeva (-z) = 2 * cexp (-z ^ 2) - faddeeva z := by
+  rw [faddeeva_def, faddeeva_def, neg_sq, mul_neg, Complex.erfc_neg]
+  ring
+
+/-- `w(iz) = e^{z²} erfc z`. -/
+theorem faddeeva_I_mul (z : ℂ) : faddeeva (I * z) = cexp (z ^ 2) * Complex.erfc z := by
+  have h1 : -I * (I * z) = z := by linear_combination -z * I_sq
+  rw [faddeeva_def, h1, mul_pow, I_sq, neg_one_mul, neg_neg]
+
 /-- `w(iy) = e^{y²} erfc y` for real `y`, with `TauCeti.Real.erfc`. -/
-theorem faddeeva_I_mul (y : ℝ) :
+theorem faddeeva_I_mul_ofReal (y : ℝ) :
     faddeeva (I * y) = (Real.exp (y ^ 2) : ℂ) * (TauCeti.Real.erfc y : ℂ) := by
-  have h1 : -I * (I * y) = (y : ℂ) := by linear_combination (-(y : ℂ)) * I_sq
-  have h2 : -(I * (y : ℂ)) ^ 2 = ((y ^ 2 : ℝ) : ℂ) := by
-    push_cast
-    linear_combination (-(y : ℂ) ^ 2) * I_sq
-  rw [faddeeva_def, h1, h2, Complex.erfc_ofReal, ofReal_exp]
+  rw [faddeeva_I_mul, Complex.erfc_ofReal, ← ofReal_pow, ← ofReal_exp]
 
 /-- `w(−conj z) = conj (w z)`. -/
 theorem faddeeva_neg_conj (z : ℂ) : faddeeva (-conj z) = conj (faddeeva z) := by
   have h : -I * -conj z = conj (-I * z) := by simp [conj_I]
   rw [faddeeva_def, faddeeva_def, h, Complex.erfc_conj, map_mul, ← exp_conj]
   simp [map_neg, map_pow]
+
+/-- **Dawson's integral through the error function** (DLMF 7.5.1):
+`F(z) = −(i√π/2) e^{−z²} erf(iz)`. -/
+theorem dawson_eq_erf_I_mul (z : ℂ) :
+    dawson z = -I * (Real.sqrt π : ℂ) / 2 * (cexp (-z ^ 2) * Complex.erf (I * z)) := by
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr Real.pi_pos)
+  have hexp : cexp (-z ^ 2) * cexp (z ^ 2) = 1 := by
+    simp [Complex.exp_neg]
+  rw [Complex.erf_I_mul]
+  field_simp
+  linear_combination dawson z * (cexp (-z ^ 2) * cexp (z ^ 2)) * I_sq - dawson z * hexp
+
+/-- **Dawson's integral through the Faddeeva function** (DLMF 7.5.1):
+`F(z) = (i√π/2)(e^{−z²} − w(z))`. -/
+theorem dawson_eq_faddeeva (z : ℂ) :
+    dawson z = I * (Real.sqrt π : ℂ) / 2 * (cexp (-z ^ 2) - faddeeva z) := by
+  rw [faddeeva_def, Complex.erfc_def, neg_mul, Complex.erf_neg, dawson_eq_erf_I_mul]
+  ring
 
 end TauCeti

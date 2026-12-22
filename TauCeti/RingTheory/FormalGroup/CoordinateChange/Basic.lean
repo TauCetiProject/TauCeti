@@ -56,6 +56,10 @@ representable by a polynomial ring over the Lazard ring.
 * `FormalGroup.isStrict_smulIso_iff`: the isomorphism `φ` is strict exactly when its linear
   coefficient is `1`.
 * `TauCeti.FormalGroupHom.smul_eq`: if `φ` is a homomorphism from `F` to `G`, then `φ • F = G`.
+* `TauCeti.FormalGroupIso.toFormalCoordinate_smul`: the coordinate `e.toFormalCoordinate` of an
+  isomorphism `e : F ≅ G` satisfies `e.toFormalCoordinate • F = G`.
+* `TauCeti.FormalGroupIso.linearCoeff_toFormalCoordinate`: the coordinate of a strict isomorphism
+  has linear coefficient `1`.
 * `FormalGroup.instIsCommSMul`: changing coordinates preserves commutativity.
 * `FormalGroup.map_smul`: changing coordinates commutes with base change.
 * `FormalGroup.map_ofStrictCoeffs_smul_𝔾ₐ`: the base change of the additive law transported along
@@ -368,6 +372,32 @@ theorem _root_.TauCeti.FormalGroupHom.smul_eq {F G : FormalGroup R} (f : FormalG
   rw [smul_toPowerSeries, ← h, f.hom_subst (hasSubst_finTwo (hφ 0) (hφ 1)), h, hX, subst_self,
     id]
 
+/-- The formal coordinate given by the forward series of an isomorphism of formal group laws. -/
+def _root_.TauCeti.FormalGroupIso.toFormalCoordinate {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : FormalCoordinate R where
+  toPowerSeries := e.toHom.toPowerSeries
+  constantCoeff_toPowerSeries := e.toHom.zero_constantCoeff
+  isUnit_coeff_one := e.isUnit_coeff_one
+
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.toFormalCoordinate_toPowerSeries {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : e.toFormalCoordinate.toPowerSeries = e.toHom.toPowerSeries :=
+  (rfl)
+
+/-- The coordinate of an isomorphism `e : F ≅ G` changes `F` into `G`. -/
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.toFormalCoordinate_smul {F G : FormalGroup R}
+    (e : FormalGroupIso F G) : e.toFormalCoordinate • F = G :=
+  e.toHom.smul_eq rfl
+
+/-- The coordinate of a strict isomorphism has linear coefficient `1`. -/
+@[simp]
+theorem _root_.TauCeti.FormalGroupIso.linearCoeff_toFormalCoordinate {F G : FormalGroup R}
+    (e : FormalGroupIso F G) [e.IsStrict] : FormalCoordinate.linearCoeff e.toFormalCoordinate = 1 :=
+  Units.ext <| by
+    rw [FormalCoordinate.val_linearCoeff, e.toFormalCoordinate_toPowerSeries, Units.val_one]
+    exact FormalGroupIso.IsStrict.coeff_one
+
 /-- The isomorphism `φ` from `F` to `φ • F` is strict exactly when `φ` has linear coefficient
 `1`. -/
 theorem isStrict_smulIso_iff (φ : FormalCoordinate R) (F : FormalGroup R) :
@@ -385,9 +415,8 @@ theorem nsmulSeries_smul_eq_zero_iff (φ : FormalCoordinate R) (F : FormalGroup 
 `[n](X) = 0` for the formal group law `φ • 𝔾ₐ = φ(φ⁻¹(X) + φ⁻¹(Y))`. This is a converse of
 `FormalGroup.natCast_eq_zero_of_nsmulSeries_eq_zero`. -/
 theorem nsmulSeries_smul_𝔾ₐ_eq_zero (φ : FormalCoordinate R) {n : ℕ} (hn : (n : R) = 0) :
-    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 := by
-  rw [nsmulSeries_smul_eq_zero_iff, nsmulSeries_𝔾ₐ, ← map_natCast PowerSeries.C, hn, map_zero,
-    zero_mul]
+    (φ • (𝔾ₐ : FormalGroup R)).nsmulSeries n = 0 :=
+  (nsmulSeries_smul_eq_zero_iff φ _).mpr (nsmulSeries_𝔾ₐ_eq_zero hn)
 
 /-- If `e² = 0`, transporting the additive formal group law along `X + e X^(n + 1)` gives
 `X + Y + e ((X + Y)^(n + 1) - X^(n + 1) - Y^(n + 1))`. For instance, over the dual numbers this is

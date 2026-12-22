@@ -134,16 +134,6 @@ theorem rightHom_compatibleLiftsToMulAut_symm (x : S.compatibleLifts ρ) (e : E)
   simpa only [MulEquiv.apply_symm_apply] using
     (rightHom_compatibleLiftsToMulAut S ρ x ((compatibleLiftsToMulAut S ρ x).symm e)).symm
 
-/-- Conjugating a character twist pulls the character back by the inverse quotient action. -/
-theorem compatibleLiftsToMulAut_conj_characterTwist (hcentral : S.inl.range ≤ Subgroup.center E)
-    (x : S.compatibleLifts ρ) (χ : G →* N) :
-    compatibleLiftsToMulAut S ρ x * characterTwist S hcentral χ *
-        (compatibleLiftsToMulAut S ρ x)⁻¹ =
-      characterTwist S hcentral
-        (χ.comp (ρ (compatibleLiftsProjection S ρ x)).symm.toMonoidHom) := by
-  ext e
-  simp [MulAut.mul_apply, MulAut.inv_apply]
-
 /-- A compatible lift is an equivalence from the quotient-relabeled extension to the
 original extension. -/
 def compatibleLiftsToExtensionEquiv (x : S.compatibleLifts ρ) :

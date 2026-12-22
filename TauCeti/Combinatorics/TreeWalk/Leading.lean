@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.TreeWalk.Basic
 public import TauCeti.Combinatorics.TreeWalk.Canonical
 public import TauCeti.Combinatorics.TreeWalk.Relabeling
 public import TauCeti.Combinatorics.TraceWord.Counting
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Leading trace words as canonical tree walks
@@ -73,8 +74,7 @@ theorem cyclicPath_apply {k : ℕ} [NeZero k] (w : Fin k → α) (i : Fin (k + 1
 
 @[simp] theorem cyclicPath_succ {k : ℕ} [NeZero k] (w : Fin k → α) (i : Fin k) :
     cyclicPath w i.succ = w (finRotate k i) := by
-  apply congrArg w
-  simp [finRotate_apply, Fin.ext_iff, Fin.val_add, Fin.ofNat_eq_cast, Nat.add_mod]
+  rw [cyclicPath_apply, Fin.val_succ, ← Fin.finRotate_ofNat, Fin.ofNat_val_eq_self]
 
 @[simp] theorem cyclicPath_zero {k : ℕ} [NeZero k] (w : Fin k → α) :
     cyclicPath w 0 = w 0 := by
@@ -135,7 +135,8 @@ theorem card_edge_fiber_cyclicPath [NeZero m] (w : Fin (2 * m) → α)
       s(cyclicPath w j.castSucc, cyclicPath w j.succ) =
         s(cyclicPath w i.castSucc, cyclicPath w i.succ)} = 2 := by
   simpa only [cyclicPath_castSucc, cyclicPath_succ] using
-    (ne_and_card_edge_fiber_eq_two_of_no_singleton_edge_of_card_image_eq w h hv).2 i
+    (ne_and_card_edge_fiber_eq_two_of_no_singleton_nonloop_edge_of_card_image_eq w
+      (fun i _ ↦ h i) hv).2 i
 
 /-- Every closed tree walk is already in first-visit canonical form. -/
 @[simp]
@@ -224,15 +225,24 @@ theorem isTreeWalk_canonicalWalk_cyclic_iff [NeZero m] (w : Fin (2 * m) → α) 
   obtain ⟨j, hj, hji⟩ := Finset.exists_mem_ne (by rw [hcard]; decide) i
   exact ⟨j, hji, (mem_filter.mp hj).2⟩
 
-/-- On a finite vertex set `α`, there are `catalan m * (Nat.card α).descFactorial (m + 1)` paths of
-length `2 * m` whose first-visit canonicalization is a tree walk. -/
-theorem card_isTreeWalk_canonicalWalk [Finite α] (m : ℕ) :
-    Nat.card {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} =
-      catalan m * (Nat.card α).descFactorial (m + 1) := by
-  let shape : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} → ClosedTreeWalk m :=
-    fun v ↦ ⟨canonicalWalk v.val, v.property, fun _ hi ↦ canonicalWalk_eq_zero v.val hi⟩
-  have hfib (c : ClosedTreeWalk m) :
-      {v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} // shape v = c} ≃
+/-- The closed tree walk obtained by canonicalizing a path whose canonicalization is a tree walk. -/
+def canonicalTreeWalk (v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)}) :
+    ClosedTreeWalk m :=
+  ⟨canonicalWalk v.val, v.property, fun _ hi ↦ canonicalWalk_eq_zero v.val hi⟩
+
+/-- The path underlying the canonical tree walk is the first-visit canonicalization. -/
+@[simp]
+theorem canonicalTreeWalk_val
+    (v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)}) :
+    (canonicalTreeWalk v).val = canonicalWalk v.val :=
+  (rfl)
+
+/-- Each canonical tree walk has one realization for every injective labeling of its vertices. -/
+theorem card_fiber_canonicalTreeWalk [Finite α] (c : ClosedTreeWalk m) :
+    Nat.card {v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} //
+      canonicalTreeWalk v = c} = (Nat.card α).descFactorial (m + 1) := by
+  let e : {v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} //
+      canonicalTreeWalk v = c} ≃
         {u : Fin (2 * m + 1) → α // canonicalWalk u = canonicalWalk (fun i ↦ c.val i)} :=
     { toFun := fun v ↦
         ⟨v.val.val, (congrArg Subtype.val v.property).trans (canonicalWalk_closedTreeWalk c).symm⟩
@@ -241,12 +251,16 @@ theorem card_isTreeWalk_canonicalWalk [Finite α] (m : ℕ) :
         Subtype.ext (u.property.trans (canonicalWalk_closedTreeWalk c))⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl }
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv shape), Nat.card_sigma]
-  have hcard (c : ClosedTreeWalk m) :
-      Nat.card {v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} // shape v = c} =
-        (Nat.card α).descFactorial (m + 1) := by
-    rw [Nat.card_congr (hfib c), card_canonicalWalk_eq, card_image_closedTreeWalk]
-  simp [hcard, ← Nat.card_eq_fintype_card, card_closedTreeWalk]
+  rw [Nat.card_congr e, card_canonicalWalk_eq, card_image_closedTreeWalk]
+
+/-- On a finite vertex set `α`, there are `catalan m * (Nat.card α).descFactorial (m + 1)` paths of
+length `2 * m` whose first-visit canonicalization is a tree walk. -/
+theorem card_isTreeWalk_canonicalWalk [Finite α] (m : ℕ) :
+    Nat.card {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)} =
+      catalan m * (Nat.card α).descFactorial (m + 1) := by
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (canonicalTreeWalk (α := α) (m := m))),
+    Nat.card_sigma]
+  simp [card_fiber_canonicalTreeWalk, ← Nat.card_eq_fintype_card, card_closedTreeWalk]
 
 /-- Leading cyclic words of positive length `2 * m` are in bijection with closed paths of length
 `2 * m` whose canonicalization is a tree walk. -/
@@ -331,7 +345,8 @@ theorem prodMk_finRotate_injective_of_no_singleton_edge_of_card_image_eq {w : Fi
   by_contra hne
   have he : s(w s, w (finRotate (2 * m) s)) = s(w t, w (finRotate (2 * m) t)) := by rw [h1, h2]
   have hopp := (eq_and_eq_of_no_singleton_edge_of_card_image_eq_of_ne_of_sym2_eq h hv hne he).1
-  exact (ne_and_card_edge_fiber_eq_two_of_no_singleton_edge_of_card_image_eq w h hv).1 s
+  exact (ne_and_card_edge_fiber_eq_two_of_no_singleton_nonloop_edge_of_card_image_eq w
+    (fun i _ ↦ h i) hv).1 s
     (hopp.trans h2.symm)
 
 end TauCeti.TreeWalk

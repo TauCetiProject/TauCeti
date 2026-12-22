@@ -49,7 +49,9 @@ degrees on these reduced closed subschemes
 Applied to a reduced proper curve over `k`, such as a nodal curve, and the cover by its irreducible
 components, this expresses the degree of a line bundle as the sum of its degrees on the components,
 as soon as the components meet in finitely many points and line bundles on them have
-finite-dimensional cohomology.
+finite-dimensional cohomology. The last step uses that on a reduced scheme the degree on the
+reduced closed subscheme on `⊤` is the degree on the whole scheme
+(`TauCeti.AlgebraicGeometry.LineBundleClass.intersectionNumber_vanishingIdeal_top`).
 
 ## References
 
@@ -88,7 +90,7 @@ private lemma finiteDimensional_cohomology_pullback_toFixedRankOne {L : Invertib
       (Cohomology ((InvertibleSheaf.pullback I.subschemeι).obj L).obj i)) :
     ∀ i < 2, FiniteDimensional k (Cohomology ((FiniteLocallyFreeSheaf.pullback I.subschemeι).obj
       ((InvertibleSheaf.toFixedRankOne X).obj L).obj).obj i) := fun i hi ↦ by
-  rw [InvertibleSheaf.pullback_toFixedRankOne_obj_obj]
+  rw [InvertibleSheaf.toFixedRankOne_obj_obj, InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj]
   exact hI i hi
 
 namespace InvertibleSheaf
@@ -107,7 +109,8 @@ theorem finiteDimensional_cohomology_pullback_subschemeι_inf (L : InvertibleShe
     L).finiteDimensional_cohomology_pullback_subschemeι_inf k I J
       (finiteDimensional_cohomology_pullback_toFixedRankOne I hI)
       (finiteDimensional_cohomology_pullback_toFixedRankOne J hJ) hi
-  rwa [InvertibleSheaf.pullback_toFixedRankOne_obj_obj] at h
+  rwa [InvertibleSheaf.toFixedRankOne_obj_obj,
+    InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
 
 end InvertibleSheaf
 
@@ -131,13 +134,25 @@ theorem intersectionNumber_subschemeι_inf
       L).eulerCharBelow_pullback_subschemeι_inf_add k I J
         (finiteDimensional_cohomology_pullback_toFixedRankOne I (hI L))
         (finiteDimensional_cohomology_pullback_toFixedRankOne J (hJ L)) default
-    simp only [InvertibleSheaf.pullback_toFixedRankOne_obj_obj] at h
+    simp only [InvertibleSheaf.toFixedRankOne_obj_obj,
+      InvertibleSheaf.pullback_toFiniteLocallyFree_obj_obj] at h
     exact h
   have hL := key L
   have hT := key (InvertibleSheaf.trivial X)
   rw [intersectionNumber_mk_eq_eulerCharBelow_sub, intersectionNumber_mk_eq_eulerCharBelow_sub,
     intersectionNumber_mk_eq_eulerCharBelow_sub]
   linarith
+
+/-- **The degree on the whole of a reduced scheme.** On a reduced scheme `X` the reduced closed
+subscheme on `⊤` is `X` itself, so the degree of a line-bundle class on it is its degree on `X`. -/
+@[simp]
+theorem intersectionNumber_vanishingIdeal_top [IsReduced X] (a : LineBundleClass X) :
+    intersectionNumber k (vanishingIdeal ⊤).subschemeι a = eulerDegree k a := by
+  -- The vanishing ideal of `⊤` is the nilradical, which is `⊥` on a reduced scheme.
+  have : IsIso (vanishingIdeal (⊤ : Closeds X)).subschemeι := by
+    rw [Scheme.isIso_subschemeι_iff_eq_bot, vanishingIdeal_top, Scheme.nilradical_eq_bot]
+  rw [intersectionNumber_def]
+  exact eulerDegree_pullback_of_isIso _ (comp_over _ _) a
 
 variable [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
@@ -191,10 +206,8 @@ theorem eulerDegree_eq_sum_intersectionNumber_vanishingIdeal [QuasiCompact (X �
     eulerDegree k a = ∑ Z ∈ s, intersectionNumber k (vanishingIdeal Z).subschemeι a := by
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   have h := (intersectionNumber_vanishingIdeal_finset_sup s hmeet hcoh s hs subset_rfl).2 a
-  -- The members of `s` cover the reduced scheme `X`, so the ideal sheaf of their union is `⊥`.
-  rw [hcover, vanishingIdeal_top, Scheme.nilradical_eq_bot] at h
-  rw [← h, intersectionNumber_def]
-  exact (eulerDegree_pullback_of_isIso (k := k) _ (comp_over _ _) a).symm
+  -- The members of `s` cover the reduced scheme `X`.
+  rwa [hcover, intersectionNumber_vanishingIdeal_top] at h
 
 end LineBundleClass
 

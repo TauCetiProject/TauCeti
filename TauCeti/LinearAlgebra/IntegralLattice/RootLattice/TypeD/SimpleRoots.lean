@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Basic
-public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD
+public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
 
 /-!
 # The simple-root basis of the checkerboard lattice
@@ -14,17 +14,17 @@ public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD
 `TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Basic` builds the checkerboard lattice
 `Dₙ = {x ∈ ℤⁿ | ∑ xᵢ even}` in the Conway--Sloane coordinate model and computes its discriminant
 group.  That model is the one the glue calculations need, but it does not by itself exhibit the
-lattice as the root lattice of type `Dₙ`: nothing so far relates it to the Bourbaki simple roots
-or to the Cartan matrix `CartanMatrix.D n`.
+lattice as the root lattice of type `Dₙ`: nothing so far relates it to the simple roots of type
+`Dₙ` or to the Cartan matrix `CartanMatrix.D n`.
 
-This file supplies that bridge, for `4 ≤ n`.  The Bourbaki-numbered simple roots
+This file relates the two, for `4 ≤ n`.  The simple roots, numbered as in `CartanMatrix.D`,
 
 ```text
-αᵢ = eᵢ - eᵢ₊₁   (i + 1 < n),      α_{n-1} = e_{n-2} + e_{n-1},
+α₀ = e_{n-2} + e_{n-1},      αᵢ = e_{n-1-i} - e_{n-i}   (0 < i),
 ```
 
 are already pinned in classical orthogonal coordinates by
-`TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD`, together with their Gram matrix and their
+`TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic`, together with their Gram matrix and their
 linear independence.  Read in the rational ambient space `ℚⁿ` they lie in the checkerboard
 carrier, and they are proved here to be a `ℤ`-basis of it.  Consequently the Gram matrix of the
 checkerboard lattice in that basis is exactly `CartanMatrix.D n`, which is what makes the name
@@ -42,8 +42,8 @@ the lattice.
 
 ## Main declarations
 
-* `TauCeti.IntegralLattice.checkerboardSimpleRoot`: the Bourbaki simple roots of type `Dₙ`, as
-  vectors of the rational ambient space of the checkerboard lattice.
+* `TauCeti.IntegralLattice.checkerboardSimpleRoot`: the simple roots of type `Dₙ`, numbered as in
+  `CartanMatrix.D`, as vectors of the rational ambient space of the checkerboard lattice.
 * `TauCeti.IntegralLattice.checkerboardLattice_form_checkerboardSimpleRoot_checkerboardSimpleRoot`:
   **their Gram matrix is `CartanMatrix.D n`.**
 * `TauCeti.IntegralLattice.span_range_checkerboardSimpleRoot` and
@@ -76,20 +76,20 @@ variable {n : ℕ}
 
 /-! ## The simple roots in the rational ambient space -/
 
-/-- The `i`-th Bourbaki-numbered simple root of type `Dₙ`, read in the rational ambient space of
-the checkerboard lattice: the chain roots are `eᵢ - eᵢ₊₁` and the fork root is
-`e_{n-2} + e_{n-1}`. -/
+/-- The `i`-th simple root of type `Dₙ`, numbered as in `CartanMatrix.D`, read in the rational
+ambient space of the checkerboard lattice: the root at index `0` is `e_{n-2} + e_{n-1}` and the
+root at a nonzero index `i` is `e_{n-1-i} - e_{n-i}`. -/
 def checkerboardSimpleRoot (n : ℕ) (hn : 4 ≤ n) (i : Fin n) : Fin n → ℚ :=
-  fun j ↦ (DynkinType.typeDSimpleRoot n hn i j : ℚ)
+  fun j ↦ (DynkinType.typeDSimpleRoot n (by omega) i j : ℚ)
 
 @[simp]
 theorem checkerboardSimpleRoot_apply (hn : 4 ≤ n) (i j : Fin n) :
-    checkerboardSimpleRoot n hn i j = (DynkinType.typeDSimpleRoot n hn i j : ℚ) :=
+    checkerboardSimpleRoot n hn i j = (DynkinType.typeDSimpleRoot n (by omega) i j : ℚ) :=
   (rfl)
 
 /-- The coordinatewise cast of an integer vector into the rational ambient space, as a
 `ℤ`-linear map.  It is the comparison used to transport the classical root-system statements of
-`TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD` into the ambient space of the lattice. -/
+`TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic` into the ambient space of the lattice. -/
 private def ratOfIntVec (n : ℕ) : (Fin n → ℤ) →ₗ[ℤ] Fin n → ℚ :=
   (Algebra.linearMap ℤ ℚ).compLeft (Fin n)
 
@@ -98,7 +98,7 @@ private theorem ratOfIntVec_apply (w : Fin n → ℤ) (j : Fin n) :
   simp [ratOfIntVec]
 
 private theorem ratOfIntVec_typeDSimpleRoot (hn : 4 ≤ n) (i : Fin n) :
-    ratOfIntVec n (DynkinType.typeDSimpleRoot n hn i) = checkerboardSimpleRoot n hn i := by
+    ratOfIntVec n (DynkinType.typeDSimpleRoot n (by omega) i) = checkerboardSimpleRoot n hn i := by
   funext j
   rw [ratOfIntVec_apply, checkerboardSimpleRoot_apply]
 
@@ -111,19 +111,19 @@ private theorem ratOfIntVec_injective : Function.Injective (ratOfIntVec n) := by
 sum is `0` or `2`. -/
 theorem checkerboardSimpleRoot_mem_checkerboardCarrier (hn : 4 ≤ n) (i : Fin n) :
     checkerboardSimpleRoot n hn i ∈ checkerboardCarrier n :=
-  mem_checkerboardCarrier_of_even_sum (DynkinType.typeDSimpleRoot n hn i)
-    (checkerboardSimpleRoot_apply hn i) (DynkinType.even_sum_typeDSimpleRoot hn i)
+  mem_checkerboardCarrier_of_even_sum (DynkinType.typeDSimpleRoot n (by omega) i)
+    (checkerboardSimpleRoot_apply hn i) (DynkinType.even_sum_typeDSimpleRoot (by omega) i)
 
 /-! ## The Gram matrix -/
 
-/-- **The Gram matrix of the Bourbaki simple roots in the checkerboard lattice is the Cartan
+/-- **The Gram matrix of the simple roots in the checkerboard lattice is the Cartan
 matrix of type `Dₙ`.** -/
 theorem checkerboardLattice_form_checkerboardSimpleRoot_checkerboardSimpleRoot
     (hn : 4 ≤ n) (i j : Fin n) :
     (checkerboardLattice n).form (checkerboardSimpleRoot n hn i) (checkerboardSimpleRoot n hn j) =
       ((CartanMatrix.D n i j : ℤ) : ℚ) := by
   rw [checkerboardLattice_form_apply,
-    ← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j]
+    ← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i j]
   push_cast [dotProduct]
   simp only [checkerboardSimpleRoot_apply]
 
@@ -132,13 +132,14 @@ theorem checkerboardLattice_form_checkerboardSimpleRoot_checkerboardSimpleRoot
 /-- The image of the integral span of the simple roots is their rational span. -/
 private theorem map_span_typeDSimpleRoot (hn : 4 ≤ n) :
     Submodule.map (ratOfIntVec n)
-        (Submodule.span ℤ (Set.range (DynkinType.typeDSimpleRoot n hn))) =
+        (Submodule.span ℤ (Set.range (DynkinType.typeDSimpleRoot n (by omega)))) =
       Submodule.span ℤ (Set.range (checkerboardSimpleRoot n hn)) := by
-  have hcomp : ratOfIntVec n ∘ DynkinType.typeDSimpleRoot n hn = checkerboardSimpleRoot n hn :=
+  have hcomp :
+      ratOfIntVec n ∘ DynkinType.typeDSimpleRoot n (by omega) = checkerboardSimpleRoot n hn :=
     funext (ratOfIntVec_typeDSimpleRoot hn)
   rw [Submodule.map_span, ← Set.range_comp, hcomp]
 
-/-- **The Bourbaki simple roots of type `Dₙ` span the checkerboard carrier over `ℤ`.** -/
+/-- **The simple roots of type `Dₙ` span the checkerboard carrier over `ℤ`.** -/
 theorem span_range_checkerboardSimpleRoot (hn : 4 ≤ n) :
     Submodule.span ℤ (Set.range (checkerboardSimpleRoot n hn)) = checkerboardCarrier n := by
   refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
@@ -157,19 +158,19 @@ theorem span_range_checkerboardSimpleRoot (hn : 4 ≤ n) :
       rw [hsum]
       exact even_two_mul m
     have hmem := Submodule.mem_map_of_mem (f := ratOfIntVec n)
-      ((DynkinType.mem_span_range_typeDSimpleRoot_iff hn).2 heven)
+      ((DynkinType.mem_span_range_typeDSimpleRoot_iff (by omega)).2 heven)
     rw [map_span_typeDSimpleRoot hn] at hmem
     rwa [hxw]
 
-/-- **The Bourbaki simple roots of type `Dₙ` are `ℤ`-linearly independent** in the rational
+/-- **The simple roots of type `Dₙ` are `ℤ`-linearly independent** in the rational
 ambient space of the checkerboard lattice. -/
 theorem linearIndependent_checkerboardSimpleRoot (hn : 4 ≤ n) :
     LinearIndependent ℤ (checkerboardSimpleRoot n hn) := by
   rw [← funext (ratOfIntVec_typeDSimpleRoot hn)]
-  exact (DynkinType.linearIndependent_typeDSimpleRoot hn).map' _
+  exact (DynkinType.linearIndependent_typeDSimpleRoot (by omega)).map' _
     (LinearMap.ker_eq_bot.mpr ratOfIntVec_injective)
 
-/-- **The Bourbaki simple roots of type `Dₙ` are a `ℤ`-basis of the checkerboard lattice.**  This
+/-- **The simple roots of type `Dₙ` are a `ℤ`-basis of the checkerboard lattice.**  This
 is what identifies the Conway--Sloane checkerboard model with the root lattice of type `Dₙ`. -/
 noncomputable def checkerboardSimpleRootBasis (n : ℕ) (hn : 4 ≤ n) :
     Basis (Fin n) ℤ (checkerboardLattice n) :=
@@ -226,7 +227,7 @@ theorem D_det (hn : 2 ≤ n) : (D n).det = 4 := by
       norm_num [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
         Matrix.cons_val_fin_one]
   have : NeZero n := ⟨by omega⟩
-  have hsq := TauCeti.DynkinType.det_cartanMatrixD_eq_det_typeDSimpleRoot_sq hn4
+  have hsq := TauCeti.DynkinType.det_cartanMatrixD_eq_det_typeDBourbakiSimpleRoot_sq (by omega)
   have hnonneg : 0 ≤ (D n).det := by
     rw [hsq]
     exact sq_nonneg _

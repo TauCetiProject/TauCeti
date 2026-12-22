@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Orientation.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Orientation
+public import TauCeti.Topology.VectorBundle.Complex.Orientation
 
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Normed.Module.Alternating.Tame
@@ -17,7 +21,8 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 
 /-!
-# The symplectic orientation of a symplectic manifold
+# The symplectic orientation of a symplectic manifold and the complex orientation of an almost
+complex manifold
 
 A fiberwise nondegenerate smooth two-form `σ` on a manifold `M` makes each tangent space a
 symplectic vector space, which carries its symplectic orientation
@@ -42,6 +47,33 @@ is injective, because the pulled back form is nondegenerate, and hence invertibl
 symplectomorphisms, and local diffeomorphisms pulling one form back to the other, preserve the
 symplectic orientation.
 
+An almost complex structure `J` on `M` orients each tangent space by its complex orientation
+(`TauCeti.AlmostComplexStructure.orientation`), in which the `J`-adapted bases
+`(v₁, J v₁, …, vₙ, J vₙ)` are positive. These form the **complex orientation**
+`TauCeti.SmoothAlmostComplexStructure.orientation` of `M`: it is the complex orientation
+`TauCeti.Bundle.ContinuousComplexStructure.orientation` of the tangent bundle, whose local
+constancy uses only the continuity of `J`. The symplectic orientation of any two-form taming `J`
+is the complex orientation (`TauCeti.SmoothTwoForm.Tames.orientation_eq`), and on a complex
+manifold the complex orientation is the canonical orientation
+(`TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`). A map between almost
+complex manifolds of the same dimension whose differential is injective and complex linear
+preserves the complex orientations
+(`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`), since complex
+linear equivalences carry complex orientations to complex orientations
+(`TauCeti.AlmostComplexStructure.map_orientation`). More generally, a map out of a product
+`M × V` into `M₂`, with `V` a vector space with a linear complex structure, whose differential is
+injective, with `dim M + dim V = dim M₂`, preserves the complex orientations when its differential
+is complex linear along `M` and complex linear modulo the image of `M` along `V`
+(`TauCeti.SmoothAlmostComplexStructure.`
+`isOrientationPreservingAt_prod_model_orientation`). For a tube around a pseudoholomorphic curve
+this compares the complex orientation of the ambient manifold with the orientations of the curve
+and of the normal fibre.
+
+Rescaling `σ` by `c > 0` keeps its symplectic orientation, and so does rescaling by `c < 0` in
+dimension `4 m`, while in dimension `4 m + 2` a negative factor reverses it
+(`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_odd`), as for the linear
+rescaling `TauCeti.SymplecticForm.orientation_rescale`.
+
 The symplectic orientation of a product form `σ ⊕ τ` on `M × N` is the product orientation of the
 symplectic orientations of `σ` and `τ`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.orientation_prod`), and the symplectic orientation of a
@@ -52,14 +84,36 @@ constant symplectic form on a vector space is its constant linear symplectic ori
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation`: the symplectic orientation of a manifold
   with a fiberwise nondegenerate two-form.
+* `TauCeti.SmoothAlmostComplexStructure.orientation`: the complex orientation of an almost complex
+  manifold.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientationAt_orientation`: its tangent orientation at
   `x` is the symplectic orientation of the tangent space at `x`.
+* `TauCeti.SmoothAlmostComplexStructure.orientation_reindex_eq_orientationAt`: the `J`-adapted
+  bases are positive for the complex orientation.
+* `TauCeti.SmoothAlmostComplexStructure.toVectorBundleOrientation_orientation`: the underlying
+  tangent bundle orientation is the complex orientation of the complex vector bundle `(TM, J)`.
+* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_orientation`: maps with
+  injective complex-linear differentials between almost complex manifolds of the same dimension
+  preserve the complex orientations.
+* `TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`: a map
+  `M × V → M₂` with injective differential, complex linear along `M` and complex linear modulo
+  the image of `M` along `V`, carries the product of the complex orientations of `M` and `V` to
+  the complex orientation of `M₂`.
+* `TauCeti.SmoothTwoForm.Tames.orientation_eq`: the symplectic orientation of a form taming `J`
+  is the complex orientation of `J`.
+* `TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`: on a complex manifold, the
+  complex orientation is the canonical orientation `TauCeti.complexManifoldOrientation`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation`: smooth maps
   between manifolds of the same dimension pulling one nondegenerate form back to another preserve
   the symplectic orientations.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_pos`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_even`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_smul_of_neg_of_odd`: rescaling by `c ≠ 0`
+  keeps the symplectic orientation, except for `c < 0` when half the dimension is odd, which
+  reverses it.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientation_prod`: the symplectic orientation of a
   product form is the product of the symplectic orientations.
 * `TauCeti.SymplecticForm.orientation_constSmooth`: the symplectic orientation of a constant
@@ -68,7 +122,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
 ## References
 
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford, 2017,
-  Sections 2.1 and 3.1 (the symplectic volume form and the orientation of a symplectic manifold).
+  Sections 2.1 and 3.1 (the symplectic volume form and the orientation of a symplectic manifold),
+  and Chapter 4 (almost complex structures).
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 1.1 and Homework 1.
 -/
@@ -81,6 +136,223 @@ open Bundle Filter Module
 open scoped Manifold Topology ContDiff
 
 namespace TauCeti
+
+namespace SmoothAlmostComplexStructure
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  (J : SmoothAlmostComplexStructure I M) {k : ℕ} (hk : finrank ℝ E = k)
+
+/-- The **complex orientation** of an almost complex manifold `(M, J)`: at each point it is the
+complex orientation of the tangent space, in which the `J`-adapted bases
+`(v₁, J v₁, …, vₙ, J vₙ)` are positive. -/
+def orientation : Manifold.Orientation I M (Fin k) :=
+  Manifold.Orientation.ofVectorBundleOrientation (Module.finBasisOfFinrankEq ℝ E hk).orientation
+    ((Fintype.card_fin k).trans hk.symm)
+    ((J.toContMDiff 0).toContinuousComplexStructure.orientation hk)
+
+/-- The tangent orientation of the complex orientation at `x` is the complex orientation of the
+tangent space at `x`. -/
+@[simp]
+theorem orientationAt_orientation (x : M) :
+    (J.orientation hk).orientationAt x = (J.almostComplexStructureAt x).orientation hk := by
+  rw [orientation, Manifold.Orientation.orientationAt_ofVectorBundleOrientation,
+    Bundle.ContinuousComplexStructure.orientation_apply,
+    ContMDiffAlmostComplexStructure.toContinuousComplexStructure_almostComplexStructureAt]
+  -- Changing the regularity of `J` leaves its pointwise structures unchanged.
+  congr 1
+  ext v
+  rw [ContMDiffAlmostComplexStructure.almostComplexStructureAt_apply, toContMDiff_apply,
+    almostComplexStructureAt_apply]
+
+/-- The orientation of the tangent bundle underlying the complex orientation is the complex
+orientation of the complex vector bundle `(TM, J)`, with `J` read at any regularity `n`. -/
+theorem toVectorBundleOrientation_orientation (n : ℕ∞) :
+    (J.orientation hk).toVectorBundleOrientation =
+      (J.toContMDiff n).toContinuousComplexStructure.orientation hk := by
+  ext x
+  rw [Manifold.Orientation.toVectorBundleOrientation_apply, orientationAt_orientation,
+    Bundle.ContinuousComplexStructure.orientation_apply,
+    ContMDiffAlmostComplexStructure.toContinuousComplexStructure_almostComplexStructureAt,
+    toContMDiff_almostComplexStructureAt]
+
+/-- **`J`-adapted bases are positive for the complex orientation.** Every `J`-adapted basis
+`(v₁, J v₁, …, vₙ, J vₙ)` of the tangent space at `x`, listed in this interleaved order, is
+positive. -/
+theorem orientation_reindex_eq_orientationAt {x : M} {n : ℕ}
+    {b : Basis (Fin n × Fin 2) ℝ (TangentSpace I x)} (hb : ∀ i, b (i, 1) = J x (b (i, 0)))
+    (h : n * 2 = k) :
+    (b.reindex (finProdFinEquiv.trans (finCongr h))).orientation =
+      (J.orientation hk).orientationAt x := by
+  rw [orientationAt_orientation]
+  exact (J.almostComplexStructureAt x).orientation_reindex
+    (fun i ↦ (hb i).trans (J.almostComplexStructureAt_apply x _).symm) hk h
+
+/-- The complex orientation does not depend on the proof of the dimension that indexes it: for
+`e : k₁ = k₂`, reindexing the complex orientation along `Fin k₁ ≃ Fin k₂` gives the complex
+orientation indexed by `k₂`. -/
+theorem orientation_reindex_finCongr {k₁ k₂ : ℕ} (h₁ : finrank ℝ E = k₁)
+    (h₂ : finrank ℝ E = k₂) (e : k₁ = k₂) :
+    (J.orientation h₁).reindex (finCongr e) = J.orientation h₂ := by
+  subst e
+  ext x
+  simp
+
+/-- **`J`-adapted frames of a surface are positive for the complex orientation.** On a surface,
+every basis `(v, J v)` of the tangent space at `x` is positive. -/
+theorem orientation_eq_orientationAt_of_apply_one_eq (h2 : finrank ℝ E = 2) {x : M}
+    {b : Basis (Fin 2) ℝ (TangentSpace I x)} (hb : b 1 = J x (b 0)) :
+    b.orientation = (J.orientation h2).orientationAt x := by
+  have h : 1 * 2 = 2 := rfl
+  have hb' : ∀ i, b.reindex (finProdFinEquiv.trans (finCongr h)).symm (i, 1) =
+      J x (b.reindex (finProdFinEquiv.trans (finCongr h)).symm (i, 0)) := fun i ↦ by
+    rw [Subsingleton.elim i 0, Basis.reindex_apply, Basis.reindex_apply, Equiv.symm_symm]
+    exact hb
+  rw [← J.orientation_reindex_eq_orientationAt h2 hb' h]
+  congr 1
+  exact Basis.eq_of_apply_eq fun i ↦ by simp
+
+section Transport
+
+variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+  [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace M₂] [ChartedSpace H₂ M₂]
+  [IsManifold I₂ ∞ M₂] {J₂ : SmoothAlmostComplexStructure I₂ M₂}
+
+/-- **Complex-linear differentials preserve the complex orientations.** A map `f` between almost
+complex manifolds of the same dimension whose differential at `x` is injective and intertwines
+`J` and `J₂` preserves the complex orientations at `x`. -/
+theorem isOrientationPreservingAt_orientation (hk₂ : finrank ℝ E₂ = k) {f : M → M₂} {x : M}
+    (hD : ∀ v, mfderiv I I₂ f x (J x v) = J₂ (f x) (mfderiv I I₂ f x v))
+    (hinj : Function.Injective (mfderiv I I₂ f x)) :
+    Manifold.Orientation.IsOrientationPreservingAt (J.orientation hk) (J₂.orientation hk₂) f x := by
+  -- The differential is invertible, since the two tangent spaces have the same dimension.
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj
+      (hk.trans hk₂.symm), orientationAt_orientation, orientationAt_orientation]
+  -- The differential intertwines the two almost complex structures.
+  refine AlmostComplexStructure.map_orientation
+    ((isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_) hk
+  simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe]
+  exact hD v
+
+/-- **Maps out of a product complex linear along the first factor, and modulo it along the
+second, preserve the complex orientations.** Let `V` be a real vector space with a linear almost
+complex structure `K`, and let `τ : M × V → M₂` have injective differential at `(x, v)` (so `τ` is
+differentiable there), with `dim M + dim V = dim M₂`. Suppose that the derivative `i` of the core
+`y ↦ τ (y, v)` at `x` intertwines `J` and `J₂`, and that the derivative `l` of the fibre
+`z ↦ τ (x, z)` at `v` intertwines `K` and `J₂` modulo the range of `i`: every
+`J₂ (l ν) - l (K ν)` is some `i w`. Then `τ` carries the product of the complex orientation of `M`
+with the constant orientation of `V` given by `K` to the complex orientation of `M₂` at `(x, v)`.
+
+For a tube `τ` around a pseudoholomorphic curve, this says that the complex orientation of the
+ambient manifold along the curve is the complex orientation of the curve followed by that of the
+normal fibre, as soon as the fibre derivative of the tube is complex linear modulo the tangent
+space of the curve. -/
+theorem isOrientationPreservingAt_prod_model_orientation {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (K : AlmostComplexStructure V) {n : ℕ}
+    (hn : finrank ℝ V = n) (hk₂ : finrank ℝ E₂ = k + n) {τ : M × V → M₂} {x : M} {v : V}
+    (hD : ∀ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x (J x w) =
+      J₂ (τ (x, v)) (mfderiv I I₂ (fun y ↦ τ (y, v)) x w))
+    (hl : ∀ ν, ∃ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x w =
+      J₂ (τ (x, v)) (mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v ν) -
+        mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v (K ν))
+    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ, V)) I₂ τ (x, v))) :
+    Manifold.Orientation.IsOrientationPreservingAt
+      ((J.orientation hk).prod
+        (Manifold.Orientation.model (I := 𝓘(ℝ, V)) (K.orientation hn) (by simp [hn])))
+      (J₂.orientation hk₂) τ (x, v) := by
+  -- The differential is invertible, since the two tangent spaces have the same dimension.
+  have hdim : finrank ℝ (E × V) = finrank ℝ E₂ := by rw [finrank_prod, hk, hn, hk₂]
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj hdim,
+    Manifold.Orientation.orientationAt_prod, orientationAt_orientation,
+    Manifold.Orientation.orientationAt_model, orientationAt_orientation]
+  -- The differential is the sum of the partial derivatives along the two factors.
+  refine AlmostComplexStructure.map_prod_orientation_of_sub_mem_range
+    (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv (I.prod 𝓘(ℝ, V)) I₂ τ (x, v)).toLinearMap hinj
+      hdim : (TangentSpace I x × V) ≃ₗ[ℝ] TangentSpace I₂ (τ (x, v)))
+    (i := (mfderiv I I₂ (fun y ↦ τ (y, v)) x).toLinearMap)
+    (l := (mfderiv 𝓘(ℝ, V) I₂ (fun z ↦ τ (x, z)) v).toLinearMap)
+    (fun (p : E × V) ↦
+      mfderiv_prod_eq_add_apply (v := p) (mdifferentiableAt_of_mfderiv_injective hinj))
+    ((isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_) (fun ν ↦ ?_) hk hn hk₂
+  · simpa only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] using hD w
+  · obtain ⟨w, hw⟩ := hl ν
+    refine ⟨w, ?_⟩
+    simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe]
+    -- The two sides differ only in the path to the instance `Semiring ℝ` of the coercions.
+    convert hw using 2
+
+/-- **Maps out of `M × ℂ` complex linear along `M`, and modulo it along `ℂ`, preserve the complex
+orientations.** The case of the fibre `ℂ` of
+`TauCeti.SmoothAlmostComplexStructure.isOrientationPreservingAt_prod_model_orientation`, with the
+constant orientation `Complex.orientation` of `ℂ`: let `τ : M × ℂ → M₂` have injective
+differential at `(x, v)`, with `dim M + 2 = dim M₂`, let the
+derivative `d` of the core `y ↦ τ (y, v)` at `x` intertwine `J` and `J₂`, and let the derivative
+`l` of the fibre `z ↦ τ (x, z)` at `v` satisfy `J₂ (l 1) - l Complex.I = d w` for some `w`. Then
+`τ` carries the product of the complex orientations of `M` and `ℂ` to the complex orientation of
+`M₂` at `(x, v)`.
+Since the range of `d` is `J₂`-invariant, the condition on the one vector `1` gives the same
+condition on every vector of `ℂ`. -/
+theorem isOrientationPreservingAt_prod_model_complex (hk₂ : finrank ℝ E₂ = k + 2)
+    {τ : M × ℂ → M₂} {x : M} {v : ℂ}
+    (hD : ∀ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x (J x w) =
+      J₂ (τ (x, v)) (mfderiv I I₂ (fun y ↦ τ (y, v)) x w))
+    (hl : ∃ w, mfderiv I I₂ (fun y ↦ τ (y, v)) x w =
+      J₂ (τ (x, v)) (mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v (1 : ℂ)) -
+        mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v Complex.I)
+    (hinj : Function.Injective (mfderiv (I.prod 𝓘(ℝ, ℂ)) I₂ τ (x, v))) :
+    Manifold.Orientation.IsOrientationPreservingAt
+      ((J.orientation hk).prod
+        (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation (by simp)))
+      (J₂.orientation hk₂) τ (x, v) := by
+  have key := J.isOrientationPreservingAt_prod_model_orientation hk
+    (AlmostComplexStructure.ofComplexModule ℂ) Complex.finrank_real_complex hk₂ hD ?_ hinj
+  · rwa [AlmostComplexStructure.orientation_ofComplexModule_complex] at key
+  -- The range of `i` is invariant under `J₂`, and the fibre condition at `1` gives it everywhere.
+  set P := LinearMap.range (mfderiv I I₂ (fun y ↦ τ (y, v)) x).toLinearMap
+  have hP : ∀ u ∈ P, J₂ (τ (x, v)) u ∈ P := by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨J x w, hD w⟩
+  obtain ⟨w, hw⟩ := hl
+  intro (ν : ℂ)
+  obtain ⟨u, hu⟩ := ((mfderiv 𝓘(ℝ, ℂ) I₂ (fun z ↦ τ (x, z)) v :
+      ℂ →L[ℝ] TangentSpace I₂ (τ (x, v))).toLinearMap.forall_apply_sub_apply_I_mul_mem_iff
+    (A := (J₂.toEndomorphism (τ (x, v))).toLinearMap) (J₂.apply_apply _) hP).2 ⟨w, hw⟩ ν
+  refine ⟨u, ?_⟩
+  -- `hu` reads the fibre derivative as a linear map on `ℂ`, the tangent space of `ℂ` at `v`,
+  -- and writes `ofComplexModule ℂ` as multiplication by `I`.
+  convert hu using 3
+  exact congrArg _ ((AlmostComplexStructure.ofComplexModule_apply ν).trans (smul_eq_mul _ _))
+
+end Transport
+
+section ComplexManifold
+
+open scoped ComplexManifold
+
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+/-- **The complex orientation of a complex manifold.** The complex orientation of the almost
+complex structure of a complex manifold is its canonical orientation
+`TauCeti.complexManifoldOrientation`. -/
+theorem orientation_ofComplexManifold :
+    (ofComplexManifold E M).orientation (finrank_real_of_complex E) =
+      complexManifoldOrientation E M :=
+  Manifold.Orientation.ext fun x ↦ by
+    -- On every tangent space, which is `E`, the structure is multiplication by `i`.
+    have h : (ofComplexManifold E M).almostComplexStructureAt x =
+        AlmostComplexStructure.ofComplexModule E :=
+      AlmostComplexStructure.ext fun v ↦ (almostComplexStructureAt_apply _ x v).trans
+        ((ofComplexManifold_apply (E := E) (M := M) x v).trans
+          (AlmostComplexStructure.ofComplexModule_apply (V := E) v).symm)
+    rw [orientationAt_orientation, orientationAt_complexManifoldOrientation_eq_complexOrientation,
+      h]
+    exact (AlmostComplexStructure.orientation_ofComplexModule E _).trans (by simp)
+
+end ComplexManifold
+
+end SmoothAlmostComplexStructure
 
 namespace SmoothTwoForm
 
@@ -164,6 +436,39 @@ theorem orientationAt_orientation (x : M) :
   rw [orientation, Manifold.Orientation.orientationAt_ofVectorBundleOrientation,
     VectorBundleOrientation.coe_mk]
 
+section Rescale
+
+variable {c : ℝ}
+
+/-- **Positive rescaling preserves the symplectic orientation.** For `c > 0` the symplectic
+orientation of `c • σ` is that of `σ`. -/
+theorem orientation_smul_of_pos (hc : 0 < c) :
+    (hσ.smul c hc.ne').orientation hk = hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_pos hc hk
+
+/-- **Negative rescaling in dimension `4 m`.** For `c < 0`, the symplectic orientation of `c • σ`
+is that of `σ` when half the dimension, `k / 2`, is even: the volume form `(c • σ)^(k / 2)` is
+`c^(k / 2) σ^(k / 2)`, a positive multiple of `σ^(k / 2)`. -/
+theorem orientation_smul_of_neg_of_even (hc : c < 0) (he : Even (k / 2)) :
+    (hσ.smul c hc.ne).orientation hk = hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_even hc he hk
+
+/-- **Negative rescaling in dimension `4 m + 2`.** For `c < 0`, the symplectic orientation of
+`c • σ` is the opposite of that of `σ` when half the dimension, `k / 2`, is odd: the volume form
+`(c • σ)^(k / 2)` is `c^(k / 2) σ^(k / 2)`, a negative multiple of `σ^(k / 2)`. -/
+theorem orientation_smul_of_neg_of_odd (hc : c < 0) (ho : Odd (k / 2)) :
+    (hσ.smul c hc.ne).orientation hk = -hσ.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [orientationAt_orientation, Manifold.Orientation.orientationAt_neg,
+      orientationAt_orientation, hσ.symplecticFormAt_smul c _ x]
+    exact (hσ.symplecticFormAt x).orientation_rescale_of_neg_of_odd hc ho hk
+
+end Rescale
+
 section Transport
 
 variable {E₂ H₂ M₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
@@ -187,12 +492,10 @@ theorem isOrientationPreservingAt_orientation (hσ₂ : σ₂.IsNondegenerate)
   have hinj : Function.Injective (mfderiv I I₂ f x) :=
     (injective_iff_map_eq_zero _).2 fun v hv ↦ (hσ.symplecticFormAt x).separatingLeft v
       fun w ↦ (hD v w).symm.trans (by simp [hv])
-  let e := (LinearEquiv.ofInjectiveOfFinrankEq (mfderiv I I₂ f x).toLinearMap hinj
-    (hk.trans hk₂.symm)).toContinuousLinearEquiv
-  rw [Manifold.Orientation.isOrientationPreservingAt_iff]
-  refine ⟨e, rfl, ?_⟩
-  rw [orientationAt_orientation, orientationAt_orientation]
-  exact ((SymplecticForm.isSymplectomorphism_iff (e := e.toLinearEquiv)).2 hD).map_orientation hk
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_injective _ _ hinj
+      (hk.trans hk₂.symm), orientationAt_orientation, orientationAt_orientation]
+  exact ((SymplecticForm.isSymplectomorphism_iff
+    (e := LinearEquiv.ofInjectiveOfFinrankEq _ hinj (hk.trans hk₂.symm))).2 hD).map_orientation hk
 
 end Transport
 
@@ -228,6 +531,17 @@ theorem orientation_prod (hτ : τ.IsNondegenerate) (hm : finrank ℝ E = m) (hn
 end Prod
 
 end IsNondegenerate
+
+/-- **Forms taming `J` induce its complex orientation.** The symplectic orientation of a two-form
+`σ` taming an almost complex structure `J`, which is nondegenerate, is the complex orientation of
+`J`. -/
+theorem Tames.orientation_eq {J : SmoothAlmostComplexStructure I M} (hJ : σ.Tames J)
+    (hk : finrank ℝ E = k) : hJ.isNondegenerate.orientation hk = J.orientation hk :=
+  Manifold.Orientation.ext fun x ↦ by
+    rw [IsNondegenerate.orientationAt_orientation,
+      SmoothAlmostComplexStructure.orientationAt_orientation]
+    exact (AlmostComplexStructure.orientation_eq_of_tames
+      ((hJ.isNondegenerate.tames_iff).1 hJ x) hk).symm
 
 end SmoothTwoForm
 

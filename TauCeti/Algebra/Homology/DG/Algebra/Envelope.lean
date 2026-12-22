@@ -142,7 +142,7 @@ theorem envelopeDifferential_mul (hd : IsNonUnitalDGAlgebra 𝒜 d) (n : ℤ) (u
       obtain ⟨y', rfl⟩ := (opLinearEquiv R).surjective y'
       simp only [coe_opLinearEquiv, Algebra.TensorProduct.tmul_mul_tmul, ← op_mul,
         envelopeDifferential_tmul, TensorProduct.map_tmul, LinearMap.id_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe, coe_opLinearEquiv_symm, unop_op,
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm, unop_op,
         hd.leibniz_koszulTwist, InternalGrading.koszulTwist_ofDecomposition_mul, op_add,
         TensorProduct.tmul_add, TensorProduct.add_tmul, smul_add, mul_add, mul_smul_comm]
       abel
@@ -211,8 +211,9 @@ theorem envelopeDifferential_envelopeDifferential (hd : IsNonUnitalDGAlgebra �
   | tmul x y =>
     obtain ⟨y, rfl⟩ := (opLinearEquiv R).surjective y
     simp only [coe_opLinearEquiv, envelopeDifferential_tmul, map_add, map_smul, hd.sq_zero,
-      hd.koszulTwist_map, InternalGrading.koszulTwist_koszulTwist, op_zero, TensorProduct.tmul_zero,
-      TensorProduct.zero_tmul, smul_zero, add_zero, zero_add, TensorProduct.neg_tmul, smul_neg]
+      hd.koszulTwist_one_map, InternalGrading.koszulTwist_koszulTwist, op_zero,
+      TensorProduct.tmul_zero, TensorProduct.zero_tmul, smul_zero, add_zero, zero_add,
+      TensorProduct.neg_tmul, smul_neg]
     abel
 
 end DG

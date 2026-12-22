@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Algebra.ConstMulAction
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Dilation of the plane vortex equation
@@ -26,15 +25,27 @@ multiplies the curvature defect by `t²`, and multiplies the complex defect by `
 In particular, the physical coefficient `r/4` becomes `1/8` in the coordinate
 `w = √(2r) z`. The curvature coefficient `∂₁ b₂ - ∂₂ b₁` is multiplied by `t²` and the covariant
 derivative `d_a α` by `t`, so for `t = √(2r)` the plane integral of the integrand of Taubes's
-scaled energy does not depend on `r`.
+scaled energy does not depend on `r`. Pullback by a fixed dilation is real linear in the field
+(`dilateFieldLinearMap`).
+
+Writing `h = (2 r)^(-1/2)`, the coupling `2 r` is `h⁻²`. The defect at coupling `h⁻²` with its
+curvature row multiplied by `h²` and its complex rows by `h`, as the Seiberg–Witten section of
+Taubes's gluing normalizes them, is `scaledCoupledEquation h`. For `h ≠ 0` it is the plane vortex
+defect of `dilateField h x` at `h⁻¹ z` (`scaledCoupledEquation_eq_equation_dilateField`, the flat
+scaling `equation_dilateField_inv_sqrt` in terms of `h`), so the normalized defect of
+`dilateField h⁻¹ x` at `z` is the plane vortex defect of `x` at `h⁻¹ z`
+(`scaledCoupledEquation_dilateField_inv`), and it vanishes exactly at the solutions of coupling
+`h⁻²` (`scaledCoupledEquation_eq_zero_iff`).
 
 The same laws hold for the linearization and the infinitesimal and finite gauge
 actions. For positive coupling the gauge row uses the coefficient metric `|b|² + c |δα|²/4`; its
-transformation accounts for the change of that metric. Every-order derivative
-and squared `L²` scaling formulas include the change of volume and give the
-integer Sobolev factors on smooth fields. These are identities of flat
-differential expressions, before Sobolev completion or insertion into a curved
-normal tube.
+transformation accounts for the change of that metric. The energy density acquires the factors
+`t⁴`, `t²` and `1` on its curvature, kinetic and potential terms (`energyDensity_dilateField`).
+Every-order derivative and squared `L²` scaling formulas include the change of volume and give the
+integer Sobolev factors on smooth fields. These are identities of flat differential expressions;
+the action on the Sobolev field spaces and the Sobolev gauge groups is in
+`TauCeti.Analysis.PDE.Vortex.Dilation.Sobolev`, and insertion into a curved normal tube is not
+treated.
 
 Pullback commutes with the charge-one action of circle-valued gauges, the gauge being pulled
 back as well (`dilateField_gaugeTransform`), and the coupled equation is gauge covariant at every
@@ -43,7 +54,12 @@ composed with the dilation (`sectionValue_dilateField`), so a positive dilation 
 framing `α(z) (z / |z|)⁻ᵐ → a` of degree `m` (`tendsto_sectionValue_dilateField`). Pulling a smooth
 framed gauge back by a nonzero dilation is an automorphism `dilateGauge` of the smooth framed gauge
 group, through which dilation intertwines the framed gauge actions
-(`dilateField_framedGaugeGroup_smul`).
+(`dilateField_framedGaugeGroup_smul`), so framed gauge orbits go to framed gauge orbits
+(`exists_framedGaugeGroup_smul_dilateField_eq_iff`).
+
+The coupled equation is a polynomial of degree two in the field: it expands exactly about every
+field, with first variation the last three rows of the coupled gauge-fixed operator
+(`coupledEquation_add`).
 
 ## References
 
@@ -73,6 +89,15 @@ theorem dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z 
       x (t • z) 2, x (t • z) 3] :=
   (rfl)
 
+/-- The row weights `(t², t², t, t)` of the dilation laws of the vortex operators: `t` times the
+pullback of `x` has components `t²` times the connection components and `t` times the section
+components of `x` at `t z`. -/
+theorem smul_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    t • dilateField t x z = !₂[t ^ 2 * x (t • z) 0, t ^ 2 * x (t • z) 1,
+      t * x (t • z) 2, t * x (t • z) 3] := by
+  ext i
+  fin_cases i <;> simp [sq, mul_assoc]
+
 @[simp]
 theorem dilateField_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) : dilateField 1 x = x := by
   ext z i
@@ -85,21 +110,57 @@ theorem dilateField_dilateField (s t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin
   ext z i
   fin_cases i <;> simp [dilateField, mul_comm s t, mul_assoc] <;> ring
 
+/-- Pullback by `z ↦ t • z`, as a real linear endomorphism of the fields. -/
+def dilateFieldLinearMap (t : ℝ) :
+    (ℂ → EuclideanSpace ℝ (Fin 4)) →ₗ[ℝ] (ℂ → EuclideanSpace ℝ (Fin 4)) where
+  toFun := dilateField t
+  map_add' x y := by
+    ext z i
+    fin_cases i <;> simp [dilateField] <;> ring
+  map_smul' c x := by
+    ext z i
+    fin_cases i <;> simp [dilateField] <;> ring
+
+@[simp]
+theorem dilateFieldLinearMap_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    dilateFieldLinearMap t x = dilateField t x :=
+  (rfl)
+
+@[simp]
+theorem dilateField_zero (t : ℝ) : dilateField t 0 = 0 :=
+  map_zero (dilateFieldLinearMap t)
+
+@[simp]
+theorem dilateField_neg (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    dilateField t (-x) = -dilateField t x :=
+  map_neg (dilateFieldLinearMap t) x
+
 /-- The section of a pulled-back field is the section composed with the dilation. -/
 @[simp]
 theorem sectionValue_dilateField (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     sectionValue (dilateField t x) z = sectionValue x (t • z) := by
   simp [sectionValue_apply]
 
+@[simp]
 theorem dilateField_add (t : ℝ) (x y : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    dilateField t (x + y) = dilateField t x + dilateField t y := by
-  ext z i
-  fin_cases i <;> simp [dilateField] <;> ring
+    dilateField t (x + y) = dilateField t x + dilateField t y :=
+  map_add (dilateFieldLinearMap t) x y
 
+@[simp]
 theorem dilateField_sub (t : ℝ) (x y : ℂ → EuclideanSpace ℝ (Fin 4)) :
-    dilateField t (x - y) = dilateField t x - dilateField t y := by
+    dilateField t (x - y) = dilateField t x - dilateField t y :=
+  map_sub (dilateFieldLinearMap t) x y
+
+@[simp]
+theorem dilateField_smul (t c : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    dilateField t (c • x) = c • dilateField t x :=
+  map_smul (dilateFieldLinearMap t) c x
+
+/-- The vacuum is invariant under dilation. -/
+@[simp]
+theorem dilateField_vacuumField (t : ℝ) : dilateField t vacuumField = vacuumField := by
   ext z i
-  fin_cases i <;> simp [dilateField] <;> ring
+  fin_cases i <;> simp [dilateField, vacuumField_apply]
 
 /-- Pullback by a dilation preserves the regularity of a field. -/
 theorem contDiff_dilateField {n : WithTop ℕ∞} {x : ℂ → EuclideanSpace ℝ (Fin 4)}
@@ -112,6 +173,20 @@ theorem contDiff_dilateField {n : WithTop ℕ∞} {x : ℂ → EuclideanSpace �
   · simpa [dilateField] using contDiff_const.mul (h 1)
   · simpa [dilateField] using h 2
   · simpa [dilateField] using h 3
+
+/-- Pullback by a dilation preserves the continuity of a field. -/
+theorem _root_.Continuous.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x)
+    (t : ℝ) : Continuous (dilateField t x) :=
+  contDiff_zero.1 (contDiff_dilateField (contDiff_zero.2 hx) t)
+
+/-- Pullback by a nonzero dilation preserves compact support: `dilateField t x` vanishes wherever
+`x (t • ·)` does. -/
+theorem _root_.HasCompactSupport.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : HasCompactSupport x) {t : ℝ} (ht : t ≠ 0) : HasCompactSupport (dilateField t x) :=
+  (hx.comp_smul ht).mono fun z hz h0 ↦ hz <| by
+    simp only at h0
+    rw [dilateField_apply, h0]
+    simp
 
 /-- A spatial derivative of a pulled-back connection scales by `t²`, while a
 spatial derivative of its section scales by `t`. This also holds for the total
@@ -157,12 +232,8 @@ theorem integral_norm_iteratedFDeriv_dilateField_apply (μ : Measure ℂ) [μ.Is
         ∫ z, ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2 ∂μ := by
   simp_rw [iteratedFDeriv_dilateField_apply t x n hx, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t]
-  rw [Complex.finrank_real_complex,
-    abs_of_nonneg (inv_nonneg.mpr (sq_nonneg t))]
-  simp only [smul_eq_mul]
-  rw [← mul_assoc]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ
+    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t, smul_eq_mul, ← mul_assoc]
   congr 1
   split_ifs <;> simp only [mul_one, mul_pow, ← pow_mul] <;> field_simp [ht] <;> ring
 
@@ -235,8 +306,7 @@ theorem integral_inv_mul_curvature_dilateField_sq_add (μ : Measure ℂ) [μ.IsA
     rw [ht]
     ring
   simp_rw [key]
-  rw [integral_const_mul, Measure.integral_comp_smul μ g t, Complex.finrank_real_complex, ht,
-    abs_of_nonneg (by positivity), smul_eq_mul]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ g t, ht, smul_eq_mul]
   field_simp
 
 /-- The plane vortex defects with curvature coefficient `c/8`. The last two rows
@@ -272,6 +342,30 @@ theorem coupledEquation_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
   ext z i
   fin_cases i <;> simp [coupledEquation]
 
+/-- The curvature row of `coupledEquation c` is that of the normalized equation, corrected by
+`(c - 1) (|α|² - 1) / 8`. -/
+theorem coupledEquation_apply_zero_eq_equation (c : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    (z : ℂ) :
+    coupledEquation c x z 0 =
+      equation x z 0 + (c - 1) * (4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 8 := by
+  rw [coupledEquation_apply_zero, equation_apply_zero]
+  ring
+
+/-- **The coupled equation is smooth in the field.** If the field `x` is `Cⁿ` and `l + 1 ≤ n`,
+then its coupled defect is `Cˡ`. -/
+theorem contDiff_coupledEquation (c : ℝ) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {n l : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hln : l + 1 ≤ n) :
+    ContDiff ℝ l (coupledEquation c x) := by
+  have he := contDiff_euclidean.1 (contDiff_equation hx hln)
+  have hc (j : Fin 4) : ContDiff ℝ l fun z ↦ x z j :=
+    (contDiff_euclidean.1 hx j).of_le (le_self_add.trans hln)
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i
+  · exact (he 0).add ((contDiff_const.mul ((contDiff_const.mul
+      (((hc 2).pow 2).add ((hc 3).pow 2))).sub contDiff_const)).div_const 8)
+  · exact he 1
+  · exact he 2
+
 /-- Dilation multiplies the curvature row by `t²` and the complex rows by `t`,
 while changing the coupling from `c` to `t² c`. -/
 theorem coupledEquation_dilateField (c t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
@@ -289,7 +383,7 @@ theorem coupledEquation_dilateField (c t : ℝ) (x : ℂ → EuclideanSpace ℝ 
 
 /-- A nonzero dilation preserves and reflects the vortex equation at the
 correspondingly rescaled coupling and point. -/
-theorem coupledEquation_dilateField_eq_zero_iff (c t : ℝ) (ht : t ≠ 0)
+theorem coupledEquation_dilateField_apply_eq_zero_iff (c t : ℝ) (ht : t ≠ 0)
     (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     coupledEquation (t ^ 2 * c) (dilateField t x) z = 0 ↔
       coupledEquation c x (t • z) = 0 := by
@@ -320,6 +414,103 @@ theorem equation_dilateField_inv_sqrt (r : ℝ) (hr : 0 < r)
   simpa only [hc, coupledEquation_one, hs,
     inv_mul_cancel₀ (ne_of_gt (by positivity : 0 < 2 * r))] using
     coupledEquation_dilateField (2 * r) (√(2 * r))⁻¹ x w
+
+/-- **Dilation of the energy density.** Pullback by `z ↦ t z` multiplies the curvature term of
+the energy density by `t⁴` and its kinetic term by `t²`, and leaves the potential term
+`(1 - |α|²)²` unchanged. -/
+theorem energyDensity_dilateField (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    energyDensity (dilateField t x) z =
+      t ^ 4 * curvature x (t • z) ^ 2 +
+        t ^ 2 * (‖covariantDerivative x (t • z) 1‖ ^ 2 +
+          ‖covariantDerivative x (t • z) I‖ ^ 2) +
+        (1 - ‖sectionValue x (t • z)‖ ^ 2) ^ 2 := by
+  simp only [energyDensity_apply, curvature_dilateField, covariantDerivative_dilateField,
+    sectionValue_dilateField, norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
+
+/-- A nonzero dilation carries the solutions of the equation with coupling `c` exactly onto
+those of the equation with coupling `t² c`. -/
+@[simp]
+theorem coupledEquation_dilateField_eq_zero_iff (c : ℝ) {t : ℝ} (ht : t ≠ 0)
+    (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    coupledEquation (t ^ 2 * c) (dilateField t x) = 0 ↔ coupledEquation c x = 0 := by
+  simp only [funext_iff, Pi.zero_apply, coupledEquation_dilateField_apply_eq_zero_iff c t ht]
+  refine ⟨fun h z ↦ ?_, fun h z ↦ h _⟩
+  simpa [smul_smul, ht] using h (t⁻¹ • z)
+
+/-- **The flat scaling.** A field solves the equation `*iF_a = (r / 4) (1 - |α|²)`, with
+coupling `2 r`, exactly when its pullback to the coordinate `w = √(2r) z` solves the normalized
+plane vortex equation `*iF_a = (1 - |α|²) / 8`. -/
+theorem equation_dilateField_inv_sqrt_eq_zero_iff {r : ℝ} (hr : 0 < r)
+    (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    equation (dilateField (√(2 * r))⁻¹ x) = 0 ↔ coupledEquation (2 * r) x = 0 := by
+  have hc : (√(2 * r))⁻¹ ^ 2 * (2 * r) = 1 := by
+    rw [inv_pow, Real.sq_sqrt (by positivity)]
+    field_simp
+  simpa only [hc, coupledEquation_one] using
+    coupledEquation_dilateField_eq_zero_iff (2 * r) (t := (√(2 * r))⁻¹)
+      (inv_ne_zero (by positivity)) x
+
+/-- **The normalized defect at coupling `h⁻²`.** The defect of the field `x` for the plane vortex
+equation `*iF_a = (1 - |α|²) / (8 h²)` with coupling `h⁻²`, normalized as the Seiberg–Witten
+section of Taubes's gluing at `h = (2 r)^(-1/2)`: its curvature row is multiplied by `h²` and the
+two rows of `∂bar_a α` by `h`. -/
+def scaledCoupledEquation (h : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    EuclideanSpace ℝ (Fin 3) :=
+  !₂[h ^ 2 * coupledEquation (h ^ 2)⁻¹ x z 0, h * coupledEquation (h ^ 2)⁻¹ x z 1,
+    h * coupledEquation (h ^ 2)⁻¹ x z 2]
+
+theorem scaledCoupledEquation_def (h : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h x z =
+      !₂[h ^ 2 * coupledEquation (h ^ 2)⁻¹ x z 0, h * coupledEquation (h ^ 2)⁻¹ x z 1,
+        h * coupledEquation (h ^ 2)⁻¹ x z 2] :=
+  (rfl)
+
+@[simp]
+theorem scaledCoupledEquation_apply_zero (h : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h x z 0 = h ^ 2 * coupledEquation (h ^ 2)⁻¹ x z 0 :=
+  (rfl)
+
+@[simp]
+theorem scaledCoupledEquation_apply_one (h : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h x z 1 = h * coupledEquation (h ^ 2)⁻¹ x z 1 :=
+  (rfl)
+
+@[simp]
+theorem scaledCoupledEquation_apply_two (h : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h x z 2 = h * coupledEquation (h ^ 2)⁻¹ x z 2 :=
+  (rfl)
+
+/-- **The normalized defect is the plane defect in the unit-scale coordinate.** For `h ≠ 0`, the
+normalized defect of `x` at `z` is the plane vortex defect of the dilated field `dilateField h x`
+at `w = h⁻¹ z`. -/
+theorem scaledCoupledEquation_eq_equation_dilateField {h : ℝ} (hh : h ≠ 0)
+    (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h x z = equation (dilateField h x) (h⁻¹ • z) := by
+  have h₁ := coupledEquation_dilateField (h ^ 2)⁻¹ h x (h⁻¹ • z)
+  rw [mul_inv_cancel₀ (pow_ne_zero 2 hh), coupledEquation_one, smul_inv_smul₀ hh] at h₁
+  rw [h₁, scaledCoupledEquation_def]
+
+/-- **The normalized defect of a field moved to the scale `h`.** For `h ≠ 0`, the normalized
+defect of `dilateField h⁻¹ x`, the field `x` moved from the coordinate `w` to `z = h w`, is the
+plane vortex defect of `x` at `w = h⁻¹ z`. -/
+@[simp]
+theorem scaledCoupledEquation_dilateField_inv {h : ℝ} (hh : h ≠ 0)
+    (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    scaledCoupledEquation h (dilateField h⁻¹ x) z = equation x (h⁻¹ • z) := by
+  rw [scaledCoupledEquation_eq_equation_dilateField hh, dilateField_dilateField,
+    mul_inv_cancel₀ hh, dilateField_one]
+
+/-- For `h ≠ 0`, the normalized defect vanishes exactly at the solutions of the plane vortex
+equation of coupling `h⁻²`. -/
+theorem scaledCoupledEquation_eq_zero_iff {h : ℝ} (hh : h ≠ 0)
+    (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    scaledCoupledEquation h x = 0 ↔ coupledEquation (h ^ 2)⁻¹ x = 0 := by
+  rw [← coupledEquation_dilateField_eq_zero_iff (h ^ 2)⁻¹ hh x,
+    mul_inv_cancel₀ (pow_ne_zero 2 hh), coupledEquation_one]
+  simp only [funext_iff, Pi.zero_apply, scaledCoupledEquation_eq_equation_dilateField hh]
+  refine ⟨fun H w ↦ ?_, fun H z ↦ H _⟩
+  simpa [smul_smul, hh] using H (h • w)
 
 /-- The linearization of `coupledEquation c` with gauge row
 `div b + c(p δq - q δp)`. For positive `c`, that row is the gauge adjoint for
@@ -370,6 +561,26 @@ theorem hasDerivAt_coupledEquation (c : ℝ)
       ring
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 1
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 2
+
+/-- **Exact quadratic expansion of the coupled equation.** Row `i` of the coupled defect of `x + y`
+is that of `x`, plus row `i + 1` of the coupled gauge-fixed operator at `x` on `y`, plus the
+quadratic term of `y` with its curvature row multiplied by `c`. -/
+theorem coupledEquation_add (c : ℝ) {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hx : ∀ i, DifferentiableAt ℝ (fun w ↦ x w i) z)
+    (hy : ∀ i, DifferentiableAt ℝ (fun w ↦ y w i) z) (i : Fin 3) :
+    coupledEquation c (x + y) z i = coupledEquation c x z i +
+      coupledGaugeFixedOperator c x y z i.succ + ![c, 1, 1] i * quadraticTerm y z i := by
+  have h (j : Fin 3) := congrArg (· j) (equation_add_smul hx hy 1)
+  simp only [one_smul, one_pow, PiLp.add_apply] at h
+  fin_cases i
+  · rw [Fin.zero_eta, coupledEquation_apply_zero_eq_equation,
+      coupledEquation_apply_zero_eq_equation, h 0]
+    simp only [coupledGaugeFixedOperator_apply, Fin.succ_zero_eq_one, PiLp.add_apply,
+      gaugeFixedOperator_apply_one, quadraticTerm_apply_zero, Pi.add_apply, equation_apply_zero,
+      linearizedEquation_apply_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+    ring
+  · simp [h 1, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_two]
+  · simp [h 2, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_three]
 
 /-- Both real rows of the gauge-fixed operator scale quadratically, and its
 complex rows scale linearly. The input variation is the pulled-back field variation. -/
@@ -425,6 +636,14 @@ theorem dilateField_gaugeTransform (t : ℝ) (u : ℂ → Circle) (x : ℂ → E
   ext z i
   fin_cases i <;> simp [dilateField, gaugeTransform_apply, gaugeForm_comp_smul, -gaugeForm_apply,
     -Complex.real_smul] <;> ring
+
+/-- Pullback commutes with the linear gauge action on field variations. -/
+theorem dilateField_gaugeLinearAction (t : ℝ) (u : ℂ → Circle)
+    (y : ℂ → EuclideanSpace ℝ (Fin 4)) :
+    dilateField t (gaugeLinearAction u y) =
+      gaugeLinearAction (fun z ↦ u (t • z)) (dilateField t y) := by
+  ext z i
+  fin_cases i <;> simp [dilateField, gaugeLinearAction_apply]
 
 /-- Off-shell gauge covariance of the coupled equation: the curvature row is unchanged and the
 complex row is multiplied by the same circle element as the section. -/
@@ -514,5 +733,29 @@ theorem dilateField_framedGaugeGroup_smul {t : ℝ} (ht : t ≠ 0) (u : framedGa
     funext (coe_dilateGauge_apply ht u)
   rw [framedGaugeGroup_smul, framedGaugeGroup_smul, hu]
   exact dilateField_gaugeTransform t u x
+
+/-- A gauge lies in the smooth framed gauge group exactly when its pullback by a nonzero
+dilation does. -/
+theorem comp_smul_mem_framedGaugeGroup_iff {t : ℝ} (ht : t ≠ 0) {u : ℂ → Circle} :
+    (fun w ↦ u (t • w)) ∈ framedGaugeGroup ↔ u ∈ framedGaugeGroup := by
+  refine ⟨fun h ↦ ?_, fun h ↦ comp_smul_mem_framedGaugeGroup h ht⟩
+  simpa only [smul_smul, mul_inv_cancel₀ ht, one_smul] using
+    comp_smul_mem_framedGaugeGroup h (inv_ne_zero ht)
+
+/-- **Dilation preserves framed gauge orbits.** For `t ≠ 0`, the fields `x` and `y` are related
+by a smooth framed gauge transformation exactly when their pullbacks by `z ↦ t z` are. -/
+theorem exists_framedGaugeGroup_smul_dilateField_eq_iff {t : ℝ} (ht : t ≠ 0)
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} :
+    (∃ u : framedGaugeGroup, u • dilateField t y = dilateField t x) ↔
+      ∃ u : framedGaugeGroup, u • y = x := by
+  -- Pulling back a relating gauge by `t` relates the pulled-back fields; pulling back by `t⁻¹`
+  -- undoes the dilation.
+  have key {s : ℝ} (hs : s ≠ 0) {x y : ℂ → EuclideanSpace ℝ (Fin 4)}
+      (h : ∃ u : framedGaugeGroup, u • y = x) :
+      ∃ u : framedGaugeGroup, u • dilateField s y = dilateField s x := by
+    obtain ⟨u, rfl⟩ := h
+    exact ⟨dilateGauge hs u, (dilateField_framedGaugeGroup_smul hs u y).symm⟩
+  refine ⟨fun h ↦ ?_, key ht⟩
+  simpa [inv_mul_cancel₀ ht] using key (inv_ne_zero ht) h
 
 end TauCeti.Vortex

@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
+public import TauCeti.CategoryTheory.Monoidal.Mono
+
+/-!
+# Relative functors with a fixed restriction
+
+For maps `p : X ⟶ B`, `q : Y ⟶ B`, a map `i : A ⟶ X`, and a map
+`a : A ⟶ Y` over `B`, `SSet.ihomOver.fixedRestriction i a` is the fibre of relative
+restriction at `a`. A family parametrized by `Z` is a map `X ⊗ Z ⟶ Y` over `B` whose
+restriction to `A ⊗ Z` is the constant family at `a`.
+
+When `i` is a monomorphism and `q` is an inner fibration this fibre is a quasicategory.
+Its simplex, vertex and family APIs express the prescribed restriction without unfolding
+the fibre. Restriction along the identity leaves a terminal simplicial set, and fibre
+evaluation of its unique family is constant at the induced map of fibres.
+
+Relative functors with prescribed restrictions compose: if the restriction of a family of
+relative functors `X ⟶ Y` along `i` is `a`, and the restriction of a family `Y ⟶ Z` along `a`
+is `b`, then the restriction of their composite along `i` is `b`
+(`SSet.ihomOver.fixedRestriction.comp`). With the identities
+`SSet.ihomOver.fixedRestriction.id`, whose restriction along `i` is `i`, this composition is unital
+and associative, restricting the composition of `SSet.ihomOver`.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, §1.2.7.
+
+The restriction fibration uses Mathlib's `SSet.innerFibration_pullbackObjObjπ`, by Jack McKoen
+and Joël Riou, through `SSet.ihomOver.innerFibration_pre`.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonoidalClosed
+  Opposite Simplicial
+
+namespace SSet.ihomOver
+
+variable {A X Y B Z : SSet.{u}} {p : X ⟶ B} {q : Y ⟶ B}
+  (i : A ⟶ X) (a : {a : A ⟶ Y // a ≫ q = i ≫ p})
+
+/-- Relative functors whose restriction along `i` is the prescribed relative functor `a`.
+Higher simplices restrict to constant families at `a`. -/
+noncomputable def fixedRestriction : (ihomOver q p : SSet).Subcomplex :=
+  fiber (pre i) (obj₀Equiv.symm a)
+
+/-- Fixed-restriction functors are the fibre of relative restriction at `a`. -/
+lemma fixedRestriction_eq_fiber :
+    fixedRestriction i a = fiber (pre i) (obj₀Equiv.symm a) :=
+  (rfl)
+
+/-- A relative family has fixed restriction exactly when its uncurried map agrees with the
+constant family at `a` on `A ⊗ Z`. -/
+lemma range_le_fixedRestriction_iff (φ : Z ⟶ ihomOver q p) :
+    Subcomplex.range φ ≤ fixedRestriction i a ↔
+      i ▷ Z ≫ (homEquiv φ).val = fst A Z ≫ a.val := by
+  rw [fixedRestriction_eq_fiber, range_le_fiber_iff,
+    ← (homEquiv (p := q) (f := i ≫ p)).injective.eq_iff, Subtype.ext_iff, homEquiv_comp_pre_coe]
+  simp
+
+/-- A relative simplex has fixed restriction exactly when its corresponding family on
+`X ⊗ Δ[n]` restricts to the constant family at `a` on `A ⊗ Δ[n]`. -/
+@[simp low]
+lemma mem_fixedRestriction_obj_iff {n : ℕ} (σ : (ihomOver q p : SSet) _⦋n⦌) :
+    σ ∈ (fixedRestriction i a).obj (op ⦋n⦌) ↔
+      i ▷ Δ[n] ≫ (objEquiv σ).val = fst A Δ[n] ≫ a.val := by
+  have h := range_le_fixedRestriction_iff i a (yonedaEquiv.symm σ)
+  simp only [Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply, Subcomplex.ofSimplex_le_iff,
+    homEquiv_apply_coe, yonedaEquiv_symm_comp, Subfunctor.ι_app] at h
+  simpa [objEquiv_apply_coe, ihomObjEquiv_apply] using h
+
+/-- Vertices with fixed restriction are precisely relative maps extending `a`. -/
+@[simp]
+lemma mem_fixedRestriction_obj_zero_iff (v : (ihomOver q p : SSet) _⦋0⦌) :
+    v ∈ (fixedRestriction i a).obj (op ⦋0⦌) ↔
+      i ≫ (obj₀Equiv v).val = a.val := by
+  rw [fixedRestriction_eq_fiber, mem_fiber_iff,
+    ← (obj₀Equiv (p := q) (f := i ≫ p)).injective.eq_iff, Subtype.ext_iff, obj₀Equiv_pre_app_coe]
+  simp
+
+namespace fixedRestriction
+
+/-- Restriction of the universal fixed-restriction family is constant at `a`. -/
+@[reassoc (attr := simp)]
+lemma ι_comp_pre :
+    (fixedRestriction i a).ι ≫ pre i = const (ihomOver.obj₀Equiv.symm a) := by
+  rw [fixedRestriction_eq_fiber]
+  exact fiber.ι_comp _ _
+
+/-- Fixed-restriction relative functors form a quasicategory when `i` is a monomorphism and
+`q` is an inner fibration. No fibrancy of the base or source is required. -/
+instance quasicategory [Mono i] [InnerFibration q] :
+    Quasicategory (fixedRestriction i a : SSet) :=
+  fiber.quasicategory _ _
+
+/-- Maps into the fixed-restriction fibre are relative families extending the constant
+family at `a`. -/
+noncomputable def homEquiv :
+    (Z ⟶ fixedRestriction i a) ≃
+      {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val} where
+  toFun φ := ⟨(ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).val,
+    (ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).property,
+    (range_le_fixedRestriction_iff i a _).1 (by
+      rintro n _ ⟨z, rfl⟩
+      exact (φ.app n z).property)⟩
+  invFun g := Subcomplex.lift (ihomOver.homEquiv.symm ⟨g.val, g.property.1⟩)
+    ((range_le_fixedRestriction_iff i a _).2 (by
+      rw [Equiv.apply_symm_apply]
+      exact g.property.2))
+  left_inv φ := by
+    rw [← cancel_mono (fixedRestriction i a).ι]
+    simp only [Subcomplex.lift_ι]
+    exact ihomOver.homEquiv.symm_apply_apply _
+  right_inv g := Subtype.ext (by simp only [Subcomplex.lift_ι, Equiv.apply_symm_apply])
+
+/-- The family classified by a map is its underlying relative family. -/
+lemma homEquiv_apply_coe (φ : Z ⟶ fixedRestriction i a) :
+    (homEquiv i a φ).val =
+      (ihomOver.homEquiv (φ ≫ (fixedRestriction i a).ι)).val :=
+  (rfl)
+
+/-- Forgetting fixed restriction in a classified family recovers the relative family. -/
+@[reassoc (attr := simp)]
+lemma homEquiv_symm_apply_ι
+    (g : {g : X ⊗ Z ⟶ Y // g ≫ q = fst X Z ≫ p ∧ i ▷ Z ≫ g = fst A Z ≫ a.val}) :
+    (homEquiv i a).symm g ≫ (fixedRestriction i a).ι =
+      ihomOver.homEquiv.symm ⟨g.val, g.property.1⟩ :=
+  (rfl)
+
+/-- The family description is natural in the parameter. -/
+@[simp]
+lemma homEquiv_comp_coe {Z' : SSet.{u}} (h : Z' ⟶ Z) (φ : Z ⟶ fixedRestriction i a) :
+    (homEquiv i a (h ≫ φ)).val = X ◁ h ≫ (homEquiv i a φ).val := by
+  simp only [homEquiv_apply_coe, Category.assoc, ihomOver.homEquiv_comp_coe]
+
+/-- Vertices are maps over the base whose restriction is exactly `a`. -/
+noncomputable def obj₀Equiv :
+    (fixedRestriction i a : SSet) _⦋0⦌ ≃
+      {f : {f : X ⟶ Y // f ≫ q = p} // i ≫ f.val = a.val} :=
+  (ihomOver.obj₀Equiv (p := q) (f := p)).subtypeEquiv
+    (mem_fixedRestriction_obj_zero_iff i a)
+
+/-- Forgetting the restriction equation in the vertex description gives the relative map. -/
+@[simp]
+lemma obj₀Equiv_apply_val (v : (fixedRestriction i a : SSet) _⦋0⦌) :
+    dsimp% (obj₀Equiv i a v).val = ihomOver.obj₀Equiv v.val :=
+  (rfl)
+
+/-- The vertex representing an extension has the corresponding underlying relative vertex. -/
+@[simp]
+lemma obj₀Equiv_symm_apply_val
+    (f : {f : {f : X ⟶ Y // f ≫ q = p} // i ≫ f.val = a.val}) :
+    dsimp% ((obj₀Equiv i a).symm f).val = ihomOver.obj₀Equiv.symm f.val :=
+  (rfl)
+
+/-- Restricting along the identity leaves a terminal simplicial set, with unique functor `a`.
+This does not require fibrancy. -/
+noncomputable def isTerminalId (a : {a : X ⟶ Y // a ≫ q = (𝟙 X) ≫ p}) :
+    IsTerminal (fixedRestriction (𝟙 X) a : SSet) :=
+  IsTerminal.ofUniqueHom
+    (fun Z ↦ (homEquiv (𝟙 X) a).symm ⟨fst X Z ≫ a.val, by
+      constructor
+      · simp [a.property]
+      · simp⟩)
+    (fun _ φ ↦ (homEquiv (𝟙 X) a).injective (Subtype.ext (by
+      simpa using (homEquiv (𝟙 X) a φ).property.2)))
+
+/-- The unique extension along the identity is the constant family at `a`. -/
+@[reassoc (attr := simp)]
+lemma isTerminalId_from_ι (a : {a : X ⟶ Y // a ≫ q = (𝟙 X) ≫ p}) (Z : SSet.{u}) :
+    (isTerminalId a).from Z ≫ (fixedRestriction (𝟙 X) a).ι =
+      const (ihomOver.obj₀Equiv.symm ⟨a.val, by simpa using a.property⟩) := by
+  apply ihomOver.homEquiv.injective
+  apply Subtype.ext
+  rw [ihomOver.homEquiv_const_coe, ← homEquiv_apply_coe]
+  simpa using (homEquiv (𝟙 X) a ((isTerminalId a).from Z)).property.2
+
+/-- Fibre evaluation of the unique identity-restriction extension is the constant family at
+the induced map of fibres. Use this as an explicit rewrite after forgetting the restriction. -/
+@[reassoc]
+lemma isTerminalId_from_evalFiber (a : {a : X ⟶ Y // a ≫ q = (𝟙 X) ≫ p})
+    (Z : SSet.{u}) (b : B _⦋0⦌) :
+    (isTerminalId a).from Z ≫ (fixedRestriction (𝟙 X) a).ι ≫ ihomOver.evalFiber p q b =
+      const ((ihomObj₀Equiv _ _).symm
+        (fiber.map a.val (by simpa using a.property) b)) := by
+  rw [isTerminalId_from_ι_assoc, const_comp]
+  congr 1
+  apply (ihomObj₀Equiv _ _).injective
+  exact (ihomOver.ihomObj₀Equiv_evalFiber_app b
+    (ihomOver.obj₀Equiv.symm ⟨a.val, by simpa using a.property⟩)).trans
+      (by rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+
+/-! ### Composition and identities -/
+
+section Composition
+
+variable {W P : SSet.{u}} {r : Z ⟶ B} {s : W ⟶ B}
+  (b : {b : A ⟶ Z // b ≫ r = a.val ≫ q}) (c : {c : A ⟶ W // c ≫ s = b.val ≫ r})
+
+/-- Compose families with prescribed restrictions, holding their common parameter fixed. If the
+first family restricts along `i` to `a` and the second restricts along `a` to `b`, the
+composite restricts along `i` to `b`. -/
+noncomputable def compHom (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    P ⟶ fixedRestriction i ⟨b.val, b.property.trans a.property⟩ :=
+  Subcomplex.lift
+    (ihomOver.compHom (f ≫ (fixedRestriction i a).ι) (g ≫ (fixedRestriction a.val b).ι))
+    ((range_le_fixedRestriction_iff i _ _).2 (by
+      have hf := (homEquiv i a f).property.2
+      have hg := (homEquiv a.val b g).property.2
+      rw [homEquiv_apply_coe] at hf hg
+      have ha : lift (fst A P ≫ a.val) (snd A P) = a.val ▷ P := by ext <;> simp
+      simp only [ihomOver.homEquiv_compHom_coe, comp_lift_assoc, hf, whiskerRight_snd, ha, hg]))
+
+/-- Forgetting the prescribed restrictions, the composite is the composite of relative
+families. -/
+@[reassoc (attr := simp)]
+lemma compHom_ι (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    compHom i a b f g ≫ (fixedRestriction i ⟨b.val, b.property.trans a.property⟩).ι =
+      ihomOver.compHom (f ≫ (fixedRestriction i a).ι) (g ≫ (fixedRestriction a.val b).ι) :=
+  Subcomplex.lift_ι _ _
+
+/-- Composition of families with prescribed restrictions is natural in the parameter. -/
+@[simp]
+lemma comp_compHom {P' : SSet.{u}} (h : P' ⟶ P) (f : P ⟶ fixedRestriction i a)
+    (g : P ⟶ fixedRestriction a.val b) :
+    h ≫ compHom i a b f g = compHom i a b (h ≫ f) (h ≫ g) := by
+  rw [← cancel_mono (fixedRestriction i _).ι]
+  simp [ihomOver.comp_compHom]
+
+/-- The simplicial composition map for relative functors with prescribed restrictions. -/
+noncomputable def comp :
+    (fixedRestriction i a : SSet) ⊗ (fixedRestriction a.val b : SSet) ⟶
+      fixedRestriction i ⟨b.val, b.property.trans a.property⟩ :=
+  compHom i a b (fst _ _) (snd _ _)
+
+/-- After forgetting the prescribed restrictions, composition is relative composition. -/
+@[reassoc (attr := simp)]
+lemma comp_ι :
+    comp i a b ≫ (fixedRestriction i ⟨b.val, b.property.trans a.property⟩).ι =
+      ((fixedRestriction i a).ι ⊗ₘ (fixedRestriction a.val b).ι) ≫ ihomOver.comp p q r := by
+  rw [comp, compHom_ι, ← ihomOver.lift_comp, ← lift_fst_comp_snd_comp]
+
+/-- Pairing two families with prescribed restrictions and composing gives their composite. -/
+@[simp]
+lemma lift_comp (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestriction a.val b) :
+    lift f g ≫ comp i a b = compHom i a b f g := by
+  rw [comp, comp_compHom, lift_fst, lift_snd]
+
+/-- The identity relative functor, whose restriction along `i` is `i` itself. -/
+noncomputable def id (i : A ⟶ X) : 𝟙_ SSet.{u} ⟶ fixedRestriction (p := p) i ⟨i, rfl⟩ :=
+  Subcomplex.lift (ihomOver.id p) ((range_le_fixedRestriction_iff i _ _).2 (by
+    rw [ihomOver.homEquiv_apply_coe, ihomOver.id_ι, MonoidalClosed.id_eq, uncurry_curry,
+      rightUnitor_hom, whiskerRight_fst]))
+
+/-- Forgetting the prescribed restriction sends the identity to the relative identity. -/
+@[reassoc (attr := simp)]
+lemma id_ι (i : A ⟶ X) : id (p := p) i ≫ (fixedRestriction i ⟨i, rfl⟩).ι = ihomOver.id p :=
+  Subcomplex.lift_ι _ _
+
+/-- Left unit law for relative functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma id_comp :
+    (λ_ (fixedRestriction i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ :=
+  TauCeti.leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i ⟨i, rfl⟩ a)
+    (ihomOver.id_comp p q)
+
+/-- Right unit law for relative functors with prescribed restrictions. -/
+@[reassoc (attr := simp)]
+lemma comp_id :
+    (ρ_ (fixedRestriction i a : SSet)).inv ≫ _ ◁ id a.val ≫
+      comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
+  TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
+    (ihomOver.comp_id p q)
+
+/-- Associativity of composition of relative functors with prescribed restrictions. -/
+@[reassoc]
+lemma assoc :
+    (α_ (fixedRestriction i a : SSet) (fixedRestriction a.val b : SSet)
+      (fixedRestriction b.val c : SSet)).inv ≫ comp i a b ▷ _ ≫
+        comp i ⟨b.val, b.property.trans a.property⟩ c =
+      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ :=
+  TauCeti.associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _
+    (comp_ι i a b) (comp_ι a.val b c) (comp_ι i ⟨b.val, b.property.trans a.property⟩ c)
+    (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (ihomOver.assoc p q r s)
+
+end Composition
+
+end fixedRestriction
+
+end SSet.ihomOver

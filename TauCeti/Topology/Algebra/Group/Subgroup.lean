@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.Topology.Algebra.Group.Neighborhood
+public import TauCeti.Topology.Homeomorph.Pi
+import Mathlib.Algebra.Group.Submonoid.Finite
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
 
 /-!
@@ -56,6 +61,8 @@ series of a profinite group.
   using `U.subgroupOf D`, is continuous.
 * `Continuous.subgroupHom`: a homomorphism of subgroups computing a continuous ambient
   homomorphism is continuous.
+* `Subgroup.compactSpace_of_le_of_isOpen_subgroupOf`: a subgroup `S ≤ P` of a compact subgroup `P`
+  whose copy `S.subgroupOf P` is open in `P` is itself compact.
 * `Dense.denseRange_subgroupOf_codRestrict`: a dense subgroup meets an open subgroup densely.
 * `Subgroup.index_comap_of_denseRange`: the preimage of an open subgroup under a homomorphism with
   dense range has the same index.
@@ -63,9 +70,7 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
-* `Subgroup.dense_iff_topologicalClosure_eq_top`: a subgroup is dense exactly when its topological
-  closure is everything; `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own
-  topological closure.
+* `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
 * `TauCeti.instNormal_topologicalClosure_normalClosure`: the closure of a normal closure is
@@ -88,29 +93,51 @@ series of a profinite group.
   closed.
 * `ContinuousMulEquiv.map_topologicalClosure_normalClosure`: a topological group isomorphism
   carries the closed normal closure of a set onto the closed normal closure of its image.
+* `ContinuousMulEquiv.isCompact_closure_zpowers_iff`: a topological group isomorphism `e` carries
+  the powers of `x` to a relatively compact set exactly when the powers of `x` are relatively
+  compact.
 * `Subgroup.commutator_topologicalClosure_right_le`: a closed subgroup containing `⁅A, B⁆`
   contains `⁅A, B.topologicalClosure⁆`.
+* `Subgroup.topologicalClosure_commutator_topologicalClosure`: the closure of the commutator of
+  the closures of two subgroups is the closure of their commutator.
 * `DenseRange.topologicalClosure_map_commutator`: a homomorphism with dense range maps the
   commutator subgroup onto a dense subgroup of the closed commutator subgroup.
 * `Subgroup.topologicalClosure_commutator_le_of_forall_commutatorElement_mem`: a closed normal
   subgroup containing the commutators of a topological generating set contains the closure of
   the commutator subgroup.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
+* `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
+  group.
+* `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
+  subspace topology of the product group, is the product of the subgroups `H i` with their
+  subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
+  two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
+  continuity in both directions.
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
 * `Subgroup.isCompact_sup_of_le_normalizer`: the join of two compact subgroups, the first
   normalizing the second, is compact.
+* `Subgroup.isClosed_sup_of_le_normalizer`: the join of a closed subgroup and a compact subgroup
+  that normalizes it is closed; the additive version is
+  `AddSubgroup.isClosed_sup_of_le_normalizer`.
 * `Subgroup.isCompact_conj_smul`: a conjugate of a compact subgroup is compact.
 * `Subgroup.isOpen_map_conj_iff`: a conjugate of a subgroup is open exactly when the subgroup is.
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
+* `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
+  continuous surjective homomorphism is a maximal compact subgroup.
 * `Subgroup.isClosed_normalizer`: the normalizer of a closed subset is closed.
-* `TauCeti.closedZpowers`, `TauCeti.mem_closedZpowers`, `TauCeti.closedZpowers_le`, and
-  `TauCeti.topologicallyGenerates_closedZpowers`: the closed cyclic subgroup generated by an
-  element, its canonical element, minimality among closed subgroups, and topological generation
-  by that element; `MonoidHom.map_closedZpowers`: a continuous homomorphism to a Hausdorff group
-  carries a compact closed cyclic subgroup onto the closed cyclic subgroup of the image.
+* `TauCeti.closedZpowers`, `TauCeti.coe_closedZpowers`, `TauCeti.mem_closedZpowers`,
+  `TauCeti.closedZpowers_le`, and `TauCeti.topologicallyGenerates_closedZpowers`: the closed
+  cyclic subgroup generated by an element, its underlying set as the closure of the powers, its
+  canonical element, minimality among closed subgroups, and topological generation by that
+  element; `TauCeti.mul_comm_of_closedZpowers_eq_top`: a Hausdorff group in which the powers of
+  one element are dense is commutative; `MonoidHom.map_closedZpowers`: a continuous
+  homomorphism to a Hausdorff group carries a compact closed cyclic subgroup onto the closed
+  cyclic subgroup of the image;
+  `TauCeti.closedZpowers_coe_eq_of_closedZpowers_eq_top`: a topological generator of a closed
+  subgroup generates it topologically in the ambient group.
 * `TauCeti.mem_or_inv_mul_mem_of_mem_topologicalClosure_zpowers`: if a closed subgroup `H`
   contains `u ^ 2`, the closed subgroup generated by `u` lies in `H ∪ u • H`.
 * `TauCeti.topologicalClosure_iSup_range_mulSingle_eq_top`: in a product of topological groups, the
@@ -129,6 +156,23 @@ series of a profinite group.
 -/
 
 public section
+
+open Set in
+/-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
+theorem Subgroup.orbit_topologicalClosure_subset_closure {G X : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [MulAction G X]
+    [ContinuousSMul G X] (H : Subgroup G) (x : X) :
+    MulAction.orbit H.topologicalClosure x ⊆ _root_.closure (MulAction.orbit H x) := by
+  have h : MapsTo (· • x) (H : Set G) (MulAction.orbit H x) :=
+    fun g hg ↦ MulAction.mem_orbit x (⟨g, hg⟩ : H)
+  rintro y ⟨g, he⟩
+  have hg : g.val ∈ _root_.closure (H : Set G) := by
+    rw [← Subgroup.topologicalClosure_coe]
+    exact g.property
+  rw [← he]
+  dsimp only
+  rw [Subgroup.smul_def]
+  exact h.closure (continuous_id.smul continuous_const) hg
 
 namespace TauCeti
 
@@ -153,6 +197,11 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- A subgroup inherits a countable base for its topology from the ambient group. -/
+instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
+    SecondCountableTopology H :=
+  inferInstanceAs (SecondCountableTopology (H : Set G))
 
 -- Normalize the action before `subgroupOfContinuousMulEquivOfLe_apply` rewrites the scalar.
 /-- The canonical topological identification of `V.subgroupOf U` with `V` respects every action
@@ -181,6 +230,30 @@ of `D`, is continuous. -/
 theorem continuous_subgroupOf_codRestrict (D U : Subgroup G) :
     Continuous ((D.subtype.comp (U.subgroupOf D).subtype).codRestrict U fun x ↦ x.property) :=
   (continuous_subtypeVal.comp continuous_subtypeVal).codRestrict _
+
+/-- The top subgroup of a topological group is isomorphic to the group as a topological group.
+This is the topological version of `Subgroup.topEquiv`. -/
+@[to_additive /-- The top additive subgroup of a topological additive group is isomorphic to the
+group as a topological additive group. This is the topological version of
+`AddSubgroup.topEquiv`. -/]
+def topContinuousMulEquiv : (⊤ : Subgroup G) ≃ₜ* G where
+  __ := topEquiv
+  continuous_toFun := continuous_subtypeVal
+  continuous_invFun := continuous_id.subtype_mk _
+
+/-- `Subgroup.topContinuousMulEquiv` sends an element of `⊤` to itself. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.topContinuousAddEquiv` sends an element of `⊤` to
+itself. -/]
+theorem topContinuousMulEquiv_apply (g : (⊤ : Subgroup G)) :
+    topContinuousMulEquiv g = (g : G) :=
+  (rfl)
+
+/-- The inverse of `Subgroup.topContinuousMulEquiv` sends an element to itself. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.topContinuousAddEquiv` sends an
+element to itself. -/]
+theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
+    (topContinuousMulEquiv.symm g : G) = g :=
+  (rfl)
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
 homomorphism of the ambient groups. -/
@@ -211,24 +284,16 @@ theorem _root_.Dense.denseRange_subgroupOf_codRestrict {D U : Subgroup G}
 /-- **An open subgroup has the same index in a dense subgroup.** If `f : G' →* G` has dense range
 and `U` is an open subgroup of a group `G` with continuous left translations, then the preimage of
 `U` has the same index in `G'` as `U` has in `G`: the range of `f` meets every coset of `U`, since
-the cosets are open.
-
-The proof is adapted from Mathlib's `Subgroup.index_comap_of_surjective`. -/
+the cosets are open, so the coset-space map `TauCeti.QuotientGroup.mapComap` is a bijection. -/
 theorem index_comap_of_denseRange [ContinuousConstSMul G G] {G' : Type*} [Group G'] {f : G' →* G}
     (hf : DenseRange f) {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     (U.comap f).index = U.index := by
-  have key (x y : G') :
-      QuotientGroup.leftRel (U.comap f) x y ↔ QuotientGroup.leftRel U (f x) (f y) := by
-    simp only [QuotientGroup.leftRel_apply, mem_comap, map_mul, map_inv]
-  refine Nat.card_congr (Equiv.ofBijective (Quotient.map' f fun x y ↦ (key x y).1) ⟨?_, ?_⟩)
-  · refine Quotient.ind' fun x ↦ Quotient.ind' fun y h ↦ ?_
-    exact Quotient.sound' ((key x y).2 (Quotient.exact' h))
-  · -- The coset `g U` is open and nonempty, so it meets the dense range of `f`.
-    refine Quotient.ind' fun g ↦ ?_
-    obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, mem_own_leftCoset U.toSubmonoid g⟩
-    refine ⟨Quotient.mk'' x, Quotient.sound' ?_⟩
-    rw [QuotientGroup.leftRel_apply]
-    simpa [mem_leftCoset_iff] using U.inv_mem ((mem_leftCoset_iff g).1 hx)
+  refine Nat.card_congr (TauCeti.QuotientGroup.congrComapOfSurjectiveMk f U fun q ↦ ?_)
+  -- The coset `g U` is open and nonempty, so it meets the dense range of `f`.
+  induction q using QuotientGroup.induction_on with | H g =>
+  obtain ⟨x, hx⟩ := hf.exists_mem_open (hU.smul g) ⟨g, mem_own_leftCoset U.toSubmonoid g⟩
+  refine ⟨x, QuotientGroup.eq.2 ?_⟩
+  simpa [mem_leftCoset_iff] using U.inv_mem ((mem_leftCoset_iff g).1 hx)
 
 variable [IsTopologicalGroup G]
 
@@ -251,7 +316,7 @@ theorem isClosed_of_weaklyLocallyCompactSpace [T0Space G] (K : Subgroup G)
 
 omit [IsTopologicalGroup G] in
 /-- The inclusion of a subgroup into the ambient group, as a group homomorphism, is continuous.
-This is `continuous_subtype_val` stated for `H.subtype`, whose coercion to a function is
+This is `continuous_subtypeVal` stated for `H.subtype`, whose coercion to a function is
 `Subtype.val` only up to unfolding, so that constructions taking a continuous homomorphism can be
 applied to `H.subtype`. -/
 @[fun_prop]
@@ -268,13 +333,6 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
-
-/-- A subgroup is dense exactly when its topological closure is the whole group. -/
-@[to_additive /-- An additive subgroup is dense exactly when its topological closure is the whole
-group. -/]
-theorem dense_iff_topologicalClosure_eq_top {s : Subgroup G} :
-    Dense (s : Set G) ↔ s.topologicalClosure = ⊤ := by
-  rw [SetLike.ext'_iff, topologicalClosure_coe, coe_top, dense_iff_closure_eq]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]
@@ -311,6 +369,15 @@ theorem isCompact_sup_of_le_normalizer [ContinuousMul G] {H N : Subgroup G}
     IsCompact ((H ⊔ N : Subgroup G) : Set G) := by
   rw [coe_mul_of_left_le_normalizer_right _ _ hHN]
   exact hH.mul hN
+
+/-- The join of a closed subgroup and a compact subgroup that normalizes it is closed. -/
+@[to_additive /-- The join of a closed additive subgroup and a compact additive subgroup
+that normalizes it is closed. -/]
+theorem isClosed_sup_of_le_normalizer {N H : Subgroup G}
+    (hN : IsClosed (N : Set G)) (hH : IsCompact (H : Set G))
+    (hHN : H ≤ normalizer (N : Set G)) : IsClosed (↑(N ⊔ H) : Set G) := by
+  rw [coe_mul_of_right_le_normalizer_left _ _ hHN]
+  exact hN.mul_right_of_isCompact hH
 
 omit [IsTopologicalGroup G] in
 open scoped Pointwise in
@@ -430,6 +497,18 @@ theorem isClosed_map [T2Space H] {S : Subgroup G} (hS : IsCompact (S : Set G))
     (f : G →* H) (hf : Continuous f) : IsClosed (S.map f : Set H) :=
   (isCompact_map hS f hf).isClosed
 
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
+/-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a continuous surjective
+homomorphism with `f⁻¹(K)` compact, then `f⁻¹(K)` is a maximal compact subgroup of `G`. -/
+theorem maximal_isCompact_comap {f : G →* H} (hf : Continuous f)
+    (hsurj : Function.Surjective f) {K : Subgroup H}
+    (hK : Maximal (fun L : Subgroup H ↦ IsCompact (L : Set H)) K)
+    (hKc : IsCompact (K.comap f : Set G)) :
+    Maximal (fun L : Subgroup G ↦ IsCompact (L : Set G)) (K.comap f) := by
+  refine ⟨hKc, fun L hL hle ↦ map_le_iff_le_comap.1 (hK.2 (isCompact_map hL f hf) fun k hk ↦ ?_)⟩
+  obtain ⟨g, rfl⟩ := hsurj k
+  exact ⟨g, hle hk, rfl⟩
+
 /-- A continuous homomorphism to a Hausdorff group maps a subgroup's compact topological
 closure onto the topological closure of its image. -/
 theorem _root_.MonoidHom.map_topologicalClosure [T2Space H] (f : G →* H)
@@ -455,6 +534,16 @@ theorem _root_.ContinuousMulEquiv.map_topologicalClosure_normalClosure (α : G �
       rw [map_normalClosure s α.toMulEquiv.toMonoidHom α.surjective]
       congr 2
 
+omit [IsTopologicalGroup G] [IsTopologicalGroup H] in
+/-- The powers of `e x` are relatively compact exactly when the powers of `x` are, for a
+topological group isomorphism `e`. -/
+theorem _root_.ContinuousMulEquiv.isCompact_closure_zpowers_iff (e : G ≃ₜ* H) (x : G) :
+    IsCompact (_root_.closure (zpowers (e x) : Set H)) ↔
+      IsCompact (_root_.closure (zpowers x : Set G)) := by
+  have hs : (zpowers (e x) : Set H) = e.toHomeomorph '' zpowers x :=
+    congrArg SetLike.coe (MonoidHom.map_zpowers (e : G →* H) x).symm
+  rw [hs, ← e.toHomeomorph.image_closure, e.toHomeomorph.isCompact_image]
+
 open scoped commutatorElement in
 /-- A closed subgroup containing the commutators `⁅A, B⁆` contains the commutators
 `⁅A, B.topologicalClosure⁆`. -/
@@ -467,6 +556,20 @@ theorem commutator_topologicalClosure_right_le {A B N : Subgroup G} (hN : IsClos
     fun_prop
   rw [← SetLike.mem_coe, topologicalClosure_coe] at hb
   exact closure_minimal (fun y hy ↦ h a ha y hy) (hN.preimage hcont) hb
+
+/-- **Closing up the factors of a commutator does not change its closure**:
+`closure ⁅closure A, closure B⁆ = closure ⁅A, B⁆`. -/
+theorem topologicalClosure_commutator_topologicalClosure (A B : Subgroup G) :
+    ⁅A.topologicalClosure, B.topologicalClosure⁆.topologicalClosure =
+      ⁅A, B⁆.topologicalClosure := by
+  refine le_antisymm (topologicalClosure_minimal _ ?_ (isClosed_topologicalClosure _))
+    (topologicalClosure_mono (commutator_mono (le_topologicalClosure A) (le_topologicalClosure B)))
+  -- Close up one factor at a time, swapping the factors in between.
+  refine commutator_topologicalClosure_right_le (isClosed_topologicalClosure _) ?_
+  rw [commutator_comm]
+  refine commutator_topologicalClosure_right_le (isClosed_topologicalClosure _) ?_
+  rw [commutator_comm]
+  exact le_topologicalClosure _
 
 /-- **Commutators of a dense image are dense in the commutators.** If `f : M →* H` has dense
 range, the image of the commutator subgroup of `M` is dense in the closed commutator subgroup of
@@ -519,6 +622,79 @@ theorem topologicalClosure_commutator_le_of_forall_commutatorElement_mem {s : Se
     commutatorElement_eq_one_iff_commute]
   exact setLike_mul_comm (mem_top _) (mem_top _)
 
+/-- A product `Subgroup.pi Set.univ H` of subgroups of topological groups, with the subspace
+topology of the product group, is isomorphic as a topological group to the product of the
+subgroups `H i`, each with its subspace topology. -/
+@[to_additive /-- A product `AddSubgroup.pi Set.univ H` of additive subgroups of topological
+additive groups, with the subspace topology of the product group, is isomorphic as a topological
+additive group to the product of the additive subgroups `H i`, each with its subspace topology. -/]
+def piContinuousMulEquiv {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] (H : ∀ i, Subgroup (G i)) :
+    pi Set.univ H ≃ₜ* ∀ i, H i where
+  toHomeomorph := Homeomorph.Set.univPi fun i ↦ (H i : Set (G i))
+  -- both sides are computed coordinatewise by `Homeomorph.Set.coe_univPi_apply`, and
+  -- multiplication in `pi Set.univ H` and in each `H i` is computed in the ambient groups
+  map_mul' x y := funext fun i ↦ Subtype.ext <|
+    (Homeomorph.Set.coe_univPi_apply _ (x * y) i).trans <| congrArg₂ (· * ·)
+      (Homeomorph.Set.coe_univPi_apply _ x i).symm (Homeomorph.Set.coe_univPi_apply _ y i).symm
+
+/-- The `i`-th coordinate of the image of `x` under `Subgroup.piContinuousMulEquiv` is the `i`-th
+coordinate of `x`. -/
+@[to_additive (attr := simp) /-- The `i`-th coordinate of the image of `x` under
+`AddSubgroup.piContinuousAddEquiv` is the `i`-th coordinate of `x`. -/]
+theorem coe_piContinuousMulEquiv_apply {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] (H : ∀ i, Subgroup (G i)) (x : pi Set.univ H) (i : ι) :
+    (piContinuousMulEquiv H x i : G i) = (x : ∀ i, G i) i :=
+  Homeomorph.Set.coe_univPi_apply _ x i
+
+/-- The inverse of `Subgroup.piContinuousMulEquiv` assembles the coordinates into an element of
+the product subgroup. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.piContinuousAddEquiv` assembles the
+coordinates into an element of the product additive subgroup. -/]
+theorem coe_piContinuousMulEquiv_symm_apply {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    [∀ i, TopologicalSpace (G i)] (H : ∀ i, Subgroup (G i)) (x : ∀ i, H i) :
+    ((piContinuousMulEquiv H).symm x : ∀ i, G i) = fun i ↦ (x i : G i) :=
+  Homeomorph.Set.coe_univPi_symm_apply _ x
+
+/-- The product of two subgroups is isomorphic to their product as topological groups:
+`Subgroup.prodEquiv` with continuity in both directions. -/
+@[to_additive /-- The product of two additive subgroups is isomorphic to their product as
+topological additive groups: `AddSubgroup.prodEquiv` with continuity in both directions. -/]
+def prodContinuousMulEquiv {G₁ G₂ : Type*} [Group G₁] [Group G₂] [TopologicalSpace G₁]
+    [TopologicalSpace G₂] (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) : H₁.prod H₂ ≃ₜ* H₁ × H₂ where
+  toMulEquiv := prodEquiv H₁ H₂
+  continuous_toFun :=
+    ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+  continuous_invFun :=
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
+
+/-- The first component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.1`. -/
+@[to_additive (attr := simp)
+  /-- The first component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.1`. -/]
+theorem coe_prodContinuousMulEquiv_apply_fst {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).1 : G₁) = (g : G₁ × G₂).1 :=
+  (rfl)
+
+/-- The second component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.2`. -/
+@[to_additive (attr := simp)
+  /-- The second component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.2`. -/]
+theorem coe_prodContinuousMulEquiv_apply_snd {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).2 : G₂) = (g : G₁ × G₂).2 :=
+  (rfl)
+
+/-- `(Subgroup.prodContinuousMulEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/
+@[to_additive (attr := simp)
+  /-- `(AddSubgroup.prodContinuousAddEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/]
+theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (x : H₁ × H₂) :
+    ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
+  (rfl)
+
 end Subgroup
 
 namespace TauCeti
@@ -535,6 +711,11 @@ This lemma is not a simp rule, so simplification preserves the closed cyclic sub
 theorem closedZpowers_def (x : G) :
     closedZpowers x = (Subgroup.zpowers x).topologicalClosure :=
   (rfl)
+
+/-- The closed cyclic subgroup generated by `x` is the closure of the range of `n ↦ x ^ n`. -/
+theorem coe_closedZpowers (x : G) :
+    (closedZpowers x : Set G) = closure (Set.range (x ^ · : ℤ → G)) := by
+  rw [closedZpowers_def, Subgroup.topologicalClosure_coe, Subgroup.coe_zpowers]
 
 /-- The closed cyclic subgroup is closed. -/
 instance isClosed_closedZpowers (x : G) : IsClosed (closedZpowers x : Set G) := by
@@ -556,6 +737,11 @@ instance instIsMulCommutative_closedZpowers [T2Space G] (x : G) :
   rw [closedZpowers_def]
   infer_instance
 
+/-- A Hausdorff group in which the powers of one element are dense is commutative. -/
+theorem mul_comm_of_closedZpowers_eq_top [T2Space G] {x : G} (hx : closedZpowers x = ⊤)
+    (y z : G) : y * z = z * y :=
+  setLike_mul_comm (s := closedZpowers x) (hx ▸ Subgroup.mem_top y) (hx ▸ Subgroup.mem_top z)
+
 /-- An element belongs to its closed cyclic subgroup. -/
 @[simp]
 theorem mem_closedZpowers (x : G) : x ∈ closedZpowers x := by
@@ -573,6 +759,20 @@ theorem closedZpowers_le {x : G} {H : Subgroup G} (hH : IsClosed (H : Set G)) :
   · intro hx
     rw [closedZpowers_def]
     exact Subgroup.topologicalClosure_minimal _ (Subgroup.zpowers_le.mpr hx) hH
+
+/-- A topological generator of a closed subgroup `K` generates `K` topologically in the ambient
+group. -/
+theorem closedZpowers_coe_eq_of_closedZpowers_eq_top {K : Subgroup G}
+    (hK : IsClosed (K : Set G)) {x : K} (hx : closedZpowers x = ⊤) :
+    closedZpowers (x : G) = K := by
+  refine le_antisymm ((closedZpowers_le hK).2 x.property) fun k hk ↦ ?_
+  -- The closure of the powers of `x` in `K` maps into the closure of the powers of `x` in `G`.
+  have hmem : (⟨k, hk⟩ : K) ∈ closedZpowers x := hx ▸ Subgroup.mem_top _
+  rw [closedZpowers_def, ← SetLike.mem_coe, Subgroup.topologicalClosure_coe] at hmem ⊢
+  refine map_mem_closure continuous_subtypeVal hmem fun y hy ↦ ?_
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 hy
+  rw [SetLike.mem_coe, Subgroup.coe_zpow]
+  exact Subgroup.zpow_mem_zpowers _ n
 
 /-- The canonical element topologically generates its closed cyclic subgroup. -/
 theorem topologicallyGenerates_closedZpowers (x : G) :
@@ -743,5 +943,17 @@ theorem _root_.MonoidHom.isEmbedding_of_isCompact_preimage {G H : Type*} [Group 
     rintro x ⟨hxt, hxW⟩
     exact @hts ⟨x, hxW⟩ hxt
   exact ⟨isInducing_iff_nhds_one.2 hone, hinj⟩
+
+/-- A subgroup `S ≤ P` of a compact subgroup `P` whose copy `S.subgroupOf P` is open in `P` is
+itself compact. -/
+@[to_additive /-- An additive subgroup `S ≤ P` of a compact additive subgroup `P` whose copy
+`S.addSubgroupOf P` is open in `P` is itself compact. -/]
+theorem _root_.Subgroup.compactSpace_of_le_of_isOpen_subgroupOf {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {S P : Subgroup G} [CompactSpace P]
+    (hSP : S ≤ P) (hS : IsOpen ((S.subgroupOf P : Subgroup P) : Set P)) :
+    CompactSpace S := by
+  refine isCompact_iff_compactSpace.mp ?_
+  rw [← Subgroup.map_subgroupOf_eq_of_le hSP, Subgroup.coe_map]
+  exact ((S.subgroupOf P).isClosed_of_isOpen hS).isCompact.image continuous_subtypeVal
 
 end TauCeti

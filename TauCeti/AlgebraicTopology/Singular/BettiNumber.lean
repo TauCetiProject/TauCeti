@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+public import TauCeti.AlgebraicTopology.Singular.Relative
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Algebra.Category.ModuleCat.AB
 import Mathlib.Algebra.Category.ModuleCat.Products
 import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.Algebra.Category.ModuleCat.Products
 import TauCeti.AlgebraicTopology.Singular.Additivity
+import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 import TauCeti.AlgebraicTopology.Singular.Contractible
+import TauCeti.AlgebraicTopology.Singular.Empty
 
 /-!
 # Betti numbers
@@ -62,8 +66,14 @@ natural number coefficients.
 * `TauCeti.bettiNumber`: the `j`-th Betti number of a space with coefficients in `k`.
 * `TauCeti.finrank_singularHomology_uLift_eq_bettiNumber`: the Betti numbers read with
   coefficients in `ULift k`.
+* `TauCeti.finrank_singularHomology_uLift_eq_bettiNumber_uLift`: the dimension over a ring `R` in a
+  smaller universe of the homology with coefficients `ULift R` is the Betti number over `ULift R`.
+* `TauCeti.finrank_singularHomology_incl_uLift_eq_bettiNumber_uLift`: the same for the homology
+  of the pair `(X, ∅)`.
 * `ContinuousMap.HomotopyEquiv.bettiNumber_eq`: Betti numbers are homotopy invariant.
 * `TauCeti.bettiNumber_zero`: the zeroth Betti number is the number of path components.
+* `TauCeti.rank_singularHomology_zero`: the cardinal rank of the zeroth homology is the cardinal
+  number of path components, which stays meaningful when there are infinitely many.
 * `TauCeti.bettiNumber_eq_zero_of_contractibleSpace`: the positive-degree Betti numbers of a
   contractible space vanish.
 * `TauCeti.bettiNumber_of_contractibleSpace`: the Betti numbers of a contractible space are
@@ -117,16 +127,22 @@ theorem bettiNumber_def (j : ℕ) :
         (TopCat.of X)) :=
   (rfl)
 
+/-- **The zeroth homology has rank the number of path components.** Over a ring with the strong
+rank condition, `H₀(X; k)` is free on the path components of `X`, so its rank is their cardinal
+number, also when there are infinitely many. -/
+theorem rank_singularHomology_zero [StrongRankCondition k] :
+    Module.rank k (((singularHomologyFunctor (ModuleCat.{u} k) 0).obj (ModuleCat.of k k)).obj
+      (TopCat.of X)) = Cardinal.mk (ZerothHomotopy X) := by
+  rw [((TopCat.singularHomology₀Iso (TopCat.of X) (ModuleCat.of k k)).toLinearEquiv ≪≫ₗ
+    ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of k k) (ZerothHomotopy X)).rank_eq,
+    rank_finsupp_self']
+
 /-- **The zeroth Betti number counts path components.** Over a ring with the strong rank
 condition, such as a division ring or a nontrivial commutative ring, `b₀(X)` is the number of path
 components of `X`, or `0` when there are infinitely many. -/
 theorem bettiNumber_zero [StrongRankCondition k] :
     bettiNumber k X 0 = Nat.card (ZerothHomotopy X) := by
-  classical
-  let e := (TopCat.singularHomology₀Iso (TopCat.of X) (ModuleCat.of k k) ≪≫
-    ModuleCat.coprodIsoDirectSum _).toLinearEquiv
-  rw [bettiNumber_def, e.finrank_eq, ← (finsuppLEquivDirectSum k k _).finrank_eq]
-  exact finrank_eq_nat_card_basis Finsupp.basisSingleOne
+  rw [bettiNumber_def, finrank, rank_singularHomology_zero, Nat.card]
 
 variable {X} in
 /-- **The positive-degree Betti numbers of a contractible space vanish.** -/
@@ -156,6 +172,42 @@ theorem finrank_singularHomology_uLift_eq_bettiNumber (j : ℕ) :
     ULift.moduleEquiv.toModuleIso).app (TopCat.of X)).toLinearEquiv).finrank_eq
 
 end Ring
+
+/-- **Betti numbers over a universe-lifted ring.** For a ring `R` in a possibly smaller universe,
+the dimension over `R` of the singular homology of `X` with coefficient object `ULift R` is the
+Betti number of `X` over the ring `ULift R`. For `R = ℚ` this identifies the rational Betti numbers
+of a space in any universe, read with coefficients `ULift ℚ`, with `bettiNumber (ULift ℚ)`. -/
+theorem finrank_singularHomology_uLift_eq_bettiNumber_uLift.{v} (R : Type v) [Ring R]
+    (X : Type max v u) [TopologicalSpace X] (j : ℕ) :
+    finrank R (((singularHomologyFunctor (ModuleCat.{max v u} R) j).obj
+        (ModuleCat.of R (ULift.{u} R))).obj (TopCat.of X)) = bettiNumber (ULift.{u} R) X j :=
+  congrArg Cardinal.toNat (rank_eq_of_equiv_equiv (ULift.up : R → ULift.{u} R)
+    ((TopCat.of X).singularHomologyUliftAddEquiv R j) ⟨ULift.up_injective, ULift.up_surjective⟩
+    (TopCat.singularHomologyUliftAddEquiv_smul R (TopCat.of X) j))
+
+/-- **Betti numbers from the homology of the pair `(X, ∅)`.** For a ring `R` in a possibly smaller
+universe, the dimension over `R` of the relative singular homology of the pair `(X, ∅)` with
+coefficient object `ULift R` is the Betti number of `X` over the ring `ULift R`. For `R = ℚ` the
+left side is the rational Betti number of `X` read through the homology of pairs. -/
+theorem finrank_singularHomology_incl_uLift_eq_bettiNumber_uLift.{v} (R : Type v) [Ring R]
+    (X : Type max v u) [TopologicalSpace X] (j : ℕ) :
+    finrank R ((TopPair.incl.obj (TopCat.of X)).singularHomology (ModuleCat.of R (ULift.{u} R))
+      j : ModuleCat.{max v u} R) = bettiNumber (ULift.{u} R) X j :=
+  -- The relative homology of `(X, ∅)` is the absolute homology of `X`.
+  (((TopPair.singularHomologyInclIso (ModuleCat.{max v u} R) (ModuleCat.of R (ULift.{u} R))
+      j).app (TopCat.of X) ≪≫
+    eqToIso (TopPair.singularHomologyFunctor_obj _ _ j)).toLinearEquiv.finrank_eq).symm.trans
+    (finrank_singularHomology_uLift_eq_bettiNumber_uLift R X j)
+
+/-- Suppose each index selected by `p` has even shift `r j` and the corresponding space `S j` has
+vanishing odd Betti numbers. Then the sum of the selected shifted Betti numbers vanishes in odd
+degrees. Only shifts at most the degree `k` contribute. -/
+theorem finsum_bettiNumber_eq_zero_of_odd {ι : Type*} {S : ι → Type u}
+    [∀ j, TopologicalSpace (S j)] (K : Type u) [Ring K] {r : ι → ℕ} {p : ι → Prop}
+    (heven : ∀ j, p j → Even (r j)) (hodd : ∀ j, p j → ∀ m, Odd m → bettiNumber K (S j) m = 0)
+    {k : ℕ} (hk : Odd k) :
+    ∑ᶠ j ∈ {j | p j ∧ r j ≤ k}, bettiNumber K (S j) (k - r j) = 0 :=
+  finsum_mem_of_eqOn_zero fun j hj ↦ hodd j hj.1 _ (Nat.Odd.sub_even hj.2 hk (heven j hj.1))
 
 section TotallyDisconnected
 

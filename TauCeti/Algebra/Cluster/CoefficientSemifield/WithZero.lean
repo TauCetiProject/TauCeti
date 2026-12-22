@@ -140,6 +140,17 @@ def mapUnits (f : S →+* T) : CoefficientSemifieldHom Sˣ Tˣ :=
 theorem val_mapUnits (f : S →+* T) (a : Sˣ) : (f.mapUnits a : T) = f (a : S) :=
   (rfl)
 
+/-- A semiring map to the result of adjoining zero to a coefficient semifield restricts to
+a homomorphism from the source units to that coefficient semifield. -/
+def mapUnitsWithZero {P : Type*} [CoefficientSemifield P] (f : S →+* WithZero P) :
+    CoefficientSemifieldHom Sˣ P :=
+  unitsWithZeroRingEquiv.toCoefficientSemifieldHom.comp f.mapUnits
+
+@[simp]
+theorem coe_mapUnitsWithZero_apply {P : Type*} [CoefficientSemifield P]
+    (f : S →+* WithZero P) (a : Sˣ) : (f.mapUnitsWithZero a : WithZero P) = f a := by
+  simp [mapUnitsWithZero]
+
 @[simp]
 theorem mapUnits_id : (RingHom.id S).mapUnits = CoefficientSemifieldHom.id Sˣ := by
   ext

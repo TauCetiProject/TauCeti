@@ -346,7 +346,7 @@ instance : Lattice (UCB G) :=
 @[to_additive instHasSolidNormAddUCB /-- The supremum norm of `AddUCB G` is solid for its pointwise
 order, as in `G →ᵇ ℝ`. -/]
 instance : HasSolidNorm (UCB G) where
-  solid _ _ h := HasSolidNorm.solid (α := G →ᵇ ℝ) h
+  solid _ _ h := HasSolidNorm.solid (E := G →ᵇ ℝ) h
 
 namespace UCB
 
@@ -360,6 +360,14 @@ theorem coe_inf (f g : UCB G) : ((f ⊓ g : UCB G) : G →ᵇ ℝ) = (f : G →�
 
 @[to_additive (attr := simp, norm_cast)]
 theorem coe_abs (f : UCB G) : ((|f| : UCB G) : G →ᵇ ℝ) = |(f : G →ᵇ ℝ)| :=
+  rfl
+
+/-- Evaluating the constant function `1` in `UCB G` at a point gives `1`. -/
+-- `simp↓`: fire before `OneMemClass.coe_one` rewrites `↑1` to `1 : G →ᵇ ℝ`, which would introduce
+-- `BoundedContinuousFunction.instOne` and break `@[to_additive]`.
+@[to_additive (attr := simp↓) _root_.TauCeti.AddUCB.coe_one_apply
+  /-- Evaluating the constant function `1` in `AddUCB G` at a point gives `1`. -/]
+theorem coe_one_apply (x : G) : ((1 : UCB G) : G →ᵇ ℝ) x = 1 :=
   rfl
 
 /-- Two elements of `UCB G` are equal when they agree at every point. -/

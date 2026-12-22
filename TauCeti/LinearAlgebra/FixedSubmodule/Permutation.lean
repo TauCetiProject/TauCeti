@@ -10,7 +10,8 @@ public import TauCeti.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Cycle.Factors
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.Algebra.BigOperators.Quotient
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Fixed vectors of coordinate permutations
@@ -43,11 +44,11 @@ def permutationFixedEquiv (σ : Perm I) :
   toFun a := ⟨(TauCeti.invariantColouringEquiv σ a).val, by
     apply LinearMap.mem_fixedSubmodule_iff.mpr
     funext i
-    simpa only [coe_coe, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
+    simpa only [coe_toLinearMap, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
       using congrFun (TauCeti.invariantColouringEquiv σ a).property i⟩
   invFun v := (TauCeti.invariantColouringEquiv σ).symm ⟨v.val, by
     funext i
-    simpa only [coe_coe, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
+    simpa only [coe_toLinearMap, funCongrLeft_apply, LinearMap.funLeft_apply, Function.comp_apply]
       using congrFun (LinearMap.mem_fixedSubmodule_iff.mp v.property) i⟩
   left_inv a := (TauCeti.invariantColouringEquiv σ).symm_apply_apply a
   right_inv v := by
@@ -99,15 +100,10 @@ theorem sum_sameCycle_ite_out_eq [Fintype I] [DecidableEq I] (σ : Perm I)
     ∑ j with σ.SameCycle c.out j,
       (if j = (Quotient.mk (Perm.SameCycle.setoid σ) j).out then
         w (Quotient.mk _ j) else 0) = w c := by
-  rw [Finset.sum_eq_single c.out]
-  · simp only [Quotient.out_eq, ite_true]
-  · intro j hj hne
-    have hjc : Quotient.mk (Perm.SameCycle.setoid σ) j = c :=
-      (Quotient.sound (Finset.mem_filter.mp hj).2.symm).trans (Quotient.out_eq c)
-    simp only [hjc, ite_eq_right hne]
-  · intro hnot
-    exact False.elim (hnot (Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, SameCycle.refl σ _⟩))
+  rw [← finsum_mem_coe_finset]
+  refine TauCeti.finsum_mem_ite_eq_out_eq w (fun j hj ↦ ?_)
+    (Finset.mem_filter.mpr ⟨Finset.mem_univ _, SameCycle.refl σ _⟩)
+  exact (Quotient.sound (Finset.mem_filter.mp hj).2.symm).trans (Quotient.out_eq c)
 
 /-- The orbit indicator vectors form a basis of the fixed submodule. -/
 def permutationFixedBasis (σ : Perm I)
@@ -159,7 +155,7 @@ theorem permutationFixedProjection_apply (σ : Perm I)
     (r : Quotient (Perm.SameCycle.setoid σ) → I) (v : I → M) (i : I) :
     (permutationFixedProjection (R := R) σ r v).val i =
       v (r (Quotient.mk _ i)) := by
-  simp only [permutationFixedProjection, LinearMap.comp_apply, coe_coe,
+  simp only [permutationFixedProjection, LinearMap.comp_apply, coe_toLinearMap,
     permutationFixedEquiv_apply, LinearMap.funLeft_apply]
 
 /-- A section-based projection fixes every vector in the fixed submodule. -/

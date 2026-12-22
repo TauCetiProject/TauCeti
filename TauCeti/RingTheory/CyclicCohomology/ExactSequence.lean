@@ -313,8 +313,9 @@ theorem surjective_cyclicTotalHomologyPeriodicity_of_isZero {m : ℕ}
     (h : Limits.IsZero (hochschildCohomology R A M (m + 2))) :
     Function.Surjective (cyclicTotalHomologyPeriodicity R A M m) := by
   have := ModuleCat.isZero_iff_subsingleton.1 h
-  exact fun c ↦ (exact_cyclicTotalHomologyPeriodicity_homologyMap_cyclicTotalComplexToHochschild
-    R A M m c).1 (Subsingleton.elim _ 0)
+  exact (LinearMap.surjective_iff_eq_zero_of_exact
+    (exact_cyclicTotalHomologyPeriodicity_homologyMap_cyclicTotalComplexToHochschild
+      R A M m)).2 (Subsingleton.eq_zero _)
 
 end Unital
 
@@ -448,11 +449,10 @@ theorem cyclicTotalHomologyConnesB_comp_cyclicTotalHomologyPeriodicity (m : ℕ)
 theorem injective_cyclicTotalHomologyPeriodicity_of_isZero {m : ℕ}
     (h : Limits.IsZero (hochschildCohomology R A M (m + 1))) :
     Function.Injective (cyclicTotalHomologyPeriodicity R A M m) := by
-  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-  obtain ⟨b, rfl⟩ :=
-    (exact_cyclicTotalHomologyConnesB_cyclicTotalHomologyPeriodicity R A M m c).1 hc
   have := ModuleCat.isZero_iff_subsingleton.1 h
-  rw [Subsingleton.elim b 0, map_zero]
+  exact (LinearMap.injective_iff_eq_zero_of_exact
+    (exact_cyclicTotalHomologyConnesB_cyclicTotalHomologyPeriodicity R A M m)).2
+    (Subsingleton.eq_zero _)
 
 variable (R A M) in
 /-- **Exactness of `HC^(m+1) → HH^(m+1) → HC^m`.** For a unital algebra over a ring in which
@@ -504,8 +504,8 @@ theorem cyclicCohomology.exact_connesB_periodicity (m : ℕ) :
       (cyclicCohomology.periodicity R A M m) := by
   have hbij₀ := bijective_homologyMap_cyclicCochainComplexToTotal R A M m
   have hu : IsUnit ((m + 1 : R) * (m + 2 : R)) :=
-    (isUnit_natCast_add_one (K := R) m).mul
-      (isUnit_natCast_add_of_ne_zero (K := R) m two_ne_zero)
+    (isUnit_natCast_add_one ℚ (A := R) m).mul
+      (isUnit_natCast_add_of_ne_zero ℚ (A := R) m two_ne_zero)
   refine fun c ↦ ⟨fun hc ↦ ?_, ?_⟩
   · have hc' : cyclicTotalHomologyPeriodicity R A M m
         (HomologicalComplex.homologyMap (cyclicCochainComplexToTotal R A M) m c) = 0 := by

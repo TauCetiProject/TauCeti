@@ -28,10 +28,10 @@ Read through the extension dictionary, this classifies extensions of topological
 an extension `1 → M → E → G → 1` of topological groups inducing the given action of `G` on `M`,
 whose kernel is embedded (`S.inl` is an embedding) and which has a continuous normalized section.
 It has a class, that of the factor set of the section, which does not depend on the section
-(`TauCeti.GroupExtension.contCohomologyClass_factorSet_eq`); two such extensions, both with
+(`TauCeti.GroupExtension.contCohomologyClass_factorSet_eq`); two such extensions, the first with
 continuous projection, are equivalent by a continuous equivalence exactly when their classes agree
-(`TauCeti.GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_factorSet_eq`), and equal
-classes even yield a homeomorphic equivalence
+(`TauCeti.GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_factorSet_eq`), and when
+both projections are continuous, equal classes even yield a homeomorphic equivalence
 (`TauCeti.GroupExtension.exists_equiv_isHomeomorph_of_contCohomologyClass_factorSet_eq`); and the
 class vanishes exactly when the extension has a continuous homomorphic section
 (`TauCeti.GroupExtension.exists_splitting_continuous_iff_contCohomologyClass_factorSet_eq_zero`).
@@ -105,6 +105,8 @@ a profinite group computes with.
 * `TauCeti.FactorSet.contCohomologyClass_eq_iff` and
   `TauCeti.FactorSet.exists_contCohomologyClass_eq`: the class is a complete invariant modulo
   continuous coboundaries, and it takes every value.
+* `TauCeti.FactorSet.contCohomologyClass_mul`: the class of a product of continuous factor sets is
+  the sum of their classes.
 * `TauCeti.GroupExtension.contCohomologyClass_factorSet_eq`: the class of the factor set of a
   continuous normalized section does not depend on the section.
 * `GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_eq`: **`H²(G, M)` classifies
@@ -119,6 +121,9 @@ a profinite group computes with.
   `MulDistribMulActionHom.profiniteGroupExtensionContCohomologyClassEquiv_map`:
   **the classification is natural in the coefficient module**: the class of a pushforward is the
   image of the class under the coefficient map.
+* `TauCeti.FactorSet.contCohomologyClass_comap`: the class of a continuous factor set is natural in
+  the group: the class of its pullback along a continuous homomorphism is the image of its class
+  under the pullback map.
 * `TauCeti.ProfiniteGroupExtension.exists_continuous_monoidHom_of_contCohomologyClass_map_eq` and
   `TauCeti.ProfiniteGroupExtension.contCohomologyClass_map_eq_of_continuous_monoidHom`: **lifting
   a coefficient map along the class**: a continuous equivariant `f : M → N` is the restriction to
@@ -229,6 +234,16 @@ theorem contCohomologyClass_trivial (h : Continuous ⇑(trivial G M)) :
   have hz : (trivial G M).toZ2 h = 0 := Subtype.ext (funext fun _ => by simp)
   rw [contCohomologyClass_def, hz, map_zero]
 
+/-- **The class of a product of continuous factor sets is the sum of their classes**: read
+additively, the product is the sum of the two continuous `2`-cocycles. -/
+@[simp]
+theorem contCohomologyClass_mul :
+    (α * β).contCohomologyClass (FactorSet.continuous_mul hα hβ) =
+      α.contCohomologyClass hα + β.contCohomologyClass hβ := by
+  have h : (α * β).toZ2 (FactorSet.continuous_mul hα hβ) = α.toZ2 hα + β.toZ2 hβ :=
+    Subtype.ext (funext fun p => by simp [ofMul_mul])
+  rw [contCohomologyClass_def, contCohomologyClass_def, contCohomologyClass_def, h, map_add]
+
 /-- **The class of a continuous factor set vanishes exactly when it is the coboundary of a
 continuous function.** -/
 theorem contCohomologyClass_eq_zero_iff :
@@ -239,14 +254,15 @@ theorem contCohomologyClass_eq_zero_iff :
   simp
 
 /-- The class of the twisted product of `α`, read through its canonical section, is the class of
-`α`, because `TauCeti.GroupExtension.factorSet_canonicalSection` reads `α` back off that section. -/
-theorem contCohomologyClass_factorSet_canonicalSection
-    (h : Continuous ⇑(GroupExtension.factorSet α.canonicalSection α.canonicalSection_one
-      (GroupExtension.inducesAction_groupExtension α))) :
+`α`, because `TauCeti.GroupExtension.factorSet_canonicalSection` reads `α` back off that section.
+The same equation transports the continuity `hα` of `α` to the factor set of the canonical
+section, so no separate continuity proof is asked for. -/
+theorem contCohomologyClass_factorSet_canonicalSection :
     (GroupExtension.factorSet α.canonicalSection α.canonicalSection_one
-      (GroupExtension.inducesAction_groupExtension α)).contCohomologyClass h =
-        α.contCohomologyClass hα :=
-  contCohomologyClass_congr (GroupExtension.factorSet_canonicalSection α) h
+      α.inducesAction_groupExtension).contCohomologyClass
+        ((GroupExtension.factorSet_canonicalSection α).symm ▸ hα) =
+      α.contCohomologyClass hα :=
+  contCohomologyClass_congr (GroupExtension.factorSet_canonicalSection α) _
 
 /-- **Every class in `H²(G, M)` is the class of a continuous factor set.** A continuous `2`-cocycle
 need not be normalized; subtracting the coboundary of the constant `1`-cochain at its value at
@@ -327,6 +343,33 @@ theorem contCohomologyClass_map :
 
 end Map
 
+/-! ### Naturality in the group -/
+
+section Comap
+
+variable {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H] [MulDistribMulAction H M]
+  [ContinuousSMul H M] (α : FactorSet G M) (φ : H →ₜ* G)
+  (hφ : ∀ (h : H) (m : M), h • m = φ h • m) (hα : Continuous ⇑α)
+
+/-- **The class of a continuous factor set is natural in the group**: the class of the pullback
+`α.comap φ hφ` along a continuous homomorphism `φ` is the image of the class of `α` under the
+pullback map `TauCeti.ContCohomology.explicitMap2` of `φ`, with the identity of the coefficients
+read additively. -/
+@[simp]
+theorem contCohomologyClass_comap :
+    (α.comap (φ : H →* G) hφ).contCohomologyClass (α.continuous_comap φ hφ hα) =
+      explicitMap2 G (Additive M) H (Additive M) φ (AddMonoidHom.id _) continuous_id
+        (φ.id_additive_smul_of_smul_eq hφ)
+        (α.contCohomologyClass hα) := by
+  rw [contCohomologyClass_def, contCohomologyClass_def]
+  -- Applying the quotient map as a term avoids abstracting its dependent continuity proof.
+  refine Eq.trans ?_ (explicitMap2_mk _ _ _ _ _ _ _ _ _).symm
+  apply congrArg (H2pi H (Additive M))
+  ext ⟨h, k⟩
+  simp
+
+end Comap
+
 end FactorSet
 
 namespace GroupExtension
@@ -343,7 +386,7 @@ variable [ContinuousMul E] [ContinuousInv E]
 /-- **Two continuous normalized sections give continuously cohomologous factor sets**: their
 quotient is the coboundary of the difference of the sections, which is continuous. -/
 theorem isContCohomologous_factorSet (hinl : IsEmbedding ⇑S.inl) {σ σ' : S.Section}
-    (hσ : σ 1 = 1) (hσ' : σ' 1 = 1) (hact : InducesAction S) (hσc : Continuous ⇑σ)
+    (hσ : σ 1 = 1) (hσ' : σ' 1 = 1) (hact : S.InducesAction) (hσc : Continuous ⇑σ)
     (hσ'c : Continuous ⇑σ') :
     FactorSet.IsContCohomologous (factorSet σ hσ hact) (factorSet σ' hσ' hact) :=
   (FactorSet.isContCohomologous_iff _ _).2 ⟨sectionDiff σ σ', continuous_sectionDiff hinl hσc hσ'c,
@@ -351,7 +394,7 @@ theorem isContCohomologous_factorSet (hinl : IsEmbedding ⇑S.inl) {σ σ' : S.S
       simpa only [coe_factorSet] using (σ.factorSetFun_div_factorSetFun σ' hact g h).symm⟩
 
 variable [ContinuousMul G] [ContinuousSMul G M] (hinl : IsEmbedding ⇑S.inl) {σ σ' : S.Section}
-  (hσ : σ 1 = 1) (hσ' : σ' 1 = 1) (hact : InducesAction S)
+  (hσ : σ 1 = 1) (hσ' : σ' 1 = 1) (hact : S.InducesAction)
 
 /-- **The class of the factor set of a continuous normalized section does not depend on the
 section**, so it is an invariant of the extension. -/
@@ -395,7 +438,7 @@ theorem exists_splitting_continuous_iff_contCohomologyClass_factorSet_eq_zero
         map_one' := by simp [hx₁, hσ]
         map_mul' g h := by
           have h1 : σ g * S.inl (x h)⁻¹ = S.inl (g • (x h)⁻¹) * σ g := by
-            rw [inl_smul σ hact, inv_mul_cancel_right]
+            rw [σ.inl_smul hact, inv_mul_cancel_right]
           have h2 : (σ g : E) * σ h = S.inl (factorSet σ hσ hact (g, h)) * σ (g * h) := by
             rw [inl_factorSet, inv_mul_cancel_right]
           calc S.inl (x (g * h))⁻¹ * σ (g * h)
@@ -419,7 +462,45 @@ variable {E' : Type*} [Group E'] [TopologicalSpace E'] [ContinuousMul E] [Contin
   [ContinuousMul E'] [ContinuousInv E'] {S' : GroupExtension M E' G}
   (hinl : IsEmbedding ⇑S.inl) (hinl' : IsEmbedding ⇑S'.inl) {σ : S.Section} {σ' : S'.Section}
   (hσc : Continuous ⇑σ) (hσ'c : Continuous ⇑σ') (hσ : σ 1 = 1) (hσ' : σ' 1 = 1)
-  (hact : InducesAction S) (hact' : InducesAction S')
+  (hact : S.InducesAction) (hact' : S'.InducesAction)
+
+/-- **Equal classes give a continuous equivalence**, which is moreover a homeomorphism whenever
+the projection of `S'` is continuous as well: a continuous primitive of the quotient of the two
+factor sets rescales one twisted product onto the other by `TauCeti.FactorSet.rescaleEquiv`, and
+the comparison maps `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv` are continuous. Only the
+continuity of the inverse needs the projection of `S'`. -/
+private theorem exists_equiv_continuous_of_contCohomologyClass_factorSet_eq
+    (hrh : Continuous S.rightHom)
+    (h : (factorSet σ hσ hact).contCohomologyClass (continuous_factorSet hinl hσc hσ hact) =
+      (factorSet σ' hσ' hact').contCohomologyClass (continuous_factorSet hinl' hσ'c hσ' hact')) :
+    ∃ e : S.Equiv S', Continuous ⇑e ∧ (Continuous S'.rightHom → IsHomeomorph ⇑e) := by
+  obtain ⟨x, hx, hxe⟩ := (FactorSet.isContCohomologous_iff _ _).1
+    ((FactorSet.contCohomologyClass_eq_iff _ _ _ _).1 h)
+  have hx' : ∀ g h : G, factorSet σ hσ hact (g, h) * x (g * h) =
+      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) :=
+    fun g h => (FactorSet.smul_div_mul_eq_div_iff _ _).1 (hxe g h)
+  -- the composite equivalence `E → E_α → E_β → E'` and its inverse, as composites of functions
+  let φ := factorSetToGroupExtensionEquiv σ hσ hact
+  let ρ := FactorSet.rescaleEquiv _ _ x hx'
+  let φ' := factorSetToGroupExtensionEquiv σ' hσ' hact'
+  let e : S.Equiv S' := (φ.symm.trans ρ).trans φ'
+  have he_apply : ∀ y, e y = φ' (ρ (φ.symm y)) := fun y => by
+    simp only [e, GroupExtension.Equiv.trans_apply]
+  have he_symm_apply : ∀ y, e.symm y = φ (ρ.symm (φ'.symm y)) := fun y => by
+    rw [← e.symm_apply_apply (φ (ρ.symm (φ'.symm y))), he_apply,
+      GroupExtension.Equiv.symm_apply_apply, GroupExtension.Equiv.apply_symm_apply,
+      GroupExtension.Equiv.apply_symm_apply]
+  have he : Continuous ⇑e :=
+    ((continuous_factorSetToGroupExtensionEquiv hinl'.continuous hσ'c hσ' hact').comp
+      ((FactorSet.continuous_rescaleEquiv hx' hx).comp
+        (continuous_factorSetToGroupExtensionEquiv_symm hinl hrh hσc hσ hact))).congr
+      fun y => (he_apply y).symm
+  exact ⟨e, he, fun hrh' => isHomeomorph_iff_exists_inverse.2
+    ⟨he, e.symm, e.symm_apply_apply, e.apply_symm_apply,
+      ((continuous_factorSetToGroupExtensionEquiv hinl.continuous hσc hσ hact).comp
+        ((FactorSet.continuous_rescaleEquiv_symm hx' hx).comp
+          (continuous_factorSetToGroupExtensionEquiv_symm hinl' hrh' hσ'c hσ' hact'))).congr
+        fun y => (he_symm_apply y).symm⟩⟩
 
 /-- **Equal classes give a homeomorphic equivalence.** Two extensions of `G` by `M`, both inducing
 the ambient action and both with continuous projection, embedded kernel and a continuous
@@ -432,36 +513,24 @@ theorem exists_equiv_isHomeomorph_of_contCohomologyClass_factorSet_eq
     (hrh : Continuous S.rightHom) (hrh' : Continuous S'.rightHom)
     (h : (factorSet σ hσ hact).contCohomologyClass (continuous_factorSet hinl hσc hσ hact) =
       (factorSet σ' hσ' hact').contCohomologyClass (continuous_factorSet hinl' hσ'c hσ' hact')) :
-    ∃ e : S.Equiv S', IsHomeomorph ⇑e := by
-  obtain ⟨x, hx, hxe⟩ := (FactorSet.isContCohomologous_iff _ _).1
-    ((FactorSet.contCohomologyClass_eq_iff _ _ _ _).1 h)
-  have hx' : ∀ g h : G, factorSet σ hσ hact (g, h) * x (g * h) =
-      factorSet σ' hσ' hact' (g, h) * (g • x h * x g) := by
-    intro g h
-    have key := hxe g h
-    rw [div_mul_eq_mul_div, div_eq_div_iff_mul_eq_mul] at key
-    rw [← key, mul_comm]
-  refine ⟨((factorSetToGroupExtensionEquiv σ hσ hact).symm.trans
-    (FactorSet.rescaleEquiv _ _ x hx')).trans (factorSetToGroupExtensionEquiv σ' hσ' hact'),
-    isHomeomorph_iff_exists_inverse.2 ⟨?_, _, EquivLike.left_inv _, EquivLike.right_inv _, ?_⟩⟩
-  · exact (continuous_factorSetToGroupExtensionEquiv hinl'.continuous hσ'c hσ' hact').comp
-      ((FactorSet.continuous_rescaleEquiv hx' hx).comp
-        (continuous_factorSetToGroupExtensionEquiv_symm hinl hrh hσc hσ hact))
-  · exact (continuous_factorSetToGroupExtensionEquiv hinl.continuous hσc hσ hact).comp
-      ((FactorSet.continuous_rescaleEquiv_symm hx' hx).comp
-        (continuous_factorSetToGroupExtensionEquiv_symm hinl' hrh' hσ'c hσ' hact'))
+    ∃ e : S.Equiv S', IsHomeomorph ⇑e :=
+  let ⟨e, _, he⟩ := exists_equiv_continuous_of_contCohomologyClass_factorSet_eq hinl hinl' hσc
+    hσ'c hσ hσ' hact hact' hrh h
+  ⟨e, he hrh'⟩
 
 /-- **Continuous `H²` classifies extensions with continuous normalized sections.** Two extensions of
-`G` by `M`, both inducing the ambient action and both with continuous projection, embedded kernel
-and a continuous normalized section, are equivalent by a continuous equivalence exactly when the
-classes of the factor sets of those sections agree.
+`G` by `M`, both inducing the ambient action and both with embedded kernel and a continuous
+normalized section, are equivalent by a continuous equivalence exactly when the classes of the
+factor sets of those sections agree. Only the projection of `S` has to be continuous.
 
 Forwards, the transported section `e ∘ σ` is a continuous normalized section of `S'` with literally
 the same factor set as `σ`, and the class of `S'` does not depend on the section it is read from.
-Backwards, `TauCeti.GroupExtension.exists_equiv_isHomeomorph_of_contCohomologyClass_factorSet_eq`
-even produces a homeomorphic equivalence. -/
+Backwards, a continuous primitive of the quotient of the two factor sets rescales one twisted
+product onto the other, as in
+`TauCeti.GroupExtension.exists_equiv_isHomeomorph_of_contCohomologyClass_factorSet_eq`, which
+produces a homeomorphic equivalence when the projection of `S'` is continuous too. -/
 theorem exists_equiv_continuous_iff_contCohomologyClass_factorSet_eq
-    (hrh : Continuous S.rightHom) (hrh' : Continuous S'.rightHom) :
+    (hrh : Continuous S.rightHom) :
     (∃ e : S.Equiv S', Continuous ⇑e) ↔
       (factorSet σ hσ hact).contCohomologyClass (continuous_factorSet hinl hσc hσ hact) =
         (factorSet σ' hσ' hact').contCohomologyClass
@@ -481,9 +550,9 @@ theorem exists_equiv_continuous_iff_contCohomologyClass_factorSet_eq
     rw [← contCohomologyClass_factorSet_eq hinl' hτ₁ hσ' hact' hτc hσ'c]
     exact FactorSet.contCohomologyClass_congr hfac.symm _
   · intro h
-    obtain ⟨e, he⟩ := exists_equiv_isHomeomorph_of_contCohomologyClass_factorSet_eq hinl hinl'
-      hσc hσ'c hσ hσ' hact hact' hrh hrh' h
-    exact ⟨e, he.continuous⟩
+    obtain ⟨e, he, -⟩ := exists_equiv_continuous_of_contCohomologyClass_factorSet_eq hinl hinl'
+      hσc hσ'c hσ hσ' hact hact' hrh h
+    exact ⟨e, he⟩
 
 end Equiv
 
@@ -491,15 +560,23 @@ end Equiv
 
 section Profinite
 
-variable [IsTopologicalGroup E] [CompactSpace E] [TotallyDisconnectedSpace E] [CompactSpace M]
+/- A compact, totally disconnected group with continuous multiplication is a topological group,
+since a totally disconnected space is `T₁`, and so it is Hausdorff and has the continuous inversion
+that `TauCeti.GroupExtension.continuous_factorSet` asks for. So only the multiplication of the total
+groups is assumed continuous below. -/
+attribute [local instance] IsTopologicalGroup.of_compactSpace
+
+variable [ContinuousMul E] [CompactSpace E] [TotallyDisconnectedSpace E] [CompactSpace M]
   [T2Space G]
 
 /-- **The class of a profinite extension with compact kernel** in the explicit continuous
 cohomology group `H²(G, M)`: the class of the factor set of any continuous normalized section, of
 which `TauCeti.GroupExtension.exists_continuous_section` provides one. By
-`GroupExtension.contCohomologyClass_eq` the choice of section does not matter. -/
+`GroupExtension.contCohomologyClass_eq` the choice of section does not matter. The total group `E`
+is compact and totally disconnected with continuous multiplication; its inversion is then
+continuous by `IsTopologicalGroup.of_compactSpace`, so `E` is a profinite group. -/
 noncomputable def _root_.GroupExtension.contCohomologyClass (S : GroupExtension M E G)
-    (hinl : Continuous S.inl) (hrh : Continuous S.rightHom) (hact : InducesAction S) :
+    (hinl : Continuous S.inl) (hrh : Continuous S.rightHom) (hact : S.InducesAction) :
     H2 G (Additive M) :=
   (factorSet (exists_continuous_section hrh).choose
     (exists_continuous_section hrh).choose_spec.2 hact).contCohomologyClass
@@ -507,7 +584,7 @@ noncomputable def _root_.GroupExtension.contCohomologyClass (S : GroupExtension 
       (exists_continuous_section hrh).choose_spec.1 _ hact)
 
 variable (S : GroupExtension M E G) (hinl : Continuous S.inl) (hrh : Continuous S.rightHom)
-  (hact : InducesAction S)
+  (hact : S.InducesAction)
 
 /-- The class of a profinite extension is the class of the factor set of any continuous normalized
 section. -/
@@ -525,9 +602,9 @@ exactly when their classes agree. Such an equivalence is automatically a homeomo
 groups being compact and Hausdorff (`TauCeti.GroupExtension.continuousMulEquivOfEquiv`). -/
 theorem _root_.GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_eq {E' : Type*}
     [Group E']
-    [TopologicalSpace E'] [IsTopologicalGroup E'] [CompactSpace E'] [TotallyDisconnectedSpace E']
+    [TopologicalSpace E'] [ContinuousMul E'] [CompactSpace E'] [TotallyDisconnectedSpace E']
     (S' : GroupExtension M E' G) (hinl' : Continuous S'.inl) (hrh' : Continuous S'.rightHom)
-    (hact' : InducesAction S') :
+    (hact' : S'.InducesAction) :
     (∃ e : S.Equiv S', Continuous ⇑e) ↔
       S.contCohomologyClass hinl hrh hact = S'.contCohomologyClass hinl' hrh' hact' := by
   obtain ⟨σ, hσc, hσ⟩ := exists_continuous_section hrh
@@ -536,7 +613,7 @@ theorem _root_.GroupExtension.exists_equiv_continuous_iff_contCohomologyClass_eq
     S'.contCohomologyClass_eq hinl' hrh' hact' hσ'c hσ',
     ← exists_equiv_continuous_iff_contCohomologyClass_factorSet_eq
       (hinl.isClosedEmbedding S.inl_injective).isEmbedding
-      (hinl'.isClosedEmbedding S'.inl_injective).isEmbedding hσc hσ'c hσ hσ' hact hact' hrh hrh']
+      (hinl'.isClosedEmbedding S'.inl_injective).isEmbedding hσc hσ'c hσ hσ' hact hact' hrh]
 
 /-- **A profinite extension has a continuous homomorphic section exactly when its class
 vanishes.** -/
@@ -616,7 +693,7 @@ theorem contCohomologyClass_ofFactorSet :
   -- Rewriting the extension alone would ill-type its continuity and action witnesses.
   -- The abbreviation keeps the witnesses definitionally equal across the projection.
   exact (α.groupExtension.contCohomologyClass_eq _ _ _ (FactorSet.continuous_canonicalSection α)
-    α.canonicalSection_one).trans (FactorSet.contCohomologyClass_factorSet_canonicalSection α hα _)
+    α.canonicalSection_one).trans (FactorSet.contCohomologyClass_factorSet_canonicalSection α hα)
 
 /-- **Every class of `H²(G, M)` is the class of a profinite extension**, namely of the twisted
 product of a continuous factor set representing it. -/
@@ -719,18 +796,15 @@ section Lift
 /-- **The canonical homomorphism from a profinite extension to its pushforward**,
 `X.E → (X.map f hf).E`: identify `X.E` with the twisted product of the factor set of its chosen
 section, by the inverse of `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`, and apply `f`
-to the `M`-coordinate (`TauCeti.FactorSet.mapExtension`). It is continuous
+to the `M`-coordinate (`TauCeti.GroupExtension.toFactorSetMapHom`). It is continuous
 (`TauCeti.ProfiniteGroupExtension.continuous_mapHom`), covers the identity of `G`
 (`TauCeti.ProfiniteGroupExtension.rightHom_mapHom`) and restricts to `f` on the kernels
 (`TauCeti.ProfiniteGroupExtension.mapHom_inl`). -/
 noncomputable def mapHom : X.E →* (X.map f hf).E :=
-  ((GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f).comp
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm.toMulEquiv.toMonoidHom
+  GroupExtension.toFactorSetMapHom X.continuousSection X.continuousSection_one X.inducesAction f
 
--- The bodies of `map` and `mapHom` are visible only inside this module, so the two unfolding
--- lemmas that the properties of `mapHom` rewrite with are private to it.
+-- The body of `map` is visible only inside this module, so the unfolding lemma that the properties
+-- of `mapHom` rewrite with is private to it.
 
 private theorem map_toGroupExtension :
     (X.map f hf).toGroupExtension =
@@ -738,36 +812,27 @@ private theorem map_toGroupExtension :
         X.inducesAction).map f).groupExtension :=
   (rfl)
 
-private theorem mapHom_apply (x : X.E) :
-    X.mapHom f hf x = (GroupExtension.factorSet X.continuousSection X.continuousSection_one
-      X.inducesAction).mapExtension f
-        ((GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection
-          X.continuousSection_one X.inducesAction).symm x) :=
-  (rfl)
-
 theorem continuous_mapHom : Continuous (X.mapHom f hf) :=
-  (FactorSet.continuous_mapExtension _ f hf).comp
+  ((FactorSet.continuous_mapExtension _ f hf).comp
     (GroupExtension.continuous_factorSetToGroupExtensionEquiv_symm
       (X.continuous_inl.isClosedEmbedding X.toGroupExtension.inl_injective).isEmbedding
       X.continuous_rightHom X.continuous_continuousSection X.continuousSection_one
-      X.inducesAction)
+      X.inducesAction)).congr
+    (congrFun (GroupExtension.coe_toFactorSetMapHom _ _ _ f).symm)
 
 /-- The canonical homomorphism to the pushforward restricts to `f` on the kernels. -/
 @[simp]
 theorem mapHom_inl (m : M) :
     X.mapHom f hf (X.toGroupExtension.inl m) = (X.map f hf).toGroupExtension.inl (f m) := by
-  rw [mapHom_apply, GroupExtension.Equiv.map_inl, map_toGroupExtension,
-    FactorSet.groupExtension_inl, FactorSet.groupExtension_inl]
-  exact DFunLike.congr_fun (FactorSet.mapExtension_comp_inl _ f) m
+  rw [map_toGroupExtension, FactorSet.groupExtension_inl]
+  exact DFunLike.congr_fun (GroupExtension.toFactorSetMapHom_comp_inl _ _ _ f) m
 
 /-- The canonical homomorphism to the pushforward covers the identity of `G`. -/
 @[simp]
 theorem rightHom_mapHom (x : X.E) :
     (X.map f hf).toGroupExtension.rightHom (X.mapHom f hf x) = X.toGroupExtension.rightHom x := by
-  rw [mapHom_apply, map_toGroupExtension, ← GroupExtension.Equiv.rightHom_map
-    (GroupExtension.factorSetToGroupExtensionEquiv X.continuousSection X.continuousSection_one
-      X.inducesAction).symm x, FactorSet.groupExtension_rightHom, FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+  rw [map_toGroupExtension, FactorSet.groupExtension_rightHom]
+  exact DFunLike.congr_fun (GroupExtension.rightHom_comp_toFactorSetMapHom _ _ _ f) x
 
 theorem mapHom_comp_inl :
     (X.mapHom f hf).comp X.toGroupExtension.inl =

@@ -11,9 +11,12 @@ public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.Jacobson
+import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.Tower
 
 /-!
-# The fibrewise criterion for flatness of finitely presented modules
+# Fibrewise and closed-fibre criteria for flatness
 
 Let `R → B` be a ring homomorphism and `M` a finitely presented `B`-module which is flat over
 `R`. If for every prime `p` of `R` the base change of `M` to the fibre ring `B ⊗[R] κ(p)` is flat
@@ -37,10 +40,19 @@ The global statement localizes at the maximal ideals `q` of `B`. The localizatio
 is still flat over `R` (`Module.Flat.tensorProduct_of_flat`), and its fibre over the prime of `R`
 below `q` is a base change of the fibre of `M`.
 
+For a local map `R → B`, there is also a criterion that tests only the closed fibre. It
+applies to nonzero finite modules over a `B`-algebra `C` when `B` and `C` are Noetherian
+and the maximal ideal of `B` maps into the Jacobson radical of `C`.
+
 ## Main results
 
 * `Module.Free.of_flat_fiber`: the criterion over a local ring, with freeness as conclusion.
 * `Module.Flat.of_flat_fiber`: the criterion over an arbitrary ring.
+* `Module.Flat.flat_and_flat_fiber_iff_flat_base_and_flat`: under the closed-fibre
+  hypotheses above, `M` is flat over `R` with flat closed fibre if and only if `B` is flat
+  over `R` and `M` is flat over `B`.
+* `TauCeti.isLocalHom_algebraMap_of_nontrivial_tensorProduct_residueField`: a nontrivial closed
+  fibre forces the algebra map from a local ring to be local.
 
 ## References
 
@@ -52,6 +64,22 @@ below `q` is a base change of the fibre of `M`.
 public section
 
 open TensorProduct IsLocalRing
+
+/-- A local ring maps locally to any algebra with nontrivial closed fibre. -/
+theorem TauCeti.isLocalHom_algebraMap_of_nontrivial_tensorProduct_residueField {R B : Type*}
+    [CommRing R] [CommRing B] [Algebra R B] [IsLocalRing R]
+    [Nontrivial (B ⊗[R] (maximalIdeal R).ResidueField)] :
+    IsLocalHom (algebraMap R B) := by
+  refine ⟨fun x hu ↦ of_not_not fun hx ↦ ?_⟩
+  let k := (maximalIdeal R).ResidueField
+  let C := B ⊗[R] k
+  have hxzero : algebraMap R k x = 0 :=
+    RingHom.mem_ker.mp (by rwa [Ideal.ker_algebraMap_residueField, mem_maximalIdeal])
+  have hzero : algebraMap B C (algebraMap R B x) = 0 := by
+    rw [← IsScalarTower.algebraMap_apply R B C]
+    let ι : k →ₐ[R] C := Algebra.TensorProduct.includeRight
+    rw [← ι.commutes x, hxzero, map_zero]
+  exact (hu.map (algebraMap B C)).ne_zero hzero
 
 namespace Module
 
@@ -88,11 +116,8 @@ theorem Free.of_flat_fiber [IsLocalRing B] [Module.FinitePresentation B M] [Flat
   have hex := LinearMap.exact_subtype_ker_map g
   refine free_of_lTensor_residueField_injective _ g hg hex ?_
   -- `F ⊗[B] K → F ⊗[B] Bⁿ` is injective, since `M` is flat over `R`.
-  have h₁ : Function.Injective ((LinearMap.ker g).subtype.baseChange F) := by
-    rw [LinearMap.baseChange_eq_lTensor]
-    exact (LinearMap.injective_lTensor_iff_injective_lTensor_restrictScalars k _).mpr <|
-      LinearMap.lTensor_injective_of_exact_of_flat (g.restrictScalars R) hg _
-        Subtype.val_injective hex k
+  have h₁ : Function.Injective ((LinearMap.ker g).subtype.baseChange F) :=
+    g.baseChange_ker_subtype_injective_of_surjective_of_flat hg k
   -- The fibre `F ⊗[B] M` is flat over `F`, so `κ(B) ⊗[F] (F ⊗[B] K) → κ(B) ⊗[F] (F ⊗[B] Bⁿ)` is
   -- injective too.
   have h₂ := LinearMap.lTensor_injective_of_exact_of_flat (g.baseChange F)
@@ -102,7 +127,7 @@ theorem Free.of_flat_fiber [IsLocalRing B] [Module.FinitePresentation B M] [Flat
     AlgebraTensorModule.cancelBaseChange B F (ResidueField B) (ResidueField B) N
   have key := LinearMap.congr_fun (AlgebraTensorModule.lTensor_comp_cancelBaseChange B F
     (ResidueField B) (M := ResidueField B) (LinearMap.ker g).subtype)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     AlgebraTensorModule.coe_lTensor] at key
   intro x y hxy
   obtain ⟨x, rfl⟩ := (e _).surjective x
@@ -136,5 +161,31 @@ theorem Flat.of_flat_fiber [Module.FinitePresentation B M] [Flat R M]
     ((AlgebraTensorModule.cancelBaseChange B Bq F' F' M).trans
       (AlgebraTensorModule.cancelBaseChange B F F' F' M).symm)
   exact Flat.trans B Bq _
+
+/-- For a local map `R → B`, let `M` be a nonzero finite module over a Noetherian
+`B`-algebra `C`, with `B` Noetherian. If the maximal ideal of `B` maps into the
+Jacobson radical of `C` (in particular if `B → C` is local between local rings),
+then `M` is flat over `R` with flat closed fibre if and only if `B` is flat over `R`
+and `M` is flat over `B` (cf. Stacks Project, Tag 00MP). -/
+theorem Flat.flat_and_flat_fiber_iff_flat_base_and_flat {C : Type*} [CommRing C] [Algebra B C]
+    [Module C M] [IsScalarTower B C M] [Module.Finite C M] [Nontrivial M]
+    [IsLocalRing R] [IsLocalRing B] [IsLocalHom (algebraMap R B)]
+    [IsNoetherianRing B] [IsNoetherianRing C]
+    (hBC : (maximalIdeal B).map (algebraMap B C) ≤ Ring.jacobson C) :
+    (Flat R M ∧ Flat (B ⧸ (maximalIdeal R).map (algebraMap R B))
+      (M ⧸ (maximalIdeal R).map (algebraMap R B) • (⊤ : Submodule B M))) ↔
+      (Flat R B ∧ Flat B M) := by
+  constructor
+  · rintro ⟨hRM, hF⟩
+    have hJ : ((maximalIdeal R).map (algebraMap R B)).map (algebraMap B C) ≤
+        Ring.jacobson C :=
+      (Ideal.map_mono (map_maximalIdeal_le (algebraMap R B))).trans hBC
+    -- The flatness and fibre arguments from `rintro` supply the instances for the criterion.
+    have hBM : Flat B M := Flat.of_flat_quotient_map (T := C) hJ
+    have hFaithful : FaithfullyFlat B M :=
+      FaithfullyFlat.of_flat_of_map_maximalIdeal_le_jacobson hBC
+    exact ⟨@Flat.of_faithfullyFlat_of_flat R B M _ _ _ _ _ _ _ hFaithful hRM, hBM⟩
+  · rintro ⟨hRB, hBM⟩
+    exact ⟨Flat.trans R B M, Flat.quotient_smul_top _⟩
 
 end Module

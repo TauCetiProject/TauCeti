@@ -66,11 +66,8 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The absolute norm of a prime ideal is greater than one. -/
 theorem one_lt_absNorm_of_prime {P : Ideal (𝓞 K)} (hP : Prime P) :
-    1 < Ideal.absNorm P := by
-  rw [Nat.one_lt_iff_ne_zero_and_ne_one]
-  exact ⟨Ideal.absNorm_eq_zero_iff.not.mpr hP.ne_zero,
-    Ideal.absNorm_eq_one_iff.not.mpr fun htop ↦
-      hP.not_isUnit (Ideal.isUnit_iff.mpr htop)⟩
+    1 < Ideal.absNorm P :=
+  Ideal.one_lt_absNorm hP.ne_zero (Ideal.isPrime_of_prime hP).ne_top
 
 namespace IdealArithmeticFunction
 
@@ -226,6 +223,15 @@ function. -/
 theorem vonMangoldtTransform_one :
     (1 : IdealArithmeticFunction K).vonMangoldtTransform = vonMangoldt := by
   rw [vonMangoldtTransform, one_mul]
+
+/-- The von Mangoldt transform commutes with coefficientwise conjugation. -/
+@[simp]
+theorem vonMangoldtTransform_star (f : IdealArithmeticFunction K) :
+    (star f).vonMangoldtTransform = star f.vonMangoldtTransform := by
+  funext I
+  have hreal : star (vonMangoldt I) = vonMangoldt I :=
+    Complex.conj_eq_iff_im.mpr vonMangoldt_im
+  simp only [vonMangoldtTransform_apply, Pi.star_apply, star_mul', hreal]
 
 end IdealArithmeticFunction
 

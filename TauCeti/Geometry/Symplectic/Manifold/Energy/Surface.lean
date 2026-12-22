@@ -9,9 +9,13 @@ public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+public import TauCeti.Geometry.Manifold.TwoForm.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.Energy
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # The energy of a map from a surface
@@ -50,13 +54,16 @@ surface oriented so that the frames `(e, j e)` are positive, the **energy** of `
 * **Changes of domain.** The energy form is natural under pseudoholomorphic maps of surfaces
   (`TauCeti.SmoothTwoForm.energyForm_comp_apply`). Hence the energy is invariant under
   pseudoholomorphic diffeomorphisms (`TauCeti.SmoothTwoForm.energy_comp_diffeomorph`), and
-  precomposing a smooth pseudoholomorphic map with a proper pseudoholomorphic map multiplies its
-  energy by the degree (`TauCeti.SmoothTwoForm.energy_comp_eq_degree_mul`).
+  precomposing a smooth map, pseudoholomorphic or not, with a proper pseudoholomorphic map
+  multiplies its energy by the degree (`TauCeti.SmoothTwoForm.energy_comp_eq_degree_mul`).
 
-The energy form of a `C¹` map is continuous (`TauCeti.SmoothTwoForm.isSmoothForm_energyForm`), so
-it is integrable on a compact surface; the integral statements about compact surfaces rest on
-this. The comparison of `∫_C u^* form` with the pairing of `[form]` with the homology class of `u`
-is a de Rham comparison not made here.
+The energy form of a `Cⁿ` map is `Cᵐ` for `m + 1 ≤ n`
+(`TauCeti.SmoothTwoForm.isSmoothForm_energyForm`), because each value `form(du P, J du Q)` on two
+`Cᵐ` tangent fields is `Cᵐ` (`TauCeti.SmoothTwoForm.contMDiffAt_eval₂_mfderiv`). In particular it
+is continuous for a `C¹` map, so it is integrable on a compact surface; the integral statements
+about compact surfaces rest on this. For a smooth map it is smooth, which is what the degree
+formula needs. The comparison of `∫_C u^* form` with the pairing of `[form]` with the homology
+class of `u` is a de Rham comparison not made here.
 
 ## References
 
@@ -109,7 +116,7 @@ theorem energyForm_apply (c : C) (v w : TangentSpace I' c) :
           (J (u c) (mfderiv I' I u c w)) -
         SmoothBundleForm.eval₂ form (u c) (mfderiv I' I u c (j c w))
           (J (u c) (mfderiv I' I u c v))) := by
-  simp only [energyForm, ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [energyForm, _root_.smul_apply, _root_.sub_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, smul_eq_mul]
   congr 1
   have key (a b : TangentSpace I (u c)) :
@@ -173,22 +180,14 @@ theorem energyForm_eq_mpullback_of_isPseudoholomorphicAt {c : C}
   have : FiniteDimensional ℝ (TangentSpace I' c) := Module.finite_of_finrank_eq_succ hc
   obtain ⟨e, he⟩ := (finrank_pos_iff_exists_ne_zero (R := ℝ) (M := TangentSpace I' c)).1
     (by omega)
-  -- The frame `(e, j e)` of the tangent plane at `c`.
-  set b₀ := j.complexFrame he hc
-  have hb₀ : ⇑b₀ = ![e, j c e] := j.coe_complexFrame he hc
-  rw [← sub_eq_zero]
-  set η := form.energyForm J j u c - mpullback I' I u form.val c
-  have hη : η b₀ = 0 := by
-    have halt := LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form (u c))
-      (J (u c) (mfderiv I' I u c e)) (mfderiv I' I u c e)
-    rw [hb₀, ContinuousAlternatingMap.sub_apply, energyForm_apply_frame, mpullback_apply_pair,
-      hu.mfderiv_apply_commute, J.apply_apply, ← SmoothBundleForm.eval₂_apply]
-    simp only [← SmoothForm.bilinFormAt_apply, map_neg] at halt ⊢
-    linarith
-  -- A top form on the plane is its value on the frame `b₀` times `det_{b₀}`.
-  apply ContinuousAlternatingMap.toAlternatingMap_injective
-  rw [η.toAlternatingMap.eq_smul_basis_det b₀]
-  simp [hη]
+  -- Both top forms on the plane are determined by their values on the frame `(e, j e)`.
+  refine j.eq_of_apply_frame_eq he hc ?_
+  have halt := LinearMap.IsAlt.neg (SmoothForm.isAlt_bilinFormAt form (u c))
+    (J (u c) (mfderiv I' I u c e)) (mfderiv I' I u c e)
+  rw [energyForm_apply_frame, mpullback_apply_pair, hu.mfderiv_apply_commute, J.apply_apply,
+    ← SmoothBundleForm.eval₂_apply]
+  simp only [← SmoothForm.bilinFormAt_apply, map_neg] at halt ⊢
+  linarith
 
 /-- Under tameness, the energy form is nonnegative on every frame `(e, j e)`. -/
 theorem Tames.energyForm_apply_frame_nonneg (htame : form.Tames J) (c : C)
@@ -235,73 +234,56 @@ theorem Compatible.energyForm_apply_frame_eq_mpullback_apply_frame_iff
     ← SmoothBundleForm.eval₂_apply, ← h]
   constructor <;> intro h' <;> linarith
 
-/-- **Continuity of the energy form.** The energy form of a `C¹` map is continuous. -/
-theorem isSmoothForm_energyForm [FiniteDimensional ℝ E'] (hu : ContMDiff I' I 1 u) :
-    IsSmoothForm I' 0 (form.energyForm J j u) := by
+/-- Along a `Cⁿ` map `u`, the function `y ↦ form(du (P y), J du (Q y))` of two tangent fields `P`
+and `Q` that are `Cᵐ` at `x` is `Cᵐ` at `x`, whenever `m + 1 ≤ n`. -/
+theorem contMDiffAt_eval₂_mfderiv {m n : WithTop ℕ∞} [ENat.LEInfty m] (hu : ContMDiff I' I n u)
+    (hmn : m + 1 ≤ n) {x : C} {P Q : ∀ y, TangentSpace I' y}
+    (hP : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, P y⟩ : TangentBundle I' C)) x)
+    (hQ : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, Q y⟩ : TangentBundle I' C)) x) :
+    ContMDiffAt I' 𝓘(ℝ) m (fun y ↦ SmoothBundleForm.eval₂ form (u y) (mfderiv I' I u y (P y))
+      (J (u y) (mfderiv I' I u y (Q y)))) x := by
+  -- The images of the tangent fields under `du`, and the image of the second under `J`.
+  have hdu {W : ∀ y, TangentSpace I' y}
+      (hW : ContMDiffAt I' I'.tangent m (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
+      ContMDiffAt I' I.tangent m
+        (fun y ↦ (⟨u y, mfderiv I' I u y (W y)⟩ : TangentBundle I X)) x :=
+    (hu.contMDiff_tangentMap hmn).contMDiffAt.comp x hW
+  have hJdu : ContMDiffAt I' I.tangent m
+      (fun y ↦ (⟨u y, J (u y) (mfderiv I' I u y (Q y))⟩ : TangentBundle I X)) x :=
+    (((J.toEndomorphism.contMDiff (u x)).of_le ENat.LEInfty.out).comp x
+      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp x (hdu hQ))).clm_bundle_apply (hdu hQ)
+  exact (Bundle.Trivial.contMDiffAt_mk_iff.1
+    (SmoothBundleForm.contMDiffAt_eval₂ form (hdu hP) hJdu)).2
+
+/-- **Regularity of the energy form.** The energy form of a `Cⁿ` map is `Cᵐ` whenever
+`m + 1 ≤ n`; in particular it is continuous for a `C¹` map and smooth for a smooth map. -/
+theorem isSmoothForm_energyForm [FiniteDimensional ℝ E'] {m n : WithTop ℕ∞} [ENat.LEInfty m]
+    (hu : ContMDiff I' I n u) (hmn : m + 1 ≤ n) :
+    IsSmoothForm I' m (form.energyForm J j u) := by
   rw [isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply]
   intro x v
   -- The frame fields `y ↦ e.symmL y a` of the tangent trivialization `e` at `x`, and their
   -- images under `j`.
-  have hV (a : E') : ContMDiffAt I' I'.tangent 0
+  have hV (a : E') : ContMDiffAt I' I'.tangent m
       (fun y ↦ (⟨y, (trivializationAt E' (TangentSpace I') x).symmL ℝ y a⟩ :
         TangentBundle I' C)) x :=
-    ((trivializationAt E' (TangentSpace I') x).contMDiffAt_symmL (n := 0)
-      (mem_baseSet_trivializationAt E' (TangentSpace I') x)).clm_bundle_apply
-      (by rw [Bundle.contMDiffAt_section_iff]; exact contMDiffAt_const)
-  have hjV (a : E') : ContMDiffAt I' I'.tangent 0
+    ((trivializationAt E' (TangentSpace I') x).contMDiffOn_section_symmL subset_rfl
+      contMDiffOn_const).contMDiffAt
+      ((trivializationAt E' (TangentSpace I') x).open_baseSet.mem_nhds
+        (mem_baseSet_trivializationAt E' (TangentSpace I') x))
+  have hjV (a : E') : ContMDiffAt I' I'.tangent m
       (fun y ↦ (⟨y, j y ((trivializationAt E' (TangentSpace I') x).symmL ℝ y a)⟩ :
         TangentBundle I' C)) x :=
-    ((j.toEndomorphism.contMDiff x).of_le (by simp)).clm_bundle_apply (hV a)
-  -- The images of tangent fields under `du`, and the images of those under `J`.
-  have hdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent 0
-        (fun y ↦ (⟨u y, mfderiv I' I u y (W y)⟩ : TangentBundle I X)) x :=
-    (contMDiff_zero_iff.2 (hu.continuous_tangentMap le_rfl)).contMDiffAt.comp x hW
-  have hJdu {W : ∀ y, TangentSpace I' y}
-      (hW : ContMDiffAt I' I'.tangent 0 (fun y ↦ (⟨y, W y⟩ : TangentBundle I' C)) x) :
-      ContMDiffAt I' I.tangent 0
-        (fun y ↦ (⟨u y, J (u y) (mfderiv I' I u y (W y))⟩ : TangentBundle I X)) x :=
-    (((J.toEndomorphism.contMDiff (u x)).of_le (by simp)).comp x
-      ((contMDiff_proj (TangentSpace I)).contMDiffAt.comp x (hdu hW))).clm_bundle_apply (hdu hW)
+    ((j.toEndomorphism.contMDiff x).of_le ENat.LEInfty.out).clm_bundle_apply (hV a)
   have hfr (y : C) : ⇑((trivializationAt E' (TangentSpace I') x).symmL ℝ y) ∘ v =
       ![(trivializationAt E' (TangentSpace I') x).symmL ℝ y (v 0),
         (trivializationAt E' (TangentSpace I') x).symmL ℝ y (v 1)] := by
     ext i
     fin_cases i <;> rfl
-  -- The scalar values of `form` along `u` on two such fields.
-  have heval {P Q : ∀ y, TangentSpace I (u y)}
-      (hP : ContMDiffAt I' I.tangent 0 (fun y ↦ (⟨u y, P y⟩ : TangentBundle I X)) x)
-      (hQ : ContMDiffAt I' I.tangent 0 (fun y ↦ (⟨u y, Q y⟩ : TangentBundle I X)) x) :
-      ContMDiffAt I' 𝓘(ℝ) 0 (fun y ↦ SmoothBundleForm.eval₂ form (u y) (P y) (Q y)) x :=
-    (contMDiff_zero_iff.2
-      (continuous_snd.comp (Trivial.homeomorphProd X ℝ).continuous)).contMDiffAt.comp x
-        (SmoothBundleForm.contMDiffAt_eval₂ form hP hQ)
   simp only [hfr, energyForm_apply]
-  refine (((heval (hdu (hjV (v 0))) (hJdu (hV (v 1)))).sub
-    (heval (hdu (hjV (v 1))) (hJdu (hV (v 0))))).const_smul
-      (2⁻¹ : ℝ)).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
-  simp only [Pi.smul_apply, smul_eq_mul]
-
-/-- The pullback `u^* form` along a `C¹` map is continuous. -/
-private theorem isSmoothForm_mpullback (hu : ContMDiff I' I 1 u) :
-    IsSmoothForm I' 0 (mpullback I' I u form.val) :=
-  ((SmoothForm.isSmoothForm form).of_le (by simp)).mpullback (by simpa using hu)
-
-/-- The difference of the energy form and `u^* form`, evaluated pointwise. -/
-private theorem energyForm_add_neg_mpullback_apply (c : C) (v : Fin 2 → TangentSpace I' c) :
-    (form.energyForm J j u + -mpullback I' I u form.val) c v =
-      form.energyForm J j u c v - mpullback I' I u form.val c v := by
-  rw [Pi.add_apply, Pi.neg_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.neg_apply, ← sub_eq_add_neg]
-
-/-- For a compatible pair, the difference of the energy form and `u^* form` is nonnegative on every
-frame `(e, j e)`. -/
-private theorem Compatible.energyForm_add_neg_mpullback_apply_frame_nonneg
-    (hcompat : form.Compatible J) (c : C) (e : TangentSpace I' c) :
-    0 ≤ (form.energyForm J j u + -mpullback I' I u form.val) c ![e, j c e] := by
-  rw [energyForm_add_neg_mpullback_apply, sub_nonneg]
-  exact hcompat.mpullback_apply_frame_le_energyForm_apply_frame c e
+  exact ((contDiff_const (c := (2⁻¹ : ℝ))).mul contDiff_id).comp_contMDiffAt
+    ((contMDiffAt_eval₂_mfderiv hu hmn (hjV (v 0)) (hV (v 1))).sub
+      (contMDiffAt_eval₂_mfderiv hu hmn (hjV (v 1)) (hV (v 0))))
 
 /-! ### The energy of a map from an oriented surface -/
 
@@ -342,16 +324,6 @@ section Compact
 
 variable [CompactSpace C]
 
-/-- The energy minus the symplectic area of a `C¹` map is the integral of the difference of the
-two forms. -/
-private theorem energy_sub_integralTopForm_mpullback (hu : ContMDiff I' I 1 u) :
-    form.energy J j o u - integralTopForm o (mpullback I' I u form.val) =
-      integralTopForm o (form.energyForm J j u + -mpullback I' I u form.val) := by
-  rw [energy, integralTopForm_add_of_compactSpace o (isSmoothForm_energyForm hu)
-      (isSmoothForm_mpullback hu).neg,
-    ← neg_one_smul ℝ (mpullback I' I u form.val), integralTopForm_smul]
-  ring
-
 /-- **The Wirtinger inequality for maps from a closed surface.** For a compatible pair, the
 symplectic area `∫_C u^* form` of a `C¹` map from a compact surface, oriented so that the frames
 `(e, j e)` are positive, is at most its energy. -/
@@ -359,10 +331,9 @@ theorem Compatible.integralTopForm_mpullback_le_energy (hcompat : form.Compatibl
     (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I' c)), b 1 = j c (b 0) →
       b.orientation = o.orientationAt c)
     (hu : ContMDiff I' I 1 u) :
-    integralTopForm o (mpullback I' I u form.val) ≤ form.energy J j o u := by
-  rw [← sub_nonneg, energy_sub_integralTopForm_mpullback hu]
-  exact integralTopForm_nonneg o fun c b hb ↦ j.apply_basis_nonneg_of_forall_nonneg (ho c)
-    (hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg c) b hb
+    integralTopForm o (mpullback I' I u form.val) ≤ form.energy J j o u :=
+  j.integralTopForm_le_of_forall_le_of_compactSpace ho (isSmoothForm_mpullback hu)
+    (isSmoothForm_energyForm hu le_rfl) hcompat.mpullback_apply_frame_le_energyForm_apply_frame
 
 /-- **The equality case of the Wirtinger inequality.** For a compatible pair, a `C¹` map from a
 compact surface, oriented so that the frames `(e, j e)` are positive, has energy equal to its
@@ -375,19 +346,11 @@ theorem Compatible.energy_eq_integralTopForm_mpullback_iff (hcompat : form.Compa
       ∀ c, IsPseudoholomorphicAt j J u c := by
   refine ⟨fun h c ↦ isPseudoholomorphicAt_iff_mfderiv.2
     ⟨(hu c).mdifferentiableAt one_ne_zero, fun e ↦ ?_⟩, energy_eq_integralTopForm_mpullback⟩
-  by_contra hne
-  -- Away from the Cauchy–Riemann equation the energy form exceeds `u^* form` on some frame, so
-  -- the energy exceeds the area.
-  have hpos : 0 < (form.energyForm J j u + -mpullback I' I u form.val) c ![e, j c e] := by
-    refine (hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg c e).lt_of_ne fun h0 ↦
-      hne ((hcompat.energyForm_apply_frame_eq_mpullback_apply_frame_iff c e).1 ?_)
-    rw [energyForm_add_neg_mpullback_apply] at h0
-    linarith
-  have := j.integralTopForm_pos_of_forall_nonneg ho
-    ((isSmoothForm_energyForm hu).add (isSmoothForm_mpullback hu).neg)
-    (isClosed_tsupport _).isCompact hcompat.energyForm_add_neg_mpullback_apply_frame_nonneg hpos
-  rw [← energy_sub_integralTopForm_mpullback hu, h, sub_self] at this
-  exact this.false
+  -- Equal integrals force the energy form and `u^* form` to agree on every frame.
+  rw [energy_def, eq_comm, j.integralTopForm_eq_iff_of_forall_le_of_compactSpace ho
+    (isSmoothForm_mpullback hu) (isSmoothForm_energyForm hu le_rfl)
+    hcompat.mpullback_apply_frame_le_energyForm_apply_frame] at h
+  exact (hcompat.energyForm_apply_frame_eq_mpullback_apply_frame_iff c e).1 (h c e).symm
 
 /-- **Zero energy.** Under tameness, a `C¹` map from a compact surface, oriented so that the frames
 `(e, j e)` are positive, has zero energy exactly when its differential vanishes everywhere. -/
@@ -399,7 +362,7 @@ theorem Tames.energy_eq_zero_iff (htame : form.Tames J)
   refine ⟨fun h c ↦ ?_, fun h ↦ ?_⟩
   · by_contra hne
     obtain ⟨e, he⟩ := DFunLike.ne_iff.1 hne
-    have := j.integralTopForm_pos_of_forall_nonneg ho (isSmoothForm_energyForm hu)
+    have := j.integralTopForm_pos_of_forall_nonneg ho (isSmoothForm_energyForm hu le_rfl)
       (isClosed_tsupport _).isCompact (htame.energyForm_apply_frame_nonneg (u := u))
       (htame.energyForm_apply_frame_pos he)
     rw [← energy_def, h] at this
@@ -467,9 +430,10 @@ theorem energy_comp_diffeomorph
   rw [energy, show form.energyForm J j' (u ∘ Φ) =
       mpullback I'' I' Φ (form.energyForm J j u) from
     funext fun c' ↦ energyForm_comp_apply_of_mfderiv_comp (hΦ c')
-      (Φ.mfderiv_comp_diffeomorph hn u c')]
+      ((Φ.isLocalDiffeomorph c').mfderiv_comp hn u)]
   exact Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
-    (fun c' ↦ (hΦ c').isOrientationPreservingAt (ho' c') (ho (Φ c')) (Φ.mfderiv_ne_zero hn))
+    (fun c' ↦ (hΦ c').isOrientationPreservingAt (ho' c') (ho (Φ c'))
+      ((Φ.mfderiv_ne_zero_iff hn).2 inferInstance))
     (by simp)
 
 end Reparametrization
@@ -480,21 +444,20 @@ variable {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E' H''
   [TopologicalSpace C'] [ChartedSpace H'' C'] [IsManifold I'' ∞ C']
   {j' : SmoothAlmostComplexStructure I'' C'} {o' : Manifold.Orientation I'' C' (Fin 2)}
 
-/-- **Degree scaling of energy.** Let `u` be a smooth pseudoholomorphic map from a compact
-connected boundaryless surface `C`, and `φ : C' → C` a proper smooth pseudoholomorphic map from a
-boundaryless surface. Then the energy of `u ∘ φ` is the degree of `φ` times the energy of
-`u`. -/
+/-- **Degree scaling of energy.** Let `u` be a smooth map from a compact connected boundaryless
+surface `C`, and `φ : C' → C` a proper smooth pseudoholomorphic map from a boundaryless surface.
+Then the energy of `u ∘ φ` is the degree of `φ` times the energy of `u`. The map `u` need not be
+pseudoholomorphic. -/
 theorem energy_comp_eq_degree_mul [BoundarylessManifold I'' C'] [T2Space C']
     [BoundarylessManifold I' C] [T2Space C] [CompactSpace C] [ConnectedSpace C] {φ : C' → C}
     (hφ : ContMDiff I'' I' ∞ φ) (hφp : IsProperMap φ)
-    (hφhol : ∀ c', IsPseudoholomorphicAt j' j φ c')
-    (hu : ContMDiff I' I ∞ u) (hhol : ∀ c, IsPseudoholomorphicAt j J u c) :
+    (hφhol : ∀ c', IsPseudoholomorphicAt j' j φ c') (hu : ContMDiff I' I ∞ u) :
     form.energy J j' o' (u ∘ φ) = degree o' o φ * form.energy J j o u := by
-  rw [energy_eq_integralTopForm_mpullback fun c' ↦ (hhol (φ c')).comp (hφhol c'),
-    energy_eq_integralTopForm_mpullback hhol,
-    mpullback_comp (hφ.mdifferentiable (by simp)) (hu.mdifferentiable (by simp))]
+  rw [energy, energy, show form.energyForm J j' (u ∘ φ) =
+      mpullback I'' I' φ (form.energyForm J j u) from
+    funext fun c' ↦ energyForm_comp_apply (hφhol c') (hu.mdifferentiableAt (by simp))]
   exact integralTopForm_mpullback_eq_degree_mul o' o hφ hφp
-    ((SmoothForm.isSmoothForm form).mpullback (by simpa using hu)) (isClosed_tsupport _).isCompact
+    (isSmoothForm_energyForm hu (by simp)) (isClosed_tsupport _).isCompact
 
 end DegreeScaling
 

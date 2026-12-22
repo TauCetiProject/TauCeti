@@ -12,12 +12,14 @@ import TauCeti.Analysis.Complex.RiemannSurface.Differential.RiemannHurwitz
 /-!
 # Existence of a canonical divisor
 
-Let `X` be a compact connected Riemann surface with `H¹(X, 𝒪)` finite-dimensional. Riemann–Roch
+Let `X` be a compact connected Hausdorff Riemann surface. Riemann–Roch
 gives a finite holomorphic map `f : X → ℙ¹`
 (`TauCeti.RiemannSurface.exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one`; Forster's
 construction of a finite meromorphic map). Pulling back the meromorphic `1`-form `dz` of the
 sphere along `f`, that is, pulling back its divisor `-2[∞]` and adding the ramification divisor
 `R_f`, produces a canonical divisor of `X` (`TauCeti.RiemannSurface.exists_isCanonicalDivisor`).
+So `X` has a `1`-form which is meromorphic and of finite order everywhere
+(`TauCeti.RiemannSurface.exists_oneForm_meromorphicAt_order_ne_top`).
 
 Identifying `deg K = 2g - 2` for the analytic genus needs Serre duality and is not done here.
 
@@ -39,15 +41,21 @@ open TauCeti.AlgebraicGeometry
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [CompactSpace X] [T2Space X] [ConnectedSpace X]
-  [FiniteDimensional ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) 1).obj
-    (holomorphicStructureSheafModules 𝓘(ℂ) X).obj)]
 
-/-- **Existence of a canonical divisor.** A compact connected Riemann surface with
-finite-dimensional `H¹(X, 𝒪)` has a canonical divisor. -/
+/-- **Existence of a canonical divisor.** A compact connected Riemann surface
+has a canonical divisor. -/
 theorem exists_isCanonicalDivisor : ∃ K : WeilDivisor X, IsCanonicalDivisor K := by
   obtain ⟨F, -⟩ := exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one (X := X)
   obtain ⟨K, hK, -⟩ :=
     F.exists_isCanonicalDivisor_degree_eq_neg_two_mul_degree_add_ramificationDegree
   exact ⟨K, hK⟩
+
+/-- **Existence of a meromorphic `1`-form.** A compact connected Riemann surface has a `1`-form
+which is meromorphic and of finite order everywhere, one whose divisor is canonical. -/
+theorem exists_oneForm_meromorphicAt_order_ne_top :
+    ∃ ω : OneForm X, (∀ x, ω.MeromorphicAt x) ∧ ∀ x, ω.order x ≠ ⊤ := by
+  obtain ⟨K, hK⟩ := exists_isCanonicalDivisor (X := X)
+  obtain ⟨ω, hω, hω₀, -⟩ := hK.exists_divisor_eq
+  exact ⟨ω, hω, hω₀⟩
 
 end TauCeti.RiemannSurface

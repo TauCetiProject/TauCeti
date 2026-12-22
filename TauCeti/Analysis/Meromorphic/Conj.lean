@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Star
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Meromorphic.NormalForm
+public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Meromorphic.NormalForm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -19,13 +21,16 @@ import TauCeti.Topology.ContinuousOn.PuncturedNhds
 For `f : ℂ → ℂ`, the reflected function `conj ∘ f ∘ conj` is again holomorphic, meromorphic, and
 has the same order, at the reflected point. Mathlib records the differentiable case as
 `DifferentiableAt.conj_conj`; this file supplies the analytic and meromorphic versions together
-with the invariance of `meromorphicOrderAt` and `MeromorphicOn.divisor`.
+with the invariance of `meromorphicOrderAt` and `MeromorphicOn.divisor`. Complex conjugation
+itself is nowhere meromorphic.
 
 These are the statements needed to transport the analytic properties of a completed L-function and
 its continued L-function to its dual, whose completed function is the reflection of the original
 one.
 
 ## Main results
+
+* `TauCeti.not_meromorphicAt_conj`: complex conjugation is nowhere meromorphic.
 
 * `AnalyticAt.conj_conj`, `TauCeti.analyticAt_conj_conj_iff`: reflection preserves analyticity.
 * `MeromorphicAt.conj_conj`, `TauCeti.meromorphicAt_conj_conj_iff`, `Meromorphic.conj_conj`,
@@ -37,11 +42,20 @@ one.
   `f (a - w) = c * conj (f (conj w))`, `z ↦ a - conj z` preserves `meromorphicOrderAt f` and
   `MeromorphicOn.divisor f U`.
 * `TauCeti.toMeromorphicNFOn_conj_conj`: reflection commutes with normalization on a set.
+* `TauCeti.meromorphicTrailingCoeffAt_conj_conj`: reflection conjugates the leading Laurent
+  coefficient.
 -/
 
 public section
 
 open ComplexConjugate Filter Topology
+
+/-- Complex conjugation is nowhere meromorphic. -/
+theorem TauCeti.not_meromorphicAt_conj (s : ℂ) : ¬ MeromorphicAt (fun z : ℂ ↦ conj z) s := by
+  intro hm
+  obtain ⟨z, hz⟩ : ∃ z : ℂ, AnalyticAt ℂ (fun w : ℂ ↦ conj w) z :=
+    hm.eventually_analyticAt.exists
+  exact Complex.not_differentiableAt_conj z hz.differentiableAt
 
 variable {f : ℂ → ℂ} {x : ℂ}
 
@@ -248,3 +262,27 @@ theorem TauCeti.toMeromorphicNFOn_conj_conj (f : ℂ → ℂ) (U : Set ℂ) :
   · simp only [toMeromorphicNFOn_of_not_meromorphicOn hf,
       toMeromorphicNFOn_of_not_meromorphicOn (meromorphicOn_conj_conj_iff.not.mpr hf),
       Pi.zero_apply, map_zero]
+
+/-- The leading Laurent coefficient is conjugated under reflection, including the totalized
+zero coefficient for a zero germ or a nonmeromorphic function. -/
+@[simp]
+theorem TauCeti.meromorphicTrailingCoeffAt_conj_conj (f : ℂ → ℂ) (c : ℂ) :
+    meromorphicTrailingCoeffAt (conj ∘ f ∘ conj) c =
+      conj (meromorphicTrailingCoeffAt f (conj c)) := by
+  by_cases hf : MeromorphicAt f (conj c)
+  · by_cases h : meromorphicOrderAt f (conj c) = ⊤
+    · simp [MeromorphicAt.meromorphicTrailingCoeffAt_of_order_eq_top h,
+        MeromorphicAt.meromorphicTrailingCoeffAt_of_order_eq_top
+          (meromorphicOrderAt_conj_conj.trans h)]
+    · obtain ⟨g, hg, hg₀, hfg⟩ := (meromorphicOrderAt_ne_top_iff hf).mp h
+      have hconj : Tendsto conj (𝓝[≠] c) (𝓝[≠] (conj c)) :=
+        Complex.continuous_conj.continuousAt.tendsto_nhdsNE (starRingEnd ℂ).injective
+      have he : (conj ∘ f ∘ conj) =ᶠ[𝓝[≠] c] fun z ↦
+          (z - c) ^ (meromorphicOrderAt f (conj c)).untop₀ • (conj ∘ g ∘ conj) z := by
+        filter_upwards [hconj.eventually hfg] with z hz
+        simp [hz]
+      rw [hg.meromorphicTrailingCoeffAt_of_ne_zero_of_eq_nhdsNE hg₀ hfg]
+      exact (analyticAt_conj_conj_iff.mpr hg).meromorphicTrailingCoeffAt_of_eq_nhdsNE
+        (by simpa only [meromorphicOrderAt_conj_conj] using he)
+  · simp [meromorphicTrailingCoeffAt_of_not_MeromorphicAt hf,
+      meromorphicTrailingCoeffAt_of_not_MeromorphicAt (meromorphicAt_conj_conj_iff.not.mpr hf)]

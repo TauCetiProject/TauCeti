@@ -5,12 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
-import Mathlib.Probability.Moments.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
-# Exponential moments of a statistic that is bounded below
+# Exponential moments of a statistic that is bounded below, and from even moments
 
 Mathlib's `ProbabilityTheory.integrable_exp_mul_of_le` makes `exp (t * X)` integrable against a
 finite measure when `X` is bounded above and the rate `t` is nonnegative. A law carried by a
@@ -24,17 +29,42 @@ either, because an exponential moment on both sides of the origin forces every m
 finite. Combining the two statements gives the exponential-moment domain of a heavy-tailed
 half-line law, which is `Set.Iic 0`.
 
+Exponential moments of a measure on `ℝ` are also controlled by its even moments: integrating
+`cosh (a x) = ∑ₙ (a x)²ⁿ / (2n)!` termwise shows that `∫ e^{a|x|}` is finite as soon as the even
+moments are dominated by those of a measure for which it is finite.
+
 ## Main results
 
-* `TauCeti.integrable_exp_mul_of_ge` — every nonpositive rate is integrable when `X` is bounded
-  below;
+* `TauCeti.integrable_exp_mul_of_ge` — under a finite measure, every nonpositive rate is
+  integrable when `X` is bounded below, so every negative rate is an interior point of the
+  exponential-integrability domain (`TauCeti.Iio_subset_interior_integrableExpSet`), where the
+  moment-generating function is analytic;
+* `MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet` — moments at
+  two rates put the open interval between them inside the exponential-integrability domain.
+* `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
+  by `g + b` for some `g` with `exp ∘ g` integrable;
+* `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
+  moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
   exponential at a nonnegative rate lives on a finite measure;
+* `TauCeti.integrableExpSet_eq_univ_of_integrable_exp_mul_sq` and
+  `TauCeti.mgf_le_exp_mul_integral_exp_mul_sq` — a square-exponential moment `∫ e^{a X²}`,
+  `a > 0`, of an a.e.-measurable `X` gives exponential moments at every rate, with
+  `mgf X μ t ≤ e^{t² / (4a)} ∫ e^{a X²}`;
 * `TauCeti.not_integrable_exp_mul_of_not_integrable_rpow` and
   `TauCeti.not_integrable_exp_mul_of_not_integrable_pow` — no positive rate is integrable once a
   real, respectively natural, moment of `X` fails to exist;
 * `TauCeti.integrableExpSet_eq_Iic_of_not_integrable_pow` — a statistic bounded below with an
   infinite natural moment has exponential-integrability domain `Set.Iic 0`.
+* `TauCeti.lintegral_ofReal_cosh_mul_eq_tsum` — the `cosh` series integrated termwise against any
+  measure on `ℝ`.
+* `TauCeti.integrable_exp_mul_abs_of_integral_pow_le` — a measure on `ℝ` whose even moments are
+  finite and dominated by those of a measure with a finite exponential moment `∫ e^{a|x|}` has
+  that exponential moment too. This is how the method of moments transfers exponential moments
+  between measures with the same moments.
+* `ProbabilityTheory.HasLaw.integrableExpSet_comp` and
+  `ProbabilityTheory.HasLaw.integrableExpSet_eq` — exponential-integrability domains transport
+  along a random variable with a prescribed law, for general observables and the identity.
 -/
 
 public section
@@ -44,6 +74,13 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- An a.e.-measurable real statistic bounded almost surely in a compact interval has exponential
+moments at every real rate. -/
+theorem integrableExpSet_eq_univ_of_mem_Icc [IsFiniteMeasure μ] {a b : ℝ}
+    (hX : AEMeasurable X μ) (hX_mem : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc a b) :
+    integrableExpSet X μ = Set.univ :=
+  Set.eq_univ_of_forall fun _ ↦ integrable_exp_mul_of_mem_Icc hX hX_mem
 
 /-- **A nonpositive exponential rate is integrable when the statistic is bounded below.** On
 `b ≤ X` the integrand `exp (t * X)` is at most `exp (t * b)` for `t ≤ 0`, which a finite measure
@@ -56,6 +93,37 @@ theorem integrable_exp_mul_of_ge [IsFiniteMeasure μ] (t b : ℝ) (ht : t ≤ 0)
     (neg_nonneg.mpr ht) hX.neg (hb.mono fun _ hω ↦ neg_le_neg hω)
   simpa only [neg_mul_neg] using h
 
+/-- Under a finite measure, for an almost everywhere measurable statistic that is almost everywhere
+bounded below, every negative rate lies in the interior of the exponential-integrability domain,
+so that Mathlib's analyticity and differentiation results for `ProbabilityTheory.mgf` and
+`ProbabilityTheory.cgf` apply on `(-∞, 0)`. -/
+theorem Iio_subset_interior_integrableExpSet [IsFiniteMeasure μ] (b : ℝ) (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ ω ∂μ, b ≤ X ω) :
+    Set.Iio 0 ⊆ interior (integrableExpSet X μ) := by
+  rw [← interior_Iic]
+  exact interior_mono fun t ht ↦ integrable_exp_mul_of_ge t b (Set.mem_Iic.1 ht) hX hb
+
+/-- If exponential moments exist at both endpoints of an interval, every point strictly
+between them is interior to the exponential-integrability domain. -/
+theorem _root_.MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet {a b : ℝ}
+    (ha : Integrable (fun x ↦ Real.exp (a * X x)) μ)
+    (hb : Integrable (fun x ↦ Real.exp (b * X x)) μ) :
+    Set.Ioo a b ⊆ interior (integrableExpSet X μ) := by
+  refine isOpen_Ioo.subset_interior_iff.2 fun _ hr ↦ ?_
+  rw [integrableExpSet, Set.mem_ofPred_eq]
+  exact integrable_exp_mul_of_le_of_le ha hb hr.1.le hr.2.le
+
+/-- **Exponential integrability under a dominating exponent.** `exp ∘ f` is integrable when `f` is
+a.e.-measurable and bounded above a.e. by `g + b` for a function `g` with `exp ∘ g` integrable.
+This generalises the constant upper bound of `ProbabilityTheory.integrable_exp_mul_of_le` to an
+arbitrary integrable exponent. -/
+theorem integrable_exp_of_ae_le_add {f g : Ω → ℝ} (hf : AEMeasurable f μ)
+    (hg : Integrable (fun ω ↦ Real.exp (g ω)) μ) (b : ℝ) (hfg : ∀ᵐ ω ∂μ, f ω ≤ g ω + b) :
+    Integrable (fun ω ↦ Real.exp (f ω)) μ := by
+  refine (hg.const_mul (Real.exp b)).mono' (by fun_prop) (hfg.mono fun ω hω ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  exact Real.exp_le_exp.mpr (by linarith)
+
 /-- A statistic bounded below with an integrable exponential at a nonnegative rate lives on a
 finite measure: the exponential is bounded below by a positive constant. -/
 theorem isFiniteMeasure_of_integrable_exp_mul {b t : ℝ} (hb : ∀ᵐ ω ∂μ, b ≤ X ω)
@@ -65,6 +133,27 @@ theorem isFiniteMeasure_of_integrable_exp_mul {b t : ℝ} (hb : ∀ᵐ ω ∂μ,
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.mpr (by gcongr))
   exact (integrable_const_iff_isFiniteMeasure (Real.exp_pos _).ne').mp hc
+
+/-- **A square-exponential moment gives exponential moments at every rate.** If `X` is
+a.e.-measurable and `exp (a * X ^ 2)` is integrable for some `a > 0`, then so is `exp (t * X)`
+for every real `t`, since `t X ≤ a X² + t² / (4 a)`. -/
+theorem integrableExpSet_eq_univ_of_integrable_exp_mul_sq {a : ℝ} (ha : 0 < a)
+    (hX : AEMeasurable X μ) (h : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) :
+    integrableExpSet X μ = Set.univ :=
+  Set.eq_univ_of_forall fun t ↦ integrable_exp_of_ae_le_add (by fun_prop) h (a⁻¹ * (t / 2) ^ 2)
+    (.of_forall fun ω ↦ by linarith [two_mul_le_add_mul_sq (a := X ω) (b := t / 2) ha])
+
+/-- A square-exponential moment bounds the moment-generating function by a constant multiple of
+a centered Gaussian one: `mgf X μ t ≤ exp (t² / (4 a)) * ∫ exp (a X²)` for `a > 0`. -/
+theorem mgf_le_exp_mul_integral_exp_mul_sq {a : ℝ} (ha : 0 < a)
+    (h : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) (t : ℝ) :
+    mgf X μ t ≤ Real.exp (t ^ 2 / (4 * a)) * ∫ ω, Real.exp (a * X ω ^ 2) ∂μ := by
+  rw [mgf, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun _ ↦ (Real.exp_pos _).le) (h.const_mul _)
+    (.of_forall fun ω ↦ ?_)
+  have hsq : t ^ 2 / (4 * a) = a⁻¹ * (t / 2) ^ 2 := by field_simp; ring
+  simp only [← Real.exp_add, hsq]
+  exact Real.exp_le_exp.mpr (by linarith [two_mul_le_add_mul_sq (a := X ω) (b := t / 2) ha])
 
 /-- **A statistic bounded below whose moment of order `q` is infinite has no positive exponential
 moment.** The nonpositive rates cost nothing here, so a positive rate would give exponential
@@ -98,4 +187,96 @@ theorem integrableExpSet_eq_Iic_of_not_integrable_pow [IsFiniteMeasure μ] {b : 
   by_contra ht
   exact not_integrable_exp_mul_of_not_integrable_pow n hb hn (lt_of_not_ge ht) h
 
+/-! ### Exponential moments from even moments -/
+
+/-- **The `cosh` series integrated termwise.** For every measure `ρ` on `ℝ` and every `a`,
+`∫⁻ cosh (a x) dρ = ∑ₙ a²ⁿ / (2n)! · ∫⁻ x²ⁿ dρ`, expanding `cosh y = ∑ₙ y²ⁿ / (2n)!`. No
+finiteness is needed: both sides may be `∞`. -/
+theorem lintegral_ofReal_cosh_mul_eq_tsum (ρ : Measure ℝ) (a : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ρ =
+      ∑' n : ℕ, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
+        ∫⁻ x, ENNReal.ofReal (x ^ (2 * n)) ∂ρ := by
+  have hcoef (y : ℝ) (n : ℕ) : 0 ≤ y ^ (2 * n) / (Nat.factorial (2 * n) : ℝ) :=
+    div_nonneg ((even_two_mul n).pow_nonneg y) (Nat.cast_nonneg _)
+  calc ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ρ
+      = ∫⁻ x, ∑' n : ℕ, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
+          ENNReal.ofReal (x ^ (2 * n)) ∂ρ := by
+        refine lintegral_congr fun x ↦ ?_
+        rw [Real.cosh_eq_tsum, ENNReal.ofReal_tsum_of_nonneg (hcoef _)
+          (Real.hasSum_cosh _).summable]
+        refine tsum_congr fun n ↦ ?_
+        rw [← ENNReal.ofReal_mul (hcoef a n), mul_pow]
+        congr 1
+        ring
+    _ = ∑' n : ℕ, ∫⁻ x, ENNReal.ofReal (a ^ (2 * n) / (Nat.factorial (2 * n) : ℝ)) *
+          ENNReal.ofReal (x ^ (2 * n)) ∂ρ :=
+        lintegral_tsum fun n ↦ by fun_prop
+    _ = _ := tsum_congr fun n ↦ lintegral_const_mul _ (by fun_prop)
+
+/-- **Exponential moments from dominated even moments.** If `e^{a|x|}` is integrable against `μ`,
+it is integrable against every measure `ν` whose even moments are finite and at most those of
+`μ`. -/
+theorem integrable_exp_mul_abs_of_integral_pow_le {μ ν : Measure ℝ} {a : ℝ}
+    (hμ : Integrable (fun x ↦ Real.exp (a * |x|)) μ)
+    (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ (2 * n)) ν)
+    (hle : ∀ n : ℕ, ∫ x, x ^ (2 * n) ∂ν ≤ ∫ x, x ^ (2 * n) ∂μ) :
+    Integrable (fun x ↦ Real.exp (a * |x|)) ν := by
+  have : IsFiniteMeasure ν := by simpa [integrable_const_iff] using hν 0
+  rcases le_or_gt a 0 with ha | ha
+  · -- A nonpositive rate is integrable for the statistic `|x| ≥ 0`.
+    exact integrable_exp_mul_of_ge a 0 ha (by fun_prop) (ae_of_all _ fun x ↦ abs_nonneg x)
+  -- Termwise comparison of the `cosh` series.
+  have hcosh : ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ν ≤
+      ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂μ := by
+    rw [lintegral_ofReal_cosh_mul_eq_tsum, lintegral_ofReal_cosh_mul_eq_tsum]
+    refine tsum_le_tsum fun n ↦ mul_le_mul_right ?_ _
+    rw [← ofReal_integral_eq_lintegral_ofReal (hν n)
+      (ae_of_all _ fun x ↦ (even_two_mul n).pow_nonneg x)]
+    exact (ENNReal.ofReal_le_ofReal (hle n)).trans
+      TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
+  -- `e^{a|x|} ≤ 2 cosh (a x)` and `cosh (a x) ≤ e^{a|x|}`, since `a |x| = |a x|`.
+  have habs (x : ℝ) : a * |x| = |a * x| := by rw [abs_mul, abs_of_pos ha]
+  have hexp (x : ℝ) : Real.exp (a * |x|) ≤ 2 * Real.cosh (a * x) := by
+    rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, habs]
+    exact Real.exp_abs_le _
+  have hcosh_le (x : ℝ) : Real.cosh (a * x) ≤ Real.exp (a * |x|) := by
+    simpa only [zero_add, Real.cosh_zero, mul_one, ← habs x] using
+      Real.cosh_add_le_exp_abs_mul_cosh 0 (a * x)
+  refine ⟨by fun_prop, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ν
+      ≤ ∫⁻ x, 2 * ENNReal.ofReal (Real.cosh (a * x)) ∂ν := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+        exact ENNReal.ofReal_le_ofReal (hexp x)
+    _ = 2 * ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ν := lintegral_const_mul _ (by fun_prop)
+    _ ≤ 2 * ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂μ := by
+        gcongr 2 * ?_
+        exact hcosh.trans (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hcosh_le x))
+    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofNat_lt_top hμ.lintegral_lt_top
+
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  {P : Measure Ω} {μ : Measure α} {X : Ω → α} {f : α → ℝ}
+
+/-- The exponential-integrability domain of an observable depends only on the law of the random
+variable. -/
+@[to_fun integrableExpSet_fun_comp]
+theorem integrableExpSet_comp (hX : HasLaw X μ P) (hf : AEMeasurable f μ) :
+    integrableExpSet (f ∘ X) P = integrableExpSet f μ := by
+  ext t
+  have htf : AEMeasurable (fun x ↦ Real.exp (t * f x)) μ := (hf.const_mul t).exp
+  rw [← hX.map_eq] at htf
+  have hmap := (integrable_map_measure htf.aestronglyMeasurable hX.aemeasurable).symm
+  rw [hX.map_eq] at hmap
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Function.comp_def] using hmap
+
+/-- A real random variable and its law have the same exponential-integrability domain. -/
+theorem integrableExpSet_eq {X : Ω → ℝ} {μ : Measure ℝ} (hX : HasLaw X μ P) :
+    integrableExpSet X P = integrableExpSet id μ := by
+  simpa only [Function.id_comp] using hX.integrableExpSet_comp (f := id) aemeasurable_id
+
+end ProbabilityTheory.HasLaw

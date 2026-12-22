@@ -25,8 +25,8 @@ statement that a rational function has zeros and poles at only finitely many poi
 
 From this data we build:
 
-* `OrderSystem.principalDivisor` and `OrderSystem.principalHom`, the principal divisor of a
-  function and its packaging as a homomorphism `G →+ WeilDivisor X`;
+* `OrderSystem.principalDivisor`, the principal divisor of a function, as a homomorphism
+  `G →+ WeilDivisor X`;
 * `OrderSystem.principalSubgroup`, the subgroup of principal divisors, and
   `OrderSystem.LinearlyEquivalent`, the equivalence relation "differ by a principal divisor";
 * `OrderSystem.ClassGroup`, the divisor class group `WeilDivisor X ⧸ principal`, with its
@@ -75,130 +75,34 @@ namespace OrderSystem
 
 variable {X G : Type*} [AddCommGroup G] (S : OrderSystem X G)
 
-/-- The principal divisor `Σ_x ord_x(g) · [x]` attached to `g : G`. -/
-noncomputable def principalDivisor (g : G) : WeilDivisor X :=
-  Finsupp.ofSupportFinite (fun x => S.ord x g) (S.finite_support g)
+/-- The principal divisor `Σ_x ord_x(g) · [x]` attached to `g : G`, as a homomorphism
+`G →+ WeilDivisor X`. -/
+noncomputable def principalDivisor : G →+ WeilDivisor X where
+  toFun g := Finsupp.ofSupportFinite (fun x => S.ord x g) (S.finite_support g)
+  map_zero' := by ext x; simp [coeff, Finsupp.ofSupportFinite_coe]
+  map_add' g₁ g₂ := by ext x; simp [coeff, Finsupp.ofSupportFinite_coe]
 
 @[simp]
 lemma coeff_principalDivisor (g : G) (x : X) :
     coeff (S.principalDivisor g) x = S.ord x g := by
-  rw [principalDivisor, coeff, Finsupp.ofSupportFinite_coe]
-
-/-- Principal divisors as a homomorphism `G →+ WeilDivisor X`. -/
-noncomputable def principalHom : G →+ WeilDivisor X where
-  toFun := S.principalDivisor
-  map_zero' := by ext x; simp
-  map_add' g₁ g₂ := by ext x; simp
-
-@[simp]
-lemma principalHom_apply (g : G) : S.principalHom g = S.principalDivisor g := by
-  rw [principalHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-
-@[simp]
-lemma principalDivisor_zero : S.principalDivisor 0 = 0 :=
-  map_zero S.principalHom
-
-lemma principalDivisor_add (g₁ g₂ : G) :
-    S.principalDivisor (g₁ + g₂) = S.principalDivisor g₁ + S.principalDivisor g₂ :=
-  map_add S.principalHom g₁ g₂
-
-@[simp]
-lemma principalDivisor_neg (g : G) : S.principalDivisor (-g) = -S.principalDivisor g :=
-  map_neg S.principalHom g
-
-lemma principalDivisor_sub (g₁ g₂ : G) :
-    S.principalDivisor (g₁ - g₂) = S.principalDivisor g₁ - S.principalDivisor g₂ :=
-  map_sub S.principalHom g₁ g₂
+  rw [principalDivisor, AddMonoidHom.coe_mk, ZeroHom.coe_mk, coeff, Finsupp.ofSupportFinite_coe]
 
 /-- The subgroup of principal divisors. -/
 noncomputable def principalSubgroup : AddSubgroup (WeilDivisor X) :=
-  S.principalHom.range
+  S.principalDivisor.range
 
 lemma mem_principalSubgroup {D : WeilDivisor X} :
     D ∈ S.principalSubgroup ↔ ∃ g, S.principalDivisor g = D :=
   AddMonoidHom.mem_range
 
 /-- The subgroup of principal divisors is the range of the principal-divisor homomorphism. -/
-lemma principalSubgroup_eq_range : S.principalSubgroup = S.principalHom.range := by
-  ext D
-  rw [mem_principalSubgroup, AddMonoidHom.mem_range]
-  simp only [principalHom_apply]
+lemma principalSubgroup_eq_range : S.principalSubgroup = S.principalDivisor.range := by
+  rw [principalSubgroup]
 
 @[simp]
 lemma principalDivisor_mem_principalSubgroup (g : G) :
     S.principalDivisor g ∈ S.principalSubgroup :=
   ⟨g, rfl⟩
-
-/-- Two Weil divisors are *linearly equivalent* with respect to `S` when their difference is a
-principal divisor. This is the equivalence relation whose quotient is the divisor class
-group. -/
-def LinearlyEquivalent (D E : WeilDivisor X) : Prop :=
-  D - E ∈ S.principalSubgroup
-
-lemma linearlyEquivalent_iff {D E : WeilDivisor X} :
-    S.LinearlyEquivalent D E ↔ D - E ∈ S.principalSubgroup :=
-  Iff.rfl
-
-/-- Two Weil divisors are linearly equivalent exactly when their difference is the principal
-divisor of some `g : G`. This is the direct introduction/elimination form of
-`LinearlyEquivalent`, exposing the witnessing function. -/
-lemma linearlyEquivalent_iff_exists_principalDivisor {D E : WeilDivisor X} :
-    S.LinearlyEquivalent D E ↔ ∃ g, S.principalDivisor g = D - E :=
-  S.mem_principalSubgroup
-
-lemma LinearlyEquivalent.refl (D : WeilDivisor X) : S.LinearlyEquivalent D D := by
-  simp [LinearlyEquivalent]
-
-variable {S}
-
-lemma LinearlyEquivalent.symm {D E : WeilDivisor X} (h : S.LinearlyEquivalent D E) :
-    S.LinearlyEquivalent E D := by
-  have := S.principalSubgroup.neg_mem h
-  rwa [neg_sub] at this
-
-lemma LinearlyEquivalent.trans {D E F : WeilDivisor X} (h₁ : S.LinearlyEquivalent D E)
-    (h₂ : S.LinearlyEquivalent E F) : S.LinearlyEquivalent D F := by
-  have := S.principalSubgroup.add_mem h₁ h₂
-  rwa [sub_add_sub_cancel] at this
-
-variable (S)
-
-/-- Linear equivalence is compatible with adding equivalent divisors on both sides. -/
-lemma LinearlyEquivalent.add {D D' E E' : WeilDivisor X} (hD : S.LinearlyEquivalent D D')
-    (hE : S.LinearlyEquivalent E E') : S.LinearlyEquivalent (D + E) (D' + E') := by
-  rw [linearlyEquivalent_iff] at hD hE ⊢
-  have hsum := S.principalSubgroup.add_mem hD hE
-  convert hsum using 1
-  abel
-
-/-- Adding the same divisor on the right preserves linear equivalence. -/
-lemma LinearlyEquivalent.add_right {D D' : WeilDivisor X} (hD : S.LinearlyEquivalent D D')
-    (E : WeilDivisor X) : S.LinearlyEquivalent (D + E) (D' + E) :=
-  LinearlyEquivalent.add S hD (LinearlyEquivalent.refl S E)
-
-/-- Adding the same divisor on the left preserves linear equivalence. -/
-lemma LinearlyEquivalent.add_left {E E' : WeilDivisor X} (hE : S.LinearlyEquivalent E E')
-    (D : WeilDivisor X) : S.LinearlyEquivalent (D + E) (D + E') :=
-  LinearlyEquivalent.add S (LinearlyEquivalent.refl S D) hE
-
-/-- A divisor plus a principal divisor is linearly equivalent to the original divisor. -/
-lemma linearlyEquivalent_add_principalDivisor (D : WeilDivisor X) (g : G) :
-    S.LinearlyEquivalent (D + S.principalDivisor g) D := by
-  rw [linearlyEquivalent_iff]
-  convert S.principalDivisor_mem_principalSubgroup g using 1
-  abel
-
-/-- Subtracting a principal divisor from a divisor is linearly equivalent to the original
-divisor. -/
-lemma linearlyEquivalent_sub_principalDivisor (D : WeilDivisor X) (g : G) :
-    S.LinearlyEquivalent (D - S.principalDivisor g) D := by
-  rw [linearlyEquivalent_iff]
-  convert S.principalDivisor_mem_principalSubgroup (-g) using 1
-  rw [S.principalDivisor_neg]
-  abel
-
-lemma equivalence_linearlyEquivalent : Equivalence S.LinearlyEquivalent :=
-  ⟨LinearlyEquivalent.refl S, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂⟩
 
 /-- The *divisor class group* `Cl(X) = WeilDivisor X ⧸ (principal divisors)` of an order
 system `S`. -/
@@ -217,6 +121,72 @@ lemma divisorClass_eq_mk' (D : WeilDivisor X) :
   unfold OrderSystem.divisorClass
   rfl
 
+/-- Two Weil divisors are *linearly equivalent* with respect to `S` when they have the same
+divisor class, that is, when their difference is a principal divisor
+(`linearlyEquivalent_iff`). -/
+def LinearlyEquivalent (D E : WeilDivisor X) : Prop :=
+  S.divisorClass D = S.divisorClass E
+
+/-- Two Weil divisors have the same divisor class exactly when they are linearly equivalent,
+that is, when their difference is a principal divisor. -/
+lemma divisorClass_eq_iff {D E : WeilDivisor X} :
+    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E :=
+  Iff.rfl
+
+lemma linearlyEquivalent_iff {D E : WeilDivisor X} :
+    S.LinearlyEquivalent D E ↔ D - E ∈ S.principalSubgroup := by
+  rw [LinearlyEquivalent, divisorClass_eq_mk', divisorClass_eq_mk', QuotientAddGroup.mk'_apply,
+    QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_iff_sub_mem]
+
+@[simp]
+lemma LinearlyEquivalent.refl (D : WeilDivisor X) : S.LinearlyEquivalent D D :=
+  Eq.refl (S.divisorClass D)
+
+variable {S}
+
+lemma LinearlyEquivalent.symm {D E : WeilDivisor X} (h : S.LinearlyEquivalent D E) :
+    S.LinearlyEquivalent E D :=
+  Eq.symm h
+
+lemma LinearlyEquivalent.trans {D E F : WeilDivisor X} (h₁ : S.LinearlyEquivalent D E)
+    (h₂ : S.LinearlyEquivalent E F) : S.LinearlyEquivalent D F :=
+  Eq.trans h₁ h₂
+
+/-- Linear equivalence is compatible with adding equivalent divisors on both sides. -/
+lemma LinearlyEquivalent.add {D D' E E' : WeilDivisor X} (hD : S.LinearlyEquivalent D D')
+    (hE : S.LinearlyEquivalent E E') : S.LinearlyEquivalent (D + E) (D' + E') := by
+  rw [LinearlyEquivalent, map_add, map_add, hD, hE]
+
+variable (S)
+
+lemma equivalence_linearlyEquivalent : Equivalence S.LinearlyEquivalent :=
+  ⟨LinearlyEquivalent.refl S, LinearlyEquivalent.symm, LinearlyEquivalent.trans⟩
+
+/-- Two Weil divisors are linearly equivalent exactly when their difference is the principal
+divisor of some `g : G`. This is the direct introduction/elimination form of
+`LinearlyEquivalent`, exposing the witnessing function. -/
+lemma linearlyEquivalent_iff_exists_principalDivisor {D E : WeilDivisor X} :
+    S.LinearlyEquivalent D E ↔ ∃ g, S.principalDivisor g = D - E :=
+  S.linearlyEquivalent_iff.trans S.mem_principalSubgroup
+
+/-- A divisor plus a principal divisor is linearly equivalent to the original divisor. -/
+@[simp]
+lemma linearlyEquivalent_add_principalDivisor (D : WeilDivisor X) (g : G) :
+    S.LinearlyEquivalent (D + S.principalDivisor g) D := by
+  rw [linearlyEquivalent_iff]
+  convert S.principalDivisor_mem_principalSubgroup g using 1
+  abel
+
+/-- Subtracting a principal divisor from a divisor is linearly equivalent to the original
+divisor. -/
+@[simp]
+lemma linearlyEquivalent_sub_principalDivisor (D : WeilDivisor X) (g : G) :
+    S.LinearlyEquivalent (D - S.principalDivisor g) D := by
+  rw [linearlyEquivalent_iff]
+  convert S.principalDivisor_mem_principalSubgroup (-g) using 1
+  rw [map_neg]
+  abel
+
 lemma divisorClass_surjective : Function.Surjective S.divisorClass :=
   QuotientAddGroup.mk'_surjective S.principalSubgroup
 
@@ -224,12 +194,6 @@ lemma divisorClass_surjective : Function.Surjective S.divisorClass :=
 lemma divisorClass_principalDivisor (g : G) :
     S.divisorClass (S.principalDivisor g) = 0 :=
   (QuotientAddGroup.eq_zero_iff _).mpr (S.principalDivisor_mem_principalSubgroup g)
-
-/-- Two Weil divisors have the same divisor class exactly when they are linearly equivalent,
-that is, when their difference is a principal divisor. -/
-lemma divisorClass_eq_iff {D E : WeilDivisor X} :
-    S.divisorClass D = S.divisorClass E ↔ S.LinearlyEquivalent D E :=
-  QuotientAddGroup.eq_iff_sub_mem
 
 lemma divisorClass_eq_zero_iff {D : WeilDivisor X} :
     S.divisorClass D = 0 ↔ D ∈ S.principalSubgroup :=

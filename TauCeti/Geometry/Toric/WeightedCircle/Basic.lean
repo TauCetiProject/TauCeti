@@ -12,8 +12,8 @@ public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.Algebra.Group.Coprime
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Topology.Algebra.Projectivization
-import TauCeti.Algebra.Order.Ring.IntMul
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Algebra.Order.Ring.Int.Mul
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The weighted circle action on `ℂ²` and its ellipsoid quotient
@@ -383,15 +383,20 @@ theorem natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero (hb : 0 < b)
     (natCard_powMonoidHom_ker Circle b)
   simp [mem_stabilizer_weightedEllipsoid_iff_of_fst_eq_zero h₁ h₂]
 
+/-- For `ε > 0`, a point of the ellipsoid on the axis `z₁ = 0` has `z₂ ≠ 0`: the origin does not
+lie on the ellipsoid. -/
+theorem snd_ne_zero_of_fst_eq_zero_of_mem_weightedEllipsoid (hε : 0 < ε) {z : ℂ × ℂ}
+    (hz : z ∈ weightedEllipsoid a b ε) (h₁ : z.1 = 0) : z.2 ≠ 0 := fun h₂ ↦ by
+  have hz := mem_weightedEllipsoid.1 hz
+  simp only [h₁, h₂, norm_zero] at hz
+  linarith
+
 /-- **Every stabilizer on the ellipsoid is finite** for positive weights and `ε > 0`: it is
 contained in the group of `a`-th or of `b`-th roots of unity. -/
 theorem finite_stabilizer_weightedEllipsoid (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε)
     (z : weightedEllipsoid a b ε) : Finite (MulAction.stabilizer Circle z) := by
   obtain h₁ | h₁ := eq_or_ne (z : ℂ × ℂ).1 0
-  · have h₂ : (z : ℂ × ℂ).2 ≠ 0 := fun h₂ ↦ by
-      have hz := mem_weightedEllipsoid.1 z.property
-      simp only [h₁, h₂, norm_zero] at hz
-      linarith
+  · have h₂ := snd_ne_zero_of_fst_eq_zero_of_mem_weightedEllipsoid hε z.property h₁
     exact Nat.finite_of_card_ne_zero <| by
       rw [natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero hb h₁ h₂]
       exact hb.ne'
@@ -406,8 +411,7 @@ finite subgroup of the circle. -/
 theorem isCyclic_stabilizer_weightedEllipsoid (ha : 0 < a) (hb : 0 < b) (hε : 0 < ε)
     (z : weightedEllipsoid a b ε) : IsCyclic (MulAction.stabilizer Circle z) := by
   have := finite_stabilizer_weightedEllipsoid ha hb hε z
-  exact isCyclic_of_injective_ringHom (Circle.coeHom.comp (MulAction.stabilizer Circle z).subtype)
-    (Circle.coe_injective.comp Subtype.val_injective)
+  infer_instance
 
 /-! ### The weighted Hopf map -/
 

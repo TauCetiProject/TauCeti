@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.GroupTheory.GroupAction.Hom
 
 /-!
 # Trivial actions
@@ -27,6 +28,8 @@ is needed, as in the theory of projective representations and for central extens
   multiplication is equivariant, `g • m * g • n = g • (m * n)`.
 * `TauCeti.trivialMulDistribMulAction`: the trivial action of a monoid on a monoid by monoid
   endomorphisms, with `TauCeti.trivialMulDistribMulAction_smul`: under it every element is fixed.
+* `MonoidHom.toTrivialMulDistribMulActionHom`: every monoid hom is equivariant for the trivial
+  actions `TauCeti.trivialMulDistribMulAction`.
 -/
 
 public section
@@ -60,9 +63,10 @@ section TrivialActionSmul
 attribute [local instance] trivialMulDistribMulAction
 
 /-- Under `TauCeti.trivialMulDistribMulAction` every element is fixed. This is the triviality
-hypothesis that `TauCeti.FactorSet.isFactorSet_curry`, `TauCeti.IsFactorSet.toFactorSet` and
-`TauCeti.FactorSet.inl_range_le_center` take, supplied once so that their callers can name a
-constant rather than an inlined proof. -/
+hypothesis that `TauCeti.FactorSet.isFactorSet_curry` and `TauCeti.IsFactorSet.toFactorSet` take,
+and the one from which the reverse implication of `TauCeti.FactorSet.range_inl_le_center_iff`
+derives centrality, supplied once so that their callers can name a constant rather than an inlined
+proof. -/
 @[simp]
 theorem trivialMulDistribMulAction_smul {G M : Type*} [Monoid G] [Monoid M] (g : G) (a : M) :
     g • a = a :=
@@ -71,3 +75,23 @@ theorem trivialMulDistribMulAction_smul {G M : Type*} [Monoid G] [Monoid M] (g :
 end TrivialActionSmul
 
 end TauCeti
+
+namespace MonoidHom
+
+open TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
+
+variable (G : Type*) [Monoid G] {M N : Type*} [Monoid M] [Monoid N]
+
+/-- A monoid hom `f : M →* N` as a `G`-equivariant hom for the trivial actions
+`TauCeti.trivialMulDistribMulAction` of `G` on `M` and on `N`, which fix everything. -/
+def toTrivialMulDistribMulActionHom (f : M →* N) : M →*[G] N :=
+  { f with map_smul' _ _ := rfl }
+
+@[simp]
+theorem toTrivialMulDistribMulActionHom_apply (f : M →* N) (a : M) :
+    f.toTrivialMulDistribMulActionHom G a = f a :=
+  (rfl)
+
+end MonoidHom

@@ -19,7 +19,8 @@ continuous functions. The generator sends it to its Laplacian, with Mathlib's si
 `heatSemigroupBUC_sub_eq_integral` is Duhamel's identity in the Banach space of bounded uniformly
 continuous functions. Strong continuity applied to the Laplacian gives convergence of the time
 difference quotients in supremum norm. No compact support is required, and this file does not
-characterize the full generator domain.
+characterize the full generator domain. A constant lies in the domain with generator `0`
+(`mem_graph_generator_heatSemigroupBUC_of_eq_const`).
 
 ## References
 
@@ -122,5 +123,17 @@ theorem generator_heatSemigroupBUC (hf : ContDiff ℝ 2 (f.val : E → F))
       exact mem_domain_heatSemigroupBUC hf h₁ h₂ hg⟩ = g :=
   heatSemigroupBUC.generator_eq_of_tendsto (mem_domain_heatSemigroupBUC hf h₁ h₂ hg)
     (tendsto_heatSemigroupBUC_sub hf h₁ h₂ hg)
+
+/-- **A constant lies in the domain of the heat generator on `BUC`, with generator `0`.** -/
+theorem mem_graph_generator_heatSemigroupBUC_of_eq_const {c : F}
+    (hf : (f.val : E → F) = fun _ => c) :
+    (f, 0) ∈ (heatSemigroupBUC (E := E) (F := F)).generator.graph := by
+  have hd : ContDiff ℝ 2 (f.val : E → F) := hf ▸ contDiff_const
+  have h₁ : ∀ y, ‖fderiv ℝ (f.val : E → F) y‖ ≤ 0 := fun y => by simp [hf]
+  have h₂ : ∀ y, ‖fderiv ℝ (fderiv ℝ (f.val : E → F)) y‖ ≤ 0 := fun y => by
+    simp [hf, ContinuousLinearMap.opNorm_zero]
+  have hΔ : Δ (f.val : E → F) = ((0 : uniformContinuousSubmodule ℝ E F).val : E → F) := by
+    simp [hf]
+  exact LinearPMap.mem_graph_iff _ |>.2 ⟨_, rfl, generator_heatSemigroupBUC hd h₁ h₂ hΔ⟩
 
 end TauCeti

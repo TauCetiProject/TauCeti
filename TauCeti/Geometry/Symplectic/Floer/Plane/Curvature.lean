@@ -8,11 +8,16 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.HorizontalStrip
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
 # The curvature and the energy identity of the perturbation on a PSS plane
@@ -32,7 +37,12 @@ In the end coordinates `(s, t)` of the plane the perturbation is the continuatio
 outside the collar `1 ≤ ε s ≤ 2`
 (`SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`). The integrated curvature
 may be computed in any chart (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_image`), and the
-end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`. Since `β' ≥ 0`
+end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`; so a continuous
+function vanishing along the end lift vanishes
+(`TauCeti.Floer.PSSPlane.eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero`), and an
+integrable function on the plane, read along the end lift and multiplied by its Jacobian, is
+integrable on every band `S × [0, 1]`
+(`TauCeti.Floer.PSSPlane.integrableOn_det_mul_comp_realChart_cylindricalEndLift`). Since `β' ≥ 0`
 has total integral `1`, if `|H| ≤ B` then
 
 `∫_ℂ |R_K(z, u(z))| dz ≤ B`
@@ -82,6 +92,10 @@ discs into the energy of a whole PSS plane.
 
 ## Main results
 
+* `TauCeti.Floer.PSSPlane.perturbationPullback_realChart_cylindricalEndLift_of_le`: a
+  perturbation that is `H(t) dt` on the part `ε s ≥ T₀` of the end pulls back there along the end
+  lift in real coordinates to `H(t) dt`. Its consequences for the Floer equation and the energy on
+  the end are in `TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent`: the curvature in end
   coordinates is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`: it vanishes outside
@@ -125,17 +139,6 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- In the real coordinates of `ℂ`, every part `‖w‖ > r` of the plane contains a part
-`‖w‖ > exp (2πa)` with `a ≥ 2`. -/
-theorem exists_two_le_exp_lt_norm_subset (r : ℝ) :
-    ∃ a : ℝ, 2 ≤ a ∧ {z : ℝ × ℝ | Real.exp (2 * π * a) < ‖Complex.equivRealProdCLM.symm z‖} ⊆
-      {z | r < ‖Complex.equivRealProdCLM.symm z‖} := by
-  refine ⟨max 2 r, le_max_left _ _, fun z (hz : Real.exp _ < _) ↦ lt_of_le_of_lt ?_ hz⟩
-  have h₁ := Real.add_one_le_exp (2 * π * max 2 r)
-  have h₂ : 0 ≤ (2 * π - 1) * max 2 r :=
-    mul_nonneg (by linarith [Real.two_le_pi]) (by linarith [le_max_left 2 r])
-  linarith [le_max_right 2 r]
-
 namespace Floer.PSSPlane
 
 /-! ### The end lift in real coordinates -/
@@ -178,6 +181,25 @@ theorem perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag {X 
   rw [perturbationPullback_realChart_cylindricalEndLift, equivRealProdCLM_symm_stdComplexLineImag,
     endComponent_I hH]
 
+/-- **A perturbation that is `H(t) dt` far out on the end, in real coordinates.** Let `K` be
+`H(t) dt` on the part `ε s ≥ T₀` of the end, for a period-one `H`. At a point `ζ = (s, t)` with
+`ε s ≥ T₀`, the pullback of `K` along the end lift in real coordinates sends a tangent vector
+`v = (σ, τ)` of the cylinder to `τ H(t)`. -/
+theorem perturbationPullback_realChart_cylindricalEndLift_of_le {X : Type*} (p : PSSPlane)
+    {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) (v : ℝ × ℝ) (x : X) :
+    perturbationPullback (realChart p.cylindricalEndLift)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ζ x =
+      v.2 * H ζ.2 x := by
+  rw [perturbationPullback_realChart _ (p.hasDerivAt_cylindricalEndLift _),
+    hKH _ x (p.cylindricalEndLift_ne_zero _) (by simpa using hζ), smul_apply,
+    ← deriv_cylindricalEndLift, endAngularForm_cylindricalEndLift,
+    congrFun (p.apply_im_endCoord_cylindricalEndLift hH _) x]
+  simp [mul_comm]
+
 /-- The end lift preserves orientation in real coordinates: its Jacobian determinant is
 positive. -/
 theorem det_fderiv_realChart_cylindricalEndLift_pos (p : PSSPlane) (z : ℝ × ℝ) :
@@ -210,12 +232,58 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
 
+/-- **The end lift leaves every compact set.** Since `|ℓ(s, t)| = exp (2π s)` for the end lift `ℓ`
+of the positive plane in real coordinates, for every compact subset `K` of the plane there is a
+height beyond which `ℓ` misses `K`. -/
+theorem exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (K : Set (ℝ × ℝ))
+    (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → realChart positive.cylindricalEndLift ζ ∉ K := by
+  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
+  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
+  have hlt : Real.exp (2 * π * |M|) <
+      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
+    nlinarith [Real.pi_pos]
+  have hle := hM _ (mem_image_of_mem _ hmem)
+  have hexp : |M| < Real.exp (2 * π * |M|) := by
+    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
+  linarith [le_abs_self M]
+
+/-- The point at angle `t` on the circle `s` of the end of the positive plane is the point at angle
+`ε t` on the circle `ε s` of the end of `p`. -/
+theorem realChart_positive_cylindricalEndLift_eq (p : PSSPlane) (s t : ℝ) :
+    realChart positive.cylindricalEndLift (s, t) = Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * s) + ↑(p.endSign * t) * Complex.I)) := by
+  cases p
+  · simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+  · rw [cylindricalEndLift_negative_endSign_mul]
+    simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+
+/-- **The end loops of `p`, read on the positive plane.** If the loops
+`t ↦ f(φ_p(ε R + i t))` along the end of `p` converge uniformly to `g` as `R → ∞`, then the loops
+`t ↦ f(ℓ(s, t))` in the coordinates `ℓ` of the end of the positive plane converge uniformly to
+`t ↦ g(ε t)` as `s → ∞`. -/
+theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [UniformSpace X]
+    {f : ℝ × ℝ → X} {g : ℝ → X}
+    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) g atTop) :
+    TendstoUniformly (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t)))
+      (fun t ↦ g (p.endSign * t)) atTop := by
+  simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
+    h.comp fun t ↦ p.endSign * t
+
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
+@[simp]
 theorem realChart_cylindricalEndLift_add_one (p : PSSPlane) (s t : ℝ) :
     realChart p.cylindricalEndLift (s, t + 1) = realChart p.cylindricalEndLift (s, t) := by
   rw [realChart_apply, realChart_apply, Complex.equivRealProdCLM_symm_apply,
     Complex.equivRealProdCLM_symm_apply]
   exact congrArg _ (p.periodic_cylindricalEndLift s t)
+
+/-- The loops of a map composed with the end lift in real coordinates have period one. -/
+theorem periodic_comp_realChart_cylindricalEndLift {X : Type*} (p : PSSPlane) (u : ℝ × ℝ → X)
+    (s : ℝ) : Periodic (fun t ↦ (u ∘ realChart p.cylindricalEndLift) (s, t)) 1 := fun t ↦ by
+  simp only [comp_apply, realChart_cylindricalEndLift_add_one]
 
 /-- **The end coordinates of a point of the end.** A point `w` of the plane with
 `|w| > exp (2π T)` is the image under the end lift of a point `ζ` with `ε s > T` and angular
@@ -239,13 +307,18 @@ theorem exists_realChart_cylindricalEndLift_eq (p : PSSPlane) {T : ℝ} {z : ℝ
   rw [← hζ] at hz
   exact p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 hz
 
-/-- The end lift of the positive plane in real coordinates, at a point `(s, t)`, is the image of
-`s + i t`. -/
-theorem realChart_positive_mk (s t : ℝ) :
-    realChart positive.cylindricalEndLift (s, t) =
-      Complex.equivRealProdCLM
-        (positive.cylindricalEndLift (↑(positive.endSign * s) + ↑t * Complex.I)) := by
-  rw [realChart_apply, Complex.equivRealProdCLM_symm_apply, endSign_positive, one_mul]
+/-- The end lift maps the half-strip `ε s > R`, `0 ≤ t < 1` onto the part `‖w‖ > exp (2π R)` of
+the plane. -/
+theorem image_realChart_cylindricalEndLift_prod_Ico (p : PSSPlane) (R : ℝ) :
+    realChart p.cylindricalEndLift '' ({s : ℝ | R < p.endSign * s} ×ˢ Ico 0 1) =
+      {z | Real.exp (2 * π * R) < ‖Complex.equivRealProdCLM.symm z‖} := by
+  ext z
+  constructor
+  · rintro ⟨ζ, hζ, rfl⟩
+    exact p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.2 hζ.1
+  · intro hz
+    obtain ⟨ζ, hζ1, hζ2, hζz⟩ := p.exists_realChart_cylindricalEndLift_eq hz
+    exact ⟨ζ, ⟨hζ1, hζ2⟩, hζz⟩
 
 /-- The half-cylinder `s > a` of the positive plane lies in the part `‖w‖ > exp (2πa)` of the
 plane. -/
@@ -261,6 +334,17 @@ theorem injOn_realChart_cylindricalEndLift (p : PSSPlane) (t₀ : ℝ) :
   TauCeti.Complex.injOn_realChart <| (p.injOn_cylindricalEndLift t₀).mono <| by
     rintro _ ⟨q, hq, rfl⟩
     simpa using hq.2
+
+/-- The end lift in real coordinates is an open map: it is the exponential map after a nonzero
+rescaling. -/
+theorem isOpenMap_realChart_cylindricalEndLift (p : PSSPlane) :
+    IsOpenMap (realChart p.cylindricalEndLift) := by
+  have hc : ((2 * π * p.endSign : ℝ) : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, p.endSign_ne_zero]
+  convert (Complex.equivRealProdCLM.toHomeomorph.isOpenMap.comp (Complex.isOpenMap_exp.comp
+    (Homeomorph.mulLeft₀ _ hc).isOpenMap)).comp
+      Complex.equivRealProdCLM.symm.toHomeomorph.isOpenMap using 1
+  funext z
+  simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_def]
 
 /-- **The end lift recovers a point from its end coordinates.** At a point `w ≠ 0` of the plane,
 the end lift of the positive plane sends the end coordinates `(log ‖w‖ / 2π, arg w / 2π)` of `w`
@@ -285,6 +369,12 @@ theorem exists_endCoord_realChart_positive (s t : ℝ) :
   refine ⟨k, ?_, ?_⟩ <;> rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, hk] <;>
     simp [Complex.equivRealProdCLM_symm_apply]
 
+/-- The image of `ζ` under the end lift of a PSS plane has height `ζ.1`. -/
+theorem re_endCoord_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
+    (p.endCoord (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ))).re = ζ.1 := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, re_endCoord_cylindricalEndLift]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
 /-- The end lift of the positive plane has period one in the angular coordinate. -/
 theorem realChart_positive_add_one (s t : ℝ) :
     realChart positive.cylindricalEndLift (s, t + 1) =
@@ -292,47 +382,43 @@ theorem realChart_positive_add_one (s t : ℝ) :
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact congrArg _ (positive.periodic_cylindricalEndLift s t)
 
-/-- **Change of variables on part of the end of the positive plane.** If `g` is the pullback of a
-density `f` under the end lift `φ` of the positive plane, `g = det (dφ) · f ∘ φ` on a measurable
-subset `s` of a half-strip `s > a`, `t₀ ≤ t < t₀ + 1` of angular width one, then the integral of
-`g` over `s` is at most the integral of `f` over the part `‖w‖ > exp (2πa)` of the plane: `φ` is
-injective on the half-strip and preserves orientation. -/
-theorem setLIntegral_ofReal_comp_realChart_positive_le_of_subset {a t₀ : ℝ} {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) (hst : s ⊆ Ioi a ×ˢ Ico t₀ (t₀ + 1)) {f g : ℝ × ℝ → ℝ}
-    (hfg : ∀ z ∈ s,
-      g z = (fderiv ℝ (realChart positive.cylindricalEndLift) z).det *
-        f (realChart positive.cylindricalEndLift z)) :
-    ∫⁻ z in s, ENNReal.ofReal (g z) ≤
-      ∫⁻ z in {z | Real.exp (2 * π * a) < ‖Complex.equivRealProdCLM.symm z‖},
-        ENNReal.ofReal (f z) := by
-  rw [← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hs
-    ((positive.injOn_realChart_cylindricalEndLift t₀).mono
-      (hst.trans (prod_mono (subset_univ _) subset_rfl)))
-    (fun z _ ↦ (contDiff_realChart positive.contDiff_cylindricalEndLift).differentiable
-      one_ne_zero z) fun z hz ↦ by
-      rw [hfg z hz, abs_of_pos (positive.det_fderiv_realChart_cylindricalEndLift_pos z)]]
-  refine lintegral_mono_set ?_
-  rintro _ ⟨z, hz, rfl⟩
-  exact exp_lt_norm_realChart_positive (hst hz).1
+/-- **Change of variables on part of the end of a PSS plane.** If `g` is the pullback of a density
+`f` under the end lift `ψ` of a PSS plane, `g = det (dψ) · f ∘ ψ` on a measurable set `S` of points
+with angular coordinate in `[t₀, t₀ + 1)`, then the integral of `g` over `S` is the integral of `f`
+over `ψ(S)`: `ψ` is injective on the strip `t₀ ≤ t < t₀ + 1` and preserves orientation. -/
+theorem setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq (p : PSSPlane) {t₀ : ℝ}
+    {S : Set (ℝ × ℝ)} (hS : MeasurableSet S) (hSt : ∀ ζ ∈ S, ζ.2 ∈ Ico t₀ (t₀ + 1))
+    {f g : ℝ × ℝ → ℝ}
+    (hfg : ∀ ζ ∈ S, g ζ = (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+        f (realChart p.cylindricalEndLift ζ)) :
+    ∫⁻ ζ in S, ENNReal.ofReal (g ζ) =
+      ∫⁻ z in realChart p.cylindricalEndLift '' S, ENNReal.ofReal (f z) :=
+  (lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hS
+    ((p.injOn_realChart_cylindricalEndLift t₀).mono fun ζ hζ ↦
+      by simpa only [mem_prod, mem_univ, true_and] using hSt ζ hζ)
+    (fun ζ _ ↦ (contDiff_realChart p.contDiff_cylindricalEndLift).differentiable one_ne_zero ζ)
+    fun ζ hζ ↦ by
+      rw [hfg ζ hζ, abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ)]).symm
 
-/-- **Change of variables on the end of the positive plane.** If `g` is the pullback of a density
-`f` under the end lift `φ` of the positive plane, `g = det (dφ) · f ∘ φ` on the half-strip `s > a`,
-`0 ≤ t < 1`, then the integral of `g` over the half-cylinder `s > a`, `0 ≤ t ≤ 1` is at most the
-integral of `f` over the part `‖w‖ > exp (2πa)` of the plane: `φ` is injective on the half-strip
-and preserves orientation. -/
-theorem setLIntegral_ofReal_comp_realChart_positive_le {a : ℝ} {f g : ℝ × ℝ → ℝ}
-    (hfg : ∀ z ∈ Ioi a ×ˢ Ico (0 : ℝ) 1,
-      g z = (fderiv ℝ (realChart positive.cylindricalEndLift) z).det *
-        f (realChart positive.cylindricalEndLift z)) :
-    ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (g z) ≤
-      ∫⁻ z in {z | Real.exp (2 * π * a) < ‖Complex.equivRealProdCLM.symm z‖},
-        ENNReal.ofReal (f z) := by
-  have hae : (Ioi a ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] Ioi a ×ˢ Ico 0 1 := by
+/-- **Change of variables on the end of a PSS plane.** If `g` is the pullback of a density `f`
+under the end lift `ψ` of a PSS plane, `g = det (dψ) · f ∘ ψ` on a band `P × [0, 1)` over a
+measurable set `P` of longitudinal coordinates, then the integral of `g` over `P × [0, 1]` is at
+most the integral of `f` over any set `U` containing the image of `P × [0, 1]`. -/
+theorem setLIntegral_ofReal_comp_realChart_cylindricalEndLift_le (p : PSSPlane) {P : Set ℝ}
+    (hP : MeasurableSet P) {U : Set (ℝ × ℝ)}
+    (hU : ∀ ζ ∈ P ×ˢ Icc 0 1, realChart p.cylindricalEndLift ζ ∈ U) {f g : ℝ × ℝ → ℝ}
+    (hfg : ∀ ζ ∈ P ×ˢ Ico (0 : ℝ) 1, g ζ = (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+        f (realChart p.cylindricalEndLift ζ)) :
+    ∫⁻ ζ in P ×ˢ Icc 0 1, ENNReal.ofReal (g ζ) ≤ ∫⁻ z in U, ENNReal.ofReal (f z) := by
+  -- The closed band differs from the half-open one by a null set.
+  have hae : (P ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] P ×ˢ Ico 0 1 := by
     rw [Measure.volume_eq_prod]
-    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
-  rw [setLIntegral_congr hae]
-  exact setLIntegral_ofReal_comp_realChart_positive_le_of_subset (t₀ := 0)
-    (measurableSet_Ioi.prod measurableSet_Ico) (by rw [zero_add]) hfg
+    exact Measure.set_prod_ae_eq EventuallyEqSet.rfl Ico_ae_eq_Icc.symm
+  rw [setLIntegral_congr hae, p.setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq
+    (t₀ := 0) (hP.prod measurableSet_Ico) (fun ζ hζ ↦ by simpa using hζ.2) hfg]
+  refine lintegral_mono_set ?_
+  rintro _ ⟨ζ, hζ, rfl⟩
+  exact hU ζ ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
 
 /-- The band `R ≤ ε s ≤ N` of the end, in the longitudinal coordinate `s`, is a closed interval
 `[a, b]` whose endpoints lie on the two boundary slices. -/
@@ -395,6 +481,86 @@ theorem exists_band_of_tsupport_subset {X : Type*} [Zero X] (p : PSSPlane) {R : 
   filter_upwards [(isClosed_Icc.preimage continuous_fst).isOpen_compl.mem_nhds hζ] with ζ' hζ'
   exact hvan ζ' fun h ↦ hζ' ((hband _).2 ⟨h.1.le, h.2.le⟩)
 
+/-- A function with compact support in the part `‖w‖ > exp (2π R)` of the positive PSS plane
+vanishes in end coordinates outside a band `(R, b) × ℝ`. -/
+theorem exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero
+    {F : Type*} [Zero F] {f : ℝ × ℝ → F} (hf : HasCompactSupport f) {R : ℝ}
+    (hfR : tsupport f ⊆ {z | Real.exp (2 * π * R) < ‖Complex.equivRealProdCLM.symm z‖}) :
+    ∃ b, ∀ s t, s ∉ Ioo R b → f (realChart positive.cylindricalEndLift (s, t)) = 0 := by
+  obtain ⟨_, b, -, -, -, hb, hout⟩ := positive.exists_band_of_tsupport_subset hf hfR
+  refine ⟨b, fun s t hs ↦ ?_⟩
+  rcases le_or_gt s R with h | h
+  · refine image_eq_zero_of_notMem_tsupport fun h' ↦ (not_lt.2 h) ?_
+    have h'' := hfR h'
+    rwa [mem_ofPred_eq, positive.exp_lt_norm_symm_realChart_cylindricalEndLift_iff,
+      endSign_positive, one_mul] at h''
+  · rcases (not_lt.1 fun h' ↦ hs ⟨h, h'⟩).eq_or_lt with rfl | hbs
+    · exact hb t
+    · exact (hout (s, t) fun h' ↦ hbs.not_ge h'.2).eq_of_nhds
+
+/-- **Data cylindrical on the end, read at a point of the plane.** If from `ε s > r` on a family `f`
+on a PSS plane, read in end coordinates, is a family `g(t)` of the angular coordinate, then at every
+point `w` of the part `‖w‖ > exp (2π r)` of the plane, `f w` is `g` at the angular coordinate of
+`w`. -/
+theorem apply_eq_of_forall_realChart_cylindricalEndLift_eq {α : Type*} (p : PSSPlane)
+    {f : ℝ × ℝ → α} {g : ℝ → α} {r : ℝ}
+    (h : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → f (realChart p.cylindricalEndLift ζ) = g ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) :
+    f z = g (p.endCoord (Complex.equivRealProdCLM.symm z)).im := by
+  -- `z` is the image under the end lift of its end coordinates.
+  have hφ : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))) = z := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
+      p.cylindricalEndLift_endCoord (norm_pos_iff.1 ((Real.exp_pos _).trans hz)),
+      ContinuousLinearEquiv.apply_symm_apply]
+  have hf := h _ (p.exp_lt_norm_symm_realChart_cylindricalEndLift_iff.1 (by rwa [hφ]))
+  rwa [hφ, Complex.equivRealProdCLM_apply] at hf
+
+/-- **Structures cylindrical on the end are smooth there.** If from `ε s > r` on the structures
+of a PSS plane read in end coordinates are a `Cⁿ` family `J_e(t)`, then `J` is `Cⁿ` jointly in the
+domain point and the target point on the part `‖w‖ > exp (2π r)` of the plane. -/
+theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (p : PSSPlane) {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ n fun q : ℝ × V ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap) {r : ℝ}
+    (hJeq : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
+    {z : ℝ × ℝ} (hz : Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖) (y : V) :
+    ContDiffAt ℝ n (fun q : (ℝ × ℝ) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+      (z, y) := by
+  -- `J_e` has period one, as the end lift has.
+  have hJe1 : Periodic Je 1 :=
+    periodic_of_forall_comp_eq (realChart_cylindricalEndLift_add_one p (p.endSign * (r + 1)))
+      fun t ↦ hJeq _ (by simp [← mul_assoc])
+  have hper : Periodic (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) 1 := fun t ↦ by
+    simp only [hJe1 t]
+  have h := p.contMDiffAt_comp_im_endCoord hper
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hJe.contMDiff)
+    (norm_pos_iff.1 ((Real.exp_pos _).trans hz)) y
+  refine ((contMDiffAt_prod_modelWithCornersSelf_iff.1 h).contDiffAt.comp (z, y)
+    ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
+      contDiff_snd).contDiffAt).congr_of_eventuallyEq ?_
+  -- On the part `‖w‖ > exp (2π r)`, `J w` is `J_e` at the angular coordinate of `w`.
+  have hΩ : IsOpen {w : ℝ × ℝ | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm w‖} :=
+    isOpen_lt continuous_const (by fun_prop)
+  filter_upwards [(hΩ.preimage continuous_fst).mem_nhds hz] with q hq
+  rw [mem_preimage, mem_ofPred_eq] at hq
+  simp [p.apply_eq_of_forall_realChart_cylindricalEndLift_eq hJeq hq]
+
+/-- Where the structures `J` on the plane are, beyond the height `r` of the end lift, the family
+`J_e(t)` of the end, `J_e` is as regular as `J`. -/
+theorem contDiff_uncurry_endStructure_of_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ} {n : WithTop ℕ∞}
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJ : ContDiff ℝ n (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)) :
+    ContDiff ℝ n (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) :=
+  contDiff_uncurry_of_comp_eq (U := univ) hJ.contDiffOn
+    ((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
+      (contDiff_const.prodMk contDiff_id)) (fun _ ↦ trivial)
+    fun t ↦ congrArg (fun A y ↦ (A y).toLinearMap.toContinuousLinearMap)
+      (hJeq (r + 1, t) (lt_add_one r))
+
 /-- **The energy density of a lift on a band of the end is integrable.** If, in end coordinates,
 the lift of a `C¹` section `ξ` vanishes near every point `(s, t)` with `s ∈ P` and `s ∉ [a, b]`,
 then the `W^{1,2}` energy density of the lift is integrable over `P × [0, 1]`. -/
@@ -435,12 +601,48 @@ theorem setIntegral_det_mul_comp_realChart_cylindricalEndLift_le_integral (p : P
         refine setIntegral_congr_set ?_
         rw [Measure.volume_eq_prod]
         exact (Measure.set_prod_ae_eq Ioo_ae_eq_Icc Ioo_ae_eq_Icc).symm
-    _ = ∫ z in realChart p.cylindricalEndLift '' (Ioo a b ×ˢ Ioo (0 : ℝ) 1), g z := by
-        refine (integral_image_eq_integral_of_eq_abs_det_smul hs hinj
-          (fun ζ _ ↦ (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
-            one_ne_zero ζ) fun ζ _ ↦ ?_).symm
-        rw [abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ), smul_eq_mul]
-    _ ≤ _ := setIntegral_le_integral hgi (ae_of_all _ hg)
+    _ ≤ _ := setIntegral_det_mul_comp_le_integral hs hinj
+        (fun ζ _ ↦ (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
+          one_ne_zero ζ) (fun ζ _ ↦ (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).le) hg hgi
+
+/-- **Integrability along the end lift.** For an integrable function `g` on the plane,
+`det (dφ) · g ∘ φ` is integrable on every band `S × [0, 1]` of the cylinder: the end lift `φ` maps
+`S × [0, 1)` injectively into the plane, and the line `t = 1` is a null set. -/
+theorem integrableOn_det_mul_comp_realChart_cylindricalEndLift (p : PSSPlane) {g : ℝ × ℝ → ℝ}
+    (hg : Integrable g) {S : Set ℝ} (hS : MeasurableSet S) :
+    IntegrableOn (fun ζ ↦ (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+      g (realChart p.cylindricalEndLift ζ)) (S ×ˢ Icc 0 1) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hφ : ContDiff ℝ 1 (realChart p.cylindricalEndLift) :=
+    contDiff_realChart p.contDiff_cylindricalEndLift
+  have hS' : MeasurableSet (S ×ˢ Ico (0 : ℝ) 1) := hS.prod measurableSet_Ico
+  have hinj : InjOn (realChart p.cylindricalEndLift) (S ×ˢ Ico (0 : ℝ) 1) :=
+    (p.injOn_realChart_cylindricalEndLift 0).mono
+      (prod_mono (subset_univ _) (by rw [zero_add]))
+  have h := (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hS'
+    (fun ζ _ ↦ ((hφ.differentiable one_ne_zero) ζ).hasFDerivAt.hasFDerivWithinAt) hinj g).1
+    hg.integrableOn
+  refine (h.congr_fun (fun ζ _ ↦ by
+    simp only [smul_eq_mul, abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ)])
+    hS').congr_set_ae ?_
+  rw [Measure.volume_eq_prod]
+  exact Measure.set_prod_ae_eq (Eventually.of_forall fun _ ↦ Iff.rfl) Ico_ae_eq_Icc.symm
+
+/-- **The end lift covers the punctured plane.** A continuous function on the plane that vanishes
+along the end lift of a PSS plane vanishes: the end lift covers every point but the pole, and the
+pole is in the closure of its complement. -/
+theorem eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero (p : PSSPlane) {E : Type*}
+    [TopologicalSpace E] [T2Space E] [Zero E] {f : ℝ × ℝ → E} (hf : Continuous f)
+    (h : ∀ ζ, f (realChart p.cylindricalEndLift ζ) = 0) : f = 0 := by
+  refine Continuous.ext_on (dense_compl_singleton 0) hf continuous_const fun z hz ↦ ?_
+  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := by
+    simpa using hz
+  have hz' : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))) = z := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply, p.cylindricalEndLift_endCoord hw,
+      ContinuousLinearEquiv.apply_symm_apply]
+  rw [← hz']
+  exact h _
 
 end Floer.PSSPlane
 
@@ -449,7 +651,7 @@ namespace SmoothTwoForm
 open Floer Floer.PSSPlane
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {p : PSSPlane} {H : ℝ → M → ℝ}
 
 /-- **The curvature in end coordinates.** In the end coordinates `(s, t)` of a PSS plane, the
@@ -710,8 +912,7 @@ private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) 
         (realChart p.cylindricalEndLift w) x =
       p.endSign * deriv smoothTransition (p.endSign * w.1 - 1) * H w.2 x := by
   have hHt : DifferentiableAt ℝ (fun t ↦ H t x) w.2 :=
-    ((hHs.contMDiffAt.comp (f := fun t : ℝ ↦ (t, x)) w.2
-      (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt).differentiableAt one_ne_zero
+    hHs.contMDiffAt.differentiableAt_slice_fst (t := w.2) (x := x) one_ne_zero
   rw [← ω.hamiltonianCurvature_perturbationPullback
       (contDiff_realChart (n := 2) p.contDiff_cylindricalEndLift).contDiffAt
       (differentiableAt_perturbation_domain hH hHs _ _ 1)

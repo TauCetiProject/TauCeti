@@ -46,7 +46,7 @@ private theorem map_erase_faceIdeal_pow_le [DecidableEq ι]
   let _ := faceTopology f P hf p (S.erase a.val)
   let _ := faceTopology f P hf (p + 1) S
   rw [Ideal.map_pow]
-  exact pow_le_pow_left' (map_eraseRingHom_idealOfDefinition_le f P hf p S a) i
+  exact pow_le_pow_left (map_eraseRingHom_idealOfDefinition_le f P hf p S a) i
 
 /-- Restriction from a deleted face preserves every level of the face filtration. -/
 theorem cechLocalizationRestriction_erase_mem_faceFiltration [DecidableEq ι]
@@ -142,7 +142,7 @@ theorem filtrationDifferential_comp_differential (p i : ℕ) :
   apply AddMonoidHom.ext
   intro x
   apply Subtype.ext
-  simpa only [AddMonoidHom.comp_apply, coe_filtrationDifferential, AddMonoidHom.zero_apply,
+  simpa only [AddMonoidHom.comp_apply, coe_filtrationDifferential, zero_apply,
     ZeroMemClass.coe_zero, LinearMap.comp_apply, LinearMap.zero_apply] using
     LinearMap.congr_fun (cechLocalizationDifferential_comp_differential M f p) x
 

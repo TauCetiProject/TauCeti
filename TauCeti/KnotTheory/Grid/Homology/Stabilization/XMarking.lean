@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Homology.NonTorsion
 public import TauCeti.KnotTheory.Grid.Stabilization.Homology
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # The stabilization map on the `X`-marking state
@@ -155,7 +156,6 @@ theorem stabilizeXOffCenterToCenter_single_X :
   refine Finsupp.ext fun x => ?_
   rw [stabilizeXOffCenterToCenter_single_apply, XHomotopyCoefficient_stabilizeX_X_insertPoint,
     Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 end Coefficient
 

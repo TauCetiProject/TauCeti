@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Equivalence
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Action
@@ -54,8 +55,10 @@ The unit disc and sphere bundles are closed in the total space (`TauCeti.isClose
 projection of the disc bundle onto the base is proper (`TauCeti.isProperMap_discBundle_proj`):
 every vector of norm at most one is an orthonormal frame applied to a vector of the unit ball, and
 the orthonormal frame bundle is proper over the base. So the projection to the base of a closed
-part of the disc bundle is closed (`TauCeti.isClosed_image_proj_of_subset_discBundle`), and the
-unit disc of each fibre is compact (`TauCeti.isCompact_discBundle_inter_proj_preimage_singleton`).
+part of the disc bundle is closed (`TauCeti.isClosed_image_proj_of_subset_discBundle`). For any
+finite-rank bundle over a locally compact field, with fibres normed spaces and no inner product
+needed, the unit disc of each fibre is compact
+(`TauCeti.isCompact_discBundle_inter_proj_preimage_singleton`).
 
 Radial rescaling compares a gauge disc-sphere pair with the Thom pair `(E, E₀)` of the bundle,
 where `E₀` is the complement of the zero section:
@@ -76,7 +79,8 @@ cannot carry all of `E₀` into `S_ρ(E)`. Comparing the long exact sequences of
 instead, the inclusion of pairs `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` (`TauCeti.gaugeDiscSpherePairMap`)
 induces isomorphisms on relative singular homology and cohomology with arbitrary coefficients in
 every degree (`TauCeti.isIso_singularHomologyMap_gaugeDiscSpherePairMap` and
-`TauCeti.isIso_singularCohomologyMap_gaugeDiscSpherePairMap`).
+`TauCeti.isIso_singularCohomologyMap_gaugeDiscSpherePairMap`), and on relative homology with local
+coefficients (`TauCeti.isIso_twistedHomologyMap_gaugeDiscSpherePairMap`).
 
 So Thom classes may be read on any gauge disc-sphere pair, and the cohomology of the deleted total
 space `E₀` in the long exact sequence of the Thom pair is that of the sphere bundle, as in the
@@ -84,6 +88,15 @@ Gysin sequence. For these fibre-gauge comparisons no orientation, finite-dimensi
 the fibres or condition on the base is needed. The rank zero case is included: there `S_ρ(E)` (and
 in particular `S(E)`, via `TauCeti.isEmpty_sphereBundle_of_subsingleton`) and `E₀` are empty and
 `D_ρ(E) = E`.
+
+The complement `E ∖ D_ρ(E)` of the disc bundle is a weak deformation retract of `E₀`: the
+straight-line rescaling onto `{ρ = 2}` keeps it inside itself, so the inclusion `E ∖ D_ρ(E) → E₀`
+is a homotopy equivalence (`TauCeti.complGaugeDiscBundleHomotopyEquiv`). Hence removing the disc
+bundle instead of the zero section does not change relative cohomology: the inclusion
+`(E, E ∖ D_ρ(E)) ⟶ (E, E₀)` induces isomorphisms on relative singular cohomology
+(`TauCeti.isIso_singularCohomologyMap_ofSubsetMap_compl_gaugeDiscBundle`). Through a tube, this
+identifies the classes supported on the core with those supported on a closed disc bundle about it
+(`TauCeti.Topology.VectorBundle.Thom.Tube.DiscBundle`).
 
 The disc bundle of a fibre gauge also contracts radially onto the zero section, so its projection
 to the base is a homotopy equivalence with homotopy inverse the zero section
@@ -115,13 +128,13 @@ noncomputable section
 open Bundle CategoryTheory Limits Metric Set
 open scoped unitInterval ContinuousMap
 
-universe w v u
+universe w v u uE
 
 namespace TauCeti
 
 section Sets
 
-variable {B : Type w} {F : Type*} {E : B → Type w}
+variable {B : Type w} {F : Type*} {E : B → Type uE}
 
 /-- The disc bundle `D_ρ(E) = {ρ ≤ 1}` of a function `ρ` on the total space of a bundle, typically
 a fibre gauge (`TauCeti.IsFiberGauge`). -/
@@ -226,7 +239,12 @@ variable {F E} in
 abbrev unitSphereOfSphereBundle (q : sphereBundle F E) : sphere (0 : E q.val.proj) 1 :=
   ⟨q.val.snd, mem_sphere_zero_iff_norm.2 (mem_sphereBundle.1 q.property)⟩
 
-variable {F E} [TopologicalSpace (TotalSpace F E)]
+end Sets
+
+section Pairs
+
+variable {B : Type w} {F : Type*} {E : B → Type w}
+  [∀ b, NormedAddCommGroup (E b)] [TopologicalSpace (TotalSpace F E)]
 
 /-- The disc-sphere pair `(D_ρ(E), S_ρ(E))` of a function `ρ` on the total space of a bundle. -/
 abbrev gaugeDiscSpherePair (ρ : TotalSpace F E → ℝ) : TopPair.{w} :=
@@ -239,7 +257,6 @@ def sphereBundleInclusion : TopCat.of (sphereBundle F E) ⟶ (thomPair F E).snd 
     mem_zeroSectionCompl.2 (norm_ne_zero_iff.1 ((mem_sphereBundle.1 hv).symm ▸ one_ne_zero)))
 
 variable (F E) in
-@[simp]
 theorem coe_sphereBundleInclusion_apply (v : sphereBundle F E) :
     @Subtype.val _ (· ∈ zeroSectionCompl F E) (sphereBundleInclusion F E v) = v :=
   (rfl)
@@ -256,7 +273,7 @@ theorem discSpherePair_eq_gaugeDiscSpherePair :
     discSpherePair F E = gaugeDiscSpherePair fun v : TotalSpace F E ↦ ‖v.snd‖ :=
   TopPair.ofInclusion_congr _ _ sphereBundle_def discBundle_def
 
-end Sets
+end Pairs
 
 section Gauge
 
@@ -318,6 +335,13 @@ theorem IsFiberGauge.gaugeSphereBundle_subset_zeroSectionCompl {ρ : TotalSpace 
   fun _ hv ↦ mem_zeroSectionCompl.2 fun h0 ↦
     one_ne_zero ((mem_gaugeSphereBundle.1 hv).symm.trans (hρ.eq_zero_iff.2 h0))
 
+/-- The complement of the disc bundle of a fibre gauge lies in the complement `E₀` of the zero
+section. -/
+theorem IsFiberGauge.compl_gaugeDiscBundle_subset_zeroSectionCompl {ρ : TotalSpace F E → ℝ}
+    (hρ : IsFiberGauge ρ) : (gaugeDiscBundle ρ)ᶜ ⊆ zeroSectionCompl F E :=
+  fun _ hv ↦ mem_zeroSectionCompl.2 fun h0 ↦
+    hv (mem_gaugeDiscBundle.2 ((hρ.eq_zero_iff.2 h0).trans_le zero_le_one))
+
 /-- The inclusion `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` of the disc-sphere pair of a fibre gauge into the
 Thom pair. -/
 def gaugeDiscSpherePairMap {ρ : TotalSpace F E → ℝ} (hρ : IsFiberGauge ρ) :
@@ -333,7 +357,6 @@ theorem gaugeDiscSpherePairMap_fst_apply (v : gaugeDiscBundle ρ) :
     TopPair.Hom.fst (gaugeDiscSpherePairMap hρ) v = v.val :=
   (rfl)
 
-@[simp]
 theorem gaugeDiscSpherePairMap_snd_apply (v : gaugeSphereBundle ρ) :
     (TopPair.Hom.snd (gaugeDiscSpherePairMap hρ) v).val = v.val :=
   (rfl)
@@ -398,7 +421,7 @@ end Subsingleton
 section Proj
 
 variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (E : B → Type uE) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [FiberBundle F E]
 
 /-- The projection `S(E) → B` of the unit sphere bundle of a bundle with normed fibres. -/
@@ -409,13 +432,6 @@ def sphereBundleProj : C(sphereBundle F E, B) :=
 theorem sphereBundleProj_apply (v : sphereBundle F E) :
     sphereBundleProj F E v = (v : TotalSpace F E).proj :=
   (rfl)
-
-/-- The inclusion `S(E) → E₀` followed by the projection `π₀ : E₀ → B` is the projection of the
-sphere bundle. -/
-@[reassoc (attr := simp)]
-theorem sphereBundleInclusion_comp_zeroSectionComplProjHom :
-    sphereBundleInclusion F E ≫ zeroSectionComplProjHom F E = TopCat.ofHom (sphereBundleProj F E) :=
-  TopCat.ext fun v ↦ (zeroSectionComplProjHom_apply F E _).trans (sphereBundleProj_apply F E v).symm
 
 /-- The inclusion `S(E_b) → S(E)` of the unit sphere of the fibre over `b` into the unit sphere
 bundle. -/
@@ -451,10 +467,26 @@ theorem isEmbedding_sphereBundleFiberIncl (b : B) :
 
 end Proj
 
+section ProjectionToBase
+
+variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F]
+  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [FiberBundle F E]
+
+/-- The inclusion `S(E) → E₀` followed by the projection `π₀ : E₀ → B` is the projection of the
+sphere bundle. -/
+@[reassoc (attr := simp)]
+theorem sphereBundleInclusion_comp_zeroSectionComplProjHom :
+    sphereBundleInclusion F E ≫ zeroSectionComplProjHom F E = TopCat.ofHom (sphereBundleProj F E) :=
+  TopCat.ext fun v ↦ (zeroSectionComplProjHom_apply F E _).trans (sphereBundleProj_apply F E v).symm
+
+end ProjectionToBase
+
+
 section Neg
 
 variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  (E : B → Type uE) [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- Fibrewise negation `v ↦ -v` of the unit sphere bundle: a fixed-point-free involution over the
@@ -498,11 +530,16 @@ theorem sphereBundleNeg_ne_self (v : sphereBundle F E) : sphereBundleNeg F E v �
   exact ne_neg_of_mem_unit_sphere ℝ ⟨x, mem_sphere_zero_iff_norm.2 (mem_sphereBundle.1 hx)⟩
     (Subtype.ext h₂.symm)
 
+omit [NormedSpace ℝ F] [VectorBundle ℝ F E] in
 /-- If the model fibre is nonzero, the unit sphere bundle has a unit vector over every point. -/
 theorem sphereBundleProj_surjective [Nontrivial F] : Function.Surjective (sphereBundleProj F E) :=
   fun b ↦ by
-    have : Nontrivial (E b) := ((trivializationAt F E b).continuousLinearEquivAt ℝ b
-      (FiberBundle.mem_baseSet_trivializationAt' b)).toEquiv.nontrivial
+    have : Nontrivial (E b) := by
+      refine Function.Injective.nontrivial (f := (trivializationAt F E b).symm b)
+        (Function.LeftInverse.injective (g := fun x : E b ↦ ((trivializationAt F E b) ⟨b, x⟩).2)
+          fun y ↦ ?_)
+      simpa using congrArg Prod.snd
+        ((trivializationAt F E b).apply_mk_symm (FiberBundle.mem_baseSet_trivializationAt' b) y)
     obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (x := (0 : E b)) (r := 1)).2 zero_le_one
     exact ⟨⟨⟨b, x⟩, mem_sphereBundle.2 (mem_sphere_zero_iff_norm.1 hx)⟩, rfl⟩
 
@@ -584,18 +621,39 @@ theorem isClosed_image_proj_of_subset_discBundle {S : Set (TotalSpace F E)}
   simp only [mem_image, mem_preimage, Subtype.exists, exists_and_left, exists_prop]
   exact ⟨fun ⟨v, hv, hvb⟩ ↦ ⟨v, hv, hSD hv, hvb⟩, fun ⟨v, hv, _, hvb⟩ ↦ ⟨v, hv, hvb⟩⟩
 
-/-- The unit disc of each fibre is compact. -/
+end Proper
+
+section ProperFibre
+
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [LocallyCompactSpace 𝕜] {B : Type w}
+  [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [FiniteDimensional 𝕜 F] (E : B → Type w) [∀ b, NormedAddCommGroup (E b)]
+  [∀ b, NormedSpace 𝕜 (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E]
+
+include 𝕜
+
+/-- The unit disc of each fibre is compact. The fibres need only be normed spaces over a locally
+compact field, with no inner product. -/
 theorem isCompact_discBundle_inter_proj_preimage_singleton (b : B) :
     IsCompact (discBundle F E ∩ TotalSpace.proj ⁻¹' {b}) := by
-  have h := ((isProperMap_discBundle_proj 𝕜 F E).isCompact_preimage
-    (isCompact_singleton (x := b))).image continuous_subtypeVal
+  have := VectorBundle.finiteDimensional 𝕜 F E b
+  have : ProperSpace (E b) := FiniteDimensional.proper 𝕜 (E b)
+  have h := (isCompact_closedBall (0 : E b) 1).image
+    (FiberBundle.totalSpaceMk_isInducing F E b).continuous
   convert h using 1
-  ext v
-  simp only [mem_inter_iff, mem_preimage, mem_image, Subtype.exists, exists_and_right,
-    exists_eq_right]
-  exact ⟨fun ⟨hv, hvb⟩ ↦ ⟨hv, hvb⟩, fun ⟨hv, hvb⟩ ↦ ⟨hv, hvb⟩⟩
+  ext ⟨b', x⟩
+  simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_image, mem_closedBall_zero_iff,
+    mem_discBundle]
+  constructor
+  · rintro ⟨hx, rfl⟩
+    exact ⟨x, hx, rfl⟩
+  · rintro ⟨y, hy, hxy⟩
+    obtain rfl := congrArg TotalSpace.proj hxy
+    obtain rfl := TotalSpace.mk_inj.1 hxy
+    exact ⟨hy, rfl⟩
 
-end Proper
+end ProperFibre
 
 section Compact
 
@@ -665,6 +723,28 @@ theorem coe_gaugeDiscBundleHomotopyEquiv_symm_apply (v : TotalSpace F E) :
       TotalSpace.mk' F v.proj ((max 1 (ρ v))⁻¹ • v.snd) :=
   (rfl)
 
+/-- The straight-line homotopy `(t, v) ↦ (1 - t + t * c v) • v` on `E₀`, from the identity to the
+rescaling by a continuous function `c`, is continuous. -/
+private theorem continuous_rescaleHomotopy {c : zeroSectionCompl F E → ℝ} (hc : Continuous c) :
+    Continuous fun p : I × zeroSectionCompl F E ↦
+      TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * c p.2) • p.2.val.snd) :=
+  have ht : Continuous fun p : I × zeroSectionCompl F E ↦ (p.1 : ℝ) :=
+    continuous_subtypeVal.comp continuous_fst
+  Continuous.smul_totalSpace ((continuous_const.sub ht).add (ht.mul (hc.comp continuous_snd)))
+    (continuous_subtypeVal.comp continuous_snd)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, TopologicalSpace (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- The straight-line homotopy `(t, v) ↦ (1 - t + t * c v) • v` from the identity of `E₀` to the
+rescaling by a positive function `c` stays in `E₀`. -/
+private theorem rescaleHomotopy_mem_zeroSectionCompl {c : zeroSectionCompl F E → ℝ}
+    (hc : ∀ v, 0 < c v) (p : I × zeroSectionCompl F E) :
+    TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * c p.2) • p.2.val.snd) ∈
+      zeroSectionCompl F E :=
+  mem_zeroSectionCompl.2 <| smul_ne_zero (by
+    simpa using (convex_Ioi (0 : ℝ) one_pos (hc p.2) (sub_nonneg.2 p.1.property.2)
+      p.1.property.1 (sub_add_cancel 1 _)).ne') (mem_zeroSectionCompl.1 p.2.property)
+
 /-- **The sphere bundle of a fibre gauge is a deformation retract of the deleted total space**: the
 inclusion `S_ρ(E) → E₀` is a homotopy equivalence, with homotopy inverse the normalization
 `v ↦ v / ρ v`. -/
@@ -672,17 +752,10 @@ def gaugeSphereBundleHomotopyEquiv : gaugeSphereBundle ρ ≃ₕ zeroSectionComp
   ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction
     hρ.gaugeSphereBundle_subset_zeroSectionCompl
     (fun p ↦ TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * (ρ p.2.val)⁻¹) • p.2.val.snd))
-    (have ht : Continuous fun p : I × zeroSectionCompl F E ↦ (p.1 : ℝ) :=
-      continuous_subtypeVal.comp continuous_fst
-    Continuous.smul_totalSpace ((continuous_const.sub ht).add (ht.mul
-      ((hρ.continuous.comp (continuous_subtypeVal.comp continuous_snd)).inv₀
-        fun p ↦ (hρ.pos (mem_zeroSectionCompl.1 p.2.property)).ne')))
-      (continuous_subtypeVal.comp continuous_snd))
-    (fun p ↦ have hp := mem_zeroSectionCompl.1 p.2.property
-      mem_zeroSectionCompl.2 <|
-        smul_ne_zero (by
-          simpa using (convex_Ioi (0 : ℝ) one_pos (inv_pos.2 (hρ.pos hp))
-            (sub_nonneg.2 p.1.property.2) p.1.property.1 (sub_add_cancel 1 _)).ne') hp)
+    (continuous_rescaleHomotopy ((hρ.continuous.comp continuous_subtypeVal).inv₀
+      fun v ↦ (hρ.pos (mem_zeroSectionCompl.1 v.property)).ne'))
+    (rescaleHomotopy_mem_zeroSectionCompl fun v ↦
+      inv_pos.2 (hρ.pos (mem_zeroSectionCompl.1 v.property)))
     (fun v ↦ by simp)
     (fun v ↦ by
       simp [hρ.smul_of_nonneg (inv_nonneg.2 (hρ.nonneg v.val)) v.val,
@@ -745,6 +818,84 @@ theorem isIso_singularHomologyMap_gaugeDiscSpherePairMap
     IsIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) :=
   TopPair.isIso_singularHomologyMap_of_homotopyEquiv _ _ _ (gaugeDiscSpherePairMap_fst hρ)
     (gaugeDiscSpherePairMap_snd hρ) R n
+
+/-- **A gauge disc-sphere pair computes the homology of the Thom pair with local coefficients.**
+For a fibre gauge `ρ` on a real vector bundle and a local coefficient system `L` on its total space,
+the inclusion `(D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` induces isomorphisms
+`Hₙ(D_ρ(E), S_ρ(E); L) ≅ Hₙ(E, E₀; L)` on relative homology with local coefficients, in every
+degree, with `L` restricted to `D_ρ(E)` on the left. -/
+theorem isIso_twistedHomologyMap_gaugeDiscSpherePairMap {R : Type u} [Ring R]
+    (L : LocalCoefficientSystem.{u, w, max w v} R (thomPair F E).fst) (n : ℕ) :
+    IsIso (TopPair.twistedHomologyMap (gaugeDiscSpherePairMap hρ) L n) :=
+  L.isIso_relativeTwistedHomologyMap _ (gaugeDiscBundleHomotopyEquiv hρ)
+    (gaugeSphereBundleHomotopyEquiv hρ) (by rw [gaugeDiscSpherePairMap_fst hρ]; rfl)
+    (by rw [gaugeDiscSpherePairMap_snd hρ]; rfl) n
+
+/-! ### Removing the disc bundle instead of the zero section -/
+
+/-- **The complement of the disc bundle is a weak deformation retract of the deleted total
+space**: the inclusion `E ∖ D_ρ(E) → E₀` is a homotopy equivalence, with homotopy inverse the
+rescaling `v ↦ (2 / ρ v) • v` onto `S_(ρ/2)(E) = {ρ = 2}`. The straight-line homotopy to this
+rescaling keeps `E ∖ D_ρ(E)` inside itself, but does not fix it pointwise. -/
+def complGaugeDiscBundleHomotopyEquiv : ((gaugeDiscBundle ρ)ᶜ : Set (TotalSpace F E)) ≃ₕ
+    zeroSectionCompl F E :=
+  ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction
+    hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl
+    (fun p ↦ TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * (2 * (ρ p.2.val)⁻¹)) • p.2.val.snd))
+    (continuous_rescaleHomotopy (continuous_const.mul
+      ((hρ.continuous.comp continuous_subtypeVal).inv₀
+        fun v ↦ (hρ.pos (mem_zeroSectionCompl.1 v.property)).ne')))
+    (rescaleHomotopy_mem_zeroSectionCompl fun v ↦
+      mul_pos two_pos (inv_pos.2 (hρ.pos (mem_zeroSectionCompl.1 v.property))))
+    (fun v ↦ by simp)
+    (fun v ↦ by
+      have hv := hρ.pos (mem_zeroSectionCompl.1 v.property)
+      simp only [Icc.coe_one, sub_self, zero_add, one_mul, mem_compl_iff, mem_gaugeDiscBundle,
+        not_le]
+      rw [hρ.smul_of_nonneg (by positivity), mul_assoc, inv_mul_cancel₀ hv.ne']
+      norm_num)
+    (fun t v hv ↦ by
+      have h1 : 1 < ρ v.val := not_le.1 hv
+      have hv0 : 0 < ρ v.val := one_pos.trans h1
+      simp only [mem_compl_iff, mem_gaugeDiscBundle, not_le]
+      rw [hρ.smul_of_nonneg (by
+        nlinarith [t.property.1, t.property.2, inv_pos.2 hv0])]
+      -- The gauge moves linearly in `t` from `ρ v > 1` to `2`.
+      have : (1 - (t : ℝ) + t * (2 * (ρ v.val)⁻¹)) * ρ v.val = (1 - t) * ρ v.val + 2 * t := by
+        field_simp
+      rw [this]
+      rcases t.property.1.eq_or_lt with h | h
+      · rw [← h]
+        linarith
+      · nlinarith [mul_nonneg (sub_nonneg.2 t.property.2) (sub_nonneg.2 h1.le)])
+
+@[simp]
+theorem coe_complGaugeDiscBundleHomotopyEquiv (v : ((gaugeDiscBundle ρ)ᶜ : Set (TotalSpace F E))) :
+    (complGaugeDiscBundleHomotopyEquiv hρ v : TotalSpace F E) = v.val :=
+  ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_apply _ _ _ _ _ _ _ v
+
+/-- The homotopy inverse of `E ∖ D_ρ(E) ≃ₕ E₀` is the rescaling `v ↦ (2 / ρ v) • v`. -/
+@[simp]
+theorem coe_complGaugeDiscBundleHomotopyEquiv_symm_apply (v : zeroSectionCompl F E) :
+    ((complGaugeDiscBundleHomotopyEquiv hρ).symm v : TotalSpace F E) =
+      TotalSpace.mk' F v.val.proj ((2 * (ρ v.val)⁻¹) • v.val.snd) := by
+  rw [complGaugeDiscBundleHomotopyEquiv,
+    ContinuousMap.HomotopyEquiv.coe_ofWeakDeformationRetraction_symm_apply]
+  simp
+
+/-- **Removing the disc bundle of a fibre gauge does not change relative cohomology.** The inclusion
+of pairs `(E, E ∖ D_ρ(E)) ⟶ (E, E₀)` induces isomorphisms
+`Hⁿ(E, E₀) ≅ Hⁿ(E, E ∖ D_ρ(E))` on relative singular cohomology with arbitrary coefficients, in
+every degree. So a class of the Thom pair is the same as a class supported on the disc bundle. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_compl_gaugeDiscBundle
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (k : Type*) [Ring k]
+    [Linear k C] (M : C) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of (TotalSpace F E))) (B := (gaugeDiscBundle ρ)ᶜ)
+        (B' := zeroSectionCompl F E) hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl) n) :=
+  TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv _
+    (ContinuousMap.HomotopyEquiv.refl _) (complGaugeDiscBundleHomotopyEquiv hρ)
+    (fun v ↦ (coe_complGaugeDiscBundleHomotopyEquiv hρ v).symm) R k M n
 
 /-! ### The disc bundle and the base -/
 
@@ -829,7 +980,6 @@ the inclusion `S(E) → E₀` (`TauCeti.gaugeSphereBundleHomotopyEquiv` for the 
 def sphereBundleNormalization : (thomPair F E).snd ⟶ TopCat.of (sphereBundle F E) :=
   TopCat.ofHom (gaugeSphereBundleHomotopyEquiv (isFiberGauge_norm hnorm)).invFun
 
-@[simp]
 theorem coe_sphereBundleNormalization_apply (v : zeroSectionCompl F E) :
     (sphereBundleNormalization F E hnorm v : TotalSpace F E) =
       TotalSpace.mk' F v.val.proj (‖v.val.snd‖⁻¹ • v.val.snd) :=
@@ -861,7 +1011,6 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
 
 /-- Restricting a class of `E₀` to `S(E)` and pulling it back along the normalization
 `E₀ → S(E)` gives the class back. -/
-@[simp]
 theorem singularCohomologyMap_sphereBundleInclusion_normalization_apply {n : ℕ}
     (y : (thomPair F E).snd.singularCohomology R k M n) :
     TopCat.singularCohomologyMap (sphereBundleNormalization F E hnorm) n
@@ -875,7 +1024,6 @@ theorem singularCohomologyMap_sphereBundleInclusion_normalization_apply {n : ℕ
 
 /-- Pulling a class of `S(E)` back along the normalization `E₀ → S(E)` and restricting it to `S(E)`
 gives the class back. -/
-@[simp]
 theorem singularCohomologyMap_sphereBundleNormalization_inclusion_apply {n : ℕ}
     (y : (TopCat.of (sphereBundle F E)).singularCohomology R k M n) :
     TopCat.singularCohomologyMap (sphereBundleInclusion F E) n
@@ -908,7 +1056,6 @@ theorem sphereBundleδ_def (l m : ℕ) (hl : l + 1 = m) :
 variable {R k M} in
 /-- The connecting morphism of the sphere bundle on the restriction of a class of `E₀` is the
 connecting morphism of the Thom pair `(E, E₀)`. -/
-@[simp]
 theorem sphereBundleδ_singularCohomologyMap_sphereBundleInclusion {l m : ℕ} (hl : l + 1 = m)
     (y : (thomPair F E).snd.singularCohomology R k M l) :
     sphereBundleδ F E hnorm R k M l m hl

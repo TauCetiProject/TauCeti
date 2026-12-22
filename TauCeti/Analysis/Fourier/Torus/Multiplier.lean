@@ -40,10 +40,14 @@ are shown to converge.
 * `TauCeti.UnitAddTorus.norm_fourierMultiplier`: `‖T_m‖ = ‖m‖`.
 * `TauCeti.UnitAddTorus.fourierMultiplier_injective`: the symbol is determined by the operator.
 * `TauCeti.UnitAddTorus.hasSum_fourierMultiplier`: the Fourier series of `T_m f`.
+* `TauCeti.UnitAddTorus.isSelfAdjoint_fourierMultiplier`: a multiplier with a real symbol is
+  self-adjoint.
 * `TauCeti.UnitAddTorus.hasSum_norm_sq_mFourierCoeff`: Parseval's identity
-  `‖f‖² = ∑ₙ ‖f̂(n)‖²` in `L²(𝕋ᵈ)`.
-* `TauCeti.UnitAddTorus.norm_mFourierCoeff_le_norm`: `‖f̂(n)‖ ≤ ‖f‖` in `L²(𝕋ᵈ)`.
+  `‖f‖² = ∑ₙ ‖f̂(n)‖²` in `L²(𝕋ᵈ)`, and
+  `TauCeti.UnitAddTorus.exists_mFourierCoeff_eq_iff_summable_norm_sq`: the Riesz–Fischer theorem,
+  every square-summable sequence is the coefficient sequence of an `L²(𝕋ᵈ)` function.
 * `TauCeti.UnitAddTorus.tendsto_fourierMultiplier_apply`: strong continuity in the symbol.
+* `TauCeti.UnitAddTorus.boundedSymbol`: a real symbol bounded by `1`, as an element of `ℓ^∞`.
 
 ## References
 
@@ -80,12 +84,15 @@ theorem hasSum_norm_sq_mFourierCoeff (f : L²(UnitAddTorus d)) :
     mFourierBasis_repr] at h
   exact h
 
-/-- Every Fourier coefficient of `f ∈ L²(𝕋ᵈ)` is bounded by the `L²` norm of `f`, by Parseval's
-identity. -/
-theorem norm_mFourierCoeff_le_norm (f : L²(UnitAddTorus d)) (n : d → ℤ) :
-    ‖mFourierCoeff f n‖ ≤ ‖f‖ :=
-  (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
-    (le_hasSum (hasSum_norm_sq_mFourierCoeff f) n fun _ _ ↦ sq_nonneg _)
+/-- **The Riesz–Fischer theorem** on `𝕋ᵈ`: a sequence `a : ℤᵈ → ℂ` is the sequence of Fourier
+coefficients of some `f ∈ L²(𝕋ᵈ)` exactly when it is square-summable. -/
+theorem exists_mFourierCoeff_eq_iff_summable_norm_sq {a : (d → ℤ) → ℂ} :
+    (∃ f : L²(UnitAddTorus d), mFourierCoeff f = a) ↔ Summable fun n ↦ ‖a n‖ ^ 2 := by
+  refine ⟨fun ⟨f, hf⟩ ↦ hf ▸ (hasSum_norm_sq_mFourierCoeff f).summable, fun ha ↦ ?_⟩
+  have hmem : Memℓp a 2 := (memℓp_gen_iff (by simp)).2 (by simpa using ha)
+  refine ⟨mFourierBasis.repr.symm ⟨a, hmem⟩, funext fun n ↦ ?_⟩
+  rw [← mFourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- The **Fourier multiplier** on `L²(𝕋ᵈ)` with bounded symbol `m : ℤᵈ → ℂ`: the operator
 multiplying the `n`-th Fourier coefficient by `m n`. It is the diagonal operator with entries `m` in
@@ -120,6 +127,12 @@ theorem hasSum_fourierMultiplier (m : ℓ^∞(d → ℤ, ℂ)) (f : L²(UnitAddT
     HasSum (fun n ↦ (m n * mFourierCoeff f n) • mFourierLp 2 n) (fourierMultiplier m f) := by
   simpa using hasSum_mFourier_series_L2 (fourierMultiplier m f)
 
+/-- A Fourier multiplier with a self-adjoint, that is real, symbol is self-adjoint:
+`⟪T_m a, b⟫ = ⟪a, T_m b⟫`. -/
+theorem isSelfAdjoint_fourierMultiplier {m : ℓ^∞(d → ℤ, ℂ)} (hm : IsSelfAdjoint m) :
+    IsSelfAdjoint (fourierMultiplier m) :=
+  mFourierBasis.isSelfAdjoint_diagonal hm
+
 /-- The operator norm of a Fourier multiplier is the supremum norm of its symbol. -/
 @[simp]
 theorem norm_fourierMultiplier (m : ℓ^∞(d → ℤ, ℂ)) : ‖fourierMultiplier m‖ = ‖m‖ :=
@@ -149,5 +162,23 @@ theorem tendsto_fourierMultiplier_apply {α : Type*} {l : Filter α} {m : α →
     (hm : ∀ n, Tendsto (fun a ↦ m a n) l (𝓝 (m₀ n))) (f : L²(UnitAddTorus d)) :
     Tendsto (fun a ↦ fourierMultiplier (m a) f) l (𝓝 (fourierMultiplier m₀ f)) :=
   mFourierBasis.tendsto_diagonal_apply hC hm f
+
+/-- A real symbol bounded by `1`, as an element of `ℓ^∞`. -/
+def boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1) :
+    lp (fun _ : Fin d → ℤ => ℂ) ∞ :=
+  ⟨fun k => (w k : ℂ), memℓp_infty ⟨1, by
+    rintro _ ⟨k, rfl⟩
+    simpa [Complex.norm_real, Real.norm_eq_abs] using hw k⟩⟩
+
+/-- The entry of `boundedSymbol w hw` at `k` is `w k`. -/
+@[simp]
+theorem boundedSymbol_apply {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
+    (k : Fin d → ℤ) : boundedSymbol w hw k = (w k : ℂ) := by
+  rw [boundedSymbol, lp.coe_mk]
+
+/-- The norm of the entry of `boundedSymbol w hw` at `k` is `|w k|`. -/
+theorem norm_boundedSymbol {d : ℕ} (w : (Fin d → ℤ) → ℝ) (hw : ∀ k, |w k| ≤ 1)
+    (k : Fin d → ℤ) : ‖boundedSymbol w hw k‖ = |w k| := by
+  rw [boundedSymbol_apply, Complex.norm_real, Real.norm_eq_abs]
 
 end TauCeti.UnitAddTorus

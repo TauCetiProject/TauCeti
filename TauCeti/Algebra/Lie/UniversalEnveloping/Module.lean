@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Central.Defs
 public import Mathlib.Algebra.Lie.DirectSum
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Lie.Submodule.Atom
@@ -69,6 +70,9 @@ below is named after its counterparts there wherever one exists.
   `Representation.asAlgebraHom_mem_of_forall_mem`.
 * `TauCeti.UniversalEnvelopingAlgebra.map_smul_of_map_ι_smul`: an `R`-linear map equivariant for
   the canonical Lie generators is `U(L)`-linear.
+* `TauCeti.UniversalEnvelopingAlgebra.representation_apply_eq_smul`: for a `U(L)`-module structure
+  compatible with the Lie action, `TauCeti.UniversalEnvelopingAlgebra.representation` is the given
+  action of `U(L)`.
 * `TauCeti.UniversalEnvelopingAlgebra.representation_eq_smul_of_mem_center_of_lieSpan_eq_top`: a
   central element acting by one scalar on a generating set acts by that scalar everywhere.
 * `TauCeti.UniversalEnvelopingAlgebra.map_representation`: a homomorphism of Lie modules
@@ -351,6 +355,26 @@ theorem complementedLattice_lieSubmodule_iff_isSemisimpleModule
   (lieSubmoduleOrderIso hcompat).complementedLattice_iff.trans
     (isSemisimpleModule_iff U M).symm
 
+/-- A `U(L)`-module structure compatible with the `R`-structure and with the Lie action makes the
+bracket `R`-bilinear: `M` is a Lie module. -/
+theorem lieModule_of_ι_smul (hM : ∀ (x : L) (m : M), ι R x • m = ⁅x, m⁆) : LieModule R L M where
+  smul_lie t x m := by rw [← hM, ← hM, map_smul, smul_assoc]
+  lie_smul t x m := by rw [← hM, ← hM, smul_comm]
+
+/-- **The enveloping representation is the given action**: for a `U(L)`-module structure
+compatible with the `R`-structure and with the Lie action,
+`TauCeti.UniversalEnvelopingAlgebra.representation` is the scalar action of `U(L)`. -/
+theorem representation_apply_eq_smul [LieModule R L M]
+    (hcompat : ∀ (x : L) (m : M), ι R x • m = ⁅x, m⁆) (u : U) (m : M) :
+    representation R L M u m = u • m := by
+  -- Both are algebra maps `U(L) → End R M` extending the Lie action, so they are equal by the
+  -- universal property of `U(L)`.
+  have h : (Algebra.lsmul R R M : U →ₐ[R] Module.End R M) =
+      _root_.UniversalEnvelopingAlgebra.lift R (LieModule.toEnd R L M) :=
+    (_root_.UniversalEnvelopingAlgebra.lift_unique R _ _).mp
+      (funext fun x ↦ LinearMap.ext (hcompat x))
+  rw [representation_def, ← h, Algebra.lsmul_apply]
+
 section Hom
 
 -- `[LieModule R L N]` is what carries Mathlib's `Module R (M →ₗ⁅R,L⁆ N)` instance
@@ -419,6 +443,25 @@ theorem coe_lieModuleHomEquiv_symm
     (g : M →ₗ[U] N) :
     ⇑((lieModuleHomEquiv hM hN).symm g) = ⇑g :=
   (rfl)
+
+/-- **The central character dictionary.** If every Lie module endomorphism of `M` that commutes
+with all others is a scalar, then the commutant `End_{U(L)}(M)` is a central `R`-algebra. With a
+faithful action of `R` this gives the hypothesis of `TauCeti.centralCharacterOfBijectiveAlgebraMap`
+through `TauCeti.bijective_algebraMap_center_end_of_isCentral`. It holds for absolutely irreducible
+modules, all of whose endomorphisms are scalars, and also for modules whose commutant is a central
+division algebra, such as the quaternionic real irreducible modules. -/
+theorem isCentral_end_of_forall_exists_smul (hM : ∀ (x : L) (m : M), ι R x • m = ⁅x, m⁆)
+    (h : ∀ f : M →ₗ⁅R,L⁆ M, (∀ g : M →ₗ⁅R,L⁆ M, f.comp g = g.comp f) →
+      ∃ c : R, ∀ m, f m = c • m) :
+    Algebra.IsCentral R (Module.End U M) := by
+  -- The compatibility `hM` makes the bracket `R`-bilinear, which `lieModuleHomEquiv` needs.
+  have := lieModule_of_ι_smul hM
+  refine ⟨fun f hf => ?_⟩
+  obtain ⟨c, hc⟩ := h ((lieModuleHomEquiv hM hM).symm f) fun g => by
+    ext m
+    simpa using (LinearMap.congr_fun
+      (Subalgebra.mem_center_iff.mp hf (lieModuleHomEquiv hM hM g)) m).symm
+  exact ⟨c, LinearMap.ext fun m => by simpa using (hc m).symm⟩
 
 /-! #### Equivalences -/
 

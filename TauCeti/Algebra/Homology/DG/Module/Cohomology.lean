@@ -194,7 +194,7 @@ theorem coe_decompose_cyclesDeg (hM : IsDGLeftModule h ℳ dM) (p : ℤ) (z : hM
       (decompose ℳ (z : M) p : M) := by
   simpa only [LinearMap.coe_restrictScalars, Submodule.coe_subtype] using
     DirectSum.map_decompose_restrict ℳ hM.cyclesDeg
-      ((hM.cycles.subtype).restrictScalars R) (fun _ _ ↦ hM.mem_cyclesDeg) p z
+      ((hM.cycles.subtype).restrictScalars R) (fun _ _ ↦ hM.mem_cyclesDeg.mp) p z
 
 /-- **The cycles of a differential graded left module are a graded module over the graded algebra of
 cycles**: a homogeneous cycle of degree `p` carries a homogeneous cycle of degree `q` to one of

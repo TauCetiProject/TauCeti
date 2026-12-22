@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
+public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
@@ -24,14 +26,17 @@ The pure-tensor map also restricts to the polar kernel of a vector, so orthogona
 be extended before passing to quotient spaces.
 It lifts isometries and isometric equivalences by extending their underlying linear maps, records
 the interaction with the additive operations on forms, compares direct and successive extension
-through a scalar tower, and proves that finite-dimensional nondegenerate forms remain
-nondegenerate over a field extension. It also identifies the base change of a diagonal form with
-the diagonal form obtained by mapping its coefficients into the target algebra, extends
-orthogonal and special orthogonal automorphisms so a quadratic space's rational symmetries act on
-each scalar extension, and shows that extending scalars carries the reflection in a vector `v` to
-the reflection in `1 ⊗ₜ v`, so that a reflection factorization `τ_{v₀} ⋯ τ_{vₙ₋₁}` extends to the
-factorization `τ_{1 ⊗ v₀} ⋯ τ_{1 ⊗ vₙ₋₁}`. Base change also distributes over orthogonal sums,
-so an isometric equivalence with an orthogonal sum extends to one between the base changes.
+through a scalar tower, and proves that, over a ring in which `2` is invertible, nondegenerate
+forms remain nondegenerate under any free scalar extension (in particular over a field extension in
+characteristic not two), with no finiteness assumption. It also
+identifies the base change of a diagonal form with the diagonal form obtained by mapping its
+coefficients into the target algebra, extends orthogonal and special orthogonal automorphisms so a
+quadratic space's rational symmetries act on each scalar extension, and shows that extending scalars
+carries the reflection in a vector `v` to the reflection in `1 ⊗ₜ v`, so that a reflection
+factorization `τ_{v₀} ⋯ τ_{vₙ₋₁}` extends to the factorization `τ_{1 ⊗ v₀} ⋯ τ_{1 ⊗ vₙ₋₁}`. Base
+change also distributes over orthogonal sums, so an isometric equivalence with an orthogonal sum
+extends to one between the base changes. Finally, extending scalars carries a totally isotropic
+submodule to a totally isotropic submodule (`QuadraticMap.IsTotallyIsotropic.baseChange`).
 
 These results complement Mathlib's construction `QuadraticForm.baseChange` and its pure-tensor
 evaluation theorem.  They allow localizations of a quadratic space to inherit maps, injective
@@ -45,6 +50,23 @@ noncomputable section
 open scoped TensorProduct
 
 universe uR uA uM uN uP
+
+section CommSemiring
+
+/-- Two quadratic isometries out of `A ⊗[R] M` are equal if they agree on every pure tensor
+`1 ⊗ₜ[R] x`. -/
+theorem QuadraticMap.Isometry.baseChange_ext
+    {R : Type uR} {A : Type uA} {M : Type uM} {N : Type uN} {P : Type uP}
+    [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module A N]
+    [AddCommMonoid P] [Module A P]
+    {Q₁ : QuadraticMap A (A ⊗[R] M) P} {Q₂ : QuadraticMap A N P}
+    ⦃f g : Q₁ →qᵢ Q₂⦄ (h : ∀ x : M, f (1 ⊗ₜ[R] x) = g (1 ⊗ₜ[R] x)) : f = g := by
+  refine ext fun y ↦ TensorProduct.inductionOn y (fun a x ↦ ?_) (fun x y hx hy ↦ ?_)
+  · rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul, h]
+  · simp [hx, hy]
+
+end CommSemiring
 
 section CommRing
 
@@ -67,7 +89,7 @@ def QuadraticMap.Isometry.baseChange (f : Q₁ →qᵢ Q₂) (A : Type uA)
   toLinearMap := f.toLinearMap.baseChange A
   map_app' x := by
     have h : (Q₂.baseChange A).comp (f.toLinearMap.baseChange A) = Q₁.baseChange A := by
-      apply baseChange_ext
+      apply _root_.baseChange_ext
       intro m
       simp
     exact DFunLike.congr_fun h x
@@ -268,7 +290,7 @@ def baseChangeWeightedSumSquares (w : ι → R) :
         QuadraticForm.baseChange A (QuadraticMap.weightedSumSquares R w) := by
     apply baseChange_ext
     intro x
-    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
       TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
       baseChange_tmul, mul_one]
     simp [QuadraticMap.weightedSumSquares_apply, Algebra.smul_def]
@@ -393,11 +415,35 @@ theorem not_anisotropic_baseChange [FaithfulSMul R A] [Module.Flat R M]
   apply Module.Flat.tensorProduct_mk_injective R M A
   simpa using hzero
 
+/-- Extending scalars carries a totally isotropic submodule `W` to the totally isotropic submodule
+`W.baseChange A`, the `A`-span of the pure tensors `1 ⊗ₜ w` for `w ∈ W`. -/
+theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M}
+    {W : Submodule R M} (hW : Q.IsTotallyIsotropic W) :
+    (Q.baseChange A).IsTotallyIsotropic (W.baseChange A) := by
+  let f := Q.subtypeIsometry W
+  have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
+    (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
+      QuadraticMap.isTotallyIsotropic_iff])
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap,
+    QuadraticMap.subtypeIsometry_toLinearMap] at h
+  rwa [Submodule.baseChange]
+
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/
 theorem exists_isUnit_baseChange {Q : QuadraticForm R M} (hQ : ∃ v, IsUnit (Q v)) :
     ∃ v, IsUnit (Q.baseChange A v) :=
   hQ.imp' (1 ⊗ₜ ·) fun _ hv ↦ by
     simpa [baseChange_tmul, Algebra.smul_def] using hv.map (algebraMap R A)
+
+/-- Over a ring in which `2` is invertible, a nondegenerate quadratic form stays nondegenerate
+after any free scalar extension, with no finiteness assumption on the module; in particular after
+any extension of a base field of characteristic not two. -/
+theorem Nondegenerate.baseChange [Module.Free R A] {Q : QuadraticForm R M}
+    (hQ : Q.Nondegenerate) : (Q.baseChange A).Nondegenerate := by
+  let : Invertible (2 : A) :=
+    (Invertible.map (algebraMap R A) 2).copy 2 (map_ofNat _ _).symm
+  rw [← QuadraticMap.nondegenerate_associated_iff, associated_baseChange]
+  exact LinearMap.BilinForm.Nondegenerate.baseChange A
+    (QuadraticMap.nondegenerate_associated_iff.mpr hQ)
 
 end QuadraticForm
 
@@ -502,7 +548,7 @@ theorem QuadraticMap.IsometryEquiv.orthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, orthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, orthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -597,7 +643,7 @@ theorem QuadraticMap.IsometryEquiv.specialOrthogonalGroupBaseChange_congr
   apply LinearEquiv.toLinearMap_injective
   apply TensorProduct.AlgebraTensorModule.ext
   intro a m
-  simp only [LinearEquiv.coe_coe, specialOrthogonalGroupBaseChange_apply_tmul,
+  simp only [LinearEquiv.coe_toLinearMap, specialOrthogonalGroupBaseChange_apply_tmul,
     QuadraticMap.IsometryEquiv.coe_specialOrthogonalGroupCongr_apply]
   rw [← e.baseChange_symm (A := A)]
   simp only [QuadraticMap.IsometryEquiv.baseChange_tmul,
@@ -707,7 +753,7 @@ def baseChangeBaseChange (Q : QuadraticForm R M) :
           Q.baseChange B := by
         apply baseChange_ext
         intro m
-        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
           baseChange_tmul, mul_one, smul_assoc, one_smul]
       exact DFunLike.congr_fun h x }
@@ -776,7 +822,7 @@ theorem TauCeti.QuadraticMap.orthogonalGroupBaseChange_baseChange (Q : Quadratic
           (g : M ≃ₗ[R] M).toLinearMap.baseChange B y :=
       DFunLike.congr_fun (LinearEquiv.coe_baseChange R B M M (g : M ≃ₗ[R] M)) y
     rw [hB]
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap]
   · exact congrArg (fun f => f x)
       (LinearEquiv.coe_baseChange A B (A ⊗[R] M) (A ⊗[R] M)
         (LinearEquiv.baseChange R A M M (g : M ≃ₗ[R] M)))
@@ -822,19 +868,6 @@ theorem Nondegenerate.of_baseChange [Invertible (2 : K)]
   exact LinearMap.BilinForm.nondegenerate_of_nondegenerate_baseChange L
     (QuadraticMap.associated Q) (Module.Free.chooseBasis K V) h
 
-/-- A finite-dimensional nondegenerate quadratic form stays nondegenerate after extending its
-base field. -/
-theorem Nondegenerate.baseChange [Invertible (2 : K)]
-    [FiniteDimensional K V] {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) :
-    (Q.baseChange L).Nondegenerate := by
-  let : Invertible (2 : L) :=
-    (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
-  let b := Module.Free.chooseBasis K V
-  rw [← QuadraticMap.nondegenerate_associated_iff]
-  rw [associated_baseChange]
-  exact (LinearMap.BilinForm.nondegenerate_baseChange_iff (QuadraticMap.associated Q) b).2
-    (QuadraticMap.nondegenerate_associated_iff.mpr hQ)
-
 /-- On a space of dimension at most one, a quadratic form is anisotropic exactly when its
 extension to a nontrivial ring without zero divisors is anisotropic.  Dimension one is sharp:
 `⟨1, 1⟩` over `ℚ` is anisotropic, while its extension to `ℂ` is not. -/
@@ -852,7 +885,7 @@ theorem anisotropic_baseChange_iff_of_finrank_le_one [Invertible (2 : K)]
   refine (b.baseChange A).ext_elem fun i ↦ ?_
   rw [b.eq_baseChange_repr_tmul_of_subsingleton x i, baseChange_tmul, Algebra.smul_def,
     mul_eq_zero, mul_self_eq_zero] at hx
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   refine hx.resolve_left fun h ↦ b.ne_zero i (hQ _ ?_)
   exact (FaithfulSMul.algebraMap_injective K A).eq_iff.mp (h.trans (map_zero _).symm)
 

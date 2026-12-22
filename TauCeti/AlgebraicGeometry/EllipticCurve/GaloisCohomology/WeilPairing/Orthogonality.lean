@@ -19,16 +19,22 @@ Brauer invariant. Consequently the images are orthogonal under local Tate dualit
 nonarchimedean local field, including at places dividing `n`.
 
 The kernels of the maps to point-coefficient cohomology satisfy the same vanishing
-(`kerH1WeilPairing_eq_zero_of_mem_ker`). These kernels define the Selmer local conditions,
+(`kerH1WeilPairing_eq_zero_of_mem_localKummerCondition`). These kernels define the Selmer local
+conditions,
 so the result applies over both finite and infinite completions of a number field.
 For global classes satisfying the Selmer local conditions over an extension `L/K` in which the
 degree is invertible, the Brauer-valued cup product of their restrictions, for the base change of
 `φ` and its dual, vanishes (`kerWeilBrauerPairing_kerRes_dualKerRes_eq_zero`).
-Over a nonarchimedean local field, the unramified subgroups `φ.unramifiedKerCohomology` and
+Over a nonarchimedean local field `K` in which `m`, respectively `deg φ`, is invertible (though
+it need not be prime to the residue characteristic), the unramified subgroups
+`W.unramifiedTorsionCohomology m`, `φ.unramifiedKerCohomology`, and
 `φ.dual.unramifiedKerCohomology` are likewise orthogonal under both the Weil cup product and local
-Tate duality (`kerH1WeilPairing_eq_zero_of_mem_unramifiedKerCohomology` and
-`localTateKerWeilPairing_eq_zero_of_mem_unramifiedKerCohomology`), since `H²(G_K ⧸ I_K, μ_n^{I_K})`
-vanishes (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`).
+Tate duality
+(`WeierstrassCurve.torsionH1WeilPairing_eq_zero_of_mem_unramifiedTorsionCohomology`,
+`WeierstrassCurve.localTateWeilPairing_eq_zero_of_mem_unramifiedTorsionCohomology`,
+`TauCeti.Isogeny.kerH1WeilPairing_eq_zero_of_mem_unramifiedKerCohomology`, and
+`TauCeti.Isogeny.localTateKerWeilPairing_eq_zero_of_mem_unramifiedKerCohomology`), since
+`H²(G_K ⧸ I_K, μ_n^{I_K})` vanishes (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`).
 Orthogonality is the input needed to identify the two local conditions as exact annihilators;
 equality with the annihilators additionally requires an order calculation.
 
@@ -47,6 +53,51 @@ reduce the cup product to the multiplication-by-`n` Kummer images, whose isotrop
 public section
 
 noncomputable section
+
+namespace WeierstrassCurve
+
+open TauCeti TauCeti.ContCohomology
+
+section Unramified
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] (W : WeierstrassCurve K) [W.IsElliptic]
+  {m : ℕ} (hm : IsUnit (m : K))
+
+/-- **Unramified `m`-torsion cohomology is isotropic for the Weil cup product** over any
+nonarchimedean local field in which `m` is invertible; no good-reduction hypothesis is required
+and the residue characteristic may divide `m`. -/
+theorem torsionH1WeilPairing_eq_zero_of_mem_unramifiedTorsionCohomology
+    {a b : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)}
+    (ha : a ∈ W.unramifiedTorsionCohomology m) (hb : b ∈ W.unramifiedTorsionCohomology m) :
+    W.torsionH1WeilPairing m hm a b = 0 := by
+  have := hm.neZero_natCast
+  rw [unramifiedTorsionCohomology_eq_unramifiedH1] at ha hb
+  rw [W.torsionH1WeilPairing_eq_explicitCup11 m hm]
+  exact (W.torsionCoeffWeilPairing m hm).explicitCup11_eq_zero_of_mem_unramifiedH1
+    continuous_of_discreteTopology (W.torsionCoeffWeilPairing_smul m hm) ha hb
+
+end Unramified
+
+section UnramifiedLocalTate
+
+variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] (W : WeierstrassCurve K) [W.IsElliptic]
+  {m : ℕ} (hm : IsUnit (m : K))
+
+/-- **Unramified `m`-torsion cohomology is isotropic for the local Tate pairing** over any
+nonarchimedean local field in which `m` is invertible; no good-reduction hypothesis is required
+and the residue characteristic may divide `m`. -/
+theorem localTateWeilPairing_eq_zero_of_mem_unramifiedTorsionCohomology
+    {a b : H1 (AbsoluteGaloisGroup K) (W.TorsionCoeff m)}
+    (ha : a ∈ W.unramifiedTorsionCohomology m) (hb : b ∈ W.unramifiedTorsionCohomology m) :
+    W.localTateWeilPairing m hm a b = 0 := by
+  rw [localTateWeilPairing_apply,
+    W.torsionH1WeilPairing_eq_zero_of_mem_unramifiedTorsionCohomology hm ha hb, map_zero]
+
+end UnramifiedLocalTate
+
+end WeierstrassCurve
 
 namespace TauCeti.Isogeny
 
@@ -90,13 +141,11 @@ omit [DecidableEq K] in
 /-- The kernels defining the isogeny and dual-isogeny Selmer local conditions are orthogonal.
 A class whose image in the point-coefficient cohomology vanishes pairs trivially with every
 such class for the dual isogeny. -/
-theorem kerH1WeilPairing_eq_zero_of_mem_ker
+theorem kerH1WeilPairing_eq_zero_of_mem_localKummerCondition
     {a : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff}
     {b : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff}
-    (ha : a ∈ (explicitCoeff1 _ _ (ofIsogeny φ).kerCoeffIncl
-      continuous_of_discreteTopology).ker)
-    (hb : b ∈ (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl
-      continuous_of_discreteTopology).ker) :
+    (ha : a ∈ φ.localKummerCondition)
+    (hb : b ∈ φ.dual.localKummerCondition) :
     φ.kerH1WeilPairing hn a b = 0 := by
   classical
   have := (φ.isSeparable_dual_and_self_iff.mpr hn.ne_zero).2
@@ -126,9 +175,9 @@ theorem kerWeilBrauerPairing_kerRes_dualKerRes_eq_zero
       (explicitCoeff1 _ _ (ofIsogeny φ.dual).kerCoeffIncl continuous_of_discreteTopology b) = 0) :
     (φ.baseChange L).kerWeilBrauerPairing hnL (φ.kerRes τ a) (φ.dualKerRes τ b) = 0 := by
   refine ((φ.baseChange L).kerWeilBrauerPairing_eq_zero_iff hnL _ _).2
-    ((φ.baseChange L).kerH1WeilPairing_eq_zero_of_mem_ker hnL ?_ ?_)
-  · rw [AddMonoidHom.mem_ker, ← pointRes_kerCoeffIncl, ha]
-  · rw [AddMonoidHom.mem_ker, ← pointRes_dualKerCoeffIncl, hb]
+    ((φ.baseChange L).kerH1WeilPairing_eq_zero_of_mem_localKummerCondition hnL ?_ ?_)
+  · rw [mem_localKummerCondition_iff, ← pointRes_kerCoeffIncl, ha]
+  · rw [mem_localKummerCondition_iff, ← pointRes_dualKerCoeffIncl, hb]
 
 end Restriction
 
@@ -210,7 +259,7 @@ theorem localTateKerWeilPairing_eq_zero_of_mem_unramifiedKerCohomology
     (ha : a ∈ φ.unramifiedKerCohomology) (hb : b ∈ φ.dual.unramifiedKerCohomology) :
     φ.localTateKerWeilPairing hn a b = 0 := by
   rw [localTateKerWeilPairing_apply,
-    φ.kerH1WeilPairing_eq_zero_of_mem_unramifiedKerCohomology hn ha hb, map_zero, map_zero]
+    φ.kerH1WeilPairing_eq_zero_of_mem_unramifiedKerCohomology hn ha hb, map_zero]
 
 end UnramifiedLocalTate
 

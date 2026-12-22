@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Polar.SpecialLinear
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # `PSU(2) ≅ SO(3)`, and `PSL(2, ℂ)` is homotopy equivalent to `SO(3)`
@@ -56,6 +56,11 @@ theorem ker_toPSL_eq_ker_toSO3 :
   ext g
   rw [mem_ker_toPSL_iff, MonoidHom.mem_ker, toSO3_eq_one_iff]
 
+/-- Two elements of `SU(2)` have the same Möbius transformation exactly when they have the same
+rotation, since both maps have kernel `{1, -1}`. -/
+theorem toPSL_eq_toPSL_iff {U V : SU2} : toPSL U = toPSL V ↔ toSO3 U = toSO3 V := by
+  rw [MonoidHom.eq_iff, ker_toPSL_eq_ker_toSO3, MonoidHom.eq_iff]
+
 /-- **`PSU(2) ≅ SO(3)`**: the projective special unitary group, the image of `SU(2)` in
 `PSL(2, ℂ)`, is isomorphic as a topological group to the rotation group `SO(3)`, through the
 double cover `SU(2) → SO(3)`. -/
@@ -99,8 +104,7 @@ the inclusion `PSU(2) → PSL(2, ℂ)`. -/
 theorem pslHomotopyEquivSO3_symm_apply (R : specialOrthogonalGroup (Fin 3) ℝ) :
     pslHomotopyEquivSO3.symm R =
       (SU2.psuEquivSO3.symm R : ProjectiveSpecialLinearGroup (Fin 2) ℂ) := by
-  simp [pslHomotopyEquivSO3, ← Homeomorph.symm_toHomotopyEquiv,
-    ContinuousMulEquiv.toHomeomorph_eq_coe]
+  simp [pslHomotopyEquivSO3, ← Homeomorph.symm_toHomotopyEquiv]
 
 /-- The homotopy inverse of `PSL(2, ℂ) ≃ₕ SO(3)` sends the rotation `toSO3 k` of `k ∈ SU(2)` to the
 class of `k`. -/

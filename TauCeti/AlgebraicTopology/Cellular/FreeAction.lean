@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
-public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.AlgebraicTopology.Cellular.Equivariant
 public import TauCeti.AlgebraicTopology.Cellular.LocalDegree
 public import TauCeti.RepresentationTheory.FreeOfBasis
 public import TauCeti.Topology.CWComplex.Classical.OrbitSpace
 import TauCeti.AlgebraicTopology.Cellular.Permutation
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Cellular chains of free cellular actions
@@ -38,9 +38,9 @@ translation carries characteristic maps strictly onto characteristic maps
 (`TauCeti.cellActionUnit_eq_one_of_smul_map`).
 
 When `G` acts freely on the cells (`hfree`) and `R` is a commutative ring, rescaling the geometric
-cellular basis along each orbit by `TauCeti.cellActionUnit` produces an `R`-basis
-`TauCeti.cellActionOrbitBasis` that agrees with the cellular basis on a chosen representative `s a`
-of each orbit and is permuted without signs by `G`. Consequently:
+cellular basis along each orbit (`Representation.monomialRescaledBasis`) produces an `R`-basis that
+agrees with the cellular basis on a chosen representative `s a` of each orbit and is permuted
+without signs by `G` (`Representation.freeEquivOfMonomialBasis`). Consequently:
 
 * each cellular chain group is isomorphic in `Rep R G` to the free representation on the `G`-orbits
   of `n`-cells (`TauCeti.cellActionChainRepIsoFree` and
@@ -59,7 +59,6 @@ of each orbit and is permuted without signs by `G`. Consequently:
   `ChainComplex (Rep R G) ℕ`.
 * `TauCeti.cellActionScale` and `TauCeti.cellActionUnit`: the local scalar (and unit, when `G` is a
   group) by which `g` rescales the cellular basis vector of `i` onto that of `g • i`.
-* `TauCeti.cellActionOrbitBasis`: the orbit-rescaled `R`-basis freely permuted by `G`.
 * `TauCeti.cellActionChainRepIsoFree` and `TauCeti.quotientCellularChainRepIsoFree`: freeness of
   each cellular chain group over `R[G]` on orbit representatives and on the cells of the orbit
   space.
@@ -188,14 +187,14 @@ theorem cellActionChainComplexRepForget₂Iso_inv_f (n : ℕ) :
 /-- The local scalar in `R` by which translation by `g` rescales the cellular basis vector of `i`
 onto that of `g • i`. -/
 def cellActionScale (g : G) {n : ℕ} (i : cell C n) : R :=
-  letI := cellMulAction hcell n
+  letI := cellMulAction (hcell · n)
   (cellularChainBasis C R n).repr
     (cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n i)) (g • i)
 
 /-- `TauCeti.cellActionScale` is the `(g • i)`-coordinate of the translated cellular basis
 vector. -/
 theorem cellActionScale_def (g : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     cellActionScale C hcell R g i =
       (cellularChainBasis C R n).repr
         (cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n i)) (g • i) :=
@@ -205,30 +204,30 @@ theorem cellActionScale_def (g : G) {n : ℕ} (i : cell C n) :
 cellular basis vector of `g • i`.** This is not a `simp` lemma because `simp` unfolds
 `TauCeti.cellularChainBasis` via `TauCeti.cellularChainBasis_apply` first. -/
 theorem cellActionChainRepresentation_cellularChainBasis {n : ℕ} (g : G) (i : cell C n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n i) =
       cellActionScale C hcell R g i • cellularChainBasis C R n (g • i) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   rw [cellActionScale_def, cellActionChainRepresentation_apply]
   refine cellularChainGroupMap_cellularChainBasis_eq_smul C C R
     (isCellular_cellActionSMul C g (hcell g)) fun z hz ↦ Or.inr ?_
   rw [coe_cellActionSMul_apply]
-  exact smul_mem_openCell_smul hcell g hz
+  exact smul_mem_openCell_smul (hcell · n) g hz
 
 /-- The identity element acts with scalar `1` on every cell. -/
 @[simp]
 theorem cellActionScale_one {n : ℕ} (i : cell C n) :
     cellActionScale C hcell R (1 : G) i = 1 := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   rw [cellActionScale_def, map_one, Module.End.one_eq_id, LinearMap.id_apply, one_smul,
     Module.Basis.repr_self, Finsupp.single_eq_same]
 
 /-- The local scalars satisfy the cocycle identity `u (g * h) i = u h i * u g (h • i)`. -/
 theorem cellActionScale_mul (g h : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     cellActionScale C hcell R (g * h) i =
       cellActionScale C hcell R h i * cellActionScale C hcell R g (h • i) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   have h1 := cellActionChainRepresentation_cellularChainBasis C hcell R (g * h) i
   rw [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply,
     cellActionChainRepresentation_cellularChainBasis C hcell R h i, map_smul,
@@ -244,11 +243,11 @@ scalar `TauCeti.cellActionScale` is `1`. -/
 theorem cellActionScale_eq_one_of_smul_map {n : ℕ} {g : G} {i j : cell C n}
     (hmap : ∀ x ∈ Metric.closedBall (0 : Fin n → ℝ) 1, g • map n i x = map n j x) :
     cellActionScale C hcell R g i = 1 := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   have hj : j = g • i := by
     have hmem : map n j 0 ∈ openCell n j ∧ map n j 0 ∈ openCell n (g • i) :=
       ⟨map_zero_mem_openCell n j, hmap 0 (Metric.mem_closedBall_self zero_le_one) ▸
-        smul_mem_openCell_smul hcell g (map_zero_mem_openCell n i)⟩
+        smul_mem_openCell_smul (hcell · n) g (map_zero_mem_openCell n i)⟩
     exact eq_of_heq (Sigma.mk.inj_iff.1
       (eq_of_not_disjoint_openCell (not_disjoint_iff.2 ⟨_, hmem.1, hmem.2⟩))).2
   subst hj
@@ -264,10 +263,10 @@ theorem cellActionScale_eq_one_of_smul_map {n : ℕ} {g : G} {i j : cell C n}
 @[simp]
 theorem cellActionScale_zero (g : G) (i : cell C 0) :
     cellActionScale C hcell R g i = 1 := by
-  let := cellMulAction hcell 0
+  let := cellMulAction (hcell · 0)
   refine cellActionScale_eq_one_of_smul_map C hcell R (j := g • i) fun x _ ↦ ?_
   rw [Subsingleton.elim x 0]
-  have hmem := smul_mem_openCell_smul hcell g (map_zero_mem_openCell 0 i)
+  have hmem := smul_mem_openCell_smul (hcell · 0) g (map_zero_mem_openCell 0 i)
   rw [openCell_zero_eq_singleton, mem_singleton_iff] at hmem
   exact hmem.trans (congrArg (map 0 (g • i)) (Subsingleton.elim _ _))
 
@@ -280,71 +279,70 @@ variable {E : Type w} [TopologicalSpace E] [T2Space E] (C : Set E) [CWComplex C]
   (hcell : ∀ (g : G) (n : ℕ) (i : cell C n), ∃ j : cell C n, g • openCell n i = openCell n j)
   (R : Type w) [Ring R]
 
-/-- Right inverse relation for `TauCeti.cellActionScale` under a group action. -/
-theorem cellActionScale_mul_inv (g : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
-    cellActionScale C hcell R g i * cellActionScale C hcell R g⁻¹ (g • i) = 1 := by
-  let := cellMulAction hcell n
-  have h := cellActionScale_mul C hcell R g⁻¹ g i
-  rwa [inv_mul_cancel, cellActionScale_one, eq_comm] at h
-
-/-- Left inverse relation for `TauCeti.cellActionScale` under a group action. -/
-theorem cellActionScale_inv_mul (g : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
-    cellActionScale C hcell R g⁻¹ (g • i) * cellActionScale C hcell R g i = 1 := by
-  let := cellMulAction hcell n
-  have h := cellActionScale_mul C hcell R g g⁻¹ (g • i)
-  rwa [mul_inv_cancel, cellActionScale_one, inv_smul_smul, eq_comm] at h
-
 /-- **Each element of a group acting on open cells rescales cellular basis vectors by a unit.** -/
 def cellActionUnit (g : G) {n : ℕ} (i : cell C n) : Rˣ :=
-  letI := cellMulAction hcell n
-  ⟨cellActionScale C hcell R g i, cellActionScale C hcell R g⁻¹ (g • i),
-    cellActionScale_mul_inv C hcell R g i, cellActionScale_inv_mul C hcell R g i⟩
+  letI := cellMulAction (hcell · n)
+  (cellActionChainRepresentation C hcell R n).unitOfApplyBasisEqSMul (cellularChainBasis C R n)
+    (c := cellActionScale C hcell R g i) (d := cellActionScale C hcell R g⁻¹ (g • i))
+    (cellActionChainRepresentation_cellularChainBasis C hcell R g i)
+    (by
+      have hinv := cellActionChainRepresentation_cellularChainBasis C hcell R g⁻¹ (g • i)
+      rwa [inv_smul_smul] at hinv)
 
 /-- The underlying ring element of `TauCeti.cellActionUnit` is `TauCeti.cellActionScale`. -/
 @[simp]
 theorem val_cellActionUnit (g : G) {n : ℕ} (i : cell C n) :
-    (cellActionUnit C hcell R g i : R) = cellActionScale C hcell R g i :=
-  (rfl)
-
-/-- The local scalar `TauCeti.cellActionScale` is a unit in `R`. -/
-theorem isUnit_cellActionScale (g : G) {n : ℕ} (i : cell C n) :
-    IsUnit (cellActionScale C hcell R g i) :=
-  (cellActionUnit C hcell R g i).isUnit
+    (cellActionUnit C hcell R g i : R) = cellActionScale C hcell R g i := by
+  let := cellMulAction (hcell · n)
+  exact Representation.val_unitOfApplyBasisEqSMul _ _ _ _
 
 /-- The identity element acts with unit `1` on every cell. -/
 @[simp]
 theorem cellActionUnit_one {n : ℕ} (i : cell C n) :
     cellActionUnit C hcell R (1 : G) i = 1 :=
-  Units.ext (cellActionScale_one C hcell R i)
+  Units.ext ((val_cellActionUnit C hcell R 1 i).trans (cellActionScale_one C hcell R i))
 
 /-- The units `TauCeti.cellActionUnit` satisfy the cocycle identity
 `u (g * h) i = u h i * u g (h • i)`. -/
 theorem cellActionUnit_mul (g h : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     cellActionUnit C hcell R (g * h) i =
       cellActionUnit C hcell R h i * cellActionUnit C hcell R g (h • i) :=
-  Units.ext (cellActionScale_mul C hcell R g h i)
+  let := cellMulAction (hcell · n)
+  Units.ext (by
+    simpa only [val_cellActionUnit, Units.val_mul] using cellActionScale_mul C hcell R g h i)
 
 /-- The inverse of the unit of `g` at `i` is the unit of `g⁻¹` at `g • i`. -/
 theorem cellActionUnit_inv (g : G) {n : ℕ} (i : cell C n) :
-    letI := cellMulAction hcell n
-    (cellActionUnit C hcell R g i)⁻¹ = cellActionUnit C hcell R g⁻¹ (g • i) :=
-  Units.ext rfl
+    letI := cellMulAction (hcell · n)
+    (cellActionUnit C hcell R g i)⁻¹ = cellActionUnit C hcell R g⁻¹ (g • i) := by
+  let := cellMulAction (hcell · n)
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [← cellActionUnit_mul, inv_mul_cancel, cellActionUnit_one]
+
+/-- The `i`-coordinate of `g⁻¹` acting on the cellular basis vector of `g • i` is the inverse of
+`TauCeti.cellActionUnit C hcell R g i`. -/
+private lemma cellularChainBasis_repr_inv_smul {n : ℕ} (g : G) (i : cell C n) :
+    letI := cellMulAction (hcell · n)
+    (cellularChainBasis C R n).repr
+        (cellActionChainRepresentation C hcell R n g⁻¹ (cellularChainBasis C R n (g • i))) i =
+      ↑(cellActionUnit C hcell R g i)⁻¹ := by
+  let := cellMulAction (hcell · n)
+  rw [cellActionUnit_inv, val_cellActionUnit, cellActionScale_def, inv_smul_smul]
 
 /-- When translation by `g` carries the characteristic map of `i` strictly onto that of an `n`-cell
 `j`, the unit `TauCeti.cellActionUnit` is `1`. -/
 theorem cellActionUnit_eq_one_of_smul_map {n : ℕ} {g : G} {i j : cell C n}
     (hmap : ∀ x ∈ Metric.closedBall (0 : Fin n → ℝ) 1, g • map n i x = map n j x) :
     cellActionUnit C hcell R g i = 1 :=
-  Units.ext (cellActionScale_eq_one_of_smul_map C hcell R hmap)
+  Units.ext ((val_cellActionUnit C hcell R g i).trans
+    (cellActionScale_eq_one_of_smul_map C hcell R hmap))
 
 /-- Every element acts with unit `1` on the cellular basis vector of a `0`-cell. -/
 @[simp]
 theorem cellActionUnit_zero (g : G) (i : cell C 0) :
     cellActionUnit C hcell R g i = 1 :=
-  Units.ext (cellActionScale_zero C hcell R g i)
+  Units.ext ((val_cellActionUnit C hcell R g i).trans (cellActionScale_zero C hcell R g i))
 
 end GroupAction
 
@@ -359,59 +357,25 @@ variable {E : Type w} [TopologicalSpace E] [T2Space E] (C : Set E) [CWComplex C]
 section Representatives
 
 variable {n : ℕ} {ι : Type w} (s : ι → cell C n)
-  (hs : letI := cellMulAction hcell n
+  (hs : letI := cellMulAction (hcell · n)
     Function.Bijective (fun a ↦ (Quotient.mk'' (s a) :
       MulAction.orbitRel.Quotient G (cell C n))))
 
-/-- **The orbit-adapted cellular basis** associated with orbit representatives `s`: obtained from
-`TauCeti.cellularChainBasis` by rescaling each cell `g • s a` by `TauCeti.cellActionUnit`, so that
-the vector of `g • s a` is the image under `g` of the cellular basis vector of `s a`. -/
-def cellActionOrbitBasis :
-    Module.Basis (cell C n) R (cellularChainGroup C (ModuleCat.of R R) n : ModuleCat R) :=
-  (cellularChainBasis C R n).unitsSMul fun c ↦
-    cellActionUnit C hcell R ((sigmaSMulCellEquiv hcell hfree s hs).symm c).2
-      (s ((sigmaSMulCellEquiv hcell hfree s hs).symm c).1)
-
-/-- On the cell `g • s a` indexed by `⟨a, g⟩`, `TauCeti.cellActionOrbitBasis` is the image under
-`g` of the cellular basis vector of `s a`. -/
-theorem cellActionOrbitBasis_sigmaSMulCellEquiv (a : ι) (g : G) :
-    cellActionOrbitBasis C hcell hfree R s hs (sigmaSMulCellEquiv hcell hfree s hs ⟨a, g⟩) =
-      cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n (s a)) := by
-  let := cellMulAction hcell n
-  unfold cellActionOrbitBasis
-  rw [Module.Basis.unitsSMul_apply, Equiv.symm_apply_apply, Units.smul_def, val_cellActionUnit,
-    sigmaSMulCellEquiv_apply, cellActionChainRepresentation_cellularChainBasis]
-
-/-- On the translate `g • s a` of an orbit representative, `TauCeti.cellActionOrbitBasis` is the
-image under `g` of the cellular basis vector of `s a`. -/
-@[simp]
-theorem cellActionOrbitBasis_smul_section (a : ι) (g : G) :
-    letI := cellMulAction hcell n
-    cellActionOrbitBasis C hcell hfree R s hs (g • s a) =
-      cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n (s a)) := by
-  let := cellMulAction hcell n
-  rw [← sigmaSMulCellEquiv_apply hcell hfree s hs ⟨a, g⟩, cellActionOrbitBasis_sigmaSMulCellEquiv]
-
-/-- On each chosen orbit representative `s a`, `TauCeti.cellActionOrbitBasis` agrees with the
-geometric cellular basis `TauCeti.cellularChainBasis`. -/
-@[simp]
-theorem cellActionOrbitBasis_apply_section (a : ι) :
-    cellActionOrbitBasis C hcell hfree R s hs (s a) = cellularChainBasis C R n (s a) := by
-  let := cellMulAction hcell n
-  have h1 : sigmaSMulCellEquiv hcell hfree s hs ⟨a, 1⟩ = s a := by
-    rw [sigmaSMulCellEquiv_apply, one_smul]
-  conv_lhs => rw [← h1]
-  rw [cellActionOrbitBasis_sigmaSMulCellEquiv, map_one, Module.End.one_eq_id, LinearMap.id_apply]
-
-/-- Translation by `g` permutes `TauCeti.cellActionOrbitBasis` along the left `G`-action on the
-fibres of `TauCeti.sigmaSMulCellEquiv`, with no orientation sign. -/
-theorem cellActionChainRepresentation_cellActionOrbitBasis (g h : G) (a : ι) :
-    cellActionChainRepresentation C hcell R n g
-        (cellActionOrbitBasis C hcell hfree R s hs (sigmaSMulCellEquiv hcell hfree s hs ⟨a, h⟩)) =
-      cellActionOrbitBasis C hcell hfree R s hs
-        (sigmaSMulCellEquiv hcell hfree s hs ⟨a, g * h⟩) := by
-  rw [cellActionOrbitBasis_sigmaSMulCellEquiv, cellActionOrbitBasis_sigmaSMulCellEquiv,
-    map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
+/-- The cellular chain representation acts monomially on `TauCeti.cellularChainBasis` along the
+orbit decomposition `MulAction.sigmaSMulEquiv`. -/
+private lemma cellActionChainRepresentation_monomial :
+    letI := cellMulAction (hcell · n)
+    haveI := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
+    ∀ (g h : G) (a : ι), ∃ c : R,
+      cellActionChainRepresentation C hcell R n g
+          (cellularChainBasis C R n (MulAction.sigmaSMulEquiv s hs ⟨a, h⟩)) =
+        c • cellularChainBasis C R n (MulAction.sigmaSMulEquiv s hs ⟨a, g * h⟩) :=
+  fun g h a ↦
+    let := cellMulAction (hcell · n)
+    have := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
+    ⟨cellActionScale C hcell R g (h • s a), by
+      rw [MulAction.sigmaSMulEquiv_apply, MulAction.sigmaSMulEquiv_apply,
+        cellActionChainRepresentation_cellularChainBasis, ← smul_smul]⟩
 
 /-- **The cellular chains of a free cellular action are free over `R[G]`**: given one
 representative `s a` in each `G`-orbit of `n`-cells, the `n`-th cellular chain group of `C` is
@@ -419,9 +383,11 @@ isomorphic in `Rep R G` to `Rep.free R G ι`, sending the cellular basis vector 
 generator `single a (single 1 1)`. -/
 def cellActionChainRepIsoFree :
     Rep.of (cellActionChainRepresentation C hcell R n) ≅ Rep.free R G ι :=
-  (Rep.mkIso ((cellActionChainRepresentation C hcell R n).freeEquivOfBasis
-    (cellActionOrbitBasis C hcell hfree R s hs) (sigmaSMulCellEquiv hcell hfree s hs)
-    (cellActionChainRepresentation_cellActionOrbitBasis C hcell hfree R s hs))).symm
+  letI := cellMulAction (hcell · n)
+  haveI := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
+  (Rep.mkIso ((cellActionChainRepresentation C hcell R n).freeEquivOfMonomialBasis
+    (cellularChainBasis C R n) (MulAction.sigmaSMulEquiv s hs)
+    (cellActionChainRepresentation_monomial C hcell hfree R s hs))).symm
 
 /-- The generator `single a (single g 1)` of `Rep.free R G ι` corresponds under
 `TauCeti.cellActionChainRepIsoFree` to the `g`-translate of the cellular basis vector of `s a`. -/
@@ -430,11 +396,11 @@ theorem cellActionChainRepIsoFree_inv_hom_single (a : ι) (g : G) :
     (cellActionChainRepIsoFree C hcell hfree R s hs).inv.hom
         (Finsupp.single a (MonoidAlgebra.single g 1)) =
       cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n (s a)) := by
+  let := cellMulAction (hcell · n)
+  have := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
   rw [cellActionChainRepIsoFree, Iso.symm_inv, Rep.mkIso_hom_hom_apply]
-  exact ((cellActionChainRepresentation C hcell R n).freeEquivOfBasis_single
-    (cellActionOrbitBasis C hcell hfree R s hs) (sigmaSMulCellEquiv hcell hfree s hs)
-    (cellActionChainRepresentation_cellActionOrbitBasis C hcell hfree R s hs) a g 1).trans
-    (by rw [one_smul, cellActionOrbitBasis_sigmaSMulCellEquiv])
+  exact (Representation.freeEquivOfMonomialBasis_single _ _ _ _ a g 1).trans
+    (by rw [one_smul, MulAction.sigmaSMulEquiv_apply, one_smul])
 
 /-- The cellular basis vector of each chosen representative `s a` maps to the generator
 `single a (single 1 1)` of `Rep.free R G ι`. This is not a `simp` lemma because `simp` unfolds
@@ -442,39 +408,37 @@ theorem cellActionChainRepIsoFree_inv_hom_single (a : ι) (g : G) :
 theorem cellActionChainRepIsoFree_hom_hom_cellularChainBasis (a : ι) :
     (cellActionChainRepIsoFree C hcell hfree R s hs).hom.hom (cellularChainBasis C R n (s a)) =
       Finsupp.single a (MonoidAlgebra.single 1 1) := by
-  have h1 : cellActionChainRepresentation C hcell R n 1 (cellularChainBasis C R n (s a)) =
-      cellularChainBasis C R n (s a) := by
-    rw [map_one, Module.End.one_eq_id, LinearMap.id_apply]
-  rw [← h1, ← cellActionChainRepIsoFree_inv_hom_single C hcell hfree R s hs, Rep.hom_inv_apply]
+  let := cellMulAction (hcell · n)
+  have := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
+  have h1 : MulAction.sigmaSMulEquiv s hs ⟨a, 1⟩ = s a := by
+    rw [MulAction.sigmaSMulEquiv_apply, one_smul]
+  rw [← h1, cellActionChainRepIsoFree, Iso.symm_hom, Rep.mkIso_inv_hom_apply]
+  exact Representation.freeEquivOfMonomialBasis_symm_basis_one _ _ _ _ a
 
 /-- The cellular basis vector of a translated representative `g • s a` maps to the generator
 `single a (single g u⁻¹)` of `Rep.free R G ι`, where `u` is the unit
 `TauCeti.cellActionUnit C hcell R g (s a)` by which `g` rescales the cellular basis vector of
 `s a`. -/
 theorem cellActionChainRepIsoFree_hom_hom_cellularChainBasis_smul (a : ι) (g : G) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     (cellActionChainRepIsoFree C hcell hfree R s hs).hom.hom
         (cellularChainBasis C R n (g • s a)) =
       Finsupp.single a (MonoidAlgebra.single g (↑(cellActionUnit C hcell R g (s a))⁻¹ : R)) := by
-  let := cellMulAction hcell n
-  have h := cellActionChainRepIsoFree_inv_hom_single C hcell hfree R s hs a g
-  rw [cellActionChainRepresentation_cellularChainBasis, ← val_cellActionUnit] at h
-  have hb : cellularChainBasis C R n (g • s a) =
-      (↑(cellActionUnit C hcell R g (s a))⁻¹ : R) •
-        (cellActionChainRepIsoFree C hcell hfree R s hs).inv.hom
-          (Finsupp.single a (MonoidAlgebra.single g 1)) := by
-    rw [h, smul_smul, Units.inv_mul, one_smul]
-  rw [hb, map_smul, Rep.hom_inv_apply, Finsupp.smul_single, MonoidAlgebra.smul_single', mul_one]
+  let := cellMulAction (hcell · n)
+  have := (isCancelSMul_cell_iff (hcell · n)).2 (hfree · n)
+  rw [← MulAction.sigmaSMulEquiv_apply s hs ⟨a, g⟩, cellActionChainRepIsoFree, Iso.symm_hom,
+    Rep.mkIso_inv_hom_apply, Representation.freeEquivOfMonomialBasis_symm_basis]
+  simp only [MulAction.sigmaSMulEquiv_apply, one_smul, cellularChainBasis_repr_inv_smul]
 
 end Representatives
 
 /-- Canonical isomorphism of the `n`-th cellular chain group of a free cellular action with the
 free representation on the `G`-orbits of `n`-cells. -/
 def cellActionChainRepIsoFreeOrbitQuotient (n : ℕ) :
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     Rep.of (cellActionChainRepresentation C hcell R n) ≅
       Rep.free R G (MulAction.orbitRel.Quotient G (cell C n)) :=
-  letI := cellMulAction hcell n
+  letI := cellMulAction (hcell · n)
   cellActionChainRepIsoFree C hcell hfree R Quotient.out
     (by
       have h : (fun o : MulAction.orbitRel.Quotient G (cell C n) ↦ Quotient.mk'' o.out) = id :=
@@ -485,12 +449,12 @@ def cellActionChainRepIsoFreeOrbitQuotient (n : ℕ) :
 maps to the `g`-translate in cellular chains of the orbit representative `o.out`. -/
 @[simp]
 theorem cellActionChainRepIsoFreeOrbitQuotient_inv_hom_single {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell C n)) (g : G) :
-    letI := cellMulAction hcell n
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell C n)) (g : G) :
+    letI := cellMulAction (hcell · n)
     (cellActionChainRepIsoFreeOrbitQuotient C hcell hfree R n).inv.hom
         (Finsupp.single o (MonoidAlgebra.single g 1)) =
       cellActionChainRepresentation C hcell R n g (cellularChainBasis C R n o.out) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   unfold cellActionChainRepIsoFreeOrbitQuotient
   exact cellActionChainRepIsoFree_inv_hom_single _ _ _ _ _ _ o g
 
@@ -498,12 +462,12 @@ theorem cellActionChainRepIsoFreeOrbitQuotient_inv_hom_single {n : ℕ}
 representative `o.out` maps to the generator `single o (single 1 1)`. This is not a `simp` lemma
 because `simp` unfolds `TauCeti.cellularChainBasis` first. -/
 theorem cellActionChainRepIsoFreeOrbitQuotient_hom_hom_cellularChainBasis {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell C n)) :
-    letI := cellMulAction hcell n
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell C n)) :
+    letI := cellMulAction (hcell · n)
     (cellActionChainRepIsoFreeOrbitQuotient C hcell hfree R n).hom.hom
         (cellularChainBasis C R n o.out) =
       Finsupp.single o (MonoidAlgebra.single 1 1) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   unfold cellActionChainRepIsoFreeOrbitQuotient
   exact cellActionChainRepIsoFree_hom_hom_cellularChainBasis _ _ _ _ _ _ o
 
@@ -511,12 +475,12 @@ theorem cellActionChainRepIsoFreeOrbitQuotient_hom_hom_cellularChainBasis {n : �
 translate `g • o.out` maps to `single o (single g u⁻¹)` for the unit
 `u = TauCeti.cellActionUnit C hcell R g o.out`. -/
 theorem cellActionChainRepIsoFreeOrbitQuotient_hom_hom_cellularChainBasis_smul {n : ℕ}
-    (o : letI := cellMulAction hcell n; MulAction.orbitRel.Quotient G (cell C n)) (g : G) :
-    letI := cellMulAction hcell n
+    (o : letI := cellMulAction (hcell · n); MulAction.orbitRel.Quotient G (cell C n)) (g : G) :
+    letI := cellMulAction (hcell · n)
     (cellActionChainRepIsoFreeOrbitQuotient C hcell hfree R n).hom.hom
         (cellularChainBasis C R n (g • o.out)) =
       Finsupp.single o (MonoidAlgebra.single g (↑(cellActionUnit C hcell R g o.out)⁻¹ : R)) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   unfold cellActionChainRepIsoFreeOrbitQuotient
   exact cellActionChainRepIsoFree_hom_hom_cellularChainBasis_smul _ _ _ _ _ _ o g
 
@@ -525,7 +489,7 @@ include hfree in
 `Rep R G`.** -/
 theorem projective_cellActionChainComplexRep_X (n : ℕ) :
     Projective ((cellActionChainComplexRep C hcell R).X n) := by
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   rw [cellActionChainComplexRep_X]
   exact Projective.of_iso (cellActionChainRepIsoFreeOrbitQuotient C hcell hfree R n).symm
     inferInstance
@@ -551,11 +515,11 @@ include hs in
 `G`-orbits of `n`-cells of `E`. -/
 private theorem bijective_quotient_mk_of_image_openCell :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     Function.Bijective (fun b ↦ (Quotient.mk'' (s b) :
       MulAction.orbitRel.Quotient G (cell (univ : Set E) n))) := by
   let := hp.cwComplexQuotient hcell hfree
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   have heq : (fun b ↦ (Quotient.mk'' (s b) :
       MulAction.orbitRel.Quotient G (cell (univ : Set E) n))) =
       hp.cellQuotientEquiv hcell hfree n :=
@@ -611,14 +575,14 @@ lift `g • s b` maps to `single b (single g u⁻¹)` for the unit
 theorem quotientCellularChainRepIsoFree_hom_hom_cellularChainBasis_smul
     (b : letI := hp.cwComplexQuotient hcell hfree; cell (univ : Set B) n) (g : G) :
     letI := hp.cwComplexQuotient hcell hfree
-    letI := cellMulAction hcell n
+    letI := cellMulAction (hcell · n)
     haveI := hp.toContinuousConstSMul
     (quotientCellularChainRepIsoFree hp hcell hfree R s hs).hom.hom
         (cellularChainBasis (univ : Set E) R n (g • s b)) =
       Finsupp.single b (MonoidAlgebra.single g
         (↑(cellActionUnit (univ : Set E) hcell R g (s b))⁻¹ : R)) := by
   let := hp.cwComplexQuotient hcell hfree
-  let := cellMulAction hcell n
+  let := cellMulAction (hcell · n)
   have := hp.toContinuousConstSMul
   unfold quotientCellularChainRepIsoFree
   exact cellActionChainRepIsoFree_hom_hom_cellularChainBasis_smul _ _ _ _ _ _ b g

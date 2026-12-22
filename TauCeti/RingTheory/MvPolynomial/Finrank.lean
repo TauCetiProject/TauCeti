@@ -9,20 +9,37 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import TauCeti.RingTheory.MvPolynomial.RestrictSupport
-import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
-import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Dimension of homogeneous and bounded-degree polynomials
 
 The monomial basis of a homogeneous component is indexed by exponent vectors of its degree.
+In degree one, `TauCeti.homogeneousSubmoduleOneBasis` indexes the basis by the variables.
 For two variables this gives dimension `w + 1`, used for the scalar-matrix trace on binary forms.
 Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubmodule`, is
 semilinear and sends this basis to the monomial basis over the new ring.
-Summing over the degrees, the polynomials of total degree at most `m` in `d` variables have
-dimension `(m + d choose d)`, the number of rows of an interpolation matrix built from them.
+Summing over the degrees, there are `(m + d choose d)` exponent vectors of degree at most `m` in
+`d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
+the number of rows of an interpolation matrix built from them.
+
+For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the multiples
+`P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at most `m` is
+contained in `P Q V_n` (`MvPolynomial.map_mulLeft_inf_map_mulLeft_le`). So a linear map killing
+the ideal `(P, Q)` has rank at most `dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}`
+on `V_{n + D + E}` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le`), the bound behind the
+Bézout bound for lines. These two lemmas follow the dimension count of Guth's lecture on the
+Bézout theorem.
+
+## References
+
+* L. Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture
+  *Bezout theorem*, Lemmas 1.5 and 4.2.
 -/
 
 public section
@@ -87,6 +104,21 @@ theorem mapHomogeneousSubmodule_homogeneousMonomialBasis {σ R S : Type*} [CommS
     mapHomogeneousSubmodule f n (homogeneousMonomialBasis n s) = homogeneousMonomialBasis n s :=
   Subtype.ext <| by simp
 
+/-- Changing coefficients along `f` and then along `g` is changing them along `g.comp f`. -/
+@[simp]
+theorem mapHomogeneousSubmodule_mapHomogeneousSubmodule {σ R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] (f : R →+* S) (g : S →+* T) {n : ℕ}
+    (p : homogeneousSubmodule σ R n) :
+    mapHomogeneousSubmodule g n (mapHomogeneousSubmodule f n p) =
+      mapHomogeneousSubmodule (g.comp f) n p :=
+  Subtype.ext <| by simp [map_map]
+
+/-- Changing coefficients along the identity does nothing. -/
+@[simp]
+theorem mapHomogeneousSubmodule_id_apply {σ R : Type*} [CommSemiring R] {n : ℕ}
+    (p : homogeneousSubmodule σ R n) : mapHomogeneousSubmodule (RingHom.id R) n p = p :=
+  Subtype.ext <| by simp [map_id]
+
 /-- Exponent vectors of degree `w` in two variables are determined by their value at `0`. -/
 noncomputable def finsuppDegreeFinTwoEquiv (w : ℕ) :
     {s : Fin 2 →₀ ℕ // s.degree = w} ≃ Fin (w + 1) where
@@ -142,18 +174,9 @@ theorem finrank_restrictTotalDegree (σ R : Type*) [Fintype σ] [CommSemiring R]
     [StrongRankCondition R] (m : ℕ) :
     Module.finrank R (restrictTotalDegree σ R m) =
       (m + Fintype.card σ).choose (Fintype.card σ) := by
-  classical
-  have hset : {s : σ →₀ ℕ | (s.sum fun _ e ↦ e) ≤ m} =
-      ↑((Finset.range (m + 1)).biUnion ((Finset.univ : Finset σ).finsuppAntidiag ·)) := by
-    ext s
-    simp [Finset.mem_finsuppAntidiag, Finsupp.sum_fintype]
-  rw [restrictTotalDegree, Module.finrank_eq_nat_card_basis (basisRestrictSupport R _), hset,
-    Nat.card_coe_set_eq, Set.ncard_coe_finset, Finset.card_biUnion]
-  · simp [Finset.card_finsuppAntidiag_nat_eq_multichoose, Nat.sum_range_multichoose]
-  · intro k _ l _ hkl
-    refine Finset.disjoint_left.2 fun s hk hl ↦ hkl ?_
-    rw [Finset.mem_finsuppAntidiag] at hk hl
-    exact hk.1.symm.trans hl.1
+  rw [restrictTotalDegree, Module.finrank_eq_nat_card_basis (basisRestrictSupport R _)]
+  simp only [Finsupp.sum, ← Finsupp.degree_apply, Set.coe_ofPred]
+  exact Finsupp.card_degree_le_eq_choose σ m
 
 /-- The degree-`w` homogeneous polynomials in two variables have dimension `w + 1`. -/
 theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]
@@ -161,4 +184,116 @@ theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]
     Module.finrank R (homogeneousSubmodule (Fin 2) R w) = w + 1 := by
   rw [finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_two]
 
+/-- The basis of degree-one homogeneous polynomials consisting of the variables. -/
+noncomputable def homogeneousSubmoduleOneBasis {σ R : Type*} [CommSemiring R] :
+    Module.Basis σ R (homogeneousSubmodule σ R 1) :=
+  (homogeneousMonomialBasis 1).reindex
+    (Equiv.ofBijective (fun i : σ ↦ ⟨Finsupp.single i 1, Finsupp.degree_single i 1⟩) (by
+      constructor
+      · intro i j h
+        exact Finsupp.single_left_injective Nat.one_ne_zero (congrArg Subtype.val h)
+      · intro ⟨d, hd⟩
+        have h : d ∈ Set.range (fun i : σ ↦ Finsupp.single i 1) := Finsupp.range_single_one ▸ hd
+        obtain ⟨i, hi⟩ := h
+        exact ⟨i, Subtype.ext hi⟩)).symm
+
+/-- The degree-one basis vector indexed by a variable is that variable. -/
+@[simp]
+theorem homogeneousSubmoduleOneBasis_apply {σ R : Type*} [CommSemiring R] (i : σ) :
+    homogeneousSubmoduleOneBasis i =
+      (⟨X i, (mem_homogeneousSubmodule _ _).mpr (isHomogeneous_X R i)⟩ :
+        homogeneousSubmodule σ R 1) := by
+  apply Subtype.ext
+  simp only [homogeneousSubmoduleOneBasis, Module.Basis.reindex_apply, Equiv.symm_symm,
+    coe_homogeneousMonomialBasis]
+  -- The forward reindexing sends `i` to the unit exponent vector defining `X i`.
+  rfl
+
 end TauCeti
+
+namespace MvPolynomial
+
+open Module
+
+section HilbertFunction
+
+variable {σ k : Type*} [Field k]
+
+/-- For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the
+multiples `P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at
+most `m` is contained in `P Q V_n`. -/
+theorem map_mulLeft_inf_map_mulLeft_le {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q)
+    (n : ℕ) :
+    (restrictTotalDegree σ k (n + Q.totalDegree)).map (LinearMap.mulLeft k P) ⊓
+        (restrictTotalDegree σ k (n + P.totalDegree)).map (LinearMap.mulLeft k Q) ≤
+      (restrictTotalDegree σ k n).map (LinearMap.mulLeft k (P * Q)) := by
+  rintro _ ⟨⟨a, ha, rfl⟩, b, -, hab⟩
+  obtain ⟨c, rfl⟩ : Q ∣ a := hPQ.symm.dvd_of_dvd_mul_left ⟨b, by simpa [eq_comm] using hab⟩
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · simp
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  refine ⟨c, (mem_restrictTotalDegree _ _ _).mpr ?_, by simp⟩
+  have := (mem_restrictTotalDegree _ _ _).mp ha
+  rw [totalDegree_mul_of_isDomain hQ hc] at this
+  omega
+
+/-- A linear map `f` on polynomials over a field that kills the ideal `(P, Q)` of two relatively
+prime polynomials of total degrees `D` and `E` has rank at most
+`dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}` on the space `V_{n + D + E}` of
+polynomials of total degree at most `n + D + E`. -/
+theorem finrank_map_restrictTotalDegree_add_le [Finite σ] {M : Type*} [AddCommGroup M]
+    [Module k M] {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q) (f : MvPolynomial σ k →ₗ[k] M)
+    (hfP : ∀ A, f (P * A) = 0) (hfQ : ∀ B, f (Q * B) = 0) (n : ℕ) :
+    finrank k ((restrictTotalDegree σ k (n + P.totalDegree + Q.totalDegree)).map f) +
+        finrank k (restrictTotalDegree σ k (n + Q.totalDegree)) +
+        finrank k (restrictTotalDegree σ k (n + P.totalDegree)) ≤
+      finrank k (restrictTotalDegree σ k (n + P.totalDegree + Q.totalDegree)) +
+        finrank k (restrictTotalDegree σ k n) := by
+  -- If `P` or `Q` is `0`, the other one is a unit and `f = 0`.
+  have hzero : ∀ {U : MvPolynomial σ k}, IsUnit U → (∀ A, f (U * A) = 0) →
+      ∀ m, (restrictTotalDegree σ k m).map f = ⊥ := fun {U} hU hfU m ↦ by
+    refine eq_bot_iff.mpr ?_
+    rintro _ ⟨x, -, rfl⟩
+    simpa [← mul_assoc] using hfU (↑hU.unit⁻¹ * x)
+  rcases eq_or_ne P 0 with rfl | hP
+  · rw [hzero (isRelPrime_zero_left.mp hPQ) hfQ, totalDegree_zero]
+    simp [add_comm]
+  rcases eq_or_ne Q 0 with rfl | hQ
+  · rw [hzero (isRelPrime_zero_right.mp hPQ) hfP, totalDegree_zero]
+    simp [add_comm]
+  set D := P.totalDegree
+  set E := Q.totalDegree
+  let V := restrictTotalDegree σ k
+  let A := (V (n + E)).map (LinearMap.mulLeft k P)
+  let B := (V (n + D)).map (LinearMap.mulLeft k Q)
+  have hA : finrank k A = finrank k (V (n + E)) :=
+    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hP) _).finrank_eq.symm
+  have hB : finrank k B = finrank k (V (n + D)) :=
+    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hQ) _).finrank_eq.symm
+  have hPQ0 : P * Q ≠ 0 := mul_ne_zero hP hQ
+  have hPQV : finrank k ((V n).map (LinearMap.mulLeft k (P * Q))) = finrank k (V n) :=
+    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hPQ0) _).finrank_eq.symm
+  have hinf : A ⊓ B ≤ (V n).map (LinearMap.mulLeft k (P * Q)) :=
+    map_mulLeft_inf_map_mulLeft_le hPQ n
+  -- `P V_{n + E} + Q V_{n + D} ⊆ V_{n + D + E} ∩ ker f`.
+  have hsup : A ⊔ B ≤ V (n + D + E) ⊓ LinearMap.ker f := by
+    refine sup_le ?_ ?_ <;> rintro _ ⟨a, ha, rfl⟩ <;>
+      refine ⟨(mem_restrictTotalDegree _ _ _).mpr ((totalDegree_mul _ _).trans ?_), ?_⟩
+    · have := (mem_restrictTotalDegree _ _ _).mp ha
+      omega
+    · exact hfP a
+    · have := (mem_restrictTotalDegree _ _ _).mp ha
+      omega
+    · exact hfQ a
+  -- Rank–nullity for `f` on `V_{n + D + E}`.
+  have hrn := f.finrank_map_add_finrank_inf_ker (V (n + D + E))
+  have hker := Submodule.finrank_mono hsup
+  have hsupinf := Submodule.finrank_sup_add_finrank_inf_eq A B
+  have hinf' := Submodule.finrank_mono hinf
+  simp only [V] at *
+  omega
+
+end HilbertFunction
+
+end MvPolynomial

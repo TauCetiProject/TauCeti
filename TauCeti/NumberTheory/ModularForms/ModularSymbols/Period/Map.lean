@@ -38,6 +38,8 @@ symbol `{α, β} ⊗ P` the functional of `f` is the period `∫_β^α f(z) P(z,
   pairing of `f` with `x`.
 * `TauCeti.ModularSymbols.periodMap_symbol`: on the symbol `{α, β} ⊗ P`, the functional of `f` is
   the period `∫_β^α f(z) P(z, 1) dz`.
+* `TauCeti.ModularSymbols.periodMap_mk_sub_degreeZeroRep_tmul_eq_zero`: in weight two the period
+  of `f` vanishes on `(D - γ D) ⊗ P` for `γ ∈ Γ`.
 
 ## References
 
@@ -67,8 +69,8 @@ theorem rawPairing_comp_symbolRep {F : Type*} [FunLike F UpperHalfPlane ℂ]
     rawPairing R f hk ∘ₗ symbolRep R w γ = rawPairing R f hk := by
   refine hom_ext_unimodular fun g P ↦ ?_
   rw [LinearMap.comp_apply, symbolRep_tmul, degreeZeroRep_apply,
-    degreeZeroGLRep_single_sub_single, rawPairing_single_sub_single_tmul,
-    rawPairing_single_sub_single_tmul, cuspIntegral_periodIntegrand_mapGL_smul_of_mem f hk _ hγ,
+    degreeZeroGLRep_divisor, rawPairing_divisor_tmul,
+    rawPairing_divisor_tmul, cuspIntegral_periodIntegrand_mapGL_smul_of_mem f hk _ hγ,
     binaryFormRep_binaryFormSLRep]
 
 /-- The descent of the raw pairing of `f` to `𝕄_w(Γ; R)`, the underlying function of the period
@@ -112,7 +114,17 @@ theorem periodMap_mk (hk : k = w + 2) (f : CuspForm (Γ.map (mapGL ℝ)) k)
 theorem periodMap_symbol (hk : k = w + 2) (f : CuspForm (Γ.map (mapGL ℝ)) k) (α β : OnePoint ℚ)
     (P : homogeneousSubmodule (Fin 2) R w) :
     periodMap R Γ hk f (symbol Γ α β P) = cuspIntegral (periodIntegrand f P) β α := by
-  rw [symbol_apply, periodMap_mk, rawPairing_single_sub_single_tmul]
+  rw [symbol_apply, periodMap_mk, rawPairing_divisor_tmul]
+
+/-- In weight two a period vanishes on `(D - γ D) ⊗ P` for `γ ∈ Γ`, since the class of
+`(D - γ D) ⊗ P` in `𝕄₀(Γ; R)` is zero (`TauCeti.ModularSymbols.mk_sub_degreeZeroRep_tmul_eq_zero`).
+In higher weight that class is the class of `D ⊗ (P - P ∣ γ)`
+(`TauCeti.ModularSymbols.mk_sub_degreeZeroRep_tmul`), on which a period need not vanish. -/
+theorem periodMap_mk_sub_degreeZeroRep_tmul_eq_zero (hk : k = (0 : ℕ) + 2)
+    (f : CuspForm (Γ.map (mapGL ℝ)) k) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (D : degreeZero R)
+    (P : homogeneousSubmodule (Fin 2) R 0) :
+    periodMap R Γ hk f (Coinvariants.mk _ ((D - degreeZeroRep R γ D) ⊗ₜ P)) = 0 := by
+  rw [mk_sub_degreeZeroRep_tmul_eq_zero hγ, map_zero]
 
 end TauCeti.ModularSymbols
 

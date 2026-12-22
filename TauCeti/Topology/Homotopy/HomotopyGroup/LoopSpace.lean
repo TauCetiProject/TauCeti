@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.GenLoop.Loop
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.PathComponent
 
 /-!
@@ -57,11 +59,15 @@ concatenation in the matching direction.
 * `HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv`: its degree-one form
   `π₁(Ω X x, refl x) ≃* π₂(X, x)`, with the fundamental group of the loop space. It sends the
   class of a double loop `β` to the class of its square `GenLoop.fromDoubleLoop β`
-  (`HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk`).
+  (`HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk`), and every element of `π₂(X, x)`
+  arises this way (`HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective`).
 * `HomotopyGroup.mul_comm_pathLoopSpace`: the homotopy groups `π_(m + 1)(Ω X, refl x)` of the
   loop space are commutative, including the fundamental group.
 * `TauCeti.zerothHomotopyDoubleLoopSpaceEquiv`: the path components of the double loop space
   `Ω (Ω X x) (Path.refl x)` are the elements of `π₂(X, x)`.
+* `TauCeti.pathConnectedSpace_genLoop_iff`, `TauCeti.simplyConnectedSpace_genLoop_iff`: the space
+  `Ω^ N X x` is path connected exactly when `π_N(X, x)` is trivial, and `Ω^ (Fin n) X x` is simply
+  connected exactly when `π_n(X, x)` and `π_(n + 1)(X, x)` are trivial.
 
 ## References
 
@@ -112,10 +118,7 @@ theorem map_congrEquiv {Y : Type*} [TopologicalSpace Y] {y : Y} (f : C(X, Y)) (h
     (e : M ≃ N) (a : HomotopyGroup M X x) :
     map f hf (congrEquiv e a) = congrEquiv e (map f hf a) := by
   induction a using Quotient.inductionOn
-  rw [congrEquiv_mk, map_mk, map_mk, congrEquiv_mk]
-  -- both generalized loops are `f ∘ p ∘ (t ↦ t ∘ e)`
-  refine congrArg _ (GenLoop.ext _ _ fun t => ?_)
-  simp only [GenLoop.congr_apply, GenLoop.map_apply]
+  rw [congrEquiv_mk, map_mk, map_mk, congrEquiv_mk, GenLoop.congr_map]
 
 /-- The map induced on the homotopy group indexed by `M` is the map induced on the group indexed
 by `N`, conjugated by the reindexing `e : M ≃ N` of the cube directions. -/
@@ -500,17 +503,25 @@ theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk
     (β : Ω (Ω X x) (Path.refl x)) :
     fundamentalGroupLoopSpaceMulEquiv (FundamentalGroup.fromPath (.mk β)) =
       ⟦GenLoop.fromDoubleLoop β⟧ := by
-  -- `pi1MulEquivFundamentalGroup` is a quotient map, so its inverse is computed on
-  -- representatives
-  have h : pi1MulEquivFundamentalGroup.symm (FundamentalGroup.fromPath (.mk β)) =
-      ⟦(genLoopEquivOfUnique (Fin 1)).symm β⟧ := rfl
-  rw [fundamentalGroupLoopSpaceMulEquiv_apply, h,
+  rw [fundamentalGroupLoopSpaceMulEquiv_apply, pi1MulEquivFundamentalGroup_symm_fromPath_mk,
     pathLoopSpaceMulEquiv_mk_eq_genLoopLoopHomeomorph]
   refine congrArg _ (GenLoop.ext _ _ fun z => ?_)
   rw [GenLoop.fromDoubleLoop_apply, GenLoop.genLoopLoopHomeomorph_apply,
     GenLoop.genLoopEquivOfUnique_symm_apply]
   -- the cube coordinates `Fin.castSucc default` and `Fin.last 1` are `0` and `1`
   simp only [Nat.reduceAdd, Fin.default_eq_zero, Fin.isValue, Fin.castSucc_zero, Fin.reduceLast]
+
+/-- **Every element of `π₂(X, x)` comes from a double loop**: it is the image under
+`fundamentalGroupLoopSpaceMulEquiv` of the class of a loop at the constant loop in `Ω X x`. -/
+theorem HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk_surjective :
+    Function.Surjective fun β : Ω (Ω X x) (Path.refl x) =>
+      fundamentalGroupLoopSpaceMulEquiv (FundamentalGroup.fromPath (.mk β)) := by
+  -- An element of the fundamental group is `FundamentalGroup.fromPath` of its `toPath` by
+  -- structure eta for `CategoryTheory.End.of`.
+  have hfrom : Function.Surjective (FundamentalGroup.fromPath (x := (Path.refl x : Ω X x))) :=
+    fun g ↦ ⟨g.toPath, rfl⟩
+  exact fundamentalGroupLoopSpaceMulEquiv.surjective.comp
+    (hfrom.comp Path.Homotopic.Quotient.mk_surjective)
 
 section Natural
 
@@ -598,6 +609,33 @@ theorem pathConnectedSpace_doubleLoopSpace_iff (x : X) :
     PathConnectedSpace (Ω (Ω X x) (Path.refl x)) ↔ Subsingleton (π_ 2 X x) :=
   (pathConnectedSpace_loopSpace_iff_subsingleton_pi1 (Path.refl x)).trans
     (pathLoopSpaceMulEquiv (X := X) (x := x) 0).toEquiv.subsingleton_congr
+
+/-- The space `Ω^ N X x` of generalized loops is path connected if and only if the homotopy group
+`HomotopyGroup N X x` is trivial: its path components are the elements of that group. -/
+theorem pathConnectedSpace_genLoop_iff {N : Type*} (x : X) :
+    PathConnectedSpace (Ω^ N X x) ↔ Subsingleton (HomotopyGroup N X x) := by
+  rw [pathConnectedSpace_iff_zerothHomotopy, zerothHomotopyEquiv.subsingleton_congr]
+  exact and_iff_right ⟨ZerothHomotopy.mk GenLoop.const⟩
+
+/-- The fundamental group of the space `Ω^ (Fin n) X x` of `n`-dimensional generalized loops,
+based at the constant loop, is trivial if and only if `π_ (n + 1) X x` is trivial. -/
+theorem subsingleton_fundamentalGroup_genLoop_iff (n : ℕ) (x : X) :
+    Subsingleton (FundamentalGroup (Ω^ (Fin n) X x) GenLoop.const) ↔
+      Subsingleton (π_ (n + 1) X x) :=
+  pi1MulEquivFundamentalGroup.symm.toEquiv.subsingleton_congr.trans
+    ((piLoopSpaceMulEquiv 0 n).toEquiv.trans
+      (congrEquiv (finCongr (by omega)))).subsingleton_congr
+
+/-- **Simple connectivity of a space of generalized loops.** The space `Ω^ (Fin n) X x` of
+`n`-dimensional generalized loops is simply connected if and only if `π_ n X x` and
+`π_ (n + 1) X x` are both trivial. For `n = 2` this says that the double loop space of `X` is
+simply connected exactly when `π₂(X, x)` and `π₃(X, x)` vanish. -/
+theorem simplyConnectedSpace_genLoop_iff (n : ℕ) (x : X) :
+    SimplyConnectedSpace (Ω^ (Fin n) X x) ↔
+      Subsingleton (π_ n X x) ∧ Subsingleton (π_ (n + 1) X x) := by
+  rw [← pathConnectedSpace_genLoop_iff, ← subsingleton_fundamentalGroup_genLoop_iff]
+  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup GenLoop.const
 
 /-- The homotopy group `π_ k (Ω X x) (Path.refl x)` (including `k = 0`) is trivial if and only if
 `π_ (k + 1) X x` is trivial. -/

@@ -147,7 +147,7 @@ theorem pathChainConcat_assoc :
 /-- Prepending the reversal of `γ` to a path from `a` to `b`, read as a loop at `b`. -/
 private def retraceLoop (γ : MoorePathBetween B a b) :
     C(MoorePathBetween B a b, MooreLoopSpace B b) :=
-  ((MoorePathBetween.loopHomeomorph b).symm : C(_, _)).comp (γ.symm.prepend b)
+  ((MoorePathBetween.loopHomeomorph b).symm).toContinuousMap.comp (γ.symm.prepend b)
 
 /-- Prepending `γ⁻¹` to a concatenation `m ⋆ n` is the left action on `n` of the loops `γ⁻¹ ⋆ m`. -/
 private theorem pathChainPrepend_symm_concat (γ : MoorePathBetween B a b)

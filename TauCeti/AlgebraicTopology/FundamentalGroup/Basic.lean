@@ -30,6 +30,10 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 
 * `FundamentalGroup.map_id`: the identity induces the identity homomorphism.
 * `FundamentalGroup.map_comp`: induced maps preserve composition.
+* `FundamentalGroup.toPath_fromPath`: converting a loop homotopy class to `FundamentalGroup` and
+  back is the identity.
+* `Path.Homotopic.Quotient.asHom_fromPath` identifies the underlying groupoid arrow of a loop
+  class in the fundamental group.
 * `FundamentalGroup.fromPath_mk_out`: every element of the fundamental group is the class of a
   chosen representative loop.
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
@@ -41,6 +45,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   exactly when the image of the loop is nullhomotopic.
 * `FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id`: the induced map of a map whose composite
   with `f` is the identity undoes the induced map of `f`.
+* `FundamentalGroup.fromPath_cast_map_refl`: the image of a constant path class is the trivial
+  loop class.
 * `TauCeti.FundamentalGroup.map_range_eq_bot_iff`: the induced map has trivial range exactly
   when every loop at the basepoint becomes nullhomotopic in the target.
 * `TauCeti.FundamentalGroup.map_range_eq_bot_of_subsingleton`: if the source fundamental group
@@ -51,6 +57,13 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   induced-map range contained in any target subgroup.
 * `TauCeti.FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton`: the same triviality for the
   basepoint-transported induced map `FundamentalGroup.mapOfEq`.
+* `TauCeti.FundamentalGroup.mapOfEq_range_eq_of_subsingleton`: two such transported induced maps
+  into the same `π₁(X, x)` have the same range.
+* `TauCeti.FundamentalGroup.mapOfEq_comp_eq_of_mapOfEq_eq`: maps inducing the same homomorphism
+  on fundamental groups still do after precomposition with any pointed map.
+* `TauCeti.FundamentalGroup.mk_map_comp_eq_of_mapOfEq_eq`: two maps inducing the same
+  homomorphism on fundamental groups agree, in the fundamental groupoid of the target, on the
+  class of every path `α₀ · p · α₁⁻¹` through the basepoint.
 * `TauCeti.subsingleton_fundamentalGroup_iff`: the fundamental group at a basepoint is trivial
   exactly when every loop there is nullhomotopic.
 * `Path.homotopic_refl_of_forall_mem_of_subsingleton`: a loop lying in a set whose fundamental
@@ -59,6 +72,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   path-connected space extends to a functor from its fundamental groupoid.
 * `TauCeti.simplyConnectedSpace_of_subsingleton_fundamentalGroup`: a path-connected space whose
   fundamental group at one basepoint is trivial is simply connected.
+* `ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap`: simple connectedness
+  descends along a continuous surjection that is surjective on fundamental groups.
 -/
 
 public section
@@ -66,9 +81,6 @@ public section
 open CategoryTheory
 
 namespace FundamentalGroup
-
-variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-variable {x : X} {y : Y} {z : Z}
 
 /-- The identity map induces the identity homomorphism on fundamental groups. -/
 @[simp]
@@ -86,11 +98,33 @@ theorem map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Topo
     map (g.comp f) x = (map g (f x)).comp (map f x) :=
   MonoidHom.ext fun p ↦ End.ext (FundamentalGroupoid.map_comp_map g f p.asHom)
 
+/-- Converting a path-homotopy class of loops to the fundamental group and back is the identity. -/
+@[simp]
+theorem toPath_fromPath {X : Type*} [TopologicalSpace X] {x : X}
+    (q : Path.Homotopic.Quotient x x) :
+    toPath (fromPath q) = q :=
+  rfl
+
+end FundamentalGroup
+
+/-- A loop class gives the same arrow in the fundamental groupoid whether read directly or
+through the fundamental group. -/
+@[simp]
+theorem Path.Homotopic.Quotient.asHom_fromPath {X : Type*} [TopologicalSpace X] {x : X}
+    (q : Path.Homotopic.Quotient x x) :
+    (FundamentalGroup.fromPath q).asHom = FundamentalGroupoid.fromPath q :=
+  congrArg FundamentalGroupoid.fromPath (FundamentalGroup.toPath_fromPath q)
+
+namespace FundamentalGroup
+
 /-- Every element of the fundamental group is the class of a chosen representative loop. -/
 @[simp]
 theorem fromPath_mk_out {X : Type*} [TopologicalSpace X] {x : X} (g : FundamentalGroup X x) :
     fromPath (Path.Homotopic.Quotient.mk (Quotient.out (toPath g))) = g :=
   congrArg End.of (Quotient.out_eq _)
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+variable {x : X} {y : Y} {z : Z}
 
 /-- The maps induced on fundamental groups by two continuous maps compose to the map induced by
 their composite: `mapOfEq g hg (mapOfEq f hf p) = mapOfEq (g.comp f) _ p`. -/
@@ -150,6 +184,15 @@ theorem mapOfEq_mapOfEq_eq_mapOfEq {A B D : Type*} [TopologicalSpace A]
   rw [FundamentalGroup.mapOfEq_comp]
   exact FundamentalGroup.mapOfEq_congr h _ _ p
 
+/-- **Functoriality of the image**: if `k` factors as `g ∘ f`, the image of `π₁` under `k` lies in
+the image under `g`. No hypothesis beyond continuity is needed. -/
+theorem range_mapOfEq_le_of_comp_eq {A B D : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    [TopologicalSpace D] {a : A} {b : B} {d : D} {f : C(A, B)} {g : C(B, D)} {k : C(A, D)}
+    (h : g.comp f = k) (hf : f a = b) (hg : g b = d) (hk : k a = d) :
+    (FundamentalGroup.mapOfEq k hk).range ≤ (FundamentalGroup.mapOfEq g hg).range := by
+  rintro _ ⟨γ, rfl⟩
+  exact ⟨FundamentalGroup.mapOfEq f hf γ, mapOfEq_mapOfEq_eq_mapOfEq h hf hg hk γ⟩
+
 /-- Two factorizations of the same map through different spaces induce the same map on
 fundamental groups. -/
 theorem mapOfEq_mapOfEq_eq_mapOfEq_mapOfEq {A B C D : Type*} [TopologicalSpace A]
@@ -182,6 +225,12 @@ theorem mapOfEq_mapOfEq_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x = y)
   rw [mapOfEq_comp g f hf hg]
   exact (mapOfEq_congr hgf _ rfl p).trans (mapOfEq_id rfl p)
 
+/-- The image of a constant path class, read as a loop at the image of its point, is trivial. -/
+@[simp]
+theorem fromPath_cast_map_refl (f : C(X, Y)) (h : y = f x) :
+    fromPath (((Path.Homotopic.Quotient.refl x).map f).cast h h) = 1 := by
+  subst h
+  rfl
 
 end FundamentalGroup
 
@@ -213,7 +262,7 @@ theorem FundamentalGroup.map_range_eq_bot_iff {Y : Type*} [TopologicalSpace Y] (
         _root_.FundamentalGroup.fromPath ⟦Path.refl (f base)⟧ := by
       simp only [Path.Homotopic.Quotient.mk''_eq_mk]
       rw [← FundamentalGroup.map_fromPath f base γ, h]
-      simp only [MonoidHom.one_apply, _root_.FundamentalGroup.one_def,
+      simp only [one_apply, _root_.FundamentalGroup.one_def,
         Path.Homotopic.Quotient.mk_refl]
     exact (FundamentalGroupoid.fromPath_eq_iff_homotopic _ _).mp (congrArg End.asHom h_map)
   · intro h
@@ -224,7 +273,7 @@ theorem FundamentalGroup.map_range_eq_bot_iff {Y : Type*} [TopologicalSpace Y] (
       congrArg End.of ((FundamentalGroupoid.fromPath_eq_iff_homotopic _ _).mpr (h γ))
     simp only [Path.Homotopic.Quotient.mk''_eq_mk] at hnull ⊢
     rw [FundamentalGroup.map_fromPath f base γ, hnull]
-    simp only [MonoidHom.one_apply, _root_.FundamentalGroup.one_def,
+    simp only [one_apply, _root_.FundamentalGroup.one_def,
       Path.Homotopic.Quotient.mk_refl]
 
 /-- If the source fundamental group is subsingleton, the range of any induced map from it is
@@ -260,6 +309,70 @@ theorem FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton
   have : Subsingleton ((_root_.FundamentalGroup.mapOfEq f h).range) :=
     (Set.subsingleton_coe _).mpr ((_root_.FundamentalGroup.mapOfEq f h).subsingleton_coe_range)
   exact Subgroup.eq_bot_of_subsingleton _
+
+/-- Two maps into `X` from spaces whose fundamental groups are subsingletons, transported to a
+common basepoint `x`, have the same (trivial) range in `π₁(X, x)`. For instance two simply
+connected covers of `X` recover the same subgroup. -/
+theorem FundamentalGroup.mapOfEq_range_eq_of_subsingleton
+    [Subsingleton (_root_.FundamentalGroup A a₀)] [Subsingleton (_root_.FundamentalGroup E e₀)]
+    (f : C(A, X)) (g : C(E, X)) {x : X} (hf : f a₀ = x) (hg : g e₀ = x) :
+    (_root_.FundamentalGroup.mapOfEq f hf).range =
+      (_root_.FundamentalGroup.mapOfEq g hg).range := by
+  rw [FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton,
+    FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton]
+
+/-- Two maps `f g : X → Y` inducing the same homomorphism on `π₁(X, x₀)` still do after
+precomposition with any map `e : A → X` sending `a₀` to `x₀`. -/
+theorem FundamentalGroup.mapOfEq_comp_eq_of_mapOfEq_eq {Y : Type*} [TopologicalSpace Y]
+    {f g : C(X, Y)} {a₀ : A} {x₀ : X} {y₀ : Y} (e : C(A, X)) (he : e a₀ = x₀) (hf : f x₀ = y₀)
+    (hg : g x₀ = y₀)
+    (hfg : _root_.FundamentalGroup.mapOfEq f hf = _root_.FundamentalGroup.mapOfEq g hg) :
+    _root_.FundamentalGroup.mapOfEq (f.comp e) (x := a₀) (by simp [he, hf]) =
+      _root_.FundamentalGroup.mapOfEq (g.comp e) (y := y₀) (by simp [he, hg]) := by
+  ext p
+  rw [← _root_.FundamentalGroup.mapOfEq_comp f e he hf,
+    ← _root_.FundamentalGroup.mapOfEq_comp g e he hg, hfg]
+
+/-- Two maps `f` and `g` with `g x₀ = f x₀` inducing the same homomorphism on `π₁(X, x₀)` agree,
+up to the identification of `g x₀` with `f x₀`, on the class of every path `α₀ · p · α₁⁻¹`. -/
+theorem FundamentalGroup.mk_map_comp_eq_of_mapOfEq_eq {Y : Type*} [TopologicalSpace Y]
+    {f g : C(X, Y)} {x₀ a b : X} (hg : g x₀ = f x₀)
+    (hfg : _root_.FundamentalGroup.mapOfEq f rfl = _root_.FundamentalGroup.mapOfEq g hg)
+    (α₀ : Path x₀ a) (p : Path a b) (α₁ : Path x₀ b) :
+    (Path.Homotopic.Quotient.mk (α₀.map f.continuous) : FundamentalGroupoid.mk (f x₀) ⟶ _) ≫
+      (Path.Homotopic.Quotient.mk (p.map f.continuous) : FundamentalGroupoid.mk (f a) ⟶ _) ≫
+      inv (Path.Homotopic.Quotient.mk (α₁.map f.continuous) : FundamentalGroupoid.mk (f x₀) ⟶ _) =
+    eqToHom congr(FundamentalGroupoid.mk $(hg.symm)) ≫
+      ((Path.Homotopic.Quotient.mk (α₀.map g.continuous) : FundamentalGroupoid.mk (g x₀) ⟶ _) ≫
+      (Path.Homotopic.Quotient.mk (p.map g.continuous) : FundamentalGroupoid.mk (g a) ⟶ _) ≫
+      inv (Path.Homotopic.Quotient.mk (α₁.map g.continuous) :
+        FundamentalGroupoid.mk (g x₀) ⟶ _)) ≫
+      eqToHom congr(FundamentalGroupoid.mk $hg) := by
+  -- The loop `α₀ · p · α₁⁻¹` at `x₀`, and its images under `f` and `g`.
+  let L : FundamentalGroupoid.mk x₀ ⟶ FundamentalGroupoid.mk x₀ :=
+    (Path.Homotopic.Quotient.mk α₀ : FundamentalGroupoid.mk x₀ ⟶ _) ≫
+      (Path.Homotopic.Quotient.mk p : FundamentalGroupoid.mk a ⟶ _) ≫
+      inv (Path.Homotopic.Quotient.mk α₁ : FundamentalGroupoid.mk x₀ ⟶ _)
+  have hmap (k : C(X, Y)) :
+      FundamentalGroupoid.fromPath (x₀ := k x₀) (Path.Homotopic.Quotient.map L k) =
+        (Path.Homotopic.Quotient.mk (α₀.map k.continuous) : FundamentalGroupoid.mk (k x₀) ⟶ _) ≫
+        (Path.Homotopic.Quotient.mk (p.map k.continuous) : FundamentalGroupoid.mk (k a) ⟶ _) ≫
+        inv (Path.Homotopic.Quotient.mk (α₁.map k.continuous) :
+          FundamentalGroupoid.mk (k x₀) ⟶ _) := by
+    -- `Path.Homotopic.Quotient.map L k` is the image of `L` under the functor `map k`, whose
+    -- source and target objects `mk (k x₀)` are those of `(map k).obj (mk x₀)` by definition.
+    change (FundamentalGroupoid.map k).map L = _
+    simp only [L, Functor.map_comp, Functor.map_inv]
+    simp only [FundamentalGroupoid.map_map, ← Path.Homotopic.Quotient.mk_map]
+    -- Both sides now agree as morphisms; only their implicit objects `(map k).obj (mk v)` and
+    -- `mk (k v)` differ, and these are equal by definition.
+    rfl
+  have h := congrArg CategoryTheory.End.asHom <|
+    DFunLike.congr_fun hfg (_root_.FundamentalGroup.fromArrow L)
+  simp only [_root_.FundamentalGroup.mapOfEq_apply] at h
+  rw [Path.Homotopic.Quotient.cast_rfl_rfl, ← FundamentalGroupoid.conj_eqToHom] at h
+  rw [← hmap f, ← hmap g]
+  exact h
 
 /-- A simply connected domain has induced fundamental-group range contained in any target
 subgroup. -/
@@ -302,6 +415,16 @@ theorem simplyConnectedSpace_of_subsingleton_fundamentalGroup [PathConnectedSpac
     (_root_.FundamentalGroup.fundamentalGroupMulEquivOfPath
       (PathConnectedSpace.somePath x y)).symm.injective.subsingleton
   exact subsingleton_fundamentalGroup_iff.1 this γ
+
+/-- The target of a continuous surjection from a simply connected space is simply connected
+if the induced map on fundamental groups at one basepoint is surjective. -/
+theorem _root_.ContinuousMap.simplyConnectedSpace_of_surjective_fundamentalGroupMap
+    {Y : Type*} [TopologicalSpace Y] [SimplyConnectedSpace X]
+    (f : C(X, Y)) (hf : Function.Surjective f) (x : X)
+    (hπ : Function.Surjective (_root_.FundamentalGroup.map f x)) : SimplyConnectedSpace Y := by
+  have : PathConnectedSpace Y := hf.pathConnectedSpace f.continuous
+  have : Subsingleton (_root_.FundamentalGroup Y (f x)) := hπ.subsingleton
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup (f x)
 
 variable {K : Type*} [Monoid K]
 

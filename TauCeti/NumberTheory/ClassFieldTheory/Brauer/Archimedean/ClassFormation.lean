@@ -71,9 +71,8 @@ variable {K : Type*} [Field K]
 private noncomputable def absoluteGaloisGroupEquivReal (w : InfinitePlace K) (hw : w.IsReal) :
     AbsoluteGaloisGroup w.Completion ≃* (ℂ ≃ₐ[ℝ] ℂ) := by
   letI : IsAlgClosure ℝ ℂ := ⟨inferInstance, inferInstance⟩
-  let eC := IsSepClosure.equiv ℝ (SeparableClosure ℝ) ℂ
-  exact (Completion.ringEquivRealOfIsReal hw).absoluteGaloisGroupCongr.symm.toMulEquiv.trans
-    eC.autCongr
+  exact ((Completion.ringEquivRealOfIsReal hw).absoluteGaloisGroupCongr.symm.trans
+    (IsSepClosure.galEquivAbsoluteGaloisGroup ℝ ℂ).symm).toMulEquiv
 
 /-- The absolute Galois group of a real infinite completion has order two. -/
 theorem natCard_absoluteGaloisGroup_of_isReal (w : InfinitePlace K) (hw : w.IsReal) :
@@ -214,7 +213,7 @@ theorem range_realLayerInv (w : InfinitePlace K) (hw : w.IsReal)
   rcases L.top_eq_ground_or_eq_realLayer_of_isReal w hw with hL | hL
   · rw [realLayerInv_of_top_eq_ground w hw L hL, L.degree_eq_one_of_top_eq_ground hL]
     ext x
-    simp [AddSubgroup.torsionBy, eq_comm]
+    simp [AddSubgroup.torsionBy]
   · subst L
     rw [realLayerInv_realLayer, AddMonoidHom.coe_comp, Set.range_comp,
       (brInfl_surjective_of_toSubgroup_eq_bot (realOpenNormalSubgroup_toSubgroup w hw)).range_eq,
@@ -239,7 +238,7 @@ theorem realLayerInv_cohomologyRes (w : InfinitePlace K) (hw : w.IsReal)
         have hdegree := T.degree_mul_relativeDegree
         rw [small.degree_eq_one_of_top_eq_ground hsmall, degree_realLayer] at hdegree
         omega
-      rw [realLayerInv_of_top_eq_ground w hw small hsmall, AddMonoidHom.zero_apply,
+      rw [realLayerInv_of_top_eq_ground w hw small hsmall, zero_apply,
         hrel]
       have hx : realLayerInv w hw
           (NormalLayer.ofOpenNormal (realOpenNormalSubgroup w hw)) x ∈

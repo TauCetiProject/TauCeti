@@ -11,8 +11,8 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
-import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
@@ -38,10 +38,11 @@ constant along an integral curve near a time, then `dg(v) = 0` at the point of t
 time.
 
 On a boundaryless manifold modelled on a Banach space, local integral curves of a `C¹` field pass
-through every point, so a differentiable function constant along every integral curve of the field
-on an open interval is stationary along the field. Together with the constancy statement, this
-characterizes the first integrals of a `C¹` vector field: the functions with `df(v) = 0` are exactly
-those constant along its integral curves
+through every point, so a function differentiable at a point, and keeping its value there along
+every integral curve of the field on an open interval through that point, is stationary along the
+field there (`TauCeti.mvfderiv_apply_eq_zero_of_forall_isMIntegralCurveOn`). Together with the
+constancy statement, this characterizes the first integrals of a `C¹` vector field: the functions
+with `df(v) = 0` are exactly those constant along its integral curves
 (`TauCeti.forall_mvfderiv_apply_eq_zero_iff_forall_isMIntegralCurveOn`).
 
 If `df(v) > 0` is only known at the points of `γ` on a level `f⁻¹(c)`, then `γ` crosses that level
@@ -50,14 +51,20 @@ only upwards: once `f (γ a) ≥ c`, it stays in `{f > c}` at every later time, 
 field pointing out of a domain `{f ≤ c}` along its boundary are shown never to re-enter it.
 
 Finally, an integral curve along which the vector field vanishes does not move at all: it is a
-constant curve. For a `C¹` field on a Hausdorff boundaryless manifold it suffices that the field
-vanishes at one point of the curve, by uniqueness of integral curves.
+constant curve. By `IsMIntegralCurveOn.apply_eq_of_eq_zero`, it suffices that the field vanishes
+at one point of the curve and is `C¹` there. This holds for any preconnected set of times,
+including those with an endpoint such as `[0, ∞)`, without a Hausdorff assumption.
 
 ## Main declarations
 
 * `IsMIntegralCurve.antitone_comp`: `f` is antitone along `γ`.
 * `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero`: `f` strictly decreases along `γ` after a time
   at which `df(v) < 0`.
+* `IsMIntegralCurve.antitone_comp_of_ne_zero`,
+  `IsMIntegralCurve.lt_of_mvfderiv_apply_lt_zero_of_ne_zero`: the same when the field is
+  `C¹` at its zeros on `γ` and `f` is differentiable with `df(v) ≤ 0` elsewhere on `γ`.
+* `IsMIntegralCurveOn.strictAntiOn_comp`: `f` strictly decreases along an integral curve on a
+  convex set of times when `df(v) < 0` along `γ` at its interior times.
 * `IsMIntegralCurveOn.apply_eq_add_smul_of_mvfderiv_apply_eq`: a map `g` into a normed space
   moves affinely along `γ` when `dg(v)` is constant along it.
 * `IsMIntegralCurveOn.apply_eq_of_mvfderiv_apply_eq_zero`: `f` is constant along `γ` when
@@ -66,14 +73,14 @@ vanishes at one point of the curve, by uniqueness of integral curves.
   along `γ` when `dg(v) = 0` along it.
 * `IsMIntegralCurveAt.mfderiv_apply_eq_zero_of_eventuallyEq_const`: `dg(v) = 0` along `γ` where
   `g` is constant along `γ`.
+* `TauCeti.mvfderiv_apply_eq_zero_of_forall_isMIntegralCurveOn`: `df(v) = 0` at `x` when `f`
+  keeps the value `f x` along every integral curve through `x` of the field `v`, `C¹` at `x`.
 * `TauCeti.forall_mvfderiv_apply_eq_zero_iff_forall_isMIntegralCurveOn`: `df(v) = 0` everywhere
   exactly when `f` is constant along every integral curve of the `C¹` field `v` on an open interval.
 * `IsMIntegralCurveOn.lt_apply_of_le_apply`, `IsMIntegralCurveOn.apply_lt_of_apply_le`: `γ` crosses
   a level of `f` only upwards when `df(v) > 0` along that level.
 * `IsMIntegralCurve.apply_eq_of_forall_eq_zero`: an integral curve along which the vector field
   vanishes is constant.
-* `IsMIntegralCurve.apply_eq_of_eq_zero`: an integral curve of a `C¹` field through a zero of the
-  field is constant.
 -/
 
 public section
@@ -124,14 +131,38 @@ theorem apply_eq_of_forall_eq_zero [IsManifold I 1 M] (hγ : IsMIntegralCurve γ
       -- The two zeros live in the tangent-space and the model-space spelling of one type.
       rfl) t s
 
-/-- **An integral curve through a zero of the field is constant.** On a Hausdorff boundaryless
-manifold, if the `C¹` field `v` vanishes at the point `γ t₀` of a global integral curve `γ`, then
-`γ` is the constant curve at that point, by uniqueness of integral curves. -/
-theorem apply_eq_of_eq_zero [IsManifold I 1 M] [T2Space M] [BoundarylessManifold I M]
-    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    (hγ : IsMIntegralCurve γ v) {t₀ : ℝ} (h : v (γ t₀) = 0) (t : ℝ) : γ t = γ t₀ :=
-  congrFun (isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless hv hγ (isMIntegralCurve_const h)
-    (t₀ := t₀) rfl) t
+/-- **Monotonicity along an integral curve, away from the zeros of the field.** Let `v` be
+`C¹` at the zeros it has on its integral curve `γ`. If `f` is differentiable with `df(v) ≤ 0`
+elsewhere on `γ`, then `f` is antitone along `γ`. A curve through a zero is constant, so
+nothing is assumed of `f` at the zeros of `v`. -/
+theorem antitone_comp_of_ne_zero [IsManifold I 1 M]
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (hγ : IsMIntegralCurve γ v)
+    (hf : ∀ t, v (γ t) ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) ≤ 0) : Antitone (f ∘ γ) := by
+  by_cases h : ∃ u, v (γ u) = 0
+  · -- the curve passes through a zero of `v`, so it is constant
+    obtain ⟨u, hu⟩ := h
+    intro a b _
+    simp only [Function.comp_apply, hγ.apply_eq_of_eq_zero (hv _ hu) hu a,
+      hγ.apply_eq_of_eq_zero (hv _ hu) hu b, le_refl]
+  · exact hγ.antitone_comp (fun u ↦ hf _ (not_exists.1 h u)) fun u ↦ hvf _ (not_exists.1 h u)
+
+/-- **Strict decrease along an integral curve, away from the zeros of the field.** Let `v` be
+`C¹` at the zeros it has on its integral curve `γ`. Suppose `f` is differentiable with `df(v) ≤ 0`
+elsewhere on `γ`. If `df(v) < 0` at `γ s`, then `f (γ t) < f (γ s)` for every `t > s`. -/
+theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M]
+    (hv : ∀ t, v (γ t) = 0 → CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (hγ : IsMIntegralCurve γ v)
+    (hf : ∀ t, v (γ t) ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t, v (γ t) ≠ 0 → mvfderiv I f (γ t) (v (γ t)) ≤ 0) {s t : ℝ}
+    (hs : mvfderiv I f (γ s) (v (γ s)) < 0) (hst : s < t) : f (γ t) < f (γ s) := by
+  -- `v` does not vanish at `γ s`, so the curve is not constant and avoids the zeros of `v`
+  have hvs : v (γ s) ≠ 0 := fun h ↦ lt_irrefl (0 : ℝ) (by rwa [h, map_zero] at hs)
+  have h (u : ℝ) : v (γ u) ≠ 0 := fun hu ↦ by
+    rw [hγ.apply_eq_of_eq_zero (hv _ hu) hu s] at hvs
+    exact hvs hu
+  exact hγ.lt_of_mvfderiv_apply_lt_zero (fun u ↦ hf _ (h u)) (fun u ↦ hvf _ (h u)) hs hst
 
 end IsMIntegralCurve
 
@@ -166,6 +197,18 @@ theorem apply_eq_of_mvfderiv_apply_eq_zero {s : Set ℝ} (hγ : IsMIntegralCurve
     (hvf : ∀ t ∈ s, mvfderiv I f (γ t) (v (γ t)) = 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     f (γ t) = f (γ t₀) := by
   simpa using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hs' hf hvf ht₀ ht
+
+/-- **Strict decrease along an integral curve on a set of times.** If `f` is differentiable along
+an integral curve `γ` of `v` on a convex set of times `s`, such as `[0, ∞)`, and `df(v) < 0` at the
+points of `γ` at interior times of `s`, then `f` strictly decreases along `γ` on `s`, endpoints
+included. -/
+theorem strictAntiOn_comp {s : Set ℝ} (hγ : IsMIntegralCurveOn γ v s) (hs : Convex ℝ s)
+    (hf : ∀ t ∈ s, MDifferentiableAt I 𝓘(ℝ) f (γ t))
+    (hvf : ∀ t ∈ interior s, mvfderiv I f (γ t) (v (γ t)) < 0) : StrictAntiOn (f ∘ γ) s := by
+  have hd (t : ℝ) (ht : t ∈ s) := TauCeti.Manifold.hasDerivWithinAt_comp_curve (hf t ht) (hγ t ht)
+  refine strictAntiOn_of_deriv_neg hs (fun t ht ↦ (hd t ht).continuousWithinAt) fun t ht ↦ ?_
+  rw [((hd t (interior_subset ht)).hasDerivAt (mem_interior_iff_mem_nhds.1 ht)).deriv]
+  exact hvf t ht
 
 /-- **Constancy of a manifold-valued map along an integral curve.** If `g : M → N` is
 differentiable along an integral curve `γ` of `v` on an open preconnected set of times `s`, such as
@@ -256,6 +299,28 @@ end IsMIntegralCurveAt
 
 namespace TauCeti
 
+/-- **A function constant along the integral curves through a point is stationary there.** On a
+boundaryless manifold modelled on a Banach space, let `v` be a vector field that is `C¹` at `x`,
+and let `f` be differentiable at `x` and take the value `f x` along every integral curve of `v` on
+an open interval passing through `x`. Then `df(v) = 0` at `x`. -/
+theorem mvfderiv_apply_eq_zero_of_forall_isMIntegralCurveOn [CompleteSpace E]
+    [IsManifold I 1 M] [BoundarylessManifold I M] {x : M}
+    (hv : ContMDiffAt I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) x)
+    (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (h : ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ v (Ioo a b) →
+      ∀ t₀ ∈ Ioo a b, γ t₀ = x → ∀ t ∈ Ioo a b, f (γ t) = f x) :
+    mvfderiv I f x (v x) = 0 := by
+  -- Along a local integral curve through `x`, which is an integral curve on an open interval, `f`
+  -- is constant, so the derivative `df(v)` of `f ∘ γ` at the time it passes through `x` vanishes.
+  obtain ⟨γ, hγ0, hγ⟩ := exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (0 : ℝ) hv
+  obtain ⟨ε, hε, hγε⟩ := isMIntegralCurveAt_iff'.1 hγ
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hγε
+  have hmem : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
+  have hconst : f ∘ γ =ᶠ[𝓝 0] fun _ ↦ f x :=
+    eventually_of_mem (isOpen_Ioo.mem_nhds hmem) fun t ht ↦ h γ _ _ hγε 0 hmem hγ0 t ht
+  rw [← hγ0] at hf ⊢
+  exact hγ.mfderiv_apply_eq_zero_of_eventuallyEq_const hf hconst
+
 /-- **First integrals of a vector field.** On a boundaryless manifold modelled on a Banach space,
 a differentiable function `f` is stationary along a `C¹` vector field `v`, `df(v) = 0` everywhere,
 exactly when `f` is constant along every integral curve of `v` on an open interval. -/
@@ -265,18 +330,10 @@ theorem forall_mvfderiv_apply_eq_zero_iff_forall_isMIntegralCurveOn [CompleteSpa
     (hf : MDifferentiable I 𝓘(ℝ) f) :
     (∀ x, mvfderiv I f x (v x) = 0) ↔
       ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ v (Ioo a b) →
-        ∀ t₀ ∈ Ioo a b, ∀ t ∈ Ioo a b, f (γ t) = f (γ t₀) := by
-  refine ⟨fun h γ a b hγ t₀ ht₀ t ht ↦ hγ.apply_eq_of_mvfderiv_apply_eq_zero isPreconnected_Ioo
-    (fun u _ ↦ hf (γ u)) (fun u _ ↦ h (γ u)) ht₀ ht, fun h x ↦ ?_⟩
-  -- Along a local integral curve through `x`, which is an integral curve on an open interval, `f`
-  -- is constant, so the derivative `df(v)` of `f ∘ γ` at the time it passes through `x` vanishes.
-  obtain ⟨γ, hγ0, hγ⟩ := exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (0 : ℝ) (hv x)
-  obtain ⟨ε, hε, hγε⟩ := isMIntegralCurveAt_iff'.1 hγ
-  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hγε
-  have hmem : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
-  have hconst : f ∘ γ =ᶠ[𝓝 0] fun _ ↦ f (γ 0) :=
-    eventually_of_mem (isOpen_Ioo.mem_nhds hmem) fun t ht ↦ h γ _ _ hγε 0 hmem t ht
-  rw [← hγ0]
-  exact hγ.mfderiv_apply_eq_zero_of_eventuallyEq_const (hf (γ 0)) hconst
+        ∀ t₀ ∈ Ioo a b, ∀ t ∈ Ioo a b, f (γ t) = f (γ t₀) :=
+  ⟨fun h γ _ _ hγ _ ht₀ _ ht ↦ hγ.apply_eq_of_mvfderiv_apply_eq_zero isPreconnected_Ioo
+    (fun u _ ↦ hf (γ u)) (fun u _ ↦ h (γ u)) ht₀ ht,
+    fun h x ↦ mvfderiv_apply_eq_zero_of_forall_isMIntegralCurveOn (hv x) (hf x)
+      fun γ _ _ hγ _ ht₀ hγt₀ _ ht ↦ (h γ _ _ hγ _ ht₀ _ ht).trans (congrArg f hγt₀)⟩
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory
 import TauCeti.Algebra.Order.BigOperators.Sum.SubSumBound
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Group.Lipschitz
@@ -82,7 +83,11 @@ orbit in `K`.
   tail of the sequence, normalizing at regular action values gives, up to translation, at most one
   level for each gap between consecutive orbit actions; this consequence is not stated here.
 
-The uniform bound on the derivatives excludes bubbling; it is assumed, not proved. The limit `g`
+The uniform bound on the derivatives excludes bubbling. It is a hypothesis here, for almost
+complex structures that may vary with `k` and with the point `(s, t)`. It holds when the
+structures come from one `C²` family `J_t(x)`, tamed by `ω` on `K`, and `H` is `C²`: smooth
+trajectories with values in `K` and energy at most a common `E` are then uniformly Lipschitz, by
+`TauCeti.SymplecticForm.exists_lipschitzWith_of_setLIntegral_floerEnergyDensity_le`. The limit `g`
 is only shown to be continuous here; its regularity is not treated. For smooth solutions with
 bounded derivatives, read in the complex coordinate `z = s + i t`, it is the subject of
 `TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_floer`.
@@ -403,10 +408,9 @@ private theorem forall_apply_eq_apply_zero_of_tendsto_sub (hH : ContDiff ℝ 1 (
     exact tendsto_nhds_unique ((hg.tendsto_at (s, t + 1)).congr fun k ↦ by
       simpa [hzσ] using hper k (s + σ k) t) (hg.tendsto_at (s, t))
   intro s t
-  have hfract (s : ℝ) : g (s, t) = g (s, Int.fract t) := by
-    rw [Int.fract, ← (hgper s).sub_int_mul_eq ⌊t⌋, mul_one]
-  rw [hfract s, hfract 0]
-  exact hstat s _ ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
+  refine congrFun ((hgper s).eq_of_eqOn_Ico (hgper 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hstat s t (Ico_subset_Icc_self ht)
 
 /-- **Floer trajectories spend a bounded time in a regular action window.** Let `H` be a `C¹`
 Hamiltonian, `1`-periodic in time, `K` a compact set, and `[a, b]` an interval containing no

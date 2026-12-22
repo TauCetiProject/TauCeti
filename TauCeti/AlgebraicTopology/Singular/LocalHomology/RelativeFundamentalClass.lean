@@ -51,7 +51,9 @@ The proof follows Hatcher. For `0 < t`, let `Cₜ = c(N × [0, t))` be the colla
 `t` and `Kₜ = X ∖ Cₜ`. Then `Kₜ` is a compact subset of `ι(M)`, and the restriction
 `Hₙ(X, ∂X) ⟶ Hₙ(X, X ∖ Kₜ) = Hₙ(X, Cₜ)` is an isomorphism, by the long exact sequence of the
 triple `(X, Cₜ, ∂X)`: the collar coordinates deform `Cₜ` onto `∂X` relative to `∂X`
-(`TauCeti.IsCollar.collarDeformation`), so `H_*(Cₜ, ∂X)` vanishes. By excision,
+(`TauCeti.IsCollar.collarDeformation`), so `H_*(Cₜ, ∂X)` vanishes. This comparison holds for
+coefficients in any abelian category
+(`TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`). By excision,
 `Hₙ(X, X ∖ Kₜ) ≅ Hₙ(M, M ∖ ι⁻¹(Kₜ))`, in which the family `α` glues to a single class over the
 compact set `ι⁻¹(Kₜ)` (`TauCeti.existsUnique_localHomologyRestriction_eq_of_invariant`), and a
 class there is determined by its local images (`TauCeti.localHomology_ext_of_isCompact`). Every
@@ -71,6 +73,10 @@ the connecting morphism.
 
 ## Main results
 
+* `TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`: for `0 < t`, the restriction
+  `Hₖ(X, ∂X) ⟶ Hₖ(X, Cₜ)` is an isomorphism, for coefficients in any abelian category.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_injective`: the relative fundamental class
+  determines the orientation.
 * `TauCeti.existsUnique_localHomologyRestriction_range_eq_of_invariant`: a transport-invariant
   family of local classes of the interior, with coefficients in any module, is the family of
   interior local images of exactly one class of `Hₙ(X, ∂X)`.
@@ -86,7 +92,14 @@ the connecting morphism.
   property.
 * `TauCeti.HomologicalOrientation.localHomologyRestriction_fundamentalClassRel_image`: its image
   along `ι(K)`, for compact `K ⊆ M`, is the fundamental class of `M` along `K`.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_ne_zero`: it is nonzero when `M` is
+  nonempty.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_neg`: reversing the orientation negates it.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_congr`: it does not depend on the collared map
+  presenting the boundary.
+* `TauCeti.HomologicalOrientation.localHomologyRestriction_uliftInt_fundamentalClassRel`: read with
+  coefficients `ℤ`, it restricts at an interior point `ι x` to the image under `ι` of the local
+  orientation at `x`.
 
 ## References
 
@@ -107,40 +120,34 @@ noncomputable section
 
 open CategoryTheory Limits Set Topology Module
 
-universe w
+universe w v u
 
 namespace TauCeti
 
-section Coefficients
-
-variable {X M : Type w} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
-  {f : N → X} {Λ : Type w} [Ring Λ] (R : ModuleCat.{w} Λ)
+/-! ### The collar comparison -/
 
 section Collar
 
-variable {c : N × Ico (0 : ℝ) 1 → X} (hc : IsCollar f c) (hιf : range ι = (range f)ᶜ)
+variable {X : Type w} {M N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
+  {f : N → X} {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+  {c : N × Ico (0 : ℝ) 1 → X} (hc : IsCollar f c) (hιf : range ι = (range f)ᶜ)
 include hc hιf
 
-private lemma compl_collarPart_subset_range {t : ℝ} (ht : 0 < t) :
-    (collarPart c t)ᶜ ⊆ range ι := by
-  rw [hιf]
-  exact compl_subset_compl.2 (hc.range_subset_collarPart ht)
-
 omit hιf in
-/-- The relative homology of a pair `(B, A)` with `A = ∂X = f(N)` and `B` the collar `Cₜ` of
+/-- The relative homology of a pair `(T, S)` with `S = ∂X = f(N)` and `T` the collar `Cₜ` of
 positive depth vanishes: the collar coordinates deform `Cₜ` onto `∂X` relative to `∂X`. -/
-private lemma isZero_singularHomology_of_eq_collarPart {A B : Set X} (hAB : A ⊆ B)
-    (hA : A = range f) {t : ℝ} (ht : 0 < t) (hB : B = collarPart c t) (k : ℕ) :
-    IsZero ((TopPair.ofInclusion (X := TopCat.of X) hAB).singularHomology R k) := by
-  subst hA hB
+private lemma isZero_singularHomology_of_eq_collarPart {S T : Set X} (hST : S ⊆ T)
+    (hS : S = range f) {t : ℝ} (ht : 0 < t) (hT : T = collarPart c t) (k : ℕ) :
+    IsZero ((TopPair.ofInclusion (X := TopCat.of X) hST).singularHomology R k) := by
+  subst hS hT
   exact TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel _ _
     (hc.collarDeformation ht) _ k
 
 /-- **Restriction to the complement of a collar is an isomorphism.** For `0 < t`, the restriction
 `Hₖ(X, ∂X) ⟶ Hₖ(X, Cₜ)` from the local homology along `ι(M)` to the local homology along
 `Kₜ = X ∖ Cₜ` is an isomorphism, by the long exact sequence of the triple `(X, Cₜ, ∂X)`. -/
-private lemma isIso_localHomologyRestriction_compl_collarPart {t : ℝ} (ht : 0 < t) (k : ℕ) :
-    IsIso (localHomologyRestriction R (compl_collarPart_subset_range hc hιf ht) k) := by
+theorem IsCollar.isIso_localHomologyRestriction_compl_collarPart {t : ℝ} (ht : 0 < t) (k : ℕ) :
+    IsIso (localHomologyRestriction R (hc.compl_collarPart_subset_range hιf ht) k) := by
   have hsub : (range ι)ᶜ ⊆ (collarPart c t)ᶜᶜ := by
     rw [compl_compl, hιf, compl_compl]
     exact hc.range_subset_collarPart ht
@@ -154,20 +161,12 @@ private lemma isIso_localHomologyRestriction_compl_collarPart {t : ℝ} (ht : 0 
 
 end Collar
 
+section Coefficients
+
+variable {X M : Type w} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
+  {f : N → X} {Λ : Type w} [Ring Λ] (R : ModuleCat.{w} Λ)
+
 variable [TopologicalSpace M]
-
-section CollarInterior
-
-variable (hι : IsOpenEmbedding ι) {c : N × Ico (0 : ℝ) 1 → X} (hc : IsCollar f c)
-  (hιf : range ι = (range f)ᶜ)
-include hι hc hιf
-
-private lemma isCompact_preimage_compl_collarPart [CompactSpace X] {t : ℝ} (ht : 0 < t) :
-    IsCompact (ι ⁻¹' (collarPart c t)ᶜ) :=
-  hι.isInducing.isCompact_preimage' (hc.isOpen_collarPart t).isClosed_compl.isCompact
-    (compl_collarPart_subset_range hc hιf ht)
-
-end CollarInterior
 
 variable [T1Space X] [CompactSpace X] [T2Space M] {E : Type w} [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n)
@@ -185,7 +184,7 @@ private lemma exists_localHomologyRestriction_compl_collarPart_eq {c : N × Ico 
       ∀ x (hx : ι x ∈ (collarPart c t)ᶜ), localHomologyRestriction R (singleton_subset_iff.2 hx) n
         β = (localHomologyIsoOfIsOpenEmbedding R hι x n).hom (α x) := by
   obtain ⟨δ, hδ, -⟩ := existsUnique_localHomologyRestriction_eq_of_invariant R hn
-    (isCompact_preimage_compl_collarPart hι hc hιf ht) α hα
+    (hc.isCompact_preimage_compl_collarPart hι.isInducing hιf ht) α hα
   refine ⟨localHomologyMap R ⟨ι, hι.continuous⟩ (subset_refl _) n δ, fun x hx ↦ ?_⟩
   rw [localHomologyMap_comp_localHomologyRestriction_singleton_apply _ hι _ hx, hδ x hx]
 
@@ -211,47 +210,20 @@ theorem existsUnique_localHomologyRestriction_range_eq_of_invariant (hf : IsColl
       localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n γ =
         (localHomologyIsoOfIsOpenEmbedding R hι x n).hom (α x) := by
   obtain ⟨c, hc⟩ := isCollared_iff.1 hf
-  have hglue {t : ℝ} (ht : 0 < t) := exists_localHomologyRestriction_compl_collarPart_eq R hn hι
-    hιf hc α hα ht
-  -- Two classes of `Hₙ(X, X ∖ Kₜ)` with the same local images along `Kₜ` are equal.
-  have hext {t : ℝ} (ht : 0 < t) {γ γ' : (localHomology R (collarPart c t)ᶜ n : ModuleCat.{w} Λ)}
-      (h : ∀ x (hx : ι x ∈ (collarPart c t)ᶜ),
-        localHomologyRestriction R (singleton_subset_iff.2 hx) n γ =
-          localHomologyRestriction R (singleton_subset_iff.2 hx) n γ') : γ = γ' :=
-    localHomology_ext_of_isOpenEmbedding R hn hι (hc.isOpen_collarPart t).isClosed_compl
-      (compl_collarPart_subset_range hc hιf ht) (isCompact_preimage_compl_collarPart hι hc hιf ht) h
-  -- Work at depth `1 / 2`, where `r : Hₙ(X, ∂X) ⟶ Hₙ(X, X ∖ K₁/₂)` is an isomorphism.
-  have h₂ : (0 : ℝ) < 1 / 2 := by norm_num
-  set r := localHomologyRestriction R (compl_collarPart_subset_range hc hιf h₂) n
-  have := isIso_localHomologyRestriction_compl_collarPart R hc hιf h₂ n
-  obtain ⟨β, hβ⟩ := hglue h₂
-  refine ⟨inv r β, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
-  · -- The point `ι x` lies in `Kₛ` for some `s ≤ 1 / 2`.
-    obtain ⟨t, ht, hxt⟩ := hc.exists_notMem_collarPart (x := ι x)
-      (by rw [← mem_compl_iff, ← hιf]; exact mem_range_self x)
-    have hs : 0 < min t (1 / 2) := lt_min ht h₂
-    have hxs : ι x ∈ (collarPart c (min t (1 / 2)))ᶜ :=
-      fun h ↦ hxt (collarPart_mono (min_le_left _ _) h)
-    have hK : (collarPart c (1 / 2))ᶜ ⊆ (collarPart c (min t (1 / 2)))ᶜ :=
-      compl_subset_compl.2 (collarPart_mono (min_le_right _ _))
-    obtain ⟨β', hβ'⟩ := hglue hs
-    -- The restriction `Hₙ(X, X ∖ Kₛ) ⟶ Hₙ(X, X ∖ K₁/₂)` is an isomorphism, since both restrictions
-    -- from `Hₙ(X, ∂X)` are, and it carries both `β'` and the image of `inv r β` to `β`.
-    have hρ := localHomologyRestriction_comp R hK (compl_collarPart_subset_range hc hιf hs) n
-    have := isIso_localHomologyRestriction_compl_collarPart R hc hιf hs n
-    have := IsIso.of_isIso_fac_left hρ
-    have key : localHomologyRestriction R (compl_collarPart_subset_range hc hιf hs) n (inv r β) =
-        β' := by
-      refine ConcreteCategory.injective_of_mono_of_preservesPullback
-        (localHomologyRestriction R hK n) ?_
-      rw [← ConcreteCategory.comp_apply, hρ, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id,
-        ModuleCat.id_apply]
-      exact hext h₂ fun y hy ↦ by rw [hβ y hy, localHomologyRestriction_comp_apply, hβ' y (hK hy)]
-    rw [← hβ' x hxs, ← key, localHomologyRestriction_comp_apply]
-  · -- The image of `γ` in `Hₙ(X, X ∖ K₁/₂)` has the local images of `β` along `K₁/₂`.
-    have : r γ = β := hext h₂ fun y hy ↦ by
-      rw [hβ y hy, localHomologyRestriction_comp_apply, hγ y]
-    rw [← this, ← ConcreteCategory.comp_apply, IsIso.hom_inv_id, ModuleCat.id_apply]
+  -- Glue along the complements `Kₜ` of the collars, where `Hₙ(X, ∂X) ⟶ Hₙ(X, X ∖ Kₜ)` is an
+  -- isomorphism and classes are determined by their local images.
+  exact hc.existsUnique_forall_eq_of_compl_collarPart hιf
+    (fun x ↦ localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n)
+    (fun t ht ↦ localHomologyRestriction R (hc.compl_collarPart_subset_range hιf ht) n)
+    (fun t x hx ↦ localHomologyRestriction R (singleton_subset_iff.2 hx) n)
+    (fun t ht x hx γ ↦ localHomologyRestriction_comp_apply ..)
+    (fun t ht ↦ by
+      have := hc.isIso_localHomologyRestriction_compl_collarPart R hιf ht n
+      exact ConcreteCategory.bijective_of_isIso _)
+    (fun t ht _ _ h ↦ localHomology_ext_of_isOpenEmbedding R hn hι
+      (hc.isOpen_collarPart t).isClosed_compl (hc.compl_collarPart_subset_range hιf ht)
+      (hc.isCompact_preimage_compl_collarPart hι.isInducing hιf ht) h)
+    _ fun t ht ↦ exists_localHomologyRestriction_compl_collarPart_eq R hn hι hιf hc α hα ht
 
 section SubsingletonUnits
 
@@ -351,6 +323,28 @@ theorem eq_fundamentalClassRel
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
 
+/-- The relative fundamental class does not depend on the collared map `f` presenting the boundary
+`∂X = X ∖ ι(M)`, only on the boundary itself. -/
+theorem fundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.fundamentalClassRel hn hι hιf' hf' = o.fundamentalClassRel hn hι hιf hf :=
+  o.eq_fundamentalClassRel hn hι hιf hf
+    (o.localHomologyRestriction_fundamentalClassRel hn hι hιf' hf')
+
+/-- The fundamental class relative to the boundary determines the interior orientation. -/
+theorem fundamentalClassRel_injective :
+    Function.Injective (fun o : HomologicalOrientation M E n =>
+      o.fundamentalClassRel hn hι hιf hf) := by
+  intro o₁ o₂ h
+  apply HomologicalOrientation.ext
+  intro x
+  apply Subtype.ext
+  let e := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n
+  apply (ConcreteCategory.bijective_of_isIso e.hom).1
+  rw [← o₁.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x,
+    ← o₂.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x]
+  exact congrArg _ h
+
 /-- **The relative fundamental class along a compact set.** For compact `K ⊆ M`, the image of the
 relative fundamental class in `Hₙ(X, X ∖ ι(K); ℤ)` is the image under `ι` of the fundamental class
 of `M` along `K`. -/
@@ -365,6 +359,34 @@ theorem localHomologyRestriction_fundamentalClassRel_image {K : Set M} (hK : IsC
   rw [← ConcreteCategory.comp_apply, localHomologyRestriction_comp]
   exact o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x
 
+/-- **The relative fundamental class is nonzero** when the interior `M` is nonempty: it restricts
+to a local orientation, a generator of the infinite cyclic local homology, at every interior
+point. -/
+theorem fundamentalClassRel_ne_zero [Nonempty M] : o.fundamentalClassRel hn hι hιf hf ≠ 0 := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  intro h₀
+  have h := o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x
+  rw [h₀, map_zero] at h
+  have hz : (o x).val = 0 :=
+    ConcreteCategory.injective_of_mono_of_preservesPullback
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom
+      (h.symm.trans (map_zero _).symm)
+  have h₁ := o.localOrientationEquiv_symm_apply_self hn x
+  rw [hz, map_zero] at h₁
+  exact zero_ne_one h₁
+
+/-- The restriction of `d • [X, ∂X]` to an interior point `ι x` is nonzero exactly when `d ≠ 0`:
+it is `d` times the image of the local orientation at `x`, which has infinite order. -/
+theorem localHomologyRestriction_zsmul_fundamentalClassRel_eq_zero_iff (d : ℤ) (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 (mem_range_self x)) n
+        (d • o.fundamentalClassRel hn hι hιf hf) = 0 ↔ d = 0 := by
+  rw [map_zsmul, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, ← map_zsmul,
+    map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom).1]
+  exact ⟨fun h ↦ o.zsmul_left_injective hn x (h.trans (zero_smul ℤ _).symm),
+    fun h ↦ h ▸ zero_smul ℤ _⟩
+
 /-- Reversing the orientation negates the relative fundamental class. -/
 @[simp]
 theorem fundamentalClassRel_neg :
@@ -372,6 +394,34 @@ theorem fundamentalClassRel_neg :
   refine ((-o).eq_fundamentalClassRel hn hι hιf hf fun x ↦ ?_).symm
   rw [map_neg, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, neg_apply,
     LocalOrientation.coe_neg, map_neg]
+
+/-- **The relative fundamental class at an interior point, with coefficients `ℤ`.** Read with
+coefficients `ℤ`, the relative fundamental class `[X, ∂X]` restricts in the local homology at an
+interior point `ι x` to the image under `ι` of the local orientation of `o` at `x`. -/
+theorem localHomologyRestriction_uliftInt_fundamentalClassRel (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self x)) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf)) =
+      localHomologyMap (ModuleCat.of ℤ ℤ) ⟨ι, hι.continuous⟩
+        (by rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o x).val) := by
+  have h : (⟨ι, hι.continuous⟩ : C(M, X)) ⁻¹' {ι x} ⊆ {x} := by
+    rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]
+  -- Change coefficients on both sides, and compare the classes with coefficients `ULift ℤ`.
+  have e := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (𝟙 (TopCat.of X))
+      (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self x)))) n)).hom
+    (o.fundamentalClassRel hn hι hιf hf))
+  have e' := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (X := TopCat.of M) (Y := TopCat.of X) (B := ({x} : Set M)ᶜ)
+      (B' := ({ι x} : Set X)ᶜ) (TopCat.ofHom ⟨ι, hι.continuous⟩)
+      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) n)).hom (o x).val)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e e'
+  rw [localHomologyRestriction_def, localHomologyMap_def]
+  refine e.symm.trans (Eq.trans (congrArg _ ?_) e')
+  have := o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x
+  rw [localHomologyRestriction_def, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyMap_def] at this
+  exact this
 
 end HomologicalOrientation
 

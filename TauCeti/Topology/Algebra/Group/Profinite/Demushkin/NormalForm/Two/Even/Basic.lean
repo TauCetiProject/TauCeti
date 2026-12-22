@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.DegreeOneForm
-public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification
+public import TauCeti.Topology.Algebra.Group.Profinite.Free.BasisModification.Range
 
 /-!
 # The span statement at the dyadic normal form of even rank

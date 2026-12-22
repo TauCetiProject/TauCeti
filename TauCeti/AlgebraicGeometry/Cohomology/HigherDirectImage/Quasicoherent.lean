@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
 import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Localization
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Higher direct images of quasi-coherent modules
@@ -22,7 +24,10 @@ of `Y` its sections are the cohomology `Hⁿ(f⁻¹ V, M)`
 (`AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv`). The base `Y` need not be
 affine. As a module over `Γ(Y, V)`, these sections are the sections over `V` of the presheaf of
 modules `V ↦ Hⁿ(f⁻¹ V, M)` whose sheafification is `Rⁿ f_* M`
-(`AlgebraicGeometry.Scheme.Hom.higherDirectImagePresheafSectionsLinearEquiv`).
+(`AlgebraicGeometry.Scheme.Hom.higherDirectImagePresheafSectionsLinearEquiv`). Both
+identifications are natural in the quasi-coherent module `M`
+(`AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality` and
+`AlgebraicGeometry.Scheme.Hom.higherDirectImagePresheafSectionsLinearEquiv_naturality`).
 
 The higher direct image is the sheafification of the presheaf of `𝒪_Y`-modules
 `V ↦ Hⁿ(f⁻¹ V, M)` (`AlgebraicGeometry.Scheme.Hom.higherDirectImagePresheaf`). Let `W` be an open
@@ -56,7 +61,16 @@ quasi-coherent
 * `AlgebraicGeometry.Scheme.Hom.higherDirectImagePresheafSectionsLinearEquiv` and
   `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv`: over an affine open `V` of the
   target, the sections of `Rⁿ f_* M` are those of the presheaf `V ↦ Hⁿ(f⁻¹ V, M)`, linearly over
-  `Γ(Y, V)`, hence are `Hⁿ(f⁻¹ V, M)`.
+  `Γ(Y, V)`, hence are `Hⁿ(f⁻¹ V, M)`;
+  the corresponding `OfBijective` equivalences require only bijectivity of the sheafification
+  unit on `V`.
+* `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality`: this identification
+  is natural in the quasi-coherent module `M`;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquiv`: over an
+  affine base `Y` with `f : X ⟶ Y` a morphism over `Spec R`, the `R`-linear equivalence
+  `Hⁿ(X, M) ≃ₗ[R] Γ(Rⁿ f_* M, ⊤)`;
+* `AlgebraicGeometry.Scheme.Hom.isZero_higherDirectImage_of_subsingleton_cohomology`: over an
+  affine base `Y`, vanishing of `H^q(X, M)` implies `R^q f_* M = 0`.
 
 ## References
 
@@ -131,6 +145,157 @@ theorem isLocalizedModule_higherDirectImagePresheaf_map_basicOpen (M : X.Modules
     ((f.higherDirectImagePresheafRestrictIso W n).app M) s
     (isLocalizedModule_higherDirectImagePresheaf_map_basicOpen_top (f ∣_ W) _ n (W.topIso.inv s))
 
+section BijectiveUnit
+
+variable (M : X.Modules) (n : ℕ) {V : Y.Opens}
+  (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+    (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op V)))
+
+/-- The higher direct image comparison on any open where the sheafification unit is bijective. -/
+def higherDirectImagePresheafSectionsLinearEquivOfBijective :
+    PresheafOfModulesOfCommRing.obj (R := Y.presheaf) ((f.higherDirectImagePresheaf n).obj M)
+      (.op V) ≃ₗ[Γ(Y, V)] Γ((f.higherDirectImage n).obj M, V) :=
+  LinearEquiv.ofBijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op V) ≫
+        ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app (.op V)).hom
+    ((ConcreteCategory.bijective_of_isIso ((PresheafOfModules.evaluation _ (.op V)).mapIso
+      ((SheafOfModules.forget _).mapIso
+        ((f.higherDirectImagePresheafSheafificationIso n).app M))).hom).comp h)
+
+/-- The linear comparison sends a presheaf section to its section in the sheafification. -/
+@[simp]
+lemma higherDirectImagePresheafSectionsLinearEquivOfBijective_apply
+    (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
+    f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h x =
+      ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app _
+        (((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
+          ((f.higherDirectImagePresheaf n).obj M)).app _ x) :=
+  -- `ofBijective` keeps the given composite linear map as its forward function.
+  (rfl)
+
+/-- The inverse linear comparison of a section is characterized by its image under the
+sheafification unit. -/
+lemma higherDirectImagePresheafSectionsLinearEquivOfBijective_symm_spec
+    (y : Γ((f.higherDirectImage n).obj M, V)) :
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
+      ((f.higherDirectImagePresheaf n).obj M)).app (.op V)
+        ((f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).symm y) =
+      ((f.higherDirectImagePresheafSheafificationIso n).app M).inv.val.app (.op V) y := by
+  let e := (f.higherDirectImagePresheafSheafificationIso n).app M
+  have he := (f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).apply_symm_apply y
+  rw [higherDirectImagePresheafSectionsLinearEquivOfBijective_apply] at he
+  exact (Iso.hom_inv_id_apply ((PresheafOfModules.evaluation _ (.op V)).mapIso
+    ((SheafOfModules.forget _).mapIso e)) _).symm.trans
+      (congrArg (e.inv.val.app (.op V)) he)
+
+/-- When the sheafification comparison is bijective, it identifies the cohomology over the
+preimage of the open with sections of the higher direct image. -/
+def higherDirectImageSectionsAddEquivOfBijective :
+    cohomologyOn M n (f ⁻¹ᵁ V) ≃+ Γ((f.higherDirectImage n).obj M, V) :=
+  ((f.higherDirectImagePresheafToPresheafIso M n).app (.op V)).symm.addCommGroupIsoToAddEquiv.trans
+    (f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).toAddEquiv
+
+/-- The additive comparison evaluates by transporting a cohomology class to the presheaf and
+applying the linear comparison. -/
+lemma higherDirectImageSectionsAddEquivOfBijective_apply
+    (x : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquivOfBijective M n h x =
+      f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h
+        ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (.op V) x) :=
+  -- The forward function of the composite additive equivalence is the inverse isomorphism
+  -- followed by the linear comparison, whose underlying function `toAddEquiv` preserves.
+  (rfl)
+
+/-- Evaluation on a class represented by a section of the cohomology presheaf. -/
+-- Apply before simp normalizes the cohomology presheaf section type.
+@[simp↓]
+lemma higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app
+    (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
+    f.higherDirectImageSectionsAddEquivOfBijective M n h
+        ((f.higherDirectImagePresheafToPresheafIso M n).hom.app _ x) =
+      f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h x :=
+  congrArg (f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h)
+    (Iso.hom_inv_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) x)
+
+/-- The inverse additive comparison transports the inverse linear comparison back to
+cohomology. -/
+@[simp]
+lemma higherDirectImageSectionsAddEquivOfBijective_symm_apply
+    (y : Γ((f.higherDirectImage n).obj M, V)) :
+    (f.higherDirectImageSectionsAddEquivOfBijective M n h).symm y =
+      (f.higherDirectImagePresheafToPresheafIso M n).hom.app (.op V)
+        ((f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).symm y) :=
+  -- The inverse of the composite first uses the inverse linear comparison and then the
+  -- original isomorphism; forgetting linearity preserves the inverse function as well.
+  (rfl)
+
+/-- The comparison on an open with bijective sheafification unit respects the global
+functions of the target, acting on cohomology by pullback and on sections by restriction. -/
+@[simp]
+lemma higherDirectImageSectionsAddEquivOfBijective_appTop_smul
+    (r : Γ(Y, ⊤)) (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquivOfBijective M n h (f.appTop r • c) =
+      Y.presheaf.map V.leTop.op r • f.higherDirectImageSectionsAddEquivOfBijective M n h c := by
+  obtain ⟨x, rfl⟩ : ∃ x : ((f.higherDirectImagePresheaf n).obj M).obj (op V),
+      (f.higherDirectImagePresheafToPresheafIso M n).hom.app (op V) x = c :=
+    ⟨_, Iso.inv_hom_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) c⟩
+  refine (congrArg (f.higherDirectImageSectionsAddEquivOfBijective M n h)
+    (f.higherDirectImagePresheafToPresheafIso_hom_app_smul M n r V x).symm).trans ?_
+  refine (f.higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app
+    M n h _).trans
+    (((f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h).map_smul _ x).trans
+      (congrArg _
+        (f.higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app
+          M n h x).symm))
+
+end BijectiveUnit
+
+/-- When the sheafification unit is bijective on the top open, the global sections of the
+higher direct image are linearly equivalent to cohomology over the base ring. -/
+def cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective (M : X.Modules) (n : ℕ)
+    (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [f.IsOver (Spec (.of R))]
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op ⊤))) :
+    Cohomology M n ≃ₗ[R] Γ((f.higherDirectImage n).obj M, ⊤) :=
+  let e := f.higherDirectImageSectionsAddEquivOfBijective M n h
+  let e' : cohomologyOn M n (f ⁻¹ᵁ ⊤) ≃ₗ[R] Γ((f.higherDirectImage n).obj M, ⊤) :=
+    e.toLinearEquiv fun r x ↦ by
+      rw [base_smul_cohomologyOn, ← f.appTop_baseRingToGlobalSections r,
+        higherDirectImageSectionsAddEquivOfBijective_appTop_smul, Functor.map_apply_eq_self,
+        base_smul_globalSections]
+  (cohomologyOnTopBaseLinearEquiv M R n).symm.trans e'
+
+/-- Evaluation of the global sections comparison via the additive comparison on the top open. -/
+@[simp]
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_apply (M : X.Modules)
+    (n : ℕ) (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [f.IsOver (Spec (.of R))]
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op ⊤)))
+    (x : Cohomology M n) :
+    f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n R h x =
+      f.higherDirectImageSectionsAddEquivOfBijective M n h
+        ((cohomologyOnTopBaseLinearEquiv M R n).symm x) :=
+  -- `toLinearEquiv` equips the additive comparison with its scalar law, preserving its
+  -- forward function. The composite therefore evaluates by the two displayed functions.
+  (rfl)
+
+/-- Evaluation of the inverse global sections comparison via the inverse additive comparison. -/
+@[simp]
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_symm_apply
+    (M : X.Modules) (n : ℕ) (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op ⊤)))
+    (y : Γ((f.higherDirectImage n).obj M, ⊤)) :
+    (f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n R h).symm y =
+      cohomologyOnTopBaseLinearEquiv M R n
+        ((f.higherDirectImageSectionsAddEquivOfBijective M n h).symm y) :=
+  -- `toLinearEquiv` also preserves the inverse function, and the inverse composite
+  -- applies the two inverse functions in reverse order.
+  (rfl)
+
 section QuasiCompactQuasiSeparated
 
 variable [QuasiCompact f] [QuasiSeparated f] (M : X.Modules) [M.IsQuasicoherent] (n : ℕ)
@@ -153,13 +318,18 @@ modules `V ↦ Hⁿ(f⁻¹ V, M)` whose sheafification it is. -/
 def higherDirectImagePresheafSectionsLinearEquiv {V : Y.Opens} (hV : IsAffineOpen V) :
     PresheafOfModulesOfCommRing.obj (R := Y.presheaf) ((f.higherDirectImagePresheaf n).obj M)
       (.op V) ≃ₗ[Γ(Y, V)] Γ((f.higherDirectImage n).obj M, V) :=
-  LinearEquiv.ofBijective (((PresheafOfModules.sheafificationAdjunction
-      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op V) ≫
-        ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app (.op V)).hom
-    ((ConcreteCategory.bijective_of_isIso ((PresheafOfModules.evaluation _ (.op V)).mapIso
-      ((SheafOfModules.forget _).mapIso
-        ((f.higherDirectImagePresheafSheafificationIso n).app M))).hom).comp
-      (f.bijective_higherDirectImagePresheaf_sheafificationAdjunction_unit_app M n hV))
+  f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n
+    (f.bijective_higherDirectImagePresheaf_sheafificationAdjunction_unit_app M n hV)
+
+/-- The affine presheaf comparison agrees with the comparison using any proof of bijectivity. -/
+theorem higherDirectImagePresheafSectionsLinearEquivOfBijective_eq {V : Y.Opens}
+    (hV : IsAffineOpen V)
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op V))) :
+    f.higherDirectImagePresheafSectionsLinearEquivOfBijective M n h =
+      f.higherDirectImagePresheafSectionsLinearEquiv M n hV := by
+  -- The two arguments witnessing bijectivity are proof-irrelevant.
+  rfl
 
 /-- The equivalence `higherDirectImagePresheafSectionsLinearEquiv` sends a section of the presheaf
 `V ↦ Hⁿ(f⁻¹ V, M)` to the section of its sheafification `Rⁿ f_* M` that it defines. -/
@@ -170,7 +340,7 @@ lemma higherDirectImagePresheafSectionsLinearEquiv_apply {V : Y.Opens} (hV : IsA
       ((f.higherDirectImagePresheafSheafificationIso n).app M).hom.val.app _
         (((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.app
           ((f.higherDirectImagePresheaf n).obj M)).app _ x) :=
-  (rfl)
+  f.higherDirectImagePresheafSectionsLinearEquivOfBijective_apply M n _ x
 
 /-- **Higher direct images over affine opens, as cohomology.** For a quasi-compact quasi-separated
 morphism `f`, a quasi-coherent module `M` and an affine open `V` of the target, the sections of the
@@ -179,8 +349,17 @@ class to the section of the sheafification of `V ↦ Hⁿ(f⁻¹ V, M)` that it 
 (`higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app`). -/
 def higherDirectImageSectionsAddEquiv {V : Y.Opens} (hV : IsAffineOpen V) :
     cohomologyOn M n (f ⁻¹ᵁ V) ≃+ Γ((f.higherDirectImage n).obj M, V) :=
-  ((f.higherDirectImagePresheafToPresheafIso M n).app (.op V)).symm.addCommGroupIsoToAddEquiv.trans
-    (f.higherDirectImagePresheafSectionsLinearEquiv M n hV).toAddEquiv
+  f.higherDirectImageSectionsAddEquivOfBijective M n
+    (f.bijective_higherDirectImagePresheaf_sheafificationAdjunction_unit_app M n hV)
+
+/-- The affine and bijective-unit comparisons agree for any proof of bijectivity. -/
+theorem higherDirectImageSectionsAddEquivOfBijective_eq {V : Y.Opens} (hV : IsAffineOpen V)
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op V))) :
+    f.higherDirectImageSectionsAddEquivOfBijective M n h =
+      f.higherDirectImageSectionsAddEquiv M n hV := by
+  -- Both equivalences differ only in the proof of bijectivity of the unit.
+  rfl
 
 /-- The equivalence `higherDirectImageSectionsAddEquiv` sends the class in `Hⁿ(f⁻¹ V, M)` of a
 section `x` of the presheaf `V ↦ Hⁿ(f⁻¹ V, M)` to the section of its sheafification `Rⁿ f_* M`
@@ -192,10 +371,77 @@ lemma higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_h
     (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
     f.higherDirectImageSectionsAddEquiv M n hV
         ((f.higherDirectImagePresheafToPresheafIso M n).hom.app _ x) =
-      f.higherDirectImagePresheafSectionsLinearEquiv M n hV x := by
-  -- the equivalence first inverts the identification of the presheaf with cohomology
-  exact congrArg (f.higherDirectImagePresheafSectionsLinearEquiv M n hV)
-    (Iso.hom_inv_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) x)
+      f.higherDirectImagePresheafSectionsLinearEquiv M n hV x :=
+  f.higherDirectImageSectionsAddEquivOfBijective_presheafToPresheafIso_hom_app M n _ x
+
+/-- The identification `higherDirectImagePresheafSectionsLinearEquiv` of the sections of the
+presheaf `V ↦ Hⁿ(f⁻¹ V, M)` over an affine open with those of `Rⁿ f_* M` is natural in the
+quasi-coherent module `M`. -/
+lemma higherDirectImagePresheafSectionsLinearEquiv_naturality {M N : X.Modules}
+    [M.IsQuasicoherent] [N.IsQuasicoherent] (ψ : M ⟶ N) {V : Y.Opens} (hV : IsAffineOpen V)
+    (x : ((f.higherDirectImagePresheaf n).obj M).obj (.op V)) :
+    f.higherDirectImagePresheafSectionsLinearEquiv N n hV
+        (((f.higherDirectImagePresheaf n).map ψ).app _ x) =
+      ((f.higherDirectImage n).map ψ).app V
+        (f.higherDirectImagePresheafSectionsLinearEquiv M n hV x) := by
+  simp only [higherDirectImagePresheafSectionsLinearEquiv_apply]
+  have h₁ := ConcreteCategory.congr_hom (congrArg (fun g ↦ g.app (op V))
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).unit.naturality
+      ((f.higherDirectImagePresheaf n).map ψ))) x
+  have h₂ := congrArg (fun g ↦ Scheme.Modules.Hom.app g V)
+    ((f.higherDirectImagePresheafSheafificationIso n).hom.naturality ψ)
+  simp only [PresheafOfModules.comp_app, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Functor.id_map] at h₁ h₂
+  rw [h₁]
+  exact ConcreteCategory.congr_hom h₂ _
+
+/-- **Naturality of the sections of higher direct images over affine opens.** The identification
+`higherDirectImageSectionsAddEquiv` of the sections of `Rⁿ f_* M` over an affine open `V` with
+`Hⁿ(f⁻¹ V, M)` is natural in the quasi-coherent module `M`. -/
+lemma higherDirectImageSectionsAddEquiv_naturality {M N : X.Modules} [M.IsQuasicoherent]
+    [N.IsQuasicoherent] (ψ : M ⟶ N) {V : Y.Opens} (hV : IsAffineOpen V)
+    (x : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquiv N n hV (cohomologyOnMap ψ n (f ⁻¹ᵁ V) x) =
+      ((f.higherDirectImage n).map ψ).app V (f.higherDirectImageSectionsAddEquiv M n hV x) := by
+  obtain ⟨y, rfl⟩ : ∃ y, (f.higherDirectImagePresheafToPresheafIso M n).hom.app (op V) y = x :=
+    ⟨_, Iso.inv_hom_id_apply ((f.higherDirectImagePresheafToPresheafIso M n).app _) x⟩
+  have h := ConcreteCategory.congr_hom (congrArg (fun g ↦ g.app (op V))
+    (f.higherDirectImagePresheafToPresheafIso_naturality ψ n)) y
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app,
+    Functor.op_obj] at h
+  rw [← h]
+  refine (f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
+    N n hV _).trans ((f.higherDirectImagePresheafSectionsLinearEquiv_naturality n ψ hV y).trans ?_)
+  exact congrArg _
+    (f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
+      M n hV y).symm
+
+/-- The identification `higherDirectImageSectionsAddEquiv` of `Hⁿ(f⁻¹ V, M)` with the sections of
+`Rⁿ f_* M` over an affine open `V` is linear over the global functions of `Y`, acting on
+`Hⁿ(f⁻¹ V, M)` through their pullbacks along `f` and on sections through restriction to `V`. -/
+@[simp]
+lemma higherDirectImageSectionsAddEquiv_appTop_smul {V : Y.Opens} (hV : IsAffineOpen V)
+    (r : Γ(Y, ⊤)) (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquiv M n hV (f.appTop r • c) =
+      Y.presheaf.map V.leTop.op r • f.higherDirectImageSectionsAddEquiv M n hV c :=
+  f.higherDirectImageSectionsAddEquivOfBijective_appTop_smul M n _ r c
+
+/-- Over an affine open `V`, the identification of `Hⁿ(f⁻¹ V, M)` with the sections of
+`Rⁿ f_* M` sends a class to the section defined by the corresponding section of the presheaf
+`V ↦ Hⁿ(f⁻¹ V, M)`. -/
+lemma higherDirectImageSectionsAddEquiv_eq_presheafToSheaf {V : Y.Opens} (hV : IsAffineOpen V)
+    (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsAddEquiv M n hV c =
+      ((f.higherDirectImagePresheafToSheaf n).app M).app (op V)
+        ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op V) c) := by
+  have e := f.higherDirectImageSectionsAddEquiv_higherDirectImagePresheafToPresheafIso_hom_app
+    M n hV ((f.higherDirectImagePresheafToPresheafIso M n).inv.app (op V) c)
+  simp only [Iso.inv_hom_id_app_apply] at e
+  refine e.trans ((f.higherDirectImagePresheafSectionsLinearEquiv_apply M n hV _).trans ?_)
+  rw [higherDirectImagePresheafToSheaf_app]
+  -- Both sides are the sheafification unit followed by the identification with `Rⁿ f_* M`;
+  -- restricting scalars along the identity leaves the underlying maps of sections unchanged.
+  rfl
 
 /-- **Higher direct images of quasi-coherent modules are quasi-coherent.** For a quasi-compact
 quasi-separated morphism `f : X ⟶ Y` and a quasi-coherent `𝒪_X`-module `M`, every higher direct
@@ -212,5 +458,104 @@ instance isQuasicoherent_higherDirectImage :
           s)
 
 end QuasiCompactQuasiSeparated
+
+section Affine
+
+variable [IsAffine Y] [QuasiCompact f] [QuasiSeparated f]
+
+section
+
+variable (M : X.Modules) [M.IsQuasicoherent] (n : ℕ)
+
+/-- Over an affine base `Y`, the global-sections identification `Hⁿ(f⁻¹ ⊤, M) ≃+ Γ(Rⁿ f_* M, ⊤)`
+carries the action of `f^* r` on cohomology to multiplication by `r` on global sections. -/
+theorem higherDirectImageSectionsAddEquiv_top_smul (r : Γ(Y, ⊤))
+    (x : cohomologyOn M n (f ⁻¹ᵁ ⊤)) :
+    f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) (f.appTop r • x) =
+      r • f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) x := by
+  refine (f.higherDirectImageSectionsAddEquiv_appTop_smul M n (isAffineOpen_top Y) r x).trans ?_
+  rw [Functor.map_apply_eq_self]
+
+/-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` over `Spec R` with affine target `Y`
+and a quasi-coherent `𝒪_X`-module `M`, the cohomology `Hⁿ(X, M)` is `R`-linearly equivalent to the
+global sections `Γ(Rⁿ f_* M, ⊤)`. -/
+def cohomologyHigherDirectImageGlobalSectionsLinearEquiv (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))] :
+    Cohomology M n ≃ₗ[R] Γ((f.higherDirectImage n).obj M, ⊤) :=
+  f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n R
+    (f.bijective_higherDirectImagePresheaf_sheafificationAdjunction_unit_app M n
+      (isAffineOpen_top Y))
+
+/-- The affine global comparison agrees with the comparison using any proof of bijectivity. -/
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_eq
+    (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [f.IsOver (Spec (.of R))]
+    (h : Function.Bijective (((PresheafOfModules.sheafificationAdjunction
+      (𝟙 Y.ringCatSheaf.obj)).unit.app ((f.higherDirectImagePresheaf n).obj M)).app (.op ⊤))) :
+    f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n R h =
+      f.cohomologyHigherDirectImageGlobalSectionsLinearEquiv M n R := by
+  -- The two arguments witnessing bijectivity are proof-irrelevant.
+  rfl
+
+/-- Evaluation of `cohomologyHigherDirectImageGlobalSectionsLinearEquiv` via
+`higherDirectImageSectionsAddEquiv` on `⊤`. -/
+@[simp]
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquiv_apply (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    (x : Cohomology M n) :
+    f.cohomologyHigherDirectImageGlobalSectionsLinearEquiv M n R x =
+      f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y)
+        ((cohomologyOnTopBaseLinearEquiv M R n).symm x) :=
+  f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_apply M n R _ x
+
+/-- Evaluation of the inverse of `cohomologyHigherDirectImageGlobalSectionsLinearEquiv` via the
+inverse of `higherDirectImageSectionsAddEquiv` on `⊤`. -/
+@[simp]
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquiv_symm_apply (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    (y : Γ((f.higherDirectImage n).obj M, ⊤)) :
+    (f.cohomologyHigherDirectImageGlobalSectionsLinearEquiv M n R).symm y =
+      cohomologyOnTopBaseLinearEquiv M R n
+        ((f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y)).symm y) :=
+  f.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_symm_apply M n R _ y
+
+end
+
+/-- `cohomologyHigherDirectImageGlobalSectionsLinearEquiv` is natural in morphisms `φ : M₁ ⟶ M₂`
+of quasi-coherent `𝒪_X`-modules, intertwining `cohomologyMapBaseLinear` with the map induced by
+`Rⁿ f_* φ` on global sections. -/
+theorem cohomologyHigherDirectImageGlobalSectionsLinearEquiv_naturality
+    {M₁ M₂ : X.Modules} [M₁.IsQuasicoherent] [M₂.IsQuasicoherent] (φ : M₁ ⟶ M₂) (n : ℕ)
+    (R : Type u) [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    [f.IsOver (Spec (.of R))] (x : Cohomology M₁ n) :
+    f.cohomologyHigherDirectImageGlobalSectionsLinearEquiv M₂ n R
+        (cohomologyMapBaseLinear R X φ n x) =
+      ((f.higherDirectImage n).map φ).app ⊤
+        (f.cohomologyHigherDirectImageGlobalSectionsLinearEquiv M₁ n R x) := by
+  let x₀ : cohomologyOn M₁ n ⊤ := (cohomologyOnTopBaseLinearEquiv M₁ R n).symm x
+  have htop : (cohomologyOnTopBaseLinearEquiv M₂ R n).symm (cohomologyMapBaseLinear R X φ n x) =
+      cohomologyOnMap φ n ⊤ x₀ := by
+    apply (cohomologyOnTopBaseLinearEquiv M₂ R n).injective
+    rw [LinearEquiv.apply_symm_apply, cohomologyMapBaseLinear_apply,
+      cohomologyOnTopBaseLinearEquiv_apply, cohomologyOnTopIso_hom_cohomologyOnMap,
+      ← cohomologyOnTopBaseLinearEquiv_apply M₁ R n, LinearEquiv.apply_symm_apply]
+  exact (congrArg (f.higherDirectImageSectionsAddEquiv M₂ n (isAffineOpen_top Y)) htop).trans
+    (f.higherDirectImageSectionsAddEquiv_naturality n φ (isAffineOpen_top Y) x₀)
+
+/-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` to an affine scheme and a
+quasi-coherent `𝒪_X`-module `M`, if `H^q(X, M)` is subsingleton then `R^q f_* M` is zero. -/
+theorem isZero_higherDirectImage_of_subsingleton_cohomology (M : X.Modules) [M.IsQuasicoherent]
+    (q : ℕ) [Subsingleton (Cohomology M q)] :
+    Limits.IsZero ((f.higherDirectImage q).obj M) := by
+  have : Subsingleton (cohomologyOn M q ⊤) :=
+    (cohomologyOnTopIso M q).addCommGroupIsoToAddEquiv.injective.subsingleton
+  have : Subsingleton (cohomologyOn M q (f ⁻¹ᵁ ⊤)) :=
+    (eqToIso (congrArg (cohomologyOn M q) f.preimage_top)).addCommGroupIsoToAddEquiv
+      |>.injective.subsingleton
+  have : Subsingleton Γ((f.higherDirectImage q).obj M, ⊤) :=
+    (f.higherDirectImageSectionsAddEquiv M q (isAffineOpen_top Y)).symm.injective.subsingleton
+  exact ((f.higherDirectImage q).obj M).isZero_of_subsingleton_sections_top
+
+end Affine
 
 end AlgebraicGeometry.Scheme.Hom

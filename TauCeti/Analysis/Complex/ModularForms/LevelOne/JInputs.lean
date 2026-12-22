@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.NumberTheory.ModularForms.EllipticPoints
+public import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -66,14 +67,18 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 * `TauCeti.ModularForm.qExpansion_qParam_mul_j_coeff_one`,
   `TauCeti.ModularForm.qExpansion_qParam_mul_j_coeff_two`: the coefficients `744` and `196884`.
 * `TauCeti.ModularForm.exists_qExpansion_qParam_mul_j_coeff_eq_intCast`,
-  `TauCeti.ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast`: these coefficients are
-  integers.
+  `TauCeti.ModularForm.exists_laurentQExpansion_j_coeff_eq_intCast`,
+  `TauCeti.ModularForm.laurentQExpansion_j_mem_map_rangeS`: these coefficients are
+  integers, so the Laurent `q`-expansion of `j` lifts along any ring homomorphism to `ℂ`.
 * `TauCeti.ModularForm.j_J_smul`: `j (-conj τ) = conj (j τ)`, from the integrality of these
   coefficients; hence `j τ` is real whenever `2 * τ.re` is an integer
   (`TauCeti.ModularForm.im_j_eq_zero_of_two_mul_re_eq_intCast`).
-* `TauCeti.ModularForm.laurentQExpansion_j` and
-  `TauCeti.ModularForm.orderTop_laurentQExpansion_j`: the Laurent `q`-expansion of `j`, of
-  order `-1`, with first coefficients `TauCeti.ModularForm.laurentQExpansion_j_coeff_neg_one`,
+* `TauCeti.ModularForm.laurentQExpansion_j`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_j` and
+  `TauCeti.ModularForm.order_laurentQExpansion_j`: the Laurent `q`-expansion of `j`, of
+  order `-1` and leading coefficient `1`
+  (`TauCeti.ModularForm.leadingCoeff_laurentQExpansion_j`); its first coefficients are
+  `TauCeti.ModularForm.laurentQExpansion_j_coeff_neg_one`,
   `TauCeti.ModularForm.laurentQExpansion_j_coeff_zero` and
   `TauCeti.ModularForm.laurentQExpansion_j_coeff_one`.
 
@@ -89,6 +94,7 @@ of which vanishes because `Δ = (E₄³ - E₆²) / 1728` has no zeros.
 public noncomputable section
 
 open UpperHalfPlane MatrixGroups ModularForm Matrix.SpecialLinearGroup Filter Topology Function Set
+open _root_.UpperHalfPlane (I)
 open scoped Manifold MatrixGroups
 
 namespace TauCeti.ModularForm
@@ -129,13 +135,7 @@ theorem j_smul_SL2Z (γ : SL(2, ℤ)) (z : ℍ) : j (γ • z) = j z := by
 @[simp]
 theorem j_smul (γ : SL(2, ℤ)) (z : ℍ) :
     j ((map (Int.castRingHom ℝ) γ) • z) = j z := by
-  have hAction : (map (Int.castRingHom ℝ) γ) • z = γ • z := by
-    rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def]
-    have hMap : mapGL ℝ (map (Int.castRingHom ℝ) γ) = mapGL ℝ γ := by
-      ext i j
-      simp [mapGL_coe_matrix]
-    exact congrArg (· • z) hMap
-  rw [hAction]
+  rw [map_intCastRingHom_smul]
   exact j_smul_SL2Z γ z
 
 /-- The identity `j - 1728 = E₆² / Δ`. -/
@@ -160,7 +160,7 @@ theorem j_eq_1728_iff (z : ℍ) : j z = 1728 ↔ E₆ z = 0 := by
 
 /-! ### The elliptic points -/
 
-open ModularGroup
+open _root_.ModularGroup
 
 /-- `E₄` vanishes at `ρ`. -/
 @[simp]
@@ -467,6 +467,22 @@ theorem laurentQExpansion_j_coeff_neg_one :
     (UpperHalfPlane.laurentQExpansion 1 j).coeff (-1) = 1 := by
   simpa [constantCoeff_qExpansion_qParam_mul_j] using laurentQExpansion_j_coeff_natCast_sub_one 0
 
+/-- The Laurent `q`-expansion of `j` has order `-1`. -/
+@[simp]
+theorem order_laurentQExpansion_j : (UpperHalfPlane.laurentQExpansion 1 j).order = -1 := by
+  have hne : UpperHalfPlane.laurentQExpansion 1 j ≠ 0 := by
+    rw [← HahnSeries.orderTop_ne_top, orderTop_laurentQExpansion_j]
+    exact WithTop.coe_ne_top
+  exact WithTop.coe_injective (by
+    rw [HahnSeries.order_eq_orderTop_of_ne_zero hne, orderTop_laurentQExpansion_j]
+    norm_num)
+
+/-- The Laurent `q`-expansion of `j` has leading coefficient `1`. -/
+@[simp]
+theorem leadingCoeff_laurentQExpansion_j :
+    (UpperHalfPlane.laurentQExpansion 1 j).leadingCoeff = 1 := by
+  rw [HahnSeries.leadingCoeff_eq, order_laurentQExpansion_j, laurentQExpansion_j_coeff_neg_one]
+
 /-- The constant Laurent `q`-coefficient of `j` is `744`. -/
 @[simp]
 theorem laurentQExpansion_j_coeff_zero : (UpperHalfPlane.laurentQExpansion 1 j).coeff 0 = 744 := by
@@ -511,6 +527,15 @@ theorem exists_laurentQExpansion_j_coeff_eq_intCast (n : ℤ) :
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k - 1 := ⟨(n + 1).toNat, by omega⟩
     rw [laurentQExpansion_j_coeff_natCast_sub_one]
     exact exists_qExpansion_qParam_mul_j_coeff_eq_intCast k
+
+/-- **The Laurent `q`-expansion of `j` lies in the image of `LaurentSeries R`** along any ring
+homomorphism `R →+* ℂ`, as its coefficients are integers. -/
+theorem laurentQExpansion_j_mem_map_rangeS {R : Type*} [NonAssocRing R] (f : R →+* ℂ) :
+    UpperHalfPlane.laurentQExpansion 1 j ∈
+      (HahnSeries.mapRingHom f : LaurentSeries R →+* LaurentSeries ℂ).rangeS :=
+  HahnSeries.mem_map_rangeS.mpr fun n ↦ by
+    obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_coeff_eq_intCast n
+    exact ⟨m, (map_intCast f m).trans hm.symm⟩
 
 /-- **`j` commutes with complex conjugation**: `j (-conj τ) = conj (j τ)`, where
 `J • τ = -conj τ` is the reflection in the imaginary axis. The `q`-parameter of `-conj τ` is the

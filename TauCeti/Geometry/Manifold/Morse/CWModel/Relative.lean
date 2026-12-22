@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Cobordism
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Relative CW models of sublevel pairs and cobordisms
@@ -138,7 +139,7 @@ theorem exists_relCWComplex_singularHomology_iso_sublevelPair (hf : IsMorse I f)
       ∀ {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A] (R : A) (n : ℕ),
         Nonempty ((complexBasePair (univ : Set X)).singularHomology R n ≅
           (sublevelPair f hab).singularHomology R n) := by
-  obtain ⟨X, _, _, j, _, h, hj, hh, ⟨c⟩⟩ :=
+  obtain ⟨X, _, _, j, _, h, hj, hh, c, -⟩ :=
     hf.exists_relCWComplex_homotopyEquiv_sublevel hab hcompact ha hb
   -- Only finitely many critical points lie in the compact band.
   have := finite_sigma_criticalPoints_inter ((hf.finite_criticalPoints_inter hcompact).subset
@@ -289,10 +290,9 @@ theorem exists_relCWComplex_sum_range_monomial_upperBandPair_eq_add_mul
               (LinearMap.range ((cellularChainComplex (univ : Set W) V).d (i + 1) i).hom)) := by
   -- This is the identity of the band pair of `-f` over `[-b, -a]`, which is the upper band pair of
   -- `f`, and whose critical points of index `i` are those of `f` of index `m - i`.
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hf.neg_band hcompact ha hb
   obtain ⟨W, _, _, B, _, hfin, c, hQ⟩ :=
-    hf.neg.exists_relCWComplex_sum_range_monomial_bandPair_eq_add_mul (neg_le_neg hab)
-      (by rwa [preimage_neg_Icc_neg]) (isRegularValue_neg_iff.2 (by rwa [neg_neg]))
-      (isRegularValue_neg_iff.2 (by rwa [neg_neg]))
+    h₁.exists_relCWComplex_sum_range_monomial_bandPair_eq_add_mul (neg_le_neg hab) h₂ h₃ h₄
   refine ⟨W, _, ‹_›, B, ‹_›, hfin,
     fun i ↦ ⟨(c i).some.trans (Set.equivOfEq (hf.setOf_neg_band_eq a b i))⟩, fun V _ n hn ↦ ?_⟩
   rw [← bandPair_neg]

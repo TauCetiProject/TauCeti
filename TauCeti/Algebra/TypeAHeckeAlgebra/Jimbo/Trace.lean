@@ -12,6 +12,7 @@ public import TauCeti.KnotTheory.Jimbo.Trace
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.KnotTheory.Jimbo.Stabilization
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # The Turaev–Jimbo weighted trace on the type-A Hecke algebra
@@ -145,8 +146,8 @@ theorem commute_jimboEnhancement_jimbo (N : ℕ) (q : Rˣ) {n : ℕ} (x : TypeAH
     Commute (KnotTheory.jimboEnhancement (N := N) q) (jimbo (Fin N) q x) := by
   have hx : jimbo (Fin N) q x ∈
       Algebra.adjoin R (Set.range (jimbo (Fin N) q ∘ T (n := n) q)) := by
-    rw [Set.range_comp, ← AlgHom.map_adjoin, adjoin_range_T]
-    exact ⟨x, trivial, rfl⟩
+    rw [Set.range_comp, Algebra.adjoin_image_eq_range _ adjoin_range_T]
+    exact AlgHom.mem_range_self _ x
   refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute hx ?_
   rintro _ ⟨i, rfl⟩
   simpa only [Function.comp_apply, jimbo_T] using
@@ -409,12 +410,13 @@ theorem jimboWeightedTrace_zero_color_succ (q : Rˣ) (n : ℕ)
 `N`-colour q-tensor space lies in the finite trace radical of the Ocneanu trace at `c * q ^ N`. -/
 theorem ker_jimbo_le_finiteRadical_ocneanuTrace {N : ℕ} {q : Rˣ} {c : R}
     (hc : c * ∑ a : Fin N, KnotTheory.jimboWeight q a = 1) (n : ℕ) :
-    RingHom.ker (jimbo (Fin N) q (n := n)) ≤
+    RingHom.ker (jimbo (Fin N) q (n := n) :
+        TypeAHeckeAlgebra R q n →+* Module.End R ((Fin n → Fin N) →₀ R)) ≤
       InfiniteTypeAHeckeAlgebra.finiteRadical
         (InfiniteTypeAHeckeAlgebra.isMarkovTrace_ocneanuTrace (R := R) (q := q)
           (c * ↑(q ^ N))).map_mul_comm n := by
   intro x hx
-  rw [RingHom.mem_ker] at hx
+  rw [RingHom.mem_ker, RingHom.coe_coe] at hx
   rw [InfiniteTypeAHeckeAlgebra.mem_finiteRadical]
   intro y
   rw [← mul_pow_jimboWeightedTrace_eq_ocneanuTrace hc, jimboWeightedTrace_apply,

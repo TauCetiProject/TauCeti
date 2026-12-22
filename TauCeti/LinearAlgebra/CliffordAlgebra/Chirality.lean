@@ -66,8 +66,8 @@ a semilinear map commuting with the generators whose twist fixes the real scalar
 conjugate-linear map of complex Clifford modules: it maps each eigenspace of `Γ` to the eigenspace
 of the twisted eigenvalue (`CliffordAlgebra.map_mem_eigenspace_chirality`), so it preserves the
 half-spinors, whose eigenvalues `±1` are real. A conjugate-linear isometric equivalence of
-Hermitian Clifford modules thus restricts to the positive half-spinors, as charge conjugation of
-spinors does.
+Hermitian Clifford modules thus restricts to each eigenspace of `Γ`, with conjugated eigenvalue,
+and in particular to the positive half-spinors, as charge conjugation of spinors does.
 
 ## Main definitions
 
@@ -76,6 +76,9 @@ spinors does.
   of `Γ` acting on a Clifford module `ρ : CliffordAlgebra Q → End_K W`.
 * `CliffordAlgebra.positiveHalfSpinorsEquiv o ρ o' ρ' U hU`: the restriction `W⁺ ≃ W'⁺` of an
   equivalence of Clifford modules `U` that intertwines the chirality elements.
+* `CliffordAlgebra.eigenspaceChiralityConjEquiv o ρ ρ' j hj hε`: the restriction
+  `W^ε ≃ W'^ε'`, `ε' = conj ε`, of a conjugate-linear isometric equivalence `j` of Hermitian
+  Clifford modules commuting with the generators to the eigenspaces of `Γ`.
 * `CliffordAlgebra.positiveHalfSpinorsConjEquiv o ρ ρ' j hj`: the restriction `W⁺ ≃ W'⁺` of a
   conjugate-linear isometric equivalence `j` of Hermitian Clifford modules commuting with the
   generators.
@@ -119,6 +122,9 @@ spinors does.
 * `CliffordAlgebra.bivectorExterior_smul_eq_zero_iff_of_hodgeStar_eq_self` and
   `CliffordAlgebra.bivectorExterior_smul_eq_zero_iff_of_hodgeStar_eq_neg`: self-dual two-forms
   act faithfully on nonzero positive spinors, and anti-self-dual ones on nonzero negative spinors.
+* `CliffordAlgebra.mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq`: for self-dual `ω`
+  and positive `u₀`, a solution `ψ` of `c₂(x) u₀ + c₂(ω) ψ = μ ψ` with `μ` regular on `W` is
+  positive.
 * `CliffordAlgebra.map_chirality`: the algebra map induced by an isometry `e` of the quadratic
   forms sends the chirality element of `o` to that of the transported orientation.
 * `CliffordAlgebra.comp_chirality_eq_chirality_comp`: a map of Clifford modules intertwining the
@@ -316,7 +322,7 @@ theorem bivectorExterior_hodgeStar (hkl : 2 + 2 = finrank ℝ V) (x : ⋀[ℝ]^2
   have hcomm : A * chirality Q o = chirality Q o * A := by
     have h := (commute_chirality_bivectorExterior (Q := Q) o (b.toBasis.exteriorPower 2 s)).eq.symm
     rwa [bivectorExterior_exteriorPower_basis] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mulLeft_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.mulLeft_apply]
   rw [o.hodgeStar_basis b (frame_orientation o) hkl s, map_zsmul_unit,
     bivectorExterior_exteriorPower_basis, bivectorExterior_exteriorPower_basis]
   -- `C = -(A A) C = -A (A C) = ε A Γ`, and `ε² = 1`.
@@ -642,6 +648,30 @@ theorem mapsTo_positiveHalfSpinors {a : CliffordAlgebra Q} (ha : Commute (chiral
     ∀ ψ ∈ positiveHalfSpinors o ρ, ρ a ψ ∈ positiveHalfSpinors o ρ := fun _ hψ ↦
   Module.End.mapsTo_genEigenspace_of_comm (ha.map ρ) 1 1 hψ
 
+variable {o ρ} in
+/-- **Solutions of a differentiated eigenvalue equation are positive.** If `ω` is self-dual, `u₀`
+is a positive half-spinor and `c₂(x) u₀ + c₂(ω) ψ = μ ψ` for a scalar `μ` that is not a zero
+divisor on `W`, then `ψ` is a positive half-spinor. Applied to the derivative of the eigenvalue
+equation of a section `u₀` of an eigenline of `c₂(ω)` in `W⁺`, this shows that the derivatives of
+`u₀` stay positive, with no parallel chirality element assumed. -/
+theorem mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq
+    (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V) {ω x : ⋀[ℝ]^2 V}
+    (hω : o.hodgeStar hkl ω = ω) {u₀ ψ : W} (hu₀ : u₀ ∈ positiveHalfSpinors o ρ) {μ : K}
+    (hμ : IsSMulRegular W μ)
+    (h : ρ (bivectorExterior Q x) u₀ + ρ (bivectorExterior Q ω) ψ = μ • ψ) :
+    ψ ∈ positiveHalfSpinors o ρ := by
+  rw [mem_positiveHalfSpinors] at hu₀ ⊢
+  -- `Γ` commutes with every `c₂(y)`, and `c₂(ω) Γ = c₂(ω)` because `ω` is self-dual.
+  have hc (y : ⋀[ℝ]^2 V) (w : W) : ρ (chirality Q o) (ρ (bivectorExterior Q y) w) =
+      ρ (bivectorExterior Q y) (ρ (chirality Q o) w) :=
+    LinearMap.congr_fun ((commute_chirality_bivectorExterior o y).map ρ).eq w
+  have hωΓ : ρ (bivectorExterior Q ω) (ρ (chirality Q o) ψ) = ρ (bivectorExterior Q ω) ψ := by
+    rw [← mul_apply_eq_comp, ← map_mul,
+      bivectorExterior_mul_chirality_of_hodgeStar_eq_self o hQ hkl hω]
+  have hΓ := congrArg (ρ (chirality Q o)) h
+  rw [map_add, map_smul, hc, hc, hu₀, hωΓ, h] at hΓ
+  exact (hμ hΓ).symm
+
 end HalfSpinors
 
 /-! ### Naturality under oriented isometries -/
@@ -699,7 +729,7 @@ def positiveHalfSpinorsEquiv (U : W ≃ₗ[K] W')
   U.ofSubmodules _ _ <| by
     ext w'
     have h := LinearMap.congr_fun hU (U.symm w')
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
     simp only [Submodule.mem_map_equiv, mem_positiveHalfSpinors]
     rw [← h, U.eq_symm_apply]
 
@@ -763,22 +793,47 @@ variable {W W' : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [Normed
   (ρ' : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W') (j : W ≃ₗᵢ⋆[ℂ] W')
   (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w))
 
-/-- **Charge conjugation of positive half-spinors**: a conjugate-linear isometric equivalence `j`
-of Hermitian Clifford modules commuting with Clifford multiplication restricts to a
-conjugate-linear isometric equivalence `W⁺ ≃ W'⁺` of the positive half-spinors. -/
-def positiveHalfSpinorsConjEquiv :
-    positiveHalfSpinors o ρ ≃ₗᵢ⋆[ℂ] positiveHalfSpinors o ρ' where
-  toFun ψ := ⟨j ψ, map_mem_positiveHalfSpinors (fun r ↦ Complex.conj_ofReal r)
+/-- **Charge conjugation of the eigenspaces of `Γ`**: a conjugate-linear isometric equivalence
+`j` of Hermitian Clifford modules commuting with Clifford multiplication restricts to a
+conjugate-linear isometric equivalence `W^ε ≃ W'^ε'` from the `ε`-eigenspace of the chirality
+element to its `ε'`-eigenspace, for `ε' = conj ε`. -/
+def eigenspaceChiralityConjEquiv {ε ε' : ℂ} (hε : starRingEnd ℂ ε = ε') :
+    Module.End.eigenspace (ρ (chirality Q o)) ε ≃ₗᵢ⋆[ℂ]
+      Module.End.eigenspace (ρ' (chirality Q o)) ε' where
+  toFun ψ := ⟨j ψ, hε ▸ map_mem_eigenspace_chirality (fun r ↦ Complex.conj_ofReal r)
     (U := j.toLinearEquiv.toLinearMap) hj ψ.property⟩
-  invFun ψ := ⟨j.symm ψ, map_mem_positiveHalfSpinors (fun r ↦ Complex.conj_ofReal r)
-    (U := j.symm.toLinearEquiv.toLinearMap)
-    (fun v w ↦ by rw [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, j.symm_apply_eq,
-      hj, j.apply_symm_apply]) ψ.property⟩
+  invFun ψ := ⟨j.symm ψ, (by rw [← hε, Complex.conj_conj] : starRingEnd ℂ ε' = ε) ▸
+    map_mem_eigenspace_chirality (fun r ↦ Complex.conj_ofReal r)
+      (U := j.symm.toLinearEquiv.toLinearMap)
+      (fun v w ↦ by rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+        j.symm_apply_eq, hj, j.apply_symm_apply]) ψ.property⟩
   map_add' ψ φ := Subtype.ext <| by simp
   map_smul' c ψ := Subtype.ext <| by simp [map_smulₛₗ]
   left_inv ψ := Subtype.ext (j.symm_apply_apply ψ)
   right_inv ψ := Subtype.ext (j.apply_symm_apply ψ)
   norm_map' ψ := j.norm_map (ψ : W)
+
+/-- The restriction of `j` to the eigenspaces of `Γ` is `j`. -/
+@[simp]
+theorem coe_eigenspaceChiralityConjEquiv_apply {ε ε' : ℂ} (hε : starRingEnd ℂ ε = ε')
+    (ψ : Module.End.eigenspace (ρ (chirality Q o)) ε) :
+    (eigenspaceChiralityConjEquiv o ρ ρ' j hj hε ψ : W') = j ψ :=
+  (rfl)
+
+/-- The inverse of the restriction of `j` to the eigenspaces of `Γ` is `j⁻¹`. -/
+@[simp]
+theorem coe_eigenspaceChiralityConjEquiv_symm_apply {ε ε' : ℂ} (hε : starRingEnd ℂ ε = ε')
+    (ψ : Module.End.eigenspace (ρ' (chirality Q o)) ε') :
+    ((eigenspaceChiralityConjEquiv o ρ ρ' j hj hε).symm ψ : W) = j.symm ψ :=
+  (rfl)
+
+/-- **Charge conjugation of positive half-spinors**: a conjugate-linear isometric equivalence `j`
+of Hermitian Clifford modules commuting with Clifford multiplication restricts to a
+conjugate-linear isometric equivalence `W⁺ ≃ W'⁺` of the positive half-spinors. This is the case
+`ε = 1` of `CliffordAlgebra.eigenspaceChiralityConjEquiv`. -/
+def positiveHalfSpinorsConjEquiv :
+    positiveHalfSpinors o ρ ≃ₗᵢ⋆[ℂ] positiveHalfSpinors o ρ' :=
+  eigenspaceChiralityConjEquiv o ρ ρ' j hj (map_one _)
 
 /-- The restriction of `j` to the positive half-spinors is `j`. -/
 @[simp]

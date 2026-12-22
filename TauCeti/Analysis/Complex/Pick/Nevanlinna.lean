@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.Pick.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+import TauCeti.Basic.Complex.OfRealSub
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 
 /-!
 # Boundary Cayley coordinates and Nevanlinna measure transport
@@ -33,6 +36,12 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
   non-atomic-at-`1` part of a circle measure.
 * `TauCeti.integral_circle_eq_atom_add_integral_cayleyPushforward`: decomposition of an integral
   over the circle into its atom at `1` and its real-line part.
+* `MeasureTheory.Measure.map_boundaryCayley_cayleyPushforward_add_atom`: a circle measure is
+  recovered from its atom at `1` and its Cayley pushforward.
+* `MeasureTheory.Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac`: conversely, a
+  real-line measure is recovered from the circle measure it assembles with an atom at `1`; the
+  boundary Cayley image carries no mass at `1`
+  (`MeasureTheory.Measure.map_boundaryCayley_apply_one`).
 * `TauCeti.nevanlinnaKernel_im`, `TauCeti.norm_nevanlinnaKernel_le` and
   `TauCeti.integrable_nevanlinnaKernel`: the imaginary part of the kernel, its boundedness on the
   real line, and the resulting integrability against a finite measure.
@@ -41,6 +50,10 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
 * `TauCeti.nevanlinnaKernel_ofReal`: the kernel is real at a real parameter.
 * `TauCeti.exists_isFiniteMeasure_eq_nevanlinnaKernel_add`: the Nevanlinna representation of a
   Pick function by a nonnegative linear coefficient and a finite real-line measure.
+* `MeasureTheory.Measure.integral_nevanlinnaKernel_eq_add_mul_resolventTransform` and
+  `MeasureTheory.Measure.ext_of_integral_nevanlinnaKernel`: off the real axis the Nevanlinna
+  integral of a finite measure is `ρ(ℝ) z + (1 + z ^ 2) m_ρ(z)` for its resolvent transform
+  `m_ρ`, so a finite measure is determined by its Nevanlinna integral on the upper half-plane.
 
 ## References
 
@@ -53,6 +66,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Metric Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -91,29 +105,10 @@ private theorem one_sub_re_ne_zero_of_ne_one {z : Circle} (hz : z ≠ 1) :
 (`Complex.inverseCayleyCoord_cayley`). At the omitted point `1` that coordinate takes the harmless
 value `0`; the measure transport below first restricts away from that point. -/
 theorem boundaryCayley_inverseCayleyCoord {z : Circle} (hz : z ≠ 1) :
-    boundaryCayley (inverseCayleyCoord z) = z := by
-  rw [inverseCayleyCoord_eq_neg_im_div (Circle.norm_coe z)]
-  apply Circle.ext
-  have hden := one_sub_re_ne_zero_of_ne_one hz
-  have hcircle := Circle.normSq_coe z
-  rw [normSq_apply] at hcircle
-  have hquad : (z : ℂ).im ^ 2 + (1 - (z : ℂ).re) ^ 2 =
-      2 * (1 - (z : ℂ).re) := by
-    nlinarith [hcircle]
-  have hquadpos : 0 < (z : ℂ).im ^ 2 + (1 - (z : ℂ).re) ^ 2 :=
-    add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_ne_zero hden)
-  apply Complex.ext
-  · rw [coe_boundaryCayley, boundaryCayley_re]
-    have hdenom : 0 < (-(z : ℂ).im / (1 - (z : ℂ).re)) ^ 2 + 1 := by positivity
-    rw [div_eq_iff hdenom.ne']
-    field_simp [hden, hquadpos.ne']
-    nlinarith [hquad]
-  · rw [coe_boundaryCayley, boundaryCayley_im]
-    have hdenom : 0 < (-(z : ℂ).im / (1 - (z : ℂ).re)) ^ 2 + 1 := by positivity
-    rw [div_eq_iff hdenom.ne']
-    field_simp [hden, hquadpos.ne']
-    rw [hquad]
-    ring
+    boundaryCayley (inverseCayleyCoord z) = z :=
+  Circle.ext (by
+    rw [coe_boundaryCayley]
+    exact cayley_inverseCayleyCoord (Circle.norm_coe z) fun h ↦ hz (Circle.ext (by simpa using h)))
 
 /-- The boundary Cayley map is continuous. -/
 @[fun_prop]
@@ -194,6 +189,43 @@ theorem integral_circle_eq_atom_add_integral_cayleyPushforward {E : Type*}
       refine integral_congr_ae ((ae_restrict_mem (measurableSet_singleton 1).compl).mono ?_)
       intro z hz
       exact congrArg f (boundaryCayley_inverseCayleyCoord (by simpa using hz)).symm
+
+/-- Reattaching the atom at `1` to the boundary Cayley image of the Cayley pushforward recovers
+the original circle measure. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.map_boundaryCayley_cayleyPushforward_add_atom
+    (mu : Measure Circle) :
+    mu.cayleyPushforward.map boundaryCayley + mu {1} • Measure.dirac 1 = mu := by
+  have hmap : mu.cayleyPushforward.map boundaryCayley = mu.restrict ({1}ᶜ : Set Circle) := by
+    rw [Measure.cayleyPushforward, Measure.map_map continuous_boundaryCayley.measurable
+      (by fun_prop)]
+    exact (Measure.map_congr ((ae_restrict_mem (measurableSet_singleton 1).compl).mono
+      fun z hz ↦ boundaryCayley_inverseCayleyCoord hz)).trans Measure.map_id
+  rw [hmap, ← Measure.restrict_singleton,
+    Measure.restrict_compl_add_restrict (measurableSet_singleton 1)]
+
+/-- The boundary Cayley image of a real-line measure has no mass at the omitted point `1`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.map_boundaryCayley_apply_one (ρ : Measure ℝ) :
+    ρ.map boundaryCayley {1} = 0 := by
+  rw [Measure.map_apply continuous_boundaryCayley.measurable (measurableSet_singleton 1)]
+  simp [Set.preimage, boundaryCayley_ne_one]
+
+/-- A real-line measure plus an atom at `1`, transported to the circle, has that real-line
+measure as its Cayley pushforward. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac
+    (ρ : Measure ℝ) (a : ℝ≥0∞) :
+    (ρ.map boundaryCayley + a • Measure.dirac 1).cayleyPushforward = ρ := by
+  have hdirac : (Measure.dirac (1 : Circle)).restrict ({1}ᶜ : Set Circle) = 0 :=
+    Measure.restrict_eq_zero.2 (by simp)
+  rw [Measure.cayleyPushforward, Measure.restrict_add, Measure.restrict_smul, hdirac, smul_zero,
+    add_zero, Measure.restrict_eq_self_of_ae_mem
+      (measure_eq_zero_iff_ae_notMem.1 ρ.map_boundaryCayley_apply_one),
+    Measure.map_map (by fun_prop) continuous_boundaryCayley.measurable]
+  convert Measure.map_id
+  ext x
+  simp
 
 /-- The Nevanlinna kernel on the upper half-plane. -/
 def nevanlinnaKernel (z : ℂ) (x : ℝ) : ℂ :=
@@ -321,11 +353,7 @@ bound depending only on the distance of the point from the boundary in Cayley co
 theorem norm_nevanlinnaKernel_le {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) (x : ℝ) :
     ‖nevanlinnaKernel z x‖ ≤ (‖z + I‖ + ‖z - I‖) / (‖z + I‖ - ‖z - I‖) := by
   have hzim : 0 < z.im := hz
-  have hlt : ‖z - I‖ < ‖z + I‖ := by
-    refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
-    rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
-    simp only [normSq_apply, sub_re, sub_im, add_re, add_im, I_re, I_im]
-    nlinarith
+  have hlt : ‖z - I‖ < ‖z + I‖ := norm_sub_I_lt_norm_add_I_iff.2 hzim
   have hDpos : (0 : ℝ) < ‖z + I‖ := lt_of_le_of_lt (norm_nonneg _) hlt
   have hEnonneg : (0 : ℝ) ≤ ‖z - I‖ := norm_nonneg _
   set D := ‖z + I‖ with hD
@@ -367,18 +395,6 @@ theorem integrable_nevanlinnaKernel {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHa
   .of_bound (continuous_nevanlinnaKernel (ne_of_gt hz)).aestronglyMeasurable _
     (.of_forall (norm_nevanlinnaKernel_le hz))
 
-private theorem I_mul_one_add_cayley_div_one_sub (z : ℂ)
-    (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
-    I * ((1 + (z - I) / (z + I)) / (1 - (z - I) / (z + I))) = z := by
-  have hzpos : 0 < z.im := hz
-  have hzi : z + I ≠ 0 := by
-    intro h
-    have := congrArg im h
-    simp only [add_im, I_im, zero_im] at this
-    linarith
-  field_simp [hzi, I_mul_I]
-  ring
-
 /-- Transporting a Cayley-coordinate Herglotz transform to the real line separates the atom at
 `1` as a nonnegative linear coefficient and writes the remaining term with the Nevanlinna kernel.
 -/
@@ -404,7 +420,7 @@ theorem I_mul_herglotzTransform_cayley_eq (mu : Measure Circle) [IsFiniteMeasure
   rw [Measure.herglotzTransform_def, ← integral_const_mul,
     integral_circle_eq_atom_add_integral_cayleyPushforward mu _ hcont]
   simp only [w, Circle.coe_one, I_mul_herglotzKernel_cayley z _ hz]
-  rw [I_mul_one_add_cayley_div_one_sub z hz]
+  rw [← mul_div_assoc, I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg hz.le)]
   simp only [real_smul]
 
 /-- **Nevanlinna representation of a Pick function.** A function holomorphic on the upper
@@ -426,6 +442,65 @@ theorem exists_isFiniteMeasure_eq_nevanlinnaKernel_add {F : ℂ → ℂ}
   refine ⟨mu.cayleyPushforward, mu.real {1}, inferInstance, measureReal_nonneg, fun z hz ↦ ?_⟩
   rw [hrep z hz, I_mul_herglotzTransform_cayley_eq mu hz]
 
+/-- Off the real axis, the Nevanlinna integral of a finite measure `ρ` is
+`ρ(ℝ) z + (1 + z ^ 2) m_ρ(z)`, where `m_ρ` is the resolvent transform. -/
+theorem _root_.MeasureTheory.Measure.integral_nevanlinnaKernel_eq_add_mul_resolventTransform
+    (rho : Measure ℝ) [IsFiniteMeasure rho] {z : ℂ} (hz : z.im ≠ 0) :
+    ∫ t, nevanlinnaKernel z t ∂rho =
+      rho.real Set.univ * z + (1 + z ^ 2) * resolventTransform rho z := by
+  have hk : ∀ t : ℝ, nevanlinnaKernel z t = z + (1 + z ^ 2) * resolvent z t := fun t ↦ by
+    rw [nevanlinnaKernel_eq_add_div (ofReal_sub_ne_zero_of_im_ne_zero hz t), resolvent,
+      Ring.inverse_eq_inv', div_eq_mul_inv]
+    simp
+  simp_rw [hk]
+  rw [integral_add (integrable_const _)
+      ((integrable_resolvent_of_im_ne_zero hz).const_mul _), integral_const, integral_const_mul,
+    resolventTransform_apply, real_smul]
+
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti Filter Topology
+
+/-- **A finite measure is determined by its Nevanlinna integral.** Two finite measures on `ℝ`
+whose Nevanlinna kernels have the same integral at every point of the upper half-plane are equal. -/
+theorem ext_of_integral_nevanlinnaKernel {rho rho' : Measure ℝ} [IsFiniteMeasure rho]
+    [IsFiniteMeasure rho']
+    (h : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,
+      ∫ t, nevanlinnaKernel z t ∂rho = ∫ t, nevanlinnaKernel z t ∂rho') :
+    rho = rho' := by
+  have hrep (z : ℂ) (hz : 0 < z.im) := by
+    have := h z hz
+    rwa [rho.integral_nevanlinnaKernel_eq_add_mul_resolventTransform hz.ne',
+      rho'.integral_nevanlinnaKernel_eq_add_mul_resolventTransform hz.ne'] at this
+  have hmass : rho.real Set.univ = rho'.real Set.univ := by
+    simpa using congrArg im (hrep I (by simp))
+  have hne {z : ℂ} (hz : 0 < z.im) (hzI : z ≠ I) :
+      resolventTransform rho z = resolventTransform rho' z := by
+    have h1 : 1 + z ^ 2 ≠ 0 := by
+      have : 1 + z ^ 2 = (z - I) * (z + I) := by linear_combination I_sq
+      rw [this]
+      refine mul_ne_zero (sub_ne_zero.2 hzI) fun h0 ↦ ?_
+      have := congrArg im h0
+      simp at this
+      linarith
+    have := hrep z hz
+    rw [hmass, _root_.add_right_inj] at this
+    exact mul_left_cancel₀ h1 this
+  refine ext_of_resolventTransform fun z hz ↦ ?_
+  rcases eq_or_ne z I with rfl | hzI
+  · -- At `i`, the transforms agree on a punctured neighbourhood, so by continuity also at `i`.
+    have hcont (μ : Measure ℝ) [IsFiniteMeasure μ] :
+        Tendsto (resolventTransform μ) (𝓝[≠] I) (𝓝 (resolventTransform μ I)) :=
+      (continuousAt_resolventTransform_of_im_ne_zero (by simp)).tendsto.mono_left
+        nhdsWithin_le_nhds
+    refine tendsto_nhds_unique (hcont rho) ((hcont rho').congr' ?_)
+    filter_upwards [nhdsWithin_le_nhds (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz),
+      self_mem_nhdsWithin] with w hw hwI
+    exact (hne hw hwI).symm
+  · exact hne hz hzI
+
+end MeasureTheory.Measure
 
 end

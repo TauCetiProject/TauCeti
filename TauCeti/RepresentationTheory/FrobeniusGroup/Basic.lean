@@ -68,7 +68,7 @@ complement.
 A concrete Frobenius group is presented the other way round, as a semidirect product `G = N ⋊ H`
 whose complement acts on the kernel without nonidentity fixed points.  That presentation already
 forces the trivial-intersection condition and already exhibits the kernel
-(`TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree` and
+(`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree` and
 `TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'`, both elementary), so
 `TauCeti.frobeniusKernelSubgroup_eq_of_isComplement'` is the statement that the
 character-theoretic construction above agrees with it.
@@ -160,8 +160,6 @@ private theorem eq_one_of_forall_indExtend_eq (hH : IsTISubgroup H) {h : H}
       (indExtend H (ofCharacter (irreducibleRepresentation ℂ j))).val (h : G) =
         (ofCharacter (irreducibleRepresentation ℂ j)).val 1) : h = 1 := by
   classical
-  let : Invertible (Nat.card H : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   refine eq_one_of_forall_irreducibleCharacter_eq ℂ fun f hf => ?_
   obtain ⟨j, rfl⟩ := exists_irreducibleCharacter_eq (k := ℂ) hf
   have hφcoe : ((ofCharacter (irreducibleRepresentation ℂ j) : ClassFunction ℂ H) : H → ℂ) =
@@ -172,9 +170,7 @@ private theorem eq_one_of_forall_indExtend_eq (hH : IsTISubgroup H) {h : H}
       = (indExtend H (ofCharacter (irreducibleRepresentation ℂ j))).val (h : G) := by
         simpa only [comap_apply, Subgroup.coe_subtype] using
           (congrArg (fun F : ClassFunction ℂ H => F.val h)
-            (comap_subtype_indExtend hH
-              (isUnit_natCard_subgroup H (isUnit_of_invertible _))
-              (ofCharacter (irreducibleRepresentation ℂ j)))).symm
+            (comap_subtype_indExtend hH (ofCharacter (irreducibleRepresentation ℂ j)))).symm
     _ = _ := hh j
 
 /-- **Frobenius's theorem.**  For a trivial-intersection subgroup `H` of a finite group `G` — a
@@ -345,7 +341,7 @@ characters of `H`, with no reference to `N` -- is `N` itself.
 
 This is what makes the abstract construction checkable on a concrete Frobenius group, which comes
 presented as such a decomposition with `H` acting on `N` without nonidentity fixed points
-(`TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`). -/
+(`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`). -/
 theorem frobeniusKernelSubgroup_eq_of_isComplement' (hH : IsTISubgroup H)
     (hNH : N.IsComplement' H) :
     frobeniusKernelSubgroup hH = N :=

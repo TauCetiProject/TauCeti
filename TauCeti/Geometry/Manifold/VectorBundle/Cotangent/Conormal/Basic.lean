@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.Polar
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Conormal covectors of a map
@@ -68,17 +69,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-! ### The conormal fibre -/
 
 /-- The **conormal space** of `i : Q → M` at `q`: the covectors at `i q` which annihilate the
-tangent image `di_q (T_q Q)`, that is, the polar `StrongDual.polarSubmodule` of that image. -/
+tangent image `di_q (T_q Q)`, that is, the annihilator `Submodule.orthogonalBilin` of that image
+for the pairing `(topDualPairing 𝕜 _).flip`. -/
 def conormalSpace (J : ModelWithCorners 𝕜 F H') (I : ModelWithCorners 𝕜 E H) (i : Q → M)
     (q : Q) : Submodule 𝕜 (TangentSpace I (i q) →L[𝕜] 𝕜) :=
-  StrongDual.polarSubmodule 𝕜
-    (LinearMap.range (mfderiv J I i q : TangentSpace J q →ₗ[𝕜] TangentSpace I (i q)))
+  (LinearMap.range (mfderiv J I i q : TangentSpace J q →ₗ[𝕜] TangentSpace I (i q))).orthogonalBilin
+    (topDualPairing 𝕜 (TangentSpace I (i q))).flip
 
 /-- A covector at `i q` is conormal at `q` when it vanishes on the image of `di_q`. -/
 @[simp]
 theorem mem_conormalSpace_iff {i : Q → M} {q : Q} {p : TangentSpace I (i q) →L[𝕜] 𝕜} :
     p ∈ conormalSpace J I i q ↔ p ∘L mfderiv J I i q = 0 := by
-  rw [conormalSpace, StrongDual.mem_polarSubmodule, ContinuousLinearMap.ext_iff]
+  rw [conormalSpace, Submodule.mem_orthogonalBilin, ContinuousLinearMap.ext_iff]
   simp
 
 /-- **The dimension of the conormal space.** If `M` is finite-dimensional and the differential
@@ -240,12 +242,12 @@ theorem conormal_comp_diffeomorph (φ : P ≃ₘ⟮K, J⟯ Q) {i : Q → M} :
     ext u
     obtain ⟨v, rfl⟩ : ∃ v, mfderiv K J φ p v = u :=
       ⟨mfderiv J K φ.symm (φ p) u, φ.mfderiv_apply_mfderiv_symm_apply (by simp) p u⟩
-    rw [φ.mfderiv_comp_diffeomorph (by simp)] at hann
+    rw [(φ.isLocalDiffeomorph p).mfderiv_comp (by simp)] at hann
     exact DFunLike.congr_fun hann v
   · rintro ⟨q, rfl, hann⟩
     obtain ⟨p, rfl⟩ : ∃ p, φ p = q := φ.surjective q
     refine ⟨p, rfl, ?_⟩
-    rw [φ.mfderiv_comp_diffeomorph (by simp), ← ContinuousLinearMap.comp_assoc, hann,
+    rw [(φ.isLocalDiffeomorph p).mfderiv_comp (by simp), ← ContinuousLinearMap.comp_assoc, hann,
       ContinuousLinearMap.zero_comp]
 
 /-- **Cotangent lifts carry conormal sets to conormal sets.** For a diffeomorphism `h : M → M₂`,

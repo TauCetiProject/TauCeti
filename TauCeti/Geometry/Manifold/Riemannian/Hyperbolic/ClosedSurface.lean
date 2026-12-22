@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.GaussBonnet.Closed.OrientationCover
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.CurvatureEquation
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Log
 import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.LiouvilleEnergy.Sobolev
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear
 import TauCeti.Geometry.Manifold.Riemannian.TotalCurvature
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
 # Hyperbolic metrics in a conformal class of a closed surface
@@ -38,13 +40,18 @@ minimization of the Liouville energy on `H¹(M)` produces a weak solution `w ∈
 `Δ⁺w + K + e^(2w) = 0`
 (`TauCeti.Manifold.SobolevH1.exists_forall_dirichletForm_eq_integral_neg_add_exp_mul`). By
 Trudinger's exponential integrability (`TauCeti.Manifold.SobolevH1.memLp_exp_mul`), `e^(2w)` lies
-in `L²(M)`, so De Giorgi regularity
-(`TauCeti.Manifold.SobolevH1.exists_continuous_ae_eq_of_dirichletForm_eq`) makes `w` continuous and
-the semilinear bootstrap (`TauCeti.Manifold.SobolevH1.contMDiff_of_dirichletForm_eq_semilinear`)
-upgrades it to a smooth classical solution. The comparison principle makes it unique
+in `L²(M)`, so semilinear elliptic regularity
+(`SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear`)
+turns `w` into a smooth classical solution. The comparison principle makes it unique
 (`TauCeti.Manifold.eq_of_neg_laplaceBeltrami_add_add_exp_eq_zero`).
 Conversely, conformal invariance of total curvature implies `∫ Scal^g dV_g < 0` whenever a nonempty
 closed surface carries a conformal hyperbolic metric, and its area is `-∫ K dV_g`.
+
+By the Gauss–Bonnet theorem, `∫ K dV_g = 2π χ(M)` on every closed surface, orientable or not
+(`Bundle.ContMDiffRiemannianMetric.integral_scalarCurvature_eq_four_pi_mul_eulerChar`). So on a
+closed connected surface of negative Euler characteristic every conformal class contains a unique
+hyperbolic metric, of area `-2π χ(M)`, and a nonempty closed connected surface is hyperbolic exactly
+when `χ(M) < 0`.
 
 ## Main results
 
@@ -64,6 +71,20 @@ closed surface carries a conformal hyperbolic metric, and its area is `-∫ K dV
   are equal.
 * `TauCeti.HyperbolicMetric.hypVolumeOfMetric_eq_of_metric_eq_rescale`: a hyperbolic metric
   conformal to `g` has area `-∫ K dV_g`.
+* `TauCeti.isHyperbolic_iff_exists_integral_scalarCurvature_neg`: a nonempty closed connected
+  surface is hyperbolic if and only if it admits a smooth Riemannian metric of negative total
+  scalar curvature.
+* `Bundle.ContMDiffRiemannianMetric.exists_hyperbolicMetric_metric_eq_rescale_of_eulerChar_neg`:
+  on a closed connected surface with `χ(M) < 0` every smooth metric is conformal to a hyperbolic
+  metric.
+* `existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg` and
+  `exists_hyperbolicMetric_mem_conformalClass_iff_eulerChar_neg`, in the namespace
+  `Bundle.ContMDiffRiemannianMetric`: the hyperbolic metric in `[g]` exists, and is then unique,
+  exactly when `χ(M) < 0`.
+* `TauCeti.HyperbolicMetric.hypVolumeOfMetric_eq_neg_two_pi_mul_eulerChar`: a closed hyperbolic
+  surface has area `-2π χ(M)`.
+* `TauCeti.isHyperbolic_iff_eulerChar_neg`: a nonempty closed connected surface is hyperbolic if
+  and only if `χ(M) < 0`.
 
 ## References
 
@@ -116,11 +137,12 @@ private theorem exists_contMDiff_neg_laplaceBeltrami_add_add_exp_eq_zero
   have hKLp_neg : ∫ x, KLp x ∂riemannianVolume I M < 0 := by rwa [integral_congr_ae hKLp_ae]
   obtain ⟨w, hw⟩ := SobolevH1.exists_forall_dirichletForm_eq_integral_neg_add_exp_mul
     hE KLp hKLp_neg
-  -- By Trudinger's inequality, `-(K + e^(2w))` lies in `L²(M)`, so De Giorgi gives continuity.
-  let f₀ : M → ℝ := fun x ↦ -(K x + Real.exp (2 * SobolevH1.toLp w x))
+  -- By Trudinger's inequality, `(-1) * e^(2w) + (-K)` lies in `L²(M)`, so semilinear regularity
+  -- produces a smooth classical solution.
+  let f₀ : M → ℝ := fun x ↦ (-1 : ℝ) * Real.exp (2 * SobolevH1.toLp w x) + -K x
   have hf₀_memLp : MemLp f₀ (2 : ℝ≥0) (riemannianVolume I M) :=
-    (((Lp.memLp KLp).ae_eq hKLp_ae).add
-      (SobolevH1.memLp_exp_mul hE w 2 (p := (2 : ℝ≥0)) ENNReal.coe_ne_top)).neg
+    ((SobolevH1.memLp_exp_mul hE w 2 (p := (2 : ℝ≥0)) ENNReal.coe_ne_top).const_mul _).add
+      ((Lp.memLp KLp).ae_eq hKLp_ae).neg
   have hw_f₀ : ∀ ψ : C^∞⟮I, M; ℝ⟯,
       SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) =
         ∫ x, f₀ x * ψ x ∂riemannianVolume I M := fun ψ ↦ by
@@ -129,22 +151,12 @@ private theorem exists_contMDiff_neg_laplaceBeltrami_add_add_exp_eq_zero
     filter_upwards [hKLp_ae, SobolevH1.toLp_ofSmooth_ae_eq ψ] with x hxK hxψ
     dsimp only [f₀]
     rw [hxK, hxψ]
-  obtain ⟨φ, hφ_cont, hwφ⟩ := SobolevH1.exists_continuous_ae_eq_of_dirichletForm_eq
-    (r := 2) le_rfl (by rw [hE]; norm_num) hf₀_memLp hw_f₀
-  -- Rewrite the weak right-hand side in terms of `φ` and bootstrap to `C^∞`.
-  have hw_semi : ∀ ψ : C^∞⟮I, M; ℝ⟯,
-      SobolevH1.dirichletForm w (SobolevH1.ofSmooth ψ) =
-        ∫ x, ((-1 : ℝ) * Real.exp (2 * φ x) + -K x) * ψ x ∂riemannianVolume I M := fun ψ ↦ by
-    rw [hw_f₀]
-    refine integral_congr_ae ?_
-    filter_upwards [hwφ] with x hx
-    dsimp only [f₀]
-    rw [hx]
     ring
-  obtain ⟨hφ_smooth, hΔ⟩ := SobolevH1.contMDiff_of_dirichletForm_eq_semilinear
-    (Φ := fun t ↦ Real.exp (2 * t)) (by omega) contMDiff_const hK.neg (by fun_prop)
-    hφ_cont hwφ hw_semi
-  exact ⟨φ, hφ_smooth, fun x ↦ by linarith [hΔ x]⟩
+  obtain ⟨φ, _, hΔ⟩ :=
+    SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear
+      (Φ := fun t ↦ Real.exp (2 * t)) (by omega) contMDiff_const hK.neg (by fun_prop)
+      hf₀_memLp hw_f₀
+  exact ⟨φ, φ.contMDiff, fun x ↦ by linarith [hΔ x]⟩
 
 /-- **Smooth solvability and uniqueness of the constant negative curvature equation on a closed
 surface.** On a closed connected smooth Riemannian surface, for every smooth function `K : M → ℝ`
@@ -296,3 +308,132 @@ theorem exists_hyperbolicMetric_mem_conformalClass_iff [I.Boundaryless] [Nonempt
     (c := -2) (by norm_num) (hGf ▸ G.scalarCurvature_metric_of_finrank_eq_two hE)
 
 end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+/-- **Total-curvature characterization of hyperbolic closed surfaces.** A nonempty closed connected
+surface is hyperbolic if and only if it admits a smooth Riemannian metric of negative total scalar
+curvature. -/
+theorem isHyperbolic_iff_exists_integral_scalarCurvature_neg [I.Boundaryless] [Nonempty M]
+    (hE : finrank ℝ E = 2) :
+    IsHyperbolic (I := I) (M := M) ↔
+      ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
+        ∫ x, g.scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric g) < 0 := by
+  rw [isHyperbolic_iff]
+  exact ⟨fun ⟨G⟩ ↦
+    ⟨G.metric, (G.metric.exists_hyperbolicMetric_mem_conformalClass_iff hE).1
+      ⟨G, G.metric.self_mem_conformalClass⟩⟩,
+    fun ⟨g, hK⟩ ↦ let ⟨G, _⟩ := (g.existsUnique_hyperbolicMetric_mem_conformalClass hE hK).exists
+      ⟨G⟩⟩
+
+end TauCeti
+
+section EulerChar
+
+/-! ### Hyperbolic metrics and the Euler characteristic
+
+By the Gauss–Bonnet theorem, `∫ Scal^g dV_g = 4π χ(S)` for every smooth metric `g` on a closed
+surface `S`, orientable or not
+(`Bundle.ContMDiffRiemannianMetric.integral_scalarCurvature_eq_four_pi_mul_eulerChar`). So the
+total-curvature criteria above become conditions on `χ(S)` alone. -/
+
+open scoped Real
+
+variable {X : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+  {S : Type} [TopologicalSpace S] [ChartedSpace X S] [T2Space S] [CompactSpace S]
+  [IsManifold 𝓘(ℝ, X) ∞ S]
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, X) ∞ X (fun x : S ↦ TangentSpace 𝓘(ℝ, X) x))
+
+/-- The total scalar curvature of a closed surface of negative Euler characteristic is
+negative. -/
+private theorem integral_scalarCurvature_neg_of_eulerChar_neg (hX : finrank ℝ X = 2)
+    (hχ : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S; eulerChar S < 0) :
+    ∫ x, g.scalarCurvature x.ofWithMetric ∂riemannianVolume 𝓘(ℝ, X) (WithMetric g) < 0 := by
+  have := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+  have hχ' : (eulerChar S : ℝ) < 0 := by exact_mod_cast hχ
+  rw [g.integral_scalarCurvature_eq_four_pi_mul_eulerChar hX]
+  nlinarith [Real.pi_pos]
+
+variable [PreconnectedSpace S]
+
+/-- **Uniformization of closed surfaces of negative Euler characteristic.** On a closed connected
+surface `S` with `χ(S) < 0`, orientable or not, every smooth Riemannian metric `g` is conformal to
+a hyperbolic metric `f g`. -/
+theorem exists_hyperbolicMetric_metric_eq_rescale_of_eulerChar_neg (hX : finrank ℝ X = 2)
+    (hχ : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S; eulerChar S < 0) :
+    ∃ (G : HyperbolicMetric (I := 𝓘(ℝ, X)) (M := S)) (f : S → ℝ)
+      (hf : ContMDiff 𝓘(ℝ, X) 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x),
+      G.metric = g.rescale f hf hf_pos :=
+  g.exists_hyperbolicMetric_metric_eq_rescale hX
+    (g.integral_scalarCurvature_neg_of_eulerChar_neg hX hχ)
+
+/-- **Existence and uniqueness of the hyperbolic metric in a conformal class.** On a closed
+connected surface of negative Euler characteristic, every conformal class `[g]` contains exactly
+one hyperbolic metric. -/
+theorem existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg (hX : finrank ℝ X = 2)
+    (hχ : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S; eulerChar S < 0) :
+    ∃! G : HyperbolicMetric (I := 𝓘(ℝ, X)) (M := S), G.metric ∈ g.conformalClass :=
+  g.existsUnique_hyperbolicMetric_mem_conformalClass hX
+    (g.integral_scalarCurvature_neg_of_eulerChar_neg hX hχ)
+
+/-- **Euler-characteristic criterion for conformal hyperbolic metrics.** A nonempty closed
+connected surface carries a hyperbolic metric in the conformal class `[g]` if and only if its
+Euler characteristic is negative. -/
+theorem exists_hyperbolicMetric_mem_conformalClass_iff_eulerChar_neg [Nonempty S]
+    (hX : finrank ℝ X = 2) :
+    (∃ G : HyperbolicMetric (I := 𝓘(ℝ, X)) (M := S), G.metric ∈ g.conformalClass) ↔
+      haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+      eulerChar S < 0 := by
+  have := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+  rw [g.exists_hyperbolicMetric_mem_conformalClass_iff hX,
+    g.integral_scalarCurvature_eq_four_pi_mul_eulerChar hX]
+  constructor
+  · intro h
+    have : (eulerChar S : ℝ) < 0 := by nlinarith [Real.pi_pos]
+    exact_mod_cast this
+  · intro h
+    have : (eulerChar S : ℝ) < 0 := by exact_mod_cast h
+    nlinarith [Real.pi_pos]
+
+end Bundle.ContMDiffRiemannianMetric
+
+variable [PreconnectedSpace S]
+
+namespace TauCeti.HyperbolicMetric
+
+/-- **Area of a closed hyperbolic surface.** A hyperbolic metric on a closed connected surface
+`S`, orientable or not, has area `-2π χ(S)`. -/
+theorem hypVolumeOfMetric_eq_neg_two_pi_mul_eulerChar [MeasurableSpace S] [BorelSpace S]
+    (hX : finrank ℝ X = 2) (G : HyperbolicMetric (I := 𝓘(ℝ, X)) (M := S)) :
+    haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+    hypVolumeOfMetric G = -2 * π * (eulerChar S : ℝ) := by
+  have := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+  rw [G.hypVolumeOfMetric_eq_of_metric_eq_rescale hX G.metric.rescale_one.symm,
+    G.metric.integral_scalarCurvature_eq_four_pi_mul_eulerChar hX]
+  ring
+
+end TauCeti.HyperbolicMetric
+
+namespace TauCeti
+
+/-- **Euler-characteristic criterion for hyperbolic closed surfaces.** A nonempty closed connected
+surface, orientable or not, carries a hyperbolic metric if and only if its Euler characteristic is
+negative. -/
+theorem isHyperbolic_iff_eulerChar_neg [Nonempty S] (hX : finrank ℝ X = 2) :
+    IsHyperbolic (I := 𝓘(ℝ, X)) (M := S) ↔
+      haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, X)) S
+      eulerChar S < 0 := by
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := 𝓘(ℝ, X)) (n := ⊤) (F := X)
+    (E := fun x : S ↦ TangentSpace 𝓘(ℝ, X) x)
+  rw [isHyperbolic_iff]
+  refine ⟨fun ⟨G⟩ ↦ (G.metric.exists_hyperbolicMetric_mem_conformalClass_iff_eulerChar_neg hX).1
+    ⟨G, G.metric.self_mem_conformalClass⟩, fun h ↦ ?_⟩
+  obtain ⟨G, -⟩ := (g.existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg hX h).exists
+  exact ⟨G⟩
+
+end TauCeti
+
+end EulerChar

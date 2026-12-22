@@ -33,6 +33,7 @@ excellent rings.
 * `TauCeti.Excellence.RegularAlgebraMap.localization_base`: an algebra regular over `R` is regular
   over any localization of `R` through which its structure map factors, for instance over a ring
   isomorphic to `R`.
+* `RingHom.RegularAlgebraMap`: regularity of a ring homomorphism in its induced algebra structure.
 * `TauCeti.Excellence.RegularAlgebraMap.isRegularRing`: a Noetherian regular algebra over a regular
   ring is a regular ring.
 * `TauCeti.Excellence.RegularAlgebraMap.of_faithfullyFlat`: if `R → C` is regular and `C` is
@@ -118,22 +119,8 @@ theorem localization_base {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' 
     [IsScalarTower R R' B] (M : Submonoid R) [IsLocalization M R'] [RegularAlgebraMap R B] :
     RegularAlgebraMap R' B where
   flat := (Module.flat_iff_of_isLocalization R' M B).mpr inferInstance
-  geometricallyRegular_fiber p' _ := by
-    let p := p'.comap (algebraMap R R')
-    let : Algebra p.ResidueField p'.ResidueField :=
-      (Ideal.ResidueField.map p p' (algebraMap R R') rfl).toAlgebra
-    have : IsScalarTower R p.ResidueField p'.ResidueField := .of_algebraMap_eq fun r ↦
-      (IsScalarTower.algebraMap_apply R R' _ r).trans
-        (Ideal.ResidueField.map_algebraMap p p' _ rfl r).symm
-    have hκ : Function.Bijective (algebraMap p.ResidueField p'.ResidueField) :=
-      (RingHom.surjectiveOnStalks_of_isLocalization M R').residueFieldMap_bijective p p' rfl
-    have := (geometricallyRegular_tensorProduct_iff_of_bijective hκ (p.Fiber B)).mpr inferInstance
-    have : TensorProduct.CompatibleSMul R R' p'.ResidueField B :=
-      IsLocalization.tensorProduct_compatibleSMul M R' _ _
-    -- `κ(p') ⊗[κ(p)] (κ(p) ⊗[R] B) ≃ κ(p') ⊗[R] B ≃ κ(p') ⊗[R'] B` as `κ(p')`-algebras.
-    exact ((Algebra.TensorProduct.cancelBaseChange R p.ResidueField p'.ResidueField
-      p'.ResidueField B).trans (Algebra.TensorProduct.equivOfCompatibleSMul R R'
-        p'.ResidueField p'.ResidueField B).symm).geometricallyRegular
+  geometricallyRegular_fiber p' _ :=
+    (p'.geometricallyRegular_fiber_iff_of_isLocalization M).mpr inferInstance
 
 /-- A Noetherian regular algebra over a regular ring is a regular ring: its fibres are
 geometrically regular, hence regular. -/
@@ -179,7 +166,7 @@ theorem _root_.RingEquiv.regularAlgebraMap_adicCompletion {A : Type u} {A' : Typ
     [RegularAlgebraMap A (AdicCompletion I A)] :
     RegularAlgebraMap A' (AdicCompletion I' A') := by
   let : Algebra A A' := e.toRingHom.toAlgebra
-  let e' : A ≃ₐ[A] A' := AlgEquiv.ofRingEquiv (f := e) fun _ ↦ rfl
+  let e' : A ≃ₐ[A] A' := AlgEquiv.ofCommutes (e := e) fun _ ↦ rfl
   have := (AdicCompletion.congrₐ e' he).regularAlgebraMap
   have : IsLocalization (IsUnit.submonoid A) A' :=
     .of_le_isUnit_of_bijective Algebra.algebraMapSubmonoid_isUnit_le e.bijective
@@ -219,3 +206,25 @@ example (k : Type u) [Field k] : ¬ RegularAlgebraMap k (TrivSqZeroExt k k) :=
     (not_geometricallyRegular_trivSqZeroExt k)
 
 end TauCeti.Excellence
+
+/-- A ring homomorphism is regular if its induced algebra is regular
+(Stacks Project, Definition 15.42.1). -/
+def RingHom.RegularAlgebraMap {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) : Prop :=
+  @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra
+
+/-- Ring homomorphism regularity is algebra regularity for the induced algebra structure.
+This is not tagged `@[simp]`: for an arbitrary `f`, simplification should preserve the named
+predicate rather than introduce `f.toAlgebra`. The `algebraMap` case simplifies via
+`RingHom.regularAlgebraMap_algebraMap_iff`. -/
+theorem RingHom.regularAlgebraMap_iff {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) :
+    f.RegularAlgebraMap ↔ @TauCeti.Excellence.RegularAlgebraMap R S _ _ f.toAlgebra :=
+  Iff.rfl
+
+/-- The regularity of `algebraMap R S` is regularity for the given `Algebra R S` structure. -/
+@[simp]
+theorem RingHom.regularAlgebraMap_algebraMap_iff {R : Type u} {S : Type v}
+    [CommRing R] [CommRing S] [Algebra R S] :
+    (algebraMap R S).RegularAlgebraMap ↔ TauCeti.Excellence.RegularAlgebraMap R S := by
+  rw [RingHom.RegularAlgebraMap, toAlgebra_algebraMap]

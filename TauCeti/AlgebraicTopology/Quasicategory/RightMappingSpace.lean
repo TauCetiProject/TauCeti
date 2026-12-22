@@ -9,17 +9,18 @@ public import Mathlib.AlgebraicTopology.Quasicategory.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
+public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
+public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
 # Right mapping spaces of simplicial sets
@@ -59,6 +60,11 @@ On connected components they are the action of `f` on the homotopy categories. T
 of a product identify the right mapping spaces of `X ⊗ Y` with the products of those of `X` and
 `Y`, and right mapping spaces commute with universe lifts (`SSet.rightMappingSpace.uliftIso`).
 
+For a map `p : X ⟶ S` and an edge `e : p x ⟶ p y` of `S`, the fiber over `e` of
+`Hom^R_X(x, y) ⟶ Hom^R_S(p x, p y)` is the space `Hom^R_X(x, y)_e` of maps lying over `e`
+(`SSet.rightMappingSpaceOver`). When `S` is strict Segal, `Hom^R_S(p x, p y)` is discrete, so a
+map into `Hom^R_X(x, y)` lands in `Hom^R_X(x, y)_e` as soon as its vertices do.
+
 ## Main definitions
 
 * `SSet.rightMappingSpace X x y`: the right mapping space `Hom^R_X(x, y)`.
@@ -73,10 +79,17 @@ of a product identify the right mapping spaces of `X ⊗ Y` with the products of
   `Hom^R_X(x, y)` are the morphisms from `x` to `y` in the homotopy category of `X`.
 * `SSet.rightMappingSpace.prodIso`: the isomorphism
   `Hom^R_{X ⊗ Y}((x₀, y₀), (x₁, y₁)) ≅ Hom^R_X(x₀, x₁) ⊗ Hom^R_Y(y₀, y₁)`.
+* `SSet.rightMappingSpace.toSliceModel x y`: the inclusion of `Hom^R_X(x, y)` into the slice model
+  `SSet.sliceModel X y` of `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model`.
+* `SSet.rightMappingSpace.sliceModelFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of
+  `SSet.sliceModelπ X y`.
 * `SSet.rightMappingSpace.sliceFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of the
   projection `X_{/y} ⟶ X` from the slice over `y`.
 * `SSet.rightMappingSpace.uliftIso`: the isomorphism
   `Hom^R_{ulift X}(↑x, ↑y) ≅ ulift Hom^R_X(x, y)`.
+* `SSet.rightMappingSpaceOver p e`: the space `Hom^R_X(x, y)_e` of maps lying over the edge `e`
+  of the base of `p`, and `SSet.rightMappingSpaceOver.map`, the map of these spaces induced by a
+  map over the base.
 
 ## Main results
 
@@ -90,13 +103,23 @@ of a product identify the right mapping spaces of `X ⊗ Y` with the products of
   `Hom^R_X(x, y)` have fillers.
 * `SSet.rightMappingSpace.kanComplex`: the right mapping spaces of a quasicategory are Kan
   complexes.
+* `SSet.rightMappingSpace.hom_ext_of_isStrictSegal`: maps into a right mapping space of a strict
+  Segal simplicial set are determined by their values on vertices.
+* `SSet.rightMappingSpaceOver.range_le_iff`: over a strict Segal base, a map lands in
+  `Hom^R_X(x, y)_e` exactly when its vertices do.
 * `SSet.rightMappingSpace.isIso_map_iff_bijective`: for strict Segal simplicial sets, `f` induces
   an isomorphism of right mapping spaces exactly when it is bijective on edges.
 * `SSet.rightMappingSpace.isIso_map_ι`: a subcomplex containing all simplices of a right mapping
   space has the same right mapping space.
+* `SSet.rightMappingSpace.isIso_map_fullEnhancedSubcategory_ι`: the inclusion of a full enhanced
+  subcategory induces isomorphisms on right mapping spaces.
 * `SSet.rightMappingSpace.π₀Equiv_mapπ₀_map`: under `π₀Equiv`, the map induced by `f` on
   connected components of right mapping spaces is the action of `mapHomotopyCategory f` on
   morphisms.
+* `SSet.rightMappingSpace.sliceFiberIso_inv_comp_map`: under `sliceFiberIso`, the map induced by
+  `f` on right mapping spaces is the pushforward of cones along `f`.
+* `SSet.rightMappingSpace.nonempty_homotopy_of_toSliceModel`: two families of vertices of
+  `Hom^R_X(x, y)` homotopic in `SSet.sliceModel X y` over the constant map at `x` are homotopic.
 
 ## References
 
@@ -115,14 +138,6 @@ namespace SSet
 open SimplexCategory
 
 variable (X : SSet.{u})
-
-/-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
-degenerate simplex at the same vertex. -/
-@[simp]
-theorem map_map_const_zero {m m' : SimplexCategory} (f : m' ⟶ m) (x : X _⦋0⦌) :
-    X.map f.op (X.map (SimplexCategory.const m ⦋0⦌ 0).op x) =
-      X.map (SimplexCategory.const m' ⦋0⦌ 0).op x := by
-  rw [← Functor.map_comp_apply, ← op_comp, Subsingleton.elim (f ≫ _)]
 
 /-- The right mapping space `Hom^R_X(x, y)` between vertices `x` and `y` of a simplicial set `X`.
 It is the subcomplex of `joinVertex.op ⋙ X` whose `n`-simplices are the `(n + 1)`-simplices of
@@ -225,11 +240,7 @@ theorem π₀_mk_eq_of_compStruct {f g : Edge x y} (h : Edge.CompStruct (.id x) 
     · exact h.d₂.trans (by
         rw [Edge.id_edge, SimplicialObject.σ,
           SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)])
-    · -- The last vertex of the `2`-simplex is the target of its face `f` opposite to `0`.
-      have h' := map_const_map (X := X) (SimplexCategory.δ (0 : Fin 3)).op h.simplex 1
-      rw [← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def, ← SimplicialObject.δ_def,
-        h.d₀, f.tgt_eq] at h'
-      exact h'.symm
+    · exact h.map_const_two_simplex
   let s : (X.rightMappingSpace x y : SSet.{u}) _⦋1⦌ := ⟨h.simplex, hmem⟩
   have h₁ : obj₀Equiv.symm g = (X.rightMappingSpace x y : SSet.{u}).δ 1 s :=
     obj₀Equiv.symm_apply_eq.2 (Edge.ext
@@ -430,13 +441,19 @@ private theorem eq_map_const_of_isStrictSegal [X.IsStrictSegal] {n : ℕ}
   exact Functor.map_comp_apply X (joinVertex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n))).op
     (joinVertex.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0)).op _
 
+/-- Every simplex of a right mapping space of a strict Segal simplicial set, such as the nerve of a
+category, is the totally degenerate simplex at a vertex. -/
+theorem surjective_map_const_of_isStrictSegal [X.IsStrictSegal] (n : ℕ) :
+    Function.Surjective ((X.rightMappingSpace x y : SSet.{u}).map
+      (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op) :=
+  fun s ↦ ⟨_, (eq_map_const_of_isStrictSegal s).symm⟩
+
 /-- The right mapping spaces of a strict Segal simplicial set, such as the nerve of a category,
 are discrete: sending an edge from `x` to `y` to the totally degenerate simplices at the
 corresponding vertex is an isomorphism from the discrete simplicial set on these edges. -/
 instance isIso_constHomEquiv_symm [X.IsStrictSegal] :
     IsIso ((constHomEquiv (X.Edge x y)).symm (obj₀Equiv (x := x) (y := y)).symm) :=
-  SSet.isIso_constHomEquiv_symm obj₀Equiv.symm.bijective fun _ s ↦
-    ⟨_, (eq_map_const_of_isStrictSegal s).symm⟩
+  SSet.isIso_constHomEquiv_symm obj₀Equiv.symm.bijective surjective_map_const_of_isStrictSegal
 
 variable (x y) in
 /-- The right mapping space `Hom^R_X(x, y)` of a strict Segal simplicial set, such as the nerve of
@@ -461,6 +478,16 @@ theorem constEdgeIso_inv_app_zero [X.IsStrictSegal]
   apply obj₀Equiv.symm.injective
   rw [Equiv.symm_apply_apply, ← constEdgeIso_hom_app_zero]
   simp
+
+/-- Maps into a right mapping space `Hom^R_X(x, y)` of a strict Segal simplicial set `X`, such as
+the nerve of a category, are determined by their values on vertices, since that mapping space is
+discrete (`SSet.rightMappingSpace.constEdgeIso`). -/
+theorem hom_ext_of_isStrictSegal [X.IsStrictSegal] {K : SSet.{u}}
+    {φ ψ : K ⟶ (X.rightMappingSpace x y : SSet.{u})}
+    (h : ∀ k : K _⦋0⦌, φ.app _ k = ψ.app _ k) : φ = ψ := by
+  rw [← cancel_mono (rightMappingSpace.constEdgeIso x y).inv]
+  refine (homConstEquiv _ K).injective (funext (π₀.rec fun k ↦ ?_))
+  simp [h k]
 
 end IsStrictSegal
 
@@ -499,11 +526,11 @@ theorem map_ι (f : X ⟶ Y) :
       (X.rightMappingSpace x y).ι ≫ Functor.whiskerLeft joinVertex.op f :=
   (rfl)
 
-/-- The map induced on right mapping spaces sends an `(n + 1)`-simplex of `X` to its image under
-`f`. -/
+/-- The map induced on right mapping spaces sends a simplex of `X` to its image under `f`. -/
 @[simp]
-theorem map_app_coe (f : X ⟶ Y) {n : ℕ} (s : (X.rightMappingSpace x y : SSet.{u}) _⦋n⦌) :
-    dsimp% ((map x y f).app _ s).val = f.app _ (s.val : X _⦋n + 1⦌) :=
+theorem map_app_coe (f : X ⟶ Y) {m : SimplexCategoryᵒᵖ}
+    (s : (X.rightMappingSpace x y : SSet.{u}).obj m) :
+    dsimp% ((map x y f).app m s).val = f.app (op (joinVertex.obj m.unop)) s.val :=
   (rfl)
 
 variable (x y) in
@@ -587,6 +614,22 @@ theorem isIso_map_ι {A : X.Subcomplex} (x y : (A : SSet.{u}) _⦋0⦌)
   refine ⟨⟨⟨s.val, h n s⟩, (mem_rightMappingSpace_iff _).2 ⟨Subtype.ext h₁, Subtype.ext h₂⟩⟩, ?_⟩
   exact Subtype.ext (map_app_coe A.ι _)
 
+/-- The inclusion of a full enhanced subcategory induces an isomorphism on right mapping spaces:
+every vertex of a simplex of `Hom^R_X(x, y)` is either `x` or `y`, so the whole simplex already
+lies in the full enhanced subcategory. -/
+instance isIso_map_fullEnhancedSubcategory_ι (P : X _⦋0⦌ → Prop)
+    (x y : (X.fullEnhancedSubcategory P : SSet.{u}) _⦋0⦌) :
+    IsIso (map x y (X.fullEnhancedSubcategory P).ι) :=
+  isIso_map_ι x y fun n s ↦
+    (mem_fullEnhancedSubcategory_obj_iff_forall_fin P (s.val : X _⦋n + 1⦌)).2 fun i ↦ by
+      cases i using Fin.lastCases with
+      | last =>
+        rw [map_const_last s]
+        exact (mem_fullEnhancedSubcategory_obj_zero_iff P y.val).1 y.property
+      | cast j =>
+        rw [map_const_castSucc s j]
+        exact (mem_fullEnhancedSubcategory_obj_zero_iff P x.val).1 x.property
+
 end map
 
 /-! ### Edges and connected components -/
@@ -610,10 +653,7 @@ def edgeEquiv (s₀ s₁ : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
         rw [← Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0),
           ← SimplicialObject.σ, ← Edge.id_edge]
         exact h.d₂,
-        -- The last vertex of `h.simplex` is the last vertex of its face `s₁` opposite to `0`.
-        (map_const_map (SimplexCategory.δ 0).op h.simplex (Fin.last 1)).symm.trans (by
-          rw [← SimplicialObject.δ_def, h.d₀]
-          exact map_const_last s₁)⟩⟩
+        h.map_const_two_simplex⟩⟩
     (Subtype.ext ((coe_δ 1 _).trans h.d₁)) (Subtype.ext ((coe_δ 0 _).trans h.d₀))
   left_inv _ := rfl
   right_inv _ := rfl
@@ -737,31 +777,75 @@ end prod
 
 section sliceFiber
 
+variable (x y) in
+private lemma rightMappingSpace_le_sliceModel : X.rightMappingSpace x y ≤ sliceModel X y :=
+  fun _ σ hσ ↦ (mem_sliceModel_obj_iff y σ).2 ((mem_rightMappingSpace_obj_iff _).1 hσ).2
+
+variable (x y) in
+/-- The inclusion of `Hom^R_X(x, y)` into `sliceModel X y`. -/
+noncomputable def toSliceModel :
+    (X.rightMappingSpace x y : SSet.{u}) ⟶ (sliceModel X y : SSet.{u}) :=
+  Subcomplex.homOfLE (rightMappingSpace_le_sliceModel x y)
+
+/-- Inclusion into the slice model preserves the underlying simplex. -/
+@[simp]
+lemma toSliceModel_app_val {m : SimplexCategoryᵒᵖ}
+    (s : (X.rightMappingSpace x y : SSet.{u}).obj m) :
+    dsimp% ((toSliceModel x y).app m s).val = s.val :=
+  (rfl)
+
+/-- The inclusion of a mapping space into its slice model is a monomorphism. -/
+instance mono_toSliceModel : Mono (toSliceModel x y) :=
+  inferInstanceAs (Mono (Subcomplex.homOfLE (rightMappingSpace_le_sliceModel x y)))
+
+/-- The mapping space inclusion lies over its fixed endpoint. -/
+@[reassoc (attr := simp)]
+lemma toSliceModel_sliceModelπ : toSliceModel x y ≫ sliceModelπ X y = SSet.const x := by
+  ext ⟨⟨n⟩⟩ s
+  dsimp only [TypeCat.Fun.toFun_apply]
+  rw [NatTrans.comp_app_apply, sliceModelπ_app]
+  exact ((mem_rightMappingSpace_obj_iff _).1 s.property).1
+
 variable (x y)
 
-/-- The `n`-simplices of the fibre over `x` of `X_{/y} ⟶ X` are those of `Hom^R_X(x, y)`, through
-`Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`. -/
-private noncomputable def sliceFiberEquiv (m : SimplexCategory) :
-    (fiber (slice.π (yonedaEquiv.symm y)) x : SSet.{u}).obj (op m) ≃
-      (X.rightMappingSpace x y : SSet.{u}).obj (op m) where
-  toFun s := ⟨(yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s.val).val) :
-      X.obj (op (joinVertex.obj m))), by
-    refine (mem_rightMappingSpace_obj_iff _).2 ⟨?_, ?_⟩
-    · rw [yonedaEquiv_naturality, join.joinVertexInl_comp_joinVertexIso_inv_assoc, ← slice.π_app,
-        ← mem_fiber_iff]
-      exact s.property
-    · rw [yonedaEquiv_naturality, join.joinVertexInr_comp_joinVertexIso_inv_assoc,
-        (slice.objEquiv s.val).property, Equiv.apply_symm_apply]⟩
-  invFun t := ⟨slice.objEquiv.symm ⟨(join.joinVertexIso m).hom ≫ yonedaEquiv.symm t.val, by
-      rw [join.inr_comp_joinVertexIso_hom_assoc, yonedaEquiv_symm_naturality_left,
-        ((mem_rightMappingSpace_obj_iff _).1 t.property).2]⟩, by
-    rw [mem_fiber_iff, slice.π_app, Equiv.apply_symm_apply, join.inl_comp_joinVertexIso_hom_assoc,
-      yonedaEquiv_symm_naturality_left, Equiv.apply_symm_apply]
-    exact ((mem_rightMappingSpace_obj_iff _).1 t.property).1⟩
-  left_inv s := Subtype.ext (slice.objEquiv.injective (Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply, Iso.hom_inv_id_assoc])))
-  right_inv t := Subtype.ext (by
-    simp only [Equiv.apply_symm_apply, Iso.inv_hom_id_assoc])
+private lemma sliceModelFiber_range :
+    Subcomplex.range ((fiber (sliceModelπ X y) x).ι ≫ (sliceModel X y).ι) =
+      Subcomplex.range (X.rightMappingSpace x y).ι := by
+  refine Eq.trans ?_ (Subfunctor.range_ι (X.rightMappingSpace x y)).symm
+  ext ⟨⟨n⟩⟩ σ
+  constructor
+  · rintro ⟨s, rfl⟩
+    have hs := (mem_fiber_iff _ _ _).1 s.property
+    rw [sliceModelπ_app] at hs
+    exact (mem_rightMappingSpace_obj_iff _).2 ⟨hs, (mem_sliceModel_obj_iff y _).1 s.val.property⟩
+  · intro hσ
+    have hσ := (mem_rightMappingSpace_obj_iff _).1 hσ
+    let s : (sliceModel X y : SSet.{u}) _⦋n⦌ :=
+      ⟨σ, (mem_sliceModel_obj_iff y σ).2 hσ.2⟩
+    refine ⟨⟨s, (mem_fiber_iff _ _ _).2 ?_⟩, rfl⟩
+    exact (sliceModelπ_app y s).trans hσ.1
+
+/-- The fibre of the cone projection is the right mapping space. -/
+noncomputable def sliceModelFiberIso :
+    (fiber (sliceModelπ X y) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) :=
+  Subcomplex.isoOfRangeEq ((fiber (sliceModelπ X y) x).ι ≫ (sliceModel X y).ι)
+    (X.rightMappingSpace x y).ι (sliceModelFiber_range x y)
+
+/-- The slice model fibre isomorphism commutes with the inclusions into the slice model. -/
+@[reassoc (attr := simp)]
+lemma sliceModelFiberIso_hom_toSliceModel :
+    (sliceModelFiberIso x y).hom ≫ toSliceModel x y = (fiber (sliceModelπ X y) x).ι := by
+  rw [← cancel_mono (sliceModel X y).ι, Category.assoc, toSliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_hom_comp _ _ _
+
+/-- The inverse slice model fibre isomorphism commutes with the inclusions. -/
+@[reassoc (attr := simp)]
+lemma sliceModelFiberIso_inv_ι :
+    (sliceModelFiberIso x y).inv ≫ (fiber (sliceModelπ X y) x).ι = toSliceModel x y := by
+  rw [← cancel_mono (sliceModel X y).ι, Category.assoc, toSliceModel,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_inv_comp _ _ _
 
 /-- **The right mapping space `Hom^R_X(x, y)` is the fibre over `x` of the projection
 `X_{/y} ⟶ X`** of the slice over `y`. Through `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, an `n`-simplex
@@ -769,20 +853,7 @@ private noncomputable def sliceFiberEquiv (m : SimplexCategory) :
 over `x` exactly when its face opposite to the last vertex is constant at `x`. -/
 noncomputable def sliceFiberIso :
     (fiber (slice.π (yonedaEquiv.symm y)) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) :=
-  NatIso.ofComponents (fun m ↦ (sliceFiberEquiv x y m.unop).toIso) (fun {m m'} f ↦ by
-    ext s : 3
-    refine Subtype.ext ?_
-    -- Both sides are, by definition, the `(n + 1)`-simplices below; they agree by the naturality
-    -- of `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`.
-    have key : (yonedaEquiv ((join.joinVertexIso m'.unop).inv ≫
-        (slice.objEquiv ((slice (yonedaEquiv.symm y)).map f s.val)).val) :
-          X.obj (op (joinVertex.obj m'.unop))) =
-        X.map (joinVertex.map f.unop).op
-          (yonedaEquiv ((join.joinVertexIso m.unop).inv ≫ (slice.objEquiv s.val).val)) := by
-      rw [slice.objEquiv_map_coe, yonedaEquiv_naturality,
-        join.joinVertex_map_comp_joinVertexIso_inv_assoc]
-    -- `key` is the goal, with the maps of the fibre and of `Hom^R_X(x, y)` applied.
-    exact key)
+  fiber.mapIso (sliceModelIso y) (sliceModelIso_hom_sliceModelπ _) x ≪≫ sliceModelFiberIso x y
 
 /-- The simplex of `Hom^R_X(x, y)` attached to a simplex `Δ[n] ⋆ Δ[0] ⟶ X` of the fibre of
 `X_{/y} ⟶ X` is its composite with `Δ[n + 1] ≅ Δ[n] ⋆ Δ[0]`. -/
@@ -791,7 +862,12 @@ theorem sliceFiberIso_hom_app_coe {m : SimplexCategory}
     ((sliceFiberIso x y).hom.app (op m) s).val =
       (yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s.val).val) :
         X.obj (op (joinVertex.obj m))) :=
-  (rfl)
+by
+  have h : (sliceFiberIso x y).hom ≫ toSliceModel x y =
+      (fiber (slice.π (yonedaEquiv.symm y)) x).ι ≫ (sliceModelIso y).hom := by
+    simp only [sliceFiberIso, Iso.trans_hom, Category.assoc,
+      sliceModelFiberIso_hom_toSliceModel, fiber.mapIso_hom, fiber.map_ι]
+  exact (congrArg (fun f ↦ (f.app _ s).val) h).trans (sliceModelIso_hom_app_val y s.val)
 
 /-- The simplex `Δ[n] ⋆ Δ[0] ⟶ X` of the fibre of `X_{/y} ⟶ X` attached to a simplex of
 `Hom^R_X(x, y)` is its composite with `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`. -/
@@ -799,9 +875,98 @@ theorem sliceFiberIso_inv_app_coe {m : SimplexCategory}
     (t : (X.rightMappingSpace x y : SSet.{u}).obj (op m)) :
     (slice.objEquiv ((sliceFiberIso x y).inv.app (op m) t).val).val =
       (join.joinVertexIso m).hom ≫ yonedaEquiv.symm t.val :=
-  congrArg Subtype.val (slice.objEquiv.apply_symm_apply _)
+by
+  have h : (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι =
+      toSliceModel x y ≫ (sliceModelIso y).inv := by
+    simp only [sliceFiberIso, Iso.trans_inv, Category.assoc,
+      fiber.mapIso_inv, fiber.map_ι, sliceModelFiberIso_inv_ι_assoc]
+  exact (congrArg (fun f ↦ (slice.objEquiv (f.app _ t)).val) h).trans
+    (sliceModelIso_inv_app_val y ((toSliceModel x y).app _ t))
+
+/-- Under `SSet.rightMappingSpace.sliceFiberIso`, the map `Hom^R_X(x, y) ⟶ Hom^R_Y(f x, f y)`
+induced by `f : X ⟶ Y` is the pushforward of cones `X_{/y} ⟶ Y_{/f y}` along `f`. -/
+theorem sliceFiberIso_inv_comp_map {Y : SSet.{u}} (f : X ⟶ Y) :
+    (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι ≫
+        slice.map (𝟙 Δ[0]) f (by rw [Category.id_comp, yonedaEquiv_symm_comp]) =
+      map x y f ≫ (sliceFiberIso (f.app _ x) (f.app _ y)).inv ≫
+        (fiber (slice.π (yonedaEquiv.symm (f.app _ y))) (f.app _ x)).ι := by
+  ext m s
+  induction m using Opposite.rec with | op m
+  apply slice.objEquiv.injective
+  apply Subtype.ext
+  -- Reduce componentwise composition and the fiber inclusions (subtype projections) so the
+  -- cone maps are explicit arguments of `slice.objEquiv`; its computation lemmas then apply.
+  change (slice.objEquiv ((slice.map (𝟙 Δ[0]) f
+      (by rw [Category.id_comp, yonedaEquiv_symm_comp])).app _
+        ((sliceFiberIso x y).inv.app _ s).val)).val =
+    (slice.objEquiv ((sliceFiberIso _ _).inv.app _ ((map x y f).app _ s)).val).val
+  rw [slice.objEquiv_map_app_coe, sliceFiberIso_inv_app_coe, sliceFiberIso_inv_app_coe,
+    map_app_coe, join.map_id, Category.id_comp, Category.assoc, yonedaEquiv_symm_comp]
 
 end sliceFiber
+
+/-! ### Vertices and homotopies through the slice model -/
+
+section sliceModel
+
+open MonoidalCategory CartesianMonoidalCategory
+
+variable {K : SSet.{u}}
+
+/-- Two families of vertices of `Hom^R_X(x, y)` that are homotopic in `X_{/y}` by a homotopy
+lying over the constant map at `x` are homotopic in `Hom^R_X(x, y)`. -/
+lemma nonempty_homotopy_of_toSliceModel {a b : K ⟶ (X.rightMappingSpace x y : SSet.{u})}
+    (H : Homotopy (a ≫ toSliceModel x y) (b ≫ toSliceModel x y))
+    (hH : H.h ≫ sliceModelπ X y = const x) : Nonempty (Homotopy a b) := by
+  have h₀ : ι₀ ≫ H.h = a ≫ toSliceModel x y := H.h₀
+  have h₁ : ι₁ ≫ H.h = b ≫ toSliceModel x y := H.h₁
+  let L := fiber.lift H.h (sliceModelπ X y) x hH ≫ (sliceModelFiberIso x y).hom
+  have hL : L ≫ toSliceModel x y = H.h := by
+    rw [Category.assoc, sliceModelFiberIso_hom_toSliceModel, fiber.lift_ι]
+  refine ⟨Homotopy.mk' L ?_ ?_⟩
+  · rw [← cancel_mono (toSliceModel x y), Category.assoc, hL, h₀]
+  · rw [← cancel_mono (toSliceModel x y), Category.assoc, hL, h₁]
+
+/-- Every vertex of `X_{/y}` over `x` is the image of a vertex of `Hom^R_X(x, y)`. -/
+lemma exists_toSliceModel_app_eq (w : (sliceModel X y : SSet.{u}) _⦋0⦌)
+    (hw : (sliceModelπ X y).app _ w = x) :
+    ∃ s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌, (toSliceModel x y).app _ s = w :=
+  ⟨(sliceModelFiberIso x y).hom.app _ (fiber.basePoint _ hw), by
+    rw [← NatTrans.comp_app_apply, sliceModelFiberIso_hom_toSliceModel, fiber.ι_app_basePoint]⟩
+
+/-- The image in `X_{/y}` of a vertex of `Hom^R_X(x, y)` lies over `x`. -/
+lemma sliceModelπ_app_toSliceModel_app (s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
+    (sliceModelπ X y).app _ ((toSliceModel x y).app _ s) = x := by
+  rw [← NatTrans.comp_app_apply, toSliceModel_sliceModelπ]
+  simp
+
+variable (y) in
+/-- The vertex of `Hom^R_X(y, y)` given by the identity edge is the cone vertex of `X_{/y}`. -/
+lemma toSliceModel_app_obj₀Equiv_symm_id :
+    (toSliceModel y y).app _ (obj₀Equiv.symm (Edge.id y)) = sliceModelVertex y := by
+  refine Subtype.ext ((toSliceModel_app_val _).trans ?_)
+  rw [obj₀Equiv_symm_apply_coe, Edge.id_edge, sliceModelVertex_val, SimplicialObject.σ,
+    SimplexCategory.eq_const_to_zero (SimplexCategory.σ 0)]
+  -- `joinVertex.obj ⦋0⦌` is `⦋1⦌` by definition.
+  rfl
+
+/-- The whiskered inclusion of `Hom^R_X(x, y) × Δ[1]` into `X_{/y} × Δ[1]`, followed by the
+whiskered projection to `X × Δ[1]`, is the constant family of the identity of `Δ[1]` at `x`. -/
+@[reassoc]
+lemma toSliceModel_whiskerRight_sliceModelπ_whiskerRight :
+    toSliceModel x y ▷ Δ[1] ≫ sliceModelπ X y ▷ Δ[1] =
+      snd _ Δ[1] ≫ lift (const x) (𝟙 Δ[1]) := by
+  apply CartesianMonoidalCategory.hom_ext <;> simp
+
+variable (x y) in
+/-- The map induced on right mapping spaces is the restriction of the map of slice models. -/
+@[reassoc (attr := simp)]
+lemma map_toSliceModel {Y : SSet.{u}} (f : X ⟶ Y) :
+    map x y f ≫ toSliceModel _ _ = toSliceModel x y ≫ sliceModelMap y f := by
+  rw [← cancel_mono (sliceModel Y (f.app _ y)).ι, Category.assoc, Category.assoc, sliceModelMap_ι,
+    toSliceModel, toSliceModel, Subcomplex.homOfLE_ι, Subcomplex.homOfLE_ι_assoc, map_ι]
+
+end sliceModel
 
 /-! ### Universe lifts -/
 
@@ -846,8 +1011,121 @@ theorem uliftIso_inv_app_coe {m : SimplexCategoryᵒᵖ}
       (joinVertex.op ⋙ uliftFunctor.{v, u}.obj X).obj m) = ULift.up s.down.val :=
   (rfl)
 
+private theorem map_uliftFunctor_map_app_down_coe {Y : SSet.{u}} (f : X ⟶ Y)
+    {m : SimplexCategoryᵒᵖ}
+    (s : ((uliftFunctor.{v, u}.obj X).rightMappingSpace (ULift.up x) (ULift.up y) :
+      SSet.{max u v}).obj m) :
+    (((map (ULift.up x) (ULift.up y) (uliftFunctor.{v, u}.map f)).app m s).val :
+      (joinVertex.op ⋙ uliftFunctor.{v, u}.obj Y).obj m).down =
+      f.app (op (joinVertex.obj m.unop)) s.val.down :=
+  (congrArg ULift.down (map_app_coe (uliftFunctor.{v, u}.map f) s)).trans
+    (uliftFunctor_map_app_down f s.val)
+
+variable (x y) in
+/-- `uliftIso.hom` is natural in the ambient simplicial set. -/
+@[reassoc]
+theorem map_comp_uliftIso_hom {Y : SSet.{u}} (f : X ⟶ Y) :
+    map (ULift.up x) (ULift.up y) (uliftFunctor.{v, u}.map f) ≫
+        (uliftIso.{u, v} (f.app (op ⦋0⦌) x) (f.app (op ⦋0⦌) y)).hom =
+      (uliftIso.{u, v} x y).hom ≫ uliftFunctor.{v, u}.map (map x y f) := by
+  refine SSet.hom_ext fun m ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_
+  refine ULift.ext (Subtype.ext ?_)
+  -- Unfold `(map ... ≫ (uliftIso ...).hom).app m` and `((uliftIso ...).hom.app m _).down.val`
+  -- by defeq: `NatTrans.comp_app` does not match the LHS directly because the target vertex
+  -- `(uliftFunctor.map f).app _ (ULift.up x)` only reduces to `ULift.up (f.app _ x)` at default
+  -- transparency.
+  change (((map (ULift.up x) (ULift.up y) (uliftFunctor.{v, u}.map f)).app m s).val).down =
+    (((uliftIso.{u, v} x y).hom ≫ uliftFunctor.{v, u}.map (map x y f)).app m s).down.val
+  rw [map_uliftFunctor_map_app_down_coe]
+  simp only [NatTrans.comp_app, types_comp_apply, uliftFunctor_map_app_down]
+  rw [map_app_coe, uliftIso_hom_app_down_coe]
+
+variable (x y) in
+/-- `uliftIso.inv` is natural in the ambient simplicial set. -/
+@[reassoc]
+theorem uliftIso_inv_comp_map {Y : SSet.{u}} (f : X ⟶ Y) :
+    (uliftIso.{u, v} x y).inv ≫ map (ULift.up x) (ULift.up y) (uliftFunctor.{v, u}.map f) =
+      uliftFunctor.{v, u}.map (map x y f) ≫
+        (uliftIso.{u, v} (f.app (op ⦋0⦌) x) (f.app (op ⦋0⦌) y)).inv := by
+  exact (Iso.inv_comp_eq _).2
+    (((Iso.eq_comp_inv _).2 (map_comp_uliftIso_hom x y f)).trans (Category.assoc _ _ _))
+
 end ulift
 
 end rightMappingSpace
+
+/-! ### Mapping spaces over an edge of the base -/
+
+section over
+
+variable {Y S : SSet.{u}}
+
+/-- For a map `p : X ⟶ S`, vertices `x` and `y` of `X` and an edge `e : p x ⟶ p y` of `S`, the
+space `Hom^R_X(x, y)_e` of maps from `x` to `y` lying over `e`: the fiber over `e` of the map of
+right mapping spaces `Hom^R_X(x, y) ⟶ Hom^R_S(p x, p y)` induced by `p`. -/
+def rightMappingSpaceOver (p : X ⟶ S) {x y : X _⦋0⦌} (e : Edge (p.app _ x) (p.app _ y)) :
+    (X.rightMappingSpace x y : SSet.{u}).Subcomplex :=
+  fiber (rightMappingSpace.map x y p) (rightMappingSpace.obj₀Equiv.symm e)
+
+/-- `Hom^R_X(x, y)_e` is the fiber over `e` of the map of right mapping spaces induced by `p`. -/
+theorem rightMappingSpaceOver_eq_fiber (p : X ⟶ S) {x y : X _⦋0⦌}
+    (e : Edge (p.app _ x) (p.app _ y)) :
+    rightMappingSpaceOver p e =
+      fiber (rightMappingSpace.map x y p) (rightMappingSpace.obj₀Equiv.symm e) :=
+  (rfl)
+
+namespace rightMappingSpaceOver
+
+variable {p : X ⟶ S}
+
+/-- Along an isomorphism `p`, the spaces of maps lying over an edge are points. -/
+noncomputable def isTerminalOfIsIso (p : X ⟶ S) [IsIso p] {x y : X _⦋0⦌}
+    (e : Edge (p.app _ x) (p.app _ y)) :
+    Limits.IsTerminal (rightMappingSpaceOver p e : SSet.{u}) :=
+  fiber.isTerminalOfIsIso _ _
+
+/-- A vertex of `Hom^R_X(x, y)` lies over `e` exactly when `p` sends the corresponding edge
+to `e`. -/
+lemma mem_obj₀_iff (e : Edge (p.app _ x) (p.app _ y))
+    (s : (X.rightMappingSpace x y : SSet.{u}) _⦋0⦌) :
+    s ∈ (rightMappingSpaceOver p e).obj (op ⦋0⦌) ↔ (rightMappingSpace.obj₀Equiv s).map p = e := by
+  rw [rightMappingSpaceOver, mem_fiber_iff, ← Equiv.apply_eq_iff_eq rightMappingSpace.obj₀Equiv]
+  simp [SimplexCategory.const_eq_id]
+
+/-- Over a strict Segal simplicial set, such as the nerve of a category, a map to `Hom^R_X(x, y)`
+lands in `Hom^R_X(x, y)_e` as soon as its vertices do. -/
+lemma range_le_iff [S.IsStrictSegal] {K : SSet.{u}} (g : K ⟶ (X.rightMappingSpace x y : SSet.{u}))
+    (e : Edge (p.app _ x) (p.app _ y)) :
+    Subcomplex.range g ≤ rightMappingSpaceOver p e ↔
+      ∀ k : K _⦋0⦌, (rightMappingSpace.obj₀Equiv (g.app _ k)).map p = e := by
+  refine ⟨fun h k ↦ (mem_obj₀_iff e _).1 (h _ ⟨k, rfl⟩), fun h ↦ ?_⟩
+  refine (range_le_fiber_iff _ _ _).2 (rightMappingSpace.hom_ext_of_isStrictSegal fun k ↦ ?_)
+  have hk := (mem_obj₀_iff e (g.app _ k)).2 (h k)
+  rw [rightMappingSpaceOver, mem_fiber_iff] at hk
+  simpa using hk
+
+/-- A map `F : X ⟶ Y` over `S` sends maps lying over an edge `e` of `S` to maps lying over `e`:
+it restricts the map of right mapping spaces `SSet.rightMappingSpace.map`. The edge `e'` is `e`
+with its endpoints written as images under `q` of vertices of `Y`. -/
+def map {q : Y ⟶ S} (F : X ⟶ Y) (hF : F ≫ q = p) {e : Edge (p.app _ x) (p.app _ y)}
+    {e' : Edge (q.app _ (F.app _ x)) (q.app _ (F.app _ y))} (he : e'.edge = e.edge) :
+    (rightMappingSpaceOver p e : SSet.{u}) ⟶ (rightMappingSpaceOver q e' : SSet.{u}) :=
+  by
+    subst hF
+    obtain rfl : e' = e := Edge.ext he
+    exact fiber.map (rightMappingSpace.map x y F) (rightMappingSpace.map_comp x y F q).symm _
+
+@[reassoc (attr := simp)]
+lemma map_ι {q : Y ⟶ S} (F : X ⟶ Y) (hF : F ≫ q = p) {e : Edge (p.app _ x) (p.app _ y)}
+    {e' : Edge (q.app _ (F.app _ x)) (q.app _ (F.app _ y))} (he : e'.edge = e.edge) :
+    map F hF he ≫ (rightMappingSpaceOver q e').ι =
+      (rightMappingSpaceOver p e).ι ≫ rightMappingSpace.map x y F := by
+  subst hF
+  obtain rfl : e' = e := Edge.ext he
+  exact fiber.map_ι (rightMappingSpace.map x y F) (rightMappingSpace.map_comp x y F q).symm _
+
+end rightMappingSpaceOver
+
+end over
 
 end SSet

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.Algebra.Module.Equiv.Opposite
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -15,6 +17,20 @@ The multiplication map `LinearMap.mul' R A : A ⊗[R] A → A` intertwines left 
 the first tensor factor with left multiplication on `A`, and right multiplication on the second
 tensor factor with right multiplication on `A`.  These identities show, for instance, that the
 kernel of multiplication is stable under the outer bimodule actions.
+
+The multiplication map `TauCeti.LinearMap.mulUnop' R A : A ⊗[R] Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`,
+is the variant with the second factor read in the opposite algebra.
+
+Right multiplication `LinearMap.mulRight R a` is additive and `R`-linear in `a`
+(`TauCeti.LinearMap.mulRight_add`, `TauCeti.LinearMap.mulRight_smul`), and right multiplication by
+`algebraMap R A r` is the action of `r` (`TauCeti.Algebra.mulRight_algebraMap`).
+
+`TauCeti.Algebra.lsmul_eq_mulLeft` identifies the action `Algebra.lsmul R R A a` of `a` on `A`
+itself with left multiplication `LinearMap.mulLeft R a`.
+
+Left multiplication `Algebra.lmul R A` is the action map `Algebra.lsmul R R A` of `A` on itself
+regarded as a module over itself (`TauCeti.Algebra.lmul_eq_lsmul`), so results about the trace or
+action of an arbitrary module specialise to the regular module.
 -/
 
 public section
@@ -46,6 +62,54 @@ theorem mul'_lTensor_mulRight (a : A) (t : A ⊗[R] A) :
   | tmul x y => simp [mul_assoc]
   | add x y hx hy => simp only [map_add, hx, hy, add_mul]
 
+omit [SMulCommClass R A A] in
+/-- Right multiplication is additive in the multiplier. -/
+theorem mulRight_add (a b : A) :
+    LinearMap.mulRight R (a + b) = LinearMap.mulRight R a + LinearMap.mulRight R b := by
+  ext
+  simp [mul_add]
+
+/-- Right multiplication is `R`-linear in the multiplier. -/
+theorem mulRight_smul (r : R) (a : A) :
+    LinearMap.mulRight R (r • a) = r • LinearMap.mulRight R a := by
+  ext
+  simp [mul_smul_comm]
+
+variable (R A) in
+/-- Multiplication `A ⊗ Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`. -/
+noncomputable def mulUnop' : A ⊗[R] Aᵐᵒᵖ →ₗ[R] A :=
+  LinearMap.mul' R A ∘ₗ
+    TensorProduct.map LinearMap.id (MulOpposite.opLinearEquiv R).symm.toLinearMap
+
+/-- `TauCeti.LinearMap.mulUnop'` on elementary tensors. -/
+@[simp]
+theorem mulUnop'_tmul (a : A) (b : Aᵐᵒᵖ) : mulUnop' R A (a ⊗ₜ b) = a * b.unop :=
+  (rfl)
+
 end LinearMap
+
+namespace Algebra
+
+/-- Left multiplication by `a` in an `R`-algebra, as `Algebra.lsmul`, is `LinearMap.mulLeft R a`.
+This converts, for instance, a commutator with `Algebra.lsmul R R A a` into one with
+`LinearMap.mulLeft R a`. -/
+theorem lsmul_eq_mulLeft {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (a : A) : Algebra.lsmul R R A a = LinearMap.mulLeft R a :=
+  LinearMap.ext fun x ↦ smul_eq_mul a x
+
+/-- Right multiplication by a scalar `algebraMap R A r` is the scalar action of `r`. -/
+theorem mulRight_algebraMap {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (r : R) :
+    LinearMap.mulRight R (algebraMap R A r) = r • LinearMap.id := by
+  ext
+  simp [Algebra.commutes, Algebra.smul_def]
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Left multiplication `L_a` is the action of `a` on `A` regarded as a module over itself. -/
+theorem lmul_eq_lsmul : Algebra.lmul R A = Algebra.lsmul R R A := by
+  ext a z
+  rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', Algebra.lsmul_apply, smul_eq_mul]
+
+end Algebra
 
 end TauCeti

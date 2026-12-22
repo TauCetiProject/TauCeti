@@ -15,7 +15,10 @@ For every topological pair `(X, A)`, the connecting morphism `Hₖ₊₁(X, A) �
 exact sequence lands in the reduced homology of `A`. In degree zero, this follows because the
 connecting morphism is killed by the map to `H₀(X)`, which commutes with augmentation.
 The resulting morphism `TopPair.reducedSingularHomologyδ` is natural in maps of pairs and is an
-isomorphism when the reduced homology of `X` vanishes in degrees `k` and `k + 1`.  Dually, the
+isomorphism when the reduced homology of `X` vanishes in degrees `k` and `k + 1`. When it is an
+isomorphism, a self-map of the pair acts by an integer on `Hₖ₊₁(X, A)` exactly when it does on the
+reduced homology of `A` (`TopPair.singularHomologyMap_succ_eq_smul_iff`). It is natural in
+the coefficients (`TopPair.reducedSingularHomologyδ_coefficient_naturality`).  Dually, the
 quotient map `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A)` is an isomorphism when the reduced homology of `A` vanishes in
 degrees `k` and `k + 1` (`TopPair.isIso_singularHomologyπ`). In degree zero, the class of a point
 of the subspace vanishes in relative homology
@@ -120,6 +123,18 @@ lemma reducedSingularHomologyδ_naturality {P P' : TopPair.{w}} (f : P ⟶ P') (
     Category.assoc, reducedSingularHomologyδ_comp_ι]
   exact P.singularHomologyδ_naturality R f (k + 1) k
 
+variable {P} in
+/-- If the reduced connecting morphism `Hₖ₊₁(X, A) ⟶ H~ₖ(A)` of a pair is an isomorphism, for
+instance because `X` is contractible, then a self-map of the pair acts on `Hₖ₊₁(X, A)` by an
+integer `s` exactly when its restriction to `A` acts on `H~ₖ(A)` by `s`. -/
+theorem singularHomologyMap_succ_eq_smul_iff (g : P ⟶ P) (s : ℤ) (k : ℕ)
+    [IsIso (P.reducedSingularHomologyδ R k)] :
+    TopPair.singularHomologyMap g R (k + 1) = s • 𝟙 _ ↔
+      (reducedSingularHomologyFunctor R k).map (Hom.snd g) = s • 𝟙 _ := by
+  rw [← cancel_mono (P.reducedSingularHomologyδ R k), ← reducedSingularHomologyδ_naturality,
+    ← cancel_epi (P.reducedSingularHomologyδ R k), Preadditive.zsmul_comp, Category.id_comp,
+    Preadditive.comp_zsmul, Category.comp_id]
+
 /-- **The reduced connecting morphism is an isomorphism when the ambient space is acyclic in the
 adjacent degrees**: if the reduced homology of `X` vanishes in degrees `k` and `k + 1`, then
 `Hₖ₊₁(X, A) ⟶ H~ₖ(A)` is an isomorphism. -/
@@ -170,6 +185,17 @@ theorem isZero_singularHomology_zero [PathConnectedSpace P.fst] [Nonempty P.snd]
   rw [h0] at hπ
   exact IsZero.of_epi_zero ((toSSetPair.obj P).right.homology R 0) _
 
+/-- **The connecting morphism vanishes when the subspace has no reduced homology**: if the reduced
+homology of `A` vanishes in degree `m`, then `Hₘ(A) ⟶ Hₘ(X)` is a monomorphism, so the connecting
+morphism `Hₙ(X, A) ⟶ Hₘ(A)`, `m + 1 = n`, is zero. -/
+theorem singularHomologyδ_eq_zero_of_isZero {n m : ℕ}
+    (h₀ : IsZero ((reducedSingularHomologyFunctor R m).obj P.snd)) (h : m + 1 = n := by lia) :
+    P.singularHomologyδ R n m h = 0 :=
+  -- `TopCat.Hom.mono_singularHomologyMap_of_isZero` is stated with `singularHomologyFunctor`, whose
+  -- map is `SSet.homologyMap` of the singular simplicial sets by definition.
+  (P.map.mono_singularHomologyMap_of_isZero R h₀).right_cancellation _ _
+    ((P.singularHomologyδ_comp R n m h).trans zero_comp.symm)
+
 /-- **The quotient map to relative homology is an isomorphism when the subspace is acyclic in the
 adjacent degrees**: if the reduced homology of `A` vanishes in degrees `k` and `k + 1`, then
 `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A)` is an isomorphism.  This applies when `A` is contractible, for instance a
@@ -184,11 +210,22 @@ theorem isIso_singularHomologyπ {k : ℕ}
     h₁.of_iso ((reducedSingularHomologySuccIso R k).app P.snd).symm
   have : Mono (P.singularHomologyπ R (k + 1)) :=
     (P.singularHomology_exact_space R (k + 1)).mono_g (hA.eq_of_src _ _)
-  have hδ : P.singularHomologyδ R (k + 1) k = 0 :=
-    (P.map.mono_singularHomologyMap_of_isZero R h₀).right_cancellation _ _
-      ((P.singularHomologyδ_comp R (k + 1) k).trans zero_comp.symm)
   have : Epi (P.singularHomologyπ R (k + 1)) :=
-    (P.singularHomology_exact_relative R (k + 1) k).epi_f hδ
+    (P.singularHomology_exact_relative R (k + 1) k).epi_f
+      (P.singularHomologyδ_eq_zero_of_isZero R h₀)
   exact isIso_of_mono_of_epi _
 
 end TopPair
+
+/-- **The reduced connecting morphism `Hₖ₊₁(X, A) ⟶ H~ₖ(A)` of a topological pair is natural in the
+coefficients.** -/
+@[reassoc]
+lemma TopPair.reducedSingularHomologyδ_coefficient_naturality {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Abelian C] {R R' : C} (φ : R ⟶ R') (P : TopPair.{w}) (k : ℕ) :
+    P.reducedSingularHomologyδ R k ≫
+        (TauCeti.reducedSingularHomologyCoefficientMap φ k).app P.snd =
+      P.singularHomologyCoefficientMap φ (k + 1) ≫ P.reducedSingularHomologyδ R' k := by
+  rw [← cancel_mono ((TauCeti.reducedSingularHomologyι R' k).app P.snd)]
+  simp only [Category.assoc, TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι,
+    reducedSingularHomologyδ_comp_ι_assoc, reducedSingularHomologyδ_comp_ι]
+  exact singularHomologyδ_coefficient_naturality φ P (k + 1) k rfl

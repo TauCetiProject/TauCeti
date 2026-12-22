@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Basic
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.ModelTransport
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Topology.Order.Sublevel
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.Morse.Deformation
 import TauCeti.Geometry.Manifold.VectorField.Normalized
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -41,8 +43,13 @@ Two choices of `Y` give the classical constructions of Milnor's deformation.
 
 In both cases the deformation retraction moves each point of `{f ≤ b}` with `a ≤ f x` to the level
 `a` in the time `f x - a` and fixes `{f ≤ a}`; only the flow lines along which the points move
-depend on `Y`. The construction of `TauCeti.exists_sublevelDeformation` uses instead a field built
-from charts, with no metric or pseudo-gradient.
+depend on `Y`. Since any two retractions of `{f ≤ b}` onto `{f ≤ a}` are homotopic relative to
+`{f ≤ a}` (`TauCeti.homotopicRel_sublevel_retraction`), the retraction along `Y / (-df(Y))` is
+homotopic relative to `{f ≤ a}` to the one along the normalized gradient
+(`TauCeti.exists_sublevelRetraction_homotopicRel_neg_mgradient_of_mvfderiv_lt_zero`). In
+particular the pseudo-gradient and normalized-gradient constructions give retractions that are
+homotopic relative to `{f ≤ a}`. The construction of `TauCeti.exists_sublevelDeformation` uses
+instead a field built from charts, with no metric or pseudo-gradient.
 
 ## Main results
 
@@ -54,6 +61,13 @@ from charts, with no metric or pseudo-gradient.
   negative gradient `-grad f / ‖grad f‖²` of a smooth Riemannian metric.
 * `TauCeti.IsAdaptedPseudoGradient.exists_sublevelDeformation`: the same along a rescaled adapted
   pseudo-gradient.
+* `TauCeti.exists_sublevelRetraction_homotopicRel_neg_mgradient_of_mvfderiv_lt_zero`: the
+  retractions along `Y / (-df(Y))` and along the normalized gradient are homotopic relative to
+  `{f ≤ a}`.
+* `TauCeti.IsAdaptedPseudoGradient.exists_sublevelRetraction_homotopicRel_neg_mgradient` and
+  `BoundarylessModel.IsAdaptedPseudoGradient.exists_sublevelRetraction_homotopicRel_neg_mgradient`:
+  the same for an adapted pseudo-gradient `Y`, on a self-modelled manifold and on an arbitrary
+  boundaryless model.
 
 ## References
 
@@ -161,19 +175,62 @@ theorem exists_sublevelDeformation_neg_mgradient
           (∀ x, r (sublevelInclusion f a b hab x) = x) ∧
           Nonempty (ContinuousMap.HomotopyRel ((sublevelInclusion f a b hab).comp r)
             (ContinuousMap.id _) {x | f x ≤ a}) := by
-  -- Along `-grad f` the derivative of `f` is `-‖grad f‖²`, negative off the critical points.
-  have hdf : ∀ x, mvfderiv I f x (-mgradient I f x) = -‖mgradient I f x‖ ^ 2 := fun x ↦ by
-    rw [map_neg, mvfderiv_apply_mgradient, real_inner_self_eq_norm_sq]
   have hY : ContMDiff I I.tangent ∞
       (fun x ↦ (⟨x, -mgradient I f x⟩ : TangentBundle I M)) :=
     have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
     contMDiff_neg_mgradient (n := ∞) (by simpa using hf)
+  -- Along `-grad f` the derivative of `f` is `-‖grad f‖²`, negative off the critical points.
   obtain ⟨X, hX, ⟨U, hU, hKU, hXU⟩, rest⟩ := exists_sublevelDeformation_of_mvfderiv_lt_zero hf hY
     hab hcompact fun x hxa hxb ↦ by
-      rw [hdf, neg_lt_zero]
+      rw [mvfderiv_apply_neg_mgradient, neg_lt_zero]
       exact pow_pos (norm_pos_iff.2 fun h ↦
         hreg x hxa hxb (mvfderiv_eq_zero_iff.1 (mgradient_eq_zero_iff.1 h))) 2
-  exact ⟨X, hX, ⟨U, hU, hKU, fun x hx ↦ by rw [hXU x hx, hdf, neg_neg]⟩, rest⟩
+  exact ⟨X, hX, ⟨U, hU, hKU, fun x hx ↦ by
+    rw [hXU x hx, mvfderiv_apply_neg_mgradient, neg_neg]⟩, rest⟩
+
+/-- **Normalized descending fields and the normalized gradient give homotopic retractions.** Let
+`f` be smooth on a manifold with a smooth Riemannian metric, `a ≤ b`, let the band `f⁻¹[a, b]` be
+compact and contain no critical point of `f`, and let `Y` be a smooth vector field with
+`df(Y) < 0` on the band. Let `X` and `Z` be smooth vector fields which, on an open neighbourhood of
+the band, are the normalized field `Y / (-df(Y))` and the normalized negative gradient
+`-grad f / ‖grad f‖²`, with flows `φ` and `ψ`. Following `φ`, respectively `ψ`, from each point
+`x` of `{f ≤ b}` for the time `max (f x - a) 0` gives retractions `r` and `s` of `{f ≤ b}` onto
+`{f ≤ a}`: both bring a point `x` of the band to the level `a` at the time `f x - a`, and both fix
+`{f ≤ a}`. These two retractions are homotopic relative to `{f ≤ a}`. -/
+theorem exists_sublevelRetraction_homotopicRel_neg_mgradient_of_mvfderiv_lt_zero
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hY : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M))) {a b : ℝ}
+    (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hbandY : ∀ x, a ≤ f x → f x ≤ b → mvfderiv I f x (Y x) < 0) :
+    ∃ X Z : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) ∧
+      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) ∧
+      (∃ U, IsOpen U ∧ f ⁻¹' Icc a b ⊆ U ∧ ∀ x ∈ U,
+        X x = (-mvfderiv I f x (Y x))⁻¹ • Y x ∧
+          Z x = (‖mgradient I f x‖ ^ 2)⁻¹ • -mgradient I f x) ∧
+      ∃ φ ψ : Flow ℝ M, (∀ x, IsMIntegralCurve (fun t ↦ φ t x) X) ∧
+        (∀ x, IsMIntegralCurve (fun t ↦ ψ t x) Z) ∧
+        ∃ r s : C({x | f x ≤ b}, {x | f x ≤ a}),
+          (∀ x, (r x : M) = φ (max (f x - a) 0) x) ∧
+          (∀ x, (s x : M) = ψ (max (f x - a) 0) x) ∧
+          (∀ x, r (sublevelInclusion f a b hab x) = x) ∧
+          (∀ x, s (sublevelInclusion f a b hab x) = x) ∧
+          r.HomotopicRel s {x | f x ≤ a} := by
+  -- `df(Y) < 0` makes the band free of critical points.
+  have hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0 := fun x hxa hxb h ↦ by
+    have := hbandY x hxa hxb
+    rw [mvfderiv_eq_zero_iff.2 h] at this
+    exact lt_irrefl _ this
+  obtain ⟨X, hX, ⟨U, hU, hKU, hXU⟩, φ, hφ, r, hr, hrinc, -⟩ :=
+    exists_sublevelDeformation_of_mvfderiv_lt_zero hf hY hab hcompact hbandY
+  obtain ⟨Z, hZ, ⟨V, hV, hKV, hZV⟩, ψ, hψ, s, hs, hsinc, -⟩ :=
+    exists_sublevelDeformation_neg_mgradient hf hab hcompact hreg
+  -- Any two retractions of `{f ≤ b}` onto `{f ≤ a}` are homotopic relative to `{f ≤ a}`.
+  exact ⟨X, Z, hX, hZ, ⟨U ∩ V, hU.inter hV, subset_inter hKU hKV,
+    fun x hx ↦ ⟨hXU x hx.1, hZV x hx.2⟩⟩, φ, ψ, hφ, hψ, r, s, hr, hs, hrinc, hsinc,
+    homotopicRel_sublevel_retraction hf hab hcompact hreg hrinc hsinc⟩
 
 
 namespace IsAdaptedPseudoGradient
@@ -206,6 +263,74 @@ theorem exists_sublevelDeformation (hY : IsAdaptedPseudoGradient f Y)
   exists_sublevelDeformation_of_mvfderiv_lt_zero hf hY.contMDiff hab hcompact
     fun x hxa hxb ↦ hY.mvfderiv_apply_lt_zero x (hreg x hxa hxb)
 
+/-- **The pseudo-gradient and normalized-gradient deformations agree up to homotopy.** Let `f` be
+smooth on a manifold with a smooth Riemannian metric, let `Y` be a pseudo-gradient adapted to `f`,
+let `a ≤ b`, and let the band `f⁻¹[a, b]` be compact and contain no critical point of `f`. Let `X`
+and `Z` be smooth vector fields which, on an open neighbourhood of the band, are the rescaled
+pseudo-gradient `Y / (-df(Y))` and the normalized negative gradient `-grad f / ‖grad f‖²`, with
+flows `φ` and `ψ`. Following `φ`, respectively `ψ`, from each point `x` of `{f ≤ b}` for the time
+`max (f x - a) 0` gives retractions `r` and `s` of `{f ≤ b}` onto `{f ≤ a}`: both bring a point `x`
+of the band to the level `a` at the time `f x - a`, and both fix `{f ≤ a}`. These two retractions
+are homotopic relative to `{f ≤ a}`. -/
+theorem exists_sublevelRetraction_homotopicRel_neg_mgradient
+    [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+    [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
+    (hY : IsAdaptedPseudoGradient f Y) (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) {a b : ℝ} (hab : a ≤ b)
+    (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0) :
+    ∃ X Z : (x : M) → TangentSpace 𝓘(ℝ, E) x,
+      ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞ (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℝ, E) M)) ∧
+      ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle 𝓘(ℝ, E) M)) ∧
+      (∃ U, IsOpen U ∧ f ⁻¹' Icc a b ⊆ U ∧ ∀ x ∈ U,
+        X x = (-mvfderiv 𝓘(ℝ, E) f x (Y x))⁻¹ • Y x ∧
+          Z x = (‖mgradient 𝓘(ℝ, E) f x‖ ^ 2)⁻¹ • -mgradient 𝓘(ℝ, E) f x) ∧
+      ∃ φ ψ : Flow ℝ M, (∀ x, IsMIntegralCurve (fun t ↦ φ t x) X) ∧
+        (∀ x, IsMIntegralCurve (fun t ↦ ψ t x) Z) ∧
+        ∃ r s : C({x | f x ≤ b}, {x | f x ≤ a}),
+          (∀ x, (r x : M) = φ (max (f x - a) 0) x) ∧
+          (∀ x, (s x : M) = ψ (max (f x - a) 0) x) ∧
+          (∀ x, r (sublevelInclusion f a b hab x) = x) ∧
+          (∀ x, s (sublevelInclusion f a b hab x) = x) ∧
+          r.HomotopicRel s {x | f x ≤ a} :=
+  exists_sublevelRetraction_homotopicRel_neg_mgradient_of_mvfderiv_lt_zero hf hY.contMDiff hab
+    hcompact fun x hxa hxb ↦ hY.mvfderiv_apply_lt_zero x (hreg x hxa hxb)
+
 end IsAdaptedPseudoGradient
+
+namespace BoundarylessModel.IsAdaptedPseudoGradient
+
+/-- **The pseudo-gradient and normalized-gradient deformations agree up to homotopy.** Let `f` be
+smooth on a manifold with a smooth Riemannian metric and an arbitrary boundaryless model, let `Y`
+be a pseudo-gradient adapted to `f`, let `a ≤ b`, and let the band `f⁻¹[a, b]` be compact and
+contain no critical point of `f`. Let `X` and `Z` be smooth vector fields which, on an open
+neighbourhood of the band, are the rescaled pseudo-gradient `Y / (-df(Y))` and the normalized
+negative gradient `-grad f / ‖grad f‖²`, with flows `φ` and `ψ`. Following `φ`, respectively `ψ`,
+from each point `x` of `{f ≤ b}` for the time `max (f x - a) 0` gives retractions `r` and `s` of
+`{f ≤ b}` onto `{f ≤ a}`: both bring a point `x` of the band to the level `a` at the time
+`f x - a`, and both fix `{f ≤ a}`. These two retractions are homotopic relative to `{f ≤ a}`. -/
+theorem exists_sublevelRetraction_homotopicRel_neg_mgradient
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    (hY : IsAdaptedPseudoGradient I f Y) (hf : ContMDiff I 𝓘(ℝ) ∞ f) {a b : ℝ} (hab : a ≤ b)
+    (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) :
+    ∃ X Z : (x : M) → TangentSpace I x,
+      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) ∧
+      ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) ∧
+      (∃ U, IsOpen U ∧ f ⁻¹' Icc a b ⊆ U ∧ ∀ x ∈ U,
+        X x = (-mvfderiv I f x (Y x))⁻¹ • Y x ∧
+          Z x = (‖mgradient I f x‖ ^ 2)⁻¹ • -mgradient I f x) ∧
+      ∃ φ ψ : Flow ℝ M, (∀ x, IsMIntegralCurve (fun t ↦ φ t x) X) ∧
+        (∀ x, IsMIntegralCurve (fun t ↦ ψ t x) Z) ∧
+        ∃ r s : C({x | f x ≤ b}, {x | f x ≤ a}),
+          (∀ x, (r x : M) = φ (max (f x - a) 0) x) ∧
+          (∀ x, (s x : M) = ψ (max (f x - a) 0) x) ∧
+          (∀ x, r (sublevelInclusion f a b hab x) = x) ∧
+          (∀ x, s (sublevelInclusion f a b hab x) = x) ∧
+          r.HomotopicRel s {x | f x ≤ a} :=
+  exists_sublevelRetraction_homotopicRel_neg_mgradient_of_mvfderiv_lt_zero hf (hY.contMDiff I)
+    hab hcompact fun x hxa hxb ↦ hY.mvfderiv_apply_lt_zero I x (hreg x hxa hxb)
+
+end BoundarylessModel.IsAdaptedPseudoGradient
 
 end TauCeti

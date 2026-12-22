@@ -45,7 +45,7 @@ theorem exists_eq_sq_sub_five_mul_sq_iff_even_normalizedValuation (b : DyadicSqr
   have hcard : Fintype.card 𝓀[DyadicSqrtTwo] = 2 := by
     rw [← Nat.card_eq_fintype_card, natCard_residueField]
   have htwo : (2 : 𝓀[DyadicSqrtTwo]) = 0 := by
-    simpa only [hcard, Nat.cast_ofNat] using FiniteField.cast_card_eq_zero 𝓀[DyadicSqrtTwo]
+    simpa only [hcard, Nat.cast_ofNat] using Nat.cast_card_eq_zero 𝓀[DyadicSqrtTwo]
   have hc (t : 𝓀[DyadicSqrtTwo]) :
       t ^ 2 + t ≠ residue 𝒪[DyadicSqrtTwo] 1 := by
     have ht : t ^ 2 = t := by simpa only [hcard] using FiniteField.pow_card t
@@ -104,8 +104,8 @@ theorem not_exists_integerRing_sq_sub_five_mul_sq_eq_one_add_sqrtTwo :
       _ = _ := h
   rw [← hB0, ← hB1'] at hc
   have hcoeff := congrArg (fun z => B.repr z 1) hc
-  simp only [map_add, map_smul, Module.Basis.repr_self, Finsupp.add_apply,
-    Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, Fin.zero_ne_one,
+  simp only [map_add, map_smul, Module.Basis.repr_self, add_apply,
+    smul_apply, Finsupp.single_apply, smul_eq_mul, one_ne_zero,
     ↓reduceIte, mul_zero, mul_one, zero_add] at hcoeff
   have h2 : Irreducible (2 : 𝒪[ℚ_[2]]) := by
     simpa using Padic.irreducible_natCast_self 2

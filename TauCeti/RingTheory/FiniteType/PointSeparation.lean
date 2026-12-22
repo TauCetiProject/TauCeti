@@ -8,6 +8,9 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.TensorProduct.Maps
+
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Separation by algebraically closed points
@@ -23,6 +26,10 @@ The proof is the weak Nullstellensatz in intrinsic form. A finite-type algebra o
 Jacobson ring, so a non-nilpotent element is avoided by some maximal ideal. The residue field at
 that ideal is finite over `k` by Zariski's lemma and therefore embeds into `K`.
 
+Applied to the special fibre `k ⊗[R] C` of an algebra `C` over a ring `R` with an algebraically
+closed residue field `k`, this shows that an element of `C` with nonzero reduction is nonzero at
+some `k`-point of `C`, provided the special fibre is reduced and of finite type over `k`.
+
 ## Main declarations
 
 * `TauCeti.exists_algHom_apply_ne_zero_of_notMem_radical`: an element outside the radical of an
@@ -37,9 +44,14 @@ that ideal is finite over `k` by Zariski's lemma and therefore embeds into `K`.
   algebraically closed point are equal.
 * `TauCeti.eq_one_of_isIdempotentElem_of_forall_algHom_apply_eq_one`: an idempotent evaluating to
   one at every algebraically closed point is one.
+* `IsIdempotentElem.exists_algHom_apply_eq_one`: a nonzero idempotent evaluates to one at some
+  algebraically closed point.
 * `TauCeti.exists_algHom_apply_ne_zero_of_ne_zero`: a nonzero element of a reduced finite-type
   algebra is nonzero at some algebraically closed point.
 * `TauCeti.eq_of_forall_algHom_apply_eq`: the corresponding point-separation principle.
+* `TauCeti.exists_algHom_apply_ne_zero_of_notMem_map_ker`: for a surjection `R → k` onto an
+  algebraically closed field with kernel `𝔪` and an `R`-algebra `C` whose special fibre `k ⊗[R] C`
+  is reduced and of finite type, an element of `C` outside `𝔪 C` is nonzero at some `k`-point.
 * `Set.Finite.exists_algHom_injOn`: one point simultaneously distinguishes all elements of
   a prescribed finite subset of a finite-type domain.
 
@@ -63,7 +75,7 @@ variable {k : Type u} {A : Type v} {K : Type w}
 at some algebraically closed point annihilating that ideal. -/
 theorem exists_algHom_apply_ne_zero_of_notMem_radical (I : Ideal A) {x : A}
     (hx : x ∉ I.radical) :
-    ∃ f : A →ₐ[k] K, I ≤ RingHom.ker f ∧ f x ≠ 0 := by
+    ∃ f : A →ₐ[k] K, I ≤ RingHom.ker (f : A →+* K) ∧ f x ≠ 0 := by
   obtain ⟨m, ⟨hIm, hm⟩, hxm⟩ := Ideal.eq_jacobson_iff_notMem.mp
     ((isJacobsonRing_of_finiteType (A := k)).out (Ideal.radical_isRadical I)) x hx
   let : Field (A ⧸ m) := Ideal.Quotient.field m
@@ -78,8 +90,9 @@ theorem exists_algHom_apply_ne_zero_of_notMem_radical (I : Ideal A) {x : A}
 in the radical of an ideal exactly when every algebraically closed point annihilating the ideal
 also annihilates the element. -/
 theorem mem_radical_iff_forall_algHom_apply_eq_zero (I : Ideal A) (x : A) :
-    x ∈ I.radical ↔ ∀ f : A →ₐ[k] K, I ≤ RingHom.ker f → f x = 0 := by
-  refine ⟨fun hx f hIf ↦ RingHom.mem_ker.mp ((RingHom.ker_isPrime f).radical_le_iff.mpr hIf hx),
+    x ∈ I.radical ↔ ∀ f : A →ₐ[k] K, I ≤ RingHom.ker (f : A →+* K) → f x = 0 := by
+  refine ⟨fun hx f hIf ↦
+    RingHom.mem_ker.mp ((RingHom.ker_isPrime (f : A →+* K)).radical_le_iff.mpr hIf hx),
     fun h ↦ by_contra fun hx ↦ ?_⟩
   obtain ⟨f, hIf, hf⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := K) I hx
   exact hf (h f hIf)
@@ -133,6 +146,44 @@ theorem eq_of_forall_algHom_apply_eq {x y : A} (h : ∀ f : A →ₐ[k] K, f x =
       rw [map_sub, h, sub_self]
 
 end TauCeti
+
+namespace TauCeti
+
+variable {R C k : Type*} [CommRing R] [CommRing C] [Algebra R C] [Field k] [Algebra R k]
+
+open TensorProduct
+
+/-- **Residue points detect the special fibre.** Let `R → k` be onto an algebraically closed field,
+with kernel `𝔪`, and let `C` be an `R`-algebra whose special fibre `k ⊗[R] C` is reduced and of
+finite type over `k`. An element of `C` outside `𝔪 C` is nonzero at some `k`-point of `C`. -/
+theorem exists_algHom_apply_ne_zero_of_notMem_map_ker [IsAlgClosed k]
+    [Algebra.FiniteType k (k ⊗[R] C)] [IsReduced (k ⊗[R] C)]
+    (hk : Function.Surjective (algebraMap R k)) {y : C}
+    (hy : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C)) :
+    ∃ a : C →ₐ[R] k, a y ≠ 0 := by
+  have hy' : (1 : k) ⊗ₜ[R] y ≠ 0 := fun h ↦ hy <| by
+    rw [← Algebra.TensorProduct.ker_includeRight_of_surjective (T := C) hk]
+    exact RingHom.mem_ker.mpr h
+  obtain ⟨b, hb⟩ := exists_algHom_apply_ne_zero_of_ne_zero (k := k) (K := k) hy'
+  exact ⟨(b.restrictScalars R).comp Algebra.TensorProduct.includeRight, hb⟩
+
+end TauCeti
+
+namespace IsIdempotentElem
+
+variable {k A K : Type*} [Field k] [CommRing A] [Algebra k A] [Algebra.FiniteType k A]
+  [Field K] [Algebra k K] [IsAlgClosed K]
+
+/-- **Existence of a character at an idempotent.** For an algebraically closed extension `K` of
+`k`, some `k`-algebra homomorphism `A → K` takes the value `1` at a nonzero idempotent `e` of a
+commutative `k`-algebra `A` of finite type. -/
+theorem exists_algHom_apply_eq_one {e : A} (he : IsIdempotentElem e) (hne : e ≠ 0) :
+    ∃ φ : A →ₐ[k] K, φ e = 1 := by
+  obtain ⟨φ, hφ⟩ := TauCeti.exists_algHom_apply_ne_zero_of_not_isNilpotent (k := k) (K := K)
+    (mt he.eq_zero_of_isNilpotent hne)
+  exact ⟨φ, (IsIdempotentElem.iff_eq_zero_or_one.1 (he.map φ)).resolve_left hφ⟩
+
+end IsIdempotentElem
 
 namespace Set.Finite
 

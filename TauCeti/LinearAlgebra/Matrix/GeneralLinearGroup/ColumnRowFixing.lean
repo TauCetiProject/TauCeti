@@ -1,0 +1,510 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+
+/-!
+# Van der Kallen's subgroups: general linear groups fixing standard columns and rows
+
+For sets `P` and `Q` of indices, the subgroup `columnRowFixingSubgroup R P Q` is van der Kallen's
+group `G^(P,Q)` of the invertible matrices `g` in `GL ι R` that fix the standard basis columns
+`e_j`, `j ∈ P`, and the standard basis rows `e_i*`, `i ∈ Q`: `g e_j = e_j` and `e_i* g = e_i*`.
+Equivalently, the `j`-th column of `g` is that of the identity matrix for `j ∈ P`, and the `i`-th
+row of `g` is that of the identity matrix for `i ∈ Q`. These are the groups through which van der
+Kallen proves homology stability for the general linear groups: each `G^(P,Q)` acts on a complex of
+unimodular frames, the stabiliser of a standard frame is again a group of the same family, and the
+spectral sequences of these actions carry an induction over the whole family.
+
+`G^(∅,∅)` is all of `GL ι R`. Fixing additional coordinates gives smaller subgroups; in particular,
+fixing the same set `P ∪ Q` on both sides gives the square subgroup obtained by imposing the fewest
+additional row and column conditions, and the square group `G^(T,T)` is the general linear group of
+the coordinates outside `T`. This file proves:
+
+* membership in `G^(P,Q)` entrywise and in terms of the standard basis vectors;
+* the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, an `ι × k` matrix acted on by
+  left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
+  `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
+  stabiliser in `GL ι R`;
+* the inverse transpose `g ↦ (g⁻¹)ᵀ` exchanges `G^(P,Q)` and `G^(Q,P)`, which exchanges the
+  frames of columns with the frames of rows;
+* the stabilization `g ↦ diag(g, 1)` from `GL_m` to `GL_k` pulls `G_k^(P,Q)` back to the group of
+  the same indices in `GL_m`, and so restricts to injective homomorphisms between them;
+* for a splitting `ι ≃ a ⊕ b`, the group fixing the rows and columns of `b` is isomorphic to
+  `GL a R`; in particular `G^(T,T) ≃* GL Tᶜ R`, through the block diagonal matrices `diag(1, g)`.
+
+## Main definitions
+
+* `TauCeti.columnRowFixingSubgroup`: the group `G^(P,Q)`.
+* `TauCeti.columnRowFixingSubgroupSquareEquiv`: for `e : ι ≃ a ⊕ b`, the isomorphism of `GL a R`
+  with the group fixing the rows and columns of `b`.
+* `TauCeti.columnRowFixingSubgroupEquiv`: the isomorphism `G^(T,T) ≃* GL Tᶜ R`.
+* `TauCeti.stabilizeVanDerKallen`: the upper inclusion `G_m^(P,Q) →* G_k^(P,Q)` along
+  `TauCeti.stabilizeGL`, for `m ≤ k`, where the indices of `G_m` are those of `G_k` below `m`.
+* `TauCeti.columnRowFixingStabilization`: the upper inclusion `G_m^(P,Q) →* G_k^(P,Q)` for
+  `P, Q` sets of indices of `G_m`, with their images as the indices of `G_k`.
+
+## Main results
+
+* `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
+  membership in terms of the entries and of the standard basis vectors.
+* `TauCeti.stabilizer_standardColumns`: the stabiliser in `G^(P,Q)` of a standard frame.
+* `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
+* `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
+  `G^(P,Q)` with the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`.
+* `TauCeti.map_inverseTranspose_columnRowFixingSubgroup`: the inverse transpose maps `G^(P,Q)`
+  onto `G^(Q,P)`.
+* `TauCeti.comap_stabilizeGL_columnRowFixingSubgroup`: the preimage of `G_k^(P,Q)` under the
+  stabilization from `GL_m`.
+* `TauCeti.range_blockComplGL`: the block diagonal matrices `diag(1, g)` form `G^(T,T)`.
+
+## References
+
+* W. van der Kallen, *Homology stability for linear groups*, Invent. Math. **60** (1980),
+  269–295, §3.2 (the groups `G_n(P,Q)`) and Examples 3.5 (their actions on frames and the
+  stabilisers of standard frames).
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+section Semiring
+
+variable (R : Type*) [Semiring R]
+
+/-- The group `G^(P,Q)` of invertible matrices fixing the standard columns indexed by `P`
+and the standard rows indexed by `Q`. -/
+def columnRowFixingSubgroup (P Q : Set ι) : Subgroup (GL ι R) where
+  carrier := {g | (g : Matrix ι ι R) * (1 : Matrix ι ι R).submatrix id (Subtype.val : P → ι) =
+      (1 : Matrix ι ι R).submatrix id Subtype.val ∧
+    (1 : Matrix ι ι R).submatrix (Subtype.val : Q → ι) id * (g : Matrix ι ι R) =
+      (1 : Matrix ι ι R).submatrix Subtype.val id}
+  one_mem' := by simp
+  mul_mem' {g h} hg hh := by
+    simp only [Set.mem_ofPred_eq, Units.val_mul] at hg hh ⊢
+    exact ⟨by rw [Matrix.mul_assoc, hh.1, hg.1], by rw [← Matrix.mul_assoc, hg.2, hh.2]⟩
+  inv_mem' {g} hg := by
+    simp only [Set.mem_ofPred_eq] at hg ⊢
+    exact ⟨by simpa [← Matrix.mul_assoc] using
+      congrArg (((g⁻¹ : GL ι R) : Matrix ι ι R) * ·) hg.1.symm,
+      by simpa [Matrix.mul_assoc] using
+        congrArg (· * ((g⁻¹ : GL ι R) : Matrix ι ι R)) hg.2.symm⟩
+
+variable {R} {P Q P' Q' : Set ι} {g : GL ι R}
+
+/-- On the specified columns and rows, membership requires exactly the entries of the identity
+matrix. -/
+theorem mem_columnRowFixingSubgroup_iff : g ∈ columnRowFixingSubgroup R P Q ↔
+    (∀ j ∈ P, ∀ i, (g : Matrix ι ι R) i j = (1 : Matrix ι ι R) i j) ∧
+    (∀ i ∈ Q, ∀ j, (g : Matrix ι ι R) i j = (1 : Matrix ι ι R) i j) := by
+  simp only [columnRowFixingSubgroup, Subgroup.mem_mk, Submonoid.mem_mk,
+    Subsemigroup.mem_mk, Set.mem_ofPred_eq]
+  simp only [← @Equiv.coe_refl ι, mul_submatrix_one, one_submatrix_mul, Equiv.refl_symm]
+  simp only [Equiv.coe_refl, Function.id_comp, ← Matrix.ext_iff, Matrix.submatrix_apply, id_eq]
+  rw [forall_comm (α := ι) (β := P)]
+  simp only [Subtype.forall]
+  rfl
+
+/-- Membership in `G^(P,Q)` in terms of the standard basis vectors: `g e_j = e_j` for `j ∈ P`
+and `e_i* g = e_i*` for `i ∈ Q`. -/
+theorem mem_columnRowFixingSubgroup_iff_mulVec :
+    g ∈ columnRowFixingSubgroup R P Q ↔
+      (∀ j ∈ P, (g : Matrix ι ι R) *ᵥ Pi.single j 1 = Pi.single j 1) ∧
+        ∀ i ∈ Q, Pi.single i 1 ᵥ* (g : Matrix ι ι R) = Pi.single i 1 := by
+  simp only [mem_columnRowFixingSubgroup_iff, mulVec_single_one, single_one_vecMul, funext_iff,
+    col_apply, row_apply, Pi.single_apply, Matrix.one_apply]
+  exact and_congr Iff.rfl <| forall₂_congr fun i _ ↦ forall_congr' fun j ↦ by
+    simp only [@eq_comm _ j i]
+
+/-- If an invertible matrix fixes the standard columns in `P`, the entries outside
+`P` of any remaining column have no common nonunit divisor. -/
+theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
+    (hM : M ∈ columnRowFixingSubgroup S P Q) {p : ι} (hp : p ∉ P)
+    {a : S} (hd : ∀ i ∉ P, a ∣ (M : Matrix ι ι S) i p) : a ∣ 1 := by
+  have he : (↑(M⁻¹) : Matrix ι ι S) * (M : Matrix ι ι S) = 1 := M.inv_val
+  have h := congrFun (congrFun he p) p
+  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
+  rw [← h]
+  apply Finset.dvd_sum
+  intro i _
+  by_cases hi : i ∈ P
+  · have hpi : p ≠ i := fun e ↦ hp (e.symm ▸ hi)
+    have hz := (mem_columnRowFixingSubgroup_iff.mp
+      ((columnRowFixingSubgroup S P Q).inv_mem hM)).1 i hi p
+    rw [hz, Matrix.one_apply_ne hpi, zero_mul]
+    exact dvd_zero _
+  exact dvd_mul_of_dvd_right (hd i hi) _
+
+/-- Adding fixed columns and rows gives a smaller subgroup. -/
+@[gcongr]
+theorem columnRowFixingSubgroup_le (hP : P ⊆ P') (hQ : Q ⊆ Q') :
+    columnRowFixingSubgroup R P' Q' ≤ columnRowFixingSubgroup R P Q := by
+  intro g hg
+  obtain ⟨hc, hr⟩ := mem_columnRowFixingSubgroup_iff.mp hg
+  exact mem_columnRowFixingSubgroup_iff.mpr
+    ⟨fun j hj ↦ hc j (hP hj), fun i hi ↦ hr i (hQ hi)⟩
+
+/-- With neither rows nor columns prescribed, the group is all of `GL`. -/
+@[simp]
+theorem columnRowFixingSubgroup_empty_empty :
+    columnRowFixingSubgroup R (∅ : Set ι) ∅ = ⊤ := by
+  ext g
+  simp [mem_columnRowFixingSubgroup_iff]
+
+/-- Fixing more columns and rows intersects the corresponding subgroups. -/
+theorem columnRowFixingSubgroup_union (P Q P' Q' : Set ι) :
+    columnRowFixingSubgroup R (P ∪ P') (Q ∪ Q') =
+      columnRowFixingSubgroup R P Q ⊓ columnRowFixingSubgroup R P' Q' := by
+  ext g
+  simp only [Subgroup.mem_inf, mem_columnRowFixingSubgroup_iff, Set.mem_union,
+    or_imp, forall_and]
+  tauto
+
+/-- Fixing every column forces the matrix to be the identity. -/
+@[simp]
+theorem columnRowFixingSubgroup_univ_left (Q : Set ι) :
+    columnRowFixingSubgroup R Set.univ Q = ⊥ := by
+  refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr (Units.ext (Matrix.ext fun i j ↦ ?_))
+  exact (mem_columnRowFixingSubgroup_iff.mp hg).1 j (Set.mem_univ _) i
+
+/-- Fixing every row forces the matrix to be the identity. -/
+@[simp]
+theorem columnRowFixingSubgroup_univ_right (P : Set ι) :
+    columnRowFixingSubgroup R P Set.univ = ⊥ := by
+  refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr (Units.ext (Matrix.ext fun i j ↦ ?_))
+  exact (mem_columnRowFixingSubgroup_iff.mp hg).2 i (Set.mem_univ _) j
+
+/-- Fixing `P ∪ Q` on both sides gives the square subgroup of `G^(P,Q)`. -/
+theorem columnRowFixingSubgroup_square_le :
+    columnRowFixingSubgroup R (P ∪ Q) (P ∪ Q) ≤ columnRowFixingSubgroup R P Q :=
+  columnRowFixingSubgroup_le Set.subset_union_left Set.subset_union_right
+
+end Semiring
+
+section Square
+
+variable {A : Type*} [Ring A] {a b : Type*} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+
+/-- In block coordinates, prescribing the standard columns of the second summand gives the
+lower block triangular affine group. -/
+theorem columnRowFixingSubgroup_range_inr_empty :
+    columnRowFixingSubgroup A (Set.range (Sum.inr : b → a ⊕ b)) ∅ = affineGroup A a b := by
+  ext g
+  simp only [mem_columnRowFixingSubgroup_iff, Set.notMem_empty, false_implies, implies_true,
+    and_true, Set.forall_mem_range, mem_affineGroup_iff]
+  constructor
+  · intro h
+    exact ⟨Matrix.ext fun i j ↦ by simpa [Matrix.toBlocks₁₂] using h j (Sum.inl i),
+      Matrix.ext fun i j ↦ by simpa [Matrix.toBlocks₂₂, Matrix.one_apply] using h j (Sum.inr i)⟩
+  · rintro ⟨h₁₂, h₂₂⟩ j (i | i)
+    · simpa [Matrix.toBlocks₁₂] using Matrix.ext_iff.mpr h₁₂ i j
+    · simpa [Matrix.toBlocks₂₂, Matrix.one_apply] using Matrix.ext_iff.mpr h₂₂ i j
+
+private theorem reindexGL_eq_affineInclusion_of_mem_square (e : ι ≃ a ⊕ b) {g : GL ι A}
+    (hg : g ∈ columnRowFixingSubgroup A (Set.range (e.symm ∘ Sum.inr))
+      (Set.range (e.symm ∘ Sum.inr))) :
+    ∃ u : GL a A, e.reindexGL A g = (affineInclusion A a b u : GL (a ⊕ b) A) := by
+  obtain ⟨hc, hr⟩ := mem_columnRowFixingSubgroup_iff.mp hg
+  have hcol : e.reindexGL A g ∈ affineGroup A a b := by
+    rw [← columnRowFixingSubgroup_range_inr_empty, mem_columnRowFixingSubgroup_iff]
+    refine ⟨?_, by simp⟩
+    rintro _ ⟨j, rfl⟩ i
+    simpa [Matrix.one_apply, e.symm.injective.eq_iff] using
+      hc (e.symm (Sum.inr j)) (Set.mem_range_self (f := e.symm ∘ Sum.inr) j) (e.symm i)
+  let M : affineGroup A a b := ⟨e.reindexGL A g, hcol⟩
+  refine ⟨affineProjection A a b M, Units.ext ?_⟩
+  rw [coe_affineInclusion, coe_affineProjection]
+  have hzero : (e.reindexGL A g : Matrix (a ⊕ b) (a ⊕ b) A).toBlocks₂₁ = 0 := by
+    ext i j
+    simpa [Matrix.toBlocks₂₁, Matrix.one_apply, e.symm.injective.eq_iff] using
+      hr (e.symm (Sum.inr i)) (Set.mem_range_self (f := e.symm ∘ Sum.inr) i) (e.symm (Sum.inl j))
+  conv_lhs => rw [coe_eq_fromBlocks_of_mem_affineGroup hcol, hzero]
+
+/-- For a coordinate splitting `ι ≃ a ⊕ b`, the subgroup fixing all rows and columns of the
+second summand is isomorphic to `GL a A`. Taking the splitting by a set and its complement
+identifies the square subgroup with the general linear group on the unfixed coordinates. -/
+noncomputable def columnRowFixingSubgroupSquareEquiv (e : ι ≃ a ⊕ b) : GL a A ≃*
+    columnRowFixingSubgroup A (Set.range (e.symm ∘ Sum.inr)) (Set.range (e.symm ∘ Sum.inr)) :=
+  MulEquiv.ofBijective
+    (((e.symm.reindexGL A).toMonoidHom.comp
+      ((affineGroup A a b).subtype.comp (affineInclusion A a b))).codRestrict _ (by
+        intro u
+        rw [mem_columnRowFixingSubgroup_iff]
+        refine ⟨?_, ?_⟩
+        · rintro _ ⟨j, rfl⟩ i
+          obtain ⟨i, rfl⟩ := e.symm.surjective i
+          cases i <;> simp [Function.comp_def, Matrix.one_apply, e.symm.injective.eq_iff]
+        · rintro _ ⟨i, rfl⟩ j
+          obtain ⟨j, rfl⟩ := e.symm.surjective j
+          cases j <;> simp [Function.comp_def, Matrix.one_apply, e.symm.injective.eq_iff]))
+    ⟨fun _ _ h ↦ affineInclusion_injective A a b (Subtype.ext
+        ((e.symm.reindexGL A).injective (congrArg Subtype.val h))),
+      fun g ↦ by
+        obtain ⟨u, hu⟩ := reindexGL_eq_affineInclusion_of_mem_square e g.property
+        exact ⟨u, Subtype.ext (by simp [← hu])⟩⟩
+
+/-- The square-group isomorphism inserts the identity on the fixed summand. -/
+@[simp]
+theorem coe_columnRowFixingSubgroupSquareEquiv (e : ι ≃ a ⊕ b) (u : GL a A) :
+    (columnRowFixingSubgroupSquareEquiv e u : GL ι A) =
+      e.symm.reindexGL A (fromBlocksGL (u, 1)) := by
+  simp [columnRowFixingSubgroupSquareEquiv, MulEquiv.ofBijective_apply,
+    affineInclusion_eq_fromBlocksGL]
+
+/-- The inverse of the square-group isomorphism takes the block on the unfixed coordinates. -/
+@[simp]
+theorem coe_columnRowFixingSubgroupSquareEquiv_symm (e : ι ≃ a ⊕ b)
+    (g : columnRowFixingSubgroup A (Set.range (e.symm ∘ Sum.inr)) (Set.range (e.symm ∘ Sum.inr))) :
+    ((columnRowFixingSubgroupSquareEquiv e).symm g : Matrix a a A) =
+      ((g : GL ι A) : Matrix ι ι A).submatrix (e.symm ∘ Sum.inl) (e.symm ∘ Sum.inl) := by
+  obtain ⟨u, rfl⟩ := (columnRowFixingSubgroupSquareEquiv (A := A) e).surjective g
+  rw [MulEquiv.symm_apply_apply, coe_columnRowFixingSubgroupSquareEquiv]
+  ext i j
+  simp [Function.comp_def]
+
+end Square
+
+section SquareCompl
+
+variable (R : Type*) [Ring R] (T : Set ι) [DecidablePred (· ∈ T)]
+
+/-- The square group `G^(T,T)`, the invertible matrices fixing the standard basis columns and
+rows indexed by `T`, is the general linear group of the coordinates outside `T`: its elements
+are the block diagonal matrices `diag(1, g)`. This is the inverse of
+`columnRowFixingSubgroupSquareEquiv` for the splitting `ι ≃ Tᶜ ⊕ T`. -/
+noncomputable def columnRowFixingSubgroupEquiv :
+    columnRowFixingSubgroup R T T ≃* GL (Tᶜ : Set ι) R :=
+  ((columnRowFixingSubgroupSquareEquiv
+    ((Equiv.Set.sumCompl T).symm.trans (Equiv.sumComm _ _))).trans
+      (MulEquiv.subgroupCongr (by simp [Function.comp_def]))).symm
+
+variable {R T}
+
+/-- The inverse of `columnRowFixingSubgroupEquiv` is the block diagonal embedding
+`g ↦ diag(1, g)`. -/
+@[simp]
+theorem _root_.Matrix.GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm
+    (g : GL (Tᶜ : Set ι) R) :
+    ((columnRowFixingSubgroupEquiv R T).symm g : GL ι R) = blockComplGL R T g := by
+  rw [columnRowFixingSubgroupEquiv, MulEquiv.symm_symm, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, coe_columnRowFixingSubgroupSquareEquiv]
+  apply ((Equiv.Set.sumCompl T).symm.reindexGL R).injective
+  rw [reindexGL_symm_blockComplGL]
+  ext (i | i) (j | j) <;> simp
+
+/-- `columnRowFixingSubgroupEquiv` sends a matrix of `G^(T,T)` to its block of the coordinates
+outside `T`. -/
+@[simp]
+theorem coe_columnRowFixingSubgroupEquiv_apply (g : columnRowFixingSubgroup R T T) :
+    (columnRowFixingSubgroupEquiv R T g : Matrix (Tᶜ : Set ι) (Tᶜ : Set ι) R) =
+      ((g : GL ι R) : Matrix ι ι R).submatrix Subtype.val Subtype.val := by
+  rw [columnRowFixingSubgroupEquiv, MulEquiv.symm_trans_apply,
+    coe_columnRowFixingSubgroupSquareEquiv_symm, MulEquiv.subgroupCongr_symm_apply]
+  rfl
+
+variable (R T) in
+/-- The block diagonal matrices `diag(1, g)` are exactly the square group `G^(T,T)`. -/
+theorem range_blockComplGL : (blockComplGL R T).range = columnRowFixingSubgroup R T T := by
+  ext g
+  refine ⟨?_, fun hg ↦ ⟨columnRowFixingSubgroupEquiv R T ⟨g, hg⟩, ?_⟩⟩
+  · rintro ⟨g', rfl⟩
+    rw [← GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm]
+    exact Subtype.property _
+  · rw [← GeneralLinearGroup.coe_columnRowFixingSubgroupEquiv_symm, MulEquiv.symm_apply_apply]
+
+end SquareCompl
+
+section Stabilize
+
+variable (R : Type*) [Ring R]
+
+/-- The stabilization `g ↦ diag(g, 1)` from `GL_m` to `GL_k` pulls `G_k^(P,Q)` back to the group
+`G_m` of the same indices: a matrix `g` fixes the columns and rows of `diag(g, 1)` indexed by `P`
+and `Q` exactly when it fixes those of its own indexed by the indices in `P` and `Q` below `m`,
+the remaining columns and rows of `diag(g, 1)` being those of the identity anyway. -/
+theorem comap_stabilizeGL_columnRowFixingSubgroup {m k : ℕ} (h : m ≤ k) (P Q : Set (Fin k)) :
+    (columnRowFixingSubgroup R P Q).comap (stabilizeGL R h) =
+      columnRowFixingSubgroup R (Fin.castLE h ⁻¹' P) (Fin.castLE h ⁻¹' Q) := by
+  ext g
+  simp only [Subgroup.mem_comap, mem_columnRowFixingSubgroup_iff, coe_stabilizeGL_apply,
+    Set.mem_preimage]
+  constructor
+  · rintro ⟨hP, hQ⟩
+    refine ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩
+    · simpa [Matrix.one_apply, Fin.ext_iff] using hP _ hj (Fin.castLE h i)
+    · simpa [Matrix.one_apply, Fin.ext_iff] using hQ _ hi (Fin.castLE h j)
+  · rintro ⟨hP, hQ⟩
+    refine ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩ <;> split_ifs with hij
+    · simpa [Matrix.one_apply, Fin.ext_iff] using hP ⟨j, hij.2⟩ hj ⟨i, hij.1⟩
+    · rfl
+    · simpa [Matrix.one_apply, Fin.ext_iff] using hQ ⟨i, hij.1⟩ hi ⟨j, hij.2⟩
+    · rfl
+
+/-- The **upper inclusion** `G_m^(P,Q) →* G_k^(P,Q)`, the restriction of the stabilization
+`g ↦ diag(g, 1)`, where the indices of `G_m` are those of `G_k` below `m`. -/
+noncomputable def stabilizeVanDerKallen {m k : ℕ} (h : m ≤ k) (P Q : Set (Fin k)) :
+    columnRowFixingSubgroup R (Fin.castLE h ⁻¹' P) (Fin.castLE h ⁻¹' Q) →*
+      columnRowFixingSubgroup R P Q :=
+  ((stabilizeGL R h).subgroupComap _).comp
+    (MulEquiv.subgroupCongr (comap_stabilizeGL_columnRowFixingSubgroup R h P Q).symm).toMonoidHom
+
+variable {R}
+
+/-- The upper inclusion is the stabilization `g ↦ diag(g, 1)` on underlying matrices. -/
+@[simp]
+theorem coe_stabilizeVanDerKallen_apply {m k : ℕ} (h : m ≤ k) (P Q : Set (Fin k))
+    (g : columnRowFixingSubgroup R (Fin.castLE h ⁻¹' P) (Fin.castLE h ⁻¹' Q)) :
+    (stabilizeVanDerKallen R h P Q g : GL (Fin k) R) = stabilizeGL R h g :=
+  (rfl)
+
+/-- The upper inclusion is injective. -/
+theorem stabilizeVanDerKallen_injective {m k : ℕ} (h : m ≤ k) (P Q : Set (Fin k)) :
+    Function.Injective (stabilizeVanDerKallen R h P Q) :=
+  (MonoidHom.subgroupComap_injective _ _ (stabilizeGL_injective h)).comp (MulEquiv.injective _)
+
+end Stabilize
+
+section Stabilization
+
+variable {A : Type*} [Ring A] {m n : ℕ} (h : m ≤ n) {P Q : Set (Fin m)}
+
+/-- Stabilization preserves and reflects the fixed-column and fixed-row conditions, using the
+initial-coordinate embedding of `Fin m` into `Fin n`. -/
+@[simp]
+theorem stabilizeGL_mem_columnRowFixingSubgroup_iff {g : GL (Fin m) A} :
+    stabilizeGL A h g ∈ columnRowFixingSubgroup A (Fin.castLE h '' P) (Fin.castLE h '' Q) ↔
+      g ∈ columnRowFixingSubgroup A P Q := by
+  rw [← Subgroup.mem_comap, comap_stabilizeGL_columnRowFixingSubgroup,
+    (Fin.castLE_injective h).preimage_image, (Fin.castLE_injective h).preimage_image]
+
+/-- The upper inclusion of the van der Kallen subgroups, extending a matrix by the identity on
+new coordinates: `stabilizeVanDerKallen` for the images of `P` and `Q`. -/
+noncomputable def columnRowFixingStabilization : columnRowFixingSubgroup A P Q →*
+    columnRowFixingSubgroup A (Fin.castLE h '' P) (Fin.castLE h '' Q) :=
+  (stabilizeVanDerKallen A h _ _).comp (MulEquiv.subgroupCongr (by
+    simp only [(Fin.castLE_injective h).preimage_image])).toMonoidHom
+
+/-- The restricted stabilization acts by the ambient block-diagonal inclusion. -/
+@[simp]
+theorem coe_columnRowFixingStabilization (g : columnRowFixingSubgroup A P Q) :
+    (columnRowFixingStabilization h g : GL (Fin n) A) = stabilizeGL A h g :=
+  (rfl)
+
+/-- The upper inclusion is injective. -/
+theorem columnRowFixingStabilization_injective :
+    Function.Injective (columnRowFixingStabilization h (A := A) (P := P) (Q := Q)) :=
+  (stabilizeVanDerKallen_injective h _ _).comp (MulEquiv.injective _)
+
+end Stabilization
+
+section Stabilizer
+
+variable {A : Type*} [CommRing A] {P Q : Set ι} {κ : Type*} (e : κ → ι)
+
+/-- The stabilizer of standard columns with indices in the image of `e` inside `G^(P,Q)` fixes
+precisely the additional columns indexed by `Set.range e`. -/
+theorem stabilizer_standardColumns :
+    MulAction.stabilizer (columnRowFixingSubgroup A P Q) ((1 : Matrix ι ι A).submatrix id e) =
+      (columnRowFixingSubgroup A (P ∪ Set.range e) Q).comap
+        (columnRowFixingSubgroup A P Q).subtype := by
+  ext g
+  rw [MulAction.mem_stabilizer_iff, Subgroup.smul_def, GeneralLinearGroup.smul_def,
+    Subgroup.mem_comap, Subgroup.subtype_apply, mem_columnRowFixingSubgroup_iff]
+  obtain ⟨hc, hr⟩ := mem_columnRowFixingSubgroup_iff.mp g.property
+  simp only [← @Equiv.coe_refl ι, mul_submatrix_one, Equiv.refl_symm]
+  simp only [Equiv.coe_refl, Function.id_comp, ← Matrix.ext_iff, submatrix_apply, id_eq]
+  exact ⟨fun hg ↦ ⟨fun j hj i ↦ hj.elim (fun hj ↦ hc j hj i)
+    (fun ⟨k, hk⟩ ↦ hk ▸ hg i k), hr⟩, fun hg i k ↦ hg.1 (e k) (Or.inr ⟨k, rfl⟩) i⟩
+
+/-- On the transposed standard rows, use the contragredient action `g ↦ (g⁻¹)ᵀ`.
+Their stabilizer inside `G^(P,Q)` fixes the additional standard rows indexed by `Set.range e`. -/
+theorem stabilizer_standardRows :
+    (MulAction.stabilizer (GL ι A) ((1 : Matrix ι ι A).submatrix id e)).comap
+        (GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
+          (columnRowFixingSubgroup A P Q).subtype) =
+      (columnRowFixingSubgroup A P (Q ∪ Set.range e)).comap
+        (columnRowFixingSubgroup A P Q).subtype := by
+  ext g
+  rw [Subgroup.mem_comap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulAction.mem_stabilizer_iff, Subgroup.mem_comap, Subgroup.subtype_apply,
+    mem_columnRowFixingSubgroup_iff]
+  let E := (1 : Matrix ι ι A).submatrix id e
+  have hinv : GeneralLinearGroup.inverseTranspose (g : GL ι A) • E = E ↔
+      GeneralLinearGroup.inverseTranspose ((g : GL ι A)⁻¹) • E = E := by
+    rw [map_inv, inv_smul_eq_iff, eq_comm (a := E)]
+  rw [hinv, GeneralLinearGroup.smul_def, GeneralLinearGroup.coe_inverseTranspose, inv_inv]
+  simp only [E, ← @Equiv.coe_refl ι, mul_submatrix_one, Equiv.refl_symm]
+  simp only [Equiv.coe_refl, Function.id_comp, ← Matrix.ext_iff, submatrix_apply, id_eq,
+    Matrix.transpose_apply]
+  obtain ⟨hc, hr⟩ := mem_columnRowFixingSubgroup_iff.mp g.property
+  constructor
+  · intro hg
+    refine ⟨hc, fun i hi j ↦ hi.elim (fun h ↦ hr i h j) ?_⟩
+    rintro ⟨k, rfl⟩
+    simpa [Matrix.one_apply, eq_comm] using hg j k
+  · intro hg j k
+    simpa [Matrix.one_apply, eq_comm] using hg.2 (e k) (Or.inr (Set.mem_range_self k)) j
+
+end Stabilizer
+
+section CommRing
+
+variable (R : Type*) [CommRing R]
+
+/-- The stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, the `ι × k` matrix whose
+`a`-th column is the standard basis column `e_(f a)`, is the group `G^(range f, ∅)` fixing these
+columns. This is `stabilizer_standardColumns` for `P = Q = ∅`. -/
+theorem stabilizer_submatrix_one {k : Type*} (f : k → ι) :
+    MulAction.stabilizer (GL ι R) ((1 : Matrix ι ι R).submatrix id f) =
+      columnRowFixingSubgroup R (Set.range f) ∅ := by
+  ext g
+  simpa [Subgroup.smul_def, Subgroup.mem_subgroupOf] using
+    SetLike.ext_iff.1 (stabilizer_standardColumns (P := ∅) (Q := ∅) f) ⟨g, by simp⟩
+
+/-- Adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the stabiliser in `GL ι R` of
+the standard frame `(e_(f a))_a`: `G^(P ∪ range f, Q) = G^(P,Q) ∩ Stab(e_(f a))_a`. -/
+theorem columnRowFixingSubgroup_union_range {k : Type*} (P Q : Set ι) (f : k → ι) :
+    columnRowFixingSubgroup R (P ∪ Set.range f) Q =
+      columnRowFixingSubgroup R P Q ⊓
+        MulAction.stabilizer (GL ι R) ((1 : Matrix ι ι R).submatrix id f) := by
+  rw [stabilizer_submatrix_one, ← columnRowFixingSubgroup_union, Set.union_empty]
+
+end CommRing
+
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R]
+
+open GeneralLinearGroup in
+/-- The inverse transpose `g ↦ (g⁻¹)ᵀ` carries `G^(P,Q)` into `G^(Q,P)`: the columns fixed by
+`g` become rows fixed by `(g⁻¹)ᵀ`, and the rows fixed by `g` become columns. -/
+@[simp]
+theorem inverseTranspose_mem_columnRowFixingSubgroup_iff {P Q : Set ι} {g : GL ι R} :
+    inverseTranspose g ∈ columnRowFixingSubgroup R Q P ↔ g ∈ columnRowFixingSubgroup R P Q := by
+  rw [← inv_mem_iff (x := g)]
+  simp only [mem_columnRowFixingSubgroup_iff_mulVec, coe_inverseTranspose, mulVec_transpose,
+    vecMul_transpose]
+  exact and_comm
+
+open GeneralLinearGroup in
+/-- The inverse transpose `g ↦ (g⁻¹)ᵀ` maps `G^(P,Q)` onto `G^(Q,P)`. -/
+@[simp]
+theorem map_inverseTranspose_columnRowFixingSubgroup (P Q : Set ι) :
+    (columnRowFixingSubgroup R P Q).map ((inverseTranspose : GL ι R ≃* GL ι R) : GL ι R →* GL ι R) =
+      columnRowFixingSubgroup R Q P := by
+  ext g
+  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, inverseTranspose_symm,
+    ← inverseTranspose_mem_columnRowFixingSubgroup_iff, inverseTranspose_inverseTranspose]
+
+end CommSemiring
+
+end TauCeti

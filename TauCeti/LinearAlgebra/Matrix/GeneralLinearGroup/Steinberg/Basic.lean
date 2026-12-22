@@ -66,20 +66,33 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 
 * `TauCeti.mem_steinbergIndexedRels_iff`: membership characterization of `steinbergIndexedRels`.
 * `TauCeti.IndexedSteinbergGroup.x_add`, `TauCeti.IndexedSteinbergGroup.x_zero`,
-  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.commute_x`,
+  `TauCeti.IndexedSteinbergGroup.x_inv`, `TauCeti.IndexedSteinbergGroup.x_pow`,
+  `TauCeti.IndexedSteinbergGroup.x_zpow`, `TauCeti.IndexedSteinbergGroup.commute_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x`,
   `TauCeti.IndexedSteinbergGroup.commutatorElement_x_reverse`: the Steinberg relations and their
   consequences.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
+* `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
+  product of signed unit roots `x_{ij}(±1)`.
+* `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
+  when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
   `TauCeti.IndexedSteinbergGroup.instIsPerfectOfInfinite`: perfectness in rank at least two
   (`|ι| ≥ 3` or `Infinite ι`).
 * `TauCeti.IndexedSteinbergGroup.range_toGL`: the image of `St_ι(R)` in `GL ι R` is
-  `TauCeti.elementarySubgroup ι R`.
+  `TauCeti.elementarySubgroup ι R`; over a commutative ring its elements have determinant one
+  (`TauCeti.IndexedSteinbergGroup.det_toGL`).
+* `TauCeti.IndexedSteinbergGroup.toGL_comp_mapIndex`, `TauCeti.IndexedSteinbergGroup.toGL_mapIndex`:
+  along an embedding of finite index types, `toGL` intertwines `mapIndex` with extension by the
+  identity, `Function.Embedding.extendGL`.
 * `TauCeti.SteinbergGroup.directLimitEquiv`: `St(R)` is isomorphic to the direct limit of
   `Stₙ(R)` over `n : ℕ`.
+* `TauCeti.SteinbergGroup.exists_ofFin_of_mem_iSup_map`: for subgroups of the `Stₙ(R)` that the
+  stabilization maps carry into each other, an element of the union of their images in `St(R)`
+  comes from one of them, in arbitrarily large rank.
 * `TauCeti.SteinbergGroup.range_toStableGL`: the image of `toStableGL R` in `GL_∞(R)` is
   `TauCeti.StableGeneralLinearGroup.elementarySubgroup R`.
+* `TauCeti.SteinbergGroup.exists_toStableGL_eq_of`: an elementary matrix lifts to `St(R)`.
 
 ## References
 
@@ -157,6 +170,13 @@ theorem of_eq_x (p : {p : ι × ι // p.1 ≠ p.2}) (a : R) :
     (PresentedGroup.of (p, a) : IndexedSteinbergGroup ι R) = x p.property a :=
   (rfl)
 
+/-- Congruence for the Steinberg generators in their dependent indices and their parameter: if
+`i = i'`, `j = j'` and `a = a'`, then `x_{ij}(a) = x_{i'j'}(a')`. -/
+theorem x_congr {i j i' j' : ι} {hij : i ≠ j} {hij' : i' ≠ j'} (hi : i = i') (hj : j = j')
+    {a a' : R} (ha : a = a') : x hij a = x hij' a' := by
+  subst hi hj ha
+  rfl
+
 /-! ### Defining relations and algebraic consequences -/
 
 private theorem mk_freeGroup_of (p : {p : ι × ι // p.1 ≠ p.2}) (a : R) :
@@ -198,6 +218,16 @@ def xHom {i j : ι} (hij : i ≠ j) : Multiplicative R →* IndexedSteinbergGrou
 theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
     xHom hij a = x hij a.toAdd :=
   (rfl)
+
+/-- Powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_pow {i j : ι} (hij : i ≠ j) (a : R) (m : ℕ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_pow (xHom hij) (Multiplicative.ofAdd a) m).symm
+
+/-- Integer powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
+@[simp]
+theorem x_zpow {i j : ι} (hij : i ≠ j) (a : R) (m : ℤ) : x hij a ^ m = x hij (m • a) := by
+  simpa using (map_zpow (xHom hij) (Multiplicative.ofAdd a) m).symm
 
 /-- Steinberg generators at non-chaining index pairs (`j ≠ k` and `l ≠ i`) commute. -/
 theorem commute_x {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l) (hjk : j ≠ k) (hli : l ≠ i)
@@ -270,12 +300,41 @@ theorem hom_ext {G : Type*} [MulOneClass G] {φ ψ : IndexedSteinbergGroup ι R 
   | x hij a => exact h hij a
   | mul a b ha hb => rw [map_mul, map_mul, ha, hb]
 
+/-- **Every element of `St_ι(ℤ)` is a product of signed unit roots** `x_{ij}(ε)`, `ε = ±1`. -/
+theorem exists_list_prod_map_x_eq (z : IndexedSteinbergGroup ι ℤ) :
+    ∃ l : List ({p : ι × ι // p.1 ≠ p.2} × ℤˣ),
+      (l.map fun q ↦ x q.1.property (q.2 : ℤ)).prod = z := by
+  induction z using IndexedSteinbergGroup.induction_on with
+  | one => exact ⟨[], rfl⟩
+  | @x i j hij a =>
+    -- `x_{ij}(±m)` is the `m`-th power of `x_{ij}(±1)`.
+    obtain ⟨m, ε, rfl⟩ : ∃ (m : ℕ) (ε : ℤˣ), a = m • (ε : ℤ) := by
+      obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg a
+      · exact ⟨m, 1, by simp⟩
+      · exact ⟨m, -1, by simp⟩
+    exact ⟨List.replicate m (⟨(i, j), hij⟩, ε), by simp⟩
+  | mul a b ha hb =>
+    obtain ⟨l₁, rfl⟩ := ha
+    obtain ⟨l₂, rfl⟩ := hb
+    exact ⟨l₁ ++ l₂, by rw [List.map_append, List.prod_append]⟩
+
 /-- A subgroup of `IndexedSteinbergGroup ι R` is the whole group if and only if it contains every
 Steinberg generator `x hij a`. -/
 theorem subgroup_eq_top_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
     H = ⊤ ↔ ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), x hij a ∈ H :=
   ⟨fun h _ _ _ _ ↦ h ▸ Subgroup.mem_top _,
     fun h ↦ top_unique fun z _ ↦ PresentedGroup.generated_by _ H (fun ⟨_, a⟩ ↦ h _ a) z⟩
+
+/-- An element of `IndexedSteinbergGroup ι R` is central if and only if it commutes with every
+Steinberg generator `x hij a`. -/
+theorem mem_center_iff_forall_commute_x {g : IndexedSteinbergGroup ι R} :
+    g ∈ Subgroup.center (IndexedSteinbergGroup ι R) ↔
+      ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), Commute g (x hij a) := by
+  refine ⟨fun hg _ _ _ _ ↦ (Subgroup.mem_center_iff.1 hg _).symm, fun h ↦ ?_⟩
+  have htop : Subgroup.centralizer {g} = ⊤ := subgroup_eq_top_iff.2 fun _ _ hij a ↦
+    Subgroup.mem_centralizer_singleton_iff.2 (h hij a).eq.symm
+  exact Subgroup.mem_center_iff.2 fun z ↦
+    Subgroup.mem_centralizer_singleton_iff.1 (htop ▸ Subgroup.mem_top z)
 
 /-- The range of a homomorphism out of `IndexedSteinbergGroup ι R` lies in a subgroup `H` if and
 only if the image of every Steinberg generator `x hij a` lies in `H`. -/
@@ -353,6 +412,14 @@ theorem map_map (g : S →+* T) (f : R →+* S) (z : IndexedSteinbergGroup ι R)
     map g (map f z) = map (g.comp f) z :=
   DFunLike.congr_fun (map_comp g f).symm z
 
+/-- A surjective ring homomorphism induces a surjective homomorphism of Steinberg groups. -/
+theorem map_surjective {f : R →+* S} (hf : Function.Surjective f) :
+    Function.Surjective (map (ι := ι) f) := by
+  rw [← MonoidHom.range_eq_top, subgroup_eq_top_iff]
+  intro i j hij b
+  obtain ⟨a, rfl⟩ := hf b
+  exact ⟨x hij a, map_x f hij a⟩
+
 /-- A ring isomorphism induces an isomorphism of Steinberg groups. -/
 def mapEquiv (e : R ≃+* S) : IndexedSteinbergGroup ι R ≃* IndexedSteinbergGroup ι S :=
   MonoidHom.toMulEquiv (map e.toRingHom) (map e.symm.toRingHom)
@@ -417,6 +484,11 @@ def congrIndex (e : ι ≃ κ) : IndexedSteinbergGroup ι R ≃* IndexedSteinber
 theorem congrIndex_x (e : ι ≃ κ) {i j : ι} (hij : i ≠ j) (a : R) :
     congrIndex e (x hij a) = x (e.injective.ne hij) a :=
   mapIndex_x e.toEmbedding hij a
+
+/-- Reindexing along an equivalence `e` is reindexing along the embedding `e.toEmbedding`. -/
+theorem congrIndex_toMonoidHom (e : ι ≃ κ) :
+    (congrIndex (R := R) e).toMonoidHom = mapIndex e.toEmbedding :=
+  MonoidHom.ext fun _ ↦ rfl
 
 @[simp]
 theorem congrIndex_symm (e : ι ≃ κ) :
@@ -606,11 +678,24 @@ theorem range_toGL :
       exact transvectionUnit_mem_elementarySubgroup hij a)
     (elementarySubgroup_le_iff.2 fun i j hij a ↦ ⟨x hij a, toGL_x hij a⟩)
 
+/-- Over a commutative ring, every element of the Steinberg group maps to a matrix of determinant
+one, since its image is elementary. -/
+@[simp]
+theorem det_toGL {R : Type*} [CommRing R] (z : IndexedSteinbergGroup ι R) :
+    Matrix.GeneralLinearGroup.det (toGL z) = 1 :=
+  elementarySubgroup_le_ker_det (range_toGL (ι := ι) (R := R) ▸ ⟨z, rfl⟩)
+
 /-- The canonical surjective homomorphism `St_ι(R) →* E_ι(R)` onto the elementary subgroup. -/
 def toElementarySubgroup :
     IndexedSteinbergGroup ι R →* TauCeti.elementarySubgroup ι R :=
   toGL.codRestrict (TauCeti.elementarySubgroup ι R) fun z ↦
     range_toGL (ι := ι) (R := R) ▸ ⟨z, rfl⟩
+
+/-- The elementary subgroup inclusion composes with `toElementarySubgroup` to give `toGL`. -/
+theorem subtype_comp_toElementarySubgroup :
+    (TauCeti.elementarySubgroup ι R).subtype.comp
+        (toElementarySubgroup (ι := ι) (R := R)) = toGL :=
+  (rfl)
 
 @[simp]
 theorem coe_toElementarySubgroup (z : IndexedSteinbergGroup ι R) :
@@ -631,15 +716,45 @@ theorem ker_toElementarySubgroup :
   ext z
   simp [MonoidHom.mem_ker, Subtype.ext_iff]
 
+/-- The projection `St_ι(R) →* GL ι R` intertwines `IndexedSteinbergGroup.map` with entrywise
+scalar change. -/
+theorem toGL_comp_map (f : R →+* S) :
+    (toGL (ι := ι) (R := S)).comp (map f) =
+      (Units.map (f.mapMatrix (m := ι)).toMonoidHom).comp toGL := by
+  ext i j hij a
+  simp [RingHom.unitsMap_mapMatrix_transvectionUnit]
+
+/-- The projection `St_ι(R) →* GL ι R` is natural in ring homomorphisms. -/
+@[simp]
+theorem toGL_map (f : R →+* S) (z : IndexedSteinbergGroup ι R) :
+    toGL (map f z) = Units.map (f.mapMatrix (m := ι)).toMonoidHom (toGL z) :=
+  DFunLike.congr_fun (toGL_comp_map f) z
+
+/-- The projection `St_ι(R) →* E_ι(R)` intertwines `IndexedSteinbergGroup.map` with
+`RingHom.elementarySubgroupMap`. -/
+theorem toElementarySubgroup_comp_map (f : R →+* S) :
+    (toElementarySubgroup (ι := ι) (R := S)).comp (map f) =
+      f.elementarySubgroupMap.comp toElementarySubgroup :=
+  MonoidHom.ext fun z ↦ Subtype.ext (by simp)
+
+/-- The projection `St_ι(R) →* E_ι(R)` is natural in ring homomorphisms. -/
+@[simp]
+theorem toElementarySubgroup_map (f : R →+* S) (z : IndexedSteinbergGroup ι R) :
+    toElementarySubgroup (map f z) = f.elementarySubgroupMap (toElementarySubgroup z) :=
+  DFunLike.congr_fun (toElementarySubgroup_comp_map f) z
+
+/-- Reindexing the Steinberg group along `e : ι ≃ κ` intertwines `toGL` with `e.reindexGL R`. -/
+theorem toGL_comp_congrIndex [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) :
+    (toGL (ι := κ) (R := R)).comp (congrIndex e).toMonoidHom =
+      (e.reindexGL R).toMonoidHom.comp toGL := by
+  ext i j hij a
+  simp [Equiv.reindexGL_transvectionUnit]
+
 /-- Reindexing the Steinberg group along `e : ι ≃ κ` corresponds under `toGL` to `e.reindexGL R`. -/
 theorem toGL_congrIndex [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
     (z : IndexedSteinbergGroup ι R) :
-    toGL (congrIndex e z) = e.reindexGL R (toGL z) := by
-  have hhom : (toGL (ι := κ) (R := R)).comp (congrIndex e).toMonoidHom =
-      (e.reindexGL R).toMonoidHom.comp toGL := by
-    ext i j hij a
-    simp [Equiv.reindexGL_transvectionUnit]
-  exact DFunLike.congr_fun hhom z
+    toGL (congrIndex e z) = e.reindexGL R (toGL z) :=
+  DFunLike.congr_fun (toGL_comp_congrIndex e) z
 
 /-- Under `toGL`, `transposeOp` acts by inverse transpose into the opposite ring:
 `M ↦ (M⁻¹)ᵀ.map MulOpposite.op`. -/
@@ -667,15 +782,30 @@ theorem coe_toGL_transposeOp (z : IndexedSteinbergGroup ι R) :
 
 end FiniteIndex
 
+/-- Along an embedding `e : ι ↪ κ` of finite index types, `toGL` intertwines `mapIndex e` with
+extension by the identity along `e`. -/
+theorem toGL_comp_mapIndex [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (e : ι ↪ κ) :
+    (toGL (ι := κ) (R := R)).comp (mapIndex e) = (e.extendGL R).comp toGL :=
+  hom_ext fun i j hij a ↦ by simp
+
+/-- Along an embedding `e : ι ↪ κ` of finite index types, `toGL` sends the image of `z` under
+`mapIndex e` to the extension of `toGL z` by the identity. -/
+theorem toGL_mapIndex [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (e : ι ↪ κ)
+    (z : IndexedSteinbergGroup ι R) : toGL (mapIndex e z) = e.extendGL R (toGL z) :=
+  DFunLike.congr_fun (toGL_comp_mapIndex e) z
+
+/-- Along the standard inclusion `Fin m ↪ Fin n` (`m ≤ n`), `toGL` intertwines `mapIndex` with
+matrix stabilization `TauCeti.stabilizeGL`. -/
+theorem toGL_comp_mapIndex_castLE {m n : ℕ} (h : m ≤ n) :
+    (toGL (ι := Fin n) (R := R)).comp (mapIndex (Fin.castLEEmb h)) =
+      (stabilizeGL R h).comp toGL := by
+  rw [toGL_comp_mapIndex, Function.Embedding.extendGL_castLEEmb]
+
 /-- Along the standard inclusion `Fin m ↪ Fin n` (`m ≤ n`), `toGL` commutes with matrix
 stabilization `TauCeti.stabilizeGL`. -/
 theorem toGL_mapIndex_castLE {m n : ℕ} (h : m ≤ n) (z : IndexedSteinbergGroup (Fin m) R) :
-    toGL (mapIndex (Fin.castLEEmb h) z) = stabilizeGL R h (toGL z) := by
-  have hhom : (toGL (ι := Fin n) (R := R)).comp (mapIndex (Fin.castLEEmb h)) =
-      (stabilizeGL R h).comp toGL := by
-    ext i j hij a
-    simp [stabilizeGL_transvectionUnit]
-  exact DFunLike.congr_fun hhom z
+    toGL (mapIndex (Fin.castLEEmb h) z) = stabilizeGL R h (toGL z) :=
+  DFunLike.congr_fun (toGL_comp_mapIndex_castLE h) z
 
 end IndexedSteinbergGroup
 
@@ -724,6 +854,11 @@ theorem ofFin_x {n : ℕ} {i j : Fin n} (hij : i ≠ j) (a : R) :
       IndexedSteinbergGroup.x (Fin.val_ne_of_ne hij) a :=
   IndexedSteinbergGroup.mapIndex_x Fin.valEmbedding hij a
 
+/-- `TauCeti.SteinbergGroup.ofFin` is reindexing along `Fin.valEmbedding`. -/
+theorem ofFin_eq_mapIndex (n : ℕ) :
+    ofFin R n = IndexedSteinbergGroup.mapIndex Fin.valEmbedding :=
+  (rfl)
+
 @[simp]
 theorem ofFin_stabilize {m n : ℕ} (h : m ≤ n) (u : IndexedSteinbergGroup (Fin m) R) :
     ofFin R n (stabilize h u) = ofFin R m u := by
@@ -734,25 +869,35 @@ theorem ofFin_comp_stabilize {m n : ℕ} (h : m ≤ n) :
     (ofFin R n).comp (stabilize h) = ofFin R m :=
   MonoidHom.ext (ofFin_stabilize h)
 
-/-- The images of `Stₙ(R)` in `St(R)` increase monotonically with `n`. -/
-private theorem monotone_range_ofFin : Monotone fun n ↦ (ofFin R n).range := by
-  intro m n h
-  dsimp only
-  rw [← ofFin_comp_stabilize h, MonoidHom.range_comp]
-  exact Subgroup.map_le_range _ _
+/-- **Lifting to finite rank.** Let `F n` be subgroups of the `Stₙ(R)` that the stabilization maps
+carry into each other. Every element of the union of their images in `St(R)` is the image of an
+element of `F n`, for some `n` above any given bound `N`. -/
+theorem exists_ofFin_of_mem_iSup_map {F : ∀ n, Subgroup (IndexedSteinbergGroup (Fin n) R)}
+    (hF : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (F m).map (stabilize h) ≤ F n) (N : ℕ)
+    {x : SteinbergGroup R} (hx : x ∈ ⨆ n, (F n).map (ofFin R n)) :
+    ∃ n, N ≤ n ∧ ∃ g ∈ F n, ofFin R n g = x := by
+  -- The images increase with `n`, so `x` lies in one of them, and stabilizing raises `n`.
+  have hmono : Monotone fun n ↦ (F n).map (ofFin R n) := fun m n hmn ↦ by
+    dsimp only
+    rw [← ofFin_comp_stabilize hmn, ← Subgroup.map_map]
+    exact Subgroup.map_mono (hF hmn)
+  obtain ⟨n, g, hg, rfl⟩ := (Subgroup.mem_iSup_of_directed hmono.directed_le).1 hx
+  exact ⟨n + N, by omega, stabilize (by omega) g, hF _ ⟨g, hg, rfl⟩, ofFin_stabilize _ g⟩
 
 /-- Every element of the stable Steinberg group `St(R)` lies in the image of `Stₙ(R)` for some
 finite `n`. -/
 theorem exists_ofFin (z : SteinbergGroup R) : ∃ n u, ofFin R n u = z := by
-  have htop : (⨆ n, (ofFin R n).range) = ⊤ := by
+  have htop : (⨆ n, (⊤ : Subgroup (IndexedSteinbergGroup (Fin n) R)).map (ofFin R n)) = ⊤ := by
+    simp only [← MonoidHom.range_eq_map]
     rw [IndexedSteinbergGroup.subgroup_eq_top_iff]
     intro i j hij a
     refine Subgroup.mem_iSup_of_mem (max i j + 1) ?_
     refine ⟨IndexedSteinbergGroup.x (i := ⟨i, by omega⟩) (j := ⟨j, by omega⟩)
       (fun h ↦ hij (congrArg Fin.val h)) a, ?_⟩
     exact ofFin_x _ a
-  have hz : z ∈ ⨆ n, (ofFin R n).range := htop ▸ Subgroup.mem_top z
-  rwa [Subgroup.mem_iSup_of_directed monotone_range_ofFin.directed_le] at hz
+  obtain ⟨n, -, u, -, hu⟩ :=
+    exists_ofFin_of_mem_iSup_map (fun _ _ _ ↦ le_top) 0 (htop ▸ Subgroup.mem_top z)
+  exact ⟨n, u, hu⟩
 
 /-- Homomorphisms out of `St(R)` agree when their restrictions along `ofFin R n` agree for all
 `n`. -/
@@ -881,18 +1026,22 @@ theorem toStableGL_of (p : {p : ℕ × ℕ // p.1 ≠ p.2}) (a : R) :
     toStableGL R (PresentedGroup.of (p, a)) = stableTransvection p a := by
   rw [IndexedSteinbergGroup.of_eq_x, toStableGL_x]
 
+/-- On the image of `Stₙ(R)`, `toStableGL R` intertwines `ofFin R n` with
+`StableGeneralLinearGroup.of R n` composed with `IndexedSteinbergGroup.toGL`. -/
+theorem toStableGL_comp_ofFin (n : ℕ) :
+    (toStableGL R).comp (ofFin R n) =
+      (StableGeneralLinearGroup.of R n).comp IndexedSteinbergGroup.toGL := by
+  ext i j hij a
+  simp only [MonoidHom.comp_apply, ofFin_x, toStableGL_x, IndexedSteinbergGroup.toGL_x]
+  exact stableTransvection_eq_of ⟨(i.val, j.val), Fin.val_ne_of_ne hij⟩ a i.isLt j.isLt
+
 /-- On the image of `Stₙ(R)`, `toStableGL R` agrees with `IndexedSteinbergGroup.toGL` followed by
 `StableGeneralLinearGroup.of R n`. -/
 @[simp]
 theorem toStableGL_ofFin (n : ℕ) (u : IndexedSteinbergGroup (Fin n) R) :
     toStableGL R (ofFin R n u) =
-      StableGeneralLinearGroup.of R n (IndexedSteinbergGroup.toGL u) := by
-  have hhom : (toStableGL R).comp (ofFin R n) =
-      (StableGeneralLinearGroup.of R n).comp IndexedSteinbergGroup.toGL := by
-    ext i j hij a
-    simp only [MonoidHom.comp_apply, ofFin_x, toStableGL_x, IndexedSteinbergGroup.toGL_x]
-    exact stableTransvection_eq_of ⟨(i.val, j.val), Fin.val_ne_of_ne hij⟩ a i.isLt j.isLt
-  exact DFunLike.congr_fun hhom u
+      StableGeneralLinearGroup.of R n (IndexedSteinbergGroup.toGL u) :=
+  DFunLike.congr_fun (toStableGL_comp_ofFin n) u
 
 /-- The image of `toStableGL R` in `GL_∞(R)` is the stable elementary subgroup `E_∞(R)`. -/
 theorem range_toStableGL :
@@ -906,12 +1055,42 @@ theorem range_toStableGL :
     obtain ⟨z, rfl⟩ := hu
     exact ⟨ofFin R n z, toStableGL_ofFin n z⟩
 
+/-- An elementary matrix, placed in `GL_∞(R)`, lifts to the Steinberg group `St(R)`. -/
+theorem exists_toStableGL_eq_of {n : ℕ} {g : GL (Fin n) R}
+    (hg : g ∈ elementarySubgroup (Fin n) R) :
+    ∃ a, toStableGL R a = StableGeneralLinearGroup.of R n g :=
+  MonoidHom.mem_range.1
+    (range_toStableGL.ge (StableGeneralLinearGroup.of_mem_elementarySubgroup hg))
+
+/-- The projection `St(R) →* GL_∞(R)` intertwines `IndexedSteinbergGroup.map` with
+`StableGeneralLinearGroup.map`. -/
+theorem toStableGL_comp_map (f : R →+* S) :
+    (toStableGL S).comp (IndexedSteinbergGroup.map f) =
+      (StableGeneralLinearGroup.map f).comp (toStableGL R) := by
+  ext i j hij a
+  simp
+
+/-- The projection `St(R) →* GL_∞(R)` is natural in ring homomorphisms. -/
+@[simp]
+theorem toStableGL_map (f : R →+* S) (z : SteinbergGroup R) :
+    toStableGL S (IndexedSteinbergGroup.map f z) =
+      StableGeneralLinearGroup.map f (toStableGL R z) :=
+  DFunLike.congr_fun (toStableGL_comp_map f) z
+
 variable (R) in
 /-- The canonical projection `St(R) →* E_∞(R)` onto the stable elementary subgroup. -/
 def toElementarySubgroup :
     SteinbergGroup R →* StableGeneralLinearGroup.elementarySubgroup R :=
   (toStableGL R).codRestrict (StableGeneralLinearGroup.elementarySubgroup R) fun z ↦
     range_toStableGL (R := R) ▸ ⟨z, rfl⟩
+
+variable (R) in
+/-- The stable elementary subgroup inclusion composes with `toElementarySubgroup R` to give
+`toStableGL R`. -/
+theorem subtype_comp_toElementarySubgroup :
+    (StableGeneralLinearGroup.elementarySubgroup R).subtype.comp (toElementarySubgroup R) =
+      toStableGL R :=
+  (rfl)
 
 @[simp]
 theorem coe_toElementarySubgroup (z : SteinbergGroup R) :
@@ -931,6 +1110,20 @@ theorem ker_toElementarySubgroup :
     (toElementarySubgroup R).ker = (toStableGL R).ker := by
   ext z
   simp [MonoidHom.mem_ker, Subtype.ext_iff]
+
+/-- The projection `St(R) →* E_∞(R)` intertwines `IndexedSteinbergGroup.map` with
+`StableGeneralLinearGroup.elementarySubgroupMap`. -/
+theorem toElementarySubgroup_comp_map (f : R →+* S) :
+    (toElementarySubgroup S).comp (IndexedSteinbergGroup.map f) =
+      (StableGeneralLinearGroup.elementarySubgroupMap f).comp (toElementarySubgroup R) :=
+  MonoidHom.ext fun z ↦ Subtype.ext (by simp)
+
+/-- The projection `St(R) →* E_∞(R)` is natural in ring homomorphisms. -/
+@[simp]
+theorem toElementarySubgroup_map (f : R →+* S) (z : SteinbergGroup R) :
+    toElementarySubgroup S (IndexedSteinbergGroup.map f z) =
+      StableGeneralLinearGroup.elementarySubgroupMap f (toElementarySubgroup R z) :=
+  DFunLike.congr_fun (toElementarySubgroup_comp_map f) z
 
 end ToStableGL
 

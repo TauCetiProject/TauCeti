@@ -6,8 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
 # Borel measurability and proper pushforwards
@@ -18,6 +23,11 @@ when `f ∘ g` is. Unlike `MeasurableEmbedding.measurable_comp_iff`, this needs 
 of the range of `f`: a topological embedding with non-measurable range still detects
 measurability of maps into its domain.
 
+The units of a topological group with zero with continuous inversion embed into it, so the
+measurable structure that Mathlib puts on them, pulled back along `Units.val`, is their Borel
+structure. For any measurable structure with measurable singletons on a group with zero,
+`Units.val` is a measurable embedding, since its range is the complement of `0`.
+
 Pushforward along a proper map preserves finiteness on compact sets. In particular,
 proper embeddings and translations can transport locally finite measures.
 
@@ -26,20 +36,43 @@ is a countable union of images under open embeddings of chart domains. If it is 
 out of its codomain is therefore measurable exactly when its composite with it is, and it has
 a measurable section, given over the target of each of countably many charts by the inverse chart.
 
+In a monoid with zero whose units form an open subspace with continuous inversion (`IsOpenUnits`),
+`Ring.inverse` is Borel measurable, being continuous on the open set of units and zero outside.
+
+σ-compact sets in Hausdorff spaces are measurable. In particular, the saturation
+`{g • s p | g ∈ G, p ∈ U}` of a map continuous on an open subset of a locally compact
+second-countable space, under a continuous action of a σ-compact space `G`, is measurable.
+
 ## Main results
 
+* `IsSigmaCompact.measurableSet`
 * `ContinuousOn.measurableSet_preimage_inter`
+* `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
+* `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
+* `Units.borelSpace₀`
+* `Units.measurableEmbedding_val₀`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
+* `MulAction.measurableSet_orbit` shows that each orbit of a continuous action of a
+  σ-compact monoid on a Hausdorff space with measurable open sets is measurable.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
+* `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
 -/
 
 public section
 
 open MeasureTheory Topology
+
+/-- Every σ-compact set in a Hausdorff space with measurable open sets is measurable. -/
+theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {s : Set X} (hs : IsSigmaCompact s) :
+    MeasurableSet s := by
+  obtain ⟨K, hK, hk⟩ := hs
+  rw [← hk]
+  exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/
@@ -51,6 +84,35 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+/-- For a map `s` continuous on a measurable set `U` and a measurable map `K`, the points `p` with
+`K p ∈ U` and `s (K p)` in a measurable set `D` form a measurable set. -/
+theorem ContinuousOn.measurableSet_setOf_mem_and_comp_mem {X Y Z : Type*} [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace Z]
+    [MeasurableSpace Z] [BorelSpace Z] {s : Y → Z} {U : Set Y} {D : Set Z} {K : X → Y}
+    (hs : ContinuousOn s U) (hU : MeasurableSet U) (hD : MeasurableSet D) (hK : Measurable K) :
+    MeasurableSet {p | K p ∈ U ∧ s (K p) ∈ D} := by
+  convert hK (hs.measurableSet_preimage_inter hU hD) using 1
+  ext
+  simp [and_comm]
+
+/-- **The saturation of a continuous partial map under a σ-compact group is measurable.** For a
+map `s` continuous on an open subset `U` of a locally compact second-countable space, and a
+continuous action of a σ-compact space `G` on a Hausdorff space, the saturation
+`{g • s p | g ∈ G, p ∈ U}` is σ-compact, hence measurable. -/
+theorem IsOpen.measurableSet_setOf_smul {G M P : Type*} [TopologicalSpace G] [SigmaCompactSpace G]
+    [TopologicalSpace M] [T2Space M] [MeasurableSpace M] [OpensMeasurableSpace M] [SMul G M]
+    [ContinuousSMul G M] [TopologicalSpace P] [LocallyCompactSpace P] [SecondCountableTopology P]
+    {U : Set P} {s : P → M} (hU : IsOpen U) (hs : ContinuousOn s U) :
+    MeasurableSet {x | ∃ g : G, ∃ p ∈ U, g • s p = x} := by
+  -- An open subset of a locally compact second-countable space is σ-compact, and so is its
+  -- product with `G`; the saturation is the image of that product under a continuous map.
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  have hc : Continuous fun w : G × U ↦ w.1 • s w.2 :=
+    continuous_fst.smul (hs.domRestrict.comp continuous_snd)
+  convert (isSigmaCompact_univ.image hc).measurableSet using 1
+  ext x
+  simp [eq_comm]
 
 /-- The Borel σ-algebra of the domain of an inducing map is the pullback of the Borel σ-algebra
 of its codomain. -/
@@ -65,7 +127,26 @@ theorem Topology.IsInducing.measurable_comp_iff {α β γ : Type*} [TopologicalS
     [MeasurableSpace γ] {f : α → β} (hf : IsInducing f) {g : γ → α} :
     Measurable (f ∘ g) ↔ Measurable g := by
   rw [measurable_iff_comap_le, measurable_iff_comap_le, ← MeasurableSpace.comap_comp,
-    BorelSpace.measurable_eq (α := α), BorelSpace.measurable_eq (α := β), hf.comap_borel]
+    BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
+
+/-- The measurable structure on the units of a topological group with zero with continuous
+inversion, pulled back along `Units.val`, is the Borel structure: `Units.val` is a topological
+embedding (`Units.isEmbedding_val₀`). -/
+instance Units.borelSpace₀ {G₀ : Type*} [GroupWithZero G₀] [TopologicalSpace G₀]
+    [ContinuousInv₀ G₀] [MeasurableSpace G₀] [BorelSpace G₀] : BorelSpace G₀ˣ :=
+  ⟨by rw [← Units.isEmbedding_val₀.isInducing.comap_borel, ← BorelSpace.measurable_eq]; rfl⟩
+
+/-- The inclusion `Units.val : G₀ˣ → G₀` of the units of a group with zero is a measurable
+embedding, for the measurable structure on `G₀ˣ` pulled back along it: its range is the
+complement of `0`. -/
+theorem Units.measurableEmbedding_val₀ {G₀ : Type*} [GroupWithZero G₀] [MeasurableSpace G₀]
+    [MeasurableSingletonClass G₀] : MeasurableEmbedding (Units.val : G₀ˣ → G₀) where
+  injective := Units.val_injective
+  measurable := Measurable.of_comap_le le_rfl
+  measurableSet_image' := by
+    rintro _ ⟨t, ht, rfl⟩
+    rw [Set.image_preimage_eq_inter_range, Units.range_val_eq_compl_zero]
+    exact ht.inter (measurableSet_singleton 0).compl
 
 /-- A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets. -/
 theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace α]
@@ -130,7 +211,30 @@ theorem IsLocalHomeomorph.exists_measurable_rightInverse {α β : Type*} [Topolo
       rw [hfe (c (Nat.find (hmem y)))]
       exact (e _).right_inv hy
 
+/-- In a monoid with zero whose units are open with continuous inversion, `Ring.inverse` is
+Borel measurable. -/
+theorem IsOpenUnits.measurable_ringInverse {R : Type*} [MonoidWithZero R]
+    [TopologicalSpace R] [IsOpenUnits R] [MeasurableSpace R] [BorelSpace R] :
+    Measurable (Ring.inverse : R → R) := by
+  classical
+  have hcont : ContinuousOn (Ring.inverse : R → R) {x : R | IsUnit x} :=
+    fun _ ⟨u, hu⟩ => hu ▸ (IsOpenUnits.continuousAt_ringInverse u).continuousWithinAt
+  have hpiece : ({x : R | IsUnit x}).piecewise (Ring.inverse : R → R) (fun _ ↦ 0) = Ring.inverse :=
+    funext fun x => by by_cases hx : IsUnit x <;> simp [Set.piecewise, hx, Ring.inverse_non_unit]
+  exact hpiece ▸ hcont.measurable_piecewise continuousOn_const
+    IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.measurableSet
+
 namespace MeasureTheory.Measure
+
+/-- Finiteness on compact sets of a continuous almost everywhere measurable pushforward
+implies finiteness on compact sets of the original measure. -/
+theorem isFiniteMeasureOnCompacts_of_map {X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y]
+    (μ : Measure X) {f : X → Y} (hf : Continuous f) (hfm : AEMeasurable f μ)
+    [IsFiniteMeasureOnCompacts (μ.map f)] : IsFiniteMeasureOnCompacts μ where
+  lt_top_of_isCompact K hK :=
+    (measure_mono (Set.subset_preimage_image _ K)).trans_lt
+      ((le_map_apply hfm _).trans_lt (hK.image hf).measure_lt_top)
 
 /-- A proper continuous pushforward preserves finiteness on compact sets. -/
 theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
@@ -148,3 +252,15 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
         exact @measure_lt_top _ _ _ isFiniteMeasure_dirac _
 
 end MeasureTheory.Measure
+
+namespace MulAction
+
+/-- An orbit of a σ-compact monoid on a Hausdorff space with measurable
+open sets is measurable if the orbit map is continuous. -/
+theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
+    [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
+    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
+  (TauCeti.isSigmaCompact_orbit hy).measurableSet
+
+end MulAction

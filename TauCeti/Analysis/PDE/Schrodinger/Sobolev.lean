@@ -29,14 +29,16 @@ forcing term `G` with values in `H^s` (`BesselPotentialSpace.schrodingerDuhamel`
 carries this solution to the solution on `L²` with data `J^s f` and forcing `J^s G`
 (`BesselPotentialSpace.toLp_schrodingerDuhamel`), so every estimate on `L²` holds at every
 regularity `s`, with the same constant. In particular the Strichartz estimates hold for the
-regularity-shifted solution `J^s u`: for a non-endpoint admissible pair `(q, r)`, that is
-`2 < q < ∞` and `2 / q + n / r = n / 2` (in dimension one this includes `(4, ∞)`), and `p`, `r'`
-the Hölder conjugates of `q`, `r`,
+regularity-shifted solution `J^s u`: in dimension `n ≥ 1`, for admissible pairs `(q, r)` and
+`(q₁, r₁)`, that is `2 ≤ q ≤ ∞` and `2 / q + n / r = n / 2` with `n ≥ 3` when `q = 2` (this
+includes the endpoint pair, the energy pair `(∞, 2)`, and in dimension one `(4, ∞)`), with `p₁`,
+`r₁'` the Hölder conjugates of `q₁`, `r₁`, and for every interval of times `I ⊆ [0, ∞)` containing
+`0`,
 
 `‖J^s S(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖_{H^s}` and
-`‖J^s u‖_{L^q([0, T]; L^r)} ≤ C (‖f‖_{H^s} + ‖J^s G‖_{L^p((0, T]; L^{r'})})`,
+`‖J^s u‖_{L^q(I; L^r)} ≤ C (‖f‖_{H^s} + ‖J^s G‖_{L^{p₁}(I; L^{r₁'})})`,
 
-with `C` depending neither on `s` nor on `T`. The `Lʳ` norm of `J^s v` is the norm of `v` in the
+with `C` depending neither on `s` nor on `I`. The `Lʳ` norm of `J^s v` is the norm of `v` in the
 Bessel-potential space `H^{s,r}`, so these estimates bound the solution in `L^q_t H^{s,r}_x`. For
 `s = k` a natural number and `1 < r < ∞`, `H^{k,r}` is the Sobolev space `W^{k,r}` of functions
 with `k` weak derivatives in `Lʳ` (`MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_value_eq`).
@@ -186,46 +188,51 @@ theorem norm_schrodingerDuhamel_le (f : H^{s}(E, F)) (G : ℝ → H^{s}(E, F)) (
 
 /-! ### Strichartz estimates in `H^s` -/
 
-variable {p q : ℝ≥0} {r r' : ℝ≥0∞} [r'.HolderConjugate r]
+variable {q q₁ p₁ r r₁ r₁' : ℝ≥0∞}
 
-/-- **The Strichartz estimate in `H^s`**, at a non-endpoint admissible pair:
-`2 < q < ∞` and `2 / q + n / r = n / 2`, with `p` the Hölder conjugate of `q`. There
-is `C` such that for every order `s` and every `f ∈ H^s(E)`,
+/-- **The Strichartz estimate in `H^s`**, at every admissible pair in dimension `n ≥ 1`:
+`2 ≤ q ≤ ∞` and `2 / q + n / r = n / 2`, with `n ≥ 3` when `q = 2`. There is `C` such that for
+every order `s` and every `f ∈ H^s(E)`,
 
 `‖J^s S(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖_{H^s}`.
 
 The constant does not depend on `s`. -/
-theorem exists_eLpNorm_eLpNorm_toLp_schrodingerPropagator_le (hq : 2 < q)
-    (hpq : p.HolderConjugate q)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+theorem exists_eLpNorm_eLpNorm_toLp_schrodingerPropagator_le (hE : 0 < Module.finrank ℝ E)
+    (hq : 2 ≤ q) (hn : q = 2 → 2 < Module.finrank ℝ E)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
     ∃ C : ℝ≥0, ∀ (s : ℝ) (f : H^{s}(E)),
       eLpNorm (fun t ↦ eLpNorm (schrodingerPropagator ℂ s t f).toLp r volume) q volume ≤
         C * ‖f‖ₑ := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le hq hpq hqr
+  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_eLpNorm_schrodingerPropagator_le hE hq hn hqr
   refine ⟨C, fun s f ↦ ?_⟩
   simpa only [toLp_schrodingerPropagator, enorm_toLp_eq] using hC f.toLp
 
-/-- **The Strichartz estimate for the inhomogeneous Schrödinger equation in `H^s`**, at a
-non-endpoint admissible pair: `2 < q < ∞` and `2 / q + n / r = n / 2`,
-with `p` and `r'` the Hölder conjugates of `q` and `r`. There is `C` such that for every order `s`,
-every `T`, every initial value `f ∈ H^s(E)` and every forcing term `G : ℝ → H^s(E)` integrable on
-`(0, T]`, the solution `u = BesselPotentialSpace.schrodingerDuhamel f G` satisfies
+/-- **The Strichartz estimate for the inhomogeneous Schrödinger equation in `H^s`**, for any two
+admissible pairs in dimension `n ≥ 1`: `2 ≤ q, q₁ ≤ ∞` with `2 / q + n / r = n / 2` and
+`2 / q₁ + n / r₁ = n / 2`, and `n ≥ 3` when `q = 2` or `q₁ = 2`, where `p₁` and `r₁'` are the
+Hölder conjugates of `q₁` and `r₁`. There is `C` such that for every order `s`, every interval of
+times `I ⊆ [0, ∞)` containing `0`, every initial value `f ∈ H^s(E)` and every forcing term
+`G : ℝ → H^s(E)` integrable on `I`, the solution `u = BesselPotentialSpace.schrodingerDuhamel f G`
+satisfies
 
-`‖J^s u‖_{L^q([0, T]; L^r)} ≤ C (‖f‖_{H^s} + ‖J^s G‖_{L^p((0, T]; L^{r'})})`.
+`‖J^s u‖_{L^q(I; L^r)} ≤ C (‖f‖_{H^s} + ‖J^s G‖_{L^{p₁}(I; L^{r₁'})})`.
 
-The constant depends neither on `s` nor on `T`. -/
-theorem exists_eLpNorm_eLpNorm_toLp_schrodingerDuhamel_le (hq : 2 < q)
-    (hpq : p.HolderConjugate q)
-    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
-    ∃ C : ℝ≥0, ∀ (s : ℝ) (f : H^{s}(E)) (G : ℝ → H^{s}(E)) (T : ℝ), IntegrableOn G (Ioc 0 T) →
+The constant depends neither on `s` nor on `I`. -/
+theorem exists_eLpNorm_eLpNorm_toLp_schrodingerDuhamel_le
+    [p₁.HolderConjugate q₁] [r₁'.HolderConjugate r₁] (hE : 0 < Module.finrank ℝ E)
+    (hq : 2 ≤ q) (hn : q = 2 → 2 < Module.finrank ℝ E)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2)
+    (hq₁ : 2 ≤ q₁) (hn₁ : q₁ = 2 → 2 < Module.finrank ℝ E)
+    (hqr₁ : 2 * (q₁⁻¹).toReal + Module.finrank ℝ E * (r₁⁻¹).toReal = Module.finrank ℝ E / 2) :
+    ∃ C : ℝ≥0, ∀ (s : ℝ) (f : H^{s}(E)) (G : ℝ → H^{s}(E)) (I : Set ℝ) [I.OrdConnected],
+      0 ∈ I → I ⊆ Ici 0 → IntegrableOn G I →
       eLpNorm (fun t ↦ eLpNorm (schrodingerDuhamel f G t).toLp r volume) q
-          (volume.restrict (Icc 0 T)) ≤
-        C * (‖f‖ₑ + eLpNorm (fun τ ↦ eLpNorm (G τ).toLp r' volume) p
-          (volume.restrict (Ioc 0 T))) := by
-  obtain ⟨C, hC⟩ :=
-    TauCeti.exists_eLpNorm_eLpNorm_schrodingerDuhamel_le (r₁' := r') hq hpq hqr hq hpq hqr
-  refine ⟨C, fun s f G T hG ↦ ?_⟩
-  have hG' : IntegrableOn (fun τ ↦ (G τ).toLp) (Ioc 0 T) := integrable_toLp_iff.2 hG
-  simpa only [toLp_schrodingerDuhamel, enorm_toLp_eq] using hC f.toLp (fun τ ↦ (G τ).toLp) T hG'
+          (volume.restrict I) ≤
+        C * (‖f‖ₑ + eLpNorm (fun τ ↦ eLpNorm (G τ).toLp r₁' volume) p₁ (volume.restrict I)) := by
+  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_eLpNorm_schrodingerDuhamel_le (p₁ := p₁) (r₁' := r₁')
+    hE hq hn hqr hq₁ hn₁ hqr₁
+  refine ⟨C, fun s f G I _ hI0 hI hG ↦ ?_⟩
+  simpa only [toLp_schrodingerDuhamel, enorm_toLp_eq] using
+    hC f.toLp (fun τ ↦ (G τ).toLp) I hI0 hI (integrable_toLp_iff.2 hG)
 
 end BesselPotentialSpace

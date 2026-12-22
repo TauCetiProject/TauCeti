@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.Defs
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -35,19 +38,29 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.mk I n`: the `R`-linear map sending `x ∈ I ^ n` to its class in
   degree `n`.
 * `Ideal.gradedPieceZeroEquiv I`: the degree-zero piece is `R ⧸ I`.
-* `Ideal.AssociatedGraded.map f h`: the ring homomorphism `gr_I R →+* gr_J S` induced by a ring
-  homomorphism `f : R →+* S` with `I ≤ J.comap f`.
+* `Ideal.gradedPieceMap f h n`: the map `Iⁿ ⧸ Iⁿ⁺¹ → Jⁿ ⧸ Jⁿ⁺¹` induced by a ring homomorphism
+  `f : R →+* S` with `I ≤ J.comap f`.
+* `Ideal.AssociatedGraded.map f h`: the ring homomorphism `gr_I R →+* gr_J S` they assemble to.
 * `Ideal.AssociatedGraded.mvPolynomialHom`: the map `(R ⧸ I)[Xᵢ] → gr_I R` sending `Xᵢ` to
   the degree-one class of `aᵢ ∈ I`.
+* `Ideal.AssociatedGraded.grade I`: the degree-`n` summands as `R ⧸ I`-submodules, an internal
+  grading of `gr_I R` over `R ⧸ I` (`Ideal.AssociatedGraded.instGradedAlgebraGrade`).
 
 ## Main results
 
 * `Ideal.AssociatedGraded.mk_eq_zero_iff`: the class of `x ∈ I ^ n` in degree `n` vanishes exactly
   when `x ∈ I ^ (n + 1)`.
 * `Ideal.AssociatedGraded.mk_mul_mk`: the product rule `[x]_m * [y]_n = [x * y]_(m + n)`.
+* `Ideal.AssociatedGraded.mem_pow_of_mul_mem_pow_add`: when `gr_I R` has no zero divisors,
+  cancelling a factor of exact `I`-adic degree `d` lowers an order bound by `d`.
+* `Ideal.comap_map_pow_eq_of_isLocalization`: in the same setting, ideal powers are unchanged
+  by extension and contraction along a localization at denominators outside the ideal.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
+* `Ideal.AssociatedGraded.map_injective_iff`: `gr_I R → gr_J S` is injective exactly when
+  `Iⁿ ∩ f⁻¹(Jⁿ⁺¹) ⊆ Iⁿ⁺¹` for every `n`.
+* `Ideal.AssociatedGraded.map_surjective`: it is surjective when `f` is and `J ≤ I.map f`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous`: the image of a homogeneous
   polynomial of degree `ν` is the degree-`ν` class of its value.
 * `Ideal.AssociatedGraded.mvPolynomialHom_surjective`: the map is onto when the `aᵢ` generate `I`.
@@ -57,6 +70,13 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * H. Matsumura, *Commutative Ring Theory*, §14.
 * The Stacks project, Lemma 00NO.
+* The quotient grading is adapted from [QPainleve's associated graded ring](
+  https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/Ideal/AssociatedGraded.lean)
+  (Yuma Mizuno, Apache-2.0).
+* The power contraction argument is adapted from [Axiom Math's `MMP`](
+  https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/RingTheory/RegularLocalRing/SymbolicPower.lean#L93-L169),
+  which formalizes the regular-local centre case in J. Kollár, *Lectures on Resolution of
+  Singularities*, §3.47–3.60.
 
 ## Implementation notes
 
@@ -394,6 +414,28 @@ theorem mul_notMem_pow_succ [NoZeroDivisors I.AssociatedGraded] {x y : R} {r s :
     ((mk_eq_zero_iff ⟨y, hy⟩).not.mpr hy')
   rwa [mk_mul_mk, Ne, mk_eq_zero_iff] at h
 
+/-- If the associated graded ring has no zero divisors, cancelling a factor of exact `I`-adic
+degree `d` lowers an `I`-adic order bound by `d`. -/
+theorem mem_pow_of_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R} {d r : ℕ}
+    (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x * y ∈ I ^ (d + r)) : y ∈ I ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    have hy : y ∈ I ^ r := ih (Ideal.pow_le_pow_right (Nat.add_le_add_left r.le_succ d) h)
+    by_contra hy'
+    exact mul_notMem_pow_succ hx hx' hy hy' h
+
+/-- If the associated graded ring has no zero divisors, cancelling the `k`th power of a factor
+of exact `I`-adic degree `d` lowers an `I`-adic order bound by `d * k`. -/
+theorem mem_pow_of_pow_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R}
+    {d k r : ℕ} (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x ^ k * y ∈ I ^ (d * k + r)) :
+    y ∈ I ^ r := by
+  induction k generalizing y r with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [pow_succ, mul_assoc, Nat.mul_succ, Nat.add_assoc] at h
+    exact mem_pow_of_mul_mem_pow_add hx hx' (ih h)
+
 /-- An element of `R` maps to zero in the associated graded ring exactly when it lies in `I`. -/
 @[simp]
 theorem algebraMap_eq_zero_iff (r : R) : algebraMap R I.AssociatedGraded r = 0 ↔ r ∈ I := by
@@ -426,7 +468,78 @@ theorem algebraMap_quotient_injective :
     Function.Injective (algebraMap (R ⧸ I) I.AssociatedGraded) :=
   RingHom.lift_injective_of_ker_le_ideal I _ ker_algebraMap.le
 
+open DirectSum in
+variable (I) in
+/-- The degree-`n` summand of `gr_I R`, as an `R ⧸ I`-submodule. These submodules form the
+internal grading `Ideal.AssociatedGraded.instGradedAlgebraGrade` of `gr_I R` over `R ⧸ I`. -/
+noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
+  __ := (summand R I.GradedPiece n).toAddSubmonoid
+  smul_mem' := by
+    intro c x hx
+    obtain ⟨a, rfl⟩ := mem_summand.mp hx
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
+    exact mem_summand.mpr ⟨r • a, (of_smul R n r a).trans
+      (IsScalarTower.algebraMap_smul (R ⧸ I) r _).symm⟩
+
+/-- An element lies in `Ideal.AssociatedGraded.grade I n` exactly when it lies in the image of
+the degree-`n` summand inclusion. -/
+theorem mem_grade_iff {n : ℕ} {x : I.AssociatedGraded} :
+    x ∈ grade I n ↔ x ∈ Set.range (DirectSum.of I.GradedPiece n) :=
+  DirectSum.mem_summand
+
+/-- The degree-`n` summand inclusion lands in `Ideal.AssociatedGraded.grade I n`. -/
+@[simp]
+theorem of_mem_grade (n : ℕ) (x : I.GradedPiece n) :
+    DirectSum.of I.GradedPiece n x ∈ grade I n :=
+  mem_grade_iff.2 ⟨x, rfl⟩
+
+/-- Over `R` and over `R ⧸ I`, the degree-`n` summands of `gr_I R` have the same elements. -/
+@[simp]
+theorem grade_toAddSubmonoid (n : ℕ) :
+    (grade I n).toAddSubmonoid = (DirectSum.summand R I.GradedPiece n).toAddSubmonoid :=
+  (rfl)
+
+/-- **The internal grading of the associated graded ring over `R ⧸ I`.** The degree-`n`
+summands `Ideal.AssociatedGraded.grade I n` grade `gr_I R` as an `R ⧸ I`-algebra, so that
+constructions taking an internal grading, such as the projective spectrum, apply to `gr_I R`. -/
+@[no_expose] noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
+  -- The underlying additive submonoids are definitionally those of the direct-sum grading.
+  { (inferInstance : GradedAlgebra (DirectSum.summand R I.GradedPiece)) with }
+
+/-- `R ⧸ I`-submodules of `gr_I R` form additive subgroups of the associated graded ring.
+This instance lets constructions such as `AlgebraicGeometry.Proj` use the quotient grading. -/
+instance instAddSubgroupClassSubmoduleQuotient :
+    @AddSubgroupClass (Submodule (R ⧸ I) I.AssociatedGraded) I.AssociatedGraded
+      (DirectSum.commRing I.GradedPiece).toSubNegMonoid _ :=
+  -- For the additive structure fixed by Proj, search via Submodule.addSubgroupClass fails
+  -- to infer the family of additive groups on the quotients I.GradedPiece i. Use the
+  -- additive group from DirectSum.commRing and the module from instAlgebraQuotient.
+  @Submodule.addSubgroupClass (R ⧸ I) I.AssociatedGraded
+    (Ideal.Quotient.commRing I).toRing (DirectSum.commRing I.GradedPiece).toAddCommGroup
+    Algebra.toModule
+
+/-- The degree-`n` component in the quotient grading is the inclusion of the `n`-th
+coordinate of the external direct sum. -/
+@[simp]
+theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
+    (DirectSum.decompose (grade I) x n : I.AssociatedGraded) =
+      DirectSum.of I.GradedPiece n (x n) := by
+  exact DirectSum.coe_decompose_summand (R := R) x n
+
 end AssociatedGraded
+
+variable (I) in
+/-- An ideal power is unchanged by extension and contraction at denominators outside the ideal,
+provided its associated graded ring has no zero divisors. -/
+theorem comap_map_pow_eq_of_isLocalization [NoZeroDivisors I.AssociatedGraded]
+    {M : Submonoid R} {S : Type*} [CommSemiring S] [Algebra R S] [IsLocalization M S]
+    (hM : ∀ a ∈ M, a ∉ I) (n : ℕ) :
+    ((I ^ n).map (algebraMap R S)).comap (algebraMap R S) = I ^ n := by
+  refine le_antisymm (fun x hx ↦ ?_) le_comap_map
+  obtain ⟨a, ha, hax⟩ :=
+    (IsLocalization.algebraMap_mem_map_algebraMap_iff M S (I ^ n) x).mp hx
+  exact AssociatedGraded.mem_pow_of_mul_mem_pow_add (d := 0)
+    (by simp) (by simpa using hM a ha) (by simpa using hax)
 
 private noncomputable def powZeroEquiv (I : Ideal R) : ↥(I ^ 0) ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ ((pow_zero I).trans one_eq_top)).trans Submodule.topEquiv
@@ -466,7 +579,10 @@ section map
 
 variable {S : Type v} [CommRing S] {J : Ideal S}
 
-private noncomputable def gradedPieceMap (f : R →+* S) (h : I ≤ J.comap f) (n : ℕ) :
+/-- The `f`-semilinear map `Iⁿ ⧸ Iⁿ⁺¹ → Jⁿ ⧸ Jⁿ⁺¹` induced by a ring homomorphism `f : R →+* S`
+with `I ≤ J.comap f`: it sends the class of `x ∈ Iⁿ` to the class of `f x ∈ Jⁿ`. It is the
+degree-`n` component of `Ideal.AssociatedGraded.map f h`. -/
+noncomputable def gradedPieceMap (f : R →+* S) (h : I ≤ J.comap f) (n : ℕ) :
     I.GradedPiece n →ₛₗ[f] J.GradedPiece n :=
   Submodule.mapQ _ _
     ((f.toSemilinearMap.domRestrict (I ^ n)).codRestrict (J ^ n) fun x =>
@@ -475,10 +591,41 @@ private noncomputable def gradedPieceMap (f : R →+* S) (h : I ≤ J.comap f) (
       rw [Submodule.mem_comap, Submodule.subtype_apply] at hx
       exact map_mem_pow_of_le_comap f h hx
 
-private theorem gradedPieceMap_mk (f : R →+* S) (h : I ≤ J.comap f) {n : ℕ} (x : ↥(I ^ n)) :
+/-- `gradedPieceMap` sends the class of `x ∈ Iⁿ` to the class of `f x ∈ Jⁿ`. -/
+@[simp]
+theorem gradedPieceMap_mk (f : R →+* S) (h : I ≤ J.comap f) {n : ℕ} (x : ↥(I ^ n)) :
     gradedPieceMap f h n (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (⟨f x, map_mem_pow_of_le_comap f h x.property⟩ : ↥(J ^ n)) :=
-  rfl
+  (rfl)
+
+/-- The degree-`n` map `Iⁿ ⧸ Iⁿ⁺¹ → Jⁿ ⧸ Jⁿ⁺¹` is injective exactly when every `x ∈ Iⁿ` with
+`f x ∈ Jⁿ⁺¹` already lies in `Iⁿ⁺¹`, that is, when `Iⁿ ∩ f⁻¹(Jⁿ⁺¹) = Iⁿ⁺¹`. -/
+theorem gradedPieceMap_injective_iff (f : R →+* S) (h : I ≤ J.comap f) (n : ℕ) :
+    Function.Injective (gradedPieceMap f h n) ↔ I ^ n ⊓ (J ^ (n + 1)).comap f ≤ I ^ (n + 1) := by
+  rw [injective_iff_map_eq_zero]
+  constructor
+  · rintro hinj x ⟨hx, hfx⟩
+    have := hinj (Submodule.Quotient.mk ⟨x, hx⟩)
+      (by rw [gradedPieceMap_mk, gradedPiece_mk_eq_zero_iff]; exact hfx)
+    rwa [gradedPiece_mk_eq_zero_iff] at this
+  · intro hle q hq
+    induction q using Submodule.Quotient.induction_on with | _ x =>
+    rw [gradedPieceMap_mk, gradedPiece_mk_eq_zero_iff] at hq
+    rw [gradedPiece_mk_eq_zero_iff]
+    exact hle ⟨x.property, hq⟩
+
+/-- If `f` is surjective and `J ≤ I.map f`, then every degree-`n` map `Iⁿ ⧸ Iⁿ⁺¹ → Jⁿ ⧸ Jⁿ⁺¹` is
+surjective. -/
+theorem gradedPieceMap_surjective {f : R →+* S} (hf : Function.Surjective f)
+    (h : I ≤ J.comap f) (hJ : J ≤ I.map f) (n : ℕ) :
+    Function.Surjective (gradedPieceMap f h n) := by
+  intro q
+  induction q using Submodule.Quotient.induction_on with | _ y =>
+  have hy : (y : S) ∈ (I ^ n).map f := by
+    rw [Ideal.map_pow]
+    exact pow_right_mono hJ n y.property
+  obtain ⟨x, hx, hxy⟩ := (mem_map_iff_of_surjective f hf).mp hy
+  exact ⟨Submodule.Quotient.mk ⟨x, hx⟩, by rw [gradedPieceMap_mk]; congr 1; exact Subtype.ext hxy⟩
 
 namespace AssociatedGraded
 
@@ -511,6 +658,49 @@ theorem map_mk (f : R →+* S) (h : I ≤ J.comap f) {n : ℕ} (x : ↥(I ^ n)) 
 theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
     map f h (algebraMap R I.AssociatedGraded r) = algebraMap S J.AssociatedGraded (f r) := by
   rw [← mk_zero ⟨r, I.mem_pow_zero r⟩, map_mk, mk_zero]
+
+/-- As an additive map, `AssociatedGraded.map f h` is the direct sum `DirectSum.map` of the
+degree-`n` maps `gradedPieceMap f h n`. -/
+theorem toAddMonoidHom_map (f : R →+* S) (h : I ≤ J.comap f) :
+    (map f h).toAddMonoidHom = DirectSum.map fun n ↦ (gradedPieceMap f h n).toAddMonoidHom :=
+  DirectSum.addHom_ext fun n x ↦ by simp [map]
+
+/-- The function underlying `AssociatedGraded.map f h` is that of the direct sum `DirectSum.map`
+of the degree-`n` maps `gradedPieceMap f h n`: `toAddMonoidHom_map` read through the coercion
+to functions. -/
+private theorem coe_map_eq_directSumMap (f : R →+* S) (h : I ≤ J.comap f) :
+    ⇑(map f h) = ⇑(DirectSum.map fun n ↦ (gradedPieceMap f h n).toAddMonoidHom) :=
+  congrArg DFunLike.coe (toAddMonoidHom_map f h)
+
+/-- The degree-`n` component of `AssociatedGraded.map f h x` is the image of the degree-`n`
+component of `x` under `gradedPieceMap f h n`. -/
+@[simp]
+theorem map_apply (f : R →+* S) (h : I ≤ J.comap f) (x : I.AssociatedGraded) (n : ℕ) :
+    map f h x n = gradedPieceMap f h n (x n) := by
+  rw [coe_map_eq_directSumMap, DirectSum.map_apply, LinearMap.toAddMonoidHom_coe]
+
+/-- `AssociatedGraded.map f h` sends the summand of degree `n` to the summand of degree `n`,
+by `gradedPieceMap f h n`. -/
+@[simp]
+theorem map_of (f : R →+* S) (h : I ≤ J.comap f) (n : ℕ) (x : I.GradedPiece n) :
+    map f h (DirectSum.of I.GradedPiece n x) =
+      DirectSum.of J.GradedPiece n (gradedPieceMap f h n x) := by
+  rw [coe_map_eq_directSumMap, DirectSum.map_of, LinearMap.toAddMonoidHom_coe]
+
+/-- **Injectivity of the induced graded map.** `gr_I R → gr_J S` is injective exactly when, for
+every `n`, an element `x ∈ Iⁿ` with `f x ∈ Jⁿ⁺¹` already lies in `Iⁿ⁺¹`, that is, when
+`Iⁿ ∩ f⁻¹(Jⁿ⁺¹) = Iⁿ⁺¹` for all `n`. Injectivity of `f` alone does not imply this. -/
+theorem map_injective_iff (f : R →+* S) (h : I ≤ J.comap f) :
+    Function.Injective (map f h) ↔ ∀ n, I ^ n ⊓ (J ^ (n + 1)).comap f ≤ I ^ (n + 1) := by
+  rw [coe_map_eq_directSumMap, DirectSum.map_injective]
+  simp_rw [LinearMap.toAddMonoidHom_coe, gradedPieceMap_injective_iff]
+
+/-- If `f` is surjective and `J ≤ I.map f`, for instance `J = I.map f`, then
+`gr_I R → gr_J S` is surjective. -/
+theorem map_surjective {f : R →+* S} (hf : Function.Surjective f) (h : I ≤ J.comap f)
+    (hJ : J ≤ I.map f) : Function.Surjective (map f h) := by
+  rw [coe_map_eq_directSumMap]
+  exact (DirectSum.map_surjective _).mpr fun n ↦ gradedPieceMap_surjective hf h hJ n
 
 /-- Two ring homomorphisms out of `gr_I R` agree once they agree on every homogeneous class. -/
 theorem ringHom_ext {T : Type w} [Semiring T] {φ ψ : I.AssociatedGraded →+* T}

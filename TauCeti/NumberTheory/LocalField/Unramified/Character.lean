@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 
 /-!
 # Unramified characters of a local field
@@ -33,7 +34,8 @@ geometric Frobenius to `λ`.
 ## Main results
 
 * `TauCeti.unramifiedCharacter_apply_of_isUniformizer`: `μ_a` sends every uniformizer to `a`.
-* `TauCeti.unramifiedCharacter_apply_of_valuation_eq_one`: `μ_a` is trivial on `U(K,0)`.
+* `TauCeti.unramifiedCharacter_apply_of_valuation_eq_one`,
+  `TauCeti.unitFiltration_zero_le_ker_unramifiedCharacter`: `μ_a` is trivial on `U(K,0)`.
 * `TauCeti.unramifiedCharacter_mul`, `TauCeti.unramifiedCharacter_inv`: `μ_{ab} = μ_a μ_b` and
   `μ_{a⁻¹} = (μ_a)⁻¹` for a commutative group `G`.
 * `TauCeti.apply_eq_unramifiedCharacter_of_isUniformizer`: a homomorphism trivial on `U(K,0)` is
@@ -41,6 +43,8 @@ geometric Frobenius to `λ`.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
+* `TauCeti.isSmoothCharacter_unramifiedCharacter`: `μ_t` with values in a unit group `Aˣ` is a
+  smooth character, whatever the topology on `Aˣ`.
 
 ## References
 
@@ -86,6 +90,12 @@ theorem unramifiedCharacter_apply_of_isUniformizer (a : G) {π : Kˣ} (hπ : IsU
 theorem unramifiedCharacter_apply_of_valuation_eq_one (a : G) {u : Kˣ}
     (hu : valuation K (u : K) = 1) : unramifiedCharacter K a u = 1 := by
   rw [unramifiedCharacter_apply, (normalizedValuation_eq_one_iff u).2 hu, toAdd_one, zpow_zero]
+
+variable (K) in
+/-- The units `U(K,0)` of the valuation ring lie in the kernel of the unramified character. -/
+theorem unitFiltration_zero_le_ker_unramifiedCharacter (a : G) :
+    unitFiltration K 0 ≤ (unramifiedCharacter K a : Kˣ →* G).ker := fun u hu ↦
+  unramifiedCharacter_apply_of_valuation_eq_one a ((mem_unitFiltration_zero u).1 hu)
 
 variable (K) in
 /-- The unramified character attached to `1` is trivial. -/
@@ -142,5 +152,13 @@ theorem unramifiedCharacter_injective :
   obtain ⟨π, hπ⟩ := exists_isUniformizer K
   rw [← unramifiedCharacter_apply_of_isUniformizer a hπ,
     ← unramifiedCharacter_apply_of_isUniformizer b hπ, h]
+
+variable (K) in
+/-- The unramified character `μ_t` with values in a unit group `Aˣ` is smooth, whatever the topology
+on `Aˣ`: its kernel contains the open subgroup `U(K,0)` of units of valuation one. -/
+theorem isSmoothCharacter_unramifiedCharacter {A : Type*} [Monoid A] [TopologicalSpace Aˣ]
+    (t : Aˣ) : IsSmoothCharacter (unramifiedCharacter K t : Kˣ →* Aˣ) :=
+  isSmoothCharacter_iff.2 (Subgroup.isOpen_mono
+    (unitFiltration_zero_le_ker_unramifiedCharacter K t) (isOpen_unitFiltration 0))
 
 end TauCeti

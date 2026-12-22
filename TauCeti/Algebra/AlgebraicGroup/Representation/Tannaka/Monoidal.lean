@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Monoidal
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Tensor automorphisms from algebraic-group points
@@ -21,16 +22,16 @@ FGComoduleCat R H ⥤ SemimoduleCat A,    M ↦ A ⊗[R] M.
 
 Every `A`-valued point of `H` already acts naturally on this functor. This file proves that
 the action preserves the tensor product and tensor unit, and therefore packages it as an
-automorphism of the corresponding bundled lax monoidal functor. Over a principal ideal domain,
-when `H` is free as an `R`-module, this map from points to tensor automorphisms is injective.
+automorphism of the corresponding bundled lax monoidal functor.
 
 Assembling an automorphism of scalar extension from a natural family of linear automorphisms is
 `TauCeti.FGComoduleCat.autOfComponents`, which needs only the coalgebra structure; adding the
 tensor comparison upgrades it to a tensor automorphism here; the tensor-unit comparison follows.
 
-This is the faithful direction of the tensor-automorphism formulation of Tannakian
-reconstruction. The converse, recovering a point from every tensor automorphism, remains a
-separate theorem.
+This is the point-to-automorphism direction of the tensor-automorphism formulation of Tannakian
+reconstruction. For a Hopf algebra that is flat over a noetherian ring, this map is bijective by
+`TauCeti.Tannaka.fgPointTensorIsoHom_bijective` in
+`TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence`.
 
 ## Main declarations
 
@@ -52,8 +53,6 @@ separate theorem.
   tensor unit and tensor product.
 * `TauCeti.Tannaka.fgPointTensorIsoHom`: points act on finite-comodule scalar extension by
   tensor automorphisms.
-* `TauCeti.Tannaka.fgPointTensorIsoHom_injective`: this action is faithful over a principal
-  ideal domain when the Hopf algebra is free.
 
 ## References
 
@@ -129,13 +128,7 @@ theorem scalarExtensionComponent_ext
   have hcomponent := congrArg SemimoduleCat.ofHom (h M)
   rw [ofHom_scalarExtensionComponent R H A η M hM,
     ofHom_scalarExtensionComponent R H A θ M hM] at hcomponent
-  have hpre :
-      eqToHom hM.symm ≫ η.asIso.hom.hom.app M =
-        eqToHom hM.symm ≫ θ.asIso.hom.hom.app M := by
-    apply (cancel_mono (eqToHom hM)).mp
-    rw [Category.assoc, Category.assoc]
-    exact hcomponent
-  exact (cancel_epi (eqToHom hM.symm)).mp hpre
+  exact (eqToHom_conjugate_inj hM.symm hM).mp hcomponent
 
 /-- Naturality of the explicitly transported components of a tensor automorphism. -/
 theorem scalarExtensionComponent_natural
@@ -250,21 +243,6 @@ theorem scalarExtensionComponent_tensor
   -- `ofHom_apply`, both of which hold by `rfl`.
   exact t
 
--- Conjugating by an object transport turns the identity into the identity. Stated for a
--- variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_id {C : Type*} [Category C] {X Y : C} (h : X = Y) :
-    eqToHom h.symm ≫ 𝟙 X ≫ eqToHom h = 𝟙 Y := by
-  subst h
-  simp
-
--- Conjugating by an object transport turns composition into composition: the inner transports
--- cancel. Stated for a variable object so that the transport can be substituted away.
-private theorem eqToHom_conj_comp {C : Type*} [Category C] {X Y : C} (h : X = Y) (a b : X ⟶ X) :
-    (eqToHom h.symm ≫ a ≫ eqToHom h) ≫ (eqToHom h.symm ≫ b ≫ eqToHom h) =
-      eqToHom h.symm ≫ (a ≫ b) ≫ eqToHom h := by
-  subst h
-  simp
-
 /-- The identity tensor automorphism has identity transported components. -/
 @[simp]
 theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
@@ -277,7 +255,8 @@ theorem scalarExtensionComponent_one (M : FGComoduleCat.{u, v, u} R H) :
       SemimoduleCat.ofHom (LinearMap.id : A ⊗[R] M →ₗ[A] A ⊗[R] M) := by
     rw [ofHom_scalarExtensionComponent R H A _ M
       (FGComoduleCat.scalarExtensionFunctor_obj R H A M)]
-    exact eqToHom_conj_id (FGComoduleCat.scalarExtensionFunctor_obj R H A M)
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A M).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Multiplying tensor automorphisms composes their transported components: multiplication in
@@ -295,7 +274,7 @@ theorem scalarExtensionComponent_mul
     rw [ofHom_scalarExtensionComponent R H A (η * θ) M hM,
       ofHom_scalarExtensionComponent R H A η M hM,
       ofHom_scalarExtensionComponent R H A θ M hM]
-    exact (eqToHom_conj_comp hM (θ.asIso.hom.hom.app M) (η.asIso.hom.hom.app M)).symm
+    exact (eqToHom_conjugate_eq_comp_iff hM.symm hM.symm hM.symm _ _ _).mpr rfl
   simpa only [SemimoduleCat.hom_comp, SemimoduleCat.hom_ofHom] using
     congrArg SemimoduleCat.Hom.hom h
 
@@ -358,8 +337,8 @@ theorem scalarExtensionComponent_tensorUnit
         A ⊗[R] (𝟙_ (FGComoduleCat R H)) →ₗ[A] A ⊗[R] (𝟙_ (FGComoduleCat R H))) := by
     rw [ofHom_scalarExtensionComponent R H A η _
       (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))), happ]
-    exact eqToHom_conj_id
-      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H)))
+    exact (eqToHom_conjugate_eq_id_iff
+      (FGComoduleCat.scalarExtensionFunctor_obj R H A (𝟙_ (FGComoduleCat R H))).symm _).mpr rfl
   simpa only [SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom h
 
 /-- Composite form of the tensor law for transported components: the scalar-extension
@@ -375,7 +354,7 @@ theorem distribBaseChange_comp_scalarExtensionComponent
   apply TensorProduct.AlgebraTensorModule.ext
   intro x y
   simpa only [LinearMap.coe_comp, Function.comp_apply, TensorProduct.map_tmul,
-    LinearEquiv.coe_coe] using (scalarExtensionComponent_tensor R H A η M N x y).symm
+    LinearEquiv.coe_toLinearMap] using (scalarExtensionComponent_tensor R H A η M N x y).symm
 
 /-- Evaluate a transported scalar-extension component from the corresponding natural
 transformation component. -/
@@ -562,27 +541,5 @@ theorem fgPointTensorIsoHom_apply (g : WithConv (H →ₐ[R] A)) :
   rfl
 
 end Generic
-
-section
-
-variable (R : Type u) [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
-variable (H : Type u) [Semiring H] [HopfAlgebra R H] [Module.Free R H]
-variable (A : Type u) [CommSemiring A] [Algebra R A]
-
-/-- The tensor-automorphism action of points is faithful over a principal ideal domain when the
-Hopf algebra is free as a module. -/
-theorem fgPointTensorIsoHom_injective :
-    Function.Injective (fgPointTensorIsoHom R H A) := by
-  intro g h hgh
-  apply fgPointNatIsoHom_injective R H A
-  apply Aut.ext
-  apply Iso.ext
-  apply NatTrans.ext
-  funext (M : FGComoduleCat.{u, u, u} R H)
-  have hhom := congrArg LaxMonoidalFunctor.Hom.hom (congrArg (fun α ↦ α.asIso.hom) hgh)
-  simp only [fgPointTensorIsoHom_apply, fgPointTensorIso_hom_hom] at hhom
-  exact congrArg (fun η ↦ η.app M) hhom
-
-end
 
 end TauCeti.Tannaka

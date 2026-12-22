@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.Coxeter.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Bipartite
+public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Graph
+import TauCeti.Algebra.Group.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # The bipartite Coxeter element
@@ -30,6 +34,15 @@ Exchanging the two colours replaces `c` by its inverse, which is conjugate to `c
 Coxeter graph is connected, a colouring by `Bool` is unique up to exchanging the colours
 (`SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`), so the bipartite Coxeter element is
 determined by the Coxeter system up to inversion, and in particular up to conjugacy.
+
+A diagram automorphism `e` of `M` (`CoxeterSystem.diagramAut`) is an automorphism of the Coxeter
+graph (`CoxeterMatrix.graphIso`), so it carries the bipartite Coxeter element of a colouring to that
+of the colouring transported along `e`. Hence a colour-preserving diagram automorphism fixes the
+bipartite Coxeter element, and a colour-exchanging one, which carries each colour class onto the
+other, inverts it: it turns each word listing one colour class and then the other into a word
+listing the classes in the opposite order. On a connected Coxeter graph every diagram automorphism
+does one of the two (`SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`); on a
+disconnected one it may preserve the colours on some components and exchange them on others.
 
 The bipartite Coxeter element is the standard choice of Coxeter element in the study of the
 eigenvalues of Coxeter elements of finite reflection groups, because it is a product of two
@@ -56,6 +69,14 @@ involutions.
   Coxeter element, and the inverse is conjugate to it.
 * `CoxeterSystem.isConj_bipartiteCoxeterElement`: on a connected Coxeter graph, the bipartite
   Coxeter elements of any two colourings are conjugate.
+* `CoxeterSystem.diagramAut_colorClassProd`, `CoxeterSystem.diagramAut_bipartiteCoxeterElement`: a
+  diagram automorphism carries the colour-class products and the bipartite Coxeter element of a
+  colouring to those of the colouring transported along it.
+* `CoxeterSystem.diagramAut_bipartiteCoxeterElement_of_forall_eq` and
+  `CoxeterSystem.diagramAut_bipartiteCoxeterElement_of_forall_eq_not`: a colour-preserving diagram
+  automorphism fixes the bipartite Coxeter element, and a colour-exchanging one inverts it.
+* `CoxeterSystem.diagramAut_bipartiteCoxeterElement_eq_or_eq_inv`: on a connected Coxeter graph,
+  every diagram automorphism fixes or inverts the bipartite Coxeter element.
 
 ## References
 
@@ -138,6 +159,16 @@ theorem bipartiteCoxeterElement_def :
     cs.bipartiteCoxeterElement c = cs.colorClassProd c true * cs.colorClassProd c false :=
   (rfl)
 
+/-- The inverse bipartite Coxeter element has the two colour classes in reverse order. -/
+theorem bipartiteCoxeterElement_inv :
+    (cs.bipartiteCoxeterElement c)⁻¹ = cs.colorClassProd c false * cs.colorClassProd c true := by
+  simp only [bipartiteCoxeterElement_def, mul_inv_rev, colorClassProd_inv]
+
+/-- The first colour-class product cancels the leading factor of the Coxeter element. -/
+theorem colorClassProd_true_mul_bipartiteCoxeterElement :
+    cs.colorClassProd c true * cs.bipartiteCoxeterElement c = cs.colorClassProd c false := by
+  rw [bipartiteCoxeterElement_def, ← mul_assoc, colorClassProd_mul_self, one_mul]
+
 /-- Every word listing first the indices coloured `true` and then those coloured `false`, each
 once and in any order within its colour class, spells the bipartite Coxeter element. -/
 theorem wordProd_append_eq_bipartiteCoxeterElement {l₁ l₂ : List B} (hl₁ : l₁.Nodup)
@@ -165,13 +196,42 @@ theorem exists_wordProd_eq_bipartiteCoxeterElement :
   · rw [List.mem_append, hmem, hmem]
     cases c i <;> simp
 
+/-- Each colour-class product semiconjugates the bipartite Coxeter element to its inverse. -/
+theorem semiconjBy_colorClassProd_bipartiteCoxeterElement (x : Bool) :
+    SemiconjBy (cs.colorClassProd c x) (cs.bipartiteCoxeterElement c)
+      (cs.bipartiteCoxeterElement c)⁻¹ := by
+  cases x
+  · have h := TauCeti.semiconjBy_mul_inv_of_mul_self_eq_one
+      (cs.colorClassProd_mul_self c false) (cs.colorClassProd_mul_self c true)
+    rw [← cs.bipartiteCoxeterElement_inv c] at h
+    simpa only [inv_inv] using h.inv_right
+  · rw [cs.bipartiteCoxeterElement_def c]
+    exact TauCeti.semiconjBy_mul_inv_of_mul_self_eq_one
+      (cs.colorClassProd_mul_self c true) (cs.colorClassProd_mul_self c false)
+
+/-- Moving a colour-class product across a power of the bipartite Coxeter element replaces the
+exponent by its complement in the order of the element. -/
+theorem colorClassProd_mul_bipartiteCoxeterElement_pow (x : Bool) {m : ℕ}
+    (hm : m ≤ orderOf (cs.bipartiteCoxeterElement c)) :
+    cs.colorClassProd c x * cs.bipartiteCoxeterElement c ^ m =
+      cs.bipartiteCoxeterElement c ^ (orderOf (cs.bipartiteCoxeterElement c) - m) *
+        cs.colorClassProd c x := by
+  rw [((cs.semiconjBy_colorClassProd_bipartiteCoxeterElement c x).pow_right m).eq,
+    inv_pow, TauCeti.inv_pow_eq_pow_orderOf_sub _ hm]
+
 /-- **Exchanging the colours inverts the bipartite Coxeter element.** -/
 theorem bipartiteCoxeterElement_recolorOfEquiv_boolNot :
     cs.bipartiteCoxeterElement (M.graph.recolorOfEquiv Equiv.boolNot c) =
       (cs.bipartiteCoxeterElement c)⁻¹ := by
-  rw [bipartiteCoxeterElement, bipartiteCoxeterElement, colorClassProd_recolorOfEquiv_boolNot,
-    colorClassProd_recolorOfEquiv_boolNot, mul_inv_rev, colorClassProd_inv, colorClassProd_inv,
+  simp only [bipartiteCoxeterElement_def cs (M.graph.recolorOfEquiv Equiv.boolNot c),
+    colorClassProd_recolorOfEquiv_boolNot, bipartiteCoxeterElement_inv,
     Bool.not_true, Bool.not_false]
+
+/-- Exchanging the colours preserves the order of the bipartite Coxeter element. -/
+theorem orderOf_bipartiteCoxeterElement_recolorOfEquiv_boolNot :
+    orderOf (cs.bipartiteCoxeterElement (M.graph.recolorOfEquiv Equiv.boolNot c)) =
+      orderOf (cs.bipartiteCoxeterElement c) := by
+  rw [bipartiteCoxeterElement_recolorOfEquiv_boolNot, orderOf_inv]
 
 /-- The bipartite Coxeter element is conjugate to its inverse, by the product over either colour
 class; so exchanging the colours does not change its conjugacy class. -/
@@ -198,5 +258,65 @@ theorem isConj_bipartiteCoxeterElement (hM : M.graph.Preconnected)
   rcases cs.bipartiteCoxeterElement_eq_or_eq_inv c hM c' with h | h
   · rw [h]
   · exact h ▸ cs.isConj_bipartiteCoxeterElement_inv c
+
+section DiagramAut
+
+variable (e : B ≃ B) (he : ∀ i i', M (e i) (e i') = M i i')
+
+/-- **A diagram automorphism transports the colour-class products**: it carries the product of the
+simple reflections of colour `x` to the product over the indices of colour `x` for the colouring
+transported along `e`, which colours `e i` as `c` colours `i`. -/
+theorem diagramAut_colorClassProd (x : Bool) :
+    cs.diagramAut e he (cs.colorClassProd c x) =
+      cs.colorClassProd (c.comp (M.graphIso e he).symm.toHom) x := by
+  classical
+  let l := (Finset.univ.filter fun i ↦ c i = x).toList
+  have hmem (i : B) : i ∈ l ↔ c i = x := by simp [l]
+  rw [← cs.wordProd_eq_colorClassProd c (Finset.nodup_toList _) hmem, diagramAut_wordProd]
+  refine cs.wordProd_eq_colorClassProd _ ((Finset.nodup_toList _).map e.injective) fun j ↦ ?_
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨i, hi, rfl⟩
+    simpa using (hmem i).mp hi
+  · intro hj
+    exact ⟨e.symm j, (hmem _).mpr (by simpa using hj), e.apply_symm_apply j⟩
+
+/-- **A diagram automorphism transports the bipartite Coxeter element**: it carries the bipartite
+Coxeter element of `c` to that of the colouring transported along `e`. -/
+theorem diagramAut_bipartiteCoxeterElement :
+    cs.diagramAut e he (cs.bipartiteCoxeterElement c) =
+      cs.bipartiteCoxeterElement (c.comp (M.graphIso e he).symm.toHom) := by
+  rw [bipartiteCoxeterElement, bipartiteCoxeterElement, map_mul, diagramAut_colorClassProd,
+    diagramAut_colorClassProd]
+
+/-- **A colour-preserving diagram automorphism fixes the bipartite Coxeter element.** -/
+theorem diagramAut_bipartiteCoxeterElement_of_forall_eq (h : ∀ i, c (e i) = c i) :
+    cs.diagramAut e he (cs.bipartiteCoxeterElement c) = cs.bipartiteCoxeterElement c := by
+  rw [diagramAut_bipartiteCoxeterElement]
+  congr 1
+  ext i
+  simpa using (h (e.symm i)).symm
+
+/-- **A colour-exchanging diagram automorphism inverts the bipartite Coxeter element**: it sends the
+word listing the simple reflections coloured `true` and then those coloured `false` to a word
+listing those coloured `false` first. -/
+theorem diagramAut_bipartiteCoxeterElement_of_forall_eq_not (h : ∀ i, c (e i) = !c i) :
+    cs.diagramAut e he (cs.bipartiteCoxeterElement c) = (cs.bipartiteCoxeterElement c)⁻¹ := by
+  rw [diagramAut_bipartiteCoxeterElement, ← bipartiteCoxeterElement_recolorOfEquiv_boolNot]
+  congr 1
+  ext i
+  have hi := h (e.symm i)
+  simp only [Equiv.apply_symm_apply] at hi
+  simp [hi]
+
+/-- **On a connected Coxeter graph a diagram automorphism fixes or inverts the bipartite Coxeter
+element**, according as it preserves or exchanges the two colours. -/
+theorem diagramAut_bipartiteCoxeterElement_eq_or_eq_inv (hM : M.graph.Preconnected) :
+    cs.diagramAut e he (cs.bipartiteCoxeterElement c) = cs.bipartiteCoxeterElement c ∨
+      cs.diagramAut e he (cs.bipartiteCoxeterElement c) = (cs.bipartiteCoxeterElement c)⁻¹ := by
+  rw [diagramAut_bipartiteCoxeterElement]
+  exact cs.bipartiteCoxeterElement_eq_or_eq_inv c hM _
+
+end DiagramAut
 
 end CoxeterSystem

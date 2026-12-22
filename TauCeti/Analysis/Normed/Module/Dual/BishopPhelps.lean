@@ -12,8 +12,8 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.MetricSpace.Ekeland
 
 /-!
@@ -125,14 +125,10 @@ theorem exists_pos_norm_sub_ofReal_smul_le (f h : StrongDual 𝕜 E) {k : ℝ} (
     simpa [Real.norm_eq_abs] using hker y y.property
   -- `F - F₁` vanishes on `ker H`, so it is a real multiple of `H`.
   obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, F x - F₁ x = c * H x := by
-    have hle : ⨅ _ : Unit, LinearMap.ker (H : E →ₗ[ℝ] ℝ) ≤
-        LinearMap.ker ((F - F₁ : StrongDual ℝ E) : E →ₗ[ℝ] ℝ) := by
-      rw [iInf_const]
-      intro y hy
-      simpa [sub_eq_zero] using (hF₁ ⟨y, hy⟩).symm
-    have hmem := mem_span_of_iInf_ker_le_ker hle
-    rw [range_const, Submodule.mem_span_singleton] at hmem
-    obtain ⟨c, hc⟩ := hmem
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+      (Module.Dual.mem_span_singleton_of_ker_le_ker (f := (H : E →ₗ[ℝ] ℝ))
+        (g := ((F - F₁ : StrongDual ℝ E) : E →ₗ[ℝ] ℝ)) fun y hy ↦ by
+          simpa [sub_eq_zero] using (hF₁ ⟨y, hy⟩).symm)
     exact ⟨c, fun x ↦ by simpa using (LinearMap.congr_fun hc x).symm⟩
   -- Testing at a point of the open cone shows `c > 0`.
   obtain ⟨x₀, hx₀⟩ := (f.exists_mul_norm_lt_re_apply_iff hkf).2
@@ -338,13 +334,7 @@ theorem dense_setOf_exists_norm_apply_eq_norm [CompleteSpace E] :
   refine (Convex.dense_setOf_ne_zero_isMaxOn_re (𝕜 := 𝕜) (convex_closedBall (0 : E) 1)
     isClosed_closedBall.isComplete isBounded_closedBall
     ⟨0, mem_closedBall_self zero_le_one⟩).mono ?_
-  rintro g ⟨-, x, hx, hmax⟩
-  rw [mem_closedBall_zero_iff] at hx
-  refine ⟨x, hx, le_antisymm ((g.le_opNorm x).trans (mul_le_of_le_one_right (norm_nonneg _) hx))
-    ?_⟩
-  have := (StrongDual.re_apply_add_mul_norm_le_iff (f := g) (x := 0) zero_le_one).2
-    fun y hy ↦ hmax hy
-  rw [map_zero, zero_re, zero_add, one_mul] at this
-  exact this.trans (re_le_norm _)
+  rintro g ⟨-, h⟩
+  exact StrongDual.exists_isMaxOn_re_apply_closedBall_iff.1 h
 
 end TauCeti

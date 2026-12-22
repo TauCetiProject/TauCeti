@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.ContinuousOn
 
 /-!
 # Restrictions of maps that are open

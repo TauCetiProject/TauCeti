@@ -73,6 +73,13 @@ abbrev BridgeComponent (G : Graph α β) := (G.deleteEdges G.bridgeSet).Connecte
 def bridgeComponentOf (G : Graph α β) (x : α) (hx : x ∈ V(G)) : G.BridgeComponent :=
   (G.deleteEdges G.bridgeSet).connectedComponentOf x (by rwa [vertexSet_deleteEdges])
 
+/-- The underlying simple component of the bridge component of an actual vertex. -/
+@[simp]
+theorem BridgeComponent.toSimple_bridgeComponentOf (hx : x ∈ V(G)) :
+    (G.bridgeComponentOf x hx).toSimple =
+      (G.deleteEdges G.bridgeSet).toSimpleGraph.connectedComponentMk ⟨x, by simpa using hx⟩ :=
+  ConnectedComponent.toSimple_connectedComponentOf _
+
 /-- The bridge component of `x` consists of the vertices reachable from `x` once all bridges are
 deleted. -/
 @[simp]
@@ -165,6 +172,14 @@ theorem edgeSet_bridgeForest : E(G.bridgeForest) = G.bridgeSet := by
     exact mem_bridgeSet.mpr h.1
   · obtain ⟨x, y, h⟩ := exists_isLink_of_mem_edgeSet (IsBridge.mem_edgeSet (mem_bridgeSet.mp he))
     exact (IsBridge.isLink_bridgeForest (mem_bridgeSet.mp he) h).edge_mem
+
+/-- The empty multigraph has the empty bridge forest. -/
+@[simp]
+theorem bridgeForest_bot : (⊥ : Graph α β).bridgeForest = ⊥ := by
+  rw [← Graph.vertexSet_eq_empty_iff, vertexSet_bridgeForest, Set.univ_eq_empty_iff]
+  let _ : IsEmpty V((⊥ : Graph α β).deleteEdges (⊥ : Graph α β).bridgeSet) :=
+    Set.isEmpty_coe_sort.mpr (by rw [vertexSet_deleteEdges, vertexSet_bot])
+  infer_instance
 
 /-! ### Projection of walks -/
 

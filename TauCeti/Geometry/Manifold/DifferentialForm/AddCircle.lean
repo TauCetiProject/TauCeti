@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 
@@ -43,10 +43,12 @@ coordinate form evaluates as the determinant in the real tangent coordinates.
 * `AddCircle.mpullback_coe_timeForm`: the pullback of `dt_p` along `q_p` is `dt`.
 * `AddCircle.mpullback_coe_injective`, `AddCircle.eq_timeForm_iff`: a form on `AddCircle p` is
   determined by its pullback along `q_p`, so `dt_p` is the only form pulling back to `dt`.
+* `AddCircle.mpullback_prodMap_coe_apply`: pulling a form on `AddCircle p × AddCircle q` back
+  along the quotient map `ℝ × ℝ → AddCircle p × AddCircle q` does not change its values.
 * `AddCircle.timeForm_apply_eq_mextDeriv_of_coe_apply`: on the source of a local real lift `c`,
   `dt_p` is the differential of `c`.
 * `AddCircle.isClosed_timeForm`, `AddCircle.timeForm_apply_ne_zero`: `dt_p` is closed and
-  nowhere vanishing.
+  nowhere vanishing; in particular it is not zero (`AddCircle.timeForm_ne_zero`).
 * `AddCircle.mpullback_add_right_timeForm`, `AddCircle.mpullback_zsmul_timeForm`,
   `AddCircle.mpullback_diffeomorphAddCircle_timeForm`, `AddCircle.mpullback_coverMap_timeForm`:
   the pullbacks of the time form along translations, integer multiplications, rescalings and
@@ -129,6 +131,10 @@ theorem timeForm_apply_ne_zero (x : AddCircle p) : (timeForm p).val x ≠ 0 := f
   have h₁ : (1 : ℝ) = 0 := DFunLike.congr_fun h fun _ ↦ (1 : ℝ)
   exact one_ne_zero h₁
 
+/-- The time form is not the zero form. -/
+theorem timeForm_ne_zero : timeForm p ≠ 0 := fun h ↦
+  timeForm_apply_ne_zero p 0 (by simp [h])
+
 /-- The time form is closed: on the one-dimensional circle every two-form vanishes. -/
 theorem isClosed_timeForm : (timeForm p).IsClosed :=
   SmoothForm.isClosed_of_finrank_le (by simp) _
@@ -162,6 +168,21 @@ theorem mpullback_coe_injective {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   simp only [mpullback_apply, mfderiv_coe] at h₁
   -- The identity of `ℝ` fixes the tangent vectors of `AddCircle p`, which are real numbers.
   exact h₁ v
+
+variable {p} in
+/-- Pulling a form on the torus `AddCircle p × AddCircle q` back along the quotient map
+`ℝ × ℝ → AddCircle p × AddCircle q` leaves its values unchanged, since the quotient map has
+derivative the identity. -/
+theorem mpullback_prodMap_coe_apply {q : ℝ} [Fact (0 < q)] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {k : ℕ} (β : RoughForm (𝓘(ℝ).prod 𝓘(ℝ)) (AddCircle p × AddCircle q) F k)
+    (z : ℝ × ℝ) (v : Fin k → TangentSpace 𝓘(ℝ, ℝ × ℝ) z) :
+    mpullback 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
+        (Prod.map ((↑) : ℝ → AddCircle p) ((↑) : ℝ → AddCircle q)) β z v =
+      β ((z.1 : AddCircle p), (z.2 : AddCircle q)) v := by
+  rw [mpullback_apply, mfderiv_prodMap_coe, Prod.map_apply]
+  -- The identity derivative fixes each tangent vector; the tangent spaces of `ℝ × ℝ` and of the
+  -- torus are type synonyms of `ℝ × ℝ`, so the module structure is named explicitly.
+  exact congrArg (β _) (funext fun i ↦ ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℝ × ℝ) _)
 
 variable {p} in
 /-- The time form is the unique one-form on `AddCircle p` pulling back to `dt` along the quotient
@@ -204,7 +225,7 @@ theorem mpullback_zsmul_timeForm (k : ℤ) :
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [mpullback_apply, mfderiv_zsmul, timeForm_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.coe_smul]
+    FunLike.coe_smul]
   -- Tangent vectors of `AddCircle p` are real numbers, on which the identity of `ℝ` acts.
   rfl
 
@@ -217,7 +238,7 @@ theorem mpullback_diffeomorphAddCircle_timeForm (q : ℝ) [Fact (0 < q)] (n : �
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [mpullback_apply, mfderiv_diffeomorphAddCircle, timeForm_apply, Pi.smul_apply,
-    ContinuousAlternatingMap.coe_smul]
+    FunLike.coe_smul]
   -- Tangent vectors of `AddCircle p` are real numbers, on which the identity of `ℝ` acts.
   rfl
 

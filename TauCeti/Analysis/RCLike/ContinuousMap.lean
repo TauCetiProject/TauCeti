@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.RCLike.ContinuousMap
+import Mathlib.Topology.ContinuousMap.Units
 
 /-!
 # Self-adjoint continuous maps into `ℝ` or `ℂ`
@@ -27,6 +28,8 @@ When `X` is compact, `ContinuousMap.isometry_realToRCLike` upgrades this identif
 * `ContinuousMap.selfAdjointEquiv`: the `ℝ`-linear equivalence `selfAdjoint C(X, 𝕜) ≃ₗ[ℝ] C(X, ℝ)`.
 * `ContinuousMap.selfAdjointLinearIsometryEquiv`: the `ℝ`-linear isometric equivalence
   `selfAdjoint C(X, 𝕜) ≃ₗᵢ[ℝ] C(X, ℝ)` for compact `X`.
+* `ContinuousMap.spectrum_realToRCLike_restrict_id`: for `K : Set ℝ`, the coordinate `x ↦ x` in
+  `C(K, 𝕜)` has spectrum `K`.
 -/
 
 public section
@@ -48,7 +51,7 @@ def selfAdjointEquiv : selfAdjoint C(X, 𝕜) ≃ₗ[ℝ] C(X, ℝ) where
   right_inv := rclikeToReal_realToRCLike 𝕜
   map_add' f g := ContinuousMap.ext fun x ↦ map_add RCLike.re (f.val x) (g.val x)
   map_smul' r f := ContinuousMap.ext fun x ↦ by
-    simp only [RingHom.id_apply, selfAdjoint.val_smul, ContinuousMap.smul_apply,
+    simp only [RingHom.id_apply, selfAdjoint.val_smul, smul_apply,
       rclikeToReal_apply, RCLike.smul_re, smul_eq_mul]
 
 variable {X 𝕜}
@@ -93,9 +96,9 @@ theorem selfAdjointEquiv_one : selfAdjointEquiv X 𝕜 1 = 1 :=
 theorem selfAdjointEquiv_mul (f g : selfAdjoint C(X, 𝕜)) :
     selfAdjointEquiv X 𝕜 (f * g) = selfAdjointEquiv X 𝕜 f * selfAdjointEquiv X 𝕜 g := by
   ext x
-  rw [selfAdjointEquiv_apply, selfAdjoint.val_mul, ContinuousMap.mul_apply,
+  rw [selfAdjointEquiv_apply, selfAdjoint.val_mul, mul_apply,
     ← ofReal_selfAdjointEquiv_apply f x, ← ofReal_selfAdjointEquiv_apply g x,
-    ← RCLike.ofReal_mul, RCLike.ofReal_re, ContinuousMap.mul_apply]
+    ← RCLike.ofReal_mul, RCLike.ofReal_re, mul_apply]
 
 /-- The inverse of `selfAdjointEquiv` preserves the multiplicative identity. -/
 @[simp]
@@ -196,5 +199,11 @@ theorem selfAdjointLinearIsometryEquiv_symm_mul (f g : C(X, ℝ)) :
   selfAdjointEquiv_symm_mul f g
 
 end CompactSpace
+
+/-- The spectrum of the coordinate function `x ↦ x` in `C(K, 𝕜)` is `K`. -/
+theorem spectrum_realToRCLike_restrict_id (𝕜 : Type*) [RCLike 𝕜] (K : Set ℝ) :
+    spectrum ℝ ((ContinuousMap.restrict K (ContinuousMap.id ℝ)).realToRCLike 𝕜) = K := by
+  ext x
+  simp [ContinuousMap.spectrum_eq_preimage_range]
 
 end ContinuousMap

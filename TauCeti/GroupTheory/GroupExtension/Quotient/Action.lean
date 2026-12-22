@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
-public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 
 /-!
 # The quotient action on an abelian normal subgroup
@@ -15,6 +14,8 @@ If `N` is abelian and normal in `G`, conjugation on `N` factors through `G ⧸ N
 `Subgroup.quotientConjugationAction` supplies this action explicitly, rather than as a global
 instance. The quotient extension induces precisely this action, so its normalized sections
 have factor sets with coefficients in this conjugation module.
+
+Use `MulDistribMulAction.compHom` for the action through a homomorphism `Γ →* G ⧸ N`.
 
 The construction descends Mathlib's `MulAut.conjNormal` along the quotient homomorphism.
 -/
@@ -49,12 +50,20 @@ theorem quotientConjugationAction_mk_smul (g : G) (n : N) :
 
 /-- The quotient extension induces the quotient conjugation action on its kernel. -/
 theorem quotientExtension_inducesAction :
-    TauCeti.GroupExtension.InducesAction N.quotientExtension := by
-  rw [TauCeti.GroupExtension.inducesAction_iff]
+    GroupExtension.InducesAction N.quotientExtension := by
+  rw [GroupExtension.inducesAction_iff]
   intro g n
   apply Subtype.ext
   have h := GroupExtension.inl_conjAct_comm N.quotientExtension (e := g) (n := n)
   simpa only [quotientExtension_inl, quotientExtension_rightHom, subtype_apply,
     QuotientGroup.mk'_apply, quotientConjugationAction_mk_smul, MulAut.conjNormal_apply] using h
+
+/-- If `g` represents `q γ`, then `γ` acts on `N` by conjugation with `g`. -/
+theorem quotientConjugationAction_compHom_smul {Γ : Type*} [Monoid Γ] (q : Γ →* G ⧸ N)
+    {γ : Γ} {g : G} (h : q γ = g) (n : N) :
+    (letI := MulDistribMulAction.compHom N q; γ • n) = MulAut.conjNormal g n := by
+  rw [← quotientConjugationAction_mk_smul, ← h]
+  -- The action of `γ` is the action of `q γ`, by the definition of `MulDistribMulAction.compHom`.
+  rfl
 
 end Subgroup

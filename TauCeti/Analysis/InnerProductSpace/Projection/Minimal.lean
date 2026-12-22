@@ -20,7 +20,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Nested convex projections and norm-convergent tail convex combinations in Hilbert spaces
+# Convex projections: nonexpansiveness, nested projections and tail convex combinations
 
 Let `K : ℕ → Set E` be a decreasing sequence of convex subsets of a real inner product space `E`,
 and let `p n ∈ K n` minimize the distance `‖u - w‖` to a fixed point `u : E` over `w ∈ K n`. When
@@ -41,8 +41,23 @@ of a bounded sequence `f : ℕ → E` in a complete real inner product space yie
 of Mazur's lemma without passing through the weak topology: there exists a sequence `w : ℕ → E` of
 finite tail convex combinations `w n ∈ convexHull ℝ (f '' Set.Ici n)` that converges in norm.
 
+A point `p ∈ K` of a convex set is a nearest point of `K` to `x` exactly when it satisfies the
+variational inequality `⟪x - p, w - p⟫ ≤ 0` for every `w ∈ K` (Mathlib's
+`norm_eq_iInf_iff_real_inner_le_zero`). Two solutions of such variational inequalities are no
+farther apart than the points they solve for, so the nearest point is unique and the metric
+projection onto a nonempty complete convex set is `1`-Lipschitz
+(`IsComplete.lipschitzWith_one_metricProj` in
+`TauCeti.Analysis.InnerProductSpace.Projection.MetricProj`).
+
 ## Main results
 
+* `TauCeti.norm_sub_sq_le_inner_of_inner_sub_le_zero`,
+  `TauCeti.norm_sub_le_norm_sub_of_inner_sub_le_zero`: solutions of variational inequalities are
+  firmly nonexpansive, hence nonexpansive.
+* `TauCeti.norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero`: a solution `p` of the
+  variational inequality at `x` satisfies `‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`.
+* `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
+  point of `K` to `x` if and only if it satisfies the variational inequality.
 * `TauCeti.cauchySeq_of_antitone_convex_norm_sub_le`: metric projections onto a decreasing sequence
   of convex sets with bounded distances form a Cauchy sequence.
 * `TauCeti.exists_tendsto_of_antitone_isClosed_convex_norm_sub_le`: in a complete real inner product
@@ -56,18 +71,61 @@ finite tail convex combinations `w n ∈ convexHull ℝ (f '' Set.Ici n)` that c
 * `TauCeti.exists_tendsto_sum_smul_of_isBounded_range`: explicit-coefficient form giving finite sets
   `s n : Finset ℕ` and nonnegative weights `w n` summing to `1` such that
   `∑ i ∈ s n, w n i • f (n + i)` converges in norm.
+* `TauCeti.exists_mem_forall_norm_le_of_isComplete_convex`: over any `RCLike` field, a nonempty
+  complete convex set has an element of least norm.
 -/
 
 public section
 
 open Filter Set
-open scoped Topology
+open scoped RealInnerProductSpace Topology
 
 namespace TauCeti
 
 section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Solutions of variational inequalities are firmly nonexpansive.** If `p` and `p'` satisfy
+the variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
+`p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫`. -/
+theorem norm_sub_sq_le_inner_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
+    (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ^ 2 ≤ ⟪x - x', p - p'⟫ := by
+  have hxx : x - x' = (x - p) - (x' - p') + (p - p') := by abel
+  rw [← neg_sub p p', inner_neg_right] at h
+  rw [hxx, inner_add_left, inner_sub_left, real_inner_self_eq_norm_sq]
+  linarith
+
+/-- **Solutions of variational inequalities are nonexpansive.** If `p` and `p'` satisfy the
+variational inequalities `⟪x - p, p' - p⟫ ≤ 0` and `⟪x' - p', p - p'⟫ ≤ 0`, as nearest points
+`p` of a convex set to `x` and `p'` to `x'` do, then `‖p - p'‖ ≤ ‖x - x'‖`. -/
+theorem norm_sub_le_norm_sub_of_inner_sub_le_zero {x x' p p' : E} (h : ⟪x - p, p' - p⟫ ≤ 0)
+    (h' : ⟪x' - p', p - p'⟫ ≤ 0) : ‖p - p'‖ ≤ ‖x - x'‖ := by
+  nlinarith [norm_sub_sq_le_inner_of_inner_sub_le_zero h h',
+    real_inner_le_norm (x - x') (p - p'), norm_nonneg (p - p'), norm_nonneg (x - x')]
+
+/-- **The projection inequality of a variational inequality.** If `⟪x - p, u - p⟫ ≤ 0`, as for a
+nearest point `p` of a convex set to `x` and a point `u` of the set, then
+`‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`. No set is involved. -/
+theorem norm_sub_sq_add_norm_sub_sq_le_of_inner_sub_le_zero {x p u : E}
+    (h : ⟪x - p, u - p⟫ ≤ 0) : ‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2 := by
+  have hneg : ⟪x - p, p - u⟫ = -⟪x - p, u - p⟫ := by rw [← inner_neg_right, neg_sub]
+  have hsplit : x - u = (x - p) + (p - u) := by abel
+  rw [hsplit, norm_add_sq_real, hneg]
+  linarith
+
+/-- **Nearest points of a convex set by the variational inequality.** For a convex set `K` in a
+real inner product space and `v ∈ K`, `v` is a nearest point of `K` to `x` if and only if
+`⟪x - v, w - v⟫ ≤ 0` for every `w ∈ K`. Neither completeness nor closedness is needed. -/
+theorem _root_.Convex.isMinOn_norm_sub_iff_real_inner_le_zero {K : Set E} (hK : Convex ℝ K)
+    {x v : E} (hv : v ∈ K) :
+    IsMinOn (fun c ↦ ‖x - c‖) K v ↔ ∀ w ∈ K, ⟪x - v, w - v⟫ ≤ 0 := by
+  have : Nonempty K := ⟨⟨v, hv⟩⟩
+  have hbdd : BddBelow (Set.range fun w : K ↦ ‖x - w‖) :=
+    ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
+  rw [← norm_eq_iInf_iff_real_inner_le_zero hK hv, isMinOn_iff]
+  exact ⟨fun h ↦ le_antisymm (le_ciInf fun w ↦ h w w.property) (ciInf_le hbdd ⟨v, hv⟩),
+    fun h w hw ↦ h ▸ ciInf_le hbdd ⟨w, hw⟩⟩
 
 /-- Let `K : ℕ → Set E` be a decreasing sequence of convex sets in a real inner product space, and
 suppose `p n ∈ K n` minimizes `‖u - w‖` over `w ∈ K n`. If the minimal distances `‖u - p n‖` are
@@ -248,5 +306,37 @@ theorem exists_tendsto_sum_smul_of_isBounded_range {f : ℕ → E}
 end Complete
 
 end InnerProduct
+
+section RCLike
+
+open scoped InnerProductSpace
+
+/-- **Minimal-norm element of a complete convex set.** In an inner product space over an `RCLike`
+field `𝕜`, a nonempty complete set which is convex for a real scalar action compatible with that
+of `𝕜` has an element of least norm. The field `𝕜` is explicit, since only the instances on `E`
+mention it. -/
+theorem exists_mem_forall_norm_le_of_isComplete_convex (𝕜 : Type*) {E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
+    {C : Set E} (hne : C.Nonempty)
+    (hc : IsComplete C) (hconv : Convex ℝ C) : ∃ η ∈ C, ∀ w ∈ C, ‖η‖ ≤ ‖w‖ := by
+  -- The real inner product `re ⟪x, y⟫` is built on the given `NormedSpace ℝ E`, rather than taken
+  -- from `InnerProductSpace.rclikeToReal`, whose real scalar action is the restriction of the
+  -- `𝕜`-action and is not syntactically the given one in which `C` is convex.
+  let : InnerProductSpace ℝ E :=
+    { ‹NormedSpace ℝ E› with
+      inner x y := RCLike.re ⟪x, y⟫_𝕜
+      norm_sq_eq_re_inner := norm_sq_eq_re_inner
+      conj_inner_symm x y := inner_re_symm (𝕜 := 𝕜) y x
+      add_left x y z := by rw [inner_add_left, map_add]
+      smul_left x y r := by
+        rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_left, RCLike.conj_ofReal,
+          RCLike.re_ofReal_mul, conj_trivial] }
+  obtain ⟨η, hηC, hη⟩ := exists_norm_eq_iInf_of_complete_convex hne hc hconv 0
+  refine ⟨η, hηC, fun w hw ↦ ?_⟩
+  have := ciInf_le (f := fun w : C ↦ ‖(0 : E) - w‖)
+    ⟨0, forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ ⟨w, hw⟩
+  rwa [← hη, zero_sub, norm_neg, zero_sub, norm_neg] at this
+
+end RCLike
 
 end TauCeti

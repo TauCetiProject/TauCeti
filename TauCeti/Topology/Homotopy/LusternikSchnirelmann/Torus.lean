@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import TauCeti.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Topology.Homotopy.AddCircle
 public import TauCeti.Topology.Homotopy.LusternikSchnirelmann.Sphere
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -157,9 +157,8 @@ variable (p) in
 to the universe of the index type so that cup lengths can be compared. -/
 private def piAddCircleHomeomorphPiSphere :
     (∀ i, AddCircle (p i)) ≃ₜ (Fin (Fintype.card ι) → sphere (0 : ULift.{u} ℂ) 1) :=
-  (Homeomorph.piCongrRight fun i ↦ ((AddCircle.homeomorphCircle (Fact.out : 0 < p i).ne').trans
-      Circle.homeomorphSphere).trans
-        (Homeomorph.ulift.subtype fun x ↦ by simp [Homeomorph.ulift]).symm).trans
+  (Homeomorph.piCongrRight fun i ↦ (AddCircle.homeomorphUnitSphere (Fact.out : 0 < p i).ne').trans
+      (Homeomorph.ulift.subtype fun x ↦ by simp [Homeomorph.ulift]).symm).trans
     (Homeomorph.piCongrLeft (Y := fun _ ↦ sphere (0 : ULift.{u} ℂ) 1) (Fintype.equivFin ι))
 
 /-- **The normalized Lusternik–Schnirelmann category of the torus `Tᵐ` is `m`.** -/

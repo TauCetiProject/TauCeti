@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Division
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 import TauCeti.NumberTheory.Padics.Measure.FiniteProjection
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Measures restricted to multiples of `p` and to the units
@@ -45,10 +45,11 @@ namespace AbstractMeasure
 
 open scoped AbstractMeasure
 
-variable (p : ℕ) [Fact p.Prime] (R : Type*) [NormedCommRing R]
+variable (p : ℕ) [Fact p.Prime] (R : Type*) [TopologicalSpace R]
 
-local instance : ContinuousMul C(ℤ_[p], R) :=
-  ContinuousMap.instContinuousMulOfLocallyCompactSpace
+section Indicator
+
+variable [Zero R] [One R]
 
 /-- The continuous characteristic function of the clopen subset `pℤ_p`. -/
 def pMultiplesIndicator : C(ℤ_[p], R) :=
@@ -67,6 +68,13 @@ theorem pMultiplesIndicator_eq_one {x : ℤ_[p]} (hx : (p : ℤ_[p]) ∣ x) :
 theorem pMultiplesIndicator_eq_zero {x : ℤ_[p]} (hx : ¬(p : ℤ_[p]) ∣ x) :
     pMultiplesIndicator p R x = 0 := by
   simp [pMultiplesIndicator, PadicInt.toZMod_eq_zero_iff_dvd, hx]
+
+end Indicator
+
+variable {p R} [CommRing R] [IsTopologicalRing R]
+
+local instance : ContinuousMul C(ℤ_[p], R) :=
+  ContinuousMap.instContinuousMulOfLocallyCompactSpace
 
 /-- Restriction of a measure on `ℤ_p` to `pℤ_p`, extended by zero on the ambient carrier. -/
 def restrictMultiples : D(ℤ_[p], R) →ₗ[R] D(ℤ_[p], R) :=
@@ -110,8 +118,8 @@ theorem restrictMultiples_idem (μ : D(ℤ_[p], R)) :
   congr 2
   ext x
   by_cases hx : (p : ℤ_[p]) ∣ x
-  · rw [ContinuousMap.mul_apply, pMultiplesIndicator_eq_one hx, one_mul]
-  · rw [ContinuousMap.mul_apply, pMultiplesIndicator_eq_zero hx, zero_mul]
+  · rw [mul_apply, pMultiplesIndicator_eq_one hx, one_mul]
+  · rw [mul_apply, pMultiplesIndicator_eq_zero hx, zero_mul]
 
 /-- Restriction of a measure on `ℤ_p` to the units `ℤ_pˣ`, extended by zero on the ambient carrier:
 weighting by the characteristic function `1 - χ` of `ℤ_pˣ`. -/
@@ -200,7 +208,7 @@ theorem unitRestriction_idem (μ : D(ℤ_[p], R)) :
 /-- The unit restriction scales a Dirac measure by the characteristic function of `ℤ_pˣ`. -/
 theorem unitRestriction_dirac (x : ℤ_[p]) :
     unitRestriction (dirac R x) = (1 - pMultiplesIndicator p R x) • dirac R x := by
-  rw [unitRestriction_eq_weight, weight_dirac, ContinuousMap.sub_apply, ContinuousMap.one_apply]
+  rw [unitRestriction_eq_weight, weight_dirac, sub_apply, one_apply]
 
 /-- The unit restriction kills a Dirac measure at a multiple of `p`. -/
 @[simp]

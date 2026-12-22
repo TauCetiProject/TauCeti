@@ -14,6 +14,9 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Ring
+import TauCeti.Logic.Equiv.Basic
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Sums and products over pairs
@@ -42,29 +45,45 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 
 * `TauCeti.sum_fin_product_eq_sum_antidiagonal`: a sum over the pairs of `Fin n × Fin n` with
   coordinate sum `d < n`, as a sum over the antidiagonal `antidiagonal d` in `ℕ × ℕ`.
+* `TauCeti.sum_finStrictUpper_eq_sum_range_sum_Ico`: a sum over the strictly increasing pairs of
+  `Fin n` as the iterated sum over `i < n` and `i < j < n`.
 * `TauCeti.sum_symmetric_pairs`: a symmetric double sum is its diagonal plus twice the sum
   over strictly increasing pairs.
 * `TauCeti.sum_univ_prod_eq_sum_lt_add_swap`: a sum over all ordered pairs of a function vanishing
   on the diagonal, as a sum over the increasing pairs of the term plus its transpose.
 * `TauCeti.sum_offDiag_eq_sum_lt_add_swap`: the same fold for a sum over the off-diagonal pairs
   of a finite set, with arbitrary values on the diagonal.
+* `TauCeti.sum_sum_filter_ne_max_eq`: the sum of `g (max a₁ a₂)` over the ordered pairs of
+  distinct elements of `s` is `2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a`.
 * `TauCeti.sum_mul_sum_erase_eq_sum_sum_Ioi`: an off-diagonal pairing against an antisymmetric
   kernel, folded onto the strictly increasing pairs `i < j`.
 * `TauCeti.prod_prod_Ioi_comp_perm`: a product of a symmetric function over the increasing pairs is
   invariant under permuting the indices.
 * `Finset.prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag`: a product over weakly increasing
   pairs separates into the strictly increasing pairs and the diagonal.
+* `Finset.prod_prod_Ioi_mul`: in the product over unordered pairs `i < j`, every factor `a i`
+  occurs `Fintype.card ι - 1` times (`Finset.sum_sum_Ioi_add` additively).
+* `Finset.prod_product_mul_pow` and `Finset.sum_product_nsmul_add`: over `s ×ˢ s`, a product of
+  powers `(f ab.1 * f ab.2) ^ d ab` collects each factor `f a` with exponent equal to the sum of
+  row and column weights `d (a, b) + d (b, a)`.
 * `Finset.prod_prod_Iio_eq_prod_prod_Ioi`: transposes a double product from strictly decreasing to
   strictly increasing index pairs (`Finset.sum_sum_Iio_eq_sum_sum_Ioi` additively).
 * `Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio`: splits the product over `univ.erase i` into
   the indices above `i` and below `i` (`Finset.sum_erase_univ_eq_sum_Ioi_add_sum_Iio` additively).
+* `Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi`: a symmetric double sum over the
+  off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
+* `Finset.prod_prod_filter_lt_insert_of_forall_lt`: inserting a new largest element into `s` adds
+  to the product over the increasing pairs only the factors pairing it with the old elements.
+* `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`: expands a product of two sums over the same
+  finite set into the diagonal terms and the strictly increasing pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
   pairs of `Fin 3` and of `Fin 4`, written out.
-* `TauCeti.prod_prod_Ioi_snoc`: splits the pair product of a tuple with a final entry.
+* `TauCeti.prod_prod_Ioi_snoc` and `TauCeti.sum_sum_Ioi_snoc`: split the pair product (sum) of a
+  tuple with a final entry.
 * `TauCeti.prod_prod_Ioi_append`: the pair product of appended tuples splits into the pair
   products of each tuple and their cross terms.
 * `TauCeti.prod_prod_Ioi_append_of_mul`: the cross term for a bimultiplicative pairing
@@ -72,6 +91,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
 * `TauCeti.sum_sum_Ioi_append_of_mul`: the same for a pairing turning products into sums.
 * `TauCeti.prod_prod_Ioi_scale`: scaling all entries of a pair product for a symmetric
   bimultiplicative pairing.
+* `TauCeti.finStrictUpperSuccEquiv`: splits the strictly upper positions into the first row
+  and the trailing strictly upper positions.
 * `TauCeti.strictUpperEquivNat`: the column-order enumeration `StrictUpper ≃ ℕ`, sending `(i, j)`
   to `j.choose 2 + i`; its restriction `TauCeti.finStrictUpperEquiv` to `FinStrictUpper n` has
   range `Fin (n.choose 2)`, so `FinStrictUpper n` has `n.choose 2` elements
@@ -93,6 +114,32 @@ theorem prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag
   simp_rw [← prod_Ioi_mul_eq_prod_Ici]
   exact prod_mul_distrib
 
+/-- In the product over unordered pairs of indices, every entry occurs `Fintype.card ι - 1`
+times. -/
+@[to_additive /-- In the sum over unordered pairs of indices, every entry occurs
+`Fintype.card ι - 1` times. -/]
+theorem prod_prod_Ioi_mul {ι M : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    [CommMonoid M] (a : ι → M) :
+    (∏ i, ∏ j ∈ Ioi i, a i * a j) = (∏ i, a i) ^ (Fintype.card ι - 1) := by
+  let _ : LocallyFiniteOrderBot ι :=
+    LocallyFiniteOrderBot.ofIic ι (fun x ↦ univ.filter (· ≤ x)) (by simp)
+  rw [prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+  simp [card_compl, ← prod_pow]
+
+/-- Over `s ×ˢ s`, a product of natural powers `(f ab.1 * f ab.2) ^ d ab` collects each factor
+`f a` with exponent equal to the sum of row and column weights `d (a, b) + d (b, a)` over
+`b ∈ s`. -/
+@[to_additive sum_product_nsmul_add /-- Over `s ×ˢ s`, a sum of natural multiples
+`d ab • (f ab.1 + f ab.2)` collects each term `f a` with multiplicity equal to the sum of row and
+column weights `d (a, b) + d (b, a)` over `b ∈ s`. -/]
+theorem prod_product_mul_pow {ι M : Type*} [CommMonoid M] (s : Finset ι) (f : ι → M)
+    (d : ι × ι → ℕ) :
+    ∏ ab ∈ s ×ˢ s, (f ab.1 * f ab.2) ^ d ab =
+      ∏ a ∈ s, f a ^ ∑ b ∈ s, (d (a, b) + d (b, a)) := by
+  simp_rw [mul_pow, prod_mul_distrib]
+  rw [prod_product, prod_product_right]
+  simp_rw [prod_pow_eq_pow_sum, ← prod_mul_distrib, ← pow_add, sum_add_distrib]
+
 /-- Transposing a double product from strictly decreasing to strictly increasing index pairs. -/
 @[to_additive /-- Transposing a double sum from strictly decreasing to strictly increasing index
 pairs. -/]
@@ -112,6 +159,32 @@ theorem prod_erase_univ_eq_prod_Ioi_mul_prod_Iio {ι M : Type*} [Fintype ι] [Li
     (∏ j ∈ univ.erase i, f j) = (∏ j ∈ Ioi i, f j) * ∏ j ∈ Iio i, f j := by
   rw [← compl_singleton, ← Ioi_disjUnion_Iio, prod_disjUnion]
 
+/-- A symmetric double sum over the off-diagonal pairs is twice its sum over the strictly
+increasing pairs. -/
+theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → ι → M)
+    (hf : ∀ i j, f i j = f j i) :
+    ∑ i, ∑ j ∈ univ.erase i, f i j = 2 • ∑ i, ∑ j ∈ Ioi i, f i j := by
+  simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
+  rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
+
+/-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
+each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
+theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [CommSemiring R]
+    (r : ι → R) :
+    (∑ i, r i) * ∑ i, r i ^ 2 = ∑ i, r i ^ 3 + ∑ i, ∑ j ∈ Ioi i, (r i + r j) * r i * r j := by
+  have hsplit (i : ι) : ∑ j, r i * r j ^ 2 =
+      r i ^ 3 + ((∑ j ∈ Ioi i, r i * r j ^ 2) + ∑ j ∈ Iio i, r i * r j ^ 2) := by
+    rw [← add_sum_erase _ _ (mem_univ i), sum_erase_univ_eq_sum_Ioi_add_sum_Iio]
+    ring
+  rw [sum_mul_sum]
+  simp_rw [hsplit, sum_add_distrib]
+  rw [sum_sum_Iio_eq_sum_sum_Ioi fun i j ↦ r i * r j ^ 2, ← sum_add_distrib]
+  exact congrArg _ (sum_congr rfl fun i _ ↦ by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun j _ ↦ by ring)
+
 /-- Pairing a weight `w` against the antisymmetric difference `(∑_{j > i} g i j) - ∑_{j < i} g j i`
 folds onto strictly increasing index pairs as `∑_{i < j} (w i - w j) * g i j`. -/
 theorem sum_mul_sum_Ioi_sub_sum_Iio {ι R : Type*} [Fintype ι] [Preorder ι]
@@ -130,6 +203,63 @@ open Finset
 
 /-- Strictly increasing pairs of indices in `Fin n`. -/
 abbrev FinStrictUpper (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
+
+/-- A sum over the strictly increasing pairs `i < j` of `Fin n` is the iterated sum over `i < n`
+and `i < j < n`. -/
+theorem sum_finStrictUpper_eq_sum_range_sum_Ico {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (f : ℕ → ℕ → M) :
+    ∑ p : FinStrictUpper n, f p.val.1 p.val.2 = ∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, f i j := by
+  classical
+  rw [← Finset.sum_subtype (univ.filter fun x : Fin n × Fin n ↦ x.1 < x.2)
+      (by simp) (fun x : Fin n × Fin n ↦ f x.1 x.2),
+    Finset.sum_filter, Fintype.sum_prod_type]
+  simp only [Fin.lt_def]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∑ j : Fin n, if i < (j : ℕ) then f i j else 0)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ if i < j then f i j else 0), ← Finset.sum_filter]
+  congr 1
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+  omega
+
+/-- The strictly upper positions in size `n + 1` consist of the first row off the diagonal
+and the strictly upper positions in the trailing block. -/
+noncomputable def finStrictUpperSuccEquiv (n : ℕ) :
+    Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper (n + 1) :=
+  Equiv.ofBijective
+    (Sum.elim (fun j ↦ ⟨(0, j.succ), Fin.succ_pos j⟩)
+      (fun p ↦ ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩))
+    (by
+      constructor
+      · intro x y h
+        have h₁ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.1) h
+        have h₂ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.2) h
+        cases x <;> cases y
+        · exact congrArg Sum.inl (Fin.succ_inj.mp h₂)
+        · exact ((Fin.succ_pos _).ne' h₁.symm).elim
+        · exact ((Fin.succ_pos _).ne' h₁).elim
+        · exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.succ_inj.mp h₁) (Fin.succ_inj.mp h₂)))
+      · rintro ⟨⟨i, j⟩, h⟩
+        induction i using Fin.cases with
+        | zero =>
+          induction j using Fin.cases with
+          | zero => exact (lt_irrefl _ h).elim
+          | succ j => exact ⟨Sum.inl j, rfl⟩
+        | succ i =>
+          induction j using Fin.cases with
+          | zero => exact (Fin.not_lt_zero _ h).elim
+          | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inl {n : ℕ} (j : Fin n) :
+    finStrictUpperSuccEquiv n (.inl j) = ⟨(0, j.succ), Fin.succ_pos j⟩ :=
+  (rfl)
+
+@[simp]
+theorem finStrictUpperSuccEquiv_inr {n : ℕ} (p : FinStrictUpper n) :
+    finStrictUpperSuccEquiv n (.inr p) =
+      ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩ :=
+  (rfl)
 
 /-- A sum over bounded pairs of indices of total degree less than the bound equals the
 antidiagonal sum, provided the summands agree under the natural-index coercions. -/
@@ -161,8 +291,24 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
     ∏ i, ∏ j ∈ Ioi i, f i j = f 0 1 * f 0 2 * f 0 3 * f 1 2 * f 1 3 * f 2 3 := by
   simp [Fin.prod_univ_succ, Fin.prod_Ioi_succ, mul_assoc]
 
+/-- Reversing the finite order interchanges the arguments of a product over increasing pairs. -/
+@[to_additive /-- Reversing the finite order interchanges the arguments of a sum over
+increasing pairs. -/]
+theorem prod_prod_Ioi_rev {n : ℕ} {M : Type*} [CommMonoid M] (f : Fin n → Fin n → M) :
+    (∏ i, ∏ j ∈ Ioi i, f i j) = ∏ i : Fin n, ∏ j ∈ Ioi i, f (Fin.rev j) i.rev := by
+  rw [← Finset.prod_prod_Iio_eq_prod_prod_Ioi (fun i j : Fin n ↦ f i.rev j.rev)]
+  refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
+  simp only [Fin.revPerm_apply, Fin.rev_rev]
+  refine Finset.prod_nbij' Fin.rev Fin.rev
+    (fun j hj ↦ mem_Iio.2 (Fin.rev_lt_rev.2 (mem_Ioi.1 hj)))
+    (fun j hj ↦ mem_Ioi.2 (by simpa using Fin.rev_lt_rev.2 (mem_Iio.1 hj)))
+    (fun _ _ ↦ Fin.rev_rev _) (fun _ _ ↦ Fin.rev_rev _) fun j _ ↦ ?_
+  rw [Fin.rev_rev]
+
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
+@[to_additive /-- A pair sum on a tuple extended by a final entry splits into the old pairs and
+the pairings with that entry. -/]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),
@@ -327,6 +473,31 @@ theorem sum_offDiag_eq_sum_lt_add_swap {ι M : Type*} [LinearOrder ι] [AddCommM
   exact sum_nbij' Prod.swap Prod.swap (by simp +contextual) (by simp +contextual) (by simp)
     (by simp) (by simp)
 
+/-- The sum of `g (max a₁ a₂)` over the ordered pairs of distinct elements of a finite set `s` in a
+linear order is twice the sum over `a ∈ s` of `g a`, taken once for each element of `s` below
+`a`. -/
+theorem sum_sum_filter_ne_max_eq {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
+    (s : Finset ι) (g : ι → M) :
+    ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂) = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
+  have hoff : s.offDiag = {p ∈ s ×ˢ s | p.2 ≠ p.1} := by
+    ext ⟨a, b⟩
+    simp only [mem_offDiag, mem_filter, mem_product]
+    exact ⟨fun ⟨ha, hb, h⟩ ↦ ⟨⟨ha, hb⟩, h.symm⟩, fun ⟨⟨ha, hb⟩, h⟩ ↦ ⟨ha, hb, h.symm⟩⟩
+  calc ∑ a₁ ∈ s, ∑ a₂ ∈ s with a₂ ≠ a₁, g (max a₁ a₂)
+      = ∑ p ∈ s.offDiag, g (max p.1 p.2) := by
+        rw [hoff, sum_filter, sum_product]
+        simp_rw [sum_filter]
+    _ = ∑ p ∈ s ×ˢ s with p.1 < p.2, 2 • g p.2 := by
+        rw [sum_offDiag_eq_sum_lt_add_swap]
+        refine sum_congr rfl fun p hp ↦ ?_
+        have h := (mem_filter.1 hp).2
+        simp only [Prod.fst_swap, Prod.snd_swap, max_eq_right h.le, max_eq_left h.le, two_nsmul]
+    _ = 2 • ∑ a ∈ s, #{b ∈ s | b < a} • g a := by
+        rw [sum_nsmul, sum_filter, sum_product_right]
+        refine congr_arg _ (sum_congr rfl fun a _ ↦ ?_)
+        dsimp only
+        rw [← sum_filter, sum_const]
+
 /-- **A sum over all ordered pairs, folded onto the increasing ones.** A function vanishing on the
 diagonal sums over `l × l` to the sum over the increasing pairs of its value together with its
 value at the transposed pair. -/
@@ -335,9 +506,8 @@ theorem sum_univ_prod_eq_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
     ∑ ij : l × l, F ij =
       ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
   classical
-  rw [← univ_product_univ, ← diag_union_offDiag, sum_union (disjoint_diag_offDiag _), sum_diag,
-    sum_offDiag_eq_sum_lt_add_swap, diag_union_offDiag]
-  simp only [hdiag, sum_const_zero, zero_add]
+  rw [← univ_product_univ, ← sum_offDiag_eq_sum_product _ fun a _ ↦ hdiag a,
+    sum_offDiag_eq_sum_lt_add_swap]
 
 /-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/
 theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCommMonoid G]
@@ -574,4 +744,66 @@ theorem sum_finStrictUpper_eq_sum_range {E : Type*} [AddCommMonoid E]
 
 end StrictUpper
 
+/-- For an adjacent exchange, the products over increasing pairs before and after the exchange
+share a common product, with only the factor at the exchanged pair differing. No cancellation
+or nonvanishing assumption is needed. -/
+theorem exists_prod_lt_comp_swap {α M : Type*} [Fintype α] [LinearOrder α] [CommMonoid M]
+    (F : α → α → M) {a b : α} (hab : a ⋖ b) : ∃ R : M,
+      (∏ p : α × α, if p.1 < p.2 then F (Equiv.swap a b p.1) (Equiv.swap a b p.2)
+        else 1) = F b a * R ∧
+      (∏ p : α × α, if p.1 < p.2 then F p.1 p.2 else 1) = F a b * R := by
+  classical
+  set σ := Equiv.swap a b
+  set f : α × α → M := fun p => if p.1 < p.2 then F p.1 p.2 else 1
+  set g : α × α → M := fun p => if σ p.1 < σ p.2 then F p.1 p.2 else 1
+  set s := (Finset.univ.erase (a, b)).erase (b, a)
+  have hsplit (H : α × α → M) :
+      ∏ p, H p = H (a, b) * (H (b, a) * ∏ p ∈ s, H p) := by
+    rw [Finset.mul_prod_erase _ _ (by simp [hab.lt.ne']),
+      Finset.mul_prod_erase _ _ (Finset.mem_univ _)]
+  have hg : (∏ p : α × α, if p.1 < p.2 then F (σ p.1) (σ p.2) else 1) = ∏ p, g p := by
+    rw [← (Equiv.prodCongr σ σ).prod_comp]
+    simp only [Equiv.prodCongr_apply, Prod.map_fst, Prod.map_snd, σ, Equiv.swap_apply_self, g]
+  have hfg : ∀ p ∈ s, g p = f p := fun p hp => by
+    simp only [s, Finset.mem_erase, ne_eq, Finset.mem_univ, and_true] at hp
+    simp only [f, g, σ, Equiv.swap_apply_lt_swap_apply_iff hab
+      (fun h' => hp.2 (Prod.ext h'.1 h'.2)) (fun h' => hp.1 (Prod.ext h'.1 h'.2))]
+  refine ⟨∏ p ∈ s, f p, ?_, ?_⟩
+  · rw [hg, hsplit g, Finset.prod_congr rfl hfg]
+    simp [g, σ, hab.lt, hab.lt.not_gt]
+  -- Fold the local abbreviation f to apply the common product decomposition.
+  · change (∏ p, f p) = _
+    rw [hsplit]
+    simp [f, hab.lt, hab.lt.not_gt]
+
 end TauCeti
+
+namespace Finset
+
+/-- Expanding a product of two sums over the same finite set `s` in a linear order into the
+diagonal terms and the strictly increasing pairs `i < j`. -/
+theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
+    [NonUnitalNonAssocSemiring R] (s : Finset ι) (f g : ι → R) :
+    (∑ i ∈ s, f i) * (∑ j ∈ s, g j) =
+      (∑ i ∈ s, f i * g i) + ∑ i ∈ s, ∑ j ∈ s with i < j, (f i * g j + f j * g i) := by
+  rw [sum_mul_sum, ← sum_product', ← diag_union_offDiag, sum_union (disjoint_diag_offDiag s),
+    sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
+  congr 1
+  simp [Finset.sum_filter, Finset.sum_product]
+
+/-- Inserting an element `k` above every element of `s` adds to a product over the strictly
+increasing pairs of `s` only the factors `f i k`, for `i ∈ s`. -/
+@[to_additive /-- Inserting an element `k` above every element of `s` adds to a sum over the
+strictly increasing pairs of `s` only the terms `f i k`, for `i ∈ s`. -/]
+theorem prod_prod_filter_lt_insert_of_forall_lt {ι M : Type*} [LinearOrder ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : ∀ i ∈ s, i < k) (f : ι → ι → M) :
+    ∏ i ∈ insert k s, ∏ j ∈ insert k s with i < j, f i j =
+      (∏ i ∈ s, f i k) * ∏ i ∈ s, ∏ j ∈ s with i < j, f i j := by
+  have hks : k ∉ s := fun h ↦ (hk k h).false
+  rw [prod_insert hks]
+  simp only [filter_insert, lt_irrefl, ↓reduceIte]
+  rw [filter_eq_empty_iff.mpr fun j hj ↦ (hk j hj).not_gt, prod_empty, one_mul,
+    ← prod_mul_distrib]
+  exact prod_congr rfl fun i hi ↦ by simp [hk i hi, hks]
+
+end Finset

@@ -42,7 +42,7 @@ variable {R : Type*} [CommRing R]
 be a Noetherian domain and `x` an element of its Jacobson radical such that `R ⧸ (x)` is a principal
 ideal domain. Then `R` is a unique factorization domain. -/
 theorem UniqueFactorizationMonoid.of_isPrincipalIdealRing_quotient_span_singleton [IsDomain R]
-    [IsNoetherianRing R] {x : R} (hx : x ∈ (⊥ : Ideal R).jacobson) [IsDomain (R ⧸ span {x})]
+    [IsNoetherianRing R] {x : R} (hx : x ∈ Ring.jacobson R) [IsDomain (R ⧸ span {x})]
     [IsPrincipalIdealRing (R ⧸ span {x})] : UniqueFactorizationMonoid R := by
   by_cases hx0 : x = 0
   · -- Modulo `x = 0` the ring is `R` itself, a principal ideal domain.

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.DisplacementKernel
 public import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.Recovery
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
@@ -34,10 +35,12 @@ symbol and not only the principal one.
   `Op(1 + ⟪ξ, v⟫) u (x)` is this distribution tested on `z ↦ u (x - z)`
   (`quantizeSchwartzValue_onePlusInner_eq_displacementKernel`). Its Fourier transform is the
   function `ζ ↦ 1 + ⟪2πζ, v⟫`, that is `1 + ⟪ξ, v⟫` in the angular frequency `ξ = 2πζ`
-  (`fourier_displacementKernel`). Reversing the displacement sign gives the kernel of `-v`
-  (`displacementKernel_neg_apply`), whose Fourier transform is `1 - ⟪ξ, v⟫`. On `ℝ` with `v = 1`,
-  recovery at `ξ = 2` gives `3` (`tendsto_quantizeSchwartzValue_onePlusInner_two`), whereas the
-  reversed sign would give `1 - 2 = -1` (`coefficient_onePlusInner_neg_two`).
+  (`fourier_displacementKernel`). It is the general displacement kernel
+  `TauCeti.Symbol.displacementKernel` of `1 + ⟪ξ, v⟫` at every position, read on the scalar `1`
+  (`displacementKernel_onePlusInner_apply`). Reversing the displacement sign gives the kernel of
+  `-v` (`displacementKernel_neg_apply`), whose Fourier transform is `1 - ⟪ξ, v⟫`. On `ℝ` with
+  `v = 1`, recovery at `ξ = 2` gives `3` (`tendsto_quantizeSchwartzValue_onePlusInner_two`),
+  whereas the reversed sign would give `1 - 2 = -1` (`coefficient_onePlusInner_neg_two`).
 * **The coordinate change `y = eˣ`.** On functions of `y > 0`, the operator with symbol `y² η²`
   is `y² D_y² = -y² ∂_y²`. Its principal symbol pulled back by the cotangent map of `y = eˣ` is
   `e^{2x} (e^{-x} ξ)² = ξ²`, but transporting the operator to `x` gives `-∂ₓ² + ∂ₓ`
@@ -207,6 +210,17 @@ theorem fourier_displacementKernel (v : CoordinateSpace n) :
   simp only [real_inner_smul_left]
   push_cast
   linear_combination (-2 * π * (⟪ζ, v⟫ : ℂ) * g ζ) * Complex.I_sq
+
+/-- **The general displacement kernel of `1 + ⟪ξ, v⟫`.** At every position `x`, the displacement
+kernel `TauCeti.Symbol.displacementKernel` of the symbol `1 + ⟪ξ, v⟫`, an operator-valued tempered
+distribution, is `δ₀ - i ∂_v δ₀` once read on the scalar `1`. -/
+theorem displacementKernel_onePlusInner_apply (v x : CoordinateSpace n)
+    (φ : 𝓢(CoordinateSpace n, ℂ)) :
+    (onePlusInner v).displacementKernel x φ 1 = displacementKernel v φ := by
+  have hD : 𝓕⁻ (𝓕 (displacementKernel v)) = displacementKernel v :=
+    FourierTransform.fourierInv_fourier_eq _
+  rw [Symbol.displacementKernel_apply_apply, ← hD, fourierInv_apply, fourier_displacementKernel]
+  simp [coefficient_onePlusInner]
 
 /-- **Reversing the displacement sign.** Testing the kernel of `-v` on `φ` is testing the kernel of
 `v` on the reflection `z ↦ φ (-z)`, so reversing the displacement sign replaces `1 + ⟪ξ, v⟫` by

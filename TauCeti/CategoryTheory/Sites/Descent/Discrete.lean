@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import Mathlib.CategoryTheory.Bicategory.Modification.Pseudo
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Discrete.Basic
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # The discrete pseudofunctor of a presheaf of types
@@ -21,8 +22,9 @@ category fibred in sets, or in setoids, associated with `P`. Its fibres are disc
 groupoids.
 
 The main results compare Mathlib's descent conditions for this pseudofunctor with the sheaf
-conditions for `P`. Since all hom-sets in the fibres are subsingletons, descent data for a
-presieve `R` are exactly compatible families of elements of `P` along `R`, and morphisms of
+conditions for `P`. Since all hom-sets in the fibres are subsingletons, descent data along a
+family of morphisms are exactly families of elements of `P` which agree on overlaps, descent data
+for a presieve `R` are exactly compatible families of elements of `P` along `R`, and morphisms of
 descent data are equalities of the restrictions. Hence the pseudofunctor is a prestack exactly
 when `P` is separated, and a stack exactly when `P` is a sheaf (Stacks, Lemma 0432). This is how
 sheaves of sets, in particular algebraic spaces and representable functors, are viewed as stacks
@@ -36,6 +38,15 @@ in setoids.
 * `CategoryTheory.Pseudofunctor.ofPresheafMap`: the strong transformation induced by a morphism
   of presheaves, with `ofPresheafMapId` and `ofPresheafMapComp` comparing it with identities and
   composites.
+* `CategoryTheory.Pseudofunctor.exists_eq_ofPresheafMap`: every strong transformation between
+  discrete pseudofunctors of presheaves of types is induced by a morphism of presheaves.
+* `CategoryTheory.Pseudofunctor.ofPresheafMapCompIsoOfEq`,
+  `CategoryTheory.Pseudofunctor.eq_of_ofPresheafMap_modification`: a commutative square of
+  presheaves gives an invertible modification between the composites of the induced strong
+  transformations, and a modification `ofPresheafMap φ ⟶ ofPresheafMap ψ` forces `φ = ψ`.
+* `CategoryTheory.Pseudofunctor.ofPresheaf.descentDataEquiv`: descent data for the discrete
+  pseudofunctor along a family `f` are equivalent to families of elements of `P` over the members
+  of `f` which agree on overlaps (`Presieve.Arrows.Compatible`).
 * `CategoryTheory.Pseudofunctor.ofPresheaf.descentDataEquivCompatible`: descent data for the
   discrete pseudofunctor along a presieve `R` are equivalent to compatible families of `P` along
   `R`.
@@ -175,6 +186,40 @@ lemma ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj {Q : Cᵒᵖ ⥤ Type 
     objEquiv X (((ofPresheafMap α).app (.mk X)).toFunctor.obj M) = α.app X (objEquiv X M) :=
   (rfl)
 
+/-- The components of the strong transformation induced by a morphism of presheaves are
+faithful, since the fibres are discrete. -/
+instance faithful_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.Faithful :=
+  ⟨fun _ ↦ Subsingleton.elim _ _⟩
+
+/-- The component over `X` of the strong transformation induced by `α` is full exactly when
+`α.app X` is injective. -/
+lemma full_ofPresheafMap_app_iff {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (X : LocallyDiscrete Cᵒᵖ) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.Full ↔ Function.Injective (α.app X.as) := by
+  refine ⟨fun _ x y hxy ↦ ?_, fun h ↦ ⟨fun {M N} φ ↦ ?_⟩⟩
+  · obtain ⟨φ, -⟩ := ((ofPresheafMap.{w'} α).app X).toFunctor.map_surjective
+      (X := objEquiv X.as |>.symm x) (Y := objEquiv X.as |>.symm y) (homMk hxy)
+    exact eq_of_hom φ
+  · exact ⟨homMk (h (eq_of_hom (X := X.as) φ)), Subsingleton.elim _ _⟩
+
+/-- If the component over `X` of the strong transformation induced by `α` is an equivalence,
+then `α.app X` is bijective. -/
+lemma bijective_app_of_isEquivalence_ofPresheafMap_app {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) [((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence] :
+    Function.Bijective (α.app X.as) := by
+  refine ⟨(full_ofPresheafMap_app_iff α X).1 inferInstance, fun y ↦ ?_⟩
+  let F := ((ofPresheafMap.{w'} α).app X).toFunctor
+  exact ⟨(F.objPreimage ⟨⟨y⟩⟩).down.as, eq_of_hom (X := X.as) (F.objObjPreimageIso ⟨⟨y⟩⟩).hom⟩
+
+/-- If `α.app X` is bijective, then the component over `X` of the strong transformation induced
+by `α` is an equivalence. -/
+lemma isEquivalence_ofPresheafMap_app_of_bijective {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) (h : Function.Bijective (α.app X.as)) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence where
+  full := (full_ofPresheafMap_app_iff α X).2 h.1
+  essSurj := ⟨fun N ↦ ⟨⟨⟨(h.2 N.down.as).choose⟩⟩,
+    ⟨isoMk (X := X.as) (h.2 N.down.as).choose_spec⟩⟩⟩
+
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
 def ofPresheafMapId (P : Cᵒᵖ ⥤ Type w) :
@@ -196,6 +241,43 @@ def ofPresheafMapComp {Q R : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) (β : Q ⟶ R) :
       (fun _ ↦ Subsingleton.elim _ _)))
     (fun _ ↦ by ext; exact Subsingleton.elim _ _)
 
+open scoped StrongTrans in
+/-- A commutative square `f ≫ α = g ≫ β` of presheaves of types gives an invertible
+modification between the composites of the induced strong transformations. -/
+def ofPresheafMapCompIsoOfEq {Q₁ Q₂ R : Cᵒᵖ ⥤ Type w} {f : P ⟶ Q₁} {g : P ⟶ Q₂} {α : Q₁ ⟶ R}
+    {β : Q₂ ⟶ R} (w : f ≫ α = g ≫ β) :
+    Iso (C := ofPresheaf.{w'} P ⟶ ofPresheaf.{w'} R)
+      ((ofPresheafMap f).vcomp (ofPresheafMap α)) ((ofPresheafMap g).vcomp (ofPresheafMap β)) :=
+  (ofPresheafMapComp f α).symm ≪≫ eqToIso (by rw [w]) ≪≫ ofPresheafMapComp g β
+
+/-- A modification `ofPresheafMap φ ⟶ ofPresheafMap ψ` exists only if `φ = ψ`: its components
+are morphisms in discrete fibres. -/
+lemma eq_of_ofPresheafMap_modification {Q : Cᵒᵖ ⥤ Type w} {φ ψ : P ⟶ Q}
+    (m : StrongTrans.Modification (ofPresheafMap.{w'} φ) (ofPresheafMap.{w'} ψ)) : φ = ψ := by
+  ext X x
+  exact eq_of_hom (X := X) ((m.app (.mk X)).toNatTrans.app ⟨⟨x⟩⟩)
+
+/-- Every strong transformation between discrete pseudofunctors of presheaves of types is induced
+by a morphism of presheaves: its components on objects form a natural transformation, by the
+naturality isomorphisms, and all of its coherence data are equalities in discrete fibres. -/
+lemma exists_eq_ofPresheafMap {Q : Cᵒᵖ ⥤ Type w}
+    (η : StrongTrans (ofPresheaf.{w'} P) (ofPresheaf.{w'} Q)) :
+    ∃ α : P ⟶ Q, η = ofPresheafMap α := by
+  -- The components on objects of `η`, natural by the naturality isomorphisms of `η`.
+  let α : P ⟶ Q :=
+    { app X := TypeCat.ofHom fun x ↦
+        objEquiv X ((η.app (.mk X)).toFunctor.obj ((objEquiv X).symm x))
+      naturality X Y f := by
+        ext x
+        exact eq_of_hom ((η.naturality f.toLoc).hom.toNatTrans.app ⟨⟨x⟩⟩) }
+  refine ⟨α, ?_⟩
+  -- `η` and `ofPresheafMap α` have the same components, so the identities of the fibres form an
+  -- invertible modification between them; its coherence condition holds in discrete fibres.
+  exact StrongTrans.eq_of_iso_of_isDiscrete (StrongTrans.isoMk
+    (fun X ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ isoMk rfl)
+      (fun _ ↦ @Subsingleton.elim _ ((isDiscrete_ofPresheaf_obj.{w'} Q X).subsingleton _ _) _ _)))
+    (fun _ ↦ by ext; exact Subsingleton.elim _ _))
+
 variable {S : C}
 
 instance {ι : Type t} {X : ι → C} (f : ∀ i, X i ⟶ S)
@@ -206,18 +288,18 @@ instance (R : Presieve S) :
     ((ofPresheaf.{w'} P).toDescentData (fun (g : R.category) ↦ g.obj.hom)).Faithful :=
   ⟨fun _ ↦ Subsingleton.elim _ _⟩
 
-/-- Descent data for the discrete pseudofunctor of `P` along a presieve `R` are the same as
-compatible families of elements of `P` along `R`: the descent datum is determined by its objects,
-and the morphisms of the descent datum exist exactly when the family is compatible. -/
-def ofPresheaf.descentDataEquivCompatible (R : Presieve S) :
-    (ofPresheaf.{w'} P).DescentData (fun (g : R.category) ↦ g.obj.hom) ≃
-      {x : Presieve.FamilyOfElements P R // x.Compatible} where
-  toFun D := ⟨fun _ f hf ↦ objEquiv _ (D.obj (R.categoryMk f hf)),
-    fun _ _ _ g₁ g₂ f₁ f₂ h₁ h₂ w ↦ eq_of_hom
-      (D.hom (g₁ ≫ f₁) (i₁ := R.categoryMk f₁ h₁) (i₂ := R.categoryMk f₂ h₂) g₁ g₂ rfl w.symm)⟩
+/-- Descent data for the discrete pseudofunctor of `P` along a family `f` are the same as families
+of elements of `P` over the members of `f` which agree on overlaps: the descent datum is determined
+by its objects, and the morphisms of the descent datum exist exactly when the elements agree on
+overlaps. -/
+def ofPresheaf.descentDataEquiv {ι : Type t} {X : ι → C} (f : ∀ i, X i ⟶ S) :
+    (ofPresheaf.{w'} P).DescentData f ≃
+      {x : ∀ i, P.obj (op (X i)) // Presieve.Arrows.Compatible P f x} where
+  toFun D := ⟨fun i ↦ objEquiv _ (D.obj i),
+    fun _ _ _ a a' h ↦ eq_of_hom (D.hom (a ≫ f _) a a' rfl h.symm)⟩
   invFun x :=
-    { obj g := (objEquiv _).symm (x.val g.obj.hom g.property)
-      hom _ _ _ _ f₁ f₂ hf₁ hf₂ := homMk (x.property f₁ f₂ _ _ (hf₁.trans hf₂.symm))
+    { obj i := (objEquiv _).symm (x.val i)
+      hom _ _ _ _ a a' ha ha' := homMk (x.property _ _ _ a a' (ha.trans ha'.symm))
       pullHom_hom := by intros; exact Subsingleton.elim _ _
       hom_self := by intros; exact Subsingleton.elim _ _
       hom_comp := by intros; exact Subsingleton.elim _ _ }
@@ -228,6 +310,35 @@ def ofPresheaf.descentDataEquivCompatible (R : Presieve S) :
     funext _ _ _ _ _ _ _ _
     exact Subsingleton.elim _ _
   right_inv _ := rfl
+
+/-- The family attached to a descent datum consists of its underlying elements. -/
+@[simp]
+lemma ofPresheaf.descentDataEquiv_apply_coe {ι : Type t} {X : ι → C} {f : ∀ i, X i ⟶ S}
+    (D : (ofPresheaf.{w'} P).DescentData f) (i : ι) :
+    (descentDataEquiv f D).val i = objEquiv _ (D.obj i) :=
+  (rfl)
+
+/-- The descent datum attached to a family has the elements of the family as its objects. -/
+@[simp]
+lemma ofPresheaf.descentDataEquiv_symm_apply_obj {ι : Type t} {X : ι → C} {f : ∀ i, X i ⟶ S}
+    (x : {x : ∀ i, P.obj (op (X i)) // Presieve.Arrows.Compatible P f x}) (i : ι) :
+    ((descentDataEquiv.{w'} f).symm x).obj i = (objEquiv _).symm (x.val i) :=
+  (rfl)
+
+/-- Descent data for the discrete pseudofunctor of `P` along a presieve `R` are the same as
+compatible families of elements of `P` along `R`: this is `ofPresheaf.descentDataEquiv` for the
+family of all arrows of `R`. -/
+def ofPresheaf.descentDataEquivCompatible (R : Presieve S) :
+    (ofPresheaf.{w'} P).DescentData (fun (g : R.category) ↦ g.obj.hom) ≃
+      {x : Presieve.FamilyOfElements P R // x.Compatible} :=
+  (descentDataEquiv _).trans
+    { toFun x := ⟨fun _ f hf ↦ x.val (R.categoryMk f hf),
+        fun _ _ _ g₁ g₂ f₁ f₂ h₁ h₂ w ↦
+          x.property (R.categoryMk f₁ h₁) (R.categoryMk f₂ h₂) _ g₁ g₂ w⟩
+      invFun x := ⟨fun g ↦ x.val g.obj.hom g.property,
+        fun g g' _ a a' w ↦ x.property a a' g.property g'.property w⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
 /-- The compatible family attached to a descent datum consists of its underlying elements. -/
 @[simp]

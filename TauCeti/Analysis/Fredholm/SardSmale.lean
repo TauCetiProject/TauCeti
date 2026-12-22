@@ -20,6 +20,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Baire.Lindelof
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.Maps.Proper.CompactlyGenerated
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The Sard--Smale theorem

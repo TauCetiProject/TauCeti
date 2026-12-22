@@ -13,6 +13,8 @@ public import TauCeti.RepresentationTheory.InvariantForm.SumOfConjugates
 
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 
 /-!
 # Invariant inner products for finite actions
@@ -67,9 +69,7 @@ theorem sumOfConjugatesForm_inner_apply_self (ρ : Representation ℝ G V) (x : 
 /-- The orbit-sum inner product is positive definite. -/
 theorem posDef_toQuadraticMap_sumOfConjugatesForm_inner (ρ : Representation ℝ G V) :
     (sumOfConjugatesForm ρ (innerₗ V)).toQuadraticMap.PosDef :=
-  posDef_toQuadraticMap_sumOfConjugatesForm fun x hx ↦ by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply]
-    exact real_inner_self_pos.mpr hx
+  posDef_toQuadraticMap_sumOfConjugatesForm TauCeti.posDef_toQuadraticMap_innerₗ
 
 /-- The orbit-sum quadratic value varies continuously in finite dimensions. -/
 theorem continuous_sumOfConjugatesForm_inner_apply_self [FiniteDimensional ℝ V]
@@ -115,11 +115,9 @@ theorem exists_pos_sumOfConjugatesInnerSublevel_subset (ρ : Representation ℝ 
 /-- The orbit-sum inner sublevel sets are convex. -/
 theorem convex_sumOfConjugatesInnerSublevel (ρ : Representation ℝ G V) (c : ℝ) :
     Convex ℝ (ρ.sumOfConjugatesInnerSublevel c) := by
-  have hf : ConvexOn ℝ Set.univ (∑ g : G, fun x ↦ ‖ρ g x‖ ^ 2) :=
-    Finset.sum_induction _ (ConvexOn ℝ Set.univ) (fun _ _ ↦ ConvexOn.add)
-      (convexOn_const 0 convex_univ) fun g _ ↦
-        (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).comp_linearMap (ρ g)
-  rw [Finset.sum_fn] at hf
+  have hf : ConvexOn ℝ Set.univ fun x ↦ ∑ g : G, ‖ρ g x‖ ^ 2 :=
+    TauCeti.convexOn_sum convex_univ fun g _ ↦
+      (convexOn_univ_norm.pow (fun _ _ ↦ norm_nonneg _) 2).comp_linearMap (ρ g)
   simpa [sumOfConjugatesInnerSublevel, sumOfConjugatesForm_inner_apply_self] using hf.convex_lt c
 
 end Monoid

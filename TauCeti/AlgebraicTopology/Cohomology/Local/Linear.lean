@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # Linear coordinate changes on local cohomology
@@ -24,6 +25,11 @@ sign of the determinant of `f⁻¹ ≫ f'`
 the transition formula needed to compare the local fibre generators of an oriented Thom class. In
 odd dimension the antipodal map `x ↦ -x` therefore acts by `-1`
 (`TauCeti.singularCohomologyMap_neg_complZeroPairIso_hom`).
+
+Read through a continuous linear equivalence `f : V ≃L[ℝ] E`, a class of `Hᵈ(V, V ∖ {0}; K)`
+generates it exactly when its Kronecker pairing with the image under `f⁻¹` of a generator of
+`H_d(E, E ∖ {0}; K)` is a unit
+(`ContinuousLinearEquiv.span_singularCohomology_compl_zero_eq_top_iff`).
 
 The proof uses the determinant action on local homology in
 `TauCeti.singularHomologyMap_continuousLinearMap_compl_zero` and the relative
@@ -53,7 +59,7 @@ determinant, with arbitrary cochain coefficients and projective chain coefficien
 theorem singularCohomologyMap_continuousLinearMap_compl_zero (f : E →L[ℝ] E)
     (hf : Set.MapsTo f ({0}ᶜ : Set E) {0}ᶜ) (n : ℕ) :
     TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-        (TopPair.ofSubsetMap (TopCat.ofHom (f : C(E, E))) hf) n =
+        (TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass f)) hf) n =
       (SignType.sign f.det : ℤ) • 𝟙 _ := by
   have hx : (0 : E) ∈ (OpenPartialHomeomorph.refl E).source := by simp
   apply ModuleCat.hom_ext
@@ -83,7 +89,7 @@ theorem _root_.ContinuousLinearEquiv.singularCohomologyMap_complZeroPairIso_hom_
   -- `f'` is `f` followed by the automorphism `A = f⁻¹ ≫ f'` of `E`, which acts by its sign.
   have hcomp : f'.complZeroPairIso.hom =
       f.complZeroPairIso.hom ≫
-        TopPair.ofSubsetMap (TopCat.ofHom ((A : E →L[ℝ] E) : C(E, E))) hA := by
+        TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.ofClass ((A : E →L[ℝ] E)))) hA := by
     have h : f' = f.trans A := by ext; simp [A]
     rw [h, ContinuousLinearEquiv.complZeroPairIso_trans, Iso.trans_hom]
     exact congrArg _ (ContinuousLinearEquiv.complZeroPairIso_hom _)
@@ -109,15 +115,45 @@ theorem singularCohomologyMap_neg_complZeroPairIso_hom (d : ℕ) (hodd : Odd (fi
     (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).mapsTo_compl_zero
   have hneg : (ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E).complZeroPairIso.hom =
       TopPair.ofSubsetMap
-        (TopCat.ofHom (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E) : C(E, E))) hf :=
+        (TopCat.ofHom
+            (ContinuousMap.ofClass (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E)))) hf :=
     ContinuousLinearEquiv.complZeroPairIso_hom _
   -- The determinant-sign action.
   have hact : TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
       (TopPair.ofSubsetMap
-        (TopCat.ofHom (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E) : C(E, E))) hf)
+        (TopCat.ofHom
+            (ContinuousMap.ofClass (((ContinuousLinearEquiv.neg ℝ : E ≃L[ℝ] E) : E →L[ℝ] E)))) hf)
       d = -𝟙 _ := by
     refine (singularCohomologyMap_continuousLinearMap_compl_zero R N _ hf d).trans ?_
     simp [hdet]
   rw [hneg, hact]
+
+/-- **Generators of local cohomology read through a linear isomorphism.** For a continuous linear
+equivalence `f : V ≃L[ℝ] E` onto a real normed space of dimension `d` and a generator `y` of
+`H_d(E, E ∖ {0}; K)`, a class of `Hᵈ(V, V ∖ {0}; K)` generates it exactly when its Kronecker
+pairing with the class `f⁻¹_* y` is a unit. -/
+theorem _root_.ContinuousLinearEquiv.span_singularCohomology_compl_zero_eq_top_iff
+    {K : Type w} [CommRing K] {V : Type w} [TopologicalSpace V] [AddCommMonoid V] [Module ℝ V]
+    (f : V ≃L[ℝ] E)
+    {y : ((TopPair.ofSubset (X := TopCat.of E) ({0}ᶜ : Set E)).singularHomology (ModuleCat.of K K)
+      (finrank ℝ E) : ModuleCat.{w} K)} (hy : Submodule.span K {y} = ⊤)
+    (c : (TopPair.ofSubset (X := TopCat.of V) ({0}ᶜ : Set V)).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ E)) :
+    Submodule.span K {c} = ⊤ ↔
+      IsUnit (((TopPair.ofSubset (X := TopCat.of V) ({0}ᶜ : Set V)).singularKronecker K
+        (finrank ℝ E) c).hom (TopPair.singularHomologyMap f.complZeroPairIso.inv (ModuleCat.of K K)
+          (finrank ℝ E) y)) := by
+  -- Read `c` on `(E, E ∖ {0})` through `f`.
+  let Φ : (TopPair.ofSubset (X := TopCat.of E) ({0}ᶜ : Set E)).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ E) ≃ₗ[K]
+      (TopPair.ofSubset (X := TopCat.of V) ({0}ᶜ : Set V)).singularCohomology
+        (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ E) :=
+    (TopPair.singularCohomologyMapIso (ModuleCat.of K K) K (ModuleCat.of K K)
+      f.complZeroPairIso (finrank ℝ E)).toLinearEquiv
+  rw [← Φ.apply_symm_apply c, Φ.span_singleton_apply_eq_top_iff,
+    span_singularCohomology_complSingleton_eq_top_iff (OpenPartialHomeomorph.refl E)
+      (Set.mem_univ 0) hy, Φ.apply_symm_apply, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply,
+    Iso.symm_hom, TopPair.singularCohomologyMapIso_inv, TopPair.singularKronecker_naturality,
+    ModuleCat.hom_comp, LinearMap.comp_apply]
 
 end TauCeti

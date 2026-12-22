@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Convolution groups of algebra homomorphisms out of a Hopf algebra
@@ -43,11 +44,14 @@ the inverse.
 * `AlgHom.convGroupOfSemiring`, `AlgHom.convCommGroupOfSemiring`: for `H` a Hopf algebra over `R`
   and `A` a commutative `R`-algebra, `WithConv (H →ₐ[R] A)` is a group, commutative when `H`
   is cocommutative.
+* `WithConv.algHom_toConv_mul_toConv_inv`, `WithConv.algHom_toConv_inv_mul_toConv`: a point and
+  its inverse are convolution inverses as linear maps.
 * `AlgHom.mapValue`: post-composition with `φ : A →ₐ[R] B` as a monoid homomorphism of
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
-  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` recording its
-  functoriality in the value algebra and `AlgHom.mapValue_injective` recording that it loses no
-  information when `φ` does not.
+  homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
+  recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
+  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
+  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
@@ -60,6 +64,11 @@ the inverse.
   points valued in the factors.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
   `φ : A →ₐ[R] B` extends it to `B`.
+
+* `Algebra.TensorProduct.lift_comp_lTensor_counit`, `Algebra.TensorProduct.lift_comp_lTensor_comul`:
+  for `p : A →ₐ[R] S`, evaluation at `p` and at `Algebra.ofId R S` after `A ⊗ ε` is evaluation at
+  `p` and at the convolution unit `1`. Evaluation at `p`, `g` and `h` after `A ⊗ Δ` is evaluation at
+  `p` and at the convolution product `g * h`. Here `ε` is the counit and `Δ` the comultiplication.
 
 ## References
 
@@ -135,6 +144,31 @@ noncomputable instance convGroupOfSemiring : Group (WithConv (H →ₐ[R] A)) wh
     simp only [LinearMap.comp_apply, AlgHom.coe_toLinearMap, LinearMap.convOne_apply,
       ← map_mul, ← map_sum, sum_antipode_mul_eq_algebraMap_counit, AlgHom.commutes]
 
+/-- A point convolved with its inverse, as linear maps, is the convolution unit. -/
+lemma _root_.WithConv.algHom_toConv_mul_toConv_inv (f : WithConv (H →ₐ[R] A)) :
+    toConv f.ofConv.toLinearMap * toConv (f⁻¹).ofConv.toLinearMap = 1 := by
+  rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
+
+/-- The inverse of a point convolved with the point, as linear maps, is the convolution unit. -/
+lemma _root_.WithConv.algHom_toConv_inv_mul_toConv (f : WithConv (H →ₐ[R] A)) :
+    toConv (f⁻¹).ofConv.toLinearMap * toConv f.ofConv.toLinearMap = 1 := by
+  rw [← AlgHom.toLinearMap_convMul, inv_mul_cancel, AlgHom.toLinearMap_convOne]
+
+/-- Precomposing an algebra homomorphism into a commutative algebra twice with the antipode gives
+it back: `f ∘ S² = f`, since `f ∘ S` is the convolution inverse of `f` and inversion in the
+convolution group is involutive. The antipode itself need not be involutive. -/
+@[simp]
+lemma antipodeComp_antipodeComp (f : H →ₐ[R] A) : antipodeComp (antipodeComp f) = f := by
+  simpa only [WithConv.algHom_inv_def, ofConv_toConv] using
+    congrArg WithConv.ofConv (inv_inv (toConv f))
+
+/-- Pointwise form of `antipodeComp_antipodeComp`: an algebra homomorphism into a commutative
+algebra is invariant under the square of the antipode, `f (S (S h)) = f h`. -/
+@[simp]
+lemma apply_antipode_antipode (f : H →ₐ[R] A) (h : H) :
+    f (antipode R (antipode R h)) = f h := by
+  simpa only [antipodeComp_apply] using DFunLike.congr_fun (antipodeComp_antipodeComp f) h
+
 end Hopf
 
 section Bialgebra
@@ -181,6 +215,23 @@ lemma mapValue_injective {φ : A →ₐ[R] B} (hφ : Function.Injective φ) :
   refine WithConv.ofConv_injective (AlgHom.ext fun h => hφ ?_)
   exact DFunLike.congr_fun (WithConv.toConv_injective hfg) h
 
+/-- The image of `mapValue φ` consists of the points whose underlying homomorphisms factor
+through `φ`. -/
+lemma range_mapValue (φ : A →ₐ[R] B) :
+    Set.range (mapValue (H := H) φ) = ofConv ⁻¹' Set.range fun f : H →ₐ[R] A ↦ φ.comp f := by
+  ext f
+  refine ⟨?_, fun ⟨g, hg⟩ => ⟨toConv g, ?_⟩⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨g.ofConv, by simp⟩
+  · simp [hg]
+
+/-- If post-composition with `φ` is surjective on algebra homomorphisms from `H`, then the map on
+points is surjective. -/
+lemma mapValue_surjective {φ : A →ₐ[R] B}
+    (hφ : Function.Surjective fun f : H →ₐ[R] A ↦ φ.comp f) :
+    Function.Surjective (mapValue (H := H) φ) := by
+  rw [← Set.range_eq_univ, range_mapValue, Set.range_eq_univ.mpr hφ, Set.preimage_univ]
+
 /-- For an injective homomorphism `φ` of value algebras, a point comes from a point valued in the
 source of `φ` exactly when each of its values lies in the range of `φ`. -/
 lemma mem_mrange_mapValue_iff {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
@@ -219,6 +270,11 @@ lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
     mapValue (H := H) (ψ.comp φ) = (mapValue ψ).comp (mapValue φ) := by
   ext f : 1
   simp [AlgHom.comp_assoc]
+
+/-- Mapping a point along `φ` and then along `ψ` maps it along `ψ ∘ φ`. -/
+lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv (H →ₐ[R] A)) :
+    mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
+  rw [mapValue_comp, MonoidHom.comp_apply]
 
 /-- Extending a base-valued point to `A` and then mapping it along `φ : A →ₐ[R] B` extends it to
 `B`. -/
@@ -288,3 +344,39 @@ noncomputable instance convCommGroupOfSemiring : CommGroup (WithConv (H →ₐ[R
 end CommHopf
 
 end AlgHom
+
+namespace Algebra.TensorProduct
+
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+variable [Bialgebra R H]
+
+/-- Evaluation at a point `p` of `A` after the counit of `H` is evaluation at `p` and at the unit of
+the convolution monoid of points of `H`. -/
+theorem lift_comp_lTensor_counit (p : A →ₐ[R] S) :
+    (lift p (_root_.Algebra.ofId R S) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (counit (R := R) (A := H)).lTensor A =
+      (lift p (1 : WithConv (H →ₐ[R] S)).ofConv
+        fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    rw [AlgHom.convOne_def]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (_root_.Algebra.ofId R S) (Bialgebra.counitAlgHom R H))
+
+/-- Evaluation at `p`, `g` and `h` after the comultiplication of `H` is evaluation at `p` and at the
+convolution product `g * h`. -/
+theorem lift_comp_lTensor_comul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
+    (lift p (lift g.ofConv h.ofConv
+        fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (comul (R := R) (A := H)).lTensor A =
+      (lift p (g * h).ofConv fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    have hm : (g * h).ofConv =
+        (productMap g.ofConv h.ofConv).comp (Bialgebra.comulAlgHom R H) :=
+      AlgHom.ext fun x ↦ AlgHom.convMul_apply g h x
+    rw [hm]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (productMap g.ofConv h.ofConv) (Bialgebra.comulAlgHom R H))
+
+end Algebra.TensorProduct

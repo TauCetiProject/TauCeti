@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Analysis.Complex.CanonicalProduct.ElementaryFactor
 public import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -13,6 +14,7 @@ public import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Algebra.Group.Int.Even
+import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
 
 /-!
 # The Weierstrass `σ` function
@@ -38,22 +40,37 @@ complex torus.
 ## Main definitions
 
 * `PeriodPair.weierstrassSigma`: the Weierstrass `σ` function of `L`.
+* `PeriodPair.halfPeriodSigma`: Weierstrass's function
+  `σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)` at a point `t`; at the half-periods these are
+  the classical `σ₁`, `σ₂`, `σ₃`.
 
 ## Main results
 
 * `PeriodPair.hasProdLocallyUniformlyOn_weierstrassFactor_two_div`: the canonical product
   converges locally uniformly on `ℂ`.
-* `PeriodPair.differentiable_weierstrassSigma`: `σ` is entire.
+* `PeriodPair.differentiable_weierstrassSigma`, `PeriodPair.continuous_weierstrassSigma`: `σ` is
+  entire, hence continuous.
 * `PeriodPair.weierstrassSigma_eq_zero_iff`: `σ(z) = 0` exactly when `z ∈ Λ`.
+* `PeriodPair.differentiable_halfPeriodSigma`, `PeriodPair.halfPeriodSigma_zero`,
+  `PeriodPair.halfPeriodSigma_eq_zero_iff`: `σ_{W,t}` is entire; for `t ∉ Λ`,
+  `σ_{W,t} (0) = 1` and it vanishes exactly on `-t + Λ`.
 * `PeriodPair.analyticOrderAt_weierstrassSigma_coe`: these zeros are simple.
+* `PeriodPair.analyticAt_weierstrassSigma_mul_add`,
+  `PeriodPair.analyticOrderAt_weierstrassSigma_mul_add`: `σ(a w + b)` is analytic, and for
+  `a ≠ 0` it vanishes simply exactly where `a w + b ∈ Λ`.
 * `PeriodPair.weierstrassSigma_neg`, `PeriodPair.hasDerivAt_weierstrassSigma_zero`: `σ` is odd
   and `σ'(0) = 1`.
-* `PeriodPair.logDeriv_weierstrassSigma`: `σ' / σ = ζ` away from `Λ`.
+* `PeriodPair.logDeriv_weierstrassSigma`, `PeriodPair.hasDerivAt_weierstrassSigma`: `σ' / σ = ζ`
+  away from `Λ`.
 * `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`,
   `PeriodPair.weierstrassSigma_add_coe_of_div_two_mem`, `PeriodPair.weierstrassSigma_add_coe`:
   the quasi-periodicity of `σ`.
 * `PeriodPair.weierstrassSigma_eq_of_lattice_eq`: `σ` depends only on the lattice, not on the
   chosen basis.
+* `PeriodPair.halfPeriodSigma_add_of_mem`, `PeriodPair.halfPeriodSigma_eq_of_lattice_eq`:
+  `σ_{W,t}` depends only on `t` modulo `Λ` and on the lattice.
+* `PeriodPair.weierstrassSigma_smul`: `σ_{c • Λ}(c z) = c σ_Λ(z)` for `c : ℂˣ`
+  (lattice-homothety scaling).
 
 ## References
 
@@ -86,62 +103,27 @@ private theorem weierstrassSigma_eq :
     L.weierstrassSigma = fun z ↦ z * ∏' l : L.lattice, weierstrassFactor 2 (z / l) :=
   funext L.weierstrassSigma_def
 
-/-- The factor of `σ` at `l` is within `‖z‖³ ‖l‖⁻³` of one as long as `‖z‖ ≤ ‖l‖`; for `l = 0`
-both sides vanish. -/
-private theorem norm_weierstrassFactor_two_div_sub_one_le {z l : ℂ} (h : ‖z‖ ≤ ‖l‖) :
-    ‖weierstrassFactor 2 (z / l) - 1‖ ≤ ‖z‖ ^ 3 * ‖l‖ ^ (-3 : ℝ) := by
-  rcases eq_or_ne l 0 with rfl | hl
-  · simp [weierstrassFactor_zero]
-  have hl' : 0 < ‖l‖ := norm_pos_iff.mpr hl
-  calc ‖weierstrassFactor 2 (z / l) - 1‖ ≤ ‖z / l‖ ^ 3 :=
-        norm_weierstrassFactor_sub_one_le 2 (by rw [norm_div]; exact div_le_one_of_le₀ h hl'.le)
-    _ = ‖z‖ ^ 3 * ‖l‖ ^ (-3 : ℝ) := by
-        rw [norm_div, div_pow, Real.rpow_neg hl'.le, div_eq_mul_inv]
-        norm_cast
-
-/-- On the ball of radius `r`, all but finitely many factors of `σ` are within `r³ ‖l‖⁻³` of
-one. -/
-private theorem eventually_norm_weierstrassFactor_two_div_sub_one_le (r : ℝ) :
-    ∀ᶠ l : L.lattice in cofinite, ∀ z : ℂ, ‖z‖ ≤ r →
-      ‖weierstrassFactor 2 (z / l) - 1‖ ≤ r ^ 3 * ‖(l : ℂ)‖ ^ (-3 : ℝ) := by
-  filter_upwards [(tendsto_norm_cocompact_atTop.comp (tendsto_cofinite_cocompact_of_discrete
-    (X := L.lattice) (f := Subtype.val)
-    L.isClosed_lattice.isClosedEmbedding_subtypeVal.tendsto_cocompact)).eventually_ge_atTop r]
-    with l hl z hz
-  exact (norm_weierstrassFactor_two_div_sub_one_le (hz.trans hl)).trans (by gcongr)
-
-/-- The majorant `c ‖l‖⁻³` of the factors of `σ` is summable over the lattice. -/
-private theorem summable_mul_norm_rpow_neg_three (c : ℝ) :
-    Summable fun l : L.lattice ↦ c * ‖(l : ℂ)‖ ^ (-3 : ℝ) :=
-  (ZLattice.summable_norm_rpow L.lattice (-3) (by norm_num)).mul_left c
+/-- The genus-two canonical-product summability hypothesis for the lattice `Λ`. -/
+private theorem summable_div_pow_three (R : ℝ) (_hR : 0 < R) :
+    Summable fun l : L.lattice ↦ (R / ‖(l : ℂ)‖) ^ (2 + 1) := by
+  simpa only [div_eq_mul_inv, mul_pow, Nat.reduceAdd, Submodule.norm_coe] using
+    (ZLattice.summable_norm_pow_inv L.lattice 3 (by simp)).mul_left (R ^ 3)
 
 /-- The canonical product of `σ` converges uniformly on every compact set. -/
 theorem hasProdUniformlyOn_weierstrassFactor_two_div {K : Set ℂ} (hK : IsCompact K) :
     HasProdUniformlyOn (fun (l : L.lattice) z ↦ weierstrassFactor 2 (z / l))
-      (fun z ↦ ∏' l : L.lattice, weierstrassFactor 2 (z / l)) K := by
-  obtain ⟨r, hr⟩ := hK.isBounded.subset_closedBall 0
-  have h := Summable.hasProdUniformlyOn_one_add
-    (f := fun (l : L.lattice) z ↦ weierstrassFactor 2 (z / l) - 1) hK
-    (L.summable_mul_norm_rpow_neg_three (r ^ 3)) ?_ fun l ↦
-      (((differentiable_weierstrassFactor 2).continuous.comp (continuous_id.div_const _)).sub
-        continuous_const).continuousOn
-  · simpa only [add_sub_cancel] using h
-  · filter_upwards [L.eventually_norm_weierstrassFactor_two_div_sub_one_le r] with l hl z hz
-    exact hl z (by simpa using hr hz)
+      (fun z ↦ ∏' l : L.lattice, weierstrassFactor 2 (z / l)) K :=
+  hasProdUniformlyOn_weierstrassFactor_div L.summable_div_pow_three hK
 
 /-- The canonical product of `σ` converges locally uniformly on `ℂ`. -/
 theorem hasProdLocallyUniformlyOn_weierstrassFactor_two_div :
     HasProdLocallyUniformlyOn (fun (l : L.lattice) z ↦ weierstrassFactor 2 (z / l))
       (fun z ↦ ∏' l : L.lattice, weierstrassFactor 2 (z / l)) Set.univ :=
-  hasProdLocallyUniformlyOn_of_forall_compact isOpen_univ fun _ _ hK ↦
-    L.hasProdUniformlyOn_weierstrassFactor_two_div hK
+  hasProdLocallyUniformlyOn_weierstrassFactor_div L.summable_div_pow_three
 
 private theorem differentiable_tprod_weierstrassFactor_two_div :
-    Differentiable ℂ fun z ↦ ∏' l : L.lattice, weierstrassFactor 2 (z / l) := by
-  rw [← differentiableOn_univ]
-  refine L.hasProdLocallyUniformlyOn_weierstrassFactor_two_div.differentiableOn
-    (.of_forall fun s ↦ ?_) isOpen_univ
-  exact Differentiable.differentiableOn (by fun_prop)
+    Differentiable ℂ fun z ↦ ∏' l : L.lattice, weierstrassFactor 2 (z / l) :=
+  differentiable_tprod_weierstrassFactor_div L.summable_div_pow_three
 
 /-- **`σ` is entire.** -/
 @[fun_prop]
@@ -149,43 +131,73 @@ theorem differentiable_weierstrassSigma : Differentiable ℂ L.weierstrassSigma 
   rw [weierstrassSigma_eq]
   exact differentiable_id.mul L.differentiable_tprod_weierstrassFactor_two_div
 
-private theorem summable_norm_weierstrassFactor_two_div_sub_one (z : ℂ) :
-    Summable fun l : L.lattice ↦ ‖weierstrassFactor 2 (z / l) - 1‖ := by
-  refine (L.summable_mul_norm_rpow_neg_three (‖z‖ ^ 3)).of_norm_bounded_eventually ?_
-  filter_upwards [L.eventually_norm_weierstrassFactor_two_div_sub_one_le ‖z‖] with l hl
-  rw [Real.norm_eq_abs, abs_norm]
-  exact hl z le_rfl
+/-- `σ` is continuous. -/
+@[fun_prop]
+theorem continuous_weierstrassSigma : Continuous L.weierstrassSigma :=
+  L.differentiable_weierstrassSigma.continuous
 
 private theorem weierstrassFactor_two_div_ne_zero {z : ℂ} (hz : z ∉ L.lattice) (l : L.lattice) :
     weierstrassFactor 2 (z / l) ≠ 0 := by
-  rw [ne_eq, weierstrassFactor_eq_zero_iff]
-  intro h
-  have hl : (l : ℂ) ≠ 0 := by
-    rintro hl
-    simp [hl] at h
-  exact hz ((div_eq_one_iff_eq hl).mp h ▸ l.property)
-
-private theorem tprod_weierstrassFactor_two_div_ne_zero {z : ℂ} (hz : z ∉ L.lattice) :
-    ∏' l : L.lattice, weierstrassFactor 2 (z / l) ≠ 0 := by
-  have hne : ∀ l : L.lattice, 1 + (weierstrassFactor 2 (z / l) - 1) ≠ 0 := fun l ↦ by
-    simpa only [add_sub_cancel] using L.weierstrassFactor_two_div_ne_zero hz l
-  simpa only [add_sub_cancel] using
-    tprod_one_add_ne_zero_of_summable hne (L.summable_norm_weierstrassFactor_two_div_sub_one z)
+  rw [ne_eq, weierstrassFactor_div_eq_zero_iff]
+  rintro ⟨_, hlz⟩
+  exact hz (hlz ▸ l.property)
 
 /-- **The zeros of `σ` are the lattice points.** -/
 theorem weierstrassSigma_eq_zero_iff {z : ℂ} : L.weierstrassSigma z = 0 ↔ z ∈ L.lattice := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · by_contra hz
-    have hz0 : z ≠ 0 := fun h0 ↦ hz (h0 ▸ zero_mem _)
-    exact mul_ne_zero hz0 (L.tprod_weierstrassFactor_two_div_ne_zero hz) h
-  · rcases eq_or_ne z 0 with rfl | hz0
-    · simp [weierstrassSigma_def]
-    · rw [weierstrassSigma_def,
-        tprod_of_exists_eq_zero ⟨⟨z, h⟩, by simp [div_self hz0, weierstrassFactor_one]⟩, mul_zero]
+  rw [weierstrassSigma_def, mul_eq_zero,
+    Complex.tprod_weierstrassFactor_div_eq_zero_iff L.summable_div_pow_three]
+  constructor
+  · rintro (rfl | ⟨l, -, rfl⟩)
+    · exact zero_mem _
+    · exact l.property
+  · intro hz
+    rcases eq_or_ne z 0 with rfl | hz0
+    · exact Or.inl rfl
+    · exact Or.inr ⟨⟨z, hz⟩, by simpa using hz0, rfl⟩
 
 /-- `σ` does not vanish off the lattice. -/
 theorem weierstrassSigma_ne_zero {z : ℂ} (hz : z ∉ L.lattice) : L.weierstrassSigma z ≠ 0 :=
   fun h ↦ hz (L.weierstrassSigma_eq_zero_iff.mp h)
+
+/-- **Weierstrass's function at a point `t`**:
+`σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)`. At the half-periods of the lattice
+these are the classical functions `σ₁`, `σ₂`, `σ₃`; for `t ∈ Λ` it is identically zero. -/
+def halfPeriodSigma (t z : ℂ) : ℂ :=
+  exp (-(L.weierstrassZeta t * z)) * (L.weierstrassSigma (z + t) / L.weierstrassSigma t)
+
+/-- The defining formula `σ_{W,t} (z) = exp (-ζ (t) z) σ (z + t) / σ (t)`. -/
+theorem halfPeriodSigma_def (t z : ℂ) :
+    L.halfPeriodSigma t z =
+      exp (-(L.weierstrassZeta t * z)) * (L.weierstrassSigma (z + t) / L.weierstrassSigma t) :=
+  (rfl)
+
+/-- For `t ∈ Λ`, `σ (t) = 0`, so `σ_{W,t}` is identically zero. -/
+@[simp] theorem halfPeriodSigma_eq_zero_of_mem {t : ℂ} (ht : t ∈ L.lattice) (z : ℂ) :
+    L.halfPeriodSigma t z = 0 := by
+  simp [halfPeriodSigma_def, L.weierstrassSigma_eq_zero_iff.mpr ht]
+
+/-- For `t ∉ Λ`, `σ_{W,t}` is normalised by `σ_{W,t} (0) = 1`. -/
+@[simp] theorem halfPeriodSigma_zero {t : ℂ} (ht : t ∉ L.lattice) :
+    L.halfPeriodSigma t 0 = 1 := by
+  simp [halfPeriodSigma_def, L.weierstrassSigma_ne_zero ht]
+
+/-- For `t ∉ Λ`, the zeros of `σ_{W,t}` are the points of `-t + Λ`. -/
+@[simp] theorem halfPeriodSigma_eq_zero_iff {t : ℂ} (ht : t ∉ L.lattice) {z : ℂ} :
+    L.halfPeriodSigma t z = 0 ↔ z + t ∈ L.lattice := by
+  simp [halfPeriodSigma_def, exp_ne_zero, L.weierstrassSigma_ne_zero ht,
+    L.weierstrassSigma_eq_zero_iff]
+
+/-- `σ_{W,t}` is entire (also when `t ∈ Λ`). -/
+@[fun_prop] theorem differentiable_halfPeriodSigma (t : ℂ) :
+    Differentiable ℂ (L.halfPeriodSigma t) := by
+  rw [funext (L.halfPeriodSigma_def t)]
+  fun_prop
+
+private theorem tprod_weierstrassFactor_two_div_ne_zero {z : ℂ} (hz : z ∉ L.lattice) :
+    ∏' l : L.lattice, weierstrassFactor 2 (z / l) ≠ 0 := by
+  have hs := L.weierstrassSigma_ne_zero hz
+  rw [weierstrassSigma_def] at hs
+  exact right_ne_zero_of_mul hs
 
 @[simp]
 theorem weierstrassSigma_coe (l : L.lattice) : L.weierstrassSigma l = 0 :=
@@ -262,6 +274,13 @@ theorem hasDerivAt_logDeriv_weierstrassSigma {z : ℂ} (hz : z ∉ L.lattice) :
   refine (L.hasDerivAt_weierstrassZeta hz).congr_of_eventuallyEq ?_
   filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw
   exact L.logDeriv_weierstrassSigma hw
+
+/-- **`σ' = ζ σ`** away from the lattice. -/
+theorem hasDerivAt_weierstrassSigma {z : ℂ} (hz : z ∉ L.lattice) :
+    HasDerivAt L.weierstrassSigma (L.weierstrassZeta z * L.weierstrassSigma z) z := by
+  have h := L.logDeriv_weierstrassSigma hz
+  rw [logDeriv_apply, div_eq_iff (L.weierstrassSigma_ne_zero hz)] at h
+  exact h ▸ (L.differentiable_weierstrassSigma z).hasDerivAt
 
 /-- For `l ∈ Λ`, the functions `σ(z + l)` and `exp(η(l) z) σ(z)` have the same logarithmic
 derivative `ζ(z) + η(l)` on the connected set `ℂ ∖ Λ`, so they are proportional there. -/
@@ -369,12 +388,7 @@ theorem weierstrassSigma_add_coe (z : ℂ) (l : L.lattice) {a b : ℤ}
     rw [← not_iff_not, ← Int.even_add_one, show a + b + a * b + 1 = (a + 1) * (b + 1) by ring,
       Int.even_mul, Int.even_add_one, Int.even_add_one]
     tauto
-  have hdiv : (l : ℂ) / 2 ∈ L.lattice ↔ Even a ∧ Even b := by
-    rw [show (l : ℂ) / 2 = ((a / 2 : ℚ) : ℂ) * L.ω₁ + ((b / 2 : ℚ) : ℂ) * L.ω₂ by
-        rw [← h]; push_cast; ring,
-      mul_ω₁_add_mul_ω₂_mem_lattice, even_iff_two_dvd, even_iff_two_dvd,
-      ← Rat.den_div_intCast_eq_one_iff a 2 two_ne_zero,
-      ← Rat.den_div_intCast_eq_one_iff b 2 two_ne_zero, Int.cast_ofNat]
+  have hdiv : (l : ℂ) / 2 ∈ L.lattice ↔ Even a ∧ Even b := h ▸ L.div_two_mem_lattice_iff a b
   by_cases hab : Even a ∧ Even b
   · rw [L.weierstrassSigma_add_coe_of_div_two_mem z (hdiv.mpr hab),
       Even.neg_one_zpow (hsign.mpr hab), one_mul]
@@ -404,10 +418,95 @@ theorem analyticOrderAt_weierstrassSigma_coe (l : L.lattice) :
   rintro rfl
   simp at hε
 
+/-- `σ(a w + b)` is analytic in `w` everywhere. -/
+theorem analyticAt_weierstrassSigma_mul_add (a b z : ℂ) :
+    AnalyticAt ℂ (fun w ↦ L.weierstrassSigma (a * w + b)) z :=
+  (L.differentiable_weierstrassSigma.comp (by fun_prop : Differentiable ℂ fun w ↦ a * w + b))
+    |>.analyticAt z
+
+/-- `z ↦ σ(z - w)` is analytic everywhere. -/
+theorem analyticAt_weierstrassSigma_sub (w z : ℂ) :
+    AnalyticAt ℂ (fun u ↦ L.weierstrassSigma (u - w)) z := by
+  simpa [sub_eq_add_neg] using L.analyticAt_weierstrassSigma_mul_add 1 (-w) z
+
+open scoped Classical in
+/-- For `a ≠ 0`, `σ(a w + b)` vanishes at `z` exactly when `a z + b ∈ Λ`, and then simply. -/
+theorem analyticOrderAt_weierstrassSigma_mul_add {a : ℂ} (ha : a ≠ 0) (b z : ℂ) :
+    analyticOrderAt (fun w ↦ L.weierstrassSigma (a * w + b)) z =
+      if a * z + b ∈ L.lattice then 1 else 0 := by
+  have hd : HasDerivAt (fun w : ℂ ↦ a * w + b) a z := by
+    simpa using ((hasDerivAt_id z).const_mul a).add_const b
+  rw [← Function.comp_def L.weierstrassSigma, analyticOrderAt_comp_of_deriv_ne_zero
+    (by fun_prop) (by rwa [hd.deriv])]
+  split_ifs with h
+  · exact L.analyticOrderAt_weierstrassSigma_coe ⟨_, h⟩
+  · exact (L.differentiable_weierstrassSigma.analyticAt _).analyticOrderAt_eq_zero.mpr
+      (L.weierstrassSigma_ne_zero h)
+
 /-- **`σ` depends only on the lattice**, not on the chosen pair of periods. -/
 theorem weierstrassSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
     L.weierstrassSigma = L'.weierstrassSigma := by
   ext z
   rw [weierstrassSigma_def, weierstrassSigma_def, h]
+
+/-- `σ_{W,t}` depends only on `t` modulo `Λ`: `σ_{W,t + l} = σ_{W,t}` for `l ∈ Λ`. -/
+@[simp]
+theorem halfPeriodSigma_add_of_mem {t l : ℂ} (hl : l ∈ L.lattice) :
+    L.halfPeriodSigma (t + l) = L.halfPeriodSigma t := by
+  ext z
+  obtain ⟨ε, hε, h⟩ := L.exists_weierstrassSigma_add_coe ⟨l, hl⟩
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, ← add_assoc, h, h,
+    L.weierstrassZeta_add_coe t ⟨l, hl⟩]
+  by_cases ht : L.weierstrassSigma t = 0
+  · simp [ht]
+  have hε₀ : ε ≠ 0 := by
+    rintro rfl
+    simp at hε
+  set η := L.quasiPeriod ⟨l, hl⟩
+  -- `exp (η (l) z)` cancels the shift `ζ (t + l) = ζ (t) + η (l)`
+  have hexp : cexp (-((L.weierstrassZeta t + η) * z)) * cexp (η * (z + t + l / 2)) =
+      cexp (-(L.weierstrassZeta t * z)) * cexp (η * (t + l / 2)) := by
+    rw [← exp_add, ← exp_add]
+    congr 1
+    ring
+  field_simp
+  ring_nf at hexp ⊢
+  linear_combination L.weierstrassSigma (z + t) * hexp
+
+/-- `σ_{W,t}` depends only on the lattice, not on the chosen pair of periods. -/
+theorem halfPeriodSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice) :
+    L.halfPeriodSigma = L'.halfPeriodSigma := by
+  ext t z
+  rw [halfPeriodSigma_def, halfPeriodSigma_def, weierstrassSigma_eq_of_lattice_eq h,
+    weierstrassZeta_eq_of_lattice_eq h]
+
+/-- **Homothety scaling of Weierstrass sigma**: `(c • L).weierstrassSigma (c * z) =
+c * L.weierstrassSigma z` for every `c : ℂˣ` and `z : ℂ`. -/
+@[simp]
+theorem weierstrassSigma_smul (c : ℂˣ) (z : ℂ) :
+    (c • L).weierstrassSigma ((c : ℂ) * z) = (c : ℂ) * L.weierstrassSigma z := by
+  obtain ⟨a, -, ha⟩ := (logDeriv_eqOn_iff (𝕜 := ℂ)
+    (f := (c • L).weierstrassSigma ∘ fun w : ℂ ↦ (c : ℂ) * w) (g := L.weierstrassSigma)
+    ((c • L).differentiable_weierstrassSigma.comp (by fun_prop)).differentiableOn
+    L.differentiable_weierstrassSigma.differentiableOn
+    L.isClosed_lattice.isOpen_compl
+    (L.countable_lattice.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected
+    (fun w hw ↦ L.weierstrassSigma_ne_zero hw)
+    (fun w hw ↦ (c • L).weierstrassSigma_ne_zero
+      ((L.mul_mem_lattice_smul_iff c).not.mpr hw))).mp fun w hw ↦ by
+      rw [logDeriv_comp ((c • L).differentiable_weierstrassSigma _) (by fun_prop),
+        (c • L).logDeriv_weierstrassSigma ((L.mul_mem_lattice_smul_iff c).not.mpr hw),
+        L.weierstrassZeta_smul c w, L.logDeriv_weierstrassSigma hw]
+      simp [c.ne_zero]
+  have hall : ∀ w : ℂ, (c • L).weierstrassSigma ((c : ℂ) * w) = a * L.weierstrassSigma w := by
+    intro w
+    by_cases hw : w ∈ L.lattice
+    · simp [(c • L).weierstrassSigma_eq_zero_iff.mpr ((L.mul_mem_lattice_smul_iff c).mpr hw),
+        L.weierstrassSigma_eq_zero_iff.mpr hw]
+    · simpa [Function.comp_def, smul_eq_mul] using ha hw
+  have hderiv := congrArg (fun f ↦ deriv f 0) (funext hall)
+  simp only [deriv_comp_mul_left, deriv_const_mul_field', mul_zero,
+    deriv_weierstrassSigma_zero, smul_eq_mul, mul_one] at hderiv
+  rw [hall z, hderiv]
 
 end PeriodPair

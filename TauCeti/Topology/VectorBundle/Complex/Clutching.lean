@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.Analysis.Complex.NormalizedDeterminant
 public import TauCeti.Topology.Circle.Degree.Square
 public import TauCeti.Topology.Homotopy.HomotopyGroup.FundamentalGroupAction
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Map
 public import TauCeti.Topology.Homotopy.HomotopyGroup.TransAt
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import TauCeti.Topology.VectorBundle.Contractible
@@ -68,9 +69,12 @@ to it by such a homotopy, transport does not change clutching numbers
 invariant under the action of the fundamental group on `π₂(X, x)`
 (`TauCeti.clutchingNumberHom_fundamentalGroup_smul`).
 
-A family of complex-linear isomorphisms `E x ≃ E' x`, continuous on total spaces, carries frames
-of `E` to frames of `E'` and changes the clutching function only by conjugation, so isomorphic
-bundles have the same clutching numbers (`TauCeti.clutchingNumber_eq_of_continuousLinearEquiv`).
+A family of complex-linear isomorphisms `E x ≃ E' (f x)` covering a continuous map `f : X → Y`,
+continuous on total spaces, carries frames of `E` along a sphere `p` to frames of `E'` along
+`f ∘ p` and changes the clutching function on the boundary only by conjugation, so clutching
+numbers are natural: `E'` on `f ∘ p` has the clutching number of `E` on `p`
+(`TauCeti.clutchingNumber_map_of_continuousLinearEquiv`). For `f` the identity, isomorphic bundles
+have the same clutching numbers (`TauCeti.clutchingNumber_eq_of_continuousLinearEquiv`).
 
 The bundle may be the tangent bundle `(TX, J)` of a manifold with an almost complex structure `J`,
 made a complex vector bundle by
@@ -91,12 +95,19 @@ case for any two almost complex structures tamed by a common symplectic form.
 
 ## Main results
 
+* `TauCeti.clutchingFunction_eq_of_mk_eq`: frames with the same points of the total space have
+  the same clutching function.
 * `TauCeti.clutchingNumber_eq_squareBoundaryDegree`: the clutching number may be computed from any
   frame and any trivialization near `x`.
+* `TauCeti.clutchingNumber_trivial`, `TauCeti.clutchingNumberHom_trivial`: trivial bundles have
+  clutching number zero.
 * `TauCeti.clutchingNumber_eq_of_homotopic`: homotopy invariance.
 * `TauCeti.clutchingNumber_transAt`: additivity under concatenation.
 * `TauCeti.clutchingNumber_eq_of_homotopyAlong`: invariance under homotopies through spheres
   whose base points move along a path.
+* `TauCeti.clutchingNumber_map_of_continuousLinearEquiv`,
+  `TauCeti.clutchingNumberHom_map_of_continuousLinearEquiv`: naturality under complex-linear
+  bundle maps covering a map of the bases.
 * `TauCeti.clutchingNumberHom_homotopyGroupTransport`,
   `TauCeti.clutchingNumberHom_fundamentalGroup_smul`: independence of the base point.
 * `TauCeti.clutchingNumber_eq_of_continuousLinearEquiv`,
@@ -191,6 +202,26 @@ theorem clutchingFunction_eq_mul_coordChangeL {y : B} (hy : f y ∈ e.baseSet)
   rw [clutchingFunction_of_mem hy, clutchingFunction_of_mem hy', h,
     ContinuousLinearEquiv.normalizedDet_trans, mul_inv]
 
+omit [TopologicalSpace B] in
+/-- Two frames that agree as families of points of the total space have the same clutching
+function. -/
+theorem clutchingFunction_eq_of_mk_eq {B' : Type*} {g : B' → X} {ψ : ∀ y, F ≃L[ℂ] E (g y)}
+    (e : Trivialization F (π F E)) [e.IsLinear ℂ] {y : B} {z : B'}
+    (h : ∀ v, TotalSpace.mk' F (f y) (φ y v) = TotalSpace.mk' F (g z) (ψ z v)) :
+    clutchingFunction f φ e y = clutchingFunction g ψ e z := by
+  have hfg : f y = g z := congrArg TotalSpace.proj (h 0)
+  by_cases hy : f y ∈ e.baseSet
+  · have hz : g z ∈ e.baseSet := hfg ▸ hy
+    rw [clutchingFunction_of_mem hy, clutchingFunction_of_mem hz]
+    refine congrArg (fun A : F ≃L[ℂ] F ↦ A.normalizedDet⁻¹) (ContinuousLinearEquiv.ext ?_)
+    funext v
+    -- The trivialization at a point reads the second coordinate of `e` on the total space.
+    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
+      e.continuousLinearEquivAt_apply' ⟨f y, φ y v⟩ (e.mem_source.2 hy),
+      e.continuousLinearEquivAt_apply' ⟨g z, ψ z v⟩ (e.mem_source.2 hz)]
+    exact congrArg (fun q ↦ (e q).2) (h v)
+  · rw [clutchingFunction_of_notMem hy, clutchingFunction_of_notMem (hfg ▸ hy)]
+
 variable [FiniteDimensional ℂ F]
 
 /-- The clutching function of a continuous frame is continuous wherever the trivialization is
@@ -222,14 +253,8 @@ determinant of `(φ y)⁻¹ ∘ ψ y` is continuous on `s`. -/
 theorem continuousOn_normalizedDet_trans_symm [VectorBundle ℂ F E] {s : Set B}
     (hφ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) (s ×ˢ univ))
     (hψ : ContinuousOn (fun q : B × F ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (s ×ˢ univ)) :
-    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  -- Restrict both frames to the subspace `s`, where they are continuous.
-  have hval : Continuous fun q : s × F ↦ ((q.1 : B), q.2) :=
-    (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
-  have hs : ∀ q : s × F, ((q.1 : B), q.2) ∈ s ×ˢ univ := fun q ↦ ⟨q.1.property, mem_univ _⟩
-  exact continuous_normalizedDet_trans_symm (f := fun y : s ↦ f y)
-    (hφ.comp_continuous hval hs) (hψ.comp_continuous hval hs)
+    ContinuousOn (fun y ↦ ((ψ y).trans (φ y).symm).normalizedDet) s :=
+  (continuousOn_trans_symm_of_continuousOn_frame hψ hφ).normalizedDet
 
 end ClutchingFunction
 
@@ -239,9 +264,6 @@ section ClutchingNumber
 
 variable [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
   [FiniteDimensional ℂ F] {x y : X}
-
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
 
 omit [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
 /-- The clutching function of a continuous frame along a sphere based at `x`, read in a
@@ -297,6 +319,21 @@ theorem clutchingNumber_eq_squareBoundaryDegree (p : Ω^ (Fin 2) X x)
     squareBoundaryDegree_eq_zero_of_continuous hK, squareBoundaryDegree_const, add_zero, add_zero,
     clutchingNumber]
 
+variable (F) in
+/-- The trivial bundle `X × F` has clutching number zero on every sphere: the constant frame is
+defined over the whole of `X`, so its clutching function is continuous on the whole square. -/
+@[simp]
+theorem clutchingNumber_trivial (p : Ω^ (Fin 2) X x) :
+    clutchingNumber F (Bundle.Trivial X F) p = 0 := by
+  have hφ : Continuous fun q : (Fin 2 → I) × F ↦
+      TotalSpace.mk' F (E := Bundle.Trivial X F) (p q.1) (ContinuousLinearEquiv.refl ℂ F q.2) :=
+    (Bundle.Trivial.homeomorphProd X F).symm.continuous.comp
+      ((map_continuous p).prodMap continuous_id)
+  rw [clutchingNumber_eq_squareBoundaryDegree p (trivializationAt F (Bundle.Trivial X F) x)
+    (mem_univ x) (φ := fun _ ↦ ContinuousLinearEquiv.refl ℂ F) hφ]
+  exact squareBoundaryDegree_eq_zero_of_continuous
+    (continuousOn_univ.1 (continuousOn_clutchingFunction hφ _))
+
 /-- **Restricting a frame.** If a sphere is `f ∘ k` for a continuous map `k` from the square into
 the domain of `f`, its clutching number is the degree around the boundary of the square of the
 clutching function of any continuous frame along `f`, restricted along `k`. -/
@@ -342,11 +379,11 @@ theorem clutchingNumber_eq_of_homotopyAlong {γ : Path x y} {p : Ω^ (Fin 2) X x
     h.map_boundary t z hz
   -- The slice of the homotopy at time `τ`, a sphere based at `γ τ`, with the restricted frame.
   let ι (τ : I) : C(Fin 2 → I, I × (Fin 2 → I)) := ⟨fun z ↦ (τ, z), by fun_prop⟩
-  let slice (τ : I) : Ω^ (Fin 2) X (γ τ) := ⟨(h : C(I × (Fin 2 → I), X)).comp (ι τ), hHγ τ⟩
+  let slice (τ : I) : Ω^ (Fin 2) X (γ τ) := ⟨h.toContinuousMap.comp (ι τ), hHγ τ⟩
   have hslice (τ : I) (e : Trivialization F (π F E)) [e.IsLinear ℂ] (he : γ τ ∈ e.baseSet) :
       clutchingNumber F E (slice τ) =
         squareBoundaryDegree (fun z ↦ clutchingFunction h Θ e (τ, z)) :=
-    clutchingNumber_eq_squareBoundaryDegree_comp (f := h) hΘ (ι τ) (hHγ τ) e he
+    clutchingNumber_eq_squareBoundaryDegree_comp (f := h.toContinuousMap) hΘ (ι τ) (hHγ τ) e he
   -- The clutching number of the slice is locally constant in time: near `τ₀`, compute it in one
   -- trivialization around `γ τ₀` and move along intervals on which `γ` stays in its base set.
   have hloc : IsLocallyConstant fun τ ↦ clutchingNumber F E (slice τ) := by
@@ -363,11 +400,12 @@ theorem clutchingNumber_eq_of_homotopyAlong {γ : Path x y} {p : Ω^ (Fin 2) X x
       clutchingNumber F E r = clutchingNumber F E (slice τ) := by
     set e := trivializationAt F E z
     have hze : z ∈ e.baseSet := mem_baseSet_trivializationAt F E z
-    have hr' : r = ⟨(h : C(I × (Fin 2 → I), X)).comp (ι τ), fun w hw ↦
+    have hr' : r = ⟨h.toContinuousMap.comp (ι τ), fun w hw ↦
         (hHγ τ w hw).trans hz⟩ := GenLoop.ext _ _ fun w ↦ (hr w).symm
-    rw [hr', clutchingNumber_eq_squareBoundaryDegree_comp (f := h) hΘ (ι τ) _ e hze,
+    rw [hr', clutchingNumber_eq_squareBoundaryDegree_comp (f := h.toContinuousMap) hΘ (ι τ) _ e hze,
       hslice τ e (by rwa [hz])]
     simp only [Function.comp_def, ι, ContinuousMap.coe_mk]
+    rfl
   rw [hend 0 γ.source p h.apply_zero, hend 1 γ.target q h.apply_one]
   exact hloc.apply_eq_of_preconnectedSpace 1 0
 
@@ -429,6 +467,15 @@ theorem clutchingNumberHom_apply_mk (p : Ω^ (Fin 2) X x) :
     clutchingNumberHom F E x (Additive.ofMul (Quotient.mk _ p)) = clutchingNumber F E p :=
   (rfl)
 
+variable (F x) in
+/-- The clutching number homomorphism of the trivial bundle `X × F` is zero. -/
+@[simp]
+theorem clutchingNumberHom_trivial : clutchingNumberHom F (Bundle.Trivial X F) x = 0 :=
+  AddMonoidHom.ext fun a ↦ by
+    obtain ⟨p, hp⟩ := Quotient.exists_rep a.toMul
+    rw [← ofMul_toMul a, ← hp, clutchingNumberHom_apply_mk, clutchingNumber_trivial,
+      zero_apply]
+
 /-! ### Base-point change -/
 
 /-- **Base-point change.** Transporting a sphere along a path does not change its clutching
@@ -464,58 +511,103 @@ end ClutchingNumber
 section Equiv
 
 variable [VectorBundle ℂ F E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
-  [FiniteDimensional ℂ F] {x : X}
+  [FiniteDimensional ℂ F] {x : X} {Y : Type*} [TopologicalSpace Y] {y : Y}
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
-  {E' : X → Type*} [∀ x, AddCommGroup (E' x)] [∀ x, Module ℂ (E' x)]
-  [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
-  [VectorBundle ℂ F' E'] [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul ℂ (E' x)]
+  {E' : Y → Type*} [∀ y, AddCommGroup (E' y)] [∀ y, Module ℂ (E' y)]
+  [∀ y, TopologicalSpace (E' y)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+  [VectorBundle ℂ F' E'] [∀ y, IsTopologicalAddGroup (E' y)] [∀ y, ContinuousSMul ℂ (E' y)]
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+/-- The clutching number of the image `f ∘ p` of a sphere `p` is the degree around the boundary of
+the clutching function of any continuous frame `ψ z : F' ≃ E' (f (p z))` along `p`, read in a
+trivialization containing the base point. -/
+theorem clutchingNumber_map_eq_squareBoundaryDegree (f : C(X, Y)) (hfx : f x = y)
+    (p : Ω^ (Fin 2) X x) (e' : Trivialization F' (π F' E')) [e'.IsLinear ℂ] (hy : y ∈ e'.baseSet)
+    {ψ : ∀ z, F' ≃L[ℂ] E' (f (p z))}
+    (hψ : Continuous fun q : (Fin 2 → I) × F' ↦ TotalSpace.mk' F' (f (p q.1)) (ψ q.1 q.2)) :
+    clutchingNumber F' E' (GenLoop.map f hfx p) =
+      squareBoundaryDegree (clutchingFunction (fun z ↦ f (p z)) ψ e') := by
+  subst hfx
+  have hk : ∀ z ∈ Cube.boundary (Fin 2), f.comp (p : C(Fin 2 → I, X)) z = f x :=
+    fun z hz ↦ congrArg f (GenLoop.boundary p z hz)
+  rw [show GenLoop.map f rfl p = ⟨f.comp p, hk⟩ from Subtype.ext (GenLoop.coe_map f rfl p)]
+  exact clutchingNumber_eq_squareBoundaryDegree _ e' hy hψ
 
-/-- **Isomorphic bundles have the same clutching numbers.** If `Φ x : E x ≃ E' x` is a family of
-complex-linear isomorphisms that is continuous on total spaces, then `E` and `E'` have the same
-clutching number on every sphere. The model fibres `F` and `F'` may differ. -/
-theorem clutchingNumber_eq_of_continuousLinearEquiv (Φ : ∀ x, E x ≃L[ℂ] E' x)
-    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
-    (p : Ω^ (Fin 2) X x) : clutchingNumber F' E' p = clutchingNumber F E p := by
+/-- **Naturality of clutching numbers.** Let `f : X → Y` be continuous and let
+`Φ x : E x ≃ E' (f x)` be a family of complex-linear isomorphisms, continuous as a map of total
+spaces covering `f`. Then the clutching number of `E'` on the image `f ∘ p` of a sphere `p` is the
+clutching number of `E` on `p`. The model fibres `F` and `F'` may differ. -/
+theorem clutchingNumber_map_of_continuousLinearEquiv (f : C(X, Y)) (Φ : ∀ x, E x ≃L[ℂ] E' (f x))
+    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' (f v.proj) (Φ v.proj v.snd))
+    (hfx : f x = y) (p : Ω^ (Fin 2) X x) :
+    clutchingNumber F' E' (GenLoop.map f hfx p) = clutchingNumber F E p := by
+  subst hfx
   obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous p)
   set e := trivializationAt F E x
-  set e' := trivializationAt F' E' x
+  set e' := trivializationAt F' E' (f x)
   have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt F E x
-  have hx' : x ∈ e'.baseSet := mem_baseSet_trivializationAt F' E' x
-  -- The model fibres are identified through the fibres over the base point, and `Φ` carries the
-  -- frame `φ` of `E` to a frame `ψ` of `E'`.
-  let L : F' ≃L[ℂ] F := (e'.continuousLinearEquivAt ℂ x hx').symm.trans
+  have hx' : f x ∈ e'.baseSet := mem_baseSet_trivializationAt F' E' (f x)
+  -- The model fibres are identified through the fibres over the base points, and `Φ` carries the
+  -- frame `φ` of `E` along `p` to a frame `ψ` of `E'` along `f ∘ p`.
+  let L : F' ≃L[ℂ] F := (e'.continuousLinearEquivAt ℂ (f x) hx').symm.trans
     ((Φ x).symm.trans (e.continuousLinearEquivAt ℂ x hx))
-  let ψ : ∀ y, F' ≃L[ℂ] E' (p y) := fun y ↦ L.trans ((φ y).trans (Φ (p y)))
-  have hψ : Continuous fun q : (Fin 2 → I) × F' ↦ TotalSpace.mk' F' (p q.1) (ψ q.1 q.2) :=
+  let ψ : ∀ z, F' ≃L[ℂ] E' (f (p z)) := fun z ↦ L.trans ((φ z).trans (Φ (p z)))
+  have hψ : Continuous fun q : (Fin 2 → I) × F' ↦ TotalSpace.mk' F' (f (p q.1)) (ψ q.1 q.2) :=
     hΦ.comp (hφ.comp (continuous_fst.prodMk (L.continuous.comp continuous_snd)))
   -- Over the base point, `Φ` read in the two trivializations is `L⁻¹` read in `e`.
-  have hΦx : ∀ z, z = x → ∀ (h : z ∈ e.baseSet) (h' : z ∈ e'.baseSet),
-      (Φ z).trans (e'.continuousLinearEquivAt ℂ z h') =
+  have hΦx : ∀ z, z = x → ∀ (h : z ∈ e.baseSet) (h' : f z ∈ e'.baseSet),
+      (Φ z).trans (e'.continuousLinearEquivAt ℂ (f z) h') =
         (e.continuousLinearEquivAt ℂ z h).trans L.symm := by
     rintro z rfl h h'
     ext v
     simp [L, e.symm_apply_apply_mk h]
-  rw [clutchingNumber_eq_squareBoundaryDegree p e' hx' hψ,
+  rw [clutchingNumber_map_eq_squareBoundaryDegree f rfl p e' hx' hψ,
     clutchingNumber_eq_squareBoundaryDegree p e hx hφ]
-  refine squareBoundaryDegree_congr fun y hy ↦ ?_
-  have hpy : p y = x := GenLoop.boundary p y hy
-  have h : p y ∈ e.baseSet := mem_of_eq_of_mem hpy hx
-  have h' : p y ∈ e'.baseSet := mem_of_eq_of_mem hpy hx'
+  refine squareBoundaryDegree_congr fun z hz ↦ ?_
+  have hpz : p z = x := GenLoop.boundary p z hz
+  have h : p z ∈ e.baseSet := mem_of_eq_of_mem hpz hx
+  have h' : f (p z) ∈ e'.baseSet := mem_of_eq_of_mem (congrArg f hpz) hx'
   -- On the boundary, the transition of `ψ` in `e'` is that of `φ` in `e`, conjugated by `L`.
-  have hconj : (ψ y).trans (e'.continuousLinearEquivAt ℂ (p y) h') =
-      L.trans (((φ y).trans (e.continuousLinearEquivAt ℂ (p y) h)).trans L.symm) := by
+  have hconj : (ψ z).trans (e'.continuousLinearEquivAt ℂ (f (p z)) h') =
+      L.trans (((φ z).trans (e.continuousLinearEquivAt ℂ (p z) h)).trans L.symm) := by
     ext v
-    simpa [ψ] using congrArg (fun T : E (p y) ≃L[ℂ] F' ↦ T (φ y (L v))) (hΦx (p y) hpy h h')
-  rw [clutchingFunction_of_mem h', clutchingFunction_of_mem h, hconj,
+    simpa [ψ] using congrArg (fun T : E (p z) ≃L[ℂ] F' ↦ T (φ z (L v))) (hΦx (p z) hpz h h')
+  rw [clutchingFunction_of_mem (f := fun z ↦ f (p z)) h', clutchingFunction_of_mem h, hconj,
     ContinuousLinearEquiv.normalizedDet_trans_trans_symm]
+
+/-- **Naturality of clutching number homomorphisms.** For a family of complex-linear
+isomorphisms `Φ x : E x ≃ E' (f x)` continuous on total spaces and covering a continuous map
+`f : X → Y`, the clutching number of `E'` on the image `f_* a ∈ π₂(Y, f x)` of a class
+`a ∈ π₂(X, x)` is the clutching number of `E` on `a`. -/
+theorem clutchingNumberHom_map_of_continuousLinearEquiv (f : C(X, Y))
+    (Φ : ∀ x, E x ≃L[ℂ] E' (f x))
+    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' (f v.proj) (Φ v.proj v.snd))
+    (hfx : f x = y) (a : π_ 2 X x) :
+    clutchingNumberHom F' E' y (.ofMul (HomotopyGroup.map f hfx a)) =
+      clutchingNumberHom F E x (.ofMul a) := by
+  induction a using Quotient.inductionOn with
+  | h p =>
+    rw [HomotopyGroup.map_mk, clutchingNumberHom_apply_mk, clutchingNumberHom_apply_mk,
+      clutchingNumber_map_of_continuousLinearEquiv f Φ hΦ hfx p]
+
+/-- **Isomorphic bundles have the same clutching numbers.** If `Φ x : E x ≃ E' x` is a family of
+complex-linear isomorphisms that is continuous on total spaces, then `E` and `E'` have the same
+clutching number on every sphere. The model fibres `F` and `F'` may differ. -/
+theorem clutchingNumber_eq_of_continuousLinearEquiv {E' : X → Type*} [∀ x, AddCommGroup (E' x)]
+    [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')]
+    [FiberBundle F' E'] [VectorBundle ℂ F' E'] [∀ x, IsTopologicalAddGroup (E' x)]
+    [∀ x, ContinuousSMul ℂ (E' x)] (Φ : ∀ x, E x ≃L[ℂ] E' x)
+    (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd))
+    (p : Ω^ (Fin 2) X x) : clutchingNumber F' E' p = clutchingNumber F E p := by
+  have h := clutchingNumber_map_of_continuousLinearEquiv (ContinuousMap.id X) Φ hΦ rfl p
+  rwa [GenLoop.map_id] at h
 
 /-- **Isomorphic bundles have the same clutching number homomorphisms**: the clutching number
 homomorphisms of `E` and `E'` agree, for any family of complex-linear isomorphisms
 `Φ x : E x ≃ E' x` that is continuous on total spaces. -/
-theorem clutchingNumberHom_eq_of_continuousLinearEquiv (Φ : ∀ x, E x ≃L[ℂ] E' x)
+theorem clutchingNumberHom_eq_of_continuousLinearEquiv {E' : X → Type*}
+    [∀ x, AddCommGroup (E' x)] [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul ℂ (E' x)] (Φ : ∀ x, E x ≃L[ℂ] E' x)
     (hΦ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (Φ v.proj v.snd)) (x : X) :
     clutchingNumberHom F' E' x = clutchingNumberHom F E x := by
   ext a

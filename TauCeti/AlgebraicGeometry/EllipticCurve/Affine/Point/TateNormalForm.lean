@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
@@ -30,8 +30,8 @@ elliptic curves over `F` with a point of exact order `N` are in bijection with t
 for which the Tate normal form is elliptic and `(0, 0)` has exact order `N`
 (`TauCeti.PointedWeierstrassCurve.exactOrderQuotientEquivTateNormalForm`). Read in the coordinates
 `A = a`, `B = b` of `Spec ℤ[A, B][Δ⁻¹]`, these pairs describe the `F`-points of the fine moduli
-scheme `Y₁(N)` (`TauCeti.AlgebraicGeometry.UniversalTate.yOne`), and the bijection is the
-field-valued form of its universal property; the comparison with the scheme is not made here.
+scheme `Y₁(N)` (`TauCeti.AlgebraicGeometry.UniversalTate.yOnePointsEquiv`), and the bijection is
+the field-valued form of its universal property.
 
 ## Main definitions
 
@@ -57,6 +57,8 @@ field-valued form of its universal property; the comparison with the scheme is n
   are isomorphic exactly when their coefficients agree.
 * `TauCeti.PointedWeierstrassCurve.tateNormalFormCoeffs_smul`: the coefficients are invariant under
   changes of variables.
+* `TauCeti.PointedWeierstrassCurve.j_tateNormalForm`: the Tate normal form has the `j`-invariant of
+  the curve.
 
 ## References
 
@@ -233,6 +235,31 @@ theorem tateNormalFormCoeffs_smul (C : WeierstrassCurve.VariableChange F)
     ⟨C₁ * C⁻¹ * C₂⁻¹, by rw [← hC₂, mul_smul, mul_smul, inv_smul_smul, inv_smul_smul, hC₁]⟩
   exact Prod.ext h.1 h.2
 
+omit [DecidableEq F] in
+/-- **The Tate normal form has the same `j`-invariant.** If the Tate normal form of a pointed
+elliptic curve `(E, P)` is elliptic, then `P` is killed neither by `2` nor by `3`, as otherwise its
+coefficients are `(0, 0)` and `Y² = X³` is singular. So the Tate normal form is a change of
+variables of `E` (`PointedWeierstrassCurve.exists_smul_eq_tateNormalForm`) and has the
+`j`-invariant of `E`. -/
+theorem j_tateNormalForm (X : PointedWeierstrassCurve F) [X.curve.IsElliptic]
+    [(WeierstrassCurve.tateNormalForm X.tateNormalFormCoeffs.1
+      X.tateNormalFormCoeffs.2).IsElliptic] :
+    (WeierstrassCurve.tateNormalForm X.tateNormalFormCoeffs.1 X.tateNormalFormCoeffs.2).j =
+      X.curve.j := by
+  classical
+  have h₂₃ (h : 2 • X.point = 0 ∨ 3 • X.point = 0) : False := by
+    have hb := WeierstrassCurve.isUnit_of_isUnit_tateNormalForm_Δ
+      (WeierstrassCurve.tateNormalForm X.tateNormalFormCoeffs.1 X.tateNormalFormCoeffs.2).isUnit_Δ
+    rw [tateNormalFormCoeffs_eq_zero h] at hb
+    exact not_isUnit_zero hb
+  obtain ⟨_, C, hC⟩ :=
+    exists_smul_eq_tateNormalForm X (fun h ↦ h₂₃ (.inl h)) (fun h ↦ h₂₃ (.inr h))
+  have h : C • X.curve =
+      WeierstrassCurve.tateNormalForm X.tateNormalFormCoeffs.1 X.tateNormalFormCoeffs.2 := by
+    simpa only [smul_curve, tateNormalForm_curve] using congrArg curve hC
+  simp_rw [← h]
+  exact WeierstrassCurve.variableChange_j X.curve C
+
 variable (F) in
 /-- The pairs `(a, b)` for which the Tate normal form `Y² + aXY + bY = X³ + bX²` is an elliptic
 curve on which `(0, 0)` has exact order `N`. -/
@@ -242,6 +269,13 @@ def tateNormalFormExactOrder (N : ℕ) : Set (F × F) :=
 theorem mem_tateNormalFormExactOrder_iff {N : ℕ} {p : F × F} :
     p ∈ tateNormalFormExactOrder F N ↔ ∃ hb : p.2 ≠ 0, tateNormalForm p.1 hb ∈ exactOrder F N :=
   Iff.rfl
+
+/-- A Tate normal form of exact order `N` has invertible discriminant. -/
+theorem isUnit_Δ_of_mem_tateNormalFormExactOrder {N : ℕ} {p : F × F}
+    (hp : p ∈ tateNormalFormExactOrder F N) :
+    IsUnit (WeierstrassCurve.tateNormalForm p.1 p.2).Δ := by
+  obtain ⟨_, hX⟩ := mem_tateNormalFormExactOrder_iff.mp hp
+  exact ((mem_exactOrder_iff _).mp hX).1.isUnit
 
 /-- For `N ≥ 4`, a point of exact order `N` is killed neither by `2` nor by `3`. -/
 private theorem nsmul_point_ne_zero_of_mem_exactOrder {N : ℕ} (hN : 4 ≤ N)

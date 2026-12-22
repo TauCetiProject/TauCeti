@@ -7,6 +7,11 @@ module
 
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
+import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.RingTheory.Norm.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Card
+import TauCeti.RingTheory.AdjoinRoot.Minpoly
 
 /-!
 # Irreducible polynomials over finite fields
@@ -25,6 +30,17 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   prescribed positive degree over a finite field.
 * `TauCeti.exists_monic_irreducible_natDegree_eq_ne_X`: such a polynomial can be chosen distinct
   from `X`.
+* `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
+  of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
+* `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
+  field has a root in every finite field extension whose degree its degree divides.
+* `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
+  the root lies in `Lˣ`.
+* `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
+  `AdjoinRoot p` is finite.
+* `Irreducible.dvd_X_pow_sub_C`: over a field with `q` elements, a monic irreducible `f` of
+  degree `m` divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`, since the class of `X`
+  in `K[X]/(f)` has norm `(-1) ^ m * f(0)`.
 
 ## References
 
@@ -39,6 +55,67 @@ public section
 noncomputable section
 
 open Polynomial
+
+namespace Polynomial
+
+/-- For `n ≠ 0`, the normalized factors of `X ^ q ^ n - X` over a field with `q` elements are the
+monic irreducible polynomials whose degree divides `n`. -/
+@[simp]
+theorem mem_normalizedFactors_X_pow_card_pow_sub_X_iff {K : Type*} [Field K] [Finite K]
+    [DecidableEq K] {n : ℕ} (hn : n ≠ 0) {g : K[X]} :
+    g ∈ UniqueFactorizationMonoid.normalizedFactors (X ^ Nat.card K ^ n - X : K[X]) ↔
+      g.Monic ∧ Irreducible g ∧ g.natDegree ∣ n := by
+  rw [Polynomial.mem_normalizedFactors_iff
+    (X_pow_sub_X_ne_zero (Nat.one_lt_pow hn Finite.one_lt_card))]
+  exact ⟨fun ⟨hi, hm, hd⟩ ↦ ⟨hm, hi, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr hd⟩,
+    fun ⟨hm, hi, hd⟩ ↦ ⟨hi, hm, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd⟩⟩
+
+end Polynomial
+
+/-- An irreducible polynomial over a field whose degree divides the degree `[L : K]` of a finite
+field extension `L` has a root in `L`: `AdjoinRoot p` embeds into `L`. -/
+theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp : Irreducible p) {L : Type*} [Field L] [Algebra K L] [Finite L]
+    (h : p.natDegree ∣ Module.finrank K L) : ∃ x : L, aeval x p = 0 := by
+  have := Fact.mk hp
+  obtain ⟨f⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := K) (K := AdjoinRoot p) (L := L)
+    (dvd_trans (dvd_of_eq finrank_quotient_span_eq_natDegree) h)
+  exact ⟨f (AdjoinRoot.root p), AdjoinRoot.aeval_algHom_eq_zero p f⟩
+
+/-- An irreducible polynomial over a field with nonzero constant term whose degree divides the
+degree `[L : K]` of a finite field extension `L` has a unit root in `Lˣ`. -/
+theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp : Irreducible p) (h0 : p.coeff 0 ≠ 0) {L : Type*} [Field L] [Algebra K L]
+    [Finite L] (h : p.natDegree ∣ Module.finrank K L) : ∃ u : Lˣ, aeval (u : L) p = 0 := by
+  obtain ⟨x, hx⟩ := hp.exists_aeval_eq_zero_of_natDegree_dvd_finrank h
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hx
+    exact h0 ((algebraMap K L).injective (by simpa using hx))
+  exact ⟨Units.mk0 x hx0, hx⟩
+
+/-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
+being a finite-dimensional `K`-vector space. -/
+theorem AdjoinRoot.finite_of_ne_zero {K : Type*} [Field K] [Finite K] {p : K[X]} (hp : p ≠ 0) :
+    Finite (AdjoinRoot p) :=
+  have := (AdjoinRoot.powerBasis hp).finite
+  Module.finite_of_finite K
+
+/-- Over a finite field with `q` elements, a monic irreducible polynomial `f` of degree `m`
+divides `X ^ ((q ^ m - 1) / (q - 1)) - C ((-1) ^ m * f(0))`: the class of `X` in `K[X]/(f)` has
+norm `(-1) ^ m * f(0)`, and the norm of an extension of finite fields is this power. -/
+theorem Irreducible.dvd_X_pow_sub_C {K : Type*} [Field K] [Finite K] {f : K[X]}
+    (hirr : Irreducible f) (hf : f.Monic) :
+    f ∣ X ^ ((Nat.card K ^ f.natDegree - 1) / (Nat.card K - 1)) -
+      C ((-1) ^ f.natDegree * f.coeff 0) := by
+  have := Fact.mk hirr
+  have := AdjoinRoot.finite_of_ne_zero hirr.ne_zero
+  have hnorm : Algebra.norm K (AdjoinRoot.root f) = (-1) ^ f.natDegree * f.coeff 0 := by
+    have := Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly (AdjoinRoot.powerBasis hirr.ne_zero)
+    rwa [AdjoinRoot.powerBasis_gen, AdjoinRoot.powerBasis_dim,
+      AdjoinRoot.minpoly_root_of_monic hf] at this
+  rw [dvd_X_pow_sub_C_iff_root_pow_eq, ← hnorm, ← AdjoinRoot.algebraMap_eq,
+    FiniteField.algebraMap_norm_eq_pow, AdjoinRoot.natCard_eq_pow_natDegree_of_monic hf]
 
 namespace TauCeti
 

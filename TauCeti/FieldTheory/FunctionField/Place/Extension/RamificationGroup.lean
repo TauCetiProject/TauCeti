@@ -8,7 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.Algebra.Group.Subgroup.FiniteFiltration
-public import TauCeti.RingTheory.LocalRing.RamificationGroup
+public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
+import TauCeti.RingTheory.LocalRing.RamificationGroup.Graded
 
 /-!
 # The higher ramification groups of a place
@@ -37,15 +38,18 @@ congruent to `1` at `P`, and one in `G_0(P)` does not move residues at all, so t
 produced by expanding `(στ) z - z` disappear on reduction.
 
 Consequently every quotient `G_{i+1}(P) / G_{i+2}(P)` embeds in the additive group of functions
-from `𝒪_P` to the residue field: it is abelian, and in characteristic `p` it is killed by `p`, while
-in characteristic zero it is torsion-free.  When `G_1(P)` is finite the last statement forces
-`G_{i+1}(P) = G_{i+2}(P)` for every `i`, and hence — the groups meeting in `1` — `G_1(P)` is
-trivial.
+from `𝒪_P` to the residue field: it is abelian (see
+`TauCeti.IsLocalRing.commutator_ramificationGroup_le` via `TauCeti.Place.ramificationGroup_def`),
+and in characteristic `p` it is killed by `p`.
+In characteristic zero, the torsion-freeness of `G_{i+1}(P) / G_{i+2}(P)` and the triviality of a
+finite `G_1(P)` are proved for the valuation ring `𝒪_P` in
+`TauCeti.IsLocalRing.isMulTorsionFree_ramificationGroupGraded` and
+`TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_of_charZero`.
 
 This is Stichtenoth, Definition 3.8.4 and Proposition 3.8.5.  Nothing here consumes perfectness of
-the residue fields; the complementary statement that `G_0(P) / G_1(P)` is cyclic of order prime to
-the characteristic needs the residue extension to be separable, and is proved in
-`TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean`.
+the residue fields; the complementary statement that `G_0(P) / G_1(P)` is cyclic (of order prime
+to the characteristic when it is positive) needs the residue extension to be separable, and is
+proved in `TauCeti/FieldTheory/FunctionField/Place/Extension/TameInertia.lean`.
 
 ## Main definitions
 
@@ -68,11 +72,8 @@ the characteristic needs the residue extension to be separable, and is proved in
 * `TauCeti.Place.ker_ramificationResidueHom`: **the kernel of the ramification residue is the next
   ramification group**, so `G_{i+1}(P) / G_{i+2}(P)` embeds in an additive group of functions to
   the residue field.
-* `TauCeti.Place.commutator_ramificationGroup_le` and
-  `TauCeti.Place.pow_mem_ramificationGroup_of_charP`: the quotient `G_{i+1}(P) / G_{i+2}(P)` is
-  abelian, and elementary abelian of exponent `p` in characteristic `p`.
-* `TauCeti.Place.ramificationGroup_one_eq_bot`: **in characteristic zero the first ramification
-  group of a place is trivial when it is finite**.
+* `TauCeti.Place.pow_mem_ramificationGroup_of_charP`: the quotient `G_{i+1}(P) / G_{i+2}(P)` is
+  elementary abelian of exponent `p` in characteristic `p`.
 
 ## References
 
@@ -330,86 +331,16 @@ section Structure
 
 variable (F) (P : Place k F')
 
-/-- **The successive quotients of the ramification filtration are abelian**
-(Stichtenoth, Proposition 3.8.5): a commutator of `G_{i+1}(P)` lies in `G_{i+2}(P)`. -/
-theorem commutator_ramificationGroup_le (i : ℕ) :
-    ⁅ramificationGroup F P (i + 1), ramificationGroup F P (i + 1)⁆ ≤
-      ramificationGroup F P (i + 2) := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  rw [isUniformizer_iff_ord_eq_one] at ht
-  rw [Subgroup.commutator_le]
-  intro a ha b hb
-  rw [commutatorElement_def]
-  have hmem : (⟨a, ha⟩ * ⟨b, hb⟩ * ⟨a, ha⟩⁻¹ * ⟨b, hb⟩⁻¹ :
-      ramificationGroup F P (i + 1)) ∈ (ramificationResidueHom F P ht i).ker := by
-    rw [MonoidHom.mem_ker, ← toAdd_eq_zero]
-    funext x
-    simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, Pi.add_apply, Pi.neg_apply, Pi.zero_apply]
-    ring
-  rw [ker_ramificationResidueHom, Subgroup.mem_subgroupOf] at hmem
-  simpa using hmem
-
 /-- **In characteristic `p` the successive quotients of the ramification filtration are killed by
 `p`** (Stichtenoth, Proposition 3.8.5): the `p`-th power of an element of `G_{i+1}(P)` lies in
-`G_{i+2}(P)`, so `G_{i+1}(P) / G_{i+2}(P)` is elementary abelian. -/
+`G_{i+2}(P)`, so `G_{i+1}(P) / G_{i+2}(P)` is elementary abelian. This is the case of the
+valuation ring `𝒪_P` of `TauCeti.IsLocalRing.pow_mem_ramificationGroup_of_charP`. -/
 theorem pow_mem_ramificationGroup_of_charP (p : ℕ) [CharP P.ResidueField p] (i : ℕ)
     {g : P.integers.decompositionSubgroup F} (hg : g ∈ ramificationGroup F P (i + 1)) :
     g ^ p ∈ ramificationGroup F P (i + 2) := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  rw [isUniformizer_iff_ord_eq_one] at ht
-  have hp : (p : P.ResidueField) = 0 := CharP.cast_eq_zero P.ResidueField p
-  have hmem : (⟨g, hg⟩ : ramificationGroup F P (i + 1)) ^ p ∈
-      (ramificationResidueHom F P ht i).ker := by
-    rw [MonoidHom.mem_ker, map_pow, ← toAdd_eq_zero]
-    funext x
-    rw [toAdd_pow, Pi.smul_apply, Pi.zero_apply, nsmul_eq_mul, hp, zero_mul]
-  rw [ker_ramificationResidueHom, Subgroup.mem_subgroupOf] at hmem
-  simpa using hmem
-
-/-- **In characteristic zero a finite first ramification group is trivial** (Stichtenoth,
-Proposition 3.8.5): each successive quotient embeds in a
-torsion-free additive group, so the filtration is constant from `1` on and meets in `1`. -/
-theorem ramificationGroup_one_eq_bot [Finite (ramificationGroup F P 1)]
-    [CharZero P.ResidueField] :
-    ramificationGroup F P 1 = ⊥ := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  rw [isUniformizer_iff_ord_eq_one] at ht
-  have hstep : ∀ i : ℕ, ramificationGroup F P (i + 1) ≤ ramificationGroup F P (i + 2) := by
-    intro i g hg
-    let _ : Finite (ramificationGroup F P (i + 1)) :=
-      Finite.of_injective
-        (fun g : ramificationGroup F P (i + 1) ↦
-          (⟨g, ramificationGroup_antitone F P (Nat.succ_le_succ (Nat.zero_le i)) g.property⟩ :
-            ramificationGroup F P 1))
-        (fun _ _ h ↦ Subtype.ext (congrArg
-          (fun g : ramificationGroup F P 1 ↦ (g : P.integers.decompositionSubgroup F)) h))
-    have hfin : (0 : ℕ) < orderOf (⟨g, hg⟩ : ramificationGroup F P (i + 1)) := orderOf_pos _
-    have hmem : (⟨g, hg⟩ : ramificationGroup F P (i + 1)) ∈
-        (ramificationResidueHom F P ht i).ker := by
-      rw [MonoidHom.mem_ker, ← toAdd_eq_zero]
-      funext x
-      set n := orderOf (⟨g, hg⟩ : ramificationGroup F P (i + 1))
-      have hpow : (ramificationResidueHom F P ht i ⟨g, hg⟩) ^ n = 1 := by
-        rw [← map_pow, pow_orderOf_eq_one, map_one]
-      have hval := congrFun (congrArg Multiplicative.toAdd hpow) x
-      rw [toAdd_pow, toAdd_one, Pi.zero_apply, Pi.smul_apply, nsmul_eq_mul] at hval
-      have hncast : (n : P.ResidueField) ≠ 0 := Nat.cast_ne_zero.mpr hfin.ne'
-      rw [Pi.zero_apply]
-      exact (mul_eq_zero.mp hval).resolve_left hncast
-    rw [ker_ramificationResidueHom, Subgroup.mem_subgroupOf] at hmem
-    simpa using hmem
-  have hle : ∀ i : ℕ, ramificationGroup F P 1 ≤ ramificationGroup F P i := by
-    intro i
-    induction i with
-    | zero => exact ramificationGroup_antitone F P (Nat.zero_le 1)
-    | succ i ih =>
-      rcases Nat.eq_zero_or_pos i with rfl | hi
-      · exact le_rfl
-      · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-        exact le_trans ih (hstep j)
-  refine le_antisymm ?_ bot_le
-  rw [← iInf_ramificationGroup_eq_bot F P]
-  exact le_iInf hle
+  rw [ramificationGroup_def] at hg ⊢
+  simpa [add_assoc, one_add_one_eq_two] using
+    IsLocalRing.pow_mem_ramificationGroup_of_charP p (by omega) hg
 
 end Structure
 

@@ -180,7 +180,7 @@ theorem koszul_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g' f)
       g'.koszul X Y Z (f x) := by
   have h := koszulBilinear_mpullback (b := g) (b' := g') (hf.contMDiff.contMDiffAt.of_le (by simp))
     hf.isInvertible_mfderiv (fun y v w ↦ (hf.apply_mfderiv y v w).symm)
-    (fun _ _ hV hW ↦ g'.mdifferentiableAt_apply hV hW) hX hY hZ
+    (fun _ _ hV hW ↦ g'.mdifferentiableAt_apply (by simp) hV hW) hX hY hZ
   rw [koszul_apply, koszul_apply]
   simpa only [koszulBilinear_apply] using h
 

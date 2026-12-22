@@ -82,7 +82,7 @@ theorem tensorInducedDoubleCosetLinearEquiv_slotSum (d : Module.End R M)
         (tensorInducedDoubleCosetLinearEquiv U V r hr z) := by
   rw [tensorInducedDoubleCosetLinearEquiv_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     PiTensorProduct.sigmaEquiv_slotSum]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
     (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex (fun _ ↦ d)
       (mackeyQuotientEquiv U V r hr)) (PiTensorProduct.sigmaEquiv z)).symm
 

@@ -5,7 +5,7 @@ Authors: Jon Crall, Claude Opus 5
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum
+public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 
 /-!

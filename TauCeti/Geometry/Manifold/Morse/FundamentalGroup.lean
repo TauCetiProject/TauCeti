@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
 public import TauCeti.AlgebraicTopology.FundamentalGroup.RelCWComplex
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Exhaustion
 public import TauCeti.Geometry.Manifold.Morse.RelCWComplex
 
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
@@ -97,7 +99,7 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_subsingleton (hf : IsM
     obtain ⟨ε, hε, hεδ, C, _, -, hC, hcells, -, r, hr, ⟨G⟩⟩ :=
       hf.exists_relCWComplex_sublevel_deformation hδ hcompact
     refine ⟨ε, hε, hεδ, fun hs y ↦ ?_⟩
-    have : IsEmpty (RelCWComplex.cell C 1) := (hcells 1).some.isEmpty_congr.2
+    have : IsEmpty (RelCWComplex.cell C 1) := (hcells 1).choose.isEmpty_congr.2
       ⟨fun q ↦ hd q.val ⟨q.val.property.1, by
         have : f q.val = f p := q.val.property.2
         constructor <;> linarith⟩ q.property⟩
@@ -118,8 +120,9 @@ theorem IsMorse.subsingleton_fundamentalGroup_sublevel_of_manifoldMorseIndex_ne_
     (x : {x | f x ≤ b}) : Subsingleton (FundamentalGroup ({x | f x ≤ b} : Set M) x) := by
   -- Start from a value `a` below every value of `f`, where the sublevel is empty.
   have hfc : Continuous f := hf.contMDiff.continuous
-  obtain ⟨a, hab, ha⟩ := exists_le_forall_lt_of_isCompact_sublevel hcompact hfc.continuousOn
-  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab
+  obtain ⟨a, hab, ha⟩ := hcompact.exists_lt_forall_lt_of_sublevel
+    (hfc.lowerSemicontinuous.lowerSemicontinuousOn _)
+  refine hf.subsingleton_fundamentalGroup_sublevel_of_subsingleton hab.le
     (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc) fun y hy ↦ hy.2)
     (isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨p, _, hp⟩ ↦ (ha p).ne' hp) hb
     (fun p hp ↦ hd p hp.1 hp.2.2) (fun y ↦ ((ha y).not_ge y.property).elim) x

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Denominator
 import TauCeti.Algebra.MvPolynomial.Polynomial
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.RingTheory.Subring.Basic
 
 /-!
@@ -48,6 +49,7 @@ at most the degree of `τ`.
 
 ## Main results
 
+* `TauCeti.map_waldschmidtDelta`: the delta polynomials are compatible with ring homomorphisms.
 * `TauCeti.eval_waldschmidtDelta_mem_range_intCast`: the delta polynomials are integer-valued at
   the points `x` with all `q xᵢ` integral.
 * `TauCeti.waldschmidtDelta_mem_restrictTotalDegree` and
@@ -100,6 +102,17 @@ theorem eval_waldschmidtDelta (q : ℤ) (τ : Fin (n + 1) →₀ ℕ) (x : Fin (
       (τ i)).comp (Polynomial.C (q : ℚ) * Polynomial.X)).map (algebraMap ℚ K)).eval (x i) := by
   simp only [waldschmidtDelta_def, map_prod, eval_polynomial_aeval, eval_X]
 
+/-- The delta polynomials are compatible with ring homomorphisms: the image of `∏ᵢ Δ(q zᵢ; τᵢ)`
+over `K` is `∏ᵢ Δ(q zᵢ; τᵢ)` over `L`. -/
+@[simp]
+theorem map_waldschmidtDelta {L : Type*} [Field L] [CharZero L] (f : K →+* L) (q : ℤ)
+    (τ : Fin (n + 1) →₀ ℕ) :
+    (waldschmidtDelta (K := K) q τ).map f = waldschmidtDelta q τ := by
+  rw [waldschmidtDelta_def, waldschmidtDelta_def, map_prod]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [Polynomial.map_aeval_eq_aeval_map (φ := f) (RingHom.ext fun _ ↦ (map_C f _).symm), map_X,
+    Polynomial.map_map, RingHom.ext_rat (f.comp (algebraMap ℚ K)) (algebraMap ℚ L)]
+
 /-- **The delta polynomials are integer-valued.** If `q xᵢ` is an integer for every coordinate
 of the point `x`, then `∏ᵢ Δ(q xᵢ; τᵢ)` is an integer. -/
 theorem eval_waldschmidtDelta_mem_range_intCast {q : ℤ} {x : Fin (n + 1) → K}
@@ -122,10 +135,11 @@ theorem waldschmidtDelta_mem_restrictTotalDegree (q : ℤ) {τ : Fin (n + 1) →
   rcases eq_or_ne q 0 with rfl | hq
   · -- For `q = 0` the delta polynomial is a constant.
     simp [waldschmidtDelta_def, mem_restrictTotalDegree, ← map_prod]
-  rw [← (bakerDeltaSequence K hq).span_prod_aeval_X_eq_restrictTotalDegree fun k _ ↦
-    isUnit_leadingCoeff_bakerDeltaSequence K hq k]
-  exact Submodule.subset_span
-    ⟨τ, hτ, by simp only [bakerDeltaSequence_apply, waldschmidtDelta_def]⟩
+  have h := prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := K) hq τ
+  simp only [bakerDeltaSequence_apply, mem_restrictTotalDegree] at h
+  rw [Finsupp.degree_eq_sum] at hτ
+  rw [waldschmidtDelta_def, mem_restrictTotalDegree]
+  exact h.trans hτ
 
 /-- **Change of basis to the delta polynomials.** Fix a family of columns, the `c`-th built from
 the operator `P c` and the grid point `s c`, an integer `t` and an integer `q ≠ 0`. The rows of
@@ -167,10 +181,8 @@ theorem mul_waldschmidtOperatorEntry_waldschmidtDelta_mem {α b : Fin (n + 1) �
     mem_bot.1 (mul_waldschmidtPoint_mem ⊥ (intCast_mem ⊥ q) (fun i ↦ mem_bot.2 (hb i)) s i)
   have hdeg : (((Ring.multichoose (Polynomial.X + 1 : Polynomial ℚ) (τ 0)).comp
       (Polynomial.C (q : ℚ) * Polynomial.X)).map (algebraMap ℚ K)).natDegree ≤ τ 0 :=
-    Polynomial.natDegree_map_le.trans (Polynomial.natDegree_comp_le.trans (by
-      rw [TauCeti.natDegree_multichoose_X_add_one]
-      exact (Nat.mul_le_mul_left _ ((Polynomial.natDegree_C_mul_le _ _).trans
-        Polynomial.natDegree_X_le)).trans (by rw [mul_one])))
+    Polynomial.natDegree_map_le.trans ((Polynomial.natDegree_comp_C_mul_X_le _ _).trans
+      (natDegree_multichoose_X_add_one _).le)
   have h := mul_waldschmidtOperatorEntry_prod_aeval_X_mem A (b := b) (d := fun _ ↦ 1)
     (Q := fun i ↦ ((Ring.multichoose (Polynomial.X + 1 : Polynomial ℚ) (τ i)).comp
       (Polynomial.C (q : ℚ) * Polynomial.X)).map (algebraMap ℚ K))

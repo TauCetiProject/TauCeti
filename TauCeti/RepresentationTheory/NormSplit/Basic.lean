@@ -5,8 +5,11 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.RepresentationTheory.GroupAlgebra.TraceSplit
+import TauCeti.RepresentationTheory.Rep.Projective
 
 /-!
 # Representations whose identity is a norm
@@ -29,6 +32,8 @@ such prime `p` some subgroup of index prime to `p` has the identity as a norm, t
   `[G : H]` times the identity is a `G`-norm.
 * `Representation.id_mem_range_norm_linHom_of_forall_prime`: if for every prime divisor `p` of
   `|G|` the identity is a norm for a subgroup of index prime to `p`, then it is a `G`-norm.
+* `Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id`: the identity is a
+  norm exactly when the identity of the `k[G]`-module `ρ.asModule` is a sum of conjugates.
 * `Rep.projective_of_id_mem_range_norm_linHom`,
   `Rep.moduleProjective_of_id_mem_range_norm_linHom`: a representation that is projective over
   `k` and whose identity is a norm is projective, in `Rep k G` and as a `k[G]`-module.
@@ -116,46 +121,43 @@ theorem id_mem_range_norm_linHom_of_forall_prime
     exact hunit.dvd
   simpa using (hJ 1).1 h1
 
+section Ring
+
+variable {k G V : Type*} [CommRing k] [Group G] [Fintype G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V)
+
+/-- The identity of `V` is a norm for the conjugation action exactly when the identity of the
+`k[G]`-module `ρ.asModule` is the sum of the conjugates of a `k`-linear endomorphism. -/
+theorem id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id :
+    LinearMap.id ∈ LinearMap.range (linHom ρ ρ).norm ↔
+      ∃ φ : ρ.asModule →ₗ[k] ρ.asModule, φ.sumOfConjugates G = LinearMap.id := by
+  let e := ρ.asModuleEquiv
+  -- Conjugating by `e` turns the sum of conjugates into the norm, reindexed by `g ↦ g⁻¹`.
+  have key (φ : ρ.asModule →ₗ[k] ρ.asModule) :
+      (linHom ρ ρ).norm (e.toLinearMap ∘ₗ φ ∘ₗ e.symm.toLinearMap) =
+        e.toLinearMap ∘ₗ φ.sumOfConjugates G ∘ₗ e.symm.toLinearMap := by
+    ext x
+    rw [norm_linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearMap.sumOfConjugates_apply, map_sum]
+    refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
+    simp only [LinearMap.conjugate_apply, asModuleEquiv_map_smul, asAlgebraHom_single_one,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, asModuleEquiv_symm_map_rho,
+      MonoidAlgebra.of_apply, Equiv.inv_apply, inv_inv, e]
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨e.symm.toLinearMap ∘ₗ ψ ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ e.injective ?_⟩
+    simpa [LinearMap.comp_assoc, hψ] using
+      (LinearMap.congr_fun (key (e.symm.toLinearMap ∘ₗ ψ ∘ₗ e.toLinearMap)) (e x)).symm
+  · rintro ⟨φ, hφ⟩
+    exact ⟨_, (key φ).trans (by ext; simp [hφ, e])⟩
+
+end Ring
+
 end Representation
 
 namespace Rep
 
 open CategoryTheory
-
-/-- **A representation whose identity is a norm is projective.** If `A` is projective over `k` and
-`id_A = ∑ g, A.ρ g ∘ φ ∘ A.ρ g⁻¹` for a `k`-linear `φ`, then `A` is projective. -/
-theorem projective_of_id_mem_range_norm_linHom {k G : Type u} [CommRing k] [Group G] [Fintype G]
-    (A : Rep.{u} k G) [Module.Projective k A.V]
-    (h : LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm) : Projective A := by
-  classical
-  obtain ⟨φ, hφ⟩ := h
-  have hφ' (x : A.V) : x = ∑ g : G, A.ρ g (φ (A.ρ g⁻¹ x)) := by
-    rw [← Representation.norm_linHom_apply, hφ, LinearMap.id_apply]
-  -- `A` is a retract of the free representation on the underlying set of `A`.
-  obtain ⟨σ, hσ⟩ := Module.projective_def'.1 (inferInstance : Module.Projective k A.V)
-  let ι := A.V
-  let r : free k G ι ⟶ A := freeLift (k := k) (G := G) (A := A) id
-  -- `e` sends a vector to a `k`-linear splitting of it, placed at `1 ∈ G`; `r` undoes it.
-  let e : A.V →ₗ[k] (ι →₀ MonoidAlgebra k G) :=
-    Finsupp.mapRange.linearMap (MonoidAlgebra.lsingle 1) ∘ₗ σ
-  have he (x : A.V) : r.hom (e x) = x := by
-    have : r.hom.toLinearMap ∘ₗ Finsupp.mapRange.linearMap (MonoidAlgebra.lsingle 1) =
-        Finsupp.linearCombination k id := Finsupp.lhom_ext fun v c ↦ by
-      simp [r]
-    calc r.hom (e x) = Finsupp.linearCombination k id (σ x) := LinearMap.congr_fun this (σ x)
-      _ = x := LinearMap.congr_fun hσ x
-  let ψ₀ := (Representation.linHom A.ρ (Representation.free k G ι)).norm (e ∘ₗ φ)
-  let s : A ⟶ free k G ι := Representation.linHom.invariantsEquivRepHom A (free k G ι)
-    ⟨ψ₀, fun g ↦ Representation.self_norm_apply _ g _⟩
-  refine (Retract.mk s r ?_).projective
-  ext x
-  -- Expose the underlying linear maps so the formulas for `r` and `ψ₀` can rewrite the retraction.
-  change r.hom (ψ₀ x) = x
-  conv_rhs => rw [hφ' x]
-  simp only [ψ₀, Representation.norm_linHom_apply, LinearMap.comp_apply, map_sum]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  conv_rhs => rw [← he (φ (A.ρ g⁻¹ x))]
-  exact LinearMap.congr_fun (r.hom.isIntertwining' g) _
 
 /-- A representation that is projective over `k` and whose identity is a norm is a projective
 `k[G]`-module. -/
@@ -163,7 +165,16 @@ theorem moduleProjective_of_id_mem_range_norm_linHom {k G : Type u} [CommRing k]
     [Fintype G] (A : Rep.{u} k G) [Module.Projective k A.V]
     (h : LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm) :
     Module.Projective (MonoidAlgebra k G) A.ρ.asModule := by
-  have := projective_of_id_mem_range_norm_linHom A h
-  rwa [← equivalenceModuleMonoidAlgebra.map_projective_iff, ← IsProjective.iff_projective] at this
+  have : Module.Projective k A.ρ.asModule := .of_equiv A.ρ.asModuleEquiv.symm
+  obtain ⟨φ, hφ⟩ :=
+    (Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id A.ρ).1 h
+  exact TauCeti.moduleProjective_of_sumOfConjugates_eq_id hφ
+
+/-- **A representation whose identity is a norm is projective.** If `A` is projective over `k` and
+`id_A = ∑ g, A.ρ g ∘ φ ∘ A.ρ g⁻¹` for a `k`-linear `φ`, then `A` is projective. -/
+theorem projective_of_id_mem_range_norm_linHom {k G : Type u} [CommRing k] [Group G] [Fintype G]
+    (A : Rep.{u} k G) [Module.Projective k A.V]
+    (h : LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm) : Projective A :=
+  (projective_iff_moduleProjective A).2 (moduleProjective_of_id_mem_range_norm_linHom A h)
 
 end Rep

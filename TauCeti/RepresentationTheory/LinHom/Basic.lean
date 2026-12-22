@@ -46,6 +46,8 @@ lifting to characteristic zero.
 
 * `Representation.Equiv.dualTensorHomOfProjective`: for `V` finitely generated and projective
   over `k`, the contraction `V^* ⊗ W ≃ Hom_k(V, W)` is an equivalence of representations.
+* `Representation.linHom_apply_apply_eq_of_eq_smul`: evaluation at a vector on which `g` acts by the
+  same scalar as on `W` is invariant under `g`.
 * `Representation.nonempty_linHom_leftRegular_asModule_linearEquiv`: the conjugation module
   `Hom_k(k[G], W)` is isomorphic to `k[G] ⊗[k] W`.
 * `Representation.instProjectiveAsModuleLinHom`: `Hom_k(V, W)` is a projective `k[G]`-module.
@@ -204,6 +206,16 @@ theorem natCard_linearMap_eq_natCard_invariants_linHom {k : Type*} [CommRing k] 
       ((TauCeti.Representation.ofModule'AsModuleEquiv (k := k) (G := G) M).arrowCongrAddEquiv
         (TauCeti.Representation.ofModule'AsModuleEquiv (k := k) (G := G) S))).toEquiv).symm
 
+/-- If `g` multiplies `m` and all of `N` by the same scalar `x`, then evaluation at `m` is invariant
+under the action of `g` on the linear maps from `M` to `N`. -/
+theorem linHom_apply_apply_eq_of_eq_smul {k G M N : Type*} [CommSemiring k] [Group G]
+    [AddCommMonoid M] [Module k M] [AddCommMonoid N] [Module k N] {ρM : Representation k G M}
+    {ρN : Representation k G N} {g : G} {x : k} {m : M} (hm : ρM g m = x • m)
+    (hN : ∀ y, ρN g y = x • y) (f : M →ₗ[k] N) : linHom ρM ρN g f m = f m := by
+  -- `x • ρM g⁻¹ m = ρM g⁻¹ (ρM g m) = m`.
+  have h : x • ρM g⁻¹ m = m := by rw [← map_smul, ← hm, ρM.inv_self_apply]
+  rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, hN, ← map_smul, h]
+
 /-- **Functoriality of the conjugation representation in an equivariant isomorphism.** An
 isomorphism `e : ρ.comp f ≅ ρ'.comp f` of representations restricted along `f : H →* G` induces
 the isomorphism `φ ↦ φ ∘ e.symm` between the conjugation representations `Hom_k(ρ, σ)` and
@@ -216,7 +228,7 @@ def Equiv.linHomComp {k : Type*} [CommSemiring k] {G H : Type*} [Group G] [Group
   .mk (LinearEquiv.congrLeft W k e.toLinearEquiv) fun h ↦ by
     ext φ x
     simp only [LinearMap.comp_apply, MonoidHom.comp_apply, linHom_apply,
-      LinearEquiv.congrLeft_apply, Equiv.toFun_as_coe, LinearEquiv.coe_coe, ← map_inv]
+      LinearEquiv.congrLeft_apply, Equiv.toFun_as_coe, LinearEquiv.coe_toLinearMap, ← map_inv]
     exact congrArg (σ (f h)) (congrArg φ (e.symm.isIntertwining _ _ h⁻¹ x).symm)
 
 @[simp]

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -39,6 +42,10 @@ sections, which is what makes `I_x Γ(V)`, a submodule of *finite* sums, large e
 * `TauCeti.mem_smoothVanishingIdeal_pow_succ_smul_top_of_iteratedFDeriv_eq_zero`: at an interior
   point `x`, a smooth section whose frame coefficients have vanishing `r`-jet at `x` lies in
   `I_x ^ (r + 1) Γ(V)`.
+* `iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top` in the
+  namespace `OpenPartialHomeomorph`: conversely, the frame coefficients of a section in
+  `I_x ^ (m + 1) Γ(V)`, read in a chart of the maximal atlas, have vanishing derivatives of order
+  at most `m` at the image of `x`.
 * `ContMDiffSection.ker_evalLinearMap`: the kernel of evaluation at `x` is `I_x Γ(V)`.
 * `TauCeti.smoothSectionFiberEquiv`: the real-linear equivalence `Γ(V) / I_x Γ(V) ≃ V_x` sending
   the class of `s` to `s x`, and `TauCeti.smoothSectionFiberEquiv_smul`, its compatibility with
@@ -46,7 +53,10 @@ sections, which is what makes `I_x Γ(V)`, a submodule of *finite* sums, large e
 * `TauCeti.smoothSectionFiberMap`: a `C^∞(M)`-linear map `L : Γ(V) → Γ(W)` is tensorial, and
   induces the real-linear fibre map `V_x → W_x`, `s x ↦ (L s) x`
   (`TauCeti.smoothSectionFiberMap_apply`); fibre maps are compatible with composition and with
-  multiplication by smooth functions.
+  multiplication by smooth functions, and a smooth bundle map acting on sections has its own
+  fibre maps (`TauCeti.smoothSectionFiberMap_mapFunctionLinearMap`).
+* `TauCeti.smoothSectionFiberMapEquiv`: the fibre maps of a `C^∞(M)`-linear equivalence of
+  sections of finite-rank bundles are real-linear equivalences of the fibres.
 
 ## Implementation notes
 
@@ -201,7 +211,7 @@ theorem mem_smoothVanishingIdeal_pow_succ_smul_top_of_iteratedFDeriv_eq_zero
     simp [ContinuousLinearMap.compContinuousMultilinearMap_coe]
   -- Near `x`, `s` is the sum of the `c i s • fr i`; the difference vanishes near `x`.
   have hsum : ∀ᶠ y in 𝓝 x, (s - ∑ i, c i s • fr i) y = 0 := by
-    filter_upwards [ρ.eventuallyEq_one, eventually_all.2 hfreq] with y hy hfry
+    filter_upwards [ρ.eventuallyEq_one, hfreq] with y hy hfry
     rw [ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero]
     exact e.apply_eq_sum_cutoffLocalFrameCoeff_smul b ⟨ρ, ρ.contMDiff⟩ hρ fr s hy hfry
   rw [← sub_add_cancel s (∑ i, c i s • fr i)]
@@ -209,6 +219,63 @@ theorem mem_smoothVanishingIdeal_pow_succ_smul_top_of_iteratedFDeriv_eq_zero
     (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul (hc i) Submodule.mem_top)
 
 end TauCeti
+
+namespace OpenPartialHomeomorph
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- **Sections in a power of the vanishing ideal have vanishing jets in charts and frames.** If
+`s ∈ I_x ^ (m + 1) Γ(V)`, then the frame coefficients `tV s ∘ e⁻¹` of `s`, read in a chart `e` of
+the maximal atlas and a frame `tV` around `x`, have vanishing derivatives of order at most `m` at
+`e x`. -/
+theorem iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top
+    {e : OpenPartialHomeomorph M E} (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (tV : Trivialization F (π F V)) [MemTrivializationAtlas tV] {x : M} (hx : x ∈ e.source)
+    (hxV : x ∈ tV.baseSet) {m : ℕ} {s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯}
+    (hs : s ∈ smoothVanishingIdeal 𝓘(ℝ, E) x ^ (m + 1) •
+      (⊤ : Submodule C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)) {k : ℕ} (hk : k ≤ m) :
+    iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) =
+      0 := by
+  have hy : e.symm (e x) ∈ tV.baseSet := by rwa [e.left_inv hx]
+  have hG (t : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) := e.contDiffAt_continuousLinearMapAt_symm_apply tV
+    (contMDiffOn_symm_of_mem_maximalAtlas he) t (e.map_source hx) hy
+  refine Submodule.smul_induction_on (p := fun s ↦ ∀ k ≤ m,
+    iteratedFDeriv ℝ k (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) = 0)
+    hs (fun f hf t _ k hk ↦ ?_) (fun a b ha hb k hk ↦ ?_) k hk
+  · -- The frame coefficients of `f • t` are those of `t` times the chart expression `g` of `f`,
+    -- which vanishes to order `m + 1` at `e x`.
+    set g : E → ℝ := (f : M → ℝ) ∘ e.symm
+    have hg : ContDiffAt ℝ ∞ g (e x) :=
+      ContMDiffAt.contDiffAt_comp_symm_of_mem_maximalAtlas f.contMDiff.contMDiffAt he hx
+    let L : ℝ →L[ℝ] F →L[ℝ] F := ContinuousLinearMap.lsmul ℝ ℝ
+    have hfun : (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((f • t) (e.symm y))) =
+        fun y ↦ (L ∘ g) y (tV.continuousLinearMapAt ℝ (e.symm y) (t (e.symm y))) := by
+      funext y
+      simp [L, g]
+    rw [hfun]
+    refine iteratedFDeriv_clm_apply_eq_zero_of_lt_add (L.contDiff.contDiffAt.comp _ hg) (hG t)
+      (m := m + 1) (n := 0) (fun i hi ↦ ?_) (fun i hi ↦ absurd hi (Nat.not_lt_zero i)) (by omega)
+      (by exact_mod_cast le_top)
+    rw [L.iteratedFDeriv_comp_left hg (by exact_mod_cast le_top),
+      e.iteratedFDeriv_comp_symm_eq_zero_of_mem_smoothVanishingIdeal_pow he hx hf (by omega)]
+    ext
+    simp [ContinuousLinearMap.compContinuousMultilinearMap_coe]
+  · have hfun : (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((a + b) (e.symm y))) =
+        (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (a (e.symm y))) +
+          fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (b (e.symm y)) := by
+      funext y
+      simp
+    rw [hfun, iteratedFDeriv_add_apply ((hG a).of_le (by exact_mod_cast le_top))
+      ((hG b).of_le (by exact_mod_cast le_top)), ha k hk, hb k hk, add_zero]
+
+end OpenPartialHomeomorph
 
 namespace ContMDiffSection
 
@@ -350,5 +417,46 @@ theorem smoothSectionFiberMap_comp [FiniteDimensional ℝ F'] [ContMDiffVectorBu
     (L' : Cₛ^∞⟮I; F, V⟯ →ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F', W⟯) :
     smoothSectionFiberMap x (L ∘ₗ L') = smoothSectionFiberMap x L ∘ₗ smoothSectionFiberMap x L' :=
   (smoothSectionFiberMap_eq_iff x _ _).2 fun s ↦ by simp
+
+/-- The fibre maps of a function-linear equivalence `e : Γ(V) ≃ Γ(W)` of sections of finite-rank
+bundles form a real-linear equivalence `V_x ≃ W_x`, with inverse the fibre map of `e.symm`. -/
+def smoothSectionFiberMapEquiv [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I]
+    (x : M) (e : Cₛ^∞⟮I; F, V⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F', W⟯) : V x ≃ₗ[ℝ] W x :=
+  LinearEquiv.ofLinearMap (smoothSectionFiberMap x e.toLinearMap)
+    (smoothSectionFiberMap x e.symm.toLinearMap)
+    (by rw [← smoothSectionFiberMap_comp, e.comp_symm, smoothSectionFiberMap_id])
+    (by rw [← smoothSectionFiberMap_comp, e.symm_comp, smoothSectionFiberMap_id])
+
+/-- The fibre equivalence of `e` is the fibre map of `e`. -/
+@[simp]
+theorem coe_smoothSectionFiberMapEquiv [FiniteDimensional ℝ F']
+    [ContMDiffVectorBundle ∞ F' W I] (x : M)
+    (e : Cₛ^∞⟮I; F, V⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F', W⟯) :
+    ⇑(smoothSectionFiberMapEquiv x e) = smoothSectionFiberMap x e.toLinearMap :=
+  (rfl)
+
+/-- The inverse of the fibre equivalence of `e` is the fibre map of `e.symm`. -/
+@[simp]
+theorem coe_smoothSectionFiberMapEquiv_symm [FiniteDimensional ℝ F']
+    [ContMDiffVectorBundle ∞ F' W I] (x : M)
+    (e : Cₛ^∞⟮I; F, V⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F', W⟯) :
+    ⇑(smoothSectionFiberMapEquiv x e).symm = smoothSectionFiberMap x e.symm.toLinearMap :=
+  (rfl)
+
+/-- The fibre maps of a function-linear equivalence `e : Γ(V) ≃ Γ(W)` of sections of finite-rank
+bundles are bijective. -/
+theorem smoothSectionFiberMap_bijective [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I]
+    (x : M) (e : Cₛ^∞⟮I; F, V⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; F', W⟯) :
+    Function.Bijective (smoothSectionFiberMap x e.toLinearMap) :=
+  (smoothSectionFiberMapEquiv x e).bijective
+
+/-- The fibre maps of the action on sections of a smooth bundle map `ϕ` are the maps `ϕ x`. -/
+@[simp]
+theorem smoothSectionFiberMap_mapFunctionLinearMap (x : M) (ϕ : ∀ x, V x →ₗ[ℝ] W x)
+    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F')) ∞
+      (fun p : TotalSpace F V ↦ (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace F' W))) :
+    smoothSectionFiberMap x (ContMDiffSection.mapFunctionLinearMap ϕ hϕ) = ϕ x :=
+  (smoothSectionFiberMap_eq_iff x _ _).2 fun s ↦
+    (ContMDiffSection.mapFunctionLinearMap_apply ϕ hϕ s x).symm
 
 end TauCeti

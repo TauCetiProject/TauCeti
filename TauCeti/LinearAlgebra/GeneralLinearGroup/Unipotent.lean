@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.RingTheory.Nilpotent.Basic
+public import TauCeti.RingTheory.Nilpotent.Units
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
@@ -85,9 +85,9 @@ theorem isUnipotent_of_charpoly_eq
     [Module.Free F W] [Module.Finite F W] (g : GeneralLinearGroup F W) {n : ℕ}
     (h : (g : End F W).charpoly = (Polynomial.X - 1) ^ n) :
     IsUnipotent g := by
-  have hnil : ((g : End F W) - 1).charpoly = Polynomial.X ^ n := by
-    simpa [h] using LinearMap.charpoly_sub_smul (g : End F W) 1
-  exact ⟨n, by rw [← @Polynomial.aeval_X_pow F, ← hnil, LinearMap.aeval_self_charpoly]⟩
+  refine ⟨n, ?_⟩
+  simpa using LinearMap.sub_smul_pow_eq_zero_of_charpoly_eq (f := (g : End F W)) (μ := 1)
+    (by simpa using h)
 
 /-- Over a reduced commutative ring, an automorphism of a finite free module is unipotent exactly
 when its characteristic polynomial is a power of `X - 1`. -/
@@ -130,14 +130,8 @@ theorem isUnipotent_congrLinearEquiv_iff
 
 /-- The inverse of a unipotent linear automorphism is unipotent. -/
 theorem IsUnipotent.inv {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
-    IsUnipotent g⁻¹ := by
-  have hc : Commute ((g⁻¹ : GeneralLinearGroup K V) : End K V) ((g : End K V) - 1) :=
-    (Commute.units_val (Commute.refl g).inv_left).sub_right (Commute.one_right _)
-  have heq : ((g⁻¹ : GeneralLinearGroup K V) : End K V) - 1 =
-      -(((g⁻¹ : GeneralLinearGroup K V) : End K V) * ((g : End K V) - 1)) := by
-    simp [mul_sub]
-  rw [isUnipotent_def, heq]
-  exact (hc.isNilpotent_mul_left hg).neg
+    IsUnipotent g⁻¹ :=
+  (Units.isNilpotent_inv_sub_one_iff g).2 hg
 
 /-- A linear automorphism is unipotent if and only if its inverse is unipotent. -/
 @[simp]

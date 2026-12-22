@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.Hom
@@ -42,7 +43,9 @@ twisted product of a factor set.
 This file also transfers cancellativity (`Additive.isLeftCancelVAdd`, `Additive.isCancelVAdd`,
 `Multiplicative.isLeftCancelSMul`, `Multiplicative.isCancelSMul`) and point stabilizers
 (`TauCeti.stabilizer_multiplicative`, `TauCeti.stabilizer_additive`) on the *acting* side,
-complementing `Additive.vadd` and `Multiplicative.smul`.
+complementing `Additive.vadd` and `Multiplicative.smul`. For an additive subgroup `H ≤ G`, the
+stabilizer of a point in the multiplicative subgroup `H.toSubgroup` is the stabilizer of that point
+in `H`, read multiplicatively (`AddSubgroup.stabilizerToSubgroupMulEquiv`).
 
 The two transported actions have the same fixed points as the original ones:
 `FixedPoints.addSubgroup_additive` and `FixedPoints.subgroup_multiplicative` identify the fixed
@@ -50,6 +53,9 @@ subgroup on a type tag with the image of the original fixed subgroup under Mathl
 correspondences `Subgroup.toAddSubgroup` and `AddSubgroup.toSubgroup`. Likewise
 `AddMonoidHom.toMultiplicative_map_smul` says that an additive homomorphism compatible with a map
 of acting monoids stays compatible on the multiplicative type tags.
+
+A submodule `W ≤ V` acts on `V` by translations; on the multiplicative type tag this reads
+`g • x = toAdd g + x` (`Submodule.multiplicative_smul_eq_add`).
 -/
 
 public section
@@ -138,6 +144,18 @@ theorem toAdd_smul (g : M) (x : Multiplicative A) : (g • x).toAdd = g • x.to
 
 end Multiplicative
 
+namespace Submodule
+
+/-- **Translations along a submodule.** An element `g` of `Multiplicative W` acts on `V` by the
+translation `x ↦ toAdd g + x`. -/
+@[simp]
+theorem multiplicative_smul_eq_add {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    (W : Submodule R V) (g : Multiplicative W) (x : V) :
+    g • x = (g.toAdd : V) + x :=
+  rfl
+
+end Submodule
+
 namespace AddMonoidHom
 
 /-- An additive homomorphism `φ` compatible with a map of acting monoids `ψ`, in the sense that
@@ -216,3 +234,39 @@ theorem stabilizer_additive {G X : Type*} [Group G] [MulAction G X] (x : X) :
   simp [AddAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff]
 
 end TauCeti
+
+namespace AddSubgroup
+
+variable {G X : Type*} [AddGroup G] [AddAction G X]
+
+/-- **Stabilizers in the multiplicative copy of an additive subgroup.** For an additive subgroup
+`H` of `G` acting on `X`, the stabilizer of `x` in the multiplicative subgroup `H.toSubgroup`,
+acting through `Multiplicative G`, is the stabilizer `H ⊓ AddAction.stabilizer G x` of `x` in `H`,
+read multiplicatively. An element is sent to the same element of `G`. -/
+def stabilizerToSubgroupMulEquiv (H : AddSubgroup G) (x : X) :
+    MulAction.stabilizer H.toSubgroup x ≃* Multiplicative ↥(H ⊓ AddAction.stabilizer G x) where
+  toFun g := Multiplicative.ofAdd ⟨(g : H.toSubgroup).val.toAdd,
+    AddSubgroup.mem_inf.2 ⟨(g : H.toSubgroup).property, g.property⟩⟩
+  invFun θ := ⟨⟨Multiplicative.ofAdd θ.toAdd.val, (AddSubgroup.mem_inf.1 θ.toAdd.property).1⟩,
+    (AddSubgroup.mem_inf.1 θ.toAdd.property).2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+/-- An element of the stabilizer in `H.toSubgroup` is sent to the same element of `G`. -/
+@[simp]
+theorem coe_toAdd_stabilizerToSubgroupMulEquiv_apply (H : AddSubgroup G) (x : X)
+    (g : MulAction.stabilizer H.toSubgroup x) :
+    ((H.stabilizerToSubgroupMulEquiv x g).toAdd : G) =
+      ((g : H.toSubgroup) : Multiplicative G).toAdd :=
+  (rfl)
+
+/-- An element of the stabilizer in `H` is sent to the same element of `Multiplicative G`. -/
+@[simp]
+theorem coe_coe_stabilizerToSubgroupMulEquiv_symm_apply (H : AddSubgroup G) (x : X)
+    (θ : Multiplicative ↥(H ⊓ AddAction.stabilizer G x)) :
+    (((H.stabilizerToSubgroupMulEquiv x).symm θ : H.toSubgroup) : Multiplicative G) =
+      Multiplicative.ofAdd (θ.toAdd : G) :=
+  (rfl)
+
+end AddSubgroup

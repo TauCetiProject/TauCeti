@@ -40,8 +40,16 @@ imaginary form `i q(ψ)`, so `q(u₀) = ω / 4` is the identity `q(u₀) = i ω 
 ## Main results
 
 * `cliffordProjection_neg`: `P_β = 1 - P_α`.
+* `cliffordProjection_neg_apply_eq_smul_cliffordRestriction_apply`: if
+  `C(iω') ψ + C(iω) ψ' = 2 ψ'`, the differentiated eigenvalue equation, then
+  `P_β ψ' = C(iω') ψ / 4`.
+* `cliffordProjection_apply_add_cliffordProjection_neg_apply`: `ψ = P_α ψ + P_β ψ`.
 * `isStarProjection_cliffordProjection`: for self-dual `ω` with `‖ω‖² = 2`, `P_α` is an orthogonal
-  projection.
+  projection, so `P_α P_α = P_α`, `P_β P_β = P_β` and `P_α P_β = 0`
+  (`cliffordProjection_cliffordProjection_apply`,
+  `cliffordProjection_neg_cliffordProjection_neg_apply`,
+  `cliffordProjection_cliffordProjection_neg_apply`), and
+  `‖ψ‖² = ‖P_α ψ‖² + ‖P_β ψ‖²` (`norm_sq_eq_add_norm_sq_cliffordProjection`).
 * `cliffordProjection_apply_eq_self_iff`,
   `bivectorExterior_apply_of_cliffordProjection_apply_eq_self`: the fixed vectors of `P_α` are
   the `2`-eigenvectors of `C(iω)`, on which `c₂(ω)` acts by `-2i`, and
@@ -61,7 +69,9 @@ imaginary form `i q(ψ)`, so `q(u₀) = ω / 4` is the identity `q(u₀) = i ω 
 * `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self`,
   `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_zero`: `q(ψ) = (‖ψ‖² / 4) ω` on the range
   of `P_α` and `q(ψ) = -(‖ψ‖² / 4) ω` on its kernel.
-* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`.
+* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`, so
+  `⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)` for `P_α φ = φ` and `P_α β = 0`
+  (`inner_quadraticTwoForm_sqrt_smul_add`).
 * `coe_quadraticTwoForm_add_of_cliffordProjection`: for `P_α φ = φ` and `P_α β = 0`,
   `q(φ + β) = ((‖φ‖² - ‖β‖²) / 4) ω + q'(φ, β)`, with `⟪q'(φ, β), ω⟫ = 0`
   (`inner_quadraticTwoFormPolar_of_cliffordProjection`).
@@ -155,16 +165,33 @@ theorem cliffordProjection_neg_apply (ψ : positiveHalfSpinors o ρ) :
     cliffordProjection o ρ (-ω) ψ = ψ - cliffordProjection o ρ ω ψ := by
   rw [cliffordProjection_neg, sub_apply, one_apply_eq_self]
 
+/-- Taubes's splitting of a positive spinor along the two lines: `P_α ψ + P_β ψ = ψ`. -/
+theorem cliffordProjection_apply_add_cliffordProjection_neg_apply (ψ : positiveHalfSpinors o ρ) :
+    cliffordProjection o ρ ω ψ + cliffordProjection o ρ (-ω) ψ = ψ := by
+  rw [cliffordProjection_neg_apply, add_sub_cancel]
+
 variable {ω} in
 /-- The fixed vectors of `P_α` are the `2`-eigenvectors of `C(iω)`: `P_α ψ = ψ` exactly when
 `C(iω) ψ = 2 ψ`. -/
 theorem cliffordProjection_apply_eq_self_iff {ψ : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ ω ψ = ψ ↔ cliffordRestriction o ρ ω ψ = (2 : ℂ) • ψ := by
-  rw [cliffordRestriction_eq_cliffordProjection, sub_apply, smul_apply, smul_apply,
-    one_apply_eq_self]
-  constructor <;> intro h
-  · linear_combination (norm := module) (4 : ℂ) • h
-  · linear_combination (norm := module) (4⁻¹ : ℂ) • h
+  rw [cliffordProjection_def, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_self_iff,
+    ContinuousLinearMap.smul_def, smul_apply, inv_smul_eq_iff₀ two_ne_zero]
+
+variable {o ρ ω} in
+/-- **The `P_β`-component of a solution of the differentiated eigenvalue equation**: if
+`C(iω') ψ + C(iω) ψ' = 2 ψ'`, then `P_β ψ' = C(iω') ψ / 4`. Differentiating `C(iω) ψ = 2 ψ` along a
+vector with a Clifford-compatible connection gives this equation for the derivatives `ω'` of `ω`
+and `ψ'` of `ψ`. -/
+theorem cliffordProjection_neg_apply_eq_smul_cliffordRestriction_apply {ω' : ⋀[ℝ]^2 V}
+    {ψ ψ' : positiveHalfSpinors o ρ}
+    (h : cliffordRestriction o ρ ω' ψ + cliffordRestriction o ρ ω ψ' = (2 : ℂ) • ψ') :
+    cliffordProjection o ρ (-ω) ψ' = (4⁻¹ : ℂ) • cliffordRestriction o ρ ω' ψ := by
+  -- `C(iω) = 4 P_α - 2`, so the hypothesis says `C(iω') ψ = 4 (ψ' - P_α ψ')`.
+  rw [cliffordRestriction_eq_cliffordProjection o ρ ω, sub_apply, smul_apply, smul_apply,
+    one_apply_eq_self] at h
+  rw [cliffordProjection_neg_apply]
+  linear_combination (norm := module) (-4⁻¹ : ℂ) • h
 
 variable {ω} in
 /-- On the fixed vectors of `P_α`, the Clifford action of `ω` is multiplication by `-2i`: they are
@@ -195,11 +222,8 @@ variable {ω} in
 `C(iω) ψ = -2 ψ`. -/
 theorem cliffordProjection_apply_eq_zero_iff {ψ : positiveHalfSpinors o ρ} :
     cliffordProjection o ρ ω ψ = 0 ↔ cliffordRestriction o ρ ω ψ = (-2 : ℂ) • ψ := by
-  rw [cliffordRestriction_eq_cliffordProjection, sub_apply, smul_apply, smul_apply,
-    one_apply_eq_self]
-  constructor <;> intro h
-  · linear_combination (norm := module) (4 : ℂ) • h
-  · linear_combination (norm := module) (4⁻¹ : ℂ) • h
+  rw [cliffordProjection_def, ← ContinuousLinearMap.smul_def, halfOneAdd_smul_eq_zero_iff,
+    ContinuousLinearMap.smul_def, smul_apply, inv_smul_eq_iff₀ two_ne_zero, smul_neg, neg_smul]
 
 variable {ω} in
 /-- On the kernel of `P_α`, the Clifford action of `ω` is multiplication by `2i`: it consists of
@@ -232,13 +256,9 @@ variable {ρ} in
 /-- If the generators act skew-adjointly, `P_α` is self-adjoint. -/
 theorem isSelfAdjoint_cliffordProjection
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) :
-    IsSelfAdjoint (cliffordProjection o ρ ω) := by
-  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-  intro ψ φ
-  have h := (isSelfAdjoint_cliffordRestriction o hρ ω).isSymmetric ψ φ
-  simp only [ContinuousLinearMap.coe_coe] at h
-  simp [cliffordProjection_eq_smul, inner_add_left, inner_add_right, inner_smul_left,
-    inner_smul_right, h, map_ofNat]
+    IsSelfAdjoint (cliffordProjection o ρ ω) :=
+  isSelfAdjoint_halfOneAdd ℂ (A := positiveHalfSpinors o ρ →L[ℂ] positiveHalfSpinors o ρ)
+    (((IsSelfAdjoint.ofNat 2).inv₀ (R := ℂ)).smul (isSelfAdjoint_cliffordRestriction o hρ ω))
 
 variable {ω} in
 /-- On `φ + β` with `P_α φ = φ` and `P_α β = 0`, the Clifford action of `ω` is
@@ -336,6 +356,24 @@ theorem cliffordRestriction_mul_cliffordProjection :
 theorem isIdempotentElem_cliffordProjection : IsIdempotentElem (cliffordProjection o ρ ω) :=
   isIdempotentElem_halfOneAdd ℂ (inv_two_smul_cliffordRestriction_mul_self o ρ hQ hkl hω hω₂)
 
+/-- `P_α` is idempotent, applied to a spinor: `P_α (P_α ψ) = P_α ψ`. -/
+theorem cliffordProjection_cliffordProjection_apply (ψ : positiveHalfSpinors o ρ) :
+    cliffordProjection o ρ ω (cliffordProjection o ρ ω ψ) = cliffordProjection o ρ ω ψ := by
+  rw [← mul_apply_eq_comp, (isIdempotentElem_cliffordProjection o ρ hQ hkl hω hω₂).eq]
+
+/-- `P_β` is idempotent, applied to a spinor: `P_β (P_β ψ) = P_β ψ`. -/
+theorem cliffordProjection_neg_cliffordProjection_neg_apply (ψ : positiveHalfSpinors o ρ) :
+    cliffordProjection o ρ (-ω) (cliffordProjection o ρ (-ω) ψ) =
+      cliffordProjection o ρ (-ω) ψ :=
+  cliffordProjection_cliffordProjection_apply o ρ (ω := -ω) hQ hkl (by rw [map_neg, hω])
+    (by rwa [norm_neg]) ψ
+
+/-- `P_α` kills the complementary line: `P_α (P_β ψ) = 0`. -/
+theorem cliffordProjection_cliffordProjection_neg_apply (ψ : positiveHalfSpinors o ρ) :
+    cliffordProjection o ρ ω (cliffordProjection o ρ (-ω) ψ) = 0 := by
+  rw [cliffordProjection_neg_apply, map_sub,
+    cliffordProjection_cliffordProjection_apply o ρ hQ hkl hω hω₂, sub_self]
+
 variable {ρ} in
 /-- **`P_α` is an orthogonal projection** when `ω` is self-dual of norm `√2`. -/
 theorem isStarProjection_cliffordProjection
@@ -343,6 +381,16 @@ theorem isStarProjection_cliffordProjection
     IsStarProjection (cliffordProjection o ρ ω) :=
   ⟨isIdempotentElem_cliffordProjection o ρ hQ hkl hω hω₂,
     isSelfAdjoint_cliffordProjection o ω hρ⟩
+
+variable {ρ} in
+/-- **Pythagoras for Taubes's splitting** `ψ = P_α ψ + P_β ψ`: `‖ψ‖² = ‖P_α ψ‖² + ‖P_β ψ‖²`. -/
+theorem norm_sq_eq_add_norm_sq_cliffordProjection
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (ψ : positiveHalfSpinors o ρ) :
+    ‖ψ‖ ^ 2 = ‖cliffordProjection o ρ ω ψ‖ ^ 2 + ‖cliffordProjection o ρ (-ω) ψ‖ ^ 2 := by
+  conv_lhs => rw [← cliffordProjection_apply_add_cliffordProjection_neg_apply o ρ ω ψ]
+  exact norm_add_sq_of_cliffordProjection o hρ
+    (cliffordProjection_cliffordProjection_apply o ρ hQ hkl hω hω₂ ψ)
+    (cliffordProjection_cliffordProjection_neg_apply o ρ hQ hkl hω hω₂ ψ)
 
 section TwoDimensional
 
@@ -368,9 +416,8 @@ theorem exists_ne_zero_cliffordProjection_apply_eq_self_forall_eq_smul :
   set P := cliffordProjection o ρ ω
   obtain ⟨⟨_, ψ', rfl⟩, hr, hspan⟩ :=
     finrank_eq_one_iff'.1 (finrank_range_cliffordProjection o ρ hQ hkl hω hω₂ h₂)
-  have hPP : P (P ψ') = P ψ' := by
-    rw [← mul_apply_eq_comp, (isIdempotentElem_cliffordProjection o ρ hQ hkl hω hω₂).eq]
-  refine ⟨P ψ', fun h ↦ hr (Subtype.ext h), hPP, fun ψ hψ ↦ ?_⟩
+  refine ⟨P ψ', fun h ↦ hr (Subtype.ext h),
+    cliffordProjection_cliffordProjection_apply o ρ hQ hkl hω hω₂ ψ', fun ψ hψ ↦ ?_⟩
   obtain ⟨c, hc⟩ := hspan ⟨ψ, ψ, hψ⟩
   exact ⟨c, (congrArg Subtype.val hc).symm⟩
 
@@ -484,6 +531,20 @@ theorem inner_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :
   norm_num [Complex.mul_re]
   ring
 
+/-- **The `ω`-component of `q(√r (φ + β))`**: for `P_α φ = φ` and `P_α β = 0`,
+`⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)`. -/
+theorem inner_quadraticTwoForm_sqrt_smul_add {φ β : positiveHalfSpinors o ρ}
+    (hφ : cliffordProjection o ρ ω φ = φ) (hβ : cliffordProjection o ρ ω β = 0) {r : ℝ}
+    (hr : 0 ≤ r) :
+    ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V), ω⟫ =
+      r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2) := by
+  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
+  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
+    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, real_inner_smul_left,
+    inner_quadraticTwoForm o hQ hkl, hPφ, hPβ]
+  ring
+
 section SelfDualSkewAdjoint
 
 variable (hω : o.hodgeStar hkl ω = ω)
@@ -565,11 +626,7 @@ theorem inner_quadraticTwoForm_sqrt_smul_add_sub_smul {φ β : positiveHalfSpino
     (hr : 0 ≤ r) :
     ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - (r / 4) • ω, ω⟫ =
       r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2 - 1) := by
-  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
-  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
-    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
-  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, inner_sub_left,
-    real_inner_smul_left, real_inner_smul_left, inner_quadraticTwoForm o hQ hkl, hPφ, hPβ,
+  rw [inner_sub_left, inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr, real_inner_smul_left,
     real_inner_self_eq_norm_sq, hω₂]
   ring
 

@@ -75,6 +75,11 @@ instance freeProduct.subsingleton_edgeGroup (y : (starRose ι X).GeomEdge) :
     Subsingleton ((freeProduct M X).edgeGroup y) :=
   inferInstanceAs (Subsingleton PUnit)
 
+/-- The vertex group at the center of the graph of groups of a free product is trivial. -/
+instance freeProduct.subsingleton_vertexGroup_center :
+    Subsingleton ((freeProduct M X).vertexGroup (starRose.center ι X)) :=
+  inferInstanceAs (Subsingleton PUnit)
+
 /-- The homomorphism from the free product `(∗ᵢ Mᵢ) ∗ F(X)` to the fundamental group of its graph
 of groups with respect to the spokes: `M i` goes to the vertex group at `tip i` and the
 generator `x` to the dart of its petal. -/
@@ -99,7 +104,8 @@ def freeProductHom : Monoid.Coprod (Monoid.CoprodI M) (FreeGroup X) →*
 /-- The homomorphism `freeProductHom` is bijective: the free product `(∗ᵢ Mᵢ) ∗ F(X)` is the
 fundamental group of its graph of groups. -/
 theorem freeProductHom_bijective : Function.Bijective (freeProductHom M X) := by
-  have : Subsingleton (freeProductVertexGroup M none) := inferInstanceAs (Subsingleton PUnit)
+  have : Subsingleton (freeProductVertexGroup M none) :=
+    freeProduct.subsingleton_vertexGroup_center M X
   -- The vertex factors: the factor at the center is trivial.
   let e₁ : Monoid.CoprodI M ≃* Monoid.CoprodI (freeProduct M X).vertexGroup :=
     (Monoid.CoprodI.optionEquivOfSubsingleton (freeProductVertexGroup M)).symm

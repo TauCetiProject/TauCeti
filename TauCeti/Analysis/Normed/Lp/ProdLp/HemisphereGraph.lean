@@ -36,8 +36,8 @@ hemispheres `TauCeti.hemisphereGraph` of `S² ⊆ ℝ³` over the closed unit di
 * `TauCeti.prodHemisphereGraph_eq_of_norm_eq_one`: the hemispheres agree on the equator.
 * `TauCeti.norm_eq_one_of_prodHemisphereGraph_eq`: hemispheres of opposite signs meet only over
   the boundary of the ball.
-* `TauCeti.exists_prodHemisphereGraph_eq`: every point of the unit sphere lies on the hemisphere
-  of the sign of its last coordinate.
+* `TauCeti.exists_prodHemisphereGraph_eq_iff`: a point of the unit sphere lies on the hemisphere
+  of sign `c` exactly when `c` times its last coordinate is nonnegative.
 -/
 
 public section
@@ -136,11 +136,16 @@ theorem norm_eq_one_of_prodHemisphereGraph_eq {c c' : ℝ} {hc : c ^ 2 = 1} {hc'
   rw [Real.sqrt_eq_zero', sub_nonpos] at hs
   exact le_antisymm (mem_closedBall_zero_iff.mp u.property) ((one_le_sq_iff₀ (norm_nonneg _)).mp hs)
 
-/-- Every point `x` of the unit sphere of `WithLp 2 (E × ℝ)` with `0 ≤ c x.snd` lies on the
-hemisphere of sign `c`, over the point `x.fst` of the ball. -/
-theorem exists_prodHemisphereGraph_eq {c : ℝ} (hc : c ^ 2 = 1)
-    (x : sphere (0 : WithLp 2 (E × ℝ)) 1) (hx : 0 ≤ c * (x : WithLp 2 (E × ℝ)).snd) :
-    ∃ u, prodHemisphereGraph hc u = x := by
+/-- A point `x` of the unit sphere of `WithLp 2 (E × ℝ)` lies on the hemisphere of sign `c` if and
+only if `0 ≤ c x.snd`; it then lies over the point `x.fst` of the ball. -/
+theorem exists_prodHemisphereGraph_eq_iff {c : ℝ} (hc : c ^ 2 = 1)
+    (x : sphere (0 : WithLp 2 (E × ℝ)) 1) :
+    (∃ u, prodHemisphereGraph hc u = x) ↔ 0 ≤ c * (x : WithLp 2 (E × ℝ)).snd := by
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨u, rfl⟩
+    rw [coe_prodHemisphereGraph_apply, prodHemisphereGraphPoint_snd, ← mul_assoc, ← sq, hc,
+      one_mul]
+    exact Real.sqrt_nonneg _
   obtain ⟨w, hw⟩ := x
   have hsum : ‖w.fst‖ ^ 2 + w.snd ^ 2 = 1 := by
     have h := WithLp.prod_norm_sq_eq_of_L2 w

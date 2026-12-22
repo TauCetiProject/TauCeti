@@ -49,6 +49,8 @@ Unlike a Poisson bracket, `{1, g}_α = R_α(g)` need not vanish
 (`TauCeti.SmoothForm.IsContactForm.jacobiBracket_const_left`). The bracket can also be computed as
 the derivative of `g` along `X_f`, corrected by the Reeb derivative of `f`:
 `{f, g}_α = X_f(g) - g R_α(f)` (`TauCeti.SmoothForm.IsContactForm.jacobiBracket_eq_mvfderiv`).
+In particular the Jacobi bracket of two smooth functions is smooth
+(`TauCeti.SmoothForm.IsContactForm.contMDiff_jacobiBracket`).
 
 ## References
 
@@ -98,6 +100,14 @@ theorem _root_.Filter.EventuallyEq.jacobiBracket_eq (α : SmoothForm I M ℝ 1) 
   rw [jacobiBracket_def, jacobiBracket_def, hf.contactHamiltonianVectorField_eq,
     hg.contactHamiltonianVectorField_eq, hf.eq_of_nhds, hg.eq_of_nhds, hf.mvfderiv_eq,
     hg.mvfderiv_eq]
+
+/-- **The Jacobi bracket is a first-order operator in each argument.** Its value at `x` only
+depends on the values and the differentials at `x` of the two functions. -/
+theorem jacobiBracket_eq_of_jet_eq (α : SmoothForm I M ℝ 1) {f' g' : M → ℝ} (hf : f x = f' x)
+    (hdf : mvfderiv I f x = mvfderiv I f' x) (hg : g x = g' x)
+    (hdg : mvfderiv I g x = mvfderiv I g' x) :
+    α.jacobiBracket f g x = α.jacobiBracket f' g' x := by
+  simp only [jacobiBracket_def, contactHamiltonianVectorField_def, hf, hdf, hg, hdg]
 
 /-- The Jacobi bracket is antisymmetric. -/
 theorem neg_jacobiBracket (α : SmoothForm I M ℝ 1) (f g : M → ℝ) (x : M) :
@@ -238,7 +248,7 @@ private theorem mextDeriv_mlieBracket_apply [CompleteSpace E]
   -- `d(dα)(X, Y, W) = 0`, expanded by the invariant formula.
   have hdd := SmoothForm.mextDeriv_apply_two (φ := mextDerivₗ I 1 α) hXd hYd hW
   simp only [mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero] at hdd
+    FunLike.coe_zero] at hdd
   -- The derivatives of `α(W)` along `X` and `Y`, from `L_X α = (R_α f) α` and `L_Y α = (R_α g) α`.
   have hLX := hX.mvfderiv_apply_sub_apply_mlieBracket hXd hW
   have hLY := hY.mvfderiv_apply_sub_apply_mlieBracket hYd hW
@@ -321,6 +331,17 @@ theorem jacobiBracket_eq_neg_mvfderiv (f g : M → ℝ) (x : M) :
       f x * mvfderiv I g x (α.reebVectorField x) := by
   rw [← neg_jacobiBracket, hα.jacobiBracket_eq_mvfderiv]
   ring
+
+/-- **Regularity of the Jacobi bracket.** For a contact form on a finite-dimensional manifold, the
+Jacobi bracket of two `C^(n+1)` functions is `C^n`, for `n ≤ ∞`. In particular the Jacobi bracket
+of two smooth functions is smooth. -/
+theorem contMDiff_jacobiBracket {n : WithTop ℕ∞} (hn : n ≤ ∞) (hf : ContMDiff I 𝓘(ℝ) (n + 1) f)
+    (hg : ContMDiff I 𝓘(ℝ) (n + 1) g) : ContMDiff I 𝓘(ℝ) n (α.jacobiBracket f g) := by
+  rw [funext (hα.jacobiBracket_eq_mvfderiv f g)]
+  -- `X_f(g) - g R_α(f)`, where the product of real functions is their pointwise scalar product.
+  exact ((hg.contMDiff_mvfderiv_apply le_rfl).comp
+    (hα.contMDiff_contactHamiltonianVectorField hn hf)).sub
+      ((hg.of_le le_self_add).smul (hα.contMDiff_mvfderiv_reebVectorField hn hf))
 
 /-- The Jacobi bracket with a constant `c` on the left is `c` times the Reeb derivative:
 `{c, g}_α = c R_α(g)`. In particular `{1, g}_α = R_α(g)`, so the Jacobi bracket is not a Poisson

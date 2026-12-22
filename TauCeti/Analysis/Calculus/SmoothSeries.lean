@@ -16,6 +16,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 
 This file adapts Mathlib's `contDiff_tsum` and `iteratedFDeriv_tsum` in two directions: to bounds
 on the derivatives that decay geometrically, and to summable bounds that only hold near each point.
+It also records that a sum which is locally a finite sum of functions smooth at a point is smooth
+there.
 
 ## Geometric bounds
 
@@ -40,6 +42,17 @@ agrees with the original one near that point.
   every order `k ≤ N` have summable bounds on a neighbourhood of each point is `C^N`.
 * `TauCeti.iteratedFDeriv_tsum_of_locally_summable`: its derivatives through order `N` are the
   sums of the derivatives.
+
+## Open sets
+
+* `TauCeti.contDiffOn_one_tsum_of_isPreconnected`: a series of functions with continuous
+  derivatives on an open preconnected set, summable at one point and with summable bounds on the
+  derivatives over the set, is `C¹` there.
+
+## Locally finite sums
+
+* `Finset.contDiffAt_tsum_of_eventually_eq_zero`: a sum of functions smooth at `x`, all but
+  finitely many of which vanish near `x`, is smooth at `x`.
 -/
 
 public section
@@ -171,5 +184,41 @@ theorem iteratedFDeriv_tsum_of_locally_summable (hf : ∀ i, ContDiff ℝ N (f i
   exact tsum_congr fun i ↦ ((hg i).iteratedFDeriv ℝ k).eq_of_nhds
 
 end Locally
+
+section OpenSet
+
+variable {𝕜 E F α : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [CompleteSpace F] {f : α → E → F} {f' : α → E → E →L[𝕜] F} {u : α → ℝ} {s : Set E} {x₀ : E}
+
+/-- **A series of `C¹` functions on an open set.** Let `s` be an open preconnected set on which
+every term `f n` of a series has a continuous derivative `f' n`, bounded on `s` by `u n` with `u`
+summable. If the series converges at one point of `s`, its sum is `C¹` on `s`. Unlike
+`contDiff_tsum`, neither the terms nor the bounds are asked for outside `s`. -/
+theorem contDiffOn_one_tsum_of_isPreconnected (hu : Summable u) (hs : IsOpen s)
+    (h's : IsPreconnected s) (hf : ∀ n x, x ∈ s → HasFDerivAt (f n) (f' n x) x)
+    (hf'c : ∀ n, ContinuousOn (f' n) s) (hf' : ∀ n x, x ∈ s → ‖f' n x‖ ≤ u n) (hx₀ : x₀ ∈ s)
+    (hf0 : Summable fun n ↦ f n x₀) :
+    ContDiffOn 𝕜 1 (fun y ↦ ∑' n, f n y) s := fun _ hx ↦
+  (contDiffAt_one_iff.2 ⟨fun y ↦ ∑' n, f' n y, s, hs.mem_nhds hx,
+    continuousOn_tsum hf'c hu hf', fun _ hy ↦
+      hasFDerivAt_tsum_of_isPreconnected hu hs h's hf hf' hx₀ hf0 hy⟩).contDiffWithinAt
+
+end OpenSet
+
+section Eventually
+
+variable {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞} {g : ι → E → F} {x : E}
+
+/-- A sum of functions which are smooth at `x` is smooth at `x` if, on a neighbourhood of `x`,
+all but finitely many of them vanish. This makes locally finite sums of smooth functions, such as
+those built from a smooth partition of unity, smooth. -/
+theorem _root_.Finset.contDiffAt_tsum_of_eventually_eq_zero (s : Finset ι)
+    (hg : ∀ j ∈ s, ContDiffAt 𝕜 n (g j) x) (hs : ∀ᶠ y in 𝓝 x, ∀ j ∉ s, g j y = 0) :
+    ContDiffAt 𝕜 n (fun y => ∑' j, g j y) x :=
+  (ContDiffAt.sum hg).congr_of_eventuallyEq (hs.mono fun _ hy => tsum_eq_sum hy)
+
+end Eventually
 
 end TauCeti

@@ -8,32 +8,34 @@ module
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.Basic
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.DiagonalCartan
-public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD
+public import TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The numbered simple-root generators of the split type-D Lie algebra
 
-For `4 ≤ n`, this file puts the Bourbaki-numbered Chevalley generators of the split orthogonal
-Lie algebra `LieAlgebra.Orthogonal.typeD (Fin n) K` into explicit matrix form. In the hyperbolic
-basis, whose Gram matrix is
+For `4 ≤ n`, this file puts the Chevalley generators of the split orthogonal Lie algebra
+`LieAlgebra.Orthogonal.typeD (Fin n) K`, numbered as in `CartanMatrix.D`, into explicit matrix
+form. In the hyperbolic basis, whose Gram matrix is
 
 ```text
 [ 0  1 ]
 [ 1  0 ],
 ```
 
-Lean indexes both nodes and coordinates from zero: `i : Fin n` represents Bourbaki node `i + 1`.
-Thus the chain generator for `α_{i+1} = εᵢ - εᵢ₊₁` is
+Lean indexes both nodes and coordinates from zero. In the numbering of `CartanMatrix.D`, node `0`
+is the fork root `ε_{n-2} + ε_{n-1}` and a node `i.rev` with `i + 1 < n` is the chain root
+`εᵢ - εᵢ₊₁`; thus node `i` carries the Bourbaki-numbered root at zero-based index `i.rev`. The
+chain generator at node `i.rev` is
 
 ```text
 E_{i,i+1} - E_{\bar{i+1},\bar i},
 ```
 
-and the fork generator for `αₙ = ε_{n-2} + ε_{n-1}` is
+and the fork generator at node `0` is
 
 ```text
 E_{n-2,\bar{n-1}} - E_{n-1,\bar{n-2}}.
@@ -49,9 +51,9 @@ into Tau Ceti's existing Kostant-form and toral-closure machinery. Their images 
 even-polarization quadratic equivalence are computed by
 `SpinPolarizationData.typeDQuadraticEquiv_rootGenerator`.
 
-The equations `graphPermD_forkLeft` and `graphPermD_forkRight` describe the exchange of the
-two fork nodes. The chain and fork raising matrices are differences of two matrix units,
-as stated in `raisingMatrix_eq_single_sub_single_of_chain` and
+The equations `typeDBourbakiForkSwap_forkLeft` and `typeDBourbakiForkSwap_forkRight` describe
+the exchange of the two fork coordinates. The chain and fork raising matrices are differences of
+two matrix units, as stated in `raisingMatrix_eq_single_sub_single_of_chain` and
 `raisingMatrix_eq_single_sub_single_of_fork`. The equation `loweringMatrix_eq_transpose`
 identifies each lowering matrix with the transpose of its raising matrix.
 
@@ -60,7 +62,8 @@ identifies each lowering matrix with the transpose of its raising matrix.
 * `TauCeti.TypeDStd.raisingMatrix`: the explicit ambient raising matrix.
 * `TauCeti.TypeDStd.rootGenerator`: the raising and lowering generators in the type-`D` Lie
   algebra.
-* `TauCeti.TypeDStd.cartanGenerator`: the zero-based Bourbaki-numbered diagonal Cartan generators.
+* `TauCeti.TypeDStd.cartanGenerator`: the diagonal Cartan generators, numbered as in
+  `CartanMatrix.D`.
 * `TauCeti.TypeDStd.rootGeneratorWeight`: the integral Cartan weights of the generators.
 * `TauCeti.TypeDStd.rootGeneratorWeight_inl_eq_root_simpleIndex` and
   `TauCeti.TypeDStd.rootGeneratorWeight_inr_eq_neg_root_simpleIndex`: that weight is the
@@ -160,17 +163,17 @@ theorem chainNext_forkLeft (h : (forkLeft n hn : ℕ) + 1 < n) :
   simp only [chainNext_val, forkLeft_val, forkRight_val]
   omega
 
-/-- The diagram involution sends the penultimate fork node to the terminal node. -/
+/-- The Bourbaki fork swap sends the penultimate fork coordinate to the terminal one. -/
 @[simp]
-theorem graphPermD_forkLeft (h : 2 ≤ n) :
-    graphPermD n h (forkLeft n hn) = forkRight n hn := by
-  simpa only [forkLeft, forkRight] using graphPermD_apply_left n h
+theorem typeDBourbakiForkSwap_forkLeft (h : 2 ≤ n) :
+    DynkinType.typeDBourbakiForkSwap n h (forkLeft n hn) = forkRight n hn := by
+  simpa only [forkLeft, forkRight] using DynkinType.typeDBourbakiForkSwap_apply_left n h
 
-/-- The diagram involution sends the terminal fork node to the penultimate node. -/
+/-- The Bourbaki fork swap sends the terminal fork coordinate to the penultimate one. -/
 @[simp]
-theorem graphPermD_forkRight (h : 2 ≤ n) :
-    graphPermD n h (forkRight n hn) = forkLeft n hn := by
-  simpa only [forkLeft, forkRight] using graphPermD_apply_right n h
+theorem typeDBourbakiForkSwap_forkRight (h : 2 ≤ n) :
+    DynkinType.typeDBourbakiForkSwap n h (forkRight n hn) = forkLeft n hn := by
+  simpa only [forkLeft, forkRight] using DynkinType.typeDBourbakiForkSwap_apply_right n h
 
 private def forkBlock {K : Type*} [AddGroupWithOne K] : Matrix (Fin n) (Fin n) K :=
   Matrix.single (forkLeft n hn) (forkRight n hn) 1 -
@@ -181,18 +184,32 @@ private theorem forkBlock_transpose {K : Type*} [AddGroupWithOne K] :
   simpa only [forkBlock] using Matrix.transpose_single_sub_single (K := K)
     (forkLeft n hn) (forkRight n hn) (a := 1)
 
-/-- The ambient raising matrix for the simple root at zero-based index `i`, namely Bourbaki node
-`i + 1`, of type `Dₙ`.
+/-- The ambient raising matrix for the Bourbaki-numbered simple root at zero-based index `i`,
+namely Bourbaki node `i + 1`, of type `Dₙ`.
 
-For a chain node this is `E_{i,i+1} - E_{\bar{i+1},\bar i}`; at the fork node it is
+For a chain index this is `E_{i,i+1} - E_{\bar{i+1},\bar i}`; at the fork index `n - 1` it is
 `E_{n-2,\bar{n-1}} - E_{n-1,\bar{n-2}}`. -/
-def raisingMatrix {K : Type*} [AddGroupWithOne K] (i : Fin n) :
+def bourbakiRaisingMatrix {K : Type*} [AddGroupWithOne K] (i : Fin n) :
     Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K :=
   if hi : (i : ℕ) + 1 < n then
     let A : Matrix (Fin n) (Fin n) K := Matrix.single i (chainNext n i hi) 1
     Matrix.fromBlocks A 0 0 (-A.transpose)
   else
     Matrix.fromBlocks 0 (forkBlock n hn) 0 0
+
+/-- The ambient raising matrix for the simple root at node `i` of type `Dₙ`, numbered as in
+`CartanMatrix.D`: the Bourbaki-numbered raising matrix at index `i.rev`.
+
+At a chain node `i.rev` with `i + 1 < n` this is `E_{i,i+1} - E_{\bar{i+1},\bar i}`; at the fork
+node `0` it is `E_{n-2,\bar{n-1}} - E_{n-1,\bar{n-2}}`. -/
+def raisingMatrix {K : Type*} [AddGroupWithOne K] (i : Fin n) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K :=
+  bourbakiRaisingMatrix n hn i.rev
+
+/-- The raising matrix at node `i.rev` is the Bourbaki-numbered raising matrix at index `i`. -/
+theorem raisingMatrix_rev {K : Type*} [AddGroupWithOne K] (i : Fin n) :
+    raisingMatrix (K := K) n hn i.rev = bourbakiRaisingMatrix n hn i := by
+  rw [raisingMatrix, Fin.rev_rev]
 
 /-- The lowering matrix is the transpose of the corresponding raising matrix. -/
 def loweringMatrix {K : Type*} [AddGroupWithOne K] (i : Fin n) :
@@ -207,27 +224,27 @@ theorem loweringMatrix_eq_transpose {K : Type*} [AddGroupWithOne K] (i : Fin n) 
 @[simp]
 theorem raisingMatrix_of_chain {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : (i : ℕ) + 1 < n) :
-    raisingMatrix (K := K) n hn i =
+    raisingMatrix (K := K) n hn i.rev =
       let A : Matrix (Fin n) (Fin n) K := Matrix.single i (chainNext n i hi) 1
       Matrix.fromBlocks A 0 0 (-A.transpose) := by
-  simp [raisingMatrix, hi]
+  simp [raisingMatrix_rev, bourbakiRaisingMatrix, hi]
 
 /-- The raising matrix at the fork node: the skew block `E_{n-2,n-1} - E_{n-1,n-2}` in the upper
 right. -/
 @[simp]
 theorem raisingMatrix_of_fork {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : ¬(i : ℕ) + 1 < n) :
-    raisingMatrix (K := K) n hn i =
+    raisingMatrix (K := K) n hn i.rev =
       let B : Matrix (Fin n) (Fin n) K :=
         Matrix.single (forkLeft n hn) (forkRight n hn) 1 -
           Matrix.single (forkRight n hn) (forkLeft n hn) 1
       Matrix.fromBlocks 0 B 0 0 := by
-  simp [raisingMatrix, hi, forkBlock]
+  simp [raisingMatrix_rev, bourbakiRaisingMatrix, hi, forkBlock]
 
 /-- A chain raising matrix is a difference of two matrix units. -/
 theorem raisingMatrix_eq_single_sub_single_of_chain {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : (i : ℕ) + 1 < n) :
-    raisingMatrix (K := K) n hn i =
+    raisingMatrix (K := K) n hn i.rev =
       Matrix.single (.inl i) (.inl (chainNext n i hi)) 1 -
         Matrix.single (.inr (chainNext n i hi)) (.inr i) 1 := by
   rw [raisingMatrix_of_chain n hn hi]
@@ -236,7 +253,7 @@ theorem raisingMatrix_eq_single_sub_single_of_chain {K : Type*} [AddGroupWithOne
 /-- A non-chain raising matrix is the alternating pair of matrix units at the fork. -/
 theorem raisingMatrix_eq_single_sub_single_of_fork {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : ¬(i : ℕ) + 1 < n) :
-    raisingMatrix (K := K) n hn i =
+    raisingMatrix (K := K) n hn i.rev =
       Matrix.single (.inl (forkLeft n hn)) (.inr (forkRight n hn)) 1 -
         Matrix.single (.inl (forkRight n hn)) (.inr (forkLeft n hn)) 1 := by
   rw [raisingMatrix_of_fork n hn hi]
@@ -247,7 +264,7 @@ transpose `-E_{i,i+1}` in the lower right. -/
 @[simp]
 theorem loweringMatrix_of_chain {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : (i : ℕ) + 1 < n) :
-    loweringMatrix (K := K) n hn i =
+    loweringMatrix (K := K) n hn i.rev =
       let A : Matrix (Fin n) (Fin n) K := Matrix.single i (chainNext n i hi) 1
       Matrix.fromBlocks A.transpose 0 0 (-A) := by
   rw [loweringMatrix, raisingMatrix_of_chain n hn hi, Matrix.fromBlocks_transpose]
@@ -258,7 +275,7 @@ lower left. -/
 @[simp]
 theorem loweringMatrix_of_fork {K : Type*} [AddGroupWithOne K] {i : Fin n}
     (hi : ¬(i : ℕ) + 1 < n) :
-    loweringMatrix (K := K) n hn i =
+    loweringMatrix (K := K) n hn i.rev =
       let B : Matrix (Fin n) (Fin n) K :=
         Matrix.single (forkLeft n hn) (forkRight n hn) 1 -
           Matrix.single (forkRight n hn) (forkLeft n hn) 1
@@ -275,7 +292,7 @@ theorem loweringMatrix_of_fork {K : Type*} [AddGroupWithOne K] {i : Fin n}
 theorem toLinAlgEquiv_raisingMatrix_apply_basis_of_chain {K M : Type*} [CommRing K]
     [AddCommGroup M] [Module K M] (bas : Module.Basis (Fin n ⊕ Fin n) K M) {i : Fin n}
     (hi : (i : ℕ) + 1 < n) (c : Fin n ⊕ Fin n) :
-    Matrix.toLinAlgEquiv bas (raisingMatrix n hn i) (bas c) =
+    Matrix.toLinAlgEquiv bas (raisingMatrix n hn i.rev) (bas c) =
       (if Sum.inl (chainNext n i hi) = c then bas (.inl i) else 0) -
         if Sum.inr i = c then bas (.inr (chainNext n i hi)) else 0 := by
   rw [raisingMatrix_eq_single_sub_single_of_chain n hn hi,
@@ -288,7 +305,7 @@ theorem toLinAlgEquiv_raisingMatrix_apply_basis_of_chain {K M : Type*} [CommRing
 theorem toLinAlgEquiv_raisingMatrix_apply_basis_of_fork {K M : Type*} [CommRing K]
     [AddCommGroup M] [Module K M] (bas : Module.Basis (Fin n ⊕ Fin n) K M) {i : Fin n}
     (hi : ¬(i : ℕ) + 1 < n) (c : Fin n ⊕ Fin n) :
-    Matrix.toLinAlgEquiv bas (raisingMatrix n hn i) (bas c) =
+    Matrix.toLinAlgEquiv bas (raisingMatrix n hn i.rev) (bas c) =
       (if Sum.inr (forkRight n hn) = c then bas (.inl (forkLeft n hn)) else 0) -
         if Sum.inr (forkLeft n hn) = c then bas (.inl (forkRight n hn)) else 0 := by
   rw [raisingMatrix_eq_single_sub_single_of_fork n hn hi,
@@ -301,10 +318,10 @@ theorem toLinAlgEquiv_raisingMatrix_apply_basis_of_fork {K M : Type*} [CommRing 
 theorem toLinAlgEquiv_loweringMatrix_apply_basis_of_chain {K M : Type*} [CommRing K]
     [AddCommGroup M] [Module K M] (bas : Module.Basis (Fin n ⊕ Fin n) K M) {i : Fin n}
     (hi : (i : ℕ) + 1 < n) (c : Fin n ⊕ Fin n) :
-    Matrix.toLinAlgEquiv bas (loweringMatrix n hn i) (bas c) =
+    Matrix.toLinAlgEquiv bas (loweringMatrix n hn i.rev) (bas c) =
       (if Sum.inl i = c then bas (.inl (chainNext n i hi)) else 0) -
         if Sum.inr (chainNext n i hi) = c then bas (.inr i) else 0 := by
-  have hmat : loweringMatrix (K := K) n hn i =
+  have hmat : loweringMatrix (K := K) n hn i.rev =
       Matrix.single (.inl (chainNext n i hi)) (.inl i) 1 -
         Matrix.single (.inr i) (.inr (chainNext n i hi)) 1 := by
     rw [loweringMatrix_of_chain n hn hi]
@@ -318,10 +335,10 @@ theorem toLinAlgEquiv_loweringMatrix_apply_basis_of_chain {K M : Type*} [CommRin
 theorem toLinAlgEquiv_loweringMatrix_apply_basis_of_fork {K M : Type*} [CommRing K]
     [AddCommGroup M] [Module K M] (bas : Module.Basis (Fin n ⊕ Fin n) K M) {i : Fin n}
     (hi : ¬(i : ℕ) + 1 < n) (c : Fin n ⊕ Fin n) :
-    Matrix.toLinAlgEquiv bas (loweringMatrix n hn i) (bas c) =
+    Matrix.toLinAlgEquiv bas (loweringMatrix n hn i.rev) (bas c) =
       (if Sum.inl (forkLeft n hn) = c then bas (.inr (forkRight n hn)) else 0) -
         if Sum.inl (forkRight n hn) = c then bas (.inr (forkLeft n hn)) else 0 := by
-  have hmat : loweringMatrix (K := K) n hn i =
+  have hmat : loweringMatrix (K := K) n hn i.rev =
       Matrix.single (.inr (forkRight n hn)) (.inl (forkLeft n hn)) 1 -
         Matrix.single (.inr (forkLeft n hn)) (.inl (forkRight n hn)) 1 := by
     rw [loweringMatrix_of_fork n hn hi]
@@ -333,6 +350,7 @@ theorem toLinAlgEquiv_loweringMatrix_apply_basis_of_fork {K M : Type*} [CommRing
 /-- The explicit raising matrix is skew-adjoint for the split type-`D` Gram matrix. -/
 theorem raisingMatrix_mem_typeD {K : Type*} [CommRing K] (i : Fin n) :
     raisingMatrix (K := K) n hn i ∈ LieAlgebra.Orthogonal.typeD (Fin n) K := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < n
   · rw [raisingMatrix_of_chain n hn hi]
     exact Matrix.fromBlocks_mem_typeD_iff.mpr ⟨by simp, by simp, rfl⟩
@@ -343,6 +361,7 @@ theorem raisingMatrix_mem_typeD {K : Type*} [CommRing K] (i : Fin n) :
 /-- The transpose of an explicit raising matrix is again in the split type-`D` Lie algebra. -/
 theorem loweringMatrix_mem_typeD {K : Type*} [CommRing K] (i : Fin n) :
     loweringMatrix (K := K) n hn i ∈ LieAlgebra.Orthogonal.typeD (Fin n) K := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < n
   · rw [loweringMatrix, raisingMatrix_of_chain n hn hi,
       Matrix.fromBlocks_transpose]
@@ -351,18 +370,18 @@ theorem loweringMatrix_mem_typeD {K : Type*} [CommRing K] (i : Fin n) :
     exact Matrix.fromBlocks_mem_typeD_iff.mpr
       ⟨by simp, by rw [Matrix.transpose_neg, Matrix.transpose_single_sub_single], by simp⟩
 
-/-- The raising and lowering generators, indexed by two copies of the zero-based Bourbaki nodes;
-`Fin` index `i` represents node `i + 1`. -/
+/-- The raising and lowering generators, indexed by two copies of the nodes numbered as in
+`CartanMatrix.D`. -/
 def rootGenerator {K : Type*} [CommRing K] :
     Fin n ⊕ Fin n → LieAlgebra.Orthogonal.typeD (Fin n) K
   | .inl i => ⟨raisingMatrix n hn i, raisingMatrix_mem_typeD n hn i⟩
   | .inr i => ⟨loweringMatrix n hn i, loweringMatrix_mem_typeD n hn i⟩
 
-/-- The diagonal Cartan generator associated to the simple root at zero-based index `i`, namely
-Bourbaki node `i + 1`. -/
+/-- The diagonal Cartan generator associated to the simple root at node `i`, numbered as in
+`CartanMatrix.D`. -/
 def cartanGenerator {K : Type*} [CommRing K] (i : Fin n) :
     LieAlgebra.Orthogonal.typeD (Fin n) K :=
-  ⟨typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n hn i j : K)),
+  ⟨typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n (by omega) i j : K)),
     typeDDiagonalMatrix_mem_typeD _⟩
 
 /-- The underlying matrix of a raising generator is the raising matrix. -/
@@ -384,7 +403,7 @@ theorem val_rootGenerator_inr {K : Type*} [CommRing K] (i : Fin n) :
 theorem val_cartanGenerator {K : Type*} [CommRing K] (i : Fin n) :
     (cartanGenerator (K := K) n hn i :
       Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) =
-        typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n hn i j : K)) :=
+        typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n (by omega) i j : K)) :=
   by simp [cartanGenerator]
 
 section CommRing
@@ -396,7 +415,7 @@ coordinate equivalence for the standard diagonal Cartan. -/
 theorem cartanGenerator_eq_typeDDiagonalEquiv (i : Fin n) :
     cartanGenerator (K := K) n hn i =
       (typeDDiagonalEquiv (K := K) (ι := Fin n)
-        (fun j => (DynkinType.typeDSimpleRoot n hn i j : K)) :
+        (fun j => (DynkinType.typeDSimpleRoot n (by omega) i j : K)) :
         LieAlgebra.Orthogonal.typeD (Fin n) K) := by
   apply Subtype.ext
   rw [val_cartanGenerator, coe_typeDDiagonalEquiv_apply]
@@ -406,7 +425,7 @@ theorem cartanGenerator_mem_typeDDiagonalCartan (i : Fin n) :
     cartanGenerator (K := K) n hn i ∈ typeDDiagonalCartan K (Fin n) := by
   rw [cartanGenerator_eq_typeDDiagonalEquiv]
   exact (typeDDiagonalEquiv (K := K) (ι := Fin n)
-    (fun j => (DynkinType.typeDSimpleRoot n hn i j : K))).property
+    (fun j => (DynkinType.typeDSimpleRoot n (by omega) i j : K))).property
 
 /-- The ambient diagonal coordinates of a lifted simple-root Cartan generator are the pinned
 type-D simple root. -/
@@ -414,7 +433,7 @@ theorem typeDDiagonalCartanBasis_repr_cartanGenerator (i j : Fin n) :
     (typeDDiagonalCartanBasis (K := K) (ι := Fin n)).repr
         (⟨cartanGenerator (K := K) n hn i,
           cartanGenerator_mem_typeDDiagonalCartan n hn i⟩ : typeDDiagonalCartan K (Fin n)) j =
-    (DynkinType.typeDSimpleRoot n hn i j : K) := by
+    (DynkinType.typeDSimpleRoot n (by omega) i j : K) := by
   rw [typeDDiagonalCartanBasis_repr_apply, val_cartanGenerator]
   simp only [typeDDiagonalMatrix_apply, typeDDiagonalValue_inl, eq_self, ite_true]
 
@@ -484,26 +503,30 @@ theorem rootGeneratorWeight_inr_eq_neg_root_simpleIndex (i : Fin n) :
   exact hneg.trans (congrArg Neg.neg (rootGeneratorWeight_inl_eq_root_simpleIndex n hn i))
 
 private theorem chainCartanCoeff (i j : Fin n) (hi : (i : ℕ) + 1 < n) :
-    DynkinType.typeDSimpleRoot n hn j i -
-        DynkinType.typeDSimpleRoot n hn j (chainNext n i hi) = CartanMatrix.D n i j := by
-  rw [← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j,
-    DynkinType.typeDSimpleRoot_of_add_one_lt hn hi, sub_dotProduct,
+    DynkinType.typeDSimpleRoot n (by omega) j i -
+        DynkinType.typeDSimpleRoot n (by omega) j (chainNext n i hi) =
+      CartanMatrix.D n i.rev j := by
+  rw [← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i.rev j,
+    DynkinType.typeDSimpleRoot_rev,
+    DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi, sub_dotProduct,
     single_dotProduct, single_dotProduct]
   simp [chainNext]
 
 private theorem forkCartanCoeff (i j : Fin n) (hi : ¬(i : ℕ) + 1 < n) :
-    DynkinType.typeDSimpleRoot n hn j (forkLeft n hn) +
-        DynkinType.typeDSimpleRoot n hn j (forkRight n hn) = CartanMatrix.D n i j := by
-  rw [← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot hn i j,
-    DynkinType.typeDSimpleRoot_of_not_add_one_lt hn hi, add_dotProduct,
+    DynkinType.typeDSimpleRoot n (by omega) j (forkLeft n hn) +
+        DynkinType.typeDSimpleRoot n (by omega) j (forkRight n hn) =
+      CartanMatrix.D n i.rev j := by
+  rw [← DynkinType.typeDSimpleRoot_dotProduct_typeDSimpleRoot (by omega) i.rev j,
+    DynkinType.typeDSimpleRoot_rev,
+    DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hi, add_dotProduct,
     single_dotProduct, single_dotProduct]
   simp [forkLeft, forkRight]
 
 private theorem lie_typeDDiagonalMatrix_raisingMatrix_of_chain {K : Type*} [CommRing K]
     (i j : Fin n) (hi : (i : ℕ) + 1 < n) :
-    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
-        raisingMatrix (K := K) n hn i⁆ =
-      (CartanMatrix.D n i j : K) • raisingMatrix n hn i := by
+    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
+        raisingMatrix (K := K) n hn i.rev⁆ =
+      (CartanMatrix.D n i.rev j : K) • raisingMatrix n hn i.rev := by
   rw [raisingMatrix_of_chain n hn hi]
   have hcoeff := congrArg (fun z : ℤ => (z : K)) (chainCartanCoeff n hn i j hi)
   simp only [Int.cast_sub] at hcoeff
@@ -527,9 +550,9 @@ private theorem lie_typeDDiagonalMatrix_raisingMatrix_of_chain {K : Type*} [Comm
 
 private theorem lie_typeDDiagonalMatrix_raisingMatrix_of_fork {K : Type*} [CommRing K]
     (i j : Fin n) (hi : ¬(i : ℕ) + 1 < n) :
-    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
-        raisingMatrix (K := K) n hn i⁆ =
-      (CartanMatrix.D n i j : K) • raisingMatrix n hn i := by
+    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
+        raisingMatrix (K := K) n hn i.rev⁆ =
+      (CartanMatrix.D n i.rev j : K) • raisingMatrix n hn i.rev := by
   rw [raisingMatrix_of_fork n hn hi]
   have hcoeff := congrArg (fun z : ℤ => (z : K)) (forkCartanCoeff n hn i j hi)
   simp only [Int.cast_add] at hcoeff
@@ -553,16 +576,17 @@ private theorem lie_typeDDiagonalMatrix_raisingMatrix_of_fork {K : Type*} [CommR
 
 private theorem lie_typeDDiagonalMatrix_raisingMatrix {K : Type*} [CommRing K]
     (i j : Fin n) :
-    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
+    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
         raisingMatrix (K := K) n hn i⁆ =
       (CartanMatrix.D n i j : K) • raisingMatrix n hn i := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < n
   · exact lie_typeDDiagonalMatrix_raisingMatrix_of_chain n hn i j hi
   · exact lie_typeDDiagonalMatrix_raisingMatrix_of_fork n hn i j hi
 
 private theorem lie_typeDDiagonalMatrix_loweringMatrix {K : Type*} [CommRing K]
     (i j : Fin n) :
-    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
+    ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
         loweringMatrix (K := K) n hn i⁆ =
       (-CartanMatrix.D n i j : K) • loweringMatrix n hn i := by
   ext a b
@@ -586,7 +610,7 @@ theorem lie_cartanGenerator_rootGenerator {K : Type*} [CommRing K]
         val_rootGenerator_inl, rootGeneratorWeight_inl]
       -- The subtype coercions have been rewritten away; state the resulting ambient matrix goal
       -- explicitly so that the private Cartan-action lemma applies.
-      change ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
+      change ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
           raisingMatrix n hn i⁆ = (CartanMatrix.D n i j : K) • raisingMatrix n hn i
       exact lie_typeDDiagonalMatrix_raisingMatrix n hn i j
   | inr i =>
@@ -594,7 +618,7 @@ theorem lie_cartanGenerator_rootGenerator {K : Type*} [CommRing K]
         val_rootGenerator_inr, rootGeneratorWeight_inr, Int.cast_neg]
       -- As in the raising case, this bridge exposes the ambient matrix equality hidden by the
       -- Lie-subalgebra and scalar-action coercions.
-      change ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n hn j a : K)),
+      change ⁅typeDDiagonalMatrix (fun a => (DynkinType.typeDSimpleRoot n (by omega) j a : K)),
           loweringMatrix n hn i⁆ = (-CartanMatrix.D n i j : K) • loweringMatrix n hn i
       exact lie_typeDDiagonalMatrix_loweringMatrix n hn i j
 
@@ -611,11 +635,13 @@ theorem lie_cartanGenerator_cartanGenerator {K : Type*} [CommRing K] (i j : Fin 
 
 private theorem lie_raisingMatrix_loweringMatrix_self {K : Type*} [CommRing K] (i : Fin n) :
     ⁅raisingMatrix (K := K) n hn i, loweringMatrix (K := K) n hn i⁆ =
-      typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n hn i j : K)) := by
+      typeDDiagonalMatrix (fun j => (DynkinType.typeDSimpleRoot n (by omega) i j : K)) := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  rw [DynkinType.typeDSimpleRoot_rev]
   by_cases hi : (i : ℕ) + 1 < n
   · rw [raisingMatrix_of_chain n hn hi, loweringMatrix_of_chain n hn hi,
       LieRing.of_associative_ring_bracket, Matrix.fromBlocks_multiply,
-      Matrix.fromBlocks_multiply, DynkinType.typeDSimpleRoot_of_add_one_lt hn hi]
+      Matrix.fromBlocks_multiply, DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi]
     ext (a | a) (b | b) <;>
       by_cases hab : a = b
     all_goals simp_all [Matrix.fromBlocks, typeDDiagonalMatrix_apply,
@@ -625,7 +651,7 @@ private theorem lie_raisingMatrix_loweringMatrix_self {K : Type*} [CommRing K] (
   · rw [raisingMatrix_of_fork n hn hi, loweringMatrix_of_fork n hn hi,
       LieRing.of_associative_ring_bracket, Matrix.fromBlocks_multiply,
       Matrix.fromBlocks_multiply, Matrix.sub_mul, Matrix.mul_sub,
-      DynkinType.typeDSimpleRoot_of_not_add_one_lt hn hi]
+      DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega) hi]
     have hne : (⟨n - 2, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := forkLeft_ne_forkRight n hn
     ext (a | a) (b | b) <;>
       by_cases hab : a = b
@@ -636,7 +662,7 @@ private theorem lie_raisingMatrix_loweringMatrix_self {K : Type*} [CommRing K] (
 
 private theorem lie_raisingMatrix_loweringMatrix_chain_fork {K : Type*} [CommRing K]
     (i j : Fin n) (hi : (i : ℕ) + 1 < n) (hj : ¬(j : ℕ) + 1 < n) :
-    ⁅raisingMatrix (K := K) n hn i, loweringMatrix (K := K) n hn j⁆ = 0 := by
+    ⁅raisingMatrix (K := K) n hn i.rev, loweringMatrix (K := K) n hn j.rev⁆ = 0 := by
   have hir : i ≠ forkRight n hn := fun h => (not_add_one_lt_iff_eq_forkRight n hn i).2 h hi
   by_cases hil : i = forkLeft n hn
   · subst i
@@ -657,6 +683,9 @@ private theorem lie_raisingMatrix_loweringMatrix_chain_fork {K : Type*} [CommRin
 private theorem lie_raisingMatrix_loweringMatrix_of_ne {K : Type*} [CommRing K]
     (i j : Fin n) (hij : i ≠ j) :
     ⁅raisingMatrix (K := K) n hn i, loweringMatrix (K := K) n hn j⁆ = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  obtain ⟨j, rfl⟩ := Fin.rev_surjective j
+  replace hij : i ≠ j := fun h => hij (congrArg Fin.rev h)
   by_cases hi : (i : ℕ) + 1 < n
   · by_cases hj : (j : ℕ) + 1 < n
     · have hnext : chainNext n i hi ≠ chainNext n j hj := by
@@ -681,19 +710,19 @@ private theorem lie_raisingMatrix_loweringMatrix_of_ne {K : Type*} [CommRing K]
 
 private theorem lie_raisingMatrix_raisingMatrix_chain_chain_of_cartan_eq_zero
     {K : Type*} [CommRing K] (i j : Fin n) (hi : (i : ℕ) + 1 < n)
-    (hj : (j : ℕ) + 1 < n) (hij : CartanMatrix.D n i j = 0) :
-    ⁅raisingMatrix (K := K) n hn i, raisingMatrix (K := K) n hn j⁆ = 0 := by
+    (hj : (j : ℕ) + 1 < n) (hij : CartanMatrix.D n i.rev j.rev = 0) :
+    ⁅raisingMatrix (K := K) n hn i.rev, raisingMatrix (K := K) n hn j.rev⁆ = 0 := by
   have hforward : chainNext n i hi ≠ j := by
     intro h
     have hval := congrArg Fin.val h
     simp only [chainNext] at hval
-    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff] at hij
+    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, Fin.val_rev] at hij
     split_ifs at hij <;> omega
   have hback : chainNext n j hj ≠ i := by
     intro h
     have hval := congrArg Fin.val h
     simp only [chainNext] at hval
-    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff] at hij
+    simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, Fin.val_rev] at hij
     split_ifs at hij <;> omega
   rw [raisingMatrix_of_chain n hn hi, raisingMatrix_of_chain n hn hj,
     LieRing.of_associative_ring_bracket, Matrix.fromBlocks_multiply,
@@ -703,8 +732,8 @@ private theorem lie_raisingMatrix_raisingMatrix_chain_chain_of_cartan_eq_zero
 
 private theorem lie_raisingMatrix_raisingMatrix_chain_fork_of_cartan_eq_zero
     {K : Type*} [CommRing K] (i j : Fin n) (hi : (i : ℕ) + 1 < n)
-    (hj : ¬(j : ℕ) + 1 < n) (hij : CartanMatrix.D n i j = 0) :
-    ⁅raisingMatrix (K := K) n hn i, raisingMatrix (K := K) n hn j⁆ = 0 := by
+    (hj : ¬(j : ℕ) + 1 < n) (hij : CartanMatrix.D n i.rev j.rev = 0) :
+    ⁅raisingMatrix (K := K) n hn i.rev, raisingMatrix (K := K) n hn j.rev⁆ = 0 := by
   have hne := forkLeft_ne_forkRight n hn
   have hjfork : j = forkRight n hn := (not_add_one_lt_iff_eq_forkRight n hn j).1 hj
   by_cases hil : i = forkLeft n hn
@@ -717,7 +746,7 @@ private theorem lie_raisingMatrix_raisingMatrix_chain_fork_of_cartan_eq_zero
       intro h
       have hval := congrArg Fin.val h
       simp only [chainNext, forkLeft] at hval
-      simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff] at hij
+      simp only [CartanMatrix.D, Matrix.of_apply, Fin.ext_iff, Fin.val_rev] at hij
       split_ifs at hij <;> omega
     have hinextr : chainNext n i hi ≠ forkRight n hn := by
       intro h
@@ -736,6 +765,8 @@ private theorem lie_raisingMatrix_raisingMatrix_chain_fork_of_cartan_eq_zero
 private theorem lie_raisingMatrix_raisingMatrix_of_cartan_eq_zero
     {K : Type*} [CommRing K] (i j : Fin n) (hij : CartanMatrix.D n i j = 0) :
     ⁅raisingMatrix (K := K) n hn i, raisingMatrix (K := K) n hn j⁆ = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  obtain ⟨j, rfl⟩ := Fin.rev_surjective j
   by_cases hi : (i : ℕ) + 1 < n
   · by_cases hj : (j : ℕ) + 1 < n
     · exact lie_raisingMatrix_raisingMatrix_chain_chain_of_cartan_eq_zero
@@ -743,8 +774,8 @@ private theorem lie_raisingMatrix_raisingMatrix_of_cartan_eq_zero
     · exact lie_raisingMatrix_raisingMatrix_chain_fork_of_cartan_eq_zero n hn i j hi hj hij
   · by_cases hj : (j : ℕ) + 1 < n
     · rw [← lie_skew]
-      have hji : CartanMatrix.D n j i = 0 := by
-        exact ((CartanMatrix.D_isSymm n).apply j i).symm.trans hij
+      have hji : CartanMatrix.D n j.rev i.rev = 0 := by
+        exact ((CartanMatrix.D_isSymm n).apply j.rev i.rev).symm.trans hij
       rw [lie_raisingMatrix_raisingMatrix_chain_fork_of_cartan_eq_zero n hn j i hj hi hji,
         neg_zero]
     · have heq : i = j := (not_add_one_lt_iff_eq_forkRight n hn i).1 hi |>.trans
@@ -756,6 +787,7 @@ private theorem lie_raisingMatrix_raisingMatrix_of_cartan_eq_zero
 @[simp]
 theorem raisingMatrix_mul_self {K : Type*} [Ring K] (i : Fin n) :
     raisingMatrix (K := K) n hn i * raisingMatrix n hn i = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < n
   · rw [raisingMatrix_of_chain n hn hi, Matrix.fromBlocks_multiply]
     have hne := ne_chainNext n i hi
@@ -767,6 +799,8 @@ private theorem raisingMatrix_mul_raisingMatrix_mul_self {K : Type*} [CommRing K
     (i j : Fin n) :
     raisingMatrix (K := K) n hn i * raisingMatrix (K := K) n hn j *
         raisingMatrix (K := K) n hn i = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
+  obtain ⟨j, rfl⟩ := Fin.rev_surjective j
   by_cases hi : (i : ℕ) + 1 < n
   · by_cases hj : (j : ℕ) + 1 < n
     · rw [raisingMatrix_of_chain n hn hi, raisingMatrix_of_chain n hn hj,
@@ -926,20 +960,22 @@ theorem isSl2Triple_rootGenerator {K : Type*} [CommRing K] [Nontrivial K]
       (rootGenerator (K := K) n hn (.inr i)) where
   h_ne_zero := by
     intro hzero
+    obtain ⟨i, rfl⟩ := Fin.rev_surjective i
     have hentry :
-        (cartanGenerator (K := K) n hn i : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
+        (cartanGenerator (K := K) n hn i.rev : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K)
             (.inl i) (.inl i) = 0 := by
       simpa using congrArg
         (fun A : LieAlgebra.Orthogonal.typeD (Fin n) K =>
           (A : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) K) (.inl i) (.inl i)) hzero
     rw [val_cartanGenerator] at hentry
-    simp only [typeDDiagonalMatrix_apply, typeDDiagonalValue_inl, ↓reduceIte] at hentry
+    simp only [typeDDiagonalMatrix_apply, typeDDiagonalValue_inl, ↓reduceIte,
+      DynkinType.typeDSimpleRoot_rev] at hentry
     by_cases hi : (i : ℕ) + 1 < n
-    · rw [DynkinType.typeDSimpleRoot_of_add_one_lt hn hi] at hentry
+    · rw [DynkinType.typeDBourbakiSimpleRoot_of_add_one_lt (by omega) hi] at hentry
       have hne : i ≠ ⟨(i : ℕ) + 1, hi⟩ := by simp [Fin.ext_iff]
       simp [hne] at hentry
     · have hi_last : i = ⟨n - 1, by omega⟩ := (not_add_one_lt_iff_eq_forkRight n hn i).1 hi
-      rw [hi_last, DynkinType.typeDSimpleRoot_of_not_add_one_lt hn] at hentry
+      rw [hi_last, DynkinType.typeDBourbakiSimpleRoot_of_not_add_one_lt (by omega)] at hentry
       · have hne : n - 1 ≠ n - 2 := by omega
         simp [Fin.ext_iff, hne] at hentry
       · omega
@@ -957,6 +993,7 @@ theorem isSl2Triple_rootGenerator {K : Type*} [CommRing K] [Nontrivial K]
 @[simp]
 theorem loweringMatrix_mul_self {K : Type*} [Ring K] (i : Fin n) :
     loweringMatrix (K := K) n hn i * loweringMatrix n hn i = 0 := by
+  obtain ⟨i, rfl⟩ := Fin.rev_surjective i
   by_cases hi : (i : ℕ) + 1 < n
   · rw [loweringMatrix_of_chain n hn hi, Matrix.fromBlocks_multiply]
     have hne := ne_chainNext n i hi

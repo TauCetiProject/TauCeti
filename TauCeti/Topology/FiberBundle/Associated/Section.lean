@@ -19,6 +19,13 @@ used to describe associated tensor fields and, subsequently, their covariant der
 The fibre may be any space with a continuous group action; vector-space, finite-rank and
 nonempty-base assumptions are unnecessary.
 
+A vector `v` of `F` fixed by `G` defines the section `b ↦ [p, v]`, which does not depend on the
+frame `p` (`TauCeti.AssociatedBundle.fixedPointSection`): its representing function is the constant
+function `v`. It is continuous, and in every preferred trivialization its coordinate is `v`
+(`TauCeti.AssociatedBundle.trivializationAt_fixedPointSection_snd`). On an associated vector
+bundle these sections are parallel for every induced connection
+(`TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`).
+
 A continuous global section `s` of the principal bundle trivializes every associated bundle:
 `(b, v) ↦ [s b, v]` is a homeomorphism `B × F ≃ₜ P ×_G F`
 (`TauCeti.AssociatedBundle.prodHomeomorphOfSection`).
@@ -129,6 +136,62 @@ theorem sectionFunction_injective :
   apply sectionEquiv.injective
   exact Subtype.ext h
 
+/-! ### The section of a fixed vector -/
+
+/-- The **section of a fixed vector**: for a vector `v` of `F` fixed by `G`, the section
+`b ↦ [p, v]` of `P ×_G F`, which does not depend on the frame `p` over `b`
+(`TauCeti.AssociatedBundle.fixedPointSection_apply`). Its representing function is the constant
+function `v`. -/
+noncomputable def fixedPointSection (v : MulAction.fixedPoints G F) :
+    ∀ b, AssociatedBundle G P F b :=
+  sectionEquiv.symm ⟨fun _ ↦ v, fun _ _ g ↦ (MulAction.mem_fixedPoints.1 v.property g⁻¹).symm⟩
+
+/-- The section of a fixed vector `v` is `[p, v]` in every frame `p`. -/
+theorem fixedPointSection_apply (v : MulAction.fixedPoints G F) {b : B} (p : P b) :
+    fixedPointSection v b = mk G p (v : F) :=
+  sectionEquiv_symm_apply _ p
+
+/-- The representing function of the section of a fixed vector `v` is constantly `v`. -/
+@[simp]
+theorem sectionFunction_fixedPointSection (v : MulAction.fixedPoints G F) :
+    sectionFunction (fixedPointSection (P := P) v) = fun _ ↦ (v : F) :=
+  sectionFunction_sectionEquiv_symm _
+
+/-- A section is the section of a fixed vector `v` exactly when it is `[p, v]` in every frame
+`p`. -/
+theorem eq_fixedPointSection_iff {s : ∀ b, AssociatedBundle G P F b}
+    {v : MulAction.fixedPoints G F} :
+    s = fixedPointSection v ↔ ∀ (b : B) (p : P b), s b = mk G p (v : F) := by
+  refine ⟨fun h b p ↦ h ▸ fixedPointSection_apply v p, fun h ↦ funext fun b ↦ ?_⟩
+  rw [h b ((FiberBundle.homeomorphAt G P b).symm 1), fixedPointSection_apply]
+
+/-- Over a nonempty base, the sections of distinct fixed vectors are distinct. -/
+theorem fixedPointSection_injective [Nonempty B] :
+    Function.Injective (fixedPointSection (G := G) (P := P) (F := F)) := by
+  intro v w h
+  have hf := congrArg sectionFunction h
+  simp only [sectionFunction_fixedPointSection] at hf
+  obtain ⟨b⟩ := ‹Nonempty B›
+  exact Subtype.ext (congrFun hf ⟨b, (FiberBundle.homeomorphAt G P b).symm 1⟩)
+
+/-- In every preferred trivialization of `P ×_G F`, the section of a fixed vector `v` has
+coordinate `v` over the base set. -/
+theorem trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) :
+    (trivializationAt F (AssociatedBundle G P F) b' ⟨b, fixedPointSection v b⟩).2 = v := by
+  rw [fixedPointSection_apply v ((FiberBundle.homeomorphAt G P b).symm 1),
+    trivializationAt_mk_snd hb]
+  exact MulAction.mem_fixedPoints.1 v.property _
+
+/-- Near `x`, the section of a fixed vector `v` has coordinate `v` in the preferred trivialization
+of `P ×_G F` at `x`. -/
+theorem eventually_trivializationAt_fixedPointSection_snd (v : MulAction.fixedPoints G F) (x : B) :
+    ∀ᶠ y in 𝓝 x,
+      (trivializationAt F (AssociatedBundle G P F) x ⟨y, fixedPointSection v y⟩).2 = v := by
+  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt G P x)] with y hy
+  exact trivializationAt_fixedPointSection_snd v hy
+
 variable [ContinuousInv G]
 
 /-- A continuous section has a continuous representing function on frames. -/
@@ -157,6 +220,12 @@ theorem continuous_sectionFunction_iff (s : ∀ b, AssociatedBundle G P F b) :
   apply (FiberBundle.isQuotientMap_proj (F := G) (E := P)).continuous_iff.2
   exact (continuous_id.totalSpaceMk_associatedBundleMk hu).congr
     fun ⟨b, p⟩ ↦ congrArg (TotalSpace.mk b) (mk_sectionFunction s p)
+
+/-- The section of a fixed vector is continuous. -/
+theorem continuous_fixedPointSection (v : MulAction.fixedPoints G F) :
+    Continuous fun b ↦ (⟨b, fixedPointSection v b⟩ : TotalSpace F (AssociatedBundle G P F)) := by
+  rw [← continuous_sectionFunction_iff, sectionFunction_fixedPointSection]
+  exact continuous_const
 
 /-- The section correspondence restricts to continuous sections and continuous
 inverse-equivariant functions. -/

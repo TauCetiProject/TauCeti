@@ -27,7 +27,7 @@ separate-variable independence used to build auxiliary functions in transcendenc
 series `q` transcendental over `K`, then the products `∏ s, q(X_s)^{k_s} f_{i_s}(X_s)` are
 linearly independent over `K`. In the arithmetic algebraicity theorem of Calegari, Dimitrov and
 Tang, `q` is the Taylor expansion at `0` of a nonconstant rational function `p`, which is
-transcendental by `RatFunc.transcendental_coe`. Any nonzero rational coefficient vector then
+transcendental by `TauCeti.RatFunc.transcendental_coe`. Any nonzero rational coefficient vector then
 gives a nonzero auxiliary function.
 
 Independence over `K(q)` rather than over `K` is essential: `1` and `q` are independent over `K`,
@@ -110,7 +110,7 @@ theorem prod_toMvPowerSeries (hg : LinearIndependent R g) (σ : Type*) [Fintype 
     LinearIndependent R fun j : σ → J ↦ ∏ s, (g (j s)).toMvPowerSeries s := by
   classical
   -- A finite subfamily only involves the finitely many series indexed by the values in `T`.
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro S
   let T : Finset J := S.biUnion fun j ↦ Finset.univ.image j
   have hT (j : S) (s : σ) : (j : σ → J) s ∈ T :=
@@ -118,7 +118,7 @@ theorem prod_toMvPowerSeries (hg : LinearIndependent R g) (σ : Type*) [Fintype 
   have := (prod_toMvPowerSeries_of_finite (hg.comp ((↑) : T → J) Subtype.val_injective) σ).comp
     (fun j : S ↦ fun s ↦ (⟨j.val s, hT j s⟩ : T))
     (fun j j' h ↦ Subtype.ext (funext fun s ↦ congrArg Subtype.val (congrFun h s)))
-  simpa [Function.comp_def] using this
+  exact this
 
 end LinearIndependent
 
@@ -168,5 +168,5 @@ example {p : RatFunc ℚ} (hp : ¬∃ c, p = RatFunc.C c) {pSeries : PowerSeries
     LinearIndependent ℚ fun j : Fin d → Fin m × ℕ ↦
       ∏ s, (f (j s).1).toMvPowerSeries s * pSeries.toMvPowerSeries s ^ (j s).2 :=
   ((transcendental_algebraMap_iff HahnSeries.ofPowerSeries_injective).mp
-    (hreg ▸ RatFunc.transcendental_coe hp)).linearIndependent_prod_toMvPowerSeries_mul_pow
+    (hreg ▸ TauCeti.RatFunc.transcendental_coe hp)).linearIndependent_prod_toMvPowerSeries_mul_pow
     (by rwa [hreg]) (Fin d)

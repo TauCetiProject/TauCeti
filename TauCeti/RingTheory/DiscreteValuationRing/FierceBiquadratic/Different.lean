@@ -63,7 +63,7 @@ theorem isSeparable_fractionRing_ringY [IsDomain (RingY t s)] (ht : t ≠ 0) :
   have hgen := TauCeti.IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top
     (R := A) (K := FractionRing A) (L := FractionRing (RingY t s))
     (AdjoinRoot.adjoinRoot_eq_top (f := quadratic t s))
-  exact (TauCeti.finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero hgen hp hd).2
+  exact TauCeti.algebra_isSeparable_of_aeval_derivative_ne_zero hgen hp hd
 
 variable [IsIntegrallyClosed A] [IsDedekindDomain (RingY t s)]
 

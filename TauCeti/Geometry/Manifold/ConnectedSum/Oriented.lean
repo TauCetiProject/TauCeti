@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ConnectedSum.Independence
-public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere
+public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Basic
 public import TauCeti.Geometry.Manifold.ConnectedSum.Topology
-import Mathlib.Analysis.Normed.Module.Connected
-import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Reduction
 import TauCeti.Geometry.Manifold.Orientation.CoordinateBall
 
 /-!
@@ -249,7 +248,7 @@ end OrientedConnectedSum
 
 namespace IsComplementaryBall
 
-variable [T2Space M] [PreconnectedSpace M]
+variable [T2Space M]
   [T2Space N] [PreconnectedSpace N]
   (oM : Manifold.Orientation 𝓘(ℝ, E) M ι) (oN : Manifold.Orientation 𝓘(ℝ, E) N ι)
 
@@ -259,25 +258,12 @@ connected sum `M # N` is diffeomorphic to `M`, for all orientations of `M` and `
 theorem nonempty_diffeomorph_orientedConnectedSum {s s' : E → N} (h : IsComplementaryBall s s')
     (hs : IsOpenEmbedding s) (ds : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ s)
     (ds' : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ s') :
-    Nonempty (OrientedConnectedSum oM oN ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) := by
-  obtain ⟨oE, hl, -⟩ := OrientedConnectedSum.exists_isOrientationPreservingAt_ballLeft oM oN
-  have he := OrientedConnectedSum.isOpenEmbedding_ballLeft oM oN
-  have de := OrientedConnectedSum.isLocalDiffeomorph_ballLeft oM oN
-  obtain hp | hr :=
-    (ds 0).isOrientationPreservingAt_or_isOrientationReversingAt (by simp) oE oN
-  · -- The ball `s` preserves orientations: rotate the sphere's two balls by a reflection.
-    obtain ⟨R, hR⟩ := exists_det_neg (F := E)
-    have hsR := hs.comp_linearIsometryEquiv R
-    let := ConnectedSum.chartedSpace (H := E) he hsR
-    obtain ⟨φ⟩ := OrientedConnectedSum.nonempty_diffeomorph_connectedSum oM oN he hsR de
-      (ds.comp_linearIsometryEquiv R) oE (hl 0)
-      (Manifold.Orientation.isOrientationReversingAt_comp_of_det_neg (by simpa using hp) hR)
-    exact ⟨φ.trans ((h.comp_linearIsometryEquiv R).connectedSumDiffeomorph he hsR de
-      (ds.comp_linearIsometryEquiv R) (ds'.comp_linearIsometryEquiv R))⟩
-  · let := ConnectedSum.chartedSpace (H := E) he hs
-    obtain ⟨φ⟩ := OrientedConnectedSum.nonempty_diffeomorph_connectedSum oM oN he hs de ds oE
-      (hl 0) hr
-    exact ⟨φ.trans (h.connectedSumDiffeomorph he hs de ds ds')⟩
+    Nonempty (OrientedConnectedSum oM oN ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) :=
+  h.nonempty_diffeomorph_connectedSum oN
+    (OrientedConnectedSum.isOpenEmbedding_ballLeft oM oN) hs
+    (OrientedConnectedSum.isOpenEmbedding_ballRight oM oN)
+    (OrientedConnectedSum.isLocalDiffeomorph_ballLeft oM oN) ds ds'
+    (OrientedConnectedSum.isLocalDiffeomorph_ballRight oM oN)
 
 end IsComplementaryBall
 
@@ -285,13 +271,13 @@ namespace OrientedConnectedSum
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n : ℕ} [NeZero n]
   [Fact (finrank ℝ F = n + 1)]
-  {X : Type*} [TopologicalSpace X] [T2Space X] [PreconnectedSpace X]
+  {X : Type*} [TopologicalSpace X] [T2Space X]
   [Nonempty X] [ChartedSpace (EuclideanSpace ℝ (Fin n)) X] [IsManifold (𝓡 n) ∞ X]
 
-/-- **`X # Sⁿ ≃ X`**: the oriented connected sum of a connected, Hausdorff smooth
+/-- **`X # Sⁿ ≃ X`**: the oriented connected sum of a nonempty, Hausdorff smooth
 `n`-manifold `X`, for `n ≥ 1`, with the unit sphere `Sⁿ`, is diffeomorphic to `X`, for all
 orientations of `X` and of the sphere. The sphere is nonempty because `F` has dimension `n + 1`,
-so this needs no nonemptiness hypothesis. -/
+so no separate nonemptiness hypothesis is needed for the sphere. -/
 theorem nonempty_diffeomorph_sphere (oX : Manifold.Orientation (𝓡 n) X ι)
     (oS : Manifold.Orientation (𝓡 n) (sphere (0 : F) 1) ι) :
     -- The sphere is nonempty since `F` has positive dimension.
@@ -299,17 +285,12 @@ theorem nonempty_diffeomorph_sphere (oX : Manifold.Orientation (𝓡 n) X ι)
       Module.nontrivial_of_finrank_eq_succ (Fact.out (p := finrank ℝ F = n + 1))
     haveI := NormedSpace.sphere_nonempty_rclike ℝ (E := F) zero_le_one
     Nonempty (OrientedConnectedSum oX oS ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ X) := by
-  have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ n
-  have : PreconnectedSpace (sphere (0 : F) 1) := Subtype.preconnectedSpace <|
-    isPreconnected_sphere (by
-      rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ F = n + 1)]
-      exact_mod_cast Nat.lt_add_of_pos_left (Nat.pos_of_ne_zero (NeZero.ne n))) 0 1
-  have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ (Fact.out (p := finrank ℝ F = n + 1))
+  have : Nontrivial F :=
+    Module.nontrivial_of_finrank_eq_succ (Fact.out (p := finrank ℝ F = n + 1))
   have := NormedSpace.sphere_nonempty_rclike ℝ (E := F) zero_le_one
-  have v : sphere (0 : F) 1 := Classical.arbitrary _
-  exact (isComplementaryBall_sphereBall v).nonempty_diffeomorph_orientedConnectedSum oX oS
-    (isOpenEmbedding_sphereBall v) (isLocalDiffeomorph_sphereBall v ∞)
-    (isLocalDiffeomorph_neg_sphereBall_neg v ∞)
+  exact ConnectedSum.nonempty_diffeomorph_sphere (NeZero.pos n)
+    (isOpenEmbedding_ballLeft oX oS) (isOpenEmbedding_ballRight oX oS)
+    (isLocalDiffeomorph_ballLeft oX oS) (isLocalDiffeomorph_ballRight oX oS)
 
 end OrientedConnectedSum
 

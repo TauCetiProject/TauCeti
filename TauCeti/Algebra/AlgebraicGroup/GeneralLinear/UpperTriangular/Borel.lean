@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
@@ -56,8 +56,10 @@ ring.
   upper-triangular subgroup.
 * `TauCeti.GeneralLinear.UpperTriangular.exists_conjugate_eq_of_isBorelOverAlgClosed`: any two
   Borel subgroups of `GLₙ` over an algebraically closed field are conjugate.
-* `TauCeti.GeneralLinear.UpperTriangular.map_baseChangeHopfIdeal_definingHopfIdeal`: scalar
-  extension preserves the upper-triangular defining ideal under the coordinate isomorphism.
+* `TauCeti.GeneralLinear.UpperTriangular.image_definingRelationSet_baseChange` and
+  `TauCeti.GeneralLinear.UpperTriangular.map_baseChangeHopfIdeal_definingHopfIdeal`: scalar
+  extension preserves the coordinates strictly below the diagonal, and hence the upper-triangular
+  defining ideal, under the coordinate isomorphism.
 
 ## References
 
@@ -224,18 +226,14 @@ theorem exists_conjugate_eq_of_isBorelOverAlgClosed
     (isBorelCandidate_definingHopfIdeal k n)
     exists_conjugate_definingHopfIdeal_le_of_isBorelOverAlgClosed hI hJ
 
-/-- The general-linear base-change isomorphism carries the scalar extension of the
-upper-triangular defining ideal to the upper-triangular defining ideal over the new base ring. -/
-@[simp]
-theorem map_baseChangeHopfIdeal_definingHopfIdeal
+/-- The general-linear base-change isomorphism carries the scalar-extended coordinates strictly
+below the diagonal onto the coordinates strictly below the diagonal over the new base ring. -/
+theorem image_definingRelationSet_baseChange
     (k : Type u) (K : Type max u v) [CommRing k] [CommRing K] [Algebra k K] :
-    (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal k n)).map
-        (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n).hom.hom =
-      definingHopfIdeal K n := by
-  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
-    (definingHopfIdeal k n) (definingHopfIdeal K n)
-    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n)
-    (definingHopfIdeal_toIdeal k n) (definingHopfIdeal_toIdeal K n) ?_
+    (fun x : GeneralLinear.coordinateHopfAlgebra k n ↦
+        (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n).hom.hom (1 ⊗ₜ[k] x)) ''
+        definingRelationSet k n =
+      definingRelationSet K n := by
   have hentry (i j : Fin n) :
       (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n).hom.hom
           (1 ⊗ₜ[k] GeneralLinear.coordinateHopfAlgebraAlgEquiv k n
@@ -252,6 +250,20 @@ theorem map_baseChangeHopfIdeal_definingHopfIdeal
   · intro hx
     obtain ⟨i, j, hji, rfl⟩ := (mem_definingRelationSet_iff K n x).mp hx
     exact ⟨_, (mem_definingRelationSet_iff k n _).mpr ⟨i, j, hji, rfl⟩, hentry i j⟩
+
+/-- The general-linear base-change isomorphism carries the scalar extension of the
+upper-triangular defining ideal to the upper-triangular defining ideal over the new base ring. -/
+@[simp]
+theorem map_baseChangeHopfIdeal_definingHopfIdeal
+    (k : Type u) (K : Type max u v) [CommRing k] [CommRing K] [Algebra k K] :
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal k n)).map
+        (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n).hom.hom =
+      definingHopfIdeal K n :=
+  CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
+    (definingHopfIdeal k n) (definingHopfIdeal K n)
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K n)
+    (definingHopfIdeal_toIdeal k n) (definingHopfIdeal_toIdeal K n)
+    (image_definingRelationSet_baseChange k K)
 
 /-- The upper-triangular subgroup of `GLₙ` is a Borel subgroup over every commutative
 ring: it is smooth over the base and has Borel geometric fibers. -/

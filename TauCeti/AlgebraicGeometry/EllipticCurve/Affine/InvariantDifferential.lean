@@ -191,6 +191,12 @@ theorem invariantDifferentialBasis_apply [E.IsElliptic] (i : Unit) :
       TauCeti.kaehlerBasisOfSeparating_apply, Units.smul_def]
     exact (invariantDifferential_def E).symm
 
+/-- The invariant differential has coordinate one in its own frame. -/
+@[simp]
+theorem invariantDifferentialBasis_repr [E.IsElliptic] :
+    (invariantDifferentialBasis E).repr (invariantDifferential E) = Finsupp.single () 1 := by
+  simpa only [invariantDifferentialBasis_apply] using (invariantDifferentialBasis E).repr_self ()
+
 /-- **Every differential of `K(E)` is `c • ω` for a unique `c ∈ K(E)`.** This is the form the
 differential calculus of isogenies consumes: the pullback coefficient of an isogeny `φ` is the
 scalar attached to `φ^*ω` by this statement. -/

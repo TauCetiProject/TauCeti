@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 
@@ -26,9 +28,15 @@ differentiable, so the predicate is meaningful for differentiable maps.
 
 * `TauCeti.IsHorizontalMap`: maps whose tangent images lie in a distribution.
 * `TauCeti.IsHorizontalMap.comp`: precomposing a horizontal map keeps it horizontal.
+* `TauCeti.IsHorizontalMap.comp_left`: postcomposing with a map whose differential preserves the
+  distributions keeps it horizontal.
+* `TauCeti.isHorizontalMap_subtypeVal_comp_iff`: a map into an open subset is horizontal for the
+  restricted distribution exactly when, followed by the inclusion, it is horizontal.
 * `TauCeti.IsHorizontalMap.eventually_sub_mem`: coordinates whose differential takes the
   distribution into a closed subspace are locally constant modulo that subspace along
   horizontal differentiable maps.
+* `TauCeti.IsHorizontalMap.apply_eq_of_mfderiv_apply_eq_zero`: maps whose differential vanishes on
+  the distribution are constant along horizontal differentiable maps from a preconnected manifold.
 * `TauCeti.isHorizontalMap_comp_diffeomorph_iff`, `TauCeti.isHorizontalMap_diffeomorph_comp_iff`:
   independence of the parametrization and transport by diffeomorphisms preserving the
   distributions.
@@ -105,11 +113,32 @@ theorem IsHorizontalMap.comp {g : P → N} (hf : IsHorizontalMap J D f)
   rw [mfderiv_comp x (hfg x) (hg x)]
   exact (LinearMap.range_comp_le_range _ _).trans (hf (g x))
 
+/-- Postcomposing a horizontal map with a map `g` whose differential carries `D` into `D'` keeps it
+horizontal, wherever `f` and `g` are differentiable. -/
+theorem IsHorizontalMap.comp_left {D' : Π z : P, Submodule 𝕜 (TangentSpace K z)} {g : M → P}
+    (hf : IsHorizontalMap J D f) (hg : ∀ y, MDifferentiableAt I K g (f y))
+    (hf' : ∀ y, MDifferentiableAt J I f y)
+    (hgD : ∀ y, ∀ v ∈ D (f y), mfderiv I K g (f y) v ∈ D' (g (f y))) :
+    IsHorizontalMap J D' (g ∘ f) := fun y ↦ by
+  rw [mfderiv_comp y (hg y) (hf' y)]
+  rintro _ ⟨v, rfl⟩
+  exact hgD y _ (hf.mfderiv_mem y v)
+
+/-- **Restriction to an open subset.** A map into an open subset `U` of `M`, followed by the
+inclusion, is horizontal for `D` exactly when it is horizontal for the restriction of `D` to `U`.
+The tangent spaces of `U` are those of `M`, and the inclusion has the identity as differential. -/
+theorem isHorizontalMap_subtypeVal_comp_iff {U : TopologicalSpace.Opens M} {g : P → U} :
+    IsHorizontalMap K D (Subtype.val ∘ g) ↔ IsHorizontalMap K (I := I) (fun y : U ↦ D y) g := by
+  refine isHorizontalMap_iff.trans (Iff.trans ?_ isHorizontalMap_iff.symm)
+  exact forall₂_congr fun y v ↦
+    Iff.of_eq (congrArg (· ∈ D (g y)) (Manifold.mfderiv_subtype_val_comp_apply v))
+
 /-- **Independence of the parametrization.** Precomposing with a diffeomorphism of the source
 does not change whether a map is horizontal. -/
 theorem isHorizontalMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     IsHorizontalMap K D (f ∘ φ) ↔ IsHorizontalMap J D f := by
-  simp only [IsHorizontalMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsHorizontalMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x
@@ -172,7 +201,8 @@ theorem IsHorizontalMap.eventually_sub_mem {V : Type*} [NormedAddCommGroup V]
     simpa only [g, mvfderiv_comp_apply y
       ((hp (f y) hy.2).mdifferentiableAt (hU.mem_nhds hy.2))
       ((hfd y hy.1).mdifferentiableAt (hs.mem_nhds hy.1)),
-      ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_mfderiv_apply] using hmem
+      ContinuousLinearMap.coe_coe, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using hmem
   have hconst := MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
     (fun y hy ↦ (q.differentiableAt.comp_mdifferentiableAt (hgd y hy)).mdifferentiableWithinAt)
     hpre hzero ⟨hxs, hx⟩
@@ -181,6 +211,20 @@ theorem IsHorizontalMap.eventually_sub_mem {V : Type*} [NormedAddCommGroup V]
   apply (Submodule.Quotient.mk_eq_zero W).1
   rw [← Submodule.mkQ_apply, ← Submodule.mkQL_apply, map_sub, sub_eq_zero]
   exact hy
+
+/-- **Maps killing a distribution are constant along horizontal maps.** If the differential of a
+differentiable map `g : M → M'` vanishes on the distribution `D`, then `g ∘ f` is constant for
+every differentiable map `f`, horizontal for `D`, from a preconnected manifold. -/
+theorem IsHorizontalMap.apply_eq_of_mfderiv_apply_eq_zero [PreconnectedSpace N]
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H'' : Type*} [TopologicalSpace H''] {I' : ModelWithCorners ℝ E' H''}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H'' M'] [IsManifold I' 1 M'] {g : M → M'}
+    (hf : IsHorizontalMap J D f) (hfd : MDifferentiable J I f) (hg : MDifferentiable I I' g)
+    (hgD : ∀ z, ∀ v ∈ D z, mfderiv I I' g z v = 0) (y y' : N) : g (f y) = g (f y') := by
+  refine (hg.comp hfd).apply_eq_of_mfderiv_eq_zero (fun z ↦ ?_) y y'
+  ext w
+  rw [mfderiv_comp z (hg (f z)) (hfd z), ContinuousLinearMap.comp_apply, zero_apply]
+  exact hgD _ _ (hf.mfderiv_mem z w)
 
 end Real
 

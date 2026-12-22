@@ -25,12 +25,15 @@ trace `W1p.intervalTraceL`.
 The construction uses the weak fundamental theorem of calculus in
 `TauCeti.Analysis.Sobolev.WeakDeriv.Interval`, not smooth density, so it also applies at
 `p = ∞`. Bounds on the weak gradient give mean-value bounds on the representative, and
-integration by parts is stated for two Sobolev representatives.
+integration by parts is stated for two Sobolev representatives. By Hölder's inequality the
+representative is Hölder continuous of exponent `1 - 1/p`,
+`|u(t) - u(s)| ≤ |t - s|^{1 - 1/p} ‖u'‖_{Lᵖ(a,b)}` (`W1p.abs_intervalRepresentativeL_sub_le`),
+which is the Lipschitz bound at `p = ∞`.
 
 ## References
 
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
-  Theorems 8.2 and 8.3.
+  Theorems 8.2 and 8.3, and the proof of Theorem 8.8 (the Hölder estimate).
 * G. Leoni, *A First Course in Sobolev Spaces*, Theorem 7.13.
 -/
 
@@ -52,8 +55,7 @@ private theorem exists_intervalRepresentative (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     ∃ w : C(Icc a b, ℝ), value u =ᵐ[volume.restrict (Ioo a b)]
       fun t ↦ w (projIcc a b hab.le t) := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value u) (gradient u) 1 := by
-    simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := hasWeakLineDerivOn_one u
   obtain ⟨w, hw, hae⟩ := hw.exists_continuousOn_ae_eq ((Lp.memLp _).integrable (by exact Fact.out))
   let wMap : C(Icc a b, ℝ) := ⟨fun t ↦ w t, hw.domRestrict⟩
   have hwMap (t : Icc a b) : wMap t = w t := rfl
@@ -85,7 +87,7 @@ private def intervalRepresentativeₗ (hab : a < b) :
       (((intervalRepresentative hab u).continuous.comp continuous_projIcc).add
         ((intervalRepresentative hab v).continuous.comp continuous_projIcc)).continuousOn
     ext t
-    simpa only [Pi.add_apply, projIcc_of_mem hab.le t.property, ContinuousMap.add_apply] using
+    simpa only [Pi.add_apply, projIcc_of_mem hab.le t.property, add_apply] using
       heq t.property
   map_smul' c u := by
     have hae := (intervalRepresentative_ae hab (c • u)).symm.trans
@@ -96,7 +98,7 @@ private def intervalRepresentativeₗ (hab : a < b) :
       (continuous_const.smul ((intervalRepresentative hab u).continuous.comp
         continuous_projIcc)).continuousOn
     ext t
-    simpa only [Pi.smul_apply, projIcc_of_mem hab.le t.property, ContinuousMap.smul_apply,
+    simpa only [Pi.smul_apply, projIcc_of_mem hab.le t.property, smul_apply,
       RingHom.id_apply] using heq t.property
 
 private theorem norm_intervalRepresentativeₗ_le (hab : a < b)
@@ -115,8 +117,7 @@ private theorem norm_intervalRepresentativeₗ_le (hab : a < b)
     exact h.trans (mul_le_mul_of_nonneg_left (norm_gradient_le u) ENNReal.toReal_nonneg)
   apply (ContinuousMap.norm_le _ (by positivity)).2
   intro t
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value u) (gradient u) 1 := by
-    simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := hasWeakLineDerivOn_one u
   have h := hw.norm_le_setAverage_add_integral hab
     ((Lp.memLp _).integrable (by exact Fact.out))
     ((intervalRepresentativeₗ hab u).continuous.comp continuous_projIcc).continuousOn
@@ -174,18 +175,30 @@ theorem intervalRepresentativeL_injective (hab : a < b) :
   exact (value_ae_eq_intervalRepresentativeL hab u).trans
     (h ▸ (value_ae_eq_intervalRepresentativeL hab v).symm)
 
+/-- An almost everywhere nonnegative class has a nonnegative continuous representative, endpoints
+included. -/
+theorem intervalRepresentativeL_nonneg (hab : a < b) {u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p}
+    (hu : ∀ᵐ t ∂volume.restrict (Ioo a b), 0 ≤ value u t) (t : Icc a b) :
+    0 ≤ intervalRepresentativeL hab u t := by
+  -- The representative equals its positive part, which is also a continuous representative.
+  have h : intervalRepresentativeL hab u =
+      ⟨fun s ↦ max (intervalRepresentativeL hab u s) 0, by fun_prop⟩ := by
+    refine (intervalRepresentativeL_eq_iff hab u _).2 ?_
+    filter_upwards [hu, value_ae_eq_intervalRepresentativeL hab u] with s h₁ h₂
+    rw [ContinuousMap.coe_mk, ← h₂, max_eq_left h₁]
+  rw [h, ContinuousMap.coe_mk]
+  exact le_max_right _ _
+
 /-- The representative of a constant class is the same constant on the closed interval. -/
 -- Rewrite before simplification of the open-set coercion inside the Sobolev carrier.
 @[simp↓]
 theorem intervalRepresentativeL_const (hab : a < b) (c : ℝ) :
     intervalRepresentativeL (p := p) hab (const c) = ContinuousMap.const (Icc a b) c := by
   apply (intervalRepresentativeL_eq_iff hab _ _).2
-  rw [value_const]
-  have h := Lp.coeFn_const p
-    (volume.restrict ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) c
+  have h := value_const_ae (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p) c
   simp only [Opens.coe_mk] at h ⊢
   filter_upwards [h] with t ht
-  simpa only [ContinuousMap.const_apply, Function.const_apply] using ht
+  simpa only [ContinuousMap.const_apply] using ht
 
 /-- An explicit bound for the supremum norm of the interval representative. At `p = ∞`,
 `1 / p.toReal` is interpreted as zero. -/
@@ -216,8 +229,7 @@ theorem absolutelyContinuousOnInterval_intervalRepresentativeL (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     AbsolutelyContinuousOnInterval
       (fun t ↦ intervalRepresentativeL hab u (projIcc a b hab.le t)) a b := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value u) (gradient u) 1 := by
-    simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := hasWeakLineDerivOn_one u
   exact hw.absolutelyContinuousOnInterval ((Lp.memLp _).integrable (by exact Fact.out))
     (continuous_intervalRepresentativeL_projIcc hab u).continuousOn
     (value_ae_eq_intervalRepresentativeL hab u) hab.le
@@ -228,8 +240,7 @@ theorem integral_gradient_eq_intervalRepresentativeL_sub (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) (s t : Icc a b) :
     ∫ r in s.val..t.val, gradient u r =
       intervalRepresentativeL hab u t - intervalRepresentativeL hab u s := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value u) (gradient u) 1 := by
-    simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := hasWeakLineDerivOn_one u
   simpa only [Function.comp_apply, projIcc_of_mem hab.le s.property,
     projIcc_of_mem hab.le t.property] using
     hw.integral_eq_sub ((Lp.memLp _).integrable (by exact Fact.out))
@@ -277,14 +288,39 @@ theorem intervalRepresentativeL_sub_le_mul_of_gradient_le (hab : a < b)
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     integral_gradient_eq_intervalRepresentativeL_sub hab u s t] at h
 
+/-- **Hölder continuity of exponent `1 - 1/p`.** The continuous representative of
+`u ∈ W^{1,p}(a, b)` satisfies `|u(t) - u(s)| ≤ |t - s|^{1 - 1/p} ‖u'‖_{Lᵖ(a,b)}` for
+`s, t ∈ [a, b]`. At `p = ∞`, `1 / p.toReal` is zero and this is the Lipschitz bound. -/
+theorem abs_intervalRepresentativeL_sub_le (hab : a < b) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p)
+    (s t : Icc a b) :
+    |intervalRepresentativeL hab u t - intervalRepresentativeL hab u s| ≤
+      |(t : ℝ) - s| ^ (1 - 1 / p.toReal) * ‖gradient u‖ := by
+  wlog hst : (s : ℝ) ≤ t generalizing s t
+  · rw [abs_sub_comm, abs_sub_comm (t : ℝ)]
+    exact this t s (le_of_not_ge hst)
+  rw [abs_of_nonneg (sub_nonneg.2 hst)]
+  have hsub : volume.restrict (Ioo (s : ℝ) t) ≤ volume.restrict (Ioo a b) :=
+    Measure.restrict_mono (Ioo_subset_Ioo s.property.1 t.property.2) le_rfl
+  have hg : MemLp (gradient u) p (volume.restrict (Ioo (s : ℝ) t)) :=
+    (Lp.memLp (gradient u)).mono_measure hsub
+  rw [← setIntegral_Ioo_gradient_eq_intervalRepresentativeL_sub hab u hst, ← Real.norm_eq_abs]
+  refine (norm_integral_le_integral_norm _).trans
+    ((hg.integral_norm_le_mul_eLpNorm Fact.out).trans ?_)
+  have hm : (volume.restrict (Ioo (s : ℝ) t) univ ^ (1 - 1 / p.toReal)).toReal =
+      ((t : ℝ) - s) ^ (1 - 1 / p.toReal) := by
+    simp [← ENNReal.toReal_rpow, hst]
+  rw [hm, Lp.norm_def]
+  gcongr
+  · exact Lp.eLpNorm_ne_top _
+  · exact Ioo_subset_Ioo s.property.1 t.property.2
+
 /-- In the open interval the classical derivative of the representative agrees almost
 everywhere with the recorded weak gradient. -/
 theorem ae_hasDerivAt_intervalRepresentativeL (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     ∀ᵐ t, t ∈ Set.uIoc a b → HasDerivAt
       (fun t ↦ intervalRepresentativeL hab u (projIcc a b hab.le t)) (gradient u t) t := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (value u) (gradient u) 1 := by
-    simpa using (hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := hasWeakLineDerivOn_one u
   exact hw.ae_hasDerivAt (continuous_intervalRepresentativeL_projIcc hab u).continuousOn
     (value_ae_eq_intervalRepresentativeL hab u) hab.le
 

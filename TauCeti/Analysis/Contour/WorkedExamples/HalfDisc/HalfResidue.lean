@@ -56,20 +56,6 @@ namespace TauCeti.Contour
 
 variable {R : ℝ}
 
-/-- The `S = ∅` hypotheses of `hasCauchyPV_halfDiscBoundary_of_simple_poles`, repackaged from the
-single-singularity form: `insert 0 ∅` is the singleton `{0}`. -/
-private theorem simplePole_hypotheses {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f (univ \ {0})) (hmero : MeromorphicAt f 0)
-    (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
-    DifferentiableOn ℂ f (univ \ ((insert (0 : ℂ) (∅ : Finset ℂ) : Finset ℂ) : Set ℂ)) ∧
-      (∀ s ∈ insert (0 : ℂ) (∅ : Finset ℂ), MeromorphicAt f s) ∧
-      (∀ s ∈ insert (0 : ℂ) (∅ : Finset ℂ),
-        ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) := by
-  refine ⟨by simpa using hf, ?_, ?_⟩ <;>
-    · intro s hs
-      have hs0 : s = 0 := by simpa using hs
-      rwa [hs0]
-
 /-- **The half-residue theorem on the half-disc boundary.** If `f` is holomorphic off the origin
 and has at worst a simple pole there (the hypotheses also permit a removable singularity, or
 `f` holomorphic at `0`, in which case the residue is `0`), then along the half-disc boundary —
@@ -77,15 +63,14 @@ which passes *through* the origin — the Cauchy principal value of `∫ f` is `
 half of what the classical residue theorem would give for a pole enclosed by the contour, because
 the generalized winding number at a smooth crossing is `½`.
 
-This is `hasCauchyPV_halfDiscBoundary_of_simple_poles` with no enclosed poles. -/
+This is `hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero` with no enclosed poles. -/
 theorem hasCauchyPV_halfDiscBoundary_of_simple_pole {f : ℂ → ℂ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (univ \ {0})) (hmero : MeromorphicAt f 0)
     (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (halfDiscBoundary R) (-R) (R + Real.pi) f
       ((Real.pi : ℂ) * Complex.I * residue f 0) := by
-  obtain ⟨hf', hmero', hsimple'⟩ := simplePole_hypotheses hf hmero h_simple
-  simpa using
-    hasCauchyPV_halfDiscBoundary_of_simple_poles (S := ∅) hR (by simp) hf' hmero' hsimple'
+  simpa using hasCauchyPV_halfDiscBoundary_of_simple_pole_at_zero (S := ∅) hR (by simp)
+    (by simpa using hf) hmero h_simple
 
 /-- **The motivating example**: the principal value of `∫ dz / z` along the half-disc
 boundary is `π i`. The pole sits *on* the contour, so the classical residue theorem does not
@@ -116,30 +101,29 @@ vanishes as `R → ∞` for an integrand `e^{iaz} · g z` (`a > 0`) whose sup bo
 tends to `0` — oscillation alone is not enough, the amplitude must decay. The concrete case
 `f z = e^{iz}/z`, where that bound is `1/R`, is the Hungerbühler–Wasem motivating example.
 
-This is `hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles` with no enclosed poles. -/
+This is `hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero` with no enclosed poles. -/
 theorem hasCauchyPV_halfDiscBoundary_diameter {f : ℂ → ℂ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (univ \ {0})) (hmero : MeromorphicAt f 0)
     (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (halfDiscBoundary R) (-R) R f
       ((Real.pi : ℂ) * Complex.I * residue f 0 -
         ∫ θ in (0 : ℝ)..Real.pi, f (circleMap 0 R θ) * deriv (circleMap 0 R) θ) := by
-  obtain ⟨hf', hmero', hsimple'⟩ := simplePole_hypotheses hf hmero h_simple
-  simpa using hasCauchyPV_halfDiscBoundary_diameter_of_simple_poles (S := ∅) hR (by simp)
-    hf' hmero' hsimple'
+  simpa using hasCauchyPV_halfDiscBoundary_diameter_of_simple_pole_at_zero (S := ∅) hR (by simp)
+    (by simpa using hf) hmero h_simple
 
 /-- **The identity along the real segment.** The diameter of the half-disc traces the straight
 line `t ↦ t`, so the principal value can be stated along that curve directly — the form the
 real-axis improper integral consumes, with no reference to the auxiliary contour.
 
-This is `hasCauchyPV_realSegment_of_simple_poles` with no enclosed poles. -/
+This is `hasCauchyPV_realSegment_of_simple_pole_at_zero` with no enclosed poles. -/
 theorem hasCauchyPV_realSegment_diameter {f : ℂ → ℂ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (univ \ {0})) (hmero : MeromorphicAt f 0)
     (h_simple : ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f 0) :
     HasCauchyPV (fun t : ℝ => (t : ℂ)) (-R) R f
       ((Real.pi : ℂ) * Complex.I * residue f 0 -
         ∫ θ in (0 : ℝ)..Real.pi, f (circleMap 0 R θ) * deriv (circleMap 0 R) θ) := by
-  obtain ⟨hf', hmero', hsimple'⟩ := simplePole_hypotheses hf hmero h_simple
-  simpa using hasCauchyPV_realSegment_of_simple_poles (S := ∅) hR (by simp) hf' hmero' hsimple'
+  simpa using hasCauchyPV_realSegment_of_simple_pole_at_zero (S := ∅) hR (by simp)
+    (by simpa using hf) hmero h_simple
 
 end TauCeti.Contour
 

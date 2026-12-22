@@ -43,7 +43,7 @@ theorem isEmbedding_graph (P : M →L[R] M) (hP : IsIdempotentElem P) (g : M →
   have hleft : Function.LeftInverse (rangeFactorization P) (fun v : range P ↦ (v : M) + g v) := by
     intro v
     apply Subtype.ext
-    rw [rangeFactorization_coe, map_add, hPg v v.property, add_zero]
+    rw [subtypeVal_rangeFactorization, map_add, hPg v v.property, add_zero]
     exact (LinearMap.IsIdempotentElem.mem_range_iff
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hP)).mp (LinearMap.mem_range.mpr v.property)
   exact hleft.isEmbedding P.continuous.rangeFactorization

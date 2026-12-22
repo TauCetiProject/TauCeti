@@ -5,12 +5,12 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Polynomial projective spectra
@@ -22,11 +22,16 @@ closed immersion into the ambient scheme used by `Scheme.IsProjectiveOver`.
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
 schemes over an affine base.
+
+A graded substitution of polynomial rings induces a map of projective spectra lying over the
+coefficient homomorphism given by its degree-zero part.
+
+The general chart extensionality argument is in `ProjectiveSpectrum.ChartEquality`.
 -/
 
 public section
 
-open CategoryTheory HomogeneousLocalization
+open CategoryTheory HomogeneousLocalization TopologicalSpace
 open MvPolynomial TauCeti.MvPolynomial
 
 namespace AlgebraicGeometry.Proj
@@ -37,6 +42,12 @@ universe u
 
 variable (R σ : Type u) [CommRing R]
 
+/-- The standard coordinate opens cover polynomial projective space. -/
+theorem iSup_basicOpen_X_eq_top :
+    ⨆ i : σ, basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X i) = ⊤ :=
+  iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R) MvPolynomial.X
+    (MvPolynomial.irrelevant_eq_span_X σ R).le
+
 section Singleton
 
 variable [Unique σ]
@@ -44,16 +55,14 @@ variable [Unique σ]
 /-- The standard open for the only variable is the entire polynomial projective spectrum. -/
 theorem basicOpen_X_eq_top :
     basicOpen (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default) = ⊤ := by
-  have h := iSup_basicOpen_eq_top (MvPolynomial.homogeneousSubmodule σ R)
-    (MvPolynomial.X : σ → MvPolynomial σ R) (MvPolynomial.irrelevant_eq_span_X σ R).le
+  have h := iSup_basicOpen_X_eq_top R σ
   rwa [iSup_unique] at h
 
 /-- Polynomial projective space on one homogeneous coordinate is its affine base. -/
 instance isIso_toSpecCoeff_unique :
     IsIso (toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R)) := by
   have : IsIso (awayι (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default)
-      ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-        (MvPolynomial.isHomogeneous_X R default)) one_pos) :=
+      (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos) :=
     isIso_of_isOpenImmersion_of_opensRange_eq_top _
       ((opensRange_awayι _ _ _ one_pos).trans (basicOpen_X_eq_top R σ))
   have : IsIso (CommRingCat.ofHom (algebraMap R
@@ -61,14 +70,12 @@ instance isIso_toSpecCoeff_unique :
     (ConcreteCategory.isIso_iff_bijective _).mpr
       (TauCeti.MvPolynomial.bijective_algebraMap_awayX R σ)
   have : IsIso (awayι (MvPolynomial.homogeneousSubmodule σ R) (MvPolynomial.X default)
-      ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-        (MvPolynomial.isHomogeneous_X R default)) one_pos ≫
+      (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos ≫
       toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R)) := by
     rw [awayι_toSpecCoeff]
     infer_instance
   exact IsIso.of_isIso_comp_left (awayι (MvPolynomial.homogeneousSubmodule σ R)
-    (MvPolynomial.X default) ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr
-      (MvPolynomial.isHomogeneous_X R default)) one_pos) _
+    (MvPolynomial.X default) (MvPolynomial.X_mem_homogeneousSubmodule default) one_pos) _
 
 end Singleton
 
@@ -91,6 +98,14 @@ noncomputable def polynomialProjectiveEmbedding :
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _
       (MvPolynomial.symmetricPresentation_surjective R σ))
 
+/-- The polynomial projective embedding is the map on `Proj` induced by the graded presentation. -/
+theorem polynomialProjectiveEmbedding_def :
+    polynomialProjectiveEmbedding R σ =
+      map (MvPolynomial.symmetricPresentation R σ)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (MvPolynomial.symmetricPresentation_surjective R σ)) :=
+  (rfl)
+
 /-- The graded presentation induces a closed immersion, for any coordinate type. -/
 instance isClosedImmersion_polynomialProjectiveEmbedding :
     IsClosedImmersion (polynomialProjectiveEmbedding R σ) :=
@@ -106,6 +121,32 @@ theorem polynomialProjectiveEmbedding_projToSpec :
   intro r
   apply Subtype.ext
   simp
+
+section Map
+
+variable {R σ} {S τ : Type u} [CommRing S]
+
+/-- A graded substitution of polynomial rings lies over the coefficient homomorphism given by
+its degree-zero part. -/
+@[reassoc]
+theorem map_toSpecCoeff_polynomial
+    (F : MvPolynomial.homogeneousSubmodule τ S →+*ᵍ MvPolynomial.homogeneousSubmodule σ R)
+    (hF : HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule σ R) ≤
+      (HomogeneousIdeal.irrelevant (MvPolynomial.homogeneousSubmodule τ S)).map F) :
+    map F hF ≫ toSpecCoeff (MvPolynomial.homogeneousSubmodule τ S) =
+      toSpecCoeff (MvPolynomial.homogeneousSubmodule σ R) ≫ Spec.map (CommRingCat.ofHom
+        (MvPolynomial.constantCoeff.comp (F.toRingHom.comp MvPolynomial.C))) := by
+  rw [toSpecCoeff_def, map_toSpecZero_assoc, toSpecCoeff_def, Category.assoc,
+    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  congr 3
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  have hmem : F (MvPolynomial.C x) ∈ MvPolynomial.homogeneousSubmodule σ R 0 :=
+    F.map_mem ((MvPolynomial.mem_homogeneousSubmodule _ _).mpr (MvPolynomial.isHomogeneous_C _ x))
+  simpa only [GradedRingHom.gradedZeroRingHom_apply_coe, SetLike.GradeZero.coe_algebraMap,
+    MvPolynomial.algebraMap_eq, RingHom.comp_apply, GradedRingHom.coe_toRingHom] using
+    ((MvPolynomial.mem_homogeneousSubmodule _ _).mp hmem).eq_C_constantCoeff
+
+end Map
 
 /-- A coordinate open pulls back to the polynomial standard open with the same index. -/
 @[simp]
@@ -139,6 +180,11 @@ noncomputable abbrev polynomialAffineOpenCover :
     (fun _ ↦ one_pos) (irrelevant_eq_span_X σ R).le
 
 variable {σ}
+
+/-- Each standard coordinate open of polynomial projective space is affine. -/
+theorem isAffineOpen_basicOpen_X {ι : Type*} (i : ι) :
+    IsAffineOpen (basicOpen (homogeneousSubmodule ι R) (X i)) :=
+  isAffineOpen_basicOpen _ _ (X_mem_homogeneousSubmodule i) one_pos
 
 /-- Two coordinate charts representing the same projective morphism have normalized
 coordinates differing by one unit on the source scheme. -/
@@ -175,7 +221,6 @@ theorem preimage_basicOpen_X {Z : Scheme.{u}} (i k : σ)
     (R := CommRingCat.of (Away (homogeneousSubmodule σ R) (X i)))
     (awayXRatio (R := R) i k)).symm).trans ?_
   exact Scheme.preimage_basicOpen _ _
-
 
 end Charts
 

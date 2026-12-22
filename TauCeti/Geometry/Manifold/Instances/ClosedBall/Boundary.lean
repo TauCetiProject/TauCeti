@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Boundary.SmoothMap
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The sphere as the actual smooth boundary of the closed ball
@@ -64,11 +64,35 @@ def sphereDiffeomorphBoundaryClosedBall :
 theorem sphereDiffeomorphBoundaryClosedBall_apply_coe (x : sphere (0 : E) 1) :
     ((sphereDiffeomorphBoundaryClosedBall (n := n) x).val : E) = x.val := (rfl)
 
+/-- The sphere inclusion derivative agrees with the derivative of the boundary inclusion after
+transporting the tangent vector by the canonical diffeomorphism. -/
+theorem mfderiv_coe_sphere_apply_eq_boundary (x : sphere (0 : E) 1)
+    (v : TangentSpace (𝓡 n) x) :
+    mfderiv (𝓡 n) 𝓘(ℝ, E) Subtype.val x v =
+      mfderiv (𝓡 n) 𝓘(ℝ, E) (fun y ↦ (y.val : E))
+        (sphereDiffeomorphBoundaryClosedBall (n := n) x)
+        (mfderiv (𝓡 n) (𝓡 n) (sphereDiffeomorphBoundaryClosedBall (n := n)) x v) := by
+  let e := sphereDiffeomorphBoundaryClosedBall (n := n) (E := E)
+  have hg := (contMDiff_subtypeVal_closedBall (n := n + 1) (k := 1)).comp
+    (isSmoothEmbedding_subtypeVal_boundary (n := n) (k := 1) (closedBall (0 : E) 1)).contMDiff
+  have hcomp : (fun y ↦ ((e y).val : E)) = Subtype.val :=
+    funext sphereDiffeomorphBoundaryClosedBall_apply_coe
+  rw [← hcomp]
+  exact mfderiv_comp_apply x (hg.mdifferentiableAt one_ne_zero)
+    ((e.contMDiff x).mdifferentiableAt (by simp)) v
+
 /-- The inverse identification preserves the ambient point of the boundary. -/
 @[simp]
 theorem sphereDiffeomorphBoundaryClosedBall_symm_apply_coe
     (x : (𝓡∂ (n + 1)).boundary (closedBall (0 : E) 1)) :
     ((sphereDiffeomorphBoundaryClosedBall (n := n)).symm x).val = x.val.val := (rfl)
+
+/-- The intrinsic boundary of the closed unit ball is nonempty. -/
+instance instNonemptyBoundaryClosedBall :
+    Nonempty ((𝓡∂ (n + 1)).boundary (closedBall (0 : E) 1)) :=
+  haveI : Nontrivial E :=
+    Module.nontrivial_of_finrank_eq_succ (Fact.out : Module.finrank ℝ E = n + 1)
+  (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype.map sphereDiffeomorphBoundaryClosedBall
 
 /-- The unit circle `Circle` is homeomorphic to the actual intrinsic boundary of the closed unit
 disc of `ℂ`. The map preserves the underlying complex number. -/

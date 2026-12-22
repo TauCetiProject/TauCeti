@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.LinearAlgebra.End.Basic
+public import TauCeti.Order.Superfluous
 public import TauCeti.RingTheory.LocalRing.Basic
+
+import TauCeti.Algebra.Module.Submodule.Superfluous
 
 /-!
 # Indecomposable modules and Fitting's lemma
@@ -37,6 +40,8 @@ local-endomorphism-ring theorem. Both are supplied here.
   together, are indecomposable together.
 * `TauCeti.isIndecomposableModule_iff_isIndecomposableModule_of_algebraMap_surjective`:
   indecomposability is unchanged by restricting scalars along a surjective algebra map.
+* `TauCeti.isIndecomposableModule_of_isSuperfluous_ker`: a surjection onto a simple module
+  with superfluous kernel has indecomposable source.
 * `TauCeti.IsIndecomposableModule.bijective_of_bijective_comp`: a split injection into an
   indecomposable module is an isomorphism, that is, if `g ∘ₗ f` is bijective and the module `f`
   lands in is indecomposable, then `f` is bijective.
@@ -51,7 +56,8 @@ local-endomorphism-ring theorem. Both are supplied here.
 * `TauCeti.isIndecomposableModule_self`: a local semiring is indecomposable over itself, and
   `TauCeti.isLocalRing_of_isIndecomposableModule_self` the converse for a ring of finite length
   over itself; `TauCeti.isIndecomposableModule_self_iff` reads indecomposability of a ring over
-  itself off its idempotents.
+  itself off its idempotents, and `TauCeti.isIndecomposableModule_self_of_isDomain` applies it to a
+  domain.
 * `TauCeti.IsIndecomposableModule.nonempty_linearEquiv_of_free`: an indecomposable free module is
   isomorphic to the scalar semiring.
 
@@ -223,6 +229,24 @@ theorem IsSimpleModule.isIndecomposableModule [IsSimpleModule A M] :
     have hdisj : Disjoint (⊤ : Submodule A M) P := hN ▸ hNP.disjoint
     simpa using hdisj
 
+/-- The source of a surjection onto a simple module is indecomposable if the kernel is
+superfluous. -/
+theorem isIndecomposableModule_of_isSuperfluous_ker {S : Type w} [AddCommGroup S] [Module A S]
+    [IsSimpleModule A S] {p : M →ₗ[A] S}
+    (hp : Function.Surjective p) (hker : IsSuperfluous (LinearMap.ker p)) :
+    IsIndecomposableModule A M := by
+  have := IsSimpleModule.nontrivial A S
+  have : Nontrivial M := hp.nontrivial
+  refine isIndecomposableModule_of_forall_isCompl fun N Q hNQ ↦ ?_
+  by_contra! h
+  have hN : N ≠ ⊤ := fun htop ↦ h.2 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hQ : Q ≠ ⊤ := fun htop ↦ h.1 (by simpa [htop] using hNQ.inf_eq_bot)
+  have hle : N ⊔ Q ≤ LinearMap.ker p :=
+    sup_le (le_ker_of_ne_top_of_isSuperfluous_ker hker hN)
+      (le_ker_of_ne_top_of_isSuperfluous_ker hker hQ)
+  rw [hNQ.sup_eq_top] at hle
+  exact hker.ne_top (top_le_iff.mp hle)
+
 /-- An indecomposable semisimple module is simple. -/
 theorem IsIndecomposableModule.isSimpleModule [IsSemisimpleModule A M]
     (h : IsIndecomposableModule A M) : IsSimpleModule A M := by
@@ -349,6 +373,12 @@ theorem isIndecomposableModule_self_iff :
     rcases h e.unop he with h0 | h1
     · exact Or.inl (by rw [← MulOpposite.op_unop e, h0, MulOpposite.op_zero, map_zero])
     · exact Or.inr (by rw [← MulOpposite.op_unop e, h1, MulOpposite.op_one, map_one])
+
+variable (A) in
+/-- **A domain is an indecomposable module over itself**: `0` and `1` are its only idempotents. -/
+theorem isIndecomposableModule_self_of_isDomain [IsDomain A] : IsIndecomposableModule A A :=
+  (isIndecomposableModule_self_iff A).2
+    ⟨inferInstance, fun _ he ↦ IsIdempotentElem.iff_eq_zero_or_one.1 he⟩
 
 /-- **A ring of finite length over itself which is indecomposable over itself is local**, the
 converse of `TauCeti.isIndecomposableModule_self` under finite length: by Fitting's lemma the

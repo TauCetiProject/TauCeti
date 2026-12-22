@@ -103,7 +103,7 @@ theorem toDual_comp_morseBoundaryAt_neg [DecidableEq (criticalPoints 𝓘(ℝ, E
         Finsupp.basisSingleOne (hf.criticalPointsIndexNegEquiv hik q) := by
     simp only [Finsupp.coe_basisSingleOne, Finsupp.domLCongr_single]
   -- Both sides are the coefficient of `q` in the boundary of `p` for `f`.
-  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe, hq,
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, hq,
     Basis.toDual_apply_left, Basis.toDual_apply_right, Finsupp.basisSingleOne_repr]
   simp only [Finsupp.coe_basisSingleOne, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
     LinearEquiv.refl_apply, Finsupp.equivMapDomain_apply, Equiv.symm_apply_apply,

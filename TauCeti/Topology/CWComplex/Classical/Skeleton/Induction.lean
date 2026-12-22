@@ -169,16 +169,16 @@ theorem exists_continuousMap_closedCell_comp_map {n : ℕ} (j : cell C n)
   have hwd : Function.FactorsThrough (fun y : closedBall (0 : Fin n → ℝ) 1 ↦ ψ y) q := by
     intro a b hab
     have hab' : map n j a = map n j b := congrArg Subtype.val hab
-    have hsph (c : closedBall (0 : Fin n → ℝ) 1) :
-        ‖(c : Fin n → ℝ)‖ < 1 ∨ (c : Fin n → ℝ) ∈ sphere (0 : Fin n → ℝ) 1 :=
-      (mem_closedBall_zero_iff.1 c.property).lt_or_eq.imp_right mem_sphere_zero_iff_norm.2
-    rcases hsph a with ha | ha <;> rcases hsph b with hb | hb
-    · simp only [((map_eq_map_iff ha hb).1 hab').2]
-    · exact absurd (hab' ▸ cellFrontier_subset_skeletonLT n j ⟨b, hb, rfl⟩)
-        (map_notMem_skeletonLT j ha)
-    · exact absurd (hab'.symm ▸ cellFrontier_subset_skeletonLT n j ⟨a, ha, rfl⟩)
-        (map_notMem_skeletonLT j hb)
-    · exact (hψ a ha).trans ((congrArg f (Subtype.ext hab')).trans (hψ b hb).symm)
+    have ha := mem_closedBall_zero_iff.1 a.property
+    have hb := mem_closedBall_zero_iff.1 b.property
+    -- If either point is interior, the two points agree.
+    rcases hb.lt_or_eq with hb' | hb'
+    · exact congrArg ψ ((map_eq_map_iff ha hb').1 hab').2
+    rcases ha.lt_or_eq with ha' | ha'
+    · exact congrArg ψ ((map_eq_map_iff hb ha').1 hab'.symm).2.symm
+    -- Two points of the sphere with the same image are matched through `f`.
+    exact (hψ a (mem_sphere_zero_iff_norm.2 ha')).trans
+      ((congrArg f (Subtype.ext hab')).trans (hψ b (mem_sphere_zero_iff_norm.2 hb')).symm)
   refine ⟨hq.lift ⟨fun y ↦ ψ y, by fun_prop⟩ hwd, fun y ↦ ?_⟩
   exact DFunLike.congr_fun (hq.lift_comp ⟨fun y ↦ ψ y, by fun_prop⟩ hwd) y
 

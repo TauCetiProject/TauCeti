@@ -49,12 +49,14 @@ additive `A`, acts on periods by `A`, whatever the translation `β`
 (`TauCeti.torusFamilyMarking_singularHomologyMap_of_affine`). For an action of a monoid `Γ` on
 `Y` lifted to the family by affine maps `[y, v] ↦ R g y v +ᵥ b g y`
 (`TauCeti.torusFamilyAffineMap`) with periods equivariant for `ρ : Representation ℤ Γ Λ`, the
-markings are therefore equivariant: `g` acts on them by `ρ g`
-(`TauCeti.torusFamilyMarking_singularHomologyMap_affineMap`). Combined with trivial monodromy
-of the globally marked family, this computes the monodromy of the family over the quotient
-base: a loop over `y₀` carried by a free homotopy in the total space to a loop over `y₁`, and
-identified back with the fibre over `y₀ = g • y₁` by the action of `g`, has its marking
-transformed by `ρ g` (`TauCeti.torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy`).
+restriction of such a map to a fibre has this form
+(`TauCeti.exists_torusFamilyFiber_eq_mk_of_affineMap`), so the markings are equivariant: `g`
+acts on them by `ρ g` (`TauCeti.torusFamilyMarking_singularHomologyMap_affineMap`). Combined
+with trivial monodromy of the globally marked family, this computes the monodromy of the family
+over the quotient base: a loop over `y₀` carried by a free homotopy in the total space to a loop
+over `y₁`, and identified back with the fibre over `y₀ = g • y₁` by the action of `g`, has its
+marking transformed by `ρ g`
+(`TauCeti.torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy`).
 For a group action and a free homotopy ending at a loop over `h • y₀`, this transport is `ρ h⁻¹`.
 
 Other markings of the family are described by automorphisms of `Λ`. Call a family of markings
@@ -127,17 +129,8 @@ def torusFamilyMarking :
       {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1
       ≃ₗ[ℤ] Λ :=
   letI := periodAddAction P
-  -- The homology groups are written as `(singularChains ℤ).obj X).homology 1` rather than through
-  -- `singularHomologyFunctor`, as in `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`, so that
-  -- `LinearEquiv.trans_apply` unfolds the composite.
-  (LinearEquiv.trans
-    (M₁ := ((singularChains ℤ).obj (TopCat.of
-      {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1)
-    (M₂ := ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient
-      (LinearMap.range (P y)).toAddSubgroup E))).homology 1)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso
-      (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv
-    (LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv) ≪≫ₗ
+  (LinearMap.range (P y)).toAddSubgroup.firstHomologyEquivOfHomeomorph
+      (torusFamilyFiberHomeomorph P y hcont) ≪≫ₗ
     (LinearEquiv.ofInjective (P y) (hinj y)).symm
 
 /-- The canonical marking moves a class to `E / LinearMap.range (P y)` along the inverse fibre
@@ -150,37 +143,30 @@ theorem torusFamilyMarking_apply
       (LinearEquiv.ofInjective (P y) (hinj y)).symm
         ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
           (ContinuousMap.singularHomologyMap ℤ 1
-            ((torusFamilyFiberHomeomorph P y hcont).symm : C(_, _)) c)) := by
+            (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap c)) := by
   rw [torusFamilyMarking, LinearEquiv.trans_apply]
-  refine congrArg _ ((LinearEquiv.trans_apply c).trans (congrArg _ ?_))
-  exact congrArg (fun f ↦ ModuleCat.Hom.hom f c)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso_inv
-      (ModuleCat.of ℤ ℤ) 1)
+  exact congrArg _ (AddSubgroup.firstHomologyEquivOfHomeomorph_apply _ _ c)
 
 /-- The inverse of the canonical marking sends `l` to the class corresponding to the period
 `P y l`, carried into the fibre by the fibre homeomorphism. -/
 theorem torusFamilyMarking_symm_apply (l : Λ) :
     (torusFamilyMarking P hcont hinj y).symm l =
-      ContinuousMap.singularHomologyMap ℤ 1 (torusFamilyFiberHomeomorph P y hcont : C(_, _))
+      ContinuousMap.singularHomologyMap ℤ 1 (torusFamilyFiberHomeomorph P y hcont).toContinuousMap
         ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm
           (LinearEquiv.ofInjective (P y) (hinj y) l)) := by
   rw [torusFamilyMarking, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
-  refine (LinearEquiv.symm_trans_apply _).trans ?_
-  exact congrArg (fun f ↦ ModuleCat.Hom.hom f _)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso_hom
-      (ModuleCat.of ℤ ℤ) 1)
+  exact AddSubgroup.firstHomologyEquivOfHomeomorph_symm_apply _ _ _
 
-/-- The period of the marking of a class is the period attached to it on
-`E / LinearMap.range (P y)`. -/
+/-- The period of the marking of a class is the period that
+`AddSubgroup.firstHomologyEquivOfHomeomorph` attaches to it through the fibre homeomorphism. -/
 private theorem period_torusFamilyMarking
     (c : letI := periodAddAction P
       ((singularChains ℤ).obj (TopCat.of
         {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1) :
     P y (torusFamilyMarking P hcont hinj y c) =
-      (LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-        (ContinuousMap.singularHomologyMap ℤ 1
-          ((torusFamilyFiberHomeomorph P y hcont).symm : C(_, _)) c) := by
-  rw [torusFamilyMarking_apply, ← LinearEquiv.ofInjective_apply (h := hinj y),
+      (LinearMap.range (P y)).toAddSubgroup.firstHomologyEquivOfHomeomorph
+        (torusFamilyFiberHomeomorph P y hcont) c := by
+  rw [torusFamilyMarking, LinearEquiv.trans_apply, ← LinearEquiv.ofInjective_apply (h := hinj y),
     LinearEquiv.apply_symm_apply]
 
 /-- **Compatibility with the fibre identification.** Transported to the fibre over `y` by
@@ -192,13 +178,10 @@ theorem torusFamilyMarking_singularHomologyMap
     (c : ((singularChains ℤ).obj (TopCat.of
       (AddAction.orbitRel.Quotient (LinearMap.range (P y)) E))).homology 1) :
     P y (torusFamilyMarking P hcont hinj y (ContinuousMap.singularHomologyMap ℤ 1
-      (torusFamilyFiberHomeomorph P y hcont : C(_, _)) c)) =
+      (torusFamilyFiberHomeomorph P y hcont).toContinuousMap c)) =
       ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : E) := by
   let _ := periodAddAction P
-  rw [period_torusFamilyMarking, ← ContinuousMap.singularHomologyMap_comp]
-  simp only [ContinuousMap.singularHomologyMap, Homeomorph.symm_comp_toContinuousMap,
-    TopCat.ofHom_id, CategoryTheory.Functor.map_id]
-  rw [HomologicalComplex.homologyMap_id, ModuleCat.hom_id, LinearMap.id_apply]
+  rw [period_torusFamilyMarking, AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap]
 
 /-- **Period displacement.** Let `γ` be a loop in the fibre over `y`, written `γ t = [y, Γ t]`
 for a continuous `Γ : I → E`. Its class is marked by the element of `Λ` whose period at `y` is
@@ -212,15 +195,12 @@ theorem torusFamilyMarking_loopClass
     P y (torusFamilyMarking P hcont hinj y (H₁AddEquivHomology ℤ _ (loopClass ℤ γ))) =
       Γ 1 - Γ 0 := by
   let _ := periodAddAction P
-  rw [period_torusFamilyMarking, ContinuousMap.singularHomologyMap_loopClass]
-  refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
-  simp only [Function.comp_apply, Path.map_coe, ContinuousMap.coe_ofClass]
-  rw [eq_comm, Homeomorph.symm_apply_eq]
-  ext
+  rw [period_torusFamilyMarking]
+  refine AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass _ _ γ Γ fun t ↦ Subtype.ext ?_
   rw [hΓ]
   -- The orbit space of `(LinearMap.range (P y)).toAddSubgroup` used by the homology equivalence
   -- is definitionally that of the submodule `LinearMap.range (P y)` used by the fibre map.
-  exact (congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))).symm
+  exact congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))
 
 end Marking
 
@@ -252,7 +232,7 @@ private theorem exists_loopClass_eq (y : Y)
     torusFamilyFiberHomeomorph P y hcont
   let x : AddAction.orbitRel.Quotient L E := Quotient.mk _ 0
   obtain ⟨a, ha⟩ := (hurewiczHomologyAddEquiv (X := TopCat.of (AddAction.orbitRel.Quotient L E))
-    x (.refl ℤ)).surjective (ContinuousMap.singularHomologyMap ℤ 1 (h.symm : C(_, _)) c)
+    x (.refl ℤ)).surjective (ContinuousMap.singularHomologyMap ℤ 1 h.symm.toContinuousMap c)
   obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
   -- `Group.Abelianization G` is the quotient of `G` by its commutator subgroup and
   -- `Group.Abelianization.of`
@@ -270,9 +250,7 @@ private theorem exists_loopClass_eq (y : Y)
     rw [Path.map_coe, Function.comp_apply, ← hΓt]
     exact congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))
   · have hc : ContinuousMap.singularHomologyMap ℤ 1
-        (h : C(_, {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}))
-        (ContinuousMap.singularHomologyMap ℤ 1 (h.symm : C(_, AddAction.orbitRel.Quotient L E))
-          c) = c := by
+        h.toContinuousMap (ContinuousMap.singularHomologyMap ℤ 1 h.symm.toContinuousMap c) = c := by
       rw [← ContinuousMap.singularHomologyMap_comp, Homeomorph.toContinuousMap_comp_symm,
         ContinuousMap.singularHomologyMap_id]
     rw [← hc, ← ha]
@@ -311,6 +289,38 @@ variable {Γ : Type*} [Monoid Γ] [MulAction Γ Y] (R : Γ → Y → E →+ E)
   (b : Γ → Y → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E))
   (hb : ∀ (g : Γ) (y : Y), torusFamilyProjection P (b g y) = g • y)
 
+omit [IsTopologicalAddGroup E] [SimplyConnectedSpace E]
+  [∀ y, DiscreteTopology (LinearMap.range (P y))] in
+/-- **Fibre restrictions of an affine action.** Let `φ` be a continuous map from the fibre over `y`
+to the fibre over `y'` that agrees with the affine map `[y, v] ↦ R g y v +ᵥ b g y` of `g`
+(`TauCeti.torusFamilyAffineMap`). Then `y' = g • y`, and for some vector `β : E` representing the
+translation part, `φ` sends `[y, v]` to `[y', R g y v + β]`. -/
+theorem exists_torusFamilyFiber_eq_mk_of_affineMap {g : Γ} {y y' : Y}
+    (φ : letI := periodAddAction P
+      C({z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
+        {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y'}))
+    (hφ : letI := periodAddAction P
+      ∀ x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
+        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = torusFamilyAffineMap R P ρ hP b hb g x) :
+    letI := periodAddAction P
+    y' = g • y ∧ ∃ β : E,
+      ∀ (x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) (v : E),
+        (x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y, v) →
+        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y', R g y v + β) := by
+  let _ := periodAddAction P
+  -- The target fibre is the fibre over `g • y`, as `φ` sends `[y, 0]` there.
+  have hy' : y' = g • y := by
+    have : torusFamilyProjection P
+        (φ ⟨Quotient.mk _ (y, 0), torusFamilyProjection_mk P (y, 0)⟩ : _) = y' := (φ _).property
+    rwa [hφ, torusFamilyProjection_affineMap, torusFamilyProjection_mk, eq_comm] at this
+  subst hy'
+  -- A representative of `b g y` lies over `g • y`, by `hb`.
+  obtain ⟨⟨y₁, β⟩, hβ⟩ := Quotient.exists_rep (b g y)
+  have hy₁ := congrArg (torusFamilyProjection P) hβ
+  rw [torusFamilyProjection_mk, hb] at hy₁
+  obtain rfl : y₁ = g • y := hy₁
+  exact ⟨rfl, β, fun x v hx ↦ by rw [hφ, hx, torusFamilyAffineMap_mk_of_eq R P ρ hP b hb hβ.symm]⟩
+
 /-- **Equivariance of the canonical marking.** Let `g` act on the family of tori by the affine map
 `[y, v] ↦ R g y v +ᵥ b g y` (`TauCeti.torusFamilyAffineMap`), with `R g y` continuous, and let
 `φ` be its restriction to a continuous map from the fibre over `y` to the fibre over `y'` (so that
@@ -329,18 +339,9 @@ theorem torusFamilyMarking_singularHomologyMap_affineMap {g : Γ} {y y' : Y}
         {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1) :
     torusFamilyMarking P hcont hinj y' (ContinuousMap.singularHomologyMap ℤ 1 φ c) =
       ρ g (torusFamilyMarking P hcont hinj y c) := by
-  let _ := periodAddAction P
-  -- The target fibre is the fibre over `g • y`, as `φ` sends `[y, 0]` there.
-  have hy' : y' = g • y := by
-    have : torusFamilyProjection P
-        (φ ⟨Quotient.mk _ (y, 0), torusFamilyProjection_mk P (y, 0)⟩ : _) = y' := (φ _).property
-    rwa [hφ, torusFamilyProjection_affineMap, torusFamilyProjection_mk, eq_comm] at this
-  subst hy'
-  obtain ⟨⟨y₁, β⟩, hβ⟩ := Quotient.exists_rep (b g y)
-  obtain rfl : y₁ = g • y := by simpa [hb] using congrArg (torusFamilyProjection P) hβ
+  obtain ⟨rfl, β, hβ⟩ := exists_torusFamilyFiber_eq_mk_of_affineMap P R ρ hP b hb φ hφ
   refine hinj (g • y) ?_
-  rw [torusFamilyMarking_singularHomologyMap_of_affine P hcont hinj φ (R g y) hR β
-    (fun x v hx ↦ by rw [hφ, hx, torusFamilyAffineMap_mk_of_eq R P ρ hP b hb hβ.symm]), hP]
+  rw [torusFamilyMarking_singularHomologyMap_of_affine P hcont hinj φ (R g y) hR β hβ, hP]
 
 end Naturality
 

@@ -12,10 +12,16 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
+public import TauCeti.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.Lie.AdjointAction.InvariantZeroLocus
 public import TauCeti.Algebra.Lie.TracePowerPolynomial
 public import TauCeti.Algebra.Lie.Reductive.InvariantZeroLocus
+public import TauCeti.Algebra.Lie.Killing.NilpotentCone
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
+import TauCeti.Algebra.Polynomial.Degree.Map
 
 /-!
 # The nilpotent cone of an affine group
@@ -53,7 +59,10 @@ two rings of invariants coincide (`TauCeti.adjointInvariantPolynomials_eq_lieInv
 the Killing form of `𝔤` is nondegenerate, the Lie-invariant functions of positive degree cut out the
 `ad`-nilpotent elements (`TauCeti.isNilpotent_ad_iff_forall_lift_eval_eq_zero`). Hence the
 `k`-points of the nilpotent cone are exactly the `ad`-nilpotent elements of `𝔤`
-(`TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff`). Each inclusion holds under weaker hypotheses:
+(`TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff`), and for a connected Killing group the
+rational orbits of these `k`-points are precisely the nilpotent `G`-orbits
+(`TauCeti.image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval`). Each inclusion holds
+under weaker hypotheses:
 `ad`-nilpotent elements lie on the cone for every group with nondegenerate Killing form in
 characteristic zero, and points of the cone are `ad`-nilpotent for every connected group over an
 algebraically closed field of characteristic zero.
@@ -67,6 +76,20 @@ the `ad`-nilpotent elements of `𝔤` form the larger set `Z(𝔤) × 𝒩(⁅�
 central element and a point of the cone
 (`TauCeti.isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_eval`).
 
+The cone is not reduced in general, so the statement about `k`-points does not by itself say
+anything about points with values in a nonreduced ring. For a connected affine group of finite
+type over an algebraically closed field of characteristic zero, the trace-power polynomials
+`x ↦ tr (ρ_M(x) ^ m)` of positive degree of a `d`-dimensional module `M` over `𝔤` lie in the ideal
+of the cone. Over the coordinate ring of the cone, which is a `ℚ`-algebra, Newton's identities
+then make the characteristic polynomial of the matrix `A` of the universal element acting on `M`
+equal to `T ^ d`, and the Cayley–Hamilton theorem gives `A ^ d = 0` there. So every point of the
+cone, with values in any semiring, acts on `M` by a matrix with `d`-th power zero.
+
+The characteristic coefficients of `A` are Lie invariants as well, and all but the leading one
+vanish at the origin, so they lie in the ideal of the cone directly, without Newton's identities.
+Hence at every point of the cone with values in any commutative ring, not only a `ℚ`-algebra, the
+matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
+
 ## Main declarations
 
 * `TauCeti.adjointPolynomialComoduleAlgebra`: the action of `G` on the polynomial functions on `𝔤`,
@@ -75,9 +98,23 @@ central element and a point of the cone
 * `TauCeti.adjointInvariantPolynomials_le_lieInvariants` and
   `TauCeti.adjointInvariantPolynomials_eq_lieInvariants`: they are Lie invariants, and for
   connected `G` over an algebraically closed field of characteristic zero they are all of them.
+* `TauCeti.lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials` and
+  `TauCeti.lift_eval_basePointsRepresentation_of_mem_lieInvariants`: invariant polynomial
+  functions (and, for connected `G`, Lie-invariant polynomial functions) are constant on rational
+  adjoint orbits.
 * `TauCeti.nilpotentConeIdeal`: the ideal of the zero fibre of the adjoint quotient.
-* `TauCeti.nilpotentConeIdeal_isHomogeneous` and `TauCeti.nilpotentConeSubcomodule`: it is
-  stable under scaling and under the adjoint action.
+* `TauCeti.mem_adjointInvariantPolynomials_iff_mem_coinvariants` and
+  `TauCeti.nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal`: the invariants and the ideal of
+  the cone, in terms of the coinvariants of the symmetric algebra of the comodule `𝔤*`.
+* `TauCeti.nilpotentConeIdeal_isHomogeneous` and `TauCeti.nilpotentConeSubcomodule`: the ideal
+  is stable under scaling and under the adjoint action.
+* `TauCeti.nilpotentConeComoduleAlgebra`: the descended coaction on the full quotient ring
+  of the nilpotent cone, with computation and intertwining laws
+  `TauCeti.nilpotentConeComoduleAlgebra_coact_mk` and
+  `TauCeti.nilpotentConeComoduleAlgebra_coactAlgHom_comp_mk`.
+* `TauCeti.polynomialCoact_eval_ι`: evaluating the group leg of a linear polynomial coaction at
+  `g⁻¹` and the polynomial leg at the coordinates `x` of `z` gives the linear polynomial evaluated
+  on `Ad(g) z`.
 * `TauCeti.lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials`,
   `TauCeti.lift_eval_eq_of_mk_le_mk_of_mem_adjointInvariantPolynomials`, and
   `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_of_mk_le_mk`: invariance of adjoint-invariant
@@ -91,8 +128,10 @@ central element and a point of the cone
   `O`.
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff`: its `k`-points are the `ad`-nilpotent
   elements, with the two inclusions `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent`
-  and `TauCeti.isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval`. More generally, points of
-  the cone act nilpotently on every finite-dimensional module
+  and `TauCeti.isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval`, and for a connected Killing
+  group their rational orbits are the nilpotent `G`-orbits
+  (`TauCeti.image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval`). More generally,
+  points of the cone act nilpotently on every finite-dimensional module
   (`TauCeti.isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval`).
 * `TauCeti.ι_mem_nilpotentConeIdeal`: for a connected group, the linear functions vanishing on
   `⁅𝔤, 𝔤⁆` lie in the ideal of the cone, so the cone lies in the derived ideal `⁅𝔤, 𝔤⁆`, and so do
@@ -101,6 +140,18 @@ central element and a point of the cone
 * `TauCeti.nilpotentConeIdeal_le_ker_iff`: for a connected group, a ring homomorphism kills the
   ideal of the cone exactly when it kills the Lie invariants of positive degree; in particular the
   `k`-points of the cone are the common zeros of these invariants.
+* `TauCeti.nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants` and
+  `TauCeti.ringKrullDim_quotient_nilpotentConeIdeal`: for a connected group, the ideal of the cone
+  is generated by the Lie invariants of positive degree, and when `𝔤` has nondegenerate Killing
+  form the cone has dimension `dim 𝔤 - rank 𝔤`
+  (`TauCeti.ringKrullDim_quotient_symmetricAlgebraHilbertIdeal_lieInvariants`).
+* `TauCeti.exists_isRegular_ofList_eq_nilpotentConeIdeal`: for a connected group whose Lie algebra
+  has nondegenerate Killing form, the cone is a complete intersection, its ideal being generated by
+  a regular sequence of `rank 𝔤` homogeneous invariants of positive degree
+  (`TauCeti.exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants`).
+* `TauCeti.isPrime_radical_nilpotentConeIdeal`: for a connected group whose Lie algebra has
+  nondegenerate Killing form, the cone is irreducible, the radical of its ideal being prime
+  (`TauCeti.isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants`).
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad`: for a
   connected group with reductive Lie algebra, the `k`-points of the cone are the `ad`-nilpotent
   elements of the derived ideal. In the coordinates `𝔤 = Z(𝔤) ⊕ ⁅𝔤, 𝔤⁆` the point `z + y` lies on
@@ -108,6 +159,17 @@ central element and a point of the cone
   (`TauCeti.nilpotentConeIdeal_le_ker_lift_eval_add_iff`), while the `ad`-nilpotent elements are
   the sums of an arbitrary central element and a point of the cone
   (`TauCeti.isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_eval`).
+* `Module.Basis.genericActionMatrix_pow_card_apply_mem_nilpotentConeIdeal`: for a connected
+  affine group of finite type over an algebraically closed field of characteristic zero, the
+  universal element of the cone acts nilpotently with a uniform bound. In a basis of size `d` of a
+  module `M` over the Lie algebra, the `d`-th power of the generic action matrix vanishes in the
+  coordinate ring of the cone, because the trace-power polynomials of positive degree lie in its
+  ideal (`TauCeti.tracePowerPolynomial_mem_nilpotentConeIdeal`). Consequently every point of the
+  cone, with values in any semiring, acts on `M` by a matrix whose `d`-th power vanishes
+  (`TauCeti.map_genericActionMatrix_pow_card_eq_zero_of_nilpotentConeIdeal_le_ker`).
+* `TauCeti.charpoly_map_genericActionMatrix_eq_X_pow_of_nilpotentConeIdeal_le_ker`: for a
+  connected group, at every point of the cone with values in a commutative ring the generic action
+  matrix of a module of rank `d` over the Lie algebra has characteristic polynomial `X ^ d`.
 
 ## References
 
@@ -162,6 +224,44 @@ coordinate ring of the adjoint quotient `𝔤 // G`. -/
 noncomputable def adjointInvariantPolynomials :
     Subalgebra k (SymmetricAlgebra k (Module.Dual k 𝔤)) :=
   ComoduleAlgebra.coinvariants k H (SymmetricAlgebra k (Module.Dual k 𝔤))
+
+section Evaluation
+
+variable {A : Type u} [CommRing A] [Algebra k A]
+
+attribute [local instance] Comodule.dual
+
+/-- Evaluating the group leg of a coacted linear polynomial at `g⁻¹` and its polynomial leg at
+the coordinates `x` of `z` gives the linear polynomial evaluated on `Ad(g) z`.
+The hypothesis `hx` identifies `x` with evaluation at `z` after base change to `A`. -/
+theorem polynomialCoact_eval_ι
+    (g : WithConv (H →ₐ[k] A)) (x : Module.Dual k 𝔤 →ₗ[k] A) (z : A ⊗[k] 𝔤)
+    (hx : ∀ φ, x φ = Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ) z)
+    (φ : Module.Dual k 𝔤) :
+    Algebra.TensorProduct.lift (SymmetricAlgebra.lift x) (g⁻¹).ofConv
+        (fun _ _ ↦ Commute.all _ _)
+        (Comodule.coact (R := k) (C := H) (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)) =
+      Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ)
+        ((Derivation.adjointAction (CommAlgCat.of k A) g).val z) := by
+  have heval (w : A ⊗[k] Module.Dual k 𝔤) :
+      x.liftBaseChange A w = Module.Dual.baseChangeEvaluation w z := by
+    induction w using TensorProduct.inductionOn with
+    | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw']
+    | tmul a ψ =>
+        rw [LinearMap.liftBaseChange_tmul, hx, TensorProduct.tmul_eq_smul_one_tmul a ψ,
+          map_smul, LinearMap.smul_apply]
+  have htranslate := DFunLike.congr_fun
+    (ComoduleAlgebra.lift_liftBaseChange_endOfPoint (g⁻¹).ofConv x)
+    (SymmetricAlgebra.ι k (Module.Dual k 𝔤) φ)
+  simp only [SymmetricAlgebra.lift_ι_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    TensorProduct.mk_apply, AlgHom.comp_apply] at htranslate
+  rw [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply, ← htranslate, heval,
+    Comodule.baseChangeEvaluation_dual_endOfPoint, inv_inv,
+    Derivation.hom_adjointAction]
+  exact congrArg (Module.Dual.baseChangeEvaluation (1 ⊗ₜ[k] φ))
+    (Derivation.adjointComodule_endOfPoint_eq_adjointActionHom (CommAlgCat.of k A) g z)
+
+end Evaluation
 
 variable {k H}
 
@@ -226,8 +326,8 @@ theorem nilpotentConeIdeal_le_iff {I : Ideal (SymmetricAlgebra k (Module.Dual k 
 /-- The origin lies on the nilpotent cone: its ideal is contained in the augmentation ideal. -/
 theorem nilpotentConeIdeal_le_ker_algebraMapInv :
     nilpotentConeIdeal k H ≤
-      RingHom.ker (SymmetricAlgebra.algebraMapInv :
-        SymmetricAlgebra k (Module.Dual k 𝔤) →ₐ[k] k) :=
+      RingHom.ker ((SymmetricAlgebra.algebraMapInv :
+        SymmetricAlgebra k (Module.Dual k 𝔤) →ₐ[k] k) : _ →+* k) :=
   nilpotentConeIdeal_le_iff.mpr fun _ _ hp₀ ↦ hp₀
 
 /-- **The nilpotent cone is a cone.** Its ideal is homogeneous: it is generated by the homogeneous
@@ -247,6 +347,43 @@ theorem coact_mem_map_includeLeft_nilpotentConeIdeal {p : SymmetricAlgebra k (Mo
       (nilpotentConeIdeal k H).map (Algebra.TensorProduct.includeLeft (R := k) (S := k)
         (A := SymmetricAlgebra k (Module.Dual k 𝔤)) (B := H)) :=
   ComoduleAlgebra.coact_mem_map_includeLeft_symmetricAlgebraHilbertIdeal hp
+
+section Quotient
+
+variable (k H)
+
+local notation "P" => SymmetricAlgebra k (Module.Dual k 𝔤)
+local notation "I" => nilpotentConeIdeal k H
+
+/-- The polynomial coaction descends to the full coordinate ring of the nilpotent cone.
+Its computation and intertwining laws are `nilpotentConeComoduleAlgebra_coact_mk` and
+`nilpotentConeComoduleAlgebra_coactAlgHom_comp_mk`. -/
+@[irreducible]
+noncomputable def nilpotentConeComoduleAlgebra : ComoduleAlgebra k H (P ⧸ I) :=
+  ComoduleAlgebra.quotient I fun _ hp ↦ coact_mem_map_includeLeft_nilpotentConeIdeal hp
+
+/-- The descended coaction applies the quotient map to the polynomial tensor factor. -/
+@[simp]
+theorem nilpotentConeComoduleAlgebra_coact_mk (p : P) :
+    letI := nilpotentConeComoduleAlgebra k H
+    Comodule.coact (R := k) (C := H) (Ideal.Quotient.mk I p) =
+      Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (AlgHom.id k H)
+        (Comodule.coact (R := k) (C := H) p) := by
+  unfold nilpotentConeComoduleAlgebra
+  exact ComoduleAlgebra.quotient_coact_mk I
+    (fun _ hp ↦ coact_mem_map_includeLeft_nilpotentConeIdeal hp) p
+
+/-- The quotient map intertwines the polynomial and nilpotent-cone coactions. -/
+theorem nilpotentConeComoduleAlgebra_coactAlgHom_comp_mk :
+    letI := nilpotentConeComoduleAlgebra k H
+    (ComoduleAlgebra.coactAlgHom k H (P ⧸ I)).comp (Ideal.Quotient.mkₐ k I) =
+      (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (AlgHom.id k H)).comp
+        (ComoduleAlgebra.coactAlgHom k H P) := by
+  unfold nilpotentConeComoduleAlgebra
+  exact ComoduleAlgebra.quotient_coactAlgHom_comp_mk I
+    fun _ hp ↦ coact_mem_map_includeLeft_nilpotentConeIdeal hp
+
+end Quotient
 
 variable (k H) in
 /-- The ideal of the nilpotent cone, as a subcomodule of the polynomial functions on the Lie
@@ -269,7 +406,8 @@ Killing form of the Lie algebra is nondegenerate, then evaluation at an `ad`-nil
 the ideal of the nilpotent cone. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent [CharZero k]
     [LieAlgebra.IsKilling k 𝔤] {x : 𝔤} (hx : IsNilpotent (LieAlgebra.ad k 𝔤 x)) :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) :=
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k) :=
   nilpotentConeIdeal_le_iff.mpr fun p hp hp₀ ↦
     isNilpotent_ad_iff_forall_lift_eval_eq_zero.mp hx p
       (adjointInvariantPolynomials_le_lieInvariants hp) hp₀
@@ -289,9 +427,11 @@ nilpotent cone exactly when its image under the adjoint action of a rational poi
 theorem nilpotentConeIdeal_le_ker_lift_eval_basePointsRepresentation_iff
     (g : WithConv (H →ₐ[k] k)) (x : 𝔤) :
     nilpotentConeIdeal k H ≤ RingHom.ker
-        (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (Comodule.basePointsRepresentation 𝔤 g x))) ↔
-      nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) := by
-  simp only [nilpotentConeIdeal_le_iff, RingHom.mem_ker]
+        (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (Comodule.basePointsRepresentation 𝔤 g x)) :
+          _ →+* k) ↔
+      nilpotentConeIdeal k H ≤
+        RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k) := by
+  simp only [nilpotentConeIdeal_le_iff, RingHom.mem_ker, RingHom.coe_coe]
   exact forall₂_congr fun p hp ↦ by
     rw [lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials g x hp]
 
@@ -310,13 +450,65 @@ lies below that of `x` in the closure order and `x` lies on the nilpotent cone, 
 theorem nilpotentConeIdeal_le_ker_lift_eval_of_mk_le_mk [IsAlgClosed k] [Algebra.FiniteType k H]
     {x y : 𝔤}
     (h : (Comodule.VectorOrbit.mk y : Comodule.VectorOrbit k H 𝔤) ≤ Comodule.VectorOrbit.mk x)
-    (hx : nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x))) :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y)) :=
+    (hx : nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k)) :
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y) : _ →+* k) :=
   nilpotentConeIdeal_le_iff.mpr fun p hp hp₀ ↦ by
-    rw [RingHom.mem_ker, lift_eval_eq_of_mk_le_mk_of_mem_adjointInvariantPolynomials h hp]
+    rw [RingHom.mem_ker, RingHom.coe_coe,
+      lift_eval_eq_of_mk_le_mk_of_mem_adjointInvariantPolynomials h hp]
     exact nilpotentConeIdeal_le_iff.mp hx p hp hp₀
 
 end Basic
+
+section Coinvariants
+
+variable {k : Type u} [Field k] {H : Type u} [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+attribute [local instance] ComoduleAlgebra.symmetricAlgebra
+
+/-- The invariant polynomial functions on the Lie algebra are the coinvariants of the symmetric
+algebra of the contragredient of the adjoint comodule. -/
+theorem mem_adjointInvariantPolynomials_iff_mem_coinvariants
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)} :
+    letI := Comodule.dual k H 𝔤
+    p ∈ adjointInvariantPolynomials k H ↔
+      p ∈ ComoduleAlgebra.coinvariants k H (SymmetricAlgebra k (Module.Dual k 𝔤)) := by
+  let := Comodule.dual k H 𝔤
+  -- Both coactions are algebra maps extending the contragredient coaction on generators.
+  have h : (letI := adjointPolynomialComoduleAlgebra k H
+      ComoduleAlgebra.coactAlgHom k H (SymmetricAlgebra k (Module.Dual k 𝔤))) =
+      Comodule.symmetricAlgebraCoact k H (Module.Dual k 𝔤) := by
+    let := adjointPolynomialComoduleAlgebra k H
+    refine SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)
+    simp only [LinearMap.coe_comp, LinearMap.coe_ofClass, Function.comp_apply,
+      ComoduleAlgebra.coactAlgHom_apply, adjointPolynomialComoduleAlgebra_coact_ι,
+      Comodule.symmetricAlgebraCoact_ι, Comodule.dual_coact]
+  have hp : (letI := adjointPolynomialComoduleAlgebra k H
+      Comodule.coact (R := k) (C := H) p) = Comodule.symmetricAlgebraCoact k H _ p := by
+    let := adjointPolynomialComoduleAlgebra k H
+    rw [← ComoduleAlgebra.coactAlgHom_apply, h]
+  rw [mem_adjointInvariantPolynomials, hp, ComoduleAlgebra.mem_coinvariants,
+    ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
+
+/-- The ideal of the adjoint nilpotent cone is the ideal generated by the coinvariants of the
+symmetric algebra of the contragredient of the adjoint comodule vanishing at the origin. -/
+theorem nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal :
+    letI := Comodule.dual k H 𝔤
+    nilpotentConeIdeal k H = (ComoduleAlgebra.coinvariants k H
+      (SymmetricAlgebra k (Module.Dual k 𝔤))).symmetricAlgebraHilbertIdeal := by
+  let := Comodule.dual k H 𝔤
+  refine le_antisymm (nilpotentConeIdeal_le_iff.mpr fun p hp hp₀ ↦ ?_)
+    (Subalgebra.symmetricAlgebraHilbertIdeal_le_iff.mpr fun p hp hp₀ ↦ ?_)
+  · exact Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem
+      (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mp hp) hp₀
+  · exact mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials
+      (mem_adjointInvariantPolynomials_iff_mem_coinvariants.mpr hp) hp₀
+
+end Coinvariants
 
 section Connected
 
@@ -347,11 +539,51 @@ cone exactly when it is a common zero of these invariants. -/
 theorem nilpotentConeIdeal_le_ker_iff {S F : Type*} [Semiring S]
     [FunLike F (SymmetricAlgebra k (Module.Dual k 𝔤)) S]
     [RingHomClass F (SymmetricAlgebra k (Module.Dual k 𝔤)) S] {f : F} :
-    nilpotentConeIdeal k H ≤ RingHom.ker f ↔
+    nilpotentConeIdeal k H ≤ RingHom.ker (f : SymmetricAlgebra k (Module.Dual k 𝔤) →+* S) ↔
       ∀ p ∈ SymmetricAlgebra.lieInvariants k 𝔤 (Module.Dual k 𝔤),
         SymmetricAlgebra.algebraMapInv p = 0 → f p = 0 := by
   simp only [nilpotentConeIdeal_le_iff, adjointInvariantPolynomials_eq_lieInvariants,
-    RingHom.mem_ker]
+    RingHom.mem_ker, RingHom.coe_coe]
+
+/-- **The ideal of the nilpotent cone is generated by Lie invariants.** For a connected affine
+group over an algebraically closed field of characteristic zero, the ideal of the nilpotent cone is
+the ideal generated by the polynomial functions on the Lie algebra that are killed by its coadjoint
+action and vanish at the origin. -/
+theorem nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants :
+    nilpotentConeIdeal k H =
+      (SymmetricAlgebra.lieInvariants k 𝔤 (Module.Dual k 𝔤)).symmetricAlgebraHilbertIdeal := by
+  rw [nilpotentConeIdeal, adjointInvariantPolynomials_eq_lieInvariants]
+
+/-- **The dimension of the nilpotent cone.** For a connected affine group of finite type over an
+algebraically closed field of characteristic zero whose Lie algebra `𝔤` has nondegenerate Killing
+form, the coordinate ring of the nilpotent cone has Krull dimension `dim 𝔤 - rank 𝔤`. -/
+theorem ringKrullDim_quotient_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
+    ringKrullDim (SymmetricAlgebra k (Module.Dual k 𝔤) ⧸ nilpotentConeIdeal k H) =
+      (Module.finrank k 𝔤 - LieAlgebra.rank k 𝔤 : ℕ) := by
+  rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
+  exact ringKrullDim_quotient_symmetricAlgebraHilbertIdeal_lieInvariants k 𝔤
+
+/-- **Kostant: the nilpotent cone is a complete intersection.** For a connected affine group of
+finite type over an algebraically closed field of characteristic zero whose Lie algebra `𝔤` has
+nondegenerate Killing form, the ideal of the nilpotent cone is generated by `rank 𝔤` homogeneous
+invariant polynomial functions of positive degree that form a regular sequence in `O(𝔤)`. -/
+theorem exists_isRegular_ofList_eq_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
+    ∃ rs : List (SymmetricAlgebra k (Module.Dual k 𝔤)), rs.length = LieAlgebra.rank k 𝔤 ∧
+      (∀ r ∈ rs, r ∈ adjointInvariantPolynomials k H ∧
+        ∃ d, 0 < d ∧ r ∈ SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k 𝔤) d) ∧
+      Ideal.ofList rs = nilpotentConeIdeal k H ∧
+      RingTheory.Sequence.IsRegular (SymmetricAlgebra k (Module.Dual k 𝔤)) rs := by
+  rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants,
+    adjointInvariantPolynomials_eq_lieInvariants]
+  exact exists_isRegular_ofList_eq_symmetricAlgebraHilbertIdeal_lieInvariants k 𝔤
+
+/-- **The nilpotent cone is irreducible.** For a connected affine group of finite type over an
+algebraically closed field of characteristic zero whose Lie algebra `𝔤` has nondegenerate Killing
+form, the radical of the ideal of the nilpotent cone is prime. -/
+theorem isPrime_radical_nilpotentConeIdeal [LieAlgebra.IsKilling k 𝔤] :
+    (nilpotentConeIdeal k H).radical.IsPrime := by
+  rw [nilpotentConeIdeal_eq_symmetricAlgebraHilbertIdeal_lieInvariants]
+  exact isPrime_radical_symmetricAlgebraHilbertIdeal_lieInvariants
 
 /-- **The nilpotent cone lies in the derived ideal.** For a connected affine group over an
 algebraically closed field of characteristic zero, a linear function on the Lie algebra vanishing on
@@ -370,7 +602,8 @@ theorem ι_mem_nilpotentConeIdeal {φ : Module.Dual k 𝔤} (hφ : ∀ x y : �
 algebraically closed field of characteristic zero, if evaluation at an element `x` of the Lie
 algebra kills the ideal of the nilpotent cone, then `x ∈ ⁅𝔤, 𝔤⁆`. -/
 theorem mem_derivedSeries_of_nilpotentConeIdeal_le_ker_lift_eval {x : 𝔤}
-    (hx : nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x))) :
+    (hx : nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k)) :
     x ∈ LieAlgebra.derivedSeries k 𝔤 1 :=
   mem_derivedSeries_of_forall_lift_eval_eq_zero (nilpotentConeIdeal_le_ker_iff.mp hx)
 
@@ -380,7 +613,8 @@ algebra kills the ideal of the nilpotent cone, then `x` acts nilpotently on ever
 finite-dimensional module over the Lie algebra. -/
 theorem isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval (M : Type*) [AddCommGroup M]
     [Module k M] [FiniteDimensional k M] [LieRingModule 𝔤 M] [LieModule k 𝔤 M] {x : 𝔤}
-    (hx : nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x))) :
+    (hx : nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k)) :
     IsNilpotent (LieModule.toEnd k 𝔤 M x) :=
   isNilpotent_toEnd_of_forall_lift_eval_eq_zero M (nilpotentConeIdeal_le_ker_iff.mp hx)
 
@@ -388,7 +622,8 @@ theorem isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval (M : Type*) [Ad
 algebraically closed field of characteristic zero, if evaluation at an element `x` of the Lie
 algebra kills the ideal of the nilpotent cone, then `ad x` is nilpotent. -/
 theorem isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval {x : 𝔤}
-    (hx : nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x))) :
+    (hx : nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k)) :
     IsNilpotent (LieAlgebra.ad k 𝔤 x) :=
   isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval 𝔤 hx
 
@@ -397,7 +632,8 @@ algebraically closed field of characteristic zero whose Lie algebra has nondegen
 an element `x` of the Lie algebra lies on the nilpotent cone, that is evaluation at `x` kills its
 ideal, exactly when `ad x` is nilpotent. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_iff [LieAlgebra.IsKilling k 𝔤] {x : 𝔤} :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) ↔
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k) ↔
       IsNilpotent (LieAlgebra.ad k 𝔤 x) :=
   ⟨isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval,
     nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent⟩
@@ -412,7 +648,8 @@ coordinate: unlike the set of `ad`-nilpotent elements, it contains no nonzero ce
 (`TauCeti.nilpotentConeIdeal_le_ker_lift_eval_add_iff`). -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad
     [LieAlgebra.HasCentralRadical k 𝔤] {x : 𝔤} :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x)) ↔
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) : _ →+* k) ↔
       x ∈ LieAlgebra.derivedSeries k 𝔤 1 ∧ IsNilpotent (LieAlgebra.ad k 𝔤 x) := by
   rw [nilpotentConeIdeal_le_ker_iff,
     mem_derivedSeries_and_isNilpotent_ad_iff_forall_lift_eval_eq_zero]
@@ -423,7 +660,8 @@ connected affine group over an algebraically closed field of characteristic zero
 exactly when the central coordinate `z` is zero and `ad y` is nilpotent. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_add_iff [LieAlgebra.HasCentralRadical k 𝔤] {z y : 𝔤}
     (hz : z ∈ LieAlgebra.center k 𝔤) (hy : y ∈ LieAlgebra.derivedSeries k 𝔤 1) :
-    nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (z + y))) ↔
+    nilpotentConeIdeal k H ≤
+      RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (z + y)) : _ →+* k) ↔
       z = 0 ∧ IsNilpotent (LieAlgebra.ad k 𝔤 y) := by
   rw [nilpotentConeIdeal_le_ker_iff, forall_lift_eval_add_eq_zero_iff hz hy]
 
@@ -436,13 +674,112 @@ theorem isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_
     [LieAlgebra.HasCentralRadical k 𝔤] {x : 𝔤} :
     IsNilpotent (LieAlgebra.ad k 𝔤 x) ↔
       ∃ z ∈ LieAlgebra.center k 𝔤, ∃ y : 𝔤,
-        nilpotentConeIdeal k H ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y)) ∧
+        nilpotentConeIdeal k H ≤
+          RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 y) : _ →+* k) ∧
           z + y = x := by
   rw [isNilpotent_ad_iff_exists_mem_center_add]
   simp only [nilpotentConeIdeal_le_ker_lift_eval_iff_mem_derivedSeries_and_isNilpotent_ad,
     and_assoc]
 
+section GenericActionMatrix
+
+/-- For a connected affine group of finite type over an algebraically closed field of
+characteristic zero, the trace-power polynomials `x ↦ tr (ρ_M(x) ^ m)` of positive degree of every
+finite-dimensional module `M` over its Lie algebra lie in the ideal of the nilpotent cone. -/
+theorem tracePowerPolynomial_mem_nilpotentConeIdeal {M : Type*} [AddCommGroup M] [Module k M]
+    [FiniteDimensional k M] [LieRingModule 𝔤 M] [LieModule k 𝔤 M] {m : ℕ} (hm : 0 < m) :
+    tracePowerPolynomial k 𝔤 M m ∈ nilpotentConeIdeal k H := by
+  refine mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials
+    (by rw [adjointInvariantPolynomials_eq_lieInvariants]
+        exact tracePowerPolynomial_mem_lieInvariants m) ?_
+  -- a homogeneous element of positive degree lies in the irrelevant ideal
+  exact SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp <|
+    HomogeneousIdeal.mem_irrelevant_of_mem _ hm
+      (tracePowerPolynomial_mem_homogeneousSubmodule (R := k) (L := 𝔤) (M := M) m)
+
+variable {M : Type*} [AddCommGroup M] [Module k M]
+  [LieRingModule (Module.Dual k (Bialgebra.CotangentSpace k H)) M]
+  [LieModule k (Module.Dual k (Bialgebra.CotangentSpace k H)) M]
+  {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- **The universal element of the nilpotent cone is nilpotent.** For a connected affine group of
+finite type over an algebraically closed field of characteristic zero and a basis `c` of size `d`
+of a module `M` over its Lie algebra, every entry of the `d`-th power of the generic action matrix
+lies in the ideal of the nilpotent cone. That is, `A ^ d = 0` in the coordinate ring of the cone,
+where `A` is the matrix of the universal element of the cone acting on `M`. -/
+theorem _root_.Module.Basis.genericActionMatrix_pow_card_apply_mem_nilpotentConeIdeal
+    (c : Module.Basis κ k M) (p q : κ) :
+    (genericActionMatrix k 𝔤 c ^ Fintype.card κ) p q ∈ nilpotentConeIdeal k H := by
+  have := Module.Finite.of_basis c
+  let I := nilpotentConeIdeal k H
+  -- the coordinate ring of the cone is a vector space over a field of characteristic zero
+  have := HasUniqueDiv.of_isTorsionFree k (SymmetricAlgebra k (Module.Dual k 𝔤) ⧸ I)
+  have h := map_genericActionMatrix_pow_card_eq_zero (Ideal.Quotient.mk I) c
+    fun j hj _ ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (tracePowerPolynomial_mem_nilpotentConeIdeal hj)
+  have hpq := congrFun₂ h p q
+  rw [← Matrix.map_pow, Matrix.map_apply, Matrix.zero_apply] at hpq
+  exact Ideal.Quotient.eq_zero_iff_mem.mp hpq
+
+/-- **Points of the nilpotent cone act nilpotently, with a uniform bound.** For a connected affine
+group of finite type over an algebraically closed field of characteristic zero, let
+`φ : O(𝔤) → B` be a point of the nilpotent cone with values in any semiring, possibly nonreduced:
+a ring homomorphism killing the ideal of the cone. Let `A` be the generic action matrix of a module
+`M` over the Lie algebra in a basis of size `d`. Then the matrix `φ A` of the point acting on `M`
+satisfies `(φ A) ^ d = 0`. -/
+theorem map_genericActionMatrix_pow_card_eq_zero_of_nilpotentConeIdeal_le_ker {B F : Type*}
+    [Semiring B] [FunLike F (SymmetricAlgebra k (Module.Dual k 𝔤)) B]
+    [RingHomClass F (SymmetricAlgebra k (Module.Dual k 𝔤)) B] (φ : F)
+    (hφ : nilpotentConeIdeal k H ≤ RingHom.ker (φ : SymmetricAlgebra k (Module.Dual k 𝔤) →+* B))
+    (c : Module.Basis κ k M) :
+    (genericActionMatrix k 𝔤 c).map φ ^ Fintype.card κ = 0 := by
+  ext p q
+  rw [← RingHom.coe_coe φ, ← Matrix.map_pow, Matrix.map_apply, Matrix.zero_apply]
+  exact hφ (c.genericActionMatrix_pow_card_apply_mem_nilpotentConeIdeal p q)
+
+/-- **The characteristic polynomial of a module on the nilpotent cone.** For a connected affine
+group over an algebraically closed field of characteristic zero, let `M` be a Lie module over its
+Lie algebra with a basis `c` of size `N`. At every point of the nilpotent cone with values in a
+commutative ring, that is after applying any ring homomorphism `f` killing the ideal of the cone,
+the generic action matrix of `M` has characteristic polynomial `X ^ N`: its other characteristic
+coefficients are invariant polynomial functions vanishing at the origin. -/
+theorem charpoly_map_genericActionMatrix_eq_X_pow_of_nilpotentConeIdeal_le_ker {B : Type*}
+    [CommRing B] {f : SymmetricAlgebra k (Module.Dual k 𝔤) →+* B}
+    (hf : nilpotentConeIdeal k H ≤ RingHom.ker f) (c : Module.Basis κ k M) :
+    ((genericActionMatrix k 𝔤 c).map f).charpoly = Polynomial.X ^ Fintype.card κ := by
+  set A := genericActionMatrix k 𝔤 c
+  have hcoeff (i : ℕ) (hi : i < Fintype.card κ) : f (A.charpoly.coeff i) = 0 := by
+    refine hf (mem_nilpotentConeIdeal_of_mem_adjointInvariantPolynomials ?_
+      (algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt k 𝔤 c hi))
+    rw [adjointInvariantPolynomials_eq_lieInvariants]
+    exact charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 c i
+  rw [Matrix.charpoly_map, ← Matrix.charpoly_natDegree_eq_dim A]
+  exact (Matrix.charpoly_monic A).map_eq_X_pow_of_map_coeff_eq_zero fun i hi ↦
+    hcoeff i (A.charpoly_natDegree_eq_dim ▸ hi)
+
+end GenericActionMatrix
+
 end Connected
+
+section ConnectedUnbundled
+
+variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
+  {H : Type u} [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)]
+
+local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
+
+/-- **Lie-invariant polynomial functions are constant on rational adjoint orbits of a connected
+group.** -/
+theorem lift_eval_basePointsRepresentation_of_mem_lieInvariants
+    {p : SymmetricAlgebra k (Module.Dual k 𝔤)}
+    (hp : p ∈ SymmetricAlgebra.lieInvariants k 𝔤 (Module.Dual k 𝔤))
+    (g : WithConv (H →ₐ[k] k)) (x : 𝔤) :
+    SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 (Comodule.basePointsRepresentation 𝔤 g x)) p =
+      SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 x) p :=
+  lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials g x
+    (by rwa [adjointInvariantPolynomials_eq_lieInvariants (H := FiniteTypeCommHopfAlgCat.of k H)])
+
+end ConnectedUnbundled
 
 namespace Comodule.VectorOrbit
 
@@ -535,5 +872,31 @@ theorem setOf_mk_le_eq_union_biUnion_of_isNilpotentAd {O : VectorOrbit k H 𝔤}
 end Closure
 
 end Comodule.VectorOrbit
+
+section NilpotentCone
+
+variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
+  (H : Type u) [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)]
+  [LieAlgebra.IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
+
+/-- **Rational `G`-orbits on the nilpotent cone.** For a connected Killing group, the rational
+orbits of `k`-points of the nilpotent cone are the nilpotent `G`-orbits. -/
+theorem image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval :
+    Comodule.VectorOrbit.mk (k := k) (H := H) ''
+        {x : Module.Dual k (Bialgebra.CotangentSpace k H) |
+          nilpotentConeIdeal k H ≤
+            RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k _ x) : _ →+* k)} =
+      {O : Comodule.VectorOrbit k H (Module.Dual k (Bialgebra.CotangentSpace k H)) |
+        O.IsNilpotentAd} := by
+  rw [← Set.image_preimage_eq
+    {O : Comodule.VectorOrbit k H (Module.Dual k (Bialgebra.CotangentSpace k H)) | O.IsNilpotentAd}
+    Comodule.VectorOrbit.mk_surjective]
+  congr 1
+  ext x
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Comodule.VectorOrbit.isNilpotentAd_mk_iff]
+  exact nilpotentConeIdeal_le_ker_lift_eval_iff (H := FiniteTypeCommHopfAlgCat.of k H)
+
+end NilpotentCone
 
 end TauCeti

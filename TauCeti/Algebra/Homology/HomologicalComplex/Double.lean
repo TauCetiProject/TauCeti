@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.CategoryTheory.Linear.Basic
 
 /-!
 # Maps of two-term complexes
@@ -17,11 +19,14 @@ For a morphism `g : X₀ ⟶ X₁` and adjacent degrees `i₀ ≠ i₁` of a com
 inclusion of `X₁` in degree `i₁`, the projection onto `X₀` in degree `i₀`, the degreewise
 splitting of the short complex `X₁[i₁] ⟶ (X₀ ⟶ X₁) ⟶ X₀[i₀]` they form, and the map of two-term
 complexes induced by a commutative square. It also compares the two-term complex of `F.map g`
-with the termwise image under a functor `F` of the two-term complex of `g`. Nothing depends on
-the shape `c`.
+with the termwise image under a functor `F` of the two-term complex of `g`, and computes the
+homology of the two-term complex: it is a kernel of `g` in degree `i₀`, a cokernel of `g` in
+degree `i₁`, and zero in every other degree; so the two-term complex of an isomorphism is
+acyclic. Nothing depends on the shape `c`.
 
 The structural maps and `HomologicalComplex.doubleMap` need zero morphisms and a zero object; the
-degreewise splitting needs a preadditive category with a zero object.
+degreewise splitting and the acyclicity of the two-term complex of an isomorphism need a preadditive
+category with a zero object.
 
 ## Main definitions
 
@@ -35,6 +40,15 @@ degreewise splitting needs a preadditive category with a zero object.
 * `HomologicalComplex.doubleToMapHomologicalComplex`: the comparison `(F X₀ ⟶ F X₁) ⟶ F (X₀ ⟶ X₁)`
   for a functor `F`, compatible with `doubleι₁` and Mathlib's `singleMapHomologicalComplex`
   (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
+* `HomologicalComplex.doubleHomologyIso₀` and `HomologicalComplex.doubleHomologyIso₁`: the
+  homology of `X₀ ⟶ X₁` in degree `i₀` is the point of any limit kernel fork of `g`, and in degree
+  `i₁` the point of any colimit cokernel cofork of `g`, compatibly with the inclusion into `X₀`
+  and the projection from `X₁` (`HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι` and
+  `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
+* `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
+* `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
+  is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
 
 public section
@@ -134,6 +148,90 @@ theorem doubleι₁_doubleMap : doubleι₁ g hi₀₁ h ≫ doubleMap hi₀₁ 
 
 end ZeroMorphisms
 
+section Homology
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
+  {X₀ X₁ : C} (g : X₀ ⟶ X₁) {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁)
+
+include h
+
+/-- The cycles of the two-term complex `X₀ ⟶ X₁` in degree `i₀`, with their inclusion into `X₀`,
+are a kernel of `g`. -/
+noncomputable def doubleCyclesIsKernel [(double g hi₀₁).HasHomology i₀] :
+    IsLimit (KernelFork.ofι (f := g) ((double g hi₀₁).iCycles i₀ ≫ (doubleXIso₀ g hi₀₁).hom)
+      (by simpa [double_d g hi₀₁ h] using
+        (double g hi₀₁).iCycles_d i₀ i₁ =≫ (doubleXIso₁ g hi₀₁ h).hom)) :=
+  KernelFork.isLimitOfIsLimitOfIff ((double g hi₀₁).cyclesIsKernel i₀ i₁ (c.next_eq' hi₀₁)) g
+    (doubleXIso₀ g hi₀₁) fun W φ ↦ by
+      rw [double_d g hi₀₁ h]
+      refine ⟨fun H ↦ by simpa using H =≫ (doubleXIso₁ g hi₀₁ h).hom, fun H ↦ ?_⟩
+      simp [reassoc_of% H]
+
+/-- The opcycles of the two-term complex `X₀ ⟶ X₁` in degree `i₁`, with their projection from
+`X₁`, are a cokernel of `g`. -/
+noncomputable def doubleOpcyclesIsCokernel [(double g hi₀₁).HasHomology i₁] :
+    IsColimit (CokernelCofork.ofπ (f := g)
+      ((doubleXIso₁ g hi₀₁ h).inv ≫ (double g hi₀₁).pOpcycles i₁)
+      (by simpa [double_d g hi₀₁ h] using
+        (doubleXIso₀ g hi₀₁).inv ≫= (double g hi₀₁).d_pOpcycles i₀ i₁)) :=
+  -- `HomologicalComplex.opcyclesIsCokernel` also asks for homology in degree `i₀`, so this uses
+  -- the cokernel property of the short complex in degree `i₁`, whose source is `c.prev i₁ = i₀`.
+  CokernelCofork.isColimitOfIsColimitOfIff ((double g hi₀₁).sc i₁).opcyclesIsCokernel g
+    (doubleXIso₁ g hi₀₁ h).symm fun W φ ↦ by
+      obtain rfl := c.prev_eq' hi₀₁
+      dsimp
+      rw [double_d g hi₀₁ h]
+      refine ⟨fun H ↦ by simpa using (doubleXIso₀ g hi₀₁).inv ≫= H, fun H ↦ ?_⟩
+      rw [Category.assoc, Category.assoc, H, comp_zero]
+
+omit h
+
+variable {g hi₀₁}
+
+/-- The homology in degree `i₀` of the two-term complex `X₀ ⟶ X₁` is the kernel of `g`. -/
+noncomputable def doubleHomologyIso₀ [(double g hi₀₁).HasHomology i₀] (h : i₀ ≠ i₁)
+    {kf : KernelFork g} (hkf : IsLimit kf) : (double g hi₀₁).homology i₀ ≅ kf.pt :=
+  ((double g hi₀₁).isoHomologyπ (c.prev i₀) i₀ rfl (double_d_eq_zero₁ g hi₀₁ _ _ h)).symm ≪≫
+    IsLimit.conePointUniqueUpToIso (doubleCyclesIsKernel g hi₀₁ h) hkf
+
+/-- The homology in degree `i₁` of the two-term complex `X₀ ⟶ X₁` is the cokernel of `g`. -/
+noncomputable def doubleHomologyIso₁ [(double g hi₀₁).HasHomology i₁] (h : i₀ ≠ i₁)
+    {cc : CokernelCofork g} (hcc : IsColimit cc) : (double g hi₀₁).homology i₁ ≅ cc.pt :=
+  (double g hi₀₁).isoHomologyι i₁ (c.next i₁) rfl (double_d_eq_zero₀ g hi₀₁ _ _ h.symm) ≪≫
+    IsColimit.coconePointUniqueUpToIso (doubleOpcyclesIsCokernel g hi₀₁ h) hcc
+
+/-- Under `doubleHomologyIso₀`, the inclusion of the kernel of `g` into `X₀` is the inclusion of
+the cycles in degree `i₀`. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_doubleHomologyIso₀_hom_ι [(double g hi₀₁).HasHomology i₀] (h : i₀ ≠ i₁)
+    {kf : KernelFork g} (hkf : IsLimit kf) :
+    (double g hi₀₁).homologyπ i₀ ≫ (doubleHomologyIso₀ h hkf).hom ≫ kf.ι =
+      (double g hi₀₁).iCycles i₀ ≫ (doubleXIso₀ g hi₀₁).hom := by
+  rw [doubleHomologyIso₀, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    isoHomologyπ_hom_inv_id_assoc]
+  exact IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
+
+/-- Under `doubleHomologyIso₁`, the projection of `X₁` onto the cokernel of `g` is the projection
+onto the opcycles in degree `i₁`. -/
+@[reassoc (attr := simp)]
+theorem π_doubleHomologyIso₁_inv_homologyι [(double g hi₀₁).HasHomology i₁] (h : i₀ ≠ i₁)
+    {cc : CokernelCofork g} (hcc : IsColimit cc) :
+    cc.π ≫ (doubleHomologyIso₁ h hcc).inv ≫ (double g hi₀₁).homologyι i₁ =
+      (doubleXIso₁ g hi₀₁ h).inv ≫ (double g hi₀₁).pOpcycles i₁ := by
+  rw [doubleHomologyIso₁, Iso.trans_inv, Category.assoc, isoHomologyι_inv_hom_id,
+    Category.comp_id]
+  exact IsColimit.comp_coconePointUniqueUpToIso_inv _ _ WalkingParallelPair.one
+
+variable (g hi₀₁) in
+/-- The homology of the two-term complex `X₀ ⟶ X₁` vanishes outside degrees `i₀` and `i₁`. -/
+theorem isZero_double_homology (k : ι) [(double g hi₀₁).HasHomology k] (h₀ : k ≠ i₀)
+    (h₁ : k ≠ i₁) : IsZero ((double g hi₀₁).homology k) :=
+  ((double g hi₀₁).exactAt_iff_isZero_homology k).mp
+    (ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁))
+
+end Homology
+
 section Functor
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
@@ -211,5 +309,66 @@ theorem doubleSplitting_r₁ : (doubleSplitting g hi₀₁ h i₁).r =
   simpa [doubleι₁_f₁] using (doubleSplitting g hi₀₁ h i₁).f_r
 
 end Preadditive
+
+section Acyclic
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  {X₀ X₁ : C} (g : X₀ ⟶ X₁) [IsIso g] {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁)
+
+include h
+
+/-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is acyclic. -/
+theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
+  have : IsIso ((double g hi₀₁).d i₀ i₁) := by
+    rw [double_d g hi₀₁ h]
+    infer_instance
+  intro k
+  by_cases h₀ : k = i₀
+  · subst h₀
+    rw [exactAt_iff' _ (c.prev k) k i₁ rfl (c.next_eq' hi₀₁),
+      ShortComplex.exact_iff_mono _ (double_d_eq_zero₁ g hi₀₁ _ _ h)]
+    exact inferInstanceAs (Mono ((double g hi₀₁).d k i₁))
+  by_cases h₁ : k = i₁
+  · subst h₁
+    rw [exactAt_iff' _ i₀ k (c.next k) (c.prev_eq' hi₀₁) rfl,
+      ShortComplex.exact_iff_epi _ (double_d_eq_zero₀ g hi₀₁ _ _ h.symm)]
+    exact inferInstanceAs (Epi ((double g hi₀₁).d i₀ k))
+  exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
+
+end Acyclic
+
+section Linear
+
+variable {S : Type*} [Semiring S] {C : Type u} [Category.{v} C] [Preadditive C] [Linear S C]
+  [HasZeroObject C] {X₀ X₁ : C} {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (f : S)
+
+/-- The differential of the two-term complex `X₀ --f • g--> X₁` is `f` times that of
+`X₀ --g--> X₁`. Both complexes have the same terms by definition of `double`, so the two sides
+have the same type up to unfolding. -/
+lemma double_smul_d (g : X₀ ⟶ X₁) (i j : ι) :
+    (double (f • g) hi₀₁).d i j = f • (double g hi₀₁).d i j := by
+  -- The comparison isomorphisms `doubleXIso₀`, `doubleXIso₁` and the zero maps of the two
+  -- complexes agree up to unfolding `double`; each case closes by `rfl` once the differentials
+  -- are computed.
+  by_cases hne : i₀ = i₁
+  · -- When `i₀ = i₁`, both differentials vanish by definition of `double`.
+    have hz (φ : X₀ ⟶ X₁) : (double φ hi₀₁).d i j = 0 := dite_eq_right (by tauto)
+    rw [hz, hz, smul_zero]
+    rfl
+  by_cases hi : i = i₀
+  · subst hi
+    by_cases hj : j = i₁
+    · subst hj
+      rw [double_d _ hi₀₁ hne, double_d _ hi₀₁ hne]
+      simp only [Linear.comp_smul, Linear.smul_comp]
+      rfl
+    · rw [double_d_eq_zero₁ _ hi₀₁ _ _ hj, double_d_eq_zero₁ _ hi₀₁ _ _ hj, smul_zero]
+      rfl
+  · rw [double_d_eq_zero₀ _ hi₀₁ _ _ hi, double_d_eq_zero₀ _ hi₀₁ _ _ hi, smul_zero]
+    rfl
+
+end Linear
 
 end HomologicalComplex

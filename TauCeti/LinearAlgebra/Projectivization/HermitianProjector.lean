@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Projector
 
 import Mathlib.LinearAlgebra.Matrix.Action
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The Hermitian projector of a line
@@ -164,10 +165,8 @@ the Hermitian projector of `U x` is `U P U*`, where `P` is that of `x`. -/
 theorem rankOneHermitianProjector_unitary_mulVec [DecidableEq ι] {U : Matrix ι ι K}
     (hU : U ∈ unitaryGroup ι K) (x : ι → K) :
     rankOneHermitianProjector (U *ᵥ x) = U * rankOneHermitianProjector x * star U := by
-  have hdot : star (U *ᵥ x) ⬝ᵥ (U *ᵥ x) = star x ⬝ᵥ x := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
-      mem_unitaryGroup_iff'.mp hU, one_mulVec]
-  rw [rankOneHermitianProjector_def, rankOneHermitianProjector_def, hdot, Matrix.mul_smul,
+  rw [rankOneHermitianProjector_def, rankOneHermitianProjector_def,
+    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU, Matrix.mul_smul,
     Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul, star_mulVec, star_eq_conjTranspose]
 
 variable (ι K) in
@@ -222,7 +221,7 @@ theorem rankOneHermitianProjector_col_eq_self {A : Matrix ι ι K}
   have hB : IsIdempotentElem (A - rankOneHermitianProjector v) :=
     ((isStarProjection_rankOneHermitianProjector v).sub_of_mul_eq_right ⟨hI, hS⟩
       hAP).isIdempotentElem
-  exact (sub_eq_zero.mp (Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hB
+  exact (sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
     (by rw [trace_sub, htr, trace_rankOneHermitianProjector hv, sub_self]))).symm
 
 /-- Every matrix in the Hermitian projector locus is the Hermitian projector of a nonzero

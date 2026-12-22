@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Flat differential forms on open subsets of normed spaces
@@ -18,10 +21,20 @@ boundary is required. In every degree the flat field is already the underlying f
 `RoughForm`; in degree one `RoughForm.flatOneFormEquiv` additionally identifies alternating
 maps with continuous linear maps using Mathlib's `ContinuousAlternatingMap.ofSubsingletonLIE`.
 
+The preferred trivializations of the bundle of alternating forms are defined on the whole open
+subset (`TauCeti.mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet`) and read
+a form as itself (`TauCeti.trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd`),
+since those of the tangent bundle are the identity
+(`TauCeti.Manifold.trivializationAt_opens_model_space_symmL`).
+
 The main comparisons are `isSmoothForm_opens_iff`,
 `mextDerivWithin_opens_eq_extDerivWithin`, and `mextDeriv_opens_eq_extDeriv`. The last two
 hold even at points of nondifferentiability, with the native total derivatives on both sides.
-Their degree-zero specialization is `RoughForm.flatOneFormEquiv_mextDeriv_ofFunction`.
+Their degree-zero specialization is `RoughForm.flatOneFormEquiv_mextDeriv_ofFunction`. For a
+smooth covector field `B : E → E →L[ℝ] F` on `U`, `smoothOneFormOfContDiffOn` packages the
+resulting smooth one-form on `U`, with evaluation `smoothOneFormOfContDiffOn_apply` and exterior
+derivative `mextDeriv_smoothOneFormOfContDiffOn_apply` (derived from `mextDeriv_opens_eq_extDeriv`
+and `extDeriv_ofSubsingletonLIE_apply_pair`).
 -/
 
 public section
@@ -35,6 +48,25 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens E} {k : ℕ}
+
+/-- On an open subset of a normed space, every preferred trivialization of the bundle of
+alternating forms is defined on the whole open subset. -/
+theorem mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet (x₀ x : U) :
+    x ∈ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : U ↦ TangentSpace 𝓘(ℝ, E) y [⋀^Fin k]→L[ℝ] F) x₀).baseSet := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet]
+  exact ⟨Manifold.mem_trivializationAt_opens_model_space_baseSet _ x, by simp⟩
+
+/-- On an open subset of a normed space, every preferred trivialization of the bundle of
+alternating forms reads a form as itself. -/
+theorem trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd (x₀ x : U)
+    (α : TangentSpace 𝓘(ℝ, E) x [⋀^Fin k]→L[ℝ] F) :
+    (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : U ↦ TangentSpace 𝓘(ℝ, E) y [⋀^Fin k]→L[ℝ] F) x₀ ⟨x, α⟩).2 = α := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd]
+  ext v
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  exact congrArg α (funext fun i ↦ Manifold.trivializationAt_opens_model_space_symmL x₀ x (v i))
 
 /-- The coordinate expression of a form on an open subset agrees locally with any ambient
 representative. -/
@@ -208,5 +240,51 @@ theorem RoughForm.flatOneFormEquiv_mextDeriv_ofFunction (f : E → F) (x : U) :
     (ω₀ := fun y ↦ ContinuousAlternatingMap.constOfIsEmpty ℝ E (Fin 0) (f y))
     (fun y ↦ ofFunction_apply_eq_constOfIsEmpty _ y), extDeriv_constOfIsEmpty]
   rfl
+
+section SmoothOneForm
+
+open scoped ContDiff
+
+/-- A smooth covector field `B : E → E →L[ℝ] F` on an open subset `U ⊆ E` defines a smooth
+one-form on `U` via `RoughForm.flatOneFormEquiv`. -/
+def smoothOneFormOfContDiffOn {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U) :
+    SmoothForm 𝓘(ℝ, E) U F 1 :=
+  ⟨(RoughForm.flatOneFormEquiv U).symm (fun x : U ↦ B x),
+    ((isSmoothForm_opens_one_iff (η := B) fun x ↦ by
+      simp [RoughForm.flatOneFormEquiv]).mpr hB).mem_smoothBundleForms⟩
+
+/-- The underlying rough form of `smoothOneFormOfContDiffOn hB` is given by
+`RoughForm.flatOneFormEquiv.symm`. -/
+theorem smoothOneFormOfContDiffOn_val {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U) :
+    (smoothOneFormOfContDiffOn hB).val = (RoughForm.flatOneFormEquiv U).symm (fun x : U ↦ B x) :=
+  (rfl)
+
+/-- Evaluating `smoothOneFormOfContDiffOn hB` at `x ∈ U` on `v : E` gives `B x v`. -/
+@[simp]
+theorem smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U)
+    (x : U) (v : E) :
+    (smoothOneFormOfContDiffOn hB).val x ![v] = B x v :=
+  RoughForm.flatOneFormEquiv_symm_apply (fun y : U ↦ B y) x ![v]
+
+/-- The exterior derivative of `smoothOneFormOfContDiffOn hB` evaluates on `(v, w)` to
+`dB(v)(w) - dB(w)(v)`. -/
+theorem mextDeriv_smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U)
+    (x : U) (v w : E) :
+    mextDeriv (smoothOneFormOfContDiffOn hB).val x ![v, w] =
+      fderiv ℝ B (x : E) v w - fderiv ℝ B (x : E) w v := by
+  have hω (y : U) :
+      (smoothOneFormOfContDiffOn hB).val y =
+        ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B y) := by
+    refine ContinuousAlternatingMap.ext fun u ↦ ?_
+    rw [smoothOneFormOfContDiffOn_val]
+    exact (RoughForm.flatOneFormEquiv_symm_apply (fun z : U ↦ B z) y u).trans
+      (ContinuousAlternatingMap.ofSubsingleton_apply_apply ℝ E F (0 : Fin 1) (B y) u).symm
+  have h := congrArg (fun f : E [⋀^Fin 2]→L[ℝ] F ↦ f ![v, w])
+    (mextDeriv_opens_eq_extDeriv (U := U) (k := 1)
+      (ω₀ := fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B z)) hω x)
+  exact h.trans <| extDeriv_ofSubsingletonLIE_apply_pair
+    ((hB.contDiffAt (U.isOpen.mem_nhds x.property)).differentiableAt (by simp)) v w
+
+end SmoothOneForm
 
 end TauCeti

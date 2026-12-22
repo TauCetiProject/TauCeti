@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
-public import TauCeti.RingTheory.PowerSeries.Geometric
+public import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 public import TauCeti.RingTheory.PowerSeries.TateAlgebra
 
@@ -168,7 +168,7 @@ example : MvPowerSeries.restrictedReduction (⟨⟨mk fun n ↦ (p : ℚ_[p]) ^ 
   · rw [MvPowerSeries.coeff_restrictedReduction_eq_zero_iff, ← coeff_def rfl, coeff_mk, norm_pow,
       Padic.norm_p]
     refine pow_lt_one₀ (by positivity) (inv_lt_one_of_one_lt₀ (mod_cast hp.out.one_lt)) ?_
-    exact fun h ↦ ht (Finsupp.ext fun _ ↦ h.symm)
+    exact fun h ↦ ht (Finsupp.ext fun _ ↦ h)
 
 end Padic
 

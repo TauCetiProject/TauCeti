@@ -8,6 +8,9 @@ module
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import Mathlib.Topology.Maps.Strict.Group
 
+import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+
 /-!
 # The topological first isomorphism theorem
 
@@ -20,6 +23,9 @@ replaced by the whole target.
 A continuous surjection from a compact group to a Hausdorff group is a closed map, hence strict,
 so it is a special case; that case permits changing the quotient model in profinite extensions.
 
+A continuous open homomorphism is strict, and its range is an open, hence closed, subgroup of the
+target. So the quotient of its source by its kernel is compact when the target is.
+
 ## Main definitions
 
 * `ContinuousMulEquiv.quotientKerEquivOfSurjective` and
@@ -28,6 +34,16 @@ so it is a special case; that case permits changing the quotient model in profin
   `quotientKerEquivOfSurjective_apply_mk` and `quotientKerEquivOfSurjective_symm_apply`.
 * `ContinuousMonoidHom.quotientKerEquivOfSurjective`: the case of a continuous surjection from a
   compact group to a Hausdorff group.
+* `MonoidHom.compactSpace_quotient_ker_of_isOpenMap` and
+  `AddMonoidHom.compactSpace_quotient_ker_of_isOpenMap`: the quotient by the kernel of a continuous
+  open homomorphism is compact when the target is.
+
+## Main statements
+
+* `TauCeti.QuotientGroup.continuous_rangeKerLift` and
+  `TauCeti.QuotientAddGroup.continuous_rangeKerLift`: the kernel lift `G ⧸ f.ker →* f.range` of a
+  continuous homomorphism is continuous, for the quotient topology on the source and the subspace
+  topology on the range.
 
 ## References
 
@@ -43,6 +59,15 @@ open Topology
 
 variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
   (f : G →* H)
+
+variable {f} in
+/-- The topological first isomorphism to the range sends the class of `x` to `f x`. -/
+@[to_additive (attr := simp) /-- The topological first isomorphism to the range sends the
+class of `x` to `f x`. -/]
+theorem quotientKerEquivRange_apply_mk (hf : IsStrictMap f) (x : G) :
+    quotientKerEquivRange hf (x : G ⧸ f.ker) = ⟨f x, x, rfl⟩ := by
+  -- The strictness proof supplies continuity; the underlying `toMulEquiv` is the algebraic one.
+  exact TauCeti.QuotientGroup.quotientKerEquivRange_apply_mk f x
 
 /-- **The first isomorphism theorem for a surjective strict homomorphism** of topological groups:
 `G ⧸ f.ker ≃ₜ* H`. -/
@@ -107,3 +132,36 @@ theorem quotientKerEquivOfSurjective_symm_apply (x : G) :
       (f.continuous.isClosedMap.isStrictMap f.continuous) hf x
 
 end ContinuousMonoidHom
+
+namespace MonoidHom
+
+variable {G K : Type*} [Group G] [TopologicalSpace G] [Group K] [TopologicalSpace K]
+
+/-- The quotient of the source of a continuous open homomorphism to a compact group by its kernel is
+compact. -/
+@[to_additive /-- The quotient of the source of a continuous open additive homomorphism to a compact
+additive group by its kernel is compact. -/]
+theorem compactSpace_quotient_ker_of_isOpenMap [SeparatelyContinuousMul K] [CompactSpace K]
+    (f : G →* K) (hc : Continuous f) (ho : IsOpenMap f) : CompactSpace (G ⧸ f.ker) := by
+  -- The quotient is the range, an open and hence closed subgroup of `K`.
+  have : CompactSpace f.range :=
+    isCompact_iff_compactSpace.mp (f.range.isClosed_of_isOpen ho.isOpen_range).isCompact
+  exact (ContinuousMulEquiv.quotientKerEquivRange (ho.isStrictMap hc)).symm.toHomeomorph
+    |>.compactSpace
+
+end MonoidHom
+
+namespace TauCeti.QuotientGroup
+
+variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpace H]
+
+/-- The kernel lift `G ⧸ f.ker →* f.range` of a continuous homomorphism `f` is continuous, for the
+quotient topology on the source and the subspace topology on the range. -/
+@[to_additive TauCeti.QuotientAddGroup.continuous_rangeKerLift
+  /-- The kernel lift `G ⧸ f.ker →+ f.range` of a continuous additive homomorphism `f` is
+  continuous, for the quotient topology on the source and the subspace topology on the range. -/]
+theorem continuous_rangeKerLift {f : G →* H} (hf : Continuous f) :
+    Continuous (QuotientGroup.rangeKerLift f) :=
+  (QuotientGroup.isQuotientMap_mk f.ker).continuous_iff.2 (hf.subtype_mk _)
+
+end TauCeti.QuotientGroup

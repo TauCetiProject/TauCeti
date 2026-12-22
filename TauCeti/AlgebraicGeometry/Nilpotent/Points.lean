@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Nilpotent.AdjointQuotient
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Points of the nilpotent cone
@@ -39,12 +39,12 @@ variable {A : Type u} [CommRing A] [Algebra k A]
 defining ideal vanishes. A vector is specified by its values on the linear functions. -/
 noncomputable def nilpotentConePointEquiv :
     {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))} ≃
-      {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x)} :=
+      {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x : P →+* A)} :=
   TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom.trans
     { toFun := fun f ↦ ⟨SymmetricAlgebra.lift.symm (f.comp (Ideal.Quotient.mkₐ k I)), by
         rw [Equiv.apply_symm_apply]
         intro p hp
-        rw [RingHom.mem_ker, AlgHom.comp_apply]
+        rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
         simp only [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]⟩
       invFun := fun x ↦ Ideal.Quotient.liftₐ I (SymmetricAlgebra.lift x.val)
         (fun _ hp ↦ RingHom.mem_ker.mp (x.property hp))
@@ -59,6 +59,15 @@ noncomputable def nilpotentConePointEquiv :
         dsimp only
         rw [Ideal.Quotient.liftₐ_comp, Equiv.symm_apply_apply] }
 
+/-- Lifting the linear coordinates of a cone point gives its algebra homomorphism
+precomposed with the coordinate-ring quotient map. -/
+@[simp]
+theorem lift_nilpotentConePointEquiv
+    (f : {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))}) :
+    SymmetricAlgebra.lift (nilpotentConePointEquiv k H f).val =
+      (TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom f).comp (Ideal.Quotient.mkₐ k I) := by
+  exact Equiv.apply_symm_apply SymmetricAlgebra.lift _
+
 /-- The cone inclusion evaluates polynomial functions by the symmetric algebra lift of the
 point's linear coordinates, then transports the point to the tangent scheme. -/
 @[reassoc]
@@ -67,8 +76,7 @@ theorem nilpotentConePointEquiv_comp_ι
     f.val ≫ nilpotentConeι k H = Spec.map (CommRingCat.ofHom
       (SymmetricAlgebra.lift (nilpotentConePointEquiv k H f).val).toRingHom) ≫
         (lieAlgebraSchemeIso k H).inv := by
-  rw [nilpotentConePointEquiv, Equiv.trans_apply]
-  simp only [Equiv.coe_fn_mk, Equiv.apply_symm_apply]
+  rw [lift_nilpotentConePointEquiv]
   rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp,
     TauCeti.AlgebraicGeometry.spec_map_specOverHomEquivAlgHom, nilpotentConeι_eq,
     ← Ideal.Quotient.mkₐ_toRingHom k I, Category.assoc]
@@ -78,7 +86,7 @@ theorem nilpotentConePointEquiv_comp_ι
 the full coordinate ideal. -/
 @[simp]
 theorem nilpotentConePointEquiv_symm_apply
-    (x : {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x)}) :
+    (x : {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x : P →+* A)}) :
     ((nilpotentConePointEquiv k H).symm x).val = Spec.map (CommRingCat.ofHom
       (Ideal.Quotient.liftₐ I (SymmetricAlgebra.lift x.val)
         (fun _ hp ↦ RingHom.mem_ker.mp (x.property hp))).toRingHom) := by

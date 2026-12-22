@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.GorensteinProjective.Hypersurface
 public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
-public import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum
+public import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Hypersurface
 
 /-!
 # Maximal Cohen–Macaulay modules and matrix factorizations over a local hypersurface

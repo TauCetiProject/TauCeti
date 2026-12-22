@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
-public import TauCeti.Algebra.Vertex.Axioms
+public import TauCeti.Algebra.Vertex.Hom
 public import Mathlib.RingTheory.Derivation.Basic
 import Mathlib.Algebra.Module.Rat
 
@@ -25,15 +25,36 @@ formal vertex algebra.
 In the terminology of Kac these are the holomorphic vertex algebras: every field `Y(a,z)` is a
 power series in `z`.
 
+The construction is functorial, and fully faithful: the morphisms of formal vertex algebras between
+two such vertex algebras are exactly the `R`-algebra homomorphisms intertwining the derivations
+(`Derivation.formalVertexAxiomsHomEquiv`). A morphism preserves the product `a₍₋₁₎ b = a b` and
+the unit `|0⟩ = 1`, and it intertwines the translations `D`; conversely an algebra homomorphism
+`φ` with `φ ∘ D = D' ∘ φ` satisfies `φ (Dᵏ a / k!) = D'ᵏ (φ a) / k!`.
+
+The scalar vertex algebra `R` with zero derivation is initial among formal vertex
+algebras over `R`: its unique morphism to `B` sends `r` to `r • B.vacuum`.
+This is `TauCeti.FormalVertexAxioms.scalarVacuumHom`.
+
 ## Main definitions
 
+* `TauCeti.FormalVertexAxioms.scalarVacuumHom`: the morphism `r ↦ r • B.vacuum`.
+
 * `Derivation.formalVertexAxioms`: the formal vertex algebra of a differential algebra.
+* `Derivation.formalVertexAxiomsHom`: the morphism of formal vertex algebras induced by an
+  algebra homomorphism intertwining the derivations.
 
 ## Main results
+
+* `TauCeti.FormalVertexAxioms.scalarVacuumHom_unique`: every morphism from the scalar
+  vertex algebra to `B` equals `scalarVacuumHom B`.
+* `TauCeti.FormalVertexAxioms.Hom.comp_scalarVacuumHom`: composition preserves the
+  canonical scalar vacuum morphism.
 
 * `Derivation.ncoeff_formalVertexAxioms_field_neg`: `a₍₋ₖ₋₁₎ = (Dᵏ a / k!) ·`.
 * `Derivation.ncoeff_formalVertexAxioms_field_of_nonneg`: `a₍ₙ₎ = 0` for `n ≥ 0`.
 * `Derivation.ncoeff_neg_one_formalVertexAxioms_field_apply`: `a₍₋₁₎ b = a b`.
+* `Derivation.formalVertexAxiomsHomEquiv`: morphisms of the commutative vertex algebras are the
+  algebra homomorphisms intertwining the derivations.
 
 ## References
 
@@ -198,4 +219,171 @@ theorem ncoeff_neg_one_formalVertexAxioms_field_apply (a b : V) :
     ((D.formalVertexAxioms.field a)[[-1]]) b = a * b := by
   simpa using LinearMap.congr_fun (D.ncoeff_formalVertexAxioms_field_neg a 0) b
 
+/-! ### Morphisms -/
+
+section Hom
+
+variable {W U : Type*} [CommRing W] [Algebra R W] [Algebra ℚ W] (D' : Derivation R W W)
+  [CommRing U] [Algebra R U] [Algebra ℚ U] (D'' : Derivation R U U)
+
+/-- An `R`-algebra homomorphism intertwining the derivations is a morphism of the commutative
+vertex algebras. -/
+def formalVertexAxiomsHom (φ : V →ₐ[R] W) (hφ : ∀ v, φ (D v) = D' (φ v)) :
+    D.formalVertexAxioms.Hom D'.formalVertexAxioms where
+  toLinearMap := φ.toLinearMap
+  map_vacuum' := map_one φ
+  map_ncoeff_field_apply' a b n := by
+    rcases le_or_gt 0 n with hn | hn
+    · simp [hn]
+    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -k - 1 := ⟨(-n - 1).toNat, by omega⟩
+    have hk : φ (((D : Module.End R V) ^ k) a) = ((D' : Module.End R W) ^ k) (φ a) := by
+      simpa [FunLike.coe_pow_eq_iterate] using (Function.Semiconj.iterate_right hφ k).eq a
+    simp [ncoeff_formalVertexAxioms_field_neg, map_rat_smul, hk]
+
+@[simp]
+theorem coe_formalVertexAxiomsHom (φ : V →ₐ[R] W) (hφ : ∀ v, φ (D v) = D' (φ v)) :
+    ⇑(D.formalVertexAxiomsHom D' φ hφ) = φ := (rfl)
+
+@[simp]
+theorem formalVertexAxiomsHom_id :
+    D.formalVertexAxiomsHom D (AlgHom.id R V) (fun _ ↦ by simp) =
+      TauCeti.FormalVertexAxioms.Hom.id D.formalVertexAxioms := by
+  ext
+  simp
+
+theorem formalVertexAxiomsHom_comp (ψ : W →ₐ[R] U) (hψ : ∀ w, ψ (D' w) = D'' (ψ w))
+    (φ : V →ₐ[R] W) (hφ : ∀ v, φ (D v) = D' (φ v)) :
+    D.formalVertexAxiomsHom D'' (ψ.comp φ) (fun v ↦ by simp [hφ, hψ]) =
+      (D'.formalVertexAxiomsHom D'' ψ hψ).comp (D.formalVertexAxiomsHom D' φ hφ) := by
+  ext
+  simp
+
+variable {D D'} in
+/-- A morphism of the commutative vertex algebras is an `R`-algebra homomorphism: it preserves
+the unit `|0⟩ = 1` and the product `a₍₋₁₎ b = a b`. -/
+def _root_.TauCeti.FormalVertexAxioms.Hom.toAlgHom
+    (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms) : V →ₐ[R] W :=
+  AlgHom.ofLinearMap (f : V →ₗ[R] W) (by simpa using f.map_vacuum) fun a b ↦ by
+    simpa using f.map_ncoeff_field_apply a b (-1)
+
+variable {D D'} in
+@[simp]
+theorem _root_.TauCeti.FormalVertexAxioms.Hom.coe_toAlgHom
+    (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms) : ⇑f.toAlgHom = f := (rfl)
+
+@[simp]
+theorem _root_.TauCeti.FormalVertexAxioms.Hom.toAlgHom_id :
+    (TauCeti.FormalVertexAxioms.Hom.id D.formalVertexAxioms).toAlgHom = AlgHom.id R V := by
+  ext
+  simp
+
+variable {D D' D''} in
+@[simp]
+theorem _root_.TauCeti.FormalVertexAxioms.Hom.toAlgHom_comp
+    (g : D'.formalVertexAxioms.Hom D''.formalVertexAxioms)
+    (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms) :
+    (g.comp f).toAlgHom = g.toAlgHom.comp f.toAlgHom := by
+  ext
+  simp
+
+@[simp]
+theorem toAlgHom_formalVertexAxiomsHom (φ : V →ₐ[R] W) (hφ : ∀ v, φ (D v) = D' (φ v)) :
+    (D.formalVertexAxiomsHom D' φ hφ).toAlgHom = φ := by
+  ext
+  simp
+
+@[simp]
+theorem formalVertexAxiomsHom_toAlgHom (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms)
+    (hf : ∀ v, f.toAlgHom (D v) = D' (f.toAlgHom v)) :
+    D.formalVertexAxiomsHom D' f.toAlgHom hf = f := by
+  ext
+  simp
+
+/-- Morphisms of the commutative vertex algebras of differential algebras are exactly the
+`R`-algebra homomorphisms intertwining the derivations. -/
+def formalVertexAxiomsHomEquiv :
+    D.formalVertexAxioms.Hom D'.formalVertexAxioms ≃
+      {φ : V →ₐ[R] W // ∀ v, φ (D v) = D' (φ v)} where
+  toFun f := ⟨f.toAlgHom, fun v ↦ by simpa using f.map_translation v⟩
+  invFun φ := D.formalVertexAxiomsHom D' φ.val φ.property
+  left_inv _ := TauCeti.FormalVertexAxioms.Hom.ext fun _ ↦ rfl
+  right_inv _ := Subtype.ext (AlgHom.ext fun _ ↦ rfl)
+
+@[simp]
+theorem formalVertexAxiomsHomEquiv_apply (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms) :
+    (D.formalVertexAxiomsHomEquiv D' f : V →ₐ[R] W) = f.toAlgHom := (rfl)
+
+theorem coe_formalVertexAxiomsHomEquiv_apply
+    (f : D.formalVertexAxioms.Hom D'.formalVertexAxioms) :
+    ⇑(D.formalVertexAxiomsHomEquiv D' f : V →ₐ[R] W) = f := (rfl)
+
+@[simp]
+theorem formalVertexAxiomsHomEquiv_symm_apply (φ : {φ : V →ₐ[R] W // ∀ v, φ (D v) = D' (φ v)}) :
+    (D.formalVertexAxiomsHomEquiv D').symm φ = D.formalVertexAxiomsHom D' φ.val φ.property := (rfl)
+
+end Hom
+
 end Derivation
+
+namespace TauCeti.FormalVertexAxioms
+variable {R V W : Type*} [CommRing R] [Algebra ℚ R]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+
+/-- The morphism `r ↦ r • B.vacuum` from the zero-derivation scalar vertex algebra to `B`. -/
+def scalarVacuumHom (B : FormalVertexAxioms R V) :
+    (0 : Derivation R R R).formalVertexAxioms.Hom B where
+  toLinearMap := (LinearMap.id : R →ₗ[R] R).smulRight B.vacuum
+  map_vacuum' := by simp
+  map_ncoeff_field_apply' a b n := by
+    simp only [LinearMap.toFun_eq_coe, LinearMap.smulRight_apply, LinearMap.id_apply]
+    have hA : (0 : Derivation R R R).formalVertexAxioms.field a = a • VertexOperator.idField := by
+      calc
+        _ = (0 : Derivation R R R).formalVertexAxioms.field
+            (a • (0 : Derivation R R R).formalVertexAxioms.vacuum) := by simp
+        _ = _ := by rw [map_smul, field_vacuum]
+    rw [hA, B.field.map_smul, B.field_vacuum]
+    by_cases hn : n = -1
+    · subst n
+      simp [smul_smul, mul_comm]
+    · simp [hn]
+
+/-- The scalar vacuum morphism sends `r` to `r • B.vacuum`. -/
+@[simp]
+theorem scalarVacuumHom_apply (B : FormalVertexAxioms R V) (r : R) :
+    scalarVacuumHom B r = r • B.vacuum := by rfl
+
+/-- Vacuum preservation determines every morphism from the scalar vertex algebra. -/
+theorem scalarVacuumHom_unique (B : FormalVertexAxioms R V)
+    (f : (0 : Derivation R R R).formalVertexAxioms.Hom B) :
+    f = scalarVacuumHom B := by
+  apply Hom.ext
+  intro r
+  calc
+    f r = f (r • (0 : Derivation R R R).formalVertexAxioms.vacuum) := by simp
+    _ = r • B.vacuum := by rw [map_smul, f.map_vacuum]
+    _ = scalarVacuumHom B r := (scalarVacuumHom_apply B r).symm
+
+/-- The underlying linear map of `scalarVacuumHom B` is `r ↦ r • B.vacuum`. -/
+@[simp]
+theorem toLinearMap_scalarVacuumHom (B : FormalVertexAxioms R V) :
+    (scalarVacuumHom B).toLinearMap = (LinearMap.id : R →ₗ[R] R).smulRight B.vacuum := by
+  rfl
+
+/-- The zero-derivation scalar vertex algebra has a unique morphism to every `B`. -/
+instance Hom.instUniqueScalar (B : FormalVertexAxioms R V) :
+    Unique ((0 : Derivation R R R).formalVertexAxioms.Hom B) where
+  default := scalarVacuumHom B
+  uniq f := scalarVacuumHom_unique B f
+
+
+namespace Hom
+
+/-- Composition with the scalar vacuum morphism equals the target's scalar vacuum morphism. -/
+@[simp]
+theorem comp_scalarVacuumHom {B : FormalVertexAxioms R V} {C : FormalVertexAxioms R W}
+    (g : B.Hom C) : g.comp (scalarVacuumHom B) = scalarVacuumHom C := by
+  apply scalarVacuumHom_unique
+
+end Hom
+
+end TauCeti.FormalVertexAxioms

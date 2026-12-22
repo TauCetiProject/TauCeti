@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Ring.Subring.Defs
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
 import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -44,6 +46,8 @@ families with coefficients in the closed unit ball of an ultrametric normed ring
 * `TauCeti.IsConvolutionRing.hasSum_coeff_mul`: the coefficients of a product are the convergent
   convolution sums.
 * `TauCeti.IsConvolutionRing.monomial_mul_monomial`: `(a tᵐ)(b tⁿ) = ab tᵐ⁺ⁿ`.
+* `TauCeti.IsConvolutionRing.coe_monomial_mul_apply`: the coefficient of `tⁿ` in `(c tᵐ) f` is
+  `c fₙ₋ₘ`.
 * `TauCeti.IsConvolutionRing.isUnit_monomial`: a monomial with a unit coefficient is a unit; in
   particular `t` is a unit.
 -/
@@ -141,6 +145,14 @@ theorem hasSum_coeff_mul (f g : S) (n : ℤ) :
     HasSum (fun y ↦ (f : ℤ → R) (n - y) * (g : ℤ → R) y) (((f * g : S) : ℤ → R) n) :=
   (addConvolutionExists f.property g.property n).hasSum_sub
 
+/-- **Multiplying by a monomial shifts the coefficients**: the coefficient of `tⁿ` in `(c tᵐ) f` is
+`c fₙ₋ₘ`. -/
+theorem coe_monomial_mul_apply (m : ℤ) (c : R) (f : S) (n : ℤ) :
+    ((monomial m c * f : S) : ℤ → R) n = c * (f : ℤ → R) (n - m) := by
+  rw [coe_mul, coe_monomial, addRingConvolution_eq_tsum_neg_add,
+    tsum_eq_single m fun y hy ↦ by rw [Pi.single_eq_of_ne hy, zero_mul]]
+  simp [neg_add_eq_sub]
+
 end Semiring
 
 /-- The monomial `a tⁿ` commutes with negating its coefficient. -/
@@ -172,6 +184,14 @@ noncomputable instance instRing : Ring S where
     rw [coe_mul, Submodule.coe_add, Submodule.coe_add, coe_mul, coe_mul]
     exact add_addRingConvolution _ _ _ (addConvolutionExists f.property h.property)
       (addConvolutionExists g.property h.property)
+
+/-- Raising a Laurent monomial to a natural power multiplies its degree by the exponent. -/
+@[simp]
+theorem monomial_pow (m : ℤ) (a : R) (k : ℕ) :
+    (monomial m a : S) ^ k = monomial (k * m) (a ^ k) := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, ih, monomial_mul_monomial, pow_succ, Nat.cast_succ, add_mul, one_mul]
 
 /-- **A monomial with a unit coefficient is a unit**: the inverse of `a tⁿ` is `a⁻¹ t⁻ⁿ`. In
 particular the variable `t = monomial 1 1` is a unit. -/
@@ -246,6 +266,27 @@ theorem mem_integral {f : S} : f ∈ integral S ↔ ∀ n, ‖(f : ℤ → R) n�
 /-- A monomial `c tⁿ` with `‖c‖ ≤ 1` is integral. -/
 theorem monomial_mem_integral (n : ℤ) {c : R} (hc : ‖c‖ ≤ 1) : monomial n c ∈ integral S :=
   fun m ↦ (Pi.norm_single_apply_le (E := fun _ ↦ R) n m c).trans hc
+
+open Filter Topology in
+/-- A Laurent family has bounded coefficients exactly when one power of a fixed
+nonzero small scalar brings all its coefficients into the closed unit ball. -/
+theorem bddAbove_iff_exists_mul_pow_mem_integral
+    {K : Type*} [NormedField K] [IsUltrametricDist K]
+    {S : Submodule K (ℤ → K)} [IsConvolutionRing S] {π : K} (hπ : π ≠ 0)
+    (hlt : ‖π‖ < 1) (f : S) :
+    BddAbove (Set.range fun n ↦ ‖(f : ℤ → K) n‖) ↔ ∃ m : ℕ, f * monomial 0 π ^ m ∈ integral S := by
+  simp only [monomial_zero_left, ← map_pow, mul_comm f, ← Algebra.smul_def]
+  simp only [mem_integral, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_pow]
+  constructor
+  · rintro ⟨C, hC⟩
+    have ht := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg π) hlt).mul_const C
+    obtain ⟨m, hm⟩ := (ht.eventually (gt_mem_nhds (by simp : 0 * C < 1))).exists
+    exact ⟨m, fun n ↦ (mul_le_mul_of_nonneg_left (hC (Set.mem_range_self n))
+      (by positivity)).trans hm.le⟩
+  · rintro ⟨m, hm⟩
+    refine ⟨1 / ‖π‖ ^ m, Set.forall_mem_range.mpr fun n ↦ ?_⟩
+    rw [le_div_iff₀ (pow_pos (norm_pos_iff.mpr hπ) m), mul_comm]
+    exact hm n
 
 end Integral
 

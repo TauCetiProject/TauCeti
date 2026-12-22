@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.Determinant.Endomorphism
 public import TauCeti.Topology.Instances.AddCircle.Coe
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.LinearMap.RegularRestriction
+import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -108,6 +110,8 @@ The complex-linear reference operator `∂t` has `P = 1`.
 
 * `TauCeti.CircleSobolev.injective_loopOperator_iff`: `L_S` is injective exactly when `1 - Ψ(T)`
   is.
+* `TauCeti.CircleSobolev.ker_I_smul_loopOperator_eq_bot_iff`: `i L_S` is injective exactly when
+  `Ψ(T)` has no nonzero fixed vector.
 * `TauCeti.CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero`: `L_S` is invertible exactly
   when `det (1 - Ψ(T)) ≠ 0`.
 * `TauCeti.CircleSobolev.detLineEndEquiv_detLineLoopOperatorEquiv`,
@@ -158,11 +162,6 @@ variable (T : ℝ) (S : C(AddCircle T, E →L[ℝ] E))
 /-! ### Comparison with the operator on `C¹` periodic maps -/
 
 variable [hT : Fact (0 < T)] [FiniteDimensional ℂ E]
-
-/-- A finite-dimensional complex space is complete, as needed for continuous representatives and
-for the propagator. -/
-local instance instCompleteSpaceLoopOperatorDetLine : CompleteSpace E :=
-  FiniteDimensional.completeSpace ℂ E
 
 variable (E) in
 /-- A continuous `T`-periodic map, as an element of `H⁰(E)`. -/
@@ -228,7 +227,7 @@ private theorem toH0_comp_twistedLinearOperator :
     mulLoop_apply, toH0_apply, derivative_toH1, toContinuousMap_toH1, ← map_sub]
   congr 1
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  simp only [ContinuousMap.sub_apply, twistedContinuousOneEquiv_apply,
+  simp only [sub_apply, twistedContinuousOneEquiv_apply,
     ContinuousMap.applyContinuousLinearMap_apply, twistedLinearOperator_apply,
     Submodule.coe_inclusion]
 
@@ -396,6 +395,18 @@ theorem injective_loopOperator_iff :
     ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
     (kerLoopOperatorEquiv T S).subsingleton_congr]
 
+/-- **Degeneracy is a fixed vector of the return map.** The operator `i L_S`, `H¹(E) → H⁰(E)`,
+the asymptotic operator `J₀ (d/dt - S)` for the complex structure `J₀ = i`, is injective exactly
+when the return map `Ψ(T)` of `Ψ = TauCeti.dysonSeriesLeft S` has no nonzero fixed vector. -/
+theorem ker_I_smul_loopOperator_eq_bot_iff :
+    (Complex.I • loopOperator T S).ker = ⊥ ↔
+      ¬ Module.End.HasEigenvalue
+        ((dysonSeriesLeft (fun t : ℝ ↦ S t) T : E →L[ℝ] E) : E →ₗ[ℝ] E) 1 := by
+  rw [ContinuousLinearMap.ker_I_smul, Module.End.hasEigenvalue_iff, not_not,
+    ← Module.End.ker_one_sub_eq_eigenspace_one, ← Submodule.subsingleton_iff_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot]
+  exact (kerLoopOperatorEquiv T S).subsingleton_congr
+
 /-- **The Fredholm alternative for `L_S`.** The operator `ζ ↦ ζ' - S ζ`, `H¹(E) → H⁰(E)`, is
 invertible exactly when `det (1 - Ψ(T)) ≠ 0`, where `Ψ = TauCeti.dysonSeriesLeft S`. -/
 theorem isInvertible_loopOperator_iff_det_ne_zero :
@@ -449,16 +460,8 @@ theorem detLineLoopOperatorEquiv_symm_detLineEndGenerator_eq_det_smul
         (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)).detLineEndGenerator =
       LinearMap.det (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)) •
         ((loopOperator T S : CircleSobolev 1 E →ₗ[ℝ] CircleSobolev 0 E).detLineEquivOfBijective
-          hL).symm 1 := by
-  have hinj := (injective_loopOperator_iff T S).1 hL.1
-  have hP := And.intro hinj (LinearMap.injective_iff_surjective.1 hinj)
-  rw [LinearMap.detLineEndGenerator_eq_det_smul _ hP, LinearEquiv.map_smul]
-  congr 1
-  rw [LinearEquiv.symm_apply_eq]
-  refine (LinearMap.detLineEquivOfBijective hP).injective ?_
-  rw [LinearEquiv.apply_symm_apply]
-  exact ((LinearMap.detLineEquivOfBijective_detLineCongrKerCoker hL hP _ _ _).trans
-    (LinearEquiv.apply_symm_apply _ _)).symm
+          hL).symm 1 :=
+  LinearMap.detLineCongrKerCoker_symm_detLineEndGenerator_eq_det_smul _ hL _ _
 
 /-- **The sign of the transported generator at a nondegenerate loop.** Let `L_S` be bijective,
 equivalently `det (1 - Ψ(T)) ≠ 0`. Every nonzero element `x` of the determinant line of `L_S` on
@@ -474,19 +477,8 @@ theorem sign_detLineEquivOfBijective_eq_sign_det_of_sameRay
         ((loopOperator T S : CircleSobolev 1 E →ₗ[ℝ] CircleSobolev 0 E).detLineEquivOfBijective
           hL x) =
       SignType.sign
-        (LinearMap.det (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E))) := by
-  set A := 1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)
-  -- `x` is a positive multiple of the transported normalized generator of `A`.
-  have hy : (detLineLoopOperatorEquiv T S).symm A.detLineEndGenerator ≠ 0 :=
-    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.detLineEndGenerator_ne_zero A)
-  obtain ⟨r, hr, hrx⟩ := SameRay.exists_pos_left (R := ℝ)
-    (M := (loopOperator T S : CircleSobolev 1 E →ₗ[ℝ] CircleSobolev 0 E).detLine) hxy hx hy
-  have hx' : x = r⁻¹ • (detLineLoopOperatorEquiv T S).symm A.detLineEndGenerator := by
-    rw [← hrx, smul_smul, inv_mul_cancel₀ hr.ne', one_smul]
-  -- The transported generator is `det A` times the generator of the bijective trivialization.
-  rw [hx', detLineLoopOperatorEquiv_symm_detLineEndGenerator_eq_det_smul T S hL, smul_smul,
-    map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one, sign_mul,
-    sign_pos (inv_pos.2 hr), one_mul]
+        (LinearMap.det (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E))) :=
+  LinearMap.sign_detLineEquivOfBijective_eq_sign_det_of_sameRay _ hL _ _ hx hxy
 
 /-! ### Coherence along families -/
 
@@ -621,26 +613,18 @@ private theorem exists_detLineChartEquiv_detLineLoopOperatorEquiv_symm
 
 variable {X : Type*} [TopologicalSpace X] {M : X → C(AddCircle T, E →L[ℝ] E)}
 
-omit hT [FiniteDimensional ℂ E] in
-/-- The coefficients of a continuous family of loops are jointly continuous in the parameter and
-the time. -/
-private theorem continuous_uncurry_apply_coe (hM : Continuous M) :
-    Continuous (Function.uncurry fun (x : X) (t : ℝ) ↦ M x t) :=
-  continuous_eval.comp ((hM.comp continuous_fst).prodMk
-    ((AddCircle.continuous_mk' T).comp continuous_snd))
-
 omit hT in
 private theorem continuous_returnEnd (hM : Continuous M) :
     Continuous fun x ↦ returnEnd T (M x) := by
   simp only [returnEnd_eq]
   exact continuous_const.sub ((continuous_parametric_dysonSeriesLeft
-    (continuous_uncurry_apply_coe T hM)).comp (continuous_id.prodMk continuous_const))
+    (AddCircle.continuous_uncurry_apply_coe hM)).comp (continuous_id.prodMk continuous_const))
 
 omit hT in
 private theorem continuous_endpointStab (hM : Continuous M) :
     Continuous fun x ↦ endpointStab T (M x) r := by
   refine continuous_clm_apply.2 fun l ↦ ?_
-  have hMt := continuous_uncurry_apply_coe T hM
+  have hMt := AddCircle.continuous_uncurry_apply_coe hM
   have hint : Continuous (Function.uncurry fun (x : X) (u : ℝ) ↦
       dysonSeries (-fun t : ℝ ↦ M x t) u ((r l : ℝ → E) u)) :=
     (continuous_parametric_dysonSeries (p := fun x t ↦ -M x t) hMt.neg).clm_apply
@@ -791,7 +775,7 @@ private theorem kerLoopOperatorEquiv_symm_I_smul (hS : ∀ t v, S t (I • v) = 
       I • ((kerLoopOperatorEquiv T S).symm x : CircleSobolev 1 E) := by
   refine toContinuousMap_injective T (show (1 : ℝ) / 2 < 1 by norm_num) ?_
   refine AddCircle.continuousMap_ext_coe fun t ↦ ?_
-  rw [map_smul, ContinuousMap.smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
+  rw [map_smul, smul_apply, toContinuousMap_kerLoopOperatorEquiv_symm_apply,
     toContinuousMap_kerLoopOperatorEquiv_symm_apply, h,
     dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]
 
@@ -819,7 +803,7 @@ private theorem quotientRangeLoopOperatorEquiv_mk_I_smul (hS : ∀ t v, S t (I �
       (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s ((I • g) s)) =
         I • dysonSeriesLeft (fun t : ℝ ↦ S t) T
           (∫ s in 0..T, dysonSeries (-fun t : ℝ ↦ S t) s (g s)) := by
-    simp only [ContinuousMap.smul_apply,
+    simp only [smul_apply,
       dysonSeries_neg_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s,
       intervalIntegral.integral_smul,
       dysonSeriesLeft_apply_I_smul (AddCircle.continuous_comp_coe S) fun s ↦ hS s]
@@ -843,23 +827,14 @@ theorem isComplexPositiveDetLine_detLineCongrOfEq_detLineLoopOperatorEquiv_symm
       (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)).detLineEndGenerator)) := by
   set P := (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)).complexOfMapISmul
     (one_sub_dysonSeriesLeft_I_smul hS)
-  -- The transport law for complex orientations, read through the equalities of the real maps
-  -- with the underlying maps of `P` and `A`.
-  have key (g : E →ₗ[ℝ] E) (hg : P.restrictScalars ℝ = g)
-      (g' : CircleSobolev 1 E →ₗ[ℝ] CircleSobolev 0 E) (hg' : g' = A.restrictScalars ℝ)
-      (eK : ker g ≃ₗ[ℝ] ker g') (eC : (E ⧸ range g) ≃ₗ[ℝ] CircleSobolev 0 E ⧸ range g')
-      (hK : ∀ x y : ker g, (y : E) = I • (x : E) →
-        (eK y : CircleSobolev 1 E) = I • (eK x : CircleSobolev 1 E))
-      (hC : ∀ (y : E) (y' : CircleSobolev 0 E), eC (Submodule.Quotient.mk y) =
-        Submodule.Quotient.mk y' →
-          eC (Submodule.Quotient.mk (I • y)) = Submodule.Quotient.mk (I • y')) :
-      A.IsComplexPositiveDetLine (LinearMap.detLineCongrOfEq hg'
-        (LinearMap.detLineCongrKerCoker eK eC g.detLineEndGenerator)) := by
-    subst hg hg'
-    simpa using (LinearMap.isComplexPositiveDetLine_detLineEndGenerator P).detLineCongrKerCoker
-      hK hC
   rw [detLineLoopOperatorEquiv_def, LinearMap.detLineCongrKerCoker_symm]
-  refine key _ (LinearMap.restrictScalars_complexOfMapISmul _ _) _ hA _ _
+  have hP := (LinearMap.restrictScalars_complexOfMapISmul _
+    (one_sub_dysonSeriesLeft_I_smul hS)).symm
+  have hy : P.IsComplexPositiveDetLine (LinearMap.detLineCongrOfEq hP
+      (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ S t) T) : E →ₗ[ℝ] E)).detLineEndGenerator) := by
+    rw [LinearMap.detLineCongrOfEq_detLineEndGenerator]
+    exact LinearMap.isComplexPositiveDetLine_detLineEndGenerator P
+  refine hy.detLineCongrOfEq_detLineCongrKerCoker hP hA
     (fun x y h ↦ kerLoopOperatorEquiv_symm_I_smul hS x y h) fun y y' h ↦ ?_
   have h' : quotientRangeLoopOperatorEquiv T S (Submodule.Quotient.mk y') =
       Submodule.Quotient.mk y := by
@@ -887,12 +862,8 @@ theorem detLineOrientationTransport_map_rayOfNeZero_of_isComplexPositiveDetLine
           (1 - (↑(dysonSeriesLeft (fun t : ℝ ↦ M b t) T) : E →ₗ[ℝ] E))) :
           (detLineLoopOperatorEquiv T (M b)).symm _ ≠ 0) := by
   -- The cokernel of `A` is finite-dimensional over `ℂ`.
-  have : FiniteDimensional ℝ (CircleSobolev 0 E ⧸ range (A.restrictScalars ℝ)) :=
-    hA ▸ (isFredholm_loopOperator T (M a)).finite_coker
-  have : FiniteDimensional ℝ (CircleSobolev 0 E ⧸ range A) :=
-    Module.Finite.equiv (A.cokerRestrictScalarsEquiv ℝ)
-  have : FiniteDimensional ℂ (CircleSobolev 0 E ⧸ range A) :=
-    Module.Finite.of_restrictScalars_finite ℝ ℂ _
+  have := (isFredholm_loopOperator T (M a)).finiteDimensional_quotient_range_of_restrictScalars_eq
+    hA.symm
   -- Two complex positive elements span the same ray.
   obtain ⟨c, hc, rfl⟩ :=
     (isComplexPositiveDetLine_detLineCongrOfEq_detLineLoopOperatorEquiv_symm hMa

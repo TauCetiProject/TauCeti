@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Delt
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The entries of Waldschmidt's interpolation matrix as polynomials in the coefficients
@@ -233,12 +234,7 @@ theorem l1Norm_waldschmidtEntryPolynomial_le {t : ℤ} {P : Polynomial R} {H : �
     (waldschmidtEntryPolynomial t s P F).l1Norm ≤
       H * ∑ μ ∈ F.support, ‖F.coeff μ‖ * ((μ 0 + ‖(s (Fin.last n) : R)‖) ^ μ 0 *
         ∏ i : Fin n, (‖(s i.castSucc : R)‖ + ‖(s (Fin.last n) : R)‖) ^ μ i.succ) := by
-  have hF : waldschmidtEntryPolynomial t s P F =
-      ∑ μ ∈ F.support, F.coeff μ • waldschmidtEntryPolynomial t s P (monomial μ 1) := by
-    conv_lhs => rw [F.as_sum, map_sum]
-    refine sum_congr rfl fun μ _ ↦ ?_
-    rw [← map_smul, smul_monomial, smul_eq_mul, mul_one]
-  rw [hF, mul_sum]
+  rw [F.linearMap_apply_eq_sum_coeff_smul (waldschmidtEntryPolynomial t s P), mul_sum]
   refine (l1Norm_sum_le _ _).trans (sum_le_sum fun μ _ ↦ ?_)
   rw [mul_left_comm]
   exact (l1Norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left
@@ -324,13 +320,8 @@ theorem l1Norm_waldschmidtEntryPolynomial_waldschmidtDeltaOperator_le {N : ℕ} 
     (waldschmidtEntryPolynomial t s (waldschmidtDeltaOperator k σ) F).l1Norm ≤
       2 ^ (σ / k * (N + k + 1) + (N + σ % k + 1)) *
         ∑ μ ∈ F.support, ‖F.coeff μ‖ * ((μ 0 + ‖(s (Fin.last n) : ℚ)‖) ^ μ 0 *
-          ∏ i : Fin n, (‖(s i.castSucc : ℚ)‖ + ‖(s (Fin.last n) : ℚ)‖) ^ μ i.succ) := by
-  refine l1Norm_waldschmidtEntryPolynomial_le (fun κ ↦ ?_) s F
-  have htN : |(t : ℚ)| ≤ N := by
-    rw [← Int.cast_abs, Int.abs_eq_natAbs]
-    exact_mod_cast ht
-  have h := abs_eval_hasseDeriv_waldschmidtDeltaOperator_le htN k σ κ
-  rw [← Rat.norm_cast_real, Real.norm_eq_abs, ← Rat.cast_abs]
-  exact_mod_cast h
+          ∏ i : Fin n, (‖(s i.castSucc : ℚ)‖ + ‖(s (Fin.last n) : ℚ)‖) ^ μ i.succ) :=
+  l1Norm_waldschmidtEntryPolynomial_le
+    (norm_eval_intCast_hasseDeriv_waldschmidtDeltaOperator_le ht k σ) s F
 
 end TauCeti

@@ -136,7 +136,7 @@ theorem gradedFiniteModulesForgetK0Equiv_toLinearMap :
   simp only [pathAlgebraDimensionVectorK0Equiv_apply]
   rw [pathAlgebraDimensionVectorK0_forgetGrading]
   rw [← pathAlgebraDimensionVectorK0Equiv_apply]
-  simpa only [gradedFiniteModulesForgetK0Equiv, LinearEquiv.coe_coe,
+  simpa only [gradedFiniteModulesForgetK0Equiv, LinearEquiv.coe_toLinearMap,
     LinearEquiv.trans_apply, AddEquiv.coe_symm_toIntLinearEquiv,
     AddEquiv.apply_symm_apply] using
       congrFun ((LaurentSpecialization.basis (1 : ℤˣ)
@@ -149,7 +149,7 @@ theorem gradedFiniteModulesForgetK0Equiv_mk_of
     gradedFiniteModulesForgetK0Equiv k Q
         (LaurentSpecialization.mk 1 (LaurentK0.of _ M)) =
       ExactK0.of ((gradedFiniteModulesForget (integerGrade k Q)).obj M) := by
-  rw [← LinearEquiv.coe_coe, gradedFiniteModulesForgetK0Equiv_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, gradedFiniteModulesForgetK0Equiv_toLinearMap]
   exact gradedFiniteModulesForgetK0_mk_of _ M
 
 end Comparison
@@ -174,7 +174,7 @@ theorem gradedFiniteModulesForgetK0Equiv_symm_apply
       b.repr ((gradedFiniteModulesForgetK0Equiv k Q).symm x) i =
         pathAlgebraDimensionVectorK0 k Q x i := by
     rw [← pathAlgebraDimensionVectorK0_forgetGrading,
-      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_coe,
+      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
   simpa only [b, hcoord, LaurentSpecialization.basis_apply,
     gradedVertexSimpleClassBasis_apply] using

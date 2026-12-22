@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.LinearAlgebra.RootSystem.BraidRelation
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
@@ -30,8 +30,9 @@ count is the least length of a word in the simple reflections (`TauCeti.isLeast_
 the product of two simple reflections has the order prescribed by the Coxeter matrix
 (`RootPairing.weylGroup.orderOf_ofIdx_mul_ofIdx_eq_coxeterMatrixOfBase`), and the exchange
 condition is the root-level strong exchange condition
-(`TauCeti.exists_wordProd_eraseIdx_eq_mul_ofIdx`): when the last letter does not lengthen a word,
-its simple root is an inversion of the word, and the reflection in it deletes a letter.
+(`RootPairing.exists_wordProd_drop_apply_eq_and_wordProd_eraseIdx_eq_mul_ofIdx`): when the last
+letter does not lengthen a word, its simple root is an inversion of the word, and the reflection
+in it deletes a letter.
 
 ## Main definitions
 
@@ -50,6 +51,7 @@ its simple root is an inversion of the word, and the reflection in it deletes a 
 * `TauCeti.weylCoxeterHom_injective`: **Tits' theorem**, the canonical homomorphism is injective.
 * `TauCeti.weylCoxeterSystem_simple` and `TauCeti.weylCoxeterSystem_wordProd`: the simple
   reflections of the Coxeter system are the simple root reflections.
+* `TauCeti.length_weylCoxeterSystem_ofIdx`: a simple root reflection has length one.
 * `TauCeti.length_weylCoxeterSystem_eq`: the Coxeter length of a Weyl-group element is its number of
   inversions.
 * `TauCeti.isReduced_weylCoxeterSystem_iff`: a word is reduced exactly when the element it spells
@@ -62,6 +64,10 @@ its simple root is an inversion of the word, and the reflection in it deletes a 
   system are precisely the root reflections.
 * `RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions`: for a positive root `β`, `s_β w → w` is an
   edge of the Bruhat graph exactly when `β` is an inversion of `w⁻¹`.
+* `RootPairing.bruhatStep_iff_exists_isPos` and
+  `RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one`: the edges of the Bruhat graph are
+  the left multiplications by positive root reflections that increase the length, and they are the
+  Bruhat relations between elements of consecutive lengths.
 
 ## References
 
@@ -152,7 +158,10 @@ private theorem exchange_weylCoxeterHom (l : List b.support) (i : b.support)
       (inversions P b (wordProd P b l)).ncard := by
     rcases ncard_inversions_mul_ofIdx P (wordProd P b l) b i.property with h | h <;> omega
   have hmem := (ncard_inversions_mul_ofIdx_lt_iff P b _ hpos).mp hlt
-  exact exists_wordProd_eraseIdx_eq_mul_ofIdx P b hpos l ((mem_inversions P b _ _).mp hmem).2
+  obtain ⟨j, hj, -, hprod⟩ :=
+    P.exists_wordProd_drop_apply_eq_and_wordProd_eraseIdx_eq_mul_ofIdx b hpos l
+      ((mem_inversions P b _ _).mp hmem).2
+  exact ⟨j, hj, hprod⟩
 
 /-- **Tits' theorem: the braid relations are the only relations among the simple reflections.**
 The canonical homomorphism from the Coxeter group of a base to the Weyl group is injective. -/
@@ -178,6 +187,11 @@ theorem weylCoxeterSystem_simple (i : b.support) :
     (weylCoxeterSystem P b).simple i = RootPairing.weylGroup.ofIdx P (i : ι) := by
   rw [weylCoxeterSystem, CoxeterSystem.ofExchange_simple, CoxeterMatrix.toCoxeterSystem_simple,
     weylCoxeterHom_apply_simple]
+
+/-- The reflection in a simple root has length one in the Coxeter system of the Weyl group. -/
+theorem length_weylCoxeterSystem_ofIdx {i : ι} (hi : i ∈ b.support) :
+    (weylCoxeterSystem P b).length (RootPairing.weylGroup.ofIdx P i) = 1 := by
+  rw [← weylCoxeterSystem_simple P b ⟨i, hi⟩, CoxeterSystem.length_simple]
 
 /-- A word in the simple reflections of the Coxeter system of the Weyl group spells the same
 element as the word in the simple root reflections. -/
@@ -241,5 +255,30 @@ theorem _root_.RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions (w : P.weylGr
     (P.weylCoxeterSystem_isReflection_ofIdx b β) (u := RootPairing.weylGroup.ofIdx P β * w)
     (by rwa [← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul])
   rwa [← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul] at hstep
+
+/-- **The edges of the Bruhat graph of a Weyl group**: `u → w` is an edge exactly when `w = s_β u`
+for a positive root `β` and `w` is longer than `u`. -/
+theorem _root_.RootPairing.bruhatStep_iff_exists_isPos {u w : P.weylGroup} :
+    (weylCoxeterSystem P b).BruhatStep u w ↔ ∃ β, b.IsPos β ∧
+      w = RootPairing.weylGroup.ofIdx P β * u ∧
+        (weylCoxeterSystem P b).length u < (weylCoxeterSystem P b).length w := by
+  let := P.indexNeg
+  refine ⟨fun h ↦ ?_, fun ⟨β, _, hw, hlt⟩ ↦
+    (CoxeterSystem.bruhatStep_iff _).mpr ⟨_, P.weylCoxeterSystem_isReflection_ofIdx b β, hw, hlt⟩⟩
+  obtain ⟨t, ht, hw, hlt⟩ := (CoxeterSystem.bruhatStep_iff _).mp h
+  obtain ⟨γ, rfl⟩ := (P.weylCoxeterSystem_isReflection_iff_exists_ofIdx b).mp ht
+  rcases RootPairing.Base.IsPos.or_neg b γ with hγ | hγ
+  · exact ⟨γ, hγ, hw, hlt⟩
+  · exact ⟨-γ, hγ, by rw [RootPairing.weylGroup.ofIdx_neg, hw], hlt⟩
+
+/-- If `w` is one longer than `u`, then `u ≤ w` in the Bruhat order exactly when `w = s_β u` for a
+positive root `β`. -/
+theorem _root_.RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one {u w : P.weylGroup}
+    (h : (weylCoxeterSystem P b).length w = (weylCoxeterSystem P b).length u + 1) :
+    (weylCoxeterSystem P b).BruhatLE u w ↔
+      ∃ β, b.IsPos β ∧ w = RootPairing.weylGroup.ofIdx P β * u := by
+  rw [CoxeterSystem.bruhatLE_iff_bruhatStep_of_length_eq_add_one _ h,
+    P.bruhatStep_iff_exists_isPos b]
+  exact exists_congr fun β ↦ and_congr_right fun _ ↦ and_iff_left (by omega)
 
 end TauCeti

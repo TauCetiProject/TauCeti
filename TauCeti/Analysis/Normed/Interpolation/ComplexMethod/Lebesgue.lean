@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.Lebesgue
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
@@ -50,7 +51,7 @@ We let `λ ↦ λ f_z` be a bounded analytic family of operators from the trivia
 the Lebesgue couple, and Stein's interpolation theorem
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_analyticFamilyMap_le`) applied to `1 ∈ [ℂ, ℂ]_θ`
 bounds `‖f‖_θ` by `‖f‖_p`. Simple functions are dense in `Lᵖ` for `p < ∞`, so the inclusion
-extends by continuity.
+extends by continuity (`ContinuousLinearMap.liftOfSimpleFunc`).
 
 ## References
 
@@ -94,12 +95,8 @@ private theorem norm_coeff (v : E) (z : ℂ) :
 /-- On the closed strip, `‖v‖ ^ ((z - θ) s)` is bounded uniformly in `z`. -/
 private theorem norm_coeff_le (hθ : θ ∈ Icc (0 : ℝ) 1) (v : E) {z : ℂ}
     (hz : z ∈ verticalClosedStrip 0 1) : ‖coeff θ s v z‖ ≤ Real.exp |s * Real.log ‖v‖| := by
-  rw [norm_coeff]
-  have hz' := mem_verticalClosedStrip_iff.1 hz
-  have h1 : |z.re - θ| ≤ 1 := abs_le.2 ⟨by linarith [hz'.1, hθ.2], by linarith [hz'.2, hθ.1]⟩
-  refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
-  rw [abs_mul]
-  exact mul_le_of_le_one_left (abs_nonneg _) h1
+  rw [coeff]
+  exact norm_exp_sub_mul_le hθ _ hz
 
 variable [NormedSpace ℂ E]
 
@@ -146,6 +143,7 @@ private theorem sumFamily_apply_fstToSum (z : ℂ) (c : ℂ) :
       c • ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) := by
   simp [sumFamily, sumSpaceEmbed_fstToSum]
 
+omit [T1Space V] in
 /-- If the coefficients `φ i` are entire and bounded on the closed strip, `sumFamily` is a bounded
 analytic family, with boundary operators `λ ↦ λ ∑ i, φ i (i t) • x i` into `X₀` and
 `λ ↦ λ ∑ i, φ i (1 + i t) • x i` into `X₁`. -/
@@ -156,50 +154,17 @@ private theorem isBoundedAnalyticFamily_sumFamily (hφ : ∀ i, Differentiable �
         (∑ i ∈ S, φ i (t * I) • C.interFst (x i)))
       (fun t => ContinuousLinearMap.toSpanSingleton ℂ
         (∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i))) := by
-  choose K hK using hb
-  have hF : Differentiable ℂ fun z => ∑ i ∈ S, φ i z • C.fstToSum (C.interFst (x i)) :=
-    Differentiable.fun_sum fun i _ => (hφ i).smul_const _
-  have hdiff : Differentiable ℂ (sumFamily C S φ x) := by
-    have h := (ContinuousLinearMap.smulRightL ℂ ℂ ℂ (refl ℂ ℂ).SumSpace C.SumSpace
-      (refl ℂ ℂ).sumSpaceEmbed).differentiable.comp hF
-    convert h using 1
-    funext z
-    simp only [Function.comp_apply, ContinuousLinearMap.smulRightL_apply_apply, sumFamily]
-  have hline₀ : Continuous fun t : ℝ => ∑ i ∈ S, φ i (t * I) • C.interFst (x i) :=
-    continuous_finsetSum _ fun i _ => ((hφ i).continuous.comp (by fun_prop)).smul
-      continuous_const
-  have hline₁ : Continuous fun t : ℝ => ∑ i ∈ S, φ i (1 + t * I) • C.interSnd (x i) :=
-    continuous_finsetSum _ fun i _ => ((hφ i).continuous.comp (by fun_prop)).smul
-      continuous_const
-  refine
-    { differentiableOn := hdiff.differentiableOn
-      continuousOn_apply := fun u => (hdiff.continuous.clm_apply continuous_const).continuousOn
-      exists_norm_le := ⟨‖(refl ℂ ℂ).sumSpaceEmbed‖ *
-          ∑ i ∈ S, K i * ‖C.fstToSum (C.interFst (x i))‖, fun z hz => ?_⟩
-      continuous_fst := fun c => by
-        simp only [ContinuousLinearMap.toSpanSingleton_apply]
-        exact continuous_const.smul hline₀
-      continuous_snd := fun c => by
-        simp only [ContinuousLinearMap.toSpanSingleton_apply]
-        exact continuous_const.smul hline₁
-      exists_norm_fst_le := ⟨∑ i ∈ S, K i * ‖C.interFst (x i)‖, fun t => ?_⟩
-      exists_norm_snd_le := ⟨∑ i ∈ S, K i * ‖C.interSnd (x i)‖, fun t => ?_⟩
-      apply_mul_I := fun t c => ?_
-      apply_one_add_mul_I := fun t c => ?_ }
-  · rw [sumFamily, ContinuousLinearMap.norm_smulRight_apply]
-    exact mul_le_mul_of_nonneg_left (norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i z hz) (norm_nonneg _))) (norm_nonneg _)
-  · rw [ContinuousLinearMap.norm_toSpanSingleton]
-    exact norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i _ (by simp)) (norm_nonneg _))
-  · rw [ContinuousLinearMap.norm_toSpanSingleton]
-    exact norm_sum_le_of_le S fun i _ => (norm_smul _ _).trans_le
-      (mul_le_mul_of_nonneg_right (hK i _ (by simp)) (norm_nonneg _))
-  · simp [sumFamily_apply_fstToSum, map_sum, map_smul]
-  · have hc : (refl ℂ ℂ).sndToSum c = (refl ℂ ℂ).fstToSum c :=
-      sumSpace_ext _ (by simp [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum])
-    rw [hc, sumFamily_apply_fstToSum]
-    simp only [ContinuousLinearMap.toSpanSingleton_apply, map_smul, map_sum, fstToSum_interFst]
+  -- the operators `λ ↦ λ x i` combined with the coefficients `φ i`
+  have h := IsBoundedAnalyticFamily.sum_smul S hφ hb
+    (fun i => (refl ℂ ℂ).sumSpaceEmbed.smulRight (C.fstToSum (C.interFst (x i))))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interFst (x i)))
+    (fun i => ContinuousLinearMap.toSpanSingleton ℂ (C.interSnd (x i)))
+    (fun i c => by simp [sumSpaceEmbed_fstToSum])
+    (fun i c => by
+      simp only [ContinuousLinearMap.smulRight_apply, sumSpaceEmbed_sndToSum,
+        ContinuousLinearMap.toSpanSingleton_apply, map_smul, fstToSum_interFst]
+      simp)
+  convert h using 1 <;> funext z <;> ext <;> simp [sumFamily, Finset.smul_sum]
 
 end SumFamily
 
@@ -238,21 +203,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {α : Type*} {m�
 private def fiberInter {f : SimpleFunc α E} (hf : MemLp f p μ) (hp_top : p ≠ ∞) (c : E) :
     (lebesgue ℂ E μ p₀ p₁).inter :=
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have h₀ : MemLp (fiber f c) p₀ μ := SimpleFunc.memLp_restrict_const_fiber hf hp0 hp_top p₀ c
-  have h₁ : MemLp (fiber f c) p₁ μ := SimpleFunc.memLp_restrict_const_fiber hf hp0 hp_top p₁ c
+  have h₀ : MemLp (fiber f c) p₀ μ :=
+    SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₀ c
+  have h₁ : MemLp (fiber f c) p₁ μ :=
+    SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₁ c
   ⟨(h₀.toLp _, h₁.toLp _), mem_lebesgue_inter_iff.2 (h₀.coeFn_toLp.trans h₁.coeFn_toLp.symm)⟩
 
 private theorem interFst_fiberInter {f : SimpleFunc α E} (hf : MemLp f p μ) (hp_top : p ≠ ∞)
     (c : E) : (lebesgue ℂ E μ p₀ p₁).interFst (fiberInter hf hp_top c) =
-      (SimpleFunc.memLp_restrict_const_fiber hf (zero_lt_one.trans_le Fact.out).ne' hp_top p₀
-        c).toLp (fiber f c) := by
+      (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf (zero_lt_one.trans_le Fact.out).ne'
+        hp_top p₀ c).toLp (fiber f c) := by
   rw [interFst_apply]
   rfl
 
 private theorem interSnd_fiberInter {f : SimpleFunc α E} (hf : MemLp f p μ) (hp_top : p ≠ ∞)
     (c : E) : (lebesgue ℂ E μ p₀ p₁).interSnd (fiberInter hf hp_top c) =
-      (SimpleFunc.memLp_restrict_const_fiber hf (zero_lt_one.trans_le Fact.out).ne' hp_top p₁
-        c).toLp (fiber f c) := by
+      (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf (zero_lt_one.trans_le Fact.out).ne'
+        hp_top p₁ c).toLp (fiber f c) := by
   rw [interSnd_apply]
   rfl
 
@@ -280,7 +247,8 @@ private theorem sumSpaceEmbed_sumFamily_self {s : ℝ} (f : SimpleFunc α E) (hf
     (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (sumFamily (lebesgue ℂ E μ p₀ p₁) f.range (coeff θ s)
       (fiberInter hf hp_top) θ ((refl ℂ ℂ).fstToSum 1)) = L1AddLinfty.ofLp g := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have h₀ : ∀ c, MemLp (fiber f c) p₀ μ := SimpleFunc.memLp_restrict_const_fiber hf hp0 hp_top p₀
+  have h₀ : ∀ c, MemLp (fiber f c) p₀ μ :=
+    SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₀
   have hG : (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (sumFamily (lebesgue ℂ E μ p₀ p₁) f.range
       (coeff θ s) (fiberInter hf hp_top) θ ((refl ℂ ℂ).fstToSum 1)) =
         L1AddLinfty.ofLp (∑ c ∈ f.range, coeff θ s c θ • (h₀ c).toLp (fiber f c)) := by
@@ -318,10 +286,10 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   have hre₀ (t : ℝ) : (t * I : ℂ).re = 0 := by simp
   have hre₁ (t : ℝ) : (1 + t * I : ℂ).re = 1 := by simp
   have h₀ (t : ℝ) := norm_toSpanSingleton_sum_coeff_smul_le (z := t * I) f hf (q := p₀)
-    (SimpleFunc.memLp_restrict_const_fiber hf hp0 hp_top p₀)
+    (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₀)
     (by rwa [hre₀]) (by rwa [hre₀])
   have h₁ (t : ℝ) := norm_toSpanSingleton_sum_coeff_smul_le (z := 1 + t * I) f hf (q := p₁)
-    (SimpleFunc.memLp_restrict_const_fiber hf hp0 hp_top p₁)
+    (SimpleFunc.memLp_restrict_const_fiber eNorm_zero hf hp0 hp_top p₁)
     (by rwa [hre₁]) (by rwa [hre₁])
   simp only [hre₀, hre₁] at h₀ h₁
   -- Stein's theorem applied to `1 ∈ [ℂ, ℂ]_θ`
@@ -346,8 +314,6 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
             Real.rpow_one]
       _ = ‖g‖ := by rw [Lp.norm_def, eLpNorm_congr_ae hfg]
 
-attribute [local instance] Lp.simpleFunc.module
-
 /-- `exists_sumSpaceEmbed_toSum_eq_and_norm_le` for the simple functions of `Lᵖ`. -/
 private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -357,49 +323,6 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc (hθ : θ �
         L1AddLinfty.ofLp (g : Lp E p μ) ∧ ‖v‖ ≤ ‖(g : Lp E p μ)‖ :=
   exists_sumSpaceEmbed_toSum_eq_and_norm_le hθ hp hp_top (Lp.simpleFunc.toSimpleFunc g)
     (g : Lp E p μ) (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
-
-/-- The element of `[L^{p₀}, L^{p₁}]_θ` chosen for a simple function of `Lᵖ` is that function. -/
-private theorem sumSpaceEmbed_toSum_choose (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc E p μ) :
-    (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (ComplexMethodSpace.toSum
-        (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g).choose) =
-      L1AddLinfty.ofLp (g : Lp E p μ) :=
-  (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g).choose_spec.1
-
-omit [Fact (1 ≤ p)] in
-/-- Elements of `[L^{p₀}, L^{p₁}]_θ` are determined by their images in `L¹ + L^∞`. -/
-private theorem eq_of_sumSpaceEmbed_toSum_eq {u v : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ}
-    (h : (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) =
-      (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (ComplexMethodSpace.toSum v)) : u = v :=
-  ComplexMethodSpace.toSum_injective ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective h)
-
-/-- The inclusion of the simple functions of `Lᵖ` into `[L^{p₀}, L^{p₁}]_θ`. -/
-private def simpleFuncToComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
-    Lp.simpleFunc E p μ →ₗ[ℂ] (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ where
-  toFun g := (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g).choose
-  map_add' g h := eq_of_sumSpaceEmbed_toSum_eq <| by
-    rw [sumSpaceEmbed_toSum_choose hθ hp hp_top]
-    simp [sumSpaceEmbed_toSum_choose hθ hp hp_top, map_add]
-  map_smul' c g := eq_of_sumSpaceEmbed_toSum_eq <| by
-    rw [sumSpaceEmbed_toSum_choose hθ hp hp_top]
-    simp [sumSpaceEmbed_toSum_choose hθ hp hp_top, map_smul]
-
-private theorem sumSpaceEmbed_toSum_simpleFuncToComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc E p μ) :
-    (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed
-        (ComplexMethodSpace.toSum (simpleFuncToComplexMethod hθ hp hp_top g)) =
-      L1AddLinfty.ofLp (g : Lp E p μ) :=
-  sumSpaceEmbed_toSum_choose hθ hp hp_top g
-
-private theorem norm_simpleFuncToComplexMethod_le (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc E p μ) :
-    ‖simpleFuncToComplexMethod hθ hp hp_top g‖ ≤ 1 * ‖Lp.simpleFunc.coeToLp α E ℂ g‖ := by
-  simp only [simpleFuncToComplexMethod, LinearMap.coe_mk, AddHom.coe_mk, one_mul]
-  exact (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g).choose_spec.2
 
 variable [CompleteSpace E]
 
@@ -411,8 +334,14 @@ at most one (`norm_lpToLebesgueComplexMethod_le`). -/
 def lpToLebesgueComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
     Lp E p μ →L[ℂ] (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ :=
-  (simpleFuncToComplexMethod hθ hp hp_top).extendOfNorm
-    (Lp.simpleFunc.coeToLp α E ℂ : Lp.simpleFunc E p μ →L[ℂ] Lp E p μ).toLinearMap
+  L1AddLinfty.ofLp.liftOfSimpleFunc
+    ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.comp ComplexMethodSpace.toSum)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective.comp ComplexMethodSpace.toSum_injective)
+    fun g ↦ by
+      simpa only [ContinuousLinearMap.comp_apply] using
+        exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc hθ hp hp_top g
 
 variable (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -423,38 +352,27 @@ the element of `[L^{p₀}, L^{p₁}]_θ` it produces is `f` itself. -/
 theorem sumSpaceEmbed_toSum_lpToLebesgueComplexMethod (f : Lp E p μ) :
     (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed
         (ComplexMethodSpace.toSum (lpToLebesgueComplexMethod hθ hp hp_top f)) =
-      L1AddLinfty.ofLp f := by
-  refine congrFun ((Lp.simpleFunc.denseRange hp_top).equalizer
-    ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.comp
-      (ComplexMethodSpace.toSum.comp (lpToLebesgueComplexMethod hθ hp hp_top))).continuous
-    (L1AddLinfty.ofLp : Lp E p μ →L[ℂ] L1AddLinfty ℂ E μ).continuous (funext fun g => ?_)) f
-  simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
-  rw [← sumSpaceEmbed_toSum_simpleFuncToComplexMethod hθ hp hp_top g, lpToLebesgueComplexMethod]
-  congr 2
-  exact LinearMap.extendOfNorm_eq (Lp.simpleFunc.denseRange hp_top)
-    ⟨1, norm_simpleFuncToComplexMethod_le hθ hp hp_top⟩ g
+      L1AddLinfty.ofLp f :=
+  ContinuousLinearMap.apply_liftOfSimpleFunc
+    (ι := (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed.comp ComplexMethodSpace.toSum) _ hp_top f
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` does not increase norms:
 `‖f‖_{[L^{p₀}, L^{p₁}]_θ} ≤ ‖f‖_{Lᵖ}`. -/
 theorem norm_lpToLebesgueComplexMethod_le (f : Lp E p μ) :
-    ‖lpToLebesgueComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ := by
-  rw [lpToLebesgueComplexMethod]
-  simpa using LinearMap.norm_extendOfNorm_apply_le (Lp.simpleFunc.denseRange hp_top) 1
-    (norm_simpleFuncToComplexMethod_le hθ hp hp_top) f
+    ‖lpToLebesgueComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ :=
+  ContinuousLinearMap.norm_liftOfSimpleFunc_le _ hp_top f
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` has operator norm at most one. -/
 theorem opNorm_lpToLebesgueComplexMethod_le :
     ‖(lpToLebesgueComplexMethod hθ hp hp_top :
       Lp E p μ →L[ℂ] (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
-    simpa using norm_lpToLebesgueComplexMethod_le hθ hp hp_top f
+  ContinuousLinearMap.opNorm_liftOfSimpleFunc_le _ hp_top
 
 /-- The inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` is injective. -/
 theorem lpToLebesgueComplexMethod_injective :
     Function.Injective (lpToLebesgueComplexMethod hθ hp hp_top :
-      Lp E p μ → (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) := fun f g h => by
-  have := congrArg (fun u => (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (ComplexMethodSpace.toSum u)) h
-  simpa using L1AddLinfty.ofLp_injective (by simpa using this)
+      Lp E p μ → (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :=
+  ContinuousLinearMap.liftOfSimpleFunc_injective _ hp_top L1AddLinfty.ofLp_injective
 
 /-- For `p₀ ≤ p ≤ p₁`, the inclusion `Lᵖ → [L^{p₀}, L^{p₁}]_θ` lies over the inclusion
 `Lᵖ → L^{p₀} + L^{p₁}`. -/
@@ -494,6 +412,33 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo (hθ : θ ∈ 
         ‖u‖ ≤ ‖f‖ :=
   exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le (Ioo_subset_Icc_self hθ) hp
     (eq_top_iff_of_inv_eq hθ hp).1 f
+
+/-- The complex interpolation norm of a common endpoint element is bounded by its
+intermediate Lebesgue norm, for `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, with `p < ∞`
+unless `p₀ = p₁ = ∞`. -/
+theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hp_top : p = ∞ → p₀ = ∞ ∧ p₁ = ∞) (x : (lebesgue ℂ E μ p₀ p₁).inter) :
+    ‖ComplexMethodSpace.ofInter θ x‖ ≤ (eLpNorm
+      ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ).toReal := by
+  have he : ((lebesgue ℂ E μ p₀ p₁).interFst x : α → E) =ᵐ[μ]
+      (lebesgue ℂ E μ p₀ p₁).interSnd x := by
+    simpa only [interFst_apply, interSnd_apply] using mem_lebesgue_inter_iff.1 x.property
+  have h₀ := Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interFst x)
+  have h₁ := (Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interSnd x)).ae_eq he.symm
+  have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := by
+    rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq hθ hp) with ⟨hp₀, hp₁⟩ | ⟨hp₁, hp₀⟩
+    · exact h₀.of_le_of_le h₁ (zero_lt_one.trans_le Fact.out).ne' hp₀ hp₁
+    · exact h₁.of_le_of_le h₀ (zero_lt_one.trans_le Fact.out).ne' hp₁ hp₀
+  obtain ⟨u, hu, hnorm⟩ :=
+    exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le hθ hp hp_top (hx.toLp _)
+  have heq : ComplexMethodSpace.ofInter θ x = u := by
+    apply ComplexMethodSpace.toSum_injective
+    apply (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective
+    rw [ComplexMethodSpace.toSum_ofInter hθ, sumSpaceEmbed_fstToSum, lebesgue_embed₀, hu]
+    exact (L1AddLinfty.ofLp_eq_ofLp_iff (𝕜 := ℂ)).2 hx.coeFn_toLp.symm
+  rw [heq]
+  exact hnorm.trans_eq (by rw [Lp.norm_def, eLpNorm_congr_ae hx.coeFn_toLp])
 
 end Inclusion
 

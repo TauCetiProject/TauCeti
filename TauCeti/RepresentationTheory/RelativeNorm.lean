@@ -5,11 +5,16 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Algebra.Module.NatInt
+import TauCeti.GroupTheory.FiniteAbelian.SubgroupAverage
+import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # The relative norm and the relative transfer of a subgroup
@@ -43,14 +48,27 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
 
 * `Representation.relNorm_comp_norm`: `N_{G/H} ∘ N_H = N_G`.
 * `Representation.norm_comp_relTransfer`: `N_H ∘ N_{G/H}' = N_G`.
+* `Representation.IntertwiningMap.map_relNorm`, `Representation.IntertwiningMap.map_relNorm_comp`:
+  intertwining maps commute with the relative norm, also of restricted representations.
 * `Representation.relNorm_apply_eq_self`: the relative norm carries `H`-fixed vectors to `G`-fixed
   vectors, over any semiring.
+* `Representation.relNorm_apply_eq_sum_of_bijective`: on `H`-fixed vectors the relative norm is
+  the sum over any transversal of `H`.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
+* `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
+  `Representation.inverse_index_smul_relNorm_apply_of_le`: along a tower `H' ≤ H`, on `H`-fixed
+  vectors the relative norm of `H'` is `[H : H']` times the relative norm of `H`, so the relative
+  norm normalized by the index does not depend on the subgroup.
+* `Representation.relNorm_sub_index_nsmul_mem`: modulo the augmentation submodule of `G` the
+  relative norm is `[G : H] • ·`.
 * `Representation.relNorm_linHom_apply`, `Representation.relNorm_linHom_apply_comm`,
   `Representation.relNorm_linHom_mem`, `Representation.relNorm_linHom_apply_of_mem`: relative-norm
   averaging of linear maps under conjugation, sending `H`-equivariant maps to `G`-equivariant maps
   and scaling projections onto `G`-invariant submodules by `[G : H]`.
+* `Representation.isProj_inv_index_smul_relNorm_linHom`: when `[G : H]` is invertible, the
+  normalized relative norm of a projection onto a `G`-invariant submodule is again a projection
+  onto it.
 * `Representation.relTransfer_mem_coinvariantsKer`: the relative transfer carries the augmentation
   submodule of `G` into the augmentation submodule of `H`.
 * `Representation.relTransfer_sub_index_nsmul_mem`: modulo the augmentation submodule of `G` the
@@ -61,6 +79,9 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   transfer commutes with a map of representations along a group isomorphism carrying `H` to `H'`.
 * `Representation.relTransfer_relTransfer_sub_relTransfer_mem`: modulo the augmentation submodule
   of `K` the relative transfer is transitive along a tower `K ≤ H ≤ G`.
+* `Representation.sum_inv_relNorm_apply`: finite Fourier inversion for representations `σ`, `τ`
+  of commutative groups commuting up to a bicharacter: conjugating the relative norm of `σ` by
+  `τ(b)` and summing over `b` recovers `[K_Q : N_Q]` times the vector.
 
 ## References
 
@@ -105,6 +126,23 @@ theorem relNorm_apply (x : V) : relNorm ρ H x = ∑ q : G ⧸ H, ρ q.out x := 
 chosen coset representatives. -/
 theorem relTransfer_apply (x : V) : relTransfer ρ H x = ∑ q : G ⧸ H, ρ q.out⁻¹ x := by
   simp [relTransfer]
+
+variable (H) in
+/-- An intertwining map commutes with the relative norm. -/
+@[simp]
+theorem IntertwiningMap.map_relNorm {W : Type*} [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} (f : IntertwiningMap ρ σ) (x : V) :
+    f (relNorm ρ H x) = relNorm σ H (f x) := by
+  simp only [relNorm_apply, map_sum, f.isIntertwining]
+
+/-- An intertwining map of representations of `G` commutes with the relative norm of the
+restrictions along `φ : K →* G`. -/
+@[simp]
+theorem IntertwiningMap.map_relNorm_comp {K W : Type*} [Group K] [AddCommMonoid W] [Module R W]
+    {σ : Representation R G W} (f : IntertwiningMap ρ σ) (φ : K →* G) (L : Subgroup K)
+    [Fintype (K ⧸ L)] (x : V) :
+    f (relNorm (ρ.comp φ) L x) = relNorm (σ.comp φ) L (f x) := by
+  simpa only [IntertwiningMap.coe_res] using (f.res φ).map_relNorm L x
 
 end Defs
 
@@ -184,12 +222,47 @@ theorem relNorm_apply_eq_self {x : V} (hx : ∀ h : H, ρ h x = x) (g : G) :
   rw [← _root_.mul_apply_eq_comp, ← map_mul]
   exact ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.mk_out_smul g q).symm
 
+/-- **The relative norm of an `H`-fixed vector is computed by any transversal.** For a family `f`
+whose classes exhaust `G ⧸ H` bijectively, the relative norm of an `H`-fixed vector `x` is
+`∑ i, ρ (f i) x`. -/
+theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → G)
+    (hf : Function.Bijective fun i ↦ ((f i : G) : G ⧸ H)) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    relNorm ρ H x = ∑ i, ρ (f i) x := by
+  rw [relNorm_apply]
+  exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
+    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
+
 /-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
 theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :
     relNorm ρ H x = H.index • x := by
   rw [relNorm_apply, Finset.sum_congr rfl fun q _ => hx q.out,
     Finset.sum_const, Finset.card_univ]
   simp [Subgroup.index, Nat.card_eq_fintype_card]
+
+/-- **The relative norm along a tower.** For subgroups `H' ≤ H` of finite index and an `H`-fixed
+vector `x`, the relative norm of `H'` is `[H : H']` times the relative norm of `H`: each coset of
+`H` is the union of `[H : H']` cosets of `H'`. -/
+theorem relNorm_apply_eq_relIndex_nsmul_relNorm_apply {H' : Subgroup G} [Fintype (G ⧸ H')]
+    (hle : H' ≤ H) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    relNorm ρ H' x = H'.relIndex H • relNorm ρ H x := by
+  -- Let `G` act on `V` through `ρ`, so that `g • y` is `ρ g y` by definition.
+  let _ : MulAction G V := MulAction.compHom V ρ
+  have hsmul (g : G) (y : V) : g • y = ρ g y := rfl
+  have key := Subgroup.sum_out_smul_eq_relIndex_nsmul hle (m := x) fun h hh ↦
+    (hsmul h x).trans (hx ⟨h, hh⟩)
+  simp only [hsmul] at key
+  rw [relNorm_apply, relNorm_apply, key]
+
+/-- **The normalized relative norm does not depend on the subgroup.** For subgroups `H' ≤ H` with
+`[G : H']` invertible and an `H`-fixed vector `x`, dividing the relative norm by the index gives
+the same vector for `H'` and for `H`. -/
+theorem inverse_index_smul_relNorm_apply_of_le {H' : Subgroup G} [Fintype (G ⧸ H')]
+    (hle : H' ≤ H) (hu : IsUnit (H'.index : R)) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    Ring.inverse (H'.index : R) • relNorm ρ H' x = Ring.inverse (H.index : R) • relNorm ρ H x := by
+  rw [← Subgroup.relIndex_mul_index hle, Nat.cast_mul] at hu
+  have hr := ((Nat.cast_commute _ _).isUnit_mul_iff.1 hu).1
+  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply ρ hle hx, ← Subgroup.relIndex_mul_index hle,
+    Nat.cast_mul, Ring.inverse_mul (Or.inl hr), mul_smul, Ring.inverse_natCast_smul_nsmul hr]
 
 end FixedVectors
 
@@ -244,6 +317,25 @@ theorem relNorm_linHom_apply_of_mem (ρ : Representation R G V) {S : Submodule R
 
 end LinHom
 
+section Semifield
+
+variable [Semifield R] [AddCommMonoid V] [Module R V] {H : Subgroup G} [Fintype (G ⧸ H)]
+
+/-- **Averaging a projection.** If `S` is a `G`-invariant submodule, `f` is a projection onto `S`
+and the index `[G : H]` is invertible, then `[G : H]⁻¹ • relNorm (linHom ρ ρ) H f` is again a
+projection onto `S`. It is `G`-equivariant when `f` is `H`-equivariant, by
+`Representation.relNorm_linHom_apply_comm`. -/
+theorem isProj_inv_index_smul_relNorm_linHom (ρ : Representation R G V) {S : Submodule R V}
+    (hS : ∀ g : G, ∀ x ∈ S, ρ g x ∈ S)
+    {f : V →ₗ[R] V} (hf : LinearMap.IsProj S f) (hH : (H.index : R) ≠ 0) :
+    LinearMap.IsProj S ((H.index : R)⁻¹ • relNorm (linHom ρ ρ) H f) where
+  map_mem x := S.smul_mem _ (relNorm_linHom_mem ρ hS hf.map_mem x)
+  map_id x hx := by
+    rw [LinearMap.smul_apply, relNorm_linHom_apply_of_mem ρ hS hf.map_id hx,
+      ← Nat.cast_smul_eq_nsmul R, smul_smul, inv_mul_cancel₀ hH, one_smul]
+
+end Semifield
+
 section Ring
 
 variable [CommRing R] [AddCommGroup V] [Module R V]
@@ -278,11 +370,14 @@ variable [Fintype (G ⧸ H)]
 index. -/
 theorem relTransfer_sub_index_nsmul_mem (x : V) :
     relTransfer ρ H x - H.index • x ∈ Coinvariants.ker ρ := by
-  have hrw : relTransfer ρ H x - H.index • x = ∑ q : G ⧸ H, (ρ (q.out : G)⁻¹ x - x) := by
-    rw [relTransfer_apply, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ]
-    simp [Subgroup.index, Nat.card_eq_fintype_card]
-  rw [hrw]
-  exact Submodule.sum_mem _ fun q _ => Coinvariants.sub_mem_ker _ _
+  rw [relTransfer_apply, H.index_eq_card, Nat.card_eq_fintype_card, ← Finset.card_univ]
+  exact sum_apply_sub_card_nsmul_mem_coinvariantsKer ρ _ (fun q : G ⧸ H ↦ (q.out : G)⁻¹) x
+
+/-- Modulo the augmentation submodule of `G`, the relative norm is multiplication by the index. -/
+theorem relNorm_sub_index_nsmul_mem (x : V) :
+    relNorm ρ H x - H.index • x ∈ Coinvariants.ker ρ := by
+  rw [relNorm_apply, H.index_eq_card, Nat.card_eq_fintype_card, ← Finset.card_univ]
+  exact sum_apply_sub_card_nsmul_mem_coinvariantsKer ρ _ (fun q : G ⧸ H ↦ q.out) x
 
 /-- The relative transfer carries the augmentation submodule of `G` into the augmentation
 submodule of `H`; it is therefore the transfer of `H` on coinvariants. -/
@@ -370,5 +465,44 @@ theorem relTransfer_relTransfer_sub_relTransfer_mem {K : Subgroup G} (hKH : K �
 end Coinvariants
 
 end Ring
+
+/-! ### Finite Fourier inversion for operators commuting up to a bicharacter -/
+
+section Fourier
+
+variable {k E P Q : Type*} [Field k] [AddCommGroup E] [Module k E] [CommGroup P] [CommGroup Q]
+  {σ : Representation k P E} {τ : Representation k Q E} {c : P → Q →* k}
+  {KP NP : Subgroup P} {KQ NQ : Subgroup Q}
+  [Fintype (KP ⧸ NP.subgroupOf KP)] [Fintype (KQ ⧸ NQ.subgroupOf KQ)]
+
+/-- **Finite Fourier inversion.** Let `σ` and `τ` be representations of commutative groups `P` and
+`Q` on the same space with `σ(p) τ(q) = c (p, q) τ(q) σ(p)`. Let `N_P ≤ K_P` and `N_Q ≤ K_Q` be
+pairs of subgroups of finite index for which `c` is trivial on `N_P × K_Q` and on `K_P × N_Q`, and
+such that `N_P` is the subgroup of `K_P` orthogonal to `K_Q`. For `v` fixed by `σ(N_P)`,
+`∑_{b ∈ K_Q / N_Q} τ(b)⁻¹ ∑_{a ∈ K_P / N_P} σ(a) τ(b) v = [K_Q : N_Q] v`. -/
+theorem sum_inv_relNorm_apply
+    (hc : ∀ p q (ξ : E), σ p (τ q ξ) = c p q • τ q (σ p ξ))
+    (h₁ : ∀ p ∈ NP, ∀ q ∈ KQ, c p q = 1) (h₂ : ∀ p ∈ KP, ∀ q ∈ NQ, c p q = 1)
+    (h₃ : ∀ p ∈ KP, (∀ q ∈ KQ, c p q = 1) → p ∈ NP) {v : E} (hv : ∀ p ∈ NP, σ p v = v) :
+    ∑ b : KQ ⧸ NQ.subgroupOf KQ,
+        τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
+      Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
+  classical
+  have hconj (p : P) (q : Q) : τ q⁻¹ (σ p (τ q v)) = c p q • σ p v := by
+    rw [hc, map_smul, inv_self_apply]
+  -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
+  have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
+    conv_rhs => rw [← QuotientGroup.out_eq' a]
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
+  simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
+    hconj]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_smul, MonoidHom.sum_quotient_subgroupOf_out _ (h₂ _ (Subtype.prop _)),
+    hone, ite_smul, zero_smul, Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP),
+    Finset.mem_univ, ite_true, Nat.cast_smul_eq_nsmul]
+  rw [hv _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
+
+end Fourier
 
 end Representation

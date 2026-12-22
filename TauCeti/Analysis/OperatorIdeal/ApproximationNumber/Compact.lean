@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Normed.Operator.Compact.Compression
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
 # Approximation numbers, rank, and compactness
@@ -37,6 +40,8 @@ approximation numbers tend to zero.
   a limit of maps `Rₙ` with `rank Rₙ ≤ n`.
 * `ContinuousLinearMap.isCompactOperator_of_tendsto_singularValue`: if `aₙ(T) → 0` and the
   target is complete, `T` is compact.
+* `ContinuousLinearMap.isCompactOperator_of_summable_singularValue_rpow`: if `Σ aₙ(T)^r < ∞` for
+  some `r > 0` and the target is complete, `T` is compact.
 * `IsCompactOperator.tendsto_singularValue`: a compact operator into an inner product space has
   `aₙ(T) → 0`.
 * `ContinuousLinearMap.isCompactOperator_iff_tendsto_singularValue`: an operator into a Hilbert
@@ -121,10 +126,16 @@ Banach space whose approximation numbers tend to zero is a compact operator. -/
 theorem isCompactOperator_of_tendsto_singularValue {T : E →L[𝕜] F}
     (h : Tendsto T.singularValue atTop (𝓝 0)) : IsCompactOperator T := by
   obtain ⟨R, hR, hRT⟩ := tendsto_singularValue_nhds_zero_iff.mp h
-  refine isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (R n : E →ₗ[𝕜] F)) :=
-    Module.rank_lt_aleph0_iff.mp ((hR n).trans_lt (Cardinal.natCast_lt_aleph0))
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ isCompactOperator_of_rank_le (hR n))
+
+/-- A bounded map into a Banach space whose approximation numbers have summable `r`-th powers, for
+some real `r > 0`, is a compact operator. -/
+theorem isCompactOperator_of_summable_singularValue_rpow {T : E →L[𝕜] F} {r : ℝ} (hr : 0 < r)
+    (h : Summable fun n ↦ T.singularValue n ^ r) : IsCompactOperator T := by
+  refine isCompactOperator_of_tendsto_singularValue (NNReal.tendsto_coe.1 ?_)
+  rw [← Nat.cofinite_eq_atTop]
+  exact TauCeti.tendsto_cofinite_zero_of_summable_rpow hr (fun _ ↦ NNReal.coe_nonneg _)
+    (by simpa only [NNReal.coe_rpow] using NNReal.summable_coe.2 h)
 
 end ContinuousLinearMap
 
@@ -140,25 +151,16 @@ theorem IsCompactOperator.tendsto_singularValue {T : E →L[𝕜] F} (hT : IsCom
     Tendsto T.singularValue atTop (𝓝 0) := by
   -- For every `ε > 0` some approximation number of `T` is at most `ε`.
   have key (ε : ℝ) (hε : 0 < ε) : ∃ N, (T.singularValue N : ℝ) ≤ ε := by
-    -- Cover the image of the closed unit ball by finitely many `ε`-balls centred in `t`.
-    obtain ⟨K, hK, hTK⟩ := hT.image_closedBall_subset_compact 1
-    obtain ⟨t, -, ht, hKt⟩ := hK.finite_cover_balls hε
-    -- Project onto the span `V` of the centres; the composite `P_V ∘ T` has finite rank.
-    set V := Submodule.span 𝕜 t
-    have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 ht
-    set R := V.starProjection.comp T
-    have hR : R.rank ≤ Module.finrank 𝕜 V := by
+    -- The compression `P_V ∘ T` onto the span `V` of finitely many vectors is within `ε` of `T`.
+    obtain ⟨s, -, hs⟩ := hT.exists_finset_subset_norm_sub_starProjection_span_comp_le dense_univ hε
+    -- The compression has finite rank.
+    set V := Submodule.span 𝕜 (s : Set F)
+    have : FiniteDimensional 𝕜 V := FiniteDimensional.span_of_finite 𝕜 s.finite_toSet
+    have hR : (V.starProjection ∘L T).rank ≤ Module.finrank 𝕜 V := by
       refine (Submodule.rank_mono ?_).trans_eq (Module.finrank_eq_rank 𝕜 V).symm
       refine (LinearMap.range_comp_le_range _ _).trans ?_
       simp
-    refine ⟨Module.finrank 𝕜 V, (NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_sub hR)).trans ?_⟩
-    refine ContinuousLinearMap.opNorm_le_of_unit_norm hε.le fun x hx ↦ ?_
-    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hKt (hTK ⟨x, by simp [hx], rfl⟩))
-    have hyV : y ∈ V := Submodule.subset_span hy
-    calc ‖(T - R) x‖ = Metric.infDist (T x) V := by
-          simp [R, ← dist_eq_norm, Submodule.dist_starProjection_eq_infDist]
-      _ ≤ dist (T x) y := Metric.infDist_le_dist_of_mem hyV
-      _ ≤ ε := (Metric.mem_ball.mp hxy).le
+    exact ⟨Module.finrank 𝕜 V, (NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_sub hR)).trans hs⟩
   refine (tendsto_order.mpr ⟨fun _ ha ↦ (not_lt_zero ha).elim, fun b hb ↦ ?_⟩)
   obtain ⟨N, hN⟩ := key (b / 2) (by positivity)
   refine eventually_atTop.mpr ⟨N, fun n hn ↦ ?_⟩

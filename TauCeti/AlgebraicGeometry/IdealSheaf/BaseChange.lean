@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
@@ -26,12 +27,15 @@ affine opens `W ⊆ S` and `U ⊆ f⁻¹ W`, the quotient `Γ(X, U) ⧸ I(U)` is
 the restricted subscheme morphism (`TauCeti.flat_resLE_subschemeι_iff`).
 
 The ideal sheaf of a closed immersion pulled back along any pullback square is the inverse image
-of its ideal sheaf (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback`). Along a
-closed immersion `j`, pulling back is therefore a left inverse to pushing forward
-(`AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isClosedImmersion`,
-`AlgebraicGeometry.Scheme.Hom.comap_ker_comp_of_isClosedImmersion`), while pushing forward an
+of its ideal sheaf (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback`). Pulling
+back along a monomorphism `j` recovers the original ideal sheaf when its subscheme has closed
+composite with `j` (`AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isClosedImmersion_comp`).
+Along a closed immersion, this applies to kernel ideal sheaves
+(`AlgebraicGeometry.Scheme.Hom.comap_ker_comp_of_isClosedImmersion`). Pushing forward an
 inverse image recovers the supremum with `j.ker`
-(`AlgebraicGeometry.Scheme.IdealSheafData.map_comap_of_isClosedImmersion`). Analogously, the ideal
+(`AlgebraicGeometry.Scheme.IdealSheafData.map_comap_of_isClosedImmersion`). Consequently the ideal
+sheaf of `a` is nilpotent when a power of that of `a ≫ j` lies in `j.ker`
+(`AlgebraicGeometry.Scheme.Hom.ker_pow_eq_bot_of_ker_comp_pow_le`). Analogously, the ideal
 sheaf of any quasi-compact morphism pulled back along an open immersion is the inverse image of its
 ideal sheaf
 (`AlgebraicGeometry.Scheme.IdealSheafData.ker_eq_comap_of_isPullback_of_isOpenImmersion`). In
@@ -46,13 +50,17 @@ for two closed-immersion sections `δ` and `x₀` of the same morphism, pulling 
 (`AlgebraicGeometry.Scheme.Hom.comap_ker_comm_of_comp_eq_id`).
 
 The closed subscheme of the inverse image `I.comap g` along `g : X' ⟶ X` is the base change of the
-closed subscheme of `I` along `g`; when `X'` is itself a base change of `X ⟶ S`, it is the base
-change over `S` of the closed subscheme of `I`
+closed subscheme of `I` along `g`. For any commutative square `g ≫ q = q' ≫ f` it lies over the
+closed subscheme of `I` (`AlgebraicGeometry.Scheme.IdealSheafData.comap_subschemeι_comp_comp`);
+when the square is a pullback square, it is the base change over `S` of the closed subscheme of `I`
 (`AlgebraicGeometry.Scheme.IdealSheafData.isPullback_subschemeMap_comap`, preserving finiteness,
-flatness, and finite presentation over the base), and sections of `V(I)` base-change to sections of
-`V(I.comap g)` via `AlgebraicGeometry.Scheme.IdealSheafData.pullbackSubschemeSection`. Hence, if
-the closed subscheme of `I` is finite over a base `S` and `g` is finite, so is the closed subscheme
-of `I.comap g` (`AlgebraicGeometry.Scheme.IdealSheafData.isFinite_comap_subschemeι_comp`). If the
+flatness, and finite presentation over the base). If the composite into the base is a closed
+immersion, its image ideal sheaf commutes with pullback by
+`AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isPullback_of_isClosedImmersion_comp`.
+Sections of `V(I)` base-change to sections of `V(I.comap g)` via
+`AlgebraicGeometry.Scheme.IdealSheafData.pullbackSubschemeSection`. If the closed subscheme of `I`
+is finite over a base `S` and `g` is finite, so is the closed subscheme of `I.comap g`
+(`AlgebraicGeometry.Scheme.IdealSheafData.isFinite_comap_subschemeι_comp`). If the
 closed subscheme of `I` is finite and flat over `S` and `g` is finite and flat of constant rank
 `n`, the rank over `S` of the closed subscheme of `I.comap g` is `n` times that of `I`
 (`AlgebraicGeometry.Scheme.IdealSheafData.finrank_comap_subschemeι_comp`). For relative effective
@@ -120,18 +128,31 @@ theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P �
     (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i) : i'.ker = i.ker.comap f := by
   rw [← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso, ker_fst_of_isClosedImmersion]
 
-/-- Pulling the kernel ideal sheaf of any morphism `f` back along `f` itself gives `⊥`. -/
-@[simp]
-theorem _root_.AlgebraicGeometry.Scheme.Hom.comap_ker_self {Y : Scheme.{u}} (f : X ⟶ Y) :
-    f.ker.comap f = ⊥ :=
-  le_bot_iff.mp (le_map_iff_comap_le.mp (map_bot f).symm.le)
+/-- A morphism between two closed immersions over the same base is an isomorphism
+over any open where the two defining ideal sheaves agree. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_of_comap_eq
+    {Y Z : Scheme.{u}}
+    (f : Y ⟶ Z) (g : Y ⟶ X) (i : Z ⟶ X) [IsClosedImmersion g] [IsClosedImmersion i]
+    (he : f ≫ i = g) (U : X.Opens) (hU : i.ker.comap U.ι = g.ker.comap U.ι) :
+    IsIso (f ∣_ i ⁻¹ᵁ U) := by
+  have hc : IsClosedImmersion (f ≫ i) := by rw [he]; infer_instance
+  refine IsClosedImmersion.isIso_of_ker_eq ((f ≫ i) ∣_ U)
+    (i ∣_ U) _ (morphismRestrict_comp f i U).symm ?_
+  rw [he, ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict g U),
+    ker_eq_comap_of_isPullback _ (isPullback_morphismRestrict i U), hU]
 
-/-- Pushing an ideal sheaf forward along a closed immersion `j` and pulling back along `j` recovers
-the original ideal sheaf, since `j` is a monomorphism so the closed subscheme of `I` is the base
-change along `j` of its image in the target. -/
+/-- The defining ideal of a nilpotent closed immersion remains nilpotent after base change. -/
+theorem isNilpotent_ker_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P ⟶ Z}
+    {f : X ⟶ Y} (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i)
+    (hnil : IsNilpotent i.ker) : IsNilpotent i'.ker := by
+  obtain ⟨n, hn⟩ := hnil
+  refine ⟨n, ?_⟩
+  simp only [ker_eq_comap_of_isPullback i h, ← comap_pow, hn, zero_eq_bot, comap_bot]
+
+/-- Pulling a closed schematic image back along a monomorphism recovers the ideal sheaf. -/
 @[simp]
-theorem comap_map_of_isClosedImmersion {Y : Scheme.{u}} (I : X.IdealSheafData) (j : X ⟶ Y)
-    [IsClosedImmersion j] : (I.map j).comap j = I := by
+theorem comap_map_of_isClosedImmersion_comp {Y : Scheme.{u}} (I : X.IdealSheafData) (j : X ⟶ Y)
+    [Mono j] [IsClosedImmersion (I.subschemeι ≫ j)] : (I.map j).comap j = I := by
   have hsq : IsPullback I.subschemeι (𝟙 _) j (I.subschemeι ≫ j) :=
     (IsPullback.of_horiz_isIso_mono (fst := 𝟙 _) (snd := I.subschemeι)
       (f := I.subschemeι ≫ j) (g := j) ⟨by simp⟩).flip
@@ -141,7 +162,16 @@ theorem comap_map_of_isClosedImmersion {Y : Scheme.{u}} (I : X.IdealSheafData) (
 @[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Hom.comap_ker_comp_of_isClosedImmersion {Y Z : Scheme.{u}}
     (i : Z ⟶ X) (j : X ⟶ Y) [IsClosedImmersion j] : (i ≫ j).ker.comap j = i.ker := by
-  rw [Scheme.Hom.ker_comp, comap_map_of_isClosedImmersion]
+  rw [Scheme.Hom.ker_comp, comap_map_of_isClosedImmersion_comp]
+
+/-- If the `m`-th power of the ideal sheaf of `a ≫ j`, for a closed immersion `j`, lies in the
+ideal sheaf of `j`, then the ideal sheaf of `a` has vanishing `m`-th power. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_pow_eq_bot_of_ker_comp_pow_le {Y Z : Scheme.{u}}
+    (a : Z ⟶ X) (j : X ⟶ Y) [IsClosedImmersion j] {m : ℕ} (h : (a ≫ j).ker ^ m ≤ j.ker) :
+    a.ker ^ m = ⊥ := by
+  rw [← le_bot_iff, ← Scheme.Hom.comap_ker_comp_of_isClosedImmersion a j, ← comap_pow,
+    ← j.comap_ker_self]
+  exact comap_mono j h
 
 /-- For ideal sheaves `I ≤ J`, the ideal sheaf of the inclusion `V(J) ⟶ V(I)` is the inverse image
 of `J` along `V(I) ⟶ X`. -/
@@ -191,10 +221,15 @@ theorem isPullback_subschemeMap_comap {X' S' : Scheme.{u}} (I : X.IdealSheafData
     {g : X' ⟶ X} {f' : X' ⟶ S'} {h : S' ⟶ S} (H : IsPullback g f' f h) :
     IsPullback (subschemeMap (I.comap g) I g (I.le_map_comap g))
       ((I.comap g).subschemeι ≫ f') (I.subschemeι ≫ f) h := by
-  have hI : IsPullback (I.comap g).subschemeι (subschemeMap (I.comap g) I g (I.le_map_comap g))
-      g I.subschemeι :=
-    isPullback_of_isClosedImmersion _ _ _ _ (by simp) (by simp)
-  simpa [Category.assoc] using (hI.paste_horiz H.flip).flip
+  simpa [Category.assoc] using ((I.isPullback_comap_subschemeι g).paste_horiz H.flip).flip
+
+/-- A closed schematic image commutes with arbitrary pullback of the ambient morphism. -/
+lemma comap_map_of_isPullback_of_isClosedImmersion_comp {Y X' Y' : Scheme.{u}}
+    (I : X.IdealSheafData) (j : X ⟶ Y)
+    {p : X' ⟶ X} {q : Y' ⟶ Y} {j' : X' ⟶ Y'} (h : IsPullback p j' j q)
+    [IsClosedImmersion (I.subschemeι ≫ j)] : (I.map j).comap q = (I.comap p).map j' :=
+  (ker_eq_comap_of_isPullback (I.subschemeι ≫ j)
+    (I.isPullback_subschemeMap_comap j h).flip).symm
 
 /-- The degree of a finite flat closed subscheme is preserved by base change. More precisely, if
 `X' ⟶ X` is the base change of `X ⟶ S` along `S' ⟶ S`, then the closed subscheme cut out by

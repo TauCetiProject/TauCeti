@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Module.Submodule.Invariant
@@ -69,6 +71,12 @@ unnormalised form needs no invertibility where none is used.
   is invertible, and likewise with `3`).
 * `TauCeti.End.range_one_sub_le_ker_one_add`, `TauCeti.End.range_one_sub_le_ker_one_add_add_sq`:
   dually, `1 + σ` kills `range (1 - σ)` and `1 + υ + υ ^ 2` kills `range (1 - υ)`.
+* `TauCeti.End.disjoint_ker_one_sub_ker_one_add`: when `2` is invertible, the fixed vectors and
+  the negated vectors of any endomorphism `σ` meet only in `0`.
+* `TauCeti.End.rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one`: over a domain in which
+  `2 ≠ 0`, the ranks of `ker (1 - σ)` and `ker (1 + σ)` add up to the rank of `M`, for every module
+  `M`; `TauCeti.End.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one` is the same identity
+  for `finrank`, when `M` has finite rank.
 
 ## Implementation notes
 
@@ -156,6 +164,17 @@ theorem inf_ker_one_sub_le_map_one_add [Invertible (2 : R)] (Y : Submodule R M) 
 theorem range_one_add_eq_ker_one_sub [Invertible (2 : R)] (hσ : σ ^ 2 = 1) :
     range (1 + σ) = ker (1 - σ) :=
   (range_one_add_le_ker_one_sub hσ).antisymm <| by simpa using inf_ker_one_sub_le_map_one_add ⊤
+
+/-- When `2` is invertible, no nonzero vector is both fixed and negated by `σ`. -/
+theorem disjoint_ker_one_sub_ker_one_add [Invertible (2 : R)] :
+    Disjoint (ker (1 - σ)) (ker (1 + σ)) := by
+  rw [Submodule.disjoint_def]
+  intro x hx hx'
+  have h₁ : σ x = x := (sub_eq_zero.1 (by simpa using hx)).symm
+  have h₂ : (2 : R) • x = 0 := by
+    rw [two_smul]
+    simpa [h₁] using hx'
+  simpa [smul_smul] using congrArg ((⅟2 : R) • ·) h₂
 
 /-- When `3` is invertible, a vector `y ∈ Y` fixed by `υ` is `(1 + υ + υ²) (y / 3)`. -/
 theorem inf_ker_one_sub_le_map_one_add_add_sq [Invertible (3 : R)] (Y : Submodule R M) :
@@ -245,7 +264,8 @@ theorem mem_sup_range_one_add_mul_one_sub [Invertible (2 : R)] [Invertible (3 : 
       Commute (1 - a) (1 + b) ∧ Commute (1 - a) (1 + b + b ^ 2) :=
     have h' := (Commute.one_left _).sub_left h
     ⟨.add_right (.one_right _) h', .add_right (.add_right (.one_right _) h') (h'.pow_right 2)⟩
-  refine sup_le_sup ((inf_ker_one_sub_le_map_one_add _).trans_eq (range_comp _ _).symm)
+  refine sup_le_sup (α := Submodule R M)
+    ((inf_ker_one_sub_le_map_one_add _).trans_eq (range_comp _ _).symm)
     ((inf_ker_one_sub_le_map_one_add_add_sq _).trans_eq (range_comp _ _).symm) <|
     (mem_inf_ker_sup_inf_ker_iff (hc hσσ').1 (hc hσυ').2 (hc hυσ').1 (hc hυυ').2 hacyc
       (range_one_sub_le_ker_one_add hσ') (range_one_sub_le_ker_one_add_add_sq hυ')).2
@@ -291,6 +311,44 @@ theorem exists_mem_sup_one_add_apply_sub_mem [Invertible (2 : R)] [Invertible (3
   · simpa using Submodule.smul_of_tower_mem _ (3 : Subring.center R) h₂
 
 end Ring
+
+section Rank
+
+variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] {σ : End R M}
+
+/-- **The eigenspaces of an involution have complementary ranks**: if `σ ^ 2 = 1` and `2 ≠ 0` in the
+domain `R`, then `rank ker (1 - σ) + rank ker (1 + σ) = rank M` as cardinals, for every module `M`.
+The hypothesis `2 ≠ 0` is needed: in characteristic `2`, for `σ = 1` on `M = R`, both kernels are
+all of `R`. -/
+theorem rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1) (h2 : (2 : R) ≠ 0) :
+    Module.rank R (ker (1 - σ)) + Module.rank R (ker (1 + σ)) = Module.rank R M := by
+  -- on `ker (1 - σ)` the map `1 + σ` is multiplication by `2`, so its kernel there has rank zero
+  set f := (1 + σ).domRestrict (ker (1 - σ))
+  have hker : Module.rank R (ker f) = 0 := by
+    refine rank_eq_zero_iff.2 fun z ↦ ⟨2, h2, Subtype.ext (Subtype.ext ?_)⟩
+    have hx : σ z = z := (sub_eq_zero.1 (mem_ker.1 (z : ker (1 - σ)).property)).symm
+    have hfz : (z : M) + σ z = 0 := mem_ker.1 z.property
+    rw [hx] at hfz
+    simpa [two_smul] using hfz
+  have hrank : Module.rank R (ker (1 - σ)) = Module.rank R (range (1 + σ)) := by
+    refine le_antisymm ?_ (Submodule.rank_mono (range_one_add_le_ker_one_sub hσ))
+    rw [← f.rank_range_add_rank_ker, hker, add_zero]
+    exact Submodule.rank_mono (range_domRestrict_le_range _ _)
+  rw [hrank, (1 + σ).rank_range_add_rank_ker]
+
+/-- **The eigenspaces of an involution have complementary dimensions**: if `σ ^ 2 = 1`, `2 ≠ 0` in
+the domain `R` and `M` has finite rank, then
+`finrank ker (1 - σ) + finrank ker (1 + σ) = finrank M`. The module `M` need be neither free nor
+finitely generated; without finite rank the statement fails, since `finrank` is `0` in infinite
+rank. -/
+theorem finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one (hσ : σ ^ 2 = 1)
+    (h2 : (2 : R) ≠ 0) (hM : Module.rank R M < Cardinal.aleph0) :
+    Module.finrank R (ker (1 - σ)) + Module.finrank R (ker (1 + σ)) = Module.finrank R M := by
+  have h := congrArg Cardinal.toNat (rank_ker_one_sub_add_rank_ker_one_add_of_sq_eq_one hσ h2)
+  rwa [Cardinal.toNat_add ((Submodule.rank_le _).trans_lt hM)
+    ((Submodule.rank_le _).trans_lt hM)] at h
+
+end Rank
 
 end End
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Riemannian
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Small fibre discs near the zero section
@@ -17,8 +19,10 @@ uniformity permits continuous or smooth selection of a radius on the whole base,
 the bundle is nontrivial and the base is noncompact. Over a compact subset of the base, a single
 positive radius works at every point.
 
-The proof uses Sébastien Gouëzel's `eventually_norm_trivializationAt_lt` to compare the
-fibre norm with coordinates in a bundle chart. No finite-dimensionality is required.
+The small-radius results use Sébastien Gouëzel's `eventually_norm_trivializationAt_lt` to
+compare the fibre norm with coordinates in a bundle chart, without finite-dimensionality.
+The prescribed-radius result uses compact closed discs in finite-dimensional fibres over
+a locally compact Hausdorff base.
 
 Reference: J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 6.24,
 the shrinking step in the tubular neighbourhood theorem.
@@ -27,6 +31,8 @@ the shrinking step in the tubular neighbourhood theorem.
 
 * `IsOpen.exists_pos_forall_norm_le_subset_bundle`: fibre discs of one positive radius over a
   neighbourhood of a base point.
+* `IsOpen.eventually_forall_norm_le_subset_bundle`: a prescribed closed fibre disc stays in
+  an open set as its base point varies nearby.
 * `IsCompact.exists_pos_forall_norm_le_subset_bundle`: fibre discs of one positive radius over a
   compact subset of the base.
 -/
@@ -42,6 +48,24 @@ variable {B F : Type*} [TopologicalSpace B]
   [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
 
 namespace IsOpen
+
+/-- If an open set contains the closed fibre disc of radius `r` at `b`, it contains the closed
+discs of the same radius over a neighbourhood of `b`. -/
+theorem eventually_forall_norm_le_subset_bundle [T2Space B] [LocallyCompactSpace B]
+    [FiniteDimensional ℝ F] {U : Set (TotalSpace F V)} (hU : IsOpen U) {b : B} {r : ℝ}
+    (hb : ∀ v : V b, ‖v‖ ≤ r → (⟨b, v⟩ : TotalSpace F V) ∈ U) :
+    ∀ᶠ y in 𝓝 b, ∀ v : V y, ‖v‖ ≤ r → (⟨y, v⟩ : TotalSpace F V) ∈ U := by
+  obtain ⟨K, hK, hKb⟩ := exists_compact_mem_nhds b
+  let D : Set (TotalSpace F V) := {z | z.proj ∈ K ∧ ‖z.snd‖ ≤ r}
+  have hD : IsCompact D := hK.norm_le_bundle r
+  have hbad : IsClosed (TotalSpace.proj '' (D ∩ Uᶜ)) :=
+    ((hD.inter_right hU.isClosed_compl).image (FiberBundle.continuous_proj F V)).isClosed
+  have hgood : b ∈ (TotalSpace.proj '' (D ∩ Uᶜ))ᶜ := by
+    rintro ⟨⟨y, v⟩, ⟨⟨_, hv⟩, hnot⟩, rfl⟩
+    exact hnot (hb v hv)
+  filter_upwards [hKb, hbad.isOpen_compl.mem_nhds hgood] with y hy hyo v hv
+  by_contra hnot
+  exact hyo ⟨⟨y, v⟩, ⟨⟨hy, hv⟩, hnot⟩, rfl⟩
 
 /-- Near each point of the base, a neighbourhood of the zero section contains all fibre
 vectors of sufficiently small norm, with one positive bound valid throughout that neighbourhood.

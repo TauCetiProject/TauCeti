@@ -9,10 +9,10 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.MeasureTheory.Function.Coarea.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
+import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -36,9 +36,9 @@ measurable set.
 Suppose that `f` is approximated on `s` by a linear map `L` up to `δ`, in the sense of
 `ApproximatesLinearOn`, and that `M` is a continuous linear right inverse of `L`. The map
 `h x = x + M (f x - L x)` satisfies `L ∘ h = f`, and it is approximated on `s` by the identity up to
-`c = δ ‖M‖` (`TauCeti.Analysis.Calculus.ApproximatesLinearOn`). When `c < 1`, it distorts distances
-on `s` by factors between `1 - c` and `1 + c`, and it maps each fibre `s ∩ f ⁻¹' {y}` onto the
-fibre `h '' s ∩ L ⁻¹' {y}` of the linear map `L`. The linear coarea formula
+`c = δ ‖M‖` (`TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic`). When `c < 1`, it distorts
+distances on `s` by factors between `1 - c` and `1 + c`, and it maps each fibre `s ∩ f ⁻¹' {y}`
+onto the fibre `h '' s ∩ L ⁻¹' {y}` of the linear map `L`. The linear coarea formula
 `LinearMap.lintegral_euclideanHausdorffMeasure_inter_preimage_singleton` for `h '' s` then gives the
 coarea formula for `f` on `s` up to factors close to `1`
 (`ApproximatesLinearOn.lintegral_euclideanHausdorffMeasure_inter_preimage_le`,
@@ -61,9 +61,10 @@ The structure follows the proof of the area formula in
   `ApproximatesLinearOn.ofReal_normDet_adjoint_mul_volume_le`: the coarea formula up to a
   controlled factor for a map approximated by a linear map with a right inverse.
 * `TauCeti.measurable_normDet_adjoint_fderiv`,
+  `TauCeti.measurable_ofReal_normDet_adjoint_fderiv`,
   `TauCeti.measurableSet_setOf_differentiableAt_normDet_adjoint_ne_zero`,
-  `TauCeti.measurableSet_setOf_differentiableAt_surjective_fderiv`: Borel measurability of the
-  coarea Jacobian and of the regular coarea locus.
+  `TauCeti.measurableSet_setOf_differentiableAt_surjective_fderiv`: measurability of the coarea
+  Jacobian and Borel measurability of the regular coarea locus.
 * `lintegral_euclideanHausdorffMeasure_inter_preimage_eq_lintegral_normDet_adjoint_fderiv`:
   the coarea formula for maps with surjective derivative.
 * `ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_hasFDerivWithinAt`: almost every
@@ -156,19 +157,8 @@ theorem ofReal_normDet_adjoint_mul_volume_le
   set h : E → E := fun x ↦ x + M (f x - L x)
   set k := finrank ℝ E - finrank ℝ F
   have hlip := hf.lipschitzOnWith_id_add_comp_sub M
-  -- `h '' s` is Lebesgue measurable: `h` is a continuous injection on a Borel subset of `s` of
-  -- full measure, and Lipschitz on the null remainder.
-  have hmeas : NullMeasurableSet (h '' s) := by
-    obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
-    have hnull : volume (h '' (s \ t)) = 0 := by
-      rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-      refine nonpos_iff_eq_zero.1 (((hlip.mono sdiff_subset).euclideanHausdorffMeasure_image_le
-        _).trans_eq ?_)
-      rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, (ae_eq_set.1 hst).2, mul_zero]
-    rw [← union_sdiff_cancel hts, image_union]
-    exact (ht.image_of_continuousOn_injOn (hlip.continuousOn.mono hts)
-      ((hf.injOn_id_add_comp_sub hδ).mono hts)).nullMeasurableSet.union
-      (NullMeasurableSet.of_null hnull)
+  have hmeas : NullMeasurableSet (h '' s) :=
+    hlip.hasLusinN.nullMeasurableSet_image hs (hlip.continuousOn.aemeasurable₀ hs)
   have hvol : volume s ≤ ((1 - δ * ‖M‖₊)⁻¹ ^ finrank ℝ E : ℝ≥0) * volume (h '' s) := by
     simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
       euclideanHausdorffMeasure_le_image_straighten hf hδ subset_rfl (finrank ℝ E)
@@ -196,13 +186,22 @@ end ApproximatesLinearOn
 namespace TauCeti
 
 /-- The coarea Jacobian `x ↦ (fderiv ℝ f x)†.normDet` of a map between finite-dimensional real
-inner product spaces is Borel measurable. -/
+inner product spaces is measurable. -/
 @[fun_prop]
 theorem measurable_normDet_adjoint_fderiv {E F : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (f : E → F) :
     Measurable fun x ↦ (fderiv ℝ f x).adjoint.normDet :=
   ContinuousLinearMap.continuous_normDet_adjoint.measurable.comp (measurable_fderiv ℝ f)
+
+/-- The `ℝ≥0∞`-valued coarea Jacobian `x ↦ ENNReal.ofReal (fderiv ℝ f x)†.normDet` of a map between
+finite-dimensional real inner product spaces is measurable. -/
+@[fun_prop]
+theorem measurable_ofReal_normDet_adjoint_fderiv {E F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (f : E → F) :
+    Measurable fun x ↦ ENNReal.ofReal (fderiv ℝ f x).adjoint.normDet :=
+  ENNReal.measurable_ofReal.comp (measurable_normDet_adjoint_fderiv f)
 
 /-- The set of differentiability points with nonzero coarea Jacobian is Borel measurable. -/
 theorem measurableSet_setOf_differentiableAt_normDet_adjoint_ne_zero {E F : Type*}

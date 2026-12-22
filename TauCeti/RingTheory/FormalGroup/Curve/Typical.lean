@@ -165,40 +165,6 @@ theorem isPTypical_iff_forall_ne_pow (p : ℕ) (γ : F.Curve) :
     · exact hq.ne_one (hqk.trans (one_pow k))
     · exact hqp rfl
 
-/-- The zero curve is `p`-typical. -/
-@[simp]
-theorem IsPTypical.zero (p : ℕ) : (0 : F.Curve).IsPTypical p :=
-  fun _ _ _ ↦ map_zero _
-
-/-- The formal-group sum of two `p`-typical curves is `p`-typical. -/
-theorem IsPTypical.add {p : ℕ} {γ δ : F.Curve} (hγ : γ.IsPTypical p) (hδ : δ.IsPTypical p) :
-    (γ + δ).IsPTypical p :=
-  fun q hq hqp ↦ by rw [map_add, hγ q hq hqp, hδ q hq hqp, _root_.add_zero]
-
-/-- The formal-group inverse of a `p`-typical curve is `p`-typical. -/
-theorem IsPTypical.neg {p : ℕ} {γ : F.Curve} (hγ : γ.IsPTypical p) : (-γ).IsPTypical p :=
-  fun q hq hqp ↦ by rw [map_neg, hγ q hq hqp, neg_zero]
-
-/-- Negation preserves and reflects `p`-typicality of curves. -/
-@[simp]
-theorem isPTypical_neg_iff (p : ℕ) (γ : F.Curve) : (-γ).IsPTypical p ↔ γ.IsPTypical p :=
-  ⟨fun h ↦ neg_neg γ ▸ h.neg, IsPTypical.neg⟩
-
-/-- The formal-group difference of two `p`-typical curves is `p`-typical. -/
-theorem IsPTypical.sub {p : ℕ} {γ δ : F.Curve} (hγ : γ.IsPTypical p) (hδ : δ.IsPTypical p) :
-    (γ - δ).IsPTypical p :=
-  fun q hq hqp ↦ by rw [map_sub, hγ q hq hqp, hδ q hq hqp, sub_zero]
-
-/-- Natural-number scalar multiples of a `p`-typical curve are `p`-typical. -/
-theorem IsPTypical.nsmul {p : ℕ} {γ : F.Curve} (hγ : γ.IsPTypical p) (n : ℕ) :
-    (n • γ).IsPTypical p :=
-  fun q hq hqp ↦ by rw [map_nsmul, hγ q hq hqp, smul_zero]
-
-/-- Integer scalar multiples of a `p`-typical curve are `p`-typical. -/
-theorem IsPTypical.zsmul {p : ℕ} {γ : F.Curve} (hγ : γ.IsPTypical p) (n : ℤ) :
-    (n • γ).IsPTypical p :=
-  fun q hq hqp ↦ by rw [map_zsmul, hγ q hq hqp, zsmul_zero]
-
 /-- Division by an invertible natural number preserves `p`-typicality of curves. -/
 theorem IsPTypical.nsmulCurveEquiv_symm {p : ℕ} {γ : F.Curve} (hγ : γ.IsPTypical p)
     (n : ℕ) (hunit : IsUnit (n : R)) :
@@ -416,33 +382,42 @@ theorem IsPTypical.coeff_subst_log_eq_zero [Algebra ℚ R] {p : ℕ} {γ : F.Cur
   simpa only [TauCeti.FormalGroupHom.toPowerSeries_mapCurve, logIso_toHom,
     logHom_toPowerSeries] using
     (hγ.mapCurve F.logIso.toHom).coeff_𝔾ₐ_eq_zero
-      (fun _ hq _ ↦ TauCeti.isUnit_natCast_of_ne_zero hq.ne_zero) hk
+      (fun _ hq _ ↦ TauCeti.isUnit_natCast_of_ne_zero ℚ hq.ne_zero) hk
 
 end IsPTypical
 
 end Curve
 
-/-- The additive subgroup of `p`-typical curves on a commutative formal group law `F`. -/
+/-- The additive subgroup of `p`-typical curves on a commutative formal group law `F`: the
+intersection of the kernels of `f_q` over all primes `q ≠ p`. -/
 noncomputable def pTypicalCurveSubgroup (F : FormalGroup R) [F.IsComm] (p : ℕ) :
-    AddSubgroup F.Curve where
-  carrier := {γ | γ.IsPTypical p}
-  zero_mem' := Curve.IsPTypical.zero p
-  add_mem' h₁ h₂ := h₁.add h₂
-  neg_mem' h := h.neg
+    AddSubgroup F.Curve :=
+  ⨅ (q : ℕ) (hq : q.Prime) (_ : q ≠ p), (F.frobeniusCurve q hq.ne_zero).ker
 
 /-- Membership in `F.pTypicalCurveSubgroup p` is `p`-typicality. -/
 @[simp]
 theorem mem_pTypicalCurveSubgroup (F : FormalGroup R) [F.IsComm] (p : ℕ) (γ : F.Curve) :
-    γ ∈ F.pTypicalCurveSubgroup p ↔ γ.IsPTypical p :=
-  ⟨id, id⟩
+    γ ∈ F.pTypicalCurveSubgroup p ↔ γ.IsPTypical p := by
+  simp [pTypicalCurveSubgroup, Curve.isPTypical_def]
 
-/-- The subgroup of `p`-typical curves is the intersection of the kernels of `f_q` over all primes
-`q ≠ p`. -/
-theorem pTypicalCurveSubgroup_eq_iInf_ker (F : FormalGroup R) [F.IsComm] (p : ℕ) :
+/-- The defining equation of `F.pTypicalCurveSubgroup p`: the intersection of the kernels of `f_q`
+over all primes `q ≠ p`. -/
+theorem pTypicalCurveSubgroup_def (F : FormalGroup R) [F.IsComm] (p : ℕ) :
     F.pTypicalCurveSubgroup p =
-      ⨅ (q : ℕ) (hq : q.Prime) (_ : q ≠ p), (F.frobeniusCurve q hq.ne_zero).ker := by
-  ext γ
-  simp [mem_pTypicalCurveSubgroup, Curve.isPTypical_def]
+      ⨅ (q : ℕ) (hq : q.Prime) (_ : q ≠ p), (F.frobeniusCurve q hq.ne_zero).ker :=
+  (rfl)
+
+/-- The zero curve is `p`-typical. -/
+@[simp]
+theorem Curve.IsPTypical.zero {F : FormalGroup R} [F.IsComm] (p : ℕ) :
+    (0 : F.Curve).IsPTypical p :=
+  (F.mem_pTypicalCurveSubgroup p 0).mp (zero_mem _)
+
+/-- Negation preserves and reflects `p`-typicality of curves. -/
+@[simp]
+theorem Curve.isPTypical_neg_iff {F : FormalGroup R} [F.IsComm] (p : ℕ) (γ : F.Curve) :
+    (-γ).IsPTypical p ↔ γ.IsPTypical p := by
+  simp only [← mem_pTypicalCurveSubgroup, neg_mem_iff]
 
 section Iso
 

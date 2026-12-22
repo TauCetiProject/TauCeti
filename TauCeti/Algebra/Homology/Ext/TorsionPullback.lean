@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import TauCeti.Algebra.Homology.Ext.Total
+import TauCeti.Algebra.Homology.Ext.Basic
+
+/-!
+# Surjectivity of torsion pullbacks on Ext and TotalExt
+
+For an `R`-linear abelian category `C` (`[Ring R] [Linear R C]`), a scalar `r : R`, an object
+`M : C` killed by `r` (`r • 𝟙 M = 0`), and an object `N : C` with `Mono (r • 𝟙 N)`, we prove that
+pullback along `cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)` is surjective on `Extⁿ(-, M)` and
+`TotalExt (-, M)`, and that any morphism `f : N ⟶ L` with a factorization
+`f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` (for some `s : L ⟶ Q` with `Mono (r • 𝟙 A)` and surjective
+pullbacks along `q` and `j`) induces surjective pullbacks on `Extⁿ(-, M)` and `TotalExt (-, M)`.
+The `ℕ`-scalar (`ℓ • 𝟙 _`) versions follow by taking `R = ℤ`:
+
+* `CategoryTheory.Abelian.Ext.precomp_mk₀_cokernel_π_smul_surjective`,
+  `CategoryTheory.Abelian.TotalExt.mk₀_comp_cokernel_π_smul_surjective`,
+  `CategoryTheory.Abelian.Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul`,
+  `CategoryTheory.Abelian.TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_smul` (and their
+  `ℕ`-scalar specializations `Ext.precomp_mk₀_cokernel_π_nsmul_surjective`,
+  `TotalExt.mk₀_comp_cokernel_π_nsmul_surjective`,
+  `Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_nsmul`,
+  `TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_nsmul`): surjectivity of pullbacks on `Ext`
+  and `TotalExt`.
+
+## References
+
+* Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `src/Lib/Cohomology/TorsionTheories.lean` (`New.Variety.TorsionCoeff.nsmul_totalH_eq_zero`,
+  `New.Variety.TorsionCoeff.pullbackAlong_abCoker_pi_surjective`,
+  `New.Variety.TorsionCoeff.pullbackAlong_oneLocConst_surjective`), generalized from
+  `ℓ`-torsion functor coefficients on `C ⥤ AddCommGrpCat` to arbitrary `R`-linear abelian
+  categories.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe w v u
+
+namespace CategoryTheory.Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+section Linear
+
+variable {R : Type*} [Ring R] [Linear R C]
+
+/-- If `r • 𝟙 N` is a monomorphism and `r • 𝟙 M = 0`, then pullback along
+`cokernel.π (r • 𝟙 N) : N ⟶ cokernel (r • 𝟙 N)` is surjective on `Extⁿ(-, M)`. -/
+theorem Ext.precomp_mk₀_cokernel_π_smul_surjective {N M : C} {r : R} [Mono (r • 𝟙 N)]
+    (hM : r • 𝟙 M = 0) (n : ℕ) :
+    Function.Surjective ((Ext.mk₀ (cokernel.π (r • 𝟙 N))).precomp M (zero_add n)) := fun y ↦
+  Ext.contravariant_sequence_exact₂ (TauCeti.cokernelSequence_shortExact (r • 𝟙 N)) M y <| by
+    dsimp only [ShortComplex.cokernelSequence]
+    rw [Ext.mk₀_smul_id_comp]
+    exact Ext.smul_eq_zero_of_smul_id_eq_zero hM y
+
+/-- If `f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j` where pullbacks along `q` and `j` are surjective on
+`Extⁿ(-, M)`, `r • 𝟙 A` is a monomorphism, and `r • 𝟙 M = 0`, then pullback along `f` is surjective
+on `Extⁿ(-, M)`. -/
+theorem Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul {N L A Q M : C} {r : R}
+    {f : N ⟶ L} {s : L ⟶ Q} {q : N ⟶ A} {j : cokernel (r • 𝟙 A) ⟶ Q}
+    (hfac : f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j) [Mono (r • 𝟙 A)] {n : ℕ}
+    (hq : Function.Surjective ((Ext.mk₀ q).precomp M (zero_add n)))
+    (hj : Function.Surjective ((Ext.mk₀ j).precomp M (zero_add n))) (hM : r • 𝟙 M = 0) :
+    Function.Surjective ((Ext.mk₀ f).precomp M (zero_add n)) := by
+  have h := hq.comp ((Ext.precomp_mk₀_cokernel_π_smul_surjective hM n).comp hj)
+  rw [← Ext.precomp_mk₀_comp, ← Ext.precomp_mk₀_comp, ← hfac, Ext.precomp_mk₀_comp] at h
+  exact h.of_comp
+
+end Linear
+
+/-- If `r • 𝟙 N` is a monomorphism and `r • 𝟙 M = 0` in an `R`-linear abelian category, then
+pullback along `cokernel.π (r • 𝟙 N)` is surjective on `TotalExt (-, M)`. -/
+theorem TotalExt.mk₀_comp_cokernel_π_smul_surjective {R : Type*} [Ring R] [Linear R C]
+    {N M : C} {r : R} [Mono (r • 𝟙 N)] (hM : r • 𝟙 M = 0) :
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ (cokernel.π (r • 𝟙 N)))) :=
+  (TotalExt.mk₀_comp_surjective_iff _).mpr (Ext.precomp_mk₀_cokernel_π_smul_surjective hM)
+
+/-- `TotalExt` counterpart of `Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul`. -/
+theorem TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_smul {R : Type*} [Ring R] [Linear R C]
+    {N L A Q M : C} {r : R} {f : N ⟶ L} {s : L ⟶ Q} {q : N ⟶ A} {j : cokernel (r • 𝟙 A) ⟶ Q}
+    (hfac : f ≫ s = q ≫ cokernel.π (r • 𝟙 A) ≫ j) [Mono (r • 𝟙 A)]
+    (hq : ∀ n, Function.Surjective ((Ext.mk₀ q).precomp M (zero_add n)))
+    (hj : ∀ n, Function.Surjective ((Ext.mk₀ j).precomp M (zero_add n))) (hM : r • 𝟙 M = 0) :
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) :=
+  (TotalExt.mk₀_comp_surjective_iff f).mpr fun n ↦
+    Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul hfac (hq n) (hj n) hM
+
+/-- If `ℓ • 𝟙 N` is a monomorphism and `ℓ • 𝟙 M = 0`, then pullback along
+`cokernel.π (ℓ • 𝟙 N)` is surjective on `Extⁿ(-, M)`. -/
+theorem Ext.precomp_mk₀_cokernel_π_nsmul_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
+    (hM : ℓ • 𝟙 M = 0) (n : ℕ) :
+    Function.Surjective ((Ext.mk₀ (cokernel.π (ℓ • 𝟙 N))).precomp M (zero_add n)) := by
+  rw [← natCast_zsmul (𝟙 N) ℓ] at *
+  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
+  exact Ext.precomp_mk₀_cokernel_π_smul_surjective hM n
+
+/-- If `ℓ • 𝟙 N` is a monomorphism and `ℓ • 𝟙 M = 0`, then pullback along
+`cokernel.π (ℓ • 𝟙 N)` is surjective on `TotalExt (-, M)`. -/
+theorem TotalExt.mk₀_comp_cokernel_π_nsmul_surjective {N M : C} {ℓ : ℕ} [Mono (ℓ • 𝟙 N)]
+    (hM : ℓ • 𝟙 M = 0) :
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ (cokernel.π (ℓ • 𝟙 N)))) :=
+  (TotalExt.mk₀_comp_surjective_iff _).mpr (Ext.precomp_mk₀_cokernel_π_nsmul_surjective hM)
+
+/-- `ℕ`-scalar specialization of `Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul`. -/
+theorem Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_nsmul {N L A Q M : C} {ℓ : ℕ}
+    {f : N ⟶ L} {s : L ⟶ Q} {q : N ⟶ A} {j : cokernel (ℓ • 𝟙 A) ⟶ Q}
+    (hfac : f ≫ s = q ≫ cokernel.π (ℓ • 𝟙 A) ≫ j) [Mono (ℓ • 𝟙 A)] {n : ℕ}
+    (hq : Function.Surjective ((Ext.mk₀ q).precomp M (zero_add n)))
+    (hj : Function.Surjective ((Ext.mk₀ j).precomp M (zero_add n))) (hM : ℓ • 𝟙 M = 0) :
+    Function.Surjective ((Ext.mk₀ f).precomp M (zero_add n)) := by
+  rw [← natCast_zsmul (𝟙 M) ℓ] at hM
+  revert j hfac hj ‹Mono (ℓ • 𝟙 A)›
+  rw [← natCast_zsmul (𝟙 A) ℓ]
+  intro j hfac _ hj
+  exact Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_smul hfac hq hj hM
+
+/-- `ℕ`-scalar specialization of `TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_smul`. -/
+theorem TotalExt.mk₀_comp_surjective_of_comp_eq_cokernel_π_nsmul {N L A Q M : C} {ℓ : ℕ}
+    {f : N ⟶ L} {s : L ⟶ Q} {q : N ⟶ A} {j : cokernel (ℓ • 𝟙 A) ⟶ Q}
+    (hfac : f ≫ s = q ≫ cokernel.π (ℓ • 𝟙 A) ≫ j) [Mono (ℓ • 𝟙 A)]
+    (hq : ∀ n, Function.Surjective ((Ext.mk₀ q).precomp M (zero_add n)))
+    (hj : ∀ n, Function.Surjective ((Ext.mk₀ j).precomp M (zero_add n))) (hM : ℓ • 𝟙 M = 0) :
+    Function.Surjective (TotalExt.comp (Z := M) (TotalExt.mk₀ f)) :=
+  (TotalExt.mk₀_comp_surjective_iff f).mpr fun n ↦
+    Ext.precomp_mk₀_surjective_of_comp_eq_cokernel_π_nsmul hfac (hq n) (hj n) hM
+
+end CategoryTheory.Abelian

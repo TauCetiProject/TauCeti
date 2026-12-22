@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Chain
 
 /-!
 # Invariant forms along root strings
@@ -29,8 +30,6 @@ no finiteness or spanning assumption.
 * `RootPairing.root_add_notMem_of_root_eq_add`: a root sum cannot be extended to another root.
 * `RootPairing.chainBotCoeff_comm_of_root_add_mem`: `chainBotCoeff` is symmetric when the sum of
   two roots is a root.
-* `RootPairing.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two`: the reverse
-  of a root string with bottom coefficient zero and top coefficient two has top coefficient one.
 * `RootPairing.chainBotCoeff_eq_one_and_chainTopCoeff_eq_one_of_pairingIn_eq_zero`:
   orthogonal roots whose sum is a root have one string step in each direction.
 * `RootPairing.InvariantForm.apply_root_self_eq_of_root_add_of_pairing_eq_zero`: orthogonal roots
@@ -332,22 +331,6 @@ section
 
 variable {I R M N : Type*} [Finite I] [CommRing R] [CharZero R] [IsDomain R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  {P : RootPairing I R M N} [P.IsCrystallographic]
-
-/-- The root string through `j` in direction `i` has no descending root exactly when the string
-through `i` in direction `j` has none. -/
-theorem chainBotCoeff_eq_zero_comm {i j : I} :
-    P.chainBotCoeff i j = 0 ↔ P.chainBotCoeff j i = 0 := by
-  rw [P.chainBotCoeff_eq_zero_iff, P.chainBotCoeff_eq_zero_iff,
-    LinearIndependent.pair_symm_iff, ← P.neg_mem_range_root_iff (x := P.root i - P.root j),
-    neg_sub]
-
-end
-
-section
-
-variable {I R M N : Type*} [Finite I] [CommRing R] [CharZero R] [IsDomain R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing I R M N} [P.IsCrystallographic] [P.IsReduced]
 
 /-- The lower endpoint of the root string through two roots is symmetric when their sum is a
@@ -374,31 +357,6 @@ theorem chainBotCoeff_comm_of_root_add_mem {i j : I}
   simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hpair
   rcases hpair with h | h | h | h | h | h | h | h | h | h | h | h | h <;>
     rcases h with ⟨h, h'⟩ <;> omega
-
-omit [P.IsReduced] in
-/-- If the `i`-string through `j` starts at `j` and has two further roots, the reverse
-`j`-string through `i` has top coefficient one. -/
-theorem chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two {i j : I}
-    (hbot : P.chainBotCoeff i j = 0) (htop : P.chainTopCoeff i j = 2) :
-    P.chainTopCoeff j i = 1 := by
-  have hli : LinearIndependent R ![P.root i, P.root j] := by
-    by_contra h
-    have := P.chainTopCoeff_of_not_linearIndependent h
-    omega
-  have hli' := LinearIndependent.pair_symm_iff.mp hli
-  have hbot' : P.chainBotCoeff j i = 0 := P.chainBotCoeff_eq_zero_comm.mp hbot
-  have hpair := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i j
-  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have hw : P.coxeterWeightIn ℤ i j ≠ 4 :=
-    (P.linearIndependent_iff_coxeterWeightIn_ne_four ℤ).mp hli
-  have hp := P.chainBotCoeff_sub_chainTopCoeff hli
-  have hp' := P.chainTopCoeff_sub_chainBotCoeff hli'
-  unfold coxeterWeightIn at hw
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hpair
-  rw [hbot, htop] at hp
-  rw [hbot'] at hp'
-  rcases hpair with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    rcases h with ⟨h, h'⟩ <;> simp only [h, h'] at hw <;> omega
 
 /-- The possible root-string coefficients of two roots whose sum is a root: either the top
 coefficient is one more than the bottom one, or one of four explicit exceptional configurations

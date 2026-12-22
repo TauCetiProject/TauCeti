@@ -61,7 +61,7 @@ noncomputable def coinvariantsLeftTranslation (g : WithConv (H →ₐ[R] R)) :
     simp [HopfAlgebra.leftTranslationAlgEquiv_inv]
   map_mul' x y := Subtype.ext (map_mul _ _ _)
   map_add' x y := Subtype.ext (map_add _ _ _)
-  commutes' r := Subtype.ext (AlgEquiv.commutes _ r)
+  map_smul' r x := Subtype.ext (map_smul _ r _)
 
 /-- The inclusion of coinvariants intertwines the two left translations. -/
 @[simp]

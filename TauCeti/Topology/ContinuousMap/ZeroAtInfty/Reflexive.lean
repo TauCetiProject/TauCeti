@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.Basis
 public import TauCeti.Analysis.Normed.Lp.Dual
 public import TauCeti.Analysis.Normed.Module.Bases.Basic
 public import TauCeti.Analysis.Normed.Module.Bases.Reflexive
-public import TauCeti.Topology.Algebra.Module.WeakSpace
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basis
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
@@ -75,7 +75,7 @@ theorem not_surjective_inclusionInDoubleDual [Infinite ι] :
   rintro hJ
   obtain ⟨f, hf⟩ := hJ Φ
   have hone (i : ι) : f i = 1 := by
-    simpa [Φ, lp.infty_coeFn_one] using congrArg (fun Ψ ↦ Ψ (evalCLM 𝕜 i)) hf
+    simpa [Φ, FunLike.coe_one] using congrArg (fun Ψ ↦ Ψ (evalCLM 𝕜 i)) hf
   have hlim := f.tendsto_cofinite
   rw [(funext hone : ⇑f = fun _ ↦ 1)] at hlim
   exact one_ne_zero (tendsto_const_nhds_iff.1 hlim)

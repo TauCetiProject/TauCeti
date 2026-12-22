@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Perfect
-public import TauCeti.RingTheory.FittingIdeal.Projective
+public import TauCeti.RingTheory.FittingIdeal.Projective.Basic
 public import TauCeti.RingTheory.FittingIdeal.Semilinear
-public import TauCeti.RingTheory.Ideal.IdempotentFG
+public import TauCeti.RingTheory.Ideal.Idempotent.FG
 
 /-!
 # Finitely presented Frobenius modules over a perfect ring are projective
@@ -55,7 +55,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module
+open _root_.Module
 
 variable {R M : Type*} [CommRing R] (p : ℕ) [ExpChar R p] [Fact p.Prime] [PerfectRing R p]
   [AddCommGroup M] [Module R M] [Module.FinitePresentation R M]
@@ -70,7 +70,7 @@ theorem projective_of_addEquiv_iterateFrobenius {a : ℕ} (ha : a ≠ 0) (F : M 
     Projective R M := by
   -- `φ^a` as a ring automorphism, so that `F` is a semilinear equivalence along it.
   have hφ : (iterateFrobeniusEquiv R p a : R →+* R) = iterateFrobenius R p a :=
-    RingHom.ext fun r ↦ by rw [RingEquiv.coe_toRingHom, coe_iterateFrobeniusEquiv]
+    RingHom.ext fun r ↦ by rw [RingHom.coe_coe, coe_iterateFrobeniusEquiv]
   let e : M ≃ₛₗ[(iterateFrobeniusEquiv R p a : R →+* R)] M :=
     { F with map_smul' := fun r x ↦ by rw [hφ]; exact hF r x }
   refine (projective_iff_forall_isIdempotentElem_fittingIdeal).2 fun k ↦

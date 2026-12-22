@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.FieldTheory.FunctionField.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # The function field of an integral scheme of finite type over a field
@@ -31,6 +31,10 @@ Weil differentials, the Riemann–Roch theorem of function fields) be applied to
   type over `k`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField`:
   `dim X = trdeg_k k(X)`;
+* `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_height_genericPoint`:
+  `dim X` is the finite height of its generic point;
+* `AlgebraicGeometry.Scheme.Hom.exists_topologicalKrullDim_eq_natCast`: the dimension of an
+  integral scheme locally of finite type over a field is finite;
 * `TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff`: `k(X)` is an algebraic
   function field over `k` if and only if `X` has dimension one;
   `isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one` reads the
@@ -100,6 +104,18 @@ theorem topologicalKrullDim_eq_toNat_trdeg_functionField :
   obtain ⟨A, _, _, _, _, _, _, _, hdim⟩ := exists_finiteType_isFractionRing_functionField k (X := X)
   rw [hdim, ringKrullDim_eq_toNat_trdeg_of_isFractionRing k A X.functionField]
 
+include k in
+/-- The dimension of an integral scheme locally of finite type over a field is the finite
+height of its generic point. -/
+theorem topologicalKrullDim_eq_toNat_height_genericPoint :
+    topologicalKrullDim X = (Order.height (genericPoint X)).toNat := by
+  have h := topologicalKrullDim_eq_toNat_trdeg_functionField k (X := X)
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim] at h
+  have hh : Order.height (genericPoint X) = (Algebra.trdeg k X.functionField).toNat := by
+    exact_mod_cast h
+  rw [hh, ENat.toNat_natCast]
+  exact topologicalKrullDim_eq_toNat_trdeg_functionField k
+
 /-- **Curves have algebraic function fields.** An integral scheme locally of finite type over a
 field `k` has dimension one exactly when its function field is an algebraic function field of one
 variable over `k`. -/
@@ -115,8 +131,7 @@ theorem isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_o
     (hX : ∀ y : X, Order.coheight y ≤ 1) {x₀ : X} (hx₀ : Order.coheight x₀ = 1) :
     IsFunctionField k X.functionField := by
   refine (isFunctionField_functionField_iff k).mpr (le_antisymm ?_ ?_)
-  · rw [topologicalKrullDim_eq_iSup_coheight]
-    exact iSup_le fun y ↦ by exact_mod_cast hX y
+  · exact TauCeti.topologicalKrullDim_le_of_forall_coheight_le hX
   · have h := coheight_le_topologicalKrullDim x₀
     rw [hx₀] at h
     exact_mod_cast h
@@ -124,3 +139,15 @@ theorem isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_o
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The absolute dimension of an integral scheme locally of finite type over a field is finite. -/
+theorem exists_topologicalKrullDim_eq_natCast {k : Type u} [Field k]
+    {X : Scheme.{u}} [IsIntegral X] (q : X ⟶ Spec (.of k)) [LocallyOfFiniteType q] :
+    ∃ n : ℕ, topologicalKrullDim X = n := by
+  let : X.Over (Spec (.of k)) := ⟨q⟩
+  have : LocallyOfFiniteType (X ↘ Spec (.of k)) := ‹LocallyOfFiniteType q›
+  exact ⟨_, TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField k⟩
+
+end AlgebraicGeometry.Scheme.Hom

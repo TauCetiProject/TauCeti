@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CoordinateHom
+public import TauCeti.Geometry.Manifold.VectorBundle.Core.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 
@@ -40,7 +41,10 @@ intertwined by a fixed continuous linear map:
   `FiniteRankBundleCore.contMDiff_totalSpaceMap_isoTrivialOfCoordChangeEqId_hom` show that trivial
   cores are `C^n` and that constant intertwining maps and identity-transition trivializations
   induce `C^n` maps and diffeomorphisms of total spaces without completeness assumptions on the
-  scalar field.
+  scalar field;
+* `FiniteRankBundleCore.isContMDiff_ofBundle` shows that the point-indexed coordinate core
+  `FiniteRankBundleCore.ofBundle 𝕜 r E` of a `C^n` vector bundle with model fibre `Fin r → 𝕜` is
+  `C^n`.
 
 ## References
 
@@ -160,6 +164,17 @@ theorem contMDiffOn_inChartCoordinates_of_comp_coordChange {E E' : FiniteRankBun
 instance isContMDiff_trivial (r : ℕ) : (trivial 𝕜 B r).core.IsContMDiff I n where
   contMDiffOn_coordChange _ _ := contMDiffOn_const
 
+/-- **The finite-rank coordinate core of a `C^n` vector bundle is `C^n`.** For a bundle with model
+fibre `Fin r → 𝕜`, this is `TauCeti.isContMDiff_pointIndexedCore` for its presentation
+`FiniteRankBundleCore.ofBundle 𝕜 r E`; it makes the operations on finite-rank cores, such as
+`FiniteRankBundleCore.det`, available as `C^n` cores. -/
+instance isContMDiff_ofBundle {r : ℕ} {E : B → Type*}
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
+    [TopologicalSpace (TotalSpace (Fin r → 𝕜) E)] [FiberBundle (Fin r → 𝕜) E]
+    [VectorBundle 𝕜 (Fin r → 𝕜) E] [ContMDiffVectorBundle n (Fin r → 𝕜) E I] :
+    (ofBundle 𝕜 r E).core.IsContMDiff I n :=
+  inferInstanceAs ((pointIndexedCore 𝕜 (Fin r → 𝕜) E).IsContMDiff I n)
+
 section IsContMDiff
 
 variable {A D : FiniteRankBundleCore 𝕜 B}
@@ -194,8 +209,8 @@ noncomputable def constIsoDiffeomorph
         (D.core.coordChange i j x).comp (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜))) :
     A.core.TotalSpace ≃ₘ^n⟮I.prod 𝓘(𝕜, Fin A.rank → 𝕜),
       I.prod 𝓘(𝕜, Fin D.rank → 𝕜)⟯ D.core.TotalSpace where
-  toFun := (constIso hbase e he).hom.totalSpaceMap
-  invFun := (constIso hbase e he).inv.totalSpaceMap
+  toFun := (constIso (fun i ↦ (hbase i).le) e he).hom.totalSpaceMap
+  invFun := (constIso (fun i ↦ (hbase i).le) e he).inv.totalSpaceMap
   left_inv := fun ⟨x, v⟩ ↦ by
     simp only [CoordinateHom.totalSpaceMap_def, fiberMap_constIso_hom, fiberMap_constIso_inv]
     exact congrArg (fun w : Fin A.rank → 𝕜 ↦ (⟨x, w⟩ : A.core.TotalSpace))
@@ -211,7 +226,9 @@ noncomputable def constIsoDiffeomorph
         rfl
   contMDiff_invFun :=
     (contMDiff_totalSpaceMap_constHom (I := I) (n := n) (fun i ↦ (hbase i).ge)
-      e.symm.toContinuousLinearMap (coordChange_intertwines_symm hbase e he)).congr fun p ↦ by
+      e.symm.toContinuousLinearMap fun i j x hi hj ↦
+        coordChange_intertwines_symm e he i j x ((hbase i).ge hi) ((hbase j).ge hj)).congr
+      fun p ↦ by
         simp only [CoordinateHom.totalSpaceMap_def, fiberMap_constHom, fiberMap_constIso_inv]
         rfl
 
@@ -224,7 +241,7 @@ theorem coe_constIsoDiffeomorph
       (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)).comp (A.core.coordChange i j x) =
         (D.core.coordChange i j x).comp (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜))) :
     ⇑(constIsoDiffeomorph (I := I) (n := n) hbase e he) =
-      (constIso hbase e he).hom.totalSpaceMap := (rfl)
+      (constIso (fun i ↦ (hbase i).le) e he).hom.totalSpaceMap := (rfl)
 
 /-- The inverse smooth comparison is the inverse of the original core isomorphism. -/
 @[simp]
@@ -235,7 +252,7 @@ theorem coe_constIsoDiffeomorph_symm
       (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)).comp (A.core.coordChange i j x) =
         (D.core.coordChange i j x).comp (e : (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜))) :
     ⇑(constIsoDiffeomorph (I := I) (n := n) hbase e he).symm =
-      (constIso hbase e he).inv.totalSpaceMap := (rfl)
+      (constIso (fun i ↦ (hbase i).le) e he).inv.totalSpaceMap := (rfl)
 
 /-- For a morphism between `C^n` finite-rank cores, `C^n` regularity of the glued total-space map
 implies `C^n` regularity of every chart operator, without completeness of the scalar field. -/
@@ -253,7 +270,7 @@ theorem contMDiffOn_inChartCoordinates_of_contMDiff_totalSpaceMap (f : A ⟶ D)
   -- `f.totalSpaceMap` and reading the image in chart `j`.
   have hcol (k : Fin A.rank) : ContMDiffOn I 𝓘(𝕜, Fin D.rank → 𝕜) n
       (fun x ↦ A.core.inChartCoordinates D.core i j x (f.fiberMap x) (Pi.single k 1)) U := by
-    have hs := (A.core.localTriv i).contMDiffOn_section_symm (IB := I) (n := n) hU
+    have hs := (A.core.localTriv i).contMDiffOn_section_symm (IB := I) (n := n) (U := U)
       inter_subset_left (contMDiffOn_const (c := Pi.single k (1 : 𝕜)))
     have hfs : ContMDiffOn I (I.prod 𝓘(𝕜, Fin D.rank → 𝕜)) n
         (fun x ↦ TotalSpace.mk' (Fin D.rank → 𝕜) (E := D.core.Fiber) x

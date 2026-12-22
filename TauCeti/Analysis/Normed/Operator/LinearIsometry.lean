@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
+import TauCeti.Topology.Closure
 
 /-!
 # Linear independence, postcomposition, and separation-quotient lifts of linear isometries
@@ -23,11 +24,19 @@ This lets regularity of an operator-valued map be checked after a closed isometr
 of the codomain, for instance of alternating maps into multilinear maps. We also record
 submodule codomain restriction (`LinearIsometry.codRestrict`) and dense-range surjectivity for
 complete domains (`LinearIsometry.surjective_of_denseRange`, `LinearIsometry.equivOfDenseRange`).
+From a complete domain, the range of a (semilinear) isometry over a surjective scalar
+homomorphism is the closed linear span of the image of any family with dense linear span
+(`LinearIsometry.range_eq_topologicalClosure_span_comp`).
+Precomposition with a linear isometry transfers two-sided norm bounds with the same distortion
+and positive lower scale (`LinearIsometry.exists_continuousLinearMap_of_exists`).
 
 Dually, precomposition with a linear isometric equivalence `e : E ≃ₗᵢ[𝕜] F` is a linear isometric
 equivalence `LinearIsometryEquiv.precomp G e : (F →L[𝕜] G) ≃ₗᵢ[𝕜] (E →L[𝕜] G)` for any seminormed
 target `G`. Taking `G = 𝕜` gives contravariant functoriality of the continuous dual on linear
 isometric equivalences, used to pass between duals and biduals of submodules and quotients.
+Conjugating an operator by a linear isometric equivalence preserves its norm
+(`LinearIsometryEquiv.norm_conjContinuousAlgEquiv_apply`) and its distance to the identity
+(`LinearIsometryEquiv.norm_comp_comp_symm_sub_id`).
 
 Also defines `SeparationQuotient.liftₗᵢ`, descending any semilinear isometry `E →ₛₗᵢ[σ₁₂] F`
 into a separated normed module `F` to `SeparationQuotient E →ₛₗᵢ[σ₁₂] F`, together with its
@@ -40,6 +49,15 @@ open Set
 open scoped Matrix
 
 namespace LinearIsometry
+
+/-- The range of a semilinear isometry from a complete space is complete. -/
+instance completeSpace_range {R S E F : Type*} [Semiring R] [Semiring S]
+    [SeminormedAddCommGroup E] [Module R E] [CompleteSpace E]
+    [SeminormedAddCommGroup F] [Module S F] {σ : R →+* S} [RingHomSurjective σ]
+    (f : E →ₛₗᵢ[σ] F) : CompleteSpace (LinearMap.range f.toLinearMap) := by
+  apply (completeSpace_coe_iff_isComplete (s := (LinearMap.range f.toLinearMap : Set F))).2
+  simpa only [LinearMap.coe_range, LinearIsometry.coe_toLinearMap] using
+    f.isometry.isUniformInducing.isComplete_range
 
 section LinearIndependent
 
@@ -61,6 +79,21 @@ theorem linearIndependent_pair_iff {u v : E} :
   rw [hcomp, l.linearIndependent_iff]
 
 end LinearIndependent
+
+/-- An isometrically embedded space inherits linear containment with the same distortion
+and positive lower scale. -/
+theorem exists_continuousLinearMap_of_exists {𝕜 F G E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (J : F →ₗᵢ[𝕜] G) {D : ℝ}
+    (h : ∃ b : ℝ, 0 < b ∧ ∃ T : G →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
+    ∃ b : ℝ, 0 < b ∧ ∃ T : F →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
+  obtain ⟨b, hb, T, hT⟩ := h
+  refine ⟨b, hb, T.comp J.toContinuousLinearMap, fun x ↦ ?_⟩
+  simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    J.norm_map] using hT (J x)
 
 variable {𝕜 𝕜₂ 𝕜₃ D E F : Type*}
   [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] [NontriviallyNormedField 𝕜₃]
@@ -139,6 +172,30 @@ noncomputable def equivOfDenseRange (i : E →ₛₗᵢ[σ₁₂] F) (hi : Dense
     ⇑(i.equivOfDenseRange hi) = i := (rfl)
 end DenseRange
 
+section DenseSpan
+variable {R S ι E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [RingHomSurjective σ]
+  [SeminormedAddCommGroup E] [Module R E] [CompleteSpace E] [ContinuousConstSMul R E]
+  [NormedAddCommGroup F] [Module S F] [ContinuousConstSMul S F]
+
+/-- The range of a (semilinear) isometry over a surjective scalar homomorphism from a complete
+seminormed module is the closed linear span of the image of any family whose linear span is
+dense in the source. -/
+theorem range_eq_topologicalClosure_span_comp (i : E →ₛₗᵢ[σ] F) {v : ι → E}
+    (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
+    LinearMap.range i.toLinearMap = (Submodule.span S (range (i ∘ v))).topologicalClosure := by
+  have hd : Dense (Submodule.span R (range v) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr hv
+  have hspan : (Submodule.span S (range (i ∘ v)) : Set F) = i '' Submodule.span R (range v) := by
+    rw [range_comp, ← coe_toLinearMap, ← Submodule.map_span, Submodule.map_coe]
+  refine SetLike.coe_injective ?_
+  calc (LinearMap.range i.toLinearMap : Set F) = range i := by
+        rw [LinearMap.coe_range, coe_toLinearMap]
+    _ = closure (range i) := i.isometry.isUniformInducing.isComplete_range.isClosed.closure_eq.symm
+    _ = closure (i '' Submodule.span R (range v)) := (i.continuous.closure_image_of_dense hd).symm
+    _ = ((Submodule.span S (range (i ∘ v))).topologicalClosure : Set F) := by
+        rw [Submodule.topologicalClosure_coe, hspan]
+end DenseSpan
+
 end LinearIsometry
 
 namespace LinearIsometryEquiv
@@ -201,6 +258,33 @@ theorem precomp_trans (e₁ : E ≃ₗᵢ[𝕜] F) (e₂ : F ≃ₗᵢ[𝕜] H) 
     (e₁.trans e₂).precomp G = (e₂.precomp G).trans (e₁.precomp G) := by
   ext f x
   simp
+
+end LinearIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Conjugating an operator by a linear isometric equivalence preserves its distance to the
+identity: `‖e ∘ B ∘ e⁻¹ - 1‖ = ‖B - 1‖`. -/
+theorem norm_comp_comp_symm_sub_id (e : E ≃ₗᵢ[𝕜] F) (B : E →L[𝕜] E) :
+    ‖(e : E →L[𝕜] F) ∘L B ∘L (e.symm : F →L[𝕜] E) - ContinuousLinearMap.id 𝕜 F‖ =
+      ‖B - ContinuousLinearMap.id 𝕜 E‖ := by
+  have h : (e : E →L[𝕜] F) ∘L B ∘L (e.symm : F →L[𝕜] E) - ContinuousLinearMap.id 𝕜 F =
+      (e : E →L[𝕜] F) ∘L (B - ContinuousLinearMap.id 𝕜 E) ∘L (e.symm : F →L[𝕜] E) := by
+    ext x; simp
+  rw [h, ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
+    ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
+
+/-- Conjugating an operator by a linear isometric equivalence preserves its norm:
+`‖e ∘ M ∘ e⁻¹‖ = ‖M‖`. -/
+@[simp]
+theorem norm_conjContinuousAlgEquiv_apply (e : E ≃ₗᵢ[𝕜] F) (M : E →L[𝕜] E) :
+    ‖e.toContinuousLinearEquiv.conjContinuousAlgEquiv M‖ = ‖M‖ := by
+  rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
+  exact (ContinuousLinearMap.opNorm_linearIsometryEquiv_comp e _).trans
+    (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ e.symm)
 
 end LinearIsometryEquiv
 

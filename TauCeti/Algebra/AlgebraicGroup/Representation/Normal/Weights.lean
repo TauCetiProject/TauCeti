@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Normal.Finite
 public import TauCeti.RingTheory.FiniteType.FiniteRange
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 
 /-!
 # Connected affine groups preserve normal-subgroup weight spaces
@@ -111,13 +110,10 @@ def normalWeightSubcomodule
     (N : Subgroup (WithConv (H →ₐ[k] k))) [N.Normal]
     (χ : NonzeroJointWeight N (basePointsRepresentation (R := k) (H := H) V)) :
     Subcomodule k H V :=
-  Subcomodule.ofEndOfPointStable (K := k)
+  Subcomodule.ofBasePointsStable
     (⨅ n : N, (basePointsRepresentation (R := k) (H := H) V n).eigenspace (χ.val n : k))
     fun g v hv ↦ by
-      rw [endOfPoint_tmul, one_smul,
-        endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-      apply Submodule.tmul_mem_baseChange_of_mem
-      rw [← map_iInf_eigenspace_basePointsRepresentation_eq_self N (toConv g) χ]
+      rw [← map_iInf_eigenspace_basePointsRepresentation_eq_self N g χ]
       exact Submodule.mem_map_of_mem hv
 
 /-- The underlying submodule is the joint eigenspace for the specified character. -/
@@ -127,7 +123,7 @@ theorem normalWeightSubcomodule_toSubmodule
     (χ : NonzeroJointWeight N (basePointsRepresentation (R := k) (H := H) V)) :
     (normalWeightSubcomodule N χ).toSubmodule =
       ⨅ n : N, (basePointsRepresentation (R := k) (H := H) V n).eigenspace (χ.val n : k) :=
-  Subcomodule.ofEndOfPointStable_toSubmodule _ _
+  Subcomodule.ofBasePointsStable_toSubmodule _ _
 
 /-- The subcomodule associated to a nonzero joint weight is nonzero. -/
 @[simp]

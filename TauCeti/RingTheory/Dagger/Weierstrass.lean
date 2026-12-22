@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.Algebra.GroupWithZero.Irreducible
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.Ideal.KrullIntersection
 import TauCeti.RingTheory.Ideal.Quotient.Integral
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -145,9 +146,7 @@ theorem polynomialToOption_dvd_iff
   have hg : PowerSeries.IsDistinguished 1 s
       (restrictedOptionEquiv (toTate _ K (polynomialToOption ω)) : PowerSeries Tate) := by
     rwa [restrictedOptionEquiv_toTate_polynomialToOption]
-  have hdeg : (p %ₘ ω).degree < (s : WithBot ℕ) := by
-    simpa [Polynomial.degree_eq_natDegree hm.ne_zero, hm.natDegree_eq] using
-      Polynomial.degree_modByMonic_lt p hm.monic
+  have hdeg : (p %ₘ ω).degree < (s : WithBot ℕ) := hm.degree_modByMonic_lt p
   -- Compare `p = a * ω` in `W'` with the polynomial division `p = (p /ₘ ω) * ω + p %ₘ ω`.
   have heq : a * polynomialToOption ω + polynomialToOption 0 =
       polynomialToOption (p /ₘ ω) * polynomialToOption ω + polynomialToOption (p %ₘ ω) := by
@@ -444,14 +443,15 @@ private theorem mk_apply_mem_range_of_polynomialsSurject {σ τ : Type*}
     (I : Ideal (washnitzerAlgebra τ K)) [Algebra.IsIntegral K (washnitzerAlgebra τ K ⧸ I)]
     (a : washnitzerAlgebra σ K) :
     Ideal.Quotient.mk I (φ a) ∈ ((Ideal.Quotient.mkₐ K I).comp (ofMvPolynomial τ K)).range := by
-  let J := I.comap φ
+  let J := I.comap (φ : washnitzerAlgebra σ K →+* washnitzerAlgebra τ K)
   have : Algebra.IsIntegral K (washnitzerAlgebra σ K ⧸ J) :=
     Algebra.IsIntegral.of_injective (Ideal.quotientMapₐ I φ le_rfl) Ideal.quotientMap_injective
   obtain ⟨p, hp⟩ := h J (Ideal.Quotient.mk J a)
   refine ⟨MvPolynomial.rename g p, ?_⟩
   simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, J,
-    Ideal.mem_comap] at hp
+    Ideal.mem_comap, RingHom.coe_coe] at hp
   refine Ideal.Quotient.eq.mpr ?_
+  rw [RingHom.coe_coe]
   rwa [map_sub, hφ] at hp
 
 omit [CompleteSpace K] in
@@ -555,7 +555,7 @@ theorem algHom_ext_of_isIntegral {σ : Type*} [Finite σ] {B : Type*} [CommRing 
     (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ := by
   -- Both maps factor through the quotient by `ker φ ∩ ker ψ`, which embeds in `B × B`; there
   -- every class has a polynomial representative, on which the two maps agree.
-  set I := RingHom.ker (φ.prod ψ)
+  set I := RingHom.ker (φ.prod ψ : washnitzerAlgebra σ K →+* B × B)
   have : Algebra.IsIntegral K (washnitzerAlgebra σ K ⧸ I) :=
     Algebra.IsIntegral.of_injective (Ideal.kerLiftAlg (φ.prod ψ)) (Ideal.kerLiftAlg_injective _)
   have hpoly : φ.comp (ofMvPolynomial σ K) = ψ.comp (ofMvPolynomial σ K) :=

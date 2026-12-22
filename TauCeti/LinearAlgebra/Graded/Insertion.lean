@@ -115,6 +115,17 @@ theorem evalNat_four {N : Type uN} [AddCommMonoid N] [Module R N]
     evalNat f x = f ![x 0, x 1, x 2, x 3] := by
   exact congrArg f (FinVec.etaExpand_eq _).symm
 
+/-- **Reindexing composite terms.** A sum over `k ≤ n` of an operation `F (n - k)` fed the output
+of `G k` on the first `k` entries of `b` and the next `n - k` entries of `b`, written with
+`Fin (n + 1)`, is the same sum over `Finset.range (n + 1)` written with `evalNat`. -/
+theorem sum_fin_apply_apply_eq_sum_range_evalNat {V W : Type*} [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W]
+    (F : (j : ℕ) → V → MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ M) W)
+    (G : (i : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i ↦ M) V) (n : ℕ) (b : ℕ → M) :
+    ∑ k : Fin (n + 1), F (n - k) (G k fun l ↦ b l) (fun l ↦ b (k + l)) =
+      ∑ k ∈ Finset.range (n + 1), evalNat (F (n - k) (evalNat (G k) b)) fun j ↦ b (k + j) :=
+  Fin.sum_univ_eq_sum_range (fun k ↦ F (n - k) (G k fun l ↦ b l) fun l ↦ b (k + l)) (n + 1)
+
 end EvalNat
 
 section OneSlot
@@ -438,7 +449,7 @@ theorem oneSlotEquiv_suffix_val (p t : ℕ) (j : Fin t) :
 
 end Fin
 
-namespace TauCeti.MultilinearMap
+namespace MultilinearMap
 
 section Homogeneous
 
@@ -477,10 +488,6 @@ theorem IsHomogeneous.oneSlot {α : Type uα} {β : Type uβ} {γ : Type uγ}
   ac_rfl
 
 end Homogeneous
-
-end TauCeti.MultilinearMap
-
-namespace MultilinearMap
 
 section Signed
 
@@ -540,10 +547,6 @@ end SignedOneSlot
 
 end Signed
 
-end MultilinearMap
-
-namespace TauCeti.MultilinearMap
-
 section SignedHomogeneous
 
 variable {R : Type uR} {M : Type uM} {N : Type uN}
@@ -569,4 +572,4 @@ grind_pattern IsHomogeneous.signedOneSlot =>
 
 end SignedHomogeneous
 
-end TauCeti.MultilinearMap
+end MultilinearMap

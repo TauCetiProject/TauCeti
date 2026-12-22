@@ -335,9 +335,9 @@ namespace Homeomorph
 /-- The matrix of a self-homeomorphism of the torus is invertible: its inverse is the matrix of the
 inverse homeomorphism. -/
 theorem isUnit_torusMatrix (h : Circle × Circle ≃ₜ Circle × Circle) :
-    IsUnit (h : C(Circle × Circle, Circle × Circle)).torusMatrix := by
-  refine ⟨⟨(h : C(Circle × Circle, Circle × Circle)).torusMatrix,
-    (h.symm : C(Circle × Circle, Circle × Circle)).torusMatrix, ?_, ?_⟩, rfl⟩
+    IsUnit h.toContinuousMap.torusMatrix := by
+  refine ⟨⟨h.toContinuousMap.torusMatrix,
+    h.symm.toContinuousMap.torusMatrix, ?_, ?_⟩, rfl⟩
   · rw [← ContinuousMap.torusMatrix_comp, Homeomorph.toContinuousMap_comp_symm,
       ContinuousMap.torusMatrix_id]
   · rw [← ContinuousMap.torusMatrix_comp, Homeomorph.symm_comp_toContinuousMap,
@@ -346,13 +346,13 @@ theorem isUnit_torusMatrix (h : Circle × Circle ≃ₜ Circle × Circle) :
 /-- **Every self-homeomorphism of the torus is homotopic to a linear one**: it is homotopic to the
 homeomorphism `Matrix.GeneralLinearGroup.torusHomeomorph A` of exactly one matrix `A ∈ GL₂(ℤ)`. -/
 theorem existsUnique_homotopic_torusHomeomorph (h : Circle × Circle ≃ₜ Circle × Circle) :
-    ∃! A : GL (Fin 2) ℤ, (h : C(Circle × Circle, Circle × Circle)).Homotopic
-      (A.torusHomeomorph : C(Circle × Circle, Circle × Circle)) := by
+    ∃! A : GL (Fin 2) ℤ, h.toContinuousMap.Homotopic
+      A.torusHomeomorph.toContinuousMap := by
   obtain ⟨A, hA⟩ := h.isUnit_torusMatrix
   refine ⟨A, ?_, fun B hB ↦ Units.ext ?_⟩
   · dsimp only
     rw [Matrix.GeneralLinearGroup.toContinuousMap_torusHomeomorph, hA]
-    exact (h : C(Circle × Circle, Circle × Circle)).homotopic_torusContinuousMap_torusMatrix
+    exact h.toContinuousMap.homotopic_torusContinuousMap_torusMatrix
   · dsimp only at hB
     rw [Matrix.GeneralLinearGroup.toContinuousMap_torusHomeomorph,
       ← ContinuousMap.torusMatrix_eq_iff] at hB

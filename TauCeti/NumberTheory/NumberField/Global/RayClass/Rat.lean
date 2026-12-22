@@ -14,8 +14,9 @@ import Mathlib.NumberTheory.NumberField.Units.Basic
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 
 /-!
 # The ray class group of `ℚ` modulo `(n)·∞`
@@ -42,9 +43,8 @@ and a class with positive sign is determined by its residue.
   part of `ratModulus n hn` is `ZMod n`.
 * `TauCeti.GlobalNumberFields.ratModulusEquivZMod`: the ray class group of `ratModulus n hn` is
   `(ZMod n)ˣ`.
-* `TauCeti.GlobalNumberFields.ratFiniteModulus`: the modulus `(n)` of `ℚ` without the real place.
-* `TauCeti.GlobalNumberFields.ratFiniteModulusEquivZMod`: the ray class group of
-  `ratFiniteModulus n hn` is `(ZMod n)ˣ ⧸ {±1}`.
+* `TauCeti.GlobalNumberFields.ratSpanNatEquivZMod`: the ray class group of `Modulus.spanNat ℚ n` is
+  `(ZMod n)ˣ ⧸ {±1}`.
 
 ## Main results
 
@@ -59,18 +59,22 @@ and a class with positive sign is determined by its residue.
 * `TauCeti.GlobalNumberFields.ratModulusEquivZMod_residueSignRayClass_neg_one`: the class of the
   sign `-1` at the real place is `-1 ∈ (ZMod n)ˣ`.
 * `TauCeti.GlobalNumberFields.ratModulus_dvd_ratModulus_iff` and
-  `TauCeti.GlobalNumberFields.ratFiniteModulus_dvd_ratModulus_iff`: divisibility of the moduli
+  `TauCeti.GlobalNumberFields.spanNat_dvd_ratModulus_iff`: divisibility of the moduli
   `(d)·∞` and `(d)` into `(n)·∞` is `d ∣ n`.
 * `TauCeti.GlobalNumberFields.dvd_ratModulus_iff`: a modulus of `ℚ` divides `(n)·∞` exactly when
   the absolute norm of its finite part divides `n`.
 * `TauCeti.GlobalNumberFields.dvd_ratModulus_absNorm`: every modulus of `ℚ` divides `(N)·∞`,
   where `N` is the absolute norm of its finite part.
-* `TauCeti.GlobalNumberFields.ratFiniteModulusEquivZMod_classMap`: the transition map from
+* `TauCeti.GlobalNumberFields.ratSpanNatEquivZMod_classMap`: the transition map from
   `(n)·∞` to `(d)` is reduction modulo `d` followed by the quotient by `±1`.
-* `TauCeti.GlobalNumberFields.ratFiniteModulusEquivZMod_idealClass`: the ray class modulo `(n)` of
+* `TauCeti.GlobalNumberFields.ratSpanNatEquivZMod_idealClass`: the ray class modulo `(n)` of
   a nonzero integral ideal prime to `n` is its absolute norm modulo `n`, up to sign.
-* `TauCeti.GlobalNumberFields.two_mul_card_rayClassGroup_ratFiniteModulus`: for `n > 2`, the ray
+* `TauCeti.GlobalNumberFields.two_mul_card_rayClassGroup_spanNat_rat`: for `n > 2`, the ray
   class group modulo `(n)` has order `φ(n) / 2`.
+* `TauCeti.GlobalNumberFields.mem_support_rat_iff`,
+  `TauCeti.GlobalNumberFields.image_absNorm_support_rat`, and
+  `TauCeti.GlobalNumberFields.isPrimeTo_span_natCast_support_iff`: finite prime support of
+  rational moduli in terms of prime factors of the finite-part norm.
 
 ## References
 
@@ -114,6 +118,21 @@ theorem asIdeal_mem_integralIdealsPrimeTo_ratModulus_iff {v : HeightOneSpectrum 
   Modulus.mem_integralIdealsPrimeTo.trans <|
     (Modulus.isCoprimeTo_iff.trans Ideal.isPrimeTo_iff.symm).trans <|
       Ideal.isPrimeTo_asIdeal_iff.trans mem_ratModulus_support_iff.not
+
+variable {n hn} in
+/-- A nonzero ideal of `𝓞 ℚ` is coprime to `ratModulus n hn` exactly when its absolute norm is
+coprime to `n`. -/
+theorem isCoprimeTo_ratModulus_iff {J : Ideal (𝓞 ℚ)} (hJ : J ≠ ⊥) :
+    (ratModulus n hn).IsCoprimeTo J ↔ (Ideal.absNorm J).Coprime n := by
+  rw [Modulus.isCoprimeTo_iff_sup_eq_top, and_iff_right hJ, ← Ideal.isCoprime_iff_sup_eq,
+    ratModulus_finitePart]
+  conv_lhs => rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self J]
+  rw [Ideal.isCoprime_span_singleton_iff, ← Nat.isCoprime_iff_coprime]
+  constructor
+  · intro hc
+    simpa only [map_natCast] using hc.map Rat.ringOfIntegersEquiv.toRingHom
+  · intro hc
+    simpa only [map_natCast, map_intCast] using hc.map Rat.ringOfIntegersEquiv.symm.toRingHom
 
 /-- **Reduction modulo the finite part of `ratModulus n hn` is reduction modulo `n`**, transported
 along `Rat.ringOfIntegersEquiv : 𝓞 ℚ ≃+* ℤ`. -/
@@ -287,58 +306,41 @@ theorem ratModulusEquivZMod_residueSignRayClass_neg_one :
 
 /-! ### The modulus `(n)` without the real place -/
 
-variable (n hn)
-
-/-- **The modulus `(n)` of `ℚ` without the real place.**  A ray class character of `(n)·∞` is
-induced from it exactly when the corresponding Dirichlet character is even. -/
-noncomputable def ratFiniteModulus : Modulus ℚ where
-  finitePart := Ideal.span {(n : 𝓞 ℚ)}
-  finitePart_ne_bot := by
-    rw [Ne, Ideal.span_singleton_eq_bot]
-    exact_mod_cast hn
-  infinitePart := ∅
-
-@[simp] theorem ratFiniteModulus_finitePart :
-    (ratFiniteModulus n hn).finitePart = Ideal.span {(n : 𝓞 ℚ)} := (rfl)
-
-@[simp] theorem ratFiniteModulus_infinitePart : (ratFiniteModulus n hn).infinitePart = ∅ := (rfl)
-
-variable {n hn}
-
 /-- **The modulus `(d)` divides `(n)·∞` exactly when `d ∣ n`.** -/
-theorem ratFiniteModulus_dvd_ratModulus_iff {d : ℕ} {hd : d ≠ 0} :
-    ratFiniteModulus d hd ∣ ratModulus n hn ↔ d ∣ n := by
-  rw [Modulus.dvd_iff, ratFiniteModulus_finitePart, ratModulus_finitePart,
-    ratFiniteModulus_infinitePart, Ideal.span_singleton_dvd_span_singleton_iff_dvd,
+theorem spanNat_dvd_ratModulus_iff {d : ℕ} [NeZero d] :
+    Modulus.spanNat ℚ d ∣ ratModulus n hn ↔ d ∣ n := by
+  rw [Modulus.dvd_iff, Modulus.spanNat_finitePart, ratModulus_finitePart,
+    Modulus.spanNat_infinitePart, Ideal.span_singleton_dvd_span_singleton_iff_dvd,
     NumberField.RingOfIntegers.natCast_dvd_natCast, and_iff_left (Finset.empty_subset _)]
 
 /-- The modulus `(n)` divides `(n)·∞`. -/
-theorem ratFiniteModulus_dvd_ratModulus : ratFiniteModulus n hn ∣ ratModulus n hn :=
-  ratFiniteModulus_dvd_ratModulus_iff.mpr dvd_rfl
+theorem spanNat_dvd_ratModulus [NeZero n] : Modulus.spanNat ℚ n ∣ ratModulus n hn :=
+  spanNat_dvd_ratModulus_iff.mpr dvd_rfl
 
 /-! ### The ray class group of `ℚ` modulo `(n)` -/
 
 /-- The ray class modulo `(n)` of a positive rational with residue `u` modulo `n`: the class
 modulo `(n)·∞` attached to `u` by `ratModulusEquivZMod`, with the real place forgotten. -/
-private noncomputable def zmodUnitsToFiniteRayClass :
-    (ZMod n)ˣ →* RayClassGroup (ratFiniteModulus n hn) :=
-  (classMap ratFiniteModulus_dvd_ratModulus).comp (ratModulusEquivZMod n hn).symm.toMonoidHom
+private noncomputable def zmodUnitsToFiniteRayClass [NeZero n] :
+    (ZMod n)ˣ →* RayClassGroup (Modulus.spanNat ℚ n) :=
+  (classMap (spanNat_dvd_ratModulus (hn := NeZero.ne n))).comp
+    (ratModulusEquivZMod n (NeZero.ne n)).symm.toMonoidHom
 
-private theorem zmodUnitsToFiniteRayClass_surjective :
-    Function.Surjective (zmodUnitsToFiniteRayClass (n := n) (hn := hn)) :=
-  (classMap_surjective _).comp (ratModulusEquivZMod n hn).symm.surjective
+private theorem zmodUnitsToFiniteRayClass_surjective [NeZero n] :
+    Function.Surjective (zmodUnitsToFiniteRayClass (n := n)) :=
+  (classMap_surjective _).comp (ratModulusEquivZMod n (NeZero.ne n)).symm.surjective
 
 /-- A unit modulo `n` has trivial ray class modulo `(n)` exactly when it is `±1`: forgetting the
 real place kills precisely the class of the sign `-1`, which is `-1 ∈ (ZMod n)ˣ`. -/
-private theorem ker_zmodUnitsToFiniteRayClass :
-    (zmodUnitsToFiniteRayClass (n := n) (hn := hn)).ker = Subgroup.zpowers (-1) := by
+private theorem ker_zmodUnitsToFiniteRayClass [NeZero n] :
+    (zmodUnitsToFiniteRayClass (n := n)).ker = Subgroup.zpowers (-1) := by
   ext u
   rw [Subgroup.mem_zpowers_iff_of_sq_eq_one neg_one_sq, MonoidHom.mem_ker,
     zmodUnitsToFiniteRayClass, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     classMap_eq_one_iff_of_finitePart_eq _ (by simp)]
   -- The modulus `(n)` has no real place, so the sign pattern is unconstrained; since the real
   -- place is the only element of the infinite part of `(n)·∞`, the pattern is `1` or `-1`.
-  let w₀ : (ratModulus n hn).infinitePart :=
+  let w₀ : (ratModulus n (NeZero.ne n)).infinitePart :=
     ⟨⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩, by simp⟩
   constructor
   · rintro ⟨s, -, hs⟩
@@ -355,67 +357,154 @@ private theorem ker_zmodUnitsToFiniteRayClass :
     · refine ⟨fun _ ↦ -1, fun w hw ↦ by simp at hw, ?_⟩
       rw [MulEquiv.eq_symm_apply, ratModulusEquivZMod_residueSignRayClass_neg_one]
 
-variable (n hn)
+variable (n)
 
 /-- **The ray class group of `ℚ` modulo `(n)` is `(ZMod n)ˣ ⧸ {±1}`.**  Without the real place, a
 fractional ideal of `ℚ` prime to `n` has the two generators `±a` on an equal footing, so its ray
 class is the residue of a generator modulo `n`, up to sign. -/
-noncomputable def ratFiniteModulusEquivZMod :
-    RayClassGroup (ratFiniteModulus n hn) ≃* (ZMod n)ˣ ⧸ Subgroup.zpowers (-1) :=
+noncomputable def ratSpanNatEquivZMod [NeZero n] :
+    RayClassGroup (Modulus.spanNat ℚ n) ≃* (ZMod n)ˣ ⧸ Subgroup.zpowers (-1) :=
   ((QuotientGroup.quotientMulEquivOfEq ker_zmodUnitsToFiniteRayClass).symm.trans
     (QuotientGroup.quotientKerEquivOfSurjective _ zmodUnitsToFiniteRayClass_surjective)).symm
 
-variable {n hn}
+variable {n}
 
-private theorem ratFiniteModulusEquivZMod_zmodUnitsToFiniteRayClass (u : (ZMod n)ˣ) :
-    ratFiniteModulusEquivZMod n hn (zmodUnitsToFiniteRayClass u) = u := by
-  rw [ratFiniteModulusEquivZMod, MulEquiv.symm_apply_eq, MulEquiv.trans_apply,
+private theorem ratSpanNatEquivZMod_zmodUnitsToFiniteRayClass [NeZero n] (u : (ZMod n)ˣ) :
+    ratSpanNatEquivZMod n (zmodUnitsToFiniteRayClass u) = u := by
+  rw [ratSpanNatEquivZMod, MulEquiv.symm_apply_eq, MulEquiv.trans_apply,
     (MulEquiv.symm_apply_eq _).mpr (QuotientGroup.quotientMulEquivOfEq_mk _ u).symm,
     TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk]
 
 /-- **Forgetting the real place is reduction modulo `±1`.**  For `d ∣ n`, the transition map from
 `(n)·∞` to `(d)` sends the class of `u ∈ (ZMod n)ˣ` to the class of its reduction modulo `d`, up to
 sign. -/
-theorem ratFiniteModulusEquivZMod_classMap {d : ℕ} {hd : d ≠ 0}
-    (h : ratFiniteModulus d hd ∣ ratModulus n hn) (c : RayClassGroup (ratModulus n hn)) :
-    ratFiniteModulusEquivZMod d hd (classMap h c) =
-      ZMod.unitsMap (ratFiniteModulus_dvd_ratModulus_iff.mp h) (ratModulusEquivZMod n hn c) := by
-  have hdn := ratFiniteModulus_dvd_ratModulus_iff.mp h
-  have h₂ : ratModulus d hd ∣ ratModulus n hn := ratModulus_dvd_ratModulus_iff.mpr hdn
-  rw [← classMap_classMap ratFiniteModulus_dvd_ratModulus h₂, ← ratModulusEquivZMod_classMap h₂,
-    ← ratFiniteModulusEquivZMod_zmodUnitsToFiniteRayClass]
-  refine congrArg (ratFiniteModulusEquivZMod d hd) ?_
+theorem ratSpanNatEquivZMod_classMap {d : ℕ} [NeZero d]
+    (h : Modulus.spanNat ℚ d ∣ ratModulus n hn) (c : RayClassGroup (ratModulus n hn)) :
+    ratSpanNatEquivZMod d (classMap h c) =
+      ZMod.unitsMap (spanNat_dvd_ratModulus_iff.mp h) (ratModulusEquivZMod n hn c) := by
+  have hdn := spanNat_dvd_ratModulus_iff.mp h
+  have h₂ : ratModulus d (NeZero.ne d) ∣ ratModulus n hn := ratModulus_dvd_ratModulus_iff.mpr hdn
+  rw [← classMap_classMap spanNat_dvd_ratModulus h₂, ← ratModulusEquivZMod_classMap h₂,
+    ← ratSpanNatEquivZMod_zmodUnitsToFiniteRayClass]
+  refine congrArg (ratSpanNatEquivZMod d) ?_
   rw [zmodUnitsToFiniteRayClass, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulEquiv.symm_apply_apply]
 
 /-- **The ray class modulo `(n)` of a nonzero integral ideal prime to `n` is its absolute norm
 modulo `n`, up to sign.** -/
-theorem ratFiniteModulusEquivZMod_idealClass (I : integralIdealsPrimeTo (ratFiniteModulus n hn))
+theorem ratSpanNatEquivZMod_idealClass [NeZero n] (I : integralIdealsPrimeTo (Modulus.spanNat ℚ n))
     {u : (ZMod n)ˣ} (hu : (u : ZMod n) = Ideal.absNorm (I : Ideal (𝓞 ℚ))) :
-    ratFiniteModulusEquivZMod n hn (idealClass (ratFiniteModulus n hn) I) = u := by
+    ratSpanNatEquivZMod n (idealClass (Modulus.spanNat ℚ n) I) = u := by
   -- The two moduli have the same finite part, hence the same integral ideals prime to them.
-  have hI : (I : Ideal (𝓞 ℚ)) ∈ integralIdealsPrimeTo (ratModulus n hn) := by
+  have hI : (I : Ideal (𝓞 ℚ)) ∈ integralIdealsPrimeTo (ratModulus n (NeZero.ne n)) := by
     have := Modulus.mem_integralIdealsPrimeTo.mp I.property
-    rw [Modulus.isCoprimeTo_iff_sup_eq_top, ratFiniteModulus_finitePart] at this
+    rw [Modulus.isCoprimeTo_iff_sup_eq_top, Modulus.spanNat_finitePart] at this
     rwa [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff_sup_eq_top,
       ratModulus_finitePart]
-  have hincl : integralIdealsPrimeToInclusion ratFiniteModulus_dvd_ratModulus ⟨_, hI⟩ = I :=
+  have hincl : integralIdealsPrimeToInclusion spanNat_dvd_ratModulus ⟨_, hI⟩ = I :=
     Subtype.ext (coe_integralIdealsPrimeToInclusion _ _)
-  rw [← hincl, ← classMap_idealClass, ratFiniteModulusEquivZMod_classMap, ZMod.unitsMap_self]
+  rw [← hincl, ← classMap_idealClass, ratSpanNatEquivZMod_classMap, ZMod.unitsMap_self]
   congr 1
-  exact Units.ext ((coe_ratModulusEquivZMod_idealClass n hn _).trans hu.symm)
+  exact Units.ext ((coe_ratModulusEquivZMod_idealClass n (NeZero.ne n) _).trans hu.symm)
 
 /-- **The ray class group of `ℚ` modulo `(n)` has half the order of the one modulo `(n)·∞`** once
 `n > 2`, so that `-1 ≠ 1` modulo `n`: its order is `φ(n) / 2`, while
 `RayClassGroup (ratModulus n hn)` has order `φ(n)`.  The real place therefore genuinely enlarges
 the ray class group. -/
-theorem two_mul_card_rayClassGroup_ratFiniteModulus (h2 : 2 < n) :
-    2 * Nat.card (RayClassGroup (ratFiniteModulus n hn)) = n.totient := by
-  have : NeZero n := ⟨hn⟩
+theorem two_mul_card_rayClassGroup_spanNat_rat [NeZero n] (h2 : 2 < n) :
+    2 * Nat.card (RayClassGroup (Modulus.spanNat ℚ n)) = n.totient := by
   have : Fact (2 < n) := ⟨h2⟩
   have hne : (-1 : (ZMod n)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
-  rw [Nat.card_congr (ratFiniteModulusEquivZMod n hn).toEquiv, ← Subgroup.index,
+  rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv, ← Subgroup.index,
     ← orderOf_eq_prime neg_one_sq hne, ← Nat.card_zpowers, Subgroup.card_mul_index,
     Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+
+/-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
+-- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.
+theorem absNorm_ratModulus_finitePart (n : ℕ) (hn : n ≠ 0) :
+    Ideal.absNorm (ratModulus n hn).finitePart = n := by
+  rw [ratModulus_finitePart,
+    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
+
+/-- The finite part of `Modulus.spanNat ℚ n` has absolute norm `n`. -/
+-- Not a `simp` lemma: `Modulus.spanNat_finitePart` and `Ideal.absNorm_span_singleton` rewrite
+-- the LHS.
+theorem absNorm_spanNat_finitePart_rat (n : ℕ) [NeZero n] :
+    Ideal.absNorm (Modulus.spanNat ℚ n).finitePart = n := by
+  rw [Modulus.spanNat_finitePart, ← ratModulus_finitePart n (NeZero.ne n),
+    absNorm_ratModulus_finitePart]
+
+/-- The moduli `(n)` and `(n)·∞` of `ℚ` have the same finite prime support. -/
+@[simp]
+theorem support_spanNat_eq_support_ratModulus (n : ℕ) [NeZero n] :
+    (Modulus.spanNat ℚ n).support = (ratModulus n (NeZero.ne n)).support := by
+  ext v
+  simp [Modulus.mem_support_iff]
+
+/-- Every modulus `𝔪` of `ℚ` has the same finite prime support as `(N)·∞`, where `N` is the
+absolute norm of its finite part. -/
+theorem support_ratModulus_absNorm (𝔪 : Modulus ℚ) :
+    (ratModulus (Ideal.absNorm 𝔪.finitePart) (NeZero.ne _)).support = 𝔪.support := by
+  ext v
+  rw [Modulus.mem_support_iff, Modulus.mem_support_iff, ratModulus_finitePart,
+    Rat.RingOfIntegers.ideal_span_absNorm_eq_self]
+
+/-- A height-one prime of `𝓞 ℚ` belongs to the support of `𝔪` exactly when its absolute norm
+divides `Ideal.absNorm 𝔪.finitePart`. -/
+theorem mem_support_rat_iff {𝔪 : Modulus ℚ} {v : HeightOneSpectrum (𝓞 ℚ)} :
+    v ∈ 𝔪.support ↔ Ideal.absNorm v.asIdeal ∣ Ideal.absNorm 𝔪.finitePart := by
+  conv_lhs =>
+    rw [Modulus.mem_support_iff, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart,
+      Ideal.dvd_span_singleton, Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
+
+/-- Mapping height-one primes of `𝓞 ℚ` to their absolute norms identifies the support of `𝔪` with
+the prime factors of `Ideal.absNorm 𝔪.finitePart`. -/
+-- Not a `simp` lemma: `Rat.HeightOneSpectrum.absNorm_asIdeal` rewrites the LHS.
+theorem image_absNorm_support_rat (𝔪 : Modulus ℚ) :
+    𝔪.support.image (fun v ↦ Ideal.absNorm v.asIdeal) =
+      (Ideal.absNorm 𝔪.finitePart).primeFactors := by
+  ext p
+  rw [Finset.mem_image, Nat.mem_primeFactors]
+  refine ⟨?_, fun ⟨hp, hdvd, _⟩ ↦ ?_⟩
+  · rintro ⟨v, hv, rfl⟩
+    exact ⟨Rat.HeightOneSpectrum.prime_absNorm_asIdeal v,
+      mem_support_rat_iff.mp hv, NeZero.ne _⟩
+  · obtain ⟨v, rfl⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    exact ⟨v, mem_support_rat_iff.mpr hdvd, rfl⟩
+
+/-- For `m ≠ 0`, the ideal `(m)` of `𝓞 ℚ` is prime to `𝔪.support` exactly when `m` is coprime to
+`Ideal.absNorm 𝔪.finitePart`. -/
+theorem isPrimeTo_span_natCast_support_iff {𝔪 : Modulus ℚ} {m : ℕ} (hm : m ≠ 0) :
+    Ideal.IsPrimeTo (Ideal.span {(m : 𝓞 ℚ)}) 𝔪.support ↔
+      m.Coprime (Ideal.absNorm 𝔪.finitePart) := by
+  have hbot : Ideal.span {(m : 𝓞 ℚ)} ≠ ⊥ := by
+    rw [Ne, Ideal.span_singleton_eq_bot]
+    exact_mod_cast hm
+  rw [← support_ratModulus_absNorm 𝔪]
+  refine (Ideal.isPrimeTo_iff.trans <| Modulus.isCoprimeTo_iff.symm.trans <|
+    isCoprimeTo_ratModulus_iff hbot).trans ?_
+  rw [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
+
+/-- A modulus of `ℚ` with empty infinite part is `Modulus.spanNat ℚ N` for the absolute norm `N`
+of its finite part. -/
+theorem eq_spanNat_of_infinitePart_eq_empty_rat {𝔪 : Modulus ℚ}
+    (h : 𝔪.infinitePart = ∅) :
+    𝔪 = Modulus.spanNat ℚ (Ideal.absNorm 𝔪.finitePart) := by
+  refine Modulus.ext ?_ ?_
+  · simpa only [Modulus.spanNat_finitePart] using
+      (Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
+  · simpa only [Modulus.spanNat_infinitePart] using h
+
+/-- A modulus of `ℚ` with nonempty infinite part is `ratModulus N` for the absolute norm `N` of
+its finite part, since `ℚ` has a unique infinite place. -/
+theorem eq_ratModulus_of_infinitePart_ne_empty {𝔪 : Modulus ℚ}
+    (h : 𝔪.infinitePart ≠ ∅) :
+    𝔪 = ratModulus (Ideal.absNorm 𝔪.finitePart) (NeZero.ne _) := by
+  refine Modulus.ext ?_ ?_
+  · simpa only [ratModulus_finitePart] using
+      (Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
+  · obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp h
+    rw [ratModulus_infinitePart, Subsingleton.elim ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩ w]
+    exact Finset.coe_eq_singleton.mp (Set.subsingleton_of_subsingleton.eq_singleton_of_mem hw)
 
 end TauCeti.GlobalNumberFields

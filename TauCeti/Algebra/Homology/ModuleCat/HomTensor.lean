@@ -63,6 +63,7 @@ noncomputable def tensorLinearYonedaObjIso :
 /-- On pure tensors, the Hom-complex comparison is evaluation followed by tensoring. -/
 @[simp]
 theorem tensorLinearYonedaObjIso_hom_f_tmul (i : α) (t : T) (f : C.X i ⟶ N) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ModuleCat.Hom.hom (A := T ⊗ (C.linearYonedaObj R N).X i)
         ((C.tensorLinearYonedaObjIso T N).hom.f i) (t ⊗ₜ[R] f) =
       f ≫ ModuleCat.ofHom (TensorProduct.mk R T N t) := by
@@ -94,7 +95,8 @@ theorem tensorLinearYonedaObjIso_naturality {N' : ModuleCat.{u} R} (g : N ⟶ N'
     (C.linearYonedaObjMap R (T ◁ g)).f i
       ((C.tensorLinearYonedaObjIso T N).hom.f i (t ⊗ₜ[R] f))
   simp only [Functor.mapHomologicalComplex_obj_X, curriedTensor_obj_obj,
-    linearYonedaObjMap_f_hom_apply, tensorLinearYonedaObjIso_hom_f_tmul]
+    linearYonedaObjMap_f_hom_apply]
+  simp only [linearYonedaObj_X, linearYoneda_obj_obj_carrier, tensorLinearYonedaObjIso_hom_f_tmul]
   apply ModuleCat.hom_ext (M := C.X i) (N := T ⊗ N')
   ext x
   rfl
@@ -118,15 +120,12 @@ theorem tensorLinearYonedaHomologyIso_homologyπ [Module.Flat R T] (i : α) :
           (C.linearYonedaObj R (T ⊗ N)).homologyπ i := by
   let S := (C.linearYonedaObj R N).sc i
   let F := tensorLeft T
-  have hclass := congrArg (fun f ↦ (S.mapCyclesIso F).inv ≫ f ≫
-    (S.mapHomologyIso F).inv) (S.homologyπ_comp_mapHomologyIso_hom F)
-  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id,
-    Iso.inv_hom_id_assoc] at hclass
+  have hclass := S.map_homologyπ_comp_mapHomologyIso_inv F
   -- The homology and cycles of `S.map F` are the objects of the mapped cochain complex.
   -- Paste the two squares as terms so rewriting need not unfold these bundled objects.
   exact (Category.assoc _ _ _).symm.trans <|
     (congrArg (· ≫ HomologicalComplex.homologyMap (C.tensorLinearYonedaObjIso T N).hom i)
-      hclass.symm).trans <|
+      hclass).trans <|
         (Category.assoc _ _ _).trans <|
           congrArg ((S.mapCyclesIso F).inv ≫ ·)
             (HomologicalComplex.homologyπ_naturality (C.tensorLinearYonedaObjIso T N).hom i)

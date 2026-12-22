@@ -107,8 +107,8 @@ private theorem nsmul_H0_internalHom_eq_zero [NeZero n] (he : ∀ ζ : Kˣ, ζ ^
   -- an additive map out of `ℤ/n` killing `e • 1` is killed by `e`
   refine Subtype.ext (InternalHom.ext (AddMonoidHom.ext fun m ↦ ?_))
   obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective m
-  simp only [AddSubgroup.coe_nsmul, InternalHom.toAddMonoidHom_nsmul, AddMonoidHom.nsmul_apply,
-    ZeroMemClass.coe_zero, InternalHom.toAddMonoidHom_zero, AddMonoidHom.zero_apply]
+  simp only [AddSubgroup.coe_nsmul, InternalHom.toAddMonoidHom_nsmul, smul_apply,
+    ZeroMemClass.coe_zero, InternalHom.toAddMonoidHom_zero, zero_apply]
   rw [← nsmul_one, map_nsmul, smul_comm, hze, smul_zero]
 
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
@@ -123,8 +123,8 @@ theorem nsmul_H2_zmod_eq_zero (hn : IsUnit (n : K)) (he : ∀ ζ : Kˣ, ζ ^ n =
   refine (dualityMap2_kummerCoeff_bijective hn (ZMod n) fun a ↦ ?_).1 ?_
   · rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]
   · ext φ
-    rw [map_nsmul, AddMonoidHom.nsmul_apply, ← map_nsmul, nsmul_H0_internalHom_eq_zero htriv he,
-      _root_.map_zero, _root_.map_zero, AddMonoidHom.zero_apply]
+    rw [map_nsmul, smul_apply, ← map_nsmul, nsmul_H0_internalHom_eq_zero htriv he,
+      _root_.map_zero, _root_.map_zero, zero_apply]
 
 end TrivialZMod
 
@@ -152,6 +152,10 @@ private theorem exists_pow_nsmul_H2_eq_zero (hℓ : IsUnit (ℓ : K))
   let _ := algebraicExtensionValuativeRel K E
   let _ := algebraicExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
+  -- Instance search for these two times out here, first trying the `IntermediateField` instance
+  -- `Algebra E X` from `Algebra (SeparableClosure K) X`, so provide the canonical ones directly.
+  let : Algebra E (SeparableClosure E) := (separableClosure E (AlgebraicClosure E)).algebra'
+  let : Module E (SeparableClosure E) := Algebra.toModule
   have hℓE : IsUnit (ℓ : E) := map_natCast (algebraMap K E) ℓ ▸ hℓ.map (algebraMap K E)
   have hfin := finite_pPowerRootsOfUnity (p := ℓ) hℓE.ne_zero
   obtain ⟨m, hm⟩ := localRootOfUnityOrder_isPow ℓ E hfin
@@ -225,7 +229,7 @@ theorem strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit {ℓ
     [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) :
     strictCohomologicalDimensionAt.{0} ℓ (Field.absoluteGaloisGroup K) = 2 := by
   have hcd := cohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit hℓ
-  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup Fact.out 2).2
+  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup 2).2
     ⟨hcd.le, fun U ↦ primaryComponent_h3_int_eq_bot_of_isOpen hℓ U U.isOpen⟩) ?_
   rw [← hcd]
   exact cohomologicalDimensionAt_le_strictCohomologicalDimensionAt _ _

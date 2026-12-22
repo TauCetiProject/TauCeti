@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -112,7 +112,7 @@ theorem fixedPointsOfFinrank_zpowers_rotationFst {c : Circle} (hc : c ≠ 1) :
       {p | p.1 = 0} := by
   have h2 : Module.finrank ℝ (Representation.ofDistribMulAction ℝ
       (Subgroup.zpowers (rotationFst c)) (ℂ × ℂ)).invariants = 2 := by
-    rw [invariants_zpowers_rotationFst hc, LinearMap.ker_fst,
+    rw [invariants_zpowers_rotationFst hc, LinearMap.ker_fst, ← LinearMap.range_inr,
       LinearMap.finrank_range_of_inj LinearMap.inr_injective, Complex.finrank_real_complex]
   rw [← h2, fixedPointsOfFinrank_finrank_invariants, fixedPoints_zpowers_rotationFst hc]
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Naturality
 
 /-!
@@ -141,8 +142,8 @@ variable [ProperSMul G M]
 with that of `G` and preserving `μ` descends to a smooth action `l • [z] = [l • z]` on the reduced
 space `μ⁻¹(c) / G_c`, for its atlas
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitRelQuotientChartedSpace`. -/
-theorem contMDiffSMul_orbitRelQuotient_levelMulAction [IL.Boundaryless] [TopologicalSpace L]
-    [ChartedSpace HL L] [IsManifold IL ∞ L] [ContMDiffSMul IL I' ∞ L M] :
+theorem contMDiffSMul_orbitRelQuotient_levelMulAction [TopologicalSpace L]
+    [ChartedSpace HL L] [ContMDiffSMul IL I' ∞ L M] :
     letI := h.levelSubMulActionChartedSpace c hreg hn
     letI := h.orbitRelQuotientChartedSpace c hreg hn d
     letI := h.levelMulAction c hμL
@@ -226,7 +227,7 @@ variable [ProperSMul G M]
   (hn : finrank ℝ E' - finrank ℝ (GroupLieAlgebra I G) = n)
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   (d : Lie.EmbeddedLieSubgroupData I ((Lie.coadjointRepresentation ℝ I G).stabilizer c) F)
-  [IL.Boundaryless] [CompleteSpace EL] [TopologicalSpace L] [ChartedSpace HL L] [Group L]
+  [CompleteSpace EL] [TopologicalSpace L] [ChartedSpace HL L] [Group L]
   [LieGroup IL ∞ L] [MulAction L M] [ContMDiffSMul IL I' ∞ L M] [SMulCommClass L G M]
   (hμL : ∀ (l : L) (x : M), μ (l • x) = μ x)
 

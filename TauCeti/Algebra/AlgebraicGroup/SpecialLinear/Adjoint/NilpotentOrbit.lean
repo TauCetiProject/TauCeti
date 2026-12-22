@@ -17,8 +17,8 @@ For a nilpotent element of the actual cotangent-dual Lie algebra of `SLₙ`, let
 be the Jordan partition of its trace-zero matrix. In characteristic zero and positive
 matrix size, its scheme-theoretic group centralizer has dimension
 `∑ⱼ (λ'ⱼ)² - 1`. Over an algebraically closed field the adjoint orbit scheme has
-dimension `n² - ∑ⱼ (λ'ⱼ)²`. The regular and subregular types give orbit dimensions
-`n² - n` and `n² - n - 2`, respectively.
+dimension `n² - ∑ⱼ (λ'ⱼ)²`. The regular type gives orbit dimension `n² - n`. For `n ≥ 2`,
+the subregular type gives the next largest dimension `n² - n - 2`.
 
 These statements concern the existing centralizer Hopf ideal and projective orbit
 scheme of the actual adjoint representation, not just matrix tangent spaces. The
@@ -125,9 +125,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_sum_sq_conjugate_parts
   norm_cast
   by_cases hn : n = 0
   · subst n
-    have hparts := (Nat.Partition.sum_sq_conjugate_parts_eq_self_iff _).mpr
-      (jordanPartition_cotangentDualLieEquivSl_zero x hx)
-    simpa [Module.finrank_eq_zero_of_subsingleton] using hparts
+    simpa [Module.finrank_eq_zero_of_subsingleton] using
+      finrank_range_ad_sl_add_sum_sq_conjugate_parts_le (cotangentDualLieEquivSl 0 x) hx
   · simpa only [Fintype.card_fin] using finrank_range_ad_sl_add_sum_sq_conjugate_parts
       (by simpa using hn) (cotangentDualLieEquivSl n x) hx
 
@@ -142,11 +141,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_le
         (Module.isUnimodular_mk_one x))) + n ≤ n ^ 2 := by
   rw [topologicalKrullDim_range_projectiveOrbitMap_eq_finrank_range_ad_sl]
   norm_cast
-  by_cases hn : n = 0
-  · subst n
-    simp [Module.finrank_eq_zero_of_subsingleton]
-  · simpa only [Fintype.card_fin] using finrank_range_ad_sl_add_card_le
-      (by simpa using hn) (cotangentDualLieEquivSl n x) hx
+  simpa only [Fintype.card_fin] using
+    finrank_range_ad_sl_add_card_le (cotangentDualLieEquivSl n x) hx
 
 /-- The regular Jordan type `(n)` is characterized by adjoint orbit dimension `n² - n`. -/
 theorem topologicalKrullDim_range_projectiveOrbitMap_add_eq_iff
@@ -183,11 +179,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_le
         (Module.isUnimodular_mk_one x))) + n + 2 ≤ n ^ 2 := by
   rw [topologicalKrullDim_range_projectiveOrbitMap_eq_finrank_range_ad_sl]
   norm_cast
-  by_cases hn : n = 0
-  · subst n
-    exact (hreg (jordanPartition_cotangentDualLieEquivSl_zero x hx)).elim
-  · simpa only [Fintype.card_fin] using finrank_range_ad_sl_add_card_add_two_le
-      (by simpa using hn) (cotangentDualLieEquivSl n x) hx hreg
+  simpa only [Fintype.card_fin] using
+    finrank_range_ad_sl_add_card_add_two_le (cotangentDualLieEquivSl n x) hx hreg
 
 /-- The subregular Jordan type `(n - 1, 1)` is characterized by adjoint orbit dimension
 `n² - n - 2`. The equivalence has no solutions at sizes zero and one. -/

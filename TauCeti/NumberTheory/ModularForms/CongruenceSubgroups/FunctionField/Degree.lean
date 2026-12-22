@@ -41,15 +41,21 @@ namespace TauCeti
 
 variable (N : ℕ) [NeZero N] (K : Subfield ℂ)
 
+/-- The pullback of `j` to level `N` has Laurent coefficients in every subfield of `ℂ`. -/
+theorem compactifiedQuotientComap_jMeromorphicFunction_mem_coeffIntermediateField :
+    Subgroup.compactifiedQuotientComap (Gamma N).map_sl2zToPSL2R_le_range_psl2zToPSL2R
+      ModularGroup.jMeromorphicFunction ∈ coeffIntermediateField (cuspDatumInftyGamma N) K :=
+  mem_coeffIntermediateField.mpr <|
+    (compactifiedQuotientComap_mem_coeffSubfield_iff
+      (D := cuspDatumInftyGamma N) _ (by simp)).mpr
+      (ModularGroup.jMeromorphicFunction_mem_coeffSubfield K)
+
 /-- The modular invariant `j` in the field of level-`N` functions with coefficients in `K`.
 Its coefficients are integers, so every subfield of `ℂ` is allowed. -/
 def modularFunctionJ : coeffIntermediateField (cuspDatumInftyGamma N) K :=
   ⟨Subgroup.compactifiedQuotientComap (Gamma N).map_sl2zToPSL2R_le_range_psl2zToPSL2R
       ModularGroup.jMeromorphicFunction,
-    (mem_coeffIntermediateField).mpr <|
-      (compactifiedQuotientComap_mem_coeffSubfield_iff
-        (D := cuspDatumInftyGamma N) _ (by simp)).mpr
-        (ModularGroup.jMeromorphicFunction_mem_coeffSubfield K)⟩
+    compactifiedQuotientComap_jMeromorphicFunction_mem_coeffIntermediateField N K⟩
 
 /-- As a complex meromorphic function, `modularFunctionJ` is the pullback of `j` from `X(1)`. -/
 @[simp]
@@ -142,7 +148,7 @@ theorem rank_adjoin_modularFunctionJ_le :
       (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
       (Nat.card (modularFunctionActionZMod N).range.unop : Cardinal) := by
     rw [← Module.finrank_eq_rank, finrank_adjoin_coe_modularFunctionJ]
-  simpa only [hrank, Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+  simpa only [hrank, Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
 
 /-- Functions of level `N` with coefficients in `K` form a finite extension of `K(j)`. -/
 instance finiteDimensional_adjoin_modularFunctionJ :

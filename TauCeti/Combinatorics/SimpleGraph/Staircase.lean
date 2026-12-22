@@ -237,8 +237,7 @@ theorem two_mul_card_edgeFinset_staircase (c t : ℕ) :
     rw [hinner, sum_const, card_range, smul_eq_mul]
     ring
   have hsum : 2 * ∑ a ∈ range t, (t - a) = t * (t + 1) := by
-    rw [← sum_range_reflect (fun a ↦ t - a) t, mul_sum, ← sum_range_two_mul_succ]
-    exact sum_congr rfl fun k hk ↦ congrArg (2 * ·) (by have := mem_range.mp hk; omega)
+    rw [sum_range_sub_id, Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self t)]
   calc
     2 * ∑ a ∈ range t, ∑ r ∈ range c, c * (t - (c * a + r) / c)
       = c ^ 2 * (2 * ∑ a ∈ range t, (t - a)) := by rw [hblocks]; ring
@@ -523,8 +522,7 @@ private theorem eight_mul_sum_blocks_eq {c t : ℕ} {x y : ℕ → ℕ}
     rw [Nat.cast_sub (hy b), Nat.cast_sub (hx a)]
     ring
   have h2sum_nat : 2 * ∑ a ∈ range t, (t - a) = t * (t + 1) := by
-    rw [← sum_range_reflect (fun a ↦ t - a) t, mul_sum, ← sum_range_two_mul_succ]
-    exact sum_congr rfl fun k hk ↦ congrArg (2 * ·) (by have := mem_range.mp hk; omega)
+    rw [sum_range_sub_id, Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self t)]
   have h2sum : 2 * (∑ a ∈ range t, ((t - a : ℕ) : ℤ)) = (t : ℤ) * ((t : ℤ) + 1) := by
     exact_mod_cast h2sum_nat
   rw [hterm]
@@ -672,8 +670,10 @@ theorem three_mul_sum_degree_sq_staircase (c t : ℕ) :
 
 /-- Exact natural-number form of Kozlov's odd-triangle formula for `staircase c t`:
 `3 * #(staircase c t).oddTriangleFinset = c * (2 * t + 1) * #(staircase c t).edgeFinset`
-(Kozlov, arXiv:1610.07136v2, Lemma 3.10). -/
-theorem three_mul_card_oddTriangleFinset_staircase (c t : ℕ) :
+(Kozlov, arXiv:1610.07136v2, Lemma 3.10). It holds for any decidable equality on the vertices,
+such as the one of a linear order chosen on them. -/
+theorem three_mul_card_oddTriangleFinset_staircase (c t : ℕ)
+    [DecidableEq (Fin (c * t) ⊕ Fin (c * t) ⊕ Fin c)] :
     3 * #(staircase c t).oddTriangleFinset =
       c * (2 * t + 1) * #(staircase c t).edgeFinset := by
   have hodd := (staircase c t).card_oddTriangleFinset_add_sum_degree_sq (cliqueFree_staircase c t)
@@ -689,8 +689,10 @@ theorem three_mul_card_oddTriangleFinset_staircase (c t : ℕ) :
 /-- **Kozlov's staircase odd-triangle formula**: in `staircase c t` on `n = c * (2 * t + 1)`
 vertices, the number of `3`-vertex subsets spanning an odd number of edges is
 `(n / 3) * #(staircase c t).edgeFinset` over `ℝ`
-(Kozlov, arXiv:1610.07136v2, equation (2.5) and Lemma 3.10). -/
-theorem card_oddTriangleFinset_staircase (c t : ℕ) :
+(Kozlov, arXiv:1610.07136v2, equation (2.5) and Lemma 3.10). It holds for any decidable equality
+on the vertices. -/
+theorem card_oddTriangleFinset_staircase (c t : ℕ)
+    [DecidableEq (Fin (c * t) ⊕ Fin (c * t) ⊕ Fin c)] :
     (#(staircase c t).oddTriangleFinset : ℝ) =
       (c * (2 * t + 1) : ℝ) / 3 * #(staircase c t).edgeFinset := by
   have h := congrArg (Nat.cast : ℕ → ℝ) (three_mul_card_oddTriangleFinset_staircase c t)

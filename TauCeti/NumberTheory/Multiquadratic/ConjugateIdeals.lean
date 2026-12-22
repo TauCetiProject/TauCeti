@@ -129,6 +129,9 @@ theorem ncard_setOf_mul_smul_eq_span_prod
       have := hPp
       have := hPo
       rw [← Ideal.pointwise_smul_def]
+      -- Instance search no longer finds this through the Galois action on `𝓞 K`.
+      have : SMulCommClass Gal(K/ℚ) ℤ (𝓞 K) :=
+        ⟨fun τ n x ↦ map_zsmul (MulSemiringAction.toRingHom (K ≃ₐ[ℚ] K) (𝓞 K) τ) n x⟩
       exact hmemS.mpr ⟨q, hq, Ideal.IsPrime.smul σ, Ideal.LiesOver.smul σ⟩)
     (fun P _ => by rw [← Ideal.pointwise_smul_def, ← Ideal.pointwise_smul_def, smul_smul, hsq,
       one_smul])

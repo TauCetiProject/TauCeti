@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
@@ -280,36 +281,40 @@ theorem frobeniusOrder_dvd_frobeniusOrder_mul_cartan (L : ℕ) (i j : I) :
 entries `aᵢⱼ* = (ℓⱼ aᵢⱼ) / ℓᵢ` and symmetrizer `dᵢ* = ℓᵢ² dᵢ`. -/
 def modifiedDatum (L : ℕ) (hL : 0 < L) : SymmetrizableDatum I where
   cartan := Matrix.of fun i j ↦ (A.frobeniusOrder L j * A.cartan i j) / A.frobeniusOrder L i
-  diag i := by
-    have hli : (A.frobeniusOrder L i : ℤ) ≠ 0 :=
-      Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL i)
-    simp [Int.mul_ediv_cancel_left _ hli]
-  offDiag_nonpos i j hij := by
-    have hli : (0 : ℤ) < A.frobeniusOrder L i :=
-      Int.natCast_pos.mpr (A.frobeniusOrder_pos hL i)
-    have hmul : (A.frobeniusOrder L i : ℤ) *
-        (((A.frobeniusOrder L j : ℤ) * A.cartan i j) / A.frobeniusOrder L i) =
-        (A.frobeniusOrder L j : ℤ) * A.cartan i j :=
-      Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j)
-    have hle : (A.frobeniusOrder L j : ℤ) * A.cartan i j ≤ 0 :=
-      mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) (A.offDiag_nonpos i j hij)
-    simp only [Matrix.of_apply]
-    exact nonpos_of_mul_nonpos_right (hmul.trans_le hle) hli
-  zero_comm i j := by
-    have hli : (A.frobeniusOrder L i : ℤ) ≠ 0 :=
-      Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL i)
-    have hlj : (A.frobeniusOrder L j : ℤ) ≠ 0 :=
-      Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL j)
-    have hij := Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j)
-    have hji := Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L j i)
-    simp only [Matrix.of_apply]
-    constructor <;> intro h0
-    · rw [h0, mul_zero, eq_comm, mul_eq_zero] at hij
-      have ha : A.cartan j i = 0 := (A.zero_comm i j).mp (hij.resolve_left hlj)
-      simp [ha]
-    · rw [h0, mul_zero, eq_comm, mul_eq_zero] at hji
-      have ha : A.cartan i j = 0 := (A.zero_comm j i).mp (hji.resolve_left hli)
-      simp [ha]
+  isGeneralizedCartan :=
+    { diag i := by
+        have hli : (A.frobeniusOrder L i : ℤ) ≠ 0 :=
+          Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL i)
+        simp [Int.mul_ediv_cancel_left _ hli]
+      offDiag_nonpos i j hij := by
+        have hli : (0 : ℤ) < A.frobeniusOrder L i :=
+          Int.natCast_pos.mpr (A.frobeniusOrder_pos hL i)
+        have hmul : (A.frobeniusOrder L i : ℤ) *
+            (((A.frobeniusOrder L j : ℤ) * A.cartan i j) / A.frobeniusOrder L i) =
+            (A.frobeniusOrder L j : ℤ) * A.cartan i j :=
+          Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j)
+        have hle : (A.frobeniusOrder L j : ℤ) * A.cartan i j ≤ 0 :=
+          mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _)
+            (A.isGeneralizedCartan.offDiag_nonpos i j hij)
+        simp only [Matrix.of_apply]
+        exact nonpos_of_mul_nonpos_right (hmul.trans_le hle) hli
+      zero_comm i j := by
+        have hli : (A.frobeniusOrder L i : ℤ) ≠ 0 :=
+          Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL i)
+        have hlj : (A.frobeniusOrder L j : ℤ) ≠ 0 :=
+          Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL j)
+        have hij := Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j)
+        have hji := Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L j i)
+        simp only [Matrix.of_apply]
+        constructor <;> intro h0
+        · rw [h0, mul_zero, eq_comm, mul_eq_zero] at hij
+          have ha : A.cartan j i = 0 :=
+            (A.isGeneralizedCartan.zero_comm i j).mp (hij.resolve_left hlj)
+          simp [ha]
+        · rw [h0, mul_zero, eq_comm, mul_eq_zero] at hji
+          have ha : A.cartan i j = 0 :=
+            (A.isGeneralizedCartan.zero_comm j i).mp (hji.resolve_left hli)
+          simp [ha] }
   symmetrizer i := A.frobeniusOrder L i ^ 2 * A.symmetrizer i
   symmetrizer_pos i := by
     have := A.frobeniusOrder_pos hL i
@@ -338,6 +343,17 @@ lemma frobeniusOrder_mul_modifiedDatum_cartan (L : ℕ) (hL : 0 < L) (i j : I) :
     (A.frobeniusOrder L i : ℤ) * (A.modifiedDatum L hL).cartan i j =
       A.frobeniusOrder L j * A.cartan i j :=
   Int.mul_ediv_cancel' (A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j)
+
+/-- The modified datum has the Cartan products of `A`: `aᵢⱼ* aⱼᵢ* = aᵢⱼ aⱼᵢ`. -/
+theorem modifiedDatum_cartan_mul_cartan (L : ℕ) (hL : 0 < L) (i j : I) :
+    (A.modifiedDatum L hL).cartan i j * (A.modifiedDatum L hL).cartan j i =
+      A.cartan i j * A.cartan j i := by
+  have hi := A.frobeniusOrder_mul_modifiedDatum_cartan L hL i j
+  have hj := A.frobeniusOrder_mul_modifiedDatum_cartan L hL j i
+  refine mul_left_cancel₀ (mul_ne_zero (Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL i))
+    (Int.natCast_ne_zero.mpr (A.frobeniusOrder_ne_zero hL j))) ?_
+  linear_combination (A.frobeniusOrder L j * (A.modifiedDatum L hL).cartan j i : ℤ) * hi +
+    (A.frobeniusOrder L j * A.cartan i j : ℤ) * hj
 
 /-- **Lusztig's modified inner product `i ∘ j = ℓᵢ ℓⱼ (i · j)`.** Entry `(i, j)` of the symmetrized
 matrix of the modified datum is `ℓᵢ ℓⱼ` times entry `(i, j)` of the original symmetrized matrix. -/
@@ -376,6 +392,19 @@ theorem diagramGraph_modifiedDatum_cartan (L : ℕ) (hL : 0 < L) :
     diagramGraph (A.modifiedDatum L hL).cartan = diagramGraph A.cartan := by
   ext i j
   simp only [diagramGraph_adj, ne_eq, modifiedDatum_cartan_eq_zero_iff]
+
+/-- Modifying the datum preserves the braid lengths: both Coxeter matrices only see the Cartan
+products `aᵢⱼ aⱼᵢ` (`TauCeti.SymmetrizableDatum.modifiedDatum_cartan_mul_cartan`). -/
+@[simp]
+theorem coxeterMatrixOfGeneralizedCartanMatrix_modifiedDatum_cartan [DecidableEq I] (L : ℕ)
+    (hL : 0 < L) :
+    coxeterMatrixOfGeneralizedCartanMatrix (A.modifiedDatum L hL).cartan =
+      coxeterMatrixOfGeneralizedCartanMatrix A.cartan := by
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp only [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_ne _ hij,
+      modifiedDatum_cartan_mul_cartan]
 
 /-- Modifying the datum preserves indecomposability of the Cartan matrix. -/
 @[simp]

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Proper
 public import TauCeti.Geometry.Manifold.Morse.Examples.QuadraticWell
-public import TauCeti.Geometry.Manifold.Morse.Projectivization
+public import TauCeti.Geometry.Manifold.Morse.CWModel.Projectivization
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Topology.CWComplex.Classical.ComplexProjective
 import TauCeti.Analysis.Calculus.Morse.NormSq
@@ -29,8 +29,10 @@ points, and the empty manifold.
   (`TauCeti.exists_cwComplex_homotopyEquiv_sphere`).
 * **Complex projective space.** The moment function `[z] ↦ (∑ⱼ j |zⱼ|²) / ∑ⱼ |zⱼ|²` on `ℂℙⁿ` has
   one critical point of each even index `0, 2, …, 2n` and no others
-  (`TauCeti.criticalCount_projectiveMomentFunction_complex`), so its CW model has, in every
-  dimension, as many cells as the standard CW structure on `ℂℙⁿ`
+  (`TauCeti.criticalCount_projectiveMomentFunction_complex`), so its CW model has one cell
+  in each even dimension up to `2n` and no others
+  (`TauCeti.exists_finite_cwComplex_homotopyEquiv_projectivization`). In every dimension it
+  therefore has as many cells as the standard CW structure on `ℂℙⁿ`
   (`TauCeti.ComplexProjectiveSpace.cwComplex`), one in each even dimension up to `2n`
   (`TauCeti.exists_cwComplex_homotopyEquiv_projectivization_complex`).
 * **The real line.** The function `x ↦ x²` on `ℝ` has the single critical point `0`, of index `0`,
@@ -95,16 +97,16 @@ theorem exists_cwComplex_homotopyEquiv_sphere (hn : n ≠ 0) :
   have : Nontrivial E :=
     nontrivial_of_finrank_pos (by rw [Fact.out (p := finrank ℝ E = n + 1)]; lia)
   obtain ⟨v⟩ : Nonempty (sphere (0 : E) 1) := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  obtain ⟨X, _, _, _, hfin, he, hcell⟩ :=
+  obtain ⟨X, _, _, _, hfin, h, hcell, -⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_finite_cwComplex_homotopyEquiv
-  refine ⟨X, _, ‹_›, ‹_›, hfin, he, ?_, ?_, fun m hm0 hmn ↦ ?_⟩
-  · obtain ⟨e⟩ := hcell 0
+  refine ⟨X, _, ‹_›, ‹_›, hfin, ⟨h⟩, ?_, ?_, fun m hm0 hmn ↦ ?_⟩
+  · have e := hcell 0
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     exact ⟨e.trans ((Set.equivOfEq (by ext; simp [hn])).trans (Equiv.Set.singleton (-v)))⟩
-  · obtain ⟨e⟩ := hcell n
+  · have e := hcell n
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     exact ⟨e.trans ((Set.equivOfEq (by ext; simp [hn.symm])).trans (Equiv.Set.singleton v))⟩
-  · obtain ⟨e⟩ := hcell m
+  · have e := hcell m
     rw [setOf_mem_criticalPoints_sphereHeight] at e
     have : IsEmpty {x : sphere (0 : E) 1 | (x = v ∧ n = m) ∨ (x = -v ∧ 0 = m)} :=
       ⟨fun ⟨_, h⟩ ↦ h.elim (fun h ↦ hmn h.2.symm) fun h ↦ hm0 h.2.symm⟩
@@ -125,19 +127,18 @@ theorem exists_cwComplex_homotopyEquiv_projectivization_complex (n : ℕ) :
       RelCWComplex.Finite (univ : Set X) ∧ Nonempty (X ≃ₕ ℙ ℂ (Fin (n + 1) → ℂ)) ∧
         ∀ m, Nonempty (cell (univ : Set X) m ≃ cell (univ : Set (ComplexProjectiveSpace n)) m) := by
   let := ComplexProjectiveSpace.cwComplex n
-  have hw : Function.Injective fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ) :=
-    Nat.cast_injective.comp Fin.val_injective
-  obtain ⟨X, _, _, _, hfin, he, hcell⟩ :=
-    (isMorse_projectiveMomentFunction (𝕜 := ℂ) hw).exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨X, _, _, _, hfin, he, hcell⟩ := exists_finite_cwComplex_homotopyEquiv_projectivization ℂ n
   refine ⟨X, _, ‹_›, ‹_›, hfin, he, fun m ↦ ?_⟩
   obtain ⟨c⟩ := hcell m
   have := hfin.finite_cell m
   have := (ComplexProjectiveSpace.finite_cwComplex (n := n)).finite_cell m
   -- Both cell types are finite, with one element in each even dimension up to `2n`.
   refine Finite.card_eq.1 ?_
-  rw [ComplexProjectiveSpace.nat_card_cell_cwComplex, Nat.card_congr c,
+  rw [ComplexProjectiveSpace.nat_card_cell_cwComplex,
+    Nat.card_congr (c.trans (projectiveMomentFunctionNatCastCriticalPointsEquiv ℂ n m)),
     natCard_sep_criticalPoints_manifoldMorseIndex_eq_toNat_criticalCount,
-    criticalCount_projectiveMomentFunction_complex hw]
+    criticalCount_projectiveMomentFunction_complex (w := fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))
+      (Nat.cast_injective.comp Fin.val_injective)]
   split_ifs <;> simp
 
 /-! ### The real line -/
@@ -153,17 +154,15 @@ theorem exists_cwComplex_homotopyEquiv_real :
   have hp : IsProperMap fun x : ℝ ↦ x ^ 2 := isProperMap_pow two_ne_zero
   have hbdd : BddBelow (range fun x : ℝ ↦ x ^ 2) := ⟨0, by rintro _ ⟨x, rfl⟩; positivity⟩
   have h0 : morseIndex (fun x : ℝ ↦ x ^ 2) 0 = 0 := by simpa using morseIndex_norm_sq (0 : ℝ)
-  obtain ⟨X, _, _, _, ⟨e⟩, hcell⟩ := isMorse_sq_real.exists_cwComplex_homotopyEquiv hp hbdd
-  refine ⟨X, _, ‹_›, ‹_›, e.symm.contractibleSpace, ⟨e⟩, ?_, fun m ↦ ?_⟩
-  · obtain ⟨c⟩ := hcell 0
-    refine ⟨c.trans ((Set.equivOfEq ?_).trans (Equiv.Set.singleton (0 : ℝ)))⟩
+  obtain ⟨X, _, _, _, e, c, -⟩ := isMorse_sq_real.exists_cwComplex_homotopyEquiv hp hbdd
+  refine ⟨X, _, ‹_›, ‹_›, e.contractibleSpace, ⟨e.symm⟩, ?_, fun m ↦ ?_⟩
+  · refine ⟨(c 0).trans ((Set.equivOfEq ?_).trans (Equiv.Set.singleton (0 : ℝ)))⟩
     ext x
     simp +contextual [criticalPoints_sq_real, h0]
-  · obtain ⟨c⟩ := hcell (m + 1)
-    have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) |
+  · have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) |
         manifoldMorseIndex 𝓘(ℝ, ℝ) (fun x : ℝ ↦ x ^ 2) x = m + 1} :=
       ⟨fun ⟨x, hx, h⟩ ↦ by simp_all [criticalPoints_sq_real]⟩
-    exact c.isEmpty
+    exact (c (m + 1)).isEmpty
 
 /-! ### A countable discrete manifold -/
 
@@ -181,16 +180,14 @@ theorem exists_cwComplex_homotopyEquiv_nat :
   have : IsManifold 𝓘(ℝ, Fin 0 → ℝ) ∞ ℕ := .of_discreteTopology _
   have hp : IsProperMap ((↑) : ℕ → ℝ) := Nat.isClosedEmbedding_coe_real.isProperMap
   have hf : IsMorse 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) := isMorse_of_subsingleton
-  obtain ⟨X, _, _, _, he, hcell⟩ :=
+  obtain ⟨X, _, _, _, e, c, -⟩ :=
     hf.exists_cwComplex_homotopyEquiv hp ⟨0, by rintro _ ⟨k, rfl⟩; exact k.cast_nonneg⟩
-  refine ⟨X, _, ‹_›, ‹_›, he, ?_, fun m ↦ ?_⟩
-  · obtain ⟨c⟩ := hcell 0
-    exact ⟨c.trans ((Set.equivOfEq (by ext; simp)).trans (Equiv.Set.univ ℕ))⟩
-  · obtain ⟨c⟩ := hcell (m + 1)
-    have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) |
+  refine ⟨X, _, ‹_›, ‹_›, ⟨e.symm⟩, ?_, fun m ↦ ?_⟩
+  · exact ⟨(c 0).trans ((Set.equivOfEq (by ext; simp)).trans (Equiv.Set.univ ℕ))⟩
+  · have : IsEmpty {x ∈ criticalPoints 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) |
         manifoldMorseIndex 𝓘(ℝ, Fin 0 → ℝ) ((↑) : ℕ → ℝ) x = m + 1} :=
       ⟨fun ⟨x, _, h⟩ ↦ by simp at h⟩
-    exact c.isEmpty
+    exact (c (m + 1)).isEmpty
 
 /-! ### The empty manifold -/
 
@@ -203,8 +200,8 @@ theorem exists_cwComplex_homotopyEquiv_empty :
     ∃ (X : Type) (_ : TopologicalSpace X) (_ : T2Space X) (_ : CWComplex (univ : Set X)),
       IsEmpty X ∧ Nonempty (Empty ≃ₕ X) ∧ ∀ m, IsEmpty (cell (univ : Set X) m) := by
   have hf : IsMorse 𝓘(ℝ, ℝ) (Empty.elim : Empty → ℝ) := isMorse_iff.2 ⟨isEmptyElim, isEmptyElim⟩
-  obtain ⟨X, _, _, _, ⟨e⟩, hcell⟩ :=
+  obtain ⟨X, _, _, _, e, c, -⟩ :=
     hf.exists_cwComplex_homotopyEquiv continuous_of_discreteTopology.isProperMap (by simp)
-  exact ⟨X, _, ‹_›, ‹_›, ⟨fun x ↦ (e.invFun x).elim⟩, ⟨e⟩, fun m ↦ (hcell m).some.isEmpty⟩
+  exact ⟨X, _, ‹_›, ‹_›, ⟨fun x ↦ (e x).elim⟩, ⟨e.symm⟩, fun m ↦ (c m).isEmpty⟩
 
 end TauCeti

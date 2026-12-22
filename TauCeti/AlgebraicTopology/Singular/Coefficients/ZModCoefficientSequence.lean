@@ -44,6 +44,6 @@ theorem singularHomologyFunctor_map_zmodCoefficientSequence_f_app (X : TopCat.{u
       LinearMap.lsmul ℤ ((((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
         (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X).homology n) m
   ext x
-  simp [HomologicalComplex.homologyMap_smul, Nat.cast_smul_eq_nsmul]
+  simp [HomologicalComplex.homologyMap_smul, Nat.cast_smul_eq_nsmul, NatTrans.app_nsmul]
 
 end TopCat

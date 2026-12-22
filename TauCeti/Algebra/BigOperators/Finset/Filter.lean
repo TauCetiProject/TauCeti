@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Filtered products
@@ -22,6 +24,9 @@ level `m ≥ 1`.
 
 ## Main results
 
+* `Finset.prod_filter_eq_prod_subtype_of_injective`,
+  `Finset.sum_filter_eq_sum_subtype_of_injective`: reindexing along an injective map from a
+  subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
@@ -34,11 +39,60 @@ level `m ≥ 1`.
   over `s ×ˢ t` as an iterated product or sum over `s` and the filtered fiber in `t`.
 * `Finset.prod_filter_product_product_and`, `Finset.sum_filter_product_product_and`: peeling the
   last coordinate off a filtered product or sum over `s ×ˢ t ×ˢ u` with a conjunctive predicate.
+* `Finset.prod_prod_filter_eq_prod_pow_card`, `Finset.sum_sum_filter_eq_sum_card_nsmul`: a product
+  or sum over `k` of filtered products or sums over `i` counts, for each `i`, the `k` selecting it.
+* `Finset.prod_ite_one_eq_pow`, `Finset.sum_ite_zero_eq_nsmul`: multiplying (or summing) a constant
+  gated by `p` over `s` raises it to (or scales it by) `#{i ∈ s | p i}`.
+* `Finset.prod_ite_eq_pow_card_mul`, `Finset.sum_ite_eq_card_nsmul_add`: a two-valued product or
+  sum counts a baseline at every index and a correction at the indices satisfying the predicate.
+* `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
+  the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
 -/
 
 public section
 
 namespace Finset
+
+/-- Reindex a filtered product by an injective dependent map whose image is exactly the
+set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/
+@[to_additive /-- Reindex a filtered sum by an injective dependent map whose image is exactly
+the set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/]
+theorem prod_filter_eq_prod_subtype_of_injective {ι κ M : Type*} [Fintype κ] [CommMonoid M]
+    (p : ι → Prop) [Fintype (Subtype p)] (q : κ → Prop) [DecidablePred q]
+    (op : ∀ r, p r → κ)
+    (inj : ∀ {r s} {hr : p r} {hs : p s}, op r hr = op s hs → r = s)
+    (image : ∀ y, q y ↔ ∃ r h, op r h = y)
+    (f : κ → M) :
+    ∏ y with q y, f y = ∏ r : {r // p r}, f (op r.val r.property) := by
+  symm
+  refine prod_bij (fun r _ ↦ op r.val r.property)
+    (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, (image _).mpr ⟨r, _, rfl⟩⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext (inj h)) ?_ (fun _ _ ↦ rfl)
+  intro y hy
+  obtain ⟨r, hr, he⟩ := (image y).mp (mem_filter.mp hy).2
+  exact ⟨⟨r, hr⟩, mem_univ _, he⟩
+
+/-- Multiplying `if p i then a else 1` over `s` raises `a` to the number of elements of `s`
+satisfying `p`. -/
+@[to_additive /-- Summing `if p i then a else 0` over `s` scales `a` by the
+number of elements of `s` satisfying `p`. -/]
+theorem prod_ite_one_eq_pow {ι M : Type*} [CommMonoid M] (s : Finset ι) (p : ι → Prop)
+    [DecidablePred p] (a : M) :
+    (∏ i ∈ s, if p i then a else 1) = a ^ #{i ∈ s | p i} := by
+  rw [← prod_filter, prod_const]
+
+/-- In a two-valued product, count `v` at every index and multiply by `u / v` at the indices
+satisfying `p`. -/
+@[to_additive sum_ite_eq_card_nsmul_add /-- In a two-valued sum, count `v` at every index and add
+`u - v` at the indices satisfying `p`. -/]
+theorem prod_ite_eq_pow_card_mul {ι M : Type*} [CommGroup M] (s : Finset ι) (p : ι → Prop)
+    [DecidablePred p] (u v : M) :
+    (∏ i ∈ s, if p i then u else v) = v ^ s.card * (u / v) ^ (s.filter p).card := by
+  rw [← prod_ite_one_eq_pow s p, pow_card_mul_prod]
+  refine prod_congr rfl fun i _ ↦ ?_
+  split_ifs <;> simp
 
 /-- Adjoining a point `c` with `¬P c` to the condition `P` of a filtered product over `s`
 multiplies it by the factor at `c` exactly when `c ∈ s`. -/
@@ -128,5 +182,32 @@ theorem prod_filter_product_product_and {α β γ M : Type*} [CommMonoid M]
   simp_rw [prod_filter, prod_product]
   refine prod_congr rfl fun a _ ↦ prod_congr rfl fun b _ ↦ ?_
   by_cases hp : p a b <;> simp [hp]
+
+/-- A product over `k ∈ s` of the products of `f` over the indices `i ∈ t` selected by `p i k` is
+the product over `i ∈ t` of `f i` raised to the number of `k ∈ s` selecting `i`. -/
+@[to_additive sum_sum_filter_eq_sum_card_nsmul /-- A sum over `k ∈ s` of the sums of `f` over the
+indices `i ∈ t` selected by `p i k` is the sum over `i ∈ t` of `f i`, counted as many times as there
+are `k ∈ s` selecting `i`. -/]
+theorem prod_prod_filter_eq_prod_pow_card {ι κ M : Type*} [CommMonoid M] (s : Finset κ)
+    (t : Finset ι) (f : ι → M) (p : ι → κ → Prop) [∀ i, DecidablePred (p i)] :
+    ∏ k ∈ s, ∏ i ∈ t with p i k, f i = ∏ i ∈ t, f i ^ #{k ∈ s | p i k} := by
+  -- Mathlib's double counting with the relation `r k i := p i k`, then a constant inner product.
+  simpa only [bipartiteAbove, bipartiteBelow, prod_const] using
+    prod_prod_bipartiteAbove_eq_prod_prod_bipartiteBelow (s := s) (t := t)
+      (r := fun k i ↦ p i k) fun _ i ↦ f i
+
+/-- For an injective ranking `o : ι → α` into a linear order, the product over the closed initial
+segment `{j // o j ≤ o k}` equals `f k` times the product over the strict initial segment
+`{j // o j < o k}`. -/
+@[to_additive /-- For an injective ranking `o : ι → α` into a linear order, the sum over the closed
+initial segment `{j // o j ≤ o k}` equals `f k` plus the sum over the strict initial segment
+`{j // o j < o k}`. -/]
+theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α] [CommMonoid M]
+    {o : ι → α} (ho : Function.Injective o) (f : ι → M) (k : ι) :
+    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
+  classical
+  rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
+      ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
+      filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
 
 end Finset

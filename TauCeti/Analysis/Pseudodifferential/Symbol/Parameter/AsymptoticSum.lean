@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Parametrix
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Smoothing
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
@@ -51,6 +52,8 @@ depend on the frequency alone.
 * `TauCeti.ParameterSymbol.IsAsymptoticSum`: `b` is an asymptotic sum of the symbols `aⱼ`.
 * `TauCeti.ParameterSymbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`: asymptotic sums
   are unique modulo smoothing symbols.
+* `TauCeti.ParameterSymbol.IsAsymptoticSum.add`, `.smul`, `.neg`, `.sub`: asymptotic sums are
+  compatible with the linear structure.
 * `TauCeti.ParameterSymbol.exists_asymptoticSum`: every sequence of parameter-dependent symbols of
   orders decreasing to `-∞` has an asymptotic sum;
   `TauCeti.ParameterSymbol.exists_asymptoticSum_sub_natCast` is the case of the orders `μ - j`.
@@ -210,11 +213,7 @@ private theorem exists_norm_parameterIteratedFDeriv_cutoff_smul_le {m : ℝ}
       ‖parameterIteratedFDeriv i (fun p => parameterCutoff t p • a.coefficient p) ((x, ξ), z)‖ ≤
         C * parameterWeight ξ z ^ m := by
   -- Each bound holds for all large constants, hence for one constant at all orders `i ≤ k`.
-  obtain ⟨Ca, ha, hCa⟩ := (((finite_Iic k).eventually_all (l := (atTop : Filter ℝ))).2 fun i _ => by
-      obtain ⟨C, -, hC⟩ := a.exists_bound K hK i
-      exact eventually_atTop.2 ⟨C, fun C' hCC' x hx ξ z hz => (hC x hx ξ z hz).trans
-        (mul_le_mul_of_nonneg_right hCC' (Real.rpow_pos_of_pos (parameterWeight_pos ξ z) m).le)⟩)
-    |>.and (eventually_ge_atTop 0) |>.exists
+  obtain ⟨Ca, hCa, ha⟩ := a.exists_bound_le hK k
   obtain ⟨Cψ, hψ, hCψ⟩ := (((finite_Iic k).eventually_all (l := (atTop : Filter ℝ))).2 fun i _ => by
       obtain ⟨C, -, hC⟩ := exists_norm_parameterIteratedFDeriv_parameterCutoff_le (n := n) i
       exact eventually_atTop.2 ⟨C, fun C' hCC' t ht p => (hC t ht p).trans hCC'⟩)
@@ -526,6 +525,16 @@ theorem isAsymptoticSum_iff {m : ℕ → ℝ} {b : ParameterSymbol n Λ V W (m 0
       b.coefficient - ∑ j ∈ range N, (a j).coefficient = r.coefficient :=
   Iff.rfl
 
+/-- Adding a smoothing symbol to an asymptotic sum gives an asymptotic sum. -/
+theorem IsAsymptoticSum.of_isSmoothing_sub {m : ℕ → ℝ} {a : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b b' : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a) (h : (b' - b).IsSmoothing) :
+    b'.IsAsymptoticSum a := fun N => by
+  obtain ⟨r, hr⟩ := hb N
+  obtain ⟨s, hs⟩ := isSmoothing_iff.1 h (m N)
+  refine ⟨s + r, ?_⟩
+  rw [coefficient_add, hs, ← hr, coefficient_sub]
+  abel
+
 /-- Asymptotic sums are unique modulo smoothing symbols: if `b` is an asymptotic sum of
 parameter-dependent symbols `aⱼ` whose orders tend to `-∞`, then `b'` is one exactly when `b' - b`
 is smoothing. -/
@@ -533,18 +542,67 @@ theorem IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub {m : ℕ → ℝ}
     (hm' : Tendsto m atTop atBot) {a : ∀ j, ParameterSymbol n Λ V W (m j)}
     {b b' : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a) :
     b'.IsAsymptoticSum a ↔ (b' - b).IsSmoothing := by
-  refine ⟨fun hb' => isSmoothing_iff.2 fun m'' => ?_, fun h N => ?_⟩
-  · obtain ⟨N, hN⟩ := (hm'.eventually (eventually_le_atBot m'')).exists
-    obtain ⟨r, hr⟩ := hb N
-    obtain ⟨r', hr'⟩ := hb' N
-    refine ⟨inclusion hN (r' - r), ?_⟩
-    rw [coefficient_inclusion, coefficient_sub, ← hr, ← hr', coefficient_sub]
-    abel
-  · obtain ⟨r, hr⟩ := hb N
-    obtain ⟨s, hs⟩ := isSmoothing_iff.1 h (m N)
-    refine ⟨s + r, ?_⟩
-    rw [coefficient_add, hs, ← hr, coefficient_sub]
-    abel
+  refine ⟨fun hb' => isSmoothing_iff.2 fun m'' => ?_, hb.of_isSmoothing_sub⟩
+  obtain ⟨N, hN⟩ := (hm'.eventually (eventually_le_atBot m'')).exists
+  obtain ⟨r, hr⟩ := hb N
+  obtain ⟨r', hr'⟩ := hb' N
+  refine ⟨inclusion hN (r' - r), ?_⟩
+  rw [coefficient_inclusion, coefficient_sub, ← hr, ← hr', coefficient_sub]
+  abel
+
+/-- The zero symbol is an asymptotic sum of zero symbols. -/
+@[simp]
+theorem isAsymptoticSum_zero {m : ℕ → ℝ} :
+    (0 : ParameterSymbol n Λ V W (m 0)).IsAsymptoticSum
+      fun j => (0 : ParameterSymbol n Λ V W (m j)) :=
+  fun _ => ⟨0, by simp⟩
+
+/-- A parameter-dependent symbol is an asymptotic sum of zero symbols whose orders tend to `-∞`
+exactly when it is smoothing. -/
+@[simp]
+theorem isAsymptoticSum_zero_iff_isSmoothing {m : ℕ → ℝ} (hm' : Tendsto m atTop atBot)
+    {b : ParameterSymbol n Λ V W (m 0)} :
+    b.IsAsymptoticSum (fun j => (0 : ParameterSymbol n Λ V W (m j))) ↔ b.IsSmoothing := by
+  simpa only [sub_zero] using isAsymptoticSum_zero.isAsymptoticSum_iff_isSmoothing_sub hm' (b' := b)
+
+/-- Asymptotic sums add: if `b ∼ ∑ⱼ aⱼ` and `b' ∼ ∑ⱼ a'ⱼ`, then `b + b' ∼ ∑ⱼ (aⱼ + a'ⱼ)`. -/
+theorem IsAsymptoticSum.add {m : ℕ → ℝ} {a a' : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b b' : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a)
+    (hb' : b'.IsAsymptoticSum a') : (b + b').IsAsymptoticSum (a + a') := fun N => by
+  obtain ⟨r, hr⟩ := hb N
+  obtain ⟨r', hr'⟩ := hb' N
+  refine ⟨r + r', ?_⟩
+  rw [coefficient_add, coefficient_add, ← hr, ← hr']
+  simp only [Pi.add_apply, coefficient_add, Finset.sum_add_distrib]
+  abel
+
+/-- Asymptotic sums scale: if `b ∼ ∑ⱼ aⱼ`, then `c • b ∼ ∑ⱼ c • aⱼ`. -/
+theorem IsAsymptoticSum.smul {m : ℕ → ℝ} {a : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a) (c : ℂ) :
+    (c • b).IsAsymptoticSum (c • a) := fun N => by
+  obtain ⟨r, hr⟩ := hb N
+  refine ⟨c • r, ?_⟩
+  rw [coefficient_smul, coefficient_smul, ← hr]
+  simp only [Pi.smul_apply, coefficient_smul, ← Finset.smul_sum, smul_sub]
+
+/-- If `b ∼ ∑ⱼ aⱼ`, then `-b ∼ ∑ⱼ (-aⱼ)`. -/
+theorem IsAsymptoticSum.neg {m : ℕ → ℝ} {a : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a) :
+    (-b).IsAsymptoticSum (-a) := by
+  simpa using hb.smul (-1)
+
+/-- Negating both an asymptotic sum and its terms preserves the asymptotic expansion. -/
+@[simp]
+theorem isAsymptoticSum_neg_iff {m : ℕ → ℝ} {a : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b : ParameterSymbol n Λ V W (m 0)} : (-b).IsAsymptoticSum (-a) ↔ b.IsAsymptoticSum a :=
+  ⟨fun hb => by simpa only [neg_neg] using hb.neg, IsAsymptoticSum.neg⟩
+
+/-- Asymptotic sums subtract: if `b ∼ ∑ⱼ aⱼ` and `b' ∼ ∑ⱼ a'ⱼ`, then
+`b - b' ∼ ∑ⱼ (aⱼ - a'ⱼ)`. -/
+theorem IsAsymptoticSum.sub {m : ℕ → ℝ} {a a' : ∀ j, ParameterSymbol n Λ V W (m j)}
+    {b b' : ParameterSymbol n Λ V W (m 0)} (hb : b.IsAsymptoticSum a)
+    (hb' : b'.IsAsymptoticSum a') : (b - b').IsAsymptoticSum (a - a') := by
+  simpa only [sub_eq_add_neg] using hb.add hb'.neg
 
 /-- **Asymptotic summation of parameter-dependent symbols** (Borel). Let `m₀ ≥ m₁ ≥ ⋯` be real
 orders tending to `-∞`, and let `aⱼ` be parameter-dependent symbols of order `mⱼ`. Then there is a
@@ -564,7 +622,7 @@ have an asymptotic sum `b` of order `μ`. -/
 theorem exists_asymptoticSum_sub_natCast {μ : ℝ} (a : ∀ j : ℕ, ParameterSymbol n Λ V W (μ - j)) :
     ∃ b : ParameterSymbol n Λ V W μ,
       IsAsymptoticSum (m := fun j : ℕ => μ - j) (inclusion (by simp) b) a := by
-  obtain ⟨b, hb⟩ := exists_asymptoticSum (fun _ _ hij => sub_le_sub_left (Nat.cast_le.2 hij) μ)
+  obtain ⟨b, hb⟩ := exists_asymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast)
     (tendsto_atBot_add_const_left atTop μ <|
       tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) a
   exact ⟨inclusion (by simp) b, fun N => by simpa using hb N⟩

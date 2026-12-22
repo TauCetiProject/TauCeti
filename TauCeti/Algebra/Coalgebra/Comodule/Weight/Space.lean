@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Bialgebra.GroupLike
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
@@ -128,6 +130,15 @@ theorem Hom.map_groupLikeWeightSpace_le (f : Hom R C M N) (c : GroupLike R C) :
   rintro _ ⟨m, hm, rfl⟩
   exact f.map_mem_groupLikeWeightSpace hm
 
+/-- An injective comodule morphism carries a nonzero weight vector to a nonzero weight vector of
+the same weight. -/
+theorem hasNonzeroWeightVector_of_injective (f : Hom R C M N) (hf : Function.Injective f)
+    (hM : HasNonzeroWeightVector R C M) : HasNonzeroWeightVector R C N := by
+  obtain ⟨v, c, hv, hc, hvc⟩ := hasNonzeroWeightVector_iff.mp hM
+  exact hasNonzeroWeightVector_iff.mpr ⟨f v, c, fun h ↦ hv (hf (h.trans (map_zero f).symm)), hc,
+    _root_.GroupLike.mem_weightSpace.mp (f.map_mem_groupLikeWeightSpace (c := ⟨c, hc⟩)
+      (_root_.GroupLike.mem_weightSpace.mpr hvc))⟩
+
 /-- A comodule has a nonzero weight vector exactly when one of its group-like weight spaces is
 nonzero. -/
 theorem hasNonzeroWeightVector_iff_exists_groupLikeWeightSpace_ne_bot :
@@ -147,6 +158,25 @@ theorem hasNonzeroWeightVector_iff_exists_groupLikeWeightSpace_ne_bot :
 end TauCeti.Comodule
 
 end Semiring
+
+namespace GroupLike
+
+section Bialgebra
+
+variable {R : Type u} {C : Type v} {M : Type w}
+variable [CommSemiring R] [Semiring C] [Bialgebra R C]
+variable [AddCommMonoid M] [Module R M] [TauCeti.Comodule R C M]
+
+/-- Over a bialgebra, the weight subcomodule of the group-like element `1` is the fixed
+subcomodule. -/
+theorem weightSubcomodule_one :
+    weightSubcomodule (M := M) (1 : GroupLike R C) = TauCeti.Comodule.fixedSubcomodule R C M :=
+  TauCeti.Subcomodule.ext fun m ↦ by
+    rw [mem_weightSubcomodule, TauCeti.Comodule.mem_fixedSubcomodule, val_one]
+
+end Bialgebra
+
+end GroupLike
 
 namespace TauCeti
 

@@ -34,6 +34,8 @@ infinite.
 
 * `TauCeti.le_mul_eNorm_mul_eLpNormWkp_mul_eLpNormWkp_of_ne_top_imp_le`: the reduction of such a
   bound to factors of finite norm.
+* `TauCeti.le_mul_mul_of_le_mul_eNorm_mul_mul`: the specialisation of such bounds to bilinear
+  maps of norm at most one.
 * `TauCeti.exists_eLpNorm_bilin_le_eLpNormWkp_one`: the order-zero bound.
 * `TauCeti.exists_eLpNormWkp_one_bilin_le`: the order-one bound. At `q = p` this is the local
   bound for the algebra property of `W^{1,p}_loc`.
@@ -80,6 +82,18 @@ theorem le_mul_eNorm_mul_eLpNormWkp_mul_eLpNormWkp_of_ne_top_imp_le {p q : ℝ�
       (ae_eq_zero_of_eLpNormWkp_eq_zero hq hg0)] with z hz
     simp [hz]
 
+/-- A bound `L ≤ C ‖x‖ X Y` for an element `x` of norm at most one gives `L ≤ C X Y`. This
+specialises the local product bounds, which carry the factor `‖B‖`, to bilinear maps of norm at
+most one such as `(A, u) ↦ A u` and `(A, T) ↦ A ∘L T`. -/
+theorem le_mul_mul_of_le_mul_eNorm_mul_mul {E : Type*} [SeminormedAddCommGroup E] {x : E}
+    (hx : ‖x‖ ≤ 1) {C : ℝ≥0} {L X Y : ℝ≥0∞} (h : L ≤ C * ‖x‖ₑ * X * Y) : L ≤ C * X * Y :=
+  calc
+    L ≤ C * ‖x‖ₑ * X * Y := h
+    _ ≤ C * 1 * X * Y := by
+      gcongr
+      exact (ofReal_norm x).symm.trans_le (ENNReal.ofReal_le_one.2 hx)
+    _ = C * X * Y := by rw [mul_one]
+
 /-- **Local bound for order-zero mixed products.** Fix real normed spaces `F`, `G` and `H` with
 `G` finite-dimensional. For `p > 2`, `1 ≤ q ≤ p` and a set `U` whose closure is compact and
 contained in `Ω`, there is a constant `C` such that
@@ -105,10 +119,11 @@ theorem exists_eLpNorm_bilin_le_eLpNormWkp_one (hp : 2 < p) (hq : 1 ≤ q) (hqp 
     (by positivity) (fun h => by rw [eLpNorm_congr_ae h, eLpNorm_zero]) fun hf hg => ?_
   rw [eLpNormWkp_zero] at hf ⊢
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDgq hgΩ
   have hf : AEStronglyMeasurable f (volume.restrict U) :=
-    (memLp_iff.2 (lt_top_iff_ne_top.2 hf)).aestronglyMeasurable
+    ((memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 (zero_lt_two.trans hp).ne')).2
+      (lt_top_iff_ne_top.2 hf)).aestronglyMeasurable
   -- Hölder on `U`, then the gain of integrability of `g` on `closure U`.
   calc
     _ ≤ ‖B‖ₑ * eLpNorm f p (volume.restrict U) *
@@ -118,7 +133,7 @@ theorem exists_eLpNorm_bilin_le_eLpNormWkp_one (hp : 2 < p) (hq : 1 ≤ q) (hqp 
         (C * (eLpNorm g q (volume.restrict Ω) + eLpNorm Dg q (volume.restrict Ω))) := by
       gcongr
       exact (eLpNorm_mono_measure g (Measure.restrict_mono subset_closure le_rfl)).trans
-        (hC g Dg hDg hgq (memLp_iff.2 (lt_top_iff_ne_top.2 hDgq)))
+        (hC g Dg hDg hgq ((memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 hDgq)))
     _ = C * ‖B‖ₑ * eLpNorm f p (volume.restrict U) * eLpNormWkp q Ω 1 g := by
       rw [hgΩ]
       ring
@@ -155,14 +170,16 @@ theorem exists_eLpNormWkp_one_bilin_le [FiniteDimensional ℝ F] [CompleteSpace 
     (by positivity) (fun h => by rw [eLpNormWkp_congr_ae h, eLpNormWkp_zero_fun]) fun hf hg => ?_
   obtain ⟨Df, hDf, hDfp, hfΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hf
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hfp := memLp_of_eLpNormWkp_ne_top hf
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hfp := memLp_of_eLpNormWkp_ne_top hp0 hf
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDfp hfΩ hDgq hgΩ
-  replace hDfp : MemLp Df p (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDfp)
-  replace hDgq : MemLp Dg q (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDgq)
+  replace hDfp : MemLp Df p (volume.restrict Ω) :=
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hDfp)
+  replace hDgq : MemLp Dg q (volume.restrict Ω) :=
+    (memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 hDgq)
   -- `f` is locally bounded on `Ω`, so the weak Leibniz rule applies there.
   have hfloc : MemWkpLoc p Ω 1 f := memWkpLoc_of_eLpNormWkp_ne_top hf
-  have hLeib := hDf.bilin_of_memLpLoc B hp hq hqp
+  have hLeib := hDf.bilin_of_finrank_lt B (by simpa using hp) hq hqp
     ((hfloc.memLpLoc_of_holderTriple hp le_rfl).mono_exponent le_top) hDfp.memLpLoc
     hDg hgq.memLpLoc hDgq.memLpLoc
   have hint : Opens.interior K ≤ Ω := fun z hz => hUΩ (interior_subset hz)

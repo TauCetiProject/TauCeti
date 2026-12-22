@@ -61,7 +61,7 @@ along the subdivision homeomorphism. -/
 def openSimplicialNeighborhoodControl : C(Realization K, unitInterval) :=
   ((TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
     K.toPreAbstractSimplicialComplex).openStarControl {σ : Face K | σ.val ∈ P}).comp
-      ((barycentricSubdivisionRealizationHomeomorph K).symm : C(_, _))
+      (barycentricSubdivisionRealizationHomeomorph K).symm.toContinuousMap
 
 theorem openSimplicialNeighborhoodControl_apply (y : Realization K) :
     K.openSimplicialNeighborhoodControl P y =

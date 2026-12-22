@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnipotentCommutator
 /-!
 # Adjacent-root nested commutators in the full type-D spin carrier
 
-At adjacent Bourbaki nodes, the numbered root subgroups satisfy
+At adjacent nodes, the numbered root subgroups satisfy
 `⁅⁅xᵢ(t), xⱼ(s)⁆, x₋ⱼ(r)⁆ = xᵢ(t * s * r)` and the corresponding negative-root identity.
 These are identities in the full-weight spin carrier over every commutative ring, including
 characteristic two. They supply adjacent-root calculus for the numbered root parametrizations;

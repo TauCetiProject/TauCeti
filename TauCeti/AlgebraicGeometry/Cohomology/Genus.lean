@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 
 /-!
 # The genus and the Euler characteristic of the structure sheaf
@@ -31,8 +33,8 @@ proper schemes is a separate prerequisite.
 
 * `AlgebraicGeometry.Scheme.genus k X`, the genus `dim_k H¹(X, 𝒪_X)` of a scheme, and its
   defining formula `AlgebraicGeometry.Scheme.genus_def`;
-* `TauCeti.AlgebraicGeometry.finrank_cohomology_zero_trivial_eq_one_of_surjective`:
-  `dim_k H⁰(X, 𝒪_X) = 1` when all global functions are constants;
+* `TauCeti.AlgebraicGeometry.genus_eq_of_isIso`: the genus is invariant under isomorphisms over
+  `k`;
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus_of_surjective`:
   `χ(𝒪_X) = 1 - g` when all global functions are constants;
 * `TauCeti.AlgebraicGeometry.eulerCharBelow_trivial_eq_one_sub_genus`: for an integral scheme
@@ -75,37 +77,19 @@ lemma _root_.AlgebraicGeometry.Scheme.genus_def (X : Scheme.{u}) [X.Over (Spec (
     X.genus k = finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) :=
   Scheme.genus.eq_def k X
 
-variable {X : Scheme.{u}} [X.Over (Spec (.of k))]
+/-- **The genus is invariant under isomorphisms over the base field.** No properness is needed:
+an isomorphism over `k` identifies the cohomology of the structure sheaves as `k`-vector spaces,
+so finite-dimensionality of `H¹` transports from `X₁` to `X₂`. -/
+theorem genus_eq_of_isIso {X₁ X₂ : Scheme.{u}} [X₁.Over (Spec (.of k))] [X₂.Over (Spec (.of k))]
+    (f : X₁ ⟶ X₂) [IsIso f] [f.IsOver (Spec (.of k))]
+    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X₁).obj 1)] :
+    letI : FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X₂).obj 1) :=
+      (f.cohomologyTrivialBaseLinearEquivOfIsIso k 1).finiteDimensional
+    X₁.genus k = X₂.genus k := by
+  rw [Scheme.genus_def, Scheme.genus_def]
+  exact f.finrank_cohomology_trivial_of_isIso k 1
 
-/-- If every global function on a nonempty scheme over a field is constant, then
-`H⁰(X, 𝒪_X)` has dimension one over the field. -/
-theorem finrank_cohomology_zero_trivial_eq_one_of_surjective [Nonempty X]
-    (hφ : Function.Surjective (Scheme.Modules.baseRingToGlobalSections k X)) :
-    finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 0) = 1 := by
-  let _ : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-  -- Pass from the trivial line bundle to the structure sheaf `𝒪_X`, and from `H⁰` to global
-  -- sections.
-  let M : X.Modules := SheafOfModules.unit X.ringCatSheaf
-  rw [InvertibleSheaf.trivial_obj]
-  refine (Scheme.Modules.finrank_cohomology_congr (X := X) k
-    (TauCeti.SheafOfModules.freePUnitIsoUnit _) 0).trans ?_
-  refine (Scheme.Modules.finrank_cohomology_zero_eq_finrank_globalSections k M).trans ?_
-  let _ : Module k Γ(X, ⊤) := Scheme.Modules.globalSectionsBaseModule k X M
-  -- `SheafOfModules.unit` is constructed from `PresheafOfModules.unit`, whose value at every
-  -- open is the structure-ring section module itself. Expose that construction once here instead
-  -- of asking a reflexive equivalence to identify the two section types implicitly.
-  change finrank k Γ(X, ⊤) = 1
-  have hv : (1 : Γ(X, ⊤)) ≠ 0 := one_ne_zero
-  refine (finrank_eq_one_iff_of_ne_zero' 1 hv).mpr fun w ↦ ?_
-  obtain ⟨c, hc⟩ := hφ w
-  refine ⟨c, ?_⟩
-  calc
-    c • (1 : Γ(X, ⊤)) =
-      Scheme.Modules.baseRingToGlobalSections k X c • (1 : Γ(X, ⊤)) :=
-      Scheme.Modules.base_smul_globalSections k X (SheafOfModules.unit X.ringCatSheaf) c
-        (1 : Γ(X, ⊤))
-    _ = Scheme.Modules.baseRingToGlobalSections k X c := by rw [smul_eq_mul, mul_one]
-    Scheme.Modules.baseRingToGlobalSections k X c = w := hc
+variable {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 /-- **The Euler characteristic of the structure sheaf.** On a nonempty scheme over a field `k` all
 of whose global functions are constants, `χ(𝒪_X) = 1 - g`, where `χ` is the degree-`2` truncation

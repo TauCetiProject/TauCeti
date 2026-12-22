@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Category
-public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Contracted
+public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Contracted.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Union
 
 /-!
 # The polarization degree of a prestable map
@@ -55,6 +57,7 @@ In the namespace `TauCeti.AlgebraicGeometry.PrestableMap`:
 
 In the namespace `TauCeti.AlgebraicGeometry.PrestableMap`:
 
+* `componentDegree_top`: the degree on the whole source curve `⊤` is the total degree.
 * `IsContractedComponent.componentDegree_eq_zero`: a contracted component has degree zero.
 * `degree_const`, `componentDegree_const`: a constant map has degree zero, in total and on every
   component.
@@ -138,12 +141,8 @@ theorem degree_pullback {L : Type u} [Field L] [Algebra K L] (a : LineBundleClas
         (LineBundleClass.pullback (Limits.pullback.fst q _) a) =
       F.degree K a := by
   -- The source curve of the base change is the fibre product `C ×_K L`.
-  have H : IsPullback (Limits.pullback.fst F.curve.toBase _)
-      ((F.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).curve.total ↘ Spec (.of L))
-      (F.curve.total ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
-    IsPullback.of_hasPullback _ _
-  rw [degree_def, degree_def,
-    ← LineBundleClass.eulerDegree_pullback (Y := (F.pullback _).curve.total) H,
+  rw [degree_def, degree_def, ← LineBundleClass.eulerDegree_pullback
+    (Y := (F.pullback _).curve.total) (F.curve.isPullback_pullback_scalarMap L),
     LineBundleClass.pullback_comp, pullback_map_fst]
   exact congrArg _ (LineBundleClass.pullback_comp _ _ a).symm
 
@@ -163,6 +162,17 @@ lemma componentDegree_def (E : Closeds F.curve.total) (a : LineBundleClass V) :
     F.componentDegree K E a = LineBundleClass.intersectionNumber K
       ((Scheme.IdealSheafData.vanishingIdeal E).subschemeι ≫ F.map) a :=
   (rfl)
+
+/-- **The degree on the whole curve is the total degree.** A prestable curve over a field is
+nodal, hence reduced, so the reduced closed subscheme on `⊤` is the source curve itself. For an
+irreducible source, its only component, the degree on that component is the degree of `F`. -/
+@[simp]
+theorem componentDegree_top (a : LineBundleClass V) :
+    F.componentDegree K ⊤ a = F.degree K a := by
+  have : IsReduced F.curve.total :=
+    F.curve.prestableFamily.atWorstNodalOfRelativeDimensionOne.isReduced
+  rw [componentDegree_def, degree_def, ← LineBundleClass.intersectionNumber_pullback]
+  exact LineBundleClass.intersectionNumber_vanishingIdeal_top _
 
 /-- The trivial class has degree zero on every component. -/
 @[simp]

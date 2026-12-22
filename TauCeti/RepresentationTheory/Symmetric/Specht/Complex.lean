@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 public import TauCeti.RepresentationTheory.Symmetric.Specht.AbsoluteIrreducibility
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Completeness
@@ -77,11 +77,6 @@ open CategoryTheory Module
 open scoped MonoidAlgebra
 
 variable {n : ℕ}
-
-/-- The order of `Sₙ` is invertible in `ℂ`, which is what puts the complex Specht modules in the
-scope of the character-orthogonality machinery. -/
-private noncomputable instance : Invertible ((Nat.card (Equiv.Perm (Fin n)) : ℂ)) :=
-  invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
 
 /-! ### The complex Specht module -/
 

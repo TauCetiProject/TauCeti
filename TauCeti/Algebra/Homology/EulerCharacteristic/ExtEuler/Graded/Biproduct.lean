@@ -191,7 +191,7 @@ theorem gradedExtEuler_biproduct_left {X : J → C} {Y : C}
   ext j
   rw [coeff_gradedExtEuler k e _
     ((isGradedExtBoundedBy_biproduct_left_iff X Y N).2 hN)]
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply]
   calc
     _ = ∑ n ∈ Finset.range N, (-1 : ℤ) ^ n *
         ∑ i, (Module.finrank k (GradedExt.{w} e (X i) Y n (-j)) : ℤ) := by
@@ -217,7 +217,7 @@ theorem gradedExtEuler_biproduct_right {X : C} {Y : J → C}
   ext j
   rw [coeff_gradedExtEuler k e _
     ((isGradedExtBoundedBy_biproduct_right_iff X Y N).2 hN)]
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply]
   calc
     _ = ∑ n ∈ Finset.range N, (-1 : ℤ) ^ n *
         ∑ i, (Module.finrank k (GradedExt.{w} e X (Y i) n (-j)) : ℤ) := by

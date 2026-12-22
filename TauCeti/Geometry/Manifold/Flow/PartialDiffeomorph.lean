@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Flow.Basic
+import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Topology.Order.Interval
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
 
 /-!
@@ -115,17 +116,12 @@ theorem eventually_flowOf_eq_symm_flowOf
     (hx : x ∈ Φ.source) (ht : (t, Φ x) ∈ flowDomain Y)
     (htarget : ∀ s ∈ uIcc 0 t, flowOf Y s (Φ x) ∈ Φ.target) :
     ∀ᶠ z in 𝓝 x, (t, z) ∈ flowDomain X ∧ flowOf X t z = Φ.symm (flowOf Y t (Φ z)) := by
-  have hO := isOpen_setOf_mem_flowDomain_and_flowOf_mem hY Φ.open_target
   -- By the tube lemma, the trajectories of the points near `Φ x` stay in the target for the
   -- times between `0` and `t`.
-  have hev : ∀ᶠ y in 𝓝 (Φ x), ∀ s ∈ uIcc 0 t,
-      (s, y) ∈ flowDomain Y ∧ flowOf Y s y ∈ Φ.target :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
-      (continuous_swap.tendsto (Φ x, s)).eventually
-        (hO.mem_nhds ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htarget s hs⟩)
-  filter_upwards [(Φ.toOpenPartialHomeomorph.continuousAt hx).eventually hev,
+  filter_upwards [(Φ.toOpenPartialHomeomorph.continuousAt hx).eventually
+    (eventually_mem_flowDomain_and_mapsTo_flowOf hY Φ.open_target ht htarget),
     Φ.open_source.mem_nhds hx] with z hz hzs
-  exact Φ.flowOf_eq_symm_flowOf hn hX hY hXY hzs (hz t right_mem_uIcc).1 fun s hs ↦ (hz s hs).2
+  exact Φ.flowOf_eq_symm_flowOf hn hX hY hXY hzs hz.1 hz.2
 
 /-- **The derivative of the flow read through a partial diffeomorphism.** Under the hypotheses of
 `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, if the time-`t` map of `Y` has derivative `L` at

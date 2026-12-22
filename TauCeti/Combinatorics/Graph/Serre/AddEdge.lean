@@ -210,6 +210,16 @@ edges. -/
 instance [Finite Γ.GeomEdge] (d : Γ.E) : Finite (Γ.deleteEdge d).GeomEdge :=
   .of_equiv _ (Γ.deleteEdgeGeomEdgeEquiv d).symm
 
+/-- Deleting an edge and adjoining an edge between any two vertices does not change the number of
+geometric edges. No finiteness is needed, and the new edge need not join the ends of the old
+one. -/
+theorem card_addEdge_deleteEdge_geomEdge (d : Γ.E) :
+    Nat.card ((Γ.deleteEdge d).addEdge x y).GeomEdge = Nat.card Γ.GeomEdge := by
+  classical
+  exact Nat.card_congr <| ((Γ.deleteEdge d).addEdgeGeomEdgeEquiv x y).trans <|
+    ((Γ.deleteEdgeGeomEdgeEquiv d).sumCongr (Equiv.refl Unit)).trans <|
+      (Equiv.optionEquivSumPUnit _).symm.trans (Equiv.optionSubtypeNe _)
+
 variable {Γ} in
 /-- Two vertices joined by a path stay joined after deleting the edge of `d`, when the target of
 `d` is joined to its source by a path avoiding that edge. -/

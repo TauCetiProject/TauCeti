@@ -1,0 +1,430 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Polynomial.FieldDivision
+public import TauCeti.NumberTheory.WeilNumber.IotaWeight
+public import TauCeti.NumberTheory.WeilNumber.Pure
+
+import TauCeti.Data.Multiset.Filter
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.RingTheory.Polynomial.Factors
+import TauCeti.RingTheory.Polynomial.Roots
+
+/-!
+# Decomposition of a Frobenius module by weights
+
+Let `K` be a field of characteristic zero, `F` an endomorphism of a finite-dimensional
+`K`-vector space `V` and `q` a real number. Following Deligne, `V` splits according to the
+weights of the eigenvalues of `F`.
+
+For a polynomial `P` over `K`, the *weight-`n` factor* `TauCeti.weightFactor q n P` is the
+product, with multiplicity, of the monic irreducible factors of `P` whose roots are Weil
+`q`-numbers of weight `n`. Since the roots of an irreducible factor are conjugate over `ℚ`, they
+are Weil numbers of weight `n` all together or not at all, so the roots of the weight-`n` factor
+in any field over `K` are exactly the roots of `P` that are Weil numbers of weight `n`, with
+their multiplicities. Factors of different weights are coprime, and when every root of a monic
+`P` is a Weil number, `P` is the product of its weight factors.
+
+The *weight-`n` part* of `F` is `TauCeti.weightPart q n F`, the kernel of the weight-`n` factor
+of the characteristic polynomial evaluated at `F`. It is `F`-stable, the restriction of `F` to it
+has the weight-`n` factor as characteristic polynomial and is pure of weight `n`, and its
+dimension is the number of characteristic roots of weight `n`. The weight parts are independent,
+and when every characteristic root of `F` is a Weil `q`-number they form an internal direct sum
+`V = ⊕ₙ Vₙ`, defined over `K` itself. The decomposition is functorial: a linear map intertwining
+`F` with an endomorphism `G` of another space carries the weight-`n` part of `F` into that of
+`G`. No semisimplicity is assumed; each part may carry Jordan blocks.
+
+The same coprimality argument shows that there are no nonzero equivariant maps between spaces of
+different weights, either in the sense of Weil numbers or for real `ι`-weights after a field
+embedding `ι` into `ℂ`. Consequently an `F`-stable subspace pure of weight `n` with quotient pure
+of a different weight `m` has a unique `F`-stable complement, namely the weight-`m` part. With
+equal weights both nonzero maps and nonsplit extensions occur.
+
+## Main definitions
+
+* `TauCeti.weightFactor q n P`: the weight-`n` factor of a polynomial `P`.
+* `TauCeti.weightPart q n F`: the weight-`n` part of an endomorphism `F`.
+
+## Main results
+
+* `TauCeti.aroots_weightFactor`: the roots of the weight-`n` factor are the roots of weight `n`.
+* `TauCeti.isCoprime_weightFactor`: weight factors of different weights are coprime.
+* `TauCeti.prod_weightFactor`: a monic polynomial whose roots are Weil numbers is the product of
+  its weight factors.
+* `TauCeti.charpoly_restrict_weightPart`, `TauCeti.isPure_restrict_weightPart`,
+  `TauCeti.finrank_weightPart`: the restriction of `F` to its weight-`n` part.
+* `TauCeti.weightPart_eq_top_iff`, `TauCeti.weightPart_eq_bot_iff`: the weight-`n` part is
+  everything exactly when `F` is pure of weight `n`, and zero exactly when no characteristic
+  root has weight `n`.
+* `TauCeti.le_weightPart_of_isPure`: the weight-`n` part contains every `F`-stable subspace on
+  which `F` is pure of weight `n`.
+* `TauCeti.isInternal_weightPart`: if every characteristic root is a Weil number, `V` is the
+  internal direct sum of the weight parts of `F`.
+* `TauCeti.map_weightPart_le`: equivariant maps preserve weight parts.
+* `TauCeti.eq_zero_of_comp_eq_of_isPure`, `TauCeti.eq_zero_of_comp_eq_of_isIotaPure`: there are
+  no nonzero equivariant maps between pure spaces of different weights.
+* `TauCeti.existsUnique_isCompl_of_isPure`: an invariant subspace pure of weight `n` with
+  quotient pure of weight `m ≠ n` has a unique invariant complement.
+
+## References
+
+* P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), §1, proof of
+  (1.7) ⇒ (1.6).
+* P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.4)–(1.2.5).
+-/
+
+public section
+
+open Module Polynomial UniqueFactorizationMonoid
+
+namespace TauCeti
+
+/-! ### The weight factors of a polynomial -/
+
+section WeightFactor
+
+variable {K : Type*} [Field K] [Algebra ℚ K] {q : ℝ} {n m : ℤ} {P : K[X]}
+
+open scoped Classical in
+/-- The *weight-`n` factor* of a polynomial `P` over a field of characteristic zero, relative to
+`q`: the product, with multiplicity, of the monic irreducible factors of `P` whose roots are Weil
+`q`-numbers of weight `n`. Its roots are the roots of `P` of weight `n`, with multiplicity
+(`TauCeti.aroots_weightFactor`). -/
+noncomputable def weightFactor (q : ℝ) (n : ℤ) (P : K[X]) : K[X] :=
+  ((normalizedFactors P).filter fun p ↦
+    ∀ α ∈ p.aroots (AlgebraicClosure K), IsWeilNumber q n α).prod
+
+/-- The weight factors of the zero polynomial are `1`. -/
+@[simp]
+theorem weightFactor_zero : weightFactor q n (0 : K[X]) = 1 := by
+  simp [weightFactor]
+
+/-- The weight-`n` factor of a polynomial is monic. -/
+theorem weightFactor_monic : (weightFactor q n P).Monic := by
+  classical
+  rw [weightFactor]
+  simpa using monic_multiset_prod_of_monic _ id fun p hp ↦ by
+    have hp := Multiset.mem_of_mem_filter hp
+    have hP : P ≠ 0 := by rintro rfl; simp at hp
+    exact ((Polynomial.mem_normalizedFactors_iff hP).1 hp).2.1
+
+/-- The weight-`n` factor of a polynomial divides it. -/
+theorem weightFactor_dvd : weightFactor q n P ∣ P := by
+  classical
+  rcases eq_or_ne P 0 with rfl | hP
+  · exact dvd_zero _
+  exact (Multiset.prod_dvd_prod_of_le (Multiset.filter_le _ _)).trans
+    (prod_normalizedFactors hP).dvd
+
+/-- The roots of the weight-`n` factor of `P`, in any field `Ω` over `K`, are the roots of `P` in
+`Ω` that are Weil `q`-numbers of weight `n`, with multiplicity. -/
+theorem aroots_weightFactor (Ω : Type*) [Field Ω] [Algebra K Ω] [Algebra ℚ Ω]
+    [DecidablePred (IsWeilNumber q n : Ω → Prop)] :
+    (weightFactor q n P).aroots Ω = (P.aroots Ω).filter (IsWeilNumber q n) := by
+  classical
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  conv_rhs => rw [← leadingCoeff_mul_prod_normalizedFactors P,
+    aroots_C_mul _ (leadingCoeff_ne_zero.2 hP)]
+  rw [weightFactor]
+  have hs : ∀ p ∈ normalizedFactors P, Irreducible p := irreducible_of_normalized_factor
+  generalize normalizedFactors P = s at hs ⊢
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons p s ih =>
+    have hp := hs p (Multiset.mem_cons_self p s)
+    have hs' : ∀ r ∈ s, Irreducible r := fun r hr ↦ hs r (Multiset.mem_cons_of_mem hr)
+    have hs0 : s.prod ≠ 0 := Multiset.prod_ne_zero fun h0 ↦ (hs' 0 h0).ne_zero rfl
+    rw [Multiset.prod_cons, aroots_mul (mul_ne_zero hp.ne_zero hs0), Multiset.filter_add,
+      ← ih hs']
+    by_cases hW : ∀ α ∈ p.aroots (AlgebraicClosure K), IsWeilNumber q n α
+    · have hf0 : (s.filter fun p ↦ ∀ α ∈ p.aroots (AlgebraicClosure K),
+          IsWeilNumber q n α).prod ≠ 0 :=
+        Multiset.prod_ne_zero fun h0 ↦ (hs' 0 (Multiset.mem_of_mem_filter h0)).ne_zero rfl
+      rw [Multiset.filter_cons_of_pos _ hW, Multiset.prod_cons,
+        aroots_mul (mul_ne_zero hp.ne_zero hf0),
+        Multiset.filter_eq_self.2 fun β hβ ↦ (isWeilNumber_iff_of_irreducible hp hβ).2 hW]
+    · rw [Multiset.filter_cons_of_neg _ hW,
+        Multiset.filter_eq_nil.2 fun β hβ hβW ↦ hW ((isWeilNumber_iff_of_irreducible hp hβ).1 hβW),
+        zero_add]
+
+/-- Every root of the weight-`n` factor is a Weil `q`-number of weight `n`. -/
+theorem isWeilNumber_of_mem_aroots_weightFactor {Ω : Type*} [Field Ω] [Algebra K Ω] [Algebra ℚ Ω]
+    {α : Ω} (hα : α ∈ (weightFactor q n P).aroots Ω) : IsWeilNumber q n α := by
+  classical
+  rw [aroots_weightFactor] at hα
+  exact (Multiset.mem_filter.1 hα).2
+
+/-- If every root of a monic polynomial in an algebraic closure is a Weil `q`-number of weight
+`n`, the polynomial is its own weight-`n` factor. -/
+theorem weightFactor_eq_self (hP : P.Monic)
+    (h : ∀ α ∈ P.aroots (AlgebraicClosure K), IsWeilNumber q n α) : weightFactor q n P = P := by
+  classical
+  rw [weightFactor, Multiset.filter_eq_self.2 fun p hp α hα ↦
+      h α (Multiset.mem_of_le (aroots_le_of_mem_normalizedFactors hp) hα),
+    prod_normalizedFactors_eq hP.ne_zero, hP.normalize_eq_self]
+
+/-- If no root of `P` in an algebraic closure is a Weil `q`-number of weight `n`, the weight-`n`
+factor of `P` is `1`. -/
+theorem weightFactor_eq_one (h : ∀ α ∈ P.aroots (AlgebraicClosure K), ¬IsWeilNumber q n α) :
+    weightFactor q n P = 1 := by
+  classical
+  rw [weightFactor, Multiset.filter_eq_nil.2 fun p hp hW ↦ ?_, Multiset.prod_zero]
+  obtain ⟨α, hα⟩ := exists_mem_aroots_of_degree_pos (Ω := AlgebraicClosure K)
+    (degree_pos_of_irreducible (irreducible_of_normalized_factor p hp))
+  exact h α (Multiset.mem_of_le (aroots_le_of_mem_normalizedFactors hp) hα) (hW α hα)
+
+/-- Weight factors of different weights are coprime. -/
+theorem isCoprime_weightFactor (h : n ≠ m) (P Q : K[X]) :
+    IsCoprime (weightFactor q n P) (weightFactor q m Q) := by
+  rw [isCoprime_iff_aeval_ne_zero_of_isAlgClosed K (AlgebraicClosure K)]
+  refine fun α ↦ not_and_or.1 fun ⟨hn, hm⟩ ↦ h ?_
+  exact (isWeilNumber_of_mem_aroots_weightFactor
+    (mem_aroots.2 ⟨weightFactor_monic.ne_zero, hn⟩)).unique
+      (isWeilNumber_of_mem_aroots_weightFactor (mem_aroots.2 ⟨weightFactor_monic.ne_zero, hm⟩))
+
+/-- If `P = weightFactor q n P * B`, the roots of the complementary factor `B` are the roots of
+`P` that are not Weil `q`-numbers of weight `n`, with multiplicity. -/
+theorem aroots_of_eq_weightFactor_mul {B : K[X]} (hB : P = weightFactor q n P * B) (Ω : Type*)
+    [Field Ω] [Algebra K Ω] [Algebra ℚ Ω] [DecidablePred (IsWeilNumber q n : Ω → Prop)] :
+    B.aroots Ω = (P.aroots Ω).filter fun α ↦ ¬IsWeilNumber q n α := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · rw [weightFactor_zero, one_mul] at hB
+    simp [← hB]
+  have h : (P.aroots Ω).filter (IsWeilNumber q n) + B.aroots Ω =
+      (P.aroots Ω).filter (IsWeilNumber q n) +
+        (P.aroots Ω).filter fun α ↦ ¬IsWeilNumber q n α := by
+    rw [Multiset.filter_add_not, ← aroots_weightFactor, ← aroots_mul (hB ▸ hP), ← hB]
+  exact add_left_cancel h
+
+/-- If `Q = weightFactor q n Q * B` with `Q ≠ 0`, the complementary factor `B` is coprime to the
+weight-`n` factor of every polynomial: no root of `B` has weight `n`. -/
+theorem isCoprime_weightFactor_of_eq_mul {Q B : K[X]} (hQ : Q ≠ 0)
+    (hB : Q = weightFactor q n Q * B) (P : K[X]) : IsCoprime (weightFactor q n P) B := by
+  classical
+  have hB0 : B ≠ 0 := right_ne_zero_of_mul (hB ▸ hQ)
+  rw [isCoprime_iff_aeval_ne_zero_of_isAlgClosed K (AlgebraicClosure K)]
+  refine fun α ↦ not_and_or.1 fun ⟨hn, hb⟩ ↦ ?_
+  have hα := mem_aroots.2 ⟨hB0, hb⟩
+  rw [aroots_of_eq_weightFactor_mul hB] at hα
+  exact (Multiset.mem_filter.1 hα).2
+    (isWeilNumber_of_mem_aroots_weightFactor (mem_aroots.2 ⟨weightFactor_monic.ne_zero, hn⟩))
+
+/-- A monic polynomial each of whose roots in an algebraic closure is a Weil `q`-number of some
+weight in a finite set `S` is the product of its weight factors over `S`. -/
+theorem prod_weightFactor (hP : P.Monic) {S : Finset ℤ}
+    (hS : ∀ α ∈ P.aroots (AlgebraicClosure K), ∃ n ∈ S, IsWeilNumber q n α) :
+    ∏ n ∈ S, weightFactor q n P = P := by
+  classical
+  simp only [weightFactor]
+  rw [← Multiset.prod_sum, Multiset.sum_filter_eq_self fun p hp ↦ ?_,
+    prod_normalizedFactors_eq hP.ne_zero, hP.normalize_eq_self]
+  -- Each irreducible factor has a root, whose weight is the unique weight of the factor.
+  have hirr := irreducible_of_normalized_factor p hp
+  obtain ⟨α, hα⟩ := exists_mem_aroots_of_degree_pos (Ω := AlgebraicClosure K)
+    (degree_pos_of_irreducible hirr)
+  obtain ⟨n, hn, hαn⟩ := hS α (Multiset.mem_of_le (aroots_le_of_mem_normalizedFactors hp) hα)
+  exact ⟨n, ⟨hn, (isWeilNumber_iff_of_irreducible hirr hα).1 hαn⟩,
+    fun m ⟨_, hm⟩ ↦ (hm α hα).unique hαn⟩
+
+end WeightFactor
+
+/-! ### The weight parts of an endomorphism -/
+
+section WeightPart
+
+variable {K V : Type*} [Field K] [Algebra ℚ K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {q : ℝ} {n m : ℤ} {F : End K V}
+
+/-- The *weight-`n` part* of an endomorphism `F`, relative to `q`: the kernel of the weight-`n`
+factor of the characteristic polynomial of `F`, evaluated at `F`. It is the largest `F`-stable
+subspace on which `F` is pure of weight `n` (`TauCeti.isPure_restrict_weightPart`,
+`TauCeti.le_weightPart_of_isPure`). -/
+noncomputable def weightPart (q : ℝ) (n : ℤ) (F : End K V) : Submodule K V :=
+  LinearMap.ker (aeval F (weightFactor q n F.charpoly))
+
+/-- A vector lies in the weight-`n` part of `F` exactly when the weight-`n` factor of the
+characteristic polynomial, evaluated at `F`, kills it. -/
+theorem mem_weightPart {x : V} :
+    x ∈ weightPart q n F ↔ aeval F (weightFactor q n F.charpoly) x = 0 :=
+  LinearMap.mem_ker
+
+/-- The weight-`n` part of `F` is `F`-stable. -/
+theorem weightPart_le_comap : weightPart q n F ≤ (weightPart q n F).comap F :=
+  Module.End.mapsTo_ker_aeval F _
+
+/-- The characteristic polynomial of `F` is the product of its weight-`n` factor and a
+complementary factor coprime to it. -/
+private theorem exists_charpoly_eq_weightFactor_mul :
+    ∃ B, F.charpoly = weightFactor q n F.charpoly * B ∧
+      IsCoprime (weightFactor q n F.charpoly) B := by
+  obtain ⟨B, hB⟩ := weightFactor_dvd (q := q) (n := n) (P := F.charpoly)
+  exact ⟨B, hB, isCoprime_weightFactor_of_eq_mul F.charpoly_monic.ne_zero hB _⟩
+
+/-- The restriction of `F` to its weight-`n` part has the weight-`n` factor of the characteristic
+polynomial of `F` as characteristic polynomial. -/
+theorem charpoly_restrict_weightPart :
+    (F.restrict (weightPart_le_comap (q := q) (n := n))).charpoly =
+      weightFactor q n F.charpoly := by
+  obtain ⟨B, hB, hc⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := F)
+  exact LinearMap.charpoly_restrict_ker_aeval hB hc weightFactor_monic
+
+/-- The restriction of `F` to its weight-`n` part is pure of weight `n`. -/
+theorem isPure_restrict_weightPart :
+    IsPure q n (F.restrict (weightPart_le_comap (q := q) (n := n))) :=
+  (isPure_iff_forall_mem_aroots (AlgebraicClosure K)).2 fun _ hα ↦
+    isWeilNumber_of_mem_aroots_weightFactor (charpoly_restrict_weightPart (F := F) ▸ hα)
+
+/-- The dimension of the weight-`n` part of `F` is the number of characteristic roots of `F` that
+are Weil `q`-numbers of weight `n`, counted with multiplicity. -/
+theorem finrank_weightPart [DecidablePred (IsWeilNumber q n : AlgebraicClosure K → Prop)] :
+    finrank K (weightPart q n F) =
+      (F.charpoly.aroots (AlgebraicClosure K)).countP (IsWeilNumber q n) := by
+  rw [← LinearMap.card_aroots_charpoly (F.restrict weightPart_le_comap) (AlgebraicClosure K),
+    charpoly_restrict_weightPart, aroots_weightFactor, Multiset.countP_eq_card_filter]
+
+/-- The weight-`n` part of `F` is the whole space exactly when `F` is pure of weight `n`. -/
+theorem weightPart_eq_top_iff : weightPart q n F = ⊤ ↔ IsPure q n F := by
+  refine ⟨fun h ↦ (isPure_iff_forall_mem_aroots (AlgebraicClosure K)).2 fun α hα ↦ ?_, fun h ↦ ?_⟩
+  · have h0 : aeval F (weightFactor q n F.charpoly) = 0 := LinearMap.ker_eq_top.1 h
+    exact isWeilNumber_of_mem_aroots_weightFactor (mem_aroots.2 ⟨weightFactor_monic.ne_zero,
+      LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero F h0 hα⟩)
+  · rw [weightPart, weightFactor_eq_self F.charpoly_monic fun α hα ↦
+      h.isWeilNumber_of_mem_aroots hα, LinearMap.aeval_self_charpoly, LinearMap.ker_zero]
+
+/-- The weight-`n` part of `F` is zero exactly when no characteristic root of `F` is a Weil
+`q`-number of weight `n`. -/
+theorem weightPart_eq_bot_iff :
+    weightPart q n F = ⊥ ↔ ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ¬IsWeilNumber q n α := by
+  classical
+  rw [← Submodule.finrank_eq_zero, finrank_weightPart, Multiset.countP_eq_zero]
+
+/-- If `F` is pure of weight `m`, its weight-`n` part is zero for every `n ≠ m`. -/
+theorem weightPart_eq_bot_of_isPure (hF : IsPure q m F) (h : n ≠ m) : weightPart q n F = ⊥ :=
+  weightPart_eq_bot_iff.2 fun _ hα hαn ↦ h (hαn.unique (hF.isWeilNumber_of_mem_aroots hα))
+
+/-- The weight parts of an endomorphism are independent. -/
+theorem iSupIndep_weightPart : iSupIndep fun n ↦ weightPart q n F :=
+  Module.End.iSupIndep_ker_aeval F fun _ _ h ↦ isCoprime_weightFactor h _ _
+
+/-- If every characteristic root of `F` in an algebraic closure is a Weil `q`-number, the weight
+parts of `F` span the whole space. -/
+theorem iSup_weightPart_eq_top
+    (h : ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n, IsWeilNumber q n α) :
+    ⨆ n, weightPart q n F = ⊤ := by
+  classical
+  -- Collect the finitely many weights that occur.
+  choose! w hw using h
+  set S := ((F.charpoly.aroots (AlgebraicClosure K)).map w).toFinset
+  have hS : ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n ∈ S, IsWeilNumber q n α :=
+    fun α hα ↦ ⟨w α, Multiset.mem_toFinset.2 (Multiset.mem_map_of_mem w hα), hw α hα⟩
+  refine eq_top_iff.2 ?_
+  calc ⊤ = LinearMap.ker (aeval F (∏ n ∈ S, weightFactor q n F.charpoly)) := by
+        rw [prod_weightFactor F.charpoly_monic hS, LinearMap.aeval_self_charpoly,
+          LinearMap.ker_zero]
+    _ = ⨆ n ∈ S, weightPart q n F := (Module.End.iSup_ker_aeval_eq_ker_aeval_prod F
+        (Pairwise.set_pairwise (fun _ _ h ↦ isCoprime_weightFactor h _ _) _)).symm
+    _ ≤ ⨆ n, weightPart q n F := iSup₂_le_iSup _ _
+
+/-- **Decomposition by weights.** If every characteristic root of `F` in an algebraic closure is
+a Weil `q`-number, `V` is the internal direct sum of the weight parts of `F`. Each part is
+`F`-stable (`TauCeti.weightPart_le_comap`) and `F` is pure of weight `n` on the weight-`n` part
+(`TauCeti.isPure_restrict_weightPart`). -/
+theorem isInternal_weightPart
+    (h : ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n, IsWeilNumber q n α) :
+    DirectSum.IsInternal fun n ↦ weightPart q n F :=
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top iSupIndep_weightPart
+    (iSup_weightPart_eq_top h)
+
+section Map
+
+variable {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W] {G : End K W}
+
+/-- **Functoriality of the weight decomposition.** A linear map intertwining `F` and `G` carries
+the weight-`n` part of `F` into the weight-`n` part of `G`. -/
+theorem map_weightPart_le (u : V →ₗ[K] W) (hu : G ∘ₗ u = u ∘ₗ F) :
+    (weightPart q n F).map u ≤ weightPart q n G := by
+  obtain ⟨B, hB, -⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := G)
+  rw [Submodule.map_le_iff_le_comap]
+  intro x hx
+  refine Module.End.ker_aeval_le_ker_aeval_of_isCoprime (hB ▸ LinearMap.aeval_self_charpoly G)
+    (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly) ?_
+  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Module.End.aeval_comp_of_comp_eq hu,
+    LinearMap.comp_apply, (mem_weightPart.1 hx), map_zero]
+
+/-- There is no nonzero linear map intertwining an endomorphism pure of weight `n` with one pure
+of a different weight `m`. -/
+theorem eq_zero_of_comp_eq_of_isPure (hF : IsPure q n F) (hG : IsPure q m G) (hnm : n ≠ m)
+    {u : V →ₗ[K] W} (hu : G ∘ₗ u = u ∘ₗ F) : u = 0 := by
+  have h := map_weightPart_le (q := q) (n := n) u hu
+  rw [weightPart_eq_top_iff.2 hF, Submodule.map_top, weightPart_eq_bot_of_isPure hG hnm,
+    le_bot_iff, LinearMap.range_eq_bot] at h
+  exact h
+
+omit [Algebra ℚ K] in
+/-- Let `ι` be a field embedding into `ℂ` of an algebraically closed field `Ω` over `K`. There is
+no nonzero linear map intertwining an endomorphism whose characteristic roots in `Ω` are all
+`ι`-pure of weight `β` with one whose characteristic roots are all `ι`-pure of a different real
+weight `γ`. -/
+theorem eq_zero_of_comp_eq_of_isIotaPure {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
+    (ι : Ω →+* ℂ) {β γ : ℝ} (hF : ∀ α ∈ F.charpoly.aroots Ω, IsIotaPure ι q β α)
+    (hG : ∀ α ∈ G.charpoly.aroots Ω, IsIotaPure ι q γ α) (hβγ : β ≠ γ) {u : V →ₗ[K] W}
+    (hu : G ∘ₗ u = u ∘ₗ F) : u = 0 := by
+  refine Module.End.eq_zero_of_comp_eq_of_isCoprime_charpoly hu ?_
+  rw [isCoprime_iff_aeval_ne_zero_of_isAlgClosed K Ω]
+  refine fun α ↦ not_and_or.1 fun ⟨hαF, hαG⟩ ↦ hβγ ?_
+  exact (hF α ((LinearMap.mem_aroots_charpoly_iff _).2 hαF)).unique
+    (hG α ((LinearMap.mem_aroots_charpoly_iff _).2 hαG))
+
+end Map
+
+/-- An `F`-stable subspace on which `F` is pure of weight `n` lies in the weight-`n` part of `F`,
+which is therefore the largest such subspace. -/
+theorem le_weightPart_of_isPure {U : Submodule K V} (hU : U ≤ U.comap F)
+    (h : IsPure q n (F.restrict hU)) : U ≤ weightPart q n F := by
+  have := map_weightPart_le (q := q) (n := n) (F := F.restrict hU) (G := F) U.subtype
+    (by ext; simp)
+  rwa [weightPart_eq_top_iff.2 h, Submodule.map_top, Submodule.range_subtype] at this
+
+/-- Let `U` be an `F`-stable subspace on which `F` is pure of weight `n`, such that `F` is pure of
+a different weight `m` on `V ⧸ U`. Then `U` has a unique `F`-stable complement, the weight-`m`
+part of `F`. -/
+theorem existsUnique_isCompl_of_isPure (U : Submodule K V) (hU : U ≤ U.comap F)
+    (h₁ : IsPure q n (F.restrict hU)) (h₂ : IsPure q m (U.mapQ U F hU)) (hnm : n ≠ m) :
+    ∃! U' : Submodule K V, IsCompl U U' ∧ U' ≤ U'.comap F := by
+  classical
+  have hdisj : Disjoint (weightPart q n F) (weightPart q m F) :=
+    iSupIndep_weightPart.pairwiseDisjoint hnm
+  have hUn : U ≤ weightPart q n F := le_weightPart_of_isPure hU h₁
+  refine ⟨weightPart q m F, ⟨?_, weightPart_le_comap⟩, fun U' ⟨hc, hU'⟩ ↦ ?_⟩
+  · -- `U` and the weight-`m` part are disjoint, and their dimensions add up to `dim V`.
+    refine (Submodule.isCompl_iff_disjoint _ _ ?_).2 (hdisj.mono_left hUn)
+    have hχ := LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U F hU
+    have hcount : (F.charpoly.aroots (AlgebraicClosure K)).countP (IsWeilNumber q m) =
+        ((U.mapQ U F hU).charpoly.aroots (AlgebraicClosure K)).card := by
+      rw [hχ, aroots_mul (hχ ▸ F.charpoly_monic.ne_zero), Multiset.countP_add,
+        ← finrank_weightPart (F := F.restrict hU), weightPart_eq_bot_of_isPure h₁ hnm.symm,
+        finrank_bot,
+        Multiset.countP_eq_card.2 fun α hα ↦ h₂.isWeilNumber_of_mem_aroots hα, zero_add]
+    rw [finrank_weightPart, hcount, LinearMap.card_aroots_charpoly,
+      add_comm, Submodule.finrank_quotient_add_finrank]
+  · -- `F` is pure of weight `m` on `U'`, which maps isomorphically onto `V ⧸ U`.
+    have hm : IsPure q m (F.restrict hU') :=
+      h₂.of_injective (i := (Submodule.quotientEquivOfIsCompl U U' hc).symm.toLinearMap)
+        (LinearEquiv.injective _) (by ext; simp)
+    -- So `U'` lies in the weight-`m` part, and the modular law gives equality.
+    have h := sup_inf_assoc_of_le U (le_weightPart_of_isPure hU' hm)
+    rw [hc.symm.sup_eq_top, top_inf_eq, (hdisj.mono_left hUn).eq_bot, sup_bot_eq] at h
+    exact h.symm
+
+end WeightPart
+
+end TauCeti

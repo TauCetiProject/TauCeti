@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.NonUnitalSubalgebra
-public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit
+public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 public import TauCeti.Analysis.Convex.Cone.Hereditary
 public import TauCeti.Order.Hereditary
 public import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
@@ -17,6 +17,7 @@ import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.Normed.Module.CohenFactorization.Bimodule
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Hereditary C⋆-subalgebras, closed left ideals, and hereditary cones
@@ -158,7 +159,7 @@ theorem isHereditary_of_star_mul_mul_mem (B : NonUnitalStarSubalgebra ℂ A)
       (TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le hsa hnorm hab
         (hl b hb).1).const_mul (star y)
   have hl' : Tendsto (· * (star y * y)) l (𝓝 (star y * y)) := by
-    simpa only [star_mul, star_star] using TauCeti.tendsto_mul_star_of_tendsto_mul hsa hr
+    simpa only [star_mul, star_star] using (TauCeti.tendsto_mul_star_iff_tendsto_mul hsa).2 hr
   -- The approximate unit is self-adjoint, so `e * (star y * y) * e = star e * (star y * y) * e`.
   exact hBc.mem_of_tendsto_mul
     ((hlB.and hsa).mono fun e he ↦ by
@@ -183,7 +184,7 @@ theorem isHereditary_topologicalClosure_starMulMul (a : A) :
     IsHereditary (starMulMul (R := ℂ) a).topologicalClosure := by
   have := isClosed_topologicalClosure (starMulMul (R := ℂ) a)
   refine isHereditary_of_star_mul_mul_mem _ fun b hb x ↦ ?_
-  rw [← SetLike.mem_coe, topologicalClosure_coe, coe_starMulMul] at hb ⊢
+  rw [← SetLike.mem_coe, coe_topologicalClosure, coe_starMulMul] at hb ⊢
   refine map_mem_closure (f := fun b ↦ star b * x * b) (by fun_prop) hb ?_
   rintro _ ⟨y, rfl⟩
   exact ⟨star y * a * x * star a * y, by simp only [star_mul, star_star]; noncomm_ring⟩
@@ -233,7 +234,7 @@ def hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
 @[simp]
 theorem coe_hereditarySubalgebra (a : A) (ha : IsSelfAdjoint a := by cfc_tac) :
     (hereditarySubalgebra a ha : Set A) = closure (Set.range fun x : A => a * x * a) := by
-  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.topologicalClosure_coe]
+  rw [hereditarySubalgebra, NonUnitalStarSubalgebra.coe_topologicalClosure]
   rfl
 
 theorem mem_hereditarySubalgebra {a y : A} {ha : IsSelfAdjoint a} :
@@ -366,20 +367,15 @@ def leftIdeal (P : ProperCone ℝ A) (hP : IsHereditary P) : ClosedSubmodule ℂ
   carrier := {x : A | star x * x ∈ P}
   zero_mem' := by simp
   add_mem' {x y} hx hy := by
-    have hpar : star (x + y) * (x + y) + star (x - y) * (x - y) =
-        (2 : ℝ) • (star x * x + star y * y) := by
-      rw [two_smul]
-      simp only [star_add, star_sub, add_mul, sub_mul, mul_add, mul_sub]
-      abel
-    have hle : star (x + y) * (x + y) ≤ (2 : ℝ) • (star x * x + star y * y) := by
-      rw [← hpar]
-      exact le_add_of_nonneg_right (star_mul_self_nonneg (x - y))
+    have hle : star (x + y) * (x + y) ≤ (2 : ℝ) • (star x * x + star y * y) :=
+      calc star (x + y) * (x + y)
+          ≤ star (x + y) * (x + y) + star (x - y) * (x - y) :=
+            le_add_of_nonneg_right (star_mul_self_nonneg (x - y))
+        _ = (2 : ℝ) • (star x * x + star y * y) := by
+          rw [star_add_mul_add_add_star_sub_mul_sub, two_nsmul, two_smul]
     exact hP.mem_of_le (star_mul_self_nonneg (x + y)) hle (P.smul_mem (add_mem hx hy) zero_le_two)
   smul_mem' c {x} hx := by
-    have hsmul : star (c • x) * (c • x) = (‖c‖ ^ 2 : ℝ) • (star x * x) := by
-      rw [star_smul, mul_smul_comm, smul_mul_assoc, smul_smul, Complex.star_def,
-        Complex.mul_conj', ← Complex.ofReal_pow, Complex.coe_smul]
-    rw [Set.mem_ofPred_eq, hsmul]
+    rw [Set.mem_ofPred_eq, star_smul_mul_smul]
     exact P.smul_mem hx (sq_nonneg ‖c‖)
   isClosed' := P.isClosed.preimage (continuous_star.mul continuous_id)
 
@@ -406,7 +402,7 @@ theorem mul_mem_leftIdeal (P : ProperCone ℝ A) (hP : IsHereditary P) (a : A) {
   exact hP.mem_of_le (star_mul_self_nonneg _) hle (P.smul_mem hx (sq_nonneg ‖a‖))
 
 /-- In a closed hereditary subcone `P` of `A₊`, `x ∈ P` implies `x * x ∈ P`. -/
-theorem mul_self_mem_of_mem (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.positive ℝ A)
+theorem mul_self_mem_of_mem (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.nonneg ℝ A)
     (hP : IsHereditary P) {x : A} (hx : x ∈ P) : x * x ∈ P := by
   have hx₀ : 0 ≤ x := hP₀ hx
   let s : A := CFC.sqrt x
@@ -468,7 +464,7 @@ theorem mem_of_mul_self_mem (P : ProperCone ℝ A) (hP : IsHereditary P) {x : A}
   exact P.isClosed.mem_of_tendsto hlim (Eventually.of_forall hF_mem)
 
 /-- For a closed hereditary subcone `P` of `A₊` and `0 ≤ x`, `x * x ∈ P` if and only if `x ∈ P`. -/
-theorem mul_self_mem_iff (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.positive ℝ A)
+theorem mul_self_mem_iff (P : ProperCone ℝ A) (hP₀ : P ≤ ProperCone.nonneg ℝ A)
     (hP : IsHereditary P) {x : A} (hx₀ : 0 ≤ x) :
     x * x ∈ P ↔ x ∈ P :=
   ⟨P.mem_of_mul_self_mem hP hx₀, P.mul_self_mem_of_mem hP₀ hP⟩
@@ -547,7 +543,7 @@ def positiveCone (B : NonUnitalStarSubalgebra ℂ A) [hB : IsClosed (B : Set A)]
     ⟨by
       have h : ((c : ℝ) : ℂ) • x ∈ B := SMulMemClass.smul_mem _ hx.1
       rwa [Complex.coe_smul] at h,
-      smul_nonneg c.property hx.2⟩
+      smul_nonneg c.val_nonneg hx.2⟩
   isClosed' := hB.inter isClosed_Ici
 
 @[simp, grind =]
@@ -560,8 +556,8 @@ theorem coe_positiveCone (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set 
     (B.positiveCone : Set A) = (B : Set A) ∩ Set.Ici 0 :=
   (rfl)
 
-theorem positiveCone_le_positive (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
-    B.positiveCone ≤ ProperCone.positive ℝ A :=
+theorem positiveCone_le_nonneg (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
+    B.positiveCone ≤ ProperCone.nonneg ℝ A :=
   fun _ hx => hx.2
 
 theorem isHereditary_positiveCone {B : NonUnitalStarSubalgebra ℂ A} [IsClosed (B : Set A)]
@@ -613,14 +609,18 @@ theorem exists_mul_eq_of_star_mul_self_mem (B : NonUnitalStarSubalgebra ℂ A)
   let ι : B →L[ℂ] A := B.toSubmodule.subtypeL
   let R : A →L[ℂ] B →L[ℂ] A := ((ContinuousLinearMap.mul ℂ A).flip.comp ι).flip
   have hR_assoc (z : A) (b₁ b₂ : B) : R (R z b₁) b₂ = R z (b₁ * b₂) := mul_assoc z b₁ b₂
-  have hx_mem :
-      x ∈ (Submodule.span ℂ (Set.range fun p : A × B => R p.1 p.2)).topologicalClosure := by
-    rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
-    refine closure_mono Submodule.subset_span ?_
-    exact mem_closure_of_tendsto (hl.tendsto_mul_of_star_mul_self_mem hx)
-      (Eventually.of_forall fun e => ⟨(x, e), rfl⟩)
+  have hR_flip (e : B) : R.flip e x = x * (e : A) := by
+    simp only [R, ι, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.mul_apply']
+    exact congrArg (x * ·) (Submodule.subtypeL_apply B.toSubmodule e)
+  have hx_mem : x ∈ R.flip.essentialSubmodule :=
+    (R.flip.isClosed_essentialSubmodule).mem_of_tendsto
+      (hl.tendsto_mul_of_star_mul_self_mem hx)
+      (Eventually.of_forall fun e => by
+        rw [SetLike.mem_coe, ← hR_flip]
+        exact R.flip.apply_mem_essentialSubmodule e x)
   obtain ⟨b, y, hb_norm, hy_mem, hy_dist, hfac⟩ :=
-    ContinuousLinearMap.exists_apply_eq_of_mem_topologicalClosure_span_right R hR_assoc
+    ContinuousLinearMap.exists_apply_eq_of_mem_essentialSubmodule_right R hR_assoc
       hl.eventually_norm hl.tendsto_mul_left hx_mem hε
   exact ⟨b, b.property, y, hb_norm, hy_mem, hy_dist, hfac⟩
 
@@ -668,7 +668,7 @@ theorem closedLeftIdeal_starSubalgebra (L : ClosedSubmodule ℂ A)
 
 @[simp]
 theorem positiveCone_starSubalgebra_leftIdeal (P : ProperCone ℝ A)
-    (hP₀ : P ≤ ProperCone.positive ℝ A) (hP : IsHereditary P) :
+    (hP₀ : P ≤ ProperCone.nonneg ℝ A) (hP : IsHereditary P) :
     ((P.leftIdeal hP).starSubalgebra (P.mul_mem_leftIdeal hP)).positiveCone = P := by
   ext x
   simp only [mem_positiveCone, ClosedSubmodule.mem_starSubalgebra, ProperCone.mem_leftIdeal]
@@ -746,10 +746,10 @@ theorem coe_hereditarySubalgebraOrderIsoClosedLeftIdeal_symm_apply
 `P ↦ {x : A | star x * x ∈ P ∧ x * star x ∈ P}`. -/
 noncomputable def hereditarySubalgebraOrderIsoProperCone :
     {B : NonUnitalStarSubalgebra ℂ A // IsClosed (B : Set A) ∧ IsHereditary B} ≃o
-      {P : ProperCone ℝ A // P ≤ ProperCone.positive ℝ A ∧ IsHereditary P} :=
+      {P : ProperCone ℝ A // P ≤ ProperCone.nonneg ℝ A ∧ IsHereditary P} :=
   OrderIso.ofHomInv
     { toFun := fun B => ⟨@NonUnitalStarSubalgebra.positiveCone A _ _ _ B.val B.property.1,
-        @NonUnitalStarSubalgebra.positiveCone_le_positive A _ _ _ B.val B.property.1,
+        @NonUnitalStarSubalgebra.positiveCone_le_nonneg A _ _ _ B.val B.property.1,
         @NonUnitalStarSubalgebra.isHereditary_positiveCone A _ _ _ B.val B.property.1 B.property.2⟩
       monotone' := fun B₁ B₂ h => by
         have := B₁.property.1
@@ -789,7 +789,7 @@ theorem coe_hereditarySubalgebraOrderIsoProperCone_apply
 
 @[simp]
 theorem coe_hereditarySubalgebraOrderIsoProperCone_symm_apply
-    (P : {P : ProperCone ℝ A // P ≤ ProperCone.positive ℝ A ∧ IsHereditary P}) :
+    (P : {P : ProperCone ℝ A // P ≤ ProperCone.nonneg ℝ A ∧ IsHereditary P}) :
     ((hereditarySubalgebraOrderIsoProperCone A).symm P).val =
       (P.val.leftIdeal P.property.2).starSubalgebra (P.val.mul_mem_leftIdeal P.property.2) :=
   (rfl)

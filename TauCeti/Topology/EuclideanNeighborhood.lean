@@ -30,6 +30,8 @@ Hence neither space is the union of two open sets homeomorphic to `ℝᵐ`
 (`TauCeti.nonempty_homeomorph_sphere_of_two_euclidean_opens`). The closed ball `Dᵐ` and the wedge
 `Sᵐ ∨ Sᵐ` of two spheres (`TauCeti.WedgeSum.not_exists_two_euclidean_opens_sphere`), for `m > 0`,
 are compact Hausdorff spaces which are not spheres, and what they lack is exactly such a cover.
+The example at the end of the file records this for `Sᵐ ∨ Sᵐ`, whose compactness is that of a
+finite wedge sum of compact spaces.
 
 Both proofs rest on invariance of domain.
 
@@ -291,6 +293,16 @@ theorem not_exists_two_euclidean_opens_sphere {G : Type*} [NormedAddCommGroup G]
       Nonempty (V ≃ₜ F) :=
   not_exists_two_euclidean_opens (E := EuclideanSpace ℝ (Fin m)) (by simpa using hm)
     (i := 0) (j := 1) (by decide)
+
+/-- The wedge `Sᵐ ∨ Sᵐ`, `m > 0`, is compact and Hausdorff but is not covered by two open sets
+homeomorphic to `ℝᵐ`, so the cover hypothesis of
+`TauCeti.nonempty_homeomorph_sphere_of_two_euclidean_opens` cannot be dropped. -/
+example {m : ℕ} (hm : 0 < m) (v : Fin 2 → sphere (0 : EuclideanSpace ℝ (Fin (m + 1))) 1) :
+    CompactSpace (WedgeSum v) ∧ T2Space (WedgeSum v) ∧
+      ¬∃ U V : Set (WedgeSum v), IsOpen U ∧ IsOpen V ∧ U ∪ V = univ ∧
+        Nonempty (U ≃ₜ EuclideanSpace ℝ (Fin m)) ∧ Nonempty (V ≃ₜ EuclideanSpace ℝ (Fin m)) := by
+  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) := ⟨by simp⟩
+  exact ⟨inferInstance, inferInstance, not_exists_two_euclidean_opens_sphere hm v⟩
 
 end WedgeSum
 

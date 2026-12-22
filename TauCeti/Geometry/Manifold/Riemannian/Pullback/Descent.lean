@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
 
 /-!
 # Descending Riemannian metrics along local diffeomorphisms
@@ -20,7 +22,8 @@ inverse of the differential of `f` at `x`. It is the unique metric on `N` whose 
 Riemannian isometry from `g` to `g.descend`. Near each point the descended metric is the pullback
 of `g` along a local inverse of `f`, which makes it as regular as `g` when `f` is one degree more
 regular. Since curvature is natural under local isometries, the descended metric has the scalar
-curvature of `g`: `Scal(g.descend) (f x) = Scal(g) x`.
+curvature of `g`: `Scal(g.descend) (f x) = Scal(g) x`. Metric descent preserves and reflects the
+constant-curvature-tensor condition for any curvature parameter.
 
 The main example is the orbit projection of a free, properly discontinuous smooth action of a
 group `G` on `M` by isometries of `g`: then `g` descends to the orbit space `M / G`
@@ -40,6 +43,8 @@ spaces and lens spaces, product metrics on Dold manifolds `(Sᵃ × ℂPᵇ) / C
   isometry from `g` to the descended metric.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_descend`: the descended metric has the scalar
   curvature of `g`.
+* `Bundle.ContMDiffRiemannianMetric.isConstantCurvatureTensor_descend_iff`: the descended and
+  source metrics have constant-curvature tensor with the same parameter.
 * `Bundle.ContMDiffRiemannianMetric.inner_eq_of_quotientMk_eq`: a metric invariant under a free,
   properly discontinuous group action is compatible with the orbit projection.
 * `Bundle.ContMDiffRiemannianMetric.quotient`: a metric invariant under a free, properly
@@ -50,6 +55,8 @@ spaces and lens spaces, product metrics on Dold manifolds `(Sᵃ × ℂPᵇ) / C
   the unique metric whose pullback along the orbit projection is the invariant metric.
 * `Bundle.ContMDiffRiemannianMetric.scalarCurvature_quotient`: the metric on the orbit space has the
   scalar curvature of the invariant metric.
+* `Bundle.ContMDiffRiemannianMetric.isConstantCurvatureTensor_quotient_iff`: the quotient metric
+  has constant-curvature tensor with a given parameter exactly when the invariant metric does.
 
 ## References
 
@@ -210,6 +217,18 @@ theorem scalarCurvature_descend [FiniteDimensional ℝ E] [FiniteDimensional ℝ
   conv_rhs => rw [← g.pullback_descend hf hsurj hg hf.contMDiff fun x ↦ (hinv x).injective]
   exact (scalarCurvature_pullback_of_isInvertible _ hf.contMDiff hinv x).symm
 
+/-- A surjective local diffeomorphism that descends a metric preserves and reflects its
+constant-curvature tensor. -/
+theorem isConstantCurvatureTensor_descend_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    [T2Space M] [T2Space N] (κ : ℝ) :
+    (g.descend hf hsurj hg).IsConstantCurvatureTensor κ ↔ g.IsConstantCurvatureTensor κ := by
+  let g' := g.descend hf hsurj hg
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g'.toRiemannianMetric⟩
+  exact (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g') rfl κ).trans
+    (((g.isLocalRiemannianIsometry_descend hf hsurj hg).isConstantCurvatureTensor_iff_of_surjective
+      hsurj κ).trans (isConstantCurvatureTensor_iff_of_riemannianBundle_eq (g := g) rfl κ).symm)
+
 end Smooth
 
 /-! ### Quotients by isometric group actions -/
@@ -306,6 +325,12 @@ scalar curvature of `g` at `x`. -/
 theorem scalarCurvature_quotient (x : M) :
     (g.quotient hg).scalarCurvature (Quotient.mk _ x) = g.scalarCurvature x :=
   g.scalarCurvature_descend _ _ _ x
+
+/-- A metric invariant under a free, properly discontinuous smooth action has constant-curvature
+tensor `κ` exactly when its quotient metric does. -/
+theorem isConstantCurvatureTensor_quotient_iff (κ : ℝ) :
+    (g.quotient hg).IsConstantCurvatureTensor κ ↔ g.IsConstantCurvatureTensor κ :=
+  g.isConstantCurvatureTensor_descend_iff _ _ _ κ
 
 end Quotient
 

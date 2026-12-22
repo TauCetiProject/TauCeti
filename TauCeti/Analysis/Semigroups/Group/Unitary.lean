@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
-public import TauCeti.Analysis.Semigroups.Group.Generator
+public import TauCeti.Analysis.Semigroups.Group.ComplexLinear
 public import TauCeti.Analysis.Semigroups.Group.InverseSemigroups
-public import TauCeti.Analysis.Semigroups.Generator.ComplexLinear
 -- Non-public: differentiation of the inner product turns preservation by the group into
 -- skew-symmetry of the generator.
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -51,7 +50,8 @@ completes the generator direction of Stone's theorem; the converse construction 
 * `TauCeti.Semigroups.StronglyContinuousGroup.complexGenerator`: the generator as a complex
   `LinearPMap`.
 * `TauCeti.Semigroups.StronglyContinuousGroup.stoneGenerator`: the self-adjoint Stone generator,
-  `-i` times the complex generator, with matching domain and an explicit application lemma.
+  `-i` times the complex generator, with matching domain and an explicit application lemma;
+  `generator_eq_I_smul_stoneGenerator`: the real generator is `i` times the Stone generator.
 * `TauCeti.Semigroups.StronglyContinuousGroup.isUnitary_of_isComplexLinear_of_opNorm_le_one`:
   a contractive C₀-group whose forward semigroup is complex linear is unitary;
   `isUnitary_toGroupOfInverse`: a complex-linear contraction semigroup and an inverse
@@ -175,24 +175,12 @@ end IsUnitary
 at negative times follows from that at nonnegative times through the group law. -/
 theorem isUnitary_of_isComplexLinear_of_opNorm_le_one (U : StronglyContinuousGroup H)
     (hlin : U.toSemigroup.IsComplexLinear) (h : ∀ t : ℝ, ‖U t‖ ≤ 1) : U.IsUnitary := by
-  have hsmul : ∀ (t : ℝ) (z : ℂ) (x : H), U t (z • x) = z • U t x := by
-    intro t z x
-    rcases le_or_gt 0 t with ht | ht
-    · rw [← U.toSemigroup_realOperator_of_nonneg ht]
-      exact hlin.realOperator_map_smul t z x
-    · have hs : 0 ≤ -t := neg_nonneg.mpr ht.le
-      calc U t (z • x) = U t (z • U (-t) (U t x)) := by rw [U.map_neg_apply_map_apply]
-        _ = U t (U (-t) (z • U t x)) := by
-          rw [← U.toSemigroup_realOperator_of_nonneg hs, hlin.realOperator_map_smul]
-        _ = z • U t x := U.map_apply_map_neg_apply t _
   refine IsUnitary.intro fun t x y => ?_
   let L : H →ₗᵢ[ℂ] H :=
-    { toLinearMap :=
-        { toFun := U t
-          map_add' := (U t).map_add
-          map_smul' := hsmul t }
-      norm_map' := U.norm_map_apply_eq_of_norm_le_one t (h t) (h (-t)) }
-  exact L.inner_map_map x y
+    { toLinearMap := U.complexLinearOperator hlin t
+      norm_map' x := by
+        simpa using U.norm_map_apply_eq_of_norm_le_one t (h t) (h (-t)) x }
+  simpa [L] using L.inner_map_map x y
 
 /-- A complex-linear contraction semigroup and an inverse contraction semigroup glue into a
 unitary C₀-group (complex linearity of the inverse half follows from the group law). -/
@@ -323,6 +311,16 @@ theorem complexGenerator_eq_I_smul_stoneGenerator (U : StronglyContinuousGroup H
     U.complexGenerator hU = Complex.I • U.stoneGenerator hU := by
   rw [stoneGenerator_def, smul_smul]
   simp only [mul_neg, Complex.I_mul_I, neg_neg, one_smul]
+
+/-- On the generator domain, the real generator of a unitary group is `i` times its Stone
+generator. -/
+theorem generator_eq_I_smul_stoneGenerator (U : StronglyContinuousGroup H) (hU : U.IsUnitary)
+    (x : H) (hx : x ∈ U.domain) :
+    U.generator ⟨x, by rw [U.generator_domain]; exact hx⟩ =
+      Complex.I • U.stoneGenerator hU
+        ⟨x, by rw [U.stoneGenerator_domain, U.mem_complexDomain_iff]; exact hx⟩ := by
+  rw [U.stoneGenerator_apply, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul,
+    U.complexGenerator_apply]
 
 /-- The real generator of a unitary C₀-group is the real restriction of its complex generator. -/
 @[simp]

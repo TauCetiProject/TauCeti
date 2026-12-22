@@ -41,7 +41,9 @@ pivotal structure.
   `Center.forget C ⊣ Center.induction k C`, with unit and counit characterized by
   `CategoryTheory.Center.forgetInductionAdjunction_unit_app_f_comp_endπ`,
   `CategoryTheory.Center.forgetInductionAdjunction_unit_app_f_comp_π`, and
-  `CategoryTheory.Center.forgetInductionAdjunction_counit_app`.
+  `CategoryTheory.Center.forgetInductionAdjunction_counit_app`;
+* `CategoryTheory.Center.induction_hom_ext`: morphisms of the centre into an induced object are
+  determined by their projection onto the summand of the class of the unit.
 
 ## References
 
@@ -148,21 +150,21 @@ variable [Fintype (SimpleClasses C)]
 /-- Underlying morphism `A ⟶ inductionObj A` of
 `(forgetInductionAdjunction k C).unit.app ⟨A, b⟩`. -/
 private def unitF {A : C} (b : HalfBraiding A) : A ⟶ inductionObj A :=
-  inductionLift (unitWedge b)
+  biproduct.lift (f := inductionSummand A) fun S ↦ unitWedge b S.repr
 
 omit [Linear k C] [MonoidalLinear k C] in
 @[reassoc]
 private theorem unitF_comp_endπ {A : C} (b : HalfBraiding A) (Y : C) :
     unitF b ≫ inductionEndπ A Y = unitWedge b Y :=
-  inductionLift_comp_endπ (unitWedge b) (unitWedge_dinatural b) Y
+  biproduct_lift_comp_inductionEndπ (unitWedge b) (unitWedge_dinatural b) Y
 
 omit [Linear k C] [MonoidalPreadditive C] [MonoidalLinear k C] [IsFiniteSemisimpleCategory C] in
 private theorem unitF_naturality {A A' : C} {b : HalfBraiding A} {b' : HalfBraiding A'}
     (f : A ⟶ A') (hf : ∀ U : C, f ▷ U ≫ (b'.β U).hom = (b.β U).hom ≫ U ◁ f) :
     f ≫ unitF b' = unitF b ≫ inductionMap f := by
   refine inductionObj_map_hom_ext (F := 𝟭 C) fun S ↦ ?_
-  simp only [Functor.id_map, Category.assoc, biproduct.map_π, unitF, inductionLift_comp_π,
-    inductionLift_comp_π_assoc]
+  simp only [Functor.id_map, Category.assoc, biproduct.map_π, unitF, biproduct.lift_π,
+    biproduct.lift_π_assoc]
   rw [unitWedge, unitWedge, ← Category.assoc, ← tensorRightHomEquiv_whiskerRight_comp,
     hf S.repr, tensorRightHomEquiv_naturality, Category.assoc, associator_naturality_middle,
     Category.assoc]
@@ -230,7 +232,8 @@ end FiniteSimpleClasses
 variable [Fintype (SimpleClasses C)] [∀ X Y : C, FiniteDimensional k (X ⟶ Y)]
 
 private theorem inductionβHom_eq_inductionMapLift (X U : C) :
-    inductionβHom k X U = inductionMapLift (F := tensorLeft U) (βHomWedge X U) := by
+    inductionβHom k X U =
+      inductionMapLift (F := tensorLeft U) fun S ↦ βHomWedge X U S.repr := by
   refine inductionObj_hom_ext X fun S T ↦ ?_
   rw [ι_whiskerRight_inductionβHom_whiskerLeft_π, ← curriedTensor_obj_map,
     inductionMapLift_comp_map_π]
@@ -320,7 +323,7 @@ private theorem induction_unitF_comp_map_counitF (X : C) :
     unitF (inductionHalfBraiding k X) ≫ inductionMap (counitF X) = 𝟙 (inductionObj X) := by
   refine inductionObj_map_hom_ext (F := 𝟭 C) fun S ↦ ?_
   simp only [Functor.id_map, Category.id_comp, Category.assoc, biproduct.map_π]
-  rw [← inductionEndπ_repr k X S, unitF, inductionLift_comp_π_assoc]
+  rw [← inductionEndπ_repr k X S, unitF, biproduct.lift_π_assoc]
   dsimp only [unitWedge]
   rw [inductionHalfBraiding_β_hom, Category.assoc, ← associator_naturality_middle,
     ← Category.assoc, ← tensorRightHomEquiv_naturality]
@@ -449,6 +452,34 @@ theorem forgetInductionAdjunction_counit_app (X : C) :
         X ◁ (rightDualUnitIso C).hom ≫
         (ρ_ X).hom :=
   (rfl)
+
+variable {C} [Simple (𝟙_ C)] in
+/-- Morphisms of the centre into an induced object agree once their underlying morphisms agree
+after the projection onto the summand of the class of the unit. This is the uniqueness half of
+the right adjunction `forgetInductionAdjunction`, whose counit factors through that projection. -/
+theorem induction_hom_ext {W : Center C} {X : C} {f g : W ⟶ (induction k C).obj X}
+    (h : f.f ≫ biproduct.π (inductionSummand X) (SimpleClasses.classOf (𝟙_ C)) =
+      g.f ≫ biproduct.π (inductionSummand X) (SimpleClasses.classOf (𝟙_ C))) : f = g := by
+  -- The end projection at the unit factors through the projection onto the unit summand.
+  obtain ⟨r, hr⟩ : ∃ r, inductionEndπ X (𝟙_ C) =
+      biproduct.π (inductionSummand X) (SimpleClasses.classOf (𝟙_ C)) ≫ r := by
+    have hd := inductionEndπ_dinatural k X (SimpleClasses.classOfReprIso (𝟙_ C)).inv
+    rw [inductionEndπ_repr k] at hd
+    have e : inductionEndπ X (𝟙_ C) = (inductionEndπ X (𝟙_ C) ≫
+        (SimpleClasses.classOfReprIso (𝟙_ C)).inv ▷ _) ≫
+          (SimpleClasses.classOfReprIso (𝟙_ C)).hom ▷ _ := by
+      rw [Category.assoc, ← comp_whiskerRight, Iso.inv_hom_id, id_whiskerRight, Category.comp_id]
+    rw [hd, Category.assoc] at e
+    exact ⟨_, e⟩
+  -- The objects of `f.f` are projections out of `Center C`, so `rw`, `simp` and `reassoc_of%`
+  -- cannot reassociate composites starting with `f.f`: the abstracted motive is not type correct.
+  -- The reassociations below are therefore explicit `Category.assoc` terms.
+  have key : f.f ≫ inductionEndπ X (𝟙_ C) = g.f ≫ inductionEndπ X (𝟙_ C) := by
+    rw [hr]
+    exact (Category.assoc _ _ _).symm.trans ((h =≫ r).trans (Category.assoc _ _ _))
+  apply ((forgetInductionAdjunction k C).homEquiv W X).symm.injective
+  simp only [Adjunction.homEquiv_counit, forgetInductionAdjunction_counit_app k, forget_map]
+  exact (Category.assoc _ _ _).symm.trans ((key =≫ _).trans (Category.assoc _ _ _))
 
 end Fusion
 

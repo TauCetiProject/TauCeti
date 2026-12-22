@@ -6,6 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The Efron–Stein inequality
@@ -17,14 +20,15 @@ independent coordinates, stated on `Measure.pi` over an arbitrary finite index t
 with all other coordinates frozen.
 
 The two-factor law of total variance `evariance_prod_eq` and Jensen bound
-`evariance_integral_prod_le` yield the two-factor Efron–Stein inequality `evariance_prod_le`. The
-finite-coordinate proof is by induction on the number of coordinates, followed by transport along
-an equivalence `Fin n ≃ ι`.
+`MeasureTheory.Integrable.evariance_integral_prod_le` yield the two-factor Efron–Stein inequality
+`evariance_prod_le`. The finite-coordinate proof is by induction on the number of coordinates,
+followed by transport along an equivalence `Fin n ≃ ι`.
 
 ## Main results
 
 * `TauCeti.Probability.efronStein`: the Efron–Stein inequality on `Measure.pi` over a finite index
   type, with arbitrary (dependent) coordinate spaces.
+* `TauCeti.Probability.variance_pi_le_sum_integral_variance`: its real-valued form.
 
 ## References
 
@@ -132,7 +136,7 @@ private theorem efronStein_fin : ∀ {n : ℕ} {α : Fin n → Type u} [∀ i, M
     -- Step 3: the first-coordinate term is the `i = 0` summand.
     have h2 := lintegral_evariance_piFinSuccAbove_symm_zero μ hf
     calc evariance f (Measure.pi μ) = evariance F _ := hEv
-      _ ≤ _ := evariance_prod_le hFL
+      _ ≤ _ := evariance_prod_le hFL.aestronglyMeasurable
       _ ≤ (∑ j : Fin n, ∫⁻ x, G (Fin.succAbove 0 j) x ∂Measure.pi μ) +
           ∫⁻ x, G 0 x ∂Measure.pi μ := add_le_add h1 h2.le
       _ = ∑ i, ∫⁻ x, G i x ∂Measure.pi μ := by rw [Fin.sum_univ_succAbove _ 0, add_comm]
@@ -175,5 +179,36 @@ theorem efronStein {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type 
     _ = ∑ i, ∫⁻ x, evariance (fun y => f (Function.update x i y)) (μ i) ∂Measure.pi μ :=
         Equiv.sum_comp e fun i =>
           ∫⁻ x, evariance (fun y => f (Function.update x i y)) (μ i) ∂Measure.pi μ
+
+/-- **The Efron–Stein inequality** on `Measure.pi` over a finite index type, in real form: for a
+square integrable measurable function `f` of independent coordinates, the variance of `f` is at
+most the sum over `i` of the average variance of `f` in coordinate `i` with the other coordinates
+frozen. -/
+theorem variance_pi_le_sum_integral_variance {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {α : ι → Type u} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, IsProbabilityMeasure (μ i)] {f : (∀ i, α i) → ℝ} (hf : Measurable f)
+    (hL : MemLp f 2 (Measure.pi μ)) :
+    Var[f; Measure.pi μ] ≤
+      ∑ i, ∫ x, Var[fun y => f (Function.update x i y); μ i] ∂Measure.pi μ := by
+  have hG (i : ι) := measurable_evariance_update μ i hf
+  -- Each section variance is at most the section second moment, which integrates to that of `f`.
+  have hfin (i : ι) :
+      ∫⁻ x, evariance (fun y => f (Function.update x i y)) (μ i) ∂Measure.pi μ ≠ ∞ := by
+    refine ne_top_of_le_ne_top
+      (hL.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.mp hL).ne ?_
+    calc _ ≤ ∫⁻ x, ∫⁻ y, ‖f (Function.update x i y)‖ₑ ^ 2 ∂μ i ∂Measure.pi μ :=
+          lintegral_mono fun x => by
+            have hx : Measurable fun y => f (Function.update x i y) :=
+              hf.comp (measurable_update x)
+            rw [evariance_def' hx.aestronglyMeasurable]
+            exact tsub_le_self
+      _ = _ := TauCeti.lintegral_pi_update μ (hf.eNorm.pow_const 2) i
+  calc Var[f; Measure.pi μ] = (evariance f (Measure.pi μ)).toReal := rfl
+    _ ≤ (∑ i, ∫⁻ x, evariance (fun y => f (Function.update x i y)) (μ i) ∂Measure.pi μ).toReal :=
+      ENNReal.toReal_mono (ENNReal.sum_ne_top.mpr fun i _ => hfin i) (efronStein μ hf hL)
+    _ = _ := by
+      rw [ENNReal.toReal_sum fun i _ => hfin i]
+      exact Finset.sum_congr rfl fun i _ =>
+        (integral_toReal (hG i).aemeasurable (ae_lt_top (hG i) (hfin i))).symm
 
 end TauCeti.Probability

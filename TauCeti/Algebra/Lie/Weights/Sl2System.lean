@@ -64,10 +64,15 @@ defined once the root vectors are.
 * `TauCeti.exists_isSl2System`: such a family exists.
 * `TauCeti.exists_mem_rootSpace_neg_lie_eq_coroot`: a prescribed nonzero root vector `e ∈ Lα` has a
   partner `f ∈ L₍₋α₎` with `⁅e, f⁆ = α^∨`.
+* `TauCeti.exists_mem_rootSpace_lie_eq_coroot_and_smul_eq`: dually, for a nonzero `f ∈ L₍₋α₎`
+  and any `e ∈ Lα` there is a partner `e₀ ∈ Lα` with `⁅e₀, f⁆ = α^∨` of which `e` is a multiple.
 * `TauCeti.IsSl2System.isSl2Triple`: `(α^∨, x α, x (-α))` is an `sl₂` triple.
 * `TauCeti.IsSl2System.toSubmodule_rootSpace_eq_span`: `x α` spans the root space of `α`.
 * `TauCeti.IsSl2System.killingForm_root_neg_eq`: the Killing pairing of opposite normalized root
   vectors is `2 / α((cartanEquivDual H)⁻¹ α)`.
+* `TauCeti.IsSl2System.killingForm_rootVector_neg_eq_zero_of_ne` and
+  `TauCeti.IsSl2System.killingForm_rootVector_cartan_eq_zero`: root vectors at `α` and `-β` are
+  Killing-orthogonal unless `α = β`, and root vectors are Killing-orthogonal to `H`.
 * `TauCeti.IsSl2System.lie_coroot`: the Cartan relation.
 * `TauCeti.IsSl2System.isNilpotent_ad_rootVector`: every member of the family acts nilpotently in
   the adjoint representation.
@@ -159,6 +164,25 @@ theorem killingForm_root_neg_eq (hα : α.IsNonZero) :
     (hx.mem_rootSpace α) (hx.mem_rootSpace (-α)), hx.lie_neg α hα, coroot]
   rw [← Nat.cast_smul_eq_nsmul K, smul_smul, Submodule.coe_smul_of_tower]
   norm_num
+
+omit [CharZero K] in
+/-- Root vectors at `α` and `-β` are Killing-orthogonal unless `α = β`. -/
+theorem killingForm_rootVector_neg_eq_zero_of_ne {α β : Weight K H L} (hαβ : α ≠ β) :
+    killingForm K L (x α) (x (-β)) = 0 :=
+  killingForm_apply_eq_zero_of_mem_rootSpace_of_add_ne_zero K L H
+    (hx.mem_rootSpace α) (hx.mem_rootSpace (-β)) fun h ↦ hαβ <|
+      Weight.ext fun y ↦ by
+        have := congr_fun h y
+        simp only [Pi.add_apply, Weight.coe_neg, Pi.neg_apply, Pi.zero_apply] at this
+        exact add_neg_eq_zero.mp this
+
+omit [CharZero K] in
+/-- A root vector is Killing-orthogonal to the Cartan subalgebra. -/
+theorem killingForm_rootVector_cartan_eq_zero {α : Weight K H L} (hα : α.IsNonZero) (h : H) :
+    killingForm K L (x α) h = 0 :=
+  killingForm_apply_eq_zero_of_mem_rootSpace_of_add_ne_zero K L H (β := 0)
+    (hx.mem_rootSpace α) (by rw [rootSpace_zero_eq]; exact h.property)
+    fun h' ↦ hα (by rwa [add_zero] at h')
 
 /-- A root vector of a normalised family spans its root space. -/
 theorem toSubmodule_rootSpace_eq_span (hα : α.IsNonZero) :
@@ -365,5 +389,32 @@ theorem exists_mem_rootSpace_neg_lie_eq_coroot {α : Weight K H L} (hα : α.IsN
     exact he0 (zero_smul K e')
   refine ⟨s⁻¹ • f', Submodule.smul_mem _ _ hf', ?_⟩
   rw [smul_lie, lie_smul, smul_smul, mul_inv_cancel₀ hs, one_smul, t.lie_e_f]
+
+/-- **A raising vector is a multiple of a partner of a given lowering vector.** For a weight `α`,
+a nonzero `f ∈ L₍₋α₎` and any `e ∈ Lα`, there is `e₀ ∈ Lα` with `⁅e₀, f⁆ = α^∨` of which `e` is a
+multiple. -/
+theorem exists_mem_rootSpace_lie_eq_coroot_and_smul_eq {α : Weight K H L} {f : L}
+    (hf : f ∈ rootSpace H ⇑(-α)) (hf0 : f ≠ 0) {e : L} (he : e ∈ rootSpace H α) :
+    ∃ e₀ ∈ rootSpace H α, ⁅e₀, f⁆ = (coroot α : L) ∧ ∃ t : K, t • e₀ = e := by
+  by_cases hα : α.IsZero
+  · -- both root spaces are then `H`, which is abelian, and the coroot is zero
+    refine ⟨e, he, ?_, 1, one_smul K e⟩
+    have hα' : ⇑α = 0 := (Weight.coe_eq_zero_iff α).mpr hα
+    rw [Weight.coe_neg, hα', neg_zero, rootSpace_zero_eq K L H] at hf
+    rw [hα', rootSpace_zero_eq K L H] at he
+    rw [coroot_eq_zero_iff.mpr hα, ZeroMemClass.coe_zero]
+    simpa using congrArg Subtype.val (trivial_lie_zero H H ⟨e, he⟩ ⟨f, hf⟩)
+  obtain ⟨e₀, he₀, hfe⟩ := exists_mem_rootSpace_neg_lie_eq_coroot (Weight.IsNonZero.neg hα) hf hf0
+  have he₀' : e₀ ∈ rootSpace H α := by simpa using he₀
+  have he₀f : ⁅e₀, f⁆ = (coroot α : L) := by
+    rw [← lie_skew, hfe, coroot_neg]
+    simp
+  have he₀0 : e₀ ≠ 0 := by
+    rintro rfl
+    rw [zero_lie, eq_comm, ZeroMemClass.coe_eq_zero, coroot_eq_zero_iff] at he₀f
+    exact hα he₀f
+  refine ⟨e₀, he₀', he₀f, Submodule.mem_span_singleton.mp ?_⟩
+  rw [← LieAlgebra.IsKilling.toSubmodule_rootSpace_eq_span α hα e₀ he₀0 he₀']
+  exact he
 
 end TauCeti

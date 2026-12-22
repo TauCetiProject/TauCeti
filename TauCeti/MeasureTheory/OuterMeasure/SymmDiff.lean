@@ -13,7 +13,8 @@ import TauCeti.Order.SymmDiff
 
 For sets of finite outer measure, the mass of a set changes by at most the mass of its symmetric
 difference with another set. The intersection estimate follows by containing its symmetric
-difference in the union of the two input symmetric differences. Consequently, sets of a common
+difference in the union of the two input symmetric differences, and likewise for the
+intersections of two finite families of sets. Consequently, sets of a common
 mass `c` that converge to `s` in symmetric-difference mass force `s` to have mass `c`.
 
 These statements use only monotonicity and subadditivity, so they are stated for
@@ -25,6 +26,7 @@ space. They supply the approximation estimates for the Hewitt–Savage zero-one 
 
 * `TauCeti.MeasureTheory.abs_toReal_sub_le_toReal_symmDiff`
 * `TauCeti.MeasureTheory.abs_toReal_inter_sub_le_toReal_symmDiff_add`
+* `TauCeti.MeasureTheory.abs_toReal_iInter_sub_le_sum_toReal_symmDiff`
 * `TauCeti.MeasureTheory.measure_eq_of_tendsto_measure_symmDiff`
 -/
 
@@ -88,6 +90,36 @@ theorem abs_toReal_inter_sub_le_toReal_symmDiff_add {A B s : Set Ω}
     _ ≤ (μ (A ∆ s)).toReal + (μ (B ∆ s)).toReal :=
       ENNReal.toReal_le_add
         ((measure_mono inf_symmDiff_le_symmDiff_sup_symmDiff).trans (measure_union_le _ _)) hA hB
+
+/-- If the pointwise symmetric differences of two finite families of sets have finite outer
+measure, the masses of their intersections differ by at most the sum of the masses of these
+symmetric differences. When one intersection has infinite outer measure, so does the other, and
+both masses are the junk value `0`. -/
+theorem abs_toReal_iInter_sub_le_sum_toReal_symmDiff {ι : Type*} [Fintype ι] {s t : ι → Set Ω}
+    (h : ∀ i, μ (s i ∆ t i) ≠ ∞) :
+    |(μ (⋂ i, s i)).toReal - (μ (⋂ i, t i)).toReal| ≤ ∑ i, (μ (s i ∆ t i)).toReal := by
+  have hsub : (⋂ i, s i) ∆ (⋂ i, t i) ⊆ ⋃ i, s i ∆ t i := by
+    rw [← compl_symmDiff_compl (a := ⋂ i, s i), compl_iInter, compl_iInter]
+    simpa only [compl_symmDiff_compl] using
+      iUnion_symmDiff_iUnion_subset (f := fun i ↦ (s i)ᶜ) (g := fun i ↦ (t i)ᶜ)
+  have hle : μ ((⋂ i, s i) ∆ (⋂ i, t i)) ≤ ∑ i, μ (s i ∆ t i) :=
+    (measure_mono hsub).trans (measure_iUnion_fintype_le _ _)
+  have hfin : ∑ i, μ (s i ∆ t i) ≠ ∞ := ENNReal.sum_ne_top.2 fun i _ ↦ h i
+  have hd : μ ((⋂ i, s i) ∆ (⋂ i, t i)) ≠ ∞ := ne_top_of_le_ne_top hfin hle
+  -- A set at finite symmetric-difference mass from a set of finite mass has finite mass.
+  have hmass (a b : Set Ω) (hab : μ (a ∆ b) ≠ ∞) (hb : μ b ≠ ∞) : μ a ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hab, hb⟩)
+      ((measure_mono (le_symmDiff_sup_right a b)).trans (measure_union_le _ _))
+  rw [← ENNReal.toReal_sum fun i _ ↦ h i]
+  by_cases hs : μ (⋂ i, s i) = ∞
+  · have ht : μ (⋂ i, t i) = ∞ := by
+      by_contra ht
+      exact hmass _ _ hd ht hs
+    rw [hs, ht]
+    simp only [ENNReal.toReal_top, sub_self, abs_zero]
+    positivity
+  · have ht : μ (⋂ i, t i) ≠ ∞ := hmass _ _ (by rwa [symmDiff_comm]) hs
+    exact (abs_toReal_sub_le_toReal_symmDiff hs ht).trans (ENNReal.toReal_mono hfin hle)
 
 /-- If the sets `t i` eventually have mass `c` and converge to `s` in symmetric-difference mass,
 then `s` has mass `c`. -/

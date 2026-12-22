@@ -29,10 +29,17 @@ change-of-groups map `MonoidHom.coinvariantsTensorChainMap` induced by it
 group-homology naturality of `MonoidHom.groupHomologyIso_hom_naturality` applies to singular
 chains.
 
+For a map equivariant for a single monoid `G`, the pushforward is a chain map
+`TauCeti.singularChainsRepMap` between the equivariant singular chains themselves. It respects
+identities and composition, and forgetting the action it is the singular chain map
+(`TauCeti.map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom`).
+
 ## Main definitions
 
 * `TauCeti.singularChainsRepResMap`: the equivariant pushforward of singular chains, as a chain
   map into the restricted complex.
+* `TauCeti.singularChainsRepMap`: the equivariant pushforward of singular chains along a map
+  equivariant for one monoid, as a chain map of complexes of representations.
 * `TauCeti.singularChainsCoinvariantsMap`: the induced chain map on coinvariants.
 
 ## References
@@ -119,6 +126,67 @@ theorem singularChainsRepResMap_f_zero_comp_augmentation :
       (LinearMap.congr_fun (singularAugmentRep_hom_toLinearMap k E G) c).symm)
 
 end Equivariance
+
+section SameMonoid
+
+variable {G : Type u} [Monoid G] {E F D : TopCat.{u}} [MulAction G E] [MulAction G F]
+  [MulAction G D] [ContinuousConstSMul G E] [ContinuousConstSMul G F] [ContinuousConstSMul G D]
+  (f : E ⟶ F) (hf : ∀ (g : G) x, f (g • x) = g • f x)
+
+variable (G) in
+/-- **Pushing singular chains forward along an equivariant map**, as a chain map between the
+complexes of representations of `G` of the singular chains of the two spaces. It is
+`TauCeti.singularChainsRepResMap` for the identity of `G`, read with the equivariant chains of `F`
+themselves as target rather than their restriction along the identity. -/
+def singularChainsRepMap : singularChainsRep k E G ⟶ singularChainsRep k F G :=
+  singularChainsRepResMap k (φ := MonoidHom.id G) f hf
+
+/-- The equivariant chain map of `f` is the equivariant pushforward `singularChainsRepResMap` along
+the identity of `G`, read with the equivariant chains of `F` as target. -/
+theorem singularChainsRepMap_def :
+    singularChainsRepMap k G f hf = singularChainsRepResMap k (φ := MonoidHom.id G) f hf :=
+  (rfl)
+
+/-- The equivariant chain map of `f` pushes chains forward along `f`. -/
+@[simp]
+theorem singularChainsRepMap_f_hom_apply (n : ℕ) (c : ((singularChains k).obj E).X n) :
+    ((singularChainsRepMap k G f hf).f n).hom c = ((singularChains k).map f).f n c :=
+  singularChainsRepResMap_f_hom_apply k f hf n c
+
+/-- Forgetting the action, the equivariant chain map of `f` is the singular chain map of `f`. -/
+@[reassoc]
+theorem map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom :
+    ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map
+        (singularChainsRepMap k G f hf) ≫ (singularChainsRepForget₂Iso k F G).hom =
+      (singularChainsRepForget₂Iso k E G).hom ≫ (singularChains k).map f := by
+  ext n : 1
+  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+  -- the components of the forgetful isomorphisms are identities
+  simp only [HomologicalComplex.comp_f, singularChainsRepForget₂Iso_hom_f,
+    Functor.mapHomologicalComplex_map_f]
+  exact singularChainsRepMap_f_hom_apply k f hf n c
+
+/-- The equivariant chain map of the identity is the identity. -/
+@[simp]
+theorem singularChainsRepMap_id :
+    singularChainsRepMap k G (𝟙 E) (fun _ _ ↦ by simp) = 𝟙 (singularChainsRep k E G) := by
+  refine ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map_injective ?_
+  rw [← cancel_mono (singularChainsRepForget₂Iso k E G).hom,
+    map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom, CategoryTheory.Functor.map_id,
+    CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+
+/-- The equivariant chain map of a composite is the composite of the equivariant chain maps. -/
+@[reassoc]
+theorem singularChainsRepMap_comp (f' : F ⟶ D) (hf' : ∀ (g : G) x, f' (g • x) = g • f' x) :
+    singularChainsRepMap k G (f ≫ f') (fun g x ↦ by simp [hf, hf']) =
+      singularChainsRepMap k G f hf ≫ singularChainsRepMap k G f' hf' := by
+  refine ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map_injective ?_
+  rw [← cancel_mono (singularChainsRepForget₂Iso k D G).hom, Functor.map_comp, Category.assoc,
+    map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom,
+    map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom,
+    map_singularChainsRepMap_comp_singularChainsRepForget₂Iso_hom_assoc, Functor.map_comp]
+
+end SameMonoid
 
 variable {G H K : Type u} [Group G] [Group H] [Group K]
   {E F D : TopCat.{u}} [MulAction G E] [MulAction H F] [MulAction K D]

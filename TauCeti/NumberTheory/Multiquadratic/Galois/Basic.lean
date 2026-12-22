@@ -116,6 +116,12 @@ theorem aut_gen_eq_self_or_eq_neg (hroot : ∀ i, root i ^ 2 = algebraMap K L (d
     rw [← map_pow, gen_sq hroot, AlgEquiv.commutes, ← gen_sq hroot]
   exact sq_eq_sq_iff_eq_or_eq_neg.mp h1
 
+/-- A generator is nonzero when its radicand is nonzero. -/
+theorem gen_ne_zero (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i)) (i : ι) (hd : d i ≠ 0) :
+    gen (K := K) root i ≠ 0 := fun h => hd <| by
+  have hsq := gen_sq hroot i
+  rwa [h, zero_pow two_ne_zero, eq_comm, map_eq_zero_iff _ (algebraMap K _).injective] at hsq
+
 /-- A generator is not equal to its own negation when the radicand is nonzero, since `2 ≠ 0` in
 `L`. -/
 theorem gen_ne_neg [NeZero (2 : K)] (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
@@ -282,6 +288,15 @@ theorem aut_commute (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
     Commute a b :=
   Commute.of_orderOf_dvd_two
     (fun σ => orderOf_dvd_of_pow_eq_one (by rw [pow_two]; exact aut_mul_self_eq_one hroot σ)) a b
+
+/-- In the commutative automorphism group of a multiquadratic field, two automorphisms are
+conjugate exactly when they are equal. -/
+theorem aut_isConj_iff_eq (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))
+    {σ τ : IntermediateField.adjoin K (Set.range root) ≃ₐ[K]
+      IntermediateField.adjoin K (Set.range root)} :
+    IsConj σ τ ↔ σ = τ :=
+  ⟨fun h ↦ h.eq_of_right_mem_center (Semigroup.mem_center_iff.mpr fun c ↦ aut_commute hroot c τ),
+    fun h ↦ h ▸ IsConj.refl σ⟩
 
 /-- A multiquadratic extension in characteristic different from two is abelian Galois. -/
 theorem isAbelianGalois [NeZero (2 : K)]

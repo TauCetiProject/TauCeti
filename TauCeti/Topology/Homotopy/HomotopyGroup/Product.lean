@@ -31,6 +31,14 @@ circle computes the higher homotopy groups of a torus.
   product of the homotopy groups.
 * `HomotopyGroup.prodMulEquiv`, `HomotopyGroup.piMulEquiv`: the
   positive-dimensional multiplicative forms.
+* `HomotopyGroup.map_prodMk`: the map induced by a pair of continuous maps into a product is the
+  product of the induced maps.
+* `HomotopyGroup.map_piMap`: the map induced by a product of continuous maps is the product of the
+  induced maps.
+* `HomotopyGroup.map_piMap_pi`: the map induced by a product of continuous maps sends an indexed
+  product of homotopy classes to the product of their images.
+* `HomotopyGroup.map_prodMk_const_map_fst`: if the homotopy group of `Y` is trivial, every
+  homotopy class of `X × Y` comes from a slice `X × {y}`.
 -/
 
 public section
@@ -172,6 +180,49 @@ theorem prod_map_fst_map_snd (a : HomotopyGroup N (X × Y) (x, y)) :
   rw [map_mk, map_mk, prod_mk, GenLoop.prod_map_fst_map_snd]
   rfl
 
+/-- The map induced by a pair `(f, g)` of continuous maps into a product sends a homotopy class to
+the product of its images under `f` and `g`. -/
+@[simp low]
+theorem map_prodMk {W : Type*} [TopologicalSpace W] {w : W} (f : C(W, X)) (g : C(W, Y))
+    (hf : f w = x) (hg : g w = y) (a : HomotopyGroup N W w) :
+    map (f.prodMk g) (Prod.ext hf hg : f.prodMk g w = (x, y)) a =
+      prod (map f hf a) (map g hg a) := by
+  subst hf hg
+  refine Quotient.inductionOn a fun p ↦ ?_
+  rw [map_mk, map_mk, map_mk, prod_mk]
+  congr 1
+  apply _root_.GenLoop.ext
+  intro t
+  -- Both sides are `(f (p t), g (p t))`. The loops live over the base points `(f.prodMk g) w` and
+  -- `(f w, g w)`, which agree only after unfolding `prodMk`, so `GenLoop.prod_apply` cannot be
+  -- used to rewrite; the two sides are equal by definition.
+  change _ = (GenLoop.map f rfl p t, GenLoop.map g rfl p t)
+  rw [GenLoop.map_apply, GenLoop.map_apply, GenLoop.map_apply]
+  rfl
+
+/-- The slice inclusion `x' ↦ (x', y)` sends a homotopy class `a` of `X` to the product of `a`
+with the class of the constant generalized loop at `y`. -/
+@[simp]
+theorem map_prodMk_const (a : HomotopyGroup N X x) :
+    map (y := (x, y)) ((ContinuousMap.id X).prodMk (ContinuousMap.const X y)) rfl a =
+      prod a (⟦_root_.GenLoop.const⟧ : HomotopyGroup N Y y) :=
+  (map_prodMk _ _ rfl rfl a).trans
+    (congrArg₂ prod (map_id_apply a) (map_continuousMap_const_apply y rfl a))
+
+/-- **Homotopy classes of a product with a factor of trivial homotopy group.** If the homotopy
+group of `Y` at `y` is trivial, every homotopy class of `X × Y` at `(x, y)` is the image of its
+first coordinate under the slice inclusion `x' ↦ (x', y)`. -/
+@[simp high]
+theorem map_prodMk_const_map_fst [Subsingleton (HomotopyGroup N Y y)]
+    (a : HomotopyGroup N (X × Y) (x, y)) :
+    map (y := (x, y)) ((ContinuousMap.id X).prodMk (ContinuousMap.const X y)) rfl
+      (map (y := x) (ContinuousMap.fst : C(X × Y, X)) rfl a) = a := by
+  have h : (⟦_root_.GenLoop.const⟧ : HomotopyGroup N Y y) =
+      map (ContinuousMap.snd : C(X × Y, Y)) rfl a :=
+    Subsingleton.elim (α := HomotopyGroup N Y y) _ _
+  rw [map_prodMk_const, h]
+  exact prod_map_fst_map_snd a
+
 /-- The homotopy group of a binary product is the product of the homotopy groups. -/
 def prodEquiv (x : X) (y : Y) :
     HomotopyGroup N (X × Y) (x, y) ≃
@@ -281,6 +332,50 @@ theorem piEquiv_apply (z : ∀ i, Z i) (a : HomotopyGroup N (∀ i, Z i) z) (i :
 theorem piEquiv_symm_apply (z : ∀ i, Z i) (a : ∀ i, HomotopyGroup N (Z i) (z i)) :
     (piEquiv z).symm a = pi a :=
   (rfl)
+
+section PiMap
+
+variable {X' Y' : ι → Type*} [∀ i, TopologicalSpace (X' i)] [∀ i, TopologicalSpace (Y' i)]
+
+/-- **Naturality of the product decomposition of homotopy groups.** The map induced on homotopy
+groups by a product of maps `∏ᵢ fᵢ` is, coordinatewise, the map induced by `fᵢ`. -/
+theorem piEquiv_map_piMap (f : ∀ i, C(X' i, Y' i)) (x : ∀ i, X' i)
+    (a : HomotopyGroup N (∀ i, X' i) x) :
+    piEquiv (ContinuousMap.piMap f x) (map (ContinuousMap.piMap f) rfl a) =
+      fun i ↦ map (f i) rfl (piEquiv x a i) := by
+  funext i
+  rw [piEquiv_apply, piEquiv_apply]
+  -- Both sides are induced by the map `v ↦ fᵢ (vᵢ)`, as `evalᵢ ∘ ∏ⱼ fⱼ = fᵢ ∘ evalᵢ`.
+  have h₁ := map_comp_map_of_comp_eq (N := N) (x := x) (g := ContinuousMap.eval i)
+    (f := ContinuousMap.piMap f) (h := (f i).comp (ContinuousMap.eval i)) rfl rfl rfl rfl
+  have h₂ := map_comp_map_of_comp_eq (N := N) (x := x) (g := f i) (f := ContinuousMap.eval i)
+    rfl rfl rfl rfl
+  exact (congrFun h₁ a).trans (congrFun h₂ a).symm
+
+/-- The map induced on homotopy groups by a product of maps `∏ᵢ fᵢ` is the product of the maps
+induced by the `fᵢ`, read through the product decompositions of the homotopy groups. -/
+theorem map_piMap (f : ∀ i, C(X' i, Y' i)) (x : ∀ i, X' i) :
+    map (N := N) (ContinuousMap.piMap f) (rfl : ContinuousMap.piMap f x = _) =
+      (piEquiv (ContinuousMap.piMap f x)).symm ∘
+        Pi.map (fun i ↦ map (N := N) (f i) (rfl : f i (x i) = _)) ∘ piEquiv x := by
+  funext a
+  rw [Function.comp_apply, Function.comp_apply, Equiv.eq_symm_apply, piEquiv_map_piMap]
+  rfl
+
+/-- The map induced by a product of maps `∏ᵢ fᵢ` sends an indexed product of homotopy classes to
+the indexed product of their images under the `fᵢ`. -/
+@[simp]
+theorem map_piMap_pi (f : ∀ i, C(X' i, Y' i)) {x : ∀ i, X' i}
+    (a : ∀ i, HomotopyGroup N (X' i) (x i)) :
+    map (ContinuousMap.piMap f) rfl (pi a) = pi fun i ↦ map (f i) rfl (a i) := by
+  rw [map_piMap, Function.comp_apply, Function.comp_apply, piEquiv_symm_apply]
+  congr 1
+  funext i
+  rw [Pi.map_apply, piEquiv_apply, map_eval_pi]
+  -- The two sides differ only in how the base point `fᵢ (xᵢ)` is written.
+  rfl
+
+end PiMap
 
 /-- The homotopy group of an indexed product is a subsingleton when every factor homotopy
 group is a subsingleton. -/

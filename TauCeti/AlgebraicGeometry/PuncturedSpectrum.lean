@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.AlgebraicGeometry.Scheme
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.RingTheory.KrullDimension.LocalRing
 public import TauCeti.RingTheory.LocalRing.Spectrum
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Punctured spectra of local rings
@@ -29,13 +32,19 @@ by finitely many basic opens, so that covers can be described and glued chart by
 * `TauCeti.IsLocalRing.puncturedSpectrum_eq_iSup_basicOpen`: if some set `s` generates an ideal
   whose radical is the maximal ideal, the puncture is the union of the basic opens `D(x)` for
   `x ∈ s`.
+* `TauCeti.IsLocalRing.exists_puncturedSpectrum_eq_basicOpen`: in a local domain of dimension at
+  most one, the puncture is a single basic open `D(t)`.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum`: the puncture is quasi-compact whenever the
   maximal ideal is the radical of a finitely generated ideal.
 * `TauCeti.IsLocalRing.isCompact_puncturedSpectrum_of_fg_maximalIdeal`: the special case of a
   finitely generated maximal ideal, in particular of a Noetherian local ring.
+* `TauCeti.IsLocalRing.compactSpace_puncturedSpectrum`: the punctured spectrum of a Noetherian
+  local ring is quasi-compact, as an instance.
 * `TauCeti.IsLocalRing.preimage_puncturedSpectrum`: for an algebra `A'` over `A` whose closed
   point is the only point over the closed point of `Spec A`, the punctured spectrum of `A'` is the
   preimage of that of `A`.
+* `TauCeti.IsLocalRing.preimage_puncturedSpectrum_of_map_eq`: the special case where the maximal
+  ideal of `A` generates that of `A'`.
 
 ## References
 
@@ -114,18 +123,35 @@ radical. -/
 theorem puncturedSpectrum_eq_iSup_basicOpen {s : Set R}
     (hs : (Ideal.span s).radical = IsLocalRing.maximalIdeal R) :
     puncturedSpectrum R = ⨆ x : s, PrimeSpectrum.basicOpen x.val := by
-  have key : ({IsLocalRing.closedPoint R}ᶜ : Set (PrimeSpectrum R)) =
-      ⋃ x : s, (PrimeSpectrum.basicOpen x.val : Set (PrimeSpectrum R)) := by
-    rw [← zeroLocus_eq_singleton_closedPoint hs]
-    ext p
-    simp [PrimeSpectrum.mem_zeroLocus, Set.subset_def]
-  -- Both sides are opens of the definitionally identical spaces `Spec (.of R)` and
-  -- `PrimeSpectrum R`; this exposes the latter to use the basic-open API.
-  change (show TopologicalSpace.Opens (PrimeSpectrum R) from puncturedSpectrum R) =
-    ⨆ x : s, PrimeSpectrum.basicOpen x.val
+  rw [PrimeSpectrum.iSup_basicOpen_eq_compl_zeroLocus]
   apply SetLike.ext'
-  rw [TopologicalSpace.Opens.coe_iSup]
-  exact (coe_puncturedSpectrum R).trans key
+  exact (coe_puncturedSpectrum R).trans
+    (congrArg Set.compl (zeroLocus_eq_singleton_closedPoint hs)).symm
+
+/-- The punctured spectrum of a local domain of dimension at most one is a single basic open
+`D(t)`, for some `t` in the maximal ideal such that every nonzero element of `R` divides a power of
+`t`: for a field `t = 0` and the puncture is empty, and otherwise any nonzero `t` in the maximal
+ideal works.
+The divisibility says that `R_t` is the fraction field of `R` when `t ≠ 0`. -/
+theorem exists_puncturedSpectrum_eq_basicOpen [IsDomain R] (hdim : ringKrullDim R ≤ 1) :
+    ∃ t ∈ IsLocalRing.maximalIdeal R, puncturedSpectrum R = PrimeSpectrum.basicOpen t ∧
+      ∀ a : R, a ≠ 0 → ∃ n : ℕ, a ∣ t ^ n := by
+  have hpunct (t : R) (ht : (Ideal.span {t}).radical = IsLocalRing.maximalIdeal R) :
+      puncturedSpectrum R = PrimeSpectrum.basicOpen t := by
+    simpa using puncturedSpectrum_eq_iSup_basicOpen R (s := {t}) (by simpa using ht)
+  by_cases h : IsLocalRing.maximalIdeal R = ⊥
+  · refine ⟨0, zero_mem _, hpunct 0 ?_, fun a ha ↦ ⟨0, ?_⟩⟩
+    · rw [h, Set.singleton_zero, Ideal.span_zero, Ideal.radical_bot_of_isReduced]
+    · by_contra hu
+      exact ha (by simpa [h] using (IsLocalRing.mem_maximalIdeal a).mpr fun h' ↦ hu h'.dvd)
+  · obtain ⟨t, ht, ht0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+    refine ⟨t, ht, hpunct t
+      (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim ht ht0), fun a ha ↦ ?_⟩
+    by_cases hu : IsUnit a
+    · exact ⟨0, hu.dvd⟩
+    obtain ⟨n, hn⟩ := (radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim
+      ((IsLocalRing.mem_maximalIdeal a).mpr hu) ha).ge ht
+    exact ⟨n, Ideal.mem_span_singleton.mp hn⟩
 
 /-- The punctured spectrum is quasi-compact when the maximal ideal is the radical of a finitely
 generated ideal. -/
@@ -145,6 +171,12 @@ theorem isCompact_puncturedSpectrum_of_fg_maximalIdeal
     (hfg : (IsLocalRing.maximalIdeal R).FG) :
     IsCompact (SetLike.coe (puncturedSpectrum R) : Set (PrimeSpectrum R)) :=
   isCompact_puncturedSpectrum R hfg (IsLocalRing.maximalIdeal.isMaximal R).isPrime.radical
+
+/-- The punctured spectrum of a Noetherian local ring is quasi-compact. -/
+instance compactSpace_puncturedSpectrum [IsNoetherianRing R] :
+    CompactSpace (puncturedSpectrum R).toScheme :=
+  isCompact_iff_compactSpace.mp
+    (isCompact_puncturedSpectrum_of_fg_maximalIdeal R (IsNoetherian.noetherian _))
 
 section
 
@@ -172,6 +204,14 @@ theorem preimage_puncturedSpectrum
   ext x
   exact ((mem_puncturedSpectrum_iff A _).trans (key x).not).trans
     (mem_puncturedSpectrum_iff A' x).symm
+
+/-- If the maximal ideal of `A` generates that of `A'`, the punctured spectrum of `A'` is the
+preimage of the punctured spectrum of `A`. -/
+theorem preimage_puncturedSpectrum_of_map_eq
+    (h : (IsLocalRing.maximalIdeal A).map (algebraMap A A') = IsLocalRing.maximalIdeal A') :
+    Spec.map (CommRingCat.ofHom (algebraMap A A')) ⁻¹ᵁ puncturedSpectrum A =
+      puncturedSpectrum A' :=
+  preimage_puncturedSpectrum (h ▸ (IsLocalRing.maximalIdeal.isMaximal A').isPrime.radical)
 
 end
 

@@ -28,6 +28,10 @@ ideals `Aeᵢ` only up to isomorphism, here the idempotents themselves agree.
 * `CompleteOrthogonalIdempotents.exists_equiv_of_isPrimitiveIdempotent`: in a commutative ring,
   two complete orthogonal families of primitive idempotents indexed by finite types agree up to a
   bijection of the index types.
+* `CompleteOrthogonalIdempotents.exists_eq_sum_of_isIdempotentElem`: in a commutative ring, every
+  idempotent is the sum of a subfamily of a complete orthogonal family of primitive idempotents.
+* `CompleteOrthogonalIdempotents.span_range_eq_span_setOf_isIdempotentElem`: hence such a family
+  spans, over any scalars, the same submodule as all idempotents.
 
 ## References
 
@@ -73,5 +77,34 @@ theorem exists_equiv_of_isPrimitiveIdempotent {e : ι → A} {f : κ → A}
       ((hσ i).trans (hτ (σ i))) rfl
   · exact (hf.existsUnique_eq_of_isPrimitiveIdempotent hfp (hfp j)).unique
       ((hτ j).trans (hσ (τ j))) rfl
+
+/-- **Every idempotent is a sum of primitive ones**, in a commutative ring with a complete
+orthogonal family of primitive idempotents `e`. From `f = ∑ i, f * e i`, each `f * e i` is `0` or
+`e i` because `e i` is primitive, so `f` is the sum of the `e i` with `f * e i = e i`. -/
+theorem exists_eq_sum_of_isIdempotentElem {e : ι → A} (he : CompleteOrthogonalIdempotents e)
+    (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) {f : A} (hf : IsIdempotentElem f) :
+    ∃ s : Finset ι, f = ∑ i ∈ s, e i := by
+  classical
+  refine ⟨Finset.univ.filter fun i ↦ e i * f = e i, ?_⟩
+  conv_lhs => rw [← one_mul f, ← he.complete, Finset.sum_mul]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs with h
+  · exact h
+  · exact ((hep i).mul_eq_zero_or_eq_of_commute hf (Commute.all _ _)).resolve_right h
+
+/-- **A primitive decomposition of `1` spans the idempotents**, in a commutative ring: over any
+scalars `K`, a complete orthogonal family of primitive idempotents `e` spans the same `K`-submodule
+as all idempotents, every idempotent being a sum of members of `e`. In particular, if the
+idempotents span the ring, so does `e`. -/
+theorem span_range_eq_span_setOf_isIdempotentElem (K : Type*) [Semiring K] [Module K A]
+    {e : ι → A} (he : CompleteOrthogonalIdempotents e)
+    (hep : ∀ i, TauCeti.IsPrimitiveIdempotent (e i)) :
+    Submodule.span K (Set.range e) = Submodule.span K {f : A | IsIdempotentElem f} := by
+  refine le_antisymm (Submodule.span_mono ?_) (Submodule.span_le.2 fun f hf ↦ ?_)
+  · rintro _ ⟨i, rfl⟩
+    exact he.idem i
+  · obtain ⟨s, rfl⟩ := he.exists_eq_sum_of_isIdempotentElem hep hf
+    exact Submodule.sum_mem _ fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
 
 end CompleteOrthogonalIdempotents

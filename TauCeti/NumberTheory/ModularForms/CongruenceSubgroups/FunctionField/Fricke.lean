@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Weighted
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
@@ -66,11 +65,17 @@ residues.
   `TauCeti.unop_modularFunctionActionZMod_frickeMeromorphicFunction`: `γ` sends `f_a` to `f_{aγ}`.
 * `TauCeti.frickeMeromorphicFunction_eq_iff`: `f_a = f_b` exactly when `a = ± b`, for nonzero
   `a`, `b`.
+* `TauCeti.forall_frickeFunction_vecMul_apply_eq_iff`: at a point `τ` with `j(τ) ≠ 0, 1728`,
+  `g ∈ GL(2, ℤ/Nℤ)` fixes every value `f_a(τ)`, `a ≠ 0`, exactly when `g = ± 1`; where
+  `j(τ) ∈ {0, 1728}` every Fricke value vanishes
+  (`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`).
 * `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff`: `g` fixes
   every `f_a`, `a ≠ 0`, exactly when `g = ± 1`, with the level-two form
   `TauCeti.forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_level_two`.
 * `TauCeti.adjoin_insert_image_frickeMeromorphicFunction_eq_top`: `j` and the `f_a`, `a ≠ 0`,
   generate the function field of `X(N)` over `ℂ`.
+* `TauCeti.subfield_eq_top_of_frickeMeromorphicFunction_mem`: a subfield containing the
+  constants, `j` and every `f_a`, `a ≠ 0`, is the whole function field.
 
 ## References
 
@@ -159,75 +164,28 @@ theorem isBigO_frickeFunction_atImInfty (a : Fin 2 → ZMod N) :
 
 /-! ### The Fricke functions on `X(N)` -/
 
-/-- The Fricke functions are invariant under the effective image of `Γ(N)`. -/
-private theorem frickeFunction_smul_of_mem (a : Fin 2 → ZMod N) {g : PSL(2, ℝ)}
-    (hg : g ∈ (Gamma N).map sl2zToPSL2R) (τ : ℍ) :
-    frickeFunction a (g • τ) = frickeFunction a τ := by
-  obtain ⟨γ, hγ, rfl⟩ := hg
-  rw [UpperHalfPlane.sl2zToPSL2R_smul, frickeFunction_smul]
-  simp [Gamma_mem'.mp hγ]
-
-/-- `f_a` as a function on `X(N)`. Its value at the cusps is `0`; it only matters through its
-germs there, which do not see it. -/
-private def frickeCompactified (a : Fin 2 → ZMod N) :
-    ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient → ℂ
-  | .ofQuotient p => Quotient.lift (frickeFunction a) (fun _ _ h ↦ by
-      obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-      exact frickeFunction_smul_of_mem a g.property _) p
-  | .ofCusp _ => 0
-
-private theorem frickeCompactified_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
-    frickeCompactified a (ofQuotient (Quotient.mk _ τ)) = frickeFunction a τ :=
-  (rfl)
-
-private theorem continuousAt_frickeCompactified_ofQuotient (a : Fin 2 → ZMod N)
-    (p : MulAction.orbitRel.Quotient ((Gamma N).map sl2zToPSL2R) ℍ) :
-    ContinuousAt (frickeCompactified a) (ofQuotient p) :=
-  isOpenEmbedding_ofQuotient.continuousAt_iff.mp <| Continuous.continuousAt <|
-    isQuotientMap_quotient_mk'.continuous_iff (g := frickeCompactified a ∘ ofQuotient) |>.mpr <|
-      (mdifferentiable_frickeFunction a).continuous.congr fun τ ↦
-        (frickeCompactified_ofQuotient_mk a τ).symm
-
-/-- `f_a` is meromorphic on `X(N)`. At the cusp of `γ • ∞` it is read in the cusp datum of `∞`
-transported by `γ`, where it is `f_{aγ}` and has at most a pole of order `N` in `q_N`. -/
-private theorem meromorphicAt_frickeCompactified (a : Fin 2 → ZMod N)
-    (x : ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) :
-    RiemannSurface.MeromorphicAt (frickeCompactified a) x := by
-  refine Fuchsian.meromorphicAt_of_forall_isBigO (frickeCompactified_ofQuotient_mk a)
-    (fun τ ↦ meromorphicAt_of_eventually_mdifferentiableAt
-      (.of_forall (mdifferentiable_frickeFunction a))) (fun C ↦ ?_) x
-  obtain ⟨γ, rfl⟩ := (Gamma N).cuspOrbitOfSL2Z_surjective C
-  refine ⟨(cuspDatumInftyGamma N).conj (conjAct_sl2zToPSL2R_smul_map_Gamma γ), N,
-    Subtype.ext ?_, .of_forall fun τ ↦ mdifferentiable_frickeFunction a _, ?_⟩
-  · rw [Subgroup.CuspDatum.cuspOrbit_val, Subgroup.cuspOrbitOfSL2Z_val,
-      Subgroup.CuspDatum.conj_cusp, cuspDatumInftyGamma_cusp]
-  · simp only [Subgroup.CuspDatum.conj_scaling, cuspDatumInftyGamma_scaling, one_mul, inv_inv,
-      UpperHalfPlane.sl2zToPSL2R_smul, frickeFunction_smul, Subgroup.CuspDatum.conj_width,
-      cuspDatumInftyGamma_width]
-    refine (isBigO_frickeFunction_atImInfty _).congr_right fun τ ↦ ?_
-    have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-    rw [Int.cast_natCast]
-    field_simp
-
 /-- **The Fricke function `f_a` as a meromorphic function on `X(N)`**: the function whose value at
-the orbit of `τ` is `f_a(τ)` (`TauCeti.frickeMeromorphicFunction_ofQuotient_mk`). -/
+the orbit of `τ` is `f_a(τ)` (`TauCeti.frickeMeromorphicFunction_ofQuotient_mk`). It is
+`Γ(N)`-invariant by its transformation law, and at the cusp of `γ • ∞` it is read through
+`f_a ∘ γ = f_{aγ}`, which is `O(exp (2π Im τ))` at `i∞`. -/
 def frickeMeromorphicFunction (a : Fin 2 → ZMod N) :
     MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
-  MeromorphicFunction.ofMeromorphic (meromorphicAt_frickeCompactified a)
+  (Gamma N).meromorphicFunctionOfInvariant (frickeFunction a) (mdifferentiable_frickeFunction a)
+    (fun _ hγ τ ↦ by rw [frickeFunction_smul]; simp [Gamma_mem'.mp hγ])
+    (fun _ ↦ ⟨2 * π, by simpa only [frickeFunction_smul] using isBigO_frickeFunction_atImInfty _⟩)
 
 /-- The value of `f_a` at the orbit of `τ` is `f_a(τ)`. -/
 @[simp]
 theorem frickeMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
     frickeMeromorphicFunction a (ofQuotient (Quotient.mk _ τ)) = frickeFunction a τ :=
-  MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _
-    (continuousAt_frickeCompactified_ofQuotient a _)
+  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- The finite part of `f_a` at the orbit of `τ` is `f_a(τ)`. -/
 @[simp]
 theorem finitePart_frickeMeromorphicFunction_ofQuotient_mk (a : Fin 2 → ZMod N) (τ : ℍ) :
     (frickeMeromorphicFunction a).finitePart (ofQuotient (Quotient.mk _ τ)) =
       frickeFunction a τ :=
-  MeromorphicFunction.finitePart_of_eq_coe (frickeMeromorphicFunction_ofQuotient_mk a τ)
+  Subgroup.finitePart_meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- **`SL(2, ℤ)` permutes the Fricke functions**: `γ` sends `f_a` to `f_{a γ}`. -/
 theorem unop_modularFunctionAction_frickeMeromorphicFunction (γ : SL(2, ℤ))
@@ -249,6 +207,26 @@ theorem unop_modularFunctionActionZMod_frickeMeromorphicFunction (g : SL(2, ZMod
 
 /-! ### Separation and generation -/
 
+/-- At a point `τ` where neither `E₄` nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, the
+factor `E₄ E₆ / Δ` is nonzero, so the values of the Fricke functions at `τ` are proportional to the
+division values. -/
+theorem frickeFunction_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (a b : Fin 2 → ZMod N) :
+    frickeFunction a τ = frickeFunction b τ ↔
+      EisensteinSeries.weightedG2 (Pi.single a 1) τ =
+        EisensteinSeries.weightedG2 (Pi.single b 1) τ := by
+  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
+    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
+  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+
+/-- At a point `τ` where `E₄` or `E₆` vanishes, that is where `j(τ) = 0` or `j(τ) = 1728`, every
+Fricke function vanishes. -/
+theorem frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero {τ : ℍ}
+    (h : ModularForm.E₄ τ * ModularForm.E₆ τ = 0) (a : Fin 2 → ZMod N) :
+    frickeFunction a τ = 0 := by
+  rw [frickeFunction_def, h, zero_div, zero_mul, zero_div]
+
 /-- At some point of the upper half-plane the factor `E₄ E₆ / Δ` does not vanish, so the values
 of the Fricke functions there are proportional to the division values. -/
 private theorem exists_frickeFunction_eq_iff :
@@ -258,11 +236,7 @@ private theorem exists_frickeFunction_eq_iff :
   obtain ⟨τ, h₄, h₆⟩ := (((EisensteinSeries.tendsto_E_atImInfty (k := 4)).eventually_ne
     one_ne_zero).and ((EisensteinSeries.tendsto_E_atImInfty (k := 6)).eventually_ne
     one_ne_zero)).exists
-  refine ⟨τ, fun a b ↦ ?_⟩
-  have hc : ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ ≠ 0 :=
-    div_ne_zero (mul_ne_zero h₄ h₆) (_root_.ModularForm.discriminant_ne_zero τ)
-  have hπ : ((2 * π * Complex.I) ^ 2 : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  rw [frickeFunction_def, frickeFunction_def, div_left_inj₀ hπ, mul_right_inj' hc]
+  exact ⟨τ, frickeFunction_apply_eq_iff h₄ h₆⟩
 
 /-- Opposite residues give the same Fricke function. -/
 @[simp]
@@ -287,6 +261,20 @@ theorem frickeMeromorphicFunction_eq_iff {a b : Fin 2 → ZMod N} (ha : a ≠ 0)
     exact (EisensteinSeries.weightedG2_single_apply_eq_iff ha hb τ).mp ((hτ a b).mp h')
   · rintro (rfl | rfl) <;> simp
 
+/-- **The common stabilizer of the Fricke values at a point.** At a point `τ` where neither `E₄`
+nor `E₆` vanishes, that is where `j(τ) ≠ 0, 1728`, an element `g ∈ GL(2, ℤ/Nℤ)` satisfies
+`f_{a g}(τ) = f_a(τ)` for every `a ≠ 0` exactly when `g = ± 1`. At a point where `E₄ E₆`
+vanishes all these values are `0`
+(`TauCeti.frickeFunction_apply_eq_zero_of_E₄_mul_E₆_eq_zero`), and every `g` satisfies the
+condition. -/
+theorem forall_frickeFunction_vecMul_apply_eq_iff {τ : ℍ} (h₄ : ModularForm.E₄ τ ≠ 0)
+    (h₆ : ModularForm.E₆ τ ≠ 0) (g : GL (Fin 2) (ZMod N)) :
+    (∀ a : Fin 2 → ZMod N, a ≠ 0 →
+      frickeFunction (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = frickeFunction a τ) ↔
+      g = 1 ∨ g = -1 := by
+  simp only [frickeFunction_apply_eq_iff h₄ h₆]
+  exact Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff g τ
+
 /-- **The common stabilizer of the Fricke functions is `±1`.** An element `g ∈ SL(2, ℤ/Nℤ)` fixes
 every Fricke function `f_a`, `a ≠ 0`, exactly when `g = ± 1`. -/
 theorem forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff
@@ -296,8 +284,8 @@ theorem forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff
         frickeMeromorphicFunction a) ↔ g = 1 ∨ g = -1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨τ, hτ⟩ := exists_frickeFunction_eq_iff (N := N)
-    have hGL : Matrix.SpecialLinearGroup.toGL (-1 : SL(2, ZMod N)) = -1 := Units.ext (by simp)
-    rw [← Matrix.SpecialLinearGroup.toGL_inj, ← Matrix.SpecialLinearGroup.toGL_inj, map_one, hGL,
+    rw [← Matrix.SpecialLinearGroup.toGL_inj, ← Matrix.SpecialLinearGroup.toGL_inj, map_one,
+      Matrix.SpecialLinearGroup.toGL_neg_one,
       ← Matrix.GeneralLinearGroup.forall_weightedG2_single_vecMul_apply_eq_iff _ τ]
     intro a ha
     have h' := congrArg (· (ofQuotient (Quotient.mk _ τ))) (h a ha)
@@ -313,8 +301,8 @@ theorem forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff_l
     (∀ a : Fin 2 → ZMod 2, a ≠ 0 →
       unop (modularFunctionActionZMod 2 g) (frickeMeromorphicFunction a) =
         frickeMeromorphicFunction a) ↔ g = 1 := by
-  have hneg : (-1 : SL(2, ZMod 2)) = 1 := by ext i j; simp [ZMod.neg_eq_self_mod_two]
-  rw [forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff, hneg, or_self]
+  rw [forall_unop_modularFunctionActionZMod_frickeMeromorphicFunction_eq_iff,
+    Matrix.SpecialLinearGroup.neg_one_eq_one_iff_dvd_two.mpr dvd_rfl, or_self]
 
 /-- An automorphism of the function field of `X(N)` in the image of `SL(2, ℤ/Nℤ)` fixing every
 Fricke function `f_a`, `a ≠ 0`, is the identity. -/
@@ -365,5 +353,22 @@ theorem adjoin_insert_image_frickeMeromorphicFunction_eq_top :
   · exact IntermediateField.adjoin.mono _ _ _ (Set.singleton_subset_iff.mpr
       (Set.mem_insert _ _)) hx
   · exact IntermediateField.subset_adjoin _ _ (Set.mem_insert_of_mem _ hx)
+
+/-- A subfield of the function field of `X(N)` containing the constants, the modular invariant `j`
+and the Fricke functions `f_a`, `a ≠ 0`, is the whole function field. -/
+theorem subfield_eq_top_of_frickeMeromorphicFunction_mem
+    {S : Subfield (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)}
+    (hc : ∀ c : ℂ, algebraMap ℂ _ c ∈ S)
+    (hj : Subgroup.compactifiedQuotientComap (Gamma N).map_sl2zToPSL2R_le_range_psl2zToPSL2R
+      ModularGroup.jMeromorphicFunction ∈ S)
+    (hf : ∀ a : Fin 2 → ZMod N, a ≠ 0 → frickeMeromorphicFunction a ∈ S) : S = ⊤ := by
+  have h : IntermediateField.adjoin ℂ (insert (Subgroup.compactifiedQuotientComap
+      (Gamma N).map_sl2zToPSL2R_le_range_psl2zToPSL2R ModularGroup.jMeromorphicFunction)
+      (frickeMeromorphicFunction '' {a : Fin 2 → ZMod N | a ≠ 0})) ≤ S.toIntermediateField hc :=
+    IntermediateField.adjoin_le_iff.mpr <| by
+      rintro F (rfl | ⟨a, ha, rfl⟩)
+      exacts [hj, hf a ha]
+  rw [adjoin_insert_image_frickeMeromorphicFunction_eq_top] at h
+  exact eq_top_iff.mpr fun F _ ↦ h IntermediateField.mem_top
 
 end TauCeti

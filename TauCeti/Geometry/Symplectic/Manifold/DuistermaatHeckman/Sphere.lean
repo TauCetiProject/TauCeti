@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
+public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
@@ -18,11 +19,12 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+import TauCeti.Geometry.Symplectic.Manifold.Sphere.Area
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
-# The Duistermaat–Heckman measure of the two-sphere
+# The Duistermaat–Heckman measures of the two-sphere and of `S² × S²`
 
 Let `S² ⊂ ℝ³` be the unit sphere with its area form `σ_x(v, w) = x ⬝ (v × w)`
 (`TauCeti.sphereAreaForm`). The rotations about the vertical axis are the Hamiltonian flow of the
@@ -34,10 +36,24 @@ the area measure `|σ|` along `h`:
 
 (`TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_height`). This is Archimedes' theorem that a
 band of the sphere between two heights has the area of the band of the circumscribed cylinder
-between the same heights. In particular the area of the sphere is `4π`
-(`TauCeti.liouvilleMeasure_sphereAreaForm_univ`), and a constant moment map, such as that of the
-trivial circle action, has Duistermaat–Heckman measure `4π δ_c`
-(`TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_const`).
+between the same heights: between the heights `-1 ≤ a ≤ b ≤ 1` it is `2π (b - a)`
+(`TauCeti.liouvilleMeasure_sphereAreaForm_setOf_mem_Icc`). A constant moment map, such as that of
+the trivial circle action, has Duistermaat–Heckman measure `4π δ_c`
+(`TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_const`), since the sphere has area `4π`
+(`Orientation.liouvilleMeasure_sphereVolumeForm_univ`).
+
+Rescaling changes the interval but not the density. For the form `r σ`, of area `4π |r|`, the
+rotations are the Hamiltonian flow of `r h`, whose Duistermaat–Heckman measure is `2π` times
+Lebesgue measure on `[-|r|, |r|]`
+(`TauCeti.duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height`). On `S² × S²` with the
+product of the forms `r σ` and `s σ`, the torus rotating the two factors has moment map
+`(x, y) ↦ (r h(x), s h(y))`, and its Duistermaat–Heckman measure is `(2π)²` times Lebesgue measure
+on the rectangle `[-|r|, |r|] × [-|s|, |s|]`, its moment polytope
+(`TauCeti.duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height`), because the Liouville measure
+of a product is the product of the Liouville measures
+(`TauCeti.SmoothTwoForm.duistermaatHeckmanMeasure_prod`). So the points whose two heights lie in
+`[a, b]` and `[c, d]` have symplectic volume `(2π)² (b - a) (d - c)`
+(`TauCeti.liouvilleMeasure_prod_sphereAreaForm_setOf_mem_Icc`).
 
 The computation uses longitude and height as coordinates. On the strip `(a, a + 2π) × (-1, 1)`
 (`TauCeti.longitudeHeightStrip a`) the parametrization
@@ -71,10 +87,16 @@ Duistermaat–Heckman measure.
   measure on `(0, 2π) × (-1, 1)`.
 * `TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_height`: the Duistermaat–Heckman measure of the
   height is `2π` times Lebesgue measure on `[-1, 1]`.
-* `TauCeti.liouvilleMeasure_sphereAreaForm_univ`: the area of `S²` is `4π`, and
-  `TauCeti.liouvilleMeasure_smul_sphereAreaForm_univ`: that of `r • σ` is `4π |r|`.
+* `TauCeti.liouvilleMeasure_sphereAreaForm_setOf_mem_Icc`: **Archimedes' theorem**, the zone of
+  `S²` between the heights `-1 ≤ a ≤ b ≤ 1` has area `2π (b - a)`.
 * `TauCeti.duistermaatHeckmanMeasure_sphereAreaForm_const`: a constant moment map has
   Duistermaat–Heckman measure `4π δ_c`.
+* `TauCeti.duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height`: for the form `r σ` and the
+  moment map `r h`, it is `2π` times Lebesgue measure on `[-|r|, |r|]`.
+* `TauCeti.duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height`: on `S² × S²` it is `(2π)²`
+  times Lebesgue measure on the rectangle `[-|r|, |r|] × [-|s|, |s|]`.
+* `TauCeti.liouvilleMeasure_prod_sphereAreaForm_setOf_mem_Icc`: the product of two zones has
+  volume `(2π)² (b - a) (d - c)`.
 
 ## References
 
@@ -275,7 +297,8 @@ private theorem mvfderiv_coe_mfderiv_sphereLongitudeHeight (a : ℝ) (y : longit
   have hcomp : ((↑) : S² → ℝ³) ∘ sphereLongitudeHeight a = lhVec ∘ Subtype.val :=
     funext (Set.val_codRestrict_apply _ _ _)
   rw [hcomp, mvfderiv_comp_apply_of_differentiableAt hd
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero), mvfderiv_apply_eq_mfderiv_apply,
+    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero),
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
     Manifold.tangentSpaceOpenEquiv_apply]
 
@@ -474,24 +497,16 @@ theorem duistermaatHeckmanMeasure_sphereAreaForm_height :
     Subtype.range_coe, map_restrict_longitudeHeightStrip_zero,
     Measure.restrict_congr_set Ioo_ae_eq_Icc]
 
-/-- **The area of the unit sphere is `4π`**, as the total mass of its Liouville measure. -/
-@[simp]
-theorem liouvilleMeasure_sphereAreaForm_univ :
-    sphereAreaForm.liouvilleMeasure 1 univ = ENNReal.ofReal (4 * π) := by
-  rw [← SmoothTwoForm.duistermaatHeckmanMeasure_univ measurable_height,
-    duistermaatHeckmanMeasure_sphereAreaForm_height, smul_apply, Measure.restrict_apply_univ,
+/-- **Archimedes' theorem on zones of the sphere.** The zone of the unit sphere between the heights
+`a` and `b`, with `-1 ≤ a` and `b ≤ 1`, has area `2π (b - a)`. -/
+theorem liouvilleMeasure_sphereAreaForm_setOf_mem_Icc {a b : ℝ} (ha : -1 ≤ a) (hb : b ≤ 1) :
+    sphereAreaForm.liouvilleMeasure 1 {x : S² | (x : ℝ³) 2 ∈ Icc a b} =
+      ENNReal.ofReal (2 * π * (b - a)) := by
+  rw [← preimage_ofPred_eq (f := fun x : S² ↦ (x : ℝ³) 2) (p := (· ∈ Icc a b)), ofPred_mem_eq,
+    ← SmoothTwoForm.duistermaatHeckmanMeasure_apply measurable_height measurableSet_Icc,
+    duistermaatHeckmanMeasure_sphereAreaForm_height, smul_apply,
+    Measure.restrict_apply measurableSet_Icc, inter_eq_left.2 (Icc_subset_Icc ha hb),
     Real.volume_Icc, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  ring
-
-/-- **The area of a rescaled sphere.** Rescaling the area form of the unit sphere by `r` rescales
-its area `4π` by `|r|`. -/
-theorem liouvilleMeasure_smul_sphereAreaForm_univ (r : ℝ) :
-    (r • sphereAreaForm).liouvilleMeasure 1 univ = ENNReal.ofReal (4 * π * |r|) := by
-  rw [SmoothTwoForm.liouvilleMeasure_smul, smul_apply, liouvilleMeasure_sphereAreaForm_univ,
-    pow_one, smul_eq_mul, ← ENNReal.ofReal_mul (abs_nonneg r)]
-  congr 1
-  ring
 
 /-- **The Duistermaat–Heckman measure of a constant moment map on `S²`.** A constant map, such as
 the moment map of the trivial circle action, pushes the area measure of the unit sphere forward to
@@ -499,6 +514,84 @@ the point mass `4π δ_c`. -/
 theorem duistermaatHeckmanMeasure_sphereAreaForm_const {F : Type*} [MeasurableSpace F] (c : F) :
     sphereAreaForm.duistermaatHeckmanMeasure 1 (fun _ : S² ↦ c) =
       ENNReal.ofReal (4 * π) • Measure.dirac c := by
-  rw [SmoothTwoForm.duistermaatHeckmanMeasure_const, liouvilleMeasure_sphereAreaForm_univ]
+  rw [SmoothTwoForm.duistermaatHeckmanMeasure_const, sphereAreaForm_eq_sphereVolumeForm,
+    Orientation.liouvilleMeasure_sphereVolumeForm_univ]
+
+/-! ### Rescaled spheres and the product `S² × S²` -/
+
+private theorem measurable_const_mul_height (r : ℝ) : Measurable fun x : S² ↦ r * (x : ℝ³) 2 :=
+  (measurable_const_mul r).comp measurable_height
+
+/-- **The Duistermaat–Heckman measure of a rescaled sphere.** For a real number `r`, the rotations
+of `S²` about the vertical axis are the Hamiltonian flow of `r h` for the form `r σ`, of area
+`4π |r|`. Its Duistermaat–Heckman measure is `2π` times Lebesgue measure on `[-|r|, |r|]`:
+rescaling the form multiplies the measure by `|r|`, and rescaling the moment map spreads it over an
+interval `|r|` times as long, so the density `2π` is unchanged. For `r = 0` both sides vanish. -/
+theorem duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height (r : ℝ) :
+    (r • sphereAreaForm).duistermaatHeckmanMeasure 1 (fun x : S² ↦ r * (x : ℝ³) 2) =
+      ENNReal.ofReal (2 * π) • volume.restrict (Icc (-|r|) |r|) := by
+  rw [SmoothTwoForm.duistermaatHeckmanMeasure_smul (measurable_const_mul_height r)]
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  have hpre : (r * ·) ⁻¹' Icc (-|r|) |r| = Icc (-1) 1 := by
+    ext x
+    rw [mem_preimage, mem_Icc, mem_Icc, ← abs_le, ← abs_le, abs_mul,
+      mul_le_iff_le_one_right (abs_pos.2 hr)]
+  have hmap : (volume.restrict (Icc (-1 : ℝ) 1)).map (r * ·) =
+      ENNReal.ofReal |r⁻¹| • volume.restrict (Icc (-|r|) |r|) := by
+    rw [← hpre, ← Measure.restrict_map (measurable_const_mul r) measurableSet_Icc,
+      Real.map_volume_mul_left hr, Measure.restrict_smul]
+  -- The moment map `r h` is the composite `(r * ·) ∘ h`, so its measure is a pushforward.
+  have hcomp : sphereAreaForm.duistermaatHeckmanMeasure 1 (fun x : S² ↦ r * (x : ℝ³) 2) =
+      (sphereAreaForm.duistermaatHeckmanMeasure 1 fun x : S² ↦ (x : ℝ³) 2).map (r * ·) :=
+    SmoothTwoForm.duistermaatHeckmanMeasure_comp (g := (r * ·)) (μ := fun x : S² ↦ (x : ℝ³) 2)
+      (measurable_const_mul r) measurable_height
+  rw [hcomp, duistermaatHeckmanMeasure_sphereAreaForm_height,
+    Measure.map_smul _ (measurable_const_mul r).aemeasurable, hmap, smul_smul, smul_smul]
+  congr 1
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [abs_inv]
+  field_simp
+
+/-- **The Duistermaat–Heckman measure of `S² × S²`.** Let the torus `S¹ × S¹` rotate the two
+factors of `S² × S²` about their vertical axes, with the product of the forms `r σ` and `s σ` of
+areas `4π |r|` and `4π |s|`. Its moment map `(x, y) ↦ (r h(x), s h(y))` has Duistermaat–Heckman
+measure `(2π)²` times Lebesgue measure on the rectangle `[-|r|, |r|] × [-|s|, |s|]`, the moment
+polytope: the product of the Duistermaat–Heckman measures of the two factors. -/
+theorem duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height (r s : ℝ) :
+    ((r • sphereAreaForm).prod (s • sphereAreaForm)).duistermaatHeckmanMeasure (1 + 1)
+        (Prod.map (fun x : S² ↦ r * (x : ℝ³) 2) fun y : S² ↦ s * (y : ℝ³) 2) =
+      ENNReal.ofReal (2 * π) ^ 2 • volume.restrict (Icc (-|r|) |r| ×ˢ Icc (-|s|) |s|) := by
+  rw [SmoothTwoForm.duistermaatHeckmanMeasure_prod _ _ (measurable_const_mul_height r)
+      (measurable_const_mul_height s),
+    duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height,
+    duistermaatHeckmanMeasure_smul_sphereAreaForm_mul_height, Measure.prod_smul_left,
+    Measure.prod_smul_right, smul_smul, Measure.prod_restrict, ← Measure.volume_eq_prod, sq]
+
+/-- **Archimedes' theorem on `S² × S²`.** For the product of the forms `r σ` and `s σ`, the set of
+points whose heights `r h(x)` and `s h(y)` lie in intervals `[a, b] ⊆ [-|r|, |r|]` and
+`[c, d] ⊆ [-|s|, |s|]` has symplectic volume `(2π)² (b - a) (d - c)`, the product of the areas of
+the two zones. -/
+theorem liouvilleMeasure_prod_sphereAreaForm_setOf_mem_Icc {r s a b c d : ℝ} (ha : -|r| ≤ a)
+    (hb : b ≤ |r|) (hc : -|s| ≤ c) (hd : d ≤ |s|) :
+    ((r • sphereAreaForm).prod (s • sphereAreaForm)).liouvilleMeasure (1 + 1)
+        {p : S² × S² | r * (p.1 : ℝ³) 2 ∈ Icc a b ∧ s * (p.2 : ℝ³) 2 ∈ Icc c d} =
+      ENNReal.ofReal (2 * π) ^ 2 * ENNReal.ofReal (b - a) * ENNReal.ofReal (d - c) := by
+  have hS : MeasurableSet (Icc a b ×ˢ Icc c d) := measurableSet_Icc.prod measurableSet_Icc
+  have hset : {p : S² × S² | r * (p.1 : ℝ³) 2 ∈ Icc a b ∧ s * (p.2 : ℝ³) 2 ∈ Icc c d} =
+      Prod.map (fun x : S² ↦ r * (x : ℝ³) 2) (fun y : S² ↦ s * (y : ℝ³) 2) ⁻¹'
+        (Icc a b ×ˢ Icc c d) := by
+    ext p
+    simp only [mem_ofPred_eq, mem_preimage, mem_prod, Prod.map_fst, Prod.map_snd]
+  have hrect : volume.restrict (Icc (-|r|) |r| ×ˢ Icc (-|s|) |s|) (Icc a b ×ˢ Icc c d) =
+      ENNReal.ofReal (b - a) * ENNReal.ofReal (d - c) := by
+    rw [Measure.restrict_apply hS, prod_inter_prod, inter_eq_left.2 (Icc_subset_Icc ha hb),
+      inter_eq_left.2 (Icc_subset_Icc hc hd)]
+    rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+  rw [hset, ← SmoothTwoForm.duistermaatHeckmanMeasure_apply
+      ((measurable_const_mul_height r).prodMap (measurable_const_mul_height s)) hS,
+    duistermaatHeckmanMeasure_prod_sphereAreaForm_mul_height, smul_apply, hrect, smul_eq_mul,
+    mul_assoc]
 
 end TauCeti

@@ -188,7 +188,8 @@ theorem nonempty_linearEquiv_prod_of_pPowerTorsion_linearEquiv
       map_smul' a χ := LinearMap.ext fun t ↦ by
         simp only [AddEquiv.toFun_eq_coe, RingHom.id_apply,
           LinearEquiv.arrowCongrAddEquiv_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, LinearEquiv.refl_apply, LinearEquiv.restrictScalars_symm_apply]
+          LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+              LinearEquiv.restrictScalars_symm_apply]
         erw [DomMulAct.mk_smul_linearMap_apply (MulOpposite.unop a),
           DomMulAct.mk_smul_linearMap_apply (MulOpposite.unop a)]
         exact congrArg χ (e.symm.map_smul (MulOpposite.unop a) t).symm }

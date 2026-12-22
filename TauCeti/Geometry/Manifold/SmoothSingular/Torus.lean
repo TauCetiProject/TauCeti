@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.AddCircle
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
+import TauCeti.Geometry.Manifold.DeRham.Wedge
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.MeasureTheory.Integral.FullSimplex
@@ -47,6 +48,12 @@ the fundamental rectangle `[0, p] × [0, q]` gives the integral of `φ` over the
 
 * `TauCeti.closedFormHomologyPeriod_addCircleProdFundamentalClass`: the period of a closed
   two-form on the class of the torus is its integral over the torus.
+* `TauCeti.closedFormHomologyPeriod_singularHomologyMap_addCircleProdFundamentalClass`: the
+  period of a closed two-form on the image of the class of the torus under a smooth map is the
+  integral of its pullback over the torus.
+* `AddCircle.wedgeTimeForm`: the closed area form `ds_p ∧ dt_q` of the torus, with period `p q` on
+  the class of the torus
+  (`AddCircle.closedFormHomologyPeriod_wedgeTimeForm_addCircleProdFundamentalClass`).
 
 ## References
 
@@ -341,4 +348,54 @@ theorem closedFormHomologyPeriod_addCircleProdFundamentalClass
             (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
             (Module.Basis.finTwoProd ℝ)) 0 0, zero_add, zero_add]
 
+variable {p q} in
+/-- **The period of a closed two-form on the image of the torus class is an integral.** For a
+smooth map `f` from the torus `ℝ / pℤ × ℝ / qℤ` to a manifold `N` and a closed two-form `φ` on `N`,
+the period of `φ` on the image `f_*[T]` of the class of the torus is the integral of `f^* φ` over
+the torus, oriented as the product of the positive orientations of the two circles. -/
+theorem closedFormHomologyPeriod_singularHomologyMap_addCircleProdFundamentalClass
+    {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {N : Type} [TopologicalSpace N]
+    [ChartedSpace H' N] [T2Space N] [SigmaCompactSpace N] [IsManifold J ∞ N]
+    {f : AddCircle p × AddCircle q → N} (hf : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) J ∞ f)
+    (φ : closedForms J N 2) :
+    closedFormHomologyPeriod φ
+        (ContinuousMap.singularHomologyMap ℤ 2 ⟨f, hf.continuous⟩
+          (addCircleProdFundamentalClass p q)) =
+      integralTopForm ((AddCircle.orientation p).prod (AddCircle.orientation q))
+        (SmoothForm.mpullback f hf φ.val).val := by
+  rw [← closedFormHomologyPeriod_mpullback hf,
+    closedFormHomologyPeriod_addCircleProdFundamentalClass, closedForms.coe_mpullback]
+
 end TauCeti
+
+namespace AddCircle
+
+open TauCeti
+
+variable (p q : ℝ) [Fact (0 < p)] [Fact (0 < q)]
+
+/-- The area form `ds_p ∧ dt_q` on the torus `ℝ / pℤ × ℝ / qℤ`, the wedge of the time forms of the
+two circles pulled back to the product, as a closed form. -/
+def wedgeTimeForm : closedForms (𝓘(ℝ).prod 𝓘(ℝ)) (AddCircle p × AddCircle q) 2 :=
+  ⟨SmoothForm.wedge (SmoothForm.mpullback Prod.fst contMDiff_fst (timeForm p))
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm q)),
+    SmoothForm.wedge_mpullback_fst_snd_mem_closedForms (isClosed_timeForm p) (isClosed_timeForm q)⟩
+
+/-- The closed area form of the torus is the wedge of the pulled back time forms. -/
+@[simp]
+theorem coe_wedgeTimeForm :
+    (wedgeTimeForm p q).val = SmoothForm.wedge
+      (SmoothForm.mpullback Prod.fst contMDiff_fst (timeForm p))
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (timeForm q)) :=
+  (rfl)
+
+/-- **The area form has period `p q` on the class of the torus.** The period of `ds_p ∧ dt_q` on
+the class `[ℝ / pℤ] × [ℝ / qℤ]` of the torus is its integral `p q` over the torus. -/
+@[simp]
+theorem closedFormHomologyPeriod_wedgeTimeForm_addCircleProdFundamentalClass :
+    closedFormHomologyPeriod (wedgeTimeForm p q) (addCircleProdFundamentalClass p q) = p * q := by
+  rw [closedFormHomologyPeriod_addCircleProdFundamentalClass, coe_wedgeTimeForm,
+    integralTopForm_wedge_timeForm]
+
+end AddCircle

@@ -9,9 +9,11 @@ public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
 public import TauCeti.NumberTheory.NumberField.Units.Signature.Integer
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Valuation.Approximation
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.Padics.AbsoluteValue
 
 /-!
 # Weak approximation at finite and infinite places
@@ -303,22 +305,27 @@ theorem exists_galois_padic_approximation (p : ℕ) [Fact p.Prime]
   have hreal (w : InfinitePlace K) (r : ℚ) : w (r : K) = Rat.AbsoluteValue.real r := by
     rw [InfinitePlace.map_ratCast, Rat.AbsoluteValue.real_eq_abs, Rat.cast_abs,
       ← Real.norm_eq_abs, Rat.norm_cast_real]
+  -- An embedding into `AlgebraicClosure ℚ_[q]` restricts on `ℚ` to the `q`-adic absolute value.
+  have hpadic (q : ℕ) [Fact q.Prime] (φ : K →ₐ[ℚ] AlgebraicClosure ℚ_[q]) (r : ℚ) :
+      place φ.toRingHom (r : K) = Rat.AbsoluteValue.padic q r := by
+    rw [← eq_ratCast (algebraMap ℚ K) r]
+    exact AbsoluteValue.LiesOver.apply_algebraMap _ r
   -- Every absolute value of `S` restricts on `ℚ` to a standard one.
   have hstd : ∀ v ∈ S, ∃ a, Rat.AbsoluteValue.IsStandard a ∧ ∀ r : ℚ, v r = a r := by
     intro v hv
     simp only [S, Sp, SL, Si, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and,
       Finset.mem_biUnion, Finset.mem_attach] at hv
     rcases hv with (⟨φ, rfl⟩ | ⟨ℓ, φ, rfl⟩) | ⟨w, rfl⟩
-    · exact ⟨_, .padic p, place_ratCast_padicAlgCl p φ⟩
+    · exact ⟨_, .padic p, hpadic p φ⟩
     · have : Fact ℓ.val.Prime := ⟨hL ℓ.val ℓ.property⟩
-      exact ⟨_, .padic ℓ.val, place_ratCast_padicAlgCl ℓ.val φ⟩
+      exact ⟨_, .padic ℓ.val, hpadic ℓ.val φ⟩
     · exact ⟨_, .real, hreal w⟩
   let v₀ : AbsoluteValue K ℝ := place (K.val : K →ₐ[ℚ] AlgebraicClosure ℚ_[p]).toRingHom
   have hv₀ : v₀ ∈ S := by
     simp only [S, Sp, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and]
     exact Or.inl (Or.inl ⟨K.val, rfl⟩)
   -- Only `v₀` restricts to the `p`-adic absolute value at `p` among the other places.
-  have hv₀p : v₀ (p : ℚ) = Rat.AbsoluteValue.padic p p := place_ratCast_padicAlgCl p K.val p
+  have hv₀p : v₀ (p : ℚ) = Rat.AbsoluteValue.padic p p := hpadic p K.val p
   obtain ⟨Y, hY⟩ := exists_forall_apply_sub_lt S
     (fun v hv ↦ by
       obtain ⟨a, ha, hva⟩ := hstd v hv
@@ -360,7 +367,7 @@ theorem exists_galois_padic_approximation (p : ℕ) [Fact p.Prime]
         Finset.mem_biUnion, Finset.mem_attach]
       exact Or.inl (Or.inr ⟨⟨ℓ, hℓ⟩, φ, rfl⟩)
     have h := hone _ hφS (by
-      rw [place_ratCast_padicAlgCl ℓ φ, Rat.AbsoluteValue.padic_eq_padicNorm]
+      rw [hpadic ℓ φ, Rat.AbsoluteValue.padic_eq_padicNorm]
       rw [padicNorm.padicNorm_of_prime_of_ne (fun h : ℓ = p ↦ hpL (h ▸ hℓ)), Rat.cast_one])
     simpa using h
   · have hwS : w.val ∈ S := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation
 public import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Analysis.Complex.CauchyRiemann.Similarity.Scalar
 
 /-!
 # The scalar similarity principle as a similarity factorization
@@ -64,14 +64,10 @@ theorem hasSimilarityFactorizationAt_of_conjWirtingerDeriv_apply_one_eq_mul (hk 
     (hU : IsOpen U) (ha : ContDiffOn ℝ k a U) (hf : DifferentiableOn ℝ f U)
     (heq : ∀ w ∈ U, conjWirtingerDeriv f w 1 = a w * f w) {z : ℂ} (hz : z ∈ U) :
     HasSimilarityFactorizationAt f z := by
-  obtain ⟨g, hg, hσ⟩ :=
-    exists_contDiff_analyticAt_exp_neg_mul_of_conjWirtingerDeriv_apply_one_eq_mul hk hU ha hf
-      heq hz
-  refine hasSimilarityFactorizationAt_iff.2 ⟨fun w ↦ exp (g w) • ContinuousLinearMap.id ℝ ℂ, _,
-    ((hg.continuous.cexp).smul continuous_const).continuousAt,
-    ContinuousLinearMap.isUnit_smul_id_of_ne_zero (exp_ne_zero _), hσ,
-    Eventually.of_forall fun w ↦ ?_⟩
-  simp [← mul_assoc, ← exp_add]
+  obtain ⟨r, hr, -, g, -, -, hΦ, -, hu, hσ, hEq⟩ :=
+    exists_scalar_exp_similarity_of_conjWirtingerDeriv_apply_one_eq_mul (p := 1)
+      (Ω := ⟨U, hU⟩) hk ha hf heq hz
+  exact .of_eqOn_ball hr hΦ (hu z (Metric.mem_ball_self hr)).1 hσ hEq
 
 /-- **Unique continuation from a zero of infinite order** for the scalar equation. On an open
 preconnected `U`, a real-differentiable solution of `bar∂ f = a f`, with `a` of class `Cᵏ` on `U`
