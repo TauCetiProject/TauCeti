@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.KrullDimension
 public import TauCeti.Order.KrullDimension
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Krull dimension of closed subsets containing no irreducible component
@@ -45,6 +46,8 @@ subset, hence the whole space, and in a `T₀` space two points with the same cl
   non-dense range and `Y` is irreducible, then `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`.
 * `Topology.IsInducing.topologicalKrullDim_lt`: the strict inequality for such a map, when the
   Krull dimension of the source is finite.
+* `IsOpen.topologicalKrullDim_compl_add_one_le`: an open set `U` meeting every irreducible
+  component of `X` satisfies `dim (X ∖ U) + 1 ≤ dim X`.
 * `IsClosed.topologicalKrullDim_add_one_le`: a proper closed subset `Z` of an
   irreducible space `Y` satisfies `topologicalKrullDim Z + 1 ≤ topologicalKrullDim Y`.
 * `IsClosed.topologicalKrullDim_lt`: the strict inequality, when the Krull dimension
@@ -102,17 +105,21 @@ Krull dimension, then `topologicalKrullDim X < topologicalKrullDim Y`. -/
 theorem topologicalKrullDim_lt [IrreducibleSpace Y] {f : X → Y} (hf : IsInducing f)
     (hf' : ¬DenseRange f) (hX : topologicalKrullDim X ≠ ⊤) :
     topologicalKrullDim X < topologicalKrullDim Y := by
-  have h := hf.topologicalKrullDim_add_one_le hf'
-  cases hX' : topologicalKrullDim X with
-  | bot =>
-    exact bot_lt_krullDim_iff.mpr
-      ⟨⟨univ, IrreducibleSpace.isIrreducible_univ Y, isClosed_univ⟩⟩
-  | coe n =>
-    cases n with
-    | top => simp_all
-    | coe n => exact ENat.WithBot.add_one_le_iff.mp (by simpa [hX'] using h)
+  have := (IrreducibleSpace.isIrreducible_univ Y).nonempty.to_subtype
+  exact TauCeti.topologicalKrullDim_lt_of_add_one_le hX (hf.topologicalKrullDim_add_one_le hf')
 
 end Topology.IsInducing
+
+/-- If an open set `U` meets every irreducible component of `X`, then its complement satisfies
+`topologicalKrullDim (X ∖ U) + 1 ≤ topologicalKrullDim X`. -/
+theorem IsOpen.topologicalKrullDim_compl_add_one_le {X : Type*} [TopologicalSpace X] {U : Set X}
+    (hU : IsOpen U) (h : ∀ C ∈ irreducibleComponents X, (C ∩ U).Nonempty) :
+    topologicalKrullDim ↥Uᶜ + 1 ≤ topologicalKrullDim X := by
+  refine IsInducing.subtypeVal.topologicalKrullDim_add_one_le_of_forall_not_subset
+    fun C hC hCU ↦ ?_
+  rw [Subtype.range_coe, hU.isClosed_compl.closure_eq] at hCU
+  obtain ⟨x, hxC, hxU⟩ := h C hC
+  exact hCU hxC hxU
 
 namespace IsClosed
 

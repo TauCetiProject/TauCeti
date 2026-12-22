@@ -230,6 +230,13 @@ theorem finprod_normalizedAbsValue_inl (hx : x ≠ 0) :
       (f := fun w : FinitePlace K ↦ w x),
     FinitePlace.prod_eq_inv_abs_norm hx]
 
+/-- The infinite part of the product formula: the normalized absolute values of `x` at the
+infinite places multiply to `|N_{K/ℚ}(x)|`. -/
+theorem prod_normalizedAbsValue_inr (x : K) :
+    ∏ w : InfinitePlace K, normalizedAbsValue (Sum.inr w) x = |(Algebra.norm ℚ) x| := by
+  simp only [normalizedAbsValue_inr]
+  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
+
 /-- For an algebraic integer `x` and a finite set `S` of finite places of `K`, the product of the
 normalized absolute values `‖x‖_v` over `S` is at least `|N_{K/ℚ}(x)|⁻¹`, which for `x ≠ 0` is the
 product over all finite places: the factors outside `S` are at most `1`. For `x = 0` the left
@@ -250,9 +257,7 @@ and infinite, of the normalized absolute values. -/
 theorem finprod_normalizedAbsValue_eq_one (hx : x ≠ 0) :
     ∏ᶠ v : Place K, normalizedAbsValue v x = 1 := by
   rw [finprod_sum_type _ (hasFiniteMulSupport_adicAbv hx) (Set.toFinite _),
-    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm]
+    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype, prod_normalizedAbsValue_inr]
   have h0 : |(Algebra.norm ℚ) x| ≠ 0 := by simpa [Algebra.norm_eq_zero_iff] using hx
   rw [← Rat.cast_mul, inv_mul_cancel₀ h0, Rat.cast_one]
 
