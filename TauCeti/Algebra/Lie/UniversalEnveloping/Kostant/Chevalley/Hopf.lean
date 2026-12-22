@@ -131,6 +131,13 @@ theorem coe_pbwKostantLatticeCoalgEquiv_apply
     (pbwKostantLatticeCoalgEquiv c bY s x : U) = x := by
   simp [pbwKostantLatticeCoalgEquiv]
 
+/-- The inverse of the coalgebra comparison is the identity on underlying elements of the
+enveloping algebra. -/
+@[simp]
+theorem coe_pbwKostantLatticeCoalgEquiv_symm_apply (y : kostantForm E[c] H[c]) :
+    ((pbwKostantLatticeCoalgEquiv c bY s).symm y : U) = y := by
+  rw [← coe_pbwKostantLatticeCoalgEquiv_apply c bY s, CoalgEquiv.apply_symm_apply]
+
 /-- The coalgebra comparison sends the mixed PBW basis to the integral basis of the Kostant
 form. -/
 @[simp]
@@ -178,22 +185,15 @@ include hy in
 private theorem baseChange_cartan (j : J) : LieEquiv.baseChange ℚ f (H[c] j) = H[c'] j := by
   rw [LieEquiv.baseChange_tmul, hy]
 
-include hy hr in
-/-- The rational extension of `f` maps the generators of the Kostant form of `c` to signed
-generators of the Kostant form of `c'`, so the two forms correspond. -/
-private theorem kostantForm_baseChange_eq :
-    kostantForm (fun i ↦ LieEquiv.baseChange ℚ f (E[c] i))
-      (fun j ↦ LieEquiv.baseChange ℚ f (H[c] j)) = kostantForm E[c'] H[c'] := by
-  simp only [baseChange_root f u hr, baseChange_cartan bY f hy]
-  simpa using kostantForm_units_smul E[c'] H[c'] u fun _ ↦ 1
-
 /-- **Transport of the Kostant form along a change of signs.** An integral Lie isomorphism between
 the Chevalley Lie algebras of two tables of Chevalley constants that fixes `Y` and multiplies each
 root vector by a sign restricts to an integral Hopf isomorphism of their Kostant forms. -/
 noncomputable def kostantFormSignEquiv :
     kostantForm E[c] H[c] ≃ₐc[ℤ] kostantForm E[c'] H[c'] :=
   (kostantFormBialgEquiv (LieEquiv.baseChange ℚ f) E[c] H[c]).trans
-    (kostantFormBialgEquivOfEq _ _ (kostantForm_baseChange_eq bY f u hy hr))
+    (kostantFormBialgEquivOfEq _ _ <| (map_kostantForm _ _ _).symm.trans <|
+      map_kostantForm_of_root_units (LieEquiv.baseChange ℚ f).toLieHom E[c] H[c] E[c'] H[c'] id id
+        u 1 Function.surjective_id Function.surjective_id (baseChange_root f u hr) (by simp [hy]))
 
 /-- The transport acts by the enveloping-algebra map of the rational extension of `f`. -/
 @[simp]
@@ -202,6 +202,17 @@ theorem coe_kostantFormSignEquiv_apply (x : kostantForm E[c] H[c]) :
         _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c')) =
       map ℚ (LieEquiv.baseChange ℚ f).toLieHom x := by
   simp [kostantFormSignEquiv]
+
+/-- The inverse transport acts by the enveloping-algebra map of the rational extension of the
+inverse of `f`. -/
+@[simp]
+theorem coe_kostantFormSignEquiv_symm_apply (y : kostantForm E[c'] H[c']) :
+    ((kostantFormSignEquiv bY f u hy hr).symm y :
+        _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
+      map ℚ (LieEquiv.baseChange ℚ f).symm.toLieHom y := by
+  obtain ⟨x, rfl⟩ := EquivLike.surjective (kostantFormSignEquiv bY f u hy hr) y
+  rw [BialgEquiv.symm_apply_apply, coe_kostantFormSignEquiv_apply, ← coe_kostantFormEquiv_apply,
+    ← coe_kostantFormEquiv_symm_apply, RingEquiv.symm_apply_apply]
 
 /-- The transport multiplies a root divided power of degree `n` by the `n`-th power of the sign
 of its root, and fixes the toral binomials. -/

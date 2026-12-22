@@ -429,6 +429,22 @@ theorem kostantFormOrderChange_symm :
     (kostantFormOrderChange c bY s s').symm = kostantFormOrderChange c bY s' s := by
   simp [kostantFormOrderChange, LinearEquiv.trans_symm]
 
+/-- The change of order from an enumeration to itself is the identity. -/
+@[simp]
+theorem kostantFormOrderChange_self :
+    kostantFormOrderChange c bY s s = LinearEquiv.refl ℤ _ := by
+  simp [kostantFormOrderChange]
+
+/-- Changes of order compose: passing from `s` to `s'` and then to `s''` is the change of order
+from `s` to `s''`. -/
+@[simp]
+theorem kostantFormOrderChange_trans {r'' : ℕ} (s'' : Fin r'' ≃ ι ⊕ J) :
+    (kostantFormOrderChange c bY s s').trans (kostantFormOrderChange c bY s' s'') =
+      kostantFormOrderChange c bY s s'' := by
+  ext1 x
+  obtain ⟨y, rfl⟩ := (kostantFormBasis c bY s).repr.surjective x
+  simp only [LinearEquiv.trans_apply, kostantFormOrderChange_repr]
+
 /-- **The change of order is unitriangular for the total degree.** In the coordinates of total
 degree at least that of `a`, the exponent vector `a` is sent to its reindexing along the two
 enumerations, with coefficient one; all the other terms have strictly lower total degree. -/

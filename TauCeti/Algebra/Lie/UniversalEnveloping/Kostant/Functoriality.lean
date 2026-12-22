@@ -185,6 +185,14 @@ theorem coe_kostantFormBialgEquiv_apply (g : L ≃ₗ⁅ℚ⁆ M) (e : I → L) 
       map ℚ g.toLieHom x := by
   simp [kostantFormBialgEquiv]
 
+/-- The inverse integral bialgebra equivalence acts by the enveloping-algebra map of the inverse
+Lie equivalence. -/
+@[simp]
+theorem coe_kostantFormBialgEquiv_symm_apply (g : L ≃ₗ⁅ℚ⁆ M) (e : I → L) (h : J → L)
+    (y : kostantForm (fun i => g (e i)) (fun i => g (h i))) :
+    ((kostantFormBialgEquiv g e h).symm y : U) = map ℚ g.symm.toLieHom y :=
+  coe_kostantFormEquiv_symm_apply g e h y
+
 variable {I' J' : Type*} {e' : I' → L} {h' : J' → L}
 
 private theorem kostantTensorMap_map_subringCongr (heq : K e h = K e' h')
@@ -223,5 +231,12 @@ elements. -/
 theorem coe_kostantFormBialgEquivOfEq_apply (heq : K e h = K e' h') (x : K e h) :
     (kostantFormBialgEquivOfEq e h heq x : _root_.UniversalEnvelopingAlgebra ℚ L) = x := by
   simp [kostantFormBialgEquivOfEq]
+
+/-- The inverse of the bialgebra equivalence between equal Kostant forms is the identity on
+underlying elements. -/
+@[simp]
+theorem coe_kostantFormBialgEquivOfEq_symm_apply (heq : K e h = K e' h') (y : K e' h') :
+    ((kostantFormBialgEquivOfEq e h heq).symm y : U) = y := by
+  rw [← coe_kostantFormBialgEquivOfEq_apply e h heq, BialgEquiv.apply_symm_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra
