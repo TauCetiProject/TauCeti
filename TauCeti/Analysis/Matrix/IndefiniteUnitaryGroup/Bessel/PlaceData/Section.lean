@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Quadric
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.Orbit
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
@@ -17,42 +17,42 @@ import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 # Measures on the sections of the isotropic cone of a floor
 
 Let `A` be a place (`TauCeti.HermitianPlace`), `h = splitGram ϱ T` the split form, for a hermitian
-`T`, and `V_a` the span of the basis vectors of floor at least `a`, for `a < ϱ`. The **section** at
-`c` is the set of the isotropic vectors `y ∈ V_a` with `h(e_a, y) = c`, that is with coordinate `c`
-at `e*_a`. For a unit `c` it is the orbit of `c e*_a` under the Heisenberg group `𝒩_a` of floor `a`:
-the points `c n⁻¹ e*_a` (`TauCeti.sectionPoint`), `n ∈ 𝒩_a`, are its points, each once.
+`T`, and `V_a` the span of the basis vectors of floor at least `a`, for `a < ϱ`. The section at `c`
+(`TauCeti.floorSection`) is the set of the isotropic vectors `y ∈ V_a` with `h(e_a, y) = c`. For a
+unit `c` the Heisenberg group `𝒩_a` of floor `a` parametrises it by `n ↦ c n⁻¹ e*_a`
+(`TauCeti.sectionPoint`).
 
-The **section measure** at `c` (`TauCeti.HermitianPlace.sectionMeasure`) is the image of the
+The **section measure** at a unit `c` (`TauCeti.HermitianPlace.sectionMeasure`) is the image of the
 Heisenberg measure `η_a` under `n ↦ c n⁻¹ e*_a`, times `|c|^r`, where `|c|` is the modulus of `c`
 and `r` the number of basis vectors of floor at least `a + 1`. With this factor the quadric measure
-of floor `a` on the isotropic vectors is the integral of the section measures over `c`, for the Haar
-measure `dc` of `A` (`TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_zero`). The section
-measures are defined for units `c`; almost every element of a place is a unit.
+of floor `a` on the isotropic vectors is the integral of the section measures over the units
+`c ∈ Aˣ`, for the pullback of the Haar measure of `A` along `Aˣ → A`
+(`TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_zero`). Almost every element of a place is a
+unit, so this is integration over `c ∈ A` with the non-units left out.
 
 ## Main definitions
 
-* `TauCeti.sectionPoint`: the point `c n⁻¹ e*_a`.
 * `TauCeti.HermitianPlace.sectionMeasure`: the measure on the section at a unit `c`.
 
 ## Main results
 
-* `TauCeti.star_sectionPoint_dotProduct_splitGram_mulVec`: the points `c n⁻¹ e*_a` are isotropic.
-* `TauCeti.bijOn_sectionPoint_floorUnipotent`: for a unit `c`, `n ↦ c n⁻¹ e*_a` is a bijection from
-  `𝒩_a` onto the section at `c`.
 * `TauCeti.HermitianPlace.sectionPoint_floorHeisenbergParam`: the coordinates of `c n⁻¹ e*_a` for a
   Heisenberg element `n = ν_a(v, β)`.
 * `TauCeti.HermitianPlace.ae_sectionMeasure`: the section measure at `c` is carried by the section
   at `c`.
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_zero`: the quadric measure of floor `a` on
-  the isotropic vectors is the integral of the section measures.
+  the isotropic vectors is the integral of the section measures over the units.
 
 ## Attribution
 
 Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
 (Apache 2.0), file `src/New/Spanning/Frames/QuadricVolumes.lean`, declarations
-`New.Floors.sectionPoint`, `New.Floors.sectionMeasure` and
-`New.Floors.exists_sectionPoint_heisenbergElem_eq`. There the section measure is defined for all
-`c ∈ A`, with a modulus that is infinite at the non-units.
+`New.Floors.sectionMeasure` and `New.Floors.exists_sectionPoint_heisenbergElem_eq`. That project
+descends from grh-lean (https://github.com/lsernau/grh-lean,
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), whose file
+`grh/src/New/Spanning/Frames/QuadricVolumes.lean` has the integral formula, as
+`New.Floors.PlaceData.lintegral_floorQuadricMeasure_eq`. There the section measure is defined for
+all `c ∈ A`, with a modulus that is infinite at the non-units, and the integral is over `A`.
 -/
 
 public section
@@ -61,99 +61,6 @@ open MeasureTheory Matrix
 open scoped ENNReal
 
 namespace TauCeti
-
-/-! ### The points of a section -/
-
-section Point
-
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ]
-  {T : Matrix μ μ R}
-
-/-- The point `c n⁻¹ e*_a`. For `n` in the Heisenberg group of floor `a` it is an isotropic vector
-`y` with `h(e_a, y) = c`. -/
-def sectionPoint (a : Fin ϱ) (c : R) (n : unitaryGroupOf (splitGram ϱ T)) : SplitIndex ϱ μ → R :=
-  c • ((n⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (SplitIndex ϱ μ) R).val *ᵥ
-    Pi.single (.inr (.inr a)) 1
-
-/-- `sectionPoint a c n` is `c n⁻¹ e*_a`. -/
-theorem sectionPoint_def (a : Fin ϱ) (c : R) (n : unitaryGroupOf (splitGram ϱ T)) :
-    sectionPoint a c n =
-      c • ((n⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (SplitIndex ϱ μ) R).val *ᵥ
-        Pi.single (.inr (.inr a)) 1 := (rfl)
-
-@[simp]
-theorem sectionPoint_one (a : Fin ϱ) (c : R) :
-    sectionPoint a c (1 : unitaryGroupOf (splitGram ϱ T)) = c • Pi.single (.inr (.inr a)) 1 := by
-  rw [sectionPoint_def, inv_one, Subgroup.coe_one, Units.val_one, one_mulVec]
-
-/-- The points are linear in `c`. -/
-theorem sectionPoint_mul_left (a : Fin ϱ) (b c : R) (n : unitaryGroupOf (splitGram ϱ T)) :
-    sectionPoint a (b * c) n = b • sectionPoint a c n := by
-  simp [sectionPoint_def, mul_smul]
-
-/-- `c (σ τ)⁻¹ e*_a = τ⁻¹ (c σ⁻¹ e*_a)`. -/
-theorem sectionPoint_mul (a : Fin ϱ) (c : R) (σ τ : unitaryGroupOf (splitGram ϱ T)) :
-    sectionPoint a c (σ * τ) =
-      ((τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (SplitIndex ϱ μ) R).val *ᵥ
-        sectionPoint a c σ := by
-  simp only [sectionPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul,
-    ← mulVec_mulVec, mulVec_smul]
-
-/-- The points `c n⁻¹ e*_a` are isotropic for the split form. -/
-@[simp]
-theorem star_sectionPoint_dotProduct_splitGram_mulVec (a : Fin ϱ) (c : R)
-    (n : unitaryGroupOf (splitGram ϱ T)) :
-    star (sectionPoint a c n) ⬝ᵥ splitGram ϱ T *ᵥ sectionPoint a c n = 0 := by
-  have h (x : SplitIndex ϱ μ → R) (g : unitaryGroupOf (splitGram ϱ T)) :
-      star ((g : GL (SplitIndex ϱ μ) R).val *ᵥ x) ⬝ᵥ
-        splitGram ϱ T *ᵥ (g : GL (SplitIndex ϱ μ) R).val *ᵥ x = star x ⬝ᵥ splitGram ϱ T *ᵥ x := by
-    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, Matrix.mul_assoc,
-      unitaryGroupOf.conjTranspose_mul_mul_cancel]
-  rw [sectionPoint_def, ← mulVec_smul, h]
-  simp [mulVec_smul]
-
-/-- For `n` in the unitary group and the Weyl element `w_a(c)`, the vector `(w_a(c)⁻¹ n)⁻¹ e_a` is
-the point `c n⁻¹ e*_a`. -/
-theorem frameOrbitPoint_floorWeylElement_inv_mul {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (a : Fin ϱ) (c : Rˣ)
-    (n : unitaryGroupOf (splitGram ϱ T)) :
-    frameOrbitPoint a.castSucc ((floorWeylElement T a c)⁻¹ * n) = sectionPoint a (c : R) n := by
-  rw [frameOrbitPoint_mul, frameOrbitPoint_def, inv_inv, besselFrame_castSucc,
-    floorWeylElement_mulVec_single_inl, mulVec_smul, sectionPoint_def]
-
-/-- **The section at a unit `c` is parametrised by the Heisenberg group.** For a hermitian `T` and
-`a < ϱ`, the map `n ↦ c n⁻¹ e*_a` is a bijection from `𝒩_a` onto the isotropic vectors `y` supported
-on the floors at least `a` with coordinate `h(e_a, y) = c` at `e*_a`. -/
-theorem bijOn_sectionPoint_floorUnipotent {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (hT : T.IsHermitian) (a : Fin ϱ) (c : Rˣ) :
-    Set.BijOn (sectionPoint (T := T) a (c : R)) (floorUnipotent ϱ T a)
-      {y | (∀ j, besselFloor j < a → y j = 0) ∧ star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧
-        y (.inr (.inr a)) = c} := by
-  -- inversion on `𝒩_a`, then the case `c = 1`, then multiplication by `c`
-  have h_inv : Set.BijOn (·⁻¹) (floorUnipotent ϱ T a : Set (unitaryGroupOf (splitGram ϱ T)))
-      (floorUnipotent ϱ T a) :=
-    ⟨fun _ h ↦ inv_mem h, inv_injective.injOn, fun n hn ↦ ⟨n⁻¹, inv_mem hn, inv_inv n⟩⟩
-  have h_one := bijOn_mulVec_eStar_floorUnipotent hT a
-  simp only [star_single_inl_dotProduct_splitGram_mulVec] at h_one
-  refine (Set.BijOn.comp (g := fun y : BesselIndex ϱ κ → R ↦ (c : R) • y) ?_
-    (h_one.comp h_inv)).congr fun n _ ↦ (sectionPoint_def a (c : R) n).symm
-  refine ⟨fun y ⟨h₀, h₂, h₁⟩ ↦ ⟨fun j hj ↦ by simp [h₀ j hj], by simp [mulVec_smul, h₂], by
-    simp [h₁]⟩, fun x _ y _ hxy ↦ ?_, fun y ⟨h₀, h₂, h₁⟩ ↦
-    ⟨(↑c⁻¹ : R) • y, ⟨fun j hj ↦ by simp [h₀ j hj], by simp [mulVec_smul, h₂], by simp [h₁]⟩, by
-      simp [smul_smul]⟩⟩
-  simpa [smul_smul] using congrArg ((↑c⁻¹ : R) • ·) hxy
-
-/-- `n ↦ c n⁻¹ e*_a` is continuous. -/
-@[fun_prop]
-theorem continuous_sectionPoint [TopologicalSpace R] [IsTopologicalRing R] (a : Fin ϱ) (c : R) :
-    Continuous (sectionPoint (T := T) a c) := by
-  simp_rw [funext (sectionPoint_def (T := T) a c)]
-  exact ((unitaryGroupOf.continuous_val.comp continuous_inv).matrix_mulVec
-    continuous_const).const_smul c
-
-end Point
-
-/-! ### The section measures -/
 
 namespace HermitianPlace
 
@@ -200,24 +107,16 @@ theorem lintegral_sectionMeasure (c : Aˣ) {f : (SplitIndex ϱ μ → A) → ℝ
   rw [sectionMeasure_def, lintegral_smul_measure, smul_eq_mul,
     lintegral_map hf (continuous_sectionPoint a (c : A)).measurable]
 
-/-- The section measure at `c` is carried by the section at `c`: almost every `y` is isotropic, has
-coordinate `h(e_a, y) = c` at `e*_a`, and lies in `V_a`. -/
-theorem ae_sectionMeasure (c : Aˣ) : ∀ᵐ y ∂P.sectionMeasure hT a c,
-    star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧ y (.inr (.inr a)) = c ∧
-      ∀ i, splitFloor i < (a : ℕ) → y i = 0 := by
-  have hs : MeasurableSet {y : SplitIndex ϱ μ → A | star y ⬝ᵥ splitGram ϱ T *ᵥ y = 0 ∧
-      y (.inr (.inr a)) = c ∧ ∀ i, splitFloor i < (a : ℕ) → y i = 0} := by
-    simp only [Set.ofPred_and, Set.ofPred_forall]
-    refine (IsClosed.inter ?_ (.inter ?_ ?_)).measurableSet
-    · exact isClosed_eq (continuous_star.dotProduct
-        (continuous_const.matrix_mulVec continuous_id)) continuous_const
-    · exact isClosed_eq (continuous_apply _) continuous_const
-    · exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
-        isClosed_eq (continuous_apply i) continuous_const
+/-- The section measure at `c` is carried by the section at `c`. -/
+theorem ae_sectionMeasure (c : Aˣ) :
+    ∀ᵐ y ∂P.sectionMeasure hT a c, y ∈ floorSection T a (c : A) := by
   refine Measure.ae_smul_measure ?_ _
-  rw [ae_map_iff (continuous_sectionPoint a (c : A)).measurable.aemeasurable hs,
+  rw [ae_map_iff (p := (· ∈ floorSection T a (c : A)))
+      (continuous_sectionPoint a (c : A)).measurable.aemeasurable
+      (isClosed_floorSection T a (c : A)).measurableSet,
     P.floorHeisenbergMeasure_def hT a, (P.measurableEmbedding_floorHeisenbergParam hT a).ae_map_iff]
-  refine .of_forall fun p ↦ ⟨star_sectionPoint_dotProduct_splitGram_mulVec a _ _, ?_, fun i hi ↦ ?_⟩
+  refine .of_forall fun p ↦ mem_floorSection.2
+    ⟨star_sectionPoint_dotProduct_splitGram_mulVec a _ _, ?_, fun i hi ↦ ?_⟩
   · rw [sectionPoint_floorHeisenbergParam]
     simp
   · have h₁ : i ≠ .inr (.inr a) := by rintro rfl; simp at hi
@@ -231,8 +130,8 @@ end HermitianPlace
 
 /-- **The quadric measure of a floor is the integral of its section measures.** For `a < ϱ`, when
 `det T` is a unit of modulus `1`, integration over the isotropic vectors `y` of `V_a` for the
-quadric measure is integration over `c = h(e_a, y)` for the Haar measure of `A` and then over the
-section at `c`. -/
+quadric measure is integration over the units `c ∈ Aˣ`, for the pullback of the Haar measure of `A`
+along the inclusion `Units.val : Aˣ → A`, and then over the section `h(e_a, y) = c`. -/
 theorem HyperbolicBasis.lintegral_floorQuadricMeasure_zero {A : Type*} [CommRing A] [StarRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
     (P : HermitianPlace A) [ContinuousStar A] [PolishSpace A] [BorelSpace A] {ϱ : ℕ} {κ : Type*}
