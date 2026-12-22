@@ -38,15 +38,28 @@ it is continuous and left invariant under `Γ_S`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.of_norm_le_mul_height_pow`: a datum
+  whose kernel is at most `c ht_S(g) ^ B` is target-bounded.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`: the
   kernel of a target-bounded datum is bounded on the translates by rational points of a compact
   set.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_omega`: over `Γ_T \ G(t)`,
   `I(ω (k, k') φ)(g) = I(φ)(g k)`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_integral`: for an integrable family
+  `φ_y` whose kernel is integrable on `G(t) × Y`, `I(∫ φ_y dρ(y))(g) = ∫ I(φ_y)(g) dρ(y)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
   datum agrees with the theta integral on target-bounded data.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral`: if the
+  constant function `1` decays rapidly on `G(t)`, the values of the theta integral are continuous
+  linear forms of the datum.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.isAutomorphicFunction_thetaIntegral`:
   the theta integral of a target-bounded datum is automorphic for `S`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.integral_thetaIntegral_eq_integral_swap_thetaIntegral`:
+  for finite measures on groups on which the constant functions decay rapidly, the theta integrals
+  over the two groups have the same integral over the other group.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`:
+  under the same hypotheses, if both theta integrals are constant almost everywhere, the constants
+  agree up to the volumes of the two groups.
 
 ## Attribution
 
@@ -59,7 +72,16 @@ spaces and target-boundedness quantifies over its characters; here the kernel is
 and the measure is a parameter. The bound on compact sets modulo rational points
 (`TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`) follows the
 bound in `New.Exchange.integral_thetaIntegral_lineRadical` in
-`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision. The theta
+integral of an integral of data (`TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_integral`)
+is adapted from `New.Exchange.integral_coneKernel` in
+`src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` there, where the data are the local data of
+the cone integrand.
+The comparison of two constant theta integrals
+(`TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`) is
+adapted from `New.Exchange.eq_mul_of_integral_pairTheta` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and revision, where
+the two spaces are the same definite space.
 -/
 
 public section
@@ -90,6 +112,14 @@ theorem isTargetBounded_iff (φ : X) :
     Θ.IsTargetBounded φ ↔
       ∃ m : adelicUnitaryGroup E s → ℝ, S.HasModerateGrowth m ∧ ∀ g h, ‖Θ.θ (Θ.ω (g, h) φ)‖ ≤ m g :=
   Iff.rfl
+
+variable {Θ} in
+/-- A datum whose kernel is bounded by a multiple of a power of the height, `|θ (ω (g, h) φ)| ≤
+c ht_S(g) ^ B` for all `g` and `h`, is target-bounded. -/
+theorem IsTargetBounded.of_norm_le_mul_height_pow {φ : X} {c : ℝ} {B : ℕ}
+    (hφ : ∀ g h, ‖Θ.θ (Θ.ω (g, h) φ)‖ ≤ c * S.height g ^ B) : Θ.IsTargetBounded φ :=
+  ⟨fun g ↦ c * S.height g ^ B, S.hasModerateGrowth_iff.2 ⟨‖c‖, B, fun g ↦ by
+    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (S.height_pos g).le B)]⟩, hφ⟩
 
 /-- The datum `0` is target-bounded. -/
 theorem isTargetBounded_zero : Θ.IsTargetBounded 0 :=
@@ -199,6 +229,34 @@ theorem thetaIntegral_omega [OpensMeasurableSpace (adelicUnitaryGroup E t)]
   rw [thetaIntegral_eq_swap_lift, thetaIntegral_eq_swap_lift]
   exact h
 
+section Integral
+
+variable [CompleteSpace X] [SFinite ν] {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y} [SFinite ρ]
+  {φ : Y → X}
+
+/-- **The theta integral of an integral of data, over the product.** Let `ν` and `ρ` be s-finite,
+`φ_y` an integrable family of data over `(Y, ρ)`, and `(h, y) ↦ θ(ω(g, h) φ_y)` integrable on
+`G(t) × Y`. Then `I(∫ φ_y dρ(y))(g)` is the integral of this kernel over `G(t) × Y`. -/
+theorem thetaIntegral_integral_eq_integral_prod (hφ : Integrable φ ρ) {g : adelicUnitaryGroup E s}
+    (hK : Integrable (fun p : adelicUnitaryGroup E t × Y ↦ Θ.θ (Θ.ω (g, p.1) (φ p.2))) (ν.prod ρ)) :
+    Θ.thetaIntegral ν (∫ y, φ y ∂ρ) g = ∫ p, Θ.θ (Θ.ω (g, p.1) (φ p.2)) ∂ν.prod ρ := by
+  rw [integral_prod _ hK, thetaIntegral_def]
+  refine integral_congr_ae (.of_forall fun h ↦ ?_)
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply] using
+    ((Θ.θ.comp (Θ.ω.toContRepresentation (g, h))).integral_comp_comm hφ).symm
+
+/-- **The theta integral of an integral of data** is the integral of the theta integrals. Let `ν`
+and `ρ` be s-finite, `φ_y` an integrable family of data over `(Y, ρ)`, and
+`(h, y) ↦ θ(ω(g, h) φ_y)` integrable on `G(t) × Y`. Then
+`I(∫ φ_y dρ(y))(g) = ∫ I(φ_y)(g) dρ(y)`. -/
+theorem thetaIntegral_integral (hφ : Integrable φ ρ) {g : adelicUnitaryGroup E s}
+    (hK : Integrable (fun p : adelicUnitaryGroup E t × Y ↦ Θ.θ (Θ.ω (g, p.1) (φ p.2))) (ν.prod ρ)) :
+    Θ.thetaIntegral ν (∫ y, φ y ∂ρ) g = ∫ y, Θ.thetaIntegral ν (φ y) g ∂ρ := by
+  rw [Θ.thetaIntegral_integral_eq_integral_prod ν hφ hK, integral_prod_symm _ hK]
+  simp only [thetaIntegral_def]
+
+end Integral
+
 section Finite
 
 variable [OpensMeasurableSpace (adelicUnitaryGroup E t)] [IsFiniteMeasure ν]
@@ -240,6 +298,16 @@ theorem exists_linearMap_eq_thetaIntegral :
   obtain ⟨Λ, hΛ⟩ := (Θ.thetaIntegralLinearMap ν).exists_extend
   exact ⟨Λ, fun φ hφ ↦ LinearMap.congr_fun hΛ ⟨φ, hφ⟩⟩
 
+/-- **Continuity in the datum.** Let `ν` be finite and let the constant function `1` decay rapidly
+on `G(t)`, as it does if `T` is definite (`FramedHermitianSpace.hasRapidDecay_iff_of_definite`).
+Then for each `g` the value `I(φ)(g)` of the theta integral is a continuous linear form of the
+datum `φ`. -/
+theorem exists_continuousLinearMap_thetaIntegral
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) :
+    ∃ L : adelicUnitaryGroup E s → X →L[ℂ] ℂ, ∀ φ g, Θ.thetaIntegral ν φ g = L g φ := by
+  simp only [thetaIntegral_eq_swap_lift]
+  exact Θ.swap.exists_continuousLinearMap_lift ν hT aestronglyMeasurable_const
+
 variable {Θ} in
 /-- **Automorphy.** For a finite measure, the theta integral of a target-bounded datum is
 continuous and left invariant under the rational points of `S`. -/
@@ -261,6 +329,42 @@ theorem IsTargetBounded.isAutomorphicFunction_thetaIntegral {φ : X}
   · simp only [thetaIntegral_def, Θ.theta_omega_rationalPoints_mul hγ]
 
 end Finite
+
+/-! ### Exchanging the two groups -/
+
+section Swap
+
+variable [OpensMeasurableSpace (adelicUnitaryGroup E t)] [IsFiniteMeasure ν]
+  [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
+  (μ : Measure (adelicUnitaryGroup E s)) [IsFiniteMeasure μ]
+
+/-- **Fubini for the theta kernel.** Let `μ` and `ν` be finite measures on `G(s)` and `G(t)`, and
+let the constant functions decay rapidly on both groups, as they do for positive definite spaces.
+Then the theta kernel has the same integral over `G(s) × G(t)` in both orders: the integral over
+`G(s)` of the theta integral over `G(t)` is the integral over `G(t)` of the theta integral over
+`G(s)`. -/
+theorem integral_thetaIntegral_eq_integral_swap_thetaIntegral
+    (hS : S.HasRapidDecay (1 : adelicUnitaryGroup E s → ℂ))
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) (φ : X) :
+    ∫ g, Θ.thetaIntegral ν φ g ∂μ = ∫ h, Θ.swap.thetaIntegral μ φ h ∂ν := by
+  have h := Θ.integral_mul_lift_eq_integral_mul_swap_lift μ ν hS aestronglyMeasurable_const hT
+    aestronglyMeasurable_const φ
+  simpa [thetaIntegral_eq_swap_lift] using h.symm
+
+/-- Let `μ` and `ν` be finite measures on `G(s)` and `G(t)`, and let the constant functions decay
+rapidly on both groups. If the theta integral over `G(t)` is a constant `a` almost everywhere on
+`G(s)` and the theta integral over `G(s)` is a constant `b` almost everywhere on `G(t)`, then `a`
+and `b` agree up to the volumes: `μ(G(s)) a = ν(G(t)) b`. -/
+theorem measureReal_univ_mul_eq_of_thetaIntegral_ae_eq
+    (hS : S.HasRapidDecay (1 : adelicUnitaryGroup E s → ℂ))
+    (hT : T.HasRapidDecay (1 : adelicUnitaryGroup E t → ℂ)) {φ : X} {a b : ℂ}
+    (ha : Θ.thetaIntegral ν φ =ᵐ[μ] fun _ ↦ a) (hb : Θ.swap.thetaIntegral μ φ =ᵐ[ν] fun _ ↦ b) :
+    μ.real Set.univ * a = ν.real Set.univ * b := by
+  have h := Θ.integral_thetaIntegral_eq_integral_swap_thetaIntegral ν μ hS hT φ
+  rw [integral_congr_ae ha, integral_congr_ae hb] at h
+  simpa using h
+
+end Swap
 
 end ThetaKernel
 
