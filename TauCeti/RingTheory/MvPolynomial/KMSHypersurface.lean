@@ -52,8 +52,6 @@ coordinate algebra.
 
 * `TauCeti.eval_kmsRelation_eq_zero_iff`: a point lies on the hypersurface exactly when
   `(1 - yⁿ) zⁿ = 1 - xⁿ`.
-* `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `xⁿ ≠ 1` the
-  coordinate `z` is nonzero.
 * `TauCeti.finSuccEquiv_kmsRelation`, `TauCeti.monic_finSuccEquiv_kmsRelation`: the relation is
   `xⁿ - (1 - zⁿ + yⁿ zⁿ)` in `x` over `R[y, z]`, monic for `n > 0`.
 * `TauCeti.kmsRelation_dvd_map_iff`: divisibility by the relation is reflected by injective
@@ -102,13 +100,6 @@ theorem eval_kmsRelation_eq_zero_iff (n : ℕ) (v : Fin 3 → R) :
     eval v (kmsRelation R n) = 0 ↔ (1 - v 1 ^ n) * v 2 ^ n = 1 - v 0 ^ n := by
   rw [eval_kmsRelation]
   constructor <;> intro h <;> linear_combination h
-
-/-- At a point of the hypersurface with `xⁿ ≠ 1` the coordinate `z` is nonzero. -/
-theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
-    (hx : x ^ n ≠ 1) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ≠ 0 := by
-  rintro rfl
-  rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
-  exact hx (sub_eq_zero.mp h.symm).symm
 
 @[simp]
 theorem kmsRelation_zero : kmsRelation R 0 = 0 := by

@@ -40,6 +40,8 @@ Multiplying the sum by the full denominator `(ζ x; ζ)_n` gives an expression w
 
 * `IsPrimitiveRoot.qPochhammer_eq_one_sub_pow`: `(a; ζ)_n = 1 - a ^ n` for a primitive `n`-th
   root of unity `ζ`.
+* `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `x ^ n ≠ 1` the
+  coordinate `z` is nonzero.
 * `List.qPochhammerRatio_add_mul_zpow`: the integer-indexed summand of the cyclic hypergeometric
   sum is periodic of period `n` on the hypersurface.
 * `TauCeti.map_cyclicHypergeom`: field homomorphisms preserve the sum.
@@ -68,6 +70,14 @@ theorem _root_.IsPrimitiveRoot.qPochhammer_eq_one_sub_pow {R : Type*} [CommRing 
   rw [qPochhammer_def, ← hζ.prod_one_sub_pow_mul hn a]
   exact prod_congr rfl fun i _ ↦ by ring
 
+/-- At a point of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with `x ^ n ≠ 1` the coordinate
+`z` is nonzero. -/
+theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
+    (hx : x ^ n ≠ 1) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ≠ 0 := by
+  rintro rfl
+  rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
+  exact hx (sub_eq_zero.mp h.symm).symm
+
 end TauCeti
 
 namespace List
@@ -87,10 +97,7 @@ theorem qPochhammerRatio_add_mul_zpow {ζ : Kˣ} {x y z : K} (hζ : IsPrimitiveR
   have hn : 0 < n := Nat.pos_of_ne_zero fun h0 ↦ hx (by rw [h0, pow_zero])
   have hx' : 1 - x ^ n ≠ 0 := sub_ne_zero.mpr (Ne.symm hx)
   have hy : y ^ n ≠ 1 := fun hy ↦ hx' (by rw [← hrel, hy, sub_self, zero_mul])
-  have hz : z ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn.ne', mul_zero] at hrel
-    exact hx' hrel.symm
+  have hz : z ≠ 0 := TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq hx hrel
   have hζn : (ζ : K) ^ n = 1 := hζ.pow_eq_one
   have hmem (i : ℤ) : i ∈ [↑ζ * y].qPochhammerRatioDomain [↑ζ * x] ζ :=
     mem_qPochhammerRatioDomain_of_pow_ne_one hζn (by simpa [mul_pow, hζn] using hy)
