@@ -227,9 +227,7 @@ private theorem coord_nonpos_of_mem_cell {i i' : Fin M.numCells} {j : Fin (d + 1
       have : 0 < ε * f q := mul_pos hε.1 hfq
       linarith
     · exact hεV l hl
-  rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hr
-  rw [(M.cell i').interior_closedInterior (M.affineSpan_cell_eq_top i')] at hr'
-  exact disjoint_left.mp (M.disjoint_interior hi) hr' hr
+  exact disjoint_left.mp (M.disjoint_interior_closedInterior hi) hr' hr
 
 /-- A point of the relative interior of a facet that the cell `i` shares with another cell is an
 interior point of the mesh region: the other cell lies on the other side of the facet. -/
