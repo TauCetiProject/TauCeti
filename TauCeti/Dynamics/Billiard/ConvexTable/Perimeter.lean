@@ -230,9 +230,11 @@ theorem mem_birkhoffConfigurations : s ∈ birkhoffConfigurations ℓ p q :=
 theorem mem_quasiPeriodicSequences : s ∈ quasiPeriodicSequences ℓ p q :=
   (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).1
 
+/-- The vertices of a periodic configuration advance by `p ℓ` after `q` steps. -/
 theorem apply_add_natCast (j : ℤ) : s (j + q) = s j + p * ℓ :=
   TauCeti.mem_quasiPeriodicSequences.1 h.mem_quasiPeriodicSequences j
 
+/-- Consecutive vertices of a periodic configuration are the ends of a nondegenerate chord. -/
 theorem apply_add_one_mem_Ioo (j : ℤ) : s (j + 1) ∈ Ioo (s j) (s j + ℓ) :=
   (TauCeti.mem_birkhoffConfigurations.1 h.mem_birkhoffConfigurations).2 j
 
