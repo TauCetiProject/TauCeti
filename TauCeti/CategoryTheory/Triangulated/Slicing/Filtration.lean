@@ -7,8 +7,10 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+public import Mathlib.CategoryTheory.Triangulated.Triangulated
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
+import TauCeti.CategoryTheory.Triangulated.TriangleIso
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -25,8 +27,16 @@ properties. They give the vanishing and nonvanishing of maps between the steps, 
 slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
 `TauCeti.Slicing.phiMinus` with the first and last phases of any filtration with a factor.
 
+Filtrations can also be put together. When `E → E' → A → E⟦1⟧` is a distinguished triangle and `E`
+has a filtration whose phases are greater than those of a filtration of `A`, the two give a
+filtration of `E'` (`TauCeti.HNFiltration.exists_of_distTriang`); so filtrations of the factors of a
+filtration of `E` with decreasing phases give a finer filtration of `E`
+(`TauCeti.HNFiltration.exists_of_forall_factor`).
+
 ## Main results
 
+* `TauCeti.HNFiltration.exists_of_distTriang`, `TauCeti.HNFiltration.exists_of_forall_factor`:
+  concatenation and refinement of Harder–Narasimhan filtrations.
 * `TauCeti.Slicing.rightOrthogonal_obj_of_phase_lt`,
   `TauCeti.Slicing.leftOrthogonal_obj_of_lt_phase`: a step `Eᵢ` whose earlier factors all have
   phase below `φ` receives no nonzero map from `P φ`, and one whose earlier factors all have phase
@@ -93,6 +103,76 @@ holds for `E` when it holds for every factor of a Harder–Narasimhan filtration
 lemma prop_of_forall_factor (F : HNFiltration P E) (Q : ObjectProperty C) [Q.ContainsZero]
     [Q.IsClosedUnderIsomorphisms] [Q.IsTriangulatedClosed₂] (h : ∀ j, Q (F.factor j)) : Q E :=
   Q.prop_of_iso F.isoTop (F.prop_obj_of_forall_factor Q _ fun j _ ↦ h j)
+
+/-- **Concatenation of Harder–Narasimhan filtrations.** For a distinguished triangle
+`E → E' → A → E⟦1⟧` and Harder–Narasimhan filtrations of `E` and `A` such that every phase of the
+filtration of `E` is greater than every phase of that of `A`, the object `E'` has a
+Harder–Narasimhan filtration whose phases are those of both. -/
+theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E)
+    (G : HNFiltration P A) {f : E ⟶ E'} {g : E' ⟶ A} {h : A ⟶ E⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk f g h ∈ distTriang C) (hφ : ∀ i j, G.phase j < F.phase i) :
+    ∃ H : HNFiltration P E', Set.range H.phase = Set.range F.phase ∪ Set.range G.phase := by
+  obtain ⟨n, hn⟩ : ∃ n, G.n = n := ⟨_, rfl⟩
+  induction n generalizing A E' with
+  | zero =>
+    have : IsIso f := (Triangle.isZero₃_iff_isIso₁ _ hT).1 (G.isZero_of_n_eq_zero hn)
+    have : IsEmpty (Fin G.n) := by rw [hn]; infer_instance
+    exact ⟨F.ofIso (asIso f), (Set.union_eq_left.2 (by simp [Set.range_eq_empty])).symm⟩
+  | succ n ih =>
+    have : NeZero G.n := ⟨by omega⟩
+    -- the last triangle `A' → A → B → A'⟦1⟧` of the filtration of `A`, and the octahedron on the
+    -- composite `E' → A → B`: its fibre `E''` is an extension of `A'` by `E`
+    obtain ⟨p, q, hp⟩ := G.exists_distTriang ⊤
+    have hT' : Triangle.mk (G.mor ⊤ ≫ G.isoSuccTop.hom) (G.isoSuccTop.inv ≫ p) q ∈
+        distTriang C := by
+      simpa using distinguished_mk_of_iso hp (Iso.refl _) G.isoSuccTop (Iso.refl _)
+    obtain ⟨E'', f'', h'', hT''⟩ := distinguished_cocone_triangle₁ (g ≫ G.isoSuccTop.inv ≫ p)
+    have hE'' := (Triangulated.someOctahedron' rfl hT hT' hT'').mem
+    obtain ⟨H, hH⟩ := ih (G.truncate (Fin.castSucc ⊤)) hE'' (fun i j ↦ hφ i _) (by simp [hn])
+    have hlt (i : Fin H.n) : G.phase ⊤ < H.phase i := by
+      obtain ⟨j, hj⟩ | ⟨j, hj⟩ := (Set.mem_union _ _ _).1 (hH.subset (Set.mem_range_self i))
+      · exact (hφ j ⊤).trans_eq hj
+      · exact (G.phase_strictAnti (Fin.val_fin_lt.1 j.isLt)).trans_eq hj
+    refine ⟨H.snoc _ _ _ hT'' (G.mem_factor ⊤) (G.not_isZero_factor ⊤) hlt,
+      (Fin.range_snoc _ _).trans ?_⟩
+    rw [hH, ← Set.union_insert]
+    congr 1
+    ext x
+    constructor
+    · rintro (rfl | ⟨j, rfl⟩)
+      exacts [⟨_, rfl⟩, ⟨_, rfl⟩]
+    · rintro ⟨j, rfl⟩
+      obtain rfl | hj := eq_or_ne j ⊤
+      · exact Or.inl rfl
+      · exact Or.inr ⟨⟨j, Fin.val_fin_lt.2 (lt_top_iff_ne_top.2 hj)⟩, rfl⟩
+
+/-- **Refinement of Harder–Narasimhan filtrations.** Given a Harder–Narasimhan filtration of `E` for
+a family `P` and Harder–Narasimhan filtrations of its factors for a family `Q`, such that every
+phase of the filtration of `Aᵢ` is greater than every phase of that of `Aⱼ` for `i < j`, the object
+`E` has a Harder–Narasimhan filtration for `Q` whose phases are those of the filtrations of the
+factors. -/
+theorem exists_of_forall_factor [IsTriangulated C] {Q : ℝ → ObjectProperty C}
+    (F : HNFiltration P E) (G : ∀ i, HNFiltration Q (F.factor i))
+    (h : ∀ ⦃i j⦄, i < j → ∀ k l, (G j).phase l < (G i).phase k) :
+    ∃ H : HNFiltration Q E, Set.range H.phase = ⋃ i, Set.range (G i).phase := by
+  suffices ∀ k : Fin (F.n + 1), ∃ H : HNFiltration Q (F.obj k),
+      Set.range H.phase = ⋃ (i : Fin F.n) (_ : i.castSucc < k), Set.range (G i).phase by
+    obtain ⟨H, hH⟩ := this (Fin.last _)
+    exact ⟨H.ofIso F.isoTop, hH.trans (by simp [Fin.castSucc_lt_last])⟩
+  intro k
+  induction k using Fin.induction with
+  | zero => exact ⟨.ofIsZero F.isZero_obj_zero, by simp⟩
+  | succ i ih =>
+    obtain ⟨H, hH⟩ := ih
+    obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+    obtain ⟨H', hH'⟩ := H.exists_of_distTriang (G i) hT fun a b ↦ by
+      obtain ⟨j, hj, c, hc⟩ : ∃ j < i, ∃ c, (G j).phase c = H.phase a := by
+        simpa using hH.subset (Set.mem_range_self a)
+      exact (h hj c b).trans_eq hc
+    refine ⟨H', ?_⟩
+    rw [hH', hH]
+    ext x
+    simp [Fin.castSucc_lt_succ_iff, le_iff_lt_or_eq, or_and_right, exists_or]
 
 /-- Every map into the step `Eᵢ₊₁` of a Harder–Narasimhan filtration from an object with no
 nonzero map to `P φᵢ` factors through `Eᵢ → Eᵢ₊₁`. -/
