@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
 public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
@@ -36,8 +36,10 @@ For arbitrary `S` the same construction gives the canonical map
 Over a commutative ring, the coinvariants after scalar extension are also the kernel of the scalar
 extension of the difference from the trivial coaction. If the cokernel of that difference is flat,
 then the canonical map on coinvariants is surjective even for nonflat `S`. These are
-`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`. If moreover `H` and `A`
-are flat, then the canonical map is an isomorphism for every `S`
+`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`. If the quotient of `A`
+by the coinvariants is flat, then the canonical map is injective for every `S`
+(`coinvariantsScalarExtension_injective`). If `H`, `A` and the cokernel are flat, then this quotient
+is flat, and the canonical map is an isomorphism for every `S`
 (`coinvariantsScalarExtensionEquivOfFlatQuotient`).
 
 ## References
@@ -177,6 +179,28 @@ theorem range_map_val_coinvariants_eq
     ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
 
+/-- **Injectivity onto the invariants of a scalar extension.** If the quotient of `A` by the
+coinvariants is flat, then for every coefficient algebra `S` the canonical map from `S ⊗ A^{co H}`
+to the invariants of `S ⊗ A` is injective. Over a Dedekind domain, the quotient is flat for flat `H`
+and `A` (`flat_quotient_coinvariants`). -/
+theorem coinvariantsScalarExtension_injective
+    [hA : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A))] :
+    Function.Injective (coinvariantsScalarExtension R H A S) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  have hinj : Function.Injective
+      ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) := by
+    rw [toSubmodule_coinvariants] at hA ⊢
+    exact lTensor_subtype_fixedSubcomodule_injective R H A S
+  have h : Subtype.val ∘ coinvariantsScalarExtension R H A S =
+      (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
+    funext z
+    rw [Function.comp_apply, coe_coinvariantsScalarExtension]
+    exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
+      (coinvariants R H A)) z
+  refine Function.Injective.of_comp (f := Subtype.val) ?_
+  rw [h]
+  exact hinj
+
 /-- A submodule of a flat module with flat quotient is flat. -/
 private theorem flat_of_flat_quotient {M : Type*} [AddCommGroup M] [Module R M]
     [Module.Flat R M] (K : Submodule R M) [Module.Flat R (M ⧸ K)] : Module.Flat R K := by
@@ -203,26 +227,12 @@ noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R 
   letI := scalarExtension (R := R) (H := H) (A := A) S
   AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
     ⟨by
-      -- The quotient `A ⧸ A^{co H}` is the range of the defect, a submodule of the flat module
-      -- `A ⊗ H` with flat quotient.
+      -- The range of the defect is flat: the module `A ⊗ H` is flat, and so is the cokernel.
       have : Module.Flat R (LinearMap.range (defect R H A)) := flat_of_flat_quotient R _
       have : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
-        rw [toSubmodule_coinvariants, ← ker_defect]
-        exact Module.Flat.of_linearEquiv (LinearMap.quotKerEquivRange _)
-      have hinj : Function.Injective
-          ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) :=
-        LinearMap.lTensor_injective_of_exact_of_flat (Submodule.mkQ _)
-          (Submodule.mkQ_surjective _) _ (Submodule.injective_subtype _)
-          (LinearMap.exact_subtype_mkQ _) S
-      have h : Subtype.val ∘ coinvariantsScalarExtension R H A S =
-          (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
-        funext z
-        rw [Function.comp_apply, coe_coinvariantsScalarExtension]
-        exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
-          (coinvariants R H A)) z
-      refine Function.Injective.of_comp (f := Subtype.val) ?_
-      rw [h]
-      exact hinj, by
+        rw [toSubmodule_coinvariants]
+        exact flat_quotient_fixedSubcomodule_of_flat_range R H A
+      exact coinvariantsScalarExtension_injective R H A S, by
       rintro ⟨y, hy⟩
       rw [← range_map_val_coinvariants_eq R H A S] at hy
       obtain ⟨x, hx⟩ := hy

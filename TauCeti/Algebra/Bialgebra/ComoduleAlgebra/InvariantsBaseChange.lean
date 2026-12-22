@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.DedekindInvariants
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
-
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
+public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 
 /-!
 # Invariants that commute with every change of coefficients

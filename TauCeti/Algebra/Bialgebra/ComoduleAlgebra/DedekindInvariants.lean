@@ -6,26 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
-
-import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Invariants over a Dedekind domain and change of coefficients
 
 Let `A` be a comodule algebra over a bialgebra `H`. Each coefficient algebra `S` has a canonical map
 from `S ⊗ A^{co H}` to the invariants of `S ⊗ A`
-(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`). It is an isomorphism for flat `S`. This
-file proves that it is injective for all `S` if `R` is a Dedekind domain and `H` and `A` are
-flat. It is not surjective in general: for the group of order two that acts on `ℤ[x]` by `x ↦ -x`,
-the element `x` is invariant modulo `2`, and it is not the image of an invariant polynomial.
+(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtension`). It is an isomorphism for flat `S`. If the
+quotient of `A` by the invariants is flat, the map is injective for all `S`
+(`TauCeti.ComoduleAlgebra.coinvariantsScalarExtension_injective`). This file proves that the
+quotient is flat if `R` is a Dedekind domain and `H` and `A` are flat. The map is not surjective in
+general: for the group of order two that acts on `ℤ[x]` by `x ↦ -x`, the element `x` is invariant
+modulo `2`, and it is not the image of an invariant polynomial.
 
 The algebra of invariants of a flat comodule algebra over a Dedekind domain is flat by the instances
 of Mathlib, because it is torsion-free.
 
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension_injective`: the canonical map is injective.
+* `TauCeti.ComoduleAlgebra.flat_quotient_coinvariants`: the quotient by the invariants is flat, so
+  `coinvariantsScalarExtension_injective` applies.
 
 ## References
 
@@ -36,32 +36,18 @@ of Mathlib, because it is torsion-free.
 
 public section
 
-open scoped TensorProduct
-
 namespace TauCeti.ComoduleAlgebra
 
 variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [Semiring H] [Bialgebra R H]
   [Ring A] [Algebra R A] [Module.Flat R A] [ComoduleAlgebra R H A]
 
-/-- **Invariants and change of coefficients.** For a flat bialgebra `H` and a flat comodule algebra
-`A` over a Dedekind domain, the canonical map from the scalar extension of the invariants to the
-invariants of the scalar extension is injective for every coefficient algebra. -/
-theorem coinvariantsScalarExtension_injective [Module.Flat R H] (S : Type*) [CommRing S]
-    [Algebra R S] : Function.Injective (coinvariantsScalarExtension R H A S) := by
-  let : Ring H := Algebra.semiringToRing R
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  have hinj : Function.Injective
-      ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) := by
-    rw [toSubmodule_coinvariants]
-    exact Comodule.lTensor_subtype_fixedSubcomodule_injective R H A S
-  have h : Subtype.val ∘ coinvariantsScalarExtension R H A S =
-      (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
-    funext z
-    rw [Function.comp_apply, coe_coinvariantsScalarExtension]
-    exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
-      (coinvariants R H A)) z
-  refine Function.Injective.of_comp (f := Subtype.val) ?_
-  rw [h]
-  exact hinj
+/-- For a flat bialgebra `H` and a flat comodule algebra `A` over a Dedekind domain, the quotient of
+`A` by the invariants is flat. So the canonical map from the scalar extension of the invariants to
+the invariants of the scalar extension is injective for every coefficient algebra, by
+`coinvariantsScalarExtension_injective`. -/
+instance flat_quotient_coinvariants [Module.Flat R H] :
+    Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
+  rw [toSubmodule_coinvariants]
+  infer_instance
 
 end TauCeti.ComoduleAlgebra
