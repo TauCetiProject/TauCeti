@@ -151,6 +151,7 @@ private theorem integrableOn_calderonProfile_sq_div :
 private theorem calderonConst_pos : 0 < calderonConst := by
   have hsub : Icc (1 : ℝ) (3 / 2) ⊆ Ioi 0 := fun s hs ↦ mem_Ioi.mpr (by linarith [hs.1])
   have hge : ∫ s in Icc (1 : ℝ) (3 / 2), (2 / 3 : ℝ) ≤ calderonConst := by
+    rw [calderonConst]
     refine (setIntegral_mono_on (integrableOn_const (hs := measure_Icc_lt_top.ne))
       (integrableOn_calderonProfile_sq_div.mono_set hsub) measurableSet_Icc fun s hs ↦ ?_).trans
       (setIntegral_mono_set integrableOn_calderonProfile_sq_div
@@ -166,21 +167,40 @@ private theorem calderonConst_pos : 0 < calderonConst := by
     Real.volume_real_Icc_of_le (by norm_num : (1 : ℝ) ≤ 3 / 2)] at hge
   linarith
 
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The radial profile `ξ ↦ calderonProfile ‖ξ‖` has topological support in the annulus
+`{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`. -/
+private theorem tsupport_calderonProfile_norm_subset :
+    tsupport (fun ξ : V ↦ calderonProfile ‖ξ‖) ⊆ {ξ : V | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2} := by
+  have heq : (fun ξ : V ↦ calderonProfile ‖ξ‖) =
+      (fun ξ : V ↦ Real.smoothTransition (-1 + 4 * ‖ξ - 0‖ ^ 2)) *
+        (fun ξ : V ↦ Real.smoothTransition (4 + (-1) * ‖ξ - 0‖ ^ 2)) := by
+    ext ξ
+    simp [calderonProfile]
+  rw [heq]
+  intro ξ hξ
+  have h1 := Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset (0 : V) (-1) 4
+    (tsupport_mul_subset_left hξ)
+  have h2 := Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset (0 : V) 4 (-1)
+    (tsupport_mul_subset_right hξ)
+  simp only [mem_ofPred_eq, sub_zero, neg_mul, one_mul] at h1 h2
+  exact ⟨by nlinarith [norm_nonneg ξ], by nlinarith [norm_nonneg ξ]⟩
+
 /-- The normalized radial frequency cutoff supported in `{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`. -/
 private noncomputable def calderonWaveletFreq (V : Type*) [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] : 𝓢(V, ℂ) :=
-  let u : V → ℝ := fun ξ ↦
-    Real.smoothTransition (-1 + 4 * ‖ξ - 0‖ ^ 2) *
-      Real.smoothTransition (4 + (-1) * ‖ξ - 0‖ ^ 2)
-  have hu_cd : ContDiff ℝ ∞ u :=
-    (Real.smoothTransition.contDiff_add_mul_norm_sub_sq 0 (-1) 4).mul
+  let u : V → ℝ := fun ξ ↦ calderonProfile ‖ξ‖
+  have hu_cd : ContDiff ℝ ∞ u := by
+    have heq : u = (fun ξ : V ↦ Real.smoothTransition (-1 + 4 * ‖ξ - 0‖ ^ 2)) *
+        (fun ξ : V ↦ Real.smoothTransition (4 + (-1) * ‖ξ - 0‖ ^ 2)) := by
+      ext ξ
+      simp [u, calderonProfile]
+    rw [heq]
+    exact (Real.smoothTransition.contDiff_add_mul_norm_sub_sq 0 (-1) 4).mul
       (Real.smoothTransition.contDiff_add_mul_norm_sub_sq 0 4 (-1))
-  have hu_tsupp : tsupport u ⊆ closedBall (0 : V) 2 := by
-    refine tsupport_mul_subset_right.trans
-      ((Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset 0 4 (-1)).trans fun ξ hξ ↦ ?_)
-    simp only [mem_ofPred_eq, sub_zero, neg_mul, one_mul] at hξ
-    rw [mem_closedBall_zero_iff]
-    nlinarith [norm_nonneg ξ]
+  have hu_tsupp : tsupport u ⊆ closedBall (0 : V) 2 :=
+    (tsupport_calderonProfile_norm_subset (V := V)).trans fun _ hξ ↦
+      mem_closedBall_zero_iff.mpr hξ.2
   have hu_comp : HasCompactSupport u :=
     (isCompact_closedBall (0 : V) 2).of_isClosed_subset (isClosed_tsupport _) hu_tsupp
   have hcomp : HasCompactSupport (fun ξ ↦ (Real.sqrt calderonConst)⁻¹ * u ξ) := hu_comp.mul_left
@@ -191,8 +211,7 @@ omit [MeasurableSpace V] [BorelSpace V] in
 /-- Evaluation of `calderonWaveletFreq V` in terms of `calderonProfile` and `calderonConst`. -/
 private theorem calderonWaveletFreq_apply (ξ : V) :
     calderonWaveletFreq V ξ =
-      (((Real.sqrt calderonConst)⁻¹ * calderonProfile ‖ξ‖ : ℝ) : ℂ) := by
-  simp [calderonWaveletFreq, calderonProfile, HasCompactSupport.toSchwartzMap_toFun]
+      (((Real.sqrt calderonConst)⁻¹ * calderonProfile ‖ξ‖ : ℝ) : ℂ) := rfl
 
 variable (V) in
 /-- A real-valued, radial Schwartz wavelet `ψ ∈ 𝓢(V, ℂ)` whose Fourier transform is real-valued,
@@ -215,7 +234,7 @@ theorem im_fourier_calderonWavelet (ξ : V) : (𝓕 (calderonWavelet V) ξ).im =
 /-- `𝓕 (calderonWavelet V)` is nonnegative. -/
 theorem re_fourier_calderonWavelet_nonneg (ξ : V) : 0 ≤ (𝓕 (calderonWavelet V) ξ).re := by
   rw [calderonWavelet, FourierInvPair.fourier_fourierInv_eq, calderonWaveletFreq_apply,
-    Complex.ofReal_re]
+    Complex.ofReal_re, calderonProfile]
   exact mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))
     (mul_nonneg (Real.smoothTransition.nonneg _) (Real.smoothTransition.nonneg _))
 
@@ -242,14 +261,12 @@ theorem im_calderonWavelet (x : V) : (calderonWavelet V x).im = 0 := by
 theorem tsupport_fourier_calderonWavelet_subset :
     tsupport (𝓕 (calderonWavelet V) : 𝓢(V, ℂ)) ⊆ {ξ : V | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2} := by
   rw [calderonWavelet, FourierInvPair.fourier_fourierInv_eq]
-  refine (tsupport_comp_subset Complex.ofReal_zero _).trans
-    (tsupport_mul_subset_right.trans fun ξ hξ ↦ ?_)
-  have h1 := Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset (0 : V) (-1) 4
-    (tsupport_mul_subset_left hξ)
-  have h2 := Real.smoothTransition.tsupport_add_mul_norm_sub_sq_subset (0 : V) 4 (-1)
-    (tsupport_mul_subset_right hξ)
-  simp only [mem_ofPred_eq, sub_zero, neg_mul, one_mul] at h1 h2
-  exact ⟨by nlinarith [norm_nonneg ξ], by nlinarith [norm_nonneg ξ]⟩
+  have hfun : (calderonWaveletFreq V : V → ℂ) =
+      Complex.ofReal ∘ fun ξ ↦ (Real.sqrt calderonConst)⁻¹ * calderonProfile ‖ξ‖ :=
+    funext calderonWaveletFreq_apply
+  rw [hfun]
+  exact (tsupport_comp_subset Complex.ofReal_zero _).trans
+    (tsupport_mul_subset_right.trans tsupport_calderonProfile_norm_subset)
 
 /-- `calderonWavelet V` satisfies the continuous Calderón reproducing normalization
 `∫ t in Ioi 0, (𝓕 (calderonWavelet V) (t • ξ)) ^ 2 / t = 1` for every `ξ ≠ 0`. -/
@@ -268,8 +285,7 @@ theorem integral_fourier_calderonWavelet_sq_div {ξ : V} (hξ : ξ ≠ 0) :
     zero_mul, smul_eq_mul, inv_pow, Real.sq_sqrt calderonConst_pos.le]
   have hprod : calderonConst⁻¹ * (‖ξ‖ * (‖ξ‖⁻¹ * calderonConst)) = 1 := by
     field_simp [hnorm.ne', calderonConst_pos.ne']
-  rw [show (∫ s in Ioi (0 : ℝ), calderonProfile s ^ 2 / s) = calderonConst from rfl,
-    hprod, Complex.ofReal_one]
+  rw [← calderonConst.eq_1, hprod, Complex.ofReal_one]
 
 /-- `calderonWavelet V` has integral `0`. -/
 theorem integral_calderonWavelet : ∫ x : V, calderonWavelet V x = 0 := by
