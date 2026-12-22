@@ -40,11 +40,11 @@ finite-dimensional factors over a field of characteristic zero, Cartan's criteri
 the instance `LieAlgebra.IsKilling` for the product of Killing Lie algebras. -/
 instance instHasTrivialRadical [∀ i, HasTrivialRadical R (L i)] :
     HasTrivialRadical R (∀ i, L i) := by
-  classical
   refine hasTrivialRadical_of_no_solvable_ideals fun I hI ↦ ?_
   refine (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ funext fun i ↦ ?_
   let p : (∀ i, L i) →ₗ⁅R⁆ L i := LieHom.proj i
-  have hp : Function.Surjective p := fun y ↦ ⟨Pi.single i y, by simp [p]⟩
+  have hp : Function.Surjective p := fun y ↦
+    (Function.surjective_eval i y).imp fun x hx ↦ (LieHom.proj_apply i x).trans hx
   have : IsSolvable I := hI
   have : IsSolvable (I.map p) := LieIdeal.isSolvable_map p I hp
   have h0 : I.map p = ⊥ := HasTrivialRadical.eq_bot_of_isSolvable _

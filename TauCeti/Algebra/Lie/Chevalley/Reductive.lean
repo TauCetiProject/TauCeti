@@ -109,6 +109,14 @@ theorem lie_mem_span_cartan_coroot_root (x y : ChevalleyLieAlgebra c) :
         simpa only [root_lie_root] using hb i j)
   exact (Submodule.Quotient.mk_eq_zero S).mp (congr($h x y))
 
+/-- The derived ideal of the integral Chevalley Lie algebra is contained in the span of the coroots
+and the root vectors. -/
+theorem derivedSeries_one_le_span :
+    (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
+      Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
+  rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
+  exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸ lie_mem_span_cartan_coroot_root c x y
+
 variable (A : Type*) [CommRing A]
 
 /-- Every coroot Cartan vector belongs to the derived algebra after any scalar extension. -/
@@ -147,13 +155,8 @@ theorem derivedSeries_one_eq_span [Invertible (2 : A)] :
       Submodule.span A (range (fun i ↦ (1 : A) ⊗ₜ[ℤ] cartan c (P.coroot i)) ∪
         range (fun i ↦ (1 : A) ⊗ₜ[ℤ] root c i)) := by
   apply le_antisymm
-  · have h : (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
-        Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
-      rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
-      exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸
-        lie_mem_span_cartan_coroot_root c x y
-    rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
-    refine (Submodule.baseChange_mono A h).trans ?_
+  · rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+    refine (Submodule.baseChange_mono A (derivedSeries_one_le_span c)).trans ?_
     simp only [Submodule.baseChange_span, image_union, ← range_comp, Function.comp_def]
     exact le_rfl
   · refine Submodule.span_le.mpr ?_

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre
 import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.RestrictScalars
 
 /-!
 # Base change of Serre's presentation
@@ -67,9 +68,8 @@ private theorem exists_serreOfBaseChange :
       (∀ i, g (1 ⊗ₜ serreE R CM i) = serreE A CM i) ∧
         ∀ i, g (1 ⊗ₜ serreF R CM i) = serreF A CM i := by
   let _ : Module R (Matrix.ToLieAlgebra A CM) := Module.compHom _ (algebraMap R A)
-  have _ : IsScalarTower R A (Matrix.ToLieAlgebra A CM) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let _ : LieAlgebra R (Matrix.ToLieAlgebra A CM) :=
-    { lie_smul r x y := lie_smul (algebraMap R A r) x y }
+  have _ : IsScalarTower R A (Matrix.ToLieAlgebra A CM) := .of_compHom R A _
+  let _ : LieAlgebra R (Matrix.ToLieAlgebra A CM) := LieAlgebra.restrictScalars R A _
   let g := LieHom.liftBaseChange A
     (serreLift ((isSerreSystem_serre A CM).changeScalars (S := R)))
   exact ⟨g, fun i ↦ by simp [g], fun i ↦ by simp [g]⟩

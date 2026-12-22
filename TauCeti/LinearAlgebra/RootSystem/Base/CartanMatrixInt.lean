@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 
-import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 
 /-!
 # The Cartan matrix of an integral root datum
@@ -46,18 +46,10 @@ theorem cartanMatrix_nondegenerate_int [Finite ι] : b.cartanMatrix.Nondegenerat
   have hsimple (i : b.support) : P.toLinearMap (P.root i) y = 0 := by
     simpa [y, Matrix.mulVec, dotProduct, cartanMatrix_apply_int, mul_comm,
       P.root_coroot_eq_pairing] using congrFun hv i
-  have hroot (i : ι) : P.toLinearMap (P.root i) y = 0 := by
-    have hle : Submodule.span ℤ (P.root '' b.support) ≤
-        LinearMap.ker (P.toLinearMap.flip y) := by
-      rw [Submodule.span_le]
-      rintro _ ⟨j, hj, rfl⟩
-      exact hsimple ⟨j, hj⟩
-    exact hle (b.root_mem_span_int i)
   have hy : y ∈ P.corootSpan ℤ :=
     Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
-  have hy0 : y = 0 := Submodule.disjoint_def.mp P.disjoint_corootSpan_ker_corootForm y hy <| by
-    ext z
-    simp [P.corootForm_apply_apply, RootPairing.root', hroot]
+  have hy0 : y = 0 := Submodule.disjoint_def.mp P.disjoint_corootSpan_ker_toDualRootSpan y hy <|
+    LinearMap.mem_ker.mpr <| b.toWeightBasisInt.ext fun i ↦ by simpa using hsimple i
   exact hv0 <| funext <| Fintype.linearIndependent_iff.mp
     b.linearIndepOn_coroot.linearIndependent v hy0
 
