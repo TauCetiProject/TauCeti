@@ -49,7 +49,7 @@ into `T`.
 * `NonUnitalSubalgebra.adjoin_eq_span_one_sup`: adjoining the identity adds the scalar line
   to the underlying submodule.
 * `Algebra.adjoinImageGen`: the generators `x i`, `i ∈ S`, as elements of the subalgebra they
-  generate.
+  generate. By `Algebra.range_adjoinImageGen`, adjoining their range simplifies to `⊤`.
 * `Algebra.adjoin_singleton_subtype_mk_eq_top`: `x`, as an element of `Algebra.adjoin R {x}`,
   generates it.
 -/
@@ -205,6 +205,15 @@ variable {R}
 @[simp]
 theorem coe_adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : (adjoinImageGen R x S i : A) = x i :=
   (rfl)
+
+/-- The range of the generators in the subalgebra is the preimage of the original generating
+set. In particular, `adjoin R (Set.range (adjoinImageGen R x S)) = ⊤` follows by rewriting
+with this lemma and `Algebra.adjoin_adjoin_coe_preimage`. -/
+@[simp]
+theorem range_adjoinImageGen (x : ι → A) (S : Set ι) :
+    Set.range (adjoinImageGen R x S) = ((↑) : adjoin R (x '' S) → A) ⁻¹' (x '' S) := by
+  ext a
+  simp [Subtype.ext_iff]
 
 /-- An element `x` generates `Algebra.adjoin R {x}`, also when viewed as an element of it. -/
 theorem adjoin_singleton_subtype_mk_eq_top (x : A) :
