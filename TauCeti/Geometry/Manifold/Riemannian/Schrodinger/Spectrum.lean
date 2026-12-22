@@ -278,8 +278,9 @@ eigenvalues lie below any bound. -/
 theorem finite_setOf_eigenvalue_smoothSchrodinger_le (hu : ∀ i, toLp (ofSmooth (u i)) = b i)
     (hμ : ∀ i, smoothSchrodinger I M V (u i) = μ i • u i) (C : ℝ) : {i | μ i ≤ C}.Finite :=
   (schrodingerFormPair (potentialClass V)).finite_setOf_eigenvalue_le
-    (CompactFormPair.orthonormal_inclusion_of_hilbertBasis b
-      (inclusion_schrodingerFormPair_ofSmooth hu _))
+    (CompactFormPair.linearIndependent_of_orthonormal_inclusion
+      (CompactFormPair.orthonormal_inclusion_of_hilbertBasis b
+        (inclusion_schrodingerFormPair_ofSmooth hu _)))
     (ofSmooth_mem_formEigenspace (potentialClass_ae_eq V) hμ) C
 
 end Basis

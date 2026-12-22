@@ -93,13 +93,14 @@ theorem negativeIndex_eq_encard {V H : Type*} [NormedAddCommGroup V] [InnerProdu
     Q.negativeIndex = {k | lam k < 0}.encard := by
   obtain ⟨c, hc, ω, hω⟩ := P.exists_shifted_coercive
   let J : S →ₗ[ℝ] H := (P.inclusion : V →ₗ[ℝ] H) ∘ₗ φ
-  let B : LinearMap.BilinForm ℝ S := Q + ω • (innerₛₗ ℝ).compl₁₂ J J
+  let B : LinearMap.BilinForm ℝ S := Q + ω • (innerₗ H).compl₁₂ J J
   have hB (s t : S) : B s t = Q s t + ω * ⟪J s, J t⟫_ℝ := by
     simp only [B, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.compl₁₂_apply, smul_eq_mul,
-      innerₛₗ_apply_apply]
+      innerₗ_apply_apply]
   have hfin : {k | lam k < 0}.Finite :=
-    (P.finite_setOf_eigenvalue_le (orthonormal_inclusion_of_hilbertBasis b hb) heq 0).subset
-      fun _ hk ↦ le_of_lt (mem_ofPred_eq ▸ hk)
+    (P.finite_setOf_eigenvalue_le (linearIndependent_of_orthonormal_inclusion
+      (orthonormal_inclusion_of_hilbertBasis b hb)) heq 0).subset
+        fun _ hk ↦ le_of_lt (mem_ofPred_eq ▸ hk)
   have hindex := (negativeIndex_eq_card_of_hilbertBasis (B := B) (Q := Q) (J := J) (c := ω)
     (fun v ↦ ?_) hB (fun s t ↦ ?_) b hb (fun k t ↦ ?_) hfin).1
   · rw [hindex, ← hfin.cast_ncard_eq, Nat.card_coe_set_eq]
