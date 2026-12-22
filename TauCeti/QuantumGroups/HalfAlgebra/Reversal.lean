@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Star.Free
 
 /-!
@@ -35,7 +37,7 @@ noncomputable section
 
 namespace TauCeti
 
-open FreeAlgebra MulOpposite
+open FreeAlgebra MulOpposite Polynomial
 
 variable {R I : Type*} [CommRing R] [DecidableEq I] (χ : I → I → R)
   (hχ : ∀ i j, χ i j = χ j i)
@@ -100,6 +102,26 @@ theorem halfReverse_pow (x : Half χ hχ) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, halfReverse_mul, ih, pow_succ']
+
+/-- The reversal fixes polynomials in `θᵢ`. -/
+@[simp]
+theorem halfReverse_aeval_halfGenerator (i : I) (f : R[X]) :
+    halfReverse χ hχ (aeval (halfGenerator χ hχ i) f) = aeval (halfGenerator χ hχ i) f := by
+  induction f using Polynomial.induction_on' with
+  | add f g hf hg => simp [hf, hg]
+  | monomial n c => simp [aeval_monomial, ← Algebra.smul_def]
+
+variable {χ hχ} in
+/-- The reversal preserves `R[θᵢ]`. -/
+theorem halfReverse_mem_adjoin_halfGenerator_iff {i : I} {x : Half χ hχ} :
+    halfReverse χ hχ x ∈ Algebra.adjoin R {halfGenerator χ hχ i} ↔
+      x ∈ Algebra.adjoin R {halfGenerator χ hχ i} := by
+  have h (x : Half χ hχ) (hx : x ∈ Algebra.adjoin R {halfGenerator χ hχ i}) :
+      halfReverse χ hχ x ∈ Algebra.adjoin R {halfGenerator χ hχ i} := by
+    rw [Algebra.adjoin_singleton_eq_range_aeval] at hx ⊢
+    obtain ⟨f, rfl⟩ := hx
+    exact ⟨f, (halfReverse_aeval_halfGenerator χ hχ i f).symm⟩
+  exact ⟨fun hx => by simpa using h _ hx, h x⟩
 
 /-- The reversal exchanges the skew derivatives: `Lᵢ ∘ σ = σ ∘ Rᵢ`. -/
 @[simp]
