@@ -226,7 +226,8 @@ theorem IsGStableWith.norm_lt_one_of_aeval_rho_eq_zero_of_aeval_sigma_eq_zero
       ∃ q : ℂ[X], ∀ z, aeval z p = (z - ζ) * q.eval z := by
     have hdiv := mul_divByMonic_eq_iff_isRoot.mpr
       (by rwa [IsRoot.def, eval_map_algebraMap] : (p.map (algebraMap ℝ ℂ)).IsRoot ζ)
-    exact ⟨_, fun z ↦ by simpa [eval_map_algebraMap] using (congrArg (eval z) hdiv).symm⟩
+    exact ⟨p.map (algebraMap ℝ ℂ) /ₘ (X - C ζ), fun z ↦ by
+      simpa [eval_map_algebraMap] using (congrArg (eval z) hdiv).symm⟩
   obtain ⟨r, hr⟩ := hfac m.rho hρ
   obtain ⟨s, hs⟩ := hfac m.sigma hσ
   -- At `(1 + ε) ζ` with `ε > 0`, dividing the inequality by `ε` gives `F ε ≤ 0`.
