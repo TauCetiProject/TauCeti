@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Semilinear.Energy
+public import TauCeti.Analysis.PDE.Semilinear.Energy.Basic
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.GroundState
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
