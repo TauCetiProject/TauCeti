@@ -111,7 +111,8 @@ def shrunkenSet : Set N :=
 
 /-- The **shrunken chamber** through `x`: the points at which every positive root `α` is at most
 `-1` if `α(x) < 0`, and nonnegative if `α(x) ≥ 0`. For `x` in the shrunken set this is the connected
-component of `x` in the shrunken set, over `ℝ` (`RootPairing.connectedComponentIn_shrunkenSet`). -/
+component of `x` in the shrunken set, over `ℝ`, when the root functionals are continuous on `N`
+(`RootPairing.connectedComponentIn_shrunkenSet`). -/
 def shrunkenChamber (x : N) : Set N :=
   {y | ∀ i ∈ posRoots P b, P.root' i y ∈ if P.root' i x < 0 then Iic (-1) else Ici 0}
 
@@ -386,13 +387,12 @@ values in `(-1, 0)`, to the alcove on which it takes values in `(n - 1, n)` with
 integer, and this open interval avoids `(-1, 0)` exactly when `n ≠ 0`. -/
 theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
     IsShrunken P b (AffineEquiv.constVAdd R N v) ↔ P.flip.IsRegularWeight v := by
-  -- Regularity only needs to be checked on the positive roots, as `α(-v) = -α(v)`.
+  -- Regularity only needs to be checked on the positive roots. The flipped base `b.flip` has the
+  -- same positive roots as `b`, and the coroot functional `P.flip.coroot' i` of the flipped
+  -- pairing is by definition the root functional `P.root' i`.
   have hreg : P.flip.IsRegularWeight v ↔ ∀ i ∈ posRoots P b, P.root' i v ≠ 0 := by
-    refine (isRegularWeight_iff _ _).trans ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
-    let := P.indexNeg
-    rcases Base.IsPos.or_neg b i with hi | hi
-    · exact h i ((mem_posRoots P b i).2 hi)
-    · simpa [root', root_neg_index] using h (-i) ((mem_posRoots P b _).2 hi)
+    simp only [isRegularWeight_iff_forall_posRoots P.flip b.flip, mem_posRoots, b.isPos_flip_iff]
+    rfl
   rw [hreg]
   simp only [isShrunken_iff, AffineEquiv.constVAdd_apply, vadd_eq_add, ← sub_eq_add_neg,
     mem_shrunkenSet_iff_le_or_le, map_sub]
