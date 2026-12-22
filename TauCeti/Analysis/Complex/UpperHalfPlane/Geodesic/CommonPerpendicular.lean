@@ -13,8 +13,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
 /-!
 # Common perpendicular to the imaginary axis and a semicircle
 
-For `0 < a < b`, the common perpendicular to the imaginary axis and the geodesic with ideal
-endpoints `a`, `b` is realized by the semicircle with center `0` and radius `Real.sqrt (a * b)`.
+For `0 < a * b`, the imaginary axis and the geodesic with ideal endpoints `a`, `b` have a common
+perpendicular given by the semicircle with center `0` and radius `Real.sqrt (a * b)`.
 The two feet have distinct real parts, so every common perpendicular is semicircular. The right
 angle at the axis forces its center to be zero. At the second foot, the geodesic velocities are
 perpendicular exactly when the Euclidean radii are perpendicular, which fixes the axis foot height.
@@ -145,32 +145,37 @@ private theorem geodesicPerpendicularAt_iff_normSq_eq {n g : PSL(2, ℝ)}
     ← real_inner_comm (q : ℂ), ← mul_one (((a + b) / 2 : ℝ) : ℂ), ← Complex.real_smul,
     real_inner_smul_left, Complex.real_inner_one_left, UpperHalfPlane.coe_re]
 
-/-- The imaginary axis and the geodesic from `a` to `b`, for `0 < a < b`, admit a common
+/-- The imaginary axis and the geodesic from `a` to `b`, for `0 < a * b`, admit a common
 perpendicular whose axis foot has height `√(a * b)`. -/
 theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
-    (ha : 0 < a) (hab : a < b)
+    (hprod : 0 < a * b)
     (hg₀ : g • ((0 : ℝ) : OnePoint ℝ) = a) (hg₁ : g • (∞ : OnePoint ℝ) = b) :
     ∃ (n : PSL(2, ℝ)) (p q : ℍ), GeodesicPerpendicularAt 1 n p ∧
       GeodesicPerpendicularAt n g q ∧ p.im = Real.sqrt (a * b) := by
-  have hb : 0 < b := ha.trans hab
-  have habpos := mul_pos ha hb
+  have hab : a ≠ b := by
+    rintro rfl
+    exact OnePoint.coe_ne_infty 0 (smul_left_cancel g (hg₀.trans hg₁.symm))
   let r := Real.sqrt (a * b)
-  have hr : 0 < r := Real.sqrt_pos.2 habpos
-  have hr_sq : r ^ 2 = a * b := Real.sq_sqrt habpos.le
+  have hr : 0 < r := Real.sqrt_pos.2 hprod
+  have hr_sq : r ^ 2 = a * b := Real.sq_sqrt hprod.le
   let c := (a + b) / 2
-  have hc : 0 < c := half_pos (add_pos ha hb)
-  have hrc : r < c := (sq_lt_sq₀ hr.le hc.le).1 (by
-    rw [hr_sq]
+  have hrc : r < |c| := (sq_lt_sq₀ hr.le (abs_nonneg c)).1 (by
+    rw [hr_sq, sq_abs]
     dsimp [c]
-    nlinarith [sq_pos_of_ne_zero (sub_ne_zero.2 hab.ne)])
+    nlinarith [sq_pos_of_ne_zero (sub_ne_zero.2 hab)])
+  have hc : c ≠ 0 := abs_pos.1 (hr.trans hrc)
   let x := r ^ 2 / c
-  have hx : 0 < x := div_pos (pow_pos hr _) hc
-  have hxr : x < r := (div_lt_iff₀ hc).2 (by
-    simpa only [pow_two] using mul_lt_mul_of_pos_left hrc hr)
-  have hy : 0 < r ^ 2 - x ^ 2 := sub_pos.2 ((sq_lt_sq₀ hx.le hr.le).2 hxr)
+  have hx : x ≠ 0 := div_ne_zero (pow_ne_zero _ hr.ne') hc
+  have hxr : |x| < r := by
+    dsimp [x]
+    rw [abs_div, abs_of_nonneg (sq_nonneg r), div_lt_iff₀ (hr.trans hrc), pow_two]
+    exact mul_lt_mul_of_pos_left hrc hr
+  have hy : 0 < r ^ 2 - x ^ 2 := by
+    rw [← sq_abs x]
+    exact sub_pos.2 ((sq_lt_sq₀ (abs_nonneg x) hr.le).2 hxr)
   let p : ℍ := UpperHalfPlane.mk ⟨0, r⟩ hr
   let q : ℍ := UpperHalfPlane.mk ⟨x, Real.sqrt (r ^ 2 - x ^ 2)⟩ (Real.sqrt_pos.2 hy)
-  have hpq : p.re ≠ q.re := hx.ne
+  have hpq : p.re ≠ q.re := hx.symm
   have hp_norm : Complex.normSq (p : ℂ) = r ^ 2 := by
     simp [p, Complex.normSq_mk, pow_two]
   have hq_norm : Complex.normSq (q : ℂ) = r ^ 2 := by
@@ -184,7 +189,7 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
     (mem_range_geodesicLine_iff_normSq_eq hn₀ hn₁ q).2 (by rw [hq_norm]; ring)
   have hcx : c * x = r ^ 2 := by
     rw [mul_comm c x]
-    exact div_mul_cancel₀ _ hc.ne'
+    exact div_mul_cancel₀ _ hc
   have hqg : q ∈ Set.range (geodesicLine g) := by
     apply (mem_range_geodesicLine_iff_normSq_eq hg₀ hg₁ q).2
     change Complex.normSq (q : ℂ) = (a + b) * x - a * b
@@ -200,24 +205,22 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
   exact hcx.symm
 
 /-- Every common perpendicular to the imaginary axis and the geodesic from `a` to `b`, for
-`0 < a < b`, meets the axis at height `√(a * b)`. -/
+`0 < a * b`, meets the axis at height `√(a * b)`. -/
 theorem im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis {a b : ℝ} {g n : PSL(2, ℝ)} {p q : ℍ}
-    (ha : 0 < a) (hab : a < b)
+    (hprod : 0 < a * b)
     (hg₀ : g • ((0 : ℝ) : OnePoint ℝ) = a) (hg₁ : g • (∞ : OnePoint ℝ) = b)
     (hp : GeodesicPerpendicularAt 1 n p) (hq : GeodesicPerpendicularAt n g q) :
     p.im = Real.sqrt (a * b) := by
   obtain ⟨hpaxis, hpn⟩ := hp.mem_ranges
   obtain ⟨hqn, hqg⟩ := hq.mem_ranges
   have hpre : p.re = 0 := by simpa only [range_geodesicLine_one, Set.mem_ofPred_eq] using hpaxis
-  have hqre : a < q.re := by
-    obtain ⟨t, rfl⟩ := hqg
-    exact lt_re_geodesicLine hg₀ hg₁ hab t
+  have hqcircle := (mem_range_geodesicLine_iff_normSq_eq hg₀ hg₁ q).1 hqg
   have hpq : p.re ≠ q.re := by
-    rw [hpre]
-    exact (ha.trans hqre).ne
+    intro heq
+    rw [← heq, hpre, mul_zero, zero_sub] at hqcircle
+    linarith only [hqcircle, Complex.normSq_nonneg (q : ℂ), hprod]
   have hc := (geodesicPerpendicularAt_one_iff_circleCenter_eq_zero hpre hpn hqn hpq).1 hp
   have hqr := (geodesicPerpendicularAt_iff_normSq_eq hg₀ hg₁ hpn hqn hqg hpq hc).1 hq
-  have hqcircle := (mem_range_geodesicLine_iff_normSq_eq hg₀ hg₁ q).1 hqg
   have hq_norm : Complex.normSq (q : ℂ) = a * b := by linear_combination 2 * hqr - hqcircle
   have hp_norm : Complex.normSq (p : ℂ) = a * b := by
     simpa only [hc, Complex.ofReal_zero, sub_zero, hq_norm] using (normSq_sub_circleCenter hpq).symm
