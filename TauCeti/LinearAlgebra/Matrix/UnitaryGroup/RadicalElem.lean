@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Parametrised elements of the unipotent radical of an isotropic matrix
@@ -22,9 +23,6 @@ The parameters `w` are `n × m` matrices like `a`; the spanning matrix `y` of `a
 ## Main definitions and results
 
 * `Matrix.radicalElem J T`: the matrix `1 + 2 (T - Tᴴ - Tᴴ J T) J`.
-* `Matrix.conjTranspose_mul_mul_eq_zero_comm` and
-  `Matrix.conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero`: `aᴴ J w = 0` is
-  symmetric in `a` and `w` for hermitian `J`, and gives `aᴴ J (w z) = 0`.
 * `Matrix.star_radicalElem_mul_mul_radicalElem`: for `aᴴ J a = aᴴ J w = 0`,
   `radicalElem J (w aᴴ)` preserves the form of `J`.
 * `Matrix.radicalElem_mul_radicalElem`: the product of `radicalElem J (w aᴴ)` and
@@ -39,8 +37,6 @@ The parameters `w` are `n × m` matrices like `a`; the spanning matrix `y` of `a
   every `q` the element `x = radicalElem J ((a q - y p) s aᴴ)` of the radical satisfies
   `x u = radicalElem J ((y (c - p) - a (d - q)) s aᴴ)`. Taking `p`, `q` to be approximations of
   `c`, `d` makes the parameter of `x u` small.
-* `Matrix.conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical`: an element `g` of the radical
-  satisfies `Wᴴ J g V = Wᴴ J V` for all matrices `V`, `W` with columns in `a^⊥`.
 * `Matrix.exists_inv_mul_radicalElem_mul_mul_eq`: the reduction step read in a frame `x` with
   `(x⁻¹)ᴴ D = J x`, for the radical of `D` and `x⁻¹ X`; and
   `Matrix.exists_inv_mul_radicalElem_map_mul_mul_eq`, the same for data over a smaller ring read
@@ -75,20 +71,6 @@ def radicalElem (J T : Matrix n n R) : Matrix n n R :=
 theorem radicalElem_def (J T : Matrix n n R) :
     radicalElem J T = 1 + 2 * ((T - Tᴴ - Tᴴ * J * T) * J) := by
   rw [radicalElem]
-
-omit [DecidableEq n] in
-/-- If `aᴴ J w = 0`, then `aᴴ J (w z) = 0` for every `z`. -/
-theorem conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero {l o : Type*}
-    [Fintype l] {a : Matrix n o R} {w : Matrix n l R} (hw : aᴴ * (J * w) = 0) {p : Type*}
-    (z : Matrix l p R) : aᴴ * (J * (w * z)) = 0 := by
-  rw [← Matrix.mul_assoc J, ← Matrix.mul_assoc, hw, Matrix.zero_mul]
-
-omit [DecidableEq n] in
-/-- For hermitian `J`, `aᴴ J w = 0` if and only if `wᴴ J a = 0`. -/
-theorem conjTranspose_mul_mul_eq_zero_comm {l o : Type*} (hJ : Jᴴ = J) {a : Matrix n o R}
-    {w : Matrix n l R} : aᴴ * (J * w) = 0 ↔ wᴴ * (J * a) = 0 := by
-  constructor <;> intro h <;>
-    simpa [conjTranspose_mul, hJ, Matrix.mul_assoc] using congrArg conjTranspose h
 
 /-- `radicalElem` commutes with ring homomorphisms that commute with the involutions. -/
 theorem radicalElem_map {S : Type*} [CommRing S] [StarRing S] (f : R →+* S)
@@ -189,19 +171,6 @@ theorem mem_unipotentRadical_of_eq_radicalElem (hw : aᴴ * (J * w) = 0) {g : GL
     rw [hgv, mulVec_sub, dotProduct_sub, h_orth, sub_zero]
 
 end IsotropicRadical
-
-omit [Fintype m] in
-/-- **The orthogonal condition in matrix form.** An element `g` of `unipotentRadical J a`
-satisfies `Wᴴ J g V = Wᴴ J V` for all matrices `V`, `W` whose columns lie in
-`a^⊥ = {v | aᴴ J v = 0}`. -/
-theorem conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical {l : Type*}
-    {g : GL n R} (hg : g ∈ unipotentRadical J a) {V W : Matrix n l R} (hV : aᴴ * (J * V) = 0)
-    (hW : aᴴ * (J * W) = 0) : Wᴴ * (J * ((g : Matrix n n R) * V)) = Wᴴ * (J * V) := by
-  have hcol {Z : Matrix n l R} (hZ : aᴴ * (J * Z) = 0) (j : l) : (aᴴ * J) *ᵥ Z.col j = 0 := by
-    rw [← mulVec_mulVec, ← col_mul_eq_mulVec_col, ← col_mul_eq_mulVec_col, hZ, col_zero,
-      Pi.zero_apply]
-  ext i j
-  exact (mem_unipotentRadical_iff.1 hg).2.2 _ _ (hcol hV j) (hcol hW i)
 
 /-- **The parametrisation of the radical.** Let `J` be hermitian and invertible,
 `aᴴ J a = aᴴ J y = 0` and `y e + 2 b aᴴ J = 1`, so that the columns of `y` span `a^⊥`. Every

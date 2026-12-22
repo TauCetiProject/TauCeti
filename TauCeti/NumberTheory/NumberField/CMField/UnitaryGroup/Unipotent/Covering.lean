@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLev
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
@@ -290,7 +291,7 @@ theorem exists_mem_rationalPoints_mul_mem_levelBox {N : ℕ} (hN : N ≠ 0)
   obtain ⟨g₂, hg₂, hg₂_eq, hg₂_mul⟩ := hd₂ Q
   -- The rational point is the radical element of `(X Q - Y P) M X*`.
   have hw := conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero
-    (w := X * Q - Y * P) (by
+    (Y := X * Q - Y * P) (by
       rw [Matrix.mul_sub, Matrix.mul_sub,
         conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hX Q,
         conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero hXY P, sub_zero]) sE
