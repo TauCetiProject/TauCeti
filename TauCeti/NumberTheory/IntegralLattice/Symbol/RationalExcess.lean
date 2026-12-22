@@ -61,8 +61,9 @@ For example, `⟨3⟩` has `3`-excess `2` both ways: its symbol is `3^{+1}`, of 
   odd prime is the excess of any diagonalization of its completed rational form.
 * `TauCeti.IntegralLattice.completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho`: an
   orthogonal basis of `V` diagonalizes `ℚ_p ⊗[ℚ] V`.
-* `TauCeti.IntegralLattice.oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho`: the same for the
-  diagonalization of `ℚ_p ⊗[ℚ] V` given by an orthogonal basis of `V`.
+* `TauCeti.IntegralLattice.oddPadicExcess_eq_sum_padicExcess_of_iIsOrtho`: the excess of a
+  lattice at an odd prime is the sum of the `p`-excesses of the self-pairings of an orthogonal
+  basis of `V`.
 * `TauCeti.IntegralLattice.sum_padicTwoOddity_eq_sum_sign_add_sum_oddPadicExcess`: the oddity
   formula for an orthogonal basis of the rational form of a lattice, with the
   odd-prime terms given by the lattice's own excesses.
@@ -245,8 +246,8 @@ theorem oddPadicExcess_eq_sum_padicExcess {L : IntegralLattice V} (hp : p ≠ 2)
       ⟨L.completedRationalFormIsometryEquiv p⟩).trans hw)
 
 variable (p) in
-/-- **An orthogonal basis of the rational form diagonalizes every completion.** If `v` is an
-orthogonal basis of `V` for the form `B` of an integral lattice `L`, with self-pairings
+/-- **An orthogonal basis of the rational form diagonalizes every `p`-adic completion.** If `v` is
+an orthogonal basis of `V` for the form `B` of an integral lattice `L`, with self-pairings
 `w i = B (v i) (v i)` in `ℚˣ`, then the completed rational form `ℚ_p ⊗[ℚ] V` is isometric to the
 diagonal form of the images of the `w i` in `ℚ_p`. -/
 theorem completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho {L : IntegralLattice V}

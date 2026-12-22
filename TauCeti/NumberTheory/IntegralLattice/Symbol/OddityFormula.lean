@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Oddity
 public import TauCeti.NumberTheory.IntegralLattice.Symbol.RationalExcess
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.Basic.Real.Sign
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
@@ -22,6 +22,7 @@ import TauCeti.NumberTheory.Padics.BilinearForm.Classification.Invariants
 import TauCeti.NumberTheory.Padics.BilinearForm.Unimodular
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # The oddity formula for integral lattices
@@ -127,30 +128,22 @@ private theorem sum_ite_χ₈_eq_neg_one {ι : Type*} (s : Finset ι) (r : ι �
 
 variable {P : Type*} [AddCommGroup P] [Module ℤ_[2] P] {C : BilinForm ℤ_[2] P}
 
-/-- At the scale `2 ^ (i + 1)`, a unit `ε` and its multiple `ε D` by a unit `D ≡ 4 ε c - 1`
-modulo eight have oddities adding up to four exactly when `i` is odd and `χ₈(D) = -1`, and to
-zero otherwise. -/
-private theorem padicTwoOddity_add_padicTwoOddity_eq {i : ℕ} {ε D c : ℤ_[2]} (hε : IsUnit ε)
-    (hDu : IsUnit D) (hD : toZModPow 3 D = 2 * toZModPow 3 ε * (2 * toZModPow 3 c) - 1)
-    {a b : ℚ_[2]ˣ} (ha : (a : ℚ_[2]) = 2 ^ ((i : ℤ) + 1) * (ε : ℚ_[2]))
-    (hb : (b : ℚ_[2]) = 2 ^ ((i : ℤ) + 1) * ((ε * D : ℤ_[2]) : ℚ_[2])) :
-    padicTwoOddity a + padicTwoOddity b = if Odd i ∧ χ₈ (toZModPow 3 D) = -1 then 4 else 0 := by
-  rw [padicTwoOddity_of_eq (u := hε.unit) (by rw [ha, IsUnit.unit_spec]),
-    padicTwoOddity_of_eq (u := (hε.mul hDu).unit) (by rw [hb, IsUnit.unit_spec]),
-    IsUnit.unit_spec, IsUnit.unit_spec, map_mul, hD]
-  have hodd : Odd ((i : ℤ) + 1) ↔ ¬Odd i := by
-    rw [← Nat.cast_add_one, Int.odd_natCast, Nat.odd_add_one]
-  simp only [hodd]
-  -- What is left is an identity between residues modulo eight.
-  have hr := isUnit_iff_toZModPow_three_mul_self.mp hε
-  revert hr
-  generalize toZModPow 3 ε = r
-  generalize toZModPow 3 c = g
-  by_cases hi : Odd i
-  · simp only [hi, not_true_eq_false, false_and, ↓reduceIte, true_and, add_zero]
+/-- The coercion of `2 : ℤ_[2]` to `ℚ_[2]` is `2`. -/
+private theorem padicInt_coe_two : ((2 : ℤ_[2]) : ℚ_[2]) = 2 := by
+  simpa using PadicInt.coe_natCast (p := 2) 2
+
+/-- **The oddities of an even pair, modulo eight.** With `q` standing for `i` being odd, residues
+`r` and `r D` modulo eight, for `D = 4 r g - 1`, have oddities at the scale `2 ^ (i + 1)` adding
+up to four exactly when `q` holds and `χ₈(D) = -1`, and to zero otherwise. -/
+private theorem add_ite_add_mul_add_ite_eq (q : Prop) [Decidable q] (r g : ZMod 8) :
+    r + (if ¬q ∧ χ₈ r = -1 then 4 else 0) +
+      (r * (2 * r * (2 * g) - 1) + if ¬q ∧ χ₈ (r * (2 * r * (2 * g) - 1)) = -1 then 4 else 0) =
+      if q ∧ χ₈ (2 * r * (2 * g) - 1) = -1 then 4 else 0 := by
+  by_cases hq : q
+  · simp only [hq, not_true_eq_false, false_and, ↓reduceIte, true_and, add_zero]
     revert r g
     decide
-  · simp only [hi, not_false_eq_true, true_and, false_and, ↓reduceIte]
+  · simp only [hq, not_false_eq_true, true_and, false_and, ↓reduceIte]
     revert r g
     decide
 
@@ -182,36 +175,33 @@ private theorem IsSymm.exists_padicTwoOddity_add_eq_of_apply_self_eq_two_mul (hC
       isUnit_iff_toZModPow_three_mul_self.mp huz, map_ofNat]
   have hDu : IsUnit D := by
     refine isUnit_iff_toZModPow_three_mul_self.mpr ?_
-    have hr := isUnit_iff_toZModPow_three_mul_self.mp hε
     rw [hDr]
-    revert hr
     generalize toZModPow 3 ε = r
     generalize toZModPow 3 c = g
     revert r g
     decide
   have h2 : (2 : ℚ_[2]) ≠ 0 := two_ne_zero
-  have h2c : ((2 : ℤ_[2]) : ℚ_[2]) = 2 := by simpa using PadicInt.coe_natCast (p := 2) 2
   have hε0 : (ε : ℚ_[2]) ≠ 0 := PadicInt.coe_ne_zero.mpr hε.ne_zero
   have hD0 : (D : ℚ_[2]) ≠ 0 := PadicInt.coe_ne_zero.mpr hDu.ne_zero
   have ha : (2 : ℚ_[2]) ^ i * (C u u : ℚ_[2]) = 2 ^ ((i : ℤ) + 1) * (ε : ℚ_[2]) := by
-    rw [hu, PadicInt.coe_mul, h2c, zpow_add₀ h2, zpow_natCast, zpow_one]
+    rw [hu, PadicInt.coe_mul, padicInt_coe_two, zpow_add₀ h2, zpow_natCast, zpow_one]
     ring
   have hb : (2 : ℚ_[2]) ^ i * (C y y : ℚ_[2]) =
       2 ^ ((i : ℤ) + 1) * ((ε * D : ℤ_[2]) : ℚ_[2]) := by
-    rw [hyy, hu, PadicInt.coe_mul, PadicInt.coe_mul, PadicInt.coe_mul, h2c, zpow_add₀ h2,
-      zpow_natCast, zpow_one]
+    rw [hyy, hu, PadicInt.coe_mul, PadicInt.coe_mul, PadicInt.coe_mul, padicInt_coe_two,
+      zpow_add₀ h2, zpow_natCast, zpow_one]
     ring
   have hne : (2 : ℚ_[2]) ^ ((i : ℤ) + 1) ≠ 0 := zpow_ne_zero _ h2
   refine ⟨y, Units.mk0 _ (ha ▸ mul_ne_zero hne hε0),
     Units.mk0 _ (hb ▸ mul_ne_zero hne (by rw [PadicInt.coe_mul]; exact mul_ne_zero hε0 hD0)),
-    huy, rfl, rfl, padicTwoOddity_add_padicTwoOddity_eq hε hDu hDr ha hb⟩
-
-/-- A unit of `ℤ_[2]` plus an even element is a unit. -/
-private theorem isUnit_add_two_mul {x : ℤ_[2]} (hx : IsUnit x) (y : ℤ_[2]) :
-    IsUnit (x + 2 * y) := by
-  by_contra h
-  obtain ⟨t, ht⟩ : (2 : ℤ_[2]) ∣ x + 2 * y := by simpa using not_isUnit_iff_dvd.mp h
-  exact not_isUnit_two (isUnit_of_dvd_unit ⟨t - y, by linear_combination ht⟩ hx)
+    huy, rfl, rfl, ?_⟩
+  rw [padicTwoOddity_of_eq (u := hε.unit) (by rw [Units.val_mk0, ha, IsUnit.unit_spec]),
+    padicTwoOddity_of_eq (u := (hε.mul hDu).unit) (by rw [Units.val_mk0, hb, IsUnit.unit_spec]),
+    IsUnit.unit_spec, IsUnit.unit_spec, map_mul, hDr]
+  have hodd : Odd ((i : ℤ) + 1) ↔ ¬Odd i := by
+    rw [← Nat.cast_add_one, Int.odd_natCast, Nat.odd_add_one]
+  simp only [hodd]
+  exact add_ite_add_mul_add_ite_eq _ _ _
 
 /-- **An orthogonal pair in an even binary block.** Over `ℤ_[2]`, let `e₀` and `e₁` have even
 norms and a Gram matrix of unit determinant `D`. Then there are orthogonal vectors `u` and `y`,
@@ -245,17 +235,19 @@ private theorem IsSymm.exists_padicTwoOddity_add_eq_of_even (hC : C.IsSymm) {e�
   -- Otherwise `e₀ + e₁` has norm `2 (a₀ + a₁ + C e₀ e₁)`, twice a unit.
   obtain ⟨s₀, hs₀⟩ : (2 : ℤ_[2]) ∣ a₀ := by simpa using not_isUnit_iff_dvd.mp hu₀
   obtain ⟨s₁, hs₁⟩ : (2 : ℤ_[2]) ∣ a₁ := by simpa using not_isUnit_iff_dvd.mp hu₁
+  -- An even element is not a unit, so adding it to the unit `C e₀ e₁` gives a unit.
+  have heven (t : ℤ_[2]) : ¬IsUnit (2 * t) := fun h ↦ not_isUnit_two (isUnit_of_mul_isUnit_left h)
   have hε : IsUnit (a₀ + a₁ + C e₀ e₁) := by
-    simpa [hs₀, hs₁, mul_add, add_comm, add_left_comm, add_assoc] using
-      isUnit_add_two_mul hβ (s₀ + s₁)
+    rw [hs₀, hs₁, ← mul_add, add_comm]
+    exact isUnit_add_of_isUnit_of_not_isUnit hβ (heven _)
   have huu : C (e₀ + e₁) (e₀ + e₁) = 2 * (a₀ + a₁ + C e₀ e₁) := by
     simp only [map_add, LinearMap.add_apply, ha₀, ha₁, h10]
     ring
   have huz : C (e₀ + e₁) e₁ = C e₀ e₁ + 2 * a₁ := by
     simp only [map_add, LinearMap.add_apply, ha₁]
   obtain ⟨y, a, b, h⟩ := hC.exists_padicTwoOddity_add_eq_of_apply_self_eq_two_mul hε huu
-    ⟨a₁, ha₁⟩ (huz ▸ isUnit_add_two_mul hβ a₁) (D := C e₀ e₀ * C e₁ e₁ - C e₀ e₁ * C e₁ e₀)
-    (by rw [huu, huz, ha₀, ha₁, h10]; ring) i
+    ⟨a₁, ha₁⟩ (huz ▸ isUnit_add_of_isUnit_of_not_isUnit hβ (heven a₁))
+    (D := C e₀ e₀ * C e₁ e₁ - C e₀ e₁ * C e₁ e₀) (by rw [huu, huz, ha₀, ha₁, h10]; ring) i
   exact ⟨e₀ + e₁, y, a, b, h⟩
 
 variable [Module.Free ℤ_[2] P] [Module.Finite ℤ_[2] P]
@@ -322,41 +314,12 @@ private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity_of_even [C.IsPerfPair]
       det_toMatrix_reindex, hbb]
     simp only [hdet']
 
-/-- **A rational diagonalization of an odd unimodular form over `ℤ_[2]`.** An odd symmetric
-perfect pairing `C` over `ℤ_[2]` has an orthogonal basis of units `u j`, and at the scale `2 ^ i`
-the norms `2 ^ i u j` have oddities adding up to the oddity `C w w` of `C`, plus four when `i` is
-odd and the sign `χ₈(det C)` is `-1`. -/
-private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity_of_odd [C.IsPerfPair] (hC : C.IsSymm)
-    (hodd : ∃ x, IsUnit (C x x)) (i : ℕ) {w : P} (hw : C.IsCharacteristic w) :
-    ∃ (κ : Type) (_ : Fintype κ) (x : κ → P) (c : κ → ℚ_[2]ˣ),
-      Fintype.card κ = finrank ℤ_[2] P ∧ C.iIsOrtho x ∧
-      (∀ j, (c j : ℚ_[2]) = 2 ^ i * (C (x j) (x j) : ℚ_[2])) ∧
-      ∑ j, padicTwoOddity (c j) = toZModPow 3 (C w w) +
-        if Odd i ∧ χ₈ (toZModPow 3 (C.toMatrix (Module.finBasis ℤ_[2] P)).det) = -1 then 4
-        else 0 := by
-  classical
-  let b := Module.finBasis ℤ_[2] P
-  have hdet : IsUnit (C.toMatrix b).det := by
-    have := Basis.isUnit_det_of_isPerfPair b b C ‹_›
-    rwa [← LinearMap.BilinForm.toMatrix_eq_toMatrix₂] at this
-  obtain ⟨e, he, heu⟩ := hC.exists_orthogonal_basis_isUnit_of_exists_isUnit_apply_self b hdet hodd
-  have h0 (j : Fin (finrank ℤ_[2] P)) : (2 : ℚ_[2]) ^ i * (C (e j) (e j) : ℚ_[2]) ≠ 0 :=
-    mul_ne_zero (pow_ne_zero _ two_ne_zero) (PadicInt.coe_ne_zero.mpr (heu j).ne_zero)
-  refine ⟨Fin (finrank ℤ_[2] P), inferInstance, e, fun j ↦ Units.mk0 _ (h0 j), by simp, he,
-    fun j ↦ rfl, ?_⟩
-  have ho (j : Fin (finrank ℤ_[2] P)) : padicTwoOddity (Units.mk0 _ (h0 j)) =
-      toZModPow 3 (C (e j) (e j)) +
-        if Odd i ∧ χ₈ (toZModPow 3 (C (e j) (e j))) = -1 then 4 else 0 := by
-    rw [padicTwoOddity_of_eq (α := i) (u := (heu j).unit) (by simp), IsUnit.unit_spec]
-    simp only [Int.odd_natCast]
-  simp only [ho, Finset.sum_add_distrib]
-  rw [← he.toZModPow_three_apply_self_eq_sum heu hw, he.χ₈_det_toMatrix_eq b,
-    sum_ite_χ₈_eq_neg_one _ _ fun j _ ↦ isUnit_iff_toZModPow_three_mul_self.mp (heu j)]
-
 /-- **A rational diagonalization of a unimodular form over `ℤ_[2]`.** A symmetric perfect pairing
 `C` over `ℤ_[2]` has an orthogonal family of `rank C` vectors whose norms, at the scale `2 ^ i`,
 are nonzero and have oddities adding up to the oddity `C w w` of `C`, plus four when `i` is odd
-and the sign `χ₈(det C)` is `-1`. -/
+and the sign `χ₈(det C)` is `-1`. If `C` is odd, the family is an orthogonal basis of units;
+if `C` is even, it comes from
+`LinearMap.BilinForm.IsSymm.exists_iIsOrtho_sum_padicTwoOddity_of_even`. -/
 private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity [C.IsPerfPair] (hC : C.IsSymm) (i : ℕ)
     {w : P} (hw : C.IsCharacteristic w) :
     ∃ (κ : Type) (_ : Fintype κ) (x : κ → P) (c : κ → ℚ_[2]ˣ),
@@ -365,8 +328,27 @@ private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity [C.IsPerfPair] (hC : C
       ∑ j, padicTwoOddity (c j) = toZModPow 3 (C w w) +
         if Odd i ∧ χ₈ (toZModPow 3 (C.toMatrix (Module.finBasis ℤ_[2] P)).det) = -1 then 4
         else 0 := by
+  classical
   by_cases hodd : ∃ x, IsUnit (C x x)
-  · exact hC.exists_iIsOrtho_sum_padicTwoOddity_of_odd hodd i hw
+  · -- An odd form has an orthogonal basis of units.
+    let b := Module.finBasis ℤ_[2] P
+    have hdet : IsUnit (C.toMatrix b).det := by
+      have := Basis.isUnit_det_of_isPerfPair b b C ‹_›
+      rwa [← LinearMap.BilinForm.toMatrix_eq_toMatrix₂] at this
+    obtain ⟨e, he, heu⟩ :=
+      hC.exists_orthogonal_basis_isUnit_of_exists_isUnit_apply_self b hdet hodd
+    have h0 (j : Fin (finrank ℤ_[2] P)) : (2 : ℚ_[2]) ^ i * (C (e j) (e j) : ℚ_[2]) ≠ 0 :=
+      mul_ne_zero (pow_ne_zero _ two_ne_zero) (PadicInt.coe_ne_zero.mpr (heu j).ne_zero)
+    refine ⟨Fin (finrank ℤ_[2] P), inferInstance, e, fun j ↦ Units.mk0 _ (h0 j), by simp, he,
+      fun j ↦ rfl, ?_⟩
+    have ho (j : Fin (finrank ℤ_[2] P)) : padicTwoOddity (Units.mk0 _ (h0 j)) =
+        toZModPow 3 (C (e j) (e j)) +
+          if Odd i ∧ χ₈ (toZModPow 3 (C (e j) (e j))) = -1 then 4 else 0 := by
+      rw [padicTwoOddity_of_eq (α := i) (u := (heu j).unit) (by simp), IsUnit.unit_spec]
+      simp only [Int.odd_natCast]
+    simp only [ho, Finset.sum_add_distrib]
+    rw [← he.toZModPow_three_apply_self_eq_sum heu hw, he.χ₈_det_toMatrix_eq b,
+      sum_ite_χ₈_eq_neg_one _ _ fun j _ ↦ isUnit_iff_toZModPow_three_mul_self.mp (heu j)]
   · have heven (x : P) : 2 ∣ C x x := by
       simpa using not_isUnit_iff_dvd.mp (not_exists.mp hodd x)
     obtain ⟨κ, _, x, c, hcard, hx, hc, hsum⟩ :=
@@ -379,25 +361,6 @@ private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity [C.IsPerfPair] (hC : C
 
 variable {M : Type*} [AddCommGroup M] [Module ℤ_[2] M] [Module.Free ℤ_[2] M]
   [Module.Finite ℤ_[2] M] {B : BilinForm ℤ_[2] M} {N : ℕ → Submodule ℤ_[2] M}
-
-/-- An orthogonal family of `rank M` vectors with nonzero norms over `ℤ_[2]` becomes an orthogonal
-basis over `ℚ_[2]`, so it diagonalizes the base change of the form. -/
-private theorem iIsOrtho.equivalent_baseChange_weightedSumSquares {ι : Type*} [Fintype ι]
-    {v : ι → M} (hv : B.iIsOrtho v) (hv0 : ∀ j, B (v j) (v j) ≠ 0)
-    (hcard : Fintype.card ι = finrank ℤ_[2] M) :
-    (B.baseChange ℚ_[2]).toQuadraticMap.Equivalent
-      (QuadraticMap.weightedSumSquares ℚ_[2] fun j ↦ (B (v j) (v j) : ℚ_[2])) := by
-  have hv' := hv.baseChange (A := ℚ_[2])
-  have hv0' (j : ι) : B.baseChange ℚ_[2] ((1 : ℚ_[2]) ⊗ₜ v j) ((1 : ℚ_[2]) ⊗ₜ v j) ≠ 0 := by
-    rw [baseChange_one_tmul_one_tmul, PadicInt.algebraMap_apply]
-    exact PadicInt.coe_ne_zero.mpr (hv0 j)
-  let bb := basisOfLinearIndependentOfCardEqFinrank' _ (linearIndependent_of_iIsOrtho hv' hv0')
-    (by rw [Module.finrank_baseChange, hcard])
-  have hbb : (B.baseChange ℚ_[2]).iIsOrtho bb := by
-    rwa [coe_basisOfLinearIndependentOfCardEqFinrank']
-  convert hbb.equivalent_weightedSumSquares using 3 with j
-  rw [coe_basisOfLinearIndependentOfCardEqFinrank', baseChange_one_tmul_one_tmul,
-    PadicInt.algebraMap_apply]
 
 /-- **The oddity of a `2`-adic symbol is the oddity of the rational form.** Let `N` be a Jordan
 splitting of a symmetric bilinear form `B` over `ℤ_[2]`, and let `⟨w i⟩` be a diagonalization of
@@ -432,8 +395,7 @@ theorem IsJordanSplitting.twoAdicSymbol_totalOddity_eq_sum_padicTwoOddity
   have hB' (i : ℕ) (y z : N i) : B y z = 2 ^ i * h.constituentForm i y z := by
     simpa using (LinearMap.congr_fun₂ (h.pow_smul_constituentForm i) y z).symm
   have hnorm (a : Σ i : s, κ i) : (c' a : ℚ_[2]) = (B (X a) (X a) : ℚ_[2]) := by
-    rw [hc, hB', PadicInt.coe_mul, PadicInt.coe_pow]
-    congr 2
+    rw [hc, hB', PadicInt.coe_mul, PadicInt.coe_pow, padicInt_coe_two]
   have hX : B.iIsOrtho X := by
     refine iIsOrtho_def.mpr fun ⟨i, j⟩ ⟨i', j'⟩ hne ↦ ?_
     by_cases hii : i = i'
@@ -441,16 +403,16 @@ theorem IsJordanSplitting.twoAdicSymbol_totalOddity_eq_sum_padicTwoOddity
       have hjj : j ≠ j' := fun h ↦ hne (by rw [h])
       rw [hB', iIsOrtho_def.mp (hx i) j j' hjj, mul_zero]
     · exact h.apply_eq_zero i i' (fun h ↦ hii (Subtype.ext h)) _ (x i j).prop _ (x i' j').prop
-  have hX0 (a : Σ i : s, κ i) : B (X a) (X a) ≠ 0 := fun h0 ↦
-    (c' a).ne_zero (by rw [hnorm, h0, PadicInt.coe_zero])
+  have hX0 (a : Σ i : s, κ i) : algebraMap ℤ_[2] ℚ_[2] (B (X a) (X a)) ≠ 0 := fun h0 ↦
+    (c' a).ne_zero (by rwa [hnorm, ← PadicInt.algebraMap_apply])
   have hcard' : Fintype.card (Σ i : s, κ i) = finrank ℤ_[2] M := by
     rw [Fintype.card_sigma, ← h.degree_ranks_eq_finrank, Finsupp.degree_apply]
     simp only [hcard]
     rw [Finset.sum_coe_sort s fun i ↦ finrank ℤ_[2] (N i)]
     exact Finset.sum_congr rfl fun i _ ↦ (h.ranks_apply i).symm
   have hO := hX.equivalent_baseChange_weightedSumSquares hX0 hcard'
-  rw [show (fun a ↦ (B (X a) (X a) : ℚ_[2])) = fun a ↦ (c' a : ℚ_[2]) from
-    funext fun a ↦ (hnorm a).symm] at hO
+  rw [show (fun a ↦ algebraMap ℤ_[2] ℚ_[2] (B (X a) (X a))) = fun a ↦ (c' a : ℚ_[2]) from
+    funext fun a ↦ by rw [PadicInt.algebraMap_apply, hnorm]] at hO
   rw [sum_padicTwoOddity_eq_of_equivalent (hw.symm.trans hO), Fintype.sum_sigma]
   simp only [c', hsum]
   rw [Finset.sum_coe_sort s fun i ↦ h.constituentOddity hB i +
@@ -492,20 +454,6 @@ theorem twoAdicOddity_eq_sum_padicTwoOddity_of_iIsOrtho {L : IntegralLattice V} 
   twoAdicOddity_eq_sum_padicTwoOddity _
     (completedRationalForm_equivalent_weightedSumSquares_of_iIsOrtho 2 hv w hw)
 
-/-- Summed over a finite family of rationals, the signs count the positive terms minus the
-negative ones. -/
-private theorem sum_sign_eq_ncard_sub_ncard {ι : Type*} [Fintype ι] (a : ι → ℚ) :
-    ∑ i, (SignType.sign (a i) : ZMod 8) = ({i | 0 < a i}.ncard : ZMod 8) - {i | a i < 0}.ncard := by
-  classical
-  have h (i : ι) : (SignType.sign (a i) : ZMod 8) =
-      (if 0 < a i then 1 else 0) - (if a i < 0 then 1 else 0) := by
-    rcases lt_trichotomy (a i) 0 with h | h | h
-    · simp [h, h.not_gt]
-    · simp [h]
-    · simp [h, h.not_gt]
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, Set.ncard_eq_toFinset_card',
-    Set.toFinset_ofPred]
-
 /-- **The oddity formula** (Conway–Sloane). Let `L` be an integral lattice of nonzero
 determinant, with signature `(n₊, n₀, n₋)`, and let `S` be a finite set of odd primes containing
 every odd prime dividing the determinant. Then the dyadic oddity of `L` is `n₊ - n₋` plus the sum
@@ -528,6 +476,6 @@ theorem twoAdicOddity_eq_sigPos_sub_sigNeg_add_sum_oddPadicExcess {L : IntegralL
   have heq := hv.equivalent_weightedSumSquares
   rw [sigPos, QuadraticForm.sigPos_of_equiv_weightedSumSquares heq, sigNeg,
     QuadraticForm.sigNeg_of_equiv_weightedSumSquares heq]
-  exact sum_sign_eq_ncard_sub_ncard _
+  exact sum_sign_eq_ncard_pos_sub_ncard_neg _
 
 end TauCeti.IntegralLattice
