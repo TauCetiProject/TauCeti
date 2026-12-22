@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 public import TauCeti.LinearAlgebra.End.Profinite.OrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The ordinary projector of a locally finite endomorphism
@@ -446,14 +448,16 @@ ordinary part. -/
 theorem map_range_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
     (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
     (LinearMap.range hT.ordinaryProjection).map f ≤ LinearMap.range hT'.ordinaryProjection :=
-  LinearMap.map_range_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf)
+  Submodule.map_le_iff_le_comap.2 (LinearMap.range_le_comap_range_of_comp_eq
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf).symm)
 
 /-- A linear map intertwining two locally finite endomorphisms sends the non-ordinary part into
 the non-ordinary part. -/
 theorem map_ker_ordinaryProjection_le [IsAdicComplete I N] {T' : Module.End R N}
     (hT' : T'.IsLocallyFinite I) {f : M →ₗ[R] N} (hf : T' ∘ₗ f = f ∘ₗ T) :
     (LinearMap.ker hT.ordinaryProjection).map f ≤ LinearMap.ker hT'.ordinaryProjection :=
-  LinearMap.map_ker_le_of_comp (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf)
+  Submodule.map_le_iff_le_comap.2 fun _ ↦ LinearMap.map_mem_ker_of_comp_eq f
+    (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT' hf).symm
 
 /-- **Exactness of locally finite ordinary parts.** Let `N → M → P` be exact, with `f : N → M`
 intertwining locally finite endomorphisms `T'` of `N` and `T` of `M`. The ordinary vectors of `M`
@@ -489,7 +493,7 @@ theorem map_range_ordinaryProjection_of_surjective [IsAdicComplete I P] {T'' : M
     (hT'' : T''.IsLocallyFinite I) {g : M →ₗ[R] P} (hg : Function.Surjective g)
     (hgT : T'' ∘ₗ g = g ∘ₗ T) :
     (LinearMap.range hT.ordinaryProjection).map g = LinearMap.range hT''.ordinaryProjection :=
-  LinearMap.map_range_of_surjective hg
+  LinearMap.map_range_eq_range_of_comp_eq _ hg
     (ordinaryProjection_comp_eq_comp_ordinaryProjection hT hT'' hgT)
 
 /-- **Non-ordinary parts of cokernels.** A surjection `g : M → P` intertwining locally finite

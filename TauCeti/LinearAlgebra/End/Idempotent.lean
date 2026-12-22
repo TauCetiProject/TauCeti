@@ -16,6 +16,8 @@ public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
@@ -30,10 +32,10 @@ Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out
 ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
 meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
 idempotent on `N`. This is how a natural projector, such as Hida's ordinary projector, is shown to
-be an exact functor. Any linear map intertwining two endomorphisms maps range into range and
-kernel into kernel. A surjection intertwining two endomorphisms maps range onto range, so the
-range of the endomorphism of a cokernel is the cokernel of the map of ranges; for an idempotent,
-reducing its range modulo an ideal `J` gives the range of the induced endomorphism modulo `J`.
+be an exact functor. A surjection intertwining two endomorphisms maps range onto range
+(`LinearMap.map_range_eq_range_of_comp_eq`), so the range of the endomorphism of a cokernel is
+the cokernel of the map of ranges; for an idempotent, reducing its range modulo an ideal `J` gives
+the range of the induced endomorphism modulo `J`.
 
 Two idempotent endomorphisms `e` and `f` such that `f e f - f` and `e f e - e` are nilpotent have
 isomorphic ranges: `e` maps the range of `f` bijectively onto the range of `e`. This holds, for
@@ -67,13 +69,10 @@ applied to endomorphism rings.
   ranges of `P` and `Q` meet only in `0`.
 * `IsIdempotentElem.range_add_of_mul_eq_zero`: if `P` and `Q` are idempotent with `Q * P = 0` and
   `P * Q = 0`, the range of `P + Q` is the sum of their ranges.
-* `LinearMap.map_range_le_of_comp`, `LinearMap.map_ker_le_of_comp`: a linear map intertwining two
-  endomorphisms maps range into range and kernel into kernel.
 * `LinearMap.IsIdempotentElem.map_range_of_exact`, `LinearMap.IsIdempotentElem.map_ker_of_exact`,
   `LinearMap.IsIdempotentElem.map_ker_of_surjective`: exactness of the ranges and of the kernels of
   idempotents intertwined along an exact sequence.
-* `LinearMap.map_range_of_surjective`, `LinearMap.quotEquivOfComp`: a surjection `g : M → P`
-  intertwining endomorphisms `e` and `e''` maps the range of `e` onto the range of `e''`, and
+* `LinearMap.quotEquivOfComp`: a surjection `g : M → P` intertwining endomorphisms `e` and `e''`
   identifies `range e ⧸ (ker g ∩ range e)` with `range e''`.
 * `LinearMap.IsIdempotentElem.quotSMulTopEquiv`: for an idempotent `e` and an ideal `J`, reduction
   modulo `J` identifies `range e ⧸ J • range e` with the range of the induced endomorphism of
@@ -153,27 +152,6 @@ theorem rangeRestrict_apply_self (hp : IsIdempotentElem p) (y : M) :
 
 end LinearMap.IsIdempotentElem
 
-/-! ### Endomorphisms intertwined by a linear map -/
-
-namespace LinearMap
-
-variable {R M P : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
-  [Module R P] {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
-
-/-- A linear map `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
-of `P` maps the range of `e` into the range of `e''`. -/
-theorem map_range_le_of_comp (h : e'' ∘ₗ g = g ∘ₗ e) : (range e).map g ≤ range e'' := by
-  rw [← range_comp, ← h]
-  exact range_comp_le_range _ _
-
-/-- A linear map `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
-of `P` maps the kernel of `e` into the kernel of `e''`. -/
-theorem map_ker_le_of_comp (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g ≤ ker e'' := by
-  rw [Submodule.map_le_iff_le_comap, ← ker_comp, h]
-  exact ker_le_ker_comp _ _
-
-end LinearMap
-
 /-! ### Idempotents intertwined along an exact sequence -/
 
 namespace LinearMap.IsIdempotentElem
@@ -192,7 +170,7 @@ theorem map_range_of_exact (he : IsIdempotentElem e) (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · exact map_range_le_of_comp hf
+  · exact Submodule.map_le_iff_le_comap.2 (range_le_comap_range_of_comp_eq hf.symm)
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     exact ⟨e' y, mem_range_self e' y,
       (LinearMap.congr_fun hf y).symm.trans ((mem_range_iff he).mp hxe)⟩
@@ -213,7 +191,7 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
   refine le_antisymm (le_inf ?_ ?_) fun x ⟨hxg, hxe⟩ ↦ ?_
   · rintro _ ⟨y, -, rfl⟩
     exact hfg.apply_apply_eq_zero y
-  · exact map_ker_le_of_comp hf
+  · exact Submodule.map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq f hf.symm
   · obtain ⟨y, rfl⟩ := (hfg x).mp hxg
     have hy : e (f y) = f (e' y) := LinearMap.congr_fun hf y
     refine ⟨y - e' y, ?_, ?_⟩
@@ -224,7 +202,8 @@ theorem map_ker_of_exact (he' : IsIdempotentElem e') (hfg : Function.Exact f g)
 `P` maps the kernel of `e` onto the kernel of `e''`. -/
 theorem map_ker_of_surjective (he : IsIdempotentElem e) (hg : Function.Surjective g)
     (h : e'' ∘ₗ g = g ∘ₗ e) : (ker e).map g = ker e'' := by
-  refine le_antisymm (map_ker_le_of_comp h) fun z hz ↦ ?_
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq g h.symm)
+    fun z hz ↦ ?_
   obtain ⟨y, rfl⟩ := hg z
   have hy : e'' (g y) = g (e y) := LinearMap.congr_fun h y
   refine ⟨y - e y, ?_, ?_⟩
@@ -239,19 +218,6 @@ end LinearMap.IsIdempotentElem
 
 namespace LinearMap
 
-section Semiring
-
-variable {R M P : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
-  [Module R P] {e : Module.End R M} {e'' : Module.End R P} {g : M →ₗ[R] P}
-
-/-- A surjection `g : M → P` intertwining an endomorphism `e` of `M` with an endomorphism `e''`
-of `P` maps the range of `e` onto the range of `e''`. -/
-theorem map_range_of_surjective (hg : Function.Surjective g) (h : e'' ∘ₗ g = g ∘ₗ e) :
-    (range e).map g = range e'' := by
-  rw [← range_comp, ← h, range_comp_of_range_eq_top _ (range_eq_top.2 hg)]
-
-end Semiring
-
 section Ring
 
 variable {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P]
@@ -264,12 +230,12 @@ noncomputable def quotEquivOfComp (hg : Function.Surjective g) (h : e'' ∘ₗ g
     (range e ⧸ (ker g).comap (range e).subtype) ≃ₗ[R] range e'' :=
   (Submodule.quotEquivOfEq _ _ (ker_restrict _).symm).trans
     ((g.restrict (p := range e) (q := range e'') fun x hx ↦
-      map_range_of_surjective hg h ▸ Submodule.mem_map_of_mem hx).quotKerEquivOfSurjective
+      map_range_eq_range_of_comp_eq e hg h ▸ Submodule.mem_map_of_mem hx).quotKerEquivOfSurjective
       -- `show` keeps `Function.Surjective` folded in the type of the abstracted proof, so that
       -- unfolding `quotEquivOfComp` in `coe_quotEquivOfComp_mk` stays type-correct.
       (show Function.Surjective _ by
         rintro ⟨y, hy⟩
-        rw [← map_range_of_surjective hg h] at hy
+        rw [← map_range_eq_range_of_comp_eq e hg h] at hy
         obtain ⟨x, hx, rfl⟩ := hy
         exact ⟨⟨x, hx⟩, rfl⟩))
 
