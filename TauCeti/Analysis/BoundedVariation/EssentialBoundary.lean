@@ -10,6 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LowerDensityEstimates
+import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
 import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -64,7 +65,7 @@ is carried by the reduced boundary (`TauCeti.ae_mem_reducedBoundary`).
   set.
 * `TauCeti.ae_forall_exists_hasDensityAt`: off an `Hⁿ⁻¹`-null set, countably many sets of
   locally finite perimeter each have density `0`, `1/2` or `1` at every point of `Ω`, with density
-  `1/2` exactly on the reduced boundary.
+  `1/2` exactly on the reduced boundary. This holds in every dimension.
 * `TauCeti.perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter`: the perimeter is the
   measure of the essential boundary, `P(s; Ω) = Hⁿ⁻¹(∂ᵉs ∩ Ω)`.
 
@@ -210,17 +211,22 @@ theorem essentialBoundary_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ E)
   rw [sdiff_eq_empty.2 (subset_inter (reducedBoundary_subset_essentialBoundary hn)
     reducedBoundary_subset), measure_empty]
 
-/-- **Densities of sets of locally finite perimeter.** In dimension `n ≥ 2`, for countably many sets
-`s i` of locally finite perimeter in an open set `Ω`, off an `Hⁿ⁻¹`-null set every `s i` has
-density `0`, `1/2` or `1` at each point of `Ω`, and density `1/2` exactly on its reduced
-boundary. -/
+/-- **Densities of sets of locally finite perimeter.** For countably many sets `s i` of locally
+finite perimeter in an open set `Ω`, off an `Hⁿ⁻¹`-null set every `s i` has density `0`, `1/2` or
+`1` at each point of `Ω`, and density `1/2` exactly on its reduced boundary. In dimension `n ≤ 1`
+there is no exceptional set (`TauCeti.exists_hasDensityAt_of_finrank_le_one`). -/
 theorem ae_forall_exists_hasDensityAt {ι : Type*} [Countable ι]
-    {s : ι → Set E} (hn : 2 ≤ finrank ℝ E)
+    {s : ι → Set E}
     (hu : ∀ i, LocallyIntegrableOn ((s i).indicator (1 : E → ℝ)) Ω μ)
     (hfin : ∀ i K, IsCompact K → K ⊆ Ω →
       ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U ((s i).indicator 1) ≠ ∞) :
     ∀ᵐ x ∂μHE[finrank ℝ E - 1], x ∈ Ω → ∀ i, ∃ d : ℝ≥0∞, (d = 0 ∨ d = 1 / 2 ∨ d = 1) ∧
       HasDensityAt μ (s i) x d ∧ (d = 1 / 2 ↔ x ∈ reducedBoundary μ Ω (s i)) := by
+  rcases Nat.lt_or_ge 1 (finrank ℝ E) with hn | hn
+  swap
+  · exact ae_of_all _ fun x hx i => exists_hasDensityAt_of_finrank_le_one hn
+      ((aemeasurable_indicator_const_iff (1 : ℝ)).1 (hu i).aestronglyMeasurable.aemeasurable)
+      (by simpa only [perimeter_def] using hfin i) hx
   have hne : (1 / 2 : ℝ≥0∞) ≠ 0 := by simp
   have hne1 : (1 / 2 : ℝ≥0∞) ≠ 1 := (ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top).ne
   filter_upwards [ae_all_iff.2 fun i => essentialBoundary_inter_ae_eq_reducedBoundary hn (hu i)

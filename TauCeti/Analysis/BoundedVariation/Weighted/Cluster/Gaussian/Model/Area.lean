@@ -163,9 +163,7 @@ areas: `P_γ(x + Ω^m) = Σ_{i<j} A^m_ij(x)`, for `3 ≤ q`. -/
 theorem modelCluster_perimeter {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q)) :
     (modelCluster (Nat.le_of_succ_le hq) x).perimeter =
       ∑ i, ∑ j ∈ Finset.Ioi i, modelInterfaceArea q i j x := by
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
-  rw [Cluster.perimeter_eq_sum_interfaceArea contDiff_gaussianWeight hn]
+  rw [Cluster.perimeter_eq_sum_interfaceArea contDiff_gaussianWeight]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => ?_
   exact modelCluster_interfaceArea hq x (Finset.mem_Ioi.1 hj).ne
 
@@ -173,10 +171,8 @@ theorem modelCluster_perimeter {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin
 of the model cluster, which has finite perimeter. -/
 theorem modelInterfaceArea_ne_top {q : ℕ} (hq : 3 ≤ q) (x : simplexTangent (Fin q))
     {i j : Fin q} (hij : i ≠ j) : modelInterfaceArea q i j x ≠ ∞ := by
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rwa [Fintype.card_fin])
   rw [← modelCluster_interfaceArea hq x hij]
-  exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight hn hij
+  exact (modelCluster (Nat.le_of_succ_le hq) x).interfaceArea_ne_top contDiff_gaussianWeight hij
 
 /-- **The model interface areas are positive.** For distinct labels, `A^m_ij(x) > 0` at every
 apex `x`: the weight `e^{−W}` is positive and the closed face `x + Σ^m_ij` has positive

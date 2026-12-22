@@ -138,7 +138,7 @@ private theorem tendsto_integral_weightedDivergence_cutoff (hW : ContDiff ℝ 1 
 Gauss–Green formula is integrable on the reduced boundary of a set of finite weighted perimeter:
 it is dominated by `‖X‖_∞ e^{−W}`, whose integral there is a multiple of the weighted perimeter. -/
 private theorem integrable_inner_outerNormal_mul_exp_neg (hW : ContDiff ℝ 1 W)
-    (hn : 2 ≤ finrank ℝ E) (hs : NullMeasurableSet s (volume.restrict ((⊤ : Opens E) : Set E)))
+    (hs : NullMeasurableSet s (volume.restrict ((⊤ : Opens E) : Set E)))
     (hP : weightedPerimeter W ⊤ s ≠ ∞) {X : E → E} (hX : Continuous X) {C : ℝ}
     (hXC : ∀ x, ‖X x‖ ≤ C) :
     Integrable (fun x => ⟪X x, outerNormal volume ⊤ s x⟫ * Real.exp (-W x))
@@ -148,7 +148,7 @@ private theorem integrable_inner_outerNormal_mul_exp_neg (hW : ContDiff ℝ 1 W)
       ((μHE[finrank ℝ E - 1]).restrict (reducedBoundary volume ⊤ s)) :=
     ⟨hexp.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal
       (Eventually.of_forall fun x => (Real.exp_pos _).le)).2
-      (weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top hW hn hs hP ▸ hP.lt_top)⟩
+      (weightedPerimeter_eq_lintegral_reducedBoundary_of_ne_top hW hs hP ▸ hP.lt_top)⟩
   refine (hexpi.const_mul C).mono' ((hX.aestronglyMeasurable.inner
     measurable_outerNormal.aestronglyMeasurable).mul hexp.aestronglyMeasurable) ?_
   filter_upwards [ae_restrict_mem measurableSet_reducedBoundary] with x hx
@@ -199,7 +199,7 @@ theorem integral_weightedDivergence_eq_integral_reducedBoundary_of_bounded
       (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
       (fun k => (hg k).continuous.aestronglyMeasurable)
       (fun k x hx => hg1 k x (mem_closedBall_zero_iff.2 hx.le)) hgI
-      (integrable_inner_outerNormal_mul_exp_neg hW hn hs' hP hX.continuous hXC)).congr fun k => ?_
+      (integrable_inner_outerNormal_mul_exp_neg hW hs' hP hX.continuous hXC)).congr fun k => ?_
     congr 1 with x
     rw [real_inner_smul_left, smul_eq_mul, mul_assoc]
   refine tendsto_nhds_unique ((tendsto_integral_weightedDivergence_cutoff hW hμ hs hX hXC hXC'
