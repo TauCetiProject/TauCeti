@@ -15,6 +15,7 @@ import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.RingTheory.Coprime.Splitting
 
 /-!
 # Matrices with a simple zero modulo a maximal ideal
@@ -71,6 +72,9 @@ a `j`-th power has multiplicity divisible by `j`.
   `i`-th column has off-diagonal entries in the maximal ideal and invertible complementary block.
 * `Matrix.HasSimpleZero.charpoly_ne_pow`: over a nontrivial ring, the characteristic polynomial of
   a matrix with a simple zero is no `j`-th power for `j > 1`.
+* `Matrix.HasSimpleZero.exists_isCoprime_mul_of_charpoly_eq`: a polynomial `P` over a field whose
+  image is the characteristic polynomial of a matrix with a simple zero is irreducible or a product
+  of two coprime non-units.
 
 ## References
 
@@ -79,6 +83,11 @@ follow `New.HasSimpleZero`, `New.HasSimpleZero.charpoly_ne_pow` and
 `New.KeepsLine.rootMultiplicity_charpoly` in
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), files
 `src/Lib/Adelic/TraceFormula/TestFunction.lean` and `src/Lib/Adelic/TraceFormula/LineCount.lean`.
+The splitting of a reducible characteristic polynomial into coprime factors,
+`HasSimpleZero.exists_isCoprime_mul_of_charpoly_eq`, is adapted from the proof of
+`New.Space.geometricSide_singleton_eq_zero` in
+`src/Lib/Adelic/TraceFormula/ReduciblePolynomials.lean` of https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from grh-lean).
 -/
 
 public section
@@ -367,6 +376,28 @@ theorem HasSimpleZero.charpoly_ne_pow {g : Matrix n n K} (hg : HasSimpleZero R g
     rw [← Multiset.count_nsmul, ← roots_pow, ← Polynomial.map_pow, ← h_int, Polynomial.map_map,
       ← charpoly_map, count_roots, h_red]
   exact hj.ne' (Nat.eq_one_of_mul_eq_one_right h_count)
+
+/-- **Reducible characteristic polynomials with a simple zero.** Let `F` be a field and `K` an
+`F`-algebra. If the image over `K` of a polynomial `P` over `F` is the characteristic polynomial of
+a matrix with a simple zero, and `P` is not irreducible, then `P` is a product of two coprime
+non-units. -/
+theorem HasSimpleZero.exists_isCoprime_mul_of_charpoly_eq {F : Type*} [Field F] [Algebra F K]
+    {g : Matrix n n K} (hg : HasSimpleZero R g) {P : F[X]}
+    (hP : g.charpoly = P.map (algebraMap F K)) (hred : ¬Irreducible P) :
+    ∃ A B : F[X], IsCoprime A B ∧ ¬IsUnit A ∧ ¬IsUnit B ∧ P = A * B := by
+  classical
+  have h_monic : P.Monic :=
+    monic_of_injective (algebraMap F K).injective (hP ▸ charpoly_monic g)
+  -- A proper power stays one over `K`, where the simple zero excludes it.
+  have h_pow (Q : F[X]) (j : ℕ) (hj : 1 < j) : P ≠ Q ^ j := fun hQ ↦
+    hg.charpoly_ne_pow (Q.map (algebraMap F K)) hj <| by rw [hP, hQ, Polynomial.map_pow]
+  refine PrincipalIdealRing.exists_isCoprime_mul_of_not_irreducible_of_not_associated_pow
+    h_monic.ne_zero (fun hu ↦ h_pow 1 2 one_lt_two ?_) hred fun p j hp_irr hj hp ↦
+      h_pow (normalize p) j hj ?_
+  · rw [one_pow]
+    exact h_monic.isUnit_iff.1 hu
+  · exact eq_of_monic_of_associated h_monic ((monic_normalize hp_irr.ne_zero).pow j)
+      (hp.trans (normalize_associated p).symm.pow_pow)
 
 end Nontrivial
 

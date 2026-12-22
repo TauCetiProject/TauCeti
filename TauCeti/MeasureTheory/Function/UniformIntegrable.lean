@@ -134,24 +134,26 @@ protected theorem MeasureTheory.UniformIntegrable.comp {α β ι ι' : Type*} [M
   ⟨hf.unifIntegrable.comp g,
     (iSup_comp_le (fun i ↦ eLpNorm (f i) p μ) g).trans_lt hf.iSup_eLpNorm_lt⟩
 
+/-- Uniform integrability, including a uniform `Lᵖ` bound, passes to differences of families. -/
+protected theorem MeasureTheory.UniformIntegrable.sub {α β ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞} {f g : ι → α → β}
+    (hf : UniformIntegrable f p μ) (hg : UniformIntegrable g p μ) :
+    UniformIntegrable (f - g) p μ := by
+  refine ⟨hf.unifIntegrable.sub hg.unifIntegrable, (iSup_le fun i ↦ ?_).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top p)
+      (ENNReal.add_lt_top.2 ⟨hf.iSup_eLpNorm_lt, hg.iSup_eLpNorm_lt⟩))⟩
+  refine (eLpNorm_sub_le' p).trans ?_
+  gcongr
+  exacts [le_iSup (fun i ↦ eLpNorm (f i) p μ) i, le_iSup (fun i ↦ eLpNorm (g i) p μ) i]
+
 namespace MeasureTheory.UniformIntegrable
 
 variable {α β ι : Type*} [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
-  {f g : ι → α → β}
+  {f : ι → α → β}
 
 /-- The termwise negative of a uniformly integrable family is uniformly integrable. -/
 protected theorem neg (hf : UniformIntegrable f p μ) : UniformIntegrable (-f) p μ :=
   ⟨hf.unifIntegrable.neg, by simpa only [Pi.neg_apply, eLpNorm_neg] using hf.iSup_eLpNorm_lt⟩
-
-/-- Termwise differences of two uniformly integrable families are uniformly integrable, including
-the uniform `Lᵖ` bound, for every exponent `p`. -/
-protected theorem sub (hf : UniformIntegrable f p μ) (hg : UniformIntegrable g p μ) :
-    UniformIntegrable (f - g) p μ := by
-  refine ⟨hf.unifIntegrable.sub hg.unifIntegrable, (iSup_le fun i ↦ ?_).trans_lt
-    (ENNReal.mul_lt_top p.LpAddConst_lt_top
-      (ENNReal.add_lt_top.2 ⟨hf.iSup_eLpNorm_lt, hg.iSup_eLpNorm_lt⟩))⟩
-  grw [Pi.sub_apply, eLpNorm_sub_le' p, ← le_iSup (fun i ↦ eLpNorm (f i) p μ) i,
-    ← le_iSup (fun i ↦ eLpNorm (g i) p μ) i]
 
 /-- Restricting every member of a uniformly integrable family to one null-measurable set gives a
 uniformly integrable family. -/
