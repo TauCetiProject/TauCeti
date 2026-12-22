@@ -32,7 +32,7 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
     (hf : ∀ x ∈ s, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith K f V) :
     ∃ K : ℝ≥0, ∃ U ∈ 𝓝ˢ s, LipschitzOnWith K f U := by
   have hball (x : s) : ∃ r > 0, ∃ K : ℝ≥0, LipschitzOnWith K f (ball x r) :=
-    let ⟨K, V, hV, hK⟩ := hf x x.2
+    let ⟨K, V, hV, hK⟩ := hf x x.property
     let ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1 hV
     ⟨r, hr, K, hK.mono hrV⟩
   choose r hr K hK using hball
@@ -45,7 +45,7 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   have hsub : thickening (δ / 2) s ⊆ ⋃ i ∈ t, ball (i : X) (r i) := fun p hp ↦ by
     obtain ⟨x, hx, hpx⟩ := mem_thickening_iff.1 hp
     obtain ⟨i, hi⟩ := hball x hx
-    exact mem_iUnion₂.2 ⟨i, i.2, hi (mem_ball.2 (hpx.trans (half_lt_self hδ)))⟩
+    exact mem_iUnion₂.2 ⟨i, i.property, hi (mem_ball.2 (hpx.trans (half_lt_self hδ)))⟩
   have hbdd : Bornology.IsBounded (f '' thickening (δ / 2) s) := by
     refine Bornology.IsBounded.subset ?_ (image_mono hsub)
     rw [image_iUnion₂, Bornology.isBounded_biUnion_finset]
@@ -63,7 +63,7 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   have hpq' : dist p q < δ / 2 := hpq
   have hqx : dist q x < δ := by linarith [dist_triangle_left q x p]
   rw [NNReal.coe_one, Real.rpow_one]
-  exact ((hK i).weaken (Finset.le_sup i.2)).dist_le_mul p
+  exact ((hK i).weaken (Finset.le_sup i.property)).dist_le_mul p
     (hi (mem_ball.2 (hpx.trans (half_lt_self hδ)))) q (hi (mem_ball.2 hqx))
 
 /-- A locally Lipschitz function with compact support is Lipschitz. -/
