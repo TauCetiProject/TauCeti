@@ -50,7 +50,7 @@ noncomputable section
 
 open Metric Set
 
-open scoped Manifold
+open scoped EuclideanSpace Manifold
 
 namespace TauCeti
 

@@ -81,8 +81,8 @@ def annulusEmbedding (x : 𝔸) : EuclideanSpace ℝ (Fin 2) :=
   Complex.orthonormalBasisOneI.repr ((Complex.closedAnnulusHomeomorph one_pos).symm x : ℂ)
 
 theorem annulusEmbedding_apply (x : 𝔸) :
-    annulusEmbedding x = Complex.orthonormalBasisOneI.repr ((x.2 : ℝ) • (x.1 : ℂ)) :=
-  (rfl)
+    annulusEmbedding x = Complex.orthonormalBasisOneI.repr ((x.2 : ℝ) • (x.1 : ℂ)) := by
+  rw [annulusEmbedding, Complex.coe_closedAnnulusHomeomorph_symm_apply]
 
 /-- The embedding of the annulus in the plane is continuous. -/
 theorem continuous_annulusEmbedding : Continuous annulusEmbedding :=
