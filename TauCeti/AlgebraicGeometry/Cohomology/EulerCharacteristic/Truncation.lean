@@ -27,8 +27,8 @@ one is projective, and there the truncation below two suffices.
   sheaf below any `n ≥ m` equal the one below `m`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_eq_of_topologicalKrullDim_lt`: the same
   for line-bundle classes.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_eq_two_of_topologicalKrullDim_le_one`:
-  the case of a proper integral scheme of dimension at most one.
+* `LineBundleClass.eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one`: the case
+  of a proper integral scheme of dimension at most one.
 -/
 
 public section
@@ -66,7 +66,7 @@ theorem eulerCharBelow_eq_of_topologicalKrullDim_lt [X.IsProjectiveOver k] (a : 
 
 /-- On a proper integral scheme of dimension at most one, the Euler characteristic of a line-bundle
 class truncated below any `n ≥ 2` equals the one truncated below `2`. -/
-theorem eulerCharBelow_eq_two_of_topologicalKrullDim_le_one [IsIntegral X]
+theorem eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one [IsIntegral X]
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (a : LineBundleClass X) {n : ℕ}
     (hn : 2 ≤ n) : eulerCharBelow k a n = eulerCharBelow k a 2 :=
   have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hX

@@ -232,7 +232,7 @@ private lemma mk_toInvertibleSheaf_mem_truncationInvariantClasses {n : ℕ} (hn 
     (hdim.trans_lt (by exact_mod_cast (show 1 < m by omega))) a
   have h₂ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k (n := 2)
     (hdim.trans_lt (by decide)) a
-  rw [LineBundleClass.eulerCharBelow_eq_two_of_topologicalKrullDim_le_one k hdim _
+  rw [LineBundleClass.eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one k hdim _
     (show 2 ≤ m by omega)] at h₁
   linarith
 
