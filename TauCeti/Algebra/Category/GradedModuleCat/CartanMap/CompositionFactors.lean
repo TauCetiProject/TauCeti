@@ -20,7 +20,7 @@ Let `A` be a graded algebra over a commutative ring `k`, with homogeneous pieces
 abelian category of graded modules, so a graded composition series of `M` is a Mathlib
 `CompositionSeries (Subobject M)` running from `⊥` to `⊤`, and its factors are the cokernels of the
 inclusions of consecutive terms. A graded module of finite length has such a series
-(`TauCeti.GradedModuleCat.exists_compositionSeries_of_isNoetherian_isArtinian`). The number of
+(`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`). The number of
 factors of a series `s` that are isomorphic to a graded module `S` is
 `CategoryTheory.Subobject.compositionMultiplicity s S`.
 
@@ -187,8 +187,7 @@ theorem coeff_repr_laurentK0_of_eq_compositionMultiplicity
   have hfin := gradedFiniteModules_compositionSeries s h₀
   rw [laurentK0_of_eq_sum_cokernel M s s.strictMono.monotone hfin h₀ h₁, map_sum,
     _root_.sum_apply, AddMonoidAlgebra.coeff_sum, _root_.sum_apply,
-    Subobject.compositionMultiplicity_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
-    Finset.card_filter, Nat.cast_sum]
+    Subobject.compositionMultiplicity_eq_sum_ite, Nat.cast_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   obtain ⟨j, d', ⟨e⟩⟩ := (isExhaustiveGradedSimpleFamily_iff S).1 hS
     ⟨_, (gradedFiniteModules 𝒜).prop_of_epi (cokernel.π _) (hfin l.succ)⟩

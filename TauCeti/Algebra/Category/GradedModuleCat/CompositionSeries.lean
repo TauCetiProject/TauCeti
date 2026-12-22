@@ -20,8 +20,8 @@ Noetherian and Artinian object of the category of graded modules
 (`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`).
 
 The chain conditions on all submodules of the underlying module imply those on graded submodules, so
-a graded module whose underlying module is Noetherian and Artinian has a graded composition series.
-This applies to every graded module that is finite-dimensional over a base field, whatever the
+that theorem applies to every graded module whose underlying module is Noetherian and Artinian.
+This covers every graded module that is finite-dimensional over a base field, whatever the
 algebra. The descending chain condition on graded submodules is strictly weaker than the one on all
 submodules: for a field `k`, the regular module over `k[x, x⁻¹]` with `x` in degree one is simple as
 a graded module, but its underlying module is not Artinian.
@@ -33,8 +33,6 @@ a graded module, but its underlying module is not Artinian.
 * `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian` and
   `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian`: a graded module that is Noetherian
   (Artinian) as a module is a Noetherian (Artinian) object.
-* `TauCeti.GradedModuleCat.exists_compositionSeries_of_isNoetherian_isArtinian`: a graded module
-  that is Noetherian and Artinian as a module has a graded composition series from `⊥` to `⊤`.
 
 ## References
 
@@ -81,12 +79,5 @@ instance isNoetherianObject_of_isNoetherian [IsNoetherian A M] : IsNoetherianObj
 satisfy the descending chain condition. -/
 instance isArtinianObject_of_isArtinian [IsArtinian A M] : IsArtinianObject M :=
   ⟨(range_subobject_arrow_strictMono M).wellFoundedLT⟩
-
-/-- **A graded module of finite length has a graded composition series**: if the underlying module
-of `M` is Noetherian and Artinian, there is a maximal chain of graded submodules of `M` from `⊥` to
-`⊤`. -/
-theorem exists_compositionSeries_of_isNoetherian_isArtinian [IsNoetherian A M] [IsArtinian A M] :
-    ∃ s : CompositionSeries (Subobject M), s.head = ⊥ ∧ s.last = ⊤ :=
-  exists_compositionSeries_of_isNoetherianObject_isArtinianObject M
 
 end TauCeti.GradedModuleCat

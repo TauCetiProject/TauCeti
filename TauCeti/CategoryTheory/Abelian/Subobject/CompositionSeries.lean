@@ -32,6 +32,8 @@ defines the number of factors of a composition series that are isomorphic to a g
   and Artinian object has a composition series from `⊥` to `⊤`.
 * `CategoryTheory.Subobject.compositionMultiplicity_congr`: the number of factors isomorphic to `S`
   depends on `S` only up to isomorphism.
+* `CategoryTheory.Subobject.compositionMultiplicity_eq_sum_ite`: the number of factors isomorphic to
+  `S` as a sum of indicators over the steps of the series.
 
 ## Implementation notes
 
@@ -75,6 +77,15 @@ theorem compositionMultiplicity_def (s : CompositionSeries (Subobject X)) (S : C
     compositionMultiplicity s S = Nat.card {i : Fin s.length //
       Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S)} :=
   (rfl)
+
+/-- The number of factors isomorphic to `S` as a sum of indicators over the steps of the series. -/
+theorem compositionMultiplicity_eq_sum_ite (s : CompositionSeries (Subobject X)) (S : C)
+    [∀ i : Fin s.length,
+      Decidable (Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S))] :
+    compositionMultiplicity s S = ∑ i : Fin s.length,
+      if Nonempty (cokernel (ofLE (s i.castSucc) (s i.succ) (s.step i).le) ≅ S) then 1 else 0 := by
+  rw [compositionMultiplicity_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Finset.card_filter]
 
 /-- The number of factors isomorphic to `S` depends on `S` only up to isomorphism. -/
 theorem compositionMultiplicity_congr (s : CompositionSeries (Subobject X)) {S T : C} (e : S ≅ T) :
