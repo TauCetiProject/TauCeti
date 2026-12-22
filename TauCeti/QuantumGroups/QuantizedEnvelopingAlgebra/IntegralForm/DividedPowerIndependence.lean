@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.QuantumGroups.HalfAlgebra.PowerCoefficient
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
@@ -37,10 +38,16 @@ as `(Eᵢ^(1))² / [2]!` there. If `v = 1` in `R`, then `(Eᵢ^(1))² = 2 Eᵢ^(
 
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_specializedDividedE`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_specializedDividedF`: the independence.
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_pow_eq_zero_iff`: `(Eᵢ^(1))ⁿ`
-  vanishes in `U_R` exactly when `[n]!` in the parameter `vᵢ` vanishes in `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_ne_zero`,
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_eq_zero`: the case `vᵢ² = -1`.
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_ne_zero`: none vanishes if `R ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_pow_eq_zero_iff`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_pow_eq_zero_iff`: `(Eᵢ^(1))ⁿ` and
+  `(Fᵢ^(1))ⁿ` vanish in `U_R` exactly when `[n]!` in the parameter `vᵢ` vanishes in `R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_eq_zero`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_sq_eq_zero`: the case `vᵢ² = -1`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_one_sq_of_algebraMap_T_eq_one`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_one_sq_of_algebraMap_T_eq_one`:
+  the case `v = 1`.
 
 ## References
 
@@ -274,30 +281,24 @@ private theorem specializedInvolution_specializedDividedF (i : ι) (m : ℕ) :
         quantumDividedPower (laurentParameter 𝕂 ^ D.symmetrizer i) (e D _ i) m := by simp
   exact congrArg _ (Subtype.ext h)
 
-omit [Algebra ℤ[T;T⁻¹] R] in
-private theorem linearIndependent_of_forms {M : Type*} [AddCommGroup M] [Module R M] {x : ℕ → M}
-    (φ : ℕ → M →ₗ[R] R) (h : ∀ n m, φ n (x m) = if m = n then 1 else 0) :
-    LinearIndependent R x := by
-  rw [linearIndependent_iff]
-  intro l hl
-  ext n
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum, h] using congrArg (φ n) hl
-
 /-- **The divided powers `Eᵢ^(n)`, `n ≥ 0`, are linearly independent in `U_R`**, for every
 commutative ring `R` over `ℤ[v, v⁻¹]`. -/
 theorem linearIndependent_specializedDividedE (i : ι) :
     LinearIndependent R (specializedDividedE D R i) :=
-  linearIndependent_of_forms R (specializedPowerCoeff D R i)
-    (specializedPowerCoeff_specializedDividedE D R i)
+  .of_pairwise_dual_eq_zero_one _ (specializedPowerCoeff D R i)
+    (fun n m h => by simp [specializedPowerCoeff_specializedDividedE, h.symm])
+    fun n => by simp [specializedPowerCoeff_specializedDividedE]
 
 /-- **The divided powers `Fᵢ^(n)`, `n ≥ 0`, are linearly independent in `U_R`**, for every
 commutative ring `R` over `ℤ[v, v⁻¹]`. -/
 theorem linearIndependent_specializedDividedF (i : ι) :
     LinearIndependent R (specializedDividedF D R i) :=
-  linearIndependent_of_forms R (fun n => specializedPowerCoeff D R i n ∘ₗ specializedInvolution D R)
-    fun n m => by
-      rw [LinearMap.comp_apply, specializedInvolution_specializedDividedF,
-        specializedPowerCoeff_specializedDividedE]
+  .of_pairwise_dual_eq_zero_one _
+    (fun n => specializedPowerCoeff D R i n ∘ₗ specializedInvolution D R)
+    (fun n m h => by simp [specializedInvolution_specializedDividedF,
+      specializedPowerCoeff_specializedDividedE, h.symm])
+    fun n => by simp [specializedInvolution_specializedDividedF,
+      specializedPowerCoeff_specializedDividedE]
 
 /-- No divided power `Eᵢ^(n)` vanishes in a nonzero specialization. -/
 theorem specializedDividedE_ne_zero [Nontrivial R] (i : ι) (n : ℕ) :
@@ -373,30 +374,51 @@ private theorem algebraMap_laurentEval_two (d : ℕ) :
   congr 1
   rw [zpow_one, ← zpow_natCast, ← zpow_mul, genericUnit_zpow_val, genericUnit_zpow_val, mul_neg_one]
 
+private theorem algebraMap_laurentEval_two_eq_zero {d : ℕ}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
+  rw [algebraMap_laurentEval_two]
+  have h1 : algebraMap ℤ[T;T⁻¹] R (T d) * algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
+    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
+  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
+
+private theorem algebraMap_laurentEval_two_eq_two (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 2 := by
+  have hT : algebraMap ℤ[T;T⁻¹] R (T d) = 1 := by
+    rw [← mul_one (d : ℤ), ← T_pow, map_pow, hR, one_pow]
+  have hT' : algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
+    rw [← one_mul (algebraMap ℤ[T;T⁻¹] R (T (-d))), ← hT, ← map_mul, ← T_add, add_neg_cancel,
+      T_zero, map_one, hT]
+  rw [algebraMap_laurentEval_two, hT, hT', one_add_one_eq_two]
+
 /-- **At `vᵢ² = -1` the square of `Eᵢ^(1)` vanishes**, while `Eᵢ^(2)` does not if `R ≠ 0`, by
 `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_ne_zero`. This applies to `R = ℂ` with
 `v = √-1` if `dᵢ = 1`, and to every ring of characteristic two with `v = 1`, such as `𝔽₂`. -/
 theorem specializedDividedE_one_sq_eq_zero {i : ι}
     (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) ^ 2 = -1) :
-    specializedDividedE D R i 1 ^ 2 = 0 := by
-  rw [specializedDividedE_one_pow_eq_zero_iff, algebraMap_laurentEval_two]
-  have h1 : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) *
-      algebraMap ℤ[T;T⁻¹] R (T (-D.symmetrizer i)) = 1 := by
-    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
-  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-D.symmetrizer i)) * hR -
-    algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) * h1
+    specializedDividedE D R i 1 ^ 2 = 0 :=
+  (specializedDividedE_one_pow_eq_zero_iff D R i 2).2 (algebraMap_laurentEval_two_eq_zero R hR)
+
+/-- **At `vᵢ² = -1` the square of `Fᵢ^(1)` vanishes**, while `Fᵢ^(2)` does not if `R ≠ 0`, by
+`TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_ne_zero`. -/
+theorem specializedDividedF_one_sq_eq_zero {i : ι}
+    (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) ^ 2 = -1) :
+    specializedDividedF D R i 1 ^ 2 = 0 :=
+  (specializedDividedF_one_pow_eq_zero_iff D R i 2).2 (algebraMap_laurentEval_two_eq_zero R hR)
 
 /-- At `v = 1` the square of `Eᵢ^(1)` is `2 Eᵢ^(2)`. So `Eᵢ^(2)` is `(Eᵢ^(1))² / 2` if `2` is
 invertible in `R`. -/
 theorem specializedDividedE_one_sq_of_algebraMap_T_eq_one
     (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
     specializedDividedE D R i 1 ^ 2 = (2 : R) • specializedDividedE D R i 2 := by
-  have hT (n : ℕ) : algebraMap ℤ[T;T⁻¹] R (T n) = 1 := by
-    rw [← mul_one (n : ℤ), ← T_pow, map_pow, hR, one_pow]
-  have hT' (n : ℕ) : algebraMap ℤ[T;T⁻¹] R (T (-n)) = 1 := by
-    rw [← one_mul (algebraMap ℤ[T;T⁻¹] R (T (-n))), ← hT n, ← map_mul, ← T_add, add_neg_cancel,
-      T_zero, map_one, hT]
-  rw [specializedDividedE_one_pow, algebraMap_laurentEval_two, hT, hT', one_add_one_eq_two]
+  rw [specializedDividedE_one_pow, algebraMap_laurentEval_two_eq_two R hR]
+
+/-- At `v = 1` the square of `Fᵢ^(1)` is `2 Fᵢ^(2)`. So `Fᵢ^(2)` is `(Fᵢ^(1))² / 2` if `2` is
+invertible in `R`. -/
+theorem specializedDividedF_one_sq_of_algebraMap_T_eq_one
+    (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
+    specializedDividedF D R i 1 ^ 2 = (2 : R) • specializedDividedF D R i 2 := by
+  rw [specializedDividedF_one_pow, algebraMap_laurentEval_two_eq_two R hR]
 
 end Specialized
 
