@@ -163,7 +163,7 @@ embeddings `a ↦ a eᵢᵢ` become the corner embeddings of the rank-one projec
 
 section Matrix
 
-variable {n : Type*} [Fintype n] [DecidableEq n] [PartialOrder A] [StarOrderedRing A]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- The rank-one operators of the standard basis of `ℂⁿ` are matrix units. -/
@@ -171,7 +171,7 @@ private theorem isMatrixUnitFamily_euclidean : IsMatrixUnitFamily fun i j : n �
     compactRankOne (EuclideanSpace.basisFun n ℂ i) (EuclideanSpace.basisFun n ℂ j) :=
   (EuclideanSpace.basisFun n ℂ).orthonormal.isMatrixUnitFamily_compactRankOne
 
-private theorem tensorHom_comp_single (i : n) :
+private theorem tensorHom_comp_single [PartialOrder A] [StarOrderedRing A] (i : n) :
     (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)).comp
         (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       tmulProjection (isMatrixUnitFamily_euclidean.isStarProjection i) :=
@@ -183,7 +183,6 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
       EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n).range = 1 :=
   finrank_range_compactRankOne ((EuclideanSpace.basisFun n ℂ).orthonormal.1 i)
 
-omit [PartialOrder A] [StarOrderedRing A] in
 /-- The isomorphism `K₀(A) ≃ K₀(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
 theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
@@ -207,7 +206,8 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
 
 /-- The isomorphism `K₁(A) ≃ K₁(M_n(A))` of the corner embedding `a ↦ a eᵢᵢ` does not depend on
 `i`. -/
-theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) :
+theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq [PartialOrder A]
+    [StarOrderedRing A] (i j : n) :
     map (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       map (CStarMatrix.singleNonUnitalStarAlgHom A j) := by
   have hi := map_tmulProjection_compact_bijective (A := A)
