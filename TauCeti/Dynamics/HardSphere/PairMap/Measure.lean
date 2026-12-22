@@ -159,15 +159,24 @@ private def relativeDomain (d : ℕ) (X : Type*) [NormedAddCommGroup X] [ProperS
     [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] (ε s : ℝ) : Set (X × E[d]) :=
   {r | ε < ‖r.1‖ ∧ ENNReal.ofReal (‖r.1‖ + s * ‖r.2‖) < radius d X}
 
+private theorem mem_relativeDomain_iff {r : X × E[d]} :
+    r ∈ relativeDomain d X ε s ↔
+      ε < ‖r.1‖ ∧ ENNReal.ofReal (‖r.1‖ + s * ‖r.2‖) < radius d X := by
+  rw [relativeDomain, mem_ofPred_eq]
+
 private theorem measurable_relativeMap (ε s : ℝ) :
     Measurable (relativeMap (X := X) (d := d) ε s) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   exact (measurable_cover.prodMap measurable_id).comp (by fun_prop)
 
 private theorem measurableSet_relativeDomain (ε s : ℝ) :
-    MeasurableSet (relativeDomain d X ε s) :=
-  MeasurableSet.inter (s₁ := {r : X × E[d] | ε < ‖r.1‖})
-    (s₂ := {r : X × E[d] | ENNReal.ofReal (‖r.1‖ + s * ‖r.2‖) < radius d X})
+    MeasurableSet (relativeDomain d X ε s) := by
+  have h : relativeDomain d X ε s = {r | ε < ‖r.1‖} ∩
+      {r | ENNReal.ofReal (‖r.1‖ + s * ‖r.2‖) < radius d X} := by
+    ext r
+    rw [mem_relativeDomain_iff, mem_inter_iff, mem_ofPred_eq, mem_ofPred_eq]
+  rw [h]
+  exact MeasurableSet.inter
     (measurableSet_lt (by fun_prop) (by fun_prop)) (measurableSet_lt (by fun_prop) (by fun_prop))
 
 /-- The states of `E × E` whose position lies in the injectivity ball. -/
@@ -213,7 +222,8 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
     inferInstanceAs ((volume : Measure E[d]).prod volume).IsAddHaarMeasure
   have hρ : ∀ r ∈ A, ‖r.1‖ₑ < radius d X := fun r hr ↦ by
     rw [← ofReal_norm]
-    exact (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (by positivity))).trans_lt (hAU hr).2
+    exact (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (by positivity))).trans_lt
+      (mem_relativeDomain_iff.1 (hAU hr)).2
   -- The states of `A` are the images of their lifts `A'`.
   let A' : Set (E[d] × E[d]) := c ⁻¹' A ∩ liftedStates d X
   have hA' : MeasurableSet A' := (measurePreserving_cover_prodMap.measurable hA).inter
@@ -229,16 +239,15 @@ private theorem volume_image_relativeMap (hε : 0 ≤ ε) (hs : 0 ≤ s) {A : Se
   have himage : relativeMap ε s '' A = c '' (B '' A') := by
     refine Subset.antisymm ?_ ?_
     · rintro _ ⟨r, hr, rfl⟩
-      exact ⟨_, ⟨_, hlift r hr, rfl⟩, rfl⟩
+      exact ⟨_, ⟨_, hlift r hr, rfl⟩, by simp [relativeMap, c, B]⟩
     · rintro _ ⟨_, ⟨p, hp, rfl⟩, rfl⟩
       exact ⟨c p, hp.1, by simp [relativeMap, c, B, shortLift_cover (mem_liftedStates.1 hp.2)]⟩
   have hdom : ∀ p ∈ A', ε < ‖p.1‖ ∧ ENNReal.ofReal (‖p.1‖ + s * ‖p.2‖) < radius d X := by
     intro p hp
     have hn : ‖(cover (X := X)) p.1‖ = ‖p.1‖ :=
       norm_cover_eq (by simpa only [ofReal_norm] using mem_liftedStates.1 hp.2)
-    have h : ε < ‖(cover (X := X)) p.1‖ ∧
-      ENNReal.ofReal (‖(cover (X := X)) p.1‖ + s * ‖p.2‖) < radius d X := hAU hp.1
-    rwa [hn] at h
+    have h := mem_relativeDomain_iff.1 (hAU (mem_preimage.1 hp.1))
+    simpa only [c, Prod.map_fst, Prod.map_snd, id_eq, hn] using h
   -- The relative motion starts off contact and stays in the injectivity ball.
   have hBU : B '' A' ⊆ liftedStates d X := by
     rintro _ ⟨p, hp, rfl⟩
@@ -357,7 +366,7 @@ private theorem piSplitAtSub_mem_relativeDomain_prod_iff (hij : i ≠ j) {Z : Fi
         relativeDomain d X ε s ×ˢ (univ : Set ({k : Fin N // k ≠ i} → X × E[d])) ↔
       ε < dist (Z i).1 (Z j).1 ∧
         ENNReal.ofReal (dist (Z i).1 (Z j).1 + s * ‖(Z i).2 - (Z j).2‖) < radius d X := by
-  simp only [relativeDomain, mem_ofPred_eq, mem_prod, MeasurableEquiv.piSplitAtSub_apply,
+  simp only [mem_relativeDomain_iff, mem_prod, MeasurableEquiv.piSplitAtSub_apply,
     Prod.fst_sub, Prod.snd_sub, mem_univ, and_true, dist_eq_norm]
 
 /-! ### Volume preservation -/
