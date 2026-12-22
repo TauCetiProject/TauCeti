@@ -12,6 +12,7 @@ public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.Analysis.Complex.Circle.Torsion
+import TauCeti.GroupTheory.Exponent
 
 /-!
 # Reflection groups of side directions
@@ -181,9 +182,8 @@ group. -/
 theorem isOfFinOrder_mul_inv_of_finite [Finite (reflectionGroup D)] {d e : Circle} (hd : d ∈ D)
     (he : e ∈ D) : IsOfFinOrder (d * e⁻¹) := by
   have hmem := sq_mul_inv_mem_rotationSubgroup_reflectionGroup hd he
-  have h2 : IsOfFinOrder ((d * e⁻¹) ^ 2) := orderOf_pos_iff.1 <| by
-    rw [← Subgroup.orderOf_mk _ hmem]
-    exact orderOf_pos _
+  have h2 : IsOfFinOrder ((d * e⁻¹) ^ 2) := Submonoid.isOfFinOrder_coe.2
+    (isOfFinOrder_of_finite (⟨_, hmem⟩ : rotationSubgroup (reflectionGroup D)))
   exact (isOfFinOrder_pow.1 h2).resolve_right two_ne_zero
 
 /-- **Rational reflection groups.** The reflection group of a finite family `D` of directions is
@@ -193,7 +193,8 @@ theorem finite_reflectionGroup_iff (hD : D.Finite) :
     Finite (reflectionGroup D) ↔ ∀ d ∈ D, ∀ e ∈ D, IsOfFinOrder (d * e⁻¹) := by
   refine ⟨fun _ d hd e he => isOfFinOrder_mul_inv_of_finite hd he, fun h => ?_⟩
   rw [finite_iff_finite_rotationSubgroup, rotationSubgroup_reflectionGroup]
-  refine Circle.finite_closure (((hD.prod hD).image fun p => (p.1 * p.2⁻¹) ^ 2).subset ?_) ?_
+  refine Subgroup.finite_closure_of_isOfFinOrder
+    (((hD.prod hD).image fun p => (p.1 * p.2⁻¹) ^ 2).subset ?_) ?_
   · rintro _ ⟨d, hd, e, he, rfl⟩
     exact ⟨(d, e), ⟨hd, he⟩, rfl⟩
   · rintro _ ⟨d, hd, e, he, rfl⟩
@@ -244,7 +245,8 @@ theorem finite_reflectionGroup_range_iff {n : ℕ} (d : Fin n → Circle) :
   refine ⟨fun _ i => isOfFinOrder_mul_inv_of_finite (mem_range_self _) (mem_range_self _),
     fun h => ?_⟩
   rw [finite_iff_finite_rotationSubgroup, rotationSubgroup_reflectionGroup_range_finRotate]
-  exact Circle.finite_closure (finite_range _) (forall_mem_range.2 fun i => (h i).pow)
+  exact Subgroup.finite_closure_of_isOfFinOrder (finite_range _)
+    (forall_mem_range.2 fun i => (h i).pow)
 
 /-- For directions `d 0, …, d (n - 1)` in cyclic order, the rotation subgroup of the reflection
 group has order the least common multiple of the orders of the rotations `(d (i + 1) (d i)⁻¹)²`.

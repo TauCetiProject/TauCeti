@@ -30,7 +30,9 @@ The table is *rational* when the group is finite.
   `2N`, with `N` the least common multiple of the denominators of the `q_j`.
 
 At a vertex of a simple polygon, the turning angle `q_j π` between the two sides and the interior
-angle `α` satisfy `α ≡ π - q_j π` modulo `2π`, so `α / π` and `q_j` have the same denominator.
+angle `α` satisfy `α ≡ π ∓ q_j π` modulo `2π`, with `-` when the vertices are listed
+counterclockwise and `+` when they are listed clockwise. Either way `α / π` and `q_j` have the same
+denominator.
 
 ## References
 

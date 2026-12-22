@@ -25,7 +25,7 @@ quotients are then the powers of `exp(2θ)`, which generate the rotation subgrou
   reflection group is infinite (`infinite_reflectionGroup_pi_div_sqrt_two`), since the rotation
   by `exp(√2 π)` has infinite order.
 
-The angle criterion computes the order of the reflection group from the turning angles of the
+The order formula computes the order of the reflection group from the turning angles of the
 sides of a polygon (`TauCeti.Billiard.natCard_reflectionGroup_range`):
 
 * **Right triangle with angles `π/2`, `π/8`, `3π/8`**: the sides turn by `π/2`, `7π/8` and `5π/8`,
@@ -33,9 +33,10 @@ sides of a polygon (`TauCeti.Billiard.natCard_reflectionGroup_range`):
   (`natCard_reflectionGroup_rightTriangle`).
 * **L-shaped hexagon**: the sides turn by `π/2` five times and by `-π/2` once, so `N = 2` and the
   group has order `4` (`natCard_reflectionGroup_lShape`).
-* **Square with a square hole rotated by `θ ∉ πℚ`**: every interior angle is `π/2` or `3π/2`, but
-  the reflection group is infinite (`infinite_reflectionGroup_squareWithHole`), so the criterion by
-  angles at the vertices is for simple polygons only.
+* **Square with a square hole rotated by `θ ∉ πℚ`**: the four side directions generate an infinite
+  group (`infinite_reflectionGroup_squareWithHole`), by the angle criterion in its direction form
+  `TauCeti.Billiard.finite_reflectionGroup_iff`. Informally, every interior angle of this table is
+  `π/2` or `3π/2`, so the interior-angle criterion holds for simple polygons only.
 -/
 
 open Real Set
@@ -135,10 +136,11 @@ theorem natCard_reflectionGroup_lShape :
 def squareWithHoleDirections (θ : ℝ) : Set Circle :=
   {Circle.exp 0, Circle.exp (π / 2), Circle.exp θ, Circle.exp (θ + π / 2)}
 
-/-- **The angle criterion needs simple polygons.** For a square with a square hole rotated by an
-angle `θ` that is not a rational multiple of `π`, all interior angles are `π/2` or `3π/2`, but the
-reflection group is infinite: the sides of the hole make the angle `θ` with those of the outer
-square. -/
+/-- **The interior-angle criterion needs simple polygons.** For an angle `θ` that is not a rational
+multiple of `π`, the four side directions of a square with a square hole rotated by `θ` generate an
+infinite group: the sides of the hole make the angle `θ` with those of the outer square.
+Informally, every interior angle of that table is `π/2` or `3π/2`, so for tables with holes the
+interior angles do not decide finiteness. -/
 theorem infinite_reflectionGroup_squareWithHole {θ : ℝ} (hθ : ∀ q : ℚ, θ ≠ q * π) :
     Infinite (reflectionGroup (squareWithHoleDirections θ)) := by
   rw [← not_finite_iff_infinite, finite_reflectionGroup_iff (by simp [squareWithHoleDirections])]
