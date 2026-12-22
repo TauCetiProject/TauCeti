@@ -114,20 +114,19 @@ private theorem abs_le_of_forall_le {R w ψ : ℝ → ℝ}
     simpa using neg_le_neg h
   · linarith [hR y hy, neg_abs_le (bvpOperator ε a b w y)]
 
-/-- **Comparison with a barrier.** If `bvpOperator ε a b ψ ≤ -R` and `|bvpOperator ε a b w| ≤ R` on
-`(l, r)`, with `a` bounded there and `b ≤ 0` there, and `|w| ≤ ψ` at `l` and `r`, then `|w| ≤ ψ` on
-`[l, r]`. -/
-theorem abs_le_of_bvpOperator_le_neg {R : ℝ} {w ψ : ℝ → ℝ} (hε : 0 < ε)
+/-- **Comparison with a barrier.** If `bvpOperator ε a b ψ x ≤ -R x` and
+`|bvpOperator ε a b w x| ≤ R x` on `(l, r)`, with `a` bounded there and `b ≤ 0` there, and
+`|w| ≤ ψ` at `l` and `r`, then `|w| ≤ ψ` on `[l, r]`. The bound `R` may vary with the point. -/
+theorem abs_le_of_bvpOperator_le_neg {R w ψ : ℝ → ℝ} (hε : 0 < ε)
     (ha : ∃ A, ∀ x ∈ Ioo l r, |a x| ≤ A)
     (hb0 : ∀ x ∈ Ioo l r, b x ≤ 0) (hw : ContinuousOn w (Icc l r))
     (hw' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 w x) (hψ : ContinuousOn ψ (Icc l r))
     (hψ' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 ψ x)
-    (hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ R)
-    (hψR : ∀ x ∈ Ioo l r, bvpOperator ε a b ψ x ≤ -R) (h0 : |w l| ≤ ψ l)
+    (hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ R x)
+    (hψR : ∀ x ∈ Ioo l r, bvpOperator ε a b ψ x ≤ -R x) (h0 : |w l| ≤ ψ l)
     (h1 : |w r| ≤ ψ r) : ∀ x ∈ Icc l r, |w x| ≤ ψ x :=
-  abs_le_of_forall_le (R := fun _ ↦ R) (fun _ hv hv' hvL ↦
-    le_of_bvpOperator_le_bvpOperator hε ha hb0 hv hv' hψ hψ' fun y hy ↦ (hψR y hy).trans (hvL y hy))
-    hw hw' hR h0 h1
+  abs_le_of_forall_le (fun _ hv hv' hvL ↦ le_of_bvpOperator_le_bvpOperator hε ha hb0 hv hv' hψ hψ'
+    fun y hy ↦ (hψR y hy).trans (hvL y hy)) hw hw' hR h0 h1
 
 /-- Strict comparison: a continuous function on `[l, r]`, `C²` on `(l, r)`, with
 strictly negative operator and nonnegative endpoint values is nonnegative when `ε > 0`
@@ -254,6 +253,38 @@ private theorem expWeight_coeff_le {α B a' b' : ℝ} (hα : 0 < α) (hB : 0 ≤
   have h₂ := mul_le_mul_of_nonneg_right ha hk.le
   linarith
 
+/-- **The exponential change of variable** `v = e^{k (y - l)} w`, `k ≥ 0`, transfers stability
+estimates. If every `v` that is continuous on `[l, r]` and `C²` on `(l, r)` and whose operator for
+the drift `a - 2 ε k` and the zeroth-order coefficient `ε k² - a k + b` is bounded by
+`e^{k (r - l)} R` satisfies `|v x| ≤ max (|v l|, |v r|) + S x`, then
+`|w x| ≤ e^{k (r - l)} max (|w l|, |w r|) + S x` for `|bvpOperator ε a b w| ≤ R`. -/
+private theorem abs_le_of_expWeight {k : ℝ} {R S w : ℝ → ℝ} (hk : 0 ≤ k)
+    (hw : ContinuousOn w (Icc l r)) (hw' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 w x)
+    (hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ R x)
+    (hest : ∀ v : ℝ → ℝ, ContinuousOn v (Icc l r) → (∀ x ∈ Ioo l r, ContDiffAt ℝ 2 v x) →
+      (∀ x ∈ Ioo l r, |bvpOperator ε (fun y ↦ a y - 2 * ε * k)
+        (fun y ↦ ε * k ^ 2 - a y * k + b y) v x| ≤ Real.exp (k * (r - l)) * R x) →
+      ∀ x ∈ Icc l r, |v x| ≤ max |v l| |v r| + S x) :
+    ∀ x ∈ Icc l r, |w x| ≤ Real.exp (k * (r - l)) * max |w l| |w r| + S x := by
+  intro x hx
+  have h := hest (fun y ↦ Real.exp (k * y + -(k * l)) * w y)
+    ((by fun_prop : Continuous (fun y : ℝ ↦ Real.exp (k * y + -(k * l)))).continuousOn.mul hw)
+    (fun y hy ↦ (by fun_prop : ContDiffAt ℝ 2
+      (fun y : ℝ ↦ Real.exp (k * y + -(k * l))) y).mul (hw' y hy)) (fun y hy ↦ by
+      rw [bvpOperator_exp_mul _ _ _ (hw' y hy), abs_mul, abs_of_pos (Real.exp_pos _)]
+      exact mul_le_mul (Real.exp_le_exp.mpr (by nlinarith [hy.2])) (hR y hy)
+        (abs_nonneg _) (Real.exp_pos _).le) x hx
+  simp only [add_neg_cancel, Real.exp_zero, one_mul, abs_mul, abs_of_pos (Real.exp_pos _),
+    show k * r + -(k * l) = k * (r - l) by ring] at h
+  have hmax : max |w l| (Real.exp (k * (r - l)) * |w r|) ≤
+      Real.exp (k * (r - l)) * max |w l| |w r| := by
+    rw [mul_max_of_nonneg _ _ (Real.exp_pos _).le]
+    exact max_le_max (le_mul_of_one_le_left (abs_nonneg _)
+      (Real.one_le_exp (mul_nonneg hk (sub_nonneg.2 (hx.1.trans hx.2))))) le_rfl
+  have hwx : |w x| ≤ Real.exp (k * x + -(k * l)) * |w x| :=
+    le_mul_of_one_le_left (abs_nonneg _) (Real.one_le_exp (by nlinarith [hx.1]))
+  linarith
+
 /-- Stability for `a ≥ α > 0` and `b ≤ B`, with `B ≥ 0`, on `(l, r)` when
 `ε ≤ α² / (2 (B + 1)²)`. The exponential weight is normalized at `l`, and the bound
 is `exp ((B + 1) / α * (r - l))` times the boundary and residual bound. -/
@@ -266,32 +297,12 @@ theorem abs_le_of_convection_of_small {α B R : ℝ} {w : ℝ → ℝ}
     ∀ x ∈ Icc l r,
       |w x| ≤ Real.exp ((B + 1) / α * (r - l)) * (max |w l| |w r| + 2 * R) := by
   let k := (B + 1) / α
-  have hk : 0 < k := div_pos (by linarith) hα
-  have hk1 : 1 ≤ Real.exp (k * (r - l)) := Real.one_le_exp (by positivity)
   intro x hx
-  have h := abs_le_of_dissipative (a := fun y ↦ a y - 2 * ε * k)
-    (b := fun y ↦ ε * k ^ 2 - a y * k + b y)
-    (w := fun y ↦ Real.exp (k * y + -(k * l)) * w y) (β := 1 / 2)
-    (R := Real.exp (k * (r - l)) * R) hlr hε (by norm_num)
-    (fun y hy ↦ expWeight_coeff_le hα hB hsmall (haα y hy) (hbB y hy))
-    ((by fun_prop : Continuous (fun y : ℝ ↦ Real.exp (k * y + -(k * l)))).continuousOn.mul hw)
-    (fun y hy ↦ (by fun_prop : ContDiffAt ℝ 2
-      (fun y : ℝ ↦ Real.exp (k * y + -(k * l))) y).mul (hw' y hy)) (fun y hy ↦ by
-      rw [bvpOperator_exp_mul _ _ _ (hw' y hy), abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul (Real.exp_le_exp.mpr (by nlinarith [hy.2])) (hR y hy)
-        (abs_nonneg _) (Real.exp_pos _).le) x hx
-  have hel : k * l + -(k * l) = 0 := by ring
-  have her : k * r + -(k * l) = k * (r - l) := by ring
-  simp only [hel, her, Real.exp_zero, one_mul, abs_mul, abs_of_pos (Real.exp_pos _)] at h
-  have hmax : max |w l| (Real.exp (k * (r - l)) * |w r|) ≤
-      Real.exp (k * (r - l)) * max |w l| |w r| := by
-    rw [mul_max_of_nonneg _ _ (Real.exp_pos _).le]
-    exact max_le_max (le_mul_of_one_le_left (abs_nonneg _) hk1) le_rfl
-  have hwx : |w x| ≤ Real.exp (k * x + -(k * l)) * |w x| :=
-    le_mul_of_one_le_left (abs_nonneg _) (Real.one_le_exp (by nlinarith [hx.1]))
-  have hdiv : Real.exp (k * (r - l)) * R / (1 / 2) = Real.exp (k * (r - l)) * (2 * R) := by ring
-  rw [hdiv] at h
-  linarith
+  have h := abs_le_of_expWeight (k := k) (R := fun _ ↦ R)
+    (S := fun _ ↦ Real.exp (k * (r - l)) * R / (1 / 2)) (div_pos (by linarith) hα).le hw hw' hR
+    (fun v hv hv' hvR ↦ abs_le_of_dissipative hlr hε (by norm_num)
+      (fun y hy ↦ expWeight_coeff_le hα hB hsmall (haα y hy) (hbB y hy)) hv hv' hvR) x hx
+  exact h.trans_eq (by ring)
 
 /-- The layer barrier `c + D e^{-γ (y - l) / ε}` for a drift `a ≥ α` and a zeroth-order coefficient
 `b ≤ -β ≤ 0`: its image is at most `-β c - D γ (α - γ) / ε e^{-γ (y - l) / ε}`. -/
@@ -299,23 +310,26 @@ private theorem bvpOperator_layerBarrier_le {α β γ c D y : ℝ} (hε : 0 < ε
     (hγ : 0 ≤ γ) (ha : α ≤ a y) (hb : b y ≤ -β) (hc : 0 ≤ c) (hD : 0 ≤ D) :
     bvpOperator ε a b (fun y ↦ c + D * Real.exp (-γ * (y - l) / ε)) y ≤
       -(β * c) - D * (γ * (α - γ) / ε) * Real.exp (-γ * (y - l) / ε) := by
-  have hφ (y : ℝ) : HasDerivAt (fun y ↦ Real.exp (-γ * (y - l) / ε))
-      (Real.exp (-γ * (y - l) / ε) * (-γ / ε)) y :=
-    ((((hasDerivAt_id y).sub_const l).const_mul (-γ)).div_const ε).exp.congr_deriv
-      (by simp only [id]; field_simp)
-  rw [bvpOperator_eq_of_hasDerivAt (.of_forall fun y ↦ ((hφ y).const_mul D).const_add c)
-    (((hφ y).mul_const (-γ / ε)).const_mul D)]
+  have hfun : (fun y ↦ c + D * Real.exp (-γ * (y - l) / ε)) =
+      (fun _ ↦ c) + D • fun y ↦ Real.exp (-γ / ε * y + γ * l / ε) := by
+    funext y
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring_nf
+  rw [hfun, bvpOperator_add contDiffAt_const (by fun_prop), bvpOperator_const,
+    bvpOperator_const_smul, bvpOperator_exp,
+    show -γ / ε * y + γ * l / ε = -γ * (y - l) / ε by ring]
   set φ := Real.exp (-γ * (y - l) / ε)
   have hDφ : 0 ≤ D * φ := mul_nonneg hD (Real.exp_pos _).le
-  have h₁ : ε * (D * (φ * (-γ / ε) * (-γ / ε))) + a y * (D * (φ * (-γ / ε))) =
-      D * φ * (γ * (γ - a y)) / ε := by
-    field_simp; ring
-  have h₂ : D * φ * (γ * (γ - a y)) / ε ≤ D * φ * (γ * (γ - α)) / ε :=
-    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left (by linarith) hγ) hDφ) hε.le
-  have h₃ : D * φ * (γ * (γ - α)) / ε = -(D * (γ * (α - γ) / ε) * φ) := by ring
-  have h₄ : b y * (c + D * φ) ≤ -(β * c) := by nlinarith
-  linarith
+  have h₁ : ε * (-γ / ε) ^ 2 + a y * (-γ / ε) = γ * (γ - a y) / ε := by
+    field_simp
+    ring
+  have h₂ : γ * (γ - a y) / ε ≤ γ * (γ - α) / ε :=
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) hγ) hε.le
+  have h₃ := mul_le_mul_of_nonneg_left h₂ hDφ
+  have h₄ : D * φ * b y ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hDφ (by linarith)
+  have h₅ : b y * c ≤ -(β * c) := by nlinarith
+  rw [h₁]
+  linear_combination h₅ + h₃ + h₄
 
 /-- **Stability for a dissipative zeroth-order term with a boundary-layer residual.** Let
 `a ≥ α` and `b ≤ -β < 0` on `(l, r)`, and `0 < γ < α`. If
@@ -374,45 +388,24 @@ theorem abs_le_of_convection_of_small_of_layer {α B γ P Q : ℝ} {w : ℝ → 
   -- After the change of variable `v = e^{k (y - l)} w`, `k = (B + 1) / α`, the drift is at least
   -- `(α + γ) / 2` and the zeroth-order coefficient at most `-1/2`.
   have hα : 0 < α := hγ.trans hγα
-  let k := (B + 1) / α
+  set k := (B + 1) / α
   have hk : 0 < k := div_pos (by linarith) hα
   have hεk' : 2 * ε * k ≤ (α - γ) / 2 := by
     calc 2 * ε * k ≤ 2 * (α * (α - γ) / (4 * (B + 1))) * k := by gcongr
       _ = (α - γ) / 2 := by dsimp [k]; field_simp; ring
   intro x hx
-  have hK1 : 1 ≤ Real.exp (k * (r - l)) :=
-    Real.one_le_exp (mul_nonneg hk.le (sub_nonneg.2 (hx.1.trans hx.2)))
-  have h := abs_le_of_dissipative_of_layer (a := fun y ↦ a y - 2 * ε * k)
-    (b := fun y ↦ ε * k ^ 2 - a y * k + b y)
-    (w := fun y ↦ Real.exp (k * y + -(k * l)) * w y) (α := (α + γ) / 2) (β := 1 / 2)
-    (P := Real.exp (k * (r - l)) * P) (Q := Real.exp (k * (r - l)) * Q) hε (by norm_num) hγ
-    (by linarith) (fun y hy ↦ by linarith [haα y hy])
-    (fun y hy ↦ expWeight_coeff_le hα hB hsmall (haα y hy) (hbB y hy))
-    (by positivity) (by positivity)
-    ((by fun_prop : Continuous (fun y : ℝ ↦ Real.exp (k * y + -(k * l)))).continuousOn.mul hw)
-    (fun y hy ↦ (by fun_prop : ContDiffAt ℝ 2
-      (fun y : ℝ ↦ Real.exp (k * y + -(k * l))) y).mul (hw' y hy)) (fun y hy ↦ by
-      rw [bvpOperator_exp_mul _ _ _ (hw' y hy), abs_mul, abs_of_pos (Real.exp_pos _)]
-      calc _ ≤ Real.exp (k * (r - l)) * (P + Q * Real.exp (-γ * (y - l) / ε)) :=
-            mul_le_mul (Real.exp_le_exp.mpr (by nlinarith [hy.2])) (hR y hy) (abs_nonneg _)
-              (Real.exp_pos _).le
-        _ = _ := by ring) x hx
-  simp only [add_neg_cancel, Real.exp_zero, one_mul, abs_mul, abs_of_pos (Real.exp_pos _),
-    show k * r + -(k * l) = k * (r - l) by ring] at h
-  have hwx : |w x| ≤ Real.exp (k * x + -(k * l)) * |w x| :=
-    le_mul_of_one_le_left (abs_nonneg _) (Real.one_le_exp (by nlinarith [hx.1]))
-  have hmax : max |w l| (Real.exp (k * (r - l)) * |w r|) ≤
-      Real.exp (k * (r - l)) * max |w l| |w r| := by
-    rw [mul_max_of_nonneg _ _ (Real.exp_pos _).le]
-    exact max_le_max (le_mul_of_one_le_left (abs_nonneg _) hK1) le_rfl
-  have hγ' : (α + γ) / 2 - γ = (α - γ) / 2 := by ring
-  rw [hγ'] at h
-  have : Real.exp (k * (r - l)) * Q * ε / (γ * ((α - γ) / 2)) =
-      Real.exp (k * (r - l)) * (2 * Q * ε / (γ * (α - γ))) := by
-    field_simp
-  rw [this] at h
-  have : Real.exp (k * (r - l)) * P / (1 / 2) = Real.exp (k * (r - l)) * (2 * P) := by ring
-  rw [this] at h
-  nlinarith
+  have h := abs_le_of_expWeight (k := k) (S := fun x ↦ Real.exp (k * (r - l)) * P / (1 / 2) +
+      Real.exp (k * (r - l)) * Q * ε / (γ * ((α + γ) / 2 - γ)) * Real.exp (-γ * (x - l) / ε))
+    hk.le hw hw' hR (fun v hv hv' hvR x hx ↦ (abs_le_of_dissipative_of_layer
+      (α := (α + γ) / 2) (P := Real.exp (k * (r - l)) * P) (Q := Real.exp (k * (r - l)) * Q) hε
+      (by norm_num) hγ (by linarith) (fun y hy ↦ by linarith [haα y hy])
+      (fun y hy ↦ expWeight_coeff_le hα hB hsmall (haα y hy) (hbB y hy))
+      (by positivity) (by positivity) hv hv' (fun y hy ↦ (hvR y hy).trans_eq (by ring)) x
+      hx).trans_eq (add_assoc _ _ _)) x hx
+  have hγα' : α - γ ≠ 0 := (sub_pos.2 hγα).ne'
+  refine h.trans_eq ?_
+  rw [show (α + γ) / 2 - γ = (α - γ) / 2 by ring]
+  field_simp
+  ring
 
 end TauCeti

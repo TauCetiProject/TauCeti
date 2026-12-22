@@ -76,29 +76,6 @@ private theorem bvpOperator_sub_composite {ε lam c y : ℝ} {a b f u u₀ : ℝ
   field_simp
   linear_combination (-ε) * h₀
 
-/-- The layer term decays at half the rate: if `2 γ ≤ λ` with `γ > 0`, then for `s ≥ 0`,
-`(λ L s + B) e^{-λ s} ≤ (λ L / γ + B) e^{-γ s}` whenever `λ L ≥ 0` and `B ≥ 0`. -/
-private theorem add_mul_exp_neg_le {lam γ L B s : ℝ} (hγ : 0 < γ) (hlam : 2 * γ ≤ lam)
-    (hL : 0 ≤ lam * L) (hB : 0 ≤ B) (hs : 0 ≤ s) :
-    (lam * L * s + B) * Real.exp (-lam * s) ≤ (lam * L / γ + B) * Real.exp (-γ * s) := by
-  have he : Real.exp (-lam * s) ≤ Real.exp (-γ * s) * Real.exp (-γ * s) := by
-    rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by nlinarith)
-  have hφ1 : Real.exp (-γ * s) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
-  -- `s e^{-γ s} ≤ γ⁻¹`, from `t e^{-t} ≤ e^{-1} ≤ 1`
-  have hs' : γ * s * Real.exp (-γ * s) ≤ 1 := by
-    rw [neg_mul]
-    exact (Real.mul_exp_neg_le_exp_neg_one _).trans (Real.exp_le_one_iff.2 (by norm_num))
-  have hs'' : s * Real.exp (-γ * s) ≤ 1 / γ := by
-    rw [le_div_iff₀ hγ]; linarith
-  calc (lam * L * s + B) * Real.exp (-lam * s)
-      ≤ (lam * L * s + B) * (Real.exp (-γ * s) * Real.exp (-γ * s)) :=
-        mul_le_mul_of_nonneg_left he (by positivity)
-    _ = lam * L * (s * Real.exp (-γ * s)) * Real.exp (-γ * s) +
-        B * Real.exp (-γ * s) * Real.exp (-γ * s) := by ring
-    _ ≤ lam * L * (1 / γ) * Real.exp (-γ * s) + B * Real.exp (-γ * s) * 1 := by
-        gcongr
-    _ = (lam * L / γ + B) * Real.exp (-γ * s) := by ring
-
 /-- The residual bound of the composite: with `|u₀''| ≤ M`, `|b y| ≤ B` and `|λ - a y| ≤ L y` at a
 point `y ≥ 0`, and `2 γ ≤ λ`, the residual `-ε u₀'' - c (λ (λ - a y) / ε + b y) e^{-λ y / ε}` is at
 most `ε M + |c| (λ L / γ + B) e^{-γ y / ε}` in absolute value. -/
@@ -114,9 +91,21 @@ private theorem abs_composite_residual_le {ε lam γ c u₂ ay by' y M L B : ℝ
           rw [abs_div, abs_mul, abs_of_pos hlam0, abs_of_pos hε]
       _ ≤ lam * (L * y) / ε + B := by gcongr
       _ = lam * L * (y / ε) + B := by ring
-  have hdecay := add_mul_exp_neg_le hγ hlam (mul_nonneg hlam0.le hL) hB (div_nonneg hy hε.le)
-  rw [show -lam * (y / ε) = -lam * y / ε by ring, show -γ * (y / ε) = -γ * y / ε by ring]
-    at hdecay
+  -- the layer term decays at half the rate, by `s e^{-λ s} ≤ γ⁻¹ e^{-γ s}` for `s = y / ε`
+  have h₁ := exp_neg_mul_mul_le (by positivity : 0 < 2 * γ) hlam (y / ε)
+  rw [show -(lam * (y / ε)) = -lam * y / ε by ring,
+    show -(2 * γ / 2 * (y / ε)) = -γ * y / ε by ring, show 2 / (2 * γ) = 1 / γ by field_simp]
+    at h₁
+  have h₂ : Real.exp (-lam * y / ε) ≤ Real.exp (-γ * y / ε) :=
+    Real.exp_le_exp.2 (div_le_div_of_nonneg_right (by nlinarith) hε.le)
+  have hdecay : (lam * L * (y / ε) + B) * Real.exp (-lam * y / ε) ≤
+      (lam * L / γ + B) * Real.exp (-γ * y / ε) :=
+    calc _ = lam * L * (Real.exp (-lam * y / ε) * (y / ε)) + B * Real.exp (-lam * y / ε) := by
+          ring
+      _ ≤ lam * L * (1 / γ * Real.exp (-γ * y / ε)) + B * Real.exp (-γ * y / ε) :=
+          add_le_add (mul_le_mul_of_nonneg_left h₁ (mul_nonneg hlam0.le hL))
+            (mul_le_mul_of_nonneg_left h₂ hB)
+      _ = _ := by ring
   calc |-(ε * u₂) - c * (lam * (lam - ay) / ε + by') * Real.exp (-lam * y / ε)|
       ≤ ε * |u₂| + |c| * |lam * (lam - ay) / ε + by'| * Real.exp (-lam * y / ε) := by
         refine (abs_sub _ _).trans ?_
@@ -125,27 +114,6 @@ private theorem abs_composite_residual_le {ε lam γ c u₂ ay by' y M L B : ℝ
     _ ≤ ε * M + |c| * (lam * L / γ + B) * Real.exp (-γ * y / ε) := by
         have := mul_le_mul_of_nonneg_left hdecay (abs_nonneg c)
         linarith
-
-/-- The reduced solution `u₀ = outerCoeff a b f β 0` for `C¹` data with `a ≠ 0` on `[0, 1]`: it is
-`C²` on an open set `J ⊇ [0, 1]`, where it solves `a u₀' + b u₀ = f`. -/
-private theorem exists_contDiffOn_outerCoeff_zero {a b f : ℝ → ℝ} {β : ℝ} (ha : ContDiff ℝ 1 a)
-    (hb : ContDiff ℝ 1 b) (hf : ContDiff ℝ 1 f) (ha0 : ∀ x ∈ Icc (0 : ℝ) 1, a x ≠ 0) :
-    ∃ J : Set ℝ, IsOpen J ∧ Icc 0 1 ⊆ J ∧ ContDiffOn ℝ 2 (outerCoeff a b f β 0) J ∧
-      ∀ x ∈ J, a x * deriv (outerCoeff a b f β 0) x + b x * outerCoeff a b f β 0 x = f x := by
-  -- the connected component of `{a ≠ 0}` containing `[0, 1]`
-  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  have hU : IsOpen {x | a x ≠ 0} := isOpen_ne_fun ha.continuous continuous_const
-  set J := connectedComponentIn {x | a x ≠ 0} 1
-  have hJ : IsOpen J := hU.connectedComponentIn
-  have hJc : J.OrdConnected := isPreconnected_connectedComponentIn.ordConnected
-  have hIJ : Icc 0 1 ⊆ J := isPreconnected_Icc.subset_connectedComponentIn h1 ha0
-  have haJ : ∀ x ∈ J, a x ≠ 0 := fun x hx ↦ connectedComponentIn_subset _ _ hx
-  refine ⟨J, hJ, hIJ, ?_, fun x hx ↦ mul_deriv_outerCoeff_zero_add hJc (hIJ h1) haJ
-    ha.continuous.continuousOn hb.continuous.continuousOn hf.continuous.continuousOn
-    (hJ.mem_nhds hx)⟩
-  have h := contDiffOn_outerCoeff (β := β) (m := 1) (k := 0) hJ hJc (hIJ h1) haJ
-    (by simpa using ha.contDiffOn) (by simpa using hb.contDiffOn) (by simpa using hf.contDiffOn)
-  exact_mod_cast h
 
 /-- The composite estimate with explicit constants, for any `u₀` that is `C²` near `[0, 1]` and
 solves `a u₀' + b u₀ = f` on `(0, 1)`, given `|u₀''| ≤ M`, `|b| ≤ B` and `|a 0 - a y| ≤ L y` on
@@ -195,8 +163,7 @@ private theorem abs_sub_composite_le_of_bounds {ε α A₀ M B L : ℝ} {a b f u
           mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
       _ = _ := by ring
   · -- the residual: `|L w| ≤ ε M + Q e^{-α y / (2 ε)}`
-    rw [bvpOperator_sub_composite hε.ne' (hu' y hy) (hu₀' y hy) (hL' y hy) (heq₀ y hy), sub_zero,
-      show -(α / 2) * y / ε = -(α / 2) * y / ε from rfl]
+    rw [bvpOperator_sub_composite hε.ne' (hu' y hy) (hu₀' y hy) (hL' y hy) (heq₀ y hy), sub_zero]
     simpa only [sub_zero] using abs_composite_residual_le hε (half_pos hα) (by linarith) hL0 hB0
       hy.1.le (hM y hy) (hB y hy) (hL y hy)
 
@@ -217,8 +184,16 @@ theorem abs_sub_firstOrderComposite_le {α A₀ A₁ : ℝ} {a b f : ℝ → ℝ
       ∀ x ∈ Icc (0 : ℝ) 1, |u x - outerCoeff a b f A₁ 0 x -
         (A₀ - outerCoeff a b f A₁ 0 0) * Real.exp (-(a 0) * x / ε)| ≤ K * ε := by
   have h0I : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
-  obtain ⟨J, hJ, hIJ, hu₀, heq₀⟩ := exists_contDiffOn_outerCoeff_zero (β := A₁) ha hb hf
+  have h1I : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  -- the reduced solution is `C²` on an open `J ⊇ [0, 1]`, where it solves `a u₀' + b u₀ = f`
+  obtain ⟨J, hJ, hJc, hIJ, haJ⟩ := exists_isOpen_ordConnected_Icc_subset_ne_zero ha.continuous
     fun x hx ↦ (hα.trans_le (haα x hx)).ne'
+  have hu₀ : ContDiffOn ℝ 2 (outerCoeff a b f A₁ 0) J := by
+    exact_mod_cast contDiffOn_outerCoeff (β := A₁) (m := 1) (k := 0) hJ hJc (hIJ h1I) haJ
+      (by simpa using ha.contDiffOn) (by simpa using hb.contDiffOn) (by simpa using hf.contDiffOn)
+  have heq₀ (x : ℝ) (hx : x ∈ J) := mul_deriv_outerCoeff_zero_add (β := A₁) hJc (hIJ h1I) haJ
+    ha.continuous.continuousOn hb.continuous.continuousOn hf.continuous.continuousOn
+    (hJ.mem_nhds hx)
   -- bounds for `u₀''` and `b`, and a Lipschitz constant for `a`, on `[0, 1]`
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     ((ContDiffOn.iteratedDeriv_of_isOpen (m := 0) (n := 2) (by simpa using hu₀)
