@@ -10,6 +10,9 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound.Irreducible
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.Data.Matrix.Countable
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
@@ -19,6 +22,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
@@ -226,15 +230,17 @@ theorem integral_partialKernel_conjugatesOf {B : ℕ}
     infer_instance
   -- the orbit of `γ` under conjugation is its conjugacy class, and its stabiliser the centraliser
   have h_orbit : MulAction.orbit (ConjAct (unitaryGroupOf V.gram)) γ = conjugatesOf γ := by
-    ext δ
-    rw [ConjAct.mem_orbit_conjAct, conjugatesOf, Set.mem_ofPred_eq, isConj_comm]
+    rw [ConjAct.orbit_eq_carrier_conjClasses]
+    -- the carrier of a class is defined as the set of conjugates of any representative
+    rfl
   have h_stab : (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map i =
       (centralizer {γ}).map V.rationalEmbedding := by
+    -- `ConjAct.toConjAct.symm` is `ConjAct.ofConjAct` by definition (`ConjAct.to_mul_symm_eq`)
+    have h_cent : centralizer {γ} = (MulAction.stabilizer (ConjAct (unitaryGroupOf V.gram)) γ).map
+        ConjAct.ofConjAct.toMonoidHom :=
+      (centralizer_eq_comap_stabilizer γ).trans (comap_equiv_eq_map_symm' ConjAct.toConjAct _)
     rw [← Subgroup.map_map]
-    congr 1
-    ext a
-    rw [Subgroup.mem_map_equiv, MulAction.mem_stabilizer_iff, ConjAct.smul_def,
-      mem_centralizer_singleton_iff_mul_mul_inv_eq, MulEquiv.apply_symm_apply]
+    exact congrArg (Subgroup.map V.rationalEmbedding) h_cent.symm
   -- conjugate matrices have the same characteristic polynomial
   have h_irr (δ) (hδ : δ ∈ conjugatesOf γ) :
       Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly := by
@@ -245,9 +251,14 @@ theorem integral_partialKernel_conjugatesOf {B : ℕ}
   have h_meas : Measurable fun x ↦ V.kernelTerm k φ 1 x γ x := by
     simp only [kernelTerm_def]
     fun_prop
+  have h_inv (ν : ConjAct (unitaryGroupOf V.gram)) (x : adelicUnitaryGroup E s) :
+      V.kernelTerm k φ 1 (i ν * x) (ν • γ) (i ν * x) = V.kernelTerm k φ 1 x γ x := by
+    have hi_apply : i ν = V.rationalEmbedding (ConjAct.ofConjAct ν) := by
+      simp only [i, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+    rw [hi_apply, ConjAct.smul_def, kernelTerm_rationalEmbedding_mul_mul]
+    simp only [kernelTerm_def, Pi.one_apply]
   have h := i.integral_tsum_orbit_eq_integral_map_stabilizer hi (μ := μ) (y := γ)
-    (k := fun δ x ↦ V.kernelTerm k φ 1 x δ x) h_meas
-    (fun ν x ↦ V.kernelTerm_rationalEmbedding_mul_mul k φ 1 (ConjAct.ofConjAct ν) γ x x)
+    (k := fun δ x ↦ V.kernelTerm k φ 1 x δ x) h_meas h_inv
   rw [h_orbit, h_stab, h_range] at h
   obtain ⟨-, h_sum, h_int, h_eq⟩ := h (.inl
     (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb h_irr))
@@ -270,9 +281,6 @@ theorem hasSum_orbitalIntegral {B : ℕ}
     (hC : ∀ δ, ConjClasses.mk δ ∈ C → Irreducible ((δ : GL ι E) : Matrix ι ι E).charpoly) :
     HasSum (fun c : C ↦ V.orbitalIntegral μ k φ (Quotient.out c.val))
       (∫ x, V.partialKernel k φ (ConjClasses.mk ⁻¹' C) x x ∂V.rationalPoints.cutoffMeasure μ) := by
-  have : Countable (unitaryGroupOf V.gram) :=
-    Function.Injective.countable (β := V.rationalPoints)
-      (V.rationalEmbedding_injective.codRestrict V.rationalEmbedding_mem_rationalPoints)
   have h_meas (δ) : Measurable fun x ↦ V.kernelTerm k φ 1 x δ x := by
     simp only [kernelTerm_def]
     fun_prop
@@ -284,19 +292,22 @@ theorem hasSum_orbitalIntegral {B : ℕ}
     exact hasSum_integral_of_lintegral_tsum_enorm_ne_top
       (fun δ ↦ (h_meas δ).aestronglyMeasurable)
       (V.lintegral_tsum_enorm_kernelTerm_lt_top μ hB hk hφc hφb fun δ hδ ↦ hC δ (hZ hδ)).ne
-  have h_out (c : ConjClasses (unitaryGroupOf V.gram)) : ConjClasses.mk (Quotient.out c) = c :=
-    Quotient.out_eq c
   have h_class (c : ConjClasses (unitaryGroupOf V.gram)) :
-      {δ | ConjClasses.mk δ = c} = conjugatesOf (Quotient.out c) := by
-    ext δ
-    rw [Set.mem_ofPred_eq, conjugatesOf, Set.mem_ofPred_eq, ← ConjClasses.mk_eq_mk_iff_isConj,
-      h_out, eq_comm]
-  refine ((Equiv.sigmaSubtypeFiberEquivSubtype ConjClasses.mk fun _ ↦ Iff.rfl).hasSum_iff.2
-    (h_sum subset_rfl)).sigma fun c ↦ ?_
-  have h_irr := hC (Quotient.out c.val) ((h_out c.val).symm ▸ c.property)
+      ConjClasses.mk ⁻¹' {c} = conjugatesOf (Quotient.out c) := by
+    rw [← ConjClasses.carrier_eq_preimage_mk]
+    -- the carrier of a class is defined as the set of conjugates of any representative
+    exact (congrArg ConjClasses.carrier (ConjClasses.mk_out c)).symm
+  -- split the points of the classes in `C` into the fibres of `ConjClasses.mk`
+  let e : (Σ c : C, {δ // ConjClasses.mk δ = c.val}) ≃ {δ // ConjClasses.mk δ ∈ C} :=
+    Equiv.sigmaSubtypeFiberEquivSubtype ConjClasses.mk fun _ ↦ Iff.rfl
+  -- by the definition of this equivalence, `e ⟨c, δ⟩` is the point `δ`
+  have he (c : C) (δ : {δ // ConjClasses.mk δ = c.val}) : (e ⟨c, δ⟩).val = δ.val := rfl
+  refine (e.hasSum_iff.2 (h_sum subset_rfl)).sigma fun c ↦ ?_
+  simp only [Function.comp_apply, he]
+  have h_irr := hC (Quotient.out c.val) ((ConjClasses.mk_out c.val).symm ▸ c.property)
   rw [← (V.integral_partialKernel_conjugatesOf μ hB hk_meas hk hφ_meas hφc hφb h_irr).2.2,
     ← h_class]
-  exact h_sum fun δ (hδ : ConjClasses.mk δ = c.val) ↦ Set.mem_preimage.2 (hδ ▸ c.property)
+  exact h_sum (Set.preimage_mono (Set.singleton_subset_iff.2 c.property))
 
 end Irreducible
 
