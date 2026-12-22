@@ -186,7 +186,8 @@ theorem IsWeakForm.isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
         have hpInt : -(p γ : ℤ) ≤ a := by exact_mod_cast hp
         have hcInt : (p γ : ℤ) ≤ (m : ℤ) * (N : ℤ) := by exact_mod_cast hc
         have hnonnegInt : 0 ≤ a + (m : ℤ) * (N : ℤ) := by omega
-        exact_mod_cast hnonnegInt
+        simpa only [WithTop.coe_zero, WithTop.coe_add, WithTop.coe_mul,
+          WithTop.coe_natCast] using (WithTop.coe_le_coe.mpr hnonnegInt)
   have hprodper : Periodic
       (((f ∣[k] γ) * discriminant ^ m : ℍ → ℂ) ∘ ofComplex) (N : ℝ) := by
     intro z
