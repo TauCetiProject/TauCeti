@@ -32,7 +32,8 @@ orthonormal vectors `c₀, …, c_{n-1}` in `ℝⁿ⁺¹` with `⟪cᵢ, diag(α
 
 * When the interlacing is strict, `α_{i+1} < βᵢ < αᵢ`, the Lagrange interpolation of
   `q = ∏ᵢ (X - βᵢ)` at the nodes `αⱼ` gives weights `wⱼ = q(αⱼ) / ∏_{k ≠ j} (αⱼ - αₖ)`, positive
-  by the interlacing, with `∑ⱼ wⱼ / (αⱼ - βᵢ) = 0` for every `i` by the residue identity
+  by the interlacing (`Lagrange.nodalWeight_mul_eval_nodal_pos`), with
+  `∑ⱼ wⱼ / (αⱼ - βᵢ) = 0` for every `i` by the residue identity
   `Lagrange.sum_eval_div_sub_mul_eval_derivative_nodal`. The vectors
   `yᵢ = (√wⱼ / (αⱼ - βᵢ))ⱼ` are then pairwise orthogonal and satisfy
   `⟪yᵢ, diag(α) yₗ⟫ = βᵢ ⟪yᵢ, yₗ⟫`; normalizing them gives `c`. These are the vectors
@@ -84,38 +85,23 @@ private lemma sub_ne_zero_of_strictInterlaces
 
 /-- For strictly interlacing `α` and `β`, the `βᵢ` are zeros of `t ↦ ∑ⱼ wⱼ / (αⱼ - t)` for some
 positive weights `wⱼ`: the Lagrange weights `q(αⱼ) / ∏_{k ≠ j} (αⱼ - αₖ)` of
-`q = ∏ᵢ (X - βᵢ)`. -/
+`q = ∏ᵢ (X - βᵢ)`, positive by `Lagrange.nodalWeight_mul_eval_nodal_pos`. -/
 private lemma exists_pos_forall_sum_div_sub_eq_zero
     (hβ : ∀ i : Fin n, α i.succ < β i ∧ β i < α i.castSucc) :
     ∃ w : Fin (n + 1) → ℝ, (∀ j, 0 < w j) ∧ ∀ i, ∑ j, w j / (α j - β i) = 0 := by
   have hα := strictAnti_of_strictInterlaces hβ
-  refine ⟨fun j ↦ nodalWeight univ α j * (nodal univ β).eval (α j), fun j ↦ ?_, fun i ↦ ?_⟩
-  · -- Pair the factor `αⱼ - βᵢ` of `q(αⱼ)` with the factor `αⱼ - α_{j.succAbove i}`: both are
-    -- negative when `i < j` and positive otherwise.
-    have key : nodalWeight univ α j * (nodal univ β).eval (α j) =
-        ∏ i, (α j - β i) * (α j - α (j.succAbove i))⁻¹ := by
-      rw [nodalWeight, ← compl_singleton, ← Fin.image_succAbove_univ,
-        prod_image Fin.succAbove_right_injective.injOn, eval_nodal, prod_mul_distrib, mul_comm]
-    dsimp only
-    rw [key]
-    refine prod_pos fun i _ ↦ ?_
-    rcases lt_or_ge i.castSucc j with h | h
-    · rw [Fin.succAbove_of_castSucc_lt _ _ h]
-      have h₁ : α j ≤ α i.succ := hα.antitone (Fin.castSucc_lt_iff_succ_le.1 h)
-      exact mul_pos_of_neg_of_neg (by linarith [hβ i]) (inv_lt_zero.2 (by linarith [hβ i]))
-    · rw [Fin.succAbove_of_le_castSucc _ _ h]
-      have h₁ : α i.castSucc ≤ α j := hα.antitone h
-      exact mul_pos (by linarith [hβ i]) (inv_pos.2 (by linarith [hβ i]))
-  · -- The residue identity for `nodal univ β` at its zero `βᵢ`.
-    have h := sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) (F := nodal univ β)
-      hα.injective.injOn (fun j _ h ↦ sub_ne_zero_of_strictInterlaces hβ i j (sub_eq_zero.2 h.symm))
-      (by simp only [degree_nodal, card_univ, Fintype.card_fin]; exact_mod_cast n.lt_succ_self)
-    rw [eval_nodal_at_node (mem_univ i), zero_div, neg_zero] at h
-    rw [← h]
-    refine sum_congr rfl fun j _ ↦ ?_
-    dsimp only
-    rw [nodalWeight_eq_eval_derivative_nodal (mem_univ j), mul_comm (α j - β i), ← div_div,
-      inv_mul_eq_div]
+  refine ⟨fun j ↦ nodalWeight univ α j * (nodal univ β).eval (α j),
+    nodalWeight_mul_eval_nodal_pos hβ, fun i ↦ ?_⟩
+  -- The residue identity for `nodal univ β` at its zero `βᵢ`.
+  have h := sum_eval_div_sub_mul_eval_derivative_nodal (s := univ) (F := nodal univ β)
+    hα.injective.injOn (fun j _ h ↦ sub_ne_zero_of_strictInterlaces hβ i j (sub_eq_zero.2 h.symm))
+    (by simp only [degree_nodal, card_univ, Fintype.card_fin]; exact_mod_cast n.lt_succ_self)
+  rw [eval_nodal_at_node (mem_univ i), zero_div, neg_zero] at h
+  rw [← h]
+  refine sum_congr rfl fun j _ ↦ ?_
+  dsimp only
+  rw [nodalWeight_eq_eval_derivative_nodal (mem_univ j), mul_comm (α j - β i), ← div_div,
+    inv_mul_eq_div]
 
 /-- Normalizing nonzero rows `yᵢ` that are pairwise orthogonal and satisfy
 `⟪yᵢ, diag(d) yₗ⟫ = βᵢ ⟪yᵢ, yₗ⟫` gives a matrix `c` with `c cᵀ = 1` and
