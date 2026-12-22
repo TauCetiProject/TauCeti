@@ -130,7 +130,7 @@ theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*}
     [CharZero K] {f : K⟦X⟧} (hf : IsAlgebraic K⟮X⟯ (f : K⸨X⸩)) :
     ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧ Polynomial.aeval f P.derivative ≠ 0 :=
   exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isSeparable
-    (minpoly.irreducible hf.isIntegral).separable
+    (IsSeparable.of_isIntegral hf.isIntegral)
 
 /-- If `u = X * R(X, u)` and `M ^ (i + 1)` times every coefficient of `X ^ i` in `R` is integral
 over `A`, then `Mⁿ * coeff n u` is integral over `A` for all `n`. -/
