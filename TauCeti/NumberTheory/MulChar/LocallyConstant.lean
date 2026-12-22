@@ -18,6 +18,10 @@ is (`MulChar.isLocallyConstant_of_comp_eq_inv`). This applies to tame characters
 ring along the reduction `O → O / ϖ O`, which is constant on the open cosets of `ϖ O`
 (`TauCeti.isLocallyConstant_of_ker_eq_span`).
 
+Conversely, a locally constant character with values in a nontrivial monoid with zero makes the
+units of `R`, where it is nonzero, a closed and open set
+(`IsLocallyConstant.isClopen_setOf_isUnit`).
+
 ## References
 
 The hypothesis is the tame condition of `New.TameLocalChar`, in
@@ -47,3 +51,12 @@ theorem isLocallyConstant_of_comp_eq_inv {R S F C : Type*} [CommMonoid R] [Topol
   exact (hπ.comp η).comp Ring.inverse
 
 end MulChar
+
+/-- If a multiplicative character with values in a nontrivial monoid with zero is locally
+constant, then the units, where it is nonzero, form a closed and open set. -/
+theorem IsLocallyConstant.isClopen_setOf_isUnit {R C : Type*} [CommMonoid R] [TopologicalSpace R]
+    [CommMonoidWithZero C] [Nontrivial C] {χ : MulChar R C} (hχ : IsLocallyConstant χ) :
+    IsClopen {u : R | IsUnit u} := by
+  convert (hχ.isClopen_fiber 0).compl using 1
+  ext u
+  exact MulChar.apply_ne_zero_iff.symm
