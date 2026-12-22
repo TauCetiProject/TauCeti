@@ -331,6 +331,34 @@ theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSat
     rw [isotropicQuotientSaturation_def, Submodule.relIndex_saturation,
       C.natCard_torsion_isotropicQuotientCycle])
 
+variable [L.IsNondegenerate]
+
+/-- The radical of the orthogonal complement of the components is the null line. -/
+theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
+    C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
+  apply le_antisymm
+  · rintro x ⟨hx, hx'⟩
+    have hxP := C.cycleOrthogonal_le_nullOrthogonal hx
+    rw [C.nullOrthogonal_def] at hxP
+    let w := L.isotropicQuotientMap C.nullClass ⟨x, hxP⟩
+    have hw : w ∈ C.isotropicQuotientOrthogonal := by
+      rw [C.isotropicQuotientOrthogonal_eq_map]
+      exact ⟨⟨x, hxP⟩, hx, rfl⟩
+    rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation,
+      ← C.saturationSubmodule_def] at hx'
+    have hw' : w ∈ C.isotropicQuotientSaturation := by
+      rw [C.isotropicQuotientSaturation_eq_map]
+      exact ⟨⟨x, hxP⟩, hx', rfl⟩
+    rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal] at hw'
+    apply (L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass ⟨x, hxP⟩).mp
+    exact disjoint_def.mp (disjoint_orthogonal_of_restrict_isNondegenerate
+      (L.isotropicQuotient C.nullClass)
+      C.isotropicQuotientOrthogonal) w hw hw'
+  · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
+    rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation,
+      ← C.saturationSubmodule_def]
+    exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
+
 end SquareZeroCycle
 
 end TauCeti.IntegralLattice
