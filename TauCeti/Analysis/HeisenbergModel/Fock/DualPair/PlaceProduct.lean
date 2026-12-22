@@ -140,9 +140,10 @@ theorem contDiff_piPairHom_apply
       Matrix (T × R × C) (T × R × C) ℂ) i j := by
   simp only [piPairHom_apply, val_blockDiagonalHom, reindex_apply, submatrix_apply,
     blockDiagonal_apply, Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
-    pairHom_apply, ← Subgroup.coe_inv]
+    pairHom_apply, coe_units_inv]
   split_ifs
-  · exact (hu _ _ _).mul (contDiff_val_inv_unitaryGroup_apply (hv _) _ _)
+  · exact (hu _ _ _).mul <| contDiffOn_univ.1 <| ContDiffOn.matrix_inv_apply
+      (fun i j ↦ (hv _ i j).contDiffOn) (fun _ _ ↦ GeneralLinearGroup.det_ne_zero _) _ _
   · exact contDiff_const
 
 end Smooth

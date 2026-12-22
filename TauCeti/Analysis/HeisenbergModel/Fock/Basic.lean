@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
@@ -26,7 +25,6 @@ import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -887,16 +885,6 @@ theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
       signMatrix ε * ((g : GL ι ℂ) : Matrix ι ι ℂ)ᴴ * signMatrix ε := by
   rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix,
     star_eq_conjTranspose]
-
-open scoped ContDiff in
-/-- The entries of the inverses of a smooth family of unitary matrices are smooth. -/
-theorem contDiff_val_inv_unitaryGroup_apply {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {N : ℕ∞ω} {f : X → unitaryGroup ε}
-    (hf : ∀ i j, ContDiff ℝ N fun x ↦ ((f x : GL ι ℂ) : Matrix ι ι ℂ) i j) (i j : ι) :
-    ContDiff ℝ N fun x ↦ ((((f x)⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) i j := by
-  simp only [val_inv_unitaryGroup, signMatrix_eq_diagonal, mul_diagonal, diagonal_mul,
-    conjTranspose_apply]
-  exact (contDiff_const.mul (Complex.conjCLE.contDiff.comp (hf j i))).mul contDiff_const
 
 /-- The negative block of `g⁻¹` is the conjugate transpose of that of `g`, for `g ∈ U(ε)`. -/
 theorem negBlock_inv (g : unitaryGroup ε) :
