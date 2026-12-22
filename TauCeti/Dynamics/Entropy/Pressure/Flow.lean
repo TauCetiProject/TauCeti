@@ -44,7 +44,8 @@ flow pressure is the topological entropy of the time-`1` map.
 * `TauCeti.flowTopologicalPressure_zero`: `flowTopologicalPressure ϕ 0 = coverEntropy (ϕ 1) univ`.
 * `TauCeti.flowTopologicalPressure_mono`, `TauCeti.flowTopologicalPressure_add_const`:
   monotonicity in the potential and `P(ϕ, F + c) = P(ϕ, F) + c`.
-* `TauCeti.flowTopologicalPressure_add_coboundary`: a flow coboundary does not change the pressure.
+* `TauCeti.flowTopologicalPressure_add_coboundary`: on a compact space, adding a flow coboundary to
+  the potential does not change the pressure.
 * `TauCeti.intervalIntegral_comp_timeChange`, `TauCeti.flowTimeOnePotential_timeChange`: orbit
   integrals of `c • F` for the time change `t ↦ ϕ (c * t)` are orbit integrals of `F` for `ϕ` over
   segments `c` times as long.
@@ -187,12 +188,21 @@ theorem flowTopologicalPressure_add_const (c : ℝ) :
     rw [flowTimeOnePotential_add, flowTimeOnePotential_const, Pi.add_def]
   rw [flowTopologicalPressure_def, this, topologicalPressure_add_const, flowTopologicalPressure_def]
 
-/-- Adding a flow coboundary to a potential does not change its pressure. -/
-theorem flowTopologicalPressure_add_coboundary [CompactSpace X] {u G : C(X, ℝ)}
-    (h : ∀ (t : ℝ) (x : X), u (ϕ t x) - u x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) :
+/-- The pressure of a continuous potential for a flow on a nonempty compact space is not `⊥`. -/
+theorem flowTopologicalPressure_ne_bot [CompactSpace X] [Nonempty X] :
+    flowTopologicalPressure ϕ F ≠ ⊥ := by
+  rw [flowTopologicalPressure_def]
+  exact topologicalPressure_ne_bot_of_nonempty (ϕ 1)
+    ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
+
+variable {ϕ} in
+/-- Adding to the potential a flow coboundary `G`, whose orbit integrals are the increments of a
+continuous function `ψ`, does not change the pressure of a flow on a compact space. -/
+theorem flowTopologicalPressure_add_coboundary [CompactSpace X] {ψ G : C(X, ℝ)}
+    (hψ : ∀ (t : ℝ) (x : X), ψ (ϕ t x) - ψ x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) :
     flowTopologicalPressure ϕ (F + G) = flowTopologicalPressure ϕ F := by
   rw [flowTopologicalPressure_def, flowTimeOnePotential_add,
-    flowTimeOnePotential_eq_of_coboundary ϕ h, topologicalPressure_add_coboundary_continuousMap,
+    flowTimeOnePotential_eq_of_coboundary ϕ hψ, topologicalPressure_add_coboundary_continuousMap,
     flowTopologicalPressure_def]
 
 /-- For the trivial flow the time-`1` potential is `F` itself. -/

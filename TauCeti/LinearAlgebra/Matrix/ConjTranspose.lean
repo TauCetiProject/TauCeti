@@ -179,6 +179,23 @@ theorem transpose_map_starRingEnd (M : Matrix l m α) : (M.map (starRingEnd α))
   ext
   simp [starRingEnd_apply]
 
+/-- The linear-first Gram equation is the conjugate-first equation for the transposed forms,
+with the **same** representing matrix. -/
+theorem transpose_mul_mul_map_star_eq_iff {R n : Type*} [Fintype m] [NonUnitalCommSemiring R]
+    [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᵀ * G * X.map star = B ↔ Xᴴ * Gᵀ * X = Bᵀ := by
+  rw [← transpose_inj (B := B), ← conjTranspose_transpose]
+  simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+
+/-- Conjugating the representing matrix and transposing both Gram matrices preserves
+and reflects the conjugate-first representation equation. -/
+@[simp]
+theorem conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff {R n : Type*} [Fintype m]
+    [NonUnitalCommSemiring R] [InvolutiveStar R] (X : Matrix m n R) (G : Matrix m m R)
+    (B : Matrix n n R) : (X.map star)ᴴ * Gᵀ * X.map star = Bᵀ ↔ Xᴴ * G * X = B := by
+  have h : (X.map star)ᴴ = Xᵀ := by ext; simp
+  rw [h, transpose_mul_mul_map_star_eq_iff, transpose_transpose, transpose_transpose]
+
 /-- An integral matrix, viewed as a matrix over a star ring, has `Xᴴ = Xᵀ`. -/
 @[simp]
 theorem conjTranspose_map_intCast {R : Type*} [Ring R] [StarRing R] (X : Matrix l m ℤ) :
