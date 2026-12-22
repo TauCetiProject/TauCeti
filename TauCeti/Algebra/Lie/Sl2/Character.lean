@@ -86,7 +86,7 @@ theorem coeff_formalCharacter_mul_weylDenominator_slTwoWeight (t : K) :
       (finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
         (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (t + 2)) : ℤ) := by
   rw [weylDenominator_slTwoPositiveBase, mul_sub, mul_one, AddMonoidAlgebra.coeff_sub,
-    Finsupp.sub_apply, AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg,
+    _root_.sub_apply, AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg,
     ← slTwoWeight_sub, sub_neg_eq_add, formalCharacter_coeff_slTwoWeight,
     formalCharacter_coeff_slTwoWeight, mul_one]
 

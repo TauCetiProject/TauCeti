@@ -44,6 +44,8 @@ homeomorphic to `V`. The two descriptions agree, as do the resulting image opens
   `U`, the image in `X` of an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`.
 * `TopologicalSpace.Opens.exists_compacts_map_inclusion'_eq`: a compact subset of `X` lying in an
   open set `U` is the image of a compact subset of `U` under its inclusion.
+* `TopologicalSpace.Opens.exists_compacts_map_inclusion'_eq_sdiff`: a compact subset of `X` minus
+  an open neighborhood of `X ∖ U` is the image of a compact subset of `U`.
 * `TopologicalSpace.Opens.inclusionSites`, `TopologicalSpace.Opens.inclusionSitesCompIso`: for
   `V ≤ U`, the opens of `V` viewed in `U`, and the identification of their images in `X`;
   `TopologicalSpace.Opens.coe_inclusionSites_obj` and
@@ -117,6 +119,15 @@ lemma exists_compacts_map_inclusion'_eq {U : Opens X} {K : Compacts X} (hK : (K 
   obtain ⟨K', hK'⟩ := (Compacts.range_map U.isOpenEmbedding.isInducing).ge
     (by rwa [set_range_inclusion'])
   exact ⟨K', congrArg SetLike.coe hK'⟩
+
+/-- A compact subset of `X` minus an open neighborhood of the complement of an open set `U` is the
+image of a compact subset of `U`. -/
+lemma exists_compacts_map_inclusion'_eq_sdiff {U : Opens X} (K : Compacts X) {N : Opens X}
+    (hN : (U : Set X)ᶜ ⊆ N) :
+    ∃ K' : Compacts ((toTopCat X).obj U),
+      (K'.map (inclusion' U) (map_continuous _) : Set X) = (K : Set X) \ N :=
+  exists_compacts_map_inclusion'_eq (K := ⟨_, K.isCompact.diff N.isOpen⟩)
+    fun _ hx ↦ by_contra fun h ↦ hx.2 (hN h)
 
 /-- For a closed subset `S` of `X` with trace `T = j⁻¹ S` on an open set `U`, the image in `X` of
 an open `V ∖ T` of `U` is the image of `V` cut down to `X ∖ S`. -/

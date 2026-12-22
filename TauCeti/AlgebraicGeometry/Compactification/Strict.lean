@@ -219,6 +219,11 @@ theorem coprodSelf_Xbar [IsProper f] : (coprodSelf f).Xbar = (X ⨿ X) :=
 theorem coprodSelf_j [IsProper f] : (coprodSelf f).j = (coprod.inl : X ⟶ X ⨿ X) :=
   (rfl)
 
+/-- The interior of `coprodSelf f` is closed: it is the complement of the open second copy. -/
+theorem isClosed_range_coprodSelf_j [IsProper f] : IsClosed (Set.range (coprodSelf f).j) := by
+  rw [coprodSelf_j, ← (isCompl_range_inl_inr X X).symm.compl_eq]
+  exact (coprod.inr : X ⟶ X ⨿ X).isOpenEmbedding.isOpen_range.isClosed_compl
+
 @[simp]
 theorem coprodSelf_p [IsProper f] : (coprodSelf f).p = codiag X ≫ f :=
   (rfl)

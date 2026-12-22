@@ -22,7 +22,8 @@ scales the evaluation point by `f q` when the evaluation point commutes with `f 
   `f c` commutes with `β`.
 
 Equality of weighted power sums through degree `n - 1` also implies equality of weighted
-evaluations of any polynomial of natural degree less than `n`.
+evaluations of any polynomial of natural degree less than `n`, and a polynomial of natural degree
+at most two is evaluated by its first three coefficients (`Polynomial.eval_eq_of_natDegree_le_two`).
 
 ## Provenance
 
@@ -64,6 +65,13 @@ theorem eval₂_comp_C_mul_X {S : Type*} [Semiring S] {f : R →+* S} {β : S} {
     (hcomm : Commute (f c) β) (Q : R[X]) :
     (Q.comp (C c * X)).eval₂ f β = Q.eval₂ f (f c * β) :=
   eval₂_comp_C_mul_X_of_pow_eq (fun n ↦ by rw [hcomm.mul_pow, map_pow]) Q
+
+/-- A polynomial of natural degree at most two is evaluated by its first three coefficients:
+`p(z) = p₀ + p₁ z + p₂ z²`. -/
+theorem eval_eq_of_natDegree_le_two {p : R[X]} (hp : p.natDegree ≤ 2) (z : R) :
+    p.eval z = p.coeff 0 + p.coeff 1 * z + p.coeff 2 * z ^ 2 := by
+  rw [eval_eq_sum_range' (n := 3) (by omega)]
+  simp [Finset.sum_range_succ]
 
 open Finset in
 /-- If two weighted power sums `∑ᵢ cᵢ zᵢ ^ k` and `∑ⱼ dⱼ wⱼ ^ k` agree for every `k < n`, then

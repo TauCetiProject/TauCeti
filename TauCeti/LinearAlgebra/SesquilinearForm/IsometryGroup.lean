@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
@@ -66,8 +67,12 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 
 * `LinearMap.range_isometryToSimilitude`: the isometries are exactly the similitudes of
   multiplier `1`.
+* `LinearMap.similitudeGroup_map_app_eq_algebraMap_mul`: for a form with values in an
+  `S`-algebra, a similitude with multiplier in `S` scales the form by the image of the multiplier.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
+* `LinearMap.isometryGroup_smul_def`: an isometry acts by its underlying linear equivalence.
+* `LinearMap.isometryGroup_apply_eq_of_mem_fixingSubgroup`: the stabilizer fixes each point.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
 * `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
 * `LinearMap.smulOfUnit_mem_isometryGroup`: multiplication by a unit `c` with `σ c * c = 1` is an
@@ -119,6 +124,18 @@ vectors. -/
 @[simp]
 theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
     e ∈ B.isometryGroup ↔ ∀ x y, B (e x) (e y) = B x y := Iff.rfl
+
+/-- The isometry group acts on vectors by the underlying linear equivalence. -/
+@[simp]
+theorem isometryGroup_smul_def (e : B.isometryGroup) (x : M) :
+    e • x = (e : M ≃ₗ[R] M) x := by
+  rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def]
+
+/-- An isometry in the pointwise stabilizer of a set fixes each vector in that set. -/
+theorem isometryGroup_apply_eq_of_mem_fixingSubgroup {s : Set M} {g : B.isometryGroup} {x : M}
+    (hg : g ∈ fixingSubgroup B.isometryGroup s) (hx : x ∈ s) :
+    (g : M ≃ₗ[R] M) x = x := by
+  simpa only [isometryGroup_smul_def] using (mem_fixingSubgroup_iff _).mp hg x hx
 
 /-- An element of the isometry group preserves the form. -/
 theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
@@ -309,6 +326,19 @@ theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' 
 end Congr
 
 end AddCommMonoid
+
+section Algebra
+
+variable {S : Type*} [CommSemiring S] [Algebra S R] {I₁ I₂ : R →+* R} (B : M →ₛₗ[I₁] M →ₛₗ[I₂] R)
+
+/-- For a form with values in an `S`-algebra `R`, a similitude with multiplier in `S` scales the
+form by the image of its multiplier in `R`. -/
+theorem similitudeGroup_map_app_eq_algebraMap_mul (g : B.similitudeGroup S) (x y : M) :
+    B ((g : (M ≃ₗ[R] M) × Sˣ).1 x) ((g : (M ≃ₗ[R] M) × Sˣ).1 y) =
+      algebraMap S R (g : (M ≃ₗ[R] M) × Sˣ).2 * B x y := by
+  rw [B.similitudeGroup_map_app S g x y, Units.smul_def, Algebra.smul_def]
+
+end Algebra
 
 section AddCommGroup
 

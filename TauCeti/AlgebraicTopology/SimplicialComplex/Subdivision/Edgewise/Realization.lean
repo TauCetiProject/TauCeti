@@ -116,7 +116,7 @@ theorem edgewiseSubdivisionFaceMap_apply {ρ : Finset (K.EdgewiseVertex k)} {σ 
   have hsupp : x.val ∈ Finsupp.supported ℝ ℝ (↑ρ : Set (K.EdgewiseVertex k)) :=
     (Finsupp.mem_supported ℝ x.val).mpr (StandardSimplex.support_subset x)
   rw [edgewiseSubdivisionFaceMap_val, Finsupp.linearCombination_apply_of_mem_supported ℝ hsupp]
-  simp only [Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+  simp only [sum_apply, smul_apply, smul_eq_mul]
 
 /-- The edgewise face map is continuous. -/
 theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
@@ -215,7 +215,7 @@ theorem range_edgewiseSubdivisionRealizationMap_faceInclusion
   congr 1
   funext x
   simp only [Function.comp_apply, edgewiseSubdivisionRealizationMap_val, linearExtension_apply,
-    Finsupp.linearCombination_apply, Finsupp.coe_sum, Finsupp.coe_smul]
+    Finsupp.linearCombination_apply, Finsupp.coe_sum, FunLike.coe_smul]
 
 /-- The edgewise realization map is continuous for the weak topologies on both realizations. -/
 theorem continuous_edgewiseSubdivisionRealizationMap :

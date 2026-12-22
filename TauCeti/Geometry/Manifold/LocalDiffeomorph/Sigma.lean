@@ -49,26 +49,19 @@ diffeomorphism. -/
 theorem isLocalDiffeomorph_sigmaMk (i : ι) :
     IsLocalDiffeomorph I I n (Sigma.mk i : M i → Σ i, M i) := fun x ↦ by
   classical
-  -- A global inverse on the range: the identity on the copy of `M i`, constant elsewhere.
-  let g : (Σ j, M j) → M i := fun p ↦ if h : p.1 = i then h ▸ p.2 else x
-  have hg (j : ι) : ContMDiff I I n (g ∘ Sigma.mk j) := by
-    by_cases hj : j = i
-    · subst hj
-      exact contMDiff_id.congr fun y ↦ by simp [g]
-    · exact (contMDiff_const (c := x)).congr fun y ↦ by simp [g, hj]
   let Φ : PartialDiffeomorph I I (M i) (Σ j, M j) n :=
     { toFun := Sigma.mk i
-      invFun := g
+      invFun := ContinuousMap.sigmaRetraction i x
       source := univ
       target := range (Sigma.mk i)
       map_source' := fun y _ ↦ mem_range_self y
       map_target' := fun _ _ ↦ mem_univ _
-      left_inv' := fun y _ ↦ by simp [g]
-      right_inv' := by rintro _ ⟨y, rfl⟩; simp [g]
+      left_inv' := fun y _ ↦ ContinuousMap.sigmaRetraction_sigmaMk i x y
+      right_inv' := by rintro _ ⟨y, rfl⟩; simp
       open_source := isOpen_univ
       open_target := isOpen_range_sigmaMk
       contMDiffOn_toFun := (contMDiff_sigmaMk i).contMDiffOn
-      contMDiffOn_invFun := (contMDiff_sigma_iff.mpr hg).contMDiffOn }
+      contMDiffOn_invFun := (contMDiff_sigmaRetraction i x).contMDiffOn }
   exact Φ.isLocalDiffeomorphAt I I n (mem_univ x)
 
 /-- A map out of a disjoint union of manifolds is a `C^n` local diffeomorphism exactly when its

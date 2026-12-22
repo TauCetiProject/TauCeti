@@ -15,6 +15,7 @@ of distinguished points. Allowing its distortion to tend to zero expresses marke
 
 ## Main results
 
+* `markedGHConverges_map_iff`: surjective isometries preserve and reflect marked convergence.
 * `MarkedGHConverges.tendsto_ghDist`: marked convergence of nonempty compact metric spaces
   implies Gromov–Hausdorff convergence of the underlying spaces.
 * `exists_common_subseq_markedGHConverges`: countably many sequences with given compact
@@ -66,6 +67,30 @@ theorem MarkedGHConverges.comp {a : ∀ k, A k} {l : Filter ι} {y : Y}
     MarkedGHConverges (fun k ↦ a (φ k)) l' y :=
   (markedGHConverges_def _ l' y).mpr fun ε hε ↦
     hφ.eventually ((markedGHConverges_def a l y).mp h ε hε)
+
+/-- A surjective isometry of target spaces preserves and reflects marked convergence. -/
+theorem markedGHConverges_map_iff {B : Type*} [PseudoMetricSpace B]
+    {l : Filter ι} {x : ∀ n, A n} {a : Y} {f : Y → B} (hf : Isometry f)
+    (hsurj : Function.Surjective f) :
+    MarkedGHConverges x l (f a) ↔ MarkedGHConverges x l a := by
+  have hgraph := isCorrespondence_graph hsurj
+  have hzero := distortion_graph_eq_zero_iff.mpr hf
+  constructor <;> intro h <;> apply (markedGHConverges_def _ _ _).mpr <;> intro ε hε
+  · filter_upwards [(markedGHConverges_def _ _ _).mp h ε hε] with n ⟨R, hR, ha, hD⟩
+    refine ⟨SetRel.comp R (Function.graph f).inv, hR.comp (isCorrespondence_inv.mpr hgraph),
+      SetRel.prodMk_mem_comp ha rfl, (distortion_comp_le R _).trans_lt ?_⟩
+    simpa only [distortion_inv, hzero, add_zero] using hD
+  · filter_upwards [(markedGHConverges_def _ _ _).mp h ε hε] with n ⟨R, hR, ha, hD⟩
+    refine ⟨SetRel.comp R (Function.graph f), hR.comp hgraph,
+      SetRel.prodMk_mem_comp ha rfl, (distortion_comp_le R _).trans_lt ?_⟩
+    simpa only [hzero, add_zero] using hD
+
+/-- Marked convergence persists after transporting the target along a surjective isometry. -/
+theorem MarkedGHConverges.map {B : Type*} [PseudoMetricSpace B]
+    {l : Filter ι} {x : ∀ n, A n} {a : Y} (h : MarkedGHConverges x l a)
+    {f : Y → B} (hf : Isometry f) (hsurj : Function.Surjective f) :
+    MarkedGHConverges x l (f a) :=
+  (markedGHConverges_map_iff hf hsurj).mpr h
 
 section UnmarkedConvergence
 

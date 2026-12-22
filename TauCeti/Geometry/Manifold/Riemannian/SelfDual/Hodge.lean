@@ -59,10 +59,7 @@ theorem codifferential_selfDualPart_of_mextDeriv_eq_zero {k : ℕ}
     (o : Manifold.Orientation I M (Fin ((k + 1) + (k + 1))))
     {α : SmoothForm I M ℝ (k + 1)} (hα : mextDerivₗ I (k + 1) α = 0) :
     codifferential o rfl (selfDualPart o α) = (2⁻¹ : ℝ) • codifferential o rfl α := by
-  have hstar : codifferential o rfl (hodgeStar o rfl α) = 0 := by
-    rw [codifferential_apply o rfl (by omega), hodgeStar_hodgeStar, map_smul, hα,
-      smul_zero, map_zero, smul_zero]
-  simp [selfDualPart_apply, hstar]
+  rw [selfDualPart_apply, map_smul, ← codifferential_eq_of_add_hodgeStar_eq o rfl hα rfl]
 
 /-- On a self-dual form of positive middle degree, the self-dual part of `d d*` is
 half the Hodge Laplacian. -/

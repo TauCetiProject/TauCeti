@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.Implicit
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
@@ -34,11 +36,15 @@ of the level set, with derivative equal to the kernel inclusion.
   the derivative's kernel.
 * `HasStrictFDerivAt.span_tangentConeAt_preimage_singleton`: the corresponding tangent-space
   calculation in terms of the span of the tangent cone.
+* `HasStrictFDerivAt.tangentConeAt_preimage_singleton_of_gradient_ne_zero`: on a Hilbert space, the
+  tangent cone of a level set of a scalar function at a point with `∇g ≠ 0` is the hyperplane
+  orthogonal to `∇g`.
 -/
 
 public section
 
 open Filter Set Topology
+open scoped Gradient
 
 namespace HasStrictFDerivAt
 
@@ -83,5 +89,20 @@ theorem span_tangentConeAt_preimage_singleton (hg : HasStrictFDerivAt g g' y)
     (hg' : g'.range = ⊤) (hker : g'.ker.ClosedComplemented) :
     Submodule.span 𝕜 (tangentConeAt 𝕜 (g ⁻¹' {g y}) y) = g'.ker := by
   rw [hg.tangentConeAt_preimage_singleton hg' hker, Submodule.span_eq]
+
+/-- The tangent cone of a level set of a scalar function `g` on a Hilbert space, at a point `z`
+where `g` is strictly differentiable with `∇g(z) ≠ 0`, is the hyperplane orthogonal to `∇g(z)`. -/
+theorem tangentConeAt_preimage_singleton_of_gradient_ne_zero {𝕜 H : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] {g : H → 𝕜}
+    {g' : H →L[𝕜] 𝕜} {z : H} (hg : HasStrictFDerivAt g g' z) (h0 : ∇ g z ≠ 0) :
+    tangentConeAt 𝕜 (g ⁻¹' {g z}) z = ((𝕜 ∙ ∇ g z)ᗮ : Submodule 𝕜 H) := by
+  have hne : g' ≠ 0 := by
+    rintro rfl
+    exact h0 (by rw [gradient, hg.hasFDerivAt.fderiv, map_zero])
+  rw [hg.tangentConeAt_preimage_singleton
+    (Module.Dual.range_eq_top_of_ne_zero (ContinuousLinearMap.coe_injective.ne hne))
+    (ContinuousLinearMap.ker_closedComplemented_of_finiteDimensional_range _)]
+  ext v
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_right, hg.hasFDerivAt.fderiv]
 
 end HasStrictFDerivAt

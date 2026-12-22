@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Positivity
@@ -19,6 +22,12 @@ derivative of `c` at `‖x - x₀‖ ^ 2` (`HasDerivAt.hasFDerivAt_smul_sub_norm
 derivative function `c'` are bounded and vanish beyond the squared radius `R ^ 2`, then the field
 and this derivative are bounded in norm (`TauCeti.norm_smul_sub_le_of_eq_zero_of_sq_lt`,
 `TauCeti.norm_smul_id_add_smulRight_le_of_eq_zero_of_sq_lt`).
+
+On `ℝ^ι = EuclideanSpace ℝ ι`, the partial derivative in a coordinate `i ∉ A` of
+`ξ ↦ (∏_{j ∈ A} ξ_j) • φ (‖ξ‖²)` is `(2 ∏_{j ∈ insert i A} ξ_j) • φ' (‖ξ‖²)`, since
+`∂ᵢ ‖ξ‖² = 2ξᵢ` and the product does not depend on `ξᵢ`
+(`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`). Iterating it computes mixed
+partial derivatives of radial functions.
 -/
 
 public section
@@ -76,5 +85,40 @@ theorem norm_smul_id_add_smulRight_le_of_eq_zero_of_sq_lt [InnerProductSpace ℝ
   · have h2 : R ^ 2 < ‖x - x₀‖ ^ 2 := pow_lt_pow_left₀ hx hR two_ne_zero
     rw [hc0 _ h2, hc'0 _ h2, abs_zero, zero_mul, zero_mul, zero_mul, zero_add]
     positivity
+
+section Coordinate
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : Type*} [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+open Finset
+
+/-- **Coordinate chain rule for radial functions.** If `φ` has derivative `φ'` at `‖ξ‖²` and
+`i ∉ A`, then the partial derivative in the coordinate `i` at `ξ` of
+`ξ ↦ (∏_{j ∈ A} ξ_j) • φ (‖ξ‖²)` is `(2 ∏_{j ∈ insert i A} ξ_j) • φ'`. -/
+theorem hasDerivAt_prod_smul_comp_norm_sq_add_smul_single {φ : ℝ → F} {φ' : F}
+    {A : Finset ι} {i : ι} (hi : i ∉ A) {ξ : EuclideanSpace ℝ ι}
+    (hφ : HasDerivAt φ φ' (‖ξ‖ ^ 2)) :
+    HasDerivAt (fun t : ℝ ↦ (∏ j ∈ A, (ξ + t • EuclideanSpace.single i (1 : ℝ)) j) •
+        φ (‖ξ + t • EuclideanSpace.single i 1‖ ^ 2))
+      ((2 * ∏ j ∈ insert i A, ξ j) • φ') 0 := by
+  have hprod (t : ℝ) : ∏ j ∈ A, (ξ + t • EuclideanSpace.single i (1 : ℝ)) j = ∏ j ∈ A, ξ j :=
+    prod_congr rfl fun j hj ↦ by simp [ne_of_mem_of_not_mem hj hi]
+  have hline : HasDerivAt (fun t : ℝ ↦ ξ + t • EuclideanSpace.single i (1 : ℝ))
+      (EuclideanSpace.single i 1) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single i (1 : ℝ))).const_add ξ
+  have hnorm : HasDerivAt (fun t : ℝ ↦ ‖ξ + t • EuclideanSpace.single i (1 : ℝ)‖ ^ 2)
+      (2 * ξ i) 0 := by
+    simpa [EuclideanSpace.inner_single_right] using hline.norm_sq
+  have h := (hφ.scomp_of_eq 0 hnorm (by simp)).const_smul (∏ j ∈ A, ξ j)
+  simp_rw [hprod]
+  convert h using 1
+  · ext t
+    simp only [Pi.smul_apply, Function.comp_apply]
+  · rw [prod_insert hi, smul_smul]
+    congr 1
+    ring
+
+end Coordinate
 
 end TauCeti

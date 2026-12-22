@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.TateCohomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Coinduced
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
@@ -311,7 +311,7 @@ theorem exists_forall_eq_sum_of_equiv_leftRegular [Semiring k] [Module k V]
     {ρ : Representation k G V} (e : (Representation.leftRegular k G).Equiv ρ) :
     ∃ φ : V →ₗ[k] V, ∀ x, x = ∑ g : G, ρ g (φ (ρ g⁻¹ x)) := by
   classical
-  refine ⟨e.toLinearMap ∘ₗ MonoidAlgebra.lsingle 1 ∘ₗ Finsupp.lapply 1 ∘ₗ
+  refine ⟨e.toLinearMap ∘ₗ MonoidAlgebra.lsingle 1 ∘ₗ FunLike.evalLinearMap k (G →₀ k) 1 ∘ₗ
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap ∘ₗ e.symm.toLinearMap, fun x ↦ ?_⟩
   have he (g : G) (f : MonoidAlgebra k G) : e (Representation.leftRegular k G g f) = ρ g (e f) :=
     e.toIntertwiningMap.isIntertwining _ _ g f

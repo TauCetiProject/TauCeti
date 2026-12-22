@@ -123,8 +123,9 @@ private theorem adj_of_vertexPermuting [Nontrivial k]
   by_contra hn
   have hcorner := skewZigzagMk_vertexIdempotent_mul_mul_vertexIdempotent_eq_zero k G c'
     (hσ.ne (G.ne_of_adj h)) hn (φ (skewZigzagMk k G c (ofArrow (arrow G h))))
-  rw [← hφ i, ← hφ j, ← map_mul, ← map_mul, ← map_mul, ← map_mul, vertexIdempotent_mul_ofArrow,
-    ofArrow_mul_vertexIdempotent, map_eq_zero_iff φ φ.injective] at hcorner
+  rw [← hφ i, ← hφ j, ← map_mul, ← map_mul, ← map_mul, ← map_mul,
+    vertexIdempotent_mul_ofArrow_self, ofArrow_mul_vertexIdempotent_self,
+    map_eq_zero_iff φ φ.injective] at hcorner
   exact skewZigzagMk_ofArrow_ne_zero k G c _ hcorner
 
 /-- **The vertex permutation of an isomorphism is a graph automorphism.** If an algebra isomorphism

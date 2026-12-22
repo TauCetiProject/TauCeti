@@ -27,6 +27,8 @@ the even-dimensional values `ω_{2k} = π ^ k / k!` (`TauCeti.unitBallVolume_two
 `ω_4`, `ω_8` and `ω_24`, the bound `ω_k < 2 ^ k` for `k ≥ 2` (`TauCeti.unitBallVolume_lt_two_pow`:
 the ball misses the corners of the cube `(-1, 1) ^ k`), the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
 (`TauCeti.unitBallVolume_toReal`),
+the rearrangement of `mⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² d` into Minkowski's bound
+`m ≤ (4/π) Γ(n/2 + 1)^{2/n} d^{1/n}` (`TauCeti.le_mul_rpow_of_pow_mul_pi_pow_le`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
@@ -226,6 +228,24 @@ theorem unitBallVolume_toReal (k : ℕ) :
   simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
     Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
     (volume_real_unitBall (V := EuclideanSpace ℝ (Fin k)))
+
+/-- **Minkowski's rearrangement.** For `n ≠ 0` and `0 ≤ d`, the bound
+`mⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² d` gives `m ≤ (4/π) Γ(n/2 + 1)^{2/n} d^{1/n}`. Squared, the bound
+`ω_n (√m / 2)ⁿ ≤ √d` of a ball of radius `√m / 2` has the first form; Minkowski's bound on the
+minimum `m` of a positive definite form or lattice of determinant `d` is the second. -/
+theorem le_mul_rpow_of_pow_mul_pi_pow_le {m d : ℝ} {n : ℕ} (hn : n ≠ 0) (hd : 0 ≤ d)
+    (h : m ^ n * Real.pi ^ n ≤ 4 ^ n * Real.Gamma (n / 2 + 1) ^ 2 * d) :
+    m ≤ 4 / Real.pi * Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n) * d ^ ((1 : ℝ) / n) := by
+  have hΓ : 0 ≤ Real.Gamma (n / 2 + 1) := (Real.Gamma_pos_of_pos (by positivity)).le
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  -- The `n`-th powers of the two real powers.
+  have hΓn : (Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n)) ^ n = Real.Gamma (n / 2 + 1) ^ 2 := by
+    rw [← Real.rpow_mul_natCast hΓ, div_mul_cancel₀ _ hn', Real.rpow_two]
+  have hdn : (d ^ ((1 : ℝ) / n)) ^ n = d := by rw [one_div, Real.rpow_inv_natCast_pow hd hn]
+  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
+  rw [mul_pow, mul_pow, div_pow, hΓn, hdn]
+  field_simp at h ⊢
+  exact h
 
 /-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
 theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :

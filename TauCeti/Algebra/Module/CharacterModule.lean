@@ -133,7 +133,26 @@ theorem natCard_characterModule (M : Type*) [AddCommGroup M] :
         (CharacterModule.eval_injective M)).false
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
+/-- Every character of the character module of a finite abelian group is evaluation
+at a unique point. -/
+theorem CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
+    Function.Bijective (AddMonoidHom.eval : M →+ CharacterModule (CharacterModule M)) :=
+  (CharacterModule.eval_injective M).bijective_of_nat_card_le
+    ((natCard_characterModule (CharacterModule M)).trans
+      (natCard_characterModule M)).le
+
 end TauCeti
+
+/-- Pulling a character back along a homomorphism from the character module of a finite
+abelian group gives evaluation at a point of that group. -/
+theorem AddMonoidHom.exists_eval_pullback {T X : Type*}
+    [AddCommGroup T] [Finite T] [AddCommGroup X]
+    (g : CharacterModule T →+ X) (ψ : CharacterModule X) :
+    ∃ t : T, ∀ χ : CharacterModule T, χ t = ψ (g χ) := by
+  obtain ⟨t, ht⟩ := (TauCeti.CharacterModule.eval_bijective T).surjective (ψ.comp g)
+  refine ⟨t, fun χ ↦ ?_⟩
+  exact (AddMonoidHom.eval_apply_apply t χ).symm.trans
+    ((DFunLike.congr_fun ht χ).trans (AddMonoidHom.comp_apply ψ g χ))
 
 /-- An isotropic subgroup `H` of a finite abelian group has squared order at most the order of
 the group if the adjoint `p` of the pairing is injective on `H`. In particular this applies to

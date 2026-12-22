@@ -32,7 +32,8 @@ For group actions, the stabilizer of the preimage of a set of values of an equiv
 stabilizer of the set; in particular the stabilizer of the image of a point is the stabilizer of
 the fibre through that point. An injective equivariant map preserves and reflects the orbit
 relation. An injective map, equivariant at a point, preserves its stabilizer and, already for
-monoid actions, whether it is fixed; no `MulActionHom` structure is needed.
+monoid actions, whether it is fixed; no `MulActionHom` structure is needed. Injectivity on a set
+containing the orbit of the point is enough for the stabilizer.
 
 An equivariant map `X →[G] Y` sends each point to a point whose stabilizer contains the
 stabilizer of the first. Conversely, if every point of `X` has such a point in `Y`, an equivariant
@@ -59,9 +60,9 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
 * `MulActionHom.conjSMul`: translation by `g`, equivariant along conjugation by `g`.
 * `TauCeti.MulAction.stabilizer_preimage_of_subset_range`: the stabilizer of the preimage of a set
   of values is the stabilizer of the set.
-* `TauCeti.MulAction.stabilizer_eq_of_injective`,
-  `TauCeti.MulAction.image_fixedPoints_of_bijective`: an injective equivariant map preserves
-  stabilizers, and a bijective one carries the fixed points onto the fixed points.
+* `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
+  `TauCeti.MulAction.image_fixedPoints_of_bijective`: an equivariant map injective on an orbit
+  preserves stabilizers, and a bijective one carries the fixed points onto the fixed points.
 * `TauCeti.MulAction.orbitRel_apply_iff_of_injective`: an injective equivariant map preserves and
   reflects the orbit relation.
 * `MulActionHom.exists_comp_eq_iff`: an equivariant map lifts along an equivariant map exactly
@@ -189,14 +190,20 @@ theorem Equiv.Perm.viaEmbedding_smul {G X Y : Type*} [Group G] [MulAction G X] [
 
 namespace TauCeti
 
+/-- Iterating an equivariant map also iterates the map on the acting scalars. -/
+theorem iterate_smul_of_equivariant {V Y : Type*} [SMul V Y] {S : Y → Y} {d : V → V}
+    (h : ∀ (v : V) (y : Y), S (v • y) = d v • S y)
+    (v : V) (y : Y) (n : ℕ) : S^[n] (v • y) = d^[n] v • S^[n] y := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [Function.iterate_succ_apply', ih, h,
+      Function.iterate_succ_apply', Function.iterate_succ_apply']
+
 /-- Iterating a map compatible with a twisted scalar action iterates the scalar twist as well. -/
 theorem iterate_map_smulₛₗ {R F M : Type*} {σ : R → R} [SMul R M] [FunLike F M M]
     [MulActionSemiHomClass F σ M M] (f : F) (n : ℕ) (r : R) (x : M) :
-    f^[n] (r • x) = σ^[n] r • f^[n] x := by
-  have h : Function.Semiconj (fun z : R × M => z.1 • z.2) (Prod.map σ f) f :=
-    fun z => (map_smulₛₗ f z.1 z.2).symm
-  simpa only [Prod.map_iterate, Prod.map_fst, Prod.map_snd] using
-    ((h.iterate_right n) (r, x)).symm
+    f^[n] (r • x) = σ^[n] r • f^[n] x :=
+  iterate_smul_of_equivariant (map_smulₛₗ f) r x n
 
 /-- The iterates of an equivariant map preserve scalar multiplication. -/
 theorem iterate_map_smul {R F M : Type*} [SMul R M] [FunLike F M M]
@@ -264,11 +271,21 @@ end OrbitRel
 
 section Injective
 
+/-- A map injective on a set `s` containing the orbit of `x`, and equivariant at `x`, sends `x` to
+a point with the same stabilizer. This applies to an equivariant partial homeomorphism whose source
+is invariant. -/
+theorem MulAction.stabilizer_eq_of_injOn (f : X → Y) {s : Set X} (hf : Set.InjOn f s) {x : X}
+    (hs : ∀ g : G, g • x ∈ s) (he : ∀ g : G, f (g • x) = g • f x) :
+    stabilizer G (f x) = stabilizer G x := by
+  have hx : x ∈ s := by simpa using hs 1
+  ext g
+  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← he g]
+  exact ⟨fun h ↦ hf (hs g) hx h, fun h ↦ by rw [h]⟩
+
 /-- An injective map that is equivariant at `x` sends `x` to a point with the same stabilizer. -/
 theorem MulAction.stabilizer_eq_of_injective (f : X → Y) (hf : Function.Injective f) {x : X}
-    (he : ∀ g : G, f (g • x) = g • f x) : stabilizer G (f x) = stabilizer G x := by
-  ext g
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← he g, hf.eq_iff]
+    (he : ∀ g : G, f (g • x) = g • f x) : stabilizer G (f x) = stabilizer G x :=
+  stabilizer_eq_of_injOn f hf.injOn (fun _ ↦ Set.mem_univ _) he
 
 end Injective
 
@@ -493,5 +510,18 @@ theorem MulAction.exists_perm_map_smul_apply_eq_iff :
       (Sum.inl ⟨a, mem_orbit_self a⟩)
 
 end EquivariantPerm
+
+end TauCeti
+
+namespace TauCeti
+
+open MulAction
+
+/-- A point has the same stabilizer in its orbit as in `X`. -/
+@[simp]
+theorem stabilizer_orbit_coe {G : Type*} {X : Type*} [Group G] [MulAction G X] {x : X}
+    (y : orbit G x) : stabilizer G y = stabilizer G (y : X) :=
+  (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
+    fun _ ↦ MulAction.orbit.coe_smul).symm
 
 end TauCeti

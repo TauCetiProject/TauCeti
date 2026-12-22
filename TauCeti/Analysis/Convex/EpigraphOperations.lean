@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.EffectiveDomain
+public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 import TauCeti.Data.EReal.Operations
 
@@ -13,11 +13,12 @@ import TauCeti.Data.EReal.Operations
 # Operations preserving convexity of extended-real functions
 
 A function `f : E → EReal` is convex when its real epigraph `{p : E × ℝ | f p.1 ≤ p.2}` is convex.
-This file shows that this convexity is preserved by sums in which one summand is never `⊥`, by
-precomposition with an affine or linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`.
+Pointwise limits preserve this convexity, as do sums in which one summand is never `⊥`,
+precomposition with an affine or linear map, and partial minimization `y ↦ ⨅ x, h (x, y)`.
 
 ## Main results
 
+* `TauCeti.convex_epigraph_of_tendsto` preserves convexity of the epigraph under pointwise limits.
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
@@ -37,9 +38,30 @@ public section
 
 namespace TauCeti
 
-open Set
+open Filter Set Topology
 
 variable {E F : Type*}
+
+/-- A pointwise limit of functions `E → EReal` with convex real epigraphs has a convex real
+epigraph: if eventually along a nontrivial filter `f i` has a convex real epigraph and
+`f i x → g x` for every `x`, then `g` has a convex real epigraph. -/
+theorem convex_epigraph_of_tendsto [AddCommMonoid E] [SMul ℝ E] {ι : Type*} {l : Filter ι} [l.NeBot]
+    {f : ι → E → EReal}
+    {g : E → EReal} (hf : ∀ᶠ i in l, Convex ℝ {p : E × ℝ | f i p.1 ≤ p.2})
+    (hg : ∀ x, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) :
+    Convex ℝ {p : E × ℝ | g p.1 ≤ p.2} := by
+  refine convex_epigraph_iff.2 fun x y r s hx hy a b ha hb hab ↦ ?_
+  -- It suffices to bound `g (a • x + b • y)` by every real `c > a r + b s`.
+  refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
+  rw [EReal.coe_lt_coe_iff] at hc
+  set δ := c - (a * r + b * s)
+  have hlt (v : E) (w : ℝ) (hv : g v ≤ w) : ∀ᶠ i in l, f i v ≤ ((w + δ : ℝ) : EReal) :=
+    ((hg v).eventually (gt_mem_nhds (hv.trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))))).mono
+      fun _ h ↦ h.le
+  refine le_of_tendsto (hg _) ?_
+  filter_upwards [hf, hlt x r hx, hlt y s hy] with i hi hix hiy
+  refine (convex_epigraph_iff.1 hi hix hiy ha hb hab).trans_eq (congrArg _ ?_)
+  linear_combination δ * hab
 
 /-- The sum of two functions with convex real epigraphs, one of which never takes the value `⊥`,
 has convex real epigraph. -/

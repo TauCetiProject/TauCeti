@@ -61,6 +61,8 @@ where the right-hand side is `index A * index B` when `A` and `B` have closed ra
   `HilbertBasis.mapLCompletion_mem_ker_gradedTensorSum`: so `Γ ⊗ Γ'` preserves `ker D`.
 * `HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub`: the graded dimension of `ker D`
   is the product of those of `ker S` and `ker T`.
+* `HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation`: the graded tensor
+  sum `D_A ⊗ 1 + Γ ⊗ D_B` of two Hermitian dilations anticommutes with the total grading.
 * `HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub_of_hermitianDilation`: for Hermitian
   dilations it is `(dim ker A - dim ker A†) * (dim ker B - dim ker B†)`.
 
@@ -183,7 +185,7 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_sub (hΓ : IsSelfAdjoint Γ) 
       p ∈ s ×ˢ t ↔ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0 := by
     rw [Finset.mem_product, hs, ht]
     norm_cast
-    simp [add_eq_zero_iff_of_nonneg (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
+    simp [add_eq_zero_iff_of_nonneg_left (sq_nonneg (lam p.1)) (sq_nonneg (mu p.2))]
   have hker := ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb (c := c) (mu := mu)
   have hD (u) (hu : u ∈ (d.diagonalPMap fun p ↦
       ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).ker) :
@@ -220,6 +222,31 @@ variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSp
   [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
   [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁] [CompleteSpace W₁]
   {A : V₀ →ₗ.[𝕜] V₁} {B : W₀ →ₗ.[𝕜] W₁}
+
+omit [CompleteSpace V₁] [CompleteSpace W₁] in
+/-- **The graded tensor sum of two Hermitian dilations is odd.** For closed densely defined `A` and
+`B` with Hilbert bases `b` and `c` of eigenvectors of their Hermitian dilations,
+`D = D_A ⊗ 1 + Γ ⊗ D_B` anticommutes with the total grading `Γ ⊗ Γ` for `Γ = 1 ⊕ -1`: if `D u = w`
+then `D ((Γ ⊗ Γ) u) = -(Γ ⊗ Γ) w`. This is `HilbertBasis.mapLCompletion_mem_graph_gradedTensorSum`
+for Hermitian dilations. -/
+theorem mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation
+    (hAd : Dense (A.domain : Set V₀)) (hBd : Dense (B.domain : Set W₀))
+    {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))} {c : HilbertBasis κ 𝕜 (WithLp 2 (W₀ × W₁))}
+    (hb : ∀ i, ∃ hi : b i ∈ A.hermitianDilation.domain,
+      A.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hc : ∀ j, ∃ hj : c j ∈ B.hermitianDilation.domain,
+      B.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j)
+    {u w : Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))}
+    (h : (u, w) ∈ (b.gradedTensorSum c lam mu
+      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).graph) :
+    (mapLCompletion ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
+        ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) u,
+      -mapLCompletion ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
+        ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) w) ∈
+      (b.gradedTensorSum c lam mu
+        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))).graph :=
+  mapLCompletion_mem_graph_gradedTensorSum (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc) h
 
 /-- **The product formula for the graded tensor sum of two Hermitian dilations.** Let `A` and `B`
 be closed densely defined operators whose Hermitian dilations `D_A = [[0, A†], [A, 0]]` and

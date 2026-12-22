@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Augmentation
 public import TauCeti.RingTheory.DividedPowerAlgebra.Homogeneous
+public import TauCeti.Algebra.DirectSum.Component
 import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import Mathlib.RingTheory.GradedAlgebra.RingHom
@@ -33,6 +34,8 @@ the grading is the augmentation followed by the structure map `R → Γ_R(M)`.
 * `DividedPowerAlgebra.decompose_prod_dp`: a product `∏ⱼ dp R aⱼ vⱼ` with `∑ⱼ aⱼ = d` is its own
   degree-`d` component.
 * `DividedPowerAlgebra.coe_decompose_map`: the functorial map preserves the grading.
+* `DividedPowerAlgebra.homogeneousProj_map`: the projections onto the homogeneous pieces commute
+  with the maps induced by a linear map.
 * `DividedPowerAlgebra.coe_decompose_apply_zero`: the degree-zero component is
   `algebraMap R _ ∘ augmentation R M`.
 
@@ -173,6 +176,17 @@ theorem coe_decompose_map {S N : Type*} [CommSemiring S] [Algebra R S] [AddCommM
     (homogeneousSubmodule (R := S) (M := N))
     (⟨(map S f).toRingHom, map_mem_homogeneousSubmodule f⟩ :
       homogeneousSubmodule (R := R) (M := M) →+*ᵍ homogeneousSubmodule (R := S) (M := N))).symm
+
+/-- The projection onto the degree-`d` piece commutes with the maps induced by a linear map: the
+degree-`d` part of `map R f x` is the image under `mapHomogeneousSubmodule f d` of the degree-`d`
+part of `x`. -/
+theorem homogeneousProj_map {N : Type*} [AddCommMonoid N] [Module R N] (d : ℕ) (f : M →ₗ[R] N)
+    (x : DividedPowerAlgebra R M) :
+    TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := N)) d (map R f x) =
+      mapHomogeneousSubmodule f d
+        (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d x) := by
+  ext
+  simp [coe_decompose_map]
 
 /-- The degree-zero component of an element is its augmentation, viewed in `Γ_R(M)` through the
 structure map. Thus the degree-zero projection `GradedRing.projZeroRingHom` is the identity on

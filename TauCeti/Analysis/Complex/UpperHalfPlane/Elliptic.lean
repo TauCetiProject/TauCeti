@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
+public import TauCeti.Topology.MetricSpace.IsometricSMul
+public import TauCeti.Topology.MetricSpace.Orbit.StabilizerBall.Basic
 public import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
 
 /-!
@@ -16,7 +18,7 @@ public import TauCeti.Topology.MetricSpace.ProperlyDiscontinuous
 
 Let `Γ ≤ PSL(2, ℝ)` be a subgroup and `z` a point of the upper half-plane. The stabilizer of `z`
 in `Γ` acts by hyperbolic isometries fixing `z`, so it preserves every hyperbolic disc
-`Subgroup.stabilizerBall Γ z ε` about `z`. If the action of `Γ` is properly discontinuous — in
+`MulAction.stabilizerBall Γ z ε` about `z`. If the action of `Γ` is properly discontinuous — in
 particular if `Γ` is discrete — then for small `ε` no other element of `Γ` moves that disc to meet
 itself (`TauCeti.exists_ball_disjoint_smul_of_notMem_stabilizer`). This separation result is the
 key input identifying a neighbourhood in the full orbit space with the quotient of the disc by
@@ -34,9 +36,9 @@ multiplicity `m`; those conclusions are not established in this file.
 
 ## Main declarations
 
-* `Subgroup.stabilizerBall`: the hyperbolic disc about `z`, as a set invariant under the
-  stabilizer of `z`, on which an element of the stabilizer acts as any of its lifts to
-  `SL(2, ℝ)` (`Subgroup.coe_smul_stabilizerBall_of_coe_eq`).
+* `Subgroup.coe_smul_stabilizerBall_of_coe_eq`: an element of the stabilizer acts on
+  `MulAction.stabilizerBall Γ z ε` as any of its lifts to `SL(2, ℝ)`. The invariant disc is
+  the generic `MulAction.stabilizerBall` from `StabilizerBall.Basic`.
 * `Subgroup.stabilizerBallHomeomorph`: the disc coordinate, as a homeomorphism from that disc onto
   a Euclidean disc, equivariant for `Subgroup.stabilizerRotationEquiv`.
 * `Subgroup.stabilizerBallQuotientHomeomorph`: the orbit space of the invariant disc under the
@@ -70,25 +72,6 @@ open TauCeti
 
 variable (Γ : Subgroup PSL(2, ℝ)) (z : ℍ) (ε : ℝ)
 
-/-- The hyperbolic disc of radius `ε` about `z`, as a set invariant under the stabilizer of `z`
-in `Γ`: that stabilizer acts by hyperbolic isometries fixing `z`. -/
-def stabilizerBall : SubMulAction (stabilizer Γ z) ℍ where
-  carrier := ball z ε
-  smul_mem' q τ hτ := by
-    have hq : ((q : Γ) : PSL(2, ℝ)) • z = z := by
-      have h := q.property
-      rwa [mem_stabilizer_iff, Subgroup.smul_def] at h
-    have hball : ((q : Γ) : PSL(2, ℝ)) • ball z ε = ball z ε := by
-      rw [Metric.smul_ball, hq]
-    simp only [Subgroup.smul_def]
-    exact hball ▸ Set.smul_mem_smul_set hτ
-
-@[simp]
-theorem coe_stabilizerBall : (stabilizerBall Γ z ε : Set ℍ) = ball z ε := (rfl)
-
-@[simp]
-theorem mem_stabilizerBall {τ : ℍ} : τ ∈ stabilizerBall Γ z ε ↔ dist τ z < ε := Iff.rfl
-
 variable {Γ z ε} in
 /-- On the invariant disc, an element of the stabilizer of `z` acts as any of its lifts to
 `SL(2, ℝ)`. -/
@@ -114,13 +97,14 @@ def stabilizerBallHomeomorph [Finite (stabilizer Γ z)] :
       rootsOfUnityBall (Nat.card (stabilizer Γ z)) (Real.tanh (ε / 2)) where
   toFun τ :=
     ⟨discCoordinate z τ, mem_rootsOfUnityBall.mpr (mem_ball_iff_norm_discCoordinate_lt.mp
-        τ.property)⟩
+        (by simpa only [mem_stabilizerBall, mem_ball] using τ.property))⟩
   invFun u :=
     ⟨(discCoordinateHomeomorph z).symm
         (.mk u ((mem_rootsOfUnityBall.mp u.property).trans (Real.tanh_lt_one _))),
-      mem_ball_iff_norm_discCoordinate_lt.mpr (by
-        rw [discCoordinate_discCoordinateHomeomorph_symm, Complex.UnitDisc.coe_mk]
-        exact mem_rootsOfUnityBall.mp u.property)⟩
+      by
+        rw [mem_stabilizerBall, ← mem_ball, mem_ball_iff_norm_discCoordinate_lt,
+          discCoordinate_discCoordinateHomeomorph_symm, Complex.UnitDisc.coe_mk]
+        exact mem_rootsOfUnityBall.mp u.property⟩
   left_inv τ :=
     Subtype.ext <| discCoordinate_injective z <| by
       simp only [discCoordinate_discCoordinateHomeomorph_symm, Complex.UnitDisc.coe_mk]
@@ -201,7 +185,10 @@ an open embedding. -/
 theorem eventually_isOpenEmbedding_orbitRelQuotientMap_stabilizerBall :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), IsOpenEmbedding (stabilizerBall Γ z ε).orbitRelQuotientMap := by
   filter_upwards [TauCeti.eventually_smul_eq_self_of_image_smul_ball_inter_nonempty Γ z] with ε hε
-  exact (stabilizerBall Γ z ε).isOpenEmbedding_orbitRelQuotientMap isOpen_ball
-    fun g y hy hgy ↦ mem_stabilizer_iff.mpr (hε g ⟨g • y, ⟨y, hy, rfl⟩, hgy⟩)
+  refine (stabilizerBall Γ z ε).isOpenEmbedding_orbitRelQuotientMap
+    (by simpa only [coe_stabilizerBall] using isOpen_ball (x := z) (ε := ε)) ?_
+  intro g y hy hgy
+  rw [mem_stabilizerBall, ← mem_ball] at hy hgy
+  exact mem_stabilizer_iff.mpr (hε g ⟨g • y, ⟨y, hy, rfl⟩, hgy⟩)
 
 end Subgroup

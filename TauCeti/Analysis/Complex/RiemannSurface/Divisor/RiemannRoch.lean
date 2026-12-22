@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Meromorphic
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Map
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Divisor
+import TauCeti.Topology.Sheaves.GlobalSections
 
 /-!
 # Riemann–Roch for divisor sheaves
@@ -28,6 +29,9 @@ hence so is `H¹(X, 𝒪(D))` for every divisor `D`, because finiteness is uncha
   `𝒪(D) → 𝒪(D + x)`, each of which raises `h⁰ - h¹` by one, starting from `h⁰(0) = 1`
   (holomorphic functions on `X` are constant) and `h¹(0) = g_an`;
 * the lower bound `deg D + 1 - g_an ≤ h⁰(D)`;
+* **the degree is an invariant of the divisor sheaf**: divisors `D` and `E` with `𝒪(D) ≅ 𝒪(E)`, as
+  sheaves of complex vector spaces, have the same degree (`degree_eq_of_divisorSheaf_iso`), since
+  `h⁰` and `h¹` are;
 * **a finite map to the sphere** (Forster §16): a divisor `D` with `g_an < deg D` has two
   independent global sections, so a non-constant meromorphic function with order at least `-D`
   everywhere, which is a finite holomorphic map `X → ℙ¹`
@@ -52,6 +56,8 @@ theorem for `h¹` is needed for this.
   dimension of `H¹(X, 𝒪(0))`;
 * `TauCeti.RiemannSurface.finrank_divisorSheaf_euler_characteristic`: Riemann–Roch for divisor
   sheaves;
+* `TauCeti.RiemannSurface.degree_eq_of_divisorSheaf_iso`: isomorphic divisor sheaves have divisors
+  of the same degree;
 * `TauCeti.RiemannSurface.finrank_divisorCechCohomology_one_of_degree_neg`:
   `h¹(D) = g_an - 1 - deg D` if `deg D < 0`;
 * `TauCeti.RiemannSurface.eventually_finrank_divisorSheaf_add_nsmul_ofPoint_succ`: for all large
@@ -126,6 +132,16 @@ theorem degree_add_one_sub_analyticGenus_le_finrank_divisorSheaf (D : WeilDiviso
   rw [← finrank_divisorSheaf_euler_characteristic]
   omega
 
+/-- **The degree is an invariant of the divisor sheaf.** On a compact connected Riemann surface,
+two divisors whose divisor sheaves are isomorphic as sheaves of complex vector spaces have the same
+degree, `deg D = h⁰(D) - h¹(D) - 1 + g_an`. -/
+theorem degree_eq_of_divisorSheaf_iso {D E : WeilDivisor X} (e : divisorSheaf D ≅ divisorSheaf E) :
+    WeilDivisor.degree D = WeilDivisor.degree E := by
+  have hD := finrank_divisorSheaf_euler_characteristic D
+  have hE := finrank_divisorSheaf_euler_characteristic E
+  rw [Topology.finrank_obj_top_eq_of_iso e, Topology.finrank_cechCohomology_eq_of_iso e] at hD
+  linarith
+
 /-- For a divisor of negative degree, Riemann–Roch computes the first cohomology alone:
 `h¹(D) = g_an - 1 - deg D`. -/
 theorem finrank_divisorCechCohomology_one_of_degree_neg {D : WeilDivisor X}
@@ -176,7 +192,7 @@ meromorphic function which is not constant: by Riemann–Roch the divisor `(g_an
 independent global sections. -/
 theorem exists_meromorphicFunction_notMem_range_algebraMap :
     ∃ f : MeromorphicFunction X, f ∉ Set.range (algebraMap ℂ (MeromorphicFunction X)) := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   have hdeg : WeilDivisor.degree ((analyticGenus X + 1) • WeilDivisor.ofPoint x) =
       analyticGenus X + 1 := by
     simp [map_nsmul, WeilDivisor.degree_ofPoint]
@@ -191,7 +207,7 @@ theorem exists_meromorphicFunction_notMem_range_algebraMap :
 holomorphic map to `ℙ¹` of degree at most `g_an + 1`. -/
 theorem exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one :
     ∃ F : FiniteHolomorphicMap X (OnePoint ℂ), degree F ≤ analyticGenus X + 1 := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   have hdeg : WeilDivisor.degree ((analyticGenus X + 1) • WeilDivisor.ofPoint x) =
       analyticGenus X + 1 := by
     simp [map_nsmul, WeilDivisor.degree_ofPoint]

@@ -47,10 +47,10 @@ a triply periodic domain (`IsTriangleDomain.sub_mem_triplyPeriodicDomains_iff`).
 conditions of triples control the sums of doubly periodic domains, which on a geometric triple
 are the differences of triangle classes in one spin^c structure of the four-manifold `X_{αβγ}`.
 So when every triply periodic domain is a sum of doubly periodic domains, as for the push-off
-triple of `TauCeti.LowDimTopology.Heegaard.Triple.PushOff`, the counts are finite: the hat count
-under weak admissibility (`WeaklyAdmissibleAt.finite_hatTriangleDomains`), and the minus count of
-a singly pointed triple under strong admissibility, which also controls the copies of the whole
-surface by which minus domains can differ (`StronglyAdmissible.finite_minusTriangleDomains`).
+triple of `TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Torus`, the counts are finite: the hat
+count under weak admissibility (`WeaklyAdmissibleAt.finite_hatTriangleDomains`), and the minus
+count of a singly pointed triple under strong admissibility, which also controls the copies of the
+whole surface by which minus domains can differ (`StronglyAdmissible.finite_minusTriangleDomains`).
 Otherwise the counts may be infinite, and the coefficients are `0` by the convention of
 `Set.ncard` and `finsum`.
 
@@ -169,6 +169,27 @@ theorem hatTriangleDomains_subset_minusTriangleDomains :
 theorem basepoint_nonneg_of_mem_minusTriangleDomains (hD : D ∈ T.minusTriangleDomains χ x y w)
     (z : Basepoint) : 0 ≤ D (T.basepoint z) :=
   hD.2.1 _
+
+/-- A domain counted by the hat triangle map of `T` avoids all the basepoints, so it is counted by
+the hat triangle map of the triple that keeps only some of them. -/
+theorem hatTriangleDomains_subset_hatTriangleDomains_withBasepoints {W : Type*}
+    (ι : W → Basepoint) (χ : Region → ℤ) (x : T.alphaBeta.Generator) (y : T.betaGamma.Generator)
+    (w : T.alphaGamma.Generator) :
+    T.hatTriangleDomains χ x y w ⊆
+      (T.withBasepoints (T.basepoint ∘ ι)).hatTriangleDomains χ x y w :=
+  fun _ hD =>
+    have ⟨hD, hz, hD0, hμ⟩ := mem_hatTriangleDomains_iff.mp hD
+    mem_hatTriangleDomains_iff.mpr ⟨isTriangleDomain_withBasepoints.mpr hD, fun _ => hz _, hD0,
+      by rwa [maslovIndex_withBasepoints]⟩
+
+/-- The domains counted by the minus triangle map do not involve the basepoints. -/
+@[simp]
+theorem minusTriangleDomains_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (x : T.alphaBeta.Generator) (y : T.betaGamma.Generator) (w : T.alphaGamma.Generator) :
+    (T.withBasepoints b).minusTriangleDomains χ x y w = T.minusTriangleDomains χ x y w := by
+  ext D
+  simp only [mem_minusTriangleDomains_iff, isTriangleDomain_withBasepoints,
+    maslovIndex_withBasepoints]
 
 /-- Without nonzero triply periodic domains at most one domain is counted by the hat triangle map
 with given corners: two of them differ by a triply periodic domain. -/
@@ -315,6 +336,22 @@ theorem hatTriangleMap_apply (c : T.alphaBeta.Generator →₀ ZMod 2)
 theorem hatTriangleMap_eq_zero_iff :
     T.hatTriangleMap χ = 0 ↔ ∀ x y w, T.hatTriangleCoefficient χ x y w = 0 :=
   Finsupp.linearCombination_linearCombination_equivFunOnFinite_symm_eq_zero_iff
+
+/-- The hat triangle map sends chains supported on `s` and on `t` to a chain supported on `u` when
+no nonzero coefficient from `s × t` leads out of `u`. -/
+theorem hatTriangleMap_mem_supported {s : Set T.alphaBeta.Generator}
+    {t : Set T.betaGamma.Generator} {u : Set T.alphaGamma.Generator}
+    (h : ∀ x ∈ s, ∀ y ∈ t, ∀ w, T.hatTriangleCoefficient χ x y w ≠ 0 → w ∈ u)
+    {c : T.alphaBeta.Generator →₀ ZMod 2} (hc : c ∈ Finsupp.supported (ZMod 2) (ZMod 2) s)
+    {d : T.betaGamma.Generator →₀ ZMod 2} (hd : d ∈ Finsupp.supported (ZMod 2) (ZMod 2) t) :
+    T.hatTriangleMap χ c d ∈ Finsupp.supported (ZMod 2) (ZMod 2) u := by
+  rw [Finsupp.mem_supported']
+  intro w hw
+  rw [hatTriangleMap_apply]
+  refine Finset.sum_eq_zero fun x hx => Finset.sum_eq_zero fun y hy => ?_
+  dsimp only
+  rw [not_ne_iff.mp (mt (h x ((Finsupp.mem_supported _ _).mp hc hx) y
+    ((Finsupp.mem_supported _ _).mp hd hy) w) hw), mul_zero]
 
 end Map
 

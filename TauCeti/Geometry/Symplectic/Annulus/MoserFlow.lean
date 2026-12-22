@@ -10,7 +10,10 @@ public import TauCeti.Geometry.Symplectic.Area.StripMoser
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Geometry.Symplectic.Liouville.Plane
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -195,38 +198,26 @@ private theorem contDiff_cutoffField {n : ℕ∞} (hg : ContDiff ℝ n (uncurry 
       ((contDiffOn_parametric_stripMoserVectorField hg).contDiffAt (hopen.mem_nhds hne))
   · exact contDiffAt_const.congr_of_eventuallyEq (cutoffField_eventuallyEq_zero χ hq)
 
-/-- A `C¹` cut-off field which is periodic in `x` is globally Lipschitz: its derivative is
-bounded on one period of its support, which is compact. -/
+/-- A `C¹` cut-off field which is periodic in `x` is globally Lipschitz
+(`Function.Periodic.exists_lipschitzWith_of_isCompact`): one period of its support is compact. -/
 private theorem exists_lipschitzWith_cutoffField (χ : ContDiffBump (1 / 2 : ℝ))
     (hF : ContDiff ℝ 1 fun q : ℝ × ℝ × (ℝ × ℝ) ↦ cutoffField g χ q.1 q.2.1 q.2.2)
     (hper : ∀ u t x y, cutoffField g χ u t (x + 1, y) = cutoffField g χ u t (x, y)) :
     ∃ C, LipschitzWith C fun q : ℝ × ℝ × (ℝ × ℝ) ↦ cutoffField g χ q.1 q.2.1 q.2.2 := by
-  set F := fun q : ℝ × ℝ × (ℝ × ℝ) ↦ cutoffField g χ q.1 q.2.1 q.2.2
   set B := closedBall (1 / 2 : ℝ) χ.rOut
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall _ _).prod ((isCompact_closedBall _ _).prod
-    (isCompact_Icc.prod (isCompact_closedBall _ _)))).exists_bound_of_continuousOn
-      (s := B ×ˢ (B ×ˢ (Icc (0 : ℝ) 1 ×ˢ B))) (hF.continuous_fderiv one_ne_zero).continuousOn
-  refine ⟨C.toNNReal, lipschitzWith_of_nnNorm_fderiv_le (hF.differentiable one_ne_zero)
-    fun q ↦ ?_⟩
-  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
-  by_cases hq : q.1 ∈ B ∧ q.2.1 ∈ B ∧ q.2.2.2 ∈ B
-  · -- Translate `q` by an integer in `x` into the compact set `B × B × [0, 1] × B`.
-    set w : ℝ × ℝ × (ℝ × ℝ) := (0, 0, ((⌊q.2.2.1⌋ : ℤ) : ℝ), 0)
-    have hFw : (fun q' ↦ F (q' + w)) = F := by
-      funext ⟨u, t, x, y⟩
-      have h := (Function.Periodic.int_mul (f := fun x ↦ cutoffField g χ u t (x, y)) (c := 1)
-        (fun x ↦ hper u t x y) ⌊q.2.2.1⌋) x
-      simpa [F, w] using h
-    have hq' : q - w ∈ B ×ˢ (B ×ˢ (Icc (0 : ℝ) 1 ×ˢ B)) :=
-      ⟨by simpa [w] using hq.1, by simpa [w] using hq.2.1, ⟨by simp [w],
-        by simpa [w] using (Int.fract_lt_one q.2.2.1).le⟩, by simpa [w] using hq.2.2⟩
-    have hd : fderiv ℝ F q = fderiv ℝ F (q - w) := by
-      conv_rhs => rw [← hFw]
-      rw [fderiv_comp_add_right, sub_add_cancel]
-    rw [hd]
-    exact (hC _ hq').trans (le_max_left _ _)
-  · rw [(cutoffField_eventuallyEq_zero χ hq).fderiv_eq, fderiv_zero]
-    simp
+  refine Function.Periodic.exists_lipschitzWith_of_isCompact
+    (c := ((0 : ℝ), (0 : ℝ), ((1 : ℝ), (0 : ℝ)))) (fun ⟨u, t, x, y⟩ ↦ by simpa using hper u t x y)
+    hF ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod
+      ((isCompact_closedBall (1 / 2 : ℝ) χ.rOut).prod
+        ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod (isCompact_closedBall (1 / 2 : ℝ) χ.rOut))))
+    fun q hq ↦ ?_
+  -- On the support all three bumps are nonzero; translate `q` by an integer in `x` into `[0, 1]`.
+  have hB : q.1 ∈ B ∧ q.2.1 ∈ B ∧ q.2.2.2 ∈ B := by
+    by_contra h
+    exact notMem_tsupport_iff_eventuallyEq.2 (cutoffField_eventuallyEq_zero (g := g) χ h) hq
+  refine ⟨-⌊q.2.2.1⌋, by simpa [B] using hB.1, by simpa [B] using hB.2.1, ?_,
+    by simpa [B] using hB.2.2⟩
+  simpa using fst_add_neg_floor_mem q.2.2
 
 /-- The cut-off Moser fields: a family `Y u` of fields on the plane, jointly `C^r` and Lipschitz in
 the parameter, the time and the point, periodic in `x`, tangent to the bottom boundary line of the
@@ -296,24 +287,20 @@ private theorem timeDependentFlow_of_eventuallyEq_stripMoserVectorField {r : ℕ
       ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1,
         (1 + g (timeDependentFlow Y hS 0 1 p)) * (fderiv ℝ (timeDependentFlow Y hS 0 1) p).det =
           1 := by
-  have hstrip (s t : ℝ) : MapsTo (timeDependentFlow Y hS s t) (univ ×ˢ Icc (0 : ℝ) 1)
-      (univ ×ˢ Icc (0 : ℝ) 1) := fun p hp ↦
-    ⟨trivial, timeDependentFlow_snd_mem_Icc hS h₀ h₁ s t hp.2⟩
+  have hbij (t : ℝ) := bijOn_timeDependentFlow_univ_prod_Icc hS h₀ h₁ 0 t
   have horbit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) :
       HasDerivAt (fun s ↦ timeDependentFlow Y hS 0 s p)
         (stripMoserVectorField g t (timeDependentFlow Y hS 0 t p)) t := by
-    rw [← (hYX t ht _ (hstrip 0 t hp).2).eq_of_nhds]
+    rw [← (hYX t ht _ ((hbij t).mapsTo hp).2).eq_of_nhds]
     exact hasDerivAt_timeDependentFlow Y hS 0 t p
-  refine ⟨horbit, fun t ↦ InvOn.bijOn ⟨fun p _ ↦ leftInverse_timeDependentFlow Y hS 0 t p,
-      fun p _ ↦ rightInverse_timeDependentFlow Y hS 0 t p⟩ (hstrip 0 t) (hstrip t 0),
-    fun p hp ↦ ?_⟩
+  refine ⟨horbit, hbij, fun p hp ↦ ?_⟩
   -- Moser's identity along the orbit of `p`, evaluated on the standard basis.
   have h := compContinuousLinearMap_fderiv_eq_of_stripMoserVectorField
     (hg.of_le (by exact_mod_cast hr)) (ψ := timeDependentFlow Y hS 0) (x := p)
-    (fun t ht ↦ (one_add_mul_pos ht (hpos _ _ (hstrip 0 t hp).2)).ne')
+    (fun t ht ↦ (one_add_mul_pos ht (hpos _ _ ((hbij t).mapsTo hp).2)).ne')
     (fun t ht ↦ horbit t ht p hp)
     (fun t ht ↦ by
-      rw [← (hYX t ht _ (hstrip 0 t hp).2).fderiv_eq]
+      rw [← (hYX t ht _ ((hbij t).mapsTo hp).2).fderiv_eq]
       exact hasDerivAt_fderiv_timeDependentFlow hS (hY.of_le (by exact_mod_cast hr)) 0 t p)
   have hψ₀ : timeDependentFlow Y hS 0 0 = id := funext fun q ↦ timeDependentFlow_self Y hS 0 q
   have hb := congrArg (fun F ↦ F (Module.Basis.finTwoProd ℝ)) h
@@ -360,14 +347,6 @@ theorem exists_stripMoserFlow_family {r : ℕ∞} (hr : 1 ≤ r) (hg : ContDiff 
   have hS := lipschitzWith_timeDependentSuspension_of_parametric hYK
   have hYs (u : ℝ) : ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ Y u q.1 q.2 :=
     hY.comp ((contDiff_const (c := u)).prodMk contDiff_id)
-  let ψ (u t : ℝ) : (ℝ × ℝ) ≃ₘ^r⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
-    ⟨⟨timeDependentFlow (Y u) (hS u) 0 t, timeDependentFlow (Y u) (hS u) t 0,
-      leftInverse_timeDependentFlow (Y u) (hS u) 0 t,
-      rightInverse_timeDependentFlow (Y u) (hS u) 0 t⟩,
-      (contDiff_timeDependentFlow_apply (hS u) (hYs u) 0 t).contMDiff,
-      (contDiff_timeDependentFlow_apply (hS u) (hYs u) t 0).contMDiff⟩
-  have hψ (u t : ℝ) : ⇑(ψ u t) = timeDependentFlow (Y u) (hS u) 0 t := rfl
-  have hψsymm (u t : ℝ) : ⇑(ψ u t).symm = timeDependentFlow (Y u) (hS u) t 0 := rfl
   -- Joint smoothness in the parameter: these are the flows of `(Y u t p, 0)` on `(ℝ × ℝ) × ℝ`.
   have hjoint (s t : ℝ) :
       ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ timeDependentFlow (Y q.1) (hS q.1) s t q.2 := by
@@ -383,15 +362,14 @@ theorem exists_stripMoserFlow_family {r : ℕ∞} (hr : 1 ≤ r) (hg : ContDiff 
     have hswap : ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ (q.2, q.1) := contDiff_snd.prodMk contDiff_fst
     rw [heq]
     exact contDiff_fst.comp (hΦ.comp hswap)
-  refine ⟨ψ, fun t ↦ ?_, fun t ↦ ?_, fun u p ↦ timeDependentFlow_self (Y u) (hS u) 0 p,
+  refine ⟨fun u t ↦ timeDependentFlowDiffeomorphOfLipschitz (hS u) (hYs u) 0 t, ?_⟩
+  simp only [coe_timeDependentFlowDiffeomorphOfLipschitz,
+    timeDependentFlowDiffeomorphOfLipschitz_symm]
+  refine ⟨hjoint 0, fun t ↦ hjoint t 0, fun u p ↦ timeDependentFlow_self (Y u) (hS u) 0 p,
     fun u hu t p ↦ ?_, fun u t p ↦ timeDependentFlow_add_const (Y u) (hS u) (hYper u) 0 t p,
     fun u t x ↦ timeDependentFlow_snd_eq_of_snd_eq (hS u) (h₀ u) 0 t rfl, fun u hu ↦ ?_⟩
-  · simpa only [hψ] using hjoint 0 t
-  · simpa only [hψsymm] using hjoint t 0
   · -- A zero field has constant orbits.
-    have h := eq_timeDependentFlow (Y u) (hS u) (y := fun _ ↦ p)
-      (fun τ ↦ by simpa only [hY0 u hu τ p] using hasDerivAt_const τ p) 0 t
-    exact h.symm
+    exact timeDependentFlow_eq_self_of_forall_eq_zero (Y u) (hS u) (fun τ ↦ hY0 u hu τ p) 0 t
   obtain ⟨h₁, hYX⟩ := hYu u hu
   obtain ⟨horbit, hbij, hdet⟩ := timeDependentFlow_of_eventuallyEq_stripMoserVectorField hr
     (hg.comp ((contDiff_const (c := u)).prodMk contDiff_id)) (hpos u hu) (hS u) (hYs u) (h₀ u) h₁

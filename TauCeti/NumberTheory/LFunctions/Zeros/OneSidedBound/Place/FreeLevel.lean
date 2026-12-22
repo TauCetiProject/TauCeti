@@ -27,7 +27,9 @@ Since there is an auxiliary place (`auxiliaryPrimePlaces_nonempty`), on a defini
 framed space every subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C`
 include an auxiliary place has trivial class stabilizers, whatever the twist places `Q`
 (`mackeySubgroup_eq_bot_of_le_lastLevel`). In particular this holds for the last levels with the
-auxiliary places as chosen places (`mackeySubgroup_lastLevel_eq_bot`). This is the freeness
+auxiliary places as chosen places (`mackeySubgroup_lastLevel_eq_bot`), and also for every subgroup
+of the principal level of the auxiliary level factor
+(`mackeySubgroup_eq_bot_of_le_principalUnitaryLevel`). This is the freeness
 under which the class inner product of algebraic modular forms of the level equals the
 stabilizer-weighted class sum.
 
@@ -79,6 +81,19 @@ theorem mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces
     with h₀ | h₁
   · exact freeAt D.p₀ D.prime_p₀ D.p₀_mem.1 D.p₀_modEq_one_q₂
   · exact freeAt D.p₁ D.prime_p₁ D.p₁_mem.1 D.p₁_modEq_one_q₂
+
+/-- A subgroup of the principal level of the auxiliary level factor has trivial class stabilizers on
+a definite framed space: its residues are trivial at every auxiliary place. -/
+theorem mackeySubgroup_eq_bot_of_le_principalUnitaryLevel {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ : J ≤ principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor}))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    mackeySubgroup g J V.finiteRationalPoints = ⊥ := by
+  obtain ⟨v, hv⟩ := D.auxiliaryPrimePlaces_nonempty
+  exact D.mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces V
+    (fun _ : Unit ↦ v) () hv (H := ⊥) (fun a ha ↦ by rw [Subgroup.mem_bot.1 ha, Pi.one_apply])
+    (hJ.trans (principalUnitaryLevel_le_residueLevel fun _ ↦
+      (Ideal.span_singleton_le_iff_mem (I := v.asIdeal)).2 (D.mem_auxiliaryPrimePlaces_iff.1 hv))) g
 
 /-- A subgroup of a last level `ThetaLift.lastLevel C Q b` whose chosen places `C` contain an
 auxiliary place has trivial class stabilizers on a definite framed space: its residues are

@@ -42,6 +42,8 @@ needed: coordinates are read off from the scalar endomorphisms of the members.
 * `TauCeti.FusionBasis.left`, `TauCeti.FusionBasis.right`: the left and right families, and
   `TauCeti.FusionBasis.leftBasis`, `TauCeti.FusionBasis.rightBasis`: the bases they form.
 * `TauCeti.FusionBasis.fSymbols`: the F-symbols of a split simple family in a fusion basis.
+* `TauCeti.FusionBasis.congrIso`: transport a fusion basis along pointwise isomorphisms
+  `S a ≅ T a`.
 
 ## Main results
 
@@ -51,6 +53,11 @@ needed: coordinates are read off from the scalar endomorphisms of the members.
   the decompositions of morphisms out of `Y ⊗ S c` and `S a ⊗ Y`.
 * `TauCeti.FusionBasis.left_eq_fSymbols`: the left family in terms of the right family.
 * `TauCeti.FusionBasis.existsUnique_fSymbols`: the F-symbols with this property are unique.
+* `TauCeti.FusionBasis.congrIso_left` and `TauCeti.FusionBasis.congrIso_right`: transport
+  the two fusion channels along the chosen pointwise isomorphisms.
+* `TauCeti.FusionBasis.congrIso_fSymbols`: the complete extracted F/Finv datum is invariant
+  for split simple families over a finite label type, under the existing biproduct and
+  monoidal additivity and scalar-linearity hypotheses.
 
 ## References
 
@@ -75,6 +82,7 @@ namespace TauCeti
 fusion rules `N`: an isomorphism `𝟙_ C ≅ S u` with the unit index `u`, and bases
 `φ^{ab→c}_i`, `i : Fin N_{ab}^c`, of the modules `S a ⊗ S b ⟶ S c`, normalized so that
 `φ^{ua→a}_0` and `φ^{au→a}_0` are the left and right unitors, through the chosen isomorphism. -/
+@[ext]
 structure FusionBasis (R : Type w) [CommSemiring R] {C : Type u} [Category.{v} C] [Preadditive C]
     [Linear R C] [MonoidalCategory C] {ι : Type u'} (S : ι → C) (N : FusionRules ι) where
   /-- The identification of the tensor unit with the simple object of the unit index. -/
@@ -93,6 +101,75 @@ namespace FusionBasis
 variable {R : Type w} [CommSemiring R]
 variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [MonoidalCategory C]
 variable {ι : Type u'} {S : ι → C} {N : FusionRules ι} (φ : FusionBasis R S N)
+
+/-- Transport a normalized fusion basis along pointwise isomorphisms of its object family. -/
+def congrIso {T : ι → C} (e : ∀ a, S a ≅ T a) : FusionBasis R T N where
+  unitIso := φ.unitIso ≪≫ e N.unit
+  basis a b c := (φ.basis a b c).map
+    (Linear.homCongr R (tensorIso (e a) (e b)) (e c))
+  basis_unitLeft a := by
+    simp [Basis.map_apply, Linear.homCongr_apply, tensorIso_inv,
+      φ.basis_unitLeft, Category.assoc, Iso.trans_inv,
+      tensorHom_def_assoc, whisker_exchange_assoc φ.unitIso.inv (e a).inv,
+      comp_whiskerRight]
+  basis_unitRight a := by
+    simp [Basis.map_apply, Linear.homCongr_apply, tensorIso_inv,
+      φ.basis_unitRight, Category.assoc, Iso.trans_inv,
+      tensorHom_def'_assoc, ← whisker_exchange_assoc (e a).inv φ.unitIso.inv,
+      whiskerLeft_comp]
+
+/-- The transported basis vector is the original morphism under the actual family isomorphisms. -/
+@[simp]
+theorem congrIso_basis {T : ι → C} (e : ∀ a, S a ≅ T a) (a b c : ι)
+    (i : Fin (N.N a b c)) :
+    (φ.congrIso e).basis a b c i =
+      ((e a).inv ⊗ₘ (e b).inv) ≫ φ.basis a b c i ≫ (e c).hom := by
+  simp only [congrIso, Basis.map_apply, Linear.homCongr_apply, tensorIso_inv, Category.assoc]
+
+/-- The transported unit identification is the actual composite of isomorphisms. -/
+@[simp]
+theorem congrIso_unitIso {T : ι → C} (e : ∀ a, S a ≅ T a) :
+    (φ.congrIso e).unitIso = φ.unitIso ≪≫ e N.unit := (rfl)
+
+/-- Changing every representative by its identity preserves the whole normalized fusion basis. -/
+@[simp]
+theorem congrIso_refl : φ.congrIso (fun a ↦ Iso.refl (S a)) = φ := by
+  apply FusionBasis.ext
+  · apply Iso.ext
+    simp only [congrIso_unitIso, Iso.trans_hom, Iso.refl_hom, Category.comp_id]
+  · apply funext
+    intro a
+    apply funext
+    intro b
+    apply funext
+    intro c
+    apply DFunLike.ext
+    intro i
+    simp only [congrIso_basis, Iso.refl_inv, Iso.refl_hom, tensorHom_id, id_whiskerRight,
+      Category.id_comp, Category.comp_id]
+
+/-- Successive changes of object representatives compose as actual isomorphisms. -/
+theorem congrIso_congrIso {T U : ι → C} (e : ∀ a, S a ≅ T a) (f : ∀ a, T a ≅ U a) :
+    (φ.congrIso e).congrIso f = φ.congrIso (fun a ↦ e a ≪≫ f a) := by
+  apply FusionBasis.ext
+  · apply Iso.ext
+    simp only [congrIso_unitIso, Iso.trans_hom, Category.assoc]
+  · apply funext
+    intro a
+    apply funext
+    intro b
+    apply funext
+    intro c
+    apply DFunLike.ext
+    intro i
+    simp only [congrIso_basis, Iso.trans_inv, Iso.trans_hom, Category.assoc]
+    rw [← tensorHom_comp_tensorHom_assoc]
+
+/-- Transport to new representatives and back recovers the original normalized fusion basis. -/
+@[simp]
+theorem congrIso_congrIso_symm {T : ι → C} (e : ∀ a, S a ≅ T a) :
+    (φ.congrIso e).congrIso (fun a ↦ (e a).symm) = φ := by
+  simp only [congrIso_congrIso, Iso.self_symm_id, congrIso_refl]
 
 include φ in
 /-- Over a commutative semiring with the strong rank condition, for instance a nontrivial
@@ -274,6 +351,30 @@ def right (a b c d : ι) (y : N.Right a b c d) : S a ⊗ (S b ⊗ S c) ⟶ S d :
 @[simp]
 theorem right_mk (a b c d f : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a f d)) :
     φ.right a b c d ⟨f, k, l⟩ = (S a ◁ φ.basis b c f k) ≫ φ.basis a f d l := (rfl)
+
+/-- Pointwise family isomorphisms carry the entire left fusion channel. -/
+theorem congrIso_left {T : ι → C} (e : ∀ a, S a ≅ T a) (a b c d : ι)
+    (x : N.Left a b c d) :
+    (φ.congrIso e).left a b c d x =
+      (((e a).inv ⊗ₘ (e b).inv) ⊗ₘ (e c).inv) ≫
+        φ.left a b c d x ≫ (e d).hom := by
+  rcases x with ⟨f, i, j⟩
+  simp only [left_mk, congrIso_basis, comp_whiskerRight, Category.assoc,
+    whiskerRight_comp_tensorHom_assoc, Iso.hom_inv_id, id_tensorHom,
+    ← whisker_exchange_assoc ((φ.basis a b f) i) (e c).inv,
+    ← tensorHom_def_assoc ((e a).inv ⊗ₘ (e b).inv) (e c).inv]
+
+/-- Pointwise family isomorphisms carry the entire right fusion channel. -/
+theorem congrIso_right {T : ι → C} (e : ∀ a, S a ≅ T a) (a b c d : ι)
+    (y : N.Right a b c d) :
+    (φ.congrIso e).right a b c d y =
+      ((e a).inv ⊗ₘ ((e b).inv ⊗ₘ (e c).inv)) ≫
+        φ.right a b c d y ≫ (e d).hom := by
+  rcases y with ⟨f, i, j⟩
+  simp only [right_mk, congrIso_basis, whiskerLeft_comp, Category.assoc,
+    whiskerLeft_comp_tensorHom_assoc, Iso.hom_inv_id, tensorHom_id,
+    whisker_exchange_assoc (e a).inv ((φ.basis b c f) i),
+    ← tensorHom_def'_assoc (e a).inv ((e b).inv ⊗ₘ (e c).inv)]
 
 /-- The left basis vector through `S a ⊗ S u` is the right basis vector through `S u ⊗ S c`,
 transported across the associator: this is the triangle axiom. -/
@@ -471,7 +572,7 @@ private theorem fMatrix_triangle (a c d : ι) (j l : Fin (N.N a c d)) :
   classical
   rw [fMatrix, Matrix.transpose_apply, Basis.toMatrix_apply, φ.left_unitRight,
     ← φ.associatorBasis_apply hS, Basis.repr_self, Finsupp.single_apply]
-  simp
+  simp [eq_comm]
 
 variable [DecidableEq ι]
 
@@ -541,6 +642,24 @@ theorem existsUnique_fSymbols :
 
 end Families
 
+/-- Changing the object representatives through actual isomorphisms preserves the complete
+extracted datum for independently chosen split-simple-family witnesses on both representatives. -/
+@[simp]
+theorem congrIso_fSymbols {T : ι → C} (e : ∀ a, S a ≅ T a)
+    [Fintype ι] [DecidableEq ι] [HasFiniteBiproducts C]
+    [MonoidalPreadditive C] [MonoidalLinear R C] (hS : IsSplitSimpleFamily R S)
+    (hT : IsSplitSimpleFamily R T) :
+    (φ.congrIso e).fSymbols hT = φ.fSymbols hS := by
+  symm
+  apply (φ.congrIso e).eq_fSymbols_of_left_eq hT
+  intro a b c d x
+  rw [congrIso_left, φ.left_eq_fSymbols hS]
+  simp only [Category.assoc]
+  rw [associator_naturality_assoc]
+  simp only [Preadditive.comp_sum, Preadditive.sum_comp, Linear.comp_smul, Linear.smul_comp,
+    congrIso_right]
+
 end FusionBasis
 
 end TauCeti
+

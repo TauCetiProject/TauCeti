@@ -17,7 +17,10 @@ Domination of quadratic forms gives domination of the decreasingly sorted eigenv
 (`Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le`). In particular, the
 sorted eigenvalues are monotone in the Loewner order
 (`Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le`). These are transfers of
-`LinearMap.IsSymmetric.eigenvalue_mono` along `Matrix.toEuclideanLin`.
+`LinearMap.IsSymmetric.eigenvalue_mono` along `Matrix.toEuclideanLin`. The eigenvalues indexed by
+`ι` are monotone as well (`Matrix.IsHermitian.eigenvalues_le_eigenvalues_of_le`); in particular,
+adding `c • u uᴴ` with `c ≥ 0` does not decrease any of them
+(`Matrix.IsHermitian.eigenvalues_le_eigenvalues_add_smul_vecMulVec`).
 
 ## References
 
@@ -70,5 +73,21 @@ theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le (hA : A.IsHermitian) 
   have hx := (le_iff.1 h).re_dotProduct_nonneg x
   rw [sub_mulVec, dotProduct_sub, map_sub] at hx
   linarith
+
+/-- **Loewner monotonicity of the eigenvalues.** If `A ≤ B` in the Loewner order, then
+`hA.eigenvalues i ≤ hB.eigenvalues i` for every index `i`. -/
+theorem IsHermitian.eigenvalues_le_eigenvalues_of_le (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : A ≤ B) (i : ι) : hA.eigenvalues i ≤ hB.eigenvalues i := by
+  obtain ⟨k, rfl⟩ := (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))).surjective i
+  rw [hA.eigenvalues_apply_equivOfCardEq, hB.eigenvalues_apply_equivOfCardEq]
+  exact hA.eigenvalues₀_le_eigenvalues₀_of_le h k
+
+/-- **Weyl monotonicity for a rank-one perturbation.** Adding `c • u uᴴ` with `c ≥ 0` to a
+Hermitian matrix does not decrease any of its eigenvalues. -/
+theorem IsHermitian.eigenvalues_le_eigenvalues_add_smul_vecMulVec (hA : A.IsHermitian) {c : ℝ}
+    (hc : 0 ≤ c) (u : ι → 𝕜) (hB : (A + (c : 𝕜) • vecMulVec u (star u)).IsHermitian) (i : ι) :
+    hA.eigenvalues i ≤ hB.eigenvalues i :=
+  hA.eigenvalues_le_eigenvalues_of_le hB (le_add_of_nonneg_right
+    ((posSemidef_vecMulVec_self_star u).smul (RCLike.ofReal_nonneg.2 hc)).nonneg) i
 
 end Matrix

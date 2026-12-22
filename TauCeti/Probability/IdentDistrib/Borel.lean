@@ -18,6 +18,13 @@ allow a Borel substitution to be replaced by a measurable map on the product
 σ-algebra. This permits arithmetic on joint laws of Banach-valued variables without a
 separability assumption on their ambient spaces.
 
+Continuous substitutions with measurable fixed-input sections also preserve conditional
+laws on sigma-finite conditioning levels, without separability assumptions.
+
+The measurable-extension argument follows
+`ProbabilityTheory.IdentDistrib.comp_of_measurable_borel_prod`, using Mathlib's joint
+measurability theorem for continuous substitutions with measurable sections.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -92,5 +99,43 @@ theorem comp_of_measurable_borel_prod
     CondIdentDistrib m (fun ω ↦ u (f ω, g ω)) (fun ω ↦ u (f' ω, g' ω)) μ :=
   condIdentDistrib_iff.mpr fun s hs ↦
     (condIdentDistrib_iff.mp h s hs).comp_of_measurable_borel_prod hf.restrict hg.restrict hu
+
+end TauCeti.CondIdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {Ω E F : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [TopologicalSpace E] [MetrizableSpace E] [MeasurableSpace E] [BorelSpace E]
+  [TopologicalSpace F] [PseudoMetrizableSpace F] [MeasurableSpace F] [BorelSpace F]
+  {f g : Ω → E}
+
+/-- A continuous substitution with past-measurable fixed-input sections preserves
+conditional laws. Neither the input nor the output space has to be separable. Strong
+measurability is required only for the first input; equality of laws supplies the common
+essentially separable range. -/
+theorem apply_of_forall_of_continuous (h : CondIdentDistrib m f g μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] (hf : AEStronglyMeasurable f μ)
+    {u : Ω → E → F} (hu : ∀ x, Measurable[m] fun ω ↦ u ω x)
+    (hc : ∀ ω, Continuous (u ω)) :
+    CondIdentDistrib m (fun ω ↦ u ω (f ω)) (fun ω ↦ u ω (g ω)) μ := by
+  obtain ⟨s, hs, hfs⟩ := hf.isSeparable_ae_range
+  let S := closure s
+  let : SecondCountableTopology S := hs.closure.secondCountableTopology
+  have hS : ∀ᵐ ω ∂μ, f ω ∈ S := hfs.mono fun _ hx ↦ subset_closure hx
+  have hS' := h.identDistrib.ae_mem_snd isClosed_closure.measurableSet hS
+  -- The second factor records the past, with its own sigma-algebra.
+  let : MeasurableSpace Ω := m
+  let e : S × Ω → E × Ω := fun z ↦ (z.1.val, z.2)
+  have he : MeasurableEmbedding e :=
+    (MeasurableEmbedding.subtypeVal isClosed_closure.measurableSet).prodMap .id
+  have humeas : Measurable (fun z : S × Ω ↦ u z.2 z.1) :=
+    measurable_uncurry_of_continuous_of_measurable
+      (fun ω ↦ (hc ω).comp continuous_subtypeVal) (fun x ↦ hu x)
+  obtain ⟨v, hv, hve⟩ := he.exists_measurable_extend humeas (fun z ↦ ⟨u z.2 z.1⟩)
+  have heq (x : E) (ω : Ω) (hx : x ∈ S) : v (x, ω) = u ω x :=
+    congrFun hve (⟨x, hx⟩, ω)
+  have hjoint := h.comp_prodMk hm (v := id) measurable_id hv
+  exact hjoint.congr (hS.mono fun ω hx ↦ heq _ _ hx)
+    (hS'.mono fun ω hx ↦ heq _ _ hx)
 
 end TauCeti.CondIdentDistrib

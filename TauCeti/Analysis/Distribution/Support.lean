@@ -69,6 +69,10 @@ near the support.
   `Distribution.isCompact_dsupport_comp_evalCLM_comp_toBoundedContinuousFunctionCLM`: support under
   smooth multiples and cutoffs, open/regularity restriction, existence of a test cutoff equal to
   one near the support, and compactness of point-evaluation support.
+* `Distribution.comp_monoCLM_eq_zero_of_disjoint`,
+  `Distribution.notMem_dsupport_of_comp_monoCLM_eq_zero`: a continuous linear map on test
+  functions restricts to zero on an open set disjoint from its support, and is not supported on an
+  open set to which it restricts as zero.
 * `Distribution.exists_cutoff_abs_le_one`: a cutoff equal to one near the support of `T` can be
   replaced by one with `|ψ| ≤ 1` and the same germ, supported in any neighbourhood of that support.
 * `Distribution.augmentation`: the pairing `T (χ • c)` with a cutoff `χ` equal to one near the
@@ -337,15 +341,16 @@ theorem dsupport_comp_subset_inter_of_tsupport_subset {Ω' : Opens E} {S : Set E
 /-- The support of a multiple `T ∘ (g ·)` of a map on test functions lies both in the support of
 `g` and in the support of `T`. In particular, multiplying by a test function `g` produces a
 compactly supported map. -/
-theorem dsupport_comp_smulLeftCLM_subset (g : E → ℝ) :
+theorem dsupport_comp_smulLeftCLM_subset {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] (g : E → 𝕜) :
     dsupport (T ∘ TestFunction.smulLeftCLM Ω F n g) ⊆ tsupport g ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport g)
     (TestFunction.tsupport_smulLeftCLM_subset g)
 
 /-- The support of `T ∘ (g ·)`, for a function `g` that is `C^n` on `Ω` only, lies both in the
 support of `g` and in the support of `T`. -/
-theorem dsupport_comp_smulLeftCLMOfContDiffOn_subset [FiniteDimensional ℝ E] {g : E → ℝ}
-    (hg : ContDiffOn ℝ n g Ω) :
+theorem dsupport_comp_smulLeftCLMOfContDiffOn_subset {𝕜 : Type*} [NormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] {g : E → 𝕜} (hg : ContDiffOn ℝ n g Ω) :
     dsupport (T ∘ TestFunction.smulLeftCLMOfContDiffOn hg) ⊆ tsupport g ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport g)
     (TestFunction.tsupport_smulLeftCLMOfContDiffOn_subset hg)
@@ -354,7 +359,8 @@ theorem dsupport_comp_smulLeftCLMOfContDiffOn_subset [FiniteDimensional ℝ E] {
 (`TestFunction.cutoffCLM`), lies both in the support of `χ` and in the support of `T`. For a test
 function `χ` on `Ω` and `Ω' = ⊤`, the map `T ∘ (χ ·)` is the extension by zero of `χ T` from `Ω`
 to the whole space. -/
-theorem dsupport_comp_cutoffCLM_subset {Ω' : Opens E} {χ : E → ℝ} (hχ : ContDiff ℝ n χ)
+theorem dsupport_comp_cutoffCLM_subset {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] {Ω' : Opens E} {χ : E → 𝕜} (hχ : ContDiff ℝ n χ)
     (hχΩ : tsupport χ ∩ Ω' ⊆ Ω) :
     dsupport (T ∘ TestFunction.cutoffCLM (F := F) hχ hχΩ) ⊆ tsupport χ ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport χ)
@@ -515,6 +521,32 @@ theorem dsupport_comp_extDerivCLM_subset {k : ℕ} (f : 𝓓(Ω, E [⋀^Fin (k +
   dsupport_comp_subset_of_tsupport_subset f TestFunction.tsupport_extDerivCLM_subset
 
 end Augmentation
+
+section Restriction
+
+variable [AddCommMonoid V] [Module ℝ V] [TopologicalSpace V] {T : 𝓓^{n}(Ω, F) →L[ℝ] V}
+  {U : Opens E}
+
+/-- The restriction of a continuous linear map on test functions to an open set `U ≤ Ω` disjoint
+from its support vanishes. -/
+theorem comp_monoCLM_eq_zero_of_disjoint (hU : U ≤ Ω) (h : Disjoint (U : Set E) (dsupport T)) :
+    T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0 := by
+  ext φ
+  rw [ContinuousLinearMap.comp_apply, zero_apply]
+  refine map_eq_zero_of_disjoint_dsupport T (h.mono_left ?_)
+  rw [TestFunction.coe_monoCLM_of_le le_rfl hU]
+  exact φ.tsupport_subset
+
+/-- A continuous linear map on test functions whose restriction to an open neighbourhood `U ≤ Ω`
+of `x` vanishes is not supported at `x`. -/
+theorem notMem_dsupport_of_comp_monoCLM_eq_zero (hU : U ≤ Ω)
+    (hT : T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(U, F) →L[ℝ] 𝓓^{n}(Ω, F)) = 0) {x : E}
+    (hx : x ∈ U) : x ∉ dsupport T := by
+  refine (notMem_dsupport_iff x).2 ⟨U, fun φ hφ ↦ ?_, U.isOpen, hx⟩
+  obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ hU hφ
+  exact DFunLike.congr_fun hT ψ
+
+end Restriction
 
 section AugmentationConst
 

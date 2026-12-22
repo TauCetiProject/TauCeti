@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.LinearDisjoint
+public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.FieldTheory.Relrank
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.LinearAlgebra.LinearIndependent.Algebra
@@ -16,6 +17,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
+import TauCeti.FieldTheory.Minpoly.Lifts
 
 /-!
 # Relative degrees under linearly disjoint base change
@@ -328,6 +330,30 @@ theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_transcendental 
   exact IntermediateField.LinearDisjoint.of_basis_left a
     ((LinearIndependent.iff_fractionRing S k⟮y⟯).mp
       (hAS.symm.linearIndependent_right_of_flat a.linearIndependent))
+
+open IntermediateField in
+/-- Adjoining an element whose minimal polynomial over the larger field lifts to
+the smaller field yields a simple extension linearly disjoint from the larger field. -/
+theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lifts {x : E}
+    (h : minpoly k' x ∈ Polynomial.lifts (algebraMap k k')) :
+    (k⟮x⟯).LinearDisjoint k' := by
+  by_cases hx : IsIntegral k' x
+  · have hxk := hx.of_minpoly_mem_lifts h
+    let bK := adjoin.powerBasis hxk
+    apply IntermediateField.LinearDisjoint.of_basis_left bK.basis
+    have hb : (k⟮x⟯).val ∘ bK.basis = fun i : Fin bK.dim ↦ x ^ (i : ℕ) := by
+      funext i
+      simp only [Function.comp_apply, PowerBasis.basis_eq_pow, bK, adjoin.powerBasis_gen,
+        IntermediateField.coe_val, IntermediateField.coe_pow, AdjoinSimple.coe_gen]
+    have hdim : bK.dim = (minpoly k' x).natDegree := by
+      simp only [bK, adjoin.powerBasis_dim]
+      rw [← minpoly.map_algebraMap hxk h, Polynomial.natDegree_map]
+    rw [hb, hdim]
+    exact linearIndependent_pow (K := k') x
+  · have htr : Transcendental k' x := fun ha ↦ hx ha.isIntegral
+    have hd := (IntermediateField.linearDisjoint_adjoin_simple_of_transcendental (k := k) htr).symm
+    rw [IntermediateField.linearDisjoint_iff, ← AlgHom.fieldRange_toSubalgebra]
+    exact IntermediateField.linearDisjoint_iff'.mp hd
 
 /-- **The degree over `k(y)` factors through the intermediate constant field `k'`**: if `y : E` is
 transcendental over `k'`, then `[E : k(y)] = [k' : k] · [E : k'(y)]`. The middle step

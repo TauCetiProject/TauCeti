@@ -100,6 +100,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `isotropy_eq_bot_iff_mem_interior_convexHull_range`,
   `stabilizer_eq_bot_iff_mem_interior_convexHull_range`: the action is locally free, and for an
   effective action free, exactly over the interior of the moment polytope.
+* `convexHull_range_subset_closure_interior`: for an effective action, the moment polytope lies in
+  the closure of its interior.
 
 ## References
 
@@ -464,5 +466,27 @@ theorem stabilizer_eq_bot_iff_mem_interior_convexHull_range [FaithfulSMul G M]
           (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) := by
   rw [h.stabilizer_eq_bot_iff_isotropy_eq_bot hσ hG hdim]
   exact h.isotropy_eq_bot_iff_mem_interior_convexHull_range hσ hG hdim
+
+/-- **The interior of the moment polytope is dense in it.** Let a compact commutative Lie group
+`G`, such as a torus, act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Then
+the moment polytope `Δ = conv μ(M)` lies in the closure of its interior. -/
+theorem convexHull_range_subset_closure_interior [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) :
+    convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⊆
+      closure (interior (convexHull ℝ
+        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) := by
+  obtain ⟨U, -, hUd, hU⟩ := h.exists_isOpen_dense_forall_stabilizer_eq_bot hσ hG hdim
+  refine convexHull_min ?_ (convex_convexHull ℝ _).interior.closure
+  rintro _ ⟨y, rfl⟩
+  refine closure_mono ?_ (mem_closure_image (f := fun y ↦
+    (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))
+      h.contMDiff_toContinuousLinearMap.continuous.continuousAt (hUd y))
+  rintro _ ⟨z, hz, rfl⟩
+  exact (h.stabilizer_eq_bot_iff_mem_interior_convexHull_range hσ hG hdim).1 (hU z hz)
 
 end TauCeti.SmoothTwoForm.IsMomentMap

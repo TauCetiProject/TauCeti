@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Lattice.Full
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
+import TauCeti.Algebra.Module.Lattice.ValuationRing
+import TauCeti.Analysis.Normed.Ring.IntegralScalars
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
+
+/-!
+# The lattice of integral algebraic modular forms
+
+Let `E` be a CM field with a CM type `Φ`, and let `j : ℂ → F` be an embedding into an ultrametric
+normed field over `ℚ_[p]`, with valuation ring `𝒪 = {z | ‖j z‖ ≤ 1}`. Consider the algebraic modular
+forms of a weight `(μ, e)`, an open level and trivial character on the standard definite hermitian
+space of `E`. The integral ones are a full lattice in this complex space. Hence they are a finitely
+generated `𝒪`-module, which is free because `𝒪` is a valuation ring
+(`Submodule.IsLattice.free_of_valuationRing`). Each of their `𝒪`-bases is a complex basis of the
+space of forms (`Module.Basis.extendOfIsFullLattice`), and their rank is its dimension
+(`Submodule.IsFullLattice.finrank_eq`).
+
+For the proof, the level is intersected with the group of integral points. The smaller level has
+finitely many classes, and a form is integral exactly when the finitely many coordinates of its
+values at integral representatives of these classes lie in `𝒪`.
+
+## Main results
+
+* `TauCeti.CMType.isFullLattice_integralFormsOfLevel`: the integral forms of an open level are a
+  full lattice in the space of forms.
+-/
+
+public section
+
+open NumberField TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  (Φ : CMType E) {n : ℕ} (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+  [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {F : Type*} [NormedField F] [IsUltrametricDist F]
+  (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
+  {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+
+local notation "X" => FramedHermitianSpace.standard E (Fin n)
+local notation "ρ" => Φ.schurWeightRep n μ e
+local notation "Classes" => DoubleCoset.Quotient
+  (FramedHermitianSpace.finiteRationalPoints X : Set (finiteAdelicUnitaryGroup E (Fin n)))
+
+/-- Integrality of a form does not depend on its level: a form of level `K` is integral exactly
+when it is integral as a form of a smaller level `L`. -/
+theorem inclusion_mem_integralFormsOfLevel_iff {L : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hle : (X).algebraicModularFormsOfLevel ρ K 1 ≤ (X).algebraicModularFormsOfLevel ρ L 1)
+    {φ : (X).algebraicModularFormsOfLevel ρ K 1} :
+    Submodule.inclusion hle φ ∈ Φ.integralFormsOfLevel μ e p j L ↔
+      φ ∈ Φ.integralFormsOfLevel μ e p j K := by
+  simp only [mem_integralFormsOfLevel, Submodule.coe_inclusion]
+
+/-- **The integral forms of an open level are a full lattice** in the complex space of forms of the
+level. -/
+theorem isFullLattice_integralFormsOfLevel
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n)))) :
+    Submodule.IsFullLattice (V := (X).algebraicModularFormsOfLevel ρ K 1) ℂ
+      (Φ.integralFormsOfLevel μ e p j K) := by
+  -- Pass to the level `L` of the integral points of `K`, which has finitely many classes.
+  let L := K ⊓ integralAdelicUnitaryGroup E (Fin n)
+  have hL : IsUnitaryLevel L := ⟨inf_le_right, hK.inter (isOpen_integralAdelicUnitaryGroup E _)⟩
+  have hfin := (hL.hasFiniteType_finiteRationalPoints X).finite_doubleCoset
+  obtain ⟨c, hc, hcp⟩ := (X).exists_rep_mem_integralOn L (Set.finite_range fun τ ↦
+    (j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))).padicPrime p)
+  have hle : (X).algebraicModularFormsOfLevel ρ K 1 ≤ (X).algebraicModularFormsOfLevel ρ L 1 := by
+    simpa only [MonoidHom.one_comp] using
+      (X).algebraicModularFormsOfLevel_mono ρ (inf_le_left : L ≤ K) 1
+  -- The coordinates of the values of a form at the representatives.
+  let f : (X).algebraicModularFormsOfLevel ρ K 1 →ₗ[ℂ]
+      (Classes L × (∀ τ, BoundedSSYT n (μ τ)) → ℂ) :=
+    { toFun φ a := (φ.val.val (c a.1)).coords a.2
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+  have hf : Function.Injective f := fun φ ψ h ↦ Submodule.inclusion_injective hle <|
+    (X).algebraicModularFormsOfLevel_ext ρ c hc fun q ↦
+      WeylCoord.ext (funext fun A ↦ congrFun h (q, A))
+  convert Submodule.isFullLattice_comap_of_valuationRing
+    (W := (X).algebraicModularFormsOfLevel ρ K 1)
+    (coordinateIntegralSubmodule j (Pi.basisFun ℂ _)) f hf using 1
+  -- Integrality is tested at the smaller level `L`, on the coordinates at the representatives.
+  ext φ
+  have hLp : L ≤ integralOn E (Fin n) (Set.range fun τ ↦
+      (j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))).padicPrime p) :=
+    hL.le_integralAdelicUnitaryGroup.trans (integralAdelicUnitaryGroup_le_integralOn _)
+  rw [← Φ.inclusion_mem_integralFormsOfLevel_iff μ e p j hle,
+    Φ.mem_integralFormsOfLevel_iff_forall_rep μ e p j hLp hc hcp, Submodule.mem_comap,
+    LinearMap.restrictScalars_apply, mem_coordinateIntegralSubmodule, isCoordinateIntegralAt_def,
+    Prod.forall]
+  simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Pi.basisFun_repr,
+    RingHom.mem_integralScalarSubring, Submodule.coe_inclusion]
+
+end TauCeti.CMType

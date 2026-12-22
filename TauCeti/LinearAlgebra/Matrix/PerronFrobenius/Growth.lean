@@ -52,7 +52,7 @@ theorem expGrowthSup_sum_pow_mulVec_le (M : Matrix n n ℝ) :
   let := Matrix.linftyOpNormedAlgebra (R := ℂ) (n := n) (α := ℂ)
   set N : Matrix n n ℂ := M.map (↑)
   have hbound (k : ℕ) : ENNReal.ofReal (∑ i, (M ^ k *ᵥ 1) i) ≤
-      (Fintype.card n : ℝ≥0∞) * (‖N ^ k‖₊ : ℝ≥0∞) := by
+      (Fintype.card n : ℝ≥0∞) * ‖N ^ k‖ₑ := by
     have hrow (i : n) : (M ^ k *ᵥ 1) i ≤ ‖N ^ k‖ := by
       have hk : (N ^ k *ᵥ 1) i = ((M ^ k *ᵥ 1) i : ℂ) := by
         have hpow : (M ^ k).map (↑) = N ^ k := Matrix.map_pow M Complex.ofRealHom k
@@ -68,11 +68,10 @@ theorem expGrowthSup_sum_pow_mulVec_le (M : Matrix n n ℝ) :
           gcongr
           simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hrow i
       _ = _ := by
-          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ofReal_norm,
-            eNorm_eq_nnNorm]
-  calc _ ≤ expGrowthSup fun k ↦ (‖N ^ k‖₊ : ℝ≥0∞) :=
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ofReal_norm]
+  calc _ ≤ expGrowthSup fun k ↦ ‖N ^ k‖ₑ :=
         expGrowthSup_le_of_eventually_le (ENNReal.natCast_ne_top _) (Eventually.of_forall hbound)
-    _ = _ := expGrowthSup_eq_log_of_tendsto_rpow (spectrum.gelfand_formula N)
+    _ = _ := expGrowthSup_eq_log_of_tendsto_rpow (gelfand_formula N)
 
 /-- The entry sums `∑ i, (M ^ k *ᵥ 1) i` of the powers of an entrywise nonnegative real square
 matrix grow at least like its spectral radius, by the Perron–Frobenius theorem. -/

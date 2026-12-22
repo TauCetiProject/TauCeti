@@ -267,15 +267,7 @@ theorem isCompactOperator_rep_mul_sqrt (a : A) :
 private theorem isCompactOperator_doublingOperator_commutator (a : A) :
     IsCompactOperator ⇑(doublingOperator M.operator * (M.rep a).withLpProdMap 2 (0 : H →L[ℂ] H) -
       (M.rep a).withLpProdMap 2 (0 : H →L[ℂ] H) * doublingOperator M.operator) := by
-  have h : doublingOperator M.operator * (M.rep a).withLpProdMap 2 0 -
-      (M.rep a).withLpProdMap 2 0 * doublingOperator M.operator =
-        WithLp.blockL2 (M.operator * M.rep a - M.rep a * M.operator)
-          (-(M.rep a * CFC.sqrt (1 - M.operator * M.operator)))
-          (CFC.sqrt (1 - M.operator * M.operator) * M.rep a) 0 := by
-    rw [doublingOperator_def, ← WithLp.blockL2_zero_zero, WithLp.blockL2_mul_blockL2,
-      WithLp.blockL2_mul_blockL2, WithLp.blockL2_sub_blockL2]
-    simp [← mul_def]
-  rw [h]
+  rw [doublingOperator_mul_withLpProdMap_zero_sub_withLpProdMap_zero_mul]
   exact WithLp.isCompactOperator_blockL2 (M.isCompactOperator_commutator a)
     (M.isCompactOperator_rep_mul_sqrt a).neg (M.isCompactOperator_sqrt_mul_rep a)
     isCompactOperator_zero

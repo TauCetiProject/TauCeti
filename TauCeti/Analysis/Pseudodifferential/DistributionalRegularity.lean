@@ -356,7 +356,7 @@ private theorem memSobolev_cutoffTempered_of_isEllipticAbove {p : ℝ≥0∞} [F
     (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
       ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
     (hPψ : TemperedDistribution.MemSobolev s p
-      ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ)) :
+      ((∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).cutoffTempered ψ)) :
     TemperedDistribution.MemSobolev (s + M) p (T.cutoffTempered φ) := by
   -- `u = χ T` has finite order on the `Lᵖ` scale.
   obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered_of_one_lt hp hp_top χ
@@ -385,7 +385,7 @@ theorem IsLocallyMemSobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp {p : �
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ}
     (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)} {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemSobolevAt s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemSobolevAt s
       p x) :
     T.IsLocallyMemSobolevAt (s + M) p x := by
   obtain ⟨U, hU, hUΩ, hPU⟩ := isLocallyMemSobolevAt_iff.1 hPT
@@ -406,7 +406,7 @@ theorem IsLocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallySobolevAt s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallySobolevAt s
       x) :
     T.IsLocallySobolevAt (s + M) x :=
   isLocallyMemSobolevAt_two_iff.1 <|
@@ -420,7 +420,7 @@ theorem isLocallySobolevAt_sum_smul_smulLeftCLM_iteratedLineDerivOp_iff
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallySobolevAt s x ↔
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallySobolevAt s x ↔
       T.IsLocallySobolevAt (s + M) x :=
   ⟨.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk hσ, fun h ↦ by
     simpa using h.sum_smul_smulLeftCLM_iteratedLineDerivOp t c hg m hk⟩
@@ -433,7 +433,7 @@ theorem sobolevSingularSupport_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_foral
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M)
     (hσ : ∀ x ∈ Ω, ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
     (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevSingularSupport s =
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevSingularSupport s =
       T.sobolevSingularSupport (s + M) := by
   ext x
   simp only [mem_sobolevSingularSupport_iff, and_congr_right_iff]
@@ -464,8 +464,8 @@ coefficients frozen at `x`, `principalSymbol t (fun i y ↦ c i * g i y) m M x`,
 theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x ξ : CoordinateSpace n} {s : ℝ}
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsMicrolocallySobolevAt s
-      x ξ)
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsMicrolocallySobolevAt
+      s x ξ)
     (hξ : principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0) :
     T.IsMicrolocallySobolevAt (s + M) x ξ := by
   rcases eq_or_ne ξ 0 with rfl | hξ0
@@ -519,7 +519,7 @@ theorem isMicrolocallySobolevAt_sum_smul_smulLeftCLM_iteratedLineDerivOp_iff
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x ξ : CoordinateSpace n} {s : ℝ}
     (hξ : principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).IsMicrolocallySobolevAt s x ξ ↔
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsMicrolocallySobolevAt s x ξ ↔
       T.IsMicrolocallySobolevAt (s + M) x ξ :=
   ⟨fun h ↦ h.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk hξ, fun h ↦ by
     simpa using h.sum_smul_smulLeftCLM_iteratedLineDerivOp t c hg m hk⟩
@@ -534,7 +534,7 @@ theorem
     (s : ℝ) (t : Finset ι) (c : ι → ℂ) (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (T : 𝓓'(Ω, ℂ)) :
     T.sobolevWaveFrontSet (s + M) ⊆
-      (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevWaveFrontSet s ∪
+      (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevWaveFrontSet s ∪
         characteristicSet t (fun i y ↦ c i * g i y) m M := by
   rintro ⟨x, ξ⟩ hp
   obtain ⟨hx, hξ, hT⟩ := mem_sobolevWaveFrontSet_iff.1 hp
@@ -551,7 +551,7 @@ theorem sobolevWaveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_forall_n
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M)
     (hσ : ∀ x ∈ Ω, ∀ ξ, ξ ≠ 0 → principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0)
     (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevWaveFrontSet s =
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevWaveFrontSet s =
       T.sobolevWaveFrontSet (s + M) := by
   ext ⟨x, ξ⟩
   simp only [mem_sobolevWaveFrontSet_iff, and_congr_right_iff]
@@ -573,7 +573,8 @@ private theorem memBesov_cutoffTempered_of_isEllipticAbove
     (hR : (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.IsEllipticAbove R)
     (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
       ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
-    (hPψ : ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ).MemBesov ρ s p q) :
+    (hPψ :
+      ((∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).cutoffTempered ψ).MemBesov ρ s p q) :
     (T.cutoffTempered φ).MemBesov ρ (s + M) p q := by
   -- `u = χ T` has finite order on the Besov scale and on the Sobolev scale `H^r`.
   obtain ⟨r, hr⟩ := exists_memBesov_cutoffTempered ρ hp
@@ -605,7 +606,7 @@ theorem IsLocallyMemBesovAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hp : 1 < p) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemBesovAt ρ s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemBesovAt ρ s
       p q x) :
     T.IsLocallyMemBesovAt ρ (s + M) p q x := by
   obtain ⟨U, hU, hUΩ, hPU⟩ := isLocallyMemBesovAt_iff.1 hPT
@@ -626,7 +627,7 @@ theorem IsLocallyCkHolderAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {j : ℕ} {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyCkHolderAt j α
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyCkHolderAt j α
       x) :
     T.IsLocallyCkHolderAt (j + M) α x := by
   have hreg := (hPT.isLocallyMemBesovAt default).of_sum_smul_smulLeftCLM_iteratedLineDerivOp

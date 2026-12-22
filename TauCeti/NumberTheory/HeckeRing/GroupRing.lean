@@ -33,9 +33,13 @@ its **coset function** is `a ⋆ 1_K = ∑_b c_b 1_{bK}`, the function
   `𝔄(Δ, K) →ₐ[A] 𝕋 Δ K A` (`Submonoid.cosetFunctionHom`, `Submonoid.cosetFunctionHom_surjective`).
 * Two elements of `𝔄(Δ, K)` have the same image exactly when they have the same coset function
   (`Submonoid.cosetFunctionHom_eq_cosetFunctionHom_iff`), so the kernel consists of the elements
-  of coset function `0` (`Submonoid.cosetFunctionHom_eq_zero_iff`). Over a commutative ring, the
-  Hecke ring is the quotient of `𝔄(Δ, K)` by this kernel
+  of coset function `0` (`Submonoid.cosetFunctionHom_eq_zero_iff`), that is, `𝔄(Δ, K) ∩ 𝔍_K` for
+  the left ideal `𝔍_K = Subgroup.cosetFunctionKer K A` (`Submonoid.ker_cosetFunctionHom`). Over a
+  commutative ring, the Hecke ring is the quotient of `𝔄(Δ, K)` by this kernel
   (`Submonoid.quotientKerCosetFunctionHomEquiv`).
+* For `a ∈ A[G]` and `a′ ∈ 𝔄(Δ, K)` with image `f`, the coset function of `a a′` is the right
+  action `(a ⋆ 1_K) ∗ f` of `f` on the coset function of `a`
+  (`MonoidAlgebra.mapDomain_coeff_mul_apply_cosetFunctionHom`).
 * On `K`-fixed vectors, `a ∈ 𝔄(Δ, K)` acts as the Hecke operator of the function `∑_D f(D) 1_D` of
   its image `f` (`Representation.asAlgebraHom_apply_eq_heckeOperator_cosetFunctionHom`); over a
   commutative ring, this is the action of `f` on the `K`-invariants
@@ -75,6 +79,9 @@ cosets, which is Shimura's multiplicity (`HeckeCoset.sum_indicator_mul`).
 * `Submonoid.cosetFunctionHom_surjective`, `Submonoid.cosetFunctionHom_eq_cosetFunctionHom_iff`,
   `Submonoid.cosetFunctionHom_eq_zero_iff`: the homomorphism is onto, and its fibres are the
   elements with a given coset function.
+* `Submonoid.ker_cosetFunctionHom`: the kernel is `𝔄(Δ, K) ∩ 𝔍_K`.
+* `MonoidAlgebra.mapDomain_coeff_mul_apply_cosetFunctionHom`: the product formula
+  `(a a′) ⋆ 1_K = (a ⋆ 1_K) ∗ f` for `a′ ∈ 𝔄(Δ, K)` with image `f`.
 * `Representation.asAlgebraHom_apply_eq_heckeOperator_cosetFunctionHom`,
   `Representation.coe_invariantsAction_cosetFunctionHom_apply`: on `K`-fixed vectors, `a` acts as
   its image in `𝕋 Δ K A`.
@@ -172,13 +179,13 @@ theorem mapDomain_coeff_toMonoidAlgebra_apply (f : HeckeCosetModule Δ H₁ H₂
       ∑ D ∈ f.support, f D * (doubleCoset (D.rep : G) H₁ H₂).indicator 1 x := by
   classical
   rw [toMonoidAlgebra_apply, sum_def, MonoidAlgebra.coeff_sum,
-    Finsupp.mapDomain_finsetSum, Finsupp.finsetSum_apply]
+    Finsupp.mapDomain_finsetSum, _root_.sum_apply]
   refine Finset.sum_congr rfl fun D hD ↦ ?_
   have := hf D hD
   have := Fintype.ofFinite (DecompQuotient H₁ H₂ (D.rep : G))
   have hb := Subgroup.isCosetSystem_out_mul H₁ H₂ (D.rep : G)
   rw [finsum_eq_sum_of_fintype, MonoidAlgebra.coeff_smul, Finsupp.mapDomain_smul,
-    Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum]
+    _root_.smul_apply, smul_eq_mul, MonoidAlgebra.coeff_sum]
   simp only [MonoidAlgebra.coeff_single]
   rw [hb.coe_mapDomain_sum_single]
   congr 1
@@ -323,8 +330,8 @@ private theorem mapDomain_coeff_toMonoidAlgebra_mul_apply_rep (f₁ f₂ : 𝕋 
   simp only [HeckeCosetModule.sum_apply, HeckeCosetModule.smul_apply]
   rw [toMonoidAlgebra_eq_sum f₁]
   simp only [Finset.sum_mul, smul_mul_assoc, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-    Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_smul, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, smul_eq_mul, MonoidAlgebra.mapDomain_coeff_single_mul_apply,
+    Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_smul, _root_.sum_apply,
+    _root_.smul_apply, smul_eq_mul, MonoidAlgebra.mapDomain_coeff_single_mul_apply,
     _root_.one_mul, mapDomain_coeff_toMonoidAlgebra_apply f₂ fun _ _ ↦ inferInstance,
     HeckeCosetModule.sum_def]
   refine Finset.sum_congr rfl fun D₁ _ ↦ ?_
@@ -454,6 +461,30 @@ theorem cosetFunctionHom_eq_zero_iff (a : Δ.heckeRepresentatives K A) :
     cosetFunctionHom Δ K A a = 0 ↔
       Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (a : MonoidAlgebra A G).coeff = 0 := by
   simpa using cosetFunctionHom_eq_cosetFunctionHom_iff (a := a) (b := 0)
+
+/-- **The kernel of `𝔄(Δ, K) → 𝕋 Δ K A` is `𝔄(Δ, K) ∩ 𝔍_K`**, the elements of `𝔄(Δ, K)` lying in
+the left ideal `𝔍_K` of elements of coset function `0` (`Subgroup.cosetFunctionKer`). -/
+theorem ker_cosetFunctionHom :
+    RingHom.ker (cosetFunctionHom Δ K A : Δ.heckeRepresentatives K A →+* 𝕋 Δ K A) =
+      (K.cosetFunctionKer A).comap (Δ.heckeRepresentatives K A).val := by
+  ext a
+  rw [RingHom.mem_ker, Ideal.mem_comap, Subgroup.mem_cosetFunctionKer]
+  exact cosetFunctionHom_eq_zero_iff a
+
+/-- **The product formula `(a a′) ⋆ 1_K = (a ⋆ 1_K) ∗ f`.** For `a ∈ A[G]` and `a′ ∈ 𝔄(Δ, K)` with
+image `f` in the Hecke ring, the coset function of `a a′` is the right action of `f` on the coset
+function `m` of `a`: its value at `x K` is `∑_{z K} m(z K) F(z⁻¹ x)`, where `F = ∑_D f(D) 1_D` is
+`f` as a function on `G` and the sum runs over the cosets in the support of `m`, with any
+representatives `z`. -/
+theorem _root_.MonoidAlgebra.mapDomain_coeff_mul_apply_cosetFunctionHom (a : MonoidAlgebra A G)
+    (a' : Δ.heckeRepresentatives K A) (x : G) :
+    Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) (a * a').coeff (x : G ⧸ K) =
+      (Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff).sum fun q c ↦
+        c * ∑ D ∈ (cosetFunctionHom Δ K A a').support, cosetFunctionHom Δ K A a' D *
+          (doubleCoset (D.rep : G) K K).indicator 1 ((q.out : G)⁻¹ * x) := by
+  simp only [sum_mul_indicator_cosetFunctionHom_apply,
+    MonoidAlgebra.mapDomain_coeff_mul_apply_of_mem_universalLevelAlgebra a
+      (mem_heckeRepresentatives.mp a'.property).1]
 
 end CommSemiring
 

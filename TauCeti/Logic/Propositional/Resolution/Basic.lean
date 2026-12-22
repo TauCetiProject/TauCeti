@@ -85,8 +85,6 @@ an input clause of `S` as the other premise. It implies ordinary derivability fr
 
 public section
 
-open Std.Sat (Literal)
-
 namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]
@@ -361,6 +359,22 @@ theorem IsDerivation.append (h₁ : IsDerivation S L₁) (h₂ : IsDerivation S 
   | cons_of_mem hC _ ih => exact ih.cons_of_mem hC
   | cons_resolve _ hA hB hl hn ih =>
     exact ih.cons_resolve (List.mem_append_left _ hA) (List.mem_append_left _ hB) hl hn
+
+/-- Keeping the last occurrence of each clause preserves a derivation. Since the most recent
+clause is first, this keeps the earliest justification of each clause. -/
+theorem IsDerivation.dedup (h : IsDerivation S L) : IsDerivation S L.dedup := by
+  induction h with
+  | nil => exact .nil
+  | cons_of_mem hC _ ih =>
+    rw [List.dedup_cons]
+    split
+    · exact ih
+    · exact ih.cons_of_mem hC
+  | cons_resolve _ hA hB hl hn ih =>
+    rw [List.dedup_cons]
+    split
+    · exact ih
+    · exact ih.cons_resolve (List.mem_dedup.2 hA) (List.mem_dedup.2 hB) hl hn
 
 /-- A derivation tree with `m` nodes yields a derivation list of length at most `m` headed by
 the root of the tree. -/

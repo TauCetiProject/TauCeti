@@ -301,28 +301,6 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_self (hr₀ : r₀ ∈ Set.ra
     rw [hS]
     exact hinf.image hinj.injOn
 
-variable {H} in
-/-- In a weakly admissible nice diagram the only nonnegative domain of Maslov index zero from a
-generator to itself avoiding the basepoints is the zero domain. -/
-private theorem setOf_maslovIndex_eq_zero_self (hN : H.IsNice χ) (hW : H.WeaklyAdmissible)
-    (x : H.Generator) :
-    {E | H.IsDomainBetween x x E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
-      H.maslovIndex χ x x E = 0} = {0} := by
-  ext E
-  refine ⟨fun ⟨hD, hz, hD0, hμ⟩ => hN.eq_zero_of_maslovIndex_nonpos hW hD hD0 hz hμ.le, ?_⟩
-  rintro rfl
-  exact ⟨isDomainBetween_zero x, fun _ => rfl, le_rfl, map_zero _⟩
-
-variable {H} in
-/-- In a nice diagram there is no nonnegative domain of Maslov index zero between distinct
-generators avoiding the basepoints. -/
-private theorem setOf_maslovIndex_eq_zero_of_ne (hN : H.IsNice χ) {x y : H.Generator}
-    (hxy : x ≠ y) :
-    {E | H.IsDomainBetween x y E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
-      H.maslovIndex χ x y E = 0} = ∅ :=
-  Set.eq_empty_of_forall_notMem fun _ ⟨hD, hz, hD0, hμ⟩ =>
-    hxy (hN.eq_of_maslovIndex_nonpos hD hD0 hz hμ.le)
-
 /-- **The Koszul coefficient `1 + t`.** In a weakly admissible nice diagram, for the reference
 domains induced by `r`, the twisted coefficient of the connected sum with `S¹ × S²` in a region
 containing a basepoint, from `(x, p)` to `(x, q)`, is `1 + t`, where `t = t^{B₁ - B₂}` is the
@@ -343,7 +321,7 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_self (hr₀ : r₀ �
   have hS : Set.range f = (H.sumCircleTimesSphere r₀).hatDomains
       (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
       (H.addBasepointGenerator r₀ x 1) := by
-    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, setOf_maslovIndex_eq_zero_self hN hW,
+    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hN.setOf_maslovIndex_eq_zero_self hW,
       Set.singleton_prod, Set.image_image, Set.image_univ]
   let e : Fin 2 ≃ (H.sumCircleTimesSphere r₀).hatDomains (sumCircleTimesSphereEuler χ r₀)
       (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) :=
@@ -366,7 +344,7 @@ theorem twistedHatCoefficient_sumCircleTimesSphere_zero_one_of_ne (hr₀ : r₀ 
         (sumCircleTimesSphereEuler χ r₀) (H.addBasepointGenerator r₀ x 0)
         (H.addBasepointGenerator r₀ y 1) = 0 :=
   twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty <| by
-    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, setOf_maslovIndex_eq_zero_of_ne hN hxy,
+    rw [H.hatDomains_sumCircleTimesSphere_zero_one r₀ hr₀, hN.setOf_maslovIndex_eq_zero_of_ne hxy,
       Set.empty_prod, Set.image_empty]
 
 /-- For the reference domains induced by `r`, the twisted coefficient of the connected sum with
@@ -411,7 +389,7 @@ theorem twistedHatDifferential_sumCircleTimesSphere_single (hr₀ : r₀ ∈ Set
   refine Finsupp.ext fun g => ?_
   obtain ⟨⟨y, j⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp only [addBasepointGeneratorEquiv_apply, twistedHatDifferential_single_apply,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    add_apply]
   fin_cases i <;> fin_cases j
   · -- From `(x, p)` to `(y, p)`: the coefficient of the original diagram.
     simp [Finsupp.mapDomain_apply_of_injective (hinj 0),

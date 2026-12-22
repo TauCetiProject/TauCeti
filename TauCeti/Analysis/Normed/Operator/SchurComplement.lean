@@ -108,7 +108,7 @@ theorem antilipschitzWith_coprod_prod_coprod {s : ℝ≥0}
   obtain ⟨h₁, h₂⟩ := (coprod_prod_coprod_apply_eq_iff A B C D).1 rfl
   have h := hS.le_mul_norm (_root_.map_zero _) x.2
   rw [h₂] at h
-  simpa using norm_le_of_eq_of_norm_snd_le A B C s.property h₁ h
+  simpa using norm_le_of_eq_of_norm_snd_le A B C s.val_nonneg h₁ h
 
 /-- **A priori estimate for the Schur complement.** An estimate `‖x‖ ≤ k ‖M x‖` for the block
 operator restricts to the estimate `‖z‖ ≤ k ‖S z‖` for its Schur complement `S = D - C A⁻¹ B`. -/

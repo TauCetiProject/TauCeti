@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Nat.Digits.Defs
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # The index of `⟨a, b, c, d⟩` in `⟨a, b, c, d, e⟩` in the presented group of `Th`

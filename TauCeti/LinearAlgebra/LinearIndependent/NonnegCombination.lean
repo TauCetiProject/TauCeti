@@ -84,7 +84,7 @@ theorem nsmul_notMem_closure_range_neg [AddCommGroup M] {v : ι → M}
   have hsum : Finsupp.linearCombination ℤ v (Finsupp.single i (m : ℤ) + n) = 0 := by
     rw [map_add, Finsupp.linearCombination_single, natCast_zsmul, ← hx, hneg, neg_add_cancel]
   have h0 := congr($(hv.finsuppLinearCombination_injective (hsum.trans (map_zero _).symm)) i)
-  simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply] at h0
+  simp only [add_apply, Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at h0
   have := hn i
   omega
 

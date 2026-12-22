@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Regular.Free
 public import TauCeti.LinearAlgebra.Basis.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 
@@ -24,10 +26,15 @@ The inclusion of the span of the lifts induces an isomorphism on completions. If
 coefficient ring is separated, these lifts are linearly independent and their span meets
 the kernel of completion trivially.
 
-There is no finiteness or separatedness assumption on `M`. For example, a divisible summand
-can disappear completely on reduction. The comparison uses
+These basis-lifting results require neither finiteness nor separatedness of `M`. For example,
+a divisible summand can disappear completely on reduction. The comparison uses
 `IsSMulRegular.bijective_quotSMulTop_map_pow` and `IsSMulRegular.bijective_adicCompletion_map`
 on the map from a free module given by the lifts.
+
+If the ring is `(r)`-adically separated and `r` lies in its Jacobson radical, Nakayama’s lemma
+shows that a finitely generated `M` on which `r` acts injectively is free if and only if
+`M / IM` is free over `R / I` (`Module.free_quotSMulTop_iff_free_of_isHausdorff`). Unlike
+`Module.free_quotSMulTop_iff_free`, this criterion does not require finite presentation.
 
 ## References
 
@@ -149,3 +156,21 @@ theorem evalₐ_liftAdicCompletion_repr (n : ℕ) (x : AdicCompletion I M) (i : 
   exact (congrFun (d.repr_sum_self (fun j ↦ evalₐ I n (c.repr x j))) i).symm
 
 end Module.Basis
+
+/-- Over a ring separated for the `(r)`-adic topology, freeness of a finite module can be
+tested modulo an element `r` of the Jacobson radical acting injectively on the module.
+Unlike `Module.free_quotSMulTop_iff_free`, this does not require finite presentation. -/
+theorem Module.free_quotSMulTop_iff_free_of_isHausdorff (R M : Type*) [CommRing R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] {r : R}
+    [IsHausdorff (Ideal.span {r}) R] (hr : r ∈ Ring.jacobson R) (reg : IsSMulRegular M r) :
+    Module.Free (R ⧸ Ideal.span {r}) (QuotSMulTop r M) ↔ Module.Free R M := by
+  refine ⟨fun free ↦ ?_, fun free ↦ inferInstance⟩
+  let I := Ideal.span {r}
+  let b := (Module.Free.chooseBasis (R ⧸ I) (QuotSMulTop r M)).map
+    (QuotSMulTop.quotSpanSingletonSMulTopEquiv r M).symm
+  choose v hv using fun i ↦ Submodule.Quotient.mk_surjective _ (b i)
+  refine Module.Free.of_basis (Module.Basis.mk (b.linearIndependent_lift v hv rfl reg) ?_)
+  apply Submodule.le_of_map_mkQ_le_map_mkQ_of_le_jacobson Module.Finite.fg_top
+    ((Ideal.span_singleton_le_iff_mem _).mpr hr)
+  rw [Submodule.map_mkQ_span_eq_restrictScalars_span (J := I) hv, b.span_eq]
+  exact le_top

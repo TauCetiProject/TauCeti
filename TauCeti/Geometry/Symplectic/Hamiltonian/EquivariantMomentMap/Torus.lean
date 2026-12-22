@@ -28,7 +28,12 @@ is invariant (`TauCeti.SmoothTwoForm.hamiltonianTorusData_iff`). Neither clause 
 follows from the other ones in general: for the translation action of `ℝ²` on itself with
 `σ = dx ∧ dy`, every moment map `μ(x)(ξ) = σ(ξ, x) + c(ξ)` fails to be invariant, and the
 reflection `(x, y) ↦ (x, -y)` of the zero-dimensional group `ℤ / 2` fails to preserve `σ` while
-`μ = 0` satisfies the other two clauses.
+`μ = 0` satisfies the other two clauses. For a group with zero Lie algebra, such as a discrete
+group, the moment equation and the invariance hold for every `μ`, so Hamiltonian torus data
+amount to the preservation of `σ`
+(`TauCeti.SmoothTwoForm.hamiltonianTorusData_iff_of_subsingleton`); the reflection is the action
+of complex conjugation on `ℂ` checked in
+`TauCeti.Examples.ComplexConjugation.not_hamiltonianTorusData`.
 
 Since every element of `𝔱*` is coadjoint-invariant, constant shifts of `μ` stay moment maps of
 the action (`TauCeti.SmoothTwoForm.HamiltonianTorusData.add_const`), and on a preconnected
@@ -72,6 +77,8 @@ manifolds.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_smul_eq`: `μ (g • x) = μ x`.
 * `TauCeti.SmoothTwoForm.hamiltonianTorusData_iff`: Hamiltonian torus data are exactly an action
   preserving `σ` with a `T`-invariant moment map.
+* `TauCeti.SmoothTwoForm.hamiltonianTorusData_iff_of_subsingleton`: for a group with zero Lie
+  algebra, Hamiltonian torus data are exactly an action preserving `σ`.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.eval₂_fundamentalVectorField_fundamentalVectorField`:
   the orbits are isotropic, `σ(ξ_M, η_M) = 0`.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.add_const`,
@@ -167,6 +174,17 @@ theorem hamiltonianTorusData_iff :
   refine ⟨fun h ↦ ⟨h.mpullback_smul, h.toIsMomentMap, h.apply_smul_eq⟩,
     fun ⟨hσ, hμ, hinv⟩ ↦ ⟨⟨hμ, fun g x ↦ ?_⟩, hσ⟩⟩
   rw [hinv, Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
+
+/-- **Hamiltonian torus data of a group with zero Lie algebra.** If the Lie algebra of the
+commutative Lie group `G` is zero, as for a discrete group, then every map `μ : M → 𝔤*` is a
+coadjoint-equivariant moment map (`TauCeti.SmoothTwoForm.isEquivariantMomentMap_of_subsingleton`),
+and the action carries Hamiltonian torus data with moment map `μ` exactly when every element of
+`G` preserves `σ`. -/
+theorem hamiltonianTorusData_iff_of_subsingleton [Subsingleton (GroupLieAlgebra I G)] :
+    σ.HamiltonianTorusData μ ↔
+      ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ :=
+  ⟨fun h ↦ h.mpullback_smul, fun h ↦ ⟨isEquivariantMomentMap_of_subsingleton μ, h⟩⟩
 
 /-- **Invariance can be tested at one point.** For an action of a commutative Lie group by
 symplectomorphisms of a preconnected manifold, a moment map of the action gives Hamiltonian

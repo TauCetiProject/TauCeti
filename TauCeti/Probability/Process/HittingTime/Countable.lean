@@ -226,7 +226,7 @@ theorem hittingAfter_Ici_eq_iSup_iInf {κ : Type*} (hf : Continuous (fun t ↦ X
   classical
   have hsample (a : ℝ) : Function.hittingAfter (X · ω) (Ioi a) 0 =
       ⨅ k, if a < X (d k) ω then (d k : WithTop ℝ≥0) else ⊤ := by
-    simpa only [NNReal.bot_eq_zero, mem_Ioi] using
+    simpa only [bot_eq_zero, mem_Ioi] using
       hf.hittingAfter_eq_iInf_of_isOpen (U := Ioi a) isOpen_Ioi hd
   simp_rw [← hsample]
   apply le_antisymm

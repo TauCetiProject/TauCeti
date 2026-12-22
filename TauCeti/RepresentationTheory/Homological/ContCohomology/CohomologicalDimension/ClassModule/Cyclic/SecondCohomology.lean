@@ -142,7 +142,7 @@ private theorem transferModNorm_eq_one_iff (hp : p.Prime)
       rw [map_mul, map_inv, ← Additive.ofMul.injective ha, mul_inv_cancel]
     let : DiscreteTopology (G ⧸ V) := QuotientGroup.discreteTopology hV
     let : CommGroup (G ⧸ V) := { mul_comm := IsMulCommutative.is_comm.comm }
-    let π : G →ₜ* G ⧸ V := ⟨QuotientGroup.mk' V, QuotientGroup.continuous_mk⟩
+    let π : G →ₜ* G ⧸ V := QuotientTopGroup.mk V
     have hπ := eq_one_of_maximalProPQuotient_mk_eq_one hpV.isProP π
       ((abelianizationProPTransfer_eq_one_iff hp h hV _).mp hVer)
     have hgv := (QuotientGroup.eq_one_iff _).mp hπ

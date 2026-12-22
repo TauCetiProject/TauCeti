@@ -22,6 +22,9 @@ localizing at the empty marking is equivalent to being a categorical equivalence
 
 * `SSet.IsLocalization.nonempty_iso_comp_iff`: restriction along a localization detects
   isomorphisms between maps in the homotopy category of the functor quasicategory.
+* `SSet.IsLocalization.nonempty_iso_comp_id_of_isEquivalence`: maps `g` and `h` with `a ≫ g`
+  equivalent to `b` and `b ≫ h` equivalent to a localization `a` compose to a map equivalent to
+  the identity.
 * `SSet.IsLocalization.isCategoricalEquivalence_of_isEquivalence`: a compatible comparison map
   between localizations with quasicategory targets is a categorical equivalence.
 * `SSet.IsLocalization.exists_isCategoricalEquivalence`: any two such localizations admit a
@@ -63,7 +66,10 @@ lemma nonempty_iso_comp_iff (hf : IsLocalization f W) [Quasicategory E] (g h : D
   exact ⟨fun ⟨e⟩ ↦ ⟨hF.preimageIso (eqToIso hg ≪≫ e ≪≫ (eqToIso hh).symm)⟩,
     fun ⟨e⟩ ↦ ⟨(eqToIso hg).symm ≪≫ F.mapIso e ≪≫ eqToIso hh⟩⟩
 
-private lemma nonempty_iso_comp_id_of_isEquivalence {A B : SSet.{u}} [Quasicategory A]
+/-- Let `a : C ⟶ A` be a localization with quasicategory target and `b : C ⟶ B` any map. Maps
+`g : A ⟶ B` and `h : B ⟶ A` such that `a ≫ g` is equivalent to `b` and `b ≫ h` to `a` compose to a
+map `g ≫ h` equivalent to the identity of `A`. -/
+lemma nonempty_iso_comp_id_of_isEquivalence {A B : SSet.{u}} [Quasicategory A]
     {a : C ⟶ A} {b : C ⟶ B} (ha : IsLocalization a W) {g : A ⟶ B} {h : B ⟶ A}
     (α : Edge ((ihomObj₀Equiv _ _).symm (a ≫ g)) ((ihomObj₀Equiv _ _).symm b))
     (hα : α.IsEquivalence)
@@ -91,18 +97,11 @@ theorem isCategoricalEquivalence_of_isEquivalence [Quasicategory D] [Quasicatego
     QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
       (ObjectProperty.homMk g) := by
   obtain ⟨h, β, hβ⟩ := hf'.exists_factorization_up_to_equivalence f hf.isEquivalence_map
-  have hgh := nonempty_iso_comp_id_of_isEquivalence hf α hα β hβ
-  have hhg := nonempty_iso_comp_id_of_isEquivalence hf' β hβ α hα
-  let X : QCat := ⟨D, inferInstance⟩
-  let Y : QCat := ⟨E, inferInstance⟩
-  let g' : X ⟶ Y := ObjectProperty.homMk g
-  let h' : Y ⟶ X := ObjectProperty.homMk h
-  obtain ⟨η, hη⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 hgh
-  obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1 hhg
-  have η' := QCat.nonempty_iso_of_isEquivalence (f := g' ≫ h') (g := 𝟙 X) (α := η) hη
-  have ε' := QCat.nonempty_iso_of_isEquivalence (f := h' ≫ g') (g := 𝟙 Y) (α := ε) hε
-  exact (QCat.isCategoricalEquivalence_iff_exists_equivalence _).2
-    ⟨.mkOfAdjointifyCounit η'.some.symm ε'.some, rfl⟩
+  obtain ⟨η, hη⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hf α hα β hβ)
+  obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
+    (nonempty_iso_comp_id_of_isEquivalence hf' β hβ α hα)
+  exact QCat.isCategoricalEquivalence_of_isEquivalence_comp (ObjectProperty.homMk h) hη hε
 
 /-- Any two localizations of the same simplicial set at the same marking, with quasicategory
 targets, are related by a categorical equivalence compatible with the localization maps up to

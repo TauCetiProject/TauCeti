@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -34,6 +35,8 @@ fixed ring consists of the locally constant `𝔽_p`-valued functions on `Spec S
 (`TauCeti.frobeniusFixedIdempotentEquiv`), which is bigger than `𝔽_p` when `Spec S` is
 disconnected. A morphism of linearized Frobenius modules commutes with `F - 1`, so the
 construction is a functor, and the identifications of `H⁰` and `H¹` are natural.
+Horizontal isomorphisms induce fixed-ring-linear equivalences on `ker (F - 1)` and
+`M ⧸ range (F - 1)`.
 
 ## Main definitions
 
@@ -46,6 +49,8 @@ construction is a functor, and the identifications of `H⁰` and `H¹` are natur
   functor to cochain complexes of `S^{σ = 1}`-modules.
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso` and `TauCeti.FrobeniusModuleCat.homologyOneIso`:
   the identifications `H⁰ ≅ ker (F - 1)` and `H¹ ≅ M ⧸ range (F - 1)`.
+* `TauCeti.FrobeniusModuleCat.kerEquivOfIso` and `TauCeti.FrobeniusModuleCat.cokerEquivOfIso`:
+  fixed-ring-linear equivalences induced by horizontal isomorphisms.
 
 ## Main results
 
@@ -58,6 +63,9 @@ construction is a functor, and the identifications of `H⁰` and `H¹` are natur
 * `TauCeti.FrobeniusModuleCat.homologyZeroIso_hom_naturality` and
   `TauCeti.FrobeniusModuleCat.homologyOneIso_inv_naturality`: these identifications are natural
   in the linearized Frobenius module.
+* `TauCeti.FrobeniusModuleCat.frobeniusSubOne_injective_iff_of_iso` and
+  `TauCeti.FrobeniusModuleCat.frobeniusSubOne_surjective_iff_of_iso` show that injectivity and
+  surjectivity of `F - 1` are preserved by horizontal isomorphisms.
 
 ## References
 
@@ -259,5 +267,80 @@ theorem homologyOneIso_inv_naturality {N : FrobeniusModuleCat σ} (f : M ⟶ N) 
   Module.End.subOneComplexHomologyIso₁_inv_naturality _ _ _
 
 end Homology
+
+noncomputable section
+
+/-- A horizontal map intertwines the difference operators over the fixed ring. -/
+theorem restrictScalarsHom_comp_frobeniusSubOne {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
+    (restrictScalarsHom f).hom ∘ₗ M.frobeniusSubOne =
+      N.frobeniusSubOne ∘ₗ (restrictScalarsHom f).hom :=
+  LinearMap.ext fun x ↦
+    (Module.End.sub_one_apply_of_comp_eq_comp (restrictScalarsHom_comp_fixedRingFrobenius f) x).symm
+
+/-- A horizontal isomorphism induces a linear equivalence between the kernels of
+`frobeniusSubOne`. -/
+def kerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    LinearMap.ker M.frobeniusSubOne ≃ₗ[σ.eqLocus (RingHom.id S)]
+      LinearMap.ker N.frobeniusSubOne :=
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
+  LinearMap.kerEquivOfComp u u (restrictScalarsHom_comp_frobeniusSubOne e.hom)
+
+/-- Evaluating `kerEquivOfIso e` applies `e.hom.hom.f` to the underlying vector. -/
+@[simp]
+theorem kerEquivOfIso_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
+    (x : LinearMap.ker M.frobeniusSubOne) :
+    (kerEquivOfIso e x).val = e.hom.hom.f x.val := by
+  exact (LinearMap.coe_kerEquivOfComp_apply _ _
+    (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
+    (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x.val)
+
+/-- A horizontal isomorphism induces a linear equivalence between the cokernels of
+`frobeniusSubOne`. -/
+def cokerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[σ.eqLocus (RingHom.id S)]
+      (N.carrier ⧸ LinearMap.range N.frobeniusSubOne) :=
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
+  LinearMap.cokerEquivOfComp u u (restrictScalarsHom_comp_frobeniusSubOne e.hom)
+
+/-- On quotient classes, `cokerEquivOfIso e` applies `e.hom.hom.f` to a representative. -/
+@[simp]
+theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.carrier) :
+    cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
+  exact (LinearMap.cokerEquivOfComp_mk _ _ (restrictScalarsHom_comp_frobeniusSubOne e.hom) x).trans
+    (congrArg Submodule.Quotient.mk (Iso.toLinearEquiv_apply ((forget σ).mapIso e) x))
+
+/-- The inverse on kernels applies the inverse bundle map. -/
+@[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
+    (x : LinearMap.ker N.frobeniusSubOne) :
+    ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val := by
+  have he := kerEquivOfIso_apply_val e ((kerEquivOfIso e).symm x)
+  rw [LinearEquiv.apply_symm_apply] at he
+  exact (((forget σ).mapIso e).hom_inv_id_apply ((kerEquivOfIso e).symm x).val).symm.trans
+    (congrArg e.inv.hom.f he.symm)
+
+/-- The inverse on cokernels applies the inverse map to a representative. -/
+@[simp] theorem cokerEquivOfIso_symm_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : N.carrier) :
+    (cokerEquivOfIso e).symm (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (e.inv.hom.f x) := by
+  apply (cokerEquivOfIso e).injective
+  rw [LinearEquiv.apply_symm_apply, cokerEquivOfIso_mk]
+  exact congrArg Submodule.Quotient.mk
+    (((forget σ).mapIso e).inv_hom_id_apply x).symm
+
+/-- Injectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
+theorem frobeniusSubOne_injective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    Function.Injective M.frobeniusSubOne ↔ Function.Injective N.frobeniusSubOne := by
+  rw [← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
+  exact (kerEquivOfIso e).toEquiv.subsingleton_congr
+
+/-- Surjectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
+theorem frobeniusSubOne_surjective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+    Function.Surjective M.frobeniusSubOne ↔ Function.Surjective N.frobeniusSubOne := by
+  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
+    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
+  exact (cokerEquivOfIso e).toEquiv.subsingleton_congr
+
+end
 
 end TauCeti.FrobeniusModuleCat

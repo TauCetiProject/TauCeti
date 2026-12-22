@@ -154,7 +154,7 @@ theorem exists_weylGroup_repr_smul_pos_and_neg {x : M} (hx₀ : x ≠ 0)
       mul_nonpos_of_nonpos_of_nonneg (h j) (hpos j).le).mp hd i (Finset.mem_univ i)
     simpa [(hpos i).ne'] using this
   obtain ⟨j, hj⟩ := hexists (-c)
-    (by simp only [Finsupp.neg_apply, neg_mul, Finset.sum_neg_distrib, hsum, neg_zero])
+    (by simp only [neg_apply, neg_mul, Finset.sum_neg_distrib, hsum, neg_zero])
     (neg_ne_zero.mpr hne)
   exact ⟨w, hexists c hsum hne, j, by simpa using hj⟩
 
@@ -168,7 +168,7 @@ theorem exists_weylGroup_smul_notMem_posRootCone_and_neg_notMem {x : M} (hx₀ :
   obtain ⟨w, ⟨i, hi⟩, j, hj⟩ := P.exists_weylGroup_repr_smul_pos_and_neg b hx₀ hx
   refine ⟨w, fun h ↦ (toWeightBasis_repr_nonneg_of_mem_posRootCone h j).not_gt hj, fun h ↦ ?_⟩
   have := toWeightBasis_repr_nonneg_of_mem_posRootCone h i
-  rw [map_neg, Finsupp.neg_apply, neg_nonneg] at this
+  rw [map_neg, neg_apply, neg_nonneg] at this
   exact this.not_gt hi
 
 /-- **The Weyl orbit of a nonzero vector meets a simple-root line or leaves `Q⁺ ∪ -Q⁺`.** For a

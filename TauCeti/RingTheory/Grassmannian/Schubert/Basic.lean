@@ -430,9 +430,9 @@ theorem chartGraphVector_schubertEchelonMatrix (a : (univ.image p).echelonFreeEn
     chartGraphVector (schubertChartBasis b hp hnk) (schubertEchelonMatrix hp hnk a) i =
       (b.baseChange A).echelonRow (univ.image p) a (p i) := by
   refine (b.baseChange A).repr.injective (Finsupp.ext fun t ↦ ?_)
-  rw [chartGraphVector_def, schubertChartBasis_inl, map_sub, map_sum, Finsupp.sub_apply,
-    Finset.sum_apply']
-  simp_rw [schubertChartBasis_inr, LinearEquiv.map_smul, Finsupp.smul_apply,
+  rw [chartGraphVector_def, schubertChartBasis_inl, map_sub, map_sum, sub_apply,
+    sum_apply]
+  simp_rw [schubertChartBasis_inr, LinearEquiv.map_smul, smul_apply,
     ← Basis.baseChange_apply, Basis.repr_self, smul_eq_mul]
   obtain ⟨i' | j', heq⟩ := (schubertIndexEquiv hp hnk).symm.surjective t
   · obtain rfl : p i' = t := by simpa [schubertIndexEquiv] using heq
