@@ -29,7 +29,7 @@ Lusztig's form are units.
 * `halfAd`: the skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` with `θᵢ`, a skew derivation for the diagonal
   scaling `σᵢ`.
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
-  other generators and stable under the skew commutator with `θᵢ`.
+  other generators, if for every `x ∈ A` there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`.
 * `linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator`,
   `halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top`: the factorization `ker Rᵢ ⊗ R[θᵢ] ≃ f`.
 * `linearDisjoint_adjoin_halfGenerator_halfRemoveKer`,
@@ -268,6 +268,7 @@ private theorem equivOpposite_symm_op_eq_map {S T : Submodule R (Half χ hχ)}
     Submodule.equivOpposite.symm (MulOpposite.op S) =
       T.map (halfReverseOpHom χ hχ : Half χ hχ →ₗ[R] (Half χ hχ)ᵐᵒᵖ) := by
   ext x
+  change x.unop ∈ S ↔ _
   refine ⟨fun hx => ⟨halfReverse χ hχ x.unop, (h _).2 hx, by simp⟩, ?_⟩
   rintro ⟨y, hy, rfl⟩
   exact (h _).1 (by simpa using hy)
@@ -304,8 +305,8 @@ theorem mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer {z : Half χ hχ}
   rw [map_add, halfPairing_mul_generator_left, ha, map_zero, zero_add,
     ← (isSymm_halfPairing χ hχ).eq, halfPairing_mul_generator_left, hz, map_zero]
 
-/-- A subalgebra of `ker Rᵢ` which contains the generators other than `θᵢ` and is stable under the
-skew commutator with `θᵢ` is all of `ker Rᵢ`. -/
+/-- If a subalgebra `A` of `ker Rᵢ` contains the generators other than `θᵢ`, and for every `x ∈ A`
+there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`, then `A` is all of `ker Rᵢ`. -/
 theorem eq_halfRemoveRightKer {A : Subalgebra R (Half χ hχ)} (hle : A ≤ halfRemoveRightKer χ hχ i)
     (hA : ∀ j, j ≠ i → θ j ∈ A) (hθ : ∀ x ∈ A, ∃ y ∈ A, θ i * x - y * θ i ∈ A) :
     A = halfRemoveRightKer χ hχ i := by

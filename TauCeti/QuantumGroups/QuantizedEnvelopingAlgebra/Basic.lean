@@ -906,7 +906,7 @@ noncomputable def chevalleyInvolution :
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
 
 /-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
-@[simp] theorem chevalleyInvolution_mem_range_negativeHalf_iff
+theorem chevalleyInvolution_mem_range_negativeHalf_iff
     {u : QuantizedEnvelopingAlgebra D q} :
     chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
   simp only [AlgHom.mem_range]
@@ -914,7 +914,7 @@ noncomputable def chevalleyInvolution :
   rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
 
 /-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
-@[simp] theorem chevalleyInvolution_mem_range_positiveHalf_iff
+theorem chevalleyInvolution_mem_range_positiveHalf_iff
     {u : QuantizedEnvelopingAlgebra D q} :
     chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
   simp only [AlgHom.mem_range]

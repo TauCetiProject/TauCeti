@@ -94,7 +94,7 @@ private theorem exists_simpleKInv_mul_f_pow_eq (hq : q ≠ 0) (n : ℕ) :
           rw [f_mul_k, mul_smul_comm, smul_mul_assoc, smul_smul, k_add, pow_succ']
           simp only [mul_assoc]
 
-/-- The powers of `Kᵢ⁻¹Fᵢ` are left linearly independent over `U⁺`. -/
+/-- If `qᵢ` is generic, the powers of `Kᵢ⁻¹Fᵢ` are left linearly independent over `U⁺`. -/
 private theorem eq_zero_of_sum_positiveHalf_mul_pow_eq_zero
     (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {s : Finset ℕ} {p : ℕ → H}
     (h : ∑ n ∈ s, positiveHalf D q (p n) * (simpleKInv D q i * f D q i) ^ n = 0) {m : ℕ}

@@ -70,13 +70,11 @@ theorem reverse_negativeHalf (x : H) :
   reverse_algHom_apply (by simp) x
 
 /-- The anti-involution `reverse` preserves `U⁺`. -/
-@[simp]
 theorem reverse_mem_range_positiveHalf_iff {u : U} :
     reverse D q u ∈ (positiveHalf D q).range ↔ u ∈ (positiveHalf D q).range :=
   reverse_mem_range_iff reverse_positiveHalf
 
 /-- The anti-involution `reverse` preserves `U⁻`. -/
-@[simp]
 theorem reverse_mem_range_negativeHalf_iff {u : U} :
     reverse D q u ∈ (negativeHalf D q).range ↔ u ∈ (negativeHalf D q).range :=
   reverse_mem_range_iff reverse_negativeHalf
