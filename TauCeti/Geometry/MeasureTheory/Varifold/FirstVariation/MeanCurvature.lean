@@ -199,7 +199,7 @@ private theorem integral_inner_firstVariationVector_eq {f : W → E}
       -∫ x, ⟪generalizedMeanCurvature V x, f x⟫ ∂(weight V).comap (↑) +
         ∫ x, ⟪firstVariationVector V x, f x⟫ ∂generalizedBoundaryMeasure V := by
   rw [integral_inner_eq_neg_integral_add_integral_singularPart (μ := (weight V).comap (↑)) hf]
-  rfl
+  simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
 
 /-- **The Riesz decomposition of the extended first variation.** For every compactly supported
 continuous vector field `X` on `W`, `δV(X) = -∫ ⟪H_V, X⟫ d‖V‖ + ∫ ⟪η, X⟫ dσ_V`. -/

@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Section
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Integral.Bochner.Set
-import TauCeti.Analysis.Normed.Module.Ball.RescaleApproximation
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Approximation
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.Topology.Algebra.Support

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Circle
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Superharmonic
 import TauCeti.Data.EReal.Basic
 

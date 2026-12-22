@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 public import TauCeti.Topology.VectorBundle.ModelFiber
 
 /-!

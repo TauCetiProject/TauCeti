@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.MeasureTheory.Integral.Bochner.Set

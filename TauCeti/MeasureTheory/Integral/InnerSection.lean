@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 public import TauCeti.Topology.VectorBundle.CompactlySupportedSection
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.MeasureTheory.Integral.Bochner.Set

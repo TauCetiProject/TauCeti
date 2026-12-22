@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.MeasureTheory.Function.LpSection.MeasurableWithDensity
+import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
@@ -200,6 +200,9 @@ private theorem integrable_inner {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hη : ∀ᵐ x ∂μ, ‖η x‖ = 1)
     (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hXc : HasCompactSupport (β := E) X) : Integrable (fun x ↦ ⟪η x, X x⟫) μ :=
+  -- `hXc` reads `X` as a map `M → E` through the definitional equality `TangentSpace I x = E`, so
+  -- its support unfolds to the closure of `{x | X x ≠ 0}`, which is the support of the fibre norm
+  -- by `tsupport_norm_eq_closure_setOf_ne_zero`.
   integrable_inner_compactlySupportedSections hηm (hη.mono fun _ h ↦ h.le)
     ⟨X, mem_compactlySupportedSections_iff.2 ⟨hX.continuous,
       (congrArg IsCompact (tsupport_norm_eq_closure_setOf_ne_zero X).symm).mp hXc⟩⟩
@@ -231,7 +234,7 @@ theorem firstVariation_eq_neg_integral_add_integral {V : Measure (G k)}
     integral_inner_eq_neg_integral_add_integral_singularPart (μ := weight V)
       (integrable_inner aestronglyMeasurableSection_firstVariationVector
         ae_norm_firstVariationVector_eq_one hX hXc)]
-  rfl
+  simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
 
 /-! ### Stationary varifolds -/
 

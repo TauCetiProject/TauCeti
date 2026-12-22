@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Threshold
 import TauCeti.Analysis.Complex.EquivRealProd
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.MeasureTheory.Integral.Bochner.Set

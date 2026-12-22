@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Basic
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.CompactlySupportedSection
 import TauCeti.MeasureTheory.Integral.InnerSection
 
@@ -193,14 +193,29 @@ theorem ae_norm_firstVariationVector_eq_one {V : Measure (G k)} :
 /-- The `C¹` fields of compact support, as a submodule. -/
 local notation "𝒳" => compactlySupportedContMDiffSections I E (fun x : M ↦ TangentSpace I x) 1
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
+/-- The support of a tangent field `X`, read as a map `M → E` as in `HasCompactSupport (β := E) X`,
+is the support of its fibre norm. The statements of this file read `X` through the definitional
+equality `TangentSpace I x = E`, under which `tsupport (α := E) X` unfolds to the closure of
+`{x | X x ≠ 0}`; this is the right-hand side of `tsupport_norm_eq_closure_setOf_ne_zero`. -/
+private theorem tsupport_eq_tsupport_norm (X : (x : M) → TangentSpace I x) :
+    tsupport (α := E) X = tsupport fun x ↦ ‖X x‖ :=
+  (tsupport_norm_eq_closure_setOf_ne_zero X).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
+/-- A tangent field, read as a map `M → E`, has compact support iff its fibre norm does. -/
+private theorem hasCompactSupport_iff_norm {X : (x : M) → TangentSpace I x} :
+    HasCompactSupport (β := E) X ↔ HasCompactSupport fun x ↦ ‖X x‖ :=
+  iff_of_eq (congrArg IsCompact (tsupport_eq_tsupport_norm X))
+
 omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
 private theorem mem_iff {X : (x : M) → TangentSpace I x} : X ∈ 𝒳 ↔
     ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) ∧
       HasCompactSupport (β := E) X := by
-  have h : HasCompactSupport (β := E) X ↔ HasCompactSupport fun x ↦ ‖X x‖ :=
-    iff_of_eq (congrArg IsCompact (tsupport_norm_eq_closure_setOf_ne_zero X).symm)
-  rw [h, mem_compactlySupportedContMDiffSections_iff]
+  rw [hasCompactSupport_iff_norm, mem_compactlySupportedContMDiffSections_iff]
   rfl
 
 /-- The first variation as a linear functional on the `C¹` fields of compact support. -/
@@ -219,16 +234,16 @@ private theorem represents {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
   obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_contMDiffSection
     (T := firstVariationₗ V) fun K hK ↦ (hV K hK).imp fun C hC X hXK hX ↦
       (le_abs_self _).trans (hC X (mem_iff.1 X.property).1
-        ((tsupport_norm_eq_closure_setOf_ne_zero _).symm.trans_subset hXK) hX)
+        ((tsupport_eq_tsupport_norm _).trans_subset hXK) hX)
   refine represents_of_exists ⟨(μ, η), hμ, hηm, hη, fun X hX hXc ↦ hrep ⟨X, mem_iff.2 ⟨hX, hXc⟩⟩,
     fun U hU ↦ (hsup U hU).trans (le_antisymm (iSup_le fun X ↦ iSup₂_le fun hXU hX ↦ ?_)
       (iSup_le fun X ↦ iSup₂_le fun hX hXc ↦ iSup₂_le fun hXU hX1 ↦ ?_))⟩
   · exact le_iSup_of_le (X : (x : M) → TangentSpace I x) (le_iSup₂_of_le (mem_iff.1 X.property).1
       (mem_iff.1 X.property).2 (le_iSup₂_of_le
-        ((tsupport_norm_eq_closure_setOf_ne_zero _).symm.trans_subset hXU) hX
+        ((tsupport_eq_tsupport_norm _).trans_subset hXU) hX
         le_rfl))
   · exact le_iSup_of_le ⟨X, mem_iff.2 ⟨hX, hXc⟩⟩
-      (le_iSup₂_of_le ((tsupport_norm_eq_closure_setOf_ne_zero _).trans_subset hXU) hX1 le_rfl)
+      (le_iSup₂_of_le ((tsupport_eq_tsupport_norm _).symm.trans_subset hXU) hX1 le_rfl)
 
 /-- **The Riesz representation of the first variation.** If `V` has locally bounded first variation,
 then `δV(X) = ∫ ⟪η, X⟫ d‖δV‖` for every compactly supported `C¹` vector field `X`. -/
@@ -258,7 +273,7 @@ private theorem hasLocallyBoundedFirstVariation_of_eq {V : Measure (G k)} {μ : 
     HasLocallyBoundedFirstVariation I V := by
   refine fun K hK ↦ ⟨(μ K).toReal, fun X hX hXK hX1 ↦ ?_⟩
   have := eNorm_integral_inner_le_measure (hη.mono fun _ h ↦ h.le) hX1
-    ((tsupport_norm_eq_closure_setOf_ne_zero X).trans_subset hXK)
+    ((tsupport_eq_tsupport_norm X).symm.trans_subset hXK)
   rwa [← h X hX (hK.of_isClosed_subset (isClosed_tsupport _) hXK), Real.eNorm_eq_ofReal_abs,
     ENNReal.ofReal_le_iff_le_toReal hK.measure_lt_top.ne] at this
 
