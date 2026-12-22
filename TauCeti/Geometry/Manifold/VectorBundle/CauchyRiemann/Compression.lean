@@ -15,10 +15,10 @@ Let `D` be an operator on the sections of a complex vector bundle `W`, let `i : 
 fibrewise complex linear map of bundles, and let `r x : W x → V x` be complex linear maps. The
 *compression* of `D` to `V` is the operator `σ ↦ r ∘ D (i σ)` on the sections of `V`
 (`TauCeti.operatorCompression`, in
-`TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions`). If `r i = 1` and `D` is a
-real Cauchy–Riemann operator, then so is its compression
-(`TauCeti.IsRealCauchyRiemannOperator.compression`); no regularity of `r` in `x` is needed, because
-`r x` is applied after differentiating.
+`TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Constructions`). If `i` preserves
+differentiability of sections, `r i = 1` and `D` is a real Cauchy–Riemann operator, then so is its
+compression (`TauCeti.IsRealCauchyRiemannOperator.compression`); no regularity of `r` in `x` is
+needed, because `r x` is applied after differentiating.
 
 When `D` maps a section `i σ` to a one-form with values in the image of `i`, the compression does
 not depend on `r`, and `i ∘ (r ∘ D (i σ)) = D (i σ)`
