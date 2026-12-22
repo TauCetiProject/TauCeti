@@ -18,6 +18,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Push
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Measure.AddContent.Basic
 import TauCeti.MeasureTheory.Measure.AddContent.PointMass
 
@@ -306,13 +307,6 @@ private theorem exists_disjoint_finset_le_norm (μ : AddContent 𝕜 (univ : Set
   linarith [sum_norm_addContent_singleton_le μ (T := T \ Q) (C := ε / 8) fun E hET =>
     (hE E (Finset.disjoint_of_subset_right hET Finset.disjoint_sdiff)).le]
 
-private theorem norm_le_abs_re_add_abs_im (z : 𝕜) : ‖z‖ ≤ |RCLike.re z| + |RCLike.im z| := by
-  conv_lhs => rw [← RCLike.re_add_im z]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal]
-  gcongr
-  exact mul_le_of_le_one_right (abs_nonneg _) (by rw [RCLike.norm_I]; split_ifs <;> simp)
-
 /-- **Phillips' lemma.** If uniformly bounded finitely additive real or complex measures `μ n` on
 the subsets of `ℕ` converge to zero on every subset, then `∑ k, ‖μ n {k}‖ → 0`. -/
 theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent 𝕜 (univ : Set (Set ℕ)))
@@ -349,7 +343,7 @@ theorem tendsto_tsum_norm_addContent_singleton (μ : ℕ → AddContent 𝕜 (un
     (key RCLike.imLm RCLike.abs_im_le_norm).abs
   obtain ⟨j, hj⟩ := (hsum.eventually_lt_const
     (show |(0 : ℝ)| + |0| < ε / 8 by simpa using by positivity)).exists
-  exact (((hP j).trans (norm_le_abs_re_add_abs_im _)).trans_lt hj).false
+  exact (((hP j).trans (RCLike.norm_le_abs_re_add_abs_im _)).trans_lt hj).false
 
 end Sum
 
