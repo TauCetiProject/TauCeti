@@ -15,8 +15,8 @@ import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra and `U_R` the specialization of Lusztig's integral
 form. A vector of a `U_R`-module has weight `μ ∈ X` if every `K_y` acts on it by `v^⟨μ, y⟩` and
-every `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over a general `R`, different weights need not have
-independent weight spaces.
+every `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over a general `R`, different weights need
+not have independent weight spaces.
 
 ## Main definitions
 
