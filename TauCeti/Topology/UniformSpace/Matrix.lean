@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Topology.UniformSpace.AbstractCompletion
 
 /-!
 # Entrywise maps of matrices over uniform spaces
@@ -23,16 +24,12 @@ matrices over its completion.
 
 public section
 
-open Filter
-
 variable {m n α β : Type*}
 
 /-- Applying a uniform inducing map entrywise is uniform inducing on matrices. -/
 theorem IsUniformInducing.matrix_map [UniformSpace α] [UniformSpace β] {f : α → β}
-    (hf : IsUniformInducing f) : IsUniformInducing fun x : Matrix m n α ↦ x.map f := by
-  refine ⟨?_⟩
-  simp_rw [Matrix.uniformity, comap_iInf, comap_comap, ← hf.comap_uniformity, comap_comap,
-    Function.comp_def, Matrix.map_apply]
+    (hf : IsUniformInducing f) : IsUniformInducing fun x : Matrix m n α ↦ x.map f :=
+  IsUniformInducing.piMap fun _ ↦ IsUniformInducing.piMap fun _ ↦ hf
 
 /-- Applying a map with dense range entrywise gives a map with dense range on matrices. -/
 theorem DenseRange.matrix_map [TopologicalSpace β] {f : α → β} (hf : DenseRange f) :

@@ -446,19 +446,32 @@ private theorem finMatrixNorm_smul_le {m n : ℕ} (z : ℂ) (x : Matrix (Fin m) 
 /-- Level one of a family of Ruan matrix norms is a normed space. -/
 theorem normedSpaceCore : letI := c.toNorm; NormedSpace.Core ℂ E :=
   letI := c.toNorm
-  have hle (z : ℂ) (x : E) : ‖z • x‖ ≤ ‖z‖ * ‖x‖ :=
-    c.finMatrixNorm_smul_le z (of fun _ _ ↦ x)
+  have hnonneg (x : E) : 0 ≤ ‖x‖ := by
+    rw [c.norm_def]
+    exact c.finMatrixNorm_nonneg _
+  have hle (z : ℂ) (x : E) : ‖z • x‖ ≤ ‖z‖ * ‖x‖ := by
+    have h : (of fun _ _ ↦ z • x : Matrix (Fin 1) (Fin 1) E) = z • of fun _ _ ↦ x := by
+      ext
+      simp
+    rw [c.norm_def, c.norm_def, h]
+    exact c.finMatrixNorm_smul_le z _
   have hzero : ‖(0 : E)‖ = 0 := by
     have h := hle 0 0
     rw [zero_smul, norm_zero, zero_mul] at h
-    exact h.antisymm (c.finMatrixNorm_nonneg _)
-  have hadd (x y : E) : ‖x + y‖ ≤ ‖x‖ + ‖y‖ :=
-    add_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_fromBlocks
-      c.finMatrixNorm_nonneg (of fun _ _ ↦ x) (of fun _ _ ↦ y)
-  { norm_nonneg := fun _ ↦ c.finMatrixNorm_nonneg _
+    exact h.antisymm (hnonneg 0)
+  have hadd (x y : E) : ‖x + y‖ ≤ ‖x‖ + ‖y‖ := by
+    have h : (of fun _ _ ↦ x + y : Matrix (Fin 1) (Fin 1) E) =
+        of (fun _ _ ↦ x) + of fun _ _ ↦ y := by
+      ext
+      simp
+    rw [c.norm_def, c.norm_def, c.norm_def, h]
+    exact add_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_fromBlocks
+      c.finMatrixNorm_nonneg _ _
+  { norm_nonneg := hnonneg
     norm_smul := (Seminorm.ofSMulLE (𝕜 := ℂ) (fun x : E ↦ ‖x‖) hzero hadd hle).smul'
     norm_triangle := hadd
-    norm_eq_zero_iff := fun x ↦ ⟨c.definite x, fun h ↦ h ▸ hzero⟩ }
+    norm_eq_zero_iff := fun x ↦ ⟨fun h ↦ c.definite x ((c.norm_def x).symm.trans h),
+      fun h ↦ h ▸ hzero⟩ }
 
 /-- The normed group underlying a family of Ruan matrix norms, with the norm of level one. -/
 noncomputable abbrev toNormedAddCommGroup : NormedAddCommGroup E :=
@@ -480,9 +493,11 @@ noncomputable abbrev toOperatorSpace :
   letI := c.toNormedSpace
   { finMatrixNorm := c.finMatrixNorm
     finMatrixNorm_nonneg := c.finMatrixNorm_nonneg
-    finMatrixNorm_one_one := fun x ↦ congrArg (c.finMatrixNorm 1 1) <| by
-      ext i j
-      rw [Subsingleton.elim i 0, Subsingleton.elim j 0, of_apply]
+    finMatrixNorm_one_one := fun x ↦ by
+      have h : x = of fun _ _ ↦ x 0 0 := by
+        ext i j
+        rw [Subsingleton.elim i 0, Subsingleton.elim j 0, of_apply]
+      exact (congrArg (c.finMatrixNorm 1 1) h).trans (c.norm_def (x 0 0)).symm
     finMatrixNorm_fromBlocks := c.finMatrixNorm_fromBlocks
     finMatrixNorm_scalarMulMul_le := c.finMatrixNorm_scalarMulMul_le }
 

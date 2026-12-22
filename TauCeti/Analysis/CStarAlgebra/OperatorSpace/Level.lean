@@ -59,6 +59,7 @@ variable (m n E) in
 /-- The matrix norms of an operator space satisfy the axioms of a normed space. -/
 theorem matrixNormedSpaceCore : letI := matrixNormInst m n E; NormedSpace.Core ℂ (Matrix m n E) :=
   letI := matrixNormInst m n E
+  -- By definition of `matrixNormInst`, the norm of `x : Matrix m n E` is `matrixNorm x`.
   { norm_nonneg := matrixNorm_nonneg
     norm_smul := matrixNorm_smul
     norm_triangle := matrixNorm_add_le
@@ -133,9 +134,10 @@ theorem norm_matrixNormedAddCommGroup (x : Matrix m n E) :
   (rfl)
 
 /-- The matrix norms of an operator space are uniformly continuous for the entrywise uniformity. -/
-theorem uniformContinuous_matrixNorm : UniformContinuous (matrixNorm : Matrix m n E → ℝ) :=
-  letI := matrixNormedAddCommGroup m n E
-  uniformContinuous_norm (E := Matrix m n E)
+theorem uniformContinuous_matrixNorm : UniformContinuous (matrixNorm : Matrix m n E → ℝ) := by
+  let := matrixNormedAddCommGroup m n E
+  rw [← funext norm_matrixNormedAddCommGroup]
+  exact uniformContinuous_norm
 
 /-- The matrix norms of an operator space are continuous functions of the entries. -/
 theorem continuous_matrixNorm : Continuous (matrixNorm : Matrix m n E → ℝ) :=
@@ -190,7 +192,9 @@ noncomputable abbrev matrixOperatorSpace :
   letI := matrixNormedSpace m n E
   { finMatrixNorm := fun k l x ↦ matrixNorm (Matrix.comp (Fin k) (Fin l) m n E x)
     finMatrixNorm_nonneg := fun _ ↦ matrixNorm_nonneg _
-    finMatrixNorm_one_one := by exact matrixNorm_comp_one_one
+    finMatrixNorm_one_one := fun x ↦ by
+      rw [norm_matrixNormedAddCommGroup]
+      exact matrixNorm_comp_one_one x
     finMatrixNorm_fromBlocks := by exact matrixNorm_comp_fromBlocks
     finMatrixNorm_scalarMulMul_le := by exact matrixNorm_comp_scalarMulMul_le }
 
