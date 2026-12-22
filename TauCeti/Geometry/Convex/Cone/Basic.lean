@@ -90,9 +90,9 @@ theorem map_comap_span_subtype {R V : Type*} [Semiring R] [PartialOrder R] [IsOr
     [AddCommMonoid V] [Module R V] (C : PointedCone R V) :
     (C.comap (Submodule.span R (C : Set V)).subtype).map
       (Submodule.span R (C : Set V)).subtype = C := by
-  apply SetLike.coe_injective
-  rw [coe_map, coe_comap]
-  exact Set.image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
+  exact Submodule.map_comap_eq_of_le
+    (f := (Submodule.span R (C : Set V)).subtype.restrictScalars (Nonneg R)) (p := C)
+    fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
 
 section HullSalient
 

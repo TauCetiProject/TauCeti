@@ -94,6 +94,13 @@ theorem rayEmbedding_comp (hg : (τ.map G).IsFaceOf υ) (hf : (σ.map F).IsFaceO
   apply ToricRay.toPointedCone_injective
   simp [PointedCone.map_map]
 
+private theorem rayEmbedding_congr {F' : V →ₗ[ℝ] V'} (e : F = F')
+    {h : (σ.map F).IsFaceOf τ} {h' : (σ.map F').IsFaceOf τ}
+    {hf : Function.Injective F} {hf' : Function.Injective F'} :
+    h.rayEmbedding hf = h'.rayEmbedding hf' := by
+  subst F'
+  rfl
+
 end PointedCone.IsFaceOf
 
 namespace TauCeti.Toric
@@ -191,18 +198,9 @@ theorem existsUnique_addEquiv_of_map_eq {f' : N →+ N''}
 /-- A face morphism preserves primitive lattice vectors because its range is saturated. -/
 theorem isPrimitive (h : IsFaceMorphism hi j σ τ f) [Module.Free ℤ N']
     {v : N} (hv : IsPrimitive v) : IsPrimitive (f v) := by
-  obtain ⟨d, w, hd, hw, he⟩ := exists_eq_nsmul_isPrimitive
-    (hv.map_ne_zero h.injective)
-  have hw' : w ∈ f.range := by
-    rw [h.range_eq]
-    apply mem_coneSublattice_of_zsmul_mem (k := (d : ℤ)) (by positivity)
-    rw [natCast_zsmul, ← he, ← h.range_eq]
-    exact ⟨v, rfl⟩
-  obtain ⟨u, rfl⟩ := hw'
-  rw [← map_nsmul] at he
-  have hd' := hv.eq_one_of_eq_nsmul (h.injective he)
-  rw [he, hd', one_smul]
-  exact hw
+  apply hv.map_of_saturated h.injective
+  rw [h.range_eq]
+  exact fun hk hw ↦ mem_coneSublattice_of_zsmul_mem hk hw
 
 /-- The source faces correspond to the target faces below the image face. -/
 noncomputable def faceOrderIso (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
@@ -233,6 +231,14 @@ theorem mem_faceOrderIso_symm (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegral
     x ∈ (h.faceOrderIso hj).symm G ↔ hi.extend j f x ∈ G.val :=
   h.isFaceOf.mem_faceOrderIso_symm (hi.extend_injective hj h.injective) G
 
+/-- Transport by a face morphism preserves the dimension of each face. -/
+@[simp]
+theorem faceOrderIso_finrank_span (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (F : σ.Face) :
+    Module.finrank ℝ (Submodule.span ℝ ((h.faceOrderIso hj F).val.toPointedCone : Set V')) =
+      Module.finrank ℝ (Submodule.span ℝ (F.toPointedCone : Set V)) :=
+  h.isFaceOf.faceOrderIso_finrank_span (hi.extend_injective hj h.injective) F
+
 /-- The ray embedding for the real extension of an integral face morphism. -/
 noncomputable def rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
     ToricRay σ ↪ ToricRay τ :=
@@ -250,23 +256,27 @@ theorem mem_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLatti
     y ∈ h.rayEmbedding hj ρ ↔ ∃ x ∈ ρ, hi.extend j f x = y :=
   h.isFaceOf.mem_rayEmbedding (hi.extend_injective hj h.injective) ρ
 
+/-- The rays in the image are exactly those contained in the image face. -/
+@[simp]
+theorem range_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
+    Set.range (h.rayEmbedding hj) =
+      {ρ : ToricRay τ | ρ.toPointedCone ≤ σ.map (hi.extend j f)} :=
+  h.isFaceOf.range_rayEmbedding (hi.extend_injective hj h.injective)
+
 /-- The identity face morphism fixes the rays of a spanning cone. -/
 @[simp]
 theorem rayEmbedding_id (h : IsFaceMorphism hi i σ σ (AddMonoidHom.id N)) :
     h.rayEmbedding hi = Function.Embedding.refl (ToricRay σ) := by
-  apply Function.Embedding.ext
-  intro ρ
-  apply ToricRay.toPointedCone_injective
-  simp [hi.extend_id]
+  have hface : (σ.map LinearMap.id).IsFaceOf σ := by rw [PointedCone.map_id]
+  exact (PointedCone.IsFaceOf.rayEmbedding_congr hi.extend_id).trans hface.rayEmbedding_id
 
 /-- Transport along a composite face morphism agrees with successive ray transport. -/
 theorem rayEmbedding_comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ f)
     (hk : IsIntegralLattice k) :
     (hg.comp hf hk).rayEmbedding hk = (hf.rayEmbedding hj).trans (hg.rayEmbedding hk) := by
-  apply Function.Embedding.ext
-  intro ρ
-  apply ToricRay.toPointedCone_injective
-  simp [PointedCone.map_map, hi.extend_comp]
+  exact (PointedCone.IsFaceOf.rayEmbedding_congr (hi.extend_comp hj f g).symm).trans
+    (hg.isFaceOf.rayEmbedding_comp hf.isFaceOf (hj.extend_injective hk hg.injective)
+      (hi.extend_injective hj hf.injective))
 
 /-- A face morphism carries any given primitive generator to one of the image ray. -/
 theorem isPrimitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)

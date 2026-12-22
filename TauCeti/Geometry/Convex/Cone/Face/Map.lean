@@ -34,12 +34,10 @@ theorem map_comp {U : Type*} [AddCommMonoid U] [Module R U] {B : PointedCone R U
 private theorem image_comap_face (h : (C.map f).IsFaceOf D)
     (G : Set.Iic (⟨_, h⟩ : D.Face)) :
     (G.val.toPointedCone.comap f).map f = G.val.toPointedCone := by
-  apply SetLike.coe_injective
-  rw [coe_map, coe_comap]
-  apply Set.image_preimage_eq_of_subset
   have hle : G.val.toPointedCone ≤ C.map f :=
     Face.toPointedCone_le_toPointedCone.mpr G.property
-  exact fun _ hx ↦ Set.image_subset_range f C (coe_map C f ▸ hle hx)
+  exact Submodule.map_comap_eq_of_le (f := (f : V →ₗ[Nonneg R] W))
+    (hle.trans LinearMap.map_le_range)
 
 /-- The face lattice of the source identifies with the lower interval of the image face. -/
 def faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f) :

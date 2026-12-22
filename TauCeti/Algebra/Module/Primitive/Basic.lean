@@ -51,6 +51,8 @@ coordinate taking a nontorsion class to its positive divisibility.
   invariant under multiplication by a unit.
 * `TauCeti.exists_eq_zsmul_isPrimitive`: a nonzero vector in a free integer module is a
   positive integer multiple of a primitive vector.
+* `TauCeti.IsPrimitive.map_of_saturated`: an injective additive map with saturated range in a
+  free integer module preserves primitive vectors.
 * `TauCeti.exists_integral_coordinate_of_notMem_torsion`: a nontorsion class in a finitely
   generated abelian group has a surjective integral coordinate taking its divisibility as value.
 * `TauCeti.isPrimitive_prod_iff`: over `ℤ × ℤ`, a vector is primitive exactly when its two
@@ -316,6 +318,22 @@ theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
   obtain ⟨a, p, ha, hp, hvp⟩ := exists_eq_zsmul_isPrimitive hv
   refine ⟨a.toNat, p, Int.lt_toNat.mpr ha, hp, ?_⟩
   rw [hvp, ← natCast_zsmul, Int.toNat_of_nonneg ha.le]
+
+/-- An injective additive map with saturated range in a free integer module preserves
+primitive vectors. -/
+theorem IsPrimitive.map_of_saturated {N : Type*} [AddCommGroup N] [Module.Free ℤ N]
+    {v : M} (hv : IsPrimitive v) {f : M →+ N} (hf : Function.Injective f)
+    (hsat : ∀ {k : ℤ} {w : N}, k ≠ 0 → k • w ∈ f.range → w ∈ f.range) :
+    IsPrimitive (f v) := by
+  obtain ⟨d, w, hd, hw, he⟩ := exists_eq_nsmul_isPrimitive (hv.map_ne_zero hf)
+  have hw' : w ∈ f.range := by
+    apply hsat (k := (d : ℤ)) (by positivity)
+    rw [natCast_zsmul, ← he]
+    exact ⟨v, rfl⟩
+  obtain ⟨u, rfl⟩ := hw'
+  rw [← map_nsmul] at he
+  rw [he, hv.eq_one_of_eq_nsmul (hf he), one_smul]
+  exact hw
 
 /-- A nontorsion element of a finitely generated abelian group admits a surjective integral
 coordinate taking its positive divisibility as value. Divisibility is measured in the actual

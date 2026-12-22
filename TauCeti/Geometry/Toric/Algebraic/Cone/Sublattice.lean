@@ -183,8 +183,7 @@ theorem IsLatticeRational.exists_mem_notMem_coneSublattice (hσ : IsLatticeRatio
 /-- The additive map induced by `i` from the cone sublattice into the real span of the cone. -/
 def coneSublatticeMap (i : N →+ V) (σ : PointedCone ℝ V) :
     coneSublattice i σ →+ Submodule.span ℝ (σ : Set V) :=
-  (i.comp (coneSublattice i σ).subtype).codRestrict
-    (Submodule.span ℝ (σ : Set V)).toAddSubgroup fun n ↦ mem_coneSublattice.mp n.property
+  i.addSubgroupComap (Submodule.span ℝ (σ : Set V)).toAddSubgroup
 
 @[simp]
 theorem coneSublatticeMap_apply (n : coneSublattice i σ) :
