@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.FiniteFreeResolution.Basic
-public import TauCeti.Algebra.Module.PseudoCoherent.IsBaseChange
+public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Extensions
+import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -62,7 +63,7 @@ theorem HasFiniteFreeResolutionLE.of_isBaseChange [Module.Flat R A] [Module.Flat
     -- A basis `Aʳ ≃ M` has the base change `Bʳ ≃ N`.
     let b : (Fin _ → A) ≃ₗ[A] M :=
       ((Module.Free.chooseBasis A M).reindex (Fintype.equivFin _)).equivFun.symm
-    obtain ⟨b', hb'⟩ := exists_restrictScalars_eq_baseChange hφ he b.toLinearMap
+    obtain ⟨b', hb'⟩ := hφ.exists_restrictScalars_eq_baseChange he b.toLinearMap
     have hb : Function.Bijective b' := by
       rw [← coe_restrictScalars S b', hb', coe_comp, coe_comp, baseChange_eq_lTensor]
       exact e.bijective.comp ((LinearEquiv.lTensor S (b.restrictScalars R)).bijective.comp
@@ -72,7 +73,7 @@ theorem HasFiniteFreeResolutionLE.of_isBaseChange [Module.Flat R A] [Module.Flat
     exact hasFiniteFreeResolutionLE_zero
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-    obtain ⟨f', eK, hf', heK⟩ := exists_surjective_ker_equiv hφ he hf
+    obtain ⟨f', eK, -, hf', heK⟩ := hφ.exists_surjective_ker_equiv he hf
     have : Module.Flat R (ker f) :=
       (exact_subtype_ker_map (f.restrictScalars R)).flat_left_of_injective_of_surjective
         (ker f).injective_subtype hf
