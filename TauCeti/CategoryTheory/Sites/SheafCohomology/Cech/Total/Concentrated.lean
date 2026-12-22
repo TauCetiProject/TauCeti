@@ -31,12 +31,15 @@ its column `k`. Its total complex is that column shifted by `-k`, the column bei
 complex of the degree `k` terms.
 
 For a sequence `S.X₁ ⟶ S.X₂ ⟶ S.X₃` of presheaves of complexes whose total Čech complexes are short
-exact, with `S.X₃` concentrated in the degree `k` and `S.X₁` in the degree `k + 1`, these
-identifications turn the connecting map of Čech hypercohomology into the map on Čech cohomology
-induced by the differential of `S.X₂` from the degree `k` to the degree `k + 1`, with no sign
-(`TauCeti.CategoryTheory.cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom`). On a
-fixed family the flipped bicomplexes form a short exact sequence concentrated in the columns `k`
-and `k + 1`, whose connecting map is computed by
+exact, with `S.X₃` concentrated in the degree `k` and `S.X₁` in the degree `k + 1`, and such that
+`S.g` is invertible in the degree `k` and `S.f` in the degree `k + 1`, these identifications turn
+the connecting map of total Čech cohomology on a fixed family
+(`TauCeti.CategoryTheory.δ_comp_homologyCechTotalComplexIsoOfIsZero_hom`), and that of Čech
+hypercohomology
+(`TauCeti.CategoryTheory.cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom`),
+into the map on Čech cohomology induced by the differential of `S.X₂` from the degree `k` to the
+degree `k + 1`, with no sign. On a fixed family the flipped bicomplexes form a short exact sequence
+concentrated in the columns `k` and `k + 1`, whose connecting map is computed by
 `HomologicalComplex₂.totalShortComplex_δ_comp_homologyMap_shiftIsoTotalOfIsZero_inv`.
 
 ## References
@@ -118,8 +121,10 @@ variable [CategoryWithHomology A] {J : Type t} [Preorder J] (E : J → FormalCop
   (n : ℤ) (m : ℕ) (h : k + m = n)
 
 /-- The fixed-family comparison of total cohomology in degree `n = k + m` with Čech cohomology in
-degree `m`. -/
-private def homologyCechTotalComplexIsoOfIsZero {ι : Type w} (U : ι → C) :
+degree `m`, for a presheaf of complexes `P` whose values vanish outside the degree `k`: the
+cohomology of `cechTotalComplexIsoOfIsZero`, followed by the identifications of the cohomology of a
+shifted complex and of an extended complex. -/
+def homologyCechTotalComplexIsoOfIsZero {ι : Type w} (U : ι → C) :
     ((cechTotalComplexFunctor U).obj P).homology n ≅
       ((cechComplexFunctor U).obj (P ⋙ HomologicalComplex.eval A (ComplexShape.up ℤ) k)).homology
         m :=
@@ -192,22 +197,9 @@ variable {C : Type u} [Category.{v} C] [HasFiniteProducts C]
 /-- The flipped zero-extended Čech bicomplexes of a short complex of presheaves of complexes. -/
 private abbrev flipExtendCechShortComplex {ι : Type w} (U : ι → C)
     (S : ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ)) :
-    ShortComplex (HomologicalComplex₂ A (ComplexShape.up ℤ) (ComplexShape.up ℤ)) where
-  X₁ := (flipFunctor A _ _).obj
-    (((cechComplexFunctor U).obj S.X₁).extend ComplexShape.embeddingUpNat)
-  X₂ := (flipFunctor A _ _).obj
-    (((cechComplexFunctor U).obj S.X₂).extend ComplexShape.embeddingUpNat)
-  X₃ := (flipFunctor A _ _).obj
-    (((cechComplexFunctor U).obj S.X₃).extend ComplexShape.embeddingUpNat)
-  f := (flipFunctor A _ _).map
-    (HomologicalComplex.extendMap ((cechComplexFunctor U).map S.f) ComplexShape.embeddingUpNat)
-  g := (flipFunctor A _ _).map
-    (HomologicalComplex.extendMap ((cechComplexFunctor U).map S.g) ComplexShape.embeddingUpNat)
-  zero := by
-    rw [← Functor.map_comp, ← HomologicalComplex.extendMap_comp, ← Functor.map_comp, S.zero,
-      Functor.map_zero]
-    ext p q
-    simp
+    ShortComplex (HomologicalComplex₂ A (ComplexShape.up ℤ) (ComplexShape.up ℤ)) :=
+  S.map (cechComplexFunctor U ⋙ ComplexShape.embeddingUpNat.extendFunctor _ ⋙
+    (flipEquivalence A _ _).functor)
 
 section ConnectingFixedFamily
 
@@ -228,33 +220,19 @@ private def totalFlipExtendCechShortComplexIso :
       ((cechComplexFunctor U).map S.g) ComplexShape.embeddingUpNat) _).symm
 
 omit [HasCoproducts.{0} A] in
-/-- On the row `k`, the second map of the flipped bicomplexes is invertible when `S.g` is in the
-degree `k`. -/
-private lemma isIso_flipExtendCechShortComplex_g_f
-    [IsIso (Functor.whiskerRight S.g (HomologicalComplex.eval A (ComplexShape.up ℤ) k))] :
-    IsIso ((flipExtendCechShortComplex U S).g.f k) := by
-  have e := extendedCechRowIso_hom_naturality U S.X₂ S.g k
+/-- A morphism of presheaves of complexes which is invertible in the internal degree `q` induces an
+isomorphism between the columns `q` of the flipped zero-extended Čech bicomplexes, which are the
+rows `q` of the zero-extended Čech bicomplexes. -/
+private lemma isIso_flipFunctor_map_extendMap_f {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q)
+    (q : ℤ) [IsIso (Functor.whiskerRight α (HomologicalComplex.eval A (ComplexShape.up ℤ) q))] :
+    IsIso (((flipFunctor A _ _).map (HomologicalComplex.extendMap ((cechComplexFunctor U).map α)
+      ComplexShape.embeddingUpNat)).f q) := by
+  have e := extendedCechRowIso_hom_naturality U P α q
   rw [← Iso.eq_comp_inv] at e
-  change IsIso ((flipFunctor A _ _).map _ |>.f k)
   rw [e]
   have := (ComplexShape.embeddingUpNat.extendFunctor A).map_isIso
     ((cechComplexFunctor U).map
-      (Functor.whiskerRight S.g (HomologicalComplex.eval A (ComplexShape.up ℤ) k)))
-  exact IsIso.comp_isIso' (IsIso.comp_isIso' inferInstance this) inferInstance
-
-omit [HasCoproducts.{0} A] in
-/-- On the row `k + 1`, the first map of the flipped bicomplexes is invertible when `S.f` is in the
-degree `k + 1`. -/
-private lemma isIso_flipExtendCechShortComplex_f_f
-    [IsIso (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) (k + 1)))] :
-    IsIso ((flipExtendCechShortComplex U S).f.f (k + 1)) := by
-  have e := extendedCechRowIso_hom_naturality U S.X₁ S.f (k + 1)
-  rw [← Iso.eq_comp_inv] at e
-  change IsIso ((flipFunctor A _ _).map _ |>.f (k + 1))
-  rw [e]
-  have := (ComplexShape.embeddingUpNat.extendFunctor A).map_isIso
-    ((cechComplexFunctor U).map
-      (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) (k + 1))))
+      (Functor.whiskerRight α (HomologicalComplex.eval A (ComplexShape.up ℤ) q)))
   exact IsIso.comp_isIso' (IsIso.comp_isIso' inferInstance this) inferInstance
 
 /-- The map `S.X₃ ⋙ eval k ⟶ S.X₁ ⋙ eval (k + 1)` of degree-wise coefficients induced by the
@@ -268,10 +246,9 @@ private noncomputable abbrev connectingCoefficientMap
     Functor.whiskerLeft S.X₂ (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) k (k + 1)) ≫
     inv (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) (k + 1)))
 
-omit [HasCoproducts.{0} A] in
-/-- Read through the identifications `extendedCechRowIso` of the rows of the flipped bicomplexes
-with zero-extended Čech complexes, the map from the row `k` of the last term to the row `k + 1` of
-the first term induced by the middle term is the map of Čech complexes induced by
+/-- Read through the identifications `extendedCechRowIso` of the columns of the flipped bicomplexes
+with zero-extended Čech complexes, the map from the column `k` of the last term to the column
+`k + 1` of the first term induced by the middle term is the map of Čech complexes induced by
 `connectingCoefficientMap`. -/
 private lemma flipExtendCechShortComplex_connecting_comp_extendedCechRowIso_hom
     [IsIso (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) (k + 1)))]
@@ -285,12 +262,17 @@ private lemma flipExtendCechShortComplex_connecting_comp_extendedCechRowIso_hom
       (extendedCechRowIso U S.X₃ k).hom ≫ HomologicalComplex.extendMap
         ((cechComplexFunctor U).map (connectingCoefficientMap S k))
           ComplexShape.embeddingUpNat := by
+  -- the maps of `flipExtendCechShortComplex` are those of `extendedCechRowIso_hom_naturality`
+  dsimp only [ShortComplex.map_f, ShortComplex.map_g, ShortComplex.map_X₂, Functor.comp_map,
+    Functor.comp_obj, ComplexShape.Embedding.extendFunctor_map,
+    ComplexShape.Embedding.extendFunctor_obj, flipEquivalence_functor,
+    HomologicalComplex₂.flipFunctor_obj]
+  have := isIso_flipFunctor_map_extendMap_f U S.f (k + 1)
   have hg := extendedCechRowIso_hom_naturality U S.X₂ S.g k
   have hf := extendedCechRowIso_hom_naturality U S.X₁ S.f (k + 1)
-  have hd : (flipExtendCechShortComplex U S).X₂.d k (k + 1) ≫
-      (extendedCechRowIso U S.X₂ (k + 1)).hom = _ :=
-    flip_d_extendedCechRowIso_hom U S.X₂ k (k + 1)
-  have hf' : inv ((flipExtendCechShortComplex U S).f.f (k + 1)) ≫
+  have hd := flip_d_extendedCechRowIso_hom U S.X₂ k (k + 1)
+  have hf' : inv (((HomologicalComplex₂.flipFunctor A _ _).map (HomologicalComplex.extendMap
+      ((cechComplexFunctor U).map S.f) ComplexShape.embeddingUpNat)).f (k + 1)) ≫
       (extendedCechRowIso U S.X₁ (k + 1)).hom =
       (extendedCechRowIso U S.X₂ (k + 1)).hom ≫ HomologicalComplex.extendMap
         ((cechComplexFunctor U).map (inv (Functor.whiskerRight S.f
@@ -303,45 +285,65 @@ private lemma flipExtendCechShortComplex_connecting_comp_extendedCechRowIso_hom
   rw [reassoc_of% hd, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp,
     ← Functor.map_comp, ← Functor.map_comp, connectingCoefficientMap, IsIso.hom_inv_id_assoc]
 
-/-- On a fixed family, the connecting map of total Čech cohomology for a short exact sequence
-whose outer terms are concentrated in adjacent degrees is the map induced on Čech cohomology by
-`connectingCoefficientMap`. -/
-private lemma δ_comp_homologyCechTotalComplexIsoOfIsZero_hom
-    (hS : (S.map (cechTotalComplexFunctor U)).ShortExact)
-    (h₁ : ∀ X q, q ≠ k + 1 → IsZero ((S.X₁.obj X).X q))
+/-- **The connecting map between adjacent concentrated degrees on a fixed family.** Let `S` be a
+sequence of presheaves of complexes whose total Čech complexes on the family `U` are short exact,
+whose first term is concentrated in the degree `k' = k + 1` and whose last term is concentrated in
+the degree `k`, and assume that `S.g` is invertible in degree `k` and `S.f` in degree `k'`. Read
+through the identifications `homologyCechTotalComplexIsoOfIsZero` of both sides with Čech
+cohomology on `U`, the connecting map `H^(k + m)(S.X₃) ⟶ H^(k + m + 1)(S.X₁)` of total Čech
+cohomology is the map on degree `m` Čech cohomology induced by the differential of `S.X₂` from the
+degree `k` to the degree `k'`, without sign. -/
+theorem δ_comp_homologyCechTotalComplexIsoOfIsZero_hom
+    (hS : (S.map (cechTotalComplexFunctor U)).ShortExact) (k' : ℤ) (hk : k + 1 = k')
+    (h₁ : ∀ X q, q ≠ k' → IsZero ((S.X₁.obj X).X q))
     (h₃ : ∀ X q, q ≠ k → IsZero ((S.X₃.obj X).X q))
-    [IsIso (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) (k + 1)))]
+    [IsIso (Functor.whiskerRight S.f (HomologicalComplex.eval A (ComplexShape.up ℤ) k'))]
     [IsIso (Functor.whiskerRight S.g (HomologicalComplex.eval A (ComplexShape.up ℤ) k))]
     (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) (m : ℕ) (hm : k + m = n₀) :
     hS.δ n₀ n₁ (by simpa using h) ≫
-        (homologyCechTotalComplexIsoOfIsZero S.X₁ (k + 1) h₁ n₁ m (by omega) U).hom =
+        (homologyCechTotalComplexIsoOfIsZero S.X₁ k' h₁ n₁ m (by omega) U).hom =
       (homologyCechTotalComplexIsoOfIsZero S.X₃ k h₃ n₀ m hm U).hom ≫
-        HomologicalComplex.homologyMap
-          ((cechComplexFunctor U).map (connectingCoefficientMap S k)) m := by
-  have := isIso_flipExtendCechShortComplex_g_f U S k
-  have := isIso_flipExtendCechShortComplex_f_f U S k
+        HomologicalComplex.homologyMap ((cechComplexFunctor U).map
+          (inv (Functor.whiskerRight S.g (HomologicalComplex.eval A (ComplexShape.up ℤ) k)) ≫
+            Functor.whiskerLeft S.X₂ (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) k k') ≫
+              inv (Functor.whiskerRight S.f
+                (HomologicalComplex.eval A (ComplexShape.up ℤ) k')))) m := by
+  subst hk
+  have : IsIso ((flipExtendCechShortComplex U S).g.f k) :=
+    isIso_flipFunctor_map_extendMap_f U S.g k
+  have : IsIso ((flipExtendCechShortComplex U S).f.f (k + 1)) :=
+    isIso_flipFunctor_map_extendMap_f U S.f (k + 1)
   have hL := ShortComplex.shortExact_of_iso (totalFlipExtendCechShortComplexIso U S).symm hS
   have key := HomologicalComplex₂.totalShortComplex_δ_comp_homologyMap_shiftIsoTotalOfIsZero_inv
     (flipExtendCechShortComplex U S) k
     (isZero_flip_extend_cechComplexFunctor_obj_X U S.X₁ (k + 1) h₁)
     (isZero_flip_extend_cechComplexFunctor_obj_X U S.X₃ k h₃) hL n₀ n₁ m h hm
+  -- the outer terms of `flipExtendCechShortComplex` are those of `cechTotalComplexIsoOfIsZero`
+  dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, Functor.comp_obj,
+    ComplexShape.Embedding.extendFunctor_obj, flipEquivalence_functor] at key
+  -- the signed flips `totalFlipIso` of the outer terms cancel against those of the comparison
+  have e₁ (n : ℤ) : HomologicalComplex.homologyMap
+      (totalFlipExtendCechShortComplexIso U S).hom.τ₁ n ≫
+        HomologicalComplex.homologyMap (totalFlipIso _ _).inv n = 𝟙 _ := by
+    rw [← HomologicalComplex.homologyMap_comp]
+    exact (congrArg (HomologicalComplex.homologyMap · n) (Iso.hom_inv_id _)).trans
+      (HomologicalComplex.homologyMap_id _ n)
+  have e₃ (n : ℤ) : HomologicalComplex.homologyMap
+      (totalFlipExtendCechShortComplexIso U S).hom.τ₃ n ≫
+        HomologicalComplex.homologyMap (totalFlipIso _ _).inv n = 𝟙 _ := by
+    rw [← HomologicalComplex.homologyMap_comp]
+    exact (congrArg (HomologicalComplex.homologyMap · n) (Iso.hom_inv_id _)).trans
+      (HomologicalComplex.homologyMap_id _ n)
   rw [← cancel_epi (HomologicalComplex.homologyMap
     (totalFlipExtendCechShortComplexIso U S).hom.τ₃ n₀),
     ← HomologicalComplex.HomologySequence.δ_naturality_assoc _ hL]
-  have e₁ : (totalFlipExtendCechShortComplexIso U S).hom.τ₁ ≫ (totalFlipIso _ _).inv = 𝟙 _ :=
-    Iso.hom_inv_id _
-  have e₃ : (totalFlipExtendCechShortComplexIso U S).hom.τ₃ ≫ (totalFlipIso _ _).inv = 𝟙 _ :=
-    Iso.hom_inv_id _
   simp only [homologyCechTotalComplexIsoOfIsZero, cechTotalComplexIsoOfIsZero,
     Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.app_hom,
-    HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyMap_comp, Category.assoc]
-  rw [← HomologicalComplex.homologyMap_comp_assoc (totalFlipExtendCechShortComplexIso U S).hom.τ₁,
-    ← HomologicalComplex.homologyMap_comp_assoc (totalFlipExtendCechShortComplexIso U S).hom.τ₃,
-    e₁, e₃, HomologicalComplex.homologyMap_id, HomologicalComplex.homologyMap_id,
-    Category.id_comp, Category.id_comp,
-    CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app_assoc,
-    CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app_assoc,
-    reassoc_of% key, ← HomologicalComplex.extendHomologyIso_hom_naturality,
+    HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyMap_comp, Category.assoc,
+    reassoc_of% e₁, reassoc_of% e₃,
+    CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app_assoc]
+  -- the connecting map of the flipped bicomplexes, then the comparison of their columns
+  rw [reassoc_of% key, ← HomologicalComplex.extendHomologyIso_hom_naturality,
     ← HomologicalComplex.homologyMap_comp_assoc,
     flipExtendCechShortComplex_connecting_comp_extendedCechRowIso_hom,
     HomologicalComplex.homologyMap_comp_assoc]
@@ -356,8 +358,8 @@ variable {J : Type t} [Preorder J] (E : J → FormalCoproduct.{w} C)
 /-- **The connecting map between adjacent concentrated degrees.** Let `S` be a sequence of
 presheaves of complexes whose total Čech complexes on the chosen families are short exact, whose
 first term is concentrated in the degree `k' = k + 1` and whose last term is concentrated in the
-degree `k`, so that `S.g` is invertible in degree `k` and `S.f` in degree `k'`. Read through the
-identifications `cechHypercohomologyIsoOfIsZero` of both sides with Čech cohomology, the
+degree `k`, and assume that `S.g` is invertible in degree `k` and `S.f` in degree `k'`. Read
+through the identifications `cechHypercohomologyIsoOfIsZero` of both sides with Čech cohomology, the
 connecting map `H^(k + m)(S.X₃) ⟶ H^(k + m + 1)(S.X₁)` is the map on degree `m` Čech cohomology
 induced by the differential of `S.X₂` from the degree `k` to the degree `k'`, without sign. -/
 theorem cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom
@@ -376,10 +378,9 @@ theorem cechHypercohomologyδ_comp_cechHypercohomologyIsoOfIsZero_hom
             Functor.whiskerLeft S.X₂ (HomologicalComplex.dNatTrans A (ComplexShape.up ℤ) k k') ≫
               inv (Functor.whiskerRight S.f
                 (HomologicalComplex.eval A (ComplexShape.up ℤ) k'))) := by
-  subst hk
   refine cechHypercohomology_obj_hom_ext fun j ↦ ?_
-  have key := δ_comp_homologyCechTotalComplexIsoOfIsZero_hom (E j).obj S k (hS j) h₁ h₃ n₀ n₁ h
-    m hm
+  have key := δ_comp_homologyCechTotalComplexIsoOfIsZero_hom (E j).obj S k (hS j) k' hk h₁ h₃ n₀
+    n₁ h m hm
   simp only [homologyCechTotalComplexIsoOfIsZero, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     HomologicalComplex.homologyFunctor_map, Category.assoc] at key
   rw [cechHypercohomologyι_app_δ_assoc, cechHypercohomologyι_app_cechHypercohomologyIsoOfIsZero_hom,

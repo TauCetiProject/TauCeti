@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
+public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
 
@@ -61,20 +61,6 @@ lemma totalShortComplex_shortExact_of_hasExactColimitsOfShape
   -- (Mathlib's `total.forget_map`)
   exact GradedObject.shortExact_mapMap T (ComplexShape.π c₁ c₂ c₁₂) n fun ⟨i₁, i₂⟩ ↦ hS i₁ i₂
 
-/-- Transporting the second index of a summand of the total complex along an equality does not
-change the inclusion of that summand. This is Mathlib's `HomologicalComplex₂.XXIsoOfEq_hom_ιTotal`
-for the isomorphism `HomologicalComplex.XIsoOfEq` of the column, the form produced by the
-naturality of the vertical differentials. -/
-@[reassoc (attr := simp)]
-lemma XIsoOfEq_hom_ιTotal {C : Type*} [Category* C] [Preadditive C] {I₁ I₂ I₁₂ : Type*}
-    {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (c₁₂ : ComplexShape I₁₂)
-    [TotalComplexShape c₁ c₂ c₁₂] [DecidableEq I₁₂] (K : HomologicalComplex₂ C c₁ c₂)
-    [K.HasTotal c₁₂] (i₁ : I₁)
-    {i₂ i₂' : I₂} (h : i₂ = i₂') (i₁₂ : I₁₂) (h' : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂') = i₁₂) :
-    ((K.X i₁).XIsoOfEq h).hom ≫ K.ιTotal c₁₂ i₁ i₂' i₁₂ h' =
-      K.ιTotal c₁₂ i₁ i₂ i₁₂ (by rw [h, h']) :=
-  K.XXIsoOfEq_hom_ιTotal c₁₂ rfl h i₁₂ h'
-
 section Columns
 
 open HomologicalComplex
@@ -86,8 +72,9 @@ variable {C : Type*} [Category* C] [Abelian C]
   (h₁ : ∀ p, p ≠ c + 1 → IsZero (S.X₁.X p)) (h₃ : ∀ p, p ≠ c → IsZero (S.X₃.X p))
   [IsIso (S.f.f (c + 1))] [IsIso (S.g.f c)]
 
-/-- The cochain map `S.X₃⟦-c⟧ ⟶ S.X₁⟦-c⟧`, read on total complexes, from the differential of the
-column `c` to the column `c + 1` of `S.X₂`: this computes the connecting map of the total
+/-- The cochain map `(S.X₃.X c)⟦-c⟧ ⟶ (S.X₁.X (c + 1))⟦-c⟧` from the differential of the
+column `c` to the column `c + 1` of `S.X₂`, transported to the total complexes of `S.X₃` and
+`S.X₁⟦1⟧` through `shiftIsoTotalOfIsZero`: this computes the connecting map of the total
 complexes when `S.X₃` is concentrated in the column `c` and `S.X₁` in the column `c + 1`. -/
 private noncomputable def totalShortComplexConnectingHom :
     S.X₃.total (ComplexShape.up ℤ) ⟶ (S.X₁.total (ComplexShape.up ℤ))⟦(1 : ℤ)⟧ :=
@@ -105,9 +92,9 @@ private noncomputable def totalShortComplexSection (n : ℤ) :
 omit [S.X₁.HasTotal (ComplexShape.up ℤ)] [IsIso (S.f.f (c + 1))] in
 private lemma totalShortComplexSection_comp_g (n : ℤ) :
     totalShortComplexSection S c h₃ n ≫ (total.map S.g (ComplexShape.up ℤ)).f n = 𝟙 _ := by
-  rw [totalShortComplexSection, Category.assoc, Category.assoc, ιTotal_map, ← comp_f_assoc,
-    IsIso.inv_hom_id, id_f, Category.id_comp, ← shiftIsoTotalOfIsZero_hom_f S.X₃ c h₃, ← comp_f,
-    Iso.inv_hom_id, id_f]
+  simp only [totalShortComplexSection, Category.assoc, ιTotal_map]
+  rw [← comp_f_assoc, IsIso.inv_hom_id, id_f, Category.id_comp,
+    ← shiftIsoTotalOfIsZero_hom_f S.X₃ c h₃, inv_hom_id_f]
 
 private lemma totalShortComplexSection_d (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁) :
     totalShortComplexSection S c h₃ n₀ ≫ (S.X₂.total (ComplexShape.up ℤ)).d n₀ n₁ =
@@ -121,15 +108,12 @@ private lemma totalShortComplexSection_d (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
   have h₁' : (ComplexShape.up ℤ).Rel c (c + 1) := rfl
   have h₂ : (ComplexShape.up ℤ).Rel (n₀ + -c) (n₀ + 1 + -c) := by
     simp only [ComplexShape.up_Rel]; lia
-  have e (n : ℤ) : (S.X₃.shiftIsoTotalOfIsZero c h₃).hom.f n ≫
-      (S.X₃.shiftIsoTotalOfIsZero c h₃).inv.f n = 𝟙 _ := by
-    rw [← comp_f, Iso.hom_inv_id, id_f]
   have h₁'' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
       (c + 1, n₀ + -c) = n₀ + 1 := by simp only [ComplexShape.π_def]; lia
   have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
       (c, n₀ + 1 + -c) = n₀ + 1 := by simp only [ComplexShape.π_def]; lia
   simp only [totalShortComplexSection, totalShortComplexConnectingHom, Preadditive.comp_add,
-    Category.assoc, reassoc_of% e, Hom.comm_assoc, comp_f]
+    Category.assoc, hom_inv_id_f_assoc, Hom.comm_assoc, comp_f]
   have hc := (inv (S.g.f c)).comm (n₀ + -c) (n₀ + 1 + -c)
   rw [Hom.inv_f_apply, Hom.inv_f_apply] at hc
   simp [total_d, d₁_eq S.X₂ _ h₁' (n₀ + -c) (n₀ + 1) h₁'', d₂_eq S.X₂ _ c h₂ (n₀ + 1) h₂',

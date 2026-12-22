@@ -146,16 +146,18 @@ lemma extendedCechRowIso_hom_naturality {Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (
           ComplexShape.embeddingUpNat := by
   simp only [extendedCechRowIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
     cechComplexFunctorMapIso_hom, ComplexShape.Embedding.extendFunctor_map]
-  -- a row of the flipped bicomplex is the image of the bicomplex under evaluation of the columns
+  -- the column `q` of the flipped bicomplex, the row `q` of the bicomplex, is the image of the
+  -- bicomplex under evaluation of its columns in degree `q`
   -- (`HomologicalComplex₂.flip` and `Functor.mapHomologicalComplex` have the same fields)
   refine (HomologicalComplex.mapExtendIso_hom_naturality_assoc
     (HomologicalComplex.eval A (ComplexShape.up ℤ) q) _ _ _).trans ?_
   rw [Category.assoc, ← HomologicalComplex.extendMap_comp, ← HomologicalComplex.extendMap_comp]
   exact congrArg (_ ≫ HomologicalComplex.extendMap · _) ((cechComplexFunctorMap U _).naturality α)
 
-/-- The row comparison carries the differential of the flipped bicomplex from the row `q` to the
-row `q'`, that is, the internal differential of the coefficients, to the map of Čech complexes
-induced by the differential `P^q ⟶ P^{q'}` of the presheaf of complexes. -/
+/-- The row comparison carries the differential of the flipped bicomplex from its column `q` to its
+column `q'` (the rows `q` and `q'` of the zero-extended Čech bicomplex), that is, the internal
+differential of the coefficients, to the map of Čech complexes induced by the differential
+`P^q ⟶ P^{q'}` of the presheaf of complexes. -/
 @[reassoc]
 lemma flip_d_extendedCechRowIso_hom (q q' : ℤ) :
     (HomologicalComplex₂.flip (((cechComplexFunctor U).obj P).extend
