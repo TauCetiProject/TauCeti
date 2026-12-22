@@ -52,6 +52,8 @@ actions, as does the degree-two cohomology carrier `H2`.
   `i / n` and `j / n` with `i, j < n`, the carry is `1` if `n ≤ i + j` and `0` otherwise.
 * `TauCeti.ContCohomology.cocyclesMap2_characterCarryCocycle`: pulling back the carry cocycle of
   `χ` and `a` along a compatible pair `(φ, f)` gives the carry cocycle of `χ ∘ φ` and `f a`.
+* `TauCeti.ContCohomology.explicitCoeff2_characterCarryCocycle`: a coefficient map `f` sends the
+  carry class of `χ` and `a` to the carry class of `χ` and `f a`.
 * `TauCeti.ContCohomology.characterCarryCocycle_add_character`,
   `TauCeti.ContCohomology.characterCarryCocycle_zsmul_character`: the class of the carry cocycle is
   additive in the character.
@@ -294,6 +296,23 @@ theorem explicitMap2_characterCarryCocycle {H : Type uH} [Group H] [TopologicalS
             exact hχ.preimage (continuous_ofMul.comp (φ.continuous.comp continuous_toMul)))
         (explicitMap0 G M φ f hequiv a) : H2 H N) := by
   rw [explicitMap2_mk, cocyclesMap2_characterCarryCocycle]
+
+/-- **Naturality of the carry class in the coefficients.** An equivariant map `f` of coefficient
+modules sends the carry class of `χ` and `a` to the carry class of `χ` and `f a`. -/
+theorem explicitCoeff2_characterCarryCocycle [ContinuousSMul G M]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f)
+    (χ : Additive G →+ AddCircle (1 : ℚ)) (hχ : IsOpen (χ.ker : Set (Additive G)))
+    (a : H0 G M) :
+    explicitCoeff2 G M f hf (characterCarryCocycle χ hχ a : H2 G M) =
+      (characterCarryCocycle χ hχ (explicitCoeff0 G M f a) : H2 G N) :=
+  (explicitCoeff2_mk G M f hf _).trans <| congrArg (fun z : Z2 G N ↦ (z : H2 G N)) <|
+    Subtype.ext <| funext fun ⟨g, h⟩ ↦
+      (cocyclesMap2_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
+        (fun g m ↦ f.map_smul g m) _ g h).trans <|
+      ((congrArg f (characterCarryCocycle_apply χ hχ a g h)).trans (map_zsmul f _ _)).trans <| by
+        rw [characterCarryCocycle_apply, coe_explicitCoeff0]
 
 /-- **A carry class pulled back to a coefficient where its invariant vanishes is zero**: if the
 compatible pair `(φ, f)` sends the invariant `a` to `0`, it sends the carry class of `χ` and `a` to
