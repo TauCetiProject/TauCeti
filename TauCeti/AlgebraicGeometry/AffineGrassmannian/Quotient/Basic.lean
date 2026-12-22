@@ -201,7 +201,9 @@ instance instMulActionLoopGrassmannian (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
     MulAction ((loopGroup k H).obj A.unop.unop) ((loopGrassmannian k H).obj.obj A) :=
   cosetSheaf.instMulAction.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) A
 
-/-- A loop `x` sends the class of `g` to the class of `xg`. -/
+/-- A loop `x` sends the class of `g` to the class of `xg`. This is a separate simp lemma because
+neither `simp` nor `rw` can apply the general `cosetSheaf.smul_π_app` to loops unless its
+arguments are given explicitly. -/
 @[simp]
 theorem smul_loopGrassmannianProjection_app (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (x g : (loopGroup k H).obj A.unop.unop) :
@@ -283,7 +285,8 @@ theorem loopGrassmannianMap_app_projection_app (φ : H ⟶ K) (A : ((CommAlgCat.
     dsimp% (loopGrassmannianMap φ).hom.app A ((loopGrassmannianProjection k K).app A (ULift.up g)) =
       (loopGrassmannianProjection k H).app A
         (ULift.up (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)) :=
-  congrArg (fun α ↦ α.app A (ULift.up g)) (loopGrassmannianProjection_loopGrassmannianMap φ)
+  cosetSheaf.map_app_π_app.{u + 1, max u v} (CommAlgCat.fpqcTopology k)
+    (i := positiveLoopToLoopPresheaf k K) (i' := positiveLoopToLoopPresheaf k H) _ _ A g
 
 /-- The induced map preserves base points. -/
 @[simp]
