@@ -64,10 +64,12 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
   the Lagrangian of the splitting only in `0`.
 * `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_k_mul_eq`: for a splitting along
   one line, every Lagrangian is the line of `k` or the line of `l + k s`, `s` skew-hermitian.
+* `Matrix.CompleteSplitting.range_l_add_smul_k_inj`: the span of `l + c k` determines the scalar
+  `c`.
 * `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_smul_k_eq` and
-  `Matrix.CompleteSplitting.range_l_add_smul_k_inj`: for a splitting along one line and a nonzero
-  skew `j`, every Lagrangian is the line of `k` or the line of `l + j⁻¹ β k` for a self-adjoint
-  `β`, and that line determines `β`.
+  `Matrix.CompleteSplitting.isLagrangian_range_l_add_smul_k`: for a splitting along one line and a
+  nonzero skew `j`, the Lagrangians are the line of `k` and the lines of `l + j⁻¹ β k` for
+  self-adjoint `β`.
 
 ## Provenance
 
@@ -247,6 +249,19 @@ theorem range_l_add_k_mul_inj {X X' : Matrix p p R} :
     one_mulVec] at hl hk
   rw [← hk, hl]
 
+variable {P} in
+/-- **The span of `l + c k` determines the scalar `c`**, as soon as `p` is nonempty. -/
+theorem range_l_add_smul_k_inj [Nonempty p] {c c' : R} :
+    LinearMap.range (P.l + c • P.k).mulVecLin = LinearMap.range (P.l + c' • P.k).mulVecLin ↔
+      c = c' := by
+  -- `c k = k (c 1)`, so this is the injectivity of `X ↦ span (l + k X)` at `X = c 1`.
+  have h (c : R) : c • P.k = P.k * (c • 1 : Matrix p p R) := by
+    rw [Matrix.mul_smul, Matrix.mul_one]
+  rw [h, h, range_l_add_k_mul_inj]
+  refine ⟨fun hc ↦ ?_, fun hc ↦ by rw [hc]⟩
+  obtain ⟨i⟩ := ‹Nonempty p›
+  simpa using congrFun₂ hc i i
+
 end CommRing
 
 section Field
@@ -351,17 +366,17 @@ theorem eq_lagrangian_or_exists_range_l_add_smul_k_eq [Unique p] {j : K} (hj : s
   exact ⟨β, hβ, by rw [Matrix.mul_smul, Matrix.mul_one]⟩
 
 omit [Invertible (2 : K)] in
-variable {P} in
-/-- Along one line, the line of `l + j⁻¹ β k` determines `β`, for a nonzero `j`. -/
-theorem range_l_add_smul_k_inj [Unique p] {j : K} (hj₀ : j ≠ 0) {β β' : K} :
-    LinearMap.range (P.l + (j⁻¹ * β) • P.k).mulVecLin =
-        LinearMap.range (P.l + (j⁻¹ * β') • P.k).mulVecLin ↔ β = β' := by
-  -- `c k = k (c 1)`, so this is the injectivity of `X ↦ span (l + k X)` at `X = c 1`.
-  have h (c : K) : c • P.k = P.k * (c • 1 : Matrix p p K) := by
+/-- **The lines `Λ_β` are isotropic.** For a complete splitting along one line, a nonzero skew `j`
+(`star j = -j`) and a self-adjoint `β`, the line of `l + j⁻¹ β k` is a Lagrangian. -/
+theorem isLagrangian_range_l_add_smul_k [Unique p] {j : K} (hj : star j = -j) (hj₀ : j ≠ 0)
+    {β : K} (hβ : star β = β) :
+    A.IsLagrangian (LinearMap.range (P.l + (j⁻¹ * β) • P.k).mulVecLin) := by
+  -- `(j⁻¹ β) k = k (j⁻¹ β 1)`, and `j⁻¹ β 1` is skew-hermitian.
+  have h : (j⁻¹ * β) • P.k = P.k * ((j⁻¹ * β) • 1 : Matrix p p K) := by
     rw [Matrix.mul_smul, Matrix.mul_one]
-  rw [h, h, range_l_add_k_mul_inj]
-  refine ⟨fun hβ ↦ ?_, fun hβ ↦ by rw [hβ]⟩
-  simpa [hj₀] using congrFun₂ hβ default default
+  rw [h]
+  exact P.isLagrangian_range_l_add_k_mul
+    ((conjTranspose_eq_neg_iff_exists_eq_smul_one hj hj₀).2 ⟨β, hβ, rfl⟩)
 
 end Field
 

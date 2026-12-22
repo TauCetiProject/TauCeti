@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
@@ -243,16 +243,16 @@ theorem exists_lagrangian_graph_eq_iff (hJ : J.IsHermitian) (hJu : IsUnit J)
     mulVec_mulVec, Matrix.mul_assoc, hB', Matrix.mul_one]
 
 /-- **Over an anisotropic form, every Lagrangian of the doubled form is a graph.** Over a field in
-which `2` is invertible, let `J` be an invertible hermitian matrix with no nonzero isotropic
-vector. Then every Lagrangian of `diag(J, −J)` is the Lagrangian of the graph splitting of a
-matrix `δ` with `δᴴ J δ = J`. -/
-theorem exists_lagrangian_graph_eq_of_anisotropic (hJ : J.IsHermitian) (hJu : IsUnit J)
+which `2` is invertible, let `J` be a hermitian matrix with no nonzero isotropic vector (it is
+then invertible, `Matrix.isUnit_of_anisotropic`). Then every Lagrangian of `diag(J, −J)` is
+the Lagrangian of the graph splitting of a matrix `δ` with `δᴴ J δ = J`. -/
+theorem exists_lagrangian_graph_eq_of_anisotropic (hJ : J.IsHermitian)
     (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0)
     (hL : (fromBlocks J 0 0 (-J)).IsLagrangian L) :
     ∃ δ : Matrix n n K, ∃ hδ : star δ * J * δ = J,
-      CompleteSplitting.lagrangian (graph hJ hJu 1 hδ) = L :=
+      CompleteSplitting.lagrangian (graph hJ (isUnit_of_anisotropic hJa) 1 hδ) = L :=
   -- A vector `(x, 0)` of `L` is isotropic for `diag(J, −J)`, so `x` is isotropic for `J`.
-  (exists_lagrangian_graph_eq_iff hJ hJu hL).2 fun x hx ↦ hJa x <| by
+  (exists_lagrangian_graph_eq_iff hJ (isUnit_of_anisotropic hJa) hL).2 fun x hx ↦ hJa x <| by
     simpa [fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type] using hL.dotProduct_eq_zero hx hx
 
 end Field
