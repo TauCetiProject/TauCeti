@@ -26,7 +26,7 @@ by a power of the nonvanishing coordinate to reach the chosen degree. Primality 
 recovers the original generator. Over a field in finitely many variables, the resulting
 finite-dimensional space of equations can be used to detect projective transformations
 preserving a projective variety. These equations form the submodule
-`ProjectiveSpectrum.vanishingForms` of the forms of that degree.
+`Set.vanishingForms` of the forms of that degree.
 
 This is the fixed-degree equations step in M. Rosenlicht, *Automorphisms of function
 fields*, Trans. Amer. Math. Soc. 79 (1955), Section 2, second lemma.
@@ -110,7 +110,9 @@ theorem IsClosed.exists_forall_projectiveSpectrum_zeroLocus_eq {R σ : Type*} [C
   refine ⟨N, fun n hn ↦ (hN n hn).trans ?_⟩
   exact (ProjectiveSpectrum.zeroLocus_vanishingIdeal_eq_closure _ Z).trans hZ.closure_eq
 
-namespace ProjectiveSpectrum
+namespace Set
+
+open ProjectiveSpectrum
 
 variable {R σ : Type*} [CommRing R]
 
@@ -137,4 +139,4 @@ theorem image_subtype_vanishingForms
   rw [Submodule.map_coe, Submodule.coe_inf] at h
   exact h
 
-end ProjectiveSpectrum
+end Set

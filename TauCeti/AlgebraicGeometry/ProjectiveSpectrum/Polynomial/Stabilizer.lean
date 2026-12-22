@@ -53,6 +53,27 @@ def polynomialProjHomeomorph (g : GL σ R) :
     (fun p ↦ by simpa only [inv_inv] using polynomialActionGraded_inv_apply g⁻¹ p)
     (polynomialActionGraded_inv_apply g))
 
+/-- The projective coordinate homeomorphism is the homeomorphism underlying the scheme
+isomorphism `AlgebraicGeometry.Proj.mapIso` of the graded substitutions by the matrix and its
+inverse. -/
+theorem polynomialProjHomeomorph_def (g : GL σ R) :
+    polynomialProjHomeomorph g =
+      Scheme.homeoOfIso (Proj.mapIso (g : Matrix σ σ R).polynomialActionGraded
+        ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+        (fun p ↦ by simpa only [inv_inv] using polynomialActionGraded_inv_apply g⁻¹ p)
+        (polynomialActionGraded_inv_apply g)) := (rfl)
+
+/-- The pointwise form of `polynomialProjHomeomorph_def`: the projective coordinate
+homeomorphism acts on points by the scheme isomorphism
+`AlgebraicGeometry.Proj.mapIso` of the graded substitutions. -/
+theorem polynomialProjHomeomorph_apply (g : GL σ R)
+    (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) :
+    polynomialProjHomeomorph g x =
+      (Proj.mapIso (g : Matrix σ σ R).polynomialActionGraded
+        ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded
+        (fun p ↦ by simpa only [inv_inv] using polynomialActionGraded_inv_apply g⁻¹ p)
+        (polynomialActionGraded_inv_apply g)).hom x := (rfl)
+
 /-- Membership in the prime at the transformed point is membership of the pulled-back
 polynomial in the original prime. -/
 @[simp]
@@ -60,9 +81,8 @@ theorem mem_polynomialProjHomeomorph_asHomogeneousIdeal (g : GL σ R)
     (x : ProjectiveSpectrum (homogeneousSubmodule σ R)) (p : MvPolynomial σ R) :
     p ∈ (polynomialProjHomeomorph g x).asHomogeneousIdeal ↔
       polynomialAction (g : Matrix σ σ R) p ∈ x.asHomogeneousIdeal := by
-  change p ∈ ((Proj.mapIso _ _ _ _).hom x : ProjectiveSpectrum _).asHomogeneousIdeal ↔ _
-  rw [Proj.mapIso_hom, Proj.map_asHomogeneousIdeal, ← HomogeneousIdeal.mem_iff,
-    HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
+  rw [polynomialProjHomeomorph_apply, Proj.mapIso_hom, Proj.map_asHomogeneousIdeal,
+    ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
   simp only [HomogeneousIdeal.mem_iff, RingHom.coe_coe, polynomialActionGraded_apply]
 
 /-- Membership in the prime at the inversely transformed point is membership of the polynomial
@@ -118,17 +138,27 @@ theorem mem_vanishingIdeal_image_polynomialProjHomeomorph (g : GL σ R)
   simp only [ProjectiveSpectrum.mem_vanishingIdeal, Set.forall_mem_image,
     mem_polynomialProjHomeomorph_asHomogeneousIdeal]
 
+/-- A polynomial vanishes on the image of a set under the inverse homeomorphism exactly when its
+pullback by the inverse matrix vanishes on the set. -/
+@[simp]
+theorem mem_vanishingIdeal_image_polynomialProjHomeomorph_symm (g : GL σ R)
+    (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (p : MvPolynomial σ R) :
+    p ∈ ProjectiveSpectrum.vanishingIdeal ((polynomialProjHomeomorph g).symm '' Z) ↔
+      polynomialAction ((g⁻¹ : GL σ R) : Matrix σ σ R) p ∈ ProjectiveSpectrum.vanishingIdeal Z := by
+  simp only [ProjectiveSpectrum.mem_vanishingIdeal, Set.forall_mem_image,
+    mem_polynomialProjHomeomorph_symm_asHomogeneousIdeal]
+
 /-- A set invariant under a projective coordinate isomorphism has an invariant submodule of
 equations in every degree. -/
 theorem map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq (g : GL σ R)
     (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
     (hZ : polynomialProjHomeomorph g '' Z = Z) (n : ℕ) :
-    (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
-      ProjectiveSpectrum.vanishingForms Z n := by
+    (Z.vanishingForms n).map (polynomialRep σ R n g) =
+      Z.vanishingForms n := by
   have hmem (p : homogeneousSubmodule σ R n) :
-      p ∈ ProjectiveSpectrum.vanishingForms Z n ↔
-        polynomialRep σ R n g p ∈ ProjectiveSpectrum.vanishingForms Z n := by
-    simp only [ProjectiveSpectrum.mem_vanishingForms, coe_polynomialRep_apply]
+      p ∈ Z.vanishingForms n ↔
+        polynomialRep σ R n g p ∈ Z.vanishingForms n := by
+    simp only [Set.mem_vanishingForms, coe_polynomialRep_apply]
     rw [← mem_vanishingIdeal_image_polynomialProjHomeomorph, hZ]
   refine SetLike.coe_injective ?_
   rw [Submodule.map_coe]
@@ -147,26 +177,20 @@ theorem Set.image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq
       {p ∈ ProjectiveSpectrum.vanishingIdeal Z | p.IsHomogeneous n} = Z)
     (g : GL σ R) :
     polynomialProjHomeomorph g '' Z = Z ↔
-      (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
-        ProjectiveSpectrum.vanishingForms Z n := by
+      (Z.vanishingForms n).map (polynomialRep σ R n g) = Z.vanishingForms n := by
   refine ⟨fun h ↦ map_vanishingForms_eq_of_image_polynomialProjHomeomorph_eq g Z h n,
     fun h ↦ ?_⟩
   have heq : polynomialAction (g : Matrix σ σ R) ''
       {p ∈ ProjectiveSpectrum.vanishingIdeal Z | p.IsHomogeneous n} =
         {p ∈ ProjectiveSpectrum.vanishingIdeal Z | p.IsHomogeneous n} := by
-    rw [← ProjectiveSpectrum.image_subtype_vanishingForms, ← Set.image_comp]
-    have hm := congrArg (fun W : Submodule R (homogeneousSubmodule σ R n) ↦
-      Subtype.val '' (W : Set (homogeneousSubmodule σ R n))) h
-    simpa only [Submodule.map_coe, ← Set.image_comp, Function.comp_def,
-      coe_polynomialRep_apply] using hm
+    rw [← Set.image_subtype_vanishingForms,
+      ← Set.image_comm (coe_polynomialRep_apply (d := n) g), ← Submodule.map_coe, h]
   have hpre : polynomialProjHomeomorph g ⁻¹' Z = Z := by
-    rw [← hcut, ← ProjectiveSpectrum.zeroLocus_span (homogeneousSubmodule σ R)]
-    change (Proj.mapIso (g : Matrix σ σ R).polynomialActionGraded
-      ((g⁻¹ : GL σ R) : Matrix σ σ R).polynomialActionGraded _ _).hom ⁻¹' _ = _
-    rw [Proj.mapIso_hom, Proj.preimage_map_zeroLocus, Ideal.map_span,
-      GradedRingHom.coe_toRingHom,
-      show ⇑(g : Matrix σ σ R).polynomialActionGraded = polynomialAction (g : Matrix σ σ R) from
-        funext (Matrix.polynomialActionGraded_apply _), heq]
+    rw [← hcut]
+    ext x
+    conv_rhs => rw [← heq]
+    simp only [Set.mem_preimage, ProjectiveSpectrum.mem_zeroLocus, Set.subset_def,
+      SetLike.mem_coe, Set.forall_mem_image, mem_polynomialProjHomeomorph_asHomogeneousIdeal]
   exact (Set.eq_preimage_iff_image_eq (polynomialProjHomeomorph g).bijective).mp hpre.symm
 
 /-- Over a Noetherian commutative ring in finitely many variables, the setwise stabilizer of a
@@ -177,7 +201,7 @@ theorem IsClosed.exists_forall_image_polynomialProjHomeomorph_eq_iff_map_vanishi
     (hZ : IsClosed Z) :
     ∃ N : ℕ, ∀ n ≥ N, ∀ g : GL σ R,
       polynomialProjHomeomorph g '' Z = Z ↔
-        (ProjectiveSpectrum.vanishingForms Z n).map (polynomialRep σ R n g) =
-          ProjectiveSpectrum.vanishingForms Z n := by
+        (Z.vanishingForms n).map (polynomialRep σ R n g) =
+          Z.vanishingForms n := by
   obtain ⟨N, hN⟩ := hZ.exists_forall_projectiveSpectrum_zeroLocus_eq
   exact ⟨N, fun n hn ↦ Z.image_polynomialProjHomeomorph_eq_iff_map_vanishingForms_eq n (hN n hn)⟩
