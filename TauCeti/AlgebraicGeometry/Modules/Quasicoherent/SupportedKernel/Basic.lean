@@ -148,6 +148,11 @@ theorem supportedKernelLift_ι {M : Y.Modules} (f : M ⟶ N)
     N.supportedKernelLift j f hf ≫ N.supportedKernelι j = f :=
   kernel.lift_ι _ f hf
 
+/-- The inclusion of the supported kernel is a kernel of the unit `N ⟶ j_* (N|_V)`. -/
+def isLimitSupportedKernelι :
+    IsLimit (KernelFork.ofι (N.supportedKernelι j) (N.supportedKernelι_comp_unit j)) :=
+  KernelFork.IsLimit.ofι' _ _ fun f hf ↦ ⟨N.supportedKernelLift j f hf, by simp⟩
+
 /-- The projection of `N` onto its quotient by the supported kernel along `j`, Mathlib's
 `CategoryTheory.Abelian.coimage.π` of the unit `N ⟶ j_* (N|_V)`. -/
 def supportedQuotientπ : N ⟶ N.supportedQuotient j :=
