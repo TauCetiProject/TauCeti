@@ -83,6 +83,9 @@ corepresented by its algebra.
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
+* `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_apply` and
+  `CategoryTheory.Functor.CorepresentableBy.ofIso_homEquiv_symm_apply`: transporting a
+  corepresentation along an isomorphism of functors, on points.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types, and
   `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
@@ -280,6 +283,20 @@ end CategoryTheory.Functor.RepresentableBy
 namespace CategoryTheory.Functor.CorepresentableBy
 
 variable {C : Type u} [Category.{v} C] {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
+
+/-- Transporting a corepresentation along an isomorphism of functors applies that isomorphism to
+its classifying element. -/
+@[simp]
+theorem ofIso_homEquiv_apply {G : C ⥤ Type w} (i : Y ≅ G) {X : C} (f : A ⟶ X) :
+    (e.ofIso i).homEquiv f = i.hom.app X (e.homEquiv f) :=
+  rfl
+
+/-- The morphism that classifies `x` for the transported corepresentation is the one that classifies
+the image of `x` under the inverse isomorphism. -/
+@[simp]
+theorem ofIso_homEquiv_symm_apply {G : C ⥤ Type w} (i : Y ≅ G) {X : C} (x : G.obj X) :
+    (e.ofIso i).homEquiv.symm x = e.homEquiv.symm (i.inv.app X x) :=
+  rfl
 
 /-- **Yoneda lemma** for a functor `Y : C ⥤ Type w` corepresented by `A`: natural transformations
 from `Y` to a functor `G` are the elements of `G(A)`, by evaluation at the universal element. -/
