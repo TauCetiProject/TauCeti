@@ -150,6 +150,14 @@ theorem a₆_mem_maximalIdeal_sq_of_isSingular (W : WeierstrassCurve R)
 
 /-! ### Solutions reducing to a nonsplit node -/
 
+/-- If the node polynomial does not split over the residue field, then `c₄` does not vanish there:
+otherwise the node polynomial would reduce to a constant. -/
+theorem residue_c₄_ne_zero_of_not_splits (W : WeierstrassCurve R)
+    (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) : residue R W.c₄ ≠ 0 := fun h ↦ hn <| by
+  rw [nodePolynomial_map_eq_quadratic, map_mul, h]
+  simp only [map_zero, mul_zero, zero_mul, zero_add]
+  exact Splits.C _
+
 section ValuationRing
 
 variable {R : Type*} [CommRing R] [IsDomain R] [ValuationRing R]
@@ -193,14 +201,6 @@ private theorem exists_associated_sq_Δ_of_a₆_eq_zero (W : WeierstrassCurve R)
       simpa [(residue_eq_zero_iff _).mpr h₃] using
         mul_ne_zero (pow_ne_zero 2 hb) (hroot (residue R c))
     exact ⟨hu.unit, by rw [IsUnit.unit_spec, hΔ]⟩
-
-/-- If the node polynomial does not split over the residue field, then `c₄` does not vanish there:
-otherwise the node polynomial would reduce to a constant. -/
-theorem residue_c₄_ne_zero_of_not_splits (W : WeierstrassCurve R)
-    (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) : residue R W.c₄ ≠ 0 := fun h ↦ hn <| by
-  rw [nodePolynomial_map_eq_quadratic, map_mul, h]
-  simp only [map_zero, mul_zero, zero_mul, zero_add]
-  exact Splits.C _
 
 /-- **A solution reducing to a nonsplit node forces `Δ` to be a unit times a square.** Over a
 valuation ring, suppose that the node polynomial (`WeierstrassCurve.nodePolynomial`) does not split
