@@ -221,9 +221,10 @@ theorem tsum_measure_preimage_singleton_eq_measure_univ {α ι : Type*} [Measura
     (ha : Measurable a) : ∑' i, μ (a ⁻¹' {i}) = μ univ := by
   simpa using tsum_measure_inter_preimage_singleton (μ := μ) ha univ
 
-/-- A set with compact closure has finite measure. -/
-theorem isFiniteMeasure_restrict_of_compactSpace_closure {X : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] (μ : Measure X) [IsFiniteMeasureOnCompacts μ] (s : Set X)
+/-- The restriction of a measure finite on compact sets to a set with compact closure is a finite
+measure. -/
+instance isFiniteMeasure_restrict_of_compactSpace_closure {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {s : Set X}
     [CompactSpace (closure s)] : IsFiniteMeasure (μ.restrict s) :=
   isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top
     (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne (measure_mono subset_closure))

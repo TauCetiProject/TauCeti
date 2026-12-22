@@ -51,11 +51,28 @@ theorem extendZero_coe [Zero F] (u : C(s, F)) (x : s) : u.extendZero x = u x :=
 theorem extendZero_of_notMem [Zero F] (u : C(s, F)) {x : X} (hx : x ∉ s) : u.extendZero x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
+/-- The extension by zero of the zero function is zero. -/
+@[simp]
+theorem extendZero_zero [Zero F] : (0 : C(s, F)).extendZero = 0 := by
+  simp [extendZero, Function.extend_zero]
+
 /-- The extension by zero of a sum. -/
 @[simp]
 theorem extendZero_add [AddZeroClass F] [ContinuousAdd F] (u v : C(s, F)) :
     (u + v).extendZero = u.extendZero + v.extendZero := by
   simp [extendZero, ← Function.extend_add]
+
+/-- The extension by zero of a negative. -/
+@[simp]
+theorem extendZero_neg [AddGroup F] [ContinuousNeg F] (u : C(s, F)) :
+    (-u).extendZero = -u.extendZero := by
+  simp [extendZero, ← Function.extend_neg]
+
+/-- The extension by zero of a difference. -/
+@[simp]
+theorem extendZero_sub [AddGroup F] [ContinuousSub F] (u v : C(s, F)) :
+    (u - v).extendZero = u.extendZero - v.extendZero := by
+  simp [extendZero, ← Function.extend_sub]
 
 /-- The extension by zero of a scalar multiple. -/
 @[simp]
