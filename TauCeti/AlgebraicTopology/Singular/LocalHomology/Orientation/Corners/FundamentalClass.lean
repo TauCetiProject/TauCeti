@@ -107,13 +107,10 @@ theorem twistedHomologyComplRestriction_twistedFundamentalClassOn_of_subset
         (I.twistedFundamentalClassOn M hd hK hKI) =
       I.twistedFundamentalClassOn M hd hK' (h.trans hKI) := by
   have hKc : closure K ⊆ I.interior M := by rwa [hK.isClosed.closure_eq]
-  have := ConcreteCategory.congr_hom
-    (I.twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_hom M d hKc h d)
-    (TauCeti.twistedFundamentalClassOn hd
-      (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe])))
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    TauCeti.twistedHomologyComplRestriction_twistedFundamentalClassOn_of_subset] at this
-  exact this.symm
+  rw [twistedFundamentalClassOn_def, twistedFundamentalClassOn_def, ← ConcreteCategory.comp_apply,
+    ← I.twistedHomologyComplRestriction_comp_orientationLocalSystemSupportIso_hom M d hKc h d,
+    ConcreteCategory.comp_apply,
+    TauCeti.twistedHomologyComplRestriction_twistedFundamentalClassOn_of_subset]
 
 /-- **Uniqueness of the twisted fundamental class along `K`**: a class of `H_d(M, M ∖ K; or_M)`,
 for a compact subset `K` of the interior, which restricts to the twisted fundamental class of
