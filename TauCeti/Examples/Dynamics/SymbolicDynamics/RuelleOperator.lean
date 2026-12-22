@@ -62,17 +62,18 @@ theorem sftWeightMatrix_goldenMean_mulVec :
   rw [sftWeightMatrix_zero]
   exact sftTransitionMatrix_goldenMean_mulVec
 
-/-- The golden-mean matrix is primitive: its square `!![2, 1; 1, 1]` is entrywise positive. -/
-theorem isPrimitive_sftWeightMatrix_goldenMean :
-    (sftWeightMatrix goldenMean 0).IsPrimitive := by
-  rw [sftWeightMatrix_zero, sftTransitionMatrix_goldenMean, ← PeriodExamples.fib_def]
+/-- Every weight matrix of the golden-mean shift is primitive, since the golden-mean matrix is:
+its square `!![2, 1; 1, 1]` is entrywise positive. -/
+theorem isPrimitive_sftWeightMatrix_goldenMean (p : Fin 2 → Fin 2 → ℝ) :
+    (sftWeightMatrix goldenMean p).IsPrimitive := by
+  rw [isPrimitive_sftWeightMatrix_iff, sftTransitionMatrix_goldenMean, ← PeriodExamples.fib_def]
   exact PeriodExamples.isPrimitive_fib
 
 /-- On the golden-mean shift with zero potential, `x ↦ u (x 0)` with `u = (φ, 1)` is an
 eigenfunction of the Ruelle operator, with eigenvalue the golden ratio. -/
 theorem ruelleOperator_goldenMean :
     ruelleOperator goldenMean 0 (sftEvalZero _ ![φ, 1]) = φ • sftEvalZero _ ![φ, 1] := by
-  rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ rfl), vecMul_sftWeightMatrix_goldenMean,
+  rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ by simp), vecMul_sftWeightMatrix_goldenMean,
     map_smul]
 
 /-- On the golden-mean shift with zero potential, the normalized iterates of the Ruelle operator
@@ -84,9 +85,9 @@ theorem tendsto_inv_pow_smul_ruelleOperator_pow_goldenMean (w : Fin 2 → ℝ) :
     fin_cases i
     exacts [goldenRatio_pos, one_pos]
   have hzero (x : sftOneSided goldenMean) : (0 : C(sftOneSided goldenMean, ℝ)) x =
-      (0 : Fin 2 → Fin 2 → ℝ) (x.val 0) (x.val 1) := rfl
+      (0 : Fin 2 → Fin 2 → ℝ) (x.val 0) (x.val 1) := by simp
   convert tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero hzero
-    isPrimitive_sftWeightMatrix_goldenMean hpos sftWeightMatrix_goldenMean_mulVec hpos
+    (isPrimitive_sftWeightMatrix_goldenMean 0) hpos sftWeightMatrix_goldenMean_mulVec hpos
     vecMul_sftWeightMatrix_goldenMean w using 4
   · simp [dotProduct, Fin.sum_univ_two, mul_comm]
   · simp [dotProduct, Fin.sum_univ_two, -goldenRatio_sq, sq]

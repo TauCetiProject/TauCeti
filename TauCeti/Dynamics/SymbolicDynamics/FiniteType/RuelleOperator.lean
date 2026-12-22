@@ -52,7 +52,9 @@ Birkhoff sums of `φ` along them differ by a convergent geometric series.
 
 If the potential `φ x = p (x 0) (x 1)` depends on two coordinates, `L` acts on the functions of
 the first coordinate by the matrix `B i j = exp (p i j)`, for `A i j`, and `B i j = 0` otherwise
-(`TauCeti.ruelleOperator_sftEvalZero`). So for primitive `B` the convergence of the
+(`TauCeti.ruelleOperator_sftEvalZero`). `B` has the same positive entries as the transition
+matrix, so it is primitive exactly when that matrix is (`TauCeti.isPrimitive_sftWeightMatrix_iff`).
+So for primitive `B` the convergence of the
 normalized powers of `B` to the Perron projection gives uniform convergence of the normalized
 iterates of `L` on these functions to a multiple of the eigenfunction given by the left Perron
 vector (`TauCeti.tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero`).
@@ -393,6 +395,20 @@ theorem sftWeightMatrix_zero : sftWeightMatrix A 0 = sftTransitionMatrix ℝ A :
   ext i j
   simp
 
+omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
+/-- The entries of a weight matrix are nonnegative. -/
+theorem sftWeightMatrix_nonneg (p : α → α → ℝ) (i j : α) : 0 ≤ sftWeightMatrix A p i j := by
+  rw [sftWeightMatrix_apply]
+  split_ifs
+  exacts [(Real.exp_pos _).le, le_rfl]
+
+omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
+/-- An entry of a weight matrix is positive exactly when the transition is allowed. -/
+theorem sftWeightMatrix_pos_iff {p : α → α → ℝ} {i j : α} :
+    0 < sftWeightMatrix A p i j ↔ A i j := by
+  rw [sftWeightMatrix_apply]
+  split_ifs with h <;> simp [h, Real.exp_pos]
+
 /-- **The Ruelle operator as a matrix.** For a potential `φ x = p (x 0) (x 1)` depending on two
 coordinates, the Ruelle operator maps `x ↦ u (x 0)` to `x ↦ (u B) (x 0)`, with `B` the weight
 matrix of `p`. -/
@@ -408,6 +424,23 @@ theorem ruelleOperator_sftEvalZero {p : α → α → ℝ} (hφ : ∀ x, φ x = 
   · rw [mul_zero]
 
 variable [DecidableEq α]
+
+omit [TopologicalSpace α] [DiscreteTopology α] in
+/-- A weight matrix is primitive exactly when the transition matrix is: both have the same
+positive entries. -/
+theorem isPrimitive_sftWeightMatrix_iff {p : α → α → ℝ} :
+    (sftWeightMatrix A p).IsPrimitive ↔ (sftTransitionMatrix ℝ A).IsPrimitive := by
+  have hq : (sftWeightMatrix A p).toQuiver = (sftTransitionMatrix ℝ A).toQuiver := by
+    have h (i j : α) : (0 < sftWeightMatrix A p i j) = (0 < sftTransitionMatrix ℝ A i j) := by
+      rw [sftWeightMatrix_pos_iff, sftTransitionMatrix_apply]
+      split_ifs with h <;> simp [h]
+    simp only [Matrix.toQuiver, h]
+  have hpow (k : ℕ) (i j : α) :
+      0 < (sftWeightMatrix A p ^ k) i j ↔ 0 < (sftTransitionMatrix ℝ A ^ k) i j := by
+    rw [Matrix.pow_apply_pos_iff_nonempty_path (sftWeightMatrix_nonneg p),
+      Matrix.pow_apply_pos_iff_nonempty_path (sftTransitionMatrix_nonneg A), hq]
+  simp only [Matrix.isPrimitive_iff, sftWeightMatrix_nonneg, sftTransitionMatrix_nonneg, hpow,
+    implies_true, true_and]
 
 /-- The iterates of the Ruelle operator of a potential depending on two coordinates act on functions
 of the first coordinate through the powers of the weight matrix. -/
