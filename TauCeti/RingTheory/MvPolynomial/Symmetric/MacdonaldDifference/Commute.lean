@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Powerset
@@ -13,7 +14,6 @@ import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.LinearAlgebra.End.Regular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
-import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.PartialFractions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
@@ -25,7 +25,8 @@ Let `R` be a commutative domain and `q t : R`. We prove that Macdonald's differe
 `D_N^r` and `D_N^s` commute on symmetric polynomials in `N` variables, for all `r` and `s` and all
 values of `q` and `t` (`TauCeti.Macdonald.difference_commutes`). As the operators take values in
 rational functions, the statement is about the polynomials `g = D_N^r f` and `h = D_N^s f`: it says
-that `D_N^s g = D_N^r h`.
+that `D_N^s g = D_N^r h`. On the symmetric polynomials of degree `n`, the endomorphisms
+`TauCeti.Macdonald.differenceEnd` therefore commute (`TauCeti.Macdonald.commute_differenceEnd`).
 
 So the `D_N^r` generate a commutative algebra of operators on symmetric polynomials. For generic `q`
 and `t`, its joint eigenvectors are the scalar multiples of the Macdonald polynomials.
@@ -387,5 +388,15 @@ theorem difference_commutes (q t : R) (r s : ℕ) {f g h : MvPolynomial (Fin N) 
   have hg'' : map ev g' = g := hinj ((hspec hg').trans (by rw [hf', hg]))
   have hh'' : map ev h' = h := hinj ((hspec hh').trans (by rw [hf', hh]))
   rw [← hg'', ← hh'', ← hspec hu, ← hspec hv, huv]
+
+/-- **Macdonald's difference operators commute** as endomorphisms
+`TauCeti.Macdonald.differenceEnd` of the symmetric polynomials of degree `n` in `N` variables, for
+all values of the parameters `q` and `t`. -/
+theorem commute_differenceEnd (q t : R) (r s n : ℕ) :
+    Commute (differenceEnd (N := N) q t r n) (differenceEnd q t s n) :=
+  LinearMap.ext fun f : symmetricHomogeneousSubmodule (Fin N) R n ↦ differenceEnd_eq_iff.2 <| by
+    rw [mul_apply_eq_comp, algebraMap_differenceEnd]
+    exact difference_commutes q t r s (mem_symmetricHomogeneousSubmodule.1 f.property).1
+      (algebraMap_differenceEnd q t r f) (algebraMap_differenceEnd q t s f)
 
 end TauCeti.Macdonald
