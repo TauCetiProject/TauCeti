@@ -56,28 +56,15 @@ namespace TauCeti.CMType
 
 variable {E : Type*} [CommRing E]
 
-section Stabilizer
-
-variable [StarCompCommute E] [Finite (E →+* ℂ)]
-
-/-- Two automorphisms of `ℂ` that agree on the reflex field of `Φ` move `Φ` to the same CM type. -/
-theorem smul_eq_smul_of_eqOn_reflexField (Φ : CMType E) {σ σ' : RingAut ℂ}
-    (h : Set.EqOn σ σ' Φ.reflexField) : σ • Φ = σ' • Φ := by
-  -- `ρ = σ⁻¹ ∘ σ'` fixes the reflex field, so it preserves `Φ`.
-  let ρ : ℂ ≃ₐ[ℚ] ℂ := .ofCommutes (σ'.trans σ.symm) fun q ↦ by simp
-  have hρ : ρ ∈ Φ.reflexField.fixingSubgroup :=
-    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦
-      (RingEquiv.symm_apply_eq σ).mpr (h hx).symm
-  ext ψ
-  rw [mem_smul, mem_smul]
-  refine Iff.trans ?_ ((Φ.mem_fixingSubgroup_reflexField_iff ρ).mp hρ _)
-  congr! 1
-  ext x
-  simp [ρ]
-
-end Stabilizer
-
 variable [Algebra ℚ E] [FiniteDimensional ℚ E] [StarCompCommute E]
+
+/-- Whether some extension `σ'` of `ψ` to `ℂ` has `τ ∈ σ'Φ` can be tested on any one extension `σ`,
+since two extensions agree on `E*`. -/
+private theorem exists_extension_mem_smul_iff {Φ : CMType E} {τ : E →+* ℂ}
+    {ψ : Φ.reflexField →+* ℂ} {σ : RingAut ℂ} (hσ : ∀ x : Φ.reflexField, σ x = ψ x) :
+    (∃ σ' : RingAut ℂ, (∀ x : Φ.reflexField, σ' x = ψ x) ∧ τ ∈ σ' • Φ) ↔ τ ∈ σ • Φ := by
+  refine ⟨fun ⟨σ', hσ', h⟩ ↦ ?_, fun h ↦ ⟨σ, hσ, h⟩⟩
+  rwa [Φ.smul_eq_smul_of_eqOn_reflexField fun x hx ↦ (hσ ⟨x, hx⟩).trans (hσ' ⟨x, hx⟩).symm]
 
 /-- The **reflex type** `Φ*` of a CM type `Φ` on `E`, with respect to an embedding `τ : E → ℂ`: the
 CM type on the reflex field `E*` consisting of the restrictions to `E*` of the automorphisms `σ` of
@@ -86,16 +73,11 @@ of `ψ` can be tested on any extension of `ψ` to `ℂ`. -/
 def reflexType (Φ : CMType E) (τ : E →+* ℂ) : CMType Φ.reflexField where
   carrier := {ψ | ∃ σ : RingAut ℂ, (∀ x : Φ.reflexField, σ x = ψ x) ∧ τ ∈ σ • Φ}
   star_mem_iff' ψ := by
-    have key {ψ : Φ.reflexField →+* ℂ} {σ : RingAut ℂ} (hσ : ∀ x : Φ.reflexField, σ x = ψ x) :
-        (∃ σ : RingAut ℂ, (∀ x : Φ.reflexField, σ x = ψ x) ∧ τ ∈ σ • Φ) ↔ τ ∈ σ • Φ := by
-      refine ⟨fun ⟨σ', hσ', h⟩ ↦ ?_, fun h ↦ ⟨σ, hσ, h⟩⟩
-      rwa [Φ.smul_eq_smul_of_eqOn_reflexField fun x hx ↦
-        (hσ ⟨x, hx⟩).trans (hσ' ⟨x, hx⟩).symm]
     obtain ⟨σ, hσ⟩ := Φ.reflexField.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
     have hstar (x : Φ.reflexField) : (starRingAut * σ : RingAut ℂ) x = star ψ x := by
       simp [RingHom.star_apply, hσ]
-    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, key hσ, key hstar, mul_smul, starRingAut_smul,
-      mem_star]
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, exists_extension_mem_smul_iff hσ,
+      exists_extension_mem_smul_iff hstar, mul_smul, starRingAut_smul, mem_star]
 
 /-- **Membership in the reflex type** is tested on any extension `σ` of `ψ` to an automorphism of
 `ℂ`: `ψ ∈ Φ*` exactly when `σ⁻¹ ∘ τ ∈ Φ`. -/
@@ -103,8 +85,7 @@ theorem mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {ψ : Φ.reflexFie
     (hσ : ∀ x : Φ.reflexField, σ x = ψ x) :
     ψ ∈ Φ.reflexType τ ↔ (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ := by
   rw [← mem_smul]
-  refine ⟨fun ⟨σ', hσ', h⟩ ↦ ?_, fun h ↦ ⟨σ, hσ, h⟩⟩
-  rwa [Φ.smul_eq_smul_of_eqOn_reflexField fun x hx ↦ (hσ ⟨x, hx⟩).trans (hσ' ⟨x, hx⟩).symm]
+  exact exists_extension_mem_smul_iff hσ
 
 /-- The restriction of an automorphism `σ` of `ℂ` to `E*` lies in the reflex type exactly when
 `σ⁻¹ ∘ τ` lies in `Φ`. -/

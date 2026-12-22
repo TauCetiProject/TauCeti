@@ -62,7 +62,7 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
 
 /-- The product of `σ x` over an infinite set of embeddings `σ` of a field is the junk value `1`:
 for `x ≠ 1` every factor differs from `1`. -/
-theorem finprod_mem_apply_eq_one_of_infinite {K E : Type*} [Field K] [Field E]
+private theorem finprod_mem_apply_eq_one_of_infinite {K E : Type*} [Field K] [Field E]
     {S : Set (K →+* E)} (hS : S.Infinite) (x : K) : ∏ᶠ σ ∈ S, σ x = 1 := by
   rcases eq_or_ne x 1 with rfl | hx
   · simp

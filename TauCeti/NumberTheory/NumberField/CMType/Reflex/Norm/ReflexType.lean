@@ -75,7 +75,8 @@ private theorem apply_reflexNorm_eq_finprod_of_fieldRange_le (Φ : CMType E) (τ
     have : FiniteDimensional φ.val.toRatAlgHom.fieldRange k := .right ℚ _ _
     let e := φ.val.toRatAlgHom.equivFieldRange
     have he (c : E) : algebraMap φ.val.toRatAlgHom.fieldRange k (e c) =
-      ⟨φ.val c, hk φ.val φ.property ⟨c, rfl⟩⟩ := rfl
+      ⟨φ.val c, hk φ.val φ.property ⟨c, rfl⟩⟩ :=
+      Subtype.ext (by simp [e, RingHom.algebraMap_toAlgebra])
     refine (RingHom.apply_norm_eq_finprod_comp_algebraMap_eq
       (τ.comp (e.symm : φ.val.toRatAlgHom.fieldRange →+* E)) a).trans
       (finprod_congr fun ρ ↦ finprod_congr_Prop (propext ?_) fun _ ↦ rfl)
