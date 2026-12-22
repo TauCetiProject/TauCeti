@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
@@ -26,7 +27,7 @@ pure tensors over a finite spanning family of the right factor. It also expands 
 with a multiset sum in one factor, and pure tensors of two finite linear combinations. It
 shows that a scalar action which can be moved across `M ⊗[R] N` can also be moved across
 `M ⊗[R] (N ⊗[K] P)`. Finally, it computes the iterates of the tensor product of two semilinear
-endomorphisms on pure tensors.
+endomorphisms on pure tensors and on the tensor product of two bases of eigenvectors.
 
 ## Main declarations
 
@@ -105,6 +106,8 @@ endomorphisms on pure tensors.
 * `TensorProduct.iterate_map_tmul`: the iterates of the tensor product of two semilinear
   endomorphisms act factorwise on pure tensors, and `TensorProduct.iterate_map_tmul_eq_smul`: a
   pure tensor of eigenvectors of their iterates is an eigenvector.
+* `Module.Basis.iterate_map_tensorProduct_apply_eq_smul`: the tensor product of two bases of
+  eigenvectors of the iterates is a basis of eigenvectors, with the products of the eigenvalues.
 
 ## References
 
@@ -902,6 +905,23 @@ theorem iterate_map_tmul_eq_smul {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ]
 end Iterate
 
 end TensorProduct
+
+namespace Module.Basis
+
+variable {R M N ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {σ : R →+* R}
+
+/-- **Tensor products of eigenbases.** If the vectors of the bases `e` and `f` are eigenvectors of
+`Φ ^ n` and `Φ' ^ n`, with `Φ ^ n (e i) = α i • e i` and `Φ' ^ n (f j) = β j • f j`, then the
+vectors of the tensor product basis are eigenvectors of `(Φ ⊗ Φ') ^ n`, with
+`(Φ ⊗ Φ') ^ n (e i ⊗ f j) = (α i * β j) • (e i ⊗ f j)`. -/
+theorem iterate_map_tensorProduct_apply_eq_smul {e : Basis ι R M} {f : Basis κ R N}
+    {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ] N} {n : ℕ} {α : ι → R} {β : κ → R}
+    (he : ∀ i, Φ^[n] (e i) = α i • e i) (hf : ∀ j, Φ'^[n] (f j) = β j • f j) (p : ι × κ) :
+    (TensorProduct.map Φ Φ')^[n] (e.tensorProduct f p) = (α p.1 * β p.2) • e.tensorProduct f p := by
+  rw [tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2)]
+
+end Module.Basis
 
 namespace LinearMap
 

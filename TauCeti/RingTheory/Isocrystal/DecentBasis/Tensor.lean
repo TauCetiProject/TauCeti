@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 
@@ -48,18 +47,18 @@ of Chen.
 
 ## Main results
 
-* `LinearMap.iterate_map_tensorProduct_apply_eq_smul`: for `π ≠ 0`, the tensor product of two
-  decent bases is a decent basis.
 * `LinearMap.tmul_mem_decentFiber`: pure tensors of vectors in the decent fibres lie in the decent
   fibre of the tensor product.
 * `LinearMap.map_decentFiberTensorMap`, `LinearMap.comm_decentFiberTensorMap` and
   `LinearMap.assoc_decentFiberTensorMap`: the comparison map is natural and compatible with the
   symmetry and the associativity of tensor products.
-* `LinearMap.decentFiberTensorMap_bijective`: for finite decent bases and `π ≠ 0`, the comparison
-  map is an isomorphism.
-* `LinearMap.decentFiber_toSemilinearMap_eq_range`: the decent fibre of the unit object `(L, σ)`
-  is the image of `K`, and `LinearMap.decentFiberUnitMap_bijective`: the unit comparison map
-  `K → ω_r(L)` is an isomorphism.
+* `LinearMap.decentFiberTensorMap_bijective`: for finite decent bases with `π ≠ 0`, if `σ`
+  preserves a valuation `v` with `v π ≠ 1`, every element of `L` fixed by `σ ^ r` comes from `K`
+  and `K → L` is injective, the comparison map is an isomorphism.
+* `LinearMap.decentFiber_toSemilinearMap_eq_range`: if `σ` preserves a valuation `v` with
+  `v π ≠ 1` and every element of `L` fixed by `σ ^ r` comes from `K`, the decent fibre of the unit
+  object `(L, σ)` is the image of `K`; if moreover `K → L` is injective,
+  `LinearMap.decentFiberUnitMap_bijective`: the unit comparison map `K → ω_r(L)` is an isomorphism.
 
 ## References
 
@@ -172,15 +171,6 @@ section DecentBasis
 
 variable {ι κ : Type*} {e : Basis ι L N} {f : Basis κ L N'} {a : ι → ℤ} {b : κ → ℤ}
 
-/-- If `π ≠ 0`, the tensor products of two decent bases form a decent basis of the tensor product,
-with the sums of the exponents. -/
-theorem iterate_map_tensorProduct_apply_eq_smul (hπ : π ≠ 0) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i)
-    (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j) (p : ι × κ) :
-    (TensorProduct.map Φ Φ')^[r] (e.tensorProduct f p) =
-      π ^ (a p.1 + b p.2) • e.tensorProduct f p := by
-  rw [Basis.tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2),
-    zpow_add₀ hπ]
-
 variable [Finite ι] [Finite κ] [FaithfulSMul K L] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
   {v : Valuation L Γ₀}
 
@@ -195,7 +185,9 @@ theorem decentFiberTensorMap_bijective (hv : ∀ x, v (σ x) = v x) (hπ : π �
   -- The comparison map sends the tensor product of the `K`-bases of the two decent fibres to the
   -- `K`-basis of the decent fibre of `N ⊗[L] N'` given by the decent basis `e ⊗ f`.
   let B := (decentFiberBasis hv hπ hvπ hK he).tensorProduct (decentFiberBasis hv hπ hvπ hK hf)
-  let B' := decentFiberBasis hv hπ hvπ hK (iterate_map_tensorProduct_apply_eq_smul hπ he hf)
+  -- For `π ≠ 0`, `e ⊗ f` is a decent basis of `N ⊗[L] N'`, with the sums of the exponents.
+  let B' := decentFiberBasis hv hπ hvπ hK (a := fun p : ι × κ ↦ a p.1 + b p.2) fun p ↦ by
+    rw [Basis.iterate_map_tensorProduct_apply_eq_smul he hf, zpow_add₀ hπ]
   have h : decentFiberTensorMap K Φ Φ' π r = (B.equiv B' (Equiv.refl _)).toLinearMap :=
     B.ext fun p ↦ by
       rw [LinearEquiv.coe_toLinearMap, Basis.equiv_apply, Equiv.refl_apply]
