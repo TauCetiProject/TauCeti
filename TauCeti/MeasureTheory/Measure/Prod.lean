@@ -16,6 +16,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Topology.EMetricSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Atom
 import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
@@ -136,6 +137,11 @@ single-factor invariance from product pushforward invariance
 
 The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
 otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
+
+For a measurable relation, suppose that each forward fiber over `A` lies in `B` and
+has measure at least `a`. If each reverse fiber has measure at most `b`, then
+`a * μ A ≤ b * ν B` (`MeasureTheory.mul_measure_le_of_fiber_bounds`). The sets
+`A` and `B` need not be measurable.
 
 A product `μ.prod ν` of σ-finite measures has no atoms when `ν` has none
 (`MeasureTheory.Measure.prod.instNoAtoms_snd`): the second marginal of the product on a set of
@@ -972,3 +978,39 @@ theorem map_prodMk_const_apply_prod {α β : Type*} [MeasurableSpace α] [Measur
   by_cases h : c ∈ L <;> simp [h]
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+/-- Suppose each forward fiber over `A` lies in `B` and has measure at least `a`,
+and each reverse fiber has measure at most `b`. Then `a * μ A ≤ b * ν B`.
+Only the relation needs to be measurable. -/
+theorem mul_measure_le_of_fiber_bounds {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν]
+    {E : Set (α × β)} (he : MeasurableSet E) {A : Set α} {B : Set β} {a b : ℝ≥0∞}
+    (hl : ∀ u ∈ A, a ≤ ν (Prod.mk u ⁻¹' E))
+    (hu : ∀ v, μ ((fun u ↦ (u, v)) ⁻¹' E) ≤ b)
+    (hs : ∀ u ∈ A, ∀ v, (u, v) ∈ E → v ∈ B) : a * μ A ≤ b * ν B := by
+  let T := E ∩ Prod.snd ⁻¹' toMeasurable ν B
+  have hb := measurableSet_toMeasurable ν B
+  have ht : MeasurableSet T := he.inter (hb.preimage measurable_snd)
+  calc
+    a * μ A ≤ (μ.prod ν) T := by
+      rw [Measure.prod_apply ht]
+      refine le_trans ?_ (mul_meas_ge_le_lintegral (measurable_measure_prodMk_left ht) a)
+      apply mul_le_mul_right
+      apply measure_mono
+      intro u h
+      exact (hl u h).trans (measure_mono fun v hv ↦ ⟨hv, subset_toMeasurable ν B (hs u h v hv)⟩)
+    _ ≤ b * ν B := by
+      rw [Measure.prod_apply_symm ht, ← measure_toMeasurable B, ← lintegral_indicator_const hb b]
+      apply lintegral_mono
+      apply Set.le_indicator
+      · intro v _
+        apply le_trans _ (hu v)
+        exact measure_mono fun _ h ↦ h.1
+      · intro v hv
+        have hz : (fun u ↦ (u, v)) ⁻¹' T = ∅ :=
+          Set.eq_empty_of_forall_notMem fun _ h ↦ hv h.2
+        simp [hz]
+
+end MeasureTheory

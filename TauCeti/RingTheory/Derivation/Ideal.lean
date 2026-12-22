@@ -71,6 +71,19 @@ theorem apply_eq_zero_of_mem_span (D : Derivation R A M) {S : Set A}
   | add a b _ _ ha hb => simp [map_add, add_smul, ha, hb]
   | smul a b _ hb => simp [smul_eq_mul, D.leibniz, mul_smul, hb]
 
+/-- If an ideal contains a set of generators and their derivatives, it contains the
+derivative of every element of the ideal they generate. -/
+theorem apply_mem_of_mem_span (D : Derivation R A A) {s : Set A} {J : Ideal A}
+    (hsJ : Ideal.span s ≤ J) (hD : ∀ y ∈ s, D y ∈ J) {x : A}
+    (hx : x ∈ Ideal.span s) : D x ∈ J := by
+  induction hx using Submodule.span_induction with
+  | mem y hy => exact hD y hy
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using Ideal.add_mem _ hx hy
+  | smul a x hx ih =>
+    rw [smul_eq_mul, D.leibniz]
+    exact Ideal.add_mem _ (Ideal.mul_mem_left _ a ih) (Ideal.mul_mem_right _ _ (hsJ hx))
+
 /-- A derivation maps the power `I ^ (n + 1)` of an ideal `I` into `I ^ n • M`. -/
 theorem apply_mem_pow_smul_top_of_mem_pow_succ (D : Derivation R A M) {I : Ideal A} {n : ℕ}
     {x : A} (hx : x ∈ I ^ (n + 1)) : D x ∈ I ^ n • (⊤ : Submodule A M) := by

@@ -21,11 +21,11 @@ Wavelet Models*, §8.2–8.5). Here `p = Fintype.card ι` is the dimension.
 
 The experiment `TauCeti.gaussianLocationKernel` is imported from
 `TauCeti.Probability.Distributions.Gaussian.Location`; the parameter sets `TauCeti.sparseVectors`
-are imported from `TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors`.
-
-## Main definitions
-
-* `TauCeti.softThresholdVec l y`: coordinatewise soft thresholding of a Euclidean vector.
+are imported from `TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors`; vector soft
+thresholding `TauCeti.softThresholdVec` is defined in
+`TauCeti.Analysis.SpecialFunctions.SoftThreshold` and reaches this file through
+`TauCeti.Statistics.Nonparametric.GaussianSequence.SoftThreshold`, which supplies the
+one-coordinate risk `TauCeti.softThresholdRisk`.
 
 ## Main results
 
@@ -48,32 +48,7 @@ open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
-variable {ι : Type*}
-
-/-- **Vector soft thresholding**: soft thresholding of each coordinate at level `l`. -/
-def softThresholdVec (l : ℝ) (y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  WithLp.toLp 2 (fun j ↦ softThreshold l (y j))
-
-@[simp]
-theorem softThresholdVec_apply (l : ℝ) (y : EuclideanSpace ℝ ι) (j : ι) :
-    softThresholdVec l y j = softThreshold l (y j) := by
-  simp only [softThresholdVec, PiLp.toLp_apply]
-
-/-- Coordinatewise soft thresholding is measurable at every threshold. -/
-@[fun_prop]
-theorem measurable_softThresholdVec (l : ℝ) :
-    Measurable (softThresholdVec (ι := ι) l) := by
-  exact (WithLp.measurable_toLp 2 _).comp
-    (measurable_pi_iff.2 fun j ↦ (measurable_softThreshold l).comp (by fun_prop))
-
-/-- Coordinatewise soft thresholding is continuous at nonnegative thresholds. -/
-@[fun_prop]
-theorem continuous_softThresholdVec {l : ℝ} (hl : 0 ≤ l) :
-    Continuous (softThresholdVec (ι := ι) l) := by
-  exact (PiLp.continuous_toLp 2 _).comp
-    (continuous_pi fun j ↦ (continuous_softThreshold hl).comp (PiLp.continuous_apply 2 _ j))
-
-variable [Fintype ι]
+variable {ι : Type*} [Fintype ι]
 
 /-- **The risk of vector soft thresholding**: for `σ ≥ 0`, thresholding `Y ~ N(θ, σ² I)` at level
 `σ l` has mean squared error `σ² ∑ⱼ r(l, θⱼ / σ)`, by the scaling of the one-coordinate risk. -/
