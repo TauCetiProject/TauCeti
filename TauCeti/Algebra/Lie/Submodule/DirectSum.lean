@@ -200,6 +200,7 @@ theorem IsInternal.lieModuleProjection_toLinearMap
     h i m
 
 /-- The canonical projection lands in its selected summand. -/
+@[simp]
 theorem IsInternal.lieModuleProjection_apply_mem
     (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
     h.lieModuleProjection i m ∈ N i := by
@@ -231,7 +232,6 @@ theorem IsInternal.lieModuleProjection_apply_of_ne
   exact he
 
 /-- The canonical projection is idempotent. -/
-@[simp]
 theorem IsInternal.lieModuleProjection_apply_apply
     (h : IsInternal fun i ↦ (N i).toSubmodule) (i : ι) (m : M) :
     h.lieModuleProjection i (h.lieModuleProjection i m) = h.lieModuleProjection i m := by
