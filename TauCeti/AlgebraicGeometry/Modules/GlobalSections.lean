@@ -27,8 +27,10 @@ presheaf, which on the whole scheme is the base-ring map to global functions
 morphism to an affine spectrum factors uniquely through the structure morphism
 (`AlgebraicGeometry.Scheme.existsUnique_over_comp_specMap_eq`). The sections of the structure
 sheaf over the whole scheme are identified base-linearly with global functions by
-`Scheme.Modules.structureSheafSectionsBaseLinearEquiv`. Pullback of local functions in a commuting
-square over affine bases is compatible with `Scheme.baseRingToStructurePresheaf`
+`Scheme.Modules.structureSheafSectionsBaseLinearEquiv`. In a commuting square over affine bases,
+pullback respects the base-ring maps on global functions
+(`Scheme.Modules.ofHom_baseRingToGlobalSections_comp_appTop` and
+`Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq`) and on local functions
 (`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE`), and in particular along a
 morphism over a fixed base
 (`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver`,
@@ -122,6 +124,22 @@ lemma globalSectionsSmul_mul
     globalSectionsSmul M (r * s) = globalSectionsSmul M s ≫ globalSectionsSmul M r :=
   hom_ext _ _ fun U ↦ by ext x; simp
 
+/-- The action of global functions on a sheaf of modules, bundled as a ring homomorphism into
+the endomorphism ring of the sheaf. -/
+def globalSectionsAction
+    (M : X.Modules) : Γ(X, ⊤) →+* End M where
+  toFun r := .of (globalSectionsSmul M r)
+  map_one' := End.ext (globalSectionsSmul_one M)
+  map_mul' r s := End.ext (globalSectionsSmul_mul M r s)
+  map_zero' := End.ext (globalSectionsSmul_zero M)
+  map_add' r s := End.ext (globalSectionsSmul_add M r s)
+
+@[simp]
+lemma globalSectionsAction_apply
+    (M : X.Modules) (r : Γ(X, ⊤)) :
+    globalSectionsAction M r = End.of (globalSectionsSmul M r) :=
+  (rfl)
+
 /-- If multiplication by a global function is injective, so is multiplication by each of its
 powers. -/
 instance mono_globalSectionsSmul_pow (M : X.Modules) (r : Γ(X, ⊤))
@@ -151,31 +169,14 @@ lemma globalSectionsSmul_units_comp_inv
 /-- Multiplication by a global unit is an isomorphism. -/
 lemma isIso_globalSectionsSmul_of_isUnit
     (M : X.Modules) {r : Γ(X, ⊤)} (hr : IsUnit r) : IsIso (globalSectionsSmul M r) := by
-  obtain ⟨u, rfl⟩ := hr
-  exact ⟨globalSectionsSmul M ↑u⁻¹, globalSectionsSmul_units_comp_inv M u,
-    globalSectionsSmul_units_inv_comp M u⟩
+  -- The underlying morphism of `globalSectionsAction M r` is `globalSectionsSmul M r`.
+  exact (isUnit_iff_isIso (globalSectionsAction M r)).mp (hr.map (globalSectionsAction M))
 
 /-- Multiplication by a global unit is an isomorphism, with inverse multiplication by the inverse
 unit. -/
 instance isIso_globalSectionsSmul_units
     (M : X.Modules) (u : Γ(X, ⊤)ˣ) : IsIso (globalSectionsSmul M u) :=
   isIso_globalSectionsSmul_of_isUnit M u.isUnit
-
-/-- The action of global functions on a sheaf of modules, bundled as a ring homomorphism into
-the endomorphism ring of the sheaf. -/
-def globalSectionsAction
-    (M : X.Modules) : Γ(X, ⊤) →+* End M where
-  toFun r := .of (globalSectionsSmul M r)
-  map_one' := End.ext (globalSectionsSmul_one M)
-  map_mul' r s := End.ext (globalSectionsSmul_mul M r s)
-  map_zero' := End.ext (globalSectionsSmul_zero M)
-  map_add' r s := End.ext (globalSectionsSmul_add M r s)
-
-@[simp]
-lemma globalSectionsAction_apply
-    (M : X.Modules) (r : Γ(X, ⊤)) :
-    globalSectionsAction M r = End.of (globalSectionsSmul M r) :=
-  (rfl)
 
 /-- Multiplication by a global function is natural in the sheaf of modules. -/
 @[reassoc]
@@ -270,14 +271,43 @@ lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
   simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, ConcreteCategory.comp_apply,
     Iso.inv_hom_id_apply]
 
+section Naturality
+
+variable {R X} {S : Type u} [CommRing S] {Y : Scheme.{u}} [Y.Over (Spec (.of S))]
+  {g : Y ⟶ X} {φ : R →+* S}
+
+/-- In a commuting square over `Spec S ⟶ Spec R`, the pullback of global functions
+intertwines the two base-ring maps. -/
+@[reassoc]
+theorem ofHom_baseRingToGlobalSections_comp_appTop
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ)) :
+    CommRingCat.ofHom (baseRingToGlobalSections R X) ≫ g.appTop =
+      CommRingCat.ofHom φ ≫ CommRingCat.ofHom (baseRingToGlobalSections S Y) := by
+  rw [ofHom_baseRingToGlobalSections, ofHom_baseRingToGlobalSections,
+    Category.assoc, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop,
+    Scheme.ΓSpecIso_inv_naturality_assoc]
+
+/-- If `g` lies over the map induced by `φ`, pullback of global functions along `g` sends
+the image of `r` to the image of `φ r` under the corresponding base-ring maps. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (r : R) :
+    g.appTop (baseRingToGlobalSections R X r) = baseRingToGlobalSections S Y (φ r) := by
+  rw [← CommRingCat.ofHom_apply (baseRingToGlobalSections R X), ← CommRingCat.comp_apply,
+    ofHom_baseRingToGlobalSections_comp_appTop h, CommRingCat.comp_apply,
+    CommRingCat.ofHom_apply, CommRingCat.ofHom_apply]
+
+end Naturality
+
 variable {R X} in
 /-- A morphism `f : X ⟶ Y` over `Spec R` carries the image of the base ring in the global
 functions of `Y` to that in the global functions of `X`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections {Y : Scheme.{u}}
     [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (r : R) :
     f.appTop (baseRingToGlobalSections R Y r) = baseRingToGlobalSections R X r := by
-  rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
-    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, HomIsOver.comp_over]
+  simpa only [RingHom.id_apply] using
+    Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq (g := f) (φ := RingHom.id R)
+      (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) r
 
 end AlgebraicGeometry.Scheme.Modules
 
@@ -335,17 +365,11 @@ theorem baseRingToStructurePresheaf_app_comp_appLE
     {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) :
     (X.baseRingToStructurePresheaf R).app (op W) ≫ g.appLE W W' hW =
       CommRingCat.ofHom φ ≫ (Y.baseRingToStructurePresheaf S).app (op W') := by
-  have hbase : CommRingCat.ofHom (Modules.baseRingToGlobalSections R X) ≫ g.appTop =
-      CommRingCat.ofHom φ ≫ CommRingCat.ofHom (Modules.baseRingToGlobalSections S Y) := by
-    rw [Modules.ofHom_baseRingToGlobalSections, Modules.ofHom_baseRingToGlobalSections,
-      Category.assoc, ← Scheme.Hom.comp_appTop, h, Scheme.Hom.comp_appTop,
-      Scheme.ΓSpecIso_inv_naturality_assoc]
   rw [baseRingToStructurePresheaf_app, baseRingToStructurePresheaf_app, Category.assoc,
     Scheme.Hom.map_appLE, Scheme.Hom.appLE]
-  ext r
-  -- `g.app ⊤` is `g.appTop` and `g ⁻¹ᵁ ⊤ = ⊤` definitionally, so the restriction from `g ⁻¹ᵁ ⊤`
-  -- to `W'` is `Y.presheaf.map W'.leTop.op`.
-  exact congrArg (Y.presheaf.map W'.leTop.op) (ConcreteCategory.congr_hom hbase r)
+  -- Here `g.app ⊤` is `g.appTop` and `g ⁻¹ᵁ ⊤ = ⊤` definitionally, so the two restrictions
+  -- to `W'` are the same map.
+  exact Modules.ofHom_baseRingToGlobalSections_comp_appTop_assoc h (Y.presheaf.map W'.leTop.op)
 
 variable {X} in
 /-- Pullback of sections along a morphism over `Spec R` is compatible with the base-ring maps. -/
@@ -369,24 +393,14 @@ theorem existsUnique_over_comp_specMap_eq {S : Type u} [CommRing S]
     ∃! φ : S →+* R, (X ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom φ) = f := by
   have : IsIso (CommRingCat.ofHom (Modules.baseRingToGlobalSections R X)) :=
     (ConcreteCategory.isIso_iff_bijective _).mpr hX
-  have : IsIso (X ↘ Spec (.of R)).appTop := by
-    have htop : (X ↘ Spec (.of R)).appTop = (Scheme.ΓSpecIso (.of R)).hom ≫
-        CommRingCat.ofHom (Modules.baseRingToGlobalSections R X) := by
-      rw [Modules.ofHom_baseRingToGlobalSections, Iso.hom_inv_id_assoc]
-    rw [htop]
-    infer_instance
+  have : IsIso (X ↘ Spec (.of R)).appTop :=
+    IsIso.of_isIso_fac_left (Modules.ofHom_baseRingToGlobalSections R X).symm
   let e : (S →+* R) ≃ (X ⟶ Spec (.of S)) :=
-    (ConcreteCategory.homEquiv (C := CommRingCat)).symm.trans <|
-      Quiver.Hom.opEquiv.trans <|
-        Spec.fullyFaithful.homEquiv.trans <|
-          Scheme.Hom.precompEquivOfIsIsoAppTop (X ↘ Spec (.of R)) (Spec (.of S))
-  have he (φ : S →+* R) : e φ = (X ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom φ) := by
-    simp only [e, Equiv.trans_apply, Quiver.Hom.opEquiv_apply,
-      Functor.FullyFaithful.homEquiv_apply, Scheme.Hom.precompEquivOfIsIsoAppTop_apply]
-    -- `ConcreteCategory.homEquiv.symm φ` is `CommRingCat.ofHom φ` and `Scheme.Spec.map f.op`
-    -- is `Spec.map f` by definition.
-    rfl
-  simpa only [he] using e.bijective.existsUnique f
+    Spec.homEquivRingHom.symm.trans
+      (Scheme.Hom.precompEquivOfIsIsoAppTop (X ↘ Spec (.of R)) (Spec (.of S)))
+  -- On commutative rings, `ConcreteCategory.homEquiv.symm` is `CommRingCat.ofHom` by definition.
+  simpa only [e, Equiv.trans_apply, Spec.homEquivRingHom_symm_apply,
+    Scheme.Hom.precompEquivOfIsIsoAppTop_apply] using! e.bijective.existsUnique f
 
 variable {R} in
 /-- Compatible structure morphisms make the actions of the two base rings on sections

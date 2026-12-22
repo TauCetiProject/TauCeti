@@ -129,8 +129,32 @@ namespace TauCeti.AlgebraicGeometry
 section FlatBaseChange
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-  {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
-  {g : Y ⟶ X}
+  {R' : Type u} [CommRing R']
+
+section Scalars
+
+variable {Y : Scheme.{u}} [Y.Over (Spec (.of R'))] {g : Y ⟶ X} {φ : R →+* R'}
+  (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
+
+include h
+
+/-- Pullback on cohomology respects the change of scalars along `φ` in any commuting square. -/
+private lemma cohomologyPullback_base_smul (M : X.Modules) (n : ℕ) (r : R)
+    (x : Cohomology M n) :
+    g.cohomologyPullback M n (r • x) = φ r • g.cohomologyPullback M n x := by
+  rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
+    Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq h]
+
+/-- Pullback on the cohomology of an open respects the same change of scalars along `φ`. -/
+private lemma cohomologyOnPullback_base_smul (M : X.Modules) (n : ℕ) (U : X.Opens) (r : R)
+    (x : cohomologyOn M n U) :
+    g.cohomologyOnPullback M n U (r • x) = φ r • g.cohomologyOnPullback M n U x := by
+  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, g.cohomologyOnPullback_smul,
+    Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq h]
+
+end Scalars
+
+variable [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))] {g : Y ⟶ X}
   (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
 
@@ -174,15 +198,6 @@ lemma mayerVietorisSectionsRestrictionLinear_comm_cohomologyPullback
 
 end Aux
 
-include H in
-/-- The pullback map on cohomology along the base change `g` is `R`-linear, for the action of `R`
-on the target through `algebraMap R R'`. -/
-private lemma cohomologyPullback_base_smul (M : X.Modules) (n : ℕ) (r : R)
-    (x : Cohomology M n) :
-    g.cohomologyPullback M n (r • x) = algebraMap R R' r • g.cohomologyPullback M n x := by
-  rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
-    appTop_baseRingToGlobalSections_of_isPullback H]
-
 /-- The flat base change map `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)` for the base change
 `Y = X ×_R R'` along a ring map `R → R'`: the `R'`-linear extension of the pullback map on
 cohomology. It is an isomorphism when `R → R'` is flat, `M` is quasi-coherent and `X` is
@@ -196,7 +211,7 @@ def cohomologyBaseChange (M : X.Modules) (n : ℕ) :
   LinearMap.liftBaseChange R'
     { toFun := g.cohomologyPullback M n
       map_add' := map_add _
-      map_smul' := cohomologyPullback_base_smul H M n }
+      map_smul' := cohomologyPullback_base_smul H.w M n }
 
 /-- The flat base change map sends `r' ⊗ x` to `r'` times the pullback of `x`. -/
 @[simp]
@@ -463,15 +478,6 @@ section Opens
 
 variable (M : X.Modules)
 
-include H in
-/-- Pullback on the cohomology of an open is `R`-linear, for the action of `R` on the target
-through `algebraMap R R'`. -/
-private lemma cohomologyOnPullback_base_smul (n : ℕ) (U : X.Opens) (r : R)
-    (x : cohomologyOn M n U) :
-    g.cohomologyOnPullback M n U (r • x) = algebraMap R R' r • g.cohomologyOnPullback M n U x := by
-  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, g.cohomologyOnPullback_smul,
-    appTop_baseRingToGlobalSections_of_isPullback H]
-
 /-- The flat base change map `R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)` on an open subset `U` of
 `X`, for the base change `Y = X ×_R R'`: the `R'`-linear extension of pullback on the cohomology of
 `U`. It is an isomorphism when `R → R'` is flat, `M` is quasi-coherent and `U` is quasi-compact and
@@ -486,7 +492,7 @@ def cohomologyOnBaseChange (n : ℕ) (U : X.Opens) :
   LinearMap.liftBaseChange R'
     { toFun := g.cohomologyOnPullback M n U
       map_add' := map_add _
-      map_smul' := cohomologyOnPullback_base_smul H M n U }
+      map_smul' := cohomologyOnPullback_base_smul H.w M n U }
 
 /-- The flat base change map on an open sends `r' ⊗ x` to `r'` times the pullback of `x`. -/
 @[simp]

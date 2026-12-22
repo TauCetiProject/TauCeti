@@ -21,8 +21,7 @@ ring through `Scheme.baseRingToStructurePresheaf`. Using
 `AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE` (from
 `TauCeti.AlgebraicGeometry.Modules.GlobalSections`), this file packages pulling back sections
 along `g` as an `R`-linear map `Γ(X, W) → Γ(Y, W')`, where `R` acts on `Γ(Y, W')` through
-`R → R'`, and records the global-sections case
-`TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`.
+`R → R'`.
 
 When `R → R'` is flat and `W` is quasi-compact and quasi-separated, Mathlib's
 `AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right` says that
@@ -31,8 +30,6 @@ square of commutative rings and as `IsBaseChange` for the linear map above.
 
 ## Main definitions and results
 
-* `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`: pulling back global
-  sections commutes with the base-ring maps in a pullback square.
 * `TauCeti.AlgebraicGeometry.isPushout_baseRingToStructurePresheaf_app_of_flat`: flat base change
   for sections of the structure sheaf, as a pushout square of commutative rings.
 * `TauCeti.AlgebraicGeometry.sectionsBaseChange`: pulling back sections along `g`, as an `R`-linear
@@ -67,19 +64,6 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   {Y : Scheme.{u}} [Y.Over (Spec (.of R'))] {g : Y ⟶ X}
   (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
-
-include H in
-/-- The base change `g` carries the action of the base ring `R` on global functions to the action
-of `R'`, through `algebraMap R R'`. -/
-lemma appTop_baseRingToGlobalSections_of_isPullback (r : R) :
-    g.appTop (Scheme.Modules.baseRingToGlobalSections R X r) =
-      Scheme.Modules.baseRingToGlobalSections R' Y (algebraMap R R' r) := by
-  have h := congrArg (fun φ ↦ φ.hom r)
-    (Scheme.baseRingToStructurePresheaf_app_comp_appLE H.w (W := ⊤) (W' := ⊤) le_top)
-  simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.comp_apply,
-    CommRingCat.hom_ofHom] at h
-  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact h
 
 include H in
 /-- **Flat base change for sections of the structure sheaf**, as a pushout square of commutative
