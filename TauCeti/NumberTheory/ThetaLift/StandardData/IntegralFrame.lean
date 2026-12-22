@@ -42,8 +42,9 @@ This combines the two steps `New.Exchange.stdColDatum_one_mul_mul` and
 `New.Exchange.stdRowDatum_frameAt_lineTermSplitting` of
 `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean), for the frames of the two induced splittings
-in place of the Kronecker form of the frame of one composite splitting.
+descended from https://github.com/lsernau/grh-lean). The source works with the Kronecker form of
+the frame of the composite splitting `New.Exchange.lineTermSplitting`; here the two steps are
+combined for any two integral frames `Q_A` and `Q_X`, of any rank for the change of frames.
 -/
 
 public section
