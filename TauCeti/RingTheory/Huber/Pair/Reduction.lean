@@ -35,7 +35,13 @@ reductions, such as a perfectoid Tate ring and its tilt.
 
 ## Main results
 
-* `TauCeti.Huber.mk_mem_ringOfIntegralElementsOrderIso_iff`: the class of `a ∈ A°` lies in the
+* `TauCeti.Huber.IsRingOfIntegralElements.ker_mk_subset`: `A°° ⊆ A⁺`, as a statement about the
+  kernel of the canonical reduction.
+* `TauCeti.Huber.IsRingOfIntegralElements.mk_mem_map_comap_iff` and
+  `TauCeti.Huber.IsRingOfIntegralElements.isIntegrallyClosedIn_map_mk`: membership in the image of
+  `A⁺` in the canonical reduction, and integral closedness of that image. These only need a
+  nonarchimedean ring.
+* `TauCeti.Huber.mk_ringOfIntegralElementsOrderIso_iff`: the class of `a ∈ A°` lies in the
   image of `A⁺` exactly when `a ∈ A⁺`.
 * `TauCeti.Huber.mem_ringOfIntegralElementsOrderIso_symm_iff`: `a` lies in the ring of integral
   elements attached to `S` exactly when `a ∈ A°` and its class lies in `S`.
@@ -52,10 +58,13 @@ open Filter Topology
 
 namespace TauCeti.Huber
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+section Nonarchimedean
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
 
 /-- The kernel `A°°` of the canonical reduction lies in every ring of integral elements. -/
-private theorem ker_mk_subset {Aplus : Subring A} (h : IsRingOfIntegralElements Aplus) :
+theorem IsRingOfIntegralElements.ker_mk_subset {Aplus : Subring A}
+    (h : IsRingOfIntegralElements Aplus) :
     (RingHom.ker (Ideal.Quotient.mk (topologicallyNilpotentIdeal A)) :
       Set (powerBoundedSubring A)) ⊆ Aplus.comap (powerBoundedSubring A).subtype := fun _ hc ↦
   h.mem_of_isTopologicallyNilpotent
@@ -63,12 +72,24 @@ private theorem ker_mk_subset {Aplus : Subring A} (h : IsRingOfIntegralElements 
 
 /-- The class of `a ∈ A°` lies in the image of a ring of integral elements `A⁺` exactly when
 `a ∈ A⁺`. -/
-private theorem mk_mem_map_comap_iff {Aplus : Subring A} (h : IsRingOfIntegralElements Aplus)
-    (a : powerBoundedSubring A) :
+theorem IsRingOfIntegralElements.mk_mem_map_comap_iff {Aplus : Subring A}
+    (h : IsRingOfIntegralElements Aplus) (a : powerBoundedSubring A) :
     Ideal.Quotient.mk _ a ∈ (Aplus.comap (powerBoundedSubring A).subtype).map
       (Ideal.Quotient.mk (topologicallyNilpotentIdeal A)) ↔ (a : A) ∈ Aplus := by
-  rw [← Subring.mem_comap, Subring.comap_map_eq_self (ker_mk_subset h), Subring.mem_comap,
+  rw [← Subring.mem_comap, Subring.comap_map_eq_self h.ker_mk_subset, Subring.mem_comap,
     Subring.subtype_apply]
+
+/-- The image in the canonical reduction of a ring of integral elements is integrally closed. -/
+theorem IsRingOfIntegralElements.isIntegrallyClosedIn_map_mk {Aplus : Subring A}
+    (h : IsRingOfIntegralElements Aplus) :
+    IsIntegrallyClosedIn ((Aplus.comap (powerBoundedSubring A).subtype).map
+      (Ideal.Quotient.mk (topologicallyNilpotentIdeal A))) (CanonicalReduction A) :=
+  have := h.isIntegrallyClosedIn
+  Subring.isIntegrallyClosedIn_map_of_ker_le _ _ Ideal.Quotient.mk_surjective h.ker_mk_subset
+
+end Nonarchimedean
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
 
 /-- Membership in the preimage in `A°` of a subring of the canonical reduction. -/
 private theorem mem_map_comap_iff (S : Subring (CanonicalReduction A)) {a : A} :
@@ -81,14 +102,6 @@ private theorem mem_map_comap_iff (S : Subring (CanonicalReduction A)) {a : A} :
     exact ⟨b.property, hb⟩
   · rintro ⟨ha, hS⟩
     exact ⟨⟨a, ha⟩, hS, rfl⟩
-
-/-- The image in the canonical reduction of a ring of integral elements is integrally closed. -/
-private theorem isIntegrallyClosedIn_map_mk {Aplus : Subring A}
-    (h : IsRingOfIntegralElements Aplus) :
-    IsIntegrallyClosedIn ((Aplus.comap (powerBoundedSubring A).subtype).map
-      (Ideal.Quotient.mk (topologicallyNilpotentIdeal A))) (CanonicalReduction A) :=
-  have := h.isIntegrallyClosedIn
-  Subring.isIntegrallyClosedIn_map_of_ker_le _ _ Ideal.Quotient.mk_surjective (ker_mk_subset h)
 
 /-- The preimage in `A°` of an integrally closed subring of the canonical reduction is a ring of
 integral elements. -/
@@ -130,27 +143,28 @@ noncomputable def ringOfIntegralElementsOrderIso :
     {Aplus : Subring A // IsRingOfIntegralElements Aplus} ≃o
       {S : Subring (CanonicalReduction A) // IsIntegrallyClosedIn S (CanonicalReduction A)} where
   toFun Aplus := ⟨(Aplus.val.comap (powerBoundedSubring A).subtype).map
-    (Ideal.Quotient.mk (topologicallyNilpotentIdeal A)), isIntegrallyClosedIn_map_mk Aplus.property⟩
+    (Ideal.Quotient.mk (topologicallyNilpotentIdeal A)),
+    Aplus.property.isIntegrallyClosedIn_map_mk⟩
   invFun S := ⟨(S.val.comap (Ideal.Quotient.mk (topologicallyNilpotentIdeal A))).map
     (powerBoundedSubring A).subtype, isRingOfIntegralElements_map_comap S.property⟩
   left_inv Aplus := by
     refine Subtype.ext (Subring.ext fun a ↦ ?_)
     dsimp only
     rw [mem_map_comap_iff]
-    exact ⟨fun ⟨_, ha⟩ ↦ (mk_mem_map_comap_iff Aplus.property _).mp ha, fun ha ↦
-      ⟨Aplus.property.le_powerBoundedSubring ha, (mk_mem_map_comap_iff Aplus.property _).mpr ha⟩⟩
+    exact ⟨fun ⟨_, ha⟩ ↦ (Aplus.property.mk_mem_map_comap_iff _).mp ha, fun ha ↦
+      ⟨Aplus.property.le_powerBoundedSubring ha, (Aplus.property.mk_mem_map_comap_iff _).mpr ha⟩⟩
   right_inv S := by
     refine Subtype.ext (Subring.ext fun x ↦ ?_)
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     dsimp only
-    rw [mk_mem_map_comap_iff (isRingOfIntegralElements_map_comap S.property), mem_map_comap_iff]
+    rw [(isRingOfIntegralElements_map_comap S.property).mk_mem_map_comap_iff, mem_map_comap_iff]
     exact ⟨fun ⟨_, ha⟩ ↦ ha, fun ha ↦ ⟨a.property, ha⟩⟩
   map_rel_iff' {A₁ A₂} := by
     refine ⟨fun hle a ha ↦ ?_, fun hle ↦
       (Subring.gc_map_comap _).monotone_l ((Subring.gc_map_comap _).monotone_u hle)⟩
-    have h₁ := (mk_mem_map_comap_iff A₁.property
+    have h₁ := (A₁.property.mk_mem_map_comap_iff
       ⟨a, A₁.property.le_powerBoundedSubring ha⟩).mpr ha
-    exact (mk_mem_map_comap_iff A₂.property _).mp (hle h₁)
+    exact (A₂.property.mk_mem_map_comap_iff _).mp (hle h₁)
 
 /-- The integrally closed subring attached to a ring of integral elements `A⁺` is its image in the
 canonical reduction. -/
@@ -176,10 +190,11 @@ reduction exactly when `a ∈ A⁺`. -/
 theorem mk_mem_ringOfIntegralElementsOrderIso_iff
     (Aplus : {Aplus : Subring A // IsRingOfIntegralElements Aplus}) (a : powerBoundedSubring A) :
     Ideal.Quotient.mk _ a ∈ (ringOfIntegralElementsOrderIso A Aplus).val ↔ (a : A) ∈ Aplus.val :=
-  mk_mem_map_comap_iff Aplus.property a
+  Aplus.property.mk_mem_map_comap_iff a
 
 /-- An element of `A` lies in the ring of integral elements attached to an integrally closed
 subring `S` of the canonical reduction exactly when it is power-bounded with class in `S`. -/
+@[simp]
 theorem mem_ringOfIntegralElementsOrderIso_symm_iff
     (S : {S : Subring (CanonicalReduction A) // IsIntegrallyClosedIn S (CanonicalReduction A)})
     {a : A} :

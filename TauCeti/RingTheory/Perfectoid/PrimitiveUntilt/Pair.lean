@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
 
 import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Huber.Pair.Complete
-import TauCeti.RingTheory.Huber.Reduction
+import TauCeti.RingTheory.Huber.Pair.Reduction
 import TauCeti.RingTheory.Perfectoid.Pair
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -280,19 +280,13 @@ private theorem thetaReduction_mem_map_iff [hξ : Fact ξ.IsPrimitive]
         (P.plus.comap (powerBoundedSubring R).subtype).map
           (Ideal.Quotient.mk (topologicallyNilpotentIdeal R)) ↔
       (b : untilt p P (Ideal.span {ξ})) ∈ untiltPlus p P (Ideal.span {ξ}) := by
-  let qR := Ideal.Quotient.mk (topologicallyNilpotentIdeal R)
-  let DR := P.plus.comap (powerBoundedSubring R).subtype
-  have hkerR : (RingHom.ker qR : Set (powerBoundedSubring R)) ⊆ DR := fun c hc ↦
-    P.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
-      (mem_topologicallyNilpotentIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc))
   obtain ⟨w, rfl⟩ := surjective_theta (p := p) (P := P) (ξ := ξ) b
   have hcomp : thetaReduction (p := p) (P := P) (ξ := ξ) (uniformTilt.theta p _ w) =
       thetaReductionPre (p := p) (P := P) (ξ := ξ) w :=
     RingHom.liftOfSurjective_comp_apply _ surjective_theta _ w
   rw [hcomp, theta_mem_untiltPlus_iff]
   dsimp only [thetaReductionPre, RingHom.comp_apply, constantCoeff_apply]
-  rw [← Subring.mem_comap, Subring.comap_map_eq_self hkerR]
-  rfl
+  exact P.isRingOfIntegralElements.mk_mem_map_comap_iff _
 
 /-- **`A⁺` is integrally closed in the untilt `A`** for a primitive element `ξ`. -/
 theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
@@ -306,12 +300,8 @@ theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
   let hPB := isRingOfIntegralElements_powerBoundedSubring A
   let qR := Ideal.Quotient.mk (topologicallyNilpotentIdeal R)
   let DR := P.plus.comap (powerBoundedSubring R).subtype
-  have hkerR : (RingHom.ker qR : Set (powerBoundedSubring R)) ⊆ DR := fun c hc ↦
-    P.isRingOfIntegralElements.mem_of_isTopologicallyNilpotent
-      (mem_topologicallyNilpotentIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc))
-  have := P.isRingOfIntegralElements.isIntegrallyClosedIn
   have hDR : IsIntegrallyClosedIn (DR.map qR) (CanonicalReduction R) :=
-    DR.isIntegrallyClosedIn_map_of_ker_le qR Ideal.Quotient.mk_surjective hkerR
+    P.isRingOfIntegralElements.isIntegrallyClosedIn_map_mk
   let ψ := thetaReduction (p := p) (P := P) (ξ := ξ)
   let gA : untiltPlus p P J →+* DR.map qR :=
     (ψ.comp ((untiltPlus p P J).inclusion untiltPlus_le_powerBoundedSubring)).codRestrict

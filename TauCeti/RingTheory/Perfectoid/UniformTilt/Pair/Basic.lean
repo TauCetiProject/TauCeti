@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.CharP
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Quotient
-import TauCeti.RingTheory.Huber.Reduction
+import TauCeti.RingTheory.Huber.Pair.Reduction
 
 /-!
 # Tilting Huber pairs
@@ -59,19 +59,12 @@ theorem isIntegrallyClosedIn_plusSubring [IsTateRing (uniformTilt p B)]
   let I := topologicallyNilpotentIdeal B
   let q := Ideal.Quotient.mk I
   -- Integral closedness descends because every topologically nilpotent element lies in `B⁺`.
-  have hker : (RingHom.ker q : Set (powerBoundedSubring B)) ⊆ D := by
-    intro b hb
-    exact h.mem_of_isTopologicallyNilpotent
-      (mem_topologicallyNilpotentIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hb))
-  let := h.isIntegrallyClosedIn
-  have hD : IsIntegrallyClosedIn (D.map q) (CanonicalReduction B) :=
-    D.isIntegrallyClosedIn_map_of_ker_le q Ideal.Quotient.mk_surjective hker
+  have hD : IsIntegrallyClosedIn (D.map q) (CanonicalReduction B) := h.isIntegrallyClosedIn_map_mk
   have hA : A ≤ A₀ := plusSubring_mono h h₀ h.le_powerBoundedSubring
   have hbounded : A ≤ powerBoundedSubring (uniformTilt p B) :=
     plusSubring_le_powerBoundedSubring h
   let i := A.inclusion hA
-  have hpI : (p : powerBoundedSubring B) ∈ I :=
-    mem_topologicallyNilpotentIdeal.mpr (Fact.out : IsTopologicallyNilpotent (p : B))
+  have hpI : (p : powerBoundedSubring B) ∈ I := natCast_mem_topologicallyNilpotentIdeal Fact.out
   let s := sharpQuot (p := p) h₀ I hpI
   let g : A →+* D.map q := (s.comp i).codRestrict (D.map q) fun a ↦ by
     refine ⟨plusSharp p h₀ (i a), ?_, (sharpQuot_apply h₀ I hpI (i a)).symm⟩
@@ -91,12 +84,9 @@ theorem isIntegrallyClosedIn_plusSubring [IsTateRing (uniformTilt p B)]
   have hs : IsIntegral (D.map q) (s y) :=
     RingHom.IsIntegralElem.of_comp (f := g) (hy.map s)
   have hmem := Subring.isIntegrallyClosedIn_iff.mp hD hs
-  have he := Subring.comap_map_eq_self hker
-  have hsharp : plusSharp p h₀ y ∈ D := by
-    rw [← he]
-    simpa only [Subring.mem_comap, s, sharpQuot_apply] using hmem
-  exact mem_plusSubring_iff_coeff_zero.mpr (by
-    simpa only [D, Subring.mem_comap, Subring.subtype_apply, coe_plusSharp] using hsharp)
+  have hsharp := (h.mk_mem_map_comap_iff (plusSharp p h₀ y)).mp
+    (by simpa only [s, sharpQuot_apply] using hmem)
+  exact mem_plusSubring_iff_coeff_zero.mpr (by simpa only [coe_plusSharp] using hsharp)
 
 /-- The integral tilt is a ring of integral elements whenever the tilt is Tate. -/
 theorem isRingOfIntegralElements_plusSubring [IsTateRing (uniformTilt p B)]
