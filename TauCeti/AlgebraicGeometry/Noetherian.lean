@@ -36,7 +36,8 @@ the Noetherian spaces of its affine opens. In particular its connected component
 the same reason every irreducible component of a locally Noetherian scheme has nonempty interior.
 Hence a dense open of a locally Noetherian scheme contains the generic point of every irreducible
 component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`), so a nowhere dense
-subset contains none of these generic points (`IsNowhereDense.disjoint_genericPoints`), and a
+subset contains none of these generic points
+(`AlgebraicGeometry.Scheme.disjoint_genericPoints_of_isNowhereDense`), and a
 dense open meets every
 irreducible component in a dense subset
 (`AlgebraicGeometry.Scheme.Opens.closure_inter_eq_of_dense`).
@@ -197,12 +198,12 @@ theorem Opens.genericPoints_subset_of_dense {X : Scheme.{u}} [IsLocallyNoetheria
     U.isOpen.stableUnderGeneralization
 
 /-- In a locally Noetherian scheme, a nowhere dense subset contains no generic point of an
-irreducible component: the complement of its closure is a dense open. -/
-theorem _root_.IsNowhereDense.disjoint_genericPoints {X : Scheme.{u}} [IsLocallyNoetherian X]
-    {Z : Set X} (hZ : IsNowhereDense Z) : Disjoint Z (genericPoints X) := by
-  have hU := isClosed_isNowhereDense_iff_compl.mp ⟨isClosed_closure, hZ.closure⟩
-  exact Set.disjoint_left.mpr fun _ hz hg ↦
-    Opens.genericPoints_subset_of_dense ⟨_, hU.1⟩ hU.2 hg (subset_closure hz)
+irreducible component, since the closures of these generic points have nonempty interior. -/
+theorem disjoint_genericPoints_of_isNowhereDense {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {Z : Set X} (hZ : IsNowhereDense Z) : Disjoint Z (genericPoints X) :=
+  hZ.disjoint_genericPoints fun _ hx ↦
+    TauCeti.AlgebraicGeometry.nonempty_interior_of_mem_irreducibleComponents
+      (TauCeti.bijOn_closure_singleton_genericPoints.mapsTo hx)
 
 /-- In a locally Noetherian scheme, a dense open `U` meets every irreducible component `C` in a
 dense subset of `C`. -/

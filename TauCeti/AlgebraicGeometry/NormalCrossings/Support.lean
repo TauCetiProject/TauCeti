@@ -228,7 +228,7 @@ theorem isSNCSupport_iff_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
   refine ⟨fun h ↦ ⟨h.isClosed, h.isNowhereDense, fun _ ↦ h.isRegularLocalRing⟩,
     fun ⟨hZ, hnd, hreg⟩ ↦ isSNCSupport_of_forall_coheight_eq_one hZ (fun z hz ↦
       (TauCeti.coheight_eq_one_iff_notMem_genericPoints hX).mpr
-        (Set.disjoint_left.mp hnd.disjoint_genericPoints hz)) hreg⟩
+        (Set.disjoint_left.mp (disjoint_genericPoints_of_isNowhereDense hnd) hz)) hreg⟩
 
 /-- **A closed point of affine `n`-space is not a strict normal crossings support for `n ≠ 1`.**
 Its coheight is the number of variables `n`, not one. For `n = 2` this says that the origin of the

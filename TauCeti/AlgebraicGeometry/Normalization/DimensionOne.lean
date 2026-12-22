@@ -78,7 +78,7 @@ theorem isSNCSupport_preimage_fromNormalization_fromGenericPointScheme [IsLocall
   -- `ν` maps the generic points of components to generic points of components, which `Z` avoids,
   -- so `y` is not one of them, and has codimension one.
   refine (TauCeti.coheight_eq_one_iff_notMem_genericPoints (ν.topologicalKrullDim_le.trans hX)).mpr
-    fun hgen ↦ Set.disjoint_left.mp hZ'.disjoint_genericPoints hy ?_
+    fun hgen ↦ Set.disjoint_left.mp (disjoint_genericPoints_of_isNowhereDense hZ') hy ?_
   exact (Hom.isMaximallyDominating_iff _).mp
     X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y hgen
 

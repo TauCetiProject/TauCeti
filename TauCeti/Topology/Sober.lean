@@ -25,7 +25,8 @@ open set contains all the component-generic points.
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
-points.
+points, and a nowhere dense subset contains no component-generic point
+(`IsNowhereDense.disjoint_genericPoints`).
 
 Even without `T₀`, the component-generic points of a quasi-sober space are the points which are
 maximal for the specialization preorder (`TauCeti.isMax_iff_mem_genericPoints`).
@@ -117,6 +118,15 @@ theorem Dense.genericPoints_subset_of_nonempty_interior
     (hinterior : ∀ x ∈ genericPoints X, (interior (closure {x})).Nonempty)
     (hs : StableUnderGeneralization s) : genericPoints X ⊆ s :=
   fun x hx ↦ hd.mem_of_nonempty_interior_closure_singleton hs (hinterior x hx)
+
+/-- If every component-generic point has closure with nonempty interior, a nowhere dense set
+contains no component-generic point: the complement of its closure is a dense open. -/
+theorem IsNowhereDense.disjoint_genericPoints {X : Type*} [TopologicalSpace X] {Z : Set X}
+    (hinterior : ∀ x ∈ genericPoints X, (interior (closure {x})).Nonempty)
+    (hZ : IsNowhereDense Z) : Disjoint Z (genericPoints X) := by
+  have hU := isClosed_isNowhereDense_iff_compl.mp ⟨isClosed_closure, hZ.closure⟩
+  exact Set.disjoint_left.mpr fun _ hz hg ↦ hU.2.genericPoints_subset_of_nonempty_interior
+    hinterior hU.1.stableUnderGeneralization hg (subset_closure hz)
 
 /-- In a quasi-sober space where each component-generic point has closure with nonempty
 interior, a set stable under generization is dense exactly when it contains all
