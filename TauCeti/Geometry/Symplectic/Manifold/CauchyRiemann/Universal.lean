@@ -518,7 +518,7 @@ the range of the Sobolev realization `D_f : W^{1,p} → Lᵖ` and the variation 
 `Lᵖ` `(0,1)`-forms. This is the surjectivity on which the Sard–Smale construction of regular
 `σ`-compatible almost complex structures rests. -/
 theorem
-    range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_univ_eq_top
+  range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_univ_eq_top
     {σ : SmoothTwoForm I N} (hσJ : σ.Compatible J) (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
       ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
