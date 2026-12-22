@@ -7,12 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # A symmetry criterion for reduced root pairings
 
-A root pairing over a domain in which `2 ≠ 0`, with torsion-free weight module, is reduced as
-soon as its pairing is symmetric on roots and coroots. Indeed, if the roots indexed by `i` and
+A root pairing over a domain in which `2 ≠ 0` is reduced as soon as its pairing is symmetric on
+roots and coroots. The weight module is perfectly paired with the coweight module, hence reflexive
+and so torsion-free. Now if the roots indexed by `i` and
 `j` are linearly dependent, then `P.pairing j i • P.root i = 2 • P.root j` and
 `P.pairing i j • P.root j = 2 • P.root i`. Symmetry makes these two pairing values equal, so
 their common value squares to `4` and is `2` or `-2`; cancelling the factor `2` then identifies
@@ -25,11 +27,13 @@ symmetric form of a simply-laced Cartan matrix.
 ## Main results
 
 * `RootPairing.isReduced_of_pairing_comm`: a root pairing with symmetric pairings is reduced.
-* `RootPairing.flip_isReduced`: a reduced root pairing on a finite index type has reduced coroots.
-* `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing, a root string through a
-  root `j ≠ -s` in the direction `s` never reaches `-s`.
-* `RootPairing.root_ne_and_root_ne_neg_of_root_eq_add`: in a reduced root pairing, a summand of a
-  root that is a sum of two roots is neither that root nor its negative.
+* `RootPairing.flip_isReduced`: in characteristic zero, a reduced root pairing on a finite index
+  type has reduced coroots.
+* `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing in characteristic zero,
+  taking nonnegative steps in the direction `s` from a root `j ≠ -s` never reaches `-s`.
+* `RootPairing.root_ne_and_root_ne_neg_of_root_eq_add`: in a reduced root pairing in
+  characteristic zero, a summand of a root that is a sum of two roots is neither that root nor its
+  negative.
 * `RootPairing.two_smul_sub_coroot'_smul_root_mem_ker_coroot'` and
   `RootPairing.eq_or_eq_reflectionPerm_self_of_ker_coroot'_le`: in a root pairing with reduced
   coroots and `2 ≠ 0`, inclusion of coroot kernels forces the indices to agree up to root negation.
@@ -63,8 +67,8 @@ theorem isReduced_of_pairing_comm
     exact .inr (smul_right_injective M two_ne_zero hi)
 
 omit [IsDomain R] [NeZero (2 : R)] in
-/-- A root `k = j + n • s` with `j ≠ -s` is not `-s`: otherwise `-j` would be a positive multiple
-of `s`, which a reduced root pairing excludes. -/
+/-- In a reduced root pairing in characteristic zero, a root `k = j + n • s` with `n` a natural
+number and `j ≠ -s` is not `-s`: otherwise `-j` would be a positive multiple of `s`. -/
 lemma ne_neg_of_root_eq_add_nsmul [CharZero R] [P.IsReduced] (s : ι) {j k : ι}
     (hj : let _i := P.indexNeg; j ≠ -s) {n : ℕ} (hkroot : P.root k = P.root j + n • P.root s) :
     let _i := P.indexNeg; k ≠ -s := by
@@ -84,13 +88,10 @@ lemma ne_neg_of_root_eq_add_nsmul [CharZero R] [P.IsReduced] (s : ι) {j k : ι}
   · apply hj
     rw [EmbeddingLike.apply_eq_iff_eq] at h
     simp [← h, -indexNeg_neg]
-  · -- Pairing `(n + 1) • s = -s` with the coroot of `s` gives `2 n + 4 = 0`.
-    have hs := congrArg (P.coroot' s) (hkroot.symm.trans h)
-    simp only [map_nsmul, map_neg, root_coroot'_eq_pairing, pairing_same, nsmul_eq_mul] at hs
-    have hzero : ((2 * n + 4 : ℕ) : R) = 0 := by
-      push_cast at hs ⊢
-      linear_combination hs
-    exact Nat.cast_ne_zero.mpr (by omega) hzero
+  · -- Here `(n + 1) • s = -s`, so `s` would have finite additive order.
+    refine P.not_isOfFinAddOrder_root s
+      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n + 1 + 1, by omega, ?_⟩)
+    rw [add_smul, one_smul, hkroot.symm.trans h, neg_add_cancel]
 
 section Sum
 
