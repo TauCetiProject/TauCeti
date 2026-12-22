@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Slots
 
 import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Tensor
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.PiL2.TupleSection
 import Mathlib.Analysis.InnerProductSpace.Semisimple
 
@@ -26,9 +27,7 @@ public section
 namespace TauCeti
 
 open Matrix Submodule Finset
-open PiLp (tupleSection_apply inner_eq_sum_inner_tupleSection norm_sq_eq_sum_norm_sq_tupleSection
-  scalarComponent scalarComponent_apply inner_eq_sum_inner_scalarComponent
-  norm_sq_eq_sum_norm_sq_scalarComponent)
+open PiLp (tupleSection_apply inner_eq_sum_inner_tupleSection norm_sq_eq_sum_norm_sq_tupleSection)
 open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -116,7 +115,7 @@ private theorem hilbertDetection_glBlockCasimir [(glBlockSpan ρ ε x).HasOrthog
   exact hilbertCoordinates_action t a b hab _
 
 private abbrev hilbertSection {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ} :=
-  PiLp.tupleSection (𝕜 := ℂ) (J := n × n) (S := S) (s := s)
+  PiLp.tupleSection ℂ (J := n × n) (S := S) (s := s)
 
 private theorem hilbertSection_tensors {s : ℕ} (i : Fin (s + 1)) (w : Fin s → n × n)
     (z : glBlockDetectionSpace ρ ε x (s + 1)) :
@@ -145,6 +144,33 @@ private theorem hilbertSection_slot {S : Type*} [AddCommGroup S] [Module ℂ S] 
   change _ = (if (p 0).2 = a then hilbertSection i w z (Function.update p 0 ((p 0).1, b))
     else 0) - if (p 0).1 = b then hilbertSection i w z (Function.update p 0 (a, (p 0).2)) else 0
   simp only [tupleSection_apply, Function.update_self]
+
+/-- `OrthonormalBasis.scalarComponent` for an array with one slot, indexed by the pair in that slot
+instead of the one-entry tuple. -/
+private def scalarComponent {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) :
+    SlotArray n S 1 →ₗ[ℂ] EuclideanSpace ℂ (n × n) :=
+  (LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ (Equiv.funUnique (Fin 1) (n × n))).toLinearMap.comp
+    (b.scalarComponent k)
+
+omit [DecidableEq n] in
+private theorem scalarComponent_apply {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (z : SlotArray n S 1) (p : n × n) :
+    scalarComponent b k z p = b.repr (z (fun _ ↦ p)) k := by
+  have h : uniqueElim p = fun _ : Fin 1 ↦ p := funext (uniqueElim_const p)
+  simp [scalarComponent, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply, h]
+
+omit [DecidableEq n] in
+private theorem inner_eq_sum_inner_scalarComponent {S J : Type*} [NormedAddCommGroup S]
+    [InnerProductSpace ℂ S] [Fintype J] (b : OrthonormalBasis J ℂ S) (z v : SlotArray n S 1) :
+    ⟪z, v⟫_ℂ = ∑ k, ⟪scalarComponent b k z, scalarComponent b k v⟫_ℂ := by
+  simp [scalarComponent, b.inner_eq_sum_inner_scalarComponent z v]
+
+omit [DecidableEq n] in
+private theorem norm_sq_eq_sum_norm_sq_scalarComponent {S J : Type*} [NormedAddCommGroup S]
+    [InnerProductSpace ℂ S] [Fintype J] (b : OrthonormalBasis J ℂ S) (z : SlotArray n S 1) :
+    ‖z‖ ^ 2 = ∑ k, ‖scalarComponent b k z‖ ^ 2 := by
+  simp [scalarComponent, b.norm_sq_eq_sum_norm_sq_scalarComponent z]
 
 private theorem scalarComponent_slot {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
     [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (a c : n) (z : SlotArray n S 1) :
@@ -187,7 +213,7 @@ private theorem re_inner_dualSlotCasimir_le {S : Type*} [NormedAddCommGroup S]
       4 * (Fintype.card n : ℝ) * ‖z‖ ^ 2 := by
   let basis := stdOrthonormalBasis ℂ S
   rw [inner_eq_sum_inner_tupleSection i z, map_sum,
-    norm_sq_eq_sum_norm_sq_tupleSection (𝕜 := ℂ) i z, Finset.mul_sum]
+    norm_sq_eq_sum_norm_sq_tupleSection ℂ i z, Finset.mul_sum]
   refine sum_le_sum fun w _ ↦ ?_
   rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b) (dualSlot i) (dualSlot 0)
     (hilbertSection i w) (fun a b _ ↦ hilbertSection_slot i w a b)]
@@ -346,7 +372,7 @@ private theorem pair_form_of_detection [FiniteDimensional ℂ (glBlockSpan ρ ε
         (spanSlots ρ ε x (s + 1) + dualSlot i) :
         Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) (s + 1))) z⟫_ℂ := by
   intro z
-  rw [norm_sq_eq_sum_norm_sq_tupleSection (𝕜 := ℂ) i z, mul_sum,
+  rw [norm_sq_eq_sum_norm_sq_tupleSection ℂ i z, mul_sum,
     inner_eq_sum_inner_tupleSection i z, map_sum]
   refine sum_le_sum fun w _ ↦ ?_
   rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b)
