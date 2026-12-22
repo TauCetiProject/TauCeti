@@ -86,6 +86,9 @@ cover gives the right translation identity for every Haar measure on this group.
   gives the right translation formula on a σ-compact group for any Haar measure.
 * `MeasureTheory.Measure.isMulRightInvariant_of_modularCharacter_eq_one` gives right
   invariance on such a group if the modular character is trivial.
+* `MeasureTheory.Measure.modularCharacter_eq_one_of_isMulRightInvariant`: the modular character is
+  trivial if some Haar measure is right invariant. With the previous item this gives
+  `MeasureTheory.Measure.modularCharacter_eq_one_iff_isMulRightInvariant` for σ-compact groups.
 * `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_regular`:
   `map (· * g) μ = c(g) • μ` for a regular Haar measure `μ`.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter_of_regular`:
@@ -130,14 +133,23 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 theorem modularCharacter_apply (g : G) :
     Measure.modularCharacter g = Measure.modularCharacterFun g := rfl
 
+/-- A locally compact group with a right invariant left Haar measure has trivial modular character.
+For the converse on a σ-compact group see
+`MeasureTheory.Measure.isMulRightInvariant_of_modularCharacter_eq_one`. -/
+theorem _root_.MeasureTheory.Measure.modularCharacter_eq_one_of_isMulRightInvariant
+    [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] [μ.IsMulRightInvariant] :
+    (Measure.modularCharacter : G →* ℝ≥0) = 1 := by
+  ext g
+  rw [modularCharacter_apply, Measure.modularCharacterFun_eq_haarScalarFactor μ g]
+  simp only [map_mul_right_eq_self, Measure.haarScalarFactor_self, one_apply]
+
 /-- A discrete group is unimodular: right translation preserves counting measure, which is a Haar
 measure. -/
 theorem modularCharacter_eq_one_of_discreteTopology {G : Type*} [Group G] [TopologicalSpace G]
     [DiscreteTopology G] (g : G) : Measure.modularCharacter g = 1 := by
   borelize G
-  rw [modularCharacter_apply,
-    Measure.modularCharacterFun_eq_haarScalarFactor (Measure.count : Measure G) g]
-  simp only [map_mul_right_eq_self, Measure.haarScalarFactor_self]
+  rw [Measure.modularCharacter_eq_one_of_isMulRightInvariant (Measure.count : Measure G),
+    one_apply]
 
 /-- A nonzero test integral computes the modular character by right translation.
 No regularity assumption on the Haar measure is needed. -/
@@ -472,6 +484,13 @@ theorem isMulRightInvariant_of_modularCharacter_eq_one [SigmaCompactSpace G]
     (h : ∀ g : G, modularCharacter g = 1) : μ.IsMulRightInvariant := by
   exact ⟨fun g ↦ by
     rw [map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace, h g, one_smul]⟩
+
+/-- A σ-compact group has trivial modular character if and only if a given left Haar measure on it
+is right invariant. -/
+theorem modularCharacter_eq_one_iff_isMulRightInvariant [SigmaCompactSpace G] :
+    (modularCharacter : G →* ℝ≥0) = 1 ↔ μ.IsMulRightInvariant :=
+  ⟨fun h ↦ isMulRightInvariant_of_modularCharacter_eq_one μ (DFunLike.congr_fun h),
+    fun _ ↦ modularCharacter_eq_one_of_isMulRightInvariant μ⟩
 
 section Regular
 

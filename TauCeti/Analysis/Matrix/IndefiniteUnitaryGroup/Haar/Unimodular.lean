@@ -77,9 +77,7 @@ theorem modularCharacter_eq_one [LocallyCompactSpace (unitaryGroupOf A)] (hA : A
     (hA' : IsUnit A) : (modularCharacter : unitaryGroupOf A →* ℝ≥0) = 1 := by
   borelize ↥(unitaryGroupOf A)
   have := isMulRightInvariant_of_isHaarMeasure hA hA' (haar : Measure (unitaryGroupOf A))
-  ext g
-  rw [TauCeti.modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor haar g]
-  simp only [map_mul_right_eq_self, haarScalarFactor_self, one_apply]
+  exact modularCharacter_eq_one_of_isMulRightInvariant haar
 
 end Matrix.unitaryGroupOf
 
@@ -114,8 +112,7 @@ instance isMulRightInvariant_of_isHaarMeasure
     [BorelSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
     {μ : Measure (ProjectiveIndefiniteUnitaryGroup p q ℂ)} [μ.IsHaarMeasure] :
     μ.IsMulRightInvariant :=
-  isMulRightInvariant_of_modularCharacter_eq_one μ fun g ↦ by
-    rw [modularCharacter_eq_one, one_apply]
+  (modularCharacter_eq_one_iff_isMulRightInvariant μ).1 modularCharacter_eq_one
 
 end ProjectiveIndefiniteUnitaryGroup
 
