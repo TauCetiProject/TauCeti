@@ -22,11 +22,11 @@ Kummer's equation `z w'' + (b - z) w' - a w = 0` has a regular singular point at
 exponents `0` and `1 - b`, and Tricomi's function `U(a, b, z)` is a combination of the two
 Frobenius solutions there. This file computes its limiting behaviour as `z → 0`:
 
-* for `Re b < 1` the exponent-`0` solution dominates and `U(a, b, z) → Γ(1 - b) / Γ(a - b + 1)`,
-  for every `a` and every such `b`, the nonpositive integers included (DLMF 13.2.20–13.2.22);
-* for `1 < Re b` the exponent-`(1 - b)` solution dominates, and
-  `z^{b - 1} U(a, b, z) → Γ(b - 1) / Γ(a)`; this follows from the first case by Kummer's second
-  transformation `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)`.
+* for `Re b < 1`, `U(a, b, z) → Γ(1 - b) / Γ(a - b + 1)`, for every `a` and every such `b`, the
+  nonpositive integers included (DLMF 13.2.20–13.2.22);
+* for `1 < Re b`, `z^{b - 1} U(a, b, z) → Γ(b - 1) / Γ(a)`, so the exponent-`(1 - b)` solution
+  dominates unless `a` is a nonpositive integer, where this limit is `0`; this follows from the
+  first case by Kummer's second transformation `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)`.
 
 For `b ∉ ℤ` the first limit is read off the bracket formula DLMF 13.2.42, with Euler's
 reflection formula `Γ(b) Γ(1 - b) = π / sin πb`; the remainder is jointly continuous in `(z, b)`
@@ -111,16 +111,10 @@ private theorem tendsto_kummerURem (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠ 
 with `Re b < 1`. -/
 private theorem eventually_forall_norm_kummerURem_lt (a : ℂ) {K : Set ℂ} (hK : IsCompact K)
     (hKZ : ∀ b ∈ K, ∀ n : ℤ, b ≠ n) (hKre : ∀ b ∈ K, b.re < 1) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ z in 𝓝 0, ∀ b ∈ K, ‖kummerURem a (z, b)‖ < ε := by
-  have h : Tendsto (kummerURem a) (𝓝 0 ×ˢ 𝓟 K) (𝓝 0) := by
-    refine Tendsto.mono_left ?_ (prod_mono le_rfl principal_le_nhdsSet)
-    rw [hK.prod_nhdsSet_eq_biSup]
-    refine tendsto_iSup.2 fun b => tendsto_iSup.2 fun hb => ?_
-    rw [← nhds_prod_eq]
-    exact tendsto_kummerURem a (hKZ b hb) (hKre b hb)
-  have h' := eventually_prod_principal_iff.1 (h.eventually (ball_mem_nhds 0 hε))
-  filter_upwards [h'] with z hz b hb
-  simpa only [dist_zero_right] using hz b hb
+    ∀ᶠ z in 𝓝 0, ∀ b ∈ K, ‖kummerURem a (z, b)‖ < ε :=
+  hK.eventually_forall_of_forall_eventually fun b hb =>
+    ((tendsto_kummerURem a (hKZ b hb) (hKre b hb)).eventually (ball_mem_nhds 0 hε)).mono
+      fun q hq => by simpa only [mem_ball, dist_zero_right] using hq
 
 /-- The limit at the origin for noninteger `b` with `Re b < 1`. -/
 private theorem tendsto_kummerU_nhdsWithin_zero_of_ne_intCast (a : ℂ) {b : ℂ}
@@ -137,6 +131,11 @@ private theorem tendsto_kummerU_nhdsWithin_zero_of_ne_intCast (a : ℂ) {b : ℂ
   rw [kummerURem, ← kummerU_sub_eq hbZ hz]
   ring
 
+/-- A point of the closed disc of radius `r` about an integer `n` has real part at most `n + r`. -/
+private theorem re_le_of_mem_closedBall_intCast {n : ℤ} {r : ℝ} {b : ℂ}
+    (hb : b ∈ closedBall (n : ℂ) r) : b.re ≤ n + r := by
+  simpa only [intCast_re] using (re_mem_Icc_of_norm_sub_le b (mem_closedBall_iff_norm.mp hb)).2
+
 /-- For `n ≤ 0` and `z ≠ 0`, the function `b ↦ U(a, b, z) - Γ(1 - b) / Γ(a - b + 1)` is
 holomorphic on the closed disc `|b - n| ≤ ½`, which lies in `Re b ≤ ½`. -/
 private theorem diffContOnCl_kummerU_sub (a z : ℂ) {n : ℤ} (hn : (n : ℝ) ≤ 0) :
@@ -146,11 +145,7 @@ private theorem diffContOnCl_kummerU_sub (a z : ℂ) {n : ℤ} (hn : (n : ℝ) �
   rw [closure_ball _ (by norm_num)]
   intro b hb
   refine DifferentiableAt.differentiableWithinAt ?_
-  have hre : b.re ≤ 1 / 2 := by
-    rw [mem_closedBall, dist_eq_norm] at hb
-    have h := (abs_le.mp ((abs_re_le_norm (b - n)).trans hb)).2
-    simp only [sub_re, intCast_re] at h
-    linarith
+  have hre : b.re ≤ 1 / 2 := by linarith [re_le_of_mem_closedBall_intCast hb]
   have h1 : DifferentiableAt ℂ (fun b => kummerU a b z) b :=
     (differentiable_kummerU_left z).comp ((differentiable_const a).prodMk differentiable_id) b
   have h2 : DifferentiableAt ℂ (fun b => Gamma (1 - b)) b := by
@@ -175,12 +170,8 @@ private theorem tendsto_kummerU_intCast_nhdsWithin_zero (a : ℂ) {n : ℤ} (hn 
       norm_num
     · rintro rfl
       norm_num at hb
-  have hSre : ∀ b ∈ sphere (n : ℂ) (1 / 2), b.re < 1 := by
-    intro b hb
-    rw [mem_sphere, dist_eq_norm] at hb
-    have h := (abs_le.mp ((abs_re_le_norm (b - n)).trans hb.le)).2
-    simp only [sub_re, intCast_re] at h
-    linarith
+  have hSre : ∀ b ∈ sphere (n : ℂ) (1 / 2), b.re < 1 := fun b hb => by
+    linarith [re_le_of_mem_closedBall_intCast (sphere_subset_closedBall hb)]
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hev := eventually_forall_norm_kummerURem_lt a (isCompact_sphere (n : ℂ) (1 / 2)) hS hSre
@@ -210,8 +201,9 @@ theorem tendsto_kummerU_nhdsWithin_zero (a : ℂ) {b : ℂ} (hb : b.re < 1) :
   exact tendsto_kummerU_intCast_nhdsWithin_zero a (by exact_mod_cast (by omega : n ≤ 0))
 
 /-- **The leading term of Tricomi's function at the origin** for `1 < Re b` (DLMF §13.2(iii)):
-`U(a, b, z) ∼ Γ(b - 1) / Γ(a) · z^{1 - b}`, in the form `z^{b - 1} U(a, b, z) → Γ(b - 1) / Γ(a)`
-as `z → 0`, for every `a`. -/
+`z^{b - 1} U(a, b, z) → Γ(b - 1) / Γ(a)` as `z → 0`, for every `a`. For `a` not a nonpositive
+integer this says `U(a, b, z) ∼ Γ(b - 1) / Γ(a) · z^{1 - b}`; for `a = 0, -1, -2, …` the limit is
+`0`, since `U(a, b, ·)` is then a polynomial. -/
 theorem tendsto_cpow_mul_kummerU_nhdsWithin_zero (a : ℂ) {b : ℂ} (hb : 1 < b.re) :
     Tendsto (fun z => z ^ (b - 1) * kummerU a b z) (𝓝[≠] 0)
       (𝓝 (Gamma (b - 1) * (Gamma a)⁻¹)) := by

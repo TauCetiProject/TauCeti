@@ -203,9 +203,9 @@ theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-
 /-! ### Behaviour at the origin -/
 
 /-- **The leading term of Whittaker's `W` at the origin** for `0 < Re μ` (DLMF §13.14(iii)):
-`W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}`, in the form
-`z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` as `z → 0`, for every `κ`. By
-`Complex.whittakerW_neg`, the case `Re μ < 0` is the same statement for `-μ`. -/
+`z^{μ−½} W_{κ,μ}(z) → Γ(2μ) / Γ(½ + μ − κ)` as `z → 0`, for every `κ`. When `½ + μ − κ` is not
+a nonpositive integer this says `W_{κ,μ}(z) ∼ Γ(2μ) / Γ(½ + μ − κ) · z^{½−μ}`; otherwise the limit
+is `0`. By `Complex.whittakerW_neg`, the case `Re μ < 0` is the same statement for `-μ`. -/
 theorem tendsto_cpow_mul_whittakerW_nhdsWithin_zero (κ : ℂ) {μ : ℂ} (hμ : 0 < μ.re) :
     Tendsto (fun z => z ^ (μ - 1 / 2) * whittakerW κ μ z) (𝓝[≠] 0)
       (𝓝 (Gamma (2 * μ) * (Gamma (1 / 2 + μ - κ))⁻¹)) := by
