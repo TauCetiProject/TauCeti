@@ -39,9 +39,7 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 theorem exists_coe_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {ψ : ι → A →CP B}
     {f : A → B} (h : ∀ a, Tendsto (fun i => ψ i a) l (𝓝 (f a))) : ∃ φ : A →CP B, ⇑φ = f := by
   let g : A →ₗ[ℂ] B :=
-    { toFun := f
-      map_add' a b := tendsto_nhds_unique (h (a + b)) (by simpa using (h a).add (h b))
-      map_smul' c a := tendsto_nhds_unique (h (c • a)) (by simpa using (h a).const_smul c) }
+    linearMapOfTendsto f (fun i => (ψ i).toLinearMap) (tendsto_pi_nhds.mpr h)
   refine ⟨ofIsNPositive g fun n => isNPositive_iff.mpr fun M hM => ?_, by simp [g]⟩
   refine CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun w => ?_
   refine ge_of_tendsto' (tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>

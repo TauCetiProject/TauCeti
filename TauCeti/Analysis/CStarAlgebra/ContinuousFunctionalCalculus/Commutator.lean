@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.Analysis.Normed.Algebra.Commutator
 
 /-!
 # Asymptotic commutation through the continuous functional calculus
@@ -16,15 +18,16 @@ Let `e i` be elements of a C⋆-algebra indexed along a filter, and suppose that
 `e i * x - x * e i` with a fixed element `x` tend to `0`. If the `e i` are self-adjoint with
 spectrum in a fixed interval `[a, b]`, then `f (e i) * x - x * f (e i)` tends to `0` for every
 continuous `f` on `[a, b]`. For polynomials this only needs the `e i` to be bounded, and holds in
-every normed algebra; the general case follows from the Weierstrass approximation theorem.
+every normed algebra (`TauCeti.tendsto_aeval_commutator`); the general case
+follows from the Weierstrass approximation theorem.
 
 The main use is for quasicentral approximate units, whose square roots are again quasicentral.
 
 ## Main statements
 
-* `TauCeti.tendsto_pow_commutator`, `TauCeti.tendsto_aeval_commutator`: asymptotic commutation
-  passes to powers and to polynomials.
 * `TauCeti.tendsto_cfc_commutator`: asymptotic commutation passes to continuous functions.
+* `TauCeti.tendsto_sqrt_commutator`: asymptotic commutation passes to square roots of bounded
+  positive elements.
 -/
 
 public section
@@ -34,38 +37,6 @@ open Filter Topology Polynomial
 namespace TauCeti
 
 variable {ι A : Type*} {l : Filter ι}
-
-/-- If `e i` is bounded and asymptotically commutes with `x`, then so does every power of `e i`. -/
-theorem tendsto_pow_commutator [NormedRing A] {e : ι → A} {x : A}
-    (he : e =O[l] (1 : ι → ℝ)) (h : Tendsto (fun i => e i * x - x * e i) l (𝓝 0)) (n : ℕ) :
-    Tendsto (fun i => e i ^ n * x - x * e i ^ n) l (𝓝 0) := by
-  induction n with
-  | zero => simpa using tendsto_const_nhds
-  | succ n ih =>
-    rw [← Asymptotics.isLittleO_one_iff ℝ] at h ih ⊢
-    have hn : (fun i => e i ^ n) =O[l] fun _ => (1 : ℝ) := by simpa using he.pow n
-    have h1 : (fun i => (e i ^ n * x - x * e i ^ n) * e i) =o[l] fun _ => (1 : ℝ) := by
-      simpa using ih.mul_isBigO he
-    have h2 : (fun i => e i ^ n * (e i * x - x * e i)) =o[l] fun _ => (1 : ℝ) := by
-      simpa using hn.mul_isLittleO h
-    refine (h1.add h2).congr_left fun i => ?_
-    simp only [pow_succ]
-    noncomm_ring
-
-/-- If `e i` is bounded and asymptotically commutes with `x`, then so does `p (e i)` for every
-polynomial `p` over the scalar field. -/
-theorem tendsto_aeval_commutator {𝕜 : Type*} [NormedField 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A]
-    {e : ι → A} {x : A} (he : e =O[l] (1 : ι → ℝ))
-    (h : Tendsto (fun i => e i * x - x * e i) l (𝓝 0)) (p : 𝕜[X]) :
-    Tendsto (fun i => aeval (e i) p * x - x * aeval (e i) p) l (𝓝 0) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    refine (by simpa using hp.add hq : Tendsto _ l (𝓝 (0 : A))).congr fun i => ?_
-    simp only [map_add, add_mul, mul_add]
-    abel
-  | monomial n a =>
-    simpa [aeval_monomial, ← Algebra.smul_def, smul_sub] using
-      (tendsto_pow_commutator he h n).const_smul a
 
 /-- **Asymptotic commutation through the continuous functional calculus.** If the self-adjoint
 elements `e i` have spectrum in `[a, b]` and asymptotically commute with `x`, then so do the
@@ -105,5 +76,21 @@ theorem tendsto_cfc_commutator [CStarAlgebra A] {e : ι → A} {x : A} {a b : �
     rw [hδ]; field_simp; nlinarith
   rw [hsplit]
   linarith [norm_add_le (aeval (e i) p * x - x * aeval (e i) p) (d * x - x * d)]
+
+/-- If the positive elements `e i` are bounded and asymptotically commute with `x`, then so do their
+square roots. -/
+theorem tendsto_sqrt_commutator [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] {e : ι → A}
+    {x : A} {M : ℝ} (he : ∀ᶠ i in l, 0 ≤ e i) (hM : ∀ᶠ i in l, ‖e i‖ ≤ M)
+    (h : Tendsto (fun i => e i * x - x * e i) l (𝓝 0)) :
+    Tendsto (fun i => CFC.sqrt (e i) * x - x * CFC.sqrt (e i)) l (𝓝 0) := by
+  refine (tendsto_cfc_commutator (a := 0) (b := M) Real.continuous_sqrt.continuousOn
+    (he.mono fun i hi => hi.isSelfAdjoint) ?_ h).congr' ?_
+  · filter_upwards [he, hM] with i hi hiM t ht
+    refine ⟨spectrum_nonneg_of_nonneg hi ht, ?_⟩
+    obtain _ | _ := subsingleton_or_nontrivial A
+    · simp at ht
+    · exact (le_abs_self t).trans ((spectrum.norm_le_norm_of_mem ht).trans hiM)
+  · filter_upwards [he] with i hi
+    rw [CFC.sqrt_eq_real_sqrt (e i) hi, cfcₙ_eq_cfc]
 
 end TauCeti

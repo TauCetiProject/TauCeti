@@ -58,10 +58,10 @@ continuous `2`-positive map is the limit of `‖φ e‖` along any increasing ap
 * `CompletelyPositiveMap.unitizationCompression`: for `e ∈ A`, the completely positive compression
   `x ↦ e⋆ x e` of `A⁺¹` into the ideal `A`, a contraction when `e` is
   (`CompletelyPositiveMap.norm_unitizationCompression_apply_le`).
-* `CompletelyPositiveMap.unitizationConj`: for `u ∈ B⁺¹`, the completely positive conjugation
+* `CompletelyPositiveMap.unitizationConjStar`: for `u ∈ B⁺¹`, the completely positive conjugation
   `b ↦ u b u⋆` of the ideal `B`. If `v v⋆ + w w⋆ = 1`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a
   contraction when `ψ` and `φ` are
-  (`CompletelyPositiveMap.norm_unitizationConj_comp_add_apply_le`).
+  (`CompletelyPositiveMap.norm_unitizationConjStar_comp_add_apply_le`).
 
 ## References
 
@@ -351,7 +351,7 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 
 /-- For `u` in the unitization `B⁺¹`, the conjugation `b ↦ u b u⋆` of the ideal `B`, as a completely
 positive map `B →CP B`. -/
-noncomputable def unitizationConj (u : B⁺¹) : B →CP B :=
+noncomputable def unitizationConjStar (u : B⁺¹) : B →CP B :=
   ofIsNPositive
     { toFun := u.conjStar
       map_add' := u.conjStar_add
@@ -362,15 +362,16 @@ noncomputable def unitizationConj (u : B⁺¹) : B →CP B :=
       using 1
     ext x <;> simp
 
-@[simp] theorem unitizationConj_apply (u : B⁺¹) (b : B) : unitizationConj u b = u.conjStar b := by
-  simp [unitizationConj]
+@[simp] theorem unitizationConjStar_apply (u : B⁺¹) (b : B) :
+    unitizationConjStar u b = u.conjStar b := by
+  simp [unitizationConjStar]
 
 /-- If `v v⋆ + w w⋆ = 1` in `B⁺¹`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a contraction for all
 completely positive contractions `ψ` and `φ`. -/
-theorem norm_unitizationConj_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w = 1)
+theorem norm_unitizationConjStar_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w = 1)
     {ψ φ : A →CP B} (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (a : A) :
-    ‖((unitizationConj v).comp ψ + (unitizationConj w).comp φ) a‖ ≤ ‖a‖ := by
-  set θ := (unitizationConj v).comp ψ + (unitizationConj w).comp φ
+    ‖((unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ) a‖ ≤ ‖a‖ := by
+  set θ := (unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ
   have := (θ.isNPositive 2).norm_apply_le_of_forall_nonneg (t := 1) (fun p hp hp1 => ?_) a
   · simpa using this
   have key (χ : A →CP B) (hχ : ∀ a, ‖χ a‖ ≤ ‖a‖) (u : B⁺¹) :

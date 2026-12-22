@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Quasicentral
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Limit
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commutator
@@ -54,72 +55,52 @@ variable {A B C F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrder
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] [NonUnitalCStarAlgebra C]
   [FunLike F B C] [NonUnitalAlgHomClass F ℂ B C] [StarHomClass F B C]
 
-/-- The square root `√(1 - e)` in the unitization. -/
-private noncomputable def sqrtCompl (e : B) : B⁺¹ := cfc (fun t : ℝ => √(1 - t)) (e : B⁺¹)
+section Sqrt
 
-/-- The square root `√e` in the unitization. -/
-private noncomputable def sqrtInr (e : B) : B⁺¹ := cfc (fun t : ℝ => √t) (e : B⁺¹)
+variable {I : TwoSidedIdeal B} {l : Filter B}
 
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem star_sqrtCompl (e : B) : star (sqrtCompl e) = sqrtCompl e :=
-  (cfc_predicate _ _ : IsSelfAdjoint _).star_eq
-
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem star_sqrtInr (e : B) : star (sqrtInr e) = sqrtInr e :=
-  (cfc_predicate _ _ : IsSelfAdjoint _).star_eq
-
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem norm_sqrt_le_one {e : B} (hs : spectrum ℝ (e : B⁺¹) ⊆ Set.Icc 0 1) :
-    ‖sqrtCompl e‖ ≤ 1 ∧ ‖sqrtInr e‖ ≤ 1 := by
-  constructor <;> refine norm_cfc_le zero_le_one fun t ht => ?_ <;>
-    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  · exact Real.sqrt_le_one.mpr (by linarith [(hs ht).1])
-  · exact Real.sqrt_le_one.mpr (hs ht).2
-
-variable {I : TwoSidedIdeal B}
-
-private theorem eventually_spectrum_inr_subset {l : Filter B}
-    (hl : I.IsQuasicentralApproximateUnit l) :
-    ∀ᶠ e : B in l, IsSelfAdjoint (e : B⁺¹) ∧ spectrum ℝ (e : B⁺¹) ⊆ Set.Icc 0 1 := by
+private theorem eventually_inr_nonneg_and_le_one (hl : I.IsQuasicentralApproximateUnit l) :
+    ∀ᶠ e : B in l, 0 ≤ (e : B⁺¹) ∧ 0 ≤ 1 - (e : B⁺¹) := by
   filter_upwards [hl.eventually_nonneg, hl.eventually_norm] with e he0 he1
   have h0 : 0 ≤ (e : B⁺¹) := Unitization.inr_nonneg_iff ℂ |>.mpr he0
-  refine ⟨h0.isSelfAdjoint, fun t ht => ⟨spectrum_nonneg_of_nonneg h0 ht, ?_⟩⟩
-  have := spectrum.norm_le_norm_of_mem ht
-  rw [Unitization.norm_inr] at this
-  exact (le_abs_self t).trans (this.trans he1)
+  exact ⟨h0, sub_nonneg.mpr <| (CStarAlgebra.norm_le_one_iff_of_nonneg _ h0).mp <| by
+    rwa [Unitization.norm_inr]⟩
 
-private theorem tendsto_cfc_inr_commutator {l : Filter B} (hl : I.IsQuasicentralApproximateUnit l)
-    {f : ℝ → ℝ} (hf : Continuous f) (x : B) :
-    Tendsto (fun e : B => cfc f (e : B⁺¹) * (x : B⁺¹) - x * cfc f (e : B⁺¹)) l (𝓝 0) := by
-  have h := eventually_spectrum_inr_subset hl
-  refine tendsto_cfc_commutator hf.continuousOn (h.mono fun _ h => h.1) (h.mono fun _ h => h.2) ?_
-  simpa [Function.comp_def, Unitization.inr_sub] using
-    ((Unitization.continuous_inr (𝕜 := ℂ) (A := B)).tendsto 0).comp (hl.tendsto_commutator x)
+private theorem star_sqrt (a : B⁺¹) : star (CFC.sqrt a) = CFC.sqrt a :=
+  (CFC.sqrt_nonneg a).isSelfAdjoint.star_eq
 
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem sqrt_mul_self {e : B} (he : IsSelfAdjoint (e : B⁺¹))
-    (hs : spectrum ℝ (e : B⁺¹) ⊆ Set.Icc 0 1) :
-    sqrtCompl e * sqrtCompl e = 1 - (e : B⁺¹) ∧ sqrtInr e * sqrtInr e = (e : B⁺¹) := by
-  unfold sqrtCompl sqrtInr
-  constructor
-  · rw [← cfc_mul (fun t : ℝ => √(1 - t)) (fun t : ℝ => √(1 - t)) (e : B⁺¹)]
-    trans cfc (fun t : ℝ => 1 - t) (e : B⁺¹)
-    · exact cfc_congr fun t ht => Real.mul_self_sqrt (by linarith [(hs ht).2])
-    · rw [cfc_sub (fun _ => 1) (fun t => t) (e : B⁺¹), cfc_const_one ℝ _, cfc_id' ℝ _]
-  · rw [← cfc_mul (fun t : ℝ => √t) (fun t : ℝ => √t) (e : B⁺¹)]
-    trans cfc (fun t : ℝ => t) (e : B⁺¹)
-    · exact cfc_congr fun t ht => Real.mul_self_sqrt (hs ht).1
-    · exact cfc_id' ℝ _
+/-- The square root of a positive contraction is a contraction. -/
+private theorem norm_sqrt_le_one {a : B⁺¹} (h0 : 0 ≤ a) (h1 : a ≤ 1) : ‖CFC.sqrt a‖ ≤ 1 := by
+  rw [CFC.norm_sqrt a h0]
+  exact Real.sqrt_le_one.mpr ((CStarAlgebra.norm_le_one_iff_of_nonneg a h0).mpr h1)
 
-omit [PartialOrder B] [StarOrderedRing B] in
-private theorem map_cfc_inr_of_map_eq_zero (q : F) {e : B} (he : q e = 0)
-    (hsa : IsSelfAdjoint (e : B⁺¹)) {f : ℝ → ℝ} (hf : Continuous f) :
-    Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) (cfc f (e : B⁺¹)) =
-      algebraMap ℝ C⁺¹ (f 0) := by
+private theorem tendsto_sqrt_inr_commutator (hl : I.IsQuasicentralApproximateUnit l) (x : B) :
+    Tendsto (fun e : B => CFC.sqrt (e : B⁺¹) * (x : B⁺¹) - x * CFC.sqrt (e : B⁺¹)) l (𝓝 0) ∧
+      Tendsto (fun e : B => CFC.sqrt (1 - (e : B⁺¹)) * (x : B⁺¹) - x * CFC.sqrt (1 - (e : B⁺¹)))
+        l (𝓝 0) := by
+  have h := eventually_inr_nonneg_and_le_one hl
+  have hc : Tendsto (fun e : B => (e : B⁺¹) * (x : B⁺¹) - x * (e : B⁺¹)) l (𝓝 0) := by
+    simpa [Function.comp_def, Unitization.inr_sub] using
+      ((Unitization.continuous_inr (𝕜 := ℂ) (A := B)).tendsto 0).comp (hl.tendsto_commutator x)
+  refine ⟨tendsto_sqrt_commutator (M := 1) (h.mono fun _ h => h.1) (h.mono fun e h => ?_) hc,
+    tendsto_sqrt_commutator (M := 1) (h.mono fun _ h => h.2) (h.mono fun e h => ?_) ?_⟩
+  · exact (CStarAlgebra.norm_le_one_iff_of_nonneg _ h.1).mpr (sub_nonneg.mp h.2)
+  · exact (CStarAlgebra.norm_le_one_iff_of_nonneg _ h.2).mpr (sub_le_self _ h.1)
+  · refine (by simpa using hc.neg : Tendsto _ l (𝓝 (0 : B⁺¹))).congr fun e => ?_
+    noncomm_ring
+
+/-- A `⋆`-homomorphism sends the square root of a positive element to the function `√` of its
+image. -/
+private theorem map_sqrt_starMap (q : F) {a : B⁺¹} (ha : 0 ≤ a) :
+    Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) (CFC.sqrt a) =
+      cfc Real.sqrt
+        (Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) a) := by
   set Q := Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C)
-  have hQe : Q (e : B⁺¹) = 0 := by simp [Q, he]
-  rw [StarAlgHomClass.map_cfc Q _ _ (by fun_prop) (map_continuous Q) hsa (by simp [hQe]), hQe,
-    cfc_apply_zero]
+  rw [CFC.sqrt_eq_real_sqrt a ha, cfcₙ_eq_cfc]
+  exact StarAlgHomClass.map_cfc Q _ _ (by fun_prop) (map_continuous Q) ha.isSelfAdjoint
+    (ha.isSelfAdjoint.map Q)
+
+end Sqrt
 
 omit [PartialOrder B] [StarOrderedRing B] in
 private theorem map_conjStar_add_conjStar (q : F) {v w : B⁺¹}
@@ -158,8 +139,11 @@ private theorem tendsto_conj_sub {l : Filter B} {v w : B → B⁺¹} (hv : ∀�
   filter_upwards [hvv, hww] with e h5 h6
   have e1 : (j : B⁺¹) - e * j = v e * v e * j := by rw [h5]; noncomm_ring
   have e2 : (y : B⁺¹) = v e * v e * y + w e * w e * y := by rw [h5, h6]; noncomm_ring
-  rw [e1]
-  nth_rewrite 7 [e2]
+  have e3 : v e * (j : B⁺¹) * v e + (v e * (y : B⁺¹) * v e + w e * y * w e - y) =
+      v e * (j : B⁺¹) * v e + (v e * (y : B⁺¹) * v e + w e * y * w e -
+        (v e * v e * y + w e * w e * y)) := by
+    rw [← e2]
+  rw [e1, e3]
   noncomm_ring
 
 /-- If `q x` and `q y` differ by less than `ε`, then `v x v + w y w` is within `ε` of `y`, for
@@ -167,8 +151,9 @@ private theorem tendsto_conj_sub {l : Filter B} {v w : B → B⁺¹} (hv : ∀�
 private theorem eventually_norm_conjStar_add_sub_lt (q : F) {l : Filter B}
     (hl : (TwoSidedIdeal.ker q).IsQuasicentralApproximateUnit l) {x y : B} {ε : ℝ}
     (h : ‖q x - q y‖ < ε) :
-    ∀ᶠ e in l, ‖(sqrtCompl e).conjStar x + (sqrtInr e).conjStar y - y‖ < ε := by
-  have hsp := eventually_spectrum_inr_subset hl
+    ∀ᶠ e : B in l, ‖(CFC.sqrt (1 - (e : B⁺¹))).conjStar x +
+      (CFC.sqrt (e : B⁺¹)).conjStar y - y‖ < ε := by
+  have h01 := eventually_inr_nonneg_and_le_one hl
   -- split `x - y = c + j` with `‖c‖ < ε` and `j` in the kernel
   obtain ⟨c, hc, hcn⟩ := NonUnitalStarAlgHom.exists_apply_eq_norm_eq q (b := q (x - y)) ⟨_, rfl⟩
   have hj : x - y - c ∈ TwoSidedIdeal.ker q :=
@@ -176,23 +161,25 @@ private theorem eventually_norm_conjStar_add_sub_lt (q : F) {l : Filter B}
   obtain ⟨j, hjdef⟩ : ∃ j, j = x - y - c := ⟨_, rfl⟩
   have hx : x = c + j + y := by rw [hjdef]; abel
   have hcε : ‖c‖ < ε := by rwa [hcn, map_sub]
-  have hlim := tendsto_conj_sub (hsp.mono fun e h => (norm_sqrt_le_one h.2).1)
-    (hsp.mono fun e h => (norm_sqrt_le_one h.2).2)
-    (hsp.mono fun e h => (sqrt_mul_self h.1 h.2).1) (hsp.mono fun e h => (sqrt_mul_self h.1 h.2).2)
-    (tendsto_cfc_inr_commutator hl (by fun_prop)) (tendsto_cfc_inr_commutator hl (by fun_prop))
+  have hv1 : ∀ᶠ e : B in l, ‖CFC.sqrt (1 - (e : B⁺¹))‖ ≤ 1 :=
+    h01.mono fun e h => norm_sqrt_le_one h.2 (sub_le_self _ h.1)
+  have hlim := tendsto_conj_sub hv1 (h01.mono fun e h => norm_sqrt_le_one h.1 (sub_nonneg.mp h.2))
+    (h01.mono fun e h => CFC.sqrt_mul_sqrt_self _ h.2)
+    (h01.mono fun e h => CFC.sqrt_mul_sqrt_self _ h.1)
+    (fun x => (tendsto_sqrt_inr_commutator hl x).2) (fun x => (tendsto_sqrt_inr_commutator hl x).1)
     (hl.tendsto_mul_right (hjdef ▸ hj)) y
-  filter_upwards [hsp, Metric.tendsto_nhds.mp hlim (ε - ‖c‖) (sub_pos.mpr hcε)] with e hs hr
-  have hv := (norm_sqrt_le_one hs.2).1
+  filter_upwards [hv1, Metric.tendsto_nhds.mp hlim (ε - ‖c‖) (sub_pos.mpr hcε)] with e hv hr
   rw [dist_zero_right] at hr
-  have hcv : ‖sqrtCompl e * (c : B⁺¹) * sqrtCompl e‖ ≤ ‖c‖ := by
-    calc _ ≤ ‖sqrtCompl e‖ * ‖(c : B⁺¹)‖ * ‖sqrtCompl e‖ := norm_mul₃_le
+  set v := CFC.sqrt (1 - (e : B⁺¹))
+  set w := CFC.sqrt (e : B⁺¹)
+  have hcv : ‖v * (c : B⁺¹) * v‖ ≤ ‖c‖ := by
+    calc _ ≤ ‖v‖ * ‖(c : B⁺¹)‖ * ‖v‖ := norm_mul₃_le
       _ ≤ 1 * ‖(c : B⁺¹)‖ * 1 := by gcongr
       _ = ‖c‖ := by rw [one_mul, mul_one, Unitization.norm_inr]
-  have key : (((sqrtCompl e).conjStar x + (sqrtInr e).conjStar y - y : B) : B⁺¹) =
-      sqrtCompl e * (c : B⁺¹) * sqrtCompl e + (sqrtCompl e * (j : B⁺¹) * sqrtCompl e +
-        (sqrtCompl e * (y : B⁺¹) * sqrtCompl e + sqrtInr e * y * sqrtInr e - y)) := by
+  have key : ((v.conjStar x + w.conjStar y - y : B) : B⁺¹) =
+      v * (c : B⁺¹) * v + (v * (j : B⁺¹) * v + (v * (y : B⁺¹) * v + w * y * w - y)) := by
     simp only [Unitization.inr_sub, Unitization.inr_add, Unitization.inr_conjStar,
-      star_sqrtCompl, star_sqrtInr]
+      star_sqrt (1 - (e : B⁺¹)), star_sqrt (e : B⁺¹), v, w]
     rw [hx, Unitization.inr_add, Unitization.inr_add]
     noncomm_ring
   rw [← Unitization.norm_inr (𝕜 := ℂ), key]
@@ -208,21 +195,24 @@ theorem exists_map_eq_norm_sub_lt (q : F) {ψ φ : A →CP B} (hψ : ∀ a, ‖�
       ∀ a ∈ s, ‖ψ' a - φ a‖ < ε := by
   have hl := (TwoSidedIdeal.ker q).isQuasicentralApproximateUnit_quasicentralApproximateUnit
   have := hl.neBot
-  obtain ⟨e, hs, heI, he⟩ := ((eventually_spectrum_inr_subset hl).and (hl.eventually_mem.and
+  obtain ⟨e, h01, heI, he⟩ := ((eventually_inr_nonneg_and_le_one hl).and (hl.eventually_mem.and
     ((Filter.eventually_all_finset s).mpr fun a ha =>
       eventually_norm_conjStar_add_sub_lt q hl (h a ha)))).exists
   have he0 : q e = 0 := (TwoSidedIdeal.mem_ker q).mp heI
-  have hsq := sqrt_mul_self hs.1 hs.2
-  refine ⟨(unitizationConj (sqrtCompl e)).comp ψ + (unitizationConj (sqrtInr e)).comp φ,
-    norm_unitizationConj_comp_add_apply_le ?_ hψ hφ, fun a => ?_, fun a ha => by
+  refine ⟨(unitizationConjStar (CFC.sqrt (1 - (e : B⁺¹)))).comp ψ +
+    (unitizationConjStar (CFC.sqrt (e : B⁺¹))).comp φ,
+    norm_unitizationConjStar_comp_add_apply_le ?_ hψ hφ, fun a => ?_, fun a ha => by
       simpa using he a ha⟩
-  · rw [star_sqrtCompl, star_sqrtInr, hsq.1, hsq.2, sub_add_cancel]
-  · rw [add_apply, comp_apply, comp_apply, unitizationConj_apply, unitizationConj_apply]
-    exact map_conjStar_add_conjStar q
-      ((map_cfc_inr_of_map_eq_zero q he0 hs.1 (f := fun t => √(1 - t)) (by fun_prop)).trans
-        (by simp))
-      ((map_cfc_inr_of_map_eq_zero q he0 hs.1 (f := fun t => √t) (by fun_prop)).trans (by simp))
-      (ψ a) (φ a)
+  · rw [star_sqrt, star_sqrt, CFC.sqrt_mul_sqrt_self _ h01.1, CFC.sqrt_mul_sqrt_self _ h01.2,
+      sub_add_cancel]
+  · rw [add_apply, comp_apply, comp_apply, unitizationConjStar_apply, unitizationConjStar_apply]
+    refine map_conjStar_add_conjStar q ?_ ?_ (ψ a) (φ a)
+    · rw [map_sqrt_starMap q h01.2, map_sub, map_one, Unitization.starMap_inr,
+        NonUnitalStarAlgHom.coe_ofClass, he0, Unitization.inr_zero, sub_zero, cfc_apply_one]
+      simp
+    · rw [map_sqrt_starMap q h01.1, Unitization.starMap_inr, NonUnitalStarAlgHom.coe_ofClass, he0,
+        Unitization.inr_zero, cfc_apply_zero]
+      simp
 
 /-- One step of the recursion: an approximate lifting on `t ⊇ s` can be chosen close on `s` to a
 given approximate lifting on `s`. -/
@@ -237,6 +227,24 @@ private theorem exists_approx_lift_succ {φ : A → C} {q : F} {s t : Finset A} 
     rw [← sub_sub_sub_cancel_right _ _ (φ a)]
     linarith [norm_sub_le (q (χ a) - φ a) (q (ψ a) - φ a), hχt a (hst ha), hs a ha]
   exact ⟨ψ', ⟨h1, fun a ha => by rw [h2]; exact hχt a ha⟩, h3⟩
+
+/-- A map that is approximated on finite sets by the maps `q ∘ ψ`, for completely positive
+contractions `ψ`, is `1`-Lipschitz. -/
+private theorem lipschitzWith_of_forall_finset {φ : A → C} {q : F}
+    (h : ∀ (s : Finset A) (ε : ℝ), 0 < ε →
+      ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a ∈ s, ‖q (ψ a) - φ a‖ < ε) : LipschitzWith 1 φ := by
+  classical
+  refine LipschitzWith.of_dist_le_mul fun a b => ?_
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨χ, hχ, hχs⟩ := h {a, b} (ε / 2) (half_pos hε)
+  have h1 := hχs a (by simp)
+  have h2 := hχs b (by simp)
+  have h3 : ‖q (χ a) - q (χ b)‖ ≤ ‖a - b‖ := by
+    rw [← map_sub, ← map_sub]
+    exact (NonUnitalStarAlgHom.norm_apply_le q _).trans (hχ _)
+  rw [← dist_eq_norm] at h1 h2 h3
+  rw [dist_eq_norm a b, NNReal.coe_one, one_mul]
+  linarith [dist_triangle4 (φ a) (q (χ a)) (q (χ b)) (φ b), dist_comm (φ a) (q (χ a))]
 
 /-- **Liftings from approximate liftings.** Let `A` be separable, `q : B → C` a `⋆`-homomorphism and
 `φ : A → C` a map. If for every finite subset of `A` and every `ε > 0` there is a completely
@@ -271,20 +279,8 @@ theorem exists_lift_of_forall_finset [TopologicalSpace.SeparableSpace A] {φ : A
       refine cauchySeq_of_le_geometric (1 / 2) (2 * (1 / 2) ^ k) (by norm_num) fun n => ?_
       rw [dist_comm, dist_eq_norm, Nat.add_right_comm]
       exact (hΨ (n + k) (d k) (hmem (by lia))).le.trans_eq (by ring)
-  -- `φ` is a pointwise limit of contractions, so it is continuous
-  have hφ : LipschitzWith 1 φ := LipschitzWith.of_dist_le_mul fun a b => by
-    refine le_of_forall_pos_le_add fun ε hε => ?_
-    obtain ⟨χ, hχ, hχs⟩ := h {a, b} (ε / 2) (half_pos hε)
-    have h1 := hχs a (by simp)
-    have h2 := hχs b (by simp)
-    have h3 : ‖q (χ a) - q (χ b)‖ ≤ ‖a - b‖ := by
-      rw [← map_sub, ← map_sub]
-      exact (NonUnitalStarAlgHom.norm_apply_le q _).trans (hχ _)
-    rw [← dist_eq_norm] at h1 h2 h3
-    rw [dist_eq_norm a b, NNReal.coe_one, one_mul]
-    linarith [dist_triangle4 (φ a) (q (χ a)) (q (χ b)) (φ b), dist_comm (φ a) (q (χ a))]
   refine ⟨ψ, hψ, congrFun <| hd.equalizer ((map_continuous q).comp (map_continuous ψ))
-    hφ.continuous <| funext fun k => ?_⟩
+    (lipschitzWith_of_forall_finset h).continuous <| funext fun k => ?_⟩
   refine tendsto_nhds_unique (((map_continuous q).tendsto _).comp (hlim (d k))) ?_
   refine tendsto_iff_norm_sub_tendsto_zero.mpr <| squeeze_zero' (.of_forall fun _ => norm_nonneg _)
     ?_ (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num) (by norm_num))
