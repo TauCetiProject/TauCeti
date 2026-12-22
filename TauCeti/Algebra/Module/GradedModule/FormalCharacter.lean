@@ -97,12 +97,13 @@ theorem formalCharacter_coeff (G : InternalGrading K M X) (μ : X) :
     Finsupp.ofSupportFinite_coe]
 
 /-- **Graded isomorphisms preserve the formal character.** -/
-theorem _root_.LinearEquiv.formalCharacter_congr [AddMonoid X] {N : Type*} [AddCommMonoid N]
+theorem _root_.LinearEquiv.formalCharacter_congr [AddZeroClass X] {N : Type*} [AddCommMonoid N]
     [Module K N] [Module.Finite K N] {G : InternalGrading K M X} {H : InternalGrading K N X}
     (e : M ≃ₗ[K] N) (he : LinearMap.IsHomogeneous e.toLinearMap G.piece H.piece 0) :
     G.formalCharacter = H.formalCharacter :=
   AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ by
-    rw [formalCharacter_coeff, formalCharacter_coeff, (he.pieceEquiv μ).finrank_eq])
+    rw [formalCharacter_coeff, formalCharacter_coeff, ← e.finrank_map_eq (G.piece μ),
+      he.map_piece_eq_inf_range_of_degree_zero, e.range, inf_top_eq])
 
 /-- **The formal character as a sum over a homogeneous basis.** If `K` satisfies the strong rank
 condition, then each basis vector contributes its degree. -/
@@ -145,6 +146,21 @@ variable [Ring K] [StrongRankCondition K] {M P : Type*} {N : Type v}
   [AddCommGroup N] [Module K N] [Module.Finite K N]
   [AddCommGroup P] [Module K P] [Module.Finite K P]
 
+/-- If in each degree `g` maps the piece of `N` onto the piece of `P`, with kernel the image of the
+piece of `M` under the injective map `f`, then `ch N = ch M + ch P`. -/
+private theorem formalCharacter_eq_add_of_map_piece {G : InternalGrading K M X}
+    {H : InternalGrading K N X} {L : InternalGrading K P X} {f : M →ₗ[K] N} {g : N →ₗ[K] P}
+    (hinj : Function.Injective f) (himg : ∀ μ, (H.piece μ).map g = L.piece μ)
+    (hker : ∀ μ, H.piece μ ⊓ LinearMap.ker g = (G.piece μ).map f) :
+    H.formalCharacter = G.formalCharacter + L.formalCharacter := by
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ ?_)
+  have := H.moduleFinite_piece μ
+  have hrank := g.finrank_map_add_finrank_inf_ker (H.piece μ)
+  rw [himg, hker, ← (Submodule.equivMapOfInjective f hinj _).finrank_eq] at hrank
+  rw [AddMonoidAlgebra.coeff_add, _root_.add_apply]
+  simp only [formalCharacter_coeff]
+  omega
+
 /-- **The formal character is additive on short exact sequences.** Let `K` satisfy the strong rank
 condition and the rank-nullity theorem, as a division ring does. For a short exact sequence
 `0 → M → N → P → 0` of maps homogeneous of degree zero, `ch N = ch M + ch P`. The maps may be linear
@@ -158,37 +174,30 @@ theorem formalCharacter_eq_add_of_exact [AddZeroClass X] {S : Type*} [Semiring S
     (hg : LinearMap.IsHomogeneous g H.piece L.piece 0) (hinj : Function.Injective f)
     (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
     H.formalCharacter = G.formalCharacter + L.formalCharacter := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun μ ↦ ?_)
-  have := H.moduleFinite_piece μ
   have hfK : LinearMap.IsHomogeneous (f.restrictScalars K) G.piece H.piece 0 :=
     LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ hf.map_mem hx
   have hgK : LinearMap.IsHomogeneous (g.restrictScalars K) H.piece L.piece 0 :=
     LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ hg.map_mem hx
   have hexK : Function.Exact (f.restrictScalars K) (g.restrictScalars K) := by
     simpa only [LinearMap.coe_restrictScalars] using hex
-  -- `g` maps `N_μ` onto `P_μ`, and the kernel of `g` on `N_μ` is the image of `M_μ`.
-  have himg : (H.piece μ).map (g.restrictScalars K) = L.piece μ := by
-    have htop : LinearMap.range (g.restrictScalars K) = ⊤ := LinearMap.range_eq_top.2 hsurj
-    rw [hgK.map_piece_eq_inf_range_of_degree_zero, htop, inf_top_eq]
-  have hker : H.piece μ ⊓ LinearMap.ker (g.restrictScalars K) =
-      (G.piece μ).map (f.restrictScalars K) := by
-    rw [hfK.map_piece_eq_inf_range_of_degree_zero, hexK.linearMap_ker_eq]
-  have hrank := (g.restrictScalars K).finrank_map_add_finrank_inf_ker (H.piece μ)
-  rw [himg, hker, ← (Submodule.equivMapOfInjective (f.restrictScalars K) hinj _).finrank_eq]
-    at hrank
-  rw [AddMonoidAlgebra.coeff_add, _root_.add_apply]
-  simp only [formalCharacter_coeff]
-  omega
+  have htop : LinearMap.range (g.restrictScalars K) = ⊤ := LinearMap.range_eq_top.2 hsurj
+  refine formalCharacter_eq_add_of_map_piece (f := f.restrictScalars K)
+    (g := g.restrictScalars K) hinj (fun μ ↦ ?_) fun μ ↦ ?_
+  · rw [hgK.map_piece_eq_inf_range_of_degree_zero, htop, inf_top_eq]
+  · rw [hfK.map_piece_eq_inf_range_of_degree_zero, hexK.linearMap_ker_eq]
 
 /-- The formal character of a graded module is the sum of those of a homogeneous `S`-submodule and
 of the quotient by it, when `K` satisfies the strong rank condition and the rank-nullity theorem. -/
-theorem formalCharacter_submodule_add_quotient [AddMonoid X] {S : Type*} [Ring S] [SMul K S]
-    [Module S N] [IsScalarTower K S N] (H : InternalGrading K N X) (U : Submodule S N)
+theorem formalCharacter_submodule_add_quotient {S : Type*} [Ring S] [SMul K S] [Module S N]
+    [IsScalarTower K S N] (H : InternalGrading K N X) (U : Submodule S N)
     (hU : SetLike.IsHomogeneous H.piece U) [Module.Finite K U] :
     (H.submodule U hU).formalCharacter + (H.quotient U hU).formalCharacter =
-      H.formalCharacter :=
-  (formalCharacter_eq_add_of_exact (H.isHomogeneous_subtype U hU) (H.isHomogeneous_mkQ U hU)
-    U.injective_subtype (LinearMap.exact_subtype_mkQ U) U.mkQ_surjective).symm
+      H.formalCharacter := by
+  refine (formalCharacter_eq_add_of_map_piece (f := U.subtype.restrictScalars K)
+    (g := U.mkQ.restrictScalars K) U.injective_subtype
+    (fun μ ↦ (H.quotient_piece U hU μ).symm) fun μ ↦ ?_).symm
+  rw [submodule_piece, Submodule.map_comap_eq, LinearMap.range_restrictScalars,
+    Submodule.range_subtype, LinearMap.ker_restrictScalars, Submodule.ker_mkQ, inf_comm]
 
 end Exact
 
