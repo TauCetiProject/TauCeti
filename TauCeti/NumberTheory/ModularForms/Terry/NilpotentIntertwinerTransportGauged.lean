@@ -112,18 +112,6 @@ theorem matrix_mulVec_hasNormalMajorantOn {X κ : Type*} [Fintype κ]
   refine hfinite.congr fun n z ↦ ?_
   simp [Matrix.mulVec, dotProduct]
 
-/-- On a compact parameter set every entry of the finite target gauge is uniformly bounded. -/
-theorem blockGauge_entry_bounded_on_compact {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (d : ℕ) (r : ℂ) (N : Matrix κ κ ℂ) (w : ℝ) {s : Set ℂ}
-    (hs : IsCompact s) (x y : κ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ τ ∈ s, ‖blockGauge d r N w τ x y‖ ≤ C := by
-  have hcont : ContinuousOn (fun τ ↦ ‖blockGauge d r N w τ x y‖) s :=
-    (continuous_blockGauge_apply d r N w x y).norm.continuousOn
-  obtain ⟨C, hC⟩ := hs.bddAbove_image hcont
-  refine ⟨max C 0, le_max_right _ _, ?_⟩
-  intro τ hτ
-  exact (hC (Set.mem_image_of_mem _ hτ)).trans (le_max_left _ _)
-
 /-- Normal convergence of the actual target-gauged expansion follows from the original
 unshifted source expansions.  In particular, no shifted-majorant hypothesis is required. -/
 theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
@@ -158,9 +146,11 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
     · exact h
   have htarget := matrix_mulVec_hasNormalMajorantOn G
     (fun n τ y ↦ b.coeff n y * Function.Periodic.qParam w τ ^ n) s hb
-    (fun y z ↦ blockGauge_entry_bounded_on_compact
-      (pairNilpotenceBound source target) (target.exponent l)
-      (target.nilpotent l) w hs y z) x
+    (fun y z ↦ by
+      obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn
+        (continuous_blockGauge_apply (pairNilpotenceBound source target) (target.exponent l)
+          (target.nilpotent l) w y z).continuousOn
+      exact ⟨max C 0, le_max_right _ _, fun τ hτ ↦ (hC τ hτ).trans (le_max_left _ _)⟩) x
   refine htarget.congr fun n τ ↦ ?_
   simp only [G, b, Matrix.mulVec, dotProduct, Finset.sum_mul]
   apply Finset.sum_congr rfl

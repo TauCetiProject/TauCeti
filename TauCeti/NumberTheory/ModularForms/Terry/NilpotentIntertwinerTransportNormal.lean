@@ -98,12 +98,10 @@ theorem shift_zpow_on_compact {X : Type*} [TopologicalSpace X]
     (m : ℤ) (hs : IsCompact s) (hqcont : ContinuousOn q s)
     (hq : ∀ z ∈ s, q z ≠ 0) :
     HasNormalMajorantOn (fun n z ↦ a (n - m) z * q z ^ n) s := by
-  have hpowcont : ContinuousOn (fun z ↦ ‖q z ^ m‖) s :=
-    (hqcont.zpow₀ m fun z hz ↦ Or.inl (hq z hz)).norm
-  obtain ⟨C, hC⟩ := bddAbove_def.mp (hs.bddAbove_image hpowcont)
-  apply h.shift_zpow m (max C 0) (le_max_right _ _) hq
-  intro z hz
-  exact (hC _ (Set.mem_image_of_mem _ hz)).trans (le_max_left _ _)
+  obtain ⟨C, hC⟩ :=
+    hs.exists_bound_of_continuousOn (hqcont.zpow₀ m fun z hz ↦ Or.inl (hq z hz))
+  exact h.shift_zpow m (max C 0) (le_max_right _ _) hq fun z hz ↦
+    (hC z hz).trans (le_max_left _ _)
 
 theorem finset_sum {X A : Type*} {s : Set X} (t : Finset A)
     (u : A → ℤ → X → ℂ) (h : ∀ i ∈ t, HasNormalMajorantOn (u i) s) :

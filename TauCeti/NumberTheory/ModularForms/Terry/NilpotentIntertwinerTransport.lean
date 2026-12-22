@@ -8,29 +8,33 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Exponential.Truncated
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.RingTheory.Nilpotent.Exp
-public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.RingTheory.PowerSeries.Substitution
-import Mathlib.Tactic.NoncommRing
-import TauCeti.RingTheory.PowerSeries.Order
+public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 /-!
 # Transport between nilpotent cusp-monodromy blocks
 
-This file develops the algebra used to transport logarithmic Fourier expansions through a
-rectangular intertwiner.  In particular, compatibility with the nilpotent parts is recovered
-from compatibility with their finite unipotent exponentials; it is not an input.
+This file supplies the coefficient form of the intertwiner law of §8.4a of the
+QSeriesPartitionsAndMockModularForms roadmap (direct sums and intertwiners commute with the
+fixed-cusp coefficients) for holomorphic expansions with general parabolic monodromy. On a
+generalized eigenspace the chosen logarithm is `r • 1 + N` with `N` nilpotent, and the holomorphic
+mode `exp (2πi (n + r • 1 + N) τ / w)` is the scalar gauge `exp (2πi r τ / w) q_w ^ n` times the
+polynomial Jordan factor `exp (2πi N τ / w)`. A rectangular intertwiner of the monodromies
+vanishes between blocks with different eigenvalues; otherwise the exponents differ by an integer
+and the nilpotent logarithms are intertwined. Compatibility with the nilpotent parts is recovered
+from compatibility with their finite unipotent exponentials through the finite logarithm
+`IsNilpotent.log`; it is not an input. As in §8.4a, no semisimplicity hypothesis is imposed.
 
 The rectangular relation is kept separate from `SemiconjBy`, whose three arguments must live in
 one type.  This also makes zero-dimensional source and target blocks automatic.
-The construction implements the logarithmic-block extension of §2.2 of the vector-valued modular
-functions roadmap (TauCetiRoadmap PR 4974).
 -/
 public section
 
-open scoped BigOperators Matrix PowerSeries
+open scoped BigOperators Matrix
 namespace TauCeti.NilpotentIntertwinerTransport
 variable {ι κ μ : Type*}
 
@@ -116,40 +120,6 @@ theorem smul_both (c : ℂ) (hP : RectIntertwines P A B) :
 end RectIntertwines
 /-! ### Recovering nilpotents from finite exponentials -/
 
-/-- The formal quotient `(exp X - 1) / X`, with constant coefficient one. -/
-noncomputable def expTail : ℂ⟦X⟧ :=
-  PowerSeries.mk fun n ↦ (((n + 1).factorial : ℂ)⁻¹)
-
-@[simp]
-theorem coeff_expTail (n : ℕ) :
-    PowerSeries.coeff n expTail = (((n + 1).factorial : ℂ)⁻¹) := by
-  simp [expTail]
-
-/-- Splitting the constant term from the formal exponential. -/
-theorem exp_eq_one_add_X_mul_expTail :
-    (PowerSeries.exp ℂ) = 1 + PowerSeries.X * expTail := by
-  ext (_ | n)
-  · simp
-  · simp [PowerSeries.coeff_succ_X_mul]
-/-- Evaluating the formal exponential at a nilpotent matrix gives exactly `Matrix.expSeries`. -/
-theorem aevalOfPowEqZero_exp [Fintype ι] [DecidableEq ι]
-    (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    PowerSeries.aevalOfPowEqZero N hN (PowerSeries.exp ℂ) = (Matrix.expSeries N d (1 : ℂ)) := by
-  rw [PowerSeries.aevalOfPowEqZero_apply, Polynomial.aeval_def,
-    PowerSeries.eval₂_trunc_eq_sum_range]
-  simp [Matrix.expSeries_def, Algebra.smul_def]
-
-/-- Consequently `X * expTail` evaluates to the unipotent exponential minus one. -/
-theorem aevalOfPowEqZero_X_mul_expTail [Fintype ι] [DecidableEq ι]
-    (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    PowerSeries.aevalOfPowEqZero N hN (PowerSeries.X * expTail) =
-      (Matrix.expSeries N d (1 : ℂ)) - 1 := by
-  have hsplit : PowerSeries.X * expTail = (PowerSeries.exp ℂ) - 1 := by
-    rw [exp_eq_one_add_X_mul_expTail]
-    ring
-  rw [hsplit, map_sub, aevalOfPowEqZero_exp]
-  simp
-
 /-- The finite polynomial at a valid nilpotence bound is the native nilpotent exponential. -/
 theorem expSeries_one_eq_exp [Fintype ι] [DecidableEq ι]
     (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
@@ -160,113 +130,21 @@ theorem expSeries_one_eq_exp [Fintype ι] [DecidableEq ι]
   intro k _hk
   rw [← IsScalarTower.algebraMap_smul ℂ ((k.factorial : ℚ)⁻¹)]
   simp
-/-- Successive finite-degree approximation to the compositional inverse of `q`. -/
-noncomputable def inverseApprox (q : ℂ⟦X⟧) : ℕ → ℂ⟦X⟧
-  | 0 => 0
-  | n + 1 =>
-      inverseApprox q n +
-        PowerSeries.C
-          (PowerSeries.coeff n (PowerSeries.X - (inverseApprox q n).subst q)) *
-            PowerSeries.X ^ n
 
-/-- The approximation is a left inverse through degree `n - 1` when `q₁ = 1`. -/
-theorem coeff_inverseApprox_subst {q : ℂ⟦X⟧}
-    (hq₀ : PowerSeries.constantCoeff q = 0) (hq₁ : PowerSeries.coeff 1 q = 1) :
-    ∀ {n k : ℕ}, k < n →
-      PowerSeries.coeff k ((inverseApprox q n).subst q) = PowerSeries.coeff k PowerSeries.X := by
-  intro n
-  induction n with
-  | zero => intro k hk; omega
-  | succ n ih =>
-      intro k hk
-      have hq : PowerSeries.HasSubst q := .of_constantCoeff_zero' hq₀
-      rw [inverseApprox, PowerSeries.subst_add hq, PowerSeries.subst_mul hq,
-        PowerSeries.subst_C, PowerSeries.subst_pow hq, PowerSeries.subst_X hq]
-      by_cases hkn : k < n
-      · have hpow : PowerSeries.coeff k (q ^ n) = 0 :=
-          PowerSeries.coeff_pow_eq_zero_of_lt hq₀ hkn
-        rw [map_add]
-        change PowerSeries.coeff k ((inverseApprox q n).subst q) +
-          PowerSeries.coeff k
-            (PowerSeries.C (PowerSeries.coeff n
-              (PowerSeries.X - (inverseApprox q n).subst q)) * q ^ n) = _
-        rw [PowerSeries.coeff_C_mul, hpow]
-        simp [ih hkn]
-      · have hkn' : k = n := by omega
-        subst k
-        have hpow : PowerSeries.coeff n (q ^ n) = 1 := by
-          simpa [hq₁] using PowerSeries.coeff_pow_mul_of_le_order (n := 1)
-            (PowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr hq₀) n
-        rw [map_add]
-        change PowerSeries.coeff n ((inverseApprox q n).subst q) +
-          PowerSeries.coeff n
-            (PowerSeries.C (PowerSeries.coeff n
-              (PowerSeries.X - (inverseApprox q n).subst q)) * q ^ n) = _
-        rw [PowerSeries.coeff_C_mul, hpow]
-        rw [map_sub]
-        ring
-
-/-- The finite inverse relation, expressed in the native jet algebra. -/
-theorem jet_inverseApprox_subst (q : ℂ⟦X⟧)
-    (hq₀ : PowerSeries.constantCoeff q = 0) (hq₁ : PowerSeries.coeff 1 q = 1) (d : ℕ) :
-    PowerSeries.jet ℂ d ((inverseApprox q d).subst q) =
-      PowerSeries.jet ℂ d PowerSeries.X := by
-  exact PowerSeries.jet_eq_jet_iff.mpr fun k hk ↦ coeff_inverseApprox_subst hq₀ hq₁ hk
-@[simp]
-theorem constantCoeff_X_mul_expTail :
-    PowerSeries.constantCoeff (PowerSeries.X * expTail) = 0 := by
-  simp
-
-theorem coeff_one_X_mul_expTail :
-    PowerSeries.coeff 1 (PowerSeries.X * expTail) = 1 := by
-  simp only [PowerSeries.coeff_succ_X_mul, coeff_expTail, zero_add,
-    Nat.factorial_one, Nat.cast_one, inv_one]
-
-/-- The finite formal logarithm of a nilpotent unipotent exponential recovers its exponent. -/
-theorem finiteLog_expSeries_sub_one [Fintype ι] [DecidableEq ι]
-    (d : ℕ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
-    Polynomial.aeval ((Matrix.expSeries N d (1 : ℂ)) - 1)
-        (PowerSeries.trunc d (inverseApprox (PowerSeries.X * expTail) d)) = N := by
-  let q : ℂ⟦X⟧ := PowerSeries.X * expTail
-  have htrunc :
-      PowerSeries.trunc d ((inverseApprox q d).subst q) =
-        PowerSeries.trunc d PowerSeries.X := by
-    apply AddMonoidAlgebra.ext
-    ext k
-    simp only [PowerSeries.coeff_trunc]
-    split_ifs with hk
-    · exact coeff_inverseApprox_subst (q := q)
-        (by simp [q]) (by simp [q, PowerSeries.coeff_succ_X_mul]) hk
-    · rfl
-  have heval :
-      PowerSeries.aevalOfPowEqZero N hN ((inverseApprox q d).subst q) = N := by
-    calc
-      PowerSeries.aevalOfPowEqZero N hN ((inverseApprox q d).subst q) =
-          Polynomial.aeval N (PowerSeries.trunc d ((inverseApprox q d).subst q)) :=
-        PowerSeries.aevalOfPowEqZero_apply hN _
-      _ = Polynomial.aeval N (PowerSeries.trunc d PowerSeries.X) := by rw [htrunc]
-      _ = PowerSeries.aevalOfPowEqZero N hN PowerSeries.X :=
-        (PowerSeries.aevalOfPowEqZero_apply hN _).symm
-      _ = N := PowerSeries.aevalOfPowEqZero_X hN
-  rw [PowerSeries.aevalOfPowEqZero_subst hN (by simp [q]),
-    show PowerSeries.aevalOfPowEqZero N hN q = (Matrix.expSeries N d (1 : ℂ)) - 1 by
-      simpa [q] using aevalOfPowEqZero_X_mul_expTail d N hN] at heval
-  exact heval
-/-- Equal finite power-series evaluations preserve rectangular intertwining. -/
-theorem RectIntertwines.aeval_trunc [Fintype ι] [DecidableEq ι]
+/-- Rectangular intertwining of unipotent matrices passes to their finite logarithms, given a
+common bound `d` for both unipotent parts. -/
+theorem RectIntertwines.nilpotentLog [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
-    {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
-    (hP : RectIntertwines P N K) (f : ℂ⟦X⟧) (d : ℕ) :
-    RectIntertwines P (Polynomial.aeval N (PowerSeries.trunc d f))
-      (Polynomial.aeval K (PowerSeries.trunc d f)) := by
+    {P : Matrix κ ι ℂ} {U : Matrix ι ι ℂ} {V : Matrix κ κ ℂ} {d : ℕ}
+    (hU : (U - 1) ^ d = 0) (hV : (V - 1) ^ d = 0) (hP : RectIntertwines P U V) :
+    RectIntertwines P (IsNilpotent.log U) (IsNilpotent.log V) := by
+  have hsub : RectIntertwines P (U - 1) (V - 1) := by
+    simpa [sub_eq_add_neg] using hP.add_scalar (-1)
   unfold RectIntertwines
-  simp only [Polynomial.aeval_def, PowerSeries.eval₂_trunc_eq_sum_range,
-    Matrix.mul_sum, Matrix.sum_mul, Algebra.algebraMap_eq_smul_one,
-    Matrix.smul_mul, Matrix.one_mul]
-  apply Finset.sum_congr rfl
-  intro n _hn
-  rw [Matrix.mul_smul]
-  exact congrArg ((PowerSeries.coeff n f) • ·) (hP.pow n)
+  rw [IsNilpotent.log_eq_sum hU, IsNilpotent.log_eq_sum hV, Matrix.mul_sum, Matrix.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul]
+  exact congrArg _ (hsub.pow i)
 
 /-- Finite exponential intertwining forces nilpotent logarithm intertwining. -/
 theorem RectIntertwines.of_expSeries [Fintype ι] [DecidableEq ι]
@@ -275,12 +153,10 @@ theorem RectIntertwines.of_expSeries [Fintype ι] [DecidableEq ι]
     (hN : N ^ d = 0) (hK : K ^ d = 0)
     (hP : RectIntertwines P ((Matrix.expSeries N d (1 : ℂ))) ((Matrix.expSeries K d (1 : ℂ)))) :
     RectIntertwines P N K := by
-  have hU : RectIntertwines P (Matrix.expSeries N d (1 : ℂ) - 1)
-      (Matrix.expSeries K d (1 : ℂ) - 1) := by
-    simpa [sub_eq_add_neg] using hP.add_scalar (-1)
-  have hlog := hU.aeval_trunc (inverseApprox (PowerSeries.X * expTail) d) d
-  simpa only [finiteLog_expSeries_sub_one d N hN,
-    finiteLog_expSeries_sub_one d K hK] using hlog
+  rw [expSeries_one_eq_exp d N hN, expSeries_one_eq_exp d K hK] at hP
+  simpa only [IsNilpotent.log_exp ⟨d, hN⟩, IsNilpotent.log_exp ⟨d, hK⟩] using
+    hP.nilpotentLog (IsNilpotent.pow_exp_sub_one_eq_zero hN)
+      (IsNilpotent.pow_exp_sub_one_eq_zero hK)
 
 /-- A left-invertible square matrix cannot annihilate a rectangular matrix through a power. -/
 theorem eq_zero_of_pow_mul_eq_zero_of_leftInverse [Fintype ι] [DecidableEq ι]
@@ -484,19 +360,10 @@ theorem normedSpace_exp_block_eq_nilpotentBlockMonodromy [Fintype ι] [Decidable
     (d : ℕ) (r : ℂ) (N : Matrix ι ι ℂ) (hN : N ^ d = 0) :
     NormedSpace.exp ((2 * Real.pi * Complex.I) • (r • (1 : Matrix ι ι ℂ) + N)) =
       nilpotentBlockMonodromy d r N := by
-  have hpow (n : ℕ) (hn : d ≤ n) : ((2 * Real.pi * Complex.I) • N) ^ n = 0 := by
-    have hd : ((2 * Real.pi * Complex.I) • N) ^ d = 0 := by rw [smul_pow, hN, smul_zero]
-    rw [← Nat.sub_add_cancel hn, pow_add, hd, mul_zero]
+  have hd : ((2 * Real.pi * Complex.I) • N) ^ d = 0 := by rw [smul_pow, hN, smul_zero]
   have hnilpotent : NormedSpace.exp ((2 * Real.pi * Complex.I) • N) =
-      (Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ)) := by
-    rw [NormedSpace.exp_eq_tsum ℂ, Matrix.expSeries_def]
-    simp only [one_pow, one_mul, Algebra.algebraMap_self, RingHom.id_apply,
-      RingHom.coe_id, Matrix.map_id]
-    change (∑' n : ℕ, ((n.factorial : ℂ)⁻¹) • ((2 * Real.pi * Complex.I) • N) ^ n) = _
-    rw [tsum_eq_sum (s := Finset.range d)]
-    intro n hn
-    rw [Finset.mem_range, not_lt] at hn
-    simp [hpow n hn]
+      (Matrix.expSeries ((2 * Real.pi * Complex.I) • N) d (1 : ℂ)) :=
+    (IsNilpotent.normedSpace_exp_eq_exp ⟨d, hd⟩).trans (expSeries_one_eq_exp d _ hd).symm
   have hscalar :
       NormedSpace.exp (((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ)) =
         Complex.exp ((2 * Real.pi * Complex.I) * r) • (1 : Matrix ι ι ℂ) := by
@@ -638,21 +505,6 @@ theorem RectIntertwines.classify_gauge_transport_cusp
   · exact Or.inl hzero
   · exact Or.inr ⟨m, hm, hnil.gauge_transport_cusp d w τ _ _ m
       (exp_scalar_eq_mul_qParam_zpow hm w τ)⟩
-
-/-- Positive-width form of the classified cusp-gauge transport theorem. -/
-theorem RectIntertwines.classify_gauge_transport_positiveCuspWidth
-    [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-    {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
-    {r s : ℂ} {d : ℕ} (hN : N ^ d = 0) (hK : K ^ d = 0)
-    (hP : RectIntertwines P (nilpotentBlockMonodromy d r N)
-      (nilpotentBlockMonodromy d s K)) (w : PositiveCuspWidth) (τ : ℂ) :
-    P = 0 ∨ ∃ m : ℤ, r - s = (m : ℂ) ∧
-      P * (Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℝ)) •
-          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • N) d (1 : ℂ))) =
-        (Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℝ)) •
-          (Matrix.expSeries (((2 * Real.pi * Complex.I) * (τ / (w : ℝ))) • K) d (1 : ℂ))) *
-            ((Function.Periodic.qParam w τ ^ m) • P) :=
-  hP.classify_gauge_transport_cusp hN hK w τ
 
 /-- The finite logarithmic gauge occurring in an actual block expansion. -/
 noncomputable def blockGauge [Fintype ι] [DecidableEq ι]
