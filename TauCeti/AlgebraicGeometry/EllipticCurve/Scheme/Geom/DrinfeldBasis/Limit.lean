@@ -160,14 +160,7 @@ theorem exists_isDrinfeldBasis_pointsPullback_baseChangeMap_comp_eq
     (pointsPullback (E.isPullback_baseChangeMap _ hlg) (E.zero_baseChangeMap _ _)).comp ψ, ?_, ?_⟩
   · rwa [isDrinfeldBasis_pointsPullback_iff, ← isDrinfeldBasis_pointsPullback_iff
       ((E.baseChange (D.map g)).isPullback_baseChange _) (by simp)]
-  · have hcomp : E.baseChangeMap (c.π.app k) (c.w (l ≫ g)) ≫ E.baseChangeMap (D.map l) hlg =
-        E.baseChangeMap (c.π.app j) (c.w g) := by
-      rw [baseChangeMap_comp]
-      congr 1
-      exact c.w l
-    refine MonoidHom.ext fun a ↦ ?_
-    simp only [MonoidHom.coe_comp, Function.comp_apply]
-    rw [eq_pointsPullback_iff, ← hcomp, pointsPullback_left_comp_assoc, pointsPullback_left_comp,
-      c.w_assoc]
+  · exact MonoidHom.ext fun a ↦
+      (pointsPullback_baseChangeMap_comp _ hlg _ (c.w (l ≫ g)) (c.w l) (ψ a)).symm
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
