@@ -94,6 +94,18 @@ theorem ConvexOn.strictConvexOn_legendreTransformToReal_iff_of_superlinear
 
 namespace StrictConvexOn
 
+/-- On the line, the inverse flux derivative is the gradient of the real Legendre
+transform, the velocity-to-state map in the Lax–Oleinik formula. -/
+theorem invFun_deriv_eq_gradient_legendreTransformToReal {f : ℝ → ℝ}
+    (hf : StrictConvexOn ℝ univ f) (hs : Tendsto (fun p ↦ f p / ‖p‖) (cocompact ℝ) atTop)
+    (hd : Differentiable ℝ f) :
+    Function.invFun (deriv f) = gradient (legendreTransformToReal f) := by
+  have he : ∇ f = deriv f := funext fun _ ↦ gradient_eq_deriv'
+  rw [← he]
+  exact Function.invFun_eq_of_injective_of_rightInverse
+    (hf.leftInverse_gradient_legendreTransformToReal_of_superlinear hs hd).injective
+    (hf.rightInverse_gradient_legendreTransformToReal_of_superlinear hs hd)
+
 /-- The gradient homeomorphism of a differentiable strictly convex superlinear function.
 Its inverse is the gradient of the real Legendre transform. -/
 def gradientHomeomorph (hc : StrictConvexOn ℝ univ H)
