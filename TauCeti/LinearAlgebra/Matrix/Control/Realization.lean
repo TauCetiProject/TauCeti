@@ -295,7 +295,6 @@ theorem isRealization_transpose_observabilityForm [Fintype m] [DecidableEq m]
 
 /-- The unit columns of the controllability form: column `a` of `(Aᵀ) ^ k * Cᵀ` is the unit vector
 at `(k, a)`, for `k < d`. -/
-@[simp]
 theorem col_transpose_observabilityFormState_pow_mul_transpose_observabilityFormOutput
     [Fintype m] [DecidableEq m] (α : Fin d → R) (k : Fin d) (a : m) :
     ((observabilityFormState m α)ᵀ ^ (k : ℕ) * (observabilityFormOutput m d)ᵀ).col a =
@@ -306,8 +305,8 @@ theorem col_transpose_observabilityFormState_pow_mul_transpose_observabilityForm
   rw [col_apply, ← transpose_pow, ← transpose_mul, transpose_apply, key]
   simp only [Pi.single_apply, eq_comm]
 
-/-- The controllability form is controllable: the columns of `(Aᵀ) ^ k * Cᵀ` with `k < d` are the
-unit vectors of the state space. -/
+/-- The controllability form is controllable: the column `a` of `(Aᵀ) ^ k * Cᵀ` is the unit
+vector at `(k, a)`, for `k < d`. -/
 @[simp]
 theorem isControllable_transpose_observabilityForm [Fintype m] [DecidableEq m]
     (α : Fin d → R) :
