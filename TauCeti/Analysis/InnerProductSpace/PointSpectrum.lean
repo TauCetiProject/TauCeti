@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -843,10 +844,10 @@ theorem re_inner_apply_self_nonneg_of_mem_pointSpectralSubspace [FiniteDimension
 
 /-- **An invariant subspace with point spectrum in `Ω` lies in the point-spectral subspace of
 `Ω`.** A finite-dimensional subspace `U` invariant under a symmetric operator `A`, on which every
-eigenvalue of `A` lies in `Ω`, is contained in `A.pointSpectralSubspace Ω`: it is spanned by the
-eigenvectors of the restriction of `A` to `U`. -/
+eigenvalue of `A` lies in `Ω`, is contained in `A.pointSpectralSubspace Ω`. -/
 theorem le_pointSpectralSubspace_of_pointSpectrumIn (hA : A.IsSymmetric) (hU : ∀ x ∈ U, A x ∈ U)
     {Ω : Set ℝ} (h : A.PointSpectrumIn U Ω) : U ≤ A.pointSpectralSubspace Ω := by
+  -- `U` is spanned by the eigenvectors of the restriction of `A` to `U`
   set hB := hA.restrict_invariant hU
   set b := hB.eigenvectorBasis rfl
   have hspan : U = Submodule.span 𝕜 (Set.range (U.subtype ∘ b)) := by
@@ -869,30 +870,22 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 /-- **Characterization of a point-spectral subspace.** For a symmetric operator `A`, a
 finite-dimensional invariant subspace `U` such that every eigenvalue of `A` carried by `U` lies
 in `Ω`, and every eigenvalue carried by `Uᗮ` lies outside `Ω`, is the point-spectral subspace
-selected by `Ω`. The ambient space need not be finite-dimensional: an eigenvector `x` for an
-eigenvalue in `Ω` splits into its orthogonal projection onto `U` and a residual in `Uᗮ`, both
-eigenvectors for the same eigenvalue, and the residual must vanish. -/
+selected by `Ω`. The ambient space need not be finite-dimensional. -/
 theorem pointSpectralSubspace_eq_of_pointSpectrumIn (hA : A.IsSymmetric) {U : Submodule 𝕜 E}
     [FiniteDimensional 𝕜 U] (hU : ∀ x ∈ U, A x ∈ U) {Ω : Set ℝ} (h : A.PointSpectrumIn U Ω)
     (h' : A.PointSpectrumIn Uᗮ Ωᶜ) : A.pointSpectralSubspace Ω = U := by
   refine le_antisymm ?_ (hA.le_pointSpectralSubspace_of_pointSpectrumIn hU h)
   refine Module.End.pointSpectralSubspace_le_iff.mpr fun μ hμ x hx ↦ ?_
   rw [Module.End.mem_eigenspace_iff] at hx
-  set p := U.starProjection x
-  have hpU : p ∈ U := U.starProjection_apply_mem x
-  have hq : x - p ∈ Uᗮ := U.sub_starProjection_mem_orthogonal x
-  -- `A (x - p) - μ (x - p) = μ p - A p` lies in both `U` and `Uᗮ`
-  have hqμ : A (x - p) - (μ : 𝕜) • (x - p) ∈ U ⊓ Uᗮ := by
-    refine ⟨?_, sub_mem (hA.orthogonalComplement_mem_invtSubmodule hU hq) (Uᗮ.smul_mem _ hq)⟩
-    have hdiff : A (x - p) - (μ : 𝕜) • (x - p) = (μ : 𝕜) • p - A p := by
-      rw [map_sub, hx]
-      module
-    rw [hdiff]
-    exact sub_mem (U.smul_mem _ hpU) (hU p hpU)
-  rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot, sub_eq_zero] at hqμ
+  -- `x` splits into its projection onto `U` and a residual in `Uᗮ`; since the projection
+  -- commutes with `A`, both are eigenvectors for `μ`, so the residual must vanish
+  have hp : A (U.starProjection x) = (μ : 𝕜) • U.starProjection x := by
+    rw [← hA.starProjection_apply_comm hU x, hx, map_smul]
+  have hq : A (x - U.starProjection x) = (μ : 𝕜) • (x - U.starProjection x) := by
+    rw [map_sub, hx, hp, smul_sub]
   by_contra hxU
-  exact Module.End.pointSpectrumIn_iff.mp h' _ hq (fun h0 ↦ hxU (sub_eq_zero.mp h0 ▸ hpU)) μ
-    hqμ hμ
+  exact Module.End.pointSpectrumIn_iff.mp h' _ (U.sub_starProjection_mem_orthogonal x)
+    (fun h0 ↦ hxU (sub_eq_zero.mp h0 ▸ U.starProjection_apply_mem x)) μ hq hμ
 
 /-- **The point-spectral subspace of a line of eigenvectors.** Let `θ` be an eigenvector of a
 symmetric operator `A`, with eigenvalue `γ ∈ Ω`. If every eigenvalue of `A` carried by the

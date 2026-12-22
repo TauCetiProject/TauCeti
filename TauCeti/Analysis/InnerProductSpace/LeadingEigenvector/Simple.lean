@@ -78,12 +78,12 @@ theorem pointSpectralSubspace_Ici_eq_span_singleton_iff (hM : M.IsSymmetric)
     Module.End.pointSpectralSubspace M (Set.Ici ⟪u, M u⟫) = ℝ ∙ u ↔
       ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u := by
   refine ⟨fun h v hv ↦ hu.eq_or_eq_neg hM (fun y hyu hy ↦ ?_) hv, fun huniq ↦ ?_⟩
-  · -- an eigenvector for `⟪u, M u⟫` lies on `ℝ ∙ u`, so one orthogonal to `u` vanishes
-    have hyu' : y ∈ (ℝ ∙ u) ⊓ (ℝ ∙ u)ᗮ := by
-      refine ⟨h ▸ Module.End.eigenspace_le_pointSpectralSubspace (μ := ⟪u, M u⟫) Set.self_mem_Ici
-        ?_, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hyu⟩
-      rwa [Module.End.mem_eigenspace_iff, RCLike.ofReal_real_eq_id, id_eq]
-    simpa only [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] using hyu'
+  · -- `(ℝ ∙ u)ᗮ` carries no eigenvalue in `[⟪u, M u⟫, ∞)`, so an eigenvector there vanishes
+    by_contra hy0
+    exact Module.End.pointSpectrumIn_iff.mp
+      (Module.End.pointSpectrumIn_orthogonal_pointSpectralSubspace M (Set.Ici ⟪u, M u⟫)) y
+      (h ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hyu) hy0 _
+      (by rwa [RCLike.ofReal_real_eq_id, id_eq]) Set.self_mem_Ici
   · refine hM.pointSpectralSubspace_eq_span_singleton (γ := ⟪u, M u⟫) ?_ Set.self_mem_Ici ?_
     · rw [RCLike.ofReal_real_eq_id, id_eq]
       exact hu.apply_eq_smul hM
