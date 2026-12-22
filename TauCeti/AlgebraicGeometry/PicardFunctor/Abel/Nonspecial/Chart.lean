@@ -18,9 +18,9 @@ import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonvanishing
 /-!
 # Nonspecial line bundles and the Abel map over a Noetherian affine base
 
-Let `f : X ⟶ S` be a proper smooth surjective morphism of relative dimension one, `R` a Noetherian
-ring with a morphism `Spec R ⟶ S`, and `M` a line bundle on `X_R` which is rank-one nonspecial on
-every residue fibre, with a global section `s` nonzero on every residue fibre. Then the zero scheme
+Let `f : X ⟶ S` be a proper flat surjective morphism, `R` a Noetherian ring with a morphism
+`Spec R ⟶ S`, and `M` a line bundle on `X_R` which is rank-one nonspecial on every residue fibre,
+with a global section `s` nonzero on every residue fibre. Then the zero scheme
 of `s` is the universal divisor with class `[M]`: for every scheme `T` over `Spec R`, a relative
 effective Cartier divisor on `X_T` whose Abel class in `Pic(X_T) / Pic(T)` is the pullback of `[M]`
 is the pullback of the zero scheme of `s` (`val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq`). There
@@ -166,7 +166,7 @@ theorem exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus
 
 end Chart
 
-variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f] [Surjective f]
+variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [Flat f] [Surjective f]
 
 section
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {r : Spec (.of R) ⟶ S}
@@ -183,7 +183,6 @@ private theorem eq_comap_zeroIdealSheaf_of_mk_eq {A : Type u} [CommRing A]
     (h : LineBundleClass.mk hI.isEffectiveCartier.toInvertibleSheaf =
       (LineBundleClass.pullback ((Over.pullback f).map b).left (LineBundleClass.mk M))⁻¹) :
     I = (M.zeroIdealSheaf s).comap ((Over.pullback f).map b).left := by
-  have := SmoothOfRelativeDimension.smooth 1 f
   let _ : Algebra R A := (Spec.preimage b.left).hom.toAlgebra
   have hb : Spec.algebraMap R A = b.left := Spec.map_preimage _
   let _ : (pullback r f).Over (Spec (.of R)) := ⟨pullback.fst r f⟩
@@ -215,7 +214,6 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
     (h : (abelMap f).app (op T) (ULift.up D) = (relativePicardPresheaf f).map b.op
       (QuotientGroup.mk (LineBundleClass.mk M))) :
     D.val = (M.zeroIdealSheaf s).comap ((Over.pullback f).map b).left := by
-  have := SmoothOfRelativeDimension.smooth 1 f
   have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property
   rw [abelMap_app_apply, relativePicardPresheaf_map_mk] at h
   obtain ⟨n, hn⟩ := MonoidHom.mem_range.mp (QuotientGroup.eq.mp h)

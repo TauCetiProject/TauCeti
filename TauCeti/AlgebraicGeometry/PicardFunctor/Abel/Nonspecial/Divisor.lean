@@ -100,7 +100,7 @@ private theorem exists_chart_of_isNoetherianRing
   have := SmoothOfRelativeDimension.smooth 1 f
   obtain ⟨R', _, _, r', c, hc, htc, M, s, hM, hloc, hs⟩ :=
     exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus f L ht'
-  have hd (y : Spec (.of R')) := M.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus
+  have hd (y : Spec (.of R')) := M.eulerDegree_fiber_eq_genus_of_mem_rankOneNonspecialLocus
     (T := Over.mk r') (t := y) (hloc.ge (Set.mem_univ y))
   let D₀ : (Div).obj (op (Over.mk r')) :=
     relativeEffectiveCartierDegreeOfSection (T := op (Over.mk r')) f M s g hs hd

@@ -17,7 +17,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 Let `X` be a smooth proper geometrically connected curve over a field `k`, `T` a scheme over `k`
 and `L` a line bundle on `X_T = T ×ₖ X`. At each point of the rank-one nonspecial locus of `L`,
 where the fibre of `L` has `h⁰ = 1` and `h¹ = 0`, the fibre of `L` has degree equal to the genus of
-`X` (`InvertibleSheaf.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus`), by the Riemann–Roch
+`X`
+(`InvertibleSheaf.eulerDegree_fiber_eq_genus_of_mem_rankOneNonspecialLocus`), by the Riemann–Roch
 formula and the invariance of the genus under extension of the ground field.
 
 ## References
@@ -45,7 +46,7 @@ local notation "f" => (X ↘ Spec (CommRingCat.of k))
 
 /-- On a smooth proper geometrically connected curve over a field, a line bundle has degree equal
 to the genus on each residue fibre over its rank-one nonspecial locus. -/
-theorem eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus
+theorem eulerDegree_fiber_eq_genus_of_mem_rankOneNonspecialLocus
     {T : Over (Spec (.of k))} (L : InvertibleSheaf (Limits.pullback T.hom f)) {t : T.left}
     (ht : t ∈ L.rankOneNonspecialLocus (pullback.fst T.hom f)) :
     letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
