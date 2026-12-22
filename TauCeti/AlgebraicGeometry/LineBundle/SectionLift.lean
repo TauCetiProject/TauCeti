@@ -65,6 +65,8 @@ bundle along such a morphism is
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_eq_base_smul`: two lifts to an invertible
   sheaf differ by a unit global function of the source, and by an element of `R` when the source is
   a scheme over `Spec R` all of whose global functions come from `R`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_apply_eq_base_smul_of_comp_eq`: lifts of two
+  endomorphisms compatible with `f` are compatible with a lift of `f` up to an element of `R`.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_smul_eq_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_units_eq_mul`: for lifts to the structure
   sheaf of the source, the action of a function is multiplication by its pull-back, and two such
@@ -87,6 +89,10 @@ bundle along such a morphism is
   (`Lib/Shimura/ThetaGroup`, in the folder `grh` of
   https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
   Copyright 2026 Anthropic, PBC), cited for lifts of a morphism to sections of line bundles.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_apply_eq_base_smul_of_comp_eq` is adapted from
+  a step of `New.ThetaObject.IsPullbackAlong.translationLift_comm_coordSection` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -340,6 +346,20 @@ theorem exists_eq_base_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertib
   obtain ⟨u, hu⟩ := hΦ.exists_units_eq_smul hΨ
   obtain ⟨c, hc⟩ := hR u
   exact ⟨c, fun s ↦ by rw [hu, base_smul_globalSections, hc]⟩
+
+/-- **Lifts of compatible endomorphisms are compatible up to a scalar.** Let `Φ` be a lift of
+`f : X' ⟶ X` to an invertible sheaf on a scheme `X'` over `Spec R` all of whose global functions
+come from `R`. If `a' ≫ f = f ≫ a` for endomorphisms `a` of `X` and `a'` of `X'`, then lifts `Ψ` of
+`a` and `Ψ'` of `a'` satisfy `Ψ' (Φ s) = c • Φ (Ψ s)` for one `c : R` and all sections `s`. -/
+theorem exists_apply_eq_base_smul_of_comp_eq
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X' M']
+    (hR : Function.Surjective (baseRingToGlobalSections R X')) (hΦ : f.IsSectionLift M M' Φ)
+    {a : X ⟶ X} {a' : X' ⟶ X'} (ha : a' ≫ f = f ≫ a) {Ψ : Γ(M, ⊤) → Γ(M, ⊤)}
+    {Ψ' : Γ(M', ⊤) → Γ(M', ⊤)} (hΨ : a.IsSectionLift M M Ψ) (hΨ' : a'.IsSectionLift M' M' Ψ') :
+    ∃ c : R, ∀ s, Ψ' (Φ s) = c • Φ (Ψ s) := by
+  have h := hΦ.comp hΨ'
+  rw [ha] at h
+  exact (hΨ.comp hΦ).exists_eq_base_smul hR h
 
 end Proportional
 

@@ -20,8 +20,8 @@ pulled back from `G`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.leftTranslation_apply_apply_eq_map_smul`: commutators of lifts of
-  translations are compatible with base change.
+* `TauCeti.AlgebraicGeometry.leftTranslation_apply_apply_eq_smul_apply_apply`: commutators of lifts
+  of translations are compatible with base change.
 
 ## References
 
@@ -52,7 +52,7 @@ sections of `G'` with the same images in `G`, let `Φ`, `Ψ` be lifts of the tra
 to a line bundle `L` on `G` and `Φ'`, `Ψ'` lifts of the translations by `z'`, `w'` to a line bundle
 `L'` on `G'`, and let `P` be a lift of the projection `G' ⟶ G`. If `Φ (Ψ s) = c • Ψ (Φ s)` for a
 section `s` of `L` and `c : R`, then `Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s))`. -/
-theorem leftTranslation_apply_apply_eq_map_smul {R K : Type u} [CommRing R] [CommRing K]
+theorem leftTranslation_apply_apply_eq_smul_apply_apply {R K : Type u} [CommRing R] [CommRing K]
     (φ : R →+* K) {G : Over (Spec (.of R))} [GrpObj G]
     (hK : Function.Surjective (Scheme.Modules.baseRingToGlobalSections K
       ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G).left))
@@ -64,14 +64,14 @@ theorem leftTranslation_apply_apply_eq_map_smul {R K : Type u} [CommRing R] [Com
     {z' w' : 𝟙_ (Over (Spec (.of K))) ⟶ (Over.pullback (Spec.map (CommRingCat.ofHom φ))).obj G}
     (hz : z'.left ≫ Limits.pullback.fst G.hom _ = Spec.map (CommRingCat.ofHom φ) ≫ z.left)
     (hw : w'.left ≫ Limits.pullback.fst G.hom _ = Spec.map (CommRingCat.ofHom φ) ≫ w.left)
-    {Φ Ψ : Γ(L.obj, ⊤) → Γ(L.obj, ⊤)} {Φ' Ψ' : Module.End K Γ(L'.obj, ⊤)}
+    {Φ Ψ : Γ(L.obj, ⊤) → Γ(L.obj, ⊤)} {Φ' Ψ' : Γ(L'.obj, ⊤) → Γ(L'.obj, ⊤)}
     (hΦ : (leftTranslation z).hom.left.IsSectionLift L.obj L.obj Φ)
     (hΨ : (leftTranslation w).hom.left.IsSectionLift L.obj L.obj Ψ)
     (hΦ' : (leftTranslation z').hom.left.IsSectionLift L'.obj L'.obj Φ')
     (hΨ' : (leftTranslation w').hom.left.IsSectionLift L'.obj L'.obj Ψ')
     {c : R} {s : Γ(L.obj, ⊤)} (hs : Φ (Ψ s) = c • Ψ (Φ s)) :
     Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s)) :=
-  hP.apply_apply_eq_map_smul hK Limits.pullback.condition
+  hP.apply_apply_eq_smul_apply_apply hK Limits.pullback.condition
     (leftTranslation_hom_left_comp_pullback_fst _ hz)
     (leftTranslation_hom_left_comp_pullback_fst _ hw) hΦ hΨ hΦ' hΨ' hs
 

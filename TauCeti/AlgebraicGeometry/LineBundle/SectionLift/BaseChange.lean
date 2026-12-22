@@ -23,10 +23,8 @@ lifts on `Y` commute on `P s` up to `φ c`.
 
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.map_base_smul_of_comp_eq`: a lift of a morphism over
   `φ : R → K` is semilinear over `φ`.
-* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_apply_eq_base_smul_of_comp_eq`: the lifts of
-  two endomorphisms compatible with `g` are compatible with a lift of `g` up to a scalar.
-* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.apply_apply_eq_map_smul`: commutators of lifts are
-  compatible with `φ`.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.apply_apply_eq_smul_apply_apply`: commutators of
+  lifts are compatible with `φ`.
 
 ## References
 
@@ -69,30 +67,18 @@ theorem map_base_smul_of_comp_eq (hP : g.IsSectionLift M N P)
 
 variable [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y N]
 
-/-- Let `P` be a lift of `g : Y ⟶ X` to an invertible sheaf on a scheme `Y` over `K` all of whose
-global functions come from `K`. If `a' ≫ g = g ≫ a` for endomorphisms `a` of `X` and `a'` of `Y`,
-then lifts `Φ` of `a` and `Φ'` of `a'` are compatible with `P` up to a scalar:
-`Φ' (P s) = k • P (Φ s)` for one `k : K`. -/
-theorem exists_apply_eq_base_smul_of_comp_eq
-    (hK : Function.Surjective (baseRingToGlobalSections K Y)) (hP : g.IsSectionLift M N P)
-    {a : X ⟶ X} {a' : Y ⟶ Y} (ha : a' ≫ g = g ≫ a) {Φ : Γ(M, ⊤) → Γ(M, ⊤)}
-    {Φ' : Γ(N, ⊤) → Γ(N, ⊤)} (hΦ : a.IsSectionLift M M Φ) (hΦ' : a'.IsSectionLift N N Φ') :
-    ∃ k : K, ∀ s, Φ' (P s) = k • P (Φ s) := by
-  have h := hP.comp hΦ'
-  rw [ha] at h
-  exact (hΦ.comp hP).exists_eq_base_smul hK h
-
 /-- **Commutators of lifts are compatible with base change.** Let `g : Y ⟶ X` be a morphism over a
 ring homomorphism `φ : R → K`, where every global function on `Y` comes from `K`, and let `P` be a
 lift of `g` to an invertible sheaf. Let `Φ`, `Ψ` be lifts of endomorphisms `a`, `b` of `X`, and let
-`Φ'`, `Ψ'` be `K`-linear lifts of endomorphisms `a'`, `b'` of `Y` with `a' ≫ g = g ≫ a` and
+`Φ'`, `Ψ'` be lifts of endomorphisms `a'`, `b'` of `Y` over `Spec K` with `a' ≫ g = g ≫ a` and
 `b' ≫ g = g ≫ b`. If `Φ (Ψ s) = c • Ψ (Φ s)` for a section `s` and `c : R`, then
 `Φ' (Ψ' (P s)) = φ c • Ψ' (Φ' (P s))`. -/
-theorem apply_apply_eq_map_smul
+theorem apply_apply_eq_smul_apply_apply
     (hK : Function.Surjective (baseRingToGlobalSections K Y)) (hP : g.IsSectionLift M N P)
     (hg : g ≫ X ↘ Spec (.of R) = Y ↘ Spec (.of K) ≫ Spec.map (CommRingCat.ofHom φ))
     {a b : X ⟶ X} {a' b' : Y ⟶ Y} (ha : a' ≫ g = g ≫ a) (hb : b' ≫ g = g ≫ b)
-    {Φ Ψ : Γ(M, ⊤) → Γ(M, ⊤)} {Φ' Ψ' : Module.End K Γ(N, ⊤)}
+    [a'.IsOver (Spec (.of K))] [b'.IsOver (Spec (.of K))]
+    {Φ Ψ : Γ(M, ⊤) → Γ(M, ⊤)} {Φ' Ψ' : Γ(N, ⊤) → Γ(N, ⊤)}
     (hΦ : a.IsSectionLift M M Φ) (hΨ : b.IsSectionLift M M Ψ)
     (hΦ' : a'.IsSectionLift N N Φ') (hΨ' : b'.IsSectionLift N N Ψ')
     {c : R} {s : Γ(M, ⊤)} (hs : Φ (Ψ s) = c • Ψ (Φ s)) :
@@ -100,7 +86,7 @@ theorem apply_apply_eq_map_smul
   obtain ⟨k, hk⟩ := hP.exists_apply_eq_base_smul_of_comp_eq hK ha hΦ hΦ'
   obtain ⟨l, hl⟩ := hP.exists_apply_eq_base_smul_of_comp_eq hK hb hΨ hΨ'
   -- both sides are `k * l * φ c` times `P (Ψ (Φ s))`
-  rw [hl, _root_.map_smul, hk, hs, hP.map_base_smul_of_comp_eq hg, hk, _root_.map_smul, hl]
+  rw [hl, hΦ'.map_base_smul, hk, hs, hP.map_base_smul_of_comp_eq hg, hk, hΨ'.map_base_smul, hl]
   simp only [smul_smul]
   congr 1
   ring
