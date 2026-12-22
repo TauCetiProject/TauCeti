@@ -66,7 +66,6 @@ namespace PeriodPair
 
 /-- For `t ∉ Λ`, the Taylor series of `θ` at `0`, read through any ring homomorphism, has constant
 coefficient `θ(0) = 1`. -/
-@[simp]
 theorem constantCoeff_map_taylorSeries_translatedTheta {L : PeriodPair} {t : ℂ}
     (ht : t ∉ L.lattice) {R : Type*} [Semiring R] (ι : ℂ →+* R) :
     constantCoeff ((taylorSeries (L.translatedTheta t) 0).map ι) = 1 := by
