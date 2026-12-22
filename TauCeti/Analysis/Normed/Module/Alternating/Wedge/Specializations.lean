@@ -231,13 +231,6 @@ variable {M F₁ F₂ F₃ : Type*} [AddCommGroup M] [Module ℝ M] [Topological
   [AddCommGroup F₃] [Module ℝ F₃] [TopologicalSpace F₃] [IsTopologicalAddGroup F₃]
   [ContinuousSMul ℝ F₃]
 
-/-- The decomposable form `a z`, with `a` real-valued, is the image of `a` under the continuous
-linear map `t ↦ t • z` of the coefficients. -/
-theorem smulRight_eq_compContinuousAlternatingMap (a : M [⋀^Fin k]→L[ℝ] ℝ) (z : F₁) :
-    a.smulRight z = ((ContinuousLinearMap.id ℝ ℝ).smulRight z).compContinuousAlternatingMap a := by
-  ext v
-  simp
-
 /-- The paired wedge of the decomposable forms `a x` and `b y`, with real forms `a` and `b`, is
 `(a ∧ b) μ(x, y)`. -/
 theorem pairedWedge_smulRight_smulRight (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)

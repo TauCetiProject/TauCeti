@@ -68,7 +68,8 @@ preserves the pairing when it preserves `B`; reversing the orientation exchanges
 ## Main results
 
 * `Orientation.pairedWedge_valuedFormHodgeStar_apply`: `α ∧_μ ⋆β = (∑ᵢ μ (α cᵢ) (β cᵢ)) vol`.
-* `Orientation.valuedFormHodgeStar_valuedFormHodgeStar`: `⋆⋆α = (-1) ^ (k l) α`.
+* `Orientation.vectorFormHodgeStar_vectorFormHodgeStar`,
+  `Orientation.valuedFormHodgeStar_valuedFormHodgeStar`: `⋆⋆α = (-1) ^ (k l) α`.
 * `Orientation.vectorFormInner_vectorFormHodgeStar`: the Hodge star preserves the pairing.
 * `Orientation.vectorFormInner_vectorFormHodgeStar_left`: in an even middle degree it is
   self-adjoint.
@@ -355,6 +356,19 @@ theorem vectorFormHodgeStar_neg_orientation (hkl : k + l = finrank ℝ E)
       LinearEquiv.apply_symm_apply]
   simp [hx]
 
+/-- **The square of the Hodge star of vector-valued forms**: `⋆⋆F = (-1) ^ (k l) F` for a
+`V`-valued `k`-form `F`. -/
+theorem vectorFormHodgeStar_vectorFormHodgeStar (hkl : k + l = finrank ℝ E)
+    (hlk : l + k = finrank ℝ E) (F : ⋀[ℝ]^k E →ₗ[ℝ] V) :
+    o.vectorFormHodgeStar hlk (o.vectorFormHodgeStar hkl F) = (-1 : ℝ) ^ (k * l) • F := by
+  refine LinearMap.ext fun x ↦ ?_
+  -- `⋆⁻¹ ⋆⁻¹ x = (-1) ^ (k l) x`, since `⋆⋆` is multiplication by the sign `(-1) ^ (k l)`.
+  have hx : (o.hodgeStar hkl).symm ((o.hodgeStar hlk).symm x) = (-1 : ℝ) ^ (k * l) • x := by
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq, map_smul, map_smul,
+      o.hodgeStar_hodgeStar hkl hlk, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow,
+      one_smul]
+  rw [vectorFormHodgeStar_apply, vectorFormHodgeStar_apply, hx, map_smul, LinearMap.smul_apply]
+
 /-- **The Hodge star preserves the pairing** of vector-valued forms. -/
 @[simp]
 theorem vectorFormInner_vectorFormHodgeStar (B : LinearMap.BilinForm ℝ V)
@@ -446,14 +460,10 @@ theorem valuedFormHodgeStar_eq_formHodgeStar (hkl : k + l = finrank ℝ E)
 theorem valuedFormHodgeStar_valuedFormHodgeStar (hkl : k + l = finrank ℝ E)
     (hlk : l + k = finrank ℝ E) (α : E [⋀^Fin k]→L[ℝ] F) :
     o.valuedFormHodgeStar hlk (o.valuedFormHodgeStar hkl α) = (-1 : ℝ) ^ (k * l) • α := by
-  -- Expand `α` into decomposable forms, on which the star acts through the real Hodge star.
-  set c := stdOrthonormalBasis ℝ (⋀[ℝ]^k E)
-  rw [← sum_smulRight_alternatingFormEquiv c α]
-  simp only [_root_.map_sum, valuedFormHodgeStar_smulRight, formHodgeStar_formHodgeStar,
-    Finset.smul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  ext v
-  simp [smul_smul]
+  apply (continuousAlternatingMapLinearEquiv ℝ E k F).injective
+  rw [map_smul, continuousAlternatingMapLinearEquiv_valuedFormHodgeStar,
+    continuousAlternatingMapLinearEquiv_valuedFormHodgeStar,
+    vectorFormHodgeStar_vectorFormHodgeStar]
 
 end Valued
 

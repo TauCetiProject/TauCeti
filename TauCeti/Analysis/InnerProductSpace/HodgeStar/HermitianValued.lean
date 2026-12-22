@@ -61,6 +61,9 @@ Serre duality.
 * `TauCeti.hermitianValuedFormInner_eq_complexAlternatingFormInner`: for `W = ℂ` it is the
   Hermitian Gram product of complex-valued forms.
 * `Orientation.pairedWedge_dualBarHodgeStar_apply`: `α ∧_ev barStar_E β = h(β, α) vol`.
+* `Orientation.dualBarHodgeStar_apply`,
+  `Orientation.toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar`:
+  `barStar_E β (v) = ♭ (⋆β (v))`, so `♭⁻¹ ∘ barStar_E β = ⋆β` for complete `W`.
 * `Orientation.valuedFormHodgeStar_toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar`:
   `⋆(♭⁻¹ ∘ barStar_E β) = (-1) ^ (k l) β`.
 
@@ -218,12 +221,28 @@ def dualBarHodgeStar (hkl : k + l = finrank ℝ V) :
     ext v w
     simp [inner_smul_left]
 
-/-- The conjugate Hodge star evaluates as `barStar_E β (v) (w) = ⟪⋆β (v), w⟫`. -/
+/-- The conjugate Hodge star takes the values `barStar_E β (v) = ♭ (⋆β (v))`. -/
 @[simp]
+theorem dualBarHodgeStar_apply (hkl : k + l = finrank ℝ V) (β : V [⋀^Fin k]→L[ℝ] W)
+    (v : Fin l → V) :
+    o.dualBarHodgeStar hkl β v = toDualRealL W (o.valuedFormHodgeStar hkl β v) := by
+  simp [dualBarHodgeStar]
+
+/-- The conjugate Hodge star evaluates as `barStar_E β (v) (w) = ⟪⋆β (v), w⟫`. -/
 theorem dualBarHodgeStar_apply_apply (hkl : k + l = finrank ℝ V) (β : V [⋀^Fin k]→L[ℝ] W)
     (v : Fin l → V) (w : W) :
     o.dualBarHodgeStar hkl β v w = ⟪o.valuedFormHodgeStar hkl β v, w⟫_ℂ := by
-  simp [dualBarHodgeStar]
+  rw [dualBarHodgeStar_apply, toDualRealL_apply_apply]
+
+/-- For complete `W`, transporting the conjugate Hodge star back along the inverse `♭⁻¹` of the
+Riesz identification (`TauCeti.toDualSymmRealL`) gives the Hodge star: `♭⁻¹ ∘ barStar_E β = ⋆β`. -/
+@[simp]
+theorem toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar [CompleteSpace W]
+    (hkl : k + l = finrank ℝ V) (β : V [⋀^Fin k]→L[ℝ] W) :
+    (toDualSymmRealL W).compContinuousAlternatingMap (o.dualBarHodgeStar hkl β) =
+      o.valuedFormHodgeStar hkl β := by
+  ext v
+  simp
 
 /-- The conjugate Hodge star is the Hodge star of the `W*`-valued form `♭ ∘ β`:
 `barStar_E β = ⋆(♭ ∘ β)`. -/
@@ -269,11 +288,8 @@ theorem valuedFormHodgeStar_toDualSymmRealL_compContinuousAlternatingMap_dualBar
     o.valuedFormHodgeStar hlk
         ((toDualSymmRealL W).compContinuousAlternatingMap (o.dualBarHodgeStar hkl β)) =
       (-1 : ℝ) ^ (k * l) • β := by
-  have h : (toDualSymmRealL W).compContinuousAlternatingMap (o.dualBarHodgeStar hkl β) =
-      o.valuedFormHodgeStar hkl β := by
-    ext v
-    simp [dualBarHodgeStar]
-  rw [h, valuedFormHodgeStar_valuedFormHodgeStar]
+  rw [toDualSymmRealL_compContinuousAlternatingMap_dualBarHodgeStar,
+    valuedFormHodgeStar_valuedFormHodgeStar]
 
 /-- The conjugate Hodge star is injective. -/
 theorem dualBarHodgeStar_injective (hkl : k + l = finrank ℝ V) :
