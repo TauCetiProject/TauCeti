@@ -69,6 +69,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
 * `QuadraticMap.toMatrix'_polarBilin_weightedSumSquares` and
   `QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares`: the diagonal form `∑ aᵢ xᵢ²` has
   polar Gram matrix `diagonal (2 a)`, of determinant `∏ 2 aᵢ`.
+* `QuadraticMap.det_toMatrix'_polarBilin_smul`: scaling a form by `t` multiplies its polar
+  determinant by `t ^ card ι`.
 * `QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin`: the polar Gram matrix of `Q ∘ M` is
   `Mᵀ A M`, for any rectangular matrix `M`.
 * `QuadraticMap.isHermitian_toMatrix'_polarBilin`: the polar Gram matrix is symmetric.
@@ -322,6 +324,13 @@ theorem toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
 theorem det_toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
     (LinearMap.BilinForm.toMatrix' (polarBilin (weightedSumSquares R a))).det = ∏ i, 2 * a i := by
   rw [toMatrix'_polarBilin_weightedSumSquares, Matrix.det_diagonal]
+
+/-- Scaling a quadratic form by `t` multiplies the determinant of its polar Gram matrix by
+`t ^ card ι`. -/
+theorem det_toMatrix'_polarBilin_smul (t : R) (Q : QuadraticMap R (ι → R) R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin (t • Q))).det =
+      t ^ Fintype.card ι * (LinearMap.BilinForm.toMatrix' (polarBilin Q)).det := by
+  rw [polarBilin_smul, map_smul, Matrix.det_smul]
 
 /-- The Gram matrix of the polar form of `Q ∘ M` is `Mᵀ A M`, for `A` that of `Q`. -/
 theorem toMatrix'_polarBilin_comp_mulVecLin {κ : Type*} [Fintype κ] [DecidableEq κ]
