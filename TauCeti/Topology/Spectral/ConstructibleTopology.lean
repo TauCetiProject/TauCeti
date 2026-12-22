@@ -113,6 +113,19 @@ theorem IsSpectralMap.continuous_withConstructibleTopology {f : X → Y} (hf : I
     @Continuous.comp _ X Y _ (constructibleTopology X) (constructibleTopology Y) _ _
       hf.continuous_constructibleTopology (WithTopology.continuous_ofTopology _)
 
+/-- A spectral map from a Hausdorff space is continuous even when only the target
+is given its constructible topology. -/
+theorem IsSpectralMap.continuous_toTopology_constructibleTopology [T2Space X]
+    {f : X → Y} (hf : IsSpectralMap f) :
+    Continuous (WithTopology.toTopology (constructibleTopology Y) ∘ f) := by
+  refine @Continuous.comp _ Y _ _ (constructibleTopology Y) _ _ _
+    (WithTopology.continuous_toTopology _) ?_
+  refine continuous_generateFrom_iff.2 fun U hU ↦ ?_
+  obtain ⟨hUo, -⟩ | ⟨hUcl, hUc⟩ := hU
+  · exact hUo.preimage hf.continuous
+  · simpa only [preimage_compl, compl_compl] using
+      (hUc.preimage_of_isOpen hf hUcl.isOpen_compl).isClosed.isOpen_compl
+
 /-- Every generic point of the closure of a subset lies in its closure for the constructible
 topology. -/
 theorem IsGenericPoint.mem_closure_constructibleTopology {s : Set X} {η : X}

@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
-public import TauCeti.Topology.Spectral.WLocal
+public import TauCeti.Topology.Spectral.WLocal.Basic
 import Mathlib.Topology.Sheaves.LocalPredicate
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact

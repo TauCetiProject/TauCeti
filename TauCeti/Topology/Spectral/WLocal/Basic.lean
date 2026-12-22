@@ -432,4 +432,36 @@ theorem IsWLocalSpace.closedPointsHomeomorphConnectedComponents_symm_mk_mem {X :
       connectedComponent x :=
   ConnectedComponents.coe_eq_coe'.1 (hX.mk_closedPointsHomeomorphConnectedComponents_symm _)
 
+/-- Each point of a w-local space specializes to the closed point of its component. -/
+theorem IsWLocalSpace.specializes_closedPointsHomeomorphConnectedComponents_symm_mk
+    {X : Type u} [TopologicalSpace X] (hX : IsWLocalSpace X) (x : X) :
+    x ⤳ (hX.closedPointsHomeomorphConnectedComponents.symm (ConnectedComponents.mk x) : X) := by
+  have := hX.spectralSpace
+  obtain ⟨y, hy, hyc⟩ := isClosed_closure.exists_closed_singleton
+    (singleton_nonempty x).closure
+  have hmem : y ∈ connectedComponent x :=
+    closure_minimal (singleton_subset_iff.mpr mem_connectedComponent) isClosed_connectedComponent hy
+  have heq := hX.closedPointsHomeomorphConnectedComponents_symm_mk ⟨y, hyc⟩
+  rw [← ConnectedComponents.coe_eq_coe'.mpr hmem, heq]
+  exact specializes_iff_mem_closure.mpr hy
+
+/-- A w-local map is a spectral map that sends closed points to closed points
+(Bhatt–Scholze, *The pro-étale topology for schemes*, Definition 2.1.1). -/
+structure IsWLocalMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] (f : X → Y) :
+    Prop where
+  /-- The map is spectral. -/
+  isSpectralMap : IsSpectralMap f
+  /-- Closed points are preserved. -/
+  mapsTo_closedPoints : MapsTo f (closedPoints X) (closedPoints Y)
+
+/-- The identity is w-local. -/
+theorem isWLocalMap_id {X : Type*} [TopologicalSpace X] : IsWLocalMap (id : X → X) :=
+  ⟨isSpectralMap_id, mapsTo_id _⟩
+
+/-- A composite of w-local maps is w-local. -/
+theorem IsWLocalMap.comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] {g : Y → Z} {f : X → Y} (hg : IsWLocalMap g) (hf : IsWLocalMap f) :
+    IsWLocalMap (g ∘ f) :=
+  ⟨hg.isSpectralMap.comp hf.isSpectralMap, hg.mapsTo_closedPoints.comp hf.mapsTo_closedPoints⟩
+
 end TauCeti
