@@ -8,6 +8,11 @@ module
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.Data.Fin.Tuple.Setoid
 public import TauCeti.RepresentationTheory.FunLeft
+public import Mathlib.Combinatorics.Enumerative.Bell
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.Combinatorics.Enumerative.Stirling.Bell
+import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -39,6 +44,14 @@ pairs with pattern `γ` and `0` elsewhere. It is equivariant, and it vanishes wh
 form the basis `TauCeti.patternBasis` of the equivariant maps (`TauCeti.coe_patternBasis`), and
 the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_repr_apply`).
 
+Counting the basis, the equivariant maps form a free module of rank `∑_{j ≤ n} S(k + l, j)`,
+with `S = Nat.stirlingSecond`, over every commutative semiring with the strong rank condition
+(`TauCeti.finrank_equivariantMaps`), for instance every field and every nontrivial commutative
+ring. This rank is the Bell number `B(k + l)` exactly when `k + l ≤ n`
+(`TauCeti.finrank_equivariantMaps_eq_bell_iff`). For `n < k + l` the partitions with more than
+`n` blocks give zero pattern maps, and the rank is smaller
+(`TauCeti.finrank_equivariantMaps_lt_bell`).
+
 ## References
 
 * H. Maron, H. Ben-Hamu, N. Shamir and Y. Lipman, *Invariant and equivariant graph networks*,
@@ -47,6 +60,8 @@ the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_r
 * The same paper, Proposition 2 and Theorem 1 (p. 5), for the basis of equality-pattern maps.
   They index it by all partitions of `Fin (k + l)`, which is correct only for `k + l ≤ n`; here
   the index set is the partitions with at most `n` blocks, for every `n`.
+* The same paper, p. 2 and Theorem 1 (p. 5), for the dimension `B(k + l)`, which holds exactly
+  when `k + l ≤ n`; the dimension for every `n` is `∑_{j ≤ n} S(k + l, j)`.
 -/
 
 public section
@@ -319,5 +334,41 @@ theorem patternBasis_repr_apply (T : equivariantMaps K n k l) (a : Fin k → Fin
   exact toMatrix'_patternRep_pairPattern T a b
 
 end PatternBasis
+
+section Finrank
+
+variable (K : Type*) [CommSemiring K] (n k l : ℕ)
+
+instance : Module.Free K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+instance : Module.Finite K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+/-- **The dimension of the permutation-equivariant tensor layers.** Over a commutative semiring
+with the strong rank condition (for instance a field), the linear maps from order-`k` to order-`l`
+tensors over `Fin n` that commute with every relabelling of `Fin n` form a free module of rank
+`∑_{j ≤ n} S(k + l, j)`, the number of set partitions of `Fin (k + l)` into at most `n` blocks. -/
+theorem finrank_equivariantMaps [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) =
+      ∑ j ∈ Finset.range (n + 1), Nat.stirlingSecond (k + l) j := by
+  rw [Module.finrank_eq_nat_card_basis (patternBasis K n k l),
+    Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond, Nat.card_fin]
+
+/-- For `n < k + l` the rank of the permutation-equivariant layers from order-`k` to order-`l`
+tensors over `Fin n` is less than the Bell number `B(k + l)`: the partitions of `Fin (k + l)` into
+more than `n` blocks are not equality patterns of tuples with values in `Fin n`. -/
+theorem finrank_equivariantMaps_lt_bell [StrongRankCondition K] (h : n < k + l) :
+    Module.finrank K (equivariantMaps K n k l) < Nat.bell (k + l) := by
+  rw [finrank_equivariantMaps]
+  exact Nat.sum_range_stirlingSecond_lt_bell h
+
+/-- The rank of the permutation-equivariant layers from order-`k` to order-`l` tensors over
+`Fin n` is the Bell number `B(k + l)` exactly when `k + l ≤ n`. -/
+theorem finrank_equivariantMaps_eq_bell_iff [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) = Nat.bell (k + l) ↔ k + l ≤ n := by
+  rw [finrank_equivariantMaps, Nat.sum_range_stirlingSecond_eq_bell_iff]
+
+end Finrank
 
 end TauCeti
