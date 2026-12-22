@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.Data.Fin.Tuple.Basic
 public import TauCeti.Data.Setoid.Finite
@@ -29,24 +28,28 @@ of output and input tuples. Thus one coefficient per orbit specifies the layer.
 
 The orbit of a pair `(a, b)` of input and output tuples is determined by its *equality pattern*
 `Setoid.ker (Fin.append a b)`, the set partition of `Fin (k + l)` into the classes on which the
-concatenated tuple is constant (`TauCeti.ker_append_comp`,
+concatenated tuple is constant (`Equiv.Perm.ker_append_comp`,
 `TauCeti.exists_perm_of_ker_append_eq`). The patterns that occur are exactly the set partitions
 with at most `n` blocks (`TauCeti.exists_ker_append_eq_iff_card_quotient_le`). The
 *pattern map* `TauCeti.patternMap` of a set partition `γ` has matrix entry `1` at the pairs of
-pattern `γ` and `0` elsewhere. The pattern maps of the set partitions with at most `n` blocks form
-a basis `TauCeti.patternBasis` of `TauCeti.equivariantMaps` (`TauCeti.exists_basis_patternMap`),
-over every commutative semiring. The coordinate of a layer at `γ` is its matrix entry at any pair
-of pattern `γ` (`TauCeti.patternBasis_repr_apply`). So the dimension is the number of those
-partitions (`TauCeti.finrank_equivariantMaps_eq_card`).
+pattern `γ` and `0` elsewhere (`Setoid.toMatrix'_patternMap_apply`). The pattern maps of the set
+partitions with at most `n` blocks form a basis `TauCeti.patternBasis` of
+`TauCeti.equivariantMaps` (`TauCeti.exists_basis_patternMap`), over every commutative semiring.
+The coordinate of a layer at `γ` is its matrix entry at any pair of pattern `γ`
+(`TauCeti.patternBasis_repr_apply`). So over a commutative semiring with the strong rank
+condition, for instance a field, the dimension is the number of those partitions
+(`TauCeti.finrank_equivariantMaps_eq_card`).
 
 ## References
 
 * H. Maron, H. Ben-Hamu, N. Shamir and Y. Lipman, *Invariant and equivariant graph networks*,
   ICLR 2019, Proposition 1 (arXiv:1812.09902v2, p. 4). We give the entrywise criterion
   for arbitrary input and output orders over a commutative semiring. Their Proposition 2 and
-  Theorem 1 (p. 5) index the basis by all set partitions of `Fin (k + l)`; this is correct only
-  for `k + l ≤ n`, since a partition with more than `n` blocks is the pattern of no pair and its
-  pattern map is zero.
+  Theorem 1 (p. 5) treat invariant layers and equivariant layers of equal order `k → k`; the
+  general `k → l` case is stated in the introduction (p. 2) and sketched at the end of Section 3
+  (p. 7). Each indexes the basis by all set partitions of the index set (of `Fin (2 * k)`, or of
+  `Fin (k + l)`); this is correct only when that set has at most `n` elements, since a partition
+  with more than `n` blocks is the pattern of no pair and its pattern map is zero.
 -/
 
 public section
@@ -124,7 +127,25 @@ theorem mem_equivariantMaps_iff_forall_toMatrix'_apply_comp :
 
 end LinearMap
 
+namespace Equiv.Perm
+
+/-- Relabelling both tuples by the same permutation does not change their equality pattern. -/
+@[simp]
+theorem ker_append_comp {α : Type*} {k l : ℕ} (σ : Equiv.Perm α) (a : Fin k → α)
+    (b : Fin l → α) : Setoid.ker (Fin.append (σ ∘ a) (σ ∘ b)) = Setoid.ker (Fin.append a b) :=
+  (exists_perm_comp_eq_iff_ker_eq.mp ⟨σ, Fin.comp_append σ a b⟩).symm
+
+end Equiv.Perm
+
 namespace TauCeti
+
+/-- Two pairs of tuples with the same equality pattern differ by one relabelling. -/
+theorem exists_perm_of_ker_append_eq {α : Type*} {k l : ℕ} {a a' : Fin k → α}
+    {b b' : Fin l → α} (h : Setoid.ker (Fin.append a b) = Setoid.ker (Fin.append a' b')) :
+    ∃ σ : Equiv.Perm α, σ ∘ a = a' ∧ σ ∘ b = b' := by
+  obtain ⟨σ, hσ⟩ := exists_perm_comp_eq_iff_ker_eq.mpr h
+  rw [Fin.comp_append, Fin.append_inj] at hσ
+  exact ⟨σ, hσ⟩
 
 section Pattern
 
@@ -140,45 +161,37 @@ noncomputable def patternMap (γ : Setoid (Fin (k + l))) :
 
 variable {K n k l}
 
+/-- The equality pattern of a pair of tuples with values in `Fin n` has at most `n` blocks, and
+every set partition with at most `n` blocks is such a pattern. -/
+theorem exists_ker_append_eq_iff_card_quotient_le {γ : Setoid (Fin (k + l))} :
+    (∃ (a : Fin k → Fin n) (b : Fin l → Fin n), Setoid.ker (Fin.append a b) = γ) ↔
+      Nat.card (Quotient γ) ≤ n := by
+  rw [← Nat.card_fin n, ← Setoid.exists_ker_eq_iff_card_quotient_le, Nat.card_fin,
+    (Fin.appendEquiv k l).surjective.exists, Prod.exists]
+  rfl
+
+end Pattern
+
+end TauCeti
+
+namespace Setoid
+
+variable {K : Type*} [CommSemiring K] {n k l : ℕ}
+
 /-- The matrix entry of a pattern map. -/
 theorem toMatrix'_patternMap_apply (γ : Setoid (Fin (k + l))) (b : Fin l → Fin n)
-    (a : Fin k → Fin n) [Decidable (Setoid.ker (Fin.append a b) = γ)] :
+    (a : Fin k → Fin n) [Decidable (ker (Fin.append a b) = γ)] :
     LinearMap.toMatrix' (patternMap K n k l γ) b a =
-      if Setoid.ker (Fin.append a b) = γ then 1 else 0 := by
+      if ker (Fin.append a b) = γ then 1 else 0 := by
   rw [patternMap, Matrix.toMatrix'_mulVecLin, Matrix.of_apply]
   congr
 
 /-- A pattern map sums the input tensor over the input tuples whose pattern with `b` is `γ`. -/
 theorem patternMap_apply [DecidableEq (Setoid (Fin (k + l)))] (γ : Setoid (Fin (k + l)))
     (x : (Fin k → Fin n) → K) (b : Fin l → Fin n) :
-    patternMap K n k l γ x b = ∑ a with Setoid.ker (Fin.append a b) = γ, x a := by
-  rw [patternMap, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [Matrix.of_apply]
-  split_ifs <;> simp_all
-
-/-- Relabelling both tuples by the same permutation does not change their equality pattern. -/
-theorem ker_append_comp (σ : Equiv.Perm (Fin n)) (a : Fin k → Fin n) (b : Fin l → Fin n) :
-    Setoid.ker (Fin.append (σ ∘ a) (σ ∘ b)) = Setoid.ker (Fin.append a b) :=
-  (exists_perm_comp_eq_iff_ker_eq.mp ⟨σ, Fin.comp_append σ a b⟩).symm
-
-/-- Two pairs of tuples with the same equality pattern differ by one relabelling. -/
-theorem exists_perm_of_ker_append_eq {a a' : Fin k → Fin n} {b b' : Fin l → Fin n}
-    (h : Setoid.ker (Fin.append a b) = Setoid.ker (Fin.append a' b')) :
-    ∃ σ : Equiv.Perm (Fin n), σ ∘ a = a' ∧ σ ∘ b = b' := by
-  obtain ⟨σ, hσ⟩ := exists_perm_comp_eq_iff_ker_eq.mpr h
-  rw [Fin.comp_append, Fin.append_inj] at hσ
-  exact ⟨σ, hσ⟩
-
-/-- The equality pattern of a pair of tuples with values in `Fin n` has at most `n` blocks, and
-every set partition with at most `n` blocks is such a pattern. -/
-theorem exists_ker_append_eq_iff_card_quotient_le {γ : Setoid (Fin (k + l))} :
-    (∃ (a : Fin k → Fin n) (b : Fin l → Fin n), Setoid.ker (Fin.append a b) = γ) ↔
-      Nat.card (Quotient γ) ≤ n := by
-  rw [← Nat.card_fin n, ← Setoid.exists_ker_eq_iff_card_quotient_le, Nat.card_fin]
-  refine ⟨fun ⟨a, b, h⟩ ↦ ⟨_, h⟩, fun ⟨c, h⟩ ↦
-    ⟨fun i ↦ c (Fin.castAdd l i), fun i ↦ c (Fin.natAdd k i), ?_⟩⟩
-  rwa [Fin.append_castAdd_natAdd]
+    patternMap K n k l γ x b = ∑ a with ker (Fin.append a b) = γ, x a := by
+  rw [← LinearMap.toMatrix'_mulVec, Matrix.mulVec, dotProduct, Finset.sum_filter]
+  simp_rw [toMatrix'_patternMap_apply, ite_mul, one_mul, zero_mul]
 
 /-- Pattern maps are equivariant. -/
 theorem patternMap_mem_equivariantMaps (γ : Setoid (Fin (k + l))) :
@@ -186,7 +199,15 @@ theorem patternMap_mem_equivariantMaps (γ : Setoid (Fin (k + l))) :
   classical
   rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
   intro σ b a
-  simp only [toMatrix'_patternMap_apply, ker_append_comp]
+  simp only [toMatrix'_patternMap_apply, Equiv.Perm.ker_append_comp]
+
+end Setoid
+
+namespace TauCeti
+
+section Pattern
+
+variable {K : Type*} [CommSemiring K] {n k l : ℕ}
 
 variable (n) in
 /-- The equality pattern of a pair of tuples, as a set partition with at most `n` blocks. -/
@@ -196,38 +217,40 @@ private def pairPattern (a : Fin k → Fin n) (b : Fin l → Fin n) :
 
 private theorem pairPattern_comp (σ : Equiv.Perm (Fin n)) (a : Fin k → Fin n)
     (b : Fin l → Fin n) : pairPattern n (σ ∘ a) (σ ∘ b) = pairPattern n a b :=
-  Subtype.ext (ker_append_comp σ a b)
+  Subtype.ext (σ.ker_append_comp a b)
+
+private theorem surjective_pairPattern :
+    Function.Surjective fun p : (Fin l → Fin n) × (Fin k → Fin n) ↦ pairPattern n p.2 p.1 :=
+  fun γ ↦ by
+    obtain ⟨a, b, hab⟩ := exists_ker_append_eq_iff_card_quotient_le.mpr γ.property
+    exact ⟨(b, a), Subtype.ext hab⟩
 
 variable (K n k l) in
 /-- The equivariant layer whose matrix entry at `(b, a)` is the coefficient that `c` gives to the
-equality pattern of `(a, b)`. -/
+equality pattern of `(a, b)`: precomposition with the pattern of a pair, read as a matrix. -/
 private noncomputable def ofPatternCoeffs :
     ({γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n} → K) →ₗ[K]
-      equivariantMaps K n k l where
-  toFun c := ⟨(Matrix.of fun b a ↦ c (pairPattern n a b)).mulVecLin, by
-    rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
-    intro σ b a
-    rw [Matrix.toMatrix'_mulVecLin, Matrix.of_apply, Matrix.of_apply, pairPattern_comp]⟩
-  map_add' c d := Subtype.ext (LinearMap.toMatrix'.injective (by ext; simp))
-  map_smul' r c := Subtype.ext (LinearMap.toMatrix'.injective (by ext; simp))
+      equivariantMaps K n k l :=
+  LinearMap.codRestrict _ (Matrix.toLin'.toLinearMap ∘ₗ (Matrix.ofLinearEquiv K).toLinearMap ∘ₗ
+      (LinearEquiv.curry K K _ _).toLinearMap ∘ₗ
+      LinearMap.funLeft K K fun p : (Fin l → Fin n) × (Fin k → Fin n) ↦ pairPattern n p.2 p.1)
+    fun c ↦ by
+      rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]
+      intro σ b a
+      simp [LinearMap.funLeft_apply, pairPattern_comp]
 
 private theorem toMatrix'_ofPatternCoeffs_apply
     (c : {γ : Setoid (Fin (k + l)) // Nat.card (Quotient γ) ≤ n} → K) (b : Fin l → Fin n)
     (a : Fin k → Fin n) :
     LinearMap.toMatrix' (ofPatternCoeffs K n k l c : ((Fin k → Fin n) → K) →ₗ[K] _) b a =
       c (pairPattern n a b) := by
-  rw [ofPatternCoeffs, LinearMap.coe_mk, AddHom.coe_mk, Matrix.toMatrix'_mulVecLin,
-    Matrix.of_apply]
+  simp [ofPatternCoeffs, LinearMap.funLeft_apply]
 
 private theorem bijective_ofPatternCoeffs : Function.Bijective (ofPatternCoeffs K n k l) := by
   constructor
-  · -- A coefficient is the matrix entry at any pair with the given pattern.
-    intro c d h
-    funext γ
-    obtain ⟨a, b, hab⟩ := exists_ker_append_eq_iff_card_quotient_le.mpr γ.property
-    have := congrArg (fun T : equivariantMaps K n k l ↦ LinearMap.toMatrix' T.val b a) h
-    simp only [toMatrix'_ofPatternCoeffs_apply] at this
-    rwa [show pairPattern n a b = γ from Subtype.ext hab] at this
+  · -- Precomposition with the surjective pattern map is injective.
+    refine fun c d h ↦ LinearMap.funLeft_injective_of_surjective K K _ surjective_pairPattern ?_
+    exact Function.curry_injective (by simpa [ofPatternCoeffs] using congrArg Subtype.val h)
   · -- Read the coefficients of an equivariant layer off one pair per pattern.
     rintro ⟨T, hT⟩
     rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp] at hT
@@ -259,7 +282,8 @@ theorem patternBasis_apply (γ : {γ : Setoid (Fin (k + l)) // Nat.card (Quotien
   refine LinearMap.toMatrix'.injective (Matrix.ext fun b a ↦ ?_)
   simp only [patternBasis, Module.Basis.coe_ofEquivFun, LinearEquiv.symm_symm,
     LinearEquiv.ofBijective_apply]
-  rw [toMatrix'_ofPatternCoeffs_apply, toMatrix'_patternMap_apply, Pi.single_apply, pairPattern]
+  rw [toMatrix'_ofPatternCoeffs_apply, Setoid.toMatrix'_patternMap_apply, Pi.single_apply,
+    pairPattern]
   exact if_congr Subtype.ext_iff rfl rfl
 
 /-- The coordinate of an equivariant layer at a pattern `γ` is its matrix entry at any pair of
