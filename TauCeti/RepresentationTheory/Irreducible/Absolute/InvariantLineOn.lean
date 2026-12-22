@@ -36,11 +36,12 @@ irreducible on `D_Q` but absolutely reducible on `I_Q` is *vexing*, and at a ram
 Each of these reducibility conditions is `HasAbsoluteInvariantLineOn` for a two-dimensional `ρ₀`.
 
 The predicate is unchanged when the representation is conjugated by an invertible matrix or
-twisted by a character, and when the subgroup is conjugated by an element of `G`; in particular it does not depend on the choice of
-a prime `Q` above `ℓ` in a Galois orbit, for decomposition groups (stabilizers) and inertia groups
-alike. When `n` is nonempty it holds on every subgroup acting trivially (such as the trivial
-subgroup, or an inertia group at an unramified prime), and more generally on every
-subgroup whose image consists of commuting matrices; it passes to smaller subgroups. Two elements
+twisted by a character, and when the subgroup is conjugated by an element of `G`; in particular
+it does not depend on the choice of a prime `Q` above `ℓ` in a Galois orbit, for decomposition
+groups (stabilizers) and inertia groups alike. When `n` is nonempty it holds on every subgroup
+acting trivially (such as the trivial subgroup, or an inertia group at an unramified prime), and
+more generally on every subgroup whose image consists of commuting matrices; it passes to smaller
+subgroups. Two elements
 `g, h ∈ H` with `ρ(h g h⁻¹) = ρ(g)⁻¹` and `ρ(g)² - 1` invertible exclude it: a common eigenvector
 would be an eigenvector of `ρ(g)` with eigenvalue `±1`. This covers the standard two-dimensional
 representation of `S₃` in characteristic other than `3`, where a `3`-cycle has two eigenlines
