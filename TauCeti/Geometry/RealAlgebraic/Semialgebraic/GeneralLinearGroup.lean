@@ -64,7 +64,8 @@ theorem finite_connectedComponents_of_forall_eval_eq_zero :
   have := finite_connectedComponents_iff_finite_image_connectedComponentIn.2
     hT.finite_image_connectedComponentIn
   let f (x : T) : S := ⟨mkOfDetNeZero (Matrix.of fun i j ↦ x.val (i, j))
-    ((eval_det_mvPolynomialX m ℝ _).symm.trans_ne x.property.2), (h _).2 (Set.mem_iInter.1 x.property.1)⟩
+    ((eval_det_mvPolynomialX m ℝ _).symm.trans_ne x.property.2),
+    (h _).2 (Set.mem_iInter.1 x.property.1)⟩
   have hf : Continuous f := by
     -- An operator norm makes `GL m ℝ` an open subset of the matrices.
     open scoped Matrix.Norms.Operator in
