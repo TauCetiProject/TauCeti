@@ -100,6 +100,7 @@ theorem contDiffAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : 
     rw [show k + 1 - μ = (k - μ : ℕ) + 1 by omega, Nat.cast_add_one]
     exact contDiffAt_succ_iff_hasFDerivAt.2 ⟨_, ⟨_, eventually_card_filter_le t i (k + 1 + 2) x,
       fun y hy => (hasDerivAt_bSpline_of_card_le ht k i (hy.trans (by omega))).hasFDerivAt⟩,
-      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℝ)).contDiff.contDiffAt.comp x hg⟩
+      by simpa only [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton] using
+        (contDiffAt_const (c := (1 : ℝ →L[ℝ] ℝ))).smulRight hg⟩
 
 end TauCeti

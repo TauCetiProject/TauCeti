@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Spline.BSpline.Basic
 public import TauCeti.Analysis.Calculus.DividedDifference.Basic
 public import TauCeti.Analysis.SpecialFunctions.TruncatedPower
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 import TauCeti.Order.Fin.Basic
 
@@ -295,12 +296,6 @@ theorem bSpline_eq_dividedDifference {t : ℕ → ℝ} (ht : Monotone t) (k i : 
       sub_mul_dividedDifference_truncatedPower_succ ht]
     ring
 
-/-- The number of the knots `t i, …, t (i + m - 1)` equal to `x`, counted over `Fin m`. -/
-private theorem card_filter_fin_eq (t : ℕ → ℝ) (i m : ℕ) (x : ℝ) :
-    #{j : Fin m | t (i + j) = x} = #{j ∈ range m | t (i + j) = x} := by
-  simp only [card_filter]
-  exact Fin.sum_univ_eq_sum_range (fun j => if t (i + j) = x then 1 else 0) m
-
 /-- The B-spline of degree `k` with nondecreasing knots is continuous at every point that occurs
 at most `k` times among its knots `t i, …, t (i + k + 1)`. -/
 theorem continuousAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
@@ -313,7 +308,7 @@ theorem continuousAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x 
   rw [hfun]
   exact continuousAt_const.mul
     ((ht.comp_add_val i (k + 2)).continuousAt_dividedDifference_truncatedPower
-      (by rwa [card_filter_fin_eq]))
+      (by rwa [Fin.card_filter_univ_eq_card_filter_range fun j => t (i + j) = x]))
 
 /-- **The derivative of a B-spline.** At a point `x` that occurs at most `k` times among the
 knots `t i, …, t (i + k + 2)` of a nondecreasing knot sequence,
@@ -332,7 +327,8 @@ theorem hasDerivAt_bSpline_of_card_le {t : ℕ → ℝ} (ht : Monotone t) (k i :
       fun_ite_eq_truncatedPower, show i + (k + 1) + 1 = i + k + 2 by omega]
   rw [hfun]
   refine (((ht.comp_add_val i (k + 3)).hasDerivAt_dividedDifference_truncatedPower
-    (by rwa [card_filter_fin_eq])).const_mul (t (i + k + 2) - t i)).congr_deriv ?_
+    (by rwa [Fin.card_filter_univ_eq_card_filter_range fun j => t (i + j) = x])).const_mul
+      (t (i + k + 2) - t i)).congr_deriv ?_
   have hkey := sub_mul_dividedDifference_succ_comp_add (truncatedPower x k) ht i (k + 1)
   have hshift : i + k + 2 = i + 1 + k + 1 := by omega
   rw [show i + (k + 1) + 1 = i + 1 + k + 1 by omega] at hkey
