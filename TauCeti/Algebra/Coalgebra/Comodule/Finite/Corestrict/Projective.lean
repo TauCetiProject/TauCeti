@@ -205,16 +205,14 @@ variable (R C) in
 the identity functor. -/
 def corestrictProjectiveBialgHomId :
     corestrictProjective.{u, v, v, u} (BialgHom.id R C).toCoalgHom ≅ 𝟭 _ :=
-  ((isProjective R C).fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.isoWhiskerLeft (isProjective R C).ι (corestrictBialgHomId R C))
+  corestrictProjectiveId R C
 
 variable (R C) in
 /-- The comparison for the identity homomorphism of a bialgebra is the comparison for the identity
 homomorphism of the underlying coalgebra. -/
 theorem corestrictProjectiveBialgHomId_def :
     corestrictProjectiveBialgHomId.{u, v} R C = corestrictProjectiveId.{u, v, u} R C :=
-  Iso.ext <| NatTrans.ext <| funext fun V ↦ ObjectProperty.hom_ext _ <|
-    congrArg (fun e ↦ e.hom.app V.obj) (corestrictBialgHomId_def R C)
+  (rfl)
 
 /-- On underlying comodules, `corestrictProjectiveBialgHomId` is `corestrictBialgHomId`. -/
 @[simp]
@@ -222,7 +220,7 @@ theorem corestrictProjectiveBialgHomId_hom_app_hom
     (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((corestrictProjectiveBialgHomId R C).hom.app V).hom =
       (corestrictBialgHomId R C).hom.app V.obj :=
-  (rfl)
+  congrArg (fun e ↦ e.hom.app V.obj) (corestrictBialgHomId_def R C).symm
 
 /-- On underlying comodules, the inverse of `corestrictProjectiveBialgHomId` is the inverse of
 `corestrictBialgHomId`. -/
@@ -231,14 +229,16 @@ theorem corestrictProjectiveBialgHomId_inv_app_hom
     (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((corestrictProjectiveBialgHomId R C).inv.app V).hom =
       (corestrictBialgHomId R C).inv.app V.obj :=
-  (rfl)
+  congrArg (fun e ↦ e.inv.app V.obj) (corestrictBialgHomId_def R C).symm
 
 /-- The comparison of corestriction along the identity with the identity functor is monoidal. -/
 instance isMonoidal_corestrictProjectiveBialgHomId_hom :
-    NatTrans.IsMonoidal (corestrictProjectiveBialgHomId.{u, v} R C).hom :=
-  .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
+    NatTrans.IsMonoidal (corestrictProjectiveBialgHomId.{u, v} R C).hom := by
+  have h : NatTrans.IsMonoidal (corestrictBialgHomId.{u, v} R C).hom := inferInstance
+  rw [corestrictBialgHomId_def] at h
+  exact .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
     (congrArg (· ≫ _) ((BialgHom.id R C).corestrictProjective_μ_hom X Y)).trans <|
-      NatTrans.IsMonoidal.tensor (τ := (corestrictBialgHomId R C).hom) X.obj Y.obj
+      h.tensor X.obj Y.obj
 
 end TauCeti.FGComoduleCat
 
@@ -249,22 +249,20 @@ is successive corestriction. -/
 def corestrictProjectiveCompIso (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
     corestrictProjective.{u, v, x, u} (g.comp f).toCoalgHom ≅
       corestrictProjective f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom :=
-  ((isProjective R E).fullyFaithfulι.whiskeringRight _).preimageIso
-    (Functor.isoWhiskerLeft (isProjective R C).ι (f.corestrictCompIso g))
+  f.toCoalgHom.corestrictProjectiveCompIso g.toCoalgHom
 
 /-- The comparison for a composite of homomorphisms of bialgebras is the comparison for the
 composite of the underlying homomorphisms of coalgebras. -/
 theorem corestrictProjectiveCompIso_def (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
     f.corestrictProjectiveCompIso g = f.toCoalgHom.corestrictProjectiveCompIso g.toCoalgHom :=
-  Iso.ext <| NatTrans.ext <| funext fun V ↦ ObjectProperty.hom_ext _ <|
-    congrArg (fun e ↦ e.hom.app V.obj) (corestrictCompIso_def f g)
+  (rfl)
 
 /-- On underlying comodules, `corestrictProjectiveCompIso` is `corestrictCompIso`. -/
 @[simp]
 theorem corestrictProjectiveCompIso_hom_app_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIso g).hom.app V).hom = (f.corestrictCompIso g).hom.app V.obj :=
-  (rfl)
+  congrArg (fun e ↦ e.hom.app V.obj) (corestrictCompIso_def f g).symm
 
 /-- On underlying comodules, the inverse of `corestrictProjectiveCompIso` is the inverse of
 `corestrictCompIso`. -/
@@ -272,14 +270,16 @@ theorem corestrictProjectiveCompIso_hom_app_hom (f : C →ₐc[R] D) (g : D →�
 theorem corestrictProjectiveCompIso_inv_app_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     (V : (isProjective.{u, v, u} R C).FullSubcategory) :
     ((f.corestrictProjectiveCompIso g).inv.app V).hom = (f.corestrictCompIso g).inv.app V.obj :=
-  (rfl)
+  congrArg (fun e ↦ e.inv.app V.obj) (corestrictCompIso_def f g).symm
 
 /-- The comparison of corestriction along a composite with successive corestriction is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIso_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E) :
-    NatTrans.IsMonoidal (f.corestrictProjectiveCompIso g).hom :=
-  .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
+    NatTrans.IsMonoidal (f.corestrictProjectiveCompIso g).hom := by
+  have h : NatTrans.IsMonoidal (f.corestrictCompIso.{u, v, w, x} g).hom := inferInstance
+  rw [corestrictCompIso_def] at h
+  exact .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
     (congrArg (· ≫ _) ((g.comp f).corestrictProjective_μ_hom X Y)).trans <|
-      (NatTrans.IsMonoidal.tensor (τ := (f.corestrictCompIso g).hom) X.obj Y.obj).trans <|
+      (h.tensor X.obj Y.obj).trans <|
         congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
           (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y))).symm
 
