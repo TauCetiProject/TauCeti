@@ -12,8 +12,8 @@ import Mathlib.Algebra.BigOperators.Intervals
 /-!
 # Iterates of block-triangular additive endomorphisms
 
-Given additive monoid homomorphisms `L₀ : M →+ M`, `L₁ : N →+ N`, and `ι : M →+ N` between
-commutative additive monoids, the block-triangular endomorphism
+Given additive monoid homomorphisms `L₀ : M →+ M`, `L₁ : N →+ N`, and `ι : M →+ N`, where `M`
+is an additive monoid and `N` is a commutative additive monoid, the block-triangular endomorphism
 `T : M × N →+ M × N`, `(x, y) ↦ (L₀ x, ι x + L₁ y)` has explicit `n`-th iterate:
 
 * `(T^[n] (x, y)).1 = L₀^[n] x`,
@@ -47,7 +47,7 @@ public section
 
 namespace AddMonoidHom
 
-variable {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+variable {M N : Type*} [AddMonoid M] [AddCommMonoid N]
 
 /-- The block-lower-triangular additive endomorphism `(x, y) ↦ (L₀ x, ι x + L₁ y)` on `M × N`. -/
 def blockLowerTriangular (L₀ : M →+ M) (L₁ : N →+ N) (ι : M →+ N) : M × N →+ M × N where
