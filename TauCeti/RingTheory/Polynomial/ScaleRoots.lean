@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # Root scaling of finite products, derivatives and separability
@@ -27,6 +29,10 @@ This is how a separable polynomial over a valued field is given integral coeffic
 losing separability. Over a commutative semiring without zero divisors, scaling the roots by a
 unit defines a multiplicative automorphism `Polynomial.scaleRootsMulEquiv` of `R[X]`, and hence
 preserves irreducibility (`Irreducible.scaleRoots`).
+
+For a monic family `Q(t, Y)` with coefficients polynomial in `t`, scaling the roots of `Q(1 / s, Y)`
+by a suitable power of `s` gives a monic family with coefficients polynomial in `s`, so regular at
+`s = 0` (`Polynomial.Monic.exists_map_evalRingHom_eq_scaleRoots_map_evalRingHom_inv`).
 
 For an algebra `K` over `F` that is a domain, scaling the roots of `p : F[X]` by `u` multiplies
 the roots of `p` in `K` by `algebraMap F K u` when that is a unit, even if `algebraMap F K` is not
@@ -150,6 +156,33 @@ theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irredu
     {s : R} (hs : IsUnit s) : Irreducible (p.scaleRoots s) := by
   obtain ⟨a, rfl⟩ := hs
   exact hp.map (scaleRootsMulEquiv a)
+
+/-- **Roots scaled at infinity.** For `Q(t, Y)` monic in `Y` with coefficients in `K[t]`, there are
+`D` and a polynomial `F(s, Y)`, monic in `Y` of the same degree with coefficients in `K[s]`, such
+that for every `s ≠ 0` the roots of `F(s, Y)` are `s ^ D` times those of `Q(1 / s, Y)`. Thus `F` is
+a model of `Q` that is regular at `t = ∞`. -/
+theorem Monic.exists_map_evalRingHom_eq_scaleRoots_map_evalRingHom_inv {K : Type*} [Semifield K]
+    {Q : K[X][X]} (hQ : Q.Monic) :
+    ∃ (D : ℕ) (F : K[X][X]), F.Monic ∧ F.natDegree = Q.natDegree ∧
+      ∀ s ≠ 0, F.map (evalRingHom s) = (Q.map (evalRingHom s⁻¹)).scaleRoots (s ^ D) := by
+  set n := Q.natDegree
+  set D := (Finset.range n).sup fun k ↦ (Q.coeff k).natDegree
+  have hD (k : ℕ) (hk : k < n) : (Q.coeff k).natDegree ≤ (n - k) * D :=
+    (Finset.le_sup (f := fun k ↦ (Q.coeff k).natDegree) (Finset.mem_range.mpr hk)).trans
+      (Nat.le_mul_of_pos_left _ (by omega))
+  refine ⟨D, TauCeti.Polynomial.monicOfCoeff fun k : Fin n ↦ reflect ((n - k) * D) (Q.coeff k),
+    TauCeti.Polynomial.monic_monicOfCoeff _, TauCeti.Polynomial.natDegree_monicOfCoeff _,
+    fun s hs ↦ ?_⟩
+  -- Both sides are monic of degree `n`, so it suffices to compare the lower coefficients.
+  rw [TauCeti.Polynomial.map_monicOfCoeff, ← TauCeti.Polynomial.monicOfCoeff_coeff
+    ((monic_scaleRoots_iff (s ^ D)).mpr (hQ.map (evalRingHom s⁻¹)))
+    ((natDegree_scaleRoots _ _).trans (hQ.natDegree_map _))]
+  refine congrArg _ (_root_.funext fun k ↦ ?_)
+  have h : (reflect ((n - k) * D) (Q.coeff k)).eval s =
+      (Q.coeff k).eval s⁻¹ * s ^ ((n - k) * D) := by
+    rw [← mul_inv_eq_iff_eq_mul₀ (pow_ne_zero _ hs), ← inv_pow]
+    simpa using (Q.coeff k).eval₂_inv_reflect_mul_pow (RingHom.id K) (inv_ne_zero hs) (hD k k.isLt)
+  simp [h, hQ.natDegree_map, n, ← pow_mul, mul_comm D]
 
 /-- When `algebraMap F K u` is a unit of `K`, scaling the roots of `p` by `u` multiplies every
 root of `p` in `K` by `algebraMap F K u`, even when `algebraMap F K` is not injective. -/

@@ -124,18 +124,18 @@ lemma exists_polynomial_map_eq_smul (M : Submonoid A) [IsLocalization M S] {κ :
   exact ⟨q', by simpa [Algebra.smul_def, smul_eq_C_mul] using hq'⟩
 
 open Polynomial in
+attribute [local instance] Polynomial.algebra in
 /-- **Clearing the denominators of a bivariate polynomial.** Some element of `M` multiplies a
 bivariate polynomial over the localization `S` into the image of the bivariate polynomials
-over `A`. -/
+over `A`. This is `exists_polynomial_map_eq_smul` for the localization `S[X]` of `A[X]`. -/
 lemma exists_bivariate_map_eq_smul (M : Submonoid A) [IsLocalization M S] (P : S[X][X]) :
     ∃ (b : M) (Q : A[X][X]), Q.map (mapRingHom (algebraMap A S)) = (b : A) • P := by
-  obtain ⟨b, hb⟩ := exists_polynomial_map_eq_smul M fun k : Fin (P.natDegree + 1) ↦ P.coeff k
-  choose q hq using hb
-  refine ⟨b, ∑ k : Fin (P.natDegree + 1), monomial k (q k), ?_⟩
-  conv_rhs => rw [P.as_sum_range, Finset.sum_range, Finset.smul_sum]
-  rw [Polynomial.map_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [map_monomial, coe_mapRingHom, hq, smul_monomial]
+  have := Polynomial.isLocalization M S
+  obtain ⟨⟨_, b, hb, rfl⟩, hP⟩ := exists_polynomial_map_eq_smul (M.map C) fun _ : Unit ↦ P
+  obtain ⟨Q, hQ⟩ := hP ()
+  refine ⟨⟨b, hb⟩, Q, ?_⟩
+  rw [← Polynomial.algebraMap_def, hQ]
+  simp only [C_eq_algebraMap, IsScalarTower.algebraMap_smul]
 
 end
 

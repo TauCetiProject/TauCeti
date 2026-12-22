@@ -24,8 +24,6 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.IntegerValues
 import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.Polynomial.Puiseux.Monic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.LinearAlgebra.Lagrange
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -127,12 +125,8 @@ private theorem iteratedDeriv_eq_branchCoeff (hN : N ≠ 0) {a : ℝ → ℝ} {r
         rw [ih hy, Pi.mul_apply, Function.comp_apply, Function.comp_apply]
     have hρd : HasDerivAt (fun t : ℝ ↦ t ^ (-(N : ℝ)⁻¹)) (-(N : ℝ)⁻¹ * ρ ^ (N + 1)) t := by
       have h := Real.hasDerivAt_rpow_const (p := -(N : ℝ)⁻¹) (Or.inl ht0.ne')
-      convert h using 2
-      rw [← Real.rpow_natCast, ← Real.rpow_mul ht0.le]
-      congr 1
-      push_cast
-      field_simp
-      ring
+      rwa [Real.rpow_sub_one ht0.ne', div_eq_mul_inv, ← rpow_neg_inv_pow hN ht0.le,
+        ← pow_succ'] at h
     have hw : HasDerivAt w (deriv w ρ) ρ :=
       ((analyticOnNhd_branchCoeff ha D k ρ (hball t ht)).differentiableAt).hasDerivAt
     have hd := ((hasDerivAt_zpow e ρ (Or.inl hρ0)).comp t hρd).mul (hw.comp t hρd)
@@ -293,38 +287,6 @@ end Branch
 
 section AtTop
 
-/-- **Roots scaled at infinity.** For `Q` monic over `ℂ[t]` of degree `n` in `Y`, there are `D`
-and a family `F(s)` of monic polynomials of degree `n`, with coefficients polynomial in `s`,
-whose roots for `s ≠ 0` are `s ^ D` times those of `Q(1 / s, Y)`. -/
-private theorem exists_eq_scaleRoots_map_evalRingHom_inv {Q : ℂ[X][X]} (hQ : Q.Monic) :
-    ∃ (D : ℕ) (F : ℂ → ℂ[X]), (∀ s, (F s).Monic) ∧ (∀ s, (F s).natDegree = Q.natDegree) ∧
-      (∀ k < Q.natDegree, ∃ b : ℂ[X], ∀ s, (F s).coeff k = b.eval s) ∧
-      ∀ s ≠ 0, F s = (Q.map (evalRingHom s⁻¹)).scaleRoots (s ^ D) := by
-  classical
-  set n := Q.natDegree
-  set D := (Finset.range n).sup fun k ↦ (Q.coeff k).natDegree
-  have hD (k : ℕ) (hk : k < n) : (Q.coeff k).natDegree ≤ (n - k) * D :=
-    (Finset.le_sup (f := fun k ↦ (Q.coeff k).natDegree) (Finset.mem_range.mpr hk)).trans
-      (Nat.le_mul_of_pos_left _ (by omega))
-  set b : ℕ → ℂ[X] := fun k ↦ reflect ((n - k) * D) (Q.coeff k)
-  set F : ℂ → ℂ[X] := fun s ↦ TauCeti.Polynomial.monicOfCoeff fun k : Fin n ↦ (b k).eval s
-  have hcoeff (s : ℂ) (k : ℕ) (hk : k < n) : (F s).coeff k = (b k).eval s :=
-    TauCeti.Polynomial.coeff_monicOfCoeff _ ⟨k, hk⟩
-  refine ⟨D, F, fun s ↦ TauCeti.Polynomial.monic_monicOfCoeff _,
-    fun s ↦ TauCeti.Polynomial.natDegree_monicOfCoeff _,
-    fun k hk ↦ ⟨b k, fun s ↦ hcoeff s k hk⟩, fun s hs ↦ ?_⟩
-  -- Both sides are monic of degree `n`, so it suffices to compare the lower coefficients.
-  rw [← TauCeti.Polynomial.monicOfCoeff_coeff
-    ((monic_scaleRoots_iff (s ^ D)).mpr (hQ.map (evalRingHom s⁻¹)))
-    ((natDegree_scaleRoots _ _).trans (hQ.natDegree_map _))]
-  refine congrArg _ (funext fun k ↦ ?_)
-  have h : (b k).eval s * s⁻¹ ^ ((n - k) * D) = (Q.coeff k).eval s⁻¹ := by
-    let := invertibleOfNonzero (inv_ne_zero hs)
-    simpa [invOf_eq_inv] using
-      eval₂_reflect_mul_pow (RingHom.id ℂ) s⁻¹ ((n - k) * D) (Q.coeff k) (hD k k.isLt)
-  rw [coeff_scaleRoots, hQ.natDegree_map, coeff_map, coe_evalRingHom, ← h, ← pow_mul, mul_comm D,
-    mul_assoc, ← mul_pow, inv_mul_cancel₀ hs, one_pow, mul_one]
-
 /-- **Puiseux branches at infinity.** Let `Q(t, Y)` be monic in `Y` with coefficients in `ℂ[t]`,
 and separable in `Y` at every `t` with `|t| > R`. Then there are `N ≠ 0`, `D`, a threshold `T`
 and functions `u_i`, analytic at `0`, such that for every real `t > T` the specialization
@@ -334,16 +296,17 @@ theorem _root_.Polynomial.Monic.exists_map_evalRingHom_eq_prod_X_sub_C_atTop {Q 
     ∃ (N D : ℕ) (T : ℝ) (u : Fin Q.natDegree → ℂ → ℂ), N ≠ 0 ∧ (∀ i, AnalyticAt ℂ (u i) 0) ∧
       ∀ t : ℝ, T < t → Q.map (evalRingHom (t : ℂ)) =
         ∏ i, (X - C ((t : ℂ) ^ D * u i ((t ^ (-(N : ℝ)⁻¹) : ℝ)))) := by
-  obtain ⟨D, F, hmonic, hdeg, hcoeff, hscale⟩ := exists_eq_scaleRoots_map_evalRingHom_inv hQ
+  obtain ⟨D, F, hmonic, hdeg, hscale⟩ :=
+    hQ.exists_map_evalRingHom_eq_scaleRoots_map_evalRingHom_inv
   -- Apply the local Puiseux theorem to `F` at `s = 0`.
   set R₀ := (max R 0 + 1)⁻¹
   have hR₀ : 0 < R₀ := inv_pos.mpr (by positivity)
-  have hF : ∀ k < Q.natDegree, AnalyticOnNhd ℂ (fun y ↦ (F y).coeff k) (ball 0 R₀) :=
-    fun k hk y _ ↦ by
-      obtain ⟨b, hb⟩ := hcoeff k hk
-      rw [show (fun y ↦ (F y).coeff k) = fun y ↦ b.eval y from funext hb]
-      exact AnalyticOnNhd.eval_polynomial b y (mem_univ y)
-  have hsepF : ∀ y ∈ ball (0 : ℂ) R₀, y ≠ 0 → (F y).Separable := fun y hy hy0 ↦ by
+  have hF : ∀ k < Q.natDegree,
+      AnalyticOnNhd ℂ (fun y ↦ (F.map (evalRingHom y)).coeff k) (ball 0 R₀) := fun k _ y _ ↦ by
+    simpa only [coeff_map, coe_evalRingHom] using
+      AnalyticOnNhd.eval_polynomial (F.coeff k) y (mem_univ y)
+  have hsepF : ∀ y ∈ ball (0 : ℂ) R₀, y ≠ 0 → (F.map (evalRingHom y)).Separable := by
+    intro y hy hy0
     rw [hscale y hy0]
     refine (hsep y⁻¹ ?_).scaleRoots (hy0.isUnit.pow D)
     rw [mem_ball_zero_iff] at hy
@@ -358,7 +321,8 @@ theorem _root_.Polynomial.Monic.exists_map_evalRingHom_eq_prod_X_sub_C_atTop {Q 
   have hR'le : R' ^ N ≤ R₀ :=
     (pow_le_of_le_one hR'.le (min_le_right _ _) hN).trans (min_le_left _ _)
   obtain ⟨u, hu, hfac, -⟩ := TauCeti.Polynomial.exists_analyticOnNhd_prod_X_sub_C_add_pow
-    (F := F) (c := 0) hF (fun y _ ↦ hmonic y) (fun y _ ↦ hdeg y) hsepF hN hR'le dvd_rfl
+    (F := fun y ↦ F.map (evalRingHom y)) (c := 0) hF (fun y _ ↦ hmonic.map _)
+    (fun y _ ↦ (hmonic.natDegree_map _).trans hdeg) hsepF hN hR'le dvd_rfl
   refine ⟨N, D, (R' ^ N)⁻¹, u, hN, fun i ↦ hu i 0 (mem_ball_self hR'), fun t ht ↦ ?_⟩
   -- Substitute `s = t⁻¹ = ζ ^ N` with `ζ = t ^ (-1 / N)` and undo the scaling of the roots.
   have hζ := rpow_neg_inv_mem_Ioo hN hR' ht

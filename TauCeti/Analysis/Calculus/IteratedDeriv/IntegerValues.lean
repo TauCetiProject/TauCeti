@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -23,8 +22,9 @@ integers of such a window, the interpolation error of `f` at one of them, with t
 nodes, would be a nonzero rational number whose denominator divides the product of the `m (m - 1)`
 differences of the nodes, so multiplied by this product it would be at least `1` in absolute value.
 But with `H = x ^ β` the product is at most `H ^ (m (m - 1))`, and by Cauchy's interpolation error
-formula the error is at most `C H ^ m / x`; since `H ^ (m ^ 2) = √x`, clearing the denominators
-leaves at most `C / √x`, which is less than `1` for large `x`.
+formula the error is at most `C H ^ m / x`; since `H ^ (m ^ 2) ≤ √x` for `x ≥ 1`, with equality
+for `m > 0`, clearing the denominators leaves at most `C / √x`, which is less than `1` for
+large `x`.
 
 This is the analytic estimate of Hilbert and Dörge in the proof of Hilbert's irreducibility
 theorem over `ℚ`, where `f` is the real or imaginary part of a Puiseux branch at infinity of a
