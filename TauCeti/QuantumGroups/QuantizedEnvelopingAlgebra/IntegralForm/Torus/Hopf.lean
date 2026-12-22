@@ -82,13 +82,6 @@ variable (D : CartanDatum ι X Y) {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K
   [IsFractionRing ℤ[T;T⁻¹] K]
 
 variable (K) in
-/-- Over a field of fractions of `A`, the tensor products of `U_v` over `A` and over `K` agree. -/
-theorem compatibleSMul_of_isFractionRing : TensorProduct.CompatibleSMul ℤ[T;T⁻¹] K
-    (QuantizedEnvelopingAlgebra D (laurentParameter K))
-    (QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
-  IsLocalization.tensorProduct_compatibleSMul (nonZeroDivisors ℤ[T;T⁻¹]) K _ _
-
-variable (K) in
 /-- **The toral part `U_A^0` of Lusztig's integral form is a Hopf algebra over `A = ℤ[v, v⁻¹]`**,
 with the operations of `U_v`, when `K` is a field of fractions of `A`. For every
 commutative `A`-algebra `R`, the base change `R ⊗[A] U_A^0` is then a Hopf algebra over `R`. -/

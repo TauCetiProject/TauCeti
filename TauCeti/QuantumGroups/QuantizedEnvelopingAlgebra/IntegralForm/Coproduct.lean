@@ -28,8 +28,9 @@ and the toral binomials the integral coproduct `comulAlgHom_toralBinomial` when 
 
 `Δ` restricts to a map `U_A → U_A ⊗[A] U_A` when `U_A ⊗[A] U_A → U_v ⊗[K] U_v` is injective.
 `Subalgebra.tensorSquareMap_injective` gives this when `U_A` is flat over `A` and the
-`K`-balanced and `A`-balanced tensor products of `U_v` agree (`TensorProduct.CompatibleSMul`); under
-these hypotheses, and when `A → K` is injective (`FaithfulSMul ℤ[T;T⁻¹] K`, as for
+`K`-balanced and `A`-balanced tensor products of `U_v` agree (`TensorProduct.CompatibleSMul`), which
+holds for `K` a field of fractions of `A` (`compatibleSMul_of_isFractionRing`); under these
+hypotheses, and when `A → K` is injective (`FaithfulSMul ℤ[T;T⁻¹] K`, as for
 `integralFormCounit`) so that the counit restricts, `Subalgebra.IsStableUnderHopfOps.hopfAlgebra`
 makes `U_A` a Hopf algebra over `A`.
 
@@ -39,6 +40,8 @@ makes `U_A` a Hopf algebra over `A`.
   `Δ`, `ε` and `S`, checked on the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm`:
   `Δ(U_A)` lies in the image of `U_A ⊗[A] U_A`.
+* `TauCeti.QuantizedEnvelopingAlgebra.compatibleSMul_of_isFractionRing`: the tensor products of
+  `U_v` over `A` and over `K` agree, for `K` a field of fractions of `A`.
 
 ## References
 
@@ -148,6 +151,14 @@ theorem comulAlgHom_mem_range_tensorSquareMap_of_mem_integralForm
     comulAlgHom D (laurentParameter K) x ∈
       (Subalgebra.tensorSquareMap K (integralForm D K)).range := by
   simpa using (isStableUnderHopfOps_integralForm).comul_mem hx
+
+variable (D K) in
+/-- Over a field of fractions of `A`, the tensor products of `U_v` over `A` and over `K` agree. -/
+theorem compatibleSMul_of_isFractionRing [IsFractionRing ℤ[T;T⁻¹] K] :
+    TensorProduct.CompatibleSMul ℤ[T;T⁻¹] K
+      (QuantizedEnvelopingAlgebra D (laurentParameter K))
+      (QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
+  IsLocalization.tensorProduct_compatibleSMul (nonZeroDivisors ℤ[T;T⁻¹]) K _ _
 
 end IntegralForm
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Subalgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
 /-!
 # The coproduct of toral binomials
