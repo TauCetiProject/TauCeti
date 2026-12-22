@@ -20,7 +20,8 @@ Let `Ω` be a convex open set of a finite-dimensional real inner product space `
 
 is a cubic polynomial in the first and second derivatives of `u`. On `C^{2,α}(Ω)` the fields
 `Du`, `∇u`, `D²u` and `Δu` depend continuously and linearly on `u`, with values in `C^{0,α}(Ω)`
-(for `Du` and `∇u` this uses the convexity of `Ω`), and pointwise products are continuous bilinear maps of
+(for `Du` and `∇u` this uses the convexity of `Ω`), and pointwise products are continuous
+bilinear maps of
 `C^{0,α}(Ω)` (`ContinuousLinearMap.compCkHolderOn₂`). Hence `M` is a smooth map
 `C^{2,α}(Ω) → C^{0,α}(Ω)`. Its cubic part vanishes to second order at `0`, so its derivative at `0`
 is the Laplacian. This is the smoothness and the linearization used by the implicit-function
@@ -112,7 +113,8 @@ theorem contDiff_holderNondivergenceOperator {n : WithTop ℕ∞} :
     hD).clm_apply hG
   have hcub := (((ContinuousLinearMap.mul ℝ ℝ).compCkHolderOn₂ hconv hα).contDiff.comp
     hsq).clm_apply hL
-  have hQ := (((ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)).compCkHolderOn₂ hconv hα).contDiff.comp hH).clm_apply hG
+  have hQ := (((ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)).compCkHolderOn₂ hconv
+    hα).contDiff.comp hH).clm_apply hG
   have hT := (((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).compCkHolderOn₂ hconv hα).contDiff.comp
     hQ).clm_apply hG
   exact (hL.add hcub).sub hT
@@ -128,8 +130,8 @@ theorem hasFDerivAt_holderNondivergenceOperator_zero :
     hα).hasFDerivAt.comp _ hD).clm_apply hG
   have hcub := (((ContinuousLinearMap.mul ℝ ℝ).compCkHolderOn₂ hconv hα).hasFDerivAt.comp _
     hsq).clm_apply hL
-  have hQ := (((ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)).compCkHolderOn₂ hconv hα).hasFDerivAt.comp _
-    hH).clm_apply hG
+  have hQ := (((ContinuousLinearMap.id ℝ (E →L[ℝ] E →L[ℝ] ℝ)).compCkHolderOn₂ hconv
+    hα).hasFDerivAt.comp _ hH).clm_apply hG
   have hT := (((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).compCkHolderOn₂ hconv hα).hasFDerivAt.comp _
     hQ).clm_apply hG
   convert (hL.add hcub).sub hT using 1 <;> ext1 v <;>
