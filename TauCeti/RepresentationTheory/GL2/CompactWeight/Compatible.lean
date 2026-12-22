@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.ComplexOrthogonal
+public import TauCeti.Geometry.Lie.Subgroup.Unitary.OrthogonalMatrix
 public import TauCeti.RepresentationTheory.GKModule.Compatible.Constructions
 public import TauCeti.RepresentationTheory.GL2.CompactWeight.Orthogonal
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -21,15 +22,15 @@ the differentiated inclusion `TauCeti.orthogonalLieInclusion` in `𝔤𝔩₂(�
 the sense of `TauCeti.GKModule.IsCompatible`. The smoothness is on both components of `O(2)`, where
 `g` acts on `v_ℓ` by `z(g) ^ (ε ℓ) v_{ε ℓ}`, `ε = det g`.
 
-The locally constant characters `TauCeti.orthogonalSignChar δ` of `O(2)` give twists that are again
-compatible (`TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`).
+The characters `TauCeti.orthogonalSignChar δ` of `O(2)` are locally constant
+(`TauCeti.isLocallyConstant_orthogonalSignChar`), so they give twists that are again compatible
+(`TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`).
 
 ## Main results
 
-* `TauCeti.orthogonalLieInclusion_fin_two`: `Lie O(2)` maps to the multiples of `J`.
+* `TauCeti.orthogonalLieInclusion_fin_two`: `Lie O(2)` maps into the real multiples of `J`.
 * `TauCeti.CompactWeightModule.isCompatible_gkModule`: the `(𝔤𝔩₂(ℂ), O(2))`-module of compact
   weights is compatible.
-* `TauCeti.isLocallyConstant_orthogonalSignChar`: `g ↦ (det g) ^ δ` is locally constant on `O(2)`.
 
 ## References
 
@@ -50,23 +51,7 @@ attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContin
 
 namespace TauCeti
 
-/-- The real matrix of a tangent vector to `O(2)` at `1` is a multiple of `J`. -/
-private theorem lieAlgebraEquiv_orthogonalGroup_fin_two
-    (ξ : GroupLieAlgebra (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ)) (orthogonalGroup (Fin 2) ℝ)) :
-    (Unitary.lieAlgebraEquiv (Matrix (Fin 2) (Fin 2) ℝ) ξ : Matrix (Fin 2) (Fin 2) ℝ) =
-      !![0, (Unitary.lieAlgebraEquiv (Matrix (Fin 2) (Fin 2) ℝ) ξ : Matrix (Fin 2) (Fin 2) ℝ) 0 1;
-        -(Unitary.lieAlgebraEquiv (Matrix (Fin 2) (Fin 2) ℝ) ξ : Matrix (Fin 2) (Fin 2) ℝ) 0 1,
-        0] := by
-  have h := transpose_lieAlgebraEquiv_orthogonalGroup ξ
-  generalize (Unitary.lieAlgebraEquiv (Matrix (Fin 2) (Fin 2) ℝ) ξ : Matrix (Fin 2) (Fin 2) ℝ) = A
-    at h ⊢
-  have h00 : A 0 0 = 0 := by simpa [self_eq_neg] using congr($h 0 0)
-  have h11 : A 1 1 = 0 := by simpa [self_eq_neg] using congr($h 1 1)
-  have h10 : A 1 0 = -A 0 1 := by simpa using congr($h 0 1)
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [h00, h11, h10]
-
-/-- **`Lie O(2)` consists of the multiples of `J`**: a tangent vector `ξ` to `O(2)` at `1`, with
+/-- **`Lie O(2)` maps into the real multiples of `J`**: a tangent vector `ξ` to `O(2)` at `1`, with
 real matrix `!![0, a; -a, 0]`, maps to `a J` in `𝔤𝔩₂(ℂ)`, `J = !![0, 1; -1, 0]`. -/
 theorem orthogonalLieInclusion_fin_two
     (ξ : GroupLieAlgebra (Unitary.model (Matrix (Fin 2) (Fin 2) ℝ)) (orthogonalGroup (Fin 2) ℝ)) :
@@ -76,27 +61,6 @@ theorem orthogonalLieInclusion_fin_two
   rw [orthogonalLieInclusion_apply, lieAlgebraEquiv_orthogonalGroup_fin_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [gl2RotationGenerator_def]
-
-/-- The characters `g ↦ (det g) ^ δ` of `O(2)` are locally constant. -/
-theorem isLocallyConstant_orthogonalSignChar (δ : ZMod 2) :
-    IsLocallyConstant (orthogonalSignChar δ) := by
-  have hdet : Continuous fun g : orthogonalGroup (Fin 2) ℝ ↦ (g : Matrix (Fin 2) (Fin 2) ℝ).det :=
-    continuous_subtypeVal.matrix_det
-  refine IsLocallyConstant.iff_eventually_eq _ |>.2 fun g ↦ ?_
-  have hε : (g : Matrix (Fin 2) (Fin 2) ℝ).det ≠ 0 := by
-    rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with h | h <;> simp [h]
-  have hmem : ∀ᶠ h : orthogonalGroup (Fin 2) ℝ in nhds g,
-      0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det * (h : Matrix (Fin 2) (Fin 2) ℝ).det :=
-    (continuous_const.mul hdet).continuousAt.eventually_const_lt (mul_self_pos.2 hε)
-  filter_upwards [hmem] with h hh
-  have hs : orthogonalSign h = orthogonalSign g := by
-    rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with h₁ | h₁ <;>
-      rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup h.property with h₂ | h₂ <;>
-      first
-      | rw [orthogonalSign_of_det_eq_one h₁, orthogonalSign_of_det_eq_one h₂]
-      | rw [orthogonalSign_of_det_eq_neg_one h₁, orthogonalSign_of_det_eq_neg_one h₂]
-      | norm_num [h₁, h₂] at hh
-  exact Units.ext (by simp [hs])
 
 namespace CompactWeightModule
 
@@ -155,7 +119,11 @@ private theorem fderiv_coeffPoly (ℓ : ℤ) (c d : ℂ) (a : ℝ) :
       (1 - (1 + (t * a : ℂ) ^ 2)) / 2 *
         ((1 + I * a * t) ^ (-ℓ).toNat * (1 - I * a * t) ^ (- -ℓ).toNat) * d := by
     funext t
-    simp [coeffPoly, phasePoly]
+    simp only [coeffPoly, phasePoly, smul_of, smul_cons, smul_eq_mul, mul_zero, smul_empty,
+      mul_neg, Fin.isValue, Matrix.add_apply, one_apply_eq, of_apply, cons_val', cons_val_zero,
+      cons_val_fin_one, add_zero, ofReal_one, cons_val_one, mul_one, ne_eq, zero_ne_one,
+      not_false_eq_true, one_apply_ne, zero_add, ofReal_mul, one_ne_zero, ofReal_neg,
+      sub_neg_eq_add, sub_add_cancel_left, neg_neg]
     ring_nf
   have ht : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 0 := ofRealCLM.hasDerivAt
   have hs : HasDerivAt (fun t : ℝ ↦ (1 + (t * a : ℂ) ^ 2)) 0 0 := by
@@ -172,7 +140,9 @@ private theorem fderiv_coeffPoly (ℓ : ℤ) (c d : ℂ) (a : ℝ) :
     ((hu (-ℓ).toNat).fun_mul (hw (- -ℓ).toNat))).mul_const d
   rw [hF, (h₁.fun_add h₂).deriv]
   push_cast at hℓ
-  simp
+  simp only [zero_div, ofReal_zero, mul_zero, add_zero, one_pow, sub_zero, mul_one, zero_mul, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_self_div_two, mul_neg, one_mul, zero_add,
+    neg_zero, neg_neg, sub_self]
   linear_combination (a * I * c) * hℓ
 
 /-! ### Compatibility -/
