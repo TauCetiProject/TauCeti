@@ -442,13 +442,7 @@ theorem counitAlgHom_mem_range_of_mem_integralForm
     | zero => simp
     | succ t => simp [simpleToralBinomial_def, prod_range_succ', zero_mem]
   · by_cases hm : quantumFactorial (laurentParameter K) m = 0
-    · -- Some denominator `v^(s+1) - v^(-(s+1))` vanishes, and with it the binomial.
-      obtain ⟨s, hs, h⟩ := quantumFactorial_eq_zero_iff.mp hm
-      rw [quantumInteger_def, div_eq_zero_iff] at h
-      obtain ⟨s, hs, h⟩ : ∃ s < m, laurentParameter K ^ ((s : ℤ) + 1) -
-          laurentParameter K ^ (-((s : ℤ) + 1)) = 0 :=
-        h.elim (fun h => ⟨s, hs, h⟩) fun h => ⟨0, by omega, by simpa using h⟩
-      rw [toralBinomial_eq_zero_of_lt D _ hs h, map_zero]
+    · rw [toralBinomial_eq_zero_of_quantumFactorial_eq_zero D _ hm, map_zero]
       exact zero_mem _
     · rw [counitAlgHom_toralBinomial_laurentParameter _ _ hm]
       exact RingHom.mem_range_self _ _
