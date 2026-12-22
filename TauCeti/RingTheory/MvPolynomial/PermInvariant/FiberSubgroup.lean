@@ -18,9 +18,10 @@ For a map `f : σ → β` on a finite set of variables, `TauCeti.fiberSubgroup f
 subgroup of the permutations of `σ` that move every variable within its fiber. Its invariants
 `TauCeti.MvPolynomial.permInvariants R (fiberSubgroup f)` are the polynomials that are symmetric
 separately in the variables of each fiber. This file proves that `R[σ]` is a free module of
-finite rank over these invariants, over every commutative ring, and that its rank is the order of
-the fiber subgroup, that is the product of the factorials of the fiber sizes. For a constant map
-this is the freeness of polynomials over symmetric polynomials, with rank `n!`
+finite type over these invariants, over every commutative ring. Over a nonzero ring its rank is
+the order of the fiber subgroup, that is the product of the factorials of the fiber sizes. For a
+constant map this is the freeness of polynomials over symmetric polynomials, with rank `n!`
+over a nonzero ring
 (`TauCeti.finrank_symmetricSubalgebra_mvPolynomial`).
 
 In the quiver Hecke algebra `R(ν)` on `n` strands, the polynomial families indexed by colour
@@ -33,13 +34,13 @@ the factor `∏ⱼ [νⱼ]!` in its graded rank.
 
 * `TauCeti.instFreePermInvariantsFiberSubgroup`: `R[σ]` is free over the fiber
   subgroup invariants.
-* `TauCeti.finrank_permInvariants_fiberSubgroup`: its rank is the order of the
-  fiber subgroup.
-* `TauCeti.finrank_permInvariants_fiberSubgroup_eq_prod`: the rank is the product
-  of the factorials of the fiber sizes.
+* `TauCeti.finrank_permInvariants_fiberSubgroup`: over a nonzero ring its rank is the order
+  of the fiber subgroup.
+* `TauCeti.finrank_permInvariants_fiberSubgroup_eq_prod`: over a nonzero ring the rank is
+  the product of the factorials of the fiber sizes.
 * `TauCeti.exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow`: there is a basis of
-  monomials whose generating function of fiber-weighted degrees, the graded rank, is the product
-  over the fibers of the sums `∑ₐ t ^ |a|` over their Artin exponents.
+  monomials whose generating function of fiber-weighted degrees is the product over the fibers
+  of the sums `∑ₐ t ^ |a|` over their Artin exponents. Over a nonzero ring this is the graded rank.
 
 ## Implementation notes
 
@@ -202,7 +203,10 @@ private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*
     let eq : permInvariants R (fiberSubgroup f) ≃ₗ[permInvariants R (fiberSubgroup f)]
         MvPolynomial σ R :=
       .ofBijective (Algebra.linearMap _ _)
-        ⟨Subtype.val_injective, fun p => ⟨⟨p, htop p⟩, rfl⟩⟩
+        ⟨fun p q h => Subtype.ext (by
+          simpa only [Algebra.linearMap_apply, Subalgebra.algebraMap_apply] using h),
+          fun p => ⟨⟨p, htop p⟩, by simp only [Algebra.linearMap_apply,
+            Subalgebra.algebraMap_apply]⟩⟩
     refine ⟨Unit, inferInstance, (Basis.singleton Unit _).map eq, fun _ _ => 0, ?_, fun _ => ?_,
       fun _ _ t => ?_⟩
     · simp [hgroup]
@@ -250,7 +254,8 @@ over the fiber subgroup invariants consisting of monomials `∏ₛ Xₛ ^ e k s`
 `t y`, attached to all the variables of the fiber over `y`, the weights `∏ₛ t (f s) ^ e k s` of
 the basis monomials sum to `∏_y ∑ₐ t y ^ |a|`, the sum over the Artin exponents `a` of the fiber
 over `y`. When the variables over `y` have degree `c y`, the basis monomials are homogeneous,
-and for `t y = q ^ c y` the left side is the graded rank of `R[σ]` over the invariants. -/
+and for `t y = q ^ c y` and nonzero `R` the left side is the graded rank of `R[σ]` over the
+invariants. -/
 theorem exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow [Fintype σ] [Fintype β] :
     ∃ (κ : Type) (_ : Fintype κ)
       (b : Basis κ (permInvariants R (fiberSubgroup f)) (MvPolynomial σ R))
