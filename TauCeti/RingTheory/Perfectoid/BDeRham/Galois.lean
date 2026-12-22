@@ -47,39 +47,32 @@ local notation "O" => 𝓞_ℂ_[p]
 local notation "G" => (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
 
 /-- The action of `Gal(PadicAlgCl p / K)` on the de Rham plus ring of `ℂ_p` by ring automorphisms,
-induced by its action on the integers of `ℂ_p`: `σ` acts by the map induced by `galoisEquiv σ`,
-with inverse the map induced by `(galoisEquiv σ).symm`. -/
-def bDeRhamPlusGaloisAction : G →* RingAut (BDeRhamPlus O p) where
-  toFun σ := RingEquiv.ofRingHom (bDeRhamPlusMap p (galoisEquiv σ).toRingHom)
-    (bDeRhamPlusMap p (galoisEquiv σ).symm.toRingHom)
-    (by rw [← bDeRhamPlusMap_comp, RingEquiv.toRingHom_comp_symm_toRingHom, bDeRhamPlusMap_id])
-    (by rw [← bDeRhamPlusMap_comp, RingEquiv.symm_toRingHom_comp_toRingHom, bDeRhamPlusMap_id])
-  map_one' := RingEquiv.ext fun x ↦ by
-    rw [RingEquiv.ofRingHom_apply, galoisEquiv_one, RingEquiv.toRingHom_refl', bDeRhamPlusMap_id,
-      RingHom.id_apply, RingAut.one_apply]
-  map_mul' σ τ := RingEquiv.ext fun x ↦ by
-    rw [RingAut.mul_apply, RingEquiv.ofRingHom_apply, RingEquiv.ofRingHom_apply,
-      RingEquiv.ofRingHom_apply, galoisEquiv_mul_toRingHom, bDeRhamPlusMap_comp, RingHom.comp_apply]
+induced by its action on the integers of `ℂ_p` through `TauCeti.bDeRhamPlusMapAut`: `σ` acts by the
+map induced by `galoisEquiv σ`. -/
+def bDeRhamPlusGaloisAction : G →* RingAut (BDeRhamPlus O p) :=
+  (bDeRhamPlusMapAut p).comp (MulSemiringAction.toRingAut G O)
 
 /-- The action of `σ` is the map induced by the automorphism `galoisEquiv σ` of the integers. -/
 theorem bDeRhamPlusGaloisAction_apply (σ : G) (x : BDeRhamPlus O p) :
     bDeRhamPlusGaloisAction σ x = bDeRhamPlusMap p (galoisEquiv σ).toRingHom x := by
-  rfl
+  have h : (MulSemiringAction.toRingAut G O σ).toRingHom = (galoisEquiv σ).toRingHom :=
+    RingHom.ext (smul_eq_galoisEquiv σ)
+  rw [bDeRhamPlusGaloisAction, MonoidHom.comp_apply, bDeRhamPlusMapAut_apply, h]
 
 /-- On the image of `A_inf = W(O♭)`, the action is the induced action on Witt vectors of the
 tilt. -/
 @[simp]
 theorem bDeRhamPlusGaloisAction_toBDeRhamPlus (σ : G) (w : _root_.WittVector p (PreTilt O p)) :
     bDeRhamPlusGaloisAction σ (toBDeRhamPlus O p w) =
-      toBDeRhamPlus O p (_root_.WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom) w) :=
-  bDeRhamPlusMap_toBDeRhamPlus p _ w
+      toBDeRhamPlus O p (_root_.WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom) w) := by
+  rw [bDeRhamPlusGaloisAction_apply, bDeRhamPlusMap_toBDeRhamPlus]
 
 /-- Fontaine's map `θ : B_dR⁺ → O[1/p]` is equivariant for the Galois action. -/
 @[simp]
 theorem fontaineThetaBDeRhamPlus_bDeRhamPlusGaloisAction (σ : G) (x : BDeRhamPlus O p) :
     fontaineThetaBDeRhamPlus O p (bDeRhamPlusGaloisAction σ x) =
-      Localization.awayNatCastMap p (galoisEquiv σ).toRingHom (fontaineThetaBDeRhamPlus O p x) :=
-  fontaineThetaBDeRhamPlus_bDeRhamPlusMap p _ x
+      Localization.awayNatCastMap p (galoisEquiv σ).toRingHom (fontaineThetaBDeRhamPlus O p x) := by
+  rw [bDeRhamPlusGaloisAction_apply, fontaineThetaBDeRhamPlus_bDeRhamPlusMap]
 
 /-- **The Galois action multiplies `t` by the cyclotomic character.** For a compatible system `ε`
 of `p`-power roots of unity in `ℂ_p`, the de Rham logarithm `t = log [ε]` satisfies

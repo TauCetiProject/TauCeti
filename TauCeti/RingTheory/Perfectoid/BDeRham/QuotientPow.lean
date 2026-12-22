@@ -170,8 +170,10 @@ theorem evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow {n : ℕ} {x y : 
       RingHom.ker (fontaineThickeningProj R p n hn) :=
     Ideal.map_le_iff_le_comap.mpr fun z hz ↦ by
       rw [RingHom.mem_ker] at hz
-      rw [Ideal.mem_comap, RingHom.mem_ker, ← hz, ← fontaineThickeningProj_evalₐ p n hn]
-      rfl
+      rw [Ideal.mem_comap, RingHom.mem_ker]
+      -- Unfolding `e` leaves the coercion of `AlgHom.toRingHom`, which applies the `AlgHom`.
+      simp only [e]
+      exact (fontaineThickeningProj_evalₐ p n hn z).trans hz
   have h' := Ideal.pow_right_mono hle n (Ideal.map_pow e _ n ▸ Ideal.mem_map_of_mem e h)
   rwa [ker_fontaineThickeningProj_pow_eq_bot, Ideal.mem_bot] at h'
 
