@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.NonUnitalSubring.Defs
 public import TauCeti.LinearAlgebra.Basis.OfTriangular
+import TauCeti.LinearAlgebra.Basis.CoordinateSubring
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Span.Unitriangular
 
 /-!
 # Bases fixed by a unitriangular semilinear map
@@ -15,18 +17,19 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 Let `σ` be an endomorphism of a ring `A`, let `β` be a `σ`-semilinear endomorphism of an `A`-module
 `E`, and let `b` be a basis of `E` whose indices are ranked by a well-founded preorder. Suppose that
 `β (β (b i)) = b i`, and that `β (b i) - b i` is a combination of the `b j` of smaller rank. Let `N`
-be a non-unital subring of `A` such that every `s` with `σ s = -s` is `p - σ p` for a unique
-`p ∈ N`.
+be a non-unital subring of `A` such that every `s` with `σ s = -s` is `p - σ p` for some `p ∈ N`.
 
-**Theorem.** For each `i` there is a unique vector `c i` fixed by `β` such that the coordinates of
-`c i - b i` in the basis `b` lie in `N`. Moreover `c i - b i` is a combination of the `b j` of
-smaller rank, so the `c i` form a basis of `E` (`Module.Basis.barInvariant`), and for every set `s`
-of indices that is closed under passing to smaller rank, the `c i` and the `b i` with `i ∈ s` span
-the same submodule.
+**Theorem.** For each `i` there is a vector `c i` fixed by `β` such that `c i - b i` is a
+combination of the `b j` of smaller rank with coefficients in `N`. So the `c i` form a basis of `E`
+(`Module.Basis.barInvariant`), and for every set `s` of indices that is closed under passing to
+smaller rank, the `c i` and the `b i` with `i ∈ s` span the same submodule. If `σ` fixes no nonzero
+element of `N`, then `c i` is the only vector fixed by `β` such that the coordinates of `c i - b i`
+lie in `N`.
 
 This is the lemma behind the Kazhdan–Lusztig basis of a Hecke algebra and the canonical bases of
-quantum groups. There `A = ℤ[v, v⁻¹]`, `σ` is `v ↦ v⁻¹`, and `N` is `v⁻¹ ℤ[v⁻¹]`; the hypothesis on
-`N` is `TauCeti.existsUnique_mem_negativePart_sub_invert_eq` of
+quantum groups. There `A = ℤ[v, v⁻¹]`, `σ` is `v ↦ v⁻¹`, and `N` is `v⁻¹ ℤ[v⁻¹]`; the hypotheses on
+`N` are `TauCeti.existsUnique_mem_negativePart_sub_invert_eq` and
+`TauCeti.eq_zero_of_mem_negativePart_of_invert_eq` of
 `TauCeti.Algebra.Polynomial.Laurent.NegativePart`.
 
 The proof of existence is by induction on the rank of `i`. The vectors `c j` of smaller rank and the
@@ -44,7 +47,7 @@ supported at smaller rank. If `s j = p j - σ (p j)` with `p j ∈ N`, then
 * `Module.Basis.exists_map_eq_self_of_sub_mem_span_image_apply_lt`: existence.
 * `Module.Basis.map_barInvariant`, `Module.Basis.barInvariant_sub_mem_span`,
   `Module.Basis.repr_barInvariant_sub_mem`: the properties of the `c i`, and
-  `Module.Basis.eq_barInvariant`: they characterize `c i`.
+  `Module.Basis.eq_barInvariant`: they characterize `c i` if `σ` fixes no nonzero element of `N`.
 * `Module.Basis.span_barInvariant_image`: the spans of subfamilies.
 
 ## References
@@ -121,22 +124,6 @@ theorem eq_zero_of_map_eq_self_of_forall_repr_mem
         Finsupp.single_eq_of_ne hjm.symm]
   rw [← h, hx]
 
-/-- If the coordinates of `c j - b j` lie in `N`, then so do those of a combination of the `c j`
-with coefficients in `N`. -/
-private theorem repr_linearCombination_mem {c : ι → E} (hc : ∀ j k, b.repr (c j - b j) k ∈ N)
-    {p : ι →₀ A} (hp : ∀ j, p j ∈ N) (k : ι) :
-    b.repr (Finsupp.linearCombination A c p) k ∈ N := by
-  classical
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, sum_apply]
-  refine sum_mem fun j _ ↦ ?_
-  have h : b.repr (p j • c j) k = p j * b.repr (c j - b j) k + p j * Finsupp.single j 1 k := by
-    simp [mul_sub]
-  rw [h]
-  refine add_mem (mul_mem (hp j) (hc j k)) ?_
-  rcases eq_or_ne j k with rfl | hjk
-  · simpa using hp j
-  · simp [Finsupp.single_eq_of_ne hjk.symm]
-
 /-- **Existence.** Let `β` be unitriangular in the basis `b`, with `β (β (b i)) = b i`, and suppose
 that every `s` with `σ s = -s` is `p - σ p` for some `p ∈ N`. Then for each `i` there is a vector
 fixed by `β` that differs from `b i` by a combination of the `b j` of smaller rank, with
@@ -165,7 +152,7 @@ theorem exists_map_eq_self_of_sub_mem_span_image_apply_lt [WellFoundedLT α]
     (by simpa using hc)
   have hB : ⇑B = c := b.coe_ofTriangular f _ _
   have hspan : span A (c '' {j | f j < f i}) = span A (b '' {j | f j < f i}) :=
-    Submodule.span_image_eq_span_image_of_sub_mem_of_lt f (fun j _ ↦ hc j)
+    TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt f (fun j _ ↦ hc j)
       fun j hj k hk ↦ lt_trans hk hj
   -- The defect `β (b i) - b i` has coordinates `l` in `B`, supported below `i`, with `σ l = -l`.
   have hdl : Finsupp.linearCombination A c (B.repr (β (b i) - b i)) = β (b i) - b i := by
@@ -190,24 +177,24 @@ theorem exists_map_eq_self_of_sub_mem_span_image_apply_lt [WellFoundedLT α]
 section BarInvariant
 
 variable [WellFoundedLT α] (hb : ∀ i, β (b i) - b i ∈ span A (b '' {j | f j < f i}))
-  (hβ : ∀ i, β (β (b i)) = b i) (hN : ∀ s, σ s = -s → ∃! p, p ∈ N ∧ p - σ p = s)
+  (hβ : ∀ i, β (β (b i)) = b i) (hN : ∀ s, σ s = -s → ∃ p ∈ N, p - σ p = s)
 
 /-- The basis of vectors `c i` fixed by `β`, such that the coordinates of `c i - b i` lie in `N`,
 for a unitriangular semilinear map `β` whose square fixes each `b i`. It is assumed that every `s`
-with `σ s = -s` is `p - σ p` for a unique `p ∈ N`. -/
+with `σ s = -s` is `p - σ p` for some `p ∈ N`; the basis depends on choices of `p`, unless `σ` fixes
+no nonzero element of `N` (`Module.Basis.eq_barInvariant`). -/
 noncomputable def barInvariant : Basis ι A E :=
-  b.ofTriangular f (u := 1) (v := fun i ↦ (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb
-    hβ (fun s hs ↦ (hN s hs).exists) i).choose) (fun _ ↦ isUnit_one) fun i ↦ by
-    simpa using (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb hβ
-      (fun s hs ↦ (hN s hs).exists) i).choose_spec.2.1
+  b.ofTriangular f (u := 1)
+    (v := fun i ↦ (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb hβ hN i).choose)
+    (fun _ ↦ isUnit_one) fun i ↦ by
+    simpa using (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb hβ hN i).choose_spec.2.1
 
 private theorem barInvariant_spec (i : ι) :
     β (b.barInvariant f hb hβ hN i) = b.barInvariant f hb hβ hN i ∧
       b.barInvariant f hb hβ hN i - b i ∈ span A (b '' {j | f j < f i}) ∧
       ∀ j, b.repr (b.barInvariant f hb hβ hN i - b i) j ∈ N := by
   rw [barInvariant, ofTriangular_apply]
-  exact (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb hβ
-    (fun s hs ↦ (hN s hs).exists) i).choose_spec
+  exact (b.exists_map_eq_self_of_sub_mem_span_image_apply_lt f hb hβ hN i).choose_spec
 
 /-- The vectors of `b.barInvariant` are fixed by `β`. -/
 @[simp]
@@ -225,21 +212,21 @@ theorem repr_barInvariant_sub_mem (i j : ι) :
     b.repr (b.barInvariant f hb hβ hN i - b i) j ∈ N :=
   (b.barInvariant_spec f hb hβ hN i).2.2 j
 
-/-- A vector `x` fixed by `β` such that the coordinates of `x - b i` lie in `N` is
-`b.barInvariant i`. -/
-theorem eq_barInvariant {x : E} {i : ι} (hx : β x = x) (hxN : ∀ j, b.repr (x - b i) j ∈ N) :
+/-- If `σ` fixes no nonzero element of `N`, then a vector `x` fixed by `β` such that the coordinates
+of `x - b i` lie in `N` is `b.barInvariant i`. -/
+theorem eq_barInvariant (hN₀ : ∀ p ∈ N, σ p = p → p = 0) {x : E} {i : ι} (hx : β x = x)
+    (hxN : ∀ j, b.repr (x - b i) j ∈ N) :
     x = b.barInvariant f hb hβ hN i := by
-  refine sub_eq_zero.1 (b.eq_zero_of_map_eq_self_of_forall_repr_mem f hb (N := (N : Set A))
-    (fun p hp hσp ↦ ?_) (by rw [map_sub, hx, map_barInvariant]) fun j ↦ ?_)
-  · exact (hN 0 (by simp)).unique ⟨hp, by rw [hσp, sub_self]⟩ ⟨zero_mem N, by simp⟩
-  · rw [← sub_sub_sub_cancel_right x _ (b i), map_sub, sub_apply]
-    exact sub_mem (hxN j) (b.repr_barInvariant_sub_mem f hb hβ hN i j)
+  refine sub_eq_zero.1 (b.eq_zero_of_map_eq_self_of_forall_repr_mem f hb (N := (N : Set A)) hN₀
+    (by rw [map_sub, hx, map_barInvariant]) fun j ↦ ?_)
+  rw [← sub_sub_sub_cancel_right x _ (b i), map_sub, sub_apply]
+  exact sub_mem (hxN j) (b.repr_barInvariant_sub_mem f hb hβ hN i j)
 
 /-- If a set of indices is closed under passing to smaller rank, then the corresponding
 vectors of `b.barInvariant` and of `b` span the same submodule. -/
 theorem span_barInvariant_image {s : Set ι} (hs : ∀ i ∈ s, ∀ j, f j < f i → j ∈ s) :
     span A (b.barInvariant f hb hβ hN '' s) = span A (b '' s) :=
-  Submodule.span_image_eq_span_image_of_sub_mem_of_lt f
+  TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt f
     (fun i _ ↦ b.barInvariant_sub_mem_span f hb hβ hN i) hs
 
 end BarInvariant
