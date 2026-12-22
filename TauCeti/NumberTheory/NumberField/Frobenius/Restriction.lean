@@ -244,7 +244,8 @@ theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Type*)
         Ideal.Quotient.mk (Q.under (𝓞 E)) (τ • x) = Ideal.Quotient.mk (Q.under (𝓞 E)) x ^ q} := by
   let P := Q.under (𝓞 E)
   let r := AlgEquiv.restrictNormalHom (F := K) (K₁ := L) E
-  have hr (σ : L ≃ₐ[K] L) : r σ = σ.restrictNormal E := rfl
+  have hr (σ : L ≃ₐ[K] L) : r σ = σ.restrictNormal E :=
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal K E L σ
   refine Set.Subset.antisymm ?_ fun τ hτ => ?_
   · rintro - ⟨σ, hσ, rfl⟩
     exact forall_quotient_mk_restrictNormal_smul_eq_pow hσ

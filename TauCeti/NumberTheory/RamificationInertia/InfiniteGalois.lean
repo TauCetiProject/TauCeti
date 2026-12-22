@@ -37,8 +37,6 @@ unramifiedness descends along `Ideal.LiesOver`.
   inertia and decomposition subgroups are closed in the Krull topology.
 * `Ideal.map_inertia_restrictNormalHom`, `Ideal.map_stabilizer_restrictNormalHom`:
   restriction maps inertia and decomposition onto the corresponding subgroups at the contraction.
-* `Ideal.map_inertia_restrictScalarsHom`, `Ideal.map_stabilizer_restrictScalarsHom`:
-  the upper groups in a tower are intersections with the subgroup fixing the middle field.
 * `Ideal.inertia_eq_bot_iff_forall_isUnramifiedAt`,
   `Ideal.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank`: finite-level characterizations
   of trivial and full inertia.
@@ -81,30 +79,6 @@ section Tower
 
 variable {K M L : Type*} [Field K] [Field M] [Field L] [Algebra K M] [Algebra M L]
   [Algebra K L] [IsScalarTower K M L]
-
-/-- The upper inertia group maps under scalar restriction onto the intersection of the original
-inertia group with the subgroup fixing the intermediate field. -/
-theorem map_inertia_restrictScalarsHom (Q : Ideal (𝓞 L)) :
-    (Q.inertia (L ≃ₐ[M] L)).map (AlgEquiv.restrictScalarsHom K) =
-      Q.inertia (L ≃ₐ[K] L) ⊓ (AlgEquiv.restrictScalarsHom K :
-        (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
-  rw [inf_comm, ← Subgroup.map_comap_eq]
-  apply congrArg (Subgroup.map (AlgEquiv.restrictScalarsHom K))
-  ext σ
-  simp only [Subgroup.mem_comap, Ideal.mem_inertia, AlgEquiv.restrictScalarsHom_apply,
-    AlgEquiv.restrictScalars_smul_ringOfIntegers]
-
-/-- The upper decomposition group maps under scalar restriction onto the intersection of the
-original decomposition group with the subgroup fixing the intermediate field. -/
-theorem map_stabilizer_restrictScalarsHom (Q : Ideal (𝓞 L)) :
-    (stabilizer (L ≃ₐ[M] L) Q).map (AlgEquiv.restrictScalarsHom K) =
-      stabilizer (L ≃ₐ[K] L) Q ⊓ (AlgEquiv.restrictScalarsHom K :
-        (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
-  rw [inf_comm, ← Subgroup.map_comap_eq]
-  apply congrArg (Subgroup.map (AlgEquiv.restrictScalarsHom K))
-  ext σ
-  simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalarsHom_apply,
-    AlgEquiv.restrictScalars_smul_ideal]
 
 variable [Normal K M] [IsGalois K L]
 
@@ -207,18 +181,31 @@ theorem inertia_eq_top_iff_forall_ramificationIdx_eq_finrank (Q : Ideal (𝓞 L)
       (Ideal.inertia_eq_top_iff_ramificationIdx_eq_finrank _).mpr (h E)]
     exact Subgroup.mem_top _
 
+-- The bundled finite normal closure has an opaque underlying field. Give its inclusion
+-- algebra and both scalar towers locally, using the compatibility of intermediate-field
+-- inclusions with the base and ambient field maps.
+private noncomputable local instance (E : IntermediateField K L) [FiniteDimensional K E] :
+    Algebra E (FiniteGaloisIntermediateField.normalClosure K E) :=
+  (IntermediateField.inclusion (FiniteGaloisIntermediateField.le_normalClosure K E)).toAlgebra
+
+private local instance (E : IntermediateField K L) [FiniteDimensional K E] :
+    IsScalarTower K E (FiniteGaloisIntermediateField.normalClosure K E) :=
+  IsScalarTower.of_algHom
+    (IntermediateField.inclusion (FiniteGaloisIntermediateField.le_normalClosure K E))
+
+private local instance (E : IntermediateField K L) [FiniteDimensional K E] :
+    IsScalarTower E (FiniteGaloisIntermediateField.normalClosure K E) L :=
+  IsScalarTower.of_algebraMap_eq fun x ↦
+    (IntermediateField.coe_inclusion (FiniteGaloisIntermediateField.le_normalClosure K E) x).symm
+
 /-- Full inertia implies total ramification at the contracted prime even in a finite intermediate
 field which is not normal. -/
 theorem ramificationIdx_under_eq_finrank_of_inertia_eq_top (Q : Ideal (𝓞 L)) [Q.IsPrime]
     (hQ : Q.inertia (L ≃ₐ[K] L) = ⊤) (E : IntermediateField K L) [FiniteDimensional K E] :
     (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E := by
   let F := FiniteGaloisIntermediateField.normalClosure K E
-  let _ : Algebra E F := (IntermediateField.inclusion
-    (FiniteGaloisIntermediateField.le_normalClosure K E)).toAlgebra
-  have : IsScalarTower K E F := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E F L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : NumberField F := NumberField.of_module_finite K F
-  have hF := (Q.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank.mp hQ) F
+  have hF := Q.inertia_eq_top_iff_forall_ramificationIdx_eq_finrank.mp hQ F
   have hE := ((Q.under (𝓞 F)).ramificationIdx_eq_finrank_iff_tower_of_numberField
     (K := K) (E := E)).mp hF
   simpa only [Ideal.under_under] using hE.1
@@ -229,10 +216,6 @@ theorem isUnramifiedAt_under_of_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime]
     (hQ : Q.inertia (L ≃ₐ[K] L) = ⊥) (E : IntermediateField K L) [FiniteDimensional K E] :
     Algebra.IsUnramifiedAt (𝓞 K) (Q.under (𝓞 E)) := by
   let F := FiniteGaloisIntermediateField.normalClosure K E
-  let _ : Algebra E F := (IntermediateField.inclusion
-    (FiniteGaloisIntermediateField.le_normalClosure K E)).toAlgebra
-  have : IsScalarTower K E F := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower E F L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : NumberField E := NumberField.of_module_finite K E
   have : NumberField F := NumberField.of_module_finite K F
   have hF := Q.inertia_eq_bot_iff_forall_isUnramifiedAt.mp hQ F

@@ -46,8 +46,8 @@ namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K]
 
--- Source. Both declarations are recovered from the retired PR #5538, at commit
--- 70421db267d9bd6252256f873d27e99e739a931c.
+-- ramificationIdx_le_finrank_of_numberField and finrank_eq_one_of_ramificationIdx_eq_finrank
+-- are recovered from the retired PR #5538, at commit 70421db267d9bd6252256f873d27e99e739a931c.
 
 /-- **A relative ramification index is at most the degree of the extension.** For a prime `𝔔` of
 `𝓞 F` in an extension `F / K` of number fields, `e(𝔔 / 𝓞 K) ≤ [F : K]`.

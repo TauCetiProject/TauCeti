@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.RingTheory.Invariant.Galois
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # The Galois action on rings of integers
@@ -30,10 +31,8 @@ theorem isInvariant {M L G : Type*} [Field M] [Field L] [Algebra M L] [Group G]
     obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := M) (G := G) (x : L) fun g ↦ by
       simpa only [_root_.NumberField.RingOfIntegers.coe_smul'] using
         congrArg (fun z : 𝓞 L ↦ (z : L)) (hx g)
-    have hyint : IsIntegral ℤ y :=
-      (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ M L)
-        (FaithfulSMul.algebraMap_injective M L)).mp (hy ▸ x.isIntegral_coe)
-    exact ⟨⟨y, hyint⟩, _root_.NumberField.RingOfIntegers.ext hy⟩
+    exact (_root_.NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range
+      (K := M) x).2 ⟨y, hy⟩
 
 /-- The Galois action on the ring of integers of a field extension is continuous for the
 Krull topology on the Galois group and the discrete topology on the ring of integers. -/
