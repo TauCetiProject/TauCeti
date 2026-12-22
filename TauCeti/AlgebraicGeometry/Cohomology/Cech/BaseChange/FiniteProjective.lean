@@ -43,8 +43,9 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] [CompactSpace X]
-  [IsAffineHom (pullback.diagonal (terminal.from X))] (M : X.Modules) [M.IsQuasicoherent]
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  [CompactSpace X] [IsAffineHom (pullback.diagonal (terminal.from X))] (M : X.Modules)
+  [M.IsQuasicoherent]
 
 /-- **A finite projective complex computing the canonical base change maps.** Let `R` be a
 Noetherian ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent
@@ -90,7 +91,8 @@ theorem exists_finite_projective_complex_cohomologyBaseChange
         θ hθ)
     rw [Functor.map_comp]
     infer_instance
-  obtain ⟨e₁, he₁⟩ := HomologicalComplex.exists_linearEquiv_comp_homologyBaseChange_eq χ n R'
+  obtain ⟨e₁, he₁⟩ :=
+    HomologicalComplex.exists_linearEquiv_comp_homologyBaseChange_eq χ n R'
   let d := homologyCechComplexLinearEquiv (S := R) U hU hcover M n
   obtain ⟨e₂, he₂⟩ : ∃ e₂ : (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex
       _).obj K).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n,
