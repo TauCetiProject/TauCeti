@@ -145,6 +145,28 @@ theorem mFourierCoeff_comp_add (f : UnitAddTorus d → E) (v : UnitAddTorus d) (
   rw [smul_smul, mFourier_apply_add, mul_left_comm, ← mFourier_add, add_neg_cancel, mFourier_zero,
     one_apply, mul_one]
 
+/-- A Fourier monomial at a point with a single nonzero coordinate `t` is the one-variable
+character of that coordinate's frequency, evaluated at `t`. These are the translation characters
+of the coordinate translations. -/
+theorem mFourier_apply_single [DecidableEq d] (n : d → ℤ) (i : d) (t : UnitAddCircle) :
+    mFourier n (Pi.single i t) = AddCircle.fourier (n i) t := by
+  simp only [mFourier, ContinuousMap.coe_mk]
+  rw [Finset.prod_eq_single i (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj])
+    (by simp), Pi.single_eq_same]
+
+/-- If translating `f` by `v` multiplies it by the scalar `a`, then every Fourier coefficient of
+`f` whose character does not take the value `a` at `v` vanishes. For instance, a function
+invariant under a translation has no frequencies whose character is nontrivial there, and a
+function changing sign under it has none whose character is trivial there. -/
+theorem mFourierCoeff_eq_zero_of_forall_add_eq_smul {f : UnitAddTorus d → E} {v : UnitAddTorus d}
+    {a : ℂ} (hf : ∀ z, f (z + v) = a • f z) {n : d → ℤ} (ha : mFourier n v ≠ a) :
+    mFourierCoeff f n = 0 := by
+  have h := mFourierCoeff_comp_add f v n
+  have hsmul : mFourierCoeff (fun z ↦ f (z + v)) n = a • mFourierCoeff f n := by
+    simp only [hf, mFourierCoeff, smul_comm _ a, integral_smul]
+  rw [hsmul, ← sub_eq_zero, ← sub_smul] at h
+  exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha.symm)
+
 end UnitAddTorus
 
 namespace TauCeti.UnitAddTorus
