@@ -72,6 +72,7 @@ theorem boundary_annulus : (𝓡∂ 2).boundary 𝔸 = univ ×ˢ {⊥, ⊤} :=
   (𝓡 1).boundary_prodIccBand Circle finrank_euclideanSpace_fin 1 2
 
 /-- The annulus has Euler characteristic `0`. -/
+@[simp]
 theorem eulerChar_annulus : eulerChar 𝔸 = 0 := by
   rw [eulerChar_prod, eulerChar_circle, zero_mul]
 
@@ -80,6 +81,7 @@ theorem eulerChar_annulus : eulerChar 𝔸 = 0 := by
 def annulusEmbedding (x : 𝔸) : EuclideanSpace ℝ (Fin 2) :=
   Complex.orthonormalBasisOneI.repr ((Complex.closedAnnulusHomeomorph one_pos).symm x : ℂ)
 
+@[simp]
 theorem annulusEmbedding_apply (x : 𝔸) :
     annulusEmbedding x = Complex.orthonormalBasisOneI.repr ((x.2 : ℝ) • (x.1 : ℂ)) := by
   rw [annulusEmbedding, Complex.coe_closedAnnulusHomeomorph_symm_apply]

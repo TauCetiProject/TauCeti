@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
-public import TauCeti.Geometry.Manifold.ModelTransport.Genus
+public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+public import TauCeti.Geometry.Manifold.ModelTransport.HalfSpace
 public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.EulerCharacteristic
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Orientation
 public import TauCeti.LowDimTopology.Surface.Basic
 
