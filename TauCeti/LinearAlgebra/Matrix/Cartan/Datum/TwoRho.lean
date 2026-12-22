@@ -24,8 +24,8 @@ orthogonal to every root, and `K_y` depends on this choice. For `GL₂`, with `h
 and `h + (1, 1) = (2, 0)` pair to `2` with the root, but `K_(-y)` acts on the determinant by `1` for
 the first and by `v⁻²` for the second. Only the first is in the span of `h`.
 
-If `x = Σ cⱼαⱼ` satisfies `⟨x, hᵢ⟩ = 2` for all `i`, then `y = Σ cⱼdⱼhⱼ` represents `2ρ`, because
-`dᵢaᵢⱼ` is symmetric.
+The coweight `y = Σ cⱼdⱼhⱼ` represents `2ρ` if and only if `x = Σ cⱼαⱼ` satisfies `⟨x, hᵢ⟩ = 2` for
+all `i`, because `dᵢaᵢⱼ` is symmetric.
 
 ## Main definitions
 
@@ -33,9 +33,10 @@ If `x = Σ cⱼαⱼ` satisfies `⟨x, hᵢ⟩ = 2` for all `i`, then `y = Σ c�
 
 ## Main results
 
-* `TauCeti.CartanDatum.isTwoRho_linearCombination_simpleTorus`: if `x = Σ cⱼαⱼ` satisfies
-  `⟨x, hᵢ⟩ = 2` for all `i`, then `y = Σ cⱼdⱼhⱼ` represents `2ρ`.
-* `TauCeti.CartanDatum.exists_isTwoRho_of_mem_span_root`: the resulting existence statement.
+* `TauCeti.CartanDatum.isTwoRho_linearCombination_simpleTorus_iff`: `y = Σ cⱼdⱼhⱼ` represents `2ρ`
+  if and only if `x = Σ cⱼαⱼ` satisfies `⟨x, hᵢ⟩ = 2` for all `i`.
+* `TauCeti.CartanDatum.exists_isTwoRho_iff`: some coweight represents `2ρ` if and only if some
+  vector of the root lattice pairs to `2` with every simple coroot.
 * `TauCeti.CartanDatum.IsTwoRho.eq_of_det_ne_zero`: uniqueness, when the Cartan matrix is
   nonsingular.
 -/
@@ -68,21 +69,30 @@ theorem IsTwoRho.pairing_root {y : Y} (hy : D.IsTwoRho y) (i : ι) :
     D.pairing (D.root i) y = 2 * D.symmetrizer i :=
   hy.2 i
 
-/-- If the root lattice vector `Σ cⱼαⱼ` pairs to `2` with every simple coroot, then `Σ cⱼdⱼhⱼ`
-represents `2ρ`. -/
-theorem isTwoRho_linearCombination_simpleTorus {c : ι →₀ ℤ}
-    (h : ∀ i, D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = 2) :
-    D.IsTwoRho (Finsupp.linearCombination ℤ D.simpleTorus c) :=
-  ⟨by rw [← Finsupp.range_linearCombination]; exact LinearMap.mem_range_self _ c, fun i => by
-    rw [pairing_root_linearCombination_simpleTorus, h, mul_comm]⟩
+/-- `Σ cⱼdⱼhⱼ` represents `2ρ` if and only if the root lattice vector `Σ cⱼαⱼ` pairs to `2` with
+every simple coroot. -/
+theorem isTwoRho_linearCombination_simpleTorus_iff {c : ι →₀ ℤ} :
+    D.IsTwoRho (Finsupp.linearCombination ℤ D.simpleTorus c) ↔
+      ∀ i, D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = 2 := by
+  rw [isTwoRho_iff, ← Finsupp.range_linearCombination, and_iff_right (LinearMap.mem_range_self _ c)]
+  refine forall_congr' fun i => ?_
+  have hd : (D.symmetrizer i : ℤ) ≠ 0 := by exact_mod_cast (D.symmetrizer_pos i).ne'
+  rw [pairing_root_linearCombination_simpleTorus, mul_comm, mul_left_inj' hd]
 
-/-- If a vector of the root lattice pairs to `2` with every simple coroot, then some coweight
-represents `2ρ`. -/
-theorem exists_isTwoRho_of_mem_span_root {x : X} (hx : x ∈ Submodule.span ℤ (Set.range D.root))
-    (h : ∀ i, D.pairing x (D.coroot i) = 2) : ∃ y, D.IsTwoRho y := by
-  rw [← Finsupp.range_linearCombination] at hx
-  obtain ⟨c, rfl⟩ := hx
-  exact ⟨_, isTwoRho_linearCombination_simpleTorus h⟩
+variable (D) in
+/-- Some coweight represents `2ρ` if and only if some vector of the root lattice pairs to `2` with
+every simple coroot. -/
+theorem exists_isTwoRho_iff : (∃ y, D.IsTwoRho y) ↔
+    ∃ x ∈ Submodule.span ℤ (Set.range D.root), ∀ i, D.pairing x (D.coroot i) = 2 := by
+  rw [← Finsupp.range_linearCombination]
+  constructor
+  · rintro ⟨y, hy⟩
+    have hmem := hy.mem_span_simpleTorus
+    rw [← Finsupp.range_linearCombination] at hmem
+    obtain ⟨c, rfl⟩ := hmem
+    exact ⟨_, LinearMap.mem_range_self _ c, isTwoRho_linearCombination_simpleTorus_iff.mp hy⟩
+  · rintro ⟨_, ⟨c, rfl⟩, h⟩
+    exact ⟨_, isTwoRho_linearCombination_simpleTorus_iff.mpr h⟩
 
 /-- At most one coweight represents `2ρ` when the Cartan matrix is nonsingular, in particular in
 finite type. -/
