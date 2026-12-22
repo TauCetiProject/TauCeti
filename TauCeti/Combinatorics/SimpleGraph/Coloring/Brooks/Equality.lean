@@ -16,7 +16,7 @@ import TauCeti.Combinatorics.SimpleGraph.Sum
 /-!
 # Brooks' theorem and equality in the greedy colouring bound
 
-* `SimpleGraph.Connected.colorable_maxDegree_of_connected` proves Brooks' theorem. A connected
+* `SimpleGraph.Connected.colorable_maxDegree` proves Brooks' theorem. A connected
   finite graph of maximum degree `Δ` can be coloured with `Δ` colours unless it is complete
   or an odd cycle.
 * `SimpleGraph.Connected.chromaticNumber_eq_maxDegree_add_one_iff` characterises the connected
@@ -45,7 +45,7 @@ variable {V : Type*}
 
 /-- **Brooks' theorem.** A connected finite graph that is neither complete nor an odd cycle
 can be coloured with `Δ` colours, where `Δ` is its maximum degree. -/
-theorem Connected.colorable_maxDegree_of_connected [Fintype V] {G : SimpleGraph V}
+theorem Connected.colorable_maxDegree [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (hG : G.Connected) (htop : G ≠ ⊤) (hodd : ¬G.IsOddCycle) :
     G.Colorable G.maxDegree := by
   have := hG.nonempty
@@ -59,7 +59,7 @@ theorem Connected.colorable_maxDegree_of_connected [Fintype V] {G : SimpleGraph 
     (G.degree_le_maxDegree v).eq_of_not_lt (fun hv ↦ hlt ⟨v, hv⟩)
   by_cases hd : 3 ≤ G.maxDegree
   · obtain ⟨u, v, w, hvu, hvw, huw, hne, hconn⟩ :=
-      hG.preconnected.exists_adj_adj_not_adj_ne_induce_compl_pair htop
+      hG.preconnected.exists_adj_adj_not_adj_ne_preconnected_induce_compl_pair htop
         (not_exists.mp hcut) (hreg.minDegree_eq.symm ▸ hd)
     exact colorable_of_adj_of_adj_of_not_adj G.degree_le_maxDegree hvu hvw huw hne hconn
   -- Noncompleteness gives a vertex with at least two neighbours.
@@ -87,7 +87,7 @@ theorem Connected.chromaticNumber_eq_maxDegree_add_one_iff [Fintype V] {G : Simp
   refine ⟨fun h ↦ ?_, chromaticNumber_eq_maxDegree_add_one_of_eq_top_or_isOddCycle⟩
   by_contra! hn
   exact (chromaticNumber_eq_iff_colorable_not_colorable.mp h).2
-    (hG.colorable_maxDegree_of_connected hn.1 hn.2)
+    (hG.colorable_maxDegree hn.1 hn.2)
 
 -- Connectivity is essential in both statements. A triangle and an isolated vertex
 -- attain the greedy bound without belonging to either exceptional family.

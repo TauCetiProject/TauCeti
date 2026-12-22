@@ -14,7 +14,8 @@ import TauCeti.Combinatorics.SimpleGraph.Metric
 
 In a finite preconnected graph of minimum degree at least three with no cut vertex, unless
 the graph is complete, some vertex has two distinct nonadjacent neighbours whose deletion
-preserves preconnectedness (`SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne_induce_compl_pair`).
+preserves preconnectedness
+(`SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne_preconnected_induce_compl_pair`).
 
 This is the structural step in Lovász's proof of Brooks' theorem. We find the pair by
 maximising a connected set that leaves two nonadjacent neighbours of some vertex outside.
@@ -23,7 +24,7 @@ replaced. In the colouring argument the two vertices can receive the same colour
 
 In any preconnected graph, deleting `x` and a non-cut vertex `y` preserves preconnectedness
 if some remaining vertex can reach every surviving neighbour of `x` in the remaining graph
-(`SimpleGraph.Preconnected.induce_compl_pair_of_forall_adj_reachable`).
+(`SimpleGraph.Preconnected.preconnected_induce_compl_pair_of_forall_adj_reachable`).
 
 ## References
 
@@ -39,7 +40,7 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- Deleting `x` and a non-cut vertex `y` preserves preconnectedness if, in the remaining
 graph, a single vertex `u` can reach every surviving neighbour of `x`. -/
-theorem Preconnected.induce_compl_pair_of_forall_adj_reachable (hG : G.Preconnected)
+theorem Preconnected.preconnected_induce_compl_pair_of_forall_adj_reachable (hG : G.Preconnected)
     {x y : V} (hy : ¬G.IsCutVertex y) {u : ↥({x, y}ᶜ : Set V)}
     (h : ∀ z : ↥({x, y}ᶜ : Set V), G.Adj x z →
       (G.induce ({x, y}ᶜ : Set V)).Reachable u z) :
@@ -118,8 +119,9 @@ private theorem Preconnected.exists_pair_of_maximal (hG : G.Preconnected)
 /-- In a finite preconnected graph without cut vertices, of minimum degree at least three
 and not complete, some vertex has distinct nonadjacent neighbours whose simultaneous deletion
 preserves preconnectedness. -/
-theorem Preconnected.exists_adj_adj_not_adj_ne_induce_compl_pair [Fintype V] [DecidableRel G.Adj]
-    (hG : G.Preconnected) (htop : G ≠ ⊤) (hcut : ∀ v, ¬G.IsCutVertex v) (hd : 3 ≤ G.minDegree) :
+theorem Preconnected.exists_adj_adj_not_adj_ne_preconnected_induce_compl_pair
+    [Fintype V] [DecidableRel G.Adj] (hG : G.Preconnected) (htop : G ≠ ⊤)
+    (hcut : ∀ v, ¬G.IsCutVertex v) (hd : 3 ≤ G.minDegree) :
     ∃ u v w, G.Adj v u ∧ G.Adj v w ∧ ¬G.Adj u w ∧ u ≠ w ∧
       (G.induce ({u, w}ᶜ : Set V)).Preconnected := by
   obtain ⟨s, hs⟩ := (Set.toFinite {s | LeavesPair G s}).exists_maximal (by
@@ -150,7 +152,7 @@ theorem Preconnected.exists_adj_adj_not_adj_ne_induce_compl_pair [Fintype V] [De
   have hr : (G.induce t).Reachable ⟨u, hut⟩ ⟨w, hwt⟩ :=
     Reachable.trans (v := ⟨z, hzt⟩) (induce_adj.mpr huz).reachable
       (induce_adj.mpr hwz.symm).reachable
-  apply hG.induce_compl_pair_of_forall_adj_reachable (hcut y) (u := ⟨u, hut⟩)
+  apply hG.preconnected_induce_compl_pair_of_forall_adj_reachable (hcut y) (u := ⟨u, hut⟩)
   rintro ⟨a, ha⟩ hxa
   by_cases hau : a = u
   · subst a
