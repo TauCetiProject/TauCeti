@@ -29,8 +29,10 @@ invariance of the lattice index itself under such multiplication
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_left_of_mem` and
 `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_right_of_mem` in
 `UnitaryGroup/Neighbor/Index.lean`), the index form of the corresponding
-invariance of the multiplier. Finally, a drop of the lattice index by a factor `r`
-bounds the modulus by `r^{-M/2}` times the modulus at the lower index.
+invariance of the multiplier. It is multiplicative for elements with disjoint supports
+(`TauCeti.finiteAdelicUnitaryGroup.vacuumCoeffNorm_mul_of_mem_supportedOn_compl`). Finally, a drop
+of the lattice index by a factor `r` bounds the modulus by `r^{-M/2}` times the modulus at the lower
+index.
 
 ## Attribution
 
@@ -41,7 +43,8 @@ in the file `src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC), with the multiplier replaced throughout by the lattice index
 `[L : L ∩ g⁻¹L]`, whose square root is its modulus. The modulus formula is
-`New.SiegelWeil.norm_vacuumCoeff` of the same file, read in the index form.
+`New.SiegelWeil.norm_vacuumCoeff` of the same file, read in the index form, and the
+multiplicativity is the modulus of `New.SiegelWeil.vacuumCoeff_mul_of_disjoint` there.
 
 `TauCeti.finiteAdelicUnitaryGroup.vacuumCoeffNorm_le_rpow_mul_of_mul_relIndexLattice_le` is
 adapted from `New.SiegelWeil.norm_vacuumCoeff_le_of_mul_sq_le` in the same file of grh-lean (at
@@ -113,6 +116,16 @@ theorem vacuumCoeffNorm_mul_mul_of_mem_integralAdelicUnitaryGroup
     vacuumCoeffNorm M (k * g * k') = vacuumCoeffNorm M g := by
   rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, mul_assoc,
     relIndexLattice_mul_left_of_mem hk, relIndexLattice_mul_right_of_mem hk']
+
+/-- The modulus of the vacuum coefficient is multiplicative for elements with disjoint supports:
+`x` supported on `S` and `y` supported on the complement of `S`. -/
+theorem vacuumCoeffNorm_mul_of_mem_supportedOn_compl (M : ℕ) {S : Set (HeightOneSpectrum (𝓞 E))}
+    {x y : finiteAdelicUnitaryGroup E ι} (hx : x ∈ supportedOn E ι S)
+    (hy : y ∈ supportedOn E ι Sᶜ) :
+    vacuumCoeffNorm M (x * y) = vacuumCoeffNorm M x * vacuumCoeffNorm M y := by
+  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, vacuumCoeffNorm_def,
+    relIndexLattice_mul_of_mem_supportedOn_compl hx hy, Nat.cast_mul,
+    Real.mul_rpow (by positivity) (by positivity)]
 
 /-- The squared modulus of the vacuum coefficient is the lattice index to the
 power `-M`: `|mc_{M,b}(g)|² = [L : L ∩ g⁻¹L]^{-M}`. -/
