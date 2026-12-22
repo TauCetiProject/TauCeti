@@ -184,6 +184,8 @@ theorem ae_lintegral_sub_ne_top [MeasurableAdd₂ G] [MeasurableSub₂ G] {μ : 
   refine (ae_lt_top' (hρ.comp_sub_comp_fst μ hf).lintegral_prod_left' (ne_of_lt ?_)).mono
     fun y hy ↦ hy.ne
   have hT : Measurable fun p : α × G ↦ p.2 + f p.1 := measurable_snd.add (hf.comp measurable_fst)
+  -- The integral is the total mass of the law of η + f x. The pushforward preserves
+  -- this mass, so we can compute it on the product as μ univ times the integral of ρ.
   rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← map_add_prod_withDensity μ hf hρ,
     map_apply hT .univ, Set.preimage_univ, ← Set.univ_prod_univ, prod_prod,
     withDensity_apply _ .univ, setLIntegral_univ]
