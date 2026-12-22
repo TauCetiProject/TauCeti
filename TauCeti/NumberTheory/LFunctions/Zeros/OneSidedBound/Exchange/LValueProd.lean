@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExchangePairs
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Exchange.Pairs
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Ratio
 
 /-!
@@ -154,27 +154,23 @@ theorem exchangeLValueProd_pos {j : ℕ} (hj : j ≤ 2 ^ D.e)
     D.auxiliaryPrimePlaces.finite_toSet.union T.finite_toSet
   have h (p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b))
       (ξ : normOneAutomorphicCharacters E)
-      (hξ : ∀ y : normOneIdeles (maximalRealSubfield E) E,
-        IdeleGroup.toFiniteIdele (𝓞 E) E y.val = 1 → (ξ.val y : ℂ) = 1) (z : ℕ) :
+      (he : ∀ y : normOneIdeles (maximalRealSubfield E) E,
+        IdeleGroup.toFiniteIdele (𝓞 E) E y.val = 1 → ((p.automorphicCharacter * ξ).val y : ℂ) =
+          ∏ w, InfinitePlace.Completion.extensionEmbedding w
+            (w.ideleInfiniteCoord y.val : w.Completion) ^
+              (P.hostCMType s).weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w) (z : ℕ) :
       0 < normOnePartialLValueProd (p.automorphicCharacter * ξ)⁻¹ ϖ
         (↑D.auxiliaryPrimePlaces ∪ ↑T) z := by
-    have he (y : normOneIdeles (maximalRealSubfield E) E)
-        (hy : IdeleGroup.toFiniteIdele (𝓞 E) E y.val = 1) :
-        ((p.automorphicCharacter * ξ).val y : ℂ) =
-          ∏ w, InfinitePlace.Completion.extensionEmbedding w
-          (w.ideleInfiniteCoord y.val : w.Completion) ^
-            (P.hostCMType s).weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
-      rw [Subgroup.coe_mul, mul_apply, Units.val_mul,
-        p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one y hy, hξ y hy, mul_one]
     rw [normOnePartialLValueProd_inv he p.weightToDefault_negWeight_ne_zero hϖ hS]
     exact normOnePartialLValueProd_pos he p.weightToDefault_negWeight_ne_zero hϖ hS z
-  have hϑ (y : normOneIdeles (maximalRealSubfield E) E)
-      (hy : IdeleGroup.toFiniteIdele (𝓞 E) E y.val = 1) :
-      (ϑ.automorphicCharacter.val y : ℂ) = 1 := by
-    rw [NormOneTameCharacter.coe_automorphicCharacter_apply,
-      NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ y hy, Circle.coe_one]
   rw [exchangeLValueProd_def]
-  refine mul_pos (mul_pos (h _ _ hϑ _) (h _ _ hϑ _)) (h _ _ (fun y hy ↦ ?_) _)
-  rw [Subgroup.coe_inv, inv_apply, Units.val_inv_eq_inv_val, hϑ y hy, inv_one]
+  refine mul_pos (mul_pos (h _ _ ?_ _) (h _ _ ?_ _)) (h _ _ (fun y hy ↦ ?_) _)
+  · exact CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ
+  · exact CriticalPair.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one _ ϑ
+  rw [Subgroup.coe_mul, mul_apply, Units.val_mul,
+    CriticalPair.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one _ y hy, Subgroup.coe_inv,
+    inv_apply, Units.val_inv_eq_inv_val, NormOneTameCharacter.coe_automorphicCharacter_apply,
+    NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ y hy, Circle.coe_one, inv_one,
+    mul_one]
 
 end TauCeti.OneSidedBound.AdmissibleData
