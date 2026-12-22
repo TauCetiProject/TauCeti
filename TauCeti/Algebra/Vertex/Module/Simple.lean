@@ -68,22 +68,16 @@ proper stable subspaces. -/
 theorem isSimple_quotient_iff (B : A.WeakModule M) (p : Submodule R M) (hp : B.IsStable p) :
     (B.quotient p hp).IsSimple ↔
       p ≠ ⊤ ∧ ∀ q : Submodule R M, B.IsStable q → p ≤ q → q = p ∨ q = ⊤ := by
-  constructor
-  · refine fun h ↦ ⟨Submodule.Quotient.nontrivial_iff.1 h.nontrivial, fun q hq hpq ↦ ?_⟩
-    have hcomap : (q.map p.mkQ).comap p.mkQ = q := by
-      rw [Submodule.comap_map_mkQ, sup_eq_right.2 hpq]
-    have hstable : (B.quotient p hp).IsStable (q.map p.mkQ) := by
-      rwa [isStable_quotient_iff, hcomap]
-    refine (h.eq_bot_or_eq_top _ hstable).imp (fun h0 ↦ ?_) fun h1 ↦ ?_
-    · rw [← hcomap, h0, Submodule.comap_bot, Submodule.ker_mkQ]
-    · rw [← hcomap, h1, Submodule.comap_top]
-  · rintro ⟨hne, h⟩
-    refine ⟨Submodule.Quotient.nontrivial_iff.2 hne, fun q hq ↦ ?_⟩
-    refine (h _ ((B.isStable_quotient_iff p hp q).1 hq) (p.le_comap_mkQ q)).imp
-      (fun h0 ↦ ?_) fun h1 ↦ ?_
-    · rw [← Submodule.map_comap_eq_of_surjective p.mkQ_surjective q, h0, Submodule.mkQ_map_self]
-    · rw [← Submodule.map_comap_eq_of_surjective p.mkQ_surjective q, h1, Submodule.map_top,
-        Submodule.range_mkQ]
+  let e := Submodule.comapMkQRelIso p
+  have key : (∀ q, (B.quotient p hp).IsStable q → q = ⊥ ∨ q = ⊤) ↔
+      ∀ q : Set.Ici p, B.IsStable q.val → q.val = p ∨ q.val = ⊤ :=
+    e.toEquiv.forall_congr fun q ↦ imp_congr (B.isStable_quotient_iff p hp q) <|
+      or_congr ((map_eq_bot_iff e).symm.trans Subtype.ext_iff)
+        ((map_eq_top_iff e).symm.trans Subtype.ext_iff)
+  exact ⟨fun h ↦ ⟨Submodule.Quotient.nontrivial_iff.1 h.nontrivial,
+      fun q hq hpq ↦ key.1 h.eq_bot_or_eq_top ⟨q, hpq⟩ hq⟩,
+    fun h ↦ ⟨Submodule.Quotient.nontrivial_iff.2 h.1,
+      key.2 fun q hq ↦ h.2 q.val hq q.property⟩⟩
 
 /-- **Simple quotients of cyclic weak modules.** If `v` generates a weak module, then every
 stable subspace not containing `v` lies in a stable subspace that does not contain `v` and has

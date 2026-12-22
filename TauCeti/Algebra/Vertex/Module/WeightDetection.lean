@@ -176,9 +176,9 @@ theorem exists_inf_weightSpace_lt (hD : DetectsSimpleModules.{u} A D) (hB : B.Is
     hPQ.not_ge (Submodule.comap_subtype_eq_top.1 h)
   obtain ⟨α, hα, hne⟩ := hD.exists_weightSpace_ne_bot ((hB.restrict hQ).quotient hP')
   refine ⟨α, hα, (inf_le_inf_right _ hPQ.le).lt_of_not_ge fun hle ↦ hne ?_⟩
-  rw [(hB.restrict hQ).weightSpace_quotient hP', weightSpace_restrict, eq_bot_iff,
-    Submodule.map_le_iff_le_comap, Submodule.comap_bot, Submodule.ker_mkQ]
-  exact fun x hx ↦ (hle ⟨x.property, hx⟩).1
+  rw [(hB.restrict hQ).weightSpace_quotient hP', weightSpace_restrict,
+    ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ, Submodule.comap_subtype_le_iff]
+  exact le_inf inf_le_left (hle.trans inf_le_left)
 
 /-- Inclusions between stable subspaces of an ordinary module may be checked in the weights of a
 detecting set. -/
