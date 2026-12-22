@@ -45,12 +45,22 @@ powers in a finitely generated subgroup of the multiplicative group of a number 
 in `M(μ_{p ^ e})` is returned to `M`. When `p = 2` and `i ∉ M`, the root is first returned to
 `M(i)` by this file and then to `M` by `TauCeti.exists_pow_eq_of_forall_not_isPrimitiveRoot`.
 
+For an arbitrary exponent `n` and an arbitrary field `M`, an `n`-th power `x` in `M(μ_n)` need not
+be an `n`-th power in `M`, but `x ^ d` is one for some `d ∣ n` with `μ_d ⊆ M`
+(`TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`). In the example above, `d = 2` and
+`16 ^ 2 = 2 ^ 8`. The proof takes for `d` the order of the class of `x` in `Mˣ / (Mˣ) ^ n`. Let
+`x = y ^ n`, and let an automorphism `σ` raise a primitive `n`-th root of unity `ζ` to the power
+`c`. The Galois group is abelian, so `σ y / y ^ c` is fixed by it and lies in `M`. Hence the class
+of `x` is equal to its `c`-th power, and `c ≡ 1 (mod d)`. So `σ` fixes `ζ ^ (n / d)`.
+
 ## Main results
 
 * `TauCeti.exists_pow_eq_of_adjoin_eq_top`: a `p ^ E`-th root descends along a step `K ⊆ K(ω)`
   of the `p`-power cyclotomic tower above `K ∋ μ_{p ^ h}`, `p ^ h > 2`.
 * `TauCeti.exists_pow_eq_of_isCyclotomicExtension`: a `p ^ E`-th root, `E ≥ e`, descends from
   `M(μ_{p ^ e})` to `M` when `p` is odd or `i ∈ M`.
+* `TauCeti.exists_pow_eq_pow_of_isCyclotomicExtension`: if `x ∈ M` is an `n`-th power in `M(μ_n)`,
+  then `x ^ d` is an `n`-th power in `M` for some `d ∣ n` with `μ_d ⊆ M`.
 
 ## References
 
@@ -251,5 +261,82 @@ theorem exists_pow_eq_of_isCyclotomicExtension {M L : Type*} [Field M] [Field L]
       ((hζ.pow_eq_one_iff_dvd _).2 (pow_dvd_pow p he)) (AdjoinSimple.algebraMap_gen M (ζ ^ p)).symm
       hgen (x := algebraMap M K x) (by rw [hy, IsScalarTower.algebraMap_apply M K L])
     exact ih (by omega) hz
+
+/-- In a commutative group, the order `d` of the class of `x` modulo `n`-th powers divides `n`, and
+`x ^ d` is an `n`-th power. If `x ^ c` and `x` have the same class, then `c ≡ 1 (mod d)`. -/
+private theorem exists_dvd_pow_eq_pow_forall_modEq {A : Type*} [CommGroup A] (n : ℕ) (x : A) :
+    ∃ d, d ∣ n ∧ (∃ z : A, z ^ n = x ^ d) ∧
+      ∀ (c : ℕ) (w : A), w ^ n * x ^ c = x → c ≡ 1 [MOD d] := by
+  let P : Subgroup A := (powMonoidHom n : A →* A).range
+  have hP (a b : A) (h : a ^ n = b) : (b : A ⧸ P) = 1 := (QuotientGroup.eq_one_iff b).2 ⟨a, h⟩
+  refine ⟨orderOf (x : A ⧸ P), orderOf_dvd_of_pow_eq_one ?_,
+    (QuotientGroup.eq_one_iff (N := P) _).1 ?_, fun c w h ↦ pow_eq_pow_iff_modEq.1 ?_⟩
+  · rw [← QuotientGroup.mk_pow]
+    exact hP x _ rfl
+  · rw [QuotientGroup.mk_pow, pow_orderOf_eq_one]
+  · rw [pow_one, ← QuotientGroup.mk_pow]
+    conv_rhs => rw [← h, QuotientGroup.mk_mul, hP w _ rfl, one_mul]
+
+/-- Let `L` be an `n`-th cyclotomic extension of `M`, let `y ∈ L` be an `n`-th root of a nonzero
+element `x` of `M`, and let `σ` raise the `n`-th roots of unity to the power `c`. Then `σ y / y ^ c`
+lies in `M`, because the Galois group is abelian. So `x` and `x ^ c` differ by an `n`-th power. -/
+private theorem exists_pow_mul_pow_eq_of_pow_eq_apply {M L : Type*} [Field M] [Field L]
+    [Algebra M L] {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} M L] {ζ : L}
+    (hζ : IsPrimitiveRoot ζ n) {x : M} (hx : x ≠ 0) {y : L} (hy : y ^ n = algebraMap M L x)
+    (σ : L ≃ₐ[M] L) {c : ℕ} (hc : ζ ^ c = σ ζ) : ∃ w : M, w ^ n * x ^ c = x := by
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    rw [zero_pow (NeZero.ne n), eq_comm, map_eq_zero] at hy
+    exact hx hy
+  have := IsCyclotomicExtension.isAbelianGalois {n} M L
+  have := IsCyclotomicExtension.finiteDimensional {n} M L
+  obtain ⟨w, hw⟩ : σ y / y ^ c ∈ Set.range (algebraMap M L) := by
+    refine (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun g ↦ ?_
+    obtain ⟨i, -, hi⟩ := hζ.eq_pow_of_pow_eq_one (ξ := g y / y)
+      (apply_div_pow_eq_one hy0 (by rw [hy, AlgEquiv.commutes]))
+    have hgy : g y = ζ ^ i * y := by rw [hi, div_mul_cancel₀ _ hy0]
+    have hgσ : g (σ y) = σ (g y) := DFunLike.congr_fun (IsMulCommutative.is_comm.comm g σ) y
+    rw [map_div₀, map_pow, hgσ, hgy, map_mul, map_pow, ← hc, mul_pow, pow_right_comm ζ c i,
+      mul_div_mul_left _ _ (pow_ne_zero _ (pow_ne_zero _ (hζ.ne_zero (NeZero.ne n))))]
+  refine ⟨w, (algebraMap M L).injective ?_⟩
+  have hσ : σ y ^ n = y ^ n := by rw [← map_pow, hy, AlgEquiv.commutes]
+  rw [map_mul, map_pow, map_pow, hw, ← hy, div_pow, hσ, pow_right_comm y c n,
+    div_mul_cancel₀ _ (pow_ne_zero _ (pow_ne_zero _ hy0))]
+
+/-- **Cyclotomic descent of roots of arbitrary exponent.** Let `L` be an `n`-th cyclotomic extension
+of a field `M`, and let `x ∈ M` be an `n`-th power in `L`. Then there is a divisor `d` of `n` such
+that `M` contains a primitive `d`-th root of unity and `x ^ d` is an `n`-th power in `M`. -/
+theorem exists_pow_eq_pow_of_isCyclotomicExtension {M L : Type*} [Field M] [Field L] [Algebra M L]
+    {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} M L] {x : M} {y : L}
+    (hy : y ^ n = algebraMap M L x) :
+    ∃ d, d ∣ n ∧ (∃ ζ : M, IsPrimitiveRoot ζ d) ∧ ∃ z : M, z ^ n = x ^ d := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact ⟨1, one_dvd n, ⟨1, .one⟩, 0, by rw [zero_pow (NeZero.ne n), pow_one]⟩
+  obtain ⟨d, ⟨k, hk⟩, ⟨z, hz⟩, hd⟩ := exists_dvd_pow_eq_pow_forall_modEq n (Units.mk0 x hx0)
+  refine ⟨d, ⟨k, hk⟩, ?_, z, by simpa using congrArg Units.val hz⟩
+  have := IsCyclotomicExtension.isGalois {n} M L
+  have := IsCyclotomicExtension.finiteDimensional {n} M L
+  have hζ := IsCyclotomicExtension.zeta_spec n M L
+  have hξ := hζ.pow (NeZero.pos n) (hk.trans (mul_comm d k))
+  have hd0 : d ≠ 0 := by
+    rintro rfl
+    exact NeZero.ne n (by rw [hk, zero_mul])
+  -- each automorphism `σ` fixes the primitive `d`-th root of unity `ζ ^ (n / d)`
+  obtain ⟨ξ, hξM⟩ : IsCyclotomicExtension.zeta n M L ^ k ∈ Set.range (algebraMap M L) := by
+    refine (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ ?_
+    obtain ⟨c, -, hc⟩ := hζ.eq_pow_of_pow_eq_one (ξ := σ (IsCyclotomicExtension.zeta n M L))
+      (by rw [← map_pow, hζ.pow_eq_one, map_one])
+    obtain ⟨w, hw⟩ := exists_pow_mul_pow_eq_of_pow_eq_apply hζ hx0 hy σ hc
+    have hw0 : w ≠ 0 := by
+      rintro rfl
+      exact hx0 (by rw [← hw, zero_pow (NeZero.ne n), zero_mul])
+    have hmod : c ≡ 1 [MOD d] := hd c (Units.mk0 w hw0) (Units.ext (by simpa using hw))
+    rw [hξ.eq_orderOf] at hmod
+    calc σ (IsCyclotomicExtension.zeta n M L ^ k)
+        = (IsCyclotomicExtension.zeta n M L ^ k) ^ c := by rw [map_pow, ← hc, pow_right_comm]
+      _ = (IsCyclotomicExtension.zeta n M L ^ k) ^ 1 :=
+        (hξ.isOfFinOrder hd0).pow_eq_pow_iff_modEq.2 hmod
+      _ = _ := pow_one _
+  exact ⟨ξ, .of_map_of_injective (by rwa [hξM]) (algebraMap M L).injective⟩
 
 end TauCeti
