@@ -13,7 +13,7 @@ import TauCeti.Analysis.Complex.Conformal.Jordan.Complement
 import TauCeti.Analysis.Complex.Conformal.SimplyConnected
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Normed.Module.FilledHull
-import Mathlib.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 import TauCeti.Topology.OpenPartialHomeomorph.SimplyConnected
 
 /-!
@@ -54,27 +54,6 @@ open Metric Set
 
 namespace TauCeti
 
-/-- An open partial homeomorphism pulls back the frontier of a closed set inside its target
-when the pullback is closed in the ambient space. -/
-private theorem frontier_symm_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    (φ : OpenPartialHomeomorph X Y) {K : Set Y} (hK : K ⊆ φ.target) (hKc : IsClosed K)
-    (hDc : IsClosed (φ.symm '' K)) :
-    frontier (φ.symm '' K) = φ.symm '' frontier K := by
-  have hD := φ.symm_image_eq_source_inter_preimage hK
-  have hDs : φ.symm '' K ⊆ φ.source := by rw [hD]; exact inter_subset_left
-  have hfront : frontier (φ.symm '' K) ⊆ φ.source :=
-    frontier_subset_closure.trans (hDc.closure_eq.le.trans hDs)
-  have hfrontK : frontier K ⊆ φ.target :=
-    frontier_subset_closure.trans (hKc.closure_eq.le.trans hK)
-  calc
-    frontier (φ.symm '' K) = frontier (φ.symm '' K) ∩ φ.source :=
-      (inter_eq_left.mpr hfront).symm
-    _ = frontier (φ ⁻¹' K) ∩ φ.source := by
-      rw [hD, inter_comm φ.source, frontier_inter_open_inter φ.open_source]
-    _ = φ.source ∩ φ ⁻¹' frontier K := by
-      rw [inter_comm, ← φ.preimage_frontier]
-    _ = φ.symm '' frontier K := (φ.symm_image_eq_source_inter_preimage hfrontK).symm
-
 variable {M : Type*} [TopologicalSpace M] [T2Space M]
 
 /-- **Disk filling in a chart.** Let `B` be an open simply connected subset of a Hausdorff space
@@ -108,7 +87,12 @@ theorem exists_disk_of_simpleClosedCurve {B : Set M} (hB : IsOpen B) [SimplyConn
   · rintro _ ⟨z, hz, rfl⟩
     obtain ⟨b, hb, rfl⟩ := hKΩ hz
     exact (φ.left_inv (hBφ hb)).symm ▸ hb
-  · rw [frontier_symm_image φ hKt hKc.isClosed hDc.isClosed, hJ.frontier_filledHull]
+  · have hclK : closure (filledHull (φ '' C)) ⊆ φ.target := by
+      rwa [hKc.isClosed.closure_eq]
+    have hclD : closure (φ.symm '' filledHull (φ '' C)) ⊆ φ.source := by
+      rw [hDc.isClosed.closure_eq, φ.symm_image_eq_source_inter_preimage hKt]
+      exact inter_subset_left
+    rw [φ.symm.frontier_image_of_closure_subset hclK hclD, hJ.frontier_filledHull]
     exact φ.toPartialEquiv.symm_image_image_of_subset_source hCs
 
 /-- **A circle in a chart bounds the corresponding disk.** If `φ` carries a Jordan curve `C ⊆ B`
