@@ -384,20 +384,16 @@ isomorphism, exactly when no pullback of `x` has a nontrivial automorphism. -/
 theorem isIso_toBase_iff :
     IsIso (toBase x) ↔ ∀ ⦃U : Scheme.{u}⦄ (f : U ⟶ T),
       Subsingleton (Aut ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj x)) := by
-  refine ⟨fun h U f ↦ ⟨fun a b ↦ ?_⟩, fun h ↦ ?_⟩
-  · have : IsIso ((toBase x).hom.app (op U)) :=
-      inferInstanceAs (IsIso (((sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op U)).map (toBase x))))
-    exact sigma_mk_injective (β := fun k : U ⟶ T ↦
+  rw [← ObjectProperty.isIso_hom_iff, NatTrans.isIso_iff_isIso_app]
+  refine ⟨fun h U f ↦ ⟨fun a b ↦ ?_⟩, fun h U ↦ ?_⟩
+  · exact sigma_mk_injective (β := fun k : U ⟶ T ↦
       (automorphismPresheafOfSets x).obj (op (Over.mk k)))
-        (((isIso_iff_bijective ((toBase x).hom.app (op U))).1 this).1 (a₁ := ⟨f, a⟩)
+        (((isIso_iff_bijective ((toBase x).hom.app (op U))).1 (h (op U))).1 (a₁ := ⟨f, a⟩)
           (a₂ := ⟨f, b⟩) rfl)
-  · have (U : Scheme.{u}ᵒᵖ) : IsIso ((toBase x).hom.app U) := by
-      refine (isIso_iff_bijective _).2 ⟨?_, fun f ↦ ⟨⟨f, .of (Iso.refl _)⟩, rfl⟩⟩
-      rintro ⟨f, a⟩ ⟨f', a'⟩ hf
-      obtain rfl : f = f' := hf
-      exact congrArg (Sigma.mk f) ((h f).elim a a')
-    have : IsIso ((sheafToPresheaf _ _).map (toBase x)) := NatIso.isIso_of_isIso_app (toBase x).hom
-    exact isIso_of_fully_faithful (sheafToPresheaf _ _) (toBase x)
+  · refine (isIso_iff_bijective _).2 ⟨?_, fun f ↦ ⟨⟨f, .of (Iso.refl _)⟩, rfl⟩⟩
+    rintro ⟨f, a⟩ ⟨f', a'⟩ hf
+    obtain rfl : f = f' := hf
+    exact congrArg (Sigma.mk f) ((h f).elim a a')
 
 /-- The objects of the stack of an fppf sheaf, in particular of an algebraic space, have trivial
 automorphism group spaces. -/
@@ -457,7 +453,10 @@ lemma InducesIsoOnAutomorphismGroups.comp_iff {f : X.Hom Y} {g : Y.Hom Z}
       (Pseudofunctor.StrongTrans.vcomp f g) x = _ ≫ _ :=
     Pseudofunctor.StrongTrans.automorphismPresheafMap_comp f g x
   rw [inducesIsoOnAutomorphismGroups_iff, inducesIsoOnAutomorphismGroups_iff, h]
-  exact @isIso_comp_right_iff _ _ _ _ _ _ _ this
+  -- The second factor of `h` agrees with the type of `this` only up to unfolding, so instance
+  -- search needs it named explicitly.
+  exact isIso_comp_right_iff _ (Pseudofunctor.StrongTrans.automorphismPresheafMap g
+    ((f.app (.mk (op T))).toFunctor.obj x))
 
 /-- A fiberwise fully faithful morphism induces isomorphisms of automorphism groups. -/
 theorem IsFiberwiseFullyFaithful.inducesIsoOnAutomorphismGroups {f : X.Hom Y}
