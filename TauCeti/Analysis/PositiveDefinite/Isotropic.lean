@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Composition
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import TauCeti.Analysis.InnerProductSpace.RegularSimplex
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 
@@ -193,20 +194,21 @@ theorem neg_inv_le_of_mem_isotropicClass {d : ℕ} (hd : 1 ≤ d) {φ : ℝ → 
   calc -(d : ℝ)⁻¹ = -1 / d := by rw [neg_div, one_div]
     _ ≤ φ t := (div_le_iff₀' (by exact_mod_cast hd)).2 (by linarith)
 
-/-- Perfect correlation at distance `a > 0` in dimension `d ≥ 2` gives `φ = 1` on `[0, 2a]`:
+/-- Perfect correlation at distance `a` in dimension `d ≥ 2` gives `φ = 1` on `[0, 2a]`:
 every `y` with `‖y‖ = a` is a period of `φ(‖·‖)`, and the isosceles triangle with legs `a` and base
 `r ≤ 2a` gives `φ(r) = φ(a)`. -/
 private theorem eq_one_of_mem_isotropicClass_of_le_two_mul {d : ℕ} (hd : 2 ≤ d) {φ : ℝ → ℝ}
-    (hφ : φ ∈ isotropicClass d) {a : ℝ} (ha : 0 < a) (hφa : φ a = 1) {r : ℝ} (hr₀ : 0 ≤ r)
+    (hφ : φ ∈ isotropicClass d) {a : ℝ} (hφa : φ a = 1) {r : ℝ} (hr₀ : 0 ≤ r)
     (hr : r ≤ 2 * a) : φ r = 1 := by
+  have ha : 0 ≤ a := by linarith
   set e : Fin d → EuclideanSpace ℝ (Fin d) := fun i ↦ EuclideanSpace.single i 1
   have ho : Orthonormal ℝ e := EuclideanSpace.orthonormal_single
   have h01 : (⟨0, by omega⟩ : Fin d) ≠ ⟨1, by omega⟩ := by simp [Fin.ext_iff]
   have hnorm (u w : ℝ) :
       ‖u • e ⟨0, by omega⟩ + w • e ⟨1, by omega⟩‖ = √(u ^ 2 + w ^ 2) := by
-    rw [← Real.sqrt_sq (norm_nonneg _), norm_add_sq_real, norm_smul, norm_smul,
-      real_inner_smul_left, real_inner_smul_right, ho.2 h01, ho.1, ho.1]
-    simp [Real.norm_eq_abs, sq_abs]
+    have := norm_smul_add_smul_sq (𝕜 := ℝ) (by simpa using ho.2 h01) u w
+    rw [← Real.sqrt_sq (norm_nonneg _)]
+    simpa [ho.1] using congrArg Real.sqrt this
   set h := √(a ^ 2 - (r / 2) ^ 2)
   have hh : h ^ 2 = a ^ 2 - (r / 2) ^ 2 := Real.sq_sqrt (by nlinarith)
   -- the apex `z` and the leg `y` of the isosceles triangle `0, z, z + y = r e₀`
@@ -214,10 +216,10 @@ private theorem eq_one_of_mem_isotropicClass_of_le_two_mul {d : ℕ} (hd : 2 ≤
   set y := (r / 2) • e ⟨0, by omega⟩ + (-h) • e ⟨1, by omega⟩
   have hz : ‖z‖ = a := by
     rw [hnorm, hh]
-    simpa using Real.sqrt_sq ha.le
+    simpa using Real.sqrt_sq ha
   have hy : ‖y‖ = a := by
     rw [hnorm, neg_sq, hh]
-    simpa using Real.sqrt_sq ha.le
+    simpa using Real.sqrt_sq ha
   have hzy : z + y = r • e ⟨0, by omega⟩ + (0 : ℝ) • e ⟨1, by omega⟩ := by
     simp only [z, y, zero_smul, add_zero, neg_smul]
     rw [add_add_add_comm, ← add_smul, add_halves, add_neg_cancel, add_zero]
@@ -238,11 +240,11 @@ theorem eq_one_of_mem_isotropicClass {d : ℕ} (hd : 2 ≤ d) {φ : ℝ → ℝ}
     induction n with
     | zero => simpa using h1
     | succ n ih =>
-      exact eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ (by positivity) ih (by positivity)
+      exact eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ ih (by positivity)
         (by rw [pow_succ]; linarith)
   intro t ht
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (t / t₀) one_lt_two
-  refine eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ (by positivity) (hpow n) ht ?_
+  refine eq_one_of_mem_isotropicClass_of_le_two_mul hd hφ (hpow n) ht ?_
   have := (div_lt_iff₀ ht₀).1 hn
   nlinarith [pow_pos (two_pos : (0 : ℝ) < 2) n]
 

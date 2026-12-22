@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 
 /-!
 # The vertices of a regular simplex in `ℝ^m`
@@ -95,12 +96,10 @@ theorem exists_pairwise_dist_eq (d : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     simp [e, v, inner_sub_right, inner_smul_right, EuclideanSpace.inner_single_right]
   refine ⟨fun i ↦ (OrthonormalBasis.fromOrthogonalSpanSingleton d hv).repr ⟨_, hmem i⟩,
     fun i j hij ↦ ?_⟩
-  have he : ‖e i - e j‖ = √2 := by
-    rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real, ho.1 i, ho.1 j, ho.2 hij]
-    norm_num
   dsimp only
   rw [LinearIsometryEquiv.dist_map, Subtype.dist_eq, dist_eq_norm, ← smul_sub,
-    sub_sub_sub_cancel_right, norm_smul, he, Real.norm_of_nonneg (by positivity),
+    sub_sub_sub_cancel_right, norm_smul, ho.norm_sub_eq_sqrt_two hij,
+    Real.norm_of_nonneg (by positivity),
     div_mul_cancel₀ _ (by positivity)]
 
 end TauCeti.EuclideanSpace
