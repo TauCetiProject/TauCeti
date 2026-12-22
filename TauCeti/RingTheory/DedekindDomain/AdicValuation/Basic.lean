@@ -11,9 +11,6 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 public import TauCeti.RingTheory.Valuation.Surjective
 -- Proof-only: the ramification comparison of adic valuations.
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
--- Proof-only: the normalization of a valuation, which is how a merely bounded one is brought into
--- the normalized form the centre construction compares against.
-import TauCeti.RingTheory.Valuation.Discrete.Normalize
 -- Proof-only: membership in Mathlib's `Localization.subalgebra.ofField` as a quotient.
 import TauCeti.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -41,8 +38,13 @@ by the class-group interface and the multiplicative value can be read off from o
 
 ## Main results
 
+* `Valuation.isEquiv_valuation_of_forall_mem_asIdeal_iff`: a valuation, with values in any linearly
+  ordered group with zero, of value below `1` on `R` exactly on a height one prime `𝔭` is
+  equivalent to the adic valuation of `𝔭`.
 * `Valuation.eq_valuation_of_forall_mem_asIdeal_iff`: a normalized valuation of positive value
   exactly on a height one prime `𝔭` of `R` is the adic valuation of `𝔭`.
+* `Valuation.exists_heightOneSpectrum_isEquiv_of_le_one`: a nontrivial valuation bounded by `1`
+  on `R` is equivalent to the adic valuation of its centre.
 * `Valuation.valuation_heightOneSpectrum`: the adic valuation of the centre of `w` on `R` is `w`.
 * `Valuation.existsUnique_heightOneSpectrum_valuation_eq`: the centre is the only height one prime
   whose adic valuation is `w`.
@@ -92,15 +94,15 @@ by the class-group interface and the multiplicative value can be read off from o
 
 ## Implementation notes
 
-The comparison goes through `Valuation.isEquiv_iff_val_le_one` and the normalization lemma
-`Valuation.eq_of_isEquiv_of_surjective`: both valuations are surjective onto `ℤᵐ⁰`, so it is
-enough to see that they have the same valuation ring. That in turn uses only that the two
+The comparison goes through `Valuation.isEquiv_iff_val_le_one`, and for normalized valuations
+through `Valuation.eq_of_isEquiv_of_surjective`: both valuations are surjective onto `ℤᵐ⁰`, so it
+is enough to see that they have the same valuation ring. That in turn uses only that the two
 valuations are bounded by `1` on `R` and are `< 1` on the same elements of `R`, together with
 Mathlib's `IsDedekindDomain.HeightOneSpectrum.exists_primeCompl_mul_eq_or_mul_eq`, which writes an
 arbitrary element of `K` as a fraction with denominator outside `𝔭`, in one of the two possible
 directions.
 
-The comparison theorems assume `R` is Dedekind and `w` is surjective. Surjectivity supplies
+The equalities of valuations assume `R` is Dedekind and `w` is surjective. Surjectivity supplies
 nontriviality through `Valuation.isNontrivial_of_surjective`, allowing the nonzero prime centre
 to be bundled using the general construction.
 -/
@@ -120,58 +122,71 @@ section Comparison
 
 variable [IsFractionRing R K]
 
-/-- **A normalized valuation of the fraction field of a Dedekind domain `R` that is of value below
-`1` on `R` exactly at a height one prime `𝔭` is the adic valuation of `𝔭`.** The valuation is then
-automatically bounded by `1` on `R`. -/
-theorem eq_valuation_of_forall_mem_asIdeal_iff [IsDedekindDomain R] {𝔭 : HeightOneSpectrum R}
-    (hw : Function.Surjective w) (h𝔭 : ∀ r : R, r ∈ 𝔭.asIdeal ↔ w (algebraMap R K r) < 1) :
-    𝔭.valuation K = w := by
+/-- If `x * n = d` with `v d = 1` and `v n ≤ 1`, then `v x ≤ 1` exactly when `v n = 1`. -/
+private theorem le_one_iff_eq_one_of_mul_eq {Γ : Type*} [LinearOrderedCommGroupWithZero Γ]
+    (v : _root_.Valuation K Γ) {x n d : K} (hnd : x * n = d) (hn : v n ≤ 1) (hd : v d = 1) :
+    v x ≤ 1 ↔ v n = 1 := by
+  have hx : v x * v n = 1 := by rw [← v.map_mul, hnd, hd]
+  refine ⟨fun hle ↦ ?_, fun h ↦ le_of_eq (by rwa [h, mul_one] at hx)⟩
+  by_contra hne
+  have hlt : v x * v n < 1 :=
+    calc v x * v n ≤ 1 * v n := mul_le_mul_left hle _
+      _ = v n := one_mul _
+      _ < 1 := lt_of_le_of_ne hn hne
+  exact absurd hx hlt.ne
+
+/-- **A valuation of the fraction field of a Dedekind domain `R` that is of value below `1` on `R`
+exactly at a height one prime `𝔭` is equivalent to the adic valuation of `𝔭`.** The valuation may
+take values in any linearly ordered group with zero, and it is then automatically bounded by `1`
+on `R`. -/
+theorem isEquiv_valuation_of_forall_mem_asIdeal_iff [IsDedekindDomain R] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {u : _root_.Valuation K Γ₀} {𝔭 : HeightOneSpectrum R}
+    (h𝔭 : ∀ r : R, r ∈ 𝔭.asIdeal ↔ u (algebraMap R K r) < 1) :
+    (𝔭.valuation K).IsEquiv u := by
   -- The valuation is bounded by `1` on `R`: an element `r ∉ 𝔭` has an inverse `y` modulo `𝔭`, so
-  -- `w (y * r) = 1`, while `w y ≥ 1` and `w r ≥ 1`.
-  have hR : ∀ r : R, w (algebraMap R K r) ≤ 1 := fun r ↦ by
+  -- `u (y * r) = 1`, while `u y ≥ 1` and `u r ≥ 1`.
+  have hR : ∀ r : R, u (algebraMap R K r) ≤ 1 := fun r ↦ by
     by_cases hr : r ∈ 𝔭.asIdeal
     · exact ((h𝔭 r).1 hr).le
     obtain ⟨y, i, hi, hyi⟩ := 𝔭.isMaximal.exists_inv hr
     have hy : y ∉ 𝔭.asIdeal := fun hy ↦ 𝔭.isPrime.ne_top <| (Ideal.eq_top_iff_one _).2 <|
       hyi ▸ add_mem (𝔭.asIdeal.mul_mem_right r hy) hi
-    have h1 : w (algebraMap R K y) * w (algebraMap R K r) = 1 := by
+    have h1 : u (algebraMap R K y) * u (algebraMap R K r) = 1 := by
       rw [← map_mul, ← map_mul, eq_sub_of_add_eq hyi, RingHom.map_sub, map_one]
       exact Valuation.map_one_sub_of_lt _ ((h𝔭 i).1 hi)
     by_contra hlt
     exact (one_lt_mul_of_le_of_lt (not_lt.1 (mt (h𝔭 y).2 hy)) (not_le.1 hlt)).ne' h1
   -- On `R` both valuations are bounded by `1` and are `< 1` on the members of `𝔭`, so they take
   -- the value `1` on exactly the same elements of `R`.
-  have hone : ∀ r : R, 𝔭.valuation K (algebraMap R K r) = 1 ↔ w (algebraMap R K r) = 1 := by
+  have hone : ∀ r : R, 𝔭.valuation K (algebraMap R K r) = 1 ↔ u (algebraMap R K r) = 1 := by
     intro r
     rw [𝔭.valuation_eq_one_iff_notMem, h𝔭 r]
     exact ⟨fun h ↦ le_antisymm (hR r) (not_lt.mp h), fun h ↦ by simp [h]⟩
-  refine eq_of_isEquiv_of_surjective (𝔭.valuation_surjective K) hw
-    (isEquiv_iff_val_le_one.mpr fun {x} ↦ ?_)
+  refine isEquiv_iff_val_le_one.mpr fun {x} ↦ ?_
   obtain ⟨n, d, hnd | hnd⟩ := 𝔭.exists_primeCompl_mul_eq_or_mul_eq x
   · -- `x = n / d` with `d` outside `𝔭`: both valuations of `x` are those of `n`, hence `≤ 1`.
     have hd : 𝔭.valuation K (algebraMap R K (d : R)) = 1 :=
       𝔭.valuation_eq_one_iff_notMem.mpr d.property
     have h₁ : 𝔭.valuation K x = 𝔭.valuation K (algebraMap R K n) := by
       rw [← hnd, map_mul, hd, mul_one]
-    have h₂ : w x = w (algebraMap R K n) := by
-      rw [← hnd, w.map_mul, (hone (d : R)).mp hd, mul_one]
+    have h₂ : u x = u (algebraMap R K n) := by
+      rw [← hnd, u.map_mul, (hone (d : R)).mp hd, mul_one]
     exact iff_of_true (h₁ ▸ 𝔭.valuation_le_one n) (h₂ ▸ hR n)
   · -- `x = d / n` with `d` outside `𝔭`: either valuation of `x` is `≤ 1` exactly when the
     -- corresponding valuation of `n` equals `1`.
-    have key : ∀ v : _root_.Valuation K ℤᵐ⁰, v (algebraMap R K n) ≤ 1 →
-        v (algebraMap R K (d : R)) = 1 → (v x ≤ 1 ↔ v (algebraMap R K n) = 1) := by
-      intro v hvn hvd
-      have hx : v x * v (algebraMap R K n) = 1 := by rw [← v.map_mul, hnd, hvd]
-      refine ⟨fun hle ↦ ?_, fun hn ↦ le_of_eq (by rwa [hn, mul_one] at hx)⟩
-      by_contra hne
-      have hlt : v x * v (algebraMap R K n) < 1 :=
-        calc v x * v (algebraMap R K n) ≤ 1 * v (algebraMap R K n) := mul_le_mul_left hle _
-          _ = v (algebraMap R K n) := one_mul _
-          _ < 1 := lt_of_le_of_ne hvn hne
-      exact absurd hx hlt.ne
     have hd : 𝔭.valuation K (algebraMap R K (d : R)) = 1 :=
       𝔭.valuation_eq_one_iff_notMem.mpr d.property
-    rw [key _ (𝔭.valuation_le_one n) hd, key _ (hR n) ((hone (d : R)).mp hd), hone n]
+    rw [le_one_iff_eq_one_of_mul_eq _ hnd (𝔭.valuation_le_one n) hd,
+      le_one_iff_eq_one_of_mul_eq _ hnd (hR n) ((hone (d : R)).mp hd), hone n]
+
+/-- **A normalized valuation of the fraction field of a Dedekind domain `R` that is of value below
+`1` on `R` exactly at a height one prime `𝔭` is the adic valuation of `𝔭`.** The valuation is then
+automatically bounded by `1` on `R`. -/
+theorem eq_valuation_of_forall_mem_asIdeal_iff [IsDedekindDomain R] {𝔭 : HeightOneSpectrum R}
+    (hw : Function.Surjective w) (h𝔭 : ∀ r : R, r ∈ 𝔭.asIdeal ↔ w (algebraMap R K r) < 1) :
+    𝔭.valuation K = w :=
+  eq_of_isEquiv_of_surjective (𝔭.valuation_surjective K) hw
+    (isEquiv_valuation_of_forall_mem_asIdeal_iff h𝔭)
 
 /-- **The adic valuation of the centre of `w` on `R` is `w` itself**: a normalized valuation of the
 fraction field of a Dedekind domain whose valuation ring contains that domain is adic. -/
@@ -205,28 +220,17 @@ theorem existsUnique_heightOneSpectrum_valuation_eq [IsDedekindDomain R]
 
 variable (R) in
 /-- **A nontrivial valuation of `K` bounded by `1` on `R` is adic up to equivalence.** It is
-equivalent to the adic valuation of the centre of its normalization, and that centre collects
-exactly the elements of `R` whose value drops below `1`.
-
-Normalizing is what makes the centre's adic valuation equal the valuation rather than merely
-equivalent to it (`valuation_heightOneSpectrum`); a valuation that is only bounded, not normalized,
-still picks out the same prime, which is what this states. -/
-theorem exists_heightOneSpectrum_isEquiv_of_le_one [IsDedekindDomain R]
-    (u : _root_.Valuation K ℤᵐ⁰) [u.IsNontrivial]
+equivalent to the adic valuation of its centre on `R`, the height one prime of the elements of `R`
+whose value drops below `1`. The valuation may take values in any linearly ordered group with
+zero, so this applies for instance to the restriction of a valuation of a larger field. -/
+theorem exists_heightOneSpectrum_isEquiv_of_le_one [IsDedekindDomain R] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] (u : _root_.Valuation K Γ₀) [u.IsNontrivial]
     (hR : ∀ r : R, u (algebraMap R K r) ≤ 1) :
     ∃ 𝔭 : HeightOneSpectrum R, (𝔭.valuation K).IsEquiv u ∧
-      ∀ r : R, r ∈ 𝔭.asIdeal ↔ u (algebraMap R K r) < 1 := by
-  have hEq : (normalization u).IsEquiv u := isEquiv_normalization u
-  have hsurj : Function.Surjective (normalization u) :=
-    normalization_surjective u (ordIndex_ne_zero_of_isNontrivial u)
-  have hRw : ∀ r : R, normalization u (algebraMap R K r) ≤ 1 :=
-    fun r ↦ hEq.le_one_iff_le_one.mpr (hR r)
-  have : (normalization u).IsNontrivial := isNontrivial_of_surjective hsurj
-  refine ⟨heightOneSpectrum R (normalization u) hRw, ?_, fun r ↦ ?_⟩
-  · rw [valuation_heightOneSpectrum hsurj hRw]
-    exact hEq
-  · rw [asIdeal_heightOneSpectrum, mem_centerIdeal]
-    simpa using hEq.lt_iff_lt (x := algebraMap R K r) (y := 1)
+      ∀ r : R, r ∈ 𝔭.asIdeal ↔ u (algebraMap R K r) < 1 :=
+  have hmem (r : R) : r ∈ (heightOneSpectrum R u hR).asIdeal ↔ u (algebraMap R K r) < 1 := by
+    rw [asIdeal_heightOneSpectrum, mem_centerIdeal]
+  ⟨heightOneSpectrum R u hR, isEquiv_valuation_of_forall_mem_asIdeal_iff hmem, hmem⟩
 
 end Comparison
 
