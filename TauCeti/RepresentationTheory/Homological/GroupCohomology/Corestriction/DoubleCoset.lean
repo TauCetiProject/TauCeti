@@ -34,7 +34,8 @@ subgroup `H = K`, the form of the formula whose summands are the conjugations of
 
 ## The argument
 
-There is no cochain formula in arbitrary degree; the formula is read off from the coinduced
+This proof avoids an explicit cochain formula in arbitrary degree; the formula is read off from
+the coinduced
 representation `C = Coind_H^G Res_H M`. Through Shapiro's isomorphism `Hⁿ(G, C) ≅ Hⁿ(H, M)`,
 corestriction is the map induced by the trace `C ⟶ M`. On the other side, Shapiro's isomorphism
 followed by `conjRes` for `s` is the map along the inclusion of the Mackey subgroup induced by
@@ -63,6 +64,8 @@ deduced from the formula itself, since it holds for every choice.
   coset of its representative.
 * `TauCeti.groupCohomology.doubleCosetTerm_one`: the summand of `1` is restriction to `K ∩ H`
   followed by corestriction to `K`.
+* `TauCeti.groupCohomology.coindIso_hom_comp_conjRes`: Shapiro's isomorphism followed by
+  `conjRes` is the map induced by `Ψ ↦ s • Ψ(s⁻¹)`.
 * `TauCeti.groupCohomology.map_comp_doubleCosetTerm`: each summand is natural in the
   representation.
 
@@ -97,7 +100,7 @@ variable {B : Type u} [Group B] (H : Subgroup G) (M : Rep.{u} k G) (β : B →* 
 /-- The coefficient map `Ψ ↦ s • Ψ(s⁻¹)`, from `Coind_H^G Res_H M` to `M`, pulled back along a
 homomorphism `β` with `s⁻¹ β(B) s ⊆ H`. Shapiro's isomorphism carries the map it induces to
 `conjRes` (`coindIso_hom_comp_conjRes`). -/
-private noncomputable def coindConjResCoeff (h : ∀ b, s⁻¹ * β b * s ∈ H) :
+noncomputable def coindConjResCoeff (h : ∀ b, s⁻¹ * β b * s ∈ H) :
     res β (coind H.subtype (res H.subtype M)) ⟶ res β M :=
   Rep.ofHom
     { toFun Ψ := M.ρ s (Ψ.val s⁻¹)
@@ -116,7 +119,9 @@ private noncomputable def coindConjResCoeff (h : ∀ b, s⁻¹ * β b * s ∈ H)
         congr 2
         group }
 
-private theorem coindConjResCoeff_hom_apply (h : ∀ b, s⁻¹ * β b * s ∈ H)
+/-- `coindConjResCoeff` evaluates `Ψ` at `s⁻¹` and acts by `s`. -/
+@[simp]
+theorem coindConjResCoeff_hom_apply (h : ∀ b, s⁻¹ * β b * s ∈ H)
     (Ψ : coind H.subtype (res H.subtype M)) :
     (coindConjResCoeff H M β s h).hom Ψ = M.ρ s (Ψ.val s⁻¹) :=
   (rfl)
@@ -124,7 +129,8 @@ private theorem coindConjResCoeff_hom_apply (h : ∀ b, s⁻¹ * β b * s ∈ H)
 /-- **Shapiro's isomorphism carries conjugation and restriction to a coefficient map.** Shapiro's
 isomorphism `Hⁿ(G, Coind_H^G Res_H M) ≅ Hⁿ(H, M)` followed by `conjRes` for `(H, β, s)` is the map
 along `β` induced by `Ψ ↦ s • Ψ(s⁻¹)`: the inner automorphism by `s` absorbs the conjugation. -/
-private theorem coindIso_hom_comp_conjRes (h : ∀ b, s⁻¹ * β b * s ∈ H) (n : ℕ) :
+@[reassoc]
+theorem coindIso_hom_comp_conjRes (h : ∀ b, s⁻¹ * β b * s ∈ H) (n : ℕ) :
     (coindIso (res H.subtype M) n).hom ≫ conjRes M H β s h n =
       map β (coindConjResCoeff H M β s h) n := by
   let C := (coindFunctor k H.subtype).obj (res H.subtype M)
@@ -202,8 +208,8 @@ theorem map_comp_doubleCosetTerm {A B : Rep.{u} k G} (φ : A ⟶ B) (s : G)
 
 section Formula
 
-/-- An element of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H` by
-`s`. -/
+/-- An element `y` of the Mackey subgroup `K ∩ sHs⁻¹`, read inside `K`, is conjugated into `H`
+by `s⁻¹`: `s⁻¹ y s ∈ H`. -/
 private theorem inv_mul_mul_mem_of_mem_mackeySubgroup (s : G)
     (y : (mackeySubgroup s H K).subgroupOf K) :
     s⁻¹ * (K.subtype.comp ((mackeySubgroup s H K).subgroupOf K).subtype) y * s ∈ H :=
@@ -315,8 +321,8 @@ private theorem corestriction_comp_map_subtype_eq_sum_doubleCosetTerm
           (𝟙 (res K.subtype ((coindFunctor k H.subtype).obj (res H.subtype M)))) n ≫
         map (MonoidHom.id K)
           ((resFunctor K.subtype).map ((coindResAdjunction.{u, u, u} k H).counit.app M)) n := by
-        rw [← map_comp, ← map_comp]
-        exact map_congr rfl (by simp) n
+        exact (_root_.groupCohomology.resNatTrans k K.subtype n).naturality
+          ((coindResAdjunction.{u, u, u} k H).counit.app M)
     _ = _ := by
         rw [resMap_counit_eq_sum H K M r hr, map_id_sum, Preadditive.comp_sum]
         exact Finset.sum_congr rfl fun D _ ↦
