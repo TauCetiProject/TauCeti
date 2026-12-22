@@ -438,8 +438,7 @@ theorem mulExact_toAlgebraicK2_map {f : R →+* S} (hf : Function.Surjective f) 
     rintro ⟨w, hw⟩
     refine ⟨⟨w, mem_idealAlgebraicK2_iff.2 ?_⟩,
       Subtype.ext ((coe_toAlgebraicK2_apply _ _).trans hw)⟩
-    rw [hw]
-    exact x.property
+    rw [hw, AlgebraicK2.toStableGL_coe]
   · rintro ⟨y, rfl⟩
     exact ⟨y, (coe_toAlgebraicK2_apply _ y).symm⟩
 
