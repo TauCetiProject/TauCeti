@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.PL
 public import TauCeti.Topology.PL.Simplicial
 
 /-!
@@ -36,6 +37,8 @@ data may triangulate one polyhedron of `E` in two different ways.
   construction with the roles exchanged.
 * `AbstractSimplicialComplex.exists_isPLOn_linearExtensionHomeomorph`: the homeomorphism and its
   inverse have coordinate formulas that are piecewise linear on the realized polyhedra.
+* `AbstractSimplicialComplex.plHomeomorphic_of_linearExtension`: the two complexes are
+  `PLHomeomorphic`.
 
 ## References
 
@@ -50,12 +53,12 @@ open Set Function TauCeti
 
 namespace AbstractSimplicialComplex
 
-variable {ι κ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex κ} {p : ι → E} {q : κ → E}
+variable {ι κ E : Type*} {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex κ}
+  {p : ι → E} {q : κ → E}
 
 section Formula
 
-variable [Finite ι] [Finite κ] [FiniteDimensional ℝ E]
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite ι] [Finite κ] [FiniteDimensional ℝ E]
 
 /-- A map of realizations that lies over a linear embedding of the target is piecewise linear in
 barycentric coordinates: if `L.linearExtension q` is injective and `f` satisfies
@@ -100,12 +103,14 @@ end Formula
 
 section Homeomorph
 
-/-- A linear extension of vertex data is a closed embedding of the compact realization of a
-complex on a finite vertex type. -/
+variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
+  [ContinuousSMul ℝ E]
+
+/-- An injective linear extension of vertex data is a closed embedding of the compact realization
+of a complex on a finite vertex type. -/
 theorem isClosedEmbedding_linearExtension [Finite ι] (hp : Injective (K.linearExtension p)) :
     Topology.IsClosedEmbedding (K.linearExtension p) :=
   (continuous_linearExtension p).isClosedEmbedding hp
-
 
 variable [Finite ι] [Finite κ] (hp : Injective (K.linearExtension p))
   (hq : Injective (L.linearExtension q))
@@ -123,9 +128,11 @@ def linearExtensionHomeomorph : Realization K ≃ₜ Realization L :=
 /-- The homeomorphism lies over the two linear embeddings. -/
 @[simp]
 theorem linearExtension_linearExtensionHomeomorph (x : Realization K) :
-    L.linearExtension q (linearExtensionHomeomorph hp hq h x) = K.linearExtension p x :=
-  congrArg Subtype.val
-    ((isClosedEmbedding_linearExtension hq).isEmbedding.toHomeomorph.apply_symm_apply _)
+    L.linearExtension q (linearExtensionHomeomorph hp hq h x) = K.linearExtension p x := by
+  rw [linearExtensionHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    ← (isClosedEmbedding_linearExtension hq).isEmbedding.toHomeomorph_apply_coe,
+    Homeomorph.apply_symm_apply, Homeomorph.setCongr_apply,
+    Topology.IsEmbedding.toHomeomorph_apply_coe]
 
 /-- The homeomorphism is characterized by lying over the two linear embeddings. -/
 theorem linearExtensionHomeomorph_eq_iff {x : Realization K} {y : Realization L} :
@@ -135,13 +142,20 @@ theorem linearExtensionHomeomorph_eq_iff {x : Realization K} {y : Realization L}
 
 /-- The inverse homeomorphism is the same construction with the roles of the complexes
 exchanged. -/
+@[simp]
 theorem linearExtensionHomeomorph_symm :
     (linearExtensionHomeomorph hp hq h).symm = linearExtensionHomeomorph hq hp h.symm := by
   ext1 y
   rw [Homeomorph.symm_apply_eq, eq_comm, linearExtensionHomeomorph_eq_iff,
     linearExtension_linearExtensionHomeomorph]
 
-variable [FiniteDimensional ℝ E]
+end Homeomorph
+
+section PL
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Finite ι] [Finite κ]
+  (hp : Injective (K.linearExtension p)) (hq : Injective (L.linearExtension q))
+  (h : range (K.linearExtension p) = range (L.linearExtension q))
 
 /-- **Linear embeddings with one image give a PL homeomorphism.** Read in barycentric
 coordinates, `linearExtensionHomeomorph` and its inverse have formulas that are piecewise linear
@@ -158,6 +172,16 @@ theorem exists_isPLOn_linearExtensionHomeomorph :
     (linearExtension_linearExtensionHomeomorph hq hp h.symm)
   exact ⟨F, G, hF, hG, hFe, fun y => by rw [linearExtensionHomeomorph_symm, hGe]⟩
 
-end Homeomorph
+include hp hq h in
+/-- **Linear embeddings with one image give PL homeomorphic complexes.** Two complexes on finite
+vertex types whose vertex data in a finite-dimensional real normed space have injective linear
+extensions with the same image are `PLHomeomorphic`, by `linearExtensionHomeomorph`. -/
+theorem plHomeomorphic_of_linearExtension :
+    PreAbstractSimplicialComplex.PLHomeomorphic K.toPreAbstractSimplicialComplex
+      L.toPreAbstractSimplicialComplex := by
+  obtain ⟨F, G, hF, hG, hFe, hGe⟩ := exists_isPLOn_linearExtensionHomeomorph hp hq h
+  exact PreAbstractSimplicialComplex.PLHomeomorphic.of_homeomorph_realization _ F G hF hG hFe hGe
+
+end PL
 
 end AbstractSimplicialComplex
