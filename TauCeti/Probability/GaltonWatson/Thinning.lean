@@ -36,8 +36,8 @@ the critical point and the survival probability of that cluster are computed.
 * `TauCeti.Probability.offspringMean_binomial`: the mean of `Bin(n, p)` is `n p`, in `[0, ∞]`.
 * `TauCeti.Probability.offspringMean_thinLaw`: the mean of the thinned law is `p m`, in `[0, ∞]`,
   for every offspring law, including those of infinite mean.
-* `TauCeti.Probability.pgf_thinLaw`: on `[-1, 1]` the generating function of the thinned law is
-  `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`.
+* `TauCeti.Probability.pgf_thinLaw`: for a finite measure `ν`, on `[-1, 1]` the generating
+  function of the thinned law is `s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`.
 
 ## References
 
@@ -82,7 +82,7 @@ theorem thinLaw_univ : thinLaw p ν Set.univ = ν Set.univ := by
 instance [IsFiniteMeasure ν] : IsFiniteMeasure (thinLaw p ν) :=
   ⟨by simp⟩
 
-/-- The thinning of an offspring law is an offspring law. -/
+/-- The thinning of a probability measure is a probability measure. -/
 instance [IsProbabilityMeasure ν] : IsProbabilityMeasure (thinLaw p ν) :=
   ⟨by simp⟩
 
@@ -136,8 +136,8 @@ theorem offspringMean_thinLaw :
   simp_rw [← Measure.offspringMean_def, offspringMean_binomial]
   rw [lintegral_mul_const _ .of_discrete, Measure.offspringMean_def, mul_comm]
 
-/-- On `[-1, 1]` the generating function of the thinned law is `s ↦ f(1 - p + p s)`, where `f` is
-the generating function of `ν`. -/
+/-- For a finite measure `ν`, on `[-1, 1]` the generating function of the thinned law is
+`s ↦ f(1 - p + p s)`, where `f` is the generating function of `ν`. -/
 theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
     pgf id (thinLaw p ν) s = pgf id ν (1 - p + p * s) := by
   have hint : Integrable (fun k : ℕ ↦ s ^ k) (thinLaw p ν) := by
@@ -206,7 +206,7 @@ example (ν : Measure ℕ) : (thinLaw 0 ν).offspringMean = 0 := by
   rw [offspringMean_thinLaw]
   simp
 
-/-- For an offspring law, keeping no individual gives `δ₀`. -/
+/-- For a probability offspring law, keeping no individual gives `δ₀`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] : thinLaw 0 ν = Measure.dirac 0 := by
   simp
 
