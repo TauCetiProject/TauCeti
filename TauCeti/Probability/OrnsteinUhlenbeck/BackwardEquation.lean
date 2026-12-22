@@ -151,45 +151,6 @@ private theorem hasDerivAt_integral_mehler {f : EuclideanSpace ℝ ι → ℝ} (
           · exact norm_mehlerVelocity_le x z ht hs
       _ = _ := by rw [mul_pow]; ring
 
-/-- The displacement `y - a` grows at most linearly in `y`. -/
-private theorem norm_sub_le_one_add_norm_mul {E : Type*} [SeminormedAddCommGroup E] (a y : E) :
-    ‖y - a‖ ≤ (1 + ‖a‖) * (1 + ‖y‖) ^ 1 := by
-  rw [pow_one]
-  exact (norm_sub_le _ _).trans (by nlinarith [norm_nonneg y, norm_nonneg a])
-
-/-- If `Df` is continuous and grows at most polynomially, then `y ↦ Df(y) (g y)` is integrable
-against every kernel law `ouKernel t x`, for every continuous `g` of polynomial growth. -/
-private theorem integrable_fderiv_apply_ouKernel {f : EuclideanSpace ℝ ι → ℝ}
-    (hDf : Continuous (fderiv ℝ f)) {C : ℝ} {m : ℕ}
-    (hf₁ : ∀ y, ‖fderiv ℝ f y‖ ≤ C * (1 + ‖y‖) ^ m)
-    {g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hg : Continuous g) {D : ℝ} {k : ℕ}
-    (hgD : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) (t : ℝ) (x : EuclideanSpace ℝ ι) :
-    Integrable (fun y ↦ fderiv ℝ f y (g y)) (ouKernel t x) :=
-  IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (C := C * D) (m := m + k)
-    (hDf.clm_apply hg).aestronglyMeasurable fun y ↦ ((fderiv ℝ f y).le_opNorm _).trans
-      ((mul_le_mul (hf₁ y) (hgD y) (norm_nonneg _) ((norm_nonneg _).trans (hf₁ y))).trans_eq
-        (by ring))
-
-/-- The second derivative `D²f` is measurable, and its norm is that of `iteratedFDeriv ℝ 2 f`; so
-`‖iteratedFDeriv ℝ 2 f‖` and `Δ f` are integrable against every kernel law `ouKernel t x` if
-`‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m`. -/
-private theorem integrable_norm_iteratedFDeriv_two_ouKernel {f : EuclideanSpace ℝ ι → ℝ} {C : ℝ}
-    {m : ℕ} (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) (t : ℝ)
-    (x : EuclideanSpace ℝ ι) :
-    Integrable (fun y ↦ ‖iteratedFDeriv ℝ 2 f y‖) (ouKernel t x) ∧
-      Integrable (Δ f) (ouKernel t x) := by
-  have hnorm (y : EuclideanSpace ℝ ι) : ‖iteratedFDeriv ℝ 2 f y‖ = ‖fderiv ℝ (fderiv ℝ f) y‖ := by
-    rw [← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one]
-  have hD2 : Measurable (fderiv ℝ (fderiv ℝ f)) := measurable_fderiv ℝ (fderiv ℝ f)
-  refine ⟨IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
-      (by simp_rw [hnorm]; exact hD2.norm.aestronglyMeasurable)
-      fun y ↦ (norm_norm _).trans_le (hf₂ y),
-    IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
-      (by rw [funext (laplacian_eq_traceL f)]; exact (traceL.continuous.measurable.comp
-        hD2).aestronglyMeasurable) fun y ↦
-        (norm_laplacian_le_norm_iteratedFDeriv_two f y).trans
-          ((mul_le_mul_of_nonneg_left (hf₂ y) (by positivity)).trans_eq (mul_assoc _ _ _).symm)⟩
-
 /-- **Stein's identity for the Ornstein–Uhlenbeck kernel.** If `Df` is differentiable and
 `‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t ≥ 0` the derivative of `f` along the
 displacement `y - e^(-t) • x` from the mean of `ouKernel t x = N(e^(-t) • x, (1 - e^(-2t)) I)`
@@ -208,7 +169,8 @@ theorem integral_fderiv_sub_ouKernel {f : EuclideanSpace ℝ ι → ℝ}
   set ρ := Real.exp (-t)
   set v := 1 - Real.exp (-2 * t)
   have hv : 0 ≤ v := sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))
-  have hint := integrable_norm_iteratedFDeriv_two_ouKernel hf₂ t x
+  have hint : Integrable (fun y ↦ ‖iteratedFDeriv ℝ 2 f y‖) (ouKernel t x) :=
+    (IsGaussian.integrable_iteratedFDeriv_two_of_norm_le hf₂).norm
   -- The displacement from the mean costs one more power of `1 + ‖y‖` in the bound on `Df`.
   have hcen : Integrable (fun y ↦ ‖y - ρ • x‖ * ‖fderiv ℝ f y‖) (ouKernel t x) :=
     IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow
@@ -216,8 +178,9 @@ theorem integral_fderiv_sub_ouKernel {f : EuclideanSpace ℝ ι → ℝ}
       (norm_mul_le_mul_one_add_norm_pow_add
         (fun y ↦ (norm_norm _).trans_le (norm_sub_le_one_add_norm_mul (ρ • x) y))
         fun y ↦ (norm_norm _).trans_le (hf.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂ y))
-  rw [ouSemigroup_def, ouKernel_apply] at *
-  exact integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian hv hf hcen hint.1
+  rw [ouSemigroup_def]
+  rw [ouKernel_apply] at hint hcen ⊢
+  exact integral_fderiv_sub_eq_mul_integral_laplacian_multivariateGaussian hv hf hcen hint
 
 /-- **The semigroup applied to the generator.** If `Df` is differentiable and
 `‖D²f(y)‖ ≤ C (1 + ‖y‖) ^ m` for every `y`, then for `t ≥ 0`,
@@ -234,13 +197,16 @@ theorem ouSemigroup_ouGenerator_eq {f : EuclideanSpace ℝ ι → ℝ}
   have hf₁ := hf.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂
   -- The three averages are of functions of polynomial growth.
   have hB : Integrable (fun y ↦ fderiv ℝ f y x) (ouKernel t x) :=
-    integrable_fderiv_apply_ouKernel hf.continuous hf₁ (g := fun _ ↦ x) continuous_const
-      (D := ‖x‖) (k := 0) (fun _ ↦ by simp) t x
+    IsGaussian.integrable_clm_apply_of_norm_le hf.continuous.aestronglyMeasurable
+      (g := fun _ ↦ x) aestronglyMeasurable_const hf₁ (D := ‖x‖) (k := 0) fun _ ↦ by simp
   have hS : Integrable (fun y ↦ fderiv ℝ f y (y - ρ • x)) (ouKernel t x) :=
-    integrable_fderiv_apply_ouKernel hf.continuous hf₁ (by fun_prop)
-      (norm_sub_le_one_add_norm_mul (ρ • x)) t x
-  have hA : Integrable (Δ f) (ouKernel t x) :=
-    (integrable_norm_iteratedFDeriv_two_ouKernel hf₂ t x).2
+    IsGaussian.integrable_clm_apply_of_norm_le hf.continuous.aestronglyMeasurable
+      (by fun_prop) hf₁ (norm_sub_le_one_add_norm_mul (ρ • x))
+  -- `Δ f` is a continuous linear image of `D²f`.
+  have hA : Integrable (Δ f) (ouKernel t x) := by
+    rw [funext (laplacian_eq_traceL_iteratedFDeriv f)]
+    exact ContinuousLinearMap.integrable_comp _
+      (IsGaussian.integrable_iteratedFDeriv_two_of_norm_le hf₂)
   -- `L f y = Δ f y - (Df(y) (y - ρ • x) + ρ Df(y) x)`.
   have hL (y : EuclideanSpace ℝ ι) : ouGenerator f y =
       Δ f y - (fderiv ℝ f y (y - ρ • x) + ρ * fderiv ℝ f y x) := by
@@ -263,17 +229,21 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
     ∫ y, (-Real.exp (-t) * fderiv ℝ f y x + Real.exp (-2 * t) / (1 - Real.exp (-2 * t)) *
         fderiv ℝ f y (y - Real.exp (-t) • x)) ∂ouKernel t x =
       ouSemigroup t (ouGenerator f) x := by
-  have hv : 0 < 1 - Real.exp (-2 * t) := Real.one_sub_exp_neg_two_mul_pos ht
   have hf' : Differentiable ℝ (fderiv ℝ f) :=
     (hf.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero
-  have hDf : Continuous (fderiv ℝ f) := hf'.continuous
-  have hB := integrable_fderiv_apply_ouKernel hDf hf₁ (g := fun _ ↦ x) continuous_const
-    (D := ‖x‖) (k := 0) (fun _ ↦ by simp) t x
-  have hS := integrable_fderiv_apply_ouKernel hDf hf₁ (by fun_prop)
-    (norm_sub_le_one_add_norm_mul (Real.exp (-t) • x)) t x
+  have hDf := hf'.continuous.aestronglyMeasurable (μ := ouKernel t x)
+  have hB : Integrable (fun y ↦ fderiv ℝ f y x) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hDf (g := fun _ ↦ x) aestronglyMeasurable_const
+      hf₁ (D := ‖x‖) (k := 0) fun _ ↦ by simp
+  have hS : Integrable (fun y ↦ fderiv ℝ f y (y - Real.exp (-t) • x)) (ouKernel t x) :=
+    IsGaussian.integrable_clm_apply_of_norm_le hDf (by fun_prop) hf₁
+      (norm_sub_le_one_add_norm_mul (Real.exp (-t) • x))
   rw [integral_add (hB.const_mul _) (hS.const_mul _), integral_const_mul, integral_const_mul,
-    integral_fderiv_sub_ouKernel hf' hf₂ ht.le x, ouSemigroup_ouGenerator_eq hf' hf₂ ht.le x,
-    ← ouSemigroup_def, ← mul_assoc (_ / _), div_mul_cancel₀ _ hv.ne']
+    integral_fderiv_sub_ouKernel hf' hf₂ ht.le x, ouSemigroup_ouGenerator_eq hf' hf₂ ht.le x]
+  simp only [ouSemigroup_def]
+  have hv : 1 - Real.exp (-2 * t) ≠ 0 := (Real.one_sub_exp_neg_two_mul_pos ht).ne'
+  set e := Real.exp (-2 * t)
+  field_simp
   ring
 
 /-- At a time `t > 0` the derivative of Mehler's form is `P_t (L f) x`. -/

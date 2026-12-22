@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.OrnsteinUhlenbeck.BackwardEquation
 public import TauCeti.Probability.OrnsteinUhlenbeck.Gradient
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -69,16 +70,15 @@ theorem hasFDerivAt_fderiv_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf :
     (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) (t : ℝ) (x : EuclideanSpace ℝ ι) :
     HasFDerivAt (fderiv ℝ (ouSemigroup t f))
       (Real.exp (-2 * t) • ∫ y, fderiv ℝ (fderiv ℝ f) y ∂ouKernel t x) x := by
-  have hD2 (y : EuclideanSpace ℝ ι) : ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ C * (1 + ‖y‖) ^ m := by
-    rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-    exact hf₂ y
+  have hD2 (y : EuclideanSpace ℝ ι) : ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ C * (1 + ‖y‖) ^ m :=
+    (norm_fderiv_fderiv f y).trans_le (hf₂ y)
   -- `D(P_t f) = e^(-t) ∫ Df d(ouKernel t ·)`, and `Df` is differentiated under the kernel again.
   rw [funext (fderiv_ouSemigroup hf (hf'.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂) t),
     show Real.exp (-2 * t) = Real.exp (-t) * Real.exp (-t) by rw [← Real.exp_add]; ring_nf,
     mul_smul]
   exact (hasFDerivAt_integral_ouKernel hf' hD2 t x).const_smul (Real.exp (-t))
 
-/-- **The second derivative commutes with the Ornstein–Uhlenbeck semigroup.** If `f` and `Df` are
+/-- **The second derivative of the Ornstein–Uhlenbeck semigroup.** If `f` and `Df` are
 differentiable and `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then for every real time `t`,
 `D²(P_t f)(x) = e^(-2t) ∫ D²f d(ouKernel t x)`. -/
 theorem fderiv_fderiv_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f)
@@ -88,9 +88,10 @@ theorem fderiv_fderiv_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Diff
       Real.exp (-2 * t) • ∫ y, fderiv ℝ (fderiv ℝ f) y ∂ouKernel t x :=
   (hasFDerivAt_fderiv_ouSemigroup hf hf' hf₂ t x).fderiv
 
-/-- **The Laplacian commutes with the Ornstein–Uhlenbeck semigroup.** If `f` and `Df` are
+/-- **The Laplacian of the Ornstein–Uhlenbeck semigroup.** If `f` and `Df` are
 differentiable and `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then for every real time `t`,
-`Δ (P_t f) x = e^(-2t) P_t (Δ f) x`. -/
+`Δ (P_t f) x = e^(-2t) P_t (Δ f) x`: the Laplacian commutes with the semigroup up to the factor
+`e^(-2t)`. -/
 theorem laplacian_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f)
     (hf' : Differentiable ℝ (fderiv ℝ f)) {C : ℝ} {m : ℕ}
     (hf₂ : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) (t : ℝ) (x : EuclideanSpace ℝ ι) :
@@ -100,8 +101,7 @@ theorem laplacian_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differen
   -- `E →L[ℝ] E →L[ℝ] ℝ` directly fails to find its `ContinuousENorm` instance.
   have hint := IsGaussian.integrable_of_norm_le_mul_one_add_norm_pow (μ := ouKernel t x)
     (measurable_fderiv ℝ (fderiv ℝ f)).aestronglyMeasurable
-    fun y ↦ (norm_iteratedFDeriv_one (f := fderiv ℝ f) (x := y)).symm.trans_le
-      ((norm_iteratedFDeriv_fderiv (n := 1)).trans_le (hf₂ y))
+    fun y ↦ (norm_fderiv_fderiv f y).trans_le (hf₂ y)
   -- The Laplacian is the trace of the second derivative, and the trace commutes with integrals.
   rw [laplacian_eq_traceL, fderiv_fderiv_ouSemigroup hf hf' hf₂ t x, map_smul,
     ← ContinuousLinearMap.integral_comp_comm _ hint, smul_eq_mul, ouSemigroup_def]
