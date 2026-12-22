@@ -108,52 +108,46 @@ variable {f g h : α → C}
 
 /-- Isomorphisms `e a : f a ≅ g a` between the images of the generators extend letterwise to
 isomorphisms between the evaluations of every winding word: the letter `(a, n)` is sent to the
-iterated dual isomorphism `iteratedDualMapIso n (e a)`, and the components are the ordered tensor
-products `TauCeti.listTensorMap` of those of the letters. -/
-def evalIso (e : ∀ a, f a ≅ g a) (L : WindingWord α) : eval f L ≅ eval g L where
-  hom := listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).hom) L
-  inv := listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).inv) L
-  hom_inv_id := by simp [eval]
-  inv_hom_id := by simp [eval]
+iterated dual isomorphism `iteratedDualMapIso n (e a)`, and the extension is their ordered tensor
+product `TauCeti.listTensorMapIso`. -/
+def evalIso (e : ∀ a, f a ≅ g a) (L : WindingWord α) : eval f L ≅ eval g L :=
+  listTensorMapIso (fun p : α × ℤ ↦ iteratedDualMapIso p.2 (e p.1)) L
 
 /-- The component of the extension is the ordered tensor product of the components on the
 letters. -/
 theorem evalIso_hom (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     (evalIso e L).hom = listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).hom) L :=
-  (rfl)
+  listTensorMapIso_hom _ L
 
 /-- The inverse of the extension is the ordered tensor product of the inverses on the letters. -/
 theorem evalIso_inv (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     (evalIso e L).inv = listTensorMap (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).inv) L :=
-  (rfl)
+  listTensorMapIso_inv _ L
 
 @[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (eval f []) :=
-  Iso.ext (listTensorMap_nil _)
+  listTensorMapIso_nil _
 
 @[simp] theorem evalIso_cons (e : ∀ a, f a ≅ g a) (p : α × ℤ) (L : WindingWord α) :
     evalIso e (p :: L) = iteratedDualMapIso p.2 (e p.1) ⊗ᵢ evalIso e L :=
-  Iso.ext (listTensorMap_cons _ p L)
+  listTensorMapIso_cons _ p L
 
 /-- The extension of the identity isomorphisms is the identity. -/
 @[simp] theorem evalIso_refl (L : WindingWord α) :
     evalIso (fun a ↦ Iso.refl (f a)) L = Iso.refl (eval f L) := by
-  ext
-  simp only [evalIso_hom, iteratedDualMapIso_refl, Iso.refl_hom]
-  exact listTensorMap_id _ L
+  simp only [evalIso, iteratedDualMapIso_refl]
+  exact listTensorMapIso_refl _ L
 
 /-- The extension of composite isomorphisms is the composite of the extensions. -/
 @[simp] theorem evalIso_trans (e : ∀ a, f a ≅ g a) (e' : ∀ a, g a ≅ h a) (L : WindingWord α) :
     evalIso (fun a ↦ e a ≪≫ e' a) L = evalIso e L ≪≫ evalIso e' L := by
-  ext
-  simp only [evalIso_hom, iteratedDualMapIso_trans, Iso.trans_hom]
-  exact (listTensorMap_comp _ _ L).symm
+  simp only [evalIso, iteratedDualMapIso_trans]
+  exact listTensorMapIso_trans _ _ L
 
 /-- The extension of inverse isomorphisms is the inverse of the extension. -/
 @[simp] theorem evalIso_symm (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     evalIso (fun a ↦ (e a).symm) L = (evalIso e L).symm := by
-  ext
-  rw [Iso.symm_hom, ← Iso.comp_hom_eq_id, ← Iso.trans_hom, ← evalIso_trans]
-  simp
+  simp only [evalIso, iteratedDualMapIso_symm]
+  exact listTensorMapIso_symm _ L
 
 /-- Equal words give the same extension, up to the identifications of their evaluations. -/
 theorem evalIso_hom_congr (e : ∀ a, f a ≅ g a) {L M : WindingWord α} (h : L = M) :
@@ -165,9 +159,9 @@ theorem evalIso_hom_congr (e : ∀ a, f a ≅ g a) {L M : WindingWord α} (h : L
 @[reassoc]
 theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : WindingWord α) :
     (evalAppendIso f L M).hom ≫ ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) =
-      (evalIso e (L ++ M)).hom ≫ (evalAppendIso g L M).hom :=
-  (listTensorAppendIso_hom_naturality (fun p : α × ℤ ↦ (iteratedDualMapIso p.2 (e p.1)).hom) L
-    M).symm
+      (evalIso e (L ++ M)).hom ≫ (evalAppendIso g L M).hom := by
+  rw [evalIso_hom, evalIso_hom, evalIso_hom]
+  exact (listTensorAppendIso_hom_naturality _ L M).symm
 
 /-- The splitting of the evaluation of a concatenation is natural in the generators, in its
 inverse form. -/

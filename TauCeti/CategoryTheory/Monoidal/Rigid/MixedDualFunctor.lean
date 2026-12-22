@@ -166,8 +166,7 @@ private theorem leftMate_rightAdjointMate_comp_leftDualIso_hom {X Y : C} (f : X 
   have hf : f = leftMate (HasRightDual.exact (X := Y)) (HasRightDual.exact (X := X)) (fᘁ) :=
     by rw [rightAdjointMate_eq_rightMate, leftMate_rightMate]
   conv_rhs => rw [hf]
-  rw [leftDualIso_hom, leftDualIso_hom, ← comp_leftMate, ← comp_leftMate, Category.comp_id,
-    Category.id_comp]
+  exact (ExactPairing.leftDualIso_hom_comp_leftMate _ _ _ _ _).symm
 
 variable (C) in
 /-- In a rigid monoidal category, the left dual `ᘁ(Xᘁ)` of the right dual of `X` is naturally
@@ -309,8 +308,7 @@ private theorem rightMate_leftAdjointMate_comp_rightDualIso_hom {X Y : C} (f : X
   have hf : f = rightMate (HasLeftDual.exact (Y := Y)) (HasLeftDual.exact (Y := X)) (ᘁf) :=
     by rw [leftAdjointMate_eq_leftMate, rightMate_leftMate]
   conv_rhs => rw [hf]
-  rw [rightDualIso_hom, rightDualIso_hom, ← comp_rightMate, ← comp_rightMate, Category.comp_id,
-    Category.id_comp]
+  exact (ExactPairing.rightDualIso_hom_comp_rightMate _ _ _ _ _).symm
 
 variable (C) in
 /-- In a rigid monoidal category, the right dual `(ᘁX)ᘁ` of the left dual of `X` is naturally
