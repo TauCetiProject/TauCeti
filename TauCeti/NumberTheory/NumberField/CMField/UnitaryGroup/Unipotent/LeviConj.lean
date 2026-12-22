@@ -7,10 +7,11 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.ConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.Haar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
-import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
 
 /-!
 # Conjugation by Levi elements and the Haar measure of the unipotent radical
@@ -75,23 +76,6 @@ private theorem coe_leviConj
     leviConj, Prod.map, adelicUnitaryGroup.coe_infinitePart, adelicUnitaryGroup.coe_finitePart,
     Units.smul_def, selfAdjoint.coe_conjugateAction_smul, star_eq_conjTranspose]
 
-omit [IsCMField E] in
-/-- The idele `(det a_∞, det a_f)` scales Haar measure by the product of the factors by which `a_∞`
-and `a_f` scale the Haar measure of column vectors. -/
-private theorem coe_ideleNorm_det (a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
-    (GlobalNumberFields.ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 E) E
-        (GeneralLinearGroup.det a.1) * IdeleGroup.ofFiniteIdele (𝓞 E) E
-          (GeneralLinearGroup.det a.2)) : ℝ≥0) =
-      distribHaarChar (p → InfiniteAdeleRing E) a.1 * distribHaarChar (p → 𝔸ᶠ[E]) a.2 := by
-  rw [← GlobalNumberFields.distribHaarChar_adeleRing,
-    GlobalNumberFields.distribHaarChar_adeleRing_eq_mul,
-    GeneralLinearGroup.distribHaarChar_pi_infiniteAdeleRing,
-    ← GlobalNumberFields.distribHaarChar_infiniteAdeleRing,
-    GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det]
-  congr 2
-  · exact Units.ext (by simp)
-  · simp
-
 /-- Conjugation by a Levi element scales the coordinate measure. -/
 private theorem map_leviConj
     (η₁₁ : Measure (Matrix n₀ p (InfiniteAdeleRing E))) [η₁₁.IsAddHaarMeasure]
@@ -121,7 +105,8 @@ private theorem map_leviConj
     (MeasurePreserving.mk (Continuous.measurable (by fun_prop)) h₁₂)).prod
       ((MeasurePreserving.mk (continuous_const_smul x.1.1).measurable h₂₁).prod
         (MeasurePreserving.mk (continuous_const_smul x.1.2).measurable h₂₂))
-  rw [leviConj, key.map_eq, coe_ideleNorm_det]
+  rw [leviConj, key.map_eq,
+    ← GeneralLinearGroup.distribHaarChar_pi_infiniteAdeleRing_mul_finiteAdeleRing]
   simp only [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul]
   congr 1
   simp only [pow_add, mul_inv, mul_pow, inv_pow]
@@ -149,9 +134,7 @@ theorem lintegral_adelicUnipotentRadical_conj_adelicLevi
           (GeneralLinearGroup.det x.1.2)) : ℝ≥0)⁻¹ ^ (Fintype.card n₀ + Fintype.card p) : ℝ≥0) *
         ∫⁻ n : adelicUnipotentRadical s D.adelicK, f n ∂lam := by
   -- The coordinates are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (NumberField.IsCMField.exists_star_ne_self E)
   let e := D.adelicUnipotentHomeomorph hj
   let η : Measure (AdelicUnipotentCoord E n₀ p) :=
     (Measure.addHaar.prod Measure.addHaar).prod (Measure.addHaar.prod Measure.addHaar)

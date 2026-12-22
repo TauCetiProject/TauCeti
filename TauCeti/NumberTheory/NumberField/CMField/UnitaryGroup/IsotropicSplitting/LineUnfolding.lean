@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Scalar
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
@@ -82,6 +83,7 @@ theorem adelicLineLevi_apply (m : IdeleGroup (𝓞 E) E × adelicUnitaryGroup E 
   (rfl)
 
 /-- The Levi homomorphism of an isotropic line is continuous. -/
+@[fun_prop]
 theorem continuous_adelicLineLevi : Continuous D.adelicLineLevi :=
   D.continuous_adelicLevi.comp
     ((continuous_ideleScalar.comp continuous_inv).prodMap continuous_id)
@@ -117,36 +119,6 @@ private theorem eq_one_of_adelicLineLevi_mem {j : Eˣ} (hj : star (j : E) = -j)
   have hu := ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar (p := Unit) m.1⁻¹
   rw [h_one.1] at hu
   exact Prod.ext (inv_eq_one.1 (by simpa using hu.symm)) h_one.2
-
-/-- **The rational points of the unipotent radical lie in `P_D(E)`**: they fix the frame of the
-isotropic line. -/
-theorem mem_rationalParabolic_of_mem_adelicUnipotentRadical {g : adelicUnitaryGroup E s}
-    (hg : g ∈ V.rationalPoints) (hgN : g ∈ adelicUnipotentRadical s D.adelicK) :
-    g ∈ D.rationalParabolic := by
-  rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range] at hg
-  obtain ⟨γ, rfl⟩ := hg
-  rw [rationalEmbedding_mem_rationalParabolic_iff, mem_parabolic_iff]
-  refine ⟨1, ?_⟩
-  -- The archimedean component `x⁻¹ γ x` fixes `x⁻¹ k`, so `γ k = k` over `E_∞`, hence over `E`.
-  have h_fix := (mem_unipotentRadical_iff.1 (mem_adelicUnipotentRadical_iff.1 hgN).1).2.1
-  rw [map_fst_adelicK, infiniteSplitting_k, FramedHermitianSpace.coe_rationalEmbedding] at h_fix
-  have h_mul := congrArg (fun A ↦ (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) * A) h_fix
-  have h_det : IsUnit (V.frame.1 : Matrix n n (InfiniteAdeleRing E)).det :=
-    (isUnit_iff_isUnit_det _).1 V.frame.1.isUnit
-  simp only [Units.val_mul, GeneralLinearGroup.coe_inv, Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ h_det] at h_mul
-  refine Matrix.map_injective (algebraMap E (InfiniteAdeleRing E)).injective ?_
-  simpa [Matrix.map_mul] using h_mul
-
-/-- `P_D(E) ∩ N` is cocompact in the unipotent radical `N`. -/
-private theorem exists_isCompact_rationalParabolic_subgroupOf_mul_eq_univ :
-    ∃ C : Set (adelicUnipotentRadical s D.adelicK), IsCompact C ∧
-      (D.rationalParabolic.subgroupOf (adelicUnipotentRadical s D.adelicK) :
-        Set (adelicUnipotentRadical s D.adelicK)) * C = Set.univ := by
-  obtain ⟨C, hC, h_univ⟩ := D.exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ
-  refine ⟨C, hC, Set.eq_univ_of_forall fun x ↦ ?_⟩
-  obtain ⟨γ, hγ, y, hy, rfl⟩ := Set.mem_mul.1 (h_univ.symm.subset (Set.mem_univ x))
-  exact Set.mul_mem_mul (D.mem_rationalParabolic_of_mem_adelicUnipotentRadical hγ γ.property) hy
 
 /-- Conjugation by `m(u⁻¹, h)` multiplies integrals over `N` by `|u| ^ (|n₀| + 1)`. -/
 theorem lintegral_adelicUnipotentRadical_conj_adelicLineLevi
@@ -188,9 +160,7 @@ theorem exists_integral_cutoffMeasure_rationalParabolic {ζ₄ ζ₇ : E} (h₄ 
       Integrable Θ α → Integrable F (D.rationalParabolic.cutoffMeasure μ) ∧
         ∫ g, F g ∂D.rationalParabolic.cutoffMeasure μ = c • ∫ p, Θ p ∂α := by
   -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (NumberField.IsCMField.exists_star_ne_self E)
   have hN : IsClosed (adelicUnipotentRadical s D.adelicK : Set (adelicUnitaryGroup E s)) :=
     isClosed_adelicUnipotentRadical
   have := hN.locallyCompactSpace
