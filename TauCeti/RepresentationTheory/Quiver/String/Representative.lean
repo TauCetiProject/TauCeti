@@ -84,7 +84,8 @@ end StringModule
 theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
     Nonempty ((mk p).StringModule hm hle ≃ₗ[pathAlgebra k Q ⧸ I]
       PathAlgebra.StringModule hm hle p.property) :=
-  PathAlgebra.StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle (mk_surjective (mk p)).choose_spec
+  PathAlgebra.StringModule.nonempty_linearEquiv_of_mk_eq_mk hm hle
+    (mk_surjective (mk p)).choose_spec
 
 /-- The dimension depends only on the length of the class. -/
 @[simp]
