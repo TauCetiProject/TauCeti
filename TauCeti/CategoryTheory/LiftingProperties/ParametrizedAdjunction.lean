@@ -15,13 +15,13 @@ Let `F : C₁ ⥤ C₂ ⥤ C₃` be a bifunctor and let `I₁`, `I₂` and `K` b
 `C₂` and `C₃`. If `F` is part of an adjunction of two variables and the pushout-product of a
 morphism of `I₁` and a morphism of `I₂` always lies in `K.rlp.llp`, then so does the
 pushout-product of a morphism of `I₁.rlp.llp` and a morphism of `I₂.rlp.llp`
-(`CategoryTheory.ParametrizedAdjunction.rlp_llp_ι`). Thus the pushout-product axiom for cofibrantly
+(`CategoryTheory.ParametrizedAdjunction.llp_rlp_ι`). Thus the pushout-product axiom for cofibrantly
 generated classes may be checked on generators.
 
 The argument treats one variable at a time. If `F` has a parametrized right adjoint `F ⊣₂ G`, then
 the condition that the pushout-products with a fixed class of morphisms of `C₁` have the left
 lifting property against a class `R` extends from a class `I₂` of morphisms of `C₂` to
-`I₂.rlp.llp` (`CategoryTheory.ParametrizedAdjunction.llp_ι_of_rlp_llp`), because it says that the
+`I₂.rlp.llp` (`CategoryTheory.ParametrizedAdjunction.llp_ι_of_llp_rlp`), because it says that the
 morphisms of `I₂` have the left lifting property against certain pullback-homs.
 
 Following Mathlib, an adjunction of two variables is given by two parametrized adjunctions
@@ -50,7 +50,7 @@ variable {C₁ : Type u₁} {C₂ : Type u₂} {C₃ : Type u₃}
 /-- Let `F ⊣₂ G` be a parametrized adjunction and `f₁` a morphism of `C₁`. If the pushout-product
 of `f₁` with every morphism of `I₂` has the left lifting property against `R`, then so does the
 pushout-product of `f₁` with every morphism of `I₂.rlp.llp`. -/
-lemma llp_ι_of_rlp_llp [HasPullbacks C₂] (adj₂ : F ⊣₂ G) {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁}
+lemma llp_ι_of_llp_rlp [HasPullbacks C₂] (adj₂ : F ⊣₂ G) {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁}
     {I₂ : MorphismProperty C₂} {R : MorphismProperty C₃}
     (h : ∀ ⦃X₂ Y₂ : C₂⦄ (f₂ : X₂ ⟶ Y₂) (sq : F.PushoutObjObj f₁ f₂), I₂ f₂ → R.llp sq.ι)
     {X₂ Y₂ : C₂} {f₂ : X₂ ⟶ Y₂} (sq : F.PushoutObjObj f₁ f₂) (hf₂ : I₂.rlp.llp f₂) :
@@ -63,13 +63,13 @@ lemma llp_ι_of_rlp_llp [HasPullbacks C₂] (adj₂ : F ⊣₂ G) {X₁ Y₁ : C
 /-- Let `F` be part of an adjunction of two variables. If the pushout-product of every morphism of
 `I₁` with every morphism of `I₂` lies in `K.rlp.llp`, then so does the pushout-product of every
 morphism of `I₁.rlp.llp` with every morphism of `I₂.rlp.llp`. -/
-theorem rlp_llp_ι [HasPullbacks C₁] [HasPullbacks C₂] (adj₂ : F ⊣₂ G) (adj₁ : F.flip ⊣₂ H)
+theorem llp_rlp_ι [HasPullbacks C₁] [HasPullbacks C₂] (adj₂ : F ⊣₂ G) (adj₁ : F.flip ⊣₂ H)
     {I₁ : MorphismProperty C₁} {I₂ : MorphismProperty C₂} {K : MorphismProperty C₃}
     (h : ∀ ⦃X₁ Y₁ : C₁⦄ (f₁ : X₁ ⟶ Y₁) ⦃X₂ Y₂ : C₂⦄ (f₂ : X₂ ⟶ Y₂) (sq : F.PushoutObjObj f₁ f₂),
       I₁ f₁ → I₂ f₂ → K.rlp.llp sq.ι)
     {X₁ Y₁ : C₁} {f₁ : X₁ ⟶ Y₁} {X₂ Y₂ : C₂} {f₂ : X₂ ⟶ Y₂} (sq : F.PushoutObjObj f₁ f₂)
     (hf₁ : I₁.rlp.llp f₁) (hf₂ : I₂.rlp.llp f₂) : K.rlp.llp sq.ι :=
-  adj₂.llp_ι_of_rlp_llp (fun _ _ i₂ sq' hi₂ ↦
-    adj₁.llp_ι_of_rlp_llp (fun _ _ i₁ sq'' hi₁ ↦ h i₁ i₂ sq''.flip hi₁ hi₂) sq'.flip hf₁) sq hf₂
+  adj₂.llp_ι_of_llp_rlp (fun _ _ i₂ sq' hi₂ ↦
+    adj₁.llp_ι_of_llp_rlp (fun _ _ i₁ sq'' hi₁ ↦ h i₁ i₂ sq''.flip hi₁ hi₂) sq'.flip hf₁) sq hf₂
 
 end CategoryTheory.ParametrizedAdjunction
