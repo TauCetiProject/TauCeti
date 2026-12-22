@@ -139,7 +139,8 @@ theorem inclusion_apply {u : E → ℝ} (hu : ContDiff ℝ ∞ u) (x : GraphSurf
 def coordinateTangentEquiv {u : E → ℝ} (hu : ContDiff ℝ ∞ u)
     (x : GraphSurface hu) : TangentSpace I x ≃L[ℝ] E :=
   ((WithMetric.diffeomorph (graphMetric hu) ∞).mfderivToContinuousLinearEquiv
-    (by simp) x).trans (NormedSpace.fromTangentSpace ((WithMetric.diffeomorph (graphMetric hu) ∞) x))
+    (by simp) x).trans
+      (NormedSpace.fromTangentSpace ((WithMetric.diffeomorph (graphMetric hu) ∞) x))
 
 /-- The Cartesian tangent coordinates come from the actual differential of the parameter
 coordinate map. -/
