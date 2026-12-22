@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Submersion
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
@@ -73,7 +74,9 @@ section Chart
 the maximal atlas of `M'` whose source `θ` maps into the source of the preferred chart at `w`. On
 the domain `Ω` of the representative of `f ∘ θ` in `e` and the preferred chart at `f w`, the
 representative of `θ` is `C¹`, its derivative is the chart expression of `mfderiv θ` and is
-surjective, and it maps `Ω` into the domain of the representative of `f` at `w`. -/
+surjective, and it maps `Ω` into the domain of the representative of `f` at `w`; `θ` maps the
+points of `Ω` into the source of the preferred chart at `w`, and the representative of `f`
+precomposed with that of `θ` is the representative of `f ∘ θ` on `Ω`. -/
 private theorem submersion_extend_comp_extend_symm [FiniteDimensional ℝ E₀]
     [IsManifold I 1 M] (hθ : ContMDiff I₀ I 1 θ)
     (hsurj : ∀ x, Surjective (mfderiv I₀ I θ x)) (w : M) {e : OpenPartialHomeomorph M' H₀}
@@ -84,7 +87,10 @@ private theorem submersion_extend_comp_extend_symm [FiniteDimensional ℝ E₀]
       (∀ y ∈ Ω, fderiv ℝ (extChartAt I w ∘ θ ∘ (e.extend I₀).symm) y =
         chartTangentHom I₀ I e (chartAt H w) θ (fun x ↦ mfderiv I₀ I θ x) y) ∧
       (∀ y ∈ Ω, Surjective (fderiv ℝ (extChartAt I w ∘ θ ∘ (e.extend I₀).symm) y)) ∧
-      MapsTo (extChartAt I w ∘ θ ∘ (e.extend I₀).symm) Ω (chartDomain I J f w) := by
+      MapsTo (extChartAt I w ∘ θ ∘ (e.extend I₀).symm) Ω (chartDomain I J f w) ∧
+      MapsTo (θ ∘ (e.extend I₀).symm) Ω (chartAt H w).source ∧
+      EqOn (writtenInExtChartAt I J w f ∘ extChartAt I w ∘ θ ∘ (e.extend I₀).symm)
+        ((chartAt H' (f w)).extend J ∘ (f ∘ θ) ∘ (e.extend I₀).symm) Ω := by
   set Θ := extChartAt I w ∘ θ ∘ (e.extend I₀).symm
   have hφ := IsManifold.chart_mem_maximalAtlas (I := I) (n := 1) w
   have hmem {y : E₀} (hy : y ∈ Ω) : θ ((e.extend I₀).symm y) ∈ (chartAt H w).source :=
@@ -103,7 +109,12 @@ private theorem submersion_extend_comp_extend_symm [FiniteDimensional ℝ E₀]
       ((hsurj _).comp ((isInvertible_mfderivWithin_extend_symm he
         (hΩ hy).1).bijective.surjective.comp
           (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm.surjective))
-  refine ⟨hC1, hfd, hs, fun y hy ↦ ?_⟩
+  have heq : EqOn (writtenInExtChartAt I J w f ∘ Θ)
+      ((chartAt H' (f w)).extend J ∘ (f ∘ θ) ∘ (e.extend I₀).symm) Ω := fun y hy ↦ by
+    simp only [Θ, writtenInExtChartAt, comp_apply]
+    rw [(extChartAt I w).left_inv (by rw [extChartAt_source]; exact hmem hy), extChartAt_coe,
+      OpenPartialHomeomorph.extend_coe, comp_apply]
+  refine ⟨hC1, hfd, hs, fun y hy ↦ ?_, fun y hy ↦ hmem hy, heq⟩
   -- The image of `Ω` is a neighbourhood of each of its points, so it lies in the interior.
   let A : E₀ →L[ℝ] E := fderiv ℝ Θ y
   have : FiniteDimensional ℝ E := Module.Finite.of_surjective A.toLinearMap (hs y hy)
@@ -122,18 +133,6 @@ private theorem submersion_extend_comp_extend_symm [FiniteDimensional ℝ E₀]
     (extChartAt I w).left_inv hzw
   rw [mem_preimage, mem_preimage, hzl, extChartAt_source]
   exact (hΩ hz).2
-
-/-- Every point `x` of `M'` lies in a chart of the maximal atlas whose source `θ` maps into the
-source of the preferred chart at `θ x`. -/
-private theorem exists_mem_maximalAtlas_mapsTo [IsManifold I₀ 1 M'] (hθ : Continuous θ) (x : M') :
-    ∃ e ∈ IsManifold.maximalAtlas I₀ 1 M', x ∈ e.source ∧
-      MapsTo θ e.source (chartAt H (θ x)).source := by
-  have hU := (chartAt H (θ x)).open_source.preimage hθ
-  refine ⟨(chartAt H₀ x).restr (θ ⁻¹' (chartAt H (θ x)).source),
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hU, ?_, fun z hz ↦ ?_⟩
-  · simp [hU.interior_eq]
-  · rw [OpenPartialHomeomorph.restr_source, hU.interior_eq] at hz
-    exact hz.2
 
 end Chart
 
@@ -162,17 +161,14 @@ theorem IsSobolevMap.comp_of_surjective_mfderiv (hf : IsSobolevMap I J p f)
   have : FiniteDimensional ℝ E := Module.Finite.of_surjective A.toLinearMap (hsurj x₀)
   refine isSobolevMap_iff_forall_mem_maximalAtlas.2 ⟨hc, fun e₂ he₂ e₂' he₂' ↦
     memW1pLoc_extend_comp_extend_symm_of_forall_exists hc he₂ he₂' fun x _ ↦ ?_⟩
-  obtain ⟨e, he, hxe, hmaps⟩ := exists_mem_maximalAtlas_mapsTo (I₀ := I₀) (H := H) hθ.continuous x
+  obtain ⟨e, he, hxe, hmaps⟩ := OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset
+    (I := I₀) (n := 1) ((chartAt H (θ x)).open_source.preimage hθ.continuous)
+    (mem_chart_source H (θ x))
   refine ⟨e, he, chartAt H' (f (θ x)), IsManifold.chart_mem_maximalAtlas _, hxe,
     mem_chart_source H' _, ?_⟩
-  obtain ⟨hC1, -, hs, hΩ⟩ := submersion_extend_comp_extend_symm (f := f) (J := J) hθ hsurj
+  obtain ⟨hC1, -, hs, hΩ, -, heq⟩ := submersion_extend_comp_extend_symm (f := f) (J := J) hθ hsurj
     (θ x) he hmaps (Ω := ⟨_, isOpen_interior⟩) interior_subset
-  refine ((hf.memW1pLoc (θ x)).comp_contDiffOn_of_surjective_fderiv hC1 hs hΩ).congr fun y hy ↦ ?_
-  simp only [writtenInExtChartAt, comp_apply]
-  rw [(extChartAt I (θ x)).left_inv]
-  · rfl
-  · rw [extChartAt_source]
-    exact hmaps (e.extend_source (I := I₀) ▸ (e.extend I₀).map_target (interior_subset hy).1)
+  exact ((hf.memW1pLoc (θ x)).comp_contDiffOn_of_surjective_fderiv hC1 hs hΩ).congr heq.symm
 
 /-- **The chain rule along a submersion.** If `Df` is a weak differential of the continuous map `f`
 and `θ : M' → M` is `C^n`, `1 ≤ n`, with surjective differential at every point, then
@@ -192,25 +188,19 @@ theorem HasWeakMFDerivMap.comp_of_surjective_mfderiv (h : HasWeakMFDerivMap I J 
   have : FiniteDimensional ℝ E := Module.Finite.of_surjective A.toLinearMap (hsurj x₀)
   refine (hasWeakMFDerivMap_iff_forall_mem_maximalAtlas hc).2 fun e₂ he₂ e₂' he₂' ↦
     hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hc he₂ he₂' fun x _ ↦ ?_
-  obtain ⟨e, he, hxe, hmaps⟩ := exists_mem_maximalAtlas_mapsTo (I₀ := I₀) (H := H) hθ.continuous x
+  obtain ⟨e, he, hxe, hmaps⟩ := OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset
+    (I := I₀) (n := 1) ((chartAt H (θ x)).open_source.preimage hθ.continuous)
+    (mem_chart_source H (θ x))
   refine ⟨e, he, chartAt H' (f (θ x)), IsManifold.chart_mem_maximalAtlas _, hxe,
     mem_chart_source H' _, ?_⟩
-  obtain ⟨hC1, hfd, hs, hΩ⟩ := submersion_extend_comp_extend_symm (f := f) (J := J) hθ hsurj
-    (θ x) he hmaps (Ω := ⟨_, isOpen_interior⟩) interior_subset
-  have hsrc {y : E₀} (hy : y ∈ interior ((e.extend I₀).target ∩
-      (e.extend I₀).symm ⁻¹' ((f ∘ θ) ⁻¹' (chartAt H' (f (θ x))).source))) :
-      θ ((e.extend I₀).symm y) ∈ (chartAt H (θ x)).source :=
-    hmaps (e.extend_source (I := I₀) ▸ (e.extend I₀).map_target (interior_subset hy).1)
+  obtain ⟨hC1, hfd, hs, hΩ, hsrc, heq⟩ := submersion_extend_comp_extend_symm (f := f) (J := J) hθ
+    hsurj (θ x) he hmaps (Ω := ⟨_, isOpen_interior⟩) interior_subset
   refine (((hasWeakMFDerivMap_iff.1 h (θ x)).comp_contDiffOn_of_surjective_fderiv hC1 hs
-    hΩ).congr_ae ?_).congr_ae_deriv ?_
-  · refine ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_
-    simp only [writtenInExtChartAt, comp_apply]
-    rw [(extChartAt I (θ x)).left_inv (by rw [extChartAt_source]; exact hsrc hy)]
-    rfl
-  · refine ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_
-    refine (congrArg _ (hfd y hy)).trans ?_
-    exact chartTangentHom_comp_chartTangentHom (IsManifold.chart_mem_maximalAtlas (θ x)) e
-      (chartAt H' (f (θ x))) Df (fun x ↦ mfderiv I₀ I θ x) (hsrc hy)
+    hΩ).congr_ae (ae_restrict_of_forall_mem isOpen_interior.measurableSet heq)).congr_ae_deriv
+      (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun y hy ↦ ?_)
+  refine (congrArg _ (hfd y hy)).trans ?_
+  exact chartTangentHom_comp_chartTangentHom (IsManifold.chart_mem_maximalAtlas (θ x)) e
+    (chartAt H' (f (θ x))) Df (fun x ↦ mfderiv I₀ I θ x) (hsrc hy)
 
 /-! ### Submersions and local diffeomorphisms -/
 
