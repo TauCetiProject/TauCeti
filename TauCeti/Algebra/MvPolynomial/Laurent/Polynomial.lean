@@ -377,17 +377,14 @@ instance isLocalization_away_prod_X [Fintype K] :
     obtain ⟨m', hm', hdvd'⟩ := hb
     exact ⟨m * m', mul_mem hm hm', mul_dvd_mul hdvd hdvd'⟩
 
-/-- The monomials in the variables, at which the Laurent ring localizes, are regular. -/
-private theorem closure_range_X_le_regulars :
-    Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)) ≤
-      regulars (MvPolynomial K R) :=
-  Submonoid.closure_le.mpr <| Set.range_subset_iff.mpr fun _ ↦
-    mem_regulars.mpr MvPolynomial.isRegular_X
-
 /-- The total quotient of the Laurent ring is the localization of the polynomial semiring
 at all its regular elements. -/
 theorem isLocalization_totalQuotient :
     IsLocalization (regulars (MvPolynomial K R)) (TotalQuotient (LaurentRing R K)) := by
+  have hM : Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)) ≤
+      regulars (MvPolynomial K R) :=
+    Submonoid.closure_le.mpr <| Set.range_subset_iff.mpr fun _ ↦
+      mem_regulars.mpr MvPolynomial.isRegular_X
   have h := IsLocalization.localization_localization_isLocalization_of_has_all_units
     (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
     (regulars (LaurentRing R K)) (TotalQuotient (LaurentRing R K))
@@ -398,17 +395,16 @@ theorem isLocalization_totalQuotient :
     simp only [Submonoid.mem_comap, mem_regulars]
     rw [← IsLocalization.mk'_one (M := Submonoid.closure
       (Set.range (MvPolynomial.X : K → MvPolynomial K R)))]
-    exact IsLocalization.isRegular_mk' fun a ha ↦ mem_regulars.mp (closure_range_X_le_regulars ha)
+    exact IsLocalization.isRegular_mk' fun a ha ↦ mem_regulars.mp (hM ha)
   rwa [hcomap] at h
 
 /-- A difference of distinct variables is a regular element of the Laurent ring. -/
 theorem isRegular_X_sub_X {R : Type*} [CommRing R] {i j : K} (h : i ≠ j) :
     IsRegular (LaurentRing.X i - LaurentRing.X j : LaurentRing R K) := by
-  have hr := (IsLocalization.isRegular_mk' (S := LaurentRing R K)
-    (fun _ hm ↦ mem_regulars.mp (closure_range_X_le_regulars hm))
-    (m := (1 : Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R))))).2
-    (TauCeti.isRegular_X_sub_X (R := R) h)
-  rwa [IsLocalization.mk'_one, algebraMap_eq_toLaurent, map_sub, toLaurent_X, toLaurent_X] at hr
+  simpa [algebraMap_eq_toLaurent, toLaurent_X] using
+    (IsLocalization.toLocalizationMap (Submonoid.closure (Set.range
+      (MvPolynomial.X : K → MvPolynomial K R))) (LaurentRing R K)).map_isRegular
+      (TauCeti.isRegular_X_sub_X (R := R) h)
 
 /-- Inverting the variables before passing to the total quotient leaves the same fractions. -/
 noncomputable def totalQuotientEquiv :
