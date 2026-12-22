@@ -145,7 +145,7 @@ theorem eq_bot_of_isPGroup {N : Subgroup G} [N.Normal] (hN : IsPGroup 2 N) : N =
   have hz := hm.mem_zStar_quotient_of_ne_bot N hne _
     (h.map (QuotientGroup.mk'_surjective N) htN)
   have hcore : piCore {2}ᶜ (G ⧸ N) = ⊥ := by
-    rw [← map_piCore_compl_singleton_of_ker_le_center _ (QuotientGroup.mk'_surjective N)
+    rw [← map_piCore_of_ker_le_center _ (QuotientGroup.mk'_surjective N)
       (by rwa [QuotientGroup.ker_mk']), hm.piCore_eq_bot, Subgroup.map_bot]
   rw [zStar_eq_center_of_piCore_eq_bot hcore] at hz
   -- So each conjugate of `t` is `t` times an element of the central subgroup `N`, hence

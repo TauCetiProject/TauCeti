@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Order.SupClosed
-import Mathlib.GroupTheory.Transfer
+import Mathlib.GroupTheory.SchurZassenhaus
 
 /-!
 # `π`-groups and the `π`-core of a group
@@ -45,8 +45,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
   Sylow `p`-subgroups of `G`.
 * `Subgroup.IsComplement'.piCore_compl_singleton_eq`: for finite `G`, a normal complement of a
   Sylow `p`-subgroup is `O_{p'}(G)`.
-* `TauCeti.map_piCore_compl_singleton_of_ker_le_center`: for finite `G`, a surjective
-  homomorphism with central kernel maps `O_{p'}(G)` onto `O_{p'}` of its target.
+* `TauCeti.map_piCore_of_ker_le_center`: for finite `G`, a surjective homomorphism with central
+  kernel maps `O_π(G)` onto `O_π` of its target.
 
 ## References
 
@@ -328,51 +328,70 @@ theorem _root_.Subgroup.IsComplement'.piCore_compl_singleton_eq {p : ℕ} [Fact 
   exact le_sup_left.trans
     (Subgroup.eq_of_le_of_card_ge le_sup_right (Nat.le_of_dvd Nat.card_pos hdvd)).ge
 
-/-- A surjective homomorphism of a finite group with central kernel maps `O_{p'}(G)` onto
-`O_{p'}(H)`. In particular, quotienting a finite group by a central subgroup does not enlarge its
-`p'`-core. Compare `TauCeti.map_piCore_of_isPiGroup_ker`, where the kernel is a `p'`-group. -/
-theorem map_piCore_compl_singleton_of_ker_le_center {p : ℕ} (f : G →* H)
-    (hf : Function.Surjective f) (hc : f.ker ≤ Subgroup.center G) :
-    (piCore {p}ᶜ G).map f = piCore {p}ᶜ H := by
+/-- In a finite group with trivial `π`-core, a central subgroup whose index is a `π`-number is the
+whole group. -/
+private theorem eq_top_of_le_center_of_piCore_eq_bot {L : Subgroup G}
+    (hLc : L ≤ Subgroup.center G) (hG : piCore π G = ⊥)
+    (hidx : ∀ q, q.Prime → q ∣ L.index → q ∈ π) : L = ⊤ := by
+  have hLn : L.Normal := Subgroup.normal_of_le_center hLc
+  -- `L` is a `π'`-group: a central element of prime order `q ∈ π` would generate a normal
+  -- `π`-subgroup of `G`.
+  have hcard (q : ℕ) (hq : q.Prime) (hqL : q ∣ Nat.card L) : q ∉ π := fun hqπ ↦ by
+    have := Fact.mk hq
+    obtain ⟨z, hz⟩ := exists_prime_orderOf_dvd_card' q hqL
+    have := Subgroup.normal_of_le_center (Subgroup.zpowers_le.mpr (hLc z.property))
+    have hle : Subgroup.zpowers (z : G) ≤ piCore π G := le_piCore fun r hr hrz ↦ by
+      rw [Nat.card_zpowers, Subgroup.orderOf_coe, hz, Nat.prime_dvd_prime_iff_eq hr hq] at hrz
+      rwa [hrz]
+    rw [hG, le_bot_iff, Subgroup.zpowers_eq_bot, OneMemClass.coe_eq_one] at hle
+    exact hq.one_lt.ne' (by rw [← hz, hle, orderOf_one])
+  -- By Schur–Zassenhaus `L` has a complement `C`. It is normal because `L` is central, and it is a
+  -- `π`-group of order `[G : L]`, so it is trivial and `L` is everything.
+  obtain ⟨C, hC⟩ := Subgroup.exists_right_complement'_of_coprime
+    (Nat.coprime_of_dvd fun q hq h₁ h₂ ↦ hcard q hq h₁ (hidx q hq h₂))
+  have hCn : C.Normal := by
+    rw [← Subgroup.normalizer_eq_top_iff, ← top_le_iff, ← hC.sup_eq_top]
+    exact sup_le (hLc.trans (Subgroup.center_le_normalizer _)) Subgroup.le_normalizer
+  have hCbot : C = ⊥ := by
+    rw [← le_bot_iff, ← hG]
+    exact le_piCore fun q hq hqC ↦ hidx q hq (by rwa [hC.symm.index_eq_card])
+  rwa [hCbot, Subgroup.isComplement'_bot_right] at hC
+
+/-- A surjective homomorphism of a finite group with central kernel maps `O_π(G)` onto
+`O_π(H)`. In particular, quotienting a finite group by a central subgroup does not enlarge its
+`π`-core. Compare `TauCeti.map_piCore_of_isPiGroup_ker`, where the kernel is a `π`-group. -/
+theorem map_piCore_of_ker_le_center (f : G →* H) (hf : Function.Surjective f)
+    (hc : f.ker ≤ Subgroup.center G) : (piCore π G).map f = piCore π H := by
   have := Finite.of_surjective f hf
-  by_cases hp : p.Prime
-  swap
-  · -- If `p` is not prime, every finite group is a `{p}ᶜ`-group, so both cores are everything.
-    have hπ (q : ℕ) (hq : q.Prime) : q ∈ ({p}ᶜ : Set ℕ) :=
-      Set.mem_compl_singleton_iff.mpr fun h ↦ hp (h ▸ hq)
-    rw [piCore_eq_top_iff.mpr (isPiGroup_iff.mpr fun q hq _ ↦ hπ q hq),
-      piCore_eq_top_iff.mpr (isPiGroup_iff.mpr fun q hq _ ↦ hπ q hq), ← MonoidHom.range_eq_map,
-      MonoidHom.range_eq_top.mpr hf]
-  have : Fact p.Prime := ⟨hp⟩
-  refine le_antisymm (map_piCore_le f hf) fun y hy ↦ ?_
-  -- A Sylow `p`-subgroup `P` of the preimage `X` of `O_{p'}(H)` maps to a `p`-subgroup of the
-  -- `p'`-group `O_{p'}(H)`, so it lies in the central subgroup `ker f`.
-  set X := (piCore {p}ᶜ H).comap f
-  let P := Classical.arbitrary (Sylow p X)
-  have hPker {w : X} (hw : w ∈ P) : f w = 1 := by
-    obtain ⟨k, hk⟩ := IsPGroup.iff_orderOf.mp P.isPGroup ⟨w, hw⟩
-    have hcop : (p ^ k).Coprime (Nat.card (piCore {p}ᶜ H)) :=
-      ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr
-        (not_dvd_card_piCore_compl_singleton Fact.out)).pow_left k
-    rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_coe] at hk
-    refine orderOf_eq_one_iff.mp (Nat.Coprime.eq_one_of_dvd
-      (hcop.coprime_dvd_left (hk ▸ orderOf_map_dvd f w)) ?_)
-    exact Subgroup.orderOf_dvd_natCard _ (Subgroup.mem_comap.mp w.property)
-  have hP : Subgroup.normalizer (P : Subgroup X) ≤ Subgroup.centralizer (P : Set X) := by
-    refine le_top.trans (Subgroup.centralizer_eq_top_iff_subset.mpr fun w hw ↦ ?_).ge
-    exact Subgroup.mem_center_iff.mpr fun z ↦
-      Subtype.ext (Subgroup.mem_center_iff.mp (hc (hPker hw)) z)
-  -- By Burnside's transfer theorem `P` has a normal complement, which is `O_{p'}(X)`, and every
-  -- element of `X` is a product of an element of `O_{p'}(X) ≤ O_{p'}(G)` and one of `P ≤ ker f`.
-  have hK := MonoidHom.ker_transferSylow_isComplement' P hP
-  obtain ⟨x, hxX, rfl⟩ :=
-    Subgroup.mem_map.mp ((Subgroup.map_comap_eq_self_of_surjective hf _).ge hy)
-  obtain ⟨k, hk, w, hw, hkw⟩ := Set.mem_mul.mp (hK.mul_eq.ge (Set.mem_univ ⟨x, hxX⟩))
-  have hk' : (k : G) ∈ piCore {p}ᶜ G :=
-    (Subgroup.mem_inf.mp ((map_subtype_piCore X).le
-      (Subgroup.mem_map_of_mem X.subtype (hK.piCore_compl_singleton_eq ▸ hk)))).1
-  refine ⟨k, hk', ?_⟩
-  rw [← show (k * w : G) = x from congrArg Subtype.val hkw, map_mul, hPker hw, mul_one]
+  refine le_antisymm (map_piCore_le f hf) ?_
+  -- Restrict `f` to the preimage `X` of `O_π(H)`: this maps `X` onto the `π`-group `O_π(H)`, and
+  -- its kernel is central in `X`.
+  set X := (piCore π H).comap f
+  have hXn : X.Normal := Subgroup.Normal.comap inferInstance f
+  set g := f.comp X.subtype
+  have hgc : g.ker ≤ Subgroup.center X := fun x hx ↦ by
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype] at hx
+    exact Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (by
+      simpa only [Subgroup.coe_mul] using
+        Subgroup.mem_center_iff.mp (hc (MonoidHom.mem_ker.mpr hx)) y)
+  have hg : g.range = piCore π H := by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype, Subgroup.map_comap_eq_self_of_surjective hf]
+  -- The image of `ker g` in `X ⧸ O_π(X)` is central, and its index divides
+  -- `[X : ker g] = |O_π(H)|`, a `π`-number, so it is everything.
+  set O := piCore π X
+  have hL : g.ker.map (QuotientGroup.mk' O) = ⊤ := by
+    refine eq_top_of_le_center_of_piCore_eq_bot ((Subgroup.map_mono hgc).trans
+      (Subgroup.map_center_le_center (QuotientGroup.mk'_surjective O)))
+      piCore_quotient_piCore_eq_bot fun q hq hqL ↦ isPiGroup_piCore π H q hq ?_
+    rw [← hg, ← Subgroup.index_ker]
+    exact hqL.trans (Subgroup.index_map_dvd _ (QuotientGroup.mk'_surjective O))
+  -- Hence `X = O_π(X) ⊔ ker g`, so `O_π(H) = g(X)` is the image of `O_π(X) ≤ O_π(G)`.
+  have hsup : O ⊔ g.ker = ⊤ := by
+    rw [sup_comm, ← QuotientGroup.ker_mk' O, ← Subgroup.comap_map_eq, hL, Subgroup.comap_top]
+  calc piCore π H = (O ⊔ g.ker).map g := by rw [hsup, ← MonoidHom.range_eq_map, hg]
+    _ = (O.map X.subtype).map f := by
+      rw [Subgroup.map_sup, (Subgroup.map_eq_bot_iff _).mpr le_rfl, sup_bot_eq, Subgroup.map_map]
+    _ ≤ (piCore π G).map f := Subgroup.map_mono ((map_subtype_piCore X).le.trans inf_le_left)
 
 end Finite
 
