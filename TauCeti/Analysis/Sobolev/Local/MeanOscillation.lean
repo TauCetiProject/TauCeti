@@ -165,8 +165,8 @@ theorem exists_infEDist_integral_smul_le :
 have a weak derivative on `Ω` which is locally `Lᵈ`, where `d` is the dimension of `E`, and take
 values in a set `K` almost everywhere on `Ω`. Let `S ⊆ Ω` be compact. For every `c ≥ 0` and
 `ε > 0` there is `r₀ > 0` such that, for every ball `B = B(x, r)` with centre `x ∈ S` and radius
-`r ≤ r₀`, every average `∫ ρ u` with a weight `ρ` of integral `1` that vanishes off `B` and satisfies
-`|ρ| ≤ c / μ(B)` on `B` lies within `ε` of `K`. -/
+`r ≤ r₀`, every average `∫ ρ u` with a weight `ρ` of integral `1` that vanishes off `B` and
+satisfies `|ρ| ≤ c / μ(B)` on `B` lies within `ε` of `K`. -/
 theorem HasWeakFDerivOn.exists_pos_forall_infEDist_integral_smul_lt {K : Set F}
     (h : HasWeakFDerivOn μ Ω u Du) (hDu : MemLpLoc (finrank ℝ E) Ω Du μ)
     (huK : ∀ᵐ y ∂μ.restrict Ω, u y ∈ K) {S : Set E} (hS : IsCompact S) (hSΩ : S ⊆ Ω) (c : ℝ≥0)
