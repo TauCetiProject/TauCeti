@@ -12,7 +12,7 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Standard
-import TauCeti.NumberTheory.NumberField.CMField.GramData
+import TauCeti.NumberTheory.NumberField.CMField.Gram.Data
 
 /-!
 # Counting Hermitian genus classes from short bases

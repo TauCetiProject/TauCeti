@@ -5,6 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
@@ -17,6 +18,10 @@ The Koszul covector is a bounded linear operation on the first metric derivative
 Leibniz rule combines this estimate with derivative bounds for the inverse musical map.
 Uniform ellipticity supplies the needed inverse-norm bound.
 
+On a single metric first jet `(g, Dg)` the Christoffel formula is bounded explicitly:
+`‖Γ‖ ≤ (3/2) ‖g⁻¹‖ ‖Dg‖`, hence `‖Γ‖ ≤ 3 / (2 a) ‖Dg‖` when `a ‖v‖² ≤ g(v, v)`, in particular when
+`g` is within `c < 1` of an inner product.
+
 ## References
 
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Chapters 3–4.
@@ -28,7 +33,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap
-open scoped ContDiff
+open scoped ContDiff InnerProductSpace
 
 namespace TauCeti.Manifold
 
@@ -95,6 +100,18 @@ private theorem norm_koszulCovectorCLM_le (u v : E) :
   LinearMap.mkContinuous_norm_le (koszulCovectorLinear u v) (by positivity)
     (norm_koszulCovectorLinear_apply_le u v)
 
+/-- The Christoffel formula on a metric first jet `(g, Dg)` is bounded by
+`‖Γ‖ ≤ (3 / 2) ‖g⁻¹‖ ‖Dg‖`, where `g⁻¹` is the inverse of the musical map. -/
+theorem norm_christoffelSecondKindOfJet_le
+    (j : (E →L[ℝ] E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ)) :
+    ‖christoffelSecondKindOfJet j‖ ≤ 3 / 2 * ‖j.1.inverse‖ * ‖j.2‖ := by
+  refine opNorm_le_bound₂ _ (by positivity) fun u v ↦ ?_
+  rw [christoffelSecondKindOfJet_apply]
+  calc ‖j.1.inverse (koszulCovectorLinear u v j.2)‖
+      ≤ ‖j.1.inverse‖ * ((3 / 2 : ℝ) * ‖u‖ * ‖v‖ * ‖j.2‖) :=
+        (le_opNorm _ _).trans (by gcongr; exact norm_koszulCovectorLinear_apply_le u v j.2)
+    _ = 3 / 2 * ‖j.1.inverse‖ * ‖j.2‖ * ‖u‖ * ‖v‖ := by ring
+
 /-- The order-`q` derivative of the first-kind Christoffel covector is bounded by the
 order-`q + 1` derivative of the metric. -/
 theorem norm_iteratedFDeriv_christoffelFirstKind_le
@@ -143,6 +160,40 @@ theorem norm_iteratedFDeriv_christoffelSecondKind_apply_le [CompleteSpace E]
     _ = _ := by ring
 
 variable [FiniteDimensional ℝ E]
+
+/-- If the metric value of a first jet satisfies `a ‖v‖² ≤ g(v, v)` with `a > 0`, the Christoffel
+formula is bounded by `‖Γ‖ ≤ 3 / (2 a) ‖Dg‖`. -/
+theorem norm_christoffelSecondKindOfJet_le_of_mul_norm_sq_le
+    {j : (E →L[ℝ] E →L[ℝ] ℝ) × (E →L[ℝ] E →L[ℝ] E →L[ℝ] ℝ)} {a : ℝ} (ha : 0 < a)
+    (hj : ∀ v, a * ‖v‖ ^ 2 ≤ j.1 v v) :
+    ‖christoffelSecondKindOfJet j‖ ≤ 3 / (2 * a) * ‖j.2‖ := by
+  calc ‖christoffelSecondKindOfJet j‖ ≤ 3 / 2 * ‖j.1.inverse‖ * ‖j.2‖ :=
+        norm_christoffelSecondKindOfJet_le j
+    _ ≤ 3 / 2 * a⁻¹ * ‖j.2‖ := by
+        gcongr
+        exact norm_inverse_le_of_mul_norm_sq_le ha hj
+    _ = 3 / (2 * a) * ‖j.2‖ := by field_simp
+
+/-- If the metric value of a first jet on a finite-dimensional inner product space is within
+`c < 1` of the inner product, the Christoffel formula is bounded by
+`‖Γ‖ ≤ 3 / (2 (1 - c)) ‖Dg‖`. -/
+theorem norm_christoffelSecondKindOfJet_le_of_dist_innerSL_le {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {j : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F →L[ℝ] F →L[ℝ] ℝ)} {c : ℝ}
+    (hj : dist j.1 (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ) ≤ c) (hc : c < 1) :
+    ‖christoffelSecondKindOfJet j‖ ≤ 3 / (2 * (1 - c)) * ‖j.2‖ := by
+  set ι : F →L[ℝ] F →L[ℝ] ℝ := innerSL ℝ
+  rw [dist_eq_norm] at hj
+  refine norm_christoffelSecondKindOfJet_le_of_mul_norm_sq_le (sub_pos.2 hc) fun v ↦ ?_
+  have h : |j.1 v v - ⟪v, v⟫_ℝ| ≤ c * ‖v‖ ^ 2 := by
+    calc |j.1 v v - ⟪v, v⟫_ℝ| = ‖(j.1 - ι) v v‖ := by
+          rw [sub_apply, sub_apply, Real.norm_eq_abs, innerSL_apply_apply]
+      _ ≤ ‖j.1 - ι‖ * ‖v‖ * ‖v‖ := le_opNorm₂ _ v v
+      _ ≤ c * ‖v‖ ^ 2 := by
+        rw [mul_assoc, ← sq]
+        gcongr
+  rw [real_inner_self_eq_norm_sq] at h
+  linarith [neg_abs_le (j.1 v v - ‖v‖ ^ 2)]
 
 /-- With a uniform ellipticity constant and bounds on the metric jets through order
 `q + 1`, the same constant bounds every Christoffel derivative through order `q`. -/

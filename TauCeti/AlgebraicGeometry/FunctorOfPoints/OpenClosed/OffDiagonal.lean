@@ -72,6 +72,19 @@ open _root_.CommAlgCat
 
 variable {R : Type u} [CommRing R]
 
+/-- For a separated functor `F`, the morphisms `φ : A ⟶ B` equalizing two points `x` and `y` of
+`F` over `A` are those whose kernel contains a fixed ideal `J` of `A`: `IsSeparated` read on the
+affine site. -/
+private lemma exists_ideal_map_eq_map_iff {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
+    (hF : (opOp (CommAlgCat.{u} R) ⋙ F).IsSeparated (forget₂ (CommAlgCat.{u} R) CommRingCat))
+    {A : CommAlgCat.{u} R} (x y : F.obj (op (op A))) :
+    ∃ J : Ideal A, ∀ ⦃B : CommAlgCat.{u} R⦄ (φ : A ⟶ B),
+      F.map φ.op.op x = F.map φ.op.op y ↔ J ≤ RingHom.ker (φ.hom : A →+* B) := by
+  obtain ⟨J, hJ⟩ := (CategoryTheory.Functor.isSeparated_iff.1 hF) x y
+  simp only [Functor.comp_map, opOp_map, CommAlgCat.forget₂_commRingCat_map,
+    CommRingCat.hom_ofHom] at hJ
+  exact ⟨J, hJ⟩
+
 /-! ### Closedness of the graph -/
 
 /-- The graph subfunctor `Subfunctor.graph q` of any morphism `q : L ⟶ F` into a separated functor
@@ -83,9 +96,7 @@ theorem isClosedSubfunctor_graph {F L : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type 
     IsClosedSubfunctor (Subfunctor.graph q) := by
   rw [isClosedSubfunctor_iff]
   intro A p
-  obtain ⟨J, hJ⟩ := (CategoryTheory.Functor.isSeparated_iff.1 hF) (q.app (op (op A)) p.2) p.1
-  simp only [Functor.comp_map, opOp_map, CommAlgCat.forget₂_commRingCat_map,
-    CommRingCat.hom_ofHom] at hJ
+  obtain ⟨J, hJ⟩ := exists_ideal_map_eq_map_iff hF (q.app (op (op A)) p.2) p.1
   refine ⟨J, fun B φ ↦ ?_⟩
   rw [Monoidal.tensorObj_map, tensor_apply, Subfunctor.mem_graph_obj]
   dsimp only
@@ -179,9 +190,7 @@ theorem isOpenSubfunctor_offDiagonalSubfunctor {F : (CommAlgCat.{u} R)ᵒᵖᵒ�
     IsOpenSubfunctor (offDiagonalSubfunctor F) := by
   rw [isOpenSubfunctor_iff]
   intro A p
-  obtain ⟨J, hJ⟩ := (CategoryTheory.Functor.isSeparated_iff.1 hF) p.1 p.2
-  simp only [Functor.comp_map, opOp_map, CommAlgCat.forget₂_commRingCat_map,
-    CommRingCat.hom_ofHom] at hJ
+  obtain ⟨J, hJ⟩ := exists_ideal_map_eq_map_iff hF p.1 p.2
   refine ⟨J, fun B φ ↦ ?_⟩
   refine mem_offDiagonalSubfunctor_iff_eq_top fun C ψ ↦ ?_
   rw [Monoidal.tensorObj_map, tensor_apply]
@@ -193,16 +202,17 @@ theorem mem_offDiagonalSubfunctor_iff_ne_of_isField {F : (CommAlgCat.{u} R)ᵒ�
     (hF : (opOp (CommAlgCat.{u} R) ⋙ F).IsSeparated (forget₂ (CommAlgCat.{u} R) CommRingCat))
     {K : CommAlgCat.{u} R} (hK : IsField K) {p : (F ⊗ F).obj (op (op K))} :
     p ∈ (offDiagonalSubfunctor F).obj (op (op K)) ↔ p.1 ≠ p.2 := by
-  refine ⟨ne_of_mem_offDiagonalSubfunctor_of_isField hK, fun hne L hL φ heq ↦ ?_⟩
   let : Field K := hK.toField
-  let : Field L := hL.toField
-  obtain ⟨J, hJ⟩ := (CategoryTheory.Functor.isSeparated_iff.1 hF) p.1 p.2
-  simp only [Functor.comp_map, opOp_map, CommAlgCat.forget₂_commRingCat_map,
-    CommRingCat.hom_ofHom] at hJ
-  have hbot : J = ⊥ :=
-    eq_bot_iff.2 (((hJ φ).1 heq).trans ((RingHom.injective_iff_ker_eq_bot _).1
-      (RingHom.injective (φ.hom : K →+* L))).le)
-  exact hne (by simpa using (hJ (𝟙 K)).2 (by rw [hbot]; exact bot_le))
+  obtain ⟨J, hJ⟩ := exists_ideal_map_eq_map_iff hF p.1 p.2
+  rw [mem_offDiagonalSubfunctor_iff_eq_top hJ]
+  -- `p.1 = p.2` iff `J ≤ ker (𝟙 K) = ⊥`, and an ideal of a field is `⊤` iff it is not `⊥`
+  have hker : RingHom.ker ((𝟙 K : K ⟶ K).hom : K →+* K) = ⊥ :=
+    (RingHom.injective_iff_ker_eq_bot _).1 fun _ _ h ↦ h
+  have hpJ : p.1 = p.2 ↔ J = ⊥ := by
+    rw [← le_bot_iff, ← hker, ← hJ (𝟙 K)]
+    simp
+  rw [Ne, hpJ]
+  rcases Ideal.eq_bot_or_top J with h | h <;> simp [h]
 
 /-- For a separated functor, membership in `offDiagonalSubfunctor F` is detected on prime residue
 fields. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Homotopy
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Flow
 
 /-!
 # The cohomology transport between reduced spaces does not depend on the level homotopy

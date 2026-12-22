@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
-import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
+public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 import Mathlib.Algebra.Group.Ext
 
 /-!
@@ -35,7 +35,7 @@ variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
 attribute [local instance] cofree
 
 /-- The Hochschild cohomology of a cofree comodule vanishes in positive degrees. -/
-theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Module R N] (n : ℕ) :
+theorem isZero_cohomology_succ_cofree (N : Type w) [AddCommGroup N] [Module R N] (n : ℕ) :
     IsZero ((cohomologyFunctor R H (n + 1)).obj (ComoduleCat.cofree R H N)) := by
   -- The bundled cofree comodule carries the additive group structure of a comodule over a ring,
   -- which agrees with that of the tensor product `N ⊗ H` as both have the same addition.
@@ -43,16 +43,21 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
   convert isZero_homology_hochschildComplex_cofree R H N n using 3
   exact AddCommGroup.ext rfl
 
+/-- A retract of a cofree comodule has no positive-degree Hochschild cohomology. -/
+theorem isZero_cohomology_succ_of_retract_cofree
+    (X : ComoduleCat.{u, v, max v w} R H) (N : Type w) [AddCommGroup N] [Module R N]
+    (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
+    IsZero (cohomology R H X (n + 1)) := by
+  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
+  have hz : IsZero (F.obj (ComoduleCat.cofree R H N)) := isZero_cohomology_succ_cofree R H N n
+  rw [← cohomologyFunctor_obj]
+  exact IsZero.of_epi (r.map F).r hz
+
 /-- An injective comodule over a bialgebra has no positive-degree Hochschild cohomology:
 its coaction embeds it as a direct summand of the cofree comodule on its underlying module. -/
 theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H) [Injective X]
     (n : ℕ) : IsZero (cohomology R H X (n + 1)) := by
-  let r := ComoduleCat.retractCofreeOfInjective.{u, v, w} X
-  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
-  have h₀ : IsZero (F.obj (ComoduleCat.cofree R H X)) := isZero_cohomology_succ_cofree R H X n
-  have hz : IsZero (F.obj X) := h₀.of_mono (r.map F).i
-  unfold F at hz
-  rw [cohomologyFunctor_obj] at hz
-  exact hz
+  exact isZero_cohomology_succ_of_retract_cofree R H X X
+    (ComoduleCat.retractCofreeOfInjective.{u, v, w} X) n
 
 end TauCeti.Comodule.Cohomology
