@@ -17,7 +17,8 @@ Let `f : C → D` be a morphism of Hopf algebras over a commutative ring `R`, wi
 flat. For the coordinate rings of affine groups this is a homomorphism `H → G`; think of a subgroup
 `H` of `G`. Let `O(G/H)` be the comodule induced from the trivial comodule
 (`TauCeti.Comodule.inducedTrivial`), and suppose that it is finite projective over `R`, and that `H`
-acts trivially on it, as is the case if `H` is a normal subgroup with finite locally free quotient.
+acts trivially on it, as is the case if `H` is a normal subgroup with finite locally free quotient
+(`TauCeti.HopfIdeal.IsNormal.fixedSubcomodule_corestrict_inducedTrivial_eq_top`).
 The example to keep in mind is a semidirect product `G = H ⋊ Q` with a finite group `Q`, whose order
 need not be invertible in `R`.
 
@@ -188,6 +189,7 @@ noncomputable def inducedTrivialDualCounitBialgHomIso :
     exact (selfToInducedTrivial R C).dualMap.map_coact
 
 /-- The comparison `inducedTrivialDualCounitBialgHomIso` restricts functionals along `c ↦ 1 ⊗ c`. -/
+@[simp]
 theorem inducedTrivialDualCounitBialgHomIso_hom_apply
     (φ : Module.Dual R (inducedTrivial (Bialgebra.counitBialgHom R C))) :
     (inducedTrivialDualCounitBialgHomIso R C).hom φ = φ ∘ₗ (selfToInducedTrivial R C).toLinearMap :=
@@ -213,11 +215,11 @@ theorem exists_isLeftResolution_biproduct_dual_self (V : FGComoduleCat.{u, u, u}
       ∃ p : (corestrict f.toCoalgHom).obj W ⟶ (corestrict f.toCoalgHom).obj V,
         Function.Surjective p := by
     obtain ⟨W, hW, -, _, g, hg⟩ := exists_isSumOfUnits_linearMap_surjective (R := R) C V
-    refine ⟨W, ⟨hW, (isProjective_iff W).mpr inferInstance⟩,
+    exact ⟨W, ⟨hW, (isProjective_iff W).mpr inferInstance⟩,
       ofFixed (X := (corestrict f.toCoalgHom).obj W) (Y := (corestrict f.toCoalgHom).obj V)
-        (fixedSubcomodule_base_eq_top R _) g fun w ↦ ?_, ofFixed_surjective _ _ _ hg⟩
-    rw [fixedSubcomodule_base_eq_top]
-    exact Subcomodule.mem_top _
+        (fixedSubcomodule_self_eq_top R _) g
+        fun _ ↦ by simp only [fixedSubcomodule_self_eq_top, Subcomodule.mem_top],
+      ofFixed_surjective _ _ _ hg⟩
   -- There is no condition on the restrictions to the trivial group.
   have : (⊤ : ObjectProperty (FGComoduleCat.{u, u, u} R R)).IsClosedUnderFiniteProducts := { }
   -- The tensor product of a sum of units with the dual regular comodule is a sum of copies of it.
@@ -228,7 +230,7 @@ theorem exists_isLeftResolution_biproduct_dual_self (V : FGComoduleCat.{u, u, u}
     exact ⟨ι, inferInstance,
       ⟨j ≪≫ biproduct.mapIso fun _ ↦ inducedTrivialDualCounitBialgHomIso R C⟩⟩
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution_of_corestrict f
-    (fixedSubcomodule_base_eq_top R (inducedTrivial f)) ⊤ 𝒲 𝒲' (fun W hW ↦ hW.2) h𝒲'
+    (fixedSubcomodule_self_eq_top R (inducedTrivial f)) ⊤ 𝒲 𝒲' (fun W hW ↦ hW.2) h𝒲'
     (fun V _ _ ↦ (hcover V).imp fun _ h ↦ ⟨h.1, trivial, h.2⟩) V hV trivial
   exact ⟨K, ε, hε, fun n ↦ (hK n).1⟩
 

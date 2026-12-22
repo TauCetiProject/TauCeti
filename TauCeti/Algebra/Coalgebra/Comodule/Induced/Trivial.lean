@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.TensorIdentity
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
+import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
 
 /-!
@@ -28,9 +27,10 @@ subgroup with finite locally free quotient. Contraction with the dual turns the 
 `G`-equivariant map `W ⊗ O(G/H)^∨ → M`. Its value at `w ⊗ ev`, with `ev` the evaluation at the
 identity, is `p w`. So it is surjective if `p` is.
 
-If `H` is a normal subgroup, then the functions invariant under left and under right translation by
-`H` are the same, and `H` acts trivially on `O(G/H)`. If `H` is the trivial group, then `O(G/H)` is
-the regular representation of `G`.
+If the functions invariant under left translation by `H` are also invariant under right translation,
+then `H` acts trivially on `O(G/H)`. This is the case for a normal subgroup; see
+`TauCeti.Algebra.AlgebraicGroup.Representation.Normal.InducedTrivial`. If `H` is the trivial group,
+then `O(G/H)` is the regular representation of `G`.
 
 ## Main definitions
 
@@ -47,8 +47,8 @@ the regular representation of `G`.
   one which recovers `p` on evaluation at the identity of `G`.
 * `TauCeti.Comodule.tensorDualInducedTrivialDesc_surjective`: the morphism `W ⊗ O(G/H)^∨ → M` is
   surjective if `p` is.
-* `TauCeti.HopfIdeal.IsNormal.fixedSubcomodule_corestrict_inducedTrivial_eq_top`: a normal subgroup
-  `H` acts trivially on `O(G/H)`.
+* `TauCeti.Comodule.fixedSubcomodule_corestrict_inducedTrivial_eq_top`: a criterion for `H` to act
+  trivially on `O(G/H)`.
 * `TauCeti.Comodule.selfToInducedTrivial_bijective`: induction from the trivial group gives the
   regular comodule.
 
@@ -81,16 +81,12 @@ abbrev inducedTrivial : Subcomodule R C (R ⊗[R] C) :=
   letI : Comodule R D R := trivial
   induced f.toCoalgHom R
 
-/-- Evaluation at the identity, as a linear functional on the comodule induced from the trivial
-one. It sends `1 ⊗ c` to the counit of `c`. -/
-def inducedTrivialEval : Module.Dual R (inducedTrivial f) :=
-  cofreeCounit R C R ∘ₗ SMulMemClass.subtype (inducedTrivial f)
-
-/-- Evaluation at the identity is the counit projection of the cofree comodule. -/
-@[simp]
-theorem inducedTrivialEval_apply (t : inducedTrivial f) :
-    inducedTrivialEval f t = cofreeCounit R C R (t : R ⊗[R] C) :=
-  (rfl)
+/-- Evaluation at the identity (`TauCeti.Comodule.inducedEval`), as a linear functional on the
+comodule induced from the trivial one. It sends `1 ⊗ c` to the counit of `c`. -/
+abbrev inducedTrivialEval : Module.Dual R (inducedTrivial f) :=
+  letI : Comodule R D R := trivial
+  letI := Corestrict (M := inducedTrivial f) f.toCoalgHom
+  (inducedEval f.toCoalgHom (M := R)).toLinearMap
 
 /-- The tensor `1 ⊗ c` lies in the comodule induced from the trivial one exactly when
 `∑ f c₁ ⊗ c₂ = 1 ⊗ c`: the function `c` is invariant under left translation by the subgroup. -/
@@ -133,31 +129,29 @@ theorem fixedSubcomodule_corestrict_inducedTrivial_eq_top [Module.Flat R D]
 
 variable (R C) in
 /-- The morphism `c ↦ 1 ⊗ c` from the regular comodule to the comodule induced from the trivial
-comodule of the trivial group. -/
+comodule of the trivial group. It is `TauCeti.Comodule.inducedGroupLikeInv` for the group-like
+element `1`, for which every function has weight `1`. -/
 def selfToInducedTrivial : Hom R C C (inducedTrivial (Bialgebra.counitBialgHom R C)) :=
-  letI := Corestrict (M := C) (Bialgebra.counitBialgHom R C).toCoalgHom
-  letI : Comodule R R R := trivial
-  inducedLift _ (Hom.ofFixed (fixedSubcomodule_base_eq_top R C) Coalgebra.counit fun _ ↦ by
-    rw [fixedSubcomodule_base_eq_top]
-    exact Subcomodule.mem_top _)
+  (inducedGroupLikeInv (Bialgebra.counitBialgHom R C).toCoalgHom 1).comp
+    ((Hom.id R C C).codRestrict _ fun c ↦ by
+      rw [Hom.id_apply]
+      exact GroupLike.mem_leftWeightSubcomodule.mpr (Coalgebra.rTensor_counit_comul c))
 
 /-- The morphism from the regular comodule sends `c` to `1 ⊗ c`. -/
 @[simp]
 theorem coe_selfToInducedTrivial_apply (c : C) :
     (selfToInducedTrivial R C c : R ⊗[R] C) = 1 ⊗ₜ[R] c := by
-  let _ := Corestrict (M := C) (Bialgebra.counitBialgHom R C).toCoalgHom
-  let _ : Comodule R R R := trivial
-  rw [selfToInducedTrivial, coe_inducedLift_apply, Hom.ofFixed_toLinearMap, instSelf_coact,
-    Coalgebra.rTensor_counit_comul]
+  rw [selfToInducedTrivial, Hom.comp_apply, coe_inducedGroupLikeInv_apply, Hom.codRestrict_apply,
+    Hom.id_apply]
 
 variable (R C) in
 /-- **Induction from the trivial group.** The comodule induced from the trivial comodule of the
 trivial group is the regular comodule. -/
 theorem selfToInducedTrivial_bijective : Function.Bijective (selfToInducedTrivial R C) := by
-  refine ⟨fun c c' h ↦ ?_, fun t ↦ ⟨TensorProduct.lid R C t, Subtype.ext ?_⟩⟩
-  · simpa using congrArg (fun t ↦ TensorProduct.lid R C (Subtype.val t)) h
-  · rw [coe_selfToInducedTrivial_apply, ← TensorProduct.lid_symm_apply,
-      LinearEquiv.symm_apply_apply]
+  refine (inducedGroupLikeInv_bijective (Bialgebra.counitBialgHom R C).toCoalgHom 1).comp
+    ⟨fun c c' h ↦ ?_, fun c ↦ ⟨c, Subtype.ext (Hom.codRestrict_apply ..)⟩⟩
+  simpa only [Hom.coe_toLinearMap, Hom.codRestrict_apply, Hom.id_apply] using
+    congrArg Subtype.val h
 
 /-- If `C` is finite over `R`, then so is the comodule induced from the trivial group. -/
 instance finite_inducedTrivial_counitBialgHom [Module.Finite R C] :
@@ -171,38 +165,6 @@ instance projective_inducedTrivial_counitBialgHom [Module.Projective R C] :
     (selfToInducedTrivial_bijective R C))
 
 end Bialgebra
-
-section Normal
-
-variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [HopfAlgebra R C] [Module.Flat R C]
-
-/-- **A normal subgroup acts trivially on the functions on the quotient.** If `I` is a normal Hopf
-ideal of `C` with flat quotient, then the comodule induced from the trivial `C ⧸ I`-comodule has
-trivial coaction of `C ⧸ I`. -/
-theorem _root_.TauCeti.HopfIdeal.IsNormal.fixedSubcomodule_corestrict_inducedTrivial_eq_top
-    {I : HopfIdeal R C} (hI : I.IsNormal) [Module.Flat R (C ⧸ I.toIdeal)] :
-    letI := Corestrict (M := inducedTrivial (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal))
-      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toCoalgHom
-    fixedSubcomodule R (C ⧸ I.toIdeal)
-      (inducedTrivial (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) = ⊤ := by
-  let q := Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal
-  refine Comodule.fixedSubcomodule_corestrict_inducedTrivial_eq_top q fun c hc ↦ ?_
-  have hmem (x : C) : x ∈ (1 : GroupLike R (C ⧸ I.toIdeal)).rightWeightSubcomodule q ↔
-      x ∈ I.coinvariants := by
-    have hq : (q : C →ₐ[R] C ⧸ I.toIdeal) = Ideal.Quotient.mkₐ R I.toIdeal :=
-      AlgHom.ext fun a ↦ Bialgebra.Quotient.mkBialgHom_apply (R := R) I.toIdeal a
-    rw [GroupLike.mem_rightWeightSubcomodule_iff_map_comul, HopfIdeal.mem_coinvariants_iff,
-      GroupLike.val_one, hq]
-  have h₁ : HopfAlgebra.antipode R c ∈ I.coinvariants := by
-    rw [← hmem, GroupLike.antipode_mem_rightWeightSubcomodule_iff, inv_one,
-      GroupLike.mem_leftWeightSubcomodule, GroupLike.val_one]
-    exact hc
-  have h₂ := HopfIdeal.IsNormal.antipode_mem_coinvariants (H := .of R C) (I := I) hI h₁
-  rw [TauCeti.HopfAlgebra.antipode_antipode, ← hmem, GroupLike.mem_rightWeightSubcomodule,
-    GroupLike.val_one] at h₂
-  exact h₂
-
-end Normal
 
 section Hopf
 
@@ -227,6 +189,7 @@ def tensorInducedTrivialLift
     (inducedLift f.toCoalgHom (Hom.comp (Hom.ridSymm R D M) p))
 
 /-- Evaluation at the identity on the second factor recovers `p` from `tensorInducedTrivialLift`. -/
+@[simp]
 theorem rid_lTensor_tensorInducedTrivialLift
     (p : letI := Corestrict (M := W) f.toCoalgHom; letI := Corestrict (M := M) f.toCoalgHom
       Hom R D W M) (w : W) :
@@ -247,8 +210,8 @@ theorem rid_lTensor_tensorInducedTrivialLift
   have h₃ := congrArg (fun g ↦ g w)
     ((inducedEquiv f.toCoalgHom).apply_symm_apply (Hom.comp (Hom.ridSymm R D M) p))
   rw [inducedEquiv_symm_apply, inducedEquiv_apply, Hom.comp_apply, corestrictHom_apply] at h₃
-  rw [h₁, h₃, inducedEval_toLinearMap] at h₂
-  rw [inducedTrivialEval, ← h₂, Hom.comp_apply, Hom.ridSymm_apply, TensorProduct.rid_tmul, one_smul]
+  rw [h₁, h₃] at h₂
+  rw [← h₂, Hom.comp_apply, Hom.ridSymm_apply, TensorProduct.rid_tmul, one_smul]
 
 /-- **Uniqueness of the lift.** A morphism `g : W → M ⊗ O(G/H)` of `C`-comodules is the lift of `p`
 exactly when evaluation at the identity on the second factor recovers `p` from it. -/
@@ -271,7 +234,7 @@ theorem eq_tensorInducedTrivialLift_iff
     refine (inducedEquiv f.toCoalgHom).injective (Hom.ext fun w ↦ ?_)
     rw [inducedEquiv_apply, inducedEquiv_apply, Hom.comp_apply, Hom.comp_apply,
       corestrictHom_apply, corestrictHom_apply, Hom.comp_apply, Hom.comp_apply,
-      inducedEval_tensorInducedHom, inducedEval_tensorInducedHom, inducedEval_toLinearMap]
+      inducedEval_tensorInducedHom, inducedEval_tensorInducedHom]
     exact (TensorProduct.rid R M).injective
       ((h w).trans (rid_lTensor_tensorInducedTrivialLift f p w).symm)
   exact Hom.ext fun w ↦ (tensorInducedHom_bijective f).injective (DFunLike.congr_fun hcomp w)
@@ -312,6 +275,7 @@ theorem tensorDualInducedTrivialDesc_tmul
 
 /-- The morphism `W ⊗ O(G/H)^∨ → M` sends `w ⊗ ev` to `p w`, with `ev` the evaluation at the
 identity. -/
+@[simp]
 theorem tensorDualInducedTrivialDesc_tmul_eval
     (p : letI := Corestrict (M := W) f.toCoalgHom; letI := Corestrict (M := M) f.toCoalgHom
       Hom R D W M) (w : W) :

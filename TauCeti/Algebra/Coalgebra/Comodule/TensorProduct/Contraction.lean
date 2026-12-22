@@ -173,6 +173,7 @@ def lTensorContractRight : Hom R H ((N ⊗[R] M) ⊗[R] Module.Dual R M) N where
     simp
 
 /-- The linear map underlying the contraction contracts `M ⊗ Mᵛ` after reassociation. -/
+@[simp]
 theorem lTensorContractRight_toLinearMap :
     (lTensorContractRight R H M N).toLinearMap = (TensorProduct.rid R N).toLinearMap ∘ₗ
       (_root_.contractRight R M).lTensor N ∘ₗ

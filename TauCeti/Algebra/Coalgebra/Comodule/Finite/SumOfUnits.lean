@@ -73,6 +73,7 @@ theorem ofFixed_surjective (hs : Function.Surjective g) : Function.Surjective (o
 end OfFixed
 
 /-- The coaction of the tensor unit is trivial. -/
+@[simp]
 theorem fixedSubcomodule_tensorUnit_eq_top :
     fixedSubcomodule R C (𝟙_ (FGComoduleCat.{u, v, u} R C)) = ⊤ := by
   refine fixedSubcomodule_eq_top_iff.mpr fun r ↦ ?_
@@ -86,9 +87,7 @@ theorem isSumOfUnits_of_fixedSubcomodule_eq_top [Module.Free R X]
   classical
   -- The coordinates of a basis `b`, and the maps `r ↦ r • b i`, form a biproduct bicone.
   let b := (Module.Free.chooseBasis R X).reindex (Fintype.equivFin _)
-  let π i : X ⟶ 𝟙_ (FGComoduleCat.{u, v, u} R C) := ofFixed h (b.coord i) fun _ ↦ by
-    rw [fixedSubcomodule_tensorUnit_eq_top]
-    exact Subcomodule.mem_top _
+  let π i : X ⟶ 𝟙_ (FGComoduleCat.{u, v, u} R C) := ofFixed h (b.coord i) fun _ ↦ by simp
   let ι i : 𝟙_ (FGComoduleCat.{u, v, u} R C) ⟶ X := ofFixed fixedSubcomodule_tensorUnit_eq_top
     (LinearMap.toSpanSingleton R X (b i)) fun _ ↦ h ▸ Subcomodule.mem_top _
   have hπ i x : π i x = b.coord i x := ofFixed_apply _ _ _ x

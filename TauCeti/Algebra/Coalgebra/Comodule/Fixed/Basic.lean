@@ -30,7 +30,7 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.fixedSubcomodule`: the subcomodule of vectors with coaction `v ↦ v ⊗ 1`.
 * `TauCeti.Comodule.mem_fixedSubcomodule` and `TauCeti.Comodule.fixedSubcomodule_eq_top_iff`: its
   membership and triviality characterizations.
-* `TauCeti.Comodule.fixedSubcomodule_base_eq_top`: a comodule over the base ring has trivial
+* `TauCeti.Comodule.fixedSubcomodule_self_eq_top`: a comodule over the base ring has trivial
   coaction.
 * `IsSMulRegular.mem_fixedSubcomodule_of_smul_mem`: the fixed vectors are closed under division by
   a scalar that is regular on `M ⊗ C`.
@@ -96,7 +96,8 @@ theorem fixedSubcomodule_eq_top_iff :
 
 /-- Every comodule over the base ring, regarded as a coalgebra over itself, has trivial coaction.
 This says that the trivial group acts trivially. -/
-theorem fixedSubcomodule_base_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
+@[simp]
+theorem fixedSubcomodule_self_eq_top (R : Type u) (M : Type w) [CommSemiring R] [AddCommMonoid M]
     [Module R M] [Comodule R R M] : fixedSubcomodule R R M = ⊤ := by
   refine fixedSubcomodule_eq_top_iff.mpr fun m ↦ ?_
   -- The counit of `R` is the identity, so this is the counit law.
