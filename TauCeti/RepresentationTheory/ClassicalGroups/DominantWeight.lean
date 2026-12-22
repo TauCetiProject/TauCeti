@@ -230,6 +230,20 @@ theorem dual_injective : Function.Injective (dual (n := n)) := dual_involutive.i
 theorem sum_dual (l : DominantWeight n) : (∑ i, l.dual.val i) = -∑ i, l.val i := by
   rw [← Finset.sum_neg_distrib]; exact Equiv.sum_comp Fin.revPerm fun i => -l.val i
 
+/-- For `n ≥ 1` every integer `m` is the sum of the entries of a dominant weight: of
+`(m, 0, …, 0)` if `m ≥ 0`, and of its dual `(0, …, 0, m)` if `m < 0`. -/
+theorem exists_sum_eq [NeZero n] (m : ℤ) : ∃ l : DominantWeight n, ∑ i, l.val i = m := by
+  -- The weight `(a, 0, …, 0)` is dominant for `a ≥ 0`, and its entries sum to `a`.
+  have key (a : ℤ) (ha : 0 ≤ a) : ∃ l : DominantWeight n, ∑ i, l.val i = a := by
+    refine ⟨⟨Pi.single 0 a, fun i j hij ↦ ?_⟩, by simp⟩
+    rw [Fin.le_def] at hij
+    simp only [Pi.single_apply, Fin.ext_iff, Fin.val_zero]
+    split_ifs <;> omega
+  rcases le_or_gt 0 m with hm | hm
+  · exact key m hm
+  · obtain ⟨l, hl⟩ := key (-m) (by omega)
+    exact ⟨l.dual, by rw [sum_dual, hl, neg_neg]⟩
+
 instance : Zero (DominantWeight n) := ⟨⟨0, fun _ _ _ => le_rfl⟩⟩
 instance : Add (DominantWeight n) :=
   ⟨fun l₁ l₂ => ⟨l₁.val + l₂.val, fun _ _ h => Int.add_le_add (l₁.antitone h) (l₂.antitone h)⟩⟩
