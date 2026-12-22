@@ -9,17 +9,18 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The Selberg principle
 
 Let `e` be an idempotent for convolution on a group `L`, `e ⋆ e = e`. The Selberg principle says
 that the orbital integrals `∫ e (x⁻¹ γ x) dx` over `Z \ G`, with `Z` centralizing `γ`, vanish when
-some height function is shifted by a nonzero constant under left translation by `γ`. For the
-matrix coefficients of the discrete series this is the vanishing of the orbital integrals at the
-elements that are not elliptic.
+some height function is shifted by a nonzero constant under left translation by `γ`. For example,
+let `e` be an idempotent matrix coefficient of an integrable discrete series, and `γ` an element
+with an eigenvalue of absolute value different from `1`, from which such a height can be built. Then
+the orbital integral of `e` at `γ` vanishes, provided that the integrability conditions below hold.
 
 Here `L` maps to a second group `G` by a homomorphism `j`, and the integral is over `Z \ G` against
 a second factor `ψ` that is right invariant under `j L`. For example `L` is the real factor of an
@@ -29,8 +30,9 @@ are written with the cutoff measure `ν.cutoffMeasure m` of
 
 The kernel `e` need not have compact support. Its decay is measured by a submultiplicative size
 `N ≥ 1` on `L` and an exponent `B`: `‖e‖ N ^ B` is bounded, `‖e‖ N ^ (B + 1)` is integrable, and the
-orbit has to be large enough for `‖ψ x‖ N (x⁻¹ γ x) ^ (-B)` to be integrable over `Z \ G`. The
-height `H` changes by at most `N y` under right translation by `y`.
+orbit has to be large enough for `‖ψ x‖ N (c x) ^ (-B)` to be integrable over `Z \ G`, where
+`c x = ρ (x⁻¹ γ x)` for an orbital integral, with `ρ : G → L` a left inverse of `j`. The height `H`
+changes by at most `N y` under right translation by `y`.
 
 ## Main results
 
@@ -141,9 +143,7 @@ private theorem integral_mul_tripleKernel_mul {e : L → ℂ}
   · -- substitute `(y, u) ↦ (u, u⁻¹ y)`
     have hS := (MeasurePreserving.id l).prod (measurePreserving_prod_inv_mul_swap μ μ)
     have h := hS.integrable_comp_of_integrable h_mul
-    rw [← hS.map_eq, integral_map hS.measurable.aemeasurable
-      (hS.map_eq.symm ▸ h_mul.aestronglyMeasurable)]
-    refine (integral_prod _ h).trans ?_
+    refine (hS.integral_integral_comp h_mul).symm.trans ?_
     refine integral_congr_ae (h.prod_right_ae.mono fun x hx ↦ ?_)
     refine (integral_prod _ hx).trans (integral_congr_ae (.of_forall fun y ↦ ?_))
     calc _ = ∫ u, b x y * (e u * e (u⁻¹ * y) * e (y⁻¹ * c x) * ψ x) ∂μ := by
@@ -197,9 +197,6 @@ private theorem integral_comp_tripleRotate {c : G → L} {j : L →* G}
   have hT_meas : Measurable fun p : G × L × L ↦ (p.1, T p.1 p.2) := by
     simp only [T, div_eq_mul_inv]
     fun_prop
-  have hS : MeasurePreserving (fun p : G × L × L ↦ (p.1, T p.1 p.2))
-      ((ν.cutoffMeasure m).prod (μ.prod μ)) ((ν.cutoffMeasure m).prod (μ.prod μ)) :=
-    (MeasurePreserving.id _).skew_product (g := T) hT_meas.snd (.of_forall fun x ↦ (hT x).map_eq)
   have h_rot (x : G) (q : L × L) :
       tripleRotate j c (x, q) = (x * j q.1, T (x * j q.1) q) := by
     simp [tripleRotate, T, hc, div_eq_mul_inv, mul_assoc]
@@ -212,11 +209,9 @@ private theorem integral_comp_tripleRotate {c : G → L} {j : L →* G}
           (hf_meas.comp (hT_meas.comp (measurable_id.prodMk measurable_const)))
           fun z x ↦ ?_).integral_eq
         simp only [T, Subgroup.smul_def, smul_eq_mul, hcZ z z.property, hfZ z z.property]
-    _ = ∫ p : G × L × L, f (p.1, T p.1 p.2) ∂(ν.cutoffMeasure m).prod (μ.prod μ) :=
-        (integral_prod_symm _ (hS.integrable_comp_of_integrable hf)).symm
     _ = ∫ p, f p ∂(ν.cutoffMeasure m).prod (μ.prod μ) :=
-        (integral_map hS.measurable.aemeasurable
-          (hS.map_eq.symm ▸ hf.aestronglyMeasurable)).symm.trans (by rw [hS.map_eq])
+        (integral_integral_skew_product (S := id) (.id _) (.of_forall fun x ↦ (hT x).map_eq) hf
+          hT_meas.snd).trans (integral_prod f hf).symm
 
 /-- The rotation of triples preserves the triple kernel, so a weight and its rotation have the same
 integral against it. -/
