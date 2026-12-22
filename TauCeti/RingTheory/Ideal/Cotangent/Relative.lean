@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Surjective
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -318,7 +319,7 @@ theorem ker_relativeCotangentSpaceMap_of_surjective [Algebra A B'] {g : B →+* 
     rw [LinearMap.mem_ker, relativeCotangentSpaceMap_toRelativeCotangentSpace_eq_zero_iff hg] at hv
     obtain ⟨s, hs, j, hj, hsj⟩ := Submodule.mem_sup.mp hv
     -- The kernel of `g` lies in `𝔪_B`, as `B'` is nonzero.
-    have hj' : j ∈ maximalIdeal B := fun hu ↦ not_isUnit_zero ((RingHom.mem_ker.mp hj) ▸ hu.map g)
+    have hj' : j ∈ maximalIdeal B := le_maximalIdeal (RingHom.ker_ne_top g) hj
     have hxj : toRelativeCotangentSpace A B x = toRelativeCotangentSpace A B ⟨j, hj'⟩ := by
       rw [toRelativeCotangentSpace_eq_iff]
       convert hs using 1
@@ -338,11 +339,6 @@ section Derivation
 
 variable {A B : Type*} [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B] [Algebra A B]
 
-/-- An element of `𝔪_B` acts by zero on the residue field of `B`. -/
-private theorem smul_residueField_eq_zero {x : B} (hx : x ∈ maximalIdeal B)
-    (v : ResidueField B) : x • v = 0 := by
-  rw [Algebra.smul_def, ResidueField.algebraMap_eq, (residue_eq_zero_iff x).mpr hx, zero_mul]
-
 /-- An `A`-linear derivation of a local `A`-algebra `B` into its residue field vanishes on the
 extended ideal `𝔪_A B`, when `A → B` is local. -/
 theorem _root_.Derivation.map_eq_zero_of_mem_map_maximalIdeal [IsLocalHom (algebraMap A B)]
@@ -354,7 +350,7 @@ theorem _root_.Derivation.map_eq_zero_of_mem_map_maximalIdeal [IsLocalHom (algeb
     exact D.map_algebraMap a
   · rw [D.map_add, hy, hz, add_zero]
   · rw [smul_eq_mul, D.leibniz, ihy, smul_zero, zero_add,
-      smul_residueField_eq_zero (map_maximalIdeal_le (algebraMap A B) hy)]
+      ResidueField.smul_eq_zero_of_mem_maximalIdeal (map_maximalIdeal_le (algebraMap A B) hy)]
 
 /-- The restriction of a derivation `D : B → k` to `𝔪_B` is `B`-linear. -/
 private noncomputable def restrictMaximalIdeal (D : Derivation A B (ResidueField B)) :
@@ -362,8 +358,8 @@ private noncomputable def restrictMaximalIdeal (D : Derivation A B (ResidueField
   toFun x := D x
   map_add' x y := D.map_add x y
   map_smul' b x := by
-    rw [Submodule.coe_smul, smul_eq_mul, D.leibniz, smul_residueField_eq_zero x.property, add_zero,
-      RingHom.id_apply]
+    rw [Submodule.coe_smul, smul_eq_mul, D.leibniz,
+      ResidueField.smul_eq_zero_of_mem_maximalIdeal x.property, add_zero, RingHom.id_apply]
 
 omit [IsLocalRing A] in
 private theorem restrictMaximalIdeal_apply (D : Derivation A B (ResidueField B))
@@ -374,7 +370,8 @@ omit [IsLocalRing A] in
 private theorem restrictMaximalIdeal_mul (D : Derivation A B (ResidueField B))
     (x y : maximalIdeal B) : restrictMaximalIdeal D (x * y) = 0 := by
   rw [restrictMaximalIdeal_apply, MulMemClass.coe_mul, D.leibniz,
-    smul_residueField_eq_zero x.property, smul_residueField_eq_zero y.property, add_zero]
+    ResidueField.smul_eq_zero_of_mem_maximalIdeal x.property,
+    ResidueField.smul_eq_zero_of_mem_maximalIdeal y.property, add_zero]
 
 /-- A derivation `D : B → k` into the residue field, as a `k`-linear functional on the cotangent
 space `𝔪_B ⧸ 𝔪_B ^ 2`: the class of `x ∈ 𝔪_B` goes to `D x`. -/
@@ -472,9 +469,7 @@ private theorem derivationAux_mul
       using 1
     rw [map_mul]
     ring
-  have hb : residue B b = residue B (algebraMap A B a) := by
-    rw [residue_def, residue_def]
-    exact Ideal.Quotient.eq.mpr ha
+  have hb : residue B b = residue B (algebraMap A B a) := TauCeti.residue_eq_residue_iff.mpr ha
   rw [derivationAux_eq hres φ ha, derivationAux_eq hres φ ha', derivationAux_eq hres φ haa', hb,
     ← dual_toRelativeCotangentSpace_smul, ← dual_toRelativeCotangentSpace_smul, ← map_add,
     ← map_add]
@@ -497,9 +492,8 @@ private noncomputable def derivationOfDual
     { toFun := derivationAux hres φ
       map_add' := derivationAux_add hres φ
       map_smul' r b := by
-        rw [Algebra.smul_def, derivationAux_mul, derivationAux_algebraMap, mul_zero, add_zero,
-          RingHom.id_apply, Algebra.smul_def, IsScalarTower.algebraMap_apply A B (ResidueField B),
-          ResidueField.algebraMap_eq] }
+        simp [Algebra.smul_def, derivationAux_mul, derivationAux_algebraMap,
+          IsScalarTower.algebraMap_apply A B (ResidueField B)] }
     fun b c ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk, Algebra.smul_def, ResidueField.algebraMap_eq]
       exact derivationAux_mul hres φ b c
