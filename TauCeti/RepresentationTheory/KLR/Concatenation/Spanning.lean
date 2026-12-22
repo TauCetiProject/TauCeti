@@ -36,6 +36,12 @@ of the `ψ_û` over `Rₙ ⊗ Rₘ`, which is proved in
 The left-module counterpart is the map `x ↦ ∑_u ι(x_u) ψ_(ûʳᵉᵛ)`
 (`TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleMap`), which horizontal reflection turns into the
 right-module map (`TauCeti.KLR.QuiverHeckeAlgebra.unop_reverseOpEquiv_concatShuffleMap`).
+This file also proves left generation:
+
+`Rₙ₊ₘ = ∑_u ι(Rₙ ⊗ Rₘ) ψ_(ûʳᵉᵛ)`
+
+(`TauCeti.KLR.QuiverHeckeAlgebra.span_concat_mul_psi_eq_top` and
+`TauCeti.KLR.QuiverHeckeAlgebra.exists_sum_concat_mul_psi_eq`).
 
 ## Implementation notes
 
@@ -313,8 +319,8 @@ theorem concat_mul_concatShuffleMap (ω : Equiv.Perm (Fin (n + m)) → List (Fin
     MulOpposite.unop_mul, unop_reverseOpEquiv_concat, tensorReverse_mul,
     shuffleConcatMap_mul_concat]
 
-/-- For any choice of reduced expressions of the shuffles, the left shuffle map is
-surjective. This transports right generation through horizontal reflection. -/
+/-- For any choice of reduced expressions `ω u` of the `(n, m)`-shuffles,
+`concatShuffleMap` is surjective. -/
 theorem concatShuffleMap_surjective (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).IsReduced (ω u))
@@ -330,9 +336,9 @@ theorem concatShuffleMap_surjective (ω : Equiv.Perm (Fin (n + m)) → List (Fin
     tensorReverse_tensorReverse] using hx
 
 open scoped Classical in
-/-- **`Rₙ₊ₘ` is generated as a left module over `Rₙ ⊗ Rₘ` by the shuffle crossings.** For any
-choice of reduced expressions `ω u` of the `(n, m)`-shuffles `u`, every element of `Rₙ₊ₘ` is a sum
-`∑_u ι(x_u) ψ_((ω u)ʳᵉᵛ)` with `x_u ∈ Rₙ ⊗ Rₘ`. -/
+/-- **`Rₙ₊ₘ` is generated as a left module over `Rₙ ⊗ Rₘ` by the reversed shuffle crossings.**
+For any choice of reduced expressions `ω u` of the `(n, m)`-shuffles `u`, every element of
+`Rₙ₊ₘ` is a sum `∑_u ι(x_u) ψ_((ω u)ʳᵉᵛ)` with `x_u ∈ Rₙ ⊗ Rₘ`. -/
 theorem exists_sum_concat_mul_psi_eq (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
     (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
       (permCoxeterSystem (n + m)).IsReduced (ω u))
