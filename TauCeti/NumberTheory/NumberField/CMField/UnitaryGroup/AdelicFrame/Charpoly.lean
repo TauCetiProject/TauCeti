@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 Let `V` be a framed hermitian space over a CM field `E`, with Gram matrix `J` and frame `x`. The
 rational points `γ ∈ U(J)(E⁺)` embed in the adelic unitary group by `γ ↦ x⁻¹ γ x`, which does not
-change the characteristic polynomial at any place.
+change the characteristic polynomial at any finite place.
 
 ## Main definitions
 

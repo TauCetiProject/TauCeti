@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CoprimeFactors.BlockLocus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.KernelBound
-import TauCeti.RingTheory.Coprime.Splitting
 
 /-!
 # Automorphic kernels, polynomial by polynomial
@@ -27,16 +27,17 @@ given by `S`. This file proves the properties of the integrand that hold at each
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.partialKernel_charpoly_rationalEmbedding_mul_mul`: the kernel
-  sum over `S` is invariant under translating both variables by a rational point.
-* `TauCeti.FramedHermitianSpace.hasSum_partialKernel_charpoly`: the kernel sum over all rational
-  points is the sum over the polynomials `R` of the kernel sums over the points with characteristic
-  polynomial `R`.
-* `TauCeti.FramedHermitianSpace.partialKernel_charpoly_eq_zero`: the kernel sum over `S` vanishes
-  if `φ` vanishes at the points whose component at `w` has its characteristic polynomial in `S`.
-* `TauCeti.FramedHermitianSpace.exists_isCoprime_mul_of_partialKernel_charpoly_ne_zero`: if the
-  points of the support of `φ` have a simple zero at some finite place and the kernel sum of a
-  reducible `R` does not vanish, then `R` is a product of two coprime non-units.
+* `TauCeti.FramedHermitianSpace.partialKernel_charpolyPreimage_rationalEmbedding_mul_mul`: the
+  kernel sum over `S` is invariant under translating both variables by a rational point.
+* `TauCeti.FramedHermitianSpace.hasSum_partialKernel_charpolyPreimage`: the kernel sum over all
+  rational points is the sum over the polynomials `R` of the kernel sums over the points with
+  characteristic polynomial `R`.
+* `TauCeti.FramedHermitianSpace.partialKernel_charpolyPreimage_eq_zero`: the kernel sum over `S`
+  vanishes if `φ` vanishes on the characteristic polynomial loci at `w` of the images of `R ∈ S`.
+* `TauCeti.FramedHermitianSpace.exists_isCoprime_mul_of_partialKernel_charpolyPreimage_ne_zero`: if
+  the points of the support of `φ` have a simple zero at some finite place and the kernel sum of a
+  reducible `R` does not vanish, then `R` is a product of two coprime non-units
+  (`Matrix.HasSimpleZero.exists_isCoprime_mul_of_charpoly_eq`).
 
 ## References
 
@@ -67,8 +68,9 @@ variable (k : infiniteAdelicUnitaryGroup E s → ℂ)
 /-- The sum of `(k ⊗ φ)(x⁻¹ γ x)` over the rational points `γ` with characteristic polynomial in `S`
 is invariant under left translation of `x` by rational points; more generally, the kernel sum of
 `(k ⊗ φ)(g⁻¹ γ x)` is invariant under translating `g` and `x` by the same rational point. -/
-theorem partialKernel_charpoly_rationalEmbedding_mul_mul (φ : finiteAdelicUnitaryGroup E ι → ℂ)
-    (S : Set E[X]) (δ : unitaryGroupOf V.gram) (g x : adelicUnitaryGroup E s) :
+theorem partialKernel_charpolyPreimage_rationalEmbedding_mul_mul
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (S : Set E[X]) (δ : unitaryGroupOf V.gram)
+    (g x : adelicUnitaryGroup E s) :
     V.partialKernel k φ (V.charpolyPreimage S) (V.rationalEmbedding δ * g)
         (V.rationalEmbedding δ * x) =
       V.partialKernel k φ (V.charpolyPreimage S) g x :=
@@ -80,7 +82,7 @@ variable {k}
 where `‖z‖` is the product of the operator norms at the infinite places, and let `φ` be bounded with
 compact support. Then the kernel sum of `k ⊗ φ` over all rational points is the sum over all
 polynomials `R` of the kernel sums over the rational points with characteristic polynomial `R`. -/
-theorem hasSum_partialKernel_charpoly {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 < B)
+theorem hasSum_partialKernel_charpolyPreimage {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 < B)
     (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * infiniteAdelicUnitaryGroup.size z ^ B ≤ C)
     {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
     (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) (g x : adelicUnitaryGroup E s) :
@@ -93,24 +95,25 @@ theorem hasSum_partialKernel_charpoly {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 < 
       (hC Set.univ g x).1.of_norm
 
 variable (k) in
-/-- If `φ` vanishes at every point of `G_f` whose component at the finite place `w` has as its
-characteristic polynomial the image of some `R ∈ S`, then the sum of `(k ⊗ φ)(x⁻¹ γ x)` over the
+/-- If `φ` vanishes on the characteristic polynomial locus at the finite place `w` of the image of
+every `R ∈ S`, that is at every point of `G_f` whose component at `w` has as its characteristic
+polynomial the image of some `R ∈ S`, then the sum of `(k ⊗ φ)(x⁻¹ γ x)` over the
 rational points `γ` with characteristic polynomial in `S` is zero. -/
-theorem partialKernel_charpoly_eq_zero (w : HeightOneSpectrum (𝓞 E)) {S : Set E[X]}
+theorem partialKernel_charpolyPreimage_eq_zero (w : HeightOneSpectrum (𝓞 E)) {S : Set E[X]}
     {φ : finiteAdelicUnitaryGroup E ι → ℂ}
-    (hφ : ∀ R ∈ S, ∀ y, (finiteAdelicUnitaryGroup.proj E ι w y :
-      Matrix ι ι (w.adicCompletion E)).charpoly = R.map (algebraMap E (w.adicCompletion E)) →
-        φ y = 0) (x : adelicUnitaryGroup E s) :
+    (hφ : ∀ R ∈ S, ∀ y ∈ finiteAdelicUnitaryGroup.charpolyLocus E ι w
+      (R.map (algebraMap E (w.adicCompletion E))), φ y = 0) (x : adelicUnitaryGroup E s) :
     V.partialKernel k φ (V.charpolyPreimage S) x x = 0 :=
   V.partialKernel_eq_zero_of_forall k fun γ hγ ↦
-    hφ _ (V.mem_charpolyPreimage_iff.1 hγ) _ (V.charpoly_proj_finitePart_inv_mul_mul w γ x)
+    hφ _ (V.mem_charpolyPreimage_iff.1 hγ) _
+      (finiteAdelicUnitaryGroup.mem_charpolyLocus.2 (V.charpoly_proj_finitePart_inv_mul_mul w γ x))
 
 /-- **Reducible polynomials.** Suppose that the component at the finite place `w` of every point of
 `G_f` where `φ` does not vanish is integral with `0` as a simple root of its characteristic
 polynomial modulo `w`. If `R` is not irreducible and the sum of `(k ⊗ φ)(x⁻¹ γ x)` over the rational
 points `γ` with characteristic polynomial `R` is not zero, then `R` is a product of two coprime
 non-units. -/
-theorem exists_isCoprime_mul_of_partialKernel_charpoly_ne_zero (w : HeightOneSpectrum (𝓞 E))
+theorem exists_isCoprime_mul_of_partialKernel_charpolyPreimage_ne_zero (w : HeightOneSpectrum (𝓞 E))
     {φ : finiteAdelicUnitaryGroup E ι → ℂ}
     (hφ : ∀ y, φ y ≠ 0 → HasSimpleZero (w.adicCompletionIntegers E)
       (finiteAdelicUnitaryGroup.proj E ι w y : Matrix ι ι (w.adicCompletion E)))
@@ -124,18 +127,7 @@ theorem exists_isCoprime_mul_of_partialKernel_charpoly_ne_zero (w : HeightOneSpe
     by_contra! h_zero
     exact h (V.partialKernel_eq_zero_of_forall k fun γ hγ ↦
       h_zero γ (V.mem_charpolyPreimage_iff.1 hγ))
-  set P := ((γ : GL ι E) : Matrix ι ι E).charpoly
-  have h_monic : P.Monic := charpoly_monic _
-  -- A proper power stays one over `E_w`, where the simple zero excludes it.
-  have h_pow (Q : E[X]) (j : ℕ) (hj : 1 < j) : P ≠ Q ^ j := fun hQ ↦
-    (hφ _ hγ).charpoly_ne_pow (Q.map (algebraMap E (w.adicCompletion E))) hj <| by
-      rw [V.charpoly_proj_finitePart_inv_mul_mul w γ x, ← Polynomial.map_pow, ← hQ]
-  refine PrincipalIdealRing.exists_isCoprime_mul_of_not_irreducible_of_not_associated_pow
-    h_monic.ne_zero (fun hu ↦ h_pow 1 2 one_lt_two ?_) hR fun p j hp_irr hj hp ↦
-      h_pow (normalize p) j hj ?_
-  · rw [one_pow]
-    exact h_monic.isUnit_iff.1 hu
-  · exact eq_of_monic_of_associated h_monic ((monic_normalize hp_irr.ne_zero).pow j)
-      (hp.trans (normalize_associated p).symm.pow_pow)
+  exact (hφ _ hγ).exists_isCoprime_mul_of_charpoly_eq
+    (V.charpoly_proj_finitePart_inv_mul_mul w γ x) hR
 
 end TauCeti.FramedHermitianSpace
