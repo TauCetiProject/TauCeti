@@ -411,13 +411,13 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
 
-/-- If every weight vector is killed by all long words in a family `x : ι → U`, then so is every
+/-- If every weight vector is killed by all long words in a family `x : κ → U`, then so is every
 vector of a type-1 weight module. -/
 theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
-    (hM : IsTypeOneWeightModule D q M) (x : ι → QuantizedEnvelopingAlgebra D q)
+    (hM : IsTypeOneWeightModule D q M) {κ : Type*} (x : κ → QuantizedEnvelopingAlgebra D q)
     (hx : ∀ lam, ∀ m ∈ weightSpace D q M lam,
-      ∃ l : ℕ, ∀ w : List ι, l ≤ w.length → (w.map x).prod • m = 0) (m : M) :
-    ∃ l : ℕ, ∀ w : List ι, l ≤ w.length → (w.map x).prod • m = 0 := by
+      ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0) (m : M) :
+    ∃ l : ℕ, ∀ w : List κ, l ≤ w.length → (w.map x).prod • m = 0 := by
   have hm : m ∈ ⨆ lam, weightSpace D q M lam :=
     (isTypeOneWeightModule_iff.mp hM).symm ▸ Submodule.mem_top
   induction hm using Submodule.iSup_induction' with
