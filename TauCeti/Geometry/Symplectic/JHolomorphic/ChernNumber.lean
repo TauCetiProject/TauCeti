@@ -136,9 +136,13 @@ theorem curveChernNumber_diffeomorph_comp {Φ : N ≃ₘ⟮I, I'⟯ N'} (hΦ : I
 /-- The Chern number of a closed curve does not depend on the complex model fibre of `(TN, J)`. -/
 theorem curveChernNumber_eq_of_model (G₁ : Type) [NormedAddCommGroup G₁] [NormedSpace ℂ G₁]
     [FiniteDimensional ℂ G₁] [Fact (finrank ℝ E = 2 * finrank ℂ G₁)]
-    (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) : curveChernNumber G J u = curveChernNumber G₁ J u :=
-  (curveChernNumber_diffeomorph_comp G G₁ (Φ := Diffeomorph.refl I N ∞)
-    (isPseudoholomorphic_id J) u).symm
+    (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) : curveChernNumber G J u = curveChernNumber G₁ J u := by
+  have hu : (Diffeomorph.refl I N ∞ : C^∞⟮I, N; I, N⟯).comp u = u := ContMDiffMap.ext fun x ↦ by
+    rw [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_refl, id]
+  have hid : IsPseudoholomorphic J J (Diffeomorph.refl I N ∞) := by
+    rw [Diffeomorph.coe_refl]
+    exact isPseudoholomorphic_id J
+  rw [← curveChernNumber_diffeomorph_comp G G₁ hid u, hu]
 
 variable (J)
 

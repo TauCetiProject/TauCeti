@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
-import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
@@ -65,8 +66,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   `AlmostComplexStructure.ofComplexModule`.
 * `TauCeti.isPseudoholomorphicAt_ofComplexManifold_iff` and its variants within a set, on a set
   and everywhere: pseudoholomorphic maps between complex manifolds are the holomorphic maps.
-* `TauCeti.realContMDiffMap`: a holomorphic map as a smooth map of the underlying real
-  manifolds; `TauCeti.isPseudoholomorphic_realContMDiffMap`: it is pseudoholomorphic.
+* `TauCeti.isPseudoholomorphic_realContMDiffMap`: the smooth map of underlying real manifolds
+  given by a holomorphic map is pseudoholomorphic.
 * `TauCeti.IsPseudoholomorphicOn.differentiableOn_comp`: a composition of pseudoholomorphic maps
   between complex normed spaces through an almost complex manifold is complex differentiable.
 * `MDifferentiableOn.differentiableOn_symm_trans_of_isPseudoholomorphicAt`: pseudoholomorphic
@@ -350,17 +351,6 @@ theorem isPseudoholomorphic_ofComplexManifold_iff :
       MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f :=
   isPseudoholomorphic_iff.trans (forall_congr' fun _ ↦ isPseudoholomorphicAt_ofComplexManifold_iff)
 
-/-- A holomorphic map between complex manifolds, as a smooth map between the underlying real
-manifolds. -/
-def realContMDiffMap [FiniteDimensional ℂ E] [CompleteSpace E'] (f : M → N)
-    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, E'), N⟯ :=
-  ⟨f, hf.contMDiff_real⟩
-
-@[simp]
-theorem coe_realContMDiffMap [FiniteDimensional ℂ E] [CompleteSpace E'] (f : M → N)
-    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) : ⇑(realContMDiffMap f hf) = f :=
-  (rfl)
-
 /-- A holomorphic map, as a real smooth map, is pseudoholomorphic for the almost complex
 structures of the two complex manifolds. -/
 theorem isPseudoholomorphic_realContMDiffMap [FiniteDimensional ℂ E] [CompleteSpace E'] (f : M → N)
@@ -377,7 +367,8 @@ theorem IsPseudoholomorphic.comp_realContMDiffMap [FiniteDimensional ℂ E] [Com
     (hu : IsPseudoholomorphic (ofComplexManifold E' N) J u) (f : M → N)
     (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     IsPseudoholomorphic (ofComplexManifold E M) J (u.comp (realContMDiffMap f hf)) :=
-  hu.comp (isPseudoholomorphic_realContMDiffMap f hf)
+  ContMDiffMap.coe_comp u (realContMDiffMap f hf) ▸
+    hu.comp (isPseudoholomorphic_realContMDiffMap f hf)
 
 /-- The inclusion of an open subset of a complex manifold is pseudoholomorphic. -/
 theorem isPseudoholomorphic_ofComplexManifold_subtype_val (U : TopologicalSpace.Opens M) :

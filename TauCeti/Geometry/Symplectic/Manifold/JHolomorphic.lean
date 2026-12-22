@@ -485,12 +485,10 @@ theorem IsPseudoholomorphic.comp (hv : IsPseudoholomorphic J K v)
 
 /-- The inverse of a pseudoholomorphic diffeomorphism is pseudoholomorphic. -/
 theorem IsPseudoholomorphic.diffeomorph_symm {Φ : M ≃ₘ⟮I, I'⟯ M'}
-    (hΦ : IsPseudoholomorphic j J Φ) : IsPseudoholomorphic J j Φ.symm := by
-  refine isPseudoholomorphic_iff.2 fun y ↦ IsPseudoholomorphicAt.of_comp (v := Φ) (K := J) ?_
-    (hΦ.isPseudoholomorphicAt _) (Φ.isInvertible_mfderiv (by simp)).injective
-    (Φ.symm.contMDiff.mdifferentiable (by simp) y)
-  rw [show ⇑Φ ∘ Φ.symm = id from funext Φ.apply_symm_apply]
-  exact (isPseudoholomorphic_id J).isPseudoholomorphicAt y
+    (hΦ : IsPseudoholomorphic j J Φ) : IsPseudoholomorphic J j Φ.symm :=
+  isPseudoholomorphic_iff.2 fun y ↦ by
+    simpa using (Φ.toOpenPartialHomeomorph_mdifferentiable (by simp)).isPseudoholomorphicAt_symm
+      (z := y) (by simp) (by simpa using hΦ.isPseudoholomorphicAt (Φ.symm y))
 
 /-! ### Reversing the structures -/
 

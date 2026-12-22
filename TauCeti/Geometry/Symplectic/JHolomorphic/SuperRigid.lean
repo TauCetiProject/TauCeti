@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.ChernNumber
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.FirstChernClass
 public import TauCeti.Geometry.Manifold.MFDeriv.InjectivePoint
+import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel.Vanishing
@@ -120,11 +121,8 @@ namespace IsSuperRigid
 variable {G G'}
 
 /-- A super-rigid curve is nonconstant. -/
-theorem nonconstant (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
-  obtain ⟨x, hx⟩ := isSomewhereInjective_iff.1 h.isSomewhereInjective
-  have := infinite_of_nontrivial_model (E := ℂ) (X := S)
-  obtain ⟨y, hy⟩ := exists_ne x
-  exact ⟨y, x, hx.apply_ne hy⟩
+theorem nonconstant (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x₂ :=
+  h.isSomewhereInjective.exists_apply_ne
 
 /-- The normal operator of a super-rigid curve itself has trivial kernel: the case `φ = id`. -/
 theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u)

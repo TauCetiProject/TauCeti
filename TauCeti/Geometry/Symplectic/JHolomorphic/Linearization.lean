@@ -219,18 +219,10 @@ theorem normalizedCauchyRiemannLinearization_smul (j : U →L[ℝ] U) (J : V →
     _root_.smul_apply, map_smul]
   exact smul_comm _ _ _
 
-/-- The normalized linearization depends only on the germ of its direction. -/
-theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
-    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ η : U → V} {x : U}
-    (h : ξ =ᶠ[𝓝 x] η) :
-    normalizedCauchyRiemannLinearization j J u ξ x =
-      normalizedCauchyRiemannLinearization j J u η x := by
-  rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
-    h.cauchyRiemannLinearization_eq]
-
 /-- The normalized linearization depends only on the germs of the map and of the direction. -/
-theorem normalizedCauchyRiemannLinearization_congr_of_eventuallyEq (j : U →L[ℝ] U)
-    (J : V → V →L[ℝ] V) {u u' ξ η : U → V} {x : U} (hu : u =ᶠ[𝓝 x] u') (hξ : ξ =ᶠ[𝓝 x] η) :
+theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u u' ξ η : U → V} {x : U}
+    (hξ : ξ =ᶠ[𝓝 x] η) (hu : u =ᶠ[𝓝 x] u') :
     normalizedCauchyRiemannLinearization j J u ξ x =
       normalizedCauchyRiemannLinearization j J u' η x := by
   ext v

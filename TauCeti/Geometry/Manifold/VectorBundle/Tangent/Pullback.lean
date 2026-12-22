@@ -112,22 +112,23 @@ theorem proj_pullbackTangentDiffeomorph (Φ : M ≃ₘ^k⟮I, J⟯ M') (hk : n +
   simp
 
 omit [FiniteDimensional 𝕜 E] [CompleteSpace 𝕜] in
-/-- **Differentials carry smooth sections of pulled-back tangent bundles.** Let `Φ : M → M'` be
-`C^k`, let `g : B → M` be `C^n` at `y`, with `n + 1 ≤ k`, and let `ℓ = Φ ∘ g`. For a section `ξ` of
-`g* TM` which is `C^n` at `y`, the section `x ↦ dΦ_(g x) (ξ x)` of `ℓ* TM'` is `C^n` at `y`. -/
+/-- **Differentials carry smooth sections of pulled-back tangent bundles.** Let `g : B → M` be
+`C^n` at `y`, let `Φ : M → M'` be `C^k` at `g y`, with `n + 1 ≤ k`, and let `ℓ = Φ ∘ g`. For a
+section `ξ` of `g* TM` which is `C^n` at `y`, the section `x ↦ dΦ_(g x) (ξ x)` of `ℓ* TM'` is `C^n`
+at `y`. -/
 theorem _root_.ContMDiffAt.contMDiffAt_pullback_mfderiv {g : K} {ℓ : L} {Φ : M → M'} {y : B}
     {ξ : Π x, ((g : B → M) *ᵖ (TangentSpace I)) x}
     (hξ : ContMDiffAt IB (IB.prod 𝓘(𝕜, E)) n
       (fun x ↦ TotalSpace.mk' E (E := (g : B → M) *ᵖ (TangentSpace I)) x (ξ x)) y)
-    (hg : ContMDiffAt IB I n g y) (hΦ : ContMDiff I J k Φ) (hk : n + 1 ≤ k)
+    (hg : ContMDiffAt IB I n g y) (hΦ : ContMDiffAt I J k Φ (g y)) (hk : n + 1 ≤ k)
     (h : ∀ x, ℓ x = Φ (g x)) :
     ContMDiffAt IB (IB.prod 𝓘(𝕜, E')) n
       (fun x ↦ TotalSpace.mk' E' (E := (ℓ : B → M') *ᵖ (TangentSpace J)) x
         (mfderiv I J Φ (g x) (ξ x))) y := by
   have hℓ : ContMDiffAt IB J n ℓ y :=
-    ((hΦ.of_le (le_self_add.trans hk)).contMDiffAt.comp y hg).congr_of_eventuallyEq
+    ((hΦ.of_le (le_self_add.trans hk)).comp y hg).congr_of_eventuallyEq
       (.of_forall h)
-  have ht := (hΦ.contMDiff_tangentMap hk).contMDiffAt.comp y
+  have ht := (hΦ.contMDiffAt_tangentMap hk).comp y
     ((Pullback.contMDiffAt_lift (F := E) (E := TangentSpace I) g
       (p := TotalSpace.mk' E (E := (g : B → M) *ᵖ (TangentSpace I)) y (ξ y)) hg).comp y hξ)
   refine (Pullback.contMDiffAt_iff ℓ hℓ).2 ⟨contMDiffAt_id, ht.congr_of_eventuallyEq

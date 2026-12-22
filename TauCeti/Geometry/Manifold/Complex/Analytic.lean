@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
@@ -53,6 +54,8 @@ manifold consequences of that fact, for a model without boundary.
   diffeomorphism for every `n`.
 * `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
   real manifolds.
+* `TauCeti.realContMDiffMap`: a holomorphic map as a bundled smooth map between the underlying real
+  manifolds.
 * `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
   `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
@@ -257,6 +260,17 @@ every `n`, as a map between the underlying real manifolds modelled on `𝓘(ℝ,
 theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
   simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
+
+/-- A holomorphic map between complex manifolds, as a smooth map between the underlying real
+manifolds. -/
+def realContMDiffMap (f : N → N')
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) : C^∞⟮𝓘(ℝ, E), N; 𝓘(ℝ, E'), N'⟯ :=
+  ⟨f, hf.contMDiff_real⟩
+
+@[simp]
+theorem coe_realContMDiffMap (f : N → N')
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) : ⇑(realContMDiffMap f hf) = f :=
+  (rfl)
 
 /-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
 `x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Naturality
@@ -144,7 +145,7 @@ def generalizedNormalKernel :
       generalizedNormalCauchyRiemannOperator hJu hne ν = 0}
     zero_mem' := (smooth_and_eq_zero_iff_exists_lift hJu hne 0).2 fun x ↦
       ⟨0, .of_forall fun y ↦ (contMDiff_zeroSection ℝ V).contMDiffAt,
-        .of_forall fun y ↦ ((map_zero (generalizedTangentSpace I u y).mkQ).trans
+        .of_forall fun y ↦ ((Submodule.Quotient.mk_zero (generalizedTangentSpace I u y)).trans
           (map_zero ((generalizedNormalComplexStructure hJu hne).fiberEquiv y)).symm), fun v ↦ by
           rw [normalizedManifoldCauchyRiemannLinearization_zero]
           exact Submodule.zero_mem _⟩
@@ -168,7 +169,7 @@ def generalizedNormalKernel :
       · filter_upwards [hξ] with y hy using contMDiffAt_const.smul_section hy
       · filter_upwards [hξν] with y hy
         rw [Pi.smul_apply, Pi.smul_apply, map_smul, ← hy]
-        exact map_smul (generalizedTangentSpace I u y).mkQ c _
+        exact Submodule.Quotient.mk_smul _ c _
       · rw [normalizedManifoldCauchyRiemannLinearization_smul]
         exact Submodule.smul_mem _ c (hD v) }
 
@@ -217,14 +218,24 @@ variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Finite
   [TopologicalSpace N'] [ChartedSpace H' N'] [IsManifold I' ∞ N']
   {J' : SmoothAlmostComplexStructure I' N'} {g : C^∞⟮I, N; I', N'⟯}
 
+include hJu hne in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
+/-- `TauCeti.generalizedTangentSpace_comp_left` for the bundled composite `g.comp u`. -/
+private theorem generalizedTangentSpace_contMDiffMap_comp {x : S}
+    (hinj : Function.Injective (mfderiv I I' g (u x))) :
+    generalizedTangentSpace I' (g.comp u) x =
+      (generalizedTangentSpace I u x).map (mfderiv I I' g (u x)).toLinearMap := by
+  rw [ContMDiffMap.coe_comp]
+  exact generalizedTangentSpace_comp_left u.contMDiff hJu hne
+    (g.contMDiff.contMDiffAt.of_le (by simp)) hinj
+
 /-- The map `N_u(x) → N_(g ∘ u)(x)` induced by `dg`. -/
 private def targetMap (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x))) (x : S) :
     (TangentSpace I (u x) ⧸ generalizedTangentSpace I u x) →ₗ[ℝ]
       TangentSpace I' (g (u x)) ⧸ generalizedTangentSpace I' (g.comp u) x :=
   Submodule.mapQ (generalizedTangentSpace I u x) (generalizedTangentSpace I' (g.comp u) x)
     (mfderiv I I' g (u x)).toLinearMap (Submodule.map_le_iff_le_comap.1
-      (generalizedTangentSpace_comp_left u.contMDiff hJu hne
-        (g.contMDiff.contMDiffAt.of_le (by simp)) (hinj x)).ge)
+      (generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)).ge)
 
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
 /-- The induced map `N_u(x) → N_(g ∘ u)(x)` is injective, as `dg` is injective at `u x` and
@@ -233,10 +244,9 @@ private theorem targetMap_injective (hinj : ∀ x, Function.Injective (mfderiv I
     (x : S) : Function.Injective (targetMap hJu hne hinj x) := by
   refine (injective_iff_map_eq_zero _).2 fun q hq ↦ ?_
   obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  have hw : mfderiv I I' g (u x) w ∈ generalizedTangentSpace I' (g ∘ u) x :=
+  have hw : mfderiv I I' g (u x) w ∈ generalizedTangentSpace I' (g.comp u) x :=
     (Submodule.Quotient.mk_eq_zero _).1 hq
-  rw [generalizedTangentSpace_comp_left u.contMDiff hJu hne
-    (g.contMDiff.contMDiffAt.of_le (by simp)) (hinj x)] at hw
+  rw [generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)] at hw
   obtain ⟨w', hw', hww'⟩ := hw
   exact (Submodule.Quotient.mk_eq_zero _).2 (hinj x hww' ▸ hw')
 
@@ -274,7 +284,8 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     refine (mem_generalizedNormalKernel_iff_exists_lift hJgu hgne).2 fun x ↦ ?_
     obtain ⟨ξ, hξ, hξν, hD⟩ := (mem_generalizedNormalKernel_iff_exists_lift hJu hne).1 hν x
     refine ⟨fun y ↦ mfderiv I I' g (u y) (ξ y), hξ.mono fun y hy ↦ ?_, ?_, fun v ↦ ?_⟩
-    · exact hy.contMDiffAt_pullback_mfderiv u.contMDiff.contMDiffAt g.contMDiff (by simp)
+    · exact hy.contMDiffAt_pullback_mfderiv u.contMDiff.contMDiffAt g.contMDiff.contMDiffAt
+        (by simp)
         fun _ ↦ rfl
     · filter_upwards [hξν] with y hy
       rw [hν'x, ← hy]
@@ -282,10 +293,9 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     · have hlin := normalizedManifoldCauchyRiemannLinearization_comp
         (.of_forall hg.isPseudoholomorphicAt) (hJu.isPseudoholomorphicAt x)
         (hξ.self_of_nhds.mdifferentiableAt (by simp)) v
-      have hT := generalizedTangentSpace_comp_left u.contMDiff hJu hne
-        (g.contMDiff.contMDiffAt.of_le (by simp)) (hinj x)
+      have hT := generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)
       have hmem : mfderiv I I' g (u x) (normalizedManifoldCauchyRiemannLinearization u J ξ x v) ∈
-          generalizedTangentSpace I' (g ∘ u) x := hT ▸ Submodule.mem_map_of_mem (hD v)
+          generalizedTangentSpace I' (g.comp u) x := hT ▸ Submodule.mem_map_of_mem (hD v)
       exact hlin ▸ hmem
   have h0 : ν' = 0 := (Submodule.eq_bot_iff _).1 h ν' hν'
   funext x

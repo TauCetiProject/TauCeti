@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Genus
-public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.VirtualDimension
 
 /-!

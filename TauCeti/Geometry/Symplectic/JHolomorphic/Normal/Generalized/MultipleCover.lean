@@ -14,8 +14,9 @@ import TauCeti.Analysis.Complex.RiemannSurface.Branch.EulerCharacteristic
 
 Let `u : S → N` be an immersed closed pseudoholomorphic curve in an almost complex manifold and
 `φ : T → S` a finite holomorphic map onto its domain. The multiple cover `u ∘ φ` is critical
-exactly at the branch points of `φ`, with critical orders the ramification indices, so the first
-Chern number of its generalized normal bundle `N_(u ∘ φ)` is `deg φ · (c₁(u) - χ(S))`, `deg φ` times
+exactly at the branch points of `φ`, with critical order at `x` one less than the ramification index
+of `φ` at `x`, so its total critical order is the ramification degree `R(φ)`. Hence the first Chern
+number of its generalized normal bundle `N_(u ∘ φ)` is `deg φ · (c₁(u) - χ(S))`, `deg φ` times
 the first Chern number of the normal bundle of `u`
 (`TauCeti.evalFundamentalClass_firstChernClass_generalizedNormal_comp`). This combines the
 splitting `c₁(u ∘ φ) = χ(T) + Z(u ∘ φ) + c₁(N_(u ∘ φ))` with `c₁(u ∘ φ) = deg φ · c₁(u)` and the

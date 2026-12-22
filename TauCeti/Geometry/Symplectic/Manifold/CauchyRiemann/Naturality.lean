@@ -107,8 +107,8 @@ theorem normalizedManifoldCauchyRiemannLinearization_comp
   have hη' := (sectionCoord_mfderiv_comp_eventuallyEq (V := ξ) (g.contMDiff.of_le (by simp))
     f.contMDiff.continuous.continuousAt).comp_tendsto hsym
   exact (normalizedManifoldCauchyRiemannLinearization_apply (g.comp f) J' _ x v).trans
-    ((DFunLike.congr_fun (normalizedCauchyRiemannLinearization_congr_of_eventuallyEq _ _
-      f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp hη') v).trans
+    ((DFunLike.congr_fun (hη'.normalizedCauchyRiemannLinearization_eq
+      f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp) v).trans
       ((key v).trans (congrArg T
         (normalizedManifoldCauchyRiemannLinearization_apply f J ξ x v).symm)))
 
