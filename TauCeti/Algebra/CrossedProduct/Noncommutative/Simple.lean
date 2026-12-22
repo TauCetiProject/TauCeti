@@ -13,11 +13,13 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 /-!
 # Ideals, simplicity and centre of crossed products with commutative coefficients
 
-Let `c` be a crossed system of a group `G` with coefficients in a commutative ring `S`, which may
+Let `c` be a crossed system of a monoid `G` with coefficients in a commutative ring `S`, which may
 have zero divisors. The action of `G` on `S` is called free here if for each `g ≠ 1` the only
-`x : S` with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the
-centralizer of `S`, show that each nonzero two-sided ideal of the crossed product meets `S`,
-characterize simplicity by the `G`-stable ideals of `S`, and compute the centre.
+`x : S` with `x * (g s - s) = 0` for all `s` is `0`. Under this assumption we compute the centralizer of
+`S`, show that each nonzero two-sided ideal of the crossed product meets `S`, characterize
+simplicity by the `G`-stable ideals of `S`, and compute the centre. The coefficient ideals, the
+centralizer and the centre are treated for a monoid `G`; the results on ideals meeting `S` and on
+simplicity need a group.
 
 ## Main results
 
@@ -49,7 +51,7 @@ universe u v w
 
 section Ring
 
-variable {k : Type u} {D : Type v} {G : Type w} [CommSemiring k] [Group G] [Ring D]
+variable {k : Type u} {D : Type v} {G : Type w} [CommSemiring k] [Monoid G] [Ring D]
   [_root_.Algebra k D] (c : CrossedSystem k D G)
 
 /-- The two-sided ideal of the crossed product formed by the elements with all coefficients in `J`,
@@ -62,19 +64,13 @@ noncomputable def coeffIdeal (J : TwoSidedIdeal D) (hJ : ∀ g, ∀ d ∈ J, c.a
     (fun ha hb g => by simpa using J.add_mem (ha g) (hb g))
     (fun ha g => by simpa using J.neg_mem (ha g))
     (fun {x y} hy g => by
-      induction x using induction_on with
-      | zero => simp [J.zero_mem]
-      | add a b ha hb => simpa [add_mul] using J.add_mem ha hb
-      | smul_basis h d =>
-        rw [repr_smul_basis_mul]
-        exact J.mul_mem_right _ _ (J.mul_mem_left _ _ (hJ _ _ (hy _))))
+      simp only [mul_def, Finsupp.sum, map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
+      exact sum_mem fun h _ => sum_mem fun j _ =>
+        J.mul_mem_right _ _ (J.mul_mem_right _ _ (J.mul_mem_left _ _ (hJ _ _ (hy _)))))
     (fun {x y} hx g => by
-      induction y using induction_on with
-      | zero => simp [J.zero_mem]
-      | add a b ha hb => simpa [mul_add] using J.add_mem ha hb
-      | smul_basis h d =>
-        rw [repr_mul_smul_basis]
-        exact J.mul_mem_right _ _ (J.mul_mem_right _ _ (hx _)))
+      simp only [mul_def, Finsupp.sum, map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
+      exact sum_mem fun h _ => sum_mem fun j _ =>
+        J.mul_mem_right _ _ (J.mul_mem_right _ _ (J.mul_mem_right _ _ (hx _))))
 
 /-- An element lies in `coeffIdeal c J hJ` if and only if all its coefficients lie in `J`. -/
 @[simp]
@@ -95,9 +91,9 @@ theorem inc_mem_coeffIdeal {J : TwoSidedIdeal D} {hJ : ∀ g, ∀ d ∈ J, c.act
 
 end Ring
 
-section CommRing
+section CommRingMonoid
 
-variable {k : Type u} {S : Type v} {G : Type w} [CommSemiring k] [Group G] [CommRing S]
+variable {k : Type u} {S : Type v} {G : Type w} [CommSemiring k] [Monoid G] [CommRing S]
   [_root_.Algebra k S] (c : CrossedSystem k S G)
 
 /-- If the action of `G` on the commutative coefficient ring is free (for `g ≠ 1`, only `x = 0`
@@ -120,6 +116,35 @@ theorem forall_commute_inc_iff_mem_range_inc
       rw [mul_sub, hs, mul_comm, sub_self]
   · rintro ⟨t, rfl⟩ s
     exact (Commute.all t s).map (inc c)
+
+/-- If the action of `G` on the commutative coefficient ring is free (for `g ≠ 1`, only `x = 0`
+satisfies `x * (g s - s) = 0` for all `s`), then the centre of the crossed product consists of the
+coefficients fixed by `G`. -/
+theorem mem_center_iff
+    (hfree : ∀ g ≠ 1, ∀ x : S, (∀ s, x * (c.action g s - s) = 0) → x = 0) (a : Algebra c) :
+    a ∈ Subalgebra.center k (Algebra c) ↔ ∃ s : S, (∀ g, c.action g s = s) ∧ inc c s = a := by
+  rw [Subalgebra.mem_center_iff]
+  constructor
+  · intro h
+    obtain ⟨s, rfl⟩ := (forall_commute_inc_iff_mem_range_inc c hfree a).1 fun s => (h _).symm
+    refine ⟨s, fun g => ?_, rfl⟩
+    have hg := h (basis c g)
+    rw [basis_mul_inc, ← smul_def, ← smul_def] at hg
+    simpa using congrArg (fun b => (basis c).repr b g) hg
+  · rintro ⟨s, hs, rfl⟩ b
+    induction b using induction_on with
+    | zero => simp
+    | add x y hx hy => rw [add_mul, mul_add, hx, hy]
+    | smul_basis g d =>
+      rw [smul_def, mul_assoc, basis_mul_inc, hs]
+      exact ((Commute.all d s).map (inc c)).left_comm _
+
+end CommRingMonoid
+
+section CommRing
+
+variable {k : Type u} {S : Type v} {G : Type w} [CommSemiring k] [Group G] [CommRing S]
+  [_root_.Algebra k S] (c : CrossedSystem k S G)
 
 /-- If the action of `G` on the commutative coefficient ring is free (for `g ≠ 1`, only `x = 0`
 satisfies `x * (g s - s) = 0` for all `s`), then each nonzero two-sided ideal of the crossed
@@ -210,28 +235,6 @@ theorem isSimpleRing_iff
     · have h : (1 : S) ∈ I.asIdeal.comap (inc c) := h1 ▸ trivial
       rw [Ideal.mem_comap, map_one, TwoSidedIdeal.mem_asIdeal] at h
       exact I.one_mem_iff.1 h
-
-/-- If the action of `G` on the commutative coefficient ring is free (for `g ≠ 1`, only `x = 0`
-satisfies `x * (g s - s) = 0` for all `s`), then the centre of the crossed product consists of the
-coefficients fixed by `G`. -/
-theorem mem_center_iff
-    (hfree : ∀ g ≠ 1, ∀ x : S, (∀ s, x * (c.action g s - s) = 0) → x = 0) (a : Algebra c) :
-    a ∈ Subalgebra.center k (Algebra c) ↔ ∃ s : S, (∀ g, c.action g s = s) ∧ inc c s = a := by
-  rw [Subalgebra.mem_center_iff]
-  constructor
-  · intro h
-    obtain ⟨s, rfl⟩ := (forall_commute_inc_iff_mem_range_inc c hfree a).1 fun s => (h _).symm
-    refine ⟨s, fun g => ?_, rfl⟩
-    have hg := h (basis c g)
-    rw [basis_mul_inc, ← smul_def, ← smul_def] at hg
-    simpa using congrArg (fun b => (basis c).repr b g) hg
-  · rintro ⟨s, hs, rfl⟩ b
-    induction b using induction_on with
-    | zero => simp
-    | add x y hx hy => rw [add_mul, mul_add, hx, hy]
-    | smul_basis g d =>
-      rw [smul_def, mul_assoc, basis_mul_inc, hs]
-      exact ((Commute.all d s).map (inc c)).left_comm _
 
 end CommRing
 

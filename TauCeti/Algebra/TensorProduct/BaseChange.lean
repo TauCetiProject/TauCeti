@@ -54,6 +54,8 @@ with passing to the opposite algebra, and composes in stages:
   automorphisms of `L` along a commutative algebra `A`, acting on `A ⊗[K] L`; it is
   `MulSemiringAction.toAlgAut` of the right-factor action
   (`rightMulSemiringAction_smul_eq_baseChangeAutHom`).
+* `TauCeti.tensorProductMap_toLinearMap_eq_smul`: for a monoid acting on `L` over `K`, the map
+  induced on the scalar factor is the action.
 * `TauCeti.ScalarAut.semilinearMap`: the scalar action as a semilinear map over `L`.
 * `TauCeti.ScalarAut.tensorProductMap_eq_smul`, `TauCeti.ScalarAut.algebraTensorProductMap_eq_smul`:
   the scalar-factor action of `σ` is both `TensorProduct.map σ id` and
@@ -434,6 +436,25 @@ end RightTower
 
 end Algebra.TensorProduct
 
+section MonoidAction
+
+variable {G K L A : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
+  [AddCommMonoid A] [Module K A] [Monoid G] [DistribMulAction G L] [SMulCommClass G K L]
+
+local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
+
+/-- The map that an element `g` of a monoid acting on `L` over `K` induces on the scalar factor of
+`L ⊗[K] A` is the action of `g`. -/
+theorem tensorProductMap_toLinearMap_eq_smul (g : G) (x : L ⊗[K] A) :
+    TensorProduct.map (DistribSMul.toLinearMap K L g) LinearMap.id x = g • x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul l a =>
+    rw [TensorProduct.map_tmul, TensorProduct.smul_tmul', DistribSMul.toLinearMap_apply,
+      LinearMap.id_apply]
+  | add x y hx hy => rw [map_add, hx, hy, TensorProduct.smul_add]
+
+end MonoidAction
+
 namespace ScalarAut
 
 section Module
@@ -459,11 +480,8 @@ theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y)
 /-- The scalar-factor action of `σ` is `TensorProduct.map σ id`, the form in which Galois
 equivariance of maps between scalar extensions is stated. -/
 theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
-    TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, hx, hy, smul_add_tensor]
-  | tmul a x => rw [TensorProduct.map_tmul, smul_tmul, AlgEquiv.toLinearMap_apply,
-      LinearMap.id_apply]
+    TensorProduct.map σ.toLinearMap LinearMap.id x = σ • x :=
+  TauCeti.tensorProductMap_toLinearMap_eq_smul σ x
 
 /-- The scalar action as a semilinear map over `L`. -/
 noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :

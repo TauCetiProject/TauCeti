@@ -460,6 +460,7 @@ variable {k : Type u} {D : Type v} {G : Type w} [CommSemiring k] [Group G] [Semi
   [_root_.Algebra k D] {c : CrossedSystem k D G}
 
 /-- The coefficients of the product of `a` with `e[h]` on the right. -/
+@[simp]
 theorem repr_mul_smul_basis (a : Algebra c) (e : D) (h g : G) :
     (basis c).repr (a * (e • basis c h)) g =
       (basis c).repr a (g * h⁻¹) * c.action (g * h⁻¹) e * c.factor (g * h⁻¹) h := by
@@ -474,6 +475,7 @@ theorem repr_mul_smul_basis (a : Algebra c) (e : D) (h g : G) :
       simp [hj, hj']
 
 /-- Right multiplication by `[h]` translates the coefficients and twists them by the factor. -/
+@[simp]
 theorem repr_mul_basis (a : Algebra c) (h g : G) :
     (basis c).repr (a * basis c h) g =
       (basis c).repr a (g * h⁻¹) * c.factor (g * h⁻¹) h := by
@@ -492,6 +494,14 @@ theorem repr_smul_basis_mul (a : Algebra c) (d : D) (h g : G) :
     · subst hj; simp
     · have hj' : h * j ≠ g := fun hg => hj (eq_inv_mul_of_mul_eq hg)
       simp [hj, hj']
+
+/-- Left multiplication by `[h]` translates the coefficients, applies `σ_h` and multiplies by
+the factor. -/
+@[simp]
+theorem repr_basis_mul (a : Algebra c) (h g : G) :
+    (basis c).repr (basis c h * a) g =
+      c.action h ((basis c).repr a (h⁻¹ * g)) * c.factor h (h⁻¹ * g) := by
+  simpa using repr_smul_basis_mul a 1 h g
 
 /-- Over a group, each basis element of the crossed product is a unit. -/
 theorem isUnit_basis (c : CrossedSystem k D G) (g : G) : IsUnit (basis c g) := by

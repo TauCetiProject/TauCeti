@@ -39,14 +39,11 @@ namespace TauCeti.CrossedSystem
 
 universe u v w x
 
-variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [Field F] [Field L]
-  [_root_.Algebra F L]
-  [Group G] [MulSemiringAction G L]
-
 section Faithful
 
-variable [CommRing K] [_root_.Algebra F K] [FaithfulSMul G L]
-  (c : CrossedSystem K (K ⊗[F] L) G)
+variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [CommRing F] [Field L]
+  [_root_.Algebra F L] [CommRing K] [_root_.Algebra F K] [Monoid G] [MulSemiringAction G L]
+  [FaithfulSMul G L] (c : CrossedSystem K (K ⊗[F] L) G)
 
 /-- Let `G` act faithfully on the field extension `L / F`, and let the automorphisms of the
 crossed system on `K ⊗[F] L` act through the factor `L`. Then the action is free: for `g ≠ 1`,
@@ -70,7 +67,8 @@ end Faithful
 
 namespace Algebra
 
-variable [IsGaloisGroup G F L]
+variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [Field F] [Field L]
+  [_root_.Algebra F L] [Group G] [MulSemiringAction G L] [IsGaloisGroup G F L]
 
 section CommRing
 

@@ -53,10 +53,10 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   from the base ring.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
-* `Submodule.baseChange_comap_eq_of_forall_smul_mem`: the same for the action of any group with
-  fixed field `k`.
-* `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
-  extension is the scalar extension of its intersection with the original space.
+* `Submodule.baseChange_comap_eq_of_forall_smul_mem`: a subspace of a scalar extension that is
+  stable under a group with fixed field `k` is the scalar extension of its intersection with the
+  original space.
+* `Submodule.baseChange_comap_eq_of_forall_map_mem`: the same for the automorphism group.
 * `Ideal.map_comap_includeRight_eq_of_forall_smul_mem`: a left ideal of the scalar extension of
   an algebra that is stable under a group with fixed field `k` is extended from its
   contraction.
@@ -185,13 +185,8 @@ private theorem eq_bot_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
   have hfix (g : G) : g • u = u := by
     by_contra hne'
     set d := g • u - u
-    have hmap (y : L ⊗[k] V) : g • y =
-        TensorProduct.map (DistribSMul.toLinearMap k L g) LinearMap.id y := by
-      induction y using TensorProduct.inductionOn with
-      | tmul a v => simp [TensorProduct.smul_tmul']
-      | add y z hy hz => simp only [smul_add, map_add, hy, hz]
     have hrepr (j) : c.repr d j = g • c.repr u j - c.repr u j := by
-      simp only [d, hmap, map_sub, sub_apply, c,
+      simp only [d, ← TauCeti.tensorProductMap_toLinearMap_eq_smul, map_sub, sub_apply, c,
         ← (Module.Free.chooseBasis k V).map_baseChange_repr (DistribSMul.toLinearMap k L g),
         DistribSMul.toLinearMap_apply]
     have hsub : (c.repr d).support ⊂ (c.repr u).support := by
@@ -322,12 +317,7 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
     ext a
     simp [f, e]
   have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) fun g y hy ↦ by
-    have hmap (z : L ⊗[k] A) : g • z =
-        TensorProduct.map (DistribSMul.toLinearMap k L g) LinearMap.id z := by
-      induction z using TensorProduct.inductionOn with
-      | tmul a x => simp [TensorProduct.smul_tmul']
-      | add a b ha hb => simp only [smul_add, map_add, ha, hb]
-    rw [hmap]
+    rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
     -- `f` is `TensorProduct.comm` as a map, so it exchanges the two factors of `map`.
     exact Ideal.mem_comap.2 ((congrArg (· ∈ I)
       (TensorProduct.map_comm LinearMap.id (DistribSMul.toLinearMap k L g) y)).mp
