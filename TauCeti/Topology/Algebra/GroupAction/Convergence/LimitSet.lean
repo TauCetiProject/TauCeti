@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
-import Mathlib.Algebra.Group.Action.Pointwise.Set.Finite
+import Mathlib.Algebra.Group.Pointwise.Set.Finite
 import Mathlib.Tactic.FinCases
 import Mathlib.Topology.DerivedSet
 import Mathlib.Topology.DiscreteSubset
@@ -24,6 +24,9 @@ In particular it is closed. This fails for general actions by homeomorphisms.
 
 * `TauCeti.limitSet`: the limit set of an action.
 * `TauCeti.smul_mem_limitSet_iff`: the limit set is invariant.
+* `TauCeti.closure_subset_limitSet`, `TauCeti.HasConvergenceProperty.limitSet_subset_closure`: the
+  two inclusions between the limit set and the closure of the set of attracting points of infinite
+  collapsing sets, under weaker hypotheses than their equality.
 * `TauCeti.HasConvergenceProperty.limitSet_eq_closure`: the limit set is the closure of the set of
   attracting points of infinite collapsing sets.
 * `TauCeti.HasConvergenceProperty.isClosed_limitSet`: the limit set is closed.
@@ -71,11 +74,20 @@ theorem limitSet_eq_empty_of_finite [Finite G] [T1Space Y] : limitSet G Y = ∅ 
   obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
   exact Set.Infinite.of_accPt hy (Set.finite_range fun g : G ↦ g • y)
 
-/-- On a compact space with at least three points, every limit of attracting points of infinite
-collapsing sets is in the limit set. -/
-private theorem mem_limitSet_of_mem_closure [CompactSpace Y] (hY : 3 ≤ ENat.card Y)
-    (hx : x ∈ closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b}) :
-    x ∈ limitSet G Y := by
+/-- If a point `y` of a T1 space has an orbit accumulating at `x`, infinitely many elements of the
+group move `y` into a given neighbourhood of `x`. -/
+private theorem infinite_setOf_smul_mem_of_accPt [T1Space Y] {y : Y} {V : Set Y}
+    (hy : AccPt x (𝓟 (orbit G y))) (hV : V ∈ 𝓝 x) : {g : G | g • y ∈ V}.Infinite := by
+  refine fun hfin ↦ (hfin.image (· • y)).not_infinite ?_
+  refine (Set.Infinite.of_accPt (hy.nhds_inter hV)).mono ?_
+  rintro _ ⟨hgV, g, rfl⟩
+  exact ⟨g, hgV, rfl⟩
+
+/-- On a compact space with at least three points, the limit set contains the closure of the set of
+attracting points of infinite collapsing sets. -/
+theorem closure_subset_limitSet [CompactSpace Y] (hY : 3 ≤ ENat.card Y) :
+    closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} ⊆ limitSet G Y := by
+  intro x hx
   obtain ⟨p, hp⟩ := (nonempty_distinctTriples_iff (G := G)).2 hY
   replace hp : Injective p := mem_distinctTriples_iff.1 hp
   -- It suffices that the three orbits together accumulate at `x`.
@@ -105,42 +117,42 @@ private theorem mem_limitSet_of_mem_closure [CompactSpace Y] (hY : 3 ≤ ENat.ca
       fun hgx' ↦ hij (hp (MulAction.injective g (hgx.trans hgx'.symm)))⟩
   · exact ⟨g • p i, ⟨hgi, horb g i⟩, hgx⟩
 
-/-- Under the convergence property, a point of the limit set is a limit of attracting points of
-infinite collapsing sets. -/
-private theorem HasConvergenceProperty.limitSet_subset_closure [CompactSpace Y] [T2Space Y]
-    [ContinuousConstSMul G Y] (h : HasConvergenceProperty G Y) :
+/-- Under the convergence property on a locally compact T1 space, every point of the limit set is a
+limit of attracting points of infinite collapsing sets. The maps `y ↦ g • y` need not be
+continuous. -/
+theorem HasConvergenceProperty.limitSet_subset_closure [LocallyCompactSpace Y] [T1Space Y]
+    (h : HasConvergenceProperty G Y) :
     limitSet G Y ⊆ closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} := by
-  rintro x ⟨y, hy⟩
+  intro x hx
+  obtain ⟨y, hy⟩ := mem_limitSet_iff.1 hx
   refine mem_closure_iff_nhds.2 fun U hU ↦ ?_
-  obtain ⟨V, hV, hVc, hVU⟩ := exists_mem_nhds_isClosed_subset hU
-  -- Infinitely many elements of the group move `y` into `V`; some of them collapse.
-  have hinf : {g : G | g • y ∈ V}.Infinite := by
-    refine fun hfin ↦ (hfin.image (· • y)).not_infinite ?_
-    refine (Set.Infinite.of_accPt (hy.nhds_inter hV)).mono ?_
-    rintro _ ⟨hgV, g, rfl⟩
-    exact ⟨g, hgV, rfl⟩
-  obtain ⟨Φ, hΦ, hΦinf, a, b, hab⟩ := hasConvergenceProperty_def.1 h _ hinf
-  by_cases hya : y = a
-  · obtain ⟨g, hg⟩ := hΦinf.nonempty
-    subst hya
-    exact ⟨g • y, hVU (hΦ hg), g • Φ⁻¹, infinite_smul_set.2 (infinite_inv.2 hΦinf), b,
-      hab.inv.smul g⟩
-  · have := hΦinf.cofinite_inf_principal_neBot
-    refine ⟨b, hVU (hVc.mem_of_tendsto (hab.tendsto_smul hya) ?_), Φ, hΦinf, a, hab⟩
-    exact eventually_inf_principal.2 (.of_forall hΦ)
+  obtain ⟨V, hV, hVU, hVc⟩ := local_compact_nhds hU
+  have hinf : {g : G | g • y ∈ V}.Infinite := infinite_setOf_smul_mem_of_accPt hy hV
+  obtain ⟨g, hg⟩ := hinf.nonempty
+  -- Infinitely many elements of the group move `g • y ∈ V` into `V`; some of them collapse.
+  have hinf' : {k : G | k • g • y ∈ V}.Infinite :=
+    (hinf.image (mul_left_injective g⁻¹).injOn).mono <| by
+      rintro _ ⟨k, hk, rfl⟩
+      simpa [mul_smul] using hk
+  obtain ⟨Φ, hΦ, hΦinf, a, b, hab⟩ := hasConvergenceProperty_def.1 h _ hinf'
+  by_cases hya : g • y = a
+  · exact ⟨a, hVU (hya ▸ hg), Φ⁻¹, infinite_inv.2 hΦinf, b, hab.inv⟩
+  · refine ⟨b, hVU (by_contra fun hbV ↦ hΦinf ?_), Φ, hΦinf, a, hab⟩
+    refine (isCollapsing_def.1 hab {g • y} V isCompact_singleton hVc
+      (notMem_singleton_iff.2 (Ne.symm hya)) hbV).subset fun k hk ↦ ?_
+    exact ⟨hk, k • g • y, ⟨g • y, rfl, rfl⟩, hΦ hk⟩
 
-/-- For an action by homeomorphisms with the convergence property on a compact Hausdorff space with
-at least three points, the limit set is the closure of the set of attracting points of infinite
-collapsing sets. -/
+/-- For an action with the convergence property on a compact Hausdorff space with at least three
+points, the limit set is the closure of the set of attracting points of infinite collapsing sets. -/
 theorem HasConvergenceProperty.limitSet_eq_closure [CompactSpace Y] [T2Space Y]
-    [ContinuousConstSMul G Y] (h : HasConvergenceProperty G Y) (hY : 3 ≤ ENat.card Y) :
+    (h : HasConvergenceProperty G Y) (hY : 3 ≤ ENat.card Y) :
     limitSet G Y = closure {b : Y | ∃ Φ : Set G, Φ.Infinite ∧ ∃ a, IsCollapsing Φ a b} :=
-  h.limitSet_subset_closure.antisymm fun _ ↦ mem_limitSet_of_mem_closure hY
+  h.limitSet_subset_closure.antisymm (closure_subset_limitSet hY)
 
-/-- The limit set of an action by homeomorphisms with the convergence property on a compact
-Hausdorff space is closed. -/
+/-- The limit set of an action with the convergence property on a compact Hausdorff space is
+closed. The maps `y ↦ g • y` need not be continuous. -/
 theorem HasConvergenceProperty.isClosed_limitSet [CompactSpace Y] [T2Space Y]
-    [ContinuousConstSMul G Y] (h : HasConvergenceProperty G Y) : IsClosed (limitSet G Y) := by
+    (h : HasConvergenceProperty G Y) : IsClosed (limitSet G Y) := by
   rcases lt_or_ge (ENat.card Y) 3 with hY | hY
   · have : Finite Y := ENat.card_lt_top.1 (hY.trans (ENat.natCast_lt_top 3))
     exact (toFinite _).isClosed
@@ -161,10 +173,7 @@ theorem IsCollapsing.limitSet_eq_singleton [Infinite G] [Nontrivial Y] [CompactS
   · rintro x ⟨y, hy⟩
     by_contra hxp
     obtain ⟨V, hV, hVp, hVc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hxp)
-    refine Set.Infinite.of_accPt (hy.nhds_inter hV) ?_
-    refine ((hfin hVc (fun hp ↦ hVp hp rfl) y).image (· • y)).subset ?_
-    rintro _ ⟨hgV, g, rfl⟩
-    exact ⟨g, hgV, rfl⟩
+    exact infinite_setOf_smul_mem_of_accPt hy hV (hfin hVc (fun hp ↦ hVp hp rfl) y)
   · obtain ⟨y, hy⟩ := exists_ne p
     have ht : Tendsto (fun g : G ↦ g • y) cofinite (𝓝 p) := by simpa using h.tendsto_smul hy
     refine mem_limitSet_iff.2 ⟨y, accPt_iff_nhds.2 fun U hU ↦ ?_⟩

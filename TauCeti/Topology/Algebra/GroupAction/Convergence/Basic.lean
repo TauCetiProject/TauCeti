@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid.Defs
 import Mathlib.Data.Set.Card
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 
 /-!
 # Convergence actions
@@ -90,21 +91,8 @@ theorem isConvergenceAction_iff :
     IsConvergenceAction G Y ↔ ∀ K L : Set (Fin 3 → Y), IsCompact K → IsCompact L →
       (∀ t ∈ K, Injective t) → (∀ t ∈ L, Injective t) →
         {g : G | ((g • ·) '' K ∩ L).Nonempty}.Finite := by
-  rw [isConvergenceAction_def]
-  constructor
-  · intro h K L hK hL hKi hLi
-    have key {M : Set (Fin 3 → Y)} (hM : IsCompact M) (hMi : ∀ t ∈ M, Injective t) :
-        IsCompact ((↑) ⁻¹' M : Set (distinctTriples G Y)) :=
-      Topology.IsInducing.subtypeVal.isCompact_preimage' hM fun t ht ↦ ⟨⟨t, hMi t ht⟩, rfl⟩
-    refine (h.finite_disjoint_inter_image (key hK hKi) (key hL hLi)).subset ?_
-    rintro g ⟨_, ⟨t, ht, rfl⟩, hgt⟩
-    exact ⟨g • ⟨t, hKi t ht⟩, ⟨⟨t, hKi t ht⟩, ht, rfl⟩, hgt⟩
-  · refine fun h ↦ ⟨fun {K L} hK hL ↦ ?_⟩
-    refine (h _ _ (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal)
-      (forall_mem_image.2 fun t _ ↦ t.property)
-      (forall_mem_image.2 fun t _ ↦ t.property)).subset ?_
-    rintro g ⟨_, ⟨t, ht, rfl⟩, hgt⟩
-    exact ⟨g • (t : Fin 3 → Y), ⟨t, ⟨t, ht, rfl⟩, rfl⟩, ⟨g • t, hgt, rfl⟩⟩
+  simp only [isConvergenceAction_def, SubMulAction.properlyDiscontinuousSMul_iff, subset_def,
+    SetLike.mem_coe, mem_distinctTriples_iff]
 
 /-- Every action of a finite group is a convergence action. -/
 theorem IsConvergenceAction.of_finite [Finite G] : IsConvergenceAction G Y :=
@@ -116,7 +104,8 @@ theorem IsConvergenceAction.of_card_lt_three (hY : ENat.card Y < 3) : IsConverge
   refine isConvergenceAction_iff.2 fun K L _ _ hK _ ↦ ?_
   refine Set.finite_empty.subset ?_
   rintro g ⟨_, ⟨t, ht, -⟩, -⟩
-  exact hY.not_ge ((nonempty_distinctTriples_iff (G := G)).1 ⟨⟨t, hK t ht⟩⟩)
+  exact hY.not_ge ((nonempty_distinctTriples_iff (G := G)).1
+    ⟨⟨t, mem_distinctTriples_iff.2 (hK t ht)⟩⟩)
 
 section Transfer
 
@@ -129,7 +118,8 @@ theorem IsConvergenceAction.of_mulActionHom (h : IsConvergenceAction G Y) {φ : 
     IsConvergenceAction H Z := by
   have := isConvergenceAction_def.1 h
   let F : distinctTriples H Z →ₑ[φ] distinctTriples G Y :=
-    { toFun := fun t ↦ ⟨f ∘ t, hfi.comp t.property⟩
+    { toFun := fun t ↦ ⟨f ∘ t,
+        mem_distinctTriples_iff.2 (hfi.comp (mem_distinctTriples_iff.1 t.property))⟩
       map_smul' := fun g t ↦ Subtype.ext <| funext fun i ↦ map_smulₛₗ f g (t.val i) }
   exact isConvergenceAction_def.2 <| F.properlyDiscontinuousSMul hφ <|
     (continuous_pi fun i ↦ hf.comp ((continuous_apply i).comp continuous_subtypeVal)).subtype_mk _
@@ -163,9 +153,10 @@ theorem IsConvergenceAction.finite_of_isCompact (h : IsConvergenceAction G Y)
 /-- In a convergence action, only finitely many elements of the group fix three given distinct
 points. -/
 theorem IsConvergenceAction.finite_stabilizer (h : IsConvergenceAction G Y) {t : Fin 3 → Y}
-    (ht : Injective t) : Finite (MulAction.stabilizer G t) :=
-  (h.subgroup _).finite_of_isCompact isCompact_singleton (singleton_nonempty t)
-    (by simpa using ht) (by simp [Subgroup.smul_def])
+    (ht : Injective t) : Finite (MulAction.stabilizer G t) := by
+  have := isConvergenceAction_def.1 h
+  let t' : distinctTriples G Y := ⟨t, mem_distinctTriples_iff.2 ht⟩
+  exact SubMulAction.stabilizer_of_subMul t' ▸ finite_stabilizer_of_properlyDiscontinuousSMul t'
 
 /-- A subgroup of a compact group, acting on it by left translations, is a convergence group only if
 it is finite. For the circle this says that an irrational rotation does not generate a convergence
@@ -178,7 +169,8 @@ theorem isConvergenceAction_subgroup_iff {C : Type*} [Group C] [TopologicalSpace
   have := not_finite_iff_infinite.1 hS
   have : Infinite C := .of_injective _ S.subtype_injective
   obtain ⟨t, ht⟩ := (nonempty_distinctTriples_iff (G := S) (Y := C)).2 (by simp)
-  have ht (c : C) : Injective fun i ↦ c * t i := (mul_right_injective c).comp ht
+  have ht (c : C) : Injective fun i ↦ c * t i := (mul_right_injective c).comp
+    (mem_distinctTriples_iff.1 ht)
   refine hS <| h.finite_of_isCompact (K := range fun (c : C) (i : Fin 3) ↦ c * t i)
     (isCompact_range (by fun_prop)) (range_nonempty _) (forall_mem_range.2 ht) ?_
   rintro g _ ⟨c, rfl⟩

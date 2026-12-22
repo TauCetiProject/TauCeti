@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Basic
-public import TauCeti.Topology.Algebra.GroupAction.Parabolic
+public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import Mathlib.Topology.Separation.Hausdorff
+import Mathlib.Algebra.Group.Pointwise.Set.Finite
+import TauCeti.Topology.Algebra.GroupAction.SubMulAction
+import TauCeti.Topology.Separation.CompactSubset
 
 /-!
 # The convergence property
@@ -99,6 +102,18 @@ theorem IsCollapsing.smul [ContinuousConstSMul G Y] (h : IsCollapsing Φ a b) (g
   refine ⟨k, ⟨hk, k • y, ⟨y, hy, rfl⟩, ?_⟩, rfl⟩
   simpa [mem_inv_smul_set_iff, mul_smul] using hgy
 
+/-- On a compact space, all but finitely many elements of a collapsing set for `(a, b)` move a given
+compact set missing `a` into a given neighbourhood of `b`. -/
+theorem IsCollapsing.eventually_forall_smul_mem [CompactSpace Y] (h : IsCollapsing Φ a b)
+    {K U : Set Y} (hK : IsCompact K) (ha : a ∉ K) (hU : U ∈ 𝓝 b) :
+    ∀ᶠ g in cofinite ⊓ 𝓟 Φ, ∀ y ∈ K, g • y ∈ U := by
+  have hfin := h K (interior U)ᶜ hK isOpen_interior.isClosed_compl.isCompact ha
+    (not_not_intro (mem_interior_iff_mem_nhds.2 hU))
+  refine eventually_inf_principal.2 (hfin.eventually_cofinite_notMem.mono ?_)
+  intro g hg hgΦ y hy
+  by_contra hU'
+  exact hg ⟨hgΦ, g • y, ⟨y, hy, rfl⟩, fun hi ↦ hU' (interior_subset hi)⟩
+
 /-- On a compact Hausdorff space, a set `Φ` is collapsing for `(a, b)` exactly when its elements
 converge to the constant `b`, locally uniformly on the complement of `a`. -/
 theorem isCollapsing_iff_tendsto [CompactSpace Y] [T2Space Y] :
@@ -108,13 +123,7 @@ theorem isCollapsing_iff_tendsto [CompactSpace Y] [T2Space Y] :
   · intro h x hx
     refine tendsto_def.2 fun U hU ↦ ?_
     obtain ⟨N, hN, hNa, hNc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hx)
-    have hfin := h N (interior U)ᶜ hNc isOpen_interior.isClosed_compl.isCompact
-      (fun ha ↦ hNa ha rfl) (not_not_intro (mem_interior_iff_mem_nhds.2 hU))
-    have hev : ∀ᶠ g in cofinite ⊓ 𝓟 Φ, ∀ y ∈ N, g • y ∈ U := by
-      refine eventually_inf_principal.2 (hfin.eventually_cofinite_notMem.mono ?_)
-      intro g hg hgΦ y hy
-      by_contra hU'
-      exact hg ⟨hgΦ, g • y, ⟨y, hy, rfl⟩, fun hi ↦ hU' (interior_subset hi)⟩
+    have hev := h.eventually_forall_smul_mem hNc (fun ha ↦ hNa ha rfl) hU
     filter_upwards [prod_mem_prod hev hN] with p hp using hp.1 p.2 hp.2
   · intro h K L hK hL ha hb
     have hprod : {p : G × Y | p.1 • p.2 ∈ Lᶜ} ∈ (cofinite ⊓ 𝓟 Φ) ×ˢ 𝓝ˢ K :=
@@ -129,21 +138,9 @@ theorem isCollapsing_iff_tendsto [CompactSpace Y] [T2Space Y] :
 /-- On a compact space, the elements of a collapsing set for `(a, b)` move every point other than
 `a` towards `b`. -/
 theorem IsCollapsing.tendsto_smul [CompactSpace Y] (h : IsCollapsing Φ a b) {x : Y} (hx : x ≠ a) :
-    Tendsto (fun g : G ↦ g • x) (cofinite ⊓ 𝓟 Φ) (𝓝 b) := by
-  refine tendsto_def.2 fun U hU ↦ eventually_inf_principal.2 ?_
-  refine (h {x} (interior U)ᶜ isCompact_singleton isOpen_interior.isClosed_compl.isCompact
-    hx.symm (not_not_intro (mem_interior_iff_mem_nhds.2 hU))).eventually_cofinite_notMem.mono ?_
-  intro g hg hgΦ
-  by_contra hU'
-  exact hg ⟨hgΦ, g • x, ⟨x, rfl, rfl⟩, fun hi ↦ hU' (interior_subset hi)⟩
-
-/-- For a compact set `K` of a Hausdorff space and points `x ≠ a`, some compact set misses `a` and
-contains all points of `K` close to `x`. -/
-private theorem exists_isCompact_notMem_eventually [T2Space Y] {K : Set Y} (hK : IsCompact K)
-    {x : Y} (hx : x ≠ a) : ∃ K' : Set Y, IsCompact K' ∧ a ∉ K' ∧ ∀ᶠ y in 𝓝 x, y ∈ K → y ∈ K' := by
-  obtain ⟨U, V, hU, hV, hxU, haV, hUV⟩ := t2_separation hx
-  exact ⟨K \ V, hK.diff hV, fun h ↦ h.2 haV,
-    (hU.eventually_mem hxU).mono fun y hy hyK ↦ ⟨hyK, hUV.notMem_of_mem_left hy⟩⟩
+    Tendsto (fun g : G ↦ g • x) (cofinite ⊓ 𝓟 Φ) (𝓝 b) :=
+  tendsto_def.2 fun _ hU ↦ (h.eventually_forall_smul_mem isCompact_singleton
+    (notMem_singleton_iff.2 hx.symm) hU).mono fun _ hg ↦ hg x rfl
 
 /-- On a Hausdorff space, the convergence property makes an action a convergence action. The maps
 `y ↦ g • y` need not be continuous. -/
@@ -180,9 +177,9 @@ theorem HasConvergenceProperty.isConvergenceAction [T2Space Y] (h : HasConvergen
         · exact ⟨1, h1, htb h0' (by decide)⟩
       · exact ⟨0, h0, h0'⟩
   obtain ⟨K', hK', haK', hKK'⟩ :=
-    exists_isCompact_notMem_eventually (hK.image (continuous_apply i)) hsi
+    (hK.image (continuous_apply i)).exists_isCompact_notMem_eventually hsi
   obtain ⟨L', hL', hbL', hLL'⟩ :=
-    exists_isCompact_notMem_eventually (hL.image (continuous_apply i)) hti
+    (hL.image (continuous_apply i)).exists_isCompact_notMem_eventually hti
   have hks' : Tendsto (fun g ↦ k g i) u (𝓝 (s i)) := ((continuous_apply i).tendsto s).comp hks
   have hkt' : Tendsto (fun g ↦ (g • k g) i) u (𝓝 (t i)) :=
     ((continuous_apply i).tendsto t).comp hkt
@@ -197,26 +194,16 @@ discontinuously on the complement of `p`. -/
 theorem isCollapsing_stabilizer_iff {p : Y} :
     IsCollapsing (MulAction.stabilizer G p : Set G) p p ↔
       ProperlyDiscontinuousSMul (MulAction.stabilizer G p) (SubMulAction.ofStabilizer G p) := by
-  constructor
-  · refine fun h ↦ ⟨fun {K L} hK hL ↦ ?_⟩
-    have hp (M : Set (SubMulAction.ofStabilizer G p)) : p ∉ ((↑) '' M : Set Y) := by
-      rintro ⟨y, -, hy⟩
-      exact (SubMulAction.mem_ofStabilizer_iff G p).1 y.property hy
-    refine ((h _ _ (hK.image continuous_subtypeVal) (hL.image continuous_subtypeVal) (hp K)
-      (hp L)).preimage Subtype.val_injective.injOn).subset ?_
-    rintro g ⟨_, ⟨y, hy, rfl⟩, hgy⟩
-    exact ⟨g.property, g • (y : Y), ⟨y, ⟨y, hy, rfl⟩, rfl⟩, ⟨g • y, hgy, rfl⟩⟩
-  · intro h K L hK hL hpK hpL
-    have key {M : Set Y} (hM : IsCompact M) (hpM : p ∉ M) :
-        IsCompact ((↑) ⁻¹' M : Set (SubMulAction.ofStabilizer G p)) :=
-      IsInducing.subtypeVal.isCompact_preimage' hM fun y hy ↦
-        ⟨⟨y, (SubMulAction.mem_ofStabilizer_iff G p).2 (ne_of_mem_of_not_mem hy hpM)⟩, rfl⟩
-    refine ((h.finite_disjoint_inter_image (key hK hpK) (key hL hpL)).image
-      Subtype.val).subset ?_
-    rintro g ⟨hg, _, ⟨y, hy, rfl⟩, hgy⟩
-    have hyp := (SubMulAction.mem_ofStabilizer_iff G p).2 (ne_of_mem_of_not_mem hy hpK)
-    exact ⟨⟨g, hg⟩, ⟨(⟨g, hg⟩ : MulAction.stabilizer G p) • ⟨y, hyp⟩, ⟨⟨y, hyp⟩, hy, rfl⟩, hgy⟩,
-      rfl⟩
+  have hsub {M : Set Y} : M ⊆ SubMulAction.ofStabilizer G p ↔ p ∉ M :=
+    ⟨fun hM hp ↦ (SubMulAction.mem_ofStabilizer_iff G p).1 (hM hp) rfl,
+      fun hp _ hy ↦ (SubMulAction.mem_ofStabilizer_iff G p).2 (ne_of_mem_of_not_mem hy hp)⟩
+  have himage (K L : Set Y) : {g | g ∈ (MulAction.stabilizer G p : Set G) ∧
+      ((g • ·) '' K ∩ L).Nonempty} =
+        Subtype.val '' {g : MulAction.stabilizer G p | ((g • ·) '' K ∩ L).Nonempty} := by
+    ext g
+    simp [Subgroup.smul_def, and_comm]
+  simp only [isCollapsing_def, SubMulAction.properlyDiscontinuousSMul_iff, hsub, himage,
+    finite_image_iff Subtype.val_injective.injOn]
 
 /-- If a set containing every element of the group is collapsing, the group has the convergence
 property. -/
@@ -228,9 +215,9 @@ theorem IsCollapsing.hasConvergenceProperty (h : IsCollapsing (univ : Set G) a b
 convergence property. For example, this applies to the translations of `ℝ` by integers, acting on
 the one-point compactification of `ℝ`. -/
 theorem hasConvergenceProperty_of_forall_smul_eq {p : Y} (hp : ∀ g : G, g • p = p)
-    [ProperlyDiscontinuousSMul (MulAction.stabilizer G p) (SubMulAction.ofStabilizer G p)] :
+    (hpd : ProperlyDiscontinuousSMul (MulAction.stabilizer G p) (SubMulAction.ofStabilizer G p)) :
     HasConvergenceProperty G Y :=
   IsCollapsing.hasConvergenceProperty (a := p) (b := p) <|
-    (isCollapsing_stabilizer_iff.2 inferInstance).mono fun g _ ↦ hp g
+    (isCollapsing_stabilizer_iff.2 hpd).mono fun g _ ↦ hp g
 
 end TauCeti
