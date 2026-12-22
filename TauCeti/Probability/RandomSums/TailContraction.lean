@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
+import TauCeti.Probability.IdentDistrib.Embedding
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.IndependentSeries.SymmetricMaximal
 
@@ -178,19 +179,6 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
-/-- Random variables with values in a subtype have the same law if their values in the ambient
-space do. -/
-private theorem identDistrib_of_identDistrib_val {F : Type*} [MeasurableSpace F] {p : F → Prop}
-    {f g : Ω → Subtype p} (hf : Measurable f) (hg : Measurable g)
-    (h : IdentDistrib (fun ω ↦ (f ω : F)) (fun ω ↦ (g ω : F)) μ μ) : IdentDistrib f g μ μ where
-  aemeasurable_fst := hf.aemeasurable
-  aemeasurable_snd := hg.aemeasurable
-  map_eq := by
-    ext A hA
-    obtain ⟨B, hB, rfl⟩ := hA
-    rw [Measure.map_apply hf ⟨B, hB, rfl⟩, Measure.map_apply hg ⟨B, hB, rfl⟩]
-    exact h.measure_mem_eq hB
-
 /-- **The contraction principle in tail form** for almost everywhere strongly measurable
 summands in a space whose σ-algebra contains the open sets, which need not be separable. Let
 `Z i` be finitely many independent field-symmetric random vectors. For scalars with `‖a i‖ ≤ 1`
@@ -228,8 +216,8 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
     rw [iIndepFun_iff_iIndep, funext hcomap, ← iIndepFun_iff_iIndep]
     exact hind.congr fun i ↦ (hZ i).ae_eq_mk
   have hWsym (i : ι) : SymmetricLaw 𝕜 (W i) μ := symmetricLaw_iff.2 fun c hc ↦
-    identDistrib_of_identDistrib_val ((hW i).const_smul c) (hW i)
-      ((IdentDistrib.of_ae_eq ((hY i).measurable.const_smul c).aemeasurable
+    (Topology.IsInducing.subtypeVal.identDistrib_iff ((hW i).const_smul c).aemeasurable
+      (hW i).aemeasurable).1 ((IdentDistrib.of_ae_eq ((hY i).measurable.const_smul c).aemeasurable
         ((hZ i).ae_eq_mk.fun_comp (c • ·)).symm).trans
         ((symmetricLaw_iff.1 (hsym i) c hc).trans
           (IdentDistrib.of_ae_eq (hZ i).aemeasurable (hZ i).ae_eq_mk)))
