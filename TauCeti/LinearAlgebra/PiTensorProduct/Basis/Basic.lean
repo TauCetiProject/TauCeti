@@ -20,7 +20,7 @@ tensor product `⨂[R] _ : ι, M` is indexed by words `w : ι → κ`. Reindexin
 equivalence `e : ι ≃ ι₂` reindexes these coordinates: the coordinate of `reindex e t` at `w` is the
 coordinate of `t` at `w ∘ e`. For a binary tensor product of product bases, reindexing one
 block acts on its word coordinate, and regrouping splits a word of pairs into two words.
-Counting the product basis of a tensor product of finite free modules
+Counting the product basis of a finite tensor product of free modules
 shows that its dimension is the product of their dimensions.
 
 ## Main declarations
@@ -106,17 +106,17 @@ theorem Module.Basis.tensorProduct_repr_tensorDistribEquiv {ι : Type*} [Finite 
       Basis.piTensorProduct_repr_tprod_apply, smul_eq_mul, Finset.prod_mul_distrib]
   exact LinearMap.congr_fun h z
 
-/-- The dimension of a finite tensor product of finite free modules is the product of their
-dimensions. -/
+/-- The dimension of a finite tensor product of free modules is the product of their dimensions. The
+modules may have infinite rank, for which `finrank` is `0`. -/
 @[simp]
 theorem Module.finrank_piTensorProduct {ι R : Type*} [Fintype ι] [CommSemiring R]
     [StrongRankCondition R] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
-    [∀ i, Module.Free R (M i)] [∀ i, Module.Finite R (M i)] :
+    [∀ i, Module.Free R (M i)] :
     finrank R (⨂[R] i, M i) = ∏ i, finrank R (M i) := by
-  classical
-  rw [finrank_eq_card_basis (Basis.piTensorProduct fun i ↦ Module.Free.chooseBasis R (M i)),
-    Fintype.card_pi]
-  simp [finrank_eq_card_chooseBasisIndex]
+  rw [finrank_eq_nat_card_basis (Basis.piTensorProduct fun i ↦ Module.Free.chooseBasis R (M i)),
+    Nat.card_pi]
+  exact Finset.prod_congr rfl fun i _ ↦
+    (finrank_eq_nat_card_basis (Module.Free.chooseBasis R (M i))).symm
 
 section
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
 
 /-!
 # The different ideal
@@ -19,8 +20,11 @@ and transport it along automorphisms and compatible ring equivalences. The diffe
 extension is the unit ideal, which is used to compute the relative discriminant of the identity
 extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem` decides when an
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains; as the integral
-trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`), it is surjective when
-the different ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
+trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`) and takes the value
+`[Frac B : Frac A]` at `1` (`Algebra.intTrace_one`), it is surjective when no prime of `B` above a
+prime containing the degree divides the different ideal
+(`TauCeti.intTrace_surjective_of_forall_not_dvd_differentIdeal`), in particular when the different
+ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
 The codifferent, the inverse of the different as a fractional ideal of `L`, is elementwise the
 trace dual of `S` (`TauCeti.mem_inv_coeIdeal_differentIdeal_iff`). The automorphisms of `L / K`
 preserve the different and the codifferent as fractional ideals of `L`.
@@ -41,6 +45,15 @@ has its trace in the base ring, `FractionalIdeal.mul_mem_dual_of_mem_dual_mul` t
 `I` multiplies the trace dual of `I * J` into that of `J`, and
 `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal` that the `v`-adic order of the
 inverse different is minus that of the different.
+
+## Provenance
+
+`TauCeti.intTrace_surjective_of_forall_not_dvd_differentIdeal` follows the private
+`range_intTrace_stepField_eq_top` in `src/Lib/ClassField/Grunwald.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`, from `grh/src/Lib/ClassField/Grunwald.lean`
+of https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
+(Apache 2.0, Copyright 2026 Anthropic, PBC), where it is stated for the field cut out by a
+symmetrised character of prime degree.
 -/
 
 public section
@@ -428,11 +441,13 @@ theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
     map_eq_zero_iff _ (IsFractionRing.injective A K)] at htr
   exact nonZeroDivisors.ne_zero ha htr
 
-/-- **Trivial different, surjective trace.** For an extension `B / A` of Dedekind domains with
-separable fraction fields, if the different ideal `differentIdeal A B` is the unit ideal, then the
-integral trace `B → A` is surjective. -/
-theorem intTrace_surjective_of_differentIdeal_eq_top
-    [Algebra.IsSeparable (FractionRing A) (FractionRing B)] (h : differentIdeal A B = ⊤) :
+/-- **Unramified above the degree, surjective trace.** For an extension `B / A` of Dedekind
+domains with separable fraction fields of degree `n`, if no maximal ideal of `B` over a prime of
+`A` containing `n` divides the different ideal, then the integral trace `B → A` is surjective. -/
+theorem intTrace_surjective_of_forall_not_dvd_differentIdeal
+    [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
+    (h : ∀ P : Ideal B, P.IsMaximal →
+      (finrank (FractionRing A) (FractionRing B) : A) ∈ P.under A → ¬P ∣ differentIdeal A B) :
     Function.Surjective (Algebra.intTrace A B) := by
   -- the range `I` of the integral trace is an ideal of `A`
   let I : Ideal A := LinearMap.range (Algebra.intTrace A B)
@@ -441,12 +456,23 @@ theorem intTrace_surjective_of_differentIdeal_eq_top
   obtain ⟨p, hp, hIp⟩ := Ideal.exists_le_maximal I hI
   have hI0 : I ≠ ⊥ := LinearMap.range_eq_bot.not.mpr (intTrace_ne_zero A)
   have hp0 : p ≠ ⊥ := fun hp0 ↦ hI0 (le_bot_iff.mp (hp0 ▸ hIp))
-  -- every trace lies in `p`, so `p B` divides the different `B`, but `p B` lies in a maximal ideal
+  -- every trace lies in `p`, so `p B` divides the different, and so does a maximal `P` above `p`;
+  -- the trace `n` of `1` lies in `p`
   have hdvd := (dvd_differentIdeal_iff_forall_intTrace_mem A hp0 (p.map (algebraMap A B)) ⊤
     (Ideal.mul_top _)).mpr fun x _ ↦ hIp ⟨x, rfl⟩
-  rw [h, Ideal.dvd_iff_le, top_le_iff] at hdvd
-  obtain ⟨Q, hQ, hQp⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := B) p
-  exact hQ.ne_top (top_le_iff.mp (hdvd ▸ Ideal.map_le_iff_le_comap.mpr (hQp.over.le)))
+  obtain ⟨P, hP, hPp⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := B) p
+  refine h P hP ?_ ((Ideal.dvd_iff_le.mpr (Ideal.map_le_iff_le_comap.mpr hPp.over.le)).trans hdvd)
+  rw [← hPp.over, ← Algebra.intTrace_one]
+  exact hIp ⟨1, rfl⟩
+
+/-- **Trivial different, surjective trace.** For an extension `B / A` of Dedekind domains with
+separable fraction fields, if the different ideal `differentIdeal A B` is the unit ideal, then the
+integral trace `B → A` is surjective. -/
+theorem intTrace_surjective_of_differentIdeal_eq_top
+    [Algebra.IsSeparable (FractionRing A) (FractionRing B)] (h : differentIdeal A B = ⊤) :
+    Function.Surjective (Algebra.intTrace A B) :=
+  intTrace_surjective_of_forall_not_dvd_differentIdeal A fun _ hP _ hdvd ↦
+    hP.ne_top (by rwa [h, Ideal.dvd_iff_le, top_le_iff] at hdvd)
 
 end TraceCriterion
 
@@ -496,6 +522,38 @@ theorem mem_traceDual_one_iff_of_equiv (z : L₁) :
       have hb := (hrange _).mp (h (eB.symm b))
       rwa [htr, map_mul, hBL, eB.apply_symm_apply] at hb,
     fun h b ↦ (hrange _).mpr (by rw [htr, map_mul, hBL]; exact h (eB b))⟩
+
+attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_liftAlgebra in
+/-- Changing the base ring by an equivalence compatible with the two algebra structures
+leaves the different ideal unchanged. -/
+theorem differentIdeal_eq_of_equiv {A A' B : Type*} [CommRing A] [CommRing A'] [CommRing B]
+    [IsDomain A] [IsDomain A'] [IsDedekindDomain B] [Algebra A B] [Algebra A' B]
+    [Module.IsTorsionFree A B] [Module.IsTorsionFree A' B] (e : A ≃+* A')
+    (he : (algebraMap A' B).comp e.toRingHom = algebraMap A B) :
+    differentIdeal A B = differentIdeal A' B := by
+  let eK : FractionRing A ≃+* FractionRing A' := IsFractionRing.ringEquivOfRingEquiv e
+  have heK : (algebraMap (FractionRing A') (FractionRing B)).comp (eK : _ →+* _) =
+      algebraMap (FractionRing A) (FractionRing B) := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors A)
+    ext a
+    simp only [RingHom.comp_apply, RingHom.coe_coe, eK,
+      IsFractionRing.ringEquivOfRingEquiv_algebraMap]
+    rw [← IsScalarTower.algebraMap_apply A' (FractionRing A') (FractionRing B),
+      ← IsScalarTower.algebraMap_apply A (FractionRing A) (FractionRing B),
+      IsScalarTower.algebraMap_apply A' B (FractionRing B),
+      IsScalarTower.algebraMap_apply A B (FractionRing B)]
+    exact congrArg (algebraMap B (FractionRing B)) (RingHom.congr_fun he a)
+  have hdual : Submodule.traceDual A (FractionRing A) (1 : Submodule B (FractionRing B)) =
+      Submodule.traceDual A' (FractionRing A') (1 : Submodule B (FractionRing B)) := by
+    ext x
+    simpa only [refl_apply] using
+      e.mem_traceDual_one_iff_of_equiv eK (.refl B) (.refl (FractionRing B))
+        (IsFractionRing.ringEquivOfRingEquiv_algebraMap e) (fun _ ↦ by simp only [refl_apply])
+        (by rw [toRingHom_refl', RingHom.id_comp]; exact heK) x
+  -- The coeSubmodule_differentIdeal_fractionRing lemma requires integrality and a finite
+  -- separable extension of fraction fields. Here we compare the trace duals directly
+  -- inside the defining comap, without any of those hypotheses.
+  simp only [differentIdeal, hdual]
 
 variable [IsDomain A₁] [IsIntegrallyClosed A₁] [IsDedekindDomain B₁] [IsFractionRing A₁ K₁]
   [Module.IsTorsionFree A₁ B₁] [IsIntegralClosure B₁ A₁ L₁] [FiniteDimensional K₁ L₁]

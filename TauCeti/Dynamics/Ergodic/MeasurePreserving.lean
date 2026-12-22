@@ -37,6 +37,9 @@ import Mathlib.Order.SuccPred.IntervalSucc
   instance, swapping the coordinates of a product `μ.prod μ` exactly off a swap-invariant set.
 * `MeasureTheory.MeasurePreserving.of_countable_fibers` — gluing measure-preserving maps between
   corresponding fibers of measurable countable-valued index maps preserves the measure.
+* `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter` — the reflection principle:
+  if a measure-preserving self-map `ρ` maps `B` into itself and every point of `B` lies in `C` or
+  is mapped into `C`, then `ν B ≤ 2 ν (B ∩ C)`.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
   densely ordered space preserving a locally finite measure of full support fixes every point
   between two of its fixed points.
@@ -128,6 +131,17 @@ theorem of_countable_fibers {ι : Type*} [MeasurableSpace ι] [MeasurableSinglet
   funext i
   exact ((hf i).congr hm ((μ.ae_restrict_preimage_singleton hi i).mono fun x hx ↦ by
     simp only [hx])).map_eq
+
+/-- **The reflection principle.** Let `ρ` preserve `ν` and map `B` into itself. If every point
+of `B` lies in `C` or is mapped by `ρ` into `C`, then `ν B ≤ 2 ν (B ∩ C)`. -/
+theorem measure_le_two_mul_measure_inter {ρ : β → β} {B C : Set β} (hρ : MeasurePreserving ρ ν ν)
+    (hB : Set.MapsTo ρ B B) (hcover : B ⊆ C ∪ ρ ⁻¹' C) : ν B ≤ 2 * ν (B ∩ C) := by
+  have hsub : B ⊆ (B ∩ C) ∪ ρ ⁻¹' (B ∩ C) := fun x hx ↦
+    (hcover hx).imp (fun hC ↦ ⟨hx, hC⟩) fun hC ↦ ⟨hB hx, hC⟩
+  calc ν B ≤ ν (B ∩ C) + ν (ρ ⁻¹' (B ∩ C)) := (measure_mono hsub).trans (measure_union_le _ _)
+    _ ≤ 2 * ν (B ∩ C) := by
+        rw [two_mul]
+        exact add_le_add_right (hρ.measure_preimage_le _) _
 
 section StrictMono
 
