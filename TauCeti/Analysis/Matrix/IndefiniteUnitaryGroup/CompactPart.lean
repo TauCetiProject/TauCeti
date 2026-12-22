@@ -28,6 +28,8 @@ strictly accretive one is what makes the products of principal minors
 
 ## Main results
 
+* `Matrix.PosDef.posDef_compactPart`: the compact part of a positive definite matrix is positive
+  definite.
 * `Matrix.isStrictlyAccretive_inv_compactPart_mul`: if `gᴴ * J * g = J`, then
   `(compactPart ε g)⁻¹ * g` is strictly accretive.
 
@@ -48,6 +50,24 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+omit [Fintype n] [DecidableEq n] in
+/-- The compact part of a positive definite matrix is positive definite. -/
+theorem PosDef.posDef_compactPart [Finite n] {z : Matrix n n ℂ} (hz : z.PosDef) (ε : n → ℤˣ) :
+    (compactPart ε z).PosDef := by
+  classical
+  have := Fintype.ofFinite n
+  -- It is the mean of `z` and its conjugate by the sign matrix.
+  have hc : compactPart ε z = (2 : ℂ)⁻¹ • (z + (diagonal (fun i ↦ (ε i : ℂ)))ᴴ * z *
+      diagonal (fun i ↦ (ε i : ℂ))) := by
+    ext i j
+    rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+      rcases Int.units_eq_one_or (ε j) with hj | hj <;>
+        simp [compactPart_apply, hi, hj, diagonal_conjTranspose] <;> ring
+  rw [hc]
+  refine (hz.add (hz.conjTranspose_mul_mul_same ?_)).smul (by simp)
+  exact mulVec_injective_of_isUnit
+    (IsUnit.of_mul_eq_one _ (TauCeti.diagonal_intCast_units_mul_self ε))
 
 /-- For `g` preserving `J = diagonal (fun i ↦ (ε i : ℂ))` (`gᴴ * J * g = J`) and its compact part
 `a_g = compactPart ε g`, the matrix `a_g⁻¹ * g` is strictly accretive. In particular its
