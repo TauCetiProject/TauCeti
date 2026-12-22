@@ -256,7 +256,7 @@ theorem galoisCharacterWeight_one :
     exact (galoisCharacterWeight_apply_eq_zero_iff _ 𝔭).mpr h
   · simp only [h, not_false_eq_true, ↓reduceIte]
     rw [galoisCharacterWeight_apply_of_unramified _ 𝔭
-        (not_not.mp (mt (mem_ramifiedPrimes_iff 𝔭).mpr h)), MonoidHom.one_apply, Units.val_one]
+        (not_not.mp (mt (mem_ramifiedPrimes_iff 𝔭).mpr h)), one_apply, Units.val_one]
 
 /-- **The weight of a product of characters is the product of their weights.** Both sides vanish
 at the ramified primes and agree with `χ ψ` of the Artin symbol at the others. The weight of the
@@ -273,7 +273,7 @@ theorem galoisCharacterWeight_mul (χ ψ : (L ≃ₐ[K] L) →* ℂˣ) :
   · have hur := not_not.mp (mt (mem_ramifiedPrimes_iff 𝔭).mpr h)
     rw [galoisCharacterWeight_apply_of_unramified _ 𝔭 hur,
       galoisCharacterWeight_apply_of_unramified _ 𝔭 hur,
-      galoisCharacterWeight_apply_of_unramified _ 𝔭 hur, MonoidHom.mul_apply, Units.val_mul]
+      galoisCharacterWeight_apply_of_unramified _ 𝔭 hur, mul_apply, Units.val_mul]
 
 /-- **The weight of a Galois character is unitary.** Its values have modulus `1` at every
 unramified prime, and `0` at the ramified ones — which is exactly the `UnitaryIdealWeight`

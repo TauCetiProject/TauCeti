@@ -56,7 +56,12 @@ of the suspension:
   (`TauCeti.SmoothMappingTorus.isCharacteristic_two_smul_sub_suspensionCanonicalClass`), and the
   wall class of `e` is `q νₛ νₜ` with `q = a + 1 - g`
   (`TauCeti.SmoothMappingTorus.`
-  `halfCupInsertionForm_two_smul_sub_suspensionCanonicalClass_eq_smul_det`).
+  `halfCupInsertionForm_two_smul_sub_suspensionCanonicalClass_eq_smul_det`);
+* if `c ≠ 0` and `d(e) ≥ 0`, then `l · z` has the sign of `c` for every real class `z` with
+  `z · z > 0` and `z · t > 0` (`TauCeti.SmoothMappingTorus.`
+  `sign_baseChange_tmul_two_smul_sub_suspensionCanonicalClass_apply_of_pos`): the unperturbed
+  equations of a nonpullback label of nonnegative dimension lie in one chamber, the same for every
+  metric whose self-dual class lies on the side of `t`.
 
 ## Main definitions
 
@@ -73,6 +78,10 @@ of the suspension:
 * `TauCeti.SmoothMappingTorus.`
   `halfCupInsertionForm_two_smul_sub_suspensionCanonicalClass_eq_smul_det`: the wall class of the
   label `e = a v + c t` is `(a + 1 - g) νₛ νₜ`.
+* `TauCeti.SmoothMappingTorus.`
+  `sign_baseChange_tmul_two_smul_sub_suspensionCanonicalClass_apply_of_pos`: for `c ≠ 0` and
+  `d(e) ≥ 0`, the sign of `l · z` is the sign of `c` on the half of the positive cone where
+  `z · t > 0`.
 
 ## References
 
@@ -84,7 +93,7 @@ of the suspension:
 public noncomputable section
 
 open Bundle CategoryTheory MonoidalCategory HomologicalComplex Module
-open scoped Manifold ContDiff
+open scoped TensorProduct Manifold ContDiff
 
 namespace TauCeti.SmoothMappingTorus
 
@@ -304,15 +313,60 @@ theorem exists_cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq
             (suspensionCanonicalClass hK hs ht G)) e =
         2 * c * (a + 1 - g) := by
   -- The monodromy `φ⁻¹` of `T_(φ⁻¹)` preserves the fundamental class of `M`.
-  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hE hE o o (by simp)
-    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
-  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hE hE o o (by simp) hφ
   obtain ⟨a, c, he⟩ :=
     MappingTorus.exists_isOfFinAddOrder_sub_smul_add_smul_integralCup_integralBasisAddCircleProd
       φ.toHomeomorph.symm (o.toHomologicalOrientation hE) hE hψ
       (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) hv e
   exact ⟨a, c, he, cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq hK hs ht G hφ hE hKo
     hdet hv hg o₄ hn f hf hY he⟩
+
+include hφ hKo hdet hv hg hf hY in
+/-- **The chamber of a nonpullback label of a symplectic suspension.** Under the hypotheses of
+`TauCeti.SmoothMappingTorus.cupPairing_self_sub_cupPairing_suspensionCanonicalClass_eq`, let the
+label `e` be `a pr₂^* v + c t` modulo torsion with `c ≠ 0` and `d(e) = e · e - κ · e ≥ 0`, for the
+canonical class `κ` of the suspension. Then `l = 2e - κ` pairs with the sign of `c` with every
+class `z` of `𝕜 ⊗[ℤ] H²((ℝ / ℤ) × T_(φ⁻¹); ℤ)` with `z · z > 0` and `z · t > 0`.
+
+For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, normalized so that
+`z · t > 0`, this says that the unperturbed equations of `e` lie in the chamber where the wall
+coordinate has the sign of `-c`. -/
+theorem sign_baseChange_tmul_two_smul_sub_suspensionCanonicalClass_apply_of_pos
+    {e : (TopCat.of (AddCircle (1 : ℝ)) ⊗
+      TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCohomology 2} {a c : ℤ}
+    (he : IsOfFinAddOrder (e - (a • TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle (1 : ℝ)))
+          (TopCat.of (MappingTorus φ.toHomeomorph.symm))) 2 v +
+      c • (TopCat.of (AddCircle (1 : ℝ)) ⊗
+          TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCup 1 1 2 rfl
+        (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 0)
+        (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 1))))
+    (hc : c ≠ 0)
+    (hd : 0 ≤ o₄.cupPairing hn f 2 rfl e e -
+      o₄.cupPairing hn f 2 rfl (TopCat.singularCohomologyMap (addCircleProdIso φ).hom 2
+        (suspensionCanonicalClass hK hs ht G)) e)
+    {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {z : 𝕜 ⊗[ℤ] (TopCat.of (AddCircle (1 : ℝ)) ⊗
+      TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCohomology 2}
+    (hz : 0 < (o₄.cupPairing hn f 2 rfl).baseChange 𝕜 z z)
+    (hzt : 0 < (o₄.cupPairing hn f 2 rfl).baseChange 𝕜 z ((1 : 𝕜) ⊗ₜ
+      (TopCat.of (AddCircle (1 : ℝ)) ⊗
+          TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCup 1 1 2 rfl
+        (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 0)
+        (MappingTorus.integralBasisAddCircleProd φ.toHomeomorph.symm 1
+          (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero hdet) 1))) :
+    SignType.sign ((o₄.cupPairing hn f 2 rfl).baseChange 𝕜 ((1 : 𝕜) ⊗ₜ ((2 : ℤ) • e -
+      TopCat.singularCohomologyMap (addCircleProdIso φ).hom 2
+        (suspensionCanonicalClass hK hs ht G))) z) = SignType.sign c := by
+  -- The monodromy `φ⁻¹` of `T_(φ⁻¹)` preserves the fundamental class of `M`.
+  have hψ := φ.mapFundamentalClass_symm_toHomologicalOrientation hE hE o o (by simp) hφ
+  exact sign_baseChange_tmul_two_smul_sub_addCircleProd_apply_of_pos _ 1 y o₄ hn f hf _
+    (o.toHomologicalOrientation hE) hE hψ hv hY he
+    (isOfFinAddOrder_singularCohomologyMap_suspensionCanonicalClass_sub_smul hK hs ht G hφ hE hKo
+      hdet hv hg) hc hd hz hzt
 
 end Labels
 

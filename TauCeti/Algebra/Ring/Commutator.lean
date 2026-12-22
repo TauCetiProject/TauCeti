@@ -60,6 +60,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with its second
   argument is nilpotent if the first argument is nilpotent and the ring has no additive torsion.
+* `TauCeti.Associative.isNilpotent_of_commutator_eq_smul`: the same conclusion for an element
+  whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
 * `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
@@ -71,6 +73,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.lie_lie_mul_self`: the double commutator of a square.
 * `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without zero divisors whose additive
   commutators commute with every element is commutative.
+* `TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one`: for a two-sided inverse `S` of `T`,
+  the commutator `S * p - p * S` is `S * (p * T - T * p) * S`.
 * `Units.val_inv_eq_one_sub`: a unit `1 + A` with `A * A = 0` has inverse `1 - A`.
 * `Units.val_commutatorElement_eq_one_add_lie_add`: the group commutator of two such units is
   `1 + ⁅A, B⁆ + B * A * B` when `A * B * A` vanishes.
@@ -272,7 +276,7 @@ theorem iterate_commutator_pow_mul
       (AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y)^[n + 1] (x ^ n * b) = 0 := by
   set D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
   have prod (a c : A) : D (a * c) = a * D c + D a * c := by
-    simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
+    simp only [D, sub_apply, AddMonoidHom.mulRight_apply,
       AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]
     abel
   have dx : D x = z := sub_eq_iff_eq_add'.mpr hxy
@@ -338,12 +342,20 @@ theorem pow_eq_zero_of_commutator_eq_smul {R : Type*} [SMul R A] [IsScalarTower 
   rw [← smul_one_mul c z, ((Commute.one_left z).smul_left c).mul_pow] at h
   exact (hr.pow k).isLeftRegular (h.trans (mul_zero _).symm)
 
+/-- In a ring without additive torsion, if `[x,y] = c • z` and `y` commutes with `z`, then
+nilpotence of `x` implies nilpotence of `z` whenever `c` acts injectively. -/
+theorem isNilpotent_of_commutator_eq_smul [HasUniqueDiv A] {R : Type*} [SMul R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {c : R} (hxy : x * y = y * x + c • z)
+    (hyz : Commute y z) (hx : IsNilpotent x) (hc : IsSMulRegular A c) : IsNilpotent z := by
+  obtain ⟨n, hn⟩ := hx
+  exact ⟨n, pow_eq_zero_of_commutator_eq_smul hxy hyz hn hc
+    (.nat_of_hasUniqueDiv n.factorial_ne_zero)⟩
+
 /-- In a ring without additive torsion, the commutator of a nilpotent element `x` with
 `y` is nilpotent if it commutes with `y`. -/
 theorem isNilpotent_of_commutator_eq [HasUniqueDiv A] (hxy : x * y = y * x + z)
-    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z := by
-  obtain ⟨n, hn⟩ := hx
-  exact ⟨n, pow_eq_zero_of_commutator_eq hxy hyz hn (.nat_of_hasUniqueDiv n.factorial_ne_zero)⟩
+    (hyz : Commute y z) (hx : IsNilpotent x) : IsNilpotent z :=
+  isNilpotent_of_commutator_eq_smul (c := (1 : ℕ)) (by rw [one_smul, hxy]) hyz hx (.one A)
 
 /-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
 `k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z` if `k!` acts injectively. -/
@@ -417,6 +429,13 @@ theorem mul_comm_of_forall_commutator_commute {D : Type*} [NonUnitalRing D] [NoZ
           rw [← h a b b, mul_assoc]
       _ = 0 := by rw [hb, sub_self]
   exact sub_eq_zero.mp (mul_self_eq_zero.mp hsq)
+
+/-- **The commutator with an inverse.** If `S` is a two-sided inverse of `T` in a ring, then the
+commutator `S * p - p * S` of `S` with any `p` is `S * (p * T - T * p) * S`. -/
+theorem commutator_eq_mul_commutator_mul_of_mul_eq_one {R : Type*} [Ring R] {p S T : R}
+    (hST : S * T = 1) (hTS : T * S = 1) : S * p - p * S = S * (p * T - T * p) * S :=
+  calc S * p - p * S = S * p * (T * S) - S * T * p * S := by rw [hST, hTS, one_mul, mul_one]
+    _ = S * (p * T - T * p) * S := by noncomm_ring
 
 section SquareZeroUnits
 

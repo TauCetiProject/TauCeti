@@ -330,7 +330,7 @@ theorem measurable_measure_of_measurable_integral_boundedContinuousFunction {α 
   -- The closed sets are a π-system generating the Borel σ-algebra.
   refine Measurable.measure_of_isPiSystem ?_ isPiSystem_isClosed
     (fun F hF => hclosed F hF) (hclosed _ isClosed_univ)
-  rw [BorelSpace.measurable_eq (α := X), borel_eq_generateFrom_isClosed]
+  rw [BorelSpace.measurable_eq (X := X), borel_eq_generateFrom_isClosed]
 
 end MeasureTheory
 

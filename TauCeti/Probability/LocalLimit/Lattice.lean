@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.CentralLimitTheorem.CharFun
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.IntInversion
 import TauCeti.Probability.LocalLimit.Analytic
 import TauCeti.Probability.LocalLimit.CharFun
@@ -34,7 +36,9 @@ density: uniformly in the integer `k`,
 The central limit theorem only compares the distribution functions of `(Sₙ - n m) / √n` with the
 normal one; the local theorem compares individual probabilities, at the scale `1 / √n` of the
 spacing of the lattice `(ℤ - n m) / √n`. The span hypothesis cannot be dropped: a law carried by
-a coset `b + hℤ` with `h ≥ 2` puts no mass on most integers.
+a coset `b + hℤ` with `h ≥ 2` puts no mass on most integers. For a square integrable law it is
+exactly what the theorem needs: the uniform approximation of `√n · P(Sₙ = k)` by the normal density
+holds if and only if the law has maximal span one.
 
 ## Proof
 
@@ -70,6 +74,9 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
 * `TauCeti.Probability.localLimit_lattice_of_memLp`: its case of a finite second moment.
 * `TauCeti.Probability.localLimit_lattice_of_not_memLp`: its case of an infinite second moment,
   `√n · P(Sₙ = k) → 0` uniformly in `k`.
+* `TauCeti.Probability.hasMaximalSpanOne_of_localLimit_lattice`: conversely, for identically
+  distributed square integrable integer summands, the conclusion of the theorem forces maximal
+  span one.
 
 ## References
 
@@ -269,5 +276,94 @@ theorem localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
   rw [variance_of_not_memLp hY.aestronglyMeasurable hX, Real.toNNReal_zero,
     gaussianPDFReal_zero_var, Pi.zero_apply, sub_zero, abs_of_nonneg (by positivity)]
   exact hn k
+
+/-! ### The span hypothesis is necessary -/
+
+/-- If the law of `X 0` is carried by the coset `b + hℤ`, then `Sₙ` lies in `n b + hℤ` almost
+surely, so `P(Sₙ = k) = 0` for every `k` outside it. -/
+private theorem measureReal_sum_eq_zero_of_not_dvd {X : ℕ → Ω → ℤ}
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {b k : ℤ} {h n : ℕ}
+    (hb : P.map (X 0) {k : ℤ | ¬ (h : ℤ) ∣ k - b} = 0) (hk : ¬ (h : ℤ) ∣ k - n * b) :
+    P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by
+  have hall := ae_forall_mem_of_identDistrib hident (S := {k | (h : ℤ) ∣ k - b}) hb
+  rw [measureReal_def, measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hall), ENNReal.toReal_zero]
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  refine fun hω' ↦ hk ?_
+  rw [← hω, show ∑ i ∈ Finset.range n, X i ω - n * b = ∑ i ∈ Finset.range n, (X i ω - b) by
+    simp [Finset.sum_sub_distrib]]
+  exact Finset.dvd_sum fun i _ ↦ hω' i
+
+/-- If `X 0` is square integrable with variance `0`, then it is almost surely a constant `c`, and
+`Sₙ = n c` almost surely. -/
+private theorem exists_measureReal_sum_eq_one_of_variance_eq_zero [IsProbabilityMeasure P]
+    {X : ℕ → Ω → ℤ} (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) (hV : Var[fun ω ↦ (X 0 ω : ℝ); P] = 0) :
+    ∃ c : ℤ, ∀ n : ℕ, P.real {ω | ∑ i ∈ Finset.range n, X i ω = n * c} = 1 := by
+  have hc := ae_eq_integral_of_variance_eq_zero hX hV
+  obtain ⟨ω₀, hω₀⟩ := hc.exists
+  have h0 : X 0 =ᵐ[P] fun _ ↦ X 0 ω₀ := hc.mono fun ω hω ↦ by exact_mod_cast hω.trans hω₀.symm
+  refine ⟨X 0 ω₀, fun n ↦ ?_⟩
+  rw [measureReal_def, measure_congr (ae_eq_univ.2 ?_), measure_univ, ENNReal.toReal_one]
+  refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 (ae_forall_eq_of_identDistrib hident h0))
+  rw [Set.mem_ofPred_eq]
+  exact fun hall ↦ hω (by simp [hall])
+
+/-- **The span hypothesis of the lattice local limit theorem is necessary.** Let `X 0, X 1, …` be
+identically distributed, integer valued and square integrable, with mean `m` and variance `σ²`.
+If, uniformly in `k : ℤ`,
+`√n · P(X 0 + ⋯ + X (n - 1) = k) - (2πσ²)^(-1/2) exp (-(k - n m)² / (2 n σ²)) → 0`,
+then the law of `X 0` has maximal span one. Independence is not needed. -/
+theorem hasMaximalSpanOne_of_localLimit_lattice [IsProbabilityMeasure P] (X : ℕ → Ω → ℤ)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P)
+    (hlim : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
+      |√(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
+          gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
+            ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε) :
+    (P.map (X 0)).HasMaximalSpanOne := by
+  set V := Var[fun ω ↦ (X 0 ω : ℝ); P]
+  set m := P[fun ω ↦ (X 0 ω : ℝ)]
+  -- If the law is carried by a coset `b + hℤ` with `h ≥ 2` and `σ² > 0`, then `Sₙ` lies in
+  -- `n b + hℤ` almost surely, while one of the two integers next to `n m` does not, and there the
+  -- normal term stays above a positive constant. If `σ² = 0`, then `X 0` is almost surely a
+  -- constant `c`, the normal term vanishes and `√n · P(Sₙ = n c) = √n`.
+  rcases (variance_nonneg _ _).eq_or_lt with hV | hV
+  · -- With variance `0`, `√n · P(Sₙ = n c) = √n`, while the normal term vanishes.
+    replace hV : V = 0 := hV.symm
+    obtain ⟨c, hc⟩ := exists_measureReal_sum_eq_one_of_variance_eq_zero hident hX hV
+    obtain ⟨n, hn, hn₀⟩ := ((hlim (1 / 2) (by norm_num)).and (eventually_ne_atTop 0)).exists
+    have h1 : (1 : ℝ) ≤ √(n : ℝ) :=
+      Real.one_le_sqrt.2 (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn₀)
+    have := hn (n * c)
+    simp [hc, hV, gaussianPDFReal_zero_var, abs_of_nonneg] at this
+    linarith
+  -- Otherwise suppose that the law is carried by a coset `b + hℤ` with `h ≥ 2`.
+  by_contra hspan
+  simp only [Measure.hasMaximalSpanOne_iff, not_forall, not_not] at hspan
+  obtain ⟨b, h, hh, hb⟩ := hspan
+  have hg := gaussianPDFReal_pos 0 V.toNNReal 1 (by simpa using hV)
+  obtain ⟨n, hn, hn₀⟩ :=
+    ((hlim (gaussianPDFReal 0 V.toNNReal 1 / 2) (by positivity)).and
+      (eventually_ne_atTop 0)).exists
+  -- One of `⌊n m⌋` and `⌊n m⌋ + 1` lies outside `n b + hℤ`.
+  obtain ⟨k, hk, hkm⟩ : ∃ k : ℤ, ¬ (h : ℤ) ∣ k - n * b ∧ |(k : ℝ) - n * m| ≤ 1 := by
+    have h₁ := Int.floor_le ((n : ℝ) * m)
+    have h₂ := Int.lt_floor_add_one ((n : ℝ) * m)
+    by_cases hd : (h : ℤ) ∣ ⌊(n : ℝ) * m⌋ - n * b
+    · refine ⟨⌊(n : ℝ) * m⌋ + 1, fun hd' ↦ ?_, ?_⟩
+      · have := Int.le_of_dvd one_pos (by simpa using Int.dvd_sub hd' hd)
+        omega
+      · rw [abs_le]; push_cast; constructor <;> linarith
+    · exact ⟨_, hd, by rw [abs_le]; constructor <;> linarith⟩
+  -- There `P(Sₙ = k) = 0`, while the normal term is at least its value at `1`.
+  have hle : gaussianPDFReal 0 V.toNNReal 1 ≤
+      gaussianPDFReal 0 V.toNNReal ((k - n * m) / √(n : ℝ)) := by
+    refine gaussianPDFReal_le_of_sq_le ?_
+    have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn₀
+    simp only [sub_zero, one_pow, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
+    exact (div_le_one (by positivity)).2
+      (by nlinarith [sq_abs ((k : ℝ) - n * m), abs_nonneg ((k : ℝ) - n * m)])
+  have := hn k
+  rw [measureReal_sum_eq_zero_of_not_dvd hident hb hk] at this
+  linarith [(abs_le.1 this).1]
 
 end TauCeti.Probability

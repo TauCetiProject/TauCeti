@@ -34,8 +34,12 @@ of a commutative ring via injectivity and field generation.
   follows from the other hypotheses, since the elements of `M` become units in `T`. It
   generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
   commutative rings and takes that bound as a hypothesis.
+* `TauCeti.IsFractionRing.inv_mul_mem_bot_iff_dvd`: a fraction `s⁻¹ c` lies in the coefficient
+  ring exactly when `s ∣ c`, for nonzero `s`.
 * `TauCeti.IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts
   surjectively on the quotient `K/R` of its fraction field, by division on representatives.
+* `TauCeti.IsFractionRing.map_eq_algebraMap`: for a tower `A ⊆ B`, `K ⊆ L` of rings and fraction
+  rings, the map of fraction rings induced by `A → B` is `algebraMap K L`.
 
 The file also records how a ring isomorphism acts on fraction rings of quotients:
 
@@ -63,6 +67,19 @@ theorem iff_injective_and_closure_range (R F : Type*) [CommRing R] [Field F] [Al
     rw [Subfield.mem_closure_iff, ← (algebraMap R F).coe_range, Subring.closure_eq] at hz
     obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hz
     exact ⟨a, b, hab.symm⟩
+
+/-- For `s ≠ 0`, `s⁻¹ c` lies in `A` exactly when `s ∣ c`. -/
+theorem inv_mul_mem_bot_iff_dvd {A K : Type*} [CommRing A] [Field K] [Algebra A K]
+    [IsFractionRing A K] {s : A} (hs : algebraMap A K s ≠ 0) (c : A) :
+    (algebraMap A K s)⁻¹ * algebraMap A K c ∈ (⊥ : Subalgebra A K) ↔ s ∣ c := by
+  rw [Algebra.mem_bot]
+  constructor
+  · rintro ⟨a, ha⟩
+    refine ⟨a, IsFractionRing.injective A K ?_⟩
+    rw [map_mul, ha]
+    simp [hs]
+  · rintro ⟨a, rfl⟩
+    exact ⟨a, by rw [map_mul]; simp [hs]⟩
 
 variable {R : Type*} [CommRing R] (M : Submonoid R) (S T : Type*) [CommRing S] [CommRing T]
   [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
@@ -99,6 +116,17 @@ theorem map_algebraMap {A B K L : Type*} [CommRing A] [CommRing B]
     (hj : Function.Injective j) (a : A) :
     IsFractionRing.map hj (algebraMap A K a) = algebraMap B L (j a) := by
   simp only [IsFractionRing.map, IsLocalization.map_eq]
+
+/-- Let `A ⊆ B` be commutative rings with `B` a domain, and let `K` and `L` be fraction rings of `A`
+and `B`, with `L` an algebra over `K` compatibly with the maps from `A` and `B`. The map of fraction
+rings induced by the inclusion `A → B` is `algebraMap K L`. -/
+theorem map_eq_algebraMap {A B K L : Type*} [CommRing A] [CommRing B] [IsDomain B] [Algebra A B]
+    [FaithfulSMul A B] [CommRing K] [Algebra A K] [IsFractionRing A K] [CommRing L] [Algebra B L]
+    [IsFractionRing B L] [Algebra K L] [Algebra A L] [IsScalarTower A B L] [IsScalarTower A K L] :
+    IsFractionRing.map (K := K) (L := L) (FaithfulSMul.algebraMap_injective A B) =
+      algebraMap K L :=
+  IsLocalization.ringHom_ext (nonZeroDivisors A) <| RingHom.ext fun a ↦ by
+    simp [← IsScalarTower.algebraMap_apply]
 
 end TauCeti.IsFractionRing
 

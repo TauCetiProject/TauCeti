@@ -693,16 +693,9 @@ theorem inv_smul_holderCoefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio
   have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
   have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
     rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
-  refine ⟨fun z hz ξ => ?_, fun z hz ξ => ?_, fun i j => ((hL i j).smul _).mono_const
-    (hcancel L).le, fun z hz i j => ?_, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul hlam hEll hEll' hL hM
+  refine ⟨h1, h2, h3, h4, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
     (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
-      one_mul]
-    exact (le_inv_mul_iff₀ hlamR).2 (hEll z hz ξ)
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' z hz ξ).trans_eq (by ring))
-  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]
-    exact (inv_mul_le_iff₀' hlamR).2 (hM z hz i j)
   · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]
     exact (inv_mul_le_iff₀' hlamR).2 (hb z hz)
   · simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos ht]

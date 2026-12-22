@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Orbit
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Normed.Operator.Bilinear
@@ -157,6 +158,7 @@ def weightedStrongIntegralL1 (μ : Measure X)
         norm_integral_smul_apply_le_of_opNorm_le K hbdd.choose_spec (L1.integrable_coeFn f).norm v
 
 /-- The weighted strong integral retains the actual vectorwise integral formula. -/
+@[simp]
 theorem weightedStrongIntegralL1_apply (μ : Measure X)
     (hint : ∀ (f : X →₁[μ] 𝕜) (v : E), Integrable (fun x => f x • K x v) μ)
     (hbdd : ∃ C : ℝ, ∀ᵐ x ∂μ, ‖K x‖ ≤ C)
@@ -193,11 +195,7 @@ theorem norm_weightedStrongIntegralL1_le (μ : Measure X)
     ‖weightedStrongIntegralL1 K μ hint ⟨C, hC⟩ f‖ ≤ C * ‖f‖ := by
   by_cases hμ : μ = 0
   · subst μ
-    have hf : f = 0 := by
-      apply Lp.ext
-      rw [ae_zero]
-      exact Filter.eventually_bot
-    simp [hf]
+    simp [Subsingleton.elim f 0]
   · let := ae_neBot.mpr hμ
     obtain ⟨x, hx⟩ := hC.exists
     have hC0 : 0 ≤ C := (norm_nonneg _).trans hx

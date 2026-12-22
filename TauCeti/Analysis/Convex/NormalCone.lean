@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Analysis.LocallyConvex.Separation
+public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Normal cones and the constrained subdifferential sum rule
@@ -41,7 +43,8 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
 * `TauCeti.normalCone C u`: the normal cone `N_C(u)`, a `PointedCone` defined as the dual cone
   `PointedCone.dual` of `u - C`; `TauCeti.normalCone_univ` and
   `TauCeti.normalCone_anti` give the unconstrained case and restriction, and
-  `TauCeti.normalCone_image_add` translation.
+  `TauCeti.normalCone_image_add` translation; a normal functional vanishes along directions in
+  which `C` extends both ways (`TauCeti.apply_eq_zero_of_mem_normalCone`).
 * `TauCeti.constraintIndicator C`: the indicator `ι_C`;
   `TauCeti.subdifferential_constraintIndicator` identifies `∂ι_C(u)` with `N_C(u)` for `u ∈ C`.
 * `TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`: constrained minima.
@@ -55,7 +58,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
 * `TauCeti.constraintIndicator_add_constraintIndicator`: `ι_C + ι_D = ι_{C ∩ D}`.
 * `TauCeti.convex_epigraph_constraintIndicator` and
   `TauCeti.lowerSemicontinuous_constraintIndicator`: the indicator of a closed convex set is a
-  closed convex function, never `⊥`, to which the Fenchel–Moreau theorem applies.
+  closed convex function, never `⊥`, to which the Fenchel–Moreau theorem applies;
+  `TauCeti.closedProperConvex_constraintIndicator_iff`: `ι_C` is closed proper convex exactly when
+  `C` is nonempty, closed and convex.
 
 ## References
 
@@ -149,13 +154,28 @@ theorem lowerSemicontinuous_constraintIndicator [TopologicalSpace X] {C : Set X}
   exact hC.isOpen_compl.lowerSemicontinuous_indicator le_top
 
 /-- The real epigraph of the indicator of `C` is `C ×ˢ [0, ∞)`, so it is convex when `C` is. -/
-theorem convex_epigraph_constraintIndicator [AddCommMonoid X] [Module ℝ X] {C : Set X}
+theorem convex_epigraph_constraintIndicator [AddCommMonoid X] [SMul ℝ X] {C : Set X}
     (hC : Convex ℝ C) : Convex ℝ {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} := by
   have h : {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} = C ×ˢ Ici 0 := by
     ext ⟨v, r⟩
     by_cases hv : v ∈ C <;> simp [hv]
   rw [h]
   exact hC.prod (convex_Ici 0)
+
+/-- The indicator `ι_C` is closed proper convex exactly when `C` is nonempty, closed and
+convex. -/
+theorem closedProperConvex_constraintIndicator_iff [TopologicalSpace X] [AddCommMonoid X]
+    [SMul ℝ X] {C : Set X} :
+    ClosedProperConvex (constraintIndicator C) ↔ C.Nonempty ∧ IsClosed C ∧ Convex ℝ C := by
+  refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨hne, hcl, hcv⟩ ↦
+    ⟨convex_epigraph_constraintIndicator hcv, lowerSemicontinuous_constraintIndicator hcl,
+      constraintIndicator_ne_bot C, ?_⟩⟩
+  · simpa [Set.Nonempty] using h.exists_ne_top
+  · -- `C` is the sublevel set of `ι_C` at height `0`.
+    simpa [preimage, Iic] using h.lowerSemicontinuous.isClosed_preimage 0
+  · -- `C` is the effective domain of `ι_C`.
+    simpa using convex_setOf_ne_top h.convex_epigraph
+  · simpa [Set.Nonempty] using hne
 
 end Indicator
 
@@ -194,6 +214,15 @@ theorem normalCone_image_add (C : Set V) (u a : V) :
     normalCone ((· + a) '' C) (u + a) = normalCone C u := by
   ext f
   simp only [mem_normalCone_iff, forall_mem_image, add_sub_add_right_eq_sub]
+
+/-- A normal functional at `u` vanishes in every direction `v` with `u + v` and `u - v` in `C`;
+for instance on the direction of an affine subspace `C` through `u`. -/
+theorem apply_eq_zero_of_mem_normalCone {C : Set V} {u v : V} {f : StrongDual ℝ V}
+    (hf : f ∈ normalCone C u) (h₁ : u + v ∈ C) (h₂ : u - v ∈ C) : f v = 0 := by
+  have h₁ := mem_normalCone_iff.1 hf _ h₁
+  have h₂ := mem_normalCone_iff.1 hf _ h₂
+  simp only [add_sub_cancel_left, sub_sub_cancel_left, map_neg, neg_nonpos] at h₁ h₂
+  linarith
 
 /-- The normal cone is closed for any topology on the dual in which evaluations are
 continuous. -/

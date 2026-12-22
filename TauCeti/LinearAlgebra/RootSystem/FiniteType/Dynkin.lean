@@ -20,7 +20,7 @@ constant-one vector is a symmetriser, whose symmetrisation is the Cartan matrix 
 proof exhibits each symmetrized Cartan matrix as `Bᴴ * B` for an explicit rational matrix `B` and
 reads off positive definiteness from
 `TauCeti.isFiniteType_of_conjTranspose_mul_self_of_det_ne_zero`, or, for `E₈`, from
-`TauCeti.Matrix.posDef_conjTranspose_mul_self_of_isUnit` followed by
+`Matrix.posSemidef_conjTranspose_mul_self` and `Matrix.PosSemidef.posDef_iff_isUnit` followed by
 `TauCeti.isFiniteType_of_posDef_map_intCast`.
 
 The columns of `B` are the simple **coroots** `αᵢ^∨ = 2 αᵢ / (αᵢ, αᵢ)`, in orthonormal rational
@@ -104,7 +104,7 @@ coordinate model, and it is nonsingular. -/
 theorem _root_.TauCeti.posDef_map_intCast_cartanMatrix_E8 :
     ((CartanMatrix.E 8).map (Int.cast : ℤ → ℚ)).PosDef := by
   rw [← rootsE8_conjTranspose_mul_self]
-  refine TauCeti.Matrix.posDef_conjTranspose_mul_self_of_isUnit _ ?_
+  refine (_root_.Matrix.posSemidef_conjTranspose_mul_self _).posDef_iff_isUnit.mpr ?_
   rw [rootsE8_conjTranspose_mul_self, _root_.Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
     ← Int.cast_det, CartanMatrix.E₈_det]
   norm_num
@@ -225,5 +225,12 @@ theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix
   | E8 => exact isFiniteType_cartanMatrix_E8
   | F4 => exact isFiniteType_cartanMatrix_F4
   | G2 => exact isFiniteType_cartanMatrix_G2
+
+/-- A relabelled principal submatrix of a transposed Dynkin Cartan matrix has finite type. -/
+theorem isFiniteType_of_eq_cartanMatrix_transpose_submatrix (t : DynkinType)
+    {K : Type*} {M : Matrix K K ℤ} (e : K ↪ Fin t.rank)
+    (h : M = t.cartanMatrixᵀ.submatrix e e) : IsFiniteType M := by
+  rw [h]
+  exact t.isFiniteType_cartanMatrix.transpose.submatrix e.injective
 
 end TauCeti.DynkinType
