@@ -41,8 +41,10 @@ Conversely, reducing the preimage of any quotient submodule recovers that submod
 (`LinearMap.symplecticNormalSubmodule_map_comap`). When `W ≤ W^⊥`, every such preimage contains
 `W` (`LinearMap.le_map_comap_symplecticNormal`), and over a field the preimage of a
 finite-dimensional `U` has dimension `dim U + dim W` when `W` is finite-dimensional
-(`LinearMap.finrank_map_comap_symplecticNormal`). The quotient is zero exactly when `W^⊥ ≤ W`
-(`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
+(`LinearMap.finrank_map_comap_symplecticNormal`). For `W ≤ L ≤ W^⊥`, reduction by `W` lowers
+the dimension of the intersection of any `Z` with `L` by `dim (Z ∩ W)`
+(`LinearMap.finrank_symplecticNormalSubmodule_inf_add_finrank_inf`). The quotient is zero exactly
+when `W^⊥ ≤ W` (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
 
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
 that `v ↦ B v` is injective. This is the shape of the Levi form `ξ × ξ → TM ⧸ ξ` of a contact
@@ -637,6 +639,38 @@ theorem finrank_map_comap_symplecticNormal {X : Submodule K V} [FiniteDimensiona
     exact (Submodule.comapSubtypeEquivOfLe hX).symm.finiteDimensional
   rw [Submodule.finrank_map_subtype_eq, finrank_comap_of_surjective (Submodule.mkQ_surjective _),
     Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hX).finrank_eq]
+
+omit [FiniteDimensional K V] in
+/-- Let `X ≤ W ≤ X^⊥` with `W` finite-dimensional. Reduction by `X` lowers the dimension of the
+intersection of any `Z` with `W` by `dim (Z ∩ X)`: writing `Z'` and `W'` for the images of
+`Z ∩ X^⊥` and `W` in `X^⊥ ⧸ X`, `dim (Z' ∩ W') + dim (Z ∩ X) = dim (Z ∩ W)`. -/
+theorem finrank_symplecticNormalSubmodule_inf_add_finrank_inf {X : Submodule K V}
+    [FiniteDimensional K W] (hXW : X ≤ W) (hWX : W ≤ X.orthogonalBilin B) (Z : Submodule K V) :
+    finrank K ↥(B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W) +
+      finrank K ↥(Z ⊓ X) = finrank K ↥(Z ⊓ W) := by
+  have hX : X ≤ X.orthogonalBilin B := hXW.trans hWX
+  have : FiniteDimensional K X := Submodule.finiteDimensional_of_le hXW
+  have : FiniteDimensional K
+      ↥(B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W) :=
+    Submodule.finiteDimensional_of_le inf_le_right
+  have : FiniteDimensional K ↥(Z ⊓ W) := Submodule.finiteDimensional_of_le inf_le_right
+  -- the preimage of `Z' ∩ W'` in `V` is `(Z ∩ W) + X`
+  have hpre : ((B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map (X.orthogonalBilin B).subtype =
+        Z ⊓ W ⊔ X := by
+    rw [Submodule.comap_inf, Submodule.map_inf _ (Submodule.injective_subtype _),
+      map_comap_symplecticNormalSubmodule, map_comap_symplecticNormalSubmodule_of_le hXW hWX]
+    simp only [inf_eq_left.mpr hX]
+    calc (Z ⊓ X.orthogonalBilin B ⊔ X) ⊓ W = X ⊔ Z ⊓ X.orthogonalBilin B ⊓ W := by
+          rw [sup_comm, sup_inf_assoc_of_le _ hXW]
+      _ = Z ⊓ W ⊔ X := by rw [inf_assoc, inf_eq_right.mpr hWX, sup_comm]
+  have hZWX : Z ⊓ W ⊓ X = Z ⊓ X := by rw [inf_assoc, inf_eq_right.mpr hXW]
+  have hfin := finrank_map_comap_symplecticNormal hX
+    (B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W)
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq (Z ⊓ W) X
+  rw [hpre] at hfin
+  rw [hZWX] at hsup
+  omega
 
 variable (W) in
 /-- **Dimension of the symplectic normal space.** If `V` is finite-dimensional, the bilinear map

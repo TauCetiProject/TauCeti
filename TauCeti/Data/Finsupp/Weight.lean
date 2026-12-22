@@ -123,6 +123,10 @@ the full variable type is infinite.
   from `μ 0 + B * μ 1`.
 * `Finsupp.injOn_weight_pow`: uniqueness of base-`B` digits; the weight `i ↦ B ^ i` on `Fin m`,
   `d ↦ ∑ i, d i * B ^ i`, is injective on the exponent vectors with entries `< B`.
+* `Finsupp.finite_natCast_weight_eq`: for positive natural weights in finitely many variables,
+  each integer weight fibre is finite.
+* `Finsupp.shiftedWeightEqEquivSigma`: pairs of a label and an exponent vector of a given shifted
+  weight split by their label into weight fibres.
 * `Finsupp.finite_weightedStrip`: the weighted strip `{μ | μ 0 < B ∧ weight ![1, B] μ < N}` is
   finite. Polynomials in `Z = X 0` and `W = X 1` supported on it have `Z`-degree below `B`, which
   is the condition under which the power substitution `Z ↦ X, W ↦ X ^ B` is injective.
@@ -781,5 +785,57 @@ theorem weight_eq_one_iff_of_pos {σ : Type*} (w : σ → ℕ) (hw : ∀ i, 0 < 
     exact he.symm
   · rintro ⟨i, hi, rfl⟩
     simp only [weight_single, one_smul, hi]
+
+end Finsupp
+
+namespace Finsupp
+
+section Count
+
+variable {σ β : Type*} [Finite σ]
+
+/-- Exponent vectors of a given integer weight are finite in number when all weights are
+positive: the integer-degree form of `Finsupp.finite_of_nat_weight_eq`. -/
+theorem finite_natCast_weight_eq (w : σ → ℕ) (hw : ∀ r, 0 < w r) (d : ℤ) :
+    Finite {a : σ →₀ ℕ // (weight w a : ℤ) = d} :=
+  Set.Finite.to_subtype (s := {a | (weight w a : ℤ) = d})
+    ((finite_of_nat_weight_eq w (fun r ↦ (hw r).ne') d.toNat).subset
+      fun a ha ↦ by simp only [Set.mem_ofPred_eq] at ha ⊢; omega)
+
+/-- Pairs `(j, a)` of a label and an exponent vector of shifted weighted degree `d` split by their
+label into exponent vectors of weight `d - s j`. -/
+def shiftedWeightEqEquivSigma (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ) :
+    {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d} ≃
+      Σ j, {a : σ →₀ ℕ // (weight (w j) a : ℤ) = d - s j} :=
+  (Equiv.subtypeProdEquivSigmaSubtype
+    fun j (a : σ →₀ ℕ) ↦ s j + weight (w j) a = d).trans
+      (Equiv.sigmaCongrRight fun j ↦ Equiv.subtypeEquivRight
+        (q := fun a ↦ (weight (w j) a : ℤ) = d - s j) fun a ↦ by omega)
+
+omit [Finite σ] in
+/-- The label of `shiftedWeightEqEquivSigma` is the label of the pair. -/
+@[simp]
+theorem shiftedWeightEqEquivSigma_apply_fst (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    (shiftedWeightEqEquivSigma s w d x).1 = x.val.1 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The exponent vector of `shiftedWeightEqEquivSigma` is the exponent vector of the pair. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_apply_snd (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    ((shiftedWeightEqEquivSigma s w d x).2 : σ →₀ ℕ) = x.val.2 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The inverse of `shiftedWeightEqEquivSigma` reassembles the label and exponent vector. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (j : β) (a : {a : σ →₀ ℕ // (weight (w j) a : ℤ) = d - s j}) :
+    ((shiftedWeightEqEquivSigma s w d).symm ⟨j, a⟩ : β × (σ →₀ ℕ)) = (j, a.val) := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+end Count
 
 end Finsupp

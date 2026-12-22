@@ -166,8 +166,8 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
       TotalExt.comp (DirectSum.of _ 2 (ξ X)) (TotalExt.map G y) := by
   intro ξ
   induction y using DirectSum.induction_on with
-  | zero => simp only [map_zero, AddMonoidHom.zero_apply]
-  | add y₁ y₂ hy₁ hy₂ => simp only [map_add, AddMonoidHom.add_apply, hy₁, hy₂]
+  | zero => simp only [map_zero, zero_apply]
+  | add y₁ y₂ hy₁ hy₂ => simp only [map_add, add_apply, hy₁, hy₂]
   | of a y =>
     let y' := DirectSum.of (Ext X Y) a y
     let e₁ (Z : 𝒜) := DirectSum.of (Ext.{w'} (F₄.obj Z) (F₂.obj Z)) 1 (hS₁ Z).extClass
@@ -187,11 +187,11 @@ theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
       _ = (-1 : ℤ) ^ a • TotalExt.comp (e₁ X)
             (TotalExt.comp (TotalExt.comp (TotalExt.map F₂ y') (e₂ Y))
               (TotalExt.mk₀ (u.app Y))) := by
-          rw [h1]; simp only [y', e₁, TotalExt.comp_assoc, map_zsmul, AddMonoidHom.zsmul_apply]
+          rw [h1]; simp only [y', e₁, TotalExt.comp_assoc, map_zsmul, smul_apply]
       _ = (-1 : ℤ) ^ a • (-1 : ℤ) ^ a • TotalExt.comp (e₁ X)
             (TotalExt.comp (e₂ X)
               (TotalExt.comp (TotalExt.map F₀ y') (TotalExt.mk₀ (u.app Y)))) := by
-          rw [h2]; simp only [y', e₂, TotalExt.comp_assoc, map_zsmul, AddMonoidHom.zsmul_apply]
+          rw [h2]; simp only [y', e₂, TotalExt.comp_assoc, map_zsmul, smul_apply]
       _ = TotalExt.comp (e₁ X)
             (TotalExt.comp (e₂ X)
               (TotalExt.comp (TotalExt.mk₀ (u.app X)) (TotalExt.map G y'))) := by
