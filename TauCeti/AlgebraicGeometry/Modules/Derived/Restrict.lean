@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
+public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Coherence
 
@@ -37,8 +37,8 @@ derived categories; the following comparisons identify iterated restrictions wit
   nested opens `W ≤ V ≤ U` of a scheme, `((K|_U)|_V)|_W ≅ K|_W`.
 * `Scheme.Hom.derivedRestrictComp_id_comp`, `Scheme.Hom.derivedRestrictComp_comp_id`: for a
   composite with an identity, the comparison is induced by `Scheme.derivedRestrictId`.
-* Derived restriction along an isomorphism of schemes is an equivalence, obtained from the
-  equivalence `Scheme.Modules.restrictEquivalence` of categories of module sheaves; for instance
+* `Scheme.Modules.derivedRestrictEquivalence`: derived restriction along an isomorphism of schemes
+  is an equivalence, with inverse the derived restriction along the inverse; for instance
   restriction to the open `⊤` is.
 
 These comparisons are used to formulate the gluing of morphisms and objects of derived
@@ -301,17 +301,36 @@ lemma derivedRestrictComp_comp_id (f : X ⟶ Y) [IsOpenImmersion f] :
   rw [derivedRestrictComp_hom, derivedRestrictId, Iso.trans_hom, NatIso.mapDerivedCategory_hom]
   exact Functor.mapDerivedCategoryCompIso_left_unitality _ _ (restrictFunctorComp_comp_id f)
 
-/-- Derived restriction along an isomorphism of schemes is an equivalence: it is the functor of
-the derived equivalence induced by `Scheme.Modules.restrictEquivalence`. -/
-instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence := by
-  have : (restrictEquivalence (asIso f)).functor.Additive := by
-    rw [restrictEquivalence_functor]
-    exact restrictFunctorAdditive f
-  have := ((restrictEquivalence (asIso f)).mapDerivedCategory).isEquivalence_functor
-  simpa only [Equivalence.mapDerivedCategory_functor, restrictEquivalence_functor, asIso_hom]
-    using this
-
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {X Y : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] [HasDerivedCategory.{w₂} Y.Modules]
+
+/-- Derived restriction along an isomorphism of schemes `e : X ≅ Y` is an equivalence
+`D(𝒪_Y) ≌ D(𝒪_X)`, with inverse the derived restriction along `e.inv`: the derived counterpart of
+`Scheme.Modules.restrictEquivalence`. It is exposed so that its functor and inverse are the derived
+restrictions by definition. -/
+@[expose, simps! functor inverse]
+noncomputable def derivedRestrictEquivalence (e : X ≅ Y) :
+    DerivedCategory Y.Modules ≌ DerivedCategory X.Modules :=
+  .mk e.hom.derivedRestrict e.inv.derivedRestrict
+    (e.inv.derivedRestrictComp e.hom (𝟙 Y) e.inv_hom_id ≪≫ derivedRestrictId Y).symm
+    (e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X)
+
+/-- The counit of `derivedRestrictEquivalence e` is the comparison of the restriction along `e.inv`
+and then `e.hom` with the restriction along the identity. -/
+lemma derivedRestrictEquivalence_counitIso (e : X ≅ Y) :
+    (derivedRestrictEquivalence e).counitIso =
+      e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id ≪≫ derivedRestrictId X :=
+  (rfl)
+
+/-- Derived restriction along an isomorphism of schemes is an equivalence, the functor of
+`Scheme.Modules.derivedRestrictEquivalence`. -/
+instance (f : X ⟶ Y) [IsIso f] : f.derivedRestrict.IsEquivalence :=
+  (derivedRestrictEquivalence (asIso f)).isEquivalence_functor
+
+end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.Coherent
 

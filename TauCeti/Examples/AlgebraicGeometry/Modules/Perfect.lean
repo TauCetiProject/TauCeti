@@ -12,7 +12,6 @@ import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Compact
-import Mathlib.AlgebraicGeometry.Limits
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
 /-!
@@ -153,7 +152,8 @@ example (k : Type u) [Field k] :
   have hdisj : Pairwise (Disjoint on U) := fun _ _ h ↦ disjoint_opensRange_sigmaι g _ _ h
   let (i : ULift.{u} ℕ) : Nonempty (U i).toScheme :=
     ⟨(Sigma.ι g i).isoOpensRange.hom (Classical.arbitrary (Spec (.of k)))⟩
-  apply not_compact_unit_of_infinite_disjoint_cover U hcover hdisj
+  apply not_isCompactForCoproducts_unit_of_disjoint_cover_of_infinite_nonempty_members U hcover
+    hdisj
   exact Set.infinite_univ.mono fun _ _ ↦ inferInstance
 
 end

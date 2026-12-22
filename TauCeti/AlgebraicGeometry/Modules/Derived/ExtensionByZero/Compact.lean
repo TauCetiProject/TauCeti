@@ -18,19 +18,19 @@ Let `U` be an open of a scheme `X`, with derived categories whose morphisms lie 
 of `X`. If `G ∈ D(𝒪_U)` is such that, for every integer `n`, morphisms from `G⟦n⟧` into
 `D_QCoh(𝒪_U)` commute with the coproducts of `D_QCoh(𝒪_U)`, then its extension by zero `j_! G` has
 the same property relative to `D_QCoh(𝒪_X)`
-(`AlgebraicGeometry.Scheme.Modules.compactAlong_derivedExtendByZero_obj`). The extension by zero
+(`AlgebraicGeometry.Scheme.Opens.compactAlong_derivedExtendByZero_obj`). The extension by zero
 need not lie in `D_QCoh(𝒪_X)`; only its morphisms into `D_QCoh(𝒪_X)` are used. By the adjunction
 `j_! ⊣ j^*`, these are the morphisms from `G` to the restriction, and restriction sends
 `D_QCoh(𝒪_X)` into `D_QCoh(𝒪_U)` and preserves coproducts, being left adjoint to the total direct
 image.
 
-This is the first step of the proof that perfect objects on a quasi-compact quasi-separated scheme
-are compact in `D_QCoh`.
+It is applied in `TauCeti.AlgebraicGeometry.Modules.Perfect.Compact` to prove that perfect objects
+on a quasi-compact quasi-separated scheme are compact in `D_QCoh`.
 
 ## References
 
-* [Stacks Project, Proposition 36.17.1](https://stacks.math.columbia.edu/tag/09M1), the
-  extension-by-zero step of the proof.
+* [Stacks Project, Lemma 20.32.8](https://stacks.math.columbia.edu/tag/08BT), the derived
+  adjunction between extension by zero and restriction.
 -/
 
 public section
@@ -39,7 +39,9 @@ open CategoryTheory Limits Opposite TauCeti TauCeti.AlgebraicGeometry.Coherent
 
 universe u
 
-namespace AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Scheme.Opens
+
+open Scheme.Modules
 
 variable {X : Scheme.{u}} [HasDerivedCategory.{u} X.Modules] (U : X.Opens)
   [HasDerivedCategory.{u} U.toScheme.Modules]
@@ -70,4 +72,4 @@ theorem compactAlong_derivedExtendByZero_obj {G : DerivedCategory U.toScheme.Mod
     ((derivedExtendByZeroAdjunction U).compPreadditiveCoyonedaObjIso (G⟦n⟧) ≪≫
       preadditiveCoyoneda.mapIso (((derivedExtendByZero U).commShiftIso n).app G).symm.op))
 
-end AlgebraicGeometry.Scheme.Modules
+end AlgebraicGeometry.Scheme.Opens

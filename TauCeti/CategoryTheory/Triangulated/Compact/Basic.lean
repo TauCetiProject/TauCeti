@@ -9,9 +9,9 @@ public import Mathlib.CategoryTheory.Triangulated.Generators
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
-import TauCeti.CategoryTheory.Linear.FullSubcategory
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.CategoryTheory.Preadditive.Yoneda
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!

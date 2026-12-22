@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Affine
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.Compact
 import TauCeti.AlgebraicGeometry.Modules.Derived.ExtensionByZero.MayerVietoris
 import TauCeti.AlgebraicGeometry.Scheme.Induction
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 import TauCeti.Order.SupClosed
 
 /-!
@@ -22,15 +23,16 @@ morphisms lie in the universe of `X`. Every perfect object `E` of `D(𝒪_X)` is
 coproducts of `D_QCoh(𝒪_X)`
 (`AlgebraicGeometry.Scheme.Modules.isCompactForCoproducts_of_isPerfect`).
 
-The proof follows Stacks, Proposition 36.17.1, and uses no dual, no tensor product and no total
-direct image of a coproduct. Let `𝒦` be the objects `L` of `D(𝒪_X)` for which morphisms from
-every shift of `L` into `D_QCoh(𝒪_X)` commute with coproducts, `TauCeti.compactAlong` of the
-inclusion of `D_QCoh(𝒪_X)`; they form a triangulated subcategory. For an open `U` let `E_U` be
-the extension by zero of the restriction of `E` to `U`.
+The statement is the implication from perfect to compact of Stacks, Proposition 36.17.1. The proof
+there uses duals and derived tensor products; the one given here instead extends restrictions of
+the perfect object by zero and runs a Mayer–Vietoris induction over quasi-compact opens. Let `𝒦`
+be the objects `L` of `D(𝒪_X)` for which morphisms from every shift of `L` into `D_QCoh(𝒪_X)`
+commute with coproducts, `TauCeti.compactAlong` of the inclusion of `D_QCoh(𝒪_X)`; they form a
+triangulated subcategory. For an open `U` let `E_U` be the extension by zero of the restriction of
+`E` to `U`.
 
-* On an affine scheme, a strictly perfect complex is compact relative to `D_QCoh`
-  (`AlgebraicGeometry.Scheme.Modules.compactAlong_Q_obj_of_isStrictlyPerfect`): it corresponds to
-  a perfect complex of modules under the equivalence `DQCoh.affineEquivOfIsAffine`, and perfect
+* On an affine scheme, a strictly perfect complex is compact relative to `D_QCoh`: it corresponds
+  to a perfect complex of modules under the equivalence `DQCoh.affineEquivOfIsAffine`, and perfect
   complexes of modules are compact.
 * For an affine open `W` on which a strictly perfect complex represents `E`, `E_W` is in `𝒦`,
   because extension by zero carries objects compact relative to `D_QCoh(𝒪_W)` into `𝒦`.
@@ -46,7 +48,7 @@ the extension by zero of the restriction of `E` to `U`.
 ## References
 
 * [Stacks Project, Proposition 36.17.1](https://stacks.math.columbia.edu/tag/09M1), the
-  implication from perfect to compact.
+  implication from perfect to compact, by a different proof.
 -/
 
 public section
@@ -59,8 +61,9 @@ universe u
 namespace AlgebraicGeometry.Scheme.Modules
 
 /-- On an affine scheme, a strictly perfect complex is compact relative to `D_QCoh`: for every
-integer `n`, morphisms from its `n`-th shift into `D_QCoh` commute with coproducts. -/
-theorem compactAlong_Q_obj_of_isStrictlyPerfect {Y : Scheme.{u}} [IsAffine Y]
+integer `n`, morphisms from its `n`-th shift into `D_QCoh` commute with coproducts. This is the
+affine case of `compactAlong_of_isPerfect`. -/
+private theorem compactAlong_Q_obj_of_isStrictlyPerfect {Y : Scheme.{u}} [IsAffine Y]
     [HasDerivedCategory.{u} Y.Modules] {P : CochainComplex Y.Modules ℤ}
     (hP : isStrictlyPerfect Y P) : compactAlong (DQCoh Y).ι (Q.obj P) := by
   let e := Y.isoSpec
@@ -74,8 +77,7 @@ theorem compactAlong_Q_obj_of_isStrictlyPerfect {Y : Scheme.{u}} [IsAffine Y]
       ((Functor.mapDerivedCategoryCompIso _ _).app M).symm ≪≫
       e.hom.derivedRestrict.mapIso
         (i ≪≫ ((restrictFunctor e.inv).mapDerivedCategoryFactors.app P).symm) ≪≫
-      (e.hom.derivedRestrictComp e.inv (𝟙 Y) e.hom_inv_id).app (Q.obj P) ≪≫
-      (Scheme.derivedRestrictId Y).app (Q.obj P))
+      (derivedRestrictEquivalence e).counitIso.app (Q.obj P))
 
 section Induction
 
@@ -93,20 +95,19 @@ private abbrev StrictlyPerfectOn (W : X.Opens) : Prop :=
 variable {E}
 
 private lemma extCompact_bot : ExtCompact E ⊥ :=
-  compactAlong.of_isZero (isZero_derivedRestrictExtendByZero_bot_obj E)
+  compactAlong.of_isZero E.isZero_derivedRestrictExtendByZero_bot_obj
 
 /-- The step of the Mayer–Vietoris induction. -/
 private lemma extCompact_sup {U V : X.Opens} (h : ExtCompact E (U ⊓ V)) (hU : ExtCompact E U)
     (hV : ExtCompact E V) : ExtCompact E (U ⊔ V) :=
   compactAlong.of_distTriang₃ (derivedRestrictExtendByZeroTriangle_distinguished U V E) h
-    (compactAlong.of_distTriang₂ (t := binaryBiproductTriangle _ _)
-      (binaryBiproductTriangle_distinguished _ _) hU hV)
+    ((compactAlong (DQCoh X).ι).prop_biprod_of_isClosedUnderBinaryProducts hU hV)
 
 private lemma extCompact_of_isAffineOpen {W : X.Opens} (hW : IsAffineOpen W)
     (hE : StrictlyPerfectOn E W) : ExtCompact E W := by
   have : IsAffine W := hW
   obtain ⟨P, hP, ⟨e⟩⟩ := hE
-  exact (compactAlong_derivedExtendByZero_obj W
+  exact (W.compactAlong_derivedExtendByZero_obj
     ((compactAlong_Q_obj_of_isStrictlyPerfect hP).of_iso e)).of_iso
       ((derivedRestrictCompDerivedExtendByZeroIso W).app E)
 
@@ -127,19 +128,6 @@ private lemma extCompact_of_isCompact [QuasiSeparatedSpace X] {U : X.Opens}
       (hVW (h.mono (inf_le_left.trans le_sup_left))) (hV (h.mono le_sup_left))
       (hW (h.mono le_sup_right))) hE
 
-/-- Every point of `X` lies in an affine open on which a strictly perfect complex represents the
-perfect object `E`. -/
-private lemma exists_strictlyPerfectOn (hE : isPerfect X E) (x : X) :
-    ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ StrictlyPerfectOn E W := by
-  obtain ⟨U, hxU, P, hP, ⟨e⟩⟩ := (isPerfect_iff E).1 hE x
-  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
-  let := HasDerivedCategory.standard U.toScheme.Modules
-  let V : X.Opens := W
-  have hVU : V ≤ U := hWU
-  refine ⟨V, hW, hxW, _, isStrictlyPerfect_restrict (X.homOfLE hVU) hP, ⟨?_⟩⟩
-  exact Scheme.Hom.restrictIsoDerivedRestrict U.ι (X.homOfLE hVU) V.ι (X.homOfLE_ι hVU) e
-
 end Induction
 
 variable {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
@@ -152,7 +140,7 @@ theorem compactAlong_of_isPerfect (hE : isPerfect X E) : compactAlong (DQCoh X).
   let B : Set X.Opens := {V | IsCompact (V : Set X) ∧ StrictlyPerfectOn E V}
   have hcover : sSup B = ⊤ := by
     refine top_unique fun x _ ↦ TopologicalSpace.Opens.mem_sSup.2 ?_
-    obtain ⟨W, hW, hxW, hEW⟩ := exists_strictlyPerfectOn hE x
+    obtain ⟨W, hW, hxW, hEW⟩ := (isPerfect_iff_exists_isAffineOpen E).1 hE x
     exact ⟨W, ⟨hW.isCompact, hEW⟩, hxW⟩
   obtain ⟨t, ht, htop⟩ :=
     ((TopologicalSpace.Opens.isCompactElement_iff (⊤ : X.Opens)).2

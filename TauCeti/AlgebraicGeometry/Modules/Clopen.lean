@@ -18,9 +18,12 @@ import TauCeti.CategoryTheory.Limits.Shapes.Products
 The restriction units express a module as the product of the pushforwards of its restrictions
 to a disjoint open cover, with no finiteness hypothesis. Locally on each member, all other
 factors have zero sections, so the comparison is an isomorphism on every member of the cover.
-The pushforwards also have coproduct isomorphic to the original module
-(`TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso`). For a finite cover this
-gives the finite direct-sum decomposition.
+For a finite cover this also gives the finite direct-sum decomposition.
+
+For modules prescribed on the members of the cover, the product of their pushforwards is also
+their coproduct (`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso`), with no
+finiteness hypothesis. In particular every module is the coproduct of the pushforwards of its
+restrictions (`TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso`).
 -/
 
 public section
@@ -127,44 +130,6 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverHomEquiv_symm_restri
     (restrictFunctor (U j).ι).map ((clopenCoverHomEquiv U hcover hdisj F G).symm f) = f j := by
   rw [← clopenCoverHomEquiv_apply U hcover hdisj, Equiv.apply_symm_apply]
 
-/-- The coproduct of the pushforwards of a module's restrictions to a disjoint open cover is
-isomorphic to the original module, including for infinite covers. -/
-def TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso
-    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (M : X.Modules) :
-    M ≅ ∐ fun j ↦ (pushforward (U j).ι).obj ((restrictFunctor (U j).ι).obj M) := by
-  let R (i : J) := restrictFunctor (U i).ι
-  let F (i : J) := (pushforward (U i).ι).obj ((R i).obj M)
-  let f : M ⟶ ∐ F := (clopenCoverHomEquiv U hcover hdisj M (∐ F)).symm fun i ↦
-    (R i).map ((restrictAdjunction (U i).ι).unit.app M ≫ Sigma.ι F i)
-  have : IsIso f := by
-    refine (isIso_iff_of_isOpenCover (TopologicalSpace.IsOpenCover.mk hcover) f).2 fun i ↦ ?_
-    have : IsIso ((R i).map ((restrictAdjunction (U i).ι).unit.app M)) :=
-      inferInstanceAs (IsIso ((restrictFunctor (U i).ι).map
-        ((restrictAdjunction (U i).ι).unit.app M)))
-    have : PreservesColimitsOfShape (Discrete J) (R i) :=
-      (restrictAdjunction (U i).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
-    have : IsIso ((R i).map (Sigma.ι F i)) :=
-      Cofan.IsColimit.isIso_inj_of_isInitial
-        (isColimitOfHasCoproductOfPreservesColimit (R i) F) i fun j hj ↦
-        ((isZero_restrict_iff (F j) (U i)).2 fun V hV ↦
-          subsingleton_sections_pushforward_of_disjoint _ ((hdisj hj).symm.mono_left hV)).isInitial
-    refine (NatIso.isIso_map_iff (restrictFunctorIsoPullback (U i).ι) f).mp ?_
-    -- The map `f` was defined by gluing the maps on the members of the cover.
-    rw [show (R i).map f = _ from clopenCoverHomEquiv_symm_restrict U hcover hdisj _ i,
-      Functor.map_comp]
-    infer_instance
-  exact asIso f
-
-/-- On each member of the cover, the coproduct decomposition is the restricted unit followed
-by the inclusion of that member's summand. -/
-@[simp]
-theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_clopenCoverCoproductIso_hom
-    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (M : X.Modules) (j : J) :
-    (restrictFunctor (U j).ι).map (clopenCoverCoproductIso U hcover hdisj M).hom =
-      (restrictFunctor (U j).ι).map ((restrictAdjunction (U j).ι).unit.app M ≫
-        Sigma.ι (fun i ↦ (pushforward (U i).ι).obj ((restrictFunctor (U i).ι).obj M)) j) := by
-  simp [clopenCoverCoproductIso]
-
 /-- Each projection of the coefficient decomposition is the restriction unit. -/
 @[reassoc (attr := simp)]
 theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoefficientIso_hom_π
@@ -213,3 +178,93 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_isoOfClopen
   rw [← Functor.map_comp_assoc (restrictFunctor (U j).ι) (disjointGlue.mapIso U e).hom,
     disjointGlue.mapIso_hom_π, Functor.map_comp_assoc,
     (restrictAdjunction (U j).ι).counit_naturality, reassoc_of% (key M)]
+
+/-- A module pushed forward from a member of a family of disjoint opens restricts to zero on the
+other members. -/
+private theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isZero_restrictFunctor_obj_pushforward
+    (F : ∀ j, (U j).toScheme.Modules) (hdisj : Pairwise (Disjoint on U)) {i j : J} (hij : i ≠ j) :
+    IsZero ((restrictFunctor (U i).ι).obj ((pushforward (U j).ι).obj (F j))) :=
+  (isZero_restrict_iff _ (U i)).2 fun _ hV ↦
+    subsingleton_sections_pushforward_of_disjoint _ ((hdisj hij).mono_left hV)
+
+/-- On a member of a family of disjoint opens, the inclusion of its summand into the coproduct of
+the pushforwards is an isomorphism, since the other summands restrict to zero. -/
+private theorem TauCeti.AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_sigmaι
+    (F : ∀ j, (U j).toScheme.Modules) (hdisj : Pairwise (Disjoint on U)) (j : J) :
+    IsIso ((restrictFunctor (U j).ι).map
+      (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j)) :=
+  have : PreservesColimitsOfShape (Discrete J) (restrictFunctor (U j).ι) :=
+    (restrictAdjunction (U j).ι).leftAdjoint_preservesColimits.preservesColimitsOfShape
+  Cofan.IsColimit.isIso_inj_of_isInitial
+    (isColimitOfHasCoproductOfPreservesColimit (restrictFunctor (U j).ι) _) j fun _ hi ↦
+      (isZero_restrictFunctor_obj_pushforward U F hdisj hi.symm).isInitial
+
+variable (F : ∀ j, (U j).toScheme.Modules)
+
+/-- **The module glued from a disjoint open cover is a coproduct.** For modules `F j` on the
+members of a cover of `X` by pairwise disjoint opens `U j`, the product `disjointGlue U F` of the
+pushforwards of the `F j` is also their coproduct, including for infinite covers. -/
+def TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) :
+    disjointGlue U F ≅ ∐ fun j ↦ (pushforward (U j).ι).obj (F j) :=
+  isoOfClopenCover U hcover hdisj fun j ↦
+    have := isIso_restrictFunctor_map_π_disjointGlue F hdisj j
+    have := isIso_restrictFunctor_map_sigmaι U F hdisj j
+    asIso ((restrictFunctor (U j).ι).map (disjointGlue.π U F j)) ≪≫
+      asIso ((restrictFunctor (U j).ι).map (Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j))
+
+/-- On each member of the cover, the comparison of `disjointGlue U F` with the coproduct is the
+projection to that member's factor followed by the inclusion of its summand. -/
+@[simp]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.restrictFunctor_map_coproductIso_hom
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (j : J) :
+    (restrictFunctor (U j).ι).map (disjointGlue.coproductIso U F hcover hdisj).hom =
+      (restrictFunctor (U j).ι).map (disjointGlue.π U F j ≫
+        Sigma.ι (fun i ↦ (pushforward (U i).ι).obj (F i)) j) := by
+  rw [disjointGlue.coproductIso, restrictFunctor_map_isoOfClopenCover_hom, Functor.map_comp]
+  rfl
+
+/-- The comparison of `disjointGlue U F` with the coproduct carries the projections of the product
+to those of the coproduct. -/
+@[reassoc (attr := simp)]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.coproductIso_hom_π [DecidableEq J]
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (j : J) :
+    (disjointGlue.coproductIso U F hcover hdisj).hom ≫
+      Sigma.π (fun i ↦ (pushforward (U i).ι).obj (F i)) j = disjointGlue.π U F j := by
+  apply (clopenCoverHomEquiv U hcover hdisj _ _).injective
+  funext i
+  rw [clopenCoverHomEquiv_apply, clopenCoverHomEquiv_apply, Functor.map_comp,
+    disjointGlue.restrictFunctor_map_coproductIso_hom, ← Functor.map_comp, Category.assoc]
+  by_cases hij : i = j
+  · subst hij
+    simp
+  · exact (isZero_restrictFunctor_obj_pushforward U F hdisj hij).eq_of_tgt _ _
+
+/-- The coproduct of the pushforwards of a module's restrictions to a disjoint open cover is
+isomorphic to the original module, including for infinite covers. -/
+def TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (M : X.Modules) :
+    M ≅ ∐ fun j ↦ (pushforward (U j).ι).obj ((restrictFunctor (U j).ι).obj M) :=
+  clopenCoverProductIso U hcover hdisj M ≪≫ disjointGlue.coproductIso U _ hcover hdisj
+
+/-- On each member of the cover, the coproduct decomposition is the restricted unit followed
+by the inclusion of that member's summand. -/
+@[simp]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_clopenCoverCoproductIso_hom
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (M : X.Modules) (j : J) :
+    (restrictFunctor (U j).ι).map (clopenCoverCoproductIso U hcover hdisj M).hom =
+      (restrictFunctor (U j).ι).map ((restrictAdjunction (U j).ι).unit.app M ≫
+        Sigma.ι (fun i ↦ (pushforward (U i).ι).obj ((restrictFunctor (U i).ι).obj M)) j) := by
+  rw [clopenCoverCoproductIso, Iso.trans_hom, Functor.map_comp,
+    disjointGlue.restrictFunctor_map_coproductIso_hom, ← Functor.map_comp,
+    clopenCoverProductIso_hom_π_assoc]
+
+/-- Each projection of the coproduct decomposition is the restriction unit. -/
+@[reassoc (attr := simp)]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoproductIso_hom_π [DecidableEq J]
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (M : X.Modules) (j : J) :
+    (clopenCoverCoproductIso U hcover hdisj M).hom ≫
+      Sigma.π (fun i ↦ (pushforward (U i).ι).obj ((restrictFunctor (U i).ι).obj M)) j =
+        (restrictAdjunction (U j).ι).unit.app M := by
+  rw [clopenCoverCoproductIso, Iso.trans_hom, Category.assoc, disjointGlue.coproductIso_hom_π,
+    clopenCoverProductIso_hom_π]

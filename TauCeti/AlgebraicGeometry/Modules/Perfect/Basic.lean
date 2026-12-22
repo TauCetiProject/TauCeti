@@ -36,6 +36,8 @@ mention a derived category at all.
   quasi-isomorphism (`isPerfectComplex_iff_of_quasiIso`).
 * `isPerfect_iff_exists_free`: perfect objects are locally represented by bounded complexes of
   finite free modules (Stacks, Lemma 20.49.3, Tag 0BCJ).
+* `isPerfect_iff_exists_isAffineOpen`: the neighbourhoods carrying the strictly perfect complexes
+  may be taken affine.
 * `isPerfect_derivedRestrict`, `isPerfect_iff_of_isOpenCover`: perfectness is preserved by
   restriction along open immersions and is local on `X`; likewise `isPerfectComplex_restrict`
   and `isPerfectComplex_iff_of_isOpenCover` for complexes.
@@ -179,6 +181,28 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
     obtain ⟨U, hx, P, hP, ⟨e'⟩⟩ := h x
     let := HasDerivedCategory.standard U.toScheme.Modules
     exact ⟨U, hx, P, hP, ⟨e' ≪≫ U.ι.derivedRestrict.mapIso e⟩⟩
+
+/-- **Affine local models**: an object `E` of `D(𝒪_X)` is perfect exactly when every point has an
+affine open neighbourhood `W` with a strictly perfect complex on `W` representing `E|_W`. Any
+model of the derived categories `D(𝒪_W)` may be used. -/
+theorem isPerfect_iff_exists_isAffineOpen
+    [∀ W : X.Opens, HasDerivedCategory.{w'} W.toScheme.Modules] (E : DerivedCategory X.Modules) :
+    isPerfect X E ↔ ∀ x : X, ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧
+      ∃ P : CochainComplex W.toScheme.Modules ℤ, isStrictlyPerfect W P ∧
+        Nonempty (Q.obj P ≅ W.ι.derivedRestrict.obj E) := by
+  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨U, hxU, P, hP, ⟨e⟩⟩ := h x
+    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
+      X.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
+    let := HasDerivedCategory.standard U.toScheme.Modules
+    have hWU : W ≤ U := hWU
+    exact ⟨W, hW, hxW, _, isStrictlyPerfect_restrict (X.homOfLE hWU) hP,
+      ⟨Scheme.Hom.restrictIsoDerivedRestrict U.ι (X.homOfLE hWU) _ (X.homOfLE_ι hWU) e⟩⟩
+  · obtain ⟨W, -, hxW, P, hP, ⟨e⟩⟩ := h x
+    -- Restriction along the identity of `W` changes the model of `D(𝒪_W)` to the standard one.
+    exact ⟨W, hxW, _, isStrictlyPerfect_restrict (𝟙 _) hP,
+      ⟨@Scheme.Hom.restrictIsoDerivedRestrict _ _ _ (HasDerivedCategory.standard _) _ _
+        W.ι _ (𝟙 _) _ W.ι _ (Category.id_comp _) _ _ e⟩⟩
 
 /-- Perfectness is preserved by derived restriction along an open immersion. -/
 theorem isPerfect_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (f : Y ⟶ X)
