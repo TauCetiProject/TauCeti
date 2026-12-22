@@ -8,13 +8,13 @@ module
 public import TauCeti.Analysis.NeuralNetwork.ReLU.Tent
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.Floor.Digits
+import TauCeti.Algebra.Ring.Basic
 
 /-!
 # Yarotsky's approximation of the square
@@ -83,11 +83,6 @@ theorem yarotskyApprox_sub_yarotskyApprox_succ (m : ℕ) (x : ℝ) :
     yarotskyApprox m x - yarotskyApprox (m + 1) x = tent^[m + 1] x / 4 ^ (m + 1) := by
   rw [yarotskyApprox_succ]
   ring
-
-/-- `4 ^ n = 2 ^ (2 * n)`. -/
-private theorem four_pow_eq_two_pow_two_mul (n : ℕ) : (4 : ℝ) ^ n = 2 ^ (2 * n) := by
-  rw [pow_mul]
-  norm_num
 
 /-- On the dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`, the error of
 `yarotskyApprox m` is `(x - k / 2 ^ m) * ((k + 1) / 2 ^ m - x)`. -/
@@ -182,23 +177,19 @@ example : yarotskyApprox 1 (1 / 4) - (1 / 4) ^ 2 = 1 / 16 := by
 `σ(-a)`, `σ(y)`, `σ(y - 1/2)` and `σ(y - 1)` maps `(a, y)` to `(a - tent y / c, tent y)`. -/
 theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
     ReLUNetRealizes ![2, 5, 2] fun z : Fin 2 → ℝ ↦ ![z 0 - tent (z 1) / c, tent (z 1)] := by
-  rw [← Fin.cons_vecCons, reluNetRealizes_cons_iff one_ne_zero]
-  -- `V` is opaque, so that `simp` does not unfold it in `reluNetRealizes_depth_one_iff`.
-  obtain ⟨V, hV⟩ : ∃ V : Matrix (Fin 2) (Fin 5) ℝ,
-      V = !![1, -1, -2 / c, 4 / c, -2 / c; 0, 0, 2, -4, 2] := ⟨_, rfl⟩
-  refine ⟨!![1, 0; -1, 0; 0, 1; 0, 1; 0, 1], ![0, 0, 0, -(1 / 2), -1], fun u ↦ V *ᵥ u + 0,
-    reluNetRealizes_depth_one_iff.2 ⟨rfl, rfl, V, 0, fun _ ↦ rfl⟩, fun z ↦ ?_⟩
-  have h : max 0 (z 0) - max 0 (-z 0) = z 0 := by
-    rw [max_comm 0, max_comm 0]
-    exact max_zero_sub_max_neg_zero_eq_self (z 0)
-  funext i
+  -- The identity network for `a` in parallel with the network of `tent` for `y`.
+  have h := (((reluNetRealizes_affine 1 (1 : Matrix (Fin 1) (Fin 1) ℝ) 0).parallel
+    (reluNetComputes_iff_reluNetRealizes.1 reluNetComputes_tent)).affine_comp two_ne_zero
+      !![1, -1 / c; 0, 1] 0).congr_widths (d' := ![2, 5, 2]) rfl fun i ↦ by fin_cases i <;> rfl
+  convert h using 1
+  funext z i
   fin_cases i
-  · have hz : z 0 - tent (z 1) / c = max 0 (z 0) - max 0 (-z 0) - 2 / c * max 0 (z 1) +
-        4 / c * max 0 (z 1 - 1 / 2) - 2 / c * max 0 (z 1 - 1) := by
-      rw [h, tent_def]
-      ring
-    simpa [hV, mulVec, dotProduct, Fin.sum_univ_five, sub_eq_add_neg, neg_div] using hz
-  · simp [hV, Matrix.mulVec, dotProduct, Fin.sum_univ_five, tent_def, sub_eq_add_neg]
+  · simp only [Fin.zero_eta, cons_val_zero, one_mulVec, add_zero, cons_mulVec, cons_dotProduct,
+      one_mul, dotProduct_of_isEmpty, empty_mulVec, Pi.add_apply, Pi.zero_apply]
+    change z 0 - tent (z 1) / c = z 0 + -1 / c * tent (z 1)
+    ring
+  · simp [Fin.append]
+    rfl
 
 /-- The pair `(yarotskyApprox m x, tent^[m] x)` is realized by a ReLU network of depth `m + 1`
 whose hidden layers all have width `5`. -/

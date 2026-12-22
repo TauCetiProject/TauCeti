@@ -99,7 +99,7 @@ theorem eq_of_floor_two_pow_mul_eq {x y : K} {n k n' k' : ℕ}
 
 omit [FloorSemiring K] in
 /-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
-`k < 2 ^ m`: that of the largest such `k` with `k / 2 ^ m ≤ x`. -/
+`k < 2 ^ m`. -/
 theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
     ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
   classical
