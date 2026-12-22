@@ -430,6 +430,13 @@ lemma preimageSkeleton_add_one_eq_preimage_skeletonLT (f : E → X) (k : ℕ) (q
 lemma monotone_preimageSkeleton (f : E → X) : Monotone (preimageSkeleton C f) :=
   fun _ _ h ↦ Set.preimage_mono (skeletonLT_mono (by exact_mod_cast Int.toNat_le_toNat (by lia)))
 
+variable (C) in
+/-- The skeleta of a relative CW complex, indexed by the integers as in `TauCeti.preimageSkeleton`,
+form an increasing family. -/
+lemma monotone_skeletonLT_toNat :
+    Monotone fun q : ℤ ↦ (skeletonLT C ((q + 1).toNat : ℕ∞) : Set X) := fun _ _ h ↦ by
+  simpa only [preimageSkeleton_def, Set.preimage_id] using monotone_preimageSkeleton (C := C) id h
+
 /-- A map over `X` carries each stage of the skeletal filtration into the corresponding stage. -/
 lemma mapsTo_preimageSkeleton {E' : Type*} {f : E → X} {f' : E' → X} (g : E → E')
     (hg : ∀ x, f' (g x) = f x) (q : ℤ) :

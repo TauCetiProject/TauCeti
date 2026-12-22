@@ -47,6 +47,8 @@ product of a relative CW complex with any compact regular space
   closed cells and cell frontiers are described by `TauCeti.map_relCWComplexCylinder_apply`,
   `TauCeti.openCell_relCWComplexCylinder`, `TauCeti.closedCell_relCWComplexCylinder` and
   `TauCeti.cellFrontier_relCWComplexCylinder`.
+* `TauCeti.mem_skeletonLT_relCWComplexCylinder`: the cylinder on `skeletonLT C n` lies in
+  `skeletonLT (C ×ˢ univ) (n + 1)`.
 
 ## Implementation notes
 
@@ -374,5 +376,24 @@ theorem cellFrontier_relCWComplexCylinder :
       cellFrontier n (cellCylinderEquiv n i) ×ˢ univ ∪
         closedCell n (cellCylinderEquiv n i) ×ˢ {0, 1} := by
   simp only [cellFrontier, map_relCWComplexCylinder, image_sphere_cylinderCellMap]
+
+section Skeleton
+
+attribute [local instance] relCWComplexCylinder
+
+/-- The cylinder on `skeletonLT C n` lies in `skeletonLT (C × I) (n + 1)`, for the CW structure of
+the cylinder relative to `C ×ˢ {0, 1} ∪ D ×ˢ univ`. -/
+theorem mem_skeletonLT_relCWComplexCylinder {n : ℕ} {z : X × I}
+    (hz : z.1 ∈ (skeletonLT C n : Set X)) :
+    z ∈ (skeletonLT (C ×ˢ (univ : Set I)) ((n + 1 : ℕ) : ℕ∞) : Set (X × I)) := by
+  obtain hD | ⟨m, hm, j, hj⟩ := RelCWComplex.mem_skeletonLT_iff.1 hz
+  · exact (skeletonLT _ _).base_subset (Or.inr ⟨hD, mem_univ _⟩)
+  · refine closedCell_subset_skeletonLT (m + 1) ((cellCylinderEquiv m).symm j) |>.trans
+      (skeletonLT_mono ?_) ?_
+    · exact_mod_cast Nat.succ_le_succ (Nat.succ_le_of_lt (Nat.cast_lt.1 hm))
+    · rw [closedCell_relCWComplexCylinder, Equiv.apply_symm_apply]
+      exact ⟨openCell_subset_closedCell m j hj, mem_univ _⟩
+
+end Skeleton
 
 end TauCeti

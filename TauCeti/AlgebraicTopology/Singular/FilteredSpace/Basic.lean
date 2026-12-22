@@ -628,6 +628,18 @@ lemma filteredSpaceSpectralSequenceMap_def :
         (CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) hX hX' g hg)) :=
   (rfl)
 
+variable {R hX hX' g hg} in
+/-- Whether a map of filtered spaces induces an isomorphism on a page does not depend on how the
+filtrations are written. It passes between families of subsets which are equal, but not by
+unfolding, such as `TauCeti.preimageSkeleton` and the preimages of skeleta. -/
+theorem isIso_filteredSpaceSpectralSequenceMap_hom_congr {X₁ : ℤ → Set Y} {X₁' : ℤ → Set Y'}
+    {hX₁ : Monotone X₁} {hX₁' : Monotone X₁'} {hg₁ : ∀ q, Set.MapsTo g (X₁ q) (X₁' q)}
+    (h : X = X₁) (h' : X' = X₁') (r : ℤ) (hr : 2 ≤ r)
+    (hi : IsIso ((filteredSpaceSpectralSequenceMap R hX hX' g hg).hom r hr)) :
+    IsIso ((filteredSpaceSpectralSequenceMap R hX₁ hX₁' g hg₁).hom r hr) := by
+  subst h h'
+  exact hi
+
 /-- The identity of a filtered space induces the identity of its spectral sequence. -/
 @[simp]
 lemma filteredSpaceSpectralSequenceMap_id

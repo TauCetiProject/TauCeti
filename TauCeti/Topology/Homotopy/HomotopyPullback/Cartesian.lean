@@ -43,6 +43,10 @@ equivalences and strict-vs.-homotopy pullback comparisons along Hurewicz and Ser
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_pullbackLift_of_bot`,
   `CategoryTheory.IsPullback.isHomotopyCartesian_of_right`,
   `CategoryTheory.IsPullback.isHomotopyCartesian_of_bot`: Hurewicz and Serre fibration squares.
+* `CategoryTheory.IsPullback.isWeakHomotopyEquivalence_of_serreFibrations`,
+  `CategoryTheory.IsPullback.isWeakHomotopyEquivalence_restrict_preimage`: in a pullback square of a
+  Serre fibration, a weak homotopy equivalence of the bases, or of subsets of them, gives one of
+  the total spaces, or of the preimages.
 
 ## References
 
@@ -500,6 +504,26 @@ pullback square `IsPullback α p' p h` in `TopCat` whose bottom map `h` is a Ser
 homotopy-cartesian. -/
 theorem isHomotopyCartesian_of_bot (hpb : IsPullback α p' p h) (hh : serreFibrations h) :
     hpb.toCommSq.IsHomotopyCartesian := (hpb.flip.isHomotopyCartesian_of_right hh).flip
+
+/-- The pullback of a Serre fibration along a weak homotopy equivalence of bases is weakly
+equivalent to it, for any pullback square. The concrete base change is
+`TauCeti.TopCat.isWeakHomotopyEquivalence_pullbackSnd`. -/
+theorem isWeakHomotopyEquivalence_of_serreFibrations (hpb : IsPullback α p' p h)
+    (hp : serreFibrations p) (hh : h.hom.IsWeakHomotopyEquivalence) :
+    α.hom.IsWeakHomotopyEquivalence :=
+  (ContinuousMap.Homotopy.isHomotopyCartesian_iff_top_of_bot _ hh).1
+    ((TauCeti.isHomotopyCartesian_iff_homotopy _).1 (hpb.isHomotopyCartesian_of_right hp))
+
+/-- If the map of bases of a pullback square whose right vertical map is a Serre fibration restricts
+to a weak homotopy equivalence `S ⟶ S'` of subsets of the bases, then the map of total spaces
+restricts to a weak homotopy equivalence of the preimages of `S` and `S'`. -/
+theorem isWeakHomotopyEquivalence_restrict_preimage (hpb : IsPullback α p' p h)
+    (hp : serreFibrations p) {S : Set B'} {S' : Set B} (hS : Set.MapsTo h S S')
+    (hw : (⟨hS.restrict, h.hom.continuous.restrict hS⟩ : C(S, S')).IsWeakHomotopyEquivalence) :
+    (⟨(α.mapsTo_preimage_of_comp_eq_comp hpb.w hS).restrict, α.hom.continuous.restrict _⟩ :
+      C(p' ⁻¹' S, p ⁻¹' S')).IsWeakHomotopyEquivalence :=
+  (hpb.restrictPreimage hS).isWeakHomotopyEquivalence_of_serreFibrations
+    (mem_serreFibrations_restrictPreimage hp S') hw
 
 end CategoryTheory.IsPullback
 
