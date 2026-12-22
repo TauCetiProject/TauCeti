@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.EMetricSpace.MetricCoupling
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Compact
@@ -158,6 +157,7 @@ theorem sigmaPseudoEMetricSpace_edist_mk_mk (hf : ∀ i, IsMetricCoupling (f i))
 
 /-- Between two different summands, the glued extended pseudometric is the length of the shortest
 path through `Y`. -/
+@[simp]
 theorem sigmaPseudoEMetricSpace_edist_of_ne (hf : ∀ i, IsMetricCoupling (f i)) {i j : ι}
     (hij : i ≠ j) (x : X i) (x' : X j) :
     (sigmaPseudoEMetricSpace hf).edist ⟨i, x⟩ ⟨j, x'⟩ = ⨅ y, f i x y + f j x' y := by

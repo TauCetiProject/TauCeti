@@ -38,10 +38,8 @@ noncomputable def uniformIcc (n : ℕ) : Measure (Icc (0 : ℝ) (1 + 1 / (n + 1)
 theorem map_uniformIcc (n : ℕ) :
     (uniformIcc n).map Subtype.val = uniformMeasure 0 (1 + 1 / (n + 1)) := by
   rw [uniformIcc, (MeasurableEmbedding.subtypeVal measurableSet_Icc).map_comap, Subtype.range_coe]
-  refine Measure.restrict_eq_self_of_ae_mem ?_
-  rw [uniformMeasure_eq_smul]
-  exact Measure.ae_smul_measure ((ae_restrict_mem measurableSet_Ioc).mono
-    fun _ hx ↦ Ioc_subset_Icc_self hx) _
+  exact Measure.restrict_eq_self_of_ae_mem
+    (ae_mem_Ioc_uniformMeasure.mono fun _ hx ↦ Ioc_subset_Icc_self hx)
 
 /-- The uniform measure on `[0, 1 + 1 / (n + 1)]` is a probability measure. -/
 instance isProbabilityMeasure_uniformIcc (n : ℕ) : IsProbabilityMeasure (uniformIcc n) := by
