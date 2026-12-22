@@ -225,13 +225,8 @@ instance : One (K.HeckeFunctionAlgebra A) :=
 instance : Mul (K.HeckeFunctionAlgebra A) :=
   ⟨fun f f' ↦ ⟨K.heckeConv f f', f.isHeckeFunction.heckeConv f'.isHeckeFunction⟩⟩
 
-theorem coe_zero : ⇑(0 : K.HeckeFunctionAlgebra A) = 0 := (rfl)
-
-theorem coe_add (f f' : K.HeckeFunctionAlgebra A) : ⇑(f + f') = f + f' := (rfl)
-
 /-- The zero Hecke function evaluates pointwise, as required by Mathlib's `FunLike` API. With
-`IsAddApply`, this provides the `simp` lemmas `FunLike.coe_zero` and `FunLike.coe_add`, which
-supersede `coe_zero` and `coe_add` as `simp` lemmas. -/
+`IsAddApply`, this provides the `simp` lemmas `FunLike.coe_zero` and `FunLike.coe_add`. -/
 instance : IsZeroApply (K.HeckeFunctionAlgebra A) where
 
 /-- Addition of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
@@ -250,7 +245,7 @@ theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
   rw [coe_mul, heckeConv_def]
 
 instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
-  DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ ↦ coe_nsmul _ _
+  DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦ coe_nsmul _ _
 
 instance : Module A (K.HeckeFunctionAlgebra A) where
   one_smul f := ext fun x ↦ by simp
@@ -268,12 +263,12 @@ instance : Semiring (K.HeckeFunctionAlgebra A) where
   mul_one f := ext fun x ↦ by
     rw [coe_mul, coe_one,
       heckeConv_indicator_one_right fun g _ hk ↦ f.isHeckeFunction.mul_right g hk]
-  zero_mul f := ext fun x ↦ by rw [coe_mul, coe_zero, heckeConv_zero_left]
-  mul_zero f := ext fun x ↦ by rw [coe_mul, coe_zero, heckeConv_zero_right]
+  zero_mul f := ext fun x ↦ by rw [coe_mul, FunLike.coe_zero, heckeConv_zero_left]
+  mul_zero f := ext fun x ↦ by rw [coe_mul, FunLike.coe_zero, heckeConv_zero_right]
   left_distrib f f₁ f₂ := ext fun x ↦ by
-    simp only [coe_mul, coe_add, heckeConv_add_right K f.isHeckeFunction.finite_support]
+    simp only [coe_mul, FunLike.coe_add, heckeConv_add_right K f.isHeckeFunction.finite_support]
   right_distrib f₁ f₂ f := ext fun x ↦ by
-    simp only [coe_mul, coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
+    simp only [coe_mul, FunLike.coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
       f₂.isHeckeFunction.finite_support]
 
 open scoped Pointwise in
