@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.PowerSeries.Taylor
+public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
@@ -21,6 +23,12 @@ algebra map implements `PowerSeries.taylor`, and its inverse is translation by `
 The construction uses Mathlib's `PowerSeries.aeval`, the algebra-homomorphism form of
 continuous power-series evaluation. Its polynomial equation and density determine the
 translation and give the addition law for successive shifts.
+
+For a ring `B` that is complete and separated for the powers of an ideal `I`, the translation
+`PowerSeries.adicTaylorAlgHom I` by an element `c` of the radical of `I` is stated without a
+topology on `B`. Its coefficients are finite binomial sums modulo each power of `I`
+(`PowerSeries.coeff_adicTaylorAlgHom_sub_sum_mem`), and for the `I`-adic topology it is
+`PowerSeries.taylorAlgHom` (`PowerSeries.adicTaylorAlgHom_eq_taylorAlgHom`).
 -/
 
 public section
@@ -159,5 +167,110 @@ theorem taylorAlgHom_map {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAdd
   simp only [Function.comp_apply, ← Polynomial.polynomial_map_coe, taylorAlgHom_coe,
     Polynomial.taylor_apply, Polynomial.map_comp, Polynomial.map_add, Polynomial.map_X,
     Polynomial.map_C]
+
+/-! ### Translation over an adically complete ring -/
+
+section Adic
+
+variable {B : Type*} [CommRing B] (I : Ideal B) [IsAdicComplete I B] {c : B}
+
+/-- Translation `X ↦ X + C c` of power series over a ring `B` that is complete and separated for
+the powers of an ideal `I`, by an element `c` of the radical of `I`. It is `taylorAlgHom` for the
+`I`-adic topology. -/
+noncomputable def adicTaylorAlgHom (hc : c ∈ I.radical) : B⟦X⟧ →ₐ[B] B⟦X⟧ :=
+  letI : TopologicalSpace B := I.adicTopology
+  haveI hI : IsAdic I := rfl
+  haveI : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
+  letI : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
+  haveI : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  haveI : IsLinearTopology B B := hI.isLinearTopology
+  haveI : CompleteSpace B := (hI.isAdicComplete_iff.mp ‹_›).1
+  haveI : T2Space B := (hI.isAdicComplete_iff.mp ‹_›).2
+  taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc)
+
+/-- For the `I`-adic topology, the coefficient of degree `j` of an adic translate is the convergent
+binomial sum indexed by the original degrees `i + j`. -/
+theorem hasSum_coeff_adicTaylorAlgHom [TopologicalSpace B] (hI : IsAdic I) (hc : c ∈ I.radical)
+    (f : B⟦X⟧) (j : ℕ) :
+    HasSum (fun i : ℕ ↦ ((i + j).choose j : B) * coeff (i + j) f * c ^ i)
+      (coeff j (adicTaylorAlgHom I hc f)) := by
+  obtain rfl := hI
+  exact @hasSum_coeff_taylorAlgHom B _ (_) (_) (_) (_) (_) (_) _ (_) f j
+
+/-- For the `I`-adic topology, adic translation is the coefficient-defined Taylor translation. -/
+theorem adicTaylorAlgHom_eq_taylor [TopologicalSpace B] (hI : IsAdic I) (hc : c ∈ I.radical)
+    (f : B⟦X⟧) : adicTaylorAlgHom I hc f = taylor c f := by
+  have : T2Space B := hI.isHausdorff_iff.mp inferInstance
+  ext j
+  rw [coeff_taylor, evalAt_def, ← (hasSum_coeff_adicTaylorAlgHom I hI hc f j).tsum_eq]
+  simp only [coeff_hasseDeriv, smul_eq_mul]
+
+/-- For the `I`-adic topology, adic translation is continuous Taylor translation. -/
+theorem adicTaylorAlgHom_eq_taylorAlgHom [UniformSpace B] [IsUniformAddGroup B]
+    [IsTopologicalRing B] [IsLinearTopology B B] [CompleteSpace B] [T2Space B] (hI : IsAdic I)
+    (hc : c ∈ I.radical) : adicTaylorAlgHom I hc =
+      taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc) :=
+  AlgHom.ext fun f ↦ (adicTaylorAlgHom_eq_taylor I hI hc f).trans (taylorAlgHom_eq_taylor _ f).symm
+
+/-- On a polynomial, adic translation is ordinary polynomial Taylor translation. -/
+@[simp]
+theorem adicTaylorAlgHom_coe (hc : c ∈ I.radical) (p : B[X]) :
+    adicTaylorAlgHom I hc (p : B⟦X⟧) = (Polynomial.taylor c p : B⟦X⟧) := by
+  let : TopologicalSpace B := I.adicTopology
+  rw [adicTaylorAlgHom_eq_taylor I rfl, taylor_coe]
+
+/-- Adic translation fixes constant series. -/
+@[simp]
+theorem adicTaylorAlgHom_C (hc : c ∈ I.radical) (b : B) :
+    adicTaylorAlgHom I hc (C b) = C b :=
+  (adicTaylorAlgHom I hc).commutes b
+
+/-- Adic translation sends the variable to the shifted variable. -/
+@[simp]
+theorem adicTaylorAlgHom_X (hc : c ∈ I.radical) : adicTaylorAlgHom I hc X = X + C c := by
+  simpa using adicTaylorAlgHom_coe I hc Polynomial.X
+
+/-- **Composition of adic translations.** Translating by `c` and then by `d` is translating by
+`d + c`. -/
+theorem adicTaylorAlgHom_adicTaylorAlgHom {d : B} (hc : c ∈ I.radical) (hd : d ∈ I.radical)
+    (f : B⟦X⟧) : adicTaylorAlgHom I hd (adicTaylorAlgHom I hc f) =
+      adicTaylorAlgHom I (add_mem hd hc) f :=
+  @taylorAlgHom_taylorAlgHom B _ (_) (_) (_) (_) (_) (_) _ _ (_) (_) f
+
+/-- **The coefficients of an adic translate.** If `c ^ n ∈ I`, then modulo `I ^ k` the coefficient
+of degree `j` of the translate by `c` is the binomial sum of its first `n * k` terms. -/
+theorem coeff_adicTaylorAlgHom_sub_sum_mem {n : ℕ} (hn : c ^ n ∈ I) (f : B⟦X⟧) (j k : ℕ) :
+    coeff j (adicTaylorAlgHom I ⟨n, hn⟩ f) -
+      ∑ i ∈ Finset.range (n * k), ((i + j).choose j : B) * coeff (i + j) f * c ^ i ∈ I ^ k := by
+  let : TopologicalSpace B := I.adicTopology
+  have hI : IsAdic I := rfl
+  have : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
+  -- The tail of the convergent sum lies in the closed ideal `I ^ k`.
+  refine (hI.isClosed_pow k).mem_of_tendsto
+    ((hasSum_nat_add_iff' (n * k)).mpr (hasSum_coeff_adicTaylorAlgHom I hI ⟨n, hn⟩ f j))
+    (.of_forall fun s ↦ sum_mem fun i _ ↦ Ideal.mul_mem_left _ _ ?_)
+  rw [pow_add, pow_mul]
+  exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow hn k)
+
+/-- **Naturality of adic translation.** A ring homomorphism `φ` with `φ(I) ⊆ J` between adically
+complete rings commutes with translating the series and the shift. -/
+theorem map_adicTaylorAlgHom {A : Type*} [CommRing A] {J : Ideal A} [IsAdicComplete J A]
+    {φ : B →+* A} (hφ : I ≤ J.comap φ) (hc : c ∈ I.radical) (f : B⟦X⟧) :
+    map φ (adicTaylorAlgHom I hc f) = adicTaylorAlgHom J
+      ((Ideal.radical_mono hφ).trans_eq (Ideal.comap_radical φ J).symm hc) (map φ f) := by
+  obtain ⟨n, hn⟩ := hc
+  ext j
+  -- Both coefficients agree modulo every power of `J` with the image of the same finite sum.
+  rw [← sub_eq_zero]
+  refine IsHausdorff.haus (I := J) inferInstance _ fun k ↦ ?_
+  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
+  have h₁ := Ideal.le_comap_pow φ k (Ideal.pow_right_mono hφ k
+    (coeff_adicTaylorAlgHom_sub_sum_mem I hn f j k))
+  have h₂ := coeff_adicTaylorAlgHom_sub_sum_mem J (n := n) (c := φ c) (by simpa using hφ hn)
+    (map φ f) j k
+  rw [Ideal.mem_comap] at h₁
+  simpa using sub_mem h₁ h₂
+
+end Adic
 
 end PowerSeries
