@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Module
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
-import TauCeti.NumberTheory.Cyclotomic.Inertia
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -351,7 +351,8 @@ theorem smul_sub_mem_evenCocycles (y : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
   have h1 {g : Ω ≃ₐ[E] Ω} (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1) :
       tateTwistChar ℓ E Ω O e g • y - y = 0 := by
     simp [tateTwistChar_apply, hg]
-  refine (mem_evenCocycles_iff hc).mpr ⟨hlc, hcoc, fun g hg ↦ h1 ?_, fun g hg ↦ h1 hg.2,
+  refine (mem_evenCocycles_iff hc).mpr ⟨hlc, hcoc, fun g hg ↦ h1 ?_,
+    fun g hg ↦ h1 (mem_cyclotomicKerAbove_iff.mp hg).2,
     fun g ↦ by rw [tateTwistChar_algAutCongr]⟩
   refine cyclotomicCharacter_eq_one_of_mem_inertiaAbove (fun v hv ↦ ?_) hg
   simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_or] at hv

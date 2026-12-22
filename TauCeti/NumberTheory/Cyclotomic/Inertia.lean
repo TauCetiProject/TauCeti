@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.RingTheory.Valuation.Ramification.TameGenerator
 
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
@@ -21,9 +20,8 @@ subgroup) and Tau Ceti's inertia group of `A` for the action of `Gal(L/K)` on `L
 `Gal(L/K)` (`ValuationSubring.inertiaGroup_algEquiv_eq_map_inertiaSubgroup`). So the triviality
 of the cyclotomic characters on the inertia groups at places prime to `ℓ`
 (`ValuationSubring.cyclotomicCharacter_eq_one_of_mem_inertiaGroup`) holds on Mathlib's inertia
-subgroups, on the tame generators of inertia, and, for a number field `E` and a field `Ω`
-containing `E`, on the inertia `inertiaAbove E Ω T` above a set `T` of finite places of `E` not
-above `ℓ`.
+subgroups and on the tame generators of inertia. For the inertia above a set of finite places of a
+number field, see `TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Inertia/Cyclotomic.lean`.
 
 ## Main results
 
@@ -33,25 +31,20 @@ above `ℓ`.
   `N`, is a unit at `A`.
 * `ValuationSubring.IsTameGeneratorAt.cyclotomicCharacter_eq_one`: the cyclotomic character of a
   prime `ℓ` is trivial at a tame generator of inertia at a place not above `ℓ`.
-* `TauCeti.GaloisRep.cyclotomicCharacter_eq_one_of_mem_inertiaAbove`: the cyclotomic character of
-  `ℓ` is trivial on the inertia above a set of places of a number field not above `ℓ`.
 
 ## Provenance
 
-The last two statements are adapted from `New.Selmer.cyclotomicChar_eq_one_of_mem_inertiaAbove`
-(`src/Lib/ClassField/Global/CMSplittingCharacters.lean`) and from the part at `τ j` of
-`New.Selmer.IsTameGeneratorFamily.cyclotomicInv_withConjInv_eq_one_and_dvd`
+`ValuationSubring.IsTameGeneratorAt.cyclotomicCharacter_eq_one` is adapted from the part at `τ j`
+of `New.Selmer.IsTameGeneratorFamily.cyclotomicInv_withConjInv_eq_one_and_dvd`
 (`src/New/Congruences/FirstOrder/EvenClasses.lean`), in the folder `grh` of
-leanprover-community/riemann-hypothesis at bc0e48a9c6. Here they are stated for any field `Ω`
-containing `E` and Mathlib's inertia subgroups, and are proved through the comparison of the two
-inertia groups. For the inertia groups of primes of the integral closure of `𝓞 F` in `F^alg`,
-`TauCeti.GaloisRep.inertiaGroup_le_ker_localModularCyclotomicCharacter` gives the mod `N` form by
-the ramification of cyclotomic fields instead.
+leanprover-community/riemann-hypothesis at bc0e48a9c6. Here it is stated for the tame generators
+of any extension of the fraction field of a Dedekind domain, and is proved through the comparison
+of the two inertia groups.
 -/
 
 public section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain
 open scoped Pointwise
 
 namespace ValuationSubring
@@ -113,19 +106,3 @@ theorem IsTameGeneratorAt.cyclotomicCharacter_eq_one (hγ : A.IsTameGeneratorAt 
 end Tame
 
 end ValuationSubring
-
-namespace TauCeti.GaloisRep
-
-variable {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω] {T : Set (HeightOneSpectrum (𝓞 E))}
-  {g : Ω ≃ₐ[E] Ω}
-
-/-- **The cyclotomic character on inertia away from `ℓ`.** If no place of the set `T` of finite
-places of the number field `E` lies above the prime `ℓ`, the `ℓ`-adic cyclotomic character of
-`Gal(Ω/E)` is trivial on the inertia above `T`. -/
-theorem cyclotomicCharacter_eq_one_of_mem_inertiaAbove {ℓ : ℕ} [Fact ℓ.Prime]
-    (hT : ∀ v ∈ T, (ℓ : 𝓞 E) ∉ v.asIdeal) (hg : g ∈ inertiaAbove E Ω T) :
-    cyclotomicCharacter Ω ℓ g.toRingEquiv = 1 := by
-  obtain ⟨v, hv, A, hA, hgA⟩ := mem_inertiaAbove_iff.mp hg
-  exact hA.cyclotomicCharacter_eq_one_of_mem_map_inertiaSubgroup (hT v hv) hgA
-
-end TauCeti.GaloisRep
