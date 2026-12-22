@@ -21,8 +21,8 @@ Over general rings even a description of the empty set may acquire solutions. Fo
 the equation `x² = 2` acquires solutions along the inclusion of the rationals into the reals.
 `RingHom.semialgebraicExtension_setOf_sign_eval_eq_union` isolates the exact obstruction to
 using any one description. Its realization together with the extension of the empty set
-gives the entire extension. Thus intersections and unions are preserved even before proving
-that unsolvable systems remain unsolvable.
+gives the entire extension. Thus extension preserves intersections and unions of semialgebraic
+sets even before proving that unsolvable systems remain unsolvable.
 
 ## References
 
@@ -51,12 +51,19 @@ def semialgebraicExtension (s : Set (σ → R)) : Set (σ → S) :=
   {y | ∃ (m : ℕ) (p : Fin m → MvPolynomial σ R) (Φ : (Fin m → SignType) → Prop),
     s = {x | Φ fun i => sign (eval x (p i))} ∧ Φ fun i => sign (eval y ((p i).map f))}
 
+/-- The extension as a set of points satisfying a mapped sign description. -/
+theorem semialgebraicExtension_def (s : Set (σ → R)) :
+    f.semialgebraicExtension s =
+      {y | ∃ (m : ℕ) (p : Fin m → MvPolynomial σ R) (Φ : (Fin m → SignType) → Prop),
+        s = {x | Φ fun i => sign (eval x (p i))} ∧ Φ fun i => sign (eval y ((p i).map f))} :=
+  (rfl)
+
 /-- Membership is witnessed by a sign description that holds at the new point. -/
 theorem mem_semialgebraicExtension_iff :
     y ∈ f.semialgebraicExtension s ↔
       ∃ (m : ℕ) (p : Fin m → MvPolynomial σ R) (Φ : (Fin m → SignType) → Prop),
-        s = {x | Φ fun i => sign (eval x (p i))} ∧ Φ fun i => sign (eval y ((p i).map f)) :=
-  (Iff.rfl)
+        s = {x | Φ fun i => sign (eval x (p i))} ∧ Φ fun i => sign (eval y ((p i).map f)) := by
+  rw [f.semialgebraicExtension_def, Set.mem_ofPred_eq]
 
 /-- To witness membership one may use any finite index type for the polynomials. -/
 theorem mem_semialgebraicExtension_of_sign_eval {ι : Type*} [Finite ι]
@@ -92,17 +99,17 @@ theorem semialgebraicExtension_setOf_sign_eval_eq_union {ι : Type*} [Finite ι]
     obtain ⟨_, q, Ψ, he, hq⟩ := f.mem_semialgebraicExtension_iff.mp hy
     refine Or.inr (f.mem_semialgebraicExtension_of_sign_eval (Sum.elim p q)
       (fun v => ¬ Φ (v ∘ Sum.inl) ∧ Ψ (v ∘ Sum.inr)) ?_ ⟨h, hq⟩)
-    ext x
-    simp only [mem_empty_iff_false, mem_ofPred_eq, false_iff, not_and]
-    exact mt (Set.ext_iff.mp he x).mpr
+    -- Reduce Sum.elim on each injection to expose the intersection for compl_inter_self.
+    change ∅ = {x | Φ fun i => sign (eval x (p i))}ᶜ ∩ {x | Ψ fun i => sign (eval x (q i))}
+    rw [← he, Set.compl_inter_self]
   · rintro (hy | hy)
     · exact f.mem_semialgebraicExtension_of_sign_eval p Φ rfl hy
     obtain ⟨_, q, Ψ, he, hq⟩ := f.mem_semialgebraicExtension_iff.mp hy
     refine f.mem_semialgebraicExtension_of_sign_eval (Sum.elim p q)
       (fun v => Φ (v ∘ Sum.inl) ∨ Ψ (v ∘ Sum.inr)) ?_ (Or.inr hq)
-    ext x
-    refine ⟨Or.inl, Or.rec (fun hx => hx) ?_⟩
-    exact fun hx => (notMem_empty x ((Set.ext_iff.mp he x).mpr hx)).elim
+    -- Reducing Sum.elim exposes the two original sign sets so he can rewrite the second.
+    change _ = {x | Φ fun i => sign (eval x (p i))} ∪ {x | Ψ fun i => sign (eval x (q i))}
+    rw [← he, Set.union_empty]
 
 /-- Extension preserves intersections of semialgebraic sets. -/
 @[simp]
@@ -124,11 +131,21 @@ theorem semialgebraicExtension_union (hs : IsSemialgebraic s) (ht : IsSemialgebr
   obtain ⟨_, p, Φ, rfl⟩ := hs.exists_eq_setOf_sign_eval
   obtain ⟨_, q, Ψ, rfl⟩ := ht.exists_eq_setOf_sign_eval
   rw [f.semialgebraicExtension_setOf_sign_eval_eq_union p Φ,
-    f.semialgebraicExtension_setOf_sign_eval_eq_union q Ψ, union_union_union_comm, union_self]
+    f.semialgebraicExtension_setOf_sign_eval_eq_union q Ψ, ← Set.union_union_distrib_right]
   exact f.semialgebraicExtension_setOf_sign_eval_eq_union (Sum.elim p q)
     (fun v => Φ (v ∘ Sum.inl) ∨ Ψ (v ∘ Sum.inr))
 
-/-- The trace along a strictly increasing coefficient map recovers the original set. -/
+/-- Extension preserves inclusion whenever the larger set is semialgebraic. -/
+theorem semialgebraicExtension_mono (ht : IsSemialgebraic t) (h : s ⊆ t) :
+    f.semialgebraicExtension s ⊆ f.semialgebraicExtension t := by
+  by_cases hs : IsSemialgebraic s
+  · rw [← Set.inter_eq_left.mpr h, f.semialgebraicExtension_inter hs ht]
+    exact inter_subset_right
+  · rw [f.semialgebraicExtension_eq_empty_of_not_isSemialgebraic hs]
+    exact empty_subset _
+
+/-- The trace along a strictly increasing coefficient map recovers the original
+semialgebraic set. -/
 theorem preimage_semialgebraicExtension_of_strictMono (hf : StrictMono f)
     (hs : IsSemialgebraic s) :
     (fun x : σ → R => f ∘ x) ⁻¹' f.semialgebraicExtension s = s := by
@@ -141,7 +158,8 @@ theorem preimage_semialgebraicExtension_of_strictMono (hf : StrictMono f)
   · obtain ⟨m, p, Φ, rfl⟩ := hs.exists_eq_setOf_sign_eval
     exact fun hx => ⟨m, p, Φ, rfl, hx⟩
 
-/-- A strictly increasing coefficient map preserves and reflects inclusion under extension. -/
+/-- Extension along a strictly increasing coefficient map preserves and reflects inclusion
+of semialgebraic sets. -/
 theorem semialgebraicExtension_subset_iff_of_strictMono (hf : StrictMono f)
     (hs : IsSemialgebraic s) (ht : IsSemialgebraic t) :
     f.semialgebraicExtension s ⊆ f.semialgebraicExtension t ↔ s ⊆ t := by
@@ -150,9 +168,7 @@ theorem semialgebraicExtension_subset_iff_of_strictMono (hf : StrictMono f)
     simpa only [f.preimage_semialgebraicExtension_of_strictMono hf hs,
       f.preimage_semialgebraicExtension_of_strictMono hf ht]
       using preimage_mono (f := fun x : σ → R => f ∘ x) h
-  · intro h
-    rw [← Set.inter_eq_left.mpr h, f.semialgebraicExtension_inter hs ht]
-    exact inter_subset_right
+  · exact f.semialgebraicExtension_mono ht
 
 end CommRing
 
