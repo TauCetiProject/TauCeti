@@ -43,6 +43,8 @@ modulo `1 - e` to the image of some `x ∈ A`, so that `b e = x e`
   `Ring.jacobson R` of a not necessarily commutative ring is zero.
 * `IsIdempotentElem.mem_jacobson_iff`: an idempotent lies in `Ring.jacobson R` if and only if it is
   zero.
+* `IsIdempotentElem.exists_isCoatom_notMem`: a nonzero idempotent lies outside some maximal left
+  ideal.
 * `IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`: in a not necessarily commutative ring,
   commuting idempotents whose difference lies in the Jacobson radical are equal.
 * `Ideal.injOn_quotient_mk_isIdempotentElem`: modulo an ideal in the Jacobson radical of a
@@ -82,6 +84,13 @@ theorem IsIdempotentElem.eq_zero_of_mem_jacobson {R : Type*} [Ring R] {e : R}
 theorem IsIdempotentElem.mem_jacobson_iff {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) : e ∈ Ring.jacobson R ↔ e = 0 :=
   ⟨he.eq_zero_of_mem_jacobson, fun h ↦ h ▸ zero_mem _⟩
+
+/-- A nonzero idempotent of a (not necessarily commutative) ring lies outside some maximal left
+ideal. -/
+theorem IsIdempotentElem.exists_isCoatom_notMem {R : Type*} [Ring R] {e : R}
+    (he : IsIdempotentElem e) (h0 : e ≠ 0) : ∃ I : Submodule R R, IsCoatom I ∧ e ∉ I := by
+  by_contra! h
+  exact h0 (he.eq_zero_of_mem_jacobson (Submodule.mem_sInf.2 h))
 
 /-- **Idempotent lifts are unique modulo the Jacobson radical.** In a (not necessarily
 commutative) ring, commuting idempotents whose difference lies in the Jacobson radical are

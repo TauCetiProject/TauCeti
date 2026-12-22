@@ -84,7 +84,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.ker_baseChange`: scalar extension to a faithful algebra keeps the kernel of a
   representation on a flat module.
 * `Representation.asAlgebraHom_baseChange_mapAlgHom`: an element of `R[G]`, with its coefficients
-  mapped to `A`, acts on `A ⊗_R V` as the base change of its action on `V`.
+  mapped to `A`, acts on `A ⊗_R V` as the base change of its action on `V`, with
+  `Representation.asAlgebraHom_baseChange_mapRingHom` the same for `MonoidAlgebra.mapRingHom`.
 * `Representation.Equiv.asAlgebraHom_ne_zero_of_baseChange`: an element of `R[G]` acting
   nontrivially on a representation equivalent to `A ⊗_R V` acts nontrivially on `V`.
 * `Representation.invariantsBaseChangeEquiv`: flat scalar extension of commutative rings
@@ -267,6 +268,14 @@ theorem asAlgebraHom_baseChange_mapAlgHom (ρ : Representation R G V) (a : Monoi
   | add a b ha hb => simp only [map_add, ha, hb, LinearMap.baseChange_add]
   | single g c => simp [asAlgebraHom_single, LinearMap.baseChange_smul, algebraMap_smul]
 
+/-- An element of `R[G]`, read in `A[G]` through `MonoidAlgebra.mapRingHom`, acts on the base
+change of `ρ` as the base change of its action on `V`. -/
+theorem asAlgebraHom_baseChange_mapRingHom (ρ : Representation R G V) (a : MonoidAlgebra R G) :
+    (baseChange A ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) a) =
+      (ρ.asAlgebraHom a).baseChange A := by
+  rw [← Algebra.toRingHom_ofId, ← AlgHom.toRingHom_eq_coe, ← MonoidAlgebra.toRingHom_mapAlgHom]
+  exact asAlgebraHom_baseChange_mapAlgHom ρ a
+
 /-- An element of `R[G]` which acts nontrivially on a representation `σ` over `A` also acts
 nontrivially on every representation over `R` whose base change is equivalent to `σ`. -/
 theorem Equiv.asAlgebraHom_ne_zero_of_baseChange {W : Type*} [AddCommMonoid W] [Module A W]
@@ -275,8 +284,8 @@ theorem Equiv.asAlgebraHom_ne_zero_of_baseChange {W : Type*} [AddCommMonoid W] [
     (h : σ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) x) ≠ 0) :
     ρ.asAlgebraHom x ≠ 0 := by
   refine fun h0 ↦ h (LinearMap.ext fun v ↦ ?_)
-  have h1 : (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) x) = 0 :=
-    (ρ.asAlgebraHom_baseChange_mapAlgHom (A := A) x).trans (by rw [h0, LinearMap.baseChange_zero])
+  have h1 : (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) x) = 0 := by
+    rw [asAlgebraHom_baseChange_mapRingHom, h0, LinearMap.baseChange_zero]
   have h2 := E.apply_asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap R A) x) (E.symm v)
   rw [h1, LinearMap.zero_apply, map_zero] at h2
   simpa using h2.symm

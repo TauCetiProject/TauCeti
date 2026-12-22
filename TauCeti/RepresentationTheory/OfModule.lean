@@ -55,8 +55,8 @@ character of a direct sum of representations assembled as a `k[G]`-module.
   `k[G]`-module.
 * `TauCeti.Representation.isIrreducible_ofModule'_iff`: `ofModule' M` is irreducible exactly when
   `M` is simple.
-* `Representation.exists_isIrreducible_asAlgebraHom_ne_zero`: a nonzero idempotent of `k[G]`, `G`
-  finite, acts nontrivially on some irreducible representation.
+* `TauCeti.Representation.exists_isIrreducible_asAlgebraHom_ne_zero`: a nonzero idempotent of
+  `k[G]`, `G` finite, acts nontrivially on some irreducible representation.
 * `TauCeti.Representation.ofModuleEnd`: the action of `G` on a `k[G]`-module `M`, over
   `End_{k[G]}(M)`.
 * `TauCeti.Representation.ofModuleEnd_smul_mem`: the subrepresentations of `ofModuleEnd k G M`
@@ -243,13 +243,11 @@ theorem isIrreducible_ofModule'_iff :
 /-- **A nonzero idempotent is seen by an irreducible representation.** For a finite monoid `G` and a
 nonzero idempotent `e` of `k[G]`, there is an irreducible representation of `G` on some `k ^ n` on
 which `e` does not act as zero. -/
-theorem _root_.Representation.exists_isIrreducible_asAlgebraHom_ne_zero [Finite G] {e : k[G]}
+theorem exists_isIrreducible_asAlgebraHom_ne_zero [Finite G] {e : k[G]}
     (he : IsIdempotentElem e) (h0 : e ≠ 0) :
     ∃ (n : ℕ) (χ : _root_.Representation k G (Fin n → k)),
       χ.IsIrreducible ∧ χ.asAlgebraHom e ≠ 0 := by
-  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule k[G] k[G], IsCoatom I ∧ e ∉ I := by
-    by_contra! h
-    exact h0 (IsIdempotentElem.eq_zero_of_mem_jacobson he (Submodule.mem_sInf.2 fun I hI ↦ h I hI))
+  obtain ⟨I, hI, heI⟩ := he.exists_isCoatom_notMem h0
   have hsimple : IsSimpleModule k[G] (k[G] ⧸ I) := isSimpleModule_iff_isCoatom.2 hI
   have : Module.Finite k (k[G] ⧸ I) := Module.Finite.trans k[G] _
   let σ := _root_.Representation.ofModule' (k := k) (G := G) (k[G] ⧸ I)

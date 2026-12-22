@@ -94,12 +94,8 @@ theorem _root_.Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSch
   have : Module.Finite k ρ.asModule := Module.Finite.trans k[G] _
   have : FiniteDimensional k V := .of_surjective ρ.asModuleEquiv.toLinearMap
     ρ.asModuleEquiv.surjective
-  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_
-  obtain ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1
-    (finrank_end_eq_one_of_scalarSchur hk ρ.asModule)).2
-      (_root_.Representation.IntertwiningMap.equivAlgEnd ρ f)
-  exact ⟨c, (_root_.Representation.IntertwiningMap.equivAlgEnd ρ).injective
-    (by rw [← hc, AlgEquiv.commutes])⟩
+  exact hρ.isAbsolutelyIrreducible_of_finrank_end_eq_one
+    (finrank_end_eq_one_of_scalarSchur hk ρ.asModule)
 
 variable {k G} in
 /-- **Simple modules of a quotient of `k[G]` over a splitting field.** If every simple

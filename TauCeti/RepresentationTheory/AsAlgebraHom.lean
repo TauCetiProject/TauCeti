@@ -61,8 +61,6 @@ the group algebra to the vanishing of the norm map.
   their centralizers by conjugation.
 * `Representation.commute_asAlgebraHom_of_forall_commute`: commuting with the monoid action
   propagates to the action of the monoid algebra.
-* `Representation.commute_asAlgebraHom_of_mem_center`: central elements of the monoid algebra act
-  by operators commuting with the monoid action.
 * `Representation.asAlgebraHom_domCongr`, `Representation.asAlgebraHom_mapDomain`, and
   `Representation.asAlgebraHom_eq_sum`: the action of a pushed-forward or transported element is
   the action through the pulled-back representation, and over a finite monoid the action of `x` is
@@ -175,13 +173,6 @@ theorem commute_asAlgebraHom_of_forall_commute (ρ : Representation k G V) {x : 
     exact h g
   · rw [← toSubmodule_range_asAlgebraHom ρ]
     exact ⟨a, rfl⟩
-
-/-- A central element of the monoid algebra acts by an operator which commutes with every operator
-in the representation. -/
-theorem commute_asAlgebraHom_of_mem_center (ρ : Representation k G V) {a : MonoidAlgebra k G}
-    (ha : a ∈ Subalgebra.center k (MonoidAlgebra k G)) (g : G) :
-    Commute (ρ.asAlgebraHom a) (ρ g) := by
-  rw [← ρ.asAlgebraHom_of g, commute_iff_eq, ← map_mul, ← map_mul, Subalgebra.mem_center_iff.1 ha]
 
 /-- An endomorphism centralizes the image of a representation's monoid-algebra action exactly
 when it commutes with every operator in the representation. -/

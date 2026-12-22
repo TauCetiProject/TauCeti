@@ -10,6 +10,7 @@ import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
+public import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 
 /-!
@@ -17,8 +18,10 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 
 Attached to a representation `ρ` of a finite group `G` over a commutative ring `k`, with character
 `χ`, is the group-algebra element `∑_g χ(g⁻¹) g`, called `TauCeti.Representation.characterSum` here.
-From the products of character sums on, `k` is a field. Because the character is a class function,
-this element is a combination of class sums, and it is built as one by
+Its definition, its action, and its extension of scalars need only a commutative ring, and the
+closing block-idempotent result only a domain; the comparison of representations through it, its
+products, and the primitive central idempotents assume `k` is a field. Because the character is a
+class function, this element is a combination of class sums, and it is built as one by
 `TauCeti.ofConjClassesCenter`, so its centrality comes for free. An irreducible representation `σ`
 therefore sees it as the single scalar recorded by the central character of
 `TauCeti/RepresentationTheory/CharacterTable/CentralCharacter.lean`.
@@ -72,8 +75,11 @@ completeness of the irreducible characters.
   `Representation.centerMapRingHom_characterSumCenter`: the character sum commutes with
   extension of scalars.
 * `Representation.IsMatrixCoefficientOrthogonal.isBlockIdempotent_smul_characterSumCenter`: over a
-  domain, if the matrix coefficients of `ρ` are orthogonal with constant `c`, then
-  `c ∑_g χ(g⁻¹) g` is a block idempotent.
+  domain, if the matrix coefficients of `ρ` on a nonzero free module are orthogonal with constant
+  `c`, then `c ∑_g χ(g⁻¹) g` is a block idempotent.
+* `Representation.IsMatrixCoefficientOrthogonal.sum_conjRepresentation_eq_smul_characterSum`: if
+  the matrix coefficients of `ρ` are orthogonal with constant `c`, then `c ∑_g χ(g⁻¹) g` is a
+  relative trace `Tr_1^G(a)` from the trivial subgroup.
 * `Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero`: over any
   field, an irreducible representation on which the character sum of an irreducible `ρ` is not zero
   is equivalent to `ρ`.
@@ -549,16 +555,37 @@ namespace Representation.IsMatrixCoefficientOrthogonal
 
 open TauCeti.Representation
 
-variable {k G V : Type*} [CommRing k] [IsDomain k] [Group G] [Fintype G] [AddCommGroup V]
-  [Module k V] {ρ : Representation k G V} {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+variable {k G V : Type*} [CommRing k] [Group G] [Fintype G] [AddCommGroup V]
+  [Module k V] {ρ : Representation k G V} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {β : Module.Basis ι k V} {c : k}
 
+/-- **The idempotent of a character is a relative trace from `1`.** If the matrix coefficients of
+`ρ` satisfy the orthogonality relations with constant `c`, then for every index `i`,
+`c ∑_g χ(g⁻¹) g = Tr_1^G(a)` with `a = c² ∑_g ρ(g⁻¹)ᵢᵢ g`. -/
+theorem sum_conjRepresentation_eq_smul_characterSum (h : ρ.IsMatrixCoefficientOrthogonal β c)
+    (i : ι) :
+    ∑ x, TauCeti.conjRepresentation k G x
+        (∑ g, MonoidAlgebra.single g (c * (c * LinearMap.toMatrix β β (ρ g⁻¹) i i))) =
+      c • characterSum ρ := by
+  have hcoeff (f : G → k) (g : G) :
+      (∑ g, MonoidAlgebra.single g (f g) : MonoidAlgebra k G).coeff g = f g := by
+    classical
+    simp [MonoidAlgebra.coeff_sum, Finsupp.single_apply]
+  ext g
+  rw [MonoidAlgebra.coeff_smul_apply, characterSum_coeff, Representation.character,
+    ← h.mul_sum_toMatrix_conj_eq_trace i g, smul_eq_mul, Finset.mul_sum, Finset.mul_sum,
+    MonoidAlgebra.coeff_sum, FunLike.coe_sum, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [TauCeti.coeff_conjRepresentation, hcoeff]
+
+variable [IsDomain k] [Nonempty ι]
+
 /-- **Primitivity of the idempotent of a character.** Over a domain, if the matrix coefficients of
-`ρ` satisfy the orthogonality relations with constant `c`, then `c ∑_g χ(g⁻¹) g` is a block
-idempotent of `k[G]`: it acts on `ρ` as the identity, and a central idempotent below it acts on `ρ`
-as `0` or `1`, so it is `0` or all of it. -/
+`ρ` on a nonzero free module satisfy the orthogonality relations with constant `c`, then
+`c ∑_g χ(g⁻¹) g` is a block idempotent of `k[G]`. -/
 theorem isBlockIdempotent_smul_characterSumCenter (h : ρ.IsMatrixCoefficientOrthogonal β c) :
     TauCeti.IsBlockIdempotent (c • characterSumCenter ρ) := by
+  -- `c ∑_g χ(g⁻¹) g` acts on `ρ` as the identity, and a central idempotent below it acts on `ρ`
+  -- as `0` or `1`, so it is `0` or all of it.
   have hcoe : ((c • characterSumCenter ρ : Subalgebra.center k (MonoidAlgebra k G)) :
       MonoidAlgebra k G) = c • characterSum ρ := by
     rw [Subalgebra.coe_smul, characterSumCenter_coe]

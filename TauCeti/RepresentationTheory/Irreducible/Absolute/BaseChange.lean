@@ -83,12 +83,12 @@ theorem asAlgebraHom_eq_zero_or_one_of_isAbsolutelyIrreducible_baseChange [Modul
     (hf : IsIdempotentElem f) (hfc : f ∈ Subalgebra.center A (MonoidAlgebra A G)) :
     ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
   rcases asAlgebraHom_eq_zero_or_one_of_span_range_eq_top hρ.span_range_eq_top
-    (hf.map (MonoidAlgebra.mapAlgHom G (Algebra.ofId A K)))
+    (hf.map (MonoidAlgebra.mapRingHom G (algebraMap A K)))
     (MonoidAlgebra.mapRingHom_mem_center G (algebraMap A K) hfc) with h | h
   · exact .inl ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
-      (by rw [← asAlgebraHom_baseChange_mapAlgHom, h, LinearMap.baseChange_zero]))
+      (by rw [← asAlgebraHom_baseChange_mapRingHom, h, LinearMap.baseChange_zero]))
   · exact .inr ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
-      (by rw [← asAlgebraHom_baseChange_mapAlgHom, h, LinearMap.baseChange_one]))
+      (by rw [← asAlgebraHom_baseChange_mapRingHom, h, LinearMap.baseChange_one]))
 
 /-- **A central idempotent acting nontrivially acts as `1` after every extension of scalars.** Let
 `ρ` be a representation of a monoid on a free module over a commutative ring `A` whose fibre over a
@@ -102,9 +102,8 @@ theorem asAlgebraHom_baseChange_mapRingHom_eq_one [Module.Free A V] (K : Type*) 
     (baseChange B ρ).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap A B) f) = 1 := by
   have hone : ρ.asAlgebraHom f = 1 :=
     (asAlgebraHom_eq_zero_or_one_of_isAbsolutelyIrreducible_baseChange K hρ hf hfc).resolve_left hfρ
-  -- `mapRingHom G (algebraMap A B)` and `mapAlgHom G (Algebra.ofId A B)` agree by definition
-  refine (asAlgebraHom_baseChange_mapAlgHom (A := B) ρ f).trans ?_
-  rw [hone, Module.End.one_eq_id, LinearMap.baseChange_id, Module.End.one_eq_id]
+  rw [asAlgebraHom_baseChange_mapRingHom, hone, Module.End.one_eq_id, LinearMap.baseChange_id,
+    Module.End.one_eq_id]
 
 end Ring
 

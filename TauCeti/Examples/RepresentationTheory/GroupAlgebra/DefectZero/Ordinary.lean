@@ -66,17 +66,10 @@ theorem isIdempotentElem_principalS₃ (hu : 3 * u = 1) : IsIdempotentElem (prin
 /-- The reduction of `(1 + ρ + ρ²)/3` in `𝔽₂[S₃]` is the block `1 + ρ + ρ²`. -/
 theorem centerMapRingHom_toZMod_principalS₃ (hu : 3 * u = 1) :
     centerMapRingHom S₃ PadicInt.toZMod (principalS₃ u) = blockOneS₃ := by
-  have hu' : PadicInt.toZMod u = 1 := by
-    have := congr_arg PadicInt.toZMod hu
-    rw [map_mul, map_one, map_ofNat] at this
-    revert this
-    generalize PadicInt.toZMod u = a
-    revert a
-    decide
   refine Subtype.ext ?_
   rw [coe_centerMapRingHom, coe_principalS₃, coe_blockOneS₃]
   rw [Algebra.smul_def, map_mul, map_add, map_add, map_one, coe_algebraMap, Function.comp_apply]
-  simp [hu', of_apply, ← one_def]
+  simp [toZMod_eq_one hu, of_apply, ← one_def]
 
 /-- `(1 + ρ + ρ²)/3` is a block idempotent of `ℤ₂[S₃]`. -/
 theorem isBlockIdempotent_principalS₃ (hu : 3 * u = 1) : IsBlockIdempotent (principalS₃ u) := by
@@ -130,7 +123,7 @@ theorem asAlgebraHom_principalS₃ {W : Type*} [AddCommGroup W] [Module ℚ_[2] 
     coe_algebraMap, Function.comp_apply]
   simp [one_def, mul_add, single_mul_single, Representation.asAlgebraHom_single, smul_add]
 
-/-- `(2 - ρ - ρ²)/3` acts nontrivially on the standard representation, with trace `2`. -/
+/-- `(2 - ρ - ρ²)/3` acts nontrivially on the standard representation. -/
 theorem asAlgebraHom_one_sub_principalS₃_ne_zero (u : ℤ_[2]) :
     (standardRepresentation ℚ_[2] (Fin 3)).asAlgebraHom
       (centerMapRingHom S₃ (algebraMap ℤ_[2] ℚ_[2]) (1 - principalS₃ u)) ≠ 0 := by

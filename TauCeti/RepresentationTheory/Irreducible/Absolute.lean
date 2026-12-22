@@ -28,7 +28,9 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field so is every
+finite-dimensional irreducible representation whose `k[G]`-endomorphisms are the scalars
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
 commuting with a representation whose image spans `Module.End k V` is scalar. Over a domain, central
@@ -123,6 +125,18 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surj
     ρ.IsAbsolutelyIrreducible :=
   ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
 
+open scoped MonoidAlgebra in
+/-- **An irreducible representation with one-dimensional endomorphism algebra is absolutely
+irreducible**: if the `k[G]`-endomorphisms of `ρ.asModule` form a line, the scalars, then `ρ` is
+absolutely irreducible. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one [FiniteDimensional k V]
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) : ρ.IsAbsolutelyIrreducible := by
+  refine hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦ ?_
+  obtain ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2
+    (IntertwiningMap.equivAlgEnd ρ f)
+  exact ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [← hc, AlgEquiv.commutes])⟩
+
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/
 private theorem IsAbsolutelyIrreducible.of_equiv {W : Type*} [AddCommGroup W] [Module k W]
@@ -171,8 +185,9 @@ theorem asAlgebraHom_eq_zero_or_one_of_span_range_eq_top
     ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
   cases subsingleton_or_nontrivial V
   · exact .inl (Subsingleton.elim _ _)
-  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top hρ
-    (ρ.commute_asAlgebraHom_of_mem_center hfc)
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top (f := ρ.asAlgebraHom f) hρ
+    (IntertwiningMap.centralAlgebraMul ρ
+      (Submonoid.mem_center_iff.2 (Subalgebra.mem_center_iff.1 hfc))).isIntertwining'
   have hcc : IsIdempotentElem c := by
     have := hf.map ρ.asAlgebraHom
     rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at this

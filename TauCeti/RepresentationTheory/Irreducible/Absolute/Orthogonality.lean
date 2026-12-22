@@ -35,8 +35,9 @@ divisions cleared.
   extension of scalars (`Representation.IsMatrixCoefficientOrthogonal.baseChange`), descend along an
   injective one (`Representation.IsMatrixCoefficientOrthogonal.of_baseChange`), and imply that the
   operators `ρ g` span all endomorphisms
-  (`Representation.IsMatrixCoefficientOrthogonal.span_range_eq_top`), hence over a field that `ρ` is
-  absolutely irreducible (`Representation.IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible`).
+  (`Representation.IsMatrixCoefficientOrthogonal.span_range_eq_top`), hence over a field that `ρ`,
+  on a nonzero space, is absolutely irreducible
+  (`Representation.IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible`).
   Averaging a diagonal matrix coefficient over conjugates gives the trace
   (`Representation.IsMatrixCoefficientOrthogonal.mul_sum_toMatrix_conj_eq_trace`).
 
@@ -143,8 +144,8 @@ theorem IsMatrixCoefficientOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoeffici
   rw [← h.sum_smul_eq_toLin_single i j]
   exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
 
-/-- Over a field, a representation satisfying the orthogonality relations is absolutely
-irreducible. -/
+/-- Over a field, a representation on a nonzero space (one with a nonempty basis) satisfying the
+orthogonality relations is absolutely irreducible. -/
 theorem IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible {k V : Type*} [Field k]
     [AddCommGroup V] [Module k V] [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V}
     (h : ρ.IsMatrixCoefficientOrthogonal β c) :

@@ -32,7 +32,7 @@ one-dimensionality hypothesis transports along
 scalar. Jacobson density in spanning form (over any field) then says the
 operators `ρ g` span `Module.End k V`, which is `ρ.IsAbsolutelyIrreducible`
 (the general lemma
-`Representation.IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective`
+`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`
 in `Irreducible/Absolute.lean`); absolute irreducibility is invariant under
 extension of scalars (`Representation.isAbsolutelyIrreducible_baseChange_iff`),
 and an absolutely irreducible representation is irreducible, hence simple as a
@@ -73,14 +73,8 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     IsSimpleModule L[G] (baseChange L ρ).asModule := by
   have hirr : ρ.IsIrreducible :=
     (irreducible_iff_isSimpleModule_asModule ρ).mpr inferInstance
-  have hbij : Function.Bijective (algebraMap k (Module.End k[G] ρ.asModule)) :=
-    Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h
-  have hsurj : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)) :=
-    fun f ↦ let ⟨c, hc⟩ := hbij.2 (IntertwiningMap.equivAlgEnd ρ f);
-      ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
-  have habs : ρ.IsAbsolutelyIrreducible :=
-    hirr.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective hsurj
   exact (irreducible_iff_isSimpleModule_asModule _).mp
-    (isAbsolutelyIrreducible_baseChange_iff.mpr habs).isIrreducible
+    (isAbsolutelyIrreducible_baseChange_iff.mpr
+      (hirr.isAbsolutelyIrreducible_of_finrank_end_eq_one h)).isIrreducible
 
 end Representation

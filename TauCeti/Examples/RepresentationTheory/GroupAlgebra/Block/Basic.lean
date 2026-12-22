@@ -489,7 +489,7 @@ theorem exists_three_mul_eq_one_padicInt_two : ∃ u : ℤ_[2], 3 * u = 1 := by
 variable {u : ℤ_[2]}
 
 /-- The inverse of `3` in `ℤ₂` reduces to `1` modulo `2`. -/
-private theorem toZMod_eq_one (hu : 3 * u = 1) : PadicInt.toZMod u = 1 := by
+theorem toZMod_eq_one (hu : 3 * u = 1) : PadicInt.toZMod u = 1 := by
   have := congr_arg PadicInt.toZMod hu
   rw [map_mul, map_one, map_ofNat] at this
   revert this

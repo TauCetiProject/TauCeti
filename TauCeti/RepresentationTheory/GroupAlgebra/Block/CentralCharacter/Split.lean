@@ -71,10 +71,7 @@ theorem _root_.IsIdempotentElem.exists_algHom_apply_eq_one_of_scalarSchur
     ∃ φ : Subalgebra.center k k[G] →ₐ[k] k, φ e = 1 := by
   have he' : IsIdempotentElem (e : k[G]) := he.map (Subalgebra.center k k[G]).val
   -- A maximal left ideal `I` with `e ∉ I`.
-  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule k[G] k[G], IsCoatom I ∧ (e : k[G]) ∉ I := by
-    by_contra! h
-    have hJ : (e : k[G]) ∈ Ring.jacobson k[G] := Submodule.mem_sInf.2 fun I hI => h I hI
-    exact h0 (Subtype.ext (he'.eq_zero_of_mem_jacobson hJ))
+  obtain ⟨I, hI, heI⟩ := he'.exists_isCoatom_notMem fun h ↦ h0 (Subtype.ext h)
   let M := k[G] ⧸ I
   have : IsSimpleModule k[G] M := (isSimpleModule_iff_isCoatom).2 hI
   have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.1

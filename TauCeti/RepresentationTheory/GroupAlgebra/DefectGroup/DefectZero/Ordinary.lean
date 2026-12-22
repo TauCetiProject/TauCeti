@@ -62,7 +62,7 @@ lattice, which gives the statements for representations over `K`.
   `O` Henselian.
 * `TauCeti.IsBlockIdempotent.card_smul_eq_of_ordProj_dvd_finrank`: the block idempotent is `e_χ`,
   stated without division as `|G| b = χ(1) ∑_g χ(g⁻¹) g`.
-* `Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`,
+* `TauCeti.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`,
   `TauCeti.IsBlockIdempotent.nonempty_equiv_baseChange_of_ordProj_dvd_finrank`: over every field
   `F` with an `O`-algebra structure, `F ⊗_O L` is absolutely irreducible and the only irreducible
   representation in the block; `b` acts on it as the identity by
@@ -89,35 +89,9 @@ lattice, which gives the statements for representations over `K`.
 public section
 
 open Module MonoidAlgebra
-open LinearMap (toMatrix)
-open TauCeti.Representation (characterSum characterSumCenter characterSumCenter_coe
-  characterSum_coeff)
+open TauCeti.Representation (characterSum characterSumCenter characterSumCenter_coe)
 
 namespace TauCeti
-
-/-! ### The block idempotent of a character of defect zero -/
-
-section Relations
-
-variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Module R L]
-  {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {β : Basis ι R L} {c : R} {ρ : Representation R G L}
-
-/-- `c ∑ g, χ(g⁻¹) g` is a relative trace from the trivial subgroup. -/
-private theorem sum_conjRepresentation_eq_smul_characterSum
-    (h : ρ.IsMatrixCoefficientOrthogonal β c) (i : ι) :
-    ∑ x, conjRepresentation R G x (∑ g, single g (c * (c * toMatrix β β (ρ g⁻¹) i i))) =
-      c • characterSum ρ := by
-  have hcoeff (f : G → R) (g : G) : (∑ g, single g (f g) : MonoidAlgebra R G).coeff g = f g := by
-    classical
-    simp [coeff_sum, Finsupp.single_apply]
-  ext g
-  rw [coeff_smul_apply, characterSum_coeff, Representation.character,
-    ← h.mul_sum_toMatrix_conj_eq_trace i g, smul_eq_mul,
-    Finset.mul_sum, Finset.mul_sum, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun x _ ↦ by rw [coeff_conjRepresentation, hcoeff]
-
-end Relations
 
 /-! ### Defect zero through a lattice -/
 
@@ -147,6 +121,18 @@ private theorem exists_isMatrixCoefficientOrthogonal [Fintype G]
     simpa using (congrArg (algebraMap O K) hc).symm
   have := hρ.isMatrixCoefficientOrthogonal (Algebra.TensorProduct.basis K (finBasis O L)) hG
   rwa [finrank_baseChange, ← hc'] at this
+
+/-- **Every scalar extension of a lattice of defect zero is absolutely irreducible.** If
+`K ⊗_O L` is absolutely irreducible, of dimension divisible by `|G|_p`, then so is `F ⊗_O L` for
+every field `F` with an `O`-algebra structure, in particular for the residue field of `O`. -/
+theorem Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank [Finite G]
+    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
+    (h : ordProj[p] (Nat.card G) ∣ finrank O L) (F : Type*) [Field F] [Algebra O F] :
+    (Representation.baseChange F ρ).IsAbsolutelyIrreducible := by
+  let _ := Fintype.ofFinite G
+  obtain ⟨c, -, hr⟩ := exists_isMatrixCoefficientOrthogonal K hρ h
+  have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
+  exact (hr.baseChange F).isAbsolutelyIrreducible
 
 namespace IsBlockIdempotent
 
@@ -200,28 +186,7 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempot
   have hr' := hr.baseChange (ResidueField O)
   have hblock := hr'.isBlockIdempotent_smul_characterSumCenter
   rw [hbc', hblock.isDefectGroup_bot_iff, Subalgebra.coe_smul, characterSumCenter_coe]
-  exact ⟨_, sum_conjRepresentation_eq_smul_characterSum hr' ⟨0, hpos⟩⟩
-
-/-- If the reduction of a block `b` of `O[G]` has defect group `1`, then `b = Tr_1^G(a)` for some
-`a ∈ O[G]`. -/
-private theorem exists_sum_conjRepresentation_eq [Fintype G] [HenselianRing O (maximalIdeal O)]
-    (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup (ResidueField O) p
-      (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥) :
-    ∃ a : MonoidAlgebra O G, ∑ g : G, conjRepresentation O G g a = b := by
-  have hblock := (isBlockIdempotent_centerMapRingHom_iff (maximalIdeal O) residue_surjective
-    ker_residue hb.isIdempotentElem).2 hb
-  let z : conjInvariants O (⊤ : Subgroup G) := ⟨b, center_le_conjInvariants ⊤ b.property⟩
-  have hzb : conjInvariantsMap (residue O) ⊤ z =
-      ⟨centerMapRingHom G (residue O) b, center_le_conjInvariants ⊤ (Subtype.property _)⟩ :=
-    Subtype.ext (by rw [coe_conjInvariantsMap, coe_centerMapRingHom])
-  have hz : z ∈ relTraceIdeal O (le_top : (⊥ : Subgroup G) ≤ ⊤) :=
-    ((isDefectGroup_conjInvariantsMap_iff_minimal residue_surjective
-      (by rw [ker_residue, ringJacobson_eq_maximalIdeal])
-      hb.isPrimitiveIdempotent_conjInvariants.isIdempotentElem
-      (hzb ▸ hblock.isPrimitiveIdempotent_conjInvariants)).1 (hzb ▸ hD)).prop
-  obtain ⟨a, ha⟩ := (mem_relTraceIdeal_iff le_top).1 hz
-  exact ⟨a, (coe_relTrace_bot_top a).symm.trans (congrArg Subtype.val ha)⟩
+  exact ⟨_, hr'.sum_conjRepresentation_eq_smul_characterSum ⟨0, hpos⟩⟩
 
 /-- **Characters of blocks of defect zero have degree divisible by `|G|_p`.** Let `O` be a
 Henselian local ring and `b` a block idempotent of `O[G]` whose reduction has defect group `1`. If
@@ -234,7 +199,8 @@ theorem ordProj_dvd_finrank_of_isDefectGroup_bot [Finite G] [HenselianRing O (ma
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥) :
     ordProj[p] (Nat.card G) ∣ finrank O L := by
   let _ := Fintype.ofFinite G
-  obtain ⟨a, ha⟩ := hb.exists_sum_conjRepresentation_eq hD
+  obtain ⟨a, ha⟩ := (hb.isDefectGroup_centerMapRingHom_bot_iff (maximalIdeal O) residue_surjective
+    ker_residue).1 hD
   have hone : ρ.asAlgebraHom b = 1 :=
     (Representation.asAlgebraHom_eq_zero_or_one_of_isAbsolutelyIrreducible_baseChange K hρ
       hb.isIdempotentElem_val b.property).resolve_left hbρ
@@ -274,18 +240,6 @@ theorem isDefectGroup_bot_iff_ordProj_dvd_finrank [Finite G] [HenselianRing O (m
         ordProj[p] (Nat.card G) ∣ finrank O L :=
   ⟨hb.ordProj_dvd_finrank_of_isDefectGroup_bot K hρ hbρ,
     hb.isDefectGroup_bot_of_ordProj_dvd_finrank K hρ hbρ⟩
-
-/-- **Every scalar extension of a lattice of defect zero is absolutely irreducible.** If
-`K ⊗_O L` is absolutely irreducible, of dimension divisible by `|G|_p`, then so is `F ⊗_O L` for
-every field `F` with an `O`-algebra structure, in particular for the residue field of `O`. -/
-theorem _root_.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank [Finite G]
-    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
-    (h : ordProj[p] (Nat.card G) ∣ finrank O L) (F : Type*) [Field F] [Algebra O F] :
-    (Representation.baseChange F ρ).IsAbsolutelyIrreducible := by
-  let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr⟩ := exists_isMatrixCoefficientOrthogonal K hρ h
-  have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
-  exact (hr.baseChange F).isAbsolutelyIrreducible
 
 /-- **A block of defect zero has one irreducible representation.** If the block idempotent `b` of
 `O[G]` acts nontrivially on `L`, with `K ⊗_O L` absolutely irreducible of dimension divisible by
