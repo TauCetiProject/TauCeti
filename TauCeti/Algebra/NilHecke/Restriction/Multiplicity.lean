@@ -63,7 +63,7 @@ noncomputable section
 namespace TauCeti.NilHeckeAlgebra
 
 open CategoryTheory LaurentPolynomial PolynomialCoinvariant
-open scoped TensorProduct
+open scoped TensorProduct TauCeti.Algebra.TensorProduct.External
 
 universe u
 
@@ -166,9 +166,11 @@ def outerCoinvariantClassBasis :
       (gradedBaseFiniteModulesExactStructure (tensorProductGrading K n m).piece)
       (normalizedOuterCoinvariantModuleBaseFinite K n m))
     (linearIndependent_laurentK0_baseFinite_of_smulGradedDimension (fun _ ↦ .one)
-      (fun _ ↦ SetLike.GradedOne.one_mem) _ (fun _ _ h ↦ absurd rfl h) fun _ ↦ by
-        rw [smulGradedDimension_normalizedOuterCoinvariantModule]
-        exact mul_ne_zero (laurentQuantumFactorial_ne_zero n) (laurentQuantumFactorial_ne_zero m))
+      (fun _ ↦ SetLike.GradedOne.one_mem) _ Subsingleton.pairwise
+      fun _ ↦ by
+        have := IsSimpleModule.nontrivial (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
+          (PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin m))
+        exact (normalizedOuterCoinvariantModule K n m).smulGradedDimension_one_ne_zero)
     (span_range_laurentK0_baseFinite_eq_top _ fun M hM ↦ by
       have := hM
       obtain ⟨d, hd⟩ := exists_iso_shiftObj_normalizedOuterCoinvariantModule M.obj

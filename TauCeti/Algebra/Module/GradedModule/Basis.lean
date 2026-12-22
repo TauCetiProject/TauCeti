@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Finsupp
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.DirectSum.Basis
 public import TauCeti.Algebra.Homology.EulerCharacteristic.GradedDimension
+import TauCeti.Algebra.Bigraded.InternalGrading
 
 /-!
 # Counting homogeneous basis vectors
@@ -94,7 +95,7 @@ namespace TauCeti.InternalGrading
 theorem hasFiniteLaurentSupport {K M : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
     [Module.Finite K M] (G : InternalGrading K M ℤ) :
     HasFiniteLaurentSupport K fun p ↦ G.piece p :=
-  ⟨fun _ ↦ inferInstance, G.finite_piece_ne_bot.subset fun p hp hbot ↦ hp (by simp [hbot])⟩
+  ⟨fun _ ↦ inferInstance, G.finite_support_finrank_piece⟩
 
 variable {K M α : Type*} [DivisionRing K] [AddCommGroup M] [Module K M]
   [Fintype α] (G : InternalGrading K M ℤ) (b : Module.Basis α K M) (d : α → ℤ)
