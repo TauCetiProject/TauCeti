@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
+import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 
 /-!
 # Stable submodules of the cocharacter filtration
@@ -50,24 +52,10 @@ noncomputable def parabolicWeightFiltration (a : ℤ) :
   letI := Comodule.Corestrict (M := V)
     (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toCoalgHom
   Subcomodule.ofSubmodule (l.weightFiltration V a) fun v hv ↦ by
-    let q := (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toCoalgHom
-    have hq : ∀ h ∈ parabolicDefiningHopfIdeal l, q.toLinearMap h = 0 := by
-      simp only [q, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
-      exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
-    rw [Comodule.corestrict_coact_apply, ← LinearMap.rTensor_def]
-    obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj_rTensor
-      (TensorProduct.map LinearMap.id q.toLinearMap (Comodule.coact v))).exists
-    rw [← hs]
-    refine Submodule.sum_mem _ fun m _ ↦ ?_
-    rcases le_or_gt a m with hm | hm
-    · exact l.rTensor_cocharacterWeightProj_mem_range
-        (l.cocharacterWeightSpace_le_weightFiltration V hm) _
-    · -- The weight-`m` component of the input vanishes, so the same holds after restriction.
-      have h := l.map_cocharacterWeightProj_coact_of_mem_weightFiltration hq
-        (l.weightFiltration_antitone V hm.le hv)
-      rw [l.mem_weightFiltration_iff.mp hv m hm, map_zero, map_zero] at h
-      rw [LinearMap.rTensor_map, LinearMap.comp_id, h]
-      exact Submodule.zero_mem _
+    rw [Comodule.corestrict_coact_apply]
+    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp
+      (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V (toConv_mkQuotient_mem_parabolic l) a
+        (Submodule.tmul_mem_baseChange_of_mem 1 hv))
 
 -- Use the subcomodule simplification rules before simplifying the corestriction maps.
 /-- The underlying submodule of the parabolic step is the filtration step at the same cutoff. -/
@@ -95,13 +83,10 @@ noncomputable def leviWeightSpace (a : ℤ) :
   letI := Comodule.Corestrict (M := V)
     (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toCoalgHom
   Subcomodule.ofSubmodule (l.cocharacterWeightSpace V a) fun v hv ↦ by
-    -- Projection to the input weight recovers the entire restricted coaction.
-    let q := (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toCoalgHom
-    rw [Comodule.corestrict_coact_apply, ← LinearMap.rTensor_def, ← LinearMap.lTensor_def]
-    have h := l.map_cocharacterWeightProj_coact_of_mem_cocharacterWeightSpace q.toLinearMap hv 0
-    rw [add_zero, l.mkQuotient_leviDefiningHopfIdeal_comp_conjugationCoeff_zero] at h
-    rw [← h, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
-    exact l.rTensor_cocharacterWeightProj_mem_range le_rfl _
+    rw [Comodule.corestrict_coact_apply]
+    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp
+      (l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V (toConv_mkQuotient_mem_levi l) a
+        (Submodule.tmul_mem_baseChange_of_mem 1 hv))
 
 /-- The Levi subcomodule has the original weight space as its underlying submodule. -/
 @[simp↓]

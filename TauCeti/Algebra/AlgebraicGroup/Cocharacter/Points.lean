@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -27,6 +29,14 @@ by `T⁻ⁿ` (`BialgHom.endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSp
 The coefficient formula then computes the action of conjugation on each weight component.
 Over the base, the value `l(s)` at a unit `s` acts on a vector of weight `m` by `s ^ m`
 (`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace`).
+
+On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
+`l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
+(`BialgHom.rTensor_coeff_endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace`). So a
+formula for these coefficients gives one for the component
+(`BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq`). Pairing with a
+functional gives the coefficients of the conjugate on a matrix coefficient of `v`
+(`BialgHom.coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace`).
 -/
 
 public section
@@ -123,5 +133,70 @@ theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
     BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
     l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ 1 hv]
   simp
+
+section CoeffConjugate
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
+/-- **The coefficients of the action of a conjugate.** For a vector `v` of weight `n`, the
+coefficient of `Tʲ` in `l(T) g l(T)⁻¹ · v` is the component of `g · v` of weight `n + j`. -/
+theorem rTensor_coeff_endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] A)) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) (j : ℤ) :
+    (FunLike.evalLinearMap R (ℤ →₀ A) j ∘ₗ
+      (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap).rTensor V
+        (Comodule.endOfPoint V (conjugate A l g).ofConv (1 ⊗ₜ[R] v)) =
+      (l.cocharacterWeightProj V (n + j)).baseChange A
+        (Comodule.endOfPoint V g.ofConv (1 ⊗ₜ[R] v)) := by
+  rw [l.endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace g hv,
+    Comodule.endOfPoint_tmul, Comodule.endOfPoint_tmul, one_smul]
+  induction Comodule.coact (R := R) (C := H) v using TensorProduct.inductionOn with
+  | tmul w h =>
+    have hT : (LaurentPolynomial.T (-n) : LaurentPolynomial A) •
+        (LaurentPolynomial.C (g.ofConv h) ⊗ₜ[R] w) =
+          (LaurentPolynomial.C (g.ofConv h) * LaurentPolynomial.T (-n)) ⊗ₜ[R] w := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
+    simp [hT, rTensor_coeff_endOfPoint_genericPoint_tmul, add_comm, -Comodule.endOfPoint_tmul]
+  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+
+/-- Suppose that the coefficients of `Tʲ` in the conjugate `l(T) g l(T)⁻¹` are given by a linear
+map `f`. Then on a vector `v` of weight `n`, with coaction `∑ v₀ ⊗ v₁`, the component of `g · v` of
+weight `n + j` is `∑ f(v₁) ⊗ v₀`. -/
+theorem baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] {g : WithConv (H →ₐ[R] A)} {j : ℤ} {f : H →ₗ[R] A}
+    (hf : ∀ h, ((conjugate A l g).ofConv h).coeff j = f h) {n : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V n) :
+    (l.cocharacterWeightProj V (n + j)).baseChange A (Comodule.endOfPoint V g.ofConv (1 ⊗ₜ[R] v)) =
+      TensorProduct.comm R V A (f.lTensor V (Comodule.coact v)) := by
+  have h : (FunLike.evalLinearMap R (ℤ →₀ A) j ∘ₗ
+      (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap) ∘ₗ
+        (conjugate A l g).ofConv.toLinearMap = f := by
+    ext h
+    simpa using hf h
+  rw [← l.rTensor_coeff_endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace g hv,
+    Comodule.endOfPoint_tmul, one_smul, LinearMap.rTensor_comm, ← LinearMap.lTensor_comp_apply, h]
+
+/-- On the matrix coefficient of a vector `v` of weight `n` against a functional `φ`, the
+coefficient of `Tʲ` in the conjugate `l(T) g l(T)⁻¹` is the value of `φ` on the component of
+`g · v` of weight `n + j`. -/
+theorem coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type*} [CommSemiring A] [Algebra R A] (g : WithConv (H →ₐ[R] A))
+    (φ : Module.Dual R V) {n : ℤ} {v : V} (hv : v ∈ l.cocharacterWeightSpace V n) (j : ℤ) :
+    ((conjugate A l g).ofConv (Comodule.matrixCoefficient φ v)).coeff j =
+      Module.Dual.baseChange A φ ((l.cocharacterWeightProj V (n + j)).baseChange A
+        (Comodule.endOfPoint V g.ofConv (1 ⊗ₜ[R] v))) := by
+  rw [← l.rTensor_coeff_endOfPoint_conjugate_one_tmul_of_mem_cocharacterWeightSpace g hv,
+    ← Comodule.baseChange_endOfPoint_one_tmul]
+  -- Taking a Laurent coefficient commutes with the scalar extension of `φ`.
+  induction Comodule.endOfPoint V (conjugate A l g).ofConv (1 ⊗ₜ[R] v)
+    using TensorProduct.inductionOn with
+  | tmul p w => simp
+  | add x y hx hy => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hx, hy]
+
+end CoeffConjugate
 
 end BialgHom
