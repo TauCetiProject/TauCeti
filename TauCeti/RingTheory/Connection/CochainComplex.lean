@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.RingTheory.Connection.DeRham
 
@@ -52,6 +53,8 @@ the morphisms induced by the horizontal comparison map `H_dR → H_rig`, semilin
 
 * `TauCeti.ModuleConnection.extDeriv_mem_filteredForms`: `d∇` maps `filteredForms R Ω F n` into
   `filteredForms R Ω F (n + 1)` for a descending filtration satisfying Griffiths transversality.
+* `TauCeti.ModuleConnection.isZero_filteredDeRhamComplex_X_of_neg`: the filtered de Rham complex
+  is zero in negative degrees; it is `CochainComplex.IsStrictlyGE 0`.
 * `TauCeti.ModuleConnection.filteredDeRhamComplexMap_id`,
   `TauCeti.ModuleConnection.filteredDeRhamComplexMap_comp`: functoriality of the induced morphisms.
 
@@ -183,6 +186,20 @@ theorem filteredDeRhamComplex_d_apply (n : ℤ) (x : (c.filteredDeRhamComplex hD
   -- `LinearMap.restrict`.
   rfl
 
+/-- The filtered de Rham complex is zero in negative degrees. -/
+theorem isZero_filteredDeRhamComplex_X_of_neg {n : ℤ} (hn : n < 0) :
+    Limits.IsZero ((c.filteredDeRhamComplex hD hc hF hcF).X n) := by
+  have : Subsingleton (filteredForms R Ω F n) := by
+    rw [filteredForms_of_neg F hn]
+    infer_instance
+  rw [filteredDeRhamComplex_X]
+  exact ModuleCat.isZero_of_subsingleton _
+
+/-- The filtered de Rham complex is strictly supported in nonnegative degrees. -/
+instance : (c.filteredDeRhamComplex hD hc hF hcF).IsStrictlyGE 0 :=
+  (CochainComplex.isStrictlyGE_iff _ 0).2 fun _ hn ↦
+    isZero_filteredDeRhamComplex_X_of_neg c hD hc hF hcF hn
+
 section Map
 
 variable {R : Type*} {A B Ω Ω' M Q : Type u} [CommRing R] [CommRing A] [Algebra R A]
@@ -255,6 +272,7 @@ theorem filteredDeRhamComplexMap_id :
   simp
 
 /-- The morphisms of filtered de Rham complexes induced by semilinear horizontal maps compose. -/
+@[reassoc (attr := simp)]
 theorem filteredDeRhamComplexMap_comp {C Ω'' P : Type u} [CommRing C] [Algebra R C]
     [AddCommGroup Ω''] [Module C Ω''] [Module R Ω''] [IsScalarTower R C Ω'']
     [AddCommGroup P] [Module C P] [Module R P] [IsScalarTower R C P]
