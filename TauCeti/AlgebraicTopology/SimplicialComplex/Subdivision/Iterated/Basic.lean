@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.CommonLowerBound
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!

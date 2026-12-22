@@ -9,7 +9,7 @@ public import TauCeti.Order.Grade
 public import TauCeti.Order.Peck.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Peck orders from disjoint saturated chains

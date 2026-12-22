@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Order.Chain
+public import TauCeti.Order.Chain.Basic
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.MaximalPart
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset

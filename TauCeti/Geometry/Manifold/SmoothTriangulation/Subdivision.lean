@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Injective
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Smooth triangulations and barycentric subdivision

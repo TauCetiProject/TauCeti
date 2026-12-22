@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Grade.FlagVector
 import Mathlib.Tactic.Ring
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import TauCeti.Order.Interval.Finset.Basic
 
 /-!

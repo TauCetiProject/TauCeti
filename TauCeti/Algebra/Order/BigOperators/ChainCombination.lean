@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.Order.BigOperators.Sum.Erase
 import TauCeti.Algebra.Order.BigOperators.Sum.NatSub
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Combinations of chains of counting vectors

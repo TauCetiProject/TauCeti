@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Eulerian
-public import TauCeti.Order.ChainCount
+public import TauCeti.Order.Chain.Count
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Zeta
 import TauCeti.RingTheory.Nilpotent.BinomialPow
@@ -39,7 +39,7 @@ length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the zeta polynomia
 ## Implementation notes
 
 The chain counts `TauCeti.numChains` and `TauCeti.numMultichains` are in
-`TauCeti.Order.ChainCount`, and the values of the powers of `ζ` and `ζ - 1` are in
+`TauCeti.Order.Chain.Count`, and the values of the powers of `ζ` and `ζ - 1` are in
 `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Zeta`.
 
 For `a ≤ b`, the proofs work in the incidence algebra of the finite interval `[a, b]`. The

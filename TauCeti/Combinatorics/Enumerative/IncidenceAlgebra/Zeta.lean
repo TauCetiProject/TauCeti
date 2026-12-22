@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import TauCeti.Order.ChainCount
+public import TauCeti.Order.Chain.Count
 
 /-!
 # Powers of the zeta function of an incidence algebra
 
 This file evaluates the powers of `ζ` and of `ζ - 1` in the incidence algebra of a locally finite
-order by the chain counts of `TauCeti.Order.ChainCount`.
+order by the chain counts of `TauCeti.Order.Chain.Count`.
 
 ## Main statements
 

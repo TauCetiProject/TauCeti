@@ -8,7 +8,7 @@ module
 public import TauCeti.Order.SymmetricChainDecomposition.Basic
 public import TauCeti.Order.Grade
 
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # The hook decomposition of a graded order times a chain

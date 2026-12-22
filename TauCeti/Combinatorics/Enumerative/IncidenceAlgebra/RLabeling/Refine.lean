@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 public import TauCeti.Order.Grade.FlagVector
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import TauCeti.Order.Grade
 import TauCeti.Order.LTSeries
 

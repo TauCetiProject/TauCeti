@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.Group.Int
 public import TauCeti.Data.SignType.Specializes
 import TauCeti.Combinatorics.Tucker.Flag
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fintype.Pi

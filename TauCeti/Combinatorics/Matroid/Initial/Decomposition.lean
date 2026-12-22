@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Matroid.Initial.Flag
 public import TauCeti.Combinatorics.Matroid.Minor.Contract
 import Mathlib.Order.Disjointed
 import Mathlib.Order.WellFoundedSet
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Direct sums for flag initial matroids

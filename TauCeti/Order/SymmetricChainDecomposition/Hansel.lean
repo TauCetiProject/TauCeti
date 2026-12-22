@@ -9,7 +9,7 @@ public import TauCeti.Order.SymmetricChainDecomposition.Boolean
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Order.Preorder.Finite
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Hansel's complement property and counting argument
