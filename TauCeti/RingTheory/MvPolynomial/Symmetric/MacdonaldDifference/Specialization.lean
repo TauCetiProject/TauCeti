@@ -8,12 +8,12 @@ module
 public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
-import Mathlib.Data.Fintype.Fin
-import TauCeti.Combinatorics.Young.BetaNumbers
+import TauCeti.Combinatorics.Young.Transcendental
+import TauCeti.Data.Multiset.Fintype
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
 /-!
 # Macdonald polynomials at `t = q` and at `t = 1`
@@ -159,8 +159,8 @@ theorem difference_one_msymm (q : R) (r : ℕ) (μ : n.Partition) :
     simp [← rowLenWeight_apply, ← hσ, Finsupp.mapDomain_equiv_apply]
   have hmap : (univ : Finset (Fin N)).val.map (fun i : Fin N ↦ q ^ (ofPartition μ).rowLen i) =
       (univ : Finset (Fin N)).val.map fun i ↦ q ^ d i := by
-    conv_lhs => rw [← map_univ_equiv σ, map_val, Multiset.map_map]
-    exact Multiset.map_congr rfl fun i _ ↦ congrArg (q ^ ·) (hrow i)
+    symm
+    exact Multiset.map_univ_val_eq_of_equiv σ fun i ↦ congrArg (q ^ ·) (hrow i).symm
   rw [hmap, esymm_map_val]
   refine sum_congr rfl fun I _ ↦ ?_
   rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
@@ -301,57 +301,6 @@ end Regularity
 section Specialization
 
 variable {S k : Type*} [CommRing S] [Field k] [Algebra S k]
-
-/-- For `q` transcendental, the sum of the `q^{μ_i + N - 1 - i}` determines the partition `μ`. -/
-private theorem eq_of_sum_pow_rowLen_add_eq {q : k} (hq : Transcendental S q)
-    {μ ν : n.Partition} (hμ : μ.parts.card ≤ N) (hν : ν.parts.card ≤ N)
-    (h : ∑ i : Fin N, q ^ ((ofPartition μ).rowLen i + (N - 1 - (i : ℕ))) =
-      ∑ i : Fin N, q ^ ((ofPartition ν).rowLen i + (N - 1 - (i : ℕ)))) : μ = ν := by
-  have : Nontrivial S := (algebraMap S k).domain_nontrivial
-  have hsum (lam : n.Partition) :
-      ∑ i : Fin N, q ^ ((ofPartition lam).rowLen i + (N - 1 - (i : ℕ))) =
-        Polynomial.aeval q
-          (∑ j ∈ (ofPartition lam).betaSet N, (Polynomial.X : Polynomial S) ^ j) := by
-    rw [betaSet_def, sum_image fun i _ j _ hij ↦ (strictAnti_betaNumber _ N).injective hij]
-    simp [betaNumber_def]
-  rw [hsum, hsum] at h
-  refine ofPartition_injective (eq_of_betaSet_eq ((colLen_zero_ofPartition μ).trans_le hμ)
-    ((colLen_zero_ofPartition ν).trans_le hν) (Finset.ext fun j ↦ ?_))
-  have := congrArg (fun p ↦ p.coeff j) (transcendental_iff_injective.1 hq h)
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, sum_ite_eq] at this
-  by_cases h₁ : j ∈ (ofPartition μ).betaSet N <;> by_cases h₂ : j ∈ (ofPartition ν).betaSet N <;>
-    simp_all
-
-/-- For `q` transcendental in characteristic zero, the sum of the `q^{μ_i}` determines the
-partition `μ`. -/
-private theorem eq_of_sum_pow_rowLen_eq [CharZero S] {q : k} (hq : Transcendental S q)
-    {μ ν : n.Partition} (hμ : μ.parts.card ≤ N) (hν : ν.parts.card ≤ N)
-    (h : ∑ i : Fin N, q ^ (ofPartition μ).rowLen i = ∑ i : Fin N, q ^ (ofPartition ν).rowLen i) :
-    μ = ν := by
-  have hsum (lam : n.Partition) : ∑ i : Fin N, q ^ (ofPartition lam).rowLen i =
-      Polynomial.aeval q
-        (∑ i : Fin N, (Polynomial.X : Polynomial S) ^ (ofPartition lam).rowLen i) := by
-    simp
-  rw [hsum, hsum] at h
-  -- The coefficient of `X^j` counts the rows of length `j`.
-  have hcount (j : ℕ) := congrArg (fun p ↦ p.coeff j) (transcendental_iff_injective.1 hq h)
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, sum_boole, Nat.cast_inj] at hcount
-  have hperm : (List.ofFn fun i : Fin N ↦ (ofPartition μ).rowLen i).Perm
-      (List.ofFn fun i : Fin N ↦ (ofPartition ν).rowLen i) := by
-    rw [List.perm_iff_count]
-    intro j
-    simpa [List.count_ofFn, eq_comm] using hcount j
-  have hanti (lam : n.Partition) : Antitone fun i : Fin N ↦ (ofPartition lam).rowLen i :=
-    fun i j hij ↦ (ofPartition lam).rowLen_anti i j hij
-  have hrow := List.ofFn_injective
-    (hperm.eq_of_pairwise' (hanti μ).sortedGE_ofFn.pairwise (hanti ν).sortedGE_ofFn.pairwise)
-  refine ofPartition_injective (rowLen_injective (funext fun i ↦ ?_))
-  by_cases hi : i < N
-  · exact congrFun hrow ⟨i, hi⟩
-  · rw [rowLen_eq_zero_iff.2, rowLen_eq_zero_iff.2]
-    · exact (colLen_zero_ofPartition ν).trans_le (hν.trans (not_lt.1 hi))
-    · exact (colLen_zero_ofPartition μ).trans_le (hμ.trans (not_lt.1 hi))
-
 variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
 
 /-- **The Macdonald polynomials at `t = q` are the Schur polynomials.** Let `P` be the Macdonald
@@ -367,14 +316,17 @@ theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [Is
     (hPe : ∃ e : B, difference (φ q) (φ t) 1 P =
       algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
     ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = schurPoly (Fin N) k μ := by
+  have : Nontrivial S := (algebraMap S k).domain_nontrivial
   refine exists_map_eq_and_map_eq_of_difference_eq φ ψ hμ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
       fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
     ⟨_, by rw [hqt]; exact difference_self_schurPoly (ψ q) 1 μ⟩
   refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h ↦
-    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (eq_of_sum_pow_rowLen_add_eq hq hμ hν ?_))
-  simpa only [esymm_map_val, powersetCard_one, sum_map, Function.Embedding.coeFn_mk, prod_singleton,
-    map_sub, map_sum, map_mul, map_pow, hqt, ← pow_add, sub_eq_zero] using h
+    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective
+      (eq_of_sum_pow_betaNumber_eq hq ((colLen_zero_ofPartition μ).trans_le hμ)
+        ((colLen_zero_ofPartition ν).trans_le hν) ?_)))
+  simpa only [Multiset.esymm_one, sum_map_val, betaNumber_def, map_sub, map_sum, map_mul, map_pow,
+    hqt, ← pow_add, sub_eq_zero] using h
 
 /-- **The Macdonald polynomials at `t = 1` are the monomial symmetric polynomials.** Let `P` be the
 Macdonald polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of
@@ -395,9 +347,11 @@ theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →
     ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
     ⟨_, by rw [ht]; exact difference_one_msymm (ψ q) 1 μ⟩
   · refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h ↦
-      (Nat.Partition.strictlyDominates_iff.1 hμν).2 (eq_of_sum_pow_rowLen_eq hq hμ hν ?_))
-    simpa only [esymm_map_val, powersetCard_one, sum_map, Function.Embedding.coeFn_mk,
-      prod_singleton, map_sub, map_sum, map_mul, map_pow, ht, one_pow, mul_one, sub_eq_zero] using h
+      (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective
+        (eq_of_sum_pow_rowLen_eq hq ((colLen_zero_ofPartition μ).trans_le hμ)
+          ((colLen_zero_ofPartition ν).trans_le hν) ?_)))
+    simpa only [Multiset.esymm_one, sum_map_val, map_sub, map_sum, map_mul, map_pow, ht, one_pow,
+      mul_one, sub_eq_zero] using h
   · obtain rfl : ν = μ := by_contra fun hne ↦ h (Pi.single_eq_of_ne hne _)
     exact ν.dominates_refl
 

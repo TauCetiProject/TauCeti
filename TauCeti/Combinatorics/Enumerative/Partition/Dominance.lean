@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Data.List.Lex
+import TauCeti.Algebra.Order.BigOperators.Group.List
 
 /-!
 # Dominance order on partitions
@@ -186,14 +187,13 @@ theorem lex_le_of_dominates {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν
 /-- A partition has at most as many parts as each partition that it dominates. -/
 theorem Dominates.card_parts_le {n : ℕ} {μ ν : n.Partition} (h : μ.Dominates ν) :
     μ.parts.card ≤ ν.parts.card := by
+  by_contra! hlt
   have hk := h ν.parts.card
   rw [List.take_of_length_le (by simp), sum_sort_parts] at hk
-  have hsum := congrArg List.sum ((μ.parts.sort (· ≥ ·)).take_append_drop ν.parts.card)
-  rw [List.sum_append, sum_sort_parts] at hsum
-  by_contra! hlt
-  have hne : (μ.parts.sort (· ≥ ·)).drop ν.parts.card ≠ [] := by simpa using hlt
-  have hpos := List.sum_pos _ (fun i hi ↦
-    μ.parts_pos ((Multiset.mem_sort _).1 (List.mem_of_mem_drop hi))) hne
+  have hlen : ν.parts.card < (μ.parts.sort (· ≥ ·)).length := by simpa using hlt
+  have hgap := List.sum_take_add_le_sum_take (c := 1)
+    (fun a ha ↦ μ.parts_pos ((Multiset.mem_sort _).1 ha)) hlen hlen
+  rw [List.take_length, sum_sort_parts] at hgap
   omega
 
 /-- The one-part partition dominates every partition of the same natural number. -/
