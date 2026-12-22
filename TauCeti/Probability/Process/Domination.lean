@@ -10,7 +10,7 @@ public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Debut
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Countable
-import TauCeti.Probability.Process.LevelLocalizer
+import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
 
@@ -223,8 +223,8 @@ private theorem measure_exists_le_le_of_dominated_aux {X A : ι → Ω → ℝ�
     rw [show S = debut {p : ι × Ω | ε ≤ X p.1 p.2} from
       funext fun ω ↦ by simp [S, hittingAfter_eq_iInf, debut_def]]
     exact hs.isStoppingTime_debut P
-  have hR : IsStoppingTime 𝓕 R := hA.adapted.isStoppingTime_hittingAfter_Ici_of_monotone
-    (fun ω s ↦ continuousWithinAt_Ioi_iff_Ici.1 (hA_rc ω s)) hA_mono η ⊥
+  have hR : IsStoppingTime 𝓕 R := hA.adapted.isStoppingTime_hittingAfter_of_monotone hA_mono hA_rc
+    isClosed_Ici (IsUpperSet.Ici η) ⊥
   set τ : Ω → WithTop ι := fun ω ↦ min (min (S ω) (R ω)) T
   have hτ : IsStoppingTime 𝓕 τ := (hS.min hR).min (isStoppingTime_const 𝓕 T)
   have hτ_le (ω : Ω) : τ ω ≤ T := min_le_right _ _
