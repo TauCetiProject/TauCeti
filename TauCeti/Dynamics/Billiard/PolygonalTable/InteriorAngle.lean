@@ -11,7 +11,6 @@ import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
 import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.JordanPolygon
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
-import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
 

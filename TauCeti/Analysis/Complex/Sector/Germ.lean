@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.Angle
 import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
+import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Frontier
 
 /-!
@@ -95,7 +96,8 @@ theorem congr (h : IsSectorAt K c u α) (hK : ∀ᶠ z in 𝓝 c, z ∈ K ↔ z 
 direction of the ray is at angle at most `α / 2` from the bisector. -/
 theorem eventually_add_mul_mem_iff (h : IsSectorAt K c u α) {w : ℂ} (hw : w ≠ 0) :
     ∀ᶠ t : ℝ in 𝓝[>] 0, c + t * w ∈ K ↔ angle w (u : ℂ) ≤ α / 2 := by
-  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (c := c) hw).congr fun t => by rw [Complex.real_smul]
+  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c) hw).congr fun t => by
+    rw [Complex.real_smul]
   filter_upwards [hT.eventually (isSectorAt_iff_angle.1 h).2.2, self_mem_nhdsWithin]
     with t ht (ht0 : 0 < t)
   rw [ht, add_sub_cancel_left, ← Complex.real_smul, angle_smul_left_of_pos _ _ ht0]
@@ -182,7 +184,8 @@ theorem eventually_mem_interior_iff (h : IsSectorAt K c u α) :
 /-- The vertex of a sector is not an interior point. -/
 theorem notMem_interior (h : IsSectorAt K c u α) : c ∉ interior K := by
   intro hc
-  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (c := c) (neg_ne_zero.2 u.coe_ne_zero)).congr
+  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c)
+    (neg_ne_zero.2 u.coe_ne_zero)).congr
     fun t => by rw [Complex.real_smul]
   have hK := (h.eventually_add_mul_mem_iff (neg_ne_zero.2 u.coe_ne_zero)).and
     ((hT.mono_right nhdsWithin_le_nhds).eventually (mem_interior_iff_mem_nhds.1 hc))
@@ -225,7 +228,7 @@ theorem eq_or_eq_neg_of_frontier (h : IsSectorAt K c u α) (h' : IsSectorAt K' c
   have hα := h.mem_Ioo
   -- The two sectors have the same side directions.
   have hside {w : ℂ} (hw : w ≠ 0) (hwu : angle w (u : ℂ) = α / 2) : angle w (v : ℂ) = β / 2 := by
-    have hT := tendsto_add_smul_nhdsGT_nhdsNE (c := c) hw
+    have hT := tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c) hw
     obtain ⟨t, h₁, h₂, h₃, ht0⟩ := ((hT.eventually (h.eventually_mem_frontier_iff)).and
       ((hT.eventually (h'.eventually_mem_frontier_iff)).and
         ((hT.eventually (eventually_nhdsWithin_of_eventually_nhds hf)).and
@@ -316,7 +319,7 @@ theorem isPreconnected_ball_inter_angle_lt (c : ℂ) (r : ℝ) {m : ℂ} (hm : m
 /-- If near `c` the frontier of `K` consists of two rays from `c`, then `c` is in the frontier. -/
 private theorem mem_frontier_of_eventually_angle {m : Circle} {δ : ℝ} (hδ : δ ∈ Ioo 0 π)
     (hf : ∀ᶠ z in 𝓝[≠] c, z ∈ frontier K ↔ angle (z - c) (m : ℂ) = δ) : c ∈ frontier K := by
-  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (c := c)
+  have hT := (tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c)
     (mul_ne_zero m.coe_ne_zero (exp_ne_zero ((δ : ℂ) * I)))).congr fun t => by
       rw [Complex.real_smul]
   refine isClosed_frontier.mem_of_tendsto (hT.mono_right nhdsWithin_le_nhds) ?_

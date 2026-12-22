@@ -28,8 +28,7 @@ sum of the coefficients, with a constant depending only on the two vectors.
 In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
 of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
-Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`, and the
-points of a ray from `c` tend to `c` without reaching it.
+Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`.
 
 ## Main results
 
@@ -37,8 +36,6 @@ points of a ray from `c` tend to `c` without reaching it.
   is nondecreasing.
 * `TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay`: distinct rays have a uniform
   lower bound for differences of nonnegative multiples.
-* `TauCeti.tendsto_add_smul_nhdsGT_nhdsNE`: a ray from `c` tends to `c` through points other than
-  `c`.
 * `TauCeti.eventually_mem_segment_iff_sameRay`: near its endpoint `c`, a segment from `c` is the ray
   from `c` through its other endpoint.
 * `TauCeti.not_sameRay_of_segment_inter_subset`: two segments from `c` meeting only at `c` have
@@ -105,15 +102,7 @@ section Germ
 
 open Filter Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a c w : E}
-
-/-- Along the ray from `c` in a nonzero direction `w`, the points `c + t • w` tend to `c` through
-points other than `c` as `t` decreases to `0`. -/
-theorem tendsto_add_smul_nhdsGT_nhdsNE (hw : w ≠ 0) :
-    Tendsto (fun t : ℝ => c + t • w) (𝓝[>] 0) (𝓝[≠] c) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_add_smul_nhdsWithin_zero (Ioi 0) c w, ?_⟩
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  simp [ht.ne', hw]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a c : E}
 
 /-- **Near its endpoint `c`, the segment `[c, a]` is the ray from `c` through `a`.** -/
 theorem eventually_mem_segment_iff_sameRay (ha : a ≠ c) :
@@ -126,7 +115,7 @@ theorem eventually_mem_segment_iff_sameRay (ha : a ≠ c) :
 theorem not_sameRay_of_segment_inter_subset {b : E} (ha : a ≠ c) (hb : b ≠ c)
     (hab : segment ℝ c a ∩ segment ℝ c b ⊆ {c}) : ¬ SameRay ℝ (a - c) (b - c) := by
   intro h
-  have hT := tendsto_add_smul_nhdsGT_nhdsNE (c := c) (sub_ne_zero.2 ha)
+  have hT := tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := c) (sub_ne_zero.2 ha)
   have hT' := hT.mono_right nhdsWithin_le_nhds
   obtain ⟨t, h₁, h₂, h₃, ht⟩ := ((hT'.eventually (eventually_mem_segment_iff_sameRay ha)).and
     ((hT'.eventually (eventually_mem_segment_iff_sameRay hb)).and ((hT.eventually

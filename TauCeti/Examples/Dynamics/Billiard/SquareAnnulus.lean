@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Hole
 public import TauCeti.Examples.Dynamics.Billiard.UnitSquare
-import TauCeti.Analysis.Complex.PlaneSeparation.Convex
 import TauCeti.Topology.Closure
 
 /-!
