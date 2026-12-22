@@ -14,6 +14,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -393,21 +394,21 @@ section CompSymm
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] {H'' : Type*} [TopologicalSpace H'']
   {K : ModelWithCorners 𝕜 G H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
 
-/-- A map `f` differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
-nonzero regularity has a coordinate expression `f ∘ Φ⁻¹` differentiable at `Φ x`. -/
-theorem mdifferentiableAt_comp_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {f : M → P}
-    {x : M} (hx : x ∈ Φ.source) (hf : MDifferentiableAt I K f x) :
-    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) :=
-  hf.comp_of_eq (Φ x) (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) (Φ.left_inv hx)
-
 /-- A map `f` is differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
 nonzero regularity exactly when its coordinate expression `f ∘ Φ⁻¹` is differentiable at
 `Φ x`. -/
 theorem mdifferentiableAt_comp_symm_iff (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
     {f : M → P} {x : M} (hx : x ∈ Φ.source) :
     MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) ↔ MDifferentiableAt I K f x :=
-  ⟨fun h ↦ (Φ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx).mdifferentiableAt_iff.2
-    (h.comp x (Φ.mdifferentiableAt hn hx)), Φ.mdifferentiableAt_comp_symm hn hx⟩
+  ((Φ.symm.isLocalDiffeomorphAt J I n (Φ.map_source hx)).mdifferentiableAt_comp_iff hn).trans
+    (by rw [symm_toPartialEquiv, Φ.toPartialEquiv.left_inv hx])
+
+/-- A map `f` differentiable at a point `x` of the source of a partial diffeomorphism `Φ` of
+nonzero regularity has a coordinate expression `f ∘ Φ⁻¹` differentiable at `Φ x`. -/
+theorem mdifferentiableAt_comp_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {f : M → P}
+    {x : M} (hx : x ∈ Φ.source) (hf : MDifferentiableAt I K f x) :
+    MDifferentiableAt J K (f ∘ Φ.symm) (Φ x) :=
+  (Φ.mdifferentiableAt_comp_symm_iff hn hx).2 hf
 
 end CompSymm
 

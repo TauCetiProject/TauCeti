@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
@@ -71,18 +72,13 @@ theorem poissonBracket_eq_poissonBracket_comp_symm (hn : n ≠ 0) (hx : x ∈ Φ
   · -- Both forms are degenerate, so both brackets vanish.
     rw [poissonBracket_eq_zero_of_not_isInvertible_flat (mt isInvertible_flat_iff.1 hσ),
       poissonBracket_eq_zero_of_not_isInvertible_flat (mt isInvertible_flat_iff.1 (mt hnd.2 hσ))]
-  -- `f ∘ Φ⁻¹` pulls back to `f` near `x`, so `d(f ∘ Φ⁻¹)_{Φ x} ∘ dΦ_x = df_x`; both sides vanish
-  -- when `f` is not differentiable at `x`.
+  -- `f ∘ Φ⁻¹` pulls back to `f` near `x`, so `d(f ∘ Φ⁻¹)_{Φ x} ∘ dΦ_x = df_x`.
   have hfg (f : M → ℝ) (u : TangentSpace I x) :
       mvfderiv I₂ (f ∘ Φ.symm) (Φ x) (mfderiv I I₂ Φ x u) = mvfderiv I f x u := by
-    by_cases hf : MDifferentiableAt I 𝓘(ℝ) f x
-    · have hev : f =ᶠ[𝓝 x] (f ∘ Φ.symm) ∘ Φ :=
-        Φ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx
-      rw [← mvfderiv_comp_apply x (Φ.mdifferentiableAt_comp_symm hn hx hf)
-        (Φ.mdifferentiableAt hn hx), hev.mvfderiv_eq]
-    · rw [mvfderiv_zero_of_not_mdifferentiableAt hf, mvfderiv_zero_of_not_mdifferentiableAt
-        (mt (Φ.mdifferentiableAt_comp_symm_iff hn hx).1 hf)]
-      rfl
+    have hev : f =ᶠ[𝓝 x] (f ∘ Φ.symm) ∘ Φ :=
+      Φ.toOpenPartialHomeomorph.eventuallyEq_comp_symm_comp hx
+    rw [hev.mvfderiv_eq, (Φ.isLocalDiffeomorphAt I I₂ n hx).mvfderiv_comp hn]
+    rfl
   rw [poissonBracket_eq_mvfderiv, poissonBracket_eq_mvfderiv,
     ← map_hamiltonianVectorField_of_eval₂_of_isInvertible (isInvertible_flat_iff.2 hσ)
       (isInvertible_flat_iff.2 (hnd.1 hσ)) (LinearMap.mem_range.2 (hΦ.surjective _)) hΦσ
