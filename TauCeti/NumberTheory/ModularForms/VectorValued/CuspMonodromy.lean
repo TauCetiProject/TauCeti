@@ -91,20 +91,8 @@ theorem exists_tendsto_of_quasiperiodic_unit
     have hftrans : ∀ z, f (h +ᵥ z) = f z := by
       intro z
       simpa [hu1] using htrans z
-    have hfper : Function.Periodic (f.comp UpperHalfPlane.ofComplex) h := fun z => by
-      rcases le_or_gt z.im 0 with hz | hz
-      · simp [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_nonpos hz,
-          UpperHalfPlane.ofComplex_apply_of_im_nonpos
-            (by simpa using hz : (z + h).im ≤ 0)]
-      · change f (UpperHalfPlane.ofComplex (z + h)) =
-          f (UpperHalfPlane.ofComplex z)
-        rw [← show h +ᵥ UpperHalfPlane.ofComplex z =
-            UpperHalfPlane.ofComplex (z + h) by
-          apply UpperHalfPlane.ext
-          simp [UpperHalfPlane.ofComplex_apply_of_im_pos hz,
-            UpperHalfPlane.ofComplex_apply_of_im_pos
-              (by simpa using hz : 0 < (z + h).im), add_comm]]
-        exact hftrans (UpperHalfPlane.ofComplex z)
+    have hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) h :=
+      UpperHalfPlane.periodic_comp_ofComplex hftrans
     obtain ⟨F, -, -, -, -, -, hlim, -⟩ :=
       TauCeti.NumberTheory.ModularForms.exists_scalarCuspExtension
         hh hfper hfhol hfbdd
@@ -136,16 +124,11 @@ theorem exists_tendsto_of_unitary_quasiperiodic
     · exact mdifferentiable_orthonormalBasis_repr b H hHhol i
     · exact isBoundedAtImInfty_orthonormalBasis_repr b H hHbdd i
   choose L hL using hcoord
-  let v : V := ∑ i, L i • b i
-  refine ⟨v, tendsto_of_tendsto_basis_repr b.toBasis ?_⟩
-  intro i
-  have hvBasis : b.toBasis.repr v i = L i := by
-    have hall := congrArg (fun c => c i) (b.toBasis.repr_sum_self L)
-    simpa only [v, b.coe_toBasis] using hall
-  have hv : b.repr v i = L i := by
-    rw [← b.coe_toBasis_repr_apply]
-    exact hvBasis
-  simpa only [b.coe_toBasis_repr_apply, hv] using hL i
+  have hrepr : Filter.Tendsto (fun z ↦ ⇑(b.toBasis.repr (H z))) atImInfty (nhds L) :=
+    tendsto_pi_nhds.2 fun i ↦ by simpa only [b.coe_toBasis_repr_apply] using hL i
+  exact ⟨b.toBasis.equivFunL.symm L, by
+    simpa only [Function.comp_def, Module.Basis.equivFunL_symm_apply_repr] using
+      (b.toBasis.equivFunL.symm.continuous.tendsto L).comp hrepr⟩
 
 /-- Every effective cusp can be represented by an integral scaling in which a
 bounded holomorphic automorphic vector map has a genuine vector cusp limit. -/
@@ -237,19 +220,8 @@ theorem eq_const_of_cusp_limit_max
       ⟪v, U (H z)⟫_ℂ = ⟪U v, U (H z)⟫_ℂ :=
         congrArg (fun w => ⟪w, U (H z)⟫_ℂ) hUv.symm
       _ = ⟪v, H z⟫_ℂ := U.inner_map_map v (H z)
-  have hφper : Function.Periodic (φ.comp UpperHalfPlane.ofComplex) h := fun z => by
-    rcases le_or_gt z.im 0 with hz | hz
-    · simp [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_nonpos hz,
-        UpperHalfPlane.ofComplex_apply_of_im_nonpos
-          (by simpa using hz : (z + h).im ≤ 0)]
-    · change φ (UpperHalfPlane.ofComplex (z + h)) = φ (UpperHalfPlane.ofComplex z)
-      rw [← show h +ᵥ UpperHalfPlane.ofComplex z =
-          UpperHalfPlane.ofComplex (z + h) by
-        apply UpperHalfPlane.ext
-        simp [UpperHalfPlane.ofComplex_apply_of_im_pos hz,
-          UpperHalfPlane.ofComplex_apply_of_im_pos
-            (by simpa using hz : 0 < (z + h).im), add_comm]]
-      exact hφtrans (UpperHalfPlane.ofComplex z)
+  have hφper : Function.Periodic (φ ∘ UpperHalfPlane.ofComplex) h :=
+    UpperHalfPlane.periodic_comp_ofComplex hφtrans
   have hφhol : MDiff φ := by
     exact (mdifferentiable_const (c := innerSL ℂ v)).clm_apply hhol
   have hφbdd : IsBoundedAtImInfty φ := by

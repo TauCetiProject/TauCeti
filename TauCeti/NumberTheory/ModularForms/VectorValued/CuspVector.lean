@@ -14,8 +14,8 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 /-!
 # Vector-valued cusp limits
 
-This file develops finite-basis convergence and scalar phase untwisting tools used to construct
-vector-valued limits at cusps.
+This file develops the scalar phase untwisting tools used to construct vector-valued limits at
+cusps.
 -/
 
 namespace TauCetiRoadmap.VectorValuedModularFunctions
@@ -24,22 +24,6 @@ open Complex Filter Function UpperHalfPlane
 open scoped Manifold
 
 public noncomputable section
-
-/-- In finite dimension, convergence of every coordinate in a basis reconstructs
-convergence of the vector.  This is the final topology step after scalar cusp
-limits have been obtained in a unitary eigenbasis. -/
-theorem tendsto_of_tendsto_basis_repr
-    {X V : Type*} {iota : Type*} [Finite iota]
-    [NormedAddCommGroup V] [NormedSpace Complex V]
-    (b : Module.Basis iota Complex V) {l : Filter X} {F : X -> V} {v : V}
-    (h : forall i, Tendsto (fun x => b.repr (F x) i) l
-      (nhds (b.repr v i))) :
-    Tendsto F l (nhds v) := by
-  classical
-  let _ : Fintype iota := Fintype.ofFinite iota
-  have hs := tendsto_finsetSum Finset.univ fun i _ =>
-    (h i).smul_const (b i)
-  simpa only [b.sum_repr] using hs
 
 /-- Every unit-modulus scalar has a unique-useful phase representative in the
 half-open interval [0,1). This is the phase range needed by the cusp untwist. -/
@@ -138,26 +122,16 @@ theorem tendsto_zero_of_quasiperiodic_phase
     exact Complex.differentiable_exp.mdifferentiable.comp
       (mdifferentiable_const.mul (mdifferentiable_const.mul mdifferentiable_coe))
   have hghol : MDiff g := hdhol.mul hfhol
-  have hgper : Periodic (g.comp UpperHalfPlane.ofComplex) h := fun z => by
-    rcases le_or_gt z.im 0 with hz | hz
-    · simp [g, d, UpperHalfPlane.ofComplex_apply_of_im_nonpos hz,
-        UpperHalfPlane.ofComplex_apply_of_im_nonpos
-          (by simpa using hz : (z + h).im <= 0)]
-    · have ht := htrans (UpperHalfPlane.ofComplex z)
-      change g (UpperHalfPlane.ofComplex (z + h)) =
-        g (UpperHalfPlane.ofComplex z)
-      rw [← show h +ᵥ UpperHalfPlane.ofComplex z =
-          UpperHalfPlane.ofComplex (z + h) by
-        apply UpperHalfPlane.ext
-        simp [UpperHalfPlane.ofComplex_apply_of_im_pos hz,
-          UpperHalfPlane.ofComplex_apply_of_im_pos
-            (by simpa using hz : 0 < (z + h).im), add_comm]]
-      simp only [g, d, ht, UpperHalfPlane.coe_vadd]
-      rw [← mul_assoc, ← Complex.exp_add]
-      congr 2
-      push_cast
-      field_simp [hh.ne']
-      ring
+  have hgtrans : forall z, g (h +ᵥ z) = g z := by
+    intro z
+    simp only [g, d, htrans z, UpperHalfPlane.coe_vadd]
+    rw [← mul_assoc, ← Complex.exp_add]
+    congr 2
+    push_cast
+    field_simp [hh.ne']
+    ring
+  have hgper : Periodic (g ∘ UpperHalfPlane.ofComplex) h :=
+    UpperHalfPlane.periodic_comp_ofComplex hgtrans
   have hdtendsto : Tendsto d atImInfty (nhds 0) := by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have hc : 0 < 2 * Real.pi * beta / h :=

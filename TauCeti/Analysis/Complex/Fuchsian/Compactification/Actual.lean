@@ -69,9 +69,9 @@ theorem actualCompactification_interior_open (G : Subgroup SL(2, ℤ)) :
       actualCompactification G)) :=
   isOpen_range_ofQuotient
 
-/-- Every actual cusp has a public analytic chart centred at that cusp and excluding all other
-cusps.  The chart is the native `cuspChart` on a sufficiently high cusp neighbourhood. -/
-theorem exists_actual_cusp_chart (G : Subgroup SL(2, ℤ))
+/-- Every actual cusp has an open cusp neighbourhood `cuspNhd D A`, for a cusp datum `D` of that
+cusp, that contains the cusp and excludes every other cusp. -/
+theorem exists_actual_cusp_isolating_nhd (G : Subgroup SL(2, ℤ))
     (C : (effectiveGroup G).CuspOrbit) :
     ∃ (D : (effectiveGroup G).CuspDatum) (A : ℝ), D.cuspOrbit = C ∧ D.width ≤ A ∧
       IsOpen (cuspNhd D A) ∧ ofCusp C ∈ cuspNhd D A ∧

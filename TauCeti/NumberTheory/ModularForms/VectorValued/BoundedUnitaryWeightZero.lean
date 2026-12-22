@@ -7,7 +7,7 @@ module
 
 
 public import Mathlib.Geometry.Manifold.Complex
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
@@ -29,39 +29,6 @@ open UpperHalfPlane Subgroup CompactifiedQuotient
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
-
-/-- Once the invariant norm has a maximizing interior lift, the vector-valued
-holomorphic map is constant.  This is the exact maximum-modulus step used by
-`bounded_unitary_weight_zero_is_invariant_constant`; compactification and cusp
-extension are deliberately kept out of this lemma. -/
-theorem eq_const_of_norm_le_at
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    (F : ℍ → V) (hol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) F)
-    (τ₀ : ℍ) (hmax : ∀ τ, ‖F τ‖ ≤ ‖F τ₀‖) :
-    ∀ τ, F τ = F τ₀ := by
-  let f : ℍ → ℂ := fun τ ↦ ⟪F τ₀, F τ⟫_ℂ
-  have hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f := by
-    exact (mdifferentiable_const (c := innerSL ℂ (F τ₀))).clm_apply hol
-  have hfmax : ∀ τ, ‖f τ‖ ≤ ‖f τ₀‖ := fun τ ↦ by
-    calc
-      ‖f τ‖ = ‖⟪F τ₀, F τ⟫_ℂ‖ := rfl
-      _ ≤ ‖F τ₀‖ * ‖F τ‖ := norm_inner_le_norm _ _
-      _ ≤ ‖F τ₀‖ * ‖F τ₀‖ :=
-        mul_le_mul_of_nonneg_left (hmax τ) (norm_nonneg _)
-      _ = ‖⟪F τ₀, F τ₀⟫_ℂ‖ := by
-        rw [inner_self_eq_norm_sq_to_K]
-        simp [pow_two]
-      _ = ‖f τ₀‖ := rfl
-  have hfconst := hf.mdifferentiableOn.eqOn_of_isPreconnected_of_isMaxOn_norm
-    (U := Set.univ) isPreconnected_univ isOpen_univ (Set.mem_univ τ₀)
-    (fun _ _ ↦ hfmax _)
-  intro τ
-  apply eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℂ) (hmax τ)
-  have hinner : ⟪F τ₀, F τ⟫_ℂ = ⟪F τ₀, F τ₀⟫_ℂ := by
-    change f τ = f τ₀
-    exact hfconst (Set.mem_univ τ)
-  rw [← inner_conj_symm, starRingEnd_apply, RCLike.star_def, RCLike.conj_re, hinner]
-  exact inner_self_eq_norm_sq (F τ₀)
 
 /-- A bounded holomorphic weight-zero vector-valued modular function with
 unitary multiplier is constant, and its value is multiplier-invariant. -/
@@ -98,7 +65,10 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
           (hinterior τ).symm
         _ ≤ fbar (ofQuotient (Quotient.mk _ τ₀)) := hq _
         _ = ‖F τ₀‖ := hinterior τ₀
-    have hconst := eq_const_of_norm_le_at F hol τ₀ hmax
+    have : InnerProductSpaceable V := InnerProductSpace.toInnerProductSpaceable (𝕜 := ℂ)
+    have hconst : ∀ τ, F τ = F τ₀ := fun τ ↦
+      hol.mdifferentiableOn.eqOn_of_isPreconnected_of_isMaxOn_norm (U := Set.univ)
+        isPreconnected_univ isOpen_univ (Set.mem_univ τ₀) (fun τ _ ↦ hmax τ) (Set.mem_univ τ)
     refine ⟨F τ₀, hconst, ?_⟩
     intro γ
     calc
