@@ -138,6 +138,6 @@ theorem leading_eigenvector_perturbation {S S' : Matrix ι ι ℝ} (hS : S.IsHer
   -- Uniqueness up to sign makes the form of `S'` strictly smaller off the line of `θ̂`.
   exact hS'.card_le_eigenvalues_eq_one hθh0 hγ' le_rfl fun u hu hu0 ↦ by
     simpa only [ContinuousLinearMap.coe_coe, RCLike.re_to_real] using
-      hθh.inner_apply_lt_of_forall_eq_or_eq_neg huniq hu0 hu
+      hθh.inner_self_apply_lt_of_forall_eq_or_eq_neg huniq hu0 hu
 
 end Matrix.IsHermitian

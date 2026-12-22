@@ -32,8 +32,8 @@ every `v`. For a symmetric `M` such a vector is an eigenvector for the largest e
   eigenvector orthogonal to a leading unit eigenvector is at most `c`.
 * `LinearMap.IsLeadingUnitEigenvector.eq_or_eq_neg`: if no nonzero eigenvector for the largest
   eigenvalue is orthogonal to `u`, the leading unit eigenvector is unique up to sign.
-* `LinearMap.IsLeadingUnitEigenvector.inner_apply_lt_of_forall_eq_or_eq_neg`: conversely, if the
-  leading unit eigenvector is unique up to sign, the quadratic form is strictly below
+* `LinearMap.IsLeadingUnitEigenvector.inner_self_apply_lt_of_forall_eq_or_eq_neg`: conversely, if
+  the leading unit eigenvector is unique up to sign, the quadratic form is strictly below
   `⟪u, M u⟫ ‖y‖²` on the nonzero vectors orthogonal to `u`.
 
 ## References
@@ -201,7 +201,7 @@ theorem eq_or_eq_neg (hM : M.IsSymmetric) (hu : M.IsLeadingUnitEigenvector u)
 /-- If every leading unit eigenvector of `M` is `u` or `-u`, then the quadratic form of `M` is
 strictly less than `⟪u, M u⟫ ‖y‖²` at every nonzero `y` orthogonal to `u`: the largest value of the
 Rayleigh quotient is attained only on the line of `u`. -/
-theorem inner_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u)
+theorem inner_self_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u)
     (h : ∀ v, M.IsLeadingUnitEigenvector v → v = u ∨ v = -u) {y : E} (hy0 : y ≠ 0)
     (hyu : ⟪y, u⟫ = 0) : ⟪y, M y⟫ < ⟪u, M u⟫ * ‖y‖ ^ 2 := by
   refine (hu.inner_self_apply_le y).lt_of_ne fun heq ↦ ?_
