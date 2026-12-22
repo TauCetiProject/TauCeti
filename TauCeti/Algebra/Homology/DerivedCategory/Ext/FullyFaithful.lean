@@ -52,10 +52,11 @@ theorem mapDerivedCategory_map_bijective_singleFunctor_shift (X Y : C)
       fun g ↦ ⟨0, (hD _ hn).trans (hD g hn).symm⟩⟩
   obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hn
   apply (Equiv.bijective_comp (Ext.homEquiv (X := X) (Y := Y) (n := k)) _).mp
-  -- Unfold Ext.homEquiv on both sides to expose the underlying shifted morphisms.
-  convert! Ext.homEquiv.bijective.comp (h k) using 1
+  -- Fix the codomain first: the composite functor and ShiftedHom give defeq presentations.
+  refine (congrArg Function.Bijective ?_).mpr (Ext.homEquiv.bijective.comp (h k))
   funext α
-  change cmp (F.mapDerivedCategory.map α.hom) = (α.mapExactFunctor F).hom
+  simp only [Function.comp_apply, Functor.mapExtAddHom_apply]
+  change cmp (F.mapDerivedCategory.map α.hom) = (Ext.mapExactFunctor F α).hom
   rw [Ext.mapExactFunctor_hom]
   simp only [cmp, e, Iso.homCongr_apply, Iso.trans_hom, Functor.mapIso_hom,
     Iso.app_hom, Iso.app_inv, ShiftedHom.map, Category.assoc]

@@ -28,6 +28,11 @@ by `ε` has cohomology `k` in both degrees. It is perfect, whereas the direct su
 of its cohomology stalks is not, since `k` has infinite projective dimension over
 `A`. Every bounded complex over `k` splits into its cohomology stalks, so this
 complex lies outside the derived image.
+
+## References
+
+* For the module case of this criterion, see H. Krause,
+  *Homological Theory of Representations* (2021), Proposition 9.2.10.
 -/
 
 public section

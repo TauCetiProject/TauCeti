@@ -18,6 +18,12 @@ triangle functor from the bounded derived category into the unbounded derived ca
 The functor `TauCeti.FGModuleCat.toBoundedFiniteCohomology` gives an equivalence with
 the full subcategory of cohomologically bounded objects with finitely generated
 cohomology. No finiteness of projective dimension is required.
+
+## References
+
+* H. Krause, *Homological Theory of Representations* (2021), Proposition 9.2.10,
+  applied to the opposite ring for left modules.
+* J. Rickard, *Morita theory for derived categories* (1989), Proposition 8.1.
 -/
 
 public section
@@ -44,8 +50,6 @@ category of finite modules to the derived category of all modules is fully faith
 noncomputable def fullyFaithfulBoundedDerivedInclusion :
     (boundedDerivedInclusion.{u, v, w, w'} A).FullyFaithful :=
   let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
-  letI : F.PreservesProjectiveObjects :=
-    ⟨fun {X} hX ↦ (_root_.FGModuleCat.projective_obj_iff X).2 hX⟩
   have := hasExt_of_hasDerivedCategory (FGModuleCat.{v} A)
   have := hasExt_of_hasDerivedCategory (ModuleCat.{v} A)
   F.fullyFaithfulBoundedιCompMapDerivedCategory F.mapExt_bijective_of_preservesProjectiveObjects

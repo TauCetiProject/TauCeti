@@ -123,6 +123,11 @@ theorem projective_obj_iff [Small.{v} R] (X : FGModuleCat.{v} R) :
   (IsProjective.iff_projective X).symm.trans
     ⟨fun _ ↦ projective_of_moduleProjective R X, fun _ ↦ moduleProjective_of_projective X⟩
 
+/-- The inclusion of finitely generated modules into all modules preserves projectives. -/
+instance [Small.{v} R] :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesProjectiveObjects :=
+  ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
+
 /-- An equivalence between the categories of finitely generated modules carries the regular module
 to a projective module. -/
 theorem _root_.CategoryTheory.Equivalence.moduleProjective_functor_obj_regular

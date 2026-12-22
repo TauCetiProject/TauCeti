@@ -31,7 +31,7 @@ variable (P : ObjectProperty (DerivedCategory C)) [P.IsClosedUnderIsomorphisms]
 
 /-- A class closed under extensions and isomorphisms contains an object supported in a
 finite interval if it contains the shifted cohomology objects in that interval. -/
-lemma _root_.CategoryTheory.ObjectProperty.prop_of_homology_interval
+private lemma prop_of_homology_interval
     (X : DerivedCategory C) (a : ℤ) (d : ℕ)
     [X.IsGE a] [X.IsLE (a + d)]
     (h : ∀ i : ℤ, a ≤ i → i ≤ a + d →
@@ -67,7 +67,7 @@ lemma _root_.CategoryTheory.ObjectProperty.prop_of_bounded_of_homology
     (h : ∀ i : ℤ, P ((singleFunctor C i).obj ((homologyFunctor C i).obj X))) : P X := by
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := hX
   have := TStructure.t.isLE_of_le X b (a + (b - a).toNat) (by lia)
-  exact P.prop_of_homology_interval X a (b - a).toNat fun i _ _ ↦ h i
+  exact prop_of_homology_interval P X a (b - a).toNat fun i _ _ ↦ h i
 
 /-- The thick closure of the degree-zero stalks contains every bounded object. -/
 lemma _root_.TauCeti.DerivedCategory.bounded_le_triangEnvelope_singleFunctor :
