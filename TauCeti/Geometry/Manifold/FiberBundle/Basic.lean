@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 public import TauCeti.Topology.FiberBundle.Trivial
 
@@ -376,6 +377,13 @@ theorem smul_homeomorph {α : Type*} [∀ b, SMul α (E b)] (a : α) (p : TotalS
     a • homeomorph F E p = homeomorph F E ⟨p.proj, a • p.snd⟩ :=
   fiberwiseMap_homeomorph _ p
 
+/-- The homeomorphism from the original total space intertwines the two fibrewise actions.
+Use this form to keep the action on the entire point. The simp rule `smul_homeomorph` instead
+expands it in the fibre coordinate. -/
+theorem smul_homeomorph_eq {α : Type*} [∀ b, SMul α (E b)] (a : α) (p : TotalSpace F E) :
+    a • homeomorph F E p = homeomorph F E (a • p) := by
+  rw [smul_homeomorph, ← TotalSpace.smul_mk, TotalSpace.eta]
+
 /-- Reading fibrewise scalar multiplication back in the original total space acts on the fibre
 coordinate. -/
 @[simp]
@@ -385,10 +393,17 @@ theorem homeomorph_symm_smul {α : Type*} [∀ b, SMul α (E b)] (a : α)
       ⟨((homeomorph F E).symm x).proj, a • ((homeomorph F E).symm x).snd⟩ :=
   homeomorph_symm_fiberwiseMap _ x
 
+/-- The inverse homeomorphism also intertwines the two fibrewise actions. As in
+`smul_homeomorph_eq`, this form keeps the action on the entire point. -/
+theorem homeomorph_symm_smul_eq {α : Type*} [∀ b, SMul α (E b)] (a : α)
+    (x : ManifoldTotalSpace F E) :
+    (homeomorph F E).symm (a • x) = a • (homeomorph F E).symm x := by
+  rw [homeomorph_symm_smul, ← TotalSpace.smul_mk, TotalSpace.eta]
+
 /-- Fibrewise scalar multiplication preserves base points. -/
 theorem proj_smul {α : Type*} [∀ b, SMul α (E b)] (a : α) (x : ManifoldTotalSpace F E) :
     proj F E (a • x) = proj F E x := by
-  rw [proj, homeomorph_symm_smul]
+  rw [proj, homeomorph_symm_smul_eq, TotalSpace.proj_smul]
 
 /-- A family of monoid actions on the fibres of a bundle induces a fibrewise monoid action on the
 charted total space. -/
