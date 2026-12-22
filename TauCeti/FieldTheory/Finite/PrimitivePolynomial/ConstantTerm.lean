@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.Finite.PrimitivePolynomial.Order
 import Mathlib.RingTheory.Fintype
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.RingTheory.AdjoinRoot.Card
-import TauCeti.RingTheory.Finite.Order
+import TauCeti.RingTheory.Finite.Units
 
 /-!
 # Primitive polynomials and their constant term
