@@ -23,7 +23,9 @@ If an effective Cartier divisor on a locally Noetherian scheme has regular local
 then the ambient local rings at points of the divisor are regular. No regularity is required
 away from the divisor. A regular effective Cartier divisor has stalk order one everywhere
 on its support. This supplies the local regularity condition needed to extend covers
-across a regular divisor.
+across a regular divisor. More generally, a closed subscheme that is regular at a point where the
+ambient scheme is regular, and whose ideal does not vanish there, has stalk order one at that point
+(`AlgebraicGeometry.Scheme.Hom.stalkOrder_ker_apply_eq_one_of_isRegularLocalRing`).
 
 On an affine chart with equation `a`, the divisor has coordinate ring `A/(a)`. Regularity of
 the divisor makes this quotient regular, and regularity lifts at primes containing `a`
@@ -132,3 +134,29 @@ theorem IsEffectiveCartier.stalkOrder_eq_one_of_isRegular (hI : I.IsEffectiveCar
   exact hI.stalkOrder_subschemeι_eq_one_of_isRegularLocalRing z
 
 end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Z : Scheme.{u}}
+
+/-- **A regular closed subscheme of a regular scheme has order one.** Let `f : Z ⟶ X` be a closed
+immersion and `z` a point of `Z` at which both `Z` and `X` have regular local rings. If the ideal
+sheaf of `f` does not vanish at `f z`, it has order one there: its stalk lies in the maximal ideal
+of `𝒪_{X,f z}` but not in its square. No effective Cartier hypothesis is needed. -/
+theorem stalkOrder_ker_apply_eq_one_of_isRegularLocalRing (f : Z ⟶ X) [IsClosedImmersion f]
+    (z : Z) [IsRegularLocalRing (X.presheaf.stalk (f z))]
+    [IsRegularLocalRing (Z.presheaf.stalk z)] (hne : f.ker.stalkIdeal (f z) ≠ ⊥) :
+    f.ker.stalkOrder (f z) = 1 := by
+  -- The quotient of `𝒪_{X,f z}` by the stalk of the ideal sheaf is the local ring `𝒪_{Z,z}`.
+  have : IsRegularLocalRing (X.presheaf.stalk (f z) ⧸ f.ker.stalkIdeal (f z)) :=
+    .of_ringEquiv ((Ideal.quotEquivOfEq (f.ker_stalkMap_of_isClosedImmersion z).symm).trans
+      (RingHom.quotientKerEquivOfSurjective (f.stalkMap_surjective z))).symm
+  obtain ⟨b, hb, hb₂⟩ := (f.ker.stalkIdeal (f z)).exists_mem_notMem_maximalIdeal_sq_of_quotient hne
+  have hlt : f.ker.stalkOrder (f z) < 2 :=
+    lt_of_not_ge fun h ↦ hb₂ (((f.ker.natCast_le_stalkOrder_iff _ 2).mp h) hb)
+  have hle : 1 ≤ f.ker.stalkOrder (f z) := by
+    rw [IdealSheafData.one_le_stalkOrder_iff, ← SetLike.mem_coe, support_ker]
+    exact subset_closure (Set.mem_range_self z)
+  exact le_antisymm (Order.le_of_lt_add_one hlt) hle
+
+end AlgebraicGeometry.Scheme.Hom

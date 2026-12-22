@@ -63,7 +63,9 @@ factorization criterion for morphisms from reduced schemes
   schemes over the residue field in this way.
 * `TauCeti.reducedSpecialFiber`, `TauCeti.reducedSpecialFiberToSpecialFiber`, and
   `TauCeti.isIso_reducedSpecialFiberToSpecialFiber_iff`: the reduced special fibre `X_{s,red}`,
-  its closed immersion into `X_s`, and equivalence of `X_{s,red} ≅ X_s` with `IsReduced X_s`.
+  its closed immersion into `X_s`, and equivalence of `X_{s,red} ≅ X_s` with `IsReduced X_s`;
+  for reduced `X_s`, `TauCeti.ker_specialFiberι_of_isReduced` identifies its ideal sheaf with the
+  vanishing ideal of the preimage of the closed point.
 * `TauCeti.existsUnique_comp_reducedSpecialFiberι_iff`,
   `TauCeti.subschemeToReducedSpecialFiber`,
   `AlgebraicGeometry.Scheme.Hom.ker_reducedSpecialFiberι_le_vanishingIdeal_closure_singleton`, and
@@ -467,6 +469,17 @@ theorem isIso_reducedSpecialFiberToSpecialFiber_iff :
 instance isIso_reducedSpecialFiberToSpecialFiber [IsReduced (specialFiber R toBase).left] :
     IsIso (reducedSpecialFiberToSpecialFiber R toBase) :=
   (isIso_reducedSpecialFiberToSpecialFiber_iff R toBase).mpr inferInstance
+
+/-- **A reduced special fibre is cut out by its vanishing ideal.** When the scheme-theoretic
+special fibre `X_s` is reduced, its ideal sheaf is the vanishing ideal of the preimage of the
+closed point, that is, the ideal sheaf of the reduced special fibre. -/
+theorem ker_specialFiberι_of_isReduced [IsReduced (specialFiber R toBase).left] :
+    (specialFiberι R toBase).ker =
+      Scheme.IdealSheafData.vanishingIdeal
+        ⟨toBase ⁻¹' {closedPoint R},
+          (isClosed_singleton_closedPoint R).preimage toBase.continuous⟩ := by
+  rw [← ker_reducedSpecialFiberι, ← reducedSpecialFiberToSpecialFiber_specialFiberι,
+    Scheme.Hom.ker_comp_of_isIso]
 
 section Subscheme
 
