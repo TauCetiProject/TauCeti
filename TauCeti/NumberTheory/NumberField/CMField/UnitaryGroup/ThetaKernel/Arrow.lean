@@ -93,6 +93,13 @@ def IsArrow (φ : X) : Prop :=
 
 variable {Θ ν μs μt e e'} {φ : X}
 
+/-- The defining property of an arrow, one form at a time. -/
+theorem isArrow_iff : Θ.IsArrow ν μs μt e e' φ ↔
+    ∀ y : (S.formsOfType μs e).toSubmodule, S.HasRapidDecay (y.val : adelicUnitaryGroup E s → ℂ) ∧
+      ∃ z : (T.formsOfType μt e').toSubmodule,
+        (z.val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val :=
+  Iff.rfl
+
 namespace IsArrow
 
 variable [OpensMeasurableSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure ν]
