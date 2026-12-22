@@ -221,7 +221,7 @@ theorem bddAbove_resonanceTimes_diracHermiteBiehler_const (hs : |s| < c) (C : �
     BddAbove (resonanceTimes (diracHermiteBiehler fun _ ↦ (c : ℂ)) s fun _ ↦ C) := by
   refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ c - I * z) hs one_ne_zero
     (by fun_prop) (fun h ↦ ?_)
-    (fun t z κ hκ hκ2 ↦ by rw [diracHermiteBiehler_const hκ hκ2, one_mul]) C
+    (fun t z κ hκ hκ2 ↦ by rw [diracHermiteBiehler_ofReal_const hκ hκ2, one_mul]) C
   have hre : √(c ^ 2 - s ^ 2) + c = 0 := by simpa using congrArg re h
   linarith [Real.sqrt_nonneg (c ^ 2 - s ^ 2), abs_nonneg s]
 
@@ -233,7 +233,8 @@ theorem bddAbove_resonanceTimes_diracHermiteBiehlerDirichlet_const (hs0 : s ≠ 
   refine bddAbove_resonanceTimes_of_eq_cosh_add (w := fun z ↦ -(c + I * z)) hs
     (neg_ne_zero.2 I_ne_zero) (by fun_prop) (fun h ↦ hs0 ?_)
     (fun t z κ hκ hκ2 ↦ by
-      rw [diracHermiteBiehlerDirichlet_const hκ hκ2, neg_mul (c + I * z), ← sub_eq_add_neg]) C
+      rw [diracHermiteBiehlerDirichlet_ofReal_const hκ hκ2, neg_mul (c + I * z),
+        ← sub_eq_add_neg]) C
   simpa using congrArg im h
 
 /-- For the constant potential `c > 0`, the points `s` with `0 < |s| < c` are resonance-free. -/
@@ -309,7 +310,7 @@ theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht :
   refine mem_resonanceTimes.2 ⟨ht0, -(y * I), mem_resonanceBox.2 ⟨?_, ?_⟩, ?_⟩
   · simpa using ht0.le
   · simpa [abs_of_nonneg hy1] using hy2
-  · rw [diracHermiteBiehlerDirichlet_const (κ := (κ y : ℂ)) (ofReal_ne_zero.2 (hκ0 y).ne')
+  · rw [diracHermiteBiehlerDirichlet_ofReal_const (κ := (κ y : ℂ)) (ofReal_ne_zero.2 (hκ0 y).ne')
       (by rw [← ofReal_pow, hκ2]; push_cast; linear_combination (y : ℂ) ^ 2 * I_sq)]
     have : (g y : ℂ) = 0 := by rw [hgy, ofReal_zero]
     simp only [g] at this

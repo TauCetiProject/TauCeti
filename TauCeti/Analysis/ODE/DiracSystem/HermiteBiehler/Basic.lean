@@ -53,7 +53,7 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
   `TauCeti.diracHermiteBiehlerDirichlet_zero_potential`).
 * For a real constant potential `c` and `κ ≠ 0` with `κ² = c² - z²`,
   `E(t, z) = cosh κt + (c - iz) sinh κt / κ` and `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`
-  (`TauCeti.diracHermiteBiehler_const`, `TauCeti.diracHermiteBiehlerDirichlet_const`).
+  (`TauCeti.diracHermiteBiehler_ofReal_const`, `TauCeti.diracHermiteBiehlerDirichlet_ofReal_const`).
 
 ## References
 
@@ -328,7 +328,7 @@ theorem diracHermiteBiehlerDirichlet_zero_potential (t : ℝ) (z : ℂ) :
 
 /-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
 `κ² = c² - z²`, `E(t, z) = cosh κt + (c - iz) sinh κt / κ`. -/
-theorem diracHermiteBiehler_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+theorem diracHermiteBiehler_ofReal_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
       cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
@@ -338,7 +338,7 @@ theorem diracHermiteBiehler_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
 
 /-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
 `κ² = c² - z²`, `E~(t, z) = -i (cosh κt - (c + iz) sinh κt / κ)`. -/
-theorem diracHermiteBiehlerDirichlet_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
+theorem diracHermiteBiehlerDirichlet_ofReal_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
       -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
