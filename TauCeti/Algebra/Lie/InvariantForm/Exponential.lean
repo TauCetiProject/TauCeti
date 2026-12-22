@@ -27,8 +27,8 @@ every basis of `L` is the matrix exponential `exp (s M)` of the matrix `M` of `a
 `θ p = cos s • p + sin s • q`.
 
 The automorphism is the exponential `LieDerivation.normedExp` of the derivation `s ad X`. For an
-auxiliary norm on `L` it is the operator exponential of `s ad X`, as the two have the same matrix
-(`LieDerivation.toMatrix_normedExp`). That it preserves `B` then comes from
+auxiliary norm on `L` it is the operator exponential of `s ad X`
+(`LieDerivation.linearEquiv_normedExp_apply`). That it preserves `B` then comes from
 `LinearMap.IsSkewAdjoint.apply_exp_apply_exp`, since `ad X` is skew for `B` by invariance.
 
 For an element `X` of the rank-one subalgebra of a root of a compact Lie algebra, the angle `s = π`
