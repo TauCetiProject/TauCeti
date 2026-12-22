@@ -342,6 +342,24 @@ theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
   refine (Finset.sum_le_card_nsmul _ _ ‖x‖ fun i _ ↦ norm_apply_le x i).trans_eq ?_
   rw [nsmul_eq_mul, Finset.card_univ]
 
+/-- **Hölder's inequality on a set of coordinates.** For `p ≥ 1`, the sum of the norms of the
+coordinates of a vector in a finite set `S` is at most `#S ^ (1 - 1 / p)` times its `Lᵖ` norm.
+The reciprocal is zero for exponent `∞`. -/
+theorem sum_norm_le_card_rpow_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) (S : Finset ι) :
+    ∑ i ∈ S, ‖x i‖ ≤ (S.card : ℝ) ^ (1 - 1 / p.toReal) * ‖x‖ := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simpa only [ENNReal.toReal_top, div_zero, sub_zero, Real.rpow_one, nsmul_eq_mul] using
+      Finset.sum_le_card_nsmul S _ ‖x‖ fun i _ ↦ norm_apply_le x i
+  have hp1 : 1 ≤ p.toReal := ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+  have hsum : (∑ i ∈ S, ‖x i‖ ^ p.toReal) ^ (1 / p.toReal) ≤ ‖x‖ := by
+    rw [norm_eq_sum (zero_lt_one.trans_le hp1)]
+    exact Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity)
+      (Finset.sum_le_sum_of_subset_of_nonneg S.subset_univ fun _ _ _ ↦ by positivity)
+      (by positivity)
+  have h := Real.Lp_le_card_rpow_mul_Lq_of_nonneg S (fun i _ ↦ norm_nonneg (x i)) one_pos hp1
+  simp only [Real.rpow_one, div_one] at h
+  exact h.trans (mul_le_mul_of_nonneg_left hsum (by positivity))
+
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by

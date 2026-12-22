@@ -106,6 +106,19 @@ theorem two_mul_le_of_hasRestrictedNullspace [Fintype m] {X : Matrix m ι ℝ} {
     simpa [h0, hcoord] using (hcoord j).symm
   simpa [hT] using hli.fintype_card_le_finrank
 
+/-- If `X` has the restricted nullspace property for every set of at most `s` coordinates, then
+`X` has at least `min (2s) |ι|` rows: for `|ι| < 2s` every kernel vector vanishes, so `X` is
+injective. -/
+theorem min_two_mul_le_of_hasRestrictedNullspace [Fintype m] {X : Matrix m ι ℝ} {s : ℕ}
+    (hX : ∀ S : Finset ι, #S ≤ s → X.HasRestrictedNullspace S) :
+    min (2 * s) (Fintype.card ι) ≤ Fintype.card m := by
+  rcases le_total (2 * s) (Fintype.card ι) with hsN | hNs
+  · exact (min_eq_left hsN).trans_le (two_mul_le_of_hasRestrictedNullspace hsN hX)
+  have hinj : Function.Injective (toEuclideanLin X) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+      eq_zero_of_hasRestrictedNullspace hX hv (T := univ) (by simpa using hNs) (by simp)
+  simpa [hNs] using LinearMap.finrank_le_finrank_of_injective hinj
+
 /-! ### The stable null space property -/
 
 /-- The **stable null space property** of `X` with respect to `S` with constant `ρ`:
