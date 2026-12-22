@@ -143,6 +143,15 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
     (hw : ∀ i, w i ∈ s) : v ⬝ᵥ w ∈ s :=
   sum_mem fun i _ ↦ mul_mem (hv i) (hw i)
 
+/-- For a set closed under addition, multiplication and the involution, such as a star-stable
+subring, the sesquilinear form of a matrix with entries in the set takes values in it at vectors
+with coordinates in it. -/
+theorem Matrix.star_dotProduct_mulVec_mem {m n α S : Type*} [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring α] [Star α] [SetLike S α] [AddSubmonoidClass S α] [MulMemClass S α]
+    {s : S} (hs : ∀ x ∈ s, star x ∈ s) {J : Matrix m n α} (hJ : ∀ i j, J i j ∈ s) {v : m → α}
+    {w : n → α} (hv : ∀ i, v i ∈ s) (hw : ∀ i, w i ∈ s) : star v ⬝ᵥ J *ᵥ w ∈ s :=
+  TauCeti.dotProduct_mem (fun i ↦ hs _ (hv i)) fun i ↦ TauCeti.dotProduct_mem (hJ i) hw
+
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
 character-lattice matrix of a special isogeny, with `x = α_i`, `x' = α_{σ i}`, `y' = α_{σ j}^∨`,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
 
@@ -50,6 +51,12 @@ here.
   `TauCeti.HyperbolicBasis.floorBasis_mulVec_apply_eq_zero`: for `b ≤ ϱ` these columns and their
   linear combinations lie in `V_b`.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
+* `TauCeti.HyperbolicBasis.star_middleVector_dotProduct_floorBasis_mulVec`: pairing with the first
+  vector of `F` reads the last coordinate in the basis `F.floorBasis ϱ b`.
+* `TauCeti.HyperbolicBasis.star_middleVector_vecMul_splitGram`: if the coordinate at the last frame
+  vector `z` is the coefficient at the second vector of the first pair, this pairing reads the
+  coordinate at `z`.
+* `TauCeti.HyperbolicBasis.floorBasis_mem`: if `F` is integral, so is `F.floorBasis ϱ b`.
 * `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
@@ -406,6 +413,107 @@ theorem isHermitian (F : HyperbolicBasis T ι m) : T.IsHermitian := by
     simpa using isHermitian_conjTranspose_mul_mul Bᴴ hG
   rw [← Matrix.inv_eq_left_inv h2]
   exact hH.inv
+
+/-! ### Pairing with the first basis vector, and integrality -/
+
+section Pairing
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
+  (B : HyperbolicBasis T ι m)
+
+/-- If the coordinate at `z` of a vector is its coefficient at the second vector of the first pair
+of `B`, then pairing with the first vector of this pair reads the coordinate at `z`. -/
+theorem star_col_vecMul_eq_single
+    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
+    star (B.basisMatrix.col (.inl 0)) ᵥ* T = Pi.single (.inr ()) 1 := by
+  let G : Matrix (SplitIndex 1 (SplitIndex m ι)) (SplitIndex 1 (SplitIndex m ι)) A :=
+    splitGram 1 (splitGram m (1 : Matrix ι ι A))
+  -- the claim holds for the vectors `B x`, by the first row of the Gram matrix
+  have h_basis (x : SplitIndex 1 (SplitIndex m ι) → A) :
+      star (B.basisMatrix.col (.inl 0)) ⬝ᵥ T *ᵥ (B.basisMatrix *ᵥ x) =
+        (B.basisMatrix *ᵥ x) (.inr ()) := by
+    calc star (B.basisMatrix.col (.inl 0)) ⬝ᵥ T *ᵥ (B.basisMatrix *ᵥ x)
+        = (B.basisMatrixᴴ *ᵥ (T *ᵥ (B.basisMatrix *ᵥ x))) (.inl 0) := rfl
+      _ = x (.inr (.inr 0)) := by
+        rw [mulVec_mulVec, mulVec_mulVec, B.gram_eq]
+        simp [splitGram, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+      _ = (B.basisMatrix *ᵥ x) (.inr ()) := by simp [mulVec, hz]
+  -- every vector has this form, since the basis matrix has a right inverse
+  have hG : G * G = 1 := by simp [G, splitGram_mul_splitGram, fromBlocks_one]
+  have h_left : (G * B.basisMatrixᴴ * T) * B.basisMatrix = 1 := by
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc _ T, B.gram_eq, hG]
+  have h_right : B.basisMatrix * (G * B.basisMatrixᴴ * T) = 1 :=
+    (mul_eq_one_comm_of_card_eq _ _ _ B.card_eq.symm).1 h_left
+  ext i
+  have h := h_basis ((G * B.basisMatrixᴴ * T) *ᵥ Pi.single i 1)
+  have h_inv : B.basisMatrix *ᵥ ((G * B.basisMatrixᴴ * T) *ᵥ Pi.single i 1) = Pi.single i 1 := by
+    rw [mulVec_mulVec, h_right, one_mulVec]
+  rw [h_inv, dotProduct_mulVec, dotProduct_single_one] at h
+  rw [h, Pi.single_comm]
+
+/-- If the coordinate at the last frame vector `z` of a vector of the middle block is its
+coefficient at the second vector of the first pair of `B`, then pairing with the first vector of
+this pair, extended by zero, reads the coordinate at `z` in the split form. -/
+theorem star_middleVector_vecMul_splitGram
+    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
+    star (B.middleVector (ϱ := ϱ) (.inl 0)) ᵥ* splitGram ϱ T =
+      Pi.single (besselFrame (Fin.last ϱ)) 1 := by
+  have h := B.star_col_vecMul_eq_single hz
+  ext (a | i | a)
+  · simp [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z]
+  · have hi := congrFun h i
+    simpa [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z, Pi.single_apply]
+      using hi
+  · simp [vecMul, dotProduct, splitGram, Fintype.sum_sum_type, BesselIndex.z]
+
+omit [DecidableEq κ] in
+/-- If the coordinate at `z` is the coefficient at the second vector of the first pair of `B`, the
+first vector `u` of this pair satisfies `h(u, x) = x_z` for all `x`. -/
+theorem star_middleVector_dotProduct_splitGram_mulVec
+    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) (x : BesselIndex ϱ κ → A) :
+    star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ x =
+      x (besselFrame (Fin.last ϱ)) := by
+  classical
+  rw [dotProduct_mulVec, B.star_middleVector_vecMul_splitGram hz, single_one_dotProduct]
+
+omit [DecidableEq κ] in
+/-- If the coordinate at `z` is the coefficient at the second vector of the first pair of `B`, the
+first vector of this pair has coordinate `0` at `z`. -/
+theorem middleVector_besselFrame_last
+    (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
+    B.middleVector (ϱ := ϱ) (.inl 0) (besselFrame (Fin.last ϱ)) = 0 := by
+  simpa [BesselIndex.z] using congrFun hz (.inl 0)
+
+/-- An integral hyperbolic basis gives integral floor bases. -/
+theorem floorBasis_mem {O : Subring A} (hB : ∀ i j, B.basisMatrix i j ∈ O) (b : ℕ) (i j) :
+    B.floorBasis ϱ b i j ∈ O := by
+  rw [floorBasis_def, submatrix_apply, Matrix.mul_apply]
+  refine O.sum_mem fun k _ ↦ O.mul_mem ?_ ?_
+  · rw [submatrix_apply, Matrix.one_apply]
+    split_ifs
+    exacts [O.one_mem, O.zero_mem]
+  generalize floorOrder ι m ϱ b j = j'
+  rcases k with k | k <;> rcases j' with j' | j'
+  · exact hB k j'
+  · exact O.zero_mem
+  · exact O.zero_mem
+  · rw [fromBlocks_apply₂₂, Matrix.one_apply]
+    split_ifs
+    exacts [O.one_mem, O.zero_mem]
+
+/-- Pairing with the first vector of the floor basis reads the last coordinate in this basis. -/
+theorem star_middleVector_dotProduct_floorBasis_mulVec (b : ℕ)
+    (x : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) → A) :
+    star (B.middleVector (ϱ := ϱ) (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x) =
+      x (.inr (.inr 0)) := by
+  rw [← B.col_floorBasis_first (ϱ := ϱ) b 0]
+  calc star ((B.floorBasis ϱ b).col (.inl 0)) ⬝ᵥ splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x)
+      = ((B.floorBasis ϱ b)ᴴ *ᵥ (splitGram ϱ T *ᵥ (B.floorBasis ϱ b *ᵥ x))) (.inl 0) := rfl
+    _ = x (.inr (.inr 0)) := by
+      rw [mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis]
+      simp [splitGram, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+
+end Pairing
 
 end HyperbolicBasis
 

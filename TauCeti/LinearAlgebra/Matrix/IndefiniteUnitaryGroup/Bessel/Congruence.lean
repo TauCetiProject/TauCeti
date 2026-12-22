@@ -27,6 +27,9 @@ The theorem `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq` describes
 with the Bessel subgroups `U` and `H`: if some `h₀ ∈ H` satisfies `h₀ y ∈ U K_𝒪(g)`, the set of
 all such `h` is the right coset `(H ∩ K_𝒪(g)) h₀`.
 
+Over a star-stable subring over which the Gram matrix is invertible, an isometry with entries in the
+subring lies in `K_𝒪(1)` (`TauCeti.mem_besselCongruenceSubgroup_one_of_mem_matrix`).
+
 ## References
 
 The entry and coset arguments follow the Lean project grh-lean (https://github.com/lsernau/grh-lean,
@@ -181,6 +184,31 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
     rcases apply_eq_or_of_mem_besselH hu hh i j with e | e <;> rw [e]
     · simpa [Matrix.sub_apply] using h₃ i j
     · simp
+
+/-- An isometry with entries in `𝒪` lies in `K_𝒪(1)` when `𝒪` is stable under the involution and the
+Gram matrix is invertible over `𝒪`. -/
+theorem mem_besselCongruenceSubgroup_one_of_mem_matrix {𝒪 : Subring R}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪)
+    (hJ : splitGram ϱ T ∈ 𝒪.matrix) (hJ' : ∃ V ∈ 𝒪.matrix, splitGram ϱ T * V = 1)
+    {γ : unitaryGroupOf (splitGram ϱ T)}
+    (hγ : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈
+      𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
+  obtain ⟨V, hV, hJV⟩ := hJ'
+  refine mem_besselCongruenceSubgroup_one.2 ⟨hγ, ?_⟩
+  rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf (IsUnit.of_mul_eq_one V hJV) γ.property,
+    inv_eq_right_inv hJV]
+  refine mul_mem (mul_mem hV (Subring.mem_matrix.2 fun i j ↦ ?_)) hJ
+  exact h𝒪 _ (Subring.mem_matrix.1 hγ j i)
+
+omit [StarRing R] [Fintype κ] [DecidableEq κ] in
+/-- The matrix of hyperbolic planes and an integral middle block is integral. -/
+theorem hyperbolicGram_mem_matrix {𝒪 : Subring R} {σ μ : Type*} [Fintype σ] [DecidableEq σ]
+    [Fintype μ] [DecidableEq μ] {M : Matrix μ μ R} (hM : M ∈ 𝒪.matrix) :
+    hyperbolicGram σ M ∈ 𝒪.matrix := by
+  have h_one (a b : σ) : (1 : Matrix σ σ R) a b ∈ 𝒪 := Subring.mem_matrix.1 (one_mem _) a b
+  refine Subring.mem_matrix.2 ?_
+  rintro (i | i | i) (j | j | j)
+  all_goals simp [h_one, Subring.mem_matrix.1 hM _ _]
 
 /-- **The `H`-part of an element of `U K_𝒪(g)` is determined up to `H ∩ K_𝒪(g)`.** If `h, h' ∈ H`,
 `u, u' ∈ U` and `y ∈ G_T` satisfy `u h y ∈ K_𝒪(g)` and `u' h' y ∈ K_𝒪(g)`, then
