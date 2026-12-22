@@ -240,14 +240,11 @@ variable [IsProbabilityMeasure μ]
 /-- For a strongly mixing map the correlations of a complex function of integral `0` with itself
 tend to `0`. -/
 private theorem tendsto_inner_pow_of_mixing (hT : MeasurePreserving T μ μ)
-    (h : ∀ A B : Set X, MeasurableSet A → MeasurableSet B →
-      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)))
-    {f : Lp ℂ 2 μ} (hf : ∫ x, f x ∂μ = 0) :
+    (h : IsMixingOfOrder T μ 1) {f : Lp ℂ 2 μ} (hf : ∫ x, f x ∂μ = 0) :
     Tendsto (fun n : ℕ ↦ ⟪f, (Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f⟫_ℂ) atTop (𝓝 0) := by
   have := hT.measurable.measurableSMul₂_iterateMulAct
   have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
-  have hmix := mixingAlong_iterateMulAct_iff.2 fun A B hA hB ↦ h A B hA hB
-  have hlim := hmix.tendsto_integral_conj_mul (Lp.memLp f) (Lp.memLp f)
+  have hlim := (isMixingOfOrder_one_iff.1 h).2.tendsto_integral_conj_mul (Lp.memLp f) (Lp.memLp f)
   rw [hf, map_zero, zero_mul, tendsto_map'_iff] at hlim
   refine hlim.congr fun n ↦ ?_
   have hiter : ⇑((Lp.compMeasurePreservingₗᵢ ℂ T hT ^ n) f) =ᵐ[μ] f ∘ T^[n] := by
@@ -259,13 +256,12 @@ private theorem tendsto_inner_pow_of_mixing (hT : MeasurePreserving T μ μ)
   filter_upwards [hiter] with x hx
   simp [hx, RCLike.inner_apply, mul_comm]
 
-/-- **The spectral criterion for strong mixing.** For a map preserving a probability measure,
-`μ(A ∩ T⁻ⁿ B) → μ(A) μ(B)` for all measurable sets exactly when the spectral measure of every
-`f ∈ L²(μ; ℂ)` of integral `0` is a Rajchman measure: its moments `∫ zⁿ dσ(z) = ⟪f, Uⁿ f⟫` tend to
-`0`. -/
+/-- **The spectral criterion for strong mixing.** A map preserving a probability measure is strongly
+mixing, that is, `μ(A ∩ T⁻ⁿ B) → μ(A) μ(B)` for all measurable sets, exactly when the spectral
+measure of every `f ∈ L²(μ; ℂ)` of integral `0` is a Rajchman measure: its moments
+`∫ zⁿ dσ(z) = ⟪f, Uⁿ f⟫` tend to `0`. -/
 theorem mixing_iff_exists_rajchman_spectralMeasure (hT : MeasurePreserving T μ μ) :
-    (∀ A B : Set X, MeasurableSet A → MeasurableSet B →
-      Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B))) ↔
+    IsMixingOfOrder T μ 1 ↔
     ∀ f : Lp ℂ 2 μ, ∫ x, f x ∂μ = 0 → ∃ σ : Measure Circle, IsFiniteMeasure σ ∧
       (∀ n : ℕ, ∫ z, (z : ℂ) ^ n ∂σ =
         ⟪f, ((Lp.compMeasurePreservingₗᵢ ℂ T hT).toLinearMap ^ n) f⟫_ℂ) ∧
@@ -275,7 +271,8 @@ theorem mixing_iff_exists_rajchman_spectralMeasure (hT : MeasurePreserving T μ 
       (Lp.compMeasurePreservingₗᵢ ℂ T hT) _
       fun σ ↦ Tendsto (fun n : ℕ ↦ ∫ z, (z : ℂ) ^ n ∂σ) atTop (𝓝 0),
     LinearIsometry.integral_pow_spectralMeasure]
-  refine ⟨fun h _ ↦ tendsto_inner_pow_of_mixing hT h, fun h A B hA hB ↦ ?_⟩
+  refine ⟨fun h _ ↦ tendsto_inner_pow_of_mixing hT h, fun h ↦ isMixingOfOrder_one_iff.2
+    ⟨hT, mixingAlong_iterateMulAct_iff.2 fun A B hA hB ↦ ?_⟩⟩
   have hlim := LinearIsometry.tendsto_inner_pow_of_forall_mem (H := Lp ℂ 2 μ)
     (Lp.compMeasurePreservingₗᵢ ℂ T hT)
     (fun v hv ↦ h v (Measure.mem_meanZeroL2_iff.1 hv))
