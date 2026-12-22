@@ -28,9 +28,9 @@ for Lipschitz solutions.
 
 These are steps 1 and 2 of Evans's proof of the uniqueness of semiconcave weak solutions
 (Evans, §3.3.3(b), Theorem 7, equations (39) and (40)). The comparison argument applies them with
-`φ` a smooth function vanishing near `0`, provided by
-`TauCeti.exists_contDiff_one_sub_cutoff` in
-`TauCeti.Analysis.Calculus.BumpFunction.Cutoff`.
+`φ = 1 - ψ` for a smooth Lipschitz cutoff `ψ : ℝ → ℝ` taking values in `[0, 1]` and equal to `1`
+near `0`, as provided by `TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith` in
+`TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff`.
 
 ## Main statements
 
