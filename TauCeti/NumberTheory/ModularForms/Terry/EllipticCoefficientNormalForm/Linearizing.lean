@@ -34,10 +34,10 @@ coordinate. The coefficient germ is composed with its existing reparametrization
 theorem inverseLocalEllipticGauge_linearizingCoordinate
     (ψ : Γ.LinearizingCoordinate z ε) (k : ℤ) (H : ℂ → V)
     (τ : MulAction.stabilizerBall Γ z ε) :
-    inverseLocalEllipticGauge (z : ℂ) k (fun t ↦ H (ψ.toEquiv t)) (τ : ℍ) =
+    inverseLocalEllipticGauge z k (fun t ↦ H (ψ.toEquiv t)) (τ : ℍ) =
       (((τ : ℍ) : ℂ) - star (z : ℂ)) ^ (-k) • H (ψ.coordinate τ) := by
   simp only [inverseLocalEllipticGauge_apply, Subgroup.LinearizingCoordinate.coordinate_def,
-    diskCoordinate_def, UpperHalfPlane.discCoordinate_def, starRingEnd_apply]
+    UpperHalfPlane.discCoordinate_def, starRingEnd_apply]
 
 /-- Pulling a holomorphic equivariant vector germ through the inverse of any existing
 linearizing coordinate gives its forced Taylor eigenspaces and normal convergence on a positive
@@ -53,7 +53,7 @@ theorem exists_localCoefficientNormalForm_linearizingCoordinate [CompleteSpace V
         (taylorCoefficient (fun u ↦ H (ψ.toEquiv.invFun u))) ∧
       ∃ R : ENNReal,
         HasFPowerSeriesOnBall (fun u ↦ H (ψ.toEquiv.invFun u))
-          (coefficientPowerSeries (taylorCoefficient (fun u ↦ H (ψ.toEquiv.invFun u))))
+          (mkPiRingSeries ℂ (taylorCoefficient (fun u ↦ H (ψ.toEquiv.invFun u))))
           0 R ∧
         ∀ {u : ℂ}, u ∈ Metric.eball 0 R →
           Summable fun n : ℕ ↦

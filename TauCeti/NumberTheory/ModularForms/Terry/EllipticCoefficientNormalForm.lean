@@ -10,6 +10,13 @@ public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import Mathlib.Analysis.SumOverResidueClass
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+public import TauCeti.Analysis.Complex.PowSubstitution
+public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
+public import TauCeti.LinearAlgebra.End.Basic
+public import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+public import TauCeti.LinearAlgebra.Eigenspace.CyclicRoots
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 /-!
 # Local coefficient normal forms at elliptic points
 This file develops the finite-order linear algebra and coefficient bookkeeping used by the local
@@ -27,8 +34,8 @@ part of that dictionary. They do not prove the global bundle gluing, finite inde
 `FuchsianOrbifolds`, §§1.1–1.2, supplies the existing `Subgroup.LinearizingCoordinate` and cyclic
 quotient charts. `EllipticCoefficientNormalForm.Linearizing` pulls the coefficient results back
 through those coordinates, using their existing holomorphic inverse and rotation-equivariance API.
-The ambient complex-plane formulas here retain the original integer-weight germ statements;
-they are not a replacement for the existing upper-half-plane coordinate or quotient carrier.
+The integer-weight germ statements use the existing upper-half-plane disc homeomorphism;
+no additional coordinate or quotient carrier is constructed.
 The primary source is Terry Gannon, arXiv:1310.4458v1, §2.3, Lemma 2.1, equations `expansions` and
 `SUtrans`, and the subsequent discussion of the residue coordinate. The source treats admissible
 finite-dimensional modular-group data; the Banach-valued local statements and uniqueness for
@@ -47,20 +54,14 @@ theorem mem_compatibleSubspace_iff {A : V →L[ℂ] V} {m : ℕ} {v : V} :
   simp only [compatibleSubspace, LinearMap.mem_ker]
   change (A ^ m) v - v = 0 ↔ (A ^ m) v = v
   exact sub_eq_zero
-/-- Iterating an eigenvector equation raises its eigenvalue to the same power. -/
-theorem continuousLinearMap_pow_apply_of_apply_eq_smul {A : V →L[ℂ] V} {μ : ℂ} {v : V}
-    (hAv : A v = μ • v) (j : ℕ) : (A ^ j) v = μ ^ j • v := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-      rw [pow_succ']
-      change A ((A ^ j) v) = _
-      rw [ih, map_smul, hAv, pow_succ, mul_smul]
 /-- An actually occurring `ξ ^ n` eigenvector lies in the compatible subspace. -/
 theorem mem_compatibleSubspace_of_coefficient_relation {A : V →L[ℂ] V} {ξ : ℂ}
     {m n : ℕ} {v : V} (hξ : ξ ^ m = 1) (hv : A v = ξ ^ n • v) :
     v ∈ compatibleSubspace A m := by
-  rw [mem_compatibleSubspace_iff, continuousLinearMap_pow_apply_of_apply_eq_smul hv]
+  rw [mem_compatibleSubspace_iff]
+  have hp := Module.End.pow_apply_of_eq_smul (S := A.toLinearMap) hv m
+  simp only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] at hp
+  rw [hp]
   rw [← pow_mul, mul_comm n m, pow_mul, hξ, one_pow, one_smul]
 /-- The finite Fourier projector associated to the residue class `a`.
 The formula is defined on the whole ambient space, but its eigenspace properties are asserted only
@@ -69,141 +70,109 @@ on `compatibleSubspace A m`.
 noncomputable def spectralProjection (A : V →L[ℂ] V) (ξ : ℂ) (m a : ℕ) : V →L[ℂ] V :=
   (m : ℂ)⁻¹ • ∑ j ∈ Finset.range m,
     (ξ⁻¹ ^ (a * j)) • A ^ j
+/-- The continuous Fourier sum is the existing cyclic eigenprojector after forgetting continuity.
+This adapter keeps the continuous-map API used by the analytic coefficient statements. -/
+theorem spectralProjection_apply_eq_cyclicEigenProj {A : V →L[ℂ] V} {ξ : ℂ} {m a : ℕ}
+    [Invertible (m : ℂ)] (hξ : ξ ≠ 0) (v : V) :
+    spectralProjection A ξ m a v =
+      Module.End.cyclicEigenProj A.toLinearMap m (Units.mk0 ξ hξ ^ a) v := by
+  simp only [spectralProjection, smul_apply, FunLike.coe_sum, Finset.sum_apply,
+    Module.End.cyclicEigenProj_def, LinearMap.smul_apply, LinearMap.sum_apply,
+    smul_pow, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val, Units.val_mk0,
+    invOf_eq_inv, inv_pow, ← pow_mul, ← ContinuousLinearMap.toLinearMap_pow,
+    ContinuousLinearMap.coe_coe]
 /-- The Fourier projector is the identity on its matching eigenspace. -/
 theorem spectralProjection_apply_of_eigen {A : V →L[ℂ] V} {ξ : ℂ} {m a : ℕ} {v : V}
     (hm : 0 < m) (hξ : ξ ≠ 0) (hv : A v = ξ ^ a • v) :
     spectralProjection A ξ m a v = v := by
-  rw [spectralProjection, smul_apply]
-  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
-  simp_rw [continuousLinearMap_pow_apply_of_apply_eq_smul hv]
-  have hmℂ : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  simp [← mul_smul, ← pow_mul, hξ, ← Nat.cast_smul_eq_nsmul ℂ, hmℂ]
-/-- A nontrivial `m`th root of unity has vanishing geometric sum of length `m`. -/
-theorem geom_sum_eq_zero_of_pow_eq_one {ζ : ℂ} {m : ℕ} (hpow : ζ ^ m = 1) (hne : ζ ≠ 1) :
-    ∑ j ∈ Finset.range m, ζ ^ j = 0 := by
-  apply (mul_eq_zero.mp ?_).resolve_right (sub_ne_zero.mpr hne)
-  rw [geom_sum_mul, hpow, sub_self]
+  let := invertibleOfNonzero (Nat.cast_ne_zero.mpr hm.ne' : (m : ℂ) ≠ 0)
+  rw [spectralProjection_apply_eq_cyclicEigenProj hξ]
+  apply Module.End.cyclicEigenProj_apply_of_mem_eigenspace
+  simpa only [Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe, Units.val_pow_eq_pow_val,
+    Units.val_mk0] using hv
 /-- Distinct residue projectors kill an eigenvector in the other residue class. -/
 theorem spectralProjection_apply_of_eigen_of_ne {A : V →L[ℂ] V} {ξ : ℂ}
     {m a b : ℕ} {v : V} (hξ : IsPrimitiveRoot ξ m) (ha : a < m) (hb : b < m)
     (hab : a ≠ b) (hv : A v = ξ ^ b • v) :
     spectralProjection A ξ m a v = 0 := by
-  have hm : m ≠ 0 := Nat.ne_of_gt (Nat.zero_lt_of_lt ha)
-  have hξ0 : ξ ≠ 0 := hξ.ne_zero hm
-  have hratio : ξ⁻¹ ^ a * ξ ^ b ≠ 1 := by
-    intro h
-    have hp : ξ ^ a = ξ ^ b := by
-      simpa [inv_pow, inv_mul_eq_one₀ (pow_ne_zero a hξ0)] using h
-    exact hab (hξ.pow_inj ha hb hp)
-  have hratio_pow : (ξ⁻¹ ^ a * ξ ^ b) ^ m = 1 := by
-    calc
-      _ = (ξ ^ (a * m))⁻¹ * ξ ^ (b * m) := by
-        rw [mul_pow, ← pow_mul, ← pow_mul, inv_pow]
-      _ = ((ξ ^ m) ^ a)⁻¹ * (ξ ^ m) ^ b := by
-        rw [mul_comm a m, mul_comm b m, pow_mul, pow_mul]
-      _ = 1 := by rw [hξ.pow_eq_one]; simp
-  have hsum := geom_sum_eq_zero_of_pow_eq_one hratio_pow hratio
-  rw [spectralProjection, smul_apply]
-  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
-  simp_rw [continuousLinearMap_pow_apply_of_apply_eq_smul hv]
-  have hterm (j : ℕ) : ξ⁻¹ ^ (a * j) • (ξ ^ b) ^ j • v =
-      (ξ⁻¹ ^ a * ξ ^ b) ^ j • v := by
-    rw [← mul_smul, pow_mul, mul_pow]
-  have hsumv : (∑ j ∈ Finset.range m, ξ⁻¹ ^ (a * j) • (ξ ^ b) ^ j • v) = 0 := by
-    calc
-      _ = ∑ j ∈ Finset.range m, (ξ⁻¹ ^ a * ξ ^ b) ^ j • v := by
-        apply Finset.sum_congr rfl
-        intro j _
-        exact hterm j
-      _ = (∑ j ∈ Finset.range m, (ξ⁻¹ ^ a * ξ ^ b) ^ j) • v := by
-        rw [Finset.sum_smul]
-      _ = 0 := by rw [hsum, zero_smul]
-  rw [hsumv, smul_zero]
+  have hm : 0 < m := Nat.zero_lt_of_lt ha
+  have hξ0 := hξ.ne_zero hm.ne'
+  let := invertibleOfNonzero (Nat.cast_ne_zero.mpr hm.ne' : (m : ℂ) ≠ 0)
+  rw [spectralProjection_apply_eq_cyclicEigenProj hξ0]
+  apply Module.End.cyclicEigenProj_apply_of_mem_eigenspace_ne
+    (μ := Units.mk0 ξ hξ0 ^ b)
+  · apply Units.ext
+    simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
+    rw [← pow_mul, mul_comm a m, pow_mul, hξ.pow_eq_one, one_pow]
+  · apply Units.ext
+    simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
+    rw [← pow_mul, mul_comm b m, pow_mul, hξ.pow_eq_one, one_pow]
+  · intro h
+    apply hab
+    apply hξ.pow_inj ha hb
+    simpa only [Units.val_pow_eq_pow_val, Units.val_mk0] using congrArg Units.val h
+  · simpa only [Module.End.mem_eigenspace_iff, ContinuousLinearMap.coe_coe,
+      Units.val_pow_eq_pow_val,
+      Units.val_mk0] using hv
 /-- Fourier orthogonality for the characters of the cyclic group generated by a primitive root. -/
 theorem sum_inverse_pow_mul_eq_zero {ξ : ℂ} {m j : ℕ} (hξ : IsPrimitiveRoot ξ m)
     (hj0 : j ≠ 0) (hjm : j < m) :
     ∑ a ∈ Finset.range m, ξ⁻¹ ^ (a * j) = 0 := by
-  have hmpos : 0 < m := lt_trans (Nat.pos_of_ne_zero hj0) hjm
-  have hm : m ≠ 0 := hmpos.ne'
-  have hξ0 : ξ ≠ 0 := hξ.ne_zero hm
-  have hpow : (ξ⁻¹ ^ j) ^ m = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, hξ.inv.pow_eq_one, one_pow]
-  have hne : ξ⁻¹ ^ j ≠ 1 := by
-    intro h
-    have hjone : ξ ^ j = 1 := by
-      have := congrArg Inv.inv h
-      simpa [inv_pow, hξ0] using this
-    have hp : ξ ^ j = ξ ^ 0 := by simpa using hjone
-    exact hj0 (hξ.pow_inj hjm hmpos hp)
-  simpa [mul_comm, pow_mul] using geom_sum_eq_zero_of_pow_eq_one hpow hne
+  simpa only [← pow_mul, mul_comm j] using
+    (hξ.inv.sum_range_pow_pow_eq j).trans
+      (ite_eq_right (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hj0) hjm))
 /-- The finite Fourier projectors are complete on the full compatible subspace
 `ker (A ^ m - 1)`, not merely on vectors already known to be eigenvectors. -/
 theorem sum_spectralProjection_apply {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     (hξ : IsPrimitiveRoot ξ m) (hm : 0 < m) (v : V) :
     ∑ a ∈ Finset.range m, spectralProjection A ξ m a v = v := by
-  have hmℂ : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  have hinner (j : ℕ) (hj : j ∈ Finset.range m) :
-      (∑ a ∈ Finset.range m, ξ⁻¹ ^ (a * j) • (A ^ j) v) =
-        if j = 0 then (m : ℂ) • v else 0 := by
-    by_cases hj0 : j = 0
-    · subst j
-      simp [← Nat.cast_smul_eq_nsmul ℂ]
-    · simp only [ite_eq_right hj0]
-      rw [← Finset.sum_smul]
-      rw [sum_inverse_pow_mul_eq_zero hξ hj0 (Finset.mem_range.mp hj), zero_smul]
-  simp only [spectralProjection, smul_apply, FunLike.coe_sum, Finset.sum_apply]
-  rw [← Finset.smul_sum, Finset.sum_comm]
-  rw [Finset.sum_congr rfl hinner]
-  rw [Finset.sum_eq_single 0]
-  · simp [hmℂ]
-  · intro j _ hj0
-    simp [hj0]
-  · simp [hm]
+  let := invertibleOfNonzero (Nat.cast_ne_zero.mpr hm.ne' : (m : ℂ) ≠ 0)
+  simp_rw [spectralProjection_apply_eq_cyclicEigenProj (hξ.ne_zero hm.ne')]
+  simpa only [LinearMap.sum_apply, one_apply_eq_self] using
+    LinearMap.congr_fun (Module.End.sum_cyclicEigenProj A.toLinearMap
+      (ζ := Units.mk0 ξ (hξ.ne_zero hm.ne')) (by simpa using hξ)) v
 /-- On `ker (A ^ m - 1)`, the range of the `a`th Fourier projector is contained in the
 `ξ ^ a` eigenspace. -/
 theorem spectralProjection_eigen_of_mem_compatible {A : V →L[ℂ] V} {ξ : ℂ} {m a : ℕ}
     (hξ : IsPrimitiveRoot ξ m) (hm : 0 < m) {v : V}
     (hv : v ∈ compatibleSubspace A m) :
     A (spectralProjection A ξ m a v) = ξ ^ a • spectralProjection A ξ m a v := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-  have hξ0 : ξ ≠ 0 := hξ.ne_zero (Nat.succ_ne_zero n)
-  have hvpow : (A ^ (n + 1)) v = v := by
-    simpa [Nat.succ_eq_add_one] using (mem_compatibleSubspace_iff.mp hv)
-  have hstepScalar (j : ℕ) :
-      ξ ^ a * ξ⁻¹ ^ (a * (j + 1)) = ξ⁻¹ ^ (a * j) := by
-    rw [mul_add, mul_one, pow_add, inv_pow]
-    field_simp [pow_ne_zero a hξ0]
-    simp [hξ0]
-  have hlastScalar : ξ⁻¹ ^ (a * n) = ξ ^ a := by
-    rw [inv_pow]
-    apply inv_eq_of_mul_eq_one_right
-    rw [← pow_add, ← Nat.mul_succ, mul_comm a (n + 1), pow_mul,
-      ← Nat.succ_eq_add_one, hξ.pow_eq_one, one_pow]
-  have hstep (j : ℕ) :
-      ξ⁻¹ ^ (a * j) • (A ^ (j + 1)) v =
-        ξ ^ a • (ξ⁻¹ ^ (a * (j + 1)) • (A ^ (j + 1)) v) := by
-    rw [← mul_smul, hstepScalar]
-  have hlast :
-      ξ⁻¹ ^ (a * n) • (A ^ (n + 1)) v = ξ ^ a • v := by
-    rw [hvpow, hlastScalar]
-  have hApow (j : ℕ) : A ((A ^ j) v) = (A ^ (j + 1)) v := by
-    rw [pow_succ']
-    rfl
-  simp only [spectralProjection, smul_apply, FunLike.coe_sum, Finset.sum_apply]
-  rw [map_smul, smul_comm (ξ ^ a) ((n + 1 : ℕ) : ℂ)⁻¹]
-  congr 1
-  simp only [map_sum, map_smul]
-  simp_rw [hApow]
-  rw [Finset.sum_range_succ, Finset.sum_range_succ']
-  simp only [mul_zero, pow_zero, one_smul]
-  rw [smul_add]
-  change _ = ξ ^ a • _ + ξ ^ a • v
-  rw [hlast]
-  apply congrArg (fun x : V ↦ x + ξ ^ a • v)
-  rw [Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  exact hstep j
+  let := invertibleOfNonzero (Nat.cast_ne_zero.mpr hm.ne' : (m : ℂ) ≠ 0)
+  let W := compatibleSubspace A m
+  have hstable : ∀ x ∈ W, A.toLinearMap x ∈ W := by
+    intro x hx
+    rw [mem_compatibleSubspace_iff] at hx ⊢
+    change (A ^ m) (A x) = A x
+    change ((A ^ m) * A) x = A x
+    rw [← pow_succ, pow_succ']
+    change A ((A ^ m) x) = A x
+    rw [hx]
+  let B := A.toLinearMap.restrict hstable
+  have hB : B ^ m = 1 := by
+    ext x
+    change ↑((A.toLinearMap.restrict hstable ^ m) x) = (x : V)
+    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply]
+    simpa only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe,
+      one_apply_eq_self] using
+      (mem_compatibleSubspace_iff.mp x.property)
+  let ζ : ℂˣ := Units.mk0 ξ (hξ.ne_zero hm.ne') ^ a
+  have hζ : ζ ^ m = 1 := by
+    apply Units.ext
+    simp only [ζ, Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
+    rw [← pow_mul, mul_comm a m, pow_mul, hξ.pow_eq_one, one_pow]
+  have hmap := Module.End.map_cyclicEigenProj W.subtype
+    (T := B) (T' := A.toLinearMap) (n := m) (ζ := ζ) (ζ' := ζ)
+    (fun _ ↦ rfl) (by rfl) (⟨v, hv⟩ : W)
+  have heigen := Module.End.cyclicEigenProj_apply_mem_eigenspace hB hζ (⟨v, hv⟩ : W)
+  rw [Module.End.mem_eigenspace_iff] at heigen
+  have hval := congrArg W.subtype heigen
+  rw [map_smul, hmap] at hval
+  have hcomm (x : W) : W.subtype (B x) = A.toLinearMap (W.subtype x) := rfl
+  rw [hcomm, hmap] at hval
+  simp only [ContinuousLinearMap.coe_coe] at hval
+  rw [show W.subtype ⟨v, hv⟩ = v from rfl] at hval
+  simpa only [spectralProjection_apply_eq_cyclicEigenProj (hξ.ne_zero hm.ne'),
+    ζ, Units.val_pow_eq_pow_val, Units.val_mk0] using hval
 /-- Distinct Fourier projectors are orthogonal on the compatible subspace. -/
 theorem spectralProjection_orthogonal_of_mem_compatible {A : V →L[ℂ] V} {ξ : ℂ}
     {m a b : ℕ} (hξ : IsPrimitiveRoot ξ m) (hm : 0 < m)
@@ -246,452 +215,229 @@ theorem residueCoefficients_unique (v : ℕ → V) {m a q : ℕ} (ha : a < m)
   have hn := hrep (a + m * q)
   simp [hmod, hdiv, ha] at hn
   exact hn.symm
-/-- The disk coordinate centered at `τ₀`, written on the ambient complex plane. -/
-noncomputable def diskCoordinate (τ₀ z : ℂ) : ℂ :=
-  (z - τ₀) / (z - star τ₀)
-/-- The ambient disk coordinate's formula, available without exposing its implementation. -/
-theorem diskCoordinate_def (τ₀ z : ℂ) :
-    diskCoordinate τ₀ z = (z - τ₀) / (z - star τ₀) := (rfl)
-/-- The inverse fractional-linear disk coordinate. -/
-noncomputable def inverseDiskCoordinate (τ₀ t : ℂ) : ℂ :=
-  (τ₀ - t * star τ₀) / (1 - t)
-/-- The inverse disk coordinate minus its center. -/
-theorem inverseDiskCoordinate_sub_center {τ₀ t : ℂ} (ht : t ≠ 1) :
-    inverseDiskCoordinate τ₀ t - τ₀ = t * (τ₀ - star τ₀) / (1 - t) := by
-  rw [inverseDiskCoordinate]
-  field_simp [ht]
-  ring
-/-- The inverse disk coordinate minus the conjugate center. -/
-theorem inverseDiskCoordinate_sub_conj {τ₀ t : ℂ} (ht : t ≠ 1) :
-    inverseDiskCoordinate τ₀ t - star τ₀ = (τ₀ - star τ₀) / (1 - t) := by
-  rw [inverseDiskCoordinate]
-  field_simp [ht]
-  ring
-/-- The disk coordinate is a left inverse to its fractional-linear inverse. -/
-theorem diskCoordinate_inverseDiskCoordinate {τ₀ t : ℂ} (ht : t ≠ 1)
-    (hτ₀ : τ₀ ≠ star τ₀) :
-    diskCoordinate τ₀ (inverseDiskCoordinate τ₀ t) = t := by
-  rw [diskCoordinate, inverseDiskCoordinate_sub_center ht, inverseDiskCoordinate_sub_conj ht]
-  field_simp [hτ₀, ht]
-/-- The inverse disk coordinate is a left inverse to the disk coordinate. -/
-theorem inverseDiskCoordinate_diskCoordinate {τ₀ z : ℂ} (hz : z ≠ star τ₀)
-    (hτ₀ : τ₀ ≠ star τ₀) :
-    inverseDiskCoordinate τ₀ (diskCoordinate τ₀ z) = z := by
-  rw [inverseDiskCoordinate, diskCoordinate]
-  field_simp [hz, hτ₀]
-  rw [show z - star τ₀ - (z - τ₀) = τ₀ - star τ₀ by ring,
-    show τ₀ * (z - star τ₀) - (z - τ₀) * star τ₀ = z * (τ₀ - star τ₀) by ring]
-  field_simp [hτ₀]
-/-- The nowhere-zero integer-weight gauge from the upper-half-plane coordinate to the disk. -/
-noncomputable def localEllipticGauge (τ₀ : ℂ) (k : ℤ) (F : ℂ → V) (t : ℂ) : V :=
-  (inverseDiskCoordinate τ₀ t - star τ₀) ^ k • F (inverseDiskCoordinate τ₀ t)
-/-- Reconstruction from the disk gauge; integer powers include all negative weights. -/
-noncomputable def inverseLocalEllipticGauge (τ₀ : ℂ) (k : ℤ) (H : ℂ → V) (z : ℂ) : V :=
-  (z - star τ₀) ^ (-k) • H (diskCoordinate τ₀ z)
-/-- Evaluation of reconstruction, available to external callers at every integer weight. -/
-theorem inverseLocalEllipticGauge_apply (τ₀ : ℂ) (k : ℤ) (H : ℂ → V) (z : ℂ) :
-    inverseLocalEllipticGauge τ₀ k H z = (z - star τ₀) ^ (-k) • H (diskCoordinate τ₀ z) := (rfl)
-/-- Reconstruction is a left inverse to the local gauge for every integer weight. -/
-theorem inverseLocalEllipticGauge_localEllipticGauge {τ₀ z : ℂ} {k : ℤ} (F : ℂ → V)
-    (hz : z ≠ star τ₀) (hτ₀ : τ₀ ≠ star τ₀) :
-    inverseLocalEllipticGauge τ₀ k (localEllipticGauge τ₀ k F) z = F z := by
-  rw [inverseLocalEllipticGauge, localEllipticGauge,
-    inverseDiskCoordinate_diskCoordinate hz hτ₀]
-  rw [← mul_smul, zpow_neg_mul_zpow_self k (sub_ne_zero.mpr hz), one_smul]
-/-- The local gauge is also a right inverse away from the boundary point `t = 1`. -/
-theorem localEllipticGauge_inverseLocalEllipticGauge {τ₀ t : ℂ} {k : ℤ} (H : ℂ → V)
-    (ht : t ≠ 1) (hτ₀ : τ₀ ≠ star τ₀) :
+/-- Extend the existing inverse chart outside its open disc only to represent a germ on `ℂ`.
+All inverse and equivariance facts below come from `discCoordinateHomeomorph`. -/
+private noncomputable def discInverseGerm (τ₀ : ℍ) (t : ℂ) : ℍ :=
+  if ht : ‖t‖ < 1 then (UpperHalfPlane.discCoordinateHomeomorph τ₀).symm
+    (Complex.UnitDisc.mk t ht) else τ₀
+private theorem discInverseGerm_of_lt (τ₀ : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
+    discInverseGerm τ₀ t = (UpperHalfPlane.discCoordinateHomeomorph τ₀).symm
+      (Complex.UnitDisc.mk t ht) := by rw [discInverseGerm, dite_eq_left ht]
+private theorem discInverseGerm_zero (τ₀ : ℍ) : discInverseGerm τ₀ 0 = τ₀ := by
+  apply UpperHalfPlane.discCoordinate_injective τ₀
+  rw [discInverseGerm_of_lt τ₀ (by norm_num),
+    UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm]
+  simp
+private theorem discInverseGerm_continuousAt (τ₀ : ℍ) :
+    ContinuousAt (discInverseGerm τ₀) 0 := by
+  apply UpperHalfPlane.isEmbedding_coe.isInducing.continuousAt_iff.mpr
+  have h : (fun t : ℂ ↦ (discInverseGerm τ₀ t : ℂ)) =ᶠ[𝓝 0]
+      (fun t ↦ ((τ₀ : ℂ) - (starRingEnd ℂ) (τ₀ : ℂ) * t) / (1 - t)) := by
+    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one] with t ht
+    rw [discInverseGerm_of_lt τ₀ (by simpa using ht)]
+    exact UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply _ _
+  exact ((UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm τ₀) 0
+    (by simp)).continuousAt.congr h.symm
+/-- The integer-weight gauge of an actual upper-half-plane function in the existing disc chart. -/
+noncomputable def localEllipticGauge (τ₀ : ℍ) (k : ℤ) (F : ℍ → V) (t : ℂ) : V :=
+  ((discInverseGerm τ₀ t : ℂ) - (starRingEnd ℂ) (τ₀ : ℂ)) ^ k • F (discInverseGerm τ₀ t)
+/-- Reconstruction of an upper-half-plane function from its disc germ. -/
+noncomputable def inverseLocalEllipticGauge (τ₀ : ℍ) (k : ℤ) (H : ℂ → V) (z : ℍ) : V :=
+  ((z : ℂ) - (starRingEnd ℂ) (τ₀ : ℂ)) ^ (-k) • H (UpperHalfPlane.discCoordinate τ₀ z)
+theorem inverseLocalEllipticGauge_apply (τ₀ : ℍ) (k : ℤ) (H : ℂ → V) (z : ℍ) :
+    inverseLocalEllipticGauge τ₀ k H z =
+      ((z : ℂ) - (starRingEnd ℂ) (τ₀ : ℂ)) ^ (-k) •
+        H (UpperHalfPlane.discCoordinate τ₀ z) := by
+  rw [inverseLocalEllipticGauge]
+/-- Reconstruction is a left inverse for every integer weight. -/
+theorem inverseLocalEllipticGauge_localEllipticGauge (τ₀ : ℍ) (k : ℤ) (F : ℍ → V)
+    (z : ℍ) : inverseLocalEllipticGauge τ₀ k (localEllipticGauge τ₀ k F) z = F z := by
+  have hi : discInverseGerm τ₀ (UpperHalfPlane.discCoordinate τ₀ z) = z := by
+    rw [discInverseGerm_of_lt τ₀ (UpperHalfPlane.norm_discCoordinate_lt_one τ₀ z)]
+    rw [show Complex.UnitDisc.mk (UpperHalfPlane.discCoordinate τ₀ z)
+        (UpperHalfPlane.norm_discCoordinate_lt_one τ₀ z) =
+        UpperHalfPlane.discCoordinateHomeomorph τ₀ z from
+      Complex.UnitDisc.coe_injective (by simp only [Complex.UnitDisc.coe_mk,
+        UpperHalfPlane.coe_discCoordinateHomeomorph_apply])]
+    exact (UpperHalfPlane.discCoordinateHomeomorph τ₀).symm_apply_apply z
+  rw [inverseLocalEllipticGauge, localEllipticGauge, hi, ← mul_smul,
+    zpow_neg_mul_zpow_self k (UpperHalfPlane.coe_sub_conj_ne_zero τ₀ z), one_smul]
+/-- The gauge is also a right inverse throughout the existing open disc. -/
+theorem localEllipticGauge_inverseLocalEllipticGauge (τ₀ : ℍ) (k : ℤ) (H : ℂ → V)
+    {t : ℂ} (ht : ‖t‖ < 1) :
     localEllipticGauge τ₀ k (inverseLocalEllipticGauge τ₀ k H) t = H t := by
-  have hb : inverseDiskCoordinate τ₀ t - star τ₀ ≠ 0 := by
-    rw [inverseDiskCoordinate_sub_conj ht]
-    exact div_ne_zero (sub_ne_zero.mpr hτ₀) (sub_ne_zero.mpr (Ne.symm ht))
-  rw [localEllipticGauge, inverseLocalEllipticGauge,
-    diskCoordinate_inverseDiskCoordinate ht hτ₀]
-  rw [← mul_smul, ← zpow_add₀ hb, add_neg_cancel, zpow_zero, one_smul]
-/-- The inverse disk coordinate is analytic at the center of the disk. -/
-theorem inverseDiskCoordinate_analyticAt (τ₀ : ℂ) :
-    AnalyticAt ℂ (inverseDiskCoordinate τ₀) 0 := by
-  unfold inverseDiskCoordinate
-  fun_prop (disch := norm_num)
-/-- The disk coordinate is analytic at its center whenever the center is off the real axis. -/
-theorem diskCoordinate_analyticAt {τ₀ : ℂ} (hτ₀ : τ₀ ≠ star τ₀) :
-    AnalyticAt ℂ (diskCoordinate τ₀) τ₀ := by
-  unfold diskCoordinate
-  apply (analyticAt_id.fun_sub analyticAt_const).fun_div
-      (analyticAt_id.fun_sub analyticAt_const)
-  exact sub_ne_zero.mpr hτ₀
-/-- A locally analytic function remains locally analytic after applying the elliptic gauge.  This
-includes every negative integer weight because the gauge factor is nonzero at the disk center. -/
-theorem localEllipticGauge_analyticAt {τ₀ : ℂ} {k : ℤ} {F : ℂ → V}
-    (hτ₀ : τ₀ ≠ star τ₀) (hF : AnalyticAt ℂ F τ₀) :
+  rw [localEllipticGauge, inverseLocalEllipticGauge, discInverseGerm_of_lt τ₀ ht,
+    UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm, ← mul_smul,
+    ← zpow_add₀ (UpperHalfPlane.coe_sub_conj_ne_zero _ _), add_neg_cancel, zpow_zero,
+    one_smul]
+  simp only [Complex.UnitDisc.coe_mk]
+/-- Analyticity of an upper-half-plane germ is expressed in its existing open complex chart. -/
+theorem localEllipticGauge_analyticAt (τ₀ : ℍ) {k : ℤ} {F : ℍ → V}
+    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ₀ : ℂ)) :
     AnalyticAt ℂ (localEllipticGauge τ₀ k F) 0 := by
-  have hi := inverseDiskCoordinate_analyticAt τ₀
-  have hFi : AnalyticAt ℂ (fun t ↦ F (inverseDiskCoordinate τ₀ t)) 0 := by
-    simpa [Function.comp_def] using hF.comp_of_eq hi (by simp [inverseDiskCoordinate])
-  have hb : AnalyticAt ℂ (fun t ↦ inverseDiskCoordinate τ₀ t - star τ₀) 0 :=
-    hi.fun_sub analyticAt_const
-  have hb0 : inverseDiskCoordinate τ₀ 0 - star τ₀ ≠ 0 := by
-    simpa [inverseDiskCoordinate] using sub_ne_zero.mpr hτ₀
-  exact (hb.fun_zpow hb0).fun_smul hFi
-/-- Conversely, an analytic disk germ reconstructs an analytic germ in the original coordinate,
-again for every integer weight. -/
-theorem inverseLocalEllipticGauge_analyticAt {τ₀ : ℂ} {k : ℤ} {H : ℂ → V}
-    (hτ₀ : τ₀ ≠ star τ₀) (hH : AnalyticAt ℂ H 0) :
-    AnalyticAt ℂ (inverseLocalEllipticGauge τ₀ k H) τ₀ := by
-  have hd := diskCoordinate_analyticAt hτ₀
-  have hHd : AnalyticAt ℂ (fun z ↦ H (diskCoordinate τ₀ z)) τ₀ := by
-    simpa [Function.comp_def] using hH.comp_of_eq hd (by simp [diskCoordinate])
-  have hb : AnalyticAt ℂ (fun z ↦ z - star τ₀) τ₀ :=
-    analyticAt_id.fun_sub analyticAt_const
-  exact (hb.fun_zpow (sub_ne_zero.mpr hτ₀)).fun_smul hHd
-/-- Fractional-linear action, stated over `ℂ` so it can be reused after coercing an integral
-special-linear matrix. -/
-noncomputable def complexMobius (a b c d z : ℂ) : ℂ :=
-  (a * z + b) / (c * z + d)
-/-- For a real determinant-one matrix fixing a point off the real axis, all auxiliary identities
-used by the disk-coordinate calculation are consequences, rather than extra hypotheses. -/
-theorem real_fixedPoint_data (a b c d : ℝ) (τ₀ : ℂ) (him : τ₀.im ≠ 0)
-    (hdet : (a : ℂ) * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀) :
-    complexMobius a b c d (star τ₀) = star τ₀ ∧
-      (c : ℂ) * τ₀ + d ≠ 0 ∧ (c : ℂ) * star τ₀ + d ≠ 0 ∧
-      ((c : ℂ) * τ₀ + d) * ((c : ℂ) * star τ₀ + d) = 1 := by
-  have hτne : τ₀ ≠ star τ₀ := by
-    intro h
-    have hc : star τ₀ = τ₀ := h.symm
-    exact him (Complex.conj_eq_iff_im.mp hc)
-  have hden : (c : ℂ) * τ₀ + d ≠ 0 := by
-    intro hz
-    have hc : c = 0 := by
-      have hi := congrArg Complex.im hz
-      simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-        zero_mul, add_zero, Complex.zero_im] at hi
-      exact (mul_eq_zero.mp hi).resolve_right him
-    have hd : d = 0 := by simpa [hc] using hz
-    norm_num [hc, hd] at hdet
-  have hfixStar : complexMobius a b c d (star τ₀) = star τ₀ := by
-    have h := congrArg (starRingEnd ℂ) hfix
-    simpa [complexMobius] using h
-  have hStarDen : (c : ℂ) * star τ₀ + d ≠ 0 := by
-    intro hz
-    apply hden
-    have h := congrArg (starRingEnd ℂ) hz
-    simpa using h
-  have hfixEq : (a : ℂ) * τ₀ + b = τ₀ * ((c : ℂ) * τ₀ + d) :=
-    (div_eq_iff hden).mp hfix
-  have hfixStarEq : (a : ℂ) * star τ₀ + b =
-      star τ₀ * ((c : ℂ) * star τ₀ + d) :=
-    (div_eq_iff hStarDen).mp hfixStar
-  have hlinear : (a : ℂ) - d = c * (τ₀ + star τ₀) := by
-    apply (mul_left_cancel₀ (sub_ne_zero.mpr hτne))
-    linear_combination hfixEq - hfixStarEq
-  have ha : (a : ℂ) = d + c * (τ₀ + star τ₀) := by
-    linear_combination hlinear
-  have hb : (b : ℂ) = -c * τ₀ * star τ₀ := by
-    calc
-      (b : ℂ) = τ₀ * (c * τ₀ + d) - a * τ₀ := by linear_combination hfixEq
-      _ = -c * τ₀ * star τ₀ := by rw [ha]; ring
-  refine ⟨hfixStar, hden, hStarDen, ?_⟩
-  calc
-    (c * τ₀ + d) * (c * star τ₀ + d) =
-        c * c * τ₀ * star τ₀ + d * (c * (τ₀ + star τ₀) + d) := by ring
-    _ = c * c * τ₀ * star τ₀ + d * a := by rw [ha]; ring
-    _ = 1 := by rw [hb] at hdet; linear_combination hdet
-/-- The preceding derived identities specialized to an actual real special-linear
-transformation fixing a point of the upper half-plane.  An integral stabilizer is mapped here by
-`SpecialLinearGroup.map (algebraMap ℤ ℝ)`. -/
-theorem sl2_fixedPoint_data (γ : SL(2, ℝ)) (τ₀ : ℍ)
-    (hfix : complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) (τ₀ : ℂ) = (τ₀ : ℂ)) :
-    complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) (τ₀ : ℂ) = (τ₀ : ℂ) ∧
-    complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) (star (τ₀ : ℂ)) = star (τ₀ : ℂ) ∧
-      ((γ 1 0 : ℂ) * (τ₀ : ℂ) + γ 1 1) ≠ 0 ∧
-      ((γ 1 0 : ℂ) * star (τ₀ : ℂ) + γ 1 1) ≠ 0 ∧
-      ((γ 1 0 : ℂ) * (τ₀ : ℂ) + γ 1 1) *
-        ((γ 1 0 : ℂ) * star (τ₀ : ℂ) + γ 1 1) = 1 := by
-  have hdetℝ : γ 0 0 * γ 1 1 - γ 0 1 * γ 1 0 = (1 : ℝ) := by
-    have h := γ.property
-    rw [Matrix.det_fin_two] at h
-    exact h
-  have hdetℂ : (γ 0 0 : ℂ) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
-    exact_mod_cast hdetℝ
-  have hdata := real_fixedPoint_data (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1)
-    (τ₀ : ℂ) (UpperHalfPlane.im_ne_zero τ₀) hdetℂ hfix
-  exact ⟨hfix, hdata⟩
-/-- The determinant-one fixed-point identity in a form adapted to the disk coordinate. -/
-theorem complexMobius_sub_fixed {a b c d τ₀ z : ℂ}
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hzden : c * z + d ≠ 0) :
-    complexMobius a b c d z - τ₀ =
-      (z - τ₀) / ((c * z + d) * (c * τ₀ + d)) := by
-  have hτden' : τ₀ * c + d ≠ 0 := by simpa [mul_comm] using hτden
-  have hzden' : z * c + d ≠ 0 := by simpa [mul_comm] using hzden
-  have hfix' : a * τ₀ + b = τ₀ * (c * τ₀ + d) := by
-    exact (div_eq_iff hτden).mp hfix
-  have hcoef : (a - τ₀ * c) * (c * τ₀ + d) = 1 := by
-    calc
-      _ = a * d - b * c + c * (a * τ₀ + b - τ₀ * (c * τ₀ + d)) := by ring
-      _ = 1 := by rw [hfix', sub_self, mul_zero, add_zero, hdet]
-  calc
-    complexMobius a b c d z - τ₀ =
-        ((a - τ₀ * c) * (z - τ₀)) / (c * z + d) := by
-      rw [complexMobius]
-      field_simp [hzden, hzden']
-      linear_combination hfix'
-    _ = (z - τ₀) / ((c * z + d) * (c * τ₀ + d)) := by
-      field_simp [hzden, hzden', hτden, hτden']
-      linear_combination (z - τ₀) * hcoef
-/-- A determinant-one transformation fixing both conjugate centers acts by a scalar in the disk
-coordinate. -/
-theorem diskCoordinate_complexMobius {a b c d τ₀ z : ℂ}
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hzden : c * z + d ≠ 0) (hzStar : z ≠ star τ₀) :
-    diskCoordinate τ₀ (complexMobius a b c d z) =
-      ((c * star τ₀ + d) / (c * τ₀ + d)) * diskCoordinate τ₀ z := by
-  have hcancel (x y p q r : ℂ) (hp : p ≠ 0) (hq : q ≠ 0)
-      (hr : r ≠ 0) (hy : y ≠ 0) :
-      (x / (p * q)) / (y / (p * r)) = (r / q) * (x / y) := by
-    field_simp [hp, hq, hr, hy]
-  have hzStar' : z - star τ₀ ≠ 0 := sub_ne_zero.mpr hzStar
-  rw [diskCoordinate, complexMobius_sub_fixed hdet hfix hτden hzden,
-    complexMobius_sub_fixed hdet hfixStar hStarDen hzden]
-  exact hcancel (z - τ₀) (z - star τ₀) (c * z + d) (c * τ₀ + d)
-    (c * star τ₀ + d) hzden hτden hStarDen hzStar'
-/-- If the two fixed-point automorphy factors multiply to one, the disk multiplier is `u⁻²`. -/
-theorem diskCoordinate_complexMobius_eq_inv_sq {a b c d τ₀ z : ℂ}
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hzden : c * z + d ≠ 0) (hzStar : z ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1) :
-    diskCoordinate τ₀ (complexMobius a b c d z) =
-      ((c * τ₀ + d)⁻¹) ^ 2 * diskCoordinate τ₀ z := by
-  rw [diskCoordinate_complexMobius hdet hfix hfixStar hτden hStarDen hzden hzStar]
-  congr 1
-  field_simp [hτden]
-  simpa [mul_comm] using hunit
-/-- The inverse disk coordinate conjugates the fixed-point Möbius action to multiplication by the
-inverse square of its automorphy factor. -/
-theorem inverseDiskCoordinate_inv_sq_mul {a b c d τ₀ t : ℂ}
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (ht : t ≠ 1) (hτ₀ : τ₀ ≠ star τ₀)
-    (hzden : c * inverseDiskCoordinate τ₀ t + d ≠ 0)
-    (hmob : complexMobius a b c d (inverseDiskCoordinate τ₀ t) ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1) :
-    inverseDiskCoordinate τ₀ (((c * τ₀ + d)⁻¹) ^ 2 * t) =
-      complexMobius a b c d (inverseDiskCoordinate τ₀ t) := by
-  have hdisk := diskCoordinate_complexMobius_eq_inv_sq hdet hfix hfixStar hτden hStarDen
-    hzden (by
-      rw [← sub_ne_zero, inverseDiskCoordinate_sub_conj ht]
-      exact div_ne_zero (sub_ne_zero.mpr hτ₀) (sub_ne_zero.mpr (Ne.symm ht))) hunit
-  rw [diskCoordinate_inverseDiskCoordinate ht hτ₀] at hdisk
-  calc
-    inverseDiskCoordinate τ₀ (((c * τ₀ + d)⁻¹) ^ 2 * t) =
-        inverseDiskCoordinate τ₀
-          (diskCoordinate τ₀ (complexMobius a b c d (inverseDiskCoordinate τ₀ t))) := by
-      rw [hdisk]
-    _ = complexMobius a b c d (inverseDiskCoordinate τ₀ t) :=
-      inverseDiskCoordinate_diskCoordinate hmob hτ₀
-/-- Integer powers in the local gauge cancel the variable automorphy factor, including at negative
-weights. -/
-theorem localGauge_zpow_identity {x p q u : ℂ} {k : ℤ}
-    (hp : p ≠ 0) (hq : q ≠ 0) (hu : u ≠ 0)
-    (huq : u * q = 1) :
-    (x / (p * q)) ^ k * p ^ k = u ^ k * x ^ k := by
-  have hp' : p ^ k ≠ 0 := zpow_ne_zero k hp
-  have hq' : q ^ k ≠ 0 := zpow_ne_zero k hq
-  have hu' : u ^ k ≠ 0 := zpow_ne_zero k hu
-  have huq' : u ^ k * q ^ k = 1 := by
-    rw [← mul_zpow, huq, one_zpow]
-  have hqu' : q ^ k * u ^ k = 1 := by simpa [mul_comm] using huq'
-  rw [div_zpow, mul_zpow]
-  field_simp [hp', hq', hu']
-  calc
-    x ^ k = x ^ k * 1 := by rw [mul_one]
-    _ = x ^ k * (q ^ k * u ^ k) := by rw [hqu']
-    _ = x ^ k * q ^ k * u ^ k := by rw [mul_assoc]
-/-- The inverse-gauge form of `localGauge_zpow_identity`. -/
-theorem inverseLocalGauge_zpow_identity {x p q u : ℂ} {k : ℤ}
-    (hp : p ≠ 0) (hu : u ≠ 0)
-    (huq : u * q = 1) :
-    (x / (p * q)) ^ (-k) * u ^ k = p ^ k * x ^ (-k) := by
-  have hqeq : u⁻¹ = q := (mul_eq_one_iff_inv_eq₀ hu).mp huq
-  have hbase : x / (p * q) = x * u / p := by
-    rw [← hqeq]
-    field_simp [hp, hu]
-  rw [hbase, div_zpow, mul_zpow, div_eq_mul_inv]
-  rw [show (p ^ (-k))⁻¹ = p ^ k from
-    inv_eq_of_mul_eq_one_right (zpow_neg_mul_zpow_self k hp)]
-  rw [show (x ^ (-k) * u ^ (-k) * p ^ k) * u ^ k =
-      (x ^ (-k) * p ^ k) * (u ^ (-k) * u ^ k) by ring,
-    zpow_neg_mul_zpow_self k hu, mul_one, mul_comm]
-/-- An actual weight-`k` transformation law becomes constant linear equivariance in the disk
-gauge.  No finite-order relation is required on the ambient action `ρ`. -/
-theorem localEllipticGauge_equivariant {a b c d τ₀ t : ℂ} {k : ℤ}
-    (ρ : V →L[ℂ] V) (F : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (ht : t ≠ 1) (hτ₀ : τ₀ ≠ star τ₀)
-    (hzden : c * inverseDiskCoordinate τ₀ t + d ≠ 0)
-    (hmob : complexMobius a b c d (inverseDiskCoordinate τ₀ t) ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
-    (hF : ∀ z, F (complexMobius a b c d z) = (c * z + d) ^ k • ρ (F z)) :
-    localEllipticGauge τ₀ k F (((c * τ₀ + d)⁻¹) ^ 2 * t) =
-      (c * τ₀ + d) ^ k • ρ (localEllipticGauge τ₀ k F t) := by
-  simp only [localEllipticGauge]
-  rw [inverseDiskCoordinate_inv_sq_mul hdet hfix hfixStar hτden hStarDen ht hτ₀
-    hzden hmob hunit, hF,
-    complexMobius_sub_fixed hdet hfixStar hStarDen hzden, ← mul_smul,
-    localGauge_zpow_identity hzden hStarDen hτden hunit, map_smul, mul_smul]
-/-- Conversely, a disk-equivariant germ reconstructs a function with the original weight-`k`
-Möbius transformation law.  Together with the two gauge inverse lemmas this gives the exact local
-automorphic/germ correspondence, for every integer weight. -/
-theorem inverseLocalEllipticGauge_automorphic {a b c d τ₀ z : ℂ} {k : ℤ}
-    (ρ : V →L[ℂ] V) (H : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hzden : c * z + d ≠ 0) (hzStar : z ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
-    (hH : ∀ t, H (((c * τ₀ + d)⁻¹) ^ 2 * t) =
-      (c * τ₀ + d) ^ k • ρ (H t)) :
-    inverseLocalEllipticGauge τ₀ k H (complexMobius a b c d z) =
-      (c * z + d) ^ k • ρ (inverseLocalEllipticGauge τ₀ k H z) := by
-  simp only [inverseLocalEllipticGauge]
-  rw [diskCoordinate_complexMobius_eq_inv_sq hdet hfix hfixStar hτden hStarDen hzden
-    hzStar hunit, hH, complexMobius_sub_fixed hdet hfixStar hStarDen hzden,
-    ← mul_smul,
-    inverseLocalGauge_zpow_identity hzden hτden hunit,
-    map_smul, mul_smul]
-/-- A transformation law holding only as a germ at the fixed point gives constant equivariance of
-the gauged germ.  All denominator conditions are consequences near the fixed point, not extra
-global hypotheses. -/
-theorem localEllipticGauge_eventually_equivariant {a b c d τ₀ : ℂ} {k : ℤ}
-    (ρ : V →L[ℂ] V) (F : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hτ₀ : τ₀ ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
-    (hF : ∀ᶠ z in 𝓝 τ₀,
-      F (complexMobius a b c d z) = (c * z + d) ^ k • ρ (F z)) :
-    ∀ᶠ t in 𝓝 0,
-      localEllipticGauge τ₀ k F (((c * τ₀ + d)⁻¹) ^ 2 * t) =
-        (c * τ₀ + d) ^ k • ρ (localEllipticGauge τ₀ k F t) := by
-  have hi := inverseDiskCoordinate_analyticAt τ₀
-  have hitend : Tendsto (inverseDiskCoordinate τ₀) (𝓝 0) (𝓝 τ₀) := by
-    have h := hi.continuousAt.tendsto
-    rw [show inverseDiskCoordinate τ₀ 0 = τ₀ by simp [inverseDiskCoordinate]] at h
-    exact h
-  have hFlocal := hitend.eventually hF
-  have ht : ∀ᶠ t : ℂ in 𝓝 0, t ≠ 1 := eventually_ne_nhds (by norm_num)
-  have hdenAnalytic :
-      AnalyticAt ℂ (fun t ↦ c * inverseDiskCoordinate τ₀ t + d) 0 := by
-    fun_prop
-  have hden0 : c * inverseDiskCoordinate τ₀ 0 + d ≠ 0 := by
-    simpa [inverseDiskCoordinate] using hτden
-  have hzden := hdenAnalytic.continuousAt.eventually_ne hden0
-  have hmobAnalytic : AnalyticAt ℂ (fun z ↦ complexMobius a b c d z) τ₀ := by
-    unfold complexMobius
-    fun_prop
-  have hmobComp :
-      AnalyticAt ℂ (fun t ↦ complexMobius a b c d (inverseDiskCoordinate τ₀ t)) 0 := by
-    simpa [Function.comp_def] using hmobAnalytic.comp_of_eq hi
-      (by simp [inverseDiskCoordinate])
-  have hmob0 : complexMobius a b c d (inverseDiskCoordinate τ₀ 0) ≠ star τ₀ := by
-    simpa [inverseDiskCoordinate, hfix] using hτ₀
-  have hmob := hmobComp.continuousAt.eventually_ne hmob0
-  filter_upwards [ht, hzden, hmob, hFlocal] with t ht hzden hmob hFlocal
-  simp only [localEllipticGauge]
-  rw [inverseDiskCoordinate_inv_sq_mul hdet hfix hfixStar hτden hStarDen ht hτ₀
-    hzden hmob hunit, hFlocal,
-    complexMobius_sub_fixed hdet hfixStar hStarDen hzden, ← mul_smul,
-    localGauge_zpow_identity hzden hStarDen hτden hunit, map_smul, mul_smul]
-/-- A disk-equivariant analytic germ reconstructs a locally automorphic analytic function.  The
-automorphy statement is local at the fixed point rather than an unjustified whole-plane law. -/
-theorem inverseLocalEllipticGauge_eventually_automorphic {a b c d τ₀ : ℂ} {k : ℤ}
-    (ρ : V →L[ℂ] V) (H : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hτ₀ : τ₀ ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
-    (hH : ∀ᶠ t in 𝓝 0,
-      H (((c * τ₀ + d)⁻¹) ^ 2 * t) = (c * τ₀ + d) ^ k • ρ (H t)) :
-    ∀ᶠ z in 𝓝 τ₀,
-      inverseLocalEllipticGauge τ₀ k H (complexMobius a b c d z) =
-        (c * z + d) ^ k • ρ (inverseLocalEllipticGauge τ₀ k H z) := by
-  have hd := diskCoordinate_analyticAt hτ₀
-  have hdtend : Tendsto (diskCoordinate τ₀) (𝓝 τ₀) (𝓝 0) := by
-    have h := hd.continuousAt.tendsto
-    rw [show diskCoordinate τ₀ τ₀ = 0 by simp [diskCoordinate]] at h
-    exact h
-  have hHlocal := hdtend.eventually hH
-  have hdenAnalytic : AnalyticAt ℂ (fun z ↦ c * z + d) τ₀ := by fun_prop
-  have hzden := hdenAnalytic.continuousAt.eventually_ne hτden
-  have hzStar : ∀ᶠ z : ℂ in 𝓝 τ₀, z ≠ star τ₀ := eventually_ne_nhds hτ₀
-  filter_upwards [hzden, hzStar, hHlocal] with z hzden hzStar hHlocal
-  simp only [inverseLocalEllipticGauge]
-  rw [diskCoordinate_complexMobius_eq_inv_sq hdet hfix hfixStar hτden hStarDen hzden
-    hzStar hunit, hHlocal, complexMobius_sub_fixed hdet hfixStar hStarDen hzden,
-    ← mul_smul,
-    inverseLocalGauge_zpow_identity hzden hτden hunit,
-    map_smul, mul_smul]
-/-- The complete local inverse direction: the reconstructed function is analytic and obeys the
-original weight law as a germ at the elliptic fixed point. -/
-theorem inverseLocalEllipticGauge_local_analytic_automorphic {a b c d τ₀ : ℂ} {k : ℤ}
-    (ρ : V →L[ℂ] V) (H : ℂ → V)
-    (hdet : a * d - b * c = 1)
-    (hfix : complexMobius a b c d τ₀ = τ₀)
-    (hfixStar : complexMobius a b c d (star τ₀) = star τ₀)
-    (hτden : c * τ₀ + d ≠ 0) (hStarDen : c * star τ₀ + d ≠ 0)
-    (hτ₀ : τ₀ ≠ star τ₀)
-    (hunit : (c * τ₀ + d) * (c * star τ₀ + d) = 1)
+  let g : ℂ → ℂ := fun t ↦ ((τ₀ : ℂ) - (starRingEnd ℂ) (τ₀ : ℂ) * t) / (1 - t)
+  have hg : AnalyticAt ℂ g 0 :=
+    (UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm τ₀) 0 (by simp)
+  have hg0 : g 0 = (τ₀ : ℂ) := by simp [g]
+  have hb : g 0 - (starRingEnd ℂ) (τ₀ : ℂ) ≠ 0 := by
+    rw [hg0]; exact UpperHalfPlane.coe_sub_conj_ne_zero τ₀ τ₀
+  have ha : AnalyticAt ℂ (fun t ↦ (g t - (starRingEnd ℂ) (τ₀ : ℂ)) ^ k •
+      (F ∘ UpperHalfPlane.ofComplex) (g t)) 0 :=
+    ((hg.fun_sub analyticAt_const).fun_zpow hb).fun_smul (hF.comp_of_eq hg hg0)
+  apply ha.congr
+  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one] with t ht
+  have ht' : ‖t‖ < 1 := by simpa using ht
+  have hc : (discInverseGerm τ₀ t : ℂ) = g t := by
+    rw [discInverseGerm_of_lt τ₀ ht']
+    exact UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply _ _
+  simp only [localEllipticGauge, Function.comp_apply, ← hc, UpperHalfPlane.ofComplex_apply]
+/-- An analytic disc germ reconstructs an analytic upper-half-plane germ in the same chart. -/
+theorem inverseLocalEllipticGauge_analyticAt (τ₀ : ℍ) {k : ℤ} {H : ℂ → V}
+    (hH : AnalyticAt ℂ H 0) :
+    AnalyticAt ℂ (inverseLocalEllipticGauge τ₀ k H ∘ UpperHalfPlane.ofComplex) (τ₀ : ℂ) := by
+  have hn := UpperHalfPlane.coe_sub_conj_ne_zero τ₀ τ₀
+  have hd : AnalyticAt ℂ (fun z : ℂ ↦ (z - (τ₀ : ℂ)) / (z - (starRingEnd ℂ) (τ₀ : ℂ))) (τ₀ : ℂ) :=
+    (analyticAt_id.fun_sub analyticAt_const).fun_div
+      (analyticAt_id.fun_sub analyticAt_const) hn
+  have ha : AnalyticAt ℂ (fun z : ℂ ↦ (z - (starRingEnd ℂ) (τ₀ : ℂ)) ^ (-k) •
+      H ((z - (τ₀ : ℂ)) / (z - (starRingEnd ℂ) (τ₀ : ℂ)))) (τ₀ : ℂ) :=
+    ((analyticAt_id.fun_sub analyticAt_const).fun_zpow hn).fun_smul
+      (hH.comp_of_eq hd (by simp))
+  apply ha.congr
+  filter_upwards [UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ₀.im_pos] with z hz
+  simp only [Function.comp_apply, inverseLocalEllipticGauge,
+    UpperHalfPlane.discCoordinate_def, Function.comp_apply, id_eq] at hz ⊢
+  rw [hz]
+private theorem fixedPoint_multiplier_norm (γ : SL(2, ℝ)) (τ₀ : ℍ) (hfix : γ • τ₀ = τ₀) :
+    ‖(UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2‖ = 1 := by
+  have h := Matrix.SpecialLinearGroup.normSq_denom_eq_one_of_smul_eq_self hfix
+  rw [Complex.normSq_eq_norm_sq] at h
+  have hn := (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp h
+  rw [norm_pow, norm_inv, hn, inv_one, one_pow]
+private theorem mapGL_real_eq_toGL (γ : SL(2, ℝ)) :
+    Matrix.SpecialLinearGroup.mapGL ℝ γ = Matrix.SpecialLinearGroup.toGL γ := by
+  apply Units.ext
+  simp only [Matrix.SpecialLinearGroup.mapGL_coe_matrix,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Algebra.algebraMap_self,
+    Matrix.SpecialLinearGroup.map_id, MonoidHom.id_apply]
+private theorem discInverseGerm_rotation (γ : SL(2, ℝ)) (τ₀ : ℍ) (hfix : γ • τ₀ = τ₀)
+    {t : ℂ} (ht : ‖t‖ < 1) :
+    discInverseGerm τ₀ ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+      γ • discInverseGerm τ₀ t := by
+  have ht' : ‖(UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t‖ < 1 := by
+    rw [norm_mul, fixedPoint_multiplier_norm γ τ₀ hfix, one_mul]; exact ht
+  apply UpperHalfPlane.discCoordinate_injective τ₀
+  rw [discInverseGerm_of_lt τ₀ ht', UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm,
+    UpperHalfPlane.discCoordinate_specialLinearGroup_smul_of_smul_eq_self hfix,
+    discInverseGerm_of_lt τ₀ ht, UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm,
+    ← mapGL_real_eq_toGL γ, Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self hfix]
+  simp only [Complex.UnitDisc.coe_mk, div_eq_mul_inv, pow_two]
+/-- A single automorphy equation becomes constant equivariance in the existing disc chart. -/
+theorem localEllipticGauge_equivariant (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
+    (ρ : V →L[ℂ] V) (F : ℍ → V) (hfix : γ • τ₀ = τ₀) {t : ℂ} (ht : ‖t‖ < 1)
+    (hF : F (γ • (UpperHalfPlane.discCoordinateHomeomorph τ₀).symm
+          (Complex.UnitDisc.mk t ht)) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ)
+        ((UpperHalfPlane.discCoordinateHomeomorph τ₀).symm (Complex.UnitDisc.mk t ht))) ^ k •
+        ρ (F ((UpperHalfPlane.discCoordinateHomeomorph τ₀).symm (Complex.UnitDisc.mk t ht)))) :
+    localEllipticGauge τ₀ k F
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k •
+        ρ (localEllipticGauge τ₀ k F t) := by
+  have hF' : F (γ • discInverseGerm τ₀ t) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) (discInverseGerm τ₀ t)) ^ k •
+        ρ (F (discInverseGerm τ₀ t)) := by
+    simpa only [discInverseGerm_of_lt τ₀ ht] using hF
+  let u := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀
+  let p := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) (discInverseGerm τ₀ t)
+  have hp : p ≠ 0 := UpperHalfPlane.denom_ne_zero _ _
+  rw [localEllipticGauge, discInverseGerm_rotation γ τ₀ hfix ht, hF',
+    UpperHalfPlane.coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hfix]
+  have heq (x : ℂ) : (x * p⁻¹ * u) ^ k * p ^ k = u ^ k * x ^ k := by
+    rw [mul_zpow, mul_zpow, inv_zpow]
+    field_simp [zpow_ne_zero k hp]
+  rw [← mul_smul, heq, localEllipticGauge, map_smul, mul_smul]
+/-- The converse equation uses the same chart and one actual point. -/
+theorem inverseLocalEllipticGauge_automorphic (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
+    (ρ : V →L[ℂ] V) (H : ℂ → V) (hfix : γ • τ₀ = τ₀) (z : ℍ)
+    (hH : H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 *
+        UpperHalfPlane.discCoordinate τ₀ z) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k •
+        ρ (H (UpperHalfPlane.discCoordinate τ₀ z))) :
+    inverseLocalEllipticGauge τ₀ k H (γ • z) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z) ^ k •
+        ρ (inverseLocalEllipticGauge τ₀ k H z) := by
+  let u := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀
+  let p := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z
+  have hu : u ≠ 0 := UpperHalfPlane.denom_ne_zero _ _
+  have hp : p ≠ 0 := UpperHalfPlane.denom_ne_zero _ _
+  rw [inverseLocalEllipticGauge,
+    UpperHalfPlane.discCoordinate_specialLinearGroup_smul_of_smul_eq_self hfix,
+    ← mapGL_real_eq_toGL γ, Matrix.SpecialLinearGroup.conj_denom_eq_inv_of_smul_eq_self hfix]
+  simp only [div_eq_mul_inv, ← pow_two]
+  rw [hH, UpperHalfPlane.coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hfix]
+  have heq (x : ℂ) : (x * p⁻¹ * u) ^ (-k) * u ^ k = p ^ k * x ^ (-k) := by
+    rw [mul_zpow, mul_zpow, inv_zpow, zpow_neg, zpow_neg]
+    field_simp [zpow_ne_zero k hp, zpow_ne_zero k hu]
+    rw [zpow_neg_mul_zpow_self k hu, one_div]
+  rw [← mul_smul, heq, inverseLocalEllipticGauge, map_smul, mul_smul]
+/-- An automorphy germ pulls back through the existing chart to a constant-equivariant germ. -/
+theorem localEllipticGauge_eventually_equivariant (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
+    (ρ : V →L[ℂ] V) (F : ℍ → V) (hfix : γ • τ₀ = τ₀)
+    (hF : ∀ᶠ z in 𝓝 τ₀, F (γ • z) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z) ^ k • ρ (F z)) :
+    ∀ᶠ t in 𝓝 0, localEllipticGauge τ₀ k F
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k •
+        ρ (localEllipticGauge τ₀ k F t) := by
+  have htend : Tendsto (discInverseGerm τ₀) (𝓝 0) (𝓝 τ₀) := by
+    simpa only [discInverseGerm_zero] using (discInverseGerm_continuousAt τ₀).tendsto
+  filter_upwards [Metric.ball_mem_nhds (0 : ℂ) zero_lt_one, htend.eventually hF] with t ht hf
+  have ht' : ‖t‖ < 1 := by simpa using ht
+  apply localEllipticGauge_equivariant γ τ₀ ρ F hfix ht'
+  simpa only [discInverseGerm_of_lt τ₀ ht'] using hf
+/-- The converse germ law follows by applying the pointwise converse along the disc coordinate. -/
+theorem inverseLocalEllipticGauge_eventually_automorphic (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
+    (ρ : V →L[ℂ] V) (H : ℂ → V) (hfix : γ • τ₀ = τ₀)
+    (hH : ∀ᶠ t in 𝓝 0, H
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t)) :
+    ∀ᶠ z in 𝓝 τ₀, inverseLocalEllipticGauge τ₀ k H (γ • z) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z) ^ k •
+        ρ (inverseLocalEllipticGauge τ₀ k H z) := by
+  have htend : Tendsto (UpperHalfPlane.discCoordinate τ₀) (𝓝 τ₀) (𝓝 0) := by
+    simpa only [UpperHalfPlane.discCoordinate_self] using
+      (UpperHalfPlane.continuous_discCoordinate τ₀).continuousAt.tendsto (x := τ₀)
+  filter_upwards [htend.eventually hH] with z hz
+  exact inverseLocalEllipticGauge_automorphic γ τ₀ ρ H hfix z hz
+/-- Reconstruction gives an analytic automorphic upper-half-plane germ for every integer weight. -/
+theorem inverseLocalEllipticGauge_local_analytic_automorphic (γ : SL(2, ℝ)) (τ₀ : ℍ) {k : ℤ}
+    (ρ : V →L[ℂ] V) (H : ℂ → V) (hfix : γ • τ₀ = τ₀)
     (hAnalytic : AnalyticAt ℂ H 0)
-    (hH : ∀ᶠ t in 𝓝 0,
-      H (((c * τ₀ + d)⁻¹) ^ 2 * t) = (c * τ₀ + d) ^ k • ρ (H t)) :
-    AnalyticAt ℂ (inverseLocalEllipticGauge τ₀ k H) τ₀ ∧
-      ∀ᶠ z in 𝓝 τ₀,
-        inverseLocalEllipticGauge τ₀ k H (complexMobius a b c d z) =
-          (c * z + d) ^ k • ρ (inverseLocalEllipticGauge τ₀ k H z) :=
-  ⟨inverseLocalEllipticGauge_analyticAt hτ₀ hAnalytic,
-    inverseLocalEllipticGauge_eventually_automorphic ρ H hdet hfix hfixStar hτden
-      hStarDen hτ₀ hunit hH⟩
+    (hH : ∀ᶠ t in 𝓝 0, H
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t)) :
+    AnalyticAt ℂ (inverseLocalEllipticGauge τ₀ k H ∘ UpperHalfPlane.ofComplex) (τ₀ : ℂ) ∧
+      ∀ᶠ z in 𝓝 τ₀, inverseLocalEllipticGauge τ₀ k H (γ • z) =
+        (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z) ^ k •
+          ρ (inverseLocalEllipticGauge τ₀ k H z) :=
+  ⟨inverseLocalEllipticGauge_analyticAt τ₀ hAnalytic,
+    inverseLocalEllipticGauge_eventually_automorphic γ τ₀ ρ H hfix hH⟩
 /-- The coefficient relation forced by the local equivariance equation. -/
 def CoefficientRelation (A : V →L[ℂ] V) (ξ : ℂ) (v : ℕ → V) : Prop :=
   ∀ n, A (v n) = ξ ^ n • v n
 /-- The ordinary Taylor coefficient at the disk origin. -/
 noncomputable def taylorCoefficient (H : ℂ → V) (n : ℕ) : V :=
   (n.factorial : ℂ)⁻¹ • iteratedDeriv n H 0
-/-- The one-variable formal power series with a prescribed sequence of vector coefficients. -/
-noncomputable def coefficientPowerSeries (v : ℕ → V) :
-    FormalMultilinearSeries ℂ ℂ V :=
-  fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n) (v n)
-@[simp]
-theorem coefficientPowerSeries_coeff (v : ℕ → V) (n : ℕ) :
-    (coefficientPowerSeries v).coeff n = v n := by
-  simp [FormalMultilinearSeries.coeff, coefficientPowerSeries]
 /-- A holomorphic function on a neighborhood of the disk origin has its actual Taylor series as a
 local formal power series. -/
 theorem hasFPowerSeriesAt_taylorCoefficient [CompleteSpace V]
     (H : ℂ → V) (r : ℝ) (hr : 0 < r)
     (hH : DifferentiableOn ℂ H (Metric.ball 0 r)) :
-    HasFPowerSeriesAt H (coefficientPowerSeries (taylorCoefficient H)) 0 := by
+    HasFPowerSeriesAt H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 := by
   rw [hasFPowerSeriesAt_iff]
   filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hr] with z hz
-  simpa [coefficientPowerSeries, taylorCoefficient, smul_smul, mul_comm] using
+  simpa [mkPiRingSeries_apply, taylorCoefficient, smul_smul, mul_comm] using
     (Complex.hasSum_taylorSeries_on_ball hH hz)
 /-- The actual Taylor expansion of a local holomorphic disk germ. -/
 theorem tsum_taylorCoefficient_eq_on_ball [CompleteSpace V]
@@ -706,16 +452,16 @@ theorem exists_normalRadius_taylorCoefficient [CompleteSpace V]
     (H : ℂ → V) (r : ℝ) (hr : 0 < r)
     (hH : DifferentiableOn ℂ H (Metric.ball 0 r)) :
     ∃ R : ENNReal,
-      HasFPowerSeriesOnBall H (coefficientPowerSeries (taylorCoefficient H)) 0 R ∧
+      HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 R ∧
       ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
         Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient H n‖ := by
   rcases hasFPowerSeriesAt_taylorCoefficient H r hr hH with ⟨R, hR⟩
   refine ⟨R, hR, ?_⟩
   intro z hz
-  have hz' : z ∈ Metric.eball (0 : ℂ) (coefficientPowerSeries (taylorCoefficient H)).radius :=
+  have hz' : z ∈ Metric.eball (0 : ℂ) (mkPiRingSeries ℂ (taylorCoefficient H)).radius :=
     Metric.eball_subset_eball hR.r_le hz
-  simpa [coefficientPowerSeries] using
-    (coefficientPowerSeries (taylorCoefficient H)).summable_norm_apply hz'
+  simpa only [mkPiRingSeries_apply] using
+    (mkPiRingSeries ℂ (taylorCoefficient H)).summable_norm_apply hz'
 /-- The coefficient relation follows from analytic equivariance; it is not an independent
 assumption.  The factorial normalization is the usual one for Taylor coefficients. -/
 theorem coefficientRelation_of_equivariant (A : V →L[ℂ] V) (ξ : ℂ) (H : ℂ → V)
@@ -730,10 +476,8 @@ theorem coefficientRelation_of_equivariant (A : V →L[ℂ] V) (ξ : ℂ) (H : �
   rw [iteratedDeriv_comp_const_smul (hH.of_le le_top) ξ] at hd
   have hd0 : ξ ^ n • iteratedDeriv n H 0 = iteratedDeriv n (A ∘ H) 0 := by
     simpa using hd
-  have hcomp : iteratedDeriv n (A ∘ H) 0 = A (iteratedDeriv n H 0) := by
-    simp only [iteratedDeriv]
-    rw [A.iteratedFDeriv_comp_left hH.contDiffAt le_top]
-    simp
+  have hcomp : iteratedDeriv n (A ∘ H) 0 = A (iteratedDeriv n H 0) :=
+    A.iteratedDeriv_comp_left hH.contDiffAt le_top
   rw [hcomp] at hd0
   rw [taylorCoefficient, map_smul, smul_comm]
   exact congrArg ((n.factorial : ℂ)⁻¹ • ·) hd0.symm
@@ -758,16 +502,17 @@ theorem coefficientRelation_of_equivariantOnBall [CompleteSpace V]
   have heq := (iteratedDerivWithin_congr (n := n) hEquiv) hzero
   have hH0 : ContDiffAt ℂ n H 0 :=
     (hcont 0 hzero).contDiffAt (Metric.isOpen_ball.mem_nhds hzero)
-  have hright : iteratedDerivWithin n (fun z ↦ A (H z)) (Metric.ball 0 r) 0 =
-      A (iteratedDerivWithin n H (Metric.ball 0 r) 0) := by
-    simp only [iteratedDerivWithin]
-    change (iteratedFDerivWithin ℂ n (A ∘ H) (Metric.ball 0 r) 0) (fun _ ↦ 1) = _
-    rw [A.iteratedFDerivWithin_comp_left (hcont 0 hzero) hud hzero le_rfl]
-    simp
-  rw [hleft, mul_zero, hright,
-    iteratedDerivWithin_eq_iteratedDeriv hud hH0 hzero] at heq
+  have heq' : ξ ^ n • iteratedDeriv n H 0 = iteratedDeriv n (A ∘ H) 0 := by
+    rw [hleft, mul_zero] at heq
+    rw [iteratedDerivWithin_eq_iteratedDeriv hud hH0 hzero] at heq
+    change ξ ^ n • iteratedDeriv n H 0 =
+      iteratedDerivWithin n (A ∘ H) (Metric.ball 0 r) 0 at heq
+    rw [iteratedDerivWithin_eq_iteratedDeriv hud
+      ((A.contDiff : ContDiff ℂ n A).contDiffAt.comp 0 hH0) hzero] at heq
+    exact heq
+  rw [A.iteratedDeriv_comp_left hH0 le_rfl] at heq'
   rw [taylorCoefficient, map_smul, smul_comm]
-  exact congrArg ((n.factorial : ℂ)⁻¹ • ·) heq.symm
+  exact congrArg ((n.factorial : ℂ)⁻¹ • ·) heq'.symm
 /-- The local hypotheses simultaneously give the forced coefficient relation and a normally
 convergent Taylor expansion on a genuine disk.  No extension of the germ to the whole complex
 plane is used. -/
@@ -778,7 +523,7 @@ theorem localCoefficientNormalForm [CompleteSpace V]
     (hEquiv : Set.EqOn (fun z ↦ H (ξ * z)) (fun z ↦ A (H z)) (Metric.ball 0 r)) :
     CoefficientRelation A ξ (taylorCoefficient H) ∧
       ∃ R : ENNReal,
-        HasFPowerSeriesOnBall H (coefficientPowerSeries (taylorCoefficient H)) 0 R ∧
+        HasFPowerSeriesOnBall H (mkPiRingSeries ℂ (taylorCoefficient H)) 0 R ∧
         ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
           Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient H n‖ := by
   exact ⟨coefficientRelation_of_equivariantOnBall A ξ H r hr hξnorm hH hEquiv,
@@ -786,67 +531,55 @@ theorem localCoefficientNormalForm [CompleteSpace V]
 /-- The caller-facing local bridge from an actual analytic weight-`k` germ to its normally
 convergent elliptic coefficient normal form, for a real special-linear transformation fixing a
 point of the upper half-plane.  Analyticity and automorphy are assumed only as germs at the fixed
-point.  The disk radius, the conjugate fixed point, both nonvanishing denominators, the
-unit-factor identity and the unit norm of the multiplier are all derived. -/
+point.  The disk radius and the unit norm of the multiplier are derived using the existing
+fixed-point and disc-coordinate suppliers. -/
 theorem exists_localCoefficientNormalForm_of_analyticAt_automorphic [CompleteSpace V] {k : ℤ}
-    (γ : SL(2, ℝ)) (τ₀ : ℍ) (ρ : V →L[ℂ] V) (F : ℂ → V)
-    (hfix : complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) (τ₀ : ℂ) = (τ₀ : ℂ))
-    (hAnalytic : AnalyticAt ℂ F τ₀)
-    (hF : ∀ᶠ z in 𝓝 (τ₀ : ℂ), F (complexMobius (γ 0 0) (γ 0 1) (γ 1 0) (γ 1 1) z) =
-      ((γ 1 0 : ℂ) * z + γ 1 1) ^ k • ρ (F z)) :
+    (γ : SL(2, ℝ)) (τ₀ : ℍ) (ρ : V →L[ℂ] V) (F : ℍ → V)
+    (hfix : γ • τ₀ = τ₀)
+    (hAnalytic : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ₀ : ℂ))
+    (hF : ∀ᶠ z in 𝓝 τ₀, F (γ • z) =
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z) ^ k • ρ (F z)) :
     ∃ r : ℝ, 0 < r ∧
-      DifferentiableOn ℂ (localEllipticGauge (τ₀ : ℂ) k F) (Metric.ball 0 r) ∧
+      DifferentiableOn ℂ (localEllipticGauge τ₀ k F) (Metric.ball 0 r) ∧
       Set.EqOn
-        (fun t ↦ localEllipticGauge (τ₀ : ℂ) k F
-          ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t))
-        (fun t ↦ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (localEllipticGauge (τ₀ : ℂ) k F t))
-        (Metric.ball 0 r) ∧
-      CoefficientRelation (((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ)
-        ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2)
-        (taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F)) ∧
+        (fun t ↦ localEllipticGauge τ₀ k F
+          ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t))
+        (fun t ↦ (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k •
+          ρ (localEllipticGauge τ₀ k F t)) (Metric.ball 0 r) ∧
+      CoefficientRelation ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
+        ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2)
+        (taylorCoefficient (localEllipticGauge τ₀ k F)) ∧
       ∃ R : ENNReal,
-        HasFPowerSeriesOnBall (localEllipticGauge (τ₀ : ℂ) k F)
-          (coefficientPowerSeries (taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F))) 0 R ∧
+        HasFPowerSeriesOnBall (localEllipticGauge τ₀ k F)
+          (mkPiRingSeries ℂ (taylorCoefficient (localEllipticGauge τ₀ k F))) 0 R ∧
         ∀ {z : ℂ}, z ∈ Metric.eball 0 R →
-          Summable fun n : ℕ ↦
-            ‖z ^ n • taylorCoefficient (localEllipticGauge (τ₀ : ℂ) k F) n‖ := by
-  obtain ⟨-, hfixStar, hτden, hStarDen, hunit⟩ := sl2_fixedPoint_data γ τ₀ hfix
-  have hdet : (γ 0 0 : ℂ) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
-    have h := γ.property
-    rw [Matrix.det_fin_two] at h
-    exact_mod_cast h
-  have hτ₀ : (τ₀ : ℂ) ≠ star (τ₀ : ℂ) := fun h ↦
-    UpperHalfPlane.im_ne_zero τ₀ (Complex.conj_eq_iff_im.mp h.symm)
-  have hconj : (γ 1 0 : ℂ) * star (τ₀ : ℂ) + γ 1 1 =
-      starRingEnd ℂ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) := by
-    simp
-  have hnorm : ‖(γ 1 0 : ℂ) * τ₀ + γ 1 1‖ = 1 := by
-    rw [hconj, Complex.mul_conj, Complex.ofReal_eq_one, Complex.normSq_eq_norm_sq] at hunit
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp hunit
-  have hξnorm : ‖(((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2‖ = 1 := by
-    rw [norm_pow, norm_inv, hnorm, inv_one, one_pow]
-  let H := localEllipticGauge (τ₀ : ℂ) k F
-  have hHa : AnalyticAt ℂ H 0 := localEllipticGauge_analyticAt hτ₀ hAnalytic
+          Summable fun n : ℕ ↦ ‖z ^ n • taylorCoefficient (localEllipticGauge τ₀ k F) n‖ := by
+  have hξnorm := fixedPoint_multiplier_norm γ τ₀ hfix
+  let H := localEllipticGauge τ₀ k F
+  have hHa : AnalyticAt ℂ H 0 := localEllipticGauge_analyticAt τ₀ hAnalytic
   have hHeq : ∀ᶠ t in 𝓝 0,
-      H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t) = ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t) :=
-    localEllipticGauge_eventually_equivariant ρ F hdet hfix hfixStar hτden hStarDen
-      hτ₀ hunit hF
+      H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+        (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t) :=
+    localEllipticGauge_eventually_equivariant γ τ₀ ρ F hfix hF
   have hlocal : ∀ᶠ t in 𝓝 (0 : ℂ),
       AnalyticAt ℂ H t ∧
-        H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t) = ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t) :=
+        H ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2 * t) =
+          (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t) :=
     hHa.eventually_analyticAt.and hHeq
   rcases Metric.eventually_nhds_iff.mp hlocal with ⟨r, hr, hball⟩
   have hHd : DifferentiableOn ℂ H (Metric.ball 0 r) := by
     intro t ht
     exact (hball (by simpa [Metric.mem_ball] using ht)).1.differentiableAt.differentiableWithinAt
   have hEqOn : Set.EqOn
-      (fun t ↦ H ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2 * t))
-      (fun t ↦ ((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ (H t)) (Metric.ball 0 r) := by
+      (fun t ↦ H (((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹) ^ 2 * t))
+      (fun t ↦ (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ (H t))
+      (Metric.ball 0 r) := by
     intro t ht
     exact (hball (by simpa [Metric.mem_ball] using ht)).2
   refine ⟨r, hr, hHd, hEqOn, ?_⟩
-  exact localCoefficientNormalForm (((γ 1 0 : ℂ) * τ₀ + γ 1 1) ^ k • ρ)
-    ((((γ 1 0 : ℂ) * τ₀ + γ 1 1)⁻¹) ^ 2) H r hr hξnorm hHd hEqOn
+  exact localCoefficientNormalForm
+    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀) ^ k • ρ)
+    ((UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀)⁻¹ ^ 2) H r hr hξnorm hHd hEqOn
 /-- Every coefficient forced by an order-`m` multiplier belongs to the compatible subspace. -/
 theorem coefficient_mem_compatibleSubspace {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
@@ -882,7 +615,10 @@ theorem tsum_mem_compatibleSubspace {A : V →L[ℂ] V} {ξ z : ℂ}
   rw [mem_compatibleSubspace_iff, (A ^ m).map_tsum hs]
   apply tsum_congr
   intro n
-  rw [map_smul, continuousLinearMap_pow_apply_of_apply_eq_smul (hv n)]
+  rw [map_smul]
+  have hp := Module.End.pow_apply_of_eq_smul (S := A.toLinearMap) (hv n) m
+  simp only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] at hp
+  rw [hp]
   simp only [← mul_smul]
   rw [← pow_mul, mul_comm n m, pow_mul, hξ, one_pow, mul_one]
 /-- Conversely, a normally convergent coefficient sequence satisfying the coefficient relation
@@ -903,9 +639,9 @@ theorem analyticAt_tsum_of_summable_norm [CompleteSpace V] (v : ℕ → V)
     (r : NNReal) (hr : 0 < r)
     (hs : Summable fun n : ℕ ↦ ‖v n‖ * (r : ℝ) ^ n) :
     AnalyticAt ℂ (fun z : ℂ ↦ ∑' n : ℕ, z ^ n • v n) 0 := by
-  let p := coefficientPowerSeries v
+  let p := mkPiRingSeries ℂ v
   have hs' : Summable fun n : ℕ ↦ ‖p n‖ * (r : ℝ) ^ n := by
-    simpa [p, coefficientPowerSeries, ContinuousMultilinearMap.norm_mkPiRing] using hs
+    simpa [p, norm_mkPiRingSeries] using hs
   have hle : (r : ENNReal) ≤ p.radius := p.le_radius_of_summable hs'
   have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hr) hle
   have heq : (fun z : ℂ ↦ ∑' n : ℕ, z ^ n • v n) = p.sum := by
@@ -913,7 +649,7 @@ theorem analyticAt_tsum_of_summable_norm [CompleteSpace V] (v : ℕ → V)
     rw [FormalMultilinearSeries.sum]
     apply tsum_congr
     intro n
-    simp [p, coefficientPowerSeries]
+    simp only [p, mkPiRingSeries_apply]
   rw [heq]
   exact (p.hasFPowerSeriesOnBall hpos).analyticAt
 /-- Each residue-class subsequence has a constant eigenvalue. -/
@@ -932,7 +668,7 @@ theorem coefficientRelation_map {W : Type*} [NormedAddCommGroup W] [NormedSpace 
 /-- The analytic germ carried by one residue class. -/
 noncomputable def residueQuotientPowerSeries (v : ℕ → V) (m a : ℕ) :
     FormalMultilinearSeries ℂ ℂ V :=
-  coefficientPowerSeries (residueCoefficients v m a)
+  mkPiRingSeries ℂ (residueCoefficients v m a)
 /-- The analytic quotient germ `H_a(w)` whose substitution `w = z ^ m` gives the `a`th
 residue-class summand. -/
 noncomputable def residueQuotientGerm (v : ℕ → V) (m a : ℕ) (w : ℂ) : V :=
@@ -953,7 +689,7 @@ theorem residueQuotientGerm_analyticAt [CompleteSpace V] (v : ℕ → V) (m a : 
     rw [residueQuotientGerm, FormalMultilinearSeries.sum]
     apply tsum_congr
     intro q
-    simp [residueQuotientPowerSeries, coefficientPowerSeries]
+    simp only [residueQuotientPowerSeries, mkPiRingSeries_apply]
   rw [heq]
   exact analyticAt_tsum_of_summable_norm _ r hr hs
 /-- The quotient analytic power series are unique: any coefficient-level residue decomposition
@@ -962,18 +698,14 @@ theorem residueQuotientPowerSeries_unique (v : ℕ → V) {m a : ℕ} (ha : a < 
     (w : ℕ → ℕ → V)
     (hrep : ∀ n, v n = ∑ b ∈ Finset.range m,
       if _h : n % m = b then w b (n / m) else 0) :
-    coefficientPowerSeries (w a) = residueQuotientPowerSeries v m a := by
-  funext q
-  change ContinuousMultilinearMap.mkPiRing ℂ (Fin q) (w a q) =
-    ContinuousMultilinearMap.mkPiRing ℂ (Fin q) (residueCoefficients v m a q)
-  apply ContinuousMultilinearMap.mkPiRing_eq_iff.mpr
-  exact residueCoefficients_unique v ha w hrep
+    mkPiRingSeries ℂ (w a) = residueQuotientPowerSeries v m a := by
+  exact congrArg (mkPiRingSeries ℂ) (funext fun q ↦ residueCoefficients_unique v ha w hrep)
 /-- The corresponding quotient germs are therefore unique as analytic sums. -/
 theorem residueQuotientGerm_unique (v : ℕ → V) {m a : ℕ} (ha : a < m)
     (w : ℕ → ℕ → V)
     (hrep : ∀ n, v n = ∑ b ∈ Finset.range m,
       if _h : n % m = b then w b (n / m) else 0) (z : ℂ) :
-    (coefficientPowerSeries (w a)).sum z = residueQuotientGerm v m a z := by
+    (mkPiRingSeries ℂ (w a)).sum z = residueQuotientGerm v m a z := by
   rw [residueQuotientGerm, residueQuotientPowerSeries_unique v ha w hrep]
 /-- The analytic germ carried by one residue class. -/
 noncomputable def residueGerm (v : ℕ → V) (m : ℕ) (a : ZMod m) (z : ℂ) : V :=
@@ -983,7 +715,7 @@ theorem residueGerm_eq_quotient (v : ℕ → V) (m : ℕ) (a : ZMod m) (z : ℂ)
   rw [residueGerm, residueQuotientGerm, FormalMultilinearSeries.sum]
   apply tsum_congr
   intro q
-  simp [residueQuotientPowerSeries, coefficientPowerSeries, residueCoefficients]
+  simp only [residueQuotientPowerSeries, mkPiRingSeries_apply, residueCoefficients]
 /-- Each normally convergent residue germ takes values in its exact eigenspace. -/
 theorem residueGerm_eigen {A : V →L[ℂ] V} {ξ z : ℂ} {m : ℕ}
     (a : ZMod m) {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v)
@@ -1049,8 +781,7 @@ theorem residueQuotientGerm_hasFPowerSeriesAt_of_normalMajorant [CompleteSpace V
   let p := residueQuotientPowerSeries v m a
   have hsP : Summable fun q : ℕ ↦ ‖p q‖ * (R : ℝ) ^ q := by
     change Summable fun q : ℕ ↦ ‖p q‖ * (r ^ m) ^ q
-    simpa [p, residueQuotientPowerSeries, coefficientPowerSeries,
-      ContinuousMultilinearMap.norm_mkPiRing, mul_comm] using hs'
+    simpa [p, residueQuotientPowerSeries, norm_mkPiRingSeries, mul_comm] using hs'
   have hle : (R : ENNReal) ≤ p.radius := p.le_radius_of_summable hsP
   have hpos : 0 < p.radius := lt_of_lt_of_le (by exact_mod_cast hR) hle
   change HasFPowerSeriesAt p.sum p 0
@@ -1093,8 +824,7 @@ theorem residueQuotientGerm_eventually_eigen_of_normalMajorant [CompleteSpace V]
   rw [← hw'.tsum_eq, A.map_tsum hw'.summable, ← tsum_const_smul'']
   apply tsum_congr
   intro q
-  simp only [residueQuotientPowerSeries, coefficientPowerSeries,
-    ContinuousMultilinearMap.mkPiRing_apply, Finset.prod_const]
+  simp only [residueQuotientPowerSeries, mkPiRingSeries_apply]
   rw [map_smul, residueCoefficients_eigen hξpow hv]
   exact smul_comm _ _ _
 /-- A Fourier projector extracts one term from a finite sum of vectors in the prescribed distinct
@@ -1125,22 +855,9 @@ theorem eventuallyEq_of_eventuallyEq_comp_pow {f g : ℂ → V} {m : ℕ} [NeZer
     exact hg.comp_of_eq (analyticAt_id.pow m) (by simp [hm.ne'])
   have hComposed : ∀ᶠ z in 𝓝 (0 : ℂ), f (z ^ m) = g (z ^ m) :=
     (hfa.frequently_eq_iff_eventually_eq hga).mp hfg.frequently
-  rcases Metric.eventually_nhds_iff.mp hComposed with ⟨δ, hδ, hball⟩
-  apply Metric.eventually_nhds_iff.mpr
-  refine ⟨δ ^ m, pow_pos hδ m, ?_⟩
-  intro w hw
-  obtain ⟨z, hz : z ^ m = w⟩ : ∃ z : ℂ, z ^ m = w := by
-    by_cases hw0 : w = 0
-    · exact ⟨0, by simp [hw0, hm.ne']⟩
-    · refine ⟨Complex.exp (Complex.log w / (m : ℂ)), ?_⟩
-      rw [← Complex.exp_mul_natCast, div_mul_cancel₀]
-      · exact Complex.exp_log hw0
-      · exact Nat.cast_ne_zero.mpr hm.ne'
-  have hzpow : ‖z‖ ^ m < δ ^ m := by
-    simpa [Metric.mem_ball, dist_zero_right, ← hz, norm_pow] using hw
-  have hzlt : ‖z‖ < δ := lt_of_pow_lt_pow_left₀ m hδ.le hzpow
-  rw [← hz]
-  exact hball (by simpa [Metric.mem_ball, dist_zero_right] using hzlt)
+  rw [← TauCeti.map_add_pow_nhds_zero hm.ne' 0]
+  change ∀ᶠ y in Filter.map (fun z : ℂ ↦ 0 + z ^ m) (𝓝 0), f y = g y
+  exact Filter.eventually_map.mpr (by simpa only [zero_add] using hComposed)
 /-- Fourier averaging in the source coordinate isolates any residue summand, without an
 eigenspace condition on the competing quotient germs. -/
 private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m]
@@ -1163,8 +880,10 @@ private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m
     rw [spectralProjection, smul_apply]
     simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
     congr 1; apply Finset.sum_congr rfl; intro j _
-    rw [continuousLinearMap_pow_apply_of_apply_eq_smul
-      (show L b (w b) = ξ ^ b.val • w b by simp [L]) j]
+    congr 1
+    simpa only [← ContinuousLinearMap.toLinearMap_pow, ContinuousLinearMap.coe_coe] using
+      (Module.End.pow_apply_of_eq_smul
+        (S := (L b).toLinearMap) (show L b (w b) = ξ ^ b.val • w b by simp [L]) j).symm
   have hisolate (b : ZMod m) : spectralProjection (L b) ξ m a.val (w b) =
       if b = a then w a else 0 := by
     by_cases hba : b = a
@@ -1225,7 +944,7 @@ theorem residueNormalForm_unique_of_eventuallyEq [CompleteSpace V]
 positive disk, and all quotient germs are analytic there. -/
 theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     (H : ℂ → V) (v : ℕ → V) (m : ℕ) [NeZero m] (R : ENNReal)
-    (hH : HasFPowerSeriesOnBall H (coefficientPowerSeries v) 0 R) :
+    (hH : HasFPowerSeriesOnBall H (mkPiRingSeries ℂ v) 0 R) :
     ∃ r : NNReal, 0 < r ∧ (r : ENNReal) < R ∧
       (∀ a : ZMod m, AnalyticAt ℂ (residueQuotientGerm v m a.val) 0) ∧
       ∀ {z : ℂ}, ‖z‖ < r →
@@ -1234,8 +953,8 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
   have hrNN : 0 < r := ENNReal.coe_pos.mp hr
   have hm : 0 < m := NeZero.pos m
   have hv : Summable fun n : ℕ ↦ (r : ℝ) ^ n * ‖v n‖ := by
-    have hs := (coefficientPowerSeries v).summable_norm_mul_pow (hrR.trans_le hH.r_le)
-    simpa [coefficientPowerSeries, ContinuousMultilinearMap.norm_mkPiRing, mul_comm] using hs
+    have hs := (mkPiRingSeries ℂ v).summable_norm_mul_pow (hrR.trans_le hH.r_le)
+    simpa [norm_mkPiRingSeries, mul_comm] using hs
   refine ⟨r, hrNN, hrR, fun a ↦
     residueQuotientGerm_analyticAt_of_normalMajorant v r (by exact_mod_cast hrNN) hm a.val hv, ?_⟩
   intro z hz
@@ -1244,7 +963,7 @@ theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
     have hzNN : ‖z‖₊ < r := by exact_mod_cast hz
     exact (ENNReal.coe_lt_coe.mpr hzNN).trans hrR
   have hsum : HasSum (fun n : ℕ ↦ z ^ n • v n) (H z) := by
-    simpa [coefficientPowerSeries] using hH.hasSum hzR
+    simpa only [mkPiRingSeries_apply, zero_add] using hH.hasSum hzR
   calc
     H z = ∑' n : ℕ, z ^ n • v n := hsum.tsum_eq.symm
     _ = ∑ a : ZMod m, z ^ a.val • residueGerm v m a z :=
