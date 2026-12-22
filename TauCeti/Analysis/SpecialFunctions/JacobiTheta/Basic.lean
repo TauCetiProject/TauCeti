@@ -218,7 +218,7 @@ theorem hasSum_int_jacobiThetaFour (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im) :
 
 /-- The bilateral terms of `θ₁`, `θ₂` of index `n` and `-(n+1)` pair to
 `q^{(n+½)²} e^{±(2n+1)iz}`. -/
-private lemma cexp_odd_index (n : ℕ) (z τ : ℂ) :
+lemma cexp_odd_index (n : ℕ) (z τ : ℂ) :
     cexp ((2 * ((n : ℤ) : ℂ) + 1) * I * z) = cexp ((2 * n + 1) * z * I) ∧
     cexp ((2 * ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1) * I * z) = cexp (-((2 * n + 1) * z) * I) ∧
     cexp (π * I * τ * (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2) ^ 2) =
@@ -227,7 +227,7 @@ private lemma cexp_odd_index (n : ℕ) (z τ : ℂ) :
 
 /-- The bilateral terms of `θ₃`, `θ₄` of index `n+1` and `-(n+1)` pair to
 `q^{(n+1)²} e^{±2(n+1)iz}`. -/
-private lemma cexp_even_index (n : ℕ) (z τ : ℂ) :
+lemma cexp_even_index (n : ℕ) (z τ : ℂ) :
     cexp (2 * (((n + 1 : ℕ) : ℤ) : ℂ) * I * z) = cexp (2 * ((n : ℂ) + 1) * z * I) ∧
     cexp (2 * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) * I * z) = cexp (-(2 * ((n : ℂ) + 1) * z) * I) ∧
     cexp (π * I * τ * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) ^ 2) =
