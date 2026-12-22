@@ -42,9 +42,9 @@ is read off.
 * `PolynomialLaw.IsMultiplicative.orthogonalIdempotents_scalarCoeff` and
   `PolynomialLaw.IsMultiplicative.completeOrthogonalIdempotents_scalarCoeff`: the scalar
   coefficients of a multiplicative law are a complete family of orthogonal idempotents.
-* `PolynomialLaw.IsMultiplicative.toFun_smul` and
-  `PolynomialLaw.IsMultiplicative.one_tmul_scalarCoeff_mul_toFun_tmul_one`: a multiplicative law
-  sends `s • x` to `f (s ⊗ 1) f x`, and `e_d` cuts `f (s ⊗ 1)` down to `sᵈ ⊗ e_d`.
+* `PolynomialLaw.IsMultiplicative.one_tmul_scalarCoeff_mul_toFun_tmul_one`: `e_d` cuts
+  `f (s ⊗ 1)` down to `sᵈ ⊗ e_d`; combined with `f (s • x) = f (s ⊗ 1) f x`
+  (`PolynomialLaw.IsMultiplicative.toFun_smul`), this gives the homogeneity of `x ↦ e_d f x`.
 * `PolynomialLaw.scalarCoeffComponent f d`: the law `x ↦ e_d f x`, with values in the summand
   `e_d B`, which is homogeneous of degree `d` when `f` is multiplicative
   (`PolynomialLaw.IsMultiplicative.isHomogeneousOfDegree_scalarCoeffComponent`). These laws sum
@@ -182,13 +182,6 @@ theorem completeOrthogonalIdempotents_scalarCoeff (hf : f.IsMultiplicative) {n :
       Finset.mem_range.2 <| not_le.1 fun h ↦ Finsupp.mem_support_iff.1 hk (hn k h)
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ f.scalarCoeff k), ← hf.sum_scalarCoeff_eq_one,
       Finsupp.sum_of_support_subset _ hsupp _ fun _ _ ↦ rfl]
-
-/-- A multiplicative law sends `s • x` to `f (s ⊗ 1) * f x`, where
-`f (s ⊗ 1) = ∑ₖ sᵏ ⊗ eₖ` by `PolynomialLaw.toFun_tmul_one`. -/
-theorem toFun_smul (hf : f.IsMultiplicative) {S : Type*} [CommSemiring S] [Algebra R S]
-    (s : S) (x : S ⊗[R] A) : f.toFun S (s • x) = f.toFun S (s ⊗ₜ[R] 1) * f.toFun S x := by
-  rw [Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
-    hf.toFun_mul]
 
 /-- The `d`-th scalar coefficient `e_d` of a multiplicative law cuts `f (s ⊗ 1)` down to its
 degree-`d` term: `(1 ⊗ e_d) * f (s ⊗ 1) = sᵈ ⊗ e_d`. -/
