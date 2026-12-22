@@ -52,8 +52,10 @@ theorem angle_ofReal_of_im_pos {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) 
 theorem im_exp_neg_mul_mul_ofReal_mul_exp_eq_mul_sin (θ ψ r : ℝ) :
     (Complex.exp (-θ * Complex.I) * ((r : ℂ) * Complex.exp (ψ * Complex.I))).im =
       r * Real.sin (ψ - θ) := by
-  rw [mul_left_comm, ← Complex.exp_add, ← add_mul, Complex.im_ofReal_mul, ← Complex.ofReal_neg,
-    ← Complex.ofReal_add, Complex.exp_ofReal_mul_I_im, neg_add_eq_sub]
+  have h : Complex.exp (-θ * Complex.I) * Complex.exp (ψ * Complex.I) =
+      Complex.exp ((ψ - θ : ℝ) * Complex.I) := by
+    rw [← Complex.exp_add, ← add_mul, neg_add_eq_sub, Complex.ofReal_sub]
+  rw [mul_left_comm, h, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
 
 /-- Rotating a real multiple of `exp (θ I)` by `exp (-θ I)` gives a real number. -/
 theorem im_exp_neg_mul_mul_ofReal_mul_exp (θ r : ℝ) :
