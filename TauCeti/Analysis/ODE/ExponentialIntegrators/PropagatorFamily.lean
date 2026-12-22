@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.EvolutionFamily
+public import TauCeti.Analysis.ODE.Propagator.OneSided
 public import TauCeti.Analysis.ODE.VariationOfConstants
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Operator.Basic
@@ -24,11 +25,14 @@ on a Banach space. This file proves:
 * `MeasureTheory.LocallyIntegrable.isEvolutionFamily_propagator`: for a locally integrable `P`,
   `propagator P` is an evolution family, with growth bound `(1, ω)` when `‖P r‖ ≤ ω` for almost
   every `r` (`MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator`);
+* `Continuous.hasGrowthBound_propagator_of_inner_le`: on a real Hilbert space, a continuous `P`
+  has the same propagator growth bound under the one-sided estimate `⟪P r v, v⟫ ≤ ω ‖v‖²`;
 * `MeasureTheory.IntegrableOn.isMildSolutionOn_propagator`: a solution of the semilinear
   equation on `[a, c]` whose forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]` is a mild
   solution there, by the variation-of-constants formula `TauCeti.eq_propagator_apply_add_integral`;
 * constant linear parts: `U t s = exp ((t - s) • A)` is an evolution family with growth bound
-  `(1, ‖A‖)`;
+  `(1, ‖A‖)`, or `(1, ω)` under the one-sided estimate
+  (`ContinuousLinearMap.hasGrowthBound_exp_smul_of_inner_le`);
 * scalar linear parts: for a locally integrable `p : ℝ → ℝ`, `U t s = exp (∫ r in s..t, p r) • 1`
   is an evolution family with growth bound `(1, ω)` whenever `p ≤ ω` almost everywhere, however
   large `|p|` is, and for `p` continuous on `[a, c]` the solutions on `[a, c]` of
@@ -124,6 +128,15 @@ theorem _root_.MeasureTheory.LocallyIntegrable.hasGrowthBound_propagator {ω : �
   rwa [intervalIntegral.integral_const, smul_eq_mul,
     abs_of_nonneg (mul_nonneg (sub_nonneg.2 hst) hω₀), mul_comm, ← one_mul (Real.exp _)] at h
 
+open scoped RealInnerProductSpace in
+/-- The propagator of a continuous coefficient with quadratic form bounded above by
+`ω ‖v‖²` has growth bound `(1, ω)`, even when the operator norms are unbounded in time. -/
+theorem _root_.Continuous.hasGrowthBound_propagator_of_inner_le {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ω : ℝ} {A : ℝ → H →L[ℝ] H}
+    (hA : Continuous A) (hω : ∀ r v, ⟪A r v, v⟫ ≤ ω * ‖v‖ ^ 2) :
+    HasGrowthBound (propagator A) 1 ω :=
+  hasGrowthBound_iff.2 fun s t hst ↦ by simpa using hA.norm_propagator_le_of_inner_le hω hst
+
 /-- **Solutions are mild solutions.** If `P` is integrable on `[a, c]`, `x` solves
 `x' = P(t) x + b(t) F(t, x)` on `[a, c]` (with one-sided derivatives at the endpoints) and the
 forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]`, then `x` is a mild solution on `[a, c]`
@@ -171,6 +184,15 @@ theorem _root_.ContinuousLinearMap.hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
     HasGrowthBound (fun t s ↦ NormedSpace.exp ((t - s) • A)) 1 ‖A‖ :=
   ((continuous_const (y := A)).locallyIntegrable.hasGrowthBound_propagator
     (.of_forall fun _ ↦ le_rfl)).congr fun s t _ ↦ by simp
+
+open scoped RealInnerProductSpace in
+/-- If `⟪A v, v⟫ ≤ ω ‖v‖²`, the family `U t s = exp ((t - s) • A)` has growth bound `(1, ω)`. -/
+theorem _root_.ContinuousLinearMap.hasGrowthBound_exp_smul_of_inner_le {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ω : ℝ}
+    (A : H →L[ℝ] H) (hA : ∀ v, ⟪A v, v⟫ ≤ ω * ‖v‖ ^ 2) :
+    HasGrowthBound (fun t s ↦ NormedSpace.exp ((t - s) • A)) 1 ω :=
+  ((continuous_const (y := A)).hasGrowthBound_propagator_of_inner_le fun _ ↦ hA).congr
+    fun s t _ ↦ by simp
 
 /-! ### Mild solutions for scalar linear parts -/
 

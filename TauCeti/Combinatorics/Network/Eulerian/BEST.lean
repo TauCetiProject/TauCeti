@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Eulerian.Bijection
-public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Combinatorics.Network.Eulerian.Prescribed
 public import TauCeti.Combinatorics.WeightedDigraph.MatrixTree
-import TauCeti.Data.Finset.ListOrders
-import Mathlib.Data.Fintype.BigOperators
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The BEST theorem
@@ -19,9 +17,9 @@ starting with a specified arrow is the arborescence sum at its source times the 
 `(outDegree Q v - 1)!` over all vertices. Parallel arrows keep their identities and loops are
 allowed. No connectivity assumption is needed: in the disconnected case both counts vanish.
 
-The proof counts the departure orders in the last-exit bijection. At the root the first arrow
-is fixed; elsewhere one chooses an arrow to the parent as the final departure. All remaining
-arrows may be ordered freely.
+The proof partitions the departure orders in the last-exit bijection by the tree of final
+arrows. Each tree contributes equally (`TauCeti.LastExitOrders.card_head_last_eq`),
+and `TauCeti.card_sigma_isArborescence` counts the trees with arrow multiplicities.
 
 Reference: R. P. Stanley, *Topics in Algebraic Combinatorics*, author's draft of 1 February
 2013, Theorem 10.2 and its proof, pp. 191–192.
@@ -34,92 +32,39 @@ namespace TauCeti
 open Finset
 
 variable {V : Type*} {Q : V → V → Type*}
-
-open scoped Classical in
-/-- Local departure orders for a fixed parent function, with the first departure at the
-root fixed and the last departure elsewhere directed to the parent. -/
-private noncomputable def LocalOrders (Q : V → V → Type*) (s : V) (first : Σ u v, Q u v)
-    (p : V → V) (x : V) :=
-  {l : List (Σ u v, Q u v) // l.Nodup ∧ (∀ a, a ∈ l ↔ a.1 = x) ∧
-    if x = s then l.head? = some first else
-      ∃ e : Q x (p x), l.getLast? = some ⟨x, p x, e⟩}
-
-private instance [Finite V] [∀ u v, Finite (Q u v)] (s : V)
-    (first : Σ u v, Q u v) (p : V → V) (x : V) :
-    Finite (LocalOrders Q s first p x) := by
-  classical
-  let := Fintype.ofFinite V
-  let (u v : V) : Fintype (Q u v) := Fintype.ofFinite _
-  have h : {l : List (Σ u v, Q u v) | l.Nodup ∧
-      (∀ a, a ∈ l ↔ a.1 = x) ∧
-      (if x = s then l.head? = some first else
-        ∃ e : Q x (p x), l.getLast? = some ⟨x, p x, e⟩)} ⊆
-      {l | l.Nodup} := fun _ hl ↦ hl.1
-  have : Finite {l : List (Σ u v, Q u v) // l.Nodup} := inferInstance
-  exact Finite.of_injective (Set.inclusion h) (Set.inclusion_injective h)
-
-variable [Fintype V] [∀ u v, Fintype (Q u v)]
-
-private theorem card_orders_head {s t : V} (e : Q s t) :
-    Nat.card {l : List (Σ u v, Q u v) // l.Nodup ∧ (∀ a, a ∈ l ↔ a.1 = s) ∧
-      l.head? = some ⟨s, t, e⟩} = (outDegree Q s - 1).factorial := by
-  classical
-  have h := (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = s)).natCard_nodup_lists_head?
-    (a := ⟨s, t, e⟩) (by simp)
-  rw [card_filter_fst_eq_outDegree Q] at h
-  simpa only [mem_filter, mem_univ, true_and] using h
-
-private theorem card_orders_last {x y : V} :
-    Nat.card {l : List (Σ u v, Q u v) // l.Nodup ∧ (∀ a, a ∈ l ↔ a.1 = x) ∧
-      ∃ e : Q x y, l.getLast? = some ⟨x, y, e⟩} =
-        Fintype.card (Q x y) * (outDegree Q x - 1).factorial := by
-  classical
-  let i : Q x y ↪ Σ u v, Q u v :=
-    (Function.Embedding.sigmaMk (β := fun v ↦ Q x v) y).trans
-      (Function.Embedding.sigmaMk (β := fun u ↦ Σ v, Q u v) x)
-  have h := (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = x)).natCard_nodup_lists_getLast?_mem
-    (univ.map i) (by
-      rintro a ha
-      obtain ⟨e, _, rfl⟩ := mem_map.mp ha
-      simp [i])
-  rw [card_filter_fst_eq_outDegree Q, card_map, card_univ] at h
-  simpa [i, Function.Embedding.trans_apply] using h
-
-private theorem card_localOrders [DecidableEq V] {s t : V} (e : Q s t) (p : V → V) (x : V) :
-    Nat.card (LocalOrders Q s ⟨s, t, e⟩ p x) =
-      (if x = s then 1 else Fintype.card (Q x (p x))) *
-        (outDegree Q x - 1).factorial := by
-  classical
-  by_cases hx : x = s
-  · subst x
-    simpa only [LocalOrders, ite_true, one_mul] using card_orders_head e
-  · simpa only [LocalOrders, ite_eq_right hx] using (card_orders_last (x := x) (y := p x))
-
-variable [DecidableEq V]
+  [Fintype V] [∀ u v, Fintype (Q u v)] [DecidableEq V]
 
 namespace LastExitOrders
 
-/-- Separating the parent function makes the local departure orders independent. -/
-private noncomputable def headEquivSigma {s t : V} (e : Q s t) :
-    {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩} ≃
-      Σ p : {p : V → V // IsArborescence s p}, ∀ x, LocalOrders Q s ⟨s, t, e⟩ p.val x where
-  toFun a := ⟨⟨a.val.parent, a.val.isArborescence⟩, fun x ↦
-    ⟨a.val.orders x, a.val.nodup_orders x, a.val.mem_orders x, by
-      by_cases hx : x = s
-      · simpa [hx] using a.property
-      · simpa only [ite_eq_right hx] using a.val.last x hx⟩⟩
-  invFun a := ⟨{
-    parent := a.1.val
-    isArborescence := a.1.property
-    orders := fun x ↦ (a.2 x).val
-    nodup_orders := fun x ↦ (a.2 x).property.1
-    mem_orders := fun x ↦ (a.2 x).property.2.1
-    last := fun x hx ↦ by simpa only [ite_eq_right hx] using (a.2 x).property.2.2 }, by
-      simpa only [ite_true] using (a.2 s).property.2.2⟩
-  left_inv a := Subtype.ext (LastExitOrders.ext rfl)
-  right_inv a := by
-    rcases a with ⟨⟨p, hp⟩, orders⟩
+/-- Forgetting the prescribed tree is bijective: the final arrows recover both the parents
+and the choices among parallel arrows. -/
+private noncomputable def sigmaHeadLastEquivHead {s t : V} (e : Q s t) :
+    (Σ T : (Σ p : {p : V → V // IsArborescence s p}, ∀ x : {x // x ≠ s}, Q x (p.val x)),
+      {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩ ∧
+        ∀ x : {x // x ≠ s}, (a.orders x).getLast? = some ⟨x, T.1.val x, T.2 x⟩}) ≃
+      {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩} := by
+  refine Equiv.ofBijective (fun z ↦ ⟨z.2.val, z.2.property.1⟩) ⟨?_, ?_⟩
+  · rintro ⟨⟨⟨p, hp⟩, l⟩, a, _, hl⟩ ⟨⟨⟨q, hq⟩, m⟩, b, _, hm⟩ h
+    obtain rfl : a = b := congrArg Subtype.val h
+    -- Both parents give the same departure orders, hence the same last-exit data.
+    have hpq : p = q := congrArg parent (LastExitOrders.ext
+      (a := { a with
+        parent := p
+        isArborescence := hp
+        last := fun x hx ↦ ⟨l ⟨x, hx⟩, hl ⟨x, hx⟩⟩ })
+      (b := { a with
+        parent := q
+        isArborescence := hq
+        last := fun x hx ↦ ⟨m ⟨x, hx⟩, hm ⟨x, hx⟩⟩ }) rfl)
+    subst q
+    have hlm : l = m := by
+      funext x
+      simpa using (hl x).symm.trans (hm x)
+    subst m
     rfl
+  · rintro ⟨a, ha⟩
+    exact ⟨⟨⟨⟨a.parent, a.isArborescence⟩, fun x ↦ (a.last x x.property).choose⟩,
+      a, ha, fun x ↦ (a.last x x.property).choose_spec⟩, rfl⟩
 
 /-- Counting last-exit orders with a fixed first arrow gives the arborescence sum times
 one factorial for every vertex. Balance is needed only to turn these orders into circuits. -/
@@ -127,12 +72,9 @@ theorem card_head_eq {s t : V} (e : Q s t) :
     Nat.card {a : LastExitOrders Q s // (a.orders s).head? = some ⟨s, t, e⟩} =
       arborescenceSum (fun u v ↦ Fintype.card (Q u v)) s *
         ∏ v, (outDegree Q v - 1).factorial := by
-  classical
-  rw [Nat.card_congr (headEquivSigma e), Nat.card_sigma]
-  simp_rw [Nat.card_pi, card_localOrders e, prod_mul_distrib]
-  rw [← sum_mul, arborescenceSum_def]
-  congr 1
-  simp [← sum_subtype_eq_sum_filter, prod_ite, filter_ne']
+  rw [← Nat.card_congr (sigmaHeadLastEquivHead e), ← card_sigma_isArborescence Q s,
+    ← Nat.card_eq_fintype_card, mul_comm]
+  exact Nat.card_sigma_of_forall_card_eq fun T ↦ card_head_last_eq e T.1.property T.2
 
 /-- With positive out-degree at the root, summing over its possible first departures
 counts all last-exit orders. -/
