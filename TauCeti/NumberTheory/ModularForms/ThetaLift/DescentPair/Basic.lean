@@ -61,6 +61,10 @@ that neither `w` nor its conjugate is a level place
   `TauCeti.ThetaLift.DescentPair.FitsParams.numbering_lt`: for a fitting parameter the numbering
   of the vectors of each sign is injective with values below the number of vectors of that sign,
   so a bijection onto an initial segment.
+* `TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`,
+  `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`,
+  `TauCeti.ThetaLift.DescentPair.levelGroup_le_integralOn`: at a place `w` of `liftPlaces`, the
+  level contains `K_w`, the level character is trivial on `K_w`, and the level is integral.
 * `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.eq`: a nonzero form has the lift Hecke
   polynomial of at most one family `z(w)` indexed by `liftPlaces`, the split places `w` such that
   neither `w` nor its conjugate is a level place; there the Hecke polynomials are unique.
@@ -76,6 +80,13 @@ lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PB
 places are finite sets of places rather than indexed families, the basis of `V` is `Fin n`, and the
 residue character is applied directly on the level, as in `TauCeti.ThetaLift.descentLevelChar`,
 and lives on the twist places only (`TauCeti.ThetaLift.DescentPair.residueLevelChar`).
+
+The level at a place off the level (`TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`
+and `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`) is adapted from the
+hypotheses discharged for `New.DescentPair.heckePolyOnForms` in
+`src/New/UpperBound/Objects/AuxiliaryPair.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -400,6 +411,52 @@ theorem mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} :
 theorem conjPlace_ne_of_mem_liftPlaces {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
     w.conjPlace ≠ w :=
   (O.mem_liftPlaces.mp hw).1
+
+/-- A level place is neither a place `w` off the level nor its conjugate. -/
+theorem notMem_pair_of_mem_liftPlaces {w u : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces)
+    (hu : u ∈ O.levelPlaces) : u ∉ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) := by
+  obtain ⟨-, hwL, hwL'⟩ := O.mem_liftPlaces.mp hw
+  rintro (rfl | rfl)
+  exacts [hwL hu, hwL' hu]
+
+open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
+/-- For `w` off the level, `K_w` lies in the level `K_O`. -/
+theorem sphericalSubgroup_le_levelGroup {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ O.liftPlaces) :
+    sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw) ≤ O.levelGroup := by
+  intro g hg
+  have hg₀ := sphericalSubgroup_le_integralAdelicUnitaryGroup _ hg
+  have h1 (u : HeightOneSpectrum (𝓞 E)) (hu : u ∈ O.levelPlaces) :
+      residueProj E (Fin n) u ⟨g, hg₀⟩ = 1 :=
+    residueProj_eq_one_of_mem_supportedOn ((sphericalSubgroup_eq _).le hg).2
+      (O.notMem_pair_of_mem_liftPlaces hw hu)
+  refine (coe_mem_columnFixingLevel_iff (g := ⟨g, hg₀⟩)).mpr ⟨fun u hu ↦ ?_, fun u hu ↦ ?_⟩
+  · rw [h1 u (O.mem_levelPlaces.mpr (.inl hu))]
+    exact one_mem _
+  · rw [h1 u (O.mem_levelPlaces.mpr (.inr hu)), Units.val_one]
+    exact blockTriangular_one
+
+open finiteAdelicUnitaryGroup integralAdelicUnitaryGroup in
+/-- For `w` off the level, the level character is trivial on `K_w`. -/
+theorem levelChar_eq_one_of_mem_sphericalSubgroup {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ O.liftPlaces) (k : O.levelGroup)
+    (hk : (k : finiteAdelicUnitaryGroup E (Fin n)) ∈
+      sphericalSubgroup E (Fin n) w (O.conjPlace_ne_of_mem_liftPlaces hw)) :
+    O.levelChar k = 1 := by
+  rw [levelChar_apply]
+  refine Finset.prod_eq_one fun u _ ↦ ?_
+  have : columnFixingLevelResidue u k = 1 := by
+    apply Subtype.ext
+    rw [coe_columnFixingLevelResidue_apply]
+    exact residueProj_eq_one_of_mem_supportedOn
+      ((sphericalSubgroup_eq _).le (by rwa [Subgroup.coe_inclusion])).2
+      (O.notMem_pair_of_mem_liftPlaces hw (O.mem_levelPlaces.mpr (.inr u.property)))
+  simp [this]
+
+/-- The level `K_O` is integral at every set of places. -/
+theorem levelGroup_le_integralOn (S : Set (HeightOneSpectrum (𝓞 E))) :
+    O.levelGroup ≤ finiteAdelicUnitaryGroup.integralOn E (Fin n) S :=
+  (isUnitaryLevel_columnFixingLevel _ _ _ _).le_integralAdelicUnitaryGroup.trans
+    (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S)
 
 /-- A form `y` on `V` has the lift Hecke polynomial of `z`: at every place `w` of `liftPlaces`
 (split, with neither `w` nor its conjugate a level place), `y` is spherical at `w`, and for every

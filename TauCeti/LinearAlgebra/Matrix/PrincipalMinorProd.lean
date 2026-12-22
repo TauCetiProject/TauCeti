@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -69,6 +70,9 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   identity matrix, constant weights (`m_k(g) = det(g)^k`), constant shifts
   (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative integer weights, scalar multiples,
   transposition and field homomorphisms.
+* `Matrix.principalMinorProd_conjTranspose`, `Matrix.principalMinorProd_inv_of_mem_unitaryGroup`:
+  over a field with an involution, `m_w` of the conjugate transpose, and of the inverse of a unitary
+  matrix, is the conjugate of `m_w`.
 * `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
   `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
   identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
@@ -90,6 +94,11 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `New.DiscreteSeries.principalMinor_eq_ite_det` and
   `New.DiscreteSeries.weightMinors_mul_eq_of_zero_weight_block` in
   `src/New/Appendix/DiscreteSeries/Localization.lean`.
+* `Matrix.principalMinorProd_inv_of_mem_unitaryGroup` is adapted from `New.weightMinors_unitary_inv`
+  in `src/Lib/DiscreteSeries/FlenstedJensen/PsiKTypes.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
+  for elements of a unitary group of signature `ε`.
 -/
 
 public section
@@ -180,6 +189,24 @@ minors of the mapped matrix. -/
 theorem principalMinorProd_map {L : Type*} [Field L] (f : K →+* L) (g : Matrix ι ι K)
     (w : ι → ℤ) : (g.map f).principalMinorProd w = f (g.principalMinorProd w) := by
   simp [principalMinorProd_def, map_prod, map_div₀, apply_ite, RingHom.map_det]
+
+/-- The product of principal minors of the conjugate transpose is the conjugate of the product of
+principal minors. -/
+@[simp]
+theorem principalMinorProd_conjTranspose [StarRing K] (g : Matrix ι ι K) (w : ι → ℤ) :
+    gᴴ.principalMinorProd w = star (g.principalMinorProd w) := by
+  have h : gᴴ = (g.map (starRingEnd K))ᵀ := by
+    ext i j
+    rw [conjTranspose_apply, transpose_apply, map_apply, starRingEnd_apply]
+  rw [h, principalMinorProd_transpose, principalMinorProd_map, starRingEnd_apply]
+
+/-- The product of principal minors of the inverse of a unitary matrix is the conjugate of the
+product of principal minors of the matrix. -/
+theorem principalMinorProd_inv_of_mem_unitaryGroup [StarRing K] {g : Matrix ι ι K}
+    (hg : g ∈ unitaryGroup ι K) (w : ι → ℤ) :
+    g⁻¹.principalMinorProd w = star (g.principalMinorProd w) := by
+  rw [inv_eq_left_inv (mem_unitaryGroup_iff'.1 hg), star_eq_conjTranspose,
+    principalMinorProd_conjTranspose]
 
 /-- The product of principal minors of weight `w` is multiplicative on a pair of matrices whose
 principal minors on the superlevel sets `{a | t ≤ w a}` are multiplicative. -/

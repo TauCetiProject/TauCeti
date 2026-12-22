@@ -46,6 +46,7 @@ derivatives of polynomial vectors and induction on `N`.
 
 * `TauCeti.Fock.enorm_le_moment`, `TauCeti.Fock.norm_le_toReal_moment`: every moment bounds the
   norm.
+* `TauCeti.Fock.integrable_pow_mul_norm`: a finite moment makes the weighted values integrable.
 * `TauCeti.Fock.moment_zero`, `TauCeti.Fock.moment_add_le`, `TauCeti.Fock.moment_heisenbergRep_le`,
   `TauCeti.Fock.moment_weilRep_le`, `TauCeti.Fock.moment_integral_le`: `M_0` is the norm, the
   moments are subadditive, grow at most polynomially under the Heisenberg operators and the Weil
@@ -148,6 +149,13 @@ theorem moment_add_le (N : ℕ) (v w : FockSpace ε) : moment N (v + w) ≤ mome
 theorem moment_eq_lintegral_ofReal (N : ℕ) (v : FockSpace ε) :
     moment N v = ∫⁻ y, ENNReal.ofReal ((1 + ‖y‖) ^ N * ‖v y‖) ∂measure ι := by
   simp (disch := positivity) [moment, ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_add]
+
+/-- If the moment `M_N(v)` is finite, then `(1 + ‖y‖) ^ N |v(y)|` is integrable. -/
+theorem integrable_pow_mul_norm {N : ℕ} {v : FockSpace ε} (hv : moment N v ≠ ⊤) :
+    Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ N * ‖v y‖) (measure ι) := by
+  refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)).2 ?_⟩
+  rw [← moment_eq_lintegral_ofReal]
+  exact hv.lt_top
 
 /-- A Heisenberg translation by `y` multiplies a moment by at most `(1 + ‖y‖) ^ N`. -/
 theorem moment_heisenbergRep_le (N : ℕ) (y : ι → ℂ) (v : FockSpace ε) :
@@ -299,14 +307,6 @@ theorem lintegral_moment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {η 
         exact lintegral_congr fun y ↦ by ring
 
 /-! ### The Weil representation -/
-
-/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
-private theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
-    weilRep ε g v = multiplier ε g • ∫ y, v y •
-      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
-  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
-    HeisenbergDatum.Representation.integrated_apply]
-  simp only [HeisenbergDatum.Representation.twist_apply]
 
 open scoped Matrix.Norms.Operator in
 /-- The Weil representation and moments:
@@ -496,10 +496,8 @@ theorem exists_tendsto_moment {v : FockSpace ε} (hv : HasFiniteMoments v) :
       (le_of_eq (lintegral_congr fun p ↦ ?_))
     rw [norm_sub_rev, ← smul_sub, norm_smul, Real.norm_of_nonneg (by positivity), ← mul_sub,
       ← mul_sub]
-  have h_int : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ (m + N) * ‖v y‖) (measure ι) := by
-    refine ⟨by fun_prop, (hasFiniteIntegral_iff_ofReal (.of_forall fun y ↦ by positivity)).2 ?_⟩
-    rw [← moment_eq_lintegral_ofReal]
-    exact (hv (m + N)).lt_top
+  have h_int : Integrable (fun y : ι → ℂ ↦ (1 + ‖y‖) ^ (m + N) * ‖v y‖) (measure ι) :=
+    integrable_pow_mul_norm (hv (m + N))
   have h_bound := ((h_int.const_mul (Real.exp ((m + N : ℕ) ^ 2))).mul_prod
     (Measure.integrable_pow_neg_integrablePower (measure ι)))
   have h_tendsto := tendsto_lintegral_norm_of_dominated_convergence (F := G) (f := g)

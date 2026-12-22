@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
-import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RepresentationTheory.Simple.Basic
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.RingTheory.Semisimple.CentralCharacter
+import TauCeti.RepresentationTheory.Simple.OfModule
 import Mathlib.RepresentationTheory.Maschke
 
 /-!
@@ -31,8 +32,10 @@ The converse recovers scalar Schur from any split presentation, so the two
 conditions are equivalent when the group order is invertible. Without that hypothesis,
 scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
 algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`), and of any quotient algebra of it
-(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`). In particular it still presents
-`k[G] / rad k[G]` as a product of full matrix algebras over `k`
+(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`); so the centre of `k[G]` acts on an
+irreducible representation through a `k`-algebra homomorphism `Z(k[G]) → k`
+(`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`). In particular it still
+presents `k[G] / rad k[G]` as a product of full matrix algebras over `k`
 (`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
@@ -63,20 +66,34 @@ theorem finrank_end_eq_one_of_scalarSchur
     [IsSimpleModule k[G] M] :
     Module.finrank k (Module.End k[G] M) = 1 := by
   have : Module.Finite k M := Module.Finite.trans k[G] M
-  let ρ := _root_.Representation.ofModule' (k := k) (G := G) M
-  let V := FDRep.ofShrink ρ
-  let e : _root_.Representation.asModule V.ρ ≃ₗ[k[G]] M :=
-    (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)).trans
-      (Representation.ofModule'AsModuleEquiv M)
-  have : IsSimpleModule k[G] (_root_.Representation.asModule V.ρ) := .congr e
-  have : Simple V := (FDRep.simple_iff_isIrreducible V).mpr
-    ((_root_.Representation.irreducible_iff_isSimpleModule_asModule V.ρ).mpr inferInstance)
+  obtain ⟨V, _, ⟨e⟩⟩ := FDRep.exists_simple_nonempty_asModule_linearEquiv (k := k) (G := G) M
   calc
     Module.finrank k (Module.End k[G] M) =
         Module.finrank k (Module.End k[G] (_root_.Representation.asModule V.ρ)) :=
       (e.symm.conjAlgEquiv k).toLinearEquiv.finrank_eq
     _ = Module.finrank k (V ⟶ V) := (FDRep.finrank_end_eq_finrank_moduleEnd V).symm
     _ = 1 := hk V inferInstance
+
+variable {k G} in
+/-- **The central character over a splitting field.** If every simple finite-dimensional
+representation of `G` over `k` has a one-dimensional endomorphism space, a central element of `k[G]`
+acts on an irreducible representation by a scalar, given by a `k`-algebra homomorphism
+`Z(k[G]) → k`. -/
+theorem _root_.Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap
+    (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) {V : Type*} [AddCommGroup V]
+    [Module k V] {ρ : Representation k G V} (hρ : ρ.IsIrreducible) :
+    ∃ ψ : Subalgebra.center k k[G] →ₐ[k] k,
+      ∀ z : Subalgebra.center k k[G],
+        ρ.asAlgebraHom (z : k[G]) = algebraMap k (Module.End k V) (ψ z) := by
+  have hc := bijective_algebraMap_center_of_bijective
+    (Algebra.finrank_eq_one_iff_bijective_algebraMap.1
+      (finrank_end_eq_one_of_scalarSchur hk ρ.asModule))
+  refine ⟨centralCharacterOfBijectiveAlgebraMap k k[G] ρ.asModule hc,
+    fun z ↦ LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨m, rfl⟩ := ρ.asModuleEquiv.surjective v
+  rw [← Representation.asModuleEquiv_map_smul,
+    smul_eq_centralCharacterOfBijectiveAlgebraMap_smul k k[G] ρ.asModule hc, map_smul,
+    Module.algebraMap_end_apply]
 
 variable {k G} in
 /-- **Simple modules of a quotient of `k[G]` over a splitting field.** If every simple
