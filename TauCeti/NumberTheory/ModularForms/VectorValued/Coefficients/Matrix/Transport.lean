@@ -12,8 +12,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 
 A finite matrix combines coefficients at each degree. When its nonzero entries join equal
 exponent lifts, the resulting full series sums to the matrix-transformed specified function.
-Matching and support conditions transport through the nonzero entries; a supplied left
-inverse recovers matching in both directions.
+Vanishing below a lower bound transports through the nonzero entries of each row.
 -/
 public section
 open scoped BigOperators Matrix
@@ -46,9 +45,11 @@ def FixedVectorExpansion.matrixTransport {X ι κ : Type*} [Fintype ι]
       funext n
       rw [matrixCoefficients_apply, Finset.sum_mul]
       simp only [mul_assoc]
-      apply Matrix.sum_mul_eq_of_eq_on_nonzero
-      intro i hi
-      rw [hcompat j i hi]
+      simpa only [Matrix.mulVec_apply_eq_sum] using
+        Matrix.mulVec_apply_congr_of_ne_zero A
+          (fun i ↦ s.coeff i n * wave (beta j + (n : ℂ)) x)
+          (fun i ↦ s.coeff i n * wave (s.exponent i + (n : ℂ)) x) j
+          (fun i hi ↦ by rw [hcompat j i hi])
     rw [he]
     simpa only [Matrix.mulVec_apply_eq_sum] using hs
 
@@ -68,42 +69,15 @@ theorem FixedVectorExpansion.matrixTransport_exponent {X ι κ : Type*} [Fintype
     (hcompat : ∀ j i, A j i ≠ 0 → s.exponent i = beta j) (j : κ) :
     (s.matrixTransport A beta hcompat).exponent j = beta j := (rfl)
 
-/-- Matching on a specified set of integer degrees is preserved by finite matrix action. -/
-theorem matrixCoefficients_match {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c d : ι → ℤ → ℂ) (S : Set ℤ) (he : ∀ i n, n ∈ S → c i n = d i n) :
-    ∀ j n, n ∈ S → matrixCoefficients A c j n = matrixCoefficients A d j n := by
-  intro j n hn
-  simp only [matrixCoefficients_apply]
-  exact Matrix.sum_mul_eq_of_eq_on_nonzero A (fun i ↦ c i n) (fun i ↦ d i n) j
-    (fun i _ ↦ he i n hn)
-
-/-- A row's lower support bound only requires vanishing at its nonzero entries. -/
-theorem matrixCoefficients_below {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+/-- A transformed row vanishes below a lower bound when the coefficients vanish there at the
+nonzero entries of that row. -/
+theorem matrixCoefficients_eq_zero_of_lt {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
     (c : ι → ℤ → ℂ) (L : κ → ℤ)
     (hl : ∀ j i n, A j i ≠ 0 → n < L j → c i n = 0) :
     ∀ j n, n < L j → matrixCoefficients A c j n = 0 := by
   intro j n hn
-  rw [matrixCoefficients_apply]
-  calc
-    (∑ i, A j i * c i n) = ∑ i, A j i * 0 :=
-      Matrix.sum_mul_eq_of_eq_on_nonzero A (fun i ↦ c i n) 0 j (fun i hi ↦ hl j i n hi hn)
-    _ = 0 := by simp
-
-/-- A supplied left inverse makes matching on any set of degrees equivalent in both directions. -/
-theorem matrixCoefficients_match_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
-    (c d : ι → ℤ → ℂ) (S : Set ℤ) :
-    (∀ j n, n ∈ S → matrixCoefficients A c j n = matrixCoefficients A d j n) ↔
-      ∀ i n, n ∈ S → c i n = d i n := by
-  constructor
-  · intro he i n hn
-    have hv : (A *ᵥ fun k ↦ c k n) = (A *ᵥ fun k ↦ d k n) := by
-      funext j
-      simpa only [matrixCoefficients_apply, Matrix.mulVec_apply_eq_sum] using he j n hn
-    have h := congrArg (fun v ↦ B *ᵥ v) hv
-    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec,
-      Matrix.one_mulVec] at h
-    exact congrFun h i
-  · exact matrixCoefficients_match A c d S
+  rw [matrixCoefficients_apply, ← Matrix.mulVec_apply_eq_sum,
+    Matrix.mulVec_apply_congr_of_ne_zero A (fun i ↦ c i n) 0 j (fun i hi ↦ hl j i n hi hn),
+    Matrix.mulVec_zero, Pi.zero_apply]
 
 end TauCeti.ModularForms.VectorValued.Coefficients

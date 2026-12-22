@@ -11,8 +11,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 Permuting components and adding an integer to each exponent lift translates the coefficient
 indices by that integer. This preserves the full sum for the specified function. An indexed
-predicate equivalence transports support, prefix and tail conditions together with their
-component and degree labels.
+predicate equivalence transports support, reality, prefix and tail conditions together with
+their component and degree labels, so a nonnegativity certificate lifts as well.
 -/
 public section
 namespace TauCeti.ModularForms.VectorValued.Coefficients
@@ -21,6 +21,7 @@ namespace TauCeti.ModularForms.VectorValued.Coefficients
 def liftedCoefficients {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ c (e j) (n + q j)
 
+/-- Evaluation of lifted coefficients reads the original dictionary at the translated label. -/
 @[simp]
 theorem liftedCoefficients_apply {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c : ι → ℤ → ℂ) (j : κ) (n : ℤ) :
@@ -54,11 +55,13 @@ def FixedVectorExpansion.lift {X ι κ : Type*} {F : X → ι → ℂ}
     rw [he]
     exact hf
 
+/-- The lifted expansion has the lifted coefficient dictionary. -/
 @[simp]
 theorem FixedVectorExpansion.lift_coeff {X ι κ : Type*} {F : X → ι → ℂ}
     {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ)
     (j : κ) (n : ℤ) : (s.lift e q).coeff j n = s.coeff (e j) (n + q j) := (rfl)
 
+/-- The lifted expansion translates each exponent lift by the integer shift. -/
 @[simp]
 theorem FixedVectorExpansion.lift_exponent {X ι κ : Type*} {F : X → ι → ℂ}
     {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ)
@@ -66,7 +69,7 @@ theorem FixedVectorExpansion.lift_exponent {X ι κ : Type*} {F : X → ι → �
 
 /-- Every predicate on component, integer degree and coefficient is equivalent under exact
 lift and component reindexing. -/
-theorem lifted_all_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+theorem forall_liftedCoefficients_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
     (c : ι → ℤ → ℂ) (P : ι → ℤ → ℂ → Prop) :
     (∀ j n, P (e j) (n + q j) (liftedCoefficients e q c j n)) ↔
       ∀ i n, P i n (c i n) := by
@@ -77,8 +80,8 @@ theorem lifted_all_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
   · intro h j n
     simpa only [liftedCoefficients_apply] using h (e j) (n + q j)
 
-/-- Integer translation reindexes the certificate's support, inclusive prefix and whole-tail
-statements, with the same actual coefficient values. -/
+/-- Integer translation reindexes the certificate's support, reality, inclusive prefix and
+whole-tail statements, with the same actual coefficient values. -/
 def VectorTailCertificate.lift {ι κ : Type*} {c : ι → ℤ → ℂ}
     (s : VectorTailCertificate c) (e : κ ≃ ι) (q : κ → ℤ) :
     VectorTailCertificate (liftedCoefficients e q c) where
@@ -86,18 +89,30 @@ def VectorTailCertificate.lift {ι κ : Type*} {c : ι → ℤ → ℂ}
   cutoff j := s.cutoff (e j) - q j
   below := by
     simpa only [lt_sub_iff_add_lt] using
-      (lifted_all_iff e q c (fun i n z ↦ n < s.lower i → z = 0)).mpr s.below
-  finitePrefix := by
+      (forall_liftedCoefficients_iff e q c (fun i n z ↦ n < s.lower i → z = 0)).mpr s.below
+  im_eq_zero := by
+    intro j n
+    rw [liftedCoefficients_apply]
+    exact s.im_eq_zero (e j) (n + q j)
+  prefix_re_nonneg := by
     simpa only [sub_le_iff_le_add, le_sub_iff_add_le] using
-      (lifted_all_iff e q c (fun i n z ↦
-        s.lower i ≤ n → n ≤ s.cutoff i → ∃ a : ℕ, z = (a : ℂ))).mpr s.finitePrefix
-  tailIntCast := by
-    simpa only [sub_lt_iff_lt_add] using
-      (lifted_all_iff e q c (fun i n z ↦
-        s.cutoff i < n → ∃ a : ℤ, z = (a : ℂ))).mpr s.tailIntCast
+      (forall_liftedCoefficients_iff e q c (fun i n z ↦
+        s.lower i ≤ n → n ≤ s.cutoff i → 0 ≤ z.re)).mpr s.prefix_re_nonneg
   tailEstimate := by
     simpa only [sub_lt_iff_lt_add] using
-      (lifted_all_iff e q c (fun i n z ↦
+      (forall_liftedCoefficients_iff e q c (fun i n z ↦
         s.cutoff i < n → ∃ M E : ℝ, ‖z - (M : ℂ)‖ ≤ E ∧ E ≤ M)).mpr s.tailEstimate
+
+/-- The lifted certificate's lower support bound is translated by the integer lift. -/
+@[simp]
+theorem VectorTailCertificate.lift_lower {ι κ : Type*} {c : ι → ℤ → ℂ}
+    (s : VectorTailCertificate c) (e : κ ≃ ι) (q : κ → ℤ) (j : κ) :
+    (s.lift e q).lower j = s.lower (e j) - q j := (rfl)
+
+/-- The lifted certificate's cutoff is translated by the integer lift. -/
+@[simp]
+theorem VectorTailCertificate.lift_cutoff {ι κ : Type*} {c : ι → ℤ → ℂ}
+    (s : VectorTailCertificate c) (e : κ ≃ ι) (q : κ → ℤ) (j : κ) :
+    (s.lift e q).cutoff j = s.cutoff (e j) - q j := (rfl)
 
 end TauCeti.ModularForms.VectorValued.Coefficients
