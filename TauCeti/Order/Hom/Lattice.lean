@@ -8,47 +8,31 @@ module
 public import Mathlib.Order.Hom.Lattice
 
 /-!
-# Injectivity of bundled lattice homomorphisms
+# Order comparisons under an injective lattice homomorphism
 
-Mathlib states the coercion of `LatticeHom.id`, `LatticeHom.comp` and `OrderIso.toLatticeHom` to a
-function as equations. This file gives the injectivity of these coercions, so that a proof of it can
-be passed to a statement about an injective lattice homomorphism.
+An injective lattice homomorphism is an order embedding. This file states this as comparisons of the
+values of the homomorphism itself.
 
 ## Main results
 
-* `LatticeHom.injective_coe_id`: the identity lattice homomorphism is injective.
-* `LatticeHom.injective_coe_comp`: a composite of injective lattice homomorphisms is injective.
-* `OrderIso.injective_coe_toLatticeHom`: an order isomorphism is injective as a lattice
-  homomorphism.
+* `LatticeHom.apply_le_apply_iff_of_injective`: `f a ≤ f b` exactly when `a ≤ b`.
+* `LatticeHom.apply_lt_apply_iff_of_injective`: `f a < f b` exactly when `a < b`.
 -/
 
 public section
 
 namespace LatticeHom
 
-variable {α β γ : Type*} [Lattice α] [Lattice β] [Lattice γ]
+variable {α β : Type*} [Lattice α] [Lattice β] {f : LatticeHom α β} {a b : α}
 
-variable (α) in
-/-- The identity lattice homomorphism is injective. -/
-theorem injective_coe_id : Function.Injective (LatticeHom.id α) := by
-  rw [coe_id]
-  exact Function.injective_id
+/-- An injective lattice homomorphism reflects and preserves `≤`. -/
+theorem apply_le_apply_iff_of_injective (hf : Function.Injective f) : f a ≤ f b ↔ a ≤ b := by
+  rw [← orderEmbeddingOfInjective_apply f hf a, ← orderEmbeddingOfInjective_apply f hf b,
+    OrderEmbedding.le_iff_le]
 
-/-- A composite of injective lattice homomorphisms is injective. -/
-theorem injective_coe_comp {f : LatticeHom β γ} {g : LatticeHom α β} (hf : Function.Injective f)
-    (hg : Function.Injective g) : Function.Injective (f.comp g) := by
-  rw [coe_comp]
-  exact hf.comp hg
+/-- An injective lattice homomorphism reflects and preserves `<`. -/
+theorem apply_lt_apply_iff_of_injective (hf : Function.Injective f) : f a < f b ↔ a < b := by
+  rw [← orderEmbeddingOfInjective_apply f hf a, ← orderEmbeddingOfInjective_apply f hf b,
+    OrderEmbedding.lt_iff_lt]
 
 end LatticeHom
-
-namespace OrderIso
-
-variable {α β : Type*} [Lattice α] [Lattice β]
-
-/-- An order isomorphism is injective as a lattice homomorphism. -/
-theorem injective_coe_toLatticeHom (e : α ≃o β) : Function.Injective e.toLatticeHom := by
-  rw [coe_toLatticeHom]
-  exact e.injective
-
-end OrderIso
