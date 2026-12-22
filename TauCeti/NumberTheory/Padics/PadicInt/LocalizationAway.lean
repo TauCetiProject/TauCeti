@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Localization.Away.Basic
-import Mathlib.Algebra.CharP.Algebra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
 import TauCeti.RingTheory.Localization.Ideal
@@ -50,7 +49,6 @@ For `Δ = p` itself there is only a map to the field, `ℤ[1/p] → ℚ_p`
 * `IsLocalization.Away.coe_toPadicInt_mk'`: `ℤ[1/Δ] → ℤ_p → ℚ_p` sends `b / s` to `b / s`.
 * `IsLocalization.Away.dvd_iff_forall_toPadicInt_dvd`: divisibility in `ℤ[1/Δ]` is detected in
   `ℤ_p` for the primes `p ∤ Δ`.
-* `IsLocalization.Away.charZero_of_ne_zero`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
 * `IsLocalization.Away.toPadic_mk'` and `IsLocalization.Away.toPadic_injective`: `ℤ[1/p] → ℚ_p`
   sends `b / s` to `b / s`, and is injective.
 * `IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one`: `ℤ[1/p] ∩ ℤ_p = ℤ`.
@@ -149,12 +147,6 @@ theorem dvd_iff_forall_toPadicInt_dvd {a b : S} :
   have hb' : toPadicInt p hp b * (Δ : ℤ_[p]) ^ n = b' := by
     simpa using congrArg (toPadicInt p hp) hb
   rw [← ha', ← hb', (hΔ.pow m).mul_right_dvd, (hΔ.pow n).dvd_mul_right]
-
-/-- For `Δ ≠ 0`, the ring `ℤ[1/Δ]` has characteristic zero. -/
-theorem charZero_of_ne_zero (hΔ : Δ ≠ 0) (S : Type*) [CommRing S] [Algebra ℤ S]
-    [IsLocalization.Away Δ S] : CharZero S :=
-  charZero_of_injective_algebraMap
-    (IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ))
 
 section Prime
 

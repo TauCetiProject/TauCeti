@@ -354,7 +354,8 @@ theorem pushoutI_lift_bijective {K : Bool → Type*} {H : Type*} [∀ b, Group (
     Function.Bijective (Monoid.PushoutI.lift j c hjc) := by
   let f (b : Bool) : K b ≃* stabilizer G (T.endpoint e b) :=
     (MonoidHom.ofInjective (hj b)).trans (MulEquiv.subgroupCongr (hjr b))
-  have hf (b : Bool) (x : K b) : (f b x : G) = j b x := rfl
+  have hf (b : Bool) (x : K b) : (f b x : G) = j b x := by
+    rw [MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
   -- On the stabilizer of `e`, the inverses of `f false` and `f true` agree in the amalgam.
   have hbase (b : Bool) (h : H) (s : stabilizer G e) (hs : c h = s) :
       Monoid.PushoutI.of b ((f b).symm (T.stabilizerInclusion e b s)) =
@@ -372,13 +373,15 @@ theorem pushoutI_lift_bijective {K : Bool → Type*} {H : Type*} [∀ b, Group (
   have hn : n.comp ((T.amalgamEquiv e hsrc htgt).symm.toMonoidHom.comp
       (Monoid.PushoutI.lift j c hjc)) = .id _ := by
     refine Monoid.PushoutI.hom_ext_nonempty fun b => MonoidHom.ext fun x => ?_
-    have hx : j b x ∈ stabilizer G (T.endpoint e b) := (f b x).property
+    have hx : j b x ∈ stabilizer G (T.endpoint e b) := hf b x ▸ (f b x).property
     simp only [MonoidHom.comp_apply, Monoid.PushoutI.lift_of, MulEquiv.coe_toMonoidHom,
       T.amalgamEquiv_symm_apply_of_mem e hsrc htgt b hx, n, MonoidHom.id_apply]
-    exact congrArg _ ((f b).symm_apply_apply x)
+    exact congrArg _ ((f b).symm_apply_eq.2 (Subtype.ext (hf b x).symm))
   constructor
-  · exact .of_comp (f := n ∘ (T.amalgamEquiv e hsrc htgt).symm)
-      (Function.LeftInverse.injective (g := id) (DFunLike.congr_fun hn))
+  · refine Function.LeftInverse.injective (g := fun g => n ((T.amalgamEquiv e hsrc htgt).symm g))
+      fun x => ?_
+    simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.id_apply] using
+      DFunLike.congr_fun hn x
   · rw [← MonoidHom.range_eq_top, eq_top_iff,
       ← MonoidHom.range_eq_top.2 (T.amalgamToGroup_surjective e hsrc htgt), range_amalgamToGroup]
     have hle (b : Bool) : stabilizer G (T.endpoint e b) ≤ (Monoid.PushoutI.lift j c hjc).range := by

@@ -51,10 +51,12 @@ darts of `Γ` are vertices and darts of the `G`-tree. -/
       (congrArg (fun d : Γ.Dart => d.snd) h)
 
 /-- The source of a dart of `GTree.ofSimpleGraph` is its first vertex. -/
+@[simp]
 theorem ofSimpleGraph_src (d : Γ.Dart) : (ofSimpleGraph Γ hΓ ρ hρ).src d = d.fst :=
   Γ.toSerreGraph_src d
 
 /-- The target of a dart of `GTree.ofSimpleGraph` is its second vertex. -/
+@[simp]
 theorem ofSimpleGraph_tgt (d : Γ.Dart) : (ofSimpleGraph Γ hΓ ρ hρ).tgt d = d.snd :=
   Γ.toSerreGraph_tgt d
 

@@ -217,11 +217,13 @@ theorem gTree_smul_vertex {G : Type*} [Group G] (ρ : G →* SL(2, K)) (g : G) (
   GTree.ofSimpleGraph_smul_vertex _ _ _ _ g v
 
 /-- The source of a dart of `LatticeClass.gTree` is its first lattice class. -/
+@[simp]
 theorem gTree_src {G : Type*} [Group G] (ρ : G →* SL(2, K)) (d : (graph O K (Fin 2 → K)).Dart) :
     (gTree O ρ).src d = d.fst :=
   GTree.ofSimpleGraph_src _ _ _ _ d
 
 /-- The target of a dart of `LatticeClass.gTree` is its second lattice class. -/
+@[simp]
 theorem gTree_tgt {G : Type*} [Group G] (ρ : G →* SL(2, K)) (d : (graph O K (Fin 2 → K)).Dart) :
     (gTree O ρ).tgt d = d.snd :=
   GTree.ofSimpleGraph_tgt _ _ _ _ d

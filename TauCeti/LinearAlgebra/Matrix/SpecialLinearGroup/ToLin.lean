@@ -61,6 +61,14 @@ theorem scaleSnd_apply (d : Rˣ) (x : Fin 2 → R) : scaleSnd d x = ![x 0, d * x
   ext i
   fin_cases i <;> simp [mulVec_diagonal]
 
+/-- The inverse of `diag(1, d)` scales the second coordinate by `d⁻¹`. -/
+@[simp]
+theorem scaleSnd_symm_apply (d : Rˣ) (x : Fin 2 → R) :
+    (scaleSnd d).symm x = ![x 0, (d⁻¹ : Rˣ) * x 1] := by
+  rw [LinearEquiv.symm_apply_eq, scaleSnd_apply]
+  ext i
+  fin_cases i <;> simp
+
 end TauCeti
 
 namespace Matrix.SpecialLinearGroup

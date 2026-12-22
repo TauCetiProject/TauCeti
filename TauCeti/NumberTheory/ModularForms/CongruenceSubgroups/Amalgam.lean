@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
 import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.Localization.Int
 
 /-!
 # The principal congruence subgroup of `SL₂(ℤ[1/p])` as an amalgam
@@ -51,8 +52,8 @@ fundamental domain, and Serre's theorem applies.
 
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
   stabilizers of the two endpoints of the fundamental edge.
-* `TauCeti.range_ofGamma_comp_inclusion`: the image of `Γ(N) ∩ Γ₀(p)` is the stabilizer of the
-  fundamental edge.
+* `TauCeti.range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge`: the image of `Γ(N) ∩ Γ₀(p)`
+  is the stabilizer of the fundamental edge.
 * `TauCeti.lift_gammaAwayVertexHom_bijective`: the homomorphism from the amalgam to `Γ_N(ℤ[1/p])`
   is bijective.
 
@@ -200,11 +201,13 @@ theorem gammaAwayTree_smul_vertex (g : GammaOver N R)
   (gTree_smul_vertex _ _ _).trans (toGraphIso_apply _ _)
 
 /-- The source of a dart of the tree is its first lattice class. -/
+@[simp]
 theorem gammaAwayTree_src (d : (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Dart) :
     (gammaAwayTree N p R).src d = d.fst :=
   gTree_src _ d
 
 /-- The target of a dart of the tree is its second lattice class. -/
+@[simp]
 theorem gammaAwayTree_tgt (d : (graph ℤ_[p] ℚ_[p] (Fin 2 → ℚ_[p])).Dart) :
     (gammaAwayTree N p R).tgt d = d.snd :=
   gTree_tgt _ d
@@ -250,11 +253,13 @@ noncomputable def gammaAwayEdge : (gammaAwayTree N p R).E :=
   ⟨(stdVertex p, scaleSnd (padicUnit p) • stdVertex p), graph_adj_stdVertex⟩
 
 /-- The fundamental edge starts at the class of `ℤ_p²`. -/
+@[simp]
 theorem gammaAwayTree_src_gammaAwayEdge :
     (gammaAwayTree N p R).src (gammaAwayEdge N p R) = mk (stdLattice ℤ_[p] ℚ_[p] (Fin 2)) := by
   rw [gammaAwayEdge, gammaAwayTree_src]
 
 /-- The fundamental edge ends at the class of `diag(1, p) ℤ_p²`. -/
+@[simp]
 theorem gammaAwayTree_tgt_gammaAwayEdge :
     (gammaAwayTree N p R).tgt (gammaAwayEdge N p R) =
       scaleSnd (Units.mk0 (p : ℚ_[p]) (NeZero.ne _)) •
@@ -328,7 +333,7 @@ theorem range_gammaAwayVertexHom (hpN : p.Coprime N) (b : Bool) :
 
 /-- **The edge stabilizer.** The image of `Γ(N) ∩ Γ₀(p)` in `Γ_N(ℤ[1/p])` is the stabilizer of the
 fundamental edge. -/
-theorem range_ofGamma_comp_inclusion (hpN : p.Coprime N) :
+theorem range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge (hpN : p.Coprime N) :
     ((GammaOver.ofGamma N R).comp
       (Subgroup.inclusion (inf_le_left : Gamma N ⊓ Gamma0 p ≤ Gamma N))).range =
       stabilizer (GammaOver N R) (gammaAwayEdge N p R) := by
@@ -386,7 +391,8 @@ theorem lift_gammaAwayVertexHom_bijective (hpN : p.Coprime N) :
   have hconj : Function.Injective (GammaOver.conjDiagonal (N := N) (awayUnit p R)) :=
     Function.LeftInverse.injective (GammaOver.conjDiagonal_inv_conjDiagonal _)
   refine (gammaAwayTree N p R).pushoutI_lift_bijective (gammaAwayEdge N p R) _ ?_
-    (range_gammaAwayVertexHom hpN) (range_ofGamma_comp_inclusion hpN) ?_ ?_
+    (range_gammaAwayVertexHom hpN)
+    (range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge hpN) ?_ ?_
   · rintro (_ | _)
     exacts [hinj, hconj.comp hinj]
   · intro d hd
