@@ -40,8 +40,6 @@ its ranks: the dimensions `σ_j` (`AddSubgroup.thetaRank`) of the theta function
   in a chart.
 * `TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal`: the reduced theta vectors are cut out by
   points covering the duals, with ranks `σ_j`.
-* `TauCeti.PolarizedPeriodMap.exists_liftPoint_levelTorsion_sub_mem_periodLattice`: up to the
-  exponent bound, the points over the level classes cover the duals.
 * `TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal_levelTorsion`: the reduced theta vectors are
   cut out by the level points.
 
@@ -71,28 +69,27 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {ℓ : Matrix n n ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {x : PolarizedPeriodMap D g ℓ V} {v : Valuation ℂ ℝ≥0} {ϑ : V → ℂ}
 
-/-- The value of a form `f` of degree `d` in the theta coordinates at `z`, when
-`θ_t (z) = s q_t`, is `s ^ d f (q)`. -/
-theorem aeval_thetaCoord_apply_eq {d : ℕ} {f : MvPolynomial D.dualTorsion v.valuationSubring}
-    (hf : f.IsHomogeneous d) {z : V} {s : ℂ} {q : D.dualTorsion → v.valuationSubring}
-    (hq : ∀ t, x.thetaCoord ϑ t z = s * q t) :
-    aeval (x.thetaCoord ϑ) f z = s ^ d * (eval q f : ℂ) := by
-  have h1 : aeval (x.thetaCoord ϑ) f z = aeval (fun t ↦ x.thetaCoord ϑ t z) f := by
-    have h := congrArg (fun F : MvPolynomial D.dualTorsion v.valuationSubring →ₐ[v.valuationSubring]
-        ℂ ↦ F f) (MvPolynomial.algHom_ext (f := (Pi.evalAlgHom v.valuationSubring
-          (fun _ : V ↦ ℂ) z).comp (aeval (x.thetaCoord ϑ)))
-        (g := aeval fun t ↦ x.thetaCoord ϑ t z) fun t ↦ by simp)
-    simpa using h
-  have h2 : (fun t ↦ x.thetaCoord ϑ t z) = s • fun t ↦ (q t : ℂ) := by
-    ext t
-    simp [hq]
-  rw [h1, h2, aeval_def, eval₂_eq_eval_map, (hf.map _).eval_smul, ← eval₂_eq_eval_map]
-  congr 1
-  -- the coercion of the valuation ring to `ℂ` is its `algebraMap`, and `eval` is `eval₂ id`
-  change _ = algebraMap v.valuationSubring ℂ (eval₂ (RingHom.id _) q f)
-  rw [eval₂_comp_left, RingHom.comp_id]
-  -- `algebraMap ∘ q` is `fun t ↦ (q t : ℂ)` by the same identification
-  rfl
+/-- The facts shared by the proofs below: for `d = r ^ j`, `d • (B, χ_D)` is positive, `θ_c ^ d`
+is one of its theta functions, and the forms of degree `d` in the `θ_t` are the ball of
+`θ_c ^ d`. -/
+private theorem thetaCutOut_setup
+    (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
+      D.paddedNorm)
+    (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.lagrangian) le_rfl).thetaSpace)
+    (c : D.dualTorsion) (j : ℕ) :
+    (D.paddedNorm ^ j •
+        x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).IsPositive ∧
+      x.thetaCoord ϑ c ^ D.paddedNorm ^ j ∈ (D.paddedNorm ^ j •
+        x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace ∧
+      (homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)).map
+          (aeval (x.thetaCoord ϑ)).toLinearMap =
+        (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice
+          (x.latticeOver_mono bot_le)).normBall v (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) := by
+  have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
+  refine ⟨(x.isPositive_appellHumbertData _).nsmul (pow_ne_zero j D.paddedNorm_ne_zero),
+    AppellHumbertData.pow_mem_thetaSpace_nsmul (thetaCoord_mem_thetaSpace hϑ₀ c) _, ?_⟩
+  rw [map_homogeneousSubmodule_aeval_eq_span_range_pow]
+  exact span_thetaCoord_pow_eq_normBall hG hϑ c j
 
 /-- **Small forms are read off at points covering the dual lattice.** Let `(B, χ_D)` for `Λ_0`
 have good reduction at `v` with level `r`, `φ` map the valuation ring of `v` onto a field, `ϑ ≠ 0`
@@ -120,9 +117,8 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff {k : Type*} [Field k] {φ : v.valuatio
   have := x.finiteDimensional
   have := x.discreteTopology_latticeOver bot_le
   have := x.isZLattice_latticeOver bot_le
+  obtain ⟨hD', hθc, hball⟩ := thetaCutOut_setup hG hϑ c j
   set d := D.paddedNorm ^ j
-  have hD' := (x.isPositive_appellHumbertData
-    (x.latticeOver_mono (bot_le (a := D.lagrangian)))).nsmul (pow_ne_zero j D.paddedNorm_ne_zero)
   obtain ⟨N, hN, hNL⟩ := (hG.nsmul_pow j).exists_val_eq_one_nsmul_mem
   have hform : (d • x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).form =
       d • x.form := by
@@ -132,9 +128,6 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff {k : Type*} [Field k] {φ : v.valuatio
     rw [AppellHumbertData.riemannForm_eq_form_riemannForm, hform,
       ContinuousLinearMap.riemannForm_nsmul]
   have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
-  have hθc := AppellHumbertData.pow_mem_thetaSpace_nsmul (thetaCoord_mem_thetaSpace hϑ₀ c) d
-  have hball := span_thetaCoord_pow_eq_normBall hG hϑ c j
-  rw [← map_homogeneousSubmodule_aeval_eq_span_range_pow] at hball
   choose s hs hu using hp
   have hs0 (b : I) : s b ≠ 0 := by
     intro h0
@@ -143,7 +136,8 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff {k : Type*} [Field k] {φ : v.valuatio
   have hval {F : MvPolynomial D.dualTorsion v.valuationSubring}
       (hF : F ∈ homogeneousSubmodule D.dualTorsion v.valuationSubring d) (b : I) :
       aeval (x.thetaCoord ϑ) F (pt b) / s b ^ d = (eval (p b) F : ℂ) := by
-    rw [aeval_thetaCoord_apply_eq ((mem_homogeneousSubmodule _ _).mp hF) (hs b)]
+    rw [((mem_homogeneousSubmodule _ _).mp hF).aeval_apply_eq_pow_mul fun t ↦ by
+      rw [hs b t, ValuationSubring.algebraMap_apply], ValuationSubring.algebraMap_apply]
     field_simp [pow_ne_zero d (hs0 b)]
   have key := hD'.thetaNorm_lt_iff_forall_valuation_lt_one hN hNL hθc (pt := pt)
     (by rwa [hRF]) (s := fun b ↦ s b ^ d) (fun b y hy ↦ ?_) (fun b ↦ ?_)
@@ -167,8 +161,7 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff {k : Type*} [Field k] {φ : v.valuatio
 `TauCeti.PolarizedPeriodMap.thetaNorm_aeval_thetaCoord_lt_iff`, let `q z` be integral homogeneous
 coordinates of the theta vector at every `z ∈ V`. Then a form `f` of degree `r ^ j` with integral
 coefficients has `f (θ)` of theta norm below that of `θ_c ^ r ^ j` exactly when its reduction
-vanishes at every `φ (q z)` with `φ (q z c) ≠ 0`: multiplying by `X_c ^ e` to reach degree
-`r ^ (j + 1)` scales both norms by `‖θ_c‖ ^ e`, and in that degree all points of `V` may be used. -/
+vanishes at every `φ (q z)` with `φ (q z c) ≠ 0`. -/
 theorem thetaNorm_aeval_thetaCoord_lt_iff_chart {k : Type*} [Field k]
     {φ : v.valuationSubring →+* k} (hφ : Function.Surjective φ)
     (hG : (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).HasGoodReduction v
@@ -198,11 +191,11 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff_chart {k : Type*} [Field k]
   simp only [map_mul, map_pow, eval_X, mul_eq_zero, pow_eq_zero_iff he.ne'] at h
   simp only [or_iff_not_imp_right] at h
   rw [← h]
-  -- both norms scale by `‖θ_c‖ ^ e`
+  -- `f X_c ^ e` has degree `r ^ (j + 1)`, where all points of `V` cover the duals, and both theta
+  -- norms scale by the theta norm of `θ_c ^ e`
   have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
   have hθ := thetaCoord_mem_thetaSpace hϑ₀ c
-  have hball := span_thetaCoord_pow_eq_normBall hG hϑ c j
-  rw [← map_homogeneousSubmodule_aeval_eq_span_range_pow] at hball
+  have hball := (thetaCutOut_setup hG hϑ c j).2.2
   have hmem : aeval (x.thetaCoord ϑ) f ∈ (D.paddedNorm ^ j • x.appellHumbertData x.periodLattice
       (x.latticeOver_mono bot_le)).normBall v (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) :=
     hball ▸ Submodule.mem_map_of_mem hf
@@ -226,32 +219,13 @@ theorem thetaNorm_aeval_thetaCoord_lt_iff_chart {k : Type*} [Field k]
     hform, hmul, hdeg, pow_add, AppellHumbertData.thetaNorm_nsmul_pow,
     ENNReal.mul_lt_mul_iff_left (pow_ne_zero _ hρ0) (ENNReal.pow_ne_top hρt)]
 
-omit [DecidableEq n] [NormedAddCommGroup V] [NormedSpace ℂ V] in
-/-- The reduction of a form with integral coefficients lies in the ideal of the reduced theta
-vectors `φ ∘ q z` in the chart `c` iff it vanishes at every `φ (q z)` with `φ (q z c) ≠ 0`. -/
-theorem map_mem_chartIdeal_iff {k : Type*} [Field k] {φ : v.valuationSubring →+* k}
-    {q : V → D.dualTorsion → v.valuationSubring} {c : D.dualTorsion} {d : ℕ}
-    {f : MvPolynomial D.dualTorsion v.valuationSubring}
-    (hf : f ∈ homogeneousSubmodule D.dualTorsion v.valuationSubring d) :
-    f.map φ ∈ chartIdeal (Set.range fun z s ↦ φ (q z s)) c ↔
-      ∀ z, φ (q z c) ≠ 0 → φ (eval (q z) f) = 0 := by
-  have hf' := ((mem_homogeneousSubmodule _ _).mp hf).map φ
-  simp only [mem_chartIdeal, Set.forall_mem_range]
-  refine forall_congr' fun z ↦ imp_congr_right fun hz ↦ ?_
-  -- the point `φ (q z) / φ (q z c)` is `φ (q z c)⁻¹ • φ (q z)`, and `f.map φ` is homogeneous
-  have h : (fun s ↦ φ (q z s) / φ (q z c)) = (φ (q z c))⁻¹ • fun s ↦ φ (q z s) := by
-    ext s
-    simp [div_eq_inv_mul]
-  rw [h, hf'.eval_smul, mul_eq_zero, or_iff_right (pow_ne_zero _ (inv_ne_zero hz)), map_eval,
-    Function.comp_def]
-
-/-- **The reduced theta vectors are cut out by the level points.** Let `(B, χ_D)` for `Λ_0` have
-good reduction at `v` with level `r`, `φ` map the valuation ring of `v` onto a field `k`, `ϑ ≠ 0`
-be a theta function for `Λ_Λ`, and `q z` integral homogeneous coordinates of the theta vector at
-every `z ∈ V`. Let `pt b`, `b ∈ I`, be points of `V` meeting every class of the dual of `Λ_0` for
-`r ^ j E_B` modulo `Λ_0` for each `j ≤ i`, at which `p b` are integral homogeneous coordinates of
-the theta vector. Then the ideal of the vectors `φ ∘ q z` in the chart `c` is cut out by the
-points `φ ∘ p b` with ranks up to `i`, and its forms of degree `r ^ j` have dimension
+/-- **The reduced theta vectors are cut out by points covering the duals.** Let `(B, χ_D)` for
+`Λ_0` have good reduction at `v` with level `r`, `φ` map the valuation ring of `v` onto a field
+`k`, `ϑ ≠ 0` be a theta function for `Λ_Λ`, and `q z` integral homogeneous coordinates of the theta
+vector at every `z ∈ V`. Let `pt b`, `b ∈ I`, be points of `V` meeting every class of the dual of
+`Λ_0` for `r ^ j E_B` modulo `Λ_0` for each `j ≤ i`, at which `p b` are integral homogeneous
+coordinates of the theta vector. Then the ideal of the vectors `φ ∘ q z` in the chart `c` is cut
+out by the points `φ ∘ p b` with ranks up to `i`, and its forms of degree `r ^ j` have dimension
 `σ_j = AddSubgroup.thetaRank` modulo the ideal. -/
 theorem isCutOut_chartIdeal {k : Type*} [Field k] {φ : v.valuationSubring →+* k}
     (hφ : Function.Surjective φ)
@@ -274,23 +248,20 @@ theorem isCutOut_chartIdeal {k : Type*} [Field k] {φ : v.valuationSubring →+*
           (aeval (x.thetaCoord ϑ) f) <
         AppellHumbertData.thetaNorm x.periodLattice v (D.paddedNorm ^ j • x.form)
           (x.thetaCoord ϑ c ^ D.paddedNorm ^ j) :=
-    (map_mem_chartIdeal_iff hf).trans
+    (((mem_homogeneousSubmodule _ _).mp hf).map φ |>.mem_chartIdeal_iff.trans <| by
+      simp only [Set.forall_mem_range, map_eval, Function.comp_def]).trans
       (thetaNorm_aeval_thetaCoord_lt_iff_chart hφ hG hϑ hϑ0 hq c j hf).symm
   refine ⟨X_sub_one_mem_chartIdeal, fun j ↦ ?_, fun j hj f hf ↦ ?_⟩
   · have := x.finiteDimensional
     have := x.discreteTopology_latticeOver bot_le
     have := x.isZLattice_latticeOver bot_le
+    obtain ⟨hD', hθc, hball⟩ := thetaCutOut_setup hG hϑ c j
     set d := D.paddedNorm ^ j
-    have hD' := (x.isPositive_appellHumbertData
-      (x.latticeOver_mono (bot_le (a := D.lagrangian)))).nsmul (pow_ne_zero j D.paddedNorm_ne_zero)
     obtain ⟨N, hN, hNL⟩ := (hG.nsmul_pow j).exists_val_eq_one_nsmul_mem
-    have hϑ₀ := x.thetaSpace_appellHumbertData_le le_rfl (x.latticeOver_mono bot_le) hϑ
-    have hθc := AppellHumbertData.pow_mem_thetaSpace_nsmul (thetaCoord_mem_thetaSpace hϑ₀ c) d
     have hθ0 : x.thetaCoord ϑ c ^ d ≠ 0 := by
       obtain ⟨z, hz⟩ := Function.ne_iff.mp (thetaCoord_ne_zero hϑ0 c)
       exact Function.ne_iff.mpr ⟨z, by simpa using pow_ne_zero d hz⟩
-    have hball := span_thetaCoord_pow_eq_normBall hG hϑ c j
-    rw [← map_homogeneousSubmodule_aeval_eq_span_range_pow, ← LinearMap.range_domRestrict] at hball
+    rw [← LinearMap.range_domRestrict] at hball
     let red : homogeneousSubmodule D.dualTorsion v.valuationSubring d →ₛₗ[φ]
         MvPolynomial D.dualTorsion k ⧸ J :=
       { toFun f := Ideal.Quotient.mk J (f.val.map φ)
@@ -318,17 +289,6 @@ theorem isCutOut_chartIdeal {k : Type*} [Field k] {φ : v.valuationSubring →+*
     rw [hsmall j hg, thetaNorm_aeval_thetaCoord_lt_iff hφ hG hϑ hϑ0 c j (hpt j hj) hp hg]
     exact forall_congr' fun b ↦ by rw [map_eval, Function.comp_def]
 
-/-- For `j` at most the exponent bound `i₀` of `D`, the points `a_l` over the level classes `l`
-meet every class of the dual of `Λ_0` for `r ^ j E_B` modulo `Λ_0`. -/
-theorem exists_liftPoint_levelTorsion_sub_mem_periodLattice {j : ℕ} (hj : j ≤ D.exponentBound)
-    {u : V} (hu : u ∈ (D.paddedNorm ^ j • x.form.riemannForm).dualSubmodule x.periodLattice) :
-    ∃ l : D.levelTorsion, x.liftPoint l - u ∈ x.periodLattice := by
-  rw [x.dualSubmodule_nsmul_periodLattice (pow_ne_zero j D.paddedNorm_ne_zero)] at hu
-  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
-  refine ⟨⟨g.torsionClass y, D.mem_levelTorsion_iff.mpr (D.level_smul_eq_zero j _ hj hy)⟩, ?_⟩
-  rw [← neg_mem_iff, neg_sub]
-  exact x.periodPoint_sub_liftPoint_mem_periodLattice rfl
-
 /-- **The reduced theta vectors are cut out by the level points.** Under the hypotheses of
 `TauCeti.PolarizedPeriodMap.isCutOut_chartIdeal`, let `p l` be integral homogeneous coordinates
 of the theta vector at the point `a_l` over each level class `l`. Then the ideal of the vectors
@@ -348,6 +308,6 @@ theorem isCutOut_chartIdeal_levelTorsion {k : Type*} [Field k] {φ : v.valuation
       (fun l s ↦ φ (p l s)) (chartIdeal (Set.range fun z s ↦ φ (q z s)) c) :=
   isCutOut_chartIdeal hφ hG hϑ hϑ0 hq c D.exponentBound
     (pt := fun l : D.levelTorsion ↦ x.liftPoint l)
-    (fun _ hj _ hu ↦ exists_liftPoint_levelTorsion_sub_mem_periodLattice hj hu) hp
+    (fun _ hj _ hu ↦ x.exists_liftPoint_levelTorsion_sub_mem_periodLattice hj hu) hp
 
 end TauCeti.PolarizedPeriodMap
