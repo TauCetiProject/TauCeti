@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
+import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.ImagAxis
 import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
 import TauCeti.NumberTheory.ModularForms.ResToImagAxis
@@ -64,6 +65,39 @@ namespace TauCeti.VectorValuedModularForm
 
 variable {ι : Type*} [Fintype ι]
 
+/-- The `S`-transformation `F_j ∣[k] S = (M F)_j` bounds `‖F_j(it)‖` by
+`∑_l ‖M j l‖ t^{-k} ‖F_l(i / t)‖`. -/
+private lemma norm_resToImagAxis_le_of_slash_S {k : ℤ} {M : Matrix ι ι ℂ} {F : ℍ → ι → ℂ}
+    (hS : ∀ τ j, ((fun z ↦ F z j) ∣[k] S) τ = (M *ᵥ F τ) j) (j : ι) (t : ℝ) :
+    ‖resToImagAxis (fun z ↦ F z j) t‖ ≤
+      ∑ l, ‖M j l‖ * (t⁻¹ ^ (k : ℝ) * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖) := by
+  rcases le_or_gt t 0 with ht | ht
+  · -- Off the imaginary axis both sides vanish.
+    simp [resToImagAxis_of_nonpos _ ht, resToImagAxis_of_nonpos _ (inv_nonpos.mpr ht)]
+  have hti : 0 < t⁻¹ := inv_pos.mpr ht
+  -- At `t⁻¹`, the `S`-law reads `(M F(i / t))_j = i^(-k) t^k F_j(i t)`.
+  have h := resToImagAxis_slash_S (fun z ↦ F z j) k t⁻¹
+  rw [one_div, inv_inv, resToImagAxis_of_pos _ hti, hS, mulVec, dotProduct] at h
+  -- Taking norms, `t⁻¹ ^ (-k) ‖F_j(it)‖ = ‖∑ l, M j l F_l(i / t)‖`.
+  have hnorm : t⁻¹ ^ (-(k : ℝ)) * ‖resToImagAxis (fun z ↦ F z j) t‖ =
+      ‖∑ l, M j l * F ⟨I * t⁻¹, by simpa using hti⟩ l‖ := by
+    rw [h]
+    simp only [norm_mul, norm_inv, norm_zpow, Complex.norm_I, _root_.one_zpow, inv_one, one_mul,
+      Complex.norm_of_nonneg hti.le, Real.rpow_neg hti.le, Real.rpow_intCast, _root_.zpow_neg]
+  have hle : ‖∑ l, M j l * F ⟨I * t⁻¹, by simpa using hti⟩ l‖ ≤
+      ∑ l, ‖M j l‖ * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖ := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
+    rw [norm_mul, resToImagAxis_of_pos _ hti]
+  calc ‖resToImagAxis (fun z ↦ F z j) t‖
+      = t⁻¹ ^ (k : ℝ) * (t⁻¹ ^ (-(k : ℝ)) * ‖resToImagAxis (fun z ↦ F z j) t‖) := by
+        rw [← mul_assoc, ← Real.rpow_add hti, add_neg_cancel, Real.rpow_zero, one_mul]
+    _ ≤ t⁻¹ ^ (k : ℝ) * ∑ l, ‖M j l‖ * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖ := by
+        rw [hnorm]
+        exact mul_le_mul_of_nonneg_left hle (Real.rpow_nonneg hti.le _)
+    _ = ∑ l, ‖M j l‖ * (t⁻¹ ^ (k : ℝ) * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun l _ ↦ by ring
+
 /-- **Nonnegative coefficients with zero constant terms vanish.** Let `F : ℍ → ℂ^ι` satisfy
 `F_j ∣[k] S = (M F)_j` for a complex matrix `M`, and let each component have a complete expansion
 `F_j(τ) = ∑_{n ≥ 0} a_j(n) exp(2πi n τ / N_j)` with `N_j > 0` and real `a_j(n) ≥ 0`. If every
@@ -73,30 +107,6 @@ theorem coeff_eq_zero_of_nonneg_coeff {k : ℤ} {M : Matrix ι ι ℂ} {F : ℍ 
     {a : ι → ℕ → ℝ} (ha : ∀ j n, 0 ≤ a j n)
     (hexp : ∀ j (τ : ℍ), HasSum (fun n : ℕ ↦ (a j n : ℂ) * cexp (2 * π * I * n * τ / N j)) (F τ j))
     (h0 : ∀ j, a j 0 = 0) (j : ι) (n : ℕ) : a j n = 0 := by
-  -- The `S`-transformation bounds `F_j(it)` by the values `F_l(i / t)`.
-  have hrel : ∀ t, 0 < t → ‖resToImagAxis (fun z ↦ F z j) t‖ ≤
-      ∑ l, ‖M j l‖ * (t⁻¹ ^ (k : ℝ) * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖) := by
-    intro t ht
-    have hti : 0 < t⁻¹ := inv_pos.mpr ht
-    have h := resToImagAxis_slash_S (fun z ↦ F z j) k t⁻¹
-    rw [one_div, inv_inv, resToImagAxis_of_pos _ hti, hS, mulVec, dotProduct] at h
-    have hnorm := congrArg norm h
-    rw [norm_mul, norm_mul, norm_zpow, norm_zpow, Complex.norm_I, _root_.one_zpow, one_mul,
-      Complex.norm_of_nonneg hti.le] at hnorm
-    have hle : ‖∑ l, M j l * F ⟨I * t⁻¹, by simpa using hti⟩ l‖ ≤
-        ∑ l, ‖M j l‖ * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖ := by
-      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
-      rw [norm_mul, resToImagAxis_of_pos _ hti]
-    have hpow : t⁻¹ ^ (k : ℝ) * t⁻¹ ^ (-k) = 1 := by
-      rw [Real.rpow_intCast, ← zpow_add₀ hti.ne', add_neg_cancel, zpow_zero]
-    calc ‖resToImagAxis (fun z ↦ F z j) t‖
-        = t⁻¹ ^ (k : ℝ) * (t⁻¹ ^ (-k) * ‖resToImagAxis (fun z ↦ F z j) t‖) := by
-          rw [← mul_assoc, hpow, one_mul]
-      _ ≤ t⁻¹ ^ (k : ℝ) * ∑ l, ‖M j l‖ * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖ :=
-          mul_le_mul_of_nonneg_left (hnorm ▸ hle) (Real.rpow_nonneg hti.le _)
-      _ = ∑ l, ‖M j l‖ * (t⁻¹ ^ (k : ℝ) * ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖) := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun l _ ↦ by ring
   have hlim : Tendsto (fun t ↦ ∑ l, ‖M j l‖ * (t⁻¹ ^ (k : ℝ) *
       ‖resToImagAxis (fun z ↦ F z l) t⁻¹‖)) (𝓝[>] 0) (𝓝 0) := by
     simpa using tendsto_finsetSum Finset.univ fun l _ ↦
@@ -106,7 +116,7 @@ theorem coeff_eq_zero_of_nonneg_coeff {k : ℤ} {M : Matrix ι ι ℂ} {F : ℍ 
     rw [tendsto_zero_iff_norm_tendsto_zero]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
       (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht using hrel t ht
+    exact Eventually.of_forall (norm_resToImagAxis_le_of_slash_S hS j)
   exact coeff_eq_zero_of_tendsto_resToImagAxis (ha j) (hexp j) hj n
 
 /-- **A cuspidal form with nonnegative coefficients is zero.** Let `F : ℍ → ℂ^ι` satisfy

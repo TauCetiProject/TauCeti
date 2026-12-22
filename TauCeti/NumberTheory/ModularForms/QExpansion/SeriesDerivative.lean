@@ -17,8 +17,7 @@ Let `N > 0` and let `f : ℍ → ℂ` be given everywhere by a series
 `f(τ) = ∑_{n ≥ 0} a(n) exp(2πi n τ / N)`. Convergence at every point of `ℍ` already makes the
 coefficients absolutely summable against `exp(-2π n t / N)` for every `t > 0`. Hence `f` is
 holomorphic, and its normalized derivative `D f = (2πi)⁻¹ f'` is the term-by-term derivative
-`∑ (n / N) a(n) exp(2πi n τ / N)`. The normalized derivative is also additive over finite sums of
-holomorphic functions.
+`∑ (n / N) a(n) exp(2πi n τ / N)`.
 
 This is the passage from a complete `q`-expansion of a function to the `q`-expansion of its
 normalized derivative, at an arbitrary positive width.
@@ -33,7 +32,6 @@ normalized derivative, at an arbitrary positive width.
 * `TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp`: such a series is holomorphic.
 * `TauCeti.UpperHalfPlane.hasSum_normalizedDerivOfComplex_of_hasSum_cexp`: the normalized
   derivative is the term-by-term derivative.
-* `TauCeti.UpperHalfPlane.normalizedDerivOfComplex_sum`: `D` of a finite sum.
 -/
 
 public section
@@ -50,10 +48,12 @@ theorem norm_cexp_two_pi_I_mul (n : ℕ) (N : ℝ) (z : ℂ) :
     ‖cexp (2 * π * I * n * z / N)‖ = Real.exp (-(2 * π * n * z.im / N)) := by
   have h : cexp (2 * π * I * n * z / N) = Function.Periodic.qParam N (n * z) := by
     rw [Function.Periodic.qParam]
-    ring_nf
+    congr 1
+    ring
   rw [h, Function.Periodic.norm_qParam]
   simp only [mul_im, natCast_re, natCast_im, zero_mul, add_zero]
-  ring_nf
+  congr 1
+  ring
 
 /-- On the imaginary axis `z = it`, the term `exp(2πi n z / N)` is the real number
 `exp(-2π n t / N)`. -/
@@ -87,24 +87,25 @@ theorem summable_norm_mul_exp_of_summable_cexp (hN : 0 < N)
   rw [h1]
   exact mul_le_mul_of_nonneg_right (hC ⟨n, rfl⟩) (by positivity)
 
-private lemma mul_exp_neg_two_mul_le (x : ℝ) : x * Real.exp (-(2 * x)) ≤ Real.exp (-x) := by
-  have hx : x ≤ Real.exp x := by linarith [Real.add_one_le_exp x]
-  have h2 : Real.exp (-(2 * x)) = Real.exp (-x) * Real.exp (-x) := by
-    rw [← Real.exp_add]; ring_nf
-  have h1 : Real.exp x * Real.exp (-x) = 1 := by rw [← Real.exp_add]; simp
-  calc x * Real.exp (-(2 * x)) = x * Real.exp (-x) * Real.exp (-x) := by rw [h2]; ring
-    _ ≤ Real.exp x * Real.exp (-x) * Real.exp (-x) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hx (Real.exp_pos _).le)
-          (Real.exp_pos _).le
-    _ = Real.exp (-x) := by rw [h1, one_mul]
-
 /-- On the half-plane `Im z > ε`, the differentiated terms `a(n) (2πi n / N) exp(2πi n z / N)` are
 dominated by `(2 / ε) ‖a(n)‖ exp(-π n ε / N)`, a series that converges by hypothesis. -/
 private lemma norm_deriv_term_le (hN : 0 < N) {ε : ℝ} (hε : 0 < ε) (n : ℕ) {z : ℂ}
     (hz : ε < z.im) :
     ‖a n * (cexp (2 * π * I * n * z / N) * (2 * π * I * n / N))‖ ≤
       2 / ε * (‖a n‖ * Real.exp (-(2 * π * n * (ε / 2) / N))) := by
-  have hx := mul_exp_neg_two_mul_le (π * n * ε / N)
+  -- With `x = π n ε / N`, the bound `x ≤ exp x` gives `x exp(-2x) ≤ exp(-x)`.
+  have hx : (π * n * ε / N) * Real.exp (-(2 * (π * n * ε / N))) ≤ Real.exp (-(π * n * ε / N)) := by
+    set x := π * n * ε / N
+    have h1 : Real.exp x * Real.exp (-x) = 1 := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    calc x * Real.exp (-(2 * x)) = x * Real.exp (-x) * Real.exp (-x) := by
+          rw [show -(2 * x) = -x + -x by ring, Real.exp_add, mul_assoc]
+      _ ≤ Real.exp x * Real.exp (-x) * Real.exp (-x) := by
+          gcongr
+          linarith [Real.add_one_le_exp x]
+      _ = Real.exp (-x) := by rw [h1, one_mul]
+  have hcoef : 2 * π * n / N = 2 / ε * (π * n * ε / N) := by
+    field_simp
   have hexp : Real.exp (-(2 * π * n * z.im / N)) ≤ Real.exp (-(2 * π * n * ε / N)) := by
     rw [Real.exp_le_exp, neg_le_neg_iff]
     gcongr
@@ -118,9 +119,10 @@ private lemma norm_deriv_term_le (hN : 0 < N) {ε : ℝ} (hε : 0 < ε) (n : ℕ
   calc ‖a n‖ * (Real.exp (-(2 * π * n * z.im / N)) * (2 * π * n / N))
       ≤ ‖a n‖ * (Real.exp (-(2 * π * n * ε / N)) * (2 * π * n / N)) := by gcongr
     _ = 2 / ε * (‖a n‖ * ((π * n * ε / N) * Real.exp (-(2 * (π * n * ε / N))))) := by
-        field_simp
+        rw [show 2 * π * n * ε / N = 2 * (π * n * ε / N) by ring, hcoef]
+        ring
     _ ≤ 2 / ε * (‖a n‖ * Real.exp (-(π * n * ε / N))) := by gcongr
-    _ = _ := by ring_nf
+    _ = _ := by rw [show 2 * π * n * (ε / 2) / N = π * n * ε / N by ring]
 
 /-- The differentiated series `∑ a(n) (2πi n / N) exp(2πi n z / N)` converges at every `z` with
 `Im z > 0`. -/
@@ -178,19 +180,5 @@ theorem hasSum_normalizedDerivOfComplex_of_hasSum_cexp {f : ℍ → ℂ} (hN : 0
     τ.im_pos).hasSum.mul_left (2 * π * I)⁻¹ using 1
   funext n
   field_simp
-
-/-- The normalized derivative of a finite sum of holomorphic functions is the sum of their
-normalized derivatives. -/
-theorem normalizedDerivOfComplex_sum {ι : Type*} (s : Finset ι) {G : ι → ℍ → ℂ}
-    (hG : ∀ i ∈ s, MDiff (G i)) : D (∑ i ∈ s, G i) = ∑ i ∈ s, D (G i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty]
-    exact normalizedDerivOfComplex_const 0
-  | insert i s hi ih =>
-    rw [Finset.forall_mem_insert] at hG
-    rw [Finset.sum_insert hi, Finset.sum_insert hi,
-      normalizedDerivOfComplex_add _ _ hG.1 (MDifferentiable.sum hG.2), ih hG.2]
 
 end TauCeti.UpperHalfPlane
