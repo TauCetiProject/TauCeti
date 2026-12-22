@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 
 /-!
 # Sobolev maps and maps that read as the identity in preferred charts
@@ -52,32 +51,6 @@ variable {E H M M' E' H' N N' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
 section Source
 
 variable {θ : M' → M}
-
-/-- The chart expression of `x ↦ Df (θ x) ∘ dθ_x` in the preferred chart at `x` is that of `Df` in
-the preferred chart at `θ x`, when `θ` carries the inverse of the first chart to that of the
-second. -/
-theorem chartTangentHom_comp_of_extChartAt_symm_eq [IsManifold I 1 M'] (hθ : Continuous θ)
-    (htarget : ∀ x, (extChartAt I x).target ⊆ (extChartAt I (θ x)).target)
-    (hsymm : ∀ x, ∀ y ∈ (extChartAt I x).target,
-      θ ((extChartAt I x).symm y) = (extChartAt I (θ x)).symm y)
-    (ψ : OpenPartialHomeomorph N H') (x : M') {y : E} (hy : y ∈ (extChartAt I x).target) :
-    chartTangentHom I J (chartAt H x) ψ (f ∘ θ) (fun z ↦ (Df (θ z)).comp (mfderiv I I θ z)) y =
-      chartTangentHom I J (chartAt H (θ x)) ψ f Df y := by
-  have hev : θ ∘ (extChartAt I x).symm =ᶠ[𝓝[range I] y] (extChartAt I (θ x)).symm :=
-    Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hy) (hsymm x)
-  have hyr : y ∈ range I := extChartAt_target_subset_range x hy
-  have hmf := hev.mfderivWithin_eq (I := 𝓘(ℝ, E)) (I' := I) (hsymm x y hy)
-  -- `θ` reads as the identity in the preferred charts, so it is differentiable.
-  have hθd : MDifferentiableAt I I θ ((extChartAt I x).symm y) :=
-    (hθ.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
-      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hsymm _ w hw,
-        (extChartAt I (θ _)).right_inv (htarget _ hw), id_eq]).mdifferentiableAt
-  rw [mfderiv_comp_mfderivWithin y hθd (mdifferentiableWithinAt_extChartAt_symm hy)
-    (I.uniqueMDiffOn y hyr)] at hmf
-  ext v
-  rw [chartTangentHom_apply, chartTangentHom_apply]
-  exact apply_eq_of_tangentSpaceCast (I := I) (fun z ξ ↦ mvfderiv J (ψ.extend J) (f z) (Df z ξ))
-    (hsymm x y hy) (DFunLike.congr_fun hmf _)
 
 /-- The domain of the representative of `f ∘ θ` at `x` lies in that of `f` at `θ x`. -/
 private theorem chartDomain_comp_subset
@@ -138,34 +111,6 @@ private theorem chartDomain_comp_eq
   Opens.ext <| by
     simp only [coe_chartDomain, Function.comp_apply, preimage_comp, hsource]
 
-/-- The chart expression of `x ↦ dι_{g x} ∘ Dg x` in the preferred chart at `ι y₀` is that of `Dg`
-in the preferred chart at `y₀`, when the first chart after `ι` is the second. -/
-private theorem chartTangentHom_comp_of_extChartAt_eq [IsManifold J 1 N']
-    (hι : Continuous ι)
-    (hsource : ∀ y, ι ⁻¹' (extChartAt J (ι y)).source = (extChartAt J y).source)
-    (hchart : ∀ y z, extChartAt J (ι y) (ι z) = extChartAt J y z)
-    (φ : OpenPartialHomeomorph M H) (y₀ : N) {y : E}
-    (hy : g ((φ.extend I).symm y) ∈ (extChartAt J y₀).source) :
-    chartTangentHom I J φ (chartAt H' (ι y₀)) (ι ∘ g)
-        (fun x ↦ (mfderiv J J ι (g x)).comp (Dg x)) y =
-      chartTangentHom I J φ (chartAt H' y₀) g Dg y := by
-  set b := g ((φ.extend I).symm y)
-  have hιb : MDifferentiableAt J J ι b :=
-    (hι.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
-      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hchart,
-        (extChartAt J b).right_inv hw, id_eq]).mdifferentiableAt
-  have hb : ι b ∈ (chartAt H' (ι y₀)).source := by
-    rw [← extChartAt_source (I := J)]
-    exact (hsource y₀).ge hy
-  have hcomp := mvfderiv_comp b (((chartAt H' (ι y₀)).contMDiffAt_extend
-    (IsManifold.chart_mem_maximalAtlas (I := J) (n := 1) (ι y₀)) hb).mdifferentiableAt
-      one_ne_zero) hιb
-  have hfun : (chartAt H' (ι y₀)).extend J ∘ ι = (chartAt H' y₀).extend J := funext (hchart y₀)
-  rw [hfun] at hcomp
-  ext v
-  rw [chartTangentHom_apply, chartTangentHom_apply]
-  exact (DFunLike.congr_fun hcomp _).symm
-
 variable [MeasureSpace E]
 
 /-- **Postcomposition with a map reading as the identity.** Let `ι : N → N'` be inducing, and
@@ -195,7 +140,7 @@ theorem hasWeakMFDerivMap_comp_iff_of_extChartAt_eq [OpensMeasurableSpace E]
   simp only [hasWeakMFDerivMap_iff, hrep, chartDomain_comp_eq hsource]
   refine forall_congr' fun x ↦ ?_
   have hae := ae_restrict_of_forall_mem (μ := volume) (chartDomain I J g x).isOpen.measurableSet
-    fun y hy ↦ chartTangentHom_comp_of_extChartAt_eq (Dg := Dg) hι hsource hchart (chartAt H x)
+    fun y hy ↦ chartTangentHom_comp_of_extChartAt_eq (du := Dg) hι hsource hchart (chartAt H x)
       (g x) (chartDomain_subset hy).2
   exact ⟨fun h ↦ h.congr_ae_deriv hae, fun h ↦ h.congr_ae_deriv (hae.mono fun _ h ↦ h.symm)⟩
 

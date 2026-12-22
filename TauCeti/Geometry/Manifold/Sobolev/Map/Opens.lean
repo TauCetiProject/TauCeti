@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Measure.Differentiable
-import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 import TauCeti.Geometry.Manifold.Sobolev.Map.Atlas
 import TauCeti.Geometry.Manifold.Sobolev.Map.PreferredChart
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Bases
 import TauCeti.Topology.Sets.OpenCover
 
